@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Run Center has a fixed button in the top bar.** It opens without picking a symbol first: it jumps to an already open Run Center, otherwise it opens one in the largest pane. Panel search and command search now also find it by "strategy runs", "attach strategy", "automated trading" and similar. The chart toolbar''s Strategy button still opens script backtests.'
+time: 2026-12-27T23:00:00+08:00

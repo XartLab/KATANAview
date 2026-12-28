@@ -39,7 +39,7 @@
   min-width: 28px;
   height: 28px;
   padding: 0 6px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   color: var(--ink-200);
 }
 .k-viewsw.k-tool:hover,
@@ -55,8 +55,8 @@
   min-width: 16px;
   height: 16px;
   padding: 0 4px;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.06);
+  border-radius: var(--radius-md);
+  background: var(--alpha-white-5);
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
   font-weight: 500;
@@ -139,7 +139,7 @@
   margin: 6px 6px 4px;
   padding: 0 8px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--ink-100);
   font: var(--text-data) var(--font-sans);
@@ -148,7 +148,7 @@
   cursor: pointer;
 }
 .kc-tf-add:hover {
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--alpha-white-3);
 }
 .kc-tf-add svg.lucide {
   width: 14px;
@@ -161,8 +161,7 @@
   padding: 4px 6px 6px;
   overflow-x: hidden;
   overflow-y: auto;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
-  scrollbar-width: thin;
+  border-top: 1px solid var(--alpha-white-6);
 }
 .kc-tf-section + .kc-tf-section {
   margin-top: 4px;
@@ -175,7 +174,7 @@
   height: 24px;
   padding: 0 8px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--ink-200);
   font: var(--text-micro) var(--font-sans);
@@ -208,11 +207,11 @@
   display: flex;
   align-items: center;
   height: 32px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
 }
 .kc-tf-row:hover,
 .kc-tf-row:focus-within {
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--alpha-white-3);
 }
 .kc-tf-pick {
   display: flex;
@@ -223,7 +222,7 @@
   height: 100%;
   padding: 0 8px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--ink-200);
   font: var(--text-data) var(--font-sans);
@@ -253,14 +252,14 @@
   width: 24px;
   height: 24px;
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--radius-inner);
   background: transparent;
   color: var(--ink-300);
   cursor: pointer;
 }
 .kc-tf-star:hover,
 .kc-tf-del:hover {
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--alpha-white-6);
   color: var(--ink-100);
 }
 .kc-tf-star svg.lucide,
@@ -281,7 +280,7 @@
   gap: 8px;
   flex: none;
   padding: 8px 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  border-top: 1px solid var(--alpha-white-6);
   color: var(--ink-200);
   font: var(--text-data) var(--font-sans);
   font-weight: 400;
@@ -397,7 +396,7 @@
   flex-direction: column;
   min-height: 0;
   background: var(--bg-400);
-  border-left: 1px solid rgba(255, 255, 255, 0.06);
+  border-left: 1px solid var(--alpha-white-5);
   animation: kc-dock-in var(--dur-snappy) var(--ease-snappy);
 }
 /* 图表区域放不下并排（见 DockLayout）：栏浮在图上，盖住右边一截，带阴影。 */
@@ -438,7 +437,7 @@
 .kc-dock-grip:hover::after,
 .kc-dock-grip:active::after,
 .kc-dock-grip:focus-visible::after {
-  background: rgba(255, 255, 255, 0.25);
+  background: var(--alpha-white-13);
 }
 .kc-dock-grip:focus-visible {
   outline: 0;
@@ -471,7 +470,6 @@
   font: var(--text-body) var(--font-sans);
   font-weight: 600;
   line-height: 1.35;
-  letter-spacing: -0.01em;
 }
 .kc-dock-title span {
   min-width: 0;
@@ -509,7 +507,7 @@
   margin-left: -6px;
   padding: 2px 4px 2px 6px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--ink-200);
   text-align: left;
@@ -520,7 +518,7 @@
 }
 .kc-dock-object.is-menu:hover,
 .kc-dock-object.is-menu[aria-expanded='true'] {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--alpha-white-7);
   color: var(--ink-100);
 }
 .kc-dock-object.is-menu:focus-visible {
@@ -537,7 +535,7 @@
   display: flex;
   flex: 1;
   min-height: 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid var(--alpha-white-5);
 }
 /* 竖排页签栏：宽 96 = 放得下「Order Flow」一行（约 64px 字宽）+ 左右各 12px 内边，余 8（#2556；原来 80 按 4 个汉字算，#1832，英文页签折成两行）。
    底 bg-300（比栏的 bg-400 暗一级），这样悬停 bg-400 与当前页 bg-000 都看得出；当前页左边 2px 橙（Preferences 卡的左栏做法）。
@@ -548,7 +546,7 @@
   flex-direction: column;
   overflow-y: auto;
   background: var(--bg-300);
-  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  border-right: 1px solid var(--alpha-white-5);
 }
 .k-rail-item,
 .kc-app-settings .kc-settings-nav button {
@@ -575,6 +573,22 @@
     color 0.1s;
 }
 /* 页签名超过一行（「Order Flow」「时间价格机会（TPO）」）折成两行，再长才用省略号（悬停给全文，ui/truncation-title.ts） */
+.kc-app-settings .kc-settings-nav button {
+  gap: 8px;
+}
+.kc-app-settings .kc-settings-nav button > svg {
+  flex: none;
+  opacity: 0.8;
+}
+.kc-app-settings .kc-settings-nav-group {
+  margin: 0;
+  padding: 12px 12px 4px;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-app-settings .kc-app-settings-search + [role='group'] .kc-settings-nav-group {
+  padding-top: 4px;
+}
 .k-rail-item > span {
   display: -webkit-box;
   min-width: 0;
@@ -618,7 +632,7 @@
   justify-content: space-between;
   gap: 8px;
   padding: 8px 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid var(--alpha-white-5);
 }
 .kc-dock-foot-group {
   display: flex;
@@ -653,7 +667,7 @@
   margin-left: auto;
   padding: 2px 4px;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--ink-300);
   font: var(--text-micro) var(--font-sans);
@@ -760,8 +774,8 @@
   width: 24px;
   height: 24px;
   padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--ink-100) 14%, transparent);
+  border-radius: var(--radius-control);
   background: transparent;
   cursor: pointer;
 }
@@ -770,11 +784,11 @@
 }
 .kc-field-color input::-webkit-color-swatch {
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-md);
 }
 .kc-field-color input::-moz-color-swatch {
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-md);
 }
 .kc-list-editor {
   display: flex;
@@ -799,6 +813,27 @@
   font: var(--text-micro) var(--font-sans);
   line-height: 1;
   letter-spacing: var(--text-micro-tracking);
+}
+.kc-list-editor[data-view-columns] {
+  container-type: inline-size;
+}
+@container (max-width: 268px) {
+  .kc-list-editor[data-view-columns] :is(.kc-list-head, .kc-list-row) {
+    grid-template-columns: 20px minmax(0, 1fr) 64px 56px;
+    gap: 2px;
+  }
+  .kc-list-editor[data-view-columns] .kc-list-head > span:first-child {
+    white-space: nowrap;
+  }
+  .kc-list-editor[data-view-columns] .kc-list-row > span:nth-child(2) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.25;
+  }
+  .kc-list-editor[data-view-columns] .kc-list-row:not(.is-group) small {
+    margin-left: 0;
+    display: block;
+  }
 }
 .kc-list-row small {
   margin-left: 8px;
@@ -856,17 +891,17 @@
   gap: 6px;
   min-height: 40px;
   padding: 0 6px;
-  border-radius: 8px;
+  border-radius: var(--radius-overlay);
 }
 .kc-tm-row:hover,
 .kc-tm-row:focus-within {
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--alpha-white-3);
 }
 .kc-tm-row.is-current {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--alpha-white-5);
 }
 .kc-tm-row.is-confirm {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
 }
 .kc-tm-row.is-danger {
   background: color-mix(in srgb, var(--signal-red) 10%, transparent);
@@ -912,7 +947,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.12);
+  background: var(--alpha-white-10);
 }
 .kc-tm-group {
   padding: 8px 6px 2px;
@@ -949,7 +984,7 @@
   align-items: center;
   gap: 8px;
   padding-top: 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  border-top: 1px solid var(--alpha-white-6);
   font-size: var(--text-data-size);
 }
 .kc-tm-foot [role='status'] {
@@ -975,7 +1010,7 @@
   gap: 2px;
   flex: 0 0 40px;
   padding: 4px 0;
-  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  border-right: 1px solid var(--alpha-white-5);
   background: var(--bg-300);
   overflow-y: auto;
   scrollbar-width: none;
@@ -1001,7 +1036,7 @@
   border-radius: 0 8px 8px 0;
   background: var(--bg-400);
   color: var(--ink-100);
-  box-shadow: inset 1px 0 0 rgba(255, 255, 255, 0.08);
+  box-shadow: inset 1px 0 0 var(--alpha-white-7);
   cursor: pointer;
   opacity: 0;
   transform: translateX(-4px);
@@ -1020,7 +1055,7 @@
 }
 /* 指针在箭头上时按钮也亮着，箭头和按钮是一个整体 */
 .kc-rail-group:hover .kc-rail-tool:not(.is-on) {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
   color: var(--ink-100);
 }
 /* 箭头出来时小三角让位 */
@@ -1030,7 +1065,7 @@
   opacity: 0;
 }
 .kc-rail-expand:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--alpha-white-9);
 }
 .kc-rail-expand svg.lucide {
   width: 11px;
@@ -1045,7 +1080,7 @@
   flex: none;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-overlay);
   background: transparent;
   color: var(--ink-200);
   cursor: pointer;
@@ -1055,13 +1090,13 @@
 }
 .kc-rail-tool:hover,
 .kc-rail-tool[aria-expanded='true'] {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
   color: var(--ink-100);
 }
 .kc-rail-tool.is-on,
 .kc-rail-tool[aria-pressed='true'] {
   color: var(--signal-orange);
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--alpha-white-6);
 }
 .kc-rail-tool svg.lucide {
   width: 16px;
@@ -1099,7 +1134,7 @@
   width: 20px;
   height: 1px;
   margin: 4px 0;
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--alpha-white-6);
   flex: none;
 }
 .kc-rail-spacer {
@@ -1131,6 +1166,47 @@
 .kc-rail-restore svg.lucide {
   width: 10px;
   height: 10px;
+}
+
+/* #3033 工作区：短图上也能直接收起，滚动工具时底键始终可见。保留用户显式选的无边栏模式。 */
+.kc-dock-board .kc-chart {
+  position: relative;
+}
+.kc-dock-board .kc-chart[data-chrome='auto'][data-small] > .kc-drawing-rail {
+  display: flex;
+}
+.kc-dock-board .kc-drawing-rail {
+  scroll-padding-bottom: 40px;
+}
+.kc-dock-board .kc-rail-collapse {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: var(--bg-300);
+  box-shadow:
+    0 0 0 4px var(--bg-300),
+    0 -5px 0 0 var(--line-100);
+}
+.kc-dock-board .kc-chart:not([data-chrome='bare']) > .kc-rail-restore {
+  position: absolute;
+  left: 0;
+  bottom: var(--space-1);
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: var(--hairline);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  color: var(--ink-200);
+}
+.kc-dock-board .kc-rail-restore svg.lucide {
+  width: 16px;
+  height: 16px;
+}
+.kc-dock-board :is(.kc-rail-collapse, .kc-rail-restore):hover {
+  background: var(--bg-400);
+  color: var(--ink-100);
 }
 .kc-chart-main {
   display: grid;
@@ -1273,6 +1349,7 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-legend-vals > * + * {
   margin-left: 8px;
@@ -1287,7 +1364,7 @@
   margin: 0 -4px;
   padding: 0 4px;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-md);
   background: transparent;
   color: inherit;
   font: inherit;
@@ -1295,7 +1372,7 @@
 }
 .kc-legend-interval:hover,
 .kc-legend-interval[aria-expanded='true'] {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
   color: var(--ink-100);
 }
 .kc-legend-interval:focus-visible {
@@ -1321,7 +1398,7 @@
   height: 18px;
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--ink-300);
   cursor: pointer;
@@ -1339,7 +1416,7 @@
   display: inline-grid;
 }
 .kc-legend-notebtn:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
   color: var(--ink-100);
 }
 .kc-legend-actions {
@@ -1441,6 +1518,7 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--ink-100);
   text-align: right;
 }
@@ -1481,11 +1559,9 @@
   max-height: 100%;
   overflow: hidden;
   background: var(--bg-400);
-  border: 1px solid rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--alpha-white-6);
   border-radius: var(--radius-overlay);
-  box-shadow:
-    0 16px 48px rgba(0, 0, 0, 0.55),
-    0 2px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-overlay);
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
   line-height: 18px;
@@ -1552,11 +1628,9 @@
   gap: 2px;
   padding: 4px;
   background: var(--bg-400);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: 10px;
-  box-shadow:
-    0 16px 48px rgba(0, 0, 0, 0.55),
-    0 2px 8px rgba(0, 0, 0, 0.3);
+  border: 1px solid var(--alpha-white-6);
+  border-radius: var(--radius-overlay);
+  box-shadow: var(--shadow-overlay);
 }
 /* 竖放（#912）：拖手在最上面，工具自上而下 */
 .kc-favorites-strip.is-vertical {
@@ -1596,12 +1670,12 @@
   width: 17px;
   height: 17px;
   padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 4px;
+  border: 1px solid var(--alpha-white-10);
+  border-radius: var(--radius-md);
   cursor: pointer;
 }
 .kc-cp-swatch:hover {
-  border-color: rgba(255, 255, 255, 0.5);
+  border-color: color-mix(in srgb, var(--ink-100) 50%, transparent);
 }
 .kc-cp-swatch:focus-visible {
   outline: 2px solid var(--focus-ring);
@@ -1616,13 +1690,13 @@
 .kc-cp-swatch.add {
   display: grid;
   place-items: center;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--alpha-white-3);
   color: var(--ink-200);
   font: var(--text-body) var(--font-sans);
   line-height: 1;
 }
 .kc-cp-swatch.add:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--alpha-white-9);
   color: var(--ink-100);
 }
 .kc-cp-title {
@@ -1648,14 +1722,14 @@
   width: 44px;
   height: 28px;
   padding: 0;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 6px;
+  border: 1px solid var(--alpha-white-7);
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--ink-200);
   cursor: pointer;
 }
 .kc-cp-item:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
 }
 .kc-cp-item:focus-visible {
   outline: 2px solid var(--focus-ring);
@@ -1691,8 +1765,8 @@
   flex: none;
   width: 26px;
   height: 26px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 6px;
+  border: 1px solid var(--alpha-white-10);
+  border-radius: var(--radius-control);
 }
 .kc-cp-custom-area {
   display: flex;
@@ -1702,7 +1776,7 @@
 .kc-cp-sat,
 .kc-cp-hue {
   position: relative;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   cursor: crosshair;
   touch-action: none;
 }
@@ -1749,11 +1823,9 @@
   gap: 2px;
   padding: 4px;
   background: var(--bg-400);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: 10px;
-  box-shadow:
-    0 16px 48px rgba(0, 0, 0, 0.55),
-    0 2px 8px rgba(0, 0, 0, 0.3);
+  border: 1px solid var(--alpha-white-6);
+  border-radius: var(--radius-overlay);
+  box-shadow: var(--shadow-overlay);
   white-space: nowrap;
 }
 .kc-edit-grip {
@@ -1779,7 +1851,7 @@
   width: 1px;
   height: 16px;
   margin: 0 4px;
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--alpha-white-6);
 }
 /* 图标加下面的当前色条 */
 .kc-edit-face {
@@ -1831,12 +1903,10 @@
   align-items: center;
   gap: var(--space-3);
   padding: 6px var(--inset-x);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: 10px;
+  border: 1px solid var(--alpha-white-6);
+  border-radius: var(--radius-overlay);
   background: var(--bg-400);
-  box-shadow:
-    0 16px 48px rgba(0, 0, 0, 0.55),
-    0 2px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-overlay);
   color: var(--ink-200);
   font-size: var(--text-data-size);
 }
@@ -1866,8 +1936,8 @@
   display: flex;
   gap: 2px;
   padding: 4px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 12px;
+  border: 1px solid var(--alpha-white-10);
+  border-radius: var(--radius-overlay);
   background: color-mix(in srgb, var(--bg-300) 92%, transparent);
 }
 .kc-ib-tool {
@@ -1877,7 +1947,7 @@
   height: 28px;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-inner);
   background: transparent;
   color: var(--ink-300);
   cursor: pointer;
@@ -1886,12 +1956,12 @@
     color 0.12s;
 }
 .kc-ib-tool:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--alpha-white-5);
   color: var(--ink-100);
 }
 .kc-ib-tool[aria-pressed='true'] {
   color: var(--signal-amber);
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--alpha-white-7);
 }
 .kc-ib-tool svg.lucide {
   width: 15px;
@@ -1905,10 +1975,10 @@
   height: 58px;
   flex: none;
   padding: 0 12px 0 16px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--alpha-white-10);
   border-radius: 16px;
   background: color-mix(in srgb, var(--bg-300) 92%, transparent);
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--shadow-dialog);
   color: var(--ink-300);
 }
 .kc-ib-search svg.lucide {
@@ -1939,7 +2009,7 @@
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--alpha-white-7);
   color: var(--ink-300);
   cursor: pointer;
 }
@@ -1950,19 +2020,36 @@
   width: 13px;
   height: 13px;
 }
+.kc-script-drop-error {
+  position: fixed;
+  top: 40px;
+  left: 10%;
+  max-width: 80%;
+  background: var(--bg-300);
+  color: var(--ink-100);
+  z-index: 100;
+  overflow-wrap: anywhere;
+}
+.kc-script-actions {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+}
 .kc-ib-source {
   display: inline-flex;
   gap: 2px;
   padding: 4px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 999px;
+  border: 1px solid var(--alpha-white-10);
+  border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--bg-300) 92%, transparent);
 }
 .kc-ib-source button {
   height: 26px;
   padding: 0 12px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-inner);
   background: transparent;
   color: var(--ink-300);
   font: var(--text-data) var(--font-sans);
@@ -1974,7 +2061,7 @@
     color 0.12s;
 }
 .kc-ib-source button[aria-pressed='true'] {
-  background: rgba(255, 255, 255, 0.09);
+  background: var(--alpha-white-8);
   color: var(--ink-100);
 }
 .kc-ib-chips {
@@ -1986,8 +2073,8 @@
 .kc-ib-chips button {
   height: 25px;
   padding: 0 12px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 999px;
+  border: 1px solid var(--alpha-white-10);
+  border-radius: var(--radius-control);
   background: color-mix(in srgb, var(--bg-300) 92%, transparent);
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
@@ -2002,8 +2089,8 @@
   color: var(--ink-200);
 }
 .kc-ib-chips button[aria-pressed='true'] {
-  background: rgba(255, 255, 255, 0.09);
-  border-color: rgba(255, 255, 255, 0.2);
+  background: var(--alpha-white-8);
+  border-color: color-mix(in srgb, var(--ink-100) 20%, transparent);
   color: var(--ink-100);
 }
 .kc-ib-card {
@@ -2013,10 +2100,10 @@
   min-height: 0;
   flex: 1 1 auto;
   max-height: 460px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  border: 1px solid var(--alpha-white-10);
   border-radius: 16px;
   background: color-mix(in srgb, var(--bg-300) 94%, transparent);
-  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.5);
+  box-shadow: var(--shadow-dialog);
   overflow: hidden;
 }
 .kc-ib-tabs {
@@ -2024,7 +2111,7 @@
   gap: 16px;
   flex: none;
   padding: 12px 12px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid var(--alpha-white-5);
 }
 .kc-ib-tabs button {
   height: 30px;
@@ -2069,12 +2156,17 @@
   gap: 6px;
   min-height: 50px;
   padding: 4px 8px 4px 2px;
-  border-radius: 8px;
+  border-radius: var(--radius-overlay);
   cursor: pointer;
   outline: 0;
 }
+/* 示例与策略的行没有收藏星：名字占第一栏，不留 28px 的星位（不然名字被挤成一个字宽）。 */
+.kc-ib-row-plain {
+  grid-template-columns: minmax(0, 1fr) auto;
+  padding-left: 8px;
+}
 .kc-ib-row[aria-selected='true'] {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
 }
 .kc-ib-star {
   display: grid;
@@ -2106,18 +2198,21 @@
   gap: 4px;
   min-width: 0;
 }
+.kc-ib-main:first-child {
+  grid-column: 1 / 3;
+}
 .kc-ib-main b {
   display: flex;
   align-items: center;
   gap: 8px;
   min-width: 0;
-  overflow: hidden;
+  flex-wrap: wrap;
   color: var(--ink-100);
   font: var(--text-body) var(--font-sans);
   font-weight: 600;
   line-height: 1.25;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .kc-ib-main small {
   color: var(--ink-300);
@@ -2149,9 +2244,9 @@
   width: 100%;
   height: 28px;
   padding: 0 8px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid color-mix(in srgb, var(--ink-100) 16%, transparent);
+  border-radius: var(--radius-control);
+  background: var(--alpha-white-3);
   color: var(--ink-100);
   font: var(--text-body) var(--font-sans);
 }
@@ -2159,7 +2254,7 @@
   height: 28px;
   padding: 0 12px;
   border: 1px solid color-mix(in srgb, var(--signal-red) 50%, transparent);
-  border-radius: 8px;
+  border-radius: var(--radius-overlay);
   background: color-mix(in srgb, var(--signal-red) 14%, transparent);
   color: var(--ink-100);
   font: var(--text-data) var(--font-sans);
@@ -2176,9 +2271,9 @@
   gap: 4px;
   height: 28px;
   padding: 0 12px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--alpha-white-10);
+  border-radius: var(--radius-overlay);
+  background: var(--alpha-white-3);
   color: var(--ink-100);
   font: var(--text-data) var(--font-sans);
   line-height: 1;
@@ -2224,9 +2319,9 @@
   gap: 6px;
   min-width: 0;
   padding: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--alpha-white-7);
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.025);
+  background: color-mix(in srgb, var(--ink-100) 2.5%, transparent);
 }
 .kc-ib-preset-tag {
   color: var(--ink-300);
@@ -2253,8 +2348,8 @@
 }
 .kc-ib-preset-items span {
   padding: 2px 8px;
-  border: 1px solid rgba(255, 255, 255, 0.09);
-  border-radius: 999px;
+  border: 1px solid var(--alpha-white-8);
+  border-radius: var(--radius-inner);
   color: var(--ink-200);
   font: var(--text-caption) var(--font-sans);
   line-height: 1.4;
@@ -2293,9 +2388,9 @@
   gap: 6px;
   height: 28px;
   padding: 0 12px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--alpha-white-9);
+  border-radius: var(--radius-overlay);
+  background: var(--alpha-white-2);
   color: var(--ink-200);
   font: var(--text-data) var(--font-sans);
   font-weight: 400;
@@ -2303,14 +2398,14 @@
   cursor: pointer;
 }
 .kc-ib-quick button:hover {
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--alpha-white-6);
   color: var(--ink-100);
 }
 .kc-ib-status {
   margin: 0;
   padding: 6px 12px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 999px;
+  border: 1px solid var(--alpha-white-7);
+  border-radius: var(--radius-inner);
   background: var(--bg-300);
   color: var(--ink-200);
   font-size: var(--text-data-size);
@@ -2469,7 +2564,7 @@ button.kc-object-name:hover {
   height: 22px;
   padding: 0 8px;
   border: 1px solid var(--line-200);
-  border-radius: 4px;
+  border-radius: var(--radius-md);
   background: var(--bg-300);
   color: var(--ink-100);
   font: var(--text-data) var(--font-sans);
@@ -2510,6 +2605,49 @@ button.kc-object-name:hover {
 .kc-dom-rows.is-trading {
   cursor: pointer;
 }
+/* 盘口底栏：× 买量合计 锁 卖量合计 ×（照 TradingView 盘口底部）。 */
+.kc-dom-foot {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 4px;
+  border-top: 1px solid var(--line-100);
+}
+.kc-dom-foot-total {
+  flex: 1;
+  min-width: 0;
+  padding: 2px 6px;
+  border-radius: 3px;
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+}
+.kc-dom-foot-total.is-buy {
+  background: color-mix(in srgb, var(--bid) 18%, transparent);
+  color: var(--bid);
+}
+.kc-dom-foot-total.is-sell {
+  background: color-mix(in srgb, var(--ask) 18%, transparent);
+  color: var(--ask);
+}
+.kc-dom[data-dom-theme='ocean'] .kc-dom-foot-total.is-buy {
+  background: color-mix(in srgb, var(--pnl-up) 18%, transparent);
+  color: var(--pnl-up);
+}
+.kc-dom[data-dom-theme='ocean'] .kc-dom-foot-total.is-sell {
+  background: color-mix(in srgb, var(--pnl-down) 18%, transparent);
+  color: var(--pnl-down);
+}
+.kc-dom-foot-icon {
+  display: inline-flex;
+}
+.kc-dom-foot-lock[aria-pressed='false'] {
+  color: var(--ink-100);
+  background: var(--bg-300);
+}
 /* 盘口顶部的交易条（点价下单，#1700）：数量预设与数量框、持仓读数与平仓等按钮、不能下单的原因。 */
 .kc-dom-trade {
   display: flex;
@@ -2525,16 +2663,56 @@ button.kc-object-name:hover {
   align-items: center;
   gap: 4px;
 }
-.kc-dom-trade-qty {
-  display: inline-flex;
+/* 梯子底下的快捷交易（照 OKX 闪电下单）：数量一排、两颗实色市价钮写明方向与数量、最下一排平仓 / 撤全部 / 反手 */
+.kc-dom-quick {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 4px;
+  padding: 4px 6px 6px;
+  border-top: 1px solid var(--line-100);
+}
+.kc-dom-quick-qty,
+.kc-dom-quick-acts {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 4px;
 }
-.kc-dom-trade-qty .k-btn[aria-pressed='true'] {
+.kc-dom-quick-qty .k-btn[aria-pressed='true'] {
   border-color: var(--ink-300);
 }
 .k-in.kc-dom-trade-input {
   width: 84px;
+}
+.kc-dom-quick-acts .k-btn {
+  flex: 1;
+}
+.kc-dom-quick-go {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+.k-btn.kc-dom-mkt {
+  min-width: 0;
+  border: 0;
+  background: var(--dom-mkt);
+  color: var(--bg-000);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.k-btn.kc-dom-mkt.is-buy {
+  --dom-mkt: var(--bid);
+}
+.k-btn.kc-dom-mkt.is-sell {
+  --dom-mkt: var(--ask);
+}
+.k-btn.kc-dom-mkt:hover:not(:disabled) {
+  background: var(--dom-mkt);
+  color: var(--bg-000);
+  filter: brightness(1.1);
 }
 .kc-dom-trade-position {
   flex: 1;
@@ -2569,6 +2747,402 @@ button.kc-object-name:hover {
   height: 100%;
   display: block;
 }
+/* #2983。OpenMarket 期货页 2026-12-22 实测：工具行 36、表头 26、列名 9/600、字距 0.63。
+   同一张价梯接受字段与列配置；模板不参加渲染分支。 */
+.kc-book-panel,
+.kc-book-view:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  flex: 1;
+  background: var(--bg-200);
+}
+.kc-book-view .kc-dom,
+.kc-book-view .kc-book-delta {
+  background: var(--bg-200);
+}
+.kc-book-view .kc-dom-head,
+.kc-book-view .kc-book-delta-head {
+  height: 26px;
+}
+.kc-book-view .kc-book-delta-head {
+  padding: 0 8px;
+  box-sizing: border-box;
+}
+.kc-book-view .kc-book-delta-col.is-price {
+  padding-left: 0;
+}
+.kc-book-sources {
+  font-size: var(--text-caption-size);
+  padding: 4px 12px;
+  overflow-wrap: anywhere;
+  color: var(--ink-200);
+}
+.kc-book-view .kc-dom-head .k-tool {
+  height: 20px;
+  min-width: 0;
+  font-size: inherit;
+  color: inherit;
+  padding-inline: 2px;
+}
+.kc-book-view .kc-dom-head .k-tool .kc-caret {
+  display: none;
+}
+.kc-book-options {
+  display: grid;
+  gap: 6px;
+  padding-block: 4px 8px;
+  min-width: 0;
+  border-bottom: 1px solid var(--line-100);
+  font-size: var(--text-data-size);
+}
+.kc-book-options .kc-field {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.kc-book-option-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.kc-book-option-buttons .k-btn[aria-pressed='true'] {
+  color: var(--accent);
+  border-color: currentColor;
+}
+.kc-book-capability {
+  display: grid;
+  gap: 4px;
+  padding: 8px 0;
+}
+.kc-dom-stats {
+  flex: none;
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 600;
+  line-height: 22px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.kc-book-view .kc-dom-col,
+.kc-book-view .kc-book-delta-col {
+  font: 600 var(--text-tag-size)/1.5 var(--font-sans);
+  color: var(--ink-300);
+  letter-spacing: 0.63px;
+}
+.kc-dom-head[data-edge-amounts='true'] .kc-dom-col {
+  box-sizing: border-box;
+  padding-inline: 8px;
+}
+.kc-dom-head[data-edge-amounts='true'] .is-bids {
+  justify-content: flex-start;
+}
+.kc-dom-head[data-edge-amounts='true'] .is-asks {
+  justify-content: flex-end;
+}
+.kc-book-view[hidden] {
+  display: none;
+}
+.kc-book-tools .k-seg.k-seg {
+  background: none;
+  box-shadow: none;
+  border: 0;
+  padding: 0;
+}
+.kc-book-tools .k-seg .k-seg-pill {
+  display: none;
+}
+.kc-book-tools .k-seg button {
+  --seg-on-ink: var(--ink-100);
+  font-size: var(--text-body-size);
+  padding: 0 6px;
+  color: var(--ink-300);
+  box-shadow: none;
+  background: none;
+}
+.kc-book-tools .k-seg button[data-pressed] .k-seg-text,
+.kc-book-tools .k-seg button[data-pressed] {
+  font-weight: 600;
+  color: var(--ink-100);
+}
+/* 窄盘口：工具条收紧到一行，中间那行只留最新价和价差。 */
+.kc-book-tools,
+.kc-ob-mid {
+  container-type: inline-size;
+}
+@container (max-width: 340px) {
+  .kc-book-tools .k-seg button {
+    padding: 0 2px;
+  }
+  .kc-book-actions > * {
+    min-width: 0;
+    padding-inline: 2px;
+  }
+  .kc-ob-share {
+    display: none;
+  }
+}
+.kc-order-book {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-100);
+  background: var(--ob-bg);
+  font: 400 var(--ob-font)/1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-book-tools,
+.kc-book-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.kc-book-tools {
+  padding: 0 4px;
+  flex: none;
+  min-height: 36px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--line-100);
+}
+.kc-book-actions {
+  max-width: 100%;
+  margin-left: auto;
+}
+.kc-book-tools > *,
+.kc-book-actions > * {
+  flex-shrink: 0;
+}
+.kc-book-tools svg {
+  width: 15px;
+  height: 15px;
+}
+.kc-ob-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.kc-ob-grid {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-width: var(--ob-min);
+}
+.kc-order-book[data-split='true'] .kc-ob-grid {
+  min-width: calc(2 * var(--ob-min));
+}
+.kc-ob-head,
+.kc-ob-split {
+  display: flex;
+}
+.kc-ob-split > .kc-ob-side,
+.kc-ob-cols {
+  flex: 1;
+  min-width: 0;
+}
+.kc-ob-split > .kc-ob-side + .kc-ob-side {
+  border-left: 1px solid var(--line-100);
+}
+.kc-ob-cols,
+.kc-ob-row {
+  display: grid;
+  grid-template-columns: var(--ob-grid);
+  align-items: center;
+  position: relative;
+  text-align: right;
+}
+.kc-ob-cols {
+  height: 26px;
+  color: var(--ink-300);
+  font: 600 var(--text-tag-size)/1.5 var(--font-sans);
+  letter-spacing: 0.63px;
+  border-bottom: 1px solid var(--alpha-white-4);
+}
+.kc-ob-viewport {
+  min-height: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.kc-ob-side {
+  position: relative;
+}
+.kc-ob-viewport > .kc-ob-side[data-side='ask'] {
+  margin-top: auto;
+}
+.kc-ob-viewport > .kc-ob-side[data-side='bid'] {
+  margin-bottom: auto;
+}
+.kc-ob-side[data-side='bid'] {
+  --ob-tone: var(--ob-bid);
+}
+.kc-ob-side[data-side='ask'] {
+  --ob-tone: var(--ob-ask);
+}
+.kc-ob-row {
+  height: var(--ob-row);
+  cursor: crosshair;
+  isolation: isolate;
+}
+.kc-ob-cols > span,
+.kc-ob-row > span {
+  padding-inline: var(--space-1);
+  position: relative;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-ob-row [data-col='price'],
+.kc-ob-cols [data-col='price'] {
+  text-align: left;
+  padding-left: var(--space-4);
+}
+.kc-ob-row [data-col='price'] {
+  color: var(--ob-tone);
+}
+.kc-ob-row[data-empty] [data-col='price'] {
+  opacity: 0.45;
+}
+.kc-ob-row [data-col='buys'],
+.kc-ob-row [data-col='bidLevel'] {
+  color: var(--ob-bid);
+}
+.kc-ob-row [data-col='sells'],
+.kc-ob-row [data-col='askLevel'] {
+  color: var(--ob-ask);
+}
+.kc-ob-row[data-big] [data-col='size'] {
+  color: var(--ob-big);
+  font-weight: 700;
+}
+.kc-ob-row[data-marked] {
+  box-shadow: inset 0 0 0 1px var(--ob-big);
+}
+.kc-order-book[data-hover='true'] .kc-ob-row:hover {
+  background: var(--line-100);
+}
+.kc-ob-bar {
+  position: absolute;
+  inset: 1px 0 1px auto;
+  background: var(--ob-tone);
+  opacity: var(--ob-opacity);
+  pointer-events: none;
+  z-index: -1;
+}
+.kc-ob-heat {
+  position: absolute;
+  inset: 1px auto 1px 0;
+  width: 3px;
+}
+.kc-ob-row .kc-ob-total {
+  inset-block: 0;
+  opacity: min(0.1, var(--ob-opacity));
+}
+.kc-ob-row .kc-ob-size {
+  max-width: 100%;
+}
+.kc-ob-row [data-col='size'],
+.kc-ob-row [data-col='total'] {
+  color: var(--ob-text);
+}
+.kc-ob-mid[data-side='buy'] {
+  --ob-mid-price: var(--ob-bid);
+}
+.kc-ob-mid[data-side='sell'] {
+  --ob-mid-price: var(--ob-ask);
+}
+.kc-ob-mid[data-away] {
+  padding: 0;
+  border: 0;
+  min-height: 22px;
+}
+.kc-ob-mid[data-away] svg {
+  width: 14px;
+  height: 14px;
+}
+.kc-ob-row [data-col='profile'] {
+  isolation: isolate;
+}
+.kc-ob-side svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--ob-tone);
+  opacity: 0.36;
+  pointer-events: none;
+}
+.kc-ob-mid {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-height: 26px;
+  padding: 6px var(--space-2);
+  border-block: var(--ob-line);
+  color: var(--ink-200);
+  font-size: var(--text-caption-size);
+}
+.kc-ob-mid[data-center='true']:not([data-away]) {
+  min-height: calc(var(--ob-last) + 34px);
+}
+.kc-ob-mid[data-center='true'] {
+  flex-direction: column;
+  justify-content: center;
+}
+/* OpenMarket 中栏（2026-12-22）：报价变化后 420ms 淡出，副行切换 260ms。 */
+@keyframes kc-book-tick {
+  from {
+    background: color-mix(in srgb, var(--ob-mid-price) 8%, transparent);
+  }
+  to {
+    background: transparent;
+  }
+}
+@keyframes kc-book-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.kc-ob-mid > div {
+  animation: kc-book-fade 260ms ease-out;
+  font-size: var(--text-data-size);
+  color: var(--ink-300);
+}
+.kc-ob-mid strong::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: kc-book-tick 420ms ease-out;
+}
+.kc-ob-mid {
+  position: relative;
+}
+.kc-ob-mid strong {
+  color: var(--ob-mid-price, var(--ink-100));
+  font-size: var(--ob-last);
+  font-weight: 700;
+}
+.kc-ob-mid button {
+  color: var(--signal-orange);
+  cursor: pointer;
+}
+.kc-ob-mid > div {
+  display: flex;
+  gap: var(--space-2);
+}
+
 .kc-dom-rows > .kc-panel-state {
   position: absolute;
   inset: 0;
@@ -2969,6 +3543,7 @@ button.kc-object-name:hover {
   color: var(--pnl-down);
 }
 .kc-share-track {
+  /* 全圆例外：进度条 */
   position: relative;
   width: 64px;
   height: 4px;
@@ -2977,6 +3552,7 @@ button.kc-object-name:hover {
   overflow: hidden;
 }
 .kc-share-fill {
+  /* 全圆例外：进度条 */
   position: absolute;
   top: 0;
   bottom: 0;
@@ -3089,7 +3665,7 @@ button.kc-object-name:hover {
 }
 .kc-heatmap-legend-title:hover,
 .kc-heatmap-legend-close:hover {
-  color: var(--ink-000, var(--ink-100));
+  color: var(--ink-100);
 }
 .kc-heatmap-legend-title:focus-visible,
 .kc-heatmap-legend-close:focus-visible {
@@ -3110,6 +3686,7 @@ button.kc-object-name:hover {
   pointer-events: auto;
 }
 .kc-heatmap-legend-bar {
+  /* 全圆例外：色带 */
   flex: 0 1 100px;
   min-width: 40px;
   height: 6px;
@@ -3124,7 +3701,7 @@ button.kc-object-name:hover {
 .kc-heatmap-legend-key i {
   width: 8px;
   height: 8px;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
 }
 .kc-heatmap-legend-key[data-tone='buy'] i,
 .kc-heatmap-legend-key[data-tone='sell'] i {
@@ -3268,7 +3845,7 @@ button.kc-object-name:hover {
   display: block;
   width: 64px;
   height: 4px;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   background: var(--pnl-down);
   overflow: hidden;
 }
@@ -3576,11 +4153,11 @@ button.kc-object-name:hover {
   scroll-margin-bottom: 27px;
 }
 .kc-wl-row:hover {
-  --wl-tint: rgba(255, 255, 255, 0.035);
+  --wl-tint: var(--alpha-white-2_5);
   background: var(--wl-tint);
 }
 .kc-wl-row.is-selected {
-  --wl-tint: rgba(255, 255, 255, 0.075);
+  --wl-tint: var(--alpha-white-6_5);
   background: var(--wl-tint);
 }
 /* 横向滚动时第一列（品种；汇总行、分组行、列头的标签）固定在左边：底色不透明，行上的悬停与选中色叠在上面。 */
@@ -3594,7 +4171,7 @@ button.kc-object-name:hover {
   background: linear-gradient(var(--wl-tint, transparent), var(--wl-tint, transparent)), var(--bg-100);
 }
 .kc-wl-section:hover {
-  --wl-tint: rgba(255, 255, 255, 0.035);
+  --wl-tint: var(--alpha-white-2_5);
 }
 /* 分组标题行固定在左边的那一格（组名）也要叠上分组底色（#1061）：不透明底之上先叠底色、再叠悬停色，跟这一行后面的格子一样（PR #2094 审查）。 */
 .kc-wl-section > :first-child {
@@ -3763,6 +4340,7 @@ button.kc-object-name:hover {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-wl-pair b {
   color: var(--ink-100);
@@ -3773,7 +4351,7 @@ button.kc-object-name:hover {
   margin-left: 6px;
   padding: 0 4px;
   border-radius: 3px;
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--alpha-white-7);
   color: var(--ink-300);
   font: var(--text-micro) var(--font-mono);
   font-weight: 500;
@@ -3807,6 +4385,156 @@ button.kc-object-name:hover {
 .kc-wl-num.is-down {
   color: var(--pnl-down);
   font-weight: 500;
+}
+/* 自选「图」一组的小图（#2978）：分时与日 K 画在格子里。高度固定（宽松 30、紧凑 18），不把行撑高；颜色全走 token，涨跌色跟「涨跌颜色」设置互换。
+   行情每秒刷新的面，不加过渡与动画。 */
+.kc-wl-chart {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0 var(--space-2);
+  overflow: hidden;
+}
+.kc-mini {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  height: 30px;
+}
+.kc-wl-grid.is-compact .kc-mini {
+  height: 18px;
+}
+.kc-mini-svg {
+  display: block;
+  overflow: visible;
+  cursor: crosshair;
+}
+/* 取数失败、画着旧柱：整张图调淡，原因和最后一笔时间在悬停与读屏名里。 */
+.kc-mini[data-stale] .kc-mini-svg {
+  opacity: 0.45;
+}
+.kc-mini-dash {
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-mini-line {
+  fill: none;
+  stroke: var(--ink-300);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.kc-mini-dot {
+  fill: var(--ink-300);
+}
+.kc-mini-svg.is-up .kc-mini-line {
+  stroke: var(--pnl-up);
+}
+.kc-mini-svg.is-up .kc-mini-dot {
+  fill: var(--pnl-up);
+}
+.kc-mini-svg.is-down .kc-mini-line {
+  stroke: var(--pnl-down);
+}
+.kc-mini-svg.is-down .kc-mini-dot {
+  fill: var(--pnl-down);
+}
+/* 昨收：实线，比价格线淡一档（照 TSP 的昨收基准线，实线比虚线显眼）。 */
+.kc-mini-base {
+  stroke: var(--ink-400);
+  stroke-width: 1;
+}
+.kc-mini-avg {
+  fill: none;
+  stroke: var(--signal-amber);
+  stroke-width: 1;
+  stroke-linejoin: round;
+  opacity: 0.85;
+}
+.kc-mini-band {
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+  opacity: 0.6;
+}
+.kc-mini-band.is-up {
+  stroke: var(--pnl-up);
+}
+.kc-mini-band.is-down {
+  stroke: var(--pnl-down);
+}
+.kc-mini-auction-bg {
+  fill: var(--ink-400);
+  opacity: 0.08;
+}
+.kc-mini-auction {
+  fill: var(--ink-300);
+}
+.kc-mini-auction.is-up {
+  fill: var(--pnl-up);
+}
+.kc-mini-auction.is-down {
+  fill: var(--pnl-down);
+}
+.kc-mini-cross {
+  stroke: var(--chart-crosshair);
+  stroke-width: 1;
+}
+.kc-mini-candle line {
+  stroke: var(--ink-300);
+}
+.kc-mini-candle rect {
+  fill: var(--ink-300);
+}
+.kc-mini-candle.is-up line {
+  stroke: var(--pnl-up);
+}
+.kc-mini-candle.is-up rect {
+  fill: var(--pnl-up);
+}
+.kc-mini-candle.is-down line {
+  stroke: var(--pnl-down);
+}
+.kc-mini-candle.is-down rect {
+  fill: var(--pnl-down);
+}
+/* 悬停读数：跟着指针，在格子上方；不挡指针。 */
+.kc-mini-tip {
+  position: fixed;
+  z-index: 50;
+  display: flex;
+  gap: var(--space-2);
+  padding: 2px 6px;
+  border: 1px solid var(--line-200);
+  border-radius: var(--radius-sm);
+  background: var(--bg-300);
+  box-shadow: var(--shadow-tooltip);
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateY(-100%);
+}
+.kc-mini-tip.is-flip {
+  transform: translate(-100%, -100%);
+}
+/* 第一行放上面会盖住吸顶的列头：放到格子下面。 */
+.kc-mini-tip.is-below {
+  transform: none;
+}
+.kc-mini-tip.is-flip.is-below {
+  transform: translateX(-100%);
+}
+.kc-mini-tip .is-up {
+  color: var(--pnl-up);
+}
+.kc-mini-tip .is-down {
+  color: var(--pnl-down);
+}
+.kc-wl-col-mode {
+  color: var(--ink-300);
+  font-weight: 400;
 }
 .kc-wl-value {
   margin-right: -4px;
@@ -3864,6 +4592,7 @@ button.kc-object-name:hover {
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-hot-actions {
   display: flex;
@@ -3938,18 +4667,18 @@ button.kc-object-name:hover {
   height: 26px;
   padding: 0 12px;
   border: 1px solid var(--line-200);
-  border-radius: 13px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--ink-200);
   font: var(--text-data) var(--font-sans);
   cursor: pointer;
 }
 .kc-hot-pill:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
 }
 .kc-hot-pill[aria-pressed='true'] {
   border-color: transparent;
-  background: rgba(255, 255, 255, 0.14);
+  background: color-mix(in srgb, var(--ink-100) 14%, transparent);
   color: var(--ink-100);
   font-weight: 600;
 }
@@ -4131,7 +4860,7 @@ button.kc-object-name:hover {
 }
 .kc-alerts-row:hover,
 .kc-alerts-row:focus-within {
-  background: rgba(255, 255, 255, 0.035);
+  background: var(--alpha-white-2_5);
 }
 .kc-alerts-row.is-opened {
   box-shadow: inset 2px 0 0 var(--signal-orange);
@@ -4166,8 +4895,33 @@ button.kc-object-name:hover {
   color: var(--ink-300);
   font-size: var(--text-caption-size);
 }
-.kc-alerts-open {
+/* 窄栏里一条提醒：上一段状态、品种、条件和按钮，下一段整句写原因，放不下就换行。 */
+.kc-alerts-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: 100%;
+  padding-block: 6px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.kc-alerts-card > span {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+.kc-alerts-card .kc-alerts-actions {
+  margin-inline-start: auto;
+}
+.kc-alerts-card small {
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-alerts-symbol .kc-alerts-open {
   align-self: flex-start;
+}
+.kc-alerts-open {
   padding: 0;
   border: 0;
   background: none;
@@ -4175,6 +4929,9 @@ button.kc-object-name:hover {
   font: var(--text-data) var(--font-sans);
   font-weight: 600;
   cursor: pointer;
+}
+.kc-alerts-open.is-solo {
+  align-self: center;
 }
 .kc-alerts-open:hover {
   text-decoration: underline;
@@ -4187,6 +4944,7 @@ button.kc-object-name:hover {
   color: var(--ink-300);
   font-size: var(--text-caption-size);
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-alerts-num,
 .kc-alerts-time {
@@ -4198,7 +4956,7 @@ button.kc-object-name:hover {
   width: 8px;
   height: 8px;
   margin-right: 6px;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   vertical-align: 0;
 }
 .kc-alerts-actions {
@@ -4286,7 +5044,7 @@ button.kc-object-name:hover {
   height: 22px;
   padding: 0 6px;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-md);
   background: transparent;
   color: var(--ink-200);
   font: var(--text-data) var(--font-sans);
@@ -4294,10 +5052,10 @@ button.kc-object-name:hover {
   cursor: pointer;
 }
 .kc-logs-feed:hover {
-  background: rgba(255, 255, 255, 0.035);
+  background: var(--alpha-white-2_5);
 }
 .kc-logs-feed.is-on {
-  background: rgba(255, 255, 255, 0.075);
+  background: var(--alpha-white-6_5);
 }
 .kc-logs-feed-name {
   color: var(--ink-100);
@@ -4350,10 +5108,10 @@ button.kc-object-name:hover {
   user-select: text;
 }
 .kc-logs-row:hover {
-  background: rgba(255, 255, 255, 0.035);
+  background: var(--alpha-white-2_5);
 }
 .kc-logs-row.is-selected {
-  background: rgba(255, 255, 255, 0.075);
+  background: var(--alpha-white-6_5);
 }
 .kc-logs-row > span {
   min-width: 0;
@@ -4465,6 +5223,36 @@ button.kc-object-name:hover {
 .kc-lt-note.is-warn {
   color: var(--signal-amber);
 }
+/* 账户条（照 TradingView 账户管理器那一排）：左边账户名或账户下拉，右边一排读数；读数格复用 StatStrip，压成一行高 */
+.kc-lt-strip {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: 4px var(--inset-x);
+  border-bottom: 1px solid var(--line-100);
+}
+.kc-lt-strip-name {
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 600;
+  white-space: nowrap;
+}
+.kc-lt-strip-currency {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-lt-strip-stopped {
+  color: var(--k-status-warn-foreground);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-lt-strip .k-stat-strip {
+  flex: 1;
+  min-width: 0;
+  padding: 0 0 0 8px;
+  border-bottom: 0;
+}
 .kc-lt-pending {
   justify-content: space-between;
   background: var(--bg-300);
@@ -4480,6 +5268,7 @@ button.kc-object-name:hover {
 .kc-dt-name {
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-dt-tag {
   flex: none;
@@ -4505,6 +5294,86 @@ button.kc-object-name:hover {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
+}
+/* 模拟盘那一行的费率摘要与编辑（#3044）：摘要是次要的读数（等宽、淡一档），操作按钮靠右；编辑区是分组底上的一格，
+   五个数字框按可用宽度排（窄时一列、宽时三列），框下写上限，越界的那一项标红。 */
+.kc-paper-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.kc-paper-cash,
+.kc-paper-ratesum {
+  color: var(--ink-300);
+  font-variant-numeric: tabular-nums;
+}
+.kc-paper-ratesum {
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-paper-item > .kc-paper-row {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+.kc-paper-who {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.kc-paper-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.kc-paper-actions {
+  display: inline-flex;
+  flex: none;
+  gap: var(--space-1);
+}
+.kc-paper-rates {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-radius: var(--radius-inner);
+  background: var(--k-container-subtle-background);
+}
+.kc-paper-rate-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--space-2) var(--space-3);
+}
+.kc-paper-rate {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.kc-paper-rate-box {
+  height: var(--k-size-base);
+}
+.kc-paper-rate-box input {
+  font-variant-numeric: tabular-nums;
+}
+.kc-paper-rate small {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-paper-rate small.is-error {
+  color: var(--signal-red);
+}
+.kc-paper-rates-note {
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-paper-rates-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-1);
 }
 /* 入口（撤单、SL/TP 设置）：能点时是普通链接；.is-off 置灰，看得见、点不动，悬停说为什么。 */
 .kc-dt-link {
@@ -4538,6 +5407,29 @@ button.kc-object-name:hover {
 .kc-dt-dot.is-rejected {
   background: var(--signal-red);
 }
+/* 订单状态变了：新状态淡入、圆点从小放到原大（只在这一格见过上一个状态时播，OrderStateCell） */
+.kc-ord-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.kc-ord-state.is-changed {
+  animation: kc-ord-state-in var(--dur-snappy) var(--ease-snappy);
+}
+.kc-ord-state.is-changed .kc-dt-dot {
+  animation: kc-ord-dot-in var(--dur-snappy) var(--ease-snappy);
+}
+@keyframes kc-ord-state-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes kc-ord-dot-in {
+  from {
+    scale: 0.25;
+  }
+}
 /* 待核实：发出后没收到交易所回话，琥珀色空心点区别于挂着 */
 .kc-dt-dot.is-unverified {
   background: transparent;
@@ -4564,7 +5456,7 @@ button.kc-object-name:hover {
   display: inline-flex;
   align-items: center;
   height: 22px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-control);
   background: var(--bg-300);
   color: var(--ink-100);
   font: var(--text-caption) var(--font-sans);
@@ -4590,7 +5482,7 @@ button.kc-object-name:hover {
   color: var(--ink-100);
 }
 .kc-scr-chip button:focus-visible {
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-inner);
   outline: none;
   box-shadow: var(--focus-ring);
 }
@@ -4675,12 +5567,111 @@ button.kc-object-name:hover {
 .kc-pb-tag.is-warn {
   color: var(--signal-amber);
 }
+/* 可卖被卡住的原因（T+1、挂单）：中性提示，不用涨跌的红绿，比「估算」深一档；在数前面，右对齐的数字照样对齐 */
+.kc-pb-tag.is-hold {
+  margin: 0 4px 0 0;
+  color: var(--ink-200);
+}
 .kc-pb-tag.is-sim {
   color: var(--signal-blue);
 }
 /* 实盘牌用警示色：真钱的账户不能和模拟、回放长得一样（#1459） */
 .kc-pb-tag.is-sim.is-live {
   color: var(--signal-amber);
+}
+/* 断线后留着的最后一个数：变淡，旁边写停在几点 */
+.kc-stopped {
+  opacity: 0.6;
+}
+/* 强平距离（仓位簿、账户页、图上仓位线的悬停共用）：近了先写字，颜色是补充；色取 KatanaUI 的状态色 */
+.kc-liq {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.kc-liq-word {
+  font-weight: 700;
+}
+.kc-liq[data-risk='warn'] {
+  color: var(--k-status-warn-foreground);
+}
+.kc-liq[data-risk='danger'],
+.kc-liq[data-risk='reached'] {
+  color: var(--k-status-danger-foreground);
+  font-weight: 700;
+}
+/* 下单面板：成交后强平价（多、空各一格）与这个品种的两档费率 */
+.kc-ot-liq {
+  display: grid;
+  grid-template-columns: auto 1fr 1fr;
+  gap: 2px var(--space-2);
+  margin: var(--space-1) 0 0;
+  padding: 0 var(--space-4);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-ot-liq dt,
+.kc-ot-fees {
+  color: var(--ink-300);
+}
+.kc-ot-liq dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+/* 表里的买卖方向：跟盘口、下单键同一对颜色 */
+.kc-dt-cell.is-buy {
+  color: var(--bid);
+}
+.kc-dt-cell.is-sell {
+  color: var(--ask);
+}
+.kc-ot-liq dd[data-side='buy'] {
+  color: var(--pnl-up);
+}
+.kc-ot-liq dd[data-side='sell'] {
+  color: var(--pnl-down);
+}
+.kc-ot-liq dd[data-risk='reached'] {
+  color: var(--k-status-danger-foreground);
+  font-weight: 700;
+}
+.kc-ot-fees {
+  margin: var(--space-1) 0 0;
+  padding: 0 var(--space-4) var(--space-2);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-position-hover {
+  position: absolute;
+  z-index: 6;
+  max-width: 280px;
+  padding: var(--space-2);
+  border: 1px solid var(--k-separable-tertiary-borderColor);
+  background: var(--k-surface-raised-background);
+  color: var(--k-content-primary-foreground);
+  font: var(--text-data) var(--font-sans);
+  pointer-events: none;
+}
+.kc-position-hover dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px var(--space-3);
+  margin: 0;
+}
+.kc-position-hover dt {
+  color: var(--ink-300);
+}
+.kc-position-hover dd {
+  margin: 0;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.kc-position-hover p {
+  margin: var(--space-1) 0 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
 }
 .kc-pb-row.is-leaf {
   color: var(--ink-200);
@@ -4704,7 +5695,7 @@ button.kc-object-name:hover {
   padding: 0 4px;
   outline: 1px dashed var(--line-200);
   outline-offset: -1px;
-  background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0 2px, transparent 2px 5px);
+  background: repeating-linear-gradient(135deg, var(--alpha-white-9) 0 2px, transparent 2px 5px);
   color: var(--ink-100);
 }
 .kc-pb-meter {
@@ -4718,6 +5709,28 @@ button.kc-object-name:hover {
   display: block;
   height: 100%;
   background: repeating-linear-gradient(90deg, var(--series-1) 0 3px, transparent 3px 5px);
+}
+/* 浮盈横条：中线居中，盈往右、亏往左，长度按同层同币种的最大浮盈归一（withPnlShare） */
+.kc-pb-pnlbar {
+  position: relative;
+  flex: none;
+  width: 48px;
+  height: 8px;
+  margin-right: auto;
+  background: linear-gradient(var(--line-100), var(--line-100)) center / 1px 100% no-repeat;
+}
+.kc-pb-pnlbar i {
+  position: absolute;
+  top: 1px;
+  bottom: 1px;
+}
+.kc-pb-pnlbar[data-dir='up'] i {
+  left: 50%;
+  background: var(--pnl-up);
+}
+.kc-pb-pnlbar[data-dir='down'] i {
+  right: 50%;
+  background: var(--pnl-down);
 }
 /* 期货、永续的市值是名义值：条用灰纹理。 */
 .kc-pb-meter.is-notional i {
@@ -4775,7 +5788,7 @@ button.kc-object-name:hover {
   height: 22px;
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-md);
   background: none;
   color: var(--ink-200);
   cursor: pointer;
@@ -4786,8 +5799,8 @@ button.kc-object-name:hover {
 }
 .kc-pb-close:hover,
 .kc-pb-close:focus-visible {
-  background: var(--fill-hover, rgb(255 255 255 / 0.1));
-  color: var(--ink-000, #fff);
+  background: var(--alpha-white-9);
+  color: var(--ink-100);
 }
 .kc-pb-close.is-off {
   color: var(--ink-400);
@@ -4845,6 +5858,20 @@ button.kc-object-name:hover {
   font-weight: 400;
   line-height: 18px;
 }
+.kc-pb-orders {
+  display: grid;
+  gap: 2px;
+  max-height: 148px;
+  margin: 0;
+  padding: 0 0 0 12px;
+  overflow-y: auto;
+  list-style: none;
+}
+.kc-pb-fill {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
 .kc-pb-skipped {
   display: flex;
   flex-direction: column;
@@ -4882,7 +5909,11 @@ button.kc-object-name:hover {
   bottom: 0;
   outline: 1px dashed var(--ink-100);
   outline-offset: -1px;
-  background: repeating-linear-gradient(135deg, rgba(255, 255, 255, 0.35) 0 2px, transparent 2px 4px);
+  background: repeating-linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--ink-100) 35%, transparent) 0 2px,
+    transparent 2px 4px
+  );
 }
 .kc-rb-hollow {
   position: absolute;
@@ -5067,6 +6098,53 @@ button.kc-object-name:hover {
 .kc-lt-summary {
   color: var(--ink-100);
 }
+/* 交易表「导出 CSV」的预览：导出前写清行数、区间、文件名。块之间靠细线分开，不加框（不变量：版式） */
+.kc-lt-dash {
+  color: var(--ink-300);
+}
+/* 超长账户名（*ST 开头的券商对账单账户之类）：下拉的触发件不撑出对话框，名字截成省略号（下拉的选项里是全名） */
+.kc-lt-export .k-sel {
+  min-width: 0;
+  max-width: 100%;
+}
+.kc-lt-export .k-sel [data-slot='select-value'] {
+  overflow: hidden;
+  flex: 0 1 auto;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-lt-preview {
+  /* 不论一行（没有成交、起止颠倒）还是两行（行数区间 + 文件名），都占两行字的高：对话框居中，高度一变整个框会跳 */
+  box-sizing: content-box;
+  min-height: calc(2lh + 2px);
+  margin: 8px 0 4px;
+  padding: 8px 0;
+  border-top: var(--hairline);
+  border-bottom: var(--hairline);
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-lt-preview p {
+  margin: 0;
+}
+.kc-lt-preview p + p {
+  margin-top: 2px;
+}
+.kc-lt-preview strong {
+  color: var(--ink-100);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.kc-lt-preview .is-warn {
+  color: var(--signal-amber);
+}
+.kc-lt-preview-file {
+  overflow: hidden;
+  color: var(--ink-300);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .kc-lt-message {
   min-height: 16px;
   margin: 4px 0 0;
@@ -5080,7 +6158,7 @@ button.kc-object-name:hover {
   margin: 8px 0 0;
   padding: 4px 12px 8px;
   border: 1px solid var(--line-100);
-  border-radius: 6px;
+  border-radius: var(--radius-control);
 }
 .kc-lt-spec legend {
   padding: 0 6px;
@@ -5133,7 +6211,7 @@ button.kc-object-name:hover {
   max-width: 100%;
   overflow-x: auto;
   border: 1px solid var(--line-100);
-  border-radius: 4px;
+  border-radius: var(--radius-md);
 }
 .kc-lt-batch header {
   display: flex;
@@ -5163,11 +6241,11 @@ button.kc-object-name:hover {
   background: transparent;
 }
 .kc-toolbar .k-seg.sm .k-seg-pill {
-  background: rgba(255, 255, 255, 0.1);
+  background: var(--alpha-white-9);
 }
 /* 选中项的底换成深的，字就不能再用配浅底的 --seg-on-ink；状态由底、字色（ink-100 对 ink-200）和字重三样一起给。 */
-.kc-toolbar .k-seg.sm button[data-state='on'],
-.kc-toolbar .k-seg.sm button[data-state='on']:hover {
+.kc-toolbar .k-seg.sm button[data-pressed],
+.kc-toolbar .k-seg.sm button[data-pressed]:hover {
   color: var(--ink-100);
 }
 
@@ -5188,11 +6266,9 @@ button.kc-object-name:hover {
   width: 292px;
   max-height: min(420px, calc(100% - 16px));
   background: var(--bg-400);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  border-radius: 10px;
-  box-shadow:
-    0 16px 48px rgba(0, 0, 0, 0.55),
-    0 2px 8px rgba(0, 0, 0, 0.3);
+  border: 1px solid var(--alpha-white-6);
+  border-radius: var(--radius-overlay);
+  box-shadow: var(--shadow-overlay);
   color: var(--ink-200);
   overflow: hidden;
 }
@@ -5200,7 +6276,7 @@ button.kc-object-name:hover {
   display: flex;
   gap: 2px;
   padding: 4px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid var(--alpha-white-5);
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -5212,17 +6288,17 @@ button.kc-object-name:hover {
   height: 32px;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-overlay);
   background: transparent;
   color: var(--ink-200);
   font-size: var(--text-lcd-size);
   cursor: pointer;
 }
 .kc-glyph-cat:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
 }
 .kc-glyph-cat[aria-pressed='true'] {
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--alpha-white-6);
   color: var(--signal-orange);
 }
 .kc-glyph-list {
@@ -5247,14 +6323,14 @@ button.kc-object-name:hover {
   aspect-ratio: 1;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--radius-overlay);
   background: transparent;
   color: var(--ink-100);
   font-size: var(--text-lcd-size);
   cursor: pointer;
 }
 .kc-glyph-cell:hover {
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--alpha-white-6);
 }
 .kc-glyph-svg,
 .kc-glyph-svg svg {
@@ -5264,7 +6340,7 @@ button.kc-object-name:hover {
 }
 .kc-glyph-tabs {
   display: flex;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid var(--alpha-white-5);
 }
 .kc-glyph-tab {
   flex: 1;
@@ -5280,7 +6356,7 @@ button.kc-object-name:hover {
 }
 .kc-glyph-tab[data-state='active'] {
   color: var(--signal-orange);
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
 }
 /* 框选放大（ZoomBox）：盖住主图窗格，十字光标；拖出的框是半透明的选区色，竖着占满窗格。 */
 .kc-zoom-box {
@@ -5344,7 +6420,7 @@ button.kc-object-name:hover {
   width: 20px;
   height: 20px;
   border: 1px solid var(--line-200);
-  border-radius: 4px;
+  border-radius: var(--radius-md);
   background: var(--bg-000);
   color: var(--ink-200);
   font: var(--text-tag-md) var(--font-dot);
@@ -5415,4 +6491,451 @@ button.kc-object-name:hover {
   gap: 8px;
   align-items: baseline;
   color: var(--ink-300);
+}
+
+/* 图表右侧的事件栏（#2189）：点新闻标记开，停靠在图右侧，跟数据窗口同一套底色与分隔线；标签用中性灰底，不用涨跌红绿（红绿读起来就是价格判断）。 */
+.kc-news-rail {
+  display: flex;
+  flex: 0 0 clamp(200px, 32%, 280px);
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  border-left: var(--hairline);
+  background: var(--bg-300);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 18px;
+}
+.kc-news-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+  height: 28px;
+  padding: 0 var(--space-1) 0 var(--space-2);
+  border-bottom: var(--hairline);
+}
+.kc-news-title-head {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-200);
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-news-head .k-icon-btn {
+  margin-left: auto;
+  width: 22px;
+  height: 22px;
+}
+.kc-news-head svg.lucide {
+  width: 12px;
+  height: 12px;
+}
+.kc-news-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+.kc-news-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-news-row {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: var(--hairline);
+}
+.kc-news-meta {
+  display: flex;
+  gap: var(--space-2);
+  color: var(--ink-300);
+  font-variant-numeric: tabular-nums;
+}
+.kc-news-source {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-news-title {
+  color: var(--ink-100);
+  overflow-wrap: anywhere;
+}
+.kc-news-title a {
+  color: inherit;
+  text-decoration: none;
+}
+.kc-news-title a:hover {
+  text-decoration: underline;
+}
+.kc-news-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: 2px;
+}
+.kc-news-tag {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--alpha-white-6);
+  color: var(--ink-300);
+}
+.kc-news-note {
+  margin: 0;
+  padding: var(--space-2);
+  color: var(--ink-300);
+}
+
+/* 新闻面板（#2189）：列表占满面板，上面按需放两行说明（没配标注模型、中间有一段没取全）。 */
+.kc-news-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.kc-news-panel > .kc-news-feed {
+  flex: 1;
+  min-height: 0;
+}
+.kc-news-themes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+.kc-news-themes li {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--alpha-white-6);
+  color: var(--ink-300);
+}
+/* 区间事件栏：栏头下面一行写区间涨跌（数等宽），影响类型的小标题只用细线和留白，不加框。 */
+.kc-news-stats {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border-bottom: var(--hairline);
+  color: var(--ink-100);
+  font-variant-numeric: tabular-nums;
+}
+.kc-news-stats span {
+  color: var(--ink-300);
+}
+.kc-news-group {
+  display: flex;
+  justify-content: space-between;
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border-bottom: var(--hairline);
+  color: var(--ink-200);
+  font: inherit;
+  font-weight: 500;
+}
+.kc-news-group-count {
+  color: var(--ink-300);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 区间事件栏顶部的 Agent 总结（#2189 第 6 节）：建议，不是结论，不上涨跌色；脚注是小方块按钮，点了滚到列表里那一行并高亮。 */
+.kc-news-summary {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: var(--hairline);
+}
+.kc-news-summary-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.kc-news-note-inline {
+  margin: 0;
+  color: var(--ink-300);
+}
+.kc-news-summary-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+.kc-news-summary-title,
+.kc-news-summary-section {
+  margin: 0;
+  color: var(--ink-200);
+  font: inherit;
+  font-weight: 500;
+}
+.kc-news-summary-list {
+  margin: 0;
+  padding-left: var(--space-3);
+  color: var(--ink-100);
+}
+.kc-news-footnote {
+  min-width: 16px;
+  margin-left: 2px;
+  padding: 0 var(--space-1);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--alpha-white-6);
+  color: var(--ink-300);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.kc-news-footnote:hover {
+  background: var(--alpha-white-10);
+}
+.kc-news-hidden {
+  color: var(--ink-300);
+}
+.kc-news-hidden ul {
+  margin: 0;
+  padding-left: var(--space-3);
+}
+.kc-news-row.is-picked {
+  background: var(--alpha-white-10);
+}
+
+/* K 线上新闻标记并成一簇后点开的弹层（#2189）：看不见的锚点放在点下去的地方；弹层一行一项，列宽对齐，涨跌数字按涨跌色、等宽。
+   高度不超过格子里剩下的地方（Radix 给的可用高度），多了滚动。 */
+.kc-news-group-anchor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+/* 选择器带上 data-slot：压过 KatanaUI 菜单本身的 flex 类（同为一个类时谁后加载谁赢）。 */
+.kc-news-group-pop[data-slot='dropdown-menu-content'] {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  max-height: var(--radix-dropdown-menu-content-available-height);
+  overflow-y: auto;
+}
+/* 每行用同一套列（subgrid）：日期、条数、类型、涨跌四列上下对齐，类型长短不一也不错位。 */
+.kc-news-group-pop [data-slot='dropdown-menu-item'].kc-news-group-item {
+  display: grid;
+  justify-content: normal;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  column-gap: var(--space-2);
+  align-items: baseline;
+}
+.kc-news-group-count {
+  text-align: end;
+}
+.kc-news-group-type {
+  text-align: start;
+}
+.kc-news-group-date,
+.kc-news-group-move {
+  font-variant-numeric: tabular-nums;
+}
+.kc-news-group-count,
+.kc-news-group-type {
+  color: var(--ink-300);
+}
+.kc-news-group-move {
+  text-align: right;
+}
+.kc-news-group-move.is-up {
+  color: var(--pnl-up);
+}
+.kc-news-group-move.is-down {
+  color: var(--pnl-down);
+}
+
+/* 就地建议（决策记录 0062、0063）：空态里一行「灯 · 发现 … · ⓘ · 连接 · ×」，不抢空态的标题。
+   外层只管高度动画（overflow 裁掉收起时的内容），内边距留出按钮的焦点环。 */
+.kc-suggest {
+  overflow: hidden;
+  width: 100%;
+}
+.kc-suggest-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: 4px 0;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-suggest-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+}
+.kc-suggest-mark-item {
+  display: grid;
+  grid-area: 1 / 1;
+  place-items: center;
+}
+/* 换状态时新旧两句叠在同一处交叉淡化，不留空白的一刻 */
+.kc-suggest-text {
+  display: grid;
+  min-width: 0;
+}
+.kc-suggest-text > span {
+  grid-area: 1 / 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-suggest-actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+}
+.kc-suggest-why {
+  margin-left: calc(var(--space-2) * -1);
+}
+.kc-suggest[data-phase='failed'] .kc-suggest-text {
+  color: var(--ink-100);
+}
+/* 出错的原因是要读的那句（0063「出错时连修法一起给」）：最多折两行，不截成半句 */
+.kc-suggest[data-phase='failed'] .kc-suggest-text > span {
+  display: -webkit-box;
+  max-width: 32em;
+  white-space: normal;
+  text-align: start;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.kc-suggest-pop {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.kc-suggest-pop p {
+  margin: 0;
+  line-height: 1.5;
+  color: var(--ink-200);
+}
+.kc-suggest-pop code {
+  overflow-wrap: anywhere;
+  color: var(--ink-100);
+  font: var(--text-caption) var(--font-mono);
+}
+.kc-suggest-pop .kc-suggest-pop-foot {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+
+/* 列设置里的分组行：组名比列名淡一档、上面留一道细线，跟列行分开；整组勾在同一格位置。 */
+.kc-list-row.is-group {
+  min-height: 32px;
+  margin-top: 4px;
+  border-top: 1px solid var(--line-100);
+}
+.kc-list-row.is-group > span:nth-child(2) {
+  grid-column: 2 / -1;
+  color: var(--ink-200);
+  font: var(--text-micro) var(--font-sans);
+  letter-spacing: var(--text-micro-tracking);
+}
+/* 财务列：亏损的 PE 写字、淡一档（不是数，不跟数抢眼）；报告期比最新应披露期旧的格，数前一个小灰点（不吵，悬停卡写为什么）；
+   悬停卡指着的那一格垫一层底，看得出卡是哪一格的。 */
+.kc-wl-num.is-muted {
+  color: var(--ink-300);
+}
+.kc-wl-num.is-stale .kc-wl-value::before {
+  content: '';
+  display: inline-block;
+  width: 4px;
+  height: 4px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: var(--ink-300);
+  vertical-align: middle;
+}
+.kc-wl-num.is-tip .kc-wl-value {
+  background: var(--bg-400);
+}
+
+/* #2983，2026-12-22 实测 OpenMarket Orderbook-BNC4Z6KG.css 的行高、渐隐宽度和滚动周期。 */
+.kc-ob-ticker {
+  flex: 0 0 26px;
+  min-width: 0;
+  overflow: hidden;
+  border-bottom: 1px solid var(--alpha-white-5);
+  mask-image: linear-gradient(to right, transparent, black 16px, black calc(100% - 16px), transparent);
+}
+.kc-ob-track {
+  display: flex;
+  width: max-content;
+  height: 100%;
+  animation: kc-ob-ticker 22s linear infinite;
+}
+.kc-ob-ticker:hover .kc-ob-track {
+  animation-play-state: paused;
+}
+@keyframes kc-ob-ticker {
+  to {
+    transform: translateX(var(--ob-repeat, 0));
+  }
+}
+.kc-ob-track > div {
+  display: flex;
+  align-items: center;
+  padding-right: 20px;
+  white-space: nowrap;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+.kc-ob-track span + span::before {
+  content: '•';
+  font-size: var(--text-tag-size);
+  margin-inline: 8px;
+  vertical-align: middle;
+}
+.kc-ob-track b {
+  margin-left: 4px;
+  color: var(--ob-text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: normal;
+}
+.kc-ob-track b[data-side='bid'] {
+  color: var(--ob-bid);
+}
+.kc-ob-track b[data-side='ask'] {
+  color: var(--ob-ask);
+}
+.kc-ob-viewport[data-fixed] {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+.kc-ob-viewport[data-fixed] > [data-side='ask'] {
+  grid-row: 1;
+  align-self: end;
+}
+.kc-ob-viewport[data-fixed] > .kc-ob-mid {
+  grid-row: 2;
+}
+.kc-ob-viewport[data-fixed] > [data-side='bid'] {
+  grid-row: 3;
+  align-self: start;
+}
+
+/* 账户条上 A 股模拟盘的「估」与定版（#3044）：小标记加按哪一刻的价，读数下面一行，淡一档、等宽 */
+.kc-lt-estimate {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }

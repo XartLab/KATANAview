@@ -4,26 +4,27 @@
 // 涨停原因存了它就能按日取（reasons.ts），也不在这里。
 // - 包在数据源适配器外面（withDaySeries）：不改 ashare/index.ts；真实的 A 股连接与测试车道的模拟 A 股用同一套。
 // - 存什么：上游给的那张表原样（DatasetTable，数值不动），外加取数时间 fetchedAt；来源在表里（source.provider）。放数据目录
-//   ashare/day-series/{日期}/{编号}.json.gz，一个数据集一天一个文件，没给数据目录就只在内存里。先写临时文件再改名。
+//   ashare/day-series/{日期}/{编号}.json.gz，一个数据集一天一个文件，没给数据目录、或者这个进程只读
+//   （archive.ts 文件头），就只在内存里。先写临时文件再改名（replace-file.ts）。
 // - 什么时候取：交易日（isTradingDay，沪深休市日历，没有这一年的日历就只排除周末）北京时间 15:05 之后，每分钟看一次，哪张还没存就取。
 //   取回来的表描述的不是这一天（asOf 不在这一天）就不存、按失败记，不拿别的日子顶替。
-// - 不完整的表（SeriesSpec.complete 说不够，目前只有情绪分）：先存下，但不算这一天存完，过 2 分钟再取，取到完整的覆盖它（#2430 审查 P1）。
 // - 重复取同一天：后取的覆盖先取的。收盘后有人看当天的表时顺手存一次，离上一次存的取数时间不到 10 分钟就不重写
 //   （10 分钟：全市场快照盘后十分钟才重取，datasets.ts，再勤也是同一张表）。
 // - 失败：记在 failures.json（哪天、哪张、原因、试了几次），30 分钟后再试（同 daily.ts 的 RETRY_MS），到那天过完还没取到就留着这条记录并写日志，
 //   读那天时把原因写进「没有存档」里。上游不会回头给往日的数，所以补取只在当天里。
 // - 读：按日期取往日的，有存档就原样给，没有抛「这一天没有存档」（不拿别的日子顶，不给空表）；今天和更晚的、不写日期的照旧问上游。
 
-import { mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises'
+import { CN_BOARD_CHANGES } from '@katanaview/market/wire/cn/board-changes'
+import { CN_INTRADAY } from '@katanaview/market/wire/cn/intraday'
+import { readFile, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { gunzipSync, gzipSync } from 'node:zlib'
 import { isTradingDay, previousTradingDay } from '@katanaview/market/rules'
-import { CN_BOARD_CHANGES } from '@katanaview/market/wire/cn/board-changes'
 import { CN_BOARDS, CN_BREADTH } from '@katanaview/market/wire/cn/boards'
-import { CN_SENTIMENT } from '@katanaview/market/wire/cn/derived'
+import { recountBreadth } from './breadth.ts'
 import { CN_FUND_FLOW } from '@katanaview/market/wire/cn/flows'
-import { CN_INTRADAY } from '@katanaview/market/wire/cn/intraday'
-import { CN_SNAPSHOT } from '@katanaview/market/wire/cn/market'
+import { CN_INDICES, CN_SNAPSHOT } from '@katanaview/market/wire/cn/market'
+import { CN_SENTIMENT } from '@katanaview/market/wire/cn/derived'
 import { WireError } from '@katanaview/market/wire/protocol'
 import { type DatasetTable } from '@katanaview/market/wire/dataset'
 import { type ServedSource } from '@katanaview/market/wire/source'
@@ -32,53 +33,61 @@ import { runInBackground } from '../../priority.ts'
 import type { SourceAdapter } from '../../sources.ts'
 import { settledAt } from './archive.ts'
 import { beijingDate } from './periods.ts'
+import { replaceFile } from './replace-file.ts'
+import { parseJsonUnknown } from '../../safe-json.ts'
 
 const MINUTE = 60_000
 /** 失败后再试的间隔：同 daily.ts 的 RETRY_MS（#447）。 */
 const RETRY_MS = 30 * MINUTE
 /** 同一天已经存了，再存一次至少隔多久：全市场快照盘后十分钟才重取（datasets.ts），再勤也是同一张表。 */
 const REWRITE_MS = 10 * MINUTE
-/**
- * 存下的表还不完整（见 SeriesSpec.complete）时多久再取：情绪分的全市场行情四张表取齐约 90 秒（market-input.ts 文件头，2026-11-11 真接口实测），
- * 推导取 2 分钟，第二次就能拿到完整的；比失败的 30 分钟短，因为这里上游是通的，只是后台还没取齐。
- */
-const INCOMPLETE_RETRY_MS = 2 * MINUTE
 
 /** 要存的表：存档里的键、数据集编号、问上游的参数（date 是今天）。 */
 export type SeriesSpec = {
   key: string
   dataset: string
   params(date: string): Record<string, unknown>
-  /**
-   * 这张表够不够当成当天的存档：不够的照样先存（有总比没有好），但不算这一天存完，过 INCOMPLETE_RETRY_MS 再取，取到完整的覆盖它。
-   * 不写就是取到就算完。只给「过一会儿就会变完整」的表写：一直不完整的（如板块异动缺了几分钟的榜）写了只会到收盘都在白白重取。
-   */
-  complete?(table: DatasetTable): boolean
+  /** 这张表算不算取全了：不全时写原因，按失败记、过 30 分钟再取，不存（不给就是取到就算）。 */
+  incomplete?(table: DatasetTable): string | null
 }
 
-/**
- * 情绪分完整：来源里没写不完整、每一行都有总分。服务刚起、全市场行情还在后台取时（market-input.ts），cn.sentiment 先回总分与五维为空、
- * 来源写 incomplete 的表；不拦下来的话这张就成了当天的存档，cn.regime 那天永远缺情绪分（#2430 审查 P1）。
- */
-export const sentimentComplete = (table: DatasetTable): boolean =>
-  !table.source.incomplete &&
-  table.rows.length > 0 &&
-  table.rows.every((row) => typeof row.emotionScore === 'number' && Number.isFinite(row.emotionScore))
+/** 上游没给全的表（source.incomplete 写着缺几个）不存成那天的终值，过会儿再取。 */
+const partOf = (table: DatasetTable) => table.source.incomplete ?? null
 
 export const SERIES: readonly SeriesSpec[] = [
-  { key: 'cn.breadth', dataset: CN_BREADTH.id, params: (date) => ({ date }) },
-  { key: 'cn.boards.concept', dataset: CN_BOARDS.id, params: () => ({ type: 'concept' }) },
-  { key: 'cn.boards.industry', dataset: CN_BOARDS.id, params: () => ({ type: 'industry' }) },
+  {
+    key: 'cn.breadth',
+    dataset: CN_BREADTH.id,
+    params: (date) => ({ date }),
+    // 成交额那一半没取到的（breadth.ts）先不存：存过的那天不再取，成交额就补不上了。
+    incomplete: (table) => table.source.incomplete ?? null,
+  },
+  { key: 'cn.boards.concept', dataset: CN_BOARDS.id, params: () => ({ type: 'concept' }), incomplete: partOf },
+  { key: 'cn.boards.industry', dataset: CN_BOARDS.id, params: () => ({ type: 'industry' }), incomplete: partOf },
   { key: 'cn.fundFlow.concept', dataset: CN_FUND_FLOW.id, params: () => ({ type: 'concept' }) },
   { key: 'cn.fundFlow.industry', dataset: CN_FUND_FLOW.id, params: () => ({ type: 'industry' }) },
-  { key: 'cn.snapshot', dataset: CN_SNAPSHOT.id, params: () => ({}) },
-  // 每日复盘（#2423）：板块异动时间线、默认五个指数的分时、当天的情绪总分与六维。上游只给当天，不存就丢。
+  {
+    key: 'cn.snapshot',
+    dataset: CN_SNAPSHOT.id,
+    params: () => ({}),
+    incomplete: partOf,
+  },
+  // 每日数据汇总（#2681）的三大指数与温度：上游只给当天，收盘后存一份。只给汇总按日读（daily-digest.ts），不经 seriesKeyOf 改 cn.indices、cn.sentiment 自己的读法。
+  { key: 'cn.indices', dataset: CN_INDICES.id, params: () => ({}) },
+  {
+    key: 'cn.sentiment',
+    dataset: CN_SENTIMENT.id,
+    params: (date) => ({ date }),
+    // 服务刚起来时情绪分要的全市场行情还在后台取，表里只有投机一维、总分是空的：这时存下就再也补不上了（存过的那天不再取），按失败记、过会儿再取（#2685 评审）。
+    incomplete: (table) =>
+      typeof table.rows[0]?.emotionScore === 'number'
+        ? null
+        : // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 失败原因写进日志与 failures.json，不进界面的翻译（同文件里别的原因）
+          '情绪总分还没算出来（全市场行情还在取）',
+  },
+  // 每日复盘（#2423）：板块异动时间线、默认五个指数的分时。上游只给当天，不存就丢。
   { key: 'cn.boardChanges', dataset: CN_BOARD_CHANGES.id, params: (date) => ({ date }) },
   { key: 'cn.intraday', dataset: CN_INTRADAY.id, params: () => ({}) },
-  // 情绪总分要同一天的全市场行情与板块行情，往日上游没有（cn.sentiment 对往日只有投机一维），只能当天收盘后存下来；
-  // 存档开始以前的日子没有总分（cn.regime 给空，不补）。不进 seriesKeyOf：cn.sentiment 往日的查询仍照原来用涨停四池存档算。
-  // 不完整的（全市场行情还没取到）先存、过 2 分钟再取，完整的覆盖它（sentimentComplete）。
-  { key: 'cn.sentiment', dataset: CN_SENTIMENT.id, params: (date) => ({ date }), complete: sentimentComplete },
 ]
 
 /** 一次取数（数据集加参数）对应存档里的哪一张；不是这几张返回 null。 */
@@ -90,7 +99,7 @@ export function seriesKeyOf(dataset: string, params: Record<string, unknown>): s
   }
   if (dataset === CN_SNAPSHOT.id) return 'cn.snapshot'
   if (dataset === CN_BOARD_CHANGES.id) return 'cn.boardChanges'
-  // 分时存的是不写品种（默认五个指数）的那一张；写了品种的往日取不到（index.ts 的 CN_INTRADAY 分支报原因）。
+  // 分时存的是不写品种（默认五个指数）的那一张；写了品种的不走这份存档。
   if (dataset === CN_INTRADAY.id) return params.symbol === undefined ? 'cn.intraday' : null
   return null
 }
@@ -142,6 +151,8 @@ const failureId = (date: string, key: string) => `${date}/${key}`
 
 export function createSeriesStore(options: {
   dataDir?: string
+  /** 这个进程能不能写数据目录；不给就是能。 */
+  writer?: Promise<boolean>
   log?: (message: string, error?: unknown) => void
 }): SeriesStore {
   const folder = options.dataDir ? join(options.dataDir, 'ashare', 'day-series') : null
@@ -151,17 +162,13 @@ export function createSeriesStore(options: {
   const fileOf = (date: string, key: string) => join(folder!, date, `${key}.json.gz`)
   const failuresFile = () => join(folder!, 'failures.json')
 
-  async function atomicWrite(file: string, data: string | Buffer) {
-    await mkdir(join(file, '..'), { recursive: true })
-    await writeFile(`${file}.tmp`, data)
-    await rename(`${file}.tmp`, file)
-  }
+  const writable = async () => folder !== null && (await options.writer) !== false
 
   async function loadFailures() {
     if (failuresLoaded || !folder) return
     failuresLoaded = true
     try {
-      const list: unknown = JSON.parse(await readFile(failuresFile(), 'utf8'))
+      const list: unknown = parseJsonUnknown(await readFile(failuresFile(), 'utf8'))
       if (Array.isArray(list))
         for (const item of list as SeriesFailure[]) failed.set(failureId(item.date, item.key), item)
     } catch (error) {
@@ -170,12 +177,13 @@ export function createSeriesStore(options: {
     }
   }
   const saveFailures = async () => {
-    if (folder) await atomicWrite(failuresFile(), JSON.stringify([...failed.values()]))
+    if (await writable()) await replaceFile(failuresFile(), JSON.stringify([...failed.values()]))
   }
 
   return {
     async get(date, key) {
-      if (!folder) return memory.get(`${date}/${key}`) ?? null
+      const own = memory.get(`${date}/${key}`)
+      if (own || !folder) return own ?? null
       let raw: Buffer
       try {
         raw = await readFile(fileOf(date, key))
@@ -184,7 +192,7 @@ export function createSeriesStore(options: {
         throw error
       }
       try {
-        const entry: unknown = JSON.parse(gunzipSync(raw).toString('utf8'))
+        const entry: unknown = parseJsonUnknown(gunzipSync(raw).toString('utf8'))
         if (isEntry(entry)) return entry
       } catch {
         // 下面一起记
@@ -193,11 +201,11 @@ export function createSeriesStore(options: {
       return null
     },
     async put(date, key, entry) {
-      if (!folder) {
+      if (!(await writable())) {
         memory.set(`${date}/${key}`, entry)
         return
       }
-      await atomicWrite(fileOf(date, key), gzipSync(JSON.stringify(entry)))
+      await replaceFile(fileOf(date, key), gzipSync(JSON.stringify(entry)))
     },
     async failures() {
       await loadFailures()
@@ -213,11 +221,13 @@ export function createSeriesStore(options: {
       if (failed.delete(failureId(date, key))) await saveFailures()
     },
     async days() {
-      if (!folder) return [...new Set([...memory.keys()].map((id) => id.split('/')[0]!))].toSorted()
+      const own = [...memory.keys()].map((id) => id.split('/')[0]!)
+      if (!folder) return [...new Set(own)].toSorted()
       try {
-        return (await readdir(folder)).filter((name) => /^\d{4}-\d{2}-\d{2}$/.test(name)).toSorted()
+        const kept = (await readdir(folder)).filter((name) => /^\d{4}-\d{2}-\d{2}$/.test(name))
+        return [...new Set([...kept, ...own])].toSorted()
       } catch (error) {
-        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return []
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') return [...new Set(own)].toSorted()
         throw error
       }
     },
@@ -255,31 +265,24 @@ export function withDaySeries(adapter: SourceAdapter, options: DaySeriesOptions)
       /** 这张表描述的是不是 date 这一天（asOf 落在那天的北京时间里）。 */
       const describesDay = (table: DatasetTable, date: string) => beijingDate(table.asOf) === date
 
-      const isComplete = (spec: SeriesSpec, table: DatasetTable) => spec.complete?.(table) ?? true
-
-      /** 取一次、存下；表不完整时返回 false（已经存了，但不算这一天存完）。 */
-      async function capture(spec: SeriesSpec, date: string, signal: AbortSignal): Promise<boolean> {
+      async function capture(spec: SeriesSpec, date: string, signal: AbortSignal) {
         const table = await runInBackground(() => query(spec.dataset, spec.params(date), signal))
         if (!describesDay(table, date))
           throw new Error(`上游给的 ${spec.key} 描述的是 ${beijingDate(table.asOf)}，不是 ${date}`)
+        const why = spec.incomplete?.(table)
+        if (why) throw new Error(`${date} 的 ${spec.key} 不全：${why}`)
         await store.put(date, spec.key, { fetchedAt: clock.now(), table })
-        if (!isComplete(spec, table)) {
-          log?.(`A 股日序列存档：${date} 的 ${spec.key} 还不完整，先存下，过 2 分钟再取`)
-          return false
-        }
         await store.clearFailure(date, spec.key)
         log?.(`A 股日序列存档：存下了 ${date} 的 ${spec.key}`)
-        return true
       }
 
       async function attempt(spec: SeriesSpec, date: string) {
         const id = failureId(date, spec.key)
-        const stored = await store.get(date, spec.key)
-        if (stored && isComplete(spec, stored.table)) return
+        if (await store.get(date, spec.key)) return
         if ((retryAt.get(id) ?? -Infinity) > clock.now()) return
         try {
-          if (await capture(spec, date, new AbortController().signal)) retryAt.delete(id)
-          else retryAt.set(id, clock.now() + INCOMPLETE_RETRY_MS)
+          await capture(spec, date, new AbortController().signal)
+          retryAt.delete(id)
         } catch (error) {
           const earlier = (await store.failures()).find((item) => item.date === date && item.key === spec.key)
           await store.fail({
@@ -359,6 +362,7 @@ export function withDaySeries(adapter: SourceAdapter, options: DaySeriesOptions)
             const entry = await store.get(requested, key)
             if (!entry) return missing(requested, key)
             const venue = dataset === CN_SNAPSHOT.id ? params.venue : undefined
+            if (dataset === CN_BREADTH.id) return recountBreadth(entry.table)
             return typeof venue === 'string'
               ? { ...entry.table, rows: entry.table.rows.filter((row) => String(row.symbol).endsWith(`.${venue}`)) }
               : entry.table
@@ -375,6 +379,7 @@ export function withDaySeries(adapter: SourceAdapter, options: DaySeriesOptions)
             isTradingDay(today, 'cn') &&
             now >= settledAt(today) &&
             describesDay(table, today) &&
+            !SERIES.find((spec) => spec.key === key)?.incomplete?.(table) &&
             params.venue === undefined
           ) {
             const stored = await store.get(today, key)

@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**The top bar folds buttons only when they do not fit.** Instead of a fixed width, buttons are hidden one by one from the right until the current workspace and the emergency stop are fully on screen, in any language. ([#3310](https://github.com/XartLab/KATANAview/issues/3310))'
+time: 2026-12-28T05:10:00+08:00

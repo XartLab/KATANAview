@@ -7,7 +7,7 @@
 
 现在是这样接的（2026-10-24 读 `main`）：
 
-- 用户自己装、自己开 OpenAlice（默认 `http://127.0.0.1:47331`）。对话面板（`src/panels/alice-session/`）经它的 Web 对话接口说话（`src/connections/alice.ts`，0011、#181）。
+- 用户自己装、自己开 OpenAlice（默认 `http://127.0.0.1:47331`）。对话面板（`src/panels/alice-session/`）经它的 Web 对话接口说话（`src/connections/agent/alice.ts`，0011、#181）。
 - Agent 动工作台的入口是 `window.katana`（0018），只在页面的 JS 环境里。OpenAlice 起的 Agent 在别的进程里，**够不着 `window.katana`**；本机服务还没有 MCP（#451）。
 - 0037 第 1 条要把 OpenAlice 收件箱的报告接进格子（#662）。
 
@@ -26,7 +26,7 @@ Cursor「Add to chat」、VS Code Copilot「Ask」由宿主推上下文；Ollama
 
 - **OpenAlice 原样用，不改、不 fork、不往里加插件。** 它的版本由上游定，我们只用它已经公开的东西：`/api/version`、Web 对话接口、收件箱（`GET /api/inbox/history`）。
   `2233admin/OpenAlice` 这个 fork 不再是开发对象，用户装上游的发布版。
-- **我们这边只有一层薄的连接，两处：** 界面里的 OpenAlice 客户端（`src/connections/alice.ts`，已有）和本机服务的 MCP（#451）。不做 Agent 运行时、不起 Agent CLI、不写 Agent 循环、不存模型 Key。
+- **我们这边只有一层薄的连接，两处：** 界面里的 OpenAlice 客户端（`src/connections/agent/alice.ts`，已有）和本机服务的 MCP（#451）。不做 Agent 运行时、不起 Agent CLI、不写 Agent 循环、不存模型 Key。
 - 缺一个钩子时的顺序：先看 Agent CLI 或 OpenAlice 现有的扩展点能不能做到；不能，就在我们这边绕开；真绕不开，再给上游提一个通用的小改动（不是只为 KATANA 的），提了也不等它，不把我们的功能押在它合不合上。
 
 ### Agent 怎么拿到我们的工具：登记进 Agent CLI 自己的用户配置
@@ -43,7 +43,7 @@ KATANA 管的账户不放进 OpenAlice 的 UTA；Agent 对这些账户下单只�
 
 ### OpenAlice 更新了怎么办
 
-- 我们依赖它的接口只有三样，全在 `src/connections/alice.ts` 一个文件里，文件头写出处、读取日期和**验证过的版本**。
+- 我们依赖它的接口只有三样，全在 `src/connections/agent/alice.ts` 一个文件里，文件头写出处、读取日期和**验证过的版本**。
 - 连接时读 `/api/version`：是验证过的版本就照常；不是就照常连，但连接状态写「OpenAlice x.y 没验证过」，坏了也只坏对话和报告那两格（0037 第 4 条）。
 - 契约测试：用真 OpenAlice 录下来的响应做夹具，单测对着夹具跑；另有一个脚本对着本机开着的 OpenAlice 跑同一套断言，换版本时跑一次，过了就更新「验证过的版本」和夹具。
 - **随时跟上游（用户 2026-10-24：「OpenAlice 更新我们也得能支持它随时更新」）：** 每天一个定时任务，用上游官方安装脚本装最新正式版与最新 beta，跑同一套检查（不需要模型的那部分）；过了自动开 PR 把版本加进验证表，不过开 issue 写明哪个接口坏了（#800）。所以用户升级之前我们就已经知道。

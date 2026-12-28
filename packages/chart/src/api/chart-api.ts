@@ -14,6 +14,8 @@ import type {
   FillMarker,
   MarkInfo,
   SeriesMarker,
+  TimescaleMark,
+  TimescaleGroupStyle,
   TradeLink,
   PriceRange,
   VisibleRangeEvent,
@@ -36,8 +38,11 @@ export type SeriesDataApi = {
   /**
    * 实时更新：kind 不给时按时间认（同一时间改最后一根，更晚的新开一根，照 lightweight-charts）；非时间柱几根可以同一时间开，
    * 由调用方说明是新开一根（append）还是改最后一根（replace）。比最后一根早的忽略。
+   * replace 时 back 说往回数几根（0 是最后一根），时间要跟原来那根一样：一笔主动单跨过收柱时，收完的那根还要改（见 tradeBars）。
    */
-  update(bar: Bar, kind?: UpdateKind): void
+  update(bar: Bar, kind?: UpdateKind, back?: number): void
+  /** 拿掉最右边 count 根（照 lightweight-charts 的 pop）：Line break 暂定的那根线又不成立时用。拿光了等于清空。 */
+  pop(count: number): void
   bars(): readonly Bar[]
 }
 
@@ -167,6 +172,11 @@ export type ChartApi = {
   /** 可见范围：左右边缘的逻辑序号；没有数据时 null。 */
   visibleLogicalRange(): { from: number; to: number } | null
   setVisibleLogicalRange(range: { from: number; to: number }): void
+  /**
+   * 把现在的可见逻辑范围钉住：之后图的宽度变了（宿主在旁边开了一栏把它挤窄），首根和末根 K 线不变，改的是柱宽。
+   * 返回放开它的函数；不放开会一直钉着（之后拖动、缩放照常，只是窗口再变宽变窄也会把范围写回去）。没有数据时什么也不做。
+   */
+  holdVisibleRange(): () => void
   /** 可见范围：第一根、最后一根可见 K 线的开盘时间；没有数据时 null。 */
   visibleTimeRange(): { from: number; to: number } | null
   /** 让第一根到最后一根可见的正好是开盘时间落在 from、to 之间的那些 K 线。 */
@@ -197,6 +207,12 @@ export type ChartApi = {
    * （命中的 id 是 `mark:series:${id}`，用 hitInfo 取说明与价）。
    */
   setSeriesMarkers(markers: readonly SeriesMarker[]): void
+  /**
+   * 时间轴标记（#2189）：整份替换；画在主图最下面、时间轴正上方的一条 18px 的带里（不挂在 K 线上下），一个标记一个圆或方块，
+   * 里面写字，可加一圈外环或画空心，悬停出纯文本说明，可被单击与右键命中（命中的 id 是 `mark:time:${id}`，hitInfo 取说明与时间）。
+   * 给空数组摘掉全部。给了 group，挤不下的相邻标记并成一簇（带合计的气泡，命中 `mark:time-group:…`），放大或图变宽自己拆开。
+   */
+  setTimescaleMarks(marks: readonly TimescaleMark[], group?: TimescaleGroupStyle | null): void
   /** 命中的标记的说明：id 来自 hitAt 或点击事件的 hovered（序列标记与指标形状标注都认）；不认识是 null。 */
   hitInfo(id: string): MarkInfo | null
   /** 一笔交易的连线：整份替换，进场到出场一条虚线，赚涨色亏跌色；空数组摘掉全部。 */

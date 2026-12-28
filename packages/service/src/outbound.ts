@@ -4,8 +4,11 @@
 // 浏览器那一头读得慢时 ws 的 bufferedAmount 涨上去，涨过发送窗口就暂停，等它降下来再发；队列总量超过硬上限就让调用方关连接（1013）。
 // 不碰 ws 本身：只要一个能 send、有 bufferedAmount 的对象，单测里用假的。
 
+import type { CompressKind } from '@katanaview/market/wire/compress'
+
 export type Sink = {
-  send(text: string, callback: (error?: Error) => void): void
+  /** kind：这一帧是分时还是日 K（不属于这两类的不带），传输层按设置决定压不压。 */
+  send(text: string, callback: (error?: Error) => void, kind?: CompressKind): void
   /** 已交给 ws 但还没写进内核的字节数。 */
   readonly bufferedAmount: number
 }
@@ -30,7 +33,7 @@ export const DEFAULT_WRITER: WriterOptions = {
 
 export type Writer = {
   /** 排一帧；channel 是它属于哪条通道（连接级的帧不写，优先发）。 */
-  push(text: string, channel?: string): void
+  push(text: string, channel?: string, kind?: CompressKind): void
   /** 堵了没有。 */
   congested(): boolean
   /** 排队的字节数（不含 ws 里的）。 */
@@ -47,8 +50,9 @@ export type Writer = {
 
 export function createWriter(sink: Sink, partial: Partial<WriterOptions> = {}): Writer {
   const options: WriterOptions = { ...DEFAULT_WRITER, ...partial }
-  const control: string[] = []
-  const channels = new Map<string, string[]>()
+  type Frame = { text: string; kind?: CompressKind }
+  const control: Frame[] = []
+  const channels = new Map<string, Frame[]>()
   /** 有帧在排的通道，按轮到的先后。 */
   const rotation: string[] = []
   let bytes = 0
@@ -64,16 +68,16 @@ export function createWriter(sink: Sink, partial: Partial<WriterOptions> = {}): 
   const total = () => bytes + sink.bufferedAmount
   const congested = () => total() >= options.congestedBytes
 
-  const next = (): string | undefined => {
+  const next = (): Frame | undefined => {
     const urgent = control.shift()
     if (urgent !== undefined) return urgent
     const id = rotation.shift()
     if (id === undefined) return undefined
     const queue = channels.get(id)!
-    const text = queue.shift()!
+    const frame = queue.shift()!
     if (queue.length > 0) rotation.push(id)
     else channels.delete(id)
-    return text
+    return frame
   }
 
   const settle = () => {
@@ -94,15 +98,19 @@ export function createWriter(sink: Sink, partial: Partial<WriterOptions> = {}): 
     timer = undefined
     if (closed) return
     while (sink.bufferedAmount < options.sendWindow) {
-      const text = next()
-      if (text === undefined) break
-      bytes -= text.length
+      const frame = next()
+      if (frame === undefined) break
+      bytes -= frame.text.length
       inFlight += 1
-      sink.send(text, () => {
-        inFlight -= 1
-        checkRelief()
-        settle()
-      })
+      sink.send(
+        frame.text,
+        () => {
+          inFlight -= 1
+          checkRelief()
+          settle()
+        },
+        frame.kind,
+      )
     }
     checkRelief()
     if (control.length > 0 || rotation.length > 0) timer = setTimeout(pump, options.pollMs)
@@ -110,15 +118,16 @@ export function createWriter(sink: Sink, partial: Partial<WriterOptions> = {}): 
   }
 
   return {
-    push(text, channel) {
+    push(text, channel, kind) {
       if (closed) return
       bytes += text.length
-      if (channel === undefined) control.push(text)
+      const frame: Frame = kind ? { text, kind } : { text }
+      if (channel === undefined) control.push(frame)
       else {
         const queue = channels.get(channel)
-        if (queue) queue.push(text)
+        if (queue) queue.push(frame)
         else {
-          channels.set(channel, [text])
+          channels.set(channel, [frame])
           rotation.push(channel)
         }
       }

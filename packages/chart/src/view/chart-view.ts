@@ -47,7 +47,7 @@ import { trackEngagement } from './engagement'
 import { attachInteraction } from './interaction'
 import { chartLabel, type ChartLabelId } from '../model/labels'
 import { createLatestButton } from './latest-button'
-import { createNavButtons, NAV_GAP } from './nav-buttons'
+import { createNavButtons, NAV_GAP, NAV_INSET } from './nav-buttons'
 import { createPaneButtons } from './pane-buttons'
 import { createStudyClock } from './study-clock'
 import { createSurface, type DeviceSize } from './surface'
@@ -463,6 +463,7 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
       labelFade: labelColor?.from
         ? { from: labelColor.from, progress: Math.min(1, (now - labelColor.start) / MOTION.labelCrossfadeMs) }
         : undefined,
+      covers: covers(),
     }
     return withTicks ? { ...base, ticks: fadedTicks(base, now) } : base
   }
@@ -585,11 +586,26 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   function primitiveExtent(pane: string, from: number, to: number, range: Extent) {
     for (const primitive of primitives) {
       if ((primitive.pane ?? 'main') !== pane) continue
+      const margins = primitive.autoscaleMargins?.(shown, from, to)
+      if (margins) {
+        range.margins = {
+          above: Math.max(range.margins?.above ?? 0, Number.isFinite(margins.above) ? margins.above : 0),
+          below: Math.max(range.margins?.below ?? 0, Number.isFinite(margins.below) ? margins.below : 0),
+        }
+      }
       const extent = primitive.autoscale?.(from, to)
       if (!extent) continue
       range.low = Math.min(range.low, extent.low)
       range.high = Math.max(range.high, extent.high)
     }
+    if (!range.margins || model.options.buttons.navigation === 'hidden') return
+    // 只给与按钮相交的窗格留空间。用户移入图表时再计算会让正要点的标记跳走。
+    const target = model.panes.find((item) => item.id === pane)
+    if (!target) return
+    const { box, price } = target
+    const overlap = Math.max(0, box.top + box.height - (layout.paneHeight - NAV_INSET))
+    const bottom = price.inverted ? 'above' : 'below'
+    if (range.margins[bottom] > 0) range.margins[bottom] += overlap
   }
 
   /** 一帧：先推进各个动画，再画。还有东西在动就预约下一帧。 */
@@ -719,6 +735,12 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   function resetTimeScale() {
     animateReset()
     invalidate()
+  }
+
+  /** 引擎自己的按钮此刻盖在图上的矩形（导航按钮组、回到最新）：上层画布的悬停牌躲开它们（Frame.covers）。 */
+  function covers() {
+    const list = [nav.cover(layout.height), latest.cover(layout.width, layout.height)]
+    return list.filter((rect) => rect !== null)
   }
 
   /** 按钮的显示与摆放：显示方式、指针在不在图上 / 在哪一格上、窗格的位置都可能让它变，所以这几处变了都调。 */
@@ -999,9 +1021,11 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
     dataUpdated(previous) {
       const now = performance.now()
       syncShown()
+      // 右边的柱被拿掉了（pop）：光标停在那几根上时挪到现在的最后一根。
+      if (crosshair && crosshair.index >= shown.length) crosshair = { ...crosshair, index: shown.length - 1 }
       tweenLastBar(previous, now)
       // 现价标签涨跌换色：旧底色 200ms 淡出（照 OpenMarket 的价格标签交叉淡化）。
-      const color = lastPriceColor(model.options, model.last()!, model.display[model.display.length - 2])
+      const color = lastPriceColor(model.options, model.display, model.last()!)
       if (labelColor && labelColor.color !== color) labelColor = { color, from: labelColor.color, start: now }
       else if (!labelColor) labelColor = { color, from: null, start: now }
       if (crosshair === null) emitCrosshair()

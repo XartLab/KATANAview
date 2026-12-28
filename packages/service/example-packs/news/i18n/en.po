@@ -21,3 +21,19 @@ msgstr "Source"
 #. js-lingui-explicit-id
 msgid "pack.news.c.title"
 msgstr "Title"
+
+#. js-lingui-explicit-id
+msgid "pack.news.day-events.title"
+msgstr "News of the day by theme"
+
+#. js-lingui-explicit-id
+msgid "pack.news.day-events.empty"
+msgstr "No news for this trading day"
+
+#. js-lingui-explicit-id
+msgid "pack.news.c.impact"
+msgstr "Impact type"
+
+#. js-lingui-explicit-id
+msgid "pack.news.c.sources"
+msgstr "Sources"

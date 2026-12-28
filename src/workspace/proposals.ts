@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { plural, t } from '@lingui/core/macro'
 import { createStore } from '@tanstack/react-store'
-import { parseAgentKey, type AgentKind, type Resource } from '../connections/agent-permissions'
+import { parseAgentKey, type AgentKind, type Resource } from '../connections/agent/agent-permissions'
 import type { MarginChangeInput as MarginChange, PendingExecution, PendingOrder } from '@katanaview/market/wire/trading'
 import type { Batch } from '@katanaview/ledger'
 import { log } from '../logging/log'
@@ -40,6 +40,8 @@ export type PendingItem = {
   /** 全局唯一：<kind>:<来源里的 id>。 */
   id: string
   kind: 'action' | 'order' | 'batch'
+  op?: string
+  running?: boolean
   /** Agent 的授权键（kind:name）。 */
   agent: string
   agentName: string
@@ -190,7 +192,11 @@ export function createProposals(options: { now?: () => number; newId?: () => str
     return hit.length
   }
 
-  return { store, submit, accept, reject, rejectWhere }
+  function reportProgress(id: string, outcome: string) {
+    if (store.state.items.some((item) => item.id === id && item.state === 'running')) patch(id, { outcome })
+  }
+
+  return { store, submit, accept, reject, rejectWhere, reportProgress }
 }
 
 /** 订单的一句话：买入 0.01 SIM1USDT-PERP.SIM（限价 100.5，止盈 102，止损 99）。 */
@@ -249,6 +255,7 @@ export function collectPending(
     ...proposals.map((item): PendingItem => ({
       id: `action:${item.id}`,
       kind: 'action',
+      ...(item.op === 'execution.requestPaperCycle' ? { op: item.op, running: item.state === 'running' } : {}),
       ...who(item.agent),
       resource: item.resource,
       summary: item.summary,

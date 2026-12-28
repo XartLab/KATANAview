@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { openSourceIds } from '../../connections/connection'
+import { openSourceIds } from '../../connections/connect/connection'
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { useDirectory } from '../../connections/data-sources'
+import { useDirectory } from '../../connections/sources/data-sources'
 import { usePanelHost } from '../kit/host'
-import { DropdownTool } from '../kit/MenuEntries'
+import { DropdownTool } from '../kit/toolbar/MenuEntries'
 import type { PanelContext } from '../kit/types'
-import { resolveView, watchlistSymbols } from '../kit/watchlists'
-import { rowBoard } from '../kit/watchlist-model'
+import { resolveView, watchlistSymbols } from '../kit/symbol/watchlists'
+import { rowBoard } from '../kit/symbol/watchlist-model'
 import { filterEntries, filterLabel, filterOn, type FilterKind } from './watchlist-filters'
 
 // 工具条上的一个筛选 chip：选项是这个列表里有的（资产类、市场类型要品种目录，没连上时列全部）。正筛着的 chip 亮起来。

@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
+import { pricePrecision } from '@katanaview/market/rules'
 import { useLingui } from '@lingui/react'
 import { createStore } from '@tanstack/react-store'
 import { useEffect, useState, type KeyboardEvent } from 'react'
 import { parseSymbolRef } from '@katanaview/market/catalog'
-import { FIELD_GROUPING_SHARE, GROUPING_SHARE, priceDecimals, resolveGrouping } from '../kit/grouping'
-import { PaintSurface } from '../kit/PaintSurface'
-import { missingReason } from '../kit/missing-reason'
+import { FIELD_GROUPING_SHARE, GROUPING_SHARE, priceDecimals, resolveGrouping } from '../kit/toolbar/grouping'
+import { PaintSurface } from '../kit/paint/PaintSurface'
+import { missingReason } from '../kit/market/missing-reason'
 import { PanelState } from '../kit/PanelState'
-import { useResolvedSymbol } from '../kit/resolve-symbol'
-import { SymbolState } from '../kit/SymbolState'
+import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
+import { SymbolState } from '../kit/symbol/SymbolState'
 import type { PanelContext } from '../kit/types'
 import { HeatmapLegend } from './HeatmapLegend'
 import { amountUnitOf } from './heatmap-legend'
@@ -25,7 +26,7 @@ import {
   type VolumeMode,
 } from './heatmap-view'
 import { matchHotkey } from '../../hotkeys/match'
-import { canvasFont } from '../kit/canvas-font'
+import { canvasFont } from '../kit/paint/canvas-font'
 
 // 热力图主体（主线程这一半）：热力、线、气泡与坐标轴都画在自己的画布上，在画图 Worker 里（heatmap-painter.ts）。
 // 这里算画法参数、显示状态，把滚轮、指针、双击转过去。
@@ -103,7 +104,7 @@ export function HeatmapBody({ ctx }: { ctx: PanelContext }) {
       ctx={ctx}
       source={source.id}
       symbol={symbol}
-      precision={instrument.precision}
+      precision={pricePrecision(instrument)}
       unit={amountUnitOf(instrument)}
       tick={instrument.tickSize}
       price={quote?.last ?? null}

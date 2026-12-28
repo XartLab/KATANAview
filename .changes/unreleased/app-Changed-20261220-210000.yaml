@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Text buttons are no longer capsules.** Chips, source switches, tag filters, top-bar status buttons and the source and agent badges use small rounded corners like the rest of the buttons."
+time: 2026-12-20T21:00:00Z

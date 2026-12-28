@@ -73,6 +73,7 @@ export const COMPONENT_NAMES: readonly string[] = [
   'Badge',
   'Plot',
   'NumberInput',
+  'TextInput',
   'Select',
   'Ladder',
   'Timeline',
@@ -88,7 +89,37 @@ export const COMPONENT_NAMES: readonly string[] = [
   'RpsBoard',
   'FearGreedBoard',
   'BoardRotation',
+  'MoneyShift',
+  'LadderReplay',
+  'BoardQuadrant',
+  'BoardMembers',
+  'NextSeal',
+  'AuctionHold',
+  'NearLimit',
+  'MarketHead',
+  'ThemeLanes',
+  'SealOutcome',
+  'BoardStrength',
   'Financials',
+  'LimitDesk',
+  'TurnoverForecast',
+  'SealBook',
+  'DeskFocus',
+  'PrevSealed',
+  'RecapHead',
+  'EmotionCurves',
+  'CnEvents',
+  'DailyDigest',
+  'CloseCompare',
+  'KeyNews',
+  'ReminderList',
+  'ThemePool',
+  'AuctionDesk',
+  'AuctionScore',
+  'IntradaySignals',
+  'SpeedBoard',
+  'QuotesGrid',
+  'MinuteSignals',
 ]
 
 // 能取到东西的地址：http(s):// 或协议相对的 //host.tld（照 OpenAlgo 的 render_ui，2026-10-09 读自其源码）。
@@ -131,14 +162,46 @@ const DATA_PROPS: Readonly<Record<string, readonly string[]>> = {
   LimitTimeline: ['rows'],
   Sentiment: ['score'],
   BoardRotation: ['lines', 'rotation', 'rank'],
+  MoneyShift: ['flow'],
+  LadderReplay: ['ladder'],
+  BoardQuadrant: ['days'],
+  BoardMembers: ['rows'],
+  NextSeal: ['ladder'],
+  AuctionHold: ['queue'],
+  NearLimit: ['near'],
+  MarketHead: ['indices'],
+  ThemeLanes: ['reasons'],
+  SealOutcome: ['prev'],
+  BoardStrength: ['boards'],
   Financials: ['table'],
+  LimitDesk: ['limitUp'],
+  TurnoverForecast: ['rows'],
+  SealBook: ['rows'],
+  DeskFocus: ['themes'],
+  PrevSealed: ['prev'],
+  RecapHead: ['sentiment'],
+  EmotionCurves: ['rows', 'members'],
+  CnEvents: ['rows'],
+  KeyNews: ['news'],
+  ReminderList: ['rows'],
+  ThemePool: ['rows'],
+  AuctionDesk: ['rows'],
+  AuctionScore: ['auction', 'base'],
+  MinuteSignals: ['rows'],
 }
 
 /** 写了才查的显示数据的属性：Sparkline 画成 KPI 瓦片（display: tile，#669）时的数与变化、Series 的事件旗（#2423），写了就得来自平台函数。 */
 const OPTIONAL_DATA_PROPS: Readonly<Record<string, readonly string[]>> = {
   Sparkline: ['value', 'change'],
   Series: ['events'],
-  BoardRotation: ['index'],
+  BoardRotation: ['index', 'relay', 'members', 'limitUp'],
+  MoneyShift: ['members', 'stocks', 'limitUp'],
+  LadderReplay: ['broken', 'changes', 'reasons'],
+  BoardQuadrant: ['members'],
+  NextSeal: ['reasons', 'before', 'beforeReasons'],
+  AuctionHold: ['prev', 'ladder'],
+  LimitDesk: ['broken', 'reasons', 'prevLimitUp'],
+  TurnoverForecast: ['sentiment'],
 }
 
 /**
@@ -374,6 +437,10 @@ function checkInput(item: AnalysisComponent, dataModel: unknown): Problem[] {
   const params = isObject(dataModel) && isObject(dataModel.params) ? dataModel.params : {}
   const given = params[name]
   if (item.component === 'DateRange') return []
+  if (item.component === 'TextInput')
+    return typeof given === 'string'
+      ? []
+      : [msg`组件 ${item.id}：dataModel.params.${name} 要有一段文字作默认值（可以是空串）`]
   if (item.component === 'NumberInput')
     return typeof given === 'number' && Number.isFinite(given)
       ? []
@@ -461,7 +528,12 @@ export function checkDefinition(value: unknown, names: readonly string[] = COMPO
     if (item.component === 'Histogram') problems.push(...checkHistogram(item as AnalysisComponent, `/components/${i}`))
     problems.push(...checkCardDisplay(item as AnalysisComponent))
     problems.push(...checkCnPieces(item as AnalysisComponent))
-    if (item.component === 'NumberInput' || item.component === 'Select' || item.component === 'DateRange')
+    if (
+      item.component === 'NumberInput' ||
+      item.component === 'TextInput' ||
+      item.component === 'Select' ||
+      item.component === 'DateRange'
+    )
       problems.push(...checkInput(item as AnalysisComponent, value.dataModel))
     for (const prop of DATA_PROPS[String(item.component)] ?? []) {
       const given = item[prop]
@@ -518,6 +590,27 @@ export function boundKeys(definition: AnalysisDefinition): Set<string> {
   return keys
 }
 
+/**
+ * 喂给平台函数（query、quote 等）当参数的顶层数据：数据要靠它现算。只绑在组件属性上的（比如事件日历拿自选置顶）不算，
+ * 面板据此决定自选为空时要不要整格拦下。
+ */
+export function callInputKeys(definition: AnalysisDefinition): Set<string> {
+  const keys = new Set<string>()
+  const walk = (value: unknown, inCall: boolean) => {
+    if (Array.isArray(value)) {
+      for (const item of value) walk(item, inCall)
+      return
+    }
+    if (!isObject(value)) return
+    const path = pathOf(value)
+    if (inCall && path?.startsWith('/')) keys.add(path.slice(1).split('/')[0])
+    const call = inCall || callName(value) !== undefined
+    for (const key of Object.keys(value)) walk(value[key], call)
+  }
+  walk(definition.components, false)
+  return keys
+}
+
 /** 定义里用到的平台函数名：面板据此知道这份定义要不要行情（用了 quote、closes、stats 才要连接）。 */
 export function boundCalls(definition: AnalysisDefinition): Set<string> {
   const calls = new Set<string>()
@@ -535,7 +628,10 @@ export function boundCalls(definition: AnalysisDefinition): Set<string> {
   return calls
 }
 
-/** 定义里 query 取的数据集（写成字面量的那些）：面板按它看有没有连接提供（#442）。 */
+/** 件里的附带数据：没有数据源提供时件自己写缺什么，不挡住整格。板块强弱图与板块排行点中一个板块才看成分，没有成分照样画。 */
+const SIDE_DATA: Record<string, string> = { BoardQuadrant: 'members', BoardMembers: 'rows' }
+
+/** 定义里 query 取的、少了就没法显示的数据集（写成字面量的那些）：面板按它看有没有连接提供（#442）。 */
 export function boundDatasets(definition: AnalysisDefinition): Set<string> {
   const datasets = new Set<string>()
   const walk = (value: unknown) => {
@@ -546,7 +642,8 @@ export function boundDatasets(definition: AnalysisDefinition): Set<string> {
     if (!isObject(value)) return
     if (callName(value) === 'query' && isObject(value.args) && typeof value.args.dataset === 'string')
       datasets.add(value.args.dataset)
-    for (const key of Object.keys(value)) walk(value[key])
+    const side = typeof value.component === 'string' ? SIDE_DATA[value.component] : undefined
+    for (const key of Object.keys(value)) if (key !== side) walk(value[key])
   }
   walk(definition.components)
   return datasets

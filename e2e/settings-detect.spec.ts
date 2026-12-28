@@ -30,7 +30,9 @@ async function pin(page: Page, name: string) {
   await box.click()
   await expect(page.getByRole('menuitemcheckbox', { name: `取消固定：${name}` })).toBeVisible()
   await page.keyboard.press('Escape')
+  await expect(page.getByRole('menuitemcheckbox', { name: `取消固定：${name}`, includeHidden: true })).toHaveCount(0)
   await page.keyboard.press('Escape')
+  await expect(page.getByRole('menuitem', { name: '新面板', includeHidden: true })).toHaveCount(0)
 }
 
 test('菜单：隐藏一项顶栏上就没了、重载后仍隐藏；数据源：模拟行情重新检测，矩阵出结果、日志多出这一次', async ({

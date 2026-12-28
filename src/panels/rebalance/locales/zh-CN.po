@@ -337,8 +337,8 @@ msgstr "权重和数量不能互转，换模式会清空目标项：先把目标
 
 #: src/panels/rebalance/RebalanceBody.tsx
 msgctxt "tooltip"
-msgid "来源缺失：现在没有费率表（市场规则 #305 落地后接入），不编数"
-msgstr "来源缺失：现在没有费率表（市场规则 #305 落地后接入），不编数"
+msgid "来源缺失：现在没有费率表，不编数"
+msgstr "来源缺失：现在没有费率表，不编数"
 
 #: src/panels/rebalance/NewTargetDialog.tsx
 #: src/panels/rebalance/RebalanceBody.tsx

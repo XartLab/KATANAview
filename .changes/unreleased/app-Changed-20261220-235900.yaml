@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Settings has an Import & backup page.** Back up workspaces, preferences, watchlists, alerts, rules, tasks, data source configs, the extension list and the ledger into one ZIP; secrets are optional and encrypted with a passphrase. Import any of these files from one place, see the changes first, choose what to do with each match, and undo an import batch later."
+time: 2026-12-20T23:59:00Z

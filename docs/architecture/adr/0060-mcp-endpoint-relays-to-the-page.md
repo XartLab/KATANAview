@@ -3,6 +3,8 @@
 **状态：** 已采纳 · **来源：** #451（用户 2026-11-24：「那就先把 #451 做了」；设计由主会话定，见 decisions.md 2026-11-24）。落实 [0038](./0038-agents-are-deployed-separately-and-connect-by-protocol.md) 的「本机服务的 MCP」一半；
 权限沿用 [0018](./0018-agent-permissions-and-single-gate.md)，下单沿用 [0029](./0029-gateway-lock-and-risk-live-in-the-service.md)。
 
+**修订（2026-12-23）** [0064](./0064-service-runs-readonly-dataset-tools-headless.md) 只改无人值守运行的四个只读数据集工具，MCP 与写操作的执行边界照旧。
+
 ## 背景
 
 0038 定了：Claude Code、Codex 等进程外的 Agent 经它们自己的用户级 MCP 登记用 KATANA 的工具，本机服务要开一个 MCP 端点（#451）。#451 留着三个没定的问题：
@@ -11,7 +13,7 @@
 2026-11-24 读 main（536cf8f8）时，这三件事大半已经有现成的路：
 
 - **工具表只有一张。** `src/agent/ops.ts` 的 `OPS` 经 `gate.ts` 的 guard 执行；自带助手（#1915）的工具由 `src/agent/builtin-tools.ts` 从这张表生成（名字是路径用下划线连，`ledger_status`；参数是 `{ args: [...] }`）。
-- **服务把工具调用交给页面执行的通道已经有了。** 无人值守任务（#1915 第五刀）的模型循环在服务里跑，工具调用停在服务的待执行队列里（`packages/service/src/tasks/runs.ts`），页面的运行宿主（`src/connections/tasks.ts` 的 `startRunHost`）每秒取一次、经 guard 执行、交回结果。原因同这里：工作区、面板、台账的状态在页面里，服务没有。
+- **服务把工具调用交给页面执行的通道已经有了。** 无人值守任务（#1915 第五刀）的模型循环在服务里跑，工具调用停在服务的待执行队列里（`packages/service/src/tasks/runs.ts`），页面的运行宿主（`src/connections/sources/tasks.ts` 的 `startRunHost`）每秒取一次、经 guard 执行、交回结果。原因同这里：工作区、面板、台账的状态在页面里，服务没有。
 - **官方 MCP SDK 已经是服务的依赖**（`@modelcontextprotocol/sdk` 1.32.2，0054 引入）。
 
 参照（2026-11-24 读）：MCP 规范 2025-06-18 的 Streamable HTTP 传输（服务器「必须校验 Origin 头防 DNS 重绑定」、本机运行时「应只绑 127.0.0.1」，POST 可以直接回 `application/json`）；
@@ -25,7 +27,7 @@ Claude Code 的 `claude mcp add --transport http <名字> <地址> --header "Aut
 - 服务挂 `POST /mcp`（Streamable HTTP，无会话，回 JSON，不开 SSE 流；`GET`、`DELETE` 回 405）。协议用官方 SDK，不自写。
 - `tools/call` 不在服务里执行：服务把调用放进**页面待执行队列**，开着的页面取走，用身份 `cli:<令牌名>` 经 `api.connect` 拿句柄、走 guard 执行，结果交回，服务原样回给 Agent。
   这就是无人值守任务那条路：队列抽成服务里的一个模块，任务与 MCP 共用；页面的运行宿主一处取两种调用。
-- **服务里不直接执行任何工具**，下单也不例外：下单经页面的 `execution.submit` 进待确认（0018 的 `orders` 只有「先问」、「拒绝」），跟 `window.katana`、自带助手一样。
+- **服务里不直接执行任何工具**（无人值守运行里四个只读数据集工具例外，由 [0064](./0064-service-runs-readonly-dataset-tools-headless.md) 修订；MCP 不变），下单也不例外：下单经页面的 `execution.submit` 进待确认（0018 的 `orders` 只有「先问」、「拒绝」），跟 `window.katana`、自带助手一样。
   所以这里不需要 0029 的 `agent` 角色，也不新开服务里的权限判定；权限只有 0018 的一份，存在页面里。
 - 没有页面在取：页面最近一次来过（取、begin、交回都算）超过 3 秒（运行宿主每 `HOST_POLL_MS` = 1000 毫秒取一次，三次没来算没开），并且没有一个调用在 50 秒之内开始执行还没交回（慢调用执行期间页面不来取，不能因此误报），`tools/call` 立刻回错误「KATANA 没有打开的窗口：打开 KATANA 再试」，不排队。
   有页面在取但这次调用 50 秒内没开始执行：回错误「KATANA 的窗口没有在 50 秒内答复」。50 秒取自 SDK 客户端默认的 60 秒超时减去 10 秒余量，让 Agent 先收到我们的原因，而不是它自己的超时。
@@ -74,7 +76,7 @@ Claude Code 的 `claude mcp add --transport http <名字> <地址> --header "Aut
 
 ## 后果与取舍
 
-- KATANA 的窗口没开，MCP 什么都做不了（读也不行）。这是「状态在页面里」的代价，跟无人值守任务一样；以后状态搬进服务再改。
+- KATANA 的窗口没开，MCP 什么都做不了（读也不行）。这是「状态在页面里」的代价，无人值守任务的只读例外见 0064。以后状态搬进服务再改。
 - 一次调用最快要等页面下一次来取：平均半秒，最多一秒（`HOST_POLL_MS`）。Agent 一轮调十几次工具时能感觉到。实测慢再把取改成 WebSocket 推。
 - 工具表大约 40 个（ops.ts 的读写全列），比 #451 设想的十个多，进 Agent 上下文的字更多。
 - 已知限制（#2300 跟踪，起步版不处理）：

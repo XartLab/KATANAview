@@ -1,4 +1,11 @@
 {
   "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "noUncheckedIndexedAccess": false,
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["vite-plus/client", "node"],
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true
+  },
   "include": ["src"]
 }

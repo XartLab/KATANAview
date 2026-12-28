@@ -3,7 +3,7 @@ import type { Bar } from '@katanaview/chart'
 import type { Instrument } from '@katanaview/market/instruments'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
-import type { Watchlist } from '../kit/watchlists'
+import type { Watchlist } from '../kit/symbol/watchlists'
 import {
   axisMinutes,
   axisOf,

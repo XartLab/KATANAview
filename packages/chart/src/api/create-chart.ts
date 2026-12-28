@@ -6,6 +6,7 @@ import { bidAskPrimitive } from '../primitives/bid-ask'
 import { fillMarkersPrimitive } from '../primitives/fill-markers'
 import { priceLine } from '../primitives/price-line'
 import { seriesMarkersPrimitive } from '../primitives/series-markers'
+import { timescaleMarksPrimitive } from '../primitives/timescale-marks'
 import { createChartView } from '../view/chart-view'
 import type { ChartApi, SeriesApi, SeriesDataApi } from './chart-api'
 
@@ -23,11 +24,16 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
   const seriesMarks = seriesMarkersPrimitive()
   view.attachPrimitive(seriesMarks.primitive)
   view.attachPrimitive(seriesMarks.tip)
+  // 时间轴标记（#2189）：主图最下面一条带，不跟挂在 K 线上下的标记抢地方；先于成交箭头挂（命中时成交箭头先）。
+  const timeMarks = timescaleMarksPrimitive()
+  view.attachPrimitive(timeMarks.primitive)
+  view.attachPrimitive(timeMarks.tip)
   // 成交箭头同理：创建时挂上，标记从 setFillMarkers 来。
   // 价格线的标签条是成交箭头文字要躲开的地方：箭头问当前挂着的线要这一帧的位置。
   const lines = new Set<ReturnType<typeof priceLine>>()
-  const fills = fillMarkersPrimitive((scope) => [...lines].flatMap((line) => line.tagRect(scope) ?? []))
+  const fills = fillMarkersPrimitive((scope) => [...lines].flatMap((line) => line.tagRect(scope) ?? []), seriesMarks)
   view.attachPrimitive(fills.primitive)
+  view.attachPrimitive(fills.tip)
   const main: SeriesDataApi = {
     setData(bars) {
       model.setData(bars)
@@ -38,10 +44,16 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
       if (added > 0) view.dataPrepended(added)
       return added
     },
-    update(bar, how) {
+    update(bar, how, back) {
       const previous = view.shownLast()
-      const kind = model.update(bar, how)
+      const kind = model.update(bar, how, back)
       if (kind !== 'ignored') view.dataUpdated(kind === 'update' ? previous : undefined)
+    },
+    pop(count) {
+      if (count <= 0) return
+      if (count >= model.raw.length) return main.setData([])
+      model.pop(count)
+      view.dataUpdated(undefined)
     },
     bars: () => model.raw,
   }
@@ -69,7 +81,8 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
           })
           return added
         },
-        update: (bar, kind) => live(() => series.update(bar, kind, model.raw)),
+        update: (bar, kind, back) => live(() => series.update(bar, kind, model.raw, back)),
+        pop: (count) => count > 0 && live(() => series.pop(count, model.raw)),
         bars: () => series.raw,
         applyOptions: (patch) => live(() => model.applySeriesOptions(series, patch)),
         options: () => series.options,
@@ -166,6 +179,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
       time.setLogicalRange(range.from, range.to)
       view.invalidate()
     },
+    holdVisibleRange: () => (model.display.length > 0 ? time.holdRange() : () => {}),
     visibleTimeRange() {
       const { from, to } = time.visibleRange()
       return to >= from ? { from: model.display[from].time, to: model.display[to].time } : null
@@ -196,6 +210,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
         applyOptions: line.applyOptions,
         options: line.options,
         subscribeDrag: line.subscribeDrag,
+        glideTo: line.glideTo,
         remove: () => {
           lines.delete(line)
           detach()
@@ -206,6 +221,7 @@ export function createChart(container: HTMLElement, initial: DeepPartial<ChartOp
     setBidAsk: quote.setBidAsk,
     setFillMarkers: fills.set,
     setSeriesMarkers: seriesMarks.set,
+    setTimescaleMarks: timeMarks.set,
     hitInfo: view.hitInfo,
     setTradeLinks: fills.setLinks,
     bidAsk: quote.bidAsk,

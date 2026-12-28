@@ -1,0 +1,714 @@
+{
+  "tsp": "ef7a9c9c6f3cd50211cf0760cc628715145939b5",
+  "verdicts": [
+    {
+      "name": "涨停封死：卖盘清空，买一在涨停价上",
+      "input": {
+        "last": 11.0,
+        "limit": {
+          "up": 11.0,
+          "down": 9.0
+        },
+        "tick": 0.01,
+        "side": "up",
+        "book": {
+          "bids": [
+            [11.0, 1234500],
+            [10.99, 20000],
+            [10.98, 3000],
+            [0, 0],
+            [0, 0]
+          ],
+          "asks": [
+            [0, 0],
+            [0, 0],
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ]
+        }
+      },
+      "expected": {
+        "status": "real",
+        "side": "up",
+        "price": 11.0,
+        "against": 0,
+        "qty": 1234500,
+        "amount": 13579500.0
+      },
+      "basis": "卖盘在 11.00 及以下没有量，本方 11.00 上 1234500 股；封单额 1234500 × 11.00（板价）= 13579500。TSP 同（卖一量 0、封单 = 买一量）。",
+      "tsp": {
+        "sealed": true,
+        "vol": 1234500,
+        "status": "real",
+        "agrees": true
+      }
+    },
+    {
+      "name": "涨停没封死：涨停价上还有卖单",
+      "input": {
+        "last": 11.0,
+        "limit": {
+          "up": 11.0,
+          "down": 9.0
+        },
+        "tick": 0.01,
+        "side": "up",
+        "book": {
+          "bids": [
+            [11.0, 800000],
+            [10.99, 5000],
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ],
+          "asks": [
+            [11.0, 5000],
+            [0, 0],
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ]
+        }
+      },
+      "expected": {
+        "status": "fake",
+        "side": "up",
+        "price": 11.0,
+        "against": 5000,
+        "qty": 800000,
+        "amount": 8800000.0
+      },
+      "basis": "卖一在 11.00 有 5000 股：对面没清，没封死。TSP 同（卖一量不为 0 → sealed False）。",
+      "tsp": {
+        "sealed": false,
+        "vol": 800000,
+        "status": "fake",
+        "agrees": true
+      }
+    },
+    {
+      "name": "涨停价上没有买单：卖盘清空但买一在 10.99",
+      "input": {
+        "last": 11.0,
+        "limit": {
+          "up": 11.0,
+          "down": 9.0
+        },
+        "tick": 0.01,
+        "side": "up",
+        "book": {
+          "bids": [
+            [10.99, 30000],
+            [10.98, 1000],
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ],
+          "asks": [
+            [0, 0],
+            [0, 0],
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ]
+        }
+      },
+      "expected": {
+        "status": "fake",
+        "side": "up",
+        "price": 11.0,
+        "against": 0,
+        "qty": 0,
+        "amount": 0.0
+      },
+      "basis": "跟 TSP 不同：TSP 只看卖一量为 0 就判真封、拿买一（10.99 的 30000）当封单；我们要本方在板价上有量，11.00 上没有买单，算没封死（板价上无量）。",
+      "tsp": {
+        "sealed": true,
+        "vol": 30000,
+        "status": "real",
+        "agrees": false
+      }
+    },
+    {
+      "name": "跌停封死：买盘清空，卖一在跌停价上",
+      "input": {
+        "last": 9.0,
+        "limit": {
+          "up": 11.0,
+          "down": 9.0
+        },
+        "tick": 0.01,
+        "side": "down",
+        "book": {
+          "bids": [
+            [0, 0],
+            [0, 0],
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ],
+          "asks": [
+            [9.0, 5600000],
+            [9.01, 3000],
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ]
+        }
+      },
+      "expected": {
+        "status": "real",
+        "side": "down",
+        "price": 9.0,
+        "against": 0,
+        "qty": 5600000,
+        "amount": 50400000.0
+      },
+      "basis": "跌停对称：买盘在 9.00 及以上没有量，卖一 9.00 上 5600000 股，封单额 × 9.00。TSP 同（买一量 0 → sealed_down True、封单 = 卖一量）。",
+      "tsp": {
+        "sealed": true,
+        "vol": 5600000,
+        "status": "real",
+        "agrees": true
+      }
+    },
+    {
+      "name": "跌停没封死（快翘板）：跌停价上有买单承接",
+      "input": {
+        "last": 9.0,
+        "limit": {
+          "up": 11.0,
+          "down": 9.0
+        },
+        "tick": 0.01,
+        "side": "down",
+        "book": {
+          "bids": [
+            [9.0, 120000],
+            [0, 0],
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ],
+          "asks": [
+            [9.0, 900000],
+            [9.01, 100],
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ]
+        }
+      },
+      "expected": {
+        "status": "fake",
+        "side": "down",
+        "price": 9.0,
+        "against": 120000,
+        "qty": 900000,
+        "amount": 8100000.0
+      },
+      "basis": "买一在 9.00 有 120000 股承接：对面没清。TSP 同（买一量不为 0 → sealed_down False）。",
+      "tsp": {
+        "sealed": false,
+        "vol": 900000,
+        "status": "fake",
+        "agrees": true
+      }
+    },
+    {
+      "name": "不在板上",
+      "input": {
+        "last": 10.5,
+        "limit": {
+          "up": 11.0,
+          "down": 9.0
+        },
+        "tick": 0.01,
+        "side": "up",
+        "book": {
+          "bids": [
+            [10.5, 100],
+            [0, 0],
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ],
+          "asks": [
+            [10.51, 200],
+            [0, 0],
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ]
+        }
+      },
+      "expected": {
+        "status": "none"
+      },
+      "basis": "现价 10.50 离涨停价 11.00、跌停价 9.00 都远于半个价位。TSP 只算价格涨停名单里的票，名单外的不判；这里照它把这只放进涨停名单跑，它看卖一量不为 0 记 False，只作对照。",
+      "tsp": {
+        "sealed": false,
+        "vol": 100,
+        "status": "fake",
+        "agrees": false
+      }
+    },
+    {
+      "name": "现价有浮点零头仍算在板上",
+      "input": {
+        "last": 10.999999,
+        "limit": {
+          "up": 11.0,
+          "down": 9.0
+        },
+        "tick": 0.01,
+        "side": "up",
+        "book": {
+          "bids": [
+            [11.0, 100],
+            [0, 0],
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ],
+          "asks": [
+            [0, 0],
+            [0, 0],
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ]
+        }
+      },
+      "expected": {
+        "status": "real",
+        "side": "up",
+        "price": 11.0,
+        "against": 0,
+        "qty": 100,
+        "amount": 1100.0
+      },
+      "basis": "离板价不到半个价位（0.005）算在板上；封单额按板价 11.00 算，不按现价。",
+      "tsp": {
+        "sealed": true,
+        "vol": 100,
+        "status": "real",
+        "agrees": true
+      }
+    },
+    {
+      "name": "*ST 涨停封死（2026-07-06 前主板风险警示是 5%）",
+      "input": {
+        "last": 2.1,
+        "limit": {
+          "up": 2.1,
+          "down": 1.9
+        },
+        "tick": 0.01,
+        "side": "up",
+        "book": {
+          "bids": [
+            [2.1, 99000000],
+            [0, 0],
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ],
+          "asks": [
+            [0, 0],
+            [0, 0],
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ]
+        }
+      },
+      "expected": {
+        "status": "real",
+        "side": "up",
+        "price": 2.1,
+        "against": 0,
+        "qty": 99000000,
+        "amount": 207900000.0
+      },
+      "basis": "风险警示股的涨跌停价由规则表给（rules-cn.ts：主板风险警示 2026-07-06 前 5%，前收 2.00 × 1.05），判定只认传进来的板价。99000000 × 2.10 = 207900000。",
+      "tsp": {
+        "sealed": true,
+        "vol": 99000000,
+        "status": "real",
+        "agrees": true
+      }
+    },
+    {
+      "name": "取不到盘口（这一轮没取到）",
+      "input": {
+        "last": 11.0,
+        "limit": {
+          "up": 11.0,
+          "down": 9.0
+        },
+        "tick": 0.01,
+        "side": "up",
+        "book": null
+      },
+      "expected": {
+        "status": "pending",
+        "side": "up",
+        "reason": "not_fetched"
+      },
+      "basis": "现价在板上但没有五档：不下结论，原因写「还没取到」。TSP 同为 pending（sealed 为空），但不分原因。",
+      "tsp": {
+        "sealed": null,
+        "vol": null,
+        "note": "TSP：这一轮 depth 里没有这只，sealed 为空（pending）",
+        "status": "pending",
+        "agrees": true
+      }
+    },
+    {
+      "name": "还没有现价",
+      "input": {
+        "last": null,
+        "limit": {
+          "up": 11.0,
+          "down": 9.0
+        },
+        "tick": 0.01,
+        "side": "up",
+        "book": null
+      },
+      "expected": {
+        "status": "pending",
+        "side": "up",
+        "reason": "not_fetched"
+      },
+      "basis": "没有现价不知道在不在板上，方向用池子给的。",
+      "tsp": {
+        "sealed": null,
+        "vol": null,
+        "note": "TSP：这一轮 depth 里没有这只，sealed 为空（pending）",
+        "status": "pending",
+        "agrees": true
+      }
+    },
+    {
+      "name": "停牌",
+      "input": {
+        "last": 11.0,
+        "limit": {
+          "up": 11.0,
+          "down": 9.0
+        },
+        "tick": 0.01,
+        "side": "up",
+        "pending": "suspended",
+        "book": {
+          "bids": [
+            [0, 0],
+            [0, 0],
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ],
+          "asks": [
+            [0, 0],
+            [0, 0],
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ]
+        }
+      },
+      "expected": {
+        "status": "pending",
+        "side": "up",
+        "reason": "suspended"
+      },
+      "basis": "跟 TSP 不同：停牌时五档全是 0，TSP 看卖一量为 0 就判真封、封单 0；我们由服务端认出停牌，单写 pending、原因「停牌」。",
+      "tsp": {
+        "sealed": true,
+        "vol": 0,
+        "status": "real",
+        "agrees": false
+      }
+    },
+    {
+      "name": "没有五档能力",
+      "input": {
+        "last": 11.0,
+        "limit": {
+          "up": 11.0,
+          "down": 9.0
+        },
+        "tick": 0.01,
+        "side": "up",
+        "pending": "no_depth",
+        "book": null
+      },
+      "expected": {
+        "status": "pending",
+        "side": "up",
+        "reason": "no_depth"
+      },
+      "basis": "TSP 整块降级（useSealedDegrade 的 hasDepth 为假），不判；我们逐只写 pending 并带原因，界面整块写一句。",
+      "tsp": {
+        "sealed": null,
+        "vol": null,
+        "note": "TSP 降级（useSealedDegrade）：不判",
+        "status": "pending",
+        "agrees": true
+      }
+    },
+    {
+      "name": "历史日期",
+      "input": {
+        "last": 11.0,
+        "limit": {
+          "up": 11.0,
+          "down": 9.0
+        },
+        "tick": 0.01,
+        "side": "up",
+        "pending": "historical",
+        "book": null
+      },
+      "expected": {
+        "status": "pending",
+        "side": "up",
+        "reason": "historical"
+      },
+      "basis": "往日的盘口没有存：TSP 历史日降级（isHistorical），我们写 pending、原因「历史日期」。",
+      "tsp": {
+        "sealed": null,
+        "vol": null,
+        "note": "TSP 降级（useSealedDegrade）：不判",
+        "status": "pending",
+        "agrees": true
+      }
+    },
+    {
+      "name": "没有涨跌幅限制",
+      "input": {
+        "last": 30.0,
+        "limit": null,
+        "tick": 0.01,
+        "side": "up",
+        "book": {
+          "bids": [
+            [30.0, 100],
+            [0, 0],
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ],
+          "asks": [
+            [0, 0],
+            [0, 0],
+            [0, 0],
+            [0, 0],
+            [0, 0]
+          ]
+        }
+      },
+      "expected": {
+        "status": "none"
+      },
+      "basis": "新股头几个交易日不设涨跌幅（规则表给 null），没有板价，判 none。TSP 名单里不会有它；照它跑只作对照。",
+      "tsp": {
+        "sealed": true,
+        "vol": 100,
+        "status": "real",
+        "agrees": false
+      }
+    }
+  ],
+  "changes": [
+    {
+      "name": "封死、骤减、炸板、回封",
+      "points": [
+        {
+          "time": 1765000000000,
+          "status": "real",
+          "side": "up",
+          "amount": 100000000
+        },
+        {
+          "time": 1765000010000,
+          "status": "real",
+          "side": "up",
+          "amount": 60000000
+        },
+        {
+          "time": 1765000020000,
+          "status": "real",
+          "side": "up",
+          "amount": 29000000
+        },
+        {
+          "time": 1765000030000,
+          "status": "fake",
+          "side": "up",
+          "amount": 0
+        },
+        {
+          "time": 1765000040000,
+          "status": "real",
+          "side": "up",
+          "amount": 5000000
+        }
+      ],
+      "events": [
+        {
+          "time": 1765000000000,
+          "kind": "seal",
+          "side": "up",
+          "amount": 100000000,
+          "before": null
+        },
+        {
+          "time": 1765000020000,
+          "kind": "drop",
+          "side": "up",
+          "amount": 29000000,
+          "before": 60000000
+        },
+        {
+          "time": 1765000030000,
+          "kind": "open",
+          "side": "up",
+          "amount": null,
+          "before": 29000000
+        },
+        {
+          "time": 1765000040000,
+          "kind": "reseal",
+          "side": "up",
+          "amount": 5000000,
+          "before": null
+        }
+      ],
+      "basis": "第一次封死记 seal；6000 万 ≥ 1 亿 × 0.5 不算骤减；2900 万 < 6000 万 × 0.5 是骤减（比的是相邻两次，不是当天最高）；封死 → 没封死是开板（涨停叫炸板）；开过板再封死是回封，不跟开板前比骤减。"
+    },
+    {
+      "name": "跌停翘板：离开板价也算开板",
+      "points": [
+        {
+          "time": 1765000000000,
+          "status": "real",
+          "side": "down",
+          "amount": 50000000
+        },
+        {
+          "time": 1765000010000,
+          "status": "none",
+          "side": null,
+          "amount": null
+        }
+      ],
+      "events": [
+        {
+          "time": 1765000000000,
+          "kind": "seal",
+          "side": "down",
+          "amount": 50000000,
+          "before": null
+        },
+        {
+          "time": 1765000010000,
+          "kind": "open",
+          "side": "down",
+          "amount": null,
+          "before": 50000000
+        }
+      ],
+      "basis": "跌停封死后现价离开跌停价：开板，方向取上一次的（跌停开板叫翘板）。"
+    },
+    {
+      "name": "取不到盘口不算开板",
+      "points": [
+        {
+          "time": 1765000000000,
+          "status": "real",
+          "side": "up",
+          "amount": 80000000
+        },
+        {
+          "time": 1765000010000,
+          "status": "pending",
+          "side": "up",
+          "amount": null
+        },
+        {
+          "time": 1765000020000,
+          "status": "real",
+          "side": "up",
+          "amount": 30000000
+        }
+      ],
+      "events": [
+        {
+          "time": 1765000000000,
+          "kind": "seal",
+          "side": "up",
+          "amount": 80000000,
+          "before": null
+        },
+        {
+          "time": 1765000020000,
+          "kind": "drop",
+          "side": "up",
+          "amount": 30000000,
+          "before": 80000000
+        }
+      ],
+      "basis": "pending 的快照跳过、不改状态：中间那一轮没取到不等于开板；下一次跟最后一次有结论的（8000 万）比，3000 万 < 4000 万是骤减。"
+    },
+    {
+      "name": "一直没封死",
+      "points": [
+        {
+          "time": 1765000000000,
+          "status": "fake",
+          "side": "up",
+          "amount": 0
+        },
+        {
+          "time": 1765000010000,
+          "status": "fake",
+          "side": "up",
+          "amount": 1000000
+        }
+      ],
+      "events": [],
+      "basis": "没封死过就没有开板、骤减可言。"
+    },
+    {
+      "name": "刚好一半不算骤减",
+      "points": [
+        {
+          "time": 1765000000000,
+          "status": "real",
+          "side": "up",
+          "amount": 40000000
+        },
+        {
+          "time": 1765000010000,
+          "status": "real",
+          "side": "up",
+          "amount": 20000000
+        }
+      ],
+      "events": [
+        {
+          "time": 1765000000000,
+          "kind": "seal",
+          "side": "up",
+          "amount": 40000000,
+          "before": null
+        }
+      ],
+      "basis": "骤减是「降到上一次的 0.5 以下（不含）」：2000 万 = 4000 万 × 0.5，不算。"
+    }
+  ]
+}

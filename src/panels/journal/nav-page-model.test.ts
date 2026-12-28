@@ -9,6 +9,7 @@ import {
   navFills,
   navLastPrices,
   pickNavAccount,
+  underwaterPoints,
 } from './nav-page-model'
 
 const account = (id: string, extra: Partial<Account>) =>
@@ -112,5 +113,22 @@ describe('净值页：估算点的价按账户来源取（#2732 评审 P1）', (
   it('模拟盘用实时价；没有实时价的有仓位品种列进 missing；空仓的品种不要价', () => {
     const last = navLastPrices({ id: 'p', source: 'paper' }, ['A', 'C'], live, ownQuote)
     expect([last.source, [...last.prices], last.missing]).toEqual(['live', [['A', '101']], ['C']])
+  })
+})
+
+describe('水下回撤', () => {
+  const close = { time: 2, day: '2026-12-18', settled: true, drawdownRatio: -0.125 }
+  const missing = { ...close, time: 3, day: '2026-12-21', drawdownRatio: null }
+  const latest = { ...close, time: 4, day: '2026-12-22', settled: false }
+  it('与净值共用起点，保留定版比例和缺价断点，不画未定版估算', () => {
+    expect(underwaterPoints([close, missing, latest], 1)).toEqual([
+      { time: 1, day: '', drawdown: 0 },
+      { time: 2, day: close.day, drawdown: -0.125 },
+      { time: 3, day: missing.day, drawdown: null },
+    ])
+  })
+  it('无有效定版比例时不靠起点补零，有效零回撤则保留', () => {
+    expect(underwaterPoints([missing, latest], 1)).toEqual([])
+    expect(underwaterPoints([{ ...close, drawdownRatio: 0 }], 1)).toHaveLength(2)
   })
 })

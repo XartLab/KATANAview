@@ -24,6 +24,10 @@ export {
   type Trade,
   type TradesRequest,
   type VolumeAtPriceRequest,
+  type RecordedBars,
+  type TradeBarsRequest,
+  type TradeCoverage,
+  type TradeCoverageRequest,
 } from './data/datafeed'
 export { attachBidAsk } from './data/attach-bid-ask'
 export { OrderBook } from './data/order-book'
@@ -42,7 +46,8 @@ export {
 export { HEAT_ROWS, HEAT_TILE_COLUMNS, HEAT_UNWRITTEN, HeatGrid, type HeatTile } from './model/heat-grid'
 export { COLLAPSED_HEIGHT, NO_PANE_LAYOUT, type PaneChange, type PaneInfo, type PaneLayout } from './model/panes'
 export { ADDED_SERIES_TYPES, DEFAULT_SERIES_OPTIONS, type AddedSeriesType, type SeriesOptions } from './model/series'
-export { DAY_MS, barEndTime, dayBreakIndices, previousDayClose, utcDayStart } from './model/session'
+export { DAY_MS, dayBreakIndices, previousDayClose, utcDayStart } from './model/session'
+export { barEndTime } from './studies/bar-time'
 export {
   formatUtcOffset,
   isValidTimeZone,
@@ -72,6 +77,8 @@ export {
   DEFAULT_ORDER_FLOW,
   DEFAULT_TIME_FORMAT,
   DEFAULT_TPO,
+  BIG_ORDER,
+  ORDER_SIZE,
   PRICE_VOLUME,
   SPREAD,
   priceVolumeRows,
@@ -85,6 +92,7 @@ export {
   type ChartMouseEvent,
   type ChartOptions,
   type StudyMarket,
+  type PriceLimitSpan,
   type LegendBox,
   type ChartRegion,
   type FillMarker,
@@ -92,6 +100,11 @@ export {
   type SeriesMarker,
   type SeriesMarkerPosition,
   type SeriesMarkerShape,
+  type TimescaleMark,
+  type TimescaleGroupStyle,
+  type TipLine,
+  type TipRun,
+  type Tooltip,
   type TradeLink,
   type CrosshairEvent,
   type CrosshairMode,
@@ -120,6 +133,8 @@ export {
   type PriceRange,
   type VisibleRangeEvent,
 } from './model/types'
+export { tooltipText } from './primitives/hover-tip'
+export { TIMESCALE_BAND, timescaleGroupIds } from './primitives/timescale-marks'
 export { parseDrawings } from './drawings/serialize'
 export { applyOpacity, hexToRgb, parseColor } from './drawings/color'
 export {
@@ -195,8 +210,10 @@ export {
 } from './primitives/drawings'
 export type {
   PriceLine,
+  PriceLineButton,
   PriceLineChip,
   PriceLineDragEvent,
+  PriceLineGhost,
   PriceLineInput,
   PriceLineOptions,
 } from './primitives/price-line'
@@ -222,8 +239,11 @@ export {
   type KeyLevelStrength,
   type NearbyLevel,
 } from './studies/key-levels'
+export { limitDays, type LimitDay, type LimitKind } from './studies/limit-board'
 export { PINE_CATALOG, type PineInfo } from './studies/pine'
 export { computeStudy, needsTrades, resolveInputs, STUDIES, studyDef } from './studies/registry'
+export { linePrices, lineShapeOf } from './drawings/line-geometry'
+export { studyAhead, watchBlock, watchKeys, watchSeries, type WatchBlock } from './studies/watch-series'
 export { sourceOptions, studyInputList, studyLabelId, studyPlotTitle, studyShortName } from './studies/study-labels'
 export {
   SOURCES,
@@ -231,6 +251,7 @@ export {
   type HudColor,
   type HudTile,
   type MarkRect,
+  type MarkText,
   type MarkSegment,
   type Source,
   type StudyData,

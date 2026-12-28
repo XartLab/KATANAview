@@ -1,0 +1,88 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 封板盘口的「封得牢吗」画法（SealHoldView.tsx，#3124）：在 day-tape.css 的共用外观上写封单带自己的部分。封着的带子用这一侧的涨跌色（跟「红涨绿跌」设置走），
+   薄到门槛以下与开了板用琥珀，没取到用淡字。 */
+
+.kc-dt.kc-sh[data-side='down'] {
+  --dt-tone: var(--pnl-down);
+}
+.kc-sh-thin {
+  min-width: 6ch;
+  color: var(--signal-amber);
+  font: var(--text-data) var(--font-num);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.kc-sh-ribbon {
+  display: block;
+  width: 100%;
+  height: 20px;
+  /* 往回拖：那一刻以后的带子压淡，还看得见后来怎样。 */
+  mask-image: linear-gradient(to right, #000 calc(var(--dt-at) * 100%), rgb(0 0 0 / 28%) calc(var(--dt-at) * 100%));
+}
+.kc-sh-base {
+  fill: none;
+  stroke: var(--line-200);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+}
+.kc-sh-all {
+  fill: color-mix(in srgb, var(--dt-tone) 62%, transparent);
+}
+.kc-sh-weak {
+  fill: var(--signal-amber);
+}
+.kc-sh-amount,
+.kc-sh-left,
+.kc-sh-opens {
+  overflow: hidden;
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.kc-sh-left {
+  font-weight: 700;
+}
+.kc-sh-opens {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-sh-opens em {
+  color: var(--signal-amber);
+  font-style: normal;
+}
+.kc-sh li[data-group='shaky'] .kc-sh-left {
+  color: var(--signal-amber);
+}
+.kc-sh li[data-group='firm'] .kc-sh-left {
+  color: var(--dt-tone);
+}
+.kc-sh li[data-group='open'] .kc-dt-name,
+.kc-sh li[data-group='open'] .kc-sh-amount,
+.kc-sh li[data-group='unknown'] .kc-dt-name,
+.kc-sh li[data-group='unknown'] .kc-sh-amount,
+.kc-sh li[data-group='unknown'] .kc-sh-left {
+  color: var(--ink-300);
+}
+.kc-sh li[data-group='open'] .kc-sh-left {
+  color: var(--ink-200);
+}
+
+/* 窄格：名称收窄；不到 440px 再收掉开板次数（剩几成那一列已经写了炸没炸）。 */
+@container (max-width: 560px) {
+  .kc-dt.kc-sh {
+    --dt-name: 108px;
+    --dt-tail: 56px 40px 44px;
+  }
+}
+
+@container (max-width: 440px) {
+  .kc-dt.kc-sh {
+    --dt-name: 84px;
+    --dt-tail: 52px 36px;
+  }
+  .kc-sh-opens,
+  .kc-dt-name > :not(:first-child) {
+    display: none;
+  }
+}

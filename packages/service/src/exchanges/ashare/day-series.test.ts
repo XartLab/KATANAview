@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 日序列存档（#2167）：固定时钟、假上游。不连外网。
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, readdir, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
@@ -8,7 +8,7 @@ import type { DatasetTable } from '@katanaview/market/wire/dataset'
 import type { ServedSource } from '@katanaview/market/wire/source'
 import type { ServiceClock } from '@katanaview/market/wire/clock'
 import type { SourceAdapter } from '../../sources.ts'
-import { createSeriesStore, SERIES, seriesKeyOf, withDaySeries } from './day-series.ts'
+import { createSeriesStore, SERIES, withDaySeries } from './day-series.ts'
 
 const at = (text: string) => Date.parse(`${text}+08:00`)
 const signal = new AbortController().signal
@@ -34,8 +34,7 @@ function manualClock(start: number) {
 function fakeUpstream(clock: ServiceClock) {
   const calls: string[] = []
   let serial = 0
-  /** sentimentIncomplete：cn.sentiment 像服务刚起、全市场行情还没取到时那样回（总分空，来源里写 incomplete）。 */
-  const state = { fail: false, asOfOverride: null as number | null, sentimentIncomplete: false }
+  const state = { fail: false, asOfOverride: null as number | null, noScore: false, partial: '' }
   const source: ServedSource = {
     query: async (dataset, params) => {
       calls.push(`${dataset}:${JSON.stringify(params)}`)
@@ -45,16 +44,16 @@ function fakeUpstream(clock: ServiceClock) {
         dataset,
         asOf: state.asOfOverride ?? at(`${new Date(clock.now() + 8 * 3_600_000).toISOString().slice(0, 10)}T15:00:00`),
         availableAt: clock.now(),
-        source: { provider: 'fake', fallback: false },
-        rows: [{ serial, symbol: '600519.XSHG', note: `${dataset}-${serial}`, limitUp: 3.1 }],
-      }
-      if (dataset === 'cn.sentiment') {
-        const incomplete = state.sentimentIncomplete
-        return {
-          ...table,
-          source: { ...table.source, ...(incomplete ? { incomplete: '全市场行情还没取到，在后台取' } : {}) },
-          rows: [{ serial, date: '', emotionScore: incomplete ? null : 61, speculationScore: 55 }],
-        }
+        source: { provider: 'fake', fallback: false, ...(state.partial ? { incomplete: state.partial } : {}) },
+        rows: [
+          {
+            serial,
+            symbol: '600519.XSHG',
+            note: `${dataset}-${serial}`,
+            limitUp: 3.1,
+            emotionScore: state.noScore ? null : 55,
+          },
+        ],
       }
       return table
     },
@@ -78,7 +77,7 @@ function setup(start: string, dataDir?: string) {
 }
 
 describe('日序列存档', () => {
-  it('交易日 15:05 之前不取，到点取 SERIES 里每一张并存下；周末与休市日不取', async () => {
+  it('交易日 15:05 之前不取，到点取八张并存下；周末与休市日不取', async () => {
     const run = setup(`${THU}T15:04:00`)
     await run.tick()
     expect(run.calls).toEqual([])
@@ -110,6 +109,25 @@ describe('日序列存档', () => {
     expect(second.table.rows[0]!.serial).not.toBe(first.table.rows[0]!.serial)
   })
 
+  it('读往日的涨跌分布：涨平跌家数按存下的十一档重算，早先存的三个综指成分只数不再露出来', async () => {
+    const run = setup(`${THU}T15:05:00`)
+    const bins = { limitUp: 1, upOver7: 2, up5To7: 3, up3To5: 4, up0To3: 5, flat: 6, down0To3: 7 }
+    const rest = { down3To5: 8, down5To7: 9, downOver7: 10, limitDown: 11 }
+    await run.store.put(THU, 'cn.breadth', {
+      fetchedAt: 1,
+      table: {
+        dataset: 'cn.breadth',
+        asOf: 1,
+        availableAt: 1,
+        source: { provider: 'fake', fallback: false },
+        rows: [{ date: THU, ...bins, ...rest, rising: 999, unchanged: 99, falling: 9999, amount: 5 }],
+      },
+    })
+    run.set(at('2026-10-23T09:00:00'))
+    const table = await run.source.query!('cn.breadth', { date: THU }, signal)
+    expect(table.rows[0]).toMatchObject({ rising: 15, unchanged: 6, falling: 45, amount: 5 })
+  })
+
   it('取数失败留下记录，30 分钟后补取成功，记录清掉', async () => {
     const run = setup(`${THU}T15:05:00`)
     run.state.fail = true
@@ -132,6 +150,82 @@ describe('日序列存档', () => {
     await run.tick()
     expect((await run.store.failures()).filter((item) => item.date === THU)).toEqual([])
     expect(await run.store.get(THU, 'cn.breadth')).not.toBeNull()
+  })
+
+  it('情绪总分还没算出来（服务刚起、全市场行情还在取）不算存上：按失败记，30 分钟后总分有了再存（#2685 评审）', async () => {
+    const run = setup(`${THU}T15:05:00`)
+    run.state.noScore = true
+    await run.tick()
+    expect(await run.store.get(THU, 'cn.sentiment')).toBeNull()
+    expect(await run.store.get(THU, 'cn.breadth')).not.toBeNull()
+    const failure = (await run.store.failures()).find((item) => item.date === THU && item.key === 'cn.sentiment')
+    expect(failure?.reason).toMatch(/情绪总分/)
+    run.state.noScore = false
+    run.set(at(`${THU}T15:40:00`))
+    await run.tick()
+    expect((await run.store.get(THU, 'cn.sentiment'))?.table.rows[0]!.emotionScore).toBe(55)
+  })
+
+  it('收盘后有人看了一眼没给全的板块排行、全市场快照：顺手存的这条路也不存', async () => {
+    const run = setup(`${THU}T15:06:00`)
+    run.state.partial = '3 of 5 pages'
+    await run.source.query!('cn.boards', { type: 'concept' }, signal)
+    await run.source.query!('cn.snapshot', {}, signal)
+    expect(await run.store.get(THU, 'cn.boards.concept')).toBeNull()
+    expect(await run.store.get(THU, 'cn.snapshot')).toBeNull()
+    run.state.partial = ''
+    await run.source.query!('cn.boards', { type: 'concept' }, signal)
+    await run.source.query!('cn.snapshot', {}, signal)
+    expect(await run.store.get(THU, 'cn.boards.concept')).not.toBeNull()
+    expect(await run.store.get(THU, 'cn.snapshot')).not.toBeNull()
+  })
+
+  it('涨跌家数缺成交额的那张（breadth.ts）：定时取的、收盘后顺手看的都不存，取全了再存', async () => {
+    const run = setup(`${THU}T15:05:00`)
+    run.state.partial = '没有成交额'
+    await run.tick()
+    expect(await run.store.get(THU, 'cn.breadth')).toBeNull()
+    const failure = (await run.store.failures()).find((item) => item.date === THU && item.key === 'cn.breadth')
+    expect(failure?.reason).toContain('没有成交额')
+    run.set(at(`${THU}T15:20:00`))
+    await run.source.query!('cn.breadth', { date: THU }, signal)
+    expect(await run.store.get(THU, 'cn.breadth')).toBeNull()
+    run.state.partial = ''
+    await run.source.query!('cn.breadth', { date: THU }, signal)
+    expect((await run.store.get(THU, 'cn.breadth'))?.table.source.incomplete).toBeUndefined()
+    expect(await run.store.get(THU, 'cn.breadth')).not.toBeNull()
+  })
+
+  it('板块排行、全市场快照缺了几个：不存成那天的，按失败记写明缺几个；30 分钟后取全了再存', async () => {
+    const run = setup(`${THU}T15:05:00`)
+    run.state.partial = '809 of 811 boards'
+    await run.tick()
+    for (const key of ['cn.boards.concept', 'cn.boards.industry', 'cn.snapshot']) {
+      expect(await run.store.get(THU, key)).toBeNull()
+      const failure = (await run.store.failures()).find((item) => item.date === THU && item.key === key)
+      expect(failure?.reason).toContain('809 of 811 boards')
+    }
+    run.state.partial = ''
+    run.set(at(`${THU}T15:36:00`))
+    await run.tick()
+    expect(await run.store.get(THU, 'cn.boards.concept')).not.toBeNull()
+  })
+
+  it('只读的第二个进程：存的只留在自己内存里，不动数据目录', async () => {
+    folder = await mkdtemp(join(tmpdir(), 'day-series-'))
+    const store = createSeriesStore({ dataDir: folder, writer: Promise.resolve(false) })
+    const table: DatasetTable = {
+      dataset: 'cn.breadth',
+      asOf: 1,
+      availableAt: 1,
+      source: { provider: 'fake', fallback: false },
+      rows: [],
+    }
+    await store.put(THU, 'cn.breadth', { fetchedAt: 1, table })
+    await store.fail({ date: THU, key: 'cn.breadth', at: 1, reason: 'x', attempts: 1 })
+    expect((await store.get(THU, 'cn.breadth'))?.table).toEqual(table)
+    expect(await store.days()).toEqual([THU])
+    expect(await readdir(folder)).toEqual([])
   })
 
   it('按日期取回的记录与当时上游给的逐字段相同；没存过的日期是「没有存档」，不是空表', async () => {
@@ -161,36 +255,6 @@ describe('日序列存档', () => {
     expect((await run.store.failures()).find((item) => item.date === THU)!.reason).toMatch(/描述的是 2026-10-21/)
   })
 
-  it('情绪分不完整（服务刚起、全市场行情还在后台取：来源 incomplete、总分空）不算当天存完：过 2 分钟再取，完整的覆盖它，之后不再取（#2430 审查 P1）', async () => {
-    const run = setup(`${THU}T15:05:00`)
-    run.state.sentimentIncomplete = true
-    await run.tick()
-    const partial = (await run.store.get(THU, 'cn.sentiment'))!
-    expect(partial.table.source.incomplete).toBeTruthy()
-    expect(partial.table.rows[0]!.emotionScore).toBeNull()
-    const sentimentCalls = () => run.calls.filter((call) => call.startsWith('cn.sentiment:')).length
-    expect(sentimentCalls()).toBe(1)
-    // 不到 2 分钟不重取（全市场行情四张表取齐约 90 秒，market-input.ts）
-    run.set(at(`${THU}T15:06:00`))
-    await run.tick()
-    expect(sentimentCalls()).toBe(1)
-    // 行情取到了：到点重取，完整的表覆盖不完整的，失败记录清掉
-    run.state.sentimentIncomplete = false
-    run.set(at(`${THU}T15:07:00`))
-    await run.tick()
-    expect(sentimentCalls()).toBe(2)
-    const full = (await run.store.get(THU, 'cn.sentiment'))!
-    expect(full.table.source.incomplete).toBeUndefined()
-    expect(full.table.rows[0]!.emotionScore).toBe(61)
-    expect(
-      (await run.store.failures()).find((item) => item.date === THU && item.key === 'cn.sentiment'),
-    ).toBeUndefined()
-    // 存完整了：之后不再取
-    run.set(at(`${THU}T15:30:00`))
-    await run.tick()
-    expect(sentimentCalls()).toBe(2)
-  })
-
   it('存到数据目录，重新打开还在；快照按交易所筛过的不存、读往日的可以按交易所筛', async () => {
     folder = await mkdtemp(join(tmpdir(), 'day-series-'))
     const run = setup(`${THU}T15:05:00`, folder)
@@ -201,17 +265,5 @@ describe('日序列存档', () => {
     run.set(at('2026-10-26T10:00:00'))
     const shse = await run.source.query!('cn.snapshot', { date: THU, venue: 'XSHE' }, signal)
     expect(shse.rows).toEqual([])
-  })
-})
-
-describe('存档键', () => {
-  it('板块异动、默认五个指数的分时按日存；写了品种的分时往日取不到；情绪分存下但不拦查询（读它的是 cn.regime）', () => {
-    expect(seriesKeyOf('cn.boardChanges', {})).toBe('cn.boardChanges')
-    expect(seriesKeyOf('cn.intraday', {})).toBe('cn.intraday')
-    expect(seriesKeyOf('cn.intraday', { symbol: '600519.XSHG' })).toBeNull()
-    expect(SERIES.map((spec) => spec.key)).toEqual(
-      expect.arrayContaining(['cn.boardChanges', 'cn.intraday', 'cn.sentiment']),
-    )
-    expect(seriesKeyOf('cn.sentiment', {})).toBeNull()
   })
 })

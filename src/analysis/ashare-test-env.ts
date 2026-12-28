@@ -11,6 +11,7 @@ import {
   isSimCnPremarket,
   isSimCnReview,
   isSimCnSnapshot,
+  isSimCnSignals,
   querySimCnAttention,
   querySimCnBoards,
   querySimCnChanges,
@@ -21,6 +22,7 @@ import {
   querySimCnPremarket,
   querySimCnReview,
   querySimCnSnapshot,
+  querySimCnSignals,
   simCnAttentionSpecs,
   simCnBoardSpecs,
   simCnChangesSpecs,
@@ -31,6 +33,7 @@ import {
   simCnPremarketSpecs,
   simCnReviewSpecs,
   simCnSnapshotSpecs,
+  simCnSignalSpecs,
 } from '@katanaview/market/sim'
 import { MessageProcessor } from '@a2ui/web_core/processing'
 import { DataContext } from '@a2ui/web_core/v0_9'
@@ -57,6 +60,7 @@ const SPECS = [
   ...simCnIntradaySpecs(),
   ...simCnHistorySpecs(),
   ...simCnReviewSpecs(),
+  ...simCnSignalSpecs(),
 ]
 
 const querySim = (dataset: string, params: Record<string, unknown>) =>
@@ -80,7 +84,9 @@ const querySim = (dataset: string, params: Record<string, unknown>) =>
                     ? querySimCnHistory(clock, dataset, params)
                     : isSimCnReview(dataset)
                       ? querySimCnReview(clock, dataset, params)
-                      : Promise.reject(new Error(`no dataset ${dataset}`))
+                      : isSimCnSignals(dataset)
+                        ? querySimCnSignals(clock, dataset, params)
+                        : Promise.reject(new Error(`no dataset ${dataset}`))
 
 export const env: AnalysisEnv = {
   source: () => null,

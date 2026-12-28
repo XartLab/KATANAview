@@ -19,7 +19,7 @@ import {
   type Money,
   type Side,
 } from '@katanaview/ledger'
-import type { TargetPortfolio } from '../kit/targets'
+import type { TargetPortfolio } from '../kit/order/targets'
 import { buildBook } from '../ledger-tables/position-book'
 
 // 再平衡台（RebalanceDesk，#337）的纯逻辑：目标组合 vs 当前组合，差多少、怎么下。

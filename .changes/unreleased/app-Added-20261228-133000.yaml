@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Recent AI answers on the instance.** An instance that asks a model lists its latest answers, labelled as coming from AI: time, last candle seen, buy, sell, hold or no answer, whether an order was sent, and the reason from the engine. ([#3215](https://github.com/XartLab/KATANAview/issues/3215))'
+time: 2026-12-28T13:30:00+08:00

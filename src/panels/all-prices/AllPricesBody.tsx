@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@katana-ui/react'
+import { pricePrecision } from '@katanaview/market/rules'
 import { plural, t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
 import { useRef, useState, type KeyboardEvent } from 'react'
@@ -7,21 +8,21 @@ import { formatFileStamp, formatMonthDayMinute } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { zoneLabel, zoneShort, type DisplayZone } from '../../time/zone'
 import { Button } from '../../ui/Button'
-import { canvasFont } from '../kit/canvas-font'
+import { canvasFont } from '../kit/paint/canvas-font'
 import { textOf } from '../../i18n/text'
 import { resolveColumns } from '../kit/config'
-import { priceDecimals, resolveGrouping } from '../kit/grouping'
+import { priceDecimals, resolveGrouping } from '../kit/toolbar/grouping'
 import { downloadText } from '../kit/download'
-import { MenuEntries } from '../kit/MenuEntries'
-import type { PaintHandle } from '../kit/paint-client'
-import { PaintSurface } from '../kit/PaintSurface'
-import { missingReason } from '../kit/missing-reason'
+import { MenuEntries } from '../kit/toolbar/MenuEntries'
+import type { PaintHandle } from '../kit/paint/paint-client'
+import { PaintSurface } from '../kit/paint/PaintSurface'
+import { missingReason } from '../kit/market/missing-reason'
 import { PanelState } from '../kit/PanelState'
-import { useResolvedSymbol } from '../kit/resolve-symbol'
-import { SymbolState } from '../kit/SymbolState'
-import { tableAppearance, tableStyle } from '../kit/table-appearance'
+import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
+import { SymbolState } from '../kit/symbol/SymbolState'
+import { tableAppearance, tableStyle } from '../kit/table/table-appearance'
 import type { MenuEntry, PanelContext } from '../kit/types'
-import { sameUnitHint, unitName, volumeHeader, type UnitSymbols } from '../kit/volume-unit'
+import { sameUnitHint, unitName, volumeHeader, type UnitSymbols } from '../kit/market/volume-unit'
 import { layoutPriceColumns, readAllPricesPalette } from './all-prices-draw'
 import { PERIODS, SORT_KEYS, nextSort, type PricePeriod, type SortKey, type SortOrder } from './all-prices-model'
 import {
@@ -50,9 +51,9 @@ const hint = (key: SortKey, symbols: UnitSymbols): string => {
     case 'trades':
       return t`笔数：这段时间在这一档成交了几笔`
     case 'bid':
-      return t`主动卖：这段时间在这一档打在买价上的成交量（ATAS 叫 Bid），不是买一的挂单量。${unit}`
+      return t`主动卖：这段时间在这一档打在买价上的成交量，不是买一的挂单量。${unit}`
     case 'ask':
-      return t`主动买：这段时间在这一档打在卖价上的成交量（ATAS 叫 Ask），不是卖一的挂单量。${unit}`
+      return t`主动买：这段时间在这一档打在卖价上的成交量，不是卖一的挂单量。${unit}`
     case 'delta':
       return t`Delta = 主动买 − 主动卖，正数带 +。${unit}`
   }
@@ -86,7 +87,7 @@ export function AllPricesBody({ ctx }: { ctx: PanelContext }) {
       ctx={ctx}
       source={source.id}
       symbol={symbol}
-      precision={instrument.precision}
+      precision={pricePrecision(instrument)}
       tick={instrument.tickSize}
       price={quote?.last ?? null}
       symbols={{ base: instrument.base, quote: instrument.quote }}
@@ -108,7 +109,19 @@ function statusText(label: string, status: AllPricesStatus, zone: DisplayZone): 
     empty: t({ message: '没有成交', context: '句中' }),
     error: t`没取到`,
   }[status.state]
-  return `${label} · ${span} · ${tail}`
+  // 存着的逐笔盖不满这一段时写出来：数是从哪一刻起的、还在不在补、中间缺没缺。
+  const missing: string[] = []
+  if (status.since !== null) {
+    const since = formatMonthDayMinute(status.since, zone)
+    missing.push(status.filling ? t`只有 ${since} 起的，还在往回补` : t`只有 ${since} 起的，再早的没有存`)
+  }
+  if (status.gaps > 0)
+    missing.push(
+      status.filling && status.since === null
+        ? t`${plural(status.gaps, { other: '中间缺 # 段，正在补' })}`
+        : t`${plural(status.gaps, { other: '中间缺 # 段' })}`,
+    )
+  return [label, span, tail, ...missing].join(' · ')
 }
 
 function AllPricesTable({
@@ -139,6 +152,9 @@ function AllPricesTable({
     end: null,
     live: false,
     rows: 0,
+    since: null,
+    filling: false,
+    gaps: 0,
   })
   const [attempt, setAttempt] = useState(0)
   const handle = useRef<PaintHandle | null>(null)

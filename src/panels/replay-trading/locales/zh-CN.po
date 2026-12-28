@@ -53,11 +53,6 @@ msgctxt "tooltip"
 msgid "0 是不设：报告里就没有权益和收益率"
 msgstr "0 是不设：报告里就没有权益和收益率"
 
-#: src/panels/replay-trading/SetupForm.tsx
-msgctxt "tooltip"
-msgid "0.04 是万四"
-msgstr "0.04 是万四"
-
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
 msgid "一次平仓对一次开仓算一笔"
@@ -439,8 +434,8 @@ msgstr "币种"
 
 #: src/panels/replay-trading/spec.tsx
 msgctxt "tooltip"
-msgid "市价单、止损单比成交价多走几个最小价位（对自己不利）。TradingView 的滑点做法：待核对"
-msgstr "市价单、止损单比成交价多走几个最小价位（对自己不利）。TradingView 的滑点做法：待核对"
+msgid "市价单、止损单比成交价多走几个最小价位（对自己不利）"
+msgstr "市价单、止损单比成交价多走几个最小价位（对自己不利）"
 
 #: src/panels/replay-trading/SetupForm.tsx
 msgctxt "tooltip"
@@ -515,8 +510,8 @@ msgstr "开始回放交易"
 
 #: src/panels/replay-trading/spec.tsx
 msgctxt "tooltip"
-msgid "开始回放交易时记进账户的起始资金，币种是品种的计价币。0 是不设：报告里就没有权益和收益率。TradingView 的默认值：待核对"
-msgstr "开始回放交易时记进账户的起始资金，币种是品种的计价币。0 是不设：报告里就没有权益和收益率。TradingView 的默认值：待核对"
+msgid "开始回放交易时记进账户的起始资金，币种是品种的计价币。0 是不设：报告里就没有权益和收益率"
+msgstr "开始回放交易时记进账户的起始资金，币种是品种的计价币。0 是不设：报告里就没有权益和收益率"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgid "总亏损"
@@ -588,8 +583,8 @@ msgstr "无亏损单"
 
 #: src/panels/replay-trading/replay-trading-view.ts
 msgctxt "tooltip"
-msgid "日盈亏的平均 ÷ 标准差 × √年化天数，无风险利率 0；少于 2 个交易日没有（口径与 TradingView 是否一致：待核对）"
-msgstr "日盈亏的平均 ÷ 标准差 × √年化天数，无风险利率 0；少于 2 个交易日没有（口径与 TradingView 是否一致：待核对）"
+msgid "日盈亏的平均 ÷ 标准差 × √年化天数，无风险利率 0；少于 2 个交易日没有"
+msgstr "日盈亏的平均 ÷ 标准差 × √年化天数，无风险利率 0；少于 2 个交易日没有"
 
 #: src/panels/replay-trading/PausedList.tsx
 msgid "暂停着的回放交易"
@@ -669,8 +664,8 @@ msgstr "每笔成交再按数量扣这么多（计价币），和上一项相加
 
 #: src/panels/replay-trading/spec.tsx
 msgctxt "tooltip"
-msgid "每笔成交扣成交额的这个百分比（0.04 是万四）。开仓平仓都扣"
-msgstr "每笔成交扣成交额的这个百分比（0.04 是万四）。开仓平仓都扣"
+msgid "每笔成交扣成交额的这个百分比（0.04 是万四）。开仓平仓都扣。自动：加密品种按 OKX 普通用户费率（吃单），A 股按 A 股佣金"
+msgstr "每笔成交扣成交额的这个百分比（0.04 是万四）。开仓平仓都扣。自动：加密品种按 OKX 普通用户费率（吃单），A 股按 A 股佣金"
 
 #: src/panels/replay-trading/PausedList.tsx
 #: src/panels/replay-trading/SessionView.tsx
@@ -821,8 +816,8 @@ msgid "还没有平仓的成交"
 msgstr "还没有平仓的成交"
 
 #: src/panels/replay-trading/SetupForm.tsx
-msgid "这一段回放没有逐笔，成交会按 K 线估算，和真实成交会有出入；账户和成交都会标「按 K 线估算」。"
-msgstr "这一段回放没有逐笔，成交会按 K 线估算，和真实成交会有出入；账户和成交都会标「按 K 线估算」。"
+msgid "这一段回放没有能用来撮合的逐笔，成交会按 K 线估算，和真实成交会有出入；账户和成交都会标「按 K 线估算」。"
+msgstr "这一段回放没有能用来撮合的逐笔，成交会按 K 线估算，和真实成交会有出入；账户和成交都会标「按 K 线估算」。"
 
 #: src/panels/replay-trading/ReplayResultDialog.tsx
 msgid "这次回放交易已经结束，挂单已撤。"
@@ -851,3 +846,13 @@ msgstr "页"
 #: src/panels/replay-trading/SessionView.tsx
 msgid "风险比率"
 msgstr "风险比率"
+
+#: src/panels/replay-trading/SetupForm.tsx
+msgctxt "tooltip"
+msgid "默认按 A 股佣金；0.04 是万四"
+msgstr "默认按 A 股佣金；0.04 是万四"
+
+#: src/panels/replay-trading/SetupForm.tsx
+msgctxt "tooltip"
+msgid "默认按 OKX 普通用户费率（吃单）；0.04 是万四"
+msgstr "默认按 OKX 普通用户费率（吃单）；0.04 是万四"

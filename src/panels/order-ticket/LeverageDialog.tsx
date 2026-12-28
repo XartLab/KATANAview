@@ -19,6 +19,7 @@ export function LeverageDialog({
   account,
   instrument,
   setting,
+  modeOnly = false,
   locked,
   onChanged,
   onClose,
@@ -26,6 +27,8 @@ export function LeverageDialog({
   account: string
   instrument: string
   setting: MarginSettingView
+  /** 交易所账户：只改保证金模式（随单发给交易所）；杠杆只写本机台账，不给改。 */
+  modeOnly?: boolean
   /** 全局交易锁锁着（只许减仓）。 */
   locked: boolean
   /** 改动（哪怕只成功了一半）之后：让面板重读保证金设置与估算。 */
@@ -66,8 +69,12 @@ export function LeverageDialog({
       onOpenChange={(next) => {
         if (!next) onClose()
       }}
-      title={t`保证金模式与杠杆`}
-      description={t`改这个品种的保证金模式和杠杆倍数；确定后经执行网关生效。`}
+      title={modeOnly ? t`保证金模式` : t`保证金模式与杠杆`}
+      description={
+        modeOnly
+          ? t`改这个品种的保证金模式；之后下的单带这个模式。`
+          : t`改这个品种的保证金模式和杠杆倍数；确定后经执行网关生效。`
+      }
       width={340}
       className="kc-ot-lev-dialog"
     >
@@ -84,29 +91,31 @@ export function LeverageDialog({
             onValue={(next) => setMode(next === 'isolated' ? 'isolated' : 'cross')}
           />
         </div>
-        <div className="kc-ot-block">
-          <span className="kc-ot-label">{t`杠杆（最大 ${setting.maxLeverage}x）`}</span>
-          <div className="kc-ot-lev-row">
-            <Slider
-              plain
-              label={t`杠杆滑块`}
-              value={leverage}
-              min={1}
-              max={setting.maxLeverage}
-              onValue={setLeverage}
-            />
-            <NumberInput
-              label={t`杠杆倍数`}
-              value={leverage}
-              min={1}
-              max={setting.maxLeverage}
-              step={1}
-              unit="x"
-              width={72}
-              onValue={(next) => setLeverage(Math.round(next))}
-            />
+        {!modeOnly && (
+          <div className="kc-ot-block">
+            <span className="kc-ot-label">{t`杠杆（最大 ${setting.maxLeverage}x）`}</span>
+            <div className="kc-ot-lev-row">
+              <Slider
+                plain
+                label={t`杠杆滑块`}
+                value={leverage}
+                min={1}
+                max={setting.maxLeverage}
+                onValue={setLeverage}
+              />
+              <NumberInput
+                label={t`杠杆倍数`}
+                value={leverage}
+                min={1}
+                max={setting.maxLeverage}
+                step={1}
+                unit="x"
+                width={72}
+                onValue={(next) => setLeverage(Math.round(next))}
+              />
+            </div>
           </div>
-        </div>
+        )}
         {locked && <p className="kc-ot-locked">{t`交易已锁定：先在顶栏解锁，再改保证金模式和杠杆。`}</p>}
         <FormMessage text={message} bad />
       </div>

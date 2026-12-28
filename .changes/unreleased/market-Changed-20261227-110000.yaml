@@ -1,0 +1,4 @@
+project: market
+kind: Changed
+body: "**The drawdown stop is an engine limit.** `drawdownStop` is one of the instance caps sent with `instance.create` and `instance.limits`. **Breaking:** the `engine.instance.setBudget` and `engine.instance.confirmBudget` operations are removed, `EngineHost` loses `setBudget` and `confirmBudget`, and `EngineView.budgets` is replaced by `records`."
+time: 2026-12-27T11:00:00.000000+08:00

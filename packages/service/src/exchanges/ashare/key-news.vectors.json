@@ -1,0 +1,360 @@
+{
+  "note": "手算的金样例：快讯 a、公告 b 两路。n1/n2 同一事件合并；n3/n4 价位不同不合；n5 重复编号只算一次、与 n14 归一后相同合并（n14 带来标红与品种）；n6 欧洲央行不算政策；n15/n16 标题相同但品种不重合不合；n17/n18 只差小数点、n19/n20 只差负号不合。reasons 只有来源标红与关键字，自选与持仓在界面上判。",
+  "items": [
+    {
+      "id": "n1",
+      "time": 1000,
+      "title": "11月中国大宗商品价格指数为131.9点 同比上涨15.5%",
+      "summary": "",
+      "flagged": false,
+      "symbols": [],
+      "source": "a"
+    },
+    {
+      "id": "n2",
+      "time": 900,
+      "title": "11月份中国大宗商品价格指数同比上涨15.5%",
+      "summary": "",
+      "flagged": false,
+      "symbols": [],
+      "source": "b"
+    },
+    {
+      "id": "n3",
+      "time": 800,
+      "title": "比特币跌破42000美元",
+      "summary": "",
+      "flagged": false,
+      "symbols": [],
+      "source": "a"
+    },
+    {
+      "id": "n4",
+      "time": 700,
+      "title": "比特币跌破43000美元",
+      "summary": "",
+      "flagged": false,
+      "symbols": [],
+      "source": "a"
+    },
+    {
+      "id": "n5",
+      "time": 600,
+      "title": "证监会发布新规",
+      "summary": "正文",
+      "flagged": false,
+      "symbols": [],
+      "source": "a"
+    },
+    {
+      "id": "n6",
+      "time": 500,
+      "title": "欧洲央行宣布维持利率不变",
+      "summary": "",
+      "flagged": false,
+      "symbols": [],
+      "source": "a"
+    },
+    {
+      "id": "n7",
+      "time": 400,
+      "title": "央行开展逆回购操作",
+      "summary": "",
+      "flagged": false,
+      "symbols": [],
+      "source": "a"
+    },
+    {
+      "id": "n8",
+      "time": 300,
+      "title": "个股盘中封涨停",
+      "summary": "",
+      "flagged": false,
+      "symbols": ["605990.XSHG"],
+      "source": "a"
+    },
+    {
+      "id": "n9",
+      "time": 200,
+      "title": "某公司股东减持计划",
+      "summary": "",
+      "flagged": false,
+      "symbols": ["000001.XSHE"],
+      "source": "b"
+    },
+    {
+      "id": "n10",
+      "time": 100,
+      "title": "重要消息",
+      "summary": "",
+      "flagged": true,
+      "symbols": [],
+      "source": "a"
+    },
+    {
+      "id": "n11",
+      "time": 50,
+      "title": "国务院常务会议召开",
+      "summary": "",
+      "flagged": false,
+      "symbols": [],
+      "source": "a"
+    },
+    {
+      "id": "n12",
+      "time": 40,
+      "title": "财政部发布数据",
+      "summary": "",
+      "flagged": false,
+      "symbols": [],
+      "source": "a"
+    },
+    {
+      "id": "n5",
+      "time": 600,
+      "title": "证监会发布新规",
+      "summary": "正文",
+      "flagged": false,
+      "symbols": [],
+      "source": "a"
+    },
+    {
+      "id": "n14",
+      "time": 20,
+      "title": "  证监会发布新规！ ",
+      "summary": "",
+      "flagged": true,
+      "symbols": ["605990.XSHG"],
+      "source": "b"
+    },
+    {
+      "id": "n15",
+      "time": 15,
+      "title": "关于召开股东大会的通知",
+      "summary": "甲公司",
+      "flagged": false,
+      "symbols": ["600000.XSHG"],
+      "source": "b"
+    },
+    {
+      "id": "n16",
+      "time": 10,
+      "title": "关于召开股东大会的通知",
+      "summary": "乙公司",
+      "flagged": false,
+      "symbols": ["600001.XSHG"],
+      "source": "b"
+    },
+    {
+      "id": "n17",
+      "time": 9,
+      "title": "沪指涨幅扩大至1.5%",
+      "summary": "",
+      "flagged": false,
+      "symbols": [],
+      "source": "a"
+    },
+    {
+      "id": "n18",
+      "time": 8,
+      "title": "沪指涨幅扩大至15%",
+      "summary": "",
+      "flagged": false,
+      "symbols": [],
+      "source": "a"
+    },
+    {
+      "id": "n19",
+      "time": 7,
+      "title": "某公司前三季度净利润-1.2亿元",
+      "summary": "",
+      "flagged": false,
+      "symbols": [],
+      "source": "a"
+    },
+    {
+      "id": "n20",
+      "time": 6,
+      "title": "某公司前三季度净利润1.2亿元",
+      "summary": "",
+      "flagged": false,
+      "symbols": [],
+      "source": "a"
+    }
+  ],
+  "events": [
+    {
+      "id": "n1",
+      "count": 2,
+      "sources": ["a", "b"],
+      "reasons": [],
+      "keywords": [],
+      "firstTime": 900
+    },
+    {
+      "id": "n3",
+      "count": 1,
+      "sources": ["a"],
+      "reasons": [],
+      "keywords": [],
+      "firstTime": 800
+    },
+    {
+      "id": "n4",
+      "count": 1,
+      "sources": ["a"],
+      "reasons": [],
+      "keywords": [],
+      "firstTime": 700
+    },
+    {
+      "id": "n5",
+      "count": 2,
+      "sources": ["a", "b"],
+      "reasons": ["flagged", "regulation"],
+      "keywords": ["证监会"],
+      "firstTime": 20
+    },
+    {
+      "id": "n6",
+      "count": 1,
+      "sources": ["a"],
+      "reasons": [],
+      "keywords": [],
+      "firstTime": 500
+    },
+    {
+      "id": "n7",
+      "count": 1,
+      "sources": ["a"],
+      "reasons": ["policy"],
+      "keywords": ["央行"],
+      "firstTime": 400
+    },
+    {
+      "id": "n8",
+      "count": 1,
+      "sources": ["a"],
+      "reasons": [],
+      "keywords": [],
+      "firstTime": 300
+    },
+    {
+      "id": "n9",
+      "count": 1,
+      "sources": ["b"],
+      "reasons": [],
+      "keywords": [],
+      "firstTime": 200
+    },
+    {
+      "id": "n10",
+      "count": 1,
+      "sources": ["a"],
+      "reasons": ["flagged"],
+      "keywords": [],
+      "firstTime": 100
+    },
+    {
+      "id": "n11",
+      "count": 1,
+      "sources": ["a"],
+      "reasons": ["policy"],
+      "keywords": ["国务院"],
+      "firstTime": 50
+    },
+    {
+      "id": "n12",
+      "count": 1,
+      "sources": ["a"],
+      "reasons": ["policy"],
+      "keywords": ["财政部"],
+      "firstTime": 40
+    },
+    {
+      "id": "n15",
+      "count": 1,
+      "sources": ["b"],
+      "reasons": [],
+      "keywords": [],
+      "firstTime": 15
+    },
+    {
+      "id": "n16",
+      "count": 1,
+      "sources": ["b"],
+      "reasons": [],
+      "keywords": [],
+      "firstTime": 10
+    },
+    {
+      "id": "n17",
+      "count": 1,
+      "sources": ["a"],
+      "reasons": [],
+      "keywords": [],
+      "firstTime": 9
+    },
+    {
+      "id": "n18",
+      "count": 1,
+      "sources": ["a"],
+      "reasons": [],
+      "keywords": [],
+      "firstTime": 8
+    },
+    {
+      "id": "n19",
+      "count": 1,
+      "sources": ["a"],
+      "reasons": [],
+      "keywords": [],
+      "firstTime": 7
+    },
+    {
+      "id": "n20",
+      "count": 1,
+      "sources": ["a"],
+      "reasons": [],
+      "keywords": [],
+      "firstTime": 6
+    }
+  ],
+  "pairs": [
+    {
+      "a": "沪指涨幅扩大至1.5%",
+      "b": "沪指涨幅扩大至15%",
+      "same": false
+    },
+    {
+      "a": "某公司前三季度净利润-1.2亿元",
+      "b": "某公司前三季度净利润1.2亿元",
+      "same": false
+    },
+    {
+      "a": "某公司前三季度净利润−1.2 亿元",
+      "b": "某公司前三季度净利润-1.2亿元",
+      "same": true
+    },
+    {
+      "a": "涨幅+5%",
+      "b": "涨幅5%",
+      "same": true
+    },
+    {
+      "a": "成交额1.2万亿",
+      "b": "成交额1.2亿",
+      "same": false
+    },
+    {
+      "a": "美军F-16战机坠毁",
+      "b": "美军F16战机坠毁",
+      "same": true
+    },
+    {
+      "a": "证监会发布新规",
+      "b": "证监会发布新规！",
+      "same": true
+    }
+  ]
+}

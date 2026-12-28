@@ -3,6 +3,7 @@ import { randomBytes } from 'node:crypto'
 import { readFileSync, unlinkSync } from 'node:fs'
 import { open, readFile, rename, rm } from 'node:fs/promises'
 import { hostname } from 'node:os'
+import { tryParseJsonRecord } from '../safe-json.ts'
 
 // 写入方的进程锁（#1621 第 4 节、决策记录 0045）：仓库只允许一个写入方，就是服务进程；不靠文件系统保证多写入方
 // （字节层面 O_APPEND 在 Linux 上实测不交错，但两个写入方会一起回补同一段缺口、合并的 rename 会吃掉别人刚追加的帧，那些 O_APPEND 保证不了）。
@@ -28,12 +29,9 @@ const alive = (pid: number): boolean => {
 }
 
 function parse(text: string): LockBody | null {
-  try {
-    const body = JSON.parse(text) as Partial<LockBody>
-    return typeof body.pid === 'number' && typeof body.host === 'string' ? (body as LockBody) : null
-  } catch {
-    return null
-  }
+  const body = tryParseJsonRecord(text) as Partial<LockBody> | null
+  if (!body) return null
+  return typeof body.pid === 'number' && typeof body.host === 'string' ? (body as LockBody) : null
 }
 
 async function create(path: string): Promise<boolean> {

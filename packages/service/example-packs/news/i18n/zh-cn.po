@@ -21,3 +21,19 @@ msgstr "来源"
 #. js-lingui-explicit-id
 msgid "pack.news.c.title"
 msgstr "标题"
+
+#. js-lingui-explicit-id
+msgid "pack.news.day-events.title"
+msgstr "当日事件（按题材）"
+
+#. js-lingui-explicit-id
+msgid "pack.news.day-events.empty"
+msgstr "这个交易日没有新闻"
+
+#. js-lingui-explicit-id
+msgid "pack.news.c.impact"
+msgstr "影响类型"
+
+#. js-lingui-explicit-id
+msgid "pack.news.c.sources"
+msgstr "来源数"
