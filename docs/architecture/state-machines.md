@@ -271,6 +271,7 @@
 范围：`src/connections/`、`packages/service/src/`、`packages/market/src/wire/`；全是读码推断、没跑过验证；按代价从高到低排（钱 > 数据 > 用户看到的 > 只是代码乱）。
 
 ### C1 riskPaused 只在「经本桥恢复 / 停止」时清除
+（2026-12-26：本机回撤线已删，回撤线归引擎（k-atana#3831），这条随代码一起作废；下面的位置是当时的。）
 位置：`packages/service/src/engines/instance-budgets.ts:228`、`:242`、`:247`，`packages/service/src/engines/nautilus-bridge.ts:331`
 问题：碰线判定要求 `current.riskPaused === null`，清除只靠 `pauseFailed` 与 `released`（仅经本桥 resume / stop 且回执 ok）。序列：回撤 120 ≥ 线 100 → 记 riskPaused、pause 成功 → 操作员在引擎侧恢复 → 实例 running、亏损到 -500 → 不再暂停；riskPaused 落盘，跨重启。
 没有的守卫/测试：`nautilus-bridge-budgets.test.ts:150-210` 没有「外部恢复」的用例。
@@ -279,7 +280,7 @@
 ### C2 交易锁 → 引擎停止是「边沿触发一次」，没送到不补发
 位置：`packages/service/src/trading/ops.ts:574-581`，`packages/service/src/engines/nautilus-bridge.ts:358-373`
 问题：只在 `locked && !wasLocked` 时发一次 `tradeLocked()`，桥重连、服务重启都不重发。序列：引擎正在重启 → 用户点交易锁 → stop 未送达（`send` 直接失败）→ 桥 2 秒后连上 → 引擎照常运行。
-没有的守卫/测试：`nautilus-bridge-budgets.test.ts:213-260` 没有「锁着时桥重连」。
+没有的守卫/测试：`nautilus-bridge-lock.test.ts` 没有「锁着时桥重连」。
 代价：钱（取决于引擎是否直连实盘）；把握：6（没确认哪些执行模式能绕过网关）
 
 ### C3 OKX 私有流：两条 WebSocket 折成一个布尔，单条重连后回不到 up

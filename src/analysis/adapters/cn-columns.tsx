@@ -27,15 +27,18 @@ import type { TableColumn, TableRow } from '../table-rows'
 
 type Item = { row: TableRow }
 
+/** 涨跌停这一族的信号带底色；新高新低与放量只着字色，一行里不抢。 */
+const LIMIT_SIGNALS: ReadonlySet<string> = new Set(['limitUp', 'broken', 'recovery', 'limitDown'])
+
 /** 一个席位在屏幕上写什么：营业部写简称（没有就写全名），机构、北向按类别写（文字由列的 map 给）。 */
 export const seatChipLabel = (chip: SeatChip, map?: Readonly<Record<string, string>>): string =>
   chip.kind === 'branch' ? chip.short || chip.seat : (map?.[chip.kind] ?? chip.kind)
 const seatChipAmount = (chip: SeatChip): string => (chip.net === null ? '—' : cnAmountText(chip.net, true))
 /**
  * 一行里画几个席位：复盘吧龙虎榜的个股行最多列 4 个（84x.cn/t/white?view=lhb，2026-11-29 读，57 行里没有超过 4 个的）。
- * 多出来的不悄悄丢：后面跟一个「+N」，悬停写出是哪几个；复制与导出仍是全部。
+ * 这里画 3 个：第四个会把连板或净买入挤出表格（#3124，960 宽、七列时量的）。多出来的不悄悄丢：后面跟一个「+N」，悬停写出是哪几个；复制与导出仍是全部。
  */
-export const SEATS_SHOWN = 4
+export const SEATS_SHOWN = 3
 /** 「+N」那一块上的字。 */
 export const seatMoreText = (hidden: number): string => `+${hidden}`
 /** 小块上的整段字（简称加净额）：画的时候用，量列宽也用，两处对得上。 */
@@ -153,6 +156,37 @@ export function cnItemColumn<R extends Item>(
           </span>
         )
       },
+    }
+  }
+  if (column.item === 'signals') {
+    // 盘中异动的一排信号徽标：值是按优先级逗号连起来的编号（limitUp,newHigh），名字由 map 给、色调由 tones 给；
+    // 表头排序按最高信号的优先级（map 里的次序）。
+    const ids = (item: R) =>
+      plainText(read(item))
+        .split(',')
+        .filter((id) => id !== '')
+    const order = Object.keys(column.map ?? {})
+    const nameOf = (id: string) => column.map?.[id] ?? id
+    return {
+      id: column.key,
+      type: 'custom',
+      text: (item) => ids(item).map(nameOf).join(' '),
+      sort: (item) => {
+        const first = ids(item)[0]
+        return first === undefined ? undefined : order.indexOf(first)
+      },
+      cell: (item) => (
+        <span className="kc-an-seats">
+          {ids(item).map((id) => (
+            <span
+              key={id}
+              className={`kc-an-badge is-${column.tones?.[id] ?? 'neutral'}${LIMIT_SIGNALS.has(id) ? '' : ' is-quiet'}`}
+            >
+              {nameOf(id)}
+            </span>
+          ))}
+        </span>
+      ),
     }
   }
   if (column.item === 'dayStrip') {

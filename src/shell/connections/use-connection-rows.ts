@@ -7,7 +7,7 @@ import {
 } from '../../connections/connect/connection-vault'
 import { localService } from '../../connections/service/local-service'
 import { onConnectionsSettled } from '../../workspace/monitors/connection-sync'
-import { useLocalService } from './LocalServiceStatus'
+import { useServiceConnection } from './LocalServiceStatus'
 import { useServiceSourceInfos } from './use-okx-account'
 
 // 服务里每个连接的现状（GET /connections）：窗口打开、服务连上、数据源清单变了（账户通道连上 / 断开）、做完一个操作之后重新问一次。
@@ -16,7 +16,7 @@ import { useServiceSourceInfos } from './use-okx-account'
 export type ServerRows = { rows: ConnectionRows | null; failure: VaultFailure | null; refresh: () => Promise<void> }
 
 export function useConnectionRows(): ServerRows {
-  const service = useLocalService()
+  const service = useServiceConnection()
   const infos = useServiceSourceInfos()
   const [state, setState] = useState<{ rows: ConnectionRows | null; failure: VaultFailure | null }>({
     rows: null,

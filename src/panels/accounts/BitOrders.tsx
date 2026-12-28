@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // BIT 只读快照可能没有报单时间、委托类型，不能把缺项写成 0 或市价再交给 OrdersTable。
 import { useState } from 'react'
+import { useTableDensity } from '../../analysis/adapters/density'
 import { useLingui } from '@lingui/react/macro'
 import { DataGrid, type GridColumn, type GridColumnLayout, type SortSpec } from '@katana-ui/react/blocks'
 import type { bitOrders } from './account-data'
@@ -12,6 +13,7 @@ const utc = (time?: number | null) => (time == null ? '—' : new Date(time).toI
 export function BitOrders({ rows, onOpen }: { rows: Row[]; onOpen: (row: Row) => void }) {
   const { t } = useLingui()
   const [sort, setSort] = useState<SortSpec | null>(null)
+  const density = useTableDensity()
   if (!rows.length) return <p role="status" className="k-pos-empty">{t`没有委托`}</p>
   const labels = accountLabels().ORDERS_LABELS
   const types = { market: t`市价`, limit: t`限价`, stop: t`止损市价`, stop_limit: t`止损限价` }
@@ -59,7 +61,7 @@ export function BitOrders({ rows, onOpen }: { rows: Row[]; onOpen: (row: Row) =>
       rows={rows}
       rowId={(r) => r.id}
       onOpen={onOpen}
-      density="relaxed"
+      density={density === 'compact' ? 'compact' : 'relaxed'}
       sort={sort}
       onSortChange={setSort}
     />

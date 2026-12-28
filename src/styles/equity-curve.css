@@ -1,10 +1,11 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-/* 组件卡 EquityCurve：颜色全走 token（series-1、chart-grid、chart-axis、signal-orange…）。点阵纹理在 src/ui/DotMatrix。 */
-.k-eq {
+/* 组件卡 EquityCurve：颜色全走 token（series-1、chart-grid、chart-axis、signal-orange、pnl-down-area…）。 */
+/* 类名用 kc-eq：组件库的 equity-curve.css 有一套 k-eq，同名会互相改样式。 */
+.kc-eq {
   position: relative;
   min-width: 0;
 }
-.k-eq-legend {
+.kc-eq-legend {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -13,7 +14,7 @@
   color: var(--ink-200);
   font: var(--text-caption) var(--font-sans);
 }
-.k-eq-readout {
+.kc-eq-readout {
   display: flex;
   flex-wrap: wrap;
   gap: 0 var(--space-3);
@@ -21,95 +22,154 @@
   font: var(--text-caption) var(--font-sans);
   font-variant-numeric: tabular-nums;
 }
-.k-eq-readout span {
+.kc-eq-readout span {
   white-space: nowrap;
 }
-.k-eq-readout b {
+.kc-eq-readout b {
   color: var(--ink-100);
   font-weight: 500;
 }
-.k-eq-title {
+.kc-eq-title {
   margin: 0 var(--space-2) 0 0;
   color: var(--ink-100);
   font: var(--text-data) var(--font-sans);
   line-height: 18px;
 }
-.k-eq-legend span {
+.kc-eq-legend span {
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
-.k-eq-key-line {
+.kc-eq-key-line {
   display: inline-block;
   width: 12px;
   height: 2px;
+  border: 0;
   background: var(--series-1);
 }
-.k-eq-key-dots {
+/* 图例里回撤的小方块，跟图上的实心面积同一个 token。 */
+.kc-eq-key-dots {
   display: inline-block;
   width: 12px;
   height: 6px;
-  background-image: radial-gradient(circle, var(--seq-300) 0 1.2px, transparent 1.6px);
-  background-size: 3px 3px;
+  background: var(--pnl-down-area);
+  border-top: 1px solid var(--pnl-down);
 }
-.k-eq svg {
+/* 图例里的对照线是开关：关掉的变淡、画线划掉。 */
+.kc-eq-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+}
+.kc-eq-toggle[aria-pressed='false'] {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+.kc-eq-toggle:focus-visible {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.kc-eq-dd {
+  fill: var(--pnl-down-area);
+  stroke: var(--pnl-down);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+.kc-eq-dd-dot {
+  fill: var(--pnl-down);
+  stroke: var(--bg-200);
+  stroke-width: 1.5;
+}
+.kc-eq-dd-note {
+  max-width: 24ch;
+  white-space: normal;
+  color: var(--ink-100);
+}
+.kc-eq-settings {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 8px;
+  font: var(--text-data) var(--font-sans);
+}
+/* 起始资金：虚线，比网格亮一点。 */
+.kc-eq-grid line.kc-eq-base {
+  stroke: var(--ink-300);
+  stroke-dasharray: 5 4;
+}
+.kc-eq svg {
   display: block;
   overflow: visible;
 }
-.k-eq-grid line {
+.kc-eq-grid line {
   stroke: var(--chart-grid);
   stroke-width: 1;
 }
-.k-eq-axis text {
+.kc-eq-axis text {
   fill: var(--chart-axis);
   font: var(--text-micro) var(--font-mono);
   font-weight: 400;
   line-height: 1;
 }
-.k-eq-line {
+.kc-eq-line {
   fill: none;
   stroke: var(--series-1);
   stroke-width: 2;
   stroke-linejoin: round;
 }
-.k-eq-ref {
+.kc-eq-ref {
   fill: none;
   stroke-width: 1.5;
   stroke-linejoin: round;
 }
-.k-eq-ref-1 {
+.kc-eq-ref-1 {
   stroke: var(--series-2);
   background: var(--series-2);
 }
-.k-eq-ref-2 {
+.kc-eq-ref-2 {
   stroke: var(--series-3);
   background: var(--series-3);
 }
-.k-eq-cross {
+/* 上一次的结果：细的虚线，只作对照。 */
+.kc-eq-ref[data-reference='before'] {
+  stroke: var(--ink-300);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+}
+[data-reference='before'] > .kc-eq-key-line {
+  background: var(--ink-300);
+}
+.kc-eq-cross {
   stroke: var(--chart-crosshair);
   stroke-width: 1;
   stroke-dasharray: 2 3;
 }
-.k-eq-dot {
+.kc-eq-dot {
   fill: var(--series-1);
   stroke: var(--bg-200);
   stroke-width: 2;
 }
-.k-eq-end {
+.kc-eq-end {
   fill: var(--signal-orange);
   filter: drop-shadow(0 0 4px var(--signal-orange));
 }
-.k-eq-end-label {
+.kc-eq-end-label {
   fill: var(--ink-100);
   font: var(--text-micro) var(--font-mono);
   font-weight: 400;
   line-height: 1;
 }
-.k-eq-hit {
+.kc-eq-hit {
   fill: transparent;
   cursor: crosshair;
 }
-.k-eq-tip {
+.kc-eq-tip {
   position: absolute;
   top: 24px;
   padding: 4px 8px;
@@ -122,13 +182,41 @@
   white-space: nowrap;
   pointer-events: none;
 }
-.k-eq-tip b {
+.kc-eq-tip b {
   color: var(--ink-100);
   font: var(--text-caption) var(--font-lcd);
 }
-.k-eq-tip b.k-eq-tip-dd {
+.kc-eq-tip b.kc-eq-tip-dd {
   color: var(--signal-amber);
 }
-.k-eq-tip-title {
+.kc-eq-tip-title {
   color: var(--ink-300);
+}
+
+/* 选中的一段（EquityCurve 的 select）：淡色带，出现时淡入。 */
+.kc-eq-range {
+  fill: var(--signal-amber);
+  fill-opacity: 0.14;
+  stroke: var(--signal-amber);
+  stroke-opacity: 0.5;
+  stroke-width: 1;
+  pointer-events: none;
+  animation: kc-eq-range-in 160ms ease-out;
+}
+.kc-eq-hit[role='slider']:focus {
+  outline: none;
+}
+.kc-eq-hit[role='slider']:focus-visible {
+  outline: 1px solid var(--signal-amber);
+  outline-offset: -1px;
+}
+@keyframes kc-eq-range-in {
+  from {
+    fill-opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kc-eq-range {
+    animation: none;
+  }
 }

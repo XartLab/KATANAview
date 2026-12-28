@@ -17,7 +17,7 @@ import { alertsOffline } from '../../connections/service/alerts-mirror'
 import { useAlertMirror } from '../../connections/service/use-alert-mirror'
 import { useDirectory, useLiveQuotes, useReplay } from '../../connections/sources/data-sources'
 import { liveSourceFor } from '../../connections/sources/sources'
-import { CONDITIONS, REPEATS, WINDOWS, alertPrecision } from '../../panels/kit/alerts/alerts'
+import { PRICE_CONDITIONS, REPEATS, WINDOWS, alertPrecision } from '../../panels/kit/alerts/alerts'
 import { textOf, textOptions } from '../../i18n/text'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
@@ -25,9 +25,15 @@ import { DateTimeInput } from '../../ui/DateTimeInput'
 import { NumberInput } from '../../ui/NumberInput'
 import { Segmented } from '../../ui/Segmented'
 import { Select } from '../../ui/Select'
+import { alertMirror } from '../../connections/service/alerts-mirror'
+import { announceConnected } from '../connections/connected-notice'
+import { previewSounds } from '../../panels/kit/alerts/alert-sound'
+import { alertChoice, eventSound } from '../../panels/kit/alerts/sound-events'
+import { soundOptions } from '../settings/sound-options'
 import { TextInput } from '../../ui/TextInput'
 import { Toggle } from '../../ui/Toggle'
 import { VenueLogo } from '../../ui/VenueLogo'
+import type { WatchOffer } from '../../panels/kit/alerts/watch-offer'
 import type { ConsoleController } from '../../workspace/store'
 import {
   chooseCondition,
@@ -40,6 +46,8 @@ import {
   type AlertDraft,
   type AlertTarget,
 } from './alert-form'
+import { initialWatch, offerOf, watchFields, type WatchForm } from './watch-form'
+import { WatchFields } from './WatchFields'
 import { displayZone } from '../../time/current'
 import { useDisplayZone } from '../../time/use-display-zone'
 
@@ -61,6 +69,7 @@ export function AlertDialog({
 }) {
   const { t } = useLingui()
   useDisplayZone()
+  const priceSound = useSelector(controller.store, (state) => state.prefs.soundEvents.priceAlert)
   const connections = useSelector(controller.store, (state) => openSourceIds(state.prefs.connections))
   const mirror = useAlertMirror()
   const alerts = mirror.book.alerts
@@ -69,6 +78,8 @@ export function AlertDialog({
   // 关窗时内容留到动画播完（跟别的对话框一样）：记着最后一次打开的目标与那时的告警。
   const [shown, setShown] = useState<{ target: AlertTarget; editing: PriceAlert | null } | null>(null)
   const [draft, setDraft] = useState<AlertDraft | null>(null)
+  /** 看图上指标、画线的那几格；只看价格的提醒是 null。 */
+  const [watch, setWatch] = useState<{ offer: WatchOffer; form: WatchForm } | null>(null)
   const [message, setMessage] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   // 每次打开（换了目标）从这条告警现在的样子填表：跟上一次打开的目标比，在渲染时调整。
@@ -78,6 +89,8 @@ export function AlertDialog({
     const editing = target.id ? (alerts.find((alert) => alert.id === target.id) ?? null) : null
     setShown({ target, editing })
     setDraft(initialDraft(target, editing, zone))
+    const offer = target.watch ?? (editing ? offerOf(editing) : null)
+    setWatch(offer && { offer, form: initialWatch(offer, editing) })
     setMessage(target.id && !editing && online ? t`这条提醒已经删了` : null)
   }
 
@@ -99,7 +112,7 @@ export function AlertDialog({
   if (!shown || !draft || !symbol) return null
   const editing = editingId !== null
   const ref = parseSymbolRef(symbol)
-  const { price, condition } = effectiveDraft(draft, last, precision)
+  const { price, condition } = effectiveDraft(draft, last, precision, instrument?.tickSize ?? null)
   const kind = conditionKind(condition)
   const step = priceStep(instrument?.tickSize ?? null, price || (last ?? 0))
   const save = async () => {
@@ -107,9 +120,13 @@ export function AlertDialog({
     const expiresAt = expiryOf(draft, editing, zone)
     if (expiresAt === 'invalid') return setMessage(t`到期的日期不对`)
     const fields = {
-      ...draftRule(draft, last, precision),
+      ...(watch
+        ? watchFields(watch.offer, watch.form)
+        : draftRule(draft, last, precision, instrument?.tickSize ?? null)),
       repeat: draft.repeat,
       note: draft.note,
+      // 跟随设置不写进新建的提醒；编辑时给空串，清掉原来选的。
+      ...(draft.sound !== 'follow' ? { sound: draft.sound } : editing ? { sound: '' } : {}),
       ...(expiresAt !== undefined ? { expiresAt } : {}),
     }
     setSaving(true)
@@ -117,17 +134,23 @@ export function AlertDialog({
       ? controller.alertAction({ type: 'edit', id: editingId, patch: fields })
       : controller.alertAction({ type: 'create', symbol, ...fields }))
     setSaving(false)
-    if (result.ok) onClose()
-    else setMessage(result.message)
+    if (!result.ok) return setMessage(result.message)
+    // 旧版本机服务不认提醒上的声音字段，存下来的没有它：照实说一句。
+    const id = editingId ?? result.id
+    const saved = alertMirror.get().book.alerts.find((alert) => alert.id === id)
+    if (draft.sound !== 'follow' && saved && saved.sound !== draft.sound)
+      announceConnected(t`本机服务版本旧，这条提醒选的声音没存下来，触发时按设置里的响`, 'warning')
+    onClose()
   }
   // 输入法上屏的那一下回车不算提交。
   const onNoteKey = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Enter' && !event.nativeEvent.isComposing && event.keyCode !== 229) void save()
   }
   // 价格填 0（或更小）只有红框读屏读不到：红框之外给一句话，输入框同时带 aria-invalid（NumberInput 的 invalid）。
-  const priceProblem = price > 0 ? null : t`价格要大于 0`
+  const priceProblem = watch || price > 0 ? null : t`价格要大于 0`
   const side = last === null ? null : price > last ? t`在现价上面` : price < last ? t`在现价下面` : t`等于现价`
   const event =
+    watch !== null ||
     condition === 'cross' ||
     condition === 'above' ||
     condition === 'below' ||
@@ -149,7 +172,8 @@ export function AlertDialog({
       title={editing ? t`编辑提醒` : t`新建提醒`}
       width={460}
       description={t({
-        message: '价格提醒：价格穿过某价、进出通道或在一段时间里涨跌够了时提醒；由本机服务判断，页面关着也触发。',
+        message:
+          '价格提醒：价格穿过某价、进出通道、涨跌够了，或图上的指标、画线、策略信号到了条件时提醒；由本机服务判断，页面关着也触发。',
         context: 'tooltip',
       })}
       footer={
@@ -176,99 +200,105 @@ export function AlertDialog({
             </small>
           </span>
         </div>
-        <div className="kc-alert-row">
-          <span className="kc-alert-label">
-            {t`条件`}
-            {!draft.conditionSet && <small>{t({ message: '按价格在现价哪一边自动选', context: 'tooltip' })}</small>}
-          </span>
-          <Select
-            label={t`条件`}
-            value={condition}
-            options={textOptions(CONDITIONS)}
-            width={200}
-            onValue={(value) => setDraft(chooseCondition(draft, value as AlertCondition, price, precision))}
-          />
-        </div>
-        {kind === 'level' && (
-          <div className="kc-alert-row">
-            <span className="kc-alert-label">
-              {t`价格`}
-              {side && <small>{side}</small>}
-            </span>
-            <NumberInput
-              label={t`价格`}
-              value={price}
-              min={0}
-              step={step}
-              width={120}
-              invalid={!(price > 0)}
-              onValue={(next) => setDraft({ ...draft, price: next, priceSet: true })}
-            />
-          </div>
-        )}
-        {kind === 'channel' && (
+        {watch ? (
+          <WatchFields offer={watch.offer} form={watch.form} onForm={(form) => setWatch({ ...watch, form })} />
+        ) : (
           <>
             <div className="kc-alert-row">
-              <span className="kc-alert-label">{t`上沿`}</span>
-              <NumberInput
-                label={t`上沿`}
-                value={draft.upper ?? 0}
-                min={0}
-                step={step}
-                width={120}
-                invalid={!(draft.upper !== null && draft.upper > draft.price)}
-                onValue={(next) => setDraft({ ...draft, upper: next })}
-              />
-            </div>
-            <div className="kc-alert-row">
               <span className="kc-alert-label">
-                {t`下沿`}
-                <small>
-                  {draft.upper !== null && draft.upper <= draft.price ? t({ message: '上沿要高过下沿' }) : ''}
-                </small>
+                {t`条件`}
+                {!draft.conditionSet && <small>{t({ message: '按价格在现价哪一边自动选', context: 'tooltip' })}</small>}
               </span>
-              <NumberInput
-                label={t`下沿`}
-                value={draft.price}
-                min={0}
-                step={step}
-                width={120}
-                invalid={!(draft.price > 0)}
-                onValue={(next) => setDraft({ ...draft, price: next, priceSet: true })}
+              <Select
+                label={t`条件`}
+                value={condition}
+                options={textOptions(PRICE_CONDITIONS)}
+                width={200}
+                onValue={(value) => setDraft(chooseCondition(draft, value as AlertCondition, price, precision))}
               />
             </div>
+            {kind === 'level' && (
+              <div className="kc-alert-row">
+                <span className="kc-alert-label">
+                  {t`价格`}
+                  {side && <small>{side}</small>}
+                </span>
+                <NumberInput
+                  label={t`价格`}
+                  value={price}
+                  min={0}
+                  step={step}
+                  width={120}
+                  invalid={!(price > 0)}
+                  onValue={(next) => setDraft({ ...draft, price: next, priceSet: true })}
+                />
+              </div>
+            )}
+            {kind === 'channel' && (
+              <>
+                <div className="kc-alert-row">
+                  <span className="kc-alert-label">{t`上沿`}</span>
+                  <NumberInput
+                    label={t`上沿`}
+                    value={draft.upper ?? 0}
+                    min={0}
+                    step={step}
+                    width={120}
+                    invalid={!(draft.upper !== null && draft.upper > draft.price)}
+                    onValue={(next) => setDraft({ ...draft, upper: next })}
+                  />
+                </div>
+                <div className="kc-alert-row">
+                  <span className="kc-alert-label">
+                    {t`下沿`}
+                    <small>
+                      {draft.upper !== null && draft.upper <= draft.price ? t({ message: '上沿要高过下沿' }) : ''}
+                    </small>
+                  </span>
+                  <NumberInput
+                    label={t`下沿`}
+                    value={draft.price}
+                    min={0}
+                    step={step}
+                    width={120}
+                    invalid={!(draft.price > 0)}
+                    onValue={(next) => setDraft({ ...draft, price: next, priceSet: true })}
+                  />
+                </div>
+              </>
+            )}
+            {kind === 'move' && (
+              <div className="kc-alert-row">
+                <span className="kc-alert-label">
+                  {t`幅度`}
+                  <small>
+                    {condition === 'up' || condition === 'upPct'
+                      ? t({ message: '窗口内比最低涨了这么多', context: 'tooltip' })
+                      : t({ message: '窗口内比最高跌了这么多', context: 'tooltip' })}
+                  </small>
+                </span>
+                <span className="kc-alert-move">
+                  <NumberInput
+                    label={isPercent(condition) ? t`幅度（%）` : t`幅度`}
+                    value={draft.amount ?? 0}
+                    min={0}
+                    step={isPercent(condition) ? 0.1 : step}
+                    width={96}
+                    invalid={!((draft.amount ?? 0) > 0) || (isPercent(condition) && (draft.amount ?? 0) >= 100)}
+                    onValue={(next) => setDraft({ ...draft, amount: next })}
+                  />
+                  <span className="k-help">{isPercent(condition) ? '%' : ''}</span>
+                  <Select
+                    label={t`窗口`}
+                    value={String(draft.window)}
+                    options={WINDOWS.map(([ms, name]) => [String(ms), textOf(name)] as const)}
+                    width={104}
+                    onValue={(value) => setDraft({ ...draft, window: Number(value) })}
+                  />
+                </span>
+              </div>
+            )}
           </>
-        )}
-        {kind === 'move' && (
-          <div className="kc-alert-row">
-            <span className="kc-alert-label">
-              {t`幅度`}
-              <small>
-                {condition === 'up' || condition === 'upPct'
-                  ? t({ message: '窗口内比最低涨了这么多', context: 'tooltip' })
-                  : t({ message: '窗口内比最高跌了这么多', context: 'tooltip' })}
-              </small>
-            </span>
-            <span className="kc-alert-move">
-              <NumberInput
-                label={isPercent(condition) ? t`幅度（%）` : t`幅度`}
-                value={draft.amount ?? 0}
-                min={0}
-                step={isPercent(condition) ? 0.1 : step}
-                width={96}
-                invalid={!((draft.amount ?? 0) > 0) || (isPercent(condition) && (draft.amount ?? 0) >= 100)}
-                onValue={(next) => setDraft({ ...draft, amount: next })}
-              />
-              <span className="k-help">{isPercent(condition) ? '%' : ''}</span>
-              <Select
-                label={t`窗口`}
-                value={String(draft.window)}
-                options={WINDOWS.map(([ms, name]) => [String(ms), textOf(name)] as const)}
-                width={104}
-                onValue={(value) => setDraft({ ...draft, window: Number(value) })}
-              />
-            </span>
-          </div>
         )}
         <div className="kc-alert-row">
           <span className="kc-alert-label">
@@ -304,6 +334,21 @@ export function AlertDialog({
               />
             )}
           </span>
+        </div>
+        <div className="kc-alert-row">
+          <span className="kc-alert-label">{t`声音`}</span>
+          <Select
+            label={t`声音`}
+            value={draft.sound}
+            width={160}
+            options={[['follow', t`跟随设置`], ...soundOptions(priceSound.file)]}
+            onValue={(value) => {
+              setDraft({ ...draft, sound: value })
+              // 选了就放一遍（开关关着也放：这是在挑声音）。
+              const set = controller.store.state.prefs.sound.set
+              void previewSounds([eventSound('priceAlert', alertChoice(priceSound, value), set)])
+            }}
+          />
         </div>
         <label className="kc-alert-row">
           <span className="kc-alert-label">{t`消息`}</span>

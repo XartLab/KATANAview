@@ -11,7 +11,6 @@ import {
 import { type EngineView } from '@katanaview/market/wire/engine'
 import { until } from '../dev/binance-test-support.ts'
 import { bridgeFrame, startFakeEngine, type FakeEngine } from '../dev/fake-engine.ts'
-import { RELAX_RULES } from '../trading/ops.ts'
 import { createEngineBridge, type EngineBridge } from './nautilus-bridge.ts'
 
 // 引擎发来的下单帧（#1490）：对着假引擎桥验证服务的桥怎么收、怎么回、怎么记被拒的单。网关本身是桩，真网关的检查在 execution 与 trading/engine-orders.test.ts。
@@ -26,7 +25,7 @@ afterEach(async () => {
 
 async function setup(gateway?: EngineOrderGateway) {
   fake = await startFakeEngine()
-  bridge = createEngineBridge({ url: fake.url, relax: RELAX_RULES, now: () => 1_800_000_000_000 })
+  bridge = createEngineBridge({ url: fake.url, now: () => 1_800_000_000_000 })
   const views: EngineView[] = []
   bridge.watch((view) => views.push(view))
   if (gateway) bridge.attachOrders?.(gateway)
@@ -177,6 +176,36 @@ describe('引擎的下单帧', () => {
       clientOrderId: 'bad-1',
       check: 'max_position',
     })
+  })
+
+  it('被拒的单记下它的品种和价位（限价取 price，止损取 stop_price），市价单没有价位', async () => {
+    const { gateway } = stub()
+    const { latest } = await setup(gateway)
+    fake.send(submit({ client_order_id: 'bad-lim', order_type: 'limit', price: '60500.5' }))
+    fake.send(submit({ client_order_id: 'bad-stp', order_type: 'stop', stop_price: '59000' }))
+    fake.send(submit({ client_order_id: 'bad-mkt' }))
+    await until(() => (latest().orderRejects?.length ?? 0) === 3)
+    const byId = Object.fromEntries((latest().orderRejects ?? []).map((row) => [row.clientOrderId, row]))
+    expect(byId['bad-lim']).toMatchObject({ instrumentId: 'BTC-USDT-SWAP.OKX', price: '60500.5' })
+    expect(byId['bad-stp']).toMatchObject({ instrumentId: 'BTC-USDT-SWAP.OKX', price: '59000' })
+    expect(byId['bad-mkt']?.instrumentId).toBe('BTC-USDT-SWAP.OKX')
+    expect(byId['bad-mkt']?.price).toBeUndefined()
+  })
+
+  it('改单被拒：查得到原单就带上它的品种和价位，查不到两样都不带', async () => {
+    const { gateway } = stub()
+    const { latest } = await setup(gateway)
+    const [known] = (bridgeFrame() as { orders: Record<string, unknown>[] }).orders
+    const order = { ...known, strategy_id: 'trend-btc', client_order_id: 'bad-known' }
+    fake.push(bridgeFrame({ orders: [order] }))
+    await until(() => latest().snapshot?.orders.some((row) => row.clientOrderId === 'bad-known') === true)
+    for (const client_order_id of ['bad-known', 'bad-lost'])
+      fake.send({ v: 2, type: 'order.amend', instance_id: 'trend-btc', client_order_id, price: '91' })
+    await until(() => (latest().orderRejects?.length ?? 0) === 2)
+    const byId = Object.fromEntries((latest().orderRejects ?? []).map((row) => [row.clientOrderId, row]))
+    expect(byId['bad-known']).toMatchObject({ instrumentId: 'BTC-USDT-SWAP.OKX', price: '91' })
+    expect(byId['bad-lost']).not.toHaveProperty('instrumentId')
+    expect(byId['bad-lost']).not.toHaveProperty('price')
   })
 
   it('不认得的实例：把 null 交给网关，由它拒', async () => {

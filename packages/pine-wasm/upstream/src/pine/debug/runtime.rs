@@ -8,7 +8,7 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::Instant;
+use crate::clock::Instant;
 
 use crate::pine::logs::LogLevel;
 use crate::pine::runtime::fast_hash::FastMap;

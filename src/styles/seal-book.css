@@ -187,11 +187,12 @@
 }
 .kc-sb-chip.is-mute {
   color: var(--ink-300);
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--alpha-white-5);
 }
 .kc-sb-name {
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-sb-code {
   margin-left: var(--space-1);

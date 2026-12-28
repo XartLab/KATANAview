@@ -12,23 +12,43 @@ import { startFakeOkx, type FakeOkx } from '../../packages/service/src/dev/fake-
 import { readHandoff, type Handoff } from '../../packages/service/src/handoff.ts'
 import { APP_ORIGIN } from '../local-service-support'
 import { openApp } from '../enter-app'
-import { chart } from './app'
+import { addPanel, chart } from './app'
+import { closeConnections, openConnections } from './agent-kit'
 
 export type OkxRig = {
   fake: FakeOkx
   /** 服务的地址与 token。 */
   handoff: Handoff
+  /** 服务的数据目录（本地仓库、台账、设置都在里面）。 */
+  dataDir: string
   /** 杀掉服务进程（台账在磁盘上，再 start 一次是重启）。 */
   stopService(): Promise<void>
   startService(): Promise<Handoff>
+  /** 停掉服务、改数据目录里的东西、再起；之后打开的页面连新的那个。 */
+  restart(prepare: () => Promise<void>): Promise<void>
 }
 
+/** 之后打开的页面连这个服务（重启过的要再指一次：地址与 token 换了）。 */
+const pointAt = (page: Page, handoff: Handoff) =>
+  page.addInitScript(
+    (endpoint) => {
+      Object.assign(window, {
+        katanaDesktop: { service: () => Promise.resolve(endpoint), onServiceChanged: () => () => {} },
+      })
+    },
+    { url: handoff.url, token: handoff.token },
+  )
+
 /** 一条流程一套：测试进程里的假 OKX（密钥带交易权限）+ 一个服务进程；用完关掉、删数据目录。 */
-export const test = base.extend<{ rig: OkxRig }>({
+export const test = base.extend<{ rig: OkxRig; engineUrl: string; recordTrades: boolean }>({
+  /** 外部引擎桥的地址。默认不连：不写的话服务会去连本机默认端口，碰到开发机上真的引擎。 */
+  engineUrl: ['off', { option: true }],
+  /** 服务把假 OKX 的公开逐笔存进本机（默认不存）。 */
+  recordTrades: [false, { option: true }],
   baseURL: APP_ORIGIN,
   viewport: { width: 1600, height: 1200 },
   actionTimeout: 30_000,
-  rig: async ({ page }, use) => {
+  rig: async ({ page, engineUrl, recordTrades }, use) => {
     const fake = await startFakeOkx()
     fake.account.setConfig({ perm: 'read_only,trade' })
     const dir = join(tmpdir(), `katana-e2e-journey-${randomUUID()}`)
@@ -58,6 +78,8 @@ export const test = base.extend<{ rig: OkxRig }>({
             KATANA_OKX: 'fake',
             KATANA_OKX_FAKE_URL: fake.url,
             KATANA_OKX_FAKE_WS: fake.wsUrl,
+            ...(recordTrades ? { KATANA_OKX_TRADES: '1' } : {}),
+            KATANA_ENGINE_URL: engineUrl,
             KATANA_BINANCE: 'off',
             KATANA_ASHARE: 'off',
             KATANA_ALPACA: 'off',
@@ -78,15 +100,13 @@ export const test = base.extend<{ rig: OkxRig }>({
       return handoff
     }
     const handoff = await startService()
-    await page.addInitScript(
-      (endpoint) => {
-        Object.assign(window, {
-          katanaDesktop: { service: () => Promise.resolve(endpoint), onServiceChanged: () => () => {} },
-        })
-      },
-      { url: handoff.url, token: handoff.token },
-    )
-    await use({ fake, handoff, stopService, startService })
+    await pointAt(page, handoff)
+    const restart = async (prepare: () => Promise<void>) => {
+      await stopService()
+      await prepare()
+      await pointAt(page, await startService())
+    }
+    await use({ fake, handoff, dataDir: join(dir, 'data'), stopService, startService, restart })
     await stopService()
     await fake.close()
     await rm(dir, { recursive: true, force: true })
@@ -131,7 +151,37 @@ export async function pickBtcPerp(page: Page) {
 /** 在市场深度那一格里新开一个面板（和它同格、成了前台页签）。 */
 export async function addPanelInDepthCell(page: Page, name: string) {
   await page.getByRole('tab', { name: /^市场深度/ }).click()
-  await page.getByRole('button', { name: '新建', exact: true }).click()
-  await page.getByRole('menuitem', { name: /^新面板/ }).hover()
-  await page.getByRole('menuitem', { name, exact: true }).click()
+  await addPanel(page, name)
+}
+
+/** 图表空态：OKX 公开行情已自动连着，没选品种时给「打开 BTCUSDT 永续」，点它就看图（不用密钥、不先连模拟行情）。 */
+export async function openDefaultPerp(page: Page) {
+  await chart(page)
+    .getByRole('button', { name: /^打开 BTCUSDT\S* 永续$/ })
+    .click()
+  await expect(chart(page).getByRole('group', { name: 'BTCUSDT.P 图表' })).toBeVisible()
+}
+
+/**
+ * 要模拟行情（SIM1USDT.P）的流程：它不再是首屏的一键连接，走连接窗 › 添加 › 模拟行情卡片，再在图表里搜品种选上。
+ * OKX 公开行情照旧连着，两个数据源并存。
+ */
+export async function connectSim(page: Page) {
+  const connections = await openConnections(page, '连接')
+  await connections.getByRole('button', { name: '添加', exact: true }).click()
+  await connections.getByRole('button', { name: '模拟行情', exact: true }).click()
+  await expect(connections.getByRole('listitem', { name: '模拟行情', exact: true })).toBeVisible()
+  await closeConnections(page)
+  await chart(page)
+    .getByRole('button', { name: /^品种：|^选择品种$/ })
+    .first()
+    .click()
+  await expect(page.getByRole('textbox', { name: '搜索品种' })).toBeFocused()
+  await page.keyboard.type('SIM1USDT')
+  await page
+    .getByRole('dialog', { name: '品种搜索' })
+    .getByRole('button', { name: /^SIM1USDT\.P/ })
+    .first()
+    .click()
+  await expect(chart(page).getByRole('group', { name: 'SIM1USDT.P 图表' })).toBeVisible()
 }

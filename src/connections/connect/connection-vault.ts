@@ -3,7 +3,7 @@ import { t } from '@lingui/core/macro'
 import '../../i18n/i18n'
 import { isMessage } from '@katanaview/market/wire/message'
 import { translateText } from '../../i18n/translate-message'
-import { bitKeys, needsSecrets, providerInfo, type Connection } from './connection'
+import { bitKeys, needsSecretsFor, providerInfo, type Connection } from './connection'
 import { draftValues, type FieldDraft } from './connection-list'
 import type { ServiceEndpoint } from '../service/local-service'
 
@@ -65,6 +65,10 @@ export type ServerConnection = {
   heldBy?: string
   link: string
   reason?: string
+  /** 本机进程启动到哪一步（引擎：account / load / gateway / node）。 */
+  stage?: string
+  /** 策略引擎：选了本机模拟撮合（没选就没有这个键）。 */
+  matching?: 'sandbox'
   /** 这个连接对应的交易所账户 uid（服务验过密钥或连上账户通道时读到；重启后还没验过也没连过的没有）：界面据它把台账账户对回连接名（#1670）。 */
   uid?: string
   /** 带交易或提现权限这类要提醒的话。 */
@@ -127,6 +131,8 @@ function parseRow(value: unknown): ServerConnection | null {
     ...(typeof value.uid === 'string' && value.uid !== '' ? { uid: value.uid } : {}),
     link: value.link,
     ...(reason === undefined ? {} : { reason }),
+    ...(typeof value.stage === 'string' ? { stage: value.stage } : {}),
+    ...(value.matching === 'sandbox' ? { matching: 'sandbox' as const } : {}),
     warnings: strings(value.warnings),
   }
 }
@@ -250,7 +256,10 @@ export async function saveConnection(
   onVerifying: (verifying: boolean) => void = () => {},
 ): Promise<SaveOutcome> {
   const saved: Connection = { ...connection, on: false, manual: false }
-  if (!needsSecrets(connection.provider)) return { ok: true, connection: saved, warnings: [] }
+  if (!needsSecretsFor(connection))
+    return Object.values(secrets).some((value) => value !== undefined && value.trim() !== '')
+      ? { ok: false, error: 'invalid', message: t`公开行情连接不存密钥：要用账户，请新建一条带密钥的连接。` }
+      : { ok: true, connection: saved, warnings: [] }
   onVerifying(true)
   try {
     const result = await vault.save(connection, secrets)
@@ -262,6 +271,6 @@ export async function saveConnection(
 
 /** 删除一个连接：先删保险箱里的密钥，成功了才返回 true（密钥没删掉就不删连接，免得密钥留在服务里却没人管）。免 key 的直接成功。 */
 export async function deleteConnection(vault: ConnectionVault, connection: Connection): Promise<VaultResult<object>> {
-  if (!needsSecrets(connection.provider)) return { ok: true }
+  if (!needsSecretsFor(connection)) return { ok: true }
   return vault.remove(connection)
 }

@@ -71,6 +71,8 @@ export type FakeOkx = {
   bookSeq(instId: string): number
   /** 断开 WebSocket（okx-api 会自己重连）。给了 channel 就只断订了这个频道的连接（私有或公共），其余连接不动。 */
   dropSockets(channel?: string): void
+  /** 打到 path 的读请求先不回话，返回放行。 */
+  holdPath(path: string): () => void
   /** 接下来 count 次 WebSocket 握手直接拒掉（HTTP 503），okx-api 会按重连间隔再试。 */
   refuseConnections(count: number): void
   /** 私有账户（#405）：验签、账户数据、推送。 */
@@ -134,6 +136,7 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
   const subscriptions: FakeSubscription[] = []
   const books = new Map<string, Book>()
   const failures = new Map<string, number>()
+  const heldPaths = new Map<string, Promise<void>>()
   const sockets = new Map<WebSocket, Set<string>>()
   /** 登录成功的连接（私有频道只推给它们）。 */
   const authed = new Set<WebSocket>()
@@ -161,9 +164,11 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
       res.end(failure())
       return
     }
+    const heldPath = heldPaths.get(url.pathname)
     const chunks: Buffer[] = []
     req.on('data', (chunk: Buffer) => chunks.push(chunk))
     req.on('end', async () => {
+      await heldPath
       const privateReply = account.rest(
         req.method ?? 'GET',
         req.url ?? '/',
@@ -447,6 +452,14 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
       push('books', instId, bookFrame(current, previous, 'update', change, options.badChecksum === true))
     },
     bookSeq: (instId) => book(instId).seq,
+    holdPath(path) {
+      let release = () => {}
+      heldPaths.set(path, new Promise((resolve) => (release = resolve)))
+      return () => {
+        heldPaths.delete(path)
+        release()
+      }
+    },
     dropSockets(channel) {
       for (const [socket, topics] of sockets) {
         const hit =

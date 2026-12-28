@@ -165,6 +165,10 @@ export function loadDirectory(connections: readonly string[], force = false, onl
   publish(compose())
 }
 
+/** 订阅现在的品种目录，不触发拉取（拉取由用得到行情的面板做）：页签上写 A 股简称这类只读名字的地方用。 */
+export const useDirectoryView = (): DirectoryState =>
+  useSyncExternalStore(subscribe, currentDirectory, currentDirectory)
+
 /** 现在的品种目录（不订阅；组件用 useDirectory）。 */
 export const currentDirectory = (): DirectoryState => directory
 

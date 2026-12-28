@@ -5,7 +5,7 @@ import { useSelector } from '@tanstack/react-store'
 import { Check, Pencil, Play, Trash2, X } from 'lucide-react'
 import { useState, type KeyboardEvent } from 'react'
 import { SCRIPT_REF } from '../../analysis/script/definition'
-import type { SavedScript } from '../../analysis/script/library'
+import { removeScript } from '../../panels/kit/ScriptImports'
 import type { ActionResult } from '../../panels/kit/types'
 import { Button } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'
@@ -30,7 +30,7 @@ import {
 //   宿主先切到别的工作区再删（onRemoveWorkspace 等切完才回），这个对话框与它的「撤销」不随路由一起卸掉。
 // 照 OpenMarket 指标库 My scripts 与工作区管理器（2026-10-23 读自 openmarket.xyz/learn），不做发布、分享、导入。
 
-type Removed = { name: string; undo: () => ActionResult }
+type Removed = { name: string; undo: () => Promise<ActionResult> }
 type Note = { text: string; bad: boolean }
 
 export function MyStuff({
@@ -75,7 +75,13 @@ export function MyStuff({
       const saved = scripts.find((item) => item.id === row.key)
       if (saved)
         onChart(
-          (id) => controller.panelAction(id, { type: 'addLayer', ref: SCRIPT_REF, script: saved.script }),
+          (id) =>
+            controller.panelAction(id, {
+              type: 'addLayer',
+              ref: saved.language ?? SCRIPT_REF,
+              script: saved.script,
+              scriptId: saved.id,
+            }),
           t`已把「${row.name}」加到图上`,
         )
     } else if (tab === 'templates')
@@ -86,13 +92,13 @@ export function MyStuff({
     else onLoad(row.key)
   }
 
-  const rename = (row: MyStuffRow, value: string) => {
+  const rename = async (row: MyStuffRow, value: string) => {
     const name = value.trim()
     if (name === row.name) return setEditing(null)
     const done = t`已改名为「${name}」`
     const ok =
       tab === 'scripts'
-        ? report(controller.scriptLibraryAction({ type: 'rename', id: row.key, name }), done)
+        ? report(await controller.scriptLibraryAction({ type: 'rename', id: row.key, name }), done)
         : tab === 'templates'
           ? onChart(
               (id) => controller.panelAction(id, { type: 'template', op: 'rename', name: row.key, newName: name }),
@@ -109,13 +115,13 @@ export function MyStuff({
 
   const remove = async (row: MyStuffRow) => {
     setEditing(null)
-    const undone = t`已恢复「${row.name}」`
-    let undo: (() => ActionResult) | null = null
+    let name = row.name
+    let undo: (() => ActionResult | Promise<ActionResult>) | null = null
     if (tab === 'scripts') {
-      const index = scripts.findIndex((item) => item.id === row.key)
-      const saved: SavedScript | undefined = scripts[index]
-      if (saved && report(controller.scriptLibraryAction({ type: 'remove', id: saved.id }), ''))
-        undo = () => controller.scriptLibraryAction({ type: 'restore', saved, index })
+      const deleted = await removeScript(controller, row.key)
+      if (!deleted.ok) return report(deleted, '')
+      name = deleted.saved.name
+      undo = deleted.undo
     } else if (tab === 'templates') {
       const deleted = chartId
         ? deleteChartTemplate(controller, chartId, row.key)
@@ -137,11 +143,11 @@ export function MyStuff({
     const restore = undo
     setNote(null)
     setRemoved({
-      name: row.name,
-      undo: () => {
-        const result = restore()
+      name,
+      undo: async () => {
+        const result = await restore()
         if (result.ok) setRemoved(null)
-        report(result.ok ? { ok: true } : result, undone)
+        report(result.ok ? { ok: true } : result, t`已恢复「${name}」`)
         return result
       },
     })
@@ -149,7 +155,7 @@ export function MyStuff({
 
   const onEditKey = (row: MyStuffRow) => (event: KeyboardEvent<HTMLInputElement>) => {
     event.stopPropagation()
-    if (event.key === 'Enter' && editing) rename(row, editing.value)
+    if (event.key === 'Enter' && editing) void rename(row, editing.value)
     if (event.key === 'Escape') {
       event.preventDefault()
       setEditing(null)

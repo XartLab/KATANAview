@@ -127,27 +127,48 @@ export function magnetSnap(
 ): DataPoint | null {
   const bar = coords.barAt(dp.time)
   if (!bar) return null
-  const candidates = ohlc ? [bar.open, bar.high, bar.low, bar.close] : []
+  const candidates: number[] = []
+  if (ohlc) {
+    for (const v of [bar.open, bar.high, bar.low, bar.close]) {
+      if (Number.isFinite(v)) candidates.push(v)
+    }
+  }
   if (snapToIndicators) {
-    for (const v of coords.indicatorValuesAt(bar.time)) candidates.push(v)
+    for (const v of coords.indicatorValuesAt(bar.time)) {
+      if (Number.isFinite(v)) candidates.push(v)
+    }
   }
   if (candidates.length === 0) return null
-  // Prefer screen-distance ranking; fall back to price distance if the cursor
-  // price can't be projected (pre-layout).
+  // Prefer screen-distance ranking without mixing pixel and raw-price units;
+  // fall back to price distance only when screen projection is unavailable.
   const cursorY = coords.priceToY(dp.price)
+  if (cursorY != null && Number.isFinite(cursorY)) {
+    let best: number | null = null
+    let bestDy = Infinity
+    for (const v of candidates) {
+      const vy = coords.priceToY(v)
+      if (vy == null || !Number.isFinite(vy)) continue
+      const dy = Math.abs(vy - cursorY)
+      if (dy < bestDy) {
+        bestDy = dy
+        best = v
+      }
+    }
+    if (best != null) {
+      if (mode === 'weak' && bestDy >= weakRadius) return null
+      return { time: dp.time, price: best }
+    }
+    if (mode === 'weak') return null
+  }
   let best = candidates[0]
-  let bestDy = Infinity
+  let bestDp = Infinity
   for (const v of candidates) {
-    const vy = coords.priceToY(v)
-    const dy = cursorY != null && vy != null ? Math.abs(vy - cursorY) : Math.abs(dp.price - v)
-    if (dy < bestDy) {
-      bestDy = dy
+    const dPrice = Math.abs(dp.price - v)
+    if (dPrice < bestDp) {
+      bestDp = dPrice
       best = v
     }
   }
-  // Weak magnet only engages when a level is within reach (in screen-px when
-  // available, else a price-proportional fallback).
-  if (mode === 'weak' && cursorY != null && bestDy >= weakRadius) return null
   return { time: dp.time, price: best }
 }
 

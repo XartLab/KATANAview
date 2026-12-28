@@ -37,6 +37,7 @@ const sizes = (args.sizes ?? '10000,100000,1000000').split(',').map(Number)
 const scenarios = (args.scenarios ?? 'pan,zoom,live').split(',')
 const dprs = (args.dprs ?? '1').split(',').map(Number)
 const rounds = Number(args.rounds ?? 3)
+const interleave = args.interleave !== 'false'
 const label = args.label ?? 'run'
 const browserName = args.browser ?? 'playwright'
 const capMs = Number(args.cap ?? 900) * 1000
@@ -178,7 +179,9 @@ try {
   await waitServer()
   const results = []
   for (let round = 0; round < rounds; round++) {
-    for (const arm of arms) {
+    // 遵循 benchmark-checklist Q5：奇数轮反转臂顺序，消除冷热机顺序漂移。
+    const roundArms = interleave && round % 2 === 1 ? [...arms].reverse() : arms
+    for (const arm of roundArms) {
       for (const dpr of dprs) {
         for (const size of arm.fixedSize ? [arm.fixedSize] : sizes) {
           const record = await runCell(arm, dpr, size, round)
@@ -210,6 +213,7 @@ try {
             有效轮数: rows.length,
             'JS p50 (ms)': +median(rows.map((r) => r.js.p50)).toFixed(2),
             'JS p95 (ms)': +median(rows.map((r) => r.js.p95)).toFixed(2),
+            'JS max (ms)': +Math.max(...rows.map((r) => r.js.max)).toFixed(2),
             '掉帧(>16.7ms JS)': median(rows.map((r) => r.js.drops)),
             ...(gpu
               ? {

@@ -35,6 +35,10 @@
 
 ## 浏览器测试：只留冒烟集
 
+Windows 上 `pnpm test:e2e` 会先检查当前 Playwright 的 winldd 1007。Node 26.7.0 在本机解压该工具时曾留下截断的 PrintDeps.exe，导致 `spawn EFTYPE`（#3102）。缺失或损坏时从 Playwright 提供的下载地址取包，经系统解压、校验 SHA-256 后替换。完整时不下载。Playwright 仍自行执行宿主依赖校验。升级 winldd 时核对版本与摘要。
+
+Windows Node 26 还会在 Playwright 1.56.1 写 `trace.zip` 时留下不完整的归档。测试入口用 `pnpm dlx` 获取并缓存同架构的 Node 24.24.0（首次需联网），只在本次浏览器测试的子进程里选用它，不切换全局版本。升级后用 `pnpm test:e2e e2e/voice-broadcast.spec.ts --trace=on` 核对录制和 ZIP 完整性。
+
 **口径（用户 2026-11-17 定，#2135，见 [decisions.md](../decisions.md)）。** GUI 的浏览器测试只留一层薄回归：关键流程的冒烟测试，10 条左右，都在 `e2e/`。
 其余的（每个面板、每种画法、每个设置项的浏览器测试，无障碍、对比度、文字间距的扫描）都删了。
 图表包自己的浏览器测试（`packages/chart/e2e/`，17 个 spec）暂时留着：图表包单独成仓库，它自己的 CI 跑 `pnpm e2e`，删它要连那边的工作流一起改，等用户定。分工是：
@@ -61,6 +65,7 @@
 | `connect-from-empty.spec.ts` | 下单前的那一段：账户空态 → 连接窗口 → 填密钥 → 连上交易账户（对着本机的假 OKX） |
 | `settings-window.spec.ts` | 设置窗口打得开、换页、关掉、记得上次那一页 |
 | `template-library.spec.ts` | 模板库（#2723）：新建 › 从模板新建 › 浏览全部模板…，搜模板里的工具名、收藏后刷新还在「已收藏」、键盘 Enter 照它新建 |
+| `watchlist-minicharts.spec.ts` | 自选的「图」一组（#2978）：分时与日 K 小图画出线与蜡烛（点数、计算后的涨跌色，换红涨绿跌跟着换），列头换纵轴与根数，悬停读数，非 A 股写「—」 |
 
 **加不加新的。** 冒烟集不随功能长：新功能默认不加浏览器测试。只有新出现一条「走不通就等于产品不能用」的流程，才加一条或并进已有的流程，并在上表登记它守什么；总数保持在 10 条左右，超了先删再加。
 不写的：单个控件的状态、设置项逐个点、像素与颜色、键盘走查、无障碍扫描。这些要么是单测的事，要么是 pixelgate 的事。
@@ -172,13 +177,13 @@ $AB a11y                         # 内置 axe-core
 $AB close
 ```
 
-交付证据（`<design-pipeline>` 是 design-pipeline 仓库的路径；开发服务器加载慢，超时给到 120 秒）：
+交付证据用 `pnpm evidence:capture`。它调用已安装的 design-pipeline（默认 `~/.agents/skills/design-pipeline`，可用 `DESIGN_PIPELINE_HOME` 指向其他安装目录），传入项目的 agent-browser、Playwright 和 Chromium。用同一浏览器会话流式记录 Chrome DevTools 性能时间线，随后执行 `evidence check --require-files`。任一步不完整就返回失败。需要支持 `--ready-selector` 的版本（XartLab/design-pipeline#558）。
+
+有后台轮询的页面用 `--ready-selector` 指向真实数据出现后才可见的结果。按要验的流程选，别用页面外壳。普通静态页面可省略，沿用网络空闲判断。需要先连接的，先在同一来源用 agent-browser 连上，再用 `state save` 保存状态；状态文件只放在私有草稿目录。示例以已连接的 A 股复盘成交额榜为准，替换实际工作区 URL 和状态路径：
 
 ```bash
-node <design-pipeline>/skill/scripts/designer-pipeline.cjs evidence capture --project-root . \
-  --adapter-path <design-pipeline>/skill/adapters/agent-browser.cjs \
-  --agent-browser node_modules/agent-browser/bin/agent-browser.js --chrome <chrome> \
-  --output-root $SCRATCH/evidence/<名字> --url http://localhost:5173/ --width 1440 --height 900 --timeout-ms 120000 --json
+pnpm evidence:capture --url "$WORKSPACE_URL" --agent-browser-state "$SCRATCH/state.json" \
+  --ready-selector '[data-tile=active] .k-grid-row' --output-root "$SCRATCH/evidence/board" --width 1000 --height 900
 ```
 
 agent-browser 0.38.2 的 `mouse wheel` 不管鼠标在哪，总在 (0, 0) 发（落到顶栏上）。要在某个面板上滚轮，在页面里派发：

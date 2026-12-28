@@ -1,12 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { PineDeclaration, PineDiagnostic, PineInput, PineStrategy, PineVisual } from '@katanaview/pine-wasm'
-import { type Bar, type StudyDef, type StudyInputs, type StudyOutput } from '@katanaview/chart'
+import type {
+  PineDeclaration,
+  PineDiagnostic,
+  PineInput,
+  PineResult,
+  PineStrategy,
+  PineVisual,
+} from '@katanaview/pine-wasm'
+import { withPineCosts } from './costs'
+import { resolveInputs, type Bar, type StudyDef, type StudyInputs, type StudyOutput } from '@katanaview/chart'
 import { t } from '@lingui/core/macro'
 import { announceScript } from '../script/study'
 import { runPine } from './client'
 import { guessOverlay, guessTitle } from './declaration'
 import { pineStudyInputs, toPineInputs } from './inputs'
 import { toStudyOutput } from './translate'
+import { textHash } from '../text-hash'
 
 // Pine 脚本 → 图表引擎的指标（#2151）。跟 analysis/script/study.ts 同一个办法：引擎的 compute 是同步的，脚本在 Worker 里算：
 // compute 先交上一次算好的，K 线或参数变了就往 Worker 发一次，算完通知订阅方（图重算、图例刷新），重算时这里就有了。
@@ -81,6 +90,9 @@ export function guessTick(bars: readonly Bar[], given: number): number {
 /** 一条诊断写成一行：第几行、原因。 */
 export const formatDiagnostic = (item: PineDiagnostic): string => t`第 ${item.range.start.line} 行：${item.message}`
 
+const resultError = ({ diagnostics, error }: Extract<PineResult, { ok: false }>): string =>
+  diagnostics && diagnostics.length > 0 ? diagnostics.map(formatDiagnostic).join('\n') : (error ?? t`脚本运行出错`)
+
 function failure(source: string, entry: Entry, message: string) {
   entry.result = null
   entry.error = message
@@ -122,14 +134,7 @@ function start(
         inputs: pineStudyInputs(outcome.result.inputs),
       })
     } else {
-      const diagnostics = outcome.result.diagnostics
-      failure(
-        source,
-        entry,
-        diagnostics && diagnostics.length > 0
-          ? diagnostics.map(formatDiagnostic).join('\n')
-          : (outcome.result.error ?? t`脚本运行出错`),
-      )
+      failure(source, entry, resultError(outcome.result))
     }
     const took = performance.now() - entry.startedAt
     const queued = entry.queued
@@ -170,31 +175,44 @@ const entryFor = (source: string, values: Record<string, number | boolean | stri
   return entry
 }
 
-/** 引擎交回的脚本类型（indicator / strategy / library）；还没算过是 null。 */
-export const pineKind = (source: string): PineDeclaration['kind'] | null => metas.get(source)?.declaration.kind ?? null
-
-/** 脚本声明的标题；还没算过是 null。 */
-export const pineTitle = (source: string): string | null => metas.get(source)?.declaration.title ?? null
+export type PineBacktest = { ok: true; title: string; strategy: PineStrategy } | { ok: false; error: string }
 
 /**
- * 策略脚本在这段 K 线、这组参数下的回测结果：已经算完并且就是这段 K 线的才有，算着或还没算是 null（调用方留着旧的）。
- * 参数跟指标是同一份（图层存的值解析后的），才对得上图上画的那一份。
+ * 拿给定的一段 K 线回测一份 Pine 策略。跟图上画的指标分开跑：图上那份跟着加载的 K 线变，回测的区间是固定的。
+ * params 是图层存的参数，照脚本声明的参数表补默认值，跟图上同一组。脚本不是策略时 strategy 是空的，按错误交回。
+ * costs 是换掉声明里写的手续费和滑点，没给的照脚本。
  */
-export function pineStrategyResult(source: string, inputs: StudyInputs, bars: readonly Bar[]): PineStrategy | null {
-  const known = metas.get(source)
-  const entry = entryFor(source, known ? toPineInputs(known.schema, inputs) : {})
-  if (!entry.result || entry.error !== null || entry.key !== barsKey(bars)) return null
-  return entry.result.strategy
-}
-
-// FNV-1a，只用来区分脚本，不做安全用途。
-function hash(text: string): string {
-  let value = 0x811c9dc5
-  for (let index = 0; index < text.length; index++) {
-    value ^= text.charCodeAt(index)
-    value = Math.imul(value, 0x01000193)
+export async function backtestPine(
+  source: string,
+  params: Parameters<typeof resolveInputs>[1],
+  bars: readonly Bar[],
+  tick: number,
+  costs: Parameters<typeof withPineCosts>[1] = {},
+): Promise<PineBacktest> {
+  const costed = withPineCosts(source, costs)
+  const run = async (inputs: Record<string, number | boolean | string>) => {
+    const outcome = await runPine({
+      source: costed,
+      bars: pack(bars),
+      intervalMs: barInterval(bars),
+      ticker: '',
+      tick: guessTick(bars, tick),
+      inputs,
+    })
+    if (!outcome.ok) return outcome
+    return outcome.result.ok
+      ? { ok: true as const, result: outcome.result }
+      : { ok: false as const, error: resultError(outcome.result) }
   }
-  return (value >>> 0).toString(36)
+  const valuesOf = (schema: PineInput[]) =>
+    toPineInputs(schema, resolveInputs({ inputs: pineStudyInputs(schema) } as StudyDef, params))
+  const known = metas.get(source)
+  let done = await run(known ? valuesOf(known.schema) : {})
+  // 参数表要编译过才有：头一遍按默认参数跑，图层改过参数的再跑一遍。
+  if (done.ok && !known && params && Object.keys(params).length > 0) done = await run(valuesOf(done.result.inputs))
+  if (!done.ok) return done
+  const { strategy, declaration } = done.result
+  return strategy ? { ok: true, title: declaration.title, strategy } : { ok: false, error: t`脚本没有交回回测结果` }
 }
 
 /** Pine 源码 → 引擎的指标定义；同一份源码是同一个对象（图层、图例、读数拿到的一样）。 */
@@ -212,7 +230,7 @@ export function pineStudy(source: string): StudyDef {
   const meta = () => metas.get(source)
   const def: StudyDef = {
     // 引擎按 id + 参数判断要不要重算：源码不同就是不同的指标。
-    id: `pine:${hash(source)}`,
+    id: `pine:${textHash(source)}`,
     get title() {
       return meta()?.declaration.title ?? guessTitle(source) ?? 'Pine'
     },

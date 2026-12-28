@@ -12,6 +12,7 @@ import { serviceHandoffPlugin } from './scripts/service-handoff-plugin.ts'
 
 const TEST_FILES = ['src/**/*.test.ts', 'src/**/*.test.tsx', 'packages/*/src/**/*.test.ts', 'scripts/**/*.test.ts']
 const ISOLATED = [
+  'packages/chart/src/render/footprint-gpu.test.ts',
   ...[
     'packages/service',
     'src/connections',
@@ -29,6 +30,7 @@ const ISOLATED = [
   'src/panels/chart/hud/legend-feed.test.ts',
   // workspace 与 shell 里只有这几个文件在共用 worker 里红（全局单例与 vi.mock 的状态），其余不隔离。
   'src/analysis/script/study-rerun.test.ts',
+  'src/analysis/board-density-catalog.test.tsx',
   'src/workspace/log-writes.test.ts',
   'src/workspace/store.test.ts',
   // 换掉全局 window、document 测拖动的指针跟踪（#2280）；共用 worker 里别的文件留下的全局状态让它在 CI 上红（run 45082693842）。
@@ -67,7 +69,7 @@ const TEST_TMPDIR = (() => {
 const devEntries = ['index.html', 'design/account-board/index.html']
 const root = normalizePath(import.meta.dirname)
 const workbenchTests =
-  'src/ui/Loading.test.tsx src/panels/backtest src/panels/run-center src/panels/chart/indicators src/panels/chart/replay src/panels/chart/trade src/panels/chart/spec.test.ts'
+  'src/ui/Loading.test.tsx src/panels/kit/lazy-body.test.ts src/shell/menus/quick-search-model.test.ts packages/chart/src/data/datafeed.test.ts src/panels/backtest src/panels/run-center src/panels/chart/indicators src/panels/chart/replay src/panels/chart/trade src/panels/chart/spec.test.ts'
 
 export default defineConfig({
   // 版本号注入（scripts/app-version-define.ts）。
@@ -132,7 +134,8 @@ export default defineConfig({
     // 每个测试文件开始前切回中文（src/i18n/test-locale.ts 写了为什么）。
     setupFiles: ['scripts/test-html-element.ts', 'src/i18n/test-locale.ts'],
     // 断言里的时刻按 UTC 写（CI 的 Linux 机器就是 UTC）；本机在别的时区会红，固定下来。
-    env: { TZ: 'UTC', ...(TEST_TMPDIR && { TMPDIR: TEST_TMPDIR }) },
+    // 外面环境里设的引擎地址不带进测试：要连引擎的用例自己给地址。
+    env: { TZ: 'UTC', KATANA_ENGINE_URL: 'off', ...(TEST_TMPDIR && { TMPDIR: TEST_TMPDIR }) },
     // 单测分两个 project（#1008）：shared 不隔离（同一个 worker 里的文件共用已加载的模块，省掉重复求值），
     // isolated 每个文件各用一个全新的环境。ISOLATED 里的文件靠模块级单例、vi.mock、定时器或端口，在共用 worker 里会被别的文件的状态带红。
     projects: [
@@ -160,7 +163,11 @@ export default defineConfig({
         command: `vp test watch --ui --api.host 127.0.0.1 --api.port 51204 --api.strictPort ${workbenchTests}`,
         cache: false,
       },
-      'workbench:serve': { command: 'vp dev --host 127.0.0.1 --port 5173 --strictPort', cache: false },
+      'workbench:serve': {
+        command:
+          'vp dev --experimentalBundle --config vite.workbench.config.ts --host 127.0.0.1 --port 5173 --strictPort',
+        cache: false,
+      },
       'workbench:loop': {
         command: 'echo workbench:loop',
         dependsOn: ['workbench:serve', 'workbench:watch'],
@@ -169,7 +176,8 @@ export default defineConfig({
       'workbench:unit': { command: `vp test run ${workbenchTests}` },
       'workbench:types': { command: 'tsrs -p tsconfig.json' },
       'workbench:lint': {
-        command: 'vp lint vite.config.ts src/ui src/panels/backtest src/panels/run-center src/panels/chart',
+        command:
+          'vp lint vite.config.ts vite.workbench.config.ts src/router.tsx src/shell/App.tsx src/shell/menus/QuickSearch.tsx src/workspace/preload-panels.ts src/panels/kit/lazy-body.ts src/ui src/panels/backtest src/panels/run-center src/panels/chart',
       },
       'workbench:verify': {
         command: 'echo workbench:verify',
@@ -184,8 +192,9 @@ export default defineConfig({
       'g:license': { command: 'pnpm lint:license' },
       'g:names': { command: 'pnpm lint:names' },
       'g:scratchpad': { command: 'pnpm lint:scratchpad' },
+      'g:ratchet': { command: 'pnpm lint:ratchet' },
       'g:i18n': { command: 'pnpm lint:i18n' },
-      'g:typecheck': { command: 'pnpm typecheck' },
+      'g:typecheck': { command: 'pnpm typecheck:fast' },
       'g:unit': { command: 'vp test run' },
       'g:packs': { command: 'pnpm lint:packs' },
       'gate:all': {
@@ -195,6 +204,7 @@ export default defineConfig({
         // 先不进聚合：一个任务红会中止其余，等它们在 main 上绿了再并进来。
         dependsOn: [
           'g:check',
+          'g:ratchet',
           'g:structure',
           'g:docs',
           'g:dead',
@@ -269,6 +279,8 @@ export default defineConfig({
           'packages/service/example-packs/**',
           // 假新闻服务只在测试里用，没录到时回给测试的那句话是写给开发者的。
           'packages/service/src/dev/fake-newsnow.ts',
+          // 假引擎照抄 k-atana 的中文拒绝原因，界面测试要看到跟真引擎一样的话。
+          'packages/service/src/dev/fake-engine.ts',
         ],
         rules: { 'katana-i18n/no-cjk-literal': 'off' },
       },

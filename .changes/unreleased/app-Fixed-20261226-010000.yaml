@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**The A-share board no longer reports missing past data as a failure.** When a source never had data for the chosen day, the info button says why instead of showing "Failed", and today''s intraday lines never appear under a past date. (#3124)'
+time: 2026-12-26T01:00:00.0000000+08:00

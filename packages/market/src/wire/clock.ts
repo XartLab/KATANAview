@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { ReplayClockParams } from './protocol.ts'
+import { createReplayMatching, type ReplayMatching } from './replay-matching.ts'
 
 // 服务里的时钟（形状同模拟市场的 SimClock，结构兼容）：数据源的「现在」和定时都从这里来，测试可以注入。
 
@@ -25,16 +26,14 @@ export const REPLAY_TICK_MS = 100
 export type ReplayRegistry = {
   /** 收下这份参数；rev 不比已有的大就忽略，返回是否收下。 */
   set(params: ReplayClockParams): boolean
-  end(session: number): void
+  /** 页面播到了 time（播放时定期报，发命令以前也报）：撮合跟到这里。 */
+  seen(session: number, time: number): void
+  /** 这一段结束了；time 是页面停在的那一刻。 */
+  end(session: number, time?: number): void
   /** 这一段回放的时钟（读的总是最新参数）；没有这一段返回 null。 */
   clockFor(session: number): ServiceClock | null
-  /**
-   * 现在的这一段回放：最近一次收下参数的那一段（界面同一时刻只有一段回放在放），连同它回放到的时刻；它结束了、被挤掉了是 null。
-   * 服务里的回放场所（交易，决策记录 0029）据此知道「现在在回放哪一段」。
-   */
-  current(): { session: number; time: number } | null
-  /** 回放开始、换段、结束、参数变了（播放、暂停、前进、改速度）时通知；返回取消订阅函数。 */
-  subscribe(listener: () => void): () => void
+  /** 撮合和交易看到的回放：只走到页面确认过的那一刻。 */
+  matching: ReplayMatching
 }
 
 /**
@@ -45,11 +44,9 @@ export type ReplayRegistry = {
 export function createReplayRegistry(base: ServiceClock, keep = 8): ReplayRegistry {
   type Entry = { params: ReplayClockParams; clock: ServiceClock; ticks: Set<() => void> }
   const sessions = new Map<number, Entry>()
-  const listeners = new Set<() => void>()
-  let latest: number | null = null
-  const notify = () => {
-    for (const listener of listeners) listener()
-  }
+  /** 最近结束的一段：页面从前进后退缓存里回来时还是它，图表的订阅手里还拿着它的时钟，要接着用同一个。 */
+  let ended: { session: number; entry: Entry } | null = null
+  const progress = createReplayMatching(base)
   const touch = (session: number) => {
     const entry = sessions.get(session)
     if (!entry) return null
@@ -64,12 +61,13 @@ export function createReplayRegistry(base: ServiceClock, keep = 8): ReplayRegist
       if (known) {
         known.params = params
         touch(params.session)
-        latest = params.session
-        notify()
+        progress.set(params.session, params.time)
         for (const tick of new Set(known.ticks)) tick()
         return true
       }
-      const entry: Entry = {
+      const back = ended?.session === params.session ? ended.entry : null
+      if (back) back.params = params
+      const entry: Entry = back ?? {
         params,
         ticks: new Set(),
         clock: {
@@ -88,23 +86,20 @@ export function createReplayRegistry(base: ServiceClock, keep = 8): ReplayRegist
       }
       sessions.set(params.session, entry)
       while (sessions.size > keep) sessions.delete(sessions.keys().next().value as number)
-      latest = params.session
-      notify()
+      ended = null
+      progress.set(params.session, params.time)
+      for (const tick of new Set(entry.ticks)) tick()
       return true
     },
-    end(session) {
-      if (!sessions.delete(session)) return
-      if (latest === session) latest = null
-      notify()
+    seen: progress.seen,
+    end(session, time) {
+      const entry = sessions.get(session)
+      if (!entry) return
+      sessions.delete(session)
+      ended = { session, entry }
+      progress.end(session, time)
     },
     clockFor: (session) => touch(session)?.clock ?? null,
-    current() {
-      const entry = latest === null ? undefined : sessions.get(latest)
-      return entry && latest !== null ? { session: latest, time: Math.floor(entry.clock.now()) } : null
-    },
-    subscribe(listener) {
-      listeners.add(listener)
-      return () => void listeners.delete(listener)
-    },
+    matching: progress.matching,
   }
 }

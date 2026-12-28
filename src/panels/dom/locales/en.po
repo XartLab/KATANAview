@@ -143,11 +143,11 @@ msgstr "Buy"
 
 #: src/panels/dom/DomBody.tsx
 msgid "买 —"
-msgstr ""
+msgstr "Bid —"
 
 #: src/panels/dom/DomBody.tsx
 msgid "买 {pressure}%"
-msgstr ""
+msgstr "Bid {pressure}%"
 
 #: src/panels/dom/dom-summary.ts
 msgid "买一 {price}，量 {amount}"
@@ -179,7 +179,7 @@ msgstr "Bid column fill"
 
 #: src/panels/dom/spec.tsx
 msgid "买卖单深度"
-msgstr ""
+msgstr "Order book depth"
 
 #: src/panels/dom/spec.tsx
 msgid "买卖成交布局"
@@ -320,11 +320,11 @@ msgstr "trades of the last {retention} seconds"
 #. placeholder {0}: 100 - pressure
 #: src/panels/dom/DomBody.tsx
 msgid "净买卖压力：买 {pressure}%，卖 {0}%"
-msgstr ""
+msgstr "Net order pressure: Bid {pressure}%, Ask {0}%"
 
 #: src/panels/dom/DomBody.tsx
 msgid "净买卖压力：没有数据"
-msgstr ""
+msgstr "Net order pressure: No data"
 
 #: src/panels/dom/spec.tsx
 msgid "净差模式"
@@ -353,7 +353,7 @@ msgstr "Per level"
 #: src/panels/dom/spec.tsx
 msgctxt "tooltip"
 msgid "单档 = 每个价位自己挂了多少；累计 = 从买一、卖一往外一档档加起来，量条按累计长度画"
-msgstr ""
+msgstr "Level = resting size at each price level; Cumulative = running sum outward from best bid/ask, with depth bars scaled to cumulative size"
 
 #: src/panels/dom/dom-summary.ts
 msgid "卖"
@@ -361,12 +361,12 @@ msgstr "Sell"
 
 #: src/panels/dom/DomBody.tsx
 msgid "卖 —"
-msgstr ""
+msgstr "Ask —"
 
 #. placeholder {0}: 100 - pressure
 #: src/panels/dom/DomBody.tsx
 msgid "卖 {0}%"
-msgstr ""
+msgstr "Ask {0}%"
 
 #: src/panels/dom/dom-summary.ts
 msgid "卖一 {price}，量 {amount}"
@@ -568,7 +568,7 @@ msgstr "Current position"
 #: src/panels/dom/DomBody.tsx
 msgctxt "tooltip"
 msgid "当前画出来的那些档里，买单量合计与卖单量合计各占多少"
-msgstr ""
+msgstr "Share of total bid size vs. total ask size across the currently displayed price levels"
 
 #: src/panels/dom/DomBody.tsx
 msgid "当前行情未接入逐笔委托，订单数与 MBO 为空"
@@ -1054,7 +1054,7 @@ msgstr "Funding rate"
 #. placeholder {0}: formatDistance(hover.percent)
 #: src/panels/dom/DomHoverReadout.tsx
 msgid "距中间价 {0}"
-msgstr ""
+msgstr "{0} from mid"
 
 #: src/panels/dom/DomFunding.tsx
 msgid "距结算 {left}"

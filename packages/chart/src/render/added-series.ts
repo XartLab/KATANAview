@@ -41,6 +41,7 @@ function withBars(frame: Frame, item: SeriesView): Frame {
     bars,
     options: {
       ...plainSeriesOptions(frame.options),
+      limitBoard: false, // 一字板规则只管主图那只 A 股；这里的柱有空缺，也可能是别的市场
       colors: {
         ...plainSeriesOptions(frame.options).colors,
         up,

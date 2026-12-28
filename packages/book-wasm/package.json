@@ -1,0 +1,25 @@
+{
+  "name": "@katanaview/book-wasm",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Zero-dependency Rust WebAssembly L2 incremental orderbook and 128x256 HeatGrid tile writer for GPU texture upload.",
+  "license": "AGPL-3.0-only",
+  "files": [
+    "src",
+    "!src/**/*.test.ts",
+    "wasm",
+    "upstream",
+    "README.md"
+  ],
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./book.wasm": "./wasm/book.wasm"
+  },
+  "scripts": {
+    "build:wasm": "sh scripts/build-wasm.sh",
+    "test": "vp test run",
+    "test:rust": "cargo test --manifest-path upstream/Cargo.toml",
+    "typecheck": "tsc -p tsconfig.json"
+  }
+}

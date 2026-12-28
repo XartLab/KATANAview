@@ -1,28 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import { canon, dec, parseDec, type Account, type Ledger, type Order, type Trade } from '@katanaview/ledger'
-import { formatSymbolRef } from '@katanaview/market/catalog'
 import { boardOf } from '@katanaview/market/rules'
-import type { EngineSnapshot, EngineView } from '@katanaview/market/wire/engine'
+import { shownInstanceState, type EngineSnapshot, type EngineView } from '@katanaview/market/wire/engine'
+import { okxSymbol, symbolRef } from '../../kit/engine-symbol'
 import { orderOwner, readIntentStrategies } from '../../ledger-tables/attribution'
-import {
-  allOrders,
-  effectiveState,
-  instanceRows,
-  instanceStateName,
-  orderCheckName,
-  scopedTo,
-} from '../run-center-model'
-import { engineKey } from './selection'
+import { allOrders, instanceRows, instanceStateName, orderCheckName, scopedTo } from '../run-center-model'
+import { engineKey, fillKey, orderKey } from './selection'
 import type { BoardFill, BoardOrder, StrategyInstance } from './types'
 
 // 与 packages/service/src/engines/engine-ledger.ts 一致。镜像的 OKX 和 A 股数量经过合约乘数，
 // 本地网关（engine-feed.ts）推送的本来就是台账数量。没有规格不猜单位。
-function symbolRef(id: string): string {
-  const match = /^([^-]+)-([^-]+)(-SWAP)?\.OKX$/.exec(id)
-  return match ? formatSymbolRef(match[1] + match[2], 'OKX', match[3] ? 'perp' : 'spot') : id
-}
-
 function multipliers(snapshot: EngineSnapshot) {
   const result = new Map<string, string>()
   for (const { instrumentId, multiplier } of snapshot.instruments) {
@@ -43,7 +31,9 @@ function indexLedger(ledger: Ledger, account: string, direct: boolean) {
   const orders = new Map<string, Order | null>()
   const fills = new Map<string, Map<string, Trade | null>>()
   for (const order of ledger.queryAll({ kind: 'orders', account }) as Order[]) {
-    const key = direct ? order.id : order.exchangeOrderId
+    const key = direct
+      ? order.id
+      : order.exchangeOrderId && orderKey({ instrumentId: order.instrument, clientOrderId: order.exchangeOrderId })
     if (key && order.accountId === account && order.deletedAt === null) unique(orders, key, order)
   }
   for (const trade of ledger.queryAll({ kind: 'trades', account }) as Trade[]) {
@@ -54,13 +44,13 @@ function indexLedger(ledger: Ledger, account: string, direct: boolean) {
     unique(byId, key, trade)
     fills.set(trade.orderId, byId)
   }
-  return { owners, orders, fills }
+  return { account, owners, orders, fills }
 }
 
 type LedgerIndex = ReturnType<typeof indexLedger>
 
 function findOrder(index: LedgerIndex | undefined, direct: boolean, row: BoardOrder | BoardFill) {
-  const key = direct ? row.venueOrderId : row.clientOrderId
+  const key = direct ? row.venueOrderId : orderKey(row)
   if (!index || !key) return
   const order = index.orders.get(key)
   if (!order || order.instrument !== row.instrumentId) return
@@ -75,12 +65,12 @@ function findOrder(index: LedgerIndex | undefined, direct: boolean, row: BoardOr
 
 // 引擎只保留最近一段时，桥把分页历史写回台账。只取本实例当前委托的可核对成交。
 function appendHistory(fills: BoardFill[], orders: BoardOrder[], index: LedgerIndex) {
-  const known = new Set(fills.map((fill) => JSON.stringify([fill.instrumentId, fill.clientOrderId, fill.tradeId])))
+  const known = new Set(fills.map(fillKey))
   for (const order of orders) {
     if (!order.ledgerId) continue
     for (const [tradeId, trade] of index.fills.get(order.ledgerId) ?? []) {
       if (!trade || trade.instrument !== order.instrumentId) continue
-      const key = JSON.stringify([trade.instrument, order.clientOrderId, tradeId])
+      const key = fillKey({ instrumentId: trade.instrument, clientOrderId: order.clientOrderId, tradeId })
       if (known.has(key)) continue
       known.add(key)
       const fee = trade.fees.length === 1 && trade.fees[0].kind === 'commission' ? trade.fees[0] : null
@@ -110,10 +100,15 @@ export function engineInstances(view: EngineView | null, ledger: Ledger | null):
   const accounts = ledger ? (ledger.queryAll({ kind: 'accounts' }) as Account[]) : []
   const indexes = new Map<string, LedgerIndex>()
   const scale = multipliers(snapshot)
+  const pricePlaces = new Map<string, number>()
+  for (const { instrumentId, priceIncrement } of snapshot.instruments) {
+    const tick = parseDec(priceIncrement)
+    if (tick?.gt(0)) pricePlaces.set(symbolRef(instrumentId), tick.decimalPlaces() ?? 0)
+  }
   const { accountId } = snapshot.account
   const live = ['okx-live', 'gateway'].includes(snapshot.engine.exec)
   const ref = `engine:${accountId}:${live ? 'live' : 'demo'}`
-  return instanceRows(snapshot).map(({ instance, name }) => {
+  return instanceRows(snapshot).map(({ instance, name, versionDate }) => {
     const { id, account } = instance
     const rows = scopedTo(snapshot, id)
     // ops.ts 的 accountFor 允许账户编号或名称。本机直连不能回退到同名镜像，反之亦然。
@@ -134,10 +129,23 @@ export function engineInstances(view: EngineView | null, ledger: Ledger | null):
       indexes.set(key, index)
     }
     const raw = new Set<string>()
+    const quantityUnits = new Map<string, string>()
+    const costSpecs = new Map<string, { kind: 'spot' | 'linear' | 'inverse'; quote: string }>()
     const qty = (instrument: string, value: string) => {
       if (direct) return value
       const multiplier = scale.get(instrument)
-      if (multiplier) return canon(dec(value).times(multiplier))
+      if (multiplier) {
+        const match = okxSymbol.exec(instrument)
+        const base = match?.[1]
+        if (base) quantityUnits.set(symbolRef(instrument), base)
+        // 数量已按引擎的乘数换成基础数量，面值就是 1；计价币从品种名来。认不出的（没有乘数、不是 OKX 的名字）不给规格。
+        if (match && ['USDT', 'USDC', 'USD'].includes(match[2]))
+          costSpecs.set(symbolRef(instrument), {
+            kind: match[3] ? (match[2] === 'USD' ? 'inverse' : 'linear') : 'spot',
+            quote: match[2],
+          })
+        return canon(dec(value).times(multiplier))
+      }
       raw.add(symbolRef(instrument))
       return value
     }
@@ -168,15 +176,21 @@ export function engineInstances(view: EngineView | null, ledger: Ledger | null):
       engine: engineKey(view),
       catalogId: instance.catalogId,
       catalogVersion: instance.catalogVersion,
+      ...(versionDate ? { versionDate } : {}),
       name,
       account,
-      state: instanceStateName(effectiveState(instance, view.budgets[id])),
+      ledgerAccountId: index?.account,
+      // 回撤线锁着时引擎只许减仓、实例状态不变：分析里按风控暂停写。
+      state: instanceStateName(shownInstanceState(instance)),
       symbols: instance.symbols.map(symbolRef),
       positions,
       orders,
       fills,
       fillsTruncated: snapshot.fillsTruncated,
       rawQuantitySymbols: [...raw],
+      quantityUnits,
+      costSpecs,
+      pricePlaces,
       audit: (view.orderRejects ?? [])
         .filter((reject) => reject.instance === id)
         .map((reject) => ({
