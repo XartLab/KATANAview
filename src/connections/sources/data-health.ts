@@ -53,6 +53,8 @@ export type DataHealth =
   | { warehouse: 'none'; at: number }
   | {
       warehouse: 'ready' | 'read-only'
+      /** 只读是因为数据目录所在的磁盘不支持硬链接，不是别的进程占着写入锁。 */
+      noHardLinks?: boolean
       at: number
       today: string
       profile: HealthProfile
@@ -141,6 +143,7 @@ export function parseDataHealth(value: unknown): DataHealth | null {
   if (!profile || typeof value.today !== 'string' || !Array.isArray(value.groups)) return null
   return {
     warehouse: value.warehouse,
+    ...(value.noHardLinks === true ? { noHardLinks: true } : {}),
     at: value.at,
     today: value.today,
     profile,

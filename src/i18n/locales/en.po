@@ -6779,6 +6779,10 @@ msgstr "Leave blank to keep the current one"
 msgid "不带徽标"
 msgstr "No badge"
 
+#: src/shell/settings/TradeArchiveSettings.tsx
+msgid "不录逐笔：数据目录所在的磁盘不支持硬链接（如 exFAT），换到 NTFS、ext4、APFS 的磁盘才能存。"
+msgstr ""
+
 #: src/shell/menus/SymbolSearch.tsx
 msgid "不按当前品种"
 msgstr "Clear current instrument"

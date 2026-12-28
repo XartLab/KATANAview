@@ -65,6 +65,16 @@ describe('自选补日 K', () => {
     expect(known.days).toBeLessThanOrEqual(366)
     expect(unknown).toMatchObject({ state: 'unsupported', reason: 'no_source' })
     expect(other).toMatchObject({ state: 'unsupported', reason: 'no_source' })
+    // 只读的仓库补不了：别的进程占着写入锁，和磁盘不支持硬链接，分开说
+    const scope = scopeOf({ calls: 0 })
+    const why = async (noHardLinks: boolean) =>
+      (
+        await checkDaily({ ...scope, warehouse: { ...scope.warehouse, readOnly: true, noHardLinks } }, [
+          { instrument: BTC, source: 'binance' },
+        ])
+      )[0]
+    expect(await why(false)).toMatchObject({ state: 'unsupported', reason: 'read_only' })
+    expect(await why(true)).toMatchObject({ state: 'unsupported', reason: 'no_hard_links' })
   })
 
   it('A 股按交易日历数缺的天：周末与休市日不算', async () => {

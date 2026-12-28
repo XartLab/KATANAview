@@ -3,23 +3,23 @@ import { createHash, randomBytes } from 'node:crypto'
 import { readFileSync, unlinkSync } from 'node:fs'
 import { link, open, readFile, rm, stat } from 'node:fs/promises'
 import { hostname } from 'node:os'
-import { setTimeout as delay } from 'node:timers/promises'
 import { tryParseJsonRecord } from '../safe-json.ts'
 
 // 写入方的进程锁（#1621 第 4 节、决策记录 0045）：仓库只允许一个写入方，就是服务进程；不靠文件系统保证多写入方
 // （字节层面 O_APPEND 在 Linux 上实测不交错，但两个写入方会一起回补同一段缺口、合并的 rename 会吃掉别人刚追加的帧，那些 O_APPEND 保证不了）。
 // 做法：warehouse/.lock 里面写 pid、主机名、启动时间。要么不存在、要么内容完整：先写同目录的唯一临时文件并 fsync，再用 link
-// 原子占位（目标在就失败）；不支持硬链接的文件系统退回 'wx' 建好再写，那时别人可能读到半个，所以读不懂的锁先等一等再判。已存在时：
-// - 同一台机器上那个 pid 已经不在了（process.kill(pid, 0) 报 ESRCH）= 上次被杀留下的，接管；等了一阵仍读不懂的同样处理；
-// - pid 还活着、或主机名不同（数据目录放在网络盘上，没法判断）= 被占着，拿不到锁，调用方只读。
+// 原子占位（目标在就失败）。只有这一条路：磁盘不支持硬链接（exFAT、FAT32）就建不了锁，抛 NoHardLinksError，仓库照只读打开。
+// 不退回 'wx' 建好再写：建好到写完之间锁是空的，别人分不清是正在写还是写到一半被杀了，两方会同时拿到（#2374 审查）。已存在时：
+// - 同一台机器上那个 pid 已经不在了（process.kill(pid, 0) 报 ESRCH）= 上次被杀留下的，接管；
+// - pid 还活着、或主机名不同（数据目录放在网络盘上，没法判断）= 被占着，拿不到锁，调用方只读；
+// - 读不懂的（空的、半截的）只有旧版本会留下，它用 'wx' 建：当它还没写完，拿不到锁，调用方过一会儿再来；放了 UNREADABLE_STALE_MS 还是读不懂才接管。
 // 旧锁怎么移走（#2374 审查）：移走某一份旧锁的权利本身也是一把锁，文件名是 .lock 加上那一份的编号，用同一套办法抢。
 // - 一份旧锁同一时刻只有一个进程能移走，移走以前再看一眼还是它，所以删掉的一定是那份旧的，不会是别人刚建的新锁；
 // - 移走的人中途被杀，留下的那把也是一份普通的旧锁，后来的人照样先抢它的编号再移走，不需要另一套办法；
 // - 编号不重复：旧锁移走以后，那把权利锁有没有清掉都不碍事。
 // 建好一个锁文件就当场得到放掉它的凭据，后面清理别的文件报错（Windows 上被杀毒、索引开着就报 EBUSY）盖不掉它；自己没删掉的记在 abandoned 里，
 // 下一次抢锁时当旧锁移走，退出时也再删一次。所以不会剩下一把本进程自己的活锁谁也放不掉。
-// 已知的缝：pid 被系统重用给别的进程时会把死锁当活锁（要手动删 .lock，日志里写了路径）；不支持硬链接的文件系统上，建锁的进程停顿到被当成旧锁、
-// 又恰好在别人移走以前看的那一眼和删除之间写完，它的锁会被移走而它不知道。
+// 已知的缝：pid 被系统重用给别的进程时会把死锁当活锁（要手动删 .lock，日志里写了路径）。
 // 进程退出时（含 SIGINT 之外的正常退出）同步删锁；SIGKILL 删不了，靠上面的 pid 检查接管。
 
 export type WarehouseLock = { release(): Promise<void> }
@@ -47,13 +47,11 @@ function parse(text: string): LockBody | null {
 }
 
 /**
- * 读不懂的锁一共读几次、隔多久（毫秒），也就是最多等 450 毫秒。只有退回 'wx' 写法时才会读到半个。
- * 依据是实测（2026-12-29，Windows Server 2025、NTFS、Node 26.12.1，8 个和 32 个进程同时反复建锁文件各 20 秒，共 17755 次）：
- * 从 wx 建好到内容写进去，中位 0.1 毫秒、99.9% 在 35 毫秒内、最长 55 毫秒。间隔取最长那次的大小，多半再读一次就懂；总共等到它的 8 倍。
- * 停顿更久的建锁方会被当成写了一半就被杀的接管走；它写完会再看一眼，发现锁不是自己的就不算拿到（place）。
+ * 读不懂的锁放了多久才当它是写到一半被杀的：一天。旧版本从 wx 建好到内容写进去，实测最长 55 毫秒（2026-12-29，Windows Server 2025、NTFS、
+ * Node 26.12.1，8 个和 32 个进程同时反复建锁文件，共 17755 次）；比这长的停顿只会是整机睡眠、进程被挂起，或网络盘的钟不准，一天盖得住睡一夜和
+ * 时区设错（最多差 14 小时）。宁可长：等久了只是只读，日志里写了路径可以手动删；判早了是两方同时写。
  */
-const READ_TRIES = 10
-const READ_WAIT = 50
+const UNREADABLE_STALE_MS = 24 * 3_600_000
 
 async function writeNew(path: string, text: string): Promise<void> {
   const handle = await open(path, 'wx', 0o600)
@@ -65,53 +63,70 @@ async function writeNew(path: string, text: string): Promise<void> {
   }
 }
 
-const exists = (error: unknown) => (error as NodeJS.ErrnoException).code === 'EEXIST'
-/** Windows 上别人刚删、还没删净的文件，打开会报这几个，过一会儿就好。真的没权限在建临时文件那一步就抛出来了。 */
-const busy = (error: unknown) => ['EPERM', 'EACCES', 'EBUSY'].includes((error as NodeJS.ErrnoException).code ?? '')
+const codeOf = (error: unknown) => (error as NodeJS.ErrnoException).code ?? ''
+/** Windows 上别人刚删、还没删净的文件，读它或往那个名字上 link 会报这几个，过一会儿就好。 */
+const busy = (error: unknown) => ['EPERM', 'EACCES', 'EBUSY'].includes(codeOf(error))
+/**
+ * 磁盘不支持硬链接时 link 报的错：Linux 是 EPERM（man link(2)），macOS 是 ENOTSUP（xnu 的 link.2），Windows 的 exFAT 是 EISDIR
+ * （nodejs/node#65817 在两块 exFAT 盘上的实测）；ENOSYS、EOPNOTSUPP 是同一个意思的错误码，哪种盘会报待核对。
+ */
+const noHardLinks = (error: unknown) => ['EPERM', 'ENOTSUP', 'EOPNOTSUPP', 'ENOSYS', 'EISDIR'].includes(codeOf(error))
+
+/** 数据目录所在的磁盘不支持硬链接，建不了写入锁：再试也没用，换磁盘才行。 */
+export class NoHardLinksError extends Error {
+  override name = 'NoHardLinksError'
+}
 
 /** 盘上的锁文件是不是编号为 token 的那一份；文件不在就不是，别的读错照抛。 */
 async function holds(path: string, token: string): Promise<boolean> {
   try {
     return parse(await readFile(path, 'utf8'))?.token === token
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false
+    if (codeOf(error) === 'ENOENT') return false
     throw error
   }
 }
 
-/** 把一份内容完整的锁文件放到位；已经有了返回 false。 */
-async function place(path: string, body: Required<LockBody>): Promise<boolean> {
-  const text = JSON.stringify(body)
-  const temporary = `${path}.${process.pid}.${body.token}.new`
-  await writeNew(temporary, text)
+/** 把写好的临时文件放到 path，原子；那里已经有了、或名字一时被占用，返回 false。 */
+async function place(temporary: string, path: string): Promise<boolean> {
   try {
     await link(temporary, path)
     return true
   } catch (error) {
-    if (exists(error)) return false
-  } finally {
-    await rm(temporary, { force: true }).catch(() => {})
-  }
-  // link 不行（文件系统不支持硬链接）：直接 'wx' 建；真是别的错（权限等）这里照样抛。
-  try {
-    await writeNew(path, text)
-  } catch (error) {
-    if (exists(error) || busy(error)) return false
+    if (codeOf(error) === 'EEXIST') return false
+    if (noHardLinks(error) && !(await linkable(temporary)))
+      throw new NoHardLinksError(
+        `数据目录所在的磁盘不支持硬链接（如 exFAT、FAT32），建不了写入锁，这个进程只读、什么都不存；把数据目录换到 NTFS、ext4、APFS 的磁盘上才能存：${path}（link 报 ${codeOf(error)}）`,
+        { cause: error },
+      )
+    if (busy(error)) return false
     throw error
   }
-  // 写的时候停顿太久，别人会当成写了一半就被杀的接管走：写完再看一眼还是不是自己这份。
-  return holds(path, body.token)
+}
+
+/** 临时文件刚写成功，目录是能写的；换个没人用的名字再 link 一次，还是不行就是磁盘不支持，不是那个名字被占用。 */
+async function linkable(temporary: string): Promise<boolean> {
+  const probe = `${temporary}.link`
+  try {
+    await link(temporary, probe)
+    return true
+  } catch (error) {
+    return !noHardLinks(error)
+  } finally {
+    await rm(probe, { force: true }).catch(() => {})
+  }
 }
 
 /** 建一个锁文件，返回放掉它的凭据；已经有了返回 null。 */
 async function create(path: string): Promise<WarehouseLock | null> {
   const token = randomBytes(6).toString('hex')
+  const body: LockBody = { pid: process.pid, host: hostname(), startedAt: Date.now(), token }
+  const temporary = `${path}.${process.pid}.${token}.new`
   try {
-    if (!(await place(path, { pid: process.pid, host: hostname(), startedAt: Date.now(), token }))) return null
-  } catch (error) {
-    // 报错的时候文件可能已经建好了。
-    abandoned.add(token)
-    throw error
+    await writeNew(temporary, JSON.stringify(body))
+    if (!(await place(temporary, path))) return null
+  } finally {
+    await rm(temporary, { force: true }).catch(() => {})
   }
   const dropSync = () => {
     try {
@@ -134,8 +149,8 @@ async function create(path: string): Promise<WarehouseLock | null> {
   }
 }
 
-/** 读到的一份锁文件：内容，和这一份的编号（由 token 算出来；没有 token 的用文件号、修改时间与内容算）。 */
-type Seen = { body: LockBody | null; id: string }
+/** 读到的一份锁文件：内容（读不懂是 null）、修改时间，和这一份的编号（由 token 算出来；没有 token 的用文件号、修改时间与内容算）。 */
+type Seen = { body: LockBody | null; mtimeMs: number; id: string }
 
 async function look(path: string): Promise<Seen | null> {
   try {
@@ -143,30 +158,19 @@ async function look(path: string): Promise<Seen | null> {
     const text = await readFile(path, 'utf8')
     const body = parse(text)
     const only = body?.token ?? `${ino}/${mtimeMs}/${text}`
-    return { body, id: createHash('sha256').update(only).digest('hex').slice(0, 16) }
+    return { body, mtimeMs, id: createHash('sha256').update(only).digest('hex').slice(0, 16) }
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null
+    if (codeOf(error) === 'ENOENT') return null
     throw error
   }
 }
 
-/** 读锁文件；没有是 null。读不懂的等写的人写完，等够了仍读不懂就照读不懂交出去。 */
-async function read(path: string): Promise<Seen | null> {
-  for (let tried = 1; ; tried++) {
-    try {
-      const seen = await look(path)
-      if (!seen || seen.body || tried >= READ_TRIES) return seen
-    } catch (error) {
-      if (!busy(error) || tried >= READ_TRIES) throw error
-    }
-    await delay(READ_WAIT)
-  }
-}
+const isStale = ({ body, mtimeMs }: Seen): boolean =>
+  body
+    ? body.host === hostname() && (!alive(body.pid) || abandoned.has(body.token ?? ''))
+    : Date.now() - mtimeMs > UNREADABLE_STALE_MS
 
-const isStale = ({ body }: Seen): boolean =>
-  body === null || (body.host === hostname() && (!alive(body.pid) || abandoned.has(body.token ?? '')))
-
-/** 移走判定为旧的那一份：先抢移走它的权利，再看一眼还是它，才删。别人正在移走、或一时删不掉，返回 false。 */
+/** 移走判定为旧的那一份：先抢移走它的权利，再看一眼还是它，才删。别人正在移走，返回 false。 */
 async function clear(path: string, old: Seen, log?: (message: string) => void): Promise<boolean> {
   const right = await acquireLock(`${path}.${old.id}`)
   if (!right) return false
@@ -175,20 +179,22 @@ async function clear(path: string, old: Seen, log?: (message: string) => void): 
     log?.(`仓库的写入锁是上次留下的（pid ${old.body?.pid ?? '不明'}），接管：${path}`)
     await rm(path, { force: true })
     return true
-  } catch (error) {
-    if (busy(error)) return false
-    throw error
   } finally {
     // 旧锁已经移走的话，它清不掉也不碍事；没移走的话它记在 abandoned 里，下一次照样抢得到。
     await right.release().catch(() => {})
   }
 }
 
-/** 拿锁；被别的活进程占着返回 null。 */
+/** 拿锁；被别的活进程占着、或锁文件一时被占用，返回 null。磁盘不支持硬链接抛 NoHardLinksError。 */
 export async function acquireLock(path: string, log?: (message: string) => void): Promise<WarehouseLock | null> {
   const lock = await create(path)
   if (lock) return lock
-  const held = await read(path)
-  if (held && !(isStale(held) && (await clear(path, held, log)))) return null
+  try {
+    const held = await look(path)
+    if (held && !(isStale(held) && (await clear(path, held, log)))) return null
+  } catch (error) {
+    if (busy(error)) return null
+    throw error
+  }
   return create(path)
 }

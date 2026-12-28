@@ -1,53 +1,55 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 仓库写入锁（lock.ts）：任一时刻至多一方持锁。
 import { spawn, spawnSync } from 'node:child_process'
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { existsSync } from 'node:fs'
+import { mkdir, mkdtemp, open, readdir, readFile, rm, utimes, writeFile } from 'node:fs/promises'
 import type * as FsPromises from 'node:fs/promises'
 import { hostname, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import { acquireLock, type WarehouseLock } from './lock.ts'
+import { acquireLock, NoHardLinksError, type WarehouseLock } from './lock.ts'
 import { openWarehouse } from './warehouse.ts'
 
 /**
- * hold：下一次往打开的文件里写内容以前先等它（只管一次；不支持硬链接时只拦锁文件本身，不拦前面的临时文件）；
- * noLink：当作文件系统不支持硬链接；stuck：删名字对得上的文件时各报一次 EBUSY（Windows 上被杀毒、索引开着）。
+ * hold：下一次往打开的文件里写内容以前先等它（只管一次）；
+ * noLink：当作文件系统不支持硬链接，link 报这个错；linuxOrder：目标已经在的时候先报 EEXIST（Linux 这样，Windows 不看目标直接报不支持）；
+ * linkFails：接下来几次 link 到锁文件本身报的错；stuck：删名字对得上的文件时各报一次 EBUSY（Windows 上被杀毒、索引开着）。
  */
 const fs = vi.hoisted(() => ({
   hold: undefined as Promise<void> | undefined,
   entered: false,
-  noLink: false,
-  busy: 0,
+  noLink: null as string | null,
+  linuxOrder: false,
+  linkFails: [] as string[],
   stuck: [] as RegExp[],
 }))
+const failure = (code: string) => Object.assign(new Error(code), { code })
 vi.mock('node:fs/promises', async (original) => {
   const real = await original<typeof FsPromises>()
   return {
     ...real,
     link: async (...args: Parameters<typeof real.link>) => {
-      if (fs.noLink) throw Object.assign(new Error('ENOTSUP'), { code: 'ENOTSUP' })
+      if (fs.noLink && fs.linuxOrder && existsSync(args[1])) throw failure('EEXIST')
+      if (fs.noLink) throw failure(fs.noLink)
+      const code = String(args[1]).endsWith('.lock') ? fs.linkFails.shift() : undefined
+      if (code) throw failure(code)
       return real.link(...args)
     },
     rm: async (...args: Parameters<typeof real.rm>) => {
       const index = fs.stuck.findIndex((name) => name.test(String(args[0])))
       if (index >= 0) {
         fs.stuck.splice(index, 1)
-        throw Object.assign(new Error('EBUSY'), { code: 'EBUSY' })
+        throw failure('EBUSY')
       }
       return real.rm(...args)
     },
     open: async (...args: Parameters<typeof real.open>) => {
-      // busy：接下来几次打开锁文件本身报 EPERM（Windows 上刚删还没删净）。
-      if (fs.busy > 0 && String(args[0]).endsWith('.lock')) {
-        fs.busy--
-        throw Object.assign(new Error('EPERM'), { code: 'EPERM' })
-      }
       const handle = await real.open(...args)
       const write = handle.writeFile.bind(handle)
       handle.writeFile = async (...data: Parameters<typeof write>) => {
-        const hold = fs.noLink && !String(args[0]).endsWith('.lock') ? undefined : fs.hold
-        if (hold) fs.hold = undefined
+        const hold = fs.hold
+        fs.hold = undefined
         if (hold) fs.entered = true
         await hold
         return write(...data)
@@ -60,7 +62,7 @@ vi.mock('node:fs/promises', async (original) => {
 let dir: string
 beforeEach(async () => {
   dir = await mkdtemp(join(tmpdir(), 'lock-'))
-  Object.assign(fs, { hold: undefined, entered: false, noLink: false, busy: 0, stuck: [] })
+  Object.assign(fs, { hold: undefined, entered: false, noLink: null, linuxOrder: false, linkFails: [], stuck: [] })
 })
 afterEach(async () => {
   await rm(dir, { recursive: true, force: true })
@@ -70,19 +72,18 @@ const held = (locks: (WarehouseLock | null)[]) => locks.filter(Boolean).length
 /** 移走某一份旧锁的权利锁：.lock 加那一份的编号。 */
 const RIGHT = /\.lock\.[0-9a-f]{16}$/
 
+const dead = () => spawnSync(process.execPath, ['-e', '']).pid!
+const left = (path: string, pid: number) => writeFile(path, JSON.stringify({ pid, host: hostname(), startedAt: 0 }))
+
 describe('两方同时从没有锁的目录启动', () => {
-  it.each([
-    ['硬链接占位', false],
-    ['不支持硬链接、退回 wx 建好再写', true],
-  ])('%s：一方停在写内容以前，另一方来抢，只有一方拿到', async (_name, noLink) => {
+  it('一方停在写内容以前，另一方来抢，只有一方拿到', async () => {
     const path = join(dir, '.lock')
-    fs.noLink = noLink
     let release = () => {}
     fs.hold = new Promise<void>((resolve) => (release = resolve))
-    // 支持硬链接时停在临时文件上，锁还不存在；不支持时停在空的锁文件上。
+    // 停在临时文件上，锁还不存在。
     const first = acquireLock(path)
     await vi.waitFor(() => expect(fs.entered).toBe(true))
-    expect(await readFile(path, 'utf8').catch(() => null)).toBe(noLink ? '' : null)
+    expect(await readFile(path, 'utf8').catch(() => null)).toBeNull()
     const second = acquireLock(path)
     await new Promise((resolve) => setTimeout(resolve, 100))
     release()
@@ -91,29 +92,138 @@ describe('两方同时从没有锁的目录启动', () => {
     for (const lock of locks) await lock?.release()
     expect(await readdir(dir)).toEqual([])
   })
+})
 
-  it('退回 wx 时停顿太久、锁被当成写了一半的接管走：写完发现不是自己的就不算拿到', async () => {
+describe('link 报错', () => {
+  it('锁文件刚删还没删净（EPERM、EACCES、EBUSY）：这一次算没拿到、不抛，下一次拿得到', async () => {
     const path = join(dir, '.lock')
-    fs.noLink = true
-    let release = () => {}
-    fs.hold = new Promise<void>((resolve) => (release = resolve))
-    const first = acquireLock(path)
-    await vi.waitFor(() => expect(fs.entered).toBe(true))
-    const second = await acquireLock(path)
-    expect(second).not.toBeNull()
-    release()
-    expect(await first).toBeNull()
-    await second!.release()
+    for (const code of ['EPERM', 'EACCES', 'EBUSY']) {
+      // 第一次建、看过没有锁以后再建一次，两次都碰上。
+      fs.linkFails = [code, code]
+      expect(await acquireLock(path), code).toBeNull()
+      const lock = await acquireLock(path)
+      expect(lock, code).not.toBeNull()
+      await lock!.release()
+      expect(await readdir(dir), code).toEqual([])
+    }
+  })
+
+  it('别的错（磁盘坏了）：照原样抛，不说成不支持硬链接，不留文件', async () => {
+    fs.linkFails = ['EIO']
+    await expect(acquireLock(join(dir, '.lock'))).rejects.toThrow('EIO')
     expect(await readdir(dir)).toEqual([])
   })
 })
 
-describe('锁文件一时打不开', () => {
-  it('刚删还没删净（EPERM）：这一次算没拿到、不抛，下一次拿得到', async () => {
+describe('磁盘不支持硬链接', () => {
+  it.each(['EPERM', 'ENOTSUP', 'EOPNOTSUPP', 'ENOSYS', 'EISDIR'])(
+    'link 报 %s：拿不到锁，说明原因，不留文件',
+    async (code) => {
+      const path = join(dir, '.lock')
+      fs.noLink = code
+      const failed = await acquireLock(path).then(
+        () => null,
+        (error: unknown) => error,
+      )
+      expect(failed).toBeInstanceOf(NoHardLinksError)
+      expect(String(failed)).toContain('不支持硬链接')
+      expect(String(failed)).toContain(code)
+      expect(await readdir(dir)).toEqual([])
+    },
+  )
+
+  // 审查反例（#2374）：退回 wx 时，一方建好空锁还没写正文，另一方把它当旧的删掉，两方都拿到。
+  it.each([
+    ['刚建的空锁', async (path: string) => writeFile(path, '')],
+    ['放了很久的空锁', async (path: string) => writeFile(path, '').then(() => age(path, 48))],
+    ['已经退出的进程留下的锁', async (path: string) => left(path, dead())],
+  ])('盘上有%s：两方来抢都拿不到，那把锁原样留着', async (_name, leave) => {
     const path = join(dir, '.lock')
-    // 第一次建、接管里再建一次，两次都碰上。
-    Object.assign(fs, { noLink: true, busy: 2 })
+    await leave(path)
+    const before = await readFile(path, 'utf8')
+    for (const linuxOrder of [false, true]) {
+      Object.assign(fs, { noLink: 'EPERM', linuxOrder })
+      const tries = Array.from({ length: 12 }, () => acquireLock(path).catch(() => null))
+      expect(held(await Promise.all(tries))).toBe(0)
+      expect(await readFile(path, 'utf8')).toBe(before)
+      expect(await readdir(dir)).toEqual(['.lock'])
+    }
+  })
+
+  it('仓库照只读打开：读得到、写什么也不做，原因只记一次，不再每隔一会儿去试，不留文件', async () => {
+    const root = join(dir, 'warehouse')
+    await openWarehouse({ dir: root }).then((warehouse) => warehouse.close())
+    const before = await readdir(root)
+    fs.noLink = 'EPERM'
+    const logs: string[] = []
+    const warehouse = await openWarehouse({ dir: root, takeOverMs: 5, log: (message) => logs.push(message) })
+    try {
+      expect(warehouse.readOnly).toBe(true)
+      expect(warehouse.noHardLinks).toBe(true)
+      expect(await warehouse.writeWhileLocked(async () => '写了')).toBeUndefined()
+      expect(await warehouse.list()).toEqual([])
+      await new Promise((resolve) => setTimeout(resolve, 60))
+      expect(logs).toEqual([expect.stringContaining('不支持硬链接')])
+      expect(await readdir(root)).toEqual(before)
+    } finally {
+      await warehouse.close()
+    }
+  })
+
+  it('先是别的进程占着，它走了才发现不支持：记下原因，停在只读', async () => {
+    const root = join(dir, 'warehouse')
+    await mkdir(root)
+    await left(join(root, '.lock'), process.ppid)
+    Object.assign(fs, { noLink: 'EPERM', linuxOrder: true })
+    const logs: string[] = []
+    const warehouse = await openWarehouse({ dir: root, takeOverMs: 5, log: (message) => logs.push(message) })
+    try {
+      expect(warehouse.readOnly).toBe(true)
+      expect(warehouse.noHardLinks).toBe(false)
+      expect(logs).toEqual([expect.stringContaining('被别的进程占着')])
+      await rm(join(root, '.lock'))
+      await expect.poll(() => warehouse.noHardLinks).toBe(true)
+      await new Promise((resolve) => setTimeout(resolve, 60))
+      expect(warehouse.readOnly).toBe(true)
+      expect(logs.slice(1)).toEqual([expect.stringContaining('不支持硬链接')])
+    } finally {
+      await warehouse.close()
+    }
+  })
+})
+
+/** 把文件的修改时间拨到几小时以前。 */
+const age = async (path: string, hours: number) => {
+  const time = new Date(Date.now() - hours * 3_600_000)
+  await utimes(path, time, time)
+}
+
+describe('旧版本用 wx 建的锁，正写到一半', () => {
+  it('空的、写了半截的都当还没写完：试多少次都不接管，写的人写完照样是他的；他退出以后才接管', async () => {
+    const path = join(dir, '.lock')
+    const text = JSON.stringify({ pid: process.ppid, host: hostname(), startedAt: 0 })
+    const writer = await open(path, 'wx')
+    for (const part of ['', text.slice(0, 20)]) {
+      await writer.write(part, 0)
+      for (let tried = 0; tried < 12; tried++) expect(await acquireLock(path)).toBeNull()
+      expect(await readFile(path, 'utf8')).toBe(part)
+    }
+    await writer.write(text, 0)
+    await writer.close()
     expect(await acquireLock(path)).toBeNull()
+    expect(await readFile(path, 'utf8')).toBe(text)
+    await left(path, dead())
+    const lock = await acquireLock(path)
+    expect(lock).not.toBeNull()
+    await lock!.release()
+  })
+
+  it('过了一天还是读不懂：是写到一半被杀的，接管', async () => {
+    const path = join(dir, '.lock')
+    await writeFile(path, '')
+    await age(path, 23.9)
+    expect(await acquireLock(path)).toBeNull()
+    await age(path, 24.1)
     const lock = await acquireLock(path)
     expect(lock).not.toBeNull()
     await lock!.release()
@@ -122,9 +232,6 @@ describe('锁文件一时打不开', () => {
 })
 
 describe('接管留下的锁', () => {
-  const dead = () => spawnSync(process.execPath, ['-e', '']).pid!
-  const left = (path: string, pid: number) => writeFile(path, JSON.stringify({ pid, host: hostname(), startedAt: 0 }))
-
   it('几方同时看到同一把旧锁：只有一方接管成功', async () => {
     const path = join(dir, '.lock')
     for (let round = 0; round < 20; round++) {
@@ -134,14 +241,6 @@ describe('接管留下的锁', () => {
       for (const lock of locks) await lock?.release()
     }
   }, 60_000)
-
-  it('一直读不懂的锁（写了一半就被杀）：等过以后接管', async () => {
-    const path = join(dir, '.lock')
-    await writeFile(path, '')
-    const lock = await acquireLock(path)
-    expect(lock).not.toBeNull()
-    await lock!.release()
-  })
 
   it('移走旧锁的人中途也被杀了：几方同时来，照样只有一方接管成功', async () => {
     const path = join(dir, '.lock')
@@ -161,19 +260,16 @@ describe('接管留下的锁', () => {
 })
 
 describe('清理锁文件时报 EBUSY', () => {
-  const dead = () => spawnSync(process.execPath, ['-e', '']).pid!
-  const leave = (path: string) => writeFile(path, JSON.stringify({ pid: dead(), host: hostname(), startedAt: 0 }))
-
   it('旧锁移走以后清不掉权利锁：锁照样交到手里，放得掉、再抢得到，下一把旧锁也接管得了', async () => {
     const path = join(dir, '.lock')
-    await leave(path)
+    await left(path, dead())
     fs.stuck = [RIGHT]
     const lock = await acquireLock(path)
     expect(fs.stuck).toEqual([])
     expect(lock).not.toBeNull()
     expect(await acquireLock(path)).toBeNull()
     await lock!.release()
-    await leave(path)
+    await left(path, dead())
     const again = await acquireLock(path)
     expect(again).not.toBeNull()
     await again!.release()
@@ -184,7 +280,7 @@ describe('清理锁文件时报 EBUSY', () => {
   it('仓库这样接管以后写得进去', async () => {
     const warehouse = join(dir, 'warehouse')
     await mkdir(warehouse)
-    await leave(join(warehouse, '.lock'))
+    await left(join(warehouse, '.lock'), dead())
     fs.stuck = [RIGHT]
     const opened = await openWarehouse({ dir: warehouse })
     try {
@@ -198,7 +294,7 @@ describe('清理锁文件时报 EBUSY', () => {
 
   it('旧锁一时删不掉（权利锁也没清掉）：这一次算没拿到、不抛，下一次拿得到', async () => {
     const path = join(dir, '.lock')
-    await leave(path)
+    await left(path, dead())
     fs.stuck = [/\.lock$/, RIGHT]
     expect(await acquireLock(path)).toBeNull()
     expect(fs.stuck).toEqual([])

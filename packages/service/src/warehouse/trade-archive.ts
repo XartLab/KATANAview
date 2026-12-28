@@ -836,6 +836,7 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
     return {
       available: true,
       readOnly: store.readOnly,
+      ...(store.noHardLinks ? { noHardLinks: true } : {}),
       enabled,
       days,
       capBytes,
@@ -940,6 +941,7 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
     },
     status,
     async set({ confirm, ...input }) {
+      if (store.noHardLinks) throw new Error('数据目录所在的磁盘不支持硬链接，录不了')
       if (store.readOnly) throw new Error('另一个本机服务正在录，到它那边改')
       await own()
       for (const instrument of input.instruments ?? []) {

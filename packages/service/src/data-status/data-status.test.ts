@@ -7,7 +7,7 @@ import type { BackfillSource } from '../warehouse/backfill.ts'
 import { MS, makeBars } from '../warehouse/test-support.ts'
 import { openWarehouse, type Warehouse } from '../warehouse/warehouse.ts'
 import { parseRefetch, refetch, type DataStatusScope } from './route.ts'
-import { OUTCOME_LIMIT, monthsOf, readDataStatus } from './status.ts'
+import { OUTCOME_LIMIT, monthsOf, readDataStatus, warehouseState } from './status.ts'
 
 // 数据状态（#2377）：读的是仓库的覆盖、缺口、取数记录（同命令行 data:check 的那份逻辑）；「重新取」只补现有缺口，结果写进取数记录。
 // 2026-06 里：6/1 到 6/10 每天一根日线（加密 7×24），缺 6/4 一天；现在是 6/12 中午。
@@ -171,6 +171,12 @@ describe('重新取', () => {
     expect(done).toMatchObject({ ok: true, result: { failed: '上游 503', filled: { segments: 0 } } })
     const [row] = (await readDataStatus(warehouse, () => NOW)).datasets
     expect(row).toMatchObject({ gapCount: 1, light: 'danger', lastFetch: { result: 'failed', reason: '上游 503' } })
+  })
+
+  it('只读分两种：别的进程占着写入锁、磁盘不支持硬链接', () => {
+    expect(warehouseState({ readOnly: false, noHardLinks: false })).toEqual({ warehouse: 'ready' })
+    expect(warehouseState({ readOnly: true, noHardLinks: false })).toEqual({ warehouse: 'read-only' })
+    expect(warehouseState({ readOnly: true, noHardLinks: true })).toEqual({ warehouse: 'read-only', noHardLinks: true })
   })
 
   it('没有来源、没有这个序列、只读仓库各有各的答复', async () => {

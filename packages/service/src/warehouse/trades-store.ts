@@ -57,6 +57,8 @@ type DayFile = { path: string; goodEnd: number; frames: Frame[] }
 
 export type TradesStore = {
   readonly readOnly: boolean
+  /** 只读是因为数据目录所在的磁盘不支持硬链接（lock.ts），不是别的进程占着写入锁。 */
+  readonly noHardLinks?: boolean
   /** 有逐笔的品种。 */
   instruments(): Promise<string[]>
   /** 连续的段，按号升序；接得上的帧已经并在一起。 */
@@ -109,6 +111,7 @@ export function createTradesStore(options: {
   dir: string
   /** 现在能不能写：写入锁可能过一会儿才拿到（warehouse.ts 的接手）。 */
   readOnly: () => boolean
+  noHardLinks?: () => boolean
   now: () => number
   log?: (message: string, error?: unknown) => void
 }): TradesStore {
@@ -260,6 +263,9 @@ export function createTradesStore(options: {
   return {
     get readOnly() {
       return readOnly()
+    },
+    get noHardLinks() {
+      return options.noHardLinks?.() ?? false
     },
     instruments,
     async runs(instrument) {

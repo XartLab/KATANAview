@@ -38,7 +38,7 @@ import {
 } from './layout.ts'
 import { classifyEmpty } from './calendar.ts'
 import { OUTCOME_SUFFIX, encodeOutcome, readOutcome, type FetchRecord, type RecordedOutcome } from './fetch-outcome.ts'
-import { acquireLock, type WarehouseLock } from './lock.ts'
+import { acquireLock, NoHardLinksError, type WarehouseLock } from './lock.ts'
 import { createTradesStore, type TradesStore } from './trades-store.ts'
 
 // 本地数据仓库（决策记录 0045，#1623）：行情落在数据目录下的 DBN 文件里，服务读它、写它，断网也能看已存的。
@@ -114,6 +114,8 @@ export type UpdateResult = {
 export type Warehouse = {
   /** 拿不到写入锁：只读。占着锁的进程退出后会接手，那时变成假。 */
   readonly readOnly: boolean
+  /** 只读是因为数据目录所在的磁盘不支持硬链接、建不了写入锁（lock.ts），不是别的进程占着。 */
+  readonly noHardLinks: boolean
   /**
    * 拿着写入锁做一次写：close() 等它做完才放锁，放锁以后接手的进程不会再被它盖掉。
    * 没拿着锁、或已经在关：不做，返回 undefined。仓库自己以外、写同一个数据目录又要跟着这把锁的存档走这里。
@@ -208,12 +210,22 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
   )
   if (found !== null && found !== LAYOUT_VERSION) throw new WarehouseVersionError(found)
 
-  let lock: WarehouseLock | null = explicitReadOnly
-    ? null
-    : await acquireLock(join(dir, '.lock'), (message) => log?.(message))
+  let noHardLinks = false
+  /** 抢一次写入锁。磁盘不支持硬链接的，记下原因，当没拿到。 */
+  const tryLock = () =>
+    acquireLock(join(dir, '.lock'), (message) => log?.(message)).catch((error: unknown) => {
+      if (!(error instanceof NoHardLinksError)) throw error
+      noHardLinks = true
+      log?.(error.message)
+      return null
+    })
+  let lock: WarehouseLock | null = explicitReadOnly ? null : await tryLock()
   let readOnly = lock === null
   if (readOnly) {
-    if (!explicitReadOnly) log?.(`仓库的写入锁被别的进程占着，这个进程只读：${join(dir, '.lock')}`)
+    if (!explicitReadOnly && !noHardLinks)
+      log?.(
+        `仓库的写入锁被别的进程占着，这个进程只读：${join(dir, '.lock')}（确认没有别的本机服务开着的话，可以删掉这个文件）`,
+      )
   } else {
     // 只有写入方清 tmp/：里面是整文件写到一半被杀留下的临时文件
     await rm(tmpDir(dir), { recursive: true, force: true })
@@ -251,12 +263,13 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
     })
   }
 
-  const trades = createTradesStore({ dir, readOnly: () => readOnly, now, log })
+  const trades = createTradesStore({ dir, readOnly: () => readOnly, noHardLinks: () => noHardLinks, now, log })
 
   // 占着锁的进程退出了就接手（同一数据目录开过两个服务、先开的先关）：从此由这个进程写。
   let taking: Promise<void> | null = null
   const takeOver = async () => {
-    const got = await acquireLock(join(dir, '.lock'), (message) => log?.(message)).catch(() => null)
+    const got = await tryLock().catch(() => null)
+    if (noHardLinks) clearInterval(takeOverTimer)
     if (!got) return
     lock = got
     clearInterval(takeOverTimer)
@@ -267,7 +280,7 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
     log?.(`占着仓库写入锁的进程退出了，由这个进程接着写：${dir}`)
   }
   const takeOverTimer =
-    readOnly && !explicitReadOnly
+    readOnly && !explicitReadOnly && !noHardLinks
       ? setInterval(() => {
           taking ??= takeOver().finally(() => (taking = null))
         }, options.takeOverMs ?? TAKE_OVER_MS)
@@ -561,6 +574,9 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
   return {
     get readOnly() {
       return readOnly
+    },
+    get noHardLinks() {
+      return noHardLinks
     },
     async writeWhileLocked<T>(task: () => Promise<T>) {
       if (readOnly || closing) return undefined

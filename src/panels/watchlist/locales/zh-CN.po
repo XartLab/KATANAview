@@ -1119,6 +1119,11 @@ msgstr "数据源没给这只品种的日 K"
 msgid "数据源还没给出交易所"
 msgstr "数据源还没给出交易所"
 
+#: src/panels/watchlist/DailyStatusTag.tsx
+msgctxt "tooltip"
+msgid "数据目录所在的磁盘不支持硬链接（如 exFAT），换到 NTFS、ext4、APFS 的磁盘才能存日 K"
+msgstr "数据目录所在的磁盘不支持硬链接（如 exFAT），换到 NTFS、ext4、APFS 的磁盘才能存日 K"
+
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "新列表的名字"
 msgstr "新列表的名字"

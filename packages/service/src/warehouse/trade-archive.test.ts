@@ -585,6 +585,25 @@ describe('逐笔存档：存不进盘', () => {
   })
 })
 
+describe('逐笔存档：磁盘不支持硬链接', () => {
+  it('不录，现状里带原因，改设置报这个原因，不说成别的服务在录', async () => {
+    const dir = await tempDir()
+    const exchange = fakeExchange({ first: 1, last: 0, at: every2s(NOON) })
+    const warehouse = await openWarehouse({ dir: join(dir, 'warehouse'), now: () => NOON })
+    const archive = createTradeArchive({
+      store: { ...warehouse.trades, readOnly: true, noHardLinks: true },
+      settings: await openTradeSettings(join(dir, 'trade-archive.json')),
+      now: () => NOON,
+      sleep: () => new Promise((resolve) => setTimeout(resolve, 5)),
+    })
+    cleanups.push(async () => (await archive.close(), await warehouse.close()))
+    archive.attach(exchange.port)
+    expect(await archive.status()).toMatchObject({ available: true, readOnly: true, noHardLinks: true })
+    expect(exchange.subscribed()).toBe(false)
+    await expect(archive.set({ days: 2 })).rejects.toThrow('不支持硬链接')
+  })
+})
+
 describe('逐笔存档：两个服务', () => {
   it('先开的退出后，后开的接着录：用它改过的设置，它存的都在', async () => {
     const dir = await tempDir()

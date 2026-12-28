@@ -237,7 +237,11 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
           <span className="kc-data-muted">{t`本机服务没有本地仓库（没给数据目录）`}</span>
         )}
         {data.status.warehouse === 'read-only' && (
-          <span className="kc-data-muted">{t`仓库只读：别的进程持有写入锁`}</span>
+          <span className="kc-data-muted">
+            {data.status.noHardLinks
+              ? t`仓库只读：数据目录所在的磁盘不支持硬链接（如 exFAT），换到 NTFS、ext4、APFS 的磁盘才能存`
+              : t`仓库只读：别的进程持有写入锁`}
+          </span>
         )}
         <Button size="sm" onClick={data.refresh}>
           {t`刷新`}

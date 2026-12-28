@@ -290,6 +290,11 @@ msgstr "仓库只读：别的进程持有写入锁"
 msgid "仓库只读：别的进程持有写入锁，只能看不能重取"
 msgstr "仓库只读：别的进程持有写入锁，只能看不能重取"
 
+#: src/panels/data-status/DataHealthBody.tsx
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "仓库只读：数据目录所在的磁盘不支持硬链接（如 exFAT），换到 NTFS、ext4、APFS 的磁盘才能存"
+msgstr "仓库只读：数据目录所在的磁盘不支持硬链接（如 exFAT），换到 NTFS、ext4、APFS 的磁盘才能存"
+
 #: src/panels/data-status/use-health-text.ts
 msgid "仓库只读（别的进程持有写入锁），取不了"
 msgstr "仓库只读（别的进程持有写入锁），取不了"

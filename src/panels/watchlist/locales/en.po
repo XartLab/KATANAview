@@ -1119,6 +1119,11 @@ msgstr "The data source has no daily bars for this instrument"
 msgid "数据源还没给出交易所"
 msgstr "The data source has not listed any exchanges yet"
 
+#: src/panels/watchlist/DailyStatusTag.tsx
+msgctxt "tooltip"
+msgid "数据目录所在的磁盘不支持硬链接（如 exFAT），换到 NTFS、ext4、APFS 的磁盘才能存日 K"
+msgstr ""
+
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "新列表的名字"
 msgstr "New list name"

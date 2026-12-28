@@ -14,6 +14,7 @@ import { readCoverageHealth, type HealthScope } from './health-coverage.ts'
 import { readDataHealth, type HealthFilter } from './health.ts'
 import { parseHealthRefetch, refetchHealthIssue } from './health-refetch.ts'
 import { DATA_STATUS_PATH, type DataStatusService } from './route.ts'
+import { warehouseState } from './status.ts'
 
 export const DATA_HEALTH_PATH = `${DATA_STATUS_PATH}/health`
 
@@ -73,7 +74,7 @@ export async function routeDataHealth(
       if (!filter) return reply(400, { error: 'invalid' })
       if (!scope?.warehouse) return reply(200, { warehouse: 'none', at: (scope?.now ?? Date.now)() })
       const health = await readDataHealth(scope.warehouse, scope.now, filter)
-      return reply(200, { warehouse: scope.warehouse.readOnly ? 'read-only' : 'ready', ...health })
+      return reply(200, { ...warehouseState(scope.warehouse), ...health })
     }
     if (pathname === coveragePath) {
       if (request.method !== 'GET') return reply(405, { error: 'method_not_allowed' })
@@ -89,7 +90,7 @@ export async function routeDataHealth(
         filter.instrument === undefined ? {} : { instrument: filter.instrument },
         controller.signal,
       )
-      return reply(200, { warehouse: scope.warehouse.readOnly ? 'read-only' : 'ready', ...coverage })
+      return reply(200, { ...warehouseState(scope.warehouse), ...coverage })
     }
     if (request.method !== 'POST') return reply(405, { error: 'method_not_allowed' })
     // 请求体上限 1024 字节：三个字段远用不到（同 route.ts 的重新取，起步值，待定，#2388）

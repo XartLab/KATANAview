@@ -239,7 +239,13 @@ export function DataHealthBody({ ctx }: { ctx: PanelContext }) {
             {t`读不到本机服务。停在 ${formatTime(health.at)}`}
           </span>
         )}
-        {readOnly && <span className="kc-data-muted">{t`仓库只读：别的进程持有写入锁，只能看不能重取`}</span>}
+        {readOnly && (
+          <span className="kc-data-muted">
+            {health.noHardLinks
+              ? t`仓库只读：数据目录所在的磁盘不支持硬链接（如 exFAT），换到 NTFS、ext4、APFS 的磁盘才能存`
+              : t`仓库只读：别的进程持有写入锁，只能看不能重取`}
+          </span>
+        )}
         <Button size="sm" onClick={rerun} disabled={data.running || batchRunning}>
           {data.running ? t`正在体检…` : t`重新体检`}
         </Button>

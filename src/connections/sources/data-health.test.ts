@@ -2,6 +2,7 @@
 // 体检接口的客户端（#2787）：自己校验响应的形状，不认的字段当没有；重取一条带回结果或原因码，没连上是 offline。
 import { describe, expect, it } from 'vite-plus/test'
 import { createDataHealthClient, parseDataHealth } from './data-health'
+import { parseDataStatus } from './data-status'
 
 const endpoint = async () => ({ url: 'http://127.0.0.1:1', token: 't' })
 const reply = (status: number, body: unknown) =>
@@ -54,6 +55,15 @@ describe('体检的客户端', () => {
     expect(health.groups[0].issues[0]).not.toHaveProperty('extra')
     expect(parseDataHealth({ warehouse: 'none', at: 5 })).toEqual({ warehouse: 'none', at: 5 })
     expect(parseDataHealth({ warehouse: 'ready', at: 5 })).toBeNull()
+    // 只读的原因：磁盘不支持硬链接
+    expect(parseDataHealth({ ...body, warehouse: 'read-only', noHardLinks: true })).toMatchObject({ noHardLinks: true })
+    expect(parseDataHealth({ ...body, warehouse: 'read-only' })).not.toHaveProperty('noHardLinks')
+    expect(parseDataStatus({ warehouse: 'read-only', noHardLinks: true, at: 5, datasets: [] })).toEqual({
+      warehouse: 'read-only',
+      noHardLinks: true,
+      at: 5,
+      datasets: [],
+    })
   })
 
   it('get 带品种参数；refetch 回结果、原因码，连不上是 offline', async () => {

@@ -54,6 +54,8 @@ export type TradeArchiveStatus =
   | {
       available: true
       readOnly: boolean
+      /** 只读是因为数据目录所在的磁盘不支持硬链接，不是别的服务在录。 */
+      noHardLinks?: boolean
       enabled: boolean
       days: number
       capBytes: number

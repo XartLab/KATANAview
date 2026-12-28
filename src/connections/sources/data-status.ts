@@ -53,7 +53,8 @@ export type DatasetStatus = {
 /** none：服务没有本地仓库（没给数据目录，或打不开）；read-only：别的进程持有写入锁，只能看不能重取。 */
 export type WarehouseState = 'ready' | 'read-only' | 'none'
 
-export type DataStatus = { warehouse: WarehouseState; at: number; datasets: DatasetStatus[] }
+/** noHardLinks：只读是因为数据目录所在的磁盘不支持硬链接，不是别的进程占着写入锁。 */
+export type DataStatus = { warehouse: WarehouseState; noHardLinks?: boolean; at: number; datasets: DatasetStatus[] }
 
 export type RefetchResult = {
   filled: { segments: number; rows: number }
@@ -164,7 +165,8 @@ export function parseDataStatus(value: unknown): DataStatus | null {
   if (!isRecord(value) || typeof value.at !== 'number' || !Array.isArray(value.datasets)) return null
   const warehouse = value.warehouse
   if (warehouse !== 'ready' && warehouse !== 'read-only' && warehouse !== 'none') return null
-  return { warehouse, at: value.at, datasets: value.datasets.flatMap((item) => parseDataset(item) ?? []) }
+  const reason = value.noHardLinks === true ? { noHardLinks: true } : {}
+  return { warehouse, ...reason, at: value.at, datasets: value.datasets.flatMap((item) => parseDataset(item) ?? []) }
 }
 
 type Fetch = (input: string, init?: RequestInit) => Promise<Response>

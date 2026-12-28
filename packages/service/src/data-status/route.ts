@@ -18,7 +18,7 @@ import { refetchRange, type BackfillSource, type RefetchResult } from '../wareho
 import { findGaps } from '../warehouse/gaps.ts'
 import type { TradeArchive } from '../warehouse/trade-archive.ts'
 import type { ListedSeries, Warehouse } from '../warehouse/warehouse.ts'
-import { datasetStatus, readDataStatus, type DatasetStatus } from './status.ts'
+import { datasetStatus, readDataStatus, warehouseState, type DatasetStatus } from './status.ts'
 import { parsePriorItems, priorTrades } from './trade-price.ts'
 import { checkDaily, parseDailyItems, parseDailyRetry, prepareDaily } from './daily-prepare.ts'
 
@@ -141,7 +141,7 @@ export async function routeDataStatus(
       const now = scope?.now ?? Date.now
       if (!scope?.warehouse) return reply(200, { warehouse: 'none', at: now(), datasets: [] })
       const status = await readDataStatus(scope.warehouse, scope.now)
-      return reply(200, { warehouse: scope.warehouse.readOnly ? 'read-only' : 'ready', ...status })
+      return reply(200, { ...warehouseState(scope.warehouse), ...status })
     }
     if (pathname === `${DATA_STATUS_PATH}/refetch`) {
       if (request.method !== 'POST') return reply(405, { error: 'method_not_allowed' })
@@ -178,7 +178,7 @@ export async function routeDataStatus(
       const results = pathname.endsWith('/check')
         ? await checkDaily(daily, items)
         : await prepareDaily(daily, items, log, parseDailyRetry(body))
-      return reply(200, { warehouse: scope.warehouse.readOnly ? 'read-only' : 'ready', results })
+      return reply(200, { ...warehouseState(scope.warehouse), results })
     }
     return reply(404, { error: 'not_found' })
   } catch (error) {
