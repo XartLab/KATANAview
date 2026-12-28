@@ -4,6 +4,7 @@ import type { ServedSource } from '@katanaview/market/wire/source'
 import type { SourceInfo } from '@katanaview/market/wire/protocol'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { startFakeAshare } from '../dev/fake-ashare.ts'
+import { isBackground } from '../priority.ts'
 import { createMemoryVault } from '../dev/memory-vault.ts'
 import { ashareAdapter } from '../exchanges/ashare/index.ts'
 import { createInboxStore } from '../inbox/store.ts'
@@ -236,15 +237,17 @@ describe('行情停了、卖不出、除权除息', () => {
   it('复权因子取不回来：照常判，超时后行上写没查成，当天再取', async () => {
     let calls = 0
     const { service, trade, advanceTo } = rig({
+      // 数据源自己的超时（从发出那一刻算）报出来的就是一次失败。
       factors: () => {
         calls += 1
-        return new Promise(() => {})
+        return Promise.reject(new Error('请求超时'))
       },
     })
     set(service)
     advanceTo(START + 1000)
     trade(10)
     expect(service.alertsView().faults).toEqual({})
+    await new Promise((resolve) => setTimeout(resolve, 0))
     advanceTo(START + 20_000)
     trade(10)
     expect(service.alertsView().faults[stopOf(service).id]?.code).toBe('noexright')
@@ -254,6 +257,40 @@ describe('行情停了、卖不出、除权除息', () => {
     expect(calls).toBe(2)
     trade(9.5)
     expect(stopOf(service).status).toBe('triggered')
+  })
+
+  it('一直没收到过行情：连续竞价里过了时间也通知一次', () => {
+    const { service, advanceTo } = rig({ quotes: true })
+    set(service)
+    advanceTo(START + 1000)
+    advanceTo(START + 120_000)
+    advanceTo(START + 140_000)
+    advanceTo(START + 300_000)
+    expect(notices(service)).toEqual(['stalled'])
+  })
+
+  it('复权查询一个一个排着：后面的在等前面的，不算查不成；发出去的是后台请求', async () => {
+    const asked: [string, boolean][] = []
+    const { service, advanceTo } = rig({
+      factors: ((symbol: string) => {
+        asked.push([symbol, isBackground()])
+        return new Promise(() => {})
+      }) as never,
+    })
+    set(service)
+    const other = '600000.XSHG'
+    service.act({
+      type: 'setLot',
+      account: 'acc',
+      trade: 'buy-2',
+      symbol: other,
+      drafts: drafts.map((draft) => ({ ...draft, symbol: other, lot: { ...draft.lot!, trade: 'buy-2' } })),
+    })
+    advanceTo(START + 1000)
+    advanceTo(START + 120_000)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(asked).toEqual([[SYMBOL, true]])
+    expect(Object.values(service.alertsView().faults).map((fault) => fault.code)).not.toContain('noexright')
   })
 
   it('除权停下的通知：别的批次改了、卖完了都不清，重设或删掉本批次才清', async () => {

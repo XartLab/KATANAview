@@ -405,7 +405,7 @@ msgstr "Unknown color"
 
 #: src/panels/kit/alerts/alerts.ts
 msgid "不高于"
-msgstr "At most"
+msgstr "At or below"
 
 #: src/panels/kit/symbol/provider-name.ts
 msgid "东方财富"

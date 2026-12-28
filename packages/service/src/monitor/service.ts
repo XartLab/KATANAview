@@ -35,6 +35,7 @@ import { venueById } from '@katanaview/market/catalog'
 import type { Instrument } from '@katanaview/market/instruments'
 import { localClock, sessionOf, tradingDayOn } from '@katanaview/market/rules'
 import { STALE_MS } from './bar-stream.ts'
+import { runInBackground } from '../priority.ts'
 import { frameMs } from '@katanaview/market/frames'
 import type { AdjustFactor } from '@katanaview/market/adjust'
 import type { ServedSource } from '@katanaview/market/wire/source'
@@ -128,8 +129,7 @@ export type ReportChannels = {
 /** 价格告警事件的键：没人确认就按路由的规矩升级；删掉这条告警或清空日志算处理掉。 */
 const priceKey = (id: string) => `alert.price:${id}`
 const stallKey = (id: string) => `alert.stalled:${id}`
-/** 复权因子取多久算没取成；没取成隔多久当天再取。 */
-const FACTOR_TIMEOUT_MS = 10_000
+/** 复权因子没取成隔多久当天再取。超时用数据源请求口自己的，从请求真正发出去算。 */
 const FACTOR_RETRY_MS = 5 * 60_000
 /** 看出行情停了以后再等这么久才通知：时钟一下跳过去（机器睡醒）时，下一笔行情马上就到。 */
 const STALL_CONFIRM_MS = 10_000
@@ -160,9 +160,6 @@ type Subscription = {
   halted?: boolean
   /** 上一次判过的价、时刻、成交额：一样的行情再到一次不重复判。 */
   seen?: string
-  /** 这一次停顿是什么时候看出来的、通知过了没有。 */
-  stallSeen?: number
-  toldStall?: boolean
 }
 
 /** 是不是真没在看：推送断了、靠定时取数的还在判，只是写明。 */
@@ -294,33 +291,40 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
         .map((alert) => [`${alert.lot!.account}\n${alert.lot!.trade}`, alert]),
     ).values(),
   ]
-  /** 行情一停，一个品种发一次通知：止损这时没人在看。 */
+  /** 按品种记的停顿：from 是开始盯它的时刻（一直没来过行情时从这里算），seen 是看出停了的时刻，told 是通知过了。 */
+  const stalls = new Map<string, { from: number; seen?: number; told?: boolean }>()
+  /** 行情停了、或开始盯以后一直没来过，一个品种发一次通知：止损这时没人在看。 */
   const tellStalls = () => {
-    for (const [symbol, subscription] of watches) {
-      if (subscription.toldStall) continue
-      const mine = store
-        .prices()
-        .alerts.filter((alert) => alert.symbol === symbol && alert.status === 'active' && priceLot(alert))
-      const alert = mine.find((item) => item.lot!.role === 'stop') ?? mine[0]
-      if (!alert || quoteFault(alert)?.code !== 'stalled') continue
-      subscription.stallSeen ??= clock.now()
-      if (clock.now() - subscription.stallSeen < STALL_CONFIRM_MS) continue
-      subscription.toldStall = true
-      save(recordNotice(store.prices(), alert, 'stalled', clock.now(), subscription.watch.last ?? alert.price, newId))
+    const lots = store.prices().alerts.filter((alert) => alert.status === 'active' && priceLot(alert))
+    for (const symbol of new Set(lots.map((alert) => alert.symbol))) {
+      const stall = stalls.get(symbol) ?? { from: clock.now() }
+      stalls.set(symbol, stall)
+      const mine = lots.filter((alert) => alert.symbol === symbol)
+      const alert = mine.find((item) => item.lot!.role === 'stop') ?? mine[0]!
+      const never = watches.get(symbol)?.receivedAt === undefined
+      if (stall.told || !(never ? quiet(symbol, stall.from) : quoteFault(alert)?.code === 'stalled')) continue
+      stall.seen ??= clock.now()
+      if (clock.now() - stall.seen < STALL_CONFIRM_MS) continue
+      stall.told = true
+      const last = watches.get(symbol)?.watch.last ?? alert.price
+      save(recordNotice(store.prices(), alert, 'stalled', clock.now(), last, newId))
     }
   }
   /** 行情又来了：停顿的通知算处理掉。 */
   const heard = (symbol: string, subscription: Subscription) => {
     subscription.receivedAt = clock.now()
-    delete subscription.stallSeen
-    if (!subscription.toldStall) return
-    subscription.toldStall = false
+    const stall = stalls.get(symbol)
+    if (!stall) return
+    delete stall.seen
+    if (!stall.told) return
+    stall.told = false
     for (const alert of store.prices().alerts) if (alert.symbol === symbol) events.resolve(stallKey(alert.id))
   }
 
   // 除权除息：每个品种每个交易日取一次复权因子，取不成当天再取。取的时候、取不成的时候照常判（行上写查不成）。
   type FactorDay = { day: string; ok: boolean; failed: boolean; pending: AbortController | null; at: number }
   const factorDays = new Map<string, FactorDay>()
+  let factorQueue: Promise<void> = Promise.resolve()
   const exRightUnknown = (symbol: string) => {
     const entry = factorDays.get(symbol)
     return !!entry && !entry.ok && entry.failed
@@ -360,29 +364,25 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
       entry?.pending?.abort()
       entry = { day: today, ok: false, failed: false, pending: null, at: 0 }
       factorDays.set(symbol, entry)
-    } else if (entry.ok) return
-    else if (entry.pending) {
-      if (clock.now() - entry.at < FACTOR_TIMEOUT_MS) return
-      entry.pending.abort()
-      Object.assign(entry, { pending: null, failed: true, at: clock.now() })
-      return
-    } else if (clock.now() - entry.at < FACTOR_RETRY_MS) return
+    } else if (entry.ok || entry.pending || clock.now() - entry.at < FACTOR_RETRY_MS) return
     const current = entry
     const asking = new AbortController()
-    Object.assign(current, { pending: asking, at: clock.now() })
+    current.pending = asking
     const { factors } = source
-    void Promise.resolve()
-      .then(() => factors(symbol, asking.signal))
-      .then((rows) => {
+    // 一个取完才发下一个，而且按后台请求发（priority.ts）：图表要的请求插得到中间。
+    factorQueue = factorQueue.then(async () => {
+      if (asking.signal.aborted) return
+      try {
+        const rows = await runInBackground(() => factors(symbol, asking.signal))
         if (asking.signal.aborted) return
         Object.assign(current, { ok: true, pending: null })
         applyExRight(symbol, today, rows)
-      })
-      .catch((error: unknown) => {
+      } catch (error) {
         if (asking.signal.aborted) return
         Object.assign(current, { pending: null, failed: true, at: clock.now() })
         log(`price alert: no adjust factors for ${symbol}`, error)
-      })
+      }
+    })
   }
 
   const take = (symbol: string, subscription: Subscription, ticks: readonly Tick[], limitDown?: number | null) => {
