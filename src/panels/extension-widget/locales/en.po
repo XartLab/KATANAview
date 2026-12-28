@@ -9,11 +9,11 @@ msgstr ""
 
 #: src/panels/extension-widget/spec.tsx
 msgid "例如 demo-widgets"
-msgstr ""
+msgstr "e.g. demo-widgets"
 
 #: src/panels/extension-widget/spec.tsx
 msgid "例如 mover-table"
-msgstr ""
+msgstr "e.g. mover-table"
 
 #: src/panels/extension-widget/ExtensionWidgetBody.tsx
 msgid "加载中"
@@ -25,7 +25,7 @@ msgstr "Interval"
 
 #: src/panels/extension-widget/ExtensionWidgetBody.tsx
 msgid "在设置里写扩展 id 与部件 id。扩展部件在沙箱里运行，碰不到下单、账户和密钥。"
-msgstr ""
+msgstr "Set the extension ID and widget ID in settings. Extension widgets run in a sandbox with no access to orders, accounts, or keys."
 
 #: src/panels/extension-widget/ExtensionWidgetBody.tsx
 msgid "已停止"
@@ -33,23 +33,23 @@ msgstr "Stopped"
 
 #: src/panels/extension-widget/spec.tsx
 msgid "扩展 id"
-msgstr ""
+msgstr "Extension ID"
 
 #: src/panels/extension-widget/spec.tsx
 msgid "扩展清单 contributes.widgets 里的部件 id"
-msgstr ""
+msgstr "Widget ID from contributes.widgets in the extension manifest"
 
 #: src/panels/extension-widget/ExtensionWidgetBody.tsx
 msgid "扩展自取，未经数据集"
-msgstr ""
+msgstr "Fetched directly by extension (not via dataset)"
 
 #: src/panels/extension-widget/ExtensionWidgetBody.tsx
 msgid "扩展部件"
-msgstr ""
+msgstr "Extension widget"
 
 #: src/panels/extension-widget/ExtensionWidgetBody.tsx
 msgid "扩展部件：{name}"
-msgstr ""
+msgstr "Extension widget: {name}"
 
 #: src/panels/extension-widget/ExtensionWidgetBody.tsx
 msgid "扩展部件由本机服务提供；连上服务后才能加载。"
@@ -69,15 +69,15 @@ msgstr "Not connected to the local service"
 
 #: src/panels/extension-widget/ExtensionWidgetBody.tsx
 msgid "浏览器没有建出沙箱：{detail}"
-msgstr ""
+msgstr "Browser failed to create sandbox: {detail}"
 
 #: src/panels/extension-widget/ExtensionWidgetBody.tsx
 msgid "装不上这个部件"
-msgstr ""
+msgstr "Failed to load this widget"
 
 #: src/panels/extension-widget/spec.tsx
 msgid "装了的扩展包的 id"
-msgstr ""
+msgstr "Installed extension package ID"
 
 #: src/panels/extension-widget/ExtensionWidgetBody.tsx
 #: src/panels/extension-widget/spec.tsx
@@ -90,39 +90,39 @@ msgstr "Settings…"
 
 #: src/panels/extension-widget/ExtensionWidgetBody.tsx
 msgid "还没选扩展部件"
-msgstr ""
+msgstr "No extension widget selected"
 
 #: src/panels/extension-widget/spec.tsx
 msgid "部件 id"
-msgstr ""
+msgstr "Widget ID"
 
 #: src/panels/extension-widget/ExtensionWidgetBody.tsx
 msgid "部件创建了子框架，已停止"
-msgstr ""
+msgstr "Widget created a subframe and was stopped"
 
 #: src/panels/extension-widget/ExtensionWidgetBody.tsx
 msgid "部件卡住了，没有回应心跳：{detail}"
-msgstr ""
+msgstr "Widget froze and missed heartbeat: {detail}"
 
 #: src/panels/extension-widget/spec.tsx
 msgid "部件参数"
-msgstr ""
+msgstr "Widget parameters"
 
 #: src/panels/extension-widget/ExtensionWidgetBody.tsx
 msgid "部件发消息太快：{detail}"
-msgstr ""
+msgstr "Widget sent messages too fast: {detail}"
 
 #: src/panels/extension-widget/ExtensionWidgetBody.tsx
 msgid "部件抛了错：{detail}"
-msgstr ""
+msgstr "Widget threw an error: {detail}"
 
 #: src/panels/extension-widget/ExtensionWidgetBody.tsx
 msgid "部件没有连上宿主：{detail}"
-msgstr ""
+msgstr "Widget failed to connect to host: {detail}"
 
 #: src/panels/extension-widget/ExtensionWidgetBody.tsx
 msgid "部件用的协议版本跟宿主对不上：{detail}"
-msgstr ""
+msgstr "Widget protocol version mismatches host: {detail}"
 
 #: src/panels/extension-widget/ExtensionWidgetBody.tsx
 msgid "部件试图跳转，已停止"
@@ -130,4 +130,4 @@ msgstr "The widget tried to navigate away and was stopped"
 
 #: src/panels/extension-widget/ExtensionWidgetBody.tsx
 msgid "重载"
-msgstr ""
+msgstr "Reload"

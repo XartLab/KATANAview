@@ -91,7 +91,7 @@
   background: transparent;
 }
 .kc-estop-account > button:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
 }
 .kc-estop-account strong {
   overflow: hidden;

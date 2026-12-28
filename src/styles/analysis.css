@@ -228,7 +228,7 @@
 .kc-an-table tr.kc-an-table-group th {
   height: 24px;
   border-bottom: 0;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--alpha-white-3);
   color: var(--ink-200);
 }
 .kc-an-table tr.is-empty td {
@@ -247,7 +247,7 @@
   cursor: pointer;
 }
 .kc-an-table tr.is-link:hover {
-  background: rgba(255, 255, 255, 0.035);
+  background: var(--alpha-white-2_5);
 }
 .kc-an-table tr.is-link:focus-visible {
   outline: 1px solid var(--line-200);
@@ -264,7 +264,7 @@
   padding: 2px 6px;
   border-radius: var(--radius-sm);
   color: var(--ink-200);
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--alpha-white-5);
   font: var(--text-caption) var(--font-sans);
   font-weight: 600;
   line-height: 14px;
@@ -350,15 +350,15 @@
   width: 56px;
   height: 4px;
   margin-right: 8px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-sm);
+  background: var(--alpha-white-7);
   vertical-align: middle;
   overflow: hidden;
 }
 .kc-an-cell-bar > span {
   position: absolute;
   inset: 0 auto 0 0;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   background: var(--ink-200);
 }
 .kc-an-cell-center::before {
@@ -389,7 +389,7 @@
   height: 28px;
   padding: 0;
   border-bottom: 1px solid var(--line-100);
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--alpha-white-2);
   text-align: left;
 }
 .kc-an-group button {
@@ -408,7 +408,7 @@
   cursor: pointer;
 }
 .kc-an-group button:hover {
-  background: rgba(255, 255, 255, 0.035);
+  background: var(--alpha-white-2_5);
 }
 .kc-an-group button:focus-visible {
   outline: 1px solid var(--focus-ring);
@@ -482,7 +482,7 @@
   overflow: hidden;
   padding: 0 6px;
   border-radius: var(--radius-control);
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--alpha-white-3);
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
   line-height: 16px;
@@ -490,7 +490,7 @@
   white-space: nowrap;
 }
 .kc-an-theme.is-main {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--alpha-white-7);
   color: var(--ink-100);
 }
 /* 组尾淡的那一段（连板梯队里没接上的）：字退成辅助色，涨跌色也退掉（数前的正负号照样说方向），条减半；
@@ -524,7 +524,7 @@
   padding: 0 8px;
   height: 24px;
   line-height: 24px;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--alpha-white-3);
   color: var(--ink-200);
   font: var(--text-data) var(--font-sans);
 }
@@ -567,7 +567,7 @@
   cursor: pointer;
 }
 .kc-an-barlist-row.is-link:hover {
-  background: rgba(255, 255, 255, 0.035);
+  background: var(--alpha-white-2_5);
 }
 .kc-an-barlist-row.is-link:focus-visible {
   outline: 1px solid var(--line-200);
@@ -596,7 +596,7 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
 }
 .kc-an-barlist-track > .is-pos {
   left: 50%;
@@ -639,7 +639,7 @@
   height: 4px;
 }
 .kc-an-barlist-ratio > span {
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
 }
 .kc-an-barlist-ratio > .is-up {
   background: var(--pnl-up);
@@ -736,7 +736,7 @@
   cursor: pointer;
 }
 .kc-an-feed > li.is-link:hover {
-  background: rgba(255, 255, 255, 0.035);
+  background: var(--alpha-white-2_5);
 }
 .kc-an-feed > li.is-opened {
   box-shadow: inset 2px 0 0 var(--k-content-primary-foreground);
@@ -848,7 +848,7 @@
   width: 8px;
   height: 8px;
   margin-right: 4px;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   background: currentColor;
   vertical-align: baseline;
 }
@@ -1212,13 +1212,13 @@
   height: 16px;
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-md);
   background: none;
   color: var(--ink-300);
   cursor: pointer;
 }
 .kc-tool-channel-clear:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--alpha-white-5);
   color: var(--ink-100);
 }
 
@@ -1235,9 +1235,7 @@
   border: 1px solid var(--alpha-white-6);
   border-radius: var(--radius-overlay);
   background: var(--bg-400);
-  box-shadow:
-    0 16px 48px rgba(0, 0, 0, 0.55),
-    0 2px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-overlay);
   color: var(--ink-200);
   font: var(--text-data) var(--font-sans);
   pointer-events: none;
@@ -1449,7 +1447,7 @@
   box-sizing: border-box;
   width: 304px;
   padding: var(--space-3);
-  border: 1px solid var(--k-overlay-border);
+  border: 1px solid var(--k-overlay-borderColor);
   border-radius: var(--radius-overlay);
   background: var(--k-container-secondary-background);
   box-shadow: var(--k-overlay-shadow);
@@ -1826,7 +1824,7 @@
   box-sizing: border-box;
   width: 248px;
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--k-overlay-border);
+  border: 1px solid var(--k-overlay-borderColor);
   border-radius: var(--radius-overlay);
   background: var(--k-container-secondary-background);
   box-shadow: var(--k-overlay-shadow);

@@ -81,6 +81,7 @@ import { WatchlistSubscriptions } from './WatchlistSubscriptions'
 import { DerivativesWatchNotice } from './connections/DerivativesWatchNotice'
 import { usePendingExpiry } from './agents/use-pending-expiry'
 import { SoundToggle } from './SoundToggle'
+import { fitTopbar } from './fit-topbar'
 import { GlobalEstop } from './GlobalEstop'
 import { TradeLockToggle } from './TradeLockToggle'
 
@@ -419,7 +420,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   const view = (
     <div className="console-mode kc-app kc-dock-board">
       <SkipLink />
-      <header className="kc-topbar">
+      <header className="kc-topbar" ref={fitTopbar}>
         <h1 className="kc-visually-hidden">KATANA Console</h1>
         <MainMenu
           controller={controller}
@@ -595,24 +596,21 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
             opener={quickOpener}
           />
         </nav>
-        {/* 顶栏放不下时只有这一段收缩（超出的横着滚）；后面的待确认、交易锁和全局急停不让位。 */}
-        <div className="kc-topbar-tools">
-          <DayBoardButton controller={controller} workspaceId={workspaceId} onGo={go} />
-          <RunCenterButton controller={controller} workspaceId={workspaceId} onGo={go} />
-          <PinnedTools
-            pinned={workspace.pinned}
-            onOpen={(kind) => void openPanel(controller, workspaceId, focusedPane, kind)}
-            onUnpin={(kind) => controller.togglePinned(workspaceId, kind)}
-          />
-          <DockBook controller={controller} ws={workspaceId} />
-          <DockSync controller={controller} ws={workspaceId} />
-          <LayoutMenu onPick={(preset) => controller.applyLayoutPreset(workspaceId, preset)} />
-          <LocalServiceStatus
-            summary={connectionSummary}
-            onOpen={(connection) => showDialog({ type: 'connections', connection })}
-          />
-          <SoundToggle controller={controller} onSettings={() => showDialog({ type: 'settings', page: 'sound' })} />
-        </div>
+        <DayBoardButton controller={controller} workspaceId={workspaceId} onGo={go} />
+        <RunCenterButton controller={controller} workspaceId={workspaceId} onGo={go} />
+        <PinnedTools
+          pinned={workspace.pinned}
+          onOpen={(kind) => void openPanel(controller, workspaceId, focusedPane, kind)}
+          onUnpin={(kind) => controller.togglePinned(workspaceId, kind)}
+        />
+        <DockBook controller={controller} ws={workspaceId} />
+        <DockSync controller={controller} ws={workspaceId} />
+        <LayoutMenu onPick={(preset) => controller.applyLayoutPreset(workspaceId, preset)} />
+        <LocalServiceStatus
+          summary={connectionSummary}
+          onOpen={(connection) => showDialog({ type: 'connections', connection })}
+        />
+        <SoundToggle controller={controller} onSettings={() => showDialog({ type: 'settings', page: 'sound' })} />
         <PendingQueue controller={controller} />
         <TradeLockToggle controller={controller} />
         <GlobalEstop

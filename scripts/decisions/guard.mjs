@@ -9,6 +9,7 @@ import { businessFile, owner } from './context.mjs'
 // 沿用 execution-purity / market-wire-purity 和 single-gate 的边界。另查重新导出、动态导入、
 // 可选链和下标取值。既有运行期反例仍须跑，语法检查不能证明权限、风险或最终交付。
 const pure = new Map([
+  ['domain-primitives', '0029'],
   ['execution', '0029'],
   ['ledger', '0029'],
   ['alerts', '0041'],
@@ -80,6 +81,7 @@ export function examine(file, source) {
   }
   const id = file.startsWith('packages/market/src/wire/') ? '0020' : pure.get(file.match(/^packages\/([^/]+)\//)?.[1])
   const agent = file.startsWith('src/agent/') && file !== 'src/agent/test-agent.ts'
+  const packs = file.startsWith('packages/service/src/packs/')
   function reject(adr, node, message) {
     const line = source.slice(0, node.start).split('\n').length
     errors.push('ADR ' + adr + ' ' + file + ':' + line + ' ' + message)
@@ -99,6 +101,18 @@ export function examine(file, source) {
           (/^@katanaview\/market\/sim(?:\/|$)/.test(name) || fixture.test(path))
         )
           reject('0009', node, '工作台不能内置模拟行情源')
+        if (
+          packs &&
+          (/^@katanaview\/(?:execution|ledger)(?:\/|$)/.test(name) ||
+            (path && /^packages\/(?:execution|ledger|service\/src\/(?:trading|secrets))\//.test(path)))
+        )
+          reject(
+            '0052',
+            node,
+            '扩展包装载层不能引入交易网关、台账或密钥库（' +
+              name +
+              '）；请通过声明式契约或只读数据接口解耦（见 ADR 0052 / 0056）',
+          )
       }
     }
     if (node.type !== 'MemberExpression') return

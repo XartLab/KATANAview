@@ -37,7 +37,10 @@ export class BookHeat {
   private samples = new Map<number, DepthSnapshot>()
   private latest: DepthSnapshot | null = null
   private redraw = () => {}
-  constructor(private readonly tick: number) {}
+  private readonly tick: number
+  constructor(tick: number) {
+    this.tick = tick
+  }
 
   readonly primitive: ChartPrimitive = {
     layer: 'bottom',

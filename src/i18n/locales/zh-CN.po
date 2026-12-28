@@ -42,7 +42,7 @@ msgid "，"
 msgstr "，"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.import.conflictsNotWritten"
 msgstr "，{conflicts} 笔冲突未写入"
 
@@ -62,7 +62,7 @@ msgid "execution.cancelAll.requested"
 msgstr "，{requested} 张等交易所确认"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.import.skippedDuplicates"
 msgstr "，跳过重复 {skipped} 笔"
 
@@ -1137,7 +1137,7 @@ msgid "{code} 现在没有止损"
 msgstr "{code} 现在没有止损"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.import.allConflict"
 msgstr "{conflicts} 笔与已有记录冲突（同一成交号但价格或数量不同），没有写入"
 
@@ -1267,12 +1267,12 @@ msgid "execution.invalid.badTick"
 msgstr "{field} {price} 不是最小价位 {tickSize} 的整数倍"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.update.badDecimalQty"
 msgstr "{field} 是十进制字符串（qty 大于 0）"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.update.badDecimalOrNull"
 msgstr "{field} 是十进制字符串或 null"
 
@@ -1429,22 +1429,22 @@ msgid "service.credentials.missing"
 msgstr "{label}没填"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.prov.agentCannotWrite"
 msgstr "{label}由网关、服务里的作业和界面记，Agent 不写"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.prov.agentCannotDelete"
 msgstr "{label}由网关、服务里的作业和界面记，Agent 不删"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.prov.agentCannotUpdate"
 msgstr "{label}由网关、服务里的作业和界面记，Agent 不改"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.prov.fieldReadOnly"
 msgstr "{label}的 {stray} 不能改（可改：{list}）"
 
@@ -1475,7 +1475,7 @@ msgid "execution.invalid.legSide"
 msgstr "{leg}价要{direction}最新价 {last}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.import.batchRejected"
 msgstr "{list}{more}（整批没有写入）"
 
@@ -1857,17 +1857,17 @@ msgid "{path}/fold：要是列名的数组"
 msgstr "{path}/fold：要是列名的数组"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.import.added"
 msgstr "{pending}新增 {added} 笔{skipped}{conflicts}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.cashflow.added"
 msgstr "{pending}新增 {length} 条"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.prov.added"
 msgstr "{pending}新增 {length} 条{label}"
 
@@ -2159,7 +2159,7 @@ msgid "execution.risk.countValue"
 msgstr "{value} 笔"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.batch.finished"
 msgstr "{what}，{removed} 条记录去掉"
 
@@ -2190,7 +2190,7 @@ msgid "{where}：{detail} 这个写法不对"
 msgstr "{where}：{detail} 这个写法不对"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.emptyField"
 msgstr "{where}：{key} 要是非空字符串"
 
@@ -2199,7 +2199,7 @@ msgid "{where}：{message}"
 msgstr "{where}：{message}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/helpers.ts
 msgid "ledger.parse.within"
 msgstr "{where}：{reason}"
 
@@ -2208,112 +2208,117 @@ msgid "{where}：{what}"
 msgstr "{where}：{what}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.badApprovedAt"
 msgstr "{where}：approvedAt 要是 UTC 毫秒或 null"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.badAt"
 msgstr "{where}：at 是 UTC 毫秒，不在未来"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badBy"
 msgstr "{where}：by 是 {list}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badClientId"
 msgstr "{where}：clientId 要是不超过 {MAX_ID} 字的字符串"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
+msgid "ledger.order.badCloseOnTrigger"
+msgstr "{where}：closeOnTrigger 是 true 或 false"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badTextFields"
 msgstr "{where}：comment、tif、exchangeOrderId 要是字符串"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.instrument.badContractSize"
 msgstr "{where}：contractSize 要大于 0"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badCreatedAt"
 msgstr "{where}：createdAt 是 UTC 毫秒"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/cashflows.ts
 msgid "ledger.cashflow.badAmount"
 msgstr "{where}：currency 非空，amount 是不为 0 的十进制字符串（进账为正）"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.instrument.badDustBelow"
 msgstr "{where}：dustBelow 是不小于 0 的十进制字符串"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.badEffectHint"
 msgstr "{where}：effectHint 不合法"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.noEndpoint"
 msgstr "{where}：endpoint 要写调的接口名"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.snapshot.badAmounts"
 msgstr "{where}：equity 是十进制字符串，wallet、unrealized 是十进制字符串或 null，currency 非空"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.badTextFields"
 msgstr "{where}：execId、orderId、note、playbookId 是不超长的字符串"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badExit"
 msgstr "{where}：exit 要写明是止盈还是止损、是不是保护单"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.feeShape"
 msgstr "{where}：fees 的每一项要有 kind、amount、currency"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.feesNotArray"
 msgstr "{where}：fees 要是不超过 8 项的数组"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.strategy.badFirstSeen"
 msgstr "{where}：firstSeenAt 是 UTC 毫秒，不在未来"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badFreed"
 msgstr "{where}：freed 是委托号的列表"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.badRange"
 msgstr "{where}：from、to 是 UTC 毫秒，from 不晚于 to"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.badId"
 msgstr "{where}：id 要是 1 到 32 位字母数字（它同时是发给交易所的客户端订单号），而且没用过"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.noInstrument"
 msgstr "{where}：instrument 要有品种"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badIntentId"
 msgstr "{where}：intentId 要是不超过 {MAX_ID} 字的字符串"
 
@@ -2322,17 +2327,18 @@ msgid "{where}：K 线的单页上限不能小于 {detail}。取 K 线时每页�
 msgstr "{where}：K 线的单页上限不能小于 {detail}。取 K 线时每页要比上限少两根，留给上游闭区间窗口两头可能多给的各一根，上限太小一根也取不出来"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/cashflows.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.instrument.badKind"
 msgstr "{where}：kind 是 {list}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.badKind"
 msgstr "{where}：kind 是 fill 或 opening"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.badLayer"
 msgstr "{where}：layer 是 {list}"
 
@@ -2341,146 +2347,157 @@ msgid "{where}：limit_order 只在 single_page 时有意义。配了 paginator�
 msgstr "{where}：limit_order 只在 single_page 时有意义。配了 paginator，每页的条数由 page_size 定"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.badLiquidity"
 msgstr "{where}：liquidity 不合法"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/cashflows.ts
 msgid "ledger.cashflow.badNote"
 msgstr "{where}：note 要是字符串"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions/order-parse.ts
+msgid "ledger.order.badOcoGroupId"
+msgstr "{where}：ocoGroupId 要是不超过 {MAX_ID} 字的字符串"
 
 #: src/connections/sources/custom-sources.ts
 msgid "{where}：paginator 与 single_page 只能写一个。有 paginator 就翻到上游给完，single_page 是没法翻页时才声明的单页上限"
 msgstr "{where}：paginator 与 single_page 只能写一个。有 paginator 就翻到上游给完，single_page 是没法翻页时才声明的单页上限"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badParentId"
 msgstr "{where}：parentId 要是不超过 {MAX_ID} 字的字符串"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.strategy.badParentId"
 msgstr "{where}：parentId 要是字符串或 null"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.badPositionSide"
 msgstr "{where}：positionSide 不合法"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.tickSize"
 msgstr "{where}：price {price} 不是最小价位 {tickSize} 的整数倍"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.badPrice"
 msgstr "{where}：price 要是大于 0 的十进制字符串"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badPrices"
 msgstr "{where}：price、stopPrice、avgPrice、filledQty 是十进制字符串"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.badPricing"
 msgstr "{where}：pricing 要有 basis（open_auction、close_auction、last、limit）、raw（大于 0）与 slippageBps（不小于 0）"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.qtyStep"
 msgstr "{where}：qty {qty} 不是数量步长 {qtyStep} 的整数倍"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badQty"
 msgstr "{where}：qty 要大于 0"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.badQty"
 msgstr "{where}：qty 要是大于 0 的十进制字符串"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.instrument.badQtyStep"
 msgstr "{where}：qtyStep 是不小于 0 的十进制字符串（0 是不校验）"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.snapshot.badReason"
 msgstr "{where}：reason 是 {list}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badReduceOnly"
 msgstr "{where}：reduceOnly 是 true 或 false"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.badRulesHit"
 msgstr "{where}：rulesHit 要是不超过 {MAX_RULES} 条规则名的数组"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.parse.badSide"
 msgstr "{where}：side 是 buy 或 sell"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.snapshot.badSource"
 msgstr "{where}：source 是 {list}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badState"
 msgstr "{where}：state 不合法"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.strategy.missingFields"
 msgstr "{where}：strategyId、engine、fingerprint 要非空"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.instrument.badTickSize"
 msgstr "{where}：tickSize 是不小于 0 的十进制字符串（0 是不知道）"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/cashflows.ts
 msgid "ledger.cashflow.badTime"
 msgstr "{where}：time 是 UTC 毫秒"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.parse.badPastTime"
 msgstr "{where}：time 是 UTC 毫秒，不在未来"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.badTime"
 msgstr "{where}：time 是 UTC 毫秒时间戳"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badTriggerPxType"
 msgstr "{where}：triggerPxType 是 {list}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badType"
 msgstr "{where}：type 不合法"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.strategy.parentMismatch"
 msgstr "{where}：上一个版本不是同一个策略编号"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/cashflows.ts
+#: packages/ledger/src/actions/order-parse.ts
+#: packages/ledger/src/actions/provenance-intent.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.parse.notObject"
 msgstr "{where}：不是对象"
 
@@ -2521,12 +2538,12 @@ msgid "{where}：准入窗口的起止要是带时区的时间，终点晚于起
 msgstr "{where}：准入窗口的起止要是带时区的时间，终点晚于起点"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.unknownSpec"
 msgstr "{where}：台账里没有品种 {instrument} 的规格，先 instrument.upsert"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.unknownSpec"
 msgstr "{where}：台账里没有这个品种的规格，先 instrument.upsert"
 
@@ -2535,7 +2552,7 @@ msgid "{where}：品种怎么传给上游要写明（partition.param，或 url �
 msgstr "{where}：品种怎么传给上游要写明（partition.param，或 url 里写 {symbol}）"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.hedgeNeedsSide"
 msgstr "{where}：对冲账户的成交要写 positionSide（long 或 short）"
 
@@ -2544,27 +2561,27 @@ msgid "{where}：必须映射 {detail}"
 msgstr "{where}：必须映射 {detail}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.prov.intentIdDuplicate"
 msgstr "{where}：意图 id {id} 在这一批里重复"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.prov.intentIdUsed"
 msgstr "{where}：意图 id {id} 没用过才可新增"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.futureTime"
 msgstr "{where}：成交时间在未来"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.feeInvalid"
 msgstr "{where}：手续费不合法（amount 是十进制字符串，currency 非空）"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.workingByAdapter"
 msgstr "{where}：挂单（working、partial）只由适配器写，台账只记已经发生的事"
 
@@ -2573,7 +2590,7 @@ msgid "{where}：文件名要以 {detail} 结尾，和 format 对上"
 msgstr "{where}：文件名要以 {detail} 结尾，和 format 对上"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/cashflows.ts
 msgid "ledger.cashflow.futureTime"
 msgstr "{where}：时间在未来"
 
@@ -2586,12 +2603,12 @@ msgid "{where}：标准数据集里没有字段 {detail}"
 msgstr "{where}：标准数据集里没有字段 {detail}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.strategy.noParent"
 msgstr "{where}：没有上一个版本（{parentId}）"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.unknownIntent"
 msgstr "{where}：没有这条意图（{intentId}），先 intent.add"
 
@@ -2600,12 +2617,12 @@ msgid "{where}：没过一致性检查（{detail}）"
 msgstr "{where}：没过一致性检查（{detail}）"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.prov.versionRegistered"
 msgstr "{where}：策略版本 {id} 已经登记过（同一份代码加配置只有一个版本）"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.trade.noInstrument"
 msgstr "{where}：缺 instrument"
 
@@ -2626,17 +2643,17 @@ msgid "{where}：要配 paginator，或声明 single_page 的 max_records（上�
 msgstr "{where}：要配 paginator，或声明 single_page 的 max_records（上游单页上限）。两样都没有时只发一次请求，窗口里的记录比上游一页多就会被悄悄截断，返回的却像完整结果"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.instrument.notObject"
 msgstr "{where}：规格不是对象"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.instrument.missingFields"
 msgstr "{where}：规格要有 ref、base、quote"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/cashflows.ts
 msgid "ledger.cashflow.fundingNeedsInstrument"
 msgstr "{where}：资金费要写 instrument（台账里有的品种）"
 
@@ -3307,7 +3324,7 @@ msgid "ledger.backup.badSnapshot"
 msgstr "accountSnapshots 里有不合法的快照：{id}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.update.badActiveFrom"
 msgstr "activeFrom 要是时间"
 
@@ -3341,12 +3358,12 @@ msgid "Agent 不能下单：只能给出建议，由人确认后下"
 msgstr "Agent 不能下单：只能给出建议，由人确认后下"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.instrument.agentCannotChange"
 msgstr "Agent 不能改已有品种的规格（会改变历史盈亏）；请在界面上改"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.agentCannotChange"
 msgstr "Agent 不能改记账方法、仓位模式或归档；请在界面上改"
 
@@ -3356,7 +3373,7 @@ msgid "execution.actor.agentCannotPlace"
 msgstr "Agent 不能直接下单：提交待确认的订单，由人接受后才进 Gateway"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.batch.agentCannot"
 msgstr "Agent 不能确认、撤销批次"
 
@@ -3378,12 +3395,12 @@ msgid "Agent 只能给建议，或提交等你确认的操作，不能自己下�
 msgstr "Agent 只能给建议，或提交等你确认的操作，不能自己下单。"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.delete.agentCannot"
 msgstr "Agent 只能补录，不能删记录；请在界面上删"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.trade.agentCannotChange"
 msgstr "Agent 只能补录，不能改已有成交；请在界面上改"
 
@@ -3441,7 +3458,7 @@ msgid "Agent 连接"
 msgstr "Agent 连接"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.agentFieldsOnly"
 msgstr "agent、approvedBy、approvedAt 只属于 assistant_approved"
 
@@ -3576,37 +3593,37 @@ msgid "API key（可不填）"
 msgstr "API key（可不填）"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.arrivalBadPrices"
 msgstr "arrival 的 bid、ask、last、mark 是十进制字符串或 null，source 非空"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.arrivalQuotePair"
 msgstr "arrival 的买一卖一要么都有，要么都没有"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.arrivalBadPrice"
 msgstr "arrival 的价格要大于 0"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.arrivalNotObject"
 msgstr "arrival 要是对象或 null"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.arrivalBadDataTime"
 msgstr "arrival.dataTime 要是 UTC 毫秒，不晚于 arrival.time"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.arrivalBadTime"
 msgstr "arrival.time 要是 UTC 毫秒，不在未来"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.needsAgent"
 msgstr "assistant_approved 的意图要写是哪个助手提的（agent）"
 
@@ -3694,12 +3711,12 @@ msgid "BPS"
 msgstr "BPS"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.badBy"
 msgstr "by 是 {list}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.update.badCancelFailed"
 msgstr "cancelFailed 是不超过 500 字的原因"
 
@@ -3710,21 +3727,26 @@ msgstr "cashflows 里有不合法的流水：{id}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
+msgid "execution.invalid.badCloseOnTrigger"
+msgstr "closeOnTrigger 是 true 或 false"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
 msgid "execution.invalid.commentTooLong"
 msgstr "comment 不超过 {MAX_COMMENT} 字"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.update.commentTooLong"
 msgstr "comment 不超过 500 字"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.badCostMethod"
 msgstr "costMethod 是 fifo 或 average"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.badCounts"
 msgstr "counts 要有 ours、theirs、matched 三个非负整数"
 
@@ -3741,22 +3763,22 @@ msgid "dataModel 要是一个对象"
 msgstr "dataModel 要是一个对象"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.update.badDeferred"
 msgstr "deferred 是不超过 500 字的原因"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.tooManyDiffs"
 msgstr "diffs 要是不超过 {MAX_DIFFS} 条的数组"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.update.badEndedAt"
 msgstr "endedAt 是 UTC 毫秒或 null"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.strategy.noEngine"
 msgstr "engine 要非空"
 
@@ -3778,12 +3800,12 @@ msgid "market.segment.etf"
 msgstr "ETF"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.update.badExchangeOrderId"
 msgstr "exchangeOrderId 不合法"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.badExternal"
 msgstr "external 要有 provider 与 ref"
 
@@ -3796,12 +3818,12 @@ msgid "fills[{index}].{field} 要是 outputs 里 {kinds} 的那个输出的序�
 msgstr "fills[{index}].{field} 要是 outputs 里 {kinds} 的那个输出的序号"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.update.badFreed"
 msgstr "freed 是委托号的列表"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.badGaps"
 msgstr "gaps 要写没核全的原因和笔数，added 是非负整数"
 
@@ -4482,7 +4504,7 @@ msgid "service.trading.store.kvRead"
 msgstr "kv 读不出来：{detail}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.update.badLostStop"
 msgstr "lostStop 是不超过 500 字的原因"
 
@@ -4495,27 +4517,27 @@ msgid "MACD 策略 · MACD Strategy"
 msgstr "MACD 策略 · MACD Strategy"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-meta.ts
 msgid "ledger.margin.notObject"
 msgstr "margin 要是对象"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-meta.ts
 msgid "ledger.margin.noInstrument"
 msgstr "margin.instrument 要有品种"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-meta.ts
 msgid "ledger.margin.badLeverage"
 msgstr "margin.leverage 是 1 到 {MAX_LEVERAGE} 的整数"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-meta.ts
 msgid "ledger.margin.badMode"
 msgstr "margin.mode 是 {list}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.matchedTooMany"
 msgstr "matched 不能比任何一边的条数多"
 
@@ -4526,6 +4548,11 @@ msgstr "MCP 令牌"
 #: src/workspace/workspace-spec.ts
 msgid "name 要是 1 到 {MAX_NAME} 个字"
 msgstr "name 要是 1 到 {MAX_NAME} 个字"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.badOcoGroupId"
+msgstr "ocoGroupId 要是不超过 64 字的非空字符串"
 
 #: src/shell/connections/ProviderCards.tsx
 msgid "OKX 公开行情"
@@ -4716,27 +4743,27 @@ msgid "overlay 要是 true 或 false"
 msgstr "overlay 要是 true 或 false"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-meta.ts
 msgid "ledger.paper.badSetup"
 msgstr "paper 的市场、初始资金、费率不合法"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.strategy.tooManyParams"
 msgstr "params 最多 {MAX_PARAMS} 项"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.strategy.badParams"
 msgstr "params 的键不超过 {MAX_NAME} 字，值是不超过 {MAX_NOTE} 字的字符串"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.strategy.paramsNotObject"
 msgstr "params 要是键值对象"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.order.badParentPatch"
 msgstr "parentId 不合法，或这张订单已经有别的父单"
 
@@ -4745,7 +4772,7 @@ msgid "Passphrase 不对：这是你建 API 时自己设的口令，OKX 不显�
 msgstr "Passphrase 不对：这是你建 API 时自己设的口令，OKX 不显示，区分大小写。忘了就在 OKX 重建一把。"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.patchNotObject"
 msgstr "patch 要是对象"
 
@@ -4754,22 +4781,22 @@ msgid "Pine 脚本"
 msgstr "Pine 脚本"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.planBadPrices"
 msgstr "plan 的 entry、stop、target、initialRisk 是十进制字符串或 null"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.planNotObject"
 msgstr "plan 要是对象或 null"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.planBadRisk"
 msgstr "plan.initialRisk 要大于 0（缺就写 null，R 倍数显示不可计算）"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.planBadReason"
 msgstr "plan.reason 要是不超过 {MAX_NOTE} 字的字符串"
 
@@ -4779,7 +4806,7 @@ msgid "ledger.backup.badPlaybook"
 msgstr "playbooks 里有不合法的剧本"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.badPositionMode"
 msgstr "positionMode 是 netting 或 hedge"
 
@@ -4835,7 +4862,7 @@ msgid "execution.invalid.badQtyStep"
 msgstr "qty 要是大于 0、符合数量步长的十进制字符串"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.update.badQueue"
 msgstr "queue 要是正整数"
 
@@ -4850,62 +4877,62 @@ msgid "ledger.backup.reconcileInconsistent"
 msgstr "reconcileRuns 里的 {id}：{inconsistent}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-meta.ts
 msgid "ledger.replay.badSetup"
 msgstr "replay 的品种、佣金、初始资金不合法"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-meta.ts
 msgid "ledger.replay.badTimes"
 msgstr "replay 的起点、最后一刻要是时间"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-meta.ts
 msgid "ledger.replay.notObject"
 msgstr "replay 要是对象"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-meta.ts
 msgid "ledger.replay.badEndedAt"
 msgstr "replay.endedAt 要是时间或 null"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-meta.ts
 msgid "ledger.replay.badMatchedTo"
 msgstr "replay.matchedTo 要是品种到时间的表"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-meta.ts
 msgid "ledger.replay.badSlippage"
 msgstr "replay.slippageTicks 是 0 到 100 的整数"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.requestNotObject"
 msgstr "request 要是对象"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.requestBadPrices"
 msgstr "request.price、stopPrice 是十进制字符串或 null"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.requestBadQty"
 msgstr "request.qty 要大于 0"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.requestBadReduceOnly"
 msgstr "request.reduceOnly 要是布尔值"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.requestBadSide"
 msgstr "request.side 是 buy 或 sell"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.requestBadType"
 msgstr "request.type 不合法"
 
@@ -5010,27 +5037,27 @@ msgid "ST"
 msgstr "ST"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.update.badState"
 msgstr "state 不合法"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.badStatus"
 msgstr "status 是 {list}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.diffNeedsDiffs"
 msgstr "status 是 diff 要列出差异"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.okHasDiffs"
 msgstr "status 是 ok 就不该有差异"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.strategyNeedsId"
 msgstr "strategy 的意图要写策略编号（strategyId）"
 
@@ -5091,7 +5118,7 @@ msgstr "TDXCLI 本机行情快照"
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.badTif"
-msgstr "tif 是 GTC、IOC、FOK、post_only、at_open（次日开盘）或 at_close（今日收盘）"
+msgstr "tif 是 GTC、DAY、IOC、FOK、post_only、at_open（次日开盘）或 at_close（今日收盘）"
 
 #: src/ledger/csv.ts
 msgid "time_utc「{timeText}」不是 ISO 8601（以 Z 结尾的 UTC）"
@@ -5137,7 +5164,7 @@ msgid "ledger.backup.tradeNoPlaybook"
 msgstr "trades 里的成交 {id} 指着不存在的剧本"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.update.badTriggerPxType"
 msgstr "triggerPxType 是 {list} 或 null"
 
@@ -5184,28 +5211,33 @@ msgid "UTA 行情需另接数据源。"
 msgstr "UTA 行情需另接数据源。"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-meta.ts
 msgid "ledger.venue.bad"
 msgstr "venue 要有 link、linkAt、baselined、hedge、mismatch"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-meta.ts
 msgid "ledger.venue.badBalances"
 msgstr "venue.balances 要有 at、equityUsd、items（币种、权益、可用、冻结、折美元权益）"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.badVerdict"
 msgstr "verdict 是 {list}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.approvedNeedsAssistant"
 msgstr "verdict 是 approved 的意图要是 assistant_approved，并写批准人和时间"
 
 #: src/connections/connect/connection.ts
 msgid "vipdoc 路径"
 msgstr "vipdoc 路径"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.badWatchMode"
+msgstr "watchMode 是 last、mark 或 bid_ask"
 
 #: src/logging/log.ts
 msgid "Worker"
@@ -5249,7 +5281,7 @@ msgid "一个数"
 msgstr "一个数"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.tooManyMargins"
 msgstr "一个账户最多记 {MAX_MARGIN_SETTINGS} 个品种的保证金设置"
 
@@ -5322,12 +5354,12 @@ msgid "一棒一般 {0} 分"
 msgstr "一棒一般 {0} 分"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.cashflow.tooMany"
 msgstr "一次最多 {MAX_ROWS} 条"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.import.tooManyTrades"
 msgstr "一次最多 {MAX_ROWS} 笔"
 
@@ -6465,7 +6497,7 @@ msgid "交易复盘"
 msgstr "交易复盘"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.uiOnly"
 msgstr "交易复盘只能在界面上写、删"
 
@@ -6554,7 +6586,7 @@ msgid "交易所账户，不从文件导"
 msgstr "交易所账户，不从文件导"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.venueByAdapter"
 msgstr "交易所账户的通道状态与对账结果只由适配器记在模拟、实盘账户上"
 
@@ -7386,7 +7418,7 @@ msgid "execution.margin.insufficient"
 msgstr "保证金不够：这张单要多押 {need} {currency}，可用保证金只有 {available} {currency}（{mode} {leverage}x）"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.marginByAdapter"
 msgstr "保证金模式与杠杆只由适配器记在模拟盘、回放、实盘账户上"
 
@@ -7861,7 +7893,7 @@ msgid "全部恢复默认"
 msgstr "全部恢复默认"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.import.allDuplicate"
 msgstr "全部是重复的，没有新增"
 
@@ -8236,7 +8268,7 @@ msgid "最后封板"
 msgstr "最后封板"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.tooMany"
 msgstr "最多 {MAX_ACCOUNTS} 个账户"
 
@@ -8245,22 +8277,22 @@ msgid "最多 {MAX_PANES} 格，这份有 {panes} 格"
 msgstr "最多 {MAX_PANES} 格，这份有 {panes} 格"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.playbook.tooMany"
 msgstr "最多 {MAX_PLAYBOOKS} 个剧本"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.tooMany"
 msgstr "最多 {MAX_ROWS} 份复盘"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.prov.tooMany"
 msgstr "最多 {MAX_ROWS} 条{label}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.tag.tooMany"
 msgstr "最多 {MAX_TAGS} 个标签"
 
@@ -8974,7 +9006,7 @@ msgid "删掉它的登记：再连上来就是新的，只能读界面状态"
 msgstr "删掉它的登记：再连上来就是新的，只能读界面状态"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.deleteUiOnly"
 msgstr "删账户只能在界面上做"
 
@@ -8991,12 +9023,12 @@ msgid "删除 {0}"
 msgstr "删除 {0}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.delete.done"
 msgstr "删除 {length} 条"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.prov.deleted"
 msgstr "删除 {length} 条{label}"
 
@@ -9133,12 +9165,12 @@ msgid "前值"
 msgstr "前值"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.playbook.uiOnly"
 msgstr "剧本只能在界面上建、改、删"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.playbook.needsName"
 msgstr "剧本要有名字（1 到 64 个字）"
 
@@ -9259,7 +9291,7 @@ msgid "动作不合法"
 msgstr "动作不合法"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/dispatch.ts
 msgid "ledger.fail.badAction"
 msgstr "动作不合法"
 
@@ -10175,7 +10207,7 @@ msgid "service.okx.tradeNotLinear"
 msgstr "只能录正向的永续合约"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.batch.onlyRejectPending"
 msgstr "只能拒绝待确认的批次"
 
@@ -10184,7 +10216,7 @@ msgid "只能提交待确认的订单，人接受后才下单"
 msgstr "只能提交待确认的订单，人接受后才下单"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.batch.onlyUndoApplied"
 msgstr "只能撤销已应用的批次"
 
@@ -10480,7 +10512,7 @@ msgid "名字"
 msgstr "名字"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.badName"
 msgstr "名字 1 到 64 个字"
 
@@ -10775,7 +10807,7 @@ msgid "品种"
 msgstr "品种"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.where.instrument"
 msgstr "品种 {ref}"
 
@@ -10815,7 +10847,7 @@ msgid "品种笔记"
 msgstr "品种笔记"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.where.spec"
 msgstr "品种规格"
 
@@ -10937,7 +10969,7 @@ msgid "panel.replayTrading.title"
 msgstr "回放交易"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.replayByAdapter"
 msgstr "回放交易的设置只由适配器记在回放账户上"
 
@@ -10974,7 +11006,7 @@ msgid "service.trading.replayBehind"
 msgstr "回放的成交数据还没取到现在这一刻，这次操作没有执行：检查网络，稍后再试"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.replayBindByAdapter"
 msgstr "回放账户的绑定与进度只由适配器改"
 
@@ -11083,7 +11115,7 @@ msgid "hotkey.chart.type.area.name"
 msgstr "图型：面积"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.playbook.badIcon"
 msgstr "图标是一个表情符号"
 
@@ -11459,7 +11491,7 @@ msgid "备注"
 msgstr "备注"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.trade.badNote"
 msgstr "备注不超过 500 字，剧本 id 不超过 64 字"
 
@@ -11542,12 +11574,12 @@ msgid "复盘总结"
 msgstr "复盘总结"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.noteTooLong"
 msgstr "复盘笔记不超过 {MAX_REVIEW_NOTE} 字"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.needsTrip"
 msgstr "复盘要写明是哪一笔交易（id）和它的账户"
 
@@ -12046,7 +12078,7 @@ msgid "panel.objects.title"
 msgstr "对象树"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.prov.reconcileRuns"
 msgstr "对账记录"
 
@@ -12099,7 +12131,7 @@ msgid "导入前逐份预览；只新建，不覆盖已有的配置与 token。Z
 msgstr "导入前逐份预览；只新建，不覆盖已有的配置与 token。ZIP 最多 {MAX_SOURCES} 份、4 MiB"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.import.needsImportAccount"
 msgstr "导入只能进「导入」来源的账户"
 
@@ -12573,17 +12605,17 @@ msgid "巨潮资讯 · 个股公告"
 msgstr "巨潮资讯 · 个股公告"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.badDiffField"
 msgstr "差异的 {key} 要是字符串或 null"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.badDiffKind"
 msgstr "差异的 kind 是 {list}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.badDiffDetail"
 msgstr "差异里的成交、币种或原因不合法"
 
@@ -12639,7 +12671,7 @@ msgid "已再涨停"
 msgstr "已再涨停"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.written"
 msgstr "已写复盘"
 
@@ -12649,22 +12681,22 @@ msgid "已删「{0}」"
 msgstr "已删「{0}」"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.playbook.deleted"
 msgstr "已删剧本「{name}」，{trades} 笔成交、{reviews} 份复盘不再属于任何剧本"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.deleted"
 msgstr "已删复盘"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.tag.deleted"
 msgstr "已删标签「{name}」，{reviews} 份复盘不再带它"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.deleted"
 msgstr "已删账户「{name}」"
 
@@ -12832,17 +12864,17 @@ msgid "已平仓交易"
 msgstr "已平仓交易"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.playbook.created"
 msgstr "已建剧本「{name}」"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.tag.created"
 msgstr "已建标签「{name}」"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.created"
 msgstr "已建账户「{name}」"
 
@@ -12891,7 +12923,7 @@ msgid "已成交"
 msgstr "已成交"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.order.overfilled"
 msgstr "已成交量不能大于订单量"
 
@@ -12911,7 +12943,7 @@ msgid "已把「{0}」套到图上"
 msgstr "已把「{0}」套到图上"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.batch.rejected"
 msgstr "已拒绝"
 
@@ -12925,7 +12957,7 @@ msgid "已掉下"
 msgstr "已掉下"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.batch.accepted"
 msgstr "已接受 {added} 条"
 
@@ -12953,7 +12985,7 @@ msgid "已撤回这一批"
 msgstr "已撤回这一批"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.batch.undone"
 msgstr "已撤销"
 
@@ -12972,7 +13004,7 @@ msgid "已改"
 msgstr "已改"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.playbook.updated"
 msgstr "已改剧本「{name}」"
 
@@ -12986,12 +13018,12 @@ msgid "已改名为「{name}」"
 msgstr "已改名为「{name}」"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.updated"
 msgstr "已改复盘"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.tag.updated"
 msgstr "已改标签「{name}」"
 
@@ -13073,7 +13105,7 @@ msgid "service.engine.busy"
 msgstr "已经有一个策略引擎在跑：先断开它"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.playbook.nameTaken"
 msgstr "已经有叫「{name}」的剧本"
 
@@ -13082,7 +13114,7 @@ msgid "已经有叫「{name}」的工具"
 msgstr "已经有叫「{name}」的工具"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.tag.nameTaken"
 msgstr "已经有叫「{name}」的标签"
 
@@ -13091,7 +13123,7 @@ msgid "已经有叫「{name}」的模板"
 msgstr "已经有叫「{name}」的模板"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.hasTrades"
 msgstr "已经有成交的账户不能改仓位模式"
 
@@ -13314,6 +13346,11 @@ msgstr "市价买"
 #: packages/service/src/exchanges/okx/trade/venue.ts
 msgid "service.okx.trade.waitMarketFill"
 msgstr "市价入场单还没收到最终回报，本次未改动止盈止损。请先核对成交和保护单状态。"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.dayNeedsResting"
+msgstr "市价单不能选 DAY 有效期"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -14099,7 +14136,7 @@ msgid "待确认 {waiting}"
 msgstr "待确认 {waiting}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/helpers.ts
 msgid "ledger.batch.pendingPrefix"
 msgstr "待确认："
 
@@ -14141,7 +14178,7 @@ msgid "hotkey.app.shortcuts.name"
 msgstr "快捷键列表"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.prov.snapshot"
 msgstr "快照"
 
@@ -14362,7 +14399,8 @@ msgid "想再看一遍：菜单 › 帮助 › 工作区教程。"
 msgstr "想再看一遍：菜单 › 帮助 › 工作区教程。"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.prov.intents"
 msgstr "意图"
 
@@ -14413,7 +14451,7 @@ msgid "成交后持仓"
 msgstr "成交后持仓"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.trade.accountMissing"
 msgstr "成交所属的账户不存在"
 
@@ -14575,7 +14613,7 @@ msgid "ledger.source.manual"
 msgstr "手工"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.manualNoExternal"
 msgstr "手工账户不带 external"
 
@@ -14794,7 +14832,7 @@ msgid "扩展配色"
 msgstr "扩展配色"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.approvalPair"
 msgstr "批准人和批准时间要么都写，要么都不写"
 
@@ -15900,7 +15938,7 @@ msgid "改图层 {id}"
 msgstr "改图层 {id}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.trade.wouldDuplicate"
 msgstr "改完会和另一笔成交重复"
 
@@ -15919,7 +15957,7 @@ msgid "改自选与提醒"
 msgstr "改自选与提醒"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.order.updateByAdapter"
 msgstr "改订单只由适配器做（挂单的状态是场所的状态）"
 
@@ -16943,17 +16981,18 @@ msgid "更多"
 msgstr "更多"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.order.updated"
 msgstr "更新 {size} 张订单"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.prov.updated"
 msgstr "更新 {size} 条{label}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.update.needsIdAndPatch"
 msgstr "更新要有 id 与 patch"
 
@@ -17022,7 +17061,7 @@ msgid "有新版 {version}"
 msgstr "有新版 {version}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.gapsNeedIncomplete"
 msgstr "有没核全的原因时 status 是 incomplete"
 
@@ -17777,7 +17816,7 @@ msgid "来源：{label}"
 msgstr "来源：{label}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.badSource"
 msgstr "来源是 {list}"
 
@@ -18031,7 +18070,7 @@ msgid "标签"
 msgstr "标签"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.tag.uiOnly"
 msgstr "标签（错误类型）只能在界面上建、改、删"
 
@@ -18044,12 +18083,12 @@ msgid "标签已满，关掉一个再打开"
 msgstr "标签已满，关掉一个再打开"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.tag.badGroup"
 msgstr "标签的组是 {list}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.tag.needsName"
 msgstr "标签要有名字（1 到 64 个字）"
 
@@ -18362,7 +18401,7 @@ msgid "模拟 EMA"
 msgstr "模拟 EMA"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.adapterCreates"
 msgstr "模拟、回放、实盘的账户只由适配器创建"
 
@@ -18413,7 +18452,7 @@ msgid "模拟盘 {account}：撤销委托 {order}"
 msgstr "模拟盘 {account}：撤销委托 {order}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.reset"
 msgstr "模拟盘「{name}」已重置"
 
@@ -18426,7 +18465,7 @@ msgid "模拟盘持仓已变化或不存在，请重新查询"
 msgstr "模拟盘持仓已变化或不存在，请重新查询"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.paperByAdapter"
 msgstr "模拟盘的设置只由适配器记在模拟盘账户上"
 
@@ -18445,7 +18484,7 @@ msgid "模拟盘账户名"
 msgstr "模拟盘账户名"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.resetByAdapter"
 msgstr "模拟盘重置只由适配器做"
 
@@ -19496,7 +19535,7 @@ msgid "没有待确认的东西。"
 msgstr "没有待确认的东西。"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.import.noTrades"
 msgstr "没有成交"
 
@@ -19520,17 +19559,18 @@ msgid "没有找到本机服务：请用桌面版打开 KATANA"
 msgstr "没有找到本机服务：请用桌面版打开 KATANA"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.delete.noneSpecified"
 msgstr "没有指定要删的记录"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.order.noneToUpdate"
 msgstr "没有指定要改的订单"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.prov.noneToUpdate"
 msgstr "没有指定要改的记录"
 
@@ -19659,7 +19699,8 @@ msgid "execution.invalid.noProtection"
 msgstr "没有要设置的止盈止损"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.fail.noRecords"
 msgstr "没有记录"
 
@@ -19685,17 +19726,18 @@ msgid "没有这个 Agent"
 msgstr "没有这个 Agent"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.playbook.notFound"
 msgstr "没有这个剧本"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.noPlaybook"
 msgstr "没有这个剧本；先 playbook.create"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/dispatch.ts
 msgid "ledger.fail.unknownAction"
 msgstr "没有这个动作：{type}"
 
@@ -19708,7 +19750,7 @@ msgid "没有这个工作区"
 msgstr "没有这个工作区"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.batch.notFound"
 msgstr "没有这个批次"
 
@@ -19717,12 +19759,12 @@ msgid "没有这个数据源"
 msgstr "没有这个数据源"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.tag.notFound"
 msgstr "没有这个标签"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.noTag"
 msgstr "没有这个标签；先 tag.create"
 
@@ -19735,7 +19777,7 @@ msgid "没有这个永续"
 msgstr "没有这个永续"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.unknownVersion"
 msgstr "没有这个策略版本（{strategyVersionId}），先 strategyVersion.add"
 
@@ -19750,7 +19792,10 @@ msgid "execution.account.notFound"
 msgstr "没有这个账户"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
+#: packages/ledger/src/actions/orders.ts
+#: packages/ledger/src/actions/provenance-crud.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.fail.noAccount"
 msgstr "没有这个账户"
 
@@ -19775,7 +19820,7 @@ msgid "没有这些面板种类：{0}"
 msgstr "没有这些面板种类：{0}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.notFound"
 msgstr "没有这份复盘"
 
@@ -19811,12 +19856,12 @@ msgid "service.okx.trade.noOrder"
 msgstr "没有这张订单"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.order.notFound"
 msgstr "没有这张订单：{id}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.prov.notFound"
 msgstr "没有这条{label}：{id}"
 
@@ -19836,7 +19881,7 @@ msgid "没有这条待确认"
 msgstr "没有这条待确认"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.delete.notFound"
 msgstr "没有这条记录：{id}"
 
@@ -19845,7 +19890,7 @@ msgid "没有这种面板"
 msgstr "没有这种面板"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.trade.notFound"
 msgstr "没有这笔成交"
 
@@ -21952,12 +21997,13 @@ msgid "第 {0} 页"
 msgstr "第 {0} 页"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.where.recordNo"
 msgstr "第 {n} 条"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/trades.ts
 msgid "ledger.where.tradeNo"
 msgstr "第 {n} 笔"
 
@@ -22016,17 +22062,17 @@ msgid "策略报了 {errors} 个错误"
 msgstr "策略报了 {errors} 个错误"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.prov.strategyVersions"
 msgstr "策略版本"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.versionMismatch"
 msgstr "策略版本不属于这个策略编号"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.intent.strategyOnly"
 msgstr "策略编号和版本只属于 strategy 的意图（人工单明写没有策略）"
 
@@ -23535,6 +23581,11 @@ msgid "触发一次就停"
 msgstr "触发一次就停"
 
 #. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.closeOnTriggerNeedsResting"
+msgstr "触发即平仓（closeOnTrigger）只能用于限价单或条件单，不能用于市价单"
+
+#. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
 msgid "alerts.draft.badRepeat"
 msgstr "触发只能是一次、每次或每分钟"
@@ -23578,7 +23629,7 @@ msgid "订单"
 msgstr "订单"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.order.alreadyEnded"
 msgstr "订单 {id} 已结束（{state}），不能再改"
 
@@ -23587,7 +23638,7 @@ msgid "订单号"
 msgstr "订单号"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
 msgid "ledger.order.accountMissing"
 msgstr "订单所属的账户不存在"
 
@@ -23685,7 +23736,8 @@ msgid "记录型 {0}（本地文件）"
 msgstr "记录型 {0}（本地文件）"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/orders.ts
+#: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.delete.accountMissing"
 msgstr "记录所属的账户不存在"
 
@@ -23847,7 +23899,7 @@ msgid "说明"
 msgstr "说明"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.fail.descriptionTooLong"
 msgstr "说明不超过 500 字"
 
@@ -24097,7 +24149,7 @@ msgid "账户、持仓和订单只读，不可下单。行情需另接数据源�
 msgstr "账户、持仓和订单只读，不可下单。行情需另接数据源，可单独配置 Alpaca。"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/helpers.ts
 msgid "ledger.account.sourceRejectsWrite"
 msgstr "账户「{name}」（{source}）不接受这个来源的写入"
 
@@ -24107,7 +24159,7 @@ msgid "execution.venue.wrongVenue"
 msgstr "账户「{name}」（{source}）只能用 {id} 场所，不能用 {venue}"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/helpers.ts
 msgid "ledger.account.adapterOnly"
 msgstr "账户「{name}」（{source}）的记录只由适配器写入，不能手工改"
 
@@ -24127,7 +24179,7 @@ msgid "execution.account.archived"
 msgstr "账户「{name}」已归档"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/helpers.ts
 msgid "ledger.account.archived"
 msgstr "账户「{name}」已归档"
 
@@ -24167,7 +24219,7 @@ msgid "账户名"
 msgstr "账户名"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/provenance-intent.ts
 msgid "ledger.prov.accountSnapshots"
 msgstr "账户快照"
 
@@ -24195,7 +24247,7 @@ msgid "service.okx.positionModeProblem"
 msgstr "账户的持仓模式是「{mode}」，KATANA 只认净仓位（net_mode）和双向持仓（long_short_mode）；不认得的模式不敢下单，本程序也不会替你改"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.needsNameAndCurrency"
 msgstr "账户要有名字（1 到 64 个字）和币种"
 
@@ -24232,7 +24284,7 @@ msgid "service.okx.notOpened"
 msgstr "账户通道还没打开：在连接列表里点「连接」"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.hasRecords"
 msgstr "账户里还有记录；确认连记录一起删，要带 withRecords: true"
 
@@ -25437,7 +25489,7 @@ msgid "execution.paper.notPaper"
 msgstr "这不是模拟盘账户"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.notPaper"
 msgstr "这不是模拟盘账户，不能重置"
 
@@ -25541,7 +25593,7 @@ msgid "这个扩展带代码部件：它能读到的数据，浏览器无法完�
 msgstr "这个扩展带代码部件：它能读到的数据，浏览器无法完全阻止它传出去，装之前要信得过作者。"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.batch.notPending"
 msgstr "这个批次不在待确认"
 
@@ -25668,7 +25720,7 @@ msgid "execution.protection.hedge"
 msgstr "这个账户是双向持仓，已有持仓的止盈止损暂时设不了；可以随开仓单一起带"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.noReplaySettings"
 msgstr "这个账户没有回放交易的设置"
 
@@ -26161,12 +26213,12 @@ msgid "这种面板没有指标"
 msgstr "这种面板没有指标"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.wrongAccount"
 msgstr "这笔交易不属于这个账户"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.where.thisTrade"
 msgstr "这笔成交"
 
@@ -26492,7 +26544,7 @@ msgid "退潮"
 msgstr "退潮"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.adapterNoManual"
 msgstr "适配器不创建手工、导入账户"
 
@@ -27075,12 +27127,12 @@ msgid "错误数"
 msgstr "错误数"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.tooManyTags"
 msgstr "错误类型最多挂 {MAX_REVIEW_TAGS} 个"
 
 #. js-lingui-explicit-id
-#: packages/ledger/src/actions.ts
+#: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.review.duplicateTags"
 msgstr "错误类型有重复"
 

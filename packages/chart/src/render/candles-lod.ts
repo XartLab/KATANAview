@@ -68,14 +68,15 @@ export function drawCandlesLod(
             : colors.downWick)
       const a = frame.price.yOf(high) * dpr
       const b = frame.price.yOf(low) * dpr
-      const top = Math.round(Math.min(a, b))
+      const rawTop = Math.min(a, b)
+      const top = Math.round(rawTop)
       const bottom = Math.round(Math.max(a, b))
       const center = wick % 2 === 1 ? column + 0.5 : column
       const x = detail === 'columns' ? cell * wick : center - wick / 2
       // 整列就是一根一字：画成至少 3 个 CSS 像素高的横条，缩得再窄也看得出（影线只有 1 像素高会被当成一个点）。
       const flatBox = first === last && flat !== null
       const height = flatBox ? flatBarHeight(dpr) : Math.max(1, bottom - top)
-      const box = { x, y: flatBox ? Math.round(top - height / 2) : top, width: wick, height }
+      const box = { x, y: flatBox ? Math.round(rawTop - height / 2) : top, width: wick, height }
       const list = lines.get(color)
       if (list) list.push(box)
       else lines.set(color, [box])
