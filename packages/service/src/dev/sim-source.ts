@@ -67,6 +67,8 @@ import { isSimCnKeyNews, querySimCnKeyNews, simCnKeyNewsSpecs } from './sim-asha
 import { isSimCnEmotion, querySimCnEmotion, simCnEmotionSpecs, withSimEmotion } from './sim-ashare-emotion.ts'
 import { hasNativeEngine } from '@katanaview/data-engine'
 import { createAshareUniverse, type AshareUniverse } from './sim-ashare-universe.ts'
+import { minuteSignalSpecs } from '../exchanges/ashare/minute-signals.ts'
+import { SIM_MINUTE_ORIGIN, withSimMinuteSignals } from './sim-ashare-minute.ts'
 import { isSimCnTurnover, querySimCnTurnover, simCnTurnoverSpecs } from './sim-ashare-turnover.ts'
 import { isSimCnSeals, querySimCnSeals, simCnSealsSpecs } from './sim-ashare-seals.ts'
 import { isSimCnEvents, querySimCnEvents, simCnEventsSpecs } from './sim-ashare-events.ts'
@@ -148,6 +150,7 @@ export function simSourceInfo({ barsOnly = false }: { barsOnly?: boolean } = {})
       ...simCnSealsSpecs(),
       ...simCnEventsSpecs(),
       ...simCnAuctionBaseSpecs(),
+      ...minuteSignalSpecs(SIM_MINUTE_ORIGIN),
     ],
   }
 }
@@ -208,7 +211,7 @@ export function simAdapter({
 } = {}): SourceAdapter {
   const info = simSourceInfo({ barsOnly })
   const source = universe
-  return {
+  return withSimMinuteSignals(fault, {
     info: () => info,
     open: (clock) => ({
       feed: (() => {
@@ -306,7 +309,7 @@ export function simAdapter({
                           : querySimDataset(clock, dataset, params)
       },
     }),
-  }
+  })
 }
 
 /** 模拟行情里没有的 A 股报 not_found（没有模拟全市场时，模拟的 A 股只有几只）。 */

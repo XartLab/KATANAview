@@ -104,6 +104,8 @@ export const VIEW_SHAPES: Readonly<Record<string, readonly DatasetShape[] | NotR
   AuctionDesk: ['table'],
   // 竞价评分（#2762）：竞价榜与基准两张表一起打分，同上不进「换个画法」的候选。
   AuctionScore: ['table'],
+  // 分钟信号（#3043）：只认 cn.minuteFeatures 的列，回放由件自己取，同上不进「换个画法」的候选。
+  MinuteSignals: ['series'],
 }
 
 /** 能画这种形状的组件，目录里的顺序。 */
