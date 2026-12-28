@@ -885,7 +885,7 @@ msgstr "first reached the limit at {0}, then reopened"
 msgid "{0}，{1} 分，{2}"
 msgstr "{0}, {1} points, {2}"
 
-#. placeholder {0}: sub(reason)
+#. placeholder {0}: sub(named)
 #: src/analysis/functions.ts
 msgid "{0}，{seconds} 秒后重试"
 msgstr "{0}, retry in {seconds} s"
@@ -918,8 +918,11 @@ msgstr "{0}: "
 
 #. placeholder {0}: channelName(id)
 #. placeholder {0}: grant.name
+#. placeholder {0}: sub(datasetNameMessage(dataset, spec.name))
 #. placeholder {1}: channels[id].text
 #. placeholder {1}: info.name
+#. placeholder {1}: sub(reason)
+#: src/analysis/functions.ts
 #: src/shell/agents/AgentRow.tsx
 #: src/shell/connections/ConnectionRow.tsx
 msgid "{0}：{1}"

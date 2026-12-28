@@ -26,7 +26,7 @@ import { i18n } from '../i18n/i18n'
 import { serverProblem, type Problem, renderProblem } from '../i18n/problem'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { headlineSegments } from './headline'
+import { headlineSegments, sentenceReasons } from './headline'
 import { HeadlineView } from './views/HeadlineView'
 const shown = (problem: Parameters<typeof renderProblem>[0]) => renderProblem(problem, i18n)
 
@@ -436,7 +436,9 @@ describe('query：按数据集取表（#442）', () => {
       await new Promise((resolve) => setTimeout(resolve, 0))
       const value = peekValue(out as Signal<QueryResult | Unavailable>)
       abort.abort()
-      return isUnavailable(value) ? { ...value.unavailable.values, absent: value.absent } : value.rows.length
+      // 原因前面带表名（#2869）：说哪天的那句在第二个占位里。
+      const why = isUnavailable(value) ? (value.unavailable.values?.[1] as Problem) : null
+      return isUnavailable(value) ? { ...why?.values, absent: value.absent } : value.rows.length
     }
     expect(await answerOf('2026-12-08')).toEqual({ have: '2026-12-25', day: '2026-12-08', absent: true })
     expect(await answerOf('2026-12-08', { date: '2026-12-07' })).toMatchObject({ day: '2026-12-07', absent: true })
@@ -482,7 +484,9 @@ describe('query：按数据集取表（#442）', () => {
     )
     const out = run<{ unavailable: Problem }>(byName(fns, 'query'), { dataset: spec.id })
     await settle()
-    expect(shown(peekValue(out as Signal<{ unavailable: Problem }>).unavailable)).toBe('2026-10-10 不是交易日')
+    expect(shown(peekValue(out as Signal<{ unavailable: Problem }>).unavailable)).toBe(
+      'Simulated movers：2026-10-10 不是交易日',
+    )
   })
 
   it('取不到：值里是原因（带重试的秒数）和字段说明，不是空表', async () => {
@@ -495,7 +499,7 @@ describe('query：按数据集取表（#442）', () => {
     }>
     await settle()
     expect(shown(peekValue(out).unavailable)).toBe(
-      `上游格式变了，${spec.refresh.kind === 'interval' ? spec.refresh.seconds : 0} 秒后重试`,
+      `${spec.name}：上游格式变了，${spec.refresh.kind === 'interval' ? spec.refresh.seconds : 0} 秒后重试`,
     )
     expect(peekValue(out).fields).toHaveLength(spec.fields.length)
   })
@@ -582,7 +586,8 @@ describe('query：按数据集取表（#442）', () => {
       await vi.advanceTimersByTimeAsync(5000)
       const stale = peekValue(out as Signal<QueryResult>)
       expect(stale.rows).toEqual(good.rows)
-      expect(asSource(stale.stale)).toEqual({ at: NOW, reason: '上游格式变了，5 秒后重试' })
+      // 停住的说明也带表名（#2869）：服务报的名字不在内置名单里，原样用。
+      expect(asSource(stale.stale)).toEqual({ at: NOW, reason: `${spec.name}：上游格式变了，5 秒后重试` })
 
       failing = false
       await vi.advanceTimersByTimeAsync(5000)
@@ -622,6 +627,45 @@ describe('query：按数据集取表（#442）', () => {
       expect(html.replace(/<[^>]*>/g, '').match(/秒后重试/g)).toHaveLength(1)
       expect(html).toContain(`上游超时，${seconds} 秒后重试`)
       abort.abort()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('一句话里的数取自两张表、两张都取不到：原因各带各的表名，同一张表只写一次（#2869）', async () => {
+    vi.useFakeTimers()
+    try {
+      // 两张内置的 A 股表：界面名走内置名单（市场宽度、市场情绪），不用服务报的英文名。
+      const failing: Record<string, string> = { 'cn.breadth': '连接已断开', 'cn.sentiment': '上游超时' }
+      const fns = createFunctions({
+        source: () => null,
+        link: () => {},
+        dataset: (id) =>
+          id in failing
+            ? {
+                source: 'service:sim',
+                spec: { ...spec, id, name: `reported ${id}`, refresh: { kind: 'interval', seconds: 5 } },
+                query: () => Promise.reject(new WireError('source_error', 'x', { code: 'timeout', text: failing[id] })),
+              }
+            : null,
+      })
+      const breadth = run<unknown>(byName(fns, 'query'), { dataset: 'cn.breadth' }) as Signal<unknown>
+      const sentiment = run<unknown>(byName(fns, 'query'), { dataset: 'cn.sentiment' }) as Signal<unknown>
+      await vi.advanceTimersByTimeAsync(0)
+      const value = (table: Signal<unknown>) =>
+        peekValue(run<unknown>(byName(fns, 'field'), { table: peekValue(table), column: 'a' }) as Signal<unknown>)
+      // 「涨 · 跌 · 情绪」那样：前两个数取自市场宽度，第三个取自市场情绪。
+      const segments = headlineSegments([
+        { value: value(breadth), format: 'number' },
+        ' / ',
+        { value: value(breadth), format: 'number' },
+        ' / ',
+        { value: value(sentiment), format: 'number' },
+      ])
+      expect(sentenceReasons(segments)).toEqual(['市场宽度：连接已断开，5 秒后重试', '市场情绪：上游超时，5 秒后重试'])
+      const text = renderToStaticMarkup(createElement(HeadlineView, { segments })).replace(/<[^>]*>/g, '')
+      expect(text.match(/市场宽度：/g)).toHaveLength(1)
+      expect(text.match(/市场情绪：/g)).toHaveLength(1)
     } finally {
       vi.useRealTimers()
     }
@@ -688,7 +732,7 @@ describe('query：按数据集取表（#442）', () => {
     run(byName(fns, 'query'), { dataset: 'cn.limitUp' })
     await settle()
     expect(log.entries().map((entry) => shown((entry.value as { unavailable: Problem }).unavailable))).toEqual([
-      '2026-10-10 不是交易日',
+      `${spec.name}：2026-10-10 不是交易日`,
       '没有连接提供数据集 cn.limitUp',
     ])
   })
