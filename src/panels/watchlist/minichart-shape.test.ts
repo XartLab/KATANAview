@@ -2,7 +2,7 @@
 // 自选小图的几何（#2978）：午休不画空段、末点相对昨收着色、涨跌停对称轴贴边、竞价窄栏、日 K 的方向与排位。
 import type { Bar } from '@katanaview/market/datafeed'
 import { describe, expect, it } from 'vite-plus/test'
-import { candleShape, freshness, intradayShape, sessionBase, sessionDayState } from './minichart-shape'
+import { candleShape, freshness, intradayShape, sessionDayState } from './minichart-shape'
 
 const at = (clock: string) => Date.parse(`2026-10-27T${clock}:00+08:00`)
 const bar = (clock: string, close: number, volume = 100): Bar => ({
@@ -86,10 +86,13 @@ describe('日 K 小图的几何', () => {
     volume: 1,
   })
 
-  it('方向：收高于开是涨；一字板按前一根收盘定；最新的在右边，不够根数时靠右排', () => {
+  it('方向：收高于开是涨；一字板只有给了官方昨收才定方向；最新的在右边，不够根数时靠右排', () => {
     const bars = [daily(10, 10.5, 0), daily(10.5, 10.2, 1), daily(10.6, 10.6, 2)]
     const shape = candleShape(bars, 20, 200, 30)!
-    expect(shape.candles.map((item) => item.tone)).toEqual(['up', 'down', 'up'])
+    expect(shape.candles.map((item) => item.tone)).toEqual(['up', 'down', 'flat'])
+    expect(shape.candles.map((item) => item.change)).toEqual([null, null, null])
+    const official = candleShape(bars, 20, 200, 30, 10.2)!.candles[2]
+    expect([official.tone, official.change! > 0]).toEqual(['up', true])
     // 一格 10 像素：实体 9、间距 1，影线在实体正中那一列；三根靠右排在 170–200。
     expect(shape.rects.map((rect) => [rect.left, rect.bodyWidth, rect.x])).toEqual([
       [170, 9, 174.5],
@@ -134,42 +137,15 @@ describe('画哪一天', () => {
   })
 })
 
-describe('分时小图的昨收与数据新旧', () => {
+describe('分时小图没有官方昨收与数据新旧', () => {
   const at = (text: string) => Date.parse(`${text}+08:00`)
-  const bar = (text: string, close: number) => ({
-    time: at(text),
-    open: close,
-    high: close,
-    low: close,
-    close,
-    volume: 1,
-  })
-  const bars = [bar('2026-10-26T15:00:00', 20), bar('2026-10-27T09:31:00', 10)]
-  const session = { day: '2026-10-27', bars: bars.slice(1), previousClose: 20 }
-  const base = (isToday: boolean, prevClose: number | null, exDays: string[] | null) =>
-    sessionBase({ bars, session, isToday, prevClose, exDays })
+  const bars = [{ time: at('2026-10-27T09:31:00'), open: 10, high: 10, low: 10, close: 10, volume: 1 }]
 
-  it('今天用行情给的昨收', () => {
-    expect(base(true, 10.1, null)).toEqual({ base: 10.1, exRights: null })
-  })
-  it('没有交易所昨收时，只有确认没除权才用前一天最后一根收盘', () => {
-    expect(base(false, 10.1, [])).toEqual({ base: 20, exRights: null })
-    expect(base(true, null, ['2026-10-01'])).toEqual({ base: 20, exRights: null })
-    expect(base(false, 10.1, ['2026-10-27'])).toEqual({ base: null, exRights: 'yes' })
-    expect(base(true, null, null)).toEqual({ base: null, exRights: 'unknown' })
-  })
   it('没有昨收时只画价格线：没有基线、涨跌停带，颜色取平', () => {
-    const shape = intradayShape({
-      bars: session.bars,
-      base: null,
-      band: null,
-      mode: 'auto',
-      auction: true,
-      width: 100,
-      height: 30,
-    })!
+    const shape = intradayShape({ bars, base: null, band: null, mode: 'limit', auction: true, width: 100, height: 30 })!
     expect(shape.price).not.toBe('')
     expect(shape.baseY).toBeNull()
+    expect(shape.band).toBeNull()
     expect(shape.tone).toBe('flat')
     expect(shape.auction!.tone).toBe('flat')
   })

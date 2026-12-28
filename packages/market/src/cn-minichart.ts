@@ -55,8 +55,8 @@ export function mergeBars(base: readonly Bar[], patch: readonly Bar[], keep?: nu
   return keep !== undefined && merged.length > keep ? merged.slice(merged.length - keep) : merged
 }
 
-/** 一天的分时：那天的柱（含 09:30 之前开盘集合竞价的点）、前一个交易日最后一根的收盘（取到的柱里有才有）。 */
-export type CnSession = { day: string; bars: Bar[]; previousClose: number | null }
+/** 一天的分时：那天的柱（含 09:30 之前开盘集合竞价的点）。 */
+export type CnSession = { day: string; bars: Bar[] }
 
 /** 取到的分钟柱里最近的一天；没有柱是 null。 */
 export function cnLatestSession(bars: readonly Bar[]): CnSession | null {
@@ -64,7 +64,7 @@ export function cnLatestSession(bars: readonly Bar[]): CnSession | null {
   const day = cnDay(bars[bars.length - 1].time)
   let first = bars.length
   while (first > 0 && cnDay(bars[first - 1].time) === day) first -= 1
-  return { day, bars: bars.slice(first), previousClose: first > 0 ? bars[first - 1].close : null }
+  return { day, bars: bars.slice(first) }
 }
 
 /**
@@ -158,25 +158,24 @@ export function nearestIndex(xs: readonly number[], x: number): number {
   return lo > 0 && x - xs[lo - 1] <= xs[lo] - x ? lo - 1 : lo
 }
 
-/** 日 K 小图的一根：方向（开收相等的一字板按前一根收盘定，TSP MiniCandlestick 的规则）与相对前一根收盘的涨跌幅（%）。 */
+/** 日 K 小图的一根：方向与相对官方昨收的涨跌幅（%）；没有官方昨收的是 null。 */
 export type CnCandle = { bar: Bar; tone: 'up' | 'down' | 'flat'; change: number | null }
 
-/** 最近 count 根日 K；bars 多给一根（count + 1）时第一根也有前收。 */
-export function cnCandles(bars: readonly Bar[], count: number): CnCandle[] {
-  const start = Math.max(0, bars.length - count)
-  const out: CnCandle[] = []
-  for (let i = start; i < bars.length; i += 1) {
-    const bar = bars[i]
-    const prev = i > 0 ? bars[i - 1].close : null
+/**
+ * 最近 count 根日 K。柱不复权，前一根收盘可能差一次除权，不拿来算涨跌：方向只看开收。
+ * prevClose 是行情给的最后一根那天的官方昨收（最后一根是今天时才给）：最后一根用它算涨跌、定一字板的方向。
+ */
+export function cnCandles(bars: readonly Bar[], count: number, prevClose: number | null = null): CnCandle[] {
+  return bars.slice(Math.max(0, bars.length - count)).map((bar, i, shown) => {
+    const prev = i === shown.length - 1 && prevClose !== null && prevClose > 0 ? prevClose : null
     const tone =
       bar.close > bar.open
         ? 'up'
         : bar.close < bar.open
           ? 'down'
-          : prev !== null && prev > 0
+          : prev !== null
             ? toneAgainst(bar.close, prev)
             : 'flat'
-    out.push({ bar, tone, change: prev !== null && prev > 0 ? ((bar.close - prev) / prev) * 100 : null })
-  }
-  return out
+    return { bar, tone, change: prev !== null ? ((bar.close - prev) / prev) * 100 : null }
+  })
 }

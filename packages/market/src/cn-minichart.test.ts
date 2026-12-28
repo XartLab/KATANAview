@@ -35,12 +35,10 @@ describe('小图纯计算的金样例（Python 参考实现跑出）', () => {
     expect(kept.map((bar) => [bar.time, bar.close])).toEqual(vectors.merge.expectedKeep200)
   })
 
-  it('最近一天：取最后一天的柱，前一天最后一根的收盘当前收；停牌半天的只到停牌那一刻', () => {
+  it('最近一天：取最后一天的柱，停牌半天的只到停牌那一刻', () => {
     for (const item of [vectors.session, vectors.halted]) {
       const session = cnLatestSession(unpack(item.bars))
-      expect(session && { day: session.day, count: session.bars.length, previousClose: session.previousClose }).toEqual(
-        item.expected,
-      )
+      expect(session && { day: session.day, count: session.bars.length }).toEqual(item.expected)
     }
   })
 
@@ -79,10 +77,10 @@ describe('边界', () => {
     expect(cnMinuteSlot(at('14:59'))).toBe(239)
   })
 
-  it('没有柱是 null；只有一天的没有前收', () => {
+  it('没有柱是 null；只有一根也算一天', () => {
     expect(cnLatestSession([])).toBeNull()
     const bar = { time: at('09:30'), open: 1, high: 1, low: 1, close: 1, volume: 0 }
-    expect(cnLatestSession([bar])).toEqual({ day: '2026-10-27', bars: [bar], previousClose: null })
+    expect(cnLatestSession([bar])).toEqual({ day: '2026-10-27', bars: [bar] })
   })
 
   it('涨跌停轴：贴着涨停时上沿正是涨停价；不设涨跌幅（band 为 null）退回自适应', () => {

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { cnDay } from '@katanaview/market/cn-minichart'
 import type { Bar } from '@katanaview/market/datafeed'
 import { t } from '@lingui/core/macro'
 import { memo, useMemo, useRef, useState, type PointerEvent } from 'react'
@@ -20,6 +21,8 @@ export type DailyProps = {
   precision: number | null
   /** 最新价：最后一根还没收的日 K 跟着它改。 */
   last: number | null
+  /** 行情里今天的官方昨收：最后一根是今天时用它算涨跌、定一字板的方向。 */
+  prevClose: number | null
 }
 
 const DAY = 86_400_000
@@ -38,7 +41,7 @@ export const MiniDaily = memo(function MiniDaily({ view, index, ...props }: Dail
   return useInWindow(view, index) ? <DailyChart {...props} /> : <div className="kc-mini" data-mini="daily" />
 })
 
-function DailyChart({ symbol, source, count, precision, last }: DailyProps) {
+function DailyChart({ symbol, source, count, precision, last, prevClose }: DailyProps) {
   const ref = useRef<HTMLDivElement>(null)
   const box = useBoxSize(ref)
   const settled = useSettled()
@@ -50,9 +53,10 @@ function DailyChart({ symbol, source, count, precision, last }: DailyProps) {
   const live =
     tail !== undefined && last !== null && last > 0 && now >= tail.time && now < tail.time + DAY ? last : null
   const bars = useMemo(() => (entry.bars ? withLive(entry.bars, live) : null), [entry.bars, live])
+  const official = tail && source && cnDay(tail.time) === cnDay(now) ? prevClose : null
   const shape = useMemo(
-    () => (bars && box.width > 0 ? candleShape(bars, count, box.width, box.height) : null),
-    [bars, count, box.width, box.height],
+    () => (bars && box.width > 0 ? candleShape(bars, count, box.width, box.height, official) : null),
+    [bars, count, box.width, box.height, official],
   )
   let why: string | null = null
   if (!source) why = t({ message: '没连数据源：在「连接」里连一个能给这只品种行情的源', context: 'tooltip' })

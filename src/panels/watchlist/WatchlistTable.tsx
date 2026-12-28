@@ -1257,6 +1257,7 @@ export function WatchlistTable({
                     count={dailyBars}
                     precision={row.precision}
                     last={row.data?.last ?? null}
+                    prevClose={row.data?.prevClose ?? null}
                   />
                 )}
               </div>

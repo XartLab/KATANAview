@@ -108,10 +108,6 @@ msgid "{count, plural, other {# 个品种}}"
 msgstr "{count, plural, one {# instrument} other {# instruments}}"
 
 #: src/panels/watchlist/MiniIntraday.tsx
-msgid "{day} 是除权除息日，分钟线不复权：不画昨收线和涨跌幅"
-msgstr "{day} is an ex-rights date and minute bars are unadjusted: no previous-close line or change"
-
-#: src/panels/watchlist/MiniIntraday.tsx
 msgid "{day} 的分时"
 msgstr "Intraday on {day}"
 
@@ -1342,9 +1338,8 @@ msgid "没有可显示的品种"
 msgstr "No symbols to display"
 
 #: src/panels/watchlist/MiniIntraday.tsx
-msgctxt "tooltip"
-msgid "没有昨收，画不了基线（数据源没给昨收）"
-msgstr "No previous close, so no baseline (the data source did not provide it)"
+msgid "没有官方昨收，不画基准线"
+msgstr "No official previous close: no baseline"
 
 #: src/panels/watchlist/WatchlistBody.tsx
 msgid "没有未分组的品种"
@@ -1529,10 +1524,6 @@ msgstr "Spot has no open interest"
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "目标分组折叠着：先展开再挪"
 msgstr "The target section is collapsed: expand it first"
-
-#: src/panels/watchlist/MiniIntraday.tsx
-msgid "确认不了 {day} 有没有除权除息（复权因子没取到）：不画昨收线和涨跌幅"
-msgstr "Cannot confirm whether {day} was an ex-rights date (adjustment factors not loaded): no previous-close line or change"
 
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "确认改名"

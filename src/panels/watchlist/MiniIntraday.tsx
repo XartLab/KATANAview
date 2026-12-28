@@ -5,8 +5,8 @@ import { t } from '@lingui/core/macro'
 import { memo, useMemo, useRef, useState, type PointerEvent } from 'react'
 import type { DataSource } from '../../connections/sources/source-types'
 import { formatChange, formatPrice } from '../kit/symbol/watchlist-model'
-import { fractionAt, staleNote, useExDays, useMiniEntry, type MiniGate } from './mini-entry'
-import { AUCTION_DOT, freshness, intradayShape, sessionBase, sessionDayState } from './minichart-shape'
+import { fractionAt, staleNote, useMiniEntry, type MiniGate } from './mini-entry'
+import { AUCTION_DOT, freshness, intradayShape, sessionDayState } from './minichart-shape'
 import { MiniDash } from './MiniDash'
 import { changePart, hoverAt, MiniReadout, type Hover, type Part } from './MiniReadout'
 import { useBoxSize, useInWindow, useSettled } from './view-window'
@@ -53,25 +53,19 @@ function IntradayChart(props: IntradayProps) {
       ? sessionDayState(session.day, today, clock, isTradingDay(today, 'cn'))
       : null
   const isToday = dayState === 'today'
-  // 昨收：今天用行情给的（除权日是交易所的除权参考价）；更早的一天要除权日列表确认没除权，才用前一天最后一根收盘。
-  const exDays = useExDays(source, symbol, settled && eligible && session !== null && !(isToday && prevClose !== null))
-  const { base, exRights } =
-    session && entry.bars
-      ? sessionBase({ bars: entry.bars, session, isToday, prevClose, exDays })
-      : { base: null, exRights: null }
-  const drawable = base !== null || exRights !== null
-  // 涨跌停价：今天用行情的；更早的一天按今天的涨跌幅比例在那天的昨收上算（只用来定纵轴，不写价）。
+  // 昨收只认行情给的今天的官方昨收（除权日是交易所的除权参考价）。分钟线不复权，前一天最后一根收盘可能差一次除权，不拿来当昨收。
+  const base = isToday ? prevClose : null
+  // 涨跌停价只在有今天的昨收时用（只用来定纵轴，不写价）。
   const band = useMemo(() => {
-    if (limitUp === null || limitDown === null || prevClose === null || base === null) return null
-    if (isToday) return { up: limitUp, down: limitDown }
-    return { up: base * (limitUp / prevClose), down: base * (limitDown / prevClose) }
-  }, [limitUp, limitDown, prevClose, base, isToday])
+    if (limitUp === null || limitDown === null || base === null) return null
+    return { up: limitUp, down: limitDown }
+  }, [limitUp, limitDown, base])
   const shape = useMemo(
     () =>
-      session && drawable && box.width > 0
+      session && box.width > 0
         ? intradayShape({ bars: session.bars, base, band, mode: axis, auction, width: box.width, height: box.height })
         : null,
-    [session, drawable, base, band, axis, auction, box.width, box.height],
+    [session, base, band, axis, auction, box.width, box.height],
   )
 
   const fresh = freshness(entry.error, dayState)
@@ -92,7 +86,6 @@ function IntradayChart(props: IntradayProps) {
       message: `今天还没有分钟成交：停牌，或数据源还没给今天的分钟线（最近一天是 ${session.day}）`,
       context: 'tooltip',
     })
-  else if (!drawable) why = t({ message: '没有昨收，画不了基线（数据源没给昨收）', context: 'tooltip' })
   else if (shape === null) why = t({ message: '那天没有交易时段里的分钟线', context: 'tooltip' })
 
   const digits = precision ?? 2
@@ -114,13 +107,8 @@ function IntradayChart(props: IntradayProps) {
   const lastChange =
     session && base !== null ? formatChange(((session.bars[session.bars.length - 1].close - base) / base) * 100) : ''
   const day = session?.day ?? ''
-  const exNote =
-    exRights === 'yes'
-      ? t`${day} 是除权除息日，分钟线不复权：不画昨收线和涨跌幅`
-      : exRights === 'unknown'
-        ? t`确认不了 ${day} 有没有除权除息（复权因子没取到）：不画昨收线和涨跌幅`
-        : null
-  const notes = [isToday ? null : t`这是最近一个交易日 ${day} 的分时，开盘后换成新一天的`, exNote, stale].filter(
+  const baseNote = session && base === null ? t`没有官方昨收，不画基准线` : null
+  const notes = [isToday ? null : t`这是最近一个交易日 ${day} 的分时，开盘后换成新一天的`, baseNote, stale].filter(
     (note) => note !== null,
   )
   const name =
@@ -163,7 +151,7 @@ function IntradayChart(props: IntradayProps) {
           height={shape.height}
           className={`kc-mini-svg is-${shape.tone}`}
           role="img"
-          aria-label={[name, exNote, stale].filter((part) => part !== null).join(' · ')}
+          aria-label={[name, baseNote, stale].filter((part) => part !== null).join(' · ')}
           onPointerMove={onMove}
           onPointerLeave={() => setHover(null)}
         >

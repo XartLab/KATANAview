@@ -25,10 +25,10 @@ const MAX_IN_FLIGHT = 4
  */
 const TTL: Record<MiniKind, number> = { minute: 60_000, day: 600_000 }
 /**
- * 一次要多少根。分钟线 320：腾讯分钟线最多给最近 320 根（service ashare/tencent.ts 的 MINUTE_MAX），一天 240 根，多出的是前一天的尾巴，
- * 盘前画上一个交易日时要它找前收。日 K 61：最多显示 60 根，多一根给第一根算涨跌。增量时同样的数，只是从最后一根起。
+ * 一次要多少根。分钟线 320：腾讯分钟线最多给最近 320 根（service ashare/tencent.ts 的 MINUTE_MAX），一天 240 根，多出的是前一天的尾巴。
+ * 日 K 60：最多显示 60 根。增量时同样的数，只是从最后一根起。
  */
-const LIMIT: Record<MiniKind, number> = { minute: 320, day: 61 }
+const LIMIT: Record<MiniKind, number> = { minute: 320, day: 60 }
 const INTERVAL: Record<MiniKind, string> = { minute: 'M1', day: 'D' }
 /**
  * 缓存最多留多少个品种：500，一个列表最多 250 只（kit/symbol/watchlists.ts），两张列表来回切不用重取；TSP 的分钟缓存也是 500（MINUTE_CACHE_MAX_SYMBOLS）。

@@ -99,7 +99,7 @@ describe('自选小图的取数', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'], now: NOW })
     const { source, calls } = gated()
     const release = acquireMini('day', source, STOCKS[1])
-    expect(calls[0].request).toMatchObject({ interval: 'D', limit: 61 })
+    expect(calls[0].request).toMatchObject({ interval: 'D', limit: 60 })
     await calls[0].release()
     await vi.advanceTimersByTimeAsync(0)
     expect(readMini('day', source, STOCKS[1]).bars?.length).toBeGreaterThan(20)

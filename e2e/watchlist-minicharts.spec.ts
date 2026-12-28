@@ -90,3 +90,38 @@ test('自选的分时与日 K 小图：画出线与蜡烛、颜色跟涨跌色�
   await expect(page.getByTestId('wl-mini-tip')).toHaveCount(0)
   expect(errors).toEqual([])
 })
+
+test('周末打开 50 行的自选：分时只画线（没有官方昨收），不发复权因子请求', async ({ page }) => {
+  const sent: string[] = []
+  page.on('websocket', (socket) => socket.on('framesent', (frame) => sent.push(String(frame.payload))))
+  const refs = [...STOCKS, ...Array.from({ length: 50 - STOCKS.length }, (_, i) => `${600100 + i}.XSHG`)]
+  await openPanel(page, {
+    kind: 'watchlist',
+    symbol: null,
+    width: 700,
+    height: 2400,
+    time: at('2026-10-31T10:00:00'),
+    columns: [
+      { id: 'symbol', visible: true, width: 180 },
+      { id: 'intraday', visible: true, width: 140 },
+      { id: 'dailyK', visible: true, width: 120 },
+    ],
+    watchlists: [{ id: 'w-default', name: '自选', items: refs.map((ref) => ({ type: 'symbol', ref })), sort: null }],
+  })
+  for (const ref of STOCKS) {
+    const cell = page.locator(`.kc-wl-row[data-ref="${ref}"] [data-mini="intraday"]`)
+    await expect(cell).toHaveAttribute('data-state', 'drawn', { timeout: 30_000 })
+    await expect(cell.locator('path.kc-mini-line')).toHaveCount(1)
+    await expect(cell.locator('.kc-mini-base')).toHaveCount(0)
+    await expect(cell.locator('svg title')).toContainText('没有官方昨收，不画基准线')
+  }
+  // 最后一行也挂上了图（50 行都在窗口里）。
+  await expect(page.locator(`.kc-wl-row[data-ref="${refs[49]}"] [data-mini="daily"]`)).toHaveAttribute(
+    'data-state',
+    /./,
+  )
+  // browser-practice-allow fixed-wait: 断言「没有发」，给排着的请求时间发出来
+  await page.waitForTimeout(3000)
+  expect(sent.filter((frame) => frame.includes('"op":"bars.')).length).toBeGreaterThan(0)
+  expect(sent.filter((frame) => frame.includes('adjustFactors'))).toEqual([])
+})
