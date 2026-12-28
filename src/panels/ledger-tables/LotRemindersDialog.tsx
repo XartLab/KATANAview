@@ -18,7 +18,7 @@ import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { NumberInput } from '../../ui/NumberInput'
 import { Segmented } from '../../ui/Segmented'
 import { DateTimeInput } from '../../ui/DateTimeInput'
-import { LOT_ROLES, statusName } from '../kit/alerts/alerts'
+import { faultText, LOT_ROLES, statusName } from '../kit/alerts/alerts'
 import { usePanelHost } from '../kit/host'
 import { limitOf } from '../kit/symbol/watchlist-model'
 import type { PanelDialogProps } from '../kit/types'
@@ -105,6 +105,7 @@ function LotForm({ request, onClose }: { request: LotRequest; onClose: () => voi
       tick: tick ?? 0.01,
       setting: settingOf(draft),
       calendar: rules?.calendar,
+      sameDay: basis?.settlement === 'T+0',
     })
 
   const why =
@@ -156,6 +157,8 @@ function LotForm({ request, onClose }: { request: LotRequest; onClose: () => voi
 
   const status = (line: LotLine) => {
     if (line.reminders.length === 0) return t`未设`
+    const stalled = line.reminders.map((alert) => mirror.faults[alert.id]).find((fault) => fault?.code === 'stalled')
+    if (stalled) return faultText(stalled, 'live')
     const worst = STATUS_ORDER.find((item) => line.reminders.some((alert) => alert.status === item))!
     const hit = line.reminders.filter((alert) => alert.status === 'triggered')
     return hit.length > 0
@@ -265,7 +268,7 @@ function LotForm({ request, onClose }: { request: LotRequest; onClose: () => voi
         if (!next) onClose()
       }}
       title={t`设持仓提醒`}
-      description={t`按台账的买入批次提醒：止盈、止损价碰到就提醒一次，到期按 A 股交易日数。提醒在本机服务里判，页面关着也照常；批次卖完自动停。`}
+      description={t`按台账的买入批次提醒：止盈、止损价碰到就提醒一次，到期按 A 股交易日数。提醒在本机服务里判，页面关着也照常；批次卖完自动停。除权除息后止盈止损会停下等你重设，数据源没给出除权日时跳空可能直接触发。`}
       width={820}
       className="kc-lt-dialog kc-lot-dialog"
     >

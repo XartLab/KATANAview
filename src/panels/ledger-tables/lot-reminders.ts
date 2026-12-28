@@ -47,10 +47,12 @@ export function planLot(input: {
   tick: number
   setting: LotSetting
   calendar: string | undefined
+  /** 买入当天就能卖（T+0）。 */
+  sameDay?: boolean
 }): LotPlan {
-  const { account, symbol, line, tick, setting, calendar } = input
+  const { account, symbol, line, tick, setting, calendar, sameDay } = input
   return lotReminderPlan({
-    lot: { account, trade: line.trade, symbol, cost: line.cost, buyDay: line.buyDay },
+    lot: { account, trade: line.trade, symbol, cost: line.cost, buyDay: line.buyDay, sameDay },
     tick,
     ...setting,
     tradingDays: lotCalendar(line.buyDay, setting.due, calendar),

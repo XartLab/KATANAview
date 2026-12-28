@@ -122,8 +122,11 @@ export type Tick = { time: number; price: number }
 
 /** 持仓提醒的哪一条：止盈、止损、到期。 */
 export type LotRole = 'target' | 'stop' | 'due'
-/** 批次对不上了、提醒自动停的原因：soldOut 卖完了（FIFO 扣光）；gone 账户已不在台账；changed 批次还在但成本改过，或账户改成均价记账认不出批次了。 */
-export type LotEnd = 'soldOut' | 'gone' | 'changed'
+/**
+ * 批次对不上了、提醒自动停的原因：soldOut 卖完了（买入成交还在、批次被 FIFO 扣光）；changed 批次还在但成本或买入日改过，
+ * 或账户改成均价记账认不出批次了；exRight 买入后除权除息，按成本算的止盈止损价要重设。台账里没有那笔买入不算其中任何一种。
+ */
+export type LotEnd = 'soldOut' | 'changed' | 'exRight'
 
 /**
  * 持仓提醒的批次标识（#3067）：哪个账户、哪笔买入成交（台账 FIFO 批次的 id），这一条是止盈、止损还是到期；
@@ -138,6 +141,10 @@ export type LotTag = {
   /** 用户设的参数（同一批次的几条都一样），再打开对话框时照原样填回去。 */
   setting: LotSetting
   ended?: LotEnd
+  /** 买入当天就能卖（T+0 的基金）；不写是 T+1。 */
+  sameDay?: true
+  /** 止损在卖不出的时候（买入当天 T+1、跌停）触发过的交易日：下一个交易日重新盯。 */
+  retry?: string
 }
 
 /** 持仓提醒的参数：止盈 %、止损 %（0 是不设）、到期（持有几个交易日或到期日，null 不设）、提前几个交易日。 */

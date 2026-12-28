@@ -1576,16 +1576,12 @@ msgid "打开 {0} 永续"
 msgstr "打开 {0} 永续"
 
 #: src/panels/kit/alerts/alerts.ts
-msgid "批次已不在台账"
-msgstr "批次已不在台账"
-
-#: src/panels/kit/alerts/alerts.ts
 msgid "批次已卖完"
 msgstr "批次已卖完"
 
 #: src/panels/kit/alerts/alerts.ts
-msgid "批次的成本或记账方式改过，请重新设"
-msgstr "批次的成本或记账方式改过，请重新设"
+msgid "批次的成本、买入日或记账方式改过，请重新设"
+msgstr "批次的成本、买入日或记账方式改过，请重新设"
 
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgid "把当前设置存成新模板…"
@@ -2706,6 +2702,10 @@ msgid "蓝旗"
 msgstr "蓝旗"
 
 #: src/panels/kit/alerts/alerts.ts
+msgid "行情停在 {clock}，现在没在盯"
+msgstr "行情停在 {clock}，现在没在盯"
+
+#: src/panels/kit/alerts/alerts.ts
 msgid "行情断了，接上后从头看起，断开那段不补"
 msgstr "行情断了，接上后从头看起，断开那段不补"
 
@@ -3084,6 +3084,10 @@ msgstr "问 Agent"
 #: src/panels/kit/order/order-ticket-model.ts
 msgid "限价"
 msgstr "限价"
+
+#: src/panels/kit/alerts/alerts.ts
+msgid "除权除息了，提醒价是除权前算的，请重新设"
+msgstr "除权除息了，提醒价是除权前算的，请重新设"
 
 #: src/panels/kit/toolbar/ObjectTreeList.tsx
 msgid "隐藏"

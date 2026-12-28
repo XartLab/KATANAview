@@ -16,7 +16,7 @@ import { msg, plural, t } from '@lingui/core/macro'
 import { frameTag } from '@katanaview/market/frames'
 import { pricePrecision, type PricedInstrument } from '@katanaview/market/rules'
 import { textOf, type Text } from '../../../i18n/text'
-import { formatMonthDayMinute } from '../../../time/format'
+import { formatHourMinute, formatMonthDayMinute, sameDay } from '../../../time/format'
 
 // 价格告警（#40）界面上的中文名：条件、频率、窗口、状态，与条件的写法（describeRule）。
 // 告警本身（格式、编解码、增删改、判定）在 @katanaview/alerts（决策记录 0041）；这几张表的顺序与包里的 id 列表一致。
@@ -101,8 +101,8 @@ export const LOT_ROLES: Record<LotRole, Text> = {
 /** 批次没了、提醒自动停的原因。 */
 export const LOT_ENDS: Record<LotEnd, Text> = {
   soldOut: msg`批次已卖完`,
-  changed: msg`批次的成本或记账方式改过，请重新设`,
-  gone: msg`批次已不在台账`,
+  changed: msg`批次的成本、买入日或记账方式改过，请重新设`,
+  exRight: msg`除权除息了，提醒价是除权前算的，请重新设`,
 }
 
 export const conditionName = (condition: AlertCondition) => textOf(CONDITIONS.find(([id]) => id === condition)![1])
@@ -142,7 +142,7 @@ const brief = (detail: string) => {
 }
 
 /** 为什么没在看这条提醒（本机服务的 WatchFault），面板上写在「没在监控」后面。 */
-export function faultText({ code, detail }: WatchFault, timing: WatchTiming): string {
+export function faultText({ code, detail, since }: WatchFault, timing: WatchTiming): string {
   const live = timing === 'live'
   switch (code) {
     case 'source':
@@ -177,6 +177,11 @@ export function faultText({ code, detail }: WatchFault, timing: WatchTiming): st
       return t`画的线已经走到头，向右延长后接着看`
     case 'noprice':
       return t`还没收到这个品种的行情价`
+    case 'stalled': {
+      const at = since === undefined ? 0 : since
+      const clock = sameDay(at, Date.now()) ? formatHourMinute(at) : formatMonthDayMinute(at)
+      return t`行情停在 ${clock}，现在没在盯`
+    }
   }
 }
 

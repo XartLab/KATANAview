@@ -84,7 +84,7 @@ export const repeatText = (alert: PriceAlert) => {
 export function detailText(alert: PriceAlert, fault: WatchFault | null): string {
   const { watch } = alert
   const why = fault && faultText(fault, watch?.timing ?? 'close')
-  if (why && (fault.code === 'changing' || fault.code === 'settling')) return why
+  if (why && (fault.code === 'changing' || fault.code === 'settling' || fault.code === 'stalled')) return why
   // 刚连上，几秒就好，不写从几点起。
   const since = fault?.since !== undefined && fault.code !== 'loading' ? fault.since : null
   const parts =

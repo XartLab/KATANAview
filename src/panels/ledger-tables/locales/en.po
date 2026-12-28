@@ -1840,8 +1840,8 @@ msgid "按{name} {raw} 成交，滑点 {0} bp 挪到 {price}（每股 {signed}�
 msgstr "Filled at the {name} {raw}; {0} bp slippage moved it to {price} ({signed} per share); {fees}"
 
 #: src/panels/ledger-tables/LotRemindersDialog.tsx
-msgid "按台账的买入批次提醒：止盈、止损价碰到就提醒一次，到期按 A 股交易日数。提醒在本机服务里判，页面关着也照常；批次卖完自动停。"
-msgstr "Reminders per buy lot from the ledger: take profit and stop loss fire once when touched, due dates count A-share trading days. The local service checks them even with the page closed; they stop when the lot is sold out."
+msgid "按台账的买入批次提醒：止盈、止损价碰到就提醒一次，到期按 A 股交易日数。提醒在本机服务里判，页面关着也照常；批次卖完自动停。除权除息后止盈止损会停下等你重设，数据源没给出除权日时跳空可能直接触发。"
+msgstr "Alerts per buy lot in your ledger: take-profit and stop-loss fire once when the price is touched; expiry counts A-share trading days. The local service judges them, even with the page closed; they stop when the lot is sold. After an ex-rights date, take-profit and stop-loss stop until you set them again; if the data source has no ex-rights date, the gap may trigger them."
 
 #. placeholder {0}: summary.settledDays
 #. placeholder {1}: nav.yearDays

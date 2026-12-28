@@ -9,6 +9,7 @@ import { Download, Pause, Pencil, Play, Trash2 } from 'lucide-react'
 import { useState, type MouseEvent } from 'react'
 import { useSize } from '../../analysis/adapters/use-size'
 import { alertsOffline } from '../../connections/service/alerts-mirror'
+import { lotsAbsent } from '../../connections/service/lots-absent'
 import { useAlertMirror } from '../../connections/service/use-alert-mirror'
 import { useDirectory } from '../../connections/sources/data-sources'
 import { Button } from '../../ui/Button'
@@ -62,6 +63,7 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
   const zone = useDisplayZone()
   const host = usePanelHost()
   const mirror = useAlertMirror()
+  const absent = useSelector(lotsAbsent, (state) => state.keys)
   const offline = mirror.link === 'offline'
   const pending = mirror.link === 'pending'
   const book = mirror.link === 'online' ? mirror.book : EMPTY_BOOK
@@ -310,6 +312,9 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
             alert.condition === 'date' ? t`北京时间` : null,
             lotCostText(alert, precision(alert.symbol)),
             unwatched(alert) ? why(alert) : null,
+            !alert.lot.ended && absent.has(`${alert.lot.account}\n${alert.lot.trade}`)
+              ? t`这本台账里没有这笔买入，提醒照常在盯；不要了就删掉`
+              : null,
           ]
             .filter(Boolean)
             .join(' · ')

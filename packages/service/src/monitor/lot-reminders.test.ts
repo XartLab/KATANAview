@@ -25,18 +25,31 @@ const info: SourceInfo = {
 // 2026-09-28（周一）北京时间 10:00 买入。
 const START = Date.parse('2026-09-28T02:00:00Z')
 
-function rig() {
+function rig(extra: { factors?: () => Promise<{ time: number; factor: number }[]>; quotes?: boolean } = {}) {
   let now = START
   const ticks: (() => void)[] = []
   type Trade = { time: number; price: number; size: number; side: string }
   let trades: ((batch: Trade[]) => void) | null = null
+  type Quote = { last: number; quoteTime?: number; limitDown?: number; halted?: boolean }
+  let quotes: ((batch: Map<string, Quote>) => void) | null = null
   const source = {
-    feed: {
-      subscribeTrades: (_request: unknown, onTrades: (batch: Trade[]) => void) => {
-        trades = onTrades
-        return () => (trades = null)
-      },
-    },
+    ...(extra.factors ? { factors: extra.factors } : {}),
+    ...(extra.quotes
+      ? {
+          subscribeQuotes: (_refs: unknown, onQuotes: (batch: Map<string, Quote>) => void) => {
+            quotes = onQuotes
+            return () => (quotes = null)
+          },
+        }
+      : {}),
+    feed: extra.quotes
+      ? undefined
+      : {
+          subscribeTrades: (_request: unknown, onTrades: (batch: Trade[]) => void) => {
+            trades = onTrades
+            return () => (trades = null)
+          },
+        },
   } as unknown as ServedSource
   const scope = {
     clock: {
@@ -57,6 +70,8 @@ function rig() {
       now = time
       for (const tick of ticks) tick()
     },
+    quote: (last: number, more: Partial<Quote> = {}) =>
+      quotes?.(new Map([[SYMBOL, { last, quoteTime: now, ...more }]])),
     trade: (price: number) => trades?.([{ time: now, price, size: 100, side: 'sell' }]),
   }
 }
@@ -138,5 +153,85 @@ describe('持仓提醒在服务里判', () => {
     trade(9)
     advanceTo(Date.parse('2026-09-30T02:00:00Z'))
     expect(service.alertsView().log).toEqual([])
+  })
+})
+
+describe('行情停了、卖不出、除权除息', () => {
+  const at = (text: string) => Date.parse(`${text}+08:00`)
+  const set = (service: MonitorService) =>
+    service.act({ type: 'setLot', account: 'acc', trade: 'buy-1', symbol: SYMBOL, drafts })
+  const stopOf = (service: MonitorService) => service.alertsView().alerts.find((alert) => alert.lot?.role === 'stop')!
+  const details = (service: MonitorService) =>
+    service
+      .view()
+      .events.filter((item) => item.code === 'alert.price')
+      .map((item) => item.detail)
+
+  it('开市时间里行情不再走：写 stalled 和停在什么时候；午休、停牌不算', () => {
+    const { service, quote, advanceTo } = rig({ quotes: true })
+    set(service)
+    quote(10)
+    advanceTo(START + 60_000)
+    expect(service.alertsView().unjudged).toEqual([])
+    advanceTo(START + 120_000)
+    expect(service.alertsView().faults[stopOf(service).id]).toEqual({ code: 'stalled', since: START })
+    expect(service.alertsView().unjudged).toContain(stopOf(service).id)
+    advanceTo(at('2026-09-28T12:00:00'))
+    expect(service.alertsView().faults).toEqual({})
+    advanceTo(at('2026-09-28T13:00:30'))
+    expect(service.alertsView().faults).toEqual({})
+    quote(10, { halted: true })
+    advanceTo(at('2026-09-28T13:10:00'))
+    expect(service.alertsView().faults).toEqual({})
+  })
+
+  it.each([
+    ['买入当天', '2026-09-28T10:00:00', {}, '今天卖不出'],
+    ['跌停', '2026-09-29T10:00:00', { limitDown: 9.5 }, '跌停'],
+  ])('%s触发止损：下一个交易日连续竞价时还在止损价下再报一次', (_name, day, more, words) => {
+    const { service, quote, advanceTo } = rig({ quotes: true })
+    set(service)
+    advanceTo(at(day))
+    quote(9.5, more)
+    expect(stopOf(service).status).toBe('triggered')
+    expect(details(service).at(-1)).toContain(words)
+    advanceTo(at(day) + 60_000)
+    expect(stopOf(service).status).toBe('triggered')
+    advanceTo(at('2026-09-30T09:20:00'))
+    expect(stopOf(service).status).toBe('triggered')
+    advanceTo(at('2026-09-30T09:30:01'))
+    quote(9.4)
+    expect(stopOf(service).status).toBe('triggered')
+    expect(service.alertsView().log.filter((item) => item.alert === stopOf(service).id)).toHaveLength(2)
+  })
+
+  it('能卖的时候触发的止损只报一次', () => {
+    const { service, quote, advanceTo } = rig({ quotes: true })
+    set(service)
+    advanceTo(at('2026-09-29T10:00:00'))
+    quote(9.5)
+    advanceTo(at('2026-09-30T10:00:00'))
+    quote(9.4)
+    expect(service.alertsView().log.filter((item) => item.alert === stopOf(service).id)).toHaveLength(1)
+  })
+
+  it('买入后除权除息：止盈止损停下要重设，跳空不当止损', async () => {
+    const { service, trade, advanceTo } = rig({
+      factors: async () => [{ time: Date.parse('2026-09-29T00:00:00Z'), factor: 2 }],
+    })
+    set(service)
+    advanceTo(at('2026-09-29T09:31:00'))
+    trade(5)
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    advanceTo(at('2026-09-29T09:31:01'))
+    trade(5)
+    const view = service.alertsView()
+    expect(view.alerts.map((alert) => [alert.lot?.role, alert.status, alert.lot?.ended])).toEqual([
+      ['target', 'stopped', 'exRight'],
+      ['stop', 'stopped', 'exRight'],
+      ['due', expect.anything(), undefined],
+    ])
+    expect(view.log.filter((item) => item.condition !== 'date')).toEqual([])
+    expect(details(service).at(-1)).toContain('除权除息')
   })
 })

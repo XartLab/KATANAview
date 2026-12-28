@@ -2,6 +2,7 @@
 import { applyAlertAction, decodeAlerts, lotReminderPlan, type AlertAction, type AlertBook } from '@katanaview/alerts'
 import { createStore } from '@tanstack/react-store'
 import { describe, expect, it } from 'vite-plus/test'
+import { lotsAbsent } from '../../connections/service/lots-absent'
 import { followLotReminders } from './lot-reminders'
 
 // 持仓提醒跟着台账停（#3067）：台账、交易账户镜像、告警镜像三样都齐了才对；批次卖完发一次 endLots，标过的不再发。
@@ -23,10 +24,11 @@ const withLot: AlertBook = applyAlertAction(
 ).book
 
 /** mirrored：acc 是服务推来的账户（模拟盘、交易所）；否则是本机的手工账户。 */
-function rig({ mirrored = false } = {}) {
+function rig({ mirrored = false, foreign = false } = {}) {
   let held = true
   let present = true
   let price = '10'
+  let time = Date.parse('2026-09-28T02:00:00Z')
   let average = false
   const ledger = {
     isMirroredAccount: (id: string) => mirrored && present && id === 'acc',
@@ -34,19 +36,23 @@ function rig({ mirrored = false } = {}) {
     // query 是有展示上限（1000 条）的读口：这里假装它截断成空，只有 queryAll 给全量（#3078）。
     query: () => [],
     queryAll: (request: { kind: string }) =>
-      request.kind === 'accounts'
-        ? present
-          ? [{ id: 'acc', costMethod: average ? 'average' : 'fifo' }]
+      request.kind === 'trades'
+        ? present && !foreign
+          ? [{ id: 'b1', accountId: 'acc' }]
           : []
-        : present
-          ? [
-              {
-                accountId: 'acc',
-                instrument: '600519.XSHG',
-                lots: held ? [{ id: average ? 'average' : 'b1', price }] : [],
-              },
-            ]
-          : [],
+        : request.kind === 'accounts'
+          ? present
+            ? [{ id: 'acc', costMethod: average ? 'average' : 'fifo' }]
+            : []
+          : present && !foreign
+            ? [
+                {
+                  accountId: 'acc',
+                  instrument: '600519.XSHG',
+                  lots: held ? [{ id: average ? 'average' : 'b1', price, time }] : [],
+                },
+              ]
+            : [],
   }
   const execution = { store: createStore({ connected: true, ledgerSynced: false }) }
   const mirror = { store: createStore({ link: 'pending' as string, book: withLot }) }
@@ -66,8 +72,9 @@ function rig({ mirrored = false } = {}) {
     sent,
     stop,
     /** 成本改过（用户改了成交价：除权除息后手工调整）、账户改成均价记账。 */
-    adjust: (change: { price?: string; average?: boolean }) => {
+    adjust: (change: { price?: string; average?: boolean; time?: number }) => {
       price = change.price ?? price
+      time = change.time ?? time
       average = change.average ?? average
       ledger.store.setState((state) => ({ ...state, version: state.version + 1 }))
     },
@@ -139,7 +146,7 @@ describe('持仓提醒跟着台账停', () => {
     expect(sent).toEqual([])
   })
 
-  it.each([{ price: '8.5' }, { average: true }])(
+  it.each([{ price: '8.5' }, { average: true }, { time: Date.parse('2026-09-24T02:00:00Z') }])(
     '批次还持有但对不上了（%o）：停下写 changed，不写成卖完',
     async (change) => {
       const { sent, ready, adjust } = rig()
@@ -164,4 +171,18 @@ describe('持仓提醒跟着台账停', () => {
     expect(sent).toHaveLength(1)
     stop()
   })
+
+  it.each([{}, { drop: true }])(
+    '另一个浏览器的台账里没有这笔买入（%o）：提醒不停，记下缺了',
+    async ({ drop: gone }) => {
+      const other = rig({ foreign: true })
+      other.ready()
+      if (gone) other.drop()
+      await flush()
+      expect(other.sent).toEqual([])
+      expect([...lotsAbsent.state.keys]).toEqual(['acc\nb1'])
+      other.stop()
+      expect([...lotsAbsent.state.keys]).toEqual([])
+    },
+  )
 })

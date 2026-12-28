@@ -147,12 +147,12 @@ describe('批次的提醒进告警簿', () => {
     expect(dueReminders(after.alerts, due.price + 60_000)).toEqual([])
   })
 
-  it('批次卖完：提醒停下并写明原因；账户没了写 gone', () => {
+  it('批次卖完：提醒停下并写明原因', () => {
     const { book } = setLot(decodeAlerts(null))
-    expect(lotsToEnd(book.alerts, { accounts: ['a1'], lots: [{ account: 'a1', trade: 't1' }] })).toEqual([])
-    const sold = lotsToEnd(book.alerts, { accounts: ['a1'], lots: [] })
+    const buys = [{ account: 'a1', trade: 't1' }]
+    expect(lotsToEnd(book.alerts, { buys, lots: [{ account: 'a1', trade: 't1' }] })).toEqual([])
+    const sold = lotsToEnd(book.alerts, { buys, lots: [] })
     expect(sold).toEqual([{ account: 'a1', trade: 't1', reason: 'soldOut' }])
-    expect(lotsToEnd(book.alerts, { accounts: [], lots: [] })[0]?.reason).toBe('gone')
     const ended = applyAlertAction(book, { type: 'endLots', lots: sold }, NOW, newId).book
     expect(ended.alerts.map((alert: PriceAlert) => [alert.status, alert.lot?.ended])).toEqual([
       ['stopped', 'soldOut'],
@@ -160,13 +160,32 @@ describe('批次的提醒进告警簿', () => {
       ['stopped', 'soldOut'],
     ])
     // 标过的不再报；再发一次不改告警簿。
-    expect(lotsToEnd(ended.alerts, { accounts: ['a1'], lots: [] })).toEqual([])
+    expect(lotsToEnd(ended.alerts, { buys, lots: [] })).toEqual([])
     expect(applyAlertAction(ended, { type: 'endLots', lots: sold }, NOW, newId).book).toBe(ended)
     expect(findTriggers(ended.alerts, '600519.XSHG', createWatch(), [{ time: NOW + 1, price: 1 }])).toEqual([])
     // 停掉的批次提醒不能恢复：恢复了没人再停它，会一直对着卖掉的批次响。
     const resumed = applyAlertAction(ended, { type: 'resume', id: ended.alerts[0]!.id }, NOW, newId)
     expect(resumed.result).toMatchObject({ ok: false, message: { id: 'alerts.lot.ended' } })
     expect(resumed.book).toBe(ended)
+  })
+
+  it('这本台账里没有那笔买入（别的浏览器、账户不在）：不停', () => {
+    const { book } = setLot(decodeAlerts(null))
+    expect(lotsToEnd(book.alerts, { buys: [], lots: [] })).toEqual([])
+    expect(
+      lotsToEnd(book.alerts, { buys: [], lots: [], averaged: [{ account: 'a1', symbol: '600519.XSHG' }] }),
+    ).toEqual([])
+  })
+
+  it('买入日改了跟成本改了一样，停下写 changed', () => {
+    const { book } = setLot(decodeAlerts(null))
+    const day = book.alerts[0]!.lot!.day
+    const held = (value: string) => ({
+      buys: [{ account: 'a1', trade: 't1' }],
+      lots: [{ account: 'a1', trade: 't1', day: value }],
+    })
+    expect(lotsToEnd(book.alerts, held(day))).toEqual([])
+    expect(lotsToEnd(book.alerts, held('2020-01-02'))).toEqual([{ account: 'a1', trade: 't1', reason: 'changed' }])
   })
 
   it('行情给的价是 0（停牌、没开盘）：缺价，不算跌破止损', () => {

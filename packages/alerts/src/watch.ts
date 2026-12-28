@@ -132,6 +132,8 @@ export type WatchFaultCode =
   | 'ended'
   /** 持仓提醒（#3067）：这个品种还没收到过价，止盈止损判不了。 */
   | 'noprice'
+  /** 持仓提醒：开市时间里行情价不再更新了，since 是最后一次更新的时刻。 */
+  | 'stalled'
 export type WatchFault = { code: WatchFaultCode; detail?: string; since?: number }
 
 export const MAX_WATCH_LABEL = 120

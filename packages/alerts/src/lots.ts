@@ -33,7 +33,7 @@ const REMIND_CLOCK_UTC = 'T01:15:00Z'
 const PCT_SCALE = 10_000n
 
 export type LotPlanInput = {
-  lot: { account: string; trade: string; symbol: string; cost: string; buyDay: string }
+  lot: { account: string; trade: string; symbol: string; cost: string; buyDay: string; sameDay?: boolean }
   /** 最小变动价位（股票 0.01、ETF 0.001），由调用方按品种规则给。 */
   tick: number
   /** 止盈 %、止损 %：0 是不设。 */
@@ -157,6 +157,7 @@ export function lotReminderPlan(input: LotPlanInput): LotPlan {
     cost: Number(lot.cost),
     day: lot.buyDay,
     setting,
+    ...(lot.sameDay ? { sameDay: true as const } : {}),
   })
   const drafts: AlertDraft[] = []
   if (target)
@@ -171,7 +172,7 @@ export function lotReminderPlan(input: LotPlanInput): LotPlan {
 // ---- 告警簿里的批次标识与修改 ----
 
 const ROLES: readonly LotRole[] = ['target', 'stop', 'due']
-const ENDS: readonly LotEnd[] = ['soldOut', 'gone', 'changed']
+const ENDS: readonly LotEnd[] = ['soldOut', 'changed', 'exRight']
 
 const isCount = (value: unknown, min: number): value is number =>
   typeof value === 'number' && Number.isInteger(value) && value >= min
@@ -210,6 +211,8 @@ export function decodeLotTag(value: unknown): LotTag | null {
     day: raw.day,
     setting,
     ...(oneOf(ENDS, raw.ended) ? { ended: raw.ended } : {}),
+    ...(raw.sameDay === true ? { sameDay: true as const } : {}),
+    ...(isDay(raw.retry) ? { retry: raw.retry } : {}),
   }
 }
 
@@ -279,34 +282,61 @@ export const dueReminders = (alerts: readonly PriceAlert[], now: number): PriceA
   )
 
 /**
- * 跟台账对不上的持仓提醒（还没标过的）：账户还在、批次不在了是卖完了；账户都不在是 gone；
- * 批次还在但成本改过（提醒价是按旧成本算的），或账户改成均价记账、品种还持有（认不出是哪个批次）是 changed。
- * held 是台账现在的样子：有哪些账户、每个账户还持有哪些批次（买入成交的 id、成本），averaged 是均价记账账户还持有的品种。
- * 页面在台账读好以后调，结果交给 endLots。
+ * 跟台账对不上的持仓提醒（还没标过的）。只认台账里确实有的那笔买入：批次没了是卖完了；批次还在但成本或买入日改过（提醒价、到期日
+ * 是按旧的算的），或账户改成均价记账、品种还持有（认不出是哪个批次）是 changed。台账里没有这笔买入的一概不停：告警簿是本机服务
+ * 里几个浏览器共用的，台账每个浏览器一份，这里缺不代表卖了。
+ * held：buys 是台账里有的成交，lots 是还持有的批次（买入成交的 id、成本、买入交易日），averaged 是均价记账账户还持有的品种。
  */
 export function lotsToEnd(
   alerts: readonly PriceAlert[],
   held: {
-    accounts: readonly string[]
-    lots: readonly { account: string; trade: string; cost?: number }[]
+    buys: readonly { account: string; trade: string }[]
+    lots: readonly { account: string; trade: string; cost?: number; day?: string }[]
     averaged?: readonly { account: string; symbol: string }[]
   },
 ): { account: string; trade: string; reason: LotEnd }[] {
   const out: { account: string; trade: string; reason: LotEnd }[] = []
+  const known = new Set(held.buys.map((buy) => `${buy.account}\n${buy.trade}`))
   for (const alert of alerts) {
     const lot = alert.lot
     if (!lot || lot.ended || out.some((item) => item.account === lot.account && item.trade === lot.trade)) continue
     const end = (reason: LotEnd) => out.push({ account: lot.account, trade: lot.trade, reason })
-    if (!held.accounts.includes(lot.account)) {
-      end('gone')
-      continue
-    }
     const found = held.lots.find((item) => item.account === lot.account && item.trade === lot.trade)
     if (found) {
-      if (found.cost !== undefined && found.cost !== lot.cost) end('changed')
-    } else if (held.averaged?.some((item) => item.account === lot.account && item.symbol === alert.symbol)) {
-      end('changed')
-    } else end('soldOut')
+      if ((found.cost !== undefined && found.cost !== lot.cost) || (found.day !== undefined && found.day !== lot.day))
+        end('changed')
+    } else if (!known.has(`${lot.account}\n${lot.trade}`)) continue
+    else if (held.averaged?.some((item) => item.account === lot.account && item.symbol === alert.symbol)) end('changed')
+    else end('soldOut')
   }
   return out
+}
+
+/** 在卖不出的时候触发的止损记下那个交易日，之后 rearmStops 重新盯。 */
+export function blockStops(alerts: readonly PriceAlert[], ids: ReadonlySet<string>, day: string): PriceAlert[] {
+  return alerts.map((alert) =>
+    ids.has(alert.id) && alert.lot ? { ...alert, lot: { ...alert.lot, retry: day } } : alert,
+  )
+}
+
+/** ready 说可以了的（到了下一个交易日、开市了）重新生效，从 now 起看。 */
+export function rearmStops(book: AlertBook, now: number, ready: (alert: PriceAlert) => boolean): AlertBook {
+  let changed = false
+  const alerts = book.alerts.map((alert) => {
+    if (alert.status !== 'triggered' || !alert.lot?.retry || alert.lot.ended || !ready(alert)) return alert
+    changed = true
+    const { retry: _, ...lot } = alert.lot
+    return { ...alert, status: 'active' as const, armedAt: Math.max(now, alert.armedAt + 1), lot }
+  })
+  return changed ? { ...book, alerts } : book
+}
+
+/** 除权除息：这几条停下、写明原因（到期提醒不受影响，不在 ids 里）。 */
+export function endExRight(book: AlertBook, ids: ReadonlySet<string>): AlertBook {
+  const alerts = book.alerts.map((alert) =>
+    ids.has(alert.id) && alert.lot
+      ? { ...alert, status: 'stopped' as const, lot: { ...alert.lot, ended: 'exRight' as const } }
+      : alert,
+  )
+  return { ...book, alerts }
 }

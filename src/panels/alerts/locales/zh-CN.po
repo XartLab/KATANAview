@@ -415,6 +415,10 @@ msgid "还没有触发记录"
 msgstr "还没有触发记录"
 
 #: src/panels/alerts/AlertsBody.tsx
+msgid "这本台账里没有这笔买入，提醒照常在盯；不要了就删掉"
+msgstr "这本台账里没有这笔买入，提醒照常在盯；不要了就删掉"
+
+#: src/panels/alerts/AlertsBody.tsx
 msgid "连上以后这里自己恢复；服务没开时提醒不会触发。"
 msgstr "连上以后这里自己恢复；服务没开时提醒不会触发。"
 
