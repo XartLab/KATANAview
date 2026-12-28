@@ -37,11 +37,31 @@ describe('受保护路径清单', () => {
     'packages/service/src/backup/service.ts',
     'src/panels/dom/use-dom-trading.ts',
     'src/shell/connections/ConnectionForm.tsx',
+    'src/workspace/store.ts',
+    'src/shell/agents/PendingQueueDialog.tsx',
+    'packages/service/src/exchanges/bit/uta.ts',
+    'packages/service/src/alerts/webhook.ts',
+    'src/shell/settings/ImportCenter.tsx',
+    'e2e/app-specs.ts',
+    'scripts/lint/i18n-plugin.mjs',
     'scripts/ci/check-dco.mjs',
     'contracts/protected_paths.v1.txt',
   ])('碰下单、资金、密钥、门禁的要审：%s', (path) => {
     expect(files).toContain(path)
     expect(isProtected(path)).toBe(true)
+  })
+
+  it('读写密钥的产品代码都在清单里：新写的漏了就红，把它的路径补进清单', () => {
+    const source = files.filter(
+      (path) => /^(src|packages\/(service|desktop)\/src)\/.*\.tsx?$/.test(path) && !/\.test\.tsx?$|\/dev\//.test(path),
+    )
+    const keyed = source.filter((path) =>
+      /apiKey|apiSecret|passphrase|vault\.(get|set|read|put|remove)|safeStorage/.test(
+        readFileSync(resolve(root, path), 'utf8'),
+      ),
+    )
+    expect(keyed.length).toBeGreaterThan(10)
+    expect(keyed.filter((path) => !isProtected(path))).toEqual([])
   })
 
   it('普通功能不拦：新闻、图表指标、A 股看板', () => {
