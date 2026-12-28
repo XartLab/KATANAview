@@ -8,13 +8,17 @@ import {
   DropdownMenuTrigger,
 } from '@katana-ui/react'
 import { PanelFrame, PanelFrameBody, PanelFrameHeader } from '@katana-ui/react/blocks'
+import { snappy } from '@katana-ui/react/motion'
+import { motion } from 'motion/react'
 import { useLingui } from '@lingui/react/macro'
+import { FloatButton } from './FloatingPane'
 import { Minimize2, X } from 'lucide-react'
 import { useId, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import type { CatalogEntry, PanelKind } from '../../panels/catalog'
 import { MenuEntries } from '../../panels/kit/toolbar/MenuEntries'
 import { PanelMenuContext } from '../../panels/kit/toolbar/panel-menu-context'
-import { symbolCode } from '../../panels/kit/symbol/symbol-identity'
+import { symbolCode, symbolTitle } from '../../panels/kit/symbol/symbol-identity'
+import { useDirectoryView } from '../../connections/sources/data-sources'
 import type { PanelContext, PanelInstance, Settings } from '../../panels/kit/types'
 import { panelMenuEntries } from '../../panels/panel-menu'
 import { boardName, isBoardPanel, parseBoard } from '../../analysis/board'
@@ -46,11 +50,14 @@ import type { CloseFocus } from '../close/use-close-confirm'
 /** 数据不按品种分的面板（账户级的表、自选）：联动组给它的品种只是「点一行在图上打开」用的，标签上不写。 */
 const ACCOUNT_TABLES: readonly PanelKind[] = ['accounts', 'positions', 'orders', 'trades', 'journal', 'watchlist']
 
+/** 标签上写 A 股简称要用的那两样（品种目录里的 venue、name）。 */
+type SymbolNames = Parameters<typeof symbolTitle>[1]
+
 /**
  * 标签上写品种的显示代码，不带 `.场所`（内部引用，不是给人看的）。图表的标签就是品种名（照 TradingView 的标签页），
  * 别的看品种的面板是「面板名 品种」（同一个格子里叠着几个面板时要认得出谁是谁）；账户级的表只写面板名。
  */
-export function widgetLabel(widget: PanelInstance): string {
+export function widgetLabel(widget: PanelInstance, instrument?: SymbolNames | null): string {
   if (widget.title) return widget.title
   // 分析面板放着一份内置工具时，名字就是工具的名字：同一格里叠着几个工具（如四个榜单）时认得出谁是谁，
   // 也不用为了这个给面板另起名字（起了名字，格子头上会多出一个跟工具下拉重复的标题，占掉一截宽度）。
@@ -66,15 +73,15 @@ export function widgetLabel(widget: PanelInstance): string {
   const name = panelName(widget.kind)
   if (!widget.symbol || ACCOUNT_TABLES.includes(widget.kind)) return name
   const code = symbolCode(widget.symbol)
-  return widget.kind === 'chart' ? code : `${name} ${code}`
+  return widget.kind === 'chart' ? symbolTitle(code, instrument) : `${name} ${code}`
 }
 
 /**
  * 头部标签上的字：只写面板名（改过名的写改的名），品种就在紧挨着的工具条上，不写第二遍（#2138）。
  * 图表的名字就是品种代码，照旧。拖动的影子、悬停提示用全名（widgetLabel）。
  */
-export function tabLabel(widget: PanelInstance): string {
-  if (widget.title || widget.kind === 'chart') return widgetLabel(widget)
+export function tabLabel(widget: PanelInstance, instrument?: SymbolNames | null): string {
+  if (widget.title || widget.kind === 'chart') return widgetLabel(widget, instrument)
   return panelName(widget.kind)
 }
 
@@ -127,6 +134,7 @@ export type PaneFrameActions = {
 }
 
 export function PaneFrame({
+  tradePaneId,
   widgets,
   activeWidgetIndex,
   position,
@@ -149,6 +157,7 @@ export function PaneFrame({
   children,
 }: {
   widgets: readonly PanelInstance[]
+  tradePaneId?: string
   activeWidgetIndex: number
   /** 格子在工作区里的序号（从 1 起），让同名格子（两个空白区域、两张同品种图表）在读屏里分得开。 */
   position: number
@@ -177,6 +186,7 @@ export function PaneFrame({
   children?: ReactNode
 }) {
   const { t } = useLingui()
+  const directory = useDirectoryView()
   const widget = widgets[activeWidgetIndex] ?? null
   const title = widget ? widgetLabel(widget) : t`空白区域`
   const [renaming, setRenaming] = useState(false)
@@ -213,6 +223,7 @@ export function PaneFrame({
   // 页签加工具一行放得下就一行，放不下才把工具落到第二行（use-stacked-head.ts）。
   const { head: headRef, stacked } = useStackedHead(tabbed)
   // 名字只在两种时候藏起来（仍留给读屏）：叠了几个面板，名字写在标签上；工具条自己写着认得出它的标题、又没改过名（#2281）。
+  const heading = widget?.kind === 'orderTicket' && toolbar ? tabLabel(widget) : title
   const titleHidden = tabbed || (!!toolbar && showsOwnTitle && !widget?.title)
   const menu = panelMenuEntries(ctx, {
     catalog,
@@ -250,8 +261,9 @@ export function PaneFrame({
   const tabItems = widgets.map((item) => {
     const mark = item.id === widget?.id ? undefined : attention[item.id]
     const news = mark && markTone(mark) ? markText(mark) : null
-    const name = widgetLabel(item)
-    return { name: tabLabel(item), full: news ? t`${name}（${news}）` : name, marked: news !== null }
+    const listed = item.symbol ? directory.byRef.get(item.symbol) : null
+    const name = widgetLabel(item, listed)
+    return { name: tabLabel(item, listed), full: news ? t`${name}（${news}）` : name, marked: news !== null }
   })
   const renderTab = (index: number) => {
     const item = widgets[index]
@@ -297,7 +309,15 @@ export function PaneFrame({
             <Led small state={tone} label={news} />
           </span>
         )}
-        <span className="kc-widget-tab-label">{tabLabel(item)}</span>
+        {active && tradePaneId && (
+          <motion.span
+            aria-hidden="true"
+            className="kc-trade-tab-marker"
+            layoutId={`trade-tab-${tradePaneId}`}
+            transition={snappy}
+          />
+        )}
+        <span className="kc-widget-tab-label">{tabItems[index].name}</span>
         {/* 关闭的 × 只给鼠标，悬停才出（当前标签常出）：tab 里再放按钮是嵌套的可交互元素（axe nested-interactive）。键盘用 Delete，或格子头的「关闭」。 */}
         <span
           className="kc-widget-tab-close"
@@ -331,7 +351,7 @@ export function PaneFrame({
     <PanelFrameHeader
       className={`kc-panel-header${tabbed ? ' is-tabbed' : ''}${stacked ? ' is-stacked' : ''}`}
       title={title}
-      heading={widget ? title : undefined}
+      heading={widget ? heading : undefined}
       // 格子一直有自己的二级标题，空态的三级标题才不跳级（axe heading-order）；看不见时读屏照样能按标题跳到格子。
       headingHidden={titleHidden}
       classNames={{
@@ -351,6 +371,7 @@ export function PaneFrame({
       }
       actions={
         <>
+          {widget && <FloatButton />}
           {/* 最大化不常驻（双击头部、面板菜单）；最大化以后要找得回去，才出「还原」。 */}
           {maximized && (
             <IconButton label={t`还原`} onClick={actions.onMaximize}>

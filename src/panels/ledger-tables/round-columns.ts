@@ -85,7 +85,7 @@ export function roundColumns(
         // 开仓批次那一行写「拿走 / 这一批原有」；平仓那一行写这一回合平掉多少
         return row.kind === 'open' ? `${qty(row.round)} / ${qty(row.round, row.round.lotQty)}` : qty(row.round)
       },
-      tone: (row) => (row.kind === 'round' ? (row.round.direction === 'long' ? 'up' : 'down') : 'muted'),
+      tone: (row) => (row.kind === 'round' ? (row.round.direction === 'long' ? 'buy' : 'sell') : 'muted'),
     },
     {
       id: 'rdOpenPx',

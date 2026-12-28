@@ -3,6 +3,7 @@ import { useLingui } from '@lingui/react/macro'
 import { plural } from '@lingui/core/macro'
 import { useWorkspaceName } from '../../panels/kit/use-workspace-name'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@katana-ui/react'
+import { DialogOverlay, raiseInDialog, useDialogOverlay } from '../../ui/DialogOverlay'
 import { Star } from 'lucide-react'
 import { useState, type ChangeEvent } from 'react'
 import { log } from '../../logging/log'
@@ -58,6 +59,7 @@ export function WorkspaceManagerDialog({
   onLoad: (id: string) => void
 }) {
   const { t } = useLingui()
+  const overlay = useDialogOverlay()
   useDisplayZone()
   const nameOf = useWorkspaceName()
   const boards = usePackBoards().filter((board) => board.workspace !== null)
@@ -165,17 +167,23 @@ export function WorkspaceManagerDialog({
             />
           </label>
           {boards.length > 0 && (
-            <DropdownMenu modal={false}>
-              <DropdownMenuTrigger className={buttonClass({})} disabled={workspaces.length >= MAX_WORKSPACES}>
+            <DropdownMenu modal={false} onOpenChange={overlay.locate}>
+              <DropdownMenuTrigger
+                ref={overlay.trigger}
+                className={buttonClass({})}
+                disabled={workspaces.length >= MAX_WORKSPACES}
+              >
                 {t`从模板新建…`}
               </DropdownMenuTrigger>
-              <DropdownMenuContent side="top" align="end" aria-label={t`看板模板`}>
-                {boards.map((board) => (
-                  <DropdownMenuItem key={board.key} onSelect={() => createFromBoard(board.workspace!)}>
-                    {board.name} · {board.builtin ? t`内置` : `${board.pack} ${board.version ?? ''}`}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
+              <DialogOverlay dialog={overlay.dialog}>
+                <DropdownMenuContent ref={raiseInDialog} side="top" align="end" aria-label={t`看板模板`}>
+                  {boards.map((board) => (
+                    <DropdownMenuItem key={board.key} onSelect={() => createFromBoard(board.workspace!)}>
+                      {board.name} · {board.builtin ? t`内置` : `${board.pack} ${board.version ?? ''}`}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DialogOverlay>
             </DropdownMenu>
           )}
           <Button onClick={exportWorkspace} disabled={!selected}>

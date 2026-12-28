@@ -58,6 +58,8 @@ export type OkxTrade = {
   /** 吃单方向。 */
   side: string
   ts: string
+  /** 实时频道才有：这一条合了几笔（同一张吃单在同一价位的），tradeId 是最后一笔的号；REST 一笔一条，没有。 */
+  count?: string
 }
 
 /** 盘口一档：[价格, 数量, 已废弃的强平单数, 订单数]；0 数量表示这一档没了。 */
@@ -67,7 +69,7 @@ export type OkxBookData = {
   asks: OkxBookLevel[]
   bids: OkxBookLevel[]
   ts: string
-  /** 前 25 档的 CRC32（有符号 32 位）。 */
+  /** books 现行协议固定为 0。非零值是前 25 档的有符号 CRC32。 */
   checksum?: number
   /** 这条推送接在哪个序号后面；第一条整本是 -1。 */
   prevSeqId?: number

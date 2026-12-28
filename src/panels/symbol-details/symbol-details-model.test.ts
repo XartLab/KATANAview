@@ -258,26 +258,20 @@ describe('keyLevelsAround', () => {
 })
 
 describe('unsourcedBlocks：品种详情里缺数据源的块（#2357）', () => {
-  it('不在新闻市场里的非 A 股（模拟行情、OKX）：新闻、关键统计都是尚未支持', () => {
-    expect(unsourcedBlocks({ stock: false, ashare: false, depthSupported: false, news: 'no-market' })).toEqual({
-      unsupported: ['news', 'stats'],
+  it('不在新闻市场里的非 A 股（模拟行情、OKX）：新闻尚未支持', () => {
+    expect(unsourcedBlocks({ ashare: false, depthSupported: false, news: 'no-market' })).toEqual({
+      unsupported: ['news'],
       connectable: [],
     })
   })
-  it('A 股股票：关键统计与财务有数据源；没起新闻服务时新闻是配了就有，数据源没有盘口再加五档', () => {
-    expect(unsourcedBlocks({ stock: true, ashare: true, depthSupported: true, news: 'covered' })).toEqual({
+  it('A 股：没起新闻服务时新闻是配了就有，数据源没有盘口再加五档', () => {
+    expect(unsourcedBlocks({ ashare: true, depthSupported: true, news: 'covered' })).toEqual({
       unsupported: [],
       connectable: [],
     })
-    expect(unsourcedBlocks({ stock: true, ashare: true, depthSupported: false, news: 'no-provider' })).toEqual({
+    expect(unsourcedBlocks({ ashare: true, depthSupported: false, news: 'no-provider' })).toEqual({
       unsupported: [],
       connectable: ['news', 'depth'],
-    })
-  })
-  it('A 股的 ETF、指数：关键统计尚未支持', () => {
-    expect(unsourcedBlocks({ stock: false, ashare: true, depthSupported: true, news: 'covered' })).toEqual({
-      unsupported: ['stats'],
-      connectable: [],
     })
   })
 })

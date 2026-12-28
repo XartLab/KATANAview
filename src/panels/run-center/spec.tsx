@@ -2,7 +2,7 @@
 import { msg } from '@lingui/core/macro'
 import type { PanelSpec } from '../kit/types'
 import { groupTool } from '../kit/toolbar/common-tools'
-import { lazyBody } from '../kit/lazy-body'
+import { lazyBody, lazyDialog } from '../kit/lazy-body'
 
 const RunCenterBody = lazyBody(() => import('./RunCenterBody'), 'RunCenterBody')
 
@@ -17,5 +17,6 @@ export const runCenterSpec: PanelSpec = {
   fields: [],
   tools: [groupTool],
   Body: RunCenterBody,
+  dialogs: { trace: lazyDialog(() => import('../ledger-tables/OrderTraceDialog'), 'OrderTraceDialog') },
   status: () => 'ready',
 }

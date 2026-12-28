@@ -2,15 +2,27 @@
 
 给参与 KatanaConsole 开发的 AI Agent（Claude Code、Codex 等）的工作指南。文中「用户」指指挥这次工作的人。
 
-KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面板）。它的很多行为只有在浏览器里跑起来才看得到，
+KatanaConsole 是 KATANAview 的前端。KATANAview 是独立工作台，OpenAlice 是可选后端（[0038 修订](docs/architecture/adr/0038-agents-are-deployed-separately-and-connect-by-protocol.md)）。它的很多行为只有在浏览器里跑起来才看得到，
 读代码确认不了。文档入口是 [docs/index.md](docs/index.md)。
 
+## 当前方向（2026-12-19 用户定，开工先读）
+
+- **核心是程序化交易的心流**：配 API、挂策略、机器人下单，前端看运行中的策略、买卖、盈亏。别的功能都为这条线服务。
+- **交给用户设定，不替用户定**：仓位、风险、限额、过滤条件、面板内容这类参数由用户配置。不写防御性默认值、不偷偷加上限或闸门；用户没配就不生效。
+- **A 股只做两件事**：交易规则（一手 100 股、涨跌停、T+1）进引擎，数据（日线、分钟、复权、因子）进 Rust 数据层（Polars）。不逐个面板照搬 TSP / 复盘吧。
+- **面板是可配置的数据汇总**：已有的 A 股面板当默认模板；新数据用声明式工具/数据集让用户自己拼，不为每种数据写新面板。
+- **参考项目只取功能和算法口径**，界面按我们的设计（KatanaUI，表达对齐 TradingView）；计算不用 Python，放 Rust。
+- **做完立刻合**：一个模块一个 PR，检查只跑 typecheck、改到的单测，再在浏览器里看一眼；不跑全量和 e2e。
+
 ## 开工前
+
+- **自动查决定。** 拿到任务先看本次切分支的「开工与复核」，没有时自己在仓库根跑 `pnpm decisions "任务原意"`。按用户最终要看到的结果核对流程索引，自己查票。写代码前把相关流程编号、生产端和消费端一起查（如 `pnpm decisions J05 --issue <票号> --file <路径>`，参数按需取）。按[领域指引](docs/agents/domain.md)核对修订与冲突，已定事项不重问用户。派活带上决定与反例，审查用 `pnpm decisions --diff` 独立复查。未装依赖用 `node scripts/decisions.mjs` 查。提交查暂存区，快检按实际改动选测。交付分清静态检查、行为测试和仍未验证的结果。
 
 - **草稿目录。** 临时数据、笔记、一次性脚本、截图放仓库根目录的 `.scratchpad/`（已在 `.gitignore` 里）。它只属于你自己，
   仓库里的代码、测试、文档不引用它（`pnpm lint:scratchpad` 查）。
 - **浏览器。** 驱动真实浏览器用 agent-browser（开发依赖：`node node_modules/agent-browser/bin/agent-browser.js`，要本机有 Chrome 或 Chromium）。
   起不来也能干活，但要先告诉用户这次的验证弱。
+- **A 股功能。** 先读 [A 股看盘与复盘](docs/product/ard/08-ashare.md)：复盘吧（站点已用不了）和 TSP 都拆解完了，页面、组件、口径都在那里，不要重新去找。
 - **范围。** 只改这个仓库；改别的仓库要用户明确同意。
 - **先读。** 这件事的 issue 与相关 PR、[docs/product/README.md](docs/product/README.md)（产品设计，以它为准；最后的「待定」不当成已定去做）、
   [decisions.md](docs/decisions.md) 里相关的决定、要动的那层的文档。
@@ -30,6 +42,13 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
 - 本仓库按 git 依赖 KatanaUI（根目录 `package.json` 的 `@katana-ui/react`、`@katana-ui/tokens`，两条写同一个版本，升级时一起改）；画布与测试读 token 走 `@katana-ui/tokens/tokens.json` 与 `tokens.css`。
 - **按批升，认标签（2026-11-21 用户定，《人月神话》：团队之间的接口按版本走）。** KatanaUI 一批改动合完打一个标签 `vX.Y.Z`，本仓库只升到标签，一批升一次，不为单个组件 PR 升。本仓库的 PR 被 KatanaUI 一处修复卡住时，可以先升到那个提交号，下一批打标签时换回标签。升级用 `pnpm bump:katanaui <标签或提交号>`。
 - 切换之前开着、碰了 `packages/ui` 的 PR：组件库那部分用 `git format-patch --relative=packages/ui` 加 `git am --directory=packages/react` 搬到 KatanaUI，应用那部分留在这边。
+
+### 交易白板的复用规则
+
+| 规则 | 执行机制 |
+| --- | --- |
+| 交易白板直接用 KatanaUI 完整用例，不再单挂旧工作台票据或另写简化版。 | `design/account-board/TradeExamples.tsx` 把画板位置和原组件放在一起。`scripts/account-board-trade.test.ts` 渲染真实用例，检查开平、保护、挂单和持仓操作。 |
+| 组件库版本和示例必须跟随工作台依赖。 | `board-version.ts` 从安装包读版本。升级后运行 `node scripts/sync-board-gallery.mjs <KatanaUI 的 Git 工作树>`，按锁文件的提交取 Gallery。`scripts/account-board-version.test.ts` 校验版本与来源。 |
 
 ## 产品底线
 
@@ -68,7 +87,7 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
 - **主会话做：** 设计、审代码、合并。
 - **子代理：** 模型与推理档的分工、派活提示词照 [任务提示词模板](docs/agents/task-prompts.md)（2026-11-21 用户定：评审只用 Sonnet 与 Opus，Haiku 不当评审，不用最高推理档）。
   子代理说「验证过」的，主会话看 diff 并至少抽查一项。
-- **独立审：** 看得见的功能，由一个没写这份代码的 Claude 审 diff 与作者贴的截图再合，不等用户点；改了界面的 PR，作者亲手在真实浏览器里点过、贴操作后的截图（标 commit SHA）。
+- **独立审：** 改到 `contracts/protected_paths.v1.txt` 的，由一个没写这份代码的 AI 审过再合，不等用户点；别的门禁过就合；改了界面的 PR，作者亲手在真实浏览器里点过、贴操作后的截图（标 commit SHA）。
   组件库（KatanaUI、`src/ui/`、展示页）的改动门禁过了就合，不独立审。细则见 [工作流程](docs/contributing/workflow.md#独立审)、[测试](docs/contributing/testing.md#改了界面自己点一遍贴截图)。
 - **尽责：**
   - 提交与 PR 写明 AI 参与：署名行和 Claude Code 脚注。
@@ -76,6 +95,10 @@ KatanaConsole 是 KATANAview 的前端（KATANAview 是 OpenAlice 的交易面�
   - 阈值、限额、超时、比例这类数字要有依据（实测、出处、推导、用户配置，或「待定」加开着的测量票），写在注释或票的实现决定里；「要有这道闸」的出处不算数字的出处。缺依据的，独立审判需修改（2026-11-01 用户定，细则见 Agentskills `katana-tickets` 2.1 第 8 条）。
   - 门禁没全过不合。门禁以本机为准（2026-12-14 用户定）：PR 里贴本机门禁回执，CI 排队或红灯不拦合并，见 [本地 CI](docs/contributing/local-ci.md)。
   - 用户确认的决定记进 `decisions.md`；架构上的决定加一条决策记录。
+
+## 开发机必须使用 Vite+
+
+日常开发必须按[本地开发流程](docs/contributing/setup.md#开发机工作流)使用仓库锁定的 Vite+。开始时检查工具链，改界面开工作台和增量测试，按改动范围运行相关测试与缓存任务。涉及首屏、切换、卡顿时采集优化前后的 CPU 和浏览器记录。发布前用构建产物复核。升级时核对最新稳定版和配套核心，验证后连锁文件一起交付。完整门禁仍按下节执行。
 
 ## 门禁
 
@@ -130,19 +153,19 @@ PR 里写清跑了哪几项、在哪个提交上跑的。门禁红了先在 main
 
 ## 提交纪律
 
-- **用 issue 和 PR 干活。** 每件事先开 issue，每个改动走 PR（`Closes #N`），CI 全绿才合、squash 合并；改产品方向、推翻已记下的决定才等用户回复，其余照门禁合。细则见 [工作流程](docs/contributing/workflow.md#用-issue-和-pr-干活)。
+- **用 issue 和 PR 干活。** 每件事先开 issue，每个改动走 PR（`Closes #N`），按[本地 CI](docs/contributing/local-ci.md)过门禁并留回执后，由合并机器人合。改产品方向、推翻已记下的决定才等用户回复，其余照门禁合。细则见 [工作流程](docs/contributing/workflow.md#用-issue-和-pr-干活)。
 - **合进 main：** 分支落后 main 用 `pnpm merge:main`，一批 PR 用 `pnpm merge:batch <PR号...>`，见 [工作流程 · 合并](docs/contributing/workflow.md#合并整批测机械冲突自动解)。
 - 一次提交只做一件事；`feat:` / `fix:` / `docs:` / `test:` / `chore:` 前缀 + 中文主题，正文写改了什么、为什么。只 `git add` 这次改动的文件；不提交构建产物、`.scratchpad/`、无关改动。
 - **DCO 签名（#2234）。** `pnpm install` 装的 `.githooks/prepare-commit-msg` 自动补 `Signed-off-by:`；漏签要改历史、强推，所以在提交时就补上。见 [设置](docs/contributing/setup.md#git-钩子dco-自动签名)。
 - **基础设施只有一个主人（2026-10-26 用户定，《人月神话》的概念完整性）。** CI 工作流（`.github/`）、runner 与它所在机器上的服务（`scripts/ci-runner/`）、仓库变量与 secrets、分支保护规则集（如有），只由一个 Claude 线程改，当前是项目线程「按人月神话改分工流程」（换人就改这一句）。别的线程、Codex、机器上的定时服务要动这些，开票贴 `area:infra` 交给它，不自己改。
-  main 只经 PR 合入，谁都不直推、不强推（`parity-stats.yml` 推统计除外）。GitHub 的分支保护对私有仓库要付费套餐（2026-10-26 实测 403「Upgrade to GitHub Pro」），用户同日定不付费：拦不住就靠发现。k-atana #1001 落地后合并机器人每轮查 main 上没走 PR 的提交并开 `area:infra` 票；落地前没有自动检测。来由：10-26 几个线程和一台 CI 机器上的定时服务各自改 CI 路由、改变量，还直推了 main（fca73ee1），互相覆盖，CI 排队几个小时。
+  main 只经 PR 合入，谁都不直推、不强推（`parity-stats.yml` 推统计除外）。普通 PR 由合并机器人跑完门禁（静态检查、单测、构建、浏览器测试）就合，几个叠一起测；改到 `contracts/protected_paths.v1.txt` 里的（下单、资金、密钥、合并规则）要由作者以外的 AI 会话审过才合（用户 2026-12-28 裁决）。GitHub 的分支保护对私有仓库要付费套餐（2026-10-26 实测 403「Upgrade to GitHub Pro」），用户同日定不付费：拦不住就靠发现。k-atana #1001 落地后合并机器人每轮查 main 上没走 PR 的提交并开 `area:infra` 票；落地前没有自动检测。来由：10-26 几个线程和一台 CI 机器上的定时服务各自改 CI 路由、改变量，还直推了 main（fca73ee1），互相覆盖，CI 排队几个小时。
 - **一票一个 worktree，可以并行**；改同一批文件或互相卡的票串行做。命令见 [工作流程 · 一票一个 worktree](docs/contributing/workflow.md#一票一个-worktree)。
 - **设计没定的票不动手。** 要品味或设计判断的（接口形状、交互、取舍），由主会话先把设计写死在 issue 里再标 `ready-for-agent`；
   领到设计没定的票，在 issue 上留言退回，不自己定方向。
 - **枢纽文件串行（2026-11-21 用户定，《人月神话》Brooks 定律）。** 枢纽文件：`packages/market/src/wire/` 的总出口与它导出的契约、`src/analysis/definition.ts`、`src/analysis/katana-catalog.tsx`、`src/analysis/board.ts`、`src/panels/kit/types.ts`、`src/workspace/model.ts`；判据是 `pnpm test:quick` 说它超了预算（#2232）。同一时间只有一张在做的票改它们：派活前查开着的 PR 碰没碰（`gh api` 列 PR 的文件），碰了就在 issue 上挂 blocked by，排队。
 - **不叠 PR（同日定）。** 依赖的 PR 先合，再从最新 main 切分支。真要并行，就从依赖的分支切、PR 的 base 写 `main` 并注明叠在哪个上；依赖合了以后用 `pnpm merge:main` 把 main 合进来（不 rebase、不强推）。来由：2026-11-21 #2228 叠在 #2227 上，#2227 squash 合并后冲突 4 个文件，手工解。
 - **不限制在做的 PR 数（2026-12-14 用户定，撤销 2026-12-08 的「超过 20 个不派新功能」）。** 积压要靠 CI 产能和按批合解决，少开 PR 不解决问题。CI 红先量根因：`pnpm ci:health`（通过率、排队、跑重活的 runner 数、卡住的运行），再修，不靠限流。
-- **积压按批合（同日定）。** 一批 PR 合成一个草稿 PR，CI 只在这一批上跑一次；门禁绿了就 squash 合进 main，把批内的 PR 逐个关掉并注明合在哪一批。每批由没写这份代码的 Claude 抽查 2–3 个看得见的功能，代替逐个独立审；抽查发现的问题合后开修复票。合之前查批次分支里没有冲突标记。做法与命令见 [工作流程 · 积压按批合](docs/contributing/workflow.md#积压按批合的做法2026-12-08-用户定)。
+- **积压按批合（同日定）。** 一批 PR 合成一个草稿 PR，在这一批上跑一次本机门禁，绿了就 squash 合进 main，把批内的 PR 逐个关掉并注明合在哪一批。每批由没写这份代码的 Claude 抽查 2–3 个看得见的功能，代替逐个独立审；抽查发现的问题合后开修复票。合之前查批次分支里没有冲突标记。做法与命令见 [工作流程 · 积压按批合](docs/contributing/workflow.md#积压按批合的做法2026-12-08-用户定)。
 
 ## Agent skills
 

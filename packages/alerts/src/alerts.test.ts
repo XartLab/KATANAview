@@ -293,3 +293,19 @@ describe('价格提醒', () => {
     })
   })
 })
+
+describe('单条提醒的提示音', () => {
+  it('建、改、清掉、读存档、触发记录都带着；旧数据没有这个字段照读', () => {
+    const made = apply(book(), { type: 'create', symbol: 'X.SIM', condition: 'above', price: 95, sound: 'jazz' })
+    const [created] = made.book.alerts
+    expect(created.sound).toBe('jazz')
+    expect(decodeAlerts(made.book).alerts[0].sound).toBe('jazz')
+    const fired = recordAlerts(made.book, [{ id: created.id, at: NOW, last: 96 }], [], newId)
+    expect(decodeAlerts(fired).log[0].sound).toBe('jazz')
+    const noted = apply(made.book, { type: 'edit', id: created.id, patch: { note: '支撑' } })
+    expect(noted.book.alerts[0].sound).toBe('jazz')
+    const cleared = apply(made.book, { type: 'edit', id: created.id, patch: { sound: '' } })
+    expect('sound' in cleared.book.alerts[0]).toBe(false)
+    expect('sound' in decodeAlerts(cleared.book).alerts[0]).toBe(false)
+  })
+})

@@ -23,6 +23,13 @@ pub struct DayColumn {
     pub items: Vec<(String, f64)>,
 }
 
+/// 一天的板块涨幅 → 从高到低的一列（真实源给的是板块指数的涨幅，不用从成分股平均）；同涨幅按名字，跟 `matrix` 一样。
+pub fn column(date: String, mut items: Vec<(String, f64)>) -> DayColumn {
+    items.retain(|(_, change)| change.is_finite());
+    items.sort_by(|a, b| b.1.total_cmp(&a.1).then_with(|| a.0.cmp(&b.0)));
+    DayColumn { date, items }
+}
+
 /// `changes`：逐日逐票涨跌幅（`symbol`、`date`、`change_pct`，小数）；`membership`：票 → 成员（`symbol`、`member`）。
 /// 回从早到晚的每日排名。
 pub fn matrix(changes: DataFrame, membership: DataFrame) -> Result<Vec<DayColumn>> {
@@ -175,7 +182,7 @@ pub fn trends(columns: &[DayColumn]) -> Vec<MemberTrend> {
 mod tests {
     use super::*;
 
-    fn column(date: &str, names: &[&str]) -> DayColumn {
+    fn ranked(date: &str, names: &[&str]) -> DayColumn {
         DayColumn {
             date: date.into(),
             items: names
@@ -214,7 +221,7 @@ mod tests {
         late.insert(2, riser);
         let faller = late.remove(4);
         late.insert(40, faller);
-        let columns = vec![column("d1", &base), column("d2", &base), column("d3", &late)];
+        let columns = vec![ranked("d1", &base), ranked("d2", &base), ranked("d3", &late)];
         let got = trends(&columns);
         let of = |m: &str| got.iter().find(|t| t.member == m).unwrap();
         assert_eq!(of("m45").ranks, vec![46, 46, 3]);
@@ -223,5 +230,22 @@ mod tests {
         assert!(of("m00").signals.contains(&Signal::Persistent));
         assert!(of("m00").signals.contains(&Signal::Institutional));
         assert_eq!(got[0].ranks.last(), Some(&1));
+    }
+
+    #[test]
+    fn column_sorts_and_drops_missing() {
+        let got = column(
+            "d1".into(),
+            vec![
+                ("b".into(), 0.01),
+                ("c".into(), f64::NAN),
+                ("a".into(), 0.01),
+                ("d".into(), 0.02),
+            ],
+        );
+        assert_eq!(
+            got.items.iter().map(|(m, _)| m.as_str()).collect::<Vec<_>>(),
+            vec!["d", "a", "b"]
+        );
     }
 }

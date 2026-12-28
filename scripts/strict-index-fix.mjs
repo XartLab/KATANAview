@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 把 noUncheckedIndexedAccess 报出来的「按下标取值可能是 undefined」自动改成 at(数组, 下标)，
 // at 越界会抛 RangeError（越界是我们自己的 bug，不该悄悄变成 undefined）。
 //   node scripts/strict-index-fix.mjs packages/ledger            # 改并打印每一处
@@ -18,7 +19,6 @@ const ts = createRequire(import.meta.url)(path.join(store, six, 'node_modules/ty
 const [dir, ...flags] = process.argv.slice(2)
 if (!dir) throw new Error('用法: node scripts/strict-index-fix.mjs <包目录> [--dry]')
 const dry = flags.includes('--dry')
-const skipTests = flags.includes('--skip-tests')
 const root = path.resolve(dir)
 const configPath = path.join(root, 'tsconfig.json')
 const config = ts.readConfigFile(configPath, ts.sys.readFile)
@@ -101,7 +101,7 @@ function wrap(file, access) {
   needsHelper.add(file.fileName)
   return true
 }
-function repair(file, node, text, code) {
+function repair(file, node) {
   // 1) 出错的就是 a[i] 本身（或它外面套了括号）
   let target = node
   while (target && !isIndexAccess(target) && target.parent && target.getStart(file) === node.getStart(file))
@@ -132,7 +132,7 @@ for (const d of diagnostics) {
   const text = ts.flattenDiagnosticMessageText(d.messageText, ' ')
   const { line, character } = file.getLineAndCharacterOfPosition(d.start)
   const where = `${path.relative(process.cwd(), file.fileName)}:${line + 1}:${character + 1}`
-  if (!node || !repair(file, node, text, d.code)) manual.push(`${where}  TS${d.code} ${text.slice(0, 90)}`)
+  if (!node || !repair(file, node)) manual.push(`${where}  TS${d.code} ${text.slice(0, 90)}`)
 }
 
 const helperPath = path.join(root, 'src', 'at.ts')

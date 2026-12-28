@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Holdings without a protective stop are in the attention list.** Each instrument the engine lists in `no_stop` is shown with the engine's reason, and is never folded away."
+time: 2026-12-28T00:00:00.000000+08:00

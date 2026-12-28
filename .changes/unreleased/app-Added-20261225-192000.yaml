@@ -1,0 +1,4 @@
+component: app
+kind: Added
+body: The desktop build can ship with the strategy engine, so connecting it no longer needs a k-atana folder or Python. Installing is a single double-click into your own user folder.
+time: 2026-12-25T19:20:00+08:00

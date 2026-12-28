@@ -118,7 +118,9 @@ export function turnoverProjectionTable(
   if (!wanted || !shToday?.length || !szToday?.length) {
     if (wanted && (shToday?.length || szToday?.length))
       throw new PoolUnavailableError('not_ready', `腾讯分时 ${wanted} 只有一个市场有分时，两市还没对齐`)
-    throw new UpstreamError(`腾讯分时只给最近 5 个交易日，没有 ${wanted ?? '任何一天'} 的两市分时`)
+    if (!wanted) throw new UpstreamError('腾讯分时一天都没给')
+    // 不是取坏了，再问也没有：不让界面写「多少秒后重试」。
+    throw new PoolUnavailableError('source_unsupported', `腾讯分时只给最近 5 个交易日，没有 ${wanted} 的两市分时`)
   }
   const days = [...shDays.keys()]
     .filter((day) => szDays.has(day))

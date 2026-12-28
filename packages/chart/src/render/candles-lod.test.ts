@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { PriceScale } from '../model/price-scale'
 import { TimeScale } from '../model/time-scale'
 import { DEFAULT_OPTIONS, mergeOptions, type Bar } from '../model/types'
+import { candleShape, wickWidth } from './candle-geometry'
 import { candleDetail, drawCandlesLod } from './candles-lod'
 import { drawCandles } from './candles'
 import type { Frame } from './frame'
@@ -129,5 +130,30 @@ describe('密集 K 线简化（#1407）：每根窄于 3px 只画影线，窄于
     drawCandles(ctx, frameOf(data, 8), { from: 0, to: 0, volume: 0 }, false)
     const widths = fills.flatMap((fill) => fill.rects.map((rect) => rect[2]))
     expect(Math.max(...widths)).toBeGreaterThan(1)
+  })
+
+  it('一字板简化档纵坐标与整根画法完全一致，不二次取整偏移 1px', () => {
+    const data = [bar(0, 40, 40, 40, 40), bar(1, 50.53, 50.53, 50.53, 50.53)]
+    for (const dpr of [1, 1.5, 2]) {
+      const frame = frameOf(data, 2)
+      frame.options.limitBoard = true
+      frame.layout.dpr = dpr
+      const { ctx, fills } = recorder()
+      drawCandlesLod(ctx, frame, { from: 1, to: 1 }, 'wicks', false)
+      const rect = fills.flatMap((fill) => fill.rects)[0]!
+      const rawY = frame.price.yOf(50.53) * dpr
+      const full = candleShape(
+        0,
+        { open: rawY, high: rawY, low: rawY, close: rawY },
+        7,
+        wickWidth(dpr),
+        0,
+        dpr,
+        undefined,
+        true,
+      )
+      expect(rect[1]).toBe(full.body.y)
+      expect(rect[3]).toBe(full.body.height)
+    }
   })
 })

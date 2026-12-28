@@ -349,7 +349,6 @@ impl Session {
     }
 
     fn finish_strategy_bar(&mut self, candle: Kline) {
-        let close = candle.close;
         let candle_for_risk = candle.clone();
         if self
             .program
@@ -358,17 +357,16 @@ impl Session {
             .as_ref()
             .is_some_and(|s| s.process_orders_on_close)
         {
-            self.working.broker.fill_market_orders_at_close(
+            self.working.broker.fill_orders_at_close(
                 candle,
                 self.working.bar_index as usize,
                 self.mintick,
             );
         }
         let bar_index = self.working.bar_index as usize;
-        self.working.broker.record_equity(close);
         self.working
             .broker
-            .check_risk(&candle_for_risk, bar_index, self.mintick);
+            .finish_bar(&candle_for_risk, bar_index, self.mintick);
     }
 
     pub fn emit(&mut self, alert: AlertEvent) {
