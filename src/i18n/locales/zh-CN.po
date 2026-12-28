@@ -13829,6 +13829,11 @@ msgstr "已撤回"
 msgid "已撤回这一批"
 msgstr "已撤回这一批"
 
+#. placeholder {0}: row.id
+#: src/agent/paper-cycle.ts
+msgid "已撤掉没成交的委托 · {0}"
+msgstr "已撤掉没成交的委托 · {0}"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/journal-and-batches.ts
 msgid "ledger.batch.undone"

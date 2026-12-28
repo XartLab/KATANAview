@@ -162,6 +162,21 @@ it('买入部分成交后停止，不补单或按计划数量卖出', async () =
   expect(orders()).toHaveLength(2)
 })
 
+it('市价单一直没成交：超时停下并撤掉那张单，之后来成交也不会买进', async () => {
+  const { account, propose, orders, tick } = await setup()
+  const accept = await propose()
+  using timers = vi.spyOn(globalThis, 'setTimeout')
+  const result = accept()
+  await env.settle()
+  const expire = timers.mock.calls.filter(([, delay]) => delay === 8000).at(-1)![0] as () => void
+  expire()
+  await env.settle()
+  expect(await result).toMatchObject({ ok: false, message: expect.stringContaining('已撤掉没成交的委托') })
+  await tick()
+  expect(orders().map((row) => row.state)).toEqual(['canceled', 'canceled'])
+  expect(env.client.positions(account).every((row) => row.qty === '0')).toBe(true)
+})
+
 it('网关回执未到时行情断开，立即结束，迟到的回执不触发撤单', async () => {
   const { controller, propose, orders, market } = await setup()
   const original = env.client.place
