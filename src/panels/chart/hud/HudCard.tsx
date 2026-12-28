@@ -12,6 +12,7 @@ import { hudTone } from './hud'
 export function HudCard({ hud }: { hud: StudyHud }) {
   const { t } = useLingui()
   const titleId = useId()
+  if (!hud.tiles.length) return <span className="kc-hud-title">{hud.title}</span>
   const columns = { '--hud-cols': Math.min(hud.tiles.length, 4) } as CSSProperties
   return (
     <div

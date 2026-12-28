@@ -11,6 +11,7 @@ import { defineConfig } from '@playwright/test'
 // - heatmap：热力图 GPU 层读像素核对颜色，也只在 1.75 倍跑；
 // - drawings：绘图层的按住画、双击结束、Shift 约束，按真实鼠标键盘和画布像素断言，也只在 1.75 倍跑；
 // - candles-lod：密集 K 线（每根约 0.5 px）按像素列合并，读画布像素断言每列的上下沿与颜色，在 1 倍和 1.75 倍跑；
+// - flat-bar：一字板（开高低收同价）至少 2 个设备像素高、同宽、涨跌色跟前收比、压在现价线上也看得见，读画布像素断言，在 1、1.75、2 倍跑；
 // - bars-pattern：K 线形态涂色，按画布像素断言实体中心的颜色，在 1 倍和 1.75 倍跑。
 // - series-markers：序列标记（setSeriesMarkers）的位置、悬停说明牌与命中，按画布像素断言，在 1 倍和 1.75 倍跑；
 // - timescale-marks：时间轴标记（setTimescaleMarks）画在时间轴上方 18px 带里，按画布像素断言位置、环与空心、悬停说明牌与命中，在 1 倍和 1.75 倍跑；
@@ -56,6 +57,7 @@ export default defineConfig({
       ...(dpr === 1 || dpr === 1.75 ? [/bars-pattern\.spec\.ts/] : []),
       ...(dpr === 1 || dpr === 1.75 ? [/bars-volume-filter\.spec\.ts/] : []),
       ...(dpr === 1 || dpr === 1.75 ? [/candles-lod\.spec\.ts/] : []),
+      ...(dpr === 1 || dpr === 1.75 || dpr === 2 ? [/flat-bar\.spec\.ts/] : []),
       ...(dpr === 1 || dpr === 1.75 ? [/series-markers\.spec\.ts/] : []),
       ...(dpr === 1 || dpr === 1.75 ? [/timescale-marks\.spec\.ts/] : []),
       ...(dpr === 1.75

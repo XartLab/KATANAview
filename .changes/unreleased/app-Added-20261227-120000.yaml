@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Engine strategies now get execution cost too.** Engine fills carry no arrival price, so the "Fills and cost" tab asks the local service for the last stored tick trade at or before the order (same venue and contract, no older than 5 s, never a price after the fill) and shows it as its own benchmark, "last trade before the order (looked up afterwards)", measured at fill time so it shows spread crossing only. Trades that were not stored are counted ("no stored trade at the time"). When no slippage can be computed the first line becomes fees ("fees total X, Y of gross P&L") and the groups still work; if the lookup fails the fee part still shows. The tab also gets inner padding, a table capped at 960 px, the small-sample tag on the batch-name line, and a larger "total cost" figure'
+time: 2026-12-27T12:00:00+08:00

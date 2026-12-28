@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: Distinguish matching workspace tabs, keep connection details one click away, and fade scrollbars after scrolling. Use the wheel to reach hidden account tabs.
+time: 2026-12-24T03:30:01.4439873+08:00

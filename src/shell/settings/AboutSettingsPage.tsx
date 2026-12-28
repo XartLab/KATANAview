@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { describeLocalService } from '../../connections/service/local-service'
 import { copyText } from '../../panels/kit/export-markdown'
 import { formatDate } from '../../time/format'
+import { useDisplayZone } from '../../time/use-display-zone'
 import { Button, buttonClass } from '../../ui/Button'
 import { Led } from '../../ui/Led'
 import { Markdown } from '../../ui/Markdown'
@@ -199,6 +200,7 @@ export function AboutSettingsPage({ show }: SettingsPageProps) {
 
 export function UpdateStatus({ update }: { update: 'checking' | UpdateCheck | null }) {
   const { t } = useLingui()
+  const zone = useDisplayZone()
   if (update === null) return null
   if (update === 'checking') return <small role="status">{t`正在检查…`}</small>
   if (update.kind === 'none') return <small role="status">{t`还没有发布过版本。`}</small>
@@ -219,7 +221,7 @@ export function UpdateStatus({ update }: { update: 'checking' | UpdateCheck | nu
   const version = release.version
   if (update.kind === 'latest') return <small role="status">{t`已是最新版本 ${version}`}</small>
   if (update.kind === 'ahead') return <small role="status">{t`现在的版本比已发布的最新版（${version}）还新`}</small>
-  const date = release.publishedAt === null ? null : formatDate(release.publishedAt)
+  const date = release.publishedAt === null ? null : formatDate(release.publishedAt, zone)
   const meta = [release.prerelease ? t`预发布` : null, date === null ? null : t`发布于 ${date}`]
     .filter((part) => part !== null)
     .join(' · ')

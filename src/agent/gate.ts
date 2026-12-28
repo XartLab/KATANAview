@@ -104,7 +104,7 @@ export function createGate(controller: ConsoleController) {
     const key = agentKey(identity)
     const since = log.lastId()
     if (!controller.registerAgent(identity)) throw new Error('已登记的 Agent 太多了，先在「连接」里删掉不用的')
-    // 这个 Agent 读过的外部内容（数据集编号）：同一个 kind:name 的句柄共用一份，换 session 不清。
+    // 这个 Agent 读过的外部来源：同一个 kind:name 的句柄共用一份，换 session 不清。
     const externalRead = readsFor(controller, key)
 
     const record = (target: AgentLogTarget, result: ActionResult, extra: { approved?: true; trial?: true } = {}) => {
@@ -156,7 +156,9 @@ export function createGate(controller: ConsoleController) {
         const readSpec = spec as ReadSpec<unknown[], unknown>
         const trust = typeof readSpec.trust === 'function' ? readSpec.trust(ctx, ...args) : readSpec.trust
         // 调用就记，不等取到：结果可能是异步的，取没取到都不让它再直接改。
-        if (trust.trust === 'external') externalRead.add(trust.source)
+        if (trust.trust === 'external') {
+          for (const source of trust.sources) externalRead.add(source)
+        }
         return run(ctx, ...args)
       }
       const external = externalRead.size > 0 ? [...externalRead] : undefined

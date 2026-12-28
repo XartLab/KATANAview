@@ -592,15 +592,19 @@ describe('排序与展开', () => {
 })
 
 describe('列', () => {
-  it('列 id 的顺序是卡片定的固定顺序，浮盈后面是浮盈 %（收起）、止盈、止损，再后面是收起的两列和行尾的平仓钮', () => {
+  it('列 id 的顺序是卡片定的固定顺序，现价后面是强平价与距离，浮盈后面是浮盈 %（收起）、保证金与保证金率、止盈、止损，再后面是收起的两列和行尾的平仓钮', () => {
     expect(positionColumns.map((column) => column.id)).toEqual([
       'instrument',
       'size',
       'inflight',
       'avgPrice',
       'last',
+      'liquidation',
+      'liqDistance',
       'openPnl',
       'openPnlPct',
+      'margin',
+      'marginRatio',
       'takeProfit',
       'stopLoss',
       'mv',

@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Backtest report leads with the figures.** Key stats and the full equity and drawdown chart now fit one screen at 1600x900, and the launch blockers, last-run comparison and cost basis fold into short header tags that open to the full text. The drawdown is a solid area with its deepest point labelled; the equity axis fits the visible lines; and clicking the equity line or a drawdown jumps the main chart to the trades involved. Also fixes the closed-trades overview chart being squeezed into a narrow strip.'
+time: 2026-12-27T14:38:55.5782166+08:00

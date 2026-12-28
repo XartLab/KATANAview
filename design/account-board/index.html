@@ -1,0 +1,45 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<html lang="zh-CN" data-theme="graphite" data-updown="intl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>KATANA 工作台与 KatanaUI · 组件白板</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <style>
+      :root {
+        color-scheme: dark;
+        background: #000;
+        --canvas: #000;
+        --canvas-ink: #b6b6bc;
+        --canvas-ink-strong: #fff;
+        --canvas-panel: #1b1b1c;
+        --canvas-line: rgba(255, 255, 255, 0.14);
+      }
+      body .tc-frame {
+        background: var(--bg-100, #101010);
+      }
+      .tc-preview > .kc-app {
+        height: 100%;
+        min-height: 0;
+      }
+      .board-ticket {
+        padding: var(--space-3);
+        overflow: auto;
+      }
+      .board-ticket-bar {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        padding-block: var(--space-2);
+        font: var(--text-body) var(--font-sans);
+      }
+      .board-ticket-bar button:last-child {
+        margin-left: auto;
+      }
+    </style>
+    <script src="./canvas.js"></script>
+    <script type="module" src="./current.tsx"></script>
+  </head>
+  <body class="console-mode"></body>
+</html>

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar, PriceVolume } from '../model/types'
+import type { Order } from './order-tally'
 
 // 出口 @katanaview/chart/datafeed：只有数据源接口的类型（不碰 DOM），本机服务的 Node 代码也能引用，类型检查不会拖进整个图表引擎。
 export type { Bar, PriceVolume }
@@ -98,6 +99,40 @@ export type VolumeAtPriceRequest = {
   signal: AbortSignal
 }
 
+/**
+ * 数据源自己存着的逐笔覆盖到哪儿（数据源边收边存、缺的往回补）：从要的那段的末尾往回，连续有记录到 from（含）；from 之前为什么没有看 rest：
+ * complete 整段都有；filling 正在补，过一会儿再要就更早；lost 是 lost 那一段不会补了（交易所给不出，或没让补那么早），再往前可能还有；end 不会再有更早的（保留天数或容量到头了）。
+ * 末尾那一刻就没有记录时 from 比要的末尾还晚。gaps 是这一段里的缺口，升序。
+ */
+export type TradeCoverage = {
+  from: number
+  rest: 'complete' | 'filling' | 'lost' | 'end'
+  lost?: { from: number; to: number }
+  gaps: { from: number; to: number; lost: boolean }[]
+}
+
+export type TradeCoverageRequest = { symbol: string; start: number; end: number; signal: AbortSignal }
+
+export type TradeBarsRequest = {
+  symbol: string
+  /** 时间柱的桶长，桶从每个 UTC 日 0 点起算。 */
+  ms: number
+  tickSize: number
+  start: number
+  /** 不传 = 到最新一笔。 */
+  end?: number
+  signal: AbortSignal
+}
+
+/**
+ * 从存着的逐笔建好的时间柱（带价位明细，规则同 tradeBars）：只有整根都有记录的柱，从 from 那根起。
+ * 每根都带单笔大小（orderSizes、bigOrders），用 order-tally.ts 那一份算；缺了这两样的不能当成没有大单，图表改从逐笔重建。
+ * edge 是算到的最后一笔的时刻与那一毫秒的成交 id，实时成交从它之后接着算；order 是最后那张主动单，同一毫秒后面还有几笔时接在它上面。
+ */
+export type RecordedBars = TradeCoverage & { bars: Bar[]; edge: TradeEdge }
+
+export type TradeEdge = { time: number; ids: string[]; order: Order | null }
+
 /** 订阅实时 K 线的请求；adjust 同 BarsRequest（不传 = none）。 */
 export type BarsSubscription = { symbol: string; interval: string; adjust?: Adjust }
 
@@ -154,6 +189,10 @@ export type Datafeed = {
    * 数据源没有就不提供，不拿 K 线去凑。
    */
   getVolumeAtPrice?(request: VolumeAtPriceRequest): Promise<PriceVolume[]>
+  /** 数据源存着的逐笔覆盖到哪儿；这个品种没有在存回 null（getTrades 照旧能用，只是要现取）。数据源不存逐笔就不提供。 */
+  getTradeCoverage?(request: TradeCoverageRequest): Promise<TradeCoverage | null>
+  /** 从存着的逐笔建好的时间柱；没有在存回 null。一天的逐笔有几百万笔，不拉到前端再建。 */
+  getTradeBars?(request: TradeBarsRequest): Promise<RecordedBars | null>
 }
 
 export type FeedStatus = {
@@ -162,6 +201,10 @@ export type FeedStatus = {
   loadingHistory: boolean
   exhausted: boolean
   message?: string
+  /**
+   * 往左翻页这次没取到的原因（数据源抛了错）：跟 exhausted（数据源说没有更早的了）不同，再往左拖会重试；下一页取到了就清掉。
+   */
+  historyError?: string
 }
 
 /** 接数据的序列：主序列或加上的序列（chart.mainSeries() / chart.addSeries() 给的）。 */
@@ -268,7 +311,13 @@ export function attachDatafeed(chart: FeedChart, feed: Datafeed, options: Attach
     (bar) => {
       if (detached) return
       if (pending) pending.push(bar)
-      else series.update(bar)
+      else if (status.state === 'empty') {
+        series.setData([bar])
+        firstTime = bar.time
+        count = 1
+        report({ state: 'ready', exhausted: false })
+        if (options.series) follow()
+      } else series.update(bar)
     },
     (live, message) => report({ live, message }),
     () => void resetData(),
@@ -280,9 +329,10 @@ export function attachDatafeed(chart: FeedChart, feed: Datafeed, options: Attach
     report({ loadingHistory: true })
     void hold(
       loadOlder()
-        .then((added) => report({ loadingHistory: false, exhausted: added === 0 }))
+        .then((added) => report({ loadingHistory: false, exhausted: added === 0, historyError: undefined }))
         .catch((error: unknown) => {
-          if (!detached) report({ loadingHistory: false, message: errorText(error) })
+          // 这一页没取到不是到头：不标 exhausted，看到左边时再翻会重试；原因单独报，宿主写在图上（不跟实时行情的说明混在 message 里）。
+          if (!detached) report({ loadingHistory: false, historyError: errorText(error) })
         }),
     )
   }
@@ -326,15 +376,17 @@ export function attachDatafeed(chart: FeedChart, feed: Datafeed, options: Attach
       if (detached) return
       const queued = pending ?? []
       pending = null
+      series.setData(bars)
       if (bars.length === 0 && queued.length === 0) {
         report({ state: 'empty', exhausted: true })
         return
       }
-      series.setData(bars)
       count = bars.length
       firstTime = bars[0]?.time ?? queued[0].time
       for (const bar of queued) series.update(bar)
-      report({ state: 'ready', exhausted: bars.length < initial })
+      // 第一批不满 initial 根时不直接当到头：数据源可能只是这次没取全（A 股分钟线腾讯给了最近 320 根、更早的那段这次没取到，#3032），
+      // 看到左边时再翻一页，回空才到头。多花一次请求，换来不把「这次没取到」误报成「没有了」。
+      report({ state: 'ready', exhausted: false })
       if (options.series) follow()
     })
     .catch((error: unknown) => {
@@ -347,6 +399,7 @@ export function attachDatafeed(chart: FeedChart, feed: Datafeed, options: Attach
    */
   let resetting = 0
   const resetData = async () => {
+    if (detached || status.state === 'empty') return
     // 同步先排上：通知到取数开始之间到的实时柱不能直接放进图（马上要被整张换掉）。
     pending ??= []
     await initialLoad

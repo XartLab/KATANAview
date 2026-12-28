@@ -24,8 +24,8 @@
   },
   "devDependencies": {
     "@types/node": "22.20.8",
-    "@uwdata/flechette": "2.8.1",
-    "hyparquet": "1.35.1",
-    "typescript": "7.0.2"
+    "@uwdata/flechette": "2.9.0",
+    "hyparquet": "1.35.3",
+    "typescript": "7.1.2"
   }
 }

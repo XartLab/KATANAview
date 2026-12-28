@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Stale } from '../ledger-tables/Stale'
 import { i18n } from '@lingui/core'
 import { msg, plural, t } from '@lingui/core/macro'
 import {
@@ -16,6 +17,19 @@ import { confirmAboveField } from '../kit/order/confirm-rule'
 import type { DataColumn } from '../kit/table/DataTable'
 import type { ColumnSpec, FieldSpec } from '../kit/types'
 import { DASH, sign } from '../ledger-tables/ledger-view'
+import { LiquidationDistance } from '../ledger-tables/LiquidationDistance'
+import {
+  distanceHint,
+  distanceText,
+  leverageText,
+  liquidationHint,
+  liquidationText,
+  marginText,
+  ratioHint,
+  ratioText,
+  riskWord,
+  type PositionRisk,
+} from '../ledger-tables/position-risk'
 import { PnlFillsButton } from './PnlFillsButton'
 import { CloseButton } from './CloseButton'
 import {
@@ -30,7 +44,7 @@ import {
 } from '../ledger-tables/position-book'
 
 // 仓位簿的列（#333）。固定顺序：代码 · 名称 · 持仓 / 可卖 · 在途 · 均价 · 现价 · 浮盈 · 市值 · 权重（PositionBook 卡；readability §9：切视角列不变）。
-// 浮盈后面是浮盈 %（#1732 F4，默认收起）和止盈、止损两列（#1732 F2，只读：读持仓上还在场上的保护单；TradingView 的 Take profit / Stop loss、ATAS 的 SL/TP，默认显示）。之后是已平盈亏、手续费（ATAS X 8.0.15 Positions 的列，2026-10-11 实测 #232；默认收起）和行尾的平仓钮（#349 第 1 个 PR；ATAS 是 Close 链接，
+// 浮盈后面是浮盈 %（#1732 F4，默认收起）和止盈、止损两列（#1732 F2，只读：读持仓上还在场上的保护单；TradingView 的 Take profit / Stop loss、ATAS 的 SL/TP，默认显示）。强平价、强平距离跟在现价后、保证金与保证金率跟在浮盈后（OKX 永续持仓栏：标记价 → 强平价 → 浮盈 → 保证金 → 保证金率），数与文字取自 ledger-tables/position-risk.ts。之后是已平盈亏、手续费（ATAS X 8.0.15 Positions 的列，2026-10-11 实测 #232；默认收起）和行尾的平仓钮（#349 第 1 个 PR；ATAS 是 Close 链接，
 // 我们照 TradingView 画成 ✕，见 CloseButton.tsx）。叶行的 ✕ 左边是 ✎（保护仓位，#1732 F3）。
 // 「名称」：品种目录没有中文名，写交易所名；账户短码在子行里，悬停是账户全名。
 
@@ -40,15 +54,19 @@ export const positionColumnSpecs: ColumnSpec[] = [
   { id: 'inflight', label: msg`在途`, width: 80, align: 'right' },
   { id: 'avgPrice', label: msg`均价`, width: 150, align: 'right' },
   { id: 'last', label: msg`现价`, width: 110, align: 'right' },
+  { id: 'liquidation', label: msg`强平价`, width: 120, align: 'right' },
+  { id: 'liqDistance', label: msg`强平距离`, width: 230, align: 'right' },
   { id: 'openPnl', label: msg`浮盈`, width: 190, align: 'right' },
   { id: 'openPnlPct', label: msg`浮盈 %`, width: 100, align: 'right', visible: false },
+  { id: 'margin', label: msg`保证金 / 杠杆`, width: 180, align: 'right' },
+  { id: 'marginRatio', label: msg`保证金率`, width: 96, align: 'right' },
   { id: 'takeProfit', label: msg({ message: '止盈', context: '仓位簿列' }), width: 110, align: 'right' },
   { id: 'stopLoss', label: msg({ message: '止损', context: '仓位簿列' }), width: 110, align: 'right' },
   { id: 'mv', label: msg`市值`, width: 170, align: 'right' },
   { id: 'weight', label: msg`权重`, width: 150 },
   { id: 'closedPnl', label: msg`已平盈亏`, width: 120, align: 'right', visible: false },
   { id: 'fees', label: msg`手续费`, width: 100, align: 'right', visible: false },
-  { id: 'close', label: msg`操作`, width: 64 },
+  { id: 'close', label: msg`操作`, width: 92 },
 ]
 
 export const positionFields: FieldSpec[] = [
@@ -123,10 +141,10 @@ export function sellableNote(row: BookRow): string | undefined {
   return t`${head}：${detail}`
 }
 
-/** 仓位格的字色：多头涨色、空头跌色（只上文字，不上行底色）；分组行加不出方向时不上色。 */
-export const sizeTone = (row: BookRow): 'up' | 'down' | undefined => {
+/** 仓位格的字色：多头买色、空头卖色（只上文字，不上行底色）；分组行加不出方向时不上色。 */
+export const sizeTone = (row: BookRow): 'buy' | 'sell' | undefined => {
   const side = row.qty === null ? null : sideOf(row.qty)
-  return side === null ? undefined : side === 'long' ? 'up' : 'down'
+  return side === null ? undefined : side === 'long' ? 'buy' : 'sell'
 }
 
 /** 在途：净数量（买正卖负）；没有写空，不写 0。 */
@@ -164,6 +182,17 @@ export function nameText(row: BookRow): string {
     .filter((part) => part)
     .join(' ')
 }
+
+// 分组行底下有几份仓位时，强平价、保证金各算各的合计不了；强平距离写最近的那份
+const riskOne = (row: BookRow) => (row.holdings === 1 ? row.risk : null)
+const riskCell = (row: BookRow, write: (risk: PositionRisk) => string, several: string = DASH): string =>
+  row.holdings === 0 ? '' : row.risk && row.holdings === 1 ? write(row.risk) : several
+const riskTitle = (row: BookRow, write: (risk: PositionRisk) => string): string | undefined =>
+  row.holdings === 0
+    ? undefined
+    : row.risk && row.holdings === 1
+      ? write(row.risk)
+      : t({ message: '几个仓位的强平价和保证金合计不了：展开看每个仓位的', context: 'tooltip' })
 
 const pnlTone = (list: readonly Money[] | null) => (list?.[0] ? sign(list[0].amount) : undefined)
 
@@ -297,6 +326,28 @@ export const positionColumns: DataColumn<BookRow>[] = [
           : undefined,
   },
   {
+    id: 'liquidation',
+    kind: 'number',
+    text: (row) => riskCell(row, liquidationText, t`展开看`),
+    sort: (row) => sortValue(row, 'liquidation'),
+    title: (row) => riskTitle(row, liquidationHint),
+    render: (row) => <Stale at={row.risk?.stoppedAt ?? null}>{riskCell(row, liquidationText, t`展开看`)}</Stale>,
+  },
+  {
+    id: 'liqDistance',
+    kind: 'number',
+    text: (row) =>
+      row.risk ? [riskWord(row.risk.level), distanceText(row.risk)].filter((part) => part !== null).join(' ') : '',
+    sort: (row) => sortValue(row, 'liqDistance'),
+    title: (row) =>
+      row.risk && row.holdings > 1
+        ? t({ message: '底下几个仓位里离强平最近的那个', context: 'tooltip' })
+        : row.risk
+          ? distanceHint(row.risk)
+          : undefined,
+    render: (row) => (row.risk ? <LiquidationDistance risk={row.risk} /> : null),
+  },
+  {
     id: 'openPnl',
     kind: 'number',
     text: (row) => (row.holdings === 0 ? '' : moneyText(row.openPnl, row.showCurrency)),
@@ -315,7 +366,9 @@ export const positionColumns: DataColumn<BookRow>[] = [
               <i style={{ width: `${Math.abs(row.pnlShare) * 50}%` }} />
             </span>
           )}
-          <PnlFillsButton row={row}>{moneyText(row.openPnl, row.showCurrency)}</PnlFillsButton>
+          <Stale at={row.stoppedAt}>
+            <PnlFillsButton row={row}>{moneyText(row.openPnl, row.showCurrency)}</PnlFillsButton>
+          </Stale>
           {row.openPnl && missing(row)}
           {row.openPnl && estimate(row)}
         </>
@@ -345,6 +398,31 @@ export const positionColumns: DataColumn<BookRow>[] = [
                 '（现价 − 开仓均价）÷ 开仓均价，空头符号相反。只看价差，不乘杠杆，和图上持仓线选「百分比」是同一个数',
               context: 'tooltip',
             }),
+  },
+  {
+    id: 'margin',
+    kind: 'number',
+    text: (row) => riskCell(row, (risk) => [marginText(risk), leverageText(risk)].filter(Boolean).join(' ')),
+    sort: (row) => sortValue(row, 'margin'),
+    title: (row) => riskTitle(row, liquidationHint),
+    render: (row) => {
+      const risk = riskOne(row)
+      return risk === null ? (
+        riskCell(row, marginText)
+      ) : (
+        <>
+          {marginText(risk)}
+          {leverageText(risk) && <span className="kc-pb-tag">{leverageText(risk)}</span>}
+        </>
+      )
+    },
+  },
+  {
+    id: 'marginRatio',
+    kind: 'number',
+    text: (row) => riskCell(row, ratioText),
+    sort: (row) => sortValue(row, 'marginRatio'),
+    title: (row) => riskTitle(row, ratioHint),
   },
   ...(['takeProfit', 'stopLoss'] as const).map((leg): DataColumn<BookRow> => ({
     id: leg,
