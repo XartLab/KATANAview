@@ -509,6 +509,18 @@ const decisionSchema = z.object({
 
 export type EngineDecision = z.output<typeof decisionSchema>
 
+// 问模型的实例（k-atana#4180）最近的回答，从旧到新；action null 是没拿到，ordered null 是在途订单还没处理完。
+const aiAnswerSchema = z
+  .object({
+    time: ms,
+    bar_ts: ms,
+    action: z.enum(['buy', 'sell', 'hold']).nullable(),
+    ordered: z.boolean().nullable(),
+    why: prose(ENGINE_PROSE_MAX).nullable(),
+  })
+  .transform(({ bar_ts, ...answer }) => ({ ...answer, barTs: bar_ts }))
+export type EngineAiAnswer = z.output<typeof aiAnswerSchema>
+
 const strategySchema = z
   .object({
     strategy_id: name,
@@ -562,6 +574,8 @@ const strategySchema = z
       .optional(),
     // null 是还没评估过；旧引擎不带这个键。
     decision: decisionSchema.nullable().optional().catch(undefined),
+    // 没配 AI 的实例、旧引擎都不带。
+    ai_answers: z.array(aiAnswerSchema).max(20).optional().catch(undefined),
   })
   .transform((s) => ({
     ...(s.decision === undefined ? {} : { decision: s.decision }),
@@ -583,6 +597,7 @@ const strategySchema = z
     ...(s.blocked_reason !== undefined ? { blockedReason: s.blocked_reason } : {}),
     ...(s.stop_distance_pct !== undefined ? { stopDistancePct: s.stop_distance_pct } : {}),
     ...(s.data_feeds ? { dataFeeds: s.data_feeds } : {}),
+    ...(s.ai_answers ? { aiAnswers: s.ai_answers } : {}),
   }))
 
 const paramsSchemaField = z.unknown().transform((value, ctx): ParamsSchema => {

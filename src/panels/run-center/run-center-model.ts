@@ -145,6 +145,10 @@ export function decisionText(decision: EngineDecision | null): string {
     entry_submitted: () => t`已发入场单（收盘 ${close}，上轨 ${upper}，下轨 ${lower}）`,
     entry_refused: () => t`没下单：入场单被拒`,
     entry_deferred: () => t`没下单：入场推迟`,
+    ai_buy: () => t`AI 说买`,
+    ai_sell: () => t`AI 说卖`,
+    ai_hold: () => t`AI 说观望`,
+    ai_none: () => t`没拿到 AI 的回答`,
   }
   return words[reason]?.() ?? reason
 }
