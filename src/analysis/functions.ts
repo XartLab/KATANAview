@@ -16,6 +16,7 @@ import {
 } from '@a2ui/web_core/v1_0'
 import { z } from 'zod'
 import type { DatasetProvider, DataSource } from '../connections/sources/sources'
+import { datasetNameMessage } from '../connections/sources/dataset-names'
 import { withCalendarWindow } from './calendar-window'
 import { displayZone, subscribeDisplayZone } from '../time/current'
 import { datasetSource, registerSources, sourcesOf } from './cite-source'
@@ -29,6 +30,7 @@ import { offDay, OffDayError } from './off-day'
 import type { OpenRowWatch } from './theme-link'
 import { checkSteps } from './transform-steps'
 import { sessionStatsRows, type SessionRow } from './pine/session-stats'
+import { RATING_BARS, ratingRow, technicalRating, type RatingRow } from './technical-rating'
 
 // 分析组件的平台函数（决策记录 0011）：组件里显示的数只从这里来。
 // - 取数的函数返回 signal，跟着行情更新；用传进来的 abortSignal 退订（参数变了、组件删了都会中止）。
@@ -99,6 +101,11 @@ export const CITE_KEY = /^c\d{1,4}$/
 
 /** 取 K 线时最多要几根：再多就是拿分析组件当数据导出了。 */
 export const MAX_BARS = 2000
+/**
+ * technicalRating 在实时那一根跳动时最多多久重算一次。依据：实测 2026-12-05，Node 里 600 根算一遍 26 项平均约 6 ms（预热 5 次后跑 20 次），
+ * 每秒一次占主线程不到 1%；评级是日线、小时线的读数，晚一秒看不出来。
+ */
+const RATING_THROTTLE_MS = 1000
 /** stats 一次最多算几个品种：每个品种一路历史加一路实时订阅。 */
 export const MAX_STATS_SYMBOLS = 100
 
@@ -439,6 +446,64 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
     },
   )
 
+  const rating = createFunctionImplementation(
+    {
+      name: 'technicalRating',
+      returnType: 'array',
+      description:
+        '品种的技术评级（TradingView 口径），一行：score、maScore、oscScore（−1 到 1）及各组 buy、neutral、sell、used、total，items 每项明细。interval 取 H1、D、W。',
+      schema: z.object({ symbol: DynamicStringSchema, interval: DynamicStringSchema }),
+    },
+    (args, _context, abort) => {
+      const out = pending<RatingRow[]>()
+      const symbol = text(args.symbol)
+      const interval = text(args.interval) || 'D'
+      const source = symbol ? env.source(symbol) : null
+      const raw = trace('technicalRating', { symbol, interval }, abort)
+      if (source) {
+        // 实时那一根在跳时最多每 RATING_THROTTLE_MS 重算一次；新开一根、历史到了立刻算。
+        let timer: ReturnType<typeof setTimeout> | undefined
+        let latest: readonly Bar[] = []
+        let shape = ''
+        const publish = () => {
+          timer = undefined
+          if (abort?.aborted) return
+          const rows = [ratingRow(technicalRating(latest))]
+          setValue(out, rows)
+          raw(rows)
+        }
+        abort?.addEventListener('abort', () => clearTimeout(timer), { once: true })
+        watchBars(
+          source,
+          symbol,
+          interval,
+          RATING_BARS,
+          abort,
+          (bars) => {
+            latest = bars
+            const last = bars[bars.length - 1]
+            const next = last ? `${bars.length}:${last.time}` : ''
+            if (next !== shape) {
+              shape = next
+              clearTimeout(timer)
+              publish()
+            } else timer ??= setTimeout(publish, RATING_THROTTLE_MS)
+          },
+          (reason) => {
+            const failed = unavailable(reason)
+            setValue(out, failed as unknown as RatingRow[])
+            raw(failed)
+          },
+        )
+      } else if (symbol) {
+        const reason = noFeed(symbol)
+        setValue(out, reason as unknown as RatingRow[])
+        raw(reason)
+      }
+      return out
+    },
+  )
+
   const returns = createFunctionImplementation(
     {
       name: 'returns',
@@ -612,15 +677,16 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
             const reason = reasonText(error)
             // 涨速说还没开盘：手里那份是上一个交易日的，撤掉，不能标着「停了」摆在今天。
             if (dataset === CN_SPEED.id && (error as { reason?: Reason }).reason?.code === 'not_ready') last = null
-            // 出错也报给登记表：留着的旧数算取到过（停住的表照常有数），没有旧数就是「报错」。
+            // 出错也报给登记表：留着的旧数算取到过（停住的表照常有数），没有旧数就是「报错」；预期的限制（没有这一天）另记，看板画中性空态。
             done(
               last
                 ? { rows: last.result.rows.length, error: reason, absent: isAbsent(error), asOf: last.result.asOf }
                 : { rows: 0, error: reason, absent: isAbsent(error) },
             )
             if (controller.signal.aborted) return
-            const text: Problem =
-              seconds === null || isAbsent(error) ? reason : msg`${sub(reason)}，${seconds} 秒后重试`
+            // 原因前带数据集名：一组读数取自几张表时，各条原因分得清是哪张表的（#2869）。
+            const named = msg`${sub(datasetNameMessage(dataset, spec.name))}：${sub(reason)}`
+            const text: Problem = seconds === null || isAbsent(error) ? named : msg`${sub(named)}，${seconds} 秒后重试`
             const value = last
               ? { ...last.result, stale: { at: last.at, reason: text } }
               : unavailable(text, fields, isAbsent(error))
@@ -760,5 +826,21 @@ function buildFunctions(env: AnalysisEnv): FunctionImplementation[] {
     },
   )
 
-  return [quote, closes, stats, sessionStats, query, returns, vol, drawdown, corr, last, change, transform, field, link]
+  return [
+    quote,
+    closes,
+    stats,
+    sessionStats,
+    rating,
+    query,
+    returns,
+    vol,
+    drawdown,
+    corr,
+    last,
+    change,
+    transform,
+    field,
+    link,
+  ]
 }

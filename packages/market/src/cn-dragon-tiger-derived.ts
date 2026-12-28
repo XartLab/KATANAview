@@ -13,26 +13,41 @@ import type { DatasetRow } from './wire/dataset'
 
 export type SeatKind = 'institution' | 'northbound' | 'branch'
 
-/** 一只票的一个席位，画在个股那一行后面；序列化进 cn.dragonTigerStocks 的 seats 列（JSON 文字）。 */
-export type SeatChip = { seat: string; short: string; kind: SeatKind; net: number | null }
+/**
+ * 一只票的一个席位，画在个股那一行后面；序列化进 cn.dragonTigerStocks 的 seats 列（JSON 文字）。
+ * buy、sell、buyRank、sellRank、times（近三月买入上榜次数）、rise（上榜后 3 天上涨概率，百分数）是 #2663 加的，点开席位时画买入前五、卖出前五用；
+ * 旧存档里没有，读作 null。
+ */
+export type SeatChip = {
+  seat: string
+  short: string
+  kind: SeatKind
+  net: number | null
+  buy: number | null
+  sell: number | null
+  buyRank: number | null
+  sellRank: number | null
+  times: number | null
+  rise: number | null
+}
 
-// 席位名里的几个词用码点拼，源码里不放中文字面量（决策记录 0034）：「股通专用」「有限公司」「有限责任公司」与三个后缀「证券营业部」「营业部」「分公司」。
+// 席位名里的几个词用码点拼，源码里不放中文字面量（决策记录 0034）：「股通专用」「有限公司」「有限责任公司」与两个后缀「证券营业部」「营业部」。
 const NORTHBOUND_MARK = String.fromCodePoint(0x80a1, 0x901a, 0x4e13, 0x7528)
 const COMPANY_MARKS = [
   String.fromCodePoint(0x6709, 0x9650, 0x8d23, 0x4efb, 0x516c, 0x53f8),
   String.fromCodePoint(0x6709, 0x9650, 0x516c, 0x53f8),
 ]
+// 「分公司」不去掉（#2663 设计评审）：「××证券北京分公司」去掉后只剩「北京」，在席位小块里像个类别，跟「机构」「北向」分不开；留成「北京分公司」。
 const BRANCH_SUFFIXES = [
   String.fromCodePoint(0x8bc1, 0x5238, 0x8425, 0x4e1a, 0x90e8),
   String.fromCodePoint(0x8425, 0x4e1a, 0x90e8),
-  String.fromCodePoint(0x5206, 0x516c, 0x53f8),
 ]
 
 export const seatKindOf = (seat: string, institution: boolean): SeatKind =>
   institution ? 'institution' : seat.includes(NORTHBOUND_MARK) ? 'northbound' : 'branch'
 
 /**
- * 营业部简称：去掉券商的公司全称与「证券营业部 / 营业部 / 分公司」后缀，剩下所在地（如「北京呼家楼」）。认不出公司全称、或去完是空的，就用原名。
+ * 营业部简称：去掉券商的公司全称与「证券营业部 / 营业部」后缀（分公司留着），剩下所在地（如「北京呼家楼」）。认不出公司全称、或去完是空的，就用原名。
  * 机构专用与沪深股通没有简称（界面按类别写「机构」「北向」），返回空串。
  */
 export function seatShortOf(seat: string, kind: SeatKind): string {
@@ -68,6 +83,34 @@ export function firstRows(daily: readonly DatasetRow[]): DatasetRow[] {
 }
 
 /**
+ * 席位的名次（#2663）：同一只票、同一边（买入榜 / 卖出榜）、同一条上榜原因里，按那一边的金额从大到小，从 1 数起；同额保持上游的次序。
+ * 为什么自己排：东方财富席位报表没有 RANK 列（2026-12-05 实测 RPT_BILLBOARD_DAILYDETAILSBUY / SELL，columns=ALL），原来按整张响应的次序数，
+ * 一只票几条上榜原因时名次会数到 6 以后。上游给了名次（rank 不是 null）的那一组照上游的，组里个别没给的按在组里的位置补。
+ * 口径跟 TSP 一致：它的龙虎榜复盘摘要也是按金额排（shy3130/tick-stock-panel 28c6fcb，backend/app/services/dragon_tiger.py 的 build_recap_context，
+ * MIT，2026-12-20 读）。金样例见 cn-dragon-tiger-derived.vectors.json。不改入参，回新数组。
+ */
+export function rankSeatRows(rows: readonly DatasetRow[]): DatasetRow[] {
+  const out = rows.map((row) => ({ ...row }))
+  const groups = new Map<string, DatasetRow[]>()
+  for (const row of out) {
+    const key = [textOf(row.symbol), textOf(row.side), textOf(row.reason)].join('|')
+    const list = groups.get(key)
+    if (list) list.push(row)
+    else groups.set(key, [row])
+  }
+  for (const list of groups.values()) {
+    if (list.some((row) => numberOf(row.rank) !== null)) {
+      list.forEach((row, at) => (row.rank = numberOf(row.rank) ?? at + 1))
+      continue
+    }
+    const amount = (row: DatasetRow) => numberOf(row[row.side === 'sell' ? 'sellAmount' : 'buyAmount']) ?? -Infinity
+    // sort 是稳定的：同额保持上游的次序。
+    ;[...list].sort((a, b) => amount(b) - amount(a)).forEach((row, at) => (row.rank = at + 1))
+  }
+  return out
+}
+
+/**
  * 全日席位：一只票的一个席位一行。seats 是每只上榜票的席位表（cn.dragonTigerSeats 的行，买入榜卖出榜都在里面）；
  * 取不到席位的票不在 seats 里，这张表里就没有它的行（调用方在来源里写明缺哪几只）。
  */
@@ -83,24 +126,37 @@ export function dragonTigerDayRows(
     const reason = stock.reason
     // 席位行带上榜原因时只留跟日榜第一条同一条原因的；一行都对不上（两边写法不一样）就不按原因筛。
     const matched = list.filter((row) => row.reason === reason)
-    const seen = new Set<string>()
+    // 同一个席位又在买入榜又在卖出榜是同一行数：只留一行，两边的名次都记上（#2663）。
+    const seen = new Map<string, DatasetRow>()
     for (const row of matched.length > 0 ? matched : list) {
       const seat = textOf(row.seat)
       const key = [seat, row.seatCode, row.buyAmount, row.sellAmount, row.netAmount].join('|')
-      if (seen.has(key)) continue
-      seen.add(key)
+      const rank = numberOf(row.rank)
+      const rankKey = row.side === 'sell' ? 'sellRank' : 'buyRank'
+      const known = seen.get(key)
+      if (known) {
+        if (known[rankKey] === null) known[rankKey] = rank
+        continue
+      }
       const kind = seatKindOf(seat, row.institution === true)
-      rows.push({
+      const out: DatasetRow = {
         symbol,
         name: stock.name ?? null,
         seat,
         seatShort: seatShortOf(seat, kind),
         seatCode: row.seatCode ?? null,
-        kind,
         buyAmount: numberOf(row.buyAmount),
         sellAmount: numberOf(row.sellAmount),
         netAmount: numberOf(row.netAmount),
-      })
+        buyRank: null,
+        sellRank: null,
+        kind,
+        buyTimes3m: numberOf(row.buyTimes3m),
+        riseRate3d: numberOf(row.riseRate3d),
+      }
+      out[rankKey] = rank
+      seen.set(key, out)
+      rows.push(out)
     }
   }
   return rows
@@ -132,9 +188,9 @@ export function dragonTigerStockRows(
   return firstRows(daily).map((stock): DatasetRow => {
     const symbol = textOf(stock.symbol)
     const seats = bySymbol.get(symbol)
-    const sum = (kind: SeatKind) =>
+    const sum = (kind: SeatKind, column = 'netAmount') =>
       seats
-        ? seats.filter((row) => row.kind === kind).reduce((total, row) => total + (numberOf(row.netAmount) ?? 0), 0)
+        ? seats.filter((row) => row.kind === kind).reduce((total, row) => total + (numberOf(row[column]) ?? 0), 0)
         : null
     const branches = seats?.filter((row) => row.kind === 'branch') ?? []
     const chips: SeatChip[] = (seats ?? [])
@@ -143,6 +199,12 @@ export function dragonTigerStockRows(
         short: textOf(row.seatShort),
         kind: row.kind as SeatKind,
         net: numberOf(row.netAmount),
+        buy: numberOf(row.buyAmount),
+        sell: numberOf(row.sellAmount),
+        buyRank: numberOf(row.buyRank),
+        sellRank: numberOf(row.sellRank),
+        times: numberOf(row.buyTimes3m),
+        rise: numberOf(row.riseRate3d),
       }))
       .sort((a, b) => Math.abs(b.net ?? 0) - Math.abs(a.net ?? 0))
     const streak = join.streaks?.get(symbol)
@@ -156,6 +218,8 @@ export function dragonTigerStockRows(
       streak: join.streaks ? (streak ?? null) : null,
       theme: join.themes?.get(symbol) ?? null,
       institutionNet: sum('institution'),
+      institutionBuy: sum('institution', 'buyAmount'),
+      institutionSell: sum('institution', 'sellAmount'),
       northboundNet: sum('northbound'),
       branchNet: sum('branch'),
       institutionSeats: seats ? seats.filter((row) => row.kind === 'institution').length : null,
@@ -166,6 +230,16 @@ export function dragonTigerStockRows(
   })
 }
 
+/**
+ * 点开席位一排看到的买入前五、卖出前五（#2663）：按名次分两边、各自从 1 排起。全日席位记了两边的名次，又买又卖的席位两边都在；
+ * 没有名次的席位哪边都不进（只认带名次的契约，不保留兼容层）。金样例见 cn-dragon-tiger-derived.vectors.json。
+ */
+export function seatSides(chips: readonly SeatChip[]): { buy: SeatChip[]; sell: SeatChip[] } {
+  const side = (rank: 'buyRank' | 'sellRank') =>
+    chips.filter((chip) => chip[rank] !== null).sort((a, b) => (a[rank] ?? 0) - (b[rank] ?? 0))
+  return { buy: side('buyRank'), sell: side('sellRank') }
+}
+
 /** seats 列的文字 → 席位数组；不是这个形状的回空数组（不抛，表格的一格画不出来不该让整张表倒）。 */
 export function parseSeatChips(value: unknown): SeatChip[] {
   if (typeof value !== 'string' || value === '') return []
@@ -174,9 +248,22 @@ export function parseSeatChips(value: unknown): SeatChip[] {
     if (!Array.isArray(parsed)) return []
     return parsed.flatMap((item): SeatChip[] => {
       if (typeof item !== 'object' || item === null) return []
-      const { seat, short, kind, net } = item as Record<string, unknown>
+      const { seat, short, kind, net, buy, sell, buyRank, sellRank, times, rise } = item as Record<string, unknown>
       if (typeof seat !== 'string' || (kind !== 'institution' && kind !== 'northbound' && kind !== 'branch')) return []
-      return [{ seat, short: typeof short === 'string' ? short : '', kind, net: numberOf(net) }]
+      return [
+        {
+          seat,
+          short: typeof short === 'string' ? short : '',
+          kind,
+          net: numberOf(net),
+          buy: numberOf(buy),
+          sell: numberOf(sell),
+          buyRank: numberOf(buyRank),
+          sellRank: numberOf(sellRank),
+          times: numberOf(times),
+          rise: numberOf(rise),
+        },
+      ]
     })
   } catch {
     return []

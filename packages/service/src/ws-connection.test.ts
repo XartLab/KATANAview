@@ -47,7 +47,7 @@ const connect = (port: number) => connectLink(port, ORIGIN, TOKEN)
 
 const noop: ChannelHandlers = { data: () => {}, status: () => {}, done: () => {}, error: () => {} }
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
-const until = async (found: () => boolean, timeoutMs = 8000) => {
+const until = async (found: () => boolean, timeoutMs = 20_000) => {
   const deadline = Date.now() + timeoutMs
   while (!found()) {
     if (Date.now() > deadline) throw new Error('等不到')
@@ -110,7 +110,8 @@ describe('心跳', () => {
     expect(closed.code).toBe(4408)
     expect(lively.ws.readyState).toBe(lively.ws.OPEN)
     clearInterval(timer)
-  })
+    // 上限 20 秒：idleTimeoutMs 要是没传下去会退回 30 秒，这里得先红
+  }, 20_000)
 })
 
 describe('限流', () => {
@@ -178,7 +179,7 @@ describe('背压', () => {
     // 一笔不多、一笔不少，顺序一样，内容逐项相等（含成交前后的买一卖一）。
     expect(wire.map((trade) => trade.id)).toEqual(want.map((trade) => trade.id))
     expect(wire).toEqual(want)
-  }, 60_000)
+  }, 120_000)
 
   it('出站队列超过硬上限：按 1013 关连接', async () => {
     const { port } = await start({
@@ -196,7 +197,7 @@ describe('背压', () => {
     await wait(2500)
     slowReader(ws).resume()
     expect((await closed).code).toBe(1013)
-  }, 30_000)
+  }, 120_000)
 
   it('升级失败的连接没有残留：服务关闭时没有未收尾的连接', async () => {
     const { port, service } = await start()

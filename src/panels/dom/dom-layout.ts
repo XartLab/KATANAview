@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { currentRendering } from '../../styles/appearance'
 import type { ColumnState, Settings } from '../kit/types'
 import { BOOK_TEXT } from '../kit/market/book-defaults'
 
 // OpenMarket DOM，2026-12-22 实测普通、紧凑的普通档 / 买一行分别为 20/34 和 16/28px。
+/** 字号乘「设置 › 渲染」的全局缩放：行高、列宽跟着画出来的字走。 */
+const scaled = (size: number) => Math.round(size * currentRendering().textScale)
+
 // 布局和命中共用同一坐标。买一在屏幕外时不为它占位。
 export function domDensity(settings: Settings) {
-  const size = Number(settings.fontSize) || BOOK_TEXT.data
+  const size = scaled(Number(settings.fontSize) || BOOK_TEXT.data)
   const custom = Number(settings.rowHeight) || 20
   const row = settings.density === 'compact' ? 16 : settings.density === 'comfortable' ? 20 : custom
   const middle = settings.density === 'compact' ? 28 : settings.density === 'comfortable' ? 34 : custom
@@ -43,7 +47,7 @@ export function domColumns(columns: ColumnState[], settings: Settings): ColumnSt
 // 列头和画布统一使用这一份宽度。宽屏继续按比例铺满，窄屏至少留一串可读数字的宽度。
 // 常规量列按「−1234.56」的 8 个半角数字和两侧各 8px 边距算；合并成交列要容下两份读数。
 export function domTracks(columns: ColumnState[], settings: Settings, priceText: string) {
-  const font = Number(settings.fontSize) || BOOK_TEXT.data
+  const font = scaled(Number(settings.fontSize) || BOOK_TEXT.data)
   const digits = Math.max(2, Number(settings.digits) || 0)
   const measure = (chars: number) => Math.ceil(chars * font * 0.65 + 16)
   const amount = measure(6 + digits)

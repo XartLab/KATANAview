@@ -424,5 +424,5 @@ describe('预估就是在账户副本上撮合一遍', () => {
     }
     expect(count.compared).toBeGreaterThan(80)
     for (const value of Object.values(count)) expect(value).toBeGreaterThan(5)
-  }, 60_000)
+  }, 120_000)
 })

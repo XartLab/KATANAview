@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { snapY, textOrigin } from '../kit/paint/display'
 import { layoutColumns, type LaidColumn } from '../kit/table/column-layout'
 import { blend, legibleInk, opposite, parseColor, type Rgb } from '../kit/paint/legible-ink'
 import type { Context2D } from '../kit/paint/paint-protocol'
@@ -245,7 +246,10 @@ export function drawDom(
     options.flow === 'count' && (amountFormat?.digits ?? -1) < 0
       ? { abbreviate: amountFormat?.abbreviate ?? true, digits: 0 }
       : amountFormat
+  // 画布不透明（dom-painter）：clearRect 只会清成黑，再铺一层面板底色。
   g.clearRect(0, 0, width, height)
+  g.fillStyle = palette.background
+  g.fillRect(0, 0, width, height)
   // 量条的长度按 bid / ask（累计模式下是累计值）；热度色按单档量，累计模式里也是。
   let depth = 0
   let levelMax = 0
@@ -819,10 +823,12 @@ function text(
   maxWidth?: number,
 ) {
   g.font = font
-  g.textAlign = align
   g.fillStyle = color
-  if (maxWidth === undefined) g.fillText(value, x, y)
-  else g.fillText(value, x, y, maxWidth)
+  const ratio = (g as { ratio?: number }).ratio
+  const origin = textOrigin(g, value, x, align, ratio, maxWidth)
+  g.textAlign = origin.align
+  if (maxWidth === undefined) g.fillText(value, origin.x, snapY(y, ratio))
+  else g.fillText(value, origin.x, snapY(y, ratio), maxWidth)
 }
 
 /** "12px Inter" → 字号乘以 factor。 */
