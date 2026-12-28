@@ -180,16 +180,38 @@ const numberOf = (cell: unknown): number | null => (typeof cell === 'number' && 
 const round = (value: number, digits = 2): number => Math.round(value * 10 ** digits) / 10 ** digits
 const mean = (values: readonly number[]) => values.reduce((sum, value) => sum + value, 0) / values.length
 
-/** 一个池子今天的表现：有行情的只数、等权平均涨幅、成交额合计；没有票是 null 的平均与合计，只数 0。 */
-function performance(rows: readonly DatasetRow[]) {
+/* oxlint-disable katana-i18n/no-cjk-literal -- 缺什么的原因，写进表的 missing 列给人看，不进界面的翻译 */
+/**
+ * 一个池子今天的表现：有涨跌幅的只数、等权平均涨幅、成交额合计。total 是池里该有几只。
+ * 空池是只数 0、均值与合计 null；有缺报的把缺了几只写进 missing（均值与合计只算了有数的）；一只涨跌幅都没有时只数是 null，不写 0。
+ */
+function performance(label: string, total: number, rows: readonly DatasetRow[], missing: string[]) {
   const changes = rows.map((row) => numberOf(row.changePercent)).filter((value) => value !== null)
   const amounts = rows.map((row) => numberOf(row.amount)).filter((value) => value !== null)
+  if (changes.length < total || amounts.length < total)
+    missing.push(
+      `${label} ${total} 只里 ${total - changes.length} 只没有涨跌幅、${total - amounts.length} 只没有成交额，均值与合计只算了有数的`,
+    )
   return {
-    count: changes.length,
+    count: total === 0 ? 0 : changes.length || null,
     change: changes.length > 0 ? round(mean(changes)) : null,
     amount: amounts.length > 0 ? amounts.reduce((sum, value) => sum + value, 0) : null,
   }
 }
+
+/** 昨日涨停的票：全部，和其中昨天 2 板及以上的。昨日连板数是空的分不了组，写进 missing。 */
+function prevLimitUpPools(rows: readonly DatasetRow[], missing: string[]) {
+  const pool = performance('昨日涨停', rows.length, rows, missing)
+  const streaks = rows.filter((row) => (numberOf(row.prevStreak) ?? 0) >= 2)
+  const unknown = rows.filter((row) => numberOf(row.prevStreak) === null).length
+  if (unknown > 0) missing.push(`昨日涨停里 ${unknown} 只没有昨日连板数，昨日连板那几列不含它们`)
+  const streak =
+    unknown > 0 && streaks.length === 0
+      ? { count: null, change: null, amount: null }
+      : performance('昨日连板', streaks.length, streaks, missing)
+  return { pool, streak }
+}
+/* oxlint-enable katana-i18n/no-cjk-literal */
 
 /** 一块数据取不到：原因，和那一块的列。 */
 export type Gap = string
@@ -226,23 +248,39 @@ export function intradayRow(input: RowInput): DatasetRow {
           falling: changes.filter((value) => value < 0).length,
         }
       : { rising: null, unchanged: null, falling: null }
-  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 缺什么的原因，给人看，不进界面的翻译
+  const unquoted = input.snapshot.filter((row) => numberOf(row.changePercent) === null).length
+  /* oxlint-disable katana-i18n/no-cjk-literal -- 缺什么的原因，给人看，不进界面的翻译 */
   if (changes.length === 0) missing.push('全市场快照里没有涨跌幅')
+  else if (unquoted > 0) missing.push(`全市场快照有 ${unquoted} 只没有涨跌幅，涨平跌家数不含它们`)
+  /* oxlint-enable katana-i18n/no-cjk-literal */
 
   const sentiment = typeof input.sentiment === 'string' ? null : input.sentiment
   if (typeof input.sentiment === 'string') missing.push(input.sentiment)
+  const blank = (['limitUp', 'limitDown', 'broken', 'emotionScore'] as const).filter(
+    (name) => sentiment && numberOf(sentiment[name]) === null,
+  )
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
+  if (blank.length > 0) missing.push(`市场情绪表里 ${blank.join('、')} 是空的`)
   const limitUp = numberOf(sentiment?.limitUp)
   const broken = numberOf(sentiment?.broken)
   const settle = limitUp !== null && broken !== null && limitUp + broken > 0 ? limitUp + broken : null
 
   const prevLimitUp = typeof input.prevLimitUp === 'string' ? null : input.prevLimitUp
   if (typeof input.prevLimitUp === 'string') missing.push(input.prevLimitUp)
-  const pool = prevLimitUp ? performance(prevLimitUp) : null
-  const streak = prevLimitUp ? performance(prevLimitUp.filter((row) => (numberOf(row.prevStreak) ?? 0) >= 2)) : null
+  const prev = prevLimitUp ? prevLimitUpPools(prevLimitUp, missing) : null
 
   const prevBroken = typeof input.prevBroken === 'string' ? null : input.prevBroken
   if (typeof input.prevBroken === 'string') missing.push(input.prevBroken)
-  const brokenPool = prevBroken ? performance(input.snapshot.filter((row) => prevBroken.has(String(row.symbol)))) : null
+  // 炸板池里今天快照上没有这一只的，也算缺报。
+  const brokenPool = prevBroken
+    ? performance(
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
+        '昨日炸板池',
+        prevBroken.size,
+        input.snapshot.filter((row) => prevBroken.has(String(row.symbol))),
+        missing,
+      )
+    : null
 
   missing.push(...(input.incomplete ?? []))
 
@@ -256,12 +294,12 @@ export function intradayRow(input: RowInput): DatasetRow {
     broken,
     brokenRate: settle !== null && broken !== null ? round((broken / settle) * 100) : null,
     emotionScore: numberOf(sentiment?.emotionScore),
-    prevLimitUpCount: pool?.count ?? null,
-    prevLimitUpChange: pool?.change ?? null,
-    prevLimitUpAmount: pool?.amount ?? null,
-    prevStreakCount: streak?.count ?? null,
-    prevStreakChange: streak?.change ?? null,
-    prevStreakAmount: streak?.amount ?? null,
+    prevLimitUpCount: prev?.pool.count ?? null,
+    prevLimitUpChange: prev?.pool.change ?? null,
+    prevLimitUpAmount: prev?.pool.amount ?? null,
+    prevStreakCount: prev?.streak.count ?? null,
+    prevStreakChange: prev?.streak.change ?? null,
+    prevStreakAmount: prev?.streak.amount ?? null,
     prevBrokenCount: brokenPool?.count ?? null,
     prevBrokenChange: brokenPool?.change ?? null,
     prevBrokenAmount: brokenPool?.amount ?? null,

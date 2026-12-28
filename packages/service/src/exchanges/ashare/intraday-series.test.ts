@@ -108,7 +108,6 @@ function fakeUpstream(clock: ServiceClock) {
               stock('C.XSHE', 0, 100, 3e8),
               stock('D.XSHE', -3, 100, 4e8),
               stock('E.XSHE', 0, 0, 0),
-              stock('F.XSHE', null, 0, 0),
             ],
             state.snapshotAt ?? clock.now(),
           )
@@ -121,7 +120,7 @@ function fakeUpstream(clock: ServiceClock) {
             { symbol: 'C.XSHE', changePercent: 6, amount: 3e8, prevStreak: 2 },
           ])
         case 'cn.broken':
-          return table(dataset, [{ symbol: 'B.XSHG' }, { symbol: 'D.XSHE' }, { symbol: 'Z.XSHE' }])
+          return table(dataset, [{ symbol: 'B.XSHG' }, { symbol: 'D.XSHE' }])
         default:
           return table(dataset, [])
       }
@@ -203,8 +202,48 @@ describe('一分钟的行（纯函数）', () => {
       prevBrokenCount: 2,
       prevBrokenChange: -0.5,
       prevBrokenAmount: 6e8,
-      missing: null,
+      missing:
+        '全市场快照有 1 只没有涨跌幅，涨平跌家数不含它们; 昨日炸板池 3 只里 1 只没有涨跌幅、1 只没有成交额，均值与合计只算了有数的',
     })
+  })
+
+  it('池子缺报：空池、全部缺报、部分缺报写得不一样', () => {
+    const pool = (snapshot: DatasetRow[], symbols: string[]) =>
+      intradayRow({ ...base, snapshot, prevLimitUp: [], prevBroken: new Set(symbols) })
+    const quoted = [stock('A.XSHG', 2, 100, 100)]
+    const unreported = { symbol: 'B.XSHE', changePercent: null, volume: null, amount: null }
+
+    const empty = pool(quoted, [])
+    expect(empty).toMatchObject({ prevBrokenCount: 0, prevBrokenChange: null, prevBrokenAmount: null, missing: null })
+
+    const none = pool([...quoted, unreported], ['B.XSHE'])
+    expect(none).toMatchObject({ prevBrokenCount: null, prevBrokenChange: null, prevBrokenAmount: null })
+    expect(none.missing).toContain('昨日炸板池 1 只里 1 只没有涨跌幅、1 只没有成交额')
+
+    const some = pool([...quoted, unreported], ['A.XSHG', 'B.XSHE'])
+    expect(some).toMatchObject({ prevBrokenCount: 1, prevBrokenChange: 2, prevBrokenAmount: 100 })
+    expect(some.missing).toContain('昨日炸板池 2 只里 1 只没有涨跌幅、1 只没有成交额')
+  })
+
+  it('昨日涨停、连板与情绪表缺数也写明，不当成 0', () => {
+    const row = intradayRow({
+      ...base,
+      sentiment: { limitUp: 1, limitDown: null, broken: 0, emotionScore: 50 },
+      prevLimitUp: [
+        { symbol: 'A.XSHG', changePercent: 4, amount: null, prevStreak: null },
+        { symbol: 'B.XSHG', changePercent: null, amount: 2e8, prevStreak: 1 },
+      ],
+    })
+    expect(row).toMatchObject({
+      prevLimitUpCount: 1,
+      prevLimitUpChange: 4,
+      prevLimitUpAmount: 2e8,
+      prevStreakCount: null,
+      prevStreakAmount: null,
+    })
+    expect(row.missing).toContain('市场情绪表里 limitDown 是空的')
+    expect(row.missing).toContain('昨日涨停 2 只里 1 只没有涨跌幅、1 只没有成交额')
+    expect(row.missing).toContain('昨日涨停里 1 只没有昨日连板数')
   })
 
   it('一块取不到：那一块的列是 null、missing 写原因，别的列照常', () => {
@@ -223,7 +262,9 @@ describe('一分钟的行（纯函数）', () => {
       prevBrokenCount: null,
       prevBrokenChange: null,
     })
-    expect(row.missing).toBe('市场情绪没取到：上游不通; 昨日炸板池没取到：存档读不出来')
+    expect(row.missing).toBe(
+      '全市场快照有 1 只没有涨跌幅，涨平跌家数不含它们; 市场情绪没取到：上游不通; 昨日炸板池没取到：存档读不出来',
+    )
   })
 
   it('没有涨停也没有炸板：炸板率是 null，不写 0', () => {
@@ -553,7 +594,9 @@ describe('取到了但来源写着不全（#2374 审查）', () => {
     await run.tick()
     const [row] = (await seriesOf(run)).rows
     expect(row).toMatchObject({ limitUp: 30, emotionScore: null })
-    expect(row!.missing).toBe('市场情绪（涨停、跌停、炸板、情绪分）不全：全市场行情还没取到')
+    expect(row!.missing).toBe(
+      '市场情绪表里 emotionScore 是空的; 市场情绪（涨停、跌停、炸板、情绪分）不全：全市场行情还没取到',
+    )
   })
 
   it('昨日涨停、快照、昨日炸板池写了「不全」也都进 missing；炸板池不全就不记住，下一分钟重读', async () => {
