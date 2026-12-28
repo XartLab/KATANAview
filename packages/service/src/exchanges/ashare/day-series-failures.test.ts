@@ -88,6 +88,14 @@ describe('日序列失败记录：旧的读不出来时不盖掉', () => {
     expect(await store.failures()).toEqual([expected])
   })
 
+  it('没锁时真失败过，别的服务后来只补了占位：查到的是真失败的原因和时刻', async () => {
+    const other = createSeriesStore({ dataDir })
+    const store = createSeriesStore({ dataDir, writer: { held: () => false, write: async () => undefined } })
+    await store.fail({ ...failure('2026-12-28', 1), reason: '超时', at: 1 })
+    await other.fail({ ...failure('2026-12-28', 0), reason: '没轮到取', at: 2 })
+    expect(await store.failures()).toEqual([{ ...failure('2026-12-28', 1), reason: '超时', at: 1 }])
+  })
+
   const good = JSON.stringify(failure('2026-12-24', 4))
   it.each(['{"date":', '{"other":1}', `[${good},{"date":["2026-12-24"],"key":"cn.breadth"}]`, `[${good},${good}]`])(
     '内容认不出来（%s）：不盖掉',

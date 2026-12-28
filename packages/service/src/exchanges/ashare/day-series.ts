@@ -153,8 +153,8 @@ type FailureEdit = { reset: boolean; added: SeriesFailure | null }
 const addFailure = (old: SeriesFailure | null | undefined, added: SeriesFailure): SeriesFailure => {
   if (!old) return added
   if (added.attempts === 0) return old
-  // 次数相加，时刻和原因留较晚那次的。
-  return { ...(added.at < old.at ? old : added), attempts: old.attempts + added.attempts }
+  // 次数相加，时刻和原因留较晚那次真失败的；占位（0 次）不算。
+  return { ...(old.attempts > 0 && added.at < old.at ? old : added), attempts: old.attempts + added.attempts }
 }
 
 export type SeriesStore = {
