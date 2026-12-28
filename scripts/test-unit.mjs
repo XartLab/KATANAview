@@ -15,8 +15,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 export const RERUN_LIMIT = 6
 
 /**
- * @typedef {{ name: string, state: string }} TestRow
- * @typedef {{ file: string, project: string, failed: boolean, brokenSuites: string[], tests: TestRow[] }} FileRow
+ * @typedef {{ path: string[], state: string }} TestRow
+ * @typedef {{ file: string, project: string, failed: boolean, brokenSuites: string[][], tests: TestRow[] }} FileRow
  * @typedef {{ reason: string, unhandled: number, files: FileRow[] }} Report
  */
 
@@ -39,8 +39,8 @@ export function nextStep(status, report) {
 }
 
 /**
- * 单独重跑后还有哪几条没过。第一遍收集到的用例一条都不能少（同名的按条数比）；原来红的每一条都要真的跑过，
- * 分组或文件级钩子挂了的，里面每一条都要跑过。对不上就算红。
+ * 单独重跑后还有哪几条没过。用例按从外到里的分组路径认：第一遍收集到的一条都不能少，原来红的每一条都要真的跑过；
+ * 分组或文件级钩子挂了的，里面每一条都要跑过。红的那条有同名的，认不出是哪条，也算红。
  * @param {string} file
  * @param {Report} first
  * @param {number | null} status
@@ -50,28 +50,33 @@ export function nextStep(status, report) {
 export function stillRed(file, first, status, again) {
   if (nextStep(status, again).kind !== 'green') return ['单独重跑没过']
   const left = []
+  const key = (path) => JSON.stringify(path)
+  const title = (path) => path.join(' > ') || '整个文件'
   for (const before of first.files.filter((row) => row.file === file)) {
     const after = again.files.find((row) => row.file === file && row.project === before.project)?.tests ?? []
-    const named = (rows, name) => rows.filter((test) => test.name === name)
-    const inside = (suite) => (test) => suite === '' || test.name.startsWith(`${suite} > `)
-    for (const name of new Set(before.tests.map((test) => test.name)))
-      if (named(after, name).length < named(before.tests, name).length) left.push(`${name}（重跑时少了）`)
+    const same = (rows, path) => rows.filter((test) => key(test.path) === key(path))
+    for (const { path } of before.tests)
+      if (same(after, path).length < same(before.tests, path).length) left.push(`${title(path)}（重跑时少了）`)
     if (!before.failed) continue
-    const must = new Set(before.tests.filter((test) => test.state === 'failed').map((test) => test.name))
+    const must = before.tests.filter((test) => test.state === 'failed').map((test) => test.path)
     for (const suite of before.brokenSuites) {
-      const members = after.filter(inside(suite))
-      if (members.length === 0) left.push(`${suite || '整个文件'}（重跑时里面没有用例）`)
-      for (const test of members) must.add(test.name)
+      const members = after.filter((test) => suite.every((name, depth) => test.path[depth] === name))
+      if (members.length === 0) left.push(`${title(suite)}（重跑时里面没有用例）`)
+      must.push(...members.map((test) => test.path))
     }
-    if (must.size === 0 && left.length === 0) left.push('找不到原来红的是哪条')
-    for (const name of must)
-      if (named(after, name).some((test) => test.state !== 'passed')) left.push(`${name}（重跑时没跑或没过）`)
+    if (must.length === 0 && left.length === 0) left.push('找不到原来红的是哪条')
+    for (const path of must) {
+      const rows = same(after, path)
+      if (rows.length > 1) left.push(`${title(path)}（有同名的，认不出是哪条）`)
+      else if (rows[0] && rows[0].state !== 'passed') left.push(`${title(path)}（重跑时没跑或没过）`)
+    }
   }
-  return left
+  return [...new Set(left)]
 }
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
-const cache = join(root, 'node_modules', '.cache', 'test-unit')
+// 每次运行一个目录：同一个工作树里同时跑两份时，不会读到对方的报告。
+const cache = join(root, 'node_modules', '.cache', 'test-unit', String(process.pid))
 
 /** 直接用 node 跑 vite-plus 的入口、参数按数组传：经 shell 拼命令时，带空格的路径会被拆成别的参数。 */
 function run(args, reportFile, stdio) {
@@ -100,6 +105,7 @@ function run(args, reportFile, stdio) {
 const list = (lines) => lines.map((line) => `  ${line}`).join('\n')
 
 function main(extra) {
+  rmSync(cache, { recursive: true, force: true })
   mkdirSync(cache, { recursive: true })
   const log = join(cache, 'first.log')
   // 命令行给了 reporter 就不看配置里的，CI 那份 JUnit 在这里点名（路径用配置里的）。它记的是第一遍的结果。
@@ -117,6 +123,7 @@ function main(extra) {
   const step = nextStep(first.status, first.report)
   if (step.kind === 'green') {
     dump()
+    rmSync(cache, { recursive: true, force: true })
     return 0
   }
   if (step.kind === 'red') {

@@ -8,7 +8,7 @@ const row = (file: string, tests: Record<string, string>, patch: Partial<Row> = 
   project: 'shared',
   failed: Object.values(tests).includes('failed'),
   brokenSuites: [],
-  tests: Object.entries(tests).map(([name, state]) => ({ name, state })),
+  tests: Object.entries(tests).map(([name, state]) => ({ path: name.split(' > '), state })),
   ...patch,
 })
 const report = (files: Row[], patch: { reason?: string; unhandled?: number } = {}) => ({
@@ -55,23 +55,28 @@ describe('单独重跑以后', () => {
     expect(stillRed(file, first, 0, null)).toHaveLength(1)
   })
 
-  it('第一遍有的用例少了一条就算红，同名的按条数比', () => {
-    const rows = (...tests: [string, string][]) => ({ tests: tests.map(([name, state]) => ({ name, state })) })
-    const twins = report([row(file, {}, { failed: true, ...rows(['x', 'failed'], ['x', 'passed']) })])
-    expect(stillRed(file, twins, 0, report([row(file, { x: 'passed' })]))).toHaveLength(1)
-    expect(stillRed(file, twins, 0, report([row(file, {}, rows(['x', 'passed'], ['x', 'passed']))]))).toEqual([])
-    expect(stillRed(file, twins, 0, report([row(file, {}, rows(['x', 'passed'], ['x', 'skipped']))]))).toHaveLength(1)
-    const group = report([row(file, { 'g > x': 'skipped', 'g > y': 'skipped' }, { failed: true, brokenSuites: ['g'] })])
+  it('第一遍有的用例少了、换了位置、同名认不出：都算红', () => {
+    const rows = (...tests: [string[], string][]) => ({ tests: tests.map(([path, state]) => ({ path, state })) })
+    const twins = report([row(file, {}, { failed: true, ...rows([['x'], 'failed'], [['x'], 'passed']) })])
+    expect(stillRed(file, twins, 0, report([row(file, { x: 'passed' })]))).not.toEqual([])
+    expect(stillRed(file, twins, 0, report([row(file, {}, rows([['x'], 'passed'], [['x'], 'passed']))]))).toHaveLength(
+      1,
+    )
+    const group = report([
+      row(file, { 'g > x': 'skipped', 'g > y': 'skipped' }, { failed: true, brokenSuites: [['g']] }),
+    ])
     expect(stillRed(file, group, 0, report([row(file, { 'g > y': 'passed' })]))).toHaveLength(1)
-    const gone = report([row(file, { x: 'failed' }, { brokenSuites: ['g'] })])
+    const gone = report([row(file, { x: 'failed' }, { brokenSuites: [['g']] })])
     expect(stillRed(file, gone, 0, report([row(file, { x: 'passed' })]))).toHaveLength(1)
+    const nested = report([row(file, { 'g > x': 'failed' })])
+    expect(stillRed(file, nested, 0, report([row(file, {}, rows([['g > x'], 'passed']))]))).toHaveLength(1)
   })
 
   it('钩子挂了的：那一组里每一条都要跑过', () => {
-    const broken = report([row(file, { 'g > x': 'skipped', y: 'passed' }, { failed: true, brokenSuites: ['g'] })])
+    const broken = report([row(file, { 'g > x': 'skipped', y: 'passed' }, { failed: true, brokenSuites: [['g']] })])
     expect(stillRed(file, broken, 0, report([row(file, { 'g > x': 'passed', y: 'skipped' })]))).toEqual([])
     expect(stillRed(file, broken, 0, report([row(file, { 'g > x': 'skipped', y: 'passed' })]))).toHaveLength(1)
-    const whole = report([row(file, {}, { failed: true, brokenSuites: [''] })])
+    const whole = report([row(file, {}, { failed: true, brokenSuites: [[]] })])
     expect(stillRed(file, whole, 0, report([row(file, { x: 'passed' })]))).toEqual([])
     expect(stillRed(file, whole, 0, report([row(file, {})]))).toHaveLength(1)
   })
