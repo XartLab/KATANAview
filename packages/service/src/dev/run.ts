@@ -429,7 +429,11 @@ async function main() {
     : undefined
   // 外部引擎（#409）：连本机的引擎桥（KATANA_ENGINE_URL 改地址，off 不连）；测试车道共用这一个。
   // 「策略引擎」连接：服务替人起 k-atana 的引擎进程（engines/engine-process.ts）。
-  const { engine } = engineFromEnv(process.env, (message, error) => console.error(message, error ?? ''), dataDir)
+  const { engine, engineOff } = engineFromEnv(
+    process.env,
+    (message, error) => console.error(message, error ?? ''),
+    dataDir,
+  )
   const engineProcess = createEngineConnections({
     dataDir,
     bridge: engine,
@@ -460,12 +464,18 @@ async function main() {
   // 部件登记表服务于部件子域。测试行情运行器另按车道登记。
   const packRunners = createRunnerHost()
   const packRegistry = createDefaultPackRegistry({}, packRunners)
+  const laneMain = (): SourceScope => {
+    const scope = mainScopeWithOrders(createScope(mainAdapters, systemClock, mainTrading, engine), engine)
+    if (engineOff) scope.engineOff = engineOff
+    return scope
+  }
   const lanes = adminToken
     ? createLanes({
         packs: packRegistry,
         adapters,
         reserved,
-        main: mainScopeWithOrders(createScope(mainAdapters, systemClock, mainTrading, engine), engine),
+        main: laneMain(),
+        engineOff,
         adminToken,
         trading: { replayVenues, paperVenues, decorateVenue },
         engine,
@@ -475,7 +485,7 @@ async function main() {
         mcp: mcpService,
       })
     : null
-  const hub = lanes ?? createMainHub(mainAdapters, mainTrading, engine)
+  const hub = lanes ?? createMainHub(mainAdapters, mainTrading, engine, engineOff)
   // 监控与告警（#1991 M1）：只有主范围有（测试车道各有手动时钟，用不着）；渠道地址存开发入口的内存保险箱。
   const mainScope = hub.scope(MAIN_PRINCIPAL)
   const monitorService = mainScope
