@@ -133,7 +133,9 @@ import {
   SINA_QUOTE_HEADERS,
   SINA_QUOTE_URL,
 } from './global-quotes.ts'
-import { ashareDatasetSpecs, createDatasets, isMarketDataset } from './datasets.ts'
+import { ashareDatasetSpecs, createDatasets, isMarketDataset, speedSpec } from './datasets.ts'
+import { createIntradaySignals, intradaySignalsSpec } from './signals.ts'
+import { CN_INTRADAY_SIGNALS, CN_SPEED } from '@katanaview/market/wire/cn/signals'
 import { createPackageSource, directoryOf } from './directory.ts'
 import { createEastmoneyFund, EASTMONEY_FUND_URL } from './eastmoney-fund.ts'
 import { createFactors, factorsSpec } from './factors.ts'
@@ -305,6 +307,8 @@ export function ashareInfo(): SourceInfo {
         financialsSpec(),
         eventsSpec(),
         dailyDigestSpecs(),
+        intradaySignalsSpec(),
+        speedSpec(),
       ),
   }
 }
@@ -691,6 +695,8 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       )
     return { matrix, end }
   }
+  // 盘中异动聚合（#2689）：缓存的全市场快照 + 日线存档的前 59 天收盘。
+  const intradaySignals = createIntradaySignals({ snapshot: datasets.snapshot, matrix: matrixOf })
   const sentimentHistory = createSentimentHistory({
     archive,
     series: options.daySeries,
@@ -882,6 +888,10 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     signal: AbortSignal,
   ) => {
     if (isMarketDataset(dataset)) return datasets.query(dataset, params)
+    if (dataset === CN_INTRADAY_SIGNALS.id || dataset === CN_SPEED.id) {
+      if (!CN_SPEED.params.safeParse(params).success) throw new WireError('invalid_request', '参数不对：没有参数')
+      return dataset === CN_SPEED.id ? datasets.speed() : intradaySignals.query()
+    }
     if (minuteSignals.handles(dataset)) return withReason(() => minuteSignals.query(dataset, params, signal))
     if (dataset === CN_ADJUST_FACTORS.id) return factors.query(params)
     if (dataset === CN_CHANGES.id) {

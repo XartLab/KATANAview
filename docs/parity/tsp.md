@@ -230,7 +230,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 |---|---|---|---|---|---|---|
 | A01 | 竞价异动（盘前） | 当日竞价强势榜，带竞价涨幅和概念标签，附当日 / 次日真实收益对照 | 部分 | 分析工具「竞价」（`cn-auction`，`cn.auction`）：明细榜、竞价涨幅、竞价金额；没有概念标签与当日 / 次日收益对照（#1823 待定）。数据是本机服务竞价时段存的快照，竞价时段的上游**未验证**；内置工具「涨停留存」（`cn-auction-hold`，`cn.auctionQueue`，#3124）看竞价里挂在涨停价上的票每分钟还剩几只、没撮合的买单占流通多少，开盘后标上封住没有，竞价时段的上游 2026-12-25 核对过 | [#2166] | `docs/features.md:157, 161`；`custom/abnormal/extension.tsx`；`screenshots/异动监控.png` |
 | A02 | 追高风险标记 | 高开 ≥5% 的竞价股标「追高风险」（来自 TSP 自己 60 日回测） | 没有 | 没有：不内置这个结论标签（它是 TSP 自己 60 日回测得出的结论）。口径做成可改的规则、标「规则评分 · 未历史校准」，由 M4 规则包（#2370）出；竞价异动的分类规则同属它（#1823） | [#2370] | `docs/features.md:157` |
-| A03 | 盘中异动 | 涨停 / 炸板 / 翘板 / 跌停 / 新高 / 新低 / 放量等当日信号聚合，按信号优先级和涨跌幅排序 | 部分 | 内置工具「盘中异动」：`cn.changes` 的 22 类盘口异动做成时间流，新的在上面，按「涨跌停、拉升与新高、跳水与新低、大单」筛，点一行联动；另有「涨速」「跌速」「回封」「炸板回落」「大单异动」几个按类取的工具，A 股盯盘看板里排在一起。本机服务另有异动事件源（涨停、炸板、回封、快速拉升、板块异动，30 秒一轮、盘中才取）写进收件箱，按注意力路由定渠道（#2236，`docs/user/ashare-watch.md`）。TSP 的信号优先级排序与多信号聚合没有搬 | [#448] | `docs/features.md:158`；`custom/abnormal/extension.tsx` |
+| A03 | 盘中异动 | 涨停 / 炸板 / 翘板 / 跌停 / 新高 / 新低 / 放量等当日信号聚合，按信号优先级和涨跌幅排序 | 有 | 内置工具「盘中异动」默认是信号聚合（`cn.intradaySignals`，#2689）：一只票一行，按 TSP 的优先级与同级涨跌幅排，七个信号芯片带全市场计数、可多选，表头可排序，点一行联动。判法是市场包纯函数 `cn-intraday-signals.ts`，金样例由 TSP 的 `build_intraday` 跑出；涨跌停价用规则表，新高新低比今天以前 59 个交易日的复权收盘。比 TSP 多：盘中随快照刷新、停牌不判。可切到盘口异动时间流（`cn.changes`），按四组筛；另有「拉升异动」「跳水异动」「回封」「炸板回落」「大单异动」几个按类取的工具。本机服务另有异动事件源（30 秒一轮、盘中才取）写进收件箱（#2236，`docs/user/ashare-watch.md`） | [#448] [#2689] | `docs/features.md:158`；`custom/abnormal/extension.tsx` |
 | A04 | 偏移异动（多日累计） | 交易所异动偏离值：主板 3 日 ±20%、创业板与科创板 ±30%、北交所 ±40%，10 日 +100% / −50%，30 日 +200% / −70%；按接近度分已触发、边缘、观察 | 部分 | 内置工具「异动边缘」（`cn.abnormalEdge`，#2889）：3、10、30 日偏离值与接近度，按板块阈值分已触发、边缘、观察，照 TSP `abnormal_moves.py`；没有「明日还要涨跌多少才触发」；计算在 Rust 数据层，现在只有模拟行情提供，真实数据源没登记（#2969） | [#2969] | `docs/features.md:159`；`custom/abnormal/extension.tsx` |
 | A05 | 异动告警 | 在监控中心建异动规则，由后端持续评估，走统一的触发记录、站内通知和外部渠道 | 部分 | 「A 股异动规则」面板里自己建（#3038）：个股异动、板块异动、封单预警三种，本机服务每 30 秒判一轮、页面关着也跑，写进收件箱与看板「监控通知」，需要处理的按条推到选的渠道；几条规则命中同一件事合成一条；每条规则写最近一次判定的结论（覆盖不足、冷却中、已在线外、不在盘中……）。缺：偏离值异动（A04，#2660）、轮询放量、多条件组合；阈值是起步值（测量票 #2400）；真实数据源未验证 | [#2169]、[#3038] | `custom/abnormal/extension.tsx` |
 
@@ -439,6 +439,7 @@ tick-stock-panel（TSP，shy3130/tick-stock-panel，一个 A 股本地工作台�
 [#2165]: https://github.com/XartLab/KATANAview/issues/2165
 [#2166]: https://github.com/XartLab/KATANAview/issues/2166
 [#2167]: https://github.com/XartLab/KATANAview/issues/2167
+[#2689]: https://github.com/XartLab/KATANAview/issues/2689
 [#2675]: https://github.com/XartLab/KATANAview/issues/2675
 [#2746]: https://github.com/XartLab/KATANAview/issues/2746
 [#2168]: https://github.com/XartLab/KATANAview/issues/2168

@@ -47,6 +47,7 @@ import { createCnEventsComponents } from './cn-events-catalog'
 import { createKeyNewsComponents } from './key-news-catalog'
 import { createReminderComponents } from './reminder-catalog'
 import { createThemePoolComponents } from './theme-pool-catalog'
+import { createIntradayComponents } from './intraday-catalog'
 import { createMinuteSignalsComponents } from './minute-signals-catalog'
 
 // A 股的四个件（#2194）：MarketPulse 市场全景条、ThemeCards 题材卡、LimitTimeline 涨停时间线、Sentiment 情绪温度。
@@ -539,6 +540,8 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
     ...createReminderComponents(env),
     // 最强题材的池子明细（ThemePool，#3004）：登记与实现在 theme-pool-catalog.tsx。
     ...createThemePoolComponents(env),
+    // 盘中异动聚合、5 分钟涨速、行情明细（#2689）：登记与实现在 intraday-catalog.tsx。
+    ...createIntradayComponents(env),
     // 分钟信号（MinuteSignals，#3043）：登记与实现在 minute-signals-catalog.tsx。
     ...createMinuteSignalsComponents(env),
   ]
