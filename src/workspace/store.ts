@@ -827,15 +827,29 @@ export function createConsoleController(
    * 把试穿中的工作区换回试穿前。试穿期间画的线可能已经跟着全局同步落到别的工作区，换回来的图是旧的那份，
    * 所以它们按「刚回来的图」对齐一次。
    */
+  /**
+   * 试穿收尾（接受、还原、切走、试穿里恢复或导入）时对齐全局同步的图，合不下的判断只在这里：跟平时恢复
+   * 一样，回来的工作区（returning）关掉全局同步并提示，两边的线都原样留着。
+   */
+  function alignOrLeave(state: WorkspaceState, returning: readonly string[], removed: readonly DrawingOp[] = []) {
+    const result = alignGlobalDrawings(state, removed)
+    switch (result.kind) {
+      case 'none':
+        return { state, changed: [] as string[], left: false }
+      case 'aligned':
+        return { state: result.state, changed: result.changed, left: false }
+      case 'overflow':
+        for (const listener of syncDroppedListeners) listener()
+        return { state: returning.reduce(stopDrawingSync, state), changed: [] as string[], left: true }
+    }
+  }
+
   function withoutTrial(state: WorkspaceState, workspaceId: string, base: ConsoleWorkspace) {
     const swap = (item: ConsoleWorkspace) => (item.id === workspaceId ? base : item)
     const others = { ...state, workspaces: state.workspaces.filter((item) => item.id !== workspaceId) }
     const reverted = alignDrawings(others, { ...state, workspaces: state.workspaces.map(swap) }, base.layout)
-    // 试穿里别处可能恢复、加入过图：还原后全局同步的图也对齐成同一组线。补不下就关掉这个工作区的同步。
-    const aligned = alignGlobalDrawings(reverted)
-    if (aligned) return aligned
-    for (const listener of syncDroppedListeners) listener()
-    return { state: stopDrawingSync(reverted, workspaceId), changed: [] as string[] }
+    // 试穿里别处可能恢复、加入过图：还原后全局同步的图也对齐成同一组线。
+    return alignOrLeave(reverted, [workspaceId])
   }
 
   /**
@@ -934,7 +948,7 @@ export function createConsoleController(
 
   /**
    * 试穿中恢复、导入了工作区：试穿的工作区隔离着不参与对齐，重开页面又直接丢掉试穿，所以当场把正式布局
-   * 和别处的全局图对齐（alignGlobalDrawings），补进的线记到 trialBase 上。补不下就不补。
+   * 和别处的全局图对齐（alignOrLeave），补进的线记到 trialBase 上。
    */
   function alignRestoredInTrial(
     previous: WorkspaceState,
@@ -944,9 +958,10 @@ export function createConsoleController(
     const base = trialBase
     if (!trial || !base) return { next }
     const had = new Set(previous.workspaces.map((workspace) => workspace.id))
-    if (next.workspaces.every((workspace) => had.has(workspace.id))) return { next }
-    const aligned = alignGlobalDrawings(archived(next))
-    if (!aligned || aligned.changed.length === 0) return { next }
+    const returning = next.workspaces.filter((workspace) => !had.has(workspace.id)).map((workspace) => workspace.id)
+    if (returning.length === 0) return { next }
+    const aligned = alignOrLeave(archived(next), returning)
+    if (!aligned.left && aligned.changed.length === 0) return { next }
     const formal = new Map(aligned.state.workspaces.map((workspace) => [workspace.id, workspace]))
     trialBase = formal.get(trial.workspaceId) ?? base
     const workspaces = next.workspaces.map((item) => (item.id === trial.workspaceId ? item : formal.get(item.id)!))
@@ -961,9 +976,19 @@ export function createConsoleController(
     // 试穿前就开着全局同步的，正式布局一直在收别处的画图；试穿里才开的没有，它的线都在步骤里。
     const formal = new Map(base.drawingSync === 'global' ? drawnIn(base) : [])
     const shared = acceptDrawings(current, base.id, ops, formal)
-    if (!shared) for (const listener of syncDroppedListeners) listener()
-    store.setState((state) => ({ ...state, workspace: shared?.state ?? stopDrawingSync(current, base.id) }))
-    return shared?.changed ?? []
+    if (!shared) {
+      for (const listener of syncDroppedListeners) listener()
+      store.setState((state) => ({ ...state, workspace: stopDrawingSync(current, base.id) }))
+      return []
+    }
+    const aligned = alignOrLeave(shared.state, [base.id], ops)
+    store.setState((state) => ({ ...state, workspace: aligned.state }))
+    // 对齐里别处补进了线的品种也要发出去。
+    const lines = (state: WorkspaceState, symbol: string) =>
+      JSON.stringify(globalChartsElsewhere(state, base.id).map((widget) => widget.drawings?.[symbol]))
+    const spread = aligned.changed.filter((symbol) => lines(shared.state, symbol) !== lines(aligned.state, symbol))
+    const elsewhere = globalChartsElsewhere(aligned.state, base.id).length > 0
+    return elsewhere ? [...new Set([...shared.changed, ...spread])] : []
   }
 
   /** 存档写好、和别的窗口的改动并完之后，把这些品种眼下的线发给别的窗口（广播只能发整份）。 */

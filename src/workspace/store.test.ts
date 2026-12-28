@@ -982,6 +982,30 @@ describe('带着旧绘图快照回到同步范围的图', () => {
     for (const id of [a, far]) expect(shapes(reload(storage), id).sort()).toEqual(['x@10', 'z@40'])
   })
 
+  it('试穿中恢复的工作区与甲合起来超限：关掉它的同步，两边的线都留着', () => {
+    const many = (prefix: string) => Array.from({ length: 1000 }, (_, index) => at(prefix + index, 10))
+    const { storage, controller, a, far, sync, tryNothing } = trialPair(many('b'), many('a'), 'off')
+    const saved = controller.store.state.workspace.workspaces.find((workspace) =>
+      workspace.layout.panes.some((pane) => pane.widgets.some((widget) => widget.id === far)),
+    )!
+    controller.removeWorkspace(saved.id)
+    sync(a, 'global')
+    tryNothing()
+    let dropped = 0
+    controller.onDrawingSyncDropped(() => dropped++)
+    expect(controller.restoreWorkspace(saved, 1)).toBe(true)
+    expect(dropped).toBe(1)
+    const reopened = reload(storage)
+    reopened.activateWorkspace(saved.id)
+    const [first, ...rest] = own(reopened, far)!
+    const moved = [at(first.id, 20), ...rest]
+    expect(reopened.panelAction(far, { type: 'drawings', symbol: one, drawings: moved }).ok).toBe(true)
+    const again = reload(storage)
+    expect(own(again, a)).toHaveLength(1000)
+    expect(own(again, far)).toHaveLength(1000)
+    expect(own(again, a)!.every((drawing) => drawing.id.startsWith('b'))).toBe(true)
+  })
+
   it('对齐不把试穿里明确删掉的线补回来', () => {
     const { storage, controller, a, far, put, shapes, restore } = restoredInTrial([at('x', 10), at('z', 40)])
     put(a, [at('y', 30)])
