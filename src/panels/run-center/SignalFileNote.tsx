@@ -6,12 +6,12 @@ const EXAMPLE = '{"signal": "buy", "time": "2026-01-01T00:00:00Z"}'
 
 export function SignalFileNote({ exec }: { exec: string }) {
   const { t } = useLingui()
-  const folder = `engine/${exec}/plans/<${t`实例号`}>.signals/`
+  const folder = `<${t`实例号`}>.signals`
   return (
     <div className="kc-run-note-inline is-warn">
       <p>{t`这版没有接收 TradingView webhook 的地址，只认本机收件目录里的信号文件。`}</p>
       <p>
-        {t`启动后把 *.json 文件放进引擎状态目录下的：`} <code>{folder}</code>
+        {t`启动后引擎在它的状态目录里建一个收件文件夹，把 *.json 文件放进去。文件夹名：`} <code>{folder}</code>
       </p>
       {exec === 'sandbox' && (
         <p>

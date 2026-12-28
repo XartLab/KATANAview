@@ -102,7 +102,15 @@
 
 「TradingView 信号触发」策略只认本机收件目录里的信号文件。这版没有接收 TradingView webhook 的地址（k-atana#3750），TradingView 的告警还到不了这里。
 
-实例启动后，目录是引擎状态目录下的 `engine/sandbox/plans/<实例号>.signals/`（本机模拟撮合时，引擎状态目录是本机服务数据目录下的 `engine/state-sandbox`）。一个信号一个 `*.json` 文件，只能有这两个字段：
+实例启动后，引擎在状态目录里建收件目录，位置随成交方式不同：
+
+| 成交方式 | 收件目录（相对引擎状态目录） |
+| --- | --- |
+| 本机模拟撮合 | `engine/sandbox/plans/<实例号>.signals/` |
+| OKX 模拟盘 | `engine/demo/plans/<实例号>.signals/` |
+| OKX 实盘 | `engine/plans/<实例号>.signals/` |
+
+本机模拟撮合时，引擎状态目录是本机服务数据目录下的 `engine/state-sandbox`。一个信号一个 `*.json` 文件，只能有这两个字段：
 
 ```json
 {"signal": "buy", "time": "2026-01-01T00:00:00Z"}

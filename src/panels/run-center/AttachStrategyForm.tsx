@@ -139,7 +139,7 @@ export function AttachStrategyForm({
   const [filledFor, setFilledFor] = useState<string | null>(null)
   // 单笔风险不用策略默认值起步，按账户额度给建议（见 riskSuggestion）；人一改就不再代填。
   const [autoRisk, setAutoRisk] = useState(false)
-  const [risk, setRisk] = useState<{ key: string; advice: RiskSuggestion } | null>(null)
+  const [risk, setRisk] = useState<{ key: string | null; advice: RiskSuggestion } | null>(null)
   const [errors, setErrors] = useState<Errors>({})
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -229,20 +229,29 @@ export function AttachStrategyForm({
     if (!live()) return
     setPreview({ context: asked, request: sent, result })
     const over = result.ok && !!result.preview.estimate?.exceedsMaxNotional && draft.risk !== ''
-    if (entry && riskKey !== null && (risk?.key !== riskKey || over)) {
+    // 同样的输入已经算过、这次只是刷新没成：留着算好的值。没成的不记账，重新预估成功后再算。
+    const stale = risk?.key !== riskKey || over
+    if (entry && riskKey !== null && stale) {
       const suggested = capSuggestion(result, catalogId, draft)?.values
       const cap = (field: 'maxNotional' | 'maxPositionNotional') =>
         typedCaps.includes(field) ? caps[field] : suggested?.[field]
       const sentRisk = riskEmpty ? initialDraft(entry.paramsSchema, {}).risk : draft.risk
-      const advice = riskSuggestion(result, [cap('maxNotional'), cap('maxPositionNotional')], String(sentRisk))
-      setRisk({ key: riskKey, advice })
+      const advice = riskSuggestion(
+        result,
+        [cap('maxNotional'), cap('maxPositionNotional')],
+        String(sentRisk),
+        String(initialDraft(entry.paramsSchema, {}).risk),
+      )
+      setRisk({ key: result.ok ? riskKey : null, advice })
       setDraft((old) => ({ ...old, risk: advice.value ?? '' }))
       setErrors(({ risk: _, ...rest }) => rest)
     }
     if (filledFor === asked) return
-    setFilledFor(asked)
+    const filled = capSuggestion(result, catalogId, draft)?.values ?? null
+    // 预估没成、也没别的建议值时不记账：重新预估成功后照样预填。
+    if (result.ok || filled) setFilledFor(asked)
     // 只在这张新实例的启动窗口里预填；在跑的、存着的实例从不代填。
-    setCaps((old) => fillSuggested(old, typedCaps, capSuggestion(result, catalogId, draft)?.values ?? null))
+    setCaps((old) => fillSuggested(old, typedCaps, filled))
   })
 
   useEffect(() => {

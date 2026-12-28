@@ -1795,8 +1795,8 @@ msgid "启动（实盘）"
 msgstr "启动（实盘）"
 
 #: src/panels/run-center/SignalFileNote.tsx
-msgid "启动后把 *.json 文件放进引擎状态目录下的："
-msgstr "启动后把 *.json 文件放进引擎状态目录下的："
+msgid "启动后引擎在它的状态目录里建一个收件文件夹，把 *.json 文件放进去。文件夹名："
+msgstr "启动后引擎在它的状态目录里建一个收件文件夹，把 *.json 文件放进去。文件夹名："
 
 #: src/panels/run-center/LaunchBacktest.tsx
 msgid "启动后没核对参数"
@@ -4886,6 +4886,10 @@ msgstr "策略运行 {runningCount}/{0}"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "策略错误"
 msgstr "策略错误"
+
+#: src/panels/run-center/PreviewEstimate.tsx
+msgid "策略默认值：第一笔名义金额在上限 {cap} {unit} 以内，可改。"
+msgstr "策略默认值：第一笔名义金额在上限 {cap} {unit} 以内，可改。"
 
 #: src/panels/run-center/Channels.tsx
 msgid "签名密钥（可选）"

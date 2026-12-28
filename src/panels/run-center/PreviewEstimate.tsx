@@ -88,7 +88,9 @@ export function RiskNote({ advice, unit }: { advice: RiskSuggestion | null; unit
   const { t } = useLingui()
   if (!advice) return <p className="kc-run-field-help">{t`正在按账户额度算建议值…`}</p>
   if (advice.value !== null) {
-    const { cap } = advice
+    const { cap, isDefault } = advice
+    if (isDefault)
+      return <p className="kc-run-field-help">{t`策略默认值：第一笔名义金额在上限 ${cap} ${unit} 以内，可改。`}</p>
     return (
       <p className="kc-run-field-help">
         {t`建议值：按名义上限 ${cap} ${unit} 反推，可改。开仓时止损距离变小，名义金额会超上限被拒，可再调小。`}

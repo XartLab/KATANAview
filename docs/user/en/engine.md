@@ -30,7 +30,15 @@ The top of the run center can start and stop the engine process: "Start engine" 
 
 The TradingView signal strategy only reads signal files from a local inbox folder. This version has no address that receives TradingView webhooks (k-atana#3750), so TradingView alerts cannot reach it yet.
 
-Once the instance has started, the folder is `engine/sandbox/plans/<instance id>.signals/` under the engine state folder (with local matching, the engine state folder is `engine/state-sandbox` under the local service's data folder). One signal per `*.json` file, with exactly these two fields:
+Once the instance has started, the engine creates the inbox folder under its state folder. Where depends on the execution mode:
+
+| Execution mode | Inbox folder (relative to the engine state folder) |
+| --- | --- |
+| Local matching | `engine/sandbox/plans/<instance id>.signals/` |
+| OKX demo | `engine/demo/plans/<instance id>.signals/` |
+| OKX live | `engine/plans/<instance id>.signals/` |
+
+With local matching, the engine state folder is `engine/state-sandbox` under the local service's data folder. One signal per `*.json` file, with exactly these two fields:
 
 ```json
 {"signal": "buy", "time": "2026-01-01T00:00:00Z"}
