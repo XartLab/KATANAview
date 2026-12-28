@@ -604,6 +604,18 @@ describe('板块成分 cn.boardMembers（新浪）', () => {
     ])
     expect(table.rows.every((r) => typeof r.limitUp === 'boolean' || r.limitUp === null)).toBe(true)
     expect(paths('/sinamem/')).toHaveLength(1)
+    // 往日没有存档：成分与人气榜都不拿当前行情顶（#2423 整页换日）。
+    for (const [dataset, params] of [
+      ['cn.boardMembers', { board: 'new_fake1' }],
+      ['cn.hotStocks', { list: 'popularity' }],
+    ] as const)
+      await expect(source.query!(dataset, { ...params, date: '2026-11-19' }, signal)).rejects.toMatchObject({
+        code: 'source_error',
+        message: expect.stringMatching(/2026-11-19.*没有存档/),
+      })
+    expect(
+      (await source.query!('cn.boardMembers', { board: 'new_fake1', date: '2026-11-20' }, signal)).rows,
+    ).toHaveLength(3)
     // 联动组里写的是板块名：换成新浪的代码；还没选板块（空串）回空表，不问上游。
     const byName = await source.query!('cn.boardMembers', { board: 'Fake industry new_fake1' }, signal)
     expect(byName.rows).toHaveLength(3)

@@ -20,7 +20,7 @@ const DEFAULT_DAYS = 30
 // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 缺什么的原因，给人看，不进界面的翻译
 const NO_DAY = '全市场日线存档里没有这一天或前一天（通达信盘后包还没到，或没回补到）'
 // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
-const NO_PRESSURE = '涨停池存档里窗口内没有最高板断板的日子，或存档不够判'
+const NO_PRESSURE = '涨停池存档里窗口内没有最高板断板的日子，或存档、连板数缺失不够判'
 
 export const shortTermSpec = (): DatasetSpec =>
   describeDataset(CN_SHORT_TERM, {
@@ -44,9 +44,9 @@ const finite = (value: number): number | null => (Number.isFinite(value) && valu
 export function createShortTerm(options: ShortTermOptions) {
   const now = options.now ?? Date.now
 
-  async function streaksOf(date: string): Promise<readonly number[] | null> {
+  async function streaksOf(date: string): Promise<readonly (number | null)[] | null> {
     const table = await options.archive.read(date, 'cn.limitUp')
-    return table ? table.rows.map((row) => (typeof row.streak === 'number' ? row.streak : 0)) : null
+    return table ? table.rows.map((row) => (typeof row.streak === 'number' ? row.streak : null)) : null
   }
 
   return {
@@ -56,7 +56,7 @@ export function createShortTerm(options: ShortTermOptions) {
       const latest = windowEnd(at, date)
       const dates = wantedDays(latest, days).reverse()
       const matrix = await options.matrix()
-      const pool = new Map<string, Promise<readonly number[] | null>>()
+      const pool = new Map<string, Promise<readonly (number | null)[] | null>>()
       const streaks = (date: string) => {
         if (!pool.has(date)) pool.set(date, streaksOf(date))
         return pool.get(date)!

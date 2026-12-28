@@ -176,6 +176,7 @@ import {
   poolLack,
   POOLS_REFRESH_SECONDS,
   type PoolId,
+  tradeDate,
 } from './pools.ts'
 import { createIntraday, intradaySpec, turnoverProjectionSpec } from './intraday.ts'
 import { ASHARE_MINUTE_ORIGIN, ashareMinuteLoader, createMinuteSignals, minuteSignalSpecs } from './minute-signals.ts'
@@ -853,6 +854,14 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     },
   })
   // 每日数据汇总（#2681）：情绪走势的行加百日新低、三大指数、温度、题材。指数与温度读日序列存档里那天存的表；终点是今天而还没存上时，问一次当天的（只认描述的就是那天的表）。
+  // 只给当前行情的表（人气榜、板块成分）：问往日就写原因，不拿现在的顶（有存档的由 day-series.ts 先接走）。
+  const refusePast = (date: string | undefined, what: string) => {
+    if (date !== undefined && date < tradeDate(undefined, (options.now ?? Date.now)()))
+      throw new WireError('source_error', `${date} 的${what}没有存档（上游只给当前的）`, {
+        code: 'source_unsupported',
+        text: `${date} 的${what}没有存档`,
+      })
+  }
   const sameDay = (table: DatasetTable, date: string) => beijingDate(table.asOf) === date
   const isToday = (date: string) => beijingDate((options.now ?? Date.now)()) === date
   const indexHistory = createIndexHistory({
@@ -1103,6 +1112,8 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     if (dataset === CN_HOT_STOCKS.id) {
       const parsed = CN_HOT_STOCKS.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 失败原因里的表名，同本文件其它错误信息
+      refusePast(parsed.data.date, '人气榜')
       return withReason(() => hot.hotStocks(parsed.data.list))
     }
     if (dataset === CN_INTRADAY.id) {
@@ -1233,6 +1244,8 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     if (dataset === CN_BOARD_MEMBERS.id) {
       const parsed = CN_BOARD_MEMBERS.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 失败原因里的表名，同本文件其它错误信息
+      refusePast(parsed.data.date, '板块成分')
       return withReason(() => members.members(parsed.data.board))
     }
     if (dataset === CN_EMOTION_STOCKS.id) {

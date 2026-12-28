@@ -77,7 +77,7 @@ function setup(start: string, dataDir?: string) {
 }
 
 describe('日序列存档', () => {
-  it('交易日 15:05 之前不取，到点取八张并存下；周末与休市日不取', async () => {
+  it('交易日 15:05 之前不取，到点取十张并存下；周末与休市日不取', async () => {
     const run = setup(`${THU}T15:04:00`)
     await run.tick()
     expect(run.calls).toEqual([])
@@ -265,5 +265,19 @@ describe('日序列存档', () => {
     run.set(at('2026-10-26T10:00:00'))
     const shse = await run.source.query!('cn.snapshot', { date: THU, venue: 'XSHE' }, signal)
     expect(shse.rows).toEqual([])
+  })
+
+  it('人气榜与飙升榜按日存档：往日回读那天的名次，没存过写原因', async () => {
+    const run = setup(`${THU}T15:05:00`)
+    await run.tick()
+    run.set(at('2026-10-23T10:00:00'))
+    for (const list of ['popularity', 'soaring']) {
+      const stored = await run.store.get(THU, `cn.hot.${list}`)
+      expect(stored, list).not.toBeNull()
+      const before = run.calls.length
+      expect(await run.source.query!('cn.hotStocks', { list, date: THU }, signal)).toEqual(stored!.table)
+      expect(run.calls.length).toBe(before)
+      await expect(run.source.query!('cn.hotStocks', { list, date: '2026-10-21' }, signal)).rejects.toThrow(/没有存档/)
+    }
   })
 })

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { z } from 'zod'
 import type { DatasetDefinition, DatasetField } from '../dataset.ts'
+import { cnTradeDateParams } from './pools.ts'
 
 // A 股盘面关注度与资讯的标准数据集（#1801）：个股人气榜与飙升榜、财经快讯。字段与单位只在这里定义。
 // 人气榜的列照同花顺热榜（dq.10jqka.com.cn 热榜接口，2026-11-12 读自真实响应）：名次、涨跌幅、热度、名次变化、几天几板标签、概念标签；
@@ -19,7 +20,8 @@ const field = (
 export const CN_HOT_LISTS = ['popularity', 'soaring'] as const
 export type CnHotList = (typeof CN_HOT_LISTS)[number]
 
-export const cnHotStocksParams = z.object({ list: z.enum(CN_HOT_LISTS) }).strict()
+/** date 不写是当前小时榜；往日只有收盘后存过档的那张。 */
+export const cnHotStocksParams = z.object({ list: z.enum(CN_HOT_LISTS), date: cnTradeDateParams.shape.date }).strict()
 export type CnHotStocksParams = z.infer<typeof cnHotStocksParams>
 
 /**

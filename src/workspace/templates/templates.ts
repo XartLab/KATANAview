@@ -197,7 +197,17 @@ const review = (): WorkspaceSpec => ({
         split: 'column',
         ratio: 0.5,
         children: [
-          { panels: [{ kind: 'chart', group: 'A', settings: { timeframe: 'M1' }, title: t`个股分时` }] },
+          {
+            panels: [
+              {
+                kind: 'chart',
+                group: 'A',
+                // 分时预设的设置（intraday-preset.ts）：进了分时模式，点日线换日才跟着定位。
+                settings: { timeframe: 'M1', chartType: 'baseline', baselineAtPrevClose: true, axisCountdown: 'off' },
+                title: t`个股分时`,
+              },
+            ],
+          },
           { panels: [{ kind: 'chart', group: 'A', settings: { timeframe: 'D' }, title: t`个股日线` }] },
         ],
       },

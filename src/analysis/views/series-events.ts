@@ -37,13 +37,16 @@ export const EVENT_GAP = 0.17
 export const pointPosition = (index: number, n: number, centered: boolean): number =>
   centered || n <= 1 ? (index + 0.5) / Math.max(1, n) : index / (n - 1)
 
+/** 锚点过了这个位置的旗向左展开。 */
+export const EVENT_FLIP = 0.6
+
 /** 事件 → 旗：按横轴次序、同一点叠成一面、近了换道、道用完叠进左边最近的一面。 */
 export function stackEvents(events: readonly SeriesEvent[], n: number, centered: boolean): EventFlag[] {
   const sorted = events
     .map((event, order) => ({ event, order }))
     .sort((a, b) => a.event.index - b.event.index || a.order - b.order)
   const flags: EventFlag[] = []
-  const lastAt = Array.from({ length: EVENT_LANES }, () => Number.NEGATIVE_INFINITY)
+  const lastRight = Array.from({ length: EVENT_LANES }, () => Number.NEGATIVE_INFINITY)
   for (const { event } of sorted) {
     const last = flags.at(-1)
     if (last && last.index === event.index) {
@@ -51,14 +54,15 @@ export function stackEvents(events: readonly SeriesEvent[], n: number, centered:
       continue
     }
     const at = pointPosition(event.index, n, centered)
-    const lane = lastAt.findIndex((edge) => at - edge >= EVENT_GAP)
+    const left = at > EVENT_FLIP ? at - EVENT_GAP : at
+    const lane = lastRight.findIndex((edge) => left >= edge)
     if (lane < 0) {
       // 道都占着：叠进最近的一面旗。
       last?.events.push(event)
       if (!last) flags.push({ index: event.index, lane: 0, events: [event] })
       continue
     }
-    lastAt[lane] = at
+    lastRight[lane] = left + EVENT_GAP
     flags.push({ index: event.index, lane, events: [event] })
   }
   return flags

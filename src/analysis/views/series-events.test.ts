@@ -34,4 +34,9 @@ describe('事件旗的叠法', () => {
     const flags = stackEvents([at(90), at(10)], 100, false)
     expect(flags.map((flag) => flag.index)).toEqual([10, 90])
   })
+
+  it('靠右的旗向左展开：按实际占的区间排道，不只看锚点距离', () => {
+    // 0.5 处向右占到 0.67，0.68 处向左占 0.51 起：锚点隔得够远，占位是叠的。
+    expect(stackEvents([at(120), at(163)], 241, false).map((flag) => flag.lane)).toEqual([0, 1])
+  })
 })

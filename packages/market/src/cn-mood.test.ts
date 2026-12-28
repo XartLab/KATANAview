@@ -62,7 +62,7 @@ describe('一天的短线情绪与大肉、大面', () => {
 })
 
 describe('压力高度', () => {
-  const d = (date: string, streaks: number[] | null) => ({ date, streaks })
+  const d = (date: string, streaks: (number | null)[] | null) => ({ date, streaks })
   it('前一天最高板 H（≥ 2）今天没有到 H + 1 的，算 H 板位断板；取窗口里最近一次', () => {
     const found = pressureHeight([
       d('2026-11-02', [1, 2, 5]),
@@ -77,5 +77,16 @@ describe('压力高度', () => {
     expect(pressureHeight([d('a', [1, 1]), d('b', [1])])).toBeNull()
     expect(pressureHeight([d('a', [3]), d('b', null), d('c', [1])])).toBeNull()
     expect(pressureHeight([d('a', [3]), d('b', [4])])).toBeNull()
+  })
+
+  it('连板数缺失不当 0：判不了就不报断板，之前的断板也不再算最近一次', () => {
+    expect(pressureHeight([d('a', [3]), d('b', [null])])).toBeNull()
+    expect(pressureHeight([d('a', [3, null]), d('b', [1])])).toBeNull()
+    expect(pressureHeight([d('a', [5]), d('b', [3]), d('c', [null])])).toBeNull()
+    // 已知的那只接上了 H + 1 板：缺的那只不影响结论
+    expect(pressureHeight([d('a', [5]), d('b', [3]), d('c', [4, null])])).toEqual({ date: 'b', height: 5 })
+    expect(pressureHeight([d('a', [3]), d('b', [null, 4])])).toBeNull()
+    // 缺数之后又有判得了的断板
+    expect(pressureHeight([d('a', [null]), d('b', [2]), d('c', [1])])).toEqual({ date: 'c', height: 2 })
   })
 })

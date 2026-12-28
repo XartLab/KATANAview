@@ -90,17 +90,20 @@ export function dayMood(rows: readonly MoodRow[]): DayMood {
 /**
  * 压力高度：days 是从早到晚的涨停池（缺存档的日子 limitUp 是 null，不判）。对每一天，前一天也有池时：前一天最高连板数 H（H ≥ 2 才算，首板不叫断板），
  * 今天没有一只到 H + 1 板就是 H 板位断板。返回最近一次断板的日子与板位；窗口里一次都没有是 null。
+ * 连板数缺失（null）不当 0：那一对日子判不了时，更早的断板也不能再算「最近一次」，一并作废。
  */
 export function pressureHeight(
-  days: readonly { date: string; streaks: readonly number[] | null }[],
+  days: readonly { date: string; streaks: readonly (number | null)[] | null }[],
 ): { date: string; height: number } | null {
   let found: { date: string; height: number } | null = null
   for (let i = 1; i < days.length; i++) {
     const before = days[i - 1]!.streaks
     const today = days[i]!.streaks
     if (!before || !today || before.length === 0) continue
-    const height = Math.max(...before)
-    if (height >= 2 && !today.some((streak) => streak >= height + 1)) found = { date: days[i]!.date, height }
+    const height = Math.max(...before.map((streak) => streak ?? 0))
+    if (before.includes(null)) found = null
+    else if (height >= 2 && !today.some((streak) => streak !== null && streak >= height + 1))
+      found = today.includes(null) ? null : { date: days[i]!.date, height }
   }
   return found
 }

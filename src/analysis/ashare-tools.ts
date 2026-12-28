@@ -1617,7 +1617,7 @@ const hotList = (title: string, list: 'popularity' | 'soaring'): AnalysisDefinit
       id: 'root',
       component: 'Table',
       link: 'symbol',
-      rows: query('cn.hotStocks', { list }),
+      rows: query('cn.hotStocks', { list, ...DATE }),
       columns: [
         { key: 'rank', label: t`名次`, format: 'number', digits: 0, signed: false },
         { key: 'name', label: t`名称`, item: 'symbol' },
@@ -1642,7 +1642,7 @@ const hotList = (title: string, list: 'popularity' | 'soaring'): AnalysisDefinit
     },
   ],
 })
-const cnPopularity = (): AnalysisDefinition => hotList(t`人气榜`, 'popularity')
+export const cnPopularity = (): AnalysisDefinition => hotList(t`人气榜`, 'popularity')
 const cnSoaring = (): AnalysisDefinition => hotList(t`飙升榜`, 'soaring')
 
 const intraday = query('cn.intraday')

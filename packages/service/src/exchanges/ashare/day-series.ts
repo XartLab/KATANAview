@@ -14,6 +14,7 @@
 //   读那天时把原因写进「没有存档」里。上游不会回头给往日的数，所以补取只在当天里。
 // - 读：按日期取往日的，有存档就原样给，没有抛「这一天没有存档」（不拿别的日子顶，不给空表）；今天和更晚的、不写日期的照旧问上游。
 
+import { CN_HOT_STOCKS } from '@katanaview/market/wire/cn/attention'
 import { CN_BOARD_CHANGES } from '@katanaview/market/wire/cn/board-changes'
 import { CN_INTRADAY } from '@katanaview/market/wire/cn/intraday'
 import { readFile, readdir } from 'node:fs/promises'
@@ -88,6 +89,9 @@ export const SERIES: readonly SeriesSpec[] = [
   // 每日复盘（#2423）：板块异动时间线、默认五个指数的分时。上游只给当天，不存就丢。
   { key: 'cn.boardChanges', dataset: CN_BOARD_CHANGES.id, params: (date) => ({ date }) },
   { key: 'cn.intraday', dataset: CN_INTRADAY.id, params: () => ({}) },
+  // 复盘页的人气榜（#2423 整页换日）：上游只给当前小时榜。
+  { key: 'cn.hot.popularity', dataset: CN_HOT_STOCKS.id, params: () => ({ list: 'popularity' }) },
+  { key: 'cn.hot.soaring', dataset: CN_HOT_STOCKS.id, params: () => ({ list: 'soaring' }) },
 ]
 
 /** 一次取数（数据集加参数）对应存档里的哪一张；不是这几张返回 null。 */
@@ -99,6 +103,10 @@ export function seriesKeyOf(dataset: string, params: Record<string, unknown>): s
   }
   if (dataset === CN_SNAPSHOT.id) return 'cn.snapshot'
   if (dataset === CN_BOARD_CHANGES.id) return 'cn.boardChanges'
+  if (dataset === CN_HOT_STOCKS.id) {
+    const list = params.list
+    return list === 'popularity' || list === 'soaring' ? `cn.hot.${list}` : null
+  }
   // 分时存的是不写品种（默认五个指数）的那一张；写了品种的不走这份存档。
   if (dataset === CN_INTRADAY.id) return params.symbol === undefined ? 'cn.intraday' : null
   return null

@@ -5,7 +5,7 @@ import { useId, useRef, useState, type CSSProperties, type PointerEvent } from '
 import { formatValue, type ValueFormat } from '../format'
 import { type Problem } from '../../i18n/problem'
 import { ReasonText } from '../../ui/ReasonText'
-import { pointPosition, stackEvents, type SeriesEvent } from './series-events'
+import { EVENT_FLIP, pointPosition, stackEvents, type SeriesEvent } from './series-events'
 import { axisDigits, pointIndex } from './series-axis'
 import { missingSpans, valueRuns } from './series-runs'
 
@@ -330,7 +330,7 @@ export function SeriesView({
                 return (
                   <div
                     key={`${flag.index}-${first?.label}`}
-                    className={`kc-an-series-flag${place > 0.6 ? ' is-end' : ''}`}
+                    className={`kc-an-series-flag${place > EVENT_FLIP ? ' is-end' : ''}`}
                     style={{ left: `${(place * 100).toFixed(2)}%`, top: `${flag.lane * LANE}px` }}
                     role="group"
                     aria-label={t`${labels[flag.index] ?? ''} 共 ${flag.events.length} 条`}
