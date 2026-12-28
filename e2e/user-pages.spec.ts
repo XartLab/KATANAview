@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Locator, Page } from '@playwright/test'
 import { expect, openAndConnect, test } from './journeys/app'
+import { APP_PORT } from './local-service-support'
 
 // 自建分析页走完整个模块：设置 › 自建页面里建一张「指标排名榜」→ 右边的预览是车道里模拟行情的真实数据 →
 // 保存 → 「+ 新面板」目录里出现、打开是同一张表 → 停用后目录里没了、开着的面板不取数并写原因 → 启用又回来。
@@ -102,14 +103,14 @@ test('自建分析页：建排名榜、预览真实数据、保存进目录并�
   expect(errors).toEqual([])
 })
 
-// 第四种模板 URL 嵌入页：嵌预览服务器自己的一页，用 localhost 这个主机名（跟测试台的 127.0.0.1 不同源，不连外网），同 web-page-tile.spec。
+// 第四种模板 URL 嵌入页：嵌整个应用那台预览服务器自己的一页（面板那台在这一组里不起），用 localhost 这个主机名（跟应用的 127.0.0.1 不同源，不连外网）。
 test('自建分析页：建 URL 嵌入页、拒非法网址、预览、保存进目录并打开、停用后从目录消失', async ({
   page,
   lane: _lane,
 }) => {
   test.setTimeout(120_000)
   const name = '外部行情页'
-  const url = `http://localhost:${Number(process.env.E2E_PORT ?? 5330)}/llms.txt`
+  const url = `http://localhost:${APP_PORT}/llms.txt`
   await openAndConnect(page)
 
   const dialog = await settings(page)
