@@ -3,6 +3,7 @@ import { useLingui } from '@lingui/react/macro'
 import type { EngineSnapshot } from '@katanaview/market/wire/engine'
 import type { ReactNode } from 'react'
 import type { EngineStore } from '../../connections/service/engine'
+import { AiAnswers } from './AiAnswers'
 import type { InstanceAlert } from './instance-alerts'
 import { InstanceLimits } from './InstanceLimits'
 import { InstancePositions } from './InstancePositions'
@@ -43,6 +44,11 @@ export function InstanceDetail({
             <li key={alert.key}>{alert.full}</li>
           ))}
         </ul>
+      )}
+      {strategy?.aiAnswers && (
+        <Block title={t`AI 回答（来自 AI）`}>
+          <AiAnswers answers={strategy.aiAnswers} />
+        </Block>
       )}
       <Block title={t`回撤线`}>
         <p>

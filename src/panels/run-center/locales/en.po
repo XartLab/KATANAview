@@ -635,6 +635,29 @@ msgstr "A-share pre-market brief"
 msgid "AI 信号（可不填）"
 msgstr "AI signals (optional)"
 
+#: src/panels/run-center/InstanceDetail.tsx
+msgid "AI 回答（来自 AI）"
+msgstr "AI answers (from AI)"
+
+#: src/panels/run-center/AiAnswers.tsx
+msgid "AI 的回答"
+msgstr "AI answers"
+
+#: src/panels/run-center/AiAnswers.tsx
+#: src/panels/run-center/run-center-model.ts
+msgid "AI 说买"
+msgstr "AI says buy"
+
+#: src/panels/run-center/AiAnswers.tsx
+#: src/panels/run-center/run-center-model.ts
+msgid "AI 说卖"
+msgstr "AI says sell"
+
+#: src/panels/run-center/AiAnswers.tsx
+#: src/panels/run-center/run-center-model.ts
+msgid "AI 说观望"
+msgstr "AI says hold"
+
 #: src/panels/run-center/SignalFileNote.tsx
 msgid "buy 买一份，sell 全部卖出。先用别的扩展名写好再改名；time 比现在早超过 60 秒的不执行。"
 msgstr "buy buys one lot, sell sells everything. Write the file with another extension first, then rename it; a time more than 60 seconds in the past is not executed."
@@ -920,6 +943,10 @@ msgstr "Positions are still open. Positions with no running strategy: {count}. T
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "代码：<0>{0}</0>"
 msgstr "Symbol: <0>{0}</0>"
+
+#: src/panels/run-center/AiAnswers.tsx
+msgid "以下由 AI 模型给出，不是系统的判断。引擎重启后清空。"
+msgstr "Given by the AI model, not a judgement of the system. Cleared when the engine restarts."
 
 #: src/panels/run-center/EnginePnl.tsx
 msgid "价 {at}"
@@ -2440,6 +2467,10 @@ msgstr "Entry order sent (close {close}, upper {upper}, lower {lower})"
 #: src/panels/run-center/task-runs-model.ts
 msgid "已发出"
 msgstr "Sent"
+
+#: src/panels/run-center/AiAnswers.tsx
+msgid "已发单（成交看订单）"
+msgstr "Order sent (see orders for fills)"
 
 #: src/panels/run-center/Channels.tsx
 msgid "已发送"
@@ -4271,9 +4302,21 @@ msgstr "Unattended positions"
 msgid "没发 {held}"
 msgstr "{held} not sent"
 
+#: src/panels/run-center/AiAnswers.tsx
+msgid "没发单"
+msgstr "No order sent"
+
 #: src/panels/run-center/instance-alerts.ts
 msgid "没回音：在等 {silentFor}"
 msgstr "No response: waiting for {silentFor}"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "没拿到 AI 的回答"
+msgstr "No answer obtained from the AI"
+
+#: src/panels/run-center/AiAnswers.tsx
+msgid "没拿到回答"
+msgstr "No answer obtained"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有仓位"
@@ -4716,6 +4759,10 @@ msgstr "Pre-market brief (08:30)"
 msgid "看什么"
 msgstr "Metric"
 
+#: src/panels/run-center/AiAnswers.tsx
+msgid "看到的最后一根 K 线：{bar}"
+msgstr "Last candle it saw: {bar}"
+
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "看名单"
 msgstr "Show the list"
@@ -4886,6 +4933,10 @@ msgstr "Waiting for you to claim a position"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "等信号"
 msgstr "Waiting for signal"
+
+#: src/panels/run-center/AiAnswers.tsx
+msgid "等在途订单处理完，发不发还没定"
+msgstr "Waiting on an in-flight order; not yet decided whether to send"
 
 #: src/panels/run-center/LaunchBacktest.tsx
 msgid "等引擎报账户"
@@ -5544,6 +5595,10 @@ msgstr "No price alerts yet"
 #: src/panels/run-center/TaskRuns.tsx
 msgid "还没有任务。新建一个：到点由本机服务里的助手跑，写好的报告放进收件箱。"
 msgstr "No tasks yet. Create one: the assistant in the local service runs it on schedule and puts the report in the inbox."
+
+#: src/panels/run-center/AiAnswers.tsx
+msgid "还没有回答。"
+msgstr "No answers yet."
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "还没有在跑的策略"

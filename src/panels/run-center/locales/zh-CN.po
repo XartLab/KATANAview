@@ -635,6 +635,29 @@ msgstr "A 股盘前早报"
 msgid "AI 信号（可不填）"
 msgstr "AI 信号（可不填）"
 
+#: src/panels/run-center/InstanceDetail.tsx
+msgid "AI 回答（来自 AI）"
+msgstr "AI 回答（来自 AI）"
+
+#: src/panels/run-center/AiAnswers.tsx
+msgid "AI 的回答"
+msgstr "AI 的回答"
+
+#: src/panels/run-center/AiAnswers.tsx
+#: src/panels/run-center/run-center-model.ts
+msgid "AI 说买"
+msgstr "AI 说买"
+
+#: src/panels/run-center/AiAnswers.tsx
+#: src/panels/run-center/run-center-model.ts
+msgid "AI 说卖"
+msgstr "AI 说卖"
+
+#: src/panels/run-center/AiAnswers.tsx
+#: src/panels/run-center/run-center-model.ts
+msgid "AI 说观望"
+msgstr "AI 说观望"
+
 #: src/panels/run-center/SignalFileNote.tsx
 msgid "buy 买一份，sell 全部卖出。先用别的扩展名写好再改名；time 比现在早超过 60 秒的不执行。"
 msgstr "buy 买一份，sell 全部卖出。先用别的扩展名写好再改名；time 比现在早超过 60 秒的不执行。"
@@ -920,6 +943,10 @@ msgstr "仓位还留着：{count} 个仓位没有在跑的策略管，止损不�
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "代码：<0>{0}</0>"
 msgstr "代码：<0>{0}</0>"
+
+#: src/panels/run-center/AiAnswers.tsx
+msgid "以下由 AI 模型给出，不是系统的判断。引擎重启后清空。"
+msgstr "以下由 AI 模型给出，不是系统的判断。引擎重启后清空。"
 
 #: src/panels/run-center/EnginePnl.tsx
 msgid "价 {at}"
@@ -2440,6 +2467,10 @@ msgstr "已发入场单（收盘 {close}，上轨 {upper}，下轨 {lower}）"
 #: src/panels/run-center/task-runs-model.ts
 msgid "已发出"
 msgstr "已发出"
+
+#: src/panels/run-center/AiAnswers.tsx
+msgid "已发单（成交看订单）"
+msgstr "已发单（成交看订单）"
 
 #: src/panels/run-center/Channels.tsx
 msgid "已发送"
@@ -4271,9 +4302,21 @@ msgstr "没人管的仓位"
 msgid "没发 {held}"
 msgstr "没发 {held}"
 
+#: src/panels/run-center/AiAnswers.tsx
+msgid "没发单"
+msgstr "没发单"
+
 #: src/panels/run-center/instance-alerts.ts
 msgid "没回音：在等 {silentFor}"
 msgstr "没回音：在等 {silentFor}"
+
+#: src/panels/run-center/run-center-model.ts
+msgid "没拿到 AI 的回答"
+msgstr "没拿到 AI 的回答"
+
+#: src/panels/run-center/AiAnswers.tsx
+msgid "没拿到回答"
+msgstr "没拿到回答"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有仓位"
@@ -4716,6 +4759,10 @@ msgstr "盘前早报（08:30）"
 msgid "看什么"
 msgstr "看什么"
 
+#: src/panels/run-center/AiAnswers.tsx
+msgid "看到的最后一根 K 线：{bar}"
+msgstr "看到的最后一根 K 线：{bar}"
+
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "看名单"
 msgstr "看名单"
@@ -4886,6 +4933,10 @@ msgstr "等你认领仓位"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "等信号"
 msgstr "等信号"
+
+#: src/panels/run-center/AiAnswers.tsx
+msgid "等在途订单处理完，发不发还没定"
+msgstr "等在途订单处理完，发不发还没定"
 
 #: src/panels/run-center/LaunchBacktest.tsx
 msgid "等引擎报账户"
@@ -5544,6 +5595,10 @@ msgstr "还没有价格提醒"
 #: src/panels/run-center/TaskRuns.tsx
 msgid "还没有任务。新建一个：到点由本机服务里的助手跑，写好的报告放进收件箱。"
 msgstr "还没有任务。新建一个：到点由本机服务里的助手跑，写好的报告放进收件箱。"
+
+#: src/panels/run-center/AiAnswers.tsx
+msgid "还没有回答。"
+msgstr "还没有回答。"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "还没有在跑的策略"
