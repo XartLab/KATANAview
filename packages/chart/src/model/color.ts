@@ -22,8 +22,11 @@ function parse(text: string): Rgba | null {
   const [r, g, b, a] = parts.map((part, i) =>
     part.endsWith('%') ? (Number(part.slice(0, -1)) / 100) * (i < 3 ? 255 : 1) : Number(part),
   )
-  const channels: Rgba = [Math.round(r!), Math.round(g!), Math.round(b!), a ?? 1]
-  return channels.every(Number.isFinite) ? channels : null
+  const channels = [r!, g!, b!, a ?? 1]
+  if (!channels.every(Number.isFinite)) return null
+  // 超范围的按浏览器实画那样夹回来。
+  const byte = (value: number) => Math.round(Math.min(255, Math.max(0, value)))
+  return [byte(r!), byte(g!), byte(b!), Math.min(1, Math.max(0, a ?? 1))]
 }
 
 /** 只用到这几样。model 层也在没有 DOM 类型的工程里编译（服务端跑指标），所以自己写一份类型、从 globalThis 取。 */
