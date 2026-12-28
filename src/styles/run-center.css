@@ -1086,6 +1086,7 @@ label.kc-run-field {
 /* 邮件（#3089）：没有品牌，用系统「邮件」那种蓝底白信封。 */
 .kc-chan-mark[data-preset='email'] {
   background: var(--accent);
+  /* 色块上的白信封，跟上面几个品牌标一样，不随主题换。 */
   color: #fff;
 }
 /* 添加渠道时先选类别：机器人地址或邮件。 */
