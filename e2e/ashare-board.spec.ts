@@ -864,7 +864,7 @@ test('「盘前盘中盘后」改过的旧布局：键盘换成新版面，刷�
     localStorage.setItem(key, JSON.stringify(aged))
   }, WORKSPACE)
   await page.reload()
-  const banner = board(page).locator('.kc-board-banner')
+  const banner = board(page).locator('.kc-board-banner').filter({ hasText: '新版面' })
   await expect(banner).toContainText('有新版面', { timeout: 40_000 })
   const mine = await storedBoard(page)
   expect(mine.tiles).toHaveLength(latest.tiles.length - 1)
