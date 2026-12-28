@@ -196,7 +196,15 @@ export function ashareMinuteLoader(deps: {
     if (local && missing.length > 0) {
       const start = Date.parse(`${missing.sort()[0]}T09:00:00+08:00`)
       const older = minuteBarsByDate(await tried(local, { start, limit: withPoints.length * 241 }))
-      for (const date of missing) if (whole(older.get(date))) m1.set(date, older.get(date)!)
+      // 本地文件可能停在半路（盘后没下全）：要盖住分时里有的每一分钟才整天用它，否则整天按分时（不混着拼）。
+      for (const day of withPoints.filter((one) => missing.includes(one.date))) {
+        const bars = older.get(day.date)
+        if (!whole(bars)) continue
+        const have = new Set(bars!.map((bar) => bar.clock))
+        // 09:30 那一点并在 09:31 那根里。
+        if (barsFromPoints(day, scale).every((bar) => bar.clock === '09:30' || have.has(bar.clock)))
+          m1.set(day.date, bars!)
+      }
     }
     const instrument = toInstrument(ref, fetched.name ?? '')
     if (instrument && listed.listedOn !== undefined) instrument.listedOn = listed.listedOn

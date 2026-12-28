@@ -119,7 +119,13 @@ describe('腾讯分时拼分钟柱', () => {
   })
 
   it('接了本地通达信：320 根盖不到的那天用它的开高低；它读失败写原因', async () => {
-    const load = loader(async () => served('2026-12-22'), { local: async () => served('2026-12-21') })
+    // 盖到分时里有的每一分钟才算数。
+    const complete = (date: string) => [
+      ...served(date),
+      bar(date, '11:30', 10.3, 1_000),
+      bar(date, '13:01', 10.25, 500),
+    ]
+    const load = loader(async () => served('2026-12-22'), { local: async () => complete('2026-12-21') })
     expect((await load('600000.XSHG')).days.map((one) => one.ohlc)).toEqual([true, true])
     const broken = loader(async () => served('2026-12-22'), {
       local: async () => {
@@ -131,6 +137,13 @@ describe('腾讯分时拼分钟柱', () => {
       [true, undefined],
       [false, 'vipdoc 读不了'],
     ])
+  })
+
+  it('本地通达信那天的文件停在半路：不用它顶掉整天的分时，按只有每分钟收盘价算', async () => {
+    const load = loader(async () => served('2026-12-22'), { local: async () => served('2026-12-21') })
+    const before = (await load('600000.XSHG')).days.find((one) => one.date === '2026-12-21')!
+    expect(before.ohlc).toBe(false)
+    expect(before.bars.map((one) => one.clock)).toEqual(['09:30', '09:31', '09:32', '11:30', '13:01'])
   })
 
   it('一分钟 K 取不到不整个失败：都按分时价算', async () => {
