@@ -9,7 +9,7 @@ import type { DatasetRow } from '../wire/dataset'
  */
 export type SimAshareRows = {
   /** cn.limitUp、cn.broken、cn.limitDown、cn.prevLimitUp、cn.limitUpReasons 某一天的行。 */
-  poolRows(dataset: string, date: string): DatasetRow[]
+  poolRows(dataset: string, date: string, now?: number): DatasetRow[]
   /** cn.snapshot 的行（只要那个交易所的就给 venue）。 */
   snapshotRows(now: number, venue?: string): DatasetRow[]
   /** cn.boards 的行（板块按涨跌幅从高到低）。 */

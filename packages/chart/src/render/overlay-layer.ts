@@ -3,9 +3,9 @@ import { formatRelativeTime } from '../model/format'
 import { paneAt, PANE_SEPARATOR } from '../model/panes'
 import { formatBarTime } from '../model/time-ticks'
 import type { LineStyle } from '../model/types'
-import { crosshairAxisColors, px, scaleFont, withAlpha, type Ctx } from './canvas'
+import { crosshairAxisColors, px, scaleFont, withAlpha, type Ctx, writeText } from './canvas'
 import { panesOf, paneTable, scoped, type Crosshair, type Frame, type PaneView } from './frame'
-import { axisLabel } from './price-labels'
+import { crosshairAxisLabel } from './price-labels'
 import { drawPrimitives, onPane } from './primitive-layer'
 import { drawTableHover } from './study-table'
 
@@ -64,11 +64,11 @@ function drawSecondaryLabel(ctx: Ctx, frame: Frame, panes: readonly PaneView[], 
   const tag = crosshairAxisColors(options.colors)
   ctx.save()
   ctx.translate(0, px(main.top, layout.dpr))
-  axisLabel(
+  crosshairAxisLabel(
     ctx,
     scoped(frame, main),
     y,
-    [secondary.format(secondary.price.priceAt(y))],
+    secondary.format(secondary.price.priceAt(y)),
     tag.background,
     tag.text,
     options.priceScale.side === 'right' ? 'left' : 'right',
@@ -147,11 +147,11 @@ function drawShifted(
   if (label) {
     ctx.save()
     ctx.translate(0, px(label.pane.top, dpr))
-    axisLabel(
+    crosshairAxisLabel(
       ctx,
       scoped(frame, label.pane),
       label.y,
-      [label.pane.format(label.pane.price.priceAt(label.y))],
+      label.pane.format(label.pane.price.priceAt(label.y)),
       tag.background,
       tag.text,
       options.priceScale.side,
@@ -220,9 +220,15 @@ function drawTimeLabel(
   const centre = px(left + width / 2, dpr)
   ctx.font = scaleFont(options.font, dpr)
   ctx.fillStyle = tag.text
-  ctx.fillText(text, centre, px(layout.paneHeight + layout.axisHeight * (ago ? 0.36 : 0.5), dpr))
+  writeText(
+    ctx,
+    text,
+    centre,
+    px(layout.paneHeight + layout.axisHeight * (ago ? 0.36 : 0.5), dpr),
+    frame.options.snapText,
+  )
   if (!ago) return
   ctx.font = scaleFont(small, dpr)
   ctx.fillStyle = withAlpha(tag.text, 0.62)
-  ctx.fillText(ago, centre, px(layout.paneHeight + layout.axisHeight * 0.76, dpr))
+  writeText(ctx, ago, centre, px(layout.paneHeight + layout.axisHeight * 0.76, dpr), frame.options.snapText)
 }
