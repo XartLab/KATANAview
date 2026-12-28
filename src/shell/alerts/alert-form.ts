@@ -201,5 +201,7 @@ export function draftRule(
     case 'level':
     case 'signal':
       return { condition, price, upper: null, window: null }
+    case 'date':
+      return { condition, price: draft.price, upper: null, window: null }
   }
 }

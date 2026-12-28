@@ -17,6 +17,7 @@ import {
   oneOf,
   ruleOf,
 } from './rules.ts'
+import { applyLotAction, decodeLotTag } from './lots.ts'
 import type {
   AlertAction,
   AlertBook,
@@ -62,6 +63,7 @@ function checkRule(rule: Partial<AlertRule>, watch?: unknown): Message | null {
         : null
     case 'level':
     case 'signal':
+    case 'date':
       return null
   }
 }
@@ -70,6 +72,12 @@ function checkRule(rule: Partial<AlertRule>, watch?: unknown): Message | null {
 const readRule = (entry: Partial<AlertRule>, watch?: unknown): AlertRule | null => {
   const rule = { ...entry, upper: entry.upper ?? null, window: entry.window ?? null } as AlertRule
   return checkRule(rule, watch) === null ? ruleOf(rule) : null
+}
+
+/** 持仓提醒的批次标识（#3067）：认得的才带上，别的提醒没有这个字段。 */
+const lotOf = (value: unknown) => {
+  const lot = decodeLotTag(value)
+  return lot ? { lot } : {}
 }
 
 /** 读存档：不认识的、字段不对的丢掉。 */
@@ -101,6 +109,7 @@ export function decodeAlerts(value: unknown): AlertBook {
       note: typeof entry.note === 'string' ? entry.note.slice(0, MAX_ALERT_NOTE) : '',
       triggeredAt: isTime(entry.triggeredAt) ? entry.triggeredAt : null,
       ...(entry.watch ? { watch: decodeWatch(entry.watch) } : {}),
+      ...lotOf(entry.lot),
     })
   }
   const log: AlertTrigger[] = []
@@ -217,12 +226,18 @@ export function applyAlertAction(book: AlertBook, action: AlertAction, now: numb
         armedAt: now,
         triggeredAt: null,
         ...(action.watch ? { watch: armWatch(action.watch) } : {}),
+        ...lotOf(action.lot),
       }
       return { book: { ...book, alerts: [...book.alerts, alert] }, result: ok(undefined, alert.id) }
     }
     case 'edit': {
       const alert = find(action.id)
       if (!alert) return same(fail(/*i18n*/ { id: 'alerts.action.notFound', message: '提醒不存在' }))
+      // 持仓提醒（#3067）的价与到期由批次的参数（lot.setting）算出来，单条改了参数就对不上：在批次里整组改（setLot）。
+      if (alert.lot)
+        return same(
+          fail(/*i18n*/ { id: 'alerts.lot.editInLot', message: '持仓提醒在仓位的「设持仓提醒…」里按批次一起改' }),
+        )
       const { symbol, condition, price, upper, window, repeat, expiresAt, note, watch } = action.patch
       const rule = {
         condition: condition ?? alert.condition,
@@ -284,6 +299,9 @@ export function applyAlertAction(book: AlertBook, action: AlertAction, now: numb
       const alert = find(action.id)
       if (!alert) return same(fail(/*i18n*/ { id: 'alerts.action.notFound', message: '提醒不存在' }))
       if (alert.status === 'active') return same(ok())
+      // 批次已经没了（或对不上了）的持仓提醒不能恢复：跟台账停只看没标过的，恢复了就会一直对着卖掉的批次响。
+      if (alert.lot?.ended)
+        return same(fail(/*i18n*/ { id: 'alerts.lot.ended', message: '这个批次的提醒已经停了，在仓位里重新设' }))
       if (alert.expiresAt !== null && alert.expiresAt <= now)
         return same(
           fail(/*i18n*/ { id: 'alerts.action.expiredResume', message: '已经过了到期时间，先改一个新的到期时间' }),
@@ -302,6 +320,9 @@ export function applyAlertAction(book: AlertBook, action: AlertAction, now: numb
     }
     case 'clearLog':
       return book.log.length ? { book: { ...book, log: [] }, result: ok() } : same(ok())
+    case 'setLot':
+    case 'endLots':
+      return applyLotAction(book, action, now, newId, applyAlertAction)
   }
 }
 

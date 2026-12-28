@@ -17,6 +17,10 @@ msgid "{count, plural, other {# 根}}"
 msgstr "{count, plural, one {# bar} other {# bars}}"
 
 #: src/panels/alerts/alerts-view.ts
+msgid "{day} 买入"
+msgstr "Bought {day}"
+
+#: src/panels/alerts/alerts-view.ts
 msgid "{first} 到 {last} 的 {bars}后来才到，按完整数据不应响"
 msgstr "{bars} from {first} to {last} arrived late. With full data the alert should not have fired"
 
@@ -133,6 +137,10 @@ msgid "到期 {0}"
 msgstr "Expires {0}"
 
 #: src/panels/alerts/AlertsBody.tsx
+msgid "北京时间"
+msgstr "Beijing time"
+
+#: src/panels/alerts/AlertsBody.tsx
 msgid "启用：{where} {code} {alertName}"
 msgstr "Enable: {where} {code} {alertName}"
 
@@ -201,6 +209,23 @@ msgstr "Fill price"
 #: src/panels/alerts/AlertsBody.tsx
 msgid "成交价 {0}"
 msgstr "Trade price {0}"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "成本 {cost}"
+msgstr "Cost {cost}"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgctxt "持仓提醒的标签"
+msgid "批次"
+msgstr "Lot"
+
+#: src/panels/alerts/alerts-view.ts
+msgid "持仓提醒不过期，批次卖完自动停"
+msgstr "Lot reminders do not expire; they stop when the lot is sold out"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "持仓提醒在仓位簿那一行的铃（设持仓提醒…）里改"
+msgstr "Edit lot reminders from the bell on the position row (Set lot reminders…)"
 
 #: src/panels/alerts/AlertsBody.tsx
 msgid "提示音"

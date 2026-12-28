@@ -45,3 +45,14 @@ export {
   type WatchTiming,
 } from './watch.ts'
 export { createTrail, createWatch, crossed, findTriggers, type Trail, type Watch } from './judge.ts'
+export {
+  decodeLotTag,
+  dueReminders,
+  lotReminderPlan,
+  lotsToEnd,
+  roundToTick,
+  type LotDue,
+  type LotLevel,
+  type LotPlan,
+  type LotPlanInput,
+} from './lots.ts'
