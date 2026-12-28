@@ -430,6 +430,75 @@ export const resolveParityRows = (text, baseText) => resolveRowConflicts(text, b
 /** ADR 索引（docs/architecture/adr/README.md）：表格行按编号取并集、按编号排；同一编号两边写得不一样是真冲突。 */
 export const resolveAdrIndex = (text, baseText) => resolveRowConflicts(text, baseText, { keyOf: adrKey, sort: true })
 
+// ---- docs/decisions.md：按 `## ` 节三方合并（#2432）----
+
+/** 拆成开头的说明与一串 `## ` 节（原文，不改空行）；节的键是标题行。有重名的节返回 null。 */
+function decisionSections(text) {
+  const [intro, ...rest] = text.split(/^(?=## )/m)
+  const sections = new Map()
+  for (const [k, raw] of rest.entries()) {
+    const title = raw.split('\n', 1)[0]
+    if (sections.has(title)) return null
+    sections.set(title, { raw, last: k === rest.length - 1 })
+  }
+  return { intro, sections }
+}
+
+const sameText = (a, b) => a?.trimEnd() === b?.trimEnd()
+/** 三方取值：只有一边改过（跟 base 比）取改过的；两边一样取 main 的；两边改得不一样返回 undefined。 */
+const pick3 = (bv, ov, tv) => (sameText(ov, tv) || sameText(ov, bv) ? tv : sameText(tv, bv) ? ov : undefined)
+
+/**
+ * 决策记录的三方合并（共同祖先 base、分支 ours、main theirs）。两边常各在开头加一节新决定，git 把它们当成同一处修改。
+ * - 以 main 的节序为底；分支新加的节插在它在分支里后一节的前面（都在开头加的，就排在 main 新加的后面）；
+ *   两边加了一模一样的只留一份。节的原文照搬，不动空行。
+ * - 已有的节、开头的说明：只有一边改了取改过的；两边改得不一样、有一边删了节，是真冲突（返回 text: null，文件留给人）；
+ * - 两边新加了同名的节但正文不同，也是真冲突。
+ * @returns {{ text: string | null, conflicts: string[] }}
+ */
+export function resolveDecisions(baseText, oursText, theirsText) {
+  const [b, o, t] = [baseText, oursText, theirsText].map(decisionSections)
+  if (!b || !o || !t) return { text: null, conflicts: ['有重名的节'] }
+  const conflicts = []
+  const intro = pick3(b.intro, o.intro, t.intro)
+  if (intro === undefined) conflicts.push('开头的说明：两边改得不一样')
+
+  /** @type {{ title: string, raw: string, last: boolean }[]} */
+  const out = []
+  for (const [title, ts] of t.sections) {
+    const os = o.sections.get(title)
+    const bs = b.sections.get(title)
+    if (bs === undefined) {
+      if (os !== undefined && !sameText(os.raw, ts.raw)) conflicts.push(`${title}：两边新加的写得不一样`)
+      out.push({ title, ...ts })
+    } else if (os === undefined) conflicts.push(`${title}：一边删了`)
+    else {
+      const raw = pick3(bs.raw, os.raw, ts.raw)
+      if (raw === undefined) conflicts.push(`${title}：两边改得不一样`)
+      else out.push({ title, raw, last: raw === ts.raw ? ts.last : os.last })
+    }
+  }
+  for (const title of b.sections.keys())
+    if (!t.sections.has(title) && o.sections.has(title)) conflicts.push(`${title}：一边删了`)
+  if (conflicts.length > 0) return { text: null, conflicts }
+
+  // 分支新加的节：从后往前，插在它在分支里后一节（已在结果里）的前面
+  const ours = [...o.sections]
+  for (let k = ours.length - 1; k >= 0; k--) {
+    const [title, os] = ours[k]
+    if (b.sections.has(title) || t.sections.has(title)) continue
+    const next = ours.slice(k + 1).find(([n]) => out.some((s) => s.title === n))
+    const at = next ? out.findIndex((s) => s.title === next[0]) : out.length
+    out.splice(at, 0, { title, ...os })
+  }
+  // 原来在文件末尾的节挪到了中间：补上与下一节之间的空行；挪到了末尾的：去掉多余的空行
+  const parts = out.map((s, k) => {
+    if (k === out.length - 1) return s.last ? s.raw : `${s.raw.trimEnd()}\n`
+    return s.last && !s.raw.endsWith('\n\n') ? `${s.raw}\n` : s.raw
+  })
+  return { text: intro + parts.join(''), conflicts }
+}
+
 // ---- .github/ 与 scripts/ci/：取 main 的 ----
 
 /** 基础设施只有一个主人（#1322）：功能 PR 不该改这两处，冲突时取 main 的。 */

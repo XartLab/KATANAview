@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**The symbol button in panel title bars is lighter and adapts to the space it has.** It is now a single line (venue in small type, then the code) with no outline; a background appears only on hover, keyboard focus, or while its quick-switch popup is open. In a narrow title bar it shows the code alone, and the venue stays in the tooltip."
+time: 2026-12-02T11:55:00+08:00

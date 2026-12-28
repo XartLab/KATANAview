@@ -73,10 +73,23 @@ export type LinkCore = {
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
 
+const isCount = (value: unknown): value is number => Number.isInteger(value) && (value as number) >= 0
+
+function parseProgress(value: unknown): Reason['progress'] | null {
+  if (!isRecord(value) || !isCount(value.done)) return null
+  if (value.total !== null && !(isCount(value.total) && value.total > 0)) return null
+  return { done: value.done, total: value.total }
+}
+
 function parseReason(value: unknown): Reason | null {
   if (!isRecord(value) || (typeof value.text !== 'string' && !isMessage(value.text))) return null
   if (typeof value.code !== 'string' || !(REASON_CODES as readonly string[]).includes(value.code)) return null
-  return { code: value.code as ReasonCode, text: value.text as Reason['text'] }
+  const progress = parseProgress(value.progress)
+  return {
+    code: value.code as ReasonCode,
+    text: value.text as Reason['text'],
+    ...(progress ? { progress } : {}),
+  }
 }
 
 function parseSince(value: unknown): Since | null {

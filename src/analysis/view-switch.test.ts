@@ -47,7 +47,9 @@ const field = (name: string, role: DatasetField['role'], type: DatasetField['typ
 /** 一份只有一个表格的工具，数据集是 fields 描述的那一张。 */
 const tableTool = (extra = {}): AnalysisDefinition => ({
   title: '测试',
-  components: [{ id: 'root', component: 'Table', rows: { call: 'query', args: { dataset: 'test.rows' } }, ...extra }],
+  components: [
+    { id: 'root', component: 'Table', rows: { '@call': 'query', args: { dataset: 'test.rows' } }, ...extra },
+  ],
 })
 const only =
   (fields: DatasetField[], shape: DatasetSpec['shape'] = 'table'): ViewSource =>
@@ -58,15 +60,62 @@ beforeAll(() => activateLocale('zh-CN'))
 
 describe('换画法的候选', () => {
   it('涨停池（没有意图）：先是原来的表格，再按目录顺序列出绑得上的，四个池子随下拉变也一样', () => {
-    expect(viewCandidates(definitionOf('cn-limit-pools'), source)).toEqual(['Table', 'GroupedList', 'BarList'])
+    expect(viewCandidates(definitionOf('cn-limit-pools'), source)).toEqual([
+      'Table',
+      'GroupedList',
+      'BarList',
+      'Treemap',
+    ])
   })
 
-  it('矩形树与贡献条不进候选：字段角色区分不了能相加的量（成交额）与不能相加的（价格），不能绑到现价上', () => {
+  it('矩形树进候选，大小绑可相加的成交额（不是现价），颜色绑涨跌幅（#2231）', () => {
     const limit = definitionOf('cn-limit-pools')
-    const names = viewCandidates(limit, source)
-    expect(names).not.toContain('Treemap')
-    expect(names).not.toContain('Attribution')
-    expect(applyView(limit, 'Treemap', source)).toBe(limit)
+    expect(viewCandidates(limit, source)).toContain('Treemap')
+    const treemap = component(applyView(limit, 'Treemap', source), 'table')
+    expect(treemap).toMatchObject({
+      component: 'Treemap',
+      nameField: 'name',
+      colors: [{ field: 'changePercent' }],
+      link: 'symbol',
+    })
+    const sizes = (treemap.sizes as { field: string }[]).map((size) => size.field)
+    // 第一项是默认：成交额；后面是别的可相加的量（流通市值、总市值）；价格不在里面。
+    // 封单额炸板池没有，下拉随池子变，只留四个池子都有的。
+    expect(sizes[0]).toBe('amount')
+    expect(sizes).toEqual(['amount', 'floatMarketCap', 'marketCap'])
+    expect(sizes).not.toContain('price')
+    // 矩形树的 limit 是色例两端，不是行数，不能从表格带过来。
+    expect(treemap).not.toHaveProperty('limit')
+  })
+
+  it('没有标可相加的字段就没有矩形树：哪怕有数值与百分比列，也不按「第一个 value」绑到价格上', () => {
+    const base = [
+      field('symbol', 'key', 'text'),
+      field('name', 'label', 'text'),
+      field('price', 'value'),
+      field('change', 'percent'),
+    ]
+    expect(viewCandidates(tableTool(), only(base))).toEqual(['Table', 'BarList'])
+    const marked = [...base, { ...field('amount', 'value'), additive: true as const }]
+    expect(viewCandidates(tableTool(), only(marked))).toEqual(['Table', 'BarList', 'Treemap'])
+    // 没有百分比列：颜色没有来源，也不进候选。
+    expect(viewCandidates(tableTool(), only([...base.slice(0, 3), marked[4]]))).toEqual([])
+  })
+
+  it('数据集随下拉变的：可相加要每个数据集都标了才算，只有一家标了就不绑', () => {
+    const pools = definitionOf('cn-limit-pools')
+    const stripped: ViewSource = (id) => {
+      const spec = source(id)
+      return id === 'cn.broken' && spec
+        ? { ...spec, fields: spec.fields.map(({ additive: _additive, ...rest }) => rest) }
+        : spec
+    }
+    expect(viewCandidates(pools, stripped)).not.toContain('Treemap')
+  })
+
+  it('贡献条这次仍不进候选：additive 区分不了有没有正负', () => {
+    const limit = definitionOf('cn-limit-pools')
+    expect(viewCandidates(limit, source)).not.toContain('Attribution')
     expect(applyView(limit, 'Attribution', source)).toBe(limit)
   })
 
@@ -128,7 +177,10 @@ describe('换画法的候选', () => {
         {
           id: 'root',
           component: 'Table',
-          rows: { call: 'transform', args: { table: { call: 'query', args: { dataset: 'test.rows' } }, steps: [] } },
+          rows: {
+            '@call': 'transform',
+            args: { table: { '@call': 'query', args: { dataset: 'test.rows' } }, steps: [] },
+          },
         },
       ],
     }
@@ -145,7 +197,7 @@ describe('换画法的候选', () => {
 
   it('筛选用的属性只有表和分组列表认：原来的表带筛选就只能在这两个之间换', () => {
     const fields = [field('name', 'label', 'text'), field('change', 'percent'), field('industry', 'category', 'text')]
-    const filtered = tableTool({ filterField: 'industry', filterValues: { path: '/status' } })
+    const filtered = tableTool({ filterField: 'industry', filterValues: { '@path': '/status' } })
     expect(viewCandidates(filtered, only(fields))).toEqual(['Table', 'GroupedList'])
   })
 
@@ -170,11 +222,11 @@ describe('换画法的候选', () => {
       const processor = new MessageProcessor<ReactComponentImplementation>(
         [createKatanaCatalog({ source: () => null, link: () => {}, dataset: () => null })],
         undefined,
-        { version: 'v1.0' },
+        { version: '1.0' },
       )
       processor.processMessages([
         {
-          version: 'v1.0',
+          version: '1.0',
           createSurface: {
             surfaceId: 'x',
             catalogId: CATALOG_ID,
@@ -189,7 +241,7 @@ describe('换画法的候选', () => {
     expect(() =>
       open({
         title: 't',
-        components: [{ id: 'root', component: 'BarList', rows: { call: 'query', args: { dataset: 'cn.limitUp' } } }],
+        components: [{ id: 'root', component: 'BarList', rows: { '@call': 'query', args: { dataset: 'cn.limitUp' } } }],
       }),
     ).toThrow()
     for (const id of ['cn-limit-pools', 'cn-news', 'cn-gainers', 'cn-hot-boards', 'cn-sentiment-history']) {

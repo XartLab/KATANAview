@@ -11,13 +11,23 @@ import { AttributionChart } from './adapters/AttributionChart'
 import { DateRangeField, asRange } from './adapters/DateRangeField'
 import { EventCalendarView } from './adapters/EventCalendarView'
 import { LadderBoard } from './adapters/LadderBoard'
+import { RatingBreakdown } from './adapters/RatingBreakdown'
 import { RatingDial } from './adapters/RatingDial'
 import { TimelineStrip } from './adapters/TimelineStrip'
 import { analysisGuide } from './agent-guide'
 import { checkDefinition, COMPONENT_NAMES } from './definition'
 import { CATALOG_ID, createKatanaCatalog } from './katana-catalog'
 import { PIECE_SAMPLES } from './piece-samples'
-import { attributionItems, calendarEvents, ladderLevels, ratingGroups, seriesRegimes, timelineEvents } from './pieces'
+import {
+  attributionItems,
+  calendarEvents,
+  ladderLevels,
+  ratingGroups,
+  ratingItems,
+  seriesRegimes,
+  timelineEvents,
+} from './pieces'
+import { ratingRow, technicalRating } from './technical-rating'
 
 const render = (node: ReactNode) => renderMarkup(<I18nProvider i18n={i18n}>{node}</I18nProvider>)
 const env = { source: () => null, link: () => {}, dataset: () => null }
@@ -30,12 +40,12 @@ describe('新增件：样例定义与目录', () => {
       expect(COMPONENT_NAMES).toContain(name)
       expect(checkDefinition(sample, COMPONENT_NAMES)).toEqual({ ok: true, definition: sample })
       const processor = new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
-        version: 'v1.0',
+        version: '1.0',
       })
       expect(() =>
         processor.processMessages([
           {
-            version: 'v1.0',
+            version: '1.0',
             createSurface: {
               surfaceId: `sample-${name}`,
               catalogId: CATALOG_ID,
@@ -81,12 +91,12 @@ describe('新增件：样例定义与目录', () => {
         (c as { component: string }).component === name ? { ...c, ...props } : c,
       )
       const processor = new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
-        version: 'v1.0',
+        version: '1.0',
       })
       expect(() =>
         processor.processMessages([
           {
-            version: 'v1.0',
+            version: '1.0',
             createSurface: { surfaceId: `extra-${name}`, catalogId: CATALOG_ID, components: components as never },
           },
         ]),
@@ -102,7 +112,7 @@ describe('新增件：样例定义与目录', () => {
         {
           id: 's',
           component: 'Series',
-          rows: { call: 'query', args: { dataset: 'cn.sentiment.daily' } },
+          rows: { '@call': 'query', args: { dataset: 'cn.sentiment.daily' } },
           xField: 'date',
           series: [{ field: 'score', label: '情绪分' }],
           regimes,
@@ -119,10 +129,10 @@ describe('新增件：样例定义与目录', () => {
     expect(checkDefinition(good, COMPONENT_NAMES)).toEqual({ ok: true, definition: good })
     const surface = (surfaceId: string, definition: { components: unknown[] }) => () =>
       new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
-        version: 'v1.0',
+        version: '1.0',
       }).processMessages([
         {
-          version: 'v1.0',
+          version: '1.0',
           createSurface: { surfaceId, catalogId: CATALOG_ID, components: definition.components as never },
         },
       ])
@@ -141,12 +151,12 @@ describe('新增件：样例定义与目录', () => {
   it('目录里缺一个必填字段的定义被挑出来（Ladder 没写 boardField）', () => {
     const { boardField: _skip, ...rest } = PIECE_SAMPLES.Ladder.components[1] as Record<string, unknown>
     const processor = new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
-      version: 'v1.0',
+      version: '1.0',
     })
     expect(() =>
       processor.processMessages([
         {
-          version: 'v1.0',
+          version: '1.0',
           createSurface: {
             surfaceId: 'bad',
             catalogId: CATALOG_ID,
@@ -159,8 +169,8 @@ describe('新增件：样例定义与目录', () => {
 })
 
 describe('组件卡的画法（#669）：定义与目录', () => {
-  const call = (name: string, args: Record<string, unknown> = {}) => ({ call: name, args })
-  const quote = call('quote', { symbol: { path: '/symbol' }, field: 'last' })
+  const call = (name: string, args: Record<string, unknown> = {}) => ({ '@call': name, args })
+  const quote = call('quote', { symbol: { '@path': '/symbol' }, field: 'last' })
   const definitionWith = (component: Record<string, unknown>) => ({
     title: '组件卡',
     components: [
@@ -170,10 +180,10 @@ describe('组件卡的画法（#669）：定义与目录', () => {
   })
   const surface = (surfaceId: string, definition: { components: unknown[] }) => () =>
     new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
-      version: 'v1.0',
+      version: '1.0',
     }).processMessages([
       {
-        version: 'v1.0',
+        version: '1.0',
         createSurface: { surfaceId, catalogId: CATALOG_ID, components: definition.components as never },
       },
     ])
@@ -199,9 +209,9 @@ describe('组件卡的画法（#669）：定义与目录', () => {
       component: 'Sparkline',
       label: '净值',
       values: call('closes', {
-        symbol: { path: '/symbol' },
-        interval: { path: '/interval' },
-        count: { path: '/count' },
+        symbol: { '@path': '/symbol' },
+        interval: { '@path': '/interval' },
+        count: { '@path': '/count' },
       }),
       display: 'tile',
       value: quote,
@@ -249,7 +259,7 @@ describe('组件卡的画法（#669）：定义与目录', () => {
     expect(problems(definitionWith({ component: 'Gauge', label: 'x', value: quote, dangerBelow: 0.3 }))).toHaveLength(1)
     expect(problems(samples.meter)).toEqual([])
     expect(problems(definitionWith({ component: 'Sparkline', values: quote, display: 'tile' }))).toEqual([
-      '组件 x 画成 tile（KPI 瓦片）要写 value（平台函数的调用，如 { "call": "field", … }）：不写的话瓦片上的数永远是「—」',
+      '组件 x 画成 tile（KPI 瓦片）要写 value（平台函数的调用，如 { "@call": "field", … }）：不写的话瓦片上的数永远是「—」',
     ])
     expect(problems(definitionWith({ component: 'Sparkline', values: quote }))).toEqual([])
   })
@@ -463,6 +473,53 @@ describe('新增件：行 → 件的数据', () => {
     expect(groups.map((group) => group.label)).toEqual(['综合'])
     expect(ratingGroups(undefined, [])).toEqual([])
     const html = render(<RatingDial groups={groups} />)
-    expect(html).toContain('强烈买入')
+    expect(html).toContain('强偏多')
+    expect(html).not.toContain('买入')
+  })
+
+  it('Rating 的每项明细（#2665）：形状对不上的项跳过，数据不够的保留为 null', () => {
+    const row = { items: [...ratingRow(technicalRating(line(150))).items, { key: 'x' }, { ...base, verdict: 2 }] }
+    const items = ratingItems(row, 'items')
+    expect(items).toHaveLength(26)
+    expect(items.find((item) => item.key === 'sma200')).toMatchObject({ verdict: null, value: null, need: 200 })
+    expect(ratingItems(row, undefined)).toEqual([])
+    expect(ratingItems({ items: 'nope' }, 'items')).toEqual([])
+  })
+
+  it('Rating 的明细：组头写参与几项、几项数据不够与平均分；展开后按贡献排，数据不够的排最后、读数是「—」', () => {
+    const items = ratingItems({ items: ratingRow(technicalRating(line(150))).items }, 'items')
+    const collapsed = render(
+      <RatingDial
+        groups={[{ key: '0', label: '综合', value: 0.5, counts: { sell: 0, neutral: 3, buy: 9 } }]}
+        items={items}
+      />,
+    )
+    expect(collapsed).toContain('13 / 15 项参与')
+    expect(collapsed).toContain('2 项数据不够')
+    expect(collapsed).toContain('不是买卖建议')
+    expect(collapsed).not.toContain('<table')
+    const open = render(<RatingBreakdown items={items} open={new Set(['ma'] as const)} onOpenChange={() => {}} />)
+    expect(open.match(/<table/g)).toHaveLength(1)
+    const names = [...open.matchAll(/class="kc-an-rating-name"[^>]*>([^<]+)</g)].map((match) => match[1])
+    expect(names.slice(0, 11).every((name) => name !== 'SMA (200)' && name !== 'EMA (200)')).toBe(true)
+    expect(names.slice(-2).sort()).toEqual(['EMA (200)', 'SMA (200)'])
+    expect(open).toContain('数据不够')
+    expect(open).toContain('+0.038')
   })
 })
+
+/** 收盘每根涨 1 的直线，高低各离收盘 1。 */
+function line(count: number) {
+  return Array.from({ length: count }, (_, i) => {
+    const close = 500 + i
+    return {
+      time: 1_700_000_000_000 + i * 86_400_000,
+      open: close,
+      high: close + 1,
+      low: close - 1,
+      close,
+      volume: 1000,
+    }
+  })
+}
+const base = { key: 'y', name: 'Y', group: 'ma', rule: 'ma', value: 1, contribution: 0, need: 1 }

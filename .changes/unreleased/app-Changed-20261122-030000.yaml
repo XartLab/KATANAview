@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Narrow analysis tables collapse low-priority columns instead of cutting one in half.** When a table in a board cell is too narrow for all its columns, it keeps the name and the main number, hides the rest and shows a \"+N cols\" button at the end of the header; click it to see every column and scroll sideways, click again to collapse. Tables whose columns you pick yourself (the screener and the script screener) always scroll sideways."
+time: 2026-11-22T03:00:00Z

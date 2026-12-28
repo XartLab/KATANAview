@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Symbol details show price ranges and, for A-shares, today's limit-up themes.** The details panel now draws the day's range and the 52-week range as two bars with the last price marked on each. For A-share stocks it adds a \"Limit-up and themes\" section with the streak, the first seal time and the themes behind today's limit-up, or says the stock did not hit the limit today. The \"Theme leaders\" template now opens with a chart and the details panel beside the board, all linked: click any stock in the board and both follow."
+time: 2026-11-30T10:00:00Z

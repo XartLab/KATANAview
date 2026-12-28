@@ -8,6 +8,8 @@ import type { ActionResult } from '../kit/types'
  */
 export const PlaceToolContext = createContext<{
   place: (definition: string) => ActionResult
+  /** 放到白板（#2402）：工作区里第一个研究白板上追加一个卡片节点；没有白板就在对话旁边开一个。 */
+  pin: (definition: string, title?: string) => ActionResult
   /** 对话面板所在的工作区：「已放到工作区」只看这一个。 */
   workspaceId: string
 } | null>(null)

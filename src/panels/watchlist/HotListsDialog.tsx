@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { translateText } from '../../i18n/translate-message'
-import { openSourceIds } from '../../connections/connection'
+import { openSourceIds } from '../../connections/connect/connection'
 import { useLingui } from '@lingui/react/macro'
 import { venueById } from '@katanaview/market/catalog'
 import { useSelector } from '@tanstack/react-store'
 import { useState } from 'react'
-import { useDirectory } from '../../connections/data-sources'
+import { useDirectory } from '../../connections/sources/data-sources'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { Select } from '../../ui/Select'

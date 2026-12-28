@@ -174,6 +174,7 @@ export function AccountSection({
           stretch
           fit
           classNames={{ root: 'kc-ll-grid' }}
+          collapseColumns={false}
         />
       )}
     </section>

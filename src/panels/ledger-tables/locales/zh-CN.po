@@ -7,18 +7,33 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
 
-#: src/panels/ledger-tables/CloseDialog.tsx
-msgid " · {cancels, plural, other {同时撤 # 张挂单}}"
-msgstr " · {cancels, plural, other {同时撤 # 张挂单}}"
+#. placeholder {0}: summary.correctedDays
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid " · 冲正 {0} 天"
+msgstr " · 冲正 {0} 天"
 
 #: src/panels/ledger-tables/RestoreDialog.tsx
 msgctxt "tooltip"
 msgid " 台账里现在已经有记录：整库导入只进空台账，要覆盖请先导出，再重置。"
 msgstr " 台账里现在已经有记录：整库导入只进空台账，要覆盖请先导出，再重置。"
 
+#: src/panels/ledger-tables/attribution.ts
+msgctxt "下单来源"
+msgid "—"
+msgstr "—"
+
 #: src/panels/ledger-tables/journal-columns.tsx
 msgid "，"
 msgstr "，"
+
+#. placeholder {0}: range.recovered.day
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "，{0} 回到峰值"
+msgstr "，{0} 回到峰值"
+
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "，还没回到峰值"
+msgstr "，还没回到峰值"
 
 #: src/panels/ledger-tables/ledger-data.ts
 msgid "、"
@@ -26,8 +41,21 @@ msgstr "、"
 
 #: src/panels/ledger-tables/ledger-view.ts
 #: src/panels/ledger-tables/loss-limits-model.ts
+#: src/panels/ledger-tables/position-risk.ts
 msgid "；"
 msgstr "；"
+
+#: src/panels/ledger-tables/RoundsTable.tsx
+msgid "（{currency}）"
+msgstr "（{currency}）"
+
+#: src/panels/ledger-tables/NavNotes.tsx
+msgid "（{signed}）"
+msgstr "（{signed}）"
+
+#: src/panels/ledger-tables/position-close.ts
+msgid "（不是在这里挂的）"
+msgstr "（不是在这里挂的）"
 
 #: src/panels/ledger-tables/loss-limits-model.ts
 msgid "（估算）"
@@ -41,11 +69,37 @@ msgstr "（选中了 {total} 笔，这里只写了前 {limit} 笔）"
 msgid "[交易] {side} {code} · 数量 {qty} · 价格 {price}"
 msgstr "[交易] {side} {code} · 数量 {qty} · 价格 {price}"
 
+#. placeholder {0}: stale.length
+#. placeholder {1}: stale.join(', ')
+#: src/panels/ledger-tables/NavNotes.tsx
+msgid "{0, plural, other {# 个交易日}}没有收盘价（停牌：{1}），按最近收盘价计"
+msgstr "{0, plural, other {# 个交易日}}没有收盘价（停牌：{1}），按最近收盘价计"
+
+#. placeholder {0}: lines.length
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgid "{0, plural, other {# 个批次}}"
+msgstr "{0, plural, other {# 个批次}}"
+
+#. placeholder {0}: row.round.holdDays
+#: src/panels/ledger-tables/round-columns.ts
+msgid "{0, plural, other {# 天}}"
+msgstr "{0, plural, other {# 天}}"
+
 #. placeholder {0}: Number(current)
 #. placeholder {0}: Number(limit.value)
 #: src/panels/ledger-tables/loss-limits-model.ts
 msgid "{0, plural, other {# 笔}}"
 msgstr "{0, plural, other {# 笔}}"
+
+#. placeholder {0}: orders.length
+#: src/panels/ledger-tables/CloseDialog.tsx
+msgid "{0, plural, other {会撤掉 # 张挂单，止盈止损等平掉了再撤：}}"
+msgstr "{0, plural, other {会撤掉 # 张挂单，止盈止损等平掉了再撤：}}"
+
+#. placeholder {0}: orders.length
+#: src/panels/ledger-tables/CloseDialog.tsx
+msgid "{0, plural, other {会撤掉 # 张挂单：}}"
+msgstr "{0, plural, other {会撤掉 # 张挂单：}}"
 
 #. placeholder {0}: dry?.added ?? parsed.rows.length
 #: src/panels/ledger-tables/ImportDialog.tsx
@@ -56,6 +110,11 @@ msgstr "{0, plural, other {导入 # 笔}}"
 #: src/panels/ledger-tables/CloseDialog.tsx
 msgid "{0, plural, other {平仓 # 个仓位}}"
 msgstr "{0, plural, other {平仓 # 个仓位}}"
+
+#. placeholder {0}: state.count
+#: src/panels/ledger-tables/LotReminderStrip.tsx
+msgid "{0, plural, other {按买入批次 # 条提醒生效}}"
+msgstr "{0, plural, other {按买入批次 # 条提醒生效}}"
 
 #. placeholder {0}: i18n._(LOCK_STATE[lock.mode])
 #. placeholder {1}: limitName(lock.kind)
@@ -74,6 +133,12 @@ msgctxt "tooltip"
 msgid "{0} · 手工记账"
 msgstr "{0} · 手工记账"
 
+#. placeholder {0}: hit.map((alert) => textOf(LOT_ROLES[alert.lot!.role])).join('、')
+#. placeholder {1}: statusName('triggered')
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgid "{0} {1}"
+msgstr "{0} {1}"
+
 #. placeholder {0}: limitName(lock.kind)
 #. placeholder {1}: limitText(status.limit, account)
 #. placeholder {2}: currentText(lock.kind, status.current, account)
@@ -88,6 +153,52 @@ msgstr "{0} {1} 已越限，当前 {2}{3}"
 msgid "{0} {1} 平仓"
 msgstr "{0} {1} 平仓"
 
+#. placeholder {0}: range.peak?.day ?? t`起点`
+#. placeholder {1}: range.trough.day
+#. placeholder {2}: range.recovered ? t`，${range.recovered.day} 回到峰值` : t`，还没回到峰值`
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "{0} → {1}{2}"
+msgstr "{0} → {1}{2}"
+
+#. placeholder {0}: mark.day
+#: src/panels/ledger-tables/IntradayMark.tsx
+msgid "{0} 15:05 已定版，按收盘价"
+msgstr "{0} 15:05 已定版，按收盘价"
+
+#. placeholder {0}: point.day
+#. placeholder {1}: point.corrections.length
+#. placeholder {2}: money(point.settledNav)
+#. placeholder {3}: money(point.nav)
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "{0} 冲正 {1, plural, other {# 次}}：定版 {2} → 现在 {3}"
+msgstr "{0} 冲正 {1, plural, other {# 次}}：定版 {2} → 现在 {3}"
+
+#. placeholder {0}: stats.avgHoldDays.toFixed(1)
+#: src/panels/ledger-tables/RoundsTable.tsx
+msgid "{0} 天"
+msgstr "{0} 天"
+
+#. placeholder {0}: summary.settledDays
+#. placeholder {1}: lastSettled.day
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "{0} 天 · 至 {1}"
+msgstr "{0} 天 · 至 {1}"
+
+#. placeholder {0}: dec(qty).abs().toFixed()
+#. placeholder {0}: order.qty
+#: src/panels/ledger-tables/CloseDialog.tsx
+#: src/panels/ledger-tables/position-close.ts
+msgid "{0} 张"
+msgstr "{0} 张"
+
+#. placeholder {0}: stats.wins
+#. placeholder {1}: stats.losses
+#. placeholder {2}: stats.breakeven
+#: src/panels/ledger-tables/RoundsTable.tsx
+msgctxt "tooltip"
+msgid "{0} 盈 / {1} 亏 / {2} 平"
+msgstr "{0} 盈 / {1} 亏 / {2} 平"
+
 #. placeholder {0}: plan.accountName
 #. placeholder {1}: plan.reason
 #: src/panels/ledger-tables/CloseDialog.tsx
@@ -101,6 +212,14 @@ msgstr "{0}：{1}"
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "{0}：权益 {1}，可用 {2}，冻结 {3}"
 msgstr "{0}：权益 {1}，可用 {2}，冻结 {3}"
+
+#. placeholder {0}: nameOf ? `${nameOf(round.instrument)} ` : ''
+#. placeholder {1}: formatMonthDayMinute(round.openTime, zone)
+#. placeholder {2}: formatMonthDayMinute(round.closeTime, zone)
+#. placeholder {3}: formatSignedMoney(round.net, round.currency)
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "{0}持仓 {1} → {2} · {3}"
+msgstr "{0}持仓 {1} → {2} · {3}"
 
 #. placeholder {0}: plan.accountName
 #: src/panels/ledger-tables/CloseDialog.tsx
@@ -133,9 +252,22 @@ msgstr "{base}（亏 ≥ {0} {1} 才算一次）"
 msgid "{bps}（相对{basis}）"
 msgstr "{bps}（相对{basis}）"
 
+#. placeholder {0}: line.buyDay
+#. placeholder {1}: price(stop)
+#. placeholder {2}: price(cost)
+#. placeholder {3}: price(last)
+#. placeholder {4}: price(target)
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgid "{code} 批次 {0}：止损 {1}，成本 {2}，现价 {3}，止盈 {4}"
+msgstr "{code} 批次 {0}：止损 {1}，成本 {2}，现价 {3}，止盈 {4}"
+
 #: src/panels/ledger-tables/ledger-tools.tsx
 msgid "{count, plural, other {待确认的补录：# 笔}}"
 msgstr "{count, plural, other {待确认的补录：# 笔}}"
+
+#: src/panels/ledger-tables/position-close.ts
+msgid "{count, plural, other {现货 # 个没动}}"
+msgstr "{count, plural, other {现货 # 个没动}}"
 
 #: src/panels/ledger-tables/journal-view.ts
 msgid "{days, plural, other {# 天}}"
@@ -157,6 +289,14 @@ msgstr "{hours, plural, other {# 小时}} {minutes, plural, other {# 分}}"
 msgid "{instruments, plural, other {个品种}}。"
 msgstr "{instruments, plural, other {个品种}}。"
 
+#: src/panels/ledger-tables/ProtectDialog.tsx
+msgid "{label}价"
+msgstr "{label}价"
+
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgid "{left, plural, other {还剩 # 个交易日}}"
+msgstr "{left, plural, other {还剩 # 个交易日}}"
+
 #: src/panels/ledger-tables/journal-view.ts
 msgid "{minutes, plural, other {# 分}}"
 msgstr "{minutes, plural, other {# 分}}"
@@ -169,6 +309,11 @@ msgstr "{minutes, plural, other {# 分}} {seconds, plural, other {# 秒}}"
 msgid "{missingPrices, plural, other {# 个新仓缺行情，浮动没算}}"
 msgstr "{missingPrices, plural, other {# 个新仓缺行情，浮动没算}}"
 
+#. placeholder {0}: pricing.slippageBps
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "{name} · 滑点 {0} bp"
+msgstr "{name} · 滑点 {0} bp"
+
 #. placeholder {0}: step.note
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "{name}：{0}"
@@ -178,6 +323,11 @@ msgstr "{name}：{0}"
 #: src/panels/ledger-tables/loss-limits-model.ts
 msgid "{otherCurrency, plural, other {# 项}}不是 {0}，没算（没有汇率）"
 msgstr "{otherCurrency, plural, other {# 项}}不是 {0}，没算（没有汇率）"
+
+#. placeholder {0}: formatQty(row.splitFrom, row.places.qty)
+#: src/panels/ledger-tables/journal-columns.tsx
+msgid "{qty}（反手，原单 {0}）"
+msgstr "{qty}（反手，原单 {0}）"
 
 #: src/panels/ledger-tables/ImportSummary.tsx
 msgid "{rows, plural, other {笔成交}}，涉及"
@@ -204,6 +354,16 @@ msgstr "×{0, plural, other {# 品种}}"
 #: src/panels/ledger-tables/position-book.ts
 msgid "×{0, plural, other {# 账户}}"
 msgstr "×{0, plural, other {# 账户}}"
+
+#. placeholder {0}: short(row.round.closeTime)
+#: src/panels/ledger-tables/round-columns.ts
+msgid "└ 平仓成交 {0}"
+msgstr "└ 平仓成交 {0}"
+
+#. placeholder {0}: short(row.round.openTime)
+#: src/panels/ledger-tables/round-columns.ts
+msgid "└ 开仓批次 {0}"
+msgstr "└ 开仓批次 {0}"
 
 #: src/panels/ledger-tables/trades-ask.ts
 msgid "Agent 补录"
@@ -241,10 +401,18 @@ msgstr "Agent 补录的成交先放在这里，逐批接受或拒绝；接受后
 msgid "AI 助手 {0} 提的单，人接受后才下"
 msgstr "AI 助手 {0} 提的单，人接受后才下"
 
+#: src/panels/ledger-tables/nav-view.ts
+msgid "BTC"
+msgstr "BTC"
+
 #: src/panels/ledger-tables/ImportDialog.tsx
 msgctxt "tooltip"
 msgid "CSV，UTF-8 或 GBK"
 msgstr "CSV，UTF-8 或 GBK"
+
+#: src/panels/ledger-tables/SpotSaleFields.tsx
+msgid "OKX 的挂单没读全，可能还有没列出来的卖单。"
+msgstr "OKX 的挂单没读全，可能还有没列出来的卖单。"
 
 #: src/panels/ledger-tables/position-protect.ts
 msgid "一次只能保护一条仓位"
@@ -253,6 +421,10 @@ msgstr "一次只能保护一条仓位"
 #: src/panels/ledger-tables/LedgerFrame.tsx
 msgid "上一次改动没存下，只在这次打开页面期间有。先导出整库，再查浏览器的存储空间。"
 msgstr "上一次改动没存下，只在这次打开页面期间有。先导出整库，再查浏览器的存储空间。"
+
+#: src/panels/ledger-tables/nav-view.ts
+msgid "上证指数"
+msgstr "上证指数"
 
 #. placeholder {0}: strategy ?? ''
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
@@ -263,9 +435,24 @@ msgstr "下单策略 {0} 自动下的单"
 msgid "不会平的仓位"
 msgstr "不会平的仓位"
 
+#: src/panels/ledger-tables/position-risk.ts
+msgid "不会触发"
+msgstr "不会触发"
+
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "不可知：这张单没有意图记录（旧来源或导入）"
 msgstr "不可知：这张单没有意图记录（旧来源或导入）"
+
+#: src/panels/ledger-tables/nav-view.ts
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "不对比"
+msgstr "不对比"
+
+#. placeholder {0}: sale.later
+#. placeholder {1}: ask.ccy
+#: src/panels/ledger-tables/SpotSaleFields.tsx
+msgid "不撤的话，它们之后还可能再卖 {0} {1}。"
+msgstr "不撤的话，它们之后还可能再卖 {0} {1}。"
 
 #: src/panels/ledger-tables/orders-columns.tsx
 msgctxt "tooltip"
@@ -282,7 +469,13 @@ msgctxt "tooltip"
 msgid "不知道留空，就不校验价位也不算跳数"
 msgstr "不知道留空，就不校验价位也不算跳数"
 
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgctxt "持仓提醒的到期"
+msgid "不设"
+msgstr "不设"
+
 #: src/panels/ledger-tables/loss-limits-model.ts
+#: src/panels/ledger-tables/position-risk.ts
 msgid "不适用"
 msgstr "不适用"
 
@@ -290,16 +483,30 @@ msgstr "不适用"
 msgid "两种都算"
 msgstr "两种都算"
 
+#: src/panels/ledger-tables/nav-view.ts
+msgid "中证 500"
+msgstr "中证 500"
+
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "中间价"
 msgstr "中间价"
 
+#: src/panels/ledger-tables/position-close.ts
+msgid "买"
+msgstr "买"
+
 #: src/panels/ledger-tables/CloseDialog.tsx
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 #: src/panels/ledger-tables/ledger-view.ts
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+#: src/panels/ledger-tables/ProtectDialog.tsx
 #: src/panels/ledger-tables/trades-ask.ts
 msgid "买入"
 msgstr "买入"
+
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgid "买入批次"
+msgstr "买入批次"
 
 #: src/panels/ledger-tables/journal-view.ts
 msgid "交易"
@@ -317,9 +524,25 @@ msgstr "交易已锁定：平仓、减仓照常放行。"
 msgid "交易所不支持给已有持仓单独加止盈止损，要随开仓单一起带"
 msgstr "交易所不支持给已有持仓单独加止盈止损，要随开仓单一起带"
 
+#: src/panels/ledger-tables/position-risk.ts
+msgid "交易所没返回"
+msgstr "交易所没返回"
+
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "交易所确认收到"
 msgstr "交易所确认收到"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "交易所账户的强平价由交易所算，成交后看仓位表"
+msgstr "交易所账户的强平价由交易所算，成交后看仓位表"
+
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgid "交易日"
+msgstr "交易日"
+
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "交易账户"
+msgstr "交易账户"
 
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "人在界面上下的单"
@@ -333,11 +556,25 @@ msgstr "仅提示 · 拦不住下单"
 msgid "仅通知"
 msgstr "仅通知"
 
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgid "今天到期"
+msgstr "今天到期"
+
 #. placeholder {0}: formatMoneyAmount(pnl, account.currency)
 #. placeholder {1}: account.currency
 #: src/panels/ledger-tables/loss-limits-model.ts
 msgid "今日 {0} {1}（估算）· {tradeCount, plural, other {开仓 # 笔}}"
 msgstr "今日 {0} {1}（估算）· {tradeCount, plural, other {开仓 # 笔}}"
+
+#. placeholder {0}: price(limit.up)
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgid "今日到不了（涨停价 {0}）"
+msgstr "今日到不了（涨停价 {0}）"
+
+#. placeholder {0}: price(limit.down)
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgid "今日到不了（跌停价 {0}）"
+msgstr "今日到不了（跌停价 {0}）"
 
 #: src/panels/ledger-tables/ImportDialog.tsx
 msgctxt "tooltip"
@@ -354,6 +591,10 @@ msgctxt "tooltip"
 msgid "从谁发起、网关怎么判，到场所回报、逐笔成交、入账和图上标记。"
 msgstr "从谁发起、网关怎么判，到场所回报、逐笔成交、入账和图上标记。"
 
+#: src/panels/ledger-tables/ProtectDialog.tsx
+msgid "仓位已变化，请重新打开保护仓位"
+msgstr "仓位已变化，请重新打开保护仓位"
+
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgctxt "tooltip"
 msgid "代码.场所"
@@ -362,6 +603,7 @@ msgstr "代码.场所"
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 #: src/panels/ledger-tables/PendingDialog.tsx
+#: src/panels/ledger-tables/ProtectDialog.tsx
 #: src/panels/ledger-tables/trades-columns.tsx
 msgid "价格"
 msgstr "价格"
@@ -369,6 +611,10 @@ msgstr "价格"
 #: src/panels/ledger-tables/orders-columns.tsx
 msgid "价格（限价 / 触发价）"
 msgstr "价格（限价 / 触发价）"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "价格停在 {time}"
+msgstr "价格停在 {time}"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "价格和数量要写成十进制数，例：3262.8"
@@ -382,7 +628,20 @@ msgstr "价格要填正数"
 msgid "价格要大于 0"
 msgstr "价格要大于 0"
 
+#: src/panels/ledger-tables/CloseDialog.tsx
+msgid "会撤的挂单"
+msgstr "会撤的挂单"
+
+#: src/panels/ledger-tables/IntradayMark.tsx
+msgid "估"
+msgstr "估"
+
+#: src/panels/ledger-tables/NavNotes.tsx
+msgid "估比上一个定版点（{day} 定版 {text}）{diff}{percent}。估按最新价，定版按 15:00 收盘集合竞价的收盘价、在 15:05 定下；两者的差来自收盘前最后几分钟的价变，收盘后补记或删掉的成交记成冲正，不改定版值"
+msgstr "估比上一个定版点（{day} 定版 {text}）{diff}{percent}。估按最新价，定版按 15:00 收盘集合竞价的收盘价、在 15:05 定下；两者的差来自收盘前最后几分钟的价变，收盘后补记或删掉的成交记成冲正，不改定版值"
+
 #: src/panels/ledger-tables/journal-columns.tsx
+#: src/panels/ledger-tables/ledger-view.ts
 msgid "佣金"
 msgstr "佣金"
 
@@ -394,6 +653,22 @@ msgstr "例：BTCUSDT-PERP.BINANCE"
 msgid "例：币安主账户"
 msgstr "例：币安主账户"
 
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgid "保存提醒"
+msgstr "保存提醒"
+
+#: src/panels/ledger-tables/ProtectDialog.tsx
+msgid "保护仓位"
+msgstr "保护仓位"
+
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "保证金余量"
+msgstr "保证金余量"
+
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgid "先勾上要设提醒的批次"
+msgstr "先勾上要设提醒的批次"
+
 #: src/panels/ledger-tables/ResetDialog.tsx
 msgid "先导出"
 msgstr "先导出"
@@ -402,15 +677,53 @@ msgstr "先导出"
 msgid "先导出，再重置；或者明确选「放弃数据并重置」。"
 msgstr "先导出，再重置；或者明确选「放弃数据并重置」。"
 
+#. placeholder {0}: ask.orders.length
+#: src/panels/ledger-tables/SpotSaleFields.tsx
+msgid "先撤掉挂着的 {0} 张卖单"
+msgstr "先撤掉挂着的 {0} 张卖单"
+
+#: src/panels/ledger-tables/RoundsTable.tsx
+msgctxt "tooltip"
+msgid "先进先出配对：一次平仓吃掉一个开仓批次的一段算一个回合，部分平仓拆成几段，反手拆成平旧与开新两段；净盈亏含分到的佣金与印花税。点一行看它的批次消耗，并在净值图上框出持仓区间"
+msgstr "先进先出配对：一次平仓吃掉一个开仓批次的一段算一个回合，部分平仓拆成几段，反手拆成平旧与开新两段；净盈亏含分到的佣金与印花税。点一行看它的批次消耗，并在净值图上框出持仓区间"
+
 #. placeholder {0}: step.count
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "入账 {0} 笔，共 {qty}"
 msgstr "入账 {0} 笔，共 {qty}"
 
+#: src/panels/ledger-tables/position-book.ts
+#: src/panels/ledger-tables/position-risk.ts
+msgid "全仓"
+msgstr "全仓"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "全仓：扣除逐仓保证金"
+msgstr "全仓：扣除逐仓保证金"
+
+#. placeholder {0}: risk.peers
+#: src/panels/ledger-tables/position-risk.ts
+msgid "全仓：扣除逐仓保证金，其他 {0} 个仓位价格不变时"
+msgstr "全仓：扣除逐仓保证金，其他 {0} 个仓位价格不变时"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "全仓：按整个账户的钱算"
+msgstr "全仓：按整个账户的钱算"
+
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "全屏"
+msgstr "全屏"
+
+#. placeholder {0}: rows.length
+#: src/panels/ledger-tables/StrategyBar.tsx
+msgid "全部 {0}"
+msgstr "全部 {0}"
+
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "全部成交"
 msgstr "全部成交"
 
+#: src/panels/ledger-tables/CloseDialog.tsx
 #: src/panels/ledger-tables/ExportDialog.tsx
 #: src/panels/ledger-tables/ImportDialog.tsx
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
@@ -420,11 +733,34 @@ msgstr "全部成交"
 msgid "关闭"
 msgstr "关闭"
 
+#: src/panels/ledger-tables/ledger-view.ts
 #: src/panels/ledger-tables/position-book.ts
 msgid "其他"
 msgstr "其他"
 
+#. placeholder {0}: lastSettled.day
+#. placeholder {1}: when(lastSettled.time)
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgctxt "tooltip"
+msgid "最后一个定版点：{0} 收盘（{1}）。定版后只追加、不改写，后来补记或删掉的成交记一条冲正"
+msgstr "最后一个定版点：{0} 收盘（{1}）。定版后只追加、不改写，后来补记或删掉的成交记一条冲正"
+
+#: src/panels/ledger-tables/ProtectionLevels.tsx
+msgid "最多 4 档，同档止盈止损二选一成交。预估盈亏含开平手续费。"
+msgstr "最多 4 档，同档止盈止损二选一成交。预估盈亏含开平手续费。"
+
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "最大回撤"
+msgstr "最大回撤"
+
+#. placeholder {0}: signedPercent(summary?.maxDrawdownRatio ?? null)
+#. placeholder {1}: rangeText ?? ''
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "最大回撤 {0}（{1}）"
+msgstr "最大回撤 {0}（{1}）"
+
 #: src/panels/ledger-tables/journal-columns.tsx
+#: src/panels/ledger-tables/round-columns.ts
 msgid "最大浮亏"
 msgstr "最大浮亏"
 
@@ -432,17 +768,51 @@ msgstr "最大浮亏"
 msgid "最大浮盈"
 msgstr "最大浮盈"
 
+#: src/panels/ledger-tables/RoundsTable.tsx
+msgid "最大连亏"
+msgstr "最大连亏"
+
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "最小价位"
 msgstr "最小价位"
+
+#: src/panels/ledger-tables/ledger-view.ts
+#: src/panels/ledger-tables/ProtectDialog.tsx
+#: src/panels/ledger-tables/ProtectionLevels.tsx
+msgid "最新价"
+msgstr "最新价"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "最新价（行情没给标记价），浮动盈亏和强平距离都按它算"
+msgstr "最新价（行情没给标记价），浮动盈亏和强平距离都按它算"
 
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "最新成交"
 msgstr "最新成交"
 
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "冲正"
+msgstr "冲正"
+
+#: src/panels/ledger-tables/journal-view.ts
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "净值"
+msgstr "净值"
+
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "净值对基准"
+msgstr "净值对基准"
+
 #: src/panels/ledger-tables/journal-columns.tsx
+#: src/panels/ledger-tables/NavBenchmark.tsx
+#: src/panels/ledger-tables/round-columns.ts
 msgid "净盈亏"
 msgstr "净盈亏"
+
+#: src/panels/ledger-tables/round-columns.ts
+msgctxt "tooltip"
+msgid "净盈亏 ÷ 入场成本（开仓价 × 数量 + 开仓费）"
+msgstr "净盈亏 ÷ 入场成本（开仓价 × 数量 + 开仓费）"
 
 #: src/panels/ledger-tables/journal-columns.tsx
 msgid "出场均价"
@@ -452,9 +822,46 @@ msgstr "出场均价"
 msgid "出场时间"
 msgstr "出场时间"
 
+#: src/panels/ledger-tables/position-levels.ts
+msgid "分档保护需要 1 到 4 档"
+msgstr "分档保护需要 1 到 4 档"
+
 #: src/panels/ledger-tables/ImportDialog.tsx
 msgid "列映射"
 msgstr "列映射"
+
+#: src/panels/ledger-tables/ProtectionLevels.tsx
+msgid "删除"
+msgstr "删除"
+
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgid "删除所选批次的提醒"
+msgstr "删除所选批次的提醒"
+
+#: src/panels/ledger-tables/ProtectionLevels.tsx
+msgid "删除第{n}档"
+msgstr "删除第{n}档"
+
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "到强平线，按 {raw} 强平；{fees}"
+msgstr "到强平线，按 {raw} 强平；{fees}"
+
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "到强平线时价格是 {raw}，已经穿仓，按破产价 {price} 成交，差额不算在账户上；{fees}"
+msgstr "到强平线时价格是 {raw}，已经穿仓，按破产价 {price} 成交，差额不算在账户上；{fees}"
+
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgctxt "持仓提醒"
+msgid "到期"
+msgstr "到期"
+
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgid "到期日"
+msgstr "到期日"
+
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgid "到期的写法"
+msgstr "到期的写法"
 
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "到达价（{name} {value}，{seconds} 秒前）"
@@ -484,17 +891,53 @@ msgstr "剧本"
 msgid "剧本：{0}"
 msgstr "剧本：{0}"
 
+#. placeholder {0}: qty(row.round, row.round.lotLeft)
+#: src/panels/ledger-tables/round-columns.ts
+msgid "剩 {0}"
+msgstr "剩 {0}"
+
+#: src/panels/ledger-tables/ProtectionLevels.tsx
+msgid "剩余"
+msgstr "剩余"
+
 #: src/panels/ledger-tables/LedgerFrame.tsx
 msgctxt "status"
 msgid "加载"
 msgstr "加载"
 
+#: src/panels/ledger-tables/attribution.ts
+msgctxt "下单来源"
+msgid "助手"
+msgstr "助手"
+
+#: src/panels/ledger-tables/position-close.ts
+msgid "卖"
+msgstr "卖"
+
 #: src/panels/ledger-tables/CloseDialog.tsx
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 #: src/panels/ledger-tables/ledger-view.ts
+#: src/panels/ledger-tables/ProtectDialog.tsx
 #: src/panels/ledger-tables/trades-ask.ts
 msgid "卖出"
 msgstr "卖出"
+
+#: src/panels/ledger-tables/SpotSaleFields.tsx
+msgid "卖出数量"
+msgstr "卖出数量"
+
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "占用保证金"
+msgstr "占用保证金"
+
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "印花税"
+msgstr "印花税"
+
+#. placeholder {0}: qty(round, round.lotQty)
+#: src/panels/ledger-tables/round-columns.ts
+msgid "原 {0} · 这回拿走 {taken} · 剩 {left}"
+msgstr "原 {0} · 这回拿走 {taken} · 剩 {left}"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "反向合约（币本位）"
@@ -539,9 +982,15 @@ msgstr "发给场所"
 #: src/panels/ledger-tables/CloseDialog.tsx
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 #: src/panels/ledger-tables/ImportDialog.tsx
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
 #: src/panels/ledger-tables/ResetDialog.tsx
 msgid "取消"
 msgstr "取消"
+
+#. placeholder {0}: model.unmatched
+#: src/panels/ledger-tables/RoundsTable.tsx
+msgid "另有 {0} 段平仓缺开仓数据（平的比持仓多），不算回合"
+msgstr "另有 {0} 段平仓缺开仓数据（平的比持仓多），不算回合"
 
 #: src/panels/ledger-tables/loss-limits-model.ts
 msgid "只许减仓"
@@ -550,6 +999,14 @@ msgstr "只许减仓"
 #: src/panels/ledger-tables/LedgerFrame.tsx
 msgid "只读"
 msgstr "只读"
+
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "可用（扣挂单）"
+msgstr "可用（扣挂单）"
+
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "可用资金"
+msgstr "可用资金"
 
 #: src/panels/ledger-tables/ledger-tools.tsx
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
@@ -632,11 +1089,20 @@ msgstr "台账里还没有这个品种：补一份规格，盈亏才算得对（
 msgid "合约乘数"
 msgstr "合约乘数"
 
+#: src/panels/ledger-tables/ProtectionLevels.tsx
+msgid "合计"
+msgstr "合计"
+
+#: src/panels/ledger-tables/position-levels.ts
+msgid "合计数量超过当前持仓"
+msgstr "合计数量超过当前持仓"
+
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 #: src/panels/ledger-tables/journal-columns.tsx
 #: src/panels/ledger-tables/orders-columns.tsx
 #: src/panels/ledger-tables/PendingDialog.tsx
 #: src/panels/ledger-tables/position-book.ts
+#: src/panels/ledger-tables/round-columns.ts
 #: src/panels/ledger-tables/trades-columns.tsx
 msgid "品种"
 msgstr "品种"
@@ -644,6 +1110,10 @@ msgstr "品种"
 #: src/panels/ledger-tables/position-book.ts
 msgid "品种×账户"
 msgstr "品种×账户"
+
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "品种的数据源没连接，取不到日收盘，净值没法定版。"
+msgstr "品种的数据源没连接，取不到日收盘，净值没法定版。"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "品种类型"
@@ -661,6 +1131,26 @@ msgstr "品种规格"
 msgctxt "count"
 msgid "品种规格"
 msgstr "品种规格"
+
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "回到峰值"
+msgstr "回到峰值"
+
+#: src/panels/ledger-tables/RoundsTable.tsx
+msgid "回合"
+msgstr "回合"
+
+#: src/panels/ledger-tables/RoundsTable.tsx
+msgid "回合盈亏比{tag}"
+msgstr "回合盈亏比{tag}"
+
+#: src/panels/ledger-tables/RoundsTable.tsx
+msgid "回合胜率"
+msgstr "回合胜率"
+
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "回撤"
+msgstr "回撤"
 
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "回放"
@@ -690,6 +1180,10 @@ msgstr "图上"
 msgid "图上有 {0} 个成交标记"
 msgstr "图上有 {0} 个成交标记"
 
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "图表操作"
+msgstr "图表操作"
+
 #: src/panels/ledger-tables/position-protect.ts
 msgid "在均价上"
 msgstr "在均价上"
@@ -716,6 +1210,19 @@ msgctxt "tooltip"
 msgid "均价法：开仓价是仓位均价，开仓时间是这一轮第一次开仓的时间。"
 msgstr "均价法：开仓价是仓位均价，开仓时间是这一轮第一次开仓的时间。"
 
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgctxt "净值对比的基准"
+msgid "基准"
+msgstr "基准"
+
+#: src/panels/ledger-tables/NavNotes.tsx
+msgid "基准没取到，不画基准"
+msgstr "基准没取到，不画基准"
+
+#: src/panels/ledger-tables/NavNotes.tsx
+msgid "基准的数据源没连接，不画基准"
+msgstr "基准的数据源没连接，不画基准"
+
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "基础币"
 msgstr "基础币"
@@ -723,6 +1230,15 @@ msgstr "基础币"
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "基础币 / 计价币"
 msgstr "基础币 / 计价币"
+
+#. placeholder {0}: ask.booked
+#: src/panels/ledger-tables/SpotSaleFields.tsx
+msgid "填 {0}"
+msgstr "填 {0}"
+
+#: src/panels/ledger-tables/SpotSaleFields.tsx
+msgid "填 {most}"
+msgstr "填 {most}"
 
 #: src/panels/ledger-tables/journal-columns.tsx
 #: src/panels/ledger-tables/NoteCell.tsx
@@ -740,9 +1256,10 @@ msgstr "备注：{0}"
 msgid "复盘"
 msgstr "复盘"
 
-#: src/panels/ledger-tables/orders-columns.tsx
-msgid "外部下单"
-msgstr "外部下单"
+#: src/panels/ledger-tables/attribution.ts
+msgctxt "下单来源"
+msgid "外部"
+msgstr "外部"
 
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "外部下单：交易所里别处下的单"
@@ -750,6 +1267,8 @@ msgstr "外部下单：交易所里别处下的单"
 
 #: src/panels/ledger-tables/CloseDialog.tsx
 #: src/panels/ledger-tables/journal-columns.tsx
+#: src/panels/ledger-tables/ProtectDialog.tsx
+#: src/panels/ledger-tables/round-columns.ts
 msgid "多"
 msgstr "多"
 
@@ -757,6 +1276,21 @@ msgstr "多"
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "委托"
 msgstr "委托"
+
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "定版"
+msgstr "定版"
+
+#. placeholder {0}: mark.day.slice(5)
+#: src/panels/ledger-tables/IntradayMark.tsx
+msgid "定版 {0}"
+msgstr "定版 {0}"
+
+#. placeholder {0}: summary.settledDays
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgctxt "tooltip"
+msgid "定版满 {NAV_MIN_ANNUALIZE_DAYS} 个交易日才折算年化；现在只有 {0} 个，外推一年没有意义"
+msgstr "定版满 {NAV_MIN_ANNUALIZE_DAYS} 个交易日才折算年化；现在只有 {0} 个，外推一年没有意义"
 
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "实盘"
@@ -777,6 +1311,11 @@ msgstr "实盘账户：交易所的真实账户"
 msgid "实盘账户的下单还没接"
 msgstr "实盘账户的下单还没接"
 
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgctxt "tooltip"
+msgid "实线是收盘定版的净值（{currency}，含浮动盈亏、扣手续费）；虚线是还没收盘的当日按{lastLabel}估的，未定版"
+msgstr "实线是收盘定版的净值（{currency}，含浮动盈亏、扣手续费）；虚线是还没收盘的当日按{lastLabel}估的，未定版"
+
 #: src/panels/ledger-tables/position-close.ts
 msgid "对冲账户的分腿还不能单独平"
 msgstr "对冲账户的分腿还不能单独平"
@@ -784,6 +1323,10 @@ msgstr "对冲账户的分腿还不能单独平"
 #: src/panels/ledger-tables/position-protect.ts
 msgid "对冲账户的分腿还不能单独挂止盈止损"
 msgstr "对冲账户的分腿还不能单独挂止盈止损"
+
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "对数"
+msgstr "对数"
 
 #: src/panels/ledger-tables/ImportDialog.tsx
 msgid "导入"
@@ -810,7 +1353,6 @@ msgid "导入 CSV：从文件导入成交"
 msgstr "导入 CSV：从文件导入成交"
 
 #: src/panels/ledger-tables/ledger-tools.tsx
-#: src/panels/ledger-tables/NoAccounts.tsx
 msgid "导入 CSV…"
 msgstr "导入 CSV…"
 
@@ -832,17 +1374,42 @@ msgid "导入预览"
 msgstr "导入预览"
 
 #: src/panels/ledger-tables/ExportDialog.tsx
+#: src/panels/ledger-tables/RoundsTable.tsx
 msgid "导出"
 msgstr "导出"
+
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "导出 CSV"
+msgstr "导出 CSV"
 
 #: src/panels/ledger-tables/ExportDialog.tsx
 msgctxt "tooltip"
 msgid "导出一个 JSON 文件：账户、品种规格、成交、订单、资金流水和批次，全在里面。浏览器可能清掉站点数据，隔一阵导出一份留着。"
 msgstr "导出一个 JSON 文件：账户、品种规格、成交、订单、资金流水和批次，全在里面。浏览器可能清掉站点数据，隔一阵导出一份留着。"
 
+#: src/panels/ledger-tables/RoundsTable.tsx
+msgctxt "tooltip"
+msgid "导出全部回合为 CSV（全部列，不管表里收起了几列）"
+msgstr "导出全部回合为 CSV（全部列，不管表里收起了几列）"
+
 #: src/panels/ledger-tables/LedgerFrame.tsx
 msgid "导出整库…"
 msgstr "导出整库…"
+
+#. placeholder {0}: value >= 0 ? '+' : '−'
+#. placeholder {1}: Math.abs(value).toFixed(2)
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgid "差 {0}{1}%"
+msgstr "差 {0}{1}%"
+
+#: src/panels/ledger-tables/AccountStrip.tsx
+#: src/panels/ledger-tables/position-risk.ts
+msgid "已到强平线"
+msgstr "已到强平线"
+
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgid "已到期"
+msgstr "已到期"
 
 #: src/panels/ledger-tables/ImportDialog.tsx
 msgid "已导入"
@@ -853,6 +1420,10 @@ msgstr "已导入"
 #: src/panels/ledger-tables/ledger-data.ts
 msgid "已导出：{0}（共 {1, plural, other {# 条}}）"
 msgstr "已导出：{0}（共 {1, plural, other {# 条}}）"
+
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "已平盈亏"
+msgstr "已平盈亏"
 
 #. placeholder {0}: formatMoneyAmount(money.amount, money.currency)
 #. placeholder {1}: money.currency
@@ -926,15 +1497,18 @@ msgid "已锁定"
 msgstr "已锁定"
 
 #: src/panels/ledger-tables/ledger-view.ts
+#: src/panels/ledger-tables/position-close.ts
 msgid "市价"
 msgstr "市价"
 
 #: src/panels/ledger-tables/CloseDialog.tsx
 #: src/panels/ledger-tables/position-close.ts
+#: src/panels/ledger-tables/round-columns.ts
 msgid "平仓"
 msgstr "平仓"
 
 #: src/panels/ledger-tables/journal-columns.tsx
+#: src/panels/ledger-tables/round-columns.ts
 msgid "平仓价"
 msgstr "平仓价"
 
@@ -950,28 +1524,98 @@ msgstr "平仓数量"
 msgid "平仓时间"
 msgstr "平仓时间"
 
+#: src/panels/ledger-tables/RoundsTable.tsx
+msgid "平均持有"
+msgstr "平均持有"
+
+#: src/panels/ledger-tables/RoundsTable.tsx
+msgctxt "tooltip"
+msgid "平均盈利 ÷ 平均亏损的绝对值；没有亏损回合时没有"
+msgstr "平均盈利 ÷ 平均亏损的绝对值；没有亏损回合时没有"
+
 #. placeholder {0}: side(single)
-#. placeholder {1}: formatQty(single.qty, places(single.leg.instrument).qty)
+#. placeholder {1}: sized(single, single.qty, places(single.leg.instrument).qty)
 #: src/panels/ledger-tables/CloseDialog.tsx
-msgid "平掉现有仓位，再反向开同样多（市价{0} {1}），先撤掉这个品种的挂单。"
-msgstr "平掉现有仓位，再反向开同样多（市价{0} {1}），先撤掉这个品种的挂单。"
+msgid "平掉现有仓位，再反向开同样多（市价{0} {1}）。"
+msgstr "平掉现有仓位，再反向开同样多（市价{0} {1}）。"
+
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "年化"
+msgstr "年化"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 #: src/panels/ledger-tables/ImportDialog.tsx
 msgid "建不了账户"
 msgstr "建不了账户"
 
+#: src/panels/ledger-tables/round-columns.ts
+msgid "开仓"
+msgstr "开仓"
+
 #: src/panels/ledger-tables/journal-columns.tsx
+#: src/panels/ledger-tables/round-columns.ts
 msgid "开仓价"
 msgstr "开仓价"
+
+#. placeholder {0}: formatAmount(row.round.openFee.toFixed())
+#. placeholder {1}: formatAmount(row.round.closeFee.toFixed())
+#: src/panels/ledger-tables/round-columns.ts
+msgctxt "tooltip"
+msgid "开仓分到 {0}、平仓分到 {1}（佣金、印花税等按数量比例分）"
+msgstr "开仓分到 {0}、平仓分到 {1}（佣金、印花税等按数量比例分）"
+
+#. placeholder {0}: row.round.openId
+#: src/panels/ledger-tables/round-columns.ts
+msgctxt "tooltip"
+msgid "开仓批次 {0}"
+msgstr "开仓批次 {0}"
+
+#: src/panels/ledger-tables/round-columns.ts
+msgctxt "tooltip"
+msgid "开仓日到平仓日的自然日差，同日开平是 0"
+msgstr "开仓日到平仓日的自然日差，同日开平是 0"
 
 #: src/panels/ledger-tables/journal-columns.tsx
 msgid "开仓时间"
 msgstr "开仓时间"
 
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "开盘集合竞价价"
+msgstr "开盘集合竞价价"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "引擎没报"
+msgstr "引擎没报"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "引擎没报强平价和保证金，到交易所看"
+msgstr "引擎没报强平价和保证金，到交易所看"
+
 #: src/panels/ledger-tables/trades-ask.ts
 msgid "张（每张 {contractSize} {base}）"
 msgstr "张（每张 {contractSize} {base}）"
+
+#: src/panels/ledger-tables/journal-columns.tsx
+#: src/panels/ledger-tables/ledger-view.ts
+msgctxt "成交来历"
+msgid "强平"
+msgstr "强平"
+
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "强平买入"
+msgstr "强平买入"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "强平价只用交易所给的数，这份仓位交易所没返回（离强平很远时常这样），不自己算"
+msgstr "强平价只用交易所给的数，这份仓位交易所没返回（离强平很远时常这样），不自己算"
+
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "强平卖出"
+msgstr "强平卖出"
+
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "强平费"
+msgstr "强平费"
 
 #: src/panels/ledger-tables/PendingDialog.tsx
 msgid "待接受的成交"
@@ -1016,21 +1660,43 @@ msgstr "成交"
 msgid "成交价"
 msgstr "成交价"
 
+#: src/panels/ledger-tables/trades-columns.tsx
+msgid "成交价依据"
+msgstr "成交价依据"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "成交后空仓"
+msgstr "成交后空仓"
+
+#: src/panels/ledger-tables/orders-columns.tsx
+msgid "成交均价"
+msgstr "成交均价"
+
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "成交时间"
 msgstr "成交时间"
+
+#: src/panels/ledger-tables/SpotSaleFields.tsx
+msgid "成交还没核全，软件记的数不一定准。"
+msgstr "成交还没核全，软件记的数不一定准。"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "成交量"
 msgstr "成交量"
 
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgctxt "持仓提醒"
+msgid "成本"
+msgstr "成本"
+
+#: src/panels/ledger-tables/attribution.ts
+msgctxt "下单来源"
+msgid "手动"
+msgstr "手动"
+
 #: src/panels/ledger-tables/trades-ask.ts
 msgid "手动录入"
 msgstr "手动录入"
-
-#: src/panels/ledger-tables/NoAccounts.tsx
-msgid "手动记录："
-msgstr "手动记录："
 
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "手工"
@@ -1072,6 +1738,15 @@ msgctxt "count"
 msgid "批次"
 msgstr "批次"
 
+#. placeholder {0}: line.buyDay
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgid "批次 {0}"
+msgstr "批次 {0}"
+
+#: src/panels/ledger-tables/round-columns.ts
+msgid "批次消耗"
+msgstr "批次消耗"
+
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgctxt "tooltip"
 msgid "把一笔已经发生的成交记进台账：账户、品种、时间、方向、价、量和手续费。"
@@ -1104,13 +1779,76 @@ msgstr "拟删除这条限额"
 msgid "拟放宽至 {0} · {1}"
 msgstr "拟放宽至 {0} · {1}"
 
+#. placeholder {0}: qty(round, round.lotQty)
+#: src/panels/ledger-tables/round-columns.ts
+msgid "拿走 {taken} / {0} · 剩 {left}"
+msgstr "拿走 {taken} / {0} · 剩 {left}"
+
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "持仓"
+msgstr "持仓"
+
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "持仓区间、回撤区间与冲正"
+msgstr "持仓区间、回撤区间与冲正"
+
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "持仓市值"
+msgstr "持仓市值"
+
+#: src/panels/ledger-tables/LotReminderStrip.tsx
+msgid "持仓提醒"
+msgstr "持仓提醒"
+
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgid "持仓提醒只给有交易规则的市场（A 股）。"
+msgstr "持仓提醒只给有交易规则的市场（A 股）。"
+
 #: src/panels/ledger-tables/journal-columns.tsx
 msgid "持仓时长"
 msgstr "持仓时长"
 
+#. placeholder {0}: price(row.round, hit.price)
+#. placeholder {1}: when(hit.time)
+#. placeholder {2}: signedPercent(hit.maeRatio)
+#. placeholder {3}: hit.approximate ? '按日 K 的高低价估，分不出日内先后，偏宽' : ''
+#: src/panels/ledger-tables/round-columns.ts
+msgctxt "tooltip"
+msgid "持仓期间最不利的价 {0}（{1}），按开仓价与这一回合的数量算；占入场成本 {2}。{3}"
+msgstr "持仓期间最不利的价 {0}（{1}），按开仓价与这一回合的数量算；占入场成本 {2}。{3}"
+
+#: src/panels/ledger-tables/round-columns.ts
+msgctxt "tooltip"
+msgid "持仓期间的行情还没取到或取不到：不估"
+msgstr "持仓期间的行情还没取到或取不到：不估"
+
+#: src/panels/ledger-tables/round-columns.ts
+msgid "持有"
+msgstr "持有"
+
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgid "持有几个交易日"
+msgstr "持有几个交易日"
+
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgid "持有天数"
+msgstr "持有天数"
+
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "挂单"
 msgstr "挂单"
+
+#: src/panels/ledger-tables/ProtectDialog.tsx
+msgid "挂单止盈止损"
+msgstr "挂单止盈止损"
+
+#: src/panels/ledger-tables/CloseDialog.tsx
+msgid "挂单没读全，可能还有没列出来的；平仓照发。"
+msgstr "挂单没读全，可能还有没列出来的；平仓照发。"
+
+#: src/panels/ledger-tables/SpotSaleFields.tsx
+msgid "挂着的卖单"
+msgstr "挂着的卖单"
 
 #. placeholder {0}: zoneLabel(zone, openedAt)
 #: src/panels/ledger-tables/ExecutionDialog.tsx
@@ -1118,10 +1856,67 @@ msgctxt "tooltip"
 msgid "按 {0}"
 msgstr "按 {0}"
 
+#: src/panels/ledger-tables/IntradayMark.tsx
+msgid "按 {clock} 的最新价，15:05 收盘定版"
+msgstr "按 {clock} 的最新价，15:05 收盘定版"
+
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "按{name} {raw} 成交，没有滑点；{fees}"
+msgstr "按{name} {raw} 成交，没有滑点；{fees}"
+
+#. placeholder {0}: pricing.slippageBps
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "按{name} {raw} 成交，滑点 {0} bp 挪到 {price}（每股 {signed}）；{fees}"
+msgstr "按{name} {raw} 成交，滑点 {0} bp 挪到 {price}（每股 {signed}）；{fees}"
+
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgid "按台账的买入批次提醒：止盈、止损价碰到就提醒一次，到期按 A 股交易日数。提醒在本机服务里判，页面关着也照常；批次卖完自动停。除权除息后止盈止损会停下等你重设，数据源没给出除权日时跳空可能直接触发。"
+msgstr "按台账的买入批次提醒：止盈、止损价碰到就提醒一次，到期按 A 股交易日数。提醒在本机服务里判，页面关着也照常；批次卖完自动停。除权除息后止盈止损会停下等你重设，数据源没给出除权日时跳空可能直接触发。"
+
+#. placeholder {0}: summary.settledDays
+#. placeholder {1}: nav.yearDays
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgctxt "tooltip"
+msgid "按定版的 {0} 个交易日折算到一年（{1} 天）"
+msgstr "按定版的 {0} 个交易日折算到一年（{1} 天）"
+
 #: src/panels/ledger-tables/CloseDialog.tsx
 msgctxt "tooltip"
 msgid "按市价平掉下面的仓位。"
 msgstr "按市价平掉下面的仓位。"
+
+#: src/panels/ledger-tables/RoundsTable.tsx
+msgctxt "tooltip"
+msgid "按平仓先后，连着亏的回合最多几个（平局断开）"
+msgstr "按平仓先后，连着亏的回合最多几个（平局断开）"
+
+#: src/panels/ledger-tables/ProtectionLevels.tsx
+msgid "按数量"
+msgstr "按数量"
+
+#: src/panels/ledger-tables/ProtectionLevels.tsx
+msgid "按比例"
+msgstr "按比例"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "按现在的资金，价格涨 10 倍也够维持保证金"
+msgstr "按现在的资金，价格涨 10 倍也够维持保证金"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "按现在的资金，价格跌到 0 也够维持保证金"
+msgstr "按现在的资金，价格跌到 0 也够维持保证金"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "按现在的资金，其他仓位价格不变时，价格涨 10 倍也够维持保证金"
+msgstr "按现在的资金，其他仓位价格不变时，价格涨 10 倍也够维持保证金"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "按现在的资金，其他仓位价格不变时，这个价格跌到 0 也够维持保证金"
+msgstr "按现在的资金，其他仓位价格不变时，这个价格跌到 0 也够维持保证金"
+
+#: src/panels/ledger-tables/StrategyBar.tsx
+msgid "按策略筛选"
+msgstr "按策略筛选"
 
 #: src/panels/ledger-tables/ImportDialog.tsx
 msgid "换一个文件…"
@@ -1140,6 +1935,30 @@ msgstr "接受"
 msgid "接近"
 msgstr "接近"
 
+#: src/panels/ledger-tables/position-risk.ts
+msgid "接近强平"
+msgstr "接近强平"
+
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgid "提前"
+msgstr "提前"
+
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgid "提前几个交易日"
+msgstr "提前几个交易日"
+
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgid "提醒"
+msgstr "提醒"
+
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgid "提醒参数"
+msgstr "提醒参数"
+
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgid "提醒在本机服务里判，页面关着也照常；批次卖完自动停。"
+msgstr "提醒在本机服务里判，页面关着也照常；批次卖完自动停。"
+
 #: src/panels/ledger-tables/CancelOrderButton.tsx
 #: src/panels/ledger-tables/orders-columns.tsx
 msgid "撤单"
@@ -1151,12 +1970,33 @@ msgid "撤掉这张委托"
 msgstr "撤掉这张委托"
 
 #: src/panels/ledger-tables/orders-columns.tsx
+msgid "撮合行情断了，恢复后再撮合"
+msgstr "撮合行情断了，恢复后再撮合"
+
+#: src/panels/ledger-tables/orders-columns.tsx
 msgid "操作"
 msgstr "操作"
+
+#: src/panels/ledger-tables/round-columns.ts
+msgid "收益率"
+msgstr "收益率"
+
+#. placeholder {0}: mark.day
+#: src/panels/ledger-tables/IntradayMark.tsx
+msgid "收盘后按收盘价算，跟 {0} 15:05 的定版点同一个价；净值页里是定版值。"
+msgstr "收盘后按收盘价算，跟 {0} 15:05 的定版点同一个价；净值页里是定版值。"
+
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "收盘集合竞价价"
+msgstr "收盘集合竞价价"
 
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "改单"
 msgstr "改单"
+
+#: src/panels/ledger-tables/ProtectDialog.tsx
+msgid "放弃"
+msgstr "放弃"
 
 #: src/panels/ledger-tables/ResetDialog.tsx
 msgid "放弃数据并重置"
@@ -1178,13 +2018,33 @@ msgstr "数据可能过期"
 msgid "数据可能过期：账户通道断开了，这是断开前的记录"
 msgstr "数据可能过期：账户通道断开了，这是断开前的记录"
 
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "数据源里没有这个品种，取不到日收盘。"
+msgstr "数据源里没有这个品种，取不到日收盘。"
+
+#: src/panels/ledger-tables/NavNotes.tsx
+msgid "数据源里没有这个基准，不画基准"
+msgstr "数据源里没有这个基准，不画基准"
+
 #: src/panels/ledger-tables/ExecutionDialog.tsx
+#: src/panels/ledger-tables/journal-columns.tsx
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
 #: src/panels/ledger-tables/orders-columns.tsx
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 #: src/panels/ledger-tables/PendingDialog.tsx
+#: src/panels/ledger-tables/ProtectionLevels.tsx
 #: src/panels/ledger-tables/trades-columns.tsx
 msgid "数量"
 msgstr "数量"
+
+#. placeholder {0}: row.qty || '—'
+#: src/panels/ledger-tables/ProtectionLevels.tsx
+msgid "数量 {0}"
+msgstr "数量 {0}"
+
+#: src/panels/ledger-tables/SpotSaleFields.tsx
+msgid "数量，不超过 {most}"
+msgstr "数量，不超过 {most}"
 
 #. placeholder {0}: formatQty(dec(single.leg.qty).abs().toFixed(), places(single.leg.instrument).qty)
 #: src/panels/ledger-tables/CloseDialog.tsx
@@ -1278,12 +2138,22 @@ msgid "方向"
 msgstr "方向"
 
 #: src/panels/ledger-tables/journal-columns.tsx
+#: src/panels/ledger-tables/round-columns.ts
 msgid "方向 / 数量"
 msgstr "方向 / 数量"
 
 #: src/panels/ledger-tables/journal-view.ts
 msgid "日志"
 msgstr "日志"
+
+#. placeholder {0}: state.message ?? ''
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "日收盘没取到：{0}"
+msgstr "日收盘没取到：{0}"
+
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "时刻"
+msgstr "时刻"
 
 #: src/panels/ledger-tables/ImportDialog.tsx
 msgid "时区"
@@ -1305,21 +2175,72 @@ msgstr "时间 {time} · 来源 {origin} · 账户 {account}"
 msgid "时间不对：写 年-月-日 时:分:秒"
 msgstr "时间不对：写 年-月-日 时:分:秒"
 
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgid "明日起可卖"
+msgstr "明日起可卖"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "有仓位还没有最新价，强平价算不出；行情到了就有"
+msgstr "有仓位还没有最新价，强平价算不出；行情到了就有"
+
+#: src/panels/ledger-tables/NavNotes.tsx
+msgid "有持仓却还没有任何收盘价的日子，净值不估、曲线断开"
+msgstr "有持仓却还没有任何收盘价的日子，净值不估、曲线断开"
+
 #: src/panels/ledger-tables/ImportDialog.tsx
 msgid "有错误，整批不能导入。改好文件再选，或换一个格式。"
 msgstr "有错误，整批不能导入。改好文件再选，或换一个格式。"
+
+#: src/panels/ledger-tables/RoundsTable.tsx
+msgid "期望{tag}"
+msgstr "期望{tag}"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "期货"
 msgstr "期货"
 
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "未定版"
+msgstr "未定版"
+
+#. placeholder {0}: provisional.text
+#: src/panels/ledger-tables/NavNotes.tsx
+msgid "未定版：当日还没收盘，按{lastLabel}估 {0}（{asOfText}），收盘后定版"
+msgstr "未定版：当日还没收盘，按{lastLabel}估 {0}（{asOfText}），收盘后定版"
+
 #: src/panels/ledger-tables/position-book.ts
 msgid "未归属"
 msgstr "未归属"
 
-#: src/panels/ledger-tables/orders-columns.tsx
-msgid "来源"
-msgstr "来源"
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgid "未设"
+msgstr "未设"
+
+#: src/panels/ledger-tables/nav-view.ts
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "本品种持有"
+msgstr "本品种持有"
+
+#: src/panels/ledger-tables/position-close.ts
+#: src/panels/ledger-tables/position-protect.ts
+msgid "本机服务没装模拟盘场所，现在不能下单"
+msgstr "本机服务没装模拟盘场所，现在不能下单"
+
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgid "本机服务现在连不上，提醒存在服务里，连上以后再设。"
+msgstr "本机服务现在连不上，提醒存在服务里，连上以后再设。"
+
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "权益"
+msgstr "权益"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "权益已经不够维持保证金"
+msgstr "权益已经不够维持保证金"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "极近强平"
+msgstr "极近强平"
 
 #: src/panels/ledger-tables/PendingNotice.tsx
 msgid "查看…"
@@ -1328,6 +2249,15 @@ msgstr "查看…"
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "标记价"
 msgstr "标记价"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "标记价，浮动盈亏和强平距离都按它算"
+msgstr "标记价，浮动盈亏和强平距离都按它算"
+
+#. placeholder {0}: summary.settledDays
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "样本不足 {0} 个交易日"
+msgstr "样本不足 {0} 个交易日"
 
 #: src/panels/ledger-tables/ImportDialog.tsx
 msgid "格式"
@@ -1347,6 +2277,14 @@ msgctxt "paper"
 msgid "模拟"
 msgstr "模拟"
 
+#: src/panels/ledger-tables/position-risk.ts
+msgid "模拟盘到强平线会自动强平，按标记价判断"
+msgstr "模拟盘到强平线会自动强平，按标记价判断"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "模拟盘到强平线会自动强平，这个品种没有标记价，按最新价判断"
+msgstr "模拟盘到强平线会自动强平，这个品种没有标记价，按最新价判断"
+
 #: src/panels/ledger-tables/position-close.ts
 msgid "模拟盘账户没连上，现在不能下单"
 msgstr "模拟盘账户没连上，现在不能下单"
@@ -1360,18 +2298,82 @@ msgstr "模拟账户，不是实盘"
 msgid "止损"
 msgstr "止损"
 
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgctxt "持仓提醒"
+msgid "止损"
+msgstr "止损"
+
+#: src/panels/ledger-tables/ProtectDialog.tsx
+msgctxt "止盈止损腿"
+msgid "止损"
+msgstr "止损"
+
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgid "止损 %"
+msgstr "止损 %"
+
+#: src/panels/ledger-tables/ProtectionLevels.tsx
+msgid "止损价"
+msgstr "止损价"
+
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "止损限价"
 msgstr "止损限价"
+
+#: src/panels/ledger-tables/ProtectDialog.tsx
+msgid "止盈"
+msgstr "止盈"
+
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgctxt "持仓提醒"
+msgid "止盈"
+msgstr "止盈"
+
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgid "止盈 %"
+msgstr "止盈 %"
+
+#: src/panels/ledger-tables/ProtectionLevels.tsx
+msgid "止盈价"
+msgstr "止盈价"
+
+#: src/panels/ledger-tables/position-close.ts
+msgid "止盈止损"
+msgstr "止盈止损"
+
+#: src/panels/ledger-tables/orders-columns.tsx
+msgctxt "tooltip"
+msgid "止盈止损、止损单的触发价看哪种价；没有的写「—」"
+msgstr "止盈止损、止损单的触发价看哪种价；没有的写「—」"
+
+#: src/panels/ledger-tables/ProtectDialog.tsx
+msgid "止盈止损随这张挂单成交生效。取消勾选可撤掉对应的止盈或止损。"
+msgstr "止盈止损随这张挂单成交生效。取消勾选可撤掉对应的止盈或止损。"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "正向合约（计价币结算）"
 msgstr "正向合约（计价币结算）"
 
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "正在取日收盘…"
+msgstr "正在取日收盘…"
+
 #: src/panels/ledger-tables/LedgerFrame.tsx
 #: src/panels/ledger-tables/NoAccounts.tsx
 msgid "正在同步账户…"
 msgstr "正在同步账户…"
+
+#: src/panels/ledger-tables/SpotSaleFields.tsx
+msgid "正在向 OKX 核对能卖多少…"
+msgstr "正在向 OKX 核对能卖多少…"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "正在向服务读保证金"
+msgstr "正在向服务读保证金"
+
+#: src/panels/ledger-tables/CloseDialog.tsx
+msgid "正在核对会撤哪几张挂单…"
+msgstr "正在核对会撤哪几张挂单…"
 
 #: src/panels/ledger-tables/loss-limits-model.ts
 msgid "正常"
@@ -1381,6 +2383,33 @@ msgstr "正常"
 msgctxt "tooltip"
 msgid "每一个数量单位对应多少标的；币安 U 本位是 1"
 msgstr "每一个数量单位对应多少标的；币安 U 本位是 1"
+
+#: src/panels/ledger-tables/IntradayMark.tsx
+msgid "每个交易日 15:05 收盘定版，定版值与估算的差见交易日志的净值页。"
+msgstr "每个交易日 15:05 收盘定版，定版值与估算的差见交易日志的净值页。"
+
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "每日定版净值"
+msgstr "每日定版净值"
+
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "每日定版净值与基准"
+msgstr "每日定版净值与基准"
+
+#: src/panels/ledger-tables/ProtectionLevels.tsx
+msgid "比例"
+msgstr "比例"
+
+#: src/panels/ledger-tables/journal-columns.tsx
+msgid "毛盈亏"
+msgstr "毛盈亏"
+
+#. placeholder {0}: money(row.round, row.round.gross)
+#. placeholder {1}: formatAmount(row.round.openFee.plus(row.round.closeFee).toFixed())
+#: src/panels/ledger-tables/round-columns.ts
+msgctxt "tooltip"
+msgid "毛盈亏 {0} − 费用 {1}"
+msgstr "毛盈亏 {0} − 费用 {1}"
 
 #: src/panels/ledger-tables/journal-columns.tsx
 msgctxt "tooltip"
@@ -1395,10 +2424,20 @@ msgstr "没存下：改动只在本次会话里有"
 msgid "没有"
 msgstr "没有"
 
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "没有交易所账户也能试：连「策略引擎」，用本机模拟撮合，只读公开行情，不用密钥。"
+msgstr "没有交易所账户也能试：连「策略引擎」，用本机模拟撮合，只读公开行情，不用密钥。"
+
 #: src/panels/ledger-tables/position-close.ts
 #: src/panels/ledger-tables/position-protect.ts
+#: src/panels/ledger-tables/ProtectDialog.tsx
 msgid "没有仓位"
 msgstr "没有仓位"
+
+#. placeholder {0}: missing.join('、')
+#: src/panels/ledger-tables/IntradayMark.tsx
+msgid "没有最新价、没算进去的：{0}。"
+msgstr "没有最新价、没算进去的：{0}。"
 
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "没有判定记录"
@@ -1421,6 +2460,10 @@ msgstr "没有成交，图上没有标记"
 msgid "没有记下原话"
 msgstr "没有记下原话"
 
+#: src/panels/ledger-tables/position-risk.ts
+msgid "没有读数"
+msgstr "没有读数"
+
 #: src/panels/ledger-tables/position-close.ts
 #: src/panels/ledger-tables/position-protect.ts
 msgid "没有这个账户"
@@ -1430,6 +2473,18 @@ msgstr "没有这个账户"
 msgid "没记到达价，滑点算不出"
 msgstr "没记到达价，滑点算不出"
 
+#: src/panels/ledger-tables/position-risk.ts
+msgid "没记资金"
+msgstr "没记资金"
+
+#: src/panels/ledger-tables/NavNotes.tsx
+msgid "没设初始资金：纵轴是累计净盈亏，没有收益率与基准"
+msgstr "没设初始资金：纵轴是累计净盈亏，没有收益率与基准"
+
+#: src/panels/ledger-tables/nav-view.ts
+msgid "沪深 300"
+msgstr "沪深 300"
+
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "浏览器不让存：只在本次会话里有"
 msgstr "浏览器不让存：只在本次会话里有"
@@ -1438,11 +2493,20 @@ msgstr "浏览器不让存：只在本次会话里有"
 msgid "浏览器不让存数据（隐私窗口等）：记录只在这次打开页面期间有，关掉就没了。要留就导出整库。"
 msgstr "浏览器不让存数据（隐私窗口等）：记录只在这次打开页面期间有，关掉就没了。要留就导出整库。"
 
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "浮动盈亏"
+msgstr "浮动盈亏"
+
 #. placeholder {0}: formatMoneyAmount(money.amount, money.currency)
 #. placeholder {1}: money.currency
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "浮动盈亏 {0} {1}"
 msgstr "浮动盈亏 {0} {1}"
+
+#: src/panels/ledger-tables/ProtectDialog.tsx
+#: src/panels/ledger-tables/ProtectionLevels.tsx
+msgid "添加档位"
+msgstr "添加档位"
 
 #: src/panels/ledger-tables/ResetDialog.tsx
 msgctxt "tooltip"
@@ -1468,13 +2532,49 @@ msgstr "父单与子单"
 msgid "状态"
 msgstr "状态"
 
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgid "现价"
+msgstr "现价"
+
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgid "现价在哪"
+msgstr "现价在哪"
+
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgid "现价已到止损价"
+msgstr "现价已到止损价"
+
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgid "现价已到止盈价"
+msgstr "现价已到止盈价"
+
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "现货"
 msgstr "现货"
 
+#: src/panels/ledger-tables/position-close.ts
+msgid "现货不能反手"
+msgstr "现货不能反手"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "现货和股票用自己的钱全额买，没有强平"
+msgstr "现货和股票用自己的钱全额买，没有强平"
+
+#: src/panels/ledger-tables/position-close.ts
+msgid "现货没动，要卖请单独平它"
+msgstr "现货没动，要卖请单独平它"
+
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "现金"
+msgstr "现金"
+
 #: src/panels/ledger-tables/NoAccounts.tsx
-msgid "用回放练习"
-msgstr "用回放练习"
+msgid "用本机模拟试跑"
+msgstr "用本机模拟试跑"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "由交易所算"
+msgstr "由交易所算"
 
 #: src/panels/ledger-tables/journal-columns.tsx
 msgid "盈亏"
@@ -1495,6 +2595,10 @@ msgctxt "tooltip"
 msgid "盈亏和余额按它算"
 msgstr "盈亏和余额按它算"
 
+#: src/panels/ledger-tables/IntradayMark.tsx
+msgid "盘中估算：按 {clock}（北京时间）收到的最新价算持仓市值与浮动盈亏；停牌的票没有新成交，最新价停在它最近一个交易日的收盘。"
+msgstr "盘中估算：按 {clock}（北京时间）收到的最新价算持仓市值与浮动盈亏；停牌的票没有新成交，最新价停在它最近一个交易日的收盘。"
+
 #: src/panels/ledger-tables/ImportDialog.tsx
 msgid "目标是新账户，全部会是新增。"
 msgstr "目标是新账户，全部会是新增。"
@@ -1510,16 +2614,95 @@ msgstr "看这笔单从发起到成交入账的全过程"
 
 #. placeholder {0}: single.accountName
 #. placeholder {1}: instrumentCode(single.leg.instrument)
+#. placeholder {2}: direction(single)
+#. placeholder {3}: sized(single, single.leg.qty, places(single.leg.instrument).qty)
 #: src/panels/ledger-tables/CloseDialog.tsx
-msgid "确定要反手 {0} 的 {1} 仓位吗？"
-msgstr "确定要反手 {0} 的 {1} 仓位吗？"
+msgid "确定要反手 {0} 的 {1} {2} {3} 吗？"
+msgstr "确定要反手 {0} 的 {1} {2} {3} 吗？"
+
+#: src/panels/ledger-tables/ProtectDialog.tsx
+msgid "确认"
+msgstr "确认"
+
+#. placeholder {0}: plan.remaining
+#: src/panels/ledger-tables/ProtectionLevels.tsx
+msgid "确认后，剩余 {0} 不受止盈止损保护。"
+msgstr "确认后，剩余 {0} 不受止盈止损保护。"
+
+#: src/panels/ledger-tables/ProtectDialog.tsx
+msgid "确认后，用所列档位替换该仓位的现有止盈止损。剩余数量不设保护。"
+msgstr "确认后，用所列档位替换该仓位的现有止盈止损。剩余数量不设保护。"
 
 #: src/panels/ledger-tables/CloseDialog.tsx
 #: src/panels/ledger-tables/journal-columns.tsx
+#: src/panels/ledger-tables/ProtectDialog.tsx
+#: src/panels/ledger-tables/round-columns.ts
 msgid "空"
 msgstr "空"
 
+#. placeholder {0}: fit.hidden.length
+#. placeholder {1}: fit.hidden.map((spec) => textOf(spec.label)).join(' / ')
+#: src/panels/ledger-tables/RoundsTable.tsx
+msgid "窄了收起 {0} 列：{1}"
+msgstr "窄了收起 {0} 列：{1}"
+
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "窗口"
+msgstr "窗口"
+
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "窗口终点"
+msgstr "窗口终点"
+
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "窗口起点"
+msgstr "窗口起点"
+
+#: src/panels/ledger-tables/ProtectionLevels.tsx
+msgid "第{n}档"
+msgstr "第{n}档"
+
+#: src/panels/ledger-tables/position-levels.ts
+msgid "第{n}档价格须符合最小价位"
+msgstr "第{n}档价格须符合最小价位"
+
+#: src/panels/ledger-tables/ProtectionLevels.tsx
+msgid "第{n}档数量"
+msgstr "第{n}档数量"
+
+#: src/panels/ledger-tables/position-levels.ts
+msgid "第{n}档数量须为正数并符合最小数量步长"
+msgstr "第{n}档数量须为正数并符合最小数量步长"
+
+#: src/panels/ledger-tables/position-levels.ts
+msgid "第{n}档止盈须低于最新价，止损须高于最新价"
+msgstr "第{n}档止盈须低于最新价，止损须高于最新价"
+
+#: src/panels/ledger-tables/position-levels.ts
+msgid "第{n}档止盈须高于最新价，止损须低于最新价"
+msgstr "第{n}档止盈须高于最新价，止损须低于最新价"
+
+#: src/panels/ledger-tables/ProtectionLevels.tsx
+msgid "第{n}档比例"
+msgstr "第{n}档比例"
+
+#: src/panels/ledger-tables/position-levels.ts
+msgid "第{n}档需要同时填写止盈价和止损价"
+msgstr "第{n}档需要同时填写止盈价和止损价"
+
+#: src/panels/ledger-tables/position-levels.ts
+msgid "等待最新价，暂不能确认分档保护"
+msgstr "等待最新价，暂不能确认分档保护"
+
+#: src/panels/ledger-tables/orders-columns.tsx
 #: src/panels/ledger-tables/position-book.ts
+#: src/panels/ledger-tables/StrategyBar.tsx
+#: src/panels/ledger-tables/trades-columns.tsx
+msgid "策略"
+msgstr "策略"
+
+#: src/panels/ledger-tables/attribution.ts
+msgctxt "下单来源"
 msgid "策略"
 msgstr "策略"
 
@@ -1534,9 +2717,38 @@ msgstr "类型"
 msgid "约 {0}{1} {2}（估算）"
 msgstr "约 {0}{1} {2}（估算）"
 
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "纵轴"
+msgstr "纵轴"
+
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "累计收益"
+msgstr "累计收益"
+
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "线性"
+msgstr "线性"
+
+#: src/panels/ledger-tables/ProtectDialog.tsx
+msgctxt "tooltip"
+msgid "给这条仓位挂止盈、止损：方向与持仓相反，数量是现在的持仓量。"
+msgstr "给这条仓位挂止盈、止损：方向与持仓相反，数量是现在的持仓量。"
+
 #: src/panels/ledger-tables/journal-view.ts
 msgid "统计"
 msgstr "统计"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "维持保证金率 = 账户权益 ÷ 维持保证金（全仓仓位共用一个数）；越高越安全，100% 到强平线"
+msgstr "维持保证金率 = 账户权益 ÷ 维持保证金（全仓仓位共用一个数）；越高越安全，100% 到强平线"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "维持保证金率 = 这份保证金加浮盈 ÷ 维持保证金；越高越安全，100% 到强平线"
+msgstr "维持保证金率 = 这份保证金加浮盈 ÷ 维持保证金；越高越安全，100% 到强平线"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "维持保证金率跌到 100% 就到强平线"
+msgstr "维持保证金率跌到 100% 就到强平线"
 
 #: src/panels/ledger-tables/ImportDialog.tsx
 msgid "编码"
@@ -1546,6 +2758,10 @@ msgstr "编码"
 msgctxt "tooltip"
 msgid "缺开仓数据：平仓的数量比仓位多，多出来的这一段没有对应的开仓记录，不算盈亏，也不进统计。补上缺的开仓成交就会配上。"
 msgstr "缺开仓数据：平仓的数量比仓位多，多出来的这一段没有对应的开仓记录，不算盈亏，也不进统计。补上缺的开仓成交就会配上。"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "缺现价"
+msgstr "缺现价"
 
 #: src/panels/ledger-tables/ImportDialog.tsx
 msgid "缺这一列"
@@ -1559,6 +2775,10 @@ msgstr "网关"
 msgid "股票"
 msgstr "股票"
 
+#: src/panels/ledger-tables/nav-view.ts
+msgid "自动"
+msgstr "自动"
+
 #: src/panels/ledger-tables/ImportDialog.tsx
 msgid "自动识别"
 msgstr "自动识别"
@@ -1567,6 +2787,18 @@ msgstr "自动识别"
 #: src/panels/ledger-tables/ImportDialog.tsx
 msgid "自动识别（{0}）"
 msgstr "自动识别（{0}）"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "行情回来以后再算"
+msgstr "行情回来以后再算"
+
+#: src/panels/ledger-tables/orders-columns.tsx
+msgid "行情断了"
+msgstr "行情断了"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "行情断了，算不准"
+msgstr "行情断了，算不准"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "补录"
@@ -1587,9 +2819,12 @@ msgid "补录成交：把一笔已经发生的成交记进台账"
 msgstr "补录成交：把一笔已经发生的成交记进台账"
 
 #: src/panels/ledger-tables/ledger-tools.tsx
-#: src/panels/ledger-tables/NoAccounts.tsx
 msgid "补录成交…"
 msgstr "补录成交…"
+
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "表格视图"
+msgstr "表格视图"
 
 #: src/panels/ledger-tables/ledger-tools.tsx
 msgctxt "tooltip"
@@ -1603,6 +2838,10 @@ msgstr "要平的仓位"
 #: src/panels/ledger-tables/ImportSummary.tsx
 msgid "解析出"
 msgstr "解析出"
+
+#: src/panels/ledger-tables/orders-columns.tsx
+msgid "触发价类型"
+msgstr "触发价类型"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "计价币"
@@ -1625,6 +2864,22 @@ msgstr "认不出这份文件的格式（支持：KATANA 台账导出的 CSV、�
 msgid "记在本机"
 msgstr "记在本机"
 
+#: src/panels/ledger-tables/ProtectDialog.tsx
+msgid "设为开仓价"
+msgstr "设为开仓价"
+
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgid "设持仓提醒"
+msgstr "设持仓提醒"
+
+#: src/panels/ledger-tables/LotReminderStrip.tsx
+msgid "设持仓提醒：{code}"
+msgstr "设持仓提醒：{code}"
+
+#: src/panels/ledger-tables/LotReminderStrip.tsx
+msgid "设持仓提醒…"
+msgstr "设持仓提醒…"
+
 #: src/panels/ledger-tables/ledger-tools.tsx
 msgid "设置"
 msgstr "设置"
@@ -1632,6 +2887,10 @@ msgstr "设置"
 #: src/panels/ledger-tables/ledger-tools.tsx
 msgid "设置…"
 msgstr "设置…"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "读取中"
+msgstr "读取中"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 #: src/panels/ledger-tables/journal-columns.tsx
@@ -1661,10 +2920,23 @@ msgstr "账户已归档"
 msgid "账户币种"
 msgstr "账户币种"
 
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgctxt "tooltip"
+msgid "账户累计收益 − 基准累计收益（算术差），同一天收盘比"
+msgstr "账户累计收益 − 基准累计收益（算术差），同一天收盘比"
+
+#: src/panels/ledger-tables/AccountStrip.tsx
+msgid "账户读数"
+msgstr "账户读数"
+
 #: src/panels/ledger-tables/AccountBadge.tsx
 msgctxt "tooltip"
 msgid "账户通道断开了，这里是断开前的记录；连上以后会和交易所对一次"
 msgstr "账户通道断开了，这里是断开前的记录；连上以后会和交易所对一次"
+
+#: src/panels/ledger-tables/round-columns.ts
+msgid "费用"
+msgstr "费用"
 
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "费用 {fee}"
@@ -1679,6 +2951,28 @@ msgctxt "count"
 msgid "资金流水"
 msgstr "资金流水"
 
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "起点"
+msgstr "起点"
+
+#. placeholder {0}: when(start)
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "起点 · {0}"
+msgstr "起点 · {0}"
+
+#: src/panels/ledger-tables/NavNotes.tsx
+msgid "起点之前没有基准收盘，基准从第一个定版日算起"
+msgstr "起点之前没有基准收盘，基准从第一个定版日算起"
+
+#. placeholder {0}: ask.ccy
+#: src/panels/ledger-tables/SpotSaleFields.tsx
+msgid "超过 OKX 上可用的 {most} {0}"
+msgstr "超过 OKX 上可用的 {most} {0}"
+
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "超额"
+msgstr "超额"
+
 #: src/panels/ledger-tables/position-protect.ts
 msgid "距均价 +{body} 跳"
 msgstr "距均价 +{body} 跳"
@@ -1687,22 +2981,94 @@ msgstr "距均价 +{body} 跳"
 msgid "距均价 −{body} 跳"
 msgstr "距均价 −{body} 跳"
 
+#: src/panels/ledger-tables/position-risk.ts
+msgid "距离按最新价 {mark} 算（行情没给标记价）"
+msgstr "距离按最新价 {mark} 算（行情没给标记价）"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "距离按标记价 {mark} 算"
+msgstr "距离按标记价 {mark} 算"
+
+#. placeholder {0}: ask.booked
+#. placeholder {1}: ask.ccy
+#. placeholder {2}: ask.ccy
+#: src/panels/ledger-tables/SpotSaleFields.tsx
+msgid "软件记的是这里买了 {0} {1}，OKX 上可用 {most} {2}，要卖多少？"
+msgstr "软件记的是这里买了 {0} {1}，OKX 上可用 {most} {2}，要卖多少？"
+
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "过户费"
+msgstr "过户费"
+
 #. placeholder {0}: trades.length - SHOWN
 #: src/panels/ledger-tables/PendingDialog.tsx
 msgid "还有 {0, plural, other {# 笔没列出}}。"
 msgstr "还有 {0, plural, other {# 笔没列出}}。"
 
+#: src/panels/ledger-tables/RoundsTable.tsx
+msgid "还没有平仓：开仓以后平掉一部分或全部，就有回合。"
+msgstr "还没有平仓：开仓以后平掉一部分或全部，就有回合。"
+
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "还没有成交，没有要定版的品种。"
+msgstr "还没有成交，没有要定版的品种。"
+
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "还没有成交入账"
 msgstr "还没有成交入账"
 
+#: src/panels/ledger-tables/NavBenchmark.tsx
+msgid "还没有收盘定版的交易日：走过第一个收盘，这里出第一个点。"
+msgstr "还没有收盘定版的交易日：走过第一个收盘，这里出第一个点。"
+
 #: src/panels/ledger-tables/LedgerFrame.tsx
-msgid "还没有账户，先在账户面板连接交易账户或补录成交"
-msgstr "还没有账户，先在账户面板连接交易账户或补录成交"
+msgid "还没有账户"
+msgstr "还没有账户"
 
 #: src/panels/ledger-tables/NoAccounts.tsx
 msgid "还没有连接交易账户"
 msgstr "还没有连接交易账户"
+
+#: src/panels/ledger-tables/LotReminderStrip.tsx
+msgid "还没设持仓提醒"
+msgstr "还没设持仓提醒"
+
+#. placeholder {0}: money.rounds
+#: src/panels/ledger-tables/RoundsTable.tsx
+msgctxt "tooltip"
+msgid "这一币种每个回合平均的净盈亏（净盈亏合计 ÷ {0} 个回合）"
+msgstr "这一币种每个回合平均的净盈亏（净盈亏合计 ÷ {0} 个回合）"
+
+#. placeholder {0}: qty(round)
+#: src/panels/ledger-tables/round-columns.ts
+msgid "这一笔平掉 {0}"
+msgstr "这一笔平掉 {0}"
+
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgid "这个品种的交易规则还没读到（先连上 A 股行情），算不出最小价位与交易日。"
+msgstr "这个品种的交易规则还没读到（先连上 A 股行情），算不出最小价位与交易日。"
+
+#. placeholder {0}: foreign.pnl
+#. placeholder {1}: foreign.account
+#: src/panels/ledger-tables/NavNotes.tsx
+msgid "这个品种的盈亏按 {0} 计，跟账户币种 {1} 不同、没有汇率换算，净值不画（不当成 0）"
+msgstr "这个品种的盈亏按 {0} 计，跟账户币种 {1} 不同、没有汇率换算，净值不画（不当成 0）"
+
+#: src/panels/ledger-tables/lot-reminders.ts
+msgid "这个账户按均价记账，没有分批次；改成先进先出（FIFO）后才能按批次提醒"
+msgstr "这个账户按均价记账，没有分批次；改成先进先出（FIFO）后才能按批次提醒"
+
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgid "这个账户按均价记账，没有分批次；改成先进先出（FIFO）后才能按批次提醒。"
+msgstr "这个账户按均价记账，没有分批次；改成先进先出（FIFO）后才能按批次提醒。"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "这个账户没有保证金读数"
+msgstr "这个账户没有保证金读数"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "这个账户没记过资金，强平价算不出；先记一笔入金"
+msgstr "这个账户没记过资金，强平价算不出；先记一笔入金"
 
 #: src/panels/ledger-tables/CancelOrderButton.tsx
 msgctxt "tooltip"
@@ -1717,6 +3083,18 @@ msgstr "这个账户的单不是在这里下的（手工、导入的账户只记
 #: src/panels/ledger-tables/LedgerFrame.tsx
 msgid "这份代码读不懂库里的格式，为了不丢你敲进去的记录，台账先只读。先导出，再重置，然后用导入把记录放回来。"
 msgstr "这份代码读不懂库里的格式，为了不丢你敲进去的记录，台账先只读。先导出，再重置，然后用导入把记录放回来。"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "这张单把仓位平光了"
+msgstr "这张单把仓位平光了"
+
+#: src/panels/ledger-tables/journal-columns.tsx
+msgid "这张成交同时平了旧仓、开了新仓：数量和手续费只写分到这一笔的那一段"
+msgstr "这张成交同时平了旧仓、开了新仓：数量和手续费只写分到这一笔的那一段"
+
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgid "这条仓位没有多头批次。"
+msgstr "这条仓位没有多头批次。"
 
 #: src/panels/ledger-tables/CloseDialog.tsx
 msgid "这次不会平："
@@ -1734,10 +3112,7 @@ msgstr "进场时间"
 msgid "进度（已成 / 目标）"
 msgstr "进度（已成 / 目标）"
 
-#: src/panels/ledger-tables/NoAccounts.tsx
-msgid "连上交易账户后，仓位、订单和成交来自账户；账户是只读还是能下单，连接窗里逐个写明。"
-msgstr "连上交易账户后，仓位、订单和成交来自账户；账户是只读还是能下单，连接窗里逐个写明。"
-
+#: src/panels/ledger-tables/LedgerFrame.tsx
 #: src/panels/ledger-tables/NoAccounts.tsx
 msgid "连接交易账户"
 msgstr "连接交易账户"
@@ -1749,6 +3124,10 @@ msgstr "追踪"
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "追踪时间线"
 msgstr "追踪时间线"
+
+#: src/panels/ledger-tables/LotRemindersDialog.tsx
+msgid "选中"
+msgstr "选中"
 
 #: src/panels/ledger-tables/ImportDialog.tsx
 msgid "选择 CSV 文件"
@@ -1770,6 +3149,19 @@ msgstr "选择文件…"
 msgctxt "tooltip"
 msgid "选整库导出的 JSON 文件。版本对不上的文件会被拒绝，不做迁移。"
 msgstr "选整库导出的 JSON 文件。版本对不上的文件会被拒绝，不做迁移。"
+
+#: src/panels/ledger-tables/position-book.ts
+#: src/panels/ledger-tables/position-risk.ts
+msgid "逐仓"
+msgstr "逐仓"
+
+#: src/panels/ledger-tables/position-risk.ts
+msgid "逐仓：只赔这份保证金"
+msgstr "逐仓：只赔这份保证金"
+
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "逐仓限损前的参考价为 {raw}，按 {price} 入账；{fees}"
+msgstr "逐仓限损前的参考价为 {raw}，按 {price} 入账；{fees}"
 
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "逐笔成交"
@@ -1810,6 +3202,7 @@ msgid "错误类型"
 msgstr "错误类型"
 
 #: src/panels/ledger-tables/ledger-view.ts
+#: src/panels/ledger-tables/position-close.ts
 msgid "限价"
 msgstr "限价"
 
@@ -1817,6 +3210,10 @@ msgstr "限价"
 msgctxt "tooltip"
 msgid "限价 / 触发价；没有的一项写「—」"
 msgstr "限价 / 触发价；没有的一项写「—」"
+
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "限价或更好"
+msgstr "限价或更好"
 
 #: src/panels/ledger-tables/ledger-tools.tsx
 msgid "隐私模式"
@@ -1831,3 +3228,11 @@ msgstr "隐私模式：点一下隐藏金额"
 msgctxt "tooltip"
 msgid "隐私模式开着：金额已隐藏，点一下显示"
 msgstr "隐私模式开着：金额已隐藏，点一下显示"
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "顺延"
+msgstr "顺延"
+
+#: src/panels/ledger-tables/ProtectDialog.tsx
+msgid "预估盈亏含开平手续费"
+msgstr "预估盈亏含开平手续费"

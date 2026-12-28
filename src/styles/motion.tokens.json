@@ -1,6 +1,6 @@
 {
   "splitter": {
-    "gapPx": 8,
+    "gapPx": 1,
     "snapThresholdPx": 6,
     "keyboardStepPx": 8,
     "keyboardFastStepPx": 32,

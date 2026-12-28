@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import { openSourceIds } from '../../connections/connection'
+import { openSourceIds } from '../../connections/connect/connection'
 import { useState } from 'react'
 import { useSelector } from '@tanstack/react-store'
 import { Button } from '../../ui/Button'
@@ -8,14 +8,14 @@ import { NumberInput } from '../../ui/NumberInput'
 import { Toggle } from '../../ui/Toggle'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
-import type { TradingState } from '../kit/use-trading'
+import type { TradingState } from '../kit/order/use-trading'
 import { FormMessage } from '../ledger-tables/FormMessage'
 import { FormRow } from '../ledger-tables/FormRow'
 import { instrumentCode } from '../ledger-tables/ledger-view'
-import { useDirectory } from '../../connections/data-sources'
-import { currentReplay } from '../../connections/replay'
+import { useDirectory } from '../../connections/sources/data-sources'
+import { currentReplay } from '../../connections/sources/replay'
 import { estimateTitle } from '../kit/EstimateBadge'
-import { accountInput } from './replay-form'
+import { accountInput, commissionPercentOf } from './replay-form'
 import { useReplayZone } from './replay-zone'
 
 // 开回放账户的表单：开始回放前先设初始资金、币种、佣金（TradingView 帮助中心 Replay Trading，2026-10-11 读）。
@@ -43,7 +43,9 @@ export function SetupForm({ ctx, trading }: { ctx: PanelContext; trading: Tradin
     const replay = currentReplay()
     if (!instrument || !spec || !replay) return setMessage(t`没有可交易的品种：发起回放的那张图要有品种`)
     void host.execution
-      .openReplayAccount(accountInput(ctx.settings, { instrument, currency: spec.quote, start: replay.start, zone }))
+      .openReplayAccount(
+        accountInput(ctx.settings, { instrument, currency: spec.quote, kind: spec.kind, start: replay.start, zone }),
+      )
       .then((result) => setMessage(result.ok ? null : result.message))
   }
   return (
@@ -68,11 +70,18 @@ export function SetupForm({ ctx, trading }: { ctx: PanelContext; trading: Tradin
             onValue={(value) => set('cash', value)}
           />
         </FormRow>
-        <FormRow label={t`佣金（按成交额）`} hint={t({ message: '0.04 是万四', context: 'tooltip' })}>
+        <FormRow
+          label={t`佣金（按成交额）`}
+          hint={
+            spec?.kind === 'stock'
+              ? t({ message: '默认按 A 股佣金；0.04 是万四', context: 'tooltip' })
+              : t({ message: '默认按 OKX 普通用户费率（吃单）；0.04 是万四', context: 'tooltip' })
+          }
+        >
           <NumberInput
             width={SETUP_NUMBER_WIDTH}
             label={t`佣金比例`}
-            value={num('commissionPercent', 0)}
+            value={spec ? commissionPercentOf(ctx.settings, spec.kind) : 0}
             min={0}
             max={100}
             step={0.01}
@@ -116,7 +125,7 @@ export function SetupForm({ ctx, trading }: { ctx: PanelContext; trading: Tradin
       </div>
       {estimate && (
         <p className="kc-rt-note is-warn" role="note" title={estimateTitle()}>
-          {t`这一段回放没有逐笔，成交会按 K 线估算，和真实成交会有出入；账户和成交都会标「按 K 线估算」。`}
+          {t`这一段回放没有能用来撮合的逐笔，成交会按 K 线估算，和真实成交会有出入；账户和成交都会标「按 K 线估算」。`}
         </p>
       )}
       <div className="kc-rt-setup-actions">

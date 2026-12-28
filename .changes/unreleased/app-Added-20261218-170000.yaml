@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Take-profit and stop-loss on working orders, from the chart.** Hover a working entry order on the chart and drag the TP or SL chip out of its pill to attach a take-profit or stop-loss to that order; the preview shows the projected profit or loss at the entry price and size. Attached legs sit dashed until the entry fills, then turn solid and protect exactly the filled amount, growing as more fills come in; when one leg fills the other is cancelled, and cancelling an unfilled entry cancels its legs. Drag a leg to move it or click ✕ to remove it; the order ticket's edit card shows and edits both legs. Paper accounts handle this natively; OKX orders placed with TP/SL are amended on the exchange, and orders placed without them are managed by the app, which places reduce-only exits as the entry fills. QMT accounts cannot attach legs."
+time: 2026-12-18T17:00:00Z

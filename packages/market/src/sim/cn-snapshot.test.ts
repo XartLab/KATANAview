@@ -40,4 +40,17 @@ describe('模拟全市场快照（#464）', () => {
     for (const row of [...table.rows, ...next]) expect(Math.abs(Number(row.changePercent))).toBeLessThanOrEqual(2)
     await expect(querySimCnSnapshot(clock, { venue: 'XSHG' }, CN_INDICES.id)).rejects.toBeInstanceOf(WireError)
   })
+
+  it('写了交易日是那天的日 K（#2755）：跟那天不写日期时给的一样；没到、休市说原因', async () => {
+    const day = await querySimCnSnapshot(clock, { date: '2026-10-21' }, CN_INDICES.id)
+    expect(day.rows).toEqual(simCnIndexRows(Date.parse('2026-10-21T07:00:00Z')))
+    expect(day.asOf).toBe(Date.parse('2026-10-21T15:00:00+08:00'))
+    const code = (date: string) =>
+      querySimCnSnapshot(clock, { date }, CN_INDICES.id).then(
+        () => null,
+        (error: unknown) => (error instanceof WireError ? error.reason?.code : 'other'),
+      )
+    expect(await code('2026-10-23')).toBe('not_ready')
+    expect(await code('2026-10-18')).toBe('non_trading_day')
+  })
 })

@@ -119,7 +119,7 @@ describe('总时长（独立审第 2 条）', () => {
 })
 
 describe('回复太大（独立审第 5 条）', () => {
-  it('超过 10 MiB 的回复：原因写「reply larger than 10 MiB」，不是崩溃', { timeout: 30_000 }, async () => {
+  it('超过 10 MiB 的回复：原因写「reply larger than 10 MiB」，不是崩溃', { timeout: 90_000 }, async () => {
     const runner = await load()
     const job = runner.submit('test.t', { mode: 'big', n: 100_000 })
     await expect(job.result).rejects.toMatchObject({

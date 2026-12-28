@@ -31,8 +31,8 @@ describe('marketWords', () => {
     const own: AnalysisDefinition = {
       title: 'x',
       components: [
-        { id: 'a', component: 'Readout', label: '我的涨跌', value: { call: 'quote', args: { field: 'change24h' } } },
-        { id: 'b', component: 'Readout', label: '24 小时涨跌', value: { call: 'quote', args: { field: 'last' } } },
+        { id: 'a', component: 'Readout', label: '我的涨跌', value: { '@call': 'quote', args: { field: 'change24h' } } },
+        { id: 'b', component: 'Readout', label: '24 小时涨跌', value: { '@call': 'quote', args: { field: 'last' } } },
       ],
     }
     expect(marketWords(own, 'cn')).toBe(own)

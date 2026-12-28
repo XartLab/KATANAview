@@ -281,6 +281,7 @@ fn declaration_metadata(
             declarations.first().map_or(SourceRange::ZERO, |d| d.range),
         ));
     }
+    let environment = &declaration_environment(statements, environment);
     let mut metadata = DeclarationMetadata {
         script_type: declarations
             .first()
@@ -345,14 +346,53 @@ fn apply_remaining(
             ));
             continue;
         }
+        let range = argument.name_range.unwrap_or(argument.value.range());
         let Some(value) = constant_value(&argument.value, environment) else {
+            if metadata.script_type == ScriptType::Strategy && STRATEGY_SETTINGS.contains(&name) {
+                diagnostics.push(unused_setting(
+                    name,
+                    "is not a value the compiler can compute (literals, constants, math.* and input defaults are)",
+                    range,
+                ));
+            }
             continue;
         };
-        apply_argument(name, value, metadata);
+        if let Err(why) = apply_argument(name, value, metadata) {
+            diagnostics.push(unused_setting(name, why, range));
+        }
     }
 }
 
-fn apply_argument(name: &str, value: RuntimeValue, metadata: &mut DeclarationMetadata) {
+/// The `strategy()` arguments the engine reads. One that cannot be evaluated or is out of range is
+/// reported (PINE7010) and the default stays: never silently.
+const STRATEGY_SETTINGS: [&str; 12] = [
+    "initial_capital",
+    "default_qty_type",
+    "default_qty_value",
+    "commission_type",
+    "commission_value",
+    "slippage",
+    "pyramiding",
+    "margin_long",
+    "margin_short",
+    "currency",
+    "process_orders_on_close",
+    "calc_on_every_tick",
+];
+
+fn unused_setting(name: &str, why: &str, range: SourceRange) -> Diagnostic {
+    super::check::ignored_features::warning(
+        "PINE7010",
+        format!("strategy() argument '{name}' {why}: the default is used instead."),
+        range,
+    )
+}
+
+fn apply_argument(
+    name: &str,
+    value: RuntimeValue,
+    metadata: &mut DeclarationMetadata,
+) -> Result<(), &'static str> {
     match (name, &value) {
         ("shorttitle", RuntimeValue::String(v)) => metadata.short_title = Some(v.clone()),
         ("overlay", RuntimeValue::Bool(v)) => metadata.overlay = *v,
@@ -364,33 +404,43 @@ fn apply_argument(name: &str, value: RuntimeValue, metadata: &mut DeclarationMet
         ("max_boxes_count", RuntimeValue::Int(v)) => metadata.max_boxes_count = Some(*v),
         ("max_polylines_count", RuntimeValue::Int(v)) => metadata.max_polylines_count = Some(*v),
         ("behind_chart", RuntimeValue::Bool(v)) => metadata.behind_chart = Some(*v),
-        _ => apply_strategy_setting(name, value, metadata),
+        _ => return apply_strategy_setting(name, value, metadata),
     }
+    Ok(())
 }
 
-fn apply_strategy_setting(name: &str, value: RuntimeValue, metadata: &mut DeclarationMetadata) {
+fn apply_strategy_setting(
+    name: &str,
+    value: RuntimeValue,
+    metadata: &mut DeclarationMetadata,
+) -> Result<(), &'static str> {
     let Some(settings) = metadata.strategy.as_mut() else {
-        return;
+        return Ok(());
     };
-    match (name, &value) {
-        ("initial_capital", _) => {
-            if let Some(n) = value.number().filter(|n| *n > 0.0) {
-                settings.initial_capital = n;
-            }
+    const NOT_A_NUMBER: &str = "is not a number";
+    const OUT_OF_RANGE: &str = "is out of range";
+    let number = || value.number().filter(|n| n.is_finite()).ok_or(NOT_A_NUMBER);
+    match name {
+        "initial_capital" => {
+            settings.initial_capital = number().and_then(|n| (n > 0.0).then_some(n).ok_or(OUT_OF_RANGE))?;
         }
-        ("default_qty_type", RuntimeValue::String(v)) => {
+        "default_qty_type" => {
+            let RuntimeValue::String(v) = &value else {
+                return Err("is not a strategy.* constant");
+            };
             settings.quantity_type = match v.as_str() {
                 "strategy.cash" => super::strategy::QuantityType::Cash,
                 "strategy.percent_of_equity" => super::strategy::QuantityType::PercentOfEquity,
                 _ => super::strategy::QuantityType::Fixed,
             };
         }
-        ("default_qty_value", _) => {
-            if let Some(n) = value.number().filter(|n| *n >= 0.0) {
-                settings.quantity_value = n;
-            }
+        "default_qty_value" => {
+            settings.quantity_value = number().and_then(|n| (n >= 0.0).then_some(n).ok_or(OUT_OF_RANGE))?;
         }
-        ("commission_type", RuntimeValue::String(v)) => {
+        "commission_type" => {
+            let RuntimeValue::String(v) = &value else {
+                return Err("is not a strategy.commission.* constant");
+            };
             settings.commission_type = match v.as_str() {
                 "strategy.commission.cash_per_order" => {
                     super::strategy::CommissionType::CashPerOrder
@@ -401,26 +451,80 @@ fn apply_strategy_setting(name: &str, value: RuntimeValue, metadata: &mut Declar
                 _ => super::strategy::CommissionType::Percent,
             };
         }
-        ("commission_value", _) => {
-            if let Some(n) = value.number().filter(|n| *n >= 0.0) {
-                settings.commission_value = n;
-            }
+        "commission_value" => {
+            settings.commission_value = number().and_then(|n| (n >= 0.0).then_some(n).ok_or(OUT_OF_RANGE))?;
         }
-        ("slippage", _) => {
-            if let Some(n) = value.number().filter(|n| *n >= 0.0 && *n < 1e6) {
-                settings.slippage = n as usize;
-            }
+        "slippage" => {
+            settings.slippage = number().and_then(|n| (n >= 0.0 && n < 1e6).then_some(n as usize).ok_or(OUT_OF_RANGE))?;
         }
-        ("pyramiding", _) => {
-            if let Some(n) = value.number().filter(|n| *n >= 0.0 && *n < 1e6) {
-                settings.pyramiding = n as usize;
-            }
+        "pyramiding" => {
+            settings.pyramiding = number().and_then(|n| (n >= 0.0 && n < 1e6).then_some(n as usize).ok_or(OUT_OF_RANGE))?;
         }
-        ("currency", RuntimeValue::String(v)) => settings.currency = Some(v.clone()),
-        ("process_orders_on_close", RuntimeValue::Bool(v)) => settings.process_orders_on_close = *v,
-        ("calc_on_every_tick", RuntimeValue::Bool(v)) => settings.calc_on_every_tick = *v,
+        "margin_long" => {
+            settings.margin_long = number().and_then(|n| (n >= 0.0).then_some(n).ok_or(OUT_OF_RANGE))?;
+            settings.margin_declared = true;
+        }
+        "margin_short" => {
+            settings.margin_short = number().and_then(|n| (n >= 0.0).then_some(n).ok_or(OUT_OF_RANGE))?;
+            settings.margin_declared = true;
+        }
+        "currency" => match &value {
+            RuntimeValue::String(v) => settings.currency = Some(v.clone()),
+            _ => return Err("is not a string"),
+        },
+        "process_orders_on_close" => match &value {
+            RuntimeValue::Bool(v) => settings.process_orders_on_close = *v,
+            _ => return Err("is not a bool"),
+        },
+        "calc_on_every_tick" => match &value {
+            RuntimeValue::Bool(v) => settings.calc_on_every_tick = *v,
+            _ => return Err("is not a bool"),
+        },
         _ => {}
     }
+    Ok(())
+}
+
+/// The constants a declaration's arguments can use: the script's own plus the default of each
+/// `input.*` (the settings are read once, at compile time, so an input edited later does not move
+/// them) and what is computed from those.
+fn declaration_environment(
+    statements: &[Statement],
+    environment: &HashMap<String, RuntimeValue>,
+) -> HashMap<String, RuntimeValue> {
+    let reassigned = assigned_names(statements);
+    let mut result = environment.clone();
+    for statement in statements {
+        let Statement::Declaration {
+            name, mode, value, ..
+        } = statement
+        else {
+            continue;
+        };
+        if *mode != super::syntax::ast::DeclarationMode::Ordinary || reassigned.contains(name) {
+            continue;
+        }
+        let computed = match value {
+            Expression::Call {
+                name: function,
+                arguments,
+                ..
+            } if matches!(
+                function.as_str(),
+                "input" | "input.int" | "input.float" | "input.bool" | "input.string"
+            ) =>
+            {
+                InputArguments::new(function, arguments)
+                    .find("defval")
+                    .and_then(|default| constant_value(&default.value, &result))
+            }
+            other => constant_value(other, &result),
+        };
+        if let Some(computed) = computed {
+            result.insert(name.clone(), computed);
+        }
+    }
+    result
 }
 
 // MARK: Constants
@@ -522,6 +626,15 @@ pub(super) fn constant_value(
         }
         Expression::Call {
             name, arguments, ..
+        } if is_constant_math(name) => {
+            let values = math_arguments(name, arguments, environment)?;
+            match builtins::math::call(name, &values, 0.0) {
+                RuntimeValue::Na => None,
+                value => Some(value),
+            }
+        }
+        Expression::Call {
+            name, arguments, ..
         } if name == "timestamp" => constant_timestamp(arguments, environment),
         Expression::Call {
             name, arguments, ..
@@ -530,6 +643,64 @@ pub(super) fn constant_value(
         }
         _ => None,
     }
+}
+
+/// `math.*` functions whose result depends on their arguments alone.
+fn is_constant_math(name: &str) -> bool {
+    name.starts_with("math.")
+        && !matches!(name, "math.random" | "math.round_to_mintick" | "math.sum")
+        && builtins::math::SUPPORTED.contains(&name)
+}
+
+/// The parameter names of a `math.*` function, in order. `None` for the ones that take any number
+/// of arguments named `number0`, `number1`, ...
+fn math_parameters(name: &str) -> Option<&'static [&'static str]> {
+    Some(match name {
+        "math.round" => &["number", "precision"],
+        "math.pow" => &["base", "exponent"],
+        "math.todegrees" => &["radians"],
+        "math.toradians" => &["degrees"],
+        "math.max" | "math.min" | "math.avg" => return None,
+        _ => &["number"],
+    })
+}
+
+/// A `math.*` call's arguments in parameter order: a named one goes where its name says (not where it
+/// is written). An unknown or repeated name, or a gap, gives `None`: the call is not computed.
+fn math_arguments(
+    name: &str,
+    arguments: &[Argument],
+    environment: &HashMap<String, RuntimeValue>,
+) -> Option<Vec<RuntimeValue>> {
+    let parameters = math_parameters(name);
+    let mut slots: Vec<Option<RuntimeValue>> = Vec::new();
+    let mut next = 0;
+    for argument in arguments {
+        let value = constant_value(&argument.value, environment)?;
+        let index = match argument.name.as_deref() {
+            None => {
+                next += 1;
+                next - 1
+            }
+            Some(given) => match parameters {
+                Some(list) => list.iter().position(|parameter| *parameter == given)?,
+                None => given.strip_prefix("number")?.parse().ok()?,
+            },
+        };
+        if index >= 16 {
+            return None;
+        }
+        if slots.len() <= index {
+            slots.resize(index + 1, None);
+        }
+        if slots[index].replace(value).is_some() {
+            return None;
+        }
+    }
+    if parameters.is_some_and(|list| slots.len() > list.len()) {
+        return None;
+    }
+    slots.into_iter().collect()
 }
 
 fn constant_timestamp(

@@ -62,6 +62,15 @@ describe('transform 的金样例（期望值由 pandas 算，见 transform.vecto
     await expect(runTransform([{ a: 1 }], [{ calculate: 'datum.a.toFixed(2)', as: 'b' }])).rejects.toThrow(/callee/i)
   })
 
+  it('参数可以是数、文字、布尔的数组：按在不在清单里筛（#2461 的自选筛选）；空清单筛完是空表', async () => {
+    const rows = [{ symbol: 'A' }, { symbol: 'B' }, { symbol: 'C' }]
+    const steps = [{ filter: 'indexof(list, datum.symbol) >= 0' }]
+    expect((await runTransform(rows, steps, { list: ['C', 'A'] })).rows).toEqual([{ symbol: 'A' }, { symbol: 'C' }])
+    expect((await runTransform(rows, steps, { list: [] })).rows).toEqual([])
+    // 数组里混了对象的不认，同别的不认的参数：表达式里用到就报错，不悄悄给空。
+    await expect(runTransform(rows, steps, { list: [{ symbol: 'A' }] })).rejects.toThrow()
+  })
+
   it('没有步骤：原样返回', async () => {
     expect((await runTransform([{ a: 1 }], [])).rows).toEqual([{ a: 1 }])
   })

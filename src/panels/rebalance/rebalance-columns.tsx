@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg, plural, t } from '@lingui/core/macro'
 import { formatQty, signedQty } from '@katanaview/ledger'
-import type { DataColumn } from '../kit/DataTable'
+import type { DataColumn } from '../kit/table/DataTable'
 import type { ColumnSpec, FieldSpec } from '../kit/types'
 import { DASH } from '../ledger-tables/ledger-view'
 import { DoubleBar } from './DoubleBar'

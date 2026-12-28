@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**The A-share market overview now shows yesterday's limit-down and broken limit-up counts.** They are read from the daily archive kept on this machine and show a dash when the previous trading day was not stored. When a past trade date is linked, \"yesterday\" is counted back from that date."
+time: 2026-11-29T23:45:00Z

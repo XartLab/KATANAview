@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { DatasetDefinition, DatasetField } from '../dataset.ts'
+import { additive, type DatasetDefinition, type DatasetField } from '../dataset.ts'
 import { cnTradeDateParams } from './pools.ts'
 
 // 由涨停四池算出来的两个标准数据集（#631，跟踪票 #626）：连板梯队与市场情绪。算法是市场包的纯函数（cn-ladder.ts、cn-sentiment.ts），
@@ -30,12 +30,27 @@ export const CN_LADDER: DatasetDefinition = {
     field('status', 'Status', 'text', 'category'),
     field('changePercent', 'Change', 'number', 'percent', '%'),
     field('firstSealedAt', 'First sealed', 'time', 'time'),
-    field('sealAmount', 'Seal order value', 'number', 'value', 'CNY'),
+    additive(field('sealAmount', 'Seal order value', 'number', 'value', 'CNY')),
     field('breaks', 'Times opened', 'number', 'value'),
     field('industry', 'Industry', 'text', 'category'),
     field('tierCount', 'Sealed in tier', 'number', 'value'),
     field('tierPromoted', 'Promoted', 'number', 'value'),
     field('tierCandidates', 'Candidates', 'number', 'value'),
+    /** 题材（涨停原因）；来源没接或这只票没有，是 null。 */
+    field('theme', 'Theme', 'text', 'category'),
+    /** 当天的分时走势：一列涨跌幅（%），从早到晚，写成数字数组的 JSON 文字；表格的 spark 列类型把它画成迷你线。没有是 null。 */
+    field('spark', 'Intraday line', 'text', 'label'),
+    field('lastSealedAt', 'Last sealed', 'time', 'time'),
+    field('amount', 'Turnover value', 'number', 'value', 'CNY'),
+    field('floatMarketCap', 'Float market cap', 'number', 'value', 'CNY'),
+    field('turnoverRate', 'Turnover rate', 'number', 'percent', '%'),
+    field('reason', 'Limit-up reason', 'text', 'label'),
+    /**
+     * 几天几板（#3004，口径见 cn-limit-window.ts）：这一轮从第一个涨停到这一天（含）的交易日数与其中涨停的天数。封住的票取涨停池的「N 天 M 板」，
+     * 昨天涨停今天没接上的由昨日涨停池的读数往后接一天（nextWindow）；来源没给或这一轮已经断了是 null。
+     */
+    field('statDays', 'Window days', 'number', 'value'),
+    field('statCount', 'Limit-ups in window', 'number', 'value'),
   ],
 }
 

@@ -61,7 +61,9 @@ describe('风险看板', () => {
     expect(out).toContain('日亏限额')
     expect(out).toContain('当前 · 估算')
     expect(out).toContain('限额 50.00 USDT')
-    expect(out).toMatch(/aria-valuenow="100"/)
+    expect(out).toContain('aria-valuenow="120"')
+    expect(out).toContain('data-tone="danger" data-state="breach"')
+    expect(out).toContain('预警 80%, 限额 100%')
     expect(out).toContain('越限 120%')
     expect(out).toContain('只许减仓 · 已锁')
     expect(out).toContain('账户被限额锁住')
@@ -83,7 +85,7 @@ describe('风险看板', () => {
     env.fake.feed(PERP, [rawPrint(START + 30, 90, 1)])
     await env.evaluate()
     const out = env.html()
-    const cell = /<span class="v">([^<]*)<\/span>/.exec(out)?.[1]
+    const cell = /<span class="v">(?:<span class="k-live-flash">)?([^<]*)<\/span>/.exec(out)?.[1]
     expect(cell).toBe('100.00 USDT')
     const bottom = out.slice(out.indexOf('<footer'))
     expect(bottom).not.toMatch(/\d+\.\d\d/)
@@ -96,6 +98,7 @@ describe('风险看板', () => {
     await env.loseTo(96)
     const out = env.html()
     expect(out).toContain('kc-rb-cell is-near')
+    expect(out).toContain('data-tone="warn" data-state="warn"')
     expect(out).toContain('接近 80%')
     expect(out).toContain('交易锁未锁')
     expect(out).not.toContain('账户被限额锁住')

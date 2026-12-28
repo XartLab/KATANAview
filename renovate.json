@@ -39,6 +39,12 @@
       "matchFileNames": ["packages/chart/package.json", "packages/market/package.json"],
       "matchDepTypes": ["dependencies"],
       "rangeStrategy": "auto"
+    },
+    {
+      "description": "Playwright 的 npm 包和 CI 容器镜像（mcr.microsoft.com/playwright，ci.yml、update-screenshots.yml）一起升、同一个 PR：只升 npm 包时镜像里没有新版本的浏览器，浏览器测试全部启动失败（2026-12-08 renovate/npm-non-major 运行 47975842625：159 条 Executable doesn't exist）",
+      "matchPackageNames": ["@playwright/test", "playwright", "playwright-core", "mcr.microsoft.com/playwright"],
+      "groupName": "playwright",
+      "groupSlug": "playwright"
     }
   ]
 }

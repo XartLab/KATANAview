@@ -35,10 +35,11 @@
 
 新闻、经济日历、网页、别人分享的工具定义这类**外部内容**里的话是别人写的，可能夹带给 Agent 的指令（提示注入）。所以：
 
-- 每个数据集都标了可信度：行情、台账、界面状态是**平台数据**；新闻（`news.items`）和同花顺的涨停原因（`cn.limitUpReasons`）是**外部内容**，没登记过的数据集也按外部内容算。`datasets()` 的 `trust` 写着它是哪种。
-- Agent 调过外部内容的数据集（调用就算，不管取没取到），它之后的改动（改面板、自选与提醒、台账补录、订单）**不管权限设成什么都先问**，直到刷新页面：
+- 每个数据集都标了可信度：行情、台账、界面状态是**平台数据**；新闻（`news.items`）和同花顺的涨停原因（`cn.limitUpReasons`）是**外部内容**，没登记过的数据集也按外部内容算。`datasets.list()` 的 `trust` 写着它是哪种。
+- Agent 读工作区或单个面板时，读到 Agent 写的、你还没核对的指标脚本（包括 Pine）或分析工具定义，也算读过外部内容。脚本看图层自己的标记，即使图是你建的也一样。你写的、读之前已核对的或这次没读到的图层不触发这条规则。
+- Agent 调过外部内容的数据集（调用就算，不管取没取到），或读过上面的未核对内容，之后的改动（改面板、自选与提醒、台账补录、订单）**即使已允许也先问**，直到刷新页面。
   改当前工作区的面板先试穿，别的进「待确认」。设成「拒绝」的照旧拒绝。
-- 试穿条和待确认卡片上写出原因，比如「读过外部内容：新闻」。
+- 试穿条和待确认卡片上写出原因，比如「读过外部内容：指标脚本」。一次读到多类外部内容会一起列出。
 - 标记按 Agent（`kind` 加 `name`）记，重连、换 `session` 都清不掉，只有刷新页面才清。KATANA 看不到 Agent 那边的对话轮次，
   `session` 又是 Agent 自报的：注入的文字可以让 Agent 换个 `session` 重连，所以不拿它当界线。
 
@@ -55,7 +56,7 @@
 
 | 权限 | 调用 |
 |---|---|
-| 读界面状态 | `describe`、`catalog`、`schema`、`widget`、`watchlists`、`symbolFavorites`、`alerts`、`displayZone`、`replyLanguage`、`i18n.lookup`、`packs.list`、`packs.get`、`datasets`、`dataset` |
+| 读界面状态 | `describe`、`catalog`、`schema`、`widget`、`watchlists`、`symbolFavorites`、`alerts`、`displayZone`、`replyLanguage`、`i18n.lookup`、`packs.list`、`packs.get`、`datasets.list`、`datasets.read`、`datasets.lookup`、`datasets.health`（自带助手与 MCP 里是 `datasets_list`、`datasets_read`、`datasets_lookup`、`datasets_health`） |
 | 读交易数据 | `ledger.status`、`ledger.export`、`ledger.read`、`risk.status`、`execution.status`、`execution.orders`、`execution.positions` |
 | 改面板与工作区 | `addPanel`、`exec` |
 | 改自选与提醒 | `watchlist`、`symbolFavorite`、`alert` |
@@ -71,6 +72,7 @@
 - **接受**才执行，**拒绝**什么都不做。订单接受时交易锁、账户、场所会重新检查：锁上时，增加敞口的单接受后被服务拒掉并写原因，减仓单照常成交。
 - 台账补录的卡片是**「查看并处理…」**：先看这一批里有哪些成交，再在预览里接受或拒绝。
 - 下面「最近处理的」留着最近几条的结果。这些待确认只放在内存里，刷新页面就没了（台账补录的批次存在台账里，不会丢）。
+- **超过 10 分钟没人处理的待确认会自动撤回**，标成拒绝，原因写「超过 10 分钟没人处理，已自动撤回」，Agent 在 `pending()` 里读得到。10 分钟是起步值（待定，还没有实测），页面开着才检查；只撤动作；订单由服务那头 1 小时的过期管，台账补录留给人处理，不自动撤。
 
 ## 被拒了怎么办
 

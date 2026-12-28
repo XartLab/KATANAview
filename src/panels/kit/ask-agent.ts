@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import { useSyncExternalStore } from 'react'
-import { agentClient } from '../../connections/agents'
-import { hotkeyKeys, matchHotkey, type KeyEventLike } from '../../hotkeys/match'
+import { agentClient } from '../../connections/agent/agents'
+import { hotkeyKeys, matchHotkey, type KeyEventLike, isTextEntry } from '../../hotkeys/match'
 import type { PanelHost } from './host'
 import type { ActionResult, MenuEntry, ShellDialog } from './types'
 
@@ -18,24 +18,7 @@ export const askAgentEntry = (onSelect: () => void): MenuEntry => ({
   onSelect,
 })
 
-/**
- * 焦点在文字输入框里（输入框、文本域、下拉、可编辑区域）：这时的键是打字，Ctrl+I 不触发「问 Agent」，不打断打字
- * （对话输入框本身也一样）。只看事件目标的几个字段，单测不用起 DOM。
- */
-export function isTextEntry(target: EventTarget | null): boolean {
-  const node = target as {
-    tagName?: string
-    isContentEditable?: boolean
-    closest?: (selector: string) => unknown
-  } | null
-  if (!node) return false
-  if (node.isContentEditable === true) return true
-  const tag = typeof node.tagName === 'string' ? node.tagName.toUpperCase() : ''
-  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true
-  return typeof node.closest === 'function' && node.closest('[contenteditable]:not([contenteditable="false"])') != null
-}
-
-/** 这次按键是不是「问 Agent」：是表里的键、而且焦点不在文字输入框里。 */
+/** 这次按键是不是「问 Agent」：是表里的键、而且焦点不在文字输入框里（Ctrl+I 不打断打字，对话输入框本身也一样）。 */
 export const isAskAgentKey = (event: KeyEventLike & { target: EventTarget | null }): boolean =>
   matchHotkey(event, ['panel']) === 'agent.ask' && !isTextEntry(event.target)
 
@@ -60,6 +43,19 @@ export function askAgent(
     return { ok: true }
   }
   return host.askAgent(text, source)
+}
+
+/**
+ * 呼出键（agent.open）打开面板以后把光标放进对话输入框，用户能直接打字。面板是刚加的时候要等它渲染出来，最多等 20 帧（起步值，待定，
+ * 没有实测：渲染一般一两帧内完成，20 帧约 330ms 只是兜底；测量票 #2385）；
+ * 开着好几个对话面板时取第一个看得见的（输入框上的 data-agent-input 是 alice-session/ChatComposer.tsx 打的）。
+ */
+export function focusAgentInput(frames = 20): void {
+  const input = [...document.querySelectorAll<HTMLTextAreaElement>('textarea[data-agent-input]')].find(
+    (element) => element.offsetParent !== null,
+  )
+  if (input) input.focus()
+  else if (frames > 0) requestAnimationFrame(() => focusAgentInput(frames - 1))
 }
 
 // ---- 摘要文字交给对话面板的短暂通道 ----

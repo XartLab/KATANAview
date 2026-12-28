@@ -1,0 +1,184 @@
+{
+  "judge": [
+    {
+      "name": "指数：上证指数 收盘涨跌幅 ≥ 0.5%，实际 0.82%，对，高 0.32 个百分点",
+      "table": {
+        "keyField": "symbol",
+        "rows": [
+          {
+            "symbol": "000001.XSHG",
+            "name": "上证指数",
+            "last": 3629.52,
+            "changePercent": 0.82,
+            "amount": 512300000000
+          },
+          {
+            "symbol": "399006.XSHE",
+            "name": "创业板指",
+            "last": 2671.1,
+            "changePercent": -1.07,
+            "amount": 298000000000
+          }
+        ]
+      },
+      "check": { "key": "000001.XSHG", "column": "changePercent", "op": ">=", "threshold": 0.5 },
+      "expect": { "verdict": "hit", "actual": 0.82, "diff": 0.32 }
+    },
+    {
+      "name": "指数：创业板指 收盘涨跌幅 > 0，实际 −1.07%，错，低 1.07 个百分点",
+      "table": {
+        "keyField": "symbol",
+        "rows": [
+          {
+            "symbol": "000001.XSHG",
+            "name": "上证指数",
+            "last": 3629.52,
+            "changePercent": 0.82,
+            "amount": 512300000000
+          },
+          {
+            "symbol": "399006.XSHE",
+            "name": "创业板指",
+            "last": 2671.1,
+            "changePercent": -1.07,
+            "amount": 298000000000
+          }
+        ]
+      },
+      "check": { "key": "399006.XSHE", "column": "changePercent", "op": ">", "threshold": 0 },
+      "expect": { "verdict": "miss", "actual": -1.07, "diff": -1.07 }
+    },
+    {
+      "name": "指数：上证指数 收盘点位 ≥ 3600，实际 3629.52，对",
+      "table": {
+        "keyField": "symbol",
+        "rows": [
+          {
+            "symbol": "000001.XSHG",
+            "name": "上证指数",
+            "last": 3629.52,
+            "changePercent": 0.82,
+            "amount": 512300000000
+          }
+        ]
+      },
+      "check": { "key": "000001.XSHG", "column": "last", "op": ">=", "threshold": 3600 },
+      "expect": { "verdict": "hit", "actual": 3629.52, "diff": 29.52 }
+    },
+    {
+      "name": "指数：成交额没有（上游日 K 不给额），无法核对",
+      "table": {
+        "keyField": "symbol",
+        "rows": [
+          { "symbol": "000001.XSHG", "name": "上证指数", "last": 3629.52, "changePercent": 0.82, "amount": null }
+        ]
+      },
+      "check": { "key": "000001.XSHG", "column": "amount", "op": ">=", "threshold": 500000000000 },
+      "expect": { "verdict": "void", "actual": null, "reason": "not-number" }
+    },
+    {
+      "name": "板块：半导体 涨幅排名 ≤ 10，实际第 2，对，比阈值少 8 名",
+      "table": {
+        "keyField": "code",
+        "rows": [
+          {
+            "rank": 1,
+            "code": "BK1036",
+            "name": "国家大基金持股（第三期）概念",
+            "changePercent": 4.12,
+            "rising": 41,
+            "falling": 3
+          },
+          { "rank": 2, "code": "BK0917", "name": "半导体", "changePercent": 3.4, "rising": 120, "falling": 11 },
+          { "rank": 3, "code": "BK0447", "name": "*ST 板块（示意名）", "changePercent": 0, "rising": 0, "falling": 0 }
+        ]
+      },
+      "check": { "key": "BK0917", "column": "rank", "op": "<=", "threshold": 10 },
+      "expect": { "verdict": "hit", "actual": 2, "diff": -8 }
+    },
+    {
+      "name": "板块：涨跌幅 > 0，实际 0（平），错，持平",
+      "table": {
+        "keyField": "code",
+        "rows": [
+          { "rank": 3, "code": "BK0447", "name": "*ST 板块（示意名）", "changePercent": 0, "rising": 0, "falling": 0 }
+        ]
+      },
+      "check": { "key": "BK0447", "column": "changePercent", "op": ">", "threshold": 0 },
+      "expect": { "verdict": "miss", "actual": 0, "diff": 0 }
+    },
+    {
+      "name": "板块：那天的榜里没有这个板块（改名、撤销），无法核对",
+      "table": {
+        "keyField": "code",
+        "rows": [{ "rank": 1, "code": "BK0917", "name": "半导体", "changePercent": 3.4, "rising": 120, "falling": 11 }]
+      },
+      "check": { "key": "BK9999", "column": "rank", "op": "<=", "threshold": 10 },
+      "expect": { "verdict": "void", "actual": null, "reason": "no-row" }
+    },
+    {
+      "name": "涨跌分布：上涨家数 ≥ 3000，实际 1950，错，差 1050 家",
+      "table": {
+        "keyField": "date",
+        "rows": [
+          { "date": "2026-11-13", "limitUp": 2, "limitDown": 1, "rising": 1950, "unchanged": 160, "falling": 2650 }
+        ]
+      },
+      "check": { "column": "rising", "op": ">=", "threshold": 3000 },
+      "expect": { "verdict": "miss", "actual": 1950, "diff": -1050 }
+    },
+    {
+      "name": "涨跌分布：跌停 ≤ 5，实际 0，对",
+      "table": {
+        "keyField": "date",
+        "rows": [{ "date": "2026-11-13", "limitUp": 0, "limitDown": 0, "rising": 0, "unchanged": 4760, "falling": 0 }]
+      },
+      "check": { "column": "limitDown", "op": "<=", "threshold": 5 },
+      "expect": { "verdict": "hit", "actual": 0, "diff": -5 }
+    },
+    {
+      "name": "涨跌分布：那天的表是空的（没存档时不会走到这里；万一空表），不止一行或零行都判不了",
+      "table": { "keyField": "date", "rows": [] },
+      "check": { "column": "rising", "op": ">=", "threshold": 3000 },
+      "expect": { "verdict": "void", "actual": null, "reason": "ambiguous" }
+    },
+    {
+      "name": "相等：浮点不出 0.31999…",
+      "table": { "keyField": null, "rows": [{ "changePercent": 0.82 }] },
+      "check": { "column": "changePercent", "op": "!=", "threshold": 0.5 },
+      "expect": { "verdict": "hit", "actual": 0.82, "diff": 0.32 }
+    }
+  ],
+  "indexDay": [
+    {
+      "name": "前一根收盘 3600，这天收 3629.52：涨跌幅 0.82%",
+      "bars": [
+        { "date": "2026-11-12", "close": 3600, "amount": 480000000000 },
+        { "date": "2026-11-13", "close": 3629.52, "amount": 512300000000 }
+      ],
+      "date": "2026-11-13",
+      "expect": { "last": 3629.52, "changePercent": 0.82, "amount": 512300000000 }
+    },
+    {
+      "name": "日 K 乱序给也一样；隔着周末取前一根",
+      "bars": [
+        { "date": "2026-11-17", "close": 2671.1, "amount": null },
+        { "date": "2026-11-14", "close": 2700, "amount": null }
+      ],
+      "date": "2026-11-17",
+      "expect": { "last": 2671.1, "changePercent": -1.07037, "amount": null }
+    },
+    {
+      "name": "那天没有日 K（还没出或停牌）：没有，不拿前一天顶",
+      "bars": [{ "date": "2026-11-12", "close": 3600, "amount": 480000000000 }],
+      "date": "2026-11-13",
+      "expect": null
+    },
+    {
+      "name": "只有那一根、没有前一根：有收盘，涨跌幅没有",
+      "bars": [{ "date": "2026-11-13", "close": 3629.52, "amount": 512300000000 }],
+      "date": "2026-11-13",
+      "expect": { "last": 3629.52, "changePercent": null, "amount": 512300000000 }
+    }
+  ]
+}

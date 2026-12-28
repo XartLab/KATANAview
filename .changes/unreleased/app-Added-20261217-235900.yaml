@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Trading panels follow TradingView's new paper trading.** The order ticket shows bid and ask with the spread, prices and exits can be entered as ticks from the bid, ask or entry (⇄), time in force sits in its own row, and an optional Risk size unit sizes the order from the stop loss. The chart's quick buttons show bid and ask, the DOM gets Buy Mkt / Sell Mkt, the position, order, trade and account tables get an account summary row (unrealized and realized P&L, equity, margin, available funds, margin buffer), the journal stats add expectancy, and the K-line Trading template stacks the ticket and DOM as tabs over positions, orders, accounts and journal. Paper positions can now be flattened and reversed."
+time: 2026-12-17T23:59:00Z

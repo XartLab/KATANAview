@@ -8,12 +8,66 @@ import {
   freeFragmentName,
   isInfraPath,
   mergePo,
+  resolveDecisions,
   resolveParityConflicts,
   resolveParityRows,
 } from './resolvers.mjs'
 
 const conflict = (ours: string[], theirs: string[]) =>
   ['<<<<<<< HEAD', ...ours, '=======', ...theirs, '>>>>>>> origin/main'].join('\n')
+
+describe('resolveDecisions', () => {
+  const head = '# 决策记录\n\n只记用户确认过的决定。\n\n'
+  const sec = (title: string, body = `- ${title} 的正文`) => `## ${title}\n\n${body}\n`
+  const doc = (...sections: string[]) => head + sections.join('\n')
+  const old = [sec('2026-11-26 · 甲'), sec('2026-11-25 · 乙')]
+  const base = doc(...old)
+
+  it('两边各在开头加一节：两节都留，main 的在前，分支的跟着它在分支里的位置', () => {
+    const ours = doc(sec('2026-11-27 · 分支的'), sec('2026-11-20 · 分支补记的旧事'), ...old)
+    const theirs = doc(sec('2026-11-27 · main 的'), ...old)
+    expect(resolveDecisions(base, ours, theirs)).toEqual({
+      text: doc(sec('2026-11-27 · main 的'), sec('2026-11-27 · 分支的'), sec('2026-11-20 · 分支补记的旧事'), ...old),
+      conflicts: [],
+    })
+  })
+  it('main 插在中间的节留在原处，没动的节空行照旧', () => {
+    const odd = sec('2026-11-25 · 乙', '- 乙\n\n')
+    const b2 = doc(old[0], odd)
+    const ours = doc(sec('2026-11-27 · 分支的'), old[0], odd)
+    const theirs = doc(old[0], sec('2026-11-26 · main 补记'), odd)
+    expect(resolveDecisions(b2, ours, theirs).text).toBe(
+      doc(sec('2026-11-27 · 分支的'), old[0], sec('2026-11-26 · main 补记'), odd),
+    )
+  })
+  it('两边加了一模一样的节：只留一份', () => {
+    const both = doc(sec('2026-11-27 · 同一条'), ...old)
+    expect(resolveDecisions(base, both, both).text).toBe(both)
+  })
+  it('只有一边改了已有的节：取改过的', () => {
+    const ours = doc(sec('2026-11-27 · 分支的'), sec('2026-11-26 · 甲', '- 改过'), old[1])
+    const theirs = doc(sec('2026-11-27 · main 的'), ...old)
+    expect(resolveDecisions(base, ours, theirs).text).toBe(
+      doc(sec('2026-11-27 · main 的'), sec('2026-11-27 · 分支的'), sec('2026-11-26 · 甲', '- 改过'), old[1]),
+    )
+  })
+  it('同一节两边改得不一样、有一边删了节、两边新加的同名节正文不同：仍是真冲突', () => {
+    const edit = (body: string) => doc(sec('2026-11-26 · 甲', body), old[1])
+    expect(resolveDecisions(base, edit('- 分支改'), edit('- main 改'))).toEqual({
+      text: null,
+      conflicts: ['## 2026-11-26 · 甲：两边改得不一样'],
+    })
+    expect(resolveDecisions(base, doc(old[1]), base).conflicts).toEqual(['## 2026-11-26 · 甲：一边删了'])
+    const added = (body: string) => doc(sec('2026-11-27 · 新', body), ...old)
+    expect(resolveDecisions(base, added('- 分支'), added('- main')).conflicts).toEqual([
+      '## 2026-11-27 · 新：两边新加的写得不一样',
+    ])
+  })
+  it('开头的说明两边改得不一样：真冲突', () => {
+    const intro = (s: string) => `# 决策记录\n\n${s}\n\n` + old.join('\n')
+    expect(resolveDecisions(base, intro('分支'), intro('main')).conflicts).toEqual(['开头的说明：两边改得不一样'])
+  })
+})
 
 describe('freeFragmentName', () => {
   it('时间加一秒直到不撞', () => {

@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Panel title bars read as one flat row.** Tool groups are separated by spacing instead of vertical lines, the favourite-interval switcher no longer sits in a box (only the active interval is highlighted), and the \"more tools\" button now follows the last visible tool instead of floating at the right edge."
+time: 2026-12-02T12:25:00Z

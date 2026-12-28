@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { formatVolume } from '../model/format'
-import type { MarkCell, MarkRect, MarkSegment, MarkShape, StudyMarks } from '../studies/types'
-import { fontSize, px, scaleFont, type Ctx } from './canvas'
+import type { MarkBubble, MarkCell, MarkLine, MarkRect, MarkSegment, MarkShape, StudyMarks } from '../studies/types'
+import { fontSize, px, scaleFont, withAlpha, type Ctx } from './canvas'
 import { footprintGroup, footprintTick } from './footprint'
 import type { Frame } from './frame'
 import { labelsShown } from './label-collapse'
@@ -56,12 +56,28 @@ export function drawMarks(ctx: Ctx, frame: Frame, list: readonly StudyMarks[], e
 
   // 同一根同一边已经排出去多远（CSS 像素）。
   const stacks = new Map<string, number>()
+  const captions: { left: number; right: number; top: number; bottom: number; text: string }[] = []
   for (const marks of list) {
     for (const rect of marks.rects ?? []) {
-      if (rect.below) continue
+      if (rect.below && !rect.textTop) continue
       const end = rect.to ?? Infinity
       if (rect.from > extent.to + 1 || end < extent.from - 1) continue
-      drawRect(ctx, frame, rect)
+      if (!rect.below) drawRect(ctx, frame, rect)
+      if (rect.textTop && rect.text) {
+        const text = (rect.textId && frame.options.localization.labels?.(rect.textId)) || rect.text
+        ctx.font = scaleFont(frame.options.font, dpr)
+        const w = Math.ceil(ctx.measureText(text).width) + 2 * RECT_TEXT_INSET * dpr
+        const h = px(fontSize(frame.options.font) + 4, dpr)
+        const start = px(time.xOf(rect.from) - time.barSpacing / 2, dpr)
+        const stop = rect.to === null ? px(paneWidth, dpr) : px(time.xOf(rect.to) + time.barSpacing / 2, dpr)
+        const left = Math.min(
+          px(paneWidth, dpr) - w,
+          Math.max(0, rect.textAlign === 'left' ? start : (start + stop - w) / 2),
+        )
+        const top = Math.round(Math.min(y(rect.top), y(rect.bottom))) - h
+        if (stop > 0 && start < paneWidth * dpr && top >= 0 && top < frame.layout.paneHeight * dpr)
+          captions.push({ left, top, right: left + w, bottom: top + h, text })
+      }
     }
     for (const shape of marks.shapes ?? []) if (visible(shape.index)) drawShape(ctx, frame, shape, stacks)
     for (const box of marks.boxes ?? []) {
@@ -161,7 +177,22 @@ export function drawMarks(ctx: Ctx, frame: Frame, list: readonly StudyMarks[], e
       ctx.textBaseline = 'bottom'
       ctx.fillText(text, px(paneWidth - EDGE_TEXT_INSET - (edge.textOffset ?? 0), dpr), top - Math.round(dpr))
     }
-    const bubbles = (marks.bubbles ?? []).filter((bubble) => visible(bubble.index))
+    const shownBubbles = (marks.bubbles ?? []).filter((bubble) => visible(bubble.index))
+    const bubbles = footprint ? shownBubbles.filter((bubble) => !bubble.row) : shownBubbles
+    if (footprint)
+      for (const bubble of shownBubbles) {
+        if (!bubble.row) continue
+        const box = rowBox(frame, bubble.index, bubble.row)
+        const line = Math.max(1, Math.round(2 * dpr))
+        ctx.strokeStyle = bubble.color
+        ctx.lineWidth = line
+        ctx.strokeRect(
+          Math.round(box.left * dpr) + line / 2,
+          Math.round(box.top * dpr) + line / 2,
+          Math.max(line, Math.round((box.right - box.left) * dpr) - line),
+          Math.max(line, Math.round((box.bottom - box.top) * dpr) - line),
+        )
+      }
     if (bubbles.length > 0) {
       setBubbleStyle(ctx, frame)
       // 大的先画，小的叠在上面。先画完所有的圆，再统一写字（#1132）：边画圆边写字时，后画的圆会盖住前面气泡里的数字。
@@ -216,6 +247,30 @@ export function drawMarks(ctx: Ctx, frame: Frame, list: readonly StudyMarks[], e
       }
     }
   }
+  if (captions.length) {
+    const shown = labelsShown(captions)
+    const background = withAlpha(frame.options.colors.background, 0.86)
+    ctx.font = scaleFont(frame.options.font, dpr)
+    ctx.textAlign = 'left'
+    ctx.textBaseline = 'middle'
+    captions.forEach(({ left, top, right, bottom, text }, index) => {
+      if (!shown[index]) return
+      ctx.fillStyle = background
+      ctx.fillRect(left, top, right - left, bottom - top)
+      ctx.fillStyle = frame.options.colors.text
+      ctx.fillText(text, left + RECT_TEXT_INSET * dpr, (top + bottom) / 2)
+    })
+  }
+}
+
+/** 足迹里一格价位的框（CSS 像素，窗格内）：宽跟足迹的格子一样，高至少 4px。 */
+function rowBox(frame: Frame, index: number, row: NonNullable<MarkBubble['row']>): ShapePlacement['box'] {
+  const cx = frame.time.xOf(index)
+  const half = Math.max(1, frame.time.barSpacing - FOOTPRINT_GAP) / 2
+  const [a, b] = [frame.price.yOf(row.low), frame.price.yOf(row.high)]
+  const middle = (a + b) / 2
+  const reach = Math.max(2, Math.abs(a - b) / 2)
+  return { left: cx - half, right: cx + half, top: middle - reach, bottom: middle + reach }
 }
 
 function drawRect(ctx: Ctx, frame: Frame, rect: MarkRect) {
@@ -243,7 +298,7 @@ function drawRect(ctx: Ctx, frame: Frame, rect: MarkRect) {
     ctx.strokeRect(left + inset, top + inset, Math.max(0, width - line), Math.max(0, height - line))
     ctx.setLineDash([])
   }
-  if (!rect.text) return
+  if (!rect.text || rect.textTop) return
   const align = rect.textAlign ?? 'center'
   const inset = RECT_TEXT_INSET * dpr
   const size = fitText(ctx, frame.options.font, rect.text, width - inset * 2, height, dpr)
@@ -390,6 +445,56 @@ export function shapeBoxes<K>(
       if (!placed) continue
       stacks.set(placed.key, placed.stack)
       out.push({ owner, shape, box: placed.box })
+    }
+  return out
+}
+
+/** 这一帧里每个可见的、给了 id 的气泡的外框（CSS 像素，窗格内），大的在前、小的在后（跟画的先后一样）；owner 同 shapeBoxes。 */
+export function bubbleBoxes<K>(
+  frame: Frame,
+  owners: readonly { owner: K; marks: StudyMarks }[],
+  extent: { from: number; to: number },
+): { owner: K; bubble: MarkBubble; box: ShapePlacement['box'] }[] {
+  const footprint =
+    frame.options.seriesType === 'footprint' && frame.time.barSpacing >= frame.options.footprint.candleWidth
+  return owners.flatMap(({ owner, marks }) =>
+    (marks.bubbles ?? [])
+      .filter((item) => item.id !== undefined && item.index >= extent.from - 1 && item.index <= extent.to + 1)
+      .sort((a, b) => b.size - a.size)
+      .map((bubble) => {
+        if (footprint && bubble.row) return { owner, bubble, box: rowBox(frame, bubble.index, bubble.row) }
+        const half = bubble.size / 2
+        const cx = frame.time.xOf(bubble.index) + (bubble.shift ?? 0) * half
+        const cy = frame.price.yOf(bubble.price)
+        return { owner, bubble, box: { left: cx - half, right: cx + half, top: cy - half, bottom: cy + half } }
+      }),
+  )
+}
+
+/** 水平线的命中带上下各几 CSS 像素。 */
+const LINE_HIT_SLOP = 3
+
+/**
+ * 这一帧里每条可见的、给了 id 的水平线的命中带（CSS 像素，窗格内）：从起点那根的中线到终点那根的中线（没有终点到图的右边），
+ * 竖向是线所在的价上下各 LINE_HIT_SLOP。owner 同 shapeBoxes；价在视口外（量出来不在窗格里）的不算。
+ */
+export function lineBoxes<K>(
+  frame: Frame,
+  owners: readonly { owner: K; marks: StudyMarks }[],
+  extent: { from: number; to: number },
+  height: number,
+): { owner: K; line: MarkLine; box: ShapePlacement['box'] }[] {
+  const out: { owner: K; line: MarkLine; box: ShapePlacement['box'] }[] = []
+  for (const { owner, marks } of owners)
+    for (const line of marks.lines ?? []) {
+      if (line.id === undefined) continue
+      const end = line.to ?? Infinity
+      if (line.from > extent.to + 1 || end < extent.from - 1) continue
+      const y = frame.price.yOf(line.price)
+      if (!Number.isFinite(y) || y < -LINE_HIT_SLOP || y > height + LINE_HIT_SLOP) continue
+      const left = Math.max(0, frame.time.xOf(line.from))
+      const right = line.to === null ? frame.layout.paneWidth : frame.time.xOf(line.to)
+      out.push({ owner, line, box: { left, right, top: y - LINE_HIT_SLOP, bottom: y + LINE_HIT_SLOP } })
     }
   return out
 }

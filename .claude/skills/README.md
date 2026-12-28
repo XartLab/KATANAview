@@ -29,6 +29,18 @@
 `separate-before-serializing-shared-state`、`show-me-your-work`。其中 `arena` 带着只为链接完整：2026-10-24 在 k-atana #255（k-atana PR #511）实测，
 arena 比单 agent 多花约 2.5 倍 token，换来的改进 `interrogate` 也抓到了；我们的票设计已定死，钱花在审查上。审查仍然用 `interrogate`。
 
+## 界面技能（2026-12-02，#2524）
+
+Emil Kowalski 的界面技能（emilkowalski/skills，MIT，Copyright (c) 2026 Emil Kowalski，提交 `cdc447a`，说明页 aiforui.dev/skills），许可证全文
+[LICENSE-emilkowalski-skills.txt](LICENSE-emilkowalski-skills.txt)。从 XartLab/KatanaUI 的 `.claude/skills/` 原样复制（KatanaUI#279），不经 Agentskills。
+这是「怎么把界面做对」的手艺，不是流程框架：不新增文档体系；`learn-taste` 原文要写的 `DESIGN.md` 我们不写，见 `AGENTS.md`「界面技能」。
+
+收了 16 个：`emil-design-eng`、`prototype`、`animate`、`choreograph`、`break-ui`、`review-animations`、`learn-taste`、`animation-performance`、
+`animation-vocabulary`、`remove-animations`、`improve-animations`、`find-animation-opportunities`、`pick-ui-library`、`ask-emil`、`gestures`、`apple-design`。
+没收：`animate-expo`、`write-swift`、`mobile-native`、`ask-sonner`（没有 Expo / Swift / 手机端，也没用 Sonner）。
+其中 `prototype`、`review-animations`、`learn-taste`、`pick-ui-library`、`ask-emil` 在上游标了不自动触发，要照 `AGENTS.md` 的表主动读文件。
+更新：先更新 KatanaUI 那份，再整目录覆盖过来，改这里的提交号。
+
 ## 本仓库自己写的
 
 | 技能 | 什么时候用 |

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Two more A-share tools: Quotes and Fear & greed.** Quotes is one whole-market table you can sort by change, turnover, turnover rate, volume ratio or market cap and narrow to one exchange. Fear & greed reads the existing sentiment score as a 0 to 100 gauge with its level and six dimensions; it is rule-scored and not calibrated on history. The Sentiment board now shows it instead of a placeholder."
+time: 2026-11-30T15:30:00Z

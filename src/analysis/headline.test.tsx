@@ -10,10 +10,11 @@ import { activateLocale, i18n } from '../i18n/i18n'
 import { renderProblem } from '../i18n/problem'
 import { setDisplayZone } from '../time/current'
 import { unavailable } from './format'
-import { headlineSegments } from './headline'
+import { headlineSegments, sentenceReasons } from './headline'
 import { checkDefinition } from './definition'
 import { CATALOG_ID, createKatanaCatalog } from './katana-catalog'
 import { HeadlineView } from './views/HeadlineView'
+import { SegmentsView } from './views/SegmentsView'
 const shown = (problem: Parameters<typeof renderProblem>[0]) => renderProblem(problem, i18n)
 
 const env = { source: () => null, link: () => {}, dataset: () => null }
@@ -54,17 +55,51 @@ describe('结论句：把算出来的数填进句式', () => {
     ])
   })
 
-  it('值没到写「—」，取不到写原因，不上色', () => {
+  it('缺值的「—」不上色：指定的语气色（accent、up、down）只给有值的数（第 98 轮：「情绪」没值时「—」是橙色）', () => {
+    const segments = headlineSegments([
+      { value: null, format: 'number', tone: 'accent' },
+      { value: undefined, format: 'number', tone: 'up' },
+      { value: Number.NaN, format: 'percent', tone: 'down' },
+      { value: null, format: 'text', tone: 'accent' },
+      { value: '', format: 'text', tone: 'accent' },
+      { value: 57, format: 'number', digits: 0, tone: 'accent' },
+    ])
+    expect(segments.map((segment) => [segment.text, segment.tone])).toEqual([
+      ['—', undefined],
+      ['—', undefined],
+      ['—', undefined],
+      ['—', undefined],
+      ['—', undefined],
+      ['57', 'accent'],
+    ])
+  })
+
+  it('值没到写「—」；取不到也写「—」、不上色，原因带在片段上，整句只写一次（#2863）', () => {
     const segments = headlineSegments([
       { value: undefined, format: 'percent', tone: 'auto' },
       { value: undefined, format: 'text' },
       { value: unavailable('没有连接提供 A.SIM 的行情'), format: 'percent', tone: 'auto' },
+      { value: unavailable('没有连接提供 A.SIM 的行情'), format: 'price' },
     ])
     expect(segments).toEqual([
       { text: '—', value: true, tone: undefined },
       { text: '—', value: true, tone: undefined },
-      { text: '没有连接提供 A.SIM 的行情', value: true, unavailable: true },
+      { text: '—', value: true, unavailable: true, reason: '没有连接提供 A.SIM 的行情' },
+      { text: '—', value: true, unavailable: true, reason: '没有连接提供 A.SIM 的行情' },
     ])
+    expect(sentenceReasons(segments)).toEqual(['没有连接提供 A.SIM 的行情'])
+    const html = renderToStaticMarkup(<HeadlineView segments={segments} />)
+    // 数用户看得到的字（原因那一行的 title 是全文，给悬停看，不算）。
+    expect(html.replace(/<[^>]*>/g, '').match(/没有连接提供 A.SIM 的行情/g)).toHaveLength(1)
+    expect(html).toContain('kc-an-headline-reason')
+    // 稿件句子（SegmentsView）同样：句末写一次，行内。
+    const sentence = renderToStaticMarkup(
+      <p>
+        <SegmentsView segments={segments} />
+      </p>,
+    )
+    expect(sentence.match(/没有连接提供 A.SIM 的行情/g)).toHaveLength(1)
+    expect(sentence).toContain('kc-an-headline-reason is-inline')
   })
 
   it('渲染：数用读数的样式，涨跌用语义色的类', () => {
@@ -113,14 +148,14 @@ describe('结论句里停住的值', () => {
 describe('结论句经 A2UI 求值', () => {
   it('parts 里的函数调用被解析成值，跟着数据模型变', () => {
     const processor = new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
-      version: 'v1.0',
+      version: '1.0',
     })
     const components = [{ id: 'root', component: 'Headline', parts: ['x'] }]
     processor.processMessages([
-      { version: 'v1.0', createSurface: { surfaceId: 's', catalogId: CATALOG_ID, components, dataModel: { n: 3 } } },
+      { version: '1.0', createSurface: { surfaceId: 's', catalogId: CATALOG_ID, components, dataModel: { n: 3 } } },
     ])
     const context = new DataContext(processor.model.surfacesMap.get('s')!, '/')
-    const parts = ['共 ', { value: { path: '/n' }, format: 'number', digits: 0 }, ' 个']
+    const parts = ['共 ', { value: { '@path': '/n' }, format: 'number', digits: 0 }, ' 个']
     const subscription = context.subscribeDynamicValue<unknown[]>(parts, () => {})
     expect(headlineSegments(subscription.value).map((segment) => segment.text)).toEqual(['共 ', '3', ' 个'])
     subscription.unsubscribe()
@@ -132,7 +167,7 @@ describe('结论句的校验', () => {
     const result = checkDefinition({ title: 't', components: [{ id: 'root', component: 'Headline', parts }] })
     return result.ok ? result : { ok: false as const, problems: result.problems.map(shown) }
   }
-  const call = { call: 'quote', args: { symbol: 'A.SIM', field: 'last' } }
+  const call = { '@call': 'quote', args: { symbol: 'A.SIM', field: 'last' } }
 
   it('文字加平台函数给的值放行', () => {
     expect(headline(['最新 ', { value: call, format: 'price' }]).ok).toBe(true)
@@ -141,15 +176,15 @@ describe('结论句的校验', () => {
   it('写死的数、绑到数据模型、写错的格式与键都被挡，带路径', () => {
     const check = headline([
       { value: 5, format: 'percent' },
-      { value: { path: '/x' } },
+      { value: { '@path': '/x' } },
       { value: call, format: 'big', color: 'red' },
     ])
     expect(check.ok).toBe(false)
     if (!check.ok) {
       expect(check.problems).toEqual([
-        '/components/0/parts/0/value：要来自平台函数（{ "call": … }），不能写死或绑到数据模型',
-        '/components/0/parts/1/value：要来自平台函数（{ "call": … }），不能写死或绑到数据模型',
-        '/components/0/parts/2/format：可用 percent、price、number、compact、text',
+        '/components/0/parts/0/value：要来自平台函数（{ "@call": … }），不能写死或绑到数据模型',
+        '/components/0/parts/1/value：要来自平台函数（{ "@call": … }），不能写死或绑到数据模型',
+        '/components/0/parts/2/format：可用 percent、price、number、compact、cnAmount、text',
         '/components/0/parts/2/color：没有这个键，可用 value、format、tone、digits、signed',
       ])
     }

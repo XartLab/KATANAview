@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { splitPair } from '../at.ts'
 import type { PositionRow } from '../derive.ts'
-import { exitLegOf } from '../legs.ts'
+import { bracketEntryOf, exitLegOf } from '../legs.ts'
 import { qtyPlaces, tickPlaces } from '../format.ts'
 import { canon, dec, ZERO, type Dec } from '../num.ts'
 import { pnlCurrency, type Leg } from '../pairing.ts'
 import type { Account, AccountSource, InstrumentSpec, Money, Order } from '../types.ts'
-import { lastPriceOf, positionPnlAt, type OwnQuote, type Prices } from './money.ts'
+import { lastPriceOf, type OwnQuote, type Prices, valuePosition, type ValuationOf } from './money.ts'
+import type { SellableBreakdown } from '../sellable.ts'
 
 // 叶行（#338 起从 panels/positions 下沉到这一层，行为没改）：从台账的持仓、在途委托、行情算出叶行（一个账户的一个品种）。
 // 仓位簿面板按五种视角把它聚合成分组行；风险引擎（src/risk）用同一份叶行算敞口与集中度，Gateway 也在这一层之上。
@@ -49,12 +51,18 @@ export type BookLeaf = {
   instrument: string
   /** 记账的腿：净持仓账户是 net，对冲账户多头、空头各一行。 */
   leg: Leg
+  /** OKX 的永续：全仓还是逐仓，各一行。 */
+  mode?: 'cross' | 'isolated'
   /** 有仓位（数量不是 0）。只有在途委托、还没成交的品种也有一行，held 是 false。 */
   held: boolean
   /** 有符号数量：多头正、空头负。 */
   qty: string
-  /** 可卖量；没有交收规则时等于数量。 */
+  /** T+1 下能卖的量（还没扣挂单）；没有交收规则时等于数量。挂卖另在在途里，再平衡台按「可卖 + 在途卖单」算能卖多少。 */
   avail: string
+  /** 今天买入、T+1 锁住的量；没有交收规则是 '0'。 */
+  t1Locked: string
+  /** 挂着的卖单占用的可卖量；没有交收规则是 '0'。 */
+  reserved: string
   /** 在途：已被接受、还没成交的委托的净数量（买正卖负），不含出场单。 */
   inflight: string
   flightOrders: number
@@ -67,6 +75,10 @@ export type BookLeaf = {
   /** 盈亏、市值的币种。 */
   currency: string
   openPnl: string | null
+  /** 浮动盈亏、市值按哪个价算：有快照的账户是标记价，别的跟 last 一样。 */
+  mark: string | null
+  /** 那个价停在哪一刻；还在走是 null。 */
+  stoppedAt: number | null
   /** 市值（有符号，数量 × 价 × 合约乘数；币本位合约是基础币）；没有行情是 null。 */
   mv: string | null
   /** 期货、永续、反向合约的市值是名义值。 */
@@ -119,6 +131,19 @@ export function exitPricesOf(
     if (!LIVE_STATES.includes(order.state)) continue
     const exit = exitLegOf(order)
     if (!exit) continue
+    // 未成交挂单的预设止盈止损只归入场单，不能拿来填当前仓位的保护框。
+    const parent = bracketEntryOf(order)
+    if (
+      parent &&
+      orders.some(
+        (row) =>
+          row.id === parent &&
+          row.accountId === accountId &&
+          LIVE_STATES.includes(row.state) &&
+          dec(row.filledQty).isZero(),
+      )
+    )
+      continue
     const price = exit.leg === 'takeProfit' ? (order.price ?? order.stopPrice) : (order.stopPrice ?? order.price)
     const score = exit.protection ? 1 : 0
     if (price === null || score <= rank[exit.leg]) continue
@@ -137,15 +162,32 @@ export type BookInput = {
   prices: Prices
   /** 账户自己的行情（回放账户只能用回放到的价，不用 prices 里的实时价，#336）；没给就都用 prices。 */
   ownQuote?: OwnQuote
+  /** 服务算好的价与浮动盈亏；给了就照写，不按最新价算（现价那一列仍是最新价）。 */
+  valuation?: ValuationOf
   /** 品种目录里的资产类别 id；查不到是 null（归「其他」）。 */
   classOf: (instrument: string) => string | null
   /** 哪条策略开的仓；台账现在不记，没给就都归「未归属」。 */
   strategyOf?: (accountId: string, instrument: string) => string | null
-  /** 可卖量（十进制字符串）；品种没有交收规则返回 null，可卖就等于持仓（决策记录 0019：规则跟着品种走，这里不认市场）。 */
-  sellable?: (position: { accountId: string; instrument: string; qty: string }) => string | null
+  /**
+   * 可卖分解（sellable.ts 的 sellableBreakdown，下单校验读同一个函数）；品种没有交收规则返回 null，可卖就等于持仓
+   * （决策记录 0019：规则跟着品种走，这里不认市场）。
+   */
+  sellable?: (position: {
+    accountId: string
+    instrument: string
+    qty: string
+  }) => Pick<SellableBreakdown, 'available' | 't1Locked' | 'reserved'> | null
   /** 品种目录里的价格精度；查不到是 null，改取台账里最小价位的小数位。 */
   pricePlaces?: (instrument: string) => number | null
 }
+
+const sellableFields = (
+  breakdown: Pick<SellableBreakdown, 'available' | 't1Locked' | 'reserved'> | null,
+  qty: string,
+): Pick<BookLeaf, 'avail' | 't1Locked' | 'reserved'> =>
+  breakdown
+    ? { avail: breakdown.available, t1Locked: breakdown.t1Locked, reserved: breakdown.reserved }
+    : { avail: qty, t1Locked: '0', reserved: '0' }
 
 /** 市值（有符号）：数量 × 价 × 合约乘数；反向合约是基础币；价为 0 的反向合约算不出。再平衡台（#337）用它算 Projected 的市值。 */
 export function marketValue(qty: Dec, last: string, spec: InstrumentSpec): string | null {
@@ -210,20 +252,24 @@ export function bookLeaves(input: BookInput): BookLeaf[] {
     const head = base(
       position.accountId,
       position.instrument,
-      `${position.accountId}\u0000${position.instrument}\u0000${position.leg}`,
+      `${position.accountId}\u0000${position.instrument}\u0000${position.leg}${position.mode ? `\u0000${position.mode}` : ''}`,
       position.leg,
     )
     if (!head) continue
     const { spec, common } = head
-    const pnl = positionPnlAt(position, spec, common.last)
+    const known = input.valuation?.(position.accountId, position.instrument)
+    const { mark, unrealized: pnl } = valuePosition(position, spec, known, common.last)
     leaves.push({
       ...common,
+      ...(position.mode ? { mode: position.mode } : {}),
       held: true,
       qty: position.qty,
-      avail: input.sellable?.(position) ?? position.qty,
+      ...sellableFields(input.sellable?.(position) ?? null, position.qty),
       avgPrice: position.avgPrice,
       openPnl: pnl?.amount ?? null,
-      mv: spec && common.last !== null ? marketValue(dec(position.qty), common.last, spec) : null,
+      mark,
+      stoppedAt: known?.priceStoppedAt ?? null,
+      mv: spec && mark !== null ? marketValue(dec(position.qty), mark, spec) : null,
       weight: null,
       closedPnl: position.realizedPnl,
       fees: position.fees,
@@ -233,7 +279,7 @@ export function bookLeaves(input: BookInput): BookLeaf[] {
   // 只有在途委托、还没有仓位的品种也要看得见：那是已接受的 Plan
   for (const [key] of flight) {
     if (flightTaken.has(key)) continue
-    const [accountId, instrument] = key.split('\u0000')
+    const [accountId, instrument] = splitPair(key)
     const head = base(accountId, instrument, `${key}\u0000flight`, 'net')
     if (!head) continue
     leaves.push({
@@ -241,8 +287,12 @@ export function bookLeaves(input: BookInput): BookLeaf[] {
       held: false,
       qty: '0',
       avail: '0',
+      t1Locked: '0',
+      reserved: '0',
       avgPrice: null,
       openPnl: null,
+      mark: null,
+      stoppedAt: null,
       mv: null,
       weight: null,
       closedPnl: [],

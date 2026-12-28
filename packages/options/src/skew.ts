@@ -22,12 +22,13 @@ export function volAtDelta(points: readonly DeltaPoint[], target: number): Resul
     .filter((p) => Number.isFinite(p.delta) && Number.isFinite(p.vol))
     .sort((a, b) => a.delta - b.delta)
   for (let i = 0; i + 1 < sorted.length; i++) {
-    const [low, high] = [sorted[i], sorted[i + 1]]
+    const [low, high] = [sorted[i]!, sorted[i + 1]!]
     if (target < low.delta || target > high.delta) continue
     if (high.delta === low.delta) return { ok: true, value: low.vol }
     return finiteResult(low.vol + ((high.vol - low.vol) * (target - low.delta)) / (high.delta - low.delta))
   }
-  if (sorted.length === 1 && sorted[0].delta === target) return { ok: true, value: sorted[0].vol }
+  const [only] = sorted
+  if (sorted.length === 1 && only!.delta === target) return { ok: true, value: only!.vol }
   return { ok: false, reason: 'out-of-range' }
 }
 

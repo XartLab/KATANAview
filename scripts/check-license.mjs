@@ -24,7 +24,10 @@ export const GPL_ID = 'GPL-3.0-only'
 // MIT 的包不许依赖 AGPL 的包：.dependency-cruiser.cjs 的 ui-standalone 守着。
 // pine-wasm 整个是搬来的 GPL-3.0-only 代码（degenview 的 Pine 引擎，#2151）：GPL-3.0 第 13 条允许与 AGPL-3.0 合并使用，包自己按 GPL-3.0-only 写；
 // 它的 LICENSE 是上游的全文，这里不比对内容（只查有没有、开头是不是 GPL 第 3 版）。
-export const PACKAGE_LICENSES = { ui: MIT_ID, 'widget-sdk': MIT_ID, 'pine-wasm': GPL_ID }
+// volume-field 是我们自己的 Rust 库 katana-volume-field（XartLab，MIT）的快照与加载器（#2819），整包 MIT；
+// LICENSE 照 pine-wasm 的先例放上游的原文，要跟包里的上游快照 upstream/LICENSE 逐字节相同（UPSTREAM_LICENSES）。
+export const PACKAGE_LICENSES = { ui: MIT_ID, 'widget-sdk': MIT_ID, 'pine-wasm': GPL_ID, 'volume-field': MIT_ID }
+const UPSTREAM_LICENSES = { 'volume-field': 'upstream/LICENSE' }
 const MIT_TEXT = `MIT License
 
 Copyright (c) 2026 Curry
@@ -56,6 +59,10 @@ const SKILL_COPIES = '.claude/skills/'
 // 锦鲤池的上游没有许可证文件，用户 2026-10-27 定「注明出处直接用」：标识是自定义的 LicenseRef-，
 // 目录里放的不是许可证全文而是授权说明（authorization.md）。脚本只按目录认标识，对目录里放什么没有要求。
 export const VENDORED = [
+  // 账户白板的画布与批注来自 design-pipeline，示例来自 KatanaUI，原许可证见同目录 LICENSE、LICENSE-katanaui。
+  ['design/account-board/annotate.js', MIT_ID],
+  ['design/account-board/canvas.js', MIT_ID],
+  ['design/account-board/gallery/', MIT_ID],
   ['packages/chart/src/studies/pine/vendor/', 'MIT'],
   ['src/ui/koi-pond/vendor/', 'LicenseRef-KoiPond-Attribution'],
   ['factory/', 'GPL-3.0-only'],
@@ -172,7 +179,12 @@ export function check(root = '.') {
     manifests.push([join(dir, 'package.json'), expected])
     const license = join(dir, 'LICENSE')
     if (!existsSync(license)) problems.push(`${shown(license)}：缺 LICENSE`)
-    else if (expected === MIT_ID) {
+    else if (expected === MIT_ID && UPSTREAM_LICENSES[entry.name]) {
+      const source = join(dir, UPSTREAM_LICENSES[entry.name])
+      const text = readFileSync(license, 'utf8')
+      if (!text.startsWith('MIT License') || !existsSync(source) || readFileSync(source, 'utf8') !== text)
+        problems.push(`${shown(license)}：要是上游的 MIT 原文，跟 ${UPSTREAM_LICENSES[entry.name]} 逐字节相同`)
+    } else if (expected === MIT_ID) {
       if (readFileSync(license, 'utf8') !== MIT_TEXT)
         problems.push(`${shown(license)}：不是 MIT 全文（见 scripts/check-license.mjs 的 MIT_TEXT）`)
     } else if (expected === GPL_ID) {

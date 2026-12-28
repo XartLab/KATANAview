@@ -33,6 +33,16 @@ describe('分析组件里数字的写法', () => {
   })
 })
 
+describe('A 股金额的万亿档', () => {
+  it('1e12 起写万亿，两位小数；以下仍是亿', () => {
+    expect(formatValue(1.1e12, 'cnAmount').text).toBe('1.10万亿')
+    expect(formatValue(1e12, 'cnAmount').text).toBe('1.00万亿')
+    expect(formatValue(9.99e11, 'cnAmount').text).toBe('9,990.00亿')
+    expect(formatValue(-1.25e12, 'cnAmount').text).toBe('−1.25万亿')
+    expect(formatValue(1.1e12, 'compact', { cn: true, signed: true }).text).toBe('+1.10万亿')
+  })
+})
+
 describe('时刻按哪个时区写', () => {
   // 北京时间 2026-09-30 09:30:15（01:30:15 UTC）：A 股首封的钟点。测试进程的时区是 UTC，「本地」就是 UTC。
   const sealed = Date.parse('2026-09-30T09:30:15+08:00')

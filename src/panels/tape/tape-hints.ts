@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import type { QuantityUnits } from '@katana-ui/react/quant/format'
-import { restingHeader, sameUnitHint, unitName, volumeHeader, type UnitSymbols } from '../kit/volume-unit'
+import { restingHeader, sameUnitHint, unitName, volumeHeader, type UnitSymbols } from '../kit/market/volume-unit'
 import type { TapeColumnId } from './tape-draw'
 
 // 智能磁带的列头提示（鼠标停在列头上看）：量纲、方向与钉在最上面的买一卖一两行怎么写，免得把挂单量当成交量读。

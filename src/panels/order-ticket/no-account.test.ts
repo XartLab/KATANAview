@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
-import { tradeEntry, tradeEntryText } from './no-account'
+import { tradeEntry } from './no-account'
 
 beforeAll(() => activateLocale('zh-CN'))
 
@@ -21,14 +21,12 @@ describe('下单面板空态：「连接交易账户」走不走得通（#1667�
     expect(entry.open).toBe(false)
     expect(entry.open ? '' : entry.reason).toContain('没有装配可下单的账户')
   })
-  it('有模拟盘场所：开着，写它解锁什么（开模拟盘账户、不用真钱）', () => {
+  it('有模拟盘场所：开着', () => {
     const entry = tradeEntry(true, [{ source: 'replay' }, { source: 'paper' }])
     expect(entry).toEqual({ open: true, paper: true, exchange: false })
-    expect(tradeEntryText(entry as Extract<typeof entry, { open: true }>)).toContain('模拟盘账户')
   })
-  it('有交易所场所：开着，写连接交易所的模拟盘账户', () => {
+  it('有交易所场所：开着', () => {
     const entry = tradeEntry(true, [{ source: 'replay' }, { source: 'okx' }])
     expect(entry).toEqual({ open: true, paper: false, exchange: true })
-    expect(tradeEntryText(entry as Extract<typeof entry, { open: true }>)).toContain('交易所的模拟盘账户')
   })
 })

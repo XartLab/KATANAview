@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Panes no longer have frames or gaps.** Each pane used to be drawn as a bordered, rounded card with an 8-pixel gap to its neighbours and orange corner marks on the focused one. Panes now sit edge to edge, separated by a single line you can still drag (or adjust with the arrow keys) to resize. The focused pane is the one whose selected tab has the orange line; selected tabs in other panes show a neutral line."
+time: 2026-12-02T10:38:00+08:00

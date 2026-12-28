@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { canon, D, dec, parseDec, ZERO, type Dec } from '../num.ts'
 import type { AccountSnapshot, Cashflow } from '../types.ts'
+import { at } from '../at.ts'
 
 // 收益表现（#1191，规格 #640「实现决定」第 4、5 条）：一个账户的时间加权收益（TWR），扣掉出入金。纯函数，不依赖 DOM 和 Node。
 // 算法照 Wealthfolio（AGPL-3.0，https://github.com/afadil/wealthfolio，commit 7e99c7e8b2dd85ffcbe351aedc69a4218b43d1a2，
@@ -90,7 +91,7 @@ export function accountPerformance(input: PerformanceInput): PerformanceResult {
       points.push({ time: snapshot.time, equity: canon(equity), twr: '0' })
       return
     }
-    const prev = snapshots[index - 1]
+    const prev = at(snapshots, index - 1)
     if (snapshot.time - prev.snapshot.time > PERFORMANCE_GAP_MS)
       gaps.push({ from: prev.snapshot.time, to: snapshot.time })
     const inPeriod = flows.filter((flow) => flow.time > prev.snapshot.time && flow.time <= snapshot.time)
@@ -117,7 +118,9 @@ export function accountPerformance(input: PerformanceInput): PerformanceResult {
   else if (!started) reasons.add('noChain')
   const twr = reasons.size === 0 ? factor.minus(1) : null
   const span =
-    snapshots.length < 2 ? 0 : (snapshots[snapshots.length - 1].snapshot.time - snapshots[0].snapshot.time) / DAY_MS
+    snapshots.length < 2
+      ? 0
+      : (at(snapshots, snapshots.length - 1).snapshot.time - at(snapshots, 0).snapshot.time) / DAY_MS
   const annualizedReason = twr === null ? 'noReturn' : span < YEAR_DAYS ? 'underOneYear' : null
   return {
     points,
@@ -143,7 +146,7 @@ function annualize(total: Dec, days: number): string {
 
 /** 最大回撤：净值曲线（1 起步）上任一点比它之前的最高点回落的最大比例。 */
 function maxDrawdown(growth: readonly Dec[]): Dec {
-  let peak = growth[0]
+  let peak = at(growth, 0)
   let worst = ZERO
   for (const value of growth) {
     if (value.gt(peak)) peak = value

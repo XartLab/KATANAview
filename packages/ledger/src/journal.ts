@@ -2,7 +2,7 @@
 import { canon, dec, ZERO } from './num.ts'
 import type { MatchRow } from './derive.ts'
 import type { MatchFlag } from './pairing.ts'
-import type { AccountSource, InstrumentSpec, Money } from './types.ts'
+import type { AccountSource, InstrumentSpec, Money, Trade } from './types.ts'
 
 // 交易日志的一行（#238）：一次平仓对一次开仓的一段（配对 Match），加上账户、挂在平仓那笔成交上的备注与剧本、成交额。
 // 照 ATAS X Trading Journal 的 Journal 页（#232 实测）：每笔开平仓一行。FIFO 下一笔平仓吃掉几个开仓批次就是几行，
@@ -34,6 +34,8 @@ export type JournalRow = {
   /** 这一段分摊到的手续费，按币种。 */
   fees: Money[]
   flags: MatchFlag[]
+  /** 这一段是被本机模拟盘强平掉的；不是就没有这一项。 */
+  liquidated?: true
   note: string
   playbookId: string | null
   /** 成交额（数量 × 合约乘数 × 价格，开仓价与平仓价各算一次）与它的币种（品种的计价币）；缺开仓数据的只算平仓那一边。 */
@@ -43,7 +45,7 @@ export type JournalRow = {
 
 export type JournalSource = {
   matches: readonly MatchRow[]
-  tradeOf: (id: string) => { note: string; playbookId: string | null } | undefined
+  tradeOf: (id: string) => Pick<Trade, 'note' | 'playbookId' | 'pricing'> | undefined
   specOf: (instrument: string) => Pick<InstrumentSpec, 'contractSize' | 'quote'> | undefined
   sourceOf: (accountId: string) => AccountSource
   estimatedOf: (accountId: string) => boolean
@@ -84,6 +86,7 @@ export function buildJournalRows(source: JournalSource): JournalRow[] {
       pnlCurrency: match.pnlCurrency,
       fees: match.fees,
       flags: match.flags,
+      ...(trade?.pricing?.basis === 'liquidation' ? { liquidated: true as const } : {}),
       note: trade?.note ?? '',
       playbookId: trade?.playbookId ?? null,
       notional: canon(notional),

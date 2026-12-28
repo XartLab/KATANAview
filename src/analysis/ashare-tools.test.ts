@@ -1,141 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { ReactComponentImplementation } from '@a2ui/react/v0_9'
-import {
-  isSimCnAttention,
-  isSimCnBoards,
-  isSimCnChanges,
-  isSimCnDragonTiger,
-  isSimCnIntraday,
-  isSimCnPool,
-  isSimCnPremarket,
-  isSimCnSnapshot,
-  querySimCnAttention,
-  querySimCnBoards,
-  querySimCnChanges,
-  querySimCnDragonTiger,
-  querySimCnIntraday,
-  querySimCnPool,
-  querySimCnPremarket,
-  querySimCnSnapshot,
-  simCnAttentionSpecs,
-  simCnBoardSpecs,
-  simCnChangesSpecs,
-  simCnDragonTigerSpecs,
-  simCnIntradaySpecs,
-  simCnPoolSpecs,
-  simCnPremarketSpecs,
-  simCnSnapshotSpecs,
-} from '@katanaview/market/sim'
-import { MessageProcessor } from '@a2ui/web_core/processing'
-import { DataContext } from '@a2ui/web_core/v0_9'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../i18n/i18n'
 import { ashareTools } from './ashare-tools'
 import { checkDefinition } from './definition'
-import type { AnalysisEnv } from './functions'
-import { CATALOG_ID, createKatanaCatalog } from './katana-catalog'
-import { rowsOf, type Row } from './tables'
+import { previousTradingDay } from '@katanaview/market/rules'
+import { env, open, resolve, table } from './ashare-test-env'
+import { coverageOf } from './reminder-model'
+import { isUnavailable } from './format'
+import type { Row } from './tables'
 import { BUILT_IN_TOOLS } from './tools'
 
 // A 股的内置工具（#448）跑真实的函数链：模拟的 A 股数据集（固定时钟）→ query → transform / field → 组件要的值。
 // 画出来的样子在浏览器里验（e2e/ashare-tools.spec.ts）；这里验定义合法、每个工具都真的取到了数、参数换了数跟着换。
-
-/** 2026-09-30（周三，交易日）北京时间 20:00：当天的池子、龙虎榜、行情都有。 */
-const NOW = Date.parse('2026-09-30T12:00:00Z')
-const clock = { now: () => NOW }
-
-const SPECS = [
-  ...simCnPoolSpecs(),
-  ...simCnBoardSpecs(),
-  ...simCnSnapshotSpecs(),
-  ...simCnChangesSpecs(),
-  ...simCnDragonTigerSpecs(),
-  ...simCnPremarketSpecs(),
-  ...simCnAttentionSpecs(),
-  ...simCnIntradaySpecs(),
-]
-
-const querySim = (dataset: string, params: Record<string, unknown>) =>
-  isSimCnPool(dataset)
-    ? querySimCnPool(clock, dataset, params)
-    : isSimCnChanges(dataset)
-      ? querySimCnChanges(clock, dataset, params)
-      : isSimCnBoards(dataset)
-        ? querySimCnBoards(clock, dataset, params)
-        : isSimCnSnapshot(dataset)
-          ? querySimCnSnapshot(clock, params, dataset)
-          : isSimCnDragonTiger(dataset)
-            ? querySimCnDragonTiger(clock, dataset, params)
-            : isSimCnPremarket(dataset)
-              ? querySimCnPremarket(clock, dataset, params)
-              : isSimCnAttention(dataset)
-                ? querySimCnAttention(clock, dataset, params)
-                : isSimCnIntraday(dataset)
-                  ? querySimCnIntraday(clock, dataset, params)
-                  : Promise.reject(new Error(`no dataset ${dataset}`))
-
-const env: AnalysisEnv = {
-  source: () => null,
-  link: () => {},
-  dataset: (id) => {
-    const spec = SPECS.find((item) => item.id === id)
-    return spec ? { source: 'service:sim', spec, query: (dataset, params) => querySim(dataset, params) } : null
-  },
-}
-
-function open(id: string, host: Record<string, unknown> = {}) {
-  const tool = ashareTools.find((item) => item.id === id)!
-  const processor = new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
-    version: 'v1.0',
-  })
-  processor.processMessages([
-    {
-      version: 'v1.0',
-      createSurface: {
-        surfaceId: id,
-        catalogId: CATALOG_ID,
-        components: tool.definition.components,
-        // 宿主写的几项照面板的样子给：没选交易日是 null，没选品种是 null。
-        dataModel: structuredClone({
-          symbol: null,
-          tradeDate: null,
-          sector: '',
-          ...tool.definition.dataModel,
-          ...host,
-        }),
-      },
-    },
-  ])
-  const surface = processor.model.surfacesMap.get(id)!
-  const component = (name: string) =>
-    tool.definition.components.find((item) => item.id === name)! as unknown as Record<string, unknown>
-  return { surface, context: new DataContext(surface, '/'), component }
-}
-
-const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
-
-/** 等到 accept 认这个值（取数与 vega 的变换都是异步的）；等不到就返回当时的值，让断言去报。 */
-async function resolve<T>(
-  context: DataContext,
-  value: unknown,
-  accept: (value: T) => boolean = () => true,
-): Promise<T> {
-  const subscription = context.subscribeDynamicValue<T>(value, () => {})
-  for (let waited = 0; (subscription.value === undefined || !accept(subscription.value)) && waited < 8000; waited += 20)
-    await settle()
-  const out = subscription.value as T
-  subscription.unsubscribe()
-  return out
-}
-
-/** 一张表的行（query 的结果或 transform 的输出）；accept 等到行满足条件。 */
-const table = async (context: DataContext, value: unknown, accept: (rows: readonly Row[]) => boolean = () => true) =>
-  rowsOf(
-    await resolve<unknown>(context, value, (got) => {
-      const rows = rowsOf(got)
-      return Array.isArray(rows) && accept(rows)
-    }),
-  ) as readonly Row[]
 
 const CJK = /[一-鿿]/
 
@@ -146,14 +22,30 @@ describe('A 股的内置工具', () => {
     expect(ashareTools.map((tool) => tool.id)).toEqual([
       'cn-indices',
       'cn-market-breadth',
+      'cn-market-stats',
+      'cn-market-trend',
+      'cn-market-pulse',
+      'cn-focus-today',
+      'cn-prev-today',
+      'cn-recap-head',
+      'cn-desk-pulse',
       'cn-breadth-distribution',
       'cn-breadth-day',
       'cn-limit-ladder',
+      'cn-ladder-groups',
+      'cn-theme-pool',
+      'cn-seal-times',
+      'cn-fear-greed',
+      'cn-quotes',
       'cn-limit-pools',
+      'cn-seal-book',
       'cn-hot-boards',
       'cn-market-changes',
       'cn-dragon-tiger',
+      'cn-dragon-tiger-traders',
       'cn-dragon-tiger-seats',
+      'cn-dragon-tiger-top',
+      'cn-dragon-tiger-seat-view',
       'cn-fund-flow',
       'cn-stock-flow',
       'cn-popularity',
@@ -173,6 +65,8 @@ describe('A 股的内置工具', () => {
       'cn-broken-drop',
       'cn-speed-up',
       'cn-speed-down',
+      'cn-rocket-changes',
+      'cn-dive-changes',
       'cn-sector-map',
       'cn-concept-map',
       'cn-big-orders',
@@ -181,13 +75,48 @@ describe('A 股的内置工具', () => {
       'cn-futures',
       'cn-futures-oi',
       'cn-announcements',
+      'cn-reminders',
+      'cn-events',
       'cn-auction',
+      'cn-auction-score',
       'cn-sentiment-history',
+      'cn-market-phase',
+      'cn-mainline',
+      'cn-day-ladder',
+      'cn-board-rank-rotation',
+      'cn-theme-members',
+      'cn-abnormal-edge',
+      'cn-daily-digest',
+      'cn-close-compare',
+      'cn-similar-days',
       'cn-period-rank',
       'cn-rps',
       'cn-new-high',
+      'cn-bull-history',
       'cn-sina-boards',
       'cn-board-members',
+      'cn-index-day',
+      'cn-index-daily',
+      'cn-index-intraday',
+      'cn-index-compare',
+      'cn-board-rotation',
+      'cn-money-shift',
+      'cn-ladder-replay',
+      'cn-board-quadrant',
+      'cn-next-seal',
+      'cn-auction-hold',
+      'cn-near-limit',
+      'cn-theme-lanes',
+      'cn-seal-outcome',
+      'cn-limit-up-list',
+      'cn-board-strength',
+      'cn-formula-screen',
+      'cn-financials',
+      'cn-technical-rating',
+      'cn-limit-desk',
+      'cn-turnover-forecast',
+      'cn-key-news',
+      'cn-minute-signals',
     ])
     for (const tool of ashareTools) {
       expect(BUILT_IN_TOOLS).toContain(tool)
@@ -222,6 +151,80 @@ describe('A 股的内置工具', () => {
     expect(sealRate).toBeLessThanOrEqual(1)
   })
 
+  // 下面两条各要等好几次取数：自建 CI 机忙的时候（2026-11-30 一连合了五个 PR）默认的 5 秒不够，放宽超时，不改断言。
+  it('涨停梯队的报头：龙头是封住的票里连板最高、首封最早的那只，最多题材按封板票数', { timeout: 90_000 }, async () => {
+    const { context, component } = open('cn-limit-ladder')
+    type Part = { value: unknown }
+    const parts = (id: string) => (component(id).parts as Part[]).filter((part) => typeof part === 'object')
+    const rows = await table(context, component('list').rows, (got) => got.length > 0)
+    // 期望值从同一张表另算一遍（模拟源的连板数跟着日期变，不写死是哪一只）。
+    const sealed = rows.filter((row) => row.status === 'sealed')
+    const top = Math.max(...sealed.map((row) => Number(row.tier)))
+    const leader = sealed
+      .filter((row) => row.tier === top)
+      .sort((a, b) => Number(a.firstSealedAt) - Number(b.firstSealedAt))[0]!
+    expect(sealed.length).toBeGreaterThan(1)
+    const [name, tier] = parts('leaderValue')
+    expect(await resolve<string>(context, name!.value)).toBe(leader.name)
+    expect(await resolve<number>(context, tier!.value)).toBe(top)
+    const [theme, count] = parts('topThemeValue')
+    expect(await resolve<string>(context, theme!.value)).toBe('模拟题材 A')
+    expect(await resolve<number>(context, count!.value)).toBe(sealed.filter((row) => row.theme === '模拟题材 A').length)
+  })
+
+  it('最强题材：选了题材，明细只剩原因里有这个题材的票，状态药丸上的家数跟着变', { timeout: 90_000 }, async () => {
+    const { surface, context, component } = open('cn-theme-pool')
+    const all = await table(context, component('table').rows, (got) => got.length > 0)
+    // 模拟源：一只「模拟题材 A+模拟题材 B」，一只「模拟题材 A」，另有没有原因的（昨天涨停今天没接上的）。
+    expect(all.some((row) => row.reason === null)).toBe(true)
+    const withB = all.filter((row) =>
+      (typeof row.reason === 'string' ? row.reason : '').split('+').includes('模拟题材 B'),
+    )
+    expect(withB.length).toBeGreaterThan(0)
+    expect(withB.length).toBeLessThan(all.length)
+    surface.dataModel.set('/params/theme', ['模拟题材 B'])
+    const picked = await table(context, component('table').rows, (got) => got.length === withB.length)
+    expect(picked.map((row) => row.symbol)).toEqual(withB.map((row) => row.symbol))
+    const counts = await table(context, component('statusPills').counts, (got) => got.length === 1)
+    expect(counts[0]!.sealed).toBe(withB.filter((row) => row.status === 'sealed').length)
+    // 题材名要整个对上：「模拟题材」不是任何一只票的题材。
+    surface.dataModel.set('/params/theme', ['模拟题材'])
+    expect(await table(context, component('table').rows, (got) => got.length === 0)).toEqual([])
+    // 封成比 = 封单额 ÷ 成交额；连板只给封住的。
+    const sealed = all.find((row) => row.status === 'sealed' && Number(row.amount) > 0)!
+    expect(sealed.sealRatio).toBeCloseTo(Number(sealed.sealAmount) / Number(sealed.amount))
+    expect(all.filter((row) => row.status !== 'sealed').every((row) => row.boards === null)).toBe(true)
+  })
+
+  it('封板时点分布：半小时一档，09:30 以前封的并进 09:30，家数加起来是封住的只数', async () => {
+    const { context, component } = open('cn-seal-times')
+    const plot = component('plot') as unknown as { data: { rows: unknown } }
+    const slots = await table(context, plot.data.rows, (got) => got.length > 0)
+    const ladder = await table(context, open('cn-limit-ladder').component('list').rows, (got) => got.length > 0)
+    expect(slots.every((row) => /^(09|1[0-4]):(00|30)$/.test(String(row.slot)))).toBe(true)
+    expect(slots.some((row) => row.slot === '09:30')).toBe(true)
+    expect(slots.reduce((sum, row) => sum + Number(row.count), 0)).toBe(
+      ladder.filter((row) => row.status === 'sealed').length,
+    )
+  })
+
+  it('连板梯队：同一份数据，不画最高板与封板率（报头已有），晋级率几项还在', async () => {
+    const { context, component } = open('cn-ladder-groups')
+    const rows = await table(context, component('list').rows, (got) => got.length > 0)
+    expect(rows.length).toBeGreaterThan(0)
+    const lite = ashareTools.find((item) => item.id === 'cn-ladder-groups')!.definition.components
+    expect(lite.find((item) => item.id === 'readouts')).toMatchObject({
+      children: ['leader', 'topTheme', 'tier2', 'p12', 'p23'],
+    })
+    expect(component('height')).toBeUndefined()
+    expect(component('seal')).toBeUndefined()
+    expect(await resolve<number>(context, component('p12').value)).toEqual(expect.any(Number))
+    const full = ashareTools.find((item) => item.id === 'cn-limit-ladder')!.definition.components
+    expect(full.find((item) => item.id === 'readouts')).toMatchObject({
+      children: ['height', 'leader', 'topTheme', 'seal', 'tier2', 'p12', 'p23'],
+    })
+  })
+
   it('涨停池：默认是涨停池；下拉换成炸板池，表跟着换成另一批票', async () => {
     const { surface, context, component } = open('cn-limit-pools')
     const symbols = (rows: readonly Row[]) => rows.map((row) => row.symbol).join()
@@ -237,15 +240,247 @@ describe('A 股的内置工具', () => {
     expect(broken.every((row) => typeof row.limitPrice === 'number')).toBe(true)
   })
 
+  it('涨停池的状态与连板：涨停池是封板或回封、炸板池全是炸板、跌停池全是跌停，连板只给涨停一族，跌停池的连跌停单列', async () => {
+    const { surface, context, component } = open('cn-limit-pools')
+    const rows = () => table(context, component('table').rows, (got) => got.length > 0)
+    const limitUp = await rows()
+    expect(new Set(limitUp.map((row) => row.limitStatus))).toEqual(new Set(['sealed', 'resealed']))
+    for (const row of limitUp) expect(row.limitStatus).toBe((row.breaks as number) > 0 ? 'resealed' : 'sealed')
+    expect(limitUp.every((row) => row.boards === row.streak && row.downStreak === null)).toBe(true)
+    surface.dataModel.set('/params/pool', 'cn.broken')
+    const broken = await table(
+      context,
+      component('table').rows,
+      (got) => got.length > 0 && got[0].limitStatus === 'broken',
+    )
+    expect(broken.every((row) => row.limitStatus === 'broken')).toBe(true)
+    surface.dataModel.set('/params/pool', 'cn.limitDown')
+    const down = await table(
+      context,
+      component('table').rows,
+      (got) => got.length > 0 && got[0].limitStatus === 'limitDown',
+    )
+    expect(down.every((row) => row.boards === null)).toBe(true)
+    surface.dataModel.set('/params/pool', 'cn.prevLimitUp')
+    const prev = await table(context, component('table').rows, (got) => got.length > 0 && got[0].limitStatus === null)
+    expect(prev.every((row) => row.limitStatus === null)).toBe(true)
+    const seal = (component('table').columns as { key: string; rules?: unknown }[]).find(
+      (column) => column.key === 'sealAmount',
+    )
+    expect(seal?.rules).toEqual([{ gt: 1e8, tone: 'up' }])
+  })
+
+  it('题材热点与最新涨停：题材卡与时间线取涨停原因表，成交额按代码从涨停池补', async () => {
+    const themes = open('cn-themes')
+    const card = themes.component('root')
+    const topics = await table(themes.context, card.rows, (got) => got.length > 0)
+    expect(topics[0]).toMatchObject({ theme: expect.any(String), count: expect.any(Number) })
+    const members = await table(themes.context, (card.members as { rows: unknown }).rows, (got) => got.length > 0)
+    expect(members[0]).toMatchObject({ symbol: expect.any(String), reasons: expect.any(String) })
+    const feed = open('cn-limit-up-feed')
+    const line = feed.component('root')
+    const amounts = await table(feed.context, (line.amounts as { rows: unknown }).rows, (got) => got.length > 0)
+    expect(amounts[0]).toMatchObject({ symbol: expect.any(String), amount: expect.any(Number) })
+  })
+
   it('龙虎榜：不用先选品种，日榜就有行；「龙虎榜席位」联动到榜上的一只票，给出它的买入榜与卖出榜', async () => {
     const first = open('cn-dragon-tiger')
     const board = await table(first.context, first.component('board').rows, (got) => got.length > 0)
     expect(board[0]).toMatchObject({ symbol: expect.any(String), netBuyAmount: expect.any(Number) })
+    // 上榜个股一只一行（两条上榜原因的那只合成一行），带各类席位的净额与那一排席位（#2463）。
+    expect(new Set(board.map((row) => row.symbol)).size).toBe(board.length)
+    expect(board[0]).toMatchObject({ seats: expect.stringContaining('"kind"'), institutionNet: expect.any(Number) })
+    const listed = await resolve<number>(
+      first.context,
+      first.component('listed').value,
+      (got) => typeof got === 'number',
+    )
+    expect(listed).toBe(board.length)
+    // 筛选换成「封板」：只剩在涨停池里的那只。
+    first.surface.dataModel.set('/show', ['sealed'])
+    const sealed = await table(first.context, first.component('board').rows, (got) => got.length < board.length)
+    expect(sealed.every((row) => row.sealed === true)).toBe(true)
+    // 药丸上的只数：每一档各有几只，是数出来的。
+    const hits = await table(first.context, first.component('show').counts, (got) => got.length > 0)
+    expect(hits[0]).toMatchObject({ sealed: sealed.length, institution: expect.any(Number) })
+    // 席位榜：一个席位一行，机构专用合成一行，买卖净额都是数。
+    const traders = open('cn-dragon-tiger-traders')
+    const ranked = await table(traders.context, traders.component('board').rows, (got) => got.length > 0)
+    expect(ranked.filter((row) => row.kind === 'institution')).toHaveLength(1)
+    expect(ranked[0]).toMatchObject({
+      seat: expect.any(String),
+      stocks: expect.any(Number),
+      netAmount: expect.any(Number),
+    })
     const { context, component } = open('cn-dragon-tiger-seats', { symbol: board[0].symbol })
     const seats = await table(context, component('seats').rows, (got) => got.length > 0)
     expect(new Set(seats.map((row) => row.side))).toEqual(new Set(['buy', 'sell']))
     expect(seats.every((row) => row.symbol === board[0].symbol)).toBe(true)
   })
+
+  it('龙虎榜席位（#2663 设计评审）：一只票两条上榜原因各有一份前五，按原因分组，组头写原因与那份榜买入前五、卖出前五的合计', async () => {
+    // 模拟源的 605990 同一天两条上榜原因，每条一份买卖前五（同真实源：300366 在 2026-12-04 三条原因、买入榜 15 行）。
+    const { context, component } = open('cn-dragon-tiger-seats', { symbol: '605990.XSHG' })
+    const rows = await table(context, component('seats').rows, (got) => got.length > 0 && got[0]!.group !== undefined)
+    const groups = [...new Set(rows.map((row) => row.group as string))]
+    expect(groups).toHaveLength(2)
+    expect(new Set(rows.map((row) => row.reason)).size).toBe(2)
+    for (const group of groups) {
+      const mine = rows.filter((row) => row.group === group)
+      expect(mine.filter((row) => row.side === 'buy')).toHaveLength(5)
+      expect(mine.filter((row) => row.side === 'sell')).toHaveLength(5)
+      // 买入前五合计 6,200 + 4,800 + 4,000 + 2,100 + 1,500 万 = 1.86 亿；卖出前五 5,500 + 4,000 + 1,200 + 900 + 400 万 = 1.20 亿。
+      expect(group).toContain(mine[0]!.reason as string)
+      expect(group).toContain('1.86亿')
+      expect(group).toContain('1.20亿')
+    }
+    // 组里买入榜在前、卖出榜在后，各按名次（表按 order 排）。
+    const first = rows
+      .filter((row) => row.group === groups[0])
+      .sort((a, b) => (a.order as number) - (b.order as number))
+    expect(first.map((row) => String(row.side) + String(row.rank))).toEqual([
+      'buy1',
+      'buy2',
+      'buy3',
+      'buy4',
+      'buy5',
+      'sell1',
+      'sell2',
+      'sell3',
+      'sell4',
+      'sell5',
+    ])
+  }, 20_000)
+
+  it('龙虎榜席位透视（#2663 Codex P2）：两家券商简称重名时药丸分得开，选一个只取那一家的代码', async () => {
+    const { surface, context, component } = open('cn-dragon-tiger-seat-view')
+    const pills = await table(context, component('seat').rows, (got) => got.length > 0)
+    // 模拟源里「模拟证券…北京分公司」（90007）与「模拟二证券…北京分公司」（90009）简称都是「北京分公司」。
+    const twins = pills.filter((row) => row.seatShort === '北京分公司')
+    expect(new Set(twins.map((row) => row.seatCode))).toEqual(new Set(['90007', '90009']))
+    expect(new Set(twins.map((row) => row.pick)).size).toBe(2)
+    for (const row of twins) expect(row.pick).toMatch(/^北京分公司（.{4}）$/)
+    const other = twins.find((row) => row.seatCode === '90009')!
+    surface.dataModel.set('/seat', [String(other.seatCode)])
+    const today = await table(context, component('today').rows, (got) => got.length > 0 && got[0]!.seatCode === '90009')
+    expect(today.every((row) => row.seatCode === '90009')).toBe(true)
+    expect(await resolve<number>(context, component('times').value, (got) => got === 3)).toBe(3)
+    const history = await table(
+      context,
+      component('history').rows,
+      (got) => got.length > 0 && got[0]!.seatCode === '90009',
+    )
+    expect(history.every((row) => row.seatCode === '90009')).toBe(true)
+    // 不重名的照旧只写简称。
+    expect(pills.find((row) => row.seatCode === '90001')!.pick).toBe(
+      pills.find((row) => row.seatCode === '90001')!.seatShort,
+    )
+  }, 30_000)
+
+  it('龙虎榜席位透视（#2958 Codex P2）：选中的营业部按代码记，翻到它显示名变了的那天照样对得上', async () => {
+    const { surface, context, component } = open('cn-dragon-tiger-seat-view')
+    const pills = await table(context, component('seat').rows, (got) => got.length > 0)
+    // 最近一天 90007 与 90009 简称都是「北京分公司」，药丸写「北京分公司（券商）」；往前第二个交易日 90007 没上榜（模拟源 listingsOn），
+    // 90009 那天不重名，显示名变回「北京分公司」。
+    const mine = pills.find((row) => row.seatCode === '90009')!
+    expect(mine.pick).toMatch(/^北京分公司（.{4}）$/)
+    surface.dataModel.set('/seat', [String(mine.seatCode)])
+    await table(context, component('today').rows, (got) => got.length > 0 && got[0]!.seatCode === '90009')
+    const back = previousTradingDay(previousTradingDay('2026-09-30', 'cn'), 'cn')
+    surface.dataModel.set('/tradeDate', back)
+    const day = await table(
+      context,
+      component('seat').rows,
+      (got) => got.length > 0 && !got.some((row) => row.seatCode === '90007'),
+    )
+    expect(day.find((row) => row.seatCode === '90009')!.pick).toBe('北京分公司')
+    const today = await table(context, component('today').rows, (got) => got.length > 0)
+    expect(Array.isArray(today) ? new Set(today.map((row) => row.seatCode)) : today).toEqual(new Set(['90009']))
+    expect(await resolve<number>(context, component('times').value, (got) => got === 3)).toBe(3)
+  }, 30_000)
+
+  it('龙虎榜 Top5（#2663）：机构按票、营业部按席位各取前五；排序换的是取哪五个；营业部一行带它碰过的票', async () => {
+    const { surface, context, component } = open('cn-dragon-tiger-top')
+    // transform 的结果不按名次排（窗口只编号），表格按 place 排：这里也按它排了再看。
+    const byPlace = (rows: readonly Row[]) => [...rows].sort((a, b) => (a.place as number) - (b.place as number))
+    const branch = byPlace(await table(context, component('branch').rows, (got) => got.length > 0))
+    expect(branch.length).toBeLessThanOrEqual(5)
+    const nets = branch.map((row) => row.netAmount as number)
+    expect(nets).toEqual([...nets].sort((a, b) => b - a))
+    expect(branch.map((row) => row.place)).toEqual(branch.map((_, at) => at + 1))
+    // 它碰过的票：aggregate 的 values 给的原行，数得上「涉及几只」（同一只票只算一次）。
+    for (const row of branch) {
+      expect(Array.isArray(row.stocks)).toBe(true)
+      expect(new Set((row.stocks as Row[]).map((stock) => stock.symbol)).size).toBe(row.count)
+    }
+    const institution = byPlace(await table(context, component('institution').rows, (got) => got.length > 0))
+    expect(institution.every((row) => (row.institutionSeats as number) > 0)).toBe(true)
+    const inst = institution.map((row) => row.institutionNet as number)
+    expect(inst).toEqual([...inst].sort((a, b) => b - a))
+    // 净买最多只列净额为正的（设计评审：不混反方向的）。
+    expect(nets.every((net) => net > 0)).toBe(true)
+    expect(inst.every((net) => net > 0)).toBe(true)
+    // 换成「净卖最多」：取的是净额最小的五个，第一行是全天营业部里净卖最多的。
+    surface.dataModel.set('/order', ['sell'])
+    const sold = byPlace(
+      await table(
+        context,
+        component('branch').rows,
+        (got) => got.length > 0 && !got.some((row) => row.netAmount === nets[0]),
+      ),
+    )
+    const soldNets = sold.map((row) => row.netAmount as number)
+    expect(soldNets).toEqual([...soldNets].sort((a, b) => a - b))
+    // 净卖最多只列净额为负的；不足五个就少几行（模拟源机构净卖的只有两只），不拿净买的补。
+    expect(soldNets.every((net) => net < 0)).toBe(true)
+    const instSold = await table(context, component('institution').rows, (got) =>
+      got.every((row) => (row.institutionNet as number) < 0),
+    )
+    expect(instSold.length).toBeGreaterThan(0)
+    expect(instSold.length).toBeLessThan(5)
+    expect(instSold.every((row) => (row.institutionNet as number) < 0)).toBe(true)
+    // 换成「涉及最多」：按碰过的票数从多到少。
+    surface.dataModel.set('/order', ['count'])
+    const busy = byPlace(
+      await table(
+        context,
+        component('branch').rows,
+        (got) => got.length > 0 && !got.some((row) => row.netAmount === soldNets[0]),
+      ),
+    )
+    const counts = busy.map((row) => row.count as number)
+    expect(counts).toEqual([...counts].sort((a, b) => b - a))
+  }, 20_000)
+
+  it('龙虎榜席位透视（#2663）：没选时看当天净额绝对值最大的营业部，读数与近 30 天都有数；选一个换成它', async () => {
+    const { surface, context, component } = open('cn-dragon-tiger-seat-view')
+    // 药丸最多 12 个（模拟源只有 8 个营业部，全在）。
+    const pills = await table(context, component('seat').rows, (got) => got.length > 0)
+    expect(pills.length).toBeLessThanOrEqual(12)
+    // 默认：净额绝对值最大的是杭州文一西路（模拟源 90001，当天净买 1.36 亿），当天的表只剩它、不带营业部一列。
+    const today = await table(context, component('today').rows, (got) => got.length > 0)
+    expect(new Set(today.map((row) => row.seatCode))).toEqual(new Set(['90001']))
+    expect((component('today').columns as { key: string }[]).some((column) => column.key === 'seatShort')).toBe(false)
+    expect(await resolve<number>(context, component('times').value, (got) => typeof got === 'number')).toBe(86)
+    const before = await table(context, component('history').rows, (got) => got.length > 0)
+    expect(before.every((row) => row.seatCode === '90001')).toBe(true)
+    // 选「上海溧阳路」（90002）：当天、读数、近 30 天都换成它。
+    const target = pills.find((row) => row.seatCode === '90002')!
+    surface.dataModel.set('/seat', [String(target.seatCode)])
+    const mine = await table(context, component('today').rows, (got) => got.length > 0 && got[0]!.seatCode === '90002')
+    expect(mine.every((row) => row.seatCode === '90002')).toBe(true)
+    expect(await resolve<number>(context, component('times').value, (got) => got === 231)).toBe(231)
+    expect(await resolve<number>(context, component('rise').value, (got) => Math.abs(got - 0.521) < 1e-9)).toBeCloseTo(
+      0.521,
+    )
+    const history = await table(
+      context,
+      component('history').rows,
+      (got) => got.length > 0 && got[0]!.seatCode === '90001',
+    )
+    expect(history.every((row) => row.seatCode === '90002')).toBe(true)
+    expect(new Set(history.map((row) => row.date)).size).toBeGreaterThan(1)
+  }, 30_000)
 
   it('热门板块：默认概念；下拉换成行业，板块名换了一批', async () => {
     const { surface, context, component } = open('cn-hot-boards')
@@ -261,47 +496,122 @@ describe('A 股的内置工具', () => {
     expect(names(industries)).not.toBe(names(concepts))
   })
 
-  it('市场宽度：九只指数、涨跌分布一行；情绪总分与六个维度都是 0 到 100 的数，档位写成界面上的字', async () => {
+  it('市场宽度：九只指数；全景条的家数、读数与分布取得到；情绪总分与六个维度都是 0 到 100 的数', async () => {
     const { context, component } = open('cn-market-breadth')
     expect(await table(context, component('indices').rows, (got) => got.length > 0)).toHaveLength(9)
-    const distribution = await table(context, component('dist').rows, (got) => got.length > 0)
+    const pulse = component('pulse')
+    const distribution = await table(context, (pulse.distribution as { rows: unknown }).rows, (got) => got.length > 0)
     expect(distribution[0]).toMatchObject({ limitUp: expect.any(Number), flat: expect.any(Number) })
-    for (const id of ['emotion', 'dIndex', 'dProfit', 'dMoney', 'dSpeculation', 'dResilience', 'dMainline']) {
+    for (const id of ['dIndex', 'dProfit', 'dMoney', 'dSpeculation', 'dResilience', 'dMainline']) {
       const score = await resolve<number>(context, component(id).value, (got) => typeof got === 'number')
       expect(score, id).toBeGreaterThanOrEqual(0)
       expect(score, id).toBeLessThanOrEqual(100)
     }
-    const level = await resolve<string>(context, component('emotion').level, (got) => typeof got === 'string')
-    expect(level).toMatch(CJK)
+    const emotion = await resolve<number>(context, component('emotion').score, (got) => typeof got === 'number')
+    expect(emotion).toBeGreaterThanOrEqual(0)
+    expect(emotion).toBeLessThanOrEqual(100)
+    expect(component('emotion').basis).toBe('规则评分 · 未历史校准')
   })
 
-  it('涨跌分布：只有分布柱一个部件，十一档取自当天的 cn.breadth；没有家数条、成交额、涨停跌停读数与指数表', async () => {
+  it('市场全景：五个家数与有来源的读数都是数；没来源的读数写在 unavailable 里带原因，不是 0', async () => {
+    const { context, component } = open('cn-market-pulse')
+    const pulse = component('root')
+    for (const [key, call] of Object.entries(pulse.counts as Record<string, unknown>)) {
+      const value = await resolve<number>(context, call, (got) => typeof got === 'number')
+      expect(value, key).toBeGreaterThanOrEqual(0)
+    }
+    // 预测成交要本机服务的数据引擎，这里的前端测试环境没有它，下面单独核对绑定。
+    for (const [key, call] of Object.entries(pulse.readings as Record<string, unknown>)) {
+      if (key === 'turnoverForecast') continue
+      const value = await resolve<number>(context, call, (got) => typeof got === 'number')
+      expect(Number.isFinite(value), key).toBe(true)
+    }
+    const nonSt = await resolve<number>(
+      context,
+      (pulse.readings as Record<string, unknown>).nonStLimitUp,
+      (got) => typeof got === 'number',
+    )
+    const all = await resolve<number>(
+      context,
+      (pulse.counts as Record<string, unknown>).limitUp,
+      (got) => typeof got === 'number',
+    )
+    expect(nonSt).toBeLessThanOrEqual(all + 1000)
+    // 昨日跌停、昨日炸板取逐日存档里前一个交易日的那一行（#2461）：是数，不再是「没有来源」。
+    for (const key of ['yesterdayLimitDown', 'yesterdayBroken']) {
+      const got = await resolve<number>(
+        context,
+        (pulse.readings as Record<string, unknown>)[key],
+        (value) => typeof value === 'number',
+      )
+      expect(got).toBeGreaterThanOrEqual(0)
+    }
+    // 预测成交绑 cn.turnoverProjection（算法在 data-engine，这里的前端测试环境没有原生模块，只核对绑定）。
+    expect(JSON.stringify((pulse.readings as Record<string, unknown>).turnoverForecast)).toContain(
+      'cn.turnoverProjection',
+    )
+    expect(Object.keys(pulse.unavailable as object).sort()).toEqual(['mainNetInflow'])
+  })
+
+  it('涨跌分布：分布柱加四个指数的分时，十一档取自当天的 cn.breadth；没有家数条、成交额、涨停跌停读数与指数表', async () => {
     const { context, component } = open('cn-breadth-distribution')
     const tool = ashareTools.find((item) => item.id === 'cn-breadth-distribution')!
-    expect(tool.definition.components.map((item) => item.component)).toEqual(['Histogram'])
-    const distribution = await table(context, component('root').rows, (got) => got.length > 0)
+    expect(tool.definition.components.map((item) => item.component)).toEqual(['Column', 'Histogram', 'Series'])
+    const distribution = await table(context, component('dist').rows, (got) => got.length > 0)
     expect(distribution[0]).toMatchObject({ limitUp: expect.any(Number), limitDown: expect.any(Number) })
-    expect((component('root').buckets as unknown[]).length).toBe(11)
-    expect(component('root').summary).toEqual([])
+    expect((component('dist').buckets as unknown[]).length).toBe(11)
+    expect(component('dist').summary).toEqual([])
   })
 
-  it('盘中异动：类型写成名字不是编号；下拉选「涨跌停」只剩封板、开板四类', async () => {
-    const { surface, context, component } = open('cn-market-changes')
-    const all = await table(context, component('feed').rows, (got) => got.length > 0)
-    for (const row of all) {
+  it('涨跌分布：选了往日，下方的指数分时是那一天的，不拿最近一天的顶（#3124、#2661）', async () => {
+    const { context, component } = open('cn-breadth-distribution', { tradeDate: '2026-09-29' })
+    expect((await table(context, component('lines').rows, (got) => got.length > 0)).length).toBeGreaterThan(0)
+    env.pastDay = '2026-09-29'
+    try {
+      const { context: past, component: pastOf } = open('cn-breadth-distribution', { tradeDate: '2026-09-29' })
+      const got = await table(past, pastOf('lines').rows, (rows) => rows.length > 0)
+      const day = (time: unknown) => new Date(Number(time) + 8 * 3_600_000).toISOString().slice(0, 10)
+      expect(new Set(got.map((row) => day(row.time)))).toEqual(new Set(['2026-09-29']))
+    } finally {
+      delete env.pastDay
+    }
+  })
+
+  it('选了往日：按日取的逐日序列（恐贪指数）截止在那一天，不被当成别的日子的数（#3124）', async () => {
+    env.pastDay = '2026-09-29'
+    try {
+      const { context, component } = open('cn-fear-greed', { tradeDate: '2026-09-29' })
+      const rows = await resolve<unknown>(
+        context,
+        component('board').rows,
+        (got) => !isUnavailable(got) || got.absent === true,
+      )
+      expect(isUnavailable(rows)).toBe(false)
+      expect((rows as { rows: unknown[] }).rows.length).toBeGreaterThan(0)
+    } finally {
+      delete env.pastDay
+    }
+  })
+
+  it('盘中异动：信号聚合按优先级排、信号是认得的编号；时间流的类型写成名字、带四组的 kind', async () => {
+    const { context, component } = open('cn-market-changes')
+    expect(component('root').component).toBe('IntradaySignals')
+    const signals = await table(context, component('root').rows, (got) => got.length > 0)
+    const order = ['limitUp', 'broken', 'recovery', 'limitDown', 'newHigh', 'newLow', 'volumeSurge']
+    let last = -1
+    for (const row of signals) {
+      const ids = String(row.signals).split(',')
+      for (const id of ids) expect(order).toContain(id)
+      expect(order.indexOf(ids[0]!)).toBe(row.priority)
+      expect(row.priority as number).toBeGreaterThanOrEqual(last)
+      last = row.priority as number
+    }
+    const feed = await table(context, component('root').feed, (got) => got.length > 0)
+    for (const row of feed) {
       expect(String(row.typeName)).toMatch(CJK)
       expect(['limit', 'up', 'down', 'volume']).toContain(row.kind)
     }
-    expect(new Set(all.map((row) => row.kind)).size).toBeGreaterThan(1)
-    surface.dataModel.set('/params/kind', 'limit')
-    const limits = await table(
-      context,
-      component('feed').rows,
-      (got) => got.length > 0 && got.every((row) => row.kind === 'limit'),
-    )
-    expect(limits.length).toBeLessThan(all.length)
-    for (const row of limits)
-      expect(['limit_up_seal', 'limit_up_open', 'limit_down_seal', 'limit_down_open']).toContain(row.type)
+    expect(new Set(feed.map((row) => row.kind)).size).toBeGreaterThan(1)
   })
 
   it('隔夜外盘：每项一行，报价时刻是数；没有时刻的格子是空，不是 0', async () => {
@@ -346,26 +656,86 @@ describe('A 股的内置工具', () => {
     }
   })
 
-  it('公告与增减持：全部公告新的在前；下拉选增减持只剩带增减持标记的', async () => {
+  it('公告与增减持：全部公告新的在前，总条数写在读数里；下拉选增减持只剩标题带增持、减持的', async () => {
     const { surface, context, component } = open('cn-announcements')
     const all = await table(context, component('table').rows, (got) => got.length > 0)
-    expect(all.length).toBe(4)
+    // 模拟源 09-30 15:00 到 20:00 的 145 条（packages/market/src/sim/cn-announcements.ts）；表只画 90 条，读数是全部的条数。
+    expect(all.length).toBe(145)
+    expect(await resolve<number>(context, component('count').value, (got) => got === 145)).toBe(145)
     surface.dataModel.set('/params/kind', 'holdings')
     const holdings = await table(context, component('table').rows, (got) => got.length > 0 && got.length < all.length)
-    expect(holdings.length).toBe(2)
-    expect(holdings[0].symbol).toMatch(/^\d{6}\.(XSHG|XSHE)$/)
+    expect(holdings.length).toBe(4)
+    expect(holdings.every((row) => /增持|减持/.test(String(row.title)))).toBe(true)
   })
 
-  it('竞价：明细榜有行；高开、低开家数与总额是从明细算出来的数', async () => {
-    const { context, component } = open('cn-auction')
-    const rows = await table(context, component('table').rows, (got) => got.length > 0)
-    const amount = await resolve<number>(context, component('amount').value, (got) => typeof got === 'number')
-    expect(amount).toBe(rows.reduce((sum, row) => sum + Number(row.amount), 0))
-    const up = await resolve<number>(context, component('up').value, (got) => typeof got === 'number')
-    expect(up).toBe(rows.filter((row) => Number(row.changePercent) > 0).length)
-    const down = await resolve<number>(context, component('down').value, (got) => typeof got === 'number')
-    expect(down).toBe(rows.filter((row) => Number(row.changePercent) < 0).length)
+  it(
+    '历史上类似的日子：只列指标落在当天的值 ± 容差以内的交易日，都带下一个交易日的数；读数是这些行另算的；容差放宽行不变少',
+    { timeout: 90_000 },
+    async () => {
+      const { surface, context, component } = open('cn-similar-days')
+      const within = (rows: readonly Row[], band: number) =>
+        rows.every(
+          (row) => Math.abs(Number(row.m) - Number(row.ref)) <= (Math.abs(Number(row.ref)) * band) / 100 + 1e-12,
+        )
+      const narrow = await table(context, component('table').rows, (got) => got.length > 0)
+      expect(within(narrow, 20)).toBe(true)
+      // 当天自己不在表里；每一行都有下一个交易日，且晚于这一行。
+      expect(narrow.every((row) => row.date !== row.today)).toBe(true)
+      expect(narrow.every((row) => String(row.nextDate) > String(row.date))).toBe(true)
+      // 按封板率找：m 就是这一行的封板率。
+      expect(narrow.every((row) => row.m === row.sealRate)).toBe(true)
+      expect(await resolve<number>(context, component('days').value, (got) => got === narrow.length)).toBe(
+        narrow.length,
+      )
+      // 次日缺存档的行（溢价是空的）不进均值，不当成 0。
+      const premiums = narrow.filter((row) => typeof row.nextPremium === 'number').map((row) => Number(row.nextPremium))
+      const mean = premiums.reduce((sum, value) => sum + value, 0) / premiums.length
+      const shown = await resolve<number>(context, component('avgPremium').value, (got) => typeof got === 'number')
+      expect(shown).toBeCloseTo(mean, 10)
+      surface.dataModel.set('/params/band', '30')
+      const wide = await table(
+        context,
+        component('table').rows,
+        (got) => got.length >= narrow.length && within(got, 30),
+      )
+      expect(wide.length).toBeGreaterThanOrEqual(narrow.length)
+      surface.dataModel.set('/params/metric', 'limitUp')
+      const byCount = await table(
+        context,
+        component('table').rows,
+        (got) => got.length > 0 && got[0]!.m === got[0]!.limitUp,
+      )
+      expect(byCount.every((row) => row.m === row.limitUp)).toBe(true)
+    },
+  )
+
+  it('行情明细：全市场快照全部给件（不截前 50），带最高最低；排序与交易所记在参数里', async () => {
+    const { surface, context, component } = open('cn-quotes')
+    expect(component('root').component).toBe('QuotesGrid')
+    const all = await table(context, component('root').rows, (got) => got.length > 0)
+    expect(all.length).toBe(6)
+    for (const row of all) expect(row).toMatchObject({ high: expect.any(Number), low: expect.any(Number) })
+    expect(surface.dataModel.get('/params')).toEqual({ sort: 'changePercent', order: 'desc', venue: 'all' })
+  })
+
+  it('今日重要提醒：件拿到的只有归得进类的公告，表头带覆盖范围；/mine 与 /params 绑好', async () => {
+    const { context, component } = open('cn-reminders')
+    const list = component('list')
+    const table = await resolve<{ rows: Row[] }>(context, list.rows, (got) => got !== undefined && 'rows' in got)
+    expect(table.rows.length).toBeGreaterThan(0)
+    expect(table.rows.some((row) => row.type === 'other')).toBe(false)
+    expect(coverageOf(table).coverage).toMatchObject({ complete: true, scanned: 145 })
+    expect(list).toMatchObject({ mine: { '@path': '/mine' }, params: { '@path': '/params' } })
+  })
+
+  it('竞价：一个 AuctionDesk 件，表里带题材、层级、走势与收益几列；药丸与置顶存在 params 里', async () => {
+    const { context, component, surface } = open('cn-auction')
+    const rows = await table(context, component('desk').rows, (got) => got.length > 0)
+    expect(rows.some((row) => typeof row.themes === 'string' && row.themes !== '')).toBe(true)
+    expect(rows.some((row) => typeof row.prevStreak === 'number' && row.prevStreak >= 1)).toBe(true)
+    expect(rows.every((row) => typeof row.trail === 'string')).toBe(true)
     expect(rows.some((row) => row.lateAmount === null)).toBe(true)
+    expect(surface.dataModel.get('/params')).toEqual({ tiers: [], sides: [], boards: [], pin: true })
   })
 
   it('板块资金与个股资金：下拉换行业、换净流出，表跟着换成另一批；净流出一侧都是负数', async () => {

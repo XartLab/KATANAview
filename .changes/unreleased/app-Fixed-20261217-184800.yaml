@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**A-share board tiles no longer cut off their contents.** The Market Breadth tile now leads with the advance/decline counts, so the big numbers sit fully inside the tile instead of being sliced by its bottom edge; in narrow tiles the breadth panel fills the first screen, the duplicate totals line under the distribution is hidden, and the distribution's bucket labels fold onto two lines instead of being shortened with an ellipsis. When a tile is dragged narrow, the freshness badge in its header shrinks to just its status light (hover for the details) and inactive tab names shorten with an ellipsis, rather than being cut in half."
+time: 2026-12-17T18:48:00Z

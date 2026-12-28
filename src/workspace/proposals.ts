@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { plural, t } from '@lingui/core/macro'
 import { createStore } from '@tanstack/react-store'
-import { parseAgentKey, type AgentKind, type Resource } from '../connections/agent-permissions'
+import { parseAgentKey, type AgentKind, type Resource } from '../connections/agent/agent-permissions'
 import type { MarginChangeInput as MarginChange, PendingExecution, PendingOrder } from '@katanaview/market/wire/trading'
 import type { Batch } from '@katanaview/ledger'
 import { log } from '../logging/log'
@@ -15,6 +15,23 @@ import type { ActionResult } from '../panels/kit/types'
 
 export const MAX_PROPOSALS = 50
 
+/**
+ * 待确认放多久没人处理就自动撤回（TSP H04）：起步值 10 分钟（待定，用户在 #2378 里给的起步值；没有我们自己的实测，测量票 #2384）。
+ * 参照：TSP 的动作确认卡是「拒绝或 120 秒超时自动取消」（docs/parity/tsp.md H04）；那是对话里的确认卡，我们的待确认队列要人切回来看，所以放宽。
+ * 只撤动作（见 stalePending）；订单有服务端的 1 小时过期（决策记录 0029 第 6 节），台账补录留给人。测量票 #2384：人处理一条待确认从提交到点下去的耗时分布，据此定。
+ */
+export const PENDING_TIMEOUT_MS = 10 * 60_000
+
+/**
+ * 这些待确认里，等了不短于 timeoutMs 还没人处理的（按 PendingItem 的 id）。已处理的、没到点的不算。
+ * 只算动作：订单的过期归服务端（决策记录 0029 第 6 节，1 小时）；台账补录是会计记录，批次本来就存在台账里、刷新不丢，
+ * 自动去掉它比丢一个放内存里的动作重得多，也没有地方写超时原因，留给人处理（#2378 审查）。
+ */
+export const stalePending = (items: readonly PendingItem[], now: number, timeoutMs = PENDING_TIMEOUT_MS): string[] =>
+  items
+    .filter((item) => item.kind === 'action' && item.state === 'pending' && now - item.submittedAt >= timeoutMs)
+    .map((item) => item.id)
+
 // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 授权键是机器键，不随界面语言变；显示用的名字另经 t 翻
 const UNKNOWN_AGENT_KEY = 'other:未知'
 
@@ -23,6 +40,8 @@ export type PendingItem = {
   /** 全局唯一：<kind>:<来源里的 id>。 */
   id: string
   kind: 'action' | 'order' | 'batch'
+  op?: string
+  running?: boolean
   /** Agent 的授权键（kind:name）。 */
   agent: string
   agentName: string
@@ -173,7 +192,11 @@ export function createProposals(options: { now?: () => number; newId?: () => str
     return hit.length
   }
 
-  return { store, submit, accept, reject, rejectWhere }
+  function reportProgress(id: string, outcome: string) {
+    if (store.state.items.some((item) => item.id === id && item.state === 'running')) patch(id, { outcome })
+  }
+
+  return { store, submit, accept, reject, rejectWhere, reportProgress }
 }
 
 /** 订单的一句话：买入 0.01 SIM1USDT-PERP.SIM（限价 100.5，止盈 102，止损 99）。 */
@@ -232,6 +255,7 @@ export function collectPending(
     ...proposals.map((item): PendingItem => ({
       id: `action:${item.id}`,
       kind: 'action',
+      ...(item.op === 'execution.requestPaperCycle' ? { op: item.op, running: item.state === 'running' } : {}),
       ...who(item.agent),
       resource: item.resource,
       summary: item.summary,

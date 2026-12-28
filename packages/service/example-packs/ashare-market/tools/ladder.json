@@ -10,12 +10,12 @@
       "id": "list",
       "component": "GroupedList",
       "rows": {
-        "call": "query",
+        "@call": "query",
         "args": {
           "dataset": "cn.ladder",
           "params": {
             "date": {
-              "path": "/tradeDate"
+              "@path": "/tradeDate"
             }
           }
         }

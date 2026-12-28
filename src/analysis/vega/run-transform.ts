@@ -9,13 +9,14 @@ import { compileSpec, createView } from './runtime'
 // 2026-10-26 尖刺：占位 mark 没有 encoding 时，vega-lite 不会裁掉没用到的列。
 
 const NAME = /^[A-Za-z_$][\w$]*$/
-/** 可以当 Vega 信号名的参数：名字是标识符、值是数、文字或布尔。别的不认（输入控件只产出这三种）。 */
+const scalar = (value: unknown) => typeof value === 'number' || typeof value === 'string' || typeof value === 'boolean'
+/**
+ * 可以当 Vega 信号名的参数：名字是标识符、值是数、文字或布尔（输入控件产出的三种），或这三种的数组
+ * （#2461：面板的自选列表 /watchlist 是品种 id 的数组，筛选里写 indexof(watchlist, datum.symbol) >= 0）。别的不认。
+ */
 const paramDefs = (params: unknown) =>
   Object.entries(typeof params === 'object' && params !== null ? params : {})
-    .filter(
-      ([name, value]) =>
-        NAME.test(name) && (typeof value === 'number' || typeof value === 'string' || typeof value === 'boolean'),
-    )
+    .filter(([name, value]) => NAME.test(name) && (scalar(value) || (Array.isArray(value) && value.every(scalar))))
     .map(([name, value]) => ({ name, value }))
 
 /** 去掉 Vega 加在行上的内部标记（symbol 键）；时间单位算出来的日期换成毫秒数，跟数据集里的时间列一致。 */

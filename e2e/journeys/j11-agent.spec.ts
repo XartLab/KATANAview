@@ -22,8 +22,7 @@ import {
 // 人接受才发出、拒绝就作废；收回权限，还没执行的提案作废，已经发出的订单继续在订单表里。
 // 断言的都是用户看到的：连接窗里 Agent 那一行的字、待确认的卡片、订单表里的行。
 
-test('J11 和 Agent 协作', async ({ page, lane }) => {
-  void lane
+test('J11 和 Agent 协作', async ({ page, lane: _lane }) => {
   test.setTimeout(240_000)
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
@@ -67,7 +66,9 @@ test('J11 和 Agent 协作', async ({ page, lane }) => {
       await expect(input).toHaveValue(
         /^\[图表\] SIM1USDT\.P 5m · .*\n开 [\d.]+ 高 [\d.]+ 低 [\d.]+ 收 [\d.]+ 量 [\d.]+/,
       )
-      await expect(input).toHaveValue(/可见范围：2026-10-07 18:25 – 2026-10-08 03:00/)
+      // 可见范围的右端是 03:00，不随宽度变；左端跟图表区的宽度走：宽一根 5 分钟 K 线左端就早 5 分钟
+      // （升 KatanaUI 0.5.0 后从 18:25 变成 18:20，#2551 去掉工作区四周的边距后又变成 18:15）。这里不钉死是哪一根，只认「前一晚 18 点多起、到 03:00 止」。
+      await expect(input).toHaveValue(/可见范围：2026-10-07 18:[0-5][05] – 2026-10-08 03:00/)
       // 发出去：这段话进了对话，Agent 回了话。
       await input.press('Enter')
       await expect(page.getByText(/Fixture reply to: \[图表\] SIM1USDT\.P 5m/)).toBeVisible({ timeout: 30_000 })
@@ -77,7 +78,17 @@ test('J11 和 Agent 协作', async ({ page, lane }) => {
       // 前提都经界面：开一个加密的模拟盘账户；人把「读交易数据」放开成「允许」、「提交订单」设成「先问」（订单最高只能到「先问」）。
       await openPaperAccountAndGrant(page)
       // 提单之前：订单表里什么都没有，顶栏也没有「待确认」。
-      await page.getByRole('tab', { name: /^订单/ }).click()
+      await page.getByRole('tab', { name: /^账户/ }).click()
+      const account = page.getByRole('region', { name: /^账户（窗格/ })
+      // 从目录拖出独立订单表，核对订单来源、追踪和撤单；账户页的全部委托不含行操作。
+      const target = (await account.boundingBox())!
+      await page.getByRole('button', { name: '新建', exact: true }).click()
+      await page.getByRole('menuitem', { name: /^新面板/ }).hover()
+      await page.getByRole('menuitem', { name: '订单', exact: true }).hover()
+      await page.mouse.down()
+      await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 20 })
+      await page.mouse.up()
+      await expect(page.getByRole('region', { name: /^订单（窗格/ })).toBeVisible()
       await expect(orderRows(page)).toHaveCount(0)
       await expect(pendingEntry(page)).toBeHidden()
 
@@ -93,7 +104,7 @@ test('J11 和 Agent 协作', async ({ page, lane }) => {
       await expect(card).toContainText('订单')
       await expect(card).toContainText('买入 0.01 SIM1USDT-PERP.SIM')
       await expect(card).toContainText('命令行 Agent')
-      await pendingDialog(page).getByRole('button', { name: '完成' }).click()
+      await pendingDialog(page).getByRole('button', { name: '关闭待确认' }).click()
       await expect(orderRows(page)).toHaveCount(0)
       // 「画在图上」那一半走不了（产品稿：一条虚线订单线、带接受 / 拒绝），见下面的 fixme。
     })
@@ -103,10 +114,14 @@ test('J11 和 Agent 协作', async ({ page, lane }) => {
       await pendingEntry(page).click()
       const dialog = pendingDialog(page)
       await dialog.getByRole('listitem').filter({ hasText: AGENT }).getByRole('button', { name: '接受' }).click()
-      await expect(dialog.getByText('没有待确认的东西。')).toBeVisible()
-      await expect(dialog.getByRole('list', { name: '最近处理的' })).toContainText('已接受：已下单')
-      await dialog.getByRole('button', { name: '完成' }).click()
+      const history = page.getByRole('dialog', { name: '最近处理的' })
+      await expect(history.getByRole('list', { name: '待确认' }).getByRole('listitem')).toHaveCount(0)
+      await expect(history.getByRole('list', { name: '最近处理的' })).toContainText('已接受：已下单')
+      await history.getByRole('button', { name: '关闭', exact: true }).click()
       await expect(pendingEntry(page)).toBeHidden()
+      await page.getByRole('button', { name: '最近处理的', exact: true }).click()
+      await expect(history.getByRole('list', { name: '最近处理的' })).toContainText('已接受：已下单')
+      await history.getByRole('button', { name: '关闭', exact: true }).click()
       await expect(orderRows(page)).toHaveCount(1)
       await expect(orderRows(page).first()).toContainText('挂单')
       await expect(orderRows(page).first()).toContainText('练习')
@@ -119,8 +134,8 @@ test('J11 和 Agent 协作', async ({ page, lane }) => {
       await expect(pendingEntry(page)).toHaveText('待确认 1')
       await pendingEntry(page).click()
       await dialog.getByRole('button', { name: '拒绝' }).click()
-      await expect(dialog.getByRole('list', { name: '最近处理的' })).toContainText('没有执行：人拒绝了')
-      await dialog.getByRole('button', { name: '完成' }).click()
+      await expect(history.getByRole('list', { name: '最近处理的' })).toContainText('没有执行：人拒绝了')
+      await history.getByRole('button', { name: '关闭', exact: true }).click()
       await expect(pendingEntry(page)).toBeHidden()
       await expect(orderRows(page)).toHaveCount(1)
     })
@@ -156,8 +171,7 @@ test('J11 和 Agent 协作', async ({ page, lane }) => {
 
 // 第 3 步的后一半做不了：待确认里的订单没有画在图上。产品稿「Agent」一节写的是一条虚线订单线、带「接受 / 拒绝」按钮、可拖动改价，
 // 图表没有读待确认队列里的订单（#2326）。主测试里第 3 步只走了「进待确认」那一半。做完把下面的断言并进主测试第 3 步，删掉这条。
-test.fixme('J11 第 3 步起：Agent 提的单没有画在图上 #2326', async ({ page, lane }) => {
-  void lane
+test.fixme('J11 第 3 步起：Agent 提的单没有画在图上 #2326', async ({ page, lane: _lane }) => {
   test.setTimeout(120_000)
   await openAndConnect(page)
   const { agent } = await issueAndConnect(page)
@@ -180,8 +194,7 @@ test.fixme('J11 第 3 步起：Agent 提的单没有画在图上 #2326', async (
 
 // 第 6 步做不了：Agent 提不了工具（没有「提一个工具」这个操作），自然也没有「Agent 关掉后还能从我的工具打开」「缺依赖时写明缺什么」。
 // 「列目录、描述数据集、提工具，待确认里预览」是 #446，「我的工具」入口是 #1011。操作名等 #446 定，这里先按「名字里带 tool」断言。
-test.fixme('J11 第 6 步起：Agent 提不了工具，没有存下来的工具可打开 #446', async ({ page, lane }) => {
-  void lane
+test.fixme('J11 第 6 步起：Agent 提不了工具，没有存下来的工具可打开 #446', async ({ page, lane: _lane }) => {
   test.setTimeout(120_000)
   await openAndConnect(page)
   const { agent } = await issueAndConnect(page)

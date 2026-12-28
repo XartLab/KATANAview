@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import '../i18n/test-locale'
-import { describe, expect, it } from 'vite-plus/test'
+import { CAPABILITY_IDS, type SourceInfo } from '@katanaview/market/wire/protocol'
+import { CN_LADDER } from '@katanaview/market/wire/cn/derived'
+import { describeDataset } from '@katanaview/market/wire/dataset'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
+import { serviceSources } from '../connections/sources/service-sources'
 import { createLedger, createMemoryPort } from '@katanaview/ledger'
-import { agentKey } from '../connections/agent-permissions'
+import { agentKey } from '../connections/agent/agent-permissions'
 import { WORKSPACE_STORAGE_KEY, emptyWorkspaceState, serializeWorkspaceState } from '../workspace/model'
 import { createConsoleController } from '../workspace/store'
 import { createAgentApi } from './bridge'
@@ -135,5 +139,95 @@ describe('自带助手的工具', () => {
     expect(JSON.parse(denied.text)).toMatchObject({ ok: false, code: 'denied' })
     // 自带助手的授权键与它不是一个：给 builtin 开了不等于 cli 开了
     expect(agentKey(cli)).toBe('cli:claude-code')
+  })
+})
+
+// 通用的数据集读（#2378）：自带助手与 MCP 共用同一张工具表，ops.ts 里有 datasets.list / datasets.read，这里两边就自动有 datasets_list / datasets_read。
+// 「功能不在就会失败」：把 ops.ts 的 datasets 整块删掉，下面两条立刻红（工具表里没有、调用回「unknown tool」）。
+describe('数据集的通用工具', () => {
+  afterEach(() => {
+    serviceSources.set([])
+    vi.restoreAllMocks()
+  })
+
+  const ladder = describeDataset(CN_LADDER, {
+    refresh: { kind: 'interval', seconds: 60 },
+    origin: { provider: 'eastmoney', official: false, note: '东方财富公开接口，不是官方' },
+  })
+  function provideLadder() {
+    const capabilities: SourceInfo['capabilities'] = {}
+    for (const capability of CAPABILITY_IDS)
+      capabilities[capability] =
+        capability === 'query' ? { ok: true } : { ok: false, reason: { code: 'source_unsupported', text: '-' } }
+    serviceSources.set([
+      {
+        id: 'ashare',
+        venues: ['XSHG'],
+        name: 'ashare',
+        scope: '',
+        note: '',
+        firstTime: 0,
+        state: 'ready',
+        capabilities,
+        datasets: [ladder],
+      },
+    ])
+    vi.spyOn(serviceSources, 'query').mockReturnValue(() =>
+      Promise.resolve({
+        dataset: 'cn.ladder',
+        asOf: Date.UTC(2026, 10, 26, 7),
+        availableAt: Date.UTC(2026, 10, 26, 7, 5),
+        source: { provider: 'eastmoney', fallback: false },
+        rows: [{ streak: 3, code: '000001' }],
+      }),
+    )
+  }
+
+  it('自带助手与 MCP 的工具表里都有 datasets_list 与 datasets_read，说明里写明参数与引用的要求；默认就是读，不用开权限', async () => {
+    const { host } = await setup()
+    for (const names of [host.specs(AGENT), host.specs(undefined), host.allSpecs()]) {
+      const byName = Object.fromEntries(names.map((spec) => [spec.name, spec]))
+      expect(byName).toHaveProperty('datasets_list')
+      // #2773：按品种查遍与数据健康，同一张表生成，两边都有、默认就是读
+      expect(byName.datasets_lookup.description).toContain('read-only')
+      expect(byName.datasets_lookup.description).toContain('skipped')
+      expect(byName.datasets_health.description).toContain('trading days')
+      expect(byName.datasets_read.description).toContain('datasets_list')
+      expect(byName.datasets_read.description).toContain('source')
+      expect(byName.datasets_read.description).toContain('read-only')
+    }
+    // 旧名字没有保留（不留兼容层）
+    expect(host.allSpecs().map((spec) => spec.name)).not.toContain('dataset')
+  })
+
+  it('读：返回带数据集编号、来源、数据时刻的 JSON；列表里有这个数据集的字段、来源说明', async () => {
+    const { host } = await setup()
+    provideLadder()
+    const listed = await host.run(CALLER, 'datasets_list', [])
+    expect(listed.isError).toBe(false)
+    expect(JSON.parse(listed.text)).toMatchObject([
+      { id: 'cn.ladder', origin: { provider: 'eastmoney' }, trust: 'platform' },
+    ])
+    const read = await host.run(CALLER, 'datasets_read', ['cn.ladder', { date: '2026-11-26' }])
+    expect(read.isError).toBe(false)
+    expect(JSON.parse(read.text)).toMatchObject({
+      ok: true,
+      dataset: 'cn.ladder',
+      source: { provider: 'eastmoney' },
+      asOf: Date.UTC(2026, 10, 26, 7),
+      rowCount: 1,
+      totalRows: 1,
+      rows: [{ streak: 3, code: '000001' }],
+    })
+  })
+
+  it('读界面状态收回后，读数据集也被拒（资源归 state，同一道 guard）', async () => {
+    const { host, controller } = await setup()
+    provideLadder()
+    controller.registerAgent({ kind: 'builtin', name: AGENT })
+    controller.setAgentGrant(KEY, { levels: { state: 'deny' } })
+    const denied = await host.run(CALLER, 'datasets_read', ['cn.ladder'])
+    expect(denied.isError).toBe(true)
+    expect(denied.text).toContain('读界面状态')
   })
 })

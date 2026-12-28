@@ -1,42 +1,54 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { I18nProvider } from '@lingui/react'
 import { RouterProvider } from '@tanstack/react-router'
+import { LogoSources } from './ui/LogoSources'
 import { createRoot } from 'react-dom/client'
 import { installAgentBridge } from './agent/bridge'
 import { attachWorkerLogging, installGlobalLogging } from './logging/global'
 import { installTruncationTitles } from './ui/truncation-title'
-import { localService } from './connections/local-service'
+import { installWorkspaceScroll } from './styles/workspace-scroll'
+import { localService } from './connections/service/local-service'
 import { clockMessage } from './connections/clock'
-import { currentReplay, subscribeReplay, type ReplayMessage } from './connections/replay'
-import { attachFeedTraffic } from './connections/feed-traffic'
-import { startServiceFeeds } from './connections/service-feeds'
+import { currentReplay, subscribeReplay, type ReplayMessage } from './connections/sources/replay'
+import { attachFeedTraffic } from './connections/sources/feed-traffic'
+import { startServiceFeeds } from './connections/sources/service-feeds'
 import { createBrowserLedger } from './ledger/browser'
 import { idbBriefPort } from './analysis/brief/idb-port'
 import { createLinkBridge, openLinkChannel } from './panels/kit/link-bridge'
-import { createFlowClient, FlowContext } from './panels/kit/flow-client'
-import { createPaintClient, PaintContext } from './panels/kit/paint-client'
+import { createFlowClient, FlowContext } from './panels/kit/paint/flow-client'
+import type { DisplayMessage } from './panels/kit/paint/display'
+import { createPaintClient, PaintContext } from './panels/kit/paint/paint-client'
+import { currentRendering, subscribeAppearance } from './styles/appearance'
 import { createConsoleRouter } from './router'
 import { displayZone, subscribeDisplayZone, type ZoneMessage } from './time/current'
 import { WORKSPACE_STORAGE_KEY, type StoragePort } from './workspace/model'
-import { playEvent } from './panels/kit/sound-events'
-import { startAlertMonitor } from './workspace/alert-monitor'
-import { publishAlerts } from './shell/alert-inbox'
-import { notifyDesktop } from './shell/alert-notify'
-import { followAppearance } from './workspace/follow-appearance'
-import { followDisplayZone } from './workspace/follow-display-zone'
-import { followHotkeys } from './workspace/follow-hotkeys'
-import { followPacks } from './workspace/follow-packs'
-import { followSoundSettings } from './workspace/follow-sound'
-import { announceConnected } from './shell/connected-notice'
-import { followConnections } from './workspace/connection-sync'
-import { followConnectionSounds } from './workspace/connection-sounds'
-import { followFeedHealthLog } from './workspace/feed-health-log'
-import { followTabAttention } from './workspace/follow-tab-attention'
+import { playAlert } from './panels/kit/alerts/sound-events'
+import { alertMirror } from './connections/service/alerts-mirror'
+import { followAlertLog } from './workspace/monitors/alert-log'
+import { watchLiquidations } from './execution/liquidations'
+import { followLotReminders } from './workspace/monitors/lot-reminders'
+import { notifyDesktop } from './shell/alerts/alert-notify'
+import { notifyLiquidation } from './shell/alerts/liquidation-notice'
+import { followAlerts } from './workspace/follow/follow-alerts'
+import { followAppearance } from './workspace/follow/follow-appearance'
+import { followDisplayZone } from './workspace/follow/follow-display-zone'
+import { followHotkeys } from './workspace/follow/follow-hotkeys'
+import { followPacks } from './workspace/follow/follow-packs'
+import { followSoundSettings } from './workspace/follow/follow-sound'
+import { followOrderSounds, followRefusedSounds } from './workspace/monitors/order-sounds'
+import { holdsSoundWindow, runInSoundWindow } from './workspace/monitors/sound-window'
+import { followVoice } from './workspace/follow/follow-voice'
+import { announceConnected } from './shell/connections/connected-notice'
+import { followConnections } from './workspace/monitors/connection-sync'
+import { followConnectionSounds } from './workspace/monitors/connection-sounds'
+import { followFeedHealthLog } from './workspace/monitors/feed-health-log'
+import { followTabAttention } from './workspace/follow/follow-tab-attention'
 import { i18n } from './i18n/i18n'
 import { userLocales } from './i18n/user-locales-app'
-import { followLanguage } from './workspace/follow-language'
+import { followLanguage } from './workspace/follow/follow-language'
 import { createWindowLocks } from './workspace/window-locks'
 import { createConsoleController, PREFS_STORAGE_KEY, TEMPLATE_STORAGE_KEY } from './workspace/store'
+import { SCRIPT_STORAGE_KEY } from './workspace/script-storage'
 // 字体照 OpenMarket：界面与数字用 Inter，等宽用 JetBrains Mono（均为 OFL，随应用打包）；中文落到系统字体。
 import '@fontsource-variable/inter'
 import '@fontsource/jetbrains-mono/400.css'
@@ -48,6 +60,7 @@ import './styles/shell.css'
 import './styles/panel.css'
 import './styles/symbol.css'
 import './styles/connections.css'
+import './styles/top-menu.css'
 import './styles/chat.css'
 import './styles/trace.css'
 import './styles/graphite.css'
@@ -85,9 +98,12 @@ import.meta.hot?.dispose(controller.dispose)
 import.meta.hot?.dispose(() => controller.execution.dispose())
 // 多窗口：另一个窗口改了存档，这里跟着更新。
 const syncWindow = (event: StorageEvent) => {
-  if (event.key === WORKSPACE_STORAGE_KEY) controller.receiveArchive(event.newValue)
+  if (event.key === WORKSPACE_STORAGE_KEY) {
+    if (event.newValue?.startsWith('{"scriptCommit":')) controller.receivePrefs()
+    controller.receiveArchive(event.newValue)
+  }
   if (event.key === TEMPLATE_STORAGE_KEY) controller.receiveTemplates()
-  if (event.key === PREFS_STORAGE_KEY) controller.receivePrefs()
+  if (event.key === PREFS_STORAGE_KEY || event.key === SCRIPT_STORAGE_KEY) controller.receivePrefs()
 }
 window.addEventListener('storage', syncWindow)
 import.meta.hot?.dispose(() => window.removeEventListener('storage', syncWindow))
@@ -97,6 +113,8 @@ const stopGlobalLogging = installGlobalLogging()
 import.meta.hot?.dispose(stopGlobalLogging)
 const stopTruncationTitles = installTruncationTitles()
 import.meta.hot?.dispose(stopTruncationTitles)
+const stopWorkspaceScroll = installWorkspaceScroll(document)
+import.meta.hot?.dispose(stopWorkspaceScroll)
 installAgentBridge(controller)
 // 外观（主题、减少透明度）在第一次渲染之前套到根节点，之后跟着个人偏好走。
 const stopAppearance = followAppearance(controller)
@@ -118,34 +136,51 @@ import.meta.hot?.dispose(stopHotkeys)
 // 扩展包登记的语言包、配色、帮助并进现有的目录（#2058）；分析工具与看板模板用到时才取，同一份清单。
 const stopPacks = followPacks()
 import.meta.hot?.dispose(stopPacks)
-// 告警判定：开着几个标签页时只让一个判断（Web Locks 选出来，那一个关了下一个接上）；没有 Web Locks 的浏览器每个标签页各判各的。
-// 提示音与系统通知由判断的那个标签页发（在后台也发），弹出提示每个标签页都有（AlertToasts）。
-let stopAlerts = () => {}
-const releaseAlerts = new AbortController()
-const watchAlerts = () =>
-  startAlertMonitor(controller, {
-    onFire: (fired) => {
-      playEvent('priceAlert')
-      notifyDesktop(controller, fired)
-      publishAlerts(controller, fired)
-    },
-  })
-if ('locks' in navigator) {
-  const released = new Promise<void>((resolve) => releaseAlerts.signal.addEventListener('abort', () => resolve()))
-  navigator.locks
-    .request('katana.console.alert-monitor', { signal: releaseAlerts.signal }, async () => {
-      stopAlerts = watchAlerts()
-      await released
-      stopAlerts()
-    })
-    .catch((error: unknown) => {
-      if (!releaseAlerts.signal.aborted) console.error('提醒判定停了', error)
-    })
-} else stopAlerts = watchAlerts()
-import.meta.hot?.dispose(() => {
-  releaseAlerts.abort()
-  stopAlerts()
+// 价格告警只在本机服务里判断（决策记录 0041，页面关着也触发）；页面读一份镜像，触发了在日志里记一条、弹提示（AlertToasts）。
+// 提示音与系统通知几个标签页只发一遍：Web Locks 选一个（那一个关了下一个接上），在后台也发；没有 Web Locks 的浏览器每个标签页各发各的。
+const stopAlertMirror = alertMirror.start()
+import.meta.hot?.dispose(stopAlertMirror)
+const stopAlertLog = followAlertLog(alertMirror)
+import.meta.hot?.dispose(stopAlertLog)
+// 图上的指标改了参数、画线挪了，看着它们的提醒跟着用新的（#1991）。
+const stopAlertFollow = followAlerts({ controller, mirror: alertMirror })
+import.meta.hot?.dispose(stopAlertFollow)
+// 持仓提醒（#3067）跟着台账停：批次卖完了，它的提醒停下并写明原因。
+const stopLotReminders = followLotReminders({
+  ledger: controller.ledger,
+  execution: controller.execution,
+  mirror: alertMirror,
+  act: controller.alertAction,
 })
+import.meta.hot?.dispose(stopLotReminders)
+// 语音播报（#3048）也挂在这里：价格告警的新触发跟提示音一起交给它，A 股异动由它自己拉收件箱；几个标签页只念一遍。
+const announceAlerts = () => {
+  const voice = followVoice(controller)
+  const stopFired = alertMirror.onFired((fired) => {
+    // 几条一起触发时冷却只让第一条响。
+    for (const item of fired) playAlert(item.sound)
+    notifyDesktop(controller, fired)
+    // 持仓提醒记下的事（除权除息、行情停了）不是价格碰到了，不按「现价」念。
+    voice.fired(fired.filter((item) => !item.notice))
+  })
+  // 强平的提示音跟订单的一起出（order-sounds.ts）；这里只发系统通知，同样只在这一个窗口发。
+  const stopLiquidations = watchLiquidations(controller.ledger, controller.execution, (notice) =>
+    notifyLiquidation(controller, controller.ledger, notice),
+  )
+  // 订单的提示音也只在这一个标签页响（连接的提示音认同一个，见下面的 audible）。
+  const stopOrders = followOrderSounds(controller)
+  return () => {
+    stopLiquidations()
+    stopFired()
+    stopOrders()
+    voice.stop()
+  }
+}
+const stopAlertVoice = runInSoundWindow(announceAlerts)
+import.meta.hot?.dispose(stopAlertVoice)
+// 下单被挡回的那一声在发起下单的窗口响，每个窗口都听自己的。
+const stopRefusedSounds = followRefusedSounds(controller)
+import.meta.hot?.dispose(stopRefusedSounds)
 // 画图 Worker：DOM、磁带这类面板在它里面收行情、画画布（图表包决策记录 0006）。
 const paintWorker = new Worker(new URL('./paint-worker.ts', import.meta.url), { type: 'module' })
 // Worker 里没人接住的异常记进日志（#748）。
@@ -164,7 +199,10 @@ const serviceFeeds = startServiceFeeds(localService)
 // 看不见的页签有事时点灯（#2291）：告警、成交、断线命中的面板在它的页签上点灯，切过去清掉；断线用的是提示音这条去抖后的结果。
 const tabAttention = followTabAttention(controller)
 import.meta.hot?.dispose(tabAttention.stop)
-const stopConnectionSounds = followConnectionSounds(controller, { onAnnounce: tabAttention.connections })
+const stopConnectionSounds = followConnectionSounds(controller, {
+  onAnnounce: tabAttention.connections,
+  audible: holdsSoundWindow,
+})
 import.meta.hot?.dispose(stopConnectionSounds)
 // 行情源的连上、断开、重连、没在更新写进日志（#1666）：日志面板里按来源看哪个源、哪一步出了问题。
 const stopFeedHealthLog = followFeedHealthLog(controller)
@@ -174,6 +212,14 @@ const stopConnections = followConnections(controller, { notify: announceConnecte
 import.meta.hot?.dispose(stopConnections)
 // Worker 的「现在」跟页面一致（#979）：先于地址与清单发，数据源一建好取数的窗口就对。
 paintWorker.postMessage(clockMessage())
+// 帧率上限与文字对齐（设置 › 渲染）：先发一次现在的，外观变了再发。
+const sendDisplay = () => {
+  const { frameCap, snapText } = currentRendering()
+  paintWorker.postMessage({ type: 'display', frameCap, snapText } satisfies DisplayMessage)
+}
+sendDisplay()
+const stopDisplayToWorker = subscribeAppearance(sendDisplay)
+import.meta.hot?.dispose(stopDisplayToWorker)
 serviceFeeds.attach(paintWorker)
 import.meta.hot?.dispose(serviceFeeds.stop)
 const paint = createPaintClient(paintWorker)
@@ -202,7 +248,9 @@ createRoot(root).render(
   <I18nProvider i18n={i18n}>
     <PaintContext value={paint}>
       <FlowContext value={flow}>
-        <RouterProvider router={createConsoleRouter(controller)} />
+        <LogoSources>
+          <RouterProvider router={createConsoleRouter(controller)} />
+        </LogoSources>
       </FlowContext>
     </PaintContext>
   </I18nProvider>,

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**A-share \"Theme leaders\" board.** A new board template puts the market overview on top, the promotion ladder and a seal time distribution on the left, and top theme cards with a pool detail table on the right. Click a theme card footer or a theme pill to see only that theme's stocks; the status pills show how many are sealed, broken, limit-down or did not follow through. The detail table adds last seal time, seal / turnover ratio, turnover value, float market cap and the limit-up reason. The new \"Top themes\" and \"Seal time distribution\" tools can also be added to any board."
+time: 2026-11-30T09:00:00Z

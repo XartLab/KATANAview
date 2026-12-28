@@ -28,11 +28,3 @@ export function tradeEntry(
     return { open: false, reason: t`这个本机服务没有装配可下单的账户：没有模拟盘，也没有交易所模拟盘。` }
   return { open: true, paper, exchange }
 }
-
-/** 入口能走通时，写一句它解锁什么。 */
-export function tradeEntryText(entry: Extract<TradeEntry, { open: true }>): string {
-  if (entry.paper && entry.exchange)
-    return t`连接窗里可以开模拟盘账户（用实时行情练手，不用真钱），或连接交易所的模拟盘账户；有了账户就能在这里下单。`
-  if (entry.paper) return t`连接窗里可以开模拟盘账户（用实时行情练手，不用真钱）；有了账户就能在这里下单。`
-  return t`连接窗里可以连接交易所的模拟盘账户；连上后就能在这里下单。`
-}

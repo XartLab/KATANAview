@@ -11,7 +11,8 @@ import { createSharedRequests } from './shared-request'
 // - 块 = 一个固定的 UTC 时间段里的全部记录。K 线按周期定长（见 barsSpan），逐笔 5 分钟（见 TRADES_SPAN）。
 // - 只有「已经过完」的块才存（过完 = 段尾 + 周期（K 线）+ settleMs 已经在现在之前）：存下来的块是不变的，只会读、不会改。
 //   没过完的最新一块：存储实现了 refresh（本地仓库）就交给它接上最新的数据；没有就透传给数据源，不留任何东西。
-// - 一个块要么整块取全再存，要么不存：不存半块。同一块同时被几个请求要时合成一个在途请求（全部请求都放弃了才中止它）。
+// - 一个块要么整块取全再存，要么不存：不存半块。「取全」只看翻页翻到底；数据源自己的柱可能有缺（A 股分钟线上游残缺），
+//   包装时给 accept 让调用方按自己的口径再查一遍，对不上的不存（#3031）。同一块同时被几个请求要时合成一个在途请求（全部请求都放弃了才中止它）。
 // - 存储是可换的 HistoryStore（磁盘实现在 packages/service，这个包不碰 Node）；不给存储就只有内存里的热缓存（总量有上限，LRU），行为同样正确。
 // - 读到的块里的对象是共享的：调用方只能读，不能改。
 
@@ -53,9 +54,20 @@ export type HistoryCacheOptions = {
   log?: (message: string, error?: unknown) => void
 }
 
+/**
+ * 取回来的整块收不收：回 null 是收（写进存储与热缓存）；回一句原因是不收（这一块照样交给请求方，只是不存，下次再问数据源），原因记日志。
+ * 给了它的包装不走存储的 refresh（没过完的最新一块直接问数据源）：refresh 把半块存成暂定的，绕过了这道检查。
+ */
+export type HistoryChunkAccept = (id: HistoryChunkId, rows: readonly Bar[]) => string | null
+
+export type HistoryWrapOptions = {
+  /** K 线整块的检查（如 A 股分钟线按交易时段模板对根数，#3031）；不给就是取全了就收。 */
+  accept?: HistoryChunkAccept
+}
+
 export type HistoryCache = {
   /** 包一个数据源：source 是数据源 id（块的身份之一，存储拿它分目录）。 */
-  wrap(feed: ServedFeed, source: string): ServedFeed
+  wrap(feed: ServedFeed, source: string, options?: HistoryWrapOptions): ServedFeed
   /** 丢掉内存里的热缓存（设置里清空历史缓存时，和存储一起清）。 */
   clearMemory(): void
 }
@@ -143,6 +155,7 @@ export function createHistoryCache(options: HistoryCacheOptions = {}): HistoryCa
     id: HistoryChunkId,
     fetchWhole: (signal: AbortSignal) => Promise<readonly T[]>,
     signal: AbortSignal,
+    accept?: (rows: readonly T[]) => string | null,
   ): Promise<readonly T[]> {
     const key = `${id.source}\0${id.symbol}\0${id.dataset}\0${id.interval}\0${id.start}`
     const cached = hotGet(key)
@@ -160,6 +173,11 @@ export function createHistoryCache(options: HistoryCacheOptions = {}): HistoryCa
         }
         if (!found) {
           found = await fetchWhole(inner)
+          const refused = accept?.(found) ?? null
+          if (refused !== null) {
+            log?.(`历史缓存不收这一块（${refused}）：${id.symbol} ${id.interval} ${new Date(id.start).toISOString()}`)
+            return found
+          }
           if (store) {
             try {
               await store.write(id, found)
@@ -193,6 +211,8 @@ export function createHistoryCache(options: HistoryCacheOptions = {}): HistoryCa
     /** 没过完的最新一块交给存储接上（没有就不给）；回整块现有的记录，null 是接不上。 */
     refresh?(id: HistoryChunkId, signal: AbortSignal): Promise<readonly T[] | null>
     whole(id: HistoryChunkId, signal: AbortSignal): Promise<readonly T[]>
+    /** 整块收不收（见 HistoryChunkAccept）。 */
+    accept?(id: HistoryChunkId, rows: readonly T[]): string | null
     passthrough(): Promise<T[]>
   }): Promise<T[]> {
     const { span, start, end, limit, signal } = args
@@ -208,7 +228,9 @@ export function createHistoryCache(options: HistoryCacheOptions = {}): HistoryCa
       let rows: T[]
       if (to + args.tail + settleMs <= wall()) {
         const id: HistoryChunkId = { ...args.id, start: from, end: to }
-        rows = between((await chunk(id, (inner) => args.whole(id, inner), signal)) as readonly T[], lo, hi)
+        const accept = args.accept
+        const check = accept ? (found: readonly T[]) => accept(id, found) : undefined
+        rows = between((await chunk(id, (inner) => args.whole(id, inner), signal, check)) as readonly T[], lo, hi)
       } else {
         const id: HistoryChunkId = { ...args.id, start: from, end: to }
         const refreshed = args.refresh ? await args.refresh(id, signal) : null
@@ -275,7 +297,8 @@ export function createHistoryCache(options: HistoryCacheOptions = {}): HistoryCa
     return rows
   }
 
-  function wrap(feed: ServedFeed, source: string): ServedFeed {
+  function wrap(feed: ServedFeed, source: string, wrapOptions: HistoryWrapOptions = {}): ServedFeed {
+    const { accept } = wrapOptions
     async function getBars(request: BarsRequest): Promise<Bar[]> {
       const { symbol, interval, start, end, limit, signal } = request
       // 块缓存只存不复权的柱：复权的请求不进缓存，原样问数据源（复权由外面的 withAdjustment 从不复权的算，那一层的底柱照样走缓存）。
@@ -291,7 +314,8 @@ export function createHistoryCache(options: HistoryCacheOptions = {}): HistoryCa
         limit,
         signal,
         direct: (lo, hi, want) => feed.getBars({ symbol, interval, start: lo, end: hi, limit: want, signal }),
-        ...(store?.refresh
+        ...(accept ? { accept } : {}),
+        ...(store?.refresh && !accept
           ? {
               refresh: async (id: HistoryChunkId, inner: AbortSignal) => {
                 try {
@@ -345,5 +369,9 @@ export function createHistoryCache(options: HistoryCacheOptions = {}): HistoryCa
 }
 
 /** 给数据源包上块缓存。 */
-export const withHistoryCache = (feed: ServedFeed, cache: HistoryCache, source: string): ServedFeed =>
-  cache.wrap(feed, source)
+export const withHistoryCache = (
+  feed: ServedFeed,
+  cache: HistoryCache,
+  source: string,
+  options?: HistoryWrapOptions,
+): ServedFeed => cache.wrap(feed, source, options)

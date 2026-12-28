@@ -8,16 +8,16 @@ import type { AnalysisDefinition } from './definition'
 // query 取的表里，单位是 % 的列已经换成小数（functions.ts），所以这里的百分比列一律按小数写。
 
 /** 看板里各表显示几行：待定（测量票 #1969），同 ashare-tools.ts 的 BOARD_ROWS 按一屏放得下的行数估；定了以后跟着改。 */
-const ROWS = { auction: 60, announcements: 90 } as const
+const ROWS = { announcements: 90 } as const
 
-const DATE = { date: { path: '/tradeDate' } }
+const DATE = { date: { '@path': '/tradeDate' } }
 const query = (dataset: string, params?: Record<string, unknown>) => ({
-  call: 'query',
+  '@call': 'query',
   args: { dataset, ...(params ? { params } : {}) },
 })
-const field = (table: unknown, column: string) => ({ call: 'field', args: { table, column } })
+const field = (table: unknown, column: string) => ({ '@call': 'field', args: { table, column } })
 const transform = (input: unknown, steps: unknown[], params?: unknown) => ({
-  call: 'transform',
+  '@call': 'transform',
   args: { input, steps, ...(params ? { params } : {}) },
 })
 
@@ -34,7 +34,7 @@ export const cnOverseas = (): AnalysisDefinition => ({
       component: 'Table',
       rows: query('cn.overseas'),
       columns: [
-        { key: 'name', label: t`名称`, format: 'text' },
+        { key: 'name', label: t`名称`, item: 'symbol' },
         {
           key: 'group',
           label: t`类别`,
@@ -48,7 +48,8 @@ export const cnOverseas = (): AnalysisDefinition => ({
           },
         },
         { key: 'last', label: t`最新`, format: 'price', signed: false },
-        { key: 'changePercent', label: t`涨跌幅`, format: 'percent', item: 'centerBar' },
+        // 窄格先收报价时刻和类别，涨跌幅留着。
+        { key: 'changePercent', label: t`涨跌幅`, format: 'percent', item: 'centerBar', pin: true },
         { key: 'quoteTime', label: t`报价时刻`, format: 'datetime' },
       ],
     },
@@ -98,7 +99,7 @@ export const cnFutures = (): AnalysisDefinition => ({
       id: 'rank',
       component: 'Select',
       label: t`排序`,
-      value: { path: '/params/rank' },
+      value: { '@path': '/params/rank' },
       options: [
         { value: 'changePercent', label: t`今日涨幅` },
         { value: 'change3d', label: t`3 日涨幅` },
@@ -117,7 +118,7 @@ export const cnFutures = (): AnalysisDefinition => ({
             as: 'rankValue',
           },
         ],
-        { path: '/params' },
+        { '@path': '/params' },
       ),
       sortBy: 'rankValue',
       descending: true,
@@ -127,7 +128,7 @@ export const cnFutures = (): AnalysisDefinition => ({
         { key: 'changePercent', label: t`今日`, format: 'percent', item: 'centerBar' },
         { key: 'change3d', label: t`3 日`, format: 'percent' },
         { key: 'change7d', label: t`7 日`, format: 'percent' },
-        { key: 'openInterest', label: t`持仓`, format: 'compact', signed: false },
+        { key: 'openInterest', label: t`持仓`, format: 'cnAmount', signed: false },
         { key: 'quoteTime', label: t`报价时刻`, format: 'datetime' },
       ],
     },
@@ -140,7 +141,7 @@ export const cnFutures = (): AnalysisDefinition => ({
 
 /** 期指持仓：每个合约多空前 20 名的持仓与增减合计，加会员逐名次明细。 */
 export const cnFuturesOI = (): AnalysisDefinition => {
-  const rows = query('cn.futuresOI', { ...DATE, product: { path: '/params/product' } })
+  const rows = query('cn.futuresOI', { ...DATE, product: { '@path': '/params/product' } })
   return {
     title: t`期指持仓`,
     dataModel: { params: { product: 'IF' } },
@@ -150,7 +151,7 @@ export const cnFuturesOI = (): AnalysisDefinition => {
         id: 'product',
         component: 'Select',
         label: t`品种`,
-        value: { path: '/params/product' },
+        value: { '@path': '/params/product' },
         options: [
           { value: 'IF', label: t`沪深 300（IF）` },
           { value: 'IH', label: t`上证 50（IH）` },
@@ -175,9 +176,9 @@ export const cnFuturesOI = (): AnalysisDefinition => {
         empty: t`这一天没有持仓排名`,
         columns: [
           { key: 'contract', label: t`合约`, format: 'text' },
-          { key: 'long', label: t`多头前 20`, format: 'compact', signed: false },
+          { key: 'long', label: t`多头前 20`, format: 'cnAmount', signed: false },
           { key: 'longChange', label: t`多头增减`, format: 'number', digits: 0, signed: true, item: 'centerBar' },
-          { key: 'short', label: t`空头前 20`, format: 'compact', signed: false },
+          { key: 'short', label: t`空头前 20`, format: 'cnAmount', signed: false },
           { key: 'shortChange', label: t`空头增减`, format: 'number', digits: 0, signed: true, item: 'centerBar' },
         ],
       },
@@ -205,107 +206,74 @@ export const cnFuturesOI = (): AnalysisDefinition => {
 }
 
 /** 公告与增减持：最近一次收盘以来（或联动组选的那天）披露的公告，新的在上面；下拉选全部或增减持。 */
-export const cnAnnouncements = (): AnalysisDefinition => ({
-  title: t`公告与增减持`,
-  dataModel: { params: { kind: 'all' } },
-  components: [
-    { id: 'root', component: 'Column', children: ['kind', 'table', 'note'] },
-    {
-      id: 'kind',
-      component: 'Select',
-      label: t`范围`,
-      value: { path: '/params/kind' },
-      options: [
-        { value: 'all', label: t`全部公告` },
-        { value: 'holdings', label: t`增减持` },
-      ],
-    },
-    {
-      id: 'table',
-      component: 'Table',
-      rows: query('cn.announcements', { ...DATE, kind: { path: '/params/kind' } }),
-      link: 'symbol',
-      limit: ROWS.announcements,
-      empty: t`这段时间没有公告`,
-      columns: [
-        { key: 'time', label: t`时间`, format: 'datetime' },
-        { key: 'name', label: t`公司`, format: 'text' },
-        { key: 'title', label: t`公告`, format: 'text' },
-      ],
-    },
-    note(
-      'note',
-      t`没选交易日时是最近一次收盘（15:00）以来披露的，选了交易日是那一天披露的。「全部公告」只取最新的 90 条；「增减持」取股权变动类公告再按标题里的增持、减持筛。标题是上市公司写的原文。数据来自巨潮资讯的公开网页接口。`,
-    ),
-  ],
-})
-
-/** 集合竞价：明细榜按竞价金额排，上面是几个统计读数；点一行联动品种。 */
-export const cnAuction = (): AnalysisDefinition => {
-  const rows = query('cn.auction', DATE)
-  const total = transform(rows, [
-    {
-      aggregate: [
-        { op: 'count', as: 'count' },
-        { op: 'sum', field: 'amount', as: 'amount' },
-      ],
-    },
-  ])
-  const side = (filter: string) => transform(rows, [{ filter }, { aggregate: [{ op: 'count', as: 'count' }] }])
+export const cnAnnouncements = (): AnalysisDefinition => {
+  const rows = query('cn.announcements', { ...DATE, kind: { '@path': '/params/kind' } })
   return {
-    title: t`竞价`,
+    title: t`公告与增减持`,
+    dataModel: { params: { kind: 'all' } },
     components: [
-      { id: 'root', component: 'Column', children: ['stats', 'table', 'note'] },
-      { id: 'stats', component: 'Row', children: ['amount', 'up', 'down'] },
+      { id: 'root', component: 'Column', children: ['head', 'table', 'note'] },
+      { id: 'head', component: 'Row', children: ['kind', 'count'] },
+      // 表只列最新的 90 条，一共几条写在读数里，不悄悄截断。
       {
-        id: 'amount',
+        id: 'count',
         component: 'Readout',
-        label: t`竞价总额（元）`,
-        value: field(total, 'amount'),
-        format: 'compact',
-        signed: false,
-        size: 'lg',
-      },
-      {
-        id: 'up',
-        component: 'Readout',
-        label: t`高开家数`,
-        value: field(side('datum.changePercent > 0'), 'count'),
+        label: t`公告条数`,
+        value: field(transform(rows, [{ aggregate: [{ op: 'count', as: 'n' }] }]), 'n'),
         format: 'number',
         digits: 0,
-        signed: false,
       },
       {
-        id: 'down',
-        component: 'Readout',
-        label: t`低开家数`,
-        value: field(side('datum.changePercent < 0'), 'count'),
-        format: 'number',
-        digits: 0,
-        signed: false,
+        id: 'kind',
+        component: 'Select',
+        label: t`范围`,
+        value: { '@path': '/params/kind' },
+        options: [
+          { value: 'all', label: t`全部公告` },
+          { value: 'holdings', label: t`增减持` },
+        ],
       },
       {
         id: 'table',
         component: 'Table',
         rows,
         link: 'symbol',
-        sortBy: 'amount',
-        descending: true,
-        limit: ROWS.auction,
-        empty: t`这一天没有竞价数据`,
+        limit: ROWS.announcements,
+        empty: t`这段时间没有公告`,
         columns: [
-          { key: 'name', label: t`名称`, format: 'text' },
-          { key: 'price', label: t`竞价价`, format: 'price', signed: false },
-          { key: 'changePercent', label: t`竞价涨幅`, format: 'percent', item: 'centerBar' },
-          { key: 'amount', label: t`竞价金额`, format: 'compact', signed: false },
-          { key: 'lateAmount', label: t`09:20 后新增`, format: 'compact', signed: false },
-          { key: 'volume', label: t`竞价量`, format: 'compact', signed: false },
+          { key: 'time', label: t`时间`, format: 'datetime' },
+          { key: 'name', label: t`公司`, format: 'text' },
+          { key: 'title', label: t`公告`, format: 'text' },
         ],
       },
       note(
         'note',
-        t`竞价的数公开接口只在 09:15–09:25 给，所以是本机服务在这段时间每分钟存的全市场快照，取最后一份；服务没开着的日子没有数据，写原因、不补。「09:20 后新增」是最后一份比 09:20 那份多出的金额（09:20 之后不能撤单）。未匹配量与竞价评分这一版没有。`,
+        t`没选交易日时是最近一次收盘（15:00）以来披露的，选了交易日是那一天披露的。表里列最新的 90 条，一共几条看上面的读数。「增减持」取股权变动类公告再按标题里的增持、减持筛。标题是上市公司写的原文。数据来自巨潮资讯的公开网页接口。`,
       ),
     ],
   }
 }
+
+/**
+ * 集合竞价（#2666）：一个 AuctionDesk 件（竞价对照卡、层级 / 盘面 / 板块药丸、自选置顶、竞价榜与走势大图，auction-catalog.tsx），
+ * 交易日绑联动组的 /tradeDate；药丸与置顶存在 dataModel 的 params 里（默认自选置顶）。
+ */
+export const cnAuction = (): AnalysisDefinition => ({
+  title: t`竞价`,
+  dataModel: { params: { tiers: [], sides: [], boards: [], pin: true } },
+  components: [
+    { id: 'root', component: 'Column', children: ['desk', 'note'] },
+    {
+      id: 'desk',
+      component: 'AuctionDesk',
+      rows: query('cn.auction', DATE),
+      date: { '@path': '/tradeDate' },
+      watchlist: { '@path': '/watchlist' },
+      params: { '@path': '/params' },
+    },
+    note(
+      'note',
+      t`竞价的数由本机服务在 09:15–09:25 每分钟存一份，服务没开着的日子没有。题材是上一交易日的涨停原因；开盘到收盘、全天、次日取本机日线存档，收盘前按现价。`,
+    ),
+  ],
+})

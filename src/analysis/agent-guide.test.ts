@@ -11,9 +11,48 @@ describe('给 Agent 看的分析工具说明', () => {
 
   it('由目录生成：每个组件、每个函数都在，带我们写的中文说明与取值', () => {
     const catalog = createKatanaCatalog({ source: () => null, link: () => {}, dataset: () => null })
-    for (const name of COMPONENT_NAMES) expect(guide).toContain(`- ${name}：`)
+    // 只给内置工具用的件不写进说明（agent-guide.ts 的 BUILT_IN_ONLY）。
+    const builtInOnly = [
+      'RpsBoard',
+      'FearGreedBoard',
+      'BoardRotation',
+      'MoneyShift',
+      'LadderReplay',
+      'BoardQuadrant',
+      'BoardMembers',
+      'NextSeal',
+      'AuctionHold',
+      'NearLimit',
+      'MarketHead',
+      'ThemeLanes',
+      'SealOutcome',
+      'BoardStrength',
+      'FormulaScreen',
+      'LimitDesk',
+      'TurnoverForecast',
+      'EmotionCurves',
+      'CnEvents',
+      'DailyDigest',
+      'CloseCompare',
+      'KeyNews',
+      'BullHistory',
+      'ReminderList',
+      'ThemePool',
+      'DeskFocus',
+      'PrevSealed',
+      'RecapHead',
+      'AuctionDesk',
+      'AuctionScore',
+      'IntradaySignals',
+      'SpeedBoard',
+      'QuotesGrid',
+      'MinuteSignals',
+    ]
+    for (const name of COMPONENT_NAMES.filter((name) => !builtInOnly.includes(name)))
+      expect(guide).toContain(`- ${name}：`)
+    for (const name of builtInOnly) expect(guide).not.toContain(`- ${name}：`)
     for (const name of catalog.functions.keys()) expect(guide).toContain(`- ${name}(`)
-    expect(guide).toContain('format?（price|percent|number|compact|auto|time|clock|datetime；')
+    expect(guide).toContain('format?（price|percent|number|compact|cnAmount|auto|time|clock|datetime；')
     expect(guide).toContain('value（数；数，必须来自平台函数，不许写死）')
     expect(guide).toContain('children（子组件 id 清单；')
     // 协议的英文样板不进来。
@@ -47,6 +86,10 @@ describe('给 Agent 看的分析工具说明', () => {
   })
 
   it('够短：每个新对话都附一次', () => {
-    expect(guide.length).toBeLessThan(14400)
+    // 14400 → 14500（#2463）：表格多了 seats 列类型、FilterPills 多了 counts，各一句说明。
+    // 14500 → 14550（#2470）：绑定键加了 @（@path、@call），说明与例子里共 29 处各多一个字，14493 → 14522。
+    // 14550 → 14600（#2958）：FilterPills 多了 labelField，实测 14558 字，说明已压到最短。
+    // 14600 → 15100：#2662（指数看板）与 #2667（技术评级）一起合入，各自在分支上量过 14850、14800 以内；合起来实测 15062 字。
+    expect(guide.length).toBeLessThan(15100)
   })
 })

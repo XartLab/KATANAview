@@ -15,7 +15,7 @@ export function realizedVol(closes: readonly number[], annualDays: number): Resu
   if (!positive(annualDays) || !closes.every(positive)) return { ok: false, reason: 'bad-input' }
   const returns: number[] = []
   for (let i = 1; i < closes.length; i++) {
-    const [previous, current] = [closes[i - 1], closes[i]]
+    const [previous, current] = [closes[i - 1]!, closes[i]!]
     returns.push(Math.log(current / previous))
   }
   let mean = 0

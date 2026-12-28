@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Breaking: analysis tool definitions use the new binding syntax.** A data binding is now written `{ \"@path\": \"/x\" }` and a function call `{ \"@call\": \"name\", \"args\": { ... } }`. Tools saved with the old `path` / `call` keys no longer open: the panel lists the places that need changing instead of drawing the tool. Rewrite those keys, or ask the assistant to write the tool again. Theme cards on the A-share boards can now be picked from the card head, show the turnover of their limit-up members as a bar, and draw an intraday line for each member."
+time: 2026-11-30T12:30:00Z

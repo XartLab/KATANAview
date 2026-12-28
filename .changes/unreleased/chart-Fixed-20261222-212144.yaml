@@ -1,0 +1,4 @@
+project: chart
+kind: Fixed
+body: '**3D heatmaps.** Order book terrain now appears on the first frame when a panel opens or grows.'
+time: 2026-12-22T21:21:44.4113604+08:00

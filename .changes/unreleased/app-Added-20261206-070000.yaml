@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Template library.** New › From template › Browse all templates… opens a searchable library of every workspace template. Search matches template names, descriptions and the tools inside a template, so typing a tool name such as Dragon-Tiger finds the boards that contain it. Filter by tags (pre-market, intraday, post-market, themes, screening, tools, general, exchange, my templates, starred; several tags show their union), sort by recommended, recently used, name or random (with Shuffle again), and switch between cards and a sortable list. Each card draws the template's real pane layout with the panel or tool in each pane. Star a template to keep it at hand; stars and recently used templates are saved with your preferences. The library is fully keyboard driven: arrow keys move between cards, Enter creates the workspace, / jumps back to search and Esc closes."
+time: 2026-12-06T07:00:00Z

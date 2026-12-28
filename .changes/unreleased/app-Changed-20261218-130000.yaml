@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Placing orders on the chart follows TradingView's new style.** The top-left quick trade shows solid Sell and Buy tiles with the live price, the quantity as plain text between them (click to edit, wheel or arrow keys to step), and hover hints with the new Shift+B / Shift+S shortcuts (bars chart type moved to Shift+O). Working orders are drawn as compact pills that reveal a grip and cancel button on hover; dragging one to a new price either asks to confirm or revert right on the chart (and the order ticket switches to an edit view with Confirm / Discard) when it is above your confirm threshold, or applies it at once with a few seconds to undo. With the order ticket open, its order appears on the chart as a draft pill you can drag, and you can pull take-profit and stop-loss out of it."
+time: 2026-12-18T13:00:00Z

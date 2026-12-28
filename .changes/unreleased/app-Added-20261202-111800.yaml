@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Charts give up their side bars when space is tight.** A new chart setting, Panel → Side bars, controls the drawing toolbar on the left and the range bar at the bottom. On Auto (the default) both are hidden while the chart pane is small, so the candles get the whole pane; they come back when you enlarge it. Hide all keeps the chart bare at any size, and Show all restores the previous behaviour. Drawing tools stay reachable from Drawings in the title bar."
+time: 2026-12-02T11:18:00+08:00

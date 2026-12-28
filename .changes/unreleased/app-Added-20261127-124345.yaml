@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Agents can read A-share data, with sources.** The built-in assistant and MCP agents can list and read the A-share datasets (limit-up pool, ladder, sentiment, boards, dragon-tiger list and more). Each read in the session shows the dataset, the number of rows and how long it took, every answer ends with a fixed "AI-generated, for reference only" line, and Ctrl/Cmd+J opens the session and puts the cursor in the input. An agent change to a panel, watchlist or alert that waits for your confirmation is withdrawn automatically after 10 minutes; orders and ledger entries keep waiting for you.'
+time: 2026-11-27T12:43:45.512757622+08:00

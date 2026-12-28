@@ -121,7 +121,7 @@ export function expiryProfile(legs: readonly Leg[], rate = 0): Result<ExpiryProf
   const kinks = [...strikes].sort((a, b) => a - b)
   // 现价的下界是 0；公式里现价与远期价要大于 0，用一个极小的正数代表（乘上远期价比例后仍不下溢成 0）。
   const floor = 1e-300
-  const top = kinks.length > 0 ? kinks[kinks.length - 1] : 1
+  const top = kinks.at(-1) ?? 1
   const beyond = top * 2
   const xs = [floor, ...kinks, beyond]
   const ys = xs.map(at)
@@ -140,12 +140,12 @@ export function expiryProfile(legs: readonly Leg[], rate = 0): Result<ExpiryProf
   const tailSlope = settled(slope, gross)
   const breakevens: number[] = []
   for (let i = 0; i + 1 < xs.length; i++) {
-    const [x0, x1, y0, y1] = [xs[i], xs[i + 1], ys[i], ys[i + 1]]
+    const [x0, x1, y0, y1] = [xs[i]!, xs[i + 1]!, ys[i]!, ys[i + 1]!]
     if (y0 === 0 && (i === 0 || ys[i - 1] !== 0)) breakevens.push(i === 0 ? 0 : x0)
     if ((y0 < 0 && y1 > 0) || (y0 > 0 && y1 < 0)) breakevens.push(x0 + ((x1 - x0) * -y0) / (y1 - y0))
   }
   // 取样点之上还是同一条直线：它在更高处过零的话也是盈亏平衡点。
-  const far = ys[ys.length - 1]
+  const far = ys.at(-1)!
   if (far === 0) {
     // 最末取样点自己就是盈亏平衡点：上面的循环只收每段的左端点，这一段没人收（#2457 审查）。
     if (ys[ys.length - 2] !== 0) breakevens.push(beyond)

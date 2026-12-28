@@ -325,6 +325,24 @@ describe('目录与行情', () => {
     expect(router.info().capabilities.depth).toEqual(ashareInfo().capabilities.depth)
   })
 
+  it('封板盘口的批量五档（#2768）：跟着 depth5 的路由走；生效源只能逐只订阅时照实写原因，不换源', async () => {
+    const quote = { time: 1, last: 11, prevClose: 10, halted: false, bids: [{ price: 11, qty: 100 }], asks: [] }
+    const batching = stub('batching', ['depth5'], 20, {
+      open: () => ({ depthBatch: async (refs) => new Map(refs.map((ref) => [ref, quote])) }),
+    })
+    const single = stub('single', ['depth5'], 30)
+    const { router } = setup([batching, single])
+    // 测试里的内置桩没声明五档：原因是「不提供」。
+    expect(router.sealDepth(clock)).toMatchObject({ ok: false, unsupported: true })
+    await router.routing.select('depth5', 'batching')
+    const ok = router.sealDepth(clock)
+    expect(ok.ok).toBe(true)
+    if (ok.ok) expect((await ok.batch(['600001.XSHG'], signal)).get('600001.XSHG')).toEqual(quote)
+    await router.routing.select('depth5', 'single')
+    const no = router.sealDepth(clock)
+    expect(no).toMatchObject({ ok: false, unsupported: true, reason: { code: 'source_unsupported' } })
+  })
+
   it('路由变了、provider 的就绪变了，都会通知 watch', async () => {
     const listeners: (() => void)[] = []
     const mine = stub('mine', ['bars.daily'], 20, {
@@ -465,4 +483,26 @@ describe('HTTP：/ashare/routing', () => {
     expect(await route(request, '/ashare/routing', 'agent')).toEqual({ status: 403, body: { error: 'forbidden' } })
     expect(await route(request, '/ashare/routingx', 'ui')).toBeNull()
   })
+})
+
+it('转发实时报价断流和恢复，不让旧价挂在自选', async () => {
+  const mine = stub('my-feed', ['quotes'], 1, {
+    open: () => ({
+      subscribeQuotes: (_refs, _quotes, status) => {
+        status?.(false)
+        status?.(true)
+        return () => {}
+      },
+    }),
+  })
+  const { router, source } = setup([mine])
+  await router.routing.select('quotes', 'my-feed')
+  const states: boolean[] = []
+  const stop = source.subscribeQuotes!(
+    ['600519.XSHG'],
+    () => {},
+    (up) => states.push(up),
+  )
+  stop()
+  expect(states).toEqual([false, true])
 })
