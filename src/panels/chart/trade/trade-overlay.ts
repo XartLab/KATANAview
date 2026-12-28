@@ -428,10 +428,13 @@ export function fillRole(
   fillId: string,
   side: Side,
   trips: readonly Trip[],
+  /** 这一笔是强平掉的：写「强平多 / 强平空」，不写成自己平的。 */
+  liquidated = false,
 ): { text: string; effect: 'open' | 'add' | 'close' | 'reverse' | null } {
   const hits = trips.flatMap((trip) =>
     trip.steps.filter((step) => step.fillId === fillId).map((step) => ({ trip, step })),
   )
+  if (liquidated) return { text: side === 'sell' ? t`强平多` : t`强平空`, effect: 'close' }
   if (hits.length === 0) return { text: side === 'buy' ? t`买` : t`卖`, effect: null }
   if (hits.length > 1) {
     const opened = hits.find((hit) => hit.step.effect === 'open') ?? hits[hits.length - 1]
@@ -467,7 +470,15 @@ function focusLabel(trip: Trip, focus: TripFocusInput): { title: string; body: s
     dec('0'),
   )
   const closedText = formatQty(closed.toFixed(), focus.qtyPlaces)
-  const title = trip.direction === 'long' ? t`平多 ${closedText}` : t`平空 ${closedText}`
+  const liquidated = trip.flags.includes('liquidated')
+  const title =
+    trip.direction === 'long'
+      ? liquidated
+        ? t`强平多 ${closedText}`
+        : t`平多 ${closedText}`
+      : liquidated
+        ? t`强平空 ${closedText}`
+        : t`平空 ${closedText}`
   const money = `${formatSignedMoney(trip.net, trip.pnlCurrency)} ${trip.pnlCurrency}`
   const cost = focus.spec ? tripEntryCost(trip, focus.spec) : null
   return {
@@ -514,7 +525,7 @@ const mergedFills = (count: number) => t`合并了 ${count} 笔成交`
 export function planFillMarkers(
   trades: readonly Pick<
     Trade,
-    'id' | 'instrument' | 'accountId' | 'orderId' | 'kind' | 'side' | 'price' | 'qty' | 'time'
+    'id' | 'instrument' | 'accountId' | 'orderId' | 'kind' | 'side' | 'price' | 'qty' | 'time' | 'pricing'
   >[],
   instrument: string,
   qtyPlaces: number | null = null,
@@ -522,7 +533,16 @@ export function planFillMarkers(
   labels = false,
   trips: readonly Trip[] = [],
 ) {
-  type Group = { id: string; time: number; side: Side; qty: Dec; cost: Dec; places: number; count: number }
+  type Group = {
+    id: string
+    time: number
+    side: Side
+    qty: Dec
+    cost: Dec
+    places: number
+    count: number
+    liquidated: boolean
+  }
   const groups = new Map<string, Group>()
   for (const trade of trades) {
     if (trade.instrument !== instrument || trade.kind !== 'fill') continue
@@ -545,13 +565,14 @@ export function planFillMarkers(
         qty,
         cost: price.times(qty),
         places,
+        liquidated: trade.pricing?.basis === 'liquidation',
         count: 1,
       })
   }
   return [...groups.values()].flatMap((group) => {
     if (!group.qty.gt(0)) return []
     const average = group.cost.div(group.qty).decimalPlaces(group.places, D.ROUND_HALF_EVEN)
-    const label = `${fillRole(group.id, group.side, trips).text} ${formatQty(group.qty.toFixed(), qtyPlaces)}`
+    const label = `${fillRole(group.id, group.side, trips, group.liquidated).text} ${formatQty(group.qty.toFixed(), qtyPlaces)}`
     const detail = `${label} @ ${average.toFixed()}`
     return [
       {

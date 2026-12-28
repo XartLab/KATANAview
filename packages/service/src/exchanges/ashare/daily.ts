@@ -16,6 +16,7 @@ import { type ServiceClock } from '@katanaview/market/wire/clock'
 import { settledAt, type Archive } from './archive.ts'
 import { beijingDate } from './periods.ts'
 import { runInBackground } from '../../priority.ts'
+import { hasTurnover } from '@katanaview/market/cn-auction'
 import { AUCTION_FIRST, AUCTION_LAST, AUCTION_SNAPSHOT_PREFIX, auctionKey } from './auction.ts'
 
 const DAY = 86_400_000
@@ -79,7 +80,11 @@ export function startDailyArchive(options: DailyOptions): () => void {
     date: string,
     key: string,
     run: () => Promise<unknown>,
-    { urgent = false, lack = () => undefined }: Pick<DailyJob, 'urgent' | 'lack'> = {},
+    {
+      urgent = false,
+      lack = () => undefined,
+      retryMs = RETRY_MS,
+    }: Pick<DailyJob, 'urgent' | 'lack'> & { retryMs?: number } = {},
   ) {
     const id = `${date}/${key}`
     if ((settled.get(id) ?? -Infinity) > clock.now()) return
@@ -95,15 +100,21 @@ export function startDailyArchive(options: DailyOptions): () => void {
         const saved = await archive.read(date, key)
         if (!saved) throw new Error('取到了，但没有存下')
         left = lack(saved)
-        log?.(`A 股存档：存下了 ${date} 的 ${key}${left ? `，还不好（${left}），过 30 分钟再取` : ''}`)
+        log?.(
+          `A 股存档：存下了 ${date} 的 ${key}${left ? `，还不好（${left}），${retryMs ? `过 ${retryMs / MINUTE} 分钟再取` : '下一分钟再取'}` : ''}`,
+        )
       }
-      settled.set(id, left ? clock.now() + RETRY_MS : Infinity)
+      settled.set(id, left ? clock.now() + retryMs : Infinity)
     } catch (error) {
       const gone =
         error instanceof WireError &&
         (error.reason?.code === 'non_trading_day' || error.reason?.code === 'source_unsupported')
-      settled.set(id, gone ? Infinity : clock.now() + RETRY_MS)
-      log?.(`A 股存档：${date} 的 ${key} 这次没存上${gone ? '，上游没有这一天，不再问' : '，过 30 分钟再试'}`, error)
+      // retryMs 是 0 的（09:25 那份竞价结果，过了 09:30 就取不到）出错也下一分钟再取。
+      settled.set(id, gone ? Infinity : clock.now() + (retryMs === 0 ? 0 : RETRY_MS))
+      log?.(
+        `A 股存档：${date} 的 ${key} 这次没存上${gone ? '，上游没有这一天，不再问' : retryMs === 0 ? '，下一分钟再试' : '，过 30 分钟再试'}`,
+        error,
+      )
     }
   }
 
@@ -132,19 +143,18 @@ export function startDailyArchive(options: DailyOptions): () => void {
     if (options.auctionSnapshot && isTradingDay(today, 'cn')) {
       const local = new Date(at + BEIJING)
       const clockMinute = local.getUTCHours() * 60 + local.getUTCMinutes()
-      if (clockMinute >= AUCTION_FIRST && clockMinute <= AUCTION_LAST) {
+      if (clockMinute >= AUCTION_FIRST && clockMinute < AUCTION_UNTIL) {
         const snapshot = options.auctionSnapshot
-        await attempt(
-          today,
-          `${AUCTION_SNAPSHOT_PREFIX}${auctionKey(clockMinute)}`,
-          async () =>
-            archive.write(
-              today,
-              `${AUCTION_SNAPSHOT_PREFIX}${auctionKey(clockMinute)}`,
-              await snapshot(today, clockMinute),
-            ),
-          { urgent: true },
-        )
+        const key = `${AUCTION_SNAPSHOT_PREFIX}${auctionKey(Math.min(clockMinute, AUCTION_LAST))}`
+        // 09:25 那一分钟头一次取到的成交额可能还全是 0（撮合结果没出）：接着每分钟取，取到真数换掉，09:30 开盘后不再取。
+        const unmatched = (table: DatasetTable) =>
+          // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只进日志的原因
+          clockMinute >= AUCTION_LAST && !table.rows.some(hasTurnover) ? '成交额还全是 0' : undefined
+        await attempt(today, key, async () => archive.write(today, key, await snapshot(today, clockMinute)), {
+          urgent: true,
+          lack: unmatched,
+          retryMs: 0,
+        })
       }
     }
   }

@@ -5,7 +5,7 @@ import { BTC_PERP, T0, trade, usdt } from '@katanaview/ledger/testing'
 import { activateLocale } from '../../i18n/i18n'
 import { readJournalData } from './journal-data'
 import { tripFillsColumns, type TripFillRow } from '../ledger-tables/journal-columns'
-import { tripFills, tripFunding, tripRows, type TripRow } from './trips-view'
+import { tripFills, tripFlows, tripRows, type TripRow } from './trips-view'
 
 // 合成「一笔一行」不能改钱：台账里逐条记下的成交，按「从开仓到平完」合成一行以后，毛盈亏、手续费、净盈亏加起来
 // 要和「日志」页逐条配对的结果一模一样。四种形状各造一份：分批开平、反手（一张成交同时平旧开新）、还没平完、
@@ -197,7 +197,15 @@ describe('一笔一行与逐条配对：钱一分不差', () => {
       flow(20, '7', { kind: 'interest' }),
     ]
     const scope = { accountId: 'a', instrument: 'X' }
-    expect(tripFunding({ ...scope, openTime: 10, closeTime: 30 }, flows)).toEqual([{ currency: 'USDT', amount: '-3' }])
-    expect(tripFunding({ ...scope, openTime: 30, closeTime: null }, flows)).toEqual([])
+    expect(tripFlows('funding', { ...scope, openTime: 10, closeTime: 30 }, flows)).toEqual([
+      { currency: 'USDT', amount: '-3' },
+    ])
+    expect(tripFlows('funding', { ...scope, openTime: 30, closeTime: null }, flows)).toEqual([])
+    expect(
+      tripFlows('platform_cover', { ...scope, openTime: 10, closeTime: 30 }, [
+        ...flows,
+        flow(30, '158', { kind: 'platform_cover' }),
+      ]),
+    ).toEqual([{ currency: 'USDT', amount: '158' }])
   })
 })

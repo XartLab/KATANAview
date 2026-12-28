@@ -38,6 +38,18 @@ export type TradingRules = {
   tickSize?: number
   /** 交收：T+1 当天买的当天不能卖，T+0 能。 */
   settlement: 'T+0' | 'T+1'
+  /** 异常波动的偏离值口径：不写是这个品种没有这条规则；null 是这一天的规则原文没核对过、不判。 */
+  deviation?: DeviationRule | null
+}
+
+/**
+ * 偏离值 = 个股区间涨跌幅 − 基准指数同期涨跌幅。benchmark 是交易所指定的那一个指数，缺数就判不了，不拿别的顶。
+ * 每个窗口是「连续 days 个交易日内」，up / down 是向上、向下的阈值（小数，都写正数）；
+ * group 是一起重新起算的一组：交易所公告过异常波动（严重异常波动）之后，那一组从下一个交易日起重新计算。
+ */
+export type DeviationRule = {
+  benchmark: string
+  windows: readonly { days: number; group: 'abnormal' | 'severe'; up: number; down: number }[]
 }
 
 export type RulesPatch = Partial<TradingRules>
@@ -341,7 +353,13 @@ export type Badge = { id: Board | InstrumentFlag; label: Message; name: Message;
 /** 板块自己的涨跌幅：取该板块的分层（北交所取交易所默认值），不含 ST 等叠加的层。 */
 function boardLimitPercent(board: Board): number | undefined {
   if (board === 'bse') return BSE_RULES.priceLimitPercent ?? undefined
-  const layer = RULE_LAYERS.find((item) => item.when.boards?.includes(board) && !item.when.flags && !item.when.kinds)
+  const layer = RULE_LAYERS.find(
+    (item) =>
+      item.when.boards?.includes(board) &&
+      !item.when.flags &&
+      !item.when.kinds &&
+      item.rules.priceLimitPercent !== undefined,
+  )
   return layer?.rules.priceLimitPercent ?? undefined
 }
 

@@ -3,7 +3,7 @@ import { createStore } from '@tanstack/store'
 import { silentLogger, type Logger } from './logger.ts'
 import { parseBackup, serializeBackup } from './backup.ts'
 import { applyLedgerAction, type LedgerAction, type LedgerResult } from './actions.ts'
-import { applyChanges, dedupeIndexKey, isEffective, loadData, type LedgerData, emptyData } from './data.ts'
+import { applyChanges, applyLoaded, dedupeIndexKey, isEffective, loadData, type LedgerData, emptyData } from './data.ts'
 import { createDerivation } from './derive.ts'
 import { buildJournalRows, type JournalRow } from './journal.ts'
 import { createMemoryPort, type LedgerPort } from './port.ts'
@@ -12,6 +12,7 @@ import {
   LEDGER_FORMAT,
   RECORD_KINDS,
   emptyRecords,
+  type Account,
   type Changes,
   type LedgerRecords,
   type Message,
@@ -131,6 +132,8 @@ export function createLedger(deps: LedgerDeps) {
   const newId = deps.newId ?? (() => crypto.randomUUID())
   const log = deps.log ?? silentLogger
   const store = createStore<LedgerState>({ status: 'loading', version: 0, formatFound: null, exported: false })
+  type Withdrawal = (accountId: string, save: () => LedgerResult) => LedgerResult
+  let withdrawal: Withdrawal | undefined
   let data: LedgerData = emptyData()
   let derivation = createDerivation(data)
   let port: LedgerPort | null = null
@@ -260,7 +263,7 @@ export function createLedger(deps: LedgerDeps) {
   async function sync(): Promise<void> {
     if (!port) return
     const { changes } = await port.since(data.rev)
-    applyChanges(data, changes)
+    applyLoaded(data, changes, log)
     claimSpecs(changes)
     touch()
   }
@@ -268,7 +271,7 @@ export function createLedger(deps: LedgerDeps) {
   async function reload(): Promise<void> {
     if (!port) return
     const loaded = await port.load()
-    install(loadData(loaded.records, loaded.rev))
+    install(loadData(loaded.records, loaded.rev, log))
     touch()
   }
 
@@ -289,11 +292,11 @@ export function createLedger(deps: LedgerDeps) {
       setStatus('locked', loaded.format)
       return
     }
-    install(loadData(loaded.records, loaded.rev))
+    install(loadData(loaded.records, loaded.rev, log))
     setStatus('ready')
     touch()
     port.onRollback?.((reloaded) => {
-      install(loadData(reloaded.records, reloaded.rev))
+      install(loadData(reloaded.records, reloaded.rev, log))
       touch()
     })
     if (deps.channel) {
@@ -368,6 +371,22 @@ export function createLedger(deps: LedgerDeps) {
     if (!result.ok || empty) return result
     // 服务拥有的记录（镜像）这边一律不改：下单、成交、委托只有服务里的网关写（0029 第 2 节）
     if (touchesMirror(changes)) return { ok: false, message: MIRROR_OWNED_MESSAGE }
+    if (
+      withdrawal &&
+      request.type === 'cashflow.add' &&
+      changes.cashflows?.some(
+        (flow) =>
+          flow.kind === 'withdraw' &&
+          flow.amount.startsWith('-') &&
+          flow.currency === data.accounts.get(flow.accountId)?.currency &&
+          changes.batches?.some((batch) => batch.id === flow.batchId && batch.state === 'applied'),
+      )
+    )
+      return withdrawal(request.account, () => save(changes, result))
+    return save(changes, result)
+  }
+
+  function save(changes: Changes, result: LedgerResult): LedgerResult {
     if (port?.commitSync) {
       // 同步落盘：先写库（盖 rev），成功了才并进内存；写不进去这次改动整个不生效
       try {
@@ -383,16 +402,12 @@ export function createLedger(deps: LedgerDeps) {
           },
         }
       }
-      applyChanges(data, changes)
-      claimSpecs(changes)
-      touch()
-      channel?.postMessage({ rev: data.rev })
-      return result
     }
     applyChanges(data, changes)
     claimSpecs(changes)
     touch()
-    persist(changes)
+    if (port?.commitSync) channel?.postMessage({ rev: data.rev })
+    else persist(changes)
     return result
   }
 
@@ -484,7 +499,7 @@ export function createLedger(deps: LedgerDeps) {
     const parsed = parseBackup(text)
     if (!parsed.ok) return parsed
     const changes: Changes = parsed.records
-    applyChanges(data, changes)
+    applyLoaded(data, changes, log)
     claimSpecs(changes)
     touch()
     persist(changes)
@@ -705,6 +720,13 @@ export function createLedger(deps: LedgerDeps) {
     ready,
     action,
     claimAdapter,
+    /** 网关把已生效的本币出金和随后的强平放进同一事务。 */
+    onWithdrawal(handle: Withdrawal) {
+      withdrawal = handle
+      return () => {
+        if (withdrawal === handle) withdrawal = undefined
+      }
+    },
     /**
      * 台账镜像的写入口（决策记录 0029 第 2 节）：服务里的网关拥有的记录（回放 / 模拟 / 实盘账户的账户、品种规格、委托、成交、资金流水、批次）
      * 由前端的 ledger.watch 客户端收进来，放在内存里，只读、不落盘；query / derive 对本地记录和镜像一视同仁。每本台账只能占一次。
@@ -718,6 +740,9 @@ export function createLedger(deps: LedgerDeps) {
     query,
     queryAll,
     ordersView,
+    /** 撮合逐张核对委托，不必为每张单筛选并排序整个账户。 */
+    orderById: (id: string): Readonly<Order> | undefined => data.orders.get(id),
+    accountById: (id: string): Readonly<Account> | undefined => data.accounts.get(id),
     tradeByExec,
     journalRows,
     reset,
