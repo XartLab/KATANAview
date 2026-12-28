@@ -4,6 +4,7 @@
     "e2e/agent-market.spec.ts",
     "e2e/agent-paper-cycle.spec.ts",
     "e2e/alert-sound.spec.ts",
+    "e2e/ashare-ai-financials.spec.ts",
     "e2e/ashare-auction-score.spec.ts",
     "e2e/ashare-board.spec.ts",
     "e2e/ashare-day-series.spec.ts",

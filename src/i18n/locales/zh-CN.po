@@ -23,6 +23,20 @@ msgstr " · 自定义权限"
 msgid " · 默认只能读界面"
 msgstr " · 默认只能读界面"
 
+#. placeholder {0}: item.periodEnd
+#. placeholder {1}: periodOf(item.periodEnd)
+#. placeholder {2}: item.announceDate
+#: src/analysis/fin-brief/request.ts
+msgid "- {0}（{1}，{2} 公告，更正版）"
+msgstr "- {0}（{1}，{2} 公告，更正版）"
+
+#. placeholder {0}: item.periodEnd
+#. placeholder {1}: periodOf(item.periodEnd)
+#. placeholder {2}: item.announceDate
+#: src/analysis/fin-brief/request.ts
+msgid "- {0}（{1}，{2} 公告）"
+msgstr "- {0}（{1}，{2} 公告）"
+
 #: src/connections/agent/alice-sim.ts
 msgid "- 上面那行是它调用的工具，点开能看到参数与结果；"
 msgstr "- 上面那行是它调用的工具，点开能看到参数与结果；"
@@ -103,6 +117,7 @@ msgctxt "列举的分隔"
 msgid "、"
 msgstr "、"
 
+#: src/analysis/fin-brief/notes.ts
 #: src/ui/Cite.tsx
 msgctxt "清单分隔符"
 msgid "、"
@@ -963,14 +978,15 @@ msgstr "{0}：连不上 OKX 的行情。检查网络，被限制访问的网络�
 msgid "{0}。点「重新检查」重新连接。"
 msgstr "{0}。点「重新检查」重新连接。"
 
+#. placeholder {0}: factShortName(fact)
 #. placeholder {0}: names[curve.key]
 #. placeholder {0}: panelName(found.widget.kind)
-#. placeholder {0}: state.config.positionModeName
+#. placeholder {1}: basisName(fact.basis)
 #. placeholder {1}: displayName(found.workspace)
 #. placeholder {1}: state.config.positionMode
-#. placeholder {1}: translateText(item.reason.text)
 #: src/agent/ops.ts
 #: src/analysis/adapters/EmotionCurvesView.tsx
+#: src/analysis/fin-brief/footnotes.ts
 #: src/shell/AccountSummary.tsx
 #: src/shell/connections/AshareRoutingPane.tsx
 msgid "{0}（{1}）"
@@ -981,6 +997,11 @@ msgstr "{0}（{1}）"
 #: src/analysis/adapters/cn-columns.tsx
 msgid "{0}（{kind}）· {side} {1}"
 msgstr "{0}（{kind}）· {side} {1}"
+
+#. placeholder {0}: resolved.name
+#: src/analysis/fin-brief/markdown.ts
+msgid "{0}（{symbol}）"
+msgstr "{0}（{symbol}）"
 
 #. placeholder {0}: chosen.slice('service:'.length)
 #: src/shell/connections/DatasetSourcesPane.tsx
@@ -1022,6 +1043,11 @@ msgstr "{0}（虚线）"
 #: src/connections/sources/service-sources.ts
 msgid "{0}（还没配置）"
 msgstr "{0}（还没配置）"
+
+#. placeholder {0}: notes.missing
+#: src/analysis/fin-brief/request.ts
+msgid "{0}（这几期没有，别引）。"
+msgstr "{0}（这几期没有，别引）。"
 
 #. placeholder {0}: day.present
 #. placeholder {1}: day.expected
@@ -1481,6 +1507,10 @@ msgstr "{detail}，没有保存；检查网络后再试"
 msgid "{diffText} 个百分点"
 msgstr "{diffText} 个百分点"
 
+#: src/analysis/fin-brief/notes.ts
+msgid "{due}的法定披露期已过，数据源还没有这一期"
+msgstr "{due}的法定披露期已过，数据源还没有这一期"
+
 #: src/analysis/plot-spec.ts
 msgid "{extra}"
 msgstr "{extra}"
@@ -1525,6 +1555,10 @@ msgstr "{gaps} 天没有存档"
 #: src/connections/service/engine.ts
 msgid "{halted}；确认后在本机跑 engine --resume 再重启节点"
 msgstr "{halted}；确认后在本机跑 engine --resume 再重启节点"
+
+#: src/analysis/fin-brief/notes.ts
+msgid "{head} · {what}：{reason}"
+msgstr "{head} · {what}：{reason}"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/router.ts
@@ -1705,6 +1739,10 @@ msgstr "{led} 分"
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.legSide"
 msgstr "{leg}价要{direction}最新价 {last}"
+
+#: src/analysis/fin-brief/request.ts
+msgid "{line}。"
+msgstr "{line}。"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/trades.ts
@@ -1942,6 +1980,10 @@ msgstr "{name}：空格拿起，方向键移动，再按空格放下"
 msgid "{name}（{news}）"
 msgstr "{name}（{news}）"
 
+#: src/analysis/fin-brief/request.ts
+msgid "{name}（{symbol}）"
+msgstr "{name}（{symbol}）"
+
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "{name}（{why}）"
 msgstr "{name}（{why}）"
@@ -2117,6 +2159,10 @@ msgstr "{pending}新增 {length} 条"
 #: packages/ledger/src/actions/provenance-crud.ts
 msgid "ledger.prov.added"
 msgstr "{pending}新增 {length} 条{label}"
+
+#: src/analysis/fin-brief/display.ts
+msgid "{period}这一期看不到（没公告或数据源没给）"
+msgstr "{period}这一期看不到（没公告或数据源没给）"
 
 #. placeholder {0}: props.marks.length
 #: src/analysis/adapters/BoardRelayView.tsx
@@ -2321,6 +2367,18 @@ msgstr "{source} 不提供{capability}"
 #: packages/execution/src/gateway.ts
 msgid "execution.venue.sourceNoVenue"
 msgstr "{source} 账户还没有接场所"
+
+#. placeholder {0}: note.source.periodEnd
+#. placeholder {1}: note.source.announceDate
+#: src/analysis/fin-brief/footnotes.ts
+msgid "{symbol} {0} 那一行（{1} 公告，更正版）"
+msgstr "{symbol} {0} 那一行（{1} 公告，更正版）"
+
+#. placeholder {0}: note.source.periodEnd
+#. placeholder {1}: note.source.announceDate
+#: src/analysis/fin-brief/footnotes.ts
+msgid "{symbol} {0} 那一行（{1} 公告）"
+msgstr "{symbol} {0} 那一行（{1} 公告）"
 
 #: src/analysis/brief/book.ts
 msgid "{target} 不是交易日"
@@ -3122,6 +3180,10 @@ msgstr "/ {0} 只"
 msgid "#"
 msgstr "#"
 
+#: src/analysis/fin-brief/markdown.ts
+msgid "# AI 财务分析 · {name} · {period}"
+msgstr "# AI 财务分析 · {name} · {period}"
+
 #: src/connections/agent/alice-sim.ts
 msgid "# 模拟复盘报告"
 msgstr "# 模拟复盘报告"
@@ -3154,6 +3216,14 @@ msgstr "+{hidden} 列"
 #: src/analysis/adapters/DataTable.tsx
 msgid "+{hiddenCount} 列没显示：{hiddenNames}"
 msgstr "+{hiddenCount} 列没显示：{hiddenNames}"
+
+#: src/analysis/fin-brief/markdown.ts
+msgid "> AI 生成，仅供参考，不构成投资建议；数由 KATANA 按引用从 cn.financials 取。"
+msgstr "> AI 生成，仅供参考，不构成投资建议；数由 KATANA 按引用从 cn.financials 取。"
+
+#: src/analysis/fin-brief/markdown.ts
+msgid "> 草稿：还没有接受。"
+msgstr "> 草稿：还没有接受。"
 
 #: src/analysis/adapters/AuctionDeskView.tsx
 msgid ">3%"
@@ -3753,6 +3823,10 @@ msgstr "Agent {agent} 交的区间总结认不出"
 msgid "Agent {agent} 交的稿认不出"
 msgstr "Agent {agent} 交的稿认不出"
 
+#: src/analysis/fin-brief/book.ts
+msgid "Agent {agent} 交的财务分析稿认不出"
+msgstr "Agent {agent} 交的财务分析稿认不出"
+
 #: src/shell/TrialBar.tsx
 msgid "Agent {agentName} 改了 {changes} 处，还没存进工作区"
 msgstr "Agent {agentName} 改了 {changes} 处，还没存进工作区"
@@ -3784,6 +3858,10 @@ msgstr "Agent 不能确认、撤销批次"
 #: src/workspace/store.ts
 msgid "Agent 不能给页签点灯"
 msgstr "Agent 不能给页签点灯"
+
+#: src/analysis/fin-brief/notes.ts
+msgid "Agent 写稿时以为最新一期是 {written}，平台取数时看到的是 {latest}，归档按后者。"
+msgstr "Agent 写稿时以为最新一期是 {written}，平台取数时看到的是 {latest}，归档按后者。"
 
 #: src/logging/log.ts
 msgid "Agent 动作"
@@ -4134,6 +4212,10 @@ msgstr "cashflows 里有不合法的流水：{id}"
 msgid "execution.invalid.badCloseOnTrigger"
 msgstr "closeOnTrigger 是 true 或 false"
 
+#: src/analysis/fin-brief/resolve.ts
+msgid "cn.financials 没有科目 {field}"
+msgstr "cn.financials 没有科目 {field}"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.commentTooLong"
@@ -4212,6 +4294,10 @@ msgstr "exchangeOrderId 不合法"
 #: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.badExternal"
 msgstr "external 要有 provider 与 ref"
+
+#: src/analysis/fin-brief/request.ts
+msgid "facts 里每处引用写成下面两种之一（科目、报告期末日、口径、量度；或核心指标、报告期末日）："
+msgstr "facts 里每处引用写成下面两种之一（科目、报告期末日、口径、量度；或核心指标、报告期末日）："
 
 #: src/ledger/csv.ts
 msgid "fees 的写法是 类别:金额:币种，多项用分号隔开"
@@ -6113,6 +6199,7 @@ msgstr "上游没取到"
 msgid "service.ashare.probe.hint.timeout"
 msgstr "上游没有及时回应：稍后再检测；总是超时就看「设置 › 网络」的代理"
 
+#: src/analysis/fin-brief/display.ts
 #: src/analysis/financials-model.ts
 msgid "上游没给"
 msgstr "上游没给"
@@ -6398,6 +6485,7 @@ msgid "不是 KATANA 的备份包"
 msgstr "不是 KATANA 的备份包"
 
 #: src/analysis/brief/doc.ts
+#: src/analysis/fin-brief/doc.ts
 msgid "不是合法的 JSON"
 msgstr "不是合法的 JSON"
 
@@ -6566,6 +6654,10 @@ msgstr "不认识的时区「{zone}」（写 UTC、+08:00 或 Asia/Shanghai 这�
 #: src/ledger/csv.ts
 msgid "不认识的格式版本「{shown}」，这份代码读 v{KATANA_CSV_VERSION}；请用写出它的那一版重新导出"
 msgstr "不认识的格式版本「{shown}」，这份代码读 v{KATANA_CSV_VERSION}；请用写出它的那一版重新导出"
+
+#: src/analysis/fin-brief/display.ts
+msgid "不认识的科目"
+msgstr "不认识的科目"
 
 #: src/connections/sources/data-sources.ts
 msgid "不认识这个品种：{ref}（要写成「代码.场所」）"
@@ -8666,6 +8758,10 @@ msgstr "关掉这条提示"
 msgid "关注方向：{focus}"
 msgstr "关注方向：{focus}"
 
+#: src/analysis/fin-brief/markdown.ts
+msgid "关注点"
+msgstr "关注点"
+
 #: src/shell/settings/VoiceSettings.tsx
 msgctxt "tooltip"
 msgid "关着：提醒照常弹出与响提示音，只是不念"
@@ -8830,6 +8926,11 @@ msgstr "再导一个"
 #: src/panels/catalog.ts
 msgid "panel.rebalanceDesk.title"
 msgstr "再平衡台"
+
+#. placeholder {0}: coverage.before
+#: src/analysis/fin-brief/notes.ts
+msgid "再往前 {0} 期没有（新上市，或数据源只给到这里）"
+msgstr "再往前 {0} 期没有（新上市，或数据源只给到这里）"
 
 #: src/shell/settings/VoiceSettings.tsx
 msgid "再念一遍"
@@ -9232,6 +9333,7 @@ msgstr "净现比"
 msgid "净盈亏"
 msgstr "净盈亏"
 
+#: src/analysis/fin-brief/display.ts
 #: src/analysis/financials-model.ts
 msgid "净资产收益率"
 msgstr "净资产收益率"
@@ -10129,6 +10231,10 @@ msgstr "北交所"
 msgid "market.venue.bse.name"
 msgstr "北交所"
 
+#: src/analysis/fin-brief/notes.ts
+msgid "北交所股票：代码段 920、4、8 开头的都按北交所认。"
+msgstr "北交所股票：代码段 920、4、8 开头的都按北交所认。"
+
 #: src/analysis/ashare-tools.ts
 msgid "北向"
 msgstr "北向"
@@ -10287,8 +10393,20 @@ msgid "单图"
 msgstr "单图"
 
 #: src/analysis/adapters/FinancialsView.tsx
+#: src/analysis/fin-brief/display.ts
 msgid "单季"
 msgstr "单季"
+
+#: src/analysis/fin-brief/notes.ts
+msgid "单季 = 本期累计 − 同年上一期累计；一季报就是单季，上一期缺了就不算。"
+msgstr "单季 = 本期累计 − 同年上一期累计；一季报就是单季，上一期缺了就不算。"
+
+#. placeholder {0}: slot('rev')
+#. placeholder {1}: slot('revYoy')
+#. placeholder {2}: slot('revQoq')
+#: src/connections/agent/alice-sim.ts
+msgid "单季营收 {0}，同比 {1}，环比 {2}。"
+msgstr "单季营收 {0}，同比 {1}，环比 {2}。"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/mapping.ts
@@ -10351,6 +10469,7 @@ msgid "卖出额"
 msgstr "卖出额"
 
 #: src/analysis/brief/resolve.ts
+#: src/analysis/fin-brief/resolve.ts
 msgid "占位 {name} 没有定义"
 msgstr "占位 {name} 没有定义"
 
@@ -10592,6 +10711,10 @@ msgstr "发行价区间"
 msgid "取 {0} 失败：{reason}"
 msgstr "取 {0} 失败：{reason}"
 
+#: src/analysis/fin-brief/resolve.ts
+msgid "取 {FIN_DATASET} 失败：{reason}"
+msgstr "取 {FIN_DATASET} 失败：{reason}"
+
 #: src/analysis/use-index-candles.ts
 msgid "取不到 {symbol} 的日 K"
 msgstr "取不到 {symbol} 的日 K"
@@ -10757,6 +10880,12 @@ msgstr "口令至少 8 个字符"
 msgid "口径"
 msgstr "口径"
 
+#. placeholder {0}: FIN_BASES.join(' / ')
+#. placeholder {1}: FIN_MEASURES.join(' / ')
+#: src/analysis/fin-brief/request.ts
+msgid "口径 basis：{0}（年初累计 / 单季，资产负债表科目不分）；量度 measure：{1}（原值 / 同比 / 环比，环比只对单季）。"
+msgstr "口径 basis：{0}（年初累计 / 单季，资产负债表科目不分）；量度 measure：{1}（原值 / 同比 / 环比，环比只对单季）。"
+
 #: src/analysis/adapters/AuctionScoreView.tsx
 msgid "口径：高开占涨跌幅、额比、09:20 后抢筹、昨日连板四项加权"
 msgstr "口径：高开占涨跌幅、额比、09:20 后抢筹、昨日连板四项加权"
@@ -10765,15 +10894,22 @@ msgstr "口径：高开占涨跌幅、额比、09:20 后抢筹、昨日连板四
 msgid "口径是我们自定的（复盘吧没写用收盘还是最高价，待核对）：当天收盘价不低于前 99 个交易日的最高收盘价，价格按交易所昨收连乘调到同一口径，拆股、除权不会让旧高虚高。100 个交易日里缺了日线的票不判，日线存档不够 100 天时整张表写原因。数据来自通达信官网的公开文件，不是官方 API。"
 msgstr "口径是我们自定的（复盘吧没写用收盘还是最高价，待核对）：当天收盘价不低于前 99 个交易日的最高收盘价，价格按交易所昨收连乘调到同一口径，拆股、除权不会让旧高虚高。100 个交易日里缺了日线的票不判，日线存档不够 100 天时整张表写原因。数据来自通达信官网的公开文件，不是官方 API。"
 
+#: src/analysis/fin-brief/markdown.ts
+msgid "口径说明"
+msgstr "口径说明"
+
 #: src/analysis/brief/resolve.ts
+#: src/analysis/fin-brief/resolve.ts
 msgid "句子是空的"
 msgstr "句子是空的"
 
 #: src/analysis/brief/resolve.ts
+#: src/analysis/fin-brief/resolve.ts
 msgid "句式里写了数字：数要经槽位，由平台填"
 msgstr "句式里写了数字：数要经槽位，由平台填"
 
 #: src/analysis/brief/resolve.ts
+#: src/analysis/fin-brief/resolve.ts
 msgid "句式里有网址：稿里不放链接"
 msgstr "句式里有网址：稿里不放链接"
 
@@ -10906,6 +11042,10 @@ msgstr "只在 {0} 不稳"
 msgid "只导我改过的"
 msgstr "只导我改过的"
 
+#: src/analysis/fin-brief/request.ts
+msgid "只描述财务状况与依据，不写买入、卖出、仓位、目标价这类建议。"
+msgstr "只描述财务状况与依据，不写买入、卖出、仓位、目标价这类建议。"
+
 #: src/shell/settings/AboutSettingsPage.tsx
 msgid "只提示有没有新版，不会自动下载或安装"
 msgstr "只提示有没有新版，不会自动下载或安装"
@@ -10970,6 +11110,10 @@ msgstr "只画生效的提醒"
 #: src/shell/connections/SourceProbePane.tsx
 msgid "只看最近 {LOG_PREVIEW} 条"
 msgstr "只看最近 {LOG_PREVIEW} 条"
+
+#: src/analysis/fin-brief/notes.ts
+msgid "只看得到 {newest}这一期"
+msgstr "只看得到 {newest}这一期"
 
 #: src/shell/menus/SymbolSearch.tsx
 msgid "只看收藏"
@@ -11304,8 +11448,13 @@ msgid "同步方式只有 off、layout、global"
 msgstr "同步方式只有 off、layout、global"
 
 #: src/analysis/adapters/FinancialsView.tsx
+#: src/analysis/fin-brief/display.ts
 msgid "同比"
 msgstr "同比"
+
+#: src/analysis/fin-brief/notes.ts
+msgid "同比跟去年同一报告期、同一口径比（累计比累计、单季比单季）；去年同期 ≤ 0 不算。"
+msgstr "同比跟去年同一报告期、同一口径比（累计比累计、单季比单季）；去年同期 ≤ 0 不算。"
 
 #: src/analysis/ashare-tools.ts
 msgid "同涨停梯队，不画最高板与封板率（报头已有这两个数的看板用）；晋级率几项留着"
@@ -12291,10 +12440,12 @@ msgstr "基准缺，额比没算：{0}"
 msgid "基准里没有这只（新股，或基准没取到）"
 msgstr "基准里没有这只（新股，或基准没取到）"
 
+#: src/analysis/fin-brief/display.ts
 #: src/analysis/financials-model.ts
 msgid "基数为负，不算"
 msgstr "基数为负，不算"
 
+#: src/analysis/fin-brief/display.ts
 #: src/analysis/financials-model.ts
 msgid "基数为零，不算"
 msgstr "基数为零，不算"
@@ -12798,6 +12949,12 @@ msgstr "存盘失败，模拟撮合已停；重新打开这次回放后从上次
 #: src/analysis/financials-model.ts
 msgid "存货"
 msgstr "存货"
+
+#. placeholder {0}: slot('inv')
+#. placeholder {1}: slot('invQoq')
+#: src/connections/agent/alice-sim.ts
+msgid "存货期末 {0}，比上一季末 {1}。"
+msgstr "存货期末 {0}，比上一季末 {1}。"
 
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "它永远不能下单、读账户、读密钥。"
@@ -14608,6 +14765,12 @@ msgstr "平均高度"
 msgid "平盘"
 msgstr "平盘"
 
+#. placeholder {0}: slot('np')
+#. placeholder {1}: slot('npYoy')
+#: src/connections/agent/alice-sim.ts
+msgid "年初累计归母净利润 {0}，同比 {1}。"
+msgstr "年初累计归母净利润 {0}，同比 {1}。"
+
 #: src/analysis/financials-model.ts
 msgid "年报"
 msgstr "年报"
@@ -14632,6 +14795,12 @@ msgstr "序号断档"
 #: src/analysis/financials-model.ts
 msgid "应收账款"
 msgstr "应收账款"
+
+#. placeholder {0}: slot('recv')
+#. placeholder {1}: slot('recvQoq')
+#: src/connections/agent/alice-sim.ts
+msgid "应收账款期末 {0}，比上一季末 {1}。"
+msgstr "应收账款期末 {0}，比上一季末 {1}。"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/logging/log.ts
@@ -14842,6 +15011,15 @@ msgstr "异动边缘"
 msgid "异常波动"
 msgstr "异常波动"
 
+#: src/analysis/fin-brief/markdown.ts
+msgid "引了：{uses}"
+msgstr "引了：{uses}"
+
+#. placeholder {0}: listText(periods.map(periodOf))
+#: src/analysis/fin-brief/notes.ts
+msgid "引到的报告期：{0}。"
+msgstr "引到的报告期：{0}。"
+
 #: src/shell/TradeLockToggle.tsx
 msgid "引擎未确认停止"
 msgstr "引擎未确认停止"
@@ -14899,6 +15077,7 @@ msgid "引用 {0} 没有取到"
 msgstr "引用 {0} 没有取到"
 
 #: src/analysis/brief/resolve.ts
+#: src/analysis/fin-brief/resolve.ts
 msgid "引用 {name} 没有定义"
 msgstr "引用 {name} 没有定义"
 
@@ -16038,6 +16217,10 @@ msgstr "抢筹贡献"
 msgid "报价时刻"
 msgstr "报价时刻"
 
+#: src/analysis/fin-brief/markdown.ts
+msgid "报告摘要"
+msgstr "报告摘要"
+
 #. placeholder {0}: latest.periodEnd
 #: src/analysis/adapters/FinancialsView.tsx
 msgid "报告期 {0}"
@@ -16046,6 +16229,11 @@ msgstr "报告期 {0}"
 #: src/analysis/adapters/FinancialsView.tsx
 msgid "报告期对比"
 msgstr "报告期对比"
+
+#. placeholder {0}: listText(resolved.coverage.missing.map(periodOf))
+#: src/analysis/fin-brief/markdown.ts
+msgid "报告期缺：{0}"
+msgstr "报告期缺：{0}"
 
 #. placeholder {0}: tile.y
 #: src/analysis/board.ts
@@ -16336,6 +16524,11 @@ msgstr "按公告日对齐：交易日只看得到前一天及以前公告的报
 msgid "按公告日对齐：交易日只看得到前一天及以前公告的数（公告多在盘后，次日才算数）；回放时看不到当时还没公布的数，更正公告也是次日才换成新版。"
 msgstr "按公告日对齐：交易日只看得到前一天及以前公告的数（公告多在盘后，次日才算数）；回放时看不到当时还没公布的数，更正公告也是次日才换成新版。"
 
+#. placeholder {0}: resolved.table.date
+#: src/analysis/fin-brief/notes.ts
+msgid "按公告日对齐：只用 {0} 之前公告的报告（公告多在盘后，次日才算数）。"
+msgstr "按公告日对齐：只用 {0} 之前公告的报告（公告多在盘后，次日才算数）。"
+
 #: src/analysis/adapters/AuctionScoreView.tsx
 msgid "按分"
 msgstr "按分"
@@ -16559,6 +16752,11 @@ msgstr "接受了 {changed} 条明日验证"
 #: src/analysis/brief/book.ts
 msgid "接受了 Agent {0} 的稿（{1}，第 {2} 版）"
 msgstr "接受了 Agent {0} 的稿（{1}，第 {2} 版）"
+
+#. placeholder {0}: entry.agent
+#: src/analysis/fin-brief/book.ts
+msgid "接受了 Agent {0} 的财务分析稿（{symbol}）"
+msgstr "接受了 Agent {0} 的财务分析稿（{symbol}）"
 
 #: src/shell/connections/ConnectionForm.tsx
 msgid "接口"
@@ -16936,6 +17134,12 @@ msgstr "收到 Agent {agent} 的区间总结：显示 {shown} 句，{hidden} 句
 #: src/analysis/brief/book.ts
 msgid "收到 Agent {agent} 的稿（{0}）：显示 {shown} 句，{1} 句没显示"
 msgstr "收到 Agent {agent} 的稿（{0}）：显示 {shown} 句，{1} 句没显示"
+
+#. placeholder {0}: resolved.gaps.length
+#. placeholder {1}: resolved.hidden.length
+#: src/analysis/fin-brief/book.ts
+msgid "收到 Agent {agent} 的财务分析稿（{symbol}）：显示 {shown} 句，{0} 句缺数，{1} 句没显示"
+msgstr "收到 Agent {agent} 的财务分析稿（{symbol}）：显示 {shown} 句，{0} 句缺数，{1} 句没显示"
 
 #: src/connections/agent/alice-sim.ts
 msgid "收到，你的回答："
@@ -17370,6 +17574,10 @@ msgstr "数据源配置"
 msgid "数据源里没有这个品种：{ref}"
 msgstr "数据源里没有这个品种：{ref}"
 
+#: src/analysis/fin-brief/markdown.ts
+msgid "数据缺口"
+msgstr "数据缺口"
+
 #: src/analysis/tables.ts
 msgid "数据超过 {MAX_TABLE_ROWS} 行，请先在函数参数里缩小范围"
 msgstr "数据超过 {MAX_TABLE_ROWS} 行，请先在函数参数里缩小范围"
@@ -17407,6 +17615,17 @@ msgstr "数据集 {dataset} 不能事后核：它没有按交易日存档，第�
 #: src/analysis/brief/book.ts
 msgid "数据集 {dataset} 没有字段 {column}"
 msgstr "数据集 {dataset} 没有字段 {column}"
+
+#. placeholder {0}: JSON.stringify({ symbol })
+#: src/analysis/fin-brief/request.ts
+msgid "数据集 cn.financials {0}，可以引的报告期："
+msgstr "数据集 cn.financials {0}，可以引的报告期："
+
+#. placeholder {0}: resolved.table.provider
+#. placeholder {1}: formatDateTime(resolved.table.asOf)
+#: src/analysis/fin-brief/notes.ts
+msgid "数据集 cn.financials，来源 {0}，取数于 {1}。"
+msgstr "数据集 cn.financials，来源 {0}，取数于 {1}。"
 
 #. placeholder {0}: kinds.join('、')
 #: src/shell/connections/SourcesExport.tsx
@@ -17544,6 +17763,10 @@ msgstr "断线太久，中间的强平没补上"
 #: packages/market/src/wire/serve.ts
 msgid "market.serve.tradesGap"
 msgstr "断线太久，中间的成交没补上"
+
+#: src/ui/DiffMark.tsx
+msgid "新"
+msgstr "新"
 
 #: src/shell/menus/SymbolSearch.tsx
 msgid "新价格坐标轴"
@@ -17703,6 +17926,10 @@ msgstr "新浪的板块一套：板块清单、涨跌幅、资金流向和成分
 #: src/analysis/ashare-tools.ts
 msgid "新浪的行业与概念板块涨跌与资金净流入；点一行联动，板块成分跟着换"
 msgstr "新浪的行业与概念板块涨跌与资金净流入；点一行联动，板块成分跟着换"
+
+#: src/ui/DiffMark.tsx
+msgid "新的那份里没有这一条"
+msgstr "新的那份里没有这一条"
 
 #: src/shell/menus/AddMenu.tsx
 msgid "新窗口"
@@ -17894,6 +18121,10 @@ msgstr "日线梯队"
 #: src/connections/agent/agent-trust.ts
 msgid "日线连板梯队"
 msgstr "日线连板梯队"
+
+#: src/ui/DiffMark.tsx
+msgid "旧的那份里没有这一条"
+msgstr "旧的那份里没有这一条"
 
 #: src/analysis/abnormal-edge-tool.ts
 msgid "旧规则未核对"
@@ -18491,6 +18722,7 @@ msgid "期指持仓"
 msgstr "期指持仓"
 
 #: src/analysis/adapters/FinancialsView.tsx
+#: src/analysis/fin-brief/display.ts
 msgid "期末"
 msgstr "期末"
 
@@ -19573,6 +19805,15 @@ msgstr "样本太少"
 msgid "核心指标"
 msgstr "核心指标"
 
+#. placeholder {0}: CORE_METRICS.join(', ')
+#: src/analysis/fin-brief/request.ts
+msgid "核心指标 metric：{0}。"
+msgstr "核心指标 metric：{0}。"
+
+#: src/analysis/fin-brief/notes.ts
+msgid "核心指标按年初累计算，不年化（一季报的 ROE 约是全年的四分之一）。"
+msgstr "核心指标按年初累计算，不年化（一季报的 ROE 约是全年的四分之一）。"
+
 #: src/analysis/tools.ts
 msgid "根数"
 msgstr "根数"
@@ -19599,6 +19840,7 @@ msgid "hotkey.scope.paneTabs"
 msgstr "格子里的面板标签"
 
 #: src/analysis/brief/doc.ts
+#: src/analysis/fin-brief/doc.ts
 msgid "格式不对：{path}"
 msgstr "格式不对：{path}"
 
@@ -20647,6 +20889,12 @@ msgstr "比阈值高 {amount} 点"
 msgid "毛利率"
 msgstr "毛利率"
 
+#. placeholder {0}: slot('gm')
+#. placeholder {1}: slot('nm')
+#: src/connections/agent/alice-sim.ts
+msgid "毛利率 {0}，净利率 {1}。"
+msgstr "毛利率 {0}，净利率 {1}。"
+
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"
 msgid "毛玻璃变成实色；系统开了降低透明度时一直是实色，Console 本来就没有玻璃"
@@ -21086,6 +21334,7 @@ msgid "没有异常"
 msgstr "没有异常"
 
 #: src/analysis/brief/resolve.ts
+#: src/analysis/fin-brief/resolve.ts
 msgid "没有引用"
 msgstr "没有引用"
 
@@ -21541,6 +21790,10 @@ msgstr "没有连接提供数据集 {0}，连上后再判"
 msgid "没有连接提供数据集 {dataset}"
 msgstr "没有连接提供数据集 {dataset}"
 
+#: src/analysis/fin-brief/resolve.ts
+msgid "没有连接提供数据集 {FIN_DATASET}"
+msgstr "没有连接提供数据集 {FIN_DATASET}"
+
 #: src/analysis/adapters/DeskFocusView.tsx
 msgid "没有连接提供日 K"
 msgstr "没有连接提供日 K"
@@ -21835,6 +22088,10 @@ msgstr "海龟突破"
 #: src/analysis/script/strategy-labels.ts
 msgid "海龟突破（策略）"
 msgstr "海龟突破（策略）"
+
+#: src/ui/DiffMark.tsx
+msgid "消失"
+msgstr "消失"
 
 #: src/shell/alerts/AlertDialog.tsx
 msgid "消息"
@@ -22677,6 +22934,14 @@ msgstr "环境变量里的代理 {via}"
 msgid "service.credentials.badEnv"
 msgstr "环境要是 demo（模拟）或 live（实盘）"
 
+#: src/analysis/fin-brief/display.ts
+msgid "环比"
+msgstr "环比"
+
+#: src/analysis/fin-brief/notes.ts
+msgid "环比是单季比上一季单季（一季报比去年四季度）；资产负债表科目是期末比上一季末；基数 ≤ 0 不算。"
+msgstr "环比是单季比上一季单季（一季报比去年四季度）；资产负债表科目是期末比上一季末；基数 ≤ 0 不算。"
+
 #: src/analysis/history-tools.ts
 msgid "现代 90/90/90"
 msgstr "现代 90/90/90"
@@ -22834,6 +23099,10 @@ msgstr "用 12 秒重放竞价"
 msgid "用 12 秒重放这些天"
 msgstr "用 12 秒重放这些天"
 
+#: src/analysis/fin-brief/request.ts
+msgid "用 katana-brief 代码块交稿，module 写 financials，格式见 llms.txt 的「Write briefs」一节：分摘要（summary）、关注点（focus）、风险（risks）三块；句式里不写数字，每个数都用槽位引 cn.financials 的某一期，由 KATANA 取数并标报告期；取不到的数不要编，KATANA 会单列成数据缺口。口径说明由 KATANA 写。"
+msgstr "用 katana-brief 代码块交稿，module 写 financials，格式见 llms.txt 的「Write briefs」一节：分摘要（summary）、关注点（focus）、风险（risks）三块；句式里不写数字，每个数都用槽位引 cn.financials 的某一期，由 KATANA 取数并标报告期；取不到的数不要编，KATANA 会单列成数据缺口。口径说明由 KATANA 写。"
+
 #: src/shell/settings/NetworkSettingsPage.tsx
 msgid "用上面填的设置连一次 OKX 的公开时间接口，不用先保存"
 msgstr "用上面填的设置连一次 OKX 的公开时间接口，不用先保存"
@@ -22867,6 +23136,11 @@ msgstr "用户译文"
 #: packages/service/src/exchanges/alpaca/manager.ts
 msgid "service.alpaca.iexNote"
 msgstr "用的是 IEX 行情：只覆盖美国股票成交量的一小部分（约 2.5%），成交量与 K 线会比全市场的小；要全市场行情需订阅 SIP"
+
+#. placeholder {0}: resolved.table.fallback
+#: src/analysis/fin-brief/notes.ts
+msgid "用的是备用来源，口径差：{0}"
+msgstr "用的是备用来源，口径差：{0}"
 
 #: src/shell/settings/VoiceSettings.tsx
 msgid "用语音念提醒"
@@ -23233,6 +23507,17 @@ msgstr "看图"
 msgid "看完整输入"
 msgstr "看完整输入"
 
+#. placeholder {0}: coverage.total
+#. placeholder {1}: coverage.present.length
+#: src/analysis/fin-brief/notes.ts
+msgid "看得到 {0} 期；最近 {window} 期里有 {1} 期（{oldest} 到 {newest}）"
+msgstr "看得到 {0} 期；最近 {window} 期里有 {1} 期（{oldest} 到 {newest}）"
+
+#. placeholder {0}: coverage.total
+#: src/analysis/fin-brief/notes.ts
+msgid "看得到 {0} 期；最近 {window} 期齐全（{oldest} 到 {newest}）"
+msgstr "看得到 {0} 期；最近 {window} 期齐全（{oldest} 到 {newest}）"
+
 #: src/analysis/adapters/TimelineStrip.tsx
 msgid "看时间轴"
 msgstr "看时间轴"
@@ -23481,6 +23766,11 @@ msgstr "科创板"
 msgid "科目"
 msgstr "科目"
 
+#. placeholder {0}: FINANCIAL_VALUE_FIELDS.join(', ')
+#: src/analysis/fin-brief/request.ts
+msgid "科目：{0}。"
+msgstr "科目：{0}。"
+
 #. js-lingui-explicit-id
 #: packages/market/src/frames.ts
 msgid "market.frame.unit.S"
@@ -23537,8 +23827,13 @@ msgid "稿件读不出来，这次只在内存里：{reason}"
 msgstr "稿件读不出来，这次只在内存里：{reason}"
 
 #: src/analysis/brief/doc.ts
+#: src/analysis/fin-brief/doc.ts
 msgid "稿太大（超过 {MAX_DEFINITION_CHARS} 个字符）"
 msgstr "稿太大（超过 {MAX_DEFINITION_CHARS} 个字符）"
+
+#: src/analysis/fin-brief/doc.ts
+msgid "稿里没有一句"
+msgstr "稿里没有一句"
 
 #: src/analysis/brief/doc.ts
 msgid "稿里没有一节"
@@ -23920,6 +24215,14 @@ msgstr "筹资活动现金流净额"
 msgid "service.okx.level.1"
 msgstr "简单交易模式"
 
+#: src/analysis/fin-brief/notes.ts
+msgid "简称带 *ST：退市风险警示，财务指标触及退市条件的风险要单独核对公告。"
+msgstr "简称带 *ST：退市风险警示，财务指标触及退市条件的风险要单独核对公告。"
+
+#: src/analysis/fin-brief/notes.ts
+msgid "简称带 ST：其他风险警示，涨跌幅限制与交易规则跟普通股票不同。"
+msgstr "简称带 ST：其他风险警示，涨跌幅限制与交易规则跟普通股票不同。"
+
 #: src/analysis/adapters/SealHoldView.tsx
 msgid "算不稳"
 msgstr "算不稳"
@@ -24056,6 +24359,7 @@ msgid "纽约"
 msgstr "纽约"
 
 #: src/analysis/adapters/FinancialsView.tsx
+#: src/analysis/fin-brief/display.ts
 msgid "累计"
 msgstr "累计"
 
@@ -24232,6 +24536,11 @@ msgstr "经营活动现金流净额"
 msgid "经营活动现金流净额 ÷ 净利润"
 msgstr "经营活动现金流净额 ÷ 净利润"
 
+#. placeholder {0}: slot('cash')
+#: src/connections/agent/alice-sim.ts
+msgid "经营活动现金流净额是净利润的 {0} 倍。"
+msgstr "经营活动现金流净额是净利润的 {0} 倍。"
+
 #: src/analysis/adapters/MinuteReplayView.tsx
 msgid "结束"
 msgstr "结束"
@@ -24335,6 +24644,21 @@ msgstr "缩小"
 msgid "缺"
 msgstr "缺"
 
+#. placeholder {0}: listText(coverage.missing.map(periodOf))
+#: src/analysis/fin-brief/notes.ts
+msgid "缺 {0}"
+msgstr "缺 {0}"
+
+#. placeholder {0}: periodText(base)
+#: src/analysis/fin-brief/display.ts
+msgid "缺 {0}，比不了"
+msgstr "缺 {0}，比不了"
+
+#. placeholder {0}: periodText(previous)
+#: src/analysis/fin-brief/display.ts
+msgid "缺 {0}的累计数，单季算不出"
+msgstr "缺 {0}的累计数，单季算不出"
+
 #: src/analysis/adapters/FearGreedTrend.tsx
 msgid "缺 {days} 日"
 msgstr "缺 {days} 日"
@@ -24386,6 +24710,10 @@ msgstr "缺列：{list}（认的列名：Date(UTC)、Symbol、Side、Price、Qua
 #: src/analysis/pine/session-stats.ts
 msgid "缺口当天被回补"
 msgstr "缺口当天被回补"
+
+#: src/analysis/fin-brief/display.ts
+msgid "缺同年上一期的累计数，单季算不出"
+msgstr "缺同年上一期的累计数，单季算不出"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -25621,6 +25949,10 @@ msgstr "订单簿热力"
 msgid "service.binance.depthBufferFull"
 msgstr "订单簿缓冲太多"
 
+#: src/analysis/fin-brief/doc.ts
+msgid "认不出 {symbol} 是哪只 A 股"
+msgstr "认不出 {symbol} 是哪只 A 股"
+
 #. placeholder {0}: props.manual.bad.slice(0, 3).join(t({ message: '、', context: '列举的分隔' }))
 #: src/analysis/adapters/MinuteReplayView.tsx
 msgid "认不出：{0}"
@@ -25920,6 +26252,11 @@ msgstr "请知悉"
 msgid "请确认本机服务在运行，再点「重新检查」。"
 msgstr "请确认本机服务在运行，再点「重新检查」。"
 
+#. placeholder {0}: periodOf(latest)
+#: src/analysis/fin-brief/request.ts
+msgid "请给 {who} 写一份 AI 财务分析，按 {0} 写，放进 KATANA。"
+msgstr "请给 {who} 写一份 AI 财务分析，按 {0} 写，放进 KATANA。"
+
 #: src/connections/connect/connection-state.ts
 msgid "请重新填写 BIT 密钥。"
 msgstr "请重新填写 BIT 密钥。"
@@ -26055,6 +26392,14 @@ msgstr "财务分析"
 #: src/analysis/financials-tool.ts
 msgid "财务分析"
 msgstr "财务分析"
+
+#: src/analysis/fin-brief/book.ts
+msgid "财务分析稿没存上：{reason}"
+msgstr "财务分析稿没存上：{reason}"
+
+#: src/analysis/fin-brief/book.ts
+msgid "财务分析稿读不出来，这次只在内存里：{reason}"
+msgstr "财务分析稿读不出来，这次只在内存里：{reason}"
 
 #: src/connections/agent/agent-trust.ts
 #: src/connections/sources/dataset-names.ts
@@ -26280,6 +26625,11 @@ msgstr "资产类别"
 #: src/analysis/financials-model.ts
 msgid "资产负债率"
 msgstr "资产负债率"
+
+#. placeholder {0}: slot('debt')
+#: src/connections/agent/alice-sim.ts
+msgid "资产负债率 {0}。"
+msgstr "资产负债率 {0}。"
 
 #: src/analysis/financials-model.ts
 msgid "资产负债率：总负债 ÷ 总资产"
@@ -27300,6 +27650,10 @@ msgstr "还没有导入过"
 msgid "还没有封住的票"
 msgstr "还没有封住的票"
 
+#: src/analysis/fin-brief/notes.ts
+msgid "还没有已公布的报告"
+msgstr "还没有已公布的报告"
+
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "还没有扩展包"
 msgstr "还没有扩展包"
@@ -28006,6 +28360,7 @@ msgid "这份稿是模拟 Agent 按脚本写的，数都由 KATANA 填。"
 msgstr "这份稿是模拟 Agent 按脚本写的，数都由 KATANA 填。"
 
 #: src/analysis/brief/book.ts
+#: src/analysis/fin-brief/book.ts
 msgid "这份草稿已经处理过了"
 msgstr "这份草稿已经处理过了"
 
@@ -28230,6 +28585,10 @@ msgstr "这是**模拟 Agent** 按脚本写的报告，只在开发与测试里�
 #: src/connections/agent/alice-sim.ts
 msgid "这是**模拟 Agent** 按脚本写的稿：句子里没有数，数由 KATANA 按引用填。"
 msgstr "这是**模拟 Agent** 按脚本写的稿：句子里没有数，数由 KATANA 按引用填。"
+
+#: src/connections/agent/alice-sim.ts
+msgid "这是**模拟 Agent** 按脚本写的财务分析稿：句子里没有数，数由 KATANA 按引用填。"
+msgstr "这是**模拟 Agent** 按脚本写的财务分析稿：句子里没有数，数由 KATANA 按引用填。"
 
 #: src/connections/agent/alice-sim.ts
 msgid "这是**模拟 Agent** 的「时间线」场景：这一轮调了 3 次工具，第 2 次失败，第 3 次最慢。"
@@ -28679,6 +29038,11 @@ msgstr "退回了 {changed} 条明日验证"
 #: src/analysis/brief/book.ts
 msgid "退回了 Agent {0} 的稿（{1}）"
 msgstr "退回了 Agent {0} 的稿（{1}）"
+
+#. placeholder {0}: entry.agent
+#: src/analysis/fin-brief/book.ts
+msgid "退回了 Agent {0} 的财务分析稿（{symbol}）"
+msgstr "退回了 Agent {0} 的财务分析稿（{symbol}）"
 
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "退市风险"
@@ -29903,6 +30267,7 @@ msgid "execution.engine.state.riskPaused"
 msgstr "风控暂停"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
+#: src/analysis/fin-brief/markdown.ts
 msgid "风险"
 msgstr "风险"
 
