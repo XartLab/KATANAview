@@ -77,7 +77,7 @@
     "merge:batch": "node scripts/merge/merge-batch.mjs",
     "codemod:market-subpaths": "node scripts/codemod/market-subpaths.mjs",
     "codemod:wire-subpaths": "node scripts/codemod/wire-subpaths.mjs",
-    "test": "node packages/data-engine/scripts/build-native.mjs --test && vp check && pnpm lint:structure && pnpm lint:docs && pnpm lint:dead && pnpm lint:license && pnpm lint:names && pnpm lint:scratchpad && pnpm lint:browser-practice && pnpm lint:i18n && pnpm lint:specs && vp test run && pnpm lint:packs",
+    "test": "node packages/data-engine/scripts/build-native.mjs --test && vp check && pnpm lint:structure && pnpm lint:docs && pnpm lint:dead && pnpm lint:license && pnpm lint:names && pnpm lint:scratchpad && pnpm lint:browser-practice && pnpm lint:i18n && pnpm lint:specs && node scripts/test-unit.mjs && pnpm lint:packs",
     "changelog:new": "changie new",
     "changelog:preview": "changie merge --dry-run --include-unreleased '## [Unreleased]'",
     "test:e2e": "node scripts/e2e.mjs",
