@@ -167,9 +167,11 @@ const announceAlerts = () => {
     voice.stop()
   }
 }
-import.meta.hot?.dispose(runInSoundWindow(announceAlerts))
+const stopAlertVoice = runInSoundWindow(announceAlerts)
+import.meta.hot?.dispose(stopAlertVoice)
 // 下单被挡回的那一声在发起下单的窗口响，每个窗口都听自己的。
-import.meta.hot?.dispose(followRefusedSounds(controller))
+const stopRefusedSounds = followRefusedSounds(controller)
+import.meta.hot?.dispose(stopRefusedSounds)
 // 画图 Worker：DOM、磁带这类面板在它里面收行情、画画布（图表包决策记录 0006）。
 const paintWorker = new Worker(new URL('./paint-worker.ts', import.meta.url), { type: 'module' })
 // Worker 里没人接住的异常记进日志（#748）。
