@@ -71,7 +71,7 @@ src/connections/service/mcp-tokens.ts
 src/connections/service/exchange-errors.ts
 src/connections/sources/custom-source-transfer.ts
 src/connections/sources/custom-sources.ts
-src/analysis/url-keys.ts
+src/connections/url-keys.ts
 src/shell/connections/ConnectionForm.tsx
 src/shell/connections/CustomSourceEditor.tsx
 src/shell/connections/SourcesImport.tsx

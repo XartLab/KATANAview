@@ -2,7 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import { AI_KEY_ENV_NAME } from '@katanaview/market/wire/engine'
 import { oldCodeNotice } from '../../connections/service/engine'
-import { looksLikeSecret } from '../../analysis/url-keys'
+import { looksLikeSecret } from '../../connections/url-keys'
 import { enumLabel, paramLabel, paramText, type InstanceRow } from './run-center-model'
 
 // 实例的参数（#1478）。引擎还不支持运行中改参数（k-atana bridge.py 对 instance.set_params 直接回拒），所以只读展示；

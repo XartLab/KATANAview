@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { urlCarriesSecret } from './url-keys'
+import { urlCarriesSecret } from '../connections/url-keys'
 import { msg } from '@lingui/core/macro'
 import type { DatasetField } from '@katanaview/market/wire/dataset'
 import type { Problem } from '../i18n/problem'

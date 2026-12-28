@@ -2,7 +2,7 @@
 // 问模型的几项参数（k-atana#4178，tv_signal）。名称、单位、默认值照引擎给的参数表，其余校验也由引擎做；
 // 这里只挡一件引擎来不及挡的事：密钥本身被贴进表单。启动预估会随输入发给本机服务和引擎，所以要在进草稿之前拒收。
 
-import { looksLikeSecret } from '../../analysis/url-keys'
+import { looksLikeSecret } from '../../connections/url-keys'
 import { t } from '@lingui/core/macro'
 import { AI_KEY_ENV_NAME } from '@katanaview/market/wire/engine'
 

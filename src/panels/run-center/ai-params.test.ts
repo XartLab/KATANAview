@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { checkCreate, checkSetParams, type EngineAttachCatalog } from '@katanaview/market/wire/engine'
-import { looksLikeSecret } from '../../analysis/url-keys'
+import { looksLikeSecret } from '../../connections/url-keys'
 import { aiKeyNameError, refusedAiInput } from './ai-params'
 import { changedParams } from './run-center-model'
 
