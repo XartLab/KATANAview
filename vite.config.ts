@@ -132,7 +132,7 @@ export default defineConfig({
     setupFiles: ['scripts/test-html-element.ts', 'src/i18n/test-locale.ts'],
     // 断言里的时刻按 UTC 写（CI 的 Linux 机器就是 UTC）；本机在别的时区会红，固定下来。
     // 外面环境里设的引擎地址不带进测试：要连引擎的用例自己给地址。
-    env: { TZ: 'UTC', KATANA_ENGINE_URL: '', ...(TEST_TMPDIR && { TMPDIR: TEST_TMPDIR }) },
+    env: { TZ: 'UTC', KATANA_ENGINE_URL: 'off', ...(TEST_TMPDIR && { TMPDIR: TEST_TMPDIR }) },
     // 单测分两个 project（#1008）：shared 不隔离（同一个 worker 里的文件共用已加载的模块，省掉重复求值），
     // isolated 每个文件各用一个全新的环境。ISOLATED 里的文件靠模块级单例、vi.mock、定时器或端口，在共用 worker 里会被别的文件的状态带红。
     projects: [
