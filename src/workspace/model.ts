@@ -499,29 +499,38 @@ export interface SyncedList {
 
 /**
  * 一个同步范围、一个品种，合出全部图共用的那一份。snapshot 是回来的图照着的那份布局里各图的画图（撤销重做才有）。
- * 1. 同一个 id 以在场图的版本为准。
- * 2. 回来的图逐张看：快照里某张在场图与这一张一模一样时，这一张里在场图已经没有的线是删掉的，跳过这一张的副本。
- *    只跳过能证明的这一张，别的图自己改过的那份照样算数。
+ * 按线的 id 逐条合并，结果与图的排列次序无关：
+ * 1. 在场图有的 id 以在场图的版本为准。
+ * 2. 只在回来的图里有的 id：共同旧版是快照里在场图的那一版，与它一样的副本是没改过的，在场图已经没有就是删掉了，不带回；
+ *    与它不一样的是那张图自己改过的，保留。
+ * 3. 剩下几版不一样时，取拿着它的图最少的那一版（多数副本是没改过的旧版）；张数相同取面板 id 最小的那张图上的。
  */
 export function mergeSyncedDrawings(
   charts: readonly SyncedList[],
   snapshot: (id: string) => readonly Drawing[] | undefined,
 ): Drawing[] {
+  const ordered = [...charts].sort((left, right) => (left.id < right.id ? -1 : 1))
   const merged = new Map<string, Drawing>()
-  const add = (chart: SyncedList, skip: ReadonlySet<string>) => {
-    for (const drawing of chart.list ?? [])
-      if (!merged.has(drawing.id) && !skip.has(drawing.id)) merged.set(drawing.id, drawing)
+  const old = new Set<string>()
+  for (const chart of ordered) {
+    if (!chart.present) continue
+    for (const drawing of chart.list ?? []) if (!merged.has(drawing.id)) merged.set(drawing.id, drawing)
+    for (const drawing of snapshot(chart.id) ?? []) old.add(JSON.stringify(drawing))
   }
-  const present = charts.filter((chart) => chart.present)
-  for (const chart of present) add(chart, new Set())
-  const kept = new Set(merged.keys())
-  const twins = new Set(present.map((chart) => JSON.stringify(snapshot(chart.id))))
-  for (const chart of charts) {
+  // id → 版本 → 这一版有几张回来的图拿着；两层都按面板 id 的次序插入。
+  const versions = new Map<string, Map<string, { drawing: Drawing; holders: number }>>()
+  for (const chart of ordered) {
     if (chart.present) continue
-    const then = snapshot(chart.id)
-    const proven = then && twins.has(JSON.stringify(then))
-    add(chart, new Set(proven ? then.filter((drawing) => !kept.has(drawing.id)).map((drawing) => drawing.id) : []))
+    for (const drawing of chart.list ?? []) {
+      const version = JSON.stringify(drawing)
+      if (merged.has(drawing.id) || old.has(version)) continue
+      const found = versions.get(drawing.id) ?? new Map<string, { drawing: Drawing; holders: number }>()
+      found.set(version, { drawing, holders: (found.get(version)?.holders ?? 0) + 1 })
+      versions.set(drawing.id, found)
+    }
   }
+  for (const [id, found] of versions)
+    merged.set(id, [...found.values()].reduce((best, next) => (next.holders < best.holders ? next : best)).drawing)
   return [...merged.values()]
 }
 

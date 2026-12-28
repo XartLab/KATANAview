@@ -701,7 +701,8 @@ export function createConsoleController(
     const previous = store.state
     if (change === previous.workspace) return
     const before = archived(previous.workspace)
-    const changed = leaveTrial(change)
+    // 这次改动结束了试穿时，「哪些图是新回来的」以还原后的正式布局为准：试穿里关掉的图并不算。
+    const { next: changed, formal } = leaveTrial(change)
     // 拖动分隔条会逐帧提交，格子没换时不扫描面板。
     const panesChanged = changed.workspaces.some(
       (workspace, index) => workspace.layout.panes !== previous.workspace.workspaces[index]?.layout.panes,
@@ -709,10 +710,7 @@ export function createConsoleController(
     const grouped = panesChanged
       ? alignGroupSymbols(previous.workspace, alignAccounts(changed, previous.prefs.viewAccount))
       : changed
-    const aligned = panesChanged ? alignSyncedDrawings(previous.workspace, grouped, restoredFrom) : grouped
-    // 画线合不下时 alignSyncedDrawings 关掉了同步：告诉人一声。
-    if (aligned.workspaces.some((workspace, index) => workspace.drawingSync !== grouped.workspaces[index]?.drawingSync))
-      for (const listener of syncDroppedListeners) listener()
+    const aligned = panesChanged ? alignDrawings(formal, grouped, restoredFrom) : grouped
     const next = panesChanged ? stampPlacement(previous.workspace, aligned) : aligned
     if (previous.archiveStatus === 'invalid') {
       store.setState((current) => ({ ...current, workspace: next }))
@@ -778,17 +776,45 @@ export function createConsoleController(
     return all.length > 0 ? { external: all } : {}
   }
 
-  /** 切走了试穿中的工作区（或删了它）：试穿还原，这一次的改动里那个工作区换回试穿前。 */
-  function leaveTrial(next: WorkspaceState): WorkspaceState {
+  /**
+   * 恢复、导入、试穿还原都从这里对齐绘图同步范围（alignSyncedDrawings）。合不下时那边关掉了同步，这里告诉人一声。
+   */
+  function alignDrawings(previous: WorkspaceState, next: WorkspaceState, restoredFrom?: WorkspaceLayout) {
+    const aligned = alignSyncedDrawings(previous, next, restoredFrom)
+    if (aligned.workspaces.some((workspace, index) => workspace.drawingSync !== next.workspaces[index]?.drawingSync))
+      for (const listener of syncDroppedListeners) listener()
+    return aligned
+  }
+
+  /**
+   * 把试穿中的工作区换回试穿前。试穿期间画的线可能已经跟着全局同步落到别的工作区，换回来的图是旧的那份，
+   * 所以它们按「刚回来的图」对齐一次。
+   */
+  function withoutTrial(state: WorkspaceState, workspaceId: string, base: ConsoleWorkspace): WorkspaceState {
+    const swap = (item: ConsoleWorkspace) => (item.id === workspaceId ? base : item)
+    const others = { ...state, workspaces: state.workspaces.filter((item) => item.id !== workspaceId) }
+    return alignDrawings(others, { ...state, workspaces: state.workspaces.map(swap) }, base.layout)
+  }
+
+  /**
+   * 切走了试穿中的工作区（或删了它）：试穿还原。next 是还原后接上这次改动的结果，formal 是还原后、改动前的正式状态。
+   * 这次改动没碰过的工作区取还原时对齐过的那份。
+   */
+  function leaveTrial(next: WorkspaceState): { next: WorkspaceState; formal: WorkspaceState } {
+    const current = store.state.workspace
     const trial = store.state.trial
-    if (!trial || next.activeWorkspaceId === trial.workspaceId) return next
+    if (!trial || next.activeWorkspaceId === trial.workspaceId) return { next, formal: current }
     const base = trialBase
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
     endTrial('切走了工作区，还原了')
-    return {
-      ...next,
-      workspaces: next.workspaces.map((workspace) => (workspace.id === trial.workspaceId && base ? base : workspace)),
-    }
+    if (!base) return { next, formal: current }
+    const formal = withoutTrial(current, trial.workspaceId, base)
+    const workspaces = next.workspaces.map((item) =>
+      item.id === trial.workspaceId || current.workspaces.includes(item)
+        ? (formal.workspaces.find((other) => other.id === item.id) ?? item)
+        : item,
+    )
+    return { next: { ...next, workspaces }, formal }
   }
 
   /**
@@ -852,16 +878,14 @@ export function createConsoleController(
     const base = trialBase
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
     endTrial('还原了')
-    if (base)
-      store.setState((current) => ({
-        ...current,
-        workspace: {
-          ...current.workspace,
-          workspaces: current.workspace.workspaces.map((workspace) =>
-            workspace.id === trial.workspaceId ? base : workspace,
-          ),
-        },
-      }))
+    if (base) {
+      const current = store.state.workspace
+      const reverted = withoutTrial(current, trial.workspaceId, base)
+      // 先换成存档里现在的样子，对齐带来的改动再按普通改动写进存档。
+      const swap = (workspace: ConsoleWorkspace) => (workspace.id === trial.workspaceId ? base : workspace)
+      store.setState((state) => ({ ...state, workspace: { ...current, workspaces: current.workspaces.map(swap) } }))
+      commit(reverted)
+    }
     return ok()
   }
 
