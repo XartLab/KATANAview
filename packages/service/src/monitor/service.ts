@@ -51,10 +51,20 @@ import {
   type DestinationView,
   type EmailInput,
   type HealthRule,
+  type TestedSave,
 } from '../alerts/store.ts'
-import { missedText, noticeText, sendWebhookText, type SendOptions, type SendResult } from '../alerts/webhook.ts'
+import {
+  missedText,
+  noticeText,
+  sendWebhookText,
+  type SendOptions,
+  type SendResult,
+  testFailed,
+} from '../alerts/webhook.ts'
 import { sendEmail, type EmailDestination, type EmailSendOptions } from '../alerts/email.ts'
 import { emailHtml, escapeHtml, DISCLAIMER_NOTE, type UpDown } from '../alerts/email-message.ts'
+import { createBotChannels, type BotChannels, type BotLinkOptions } from '../alerts/wecom-bots.ts'
+import type { BotState } from '../alerts/wecom-bot.ts'
 import type { Silence } from '../alerts/router.ts'
 import { createScriptRunner } from '../research/script-runner.ts'
 import { createWatchNotices } from './watch-notices.ts'
@@ -72,6 +82,8 @@ export type MonitorServiceOptions = {
   sendOptions?: SendOptions
   /** 邮件渠道的发送选项（测试里信任自签证书、缩短重试间隔）。 */
   emailOptions?: EmailSendOptions
+  /** 企业微信智能机器人的长连接（#3104）：开发与测试换成本机假服务端的地址、缩短心跳与退避；正式不给，连官方地址。 */
+  wecomBot?: BotLinkOptions
   /** 定时器（路由合并窗口用）；默认 setTimeout。 */
   after?: (ms: number, run: () => void) => () => void
   groupWaitMs?: number
@@ -85,7 +97,7 @@ export type MonitorView = MonitorSnapshot & {
   alerts: {
     rules: readonly HealthRule[]
     silences: readonly Silence[]
-    destinations: DestinationView[]
+    destinations: (DestinationView & { botState?: BotState })[]
     deliveries: Delivery[]
     /** 推送邮件的涨跌色约定（页面同步来的外观设置，#3089）。 */
     updown: UpDown
@@ -121,12 +133,17 @@ export type MonitorService = {
   silences: Pick<AlertStore, 'addSilence' | 'removeSilence'>
   destinations: Pick<AlertStore, 'addDestination' | 'removeDestination' | 'setEnabled'> & {
     /** 先发测试邮件，发出去了才保存并启用；没发出去回 failed（原因里不带渠道名），什么都不存。 */
-    addEmailDestination(input: EmailInput): Promise<DestinationView | { error: string } | { failed: string }>
+    addEmailDestination(input: EmailInput): Promise<TestedSave>
   }
   /** 页面同步过来的涨跌约定（外观设置）：推送邮件的涨跌色跟它（#3089）。 */
   setUpdown(value: UpDown): void
   /** 给一个渠道发一条测试消息；找不到渠道是 null。 */
   test(id: string): Promise<SendResult | null>
+  /** 企业微信智能机器人渠道（#3104）：添加时的草稿连接、勾会话、重新连接。 */
+  wecomBot: Pick<BotChannels, 'connect' | 'draft' | 'save' | 'cancel'> & {
+    pick(id: string, picked: readonly string[]): boolean | { error: string }
+    reconnect(id: string): boolean
+  }
   /** 用机器人 token 找它收到过消息的对话（给 Telegram 渠道自动填对话号）。 */
   telegramChats(token: string): Promise<TelegramChats>
   /** 任务报告推送（#2774）走的通知渠道：列出可选的渠道（不含地址），点名发送经路由（静默、隔离、重试、投递记录）。 */
@@ -210,6 +227,13 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
   })
   const { events } = monitor
   const newId = () => crypto.randomUUID()
+  const bots = createBotChannels({
+    store,
+    ...(options.wecomBot ? { link: options.wecomBot } : {}),
+    // 长连接的心跳、退避是真定时器，状态里的时刻（几时再试、会话最近一次）也按墙上时钟，不跟范围的时钟（测试里是手动时钟）。
+    now: Date.now,
+    down: (name, detail) => events.append({ tier: 'notice', code: 'channel.failed', subject: name, detail }),
+  })
 
   const after =
     options.after ??
@@ -238,6 +262,7 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
     },
     sendOptions: options.sendOptions,
     ...(options.emailOptions ? { emailOptions: options.emailOptions } : {}),
+    bot: (destination, content) => bots.send(destination, content),
     updown: () => store.updown(),
     failed: (destination, reason) =>
       events.append({ tier: 'notice', code: 'channel.failed', subject: destination, detail: reason }),
@@ -245,6 +270,8 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
     ...(options.escalateAfterMs === undefined ? {} : { escalateAfterMs: options.escalateAfterMs }),
   })
   const stops: (() => void)[] = [events.subscribe((event) => router.handle(event))]
+  // 存着的智能机器人渠道：开着的连上（#3104）。
+  bots.sync()
   // 急停执行了（交易模块的 risk.estop）：记一条 notice——是人自己按的，进事件流与通知中心，不推手机。
   if (scope.trading)
     stops.push(
@@ -714,7 +741,9 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
       alerts: {
         rules: store.rules(),
         silences: store.silences(),
-        destinations: store.destinations(),
+        destinations: store
+          .destinations()
+          .map((item) => (item.preset === 'wecom-bot' ? { ...item, botState: bots.state(item.id) } : item)),
         deliveries: router.deliveries(),
         updown: store.updown(),
       },
@@ -810,19 +839,35 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
         const prepared = store.prepareEmail(input)
         if ('error' in prepared) return prepared
         const tested = await sendTestEmail(prepared.mail)
-        // sendEmail 的原因带「渠道名：」前缀；这个渠道还没存下，界面就在它的表单里说，不用带名字。
-        if (!tested.ok) return { failed: tested.reason.slice(prepared.mail.name.length + 1) }
+        if (!tested.ok) return testFailed(tested, prepared.mail.name)
         // 测试期间服务停了：不落盘。
         if (closed) return { error: 'closed' }
         return store.addEmailDestination(input)
       },
-      removeDestination: (id) => store.removeDestination(id),
-      setEnabled: (id, enabled) => store.setEnabled(id, enabled),
+      removeDestination: (id) => {
+        const removed = store.removeDestination(id)
+        bots.sync()
+        return removed
+      },
+      setEnabled: (id, enabled) => {
+        const changed = store.setEnabled(id, enabled)
+        bots.sync()
+        return changed
+      },
+    },
+    wecomBot: {
+      connect: (botId, secret) => bots.connect(botId, secret),
+      draft: (id) => bots.draft(id),
+      save: (id, input) => bots.save(id, input),
+      cancel: (id) => bots.cancel(id),
+      pick: (id, picked) => store.setBotPicked(id, picked),
+      reconnect: (id) => bots.reconnect(id),
     },
     setUpdown: (value) => store.setUpdown(value),
     async test(id) {
       const destination = store.resolve(id)
       if (!destination) return null
+      if (destination.preset === 'wecom-bot') return bots.test(destination)
       if (destination.preset === 'email') return sendTestEmail(destination)
       return sendWebhookText(
         destination,
@@ -851,6 +896,7 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
       cancelMissed?.()
       void ownScripts?.close()
       router.close()
+      bots.close()
       monitor.close()
     },
   }

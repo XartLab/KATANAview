@@ -14,6 +14,7 @@
 // - Discord：Execute Webhook 的 content 最多 2000 个字符（https://docs.discord.com/developers/resources/webhook）。
 // - Telegram：sendMessage 的 text 1 到 4096 个字符（https://core.telegram.org/bots/api#sendmessage）。
 // - 企业微信群机器人（2026-12-20 读 developer.work.weixin.qq.com/document/path/91770）：markdown 的 content 最长 4096 字节（utf8）。
+// - 企业微信智能机器人（长连接主动发送，#3104）：markdown 的 content 按 20480 字节管，出处与「待核对」见 alerts/wecom-bot-message.ts。
 // - 钉钉自定义机器人：markdown 消息要 title 与 text；请求体 20000 字节是起步值，官方文档里的确切上限和单位没核对到，待核对，先按它管。
 // - Slack：text 建议不超过 4000 个字符，超过 40000 才被截（https://docs.slack.dev/reference/methods/chat.postMessage/，2026-12-20 读）。
 // 字符数按 JS 的 UTF-16 码元数算：一个码点至少占一个码元，按码元数不超，按字符数一定不超。
@@ -21,6 +22,7 @@
 
 import { isTradingDay, localClock, previousTradingDay } from '@katanaview/market/rules'
 import { DEFAULT_UPDOWN, emailHtml, markdownToHtml, type EmailMessage, type UpDown } from '../alerts/email-message.ts'
+import { WECOM_BOT_MAX_BYTES } from '../alerts/wecom-bot-message.ts'
 
 export const DISCLAIMER = 'AI 生成，仅供参考，不构成投资建议'
 export const FULL_TEXT_AT = '全文见 KATANAview'
@@ -273,6 +275,15 @@ export function formatReport(
         (built) => utf8Bytes((built as { markdown: { content: string } }).markdown.content),
         WECOM_MAX_BYTES,
         '4096 字节',
+      )
+    case 'wecom-bot':
+      // 发到哪个会话由长连接按渠道勾的会话填（chatid），这里只排 markdown。
+      return markdownOf(
+        message,
+        (content) => ({ msgtype: 'markdown', markdown: { content } }),
+        (built) => utf8Bytes((built as { markdown: { content: string } }).markdown.content),
+        WECOM_BOT_MAX_BYTES,
+        '20480 字节',
       )
     case 'dingtalk':
       return markdownOf(

@@ -15,6 +15,7 @@ import {
   utf8Bytes,
   type ReportMessage,
 } from './report-message.ts'
+import { WECOM_BOT_MAX_BYTES } from '../alerts/wecom-bot-message.ts'
 
 // 报告推送的排版（#2774）：金样例在 fixtures/report-message/，改了排版就要看着 diff 重写（vp test run -u）。
 
@@ -77,7 +78,17 @@ describe('来源', () => {
 })
 
 describe('各渠道的金样例', () => {
-  for (const preset of ['feishu', 'wecom', 'dingtalk', 'slack', 'discord', 'telegram', 'json', 'email'] as const) {
+  for (const preset of [
+    'feishu',
+    'wecom',
+    'wecom-bot',
+    'dingtalk',
+    'slack',
+    'discord',
+    'telegram',
+    'json',
+    'email',
+  ] as const) {
     it(preset, async () => {
       const out = formatReport({ preset, chatId: '-100123' }, message())!
       expect(out.truncated).toBeNull()
@@ -149,6 +160,15 @@ describe('超长按渠道上限截，写明截了多少、全文去哪看', () =
     expect(content).toContain(FULL_TEXT_AT)
     expect(content.endsWith(DISCLAIMER)).toBe(true)
     expect(wecom.truncated?.limit).toBe('4096 字节')
+
+    // 智能机器人（#3104）：上限 20480 字节，比群机器人宽。
+    const longest = Array.from({ length: 6 }, () => long).join('\n')
+    const bot = formatReport({ preset: 'wecom-bot' }, message({ markdown: longest }))!
+    const botContent = (bot.body as { markdown: { content: string } }).markdown.content
+    expect(utf8Bytes(botContent)).toBeLessThanOrEqual(WECOM_BOT_MAX_BYTES)
+    expect(utf8Bytes(botContent)).toBeGreaterThan(WECOM_MAX_BYTES)
+    expect(botContent).toContain(FULL_TEXT_AT)
+    expect(bot.truncated?.limit).toBe('20480 字节')
 
     const longer = Array.from({ length: 6 }, () => long).join('\n')
     const dingtalk = formatReport({ preset: 'dingtalk' }, message({ markdown: longer }))!

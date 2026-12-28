@@ -6,7 +6,7 @@ import { Bell, Mail, Webhook } from 'lucide-react'
 // 飞书（Lark）的三色标取自 homarr-labs/dashboard-icons 的 svg/lark.svg（Apache-2.0，viewBox 62.16 94.5 407.87 324.19），白底保留原色；
 // Slack 的四色标取自同一仓库的 svg/slack.svg（Apache-2.0，viewBox 512），白底保留原色；
 // 钉钉的鸟取自 Ant Design Icons 的 dingtalk-circle-filled（MIT，只取里面那只鸟，viewBox 284 234 456 576），品牌蓝底白图形；
-// 企业微信取自 Ant Design Icons 的 wechat-work-filled（MIT，viewBox 112 112 800 800），白底蓝图形；
+// 企业微信取自 Ant Design Icons 的 wechat-work-filled（MIT，viewBox 112 112 800 800），白底蓝图形，群机器人与智能机器人（#3104）同一个标；
 // 标志属各自所有者的商标，仅用于标识渠道。通用地址用 lucide 的 Webhook，邮件（#3089）用 lucide 的 Mail，没认出来用铃铛。（以上均读取于 2026-12-20）
 
 const LARK: readonly (readonly [string, string])[] = [
@@ -60,7 +60,16 @@ const PATHS = {
     'M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z',
 }
 
-export type ChannelPreset = 'feishu' | 'wecom' | 'dingtalk' | 'slack' | 'discord' | 'telegram' | 'json' | 'email'
+export type ChannelPreset =
+  | 'feishu'
+  | 'wecom'
+  | 'dingtalk'
+  | 'slack'
+  | 'discord'
+  | 'telegram'
+  | 'json'
+  | 'email'
+  | 'wecom-bot'
 
 export function ChannelMark({ preset, size = 28 }: { preset: ChannelPreset | null; size?: number }) {
   const glyph = Math.round(size * 0.6)
@@ -96,7 +105,7 @@ export function ChannelMark({ preset, size = 28 }: { preset: ChannelPreset | nul
         >
           <path d={DINGTALK} />
         </svg>
-      ) : preset === 'wecom' ? (
+      ) : preset === 'wecom' || preset === 'wecom-bot' ? (
         <svg viewBox="112 112 800 800" width={Math.round(size * 0.72)} height={Math.round(size * 0.72)} fill="#0082ef">
           <path d={WECOM} fillRule="evenodd" />
         </svg>

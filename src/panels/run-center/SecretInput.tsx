@@ -12,6 +12,7 @@ export function SecretInput({
   placeholder,
   lead,
   label,
+  disabled,
 }: {
   value: string
   onValue: (value: string) => void
@@ -19,6 +20,7 @@ export function SecretInput({
   lead?: ReactNode
   /** 文本框的可读名字（外面没有包 <label> 时给）。 */
   label?: string
+  disabled?: boolean
 }) {
   const { t } = useLingui()
   const [shown, setShown] = useState(false)
@@ -29,6 +31,7 @@ export function SecretInput({
         type={shown ? 'text' : 'password'}
         autoComplete="off"
         aria-label={label}
+        disabled={disabled}
         placeholder={placeholder}
         value={value}
         onChange={(event) => onValue(event.target.value)}

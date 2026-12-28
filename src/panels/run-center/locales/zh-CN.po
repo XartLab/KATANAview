@@ -735,6 +735,10 @@ msgstr "AI 说卖"
 msgid "AI 说观望"
 msgstr "AI 说观望"
 
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "BotID"
+msgstr "BotID"
+
 #: src/panels/run-center/SignalFileNote.tsx
 msgid "buy 买一份，sell 全部卖出。先用别的扩展名写好再改名；time 比现在早超过 60 秒的不执行。"
 msgstr "buy 买一份，sell 全部卖出。先用别的扩展名写好再改名；time 比现在早超过 60 秒的不执行。"
@@ -791,6 +795,10 @@ msgstr "QQ 邮箱"
 #: src/panels/run-center/email-presets.ts
 msgid "QQ 邮箱：设置 → 账号 → 开启「POP3/SMTP 服务」后生成的授权码，不是 QQ 密码。"
 msgstr "QQ 邮箱：设置 → 账号 → 开启「POP3/SMTP 服务」后生成的授权码，不是 QQ 密码。"
+
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "Secret"
+msgstr "Secret"
 
 #: src/panels/run-center/Channels.tsx
 msgid "Slack：在 api.slack.com/apps 新建 App → Incoming Webhooks → 开启并添加到频道，复制 Webhook URL。"
@@ -1148,9 +1156,26 @@ msgstr "企业微信"
 msgid "企业微信：在群聊里 添加群机器人 → 新建，复制 Webhook 地址。每个机器人每分钟最多收 20 条。"
 msgstr "企业微信：在群聊里 添加群机器人 → 新建，复制 Webhook 地址。每个机器人每分钟最多收 20 条。"
 
+#: src/panels/run-center/Channels.tsx
+#: src/panels/run-center/task-runs-model.ts
+msgid "企业微信智能机器人"
+msgstr "企业微信智能机器人"
+
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "企业微信管理后台 › 智能机器人：接收消息方式选「API 模式」并用「长连接」，复制 BotID 与 Secret。一个机器人只能连一处，这里连上后别处的连接会被挤下线。"
+msgstr "企业微信管理后台 › 智能机器人：接收消息方式选「API 模式」并用「长连接」，复制 BotID 与 Secret。一个机器人只能连一处，这里连上后别处的连接会被挤下线。"
+
 #: src/panels/run-center/EstopReport.tsx
 msgid "会做"
 msgstr "会做"
+
+#: src/panels/run-center/BotChats.tsx
+msgid "会话"
+msgstr "会话"
+
+#: src/panels/run-center/Channels.tsx
+msgid "会话表满了，又都勾着：新会话不再记下。取消勾几个，新会话才进得来。"
+msgstr "会话表满了，又都勾着：新会话不再记下。取消勾几个，新会话才进得来。"
 
 #: src/panels/run-center/EstopReport.tsx
 msgid "余仓"
@@ -1191,6 +1216,7 @@ msgid "保存回撤线"
 msgstr "保存回撤线"
 
 #: src/panels/run-center/Channels.tsx
+#: src/panels/run-center/WecomBotForm.tsx
 msgid "保存并发测试消息"
 msgstr "保存并发测试消息"
 
@@ -1225,6 +1251,10 @@ msgstr "保证金"
 #: src/panels/run-center/PreviewEstimate.tsx
 msgid "保证金上限（1 倍杠杆）"
 msgstr "保证金上限（1 倍杠杆）"
+
+#: src/panels/run-center/Channels.tsx
+msgid "保险箱里读不出这个机器人的 BotID 与 Secret，删掉重新添加"
+msgstr "保险箱里读不出这个机器人的 BotID 与 Secret，删掉重新添加"
 
 #: src/panels/run-center/Channels.tsx
 msgid "保险箱里读不出这个邮箱的设置，删掉重新添加"
@@ -1489,6 +1519,11 @@ msgstr "最新成交价"
 msgid "最深一段回撤"
 msgstr "最深一段回撤"
 
+#. placeholder {0}: formatMonthDayMinute(chat.at)
+#: src/panels/run-center/BotChats.tsx
+msgid "最近 {0}"
+msgstr "最近 {0}"
+
 #. placeholder {0}: rejects.length
 #: src/panels/run-center/RejectedOrders.tsx
 msgid "最近 {0} 条"
@@ -1576,6 +1611,19 @@ msgstr "净盈亏 {currency}"
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "净盈亏已扣同币种手续费"
 msgstr "净盈亏已扣同币种手续费"
+
+#: src/panels/run-center/BotStatus.tsx
+msgid "凭证不对"
+msgstr "凭证不对"
+
+#: src/panels/run-center/BotStatus.tsx
+msgid "凭证不对：BotID 或 Secret 有误"
+msgstr "凭证不对：BotID 或 Secret 有误"
+
+#. placeholder {0}: state.code
+#: src/panels/run-center/BotStatus.tsx
+msgid "凭证不对：BotID 或 Secret 有误（errcode {0}）"
+msgstr "凭证不对：BotID 或 Secret 有误（errcode {0}）"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "出场设置（可不填）"
@@ -1711,6 +1759,10 @@ msgstr "加密方式"
 msgid "动作"
 msgstr "动作"
 
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "勾上要收提醒的会话；没勾的不发。"
+msgstr "勾上要收提醒的会话；没勾的不发。"
+
 #: src/panels/run-center/BacktestGrids.tsx
 #: src/panels/run-center/BacktestRuns.tsx
 #: src/panels/run-center/LaunchBacktest.tsx
@@ -1744,6 +1796,15 @@ msgstr "单笔名义上限"
 #: src/panels/run-center/InstanceDetail.tsx
 msgid "单笔和仓位限额"
 msgstr "单笔和仓位限额"
+
+#: src/panels/run-center/BotChats.tsx
+msgid "单聊"
+msgstr "单聊"
+
+#. placeholder {0}: chat.id
+#: src/panels/run-center/BotChats.tsx
+msgid "单聊 {0}"
+msgstr "单聊 {0}"
 
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/StopLeftovers.tsx
@@ -1903,6 +1964,15 @@ msgstr "发给"
 msgid "发给 {0} 个地址"
 msgstr "发给 {0} 个地址"
 
+#. placeholder {0}: item.bot.chats.length
+#: src/panels/run-center/Channels.tsx
+msgid "发给 {picked} 个会话（共记下 {0} 个）"
+msgstr "发给 {picked} 个会话（共记下 {0} 个）"
+
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "发送中…"
+msgstr "发送中…"
+
 #. placeholder {0}: formatDateTime(bench.time)
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "取价 {0}"
@@ -1931,6 +2001,7 @@ msgstr "取价时报价已有 {age} 毫秒"
 #: src/panels/run-center/RunPushes.tsx
 #: src/panels/run-center/TaskForm.tsx
 #: src/panels/run-center/use-exception-resolve.tsx
+#: src/panels/run-center/WecomBotForm.tsx
 msgid "取消"
 msgstr "取消"
 
@@ -1995,6 +2066,10 @@ msgstr "只在前几名开新仓"
 #: src/panels/run-center/exit-limits-model.ts
 msgid "只在成交额前 {top} 名开新仓（候选 {total} 个）"
 msgstr "只在成交额前 {top} 名开新仓（候选 {total} 个）"
+
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "只存在本机保险箱，保存后这里只显示 BotID。"
+msgstr "只存在本机保险箱，保存后这里只显示 BotID。"
 
 #: src/panels/run-center/EmailChannelForm.tsx
 msgid "只存在本机保险箱，保存后这里只显示「已设置」。"
@@ -2735,6 +2810,11 @@ msgstr "对账没完"
 msgid "导出 CSV"
 msgstr "导出 CSV"
 
+#. placeholder {0}: picked.length
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "将发给 {0} 个会话"
+msgstr "将发给 {0} 个会话"
+
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "尚未平仓"
 msgstr "尚未平仓"
@@ -2780,6 +2860,11 @@ msgstr "已保存，引擎快照读回一致。"
 msgid "已保存，测试消息已发出，去看看有没有收到"
 msgstr "已保存，测试消息已发出，去看看有没有收到"
 
+#. placeholder {0}: picked.length
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "已保存，测试消息已发到 {0} 个会话，去企业微信看看"
+msgstr "已保存，测试消息已发到 {0} 个会话，去企业微信看看"
+
 #. placeholder {0}: recipients.length
 #: src/panels/run-center/EmailChannelForm.tsx
 msgid "已保存，测试邮件已发到 {0} 个收件人，去收件箱看看（也看看垃圾邮件）"
@@ -2805,6 +2890,10 @@ msgstr "已停止 — 已触发"
 #: src/panels/run-center/AlertRouting.tsx
 msgid "已停止 — 手动"
 msgstr "已停止 — 手动"
+
+#: src/panels/run-center/BotStatus.tsx
+msgid "已停用"
+msgstr "已停用"
 
 #: src/panels/run-center/PushChannelPicker.tsx
 msgid "已停用，不会发"
@@ -2953,6 +3042,10 @@ msgstr "已请求暂停实例并停引擎，未确认：还没收到引擎回执
 #: src/panels/run-center/strategy/activity.ts
 msgid "已过期"
 msgstr "已过期"
+
+#: src/panels/run-center/BotStatus.tsx
+msgid "已连上"
+msgstr "已连上"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "已释放"
@@ -4075,6 +4168,10 @@ msgstr "收不到引擎"
 msgid "收件人"
 msgstr "收件人"
 
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "收提醒的会话"
+msgstr "收提醒的会话"
+
 #: src/panels/run-center/LaunchBacktest.tsx
 msgid "收益 {profit}"
 msgstr "收益 {profit}"
@@ -4099,6 +4196,10 @@ msgstr "收紧限额"
 #: src/panels/run-center/TaskRuns.tsx
 msgid "收起"
 msgstr "收起"
+
+#: src/panels/run-center/Channels.tsx
+msgid "收起会话"
+msgstr "收起会话"
 
 #: src/panels/run-center/TaskRuns.tsx
 msgid "收起这次运行的详情"
@@ -4311,6 +4412,19 @@ msgstr "普通挂单"
 msgid "智能冰山委托"
 msgstr "智能冰山委托"
 
+#: src/panels/run-center/Channels.tsx
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "智能机器人"
+msgstr "智能机器人"
+
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "智能机器人的 BotID"
+msgstr "智能机器人的 BotID"
+
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "智能机器人的 Secret"
+msgstr "智能机器人的 Secret"
+
 #: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/run-center-model.ts
 msgid "暂停"
@@ -4396,6 +4510,10 @@ msgstr "服务器不要用户名和授权码时打开；公共邮箱都要登录
 msgid "服务没回渠道号"
 msgstr "服务没回渠道号"
 
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "服务没回草稿号"
+msgstr "服务没回草稿号"
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "服务没开、错过了一次"
 msgstr "服务没开、错过了一次"
@@ -4404,6 +4522,11 @@ msgstr "服务没开、错过了一次"
 #: src/panels/run-center/RunPushes.tsx
 msgid "服务没推（{0}）"
 msgstr "服务没推（{0}）"
+
+#. placeholder {0}: result.ok ? '' : result.error
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "服务没收下：{0}"
+msgstr "服务没收下：{0}"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "服务环境变量里的模型"
@@ -4729,6 +4852,10 @@ msgstr "正在读运行记录…"
 msgid "正在连引擎"
 msgstr "正在连引擎"
 
+#: src/panels/run-center/Channels.tsx
+msgid "正在重新连接…"
+msgstr "正在重新连接…"
+
 #: src/panels/run-center/PreviewEstimate.tsx
 msgid "正在预估…"
 msgstr "正在预估…"
@@ -5035,6 +5162,11 @@ msgstr "没设"
 msgid "没读到回测记录："
 msgstr "没读到回测记录："
 
+#. placeholder {0}: result.ok ? t`服务没回草稿号` : result.error
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "没连上：{0}"
+msgstr "没连上：{0}"
+
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "波动率窗口（根）"
 msgstr "波动率窗口（根）"
@@ -5066,6 +5198,10 @@ msgstr "测试收益"
 #: src/panels/run-center/Channels.tsx
 msgid "测试消息已发出"
 msgstr "测试消息已发出"
+
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "测试消息没发出去，没有保存："
+msgstr "测试消息没发出去，没有保存："
 
 #: src/panels/run-center/Channels.tsx
 msgid "测试邮件已发出，去收件箱看看"
@@ -5120,6 +5256,10 @@ msgstr "涨停、炸板、板块涨跌、封单低于线时提醒；本机服务
 #: src/panels/run-center/MonitorView.tsx
 msgid "深度"
 msgstr "深度"
+
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "添加企业微信智能机器人"
+msgstr "添加企业微信智能机器人"
 
 #: src/panels/run-center/Channels.tsx
 msgid "添加哪一类渠道"
@@ -5740,6 +5880,15 @@ msgstr "网易 126 邮箱"
 msgid "网易 163 邮箱"
 msgstr "网易 163 邮箱"
 
+#: src/panels/run-center/BotChats.tsx
+msgid "群"
+msgstr "群"
+
+#. placeholder {0}: chat.id
+#: src/panels/run-center/BotChats.tsx
+msgid "群 {0}"
+msgstr "群 {0}"
+
 #: src/panels/run-center/RunLog.tsx
 msgid "耗时"
 msgstr "耗时"
@@ -5791,6 +5940,14 @@ msgstr "行情断了"
 #: src/panels/run-center/timeline/timeline-model.ts
 msgid "被停用或锁住"
 msgstr "被停用或锁住"
+
+#: src/panels/run-center/BotStatus.tsx
+msgid "被别处挤下线（不自动抢回）"
+msgstr "被别处挤下线（不自动抢回）"
+
+#: src/panels/run-center/BotStatus.tsx
+msgid "被别处的连接挤下线了：同一个机器人只能连一处，不会自动抢回"
+msgstr "被别处的连接挤下线了：同一个机器人只能连一处，不会自动抢回"
 
 #: src/panels/run-center/EstopReport.tsx
 msgid "被拒"
@@ -6303,6 +6460,10 @@ msgstr "还有 {folded} 项"
 msgid "还没从引擎快照读回，先别当作已经改好。"
 msgstr "还没从引擎快照读回，先别当作已经改好。"
 
+#: src/panels/run-center/Channels.tsx
+msgid "还没勾会话，提醒发不出去"
+msgstr "还没勾会话，提醒发不出去"
+
 #. placeholder {0}: research.strategyId
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "还没启动 {0}：{researchBlock}。让引擎跑起来，启动窗口会自动打开，不用重新回测。"
@@ -6328,6 +6489,14 @@ msgstr "还没有价格提醒"
 #: src/panels/run-center/TaskRuns.tsx
 msgid "还没有任务。新建一个：到点由本机服务里的助手跑，写好的报告放进收件箱。"
 msgstr "还没有任务。新建一个：到点由本机服务里的助手跑，写好的报告放进收件箱。"
+
+#: src/panels/run-center/Channels.tsx
+msgid "还没有会话：在企业微信里给机器人发一句话或把它拉进群，会话会出现在这里。"
+msgstr "还没有会话：在企业微信里给机器人发一句话或把它拉进群，会话会出现在这里。"
+
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "还没有会话：在企业微信里给这个机器人发一句话，或把它拉进群里 @ 它一下，会话会出现在这里。"
+msgstr "还没有会话：在企业微信里给这个机器人发一句话，或把它拉进群里 @ 它一下，会话会出现在这里。"
 
 #: src/panels/run-center/BacktestGrids.tsx
 msgid "还没有参数扫描结果。在引擎里跑 katana backtest grid 后记在这里。"
@@ -6462,6 +6631,10 @@ msgstr "这个服务没有推送渠道，存了也不会推"
 msgid "这个服务没有推送渠道，推不了"
 msgstr "这个服务没有推送渠道，推不了"
 
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "这个机器人已经加过了：一个机器人只能连一处，在上面的列表里管它"
+msgstr "这个机器人已经加过了：一个机器人只能连一处，在上面的列表里管它"
+
 #: src/panels/run-center/BacktestRuns.tsx
 msgid "这个版本的 k-atana 还没有参数扫描记录命令，更新 k-atana 后再看。"
 msgstr "这个版本的 k-atana 还没有参数扫描记录命令，更新 k-atana 后再看。"
@@ -6508,6 +6681,10 @@ msgstr "这份结果没有换手和费用合计（引擎版本较旧，更新后
 #: src/panels/run-center/ai-params.ts
 msgid "这像是密钥本身，没有收下。这里只填环境变量名，如 AI_MODEL_KEY"
 msgstr "这像是密钥本身，没有收下。这里只填环境变量名，如 AI_MODEL_KEY"
+
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "这台机器的保险箱用不了（只有桌面版能保存密钥），Secret 存不下来"
+msgstr "这台机器的保险箱用不了（只有桌面版能保存密钥），Secret 存不下来"
 
 #: src/panels/run-center/EmailChannelForm.tsx
 msgid "这台机器的保险箱用不了（只有桌面版能保存密钥），授权码存不下来"
@@ -6612,6 +6789,10 @@ msgstr "进程起不来：{reason}"
 msgid "进程重启中"
 msgstr "进程重启中"
 
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "连上以后，给机器人发过话的单聊和群会出现在这里。"
+msgstr "连上以后，给机器人发过话的单聊和群会出现在这里。"
+
 #: src/panels/run-center/EmailChannelForm.tsx
 msgid "连上就加密，常见端口 465。"
 msgstr "连上就加密，常见端口 465。"
@@ -6641,6 +6822,15 @@ msgstr "连亏暂停分钟数"
 msgid "连亏笔数和暂停分钟要一起填，或一起留空"
 msgstr "连亏笔数和暂停分钟要一起填，或一起留空"
 
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "连接"
+msgstr "连接"
+
+#: src/panels/run-center/BotStatus.tsx
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "连接中…"
+msgstr "连接中…"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "连接恢复"
 msgstr "连接恢复"
@@ -6649,11 +6839,17 @@ msgstr "连接恢复"
 msgid "连接断了，下面是最后一次读到的"
 msgstr "连接断了，下面是最后一次读到的"
 
+#. placeholder {0}: state.attempt
+#: src/panels/run-center/BotStatus.tsx
+msgid "连接断了，重连中（第 {0} 次，{seconds} 秒后）"
+msgstr "连接断了，重连中（第 {0} 次，{seconds} 秒后）"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "连接断线"
 msgstr "连接断线"
 
 #: src/panels/run-center/MonitorView.tsx
+#: src/panels/run-center/WecomBotForm.tsx
 msgid "连接状态"
 msgstr "连接状态"
 
@@ -6688,6 +6884,10 @@ msgstr "选一个品种"
 #: src/panels/run-center/BacktestGrids.tsx
 msgid "选中的参数"
 msgstr "选中的参数"
+
+#: src/panels/run-center/Channels.tsx
+msgid "选会话"
+msgstr "选会话"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "选择实例"
@@ -6781,6 +6981,11 @@ msgstr "配置的线：警戒线 {warn}%，停止线 {stop}%"
 msgid "重新读取"
 msgstr "重新读取"
 
+#: src/panels/run-center/Channels.tsx
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "重新连接"
+msgstr "重新连接"
+
 #: src/panels/run-center/PreviewEstimate.tsx
 msgid "重新预估"
 msgstr "重新预估"
@@ -6799,6 +7004,11 @@ msgstr "重跑"
 #: src/panels/run-center/TaskRuns.tsx
 msgid "重跑 {0}"
 msgstr "重跑 {0}"
+
+#. placeholder {0}: state.attempt
+#: src/panels/run-center/BotStatus.tsx
+msgid "重连中（第 {0} 次，{seconds} 秒后）"
+msgstr "重连中（第 {0} 次，{seconds} 秒后）"
 
 #: src/panels/run-center/Channels.tsx
 #: src/panels/run-center/task-runs-model.ts

@@ -348,7 +348,9 @@ export function createCnWatchService(options: CnWatchOptions): CnWatchService {
                 text,
                 html: emailHtml(text.split('\n')[0]!, `<p>${escapeHtml(text).replaceAll('\n', '<br>')}</p>`, []),
               }
-            : (buildTextBody(destination, text, data) as object),
+            : destination.preset === 'wecom-bot'
+              ? { markdown: { content: text } }
+              : (buildTextBody(destination, text, data) as object),
       })
       .then(
         (outcomes) => {
