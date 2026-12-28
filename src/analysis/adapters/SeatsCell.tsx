@@ -3,7 +3,9 @@ import { Popover, PopoverContent, PopoverTrigger } from '@katana-ui/react'
 import { SeatTable, type SeatTableLabels } from '@katana-ui/react/cn'
 import { useLingui } from '@lingui/react/macro'
 import { seatSides, type SeatChip } from '@katanaview/market/cn-dragon-tiger-derived'
+import { use } from 'react'
 import type { ReactNode, SyntheticEvent } from 'react'
+import { UpDownContext } from './board-cell'
 import { seatOf } from './dragon-tiger-cells'
 
 // 龙虎榜上榜个股那一格席位（#2663）：一排小块是按钮，点开是这只票的买入前五、卖出前五（KatanaUI 的 SeatTable，上下排）。
@@ -29,6 +31,7 @@ export function SeatsCell({
   /** 格子里那一排小块。 */
   children: ReactNode
 }) {
+  const updown = use(UpDownContext)
   const { t } = useLingui()
   // 表里那一排小块怎么读（#2663 设计评审）：颜色是买卖方向，形状是类别；写在悬停里。弹层里不再重复（点开以后「点开看」是废话，表本身分了买卖两边）。
   const legend = t`点开看买入前五、卖出前五。小块：涨色是净买、跌色是净卖；带框的圆角小块是机构、北向，方角的是营业部。`
@@ -56,6 +59,7 @@ export function SeatsCell({
         </button>
       </PopoverTrigger>
       <PopoverContent
+        data-updown={updown}
         variant="bare"
         align="end"
         className="kc-an-seat-pop k-mat-overlay"

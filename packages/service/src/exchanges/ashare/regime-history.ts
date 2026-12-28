@@ -42,7 +42,7 @@ export const regimeHistorySpec = (): DatasetSpec =>
 export type RegimeHistoryOptions = {
   /** 全市场日线矩阵与每只票每天的涨跌停状态（index.ts 里缓存着）。 */
   matrix: () => Promise<Matrix>
-  states: (matrix: Matrix) => readonly Uint8Array[]
+  states: (matrix: Matrix) => readonly Uint8Array[] | Promise<readonly Uint8Array[]>
   /** 上证指数每个交易日的涨幅（%），键是 YYYY-MM-DD；取不到抛错。 */
   indexChanges: () => Promise<ReadonlyMap<string, number>>
   now?: () => number
@@ -66,7 +66,7 @@ export function createRegimeHistory(options: RegimeHistoryOptions) {
       } catch {
         index = null
       }
-      const states = options.states(matrix)
+      const states = await options.states(matrix)
       const regimeDays: RegimeDay[] = []
       for (let at = 0; at <= last; at++) {
         const date = matrix.calendar[at]!

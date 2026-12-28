@@ -61,6 +61,7 @@ import {
   CN_NEW_HIGH,
   CN_PERIOD_RANK,
   CN_RPS,
+  CN_RPS_POOL_DAYS,
   CN_EMOTION_STOCKS,
   CN_REGIME_HISTORY,
   CN_SENTIMENT_HISTORY,
@@ -78,7 +79,7 @@ import { checkMinuteRange, cnMinutePeriodOf } from '@katanaview/market/cn-minute
 import { type BarsRequest } from '@katanaview/market/datafeed'
 import { limitPrices, previousTradingDay, rulesFor, tradingDayOn } from '@katanaview/market/rules'
 import {
-  cnFormulaScreen,
+  cnFormulaScreenSteps,
   parseCnFormulaSettings,
   type CnFormulaScope,
   type CnFormulaStock,
@@ -112,15 +113,17 @@ import {
 } from './day-bars.ts'
 import {
   boardOfRef,
-  buildMatrix,
+  buildMatrixSteps,
   dayBarsSpecs,
   emotionAt,
   emotionStocksTable,
   endIndex,
-  limitStates,
+  limitStateSteps,
   limitStatsAt,
   newHighCount,
+  newHighJudged,
   newHighTable,
+  rpsDay,
   periodRankTable,
   RPS_WINDOWS,
   rpsTable,
@@ -129,6 +132,7 @@ import {
   type Series,
 } from './day-bars-calc.ts'
 import { createEarnings, earningsSpec } from './earnings.ts'
+import { createHeavyQueue, oncePerDay } from './heavy-queue.ts'
 import { createRegime, regimeSpec } from './regime.ts'
 import { createShortTerm, shortTermSpec } from './short-term.ts'
 import { createSentimentHistory, sentimentHistorySpec, settledDay } from './sentiment-history.ts'
@@ -183,7 +187,7 @@ import {
 import { ashareDatasetSpecs, createDatasets, isMarketDataset, speedSpec } from './datasets.ts'
 import { createIntradaySignals, intradaySignalsSpec } from './signals.ts'
 import { CN_INTRADAY_SIGNALS, CN_SPEED } from '@katanaview/market/wire/cn/signals'
-import { createPackageSource, directoryOf } from './directory.ts'
+import { createPackageSource, directoryOfSteps } from './directory.ts'
 import { createEastmoneyFund, EASTMONEY_FUND_URL } from './eastmoney-fund.ts'
 import { createFactors, factorsSpec } from './factors.ts'
 import { createEastmoney, EASTMONEY_KLINE_URL } from './eastmoney.ts'
@@ -553,7 +557,10 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   }
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
   const tdxProvider = createProvider({ ...common, name: '通达信盘后包', gapMs: TDX_GAP_MS, timeoutMs: 90_000 })
+  // 全市场的计算都走这一队，段与段之间让出事件循环（#3465）。
+  const heavy = createHeavyQueue()
   const packages = createPackageSource({
+    heavy,
     tdx: tdxProvider,
     dataDir: options.dataDir,
     url: endpoints.tdxPackage,
@@ -776,7 +783,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     log: options.log,
   })
   if (options.schedule) dayBars.start(options.schedule)
-  const matrices = new WeakMap<object, Matrix>()
+  const matrices = new WeakMap<object, Promise<Matrix>>()
   /** 全市场日线存档摆成矩阵；存档里一天都没有就抛原因（后台还在回补）。 */
   /** calendar 是调用方要比的交易日（从早到晚）：早于默认 260 天窗口时按它另读另摆。 */
   async function matrixOf(calendar?: readonly string[]): Promise<Matrix> {
@@ -791,11 +798,12 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
           ? { code: 'preparing', text: '全市场日线正在回补，约 1 小时' }
           : { code: 'not_ready', text: '没开定时存档（没有数据目录），不回补全市场日线' },
       )
-    if (older) return buildMatrix(calendar, files)
+    if (older) return heavy.steps(() => buildMatrixSteps(calendar, files))
     let matrix = matrices.get(files)
     if (!matrix) {
-      matrix = buildMatrix(recent, files)
+      matrix = heavy.steps(() => buildMatrixSteps(recent, files))
       matrices.set(files, matrix)
+      matrix.catch(() => matrices.delete(files))
     }
     return matrix
   }
@@ -851,27 +859,37 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     }
     return rules
   }
-  const limitStateCache = new WeakMap<Matrix, Uint8Array[]>()
+  const limitStateCache = new WeakMap<Matrix, Promise<Uint8Array[]>>()
   /** 每只票每一天收在哪（涨停、炸板、跌停），一份矩阵算一次。 */
-  function statesOf(matrix: Matrix): Uint8Array[] {
+  function statesOf(matrix: Matrix): Promise<Uint8Array[]> {
     let states = limitStateCache.get(matrix)
     if (!states) {
       const { limitsOf, noLimitDays } = limitRulesOf(matrix)
-      states = limitStates(matrix, limitsOf, noLimitDays)
+      states = heavy.steps(() => limitStateSteps(matrix, limitsOf, noLimitDays))
       limitStateCache.set(matrix, states)
+      states.catch(() => limitStateCache.delete(matrix))
     }
     return states
   }
+  // 往日的结果按（矩阵、那天）只算一次（#3465）：情绪走势、汇总、看板来回问的是同一批日子。
+  const newHighJudgedOf = oncePerDay(heavy, () => null, newHighJudged)
+  const newHighOf = async (matrix: Matrix, end: number) => newHighCount(matrix, end, await newHighJudgedOf(matrix, end))
+  const limitStatsOf = oncePerDay(heavy, statesOf, (matrix: Matrix, end, states) => limitStatsAt(matrix, states, end))
   /** 某天的情绪曲线（#2703）；那天没有日线存档是 null。 */
-  function emotionOf(matrix: Matrix, end: number) {
-    return emotionAt(matrix, statesOf(matrix), end, limitRulesOf(matrix).noLimitDays)
-  }
+  const emotionOf = oncePerDay(heavy, statesOf, (matrix: Matrix, end, states) =>
+    emotionAt(matrix, states, end, limitRulesOf(matrix).noLimitDays),
+  )
   /**
    * 选股公式（#2733）的两张表：每份矩阵按（终点、范围、阈值）记几份，换阈值、来回切范围不重算（全市场一次约一两秒）。
    * 上市头几天（存档头一天之后才出现的票，前 noLimitDays 个交易日）当不设涨跌幅，公式从那之后才算，同涨停推算。
    */
-  const formulaCache = new WeakMap<Matrix, Map<string, CnFormulaTables>>()
-  function formulaTables(matrix: Matrix, end: number, scope: CnFormulaScope, settingsText: string): CnFormulaTables {
+  const formulaCache = new WeakMap<Matrix, Map<string, Promise<CnFormulaTables>>>()
+  function formulaTables(
+    matrix: Matrix,
+    end: number,
+    scope: CnFormulaScope,
+    settingsText: string,
+  ): Promise<CnFormulaTables> {
     let tables = formulaCache.get(matrix)
     if (!tables) {
       tables = new Map()
@@ -902,13 +920,17 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
           limitsOf: (at) => (at < skipUntil ? null : limitsOf(series, matrix.calendar[at], series.prev[at])),
         }
       })
-      const started = performance.now()
-      const computed = cnFormulaScreen(
-        { calendar: matrix.calendar, stored: matrix.stored, stocks },
-        { end, scope, settings },
-      )
-      const elapsedMs = Math.round(performance.now() - started)
-      found = { ...computed, counts: computed.counts.map((row) => ({ ...row, elapsedMs })) }
+      const kept = tables
+      found = heavy.steps(function* () {
+        const started = performance.now()
+        const computed = yield* cnFormulaScreenSteps(
+          { calendar: matrix.calendar, stored: matrix.stored, stocks },
+          { end, scope, settings },
+        )
+        const elapsedMs = Math.round(performance.now() - started)
+        return { ...computed, counts: computed.counts.map((row) => ({ ...row, elapsedMs })) }
+      })
+      found.catch(() => kept.delete(key))
       // 依据：配置——一份结果约一两 MB，8 份够换阈值、切范围、回放几天来回看。
       if (tables.size >= 8) tables.delete(tables.keys().next().value!)
       tables.set(key, found)
@@ -945,7 +967,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       try {
         const matrix = await matrixOf()
         const end = endIndex(matrix, date)
-        return end === null ? null : limitStatsAt(matrix, statesOf(matrix), end)
+        return end === null ? null : await limitStatsOf(matrix, end)
       } catch {
         return null
       }
@@ -954,7 +976,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       try {
         const matrix = await matrixOf()
         const end = endIndex(matrix, date)
-        return end === null ? null : newHighCount(matrix, end)
+        return end === null ? null : await newHighOf(matrix, end)
       } catch {
         return null
       }
@@ -963,7 +985,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       try {
         const matrix = await matrixOf()
         const end = endIndex(matrix, date)
-        return end === null ? null : emotionOf(matrix, end)
+        return end === null ? null : await emotionOf(matrix, end)
       } catch {
         return null
       }
@@ -1188,7 +1210,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       depthBatch: depth.batch,
       directory: async () => {
         const day = await packages.latest()
-        const directory = directoryOf(day.rows)
+        const directory = await heavy.steps(() => directoryOfSteps(day.rows))
         try {
           for (const { symbol, name } of await events.listingsSince(day.date)) {
             if (directory.quotes.has(symbol)) continue
@@ -1339,7 +1361,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       const now = (options.now ?? Date.now)()
       const date = auctionBaseDate(parsed.data.date, now)
       const matrix = await matrixOf()
-      return auctionBaseTable(matrix, statesOf(matrix), date, now)
+      return auctionBaseTable(matrix, await statesOf(matrix), date, now)
     }
     if (dataset === CN_PERIOD_RANK.id) {
       const parsed = CN_PERIOD_RANK.params.safeParse(params)
@@ -1361,6 +1383,9 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       const parsed = CN_RPS.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
       const { matrix, end } = await matrixAt(parsed.data.date)
+      // 池回溯要三十几天的全市场排名：先一天一段地算好（rpsDay 自己记着），组表时只读。
+      for (let at = Math.max(0, end - CN_RPS_POOL_DAYS); at <= end; at++)
+        if (matrix.stored[at]) await heavy.run(() => rpsDay(matrix, at))
       const table = rpsTable(matrix, end, (options.now ?? Date.now)(), parsed.data.preset)
       // 最短的窗口都凑不齐，整张表每一格都是空：写原因，同区间涨跌，不回一张全是「—」的表（#2181 独立审）。
       if (table.rows.every((row) => row.rps50 === null && row.rps120 === null && row.rps250 === null))
@@ -1379,7 +1404,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       const parsed = CN_NEW_HIGH.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
       const { matrix, end } = await matrixAt(parsed.data.date)
-      if (newHighCount(matrix, end) === null)
+      if ((await newHighOf(matrix, end)) === null)
         throw new WireError(
           'source_error',
           `日线存档里到 ${matrix.calendar[end]} 还凑不齐 100 个交易日，判不了百日新高`,
@@ -1388,13 +1413,13 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
             text: '日线存档不够',
           },
         )
-      return newHighTable(matrix, end, (options.now ?? Date.now)())
+      return newHighTable(matrix, end, (options.now ?? Date.now)(), await newHighJudgedOf(matrix, end))
     }
     if (dataset === CN_FORMULA_HITS.id || dataset === CN_FORMULA_COUNTS.id) {
       const parsed = cnFormulaParamsSchema.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
       const { matrix, end } = await matrixAt(parsed.data.date)
-      const tables = formulaTables(matrix, end, parsed.data.scope ?? 'filtered', parsed.data.settings ?? '')
+      const tables = await formulaTables(matrix, end, parsed.data.scope ?? 'filtered', parsed.data.settings ?? '')
       // 一只票都判不了（存档到这一天还不够最短的公式要的根数）：写原因，不回一张全是 0 的表。
       if (tables.counts.every((row) => row.judged === 0))
         throw new WireError(
@@ -1433,7 +1458,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
           text: `${date} 还没收盘`,
         })
       const { matrix, end } = await matrixAt(date)
-      return emotionStocksTable(emotionOf(matrix, end)!, matrix, end, now)
+      return emotionStocksTable((await emotionOf(matrix, end))!, matrix, end, now)
     }
     if (dataset === CN_REGIME_HISTORY.id) {
       const parsed = CN_REGIME_HISTORY.params.safeParse(params)

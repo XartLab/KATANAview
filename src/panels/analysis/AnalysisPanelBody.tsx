@@ -2,6 +2,7 @@
 import { isBoardPanel } from '../../analysis/board'
 import type { PanelContext } from '../kit/types'
 import { AnalysisBody } from '../kit/analysis-body/AnalysisBody'
+import { AshareTone } from '../kit/analysis-body/AshareTone'
 import { BoardBody } from './BoardBody'
 import { FinAiProvider } from '../kit/fin-ai/FinAiProvider'
 import { setPanelFetch } from './panel-fetch'
@@ -16,7 +17,9 @@ export function AnalysisPanelBody({ ctx }: { ctx: PanelContext }) {
       {isBoardPanel(ctx.settings) ? (
         <BoardBody ctx={ctx} />
       ) : (
-        <AnalysisBody ctx={ctx} onFetch={(summary, retry) => setPanelFetch(id, { summary, retry })} />
+        <AshareTone settings={ctx.settings}>
+          <AnalysisBody ctx={ctx} onFetch={(summary, retry) => setPanelFetch(id, { summary, retry })} />
+        </AshareTone>
       )}
     </FinAiProvider>
   )
