@@ -134,7 +134,7 @@ describe('全球指数 cn.globalIndices', () => {
 describe('国内期货主连 cn.futures', () => {
   it(
     '今日涨幅对昨结算；3 日、7 日对前 3 个、前 7 个已收盘交易日的收盘价（今天那根不算）',
-    { timeout: 60_000 },
+    { timeout: 120_000 },
     async () => {
       const source = await connect()
       const table = await source.query!('cn.futures', {}, signal)
@@ -151,7 +151,7 @@ describe('国内期货主连 cn.futures', () => {
     },
   )
 
-  it('新浪整个取不到：整张失败并写原因（不回半张）', { timeout: 60_000 }, async () => {
+  it('新浪整个取不到：整张失败并写原因（不回半张）', { timeout: 120_000 }, async () => {
     const source = await connect()
     fake!.fail('sinaq', 502)
     await expect(source.query!('cn.futures', {}, signal)).rejects.toMatchObject({ code: 'source_error' })

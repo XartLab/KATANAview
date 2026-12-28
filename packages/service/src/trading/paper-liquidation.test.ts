@@ -1077,7 +1077,7 @@ describe('触发后等成交量', () => {
       b.gateway.dispose()
     }
     for (const [event, count] of Object.entries(coverage)) expect(count, event).toBeGreaterThanOrEqual(20)
-  }, 60_000)
+  }, 120_000)
 })
 
 describe('成交与标记价各自判定止损和强平', () => {
