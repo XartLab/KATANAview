@@ -80,7 +80,6 @@ test('A 股模拟盘：费率可改，按金额下次日开盘单，开盘按集
     await page.keyboard.type('004998')
     await page.keyboard.press('Enter')
     await page.keyboard.press('Escape')
-    await main.getByRole('tablist', { name: '格子内的面板' }).getByRole('tab', { name: '下单', exact: true }).click()
     await ticket.getByRole('button', { name: '次日开盘', exact: true }).click()
     const form = ticket.getByRole('form', { name: '次日开盘单' })
     await form.getByRole('button', { name: '金额', exact: true }).click()

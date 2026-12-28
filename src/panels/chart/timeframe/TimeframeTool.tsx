@@ -3,7 +3,8 @@ import { useLingui } from '@lingui/react/macro'
 import type { PanelContext } from '../../kit/types'
 import { timeframeLabel } from '../shared'
 import { TimeframePopover } from './TimeframePopover'
-import { currentInterval, favoriteIntervals, intervalKey } from './timeframes'
+import { currentInterval, intervalKey } from '../../kit/chart-interval'
+import { favoriteIntervals } from './timeframes'
 
 // 工具条上的周期下拉：点开是周期面板（弹层外壳和图例上的周期共用，见 TimeframePopover）。
 // 照 TradingView：当前周期已经在收藏的那几个按钮里时，下拉只画 ▾（再写一遍周期名是重复，评审：「M5 H1 D」后面又跟一个「M5 ▾」）；

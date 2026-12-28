@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Suggested risk per trade leaves 5% headroom.** It is now worked out from 95% of the notional cap, so a slightly narrower stop at entry no longer pushes the first order over the limit. The strategy default is still the ceiling, and values you type are left alone. ([#3215](https://github.com/XartLab/KATANAview/issues/3215))'
+time: 2026-12-28T12:00:00+08:00

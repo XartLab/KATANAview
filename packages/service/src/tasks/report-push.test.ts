@@ -65,6 +65,7 @@ function fakeChannels(options: { silences?: Silence[] } = {}) {
         signed: secret !== undefined,
       })),
     push: (message) => router.push(message),
+    silenced: (event) => router.silenced(event),
   }
   return { channels, received, failures, router }
 }

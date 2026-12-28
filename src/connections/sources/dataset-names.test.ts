@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import * as wire from '@katanaview/market/wire'
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale, i18n } from '../../i18n/i18n'
 import { datasetName } from './dataset-names'
@@ -10,7 +9,12 @@ const isDataset = (value: unknown): value is Named =>
   value !== null &&
   typeof (value as Named).id === 'string' &&
   (value as Named).id.startsWith('cn.')
-const builtIn = (Object.values(wire) as unknown[]).filter(isDataset)
+// 逐个文件收，不经包的出口：没从出口再导出的数据集（今昨对比）原来就漏过了这道检查，中文界面里露出英文名（#3124）。
+const files = import.meta.glob<Record<string, unknown>>('../../../packages/market/src/wire/cn/*.ts', { eager: true })
+const builtIn = Object.entries(files)
+  .filter(([path]) => !path.endsWith('.test.ts'))
+  .flatMap(([, module]) => Object.values(module))
+  .filter(isDataset)
 
 describe('内置 A 股数据集的界面名（#1453）', () => {
   beforeAll(() => activateLocale('zh-CN'))

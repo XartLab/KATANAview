@@ -148,11 +148,11 @@ describe('发送', () => {
     const server = await fake()
     const { link: bot } = link(server)
     await until(() => bot.state().kind === 'online')
-    const result = await sendWecomBot(bot, { name: '机器人', picked: ['zhangsan', 'wrkSFfCgAA'] }, '**价格告警**')
+    const result = await sendWecomBot(bot, { name: '机器人', picked: ['zhangsan', 'wrkSFfCgAA'] }, '**提醒触发**')
     expect(result).toEqual({ ok: true, attempts: 1 })
     expect(server.sent).toEqual([
-      { chatid: 'zhangsan', msgtype: 'markdown', content: '**价格告警**' },
-      { chatid: 'wrkSFfCgAA', msgtype: 'markdown', content: '**价格告警**' },
+      { chatid: 'zhangsan', msgtype: 'markdown', content: '**提醒触发**' },
+      { chatid: 'wrkSFfCgAA', msgtype: 'markdown', content: '**提醒触发**' },
     ])
   })
 
@@ -296,7 +296,7 @@ describe('进通知路由', () => {
     for (const run of pending.splice(0)) run()
     await router.settled()
     expect(server.sent.map((item) => item.chatid)).toEqual(['zhangsan'])
-    expect(server.sent[0]!.content).toContain('**价格告警**')
+    expect(server.sent[0]!.content).toContain('**提醒触发**')
     expect(server.sent[0]!.content).toContain('600519.XSHG 最新价 1500 高于 1490')
     expect(router.deliveries()[0]).toMatchObject({ destination: '企业微信机器人', ok: true })
   })

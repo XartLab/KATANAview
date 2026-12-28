@@ -7,6 +7,7 @@ import type { ExitLegName } from '@katanaview/ledger'
 import type { OrderDraftLook, OrderEditLook } from '../../../kit/link-bus'
 import type { PnlText } from '../position-pnl'
 import type { TradeLineSpec } from '../trade-overlay'
+import type { ChartCursorOrderPreview } from './cursor-order-preview'
 import type { PillEvent, PillState } from './pill-state'
 
 /** 网关的回答：成没成（原因由宿主写在买卖条右边）。 */
@@ -70,6 +71,8 @@ export type OrderLayerProps = {
   onEdit?: (edit: OrderEditLook | null) => void
   /** 每颗药丸的状态（没有的是空闲）。 */
   onPills?: (pills: ReadonlyMap<string, PillState>) => void
+  /** 图表光标下单类型实时预览（ATAS Chart Trader #842/#845）。 */
+  cursorPreview?: ChartCursorOrderPreview | null
   ref?: Ref<OrderLayerHandle>
 }
 

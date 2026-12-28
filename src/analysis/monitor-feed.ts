@@ -13,27 +13,43 @@ export const MONITOR_TOOL = 'monitor-feed'
 /** 异动读收件箱的哪个来源。 */
 export const MONITOR_SOURCE = SOURCE_CN_WATCH
 
-/** 类型的次序就是筛选条的次序：个股板上事件、拉升、板块，告警在最后。 */
-const MONITOR_KINDS = ['limit_up', 'limit_broken', 'resealed', 'rocket', 'board', 'alert'] as const
+/** 类型的次序就是筛选条的次序：个股板上事件、拉升下跌、封单预警、板块，告警在最后（#3038 加了跌停、翘板、下跌、封单预警）。 */
+const MONITOR_KINDS = [
+  'limit_up',
+  'limit_broken',
+  'resealed',
+  'limit_down',
+  'limit_down_open',
+  'rocket',
+  'dive',
+  'seal_up',
+  'seal_down',
+  'board',
+  'alert',
+] as const
 export type MonitorKind = (typeof MONITOR_KINDS)[number]
 
-const KIND_OF_CODE: Readonly<Record<string, Exclude<MonitorKind, 'alert'>>> = {
-  [CN_WATCH_CODES.limit_up]: 'limit_up',
-  [CN_WATCH_CODES.limit_broken]: 'limit_broken',
-  [CN_WATCH_CODES.resealed]: 'resealed',
-  [CN_WATCH_CODES.rocket]: 'rocket',
-  [CN_WATCH_CODES.board]: 'board',
-}
+const KIND_OF_CODE: Readonly<Record<string, Exclude<MonitorKind, 'alert'>>> = Object.fromEntries(
+  Object.entries(CN_WATCH_CODES).map(([kind, code]) => [code, kind as Exclude<MonitorKind, 'alert'>]),
+)
 
 /** 徽记色调：涨跌读 --pnl-up / --pnl-down；价格告警用告警色，不染涨跌，方向只在要点文字上。 */
 export type MonitorTone = 'up' | 'down' | 'alert'
 
-/** 炸板是封单被打开、往下走，是跌色；其余异动是涨色（板块异动只认上涨）。 */
+/**
+ * 炸板是封单被打开、往下走，是跌色；跌停、快速下跌是跌色；跌停翘板是跌停被打开、往上走，是涨色。封单预警看的是封单在变弱：涨停的炸板预警是跌色、
+ * 跌停的翘板预警是涨色。板块异动按涨跌幅的正负（#3038 起板块规则能设下跌），这里写的是没有涨跌幅时的兜底。
+ */
 const KIND_TONE: Readonly<Record<Exclude<MonitorKind, 'alert'>, MonitorTone>> = {
   limit_up: 'up',
   limit_broken: 'down',
   resealed: 'up',
+  limit_down: 'down',
+  limit_down_open: 'up',
   rocket: 'up',
+  dive: 'down',
+  seal_up: 'down',
+  seal_down: 'up',
   board: 'up',
 }
 
@@ -64,7 +80,7 @@ export type MonitorRow = {
   price?: number
   changePercent?: number
   /** 告警的条件（最近一次触发时的）；条件怎么写由画的一侧定。 */
-  rule?: AlertRule
+  rule?: AlertRule & Pick<AlertTrigger, 'watch'>
   /** 合进这一行的收件箱条目里还没读的（点行时一起标已读）；告警没有已读。 */
   unread: readonly string[]
   /** 点这一行能不能换联动品种：板块代码不是品种，不换。 */
@@ -108,7 +124,7 @@ export function monitorRows(
       subject: facts.subject,
       name: facts.name ?? codeOf(facts.subject),
       code: kind === 'board' ? '' : codeOf(facts.subject),
-      tone: KIND_TONE[kind],
+      tone: kind === 'board' && direction ? direction : KIND_TONE[kind],
       ...(direction ? { direction } : {}),
       at: entry.ts,
       ...(facts.price === undefined ? {} : { price: facts.price }),
@@ -118,7 +134,7 @@ export function monitorRows(
     })
   }
   for (const trigger of triggers) {
-    if (!today(trigger.at)) continue
+    if (!today(trigger.at) || trigger.watch?.late) continue
     const direction = alertDirection(trigger.condition)
     add('alert', {
       kind: 'alert',
@@ -129,7 +145,13 @@ export function monitorRows(
       ...(direction ? { direction } : {}),
       at: trigger.at,
       price: trigger.last,
-      rule: { condition: trigger.condition, price: trigger.price, upper: trigger.upper, window: trigger.window },
+      rule: {
+        condition: trigger.condition,
+        price: trigger.price,
+        upper: trigger.upper,
+        window: trigger.window,
+        ...(trigger.watch ? { watch: trigger.watch } : {}),
+      },
       unread: [],
       linkable: true,
     })

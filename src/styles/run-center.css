@@ -2,6 +2,7 @@
 /* 运行中心（#409）：头上一行引擎状态与停止，下面是计划卡、持仓、挂单、成交、账户几张表。颜色只走 token；按需加载。 */
 
 .kc-run {
+  container: kc-run / inline-size;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -24,9 +25,17 @@
   background: var(--bg-300);
   border-bottom: 1px solid var(--line-100);
 }
+.kc-run-engine-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
 .kc-run-light {
   display: flex;
-  flex: 1 1 10ch;
   align-items: center;
   gap: 6px;
   min-width: 0;
@@ -40,11 +49,21 @@
   color: var(--ink-300);
   font-size: var(--text-caption-size);
 }
-.kc-run-light.is-idle a {
+.kc-run-light.is-idle .k-btn {
+  height: auto;
+  padding: 0;
   color: inherit;
+  font-size: inherit;
   text-decoration: underline;
 }
+.kc-run-process {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .kc-run-detail {
+  flex: 1 1 auto;
   overflow: hidden;
   color: var(--ink-300);
   font-size: var(--text-caption-size);
@@ -54,7 +73,7 @@
 .kc-run-exec {
   padding: 0 6px;
   border: 1px solid var(--line-200);
-  border-radius: 4px;
+  border-radius: var(--radius-md);
   color: var(--ink-200);
   font: var(--text-caption) var(--font-mono);
 }
@@ -68,8 +87,26 @@
   padding: 6px var(--inset-x);
   border-bottom: 1px solid var(--line-100);
 }
+/* 回撤闸：标题和几个数摆成一行（宽时一行，窄栏自己换行），不占三行高。 */
+.kc-run-gate {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+  align-items: baseline;
+}
+.kc-run-gate p {
+  margin: 0;
+}
+.kc-run-gate ul {
+  flex-basis: 100%;
+  margin: 0;
+}
 .kc-run-note.is-warn {
   color: var(--signal-amber);
+}
+
+.kc-run-note.is-danger {
+  color: var(--signal-red);
 }
 .kc-run-body {
   display: flex;
@@ -104,7 +141,7 @@
 .kc-run-plan {
   padding: 8px;
   border: 1px solid var(--line-100);
-  border-radius: 6px;
+  border-radius: var(--radius-control);
 }
 .kc-run-plan.is-error {
   border-color: var(--signal-red);
@@ -200,7 +237,7 @@
 .kc-run-status {
   padding: 0 6px;
   border: 1px solid var(--line-200);
-  border-radius: 4px;
+  border-radius: var(--radius-md);
   color: var(--ink-200);
   font-size: var(--text-caption-size);
 }
@@ -249,22 +286,8 @@
 }
 
 /* 实例列表与参数表单（#1478） */
-.kc-run-grid .kc-run-cell {
-  align-items: flex-start;
-  font-family: var(--font-mono);
-}
-.kc-run-instance-state {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-.kc-run-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
 .kc-run-params-row {
-  background: var(--panel-100);
+  background: var(--bg-200);
 }
 .kc-run-params-pane {
   padding: 8px 0 12px;
@@ -290,6 +313,34 @@
   color: var(--ink-300);
   font: var(--text-caption) var(--font-mono);
   font-style: normal;
+  white-space: nowrap;
+}
+.kc-run-refusal {
+  max-height: 160px;
+  overflow: auto;
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.kc-run-volume {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  grid-column: 1 / -1;
+}
+.kc-run-volume-list {
+  max-height: 180px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-run-volume-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 0;
 }
 .kc-run-field-help {
   margin: 2px 0 0;
@@ -314,18 +365,24 @@
 .kc-run-note-inline.is-warn {
   color: var(--signal-amber);
 }
+.kc-run-gate-settings {
+  padding-inline: var(--inset-x);
+}
+.kc-run-gate-settings > .kc-run-params {
+  padding-inline: 0;
+}
 .kc-run-warn {
   color: var(--signal-amber);
 }
+/* 从回测启动时引擎跟回测的差别（#3198）：一句一条，下面是要勾的确认。 */
+.kc-run-differences p,
+.kc-run-differences ul {
+  margin: 0 0 6px;
+}
+.kc-run-differences ul {
+  padding-left: 16px;
+}
 
-/* 实例的额度（#1479）：列表里一格写摘要、当前回撤、待生效的放宽和「事后守」说明；展开的表单下面是待生效的放宽条。 */
-.kc-run-budget-cell {
-  min-width: 220px;
-  font-size: var(--text-caption-size);
-}
-.kc-run-budget-hint {
-  color: var(--ink-300);
-}
 .kc-run-pending {
   display: flex;
   align-items: center;
@@ -422,7 +479,7 @@
   margin-left: 6px;
   padding: 0 4px;
   border: 1px solid var(--line-200);
-  border-radius: 4px;
+  border-radius: var(--radius-md);
   color: var(--ink-200);
   font-size: var(--text-tag-size);
   vertical-align: 1px;
@@ -661,7 +718,7 @@
 }
 .kc-mon-count.is-hot,
 .kc-mon-bad {
-  color: var(--danger, var(--ink-100));
+  color: var(--status-danger);
 }
 .kc-mon-stale,
 .kc-mon-note,
@@ -690,7 +747,7 @@
 }
 .kc-mon-block[data-state='down'] {
   padding-left: 16px;
-  border-left: 2px solid var(--danger, var(--line-200));
+  border-left: 2px solid var(--status-danger);
 }
 .kc-mon-block-head {
   display: flex;
@@ -891,7 +948,7 @@
 .kc-run-fills {
   display: inline-block;
   padding: 0 4px;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   font-variant-numeric: tabular-nums;
 }
 .kc-run-fills.is-new {
@@ -922,6 +979,7 @@
 .kc-run-attach > .kc-run-strategy-summary {
   margin: 0;
 }
+.kc-run-attach-head > .kc-run-field,
 label.kc-run-field {
   display: flex;
   flex-direction: column;
@@ -933,11 +991,42 @@ label.kc-run-field {
   border: 0;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
 }
+.kc-run-fields > .kc-run-ai-note {
+  grid-column: 1 / -1;
+}
 .kc-run-attach legend {
   margin-bottom: 4px;
   padding: 0;
   color: var(--ink-300);
   font-size: var(--text-caption-size);
+}
+/* 回撤线旁边的两句：这份回测的最大回撤、碰线靠谁停。跟输入框并排，窄了落到下一行。 */
+.kc-run-attach-summary {
+  flex: 1;
+  margin: 0;
+  text-align: start;
+  color: var(--ink-100);
+}
+
+.kc-run-line-notes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  grid-column: 2 / -1;
+}
+/* 「启动时的回测」跟同一格的别的行左对齐，长了照常换行。 */
+/* 启动时的回测摘要：一行一项，名字占一列。 */
+.kc-run-launch {
+  padding: var(--space-3) var(--space-4);
+}
+.kc-run-launch dl > div {
+  display: contents;
+}
+.kc-run-launch dt {
+  white-space: nowrap;
+}
+.kc-run-launch dd {
+  overflow-wrap: anywhere;
 }
 /* 刚挂上的实例行进场：从上方轻落、底色带一下强调色后退掉（挂上了的回执，不是装饰）。用 translate，不碰虚拟列表定位用的 transform。 */
 .kc-run-grid [data-new] {
@@ -962,8 +1051,8 @@ label.kc-run-field {
   flex: none;
   align-items: center;
   justify-content: center;
-  border-radius: 7px;
-  background: var(--bg-500);
+  border-radius: var(--radius-control);
+  background: var(--bg-400);
   color: var(--ink-200);
   font-weight: 600;
   line-height: 1;
@@ -992,7 +1081,7 @@ label.kc-run-field {
 }
 /* 邮件（#3089）：没有品牌，用系统「邮件」那种蓝底白信封。 */
 .kc-chan-mark[data-preset='email'] {
-  background: #1f7aec;
+  background: var(--accent);
   color: #fff;
 }
 /* 添加渠道时先选类别：机器人地址或邮件。 */
@@ -1032,10 +1121,11 @@ label.kc-run-field {
 }
 .kc-mail-pick-text {
   overflow: hidden;
+  white-space: nowrap;
   text-overflow: ellipsis;
 }
 .kc-mail-pick:hover {
-  background: var(--k-selectable-background-hover, var(--bg-500));
+  background: var(--k-selectable-background-hover, var(--bg-400));
   color: var(--ink-100);
 }
 .kc-mail-pick:focus-visible {
@@ -1044,7 +1134,7 @@ label.kc-run-field {
 }
 .kc-mail-pick[aria-checked='true'] {
   border-color: var(--accent);
-  background: var(--k-selectable-background-selected, var(--bg-500));
+  background: var(--k-selectable-background-selected, var(--bg-400));
   color: var(--ink-100);
 }
 .kc-mail-noauth {
@@ -1077,7 +1167,7 @@ label.kc-run-field {
   align-self: flex-start;
 }
 .kc-mail-form .kc-mon-field small.kc-mon-bad {
-  color: var(--danger, var(--ink-100));
+  color: var(--k-status-danger-foreground);
 }
 .kc-mail-form .kc-mon-field small.kc-mail-caveat {
   color: var(--signal-amber);
@@ -1100,7 +1190,7 @@ label.kc-run-field {
   padding: 0;
   list-style: none;
   border: 1px solid var(--line-100);
-  border-radius: 10px;
+  border-radius: var(--radius-overlay);
   overflow: hidden;
 }
 .kc-chan-row {
@@ -1333,6 +1423,7 @@ label.kc-run-field {
 }
 .kc-bot-status > span:last-child {
   overflow: hidden;
+  white-space: nowrap;
   text-overflow: ellipsis;
 }
 .kc-bot-status[data-state='auth'],
@@ -1366,10 +1457,10 @@ label.kc-run-field {
   border-top: 1px solid var(--line-100);
 }
 .kc-bot-chat:hover {
-  background: var(--k-selectable-background-hover, var(--bg-500));
+  background: var(--k-selectable-background-hover, var(--bg-400));
 }
 .kc-bot-chat[data-picked='true'] {
-  background: var(--k-selectable-background-selected, var(--bg-500));
+  background: var(--k-selectable-background-selected, var(--bg-400));
   color: var(--ink-100);
 }
 .kc-bot-chat-kind {
@@ -1426,4 +1517,142 @@ label.kc-run-field {
 /* 会话表满了又全勾着（新会话进不来）：琥珀色提醒，同邮件表单的注意事项。 */
 .kc-bot-choose small.kc-bot-full {
   color: var(--signal-amber);
+}
+.kc-run-backtest-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0;
+}
+.kc-run-backtest-metrics dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.kc-run-backtest-error {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.kc-run-stale {
+  flex-basis: 100%;
+  margin: 0;
+  font-weight: 700;
+  color: var(--signal-amber);
+}
+
+/* 被拒的下单：悬停或走到一条，图上对准那一刻的 K 线和价位（RejectedOrders）。 */
+.kc-run-rejects {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-run-reject {
+  display: grid;
+  gap: 2px;
+  padding: 6px 8px;
+  border-radius: var(--radius-control);
+  cursor: default;
+  transition: background-color 120ms ease;
+}
+.kc-run-reject:hover,
+.kc-run-reject:focus-visible {
+  background: var(--alpha-white-5);
+}
+.kc-run-reject:focus-visible {
+  outline: 1px solid var(--signal-amber);
+  outline-offset: -1px;
+}
+.kc-run-reject-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  color: var(--ink-200);
+}
+.kc-run-reject-head time {
+  color: var(--ink-300);
+  font-variant-numeric: tabular-nums;
+}
+.kc-run-reject-reason {
+  color: var(--ink-100);
+  overflow-wrap: anywhere;
+}
+.kc-run-reject-where {
+  color: var(--ink-300);
+  overflow-wrap: anywhere;
+}
+@media (prefers-reduced-motion: reduce) {
+  .kc-run-reject {
+    transition: none;
+  }
+}
+
+.kc-run-runs-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px var(--inset-x);
+  border-top: 1px solid var(--line-100);
+}
+.kc-run-runs-head strong {
+  color: var(--ink-100);
+  font-weight: 500;
+}
+.kc-run-runs {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-data-size);
+  font-variant-numeric: tabular-nums;
+}
+.kc-run-runs th,
+.kc-run-runs td {
+  padding: 2px 6px;
+  border-bottom: 1px solid var(--line-100);
+  text-align: right;
+  white-space: nowrap;
+}
+.kc-run-runs th {
+  color: var(--ink-300);
+  font-weight: 400;
+}
+.kc-run-runs :is(th, td):first-child {
+  text-align: left;
+}
+.kc-run-runs-curve {
+  flex: none;
+  height: 120px;
+  margin: 0;
+}
+.kc-run-runs-curve figcaption {
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-run-runs-curve svg {
+  width: 100%;
+  height: 100px;
+}
+.kc-run-runs tr[data-errors] {
+  box-shadow: inset 2px 0 0 var(--signal-amber);
+}
+.kc-run-runs-error {
+  margin-left: 6px;
+  color: var(--signal-amber);
+}
+.kc-run-runs-bad {
+  color: var(--signal-amber);
+}
+.kc-run-runs td.kc-run-runs-why {
+  text-align: left;
+  white-space: normal;
+}
+.kc-run-runs-unknown {
+  margin-left: 6px;
+  color: var(--ink-300);
+}
+.kc-run-runs-scroll {
+  flex: none;
+  overflow-x: auto;
 }

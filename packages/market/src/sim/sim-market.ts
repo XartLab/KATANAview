@@ -473,6 +473,38 @@ export function simTicker24h(
 }
 
 /**
+ * 模拟 A 股这一刻的当日 K（#2689 盘中异动要今开、最高、最低、昨收）：跟 simQuote 同一天、同一根合并 K 线；不是 A 股、还没开过盘是 null。
+ * dayStart 是这一天的起点（UTC 0 点），日线历史从它往前数。
+ */
+export function simSessionDay(
+  instrument: SimInstrument,
+  now: number,
+): {
+  dayStart: number
+  open: number
+  high: number
+  low: number
+  close: number
+  prevClose: number
+  volume: number
+} | null {
+  if (!hasSessions(instrument)) return null
+  const dayStart = latestOpenedDay(instrument, now)
+  const reference = dayStart === null ? null : dayReference(instrument, dayStart)
+  const day = dayStart === null ? null : rangeBar(instrument, dayStart, dayStart + DAY, now)
+  if (dayStart === null || !reference || !day) return null
+  return {
+    dayStart,
+    open: day.open,
+    high: day.high,
+    low: day.low,
+    close: day.close,
+    prevClose: reference.prevClose,
+    volume: day.volume,
+  }
+}
+
+/**
  * A 股的行情：以最近一个已经开盘的交易日为准（盘前、周末看到的是上一个交易日收盘时的样子），
  * 涨跌幅按交易所口径的昨收算（不是 24 小时前的价格），昨收随行情带出去。
  */

@@ -17,3 +17,30 @@
 .kc-monitor-overview .k-sysmon-event-text {
   overflow-wrap: anywhere;
 }
+
+.kc-mon-diagnostics,
+.kc-run-records {
+  min-height: var(--control-h);
+  height: auto;
+  justify-content: space-between;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.kc-mon-checks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans-small);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.kc-mon-diagnostics .kc-mon-checks {
+  flex: 1;
+}
+.kc-mon-diagnostics .kc-mon-checks > :last-child {
+  margin-inline-start: auto;
+  color: var(--k-content-body-foreground);
+}

@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Pine strategies follow TradingView margin rules.** An entry the account cannot cover is not filled, and when equity falls below the margin the position needs it is liquidated by TradingView formula and listed as Margin call. A script that does not set margin_long or margin_short gets the Pine v6 default of 100%; write 0 to switch the check off'
+time: 2026-12-27T10:00:00+08:00

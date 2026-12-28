@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**The emergency stop stays reachable while a dialog is open.** Modal dialogs dim the top bar, so a second hold-to-stop button now sits at the top right of the dialog layer. ([#3288](https://github.com/XartLab/KATANAview/issues/3288))'
+time: 2026-12-28T03:30:00+08:00

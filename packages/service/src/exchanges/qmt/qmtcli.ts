@@ -6,6 +6,7 @@
 
 import { execFile } from 'node:child_process'
 import type { BridgeAsset, BridgeOrder, BridgePosition, BridgeSnapshot, BridgeTrade } from './protocol.ts'
+import { tryParseJsonRecord, tryParseJsonUnknown } from '../../safe-json.ts'
 
 export type RunQmtcli = (argv: readonly string[], timeoutMs: number) => Promise<string>
 
@@ -99,12 +100,11 @@ const codeOf = (row: Record<string, unknown>, exchangeKey: string): string => {
 
 export function parseEnvelope(stdout: string, what: string): unknown {
   const line = stdout.trim().split(/\r?\n/).at(-1) ?? ''
-  let body: unknown
-  try {
-    body = JSON.parse(line)
-  } catch {
+  const parsedBody = tryParseJsonUnknown(line)
+  if (!parsedBody.ok) {
     throw new QmtcliError('format', `qmtcli account ${what} 的输出不是 JSON`)
   }
+  const body: unknown = parsedBody.data
   const env = record(body)
   if (env.ok !== true) throw new QmtcliError('bridge', str(env.error ?? `qmtcli account ${what} 失败`))
   return env.data
@@ -248,12 +248,7 @@ type Failure = { status: number | null; detail: Record<string, unknown>; text: s
 
 function lastLine(stdout: string): Record<string, unknown> | null {
   const line = stdout.trim().split(/\r?\n/).at(-1) ?? ''
-  try {
-    const body: unknown = JSON.parse(line)
-    return typeof body === 'object' && body !== null && !Array.isArray(body) ? (body as Record<string, unknown>) : null
-  } catch {
-    return null
-  }
+  return tryParseJsonRecord(line)
 }
 
 function failureOf(error: string): Failure {

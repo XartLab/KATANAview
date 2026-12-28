@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Review closed trades by strategy.** See gross profit, fees and net results by currency, then jump from a trade to its opening and closing bars on the linked chart.'
+time: 2026-12-24T23:58:16.3081852+08:00

@@ -12,37 +12,49 @@ import type { Message } from '@katanaview/market/wire/message'
 
 export type BitQuoteSession = { quote: QuoteContext; symbols: readonly string[] }
 // SDK 的声明为 ambient const enum，按运行时导出的同名表读取，避免编译时内联厂商枚举值。
+type Sdk = typeof import('longbridge')
 type Enums = 'Period' | 'AdjustType' | 'SubType' | 'TradeSession' | 'TradeSessions'
-const sdk = await import('longbridge')
-const { NaiveDate, NaiveDatetime, Time } = sdk
-const {
-  Period,
-  AdjustType,
-  SubType,
-  TradeSession,
-  TradeSessions,
-}: { [K in Enums]: Record<keyof (typeof sdk)[K], number> } = sdk
-const periods = new Map<string, BitPeriod>([
-  ['M1', Period.Min_1],
-  ['M2', Period.Min_2],
-  ['M3', Period.Min_3],
-  ['M5', Period.Min_5],
-  ['M10', Period.Min_10],
-  ['M15', Period.Min_15],
-  ['M20', Period.Min_20],
-  ['M30', Period.Min_30],
-  ['M45', Period.Min_45],
-  ['H1', Period.Min_60],
-  ['H2', Period.Min_120],
-  ['H3', Period.Min_180],
-  ['H4', Period.Min_240],
-  ['D', Period.Day],
-  ['W', Period.Week],
-  ['MN', Period.Month],
-  ['MN3', Period.Quarter],
-  ['Y', Period.Year],
-])
-export const bitIntervals = [...periods.keys()]
+let NaiveDate: Sdk['NaiveDate'], NaiveDatetime: Sdk['NaiveDatetime'], Time: Sdk['Time']
+let Period: Record<keyof Sdk['Period'], number>
+let AdjustType: Record<keyof Sdk['AdjustType'], number>
+let SubType: Record<keyof Sdk['SubType'], number>
+let TradeSession: Record<keyof Sdk['TradeSession'], number>
+let TradeSessions: Record<keyof Sdk['TradeSessions'], number>
+const PERIOD_KEYS = [
+  ['M1', 'Min_1'],
+  ['M2', 'Min_2'],
+  ['M3', 'Min_3'],
+  ['M5', 'Min_5'],
+  ['M10', 'Min_10'],
+  ['M15', 'Min_15'],
+  ['M20', 'Min_20'],
+  ['M30', 'Min_30'],
+  ['M45', 'Min_45'],
+  ['H1', 'Min_60'],
+  ['H2', 'Min_120'],
+  ['H3', 'Min_180'],
+  ['H4', 'Min_240'],
+  ['D', 'Day'],
+  ['W', 'Week'],
+  ['MN', 'Month'],
+  ['MN3', 'Quarter'],
+  ['Y', 'Year'],
+] as const
+export const bitIntervals: string[] = PERIOD_KEYS.map(([interval]) => interval)
+let periods = new Map<string, BitPeriod>()
+
+/**
+ * 原生 SDK 用到时才装载：没带原生模块的环境（桌面安装包）照样能启动，只是连不上 BIT。
+ * 建行情会话之前必须先调（securities.ts）。
+ */
+export async function loadBitSdk(): Promise<void> {
+  const sdk = await import('longbridge')
+  ;({ NaiveDate, NaiveDatetime, Time } = sdk)
+  ;({ Period, AdjustType, SubType, TradeSession, TradeSessions } = sdk as unknown as {
+    [K in Enums]: Record<keyof Sdk[K], number>
+  })
+  periods = new Map<string, BitPeriod>(PERIOD_KEYS.map(([interval, key]) => [interval, Period[key]]))
+}
 const PAGE = 1000 // BIT 历史 K 线单次上限
 const BATCH = 500 // BIT 行情、静态信息、订阅的单次上限
 const noQuote: Message = /*i18n*/ { id: 'service.bit.noQuote', message: 'BIT 未返回有效行情，请检查品种和行情权限' }
@@ -219,18 +231,19 @@ export async function readBars({ quote, symbols }: BitQuoteSession, request: Bar
   return [...bars.values()].sort((a, b) => a.time - b.time).slice(-limit)
 }
 
-type Listener<T> = { data(value: T): void; status?: ServedStatusListener }
+type Listener<T> = { data(value: T, backfill?: boolean): void; status?: ServedStatusListener }
 type Channel<T> = { listeners: Set<Listener<T>>; last?: T; failure?: WireError }
 type PriceChannel = Channel<Quote24h> & { time?: number; pending?: PushQuote }
 // SDK 没有 removeListener。最后一位离开时换掉原生回调，释放对该会话的引用。
 const detached = () => {}
-function publish<T>(channel: Channel<T>, value: T) {
+/** backfill：订阅时给的现成的一份，不是刚推来的。 */
+function publish<T>(channel: Channel<T>, value: T, backfill = false) {
   const ready = !channel.last || channel.failure
   channel.last = value
   channel.failure = undefined
   for (const listener of channel.listeners) {
     if (ready) listener.status?.(true)
-    listener.data(value)
+    listener.data(value, backfill)
   }
 }
 function fail<T>(channel: Channel<T>, error: unknown) {
@@ -243,7 +256,7 @@ function attach<T>(channel: Channel<T>, listener: Listener<T>) {
   if (channel.failure) listener.status?.(false, channel.failure.reason?.text ?? channel.failure.message)
   else if (channel.last) {
     listener.status?.(true)
-    listener.data(channel.last)
+    listener.data(channel.last, true)
   }
 }
 
@@ -370,7 +383,12 @@ export function quoteStreams(quote: QuoteContext) {
       if (!prices.size && drop.length) quote.setOnQuote(detached)
     }
   }
-  function subscribeBars(symbol: string, period: BitPeriod, data: (value: Bar) => void, status?: ServedStatusListener) {
+  function subscribeBars(
+    symbol: string,
+    period: BitPeriod,
+    data: Listener<Bar>['data'],
+    status?: ServedStatusListener,
+  ) {
     const key = keyOf(symbol, period)
     const listener = { data, status }
     const channel: Channel<Bar> = candles.get(key) ?? { listeners: new Set() }
@@ -387,7 +405,7 @@ export function quoteStreams(quote: QuoteContext) {
             return
           }
           const bar = barOf(last)
-          if (bar) publish(channel, bar)
+          if (bar) publish(channel, bar, true)
           else fail(channel, new WireError('source_error', noQuote.message))
         } catch (error) {
           fail(channel, error)

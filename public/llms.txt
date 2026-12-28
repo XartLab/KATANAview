@@ -16,6 +16,10 @@ k.describe()
 - `describe()` returns every workspace, pane and panel instance with its state. Start there.
 - The user sees a "waiting for your Agent" message until you connect, then your name appears in Settings > Connections > Agent.
 
+## Market and account capabilities
+
+With `tradeRead` permission, call `k.execution.connections()` to inspect the global lock and enabled connections. Check each provider, environment, venues, and the separate market, account and trading states. An error can include a category. An empty list means no active connection has been reported. A preferred venue has current market and account channels. Public quotes alone never authorize trading. Respect the selected exchange and use the existing panel action for an explicit symbol change. Never switch accounts as a side effect.
+
 ## Permissions
 
 - A newly connected agent can only read interface state. Everything else is refused until the user grants it.
@@ -34,7 +38,7 @@ k.describe()
 
 Read: `describe()`, `catalog()`, `schema(kind)`, `widget(id)`, `watchlists()`, `alerts()`, `datasets.list()`, `datasets.read(id, params?)`, `ledger.status()`, `ledger.read(query)`, `execution.status()`, `execution.orders()`, `execution.positions()`, `history()`, `pending()`, `permissions()`.
 
-Change (every change goes through the same controller as the user's own clicks and is written to the agent log): `addPanel(kind)`, `exec(widgetId, action)`, `watchlist(action)`, `alert(action)`, `symbolFavorite(action)`, `ledger.action(action)` (append-only bookkeeping of things that already happened), `execution.submit(request)`.
+Change (every change goes through the same controller as the user's own clicks and is written to the agent log): `addPanel(kind)`, `exec(widgetId, action)`, `watchlist(action)`, `alert(action)`, `symbolFavorite(action)`, `ledger.action(action)` (append-only bookkeeping of things that already happened), `execution.submit(request)`, `execution.requestCancel(account, orderId)`, `execution.requestClose(account, instrument, qty)`. Search connected sources via `execution.search(query)`, then pass the exact ref to `exec(widgetId, {type: 'symbol', symbol: ref})`.
 
 Symbols are instrument ids written `CODE.VENUE` (venue is an ISO 10383 MIC such as `XSHG`, or the upper-case exchange name such as `BINANCE`), perpetuals carry a `-PERP` suffix on the code, for example `600519.XSHG` and `BTCUSDT-PERP.BINANCE`. Money, price and quantity values are decimal strings (`'0.001'`), never numbers; times are UTC milliseconds.
 
@@ -68,7 +72,7 @@ The A-share board has three modules you write in the chat: `morning` (pre-market
 
 ## What you can never do
 
-- You cannot place, amend or cancel an order. `execution.submit` only creates a pending order that a human accepts in the top bar; the lock, account, venue and checks are all re-run when they accept. You cannot touch the trading lock.
+- You cannot trade directly. Cancel and close requests require human approval and a paper account. Pass the exact signed qty string from positions for a full close. `execution.submit` only creates a pending order that a human accepts in the top bar; the lock, account, venue and checks are all re-run when they accept. You cannot touch the trading lock.
 - You cannot import, reset or delete ledger data, edit or delete existing ledger records, or change risk limits. Those are done by the user in the interface only.
 - You cannot mark your own work as checked. Panels, chart layers and analysis-tool definitions you create (or later change) carry an "Agent · unchecked" badge (`origin` and `verified: false` in `describe()`); only a human clears it in the interface, and any `origin` or `verified` you send is ignored.
 - What you produce is a suggestion with its source, not a decision. Do not present it to the user as a confirmed fact or a commitment.

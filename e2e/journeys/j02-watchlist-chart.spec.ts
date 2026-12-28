@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Page } from '@playwright/test'
 import { chart, expect, openAndConnect, test } from './app'
+import { FIXED_TIME } from '../support'
+import { simCnSnapshotRows } from '../../packages/market/src/sim/index.ts'
 
 // J02 自选与看图（docs/product/journeys.md）：参考 TradingView 自选。从全新浏览器起，经首屏连上模拟行情，
 // 搜一个品种加进自选，点自选里的一行让图表换过去，换周期、换图型，再叠一个对比品种。
@@ -34,6 +36,42 @@ test('J02 十字线在历史与最新行情之间来回时图例继续更新', a
     await expect(readouts).toHaveText(values)
     await expect(latest).not.toHaveCount(0)
   }
+})
+
+test('J02 在图上打字：数字换周期，字母搜品种，回车才生效，Esc 取消', async ({ page, lane: _lane }) => {
+  await openAndConnect(page)
+  const panel = chart(page)
+  const plotArea = panel.locator('.kc-chart-plot')
+  await plotArea.click()
+  const interval = page.getByRole('dialog', { name: '改周期' })
+
+  // 快打两个数字：两位都进框（焦点不能落在关闭钮上，第二个键被吞），回车前周期不变。
+  await page.keyboard.type('15')
+  await expect(interval.getByRole('textbox', { name: '周期' })).toHaveValue('15')
+  await expect(interval).toContainText('回车切到 15 分钟')
+  await expect(panel.getByRole('button', { name: '时间框架：15m' })).toHaveCount(0)
+  await page.keyboard.press('Enter')
+  await expect(interval).toHaveCount(0)
+  await expect(panel.getByRole('button', { name: '时间框架：15m' })).toBeVisible()
+
+  // Esc 取消：周期不动。
+  await plotArea.click()
+  await page.keyboard.type('7')
+  await expect(interval.getByRole('textbox', { name: '周期' })).toHaveValue('7')
+  await page.keyboard.press('Escape')
+  await expect(interval).toHaveCount(0)
+  await expect(panel.getByRole('button', { name: '时间框架：15m' })).toBeVisible()
+
+  // 字母：整串进搜索框，鼠标停在原地不抢选中行，回车开的是第一行。
+  await plotArea.click()
+  await page.keyboard.type('SIM3')
+  const search = page.getByRole('dialog', { name: '品种搜索' })
+  await expect(search.getByRole('textbox', { name: '搜索品种' })).toHaveValue('SIM3')
+  const first = search.getByRole('grid', { name: '资产' }).getByRole('row').first()
+  await expect(first).toHaveAttribute('aria-selected', 'true')
+  await page.keyboard.press('Enter')
+  await expect(search).toHaveCount(0)
+  await expect(panel.getByRole('button', { name: /^品种：SIM3/ })).toBeVisible()
 })
 
 test('J02 自选与看图', async ({ page, lane: _lane }) => {
@@ -146,8 +184,10 @@ test('J02 自选与看图', async ({ page, lane: _lane }) => {
       await page.getByRole('checkbox', { name: `${name}显示` }).check()
     await page.keyboard.press('Escape')
     const sim = rows.filter({ hasText: '605990' })
-    // 模拟快照的量比是固定的 1.00；换手率按品种的种子算，是个带两位小数的百分数
-    await expect(sim).toContainText('1.00')
+    // 量比与模拟快照逐位一致（#2689 起模拟量比按品种与交易日给固定值，不再全是 1.00）；换手率按品种的种子算，是个带两位小数的百分数
+    const ratio = simCnSnapshotRows(FIXED_TIME).find((row) => row.symbol === '605990.XSHG')?.volumeRatio
+    expect(typeof ratio).toBe('number')
+    await expect(sim).toContainText((ratio as number).toFixed(2))
     await expect(sim).toContainText(/\d+\.\d{2}%/)
     // 列全开：每行里相邻两格的矩形不相交；横向滚到最右，品种格的 left 不变且还看得见；滚到底最后一行不被汇总行盖住
     const body = watchlist.locator('.kc-wl-body')

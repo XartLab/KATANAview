@@ -1,6 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import type { Resource } from '../connections/agent/agent-permissions'
+import { runPaperCycle, paperCycleSummary, watchPendingPaperCycle } from './paper-cycle'
+import { emptyFilter } from '@katanaview/market/catalog'
+import { searchInstruments } from '@katanaview/market/instruments'
+import { parseSymbolQuery } from '@katanaview/market/query'
+import type { Account, Order } from '@katanaview/ledger'
+import { openSourceIds } from '../connections/connect/connection'
+import { connectedSources } from '../connections/sources/sources'
+import { preferBoundMarkets, readCapabilities } from '../connections/connect/connection-capabilities'
+import { decide, type Resource } from '../connections/agent/agent-permissions'
 import type { DeniedFields } from '../connections/agent/agent-denials'
 import type { ExecutionResult, OrderRequest } from '../execution/client'
 import type { LedgerAction, LedgerQuery } from '@katanaview/ledger'
@@ -23,13 +31,14 @@ import { EMPTY_BOARD, summarizeBoard } from '../panels/kit/whiteboard-model'
 import { isBuilt, panelName, specFor } from '../panels/registry'
 import type { FieldSpec } from '../panels/kit/types'
 import { agentTime } from '../time/format'
+import { marketBars, searchMarket } from './market'
 import { zoneOffsetMs } from '@katanaview/chart'
 import { findWidget } from '../workspace/model'
 import { isLayoutPreset, LAYOUT_PRESETS } from '../workspace/pane/split-tree'
 import { DROP_ZONES, isDropZone } from '../workspace/pane/pane-drop'
 import type { ConsoleController } from '../workspace/store'
 import { parseWorkspaceSpec } from '../workspace/workspace-spec'
-import { ANALYSIS_DEFINITIONS, datasetTrust } from '../connections/agent/agent-trust'
+import { ANALYSIS_DEFINITIONS, LAYER_SCRIPTS, datasetTrust } from '../connections/agent/agent-trust'
 import { alertMirror } from '../connections/service/alerts-mirror'
 import { datasetHealth, listDatasets, lookupSymbol, readDataset } from './datasets'
 import { backupOutcome, type LedgerOutcome } from '../ledger/outcome'
@@ -109,13 +118,16 @@ export type OpContext = {
   visible: (workspaceId: string) => boolean
   /** 这个句柄建好时日志的最后一条编号：history() 只读这之后的（日志是整个页面共用的一份）。 */
   since: number
+  proposalId?: string
+  /** 等待人工确认期间已失效，恢复连接或权限不会使这份计划重新生效。 */
+  invalidated?: boolean
 }
 
 /**
- * 读到的东西可信吗（#713，connections/agent-trust.ts）：platform，或 external 并写明读的是哪一份（数据集编号）。
+ * 读到的东西可信吗（#713，connections/agent/agent-trust.ts）：platform，或 external 并列出读到的外部来源。
  * gate.ts 据此记「读过外部内容」。
  */
-export type ReadTrust = { trust: 'platform' } | { trust: 'external'; source: string }
+export type ReadTrust = { trust: 'platform' } | { trust: 'external'; sources: string[] }
 export const PLATFORM: ReadTrust = { trust: 'platform' }
 
 /** 读：返回数据，只有允许 / 拒绝；拒绝时抛 AgentDenied。每个读都要声明 trust（读数据集的按编号算）。 */
@@ -140,7 +152,10 @@ export type WriteTarget = { workspaces?: string[]; crossWorkspace?: boolean }
 
 export type WriteSpec<A extends unknown[], R> = {
   kind: 'write'
+  hint?: string
   resource: Resource
+  requires?: readonly Resource[]
+  onQueued?: (ctx: OpContext, id: string) => void
   /** 这次调用碰到的工作区。 */
   target?: (controller: ConsoleController, ...args: A) => WriteTarget
   /**
@@ -157,6 +172,12 @@ export type WriteSpec<A extends unknown[], R> = {
 
 export type Spec = ReadSpec<never[], unknown> | OwnSpec<never[], unknown> | WriteSpec<never[], unknown>
 export type SpecTree = { [name: string]: Spec | SpecTree }
+
+function isPaper(controller: ConsoleController, account: string) {
+  return (controller.ledger.queryAll({ kind: 'accounts' }) as Account[]).some(
+    (item) => item.id === account && item.source === 'paper',
+  )
+}
 
 const read = <A extends unknown[], R>(
   resource: Resource,
@@ -184,9 +205,17 @@ function externalDefinition(widget: PanelInstance): boolean {
     return field.authored === true && value !== undefined && value !== ''
   })
 }
-/** 读回的这些面板里只要有一个的定义是外部文字，这次读就按 external 记（来源「分析工具定义」）。 */
-const definitionsTrust = (widgets: readonly PanelInstance[]): ReadTrust =>
-  widgets.some(externalDefinition) ? { trust: 'external', source: ANALYSIS_DEFINITIONS } : PLATFORM
+
+/** 人建的图也能有 Agent 加的图层。describeWidget 返回所有图层的脚本文本，按图层自己的标记判（#2304）。 */
+function widgetsTrust(widgets: readonly PanelInstance[]): ReadTrust {
+  const sources: string[] = []
+  if (widgets.some(externalDefinition)) sources.push(ANALYSIS_DEFINITIONS)
+  const hasScript = widgets.some((widget) =>
+    widget.config.layers.some((layer) => layer.origin?.kind === 'agent' && layer.verified === false && layer.script),
+  )
+  if (hasScript) sources.push(LAYER_SCRIPTS)
+  return sources.length ? { trust: 'external', sources } : PLATFORM
+}
 
 function describeWidget(controller: ConsoleController, widget: PanelInstance) {
   const spec = specFor(widget.kind)
@@ -373,12 +402,18 @@ const DATASETS_LOOKUP_HINT =
 const DATASETS_HEALTH_HINT =
   'Takes no arguments. For every dataset: data time (asOf), how many A-share trading days it is behind (weekends and exchange holidays do not count; null for non-A-share datasets), row count, source and refresh, or why it could not be read. Problems come first. Use it when data looks stale or missing, and say which day the data is from.'
 
+// 品种搜索与 K 线两个工具的说明（英文，给模型看；同上，自带助手与 MCP 共用，#3105）。
+const MARKET_SEARCH_HINT =
+  'Arguments: [text, options?]. Finds instruments in the directory of the open connections by code (600519, sh600519, 600519.SH, 600519.XSHG; Beijing 920/8/4 codes), name or pinyin initials, for example args ["gzmt"]. options: {limit} (default 8, at most 20). Each result: symbol (pass it to market_bars), code, name, venue, market, type (stock, index, etf, fund, future and so on) and the connection that serves it (null: no open connection). No results means no match among the open connections, not that the instrument does not exist.'
+const MARKET_BARS_HINT =
+  'Arguments: [symbol, options?]. Candlesticks of one instrument, stocks and indices alike, for example args ["600519", {"period":"1d","count":20}]. options: period 1m/5m/15m/30m/60m/1d/1w/1mo (default 1d); count (default 120, at most 500; truncated says when bars were left out); adjust none/forward/backward (A-shares default to forward; the result says which was used and why). Bars are oldest first; time is exchange local time (Beijing for A-shares). A-share daily bars also carry changePct and limit (up, down, or broken: touched limit-up but did not close there), judged on unadjusted prices; haltedDays lists suspended days, which have no bars. Name the connection and asOf when you answer, and never make up bars that are not in the result.'
+
 export const OPS = {
   /** 全部工作区、格子与面板（含完整设置、列、工具条、模板状态）。范围外的工作区整个不出现。 */
   describe: read(
     'state',
     ({ controller, visible }) =>
-      definitionsTrust(
+      widgetsTrust(
         controller.store.state.workspace.workspaces
           .filter((workspace) => visible(workspace.id))
           .flatMap((workspace) => workspace.layout.panes.flatMap((pane) => pane.widgets)),
@@ -432,7 +467,7 @@ export const OPS = {
     'state',
     ({ controller, visible }, widgetId: string) => {
       const found = findWidget(controller.store.state.workspace, widgetId)
-      return definitionsTrust(found && visible(found.workspace.id) ? [found.widget] : [])
+      return widgetsTrust(found && visible(found.workspace.id) ? [found.widget] : [])
     },
     ({ controller, visible }, widgetId: string) => {
       const found = findWidget(controller.store.state.workspace, widgetId)
@@ -553,7 +588,7 @@ export const OPS = {
     read: read(
       'state',
       (_ctx, id: string): ReadTrust =>
-        datasetTrust(String(id)) === 'external' ? { trust: 'external', source: String(id) } : PLATFORM,
+        datasetTrust(String(id)) === 'external' ? { trust: 'external', sources: [String(id)] } : PLATFORM,
       ({ controller }, id: string, params?: Record<string, unknown>) => readDataset(controller, id, params),
       DATASETS_READ_HINT,
     ),
@@ -569,6 +604,27 @@ export const OPS = {
     ),
     /** 每个数据集的健康（#2773，TSP H07）：数据时刻、落后几个 A 股交易日、行数、来源，取不到的原因。 */
     health: read('state', PLATFORM, ({ controller }) => datasetHealth(controller), DATASETS_HEALTH_HINT),
+  },
+  /**
+   * 品种搜索与 K 线（#3105，TSP O06 / H02）：读的是面板用的同一份品种目录与 K 线（agent/market.ts），结果成形在市场包的 agent-market.ts。
+   * 只读，资源归 state，平台内容；工具表由这张表生成，所以自带助手与 MCP 两边都有 market_search、market_bars（决策记录 0060）。
+   */
+  market: {
+    /** 按代码、名称、拼音搜品种：每条带品种 id、名称、场所、类型、取数的连接。 */
+    search: read(
+      'state',
+      PLATFORM,
+      ({ controller }, text: string, options?: { limit?: number }) => searchMarket(controller, text, options),
+      MARKET_SEARCH_HINT,
+    ),
+    /** 一只的 K 线：周期、根数、复权可选；A 股日线带涨跌幅与涨跌停标记、单列停牌日；结果头写连接、数据时刻、是否截断。 */
+    bars: read(
+      'state',
+      PLATFORM,
+      ({ controller }, symbol: string, options?: { period?: string; count?: number; adjust?: string }) =>
+        marketBars(controller, symbol, options),
+      MARKET_BARS_HINT,
+    ),
   },
 
   /** 这个 Agent 自己的操作记录（含被拒的、进待确认的）；日志面板里看得到所有 Agent 的。 */
@@ -940,6 +996,55 @@ export const OPS = {
    * 下单要人接受（界面上「待确认」）才进 Gateway。Agent 不能直接下单、改单、撤单，也不能开关交易锁。
    */
   execution: {
+    search: read(
+      'state',
+      PLATFORM,
+      async ({ controller, agent }, query: string) => {
+        const sources = connectedSources(openSourceIds(controller.store.state.prefs.connections))
+        const parts = await Promise.all(
+          sources.map(async (source) => {
+            try {
+              return await source.directory()
+            } catch {
+              return null
+            }
+          }),
+        )
+        const rows = searchInstruments(
+          parts.flatMap((part) => part?.instruments ?? []),
+          new Map(parts.flatMap((part) => (part ? [...part.quotes] : []))),
+          parseSymbolQuery(query),
+          emptyFilter(),
+          undefined,
+          'markets',
+        )
+        const ranked = decide(controller.agentGrant(agent), { resources: ['tradeRead'] }).level === 'allow'
+        const venues = (ranked ? readCapabilities(controller) : [])
+          .filter((item) => item.preferred)
+          .flatMap((item) => item.venues)
+        return {
+          unavailable: parts.filter((part) => !part).length,
+          matches: preferBoundMarkets(rows, venues.join(',')).flatMap((row) =>
+            row.instruments.map(({ instrument }) => ({
+              ref: instrument.ref,
+              venue: instrument.venue,
+              base: row.base,
+              category: row.category,
+            })),
+          ),
+        }
+      },
+      'Arguments: [query]. Search enabled market directories. Use the exact ref with exec(widgetId, {type:"symbol", symbol:ref}). Unavailable counts failed directories.',
+    ),
+    connections: read(
+      'tradeRead',
+      PLATFORM,
+      ({ controller }) => ({
+        locked: controller.execution.store.state.locked,
+        connections: readCapabilities(controller),
+      }),
+      'Arguments: []. Active connections, venues, market, account and trading status, and global trade lock. Preferred marks connected accounts with healthy market data. Never grants permission to trade.',
+    ),
     status: read('tradeRead', PLATFORM, ({ controller }) => {
       const { locked, pending } = controller.execution.store.state
       return { locked, pending: pending.filter((item) => item.state === 'pending').length }
@@ -955,9 +1060,64 @@ export const OPS = {
     positions: read('tradeRead', PLATFORM, ({ controller }, account?: string) =>
       controller.execution.positions(account),
     ),
-    /** 提交一张待确认的订单（可带止盈 takeProfit、止损 stopLoss）；note 写理由，给人看。 */
+    requestPaperCycle: write<
+      [account: string, instrument: string, qty: string, price: string],
+      Promise<{ ok: boolean; message: string }>
+    >({
+      resource: 'orders',
+      hint: 'Arguments: [paper account ID, OKX USDT spot ref, quantity string, limit price string]. One approval for a single cycle: limit buy, cancel unfilled, market buy, reduce-only market sell. Never retry automatically.',
+      requires: ['tradeRead'],
+      queue: paperCycleSummary,
+      onQueued: watchPendingPaperCycle,
+      entry: () => ({ execution: true, action: { type: 'paper.cycle' } }),
+      run: runPaperCycle,
+    }),
+    requestCancel: write<[account: string, order: string], Promise<{ ok: boolean; message?: string }>>({
+      resource: 'orders',
+      hint: 'Arguments: [account, orderId]. Request cancellation of one working paper order. Wait for human approval.',
+      queue: (_controller, account, order) => ({ summary: t`模拟盘 ${account}：撤销委托 ${order}` }),
+      entry: () => ({ execution: true, action: { type: 'order.cancel' } }),
+      run: async ({ controller }, account, order) => {
+        const orders = controller.ledger.queryAll({ kind: 'orders', account }) as Order[]
+        if (
+          !isPaper(controller, account) ||
+          !orders.some(
+            (item) =>
+              item.id === order && item.accountId === account && (item.state === 'working' || item.state === 'partial'),
+          )
+        ) {
+          return { ok: false, message: t`未找到可撤销的模拟盘委托` }
+        }
+        return controller.execution.cancel(order)
+      },
+    }),
+    requestClose: write<[account: string, instrument: string, qty: string], Promise<{ ok: boolean; message?: string }>>(
+      {
+        resource: 'orders',
+        hint: 'Arguments: [account, instrument, qty]. Request full paper close using the exact signed qty string returned by positions(account). Wait for human approval.',
+        queue: (_controller, account, instrument, qty) => ({
+          summary: t`模拟盘 ${account}：平仓 ${instrument}（持仓 ${qty}）`,
+        }),
+        entry: () => ({ execution: true, action: { type: 'position.close' } }),
+        run: async ({ controller }, account, instrument, qty) => {
+          if (
+            !isPaper(controller, account) ||
+            !controller.execution
+              .positions(account)
+              .some(
+                (item) =>
+                  item.accountId === account && item.instrument === instrument && item.qty === qty && Number(qty) !== 0,
+              )
+          ) {
+            return { ok: false, message: t`模拟盘持仓已变化或不存在，请重新查询` }
+          }
+          return controller.execution.close(account, instrument)
+        },
+      },
+    ),
     submit: write<[request: OrderRequest, note?: string], Promise<ExecutionResult>>({
       resource: 'orders',
+      hint: 'Arguments: [request, note?]. Request a pending order. Provide account, instrument ref, side (buy or sell), type (market or limit), qty string, price string for limit. Wait for human approval.',
       entry: () => ({ execution: true, action: { type: 'order.submit' } }),
       run: ({ controller, agent }, request, note = '') => controller.execution.submitPending(request, note, agent),
     }),

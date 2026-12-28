@@ -3,7 +3,7 @@ import { createStore } from '@tanstack/store'
 import { silentLogger, type Logger } from './logger.ts'
 import { parseBackup, serializeBackup } from './backup.ts'
 import { applyLedgerAction, type LedgerAction, type LedgerResult } from './actions.ts'
-import { applyChanges, isEffective, loadData, type LedgerData, emptyData } from './data.ts'
+import { applyChanges, applyLoaded, dedupeIndexKey, isEffective, loadData, type LedgerData, emptyData } from './data.ts'
 import { createDerivation } from './derive.ts'
 import { buildJournalRows, type JournalRow } from './journal.ts'
 import { createMemoryPort, type LedgerPort } from './port.ts'
@@ -12,12 +12,15 @@ import {
   LEDGER_FORMAT,
   RECORD_KINDS,
   emptyRecords,
+  type Account,
   type Changes,
   type LedgerRecords,
   type Message,
+  type Order,
   type OrderState,
   type Origin,
   type RecordKind,
+  type Trade,
 } from './types.ts'
 
 // 台账的运行时（决策记录 0014）：内存快照 + 存储。写入先校验、在内存里提交，再排队异步落盘；落盘状态像存档一样有
@@ -91,10 +94,19 @@ export type LedgerQuery = {
 }
 
 /**
- * 镜像里的记录类（决策记录 0029 第 2 节）：服务里的网关拥有的记录——账户、品种规格、委托、成交、资金流水、批次。
+ * 镜像里的记录类（决策记录 0029 第 2 节）：服务里的网关拥有的记录——账户、品种规格、委托、成交、资金流水、批次、对账记录。
  * 剧本、标签、交易复盘是用户自己敲的，永远在这本台账里，不进镜像。
  */
-export const MIRROR_KINDS = ['accounts', 'instruments', 'trades', 'orders', 'cashflows', 'batches', 'intents'] as const
+export const MIRROR_KINDS = [
+  'accounts',
+  'instruments',
+  'trades',
+  'orders',
+  'cashflows',
+  'batches',
+  'intents',
+  'reconcileRuns',
+] as const
 export type MirrorKind = (typeof MIRROR_KINDS)[number]
 type Mirrored = { [K in MirrorKind]: Map<string, LedgerRecords[K][number]> }
 
@@ -120,6 +132,8 @@ export function createLedger(deps: LedgerDeps) {
   const newId = deps.newId ?? (() => crypto.randomUUID())
   const log = deps.log ?? silentLogger
   const store = createStore<LedgerState>({ status: 'loading', version: 0, formatFound: null, exported: false })
+  type Withdrawal = (accountId: string, save: () => LedgerResult) => LedgerResult
+  let withdrawal: Withdrawal | undefined
   let data: LedgerData = emptyData()
   let derivation = createDerivation(data)
   let port: LedgerPort | null = null
@@ -142,6 +156,7 @@ export function createLedger(deps: LedgerDeps) {
     cashflows: new Map(),
     batches: new Map(),
     intents: new Map(),
+    reconcileRuns: new Map(),
   }
   let mirrorClaimed = false
   /** data.instruments 里现在是镜像那份的品种。品种规格是共用的：本地已经有同一个 ref 的，本地那份优先，镜像的不覆盖。 */
@@ -159,6 +174,7 @@ export function createLedger(deps: LedgerDeps) {
       cashflows: [...mirror.cashflows.values()],
       batches: [...mirror.batches.values()],
       intents: [...mirror.intents.values()],
+      reconcileRuns: [...mirror.reconcileRuns.values()],
     })
   }
 
@@ -247,7 +263,7 @@ export function createLedger(deps: LedgerDeps) {
   async function sync(): Promise<void> {
     if (!port) return
     const { changes } = await port.since(data.rev)
-    applyChanges(data, changes)
+    applyLoaded(data, changes, log)
     claimSpecs(changes)
     touch()
   }
@@ -255,7 +271,7 @@ export function createLedger(deps: LedgerDeps) {
   async function reload(): Promise<void> {
     if (!port) return
     const loaded = await port.load()
-    install(loadData(loaded.records, loaded.rev))
+    install(loadData(loaded.records, loaded.rev, log))
     touch()
   }
 
@@ -276,11 +292,11 @@ export function createLedger(deps: LedgerDeps) {
       setStatus('locked', loaded.format)
       return
     }
-    install(loadData(loaded.records, loaded.rev))
+    install(loadData(loaded.records, loaded.rev, log))
     setStatus('ready')
     touch()
     port.onRollback?.((reloaded) => {
-      install(loadData(reloaded.records, reloaded.rev))
+      install(loadData(reloaded.records, reloaded.rev, log))
       touch()
     })
     if (deps.channel) {
@@ -355,6 +371,22 @@ export function createLedger(deps: LedgerDeps) {
     if (!result.ok || empty) return result
     // 服务拥有的记录（镜像）这边一律不改：下单、成交、委托只有服务里的网关写（0029 第 2 节）
     if (touchesMirror(changes)) return { ok: false, message: MIRROR_OWNED_MESSAGE }
+    if (
+      withdrawal &&
+      request.type === 'cashflow.add' &&
+      changes.cashflows?.some(
+        (flow) =>
+          flow.kind === 'withdraw' &&
+          flow.amount.startsWith('-') &&
+          flow.currency === data.accounts.get(flow.accountId)?.currency &&
+          changes.batches?.some((batch) => batch.id === flow.batchId && batch.state === 'applied'),
+      )
+    )
+      return withdrawal(request.account, () => save(changes, result))
+    return save(changes, result)
+  }
+
+  function save(changes: Changes, result: LedgerResult): LedgerResult {
     if (port?.commitSync) {
       // 同步落盘：先写库（盖 rev），成功了才并进内存；写不进去这次改动整个不生效
       try {
@@ -370,16 +402,12 @@ export function createLedger(deps: LedgerDeps) {
           },
         }
       }
-      applyChanges(data, changes)
-      claimSpecs(changes)
-      touch()
-      channel?.postMessage({ rev: data.rev })
-      return result
     }
     applyChanges(data, changes)
     claimSpecs(changes)
     touch()
-    persist(changes)
+    if (port?.commitSync) channel?.postMessage({ rev: data.rev })
+    else persist(changes)
     return result
   }
 
@@ -471,7 +499,7 @@ export function createLedger(deps: LedgerDeps) {
     const parsed = parseBackup(text)
     if (!parsed.ok) return parsed
     const changes: Changes = parsed.records
-    applyChanges(data, changes)
+    applyLoaded(data, changes, log)
     claimSpecs(changes)
     touch()
     persist(changes)
@@ -509,13 +537,13 @@ export function createLedger(deps: LedgerDeps) {
     return { ok: true, message: /*i18n*/ { id: 'ledger.store.cleared', message: '台账已清空' } }
   }
 
-  function run(request: LedgerQuery, limit: number): unknown[] {
+  function run(request: LedgerQuery, limit: number, copy = true): unknown[] {
     const inRange = (time: number) =>
       (request.from === undefined || time >= request.from) && (request.to === undefined || time < request.to)
     const pending = (batchId: string) => data.batches.get(batchId)?.state === 'pending'
     const wanted = (batchId: string) =>
       request.pending ? pending(batchId) : data.batches.get(batchId)?.state === 'applied'
-    const take = <T>(list: T[]): unknown[] => structuredClone(list.slice(0, limit))
+    const take = <T>(list: T[]): unknown[] => (copy ? structuredClone(list.slice(0, limit)) : list)
     const newest = request.order === 'desc'
     const ordered = <T>(list: T[]): T[] => (newest ? list.reverse() : list)
     const byAccount = (accountId: string) => !request.account || accountId === request.account
@@ -606,7 +634,8 @@ export function createLedger(deps: LedgerDeps) {
           ordered(
             [...data.reconcileRuns.values()]
               .filter((r) => byAccount(r.accountId) && inRange(r.at) && wanted(r.batchId))
-              .sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1)),
+              // 同一毫秒写了两条的按写的先后：「最近一次」不能认错
+              .sort((a, b) => a.at - b.at || a.rev - b.rev || (a.id < b.id ? -1 : 1)),
           ),
         )
       case 'orderProvenance':
@@ -653,6 +682,18 @@ export function createLedger(deps: LedgerDeps) {
 
   /** 界面读：不设上限（日志、成交页要看全部）；返回的是内存里的副本。 */
   const queryAll = (request: LedgerQuery): unknown[] => run(request, Infinity)
+  /** 按交易所成交号找一笔成交（走去重索引，不扫全部成交）；没有是 null。返回的是台账里的那一条，只读。 */
+  function tradeByExec(accountId: string, instrument: string, execId: string): Readonly<Trade> | null {
+    const id = data.dedupe.get(dedupeIndexKey(accountId, `exec:${instrument}:${execId}`))
+    return (id === undefined ? undefined : data.trades.get(id)) ?? null
+  }
+
+  /**
+   * 一个账户的委托，跟 queryAll 一样的次序，但不复制：给逐条处理回报的地方读，几千张委托每条回报都复制一遍太慢。
+   * 拿到的是台账里的那一份，只许读；台账改委托是换一条新记录，手里这份不会跟着变。
+   */
+  const ordersView = (account: string): readonly Readonly<Order>[] =>
+    run({ kind: 'orders', account }, Infinity, false) as Order[]
 
   let journalMemo: { version: number; rows: JournalRow[] } | null = null
   /**
@@ -679,6 +720,13 @@ export function createLedger(deps: LedgerDeps) {
     ready,
     action,
     claimAdapter,
+    /** 网关把已生效的本币出金和随后的强平放进同一事务。 */
+    onWithdrawal(handle: Withdrawal) {
+      withdrawal = handle
+      return () => {
+        if (withdrawal === handle) withdrawal = undefined
+      }
+    },
     /**
      * 台账镜像的写入口（决策记录 0029 第 2 节）：服务里的网关拥有的记录（回放 / 模拟 / 实盘账户的账户、品种规格、委托、成交、资金流水、批次）
      * 由前端的 ledger.watch 客户端收进来，放在内存里，只读、不落盘；query / derive 对本地记录和镜像一视同仁。每本台账只能占一次。
@@ -691,6 +739,11 @@ export function createLedger(deps: LedgerDeps) {
     preview,
     query,
     queryAll,
+    ordersView,
+    /** 撮合逐张核对委托，不必为每张单筛选并排序整个账户。 */
+    orderById: (id: string): Readonly<Order> | undefined => data.orders.get(id),
+    accountById: (id: string): Readonly<Account> | undefined => data.accounts.get(id),
+    tradeByExec,
     journalRows,
     reset,
     exportAll,

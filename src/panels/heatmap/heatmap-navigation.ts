@@ -34,7 +34,10 @@ export class HeatNavigator {
   /** 默认镜头按哪个画面大小算的：大小不变就不重算。 */
   private home: { width: number; height: number; camera: HeatCamera } | null = null
 
-  constructor(private readonly now: () => number) {}
+  private readonly now: () => number
+  constructor(now: () => number) {
+    this.now = now
+  }
 
   /** 正在横着拖时间（十字线这时不画）。 */
   get panning(): boolean {

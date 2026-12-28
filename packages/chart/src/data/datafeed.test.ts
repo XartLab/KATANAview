@@ -67,6 +67,26 @@ function memoryFeed(source: Bar[] = history) {
 const settle = () => new Promise((resolve) => setTimeout(resolve, 0))
 
 describe('数据控制器', () => {
+  it('新周期历史为空时清掉旧柱，首根实时柱使图表就绪', async () => {
+    const chart = memoryChart()
+    chart.mainSeries().setData([bar(0)])
+    const { feed, push, reset } = memoryFeed([])
+    const states: string[] = []
+    attachDatafeed(chart, feed, {
+      symbol: 'BTCUSDT',
+      interval: '1m',
+      onStatus: (status) => states.push(status.state),
+    })
+    await settle()
+    expect(states.at(-1)).toBe('empty')
+    expect(chart.bars).toEqual([])
+    reset()
+    await settle()
+    push(bar(60_000))
+    expect(states.at(-1)).toBe('ready')
+    expect(chart.bars).toEqual([bar(60_000)])
+  })
+
   it('先拉最近一段，再订阅实时', async () => {
     const chart = memoryChart()
     const { feed, push } = memoryFeed()
