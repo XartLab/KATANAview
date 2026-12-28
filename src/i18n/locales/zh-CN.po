@@ -132,7 +132,6 @@ msgstr "、"
 #: src/shell/connections/CustomVenues.tsx
 #: src/shell/connections/sources-transfer-texts.ts
 #: src/shell/connections/SourcesImport.tsx
-#: src/shell/settings/ImportBatchRow.tsx
 msgid "；"
 msgstr "；"
 
@@ -1007,14 +1006,13 @@ msgstr "{0}："
 
 #. placeholder {0}: channelName(id)
 #. placeholder {0}: grant.name
-#. placeholder {0}: note.label
+#. placeholder {0}: sub(datasetNameMessage(dataset, spec.name))
 #. placeholder {1}: channels[id].text
 #. placeholder {1}: info.name
-#. placeholder {1}: note.message
+#. placeholder {1}: sub(reason)
 #: src/analysis/functions.ts
 #: src/shell/agents/AgentRow.tsx
 #: src/shell/connections/ConnectionRow.tsx
-#: src/shell/settings/ImportBatchRow.tsx
 msgid "{0}：{1}"
 msgstr "{0}：{1}"
 
@@ -6783,10 +6781,6 @@ msgstr "不低于"
 msgid "不再录 {0}（存过的留到过期）"
 msgstr "不再录 {0}（存过的留到过期）"
 
-#: src/shell/settings/ImportBatchRow.tsx
-msgid "不再撤这一批"
-msgstr "不再撤这一批"
-
 #: src/workspace/close/CloseConfirmDialog.tsx
 msgid "不再询问"
 msgstr "不再询问"
@@ -8846,10 +8840,6 @@ msgstr "先填代码（600519、000001.XSHE、sh688981 都认）。"
 #: src/shell/menus/quick-search-model.ts
 msgid "先打开一张图表"
 msgstr "先打开一张图表"
-
-#: src/shell/settings/ImportBatchRow.tsx
-msgid "先撤回较新的那次导入"
-msgstr "先撤回较新的那次导入"
 
 #: src/connections/agent/alice-sim.ts
 msgid "先看哪个周期的走势？"
@@ -14264,10 +14254,6 @@ msgstr "导入…"
 msgid "导入与备份"
 msgstr "导入与备份"
 
-#: src/shell/settings/ImportBatchRow.tsx
-msgid "导入之后对这些内容的修改也会一起撤掉"
-msgstr "导入之后对这些内容的修改也会一起撤掉"
-
 #: src/shell/connections/SourcesImport.tsx
 msgid "导入前逐份预览；只新建，不覆盖已有的配置与 token。ZIP 最多 {MAX_SOURCES} 份、4 MiB"
 msgstr "导入前逐份预览；只新建，不覆盖已有的配置与 token。ZIP 最多 {MAX_SOURCES} 份、4 MiB"
@@ -18346,10 +18332,6 @@ msgstr "撤回"
 msgid "撤回 {0}"
 msgstr "撤回 {0}"
 
-#: src/workspace/backup/import-session.ts
-msgid "撤回记录没存下（本机存储满了），腾出空间后再撤一次"
-msgstr "撤回记录没存下（本机存储满了），腾出空间后再撤一次"
-
 #: src/shell/settings/ImportCenter.tsx
 msgid "撤回这一批"
 msgstr "撤回这一批"
@@ -19581,10 +19563,6 @@ msgstr "日线梯队"
 #: src/connections/agent/agent-trust.ts
 msgid "日线连板梯队"
 msgstr "日线连板梯队"
-
-#: src/workspace/backup/backup-sources.ts
-msgid "旧值已经没有了"
-msgstr "旧值已经没有了"
 
 #: src/ui/DiffMark.tsx
 msgid "旧的那份里没有这一条"
@@ -24987,10 +24965,6 @@ msgstr "监控"
 msgid "监控规则"
 msgstr "监控规则"
 
-#: src/workspace/backup/backup-sources.ts
-msgid "监控规则读不到，没动"
-msgstr "监控规则读不到，没动"
-
 #: src/analysis/tools.ts
 msgid "监控通知"
 msgstr "监控通知"
@@ -28306,10 +28280,6 @@ msgstr "读不到本机服务的 MCP 令牌（服务没连上，或不是这一�
 #: src/shell/settings/BuiltinCredentials.tsx
 msgid "读不到本机服务的模型凭据（服务没连上，或不是这一版）。"
 msgstr "读不到本机服务的模型凭据（服务没连上，或不是这一版）。"
-
-#: src/workspace/backup/backup-sources.ts
-msgid "读不到现状，没动"
-msgstr "读不到现状，没动"
 
 #: src/connections/agent/agent-permissions.ts
 msgid "读交易数据"

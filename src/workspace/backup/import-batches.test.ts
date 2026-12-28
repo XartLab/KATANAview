@@ -4,7 +4,6 @@ import { batchCounts, decodeBatches, revertPlan, type ImportBatch } from './impo
 
 const batch: ImportBatch = {
   id: 'imp-1',
-  seq: 2,
   at: 100,
   file: 'katana-backup.zip',
   kind: 'backup',
@@ -41,15 +40,9 @@ describe('导入记录', () => {
     ])
   })
 
-  it('存了再读回来一样；认不得的批次与条目丢掉，按写入序号新的在前', () => {
-    // 时间比别人晚但序号小：照样排后面。
-    const older = { ...batch, id: 'imp-0', seq: 1, at: 500 }
-    const raw = JSON.stringify([
-      older,
-      batch,
-      { id: 3 },
-      { ...batch, id: 'imp-x', seq: 1.5, entries: [{ op: 'eaten' }] },
-    ])
+  it('存了再读回来一样；认不得的批次与条目丢掉，最新的在前', () => {
+    const older = { ...batch, id: 'imp-0', at: 50 }
+    const raw = JSON.stringify([older, batch, { id: 3 }, { ...batch, id: 'imp-x', entries: [{ op: 'eaten' }] }])
     const read = decodeBatches(raw)
     expect(read.map((item) => item.id)).toEqual(['imp-1', 'imp-x', 'imp-0'])
     expect(read[0]).toEqual(batch)

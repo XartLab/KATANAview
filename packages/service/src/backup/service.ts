@@ -177,7 +177,6 @@ export function createSecretsBackup(options: {
       if (!stored.ok || !isRecord(stored.value)) throw new BackupError('no_undo', 404)
       let restored = 0
       const failed: string[] = []
-      const left: Record<string, unknown> = {}
       for (const [name, value] of Object.entries(stored.value)) {
         if (!VAULT_NAME.test(name) || name.startsWith(INTERNAL_PREFIX)) continue
         try {
@@ -186,12 +185,9 @@ export function createSecretsBackup(options: {
           restored++
         } catch {
           failed.push(name)
-          left[name] = value
         }
       }
-      // 全放回去了才删快照；有放不回的只留那几项供重试。
-      if (failed.length === 0) vault.remove(undoName(batch))
-      else vault.write(undoName(batch), left)
+      vault.remove(undoName(batch))
       return { restored, failed }
     },
   }

@@ -2996,10 +2996,6 @@ html.is-pane-dragging * {
   color: var(--ink-300);
   font-size: var(--text-caption-size);
 }
-.kc-bk-row-label small.is-bad {
-  color: var(--signal-red);
-  white-space: normal;
-}
 .kc-bk-row-value {
   flex: none;
   color: var(--ink-300);
