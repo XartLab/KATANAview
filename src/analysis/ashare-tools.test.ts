@@ -22,6 +22,8 @@ describe('A 股的内置工具', () => {
     expect(ashareTools.map((tool) => tool.id)).toEqual([
       'cn-indices',
       'cn-market-breadth',
+      'cn-market-stats',
+      'cn-market-trend',
       'cn-market-pulse',
       'cn-focus-today',
       'cn-prev-today',
@@ -90,8 +92,13 @@ describe('A 股的内置工具', () => {
       'cn-period-rank',
       'cn-rps',
       'cn-new-high',
+      'cn-bull-history',
       'cn-sina-boards',
       'cn-board-members',
+      'cn-index-day',
+      'cn-index-daily',
+      'cn-index-intraday',
+      'cn-index-compare',
       'cn-board-rotation',
       'cn-money-shift',
       'cn-ladder-replay',
@@ -103,7 +110,9 @@ describe('A 股的内置工具', () => {
       'cn-seal-outcome',
       'cn-limit-up-list',
       'cn-board-strength',
+      'cn-formula-screen',
       'cn-financials',
+      'cn-technical-rating',
       'cn-limit-desk',
       'cn-turnover-forecast',
       'cn-key-news',
@@ -554,14 +563,15 @@ describe('A 股的内置工具', () => {
     expect(component('dist').summary).toEqual([])
   })
 
-  it('涨跌分布：选了往日，下方的指数分时是别的日子的就写这天没有，不拿最近一天的顶（#3124）', async () => {
+  it('涨跌分布：选了往日，下方的指数分时是那一天的，不拿最近一天的顶（#3124、#2661）', async () => {
     const { context, component } = open('cn-breadth-distribution', { tradeDate: '2026-09-29' })
     expect((await table(context, component('lines').rows, (got) => got.length > 0)).length).toBeGreaterThan(0)
     env.pastDay = '2026-09-29'
     try {
       const { context: past, component: pastOf } = open('cn-breadth-distribution', { tradeDate: '2026-09-29' })
-      const got = await resolve<unknown>(past, pastOf('lines').rows, isUnavailable)
-      expect(isUnavailable(got) && got.absent).toBe(true)
+      const got = await table(past, pastOf('lines').rows, (rows) => rows.length > 0)
+      const day = (time: unknown) => new Date(Number(time) + 8 * 3_600_000).toISOString().slice(0, 10)
+      expect(new Set(got.map((row) => day(row.time)))).toEqual(new Set(['2026-09-29']))
     } finally {
       delete env.pastDay
     }

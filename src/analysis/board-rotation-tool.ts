@@ -43,7 +43,7 @@ export const cnBoardRotation = (): AnalysisDefinition => ({
       }),
       rotation: query('cn.boardRotation', { type: path('type'), date: DATE }),
       rank: query('cn.boardIntradayRank', { type: path('type'), date: DATE }),
-      index: query('cn.intraday', { symbol: path('index') }),
+      index: query('cn.intraday', { symbol: path('index'), date: DATE }),
       // 「轮到谁」画法（#3124）：谁在领，点中的板块今天谁涨停（成分 ∩ 涨停池）。board 是空串时成分回空表、不去问新浪。
       relay: query('cn.boardRelay', { type: path('type'), minutes: path('minutes'), date: DATE }),
       members: query('cn.boardMembers', { board: path('board') }),

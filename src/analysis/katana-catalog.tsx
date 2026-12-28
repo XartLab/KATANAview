@@ -59,7 +59,15 @@ import { MeterGauge, meterTone } from './adapters/MeterGauge'
 import { LcdFigure } from './adapters/LcdFigure'
 import { KpiTile } from './adapters/KpiTile'
 import { lightOf, StatusLight } from './adapters/StatusLight'
-import { attributionItems, calendarEvents, ladderLevels, ratingGroups, seriesRegimes, timelineEvents } from './pieces'
+import {
+  attributionItems,
+  calendarEvents,
+  ladderLevels,
+  ratingGroups,
+  ratingItems,
+  seriesRegimes,
+  timelineEvents,
+} from './pieces'
 import { ReasonText } from '../ui/ReasonText'
 import { WaterfallView } from './views/WaterfallView'
 import { waterfallBars } from './waterfall'
@@ -82,6 +90,7 @@ import { TableLoading } from './views/TableLoading'
 import { DataTable, daySections } from './adapters/DataTable'
 import { TextView } from './views/TextView'
 import { createCnComponents } from './cn-catalog'
+import { createIndexComponents } from './index-catalog'
 
 // 分析组件的目录 katana（决策记录 0011）：渲染端只认这里的组件与函数。组件用我们的 UI 件画；
 // 不放图片、链接、网页、iframe，没有下单动作。同一份目录也生成给 Agent 看的说明（describe 是写给它的）。
@@ -283,7 +292,13 @@ const tableProps = {
 
 const TableApi = {
   name: 'Table',
-  schema: z.object(tableProps).strict(),
+  schema: z
+    .object({
+      ...tableProps,
+      // #2661：联动组当前的品种那一行标一道强调色，跟点过、键盘停着的行分开（点了没换成功时不误导）。
+      current: DynamicStringSchema.optional().describe('绑 /symbol，标出当前行'),
+    })
+    .strict(),
 } satisfies ComponentApi
 
 const GroupedListApi = {
@@ -764,6 +779,7 @@ const RatingApi = {
         .min(1)
         .max(3)
         .describe('评级盘，各盘字段见子项'),
+      itemsField: field('每项明细，technicalRating 的 items').optional(),
     })
     .strict(),
 } satisfies ComponentApi
@@ -941,6 +957,11 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
           return typeof value === 'string' && value ? value : undefined
         }
       : undefined
+  /** 联动组当前的那一行：link 字段等于 current（绑 /symbol）的行；没写 current 或没选品种时没有。 */
+  const currentRow = (field: string | undefined, current: unknown) => {
+    const value = typeof current === 'string' ? current : ''
+    return field && value ? (row: TableRow) => row[field] === value : undefined
+  }
   const linkLabel = (i18n: I18n, field: string | undefined, channel: LinkChannel = 'symbol') =>
     field ? (row: TableRow) => channelLabel(i18n, channel, plainText(row[field])) : undefined
   /** 列声明了 channel 的格子：点了写那个通道；读屏名跟着调用方的 i18n 走。 */
@@ -1020,6 +1041,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
             onRow={linkTo(link, props.linkAs)}
             rowLabel={linkLabel(i18n, link, props.linkAs)}
             symbolOf={symbolOf(link, props.linkAs)}
+            opened={currentRow(link, props.current)}
             actions={env.rowActions}
             pick={pick}
           />
@@ -1408,11 +1430,13 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
     }),
     createComponentImplementation(RatingApi, ({ props }) => {
       const data = tableData(props.rows)
-      const groups = ratingGroups(data.rows[0], props.groups)
-      return groups.length === 0 ? (
-        <p className="kc-an-table-reason">{data.reason ? <ReasonText reason={data.reason} /> : '—'}</p>
-      ) : (
-        <RatingDial groups={groups} />
+      // 没数时也挂着 RatingDial（只画空的那句）：换周期重取的那一下明细展开着的组不收起（#2665）。
+      return (
+        <RatingDial
+          groups={ratingGroups(data.rows[0], props.groups)}
+          items={ratingItems(data.rows[0], props.itemsField)}
+          empty={<p className="kc-an-table-reason">{data.reason ? <ReasonText reason={data.reason} /> : '—'}</p>}
+        />
       )
     }),
     // 渲染器在运行时把动作解析成函数，但它的类型只认 0.9 的动作写法，1.0 的推成了 never：这里按运行时的样子取。
@@ -1429,6 +1453,8 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
     }),
     // A 股的四个件（MarketPulse、ThemeCards、LimitTimeline、Sentiment，#2194）：登记与实现在 cn-catalog.tsx。
     ...createCnComponents(env),
+    // 指数页的两个件（Candles、Intraday，#2661）：登记与实现在 index-catalog.tsx。
+    ...createIndexComponents(env),
   ]
   return new Catalog(CATALOG_ID, '1.0', components, createFunctions(env))
 }
