@@ -97,11 +97,20 @@ export type ProductionOptions = {
   closePipelineAtStart?: false
 }
 
+/**
+ * 关服务时最多等存档写多久：4 秒。桌面外壳发出 shutdown 5 秒后强杀（packages/desktop 的 KILL_AFTER_MS），给后面几步留 1 秒；
+ * 一次存档改名失败最多重试 0.75 秒（replace-file.ts 的 WAITS），正常远用不到。网页版没有外壳强杀，靠它不会一直挂着。
+ */
+const CLOSE_LIMIT_MS = 4_000
+
 /** 数据源，加上交给 createService 的几个管理口：历史缓存、密钥（交易所的和按配置接的数据源的 token）、按配置接的数据源（#450）。 */
 export type ProductionSources = {
   sources: LiveSources
   historyControl: HistoryCacheControl
-  /** 把衍生品存档、逐笔存档还没落盘的写完（关服务时 sources.close 之后等它，最近两秒的强平、最近几分钟的逐笔才不丢）。 */
+  /**
+   * 把还没落盘的写完、放掉数据目录的写入锁：衍生品存档，再是历史缓存（逐笔、K 线仓库、A 股几份存档在途的写）。关服务时 sources.close
+   * 停了数据源之后等它，最近两秒的强平、最近几分钟的逐笔、正在写的那一分钟才不丢。最多等 CLOSE_LIMIT_MS。
+   */
   flushDerivatives: () => Promise<void>
   credentials: () => readonly CredentialAdmin[]
   connections: ConnectionAdmin | undefined
@@ -375,7 +384,15 @@ export function createProductionSources({
     sources,
     historyControl,
     flushDerivatives: async () => {
-      await Promise.all([derivatives.close(), history.trades?.close()])
+      let timer: ReturnType<typeof setTimeout> | undefined
+      const late = new Promise<void>((resolve) => {
+        timer = setTimeout(() => {
+          log(`关服务时存档 ${CLOSE_LIMIT_MS / 1000} 秒还没写完，不再等`)
+          resolve()
+        }, CLOSE_LIMIT_MS)
+      })
+      const closed = derivatives.close().finally(() => history.close())
+      await Promise.race([closed, late]).finally(() => clearTimeout(timer))
     },
     ...createSourceManagement(custom, tokens, venues, systemClock, dataDir),
     connections: composeConnectionAdmin({

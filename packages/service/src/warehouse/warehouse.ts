@@ -620,6 +620,8 @@ export async function openWarehouse(options: OpenOptions): Promise<Warehouse> {
         await taking
         await Promise.all(tails.values())
         await trades.idle()
+        // 下面就放锁了，不能再写
+        readOnly = true
       }
       await (own ? own.close(settle) : settle())
     },
