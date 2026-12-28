@@ -44,6 +44,7 @@ import {
   type EngineStopResult,
   type EngineSnapshot,
   type EngineView,
+  shownInstanceState,
 } from '@katanaview/market/wire/engine'
 import {
   ENGINE_ORDER_FRAMES,
@@ -617,7 +618,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
           account: found.account,
           // 回撤到线的对网关说 risk_paused
           // 账户还没报：不知道它有没有被叫停过，网关只放行减仓和撤单
-          state: !records.known() ? 'no_account' : found.drawdown?.tripped ? 'risk_paused' : found.state,
+          state: !records.known() ? 'no_account' : shownInstanceState(found),
           // 单笔与持仓名义上限和回撤线由引擎自己查（instance.limits）。
           limits: null,
         }
@@ -811,7 +812,7 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
           const ack = engineAckSchema.safeParse(frame)
           if (ack.success) {
             // 改上限的回执带回引擎的话（待生效、放宽要确认）；别的指令成功时不带。
-            const limits = ack.data.cmd.startsWith('instance.limits')
+            const limits = ack.data.cmd.startsWith('instance.limits') || ack.data.cmd === 'account.set_drawdown_gate'
             settle(
               ack.data.ok
                 ? {
@@ -1019,6 +1020,35 @@ export function createEngineBridge(options: EngineBridgeOptions): EngineBridge {
       return send(
         { type: 'lock.release', lock, ...(id === null ? {} : { id }), token, ...(trimmed ? { reason: trimmed } : {}) },
         'lock release',
+      )
+    },
+    setDrawdownGate({ enabled, warnPct, stopPct, confirmed, reason }) {
+      const type = 'account.set_drawdown_gate'
+      // 回执不带 id：上一条还没回（含超时后仍可能晚到的）就不发下一条，免得认错。
+      if (lateAnswers.has(type) || waiting.some((item) => item.key === type))
+        return Promise.resolve({ ok: false, message: 'another drawdown gate change is still waiting for the engine' })
+      const trimmed = stopReason(reason)
+      // 交易锁锁着只许收紧和开启。哪项算放宽由引擎按它眼下的配置判：不带 confirmed 发过去，放宽的它一个字不写。
+      const locked = orders?.locked() === true
+      return send(
+        {
+          type,
+          enabled,
+          ...(enabled ? { warn_pct: warnPct, stop_pct: stopPct } : {}),
+          confirmed: confirmed && !locked,
+          ...(trimmed ? { reason: trimmed } : {}),
+        },
+        'drawdown gate change',
+        stopTimeoutMs,
+        () => {},
+      ).then(({ unanswered: _unanswered, instance: _instance, ...result }) =>
+        locked && !result.ok && result.loosens
+          ? {
+              ok: false,
+              error: 'trading_locked' as const,
+              message: 'trading is locked; unlock before loosening or turning off the account drawdown gate',
+            }
+          : result,
       )
     },
     claim(command, id, positions) {

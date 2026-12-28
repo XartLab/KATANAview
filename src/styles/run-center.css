@@ -343,6 +343,12 @@
 .kc-run-note-inline.is-warn {
   color: var(--signal-amber);
 }
+.kc-run-gate-settings {
+  padding-inline: var(--inset-x);
+}
+.kc-run-gate-settings > .kc-run-params {
+  padding-inline: 0;
+}
 .kc-run-warn {
   color: var(--signal-amber);
 }

@@ -10688,6 +10688,10 @@ msgstr "Include auction seals"
 msgid "启动"
 msgstr "Start"
 
+#: src/shell/menus/RunCenterButton.tsx
+msgid "启动、盯着和停掉自动运行的策略"
+msgstr "Start, watch and stop automated strategies"
+
 #: src/shell/connections/ConnectionForm.tsx
 msgid "启动时自动连接"
 msgstr "Connect automatically on startup"
@@ -22077,6 +22081,11 @@ msgstr "Strategy ID and version belong to strategy intents only (a manual order 
 msgid "策略运行"
 msgstr "Strategy runs"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.runCenter.keywords"
+msgstr "strategy runs, run strategy, attach strategy, start strategy, stop strategy, automated trading, live trading, paper trading"
+
 #. placeholder {0}: shown.length
 #. placeholder {1}: props.stocks.length
 #: src/analysis/adapters/LimitDeskView.tsx
@@ -24903,6 +24912,10 @@ msgstr "Running with errors"
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.runCenter.title"
+msgstr "Run Center"
+
+#: src/shell/menus/RunCenterButton.tsx
+msgid "运行中心"
 msgstr "Run Center"
 
 #: src/workspace/templates/templates.ts

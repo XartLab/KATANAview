@@ -89,7 +89,12 @@ function IdentityCell({ row, alerts, live }: { row: InstanceRow; alerts: readonl
         {live && <span className="kc-run-exec is-live">{t`实盘`}</span>}
       </span>
       {alerts.length > 0 ? (
-        <span className="kc-ins-alerts" title={alerts.map((item) => item.full).join('\n')}>
+        <span
+          className={
+            alerts.every((item) => item.key.startsWith('no-stop-design:')) ? 'kc-ins-alerts is-info' : 'kc-ins-alerts'
+          }
+          title={alerts.map((item) => item.full).join('\n')}
+        >
           {alerts.map((item) => item.text).join(' · ')}
         </span>
       ) : (

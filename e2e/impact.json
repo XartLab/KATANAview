@@ -65,6 +65,7 @@
     "e2e/sources-zip.spec.ts",
     "e2e/tdx-local.spec.ts",
     "e2e/template-library.spec.ts",
+    "e2e/topbar-estop.spec.ts",
     "e2e/topbar-narrow.spec.ts",
     "e2e/trade-advice.spec.ts",
     "e2e/trade-archive.spec.ts",

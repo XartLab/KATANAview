@@ -72,12 +72,14 @@ const noInstance: Pick<
   | 'setLimits'
   | 'confirmLimits'
   | 'cancelLimits'
+  | 'setDrawdownGate'
 > = {
   preview: async () => ({ ok: false as const, message: 'no preview' }),
   setLimits: async () => ({ ok: true }),
   confirmLimits: async () => ({ ok: true }),
   cancelLimits: async () => ({ ok: true }),
   release: async () => ({ ok: true }),
+  setDrawdownGate: async () => ({ ok: true }),
   catalog: async () => ({ ok: false as const, message: 'no catalog' }),
   create: async () => ({ ok: false as const, message: 'no create' }),
   tradeLocked: async () => {},
@@ -224,6 +226,11 @@ describe('桥的帧', () => {
     expect(
       engineSnapshotSchema.parse({ ...frame, engine: { ...frame.engine, drawdown_gate: live } }).engine.drawdownGate,
     ).toMatchObject({ status: 'stopped', drawdownPct: '12.00', peakEquity: '1000', equity: '880', at: START })
+    // k-atana#4097：enabled / since 只有新引擎带；不带就没有这两个键
+    const parse = (value: Record<string, unknown>) =>
+      engineSnapshotSchema.parse({ ...frame, engine: { ...frame.engine, drawdown_gate: value } }).engine.drawdownGate
+    expect(parse(live)).not.toHaveProperty('enabled')
+    expect(parse({ ...live, enabled: false, since: START })).toMatchObject({ enabled: false, since: START })
   })
 
   it('策略库（k-atana #197）：收整个库，运行中的策略带编号和版本；老引擎不带这两样也收', () => {
@@ -516,6 +523,28 @@ describe('桥 v2 的帧：实例与参数 schema', () => {
   })
 })
 
+describe('没挂保护止损的品种', () => {
+  it('原因原样带出；空数组留着，旧引擎缺这个键就不带', () => {
+    const [base] = INSTANCE_FRAME.instances
+    const noStop = (patch: object) =>
+      engineSnapshotSchema.parse({ ...INSTANCE_FRAME, instances: [{ ...base, ...patch }] }).instances[0]!.noStop
+    const reason = '币本位反向合约的盈亏口径不同, 不支持'
+    expect(noStop({ no_stop: [{ instrument_id: 'BTC-USD-SWAP.OKX', reason }] })).toEqual([
+      { instrumentId: 'BTC-USD-SWAP.OKX', reason, byDesign: false },
+    ])
+    for (const [given, byDesign] of [
+      [true, true],
+      [false, false],
+      ['yes', false],
+    ] as const)
+      expect(noStop({ no_stop: [{ instrument_id: 'X.OKX', reason, by_design: given }] })).toEqual([
+        { instrumentId: 'X.OKX', reason, byDesign },
+      ])
+    expect(noStop({ no_stop: [] })).toEqual([])
+    expect(noStop({})).toBeUndefined()
+  })
+})
+
 describe('实例的 op', () => {
   it('八个 op 只给 ui；每个都是 request', () => {
     const ops = Object.keys({ ...ENGINE_INSTANCE_OPS, ...ENGINE_CLAIM_OPS }).concat(
@@ -543,6 +572,7 @@ describe('实例的 op', () => {
       confirmLimits: async () => ({ ok: true }),
       cancelLimits: async () => ({ ok: true }),
       release: async () => ({ ok: true }),
+      setDrawdownGate: async () => ({ ok: true }),
       catalog: async () => ({ ok: false as const, message: 'no catalog' }),
       create: async () => ({ ok: false as const, message: 'no create' }),
       tradeLocked: async () => {},
