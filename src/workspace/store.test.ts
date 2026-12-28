@@ -811,6 +811,13 @@ describe('控制台状态', () => {
     set('qtyUnit', 'base')
     act({ type: 'settingsRevert' })
     expect(entry()).toBe('cleared')
+    // 设置栏没关，再点一次也不带回来；同一个单位里撤销，眼下填的数照留。
+    act({ type: 'settingsRevert' })
+    expect(entry()).toBe('cleared')
+    set('qtyEntry', '7 contract')
+    set('showFunds', true)
+    act({ type: 'settingsRevert' })
+    expect(entry()).toBe('7 contract')
     // 加载别的单位存的模板；同一个单位的模板照装。
     set('qtyEntry', '4 contract')
     act({ type: 'template', op: 'add', name: '四张' })
@@ -819,6 +826,13 @@ describe('控制台状态', () => {
     set('qtyUnit', 'base')
     set('qtyEntry', '0.5 base')
     act({ type: 'template', op: 'load', name: '四张' })
+    expect(entry()).toBe('cleared')
+    // 模板里没有数量、单位又变了：原来填过就要重填，不拿默认数量顶上。
+    set('qtyEntry', '')
+    act({ type: 'template', op: 'add', name: '没填' })
+    set('qtyUnit', 'base')
+    set('qtyEntry', '0.5 base')
+    act({ type: 'template', op: 'load', name: '没填' })
     expect(entry()).toBe('cleared')
     // 恢复默认：重置下单页会换回单位，只重置显示页不动数量。
     set('qtyUnit', 'base')

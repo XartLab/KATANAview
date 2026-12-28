@@ -115,7 +115,7 @@ export function compactSettings(spec: PanelSpec, settings: Settings): Settings {
 }
 
 /**
- * 设置从 before 变成 after：控制项（带 `resetOnChange`）变了，标了 `resetTo` 的相关项填过就换成它。
+ * 设置从 before 变成 after：控制项（带 `resetOnChange`）变了，标了 `resetTo` 的相关项前后有一边填过就换成它。
  * 单项写入与整份替换都走这一个函数；没有要换的原样返回 after。
  */
 export function clearStale(spec: PanelSpec, before: Settings, after: Settings): Settings {
@@ -125,7 +125,7 @@ export function clearStale(spec: PanelSpec, before: Settings, after: Settings): 
     if (!field.resetOnChange || same(after[field.key] ?? field.default, before[field.key] ?? field.default)) continue
     for (const key of field.resetOnChange) {
       const resetTo = spec.fields.find((item) => item.key === key)?.resetTo
-      if (resetTo !== undefined && out[key] && out[key] !== resetTo) out = { ...out, [key]: resetTo }
+      if (resetTo !== undefined && (out[key] || before[key]) && out[key] !== resetTo) out = { ...out, [key]: resetTo }
     }
   }
   return out

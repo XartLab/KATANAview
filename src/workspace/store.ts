@@ -1471,7 +1471,13 @@ export function createConsoleController(
       case 'settingsRevert': {
         const open = store.state.settingsDock
         if (open?.widgetId !== widgetId) return fail(t`设置栏没开着，没有可撤销的修改`)
-        return withConfig(open.snapshot)
+        // 不进历史的（填的数量）不是设置，照眼下的留着，不跟着开栏时那份回去。
+        const keep = spec.fields.filter((field) => field.noHistory === true).map((field) => field.key)
+        const { settings } = widget.config
+        return withConfig({
+          ...open.snapshot,
+          settings: restoredSettings({ type: 'settings', settings: open.snapshot.settings, keep }, settings),
+        })
       }
       case 'settingsWidth': {
         if (!Number.isFinite(action.width)) return fail(t`宽度要是数`)
