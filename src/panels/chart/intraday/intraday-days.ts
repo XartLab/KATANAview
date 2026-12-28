@@ -103,12 +103,11 @@ export function pickDays(days: readonly TradingDay[], n: number, target: string 
 
 /**
  * 这只股票那天有没有成交，以它自己的日线为据（A 股日线停牌那天没有柱，同 agent-market.ts 的「停牌日」）：
- * true 有日线；false 日线确实缺这一天（前面有柱，而且后面也有、或那天已经过完）；null 日线够不着、或那天还没过完，说不清。
+ * true 有日线；false 前后都有日柱、独缺这一天；null 日线没盖到那天（停更和停牌分不出来），说不清。
  */
-export function tradedOn(dailyDates: readonly string[], date: string, today: string): boolean | null {
+export function tradedOn(dailyDates: readonly string[], date: string): boolean | null {
   if (dailyDates.includes(date)) return true
-  if (!dailyDates.some((day) => day < date)) return null
-  return date < today || dailyDates.some((day) => day > date) ? false : null
+  return dailyDates.some((day) => day < date) && dailyDates.some((day) => day > date) ? false : null
 }
 
 /**

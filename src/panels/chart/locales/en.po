@@ -9455,6 +9455,10 @@ msgstr "Fetching the instrument directory…"
 msgid "正在取新闻…"
 msgstr "Loading news…"
 
+#: src/panels/chart/intraday/intraday-runner.ts
+msgid "正在查是停牌还是缺数"
+msgstr ""
+
 #. placeholder {0}: Math.floor(status.building * 100)
 #: src/panels/chart/parts/ChartBadges.tsx
 msgid "正在用逐笔建今天的柱 · {0}%"

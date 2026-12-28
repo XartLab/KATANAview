@@ -12533,6 +12533,10 @@ msgstr "Instrument"
 msgid "ledger.where.instrument"
 msgstr "Instrument {ref}"
 
+#: src/workspace/store.ts
+msgid "品种代码超过 {MAX_SYMBOL_LENGTH} 字，没有开新页：{long}"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/alerts/src/book.ts
 msgid "alerts.draft.symbolLength"

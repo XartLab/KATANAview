@@ -257,6 +257,16 @@ export class IntradayRunner {
     if (pick.kind !== 'ok') {
       let missing: ReturnType<typeof missingLimit> | null = null
       if (pick.kind === 'missing') {
+        // 查原因要等日线：先把旧的那天撤下来盖住，不让它冒充要看的这天。
+        this.picked = null
+        env.layer()?.set(null)
+        env.legendRest(null)
+        const day = shortDay(pick.target, weekdays, year)
+        env.publish({
+          ...emptyIntradayView(wanted, target),
+          loading: true,
+          limit: { title: t`${day} 没有分钟线`, detail: t`正在查是停牌还是缺数` },
+        })
         const traded = rules?.timeZone ? await env.traded(pick.target, rules.timeZone) : null
         if (run !== this.epoch || this.stopped) return
         missing = missingLimit(

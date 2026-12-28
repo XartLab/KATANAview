@@ -9455,6 +9455,10 @@ msgstr "正在取品种目录…"
 msgid "正在取新闻…"
 msgstr "正在取新闻…"
 
+#: src/panels/chart/intraday/intraday-runner.ts
+msgid "正在查是停牌还是缺数"
+msgstr "正在查是停牌还是缺数"
+
 #. placeholder {0}: Math.floor(status.building * 100)
 #: src/panels/chart/parts/ChartBadges.tsx
 msgid "正在用逐笔建今天的柱 · {0}%"

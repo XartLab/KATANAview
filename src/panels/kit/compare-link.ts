@@ -26,6 +26,13 @@ export const comparePairOf = (widget: Pick<PanelInstance, 'config'>): string | n
   return isCompareMember(widget) && typeof pair === 'string' && isComparePairId(pair) ? pair : null
 }
 
+/** 拆开成对：去掉面板上的标记。 */
+export const withoutComparePair = <T extends Pick<PanelInstance, 'config'>>(widget: T): T => {
+  const settings = { ...widget.config.settings }
+  delete settings[COMPARE_PAIR]
+  return { ...widget, config: { ...widget.config, settings } }
+}
+
 /**
  * 最多几只：复盘吧多股联动最多 10 只同屏（对齐表 Z97）。每只两张图，10 只是 20 格，工作区的格子上限 MAX_PANES 因此是 20。
  * 放在这里是因为面板（自选、选股的菜单）要写「只取前 10 只」，宿主（workspace/compare/compare-layout.ts）按它截。

@@ -7,7 +7,7 @@ import type { Drawing } from '@katanaview/chart'
 import { drawingScopeIds } from '../panels/kit/drawing/drawing-scope'
 import type { DrawingSync, PanelConfig, PanelInstance, SyncFlag } from '../panels/kit/types'
 import { autoNamed, decodeAutoName, derivedNamed, type AutoName } from '../panels/kit/workspace-auto-name'
-import { comparePairOf } from '../panels/kit/compare-link'
+import { comparePairOf, withoutComparePair } from '../panels/kit/compare-link'
 import { LINK_GROUPS, type LinkGroup } from '../ui/Led'
 import {
   addSplitLeaf,
@@ -1132,6 +1132,9 @@ function changeWidgetSymbol(widget: PanelInstance, symbol: string | null): Panel
 }
 
 /** 联动组（ATAS 颜色组）：同一工作区同组面板共用品种。 */
+/** 存档里品种代码最长多少字：超过的整份工作区读不回来，写入口都按它挡。 */
+export const MAX_SYMBOL_LENGTH = 32
+
 export function setWidgetSymbol(state: WorkspaceState, widgetId: string, symbol: string | null): WorkspaceState {
   const found = findWidget(state, widgetId)
   if (!found) return state
@@ -1180,7 +1183,14 @@ export function groupPeers(state: WorkspaceState, widgetId: string): PanelInstan
 
 export function setWidgetGroup(state: WorkspaceState, widgetId: string, group: LinkGroup | null): WorkspaceState {
   const found = findWidget(state, widgetId)
-  if (!found || found.widget.group === group) return state
+  if (!found) return state
+  // 用户动了联动组，多股对比「默认成对」就到此为止（两张的标记一起去掉），之后只按联动组走。
+  const pair = comparePairOf(found.widget)
+  if (pair !== null)
+    state = mapWidgets(state, found.workspace.id, (item) =>
+      comparePairOf(item) === pair ? withoutComparePair(item) : item,
+    )
+  if (found.widget.group === group) return state
   const leader =
     group === null
       ? undefined
@@ -1311,7 +1321,7 @@ function isInstance(value: unknown): value is PanelInstance {
     isPanelKind(widget.kind) &&
     (widget.title === undefined || (typeof widget.title === 'string' && validName(widget.title))) &&
     (widget.symbol === null ||
-      (typeof widget.symbol === 'string' && widget.symbol.length >= 1 && widget.symbol.length <= 32)) &&
+      (typeof widget.symbol === 'string' && widget.symbol.length >= 1 && widget.symbol.length <= MAX_SYMBOL_LENGTH)) &&
     (widget.group === null || LINK_GROUPS.includes(widget.group as LinkGroup)) &&
     // 栏宽是界面偏好：只查是正的有限数，读时由 DockLayout 夹到当前范围。按范围校验会让旧存档（#1832 前最小 240）
     // 里一个拖窄过的面板整份判坏、工作区进「存档需恢复」。
@@ -1328,7 +1338,8 @@ function isDrawingStore(value: unknown): boolean {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false
   return (
     Object.entries(value).every(
-      ([symbol, list]) => symbol.length >= 1 && symbol.length <= 32 && Array.isArray(list) && list.length > 0,
+      ([symbol, list]) =>
+        symbol.length >= 1 && symbol.length <= MAX_SYMBOL_LENGTH && Array.isArray(list) && list.length > 0,
     ) && JSON.stringify(value).length <= MAX_DRAWINGS_BYTES
   )
 }

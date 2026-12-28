@@ -27,10 +27,9 @@ export function useIntradayWindow({ api, ctx, symbol, replay }: ChartFeatureEnv)
   const resolved = useResolvedSymbol(symbol, id)
   const instrument = resolved.state === 'ready' ? resolved.instrument : null
   const exact = isCompareMember(ctx.instance) && target !== null
-  const daily = useRef<{ feed: Datafeed; symbol: string; now: () => number } | null>(null)
+  const daily = useRef<{ feed: Datafeed; symbol: string } | null>(null)
   useEffect(() => {
-    daily.current =
-      resolved.state === 'ready' && symbol ? { feed: resolved.feed, symbol, now: resolved.source.now } : null
+    daily.current = resolved.state === 'ready' && symbol ? { feed: resolved.feed, symbol } : null
   })
   const runner = useRef<IntradayRunner | null>(null)
 
@@ -54,7 +53,7 @@ export function useIntradayWindow({ api, ctx, symbol, replay }: ChartFeatureEnv)
             signal: abort.signal,
           })
           const dates = tradingDays(bars, timeZone).map((day) => day.date)
-          return tradedOn(dates, date, tradingDays([{ time: source.now() }], timeZone)[0]!.date)
+          return tradedOn(dates, date)
         } catch {
           // 日线拉不到：说不清是停牌还是缺数，界面按说不清写。
           return null

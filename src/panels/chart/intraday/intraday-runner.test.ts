@@ -31,7 +31,7 @@ const day = (date: string, close = 10): Bar[] =>
 const NOW = Date.parse('2026-12-04T15:00:00+08:00')
 const stock = loadSimDirectory({ now: () => NOW }).instruments.find((item) => item.ref === '605990.XSHG')!
 
-function setup(initial: Bar[], traded: boolean | null = null) {
+function setup(initial: Bar[], traded: boolean | null | Promise<boolean | null> = null) {
   let bars = initial
   const calls = { ranges: [] as { from: number; to: number }[], options: 0, legend: [] as (number | null)[] }
   let visible: { from: number; to: number } | null = null
@@ -51,7 +51,7 @@ function setup(initial: Bar[], traded: boolean | null = null) {
   const layers: (IntradayDaysState | null)[] = []
   let finish: (result: HistoryResult) => void = () => {}
   const runner = new IntradayRunner(chart, {
-    traded: async () => traded,
+    traded: async () => await traded,
     load: () =>
       new Promise<HistoryResult>((resolve) => {
         finish = resolve
@@ -181,5 +181,22 @@ describe('多股对比点到这只没有分钟线的那天', () => {
   it('单张图（不精确匹配）照原样：晚于最后一根按最后一天', async () => {
     const env = await pick(false, '2026-12-03', false)
     expect(env.view()?.days.map((item) => item.date)).toEqual(['2026-12-02'])
+  })
+
+  it('查原因还没回来：旧的那天已经撤掉、盖着限制态，不留上一天冒充', async () => {
+    let answer: (value: boolean | null) => void = () => {}
+    const env = setup(bars(), new Promise((resolve) => (answer = resolve)))
+    env.runner.configure({ instrument: stock, wanted: 1, target: '2026-12-02', exact: true })
+    await tick()
+    expect(env.view()?.days.map((item) => item.date)).toEqual(['2026-12-02'])
+    env.runner.configure({ instrument: stock, wanted: 1, target: '2026-12-03', exact: true })
+    await tick()
+    expect(env.view()).toMatchObject({ target: '2026-12-03', days: [], loading: true })
+    expect(env.view()?.limit?.title).toContain('12-03')
+    expect(env.layers.at(-1)).toBeNull()
+    answer(true)
+    await tick()
+    expect(env.view()?.limit?.title).toContain('缺分钟线')
+    expect(env.view()?.loading).toBeFalsy()
   })
 })

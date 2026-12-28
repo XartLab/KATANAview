@@ -5,6 +5,8 @@ import { isCompareMember } from '../../panels/kit/compare-link'
 import type { LinkMessage } from '../../panels/kit/link-bus'
 import { resolveSettings } from '../../panels/kit/config'
 import { specFor } from '../../panels/registry'
+import { groupEntries } from '../../panels/kit/toolbar/common-tools'
+import type { PanelContext } from '../../panels/kit/types'
 import { emptyWorkspaceState, serializeWorkspaceState, WORKSPACE_STORAGE_KEY, type StoragePort } from '../model'
 import { createConsoleController, TEMPLATE_STORAGE_KEY } from '../store'
 import { compareBarState, setCompareFrame } from './compare-bar-model'
@@ -47,7 +49,63 @@ vi.mock('../../panels/kit/config', async (original) => {
   }
 })
 
+const fresh = () => {
+  const storage = memory()
+  storage.setItem(WORKSPACE_STORAGE_KEY, serializeWorkspaceState(emptyWorkspaceState()))
+  return { storage, controller: createConsoleController(storage) }
+}
+
 describe('一键排出一页', () => {
+  it('品种代码超过存档上限：不开页、说是哪一个；正好到上限的开得出、重载读得回来', () => {
+    const code = (length: number) => `${'A'.repeat(length - 5)}.XSHG`
+    const long = fresh()
+    const count = long.controller.store.state.workspace.workspaces.length
+    expect(long.controller.openCompare(['600519.XSHG', code(33)])).toMatchObject({
+      ok: false,
+      message: expect.stringContaining(code(33)),
+    })
+    expect(long.controller.store.state.workspace.workspaces).toHaveLength(count)
+    const fit = fresh()
+    expect(fit.controller.openCompare(['600519.XSHG', code(32)]).ok).toBe(true)
+    const reloaded = createConsoleController(fit.storage).store.state.workspace.workspaces
+    expect(reloaded).toHaveLength(fit.controller.store.state.workspace.workspaces.length)
+  })
+
+  it('第五对默认成对：联动组菜单勾的是「同一只的两张」，不是「不联动」；点了「不联动」才换过去', () => {
+    const { controller } = fresh()
+    const result = controller.openCompare(SYMBOLS)
+    if (!result.ok || !result.id) throw new Error('openCompare failed')
+    const ninth = () =>
+      controller.store.state.workspace.workspaces
+        .find((item) => item.id === result.id)!
+        .layout.panes.flatMap((pane) => pane.widgets)[8]!
+    const checked = () =>
+      groupEntries({ instance: ninth(), sync: {}, dispatch: () => {} } as unknown as PanelContext).flatMap((entry) =>
+        entry.type === 'item' && entry.checked && !entry.disabled ? [entry.label] : [],
+      )
+    expect(checked()).toEqual(['同一只的两张一起换'])
+    controller.panelAction(ninth().id, { type: 'group', group: null })
+    expect(checked()).toEqual(['不联动'])
+  })
+
+  for (const pair of [0, 4])
+    it(`第 ${pair + 1} 对点了「不联动」：之后两张各换各的`, () => {
+      const { controller } = fresh()
+      const ten = Array.from({ length: 5 }, (_, index) => `60000${index}.XSHG`)
+      const result = controller.openCompare(ten)
+      if (!result.ok || !result.id) throw new Error('openCompare failed')
+      const widgets = () =>
+        controller.store.state.workspace.workspaces
+          .find((item) => item.id === result.id)!
+          .layout.panes.flatMap((pane) => pane.widgets)
+      const [daily, intraday] = [widgets()[pair * 2]!.id, widgets()[pair * 2 + 1]!.id]
+      controller.panelAction(daily, { type: 'group', group: null })
+      controller.panelAction(intraday, { type: 'group', group: null })
+      controller.panelAction(intraday, { type: 'symbol', symbol: '300750.XSHE' })
+      expect(widgets().find((item) => item.id === daily)!.symbol).toBe(ten[pair])
+      expect(widgets().find((item) => item.id === intraday)!.symbol).toBe('300750.XSHE')
+    })
+
   it('10 只各自成对：换任一张的品种，只有同一对的两张跟着换（第五只起没有联动组字母也一样）', () => {
     const storage = memory()
     storage.setItem(WORKSPACE_STORAGE_KEY, serializeWorkspaceState(emptyWorkspaceState()))

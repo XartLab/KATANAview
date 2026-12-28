@@ -128,13 +128,16 @@ test('多股对比：自选多选 4 只一键排出 8 张图，十字线跨品�
       const plot = (await pair(page, 0)[1].locator('.kc-chart-plot').boundingBox())!
       await page.mouse.move(plot.x + plot.width * x, plot.y + plot.height * 0.5)
     }
-    await hover(0.3)
-    await expect.poll(() => crosshairX(pair(page, 0)[1])).not.toBeNull()
-    const minute = (await crosshairX(pair(page, 0)[1]))!
-    for (const index of [1, 2, 3])
-      await expect
-        .poll(async () => Math.abs(((await crosshairX(pair(page, index)[1])) ?? 9) - minute))
-        .toBeLessThan(0.02)
+    // 两个不同的分钟各对一遍：源图的竖线要在指针处（不是分时本来就有的午休分隔线），另外三张跟到同一处。
+    for (const at of [0.45, 0.3]) {
+      await hover(at)
+      await expect.poll(async () => Math.abs(((await crosshairX(pair(page, 0)[1])) ?? 9) - at)).toBeLessThan(0.02)
+      const minute = (await crosshairX(pair(page, 0)[1]))!
+      for (const index of [1, 2, 3])
+        await expect
+          .poll(async () => Math.abs(((await crosshairX(pair(page, index)[1])) ?? 9) - minute))
+          .toBeLessThan(0.02)
+    }
     const days: number[] = []
     for (const index of [0, 1, 2, 3]) {
       await expect.poll(() => crosshairX(pair(page, index)[0])).not.toBeNull()
