@@ -219,6 +219,25 @@ describe('带着旧绘图快照回到同步范围的图', () => {
     expect(shown(controller, b)).toEqual(['dw_1'])
   })
 
+  // 存档格式与 d5dbc57c4 一样：旧版本的读档校验不认空列表条目，写一条就把整份工作区判坏。
+  it('同步下删光、撤销关闭、再开同步之后，存档里没有空列表条目', () => {
+    const env = reopen('layout', [])
+    const { storage, controller, workspaceId, a, b, draw } = env
+    draw(b, ['dw_3'])
+    draw(a, [])
+    controller.closeWidgetTab(workspaceId, 'p2', 0)
+    expect(controller.undoLayout(workspaceId).ok).toBe(true)
+    controller.panelAction(a, { type: 'drawingSync', mode: 'off' })
+    controller.panelAction(a, { type: 'drawingSync', mode: 'global' })
+    const stored = JSON.parse(storage.getItem(WORKSPACE_STORAGE_KEY)!, (key, value: unknown) => {
+      if (key === 'drawings' && value) expect(Object.values(value)).not.toContainEqual([])
+      return value
+    })
+    expect(stored).toBeTruthy()
+    // 读档校验与 d5dbc57c4 同一条（列表非空），重开不判坏。
+    expect(withServiceConnections(createConsoleController(storage)).store.state.archiveStatus).toBe('saved')
+  })
+
   it('撤销删除工作区（全局同步）：回来的图照别的工作区眼下的画图', () => {
     const { controller, a, draw, shown } = charts('off')
     controller.panelAction(a, { type: 'drawingSync', mode: 'global' })
@@ -2530,8 +2549,7 @@ describe('控制台状态', () => {
     controller.panelAction(b, { type: 'drawings', symbol: 'BBB', drawings: [line('dw_c')] })
     expect(list(a)?.BBB.map((d) => d.id)).toEqual(['dw_c'])
     controller.panelAction(a, { type: 'drawings', symbol: 'AAA', drawings: [] })
-    // 同步时删光留空条目，带旧快照回来的图靠它知道线删了。
-    expect(list(b)?.AAA).toEqual([])
+    expect(list(b)?.AAA).toBeUndefined()
     expect(createConsoleController(storage).store.state.workspace.workspaces[0].drawingSync).toBe('layout')
 
     // 全局同步：另一个工作区也开了全局，它的图跟着收到；本工作区没开全局的不算
@@ -2540,7 +2558,7 @@ describe('控制台状态', () => {
     controller.panelAction(c, { type: 'drawings', symbol: 'AAA', drawings: [line('dw_x')] })
     expect(controller.panelAction(c, { type: 'drawingSync', mode: 'global' })).toEqual({ ok: true })
     controller.panelAction(c, { type: 'drawings', symbol: 'AAA', drawings: [line('dw_x'), line('dw_y')] })
-    expect(list(a)?.AAA).toEqual([])
+    expect(list(a)?.AAA).toBeUndefined()
     controller.panelAction(a, { type: 'drawingSync', mode: 'global' })
     expect(list(a)?.AAA.map((d) => d.id)).toEqual(['dw_x', 'dw_y'])
     expect(list(b)?.BBB.map((d) => d.id)).toEqual(['dw_c'])
