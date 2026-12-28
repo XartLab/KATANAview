@@ -772,6 +772,7 @@ export function createOkxAdapter(options: OkxAdapterOptions): OkxAdapter {
         feed: withResample(feed(now), { native: () => NATIVE_FRAMES }),
         directory: () => directory(now()),
         subscribeQuotes: (refs, onQuotes, onStatus) => subscribeQuotes(refs, onQuotes, now, onStatus),
+        liquidationPrice: 'last',
         query: createOkxDerivatives({ rest, store, metaFor: (ref) => metaFor(ref, now()), now }),
         ...(options.account ? { account: options.account.feed } : {}),
       }

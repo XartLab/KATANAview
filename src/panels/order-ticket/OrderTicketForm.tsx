@@ -787,7 +787,7 @@ export function OrderTicketForm({
             connected={trading.connected}
             locked={trading.locked}
             blocked={blocked}
-            noPrice={noPrice}
+            noPrice={noPrice !== null && reducing && type === 'market' ? t`行情断开着，市价平仓照样能提交。` : noPrice}
             isReplay={Boolean(account.replay)}
             message={message}
             replayNow={replayNow}

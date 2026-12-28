@@ -31,8 +31,8 @@ import type { CostMethod, Fee, Money, Side } from './types.ts'
 //   每一笔的盈亏、手续费加起来等于整组配对的结果（trips.test.ts 对拍）。
 // - 分笔只看成交的数量，不看记账方法（FIFO / 均价）：均价法的账户分出来的笔和 FIFO 一样。
 
-/** 成交，加上交易所成交号（算 id 用）。 */
-export type TripFill = FillIn & { execId?: string | null }
+/** 成交、用于稳定 id 的交易所成交号，以及所属委托是否为强平单。 */
+export type TripFill = FillIn & { execId?: string | null; liquidated?: boolean }
 
 /** 这一笔里的一步：一次开仓 / 加仓（open），或一次减仓 / 平仓（close）。反手的成交在两笔里各出现一步，数量是各自那一段。 */
 export type TripStep = {
@@ -61,6 +61,8 @@ export type TripFlag =
   | 'reversedIn'
   /** 这一笔是被反手平掉的：它的平仓成交同时开了下一笔。 */
   | 'reversedOut'
+  /** 这一笔（或它的一部分）是被本机模拟盘强平掉的。 */
+  | 'liquidated'
 
 export type Trip = {
   /**
@@ -226,6 +228,7 @@ export function buildTrips(
     })
     trip.position = effect === 'open' ? trip.position.plus(qty) : trip.position.minus(qty)
     if (trip.position.gt(trip.maxQty)) trip.maxQty = trip.position
+    if (effect === 'close' && raw.liquidated) trip.flags.add('liquidated')
     if (!trip.fillIds.includes(raw.id)) trip.fillIds.push(raw.id)
     trip.steps.push({
       fillId: raw.id,
