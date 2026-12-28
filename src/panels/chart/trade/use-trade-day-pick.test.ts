@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { resolveSettings } from '../../kit/config'
 import type { PanelAction, PanelContext } from '../../kit/types'
 import { chartSpec } from '../spec'
-import { picksTradeDay, revealDay, stepPickedDay } from './use-trade-day-pick'
+import { dayFollower, picksTradeDay, revealDay, stepPickedDay } from './use-trade-day-pick'
 
 // 日线图上选交易日（K16）：哪些图能选、←/→ 怎么挪、挪到最新那根清空（回到最近一个交易日）、挪出视野滚图。
 
@@ -103,6 +103,21 @@ describe('别处换了交易日', () => {
     expect(revealDay(chartAt({ from: -0.5, to: 4.5 }, [bars[0], bars[2]]).chart, '2026-12-01')).toBe(true)
     expect(seen.ranges).toEqual([])
     expect(revealDay(chartAt(null, []).chart, '2026-12-02')).toBe(false)
+  })
+
+  it('更早的日子：同一次选日柱数变几次都只请求一次；补失败后切走再选回它，重新请求', () => {
+    const loads: number[] = []
+    const follow = dayFollower((time) => void loads.push(time))
+    const { chart } = chartAt({ from: -0.5, to: 4.5 })
+    const early = Date.parse('2026-11-02T00:00:00Z')
+    follow(chart, '2026-11-02')
+    follow(chart, '2026-11-02')
+    follow(chart, '2026-11-02')
+    expect(loads).toEqual([early])
+    follow(chart, '2026-12-02')
+    follow(chart, '2026-11-02')
+    follow(chart, '2026-11-02')
+    expect(loads).toEqual([early, early])
   })
 
   it('那天比已经到的柱都早（更早的历史还在分页）：算没办，柱到了再挪', () => {

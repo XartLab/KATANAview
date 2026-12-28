@@ -53,7 +53,7 @@ const NAMES: Readonly<Record<string, MessageDescriptor>> = {
   'cn.bullPath': msg`历史牛股走势`,
   'cn.boardMembers': msg`板块成分`,
   'cn.sentimentHistory': msg`情绪走势`,
-  'cn.boardChanges': msg`板块异动`,
+  'cn.boardChanges': msg`板块异动时间线`,
   'cn.regime': msg`市场环境`,
   'cn.earnings': msg`赚钱效应`,
   'cn.shortTerm': msg`短线情绪`,

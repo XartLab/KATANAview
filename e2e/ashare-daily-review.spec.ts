@@ -124,8 +124,12 @@ test('每日复盘：事件图画得出来，旗子展开、翻页、点到最�
   await host.evaluate((element) => (element.parentElement!.style.width = '180px'))
   await expect.poll(async () => (await host.boundingBox())!.width).toBeLessThan(200)
   await page.mouse.move(0, 0)
-  await page.waitForTimeout(1000)
-  const narrow = await openFlag(page, host)
+  // 换宽后下一帧重铺重画：等到旗头指得着。
+  await painted(page)
+  let narrow!: Awaited<ReturnType<typeof openFlag>>
+  await expect(async () => {
+    narrow = await openFlag(page, host)
+  }).toPass()
   let bottom = narrow.top + 16
   while (bottom + 3 < narrow.top + narrow.height && (await pointerAt(page, narrow.x, bottom + 3))) bottom += 3
   const pager = bottom - ROW / 2
@@ -157,19 +161,23 @@ test('每日复盘：事件图画得出来，旗子展开、翻页、点到最�
     return tradeDate(overview)
   }
   expect((await edge('left')) > target).toBe(true)
+  // 换到这天并等补历史结束：同组的分时图补不到这么早的分钟线，出限制提示就是这一轮补完了。
+  const goTo = async () => {
+    await fillDateTime(overview, '交易日的日期', target)
+    await expect(page.getByText(/的分钟线取不到/)).toBeVisible()
+    await expect(page.getByText(/正在补/)).toHaveCount(0)
+    await painted(page)
+  }
   await expect(async () => {
-    await fillDateTime(overview, '交易日的日期', target)
-    await page.waitForTimeout(500)
+    await goTo()
     const left = await edge('left')
-    await fillDateTime(overview, '交易日的日期', target)
+    await goTo()
     const right = await edge('right')
     expect(left <= target && target <= right, `${left} ~ ${right}`).toBe(true)
-  }).toPass({ timeout: 30_000 })
-  await fillDateTime(overview, '交易日的日期', target)
+  }).toPass({ timeout: 60_000 })
+  await goTo()
   await page.mouse.move(0, 0)
-  // 截图前等补历史做完、图重画好（分时图那边补不到这么早的分钟线，会写限制）。
-  await expect(page.getByText(/正在补/)).toHaveCount(0)
-  await page.waitForTimeout(3000)
+  await painted(page)
   await page.screenshot({ path: test.info().outputPath('date.png') })
   expect(errors).toEqual([])
 })

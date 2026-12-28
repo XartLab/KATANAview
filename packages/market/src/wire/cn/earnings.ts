@@ -37,7 +37,7 @@ const bands = (prefix: string, label: string, unit: string | undefined, role: Da
  */
 export const CN_EARNINGS: DatasetDefinition<typeof cnEarningsParams> = {
   id: 'cn.earnings',
-  name: 'Earning effect',
+  name: 'Money effect',
   shape: 'series',
   params: cnEarningsParams,
   fields: [

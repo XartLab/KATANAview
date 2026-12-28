@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar, ChartApi, ChartPrimitive, PrimitiveHost } from '@katanaview/chart'
-import { useEffect, useEffectEvent, useRef } from 'react'
+import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { PanelContext } from '../../kit/types'
 import { useReplayMode } from '../../kit/replay/replay-mode'
 import { drawingLayers } from '../drawings/chart-drawings'
@@ -72,6 +72,30 @@ export function revealDay(chart: ChartApi, date: string | null): boolean {
   return true
 }
 
+/**
+ * 跟着别处换的交易日走：换过日子还没挪进视野（柱没到）就记着，到了再办；办过一次就不再管，之后用户自己拖走不拽回来。
+ * 那天比图上最早一根还早时没人往左拖就不会分页，经 load 替它补到那天。
+ */
+export function dayFollower(load: (time: number) => void) {
+  let shown: string | null = null
+  let pending = false
+  let asked = false
+  return (chart: ChartApi, date: string | null) => {
+    if (date !== shown) {
+      shown = date
+      pending = true
+      asked = false
+    }
+    if (!pending) return
+    if (revealDay(chart, date)) pending = false
+    // 一次选日只请求一次；请求发出后柱到了序号一变再走到这里。
+    else if (date !== null && !asked && chart.mainSeries().bars().length > 0) {
+      asked = true
+      load(Date.parse(`${date}T00:00:00Z`))
+    }
+  }
+}
+
 /** 选中那根的底色：一道跟柱同宽（至少 5 像素）的淡色竖带，每格都画，画在 K 线下面。 */
 function pickedDayBand(): { primitive: ChartPrimitive; set(index: number | null): void } {
   let picked: number | null = null
@@ -116,23 +140,8 @@ export function useTradeDayPick({ api, ctx }: ChartFeatureEnv) {
     const at = date === null ? -1 : indexOfDate(chart.mainSeries().bars(), date)
     band.current?.set(at < 0 ? null : at)
   })
-  // 换过日子、还没把它挪进视野（柱没到）。办过一次就不再管，之后用户自己拖走不拽回来。
-  const shown = useRef<string | null>(null)
-  const pending = useRef(false)
-  const asked = useRef<string | null>(null)
-  const follow = useEffectEvent((chart: ChartApi) => {
-    if (date !== shown.current) {
-      shown.current = date
-      pending.current = true
-    }
-    if (!pending.current) return
-    if (revealDay(chart, date)) pending.current = false
-    // 比图上最早一根还早：没人往左拖就不会分页，这里替它补到那天（一天只补一次）；柱到了序号一变再走到这里。
-    else if (date !== null && date !== asked.current && chart.mainSeries().bars().length > 0) {
-      asked.current = date
-      void loadChartHistory(ctx.instance.id, Date.parse(`${date}T00:00:00Z`))
-    }
-  })
+  const [follower] = useState(() => dayFollower((time) => void loadChartHistory(ctx.instance.id, time)))
+  const follow = useEffectEvent((chart: ChartApi) => follower(chart, date))
 
   useEffect(() => {
     if (!api || !on) return
