@@ -85,7 +85,8 @@ export function pollDepth(
     let stopped = false
     let timer: ReturnType<typeof setTimeout> | undefined
     let last: DepthUpdate | null = null
-    let live = false
+    // null 是还没有过结果：第一轮就取不到也要报一次断开。
+    let live: boolean | null = null
     const controller = new AbortController()
     async function round() {
       try {
@@ -108,9 +109,9 @@ export function pollDepth(
       } catch (error) {
         if (stopped) return
         options.log?.('A 股五档这一轮没取到', error)
-        if (live) {
+        if (live !== false) {
           live = false
-          onStatus?.(false)
+          onStatus?.(false, error instanceof Error ? error.message : String(error))
         }
       }
       if (!stopped) timer = setTimeout(() => void round(), marketHours(now()) ? liveMs : idleMs)

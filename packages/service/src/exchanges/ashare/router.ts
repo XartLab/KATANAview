@@ -94,6 +94,9 @@ const wallClock: ServiceClock = {
 }
 
 /** 一条路由的原因拼成能力声明的错误：原因码与说明原样给前端。 */
+/** 订阅报断开却没带原因时记的话。 */
+const PUSH_LOST: Message = /*i18n*/ { id: 'service.ashare.pushLost', message: '推送断开' }
+
 const failure = (problem: Reason) => new WireError('source_error', textOf(problem.text), problem)
 
 /** 能力声明里的「缺」：bars 不能写 source_unsupported（那会被当成「只提供表格的数据源」，servesBars），换成没配好。 */
@@ -131,6 +134,33 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
       error === undefined ? { source, at, ok: true } : { source, at, ok: false, error: failureText(error) },
     )
   }
+  /** 请求本身被拒（参数不对、品种不归这类数据），还没轮到源取数：不记到源名下。 */
+  const rejected = (error: unknown) =>
+    error instanceof WireError && (error.code === 'invalid_request' || error.reason?.code === 'source_unsupported')
+  /**
+   * 一个订阅的最近一次取数：第一份数据算成，断开记原因，恢复再记成；来源固定为建立订阅那一刻的生效源。
+   * 断开以后只认状态回调报的恢复：行情缺几只时，报断开的同一轮还会推其余几只。
+   */
+  function subscriptionFetch(capability: AshareCapabilityId, source: string, clock: ServiceClock) {
+    let state: 'waiting' | 'live' | 'down' = 'waiting'
+    return {
+      data() {
+        if (state !== 'waiting') return
+        state = 'live'
+        record(capability, source, clock.now())
+      },
+      status(live: boolean, message?: Text) {
+        if (!live) {
+          state = 'down'
+          const text = message ?? PUSH_LOST
+          record(capability, source, clock.now(), failure({ code: 'disconnected', text }))
+        } else if (state === 'down') {
+          state = 'live'
+          record(capability, source, clock.now())
+        }
+      },
+    }
+  }
   /** 一次请求式的取数：成了记成，抛错记原因再原样抛出去。 */
   async function tracked<T>(capability: AshareCapabilityId, clock: ServiceClock, run: () => Promise<T>): Promise<T> {
     const at = clock.now()
@@ -140,7 +170,7 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
       record(capability, source, at)
       return value
     } catch (error) {
-      record(capability, source, at, error)
+      if (!rejected(error)) record(capability, source, at, error)
       throw error
     }
   }
@@ -292,29 +322,45 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
       }
       const unsupported = (capability: AshareCapabilityId) =>
         new WireError('unsupported', `选定的数据源没有${textOf(CAPABILITY_LABELS[capability])}`)
-      const feedFor = (interval: string): ServedFeed => {
+      /** 这个周期归哪项能力；不是 A 股的周期、或生效源没有它，直接拒掉（没问到源，不记取数）。 */
+      const served = (interval: string): 'bars.daily' | 'bars.minute' => {
         const capability = capabilityOfInterval(interval)
         if (!capability) throw new WireError('unsupported', `A 股不提供这个周期：${interval}`)
         const resolved = resolve(capability)
-        if (!resolved.ok) throw failure(resolved.reason)
-        const given = resolved.provider.intervals
-        if (given && !given.includes(interval))
+        const given = resolved.ok ? resolved.provider.intervals : undefined
+        if (resolved.ok && given && !given.includes(interval))
           throw new WireError('unsupported', `${textOf(resolved.provider.name)} 没有 ${interval} 这个周期`)
+        return capability
+      }
+      const feedOf = (capability: AshareCapabilityId): ServedFeed => {
         const { feed } = route(capability)
         if (!feed) throw unsupported(capability)
         return feed
       }
       const raw: ServedFeed = {
-        getBars: (request) =>
-          tracked(capabilityOfInterval(request.interval) ?? 'bars.daily', clock, async () =>
-            feedFor(request.interval).getBars(request),
-          ),
-        subscribeBars: (request, onBar, onStatus, onReset) =>
-          feedFor(request.interval).subscribeBars(request, onBar, onStatus, onReset),
+        getBars: async (request) => {
+          const capability = served(request.interval)
+          return tracked(capability, clock, async () => feedOf(capability).getBars(request))
+        },
+        subscribeBars: (request, onBar, onStatus, onReset) => {
+          const capability = served(request.interval)
+          const fetch = subscriptionFetch(capability, resolve(capability).effective, clock)
+          return feedOf(capability).subscribeBars(
+            request,
+            (bar) => {
+              fetch.data()
+              onBar(bar)
+            },
+            (live, message) => {
+              fetch.status(live, message)
+              onStatus?.(live, message)
+            },
+            onReset,
+          )
+        },
         subscribeDepth: (request, onDepth, onStatus) => {
-          // 订阅：第一份盘口算成；订阅时就报错、或推送断开带原因算没成。
-          let first = true
           const via = resolve('depth5').effective
+          const fetch = subscriptionFetch('depth5', via, clock)
           try {
             const source = route('depth5')
             const subscribe = source.subscribeDepth ?? source.feed?.subscribeDepth
@@ -322,12 +368,11 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
             return subscribe(
               request,
               (update) => {
-                if (first) record('depth5', via, clock.now())
-                first = false
+                fetch.data()
                 onDepth(update)
               },
               (live, message) => {
-                if (!live && message !== undefined) record('depth5', via, clock.now(), new Error(textOf(message)))
+                fetch.status(live, message)
                 onStatus?.(live, message)
               },
             )
@@ -370,16 +415,17 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
             record('quotes', via, clock.now(), error)
             throw error
           }
-          // 第一份快照算成（同五档）。
-          let first = true
+          const fetch = subscriptionFetch('quotes', via, clock)
           return subscribe(
             refs,
             (quotes) => {
-              if (first) record('quotes', via, clock.now())
-              first = false
+              fetch.data()
               onQuotes(quotes)
             },
-            onStatus,
+            (live, message) => {
+              fetch.status(live, message)
+              onStatus?.(live, message)
+            },
           )
         },
         watchQuotes: (refs, onQuotes, onStatus) => {

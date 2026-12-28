@@ -113,6 +113,7 @@ export function pollQuotes(
     const ticked = new Set<string>()
     const received = new Set<string>()
     const symbols = [...wanted.entries()]
+    const failed = new Map<string, string>()
     for (let index = 0; index < symbols.length; index += QUOTE_BATCH) {
       const batch = symbols.slice(index, index + QUOTE_BATCH)
       try {
@@ -130,6 +131,7 @@ export function pollQuotes(
       } catch (error) {
         if (running.signal.aborted) break
         options.log?.('A 股实时行情这一批没取到', error)
+        for (const [ref] of batch) failed.set(ref, error instanceof Error ? error.message : String(error))
       }
     }
     for (const ref of board.keys()) if (!received.has(ref)) board.delete(ref)
@@ -138,7 +140,7 @@ export function pollQuotes(
       if (subscription.fresh && [...subscription.refs].some((ref) => !wanted.has(ref) && parseRef(ref))) continue
       const missing = new Set([...subscription.refs].filter((ref) => wanted.has(ref) && !received.has(ref)))
       const lost = [...missing].some((ref) => !subscription.missing.has(ref))
-      if (lost) subscription.onStatus?.(false)
+      if (lost) subscription.onStatus?.(false, [...missing].map((ref) => failed.get(ref)).find(Boolean))
       else if (subscription.missing.size && !missing.size) subscription.onStatus?.(true)
       subscription.missing = missing
       const picked = new Map<string, Quote24h>()

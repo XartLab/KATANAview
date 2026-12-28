@@ -8,7 +8,7 @@ import { CN_INDICES } from '@katanaview/market/wire/cn/market'
 import { describeDataset, type DatasetDefinition } from '@katanaview/market/wire/dataset'
 import type { ReactNode } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { afterEach, beforeAll, describe, expect, it } from 'vite-plus/test'
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test'
 import { serviceSources } from '../../connections/sources/service-sources'
 import { datasetProvider } from '../../connections/sources/sources'
 import { activateLocale, i18n } from '../../i18n/i18n'
@@ -17,7 +17,11 @@ import { createConsoleController } from '../../workspace/store'
 import { DatasetSourcesPane } from './DatasetSourcesPane'
 
 beforeAll(() => activateLocale('zh-CN'))
-afterEach(() => serviceSources.set([]))
+afterEach(() => {
+  vi.restoreAllMocks()
+  serviceSources.set([])
+})
+const signal = new AbortController().signal
 
 const render = (node: ReactNode) => renderToStaticMarkup(<I18nProvider i18n={i18n}>{node}</I18nProvider>)
 const memory = (): StoragePort => {
@@ -103,14 +107,37 @@ describe('设置 › 数据源里（standalone）', () => {
     expect(out).toContain('显示全部（另有 1 个只有一个来源）')
   })
 
-  it('最近一次取表：经 datasetProvider 取过以后那一行写成没成与原因', async () => {
+  it('最近一次取表：成功的写实际给数的那一家；换了上游以后重取，写新的那一家', async () => {
     serviceSources.set([info('ashare', 'A-share public data', true), info('mine', 'My indices', false)])
     const controller = createConsoleController(memory())
+    const page = () =>
+      render(<DatasetSourcesPane controller={controller} connections={['service:ashare']} standalone />)
+    const fetchFrom = async (provider: string) => {
+      vi.spyOn(serviceSources, 'query').mockReturnValue(
+        async () => ({ source: { provider, fallback: false } }) as never,
+      )
+      await datasetProvider('cn.indices', ['service:ashare'], {})!.query('cn.indices', {}, signal)
+    }
+    await fetchFrom('eastmoney')
+    expect(page()).toContain('data-last="ok"')
+    expect(page()).toContain('给数的是东方财富')
+    await fetchFrom('sim')
+    expect(page()).toContain('给数的是模拟行情')
+    expect(page()).not.toContain('给数的是东方财富')
+  })
+
+  it('最近一次取表没成：写原因原文，不写给数的那一家', async () => {
+    serviceSources.set([info('ashare', 'A-share public data', true), info('mine', 'My indices', false)])
+    const controller = createConsoleController(memory())
+    vi.spyOn(serviceSources, 'query').mockReturnValue(async () => {
+      throw new Error('upstream 503')
+    })
     const provider = datasetProvider('cn.indices', ['service:ashare'], {})!
-    await provider.query('cn.indices', {}, new AbortController().signal).catch(() => {})
+    await expect(provider.query('cn.indices', {}, signal)).rejects.toThrow('upstream 503')
     const out = render(<DatasetSourcesPane controller={controller} connections={['service:ashare']} standalone />)
-    expect(out).toMatch(/data-last="(ok|failed)"/)
-    expect(out).not.toContain('还没取过')
+    expect(out).toContain('data-last="failed"')
+    expect(out).toContain('upstream 503')
+    expect(out).not.toContain('给数的是')
   })
 
   it('一个数据集都没有：写一行字，不是空白', () => {

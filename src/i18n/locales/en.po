@@ -1966,6 +1966,10 @@ msgstr "Themes with limit-ups on {of}"
 msgid "execution.position.bookJoin"
 msgstr "{one}; {two}"
 
+#: src/shell/connections/SourceRow.tsx
+msgid "{outcome}，给数的是{from}"
+msgstr "{outcome}; data from {from}"
+
 #. placeholder {0}: list.join('、')
 #: src/shell/connections/sources-transfer-texts.ts
 msgid "{owner}：{0}"
@@ -16496,6 +16500,11 @@ msgstr "derived"
 msgid "推荐"
 msgstr "Recommended"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.pushLost"
+msgstr "Live feed disconnected"
+
 #: src/shell/settings/settings-pages.ts
 msgid "推送渠道"
 msgstr "Push channels"
@@ -18642,6 +18651,10 @@ msgstr "The local service refused it ({0}{1})"
 msgid "本机服务不认这个界面（服务重启过？）"
 msgstr "The local service does not accept this window (was it restarted?)"
 
+#: src/shell/connections/AshareRoutingPane.tsx
+msgid "本机服务不认这个访问口令"
+msgstr "The local service rejected this access token"
+
 #: src/connections/connect/connection-view.ts
 msgid "本机服务停了，界面会自动重连。一直连不上，请重启 KATANA。"
 msgstr "The local service stopped; the interface reconnects automatically. If it keeps failing, restart KATANA."
@@ -18737,6 +18750,10 @@ msgstr "This service did not save the final 09:25 auction, so the open price is 
 #: src/shell/settings/backup-texts.ts
 msgid "本机服务没接受（{code}）"
 msgstr "The local service didn't accept it ({code})"
+
+#: src/shell/connections/AshareRoutingPane.tsx
+msgid "本机服务没有 A 股数据源接口"
+msgstr "The local service has no A-share data source endpoint"
 
 #: src/connections/service/service-link.ts
 #: src/shell/settings/ReplaySettingsPage.tsx

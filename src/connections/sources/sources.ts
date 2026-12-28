@@ -151,10 +151,10 @@ export function datasetProvider(
     const at = now()
     try {
       const table = await query(id, params, signal)
-      recordDatasetFetch(id, source, at)
+      recordDatasetFetch(id, source, at, { provider: table.source.provider })
       return table
     } catch (error) {
-      recordDatasetFetch(id, source, at, error)
+      recordDatasetFetch(id, source, at, { error })
       throw error
     }
   }

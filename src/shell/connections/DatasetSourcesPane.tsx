@@ -13,6 +13,7 @@ import { useServiceSources } from '../../connections/sources/data-sources'
 import { datasetCandidates, datasetProvider } from '../../connections/sources/sources'
 import { serviceSources } from '../../connections/sources/service-sources'
 import { translateText } from '../../i18n/translate-message'
+import { providerName } from '../../panels/kit/symbol/provider-name'
 import { Button } from '../../ui/Button'
 import { Select } from '../../ui/Select'
 import type { ConsoleController } from '../../workspace/store'
@@ -106,7 +107,7 @@ export function DatasetSourcesPane({
             last={
               last &&
               (last.ok
-                ? { at: last.at, ok: true, ...via }
+                ? { at: last.at, ok: true, from: providerName(i18n, last.provider), ...via }
                 : { at: last.at, ok: false, error: translateText(last.error), ...via })
             }
             pick={

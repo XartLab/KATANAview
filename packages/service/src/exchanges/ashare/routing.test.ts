@@ -694,3 +694,131 @@ it('转发实时报价断流和恢复，不让旧价挂在自选', async () => {
   stop()
   expect(states).toEqual([false, true])
 })
+
+/** 一个推送由测试手动驱动的 provider：行情、五档、K 线各自的数据与状态回调都能单独触发。 */
+function pushSource(id: string) {
+  const hooks = {
+    quotes: { data: () => {}, status: (_live: boolean, _message?: string) => {} },
+    depth5: { data: () => {}, status: (_live: boolean, _message?: string) => {} },
+    'bars.daily': { data: () => {}, status: (_live: boolean, _message?: string) => {} },
+  }
+  const provider: AshareProvider = {
+    id,
+    name: id,
+    provides: ['quotes', 'depth5', 'bars.daily'],
+    open: () => ({
+      feed: {
+        getBars: async () => [bar(1)],
+        subscribeBars: (_request, onBar, onStatus) => {
+          hooks['bars.daily'] = { data: () => onBar(bar(1)), status: (live, message) => onStatus?.(live, message) }
+          return () => {}
+        },
+        subscribeDepth: (_request, onDepth, onStatus) => {
+          hooks.depth5 = {
+            data: () => onDepth({ bids: [], asks: [] } as never),
+            status: (live, message) => onStatus?.(live, message),
+          }
+          return () => {}
+        },
+      },
+      subscribeQuotes: (_refs, onQuotes, onStatus) => {
+        hooks.quotes = { data: () => onQuotes(new Map()), status: (live, message) => onStatus?.(live, message) }
+        return () => {}
+      },
+    }),
+  }
+  return { provider, hooks }
+}
+
+describe('最近一次取数（#3024 审查）', () => {
+  const lastOf = (router: AshareRouter, id: AshareCapabilityId) =>
+    router.routing.matrix().find((item) => item.id === id)!.lastFetch
+
+  const barsOf = (interval: string) => ({ symbol: '600519.XSHG', interval, limit: 2, signal })
+
+  it('不认识的周期、源没有的周期：没问源，日 K 与分钟 K 原有记录不变', async () => {
+    let now = 10
+    const builtin = stub('ashare', BUILTIN_PROVIDES, 10, { intervals: ['D', 'M1'] })
+    const router = createAshareRouter({
+      base: ashareInfo(),
+      builtin,
+      query: async () => {
+        throw new WireError('not_found', 'none')
+      },
+      providers: ashareProviderSet([]),
+      store: createRoutingStore({}),
+    })
+    const { feed } = router.open({ now: () => now, every: () => () => {} })
+    await feed!.getBars(barsOf('D'))
+    await feed!.getBars(barsOf('M1'))
+    now = 20
+    for (const interval of ['M2', 'S1', 'M5', 'W'])
+      expect((await reasonOf(() => feed!.getBars(barsOf(interval)))).code).toBe('unsupported')
+    expect(lastOf(router, 'bars.daily')).toEqual({ source: 'ashare', at: 10, ok: true })
+    expect(lastOf(router, 'bars.minute')).toEqual({ source: 'ashare', at: 10, ok: true })
+  })
+
+  it('请求本身不合法（参数不对、不是 A 股股票）：不记到数据源名下', async () => {
+    let problem: WireError | null = null
+    const picky: AshareProvider = {
+      id: 'picky',
+      name: 'Picky',
+      provides: ['financials'],
+      open: () => ({
+        financials: async () => {
+          if (problem) throw problem
+          return { dataset: 'cn.financials', rows: [] } as never
+        },
+      }),
+    }
+    const { router, source } = setup([picky])
+    await router.routing.select('financials', 'picky')
+    await source.query!('cn.financials', { symbol: '600519.XSHG' }, signal)
+    for (const rejected of [
+      new WireError('invalid_request', '参数不对'),
+      new WireError('source_error', '不是 A 股股票', { code: 'source_unsupported', text: '不是 A 股股票' }),
+    ]) {
+      problem = rejected
+      await reasonOf(() => source.query!('cn.financials', { symbol: 'x' }, signal))
+      expect(lastOf(router, 'financials')).toEqual({ source: 'picky', at: 0, ok: true })
+    }
+  })
+
+  it.each(['quotes', 'depth5', 'bars.daily'] as const)(
+    '%s 订阅：成功、断线记原因、断线中的数据不算恢复、恢复记成功，来源一直是订阅时的',
+    async (capability) => {
+      let now = 1
+      const mine = pushSource('mine')
+      const { router } = setup([mine.provider])
+      await router.routing.select(capability, 'mine')
+      const source = router.open({ now: () => now, every: () => () => {} })
+      const forwarded: boolean[] = []
+      const status = (live: boolean) => void forwarded.push(live)
+      if (capability === 'quotes') source.subscribeQuotes!([], () => {}, status)
+      else if (capability === 'depth5') source.feed!.subscribeDepth!({ symbol: '600519.XSHG' }, () => {}, status)
+      else source.feed!.subscribeBars({ symbol: '600519.XSHG', interval: 'D' }, () => {}, status)
+      const push = mine.hooks[capability]
+      push.status(true)
+      expect(lastOf(router, capability)).toBeUndefined()
+      push.data()
+      expect(lastOf(router, capability)).toEqual({ source: 'mine', at: 1, ok: true })
+      await router.routing.select(capability, 'ashare')
+      now = 2
+      push.status(false, 'offline')
+      push.data()
+      expect(lastOf(router, capability)).toEqual({ source: 'mine', at: 2, ok: false, error: 'offline' })
+      now = 3
+      push.status(true)
+      expect(lastOf(router, capability)).toEqual({ source: 'mine', at: 3, ok: true })
+      now = 4
+      push.status(false)
+      expect(lastOf(router, capability)).toMatchObject({
+        source: 'mine',
+        at: 4,
+        ok: false,
+        error: { message: '推送断开' },
+      })
+      expect(forwarded).toEqual([true, false, true, false])
+    },
+  )
+})

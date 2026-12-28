@@ -71,4 +71,35 @@ describe('内置五档', () => {
       vi.useRealTimers()
     }
   })
+
+  it('第一轮就取不到也报断开并带原因，之后取到了报恢复', async () => {
+    vi.useFakeTimers()
+    try {
+      let down = true
+      const { tencent } = fakeTencent(() => 11)
+      const real = tencent.depth.bind(tencent)
+      tencent.depth = (async (...args: Parameters<typeof real>) => {
+        if (down) throw new Error('tencent 503')
+        return real(...args)
+      }) as typeof tencent.depth
+      const statuses: unknown[][] = []
+      const stop = createDepth({ tencent, now: () => Date.parse('2026-12-07T02:00:00Z') }).subscribe(
+        { symbol: '600001.XSHG' },
+        () => {},
+        (live, message) => statuses.push([live, message]),
+      )
+      await vi.advanceTimersByTimeAsync(0)
+      await vi.advanceTimersByTimeAsync(5_000)
+      expect(statuses).toEqual([[false, 'tencent 503']])
+      down = false
+      await vi.advanceTimersByTimeAsync(5_000)
+      expect(statuses).toEqual([
+        [false, 'tencent 503'],
+        [true, undefined],
+      ])
+      stop()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
 })

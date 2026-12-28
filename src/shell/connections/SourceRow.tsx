@@ -9,7 +9,10 @@ import { useDisplayZone } from '../../time/use-display-zone'
 // 照 TSP 设置页的能力矩阵（shy3130/tick-stock-panel，MIT，d552e7f 读 frontend/src/pages/settings/DataSources.tsx：一项能力一张卡，
 // 生效源 + 琥珀警示）；比它多「最近一次取数」与原因全文（TSP 只在悬停里给 note）。窄的时候三格上下排（data-sources.css 的容器查询）。
 
-export type SourceLast = { at: number; ok: true; via?: string } | { at: number; ok: false; error: string; via?: string }
+/** from：这一次实际给数的那一家（数据集取表成功时有）。 */
+export type SourceLast =
+  | { at: number; ok: true; via?: string; from?: string }
+  | { at: number; ok: false; error: string; via?: string }
 
 export function SourceMatrix({ label, children }: { label: string; children: ReactNode }) {
   const { t } = useLingui()
@@ -62,7 +65,7 @@ export function SourceRow({
   // 今天的只写时分秒，别的日子写月日时分（同检测日志）。「今天」按这一行挂上时算（不在渲染里取时间）。
   const [today] = useState(() => Date.now())
   const when = (at: number) => (sameDay(at, today) ? formatTime(at) : formatMonthDayMinute(at))
-  const lastText = !last
+  const outcome = !last
     ? never
     : last.ok
       ? last.via
@@ -71,6 +74,8 @@ export function SourceRow({
       : last.via
         ? t`最近一次 ${when(last.at)} 没取到（当时用 ${last.via}）：${last.error}`
         : t`最近一次 ${when(last.at)} 没取到：${last.error}`
+  const from = last?.ok ? last.from : undefined
+  const lastText = from === undefined ? outcome : t`${outcome}，给数的是${from}`
   return (
     <div role="row" className="kc-src-row" {...attrs}>
       <span role="cell" className="kc-src-name">

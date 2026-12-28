@@ -1966,6 +1966,10 @@ msgstr "{of} 涨停的题材"
 msgid "execution.position.bookJoin"
 msgstr "{one}；{two}"
 
+#: src/shell/connections/SourceRow.tsx
+msgid "{outcome}，给数的是{from}"
+msgstr "{outcome}，给数的是{from}"
+
 #. placeholder {0}: list.join('、')
 #: src/shell/connections/sources-transfer-texts.ts
 msgid "{owner}：{0}"
@@ -16496,6 +16500,11 @@ msgstr "推算"
 msgid "推荐"
 msgstr "推荐"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.pushLost"
+msgstr "推送断开"
+
 #: src/shell/settings/settings-pages.ts
 msgid "推送渠道"
 msgstr "推送渠道"
@@ -18642,6 +18651,10 @@ msgstr "本机服务不收（{0}{1}）"
 msgid "本机服务不认这个界面（服务重启过？）"
 msgstr "本机服务不认这个界面（服务重启过？）"
 
+#: src/shell/connections/AshareRoutingPane.tsx
+msgid "本机服务不认这个访问口令"
+msgstr "本机服务不认这个访问口令"
+
 #: src/connections/connect/connection-view.ts
 msgid "本机服务停了，界面会自动重连。一直连不上，请重启 KATANA。"
 msgstr "本机服务停了，界面会自动重连。一直连不上，请重启 KATANA。"
@@ -18737,6 +18750,10 @@ msgstr "本机服务没存到 09:25 的最终竞价，开盘价不知道，不�
 #: src/shell/settings/backup-texts.ts
 msgid "本机服务没接受（{code}）"
 msgstr "本机服务没接受（{code}）"
+
+#: src/shell/connections/AshareRoutingPane.tsx
+msgid "本机服务没有 A 股数据源接口"
+msgstr "本机服务没有 A 股数据源接口"
 
 #: src/connections/service/service-link.ts
 #: src/shell/settings/ReplaySettingsPage.tsx

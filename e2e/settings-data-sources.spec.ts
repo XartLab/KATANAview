@@ -87,3 +87,32 @@ test('财务报表选模拟行情：品种详情的财务来自它，那一行�
   // 取的是选定的模拟行情：假上游的财务接口一次也没被问过（选定的取不到时报原因、不回退，由 routing.test.ts 证明）。
   expect(upstream.requests.filter((path) => path.includes('emf10'))).toEqual([])
 })
+
+test('读不到能力路由：保留旧表时写失败原因和重试；接口不在时写明，不一直写「正在读」', async ({ page }) => {
+  const { lane } = await start()
+  let broken = 0
+  await page.route('**/ashare/routing', (route) =>
+    broken === 0
+      ? route.continue()
+      : route.fulfill({ status: broken, headers: { 'Access-Control-Allow-Origin': '*' }, body: '{}' }),
+  )
+  const table = await openSettings(page, lane)
+  const section = page.getByRole('region', { name: 'A 股数据源' })
+  await expect(table).toBeVisible()
+
+  broken = 500
+  await section.getByRole('button', { name: '刷新', exact: true }).click()
+  await expect(section.getByRole('alert')).toContainText('本机服务回了 500')
+  await expect(table).toBeVisible()
+  broken = 0
+  await section.getByRole('button', { name: '重试' }).click()
+  await expect(section.getByRole('alert')).toHaveCount(0)
+
+  broken = 404
+  await section.getByRole('button', { name: '刷新', exact: true }).click()
+  await expect(section.getByRole('alert')).toContainText('本机服务没有 A 股数据源接口')
+  await expect(section).not.toContainText('正在读')
+  broken = 0
+  await section.getByRole('button', { name: '重试' }).click()
+  await expect(table).toBeVisible()
+})

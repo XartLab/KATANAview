@@ -79,14 +79,16 @@ export function AshareRoutingPane({
         setRows(result.value)
         setLoadError(null)
       }
-      // unavailable：服务没有这一族接口，这一节就不显示；别的失败留着上次的表。
-      else if (result.error === 'unavailable') setRows(null)
-      else setLoadError(result.message)
+      // unavailable：服务没有这一族接口，表清掉（连接窗里整节不显示）；别的失败留着上次的表。原因都记下，读完了不再写「正在读」。
+      else if (result.error === 'unavailable') {
+        setRows(null)
+        setLoadError(t`本机服务没有 A 股数据源接口`)
+      } else setLoadError(result.error === 'unauthorized' ? t`本机服务不认这个访问口令` : result.message)
     })
     return () => {
       live = false
     }
-  }, [up, info, given, source, round])
+  }, [up, info, given, source, round, t])
 
   const client = clientFor(given, source)
   const head = (
@@ -100,27 +102,30 @@ export function AshareRoutingPane({
       )}
     </header>
   )
+  // 读不到：原因加重试。有旧表时写在表上面，没表时（只在设置里）顶替整节。
+  const failed =
+    loadError === null ? null : (
+      <SourceNote
+        text={t`没读到 A 股数据源：${loadError}`}
+        tone="error"
+        action={
+          <Button size="sm" onClick={() => setRound((n) => n + 1)} disabled={loading}>
+            {t`重试`}
+          </Button>
+        }
+      />
+    )
   if (!up || !info || rows === null || !client) {
     if (!standalone) return null
     const note = !up
-      ? { text: t`本机服务没连上：连上以后才能看和改 A 股数据源。` }
+      ? t`本机服务没连上：连上以后才能看和改 A 股数据源。`
       : !info
-        ? { text: t`本机服务没有装配 A 股数据源（开发入口设了 KATANA_ASHARE=off 时就是这样）。` }
-        : loadError !== null
-          ? {
-              text: t`没读到 A 股数据源：${loadError}`,
-              tone: 'error' as const,
-              action: (
-                <Button size="sm" onClick={() => setRound((n) => n + 1)} disabled={loading}>
-                  {t`重试`}
-                </Button>
-              ),
-            }
-          : { text: t`正在读 A 股数据源…` }
+        ? t`本机服务没有装配 A 股数据源（开发入口设了 KATANA_ASHARE=off 时就是这样）。`
+        : null
     return (
       <section className="kc-src-section" aria-label={t`A 股数据源`}>
         {head}
-        <SourceNote {...note} />
+        {note !== null ? <SourceNote text={note} /> : (failed ?? <SourceNote text={t`正在读 A 股数据源…`} />)}
       </section>
     )
   }
@@ -128,8 +133,10 @@ export function AshareRoutingPane({
   const choose = async (row: RouteRow, next: string) => {
     setError(null)
     const result: RoutingResult<RouteRow[]> = await client.select(row.id, next)
-    if (result.ok) setRows(result.value)
-    else setError(result.message || t`没改成`)
+    if (result.ok) {
+      setRows(result.value)
+      setLoadError(null)
+    } else setError(result.message || t`没改成`)
   }
 
   return (
@@ -138,6 +145,7 @@ export function AshareRoutingPane({
       <p className="k-help">
         {t`A 股的每一种数据可以单独指给自己的数据源，默认都用内置的「A 股公开数据」。选定的数据源取不到时会写明原因，不会换成别的来源；改完以后重新打开图表才生效。「最近一次」是本机服务这次启动以来的。`}
       </p>
+      {failed}
       {error !== null && (
         <p className="k-help kc-custom-token is-error" role="alert">
           {error}
