@@ -28,16 +28,18 @@ export function hasSymbolBlock(widget: PanelInstance, mine: readonly MyTool[] = 
 }
 
 /**
- * 画布上每个联动组的主面板（panels/kit/link-main.ts）。只看看得见的格子（最大化、窄屏时只有一格）里当前页签的面板，按格子放进来的先后。
+ * 画布上每个联动组的主面板（panels/kit/link-main.ts）。只看看得见的格子里当前页签的面板，按格子放进来的先后。
+ * 看得见跟画布一个口径：最大化、窄屏时只有 visiblePaneId 那一格；否则是 hiddenPanes（交易台收起的左右栏）之外的全部（#2365 审查）。
  * mine 是个人偏好里的「我的工具」（分析面板用「我的工具」时，看它的定义绑没绑品种）。
  */
 export function linkMainOf(
   panes: readonly WorkspacePane[],
   visiblePaneId: string | null,
+  hiddenPanes: readonly string[],
   mine: readonly MyTool[] = [],
 ): LinkMain {
   const shown = panes
-    .filter((pane) => visiblePaneId === null || pane.id === visiblePaneId)
+    .filter((pane) => (visiblePaneId === null ? !hiddenPanes.includes(pane.id) : pane.id === visiblePaneId))
     .flatMap((pane) => pane.widgets[pane.activeWidgetIndex] ?? [])
   return linkMainWidgets(shown, (widget) => hasSymbolBlock(widget, mine))
 }

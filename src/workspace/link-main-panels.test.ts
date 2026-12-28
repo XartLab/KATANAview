@@ -27,19 +27,30 @@ describe('画布上的联动主面板（#2357）', () => {
   ]
 
   it('默认交易布局：只有图表是主面板，市场深度与品种详情只留色点', () => {
-    const main = linkMainOf(panes, null)
+    const main = linkMainOf(panes, null, [])
     expect(main.get('A')).toBe('chart')
     expect(hasSymbolBlock(widget('dom', 'dom', 'A'))).toBe(true)
     expect(hasSymbolBlock(widget('details', 'symbolDetails', 'A'))).toBe(false)
   })
 
   it('图表被别的格子最大化挡住时，看得见的那一格自己画品种框', () => {
-    expect(linkMainOf(panes, 'p4').get('A')).toBe('dom')
+    expect(linkMainOf(panes, 'p4', []).get('A')).toBe('dom')
+  })
+
+  it('收起左栏时藏起来的格子不占品种框，展开后交还（#2365 审查）', () => {
+    // 四格交易收起左栏：订单簿那一格藏起来，看得见的只剩品种详情（只有组工具）与下单。
+    const desk = [
+      pane('p0', [widget('book', 'orderBook', 'A')]),
+      pane('p1', [widget('details', 'symbolDetails', 'A')]),
+      pane('p2', [widget('ticket', 'orderTicket', 'A')]),
+    ]
+    expect(linkMainOf(desk, null, []).get('A')).toBe('book')
+    expect(linkMainOf(desk, null, ['p0']).get('A')).toBe('ticket')
   })
 
   it('图表在没选中的页签里：当前页签里的面板顶上', () => {
     const hidden = [pane('p1', [widget('dom', 'dom', 'A'), widget('chart', 'chart', 'A')], 0)]
-    expect(linkMainOf(hidden, null).get('A')).toBe('dom')
+    expect(linkMainOf(hidden, null, []).get('A')).toBe('dom')
   })
 
   it('全市场分析面板（工具没绑品种，不画品种框）排在市场深度前面：主面板是市场深度，不是分析面板', () => {
@@ -50,7 +61,7 @@ describe('画布上的联动主面板（#2357）', () => {
       pane('p2', [widget('dom', 'dom', 'A')]),
     ]
     expect(hasSymbolBlock(market[0].widgets[0])).toBe(false)
-    expect(linkMainOf(market, null).get('A')).toBe('dom')
+    expect(linkMainOf(market, null, []).get('A')).toBe('dom')
   })
 
   it('分析工具绑了品种（returns-volatility 用 /symbol）照常可以是主面板', () => {
@@ -59,7 +70,7 @@ describe('画布上的联动主面板（#2357）', () => {
       pane('p2', [widget('dom', 'dom', 'A')]),
     ]
     expect(hasSymbolBlock(bound[0].widgets[0])).toBe(true)
-    expect(linkMainOf(bound, null).get('A')).toBe('vol')
+    expect(linkMainOf(bound, null, []).get('A')).toBe('vol')
   })
 
   it('「我的工具」按个人偏好里的定义看绑没绑品种', () => {

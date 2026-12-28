@@ -214,7 +214,7 @@ test('header-32: 格子的标题栏 32 高，内容区紧接在它下面（跟�
 test('head-rows: 页签加工具一行放得下就同一行，放不下才把工具落到第二行；再挤，页签收进「…N」，当前页签始终可见（#2357）', async ({
   page,
 }) => {
-  await defaultTabs(page)
+  const { order } = await defaultTabs(page)
   const pane = panes(page).filter({ has: page.getByRole('tab', { name: '市场深度' }) })
   const tools = pane.getByRole('toolbar', { name: '面板工具条' })
   const tablist = pane.getByRole('tablist', { name: '格子内的面板' })
@@ -224,13 +224,16 @@ test('head-rows: 页签加工具一行放得下就同一行，放不下才把工
 
   // 1600 宽时右下格放不下：工具条在页签下面那一行，四个页签的全名都看得见。
   await expect.poll(async () => (await tops()).tools - (await tops()).tabs).toBeGreaterThan(20)
-  await expect(labelsOf(page)).toHaveText(['市场深度', '仓位', '订单', '账户'])
+  await expect(labelsOf(page)).toHaveText(order)
   // 加宽到放得下：同一行，工具条在页签右边。
   await page.setViewportSize({ width: 2300, height: 900 })
   await expect.poll(async () => Math.abs((await tops()).tools - (await tops()).tabs)).toBeLessThan(4)
   await expect
     .poll(async () => (await boxOf(tools)).x - ((await boxOf(tablist)).x + (await boxOf(tablist)).width))
     .toBeGreaterThanOrEqual(0)
+  // 同一行不收页签：末项要完整地在页签条里，不能被裁在滚动区外。
+  await expect(labelsOf(page)).toHaveText(order)
+  await expect.poll(() => tablist.evaluate((list) => list.scrollWidth - list.clientWidth)).toBeLessThanOrEqual(0)
   // 回到窄的：又是两行。
   await page.setViewportSize({ width: 1600, height: 900 })
   await expect.poll(async () => (await tops()).tools - (await tops()).tabs).toBeGreaterThan(20)
@@ -246,13 +249,28 @@ test('head-rows: 页签加工具一行放得下就同一行，放不下才把工
   await expect(more).toBeVisible()
   const folded = Number((await more.getAttribute('aria-label'))!.match(/\d+/)![0])
   await expect(more).toHaveText(`…${folded}`)
-  await expect(tabsOf(page)).toHaveCount(4 - folded)
+  await expect(tabsOf(page)).toHaveCount(order.length - folded)
   // 条上的页签都带全部页签里的位置与总数。
   await expect(tabsOf(page).first()).toHaveAttribute('aria-setsize', '4')
   await more.click()
-  await page.getByRole('menuitem').last().click()
-  await expect(pane.getByRole('tab', { selected: true })).toBeVisible()
-  await expect(pane.getByRole('tab', { selected: true })).toHaveAttribute('aria-setsize', '4')
+  const hiddenItem = page.getByRole('menuitem').last()
+  const picked = (await hiddenItem.textContent())!
+  await hiddenItem.click()
+  // 选中后「市场深度」可能反过来被收起，这一格改按「…N」按钮认。
+  const selected = panes(page)
+    .filter({ has: page.getByRole('button', { name: /^更多页签（\d+）$/ }) })
+    .getByRole('tab', { selected: true })
+  await expect(selected).toHaveAttribute('aria-label', picked)
+  await expect(selected).toHaveAttribute('aria-setsize', '4')
+
+  // 交易模板右上格（订单簿、交易、自选）与工具条同一行时，末项也完整在页签条里（#2365 审查：交易台曾另限页签条的宽）。
+  await page.setViewportSize({ width: 2300, height: 900 })
+  await page.getByRole('button', { name: '新建', exact: true }).click()
+  await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
+  await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: '交易', exact: true }).click()
+  const market = page.getByRole('main').getByRole('tablist', { name: '格子内的面板' }).filter({ hasText: '订单簿' })
+  await expect(market.getByRole('tab')).toHaveCount(3)
+  await expect.poll(() => market.evaluate((list) => list.scrollWidth - list.clientWidth)).toBeLessThanOrEqual(0)
 })
 
 test('head-rows-toolless: 没有工具条的格子（选中 tools 为空的面板）页签放不下也收进「…N」，当前页签始终可见（#2357 审查）', async ({
