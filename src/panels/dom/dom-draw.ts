@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { snapY, textOrigin } from '../kit/paint/display'
 import { layoutColumns, type LaidColumn } from '../kit/table/column-layout'
-import { blend, legibleInk, opposite, parseColor, type Rgb } from '../kit/paint/legible-ink'
+import { blend, legibleInk, opposite, parseColor, type Rgb } from '../../styles/legible-ink'
 import type { Context2D } from '../kit/paint/paint-protocol'
 import { BOOK_RAMPS } from '../kit/market/book-defaults'
 import type { DomSignalRow } from './dom-signals'

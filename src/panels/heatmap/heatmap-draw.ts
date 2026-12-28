@@ -326,7 +326,7 @@ export function drawTicks3d(g: Context2D, input: Ticks3dInput): void {
     const [left, top, w, h] = label.box
     g.fillStyle = label.fill!
     g.fillRect(snap(left), snap(top), snap(left + w) - snap(left), snap(top + h) - snap(top))
-    g.fillStyle = colors.labelText
+    g.fillStyle = colors.chipInk[label.fill!] ?? colors.labelText
     g.fillText(label.text, label.x, label.y)
   }
 }
@@ -482,7 +482,17 @@ export function drawOverlay(g: Context2D, input: OverlayInput): void {
   }
   const spread = spreadLabels(chips.map((chip) => chip.y))
   chips.forEach((chip, index) =>
-    axisLabel(g, chip.text, plotWidth, width, spread[index], chip.fill, colors.labelText, snap, chip.name),
+    axisLabel(
+      g,
+      chip.text,
+      plotWidth,
+      width,
+      spread[index],
+      chip.fill,
+      colors.chipInk[chip.fill] ?? colors.labelText,
+      snap,
+      chip.name,
+    ),
   )
 
   // 时间轴。
@@ -695,7 +705,7 @@ function drawCrosshair(
     width,
     yOf(Math.round(level)),
     colors.crosshair,
-    colors.axis,
+    colors.crosshairInk,
     snap,
   )
   const time = window.left + (x / plotWidth) * (window.right - window.left)
@@ -705,7 +715,7 @@ function drawCrosshair(
   const left = snap(Math.min(Math.max(0, x - labelWidth / 2), plotWidth - labelWidth))
   g.fillStyle = colors.crosshair
   g.fillRect(left, snap(plotHeight + 1), snap(labelWidth), snap(TIME_AXIS_HEIGHT - 1))
-  g.fillStyle = colors.axis
+  g.fillStyle = colors.crosshairInk
   g.textAlign = 'center'
   g.fillText(text, left + labelWidth / 2, plotHeight + TIME_AXIS_HEIGHT / 2)
 }

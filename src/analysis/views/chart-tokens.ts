@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { labelInk } from '../../styles/legible-ink'
 import type { ChartColors } from '@katanaview/chart'
 
 // 分析组件里的图表包小图（#2661 的日 K 与分时）读主题色：跟图表面板（panels/chart/LiveChart.tsx 的 chartOptions）同一套 token，
@@ -38,7 +39,12 @@ export function readChartTokens(element: Element): ChartTokens {
     up: css('--pnl-up', '#5bd36b'),
     down: css('--pnl-down', '#ff5a5a'),
     crosshairLabel: css('--bg-400', '#26231e'),
-    crosshairLabelText: css('--ink-100', '#ede6d6'),
+    crosshairLabelText: labelInk(
+      element,
+      css('--ink-100', '#ede6d6'),
+      css('--bg-100', '#141311'),
+      css('--bg-400', '#26231e'),
+    ),
     selection: alpha(css('--ink-100', '#ede6d6'), 0.12),
     average: css('--signal-amber', '#ffc03a'),
     series: [1, 2, 3, 4, 5, 6].map((n) => css(`--series-${n}`, accent)),

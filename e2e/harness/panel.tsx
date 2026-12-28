@@ -14,6 +14,8 @@ import { EMPTY_PERMISSIONS, type Level, type Resource } from '../../src/connecti
 import { createExecutionClient, type ExecutionClient } from '../../src/execution/client'
 import { appFidelity, appSpecFor } from '../../src/execution/replay-hints'
 import { createSimFeed } from '@katanaview/market/sim'
+import { drawOverlay } from '../../src/panels/heatmap/heatmap-draw'
+import { chartThemeColors } from '../../src/panels/kit/table/chart-theme'
 import { createConsoleController } from '../../src/workspace/store'
 import {
   drawingSyncOf,
@@ -1315,6 +1317,11 @@ export type PanelHarness = {
   ): { background: string; grid: string; axis: string; muted: string; sent: unknown }
   /** 开发用：让画图 Worker 抛一个没人接的错（打开时要 paintWorker: true）。 */
   crashPaintWorker(message: string): void
+  /** 热力图十字线两块标签里画出的字的像素数，和日志小图轴标签的底色、字色。 */
+  probeLabelInk(
+    tokens: Record<string, string>,
+    mode: 'light' | 'dark',
+  ): { price: number; time: number; chart: { background: string; text: string } }
   /** 全局显示时区（界面上在菜单 › 设置 › 时区）：测「改了时区所有面板的时间一起变」用。 */
   setDisplayZone: (zone: string) => void
   /** 界面语言（界面上在设置 › 外观里）：测「切语言后图上的文字当场变」用；应用里是 followLanguage 做的。 */
@@ -1430,6 +1437,50 @@ const harness: PanelHarness = {
       axis: colors.axis,
       muted: colors.muted,
       sent,
+    }
+  },
+  probeLabelInk(tokens, mode) {
+    setPackPalettes([{ key: 'probe', name: 'probe', pack: 'probe', mode, tokens }])
+    applyAppearance(document.documentElement, { ...DEFAULT_APPEARANCE, palette: 'probe' }, false)
+    const canvas = document.createElement('canvas')
+    canvas.width = 400
+    canvas.height = 240
+    const g = canvas.getContext('2d', { willReadFrequently: true })!
+    // 价格标签在右边轴上、时间标签在下面轴上；十字线落在 (150, 100)。
+    drawOverlay(g, {
+      width: 400,
+      height: 240,
+      plotWidth: 320,
+      plotHeight: 220,
+      window: { left: 0, right: 3_600_000, bottom: 0, top: 220 },
+      levelPrice: 1,
+      decimals: 2,
+      colors: readColors(document.body),
+      font: '11px monospace',
+      ratio: 1,
+      now: null,
+      labels: null,
+      depth: null,
+      volume: null,
+      volumeMode: 'split',
+      volumeByDelta: false,
+      lastPrice: null,
+      cvd: null,
+      crosshair: { x: 150, y: 100 },
+    })
+    // 跟标签底色差得明显的像素数：字画出来了才有。
+    const inked = (x: number, y: number, w: number, h: number) => {
+      const { data } = g.getImageData(x, y, w, h)
+      let count = 0
+      for (let i = 0; i < data.length; i += 4)
+        if (Math.max(...[0, 1, 2].map((c) => Math.abs(data[i + c]! - data[c]!))) > 60) count += 1
+      return count
+    }
+    const chart = chartThemeColors(document.body)
+    return {
+      price: inked(322, 94, 70, 12),
+      time: inked(132, 223, 36, 14),
+      chart: { background: chart.crosshairLabel!, text: chart.crosshairLabelText! },
     }
   },
   // 开发用（#748）：让画图 Worker 抛一个没人接的错（paintWorker: true 时才有 Worker）。

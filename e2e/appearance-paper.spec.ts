@@ -210,7 +210,10 @@ test('浅色主题 Paper：设置里切过去整个应用变浅，看板格子�
   const settings = page.getByRole('dialog', { name: '设置' })
   await settings.getByRole('navigation', { name: '设置页' }).getByRole('button', { name: '菜单' }).click()
   const preview = settings.locator('.kc-menu-preview')
-  await expect.poll(async () => (await lowContrastText(preview)).checked).toBeGreaterThan(0)
+  // 这里没有固定的面板：标题、空态字、标记的「K」「/」四段都要量到（某一段看不见时就少一段）。
+  await expect(preview.locator('.kc-menu-preview-label')).toBeVisible()
+  await expect(preview.locator('.kc-menu-preview-empty')).toHaveText('没有固定的面板')
+  await expect.poll(async () => (await lowContrastText(preview)).checked).toBe(4)
   await expect.poll(async () => (await lowContrastText(preview)).bad).toEqual([])
   await settings.getByRole('button', { name: '完成' }).click()
 

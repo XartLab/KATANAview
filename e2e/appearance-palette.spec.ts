@@ -31,3 +31,18 @@ test('半透明的面色：热力图价格轴底原样留着透明度，铺给 G
   expect(dark.axis).toBe('rgba(255, 255, 255, 0.1)')
   expect(dark.background).toMatch(/^#[0-9a-f]{6}$/)
 })
+
+test('字压在另一种底色上：热力图十字线的价格与时间画得出来，日志小图的轴标签跟自己的底色分得开', async ({ page }) => {
+  await openPanel(page, { kind: 'inbox', symbol: null, width: 400, height: 300, time: EVENING })
+  const probe = (tokens: Record<string, string>, mode: 'light' | 'dark') =>
+    page.evaluate(([value, scheme]) => window.panelHarness.probeLabelInk(value, scheme), [tokens, mode] as const)
+  const clear = await probe({ 'kc-surface': 'transparent', 'ink-200': '#eeeeee' }, 'dark')
+  expect(clear.price, '价格').toBeGreaterThan(20)
+  expect(clear.time, '时间').toBeGreaterThan(20)
+  const same = await probe(
+    { 'kc-surface': '#ffffff', 'kc-chart-label': '#757575', 'ink-100': 'rgba(0, 0, 0, 0.54)', 'ink-300': '#666666' },
+    'light',
+  )
+  // #757575 上纯白 4.61:1、纯黑 4.56:1，取更清楚的白。
+  expect(same.chart).toEqual({ background: '#757575', text: 'rgb(255, 255, 255)' })
+})
