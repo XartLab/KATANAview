@@ -112,6 +112,7 @@ describe('A 股的内置工具', () => {
       'cn-board-strength',
       'cn-formula-screen',
       'cn-financials',
+      'cn-technical-rating',
       'cn-limit-desk',
       'cn-turnover-forecast',
       'cn-key-news',

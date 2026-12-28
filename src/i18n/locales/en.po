@@ -433,6 +433,12 @@ msgstr "{0} / {1} up"
 msgid "{0} / {1} 条"
 msgstr "{0} / {1} items"
 
+#. placeholder {0}: used.length
+#. placeholder {1}: rows.length
+#: src/analysis/adapters/RatingBreakdown.tsx
+msgid "{0} / {1} 项参与"
+msgstr "{0} / {1} counted"
+
 #. placeholder {0}: pct(row.changePercent)
 #. placeholder {1}: pct(row.limitPercent, false)
 #. placeholder {2}: fixed(part.raw ?? 0)
@@ -1044,6 +1050,12 @@ msgstr "{0}: {1} more"
 #: src/connections/connect/connection-state.ts
 msgid "{0}：连不上 OKX 的行情。检查网络，被限制访问的网络要走代理；通了以后点「测试」重试，不用重新填任何东西。"
 msgstr "{0}: cannot reach OKX market data. Check your network (a network that blocks OKX needs a proxy); once it is back, click \"Test\" to retry. Nothing needs to be re-entered."
+
+#. placeholder {0}: rule[item.rule]
+#. placeholder {1}: item.need
+#: src/analysis/adapters/RatingBreakdown.tsx
+msgid "{0}。数据不够：要 {1} 根 K 线"
+msgstr "{0}. Not enough data: needs {1} bars"
 
 #. placeholder {0}: textOf(link.message)
 #: src/connections/connect/connection-view.ts
@@ -1874,6 +1886,10 @@ msgstr "in {minutes} min"
 msgid "{month} 月"
 msgstr "{month}"
 
+#: src/analysis/adapters/RatingBreakdown.tsx
+msgid "{missing} 项数据不够"
+msgstr "{missing} lack data"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "{n} 个国家"
 msgstr "{n} countries"
@@ -1932,6 +1948,10 @@ msgstr "Fills: {n}"
 #: packages/market/src/frames.ts
 msgid "market.frame.label.S"
 msgstr "{n, plural, one {# second} other {# seconds}}"
+
+#: src/analysis/adapters/RatingDial.tsx
+msgid "{n} 项参与"
+msgstr "{n} counted"
 
 #. placeholder {0}: span.min
 #. placeholder {1}: span.max
@@ -3325,6 +3345,12 @@ msgstr "Long when %K crosses up through %D below 20, short when it crosses down 
 msgid "← → 换交易日，↑ ↓ 换股并联动，Esc 收起"
 msgstr "← → change trading day, ↑ ↓ change stock and link it, Esc collapse"
 
+#. placeholder {0}: LEVELS.stoch.low
+#. placeholder {1}: LEVELS.stoch.high
+#: src/analysis/adapters/RatingBreakdown.tsx
+msgid "%K、%D 都低于 {0} 且 %K 在 %D 上偏多，都高于 {1} 且 %K 在 %D 下偏空；读数是 %K"
+msgstr "Bullish when %K and %D are both below {0} and %K is above %D; bearish when both are above {1} and %K is below %D. Reading is %K"
+
 #: src/shell/settings/PackDetail.tsx
 msgid "← 返回列表"
 msgstr "← Back to list"
@@ -3357,6 +3383,12 @@ msgstr ""
 #: src/analysis/fin-brief/markdown.ts
 msgid "> 草稿：还没有接受。"
 msgstr ""
+
+#. placeholder {0}: LEVELS.adx
+#. placeholder {1}: LEVELS.adx
+#: src/analysis/adapters/RatingBreakdown.tsx
+msgid "+DI 在 −DI 上、ADX 高于 {0} 且在升偏多，+DI 在 −DI 下、ADX 高于 {1} 且在降偏空"
+msgstr "Bullish when +DI is above −DI and ADX is above {0} and rising; bearish when +DI is below −DI and ADX is above {1} and falling"
 
 #: src/analysis/adapters/AuctionDeskView.tsx
 msgid ">3%"
@@ -3413,6 +3445,7 @@ msgstr "Available after the 09:30 open, then at the last price"
 msgid "1 分钟放量比"
 msgstr "1-min volume ratio"
 
+#: src/analysis/rating-tool.ts
 #: src/analysis/tools.ts
 #: src/connections/agent/alice-sim.ts
 msgid "1 小时"
@@ -5067,6 +5100,9 @@ msgstr "KATANA built-in analysis tool · US, Hong Kong, Asia-Pacific, overseas f
 msgid "panel.analysis-tool.cn-index-intraday.reference"
 msgstr "Built-in KATANA analysis tool · the linked symbol's intraday chart on the trading day (modelled on tick-stock-panel's index page; data from Tencent intraday)"
 
+msgid "panel.analysis-tool.cn-technical-rating.reference"
+msgstr "KATANA built-in analysis tool · 26 technical indicators on the linked symbol combined into one score, expandable to each item (TradingView Technical Ratings method, computed from the symbol's bars)"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.return-histogram.reference"
@@ -5295,6 +5331,10 @@ msgstr "MACD Strategy"
 #: src/analysis/formula-texts.ts
 msgid "MACD 金叉"
 msgstr "MACD golden cross"
+
+#: src/analysis/adapters/RatingBreakdown.tsx
+msgid "MACD 线在信号线上偏多，在信号线下偏空"
+msgstr "Bullish when the MACD line is above the signal line, bearish when below"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/account-meta.ts
@@ -6347,6 +6387,10 @@ msgstr "Shanghai Stock Exchange"
 msgid "上交所 · 公司公告"
 msgstr "SSE · Company announcements"
 
+#: src/analysis/adapters/RatingBreakdown.tsx
+msgid "上升趋势里空头力量为负且回升偏多，下降趋势里多头力量为正且回落偏空；读数是多空力量之和，{trend}"
+msgstr "Bullish in an uptrend when Bear Power is negative and rising; bearish in a downtrend when Bull Power is positive and falling. Reading is Bull + Bear Power; {trend}"
+
 #: src/analysis/adapters/RecapHeadView.tsx
 msgid "上午"
 msgstr "Morning"
@@ -6509,6 +6553,10 @@ msgstr "The upstream failed on its side (5xx): usually temporary, check again in
 msgid "上穿"
 msgstr "Crosses above"
 
+#: src/analysis/adapters/RatingBreakdown.tsx
+msgid "上穿 0，或在 0 上方连着两根后拐头向上偏多；下穿 0，或在 0 下方连着两根后拐头向下偏空"
+msgstr "Bullish on a cross above 0, or when it turns up after two bars above 0; bearish on a cross below 0, or when it turns down after two bars below 0"
+
 #: src/analysis/adapters/DailyDigestView.tsx
 #: src/analysis/ashare-tools.ts
 msgid "上证"
@@ -6663,6 +6711,12 @@ msgstr "Download and start the KATANA local service and this page connects on it
 #: src/shell/menus/quick-search-model.ts
 msgid "下边"
 msgstr "Below"
+
+#. placeholder {0}: LEVELS.stoch.low
+#. placeholder {1}: LEVELS.stoch.high
+#: src/analysis/adapters/RatingBreakdown.tsx
+msgid "下降趋势里 K、D 都低于 {0} 且 K 在 D 上偏多，上升趋势里都高于 {1} 且 K 在 D 下偏空；{trend}"
+msgstr "Bullish in a downtrend when K and D are below {0} and K is above D; bearish in an uptrend when both are above {1} and K is below D; {trend}"
 
 #: src/analysis/adapters/AuctionBreakdown.tsx
 msgid "不中"
@@ -7128,6 +7182,7 @@ msgid "market.venue.cgb.name"
 msgstr "Ministry of Finance of China"
 
 #: src/analysis/adapters/FearGreedBoardView.tsx
+#: src/analysis/adapters/RatingBreakdown.tsx
 #: src/analysis/adapters/RatingDial.tsx
 msgid "中性"
 msgstr "Neutral"
@@ -7302,6 +7357,7 @@ msgstr "Not buyable"
 #: src/analysis/adapters/RatingDial.tsx
 #: src/analysis/adapters/StockChipsCell.tsx
 #: src/analysis/ashare-tools.ts
+
 #: src/shell/agents/PendingQueueDialog.tsx
 #: src/shell/trade-review/TradeReview.tsx
 #: src/workspace/proposals.ts
@@ -8296,6 +8352,16 @@ msgstr "Below"
 msgid "低位首板"
 msgstr "First limit-up from a low"
 
+#. placeholder {0}: LEVELS.cci.low
+#. placeholder {0}: LEVELS.rsi.low
+#. placeholder {0}: LEVELS.williamsR.low
+#. placeholder {1}: LEVELS.cci.high
+#. placeholder {1}: LEVELS.rsi.high
+#. placeholder {1}: LEVELS.williamsR.high
+#: src/analysis/adapters/RatingBreakdown.tsx
+msgid "低于 {0} 且回升偏多，高于 {1} 且回落偏空，其余中性"
+msgstr "Bullish below {0} and rising, bearish above {1} and falling, otherwise neutral"
+
 #: src/analysis/ashare-tools.ts
 msgid "低开 5 日线"
 msgstr "Open below 5-day MA"
@@ -8508,6 +8574,11 @@ msgstr "Bonds"
 msgid "假封"
 msgstr "Fake"
 
+#: src/analysis/adapters/RatingBreakdown.tsx
+#: src/analysis/adapters/RatingDial.tsx
+msgid "偏多"
+msgstr "Bullish"
+
 #: src/shell/settings/backup-texts.ts
 #: src/workspace/backup/backup-entries.ts
 msgid "偏好"
@@ -8527,6 +8598,11 @@ msgstr "Firm"
 #: src/analysis/abnormal-edge-tool.ts
 msgid "偏离值 = 个股涨跌幅 − 基准指数涨跌幅。触发涨跌按指数不动估，空着是够不着或数据没到。没算换手率和「10 日内多次异动」；回看 90 个交易日，判不了的每种原因最多列 20 只。"
 msgstr "Deviation = the stock's move minus its benchmark index's. The trigger move assumes a flat index; blank means out of reach or data not in yet. Turnover and repeated-fluctuation-in-10-days conditions are not computed. Looks back 90 trading days; unjudged rows show at most 20 per reason."
+
+#: src/analysis/adapters/RatingBreakdown.tsx
+#: src/analysis/adapters/RatingDial.tsx
+msgid "偏空"
+msgstr "Bearish"
 
 #: src/shell/trade-review/TradeReview.tsx
 msgid "做多"
@@ -8669,6 +8745,10 @@ msgstr "First see what data is needed, then decide which tool to call."
 #: src/workspace/store.ts
 msgid "先联动：给这个面板和图表选同一个联动组（左上角的圆点）"
 msgstr "Link first: give this panel and the chart the same link group (the dot at the top left)"
+
+#: src/analysis/adapters/RatingBreakdown.tsx
+msgid "先行 A 在先行 B 上、基准线在先行 A 上、转换线在基准线上、价格在转换线上偏多，四条全反过来偏空，其余中性；读数是基准线"
+msgstr "Bullish when Span A is above Span B, the Base Line above Span A, the Conversion Line above the Base Line and price above the Conversion Line; bearish when all four are reversed, otherwise neutral. Reading is the Base Line"
 
 #: src/connections/service/engine.ts
 msgid "先解开顶栏的交易锁"
@@ -9103,10 +9183,6 @@ msgstr "{0} stocks"
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "共 {n} 份"
 msgstr "{n} documents"
-
-#: src/analysis/adapters/RatingDial.tsx
-msgid "共 {n} 项"
-msgstr "{n} in total"
 
 #. placeholder {0}: coverage.scanned.toLocaleString('en-US')
 #: src/analysis/adapters/ReminderListView.tsx
@@ -10370,7 +10446,11 @@ msgstr "Cannot tell whether it hit limit up yesterday"
 msgid "判不了的原因"
 msgstr "Why not judged"
 
+#: src/analysis/adapters/RatingBreakdown.tsx
 #: src/analysis/adapters/RatingDial.tsx
+msgid "判定"
+msgstr ""
+
 #: src/shell/alerts/WatchFields.tsx
 msgid "判断"
 msgstr "Verdict"
@@ -10979,6 +11059,7 @@ msgstr "Ask {0}"
 #: src/analysis/adapters/RatingDial.tsx
 #: src/analysis/adapters/StockChipsCell.tsx
 #: src/analysis/ashare-tools.ts
+
 #: src/shell/agents/PendingQueueDialog.tsx
 #: src/shell/trade-review/TradeReview.tsx
 #: src/workspace/proposals.ts
@@ -12323,6 +12404,7 @@ msgid "周日"
 msgstr "Sun"
 
 #: src/analysis/adapters/RatingDial.tsx
+#: src/analysis/rating-tool.ts
 #: src/analysis/tools.ts
 #: src/shell/workspace/DockSync.tsx
 msgid "周期"
@@ -12331,6 +12413,10 @@ msgstr "Interval"
 #: src/analysis/tools.ts
 msgid "周期不合法，或根数不在 {MIN_COUNT} 到 {MAX_COUNT}"
 msgstr "Invalid interval, or count is not between {MIN_COUNT} and {MAX_COUNT}"
+
+#: src/analysis/rating-tool.ts
+msgid "周线"
+msgstr "Weekly"
 
 #: src/analysis/adapters/AuctionBreakdown.tsx
 msgid "命中"
@@ -13033,6 +13119,11 @@ msgstr "Avg"
 msgid "均涨幅"
 msgstr "Avg change"
 
+#: src/analysis/adapters/RatingBreakdown.tsx
+#: src/analysis/rating-tool.ts
+msgid "均线"
+msgstr "Moving averages"
+
 #: src/analysis/script/strategy-labels.ts
 msgid "均线交叉"
 msgstr "Moving average crossover"
@@ -13040,6 +13131,10 @@ msgstr "Moving average crossover"
 #: src/analysis/script/strategy-labels.ts
 msgid "均线交叉（策略）"
 msgstr "Moving average cross (strategy)"
+
+#: src/analysis/adapters/RatingBreakdown.tsx
+msgid "均线在价格之下偏多，在价格之上偏空，相等中性"
+msgstr "Bullish when the average is below price, bearish when above, neutral when equal"
 
 #: src/analysis/adapters/AuctionScoreView.tsx
 msgid "基准 {prev} 收盘"
@@ -15826,6 +15921,14 @@ msgstr "Strong"
 msgid "强信号 ≥"
 msgstr "Strong ≥"
 
+#: src/analysis/adapters/RatingDial.tsx
+msgid "强偏多"
+msgstr "Strong bullish"
+
+#: src/analysis/adapters/RatingDial.tsx
+msgid "强偏空"
+msgstr "Strong bearish"
+
 #: src/analysis/ashare-tools.ts
 #: src/analysis/cycle-tools.ts
 #: src/analysis/market-trend-tools.ts
@@ -15872,14 +15975,6 @@ msgstr "Strength quadrants"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.watchlist-scatter.title"
 msgstr "Strength quadrants"
-
-#: src/analysis/adapters/RatingDial.tsx
-msgid "强烈买入"
-msgstr "Strong buy"
-
-#: src/analysis/adapters/RatingDial.tsx
-msgid "强烈卖出"
-msgstr "Strong sell"
 
 #: src/analysis/adapters/AuctionBreakdown.tsx
 msgid "归一"
@@ -16880,7 +16975,18 @@ msgid "找本机服务时出错"
 msgstr "Error while looking for the local service"
 
 #: src/analysis/adapters/RatingDial.tsx
+msgid "技术指标的机械读数，不是买卖建议。"
+msgstr "A mechanical reading of technical indicators, not advice to buy or sell."
+
+#: src/analysis/adapters/RatingDial.tsx
+#: src/analysis/ashare-tools.ts
+#: src/analysis/rating-tool.ts
 msgid "技术评级"
+msgstr "Technical rating"
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.analysis-tool.cn-technical-rating.title"
 msgstr "Technical rating"
 
 #: src/shell/connections/SourcesImport.tsx
@@ -17172,6 +17278,7 @@ msgid "指数缺数据"
 msgstr "Index data missing"
 
 #: src/analysis/adapters/CloseCompareView.tsx
+#: src/analysis/adapters/RatingBreakdown.tsx
 #: src/analysis/adapters/RatingDial.tsx
 msgid "指标"
 msgstr "Indicators"
@@ -18361,6 +18468,10 @@ msgstr "Data"
 msgid "panel.dataStatus.title"
 msgstr "Data"
 
+#: src/analysis/adapters/RatingBreakdown.tsx
+msgid "数据不够"
+msgstr "Not enough data"
+
 #: src/analysis/adapters/AuctionScoreView.tsx
 msgid "数据不足"
 msgstr "Insufficient data"
@@ -19007,6 +19118,7 @@ msgstr "Date"
 msgid "execution.risk.limit.dailyProfit.name"
 msgstr "Daily profit cap"
 
+#: src/analysis/rating-tool.ts
 #: src/analysis/tools.ts
 #: src/connections/agent/alice-sim.ts
 msgid "日线"
@@ -21785,6 +21897,10 @@ msgstr "EPS estimate"
 #: src/analysis/adapters/TurnoverForecastView.tsx
 msgid "比上一交易日"
 msgstr "vs previous day"
+
+#: src/analysis/adapters/RatingBreakdown.tsx
+msgid "比上一根高偏多，比上一根低偏空"
+msgstr "Bullish when higher than the previous bar, bearish when lower"
 
 #: src/analysis/adapters/EmotionCurvesView.tsx
 msgid "比例"
@@ -25632,6 +25748,10 @@ msgstr "Too many components (more than {MAX_COMPONENTS})"
 msgid "组内同步"
 msgstr "Group sync"
 
+#: src/analysis/adapters/RatingBreakdown.tsx
+msgid "组内平均分，−1 到 +1"
+msgstr "Group average, −1 to +1"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.group.portfolio.title"
@@ -25734,6 +25854,7 @@ msgid "维度"
 msgstr "Dimension"
 
 #: src/analysis/adapters/BoardRotationView.tsx
+#: src/analysis/rating-tool.ts
 msgid "综合"
 msgstr "Score"
 
@@ -26095,6 +26216,10 @@ msgstr "Link to this row"
 #: src/analysis/web-page.ts
 msgid "联动品种 {code} 不是沪深北的 A 股，网址里的交易所前缀换不了"
 msgstr "Linked instrument {code} is not an SSE/SZSE/BSE A-share; cannot substitute exchange prefix in URL"
+
+#: src/analysis/ashare-tools.ts
+msgid "联动品种 26 项技术指标的机械读数合成一个分数（TradingView 口径），可展开到每一项；不是买卖建议"
+msgstr "26 technical indicators on the linked symbol combined into one score (TradingView method), expandable to each item; not trading advice"
 
 #: src/analysis/tools.ts
 msgid "联动品种最近若干根 K 线的收盘价算出每根收益，分 30 格数个数；百分位是比最近收盘一根小的收益占其余的多少；还没收盘的那根不算。根数在面板设置里，周期在上面选。"
@@ -26817,6 +26942,11 @@ msgstr "Failed to load"
 msgid "装进数据目录的扩展。"
 msgstr "An extension installed into the data directory."
 
+#. placeholder {0}: item.need
+#: src/analysis/adapters/RatingBreakdown.tsx
+msgid "要 {0} 根"
+msgstr "Needs {0}"
+
 #: src/shell/connections/SourcesImport.tsx
 msgid "要 token（文件里不带）"
 msgstr "Needs a token (not in the file)"
@@ -27511,6 +27641,7 @@ msgid "读取你的自选列表"
 msgstr "Read your watchlist"
 
 #: src/analysis/adapters/MinuteReplayView.tsx
+#: src/analysis/adapters/RatingBreakdown.tsx
 #: src/analysis/adapters/RatingDial.tsx
 msgid "读数"
 msgstr "Reading"
@@ -27582,6 +27713,7 @@ msgstr "Debt ratio"
 #: src/analysis/adapters/AuctionBreakdown.tsx
 #: src/analysis/adapters/BoardStrengthView.tsx
 #: src/analysis/adapters/FearGreedBoardView.tsx
+#: src/analysis/adapters/RatingBreakdown.tsx
 msgid "贡献"
 msgstr "Contribution"
 
@@ -28021,6 +28153,10 @@ msgstr "Exceeds daily limit-up budget of {cap} CNY: {used} CNY already used toda
 #: src/analysis/script/strategy-labels.ts
 msgid "趋势"
 msgstr "Trend"
+
+#: src/analysis/adapters/RatingBreakdown.tsx
+msgid "趋势按收盘价在 SMA {TREND_LENGTH} 之上或之下算"
+msgstr "trend is the close above or below SMA {TREND_LENGTH}"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -31273,6 +31409,11 @@ msgstr "Requires Alpaca API keys (free or paper account works). Defaults to IEX 
 msgid "震荡"
 msgstr "Range-bound"
 
+#: src/analysis/adapters/RatingBreakdown.tsx
+#: src/analysis/rating-tool.ts
+msgid "震荡指标"
+msgstr "Oscillators"
+
 #: src/shell/settings/VoiceSettings.tsx
 msgid "静音时语音播报也不念；在顶栏的喇叭上取消静音。"
 msgstr "While muted, voice announcements are silent too; unmute with the speaker in the top bar."
@@ -31815,6 +31956,12 @@ msgstr "Above"
 #: src/analysis/market-trend-tools.ts
 msgid "高低比"
 msgstr "High-low ratio"
+
+#. placeholder {0}: LEVELS.uo.high
+#. placeholder {1}: LEVELS.uo.low
+#: src/analysis/adapters/RatingBreakdown.tsx
+msgid "高于 {0} 偏多，低于 {1} 偏空，其余中性"
+msgstr "Bullish above {0}, bearish below {1}, otherwise neutral"
 
 #: src/analysis/ashare-tools.ts
 msgid "高台跳水"

@@ -96,6 +96,8 @@
 | Z65 | 恐贪指数 | 涨跌比、新高新低、成交、涨停跌停、波动合成，按历史校准 | 有 | 同 Z23：上涨比例、百日新高、成交额相对 20 日均额、涨停减跌停、封板率、连板高度、昨日涨停表现，按近 250 个交易日分位校准。剩下：数据里没有新低与指数逐日波动，这两项没进成分 | [#2679] | `packages/market/src/cn-fear-greed.ts` |
 | Z66 | 资金流向页 | 板块与个股的主力资金净流入 | 有 | 看板模板「资金流向」：`cn-fund-flow`、`cn-stock-flow`（个股只有排行头部约 100 只，「主力」口径是新浪的）。真实数据源未验证（见文首） | — | `src/analysis/board.ts` |
 | Z67 | 融资融券 | #1823 范围里有，来源写「whalesclaw 与复盘吧」，哪些是复盘吧的待核对 | 等后端 | 没有数据集 | [#2166] | #1823 范围列表（待核对） |
+| Z68 | 财经日历 | A 股部分 | 部分 | 内置扩展经济日历（`macro-calendar`，Nasdaq，重要度是我们自分的），不含 A 股事件 | [#2166] | #1823（待核对）；`docs/user/economic-calendar.md` |
+| Z69 | 综合技术评级 | 每个因子读数加可展开贡献 | 有 | 内置工具「技术评级」（`cn-technical-rating`，平台函数 `technicalRating` 由品种 K 线现算）：口径照 TradingView Technical Ratings（均线 15 项、震荡 11 项，每项 ±1 / 0，组内平均，综合 = 两组平均，界 ±0.1、±0.5），三个仪表加可展开到每一项的明细（读数、判定、贡献、悬停看规则），数据不够的项不计入平均；Ichimoku 比落在当根的云（位移 26）；趋势过滤取收盘对 SMA 50，待核对。复盘吧自己的因子与公式没读到，按 TradingView 口径定（#2665 替用户定） | [#2665] | #1823（待核对）；`docs/user/analysis-components.md#技术评级的口径` |
 | Z68 | 财经日历 | A 股部分 | 有 | 内置工具「A 股事件日历」（`cn-events`，`cn.events`，#2699；顺延、分档、去重在 Rust 数据层 `data-engine/src/ashare/events.rs`）：按上海交易日排的本周与下周，周视图（一列一个交易日、格里按类别计数与当天解禁市值、点格看明细）与列表视图（按日分组、类别药丸多选、点一行联动品种、自选置顶），三个读数（明日事件数、本周解禁市值、本周新股申购只数）。五类：限售解禁、新股、分红送转、业绩披露预约、停复牌，东方财富数据中心（非官方接口）。经济日历另是内置扩展 `macro-calendar`（Nasdaq）。没做：按月翻、任意日期区间、事件提醒 | [#2699] | #1823（待核对）；`docs/user/economic-calendar.md` |
 | Z69 | 综合技术评级 | 每个因子读数加可展开贡献 | 没有 | KatanaUI 有 `TechnicalRating` 件，应用里没有；合成公式待定（#1816 已并入 #158） | [#2168] | #1823（待核对） |
 | Z70 | 百日新高 | 全市场创百日新高的票 | 有 | 内置工具「百日新高」（`cn-new-high`，`cn.newHigh`）：收盘价不低于前 99 个交易日收盘最高价、且存档至少 100 天；按后复权口径比，除权不算新高；存档不够天数写原因。定义（收盘价、100 日）是我们定的，待跟复盘吧核对 | [#2167] | #1823（待核对） |
@@ -131,6 +133,7 @@
 [#2703]: https://github.com/XartLab/KATANAview/issues/2703
 [#2168]: https://github.com/XartLab/KATANAview/issues/2168
 [#2169]: https://github.com/XartLab/KATANAview/issues/2169
+[#2665]: https://github.com/XartLab/KATANAview/issues/2665
 [#2679]: https://github.com/XartLab/KATANAview/issues/2679
 
 ## 6. 2026-11-20 重读：站点改版后新增或变了的
