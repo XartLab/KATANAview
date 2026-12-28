@@ -151,7 +151,7 @@ afterEach(async () => {
 function setup(start: string, dataDir?: string) {
   const time = manualClock(at(start))
   const upstream = fakeUpstream(time.clock)
-  const store = createIntradayStore({ dataDir })
+  const store = createIntradayStore({ dataDir, now: time.clock.now })
   const source = withIntradaySeries(upstream.adapter, { store, live: time.clock }).open(time.clock)
   return { ...time, ...upstream, store, source }
 }
@@ -529,6 +529,71 @@ describe('存档读不出来（#2374 审查）', () => {
       await expect(store.put(THU, goodRow('11:01')), name).rejects.toBeInstanceOf(IntradayArchiveError)
       expect(await readFile(file, 'utf8'), name).toBe(text)
     }
+  })
+
+  // 这一行的时间合不合理（11:00 那一行，墙钟 11:05:00）：写和读用同一张表。
+  const NOW = '11:05:00'
+  it.each([
+    ['存下时刻早于那一分钟 1 毫秒', `${THU}T10:59:59.999`, NOW, false],
+    ['恰好等于那一分钟', `${THU}T11:00:00`, NOW, true],
+    ['恰好晚于现在一分钟', `${THU}T11:06:00`, NOW, true],
+    ['晚于现在一分钟多 1 毫秒', `${THU}T11:06:00.001`, NOW, false],
+    ['当天最后 1 毫秒', `${THU}T23:59:59.999`, '23:59:30', true],
+    ['过了零点、不在同一天', '2026-10-23T00:00:00', '23:59:30', false],
+    ['行的分钟比现在晚一分钟以上', `${THU}T11:00:00`, '10:58:59.999', false],
+    ['行的分钟恰好比现在晚一分钟', `${THU}T11:00:00`, '10:59:00', true],
+  ])('%s：写与读同一个结论', async (_name, stamp, clock, fine) => {
+    const file = await dir()
+    const entry = { row: goodRow('11:00').row, availableAt: at(stamp) }
+    const store = createIntradayStore({ dataDir: folder, now: () => at(`${THU}T${clock}`) })
+    if (fine) {
+      expect(await store.put(THU, entry)).toBe(true)
+      expect(await store.get(THU)).toEqual([entry])
+      return
+    }
+    await expect(store.put(THU, entry)).rejects.toThrow(/时间/)
+    await expect(readFile(file, 'utf8')).rejects.toThrow(/ENOENT/)
+    await writeFile(file, JSON.stringify({ rows: [entry] }))
+    await expect(store.get(THU)).rejects.toBeInstanceOf(IntradayArchiveError)
+  })
+
+  it('行情钟领先本机一分钟以上：这一分钟不存、写日志，旧行照样查得到，下一分钟照常存', async () => {
+    folder = await mkdtemp(join(tmpdir(), 'intraday-'))
+    const time = manualClock(at(`${THU}T09:59:05`))
+    const upstream = fakeUpstream(time.clock)
+    const logs: string[] = []
+    const source = withIntradaySeries(upstream.adapter, {
+      store: createIntradayStore({ dataDir: folder, now: time.clock.now }),
+      live: time.clock,
+      log: (message) => logs.push(message),
+    }).open(time.clock)
+    const clocks = async () => (await source.query!(CN_INTRADAY_SERIES.id, {}, signal)).rows.map((row) => row.clock)
+    await time.tick()
+    expect(await clocks()).toEqual(['09:59'])
+
+    // 快照快了三分钟，别的当日表取不到（不参与对分钟）。
+    upstream.state.snapshotAt = at(`${THU}T10:03:08`)
+    upstream.state.fail = new Set(['cn.sentiment', 'cn.prevLimitUp'])
+    time.set(at(`${THU}T10:00:05`))
+    await time.tick()
+    expect(await clocks()).toEqual(['09:59'])
+    expect(logs.join('\n')).toContain('比本机钟快')
+
+    upstream.state.snapshotAt = null
+    upstream.state.fail.clear()
+    time.set(at(`${THU}T10:01:05`))
+    await time.tick()
+    expect(await clocks()).toEqual(['09:59', '10:01'])
+  })
+
+  it('两个进程同时写同一分钟：只读方自己先存的那一行不被随后落盘、时刻更早的行换掉', async () => {
+    const file = await dir()
+    const reader = createIntradayStore({ dataDir: folder, writer: Promise.resolve(false) })
+    const own = goodRow('09:30')
+    await reader.put(THU, own)
+    const late = { row: { ...own.row, limitUp: 2 }, availableAt: own.availableAt - 1 }
+    await writeFile(file, JSON.stringify({ rows: [late] }))
+    expect(await reader.get(THU)).toEqual([own])
   })
 
   it('读不回来的行也写不进去', async () => {

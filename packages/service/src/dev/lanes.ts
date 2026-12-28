@@ -222,7 +222,7 @@ export function createLanes({
                       simAdapter({ barsOnly, fault, universe: fullMarket ? createAshareUniverse() : undefined }),
                       { store: createSeriesStore({}) },
                     ),
-                    { store: createIntradayStore({}), live: clock },
+                    { store: createIntradayStore({ now: () => clock.now() }), live: clock },
                   ),
                   overrides,
                 )

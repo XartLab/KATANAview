@@ -81,11 +81,13 @@ export type IntradayStore = {
 }
 
 /**
- * 存下时刻跟行对得上：不早于这一行的分钟（那一分钟还没到，不可能有数，回放会读到未来，0030），且是同一天。
- * 写盘与读档用同一条，读不回来的行写不进去。
+ * 一行的时间合不合理。写盘、读档、采样三处用同一条，写得进去的一定读得回来。
+ * - 存下时刻不早于这一行的分钟：那一分钟还没到，不可能有数，回放会读到未来（0030）；
+ * - 存下时刻跟这一行同一天；
+ * - 存下时刻（因而这一行的分钟）最多比现在晚一分钟：留给校时回拨与行情时间比本机钟快的那几秒。
  */
-const stampedRight = (entry: IntradayEntry, date: string): boolean =>
-  entry.availableAt >= Number(entry.row.time) && beijingDate(entry.availableAt) === date
+const timeFits = (time: number, availableAt: number, date: string, now: number): boolean =>
+  availableAt >= time && beijingDate(availableAt) === date && availableAt <= now + MINUTE
 
 /** 存档里的一行对不对：每一列都在、类型对（数可以是 null，missing 可以是 null），是这一天交易时段里的整分钟，date、clock 跟 time 对得上。 */
 const isEntry = (value: unknown, date: string): value is IntradayEntry => {
@@ -121,7 +123,7 @@ const unreadable = (date: string, cause: unknown) => new IntradayArchiveError(da
 export function createIntradayStore(options: {
   dataDir?: string
   writer?: Promise<boolean>
-  /** 墙钟（不写是 Date.now）：存档里存下时刻晚于现在的算坏档。回放钟更早，不能拿来比。 */
+  /** 采样用的那个钟（不写是 Date.now；测试车道传车道钟）：判一行的时间是不是晚于现在。回放钟更早，不能拿来比。 */
   now?: () => number
 }): IntradayStore {
   const now = options.now ?? Date.now
@@ -151,8 +153,7 @@ export function createIntradayStore(options: {
       if (!Array.isArray(list)) throw new Error('rows 不是数组')
       for (const entry of list) {
         if (!isEntry(entry, date)) throw new Error('有一行的内容不对')
-        // 留一分钟给校时回拨与行情时间比本机钟快的那几秒（采样存的是两者较大值）。
-        if (!stampedRight(entry, date) || entry.availableAt > now() + MINUTE) throw new Error('有一行的存下时刻不对')
+        if (!timeFits(Number(entry.row.time), entry.availableAt, date, now())) throw new Error('有一行的时间不对')
         const time = Number(entry.row.time)
         if (entries.has(time)) throw new Error(`同一分钟有两行：${clockText(time)}`)
         entries.set(time, entry)
@@ -163,17 +164,10 @@ export function createIntradayStore(options: {
     return entries
   }
   /**
-   * 磁盘上的加上自己内存里的；同一分钟两边都有取先存下的（availableAt 较早，跟单个实例「先存的留着」一致）。
-   * 取较早的，查询那边再按回放时刻过滤，结果同「先过滤再选」：后写进来的行抹不掉那一刻已经看得到的行（0030）。
+   * 磁盘上的加上自己内存里的；同一分钟两边都有取自己的。自己的行只在磁盘上还没有那一分钟时才存（put），所以它总是这个进程先看到的：
+   * 随后落盘的行（哪怕时刻更早：两个进程同时写）不换掉已经查到过的值（0030）。跟单个实例「先存的留着」一致。
    */
-  async function merged(date: string) {
-    const entries = await load(date)
-    for (const [time, entry] of own.get(date) ?? []) {
-      const stored = entries.get(time)
-      if (!stored || entry.availableAt <= stored.availableAt) entries.set(time, entry)
-    }
-    return entries
-  }
+  const merged = async (date: string) => new Map([...(await load(date)), ...(own.get(date) ?? [])])
   const sorted = (entries: Map<number, IntradayEntry>) =>
     [...entries.values()].toSorted((a, b) => Number(a.row.time) - Number(b.row.time))
 
@@ -184,7 +178,8 @@ export function createIntradayStore(options: {
     put(date, entry) {
       // 写盘排队：同一时刻只有一个在写，后写的带上先写的。
       const run = async () => {
-        if (!stampedRight(entry, date)) throw new Error(`存下时刻跟行对不上：${date}`)
+        if (!timeFits(Number(entry.row.time), entry.availableAt, date, now()))
+          throw new Error(`这一行的时间不合理，不写：${date} ${clockText(Number(entry.row.time))}`)
         const entries = await merged(date)
         const time = Number(entry.row.time)
         if (entries.has(time)) return false
@@ -358,6 +353,7 @@ const gaveUpText = (today: string, minute: number, retry: boolean, reason: strin
 const incompleteNote = (label: string, text: string) => `${label}不全：${text}`
 const staleNote = (label: string, asOf: number, minute: number) =>
   `${label}的行情时间 ${clockText(asOf)} 不在 ${clockText(minute)} 这一分钟（拿到的是上一轮缓存里的旧表）`
+const aheadReason = (asOf: number) => `全市场快照的行情时间 ${clockText(asOf)} 比本机钟快一分钟以上，不存`
 const noQuoteNote = (asOf: number) =>
   `全市场快照里没有一只票有报价（行情时间 ${clockText(asOf)} 是抓取时刻、不是行情时间），不存`
 /* oxlint-enable katana-i18n/no-cjk-literal */
@@ -453,6 +449,10 @@ export function withIntradaySeries(adapter: SourceAdapter, options: IntradaySeri
         // 腾讯成功返回了空结果：快照的 asOf 是抓取时刻（datasets.ts），不是行情时间。没有任何一只票有报价的，不存这一分钟。
         if (!snapshot.rows.some((row) => numberOf(row.changePercent) !== null || numberOf(row.last) !== null))
           return { stored: false, retry: !failed, reason: noQuoteNote(snapshot.asOf) }
+        // 行情钟比本机钟快出太多：存下去读档会拒掉。这一分钟不存；这张快照也不能留着等别的表（会一连几分钟不重取）。
+        const storedAt = clock.now()
+        if (!timeFits(Math.floor(snapshot.asOf / MINUTE) * MINUTE, Math.max(storedAt, snapshot.asOf), today, storedAt))
+          return { stored: false, retry: false, reason: aheadReason(snapshot.asOf) }
         // 四块数要是同一分钟的：这一行记在快照行情时间那一分钟，它不早于这一轮的分钟；别的表的行情时间要落在同一分钟（昨日炸板池是往日定了的，不比）。
         const time = Math.floor(snapshot.asOf / MINUTE) * MINUTE
         const tables: [string, DatasetTable | Gap][] = [
