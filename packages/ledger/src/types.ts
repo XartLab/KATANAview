@@ -387,8 +387,8 @@ export type Order = Meta & {
   activeFrom?: number
   /** 回放委托排队的号，越小越先：下单时给，改价换新号。回放暂停时几张单的时刻一样，同价谁先成交靠它。可选字段、不升格式版本。 */
   queue?: number
-  /** 回放、模拟盘的委托已经触发、还没成交完：接回来不用再等触发价。可选字段、不升格式版本。 */
-  triggered?: true
+  /** 条件单是否已触发、仍待成交。改条件后明确写 false，旧台账可能缺字段。 */
+  triggered?: boolean
   /**
    * 回放、模拟盘的限价单：true 是提交（或改价）时已经越过对手价、还没吃完，按市场价成交、收吃单费；false 是挂着；
    * 那一刻没有现在的价也是挂着。没有是还没挂出去（止损限价、随单腿等），旧单也没有。可选字段、不升格式版本。
@@ -418,6 +418,11 @@ export type Order = Meta & {
   batchId: string
   origin: Origin
 }
+
+export const isConditionalOrder = (order: Pick<Order, 'type' | 'triggerPxType' | 'exit'>): boolean =>
+  order.type === 'stop' ||
+  order.type === 'stop_limit' ||
+  (order.type === 'limit' && (order.triggerPxType === 'mark' || order.exit?.leg === 'takeProfit'))
 
 /**
  * 委托的一步过程：sent 发给场所；ack 场所确认收到（拿到交易所委托号）；amended 改了价或量；partial、filled、canceled、rejected、expired 是状态变化；

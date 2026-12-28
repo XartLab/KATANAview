@@ -136,6 +136,7 @@ async function setup({
   const view = () => live.gateway.margin.account(account)!
   return {
     account,
+    port,
     get gateway() {
       return live.gateway
     },
@@ -645,6 +646,134 @@ describe('触发后等成交量', () => {
     expect(env.forced()).toEqual([])
   })
 
+  it.each([0, 2])('旧台账的最新价止损已成交 %i 份，重启后只续撮已触发的单', async (filled) => {
+    const env = await setup()
+    long(env, { bBTC: '19' })
+    await env.flush()
+    // 直接写旧格式的委托与成交，不经过新版建单和触发逻辑。
+    const meta = { accountId: env.account, origin: 'adapter:gateway', rev: 0, deletedAt: null } as const
+    const row = { ...meta, instrument: refs.bBTC, batchId: 'old', side: 'sell' } as const
+    const stop: Order = {
+      ...row,
+      id: 'old-stop',
+      type: 'stop',
+      tif: 'GTC',
+      qty: '19',
+      price: null,
+      stopPrice: '990',
+      reduceOnly: true,
+      exit: { leg: 'stopLoss', protection: true },
+      state: filled ? 'partial' : 'working',
+      filledQty: String(filled),
+      avgPrice: filled ? '989' : null,
+      createdAt: env.now(),
+      endedAt: null,
+      exchangeOrderId: null,
+      comment: '',
+    }
+    env.wait(1)
+    const trades: Trade[] = filled
+      ? [
+          {
+            ...row,
+            id: 'old-fill',
+            orderId: stop.id,
+            kind: 'fill',
+            qty: String(filled),
+            price: '989',
+            time: env.now(),
+            seq: 2,
+            execId: null,
+            fees: [],
+            liquidity: 'taker',
+            positionSide: null,
+            effectHint: 'close',
+            note: '',
+            playbookId: null,
+            dedupeKey: null,
+          },
+        ]
+      : []
+    await env.port.commit({
+      orders: [stop],
+      trades,
+      batches: [
+        {
+          ...meta,
+          id: row.batchId,
+          time: env.now(),
+          state: 'applied',
+          actionType: 'order.add',
+          added: 1 + trades.length,
+          skipped: 0,
+          file: null,
+          ids: {
+            orders: [stop.id],
+            trades: trades.map((trade) => trade.id),
+            cashflows: [],
+            intents: [],
+            strategyVersions: [],
+            accountSnapshots: [],
+            reconcileRuns: [],
+          },
+        },
+      ],
+    })
+    await env.restart(0)
+    expect(env.held('bBTC')).toBe(String(19 - filled))
+    env.wait(SETTLE_MS)
+    env.trade('bBTC', 1000, 0, 17)
+    expect(env.held('bBTC')).toBe(filled ? '0' : '19')
+    const restored = env.orders().find((order) => order.id === stop.id)
+    if (filled) {
+      expect(restored).toMatchObject({ state: 'filled', filledQty: '19' })
+      expect(env.trades()).toContainEqual(expect.objectContaining({ orderId: stop.id, price: '1000', qty: '17' }))
+    } else expect(restored).toMatchObject({ state: 'working', triggered: false })
+  })
+
+  it('条件单每次落盘都明确写触发状态，包括改条件、撤单和重挂', async () => {
+    const env = await setup()
+    long(env, { bBTC: '19' })
+    const saved = async (id: string, triggered: boolean) => {
+      await env.flush()
+      const { records } = await env.port.dump()
+      expect(records.orders.find((order) => order.id === id)?.triggered).toBe(triggered)
+    }
+    const place = () => {
+      const result = env.gateway.place(
+        {
+          account: env.account,
+          instrument: refs.bBTC,
+          side: 'sell',
+          type: 'stop_limit',
+          price: '985',
+          stopPrice: '990',
+          qty: '10',
+          reduceOnly: true,
+        },
+        'ui',
+      )
+      if (!result.ok) throw new Error(JSON.stringify(result))
+      return result.id!
+    }
+    const id = place()
+    await saved(id, false)
+    for (const patch of [{ price: '984' }, { stopPrice: '991' }, { qty: '9' }]) {
+      env.wait(1)
+      env.trade('bBTC', 980)
+      await saved(id, true)
+      expect(env.gateway.amend(id, patch, 'ui').ok).toBe(true)
+      await saved(id, false)
+    }
+    expect(env.cancel(id).ok).toBe(true)
+    await saved(id, false)
+    await saved(place(), false)
+    const { env: takeEnv, id: takeId } = await triggeredTake()
+    expect(takeEnv.gateway.amend(takeId, { triggerPxType: 'last' }, 'ui').ok).toBe(true)
+    await takeEnv.flush()
+    expect((await takeEnv.port.dump()).records.orders.find((order) => order.id === takeId)?.triggered).toBe(false)
+  })
+
   it('止损部分成交后改量，重启后旧成交不算新触发', async () => {
     const env = await setup()
     long(env, { bBTC: '19' })
@@ -708,51 +837,114 @@ describe('触发后等成交量', () => {
   })
 
   it('200 组随机事件逐步重启与连续运行的仓位、委托和余额完全一致', async () => {
+    const coverage = { forced: 0, markStop: 0, repriced: 0 }
     for (let round = 1; round <= 200; round++) {
       let seed = 3260 + round
       const draw = (max: number) => (seed = (seed * 48271) % 2147483647) % max
-      const qty = String(10 + draw(10))
-      const take = String(1001 + draw(3))
-      const events: ((env: Env) => void)[] = [
-        (env) => expect(env.place('bBTC', 'buy', qty).ok).toBe(true),
-        (env) => env.trade('bBTC', 1000),
-        (env) =>
-          expect(
-            env.gateway.setProtection(env.account, refs.bBTC, { takeProfit: take, takeProfitTrigger: 'mark' }, 'ui').ok,
-          ).toBe(true),
-      ]
-      let last = 1000
-      for (let i = 0; i < 12; i++) {
-        const price = 1001 + draw(6)
-        const amount = draw(5)
-        const kind = draw(4)
-        if (kind === 0) {
-          // 多仓止盈必须高于最新成交价。两遍使用同一条合法的改单命令。
-          const next = String(Math.max(last + 1, price))
-          events.push((env) => {
-            const live = env.orders().find((item) => item.state === 'working' || item.state === 'partial')
-            if (live) expect(env.gateway.amend(live.id, { price: next }, 'ui')).toMatchObject({ ok: true })
-          })
-        } else if (kind === 1) events.push((env) => env.mark('bBTC', price + amount * 2))
-        else {
-          last = price + amount * 2
-          events.push((env) => env.trade('bBTC', price + amount * 2, 0, amount))
-        }
-      }
-      const run = async (restart: boolean) => {
-        const env = await setup()
-        for (const event of events) {
+      const scenario = round % 8
+      const liquidate = scenario < 2
+      const name = scenario === 1 ? 'oBTC' : 'bBTC'
+      const qty = liquidate ? 30 + draw(7) : 10 + draw(10)
+      const label = `第 ${round} 组`
+      const a = await setup({ tiers: liquidate })
+      const b = await setup({ tiers: liquidate })
+      const step = async (act: (env: Env) => void) => {
+        for (const env of [a, b]) {
           env.wait(SETTLE_MS)
-          event(env)
-          if (restart) await env.restart(0)
-          else await env.flush()
+          act(env)
         }
-        const result = { positions: env.positions(), orders: env.orders(), balance: env.cash() }
-        env.gateway.dispose()
-        return result
+        await a.flush()
+        await b.restart(0)
+        expect(b.positions(), label).toEqual(a.positions())
+        expect(b.trades(), label).toEqual(a.trades())
+        expect(b.orders(), label).toEqual(a.orders())
+        expect(b.cash(), label).toBe(a.cash())
       }
-      expect(await run(true), `第 ${round} 组`).toEqual(await run(false))
+      if (liquidate)
+        await step((env) => expect(env.gateway.setLeverage(env.account, refs[name], 40, 'ui').ok).toBe(true))
+      await step((env) => expect(env.place(name, 'buy', String(qty)).ok).toBe(true))
+      await step((env) => env.trade(name, 1000))
+      expect(a.held(name), label).toBe(String(qty))
+      if (liquidate) {
+        const low = 900 + draw(31)
+        await step((env) => {
+          // 两路先收到安全价，越线都发生在行情恢复之后。
+          send(env, name, 1000)
+          env.wait(1)
+          if (name === 'bBTC') env.mark(name, low)
+          else env.trade(name, low, 0, 0)
+        })
+        const mark = String(low)
+        if (name === 'oBTC') {
+          // 零量越线，再在安全价分两笔供量，不能靠再次越线补平。
+          expect(a.forced(), label).toEqual([])
+          const first = 1 + draw(qty - 1)
+          await step((env) => env.trade(name, 1000, 0, first))
+          expect(a.held(name), label).toBe(String(qty - first))
+          await step((env) => env.trade(name, 1000, 0, qty))
+          expect(a.forced(), label).toMatchObject([
+            { filledQty: String(first), liquidation: { source: 'last', mark } },
+            { filledQty: String(qty - first), liquidation: { source: 'last', mark } },
+          ])
+        } else
+          expect(a.forced(), label).toMatchObject([{ filledQty: String(qty), liquidation: { source: 'mark', mark } }])
+        expect(a.held(name), label).toBe('0')
+        coverage.forced++
+      } else if (scenario === 2) {
+        const stop = 980 + draw(11)
+        const low = stop - 1 - draw(8)
+        await step((env) => expect(env.stop(name, String(stop), 'mark').ok).toBe(true))
+        const id = a.orders().find((order) => order.type === 'stop')!.id
+        await step((env) => env.trade(name, low, 0, qty))
+        expect(
+          a.orders().find((o) => o.id === id),
+          label,
+        ).toMatchObject({ triggered: false, filledQty: '0' })
+        await step((env) => env.mark(name, low))
+        expect(
+          a.orders().find((o) => o.id === id),
+          label,
+        ).toMatchObject({ triggered: true, filledQty: '0' })
+        await step((env) => env.trade(name, 1000, 0, qty))
+        expect(
+          a.orders().find((o) => o.id === id),
+          label,
+        ).toMatchObject({ state: 'filled', filledQty: String(qty) })
+        expect(a.forced(), label).toEqual([])
+        coverage.markStop++
+      } else {
+        const take = { takeProfit: String(1001 + draw(3)), takeProfitTrigger: 'mark' } as const
+        await step((env) => expect(env.gateway.setProtection(env.account, refs.bBTC, take, 'ui').ok).toBe(true))
+        let last = 1000
+        let repriced = false
+        for (let i = 0; i < 12; i++) {
+          const price = 1001 + draw(6)
+          const amount = draw(5)
+          const kind = draw(4)
+          if (kind === 0) {
+            const live = a.orders().find((item) => item.state === 'working' || item.state === 'partial')
+            if (!live) continue
+            const next = String(Math.max(last + 1, price))
+            await step((env) => expect(env.gateway.amend(live.id, { price: next }, 'ui').ok).toBe(true))
+            if (live.triggered && live.price !== next) {
+              expect(
+                a.orders().find((o) => o.id === live.id),
+                label,
+              ).toMatchObject({ price: next, triggered: false })
+              repriced = true
+            }
+          } else if (kind === 1) await step((env) => env.mark(name, price + amount * 2))
+          else {
+            last = price + amount * 2
+            await step((env) => env.trade(name, last, 0, amount))
+          }
+        }
+        if (repriced) coverage.repriced++
+      }
+      a.gateway.dispose()
+      b.gateway.dispose()
     }
+    for (const [event, count] of Object.entries(coverage)) expect(count, event).toBeGreaterThanOrEqual(20)
   }, 60_000)
 })
 

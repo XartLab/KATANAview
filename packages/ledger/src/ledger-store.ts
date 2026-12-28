@@ -3,7 +3,7 @@ import { createStore } from '@tanstack/store'
 import { silentLogger, type Logger } from './logger.ts'
 import { parseBackup, serializeBackup } from './backup.ts'
 import { applyLedgerAction, type LedgerAction, type LedgerResult } from './actions.ts'
-import { applyChanges, dedupeIndexKey, isEffective, loadData, type LedgerData, emptyData } from './data.ts'
+import { applyChanges, applyLoaded, dedupeIndexKey, isEffective, loadData, type LedgerData, emptyData } from './data.ts'
 import { createDerivation } from './derive.ts'
 import { buildJournalRows, type JournalRow } from './journal.ts'
 import { createMemoryPort, type LedgerPort } from './port.ts'
@@ -263,7 +263,7 @@ export function createLedger(deps: LedgerDeps) {
   async function sync(): Promise<void> {
     if (!port) return
     const { changes } = await port.since(data.rev)
-    applyChanges(data, changes)
+    applyLoaded(data, changes)
     claimSpecs(changes)
     touch()
   }
@@ -499,7 +499,7 @@ export function createLedger(deps: LedgerDeps) {
     const parsed = parseBackup(text)
     if (!parsed.ok) return parsed
     const changes: Changes = parsed.records
-    applyChanges(data, changes)
+    applyLoaded(data, changes)
     claimSpecs(changes)
     touch()
     persist(changes)

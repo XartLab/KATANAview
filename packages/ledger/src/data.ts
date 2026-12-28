@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { isConditionalOrder } from './types.ts'
 import type {
   Account,
   Batch,
@@ -166,10 +167,17 @@ export function applyChanges(data: LedgerData, changes: Changes) {
   }
 }
 
+/** 旧版格式 4 没有触发标记。只有读到缺字段的条件单才从部分成交恢复，改单写的 false 必须保留。 */
+export function applyLoaded(data: LedgerData, changes: Changes) {
+  for (const order of changes.orders ?? []) {
+    if (order.triggered === undefined && isConditionalOrder(order)) order.triggered = order.state === 'partial'
+  }
+  applyChanges(data, changes)
+}
+
 export function loadData(records: LedgerRecords, rev: number): LedgerData {
   const data = emptyData()
-  // 批次先进：成交的分组戳不依赖顺序，这里只是统一入口
-  applyChanges(data, records)
+  applyLoaded(data, records)
   data.rev = Math.max(data.rev, rev)
   return data
 }

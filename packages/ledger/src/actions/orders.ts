@@ -4,6 +4,7 @@ import { isMessage } from '../message.ts'
 import { normalize, parseDec } from '../num.ts'
 import { at } from '../at.ts'
 import {
+  isConditionalOrder,
   TERMINAL_ORDER_STATES,
   TRIGGER_PX_TYPES,
   type Cashflow,
@@ -34,9 +35,10 @@ import { parseCashflow } from './cashflows.ts'
 
 /** 新挂、改条件和终态都不沿用旧触发。场所重复回报相同数量时保留触发。 */
 function resetTrigger(
-  next: Pick<Order, 'state' | 'qty' | 'price' | 'stopPrice' | 'triggerPxType' | 'triggered'>,
+  next: Pick<Order, 'type' | 'exit' | 'state' | 'qty' | 'price' | 'stopPrice' | 'triggerPxType' | 'triggered'>,
   previous?: Order,
 ) {
+  if (!isConditionalOrder(next) && previous?.triggered === undefined) return
   if (
     !previous ||
     TERMINAL_ORDER_STATES.includes(next.state) ||
@@ -45,7 +47,7 @@ function resetTrigger(
     next.stopPrice !== previous.stopPrice ||
     next.triggerPxType !== previous.triggerPxType
   )
-    delete next.triggered
+    next.triggered = false
 }
 
 export function addSimple<K extends 'orders' | 'cashflows'>(
