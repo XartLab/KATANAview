@@ -227,14 +227,15 @@ const strategyRun = (): WorkspaceSpec => ({
 })
 
 // 白板 dock-layout.ts 的 OpenMarket 布局（2026-12-23），品种由现有行情连接和联动组选取。
+// 右栏上盘口、下下单，下单时看得见报价（用户 2026-12-28：原来三个页签挤一栏「很不理想」）。
 const tradingDeskLayout = (): LayoutSpec =>
-  row(0.71, column(0.72, cell('chart'), account()), {
-    panels: [
-      { kind: 'orderBook', group: 'A' },
-      { kind: 'orderTicket', group: 'A', title: t`下单` },
-      { kind: 'watchlist', group: 'A' },
-    ],
-  })
+  row(
+    0.8,
+    column(0.72, cell('chart'), account()),
+    column(0.45, cell('orderBook', 'trades', 'watchlist'), {
+      panels: [{ kind: 'orderTicket', group: 'A', title: t`下单` }],
+    }),
+  )
 const wideDeskName = () => t`四格交易`
 
 // OpenMarket 期货页（2026-12-22 实测，#2983）：1108px 中盘口占 332px，左侧主图占 552/752。
@@ -316,7 +317,7 @@ export const WORKSPACE_TEMPLATES: readonly WorkspaceTemplate[] = [
     id: 'trading-desk',
     group: 'general',
     name: tradingName,
-    description: () => t`左上主图、左下账户，右侧切换订单簿、下单与自选`,
+    description: () => t`左上主图、左下账户，右上订单簿、逐笔交易与自选，右下下单`,
     spec: () => ({ name: tradingName(), layout: tradingDeskLayout() }),
   },
   {

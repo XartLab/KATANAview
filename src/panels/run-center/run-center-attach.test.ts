@@ -1,21 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { isLooseningBudget, sameBudget } from '@katanaview/market/wire/engine-budget'
 import { TEST_BACKTEST } from '@katanaview/market/wire/engine-launch-test-support'
 import { describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
 import {
   attachFieldError,
-  chosenBudget,
   initialDraft,
   launchRecord,
   researchPrefill,
-  budgetDraftOf,
   engineInstrumentFor,
   instanceActions,
   instanceNameOf,
   paramLabel,
   barCountParams,
-  parseBudgetDraft,
+  parseCapDraft,
   barHint,
   enumLabel,
   quoteCurrencyOf,
@@ -24,7 +21,7 @@ import {
   suggestInstanceName,
 } from './run-center-model'
 
-// 挂策略的表单逻辑（k-atana attach.py）：图表品种换成引擎的品种、实例名的建议、可不填的额度、删除只给停了的实例。
+// 挂策略的表单逻辑（k-atana attach.py）：图表品种换成引擎的品种、实例名的建议、回撤线、删除只给停了的实例。
 // 点击路径（挂上两个、停一个、重启引擎后恢复、删掉）在真浏览器里验过，截图在 PR。
 
 void activateLocale('zh-CN')
@@ -62,25 +59,12 @@ describe('实例名', () => {
   })
 })
 
-describe('额度只剩回撤线', () => {
-  it('回撤线必填；改高是放宽，改低是收紧', () => {
-    expect(parseBudgetDraft(budgetDraftOf(null)).ok).toBe(false)
-    expect(parseBudgetDraft({ drawdownStop: '50' })).toEqual({ ok: true, budget: { drawdownStop: '50' } })
-    expect(isLooseningBudget({ drawdownStop: '50' }, { drawdownStop: '60' })).toBe(true)
-    expect(isLooseningBudget({ drawdownStop: '60' }, { drawdownStop: '50' })).toBe(false)
-    expect(sameBudget({ drawdownStop: '50' }, { drawdownStop: '50.0' })).toBe(true)
-  })
-})
-
 describe('启动时的回撤线', () => {
-  it('空着不让启动；填数或选「不设」才行', () => {
-    expect(chosenBudget({ drawdownStop: ' ' }, false)).toEqual({
-      ok: false,
-      errors: { drawdownStop: '填一个金额，或选「不设」' },
-    })
-    expect(chosenBudget({ drawdownStop: '0' }, false).ok).toBe(false)
-    expect(chosenBudget({ drawdownStop: '100' }, false)).toEqual({ ok: true, budget: { drawdownStop: '100' } })
-    expect(chosenBudget({ drawdownStop: '100' }, true)).toEqual({ ok: true, budget: null })
+  const draft = { maxNotional: '500', maxPositionNotional: '2000', drawdownStop: ' ' }
+  it('跟限额一起按引擎的字段走：可以不设；填了要大于 0', () => {
+    expect(parseCapDraft(draft)).toEqual({ ok: true, values: { maxNotional: '500', maxPositionNotional: '2000' } })
+    expect(parseCapDraft({ ...draft, drawdownStop: '100' })).toMatchObject({ values: { drawdownStop: '100' } })
+    expect(parseCapDraft({ ...draft, drawdownStop: '0' }).ok).toBe(false)
   })
 })
 
@@ -140,6 +124,7 @@ describe('研究移交必须和模拟执行端的目录逐项核对', () => {
     symbol: 'BTCUSDT-PERP.OKX',
     params: { bar: '1-MINUTE-LAST-INTERNAL' },
     backtest: TEST_BACKTEST,
+    backtestRead: () => () => {},
   }
   it('确认编号、版本、品种、参数后只给出表单初值', () => {
     expect(researchPrefill(catalog, draft, 'sandbox')).toMatchObject({

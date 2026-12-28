@@ -137,6 +137,7 @@
     max-width: 16em;
     overflow: hidden;
     text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .kc-jr-page {
     padding-bottom: 0;

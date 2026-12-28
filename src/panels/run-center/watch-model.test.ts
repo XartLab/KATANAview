@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { EngineBudgetState } from '@katanaview/market/wire/engine-budget'
-import type { EngineInstance, EngineSnapshot } from '@katanaview/market/wire/engine'
+import type { EngineInstance, EngineInstanceRecord, EngineSnapshot } from '@katanaview/market/wire/engine'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
 import { symbolRef } from '../kit/engine-symbol'
 import { instanceRows } from './run-center-model'
 import { instanceAlerts } from './instance-alerts'
-import { drawdownLines, heldBack, keepOrder, rejectPoint, stopGapText, usedPct, watchRows } from './watch-model'
+import { drawdownText, heldBack, keepOrder, rejectPoint, stopGapText, usedPct, watchRows } from './watch-model'
 
 beforeAll(() => activateLocale('zh-CN'))
 
@@ -34,16 +33,18 @@ const snap = (instances: EngineInstance[], strategies: unknown[] = []) =>
     orders: [],
     instruments: [],
   }) as unknown as EngineSnapshot
-const budget = (stop: string | null, drawdown: string | null): EngineBudgetState => ({
-  budget: stop ? { drawdownStop: stop } : null,
-  pending: null,
-  drawdown,
-  riskPaused: null,
-  unpriced: [],
+const line = (stop: string | null, used: string | null, tripped = false): EngineInstance['drawdown'] =>
+  stop === null
+    ? null
+    : { stop, currency: 'USDT', peakPnl: '0', pnl: used === null ? null : `-${used}`, tripped, reason: null }
+/** 给快照里点名的实例换上回撤线。 */
+const withLines = (snapshot: EngineSnapshot, lines: Record<string, EngineInstance['drawdown']>): EngineSnapshot => ({
+  ...snapshot,
+  instances: snapshot.instances.map((item) => (item.id in lines ? { ...item, drawdown: lines[item.id]! } : item)),
 })
 const feeds = (id: string, ok: boolean) => ({ strategyId: id, dataFeeds: [{ waitingFor: 'BTC 1m', ok }] })
-const order = (snapshot: EngineSnapshot, budgets: Record<string, EngineBudgetState> = {}) =>
-  watchRows(instanceRows(snapshot), snapshot, budgets, NOW).map((row) => row.row.instance.id)
+const order = (snapshot: EngineSnapshot, records: Record<string, EngineInstanceRecord> = {}) =>
+  watchRows(instanceRows(snapshot), snapshot, records, NOW).map((row) => row.row.instance.id)
 
 const held = (strategyId: string, priceTs: number | null) => ({
   instrumentId: 'BTC-USDT-SWAP.OKX',
@@ -68,16 +69,15 @@ describe('盯着：要人处理的排最前', () => {
       ],
       [feeds('silent', false), feeds('ok', true)],
     )
-    const budgets = {
-      near: budget('100', '85'),
-      ok: budget('100', '10'),
-      paused: { ...budget('100', '120'), riskPaused: { at: 1, drawdown: '120', line: '100' } },
+    const lines = {
+      near: line('100', '85'),
+      ok: line('100', '10'),
+      paused: line('100', '120', true),
     }
-    expect(order(snapshot, budgets)).toEqual(['error', 'silent', 'unknown', 'paused', 'near', 'ok'])
+    expect(order(withLines(snapshot, lines))).toEqual(['error', 'silent', 'unknown', 'paused', 'near', 'ok'])
   })
 
-  const LOOSE: EngineBudgetState = {
-    ...budget(null, null),
+  const LOOSE: EngineInstanceRecord = {
     limitsMissing: [{ field: 'maxNotional', required: '500', actual: null }],
   }
   it('限额没落实又没停下的排最前；停住了的不往前排', () => {
@@ -97,18 +97,59 @@ describe('盯着：要人处理的排最前', () => {
     expect(instanceAlerts(held!, snapshot, LOOSE, NOW)[0]?.text).toBe('限额没落实，已暂停')
   })
 
+  it('没挂保护止损：行上写引擎给的原因，不再并排写面板自己看出来的那句', () => {
+    const snapshot = {
+      ...snap([instance('a', { noStop: [{ instrumentId: 'BTC-USDT-SWAP.OKX', reason: '原因甲', byDesign: false }] })]),
+      positions: [held('a', NOW)],
+    } as unknown as EngineSnapshot
+    const [item] = watchRows(instanceRows(snapshot), snapshot, {}, NOW)
+    const alerts = instanceAlerts(item!, snapshot, undefined, NOW)
+    expect(alerts.filter((alert) => /stop/.test(alert.key)).map((alert) => alert.full)).toEqual([
+      'BTC-USDT-SWAP.OKX：没挂场上保护止损，原因甲',
+    ])
+  })
+
+  it('引擎只列了一个品种时，另一个持仓按订单看出来的提醒还在', () => {
+    const snapshot = {
+      ...snap([instance('a', { noStop: [{ instrumentId: 'BTC-USDT-SWAP.OKX', reason: '原因甲', byDesign: false }] })]),
+      positions: [held('a', NOW), { ...held('a', NOW), instrumentId: 'ETH-USDT-SWAP.OKX' }],
+    } as unknown as EngineSnapshot
+    const [item] = watchRows(instanceRows(snapshot), snapshot, {}, NOW)
+    const keys = instanceAlerts(item!, snapshot, undefined, NOW).map((alert) => alert.key)
+    expect(keys).toEqual(expect.arrayContaining(['no-stop:BTC-USDT-SWAP.OKX', 'stop']))
+  })
+
+  it('本来就不设的止损只是知会，排在要处理的后面，也不再另报策略没有止损', () => {
+    const noStop = [{ instrumentId: 'BTC-USDT-SWAP.OKX', reason: '原因甲', byDesign: true }]
+    const snapshot = {
+      ...snap(
+        [instance('a', { note: '说明', noStop })],
+        [{ strategyId: 'a', placesStop: false, errors: [], dataFeeds: [] }],
+      ),
+      positions: [held('a', NOW)],
+    } as unknown as EngineSnapshot
+    const [item] = watchRows(instanceRows(snapshot), snapshot, {}, NOW)
+    expect(instanceAlerts(item!, snapshot, undefined, NOW).map((alert) => alert.key)).toEqual([
+      'note',
+      'no-stop-design:BTC-USDT-SWAP.OKX',
+    ])
+  })
+
   it('余量算不准的排在正常的前面；停掉的不算', () => {
     const snapshot = snap([instance('ok'), instance('off', { state: 'stopped' }), instance('blind')])
-    const budgets = { ok: budget('100', '50'), blind: budget('100', null), off: budget('100', null) }
-    expect(order(snapshot, budgets)).toEqual(['blind', 'ok', 'off'])
+    const lines = { ok: line('100', '50'), blind: line('100', null), off: line('100', null) }
+    expect(order(withLines(snapshot, lines))).toEqual(['blind', 'ok', 'off'])
   })
 
   it('余量算不准的不进快到线：价格旧了的 99 排在新鲜的 85 后面、正常的前面', () => {
     const position = held('a', NOW - 100_000)
-    const snapshot = { ...snap([instance('ok'), instance('a'), instance('b')]), positions: [position] } as never
-    const budgets = { a: budget('100', '99'), b: budget('100', '85'), ok: budget('100', '10') }
-    expect(order(snapshot, budgets)).toEqual(['b', 'a', 'ok'])
-    expect(watchRows(instanceRows(snapshot), snapshot, budgets, NOW).map((row) => row.watch)).toEqual([
+    const base = {
+      ...snap([instance('ok'), instance('a'), instance('b')]),
+      positions: [position],
+    } as unknown as EngineSnapshot
+    const snapshot = withLines(base, { a: line('100', '99'), b: line('100', '85'), ok: line('100', '10') })
+    expect(order(snapshot)).toEqual(['b', 'a', 'ok'])
+    expect(watchRows(instanceRows(snapshot), snapshot, {}, NOW).map((row) => row.watch)).toEqual([
       'near',
       'blind',
       'ok',
@@ -137,14 +178,17 @@ describe('盯着：要人处理的排最前', () => {
 
   it('同类按离停手线的远近排；没设线的排在有线的后面', () => {
     const snapshot = snap([instance('none'), instance('far'), instance('close')])
-    const budgets = { far: budget('100', '10'), close: budget('100', '50') }
-    expect(order(snapshot, budgets)).toEqual(['close', 'far', 'none'])
+    expect(order(withLines(snapshot, { far: line('100', '10'), close: line('100', '50') }))).toEqual([
+      'close',
+      'far',
+      'none',
+    ])
   })
 
   it('排序稳定：距离在同一小格里抖动，行不换位；不同类不受影响', () => {
     const instances = [instance('a'), instance('b')]
-    const first = order(snap(instances), { a: budget('100', '20.1'), b: budget('100', '20.4') })
-    const second = order(snap(instances), { a: budget('100', '20.4'), b: budget('100', '20.1') })
+    const first = order(withLines(snap(instances), { a: line('100', '20.1'), b: line('100', '20.4') }))
+    const second = order(withLines(snap(instances), { a: line('100', '20.4'), b: line('100', '20.1') }))
     expect(first).toEqual(['a', 'b'])
     expect(second).toEqual(first)
   })
@@ -158,67 +202,39 @@ describe('盯着：要人处理的排最前', () => {
 })
 
 describe('离停手还差多少', () => {
-  const gap = (patch: Partial<EngineInstance>, state?: EngineBudgetState) => {
-    const snapshot = snap([instance('x', patch)])
-    return stopGapText(watchRows(instanceRows(snapshot), snapshot, state ? { x: state } : {}, NOW)[0]!.ruler, 'USDT')
-  }
-  it('写还差多少钱、已用掉多少', () => {
-    expect(gap({}, budget('200', '50'))).toBe('离停手还差 150 USDT，已用 25%')
-  })
-  it('没设回撤线就这么写', () => {
-    expect(
-      gap({ drawdown: { stop: null, currency: null, peakPnl: null, pnl: null, tripped: false, reason: null } }),
-    ).toBe('没设回撤线')
-  })
-  const engineLine = (stop: string, pnl: string | null, tripped = false) => ({
-    drawdown: { stop, currency: 'USDT', peakPnl: '0', pnl, tripped, reason: null },
-  })
-  it('已碰线写清停成了什么样：引擎的线只许减仓，本机服务的线暂停；还在跑的不说成停了', () => {
-    const hit = { ...budget('100', '120'), riskPaused: { at: 1, drawdown: '120', line: '100' } }
-    expect(gap({ state: 'paused' }, hit)).toBe('已碰回撤线，已暂停')
-    expect(gap({}, budget('100', '120'))).toBe('已碰回撤线，还没停下，仍可能下单')
-    expect(gap(engineLine('100', '-120', true))).toBe('已碰回撤线，只许减仓')
-  })
-  it('两条线都有：行上只写先碰到的那条，细节里各写各的', () => {
-    const patch = engineLine('500', '-120')
-    expect(gap(patch, budget('200', '20'))).toBe('离停手还差 180 USDT，已用 10%')
-    expect(gap(patch, budget('900', '20'))).toBe('离停手还差 380 USDT，已用 24%')
-    expect(drawdownLines(instance('x', patch), budget('200', '20'), 'USDT').map(({ by, text }) => [by, text])).toEqual([
-      ['engine', '已用 120 / 500 USDT（24%）'],
-      ['panel', '已用 20 / 200 USDT（10%）'],
-    ])
-  })
-  const ruler = (state: EngineBudgetState | undefined, patch: Partial<EngineInstance>, positions: unknown[] = []) => {
+  const row = (patch: Partial<EngineInstance>, positions: unknown[] = [], record?: EngineInstanceRecord) => {
     const snapshot = { ...snap([instance('x', patch)]), positions } as unknown as EngineSnapshot
-    return watchRows(instanceRows(snapshot), snapshot, state ? { x: state } : {}, NOW)[0]!
+    return watchRows(instanceRows(snapshot), snapshot, record ? { x: record } : {}, NOW)[0]!
   }
-  const say = (...args: Parameters<typeof ruler>) => stopGapText(ruler(...args).ruler, 'USDT')
+  const say = (...args: Parameters<typeof row>) => stopGapText(row(...args).ruler, 'USDT')
+
+  it('写还差多少钱、已用掉多少', () => {
+    expect(say({ drawdown: line('200', '50') })).toBe('离停手还差 150 USDT，已用 25%')
+    expect(drawdownText(instance('x', { drawdown: line('200', '50') }), 'USDT')).toEqual({
+      text: '已用 50 / 200 USDT（25%）',
+      set: true,
+    })
+  })
+  it('没有回撤线、引擎版本旧分开写', () => {
+    expect(say({ drawdown: null })).toBe('没有回撤线')
+    const none = { stop: null, currency: null, peakPnl: null, pnl: null, tripped: false, reason: null }
+    expect(say({ drawdown: none })).toBe('没有回撤线')
+    expect(say({ drawdown: undefined })).toBe('引擎版本旧，不支持回撤线')
+    expect(drawdownText(instance('x', { drawdown: undefined }), 'USDT').set).toBe(false)
+  })
+  it('碰过线：只许减仓，暂停着也一样；价格旧了照样说', () => {
+    expect(say({ drawdown: line('100', '10', true) })).toBe('已碰回撤线，只许减仓')
+    expect(say({ drawdown: line('100', '120', true), state: 'paused' })).toBe('已碰回撤线，只许减仓')
+    expect(say({ drawdown: line('100', '120') }, [held('x', NOW - 100_000)])).toBe('已碰回撤线，只许减仓')
+  })
   it('价格过期、缺价、盈亏没给：写余量算不准和原因，不写确定的数', () => {
-    expect(say(budget('100', '10'), {}, [held('x', NOW - 100_000)])).toBe('余量算不准：价格 100 秒没更新')
-    expect(say(budget('100', '10'), {}, [{ ...held('x', NOW), unrealizedPnl: null }])).toContain(
-      'BTC-USDT-SWAP 没有价格',
-    )
-    expect(say(budget('100', '10'), {}, [held('x', null)])).toContain('余量算不准：不知道')
-    expect(say({ ...budget('100', '10'), unpriced: ['BTC-USDT-SWAP.OKX'] }, {})).toContain('余量算不准')
-    expect(say(undefined, engineLine('100', null))).toContain('余量算不准')
-    // 数已经到线的照样说到线了
-    expect(say(budget('100', '120'), {}, [held('x', NOW - 100_000)])).toContain('已碰回撤线')
+    const patch = { drawdown: line('100', '10') }
+    expect(say(patch, [held('x', NOW - 100_000)])).toBe('余量算不准：价格 100 秒没更新')
+    expect(say(patch, [{ ...held('x', NOW), unrealizedPnl: null }])).toContain('BTC-USDT-SWAP 没有价格')
+    expect(say(patch, [held('x', null)])).toContain('余量算不准：不知道')
+    expect(say({ drawdown: line('100', null) })).toContain('余量算不准')
     // 没设线的没有余量可说
-    expect(say(budget(null, null), {}, [held('x', NOW - 100_000)])).toContain('没设回撤线')
-  })
-  it('两条线一条算不准，另一条的数不单独当结论', () => {
-    expect(say(budget('200', '20'), engineLine('500', null))).toContain('余量算不准')
-    expect(say(budget('200', null), engineLine('500', '-10'))).toContain('余量算不准')
-  })
-  it('引擎还没报账户：写在等账户，不说没设；引擎自己那条线在也一样', () => {
-    const waiting: EngineBudgetState = { ...budget(null, null), unknown: 'account' }
-    expect(say(waiting, {})).toBe('余量算不准：等引擎报账户')
-    expect(say(waiting, engineLine('500', '-10'))).toBe('余量算不准：等引擎报账户')
-    expect(drawdownLines(instance('x'), waiting, 'USDT')[1]).toMatchObject({ text: '等引擎报账户' })
-  })
-  it('已暂停的到了线也不说还没停下', () => {
-    expect(say(budget('100', '120'), { state: 'paused' })).toBe('已碰回撤线，已暂停')
-    expect(say(undefined, { ...engineLine('100', '-120'), state: 'paused' })).toBe('已碰回撤线，已暂停')
+    expect(say({ drawdown: null }, [held('x', NOW - 100_000)])).toContain('没有回撤线')
   })
   it('没碰线不四舍五入成 100%', () => {
     expect(usedPct({ stop: '1000', used: '999.9' })).toBe(99.9)

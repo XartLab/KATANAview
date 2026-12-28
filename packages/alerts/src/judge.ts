@@ -57,6 +57,10 @@ function holds(rule: AlertRule, price: number, trail: Trail): boolean {
       return price > rule.price
     case 'less':
       return price < rule.price
+    case 'atLeast':
+      return price >= rule.price
+    case 'atMost':
+      return price <= rule.price
     case 'inside':
       return inside(rule, price)
     case 'outside':
@@ -101,6 +105,8 @@ export function findTriggers(
     for (const alert of mine) {
       if (tick.time < alert.armedAt || out.some((hit) => hit.id === alert.id)) continue
       if (alert.expiresAt !== null && tick.time >= alert.expiresAt) continue
+      // 持仓提醒（#3067）：停牌、没开盘的行情把缺的价给成 0，不能当成跌破止损。
+      if (alert.lot && !(tick.price > 0)) continue
       const cooled =
         alert.triggeredAt === null || alert.triggeredAt < alert.armedAt || tick.time - alert.triggeredAt >= MINUTE
       let fire: boolean

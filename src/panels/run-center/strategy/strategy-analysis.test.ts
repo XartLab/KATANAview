@@ -95,7 +95,7 @@ function view(exec = 'sandbox'): EngineView {
     snapshot,
     link: 'connected',
     receivedAt: 25,
-    budgets: {},
+    records: {},
     url: '',
     orderRejects: [{ at: 23, instance: 'beta', clientOrderId: 'C2', reason: '交易锁', check: 'lock' }],
   }

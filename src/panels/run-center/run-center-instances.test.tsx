@@ -1,6 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { EngineBudgetState } from '@katanaview/market/wire/engine-budget'
-import type { EngineInstance, EngineLock, EngineSnapshot, EngineView } from '@katanaview/market/wire/engine'
+import type {
+  EngineInstanceRecord,
+  EngineInstance,
+  EngineLock,
+  EngineSnapshot,
+  EngineView,
+} from '@katanaview/market/wire/engine'
 import type { ParamsSchema } from '@katanaview/market/wire/engine-params'
 import { I18nProvider } from '@lingui/react'
 import { createStore } from '@tanstack/react-store'
@@ -16,17 +21,14 @@ import { InstanceParamsForm } from './InstanceParamsForm'
 import { RunCenterBody } from './RunCenterBody'
 import {
   changedParams,
-  effectiveState,
   initialDraft,
   instanceActions,
   instanceLed,
   instanceRows,
   instanceStateName,
-  minutesUntil,
   onTick,
   paramErrors,
   sameLock,
-  parseBudgetDraft,
   pnlTone,
   scopedTo,
 } from './run-center-model'
@@ -92,11 +94,11 @@ const snapshot = (instances: EngineInstance[], exec = 'sandbox'): EngineSnapshot
 
 const store = (
   snap: EngineSnapshot,
-  budgets: Record<string, EngineBudgetState> = {},
+  records: Record<string, EngineInstanceRecord> = {},
   extra: Partial<EngineView> = {},
 ): EngineStore => ({
   get: () => ({
-    view: { link: 'connected', url: 'ws://127.0.0.1:1', snapshot: snap, receivedAt: Date.now(), budgets, ...extra },
+    view: { link: 'connected', url: 'ws://127.0.0.1:1', snapshot: snap, receivedAt: Date.now(), records, ...extra },
     stop: { status: 'idle' },
   }),
   subscribe: () => () => {},
@@ -107,13 +109,16 @@ const store = (
   history: () => new Promise(() => {}),
   setParams: async () => ({ ok: true }),
   preview: async () => ({ ok: false as const, message: 'no preview' }),
+  volumes: async () => ({ ok: false as const, message: 'no volumes' }),
   setLimits: async () => ({ ok: true }),
   confirmLimits: async () => ({ ok: true }),
   cancelLimits: async () => ({ ok: true }),
-  setBudget: async () => ({ ok: true, effect: 'applied' }),
   release: async () => ({ ok: true }),
-  confirmBudget: async () => ({ ok: true, effect: 'applied' }),
+  resolve: async () => ({ ok: true }),
+  setDrawdownGate: async () => ({ ok: true }),
   catalog: async () => ({ ok: false as const, message: 'no catalog' }),
+  backtest: () => () => {},
+  backtestRead: () => () => {},
   create: async () => ({ ok: false as const, message: 'no create' }),
 })
 
@@ -129,13 +134,13 @@ const host = (locked: boolean) =>
 const render = (
   snap: EngineSnapshot,
   locked = false,
-  budgets: Record<string, EngineBudgetState> = {},
+  records: Record<string, EngineInstanceRecord> = {},
   extra: Partial<EngineView> = {},
 ) =>
   renderToString(
     <I18nProvider i18n={i18n}>
       <PanelHostContext.Provider value={host(locked)}>
-        <RunCenterBody ctx={{} as PanelContext} store={store(snap, budgets, extra)} />
+        <RunCenterBody ctx={{} as PanelContext} store={store(snap, records, extra)} />
       </PanelHostContext.Provider>
     </I18nProvider>,
   )
@@ -155,8 +160,8 @@ describe('启动策略的入口', () => {
     )
   })
 
-  it('停了的实例行上只有删除（加参数、回撤线）', () => {
-    expect(buttons(render(snapshot([instance({ state: 'stopped' })])), 'trend-btc')).toEqual(['删除', '参数', '回撤线'])
+  it('停了的实例行上只有删除（加参数）', () => {
+    expect(buttons(render(snapshot([instance({ state: 'stopped' })])), 'trend-btc')).toEqual(['删除', '参数'])
   })
 })
 
@@ -265,9 +270,9 @@ describe('实例列表', () => {
         instance({ id: 'c', state: 'stopped' }),
       ]),
     )
-    expect(buttons(html, 'a')).toEqual(['暂停', '只停开仓', '停止', '参数', '回撤线', '限额'])
-    expect(buttons(html, 'b')).toEqual(['恢复', '停止', '参数', '回撤线', '限额'])
-    expect(buttons(html, 'c')).toEqual(['删除', '参数', '回撤线'])
+    expect(buttons(html, 'a')).toEqual(['暂停', '只停开仓', '停止', '参数', '限额'])
+    expect(buttons(html, 'b')).toEqual(['恢复', '停止', '参数', '限额'])
+    expect(buttons(html, 'c')).toEqual(['删除', '参数'])
   })
 
   it('待设置的实例：写「待设置」和缺什么，只给停止，限额表单直接展开', () => {
@@ -290,7 +295,7 @@ describe('实例列表', () => {
     expect(html).toContain('待设置')
     expect(html).toContain('没设单笔额度 max_notional')
     expect(html).toContain('aria-label="w 的限额"')
-    expect(buttons(html, 'w')).toEqual(['停止', '参数', '回撤线', '限额'])
+    expect(buttons(html, 'w')).toEqual(['停止', '参数', '限额'])
   })
 
   it('交易锁锁着：恢复灰着，悬停说明写「交易锁锁着」；没锁时可点', () => {
@@ -320,15 +325,8 @@ describe('实例列表', () => {
 })
 
 describe('启动时的回测', () => {
-  const state = (launch?: LaunchRecord | null): Record<string, EngineBudgetState> => ({
-    'trend-btc': {
-      budget: null,
-      pending: null,
-      drawdown: null,
-      riskPaused: null,
-      unpriced: [],
-      ...(launch === undefined ? {} : { launch }),
-    },
+  const state = (launch?: LaunchRecord | null): Record<string, EngineInstanceRecord> => ({
+    'trend-btc': launch === undefined ? {} : { launch },
   })
   const text = (launch?: LaunchRecord | null) => render(snapshot([instance({})]), false, state(launch))
   const LAUNCH = {
@@ -339,6 +337,7 @@ describe('启动时的回测', () => {
     params: {},
     changed: {},
     backtest: TEST_BACKTEST,
+    backtestRead: () => () => {},
   }
   it('引擎报的参数跟启动时不同就写明，没报就说没核对，写法不同的同一个数不算改', () => {
     const at = (params: Record<string, unknown>, launch: Partial<LaunchRecord> = {}) =>
@@ -417,31 +416,23 @@ describe('参数只读', () => {
   })
 })
 
-const LINE = { drawdownStop: '100' }
-const state = (patch: Partial<EngineBudgetState>): EngineBudgetState => ({
-  budget: LINE,
-  pending: null,
-  drawdown: '12',
-  riskPaused: null,
-  unpriced: [],
+const line = (patch: Partial<NonNullable<EngineInstance['drawdown']>> = {}) => ({
+  stop: '100',
+  currency: 'USDT',
+  peakPnl: '0',
+  pnl: '-12',
+  tripped: false,
+  reason: null,
   ...patch,
 })
 
-describe('实例的回撤线（#1479）', () => {
-  it('每行写已用掉多少、还差多少；没设过写没设回撤线，不写半句「当前回撤 0」', () => {
-    const html = render(snapshot([instance({}), instance({ id: 'trend-eth' })]), false, { 'trend-btc': state({}) })
+describe('实例的回撤线', () => {
+  it('每行写已用掉多少、还差多少；没设过写没有回撤线；旧引擎写不支持', () => {
+    const html = render(snapshot([instance({ drawdown: line() }), instance({ id: 'trend-eth', drawdown: null })]))
     expect(html).toContain('还差 88 USDT')
     expect(html).toContain('已用 12%')
-    expect(html).toContain('没设回撤线')
-    expect(html).not.toContain('当前回撤')
-  })
-
-  it('有仓位一直没有浮动盈亏：写余量算不准、缺哪个品种，不写还差多少；都有数时不写', () => {
-    const one = snapshot([instance({})])
-    const html = render(one, false, { 'trend-btc': state({ unpriced: ['BTC-USDT-SWAP.OKX'] }) })
-    expect(html).toContain('余量算不准：BTC-USDT-SWAP 没有价格')
-    expect(html).not.toContain('还差 88')
-    expect(render(one, false, { 'trend-btc': state({}) })).not.toContain('余量算不准')
+    expect(html).toContain('没有回撤线')
+    expect(render(snapshot([instance({})]))).toContain('引擎版本旧，不支持回撤线')
   })
 
   it('账户经网关的不写「下单前拦」，账户专用的写「事后守」；被拒的引擎单列出拦在哪一道和原因', () => {
@@ -463,45 +454,9 @@ describe('实例的回撤线（#1479）', () => {
     expect(render(snapshot([instance({})]))).not.toContain('被拒的下单')
   })
 
-  it('服务记了风控暂停的实例：状态显示「风控暂停」，只给恢复和停止', () => {
-    const html = render(snapshot([instance({ state: 'paused' })]), false, {
-      'trend-btc': state({ riskPaused: { at: 1, drawdown: '120', line: '100' } }),
-    })
-    expect(html).toContain('>风控暂停<')
-    expect(html).not.toContain('>暂停<')
-    expect(
-      buttons(html, 'trend-btc').filter((name) => name !== '参数' && name !== '回撤线' && name !== '限额'),
-    ).toEqual(['恢复', '停止'])
-    // 没有风控记录的 paused 还是「暂停」
-    expect(render(snapshot([instance({ state: 'paused' })]), false, { 'trend-btc': state({}) })).toContain('>暂停<')
-    // 风控记录只在引擎说 paused 时算（引擎已经 running 就不算）
-    expect(
-      effectiveState(instance({ state: 'running' }), state({ riskPaused: { at: 1, drawdown: '1', line: '1' } })),
-    ).toBe('running')
-  })
-
-  it('放宽待生效：行里写「X 分钟后生效」；冷却到了写等你确认', () => {
-    const at = Date.now()
-    const waiting = state({
-      pending: { budget: { drawdownStop: '200' }, confirmableAt: at + 90 * 60_000, expiresAt: at + 1e9 },
-    })
-    expect(render(snapshot([instance({})]), false, { 'trend-btc': waiting })).toMatch(
-      /放宽待生效：(89|90|91) 分钟后生效/,
-    )
-    const ready = state({
-      pending: { budget: { drawdownStop: '200' }, confirmableAt: at - 1000, expiresAt: at + 1e9 },
-    })
-    expect(render(snapshot([instance({})]), false, { 'trend-btc': ready })).toContain('放宽冷却已到')
-  })
-
-  it('草稿转回撤线：回撤线要大于 0 的数；分钟数', () => {
-    expect(parseBudgetDraft({ drawdownStop: ' 100 ' })).toEqual({ ok: true, budget: LINE })
-    expect(parseBudgetDraft({ drawdownStop: '0' })).toEqual({
-      ok: false,
-      errors: { drawdownStop: '要填大于 0 的数' },
-    })
-    expect(minutesUntil(61_000, 0)).toBe(2)
-    expect(minutesUntil(0, 5000)).toBe(1)
+  it('引擎说碰了线：行里写只许减仓', () => {
+    const html = render(snapshot([instance({ drawdown: line({ pnl: '-120', tripped: true }) })]))
+    expect(html).toContain('已碰回撤线，只许减仓')
   })
 })
 

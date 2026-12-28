@@ -211,8 +211,12 @@ const cid = text(64)
 const account = text(128)
 const instrument = text(64)
 
-/** 有效期（#407）；at_open 次日开盘、at_close 今日收盘只有 A 股模拟盘的市价单能选（#3044），由网关校验。 */
-export const TIF_NAMES = ['GTC', 'IOC', 'FOK', 'post_only', 'at_open', 'at_close'] as const
+/** 有效期（#407、ATAS #843）；DAY 当日有效，at_open 次日开盘、at_close 今日收盘只有 A 股模拟盘的市价单能选（#3044），由网关校验。 */
+export const TIF_NAMES = ['GTC', 'DAY', 'IOC', 'FOK', 'post_only', 'at_open', 'at_close'] as const
+
+/** 保护单触发监控价模式（ATAS #843）：最新价、标记价、买卖一价。 */
+export const PROTECTION_WATCH_MODES = ['last', 'mark', 'bid_ask'] as const
+const watchMode = z.enum(PROTECTION_WATCH_MODES)
 
 export const orderRequestSchema = z
   .object({
@@ -232,6 +236,10 @@ export const orderRequestSchema = z
     tif: z.enum(TIF_NAMES).optional(),
     /** 只减仓：会加仓或开出反向仓位的由网关拒。 */
     reduceOnly: z.boolean().optional(),
+    /** 任意委托互撤组编号（ATAS #843 OCO）。 */
+    ocoGroupId: text(64).nullable().optional(),
+    /** 触发即平仓（ATAS #843 Close-on-Trigger）。 */
+    closeOnTrigger: z.boolean().optional(),
     comment: z.string().max(400).optional(),
   })
   .strict()
@@ -354,7 +362,12 @@ const spotSale = z
   .object({ qty: decimal, booked: decimal, available: decimal, orders: orderIds, cancel: z.boolean() })
   .strict()
 /** ref 是账户在交易所那边的编号：本机存储读不出来时照它找到账户。 */
-const closeWhat = { ref: text(200).optional(), books: z.array(closeBook).max(4).optional() }
+const closeWhat = {
+  ref: text(200).optional(),
+  books: z.array(closeBook).max(4).optional(),
+  /** 平仓/反手时是否自动撤销同品种非保护挂单（ATAS #843）；省略或 true 为自动撤，false 为保留挂单。 */
+  autoCancel: z.boolean().optional(),
+}
 const target = z.object({ accountId: account, instrument, ...closeWhat }).strict()
 const marginChange = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('leverage'), account, instrument, leverage: z.number().int().min(1).max(1000) }).strict(),
@@ -422,6 +435,7 @@ export const TRADING_OPS = {
         stopLoss: optionalDecimal,
         takeProfitTrigger: triggerPxType.optional(),
         stopLossTrigger: triggerPxType.optional(),
+        watchMode: watchMode.optional(),
         // 对照 TradingView Paper Trading 分批退出（帮助 43000772334，2026-12-22）。每档是独立的一对。
         levels: z
           .array(z.object({ qty: decimal, takeProfit: decimal, stopLoss: decimal }).strict())
@@ -847,7 +861,8 @@ export type TradingState = {
     triggerPxTypes?: ('last' | 'mark' | 'index')[]
     /** false：挂单上不能后挂止盈止损（QMT）；不给是能。 */
     brackets?: false
-    state: 'ready'
+    state: 'ready' | 'stopped'
+    reason?: Message
   }[]
   /** ok：读得出来；unreadable：锁或限额或台账读不出来，按锁着处理，原因在 reasons。disabled：别的服务进程占着数据目录，这个进程不启用交易。 */
   storage: { state: 'ok' | 'unreadable' | 'disabled'; reasons: Text[] }

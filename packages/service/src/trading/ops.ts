@@ -23,9 +23,8 @@ import {
   type ExecutionGateway,
   type MarginChange,
   type PendingExecution,
-  relaxPhase,
-  relaxWindow,
   type RiskAction,
+  type MatchingBatch,
   type SeenPosition,
   closedEach,
   flattened,
@@ -39,7 +38,6 @@ import {
   type EngineOrderIntent,
   type EngineOrderReply,
 } from '@katanaview/market/wire/engine-orders'
-import { type RelaxRules } from '@katanaview/market/wire/engine-budget'
 import {
   roleAllows,
   type LedgerWatchItem,
@@ -100,10 +98,7 @@ import { ashareSpecFor } from '../exchanges/qmt/spec.ts'
 import { createLimitUp, type LimitUp, type LimitUpFresh } from './limit-up.ts'
 import { createPaper } from './paper.ts'
 import { createReplayPort, loadSpecs, watchPrices, type ReplayScope } from './venues.ts'
-
-/** 放宽的冷却时长（0021 的 COOLDOWN_MS）。服务里只有这个文件能引入 execution，别处（实例额度的放宽，#1479）从这里拿，不另写一个数。 */
-/** 放宽的时间窗规则（0021 的那一份，实例额度共用；桥不能自己引 execution，由入口传进去）。 */
-export const RELAX_RULES: RelaxRules = { span: relaxWindow, phase: relaxPhase }
+import { parseJsonUnknown } from '../safe-json.ts'
 
 export type TradingOptions = {
   scope: ReplayScope
@@ -235,9 +230,15 @@ export function createTrading(options: TradingOptions): Trading {
     const done = performance.now()
     reportNotifyFrom = done + (done - from) * REPORT_NOTIFY_REST
   }
-  /** 台账或网关的状态变了：回报写到一半时先记着，别的（下单、撤单、模拟撮合）马上通知。 */
+  // 撮合会逐张入账。只在整批提交后公布一次台账变化和这批成交，回滚时两者都不发。
+  type Notifications = { changed: boolean; fills: Record<string, unknown>[]; scope: MatchingBatch }
+  let batch: Notifications | null = null
+  // runWrite 的事务还要保存命令回执。嵌套在里面的本地撮合等真正提交后再通知。
+  type PendingBatch = { publish: () => void; rollback: MatchingBatch['rollback'] }
+  let writing: PendingBatch[] | undefined
   const changed = () => {
-    if (reporting) reportsUnseen = true
+    if (batch) batch.changed = true
+    else if (reporting) reportsUnseen = true
     else publish()
   }
   const paper = createPaper(
@@ -299,8 +300,8 @@ export function createTrading(options: TradingOptions): Trading {
       onUpdate: (listener) =>
         inner.onUpdate((update) => {
           listener(update)
-          for (const fill of update.fills)
-            emit('fill', {
+          for (const fill of update.fills) {
+            const data = {
               account: fill.accountId,
               order: fill.orderId,
               instrument: fill.instrument,
@@ -308,7 +309,10 @@ export function createTrading(options: TradingOptions): Trading {
               price: fill.price,
               qty: fill.qty,
               time: fill.time,
-            })
+            }
+            if (batch) batch.fills.push(data)
+            else emit('fill', data)
+          }
         }),
     }
   }
@@ -350,8 +354,34 @@ export function createTrading(options: TradingOptions): Trading {
       wallNow: now,
       riskPollMs: 0,
       decorateVenue: decorate,
+      onMatchingError: (reason, error) => {
+        // 命令事务还没有回滚，不能让停机通知提前发布未提交的台账。
+        if (writing) throw error
+        log(reason.message, error)
+      },
       ...(options.venues ? { venues: options.venues } : {}),
-      transaction: (run) => store.transaction(run),
+      transaction: <T>(run: () => T, scope?: MatchingBatch) => {
+        if (!scope || batch) return store.transaction(run)
+        const current: Notifications = { changed: false, fills: [], scope }
+        batch = current
+        let result: T
+        try {
+          result = store.transaction(run)
+        } finally {
+          batch = null
+        }
+        const publish = () => {
+          try {
+            if (current.changed) changed()
+            for (const data of current.fills) emit('fill', data)
+          } catch (error) {
+            log('撮合已提交，通知界面出错', error)
+          }
+        }
+        if (writing) writing.push({ publish, rollback: scope.rollback })
+        else publish()
+        return result
+      },
       inflight: {
         before: (orders) => {
           store.inflight.begin(
@@ -359,7 +389,10 @@ export function createTrading(options: TradingOptions): Trading {
             now(),
           )
           // 订单先落盘：到这里台账里的委托、在途记录、风控状态已经在库里，再发给场所
-          store.commitPoint()
+          if (!batch?.scope.atomic) {
+            store.commitPoint()
+            for (const done of writing?.splice(0) ?? []) done.publish()
+          }
         },
         after: (ids) => {
           store.inflight.end(ids)
@@ -733,7 +766,7 @@ export function createTrading(options: TradingOptions): Trading {
     try {
       const raw = store.kv.getItem(LOCK_META_KEY)
       if (raw === null) return { at: null, by: null }
-      const parsed = JSON.parse(raw) as { at?: unknown; by?: unknown }
+      const parsed = parseJsonUnknown(raw) as { at?: unknown; by?: unknown }
       return {
         at: typeof parsed.at === 'number' ? parsed.at : null,
         by: parsed.by === 'ui' || parsed.by === 'agent' ? parsed.by : null,
@@ -776,7 +809,7 @@ export function createTrading(options: TradingOptions): Trading {
       unverified,
       unsentStops: built.unsentStops(),
       stalled: stalledOrders(),
-      venues: built.venues().map((item) => ({ ...item, state: 'ready' as const })),
+      venues: built.venues(),
       storage,
       version: built.store.state.version,
     }
@@ -798,7 +831,7 @@ export function createTrading(options: TradingOptions): Trading {
     if (known) {
       if (known.op !== op || known.params !== canonical)
         return reject('invalid', /*i18n*/ { id: 'service.trading.cidReused', message: '这个 cid 已经用于另一个请求' })
-      if (known.state === 'done' && known.result !== null) return JSON.parse(known.result) as unknown
+      if (known.state === 'done' && known.result !== null) return parseJsonUnknown(known.result)
       return reject(
         'unknown',
         /*i18n*/ {
@@ -808,13 +841,17 @@ export function createTrading(options: TradingOptions): Trading {
         },
       )
     }
+    const pending: PendingBatch[] = []
     try {
+      writing = pending
       const result = store.transaction(() => {
         store.intents.start(cid, op, canonical, now())
         const value = run()
         store.intents.finish(cid, JSON.stringify(value))
         return value
       })
+      writing = undefined
+      for (const done of pending.splice(0)) done.publish()
       const gated = result as { ok?: boolean; code?: string }
       if (gated.ok === false && (gated.code === 'risk' || gated.code === 'locked' || gated.code === 'margin'))
         emit('reject', {
@@ -827,6 +864,8 @@ export function createTrading(options: TradingOptions): Trading {
         })
       return result
     } catch (error) {
+      writing = undefined
+      for (const done of pending.reverse()) done.rollback(error)
       log(`${op} 出错`, error)
       return reject(
         'ledger',
@@ -940,19 +979,17 @@ export function createTrading(options: TradingOptions): Trading {
   const estopAccounts = () =>
     (ledger.queryAll({ kind: 'accounts' }) as Account[]).filter((account) => account.archivedAt === null)
   /** 按台账撤确定会开仓、加仓的单。交易所直接问得到的账户不走这里。 */
-  function cancelOpening(accounts: readonly Account[], asked: EstopAsked) {
+  function cancelOpening(account: Account, asked: EstopAsked) {
     const built = gate()
-    for (const account of accounts) {
-      // 先全部判完再撤：撤一张不改别的张的结论。随单的止盈止损不另外撤，入场单一手没成交就撤掉的话它们跟着作废
-      const kinds = ordersOf(account.id)
-        .filter(isLive)
-        .map(({ id }) => ({ id, kind: built.protection(id) }))
-      for (const { id, kind } of kinds) asked.set(id, { kind })
-      for (const { id, kind } of kinds) {
-        if (kind) continue
-        const outcome = built.cancel(id, 'ui')
-        if (!outcome.ok) asked.set(id, { kind: null, refused: outcome.message })
-      }
+    // 先全部判完再撤：撤一张不改别的张的结论。随单的止盈止损不另外撤，入场单一手没成交就撤掉的话它们跟着作废
+    const kinds = ordersOf(account.id)
+      .filter(isLive)
+      .map(({ id }) => ({ id, kind: built.protection(id) }))
+    for (const { id, kind } of kinds) asked.set(id, { kind })
+    for (const { id, kind } of kinds) {
+      if (kind) continue
+      const outcome = built.cancel(id, 'ui')
+      if (!outcome.ok) asked.set(id, { kind: null, refused: outcome.message })
     }
   }
 
@@ -1066,7 +1103,9 @@ export function createTrading(options: TradingOptions): Trading {
     const asked: EstopAsked = new Map()
     const viaLedger = accounts.filter((account) => !atOkx.some((item) => item.account === account))
     for (const { account } of atOkx) attempt('estop: cannot drop unsent orders', () => gate().dropStaged(account.id))
-    attempt('estop: cannot cancel from the ledger', () => cancelOpening(viaLedger, asked))
+    const local = (account: Account) => account.source === 'paper' || account.source === 'replay'
+    for (const account of viaLedger.sort((a, b) => Number(local(a)) - Number(local(b))))
+      attempt('estop: cannot cancel from the ledger', () => cancelOpening(account, asked))
     const done = Promise.all(atOkx.map((item) => item.done))
       .then((cleared) => {
         const build = () => estop(cid, asked, alreadyLocked, seen, viaLedger, cleared)
@@ -1429,7 +1468,14 @@ export function createTrading(options: TradingOptions): Trading {
     return { ok: true, legs: await Promise.all(legs) }
   }
 
-  type CloseTarget = { accountId: string; instrument: string; ref?: string; books?: CloseBook[]; spot?: SpotSale }
+  type CloseTarget = {
+    accountId: string
+    instrument: string
+    ref?: string
+    books?: CloseBook[]
+    spot?: SpotSale
+    autoCancel?: boolean
+  }
   type ClosePlan = {
     /** 经网关办（在存储的事务里），或已经直接办完、只交结果。 */
     run: () => TradingResult
@@ -1484,7 +1530,13 @@ export function createTrading(options: TradingOptions): Trading {
       const known = merged.get(key)
       const books = known && known.books && target.books ? [...known.books, ...target.books] : undefined
       if (!known) merged.set(key, target)
-      else merged.set(key, { accountId: known.accountId, instrument: known.instrument, ...(books ? { books } : {}) })
+      else
+        merged.set(key, {
+          accountId: known.accountId,
+          instrument: known.instrument,
+          ...(books ? { books } : {}),
+          ...(known.autoCancel === false || target.autoCancel === false ? { autoCancel: false } : {}),
+        })
     }
     const plans = new Map<string, ClosePlan>()
     /** 占着的品种：办完要等的（单有了结果）都记在 waits 里，一起等完才放开。 */
@@ -1775,13 +1827,17 @@ export function createTrading(options: TradingOptions): Trading {
       }
       if (reverse) {
         const built = gate()
+        const closeOpts = target.autoCancel === undefined ? undefined : { autoCancel: target.autoCancel }
         if (rows.length <= 1 || rows.some((row) => row.leg !== 'net'))
-          return { run: () => hold(built.reverse(accountId, instrument, 'ui', seen)), tidy: () => tidy(current) }
+          return {
+            run: () => hold(built.reverse(accountId, instrument, 'ui', seen, closeOpts)),
+            tidy: () => tidy(current),
+          }
         // 一份反完再反下一份：两份的单挤在一起，分不清谁的成交
         const results: TradingResult[] = []
         const notes: Message[] = []
         for (const [index, row] of seen.entries()) {
-          const result = attempt('cannot reverse', () => built.reverse(accountId, instrument, 'ui', [row]))
+          const result = attempt('cannot reverse', () => built.reverse(accountId, instrument, 'ui', [row], closeOpts))
           results.push(result ?? reject('unknown', NOT_CONFIRMED))
           // 止盈止损撤掉了才反向开，不能等到最后一起收
           if (result?.ok && index < seen.length) notes.push(...(await tidy([rows[index]!])))
@@ -1795,8 +1851,9 @@ export function createTrading(options: TradingOptions): Trading {
         const result = withCleared(rows.length === 0 ? none : await sendAll(rows), cleared)
         return { run: () => result, sent: result, tidy: () => tidy(current) }
       }
+      const closeOpts = target.autoCancel === undefined ? undefined : { autoCancel: target.autoCancel }
       return {
-        run: () => hold(gate().close(accountId, instrument, 'ui', seen)),
+        run: () => hold(gate().close(accountId, instrument, 'ui', seen, closeOpts)),
         tidy: () => tidy(current),
         // 网关那条路可能已经发出去了几份：再读一次，数量没变的才发
         direct: async () => {
@@ -1822,9 +1879,14 @@ export function createTrading(options: TradingOptions): Trading {
           plans.set(key, taken ? { run: () => taken, sent: taken } : await plan(direct, target))
         }),
       )
-      const viaGate = ({ accountId, instrument }: CloseTarget): TradingResult =>
-        unavailable() ??
-        (reverse ? gate().reverse(accountId, instrument, 'ui') : gate().close(accountId, instrument, 'ui'))
+      const viaGate = ({ accountId, instrument, autoCancel }: CloseTarget): TradingResult => {
+        const blocked = unavailable()
+        if (blocked) return blocked
+        const closeOpts = autoCancel === undefined ? undefined : { autoCancel }
+        return reverse
+          ? gate().reverse(accountId, instrument, 'ui', undefined, closeOpts)
+          : gate().close(accountId, instrument, 'ui', undefined, closeOpts)
+      }
       const compose = (results: ReadonlyMap<string, TradingResult>): unknown => {
         const legs = [...merged].map(([key, { accountId, instrument }]) => {
           const result = results.get(key)!
@@ -2012,10 +2074,7 @@ export function createTrading(options: TradingOptions): Trading {
     return result
   }
 
-  /** 这个命令动不动回放账户：动的话要先撮合到页面确认的那一刻。急停、锁、别的账户不等。 */
-  function touchesReplay(op: TradingRequestOp, rawParams: unknown): boolean {
-    if (!gateway || unavailable() || (op.startsWith('account.replay.') && op !== 'account.replay.finish'))
-      return op === 'account.replay.open' || op === 'account.replay.resume'
+  function commandAccount(op: TradingRequestOp, rawParams: unknown) {
     const p = rawParams as {
       account?: string
       order?: string
@@ -2023,27 +2082,23 @@ export function createTrading(options: TradingOptions): Trading {
       request?: { account?: string } | null
       change?: { account?: string }
       margin?: { account?: string } | null
-      targets?: { account: string }[] | null
     }
-    const pending =
-      op === 'pending.accept'
-        ? gateway.store.state.pending.find((item) => item.id === p.id)?.request?.account
-        : undefined
+    const item = op === 'pending.accept' ? gateway?.store.state.pending.find((entry) => entry.id === p.id) : undefined
+    const pending = item?.kind === 'margin' ? item.change.account : item?.request.account
     const order =
       p.order === undefined
         ? undefined
         : (ledger.queryAll({ kind: 'orders' }) as Order[]).find((item) => item.id === p.order)
-    const named = [
-      p.account,
-      p.request?.account,
-      p.change?.account,
-      p.margin?.account,
-      order?.accountId,
-      pending,
-      ...(p.targets ?? []).map((item) => item.account),
-    ]
+    return p.account ?? p.request?.account ?? p.change?.account ?? p.margin?.account ?? order?.accountId ?? pending
+  }
+
+  /** 回放写命令先撮合到页面确认的那一刻。急停、锁、别的账户不等。 */
+  function touchesReplay(op: TradingRequestOp, rawParams: unknown): boolean {
+    if (!gateway || unavailable() || (op.startsWith('account.replay.') && op !== 'account.replay.finish'))
+      return op === 'account.replay.open' || op === 'account.replay.resume'
+    const id = commandAccount(op, rawParams)
     return (ledger.queryAll({ kind: 'accounts' }) as Account[]).some(
-      (account) => account.source === 'replay' && named.includes(account.id),
+      (account) => account.source === 'replay' && account.id === id,
     )
   }
 
@@ -2076,6 +2131,10 @@ export function createTrading(options: TradingOptions): Trading {
     await ready
     // 急停不清队：排着的再多也不能让落锁、撤单等（startEstop）
     if (op === 'risk.estop') return startEstop(rawParams as Params)
+    if (op.startsWith('order.') || op === 'protection.set' || op === 'pending.accept' || closesPosition(op)) {
+      const halted = gateway?.stoppedFor(commandAccount(op, rawParams))
+      if (halted) return halted
+    }
     // 所有别的请求的入口：新加的操作不用自己记得。平仓不能被存储拦下，写不进去的照样留着重写
     if (closesPosition(op)) attempt('cannot book reports before closing', flushReports)
     else flushReports()
@@ -2387,6 +2446,8 @@ export function createTrading(options: TradingOptions): Trading {
       if (!account || !gateway.venues().some((item) => item.source === account.source))
         // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 回给外部引擎或存进台账备注的文字，不进界面
         return refuse('venue', `这个账户的场所还没接（#407）：账户 ${instance.account} 的引擎单暂时不能下`)
+      const halted = gateway.stoppedFor(account.id)
+      if (halted) return refuse('venue', halted.message.message)
       // 引擎的回执是当场给的，不能排队等撮合跟上：没跟上就拒，免得改到、撤到已经放过去的行情
       if (account.source === 'replay' && !scope.replays.matching.settled())
         // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 回给外部引擎的原因，不进界面

@@ -103,7 +103,7 @@
   padding: 0 var(--space-2);
   background: none;
   border: 1px solid var(--line-200);
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   color: var(--ink-200);
   cursor: pointer;
   font: var(--text-caption) var(--font-sans);

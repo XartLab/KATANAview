@@ -41,7 +41,7 @@ export function DayBoardButton({
       }}
     >
       <LayoutDashboard size={15} aria-hidden="true" />
-      {t`看盘`}
+      <span>{t`看盘`}</span>
     </button>
   )
 }

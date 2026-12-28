@@ -44,6 +44,35 @@ export const INSTANCE_TRANSITIONS: Record<
   remove: { stopped: 'stopped', error: 'stopped' },
 }
 
+/** tv_signal 参数表里问模型的那几项和必填项，照 k-atana attach.form_schema 的样子（d56c27afb）。 */
+const TV_SIGNAL_PARAMS_SCHEMA = {
+  type: 'object',
+  properties: {
+    instrument_id: { type: 'string', default: 'BTC-USDT-SWAP.OKX', title: '品种' },
+    amount: { type: 'string', default: '50', title: '每次金额', unit: 'USDT' },
+    model_url: {
+      type: 'string',
+      default: '',
+      title: 'AI 接口地址',
+      description: 'OpenAI 兼容接口, 到 /v1; 留空不问模型',
+    },
+    model: { type: 'string', default: '', title: 'AI 模型名', description: '和接口地址一起填' },
+    model_key_env: {
+      type: 'string',
+      default: '',
+      title: 'AI 密钥环境变量名',
+      description: '放接口密钥的环境变量名, 这里不填密钥本身; 接口不要密钥就留空',
+    },
+    model_every_secs: {
+      type: 'integer',
+      default: 3600,
+      title: 'AI 询问间隔',
+      unit: '秒',
+      description: '多久问一次模型',
+    },
+  },
+}
+
 /** 挂策略的 catalog 回答（k-atana attach.catalog_reply 的样子）：一个能挂、一个市场不对挂不了。 */
 export function catalogFrame(): Frame {
   return {
@@ -58,6 +87,17 @@ export function catalogFrame(): Frame {
         markets: ['crypto'],
         summary: 'Close breaks the prior N-bar channel; initial stop 2 ATR, trailing stop 3 ATR',
         params_schema: FAKE_PARAMS_SCHEMA,
+        instrument_param: 'instrument_id',
+        attachable: true,
+      },
+      {
+        id: 'tv_signal',
+        name: 'TradingView 信号触发',
+        version: '1.0.0',
+        status: 'research',
+        markets: ['crypto'],
+        summary: '本机收件目录里出现登记过的告警信号 (或配了模型时模型给出方向) 时买一份或全部卖出',
+        params_schema: TV_SIGNAL_PARAMS_SCHEMA,
         instrument_param: 'instrument_id',
         attachable: true,
       },
@@ -86,6 +126,21 @@ export function catalogFrame(): Frame {
   }
 }
 
+/** market.volumes 的回答：数是编的，照 k-atana attach.volumes_reply 从大到小。 */
+export function volumesFrame(): Frame {
+  return {
+    v: 2,
+    type: 'market.volumes',
+    ok: true,
+    instruments: [
+      { instrument: 'BTC-USDT-SWAP.OKX', quote_volume_24h: '4200000000' },
+      { instrument: 'ETH-USDT-SWAP.OKX', quote_volume_24h: '2100000000' },
+      { instrument: 'BTC-USDT.OKX', quote_volume_24h: '900000000' },
+      { instrument: 'SOL-USDT-SWAP.OKX', quote_volume_24h: '650000000' },
+    ],
+  }
+}
+
 /** 桥上的实例（snake_case）。 */
 export type FakeInstance = {
   id: string
@@ -96,11 +151,43 @@ export type FakeInstance = {
   params: Record<string, unknown>
   state: EngineInstanceState
   /** 实例自己的上限；不支持限额的旧引擎（limits 为 false）不带。 */
-  own_limits?: { max_notional: string | null; max_position_notional: string | null }
+  own_limits?: {
+    max_notional: string | null
+    max_position_notional: string | null
+    drawdown_stop?: string | null
+    max_consecutive_losses?: string | null
+    loss_pause_minutes?: string | null
+    max_hold_minutes?: string | null
+    take_profit_steps?: string | null
+    volume_top?: string | null
+  }
+  /** 实例回撤线（k-atana#3831）；没设线也没锁是 null。 */
+  drawdown?: {
+    stop: string | null
+    currency: string | null
+    peak_pnl: string | null
+    pnl: string | null
+    tripped: boolean
+    reason: string | null
+  } | null
+  consecutive_losses?: number
+  take_profit_supported?: boolean
+  /** 等确认的放宽（k-atana instance.limits）。 */
+  limits_pending?: Record<string, { value: string | null; confirmable_at: string; expires_at: string }>
+  holdings?: { instrument_id: string; max_hold_until: number | null; take_profit_done: number }[]
+  no_stop?: { instrument_id: string; reason: string; by_design?: boolean }[]
   unclaimed?: { instrument_id: string; quantity: string; avg_price: string; account?: string; live?: boolean }[]
 }
 
-const NO_CAPS = { max_notional: null, max_position_notional: null }
+const NO_EXITS = {
+  max_consecutive_losses: null,
+  loss_pause_minutes: null,
+  max_hold_minutes: null,
+  take_profit_steps: null,
+  volume_top: null,
+}
+const EXIT_KEYS = Object.keys(NO_EXITS) as (keyof typeof NO_EXITS)[]
+const NO_CAPS = { max_notional: null, max_position_notional: null, drawdown_stop: null, ...NO_EXITS }
 
 /** 默认两个实例：一个运行中、一个暂停着（暂停的能直接测改参数）。 */
 export const defaultInstances = (): FakeInstance[] => [
@@ -165,7 +252,7 @@ export function bridgeFrame(overrides: Frame = {}): Frame {
   return {
     v: 2,
     type: 'snapshot',
-    engine: { node: 'katana-engine', exec: 'replay', venue: 'OKX', state: 'running', ts: 1_790_000_000_000 },
+    engine: { node: 'katana-engine', exec: 'replay', venue: 'OKX', state: 'running', ts: 1_790_000_000_000, locks: [] },
     account: { account_id: 'OKX-001', balances: [{ currency: 'USDT', total: '10000', free: '9990', locked: '10' }] },
     strategies: [
       {
@@ -281,6 +368,30 @@ function toV1(frame: Frame): Frame {
 }
 
 export async function startFakeEngine(): Promise<FakeEngine> {
+  /** 照 k-atana drawdown_settings.apply（#4097）：放宽要确认，真钱不能关，写完换进下一帧快照。 */
+  const setDrawdownGate = (engine: Frame, gate: Frame, command: Frame) => {
+    const enabled = command.enabled === true
+    if (!enabled && engine.real_money === true) return { ok: false, message: '实盘必须有回撤线, 不能关; 可以改线' }
+    const loosens = !gate.enabled
+      ? []
+      : !enabled
+        ? ['enabled']
+        : (['warn_pct', 'stop_pct'] as const).filter((key) => Number(command[key]) > Number(gate[key]))
+    if (loosens.length > 0 && command.confirmed !== true)
+      return { ok: false, loosens, message: '这是放宽, 确认后带 confirmed=true 再发一次' }
+    const rest = (gate.missing as string[]).filter((reason) => !reason.startsWith('katana.toml 没配'))
+    const missing = enabled ? rest : ['katana.toml 没配 [risk.drawdown] warn_pct / stop_pct', ...rest]
+    const next = {
+      ...gate,
+      enabled,
+      warn_pct: enabled ? command.warn_pct : null,
+      stop_pct: enabled ? command.stop_pct : null,
+      missing,
+      since: Date.now(),
+    }
+    lastFrame = { ...lastFrame, engine: { ...engine, drawdown_gate: next } }
+    return { ok: true, message: '已写入, 下一次账户快照起生效', ...(loosens.length > 0 ? { loosens } : {}) }
+  }
   const server = new WebSocketServer({ host: '127.0.0.1', port: 0 })
   await new Promise<void>((resolve) => server.once('listening', () => resolve()))
   const clients = new Set<WebSocket>()
@@ -325,14 +436,25 @@ export async function startFakeEngine(): Promise<FakeEngine> {
       params: { ...(command.params as Record<string, unknown>), instrument_id: instrument },
       state: 'running',
       ...(fake.limits === 'old' ? {} : { own_limits: fake.limits === 'yes' ? capsIn(command, NO_CAPS) : NO_CAPS }),
+      ...(fake.limits === 'yes' ? lineOf(capsIn(command, NO_CAPS).drawdown_stop) : {}),
     })
     record('instance.create', id, command.reason)
     return { ok: true, instance: id }
   }
+  /** 设了线的实例带上回撤账（刚挂上，盈亏是 0）。 */
+  const lineOf = (stop: string | null | undefined) =>
+    stop ? { drawdown: { stop, currency: 'USDT', peak_pnl: '0', pnl: '0', tripped: false, reason: null } } : {}
   const capsIn = (from: Record<string, unknown>, base: NonNullable<FakeInstance['own_limits']>) => ({
     max_notional: typeof from.max_notional === 'string' ? from.max_notional : base.max_notional,
     max_position_notional:
       typeof from.max_position_notional === 'string' ? from.max_position_notional : base.max_position_notional,
+    drawdown_stop: from.drawdown_stop === undefined ? base.drawdown_stop : (from.drawdown_stop as string | null),
+    // 出场设置：字符串是改、null 是撤；现值里没这几个键的实例当旧引擎，照样丢掉。
+    ...('max_hold_minutes' in base
+      ? Object.fromEntries(
+          EXIT_KEYS.map((key) => [key, from[key] === undefined ? base[key] : (from[key] as string | null)]),
+        )
+      : {}),
   })
   /** 启动预估：数是编的，建议上限固定；字段照 k-atana preview.py。 */
   const preview = (command: Record<string, unknown>): Frame =>
@@ -353,10 +475,11 @@ export async function startFakeEngine(): Promise<FakeEngine> {
               notional: '201.663',
               equity_pct: '2.01663',
               margin_upper_bound: '201.663',
-              has_stop: false,
-              stop_price: null,
-              stop_distance: null,
-              max_loss: null,
+              // Donchian 挂场所止损（真引擎同此），别让截图写成没有止损
+              has_stop: command.catalog_id === 'trend_donchian',
+              stop_price: command.catalog_id === 'trend_donchian' ? '66221' : null,
+              stop_distance: command.catalog_id === 'trend_donchian' ? '1000' : null,
+              max_loss: command.catalog_id === 'trend_donchian' ? '3' : null,
               exceeds_max_notional: Number(command.max_notional ?? 'Infinity') < 201.663,
               no_order_reason: null,
             },
@@ -398,12 +521,22 @@ export async function startFakeEngine(): Promise<FakeEngine> {
       // 假引擎是模拟账户：放宽要 confirmed，确认了立刻生效
       const before = instance.own_limits
       const next = capsIn((command.values ?? {}) as Record<string, unknown>, before)
-      const loosens = (['max_notional', 'max_position_notional'] as const).filter(
-        (field) => before[field] !== null && Number(next[field]) > Number(before[field]),
+      const loosens: string[] = (['max_notional', 'max_position_notional', 'drawdown_stop'] as const).filter(
+        (field) => before[field] != null && (next[field] === null || Number(next[field]) > Number(before[field])),
       )
+      // 照 k-atana live_limits.loosened：撤掉、止盈改动、暂停分钟调小、笔数和持仓时间调大都算放宽。
+      for (const key of EXIT_KEYS) {
+        const [old, now] = [before[key], (next as typeof before)[key]]
+        if (old == null || old === now) continue
+        const smaller = key === 'loss_pause_minutes'
+        if (now == null || key === 'take_profit_steps' || key === 'volume_top' || (smaller ? +now < +old : +now > +old))
+          loosens.push(key)
+      }
       if (loosens.length > 0 && command.confirmed !== true)
         return { ok: false, message: `放宽要确认: ${loosens.join(', ')}`, loosens }
       instance.own_limits = next
+      if (instance.drawdown) instance.drawdown = { ...instance.drawdown, stop: next.drawdown_stop ?? null }
+      else Object.assign(instance, lineOf(next.drawdown_stop))
       record('instance.limits', id, command.reason)
       return { ok: true }
     }
@@ -449,6 +582,23 @@ export async function startFakeEngine(): Promise<FakeEngine> {
     if (command.token !== row.token) return '锁的状态变了, 看最新的再确认'
     lastFrame = { ...lastFrame, engine: { ...engine, locks: locks.filter((item) => item !== row) } }
     return null
+  }
+  /** 照 k-atana#4117 snapshot._resolve_exception：单子在不在、能不能关、token 对不对。 */
+  const resolve = (command: Record<string, unknown>): { ok: boolean; message: string } => {
+    const engine = (lastFrame?.engine ?? {}) as Frame
+    const rows = (engine.exceptions ?? []) as {
+      id: string
+      missing: string | null
+      releases: string
+      releasable: boolean
+      token: string
+    }[]
+    const row = rows.find((item) => item.id === command.id)
+    if (!row) return { ok: false, message: '这张例外单已经关了, 或不挡开仓' }
+    if (!row.releasable) return { ok: false, message: row.missing ?? '' }
+    if (command.token !== row.token) return { ok: false, message: '情况变了, 看最新的再确认' }
+    lastFrame = { ...lastFrame, engine: { ...engine, exceptions: rows.filter((item) => item !== row) } }
+    return { ok: true, message: row.releases }
   }
   const fake: FakeEngine = {
     url: `ws://127.0.0.1:${(server.address() as AddressInfo).port}`,
@@ -513,6 +663,14 @@ export async function startFakeEngine(): Promise<FakeEngine> {
         client.send(JSON.stringify(fake.catalog))
         return
       }
+      if (command.type === 'market.volumes') {
+        client.send(
+          JSON.stringify(
+            fake.limits === 'old' ? { v: 2, type: 'error', message: `不认识的指令: 'market.volumes'` } : volumesFrame(),
+          ),
+        )
+        return
+      }
       if (command.type === 'preview') {
         if (fake.ack.mode !== 'silent') client.send(JSON.stringify(preview(command)))
         return
@@ -526,6 +684,26 @@ export async function startFakeEngine(): Promise<FakeEngine> {
         return
       }
       const isInstance = typeof command.type === 'string' && command.type.startsWith('instance.')
+      if (command.type === 'account.set_drawdown_gate') {
+        // 老引擎（快照里没有 enabled）不认这条：不回执。
+        const engine = lastFrame?.engine as Frame | undefined
+        const gate = engine?.drawdown_gate as Frame | null | undefined
+        if (fake.ack.mode === 'silent' || !engine || gate?.enabled === undefined) return
+        const reply =
+          fake.ack.mode === 'ok'
+            ? setDrawdownGate(engine, gate, command)
+            : { ok: false, message: fake.ack.message ?? 'refused' }
+        client.send(JSON.stringify({ v: 2, type: 'ack', cmd: command.type, ...reply }))
+        if (lastFrame) emit(lastFrame)
+        return
+      }
+      if (command.type === 'exception.resolve') {
+        if (fake.ack.mode === 'silent') return
+        const reply = fake.ack.mode === 'ok' ? resolve(command) : { ok: false, message: fake.ack.message ?? 'refused' }
+        client.send(JSON.stringify({ v: 2, type: 'ack', cmd: command.type, ...reply }))
+        if (lastFrame) emit(lastFrame)
+        return
+      }
       if (command.type === 'lock.release') {
         if (fake.ack.mode === 'silent') return
         const refused = fake.ack.mode === 'ok' ? release(command) : (fake.ack.message ?? 'refused')

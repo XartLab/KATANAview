@@ -76,7 +76,6 @@ type NativeModule = {
   NativeLake: { open(dir: string): NativeLake }
   simAshareMarketPhase(dates: string[], keep: number): AsharePhaseDay[]
   simAshareMainline(dates: string[], kind: AshareMainlineKind, filter?: AshareMainlineFilter): AshareMainlineRow[]
-  simAshareAbnormalEdge(dates: string[]): AshareEdgeRow[]
   simAsharePhaseSegments(dates: string[], keep: number, filter?: AshareMainlineFilter): AsharePhaseSegment[]
   simAshareMainlineLeaders(
     dates: string[],
@@ -95,6 +94,7 @@ type NativeModule = {
   simAshareHistory(symbol: string, dates: string[]): AshareDayBar[]
   simAshareMinutes(symbol: string, dates: string[]): AshareMinutes
   simAshareIntradayQuotes(dates: string[], count: number): AshareIntradayQuotes
+  simAshareRecentDays(dates: string[], keep: number): AshareRecentDays
   ashareEvents(raw: AshareRawEvent[], tradingDays: string[], from: string, to: string, anchor: string): AshareEvent[]
   ashareDailyDigest(history: AshareDigestDay[], end: string, keep: number): AshareDigestDay[]
   ashareCloseCompare(history: AshareDigestDay[], end: string): AshareCompareItem[]
@@ -211,7 +211,7 @@ function wrap(lake: NativeLake, closed: () => void): Lake {
   }
 }
 
-// A 股盘面计算的模拟全市场（Rust 侧 src/ashare/）：情绪周期阶段、主线、异动边缘。比例都是小数。只给本机服务的模拟行情源用。
+// A 股盘面计算的模拟全市场（Rust 侧 src/ashare/）：情绪周期阶段、主线。比例都是小数。只给本机服务的模拟行情源用。
 
 export type AsharePhase = 'ice' | 'ignite' | 'rally' | 'climax' | 'ebb' | 'repair'
 export type AsharePhaseDay = {
@@ -243,25 +243,6 @@ export type AshareMainlineRow = {
   leaderSymbol: string
   leaderName: string | null
 }
-export type AshareEdgeRow = {
-  symbol: string
-  name: string
-  board: 'main' | 'chinext' | 'star' | 'bse'
-  st: boolean
-  close: number | null
-  change: number | null
-  deviate3: number | null
-  threshold3: number | null
-  closeness3: number | null
-  deviate10: number | null
-  threshold10: number | null
-  closeness10: number | null
-  deviate30: number | null
-  threshold30: number | null
-  closeness30: number | null
-  maxCloseness: number
-  status: 'triggered' | 'edge' | 'watch'
-}
 
 /** 情绪周期阶段：dates 从早到晚、含预热的交易日，回最后 keep 天。 */
 export const simAshareMarketPhase = (dates: readonly string[], keep: number): AsharePhaseDay[] =>
@@ -272,9 +253,6 @@ export const simAshareMainline = (
   kind: AshareMainlineKind,
   filter?: AshareMainlineFilter,
 ): AshareMainlineRow[] => native().simAshareMainline([...dates], kind, filter)
-/** dates（模拟市场起点到那天）最后一天的异动边缘。 */
-export const simAshareAbnormalEdge = (dates: readonly string[]): AshareEdgeRow[] =>
-  native().simAshareAbnormalEdge([...dates])
 export type AsharePhaseSegment = {
   phase: AsharePhase
   start: string
@@ -423,7 +401,14 @@ export type AshareMinutes = {
   close: Float64Array
   volume: Float64Array
 }
-export type AshareIntradayQuotes = { last: Float64Array; amount: Float64Array }
+export type AshareIntradayQuotes = {
+  open: Float64Array
+  high: Float64Array
+  low: Float64Array
+  last: Float64Array
+  volume: Float64Array
+  amount: Float64Array
+}
 
 export const simAshareListing = (): AshareListing[] => native().simAshareListing()
 export const simAshareUniverseDay = (dates: readonly string[]): AshareUniverseRow[] =>
@@ -434,6 +419,10 @@ export const simAshareBreadth = (dates: readonly string[]): { buckets: number[];
   native().simAshareBreadth([...dates])
 export const simAshareHistory = (symbol: string, dates: readonly string[]): AshareDayBar[] =>
   native().simAshareHistory(symbol, [...dates])
+/** 全市场最后几天的收盘与成交量：第 i 只（次序同 simAshareListing）第 d 天在 i × days + d，从早到晚。 */
+export type AshareRecentDays = { days: number; closes: Float64Array; volumes: Float64Array }
+export const simAshareRecentDays = (dates: readonly string[], keep: number): AshareRecentDays =>
+  native().simAshareRecentDays([...dates], keep)
 export const simAshareMinutes = (symbol: string, dates: readonly string[]): AshareMinutes =>
   native().simAshareMinutes(symbol, [...dates])
 /** 截至当日第 count 根分钟线（含）的最新价和累计成交额，顺序同 simAshareListing。 */

@@ -7,6 +7,8 @@ import {
   SIM_INSTRUMENTS,
   subscribeSimQuotes,
   type SimClock,
+  querySimCnSignals,
+  simCnSignalSpecs,
 } from '@katanaview/market/sim'
 import { WireError } from '@katanaview/market/wire/protocol'
 import { type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
@@ -247,6 +249,7 @@ describe('query：按数据集取表（#442）', () => {
     refresh: DatasetSpec['refresh'] = spec.refresh,
     record?: RawRecorder,
     watchRows?: AnalysisEnv['watchRows'],
+    of: DatasetSpec = spec,
   ) {
     const calls: { params: Record<string, unknown>; signal: AbortSignal }[] = []
     const env: AnalysisEnv = {
@@ -255,10 +258,10 @@ describe('query：按数据集取表（#442）', () => {
       record,
       watchRows,
       dataset: (id) =>
-        id === spec.id
+        id === of.id
           ? {
               source: 'service:sim',
-              spec: { ...spec, refresh },
+              spec: { ...of, refresh },
               query: (_dataset, params, signal) => {
                 calls.push({ params, signal })
                 return answer(params)
@@ -287,6 +290,14 @@ describe('query：按数据集取表（#442）', () => {
     expect(result.rows).toHaveLength(2)
     expect(result.rows[0].changePercent).toBeCloseTo((table.rows[0].changePercent as number) / 100, 12)
     expect(result.rows[0].symbol).toBe(table.rows[0].symbol)
+  })
+
+  it('日期参数是空串（绑的日子还没定）：先不取', async () => {
+    const { calls, fns } = provider((params) => querySimDataset(clock, spec.id, params))
+    const out = run<QueryResult>(byName(fns, 'query'), { dataset: spec.id, params: { date: '' } })
+    await settle()
+    expect(calls).toHaveLength(0)
+    expect(peekValue(out as Signal<QueryResult>)).toBeUndefined()
   })
 
   it('看板数一格里几只有关：给组件的表原样不动，换了题材不重取（#3124）', async () => {
@@ -512,6 +523,38 @@ describe('query：按数据集取表（#442）', () => {
       ready = true
       await vi.advanceTimersByTimeAsync(5000)
       expect(peekValue(out as Signal<QueryResult>).rows).toHaveLength(2)
+      abort.abort()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('涨速取到过之后说还没开盘：撤掉上一交易日的数，不标着停了留着', async () => {
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(NOW)
+      let closed = false
+      const speed = simCnSignalSpecs().find((item) => item.id === 'cn.speed')!
+      const { fns } = provider(
+        () =>
+          closed
+            ? Promise.reject(new WireError('source_error', 'x', { code: 'not_ready', text: '还没开盘' }))
+            : querySimCnSignals(clock, 'cn.speed', {}),
+        { kind: 'interval', seconds: 5 },
+        undefined,
+        undefined,
+        speed,
+      )
+      const abort = new AbortController()
+      const out = run<QueryResult>(byName(fns, 'query'), { dataset: 'cn.speed', params: {} }, abort.signal)
+      await vi.advanceTimersByTimeAsync(0)
+      expect(peekValue(out as Signal<QueryResult>).rows.length).toBeGreaterThan(0)
+      closed = true
+      await vi.advanceTimersByTimeAsync(5000)
+      const value = peekValue(out as Signal<QueryResult & { unavailable?: Problem }>)
+      expect(shown(value.unavailable!)).toContain('还没开盘')
+      expect(value.stale).toBeUndefined()
+      expect(value.rows ?? []).toHaveLength(0)
       abort.abort()
     } finally {
       vi.useRealTimers()

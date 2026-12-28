@@ -140,7 +140,14 @@ describe('执行客户端：命令经线路到服务，结果和台账镜像回�
     const id = await env.openReplay({ initialCash: '10000' })
     const replay = env.ledger.queryAll({ kind: 'accounts' }).find((item) => (item as Account).id === id) as Account
     expect(env.client.store.state.venues).toEqual([
-      { id: 'replay', source: 'replay', amend: true, tifs: ['GTC'], triggerPxTypes: ['last', 'mark'], state: 'ready' },
+      {
+        id: 'replay',
+        source: 'replay',
+        amend: true,
+        tifs: ['GTC', 'DAY'],
+        triggerPxTypes: ['last', 'mark'],
+        state: 'ready',
+      },
     ])
     expect(env.client.canAmend(replay)).toBe(true)
     expect(env.client.triggerTypesOf(replay)).toEqual(['last', 'mark'])
@@ -156,7 +163,7 @@ describe('执行客户端：命令经线路到服务，结果和台账镜像回�
     expect(env.client.canAmend(qmt)).toBe(false)
     expect(env.client.canAmend(okx)).toBe(true)
     expect(env.client.canAmend({ ...okx, source: 'live' })).toBe(false)
-    // 能选的有效期也读网关报的场所能力（#1046）：回放只有 GTC，OKX 场所报了四种，没有场所只有 GTC
+    // 能选的有效期也读网关报的场所能力（#1046）：上面换掉场所表以后回放没有场所，只有 GTC；OKX 场所报了四种
     expect(env.client.tifsOf(replay)).toEqual(['GTC'])
     expect(env.client.tifsOf(okx)).toEqual(['GTC', 'IOC', 'FOK', 'post_only'])
     expect(env.client.tifsOf({ ...okx, source: 'live' })).toEqual(['GTC'])
@@ -172,6 +179,22 @@ describe('执行客户端：命令经线路到服务，结果和台账镜像回�
     await env.restartService()
     expect(env.ledger.queryAll({ kind: 'accounts' })).toHaveLength(0)
     expect(env.client.store.state.connected).toBe(true)
+  })
+
+  it('镜像清空、重新首推期间台账没有记录时，ledgerSynced 已经是 false（持仓提醒不会把没推到的账户当成删了，#3078）', async () => {
+    env = await tradingEnv()
+    await env.openReplay({ initialCash: '10000' })
+    const seen: { accounts: number; synced: boolean }[] = []
+    const subscription = env.ledger.store.subscribe(() =>
+      seen.push({
+        accounts: env.ledger.queryAll({ kind: 'accounts' }).length,
+        synced: env.client.store.state.ledgerSynced,
+      }),
+    )
+    await env.restartService()
+    subscription.unsubscribe()
+    expect(seen.some((item) => item.accounts === 0)).toBe(true)
+    expect(seen.filter((item) => item.accounts === 0 && item.synced)).toEqual([])
   })
 
   it('删除回放记录：服务删了，镜像里也没了', async () => {

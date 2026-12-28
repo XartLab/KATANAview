@@ -71,6 +71,7 @@
   color: var(--ink-100);
   font-weight: 500;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 /* 实例名比策略名更能认出是哪一个：地方不够先截策略名。 */
 .kc-ins-name > span:nth-child(2) {
@@ -81,6 +82,7 @@
   font: var(--text-caption) var(--font-mono);
   line-height: 16px;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-ins-alerts,
 .kc-ins-meta {
@@ -142,7 +144,7 @@
   display: block;
   height: 3px;
   overflow: hidden;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   background: var(--line-200);
 }
 .kc-ins-meter > i {
@@ -169,6 +171,7 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-ins-refresh > .k-btn {
   height: 16px;
@@ -212,7 +215,7 @@
 /* 操作：平时都是安静的字，指着、键盘停在这一行时才显出边框，停止、删除变红。每个指令占固定的格子，状态变了不挪位。 */
 .kc-ins-actions {
   display: grid;
-  grid-template-columns: 36px 58px 36px 36px 47px 36px;
+  grid-template-columns: 36px 58px 36px 36px 36px;
   gap: 2px;
 }
 .kc-ins-actions > span {
@@ -390,8 +393,37 @@
   color: var(--signal-amber);
   list-style: none;
 }
+.kc-ins-ai {
+  max-height: 220px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.kc-ins-ai li + li {
+  margin-top: 8px;
+}
+.kc-ins-ai li > p:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.kc-ins-ai-why {
+  overflow-wrap: anywhere;
+}
 @keyframes kc-ins-detail-in {
   from {
     opacity: 0;
   }
+}
+
+.kc-run-step {
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+}
+
+/* 只剩知会（本来就不设的止损）时不用提醒色。 */
+.kc-ins-alerts.is-info {
+  color: var(--ink-300);
 }

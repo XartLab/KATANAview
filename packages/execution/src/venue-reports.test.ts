@@ -338,6 +338,22 @@ describe('gateway.reports：交易所账户写进台账', () => {
     expect(accounts()[0]!.venue!.mismatch).toEqual([{ instrument: PERP, ours: '1', theirs: '0' }])
   })
 
+  it('合约仓位比目录里的最小下单量还小也算仓位：不标不符，重新对齐不再多记', async () => {
+    const { ledger, gateway, trades, accounts } = await setup()
+    // 目录的规格来自另一处行情源，最小下单量（0.01）比引擎实际成交的 0.001 大
+    ledger.action({ type: 'instrument.upsert', spec: { ...SPECS[PERP]!, dustBelow: '0.01' } }, 'ui')
+    const engine: ExchangeIdentity = { ...IDENTITY, provider: 'engine', ref: 'engine:OKX-SANDBOX-001:demo' }
+    const data = snapshot({
+      fills: [fill({ qty: '0.001' })],
+      positions: [{ instrument: PERP, qty: '0.001', avgPrice: '60000' }],
+    })
+    gateway.reports.snapshot(engine, data)
+    for (const step of [1, 2]) gateway.reports.snapshot(engine, { ...data, at: T + step * 60_000, realign: true })
+    expect(accounts()[0]!.venue!.mismatch).toEqual([])
+    expect(ledger.derive().positions(accounts()[0]!.id)).toMatchObject([{ qty: '0.001' }])
+    expect(trades().filter((trade) => trade.kind === 'opening')).toEqual([])
+  })
+
   it('现货不做持仓对账：台账里有现货成交、交易所没有持仓，不标「与交易所不符」', async () => {
     const { gateway, accounts } = await setup()
     gateway.reports.snapshot(

@@ -57,7 +57,7 @@
 .kc-help-link {
   padding: 6px 8px;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: none;
   color: var(--signal-blue);
   font: inherit;
@@ -69,7 +69,7 @@
 }
 .kc-help-directory button:hover,
 .kc-help-link:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--alpha-white-5);
 }
 .kc-help-note {
   color: var(--ink-300);

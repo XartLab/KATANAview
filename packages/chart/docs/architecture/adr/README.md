@@ -33,3 +33,5 @@
 | [0014](./0014-main-series-owns-time-scale.md) | 主序列定时间轴，加上的序列对到主序列的 K 线上 | 已采纳 |
 | [0015](./0015-price-scale-ids-are-sides.md) | 价格轴的 id 指边，主价格轴能放左或右，一边一列 | 已采纳 |
 | [0016](./0016-footprint-on-gpu-layer-main-thread.md) | 足迹改走主线程里的 GPU 层，字形图集贴字，贴进主层 | 已采纳 |
+| [0017](./0017-webgpu-wgsl-numerical-and-portability-standard.md) | WebGPU/WGSL 数值精度、硬件可移植性与计算内核不变量标准 | 已采纳 |
+| [0018](./0018-hybrid-native-webgpu-footprint-and-shared-stage.md) | 混合原生 WebGPU 足迹管线、共享舞台设备与零拷贝通信不变量 | 已采纳 |

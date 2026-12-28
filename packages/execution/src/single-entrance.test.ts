@@ -34,6 +34,9 @@ describe('下单的唯一入口', () => {
     const allowed = new Set([
       'packages/ledger/src/types.ts',
       'packages/ledger/src/actions.ts',
+      // 台账动作拆出去的两个文件（98ee2ff90），仍是台账本身
+      'packages/ledger/src/actions/account-dispatch.ts',
+      'packages/ledger/src/actions/helpers.ts',
       'packages/ledger/src/ledger-store.ts',
       'packages/execution/src/gateway.ts',
       // 场所回报写入（#1459）是网关的一部分：只有 gateway.ts 建它（见下一条），经网关占下的写入口写台账。
@@ -50,7 +53,9 @@ describe('下单的唯一入口', () => {
           file !== 'packages/execution/src/venue-reports.ts' &&
           // 交易所账户平仓、反手里要等回报的几步，用的是网关交给它的写入口
           file !== 'packages/execution/src/venue-exits.ts' &&
-          file !== 'packages/ledger/src/actions.ts',
+          file !== 'packages/ledger/src/actions.ts' &&
+          // 动作的类型定义（98ee2ff90 从 actions.ts 拆出）
+          file !== 'packages/ledger/src/actions/types.ts',
       ),
     ).toEqual([])
   })

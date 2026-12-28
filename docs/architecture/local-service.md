@@ -502,7 +502,7 @@ OKX 的 REST 限频用 `limiter.ts`（`okx/rest.ts` 的 `LIMITS`）。WebSocket 
 | `quotes` | 腾讯 `qt.gtimg.cn` | 所有订阅共用一个轮询（盘中 5 秒、盘后 5 分钟），每批 50 个；带交易所口径的昨收 `prevClose` |
 | `query` | 东方财富 `push2ex`（`getTopicZTPool` 等四个） | 涨停四池 `cn.limitUp`、`cn.broken`、`cn.limitDown`、`cn.prevLimitUp`（#627，标准定义在市场包 `wire/cn/pools.ts`），参数是交易日。由四池算出来的连板梯队 `cn.ladder` 与市场情绪 `cn.sentiment`（不写日期时跟四池一样落在最近一个交易日，周末也有数；#631，定义在 `wire/cn/derived.ts`，算法是市场包的纯函数 `cn-pools-derived.ts`，情绪分照搬 TSP 的 `emotion_score.py`；只有四池时只给「投机」分，总分为空），四个池都取到才算。和东方财富 K 线共用一个请求口。上游回的 `qdate` 是它最近一个有池子的交易日、不是数据的日子（2026-11-14 实测：请求 11-12 回 `qdate` 11-13，池子是 11-12 的），所以不拿它跟请求的日子比；保留期里的往日照取，超出保留期（同日实测最近一个交易日往前 14 个交易日，单次实测待核对）回空池子，这种空池子回 `non_trading_day`，不说成「没有涨停」；周末、还没到的日子、当天 09:25 前不发请求，直接回原因；`rc` 不是 0 回 `error`、形状不对回 `format_changed`，都不回空表。解析照搬 stock-sdk（ISC），没装它：它把这些失败吞成空数组 |
 | `query`（续） | 东方财富 `datacenter-web.eastmoney.com/api/data/v1/get` | 龙虎榜（#628，定义在 `wire/cn/dragon-tiger.ts`，适配器 `dragon-tiger.ts`）：`cn.dragonTiger` 日榜（报表 `RPT_DAILYBILLBOARD_DETAILSNEW`，参数交易日）一条上榜原因一行，同股多条原因保留多行；`cn.dragonTigerSeats` 一只票的买卖席位（`RPT_BILLBOARD_DAILYDETAILSBUY` / `SELL`，参数交易日加 `symbol`），机构专用席位（营业部代码 `0`）标 `institution`。金额是元，百分比 3.66 表示 3.66%。和东方财富其他接口共用一个请求口。`code=9201` 是空表；别的非 0 码回 `error`、没有 `result` 或 `data` 不是数组回 `format_changed`（stock-sdk 把它们都当空表，这里不行）；有一行的上榜日不是请求的那天回 `format_changed`，不冒充。当天 18:00（北京时间）前的空表回 `not_ready`——龙虎榜几点出两家文档都没写（待核对），这是自定的保守值。日榜进每日存档，席位不存（上游留全史） |
-| `query`（续） | 腾讯 `qt.gtimg.cn` + 盘后包的代码表 | 标准定义在市场包 `wire/cn/market.ts`：`cn.snapshot` 全市场 A 股快照（价、涨跌幅、成交额与量、换手、量比、总 / 流通市值、板块；参数 `venue?`），整张缓存盘中 60 秒、盘后 10 分钟，五千多只一轮约二十秒；`cn.indices` 九个主要指数。行业、地域还没有（只有东方财富给）；有一批取不到整张失败并写原因 |
+| `query`（续） | 腾讯 `qt.gtimg.cn` + 盘后包的代码表 | 标准定义在市场包 `wire/cn/market.ts`：`cn.snapshot` 全市场 A 股快照（价、涨跌幅、今开、最高、最低、昨收、成交额与量、换手、量比、总 / 流通市值、板块；参数 `venue?`），整张缓存盘中 60 秒、盘后 10 分钟，五千多只一轮约二十秒；每取到一张往涨速缓冲里存一份（`cn.speed`），盘中异动 `cn.intradaySignals` 也由它判（`ashare/signals.ts`）；`cn.indices` 九个主要指数。行业、地域还没有（只有东方财富给）；有一批取不到整张失败并写原因 |
 | `query`（续） | 新浪 `realstock/company/{代码}/hfq.js` | `cn.adjustFactors`（参数 `symbol`）：一只的后复权因子，按生效日从早到晚，比例口径（前复权价 = 不复权价 × 因子 ÷ 最新因子），给复权开关 #460 用。新浪限频严，请求口串行、至少隔 5 秒，按需逐只取，每只缓存到北京时间换日；指数不问上游、回空表。ETF、LOF 不用新浪（它给 ETF 的 f 恒为 1，s 列口径前后不一、拆分日跟成交价对不上，#2693 实测），见下一行 |
 | `query`（续） | 东方财富基金资料 `fundf10.eastmoney.com/fhsp_{代码}.html` | `cn.adjustFactors` 的 ETF、LOF（#2693，`eastmoney-fund.ts`）：分红表（除息日、每 10 份派现）与拆分表（折算日、1:k），每次事件的前收取生效前最后一根不复权日线（往前一直找，停牌几个月也找得到；走历史块缓存）；一根都找不到的是早于这个源第一根日线的事件（如 510300 上市前的折算），跳过不影响任何一根的前复权价，按同一个比例口径合成因子（市场包 `fundFactors`：派现比例 = 前收 ÷（前收 − 每份派现），拆分比例 = k，从折算日之后的第一根生效）；只算生效时刻在今天以前（含）的事件，按实际生效时刻比（折算日当天折算还没生效）。数据集来源写 `eastmoney`；每只同样缓存到北京时间换日 |
 | `query`（续） | 同花顺涨停揭秘 `data.10jqka.com.cn/dataapi/limit_up/limit_up_pool` | `cn.limitUpReasons`（参数是交易日，定义在 `wire/cn/pools.ts`）：涨停池带上游写的涨停原因（多个题材用「+」连起来）、板型、「N天M板」、首封 / 最后封板时刻、开板次数（没开过是空）、封单额（元）、封板成功率。不含北交所（上游就没有），没有行业，不和东方财富的涨停池合并。自己一个请求口，间隔 1 秒加 0–0.3 秒抖动，一页 200 行取完为止。上游的 `data.date` 对不上、或者有一行首封不在那天，回 `non_trading_day`；`status_code` 不是 0（日期太早时是 -1）回 `error`。题材热点 `cn.themes`（#1801，定义在 `wire/cn/themes.ts`，算法是市场包的纯函数 `cn-themes.ts`）由同一张表按「+」拆题材归并算，来源与时刻跟着这张表，不另存档 |
@@ -781,11 +781,17 @@ Worker 先放清单（`sourceById` 马上认得）再换地址，自己换票据
 规则写成了 `.dependency-cruiser.cjs` 的 `frontend-not-service`、`service-standalone`、`desktop-standalone`，见[边界与不变量](boundaries.md)。
 前端与外壳之间的桥（`window.katanaDesktop`）形状在两边各写一份（`src/connections/service/local-service.ts` 的 `DesktopBridge`、`packages/desktop/src/preload.ts`）：前端不进外壳的依赖图，外壳也不进前端的。
 
-## A 股异动事件源（#2236）
+## A 股异动事件源与规则（#2236、#3038）
 
-`packages/service/src/watch/cn-watch.ts`：每 30 秒（车道上是每拨一次时钟）、只在交易日的盘中（09:15–11:30、13:00–15:00，收盘后多取两个间隔，`inCnWatchHours`）取 `cn.changes`（只要 `limit_up_seal`、`limit_up_open`、`rocket_launch` 三类）与 `cn.boards`（概念、行业各一张），市场包的 `createCnDetector`（`packages/market/src/cn-watch.ts`，纯函数）认出 涨停 / 炸板 / 回封 / 快速拉升 / 板块异动，
-每件事当作注意力路由（决策记录 0057，`@katanaview/attention` 的 `decide`）的一条 `attention.source` 输入，决定出的渠道与原因写进收件箱条目的「推送」一行。阈值（5%、3%）与 30 秒间隔待定，测量票 #2240。收件箱条目带一份结构化要点 `facts`（事件码、品种、简称、价格、涨跌幅），看板「监控通知」格按它认类型，不拆正文；`POST /inbox` 校验它的形状，不对整条回 400。去重与「当天」按交易日算：非交易日与 09:15 前上游回的是上一交易日的整张表，只记下、不出事件；个股异动的键留到上游不再给这一行为止，板块的键带交易日。
-状态：路由的服务端接线、活跃度追踪与决策日志在 #2226（未合）；这里只接了纯核心的打分与打断预算，敞口按无关、活跃度按「看着」占位，打断只写在收件箱里、不推手机；#2226 合后在这个文件里换成它的接线。
+`packages/service/src/watch/cn-watch.ts`：每 30 秒（车道上是每拨一次时钟）、只在交易日的盘中（09:15–11:30、13:00–15:00，收盘后多取两个间隔，`inCnWatchHours`）按开着的「A 股异动规则」取数：
+有个股规则才取 `cn.changes`（只要 `CN_WATCH_CHANGE_TYPES` 七类），盯「全部板块」的才取 `cn.boards`，选了板块的逐个取 `cn.boardMembers`（并发 4），选了指数的取 `cn.indices`，有封单规则才取 `cn.seals`（`tablesWanted`）。
+市场包的 `createCnDetector`（`packages/market/src/cn-watch.ts`）认出新发生的个股异动，`createCnRulesEngine`（`packages/market/src/cn-watch-rules.ts`，纯函数，以后 Rust 化）按规则筛范围、阈值、板块有效性（有效成分 ≥ 5、覆盖 ≥ 80%）、上升沿与冷却（键：规则、对象、事件类型；跨交易日清），回触发的事与每条规则这一轮的结论（`CnRuleCheck`）。
+几条规则命中同一件事合成一条收件箱条目（正文写依据与规则名，`facts` 照旧给看板「监控通知」格）；层级是「需要处理」的经监控服务的 `reports.push`（通知路由的点名发送：静默、渠道隔离、重试、投递记录）推到规则选的渠道，不选是所有开着的；另两档照旧当作注意力路由（决策记录 0057）的一条输入，渠道与原因写进「推送」一行。
+规则存档 `cn-watch-store.ts`：数据目录的 `cn-watch-rules.json`（没有数据目录只在内存），第一次启动写进原来写死的五条；校验与界面同一份（`parseRuleDraft`）。
+接口 `cn-watch-route.ts`：`/watch/cn/rules`（GET 规则与每条规则最近的结论、今日次数、可选渠道；POST 新建；PUT `/<id>` 改；DELETE `/<id>` 删，内置的 409），只给 ui 角色，按主体找各自的一份（`CnWatchHub`：主范围在 `production.ts` 登记，测试车道在 `dev/lanes.ts` 各起一份）。
+测试车道另有 `POST /__test/lanes/<lane>/dataset-override`，把模拟数据集按参数换成给定的行（浏览器测试让板块成分、封板盘口随时间变）。
+起步数字（规则 50 条、一条规则 500 只、板块 20 个、30 秒间隔、成分并发 4）待定，测量票 #2400、#2240。
+状态：路由的服务端接线、活跃度追踪与决策日志在 #2226（未合）；请知悉与记录两档只接了纯核心的打分与打断预算，敞口按无关、活跃度按「看着」占位。
 
 ## 这一版没做
 

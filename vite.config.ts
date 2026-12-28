@@ -12,6 +12,7 @@ import { serviceHandoffPlugin } from './scripts/service-handoff-plugin.ts'
 
 const TEST_FILES = ['src/**/*.test.ts', 'src/**/*.test.tsx', 'packages/*/src/**/*.test.ts', 'scripts/**/*.test.ts']
 const ISOLATED = [
+  'packages/chart/src/render/footprint-gpu.test.ts',
   ...[
     'packages/service',
     'src/connections',
@@ -41,6 +42,8 @@ const ISOLATED = [
   'src/panels/watchlist/WatchlistBody.test.tsx',
   // 监控页 vi.mock 了 use-monitor 与 use-ledger：RunCenterBody.test 先在共用 worker 里加载了真模块时 mock 不生效（#3035 改了运行中心的引入后文件次序变了，两条红）。
   'src/panels/run-center/MonitorView.test.tsx',
+  // Agent 的品种搜索与 K 线（#3105）vi.mock 了 service-sources 换成模拟行情的链路：gate.test 先在共用 worker 里加载了真模块时 mock 不生效（本机实测同跑两条红）。
+  'src/agent/market.test.ts',
 ]
 // 计时门限的性能测试：门限按安静机器上的热读定（见各文件开头），跟其余几百个文件并发跑时会被抢 CPU。
 // 2026-11-10 在 16 核机器上实测 read-perf 整段读中位数：单独跑 36 ms，全量并发跑 100.7 ms；CI 上 144.6 ms 超 135 ms 门限（run 42687166369）。
@@ -131,7 +134,8 @@ export default defineConfig({
     // 每个测试文件开始前切回中文（src/i18n/test-locale.ts 写了为什么）。
     setupFiles: ['scripts/test-html-element.ts', 'src/i18n/test-locale.ts'],
     // 断言里的时刻按 UTC 写（CI 的 Linux 机器就是 UTC）；本机在别的时区会红，固定下来。
-    env: { TZ: 'UTC', ...(TEST_TMPDIR && { TMPDIR: TEST_TMPDIR }) },
+    // 外面环境里设的引擎地址不带进测试：要连引擎的用例自己给地址。
+    env: { TZ: 'UTC', KATANA_ENGINE_URL: 'off', ...(TEST_TMPDIR && { TMPDIR: TEST_TMPDIR }) },
     // 单测分两个 project（#1008）：shared 不隔离（同一个 worker 里的文件共用已加载的模块，省掉重复求值），
     // isolated 每个文件各用一个全新的环境。ISOLATED 里的文件靠模块级单例、vi.mock、定时器或端口，在共用 worker 里会被别的文件的状态带红。
     projects: [
@@ -188,8 +192,9 @@ export default defineConfig({
       'g:license': { command: 'pnpm lint:license' },
       'g:names': { command: 'pnpm lint:names' },
       'g:scratchpad': { command: 'pnpm lint:scratchpad' },
+      'g:ratchet': { command: 'pnpm lint:ratchet' },
       'g:i18n': { command: 'pnpm lint:i18n' },
-      'g:typecheck': { command: 'pnpm typecheck' },
+      'g:typecheck': { command: 'pnpm typecheck:fast' },
       'g:unit': { command: 'vp test run' },
       'g:packs': { command: 'pnpm lint:packs' },
       'gate:all': {
@@ -199,6 +204,7 @@ export default defineConfig({
         // 先不进聚合：一个任务红会中止其余，等它们在 main 上绿了再并进来。
         dependsOn: [
           'g:check',
+          'g:ratchet',
           'g:structure',
           'g:docs',
           'g:dead',

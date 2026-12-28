@@ -92,12 +92,13 @@ import { builtinPacksDir } from '../packs/builtin-dir.ts'
 import { mainOnlyPacks } from '../packs/route.ts'
 import { mainOnlyBackup } from '../backup/route.ts'
 import { createSecretsBackup } from '../backup/service.ts'
-import { createTrading, RELAX_RULES } from '../trading/ops.ts'
+import { createTrading } from '../trading/ops.ts'
 import { startFakeOkx, type FakeOkx } from './fake-okx.ts'
 import { createEngineConnections } from '../engines/engine-process.ts'
 import { createDefaultDetection } from '../detectors.ts'
 import { engineFromEnv } from '../engines/nautilus-bridge.ts'
 import { createLanes } from './lanes.ts'
+import { createCnWatchHub } from '../watch/cn-watch-route.ts'
 import { createDefaultPackRegistry } from '../packs/index.ts'
 import { createRunnerHost } from '../runners/host.ts'
 import { createWidgetsService } from '../widgets/route.ts'
@@ -131,7 +132,15 @@ function binanceFromEnv(
 ): SourceAdapter | null {
   const value = env.KATANA_BINANCE?.trim()
   if (value === 'off') return null
-  if (!value || value === 'real') return binanceAdapter({ historyCache, network, onReconnect })
+  if (!value || value === 'real') {
+    const until = Number(env.KATANA_BINANCE_PERP_BANNED_UNTIL)
+    return binanceAdapter({
+      historyCache,
+      network,
+      onReconnect,
+      perpBannedUntil: Number.isSafeInteger(until) ? until : undefined,
+    })
+  }
   const given = JSON.parse(value) as { endpoints: BinanceEndpoints; tuning?: BinanceTuning }
   return binanceAdapter({ endpoints: given.endpoints, tuning: given.tuning })
 }
@@ -429,16 +438,19 @@ async function main() {
     : undefined
   // 外部引擎（#409）：连本机的引擎桥（KATANA_ENGINE_URL 改地址，off 不连）；测试车道共用这一个。
   // 「策略引擎」连接：服务替人起 k-atana 的引擎进程（engines/engine-process.ts）。
+  const { engine, engineOff } = engineFromEnv(
+    process.env,
+    (message, error) => console.error(message, error ?? ''),
+    dataDir,
+  )
   const engineProcess = createEngineConnections({
     dataDir,
+    bridge: engine,
     log: (message, error) => console.error(`[engine] ${message}`, error ?? ''),
     // 装了 OKX 数据源才有密钥可给（开发入口的保险箱在内存里）。
     ...(okxVault ? { okxSecrets: okxSecretsFrom(createConnectionStore(okxVault)) } : {}),
   })
-  const { engine } = engineFromEnv(process.env, (message, error) => console.error(message, error ?? ''), {
-    dataDir,
-    relax: RELAX_RULES,
-  })
+  if (engine) Object.assign(engine, { backtest: engineProcess.backtest, backtestRead: engineProcess.backtestRead })
   // 有测试车道时主范围由这里建，交给车道；没有就由 createMainHub 建（它自己接上引擎的下单口）。两处不能各建一份：交易库一个进程只让一份占着。
   // 测试入口（有管理 token）用夹具模型，不连网络；开发入口照环境变量配（没配就报不可用）。
   const chat = createChatService(adminToken ? { ok: true, model: fakeChatModel() } : chatModelFromEnv(process.env), {
@@ -462,22 +474,31 @@ async function main() {
   // 部件登记表服务于部件子域。测试行情运行器另按车道登记。
   const packRunners = createRunnerHost()
   const packRegistry = createDefaultPackRegistry({}, packRunners)
+  const laneMain = (): SourceScope => {
+    const scope = mainScopeWithOrders(createScope(mainAdapters, systemClock, mainTrading, engine), engine)
+    if (engineOff) scope.engineOff = engineOff
+    return scope
+  }
+  // A 股异动规则（#3038）：开发入口的主范围不跑异动源（同 #2236，主范围用墙钟拨不了时间），测试车道各起一份、登记在这里。
+  const cnWatch = createCnWatchHub()
   const lanes = adminToken
     ? createLanes({
         packs: packRegistry,
         adapters,
         reserved,
-        main: mainScopeWithOrders(createScope(mainAdapters, systemClock, mainTrading, engine), engine),
+        main: laneMain(),
+        engineOff,
         adminToken,
         trading: { replayVenues, paperVenues, decorateVenue },
         engine,
         inbox,
+        cnWatch,
         tasks: tasksService,
         pageCalls,
         mcp: mcpService,
       })
     : null
-  const hub = lanes ?? createMainHub(mainAdapters, mainTrading, engine)
+  const hub = lanes ?? createMainHub(mainAdapters, mainTrading, engine, engineOff)
   // 监控与告警（#1991 M1）：只有主范围有（测试车道各有手动时钟，用不着）；渠道地址存开发入口的内存保险箱。
   const mainScope = hub.scope(MAIN_PRINCIPAL)
   const monitorService = mainScope
@@ -554,6 +575,7 @@ async function main() {
     network,
     chat,
     inbox,
+    cnWatch,
     // 体检（#2859）问来源用主范围里已有的数据源（目录、cn.financials），每日存档读 ashare/archive（exchanges/ashare/archive.ts）
     dataStatus: withHealthSources(
       createMainDataStatus({
