@@ -202,11 +202,11 @@ importers:
   .:
     dependencies:
       '@a2ui/react':
-        specifier: 0.15.0
-        version: 0.15.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@3.25.76)
+        specifier: 0.17.3
+        version: 0.17.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@3.25.76)
       '@a2ui/web_core':
-        specifier: 0.15.0
-        version: 0.15.0
+        specifier: 0.19.1
+        version: 0.19.1
       '@assistant-ui/react':
         specifier: 0.15.40
         version: 0.15.40(@opentelemetry/api@1.10.0)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
@@ -248,7 +248,7 @@ importers:
         version: https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/logos(react@19.3.1)
       '@katana-ui/react':
         specifier: git+https://github.com/XartLab/KatanaUI.git#0a7c496320d7f3825c9ec6474a6b4d33807aa7ec&path:packages/react
-        version: https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/react(@a2ui/react@0.15.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@3.25.76))(@a2ui/web_core@0.15.0)(@katana-ui/dots@https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/dots(react@19.3.1))(@katana-ui/logos@https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/logos(react@19.3.1))(@katana-ui/tokens@https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/tokens)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(@types/three@0.188.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.188.0)(use-sync-external-store@1.7.0(react@19.3.1))(zod@3.25.76)
+        version: https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/react(@a2ui/react@0.17.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@3.25.76))(@a2ui/web_core@0.19.1)(@katana-ui/dots@https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/dots(react@19.3.1))(@katana-ui/logos@https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/logos(react@19.3.1))(@katana-ui/tokens@https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/tokens)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(@types/three@0.188.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.188.0)(use-sync-external-store@1.7.0(react@19.3.1))(zod@3.25.76)
       '@katana-ui/tokens':
         specifier: git+https://github.com/XartLab/KatanaUI.git#0a7c496320d7f3825c9ec6474a6b4d33807aa7ec&path:packages/tokens
         version: https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/tokens
@@ -724,21 +724,21 @@ importers:
 
 packages:
 
-  '@a2ui/markdown-it@0.2.2':
-    resolution: {integrity: sha512-oj58ybxIPwnRzN2NpvgxrOOwDlZuBKoEtW5U6wRs6SOq1dDjk/zAAkRtb0U52WPSu01gHJOFSGEkuE+Xe09dcQ==}
+  '@a2ui/markdown-it@0.2.7':
+    resolution: {integrity: sha512-dbPfrhSc0zduPyj+8+u+s4UM+oGlTlHhYJDOorKdi1bjXQVrOXocSESgG85DsdE4kY9cHxzdxQJYNm0kVFwQOA==}
     peerDependencies:
-      '@a2ui/web_core': ^0.14.0
+      '@a2ui/web_core': ^0.19.0
 
-  '@a2ui/react@0.15.0':
-    resolution: {integrity: sha512-SkbdIMoRgtYNGh+nSEvK8YHDSAgS8LVFggDMCYdDqrUAWMLb2PS1unYOL8lfkXjskYK/+VoD7sa6X+I2F+F62w==}
+  '@a2ui/react@0.17.3':
+    resolution: {integrity: sha512-2/WQ3Wc+BSSHOu/hd07AsMC41dWMdjPXLgKmjuQ1qQeXWZuD9b8Yd3xukgxB2mM/if6dr6zHsLe0/Gu5qOxrqw==}
     engines: {node: '>=18.0.0'}
     peerDependencies:
-      react: ^18.0.0 || ^19.0.0
-      react-dom: ^18.0.0 || ^19.0.0
+      react: ^17.0.0 || ^18.0.0 || ^19.0.0
+      react-dom: ^17.0.0 || ^18.0.0 || ^19.0.0
       zod: ^3.25.76
 
-  '@a2ui/web_core@0.15.0':
-    resolution: {integrity: sha512-S3k9rAJ9O55z5TlDeWy22ly3yQnDLO+XBWihlL5JQSuyxaCUmd7jgFnxO4eq/Bn6dSgdBF0WG8cve/euMoz8SA==}
+  '@a2ui/web_core@0.19.1':
+    resolution: {integrity: sha512-f538frGzqOH/XguRu6B53mCZqCPlpQoZcFXtah5bREuqfrDj1Ezzrbq1cMBiMHAvgPI2YUH0SqiWS2BbT4DYAw==}
 
   '@ag-ui/core@1.0.0':
     resolution: {integrity: sha512-yCRhsQvb4+lmGMrDsi4TOJxqKpm/kb3H64wwL+Z90jNVrkhy17RErfzsNgybfbjNKLM0nenEDYDVJsZHJJSigQ==}
@@ -7212,17 +7212,8 @@ packages:
     resolution: {integrity: sha512-/vxpCXddiX8NGfGO/mTafwjq4aFa/71pvamip0++IQk3zG8cbCj0fifNPrjjF1XMXUne91jL9OoxmdykoEtifQ==}
     engines: {node: '>= 10.13.0'}
 
-  redos-detector@6.1.4:
-    resolution: {integrity: sha512-lPlka1rEH6kK42gtgokvvxMmpAvyc28DcRjQbGxeP5RJsJWgAduBOdGedVCDPdSyCr4ay/JDxq3nGYsJZyt8tA==}
-    engines: {node: '>=16.0.0'}
-    hasBin: true
-
   regexp-tree@0.1.27:
     resolution: {integrity: sha512-iETxpjK6YoRWJG5o6hXLwvjYAoW+FEZn9os0PD/b6AP6xQwsa/Y7lCVgIixBbUPMfhu+i2LtdeAqVTgGlQarfA==}
-    hasBin: true
-
-  regjsparser@0.13.0:
-    resolution: {integrity: sha512-NZQZdC5wOE/H3UT28fVGL+ikOZcEzfMGk/c3iN9UGxzWHMa1op7274oyiUVrAG4B2EuFhus8SvkaYnhvW92p9Q==}
     hasBin: true
 
   remark-parse@11.0.0:
@@ -8280,28 +8271,27 @@ packages:
 
 snapshots:
 
-  '@a2ui/markdown-it@0.2.2(@a2ui/web_core@0.15.0)':
+  '@a2ui/markdown-it@0.2.7(@a2ui/web_core@0.19.1)':
     dependencies:
-      '@a2ui/web_core': 0.15.0
+      '@a2ui/web_core': 0.19.1
       dompurify: 3.5.2
       markdown-it: 14.3.3
 
-  '@a2ui/react@0.15.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@3.25.76)':
+  '@a2ui/react@0.17.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@3.25.76)':
     dependencies:
-      '@a2ui/markdown-it': 0.2.2(@a2ui/web_core@0.15.0)
-      '@a2ui/web_core': 0.15.0
+      '@a2ui/markdown-it': 0.2.7(@a2ui/web_core@0.19.1)
+      '@a2ui/web_core': 0.19.1
       clsx: 2.1.1
       markdown-it: 14.3.3
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
       zod: 3.25.76
 
-  '@a2ui/web_core@0.15.0':
+  '@a2ui/web_core@0.19.1':
     dependencies:
       '@lit/context': 1.1.6
       '@preact/signals-core': 1.14.5
       lit: 3.3.3
-      redos-detector: 6.1.4
       validate-color: 2.2.4
       zod: 3.25.76
       zod-to-json-schema: 3.25.2(zod@3.25.76)
@@ -8875,7 +8865,7 @@ snapshots:
     optionalDependencies:
       react: 19.3.1
 
-  '@katana-ui/react@https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/react(@a2ui/react@0.15.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@3.25.76))(@a2ui/web_core@0.15.0)(@katana-ui/dots@https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/dots(react@19.3.1))(@katana-ui/logos@https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/logos(react@19.3.1))(@katana-ui/tokens@https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/tokens)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(@types/three@0.188.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.188.0)(use-sync-external-store@1.7.0(react@19.3.1))(zod@3.25.76)':
+  '@katana-ui/react@https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/react(@a2ui/react@0.17.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@3.25.76))(@a2ui/web_core@0.19.1)(@katana-ui/dots@https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/dots(react@19.3.1))(@katana-ui/logos@https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/logos(react@19.3.1))(@katana-ui/tokens@https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/tokens)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(@types/three@0.188.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.188.0)(use-sync-external-store@1.7.0(react@19.3.1))(zod@3.25.76)':
     dependencies:
       '@chenglou/pretext': 1.0.0
       '@dagrejs/dagre': 3.1.5
@@ -8907,8 +8897,8 @@ snapshots:
       skullet: 0.0.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       tailwindcss: 4.3.5
     optionalDependencies:
-      '@a2ui/react': 0.15.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@3.25.76)
-      '@a2ui/web_core': 0.15.0
+      '@a2ui/react': 0.17.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@3.25.76)
+      '@a2ui/web_core': 0.19.1
       zod: 3.25.76
     transitivePeerDependencies:
       - '@types/react'
@@ -15026,15 +15016,7 @@ snapshots:
     dependencies:
       resolve: 1.22.13
 
-  redos-detector@6.1.4:
-    dependencies:
-      regjsparser: 0.13.0
-
   regexp-tree@0.1.27: {}
-
-  regjsparser@0.13.0:
-    dependencies:
-      jsesc: 3.1.0
 
   remark-parse@11.0.0(supports-color@9.4.0):
     dependencies:
