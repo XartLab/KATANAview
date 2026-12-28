@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**A-share review.** Opening the board with full-market simulated quotes no longer repeats the same calculations for every panel.'
+time: 2026-12-24T13:15:56.8808999+08:00

@@ -26,7 +26,7 @@ import { buildLayout, type LayoutSpec, type WorkspaceSpec } from '../workspace-s
 export type TemplateGroup = BoardGroup | 'crypto'
 
 /**
- * 「从模板新建」里的分组：A 股六组照复盘吧（analysis/board.ts 的 BOARD_GROUPS），交易所一组在后。
+ * 「从模板新建」里的分组：A 股先是我们自己的「全天看盘」（#3124），其后六组照复盘吧（analysis/board.ts 的 BOARD_GROUPS），交易所一组在后。
  * markets 是这一组对口的市场，跟面板目录的 markets 同一个意思（catalog.ts 的 availableIn），排序用。
  */
 export const TEMPLATE_GROUPS: readonly { id: TemplateGroup; name: () => string; markets?: readonly MarketScope[] }[] = [
@@ -216,24 +216,26 @@ const monitor = (): WorkspaceSpec => ({
   layout: row(0.58, column(0.64, alone('runCenter'), account()), column(0.68, alone('inbox'), cell('chart'))),
 })
 
-// 策略运行（用户 2026-12-17 给的「实验室」截图）：左边运行中心（引擎里的策略列表），右上账户带交易日志与盈亏日历，右下系统日志。
-// 右下角放下单面板（用户 2026-12-17：「现在的组件连正常下单按钮都没有」）：手动下单与策略的单在同一屏看，它自成联动组 A，品种在它的标题栏里选。
-// 比例是体验值（同「监控」，没有实测）：策略列表 0.45（1600 宽下约 720 像素，放得下实例表的策略、状态、今日盈亏、成交、操作五列共 692 像素），右列上 0.58 给表格、
-// 下面给系统日志；下单面板占下面一行的 0.34，放得下买卖两块与数量框。
+// ARD 01、05。沿用交易台左侧主图和下方账户，给右侧实例操作留出约 480px（1360px × 0.36）。
 const strategyRun = (): WorkspaceSpec => ({
   name: t`策略运行`,
-  layout: row(0.45, alone('runCenter'), column(0.58, alone('accounts'), row(0.66, alone('logs'), cell('orderTicket')))),
+  layout: row(
+    0.64,
+    column(0.66, cell('chart'), { panels: [{ kind: 'accounts', group: 'A' }, { kind: 'logs' }] }),
+    cell('runCenter', 'orderTicket'),
+  ),
 })
 
 // 白板 dock-layout.ts 的 OpenMarket 布局（2026-12-23），品种由现有行情连接和联动组选取。
+// 右栏上盘口、下下单，下单时看得见报价（用户 2026-12-28：原来三个页签挤一栏「很不理想」）。
 const tradingDeskLayout = (): LayoutSpec =>
-  row(0.71, column(0.72, cell('chart'), account()), {
-    panels: [
-      { kind: 'orderBook', group: 'A' },
-      { kind: 'orderTicket', group: 'A', title: t`下单` },
-      { kind: 'watchlist', group: 'A' },
-    ],
-  })
+  row(
+    0.8,
+    column(0.72, cell('chart'), account()),
+    column(0.45, cell('orderBook', 'trades', 'watchlist'), {
+      panels: [{ kind: 'orderTicket', group: 'A', title: t`下单` }],
+    }),
+  )
 const wideDeskName = () => t`四格交易`
 
 // OpenMarket 期货页（2026-12-22 实测，#2983）：1108px 中盘口占 332px，左侧主图占 552/752。
@@ -315,7 +317,7 @@ export const WORKSPACE_TEMPLATES: readonly WorkspaceTemplate[] = [
     id: 'trading-desk',
     group: 'general',
     name: tradingName,
-    description: () => t`左上主图、左下账户，右侧切换订单簿、下单与自选`,
+    description: () => t`左上主图、左下账户，右上订单簿、逐笔交易与自选，右下下单`,
     spec: () => ({ name: tradingName(), layout: tradingDeskLayout() }),
   },
   {
@@ -339,18 +341,17 @@ export const WORKSPACE_TEMPLATES: readonly WorkspaceTemplate[] = [
     id: 'quant-research',
     group: 'general',
     name: () => t`量化研究`,
-    description: () => t`左侧图表与策略回测同屏，右侧切换运行中心和账户交易日志`,
+    description: () => t`图表与回测同屏，在脚本编辑器里研究策略，不挂载交易实例`,
     spec: () => ({
       name: t`量化研究`,
-      // 沿用盘口盯盘模板的主图区比例，窄屏保留整列供运行中心和账户轮换。
-      layout: row(0.7, column(0.58, cell('chart'), alone('backtest')), cell('runCenter', 'accounts')),
+      layout: row(0.7, column(0.58, cell('chart'), alone('backtest')), alone('editor')),
     }),
   },
   {
     id: 'strategy-run',
     group: 'general',
     name: () => t`策略运行`,
-    description: () => t`左边运行中心的策略列表，右上账户与交易日志，右下系统日志和下单面板`,
+    description: () => t`按策略实例联动图表、持仓、订单和成交，切换查看账户、日志和下单面板`,
     spec: strategyRun,
   },
   ...BUILT_IN_BOARDS.map((item): WorkspaceTemplate => ({

@@ -23,7 +23,7 @@ import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable }
 import { decodeJson, networkReason, UpstreamError, type Provider } from '../http.ts'
 import { EASTMONEY_DATACENTER_URL } from './dragon-tiger.ts'
 import { beijingDate } from './periods.ts'
-import { stockRef } from './pools.ts'
+import { PreparingError, stockRef } from './pools.ts'
 import { createTableCache } from './table-cache.ts'
 
 /* oxlint-disable katana-i18n/no-cjk-literal -- 这个文件里的中文是失败原因的原文（拼进 UpstreamError 与 source.incomplete，前端原样显示，同别的连接器）与上游的过滤值（市场「全部」），不是界面文案 */
@@ -35,6 +35,8 @@ const MAX_PAGES = 10
 /** 一张表缓存多久：这几张表一天变不了几次，逐日问停复牌要十来个请求；自定 30 分钟。 */
 const TTL = 30 * 60_000
 const DAY = 86_400_000
+/** 请求里最多等多久：第一次取要排队问十几次上游（约半分钟），超过这么久就答「还在取」，界面隔几秒再问，不让格子写成超时。 */
+const WAIT_MS = 3000
 const HEADERS = { Referer: 'https://data.eastmoney.com/' }
 const WAN = 10_000
 
@@ -192,11 +194,16 @@ const NAMES: Record<CnEventCategory, string> = {
   suspension: '停复牌',
 }
 
-export function createEvents(provider: Provider, options: { url?: string; now?: () => number } = {}) {
+export function createEvents(provider: Provider, options: { url?: string; now?: () => number; waitMs?: number } = {}) {
   const base = options.url ?? EASTMONEY_DATACENTER_URL
   const now = options.now ?? Date.now
   const cache = createTableCache(now)
   const listings = createTableCache<{ symbol: string; name: string }[]>(now)
+  const waitMs = options.waitMs ?? WAIT_MS
+  /** 取成功过的最近几份：缓存过期后重取的那几十秒里先给旧的，不让格子回到空态。 */
+  const lastGood = new Map<string, DatasetTable>()
+  /** 正在取的那一次已经问完几类（一共五类），给「还在取」的进度。 */
+  const progress = new Map<string, { done: number; total: number }>()
 
   /** 一张报表翻完；翻到上限还没完记进 truncated。 */
   async function report(
@@ -231,6 +238,89 @@ export function createEvents(provider: Provider, options: { url?: string; now?: 
 
   const range = (column: string, from: string, to: string) => `(${column}>='${from}')(${column}<='${to}')`
 
+  /** 取一份（同锚定日 30 分钟内共用一次，同时来的共用同一次）。 */
+  function load(requested: string | undefined): Promise<DatasetTable> {
+    // 定锚的那一刻也是表的 asOf：没写日子时界面按 asOf 的北京日期定锚（cn-events-model.ts 的 anchorOf），两边同一天。
+    const at = now()
+    const anchor = requested ?? beijingDate(at)
+    const window = eventWindow(anchor)
+    const from = window.fetchFrom
+    const to = window.to
+    const key = `${CN_EVENTS.id}/${anchor}`
+    return cache(key, TTL, async () => {
+      progress.set(key, { done: 0, total: 5 })
+      const truncated: string[] = []
+      const today = beijingDate(now())
+      // 停复牌逐日问到「下一个交易日」为止（见文件头），最晚不过窗口末。
+      const lastSuspensionDay = [nextTradingDay(today), to].sort()[0]!
+      const suspensionDays: string[] = []
+      for (let at = window.from; at <= lastSuspensionDay; at = shiftDay(at, 1))
+        if (isTradingDay(at, 'cn')) suspensionDays.push(at)
+      const loaders: Record<CnEventCategory, () => Promise<RawCnEvent[]>> = {
+        unlock: async () =>
+          unlockEvents(await report(REPORTS.unlock, { filter: range('FREE_DATE', from, to) }, truncated)),
+        ipo: async () =>
+          ipoEvents([
+            ...(await report(REPORTS.ipo, { filter: range('APPLY_DATE', from, to) }, truncated)),
+            ...(await report(REPORTS.ipo, { filter: range('LISTING_DATE', from, to) }, truncated)),
+            ...(await report(REPORTS.ipo, { filter: range('BALLOT_NUM_DATE', from, to) }, truncated)),
+          ]),
+        dividend: async () =>
+          dividendEvents(
+            await report(REPORTS.dividend, { filter: range('EX_DIVIDEND_DATE', from, shiftDay(to, 7)) }, truncated),
+          ),
+        earnings: async () =>
+          earningsEvents(
+            await report(
+              REPORTS.earnings,
+              { filter: `${range('APPOINT_PUBLISH_DATE', from, to)}(SECURITY_TYPE_CODE="058001001")` },
+              truncated,
+            ),
+          ),
+        suspension: async () => {
+          const items: Record<string, unknown>[] = []
+          for (const date of suspensionDays)
+            items.push(
+              ...(await report(REPORTS.suspension, { filter: `(MARKET="全部")(DATETIME='${date}')` }, truncated)),
+            )
+          return suspensionEvents(items)
+        },
+      }
+      const raw: RawCnEvent[] = []
+      const failed: string[] = []
+      // 请求口本来就串行：一类一类问，一类失败不影响别的类。
+      for (const category of Object.keys(loaders) as CnEventCategory[]) {
+        try {
+          raw.push(...(await loaders[category]()))
+        } catch (error) {
+          failed.push(`${NAMES[category]}（${error instanceof Error ? error.message : networkReason(error)}）`)
+        }
+        progress.get(key)!.done++
+      }
+      if (failed.length === Object.keys(loaders).length)
+        throw new UpstreamError(`东方财富事件日历五类都没取到：${failed.join('；')}`)
+      const notes = [
+        ...(failed.length > 0 ? [`没取到：${failed.join('；')}`] : []),
+        ...(truncated.length > 0 ? [`${[...new Set(truncated)].join('、')} 超过 ${MAX_PAGES} 页没翻完`] : []),
+      ]
+      const fetchedAt = now()
+      return {
+        dataset: CN_EVENTS.id,
+        asOf: at,
+        availableAt: fetchedAt,
+        source: {
+          provider: 'eastmoney',
+          fallback: false,
+          ...(notes.length > 0 ? { incomplete: notes.join('；') } : {}),
+        },
+        rows: eventRows(raw, anchor),
+      }
+    }).then((table) => {
+      lastGood.set(key, table)
+      return table
+    })
+  }
+
   return {
     // 盘后包次日至今天的已上市新股。只问上市日这一张表，复用事件日历的缓存周期，不取申购和发行价。
     async listingsSince(previous: string) {
@@ -254,80 +344,31 @@ export function createEvents(provider: Provider, options: { url?: string; now?: 
         return [...unique].map(([symbol, name]) => ({ symbol, name }))
       })
     },
-    query(requested: string | undefined): Promise<DatasetTable> {
-      // 定锚的那一刻也是表的 asOf：没写日子时界面按 asOf 的北京日期定锚（cn-events-model.ts 的 anchorOf），两边同一天。
-      const at = now()
-      const anchor = requested ?? beijingDate(at)
-      const window = eventWindow(anchor)
-      const from = window.fetchFrom
-      const to = window.to
-      return cache(`${CN_EVENTS.id}/${anchor}`, TTL, async () => {
-        const truncated: string[] = []
-        const today = beijingDate(now())
-        // 停复牌逐日问到「下一个交易日」为止（见文件头），最晚不过窗口末。
-        const lastSuspensionDay = [nextTradingDay(today), to].sort()[0]!
-        const suspensionDays: string[] = []
-        for (let at = window.from; at <= lastSuspensionDay; at = shiftDay(at, 1))
-          if (isTradingDay(at, 'cn')) suspensionDays.push(at)
-        const loaders: Record<CnEventCategory, () => Promise<RawCnEvent[]>> = {
-          unlock: async () =>
-            unlockEvents(await report(REPORTS.unlock, { filter: range('FREE_DATE', from, to) }, truncated)),
-          ipo: async () =>
-            ipoEvents([
-              ...(await report(REPORTS.ipo, { filter: range('APPLY_DATE', from, to) }, truncated)),
-              ...(await report(REPORTS.ipo, { filter: range('LISTING_DATE', from, to) }, truncated)),
-              ...(await report(REPORTS.ipo, { filter: range('BALLOT_NUM_DATE', from, to) }, truncated)),
-            ]),
-          dividend: async () =>
-            dividendEvents(
-              await report(REPORTS.dividend, { filter: range('EX_DIVIDEND_DATE', from, shiftDay(to, 7)) }, truncated),
-            ),
-          earnings: async () =>
-            earningsEvents(
-              await report(
-                REPORTS.earnings,
-                { filter: `${range('APPOINT_PUBLISH_DATE', from, to)}(SECURITY_TYPE_CODE="058001001")` },
-                truncated,
-              ),
-            ),
-          suspension: async () => {
-            const items: Record<string, unknown>[] = []
-            for (const date of suspensionDays)
-              items.push(
-                ...(await report(REPORTS.suspension, { filter: `(MARKET="全部")(DATETIME='${date}')` }, truncated)),
-              )
-            return suspensionEvents(items)
-          },
-        }
-        const raw: RawCnEvent[] = []
-        const failed: string[] = []
-        // 请求口本来就串行：一类一类问，一类失败不影响别的类。
-        for (const category of Object.keys(loaders) as CnEventCategory[]) {
-          try {
-            raw.push(...(await loaders[category]()))
-          } catch (error) {
-            failed.push(`${NAMES[category]}（${error instanceof Error ? error.message : networkReason(error)}）`)
-          }
-        }
-        if (failed.length === Object.keys(loaders).length)
-          throw new UpstreamError(`东方财富事件日历五类都没取到：${failed.join('；')}`)
-        const notes = [
-          ...(failed.length > 0 ? [`没取到：${failed.join('；')}`] : []),
-          ...(truncated.length > 0 ? [`${[...new Set(truncated)].join('、')} 超过 ${MAX_PAGES} 页没翻完`] : []),
-        ]
-        const fetchedAt = now()
-        return {
-          dataset: CN_EVENTS.id,
-          asOf: at,
-          availableAt: fetchedAt,
-          source: {
-            provider: 'eastmoney',
-            fallback: false,
-            ...(notes.length > 0 ? { incomplete: notes.join('；') } : {}),
-          },
-          rows: eventRows(raw, anchor),
-        }
-      })
+    /**
+     * 服务启动后在后台先取一次（今天的锚）：用户第一次打开看板时多半已经有了。取不到不吭声，等用户问了再报原因。
+     */
+    warm(): void {
+      void load(undefined).catch(() => {})
+    },
+    /**
+     * 等取数最多 waitMs：取完就给；还没取完先给上一次取到的，没有就答「还在取」（PreparingError，界面隔几秒再问、写「取完自动显示」）；
+     * 取失败照实抛，不当成还在取。
+     */
+    async query(requested: string | undefined): Promise<DatasetTable> {
+      const key = `${CN_EVENTS.id}/${requested ?? beijingDate(now())}`
+      const loading = load(requested)
+      let timer: ReturnType<typeof setTimeout> | undefined
+      const waited = await Promise.race([
+        loading,
+        new Promise<null>((resolve) => {
+          timer = setTimeout(() => resolve(null), waitMs)
+        }),
+      ]).finally(() => clearTimeout(timer))
+      if (waited) return waited
+      const old = lastGood.get(key)
+      if (old) return old
+      const at = progress.get(key)
+      throw new PreparingError('事件日历第一次取，还没取完', at ?? { done: 0, total: null })
     },
   }
 }

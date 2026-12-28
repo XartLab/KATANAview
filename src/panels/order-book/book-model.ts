@@ -76,10 +76,9 @@ export class BookStream {
   readonly tally: TradeTally
   readonly changes: DepthChanges
   last: Trade | undefined
-  constructor(
-    readonly tick: number,
-    retention: number,
-  ) {
+  readonly tick: number
+  constructor(tick: number, retention: number) {
+    this.tick = tick
     this.tally = new TradeTally(tick, retention)
     this.changes = new DepthChanges(tick)
   }

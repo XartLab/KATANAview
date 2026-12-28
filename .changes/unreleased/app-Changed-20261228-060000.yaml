@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Order book and order ticket side by side on the trading desk.** The right column now shows the order book (with trades and watchlist) on top and the order ticket below, so the quotes stay visible while you place an order. Open long and open short stay in view in short windows, and fee details are folded behind one button. A workspace you already saved keeps its old layout until you restore the default layout."
+time: 2026-12-28T06:00:00Z

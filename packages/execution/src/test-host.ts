@@ -19,6 +19,7 @@ export type TestHost = {
 }
 
 export type TestTradingOptions = {
+  paper?: Parameters<typeof createGateway>[0]['paper']
   /** 回放的来源（测试自己决定回放到哪一刻、放哪几笔逐笔）：createFakeReplayPort().port。 */
   replay: ReplayPort
   /** 品种规格；认不得返回 null。 */
@@ -54,6 +55,7 @@ export async function createTestTrading(options: TestTradingOptions): Promise<Te
     ledger,
     storage: { getItem: (key) => kv.get(key) ?? null, setItem: (key, value) => void kv.set(key, value) },
     replay: options.replay,
+    ...(options.paper ? { paper: options.paper } : {}),
     specFor: options.specFor,
     wallNow: now,
     riskPollMs: 0,
@@ -77,6 +79,8 @@ export async function createTestTrading(options: TestTradingOptions): Promise<Te
     replay: { account: gateway.replayAccount()?.id ?? null, paused: gateway.pausedReplayAccounts().map((a) => a.id) },
     risk: gateway.risk.status(),
     unverified: [],
+    unsentStops: gateway.unsentStops(),
+    stalled: [],
     venues: gateway.venues().map((item) => ({ ...item, state: 'ready' as const })),
     storage: { state: 'ok' as const, reasons: [] },
     version: gateway.store.state.version,
@@ -116,6 +120,7 @@ export async function createTestTrading(options: TestTradingOptions): Promise<Te
         ? gateway.setLeverage(change.account, change.instrument, change.leverage, 'ui')
         : gateway.setMarginMode(change.account, change.instrument, change.mode, 'ui')
     },
+    'account.paper.open': (p) => gateway.openPaperAccount(p.input as Parameters<typeof gateway.openPaperAccount>[0]),
     'account.replay.open': (p) => gateway.openReplayAccount(p.input as never),
     'account.replay.resume': (p) => gateway.resumeReplayAccount(p.account as string),
     'account.replay.finish': (p) => gateway.finishReplayAccount(p.account as string),
@@ -179,9 +184,8 @@ export async function createTestTrading(options: TestTradingOptions): Promise<Te
       ok: true,
       setting: gateway.margin.setting(p.account as string, p.instrument as string),
     }),
-    'margin.account': (p) => ({ ok: true, account: gateway.margin.account(p.account as string) }),
-    'margin.estimate': (p) => {
-      const estimate = gateway.margin.estimate(p.request as never)
+    'margin.estimate': async (p) => {
+      const estimate = await gateway.margin.estimate(p.request as never, p.margin as never)
       return 'ok' in estimate ? estimate : { ok: true, estimate }
     },
   }
@@ -316,8 +320,13 @@ export async function createTestTrading(options: TestTradingOptions): Promise<Te
       for (const stop of stops.splice(0)) stop()
       session = current
       if (current !== null)
-        for (const instrument of instruments)
-          stops.push(options.replay.tape(current, instrument, poke), options.replay.bars(current, instrument, poke))
+        for (const instrument of instruments) {
+          const { time } = options.replay.current()!
+          stops.push(
+            options.replay.tape(current, instrument, poke, () => {}, time),
+            options.replay.bars(current, instrument, poke, () => {}, time),
+          )
+        }
     }
     attach()
     const stopPort = options.replay.subscribe(() => {
@@ -354,6 +363,8 @@ export async function createTestTrading(options: TestTradingOptions): Promise<Te
           return watchTrading(call)
         case 'risk.watch':
           return watchRisk(call)
+        case 'margin.watch':
+          return gateway.margin.watch(p.account as string, (view) => call.data([{ account: p.account, view }]))
         case 'account.quote.watch':
           return watchQuotes(p.account as string, p.instruments as string[], call)
         default:

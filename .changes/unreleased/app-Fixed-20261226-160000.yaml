@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Starting a strategy is safer.** A strategy can only be started once the engine has given an estimate, an engine too old for limits is refused with a request to upgrade, and an instance whose limits the engine did not take is paused. Engine locks and states this version does not know are shown and treated as blocking instead of freezing the run center, and positions realign with the engine after a gap. Drop-down lists inside dialogs are visible again, and confirmation dialogs start on Cancel.'
+time: 2026-12-26T16:00:00.0000000+08:00

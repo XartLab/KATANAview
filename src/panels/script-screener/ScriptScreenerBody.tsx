@@ -151,7 +151,9 @@ export function ScriptScreenerBody({ ctx }: { ctx: PanelContext }) {
       title: titleOf(example.script),
       script: example.script,
     })),
-    ...saved.map((entry) => ({ id: `saved:${entry.id}`, title: entry.name, script: entry.script })),
+    ...saved
+      .filter((entry) => !entry.language)
+      .map((entry) => ({ id: `saved:${entry.id}`, title: entry.name, script: entry.script })),
   ]
   const settings = ctx.settings
   const list = lists.find((entry) => entry.id === settings.list) ?? lists[0] ?? null

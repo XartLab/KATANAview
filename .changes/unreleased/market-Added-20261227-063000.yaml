@@ -1,0 +1,4 @@
+project: market
+kind: Added
+body: '**Leveraged positions show how far they are from liquidation.** The account table, the Positions panel and the position line on the chart show the same liquidation price, distance (percent and price), margin, leverage and margin ratio, and spell out a warning below 10% and again below 5%. Paper accounts work it out from the whole account in cross margin and from the position''s own margin in isolated; OKX accounts show the values OKX reports, measured from its mark price. All of them update together whenever any price, fill or balance in the account changes. The order ticket now fills the order on a copy of the account to show the liquidation price you would end up with, so a small cross position in a large account no longer claims to be a few percent from liquidation. ([#3255](https://github.com/XartLab/KATANAview/issues/3255))'
+time: 2026-12-27T06:30:00+08:00

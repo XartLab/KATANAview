@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**Alerts are quicker to set and easier to get back to.** A new alert no longer starts at the current price (which fired within a second): the default sits 0.5% beyond it, on the side the chosen condition needs. A fired alert's toast now has a *Show chart* button, and clicking a row in the Alerts panel does the same: it brings up a chart for that symbol (opening one if none is open) and stops on the bar where the alert fired. Symbol search also understands exchange-native spellings such as BTC-USDT-SWAP, BTC/USDT and BTC_USDT."
+time: 2026-12-27T17:00:00Z

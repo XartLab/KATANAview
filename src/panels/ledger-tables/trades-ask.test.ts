@@ -10,6 +10,7 @@ const row = (patch: Partial<TradeTableRow> = {}): TradeTableRow => ({
   id: 't1',
   execId: 'x1',
   orderId: null,
+  accountId: 'acc-main',
   account: '主账户',
   accountSource: 'manual',
   stale: false,

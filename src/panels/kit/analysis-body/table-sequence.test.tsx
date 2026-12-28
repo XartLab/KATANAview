@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { I18nProvider } from '@lingui/react'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { i18n } from '../../../i18n/i18n'
 import type { LinkGroup } from '../../../ui/Led'
 import { RowSequenceContext, tableSymbols, type RowSequenceHost } from '../../../analysis/adapters/row-sequence'
 import { FeedView } from '../../../analysis/views/FeedView'
@@ -130,14 +132,16 @@ describe('时间流', () => {
       source: null,
     }
     const html = renderToStaticMarkup(
-      <RowSequenceContext value={host}>
-        <FeedView
-          rows={rows}
-          fields={{ time: 'at', name: 'name', type: 'kind' }}
-          onRow={() => {}}
-          symbolOf={(row) => String(row.symbol)}
-        />
-      </RowSequenceContext>,
+      <I18nProvider i18n={i18n}>
+        <RowSequenceContext value={host}>
+          <FeedView
+            rows={rows}
+            fields={{ time: 'at', name: 'name', type: 'kind' }}
+            onRow={() => {}}
+            symbolOf={(row) => String(row.symbol)}
+          />
+        </RowSequenceContext>
+      </I18nProvider>,
     )
     expect(html.match(/is-opened/g)).toHaveLength(2)
     expect(html).toContain('is-link is-opened')

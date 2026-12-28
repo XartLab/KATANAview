@@ -6,7 +6,12 @@ import type { ConsoleWorkspace } from '../model'
 export function isTradingDesk(workspace: ConsoleWorkspace): boolean {
   // 拆分、合并或关闭最后一张图表也不应卸载交易台和复盘入口。
   const { origin } = workspace
-  if (origin?.kind === 'template' && (origin.template === 'trading-desk' || origin.template === 'trading-desk-wide'))
+  if (
+    origin?.kind === 'template' &&
+    (origin.template === 'trading-desk' ||
+      origin.template === 'trading-desk-wide' ||
+      origin.template === 'order-flow-desk')
+  )
     return true
   const { panes } = workspace.layout
   const chart = panes.filter((pane) => pane.widgets.some((w) => w.kind === 'chart'))

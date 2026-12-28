@@ -367,7 +367,7 @@ describe('交易表与订单表的行', () => {
     expect(rows[0].account).toBe('手工')
     expect(tradeInfo(rows[0])).toBe(`Id ${rows[0].id} · Exec id x9`)
     expect(tradeInfo(rows[1])).toBe(`Id ${rows[1].id} · Exec id ${DASH}`)
-    expect(feeText(rows[2].fees)).toBe('0.4 USDT')
+    expect(feeText(rows[2].fees)).toBe('0.40 USDT')
     expect(feeText([])).toBe(DASH)
   })
 

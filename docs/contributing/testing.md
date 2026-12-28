@@ -31,7 +31,13 @@
 - **真的验证过才说做完**：界面改动要在浏览器里跑一遍（`pnpm dev:all` 起界面和本机服务，打开它打印的界面地址，
   连上「模拟行情」、选品种、看图；纯 `build` + `vp preview` 的页面没有服务，见下），看过截图（给自己看的，不进仓库）、控制台与网络没有报错、axe 没有新违规，才算完成；不能只凭单测通过就说界面没问题。
 
+本机 HTTP 夹具用 `packages/service/src/listen-http.ts` 的 `listenHttp(server)`。它只绑定回环地址，动态端口遇到 Fetch 禁用值时先释放再分配，显式端口不改。不要在业务请求上重试来掩盖监听错误。
+
 ## 浏览器测试：只留冒烟集
+
+Windows 上 `pnpm test:e2e` 会先检查当前 Playwright 的 winldd 1007。Node 26.7.0 在本机解压该工具时曾留下截断的 PrintDeps.exe，导致 `spawn EFTYPE`（#3102）。缺失或损坏时从 Playwright 提供的下载地址取包，经系统解压、校验 SHA-256 后替换。完整时不下载。Playwright 仍自行执行宿主依赖校验。升级 winldd 时核对版本与摘要。
+
+Windows Node 26 还会在 Playwright 1.56.1 写 `trace.zip` 时留下不完整的归档。测试入口用 `pnpm dlx` 获取并缓存同架构的 Node 24.24.0（首次需联网），只在本次浏览器测试的子进程里选用它，不切换全局版本。升级后用 `pnpm test:e2e e2e/voice-broadcast.spec.ts --trace=on` 核对录制和 ZIP 完整性。
 
 **口径（用户 2026-11-17 定，#2135，见 [decisions.md](../decisions.md)）。** GUI 的浏览器测试只留一层薄回归：关键流程的冒烟测试，10 条左右，都在 `e2e/`。
 其余的（每个面板、每种画法、每个设置项的浏览器测试，无障碍、对比度、文字间距的扫描）都删了。
@@ -59,6 +65,7 @@
 | `connect-from-empty.spec.ts` | 下单前的那一段：账户空态 → 连接窗口 → 填密钥 → 连上交易账户（对着本机的假 OKX） |
 | `settings-window.spec.ts` | 设置窗口打得开、换页、关掉、记得上次那一页 |
 | `template-library.spec.ts` | 模板库（#2723）：新建 › 从模板新建 › 浏览全部模板…，搜模板里的工具名、收藏后刷新还在「已收藏」、键盘 Enter 照它新建 |
+| `watchlist-minicharts.spec.ts` | 自选的「图」一组（#2978）：分时与日 K 小图画出线与蜡烛（点数、计算后的涨跌色，换红涨绿跌跟着换），列头换纵轴与根数，悬停读数，非 A 股写「—」 |
 
 **加不加新的。** 冒烟集不随功能长：新功能默认不加浏览器测试。只有新出现一条「走不通就等于产品不能用」的流程，才加一条或并进已有的流程，并在上表登记它守什么；总数保持在 10 条左右，超了先删再加。
 不写的：单个控件的状态、设置项逐个点、像素与颜色、键盘走查、无障碍扫描。这些要么是单测的事，要么是 pixelgate 的事。
@@ -73,7 +80,7 @@ pnpm test:journeys                                   # 只跑 journeys/，跑完
 
 - 冒烟集走完整界面：`playwright.config.ts` 起本机服务（`packages/service/src/standalone.ts`，测试车道，时间固定）和整个应用的打包产物预览（先 `scripts/e2e-build.mjs app` 打包，源码哈希没变就跳过，`E2E_REBUILD=1` 强制重打；#1678）。
   `E2E_DEV=1` 改连开发服务器，本地改一点跑一条时不必先打包。端口默认 5330 起连用三个，同一台机器上几个工作副本同时跑各设一个 `E2E_PORT`。
-- 行情只走本机服务的测试车道（`e2e/lanes.ts`、`e2e/journeys/app.ts` 的 `lane` 夹具）：每条用例一条车道，自己的 token 与时钟，不往存储里预先塞工作区，不连外网。
+- 行情只走本机服务的测试车道（`e2e/lanes.ts`、`e2e/journeys/app.ts` 的 `lane` 夹具）：每条用例一条车道，自己的 token、时钟、自定义行情源和扩展运行器，不往存储里预先塞工作区，不连外网。配置、密钥与重新检测都跟随当前车道，即使同名也不读写主范围或其他车道。用 `installPack(lane, dir)` 把运行器装进当前车道。共用服务的引擎桥指向测试服务拒绝升级的地址，避免连接开发机正在运行的引擎。
 - 只跑 1 倍缩放（`E2E_DPR` 可以另给）。CI 上 4 个 worker（`E2E_WORKERS` 可覆盖，起始值，#2366）、失败重试 1 次（重试后过的在报告里标 flaky）。
 - `scripts/e2e.mjs` 仍按图表包、面板组、整个应用组三组分派（`scripts/e2e-route.mjs`、`e2e/app-specs.ts`），没有用例的组不跑。现在面板组没有用例，跑的是图表包和整个应用组。
 - 面板测试台（`e2e/harness/`，`panel.html` 挂单个面板）不再有浏览器测试，留着给出截图和[组件工作台](component-workbench.md)单独打开一个面板。
@@ -170,13 +177,13 @@ $AB a11y                         # 内置 axe-core
 $AB close
 ```
 
-交付证据（`<design-pipeline>` 是 design-pipeline 仓库的路径；开发服务器加载慢，超时给到 120 秒）：
+交付证据用 `pnpm evidence:capture`。它调用已安装的 design-pipeline（默认 `~/.agents/skills/design-pipeline`，可用 `DESIGN_PIPELINE_HOME` 指向其他安装目录），传入项目的 agent-browser、Playwright 和 Chromium。用同一浏览器会话流式记录 Chrome DevTools 性能时间线，随后执行 `evidence check --require-files`。任一步不完整就返回失败。需要支持 `--ready-selector` 的版本（XartLab/design-pipeline#558）。
+
+有后台轮询的页面用 `--ready-selector` 指向真实数据出现后才可见的结果。按要验的流程选，别用页面外壳。普通静态页面可省略，沿用网络空闲判断。需要先连接的，先在同一来源用 agent-browser 连上，再用 `state save` 保存状态；状态文件只放在私有草稿目录。示例以已连接的 A 股复盘成交额榜为准，替换实际工作区 URL 和状态路径：
 
 ```bash
-node <design-pipeline>/skill/scripts/designer-pipeline.cjs evidence capture --project-root . \
-  --adapter-path <design-pipeline>/skill/adapters/agent-browser.cjs \
-  --agent-browser node_modules/agent-browser/bin/agent-browser.js --chrome <chrome> \
-  --output-root $SCRATCH/evidence/<名字> --url http://localhost:5173/ --width 1440 --height 900 --timeout-ms 120000 --json
+pnpm evidence:capture --url "$WORKSPACE_URL" --agent-browser-state "$SCRATCH/state.json" \
+  --ready-selector '[data-tile=active] .k-grid-row' --output-root "$SCRATCH/evidence/board" --width 1000 --height 900
 ```
 
 agent-browser 0.38.2 的 `mouse wheel` 不管鼠标在哪，总在 (0, 0) 发（落到顶栏上）。要在某个面板上滚轮，在页面里派发：
