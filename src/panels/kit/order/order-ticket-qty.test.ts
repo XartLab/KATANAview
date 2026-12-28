@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vite-plus/test'
 import { dec } from '@katanaview/ledger'
 import {
   type QtyBasis,
-  type QtyUnit,
   contractsForPct,
   faceValueOf,
   fromContracts,

@@ -93,5 +93,21 @@ test('双向持仓：开仓、平仓两页共用单位，一页换了单位，�
   await expect(qty).toHaveValue('')
   await expect(ticket.getByText('单位已换成 BTC，请重新填数量')).toBeVisible()
   await expect(qty).not.toHaveAttribute('placeholder', /全部/)
+  // 从面板设置里来回切也一样：两页都清空；重填了平仓页，开仓页仍要填。
+  await qty.fill('1')
+  await ticket.getByRole('button', { name: '面板菜单' }).click()
+  await page.getByRole('menuitem', { name: '设置…' }).click()
+  // 设置栏开在面板旁边。
+  const picker = page.getByRole('complementary', { name: '设置' }).getByRole('combobox', { name: '数量单位' })
+  for (const name of ['张', /^币|^BTC/]) {
+    await picker.click()
+    await page.getByRole('option', { name }).click()
+  }
+  await page.getByRole('button', { name: '关闭设置', exact: true }).click()
+  await expect(qty).toHaveValue('')
+  await qty.fill('1')
+  await side.getByRole('button', { name: '开仓' }).click()
+  await expect(qty).toHaveValue('')
+  await expect(ticket.getByText('单位已换成 BTC，请重新填数量')).toBeVisible()
   expect(rig.fake.account.writes().filter((item) => item.path === '/api/v5/trade/order')).toHaveLength(0)
 })

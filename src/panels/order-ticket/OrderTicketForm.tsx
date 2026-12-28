@@ -318,13 +318,19 @@ export function OrderTicketForm({
   }
   const setCloseTyped = (value: string, clear = false) =>
     dispatch({ type: 'setCloseTyped', value: writeQty(value, closeUnit), clearError: clear })
-  // 切单位就清空填的数，开仓、平仓两页一起（#3460）：不按价格换算，换算会让下单数量悄悄变。
   const changeUnit = (next: string) => {
-    if (!isQtyUnit(next) || next === (closing ? closeUnit : unit)) return
-    ctx.dispatch({ type: 'set', key: 'qtyUnit', value: next })
+    if (isQtyUnit(next)) ctx.dispatch({ type: 'set', key: 'qtyUnit', value: next })
+  }
+  // 单位设置一变就清空填的数，开仓、平仓两页一起（#3460）：盯着设置本身，面板、设置窗、agent、撤销哪个入口改的都算。
+  // 不按价格换算，换算会让下单数量悄悄变。换品种带来的单位变化不改这项设置，由 readQty 按单位拦。
+  const savedUnit = ctx.settings.qtyUnit
+  const seenUnit = useRef(savedUnit)
+  useLayoutEffect(() => {
+    if (seenUnit.current === savedUnit) return
+    seenUnit.current = savedUnit
     ctx.dispatch({ type: 'set', key: 'qtyEntry', value: clearQty(ctx.settings.qtyEntry) })
     dispatch({ type: 'setCloseTyped', value: clearQty(closeEntry) })
-  }
+  })
   const closeBase = held ? held.abs() : null
   const closeQty = parseDec(closeTyped.trim())
   const closeContracts = closeQty ? toContracts(closeQty, closeUnit, neutral) : closeRefill ? dec('0') : closeBase
