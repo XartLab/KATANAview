@@ -160,7 +160,7 @@ export function engineFromEnv(
     const mark = testRunnerMark(env)
     if (!mark || env.KATANA_ENGINE_URL?.trim()) return {}
     // 正式运行时环境里碰巧带了这个变量，也得说得出为什么没有引擎。
-    log(`strategy engine off: ${mark} marks a test run; set KATANA_ENGINE_URL or unset ${mark}`)
+    log?.(`strategy engine off: ${mark} marks a test run; set KATANA_ENGINE_URL or unset ${mark}`)
     return { engineOff: mark }
   }
   const recordStorage = dataDir ? createRecordFileStorage(join(dataDir, 'engine-budgets.json')) : undefined
