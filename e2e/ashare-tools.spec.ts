@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect as baseExpect, test, type Locator, type Page } from '@playwright/test'
 import { fearGreedSeries, type FearGreedInputRow } from '../packages/market/src/cn-fear-greed.ts'
-import { querySimCnHistory, querySimCnPool } from '../packages/market/src/sim/index.ts'
+import { querySimCnHistory, querySimCnPool, simAbnormalRows } from '../packages/market/src/sim/index.ts'
 import { querySimCnDigest as simDigest } from '../packages/service/src/dev/sim-ashare-digest.ts'
 import { querySimCnEmotion, withSimEmotion } from '../packages/service/src/dev/sim-ashare-emotion.ts'
 import { openPanel } from './support'
@@ -207,24 +207,117 @@ test('ashare-tools-boards', async ({ page }) => {
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
 
-test('ashare-tools-changes', async ({ page }) => {
-  await open(page, 'cn-market-changes')
-  const types = page.locator('.kc-an-feed-type')
+// 盘中异动、涨速、行情明细（#2689）：信号聚合的芯片多选筛、点一行联动图表，切到时间流按四组筛；
+// 涨速表头写样本时长、按 5 分钟涨幅从高到低；行情明细全部列出、点表头排序。
+test('ashare-tools-intraday', async ({ page }) => {
+  await open(page, 'cn-market-changes', {
+    // 这一刻的模拟行情里有新高、新低、放量三种。
+    time: Date.parse('2026-10-15T13:30:00+08:00'),
+    group: 'A',
+    peer: { kind: 'chart', symbol: 'SIM1USDT-PERP.SIM', settings: {} },
+  })
+  const board = page.locator('#pane')
+  const rows = dataRows(board)
+  await expect(rows.first()).toBeVisible()
+  const count = board.locator('.kc-im-count')
+  const chips = board.getByRole('group', { name: '按信号筛' }).locator('.k-chip')
+  await expect(chips).toHaveCount(7)
+  const all = await rows.count()
+  await expect(count).toHaveText(`${all} 只`)
+  for (const badge of await rows.locator('.kc-an-badge').allTextContents())
+    expect(['涨停', '炸板', '翘板', '跌停', '新高', '新低', '放量']).toContain(badge)
+  // 点一个有数的芯片：只剩命中它的行；再点一个是「或」，行数只多不少。
+  const live = chips.filter({ hasNot: page.locator('.k-chip-count', { hasText: /^0$/ }) })
+  const names = (await live.locator('span:first-child').allTextContents()).map((name) => name.replace('60日', ''))
+  await live.first().click()
+  await expect(count).toHaveText(new RegExp(`^\\d+ / ${all} 只$`))
+  for (const text of await rows.locator('[data-col="signals"]').allTextContents()) expect(text).toContain(names[0])
+  const one = await rows.count()
+  await live.nth(1).click()
+  await expect(live.nth(1)).toHaveAttribute('aria-pressed', 'true')
+  await expect.poll(() => rows.count()).toBeGreaterThanOrEqual(one)
+  for (const text of await rows.locator('[data-col="signals"]').allTextContents())
+    expect(text.includes(names[0]!) || text.includes(names[1]!)).toBe(true)
+  // 点一行联动：旁边同组的图表换成这只票。
+  await rows.first().click()
+  await expect(page.locator('#pane2').getByRole('group', { name: /^\d{6} 图表$/ })).toBeVisible()
+  // 切到时间流：类型写名字；只看「涨跌停」，剩下封板、开板四类。
+  await board.getByRole('button', { name: '时间流', exact: true }).click()
+  const types = board.locator('[data-slot="move-type"]')
   await expect(types.first()).toBeVisible()
-  // 类型写成名字：全是中文，没有 high_dive 这样的编号。
-  const all = await types.allTextContents()
-  expect(all.length).toBeGreaterThan(3)
-  for (const type of all) expect(type).toMatch(/^[一-鿿0-9 ]+$/)
-  // 新的在上面。
-  const times = await page.locator('.kc-an-feed-time').allTextContents()
-  expect(times).toEqual([...times].sort().reverse())
-  // 只看涨跌停：只剩封板、开板四类，条数变少。
-  await choose(page, '看哪一类', '涨跌停（封板、开板）')
-  // 换下拉的瞬间列表会先空一下再出新的：只等「变少」会读到这个 0（CI 上两次都读到 0），要等到有行、且比全部少。
-  await expect.poll(async () => (await types.count()) > 0 && (await types.count()) < all.length).toBe(true)
-  const limits = await types.allTextContents()
-  expect(limits.length).toBeGreaterThan(0)
-  for (const type of limits) expect(['封涨停板', '打开涨停板', '封跌停板', '打开跌停板']).toContain(type)
+  const kinds = await types.allTextContents()
+  for (const type of kinds) expect(type).toMatch(/^[一-鿿0-9 ]+$/)
+  await board
+    .getByRole('group', { name: '按类筛' })
+    .getByRole('button', { name: /^涨跌停/ })
+    .click()
+  await expect.poll(async () => (await types.count()) > 0 && (await types.count()) < kinds.length).toBe(true)
+  for (const type of await types.allTextContents())
+    expect(['封涨停板', '打开涨停板', '封跌停板', '打开跌停板']).toContain(type)
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
+test('ashare-tools-intraday-feed-sequence', async ({ page }) => {
+  await open(page, 'cn-market-changes', {
+    time: Date.parse('2026-10-15T13:30:00+08:00'),
+    group: 'A',
+    peer: { kind: 'symbolDetails', symbol: 'SIM1USDT-PERP.SIM', settings: {} },
+  })
+  const board = page.locator('#pane')
+  await board.getByRole('button', { name: '时间流', exact: true }).click()
+  await board.locator('[data-slot="move-type"]').first().click()
+  // 时间流也报顺序：详情写工具名与第几只，能接着往下切。
+  const nav = page.locator('#pane2').getByRole('navigation', { name: /里切换品种$/ })
+  await expect(nav).toContainText(/盘中异动.*第 1 \/ \d+ 只/)
+  await expect(nav.getByRole('button', { name: '下一只' })).toBeEnabled()
+})
+
+test('ashare-tools-speed-quotes', async ({ page }) => {
+  await open(page, 'cn-speed-up', { width: 760, height: 420, peer: { settings: { tool: 'cn-quotes' } } })
+  const speed = page.locator('#pane')
+  // 表头写样本时长；涨速从高到低。
+  await expect(speed.getByRole('columnheader', { name: /^涨速 · \d+(–\d+)?分/ })).toBeVisible()
+  const values = await dataRows(speed).locator('[data-col="speed"]').allTextContents()
+  expect(values.length).toBeGreaterThan(0)
+  const numbers = values.map((text) => Number(text.replace('−', '-').replace(/[+%]/g, '')))
+  expect(numbers).toEqual([...numbers].sort((a, b) => b - a))
+  // 行情明细：全部列出（模拟 6 只），点「成交额」表头按它从高到低，再点从低到高。
+  const quotes = page.locator('#pane2')
+  const rows = dataRows(quotes)
+  await expect(rows).toHaveCount(6)
+  await expect(quotes.locator('.kc-im-count')).toHaveText('6 只')
+  const amounts = async () =>
+    (await rows.locator('[data-col="amount"]').allTextContents()).map(
+      (text) => parseFloat(text.replaceAll(',', '')) * (text.includes('亿') ? 1e8 : text.includes('万') ? 1e4 : 1),
+    )
+  await quotes.getByRole('button', { name: '成交额', exact: true }).click()
+  await expect
+    .poll(async () => {
+      const got = await amounts()
+      return got.join() === [...got].sort((a, b) => b - a).join()
+    })
+    .toBe(true)
+  await quotes.getByRole('button', { name: '成交额', exact: true }).click()
+  await expect
+    .poll(async () => {
+      const got = await amounts()
+      return got.join() === [...got].sort((a, b) => a - b).join()
+    })
+    .toBe(true)
+  // 再点「涨跌幅」按它排：负数、小数照数值排，不按字排。
+  const changes = async () =>
+    (await rows.locator('[data-col="changePercent"]').allTextContents()).map((text) =>
+      Number(text.replace('−', '-').replace(/[+%]/g, '')),
+    )
+  await quotes.getByRole('button', { name: '涨跌幅', exact: true }).click()
+  await expect
+    .poll(async () => {
+      const got = await changes()
+      return (
+        got.join() === [...got].sort((a, b) => b - a).join() || got.join() === [...got].sort((a, b) => a - b).join()
+      )
+    })
+    .toBe(true)
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
 
@@ -424,29 +517,81 @@ test('ashare-tools-reminders-incomplete', async ({ page }) => {
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
 
+// 竞价（#2666，TSP A01 / R08、复盘吧 Z35 / Z91）：2026-12-18 那天、12-22 晚上看（收益与次日都有）。数是模拟源跑真实源的同一份算法
+// （packages/market/src/sim/cn-premarket.ts → cn-auction.ts）。断言用户看得见的：对照卡的命中率与「点开看是哪几只」、药丸筛出的行数等于药丸上的家数、
+// 自选的票置顶带星、点小台阶线展开大图（缺的 09:21 写明没存）、次日停牌写原因不写 0、点一行联动到品种。
 test('ashare-tools-auction', async ({ page }) => {
-  // 竞价榜的一行点下去，同一联动组里的「龙虎榜席位」跟着换成这只票的席位。
   await open(page, 'cn-auction', {
-    width: 760,
-    height: 380,
+    width: 1180,
+    height: 760,
+    time: Date.parse('2026-12-22T20:00:00+08:00'),
     group: 'A',
     peer: { settings: { tool: 'cn-dragon-tiger-seats' } },
+    watchlists: [{ id: 'w-auc', name: '竞价', items: [{ type: 'symbol', ref: '605985.XSHG' }], sort: null }],
+    settings: { tool: 'cn-auction', list: 'w-auc', tradeDate: '2026-12-18' },
   })
   const board = page.locator('#pane')
-  const seats = page.locator('#pane2')
   const rows = dataRows(board)
   await expect(rows.first()).toBeVisible()
-  // 读数是算出来的：竞价总额是非零的数，高开家数加低开家数不超过明细行数。
-  const readouts = board.locator('[data-slot="metric-value"]')
-  await expect(readouts.first()).toHaveText(/^\d/)
-  const [up, down] = (await readouts.allTextContents()).slice(1).map(Number)
-  expect(up + down).toBeLessThanOrEqual(await rows.count())
-  // 有的行没有「09:20 后新增」：是「—」，不是 0。
-  await expect(board.locator('[data-col]').filter({ hasText: /^—$/ }).first()).toBeVisible()
-  await expect(seats.locator('.kc-an-grid')).toHaveCount(0)
-  await rows.filter({ hasText: '模拟沪主板' }).click()
-  await expect(seats.locator('.kc-an-badge').first()).toBeVisible()
+  // 对照卡：风向标 10 只，命中率是「收红 / 能买进」算出来的百分数；点开列出收红的那几只。
+  const card = board.locator('.kc-auc-recap')
+  await expect(card).toContainText('12-18 · 风向标 10 只')
+  const hit = card.getByRole('button', { name: /开盘买入收红/ })
+  const [hits, buyable] = ((await hit.textContent()) ?? '')
+    .match(/(\d+) \/ (\d+) 只/)!
+    .slice(1)
+    .map(Number)
+  await expect(hit).toContainText(`${Math.round((hits! / buyable!) * 100)}%`)
+  await hit.click()
+  const pop = page.locator('.kc-auc-pop')
+  await expect(pop.getByText(`收红 · ${hits} 只`, { exact: true })).toBeVisible()
+  // 名单十只都在：收红、没收红、竞价封涨停买不进分组列出。
+  await expect(pop.locator('.kc-auc-member')).toHaveCount(10)
+  await page.keyboard.press('Escape')
+  // 自选置顶：自选里的模拟银行（竞价金额排第 9）在第一行，带星。
+  await expect(rows.first()).toContainText('模拟银行')
+  await expect(rows.first().getByLabel('自选')).toBeVisible()
+  // 药丸：点「竞价涨停」只剩那几行，个数就是药丸上的数，每行都带涨停标。
+  const limitPill = board.getByRole('button', { name: /^竞价涨停/ })
+  const count = Number(((await limitPill.textContent()) ?? '').replace(/\D/g, ''))
+  expect(count).toBeGreaterThanOrEqual(2)
+  await limitPill.click()
+  await expect(rows).toHaveCount(count)
+  await expect(rows.locator('.kc-auc-limit.is-up')).toHaveCount(count)
+  await board.getByRole('button', { name: '清除筛选' }).click()
+  // 次日停牌的票写「停牌」，不写 0。
+  const halted = rows.filter({ hasText: '模拟固态电池' })
+  await expect(halted.locator('[data-col]').last()).toHaveText('—停牌')
+  // 点小台阶线：这一行下面展开大图；09:21 那份快照整份缺，悬停那一格写明没存。
+  await rows
+    .filter({ hasText: '模拟机器人' })
+    .getByRole('button', { name: /模拟机器人 竞价走势/ })
+    .click()
+  const chart = board.locator('.kc-auc-chart')
+  await expect(chart).toContainText('缺 1 分钟，断开不补')
+  const plot = chart.locator('.kc-auc-chart-plot')
+  const box = (await plot.boundingBox())!
+  await plot.hover({ position: { x: box.width * (6.5 / 11), y: box.height / 3 } })
+  await expect(chart).toContainText('09:21')
+  await expect(chart).toContainText('这一分钟没存快照')
+  // 走势是两段（缺的那一分钟断开）。
+  await expect(chart.locator('path.kc-auc-step')).toHaveCount(2)
+  // 点一行：同一联动组里的龙虎榜席位换成这只票。
+  await expect(page.locator('#pane2 .kc-an-grid')).toHaveCount(0)
+  await rows.filter({ hasText: '模拟沪主板' }).locator('[data-col]').first().click()
+  await expect(page.locator('#pane2 .kc-an-badge').first()).toBeVisible()
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
+test('ashare-tools-auction-live', async ({ page }) => {
+  // 竞价进行中（09:19:30）：给已存的几份，最上面写「竞价进行中 · 已存到 09:18」，对照卡等 09:25；09:15 刚开始还一份都没有时写原因。
+  await open(page, 'cn-auction', { width: 760, height: 520, time: Date.parse('2026-12-22T09:19:30+08:00') })
+  const board = page.locator('#pane')
+  await expect(board.locator('.kc-auc-strip')).toContainText('竞价进行中 · 已存到 09:18')
+  await expect(board.locator('.kc-auc-recap')).toContainText('竞价还在进行，09:25 出结果后才有对照。')
+  await expect(dataRows(board).first()).toBeVisible()
+  // 09:30 开盘之前没有开盘到收盘：写「—未开盘」，不是 0。
+  await expect(dataRows(board).first().locator('.kc-auc-na').first()).toHaveText('—未开盘')
 })
 
 // 盘面补齐（#2167）：情绪走势、区间涨跌、RPS、百日新高、新浪板块与板块成分。数取模拟行情（packages/market/src/sim/cn-history.ts），
@@ -1418,5 +1563,18 @@ test('ashare-tools-events', async ({ page }) => {
   await expect(page.locator('#pane2 .kc-an-badge')).toHaveCount(0)
   await monday.locator('.kc-ev-row').filter({ hasText: '模拟沪主板' }).click()
   await expect(page.locator('#pane2 .kc-an-badge').first()).toBeVisible()
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
+test('ashare-tools-abnormal-edge', async ({ page }) => {
+  await open(page, 'cn-abnormal-edge', { width: 1400 })
+  // 冷启动时面板代码现加载、服务首次现算，用时不定：等表里出行或面板报错，不按固定时长判（总时长仍受用例超时限制）。
+  await dataRows(page).first().or(page.locator('.kc-an-errors li').first()).first().waitFor()
+  await expect(dataRows(page).first()).toBeVisible()
+  const rows = simAbnormalRows('2026-09-30')
+  // 表里的第一行就是接近度最高的那只；明日触发、基准指数两列都有。
+  await expect(dataRows(page).first().locator('.kc-an-symbol-name')).toHaveText(String(rows[0].name))
+  for (const header of ['下一收盘触发', '触发交易日', '判不了的原因', '基准指数'])
+    await expect(page.locator('.kc-an-grid').getByText(header, { exact: true }).first()).toBeAttached()
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })

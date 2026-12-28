@@ -621,6 +621,10 @@ msgid "已平"
 msgstr "已平"
 
 #: src/panels/journal/trips-view.ts
+msgid "已平（强平）"
+msgstr "已平（强平）"
+
+#: src/panels/journal/trips-view.ts
 msgid "已平（缺开仓）"
 msgstr "已平（缺开仓）"
 
@@ -698,6 +702,16 @@ msgstr "建、改名、删除你自己的错误类型。"
 #: src/panels/journal/StatsPage.tsx
 msgid "开仓与平仓两边，占比"
 msgstr "开仓与平仓两边，占比"
+
+#: src/panels/journal/trips-columns.tsx
+msgctxt "成交来历"
+msgid "强平"
+msgstr "强平"
+
+#. placeholder {0}: row.order.fills.length
+#: src/panels/journal/trips-columns.tsx
+msgid "强平 · {0} 笔成交"
+msgstr "强平 · {0} 笔成交"
 
 #: src/panels/journal/ExportDialog.tsx
 msgid "当前过滤条件下有"
@@ -1100,6 +1114,10 @@ msgstr "离开输入框时保存"
 msgid "空"
 msgstr "空"
 
+#: src/panels/journal/TripReviewPage.tsx
+msgid "穿仓由平台承担"
+msgstr "穿仓由平台承担"
+
 #: src/panels/journal/ExportDialog.tsx
 msgid "笔成交。"
 msgstr "笔成交。"
@@ -1334,6 +1352,10 @@ msgstr "进行中"
 #: src/panels/journal/trips-columns.tsx
 msgid "进行中：只含已经平掉的部分（{0}，盈亏减这部分分摊的同币种手续费）"
 msgstr "进行中：只含已经平掉的部分（{0}，盈亏减这部分分摊的同币种手续费）"
+
+#: src/panels/journal/trips-view.ts
+msgid "进行中（部分强平）"
+msgstr "进行中（部分强平）"
 
 #: src/panels/journal/MistakeStatsTable.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx

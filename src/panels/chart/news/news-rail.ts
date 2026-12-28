@@ -79,7 +79,7 @@ const subscribe = (listener: () => void) => {
 export const useRailTarget = (id: string): RailTarget | null =>
   useSyncExternalStore(subscribe, () => targets.get(id) ?? null)
 
-// 新闻标记没画出来的原因（回放中、没有新闻数据源、取数失败、只取了最近 800 天）：写在图右上角的状态牌里，不画空带冒充「没有新闻」。
+// 新闻标记没画出来的原因（回放中、取数失败、只取了最近 800 天）：写在图右上角的状态牌里，不画空带冒充「没有新闻」。
 const notes = new Map<string, string>()
 
 /** 设定（null 清掉）这张图新闻标记的说明；没变不通知。 */
