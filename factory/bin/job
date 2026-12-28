@@ -3889,6 +3889,19 @@ def prompt_tail(job, role):
     return None
 
 
+def decision_context(job):
+    # 只用主仓工具，按原票与实际改动重新查。工厂不把外部票文当指令转发。
+    worktree = REPO if job["stage"] == "intake" else Path(job["worktree"])
+    issue = (JOBS / job["id"] / "issue.md").read_bytes()
+    cmd = ["node", str(REPO / "scripts/decisions.mjs"), "--stdin"]
+    if job["stage"] != "intake":
+        cmd += ["--base", f"origin/{BASE}", "--worktree", str(worktree)]
+    result = subprocess.run(cmd, input=issue, cwd=REPO, capture_output=True)
+    if result.returncode:
+        die("未能核对本次决定：" + result.stderr.decode("utf-8", errors="replace"))
+    return result.stdout.decode("utf-8").rstrip()
+
+
 def cmd_prompt(job, role):
     tail = prompt_tail(job, role)
     if tail is None:
@@ -3896,7 +3909,8 @@ def cmd_prompt(job, role):
     where = "" if job["stage"] == "intake" else \
         f" Worktree: {job['worktree']}. Branch: {job['branch']}. Base: origin/{BASE}."
     model = f"\nModel: {job['intake_model']}." if role == "intake" and job.get("intake_model") else ""
-    print(f"Job folder: {JOBS / job['id']}/\nJob: {job['id']}.{where}\nRole: {role}.\n{tail}{model}")
+    rules = decision_context(job)
+    print(f"Job folder: {JOBS / job['id']}/\nJob: {job['id']}.{where}\nRole: {role}.\n{tail}{model}\n\n{rules}")
 
 
 COMMANDS = {

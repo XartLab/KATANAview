@@ -39,6 +39,10 @@ msgstr "Mode"
 msgid "显示"
 msgstr "Show"
 
+#: src/panels/ticker-tape/TickerTapeBody.tsx
+msgid "暂停滚动"
+msgstr "Pause scrolling"
+
 #: src/panels/ticker-tape/spec.tsx
 msgid "每个品种走过去的快慢；列表越长转一圈越久"
 msgstr "How fast each instrument passes; a longer list takes longer to go round"
@@ -50,6 +54,10 @@ msgstr "Scroll"
 #: src/panels/ticker-tape/spec.tsx
 msgid "滚动速度"
 msgstr "Scroll speed"
+
+#: src/panels/ticker-tape/TickerTapeBody.tsx
+msgid "继续滚动"
+msgstr "Resume scrolling"
 
 #: src/panels/ticker-tape/spec.tsx
 msgid "自选列表"

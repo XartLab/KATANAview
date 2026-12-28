@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Binance symbol search stays available during partial rate limits.** You can search spot pairs while futures requests are paused, and vice versa.'
+time: 2026-12-23T11:47:35.396329+08:00

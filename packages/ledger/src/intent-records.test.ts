@@ -97,6 +97,28 @@ describe('台账第 4 版：四种新记录能新增、修改、软删，随批�
     expect(ledger.query({ kind: 'intents', account: id })).toHaveLength(0)
   })
 
+  it('J06 → J08 补记执行结果保留原计划，没写初始风险时不从入场和止损倒推', async () => {
+    const { ledger, id } = await setup()
+    const plan = { reason: '计划', entry: '99', stop: '95', target: '110', initialRisk: '4' }
+    const added = act(ledger, {
+      type: 'intent.add',
+      account: id,
+      intents: [
+        { ...humanIntent({ plan: { ...plan } }), id: 'WithRisk' },
+        { ...humanIntent({ plan: { ...plan, initialRisk: null } }), id: 'UnknownRisk' },
+      ],
+    })
+    expect(added, why(added)).toMatchObject({ ok: true })
+    const updated = act(ledger, {
+      type: 'intent.update',
+      updates: ['WithRisk', 'UnknownRisk'].map((key) => ({ id: key, patch: { verdict: 'unverified' } })),
+    })
+    expect(updated, why(updated)).toMatchObject({ ok: true })
+    const intents = ledger.query({ kind: 'intents', account: id }) as Intent[]
+    expect(intents.find((item) => item.id === 'WithRisk')?.plan).toEqual(plan)
+    expect(intents.find((item) => item.id === 'UnknownRisk')?.plan).toEqual({ ...plan, initialRisk: null })
+  })
+
   it('意图可以指定 id（= 发给交易所的 clOrdId），用过的和不合格式的拒绝', async () => {
     const { ledger, id } = await setup()
     expect(

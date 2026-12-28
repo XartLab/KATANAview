@@ -1,0 +1,4 @@
+project: market
+kind: Fixed
+body: '**Paper matching never touches the real account''s stop marks and daily-loss records.** The bundled engine now keeps those records with the account instead of its own folder, and a paper run keeps its own. ([#3183](https://github.com/XartLab/KATANAview/pull/3183))'
+time: 2026-12-28T12:50:00+08:00

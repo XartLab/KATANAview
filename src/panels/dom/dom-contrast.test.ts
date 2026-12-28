@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vite-plus/test'
 import { AA, blend, contrast, parseColor, type Rgb } from '../kit/paint/legible-ink'
 import { DOM_COLUMN_IDS, drawDom, layoutDomColumns, type DomPalette } from './dom-draw'
-import type { DomRow } from './dom-model'
+import type { DomRow } from '../kit/market/dom-model'
 
 // 市场深度画布上的数字对比度 ≥ 4.5:1（#473，来自 #470 的 P-02：黄条上 1.56:1、绿条上 3.21:1）。
 // 用 @katana-ui/tokens 的 tokens.json 里三个主题的真颜色、两种色阶（KATANA 与 Ocean 的紫 → 黄），把一整列从空到满的色条都画一遍，

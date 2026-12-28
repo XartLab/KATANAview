@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Trade from the ticket, chart and positions table.** Open a paper account, preview stop-loss and take-profit levels, find off-screen orders and review submitted orders. Close all or part of a position and set supported exits from the same row. Symbol search now shows markets across connected feeds and offers connections for missing markets.'
+time: 2026-12-22T17:39:00+08:00

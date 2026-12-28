@@ -4,10 +4,12 @@ import '../../i18n/i18n'
 import { isMessage } from '@katanaview/market/wire/message'
 import { translateText } from '../../i18n/translate-message'
 import type { ChannelPreset } from '../../ui/ChannelMark'
+import { formatDateTime } from '../../time/format'
 import type {
   PushPreview,
   PushRecord,
   Run,
+  RunStep,
   Task,
   TaskCaps,
   TaskInput,
@@ -309,4 +311,40 @@ export function lastReportRun(runs: readonly Run[], taskId: string): Run | null 
 export function liveRun(runs: readonly Run[], detail: Run): Run {
   const listed = runs.find((run) => run.id === detail.id)
   return listed ? { ...listed, steps: detail.steps, turns: detail.turns } : detail
+}
+
+// ---- 每一步谁执行的（#3035，决策记录 0064） ----
+
+/** 已等了多久，人读的：不到一分钟写秒，不到一小时写分秒，再长写时分。 */
+export function waitedText(ms: number): string {
+  const seconds = Math.max(0, Math.floor(ms / 1000))
+  if (seconds < 60) return t`${seconds} 秒`
+  const minutes = Math.floor(seconds / 60)
+  if (minutes < 60) return t`${minutes} 分 ${seconds % 60} 秒`
+  return t`${Math.floor(minutes / 60)} 小时 ${minutes % 60} 分`
+}
+
+/** 执行方的小标签（短）与读屏、悬停用的全称（服务执行的带来源选择的依据）。 */
+export function executorText(step: Pick<RunStep, 'executedBy' | 'sources'>): { short: string; full: string } {
+  if (step.executedBy === 'page') return { short: t`页面`, full: t`页面执行` }
+  const basis = step.sources
+  const why =
+    basis?.kind === 'page'
+      ? t`按 ${formatDateTime(basis.syncedAt)} 页面同步的来源选择取数`
+      : basis?.kind === 'default'
+        ? t`页面从没同步过来源选择，按服务默认（每个数据集第一个能供数的源）取数`
+        : ''
+  return { short: t`服务`, full: why ? t`本机服务执行，${why}` : t`本机服务执行` }
+}
+
+/**
+ * 这一步在等页面吗：页面执行的、还没结果的。运行还在跑就是在等（页面没开或还没来取）；运行已经结束的是没等到。
+ * 服务执行的、有结果的都不是。
+ */
+export function pageWait(
+  run: Pick<Run, 'status'>,
+  step: Pick<RunStep, 'executedBy' | 'ms' | 'isError'>,
+): 'waiting' | 'missed' | null {
+  if (step.executedBy !== 'page' || step.isError !== null) return null
+  return run.status === 'running' ? 'waiting' : 'missed'
 }

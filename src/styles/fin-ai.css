@@ -65,6 +65,7 @@
 .kc-finai-name {
   min-width: 0;
   overflow: hidden;
+  white-space: nowrap;
   text-overflow: ellipsis;
 }
 .kc-finai-code {

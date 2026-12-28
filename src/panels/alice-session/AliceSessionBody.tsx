@@ -19,10 +19,11 @@ import { PlaceToolContext } from './place-tool'
 import { RequestCard } from './RequestCard'
 import { readSession, writeSession } from '../../connections/agent/agent-session'
 import { useAliceSession } from './use-alice-session'
+import { SessionHistory } from './SessionHistory'
 import { AGENT_NAMES } from './agent-name'
 
 // OpenAlice 会话面板（#181）：跟连着的 Agent 对话。没连 Agent 时停在空态，不放假对话；
-// 面板只记自己的会话（session 设置），新对话由第一句话开出来。Agent 说的只是建议，这里没有下单、改账户的按钮。
+// 面板记着自己开着的会话（session 设置），新对话由第一句话开出来；会话清单以后端为准，工具条「历史」切到清单（view 设置，#3022）。Agent 说的只是建议，这里没有下单、改账户的按钮。
 // 第一句话后面附上分析工具的说明（由目录生成，按需加载，不进首屏）：Agent 据此在回复里交工具，人点「放到工作区」，
 // 在这个面板旁边开一个分析组件面板（#182）；
 // 同样附上指标脚本的说明：Agent 交脚本，人点「加到图上」，工作区里的图表加一个脚本图层（决策记录 0036）。
@@ -55,6 +56,35 @@ export function AliceSessionBody({ ctx }: { ctx: PanelContext }) {
     )
   }
   const name = textOf(AGENT_NAMES[agent.connected])
+  const connected = agent.connected
+  if (ctx.settings.view === 'history') {
+    const back = () => ctx.dispatch({ type: 'set', key: 'view', value: '' })
+    if (!client.directory)
+      return (
+        <PanelState
+          tag={t`列不出`}
+          title={t`${name} 不提供会话列表`}
+          actions={<Button onClick={back}>{t`回到对话`}</Button>}
+        >
+          <p>{t`它的对话接口没有列会话的功能，这里只能接着本面板开着的会话。`}</p>
+        </PanelState>
+      )
+    return (
+      <SessionHistory
+        directory={client.directory}
+        current={session}
+        onBack={back}
+        onOpen={(picked) => {
+          ctx.dispatch({ type: 'set', key: 'session', value: writeSession(picked, connected) })
+          back()
+        }}
+        onRemoved={(removed) => {
+          if (session?.wsId === removed.wsId && session.sessionId === removed.sessionId)
+            ctx.dispatch({ type: 'set', key: 'session', value: '' })
+        }}
+      />
+    )
+  }
   const key = session ? String(ctx.settings.session) : ''
   const placeTool = {
     place: (definition: string) => host.placePanel(ctx.instance.id, 'analysis', { definition }),
@@ -161,6 +191,11 @@ function LiveChat({
               {note}
             </p>
           )}
+          {snapshot?.elsewhere ? (
+            <p className="kc-chat-status" role="status">
+              {t`有 ${snapshot.elsewhere} 个工具调用正在另一个浏览器或设备上执行，这里不重复执行，等那边交回结果`}
+            </p>
+          ) : null}
           {live.error && (
             <p className="kc-chat-error" role="alert">
               {live.error}

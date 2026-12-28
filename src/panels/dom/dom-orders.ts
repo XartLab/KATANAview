@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { MineCell } from '../kit/market/dom-model'
 import { askBucket, bidBucket } from '../kit/toolbar/grouping'
 import type { DomColumnId } from './dom-draw'
 
@@ -15,9 +16,6 @@ export type DomOrderMark = {
   /** 还没成交的数量（基础币）。 */
   qty: number
 }
-
-/** 一行上我们的挂单：买、卖各一个数量（同一行两边都有时左右并排写），ids 是这一行所有委托号（拖一行 = 一起拖）。 */
-export type MineCell = { buy: number; sell: number; stop: boolean; ids: string[] }
 
 /**
  * 委托按合并后的档位归行：买单往下归（落在买方一侧）、卖单往上归，跟盘口深度的合并方向一致，

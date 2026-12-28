@@ -94,8 +94,8 @@ describe('重点资讯件', () => {
     )
   })
 
-  it('缺一路写在顶上，停更写停在几点，行照旧列着', () => {
-    expect(render({ partial: 'announcements' })).toContain('公告暂缺')
+  it('缺哪几家写在顶上，停更写停在几点，行照旧列着', () => {
+    expect(render({ missing: ['财联社快讯', '公告'] })).toContain('财联社快讯、公告暂缺')
     const html = render({ stale: { at: at('14:32'), reason: { id: 'x', message: '东方财富快讯超时' } } })
     // StaleNote 按全局显示时区写（测试里是 UTC）：北京 14:32 是 06:32。
     expect(html).toContain('停在 06:32 · 东方财富快讯超时')

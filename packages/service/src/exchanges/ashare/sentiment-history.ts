@@ -18,6 +18,7 @@ import type { AshareEmotionDay } from '@katanaview/data-engine'
 import type { LimitStats } from './day-bars-calc.ts'
 import { wantedDays } from './day-bars.ts'
 import type { SeriesStore } from './day-series.ts'
+import { recountBreadth } from './breadth.ts'
 import { beijingDate } from './periods.ts'
 import { closeOf } from './pools.ts'
 
@@ -106,7 +107,8 @@ export function createSentimentHistory(options: SentimentHistoryOptions) {
       for (const key of Object.keys(base))
         if (key in sentiment && key !== 'date' && key !== 'missing') base[key] = sentiment[key] ?? null
     }
-    const breadth = options.series ? (await options.series.get(date, 'cn.breadth'))?.table : undefined
+    const stored = options.series ? (await options.series.get(date, 'cn.breadth'))?.table : undefined
+    const breadth = stored && recountBreadth(stored)
     if (breadth) {
       const rising = cell(breadth, 'rising')
       const unchanged = cell(breadth, 'unchanged')
@@ -119,7 +121,7 @@ export function createSentimentHistory(options: SentimentHistoryOptions) {
       base.risingShare = rising !== null && total > 0 ? Math.round((rising / total) * 10_000) / 100 : null
     } else {
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
-      missing.push('没有涨跌分布的存档')
+      missing.push('当天没有存下涨跌分布')
     }
     base.newHigh100 = (await options.newHigh?.(date)) ?? null
     if (base.newHigh100 === null) {

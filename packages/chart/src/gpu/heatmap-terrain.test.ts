@@ -27,6 +27,18 @@ describe('热力图 3D 的地形高度', () => {
     expect(terrainLift(0, 0, 100, 90)).toBe(0)
   })
 
+  it('退化区间 upper <= lower 或 NaN 输入时贴地返回有限 0（G6）', () => {
+    expect(terrainLift(50, 50, 50, 90)).toBe(0)
+    expect(terrainLift(80, 100, 50, 90)).toBe(0)
+    expect(terrainLift(Number.NaN, 20, 100, 90)).toBe(0)
+    expect(terrainLift(60, Number.NaN, 100, 90)).toBe(0)
+    expect(terrainLift(60, 20, 100, Number.NaN)).toBe(0)
+    const shown = new Float32Array([0])
+    easeLift(shown, [50], 50, 50, 90, 0.016)
+    expect(Number.isFinite(shown[0])).toBe(true)
+    expect(shown[0]).toBe(0)
+  })
+
   // 粗的历史 1 秒一列写了 0–29 秒，档 100 挂 100；细的实时 0.1 秒一列从 20 秒起写到 24.9 秒，档 100 挂 60，22–22.9 秒没写（空洞）。
   const history = new HeatGrid(1_000, 4)
   for (let column = 0; column < 30; column += 1) history.write(column, [[100, 100]], 99, 101, 100)

@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "carrier": "vdm",
+  "module": "katana_service_history",
+  "items": {
+    "fn:isEvidence": {
+      "version": "sha256:1da22ce3ac738225",
+      "title": "这一帧能当依据吗",
+      "description": "REQ-8　刚连上的头一帧可能是旧的，要等同一连接上引擎时刻往前走了才算。重复发来的同一帧、换了连接的帧都不算。"
+    },
+    "fn:joins": {
+      "version": "sha256:05f8df6c90930e30",
+      "title": "接得上前一段吗",
+      "description": "同一连接、同一状态、相隔不超过 3 秒才接上。时钟被拨回时另起一段。"
+    },
+    "fn:keep": {
+      "version": "sha256:137bee48e837caa7",
+      "title": "满了先删谁",
+      "description": "REQ-10　超过期限或总大小时，从最旧的整份删起，正在写的那份留着。"
+    },
+    "fn:readingAt": {
+      "version": "sha256:82fe65cc21a22936",
+      "title": "那一刻是什么状态",
+      "description": "REQ-8　只有盖住那一刻的段才说得出状态。几段重叠时，以后写的为准。"
+    },
+    "fn:record": {
+      "version": "sha256:961cedea42fe7f33",
+      "title": "记一帧",
+      "description": "REQ-9　状态没变只延长最后一段，变了才添一段，以前的段不改。"
+    },
+    "module": {
+      "version": "sha256:24224379c9335a62",
+      "title": "运行记录",
+      "summary": "事后问某一刻策略在不在跑，凭什么回答？",
+      "description": "引擎只给最新状态，本机服务把变化记下来。没有依据的时段回答不知道，不当成在跑。"
+    },
+    "type:File": {
+      "version": "sha256:3684aded5df73b5d",
+      "title": "一份记录文件",
+      "description": "最后写到哪一刻，占多大。"
+    },
+    "type:Frame": {
+      "version": "sha256:40d9278c2ec4507e",
+      "title": "引擎的一帧",
+      "description": "认来自哪次连接、引擎自己的时刻、本机服务收到的时刻。"
+    },
+    "type:Known": {
+      "version": "sha256:cca9762a1c911af0",
+      "title": "说得出的状态",
+      "description": "实例当时的状态，连同能不能开仓和原因。"
+    },
+    "type:Log": {
+      "version": "sha256:58234093b2c44dd6",
+      "title": "三层记录",
+      "description": "本机服务开着的时段、收得到引擎的时段、实例各状态的时段分开记，才能说清是谁不在。"
+    },
+    "type:Reading": {
+      "version": "sha256:0fe2e71dd1a6f4a6",
+      "title": "某一刻的回答",
+      "description": "四种之一：没有记录、收不到引擎、引擎里没有这个实例、实例当时的状态。",
+      "quotes": {
+        "NoRecord": "没有记录",
+        "NoEngine": "收不到引擎",
+        "NotThere": "引擎里没有这个实例"
+      }
+    },
+    "type:Span": {
+      "version": "sha256:9ef08e15bd8f6074",
+      "title": "连着看到的一段",
+      "description": "状态没变过的一段时间，从头一次看到算到最后一次看到。"
+    },
+    "value:maxAgeMs": {
+      "version": "sha256:b15ee5efb8345735",
+      "title": "保留多久",
+      "description": "REQ-10　30 天。"
+    },
+    "value:maxBytes": {
+      "version": "sha256:4c3335e035ade149",
+      "title": "最多占多大",
+      "description": "REQ-10　32 MiB。"
+    },
+    "value:maxGapMs": {
+      "version": "sha256:03a4a5ac182e3d8a",
+      "title": "多久没收到算断",
+      "description": "前后两帧相隔 3 秒以内才算连着。"
+    }
+  }
+}

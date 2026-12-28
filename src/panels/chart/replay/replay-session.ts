@@ -30,7 +30,8 @@ import {
   setMode,
   type ReplayMode,
 } from '../../kit/replay/replay-mode'
-import { currentInterval, intervalKey, intervalSettings, parseInterval, chooseInterval } from '../timeframe/timeframes'
+import { currentInterval, intervalKey } from '../../kit/chart-interval'
+import { intervalSettings, parseInterval, chooseInterval } from '../timeframe/timeframes'
 
 // 回放的操作（#251）：进入、选起点、播放、前进一根、改速度与回放周期、跳回实时、退出与继续。界面（ReplayBar、工具条、快捷键）都调这里。
 // 回放时钟（connections/replay.ts）是全局的，这里只是按图表的设置把它摆好；会话存进工作区走 ctx.dispatch 的 replaySession。
@@ -88,8 +89,11 @@ export function enterReplay(ctx: PanelContext): void {
   enterReplayMode(ctx.instance.id)
 }
 
+/** 退出回放要用到的那张图的几项：对话框里点「回到实时」时手里没有整个面板上下文。 */
+export type ReplayOwner = Pick<PanelContext, 'instance' | 'settings' | 'dispatch'>
+
 /** 回放当下的样子存成会话（退出时存进工作区）。 */
-function saveOf(ctx: PanelContext, replay: Replay, mode: ReplayMode): ReplaySave | null {
+function saveOf(ctx: ReplayOwner, replay: Replay, mode: ReplayMode): ReplaySave | null {
   const symbol = ctx.instance.symbol
   if (symbol === null) return null
   return {
@@ -105,7 +109,7 @@ function saveOf(ctx: PanelContext, replay: Replay, mode: ReplayMode): ReplaySave
 }
 
 /** 退出回放（控制条的 X，或再按一次回放按钮）：保存会话，之后可以继续；图回到实时。 */
-export function exitReplay(ctx: PanelContext): void {
+export function exitReplay(ctx: ReplayOwner): void {
   const replay = currentReplay()
   const mode = currentMode()
   if (replay && mode && replay.owner === ctx.instance.id) {

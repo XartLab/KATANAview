@@ -6,9 +6,12 @@ import { describe, expect, it } from 'vite-plus/test'
 import { i18n } from '../../i18n/i18n'
 import { ReadoutCard } from '../adapters/ReadoutCard'
 import { formatValue, unavailable } from '../format'
+import { serverProblem } from '../../i18n/problem'
+import { PulseView } from '../adapters/PulseView'
+import { SentimentView } from '../adapters/SentimentView'
 import { headlineSegments } from '../headline'
 import { HeadlineView } from './HeadlineView'
-import { createReasonSink, ReasonGroupContext } from './reason-group'
+import { createReasonSink, ReasonGroupContext, StaleGroupContext } from './reason-group'
 import { ReasonLine } from './ReasonGroup'
 
 // 一组读数取不到的原因只写一次（第 98 轮审查：单开「市场状态」整表取不到时 9 项各写一遍，一排读数卡取自同一张表时也各写一遍）。
@@ -74,5 +77,44 @@ describe('一组读数的原因', () => {
     expect(html).toContain(`title="${OTHER}\n${TIMEOUT}"`)
     expect(renderMarkup(<ReasonLine reasons={[OTHER, TIMEOUT]} />).split(`<span>${TIMEOUT}</span>`)).toHaveLength(2)
     expect(render(<ReasonLine reasons={[]} />)).toBe('')
+  })
+})
+
+// 停住的说明（决策记录 0037，#2874）：一排数取自同一张停住的表，说明交给这一排写一次；不在组里的件自己写。
+describe('一组读数的停住说明', () => {
+  const stale = { at: Date.UTC(2026, 8, 30, 4, 0), reason: serverProblem(TIMEOUT) }
+  const held = (value: number) => ({ stale, value })
+  const NOTE = `· ${TIMEOUT}`
+
+  it('结论句不在组里：数照旧写，下面写一次停在什么时候、为什么', () => {
+    const html = render(<HeadlineView segments={headlineSegments([{ value: held(1950), format: 'number' }])} />)
+    expect(html).toContain('>1950.00<')
+    expect(count(html, NOTE)).toBe(1)
+  })
+
+  it('在组里：结论句与读数卡数照旧写，自己不写停住的说明（交给组）', () => {
+    const sink = createReasonSink()
+    const html = render(
+      <StaleGroupContext value={sink}>
+        <HeadlineView segments={headlineSegments([{ value: held(1950), format: 'number' }])} />
+        <ReadoutCard label="涨停数" value={formatValue(held(2), 'number')} />
+      </StaleGroupContext>,
+    )
+    expect(html).toContain('>1950.00<')
+    expect(count(html, NOTE)).toBe(0)
+  })
+
+  it('市场全景条、情绪温度：件照最后一次的数画，下面写停住的说明', () => {
+    const pulse = render(
+      <PulseView
+        counts={{ rising: 1950, falling: 2650, limitUp: 2, limitDown: 1, flat: 160 }}
+        readings={{}}
+        stale={stale}
+      />,
+    )
+    expect(count(pulse, NOTE)).toBe(1)
+    const sentiment = render(<SentimentView score={57} stale={stale} />)
+    expect(count(sentiment, NOTE)).toBe(1)
+    expect(count(render(<SentimentView score={57} />), NOTE)).toBe(0)
   })
 })

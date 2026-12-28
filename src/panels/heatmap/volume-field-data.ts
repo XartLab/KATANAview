@@ -192,11 +192,14 @@ export class FieldSeries {
   columns: FieldColumn[] = []
   private engine: VolumeFieldEngine | null = null
 
-  constructor(
-    private readonly module: VolumeFieldModule,
-    private params: FieldParams,
-    private readonly limit = Infinity,
-  ) {}
+  private readonly module: VolumeFieldModule
+  private params: FieldParams
+  private readonly limit: number
+  constructor(module: VolumeFieldModule, params: FieldParams, limit = Infinity) {
+    this.module = module
+    this.params = params
+    this.limit = limit
+  }
 
   get levelPrice(): number {
     return this.params.levelPrice

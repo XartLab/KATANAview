@@ -45,11 +45,17 @@ export const isStaleValue = (value: unknown): value is StaleValue =>
  * 取不到的值（#442）：平台函数把原因放进值里（例如上游超时、非交易日、没有连接），读数与表格照原样显示原因，不写「—」。
  * 取表的函数还带上字段说明，表格取不到时表头照样在。
  */
-export type Unavailable = { unavailable: Problem; fields?: readonly DatasetField[] }
-export const unavailable = (reason: Problem | string, fields?: readonly DatasetField[]): Unavailable => {
-  const problem = typeof reason === 'string' ? serverProblem(reason) : reason
-  return fields ? { unavailable: problem, fields } : { unavailable: problem }
-}
+/** absent：不是取坏了，是本来就没有（那天没存过、非交易日）。 */
+export type Unavailable = { unavailable: Problem; fields?: readonly DatasetField[]; absent?: true }
+export const unavailable = (
+  reason: Problem | string,
+  fields?: readonly DatasetField[],
+  absent = false,
+): Unavailable => ({
+  unavailable: typeof reason === 'string' ? serverProblem(reason) : reason,
+  ...(fields ? { fields } : {}),
+  ...(absent ? { absent: true as const } : {}),
+})
 export const isUnavailable = (value: unknown): value is Unavailable =>
   typeof value === 'object' &&
   value !== null &&
@@ -62,14 +68,25 @@ const MINUS = '−'
 const signed = (value: number, body: string): string => (value > 0 ? `+${body}` : value < 0 ? `${MINUS}${body}` : body)
 const toneOf = (value: number): Formatted['tone'] => (value > 0 ? 'up' : value < 0 ? 'down' : undefined)
 
+/** 价格的 Intl 格式器，按位数留着：toLocaleString 每次现建，全市场五千行排序、滚动时最费的就是它（#2689 实测）。 */
+const priceFormats = new Map<string, Intl.NumberFormat>()
+function withDigits(value: number, options: Intl.NumberFormatOptions): string {
+  const key = `${options.minimumFractionDigits}|${options.maximumFractionDigits}|${options.maximumSignificantDigits}`
+  let format = priceFormats.get(key)
+  if (!format) {
+    format = new Intl.NumberFormat('en-US', options)
+    priceFormats.set(key, format)
+  }
+  return format.format(value)
+}
+
 /** 价格不知道精度：照大小给位数（≥ 1000 两位，≥ 1 四位，更小的留 6 位有效数字），给了 digits 就用它。 */
 function price(value: number, digits?: number): string {
-  if (digits !== undefined)
-    return value.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })
+  if (digits !== undefined) return withDigits(value, { minimumFractionDigits: digits, maximumFractionDigits: digits })
   const size = Math.abs(value)
-  if (size >= 1000) return value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-  if (size >= 1) return value.toLocaleString('en-US', { maximumFractionDigits: 4 })
-  return value.toLocaleString('en-US', { maximumSignificantDigits: 6 })
+  if (size >= 1000) return withDigits(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  if (size >= 1) return withDigits(value, { maximumFractionDigits: 4 })
+  return withDigits(value, { maximumSignificantDigits: 6 })
 }
 
 function compact(value: number): string {
