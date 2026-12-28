@@ -4925,8 +4925,8 @@ msgid "给不出建议值：引擎没报账户权益，也没填名义上限。�
 msgstr "给不出建议值：引擎没报账户权益，也没填名义上限。自己填。"
 
 #: src/panels/run-center/PreviewEstimate.tsx
-msgid "给不出建议值：引擎没给出第一笔的名义金额和最大亏损。自己填。"
-msgstr "给不出建议值：引擎没给出第一笔的名义金额和最大亏损。自己填。"
+msgid "给不出建议值：引擎没给出第一笔的名义金额。自己填。"
+msgstr "给不出建议值：引擎没给出第一笔的名义金额。自己填。"
 
 #: src/panels/run-center/PreviewEstimate.tsx
 msgid "给不出建议值：引擎没给出预估。自己填。"

@@ -228,11 +228,13 @@ export function AttachStrategyForm({
     const result = await store.preview(JSON.parse(sent) as EnginePreviewInput)
     if (!live()) return
     setPreview({ context: asked, request: sent, result })
-    if (riskKey !== null && risk?.key !== riskKey) {
+    const over = result.ok && !!result.preview.estimate?.exceedsMaxNotional && draft.risk !== ''
+    if (entry && riskKey !== null && (risk?.key !== riskKey || over)) {
       const suggested = capSuggestion(result, catalogId, draft)?.values
       const cap = (field: 'maxNotional' | 'maxPositionNotional') =>
         typedCaps.includes(field) ? caps[field] : suggested?.[field]
-      const advice = riskSuggestion(result, [cap('maxNotional'), cap('maxPositionNotional')])
+      const sentRisk = riskEmpty ? initialDraft(entry.paramsSchema, {}).risk : draft.risk
+      const advice = riskSuggestion(result, [cap('maxNotional'), cap('maxPositionNotional')], String(sentRisk))
       setRisk({ key: riskKey, advice })
       setDraft((old) => ({ ...old, risk: advice.value ?? '' }))
       setErrors(({ risk: _, ...rest }) => rest)

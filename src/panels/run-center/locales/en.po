@@ -4925,8 +4925,8 @@ msgid "给不出建议值：引擎没报账户权益，也没填名义上限。�
 msgstr "No suggestion: the engine reported no account equity and no notional cap is set. Enter it yourself."
 
 #: src/panels/run-center/PreviewEstimate.tsx
-msgid "给不出建议值：引擎没给出第一笔的名义金额和最大亏损。自己填。"
-msgstr "No suggestion: the engine gave no notional and max loss for the first order. Enter it yourself."
+msgid "给不出建议值：引擎没给出第一笔的名义金额。自己填。"
+msgstr "No suggestion: the engine gave no notional for the first order. Enter it yourself."
 
 #: src/panels/run-center/PreviewEstimate.tsx
 msgid "给不出建议值：引擎没给出预估。自己填。"

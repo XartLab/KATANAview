@@ -104,7 +104,7 @@ export function RiskNote({ advice, unit }: { advice: RiskSuggestion | null; unit
           ? t`给不出建议值：引擎没给出预估。自己填。`
           : reason !== null
             ? t`给不出建议值：${reason}。自己填。`
-            : t`给不出建议值：引擎没给出第一笔的名义金额和最大亏损。自己填。`}
+            : t`给不出建议值：引擎没给出第一笔的名义金额。自己填。`}
     </p>
   )
 }
