@@ -13,7 +13,7 @@ import { ENGINE_BRIDGE_URL } from '@katanaview/market/wire/engine'
 import type { Message } from '@katanaview/market/wire/message'
 import { bundledLaunch, bundleRoot, type EngineBundle } from './engine-bundle.ts'
 import { credentialsReply, type OkxSecrets } from './engine-creds.ts'
-import { freePort } from './engine-port.ts'
+import { answersWebSocket, freePort } from './engine-port.ts'
 import type { AccountChannel } from '../connection-list.ts'
 import type { AdminReply, ConnectionAdmin } from '../credential-admin.ts'
 import { signalTree } from '../runners/process-tree.ts'
@@ -590,7 +590,7 @@ export type EngineConnectionsOptions = {
   /** 引擎要密钥时从哪里取（#3198 判据 2，engine-creds.ts）。 */
   okxSecrets?: () => readonly OkxSecrets[]
   /** 面板用的引擎桥：本机模拟撮合换了端口时让它跟过去；不给（KATANA_ENGINE_URL=off）就不换端口。 */
-  bridge?: { readonly baseUrl: string; moveTo(url: string | null): void } | undefined
+  bridge?: { readonly baseUrl: string; moveTo(url: string | null): void; attached(): boolean } | undefined
   log?: (message: string, error?: unknown) => void
 }
 
@@ -642,7 +642,16 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
 
   const bridge = options.bridge
   const bridgePort: SupervisorOptions['bridgePort'] = bridge && {
-    choose: () => freePort(Number(new URL(bridge.baseUrl).port)),
+    choose: async () => {
+      const preferred = Number(new URL(bridge.baseUrl).port)
+      const port = await freePort(preferred)
+      // 占着端口的是引擎就不换：桥只有一条，挪走了那台还在跑，急停和交易锁却够不着它。
+      if (port !== preferred && (bridge.attached() || (await answersWebSocket(bridge.baseUrl))))
+        throw new Error(
+          `端口已被正在运行的引擎占用（${preferred}）：本机模拟撮合没有启动，面板没有换到别处。要用本机模拟，先关掉那台引擎的进程，再断开并重新连接这个连接。`,
+        )
+      return port
+    },
     use: (port) => {
       if (port === null) return bridge.moveTo(null)
       const url = new URL(bridge.baseUrl)

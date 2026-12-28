@@ -205,6 +205,8 @@ export type MovableEngineBridge = EngineBridge & {
   readonly baseUrl: string
   /** null 回到配的地址；只认本机地址。 */
   moveTo(url: string | null): void
+  /** 眼下是不是连着配的地址上的引擎：连着就不能挪走，急停和交易锁只到桥连着的那一台。 */
+  attached(): boolean
 }
 
 const checkLocal = (url: string) => {
@@ -979,6 +981,7 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
 
   return {
     baseUrl,
+    attached: () => url === baseUrl && view.link === 'connected',
     moveTo(next) {
       const target = next ?? baseUrl
       if (target === url) return
