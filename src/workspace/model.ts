@@ -472,6 +472,73 @@ export function writeDrawings(
   return writeTo(state, new Set([widgetId, ...chartsIn(state, scope).map((widget) => widget.id)]), symbol, drawings)
 }
 
+/** 只换这个工作区的画图同步方式，画图不动。 */
+function withSyncMode(state: WorkspaceState, workspaceId: string, mode: DrawingSync): WorkspaceState {
+  return updateWorkspace(state, workspaceId, (workspace) => {
+    const { drawingSync: _old, ...rest } = workspace
+    return mode === 'off' ? rest : { ...rest, drawingSync: mode }
+  })
+}
+
+/**
+ * 试穿中的工作区上做改动：它画的线先不出这个工作区（ADR 0037：试穿里的改动随还原撤回），接受时才同步出去
+ * （acceptTrialDrawings）。做法是改动期间把它的全局同步当布局内同步。change 返回 null（存不下）时原样返回 null。
+ */
+export function insideWorkspace<T extends WorkspaceState | null>(
+  state: WorkspaceState,
+  workspaceId: string,
+  change: (state: WorkspaceState) => T,
+): T | WorkspaceState {
+  const workspace = state.workspaces.find((item) => item.id === workspaceId)
+  if (workspace?.drawingSync !== 'global') return change(state)
+  const changed = change(withSyncMode(state, workspaceId, 'layout'))
+  // change 关掉了同步（合不下）就让它关着。
+  const stillOn = changed?.workspaces.find((item) => item.id === workspaceId)?.drawingSync === 'layout'
+  return changed && stillOn ? withSyncMode(changed, workspaceId, 'global') : changed
+}
+
+/** 试穿中的工作区换同步方式：合并只在它自己里面做，全局同步留到接受时（acceptTrialDrawings）。 */
+export function setDrawingSyncInside(
+  state: WorkspaceState,
+  workspaceId: string,
+  mode: DrawingSync,
+): WorkspaceState | null {
+  const merged = setDrawingSync(state, workspaceId, mode === 'global' ? 'layout' : mode)
+  return merged && withSyncMode(merged, workspaceId, mode)
+}
+
+/**
+ * 接受试穿：试穿里画的、挪的、删的同步到别的全局工作区。base 是试穿前的那份。合起来存不下返回 null。
+ */
+export function acceptTrialDrawings(state: WorkspaceState, base: ConsoleWorkspace): WorkspaceState | null {
+  const workspace = state.workspaces.find((item) => item.id === base.id)
+  if (workspace?.drawingSync !== 'global') return state
+  // 试穿里才打开的全局同步：按打开同步合一次。
+  if (base.drawingSync !== 'global') return setDrawingSync(withSyncMode(state, base.id, 'off'), base.id, 'global')
+  const chartsOf = (item: ConsoleWorkspace) =>
+    item.layout.panes.flatMap((pane) => pane.widgets).filter((widget) => widget.kind === 'chart')
+  // 只看试穿前后都在的图：关掉图不是删线。试穿里新开的图由 alignSyncedDrawings 当作刚回来的图对齐。
+  const had = chartsOf(base)
+  const charts = chartsOf(workspace).filter((widget) => had.some((old) => old.id === widget.id))
+  const before = had.filter((old) => charts.some((widget) => widget.id === old.id))
+  if (charts.length === 0) return state
+  const listOf = (from: PanelInstance[], symbol: string) =>
+    from.find((widget) => widget.drawings?.[symbol])?.drawings?.[symbol] ?? []
+  const symbols = new Set([...before, ...charts].flatMap((widget) => Object.keys(widget.drawings ?? {})))
+  let next = state
+  for (const symbol of symbols) {
+    const list = listOf(charts, symbol)
+    if (JSON.stringify(list) === JSON.stringify(listOf(before, symbol))) continue
+    const written = writeDrawings(next, charts[0].id, symbol, list)
+    if (!written) return null
+    next = written
+  }
+  return next
+}
+
+/** 关掉这个工作区的画图同步（合不下时），画图原样留着。 */
+export const stopDrawingSync = (state: WorkspaceState, workspaceId: string) => withSyncMode(state, workspaceId, 'off')
+
 /**
  * 别的窗口在全局同步的图上画了（#694）：本窗口拥有的、开了全局同步的工作区里每张图的这个品种换成那一份。
  * 只改 owned 里的工作区，别的窗口的由它们自己改（决策记录 0028）。哪张图存不下就整个不改，返回 null。
@@ -503,7 +570,7 @@ export interface SyncedList {
  * 1. 在场图有的 id 以在场图的版本为准。
  * 2. 只在回来的图里有的 id：共同旧版是快照里在场图的那一版，与它一样的副本是没改过的，在场图已经没有就是删掉了，不带回；
  *    与它不一样的是那张图自己改过的，保留。
- * 3. 剩下几版不一样时，取拿着它的图最少的那一版（多数副本是没改过的旧版）；张数相同取面板 id 最小的那张图上的。
+ * 3. 剩下几版不一样时取拿着它的图最多的那一版（两张一致的改动不被一张旧副本盖掉）；张数相同取面板 id 最小的那张图上的。
  */
 export function mergeSyncedDrawings(
   charts: readonly SyncedList[],
@@ -530,7 +597,7 @@ export function mergeSyncedDrawings(
     }
   }
   for (const [id, found] of versions)
-    merged.set(id, [...found.values()].reduce((best, next) => (next.holders < best.holders ? next : best)).drawing)
+    merged.set(id, [...found.values()].reduce((best, next) => (next.holders > best.holders ? next : best)).drawing)
   return [...merged.values()]
 }
 

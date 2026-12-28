@@ -189,7 +189,10 @@ import {
   movePane,
   loadWorkspaceState,
   alignGroupSymbols,
+  acceptTrialDrawings,
   alignSyncedDrawings,
+  insideWorkspace,
+  stopDrawingSync,
   stampPlacement,
   renameWorkspace,
   reorderWorkspaces,
@@ -201,6 +204,7 @@ import {
   setSplitRatio,
   splitPane,
   setDrawingSync,
+  setDrawingSyncInside,
   setSyncFlag,
   setWorkspaceReplay,
   setWidgetGroup,
@@ -710,7 +714,9 @@ export function createConsoleController(
     const grouped = panesChanged
       ? alignGroupSymbols(previous.workspace, alignAccounts(changed, previous.prefs.viewAccount))
       : changed
-    const aligned = panesChanged ? alignDrawings(formal, grouped, restoredFrom) : grouped
+    const aligned = panesChanged
+      ? outsideTrial(grouped, (state) => alignDrawings(formal, state, restoredFrom))
+      : grouped
     const next = panesChanged ? stampPlacement(previous.workspace, aligned) : aligned
     if (previous.archiveStatus === 'invalid') {
       store.setState((current) => ({ ...current, workspace: next }))
@@ -774,6 +780,12 @@ export function createConsoleController(
   const mergeExternal = (had: string[] | undefined, more: string[] | undefined) => {
     const all = [...new Set([...(had ?? []), ...(more ?? [])])]
     return all.length > 0 ? { external: all } : {}
+  }
+
+  /** 试穿中的工作区上做的画图改动不出这个工作区（insideWorkspace）；没在试穿就照常做。 */
+  function outsideTrial<T extends WorkspaceState | null>(state: WorkspaceState, change: (state: WorkspaceState) => T) {
+    const trial = store.state.trial
+    return trial ? insideWorkspace(state, trial.workspaceId, change) : change(state)
   }
 
   /**
@@ -862,8 +874,17 @@ export function createConsoleController(
   const acceptTrial = (): ActionResult => {
     if (!store.state.trial) return fail(t`没有在试穿的改动`)
     const previous = archived(store.state.workspace)
+    const base = trialBase
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
     endTrial('接受了', true)
+    // 试穿里画的线现在才同步到别的工作区；合不下就只关这里的同步。
+    if (base) {
+      const synced = acceptTrialDrawings(store.state.workspace, base)
+      if (!synced) for (const listener of syncDroppedListeners) listener()
+      // 试穿里新开的图这时才加入全局同步范围。
+      const joined = alignDrawings(previous, synced ?? stopDrawingSync(store.state.workspace, base.id), base.layout)
+      store.setState((current) => ({ ...current, workspace: joined }))
+    }
     // 存档读不出来时不写（跟 commit 一样）：原来那份要留到人在设置里明确重置。
     if (store.state.archiveStatus === 'invalid') return ok()
     const written = persist(previous, store.state.workspace)
@@ -1513,7 +1534,9 @@ export function createConsoleController(
       case 'drawings': {
         const symbol = action.symbol.trim()
         if (symbol.length < 1 || symbol.length > 32) return fail(t`品种代码长度 1–32`)
-        const next = writeDrawings(store.state.workspace, widgetId, symbol, action.drawings)
+        const write = (state: WorkspaceState) => writeDrawings(state, widgetId, symbol, action.drawings)
+        const tried = store.state.trial?.workspaceId === found.workspace.id
+        const next = tried ? outsideTrial(store.state.workspace, write) : write(store.state.workspace)
         if (!next) return fail(t`绘图太多，存不下了`)
         update(() => next)
         if (found.workspace.drawingSync === 'global')
@@ -1528,7 +1551,9 @@ export function createConsoleController(
       case 'drawingSync': {
         if (!(['off', 'layout', 'global'] as const).includes(action.mode))
           return fail(t`同步方式只有 off、layout、global`)
-        const next = setDrawingSync(store.state.workspace, found.workspace.id, action.mode)
+        const tried = store.state.trial?.workspaceId === found.workspace.id
+        const change = tried ? setDrawingSyncInside : setDrawingSync
+        const next = change(store.state.workspace, found.workspace.id, action.mode)
         if (!next) return fail(t`合起来的绘图太多，存不下了`)
         update(() => next)
         // 开全局同步合出来的那一份也告诉别的窗口：它们拥有的全局工作区换成同一份

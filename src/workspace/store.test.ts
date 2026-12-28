@@ -552,9 +552,95 @@ describe('带着旧绘图快照回到同步范围的图', () => {
     },
   )
 
+  // 甲两格两张图、乙一张图，全局同步，三图都有 x@10；试穿关掉甲的第二格，在剩下那张上改画图。
+  function trialDrawing() {
+    const env = charts('off')
+    const { controller, workspaceId, a, b } = env
+    controller.panelAction(a, { type: 'drawingSync', mode: 'global' })
+    const other = controller.createWorkspace('ws-other')!
+    const far = controller.addWidget(other, controller.activeWorkspace().layout.panes[0].id, 'chart')!
+    controller.panelAction(far, { type: 'drawingSync', mode: 'global' })
+    const put = (id: string, items: Drawing[]) =>
+      controller.panelAction(id, { type: 'drawings', symbol: one, drawings: items })
+    put(far, [at('x', 10)])
+    controller.activateWorkspace(workspaceId)
+    controller.tryOn({ agent: 'script:x', agentName: 'x', workspaceId }, () => {
+      controller.closePane(workspaceId, 'p2')
+      return { ok: true }
+    })
+    put(a, [at('x', 20), line('y')])
+    const read = (from: Controller) =>
+      [a, b, far].map((id) => own(from, id)?.map((item) => `${item.id}@${item.points[0].price}`))
+    return { ...env, other, far, read }
+  }
+  const untouched = [['x@10'], ['x@10'], ['x@10']]
+
+  it('试穿里挪线、画线：没接受前不进别的工作区和存档', () => {
+    const { storage, read } = trialDrawing()
+    expect(read(reload(storage))).toEqual(untouched)
+  })
+
+  it.each(['还原', '切走工作区'])('试穿里挪线、画线后%s：三张图都是试穿前的样子', (how) => {
+    const { storage, controller, other, read } = trialDrawing()
+    if (how === '还原') expect(controller.revertTrial().ok).toBe(true)
+    else controller.activateWorkspace(other)
+    expect(read(controller)).toEqual(untouched)
+    expect(read(reload(storage))).toEqual(untouched)
+  })
+
+  it('试穿里挪线、画线后接受：别的工作区这时才收到', () => {
+    const { storage, controller, a, far } = trialDrawing()
+    expect(controller.acceptTrial().ok).toBe(true)
+    const reopened = reload(storage)
+    for (const id of [a, far])
+      expect(own(reopened, id)?.map((item) => `${item.id}@${item.points[0].price}`)).toEqual(['x@20', 'y@10'])
+  })
+
+  it('试穿里新开的图接受后拿到别的工作区的线；关光原来的图不算删线', () => {
+    const { storage, controller, workspaceId, a, far } = trialDrawing()
+    controller.revertTrial()
+    let added = ''
+    controller.tryOn({ agent: 'script:x', agentName: 'x', workspaceId }, () => {
+      controller.closePane(workspaceId, 'p2')
+      controller.closePane(workspaceId, 'p1')
+      const pane = controller.activeWorkspace().layout.panes[0].id
+      added = controller.addWidget(workspaceId, pane, 'chart')!
+      return { ok: true }
+    })
+    expect(own(controller, a)).toBeUndefined()
+    expect(controller.acceptTrial().ok).toBe(true)
+    const reopened = reload(storage)
+    for (const id of [added, far]) expect(own(reopened, id)?.map((item) => item.id)).toEqual(['x'])
+  })
+
+  it.each([
+    ['乙丙挪了', [20, 20, 10]],
+    ['丙丁挪了', [10, 20, 20]],
+  ])('撤销关格、没有共同旧版可比（%s）：两张一致的新坐标不被唯一的旧副本盖掉', (_, prices) => {
+    const { controller, workspaceId, a, b, draw } = charts('off')
+    const c = controller.addWidget(workspaceId, 'p2', 'chart')!
+    const d = controller.addWidget(workspaceId, 'p2', 'chart')!
+    const put = (id: string, price: number) =>
+      controller.panelAction(id, { type: 'drawings', symbol: one, drawings: [at('x', price)] })
+    controller.panelAction(a, { type: 'drawingSync', mode: 'layout' })
+    put(a, 10)
+    controller.panelAction(a, { type: 'drawingSync', mode: 'off' })
+    draw(a, ['z'])
+    ;[b, c, d].forEach((id, index) => put(id, prices[index]))
+    controller.closePane(workspaceId, 'p2')
+    controller.panelAction(a, { type: 'drawingSync', mode: 'layout' })
+    expect(controller.undoLayout(workspaceId).ok).toBe(true)
+    for (const id of [a, b, c, d])
+      expect(
+        own(controller, id)!
+          .map((item) => `${item.id}@${item.points[0].price}`)
+          .sort(),
+      ).toEqual(['x@20', 'z@10'])
+  })
+
   // 带固定种子的随机操作。DRAWING_SYNC_SEEDS 调大可以多跑。
   it('随机画、关、开、撤销、换同步方式、重开：线不丢、坐标不回滚、范围内各图一致', () => {
-    const seeds = Number(process.env.DRAWING_SYNC_SEEDS ?? 150)
+    const seeds = Number(process.env.DRAWING_SYNC_SEEDS ?? 600)
     let dropped = 0
     const first = Number(process.env.DRAWING_SYNC_FIRST ?? 1)
     for (let seed = first; seed < first + seeds; seed++) dropped += randomRun(seed, 40)
@@ -611,7 +697,7 @@ describe('带着旧绘图快照回到同步范围的图', () => {
     setMode()
 
     const lists = () => new Map(chartsOf().map(({ widget }) => [widget.id, structuredClone(widget.drawings ?? {})]))
-    const deleted = new Set<string>()
+    let deleted = new Set<string>()
     const known = new Map<string, ReturnType<typeof lists> extends Map<string, infer V> ? V : never>()
     let saved: { workspace: ReturnType<typeof workspaces>[number]; index: number } | null = null
     let next = 0
@@ -619,6 +705,8 @@ describe('带着旧绘图快照回到同步范围的图', () => {
 
     let imported = 0
     let atTrial = new Map(known)
+    let drawnAtTrial = lists()
+    let deletedAtTrial = new Set<string>()
     const OPS =
       'draw draw move delete close close closePane add undo undo undo redo mode mode reload workspace diverge import collide trial trial trial switch'
     for (let step = 0; step < steps; step++) {
@@ -632,8 +720,12 @@ describe('带着旧绘图快照回到同步范围的图', () => {
       const all = chartsOf()
       const chart = all.length ? pick(all) : null
       const trial = controller.store.state.trial
-      // 试穿中画的、改的同步方式还原时本来就丢，这里不做。
-      if (trial && ['draw', 'move', 'delete', 'diverge', 'mode', 'collide'].includes(op)) continue
+      // 试穿时人只在试穿的那个工作区里操作；改同步方式不在这里测。切走、重开会结束试穿。
+      if (trial) {
+        if (['diverge', 'mode', 'collide', 'workspace', 'import'].includes(op)) continue
+        if (['draw', 'move', 'delete'].includes(op) && chart?.workspace.id !== trial.workspaceId) continue
+        if (['add', 'undo', 'redo'].includes(op) && target !== trial.workspaceId) continue
+      }
       const modes0 = new Map(workspaces().map((item) => [item.id, item.drawingSync]))
       trail.push(`${op} ${chart?.widget.id ?? ''} ${target}`)
       if (['draw', 'move', 'delete', 'diverge'].includes(op) && chart) {
@@ -679,6 +771,8 @@ describe('带着旧绘图快照回到同步范围的图', () => {
         const id = controller.store.state.workspace.activeWorkspaceId
         if (!trial) {
           atTrial = new Map(known)
+          drawnAtTrial = lists()
+          deletedAtTrial = new Set(deleted)
           const inside = chartsOf().filter(({ workspace }) => workspace.id === id)
           controller.tryOn({ agent: 'script:x', agentName: 'x', workspaceId: id }, () => {
             if (inside.length && random(3)) {
@@ -721,6 +815,14 @@ describe('带着旧绘图快照回到同步范围的图', () => {
       if (reverted) {
         known.clear()
         for (const [id, drawings] of atTrial) known.set(id, drawings)
+        deleted = new Set(deletedAtTrial)
+      }
+      // 只是还原试穿（手动、切走、重开）：每张图的线和坐标跟试穿前一模一样。
+      if (reverted && ['trial', 'switch', 'reload'].includes(op)) {
+        const shape = (drawings: Record<string, readonly Drawing[]>) =>
+          [one, two].map((symbol) => (drawings[symbol] ?? []).map((d) => `${d.id}@${d.points[0].price}`).sort())
+        for (const [id, drawings] of after)
+          if (drawnAtTrial.has(id)) expect(shape(drawings), why).toEqual(shape(drawnAtTrial.get(id)!))
       }
       // 没被这一步导入、恢复到的工作区，同步开关不变。collide 自己改开关，mode 就是改开关。
       if (['undo', 'redo', 'import', 'workspace', 'switch', 'trial'].includes(op))
@@ -741,7 +843,7 @@ describe('带着旧绘图快照回到同步范围的图', () => {
             ).toContain(item.id)
           }
         // (b) 一直在场的图，坐标只在移动它时变。开同步要在两份里挑一份，不算。
-        if (op === 'mode' || op === 'collide' || reverted) continue
+        if (op === 'mode' || op === 'collide' || reverted || accepted) continue
         for (const [symbol, list] of Object.entries(before.get(id) ?? {}))
           for (const item of list) {
             if (moved.has(item.id)) continue
@@ -754,7 +856,9 @@ describe('带着旧绘图快照回到同步范围的图', () => {
       const synced = chartsOf().filter(({ workspace }) => (workspace.drawingSync ?? 'off') !== 'off')
       const scopes = new Map<string, typeof synced>()
       for (const member of synced) {
-        const key = member.workspace.drawingSync === 'global' ? '*' : member.workspace.id
+        // 试穿中的工作区还没同步出去，自成一组。
+        const inTrial = member.workspace.id === controller.store.state.trial?.workspaceId
+        const key = member.workspace.drawingSync === 'global' && !inTrial ? '*' : member.workspace.id
         scopes.set(key, [...(scopes.get(key) ?? []), member])
       }
       for (const members of scopes.values()) {
