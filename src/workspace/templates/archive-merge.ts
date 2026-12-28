@@ -23,12 +23,16 @@ export function mergeIncoming(
   local: WorkspaceState,
   received: WorkspaceState,
   held: ReadonlySet<string>,
+  // 试穿中的工作区在试穿前的样子：存档里写的是它，名字要跟它比才知道别处改没改过。
+  trialBase?: ConsoleWorkspace,
 ): WorkspaceState {
   const mine = new Map(local.workspaces.map((workspace) => [workspace.id, workspace]))
   const workspaces: ConsoleWorkspace[] = received.workspaces.map((workspace) => {
     const own = held.has(workspace.id) ? mine.get(workspace.id) : undefined
     if (!own) return workspace
-    if (own.name === workspace.name && JSON.stringify(own.autoName) === JSON.stringify(workspace.autoName)) return own
+    const known = trialBase?.id === workspace.id ? trialBase : own
+    if (known.name === workspace.name && JSON.stringify(known.autoName) === JSON.stringify(workspace.autoName))
+      return own
     const { autoName: _own, ...rest } = own
     return { ...rest, name: workspace.name, ...(workspace.autoName ? { autoName: workspace.autoName } : {}) }
   })

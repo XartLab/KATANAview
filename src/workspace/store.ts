@@ -650,6 +650,18 @@ export function createConsoleController(
     }
   }
 
+  /** 把存档里的样子并进来。试穿中的工作区：别处改过名字的，试穿前那份也跟着改，还原时不写回旧名字。 */
+  const mergeSaved = (local: WorkspaceState, received: WorkspaceState, held: ReadonlySet<string>): WorkspaceState => {
+    const base = store.state.trial ? trialBase : null
+    const merged = mergeIncoming(local, received, held, base ?? undefined)
+    const saved = base && received.workspaces.find((workspace) => workspace.id === base.id)
+    if (base && saved) {
+      const { autoName: _old, ...rest } = base
+      trialBase = { ...rest, name: saved.name, ...(saved.autoName ? { autoName: saved.autoName } : {}) }
+    }
+    return merged
+  }
+
   /**
    * 本窗口拥有的工作区：持有锁的那几个。没有 Web Locks 的环境谁也不排他，窗口在看的那个算自己的。
    * 合并存档、联动落到哪些面板都以它为准。
@@ -737,7 +749,7 @@ export function createConsoleController(
       }
       // 合并时带进来了别的窗口刚写的改动：内存也跟上（本窗口持有的仍以本地为准）。只在这一处写回。
       const workspace =
-        written === next ? local : alignAccounts(mergeIncoming(local, written, owned()), store.state.prefs.viewAccount)
+        written === next ? local : alignAccounts(mergeSaved(local, written, owned()), store.state.prefs.viewAccount)
       store.setState((current) => ({ ...current, ...extra, workspace, archiveStatus: 'saved' }))
       return written
     } catch {
@@ -914,11 +926,14 @@ export function createConsoleController(
   ): (ActionResult & { widgetId?: string; ids?: string[] }) | null => {
     const current = store.state.trial
     if (current ? current.agent !== who.agent || current.workspaceId !== who.workspaceId : false) return null
+    // 开试穿前后的样子：一步都没改成时原样放回（连对象都是原来那个）。
+    let opened: { before: WorkspaceState; held: WorkspaceState } | null = null
     if (!current) {
       if (who.workspaceId !== store.state.workspace.activeWorkspaceId) return null
       const base = store.state.workspace.workspaces.find((workspace) => workspace.id === who.workspaceId)
       if (!base) return null
       trialBase = base
+      const before = store.state.workspace
       trialHistories = new Map(widgetIds(base).map((id) => [id, histories.get(id) ?? EMPTY_HISTORY]))
       trialLayoutHistory = layoutHistories.get(base.id) ?? EMPTY_LAYOUT_HISTORY
       const lines = base.drawingSync === 'global' ? drawnIn(base) : []
@@ -928,13 +943,19 @@ export function createConsoleController(
         trial: { ...who, changes: 0, marked: [] },
         workspace: holdDrawings(state.workspace, base.id, true),
       }))
+      opened = { before, held: store.state.workspace }
     }
     const result = run()
     const trial = store.state.trial
     if (!trial) return result
     if (!result.ok) {
-      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
-      if (trial.changes === 0) endTrial('没改成，结束了')
+      if (trial.changes === 0) {
+        const untouched = opened && store.state.workspace === opened.held ? opened.before : null
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
+        endTrial('没改成，结束了')
+        // run 什么都没动：放回原来那个对象，不留一份内容相同的新对象。
+        if (untouched) store.setState((state) => ({ ...state, workspace: untouched }))
+      }
       return result
     }
     const marks = result.ids ?? [result.widgetId ?? widgetId].filter((id): id is string => !!id)
@@ -2104,7 +2125,7 @@ export function createConsoleController(
     archiveRaw = raw
     const held = owned()
     const local = store.state.workspace
-    const workspace = alignAccounts(mergeIncoming(local, received, held), store.state.prefs.viewAccount)
+    const workspace = alignAccounts(mergeSaved(local, received, held), store.state.prefs.viewAccount)
     store.setState((current) => ({ ...current, workspace, archiveStatus: 'saved' }))
     // 没有 Web Locks 时两个窗口可能同时「拥有」同一个工作区、各写各的，写回去只会来回改写：这时不写回。
     if (locks.supported && heldDiffers(local, received, held)) {

@@ -661,7 +661,7 @@ describe('带着旧绘图快照回到同步范围的图', () => {
     const workspaceId = controller.store.state.workspace.activeWorkspaceId
     const put = (id: string, items: Drawing[]) =>
       expect(controller.panelAction(id, { type: 'drawings', symbol: one, drawings: items }).ok).toBe(true)
-    const sync = (id: string, value: 'off' | 'global') =>
+    const sync = (id: string, value: 'off' | 'layout' | 'global') =>
       controller.panelAction(id, { type: 'drawingSync', mode: value })
     const other = controller.createWorkspace('ws-other')!
     const far = controller.addWidget(other, controller.activeWorkspace().layout.panes[0].id, 'chart')!
@@ -707,6 +707,36 @@ describe('带着旧绘图快照回到同步范围的图', () => {
     controller.closeWidgetTab(workspaceId, 'p1', 0)
     expect(controller.acceptTrial().ok).toBe(true)
     expect(controller.store.state.trial).toBeNull()
+  })
+
+  it.each([false, true])('接受以试穿里的名字、布局、同步开关为准（别的窗口动过存档：%s）', (elsewhere) => {
+    const { storage, controller, workspaceId, a, sync, tryNothing } = trialPair([at('x', 10)], [], 'off')
+    tryNothing()
+    controller.renameWorkspaceTab(workspaceId, '复盘台')
+    expect(sync(a, 'layout').ok).toBe(true)
+    const added = controller.addWidget(workspaceId, 'p1', 'dom')!
+    if (elsewhere) {
+      const saved = JSON.parse(storage.getItem(WORKSPACE_STORAGE_KEY)!)
+      saved.workspaces.find((w: { id: string }) => w.id !== workspaceId).name = '别处改的'
+      storage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(saved))
+    }
+    expect(controller.acceptTrial().ok).toBe(true)
+    const after = reload(storage).store.state.workspace.workspaces
+    const mine = after.find((w) => w.id === workspaceId)!
+    expect([mine.name, mine.drawingSync]).toEqual(['复盘台', 'layout'])
+    expect(mine.layout.panes.flatMap((p) => p.widgets.map((w) => w.id))).toEqual([a, added])
+    if (elsewhere) expect(after.map((w) => w.name)).toContain('别处改的')
+  })
+
+  it('试穿里别的窗口给这个工作区改了名、这边没改名，接受：用别处的新名字', () => {
+    const { storage, controller, workspaceId, a, sync, tryNothing } = trialPair([at('x', 10)], [], 'off')
+    tryNothing()
+    expect(sync(a, 'layout').ok).toBe(true)
+    const saved = JSON.parse(storage.getItem(WORKSPACE_STORAGE_KEY)!)
+    saved.workspaces.find((w: { id: string }) => w.id === workspaceId).name = '别处改的'
+    storage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(saved))
+    expect(controller.acceptTrial().ok).toBe(true)
+    expect(reload(storage).activeWorkspace()).toMatchObject({ name: '别处改的', drawingSync: 'layout' })
   })
 
   it('试穿里挪了线又换掉原图，接受：新坐标留着', () => {

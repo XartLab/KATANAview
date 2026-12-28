@@ -77,6 +77,8 @@ it('接受不了时把原因显示出来，还原后提示条收起', async () =
   const page = await browser.newPage()
   try {
     await page.goto(`${origin}__trial_bar_test__`)
+    // 全套并跑时开发服务器首次转译很慢：先等界面画出来，再查还没有错误提示。
+    await page.getByRole('button', { name: '接受' }).waitFor({ timeout: 90_000 })
     await expectPage(page.getByRole('alert')).toHaveCount(0)
     await page.getByRole('button', { name: '接受' }).click()
     await expectPage(page.getByRole('alert')).toHaveText('这个工作区没有图可以放新画的线，先加一张图再接受')
