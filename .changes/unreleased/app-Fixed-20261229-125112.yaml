@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Daily review.** Sector flags in the hot spots overview now use the color of the percentage change they display.'
+time: 2026-12-29T12:51:12.846639+08:00

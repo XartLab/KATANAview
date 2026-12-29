@@ -56,6 +56,10 @@ export const cnHotOverview = (): AnalysisDefinition => {
       as: 'flag',
     },
     {
+      calculate: `datum.changePercent > 0 ? 'up' : datum.changePercent < 0 ? 'down' : 'mixed'`,
+      as: 'flagTone',
+    },
+    {
       calculate: `isValid(datum.leaderName) ? ${literal(t`龙头`)} + ' ' + datum.leaderName : null`,
       as: 'leaderText',
     },
@@ -77,7 +81,7 @@ export const cnHotOverview = (): AnalysisDefinition => {
           xField: 'clock',
           labelField: 'flag',
           detailField: 'leaderText',
-          toneField: 'direction',
+          toneField: 'flagTone',
           link: 'board',
           linkAs: 'sector',
         },
