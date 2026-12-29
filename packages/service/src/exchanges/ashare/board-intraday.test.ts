@@ -42,11 +42,17 @@ const frozenRow = (total: number) => ({
 /** 假的板块资金流向：两个板块，涨跌幅随分钟变；asOf 是此刻（同新浪：盘中是此刻）。 */
 function fakeUpstream(clock: ServiceClock) {
   const calls: string[] = []
-  const state: { fail: boolean; dirty: boolean; frozen: number | null } = { fail: false, dirty: false, frozen: null }
+  /** lag 是上游回得慢时做的事（把钟往前拨）。 */
+  const state: { fail: boolean; dirty: boolean; frozen: number | null; lag?: () => void } = {
+    fail: false,
+    dirty: false,
+    frozen: null,
+  }
   const source: ServedSource = {
     query: async (dataset, params) => {
       calls.push(`${dataset}:${String(params.type)}`)
       if (state.fail) throw new Error('上游不通')
+      state.lag?.()
       const minute = Math.floor(clock.now() / 60_000) % 100
       const table: DatasetTable = {
         dataset,
@@ -169,6 +175,23 @@ describe('板块盘中快照存档', () => {
     expect(stored).toHaveLength(1)
     expect(stored[0]!.rows.map((row) => row.turnover)).toEqual([400, null])
     expect(stored[0]!.capturedAt).toBe(at(`${THU}T10:00:05`))
+  })
+
+  it('回来时过了整分：晚到不超过一个采样周期记到起采那一分钟，更晚的按它自己的时间记', async () => {
+    const run = setup(`${THU}T08:50:00`)
+    await run.tick()
+    const slow = (ms: number) => (run.state.lag = () => void run.set(run.clock.now() + ms))
+    // 两类各慢 10 秒：10:00:55 起采，10:01:05、10:01:15 回来
+    slow(10_000)
+    run.set(at(`${THU}T10:00:55`))
+    await run.tick()
+    // 两类各慢 70 秒：10:05:55 起采，10:07:05、10:08:15 回来
+    slow(70_000)
+    run.set(at(`${THU}T10:05:55`))
+    await run.tick()
+    const times = async (type: 'concept' | 'industry') => (await run.store.load(THU, type)).map((s) => s.time)
+    expect(await times('concept')).toEqual([at(`${THU}T10:00:00`), at(`${THU}T10:07:00`)])
+    expect(await times('industry')).toEqual([at(`${THU}T10:00:00`), at(`${THU}T10:08:00`)])
   })
 
   it('读：三个数据集由快照算，PIT 是最后一分钟与它存下的时刻；缺的分钟写进 incomplete', async () => {

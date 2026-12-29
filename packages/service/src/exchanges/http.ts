@@ -3,10 +3,10 @@
 // - 限频：两次请求之间至少 gapMs，再加 0 到 jitterMs 的随机抖动；串行发（前一个回来才发下一个），不并发。
 // - 熔断：连续 failLimit 次失败就停 coolMs，这段时间的请求直接失败、带上最后一次的原因（界面上显示原因，不拿样本冒充）；冷却过后放一个试探，成功就恢复。
 // - 403 不重试：上游的风控拒绝，接着发只会被封得更久（#447 调研笔记第 2 节）。熔断照样计数。
-// - 后台请求（priority.ts 的 runInBackground 里发的，仓库回补、A 股每日存档）让前台先走：发哪一个到两次请求的间隔等满、真正发出前才定，
-//   这时排着前台的就发前台的，后台的等下一个间隔（先进先出只在同一档里算）。所以先排进来的一串后台请求挡不住后来的前台请求。
-//   翻页这种「拿到上一页立刻发下一页」的前台调用也不会被插在两页中间：下一页在间隔里就排进来了
-//   （早先后台的趁两页之间插进来，2026-11-11 实测：存档补录时板块行情从 86 秒拖到 150 秒）。
+// - 后台请求（priority.ts 的 runInBackground 里发的，仓库回补、A 股每日存档）让前台先走：前台队列里还有请求时后台的不排进去，等前台排空，
+//   并且排空之后还要再安静一个 gapMs 才排进去；前台请求不会被后台的一堆请求挤在后面。再等一个 gapMs 是为了翻页这种「拿到上一页立刻发下一页」的
+//   前台调用：两页之间队列有一瞬间是空的，后台请求趁这一下插进来，就变成前台后台一个一个轮着发（2026-11-11 实测：存档补录时板块行情从 86 秒拖到 150 秒）。
+//   这个数不另定：后台请求排进去以后本来也要等满 gapMs 才发，所以多等这一段不让它更晚发出去。
 // 这些都是公开网页接口，不是官方 API，随时会变；格式不对一律当失败报原因（UpstreamError），不猜。
 
 // - 限频的算术是 rate-meter.ts 的令牌桶（容量 1、每分钟补 60000 / gapMs 个，等价于原来的「至少隔 gapMs」，#3002 没改放行行为）；
@@ -143,6 +143,7 @@ export function createProvider(options: ProviderOptions): Provider {
   const failLimit = options.failLimit ?? 3
   const coolMs = options.coolMs ?? 60_000
   const timeoutMs = options.timeoutMs ?? 15_000
+  let queue: Promise<unknown> = Promise.resolve()
   let failures = 0
   let reason: string | null = null
   let cause: CoolCause = 'upstream'
@@ -194,6 +195,18 @@ export function createProvider(options: ProviderOptions): Provider {
       const clock = new Date(until + zone.offsetMs).toISOString().slice(11, 19)
       throw new UpstreamError(`${options.name}连续 ${failures} 次失败，暂停到 ${clock}（${zone.name}）：${reason}`)
     }
+    // 同原来的 last + gapMs + 抖动 - now：桶在上一个请求回来时清空（下面的 finally），readyAt 就是那一刻加一个 gapMs。
+    const wait = readyAt(meter.bucket) + random() * (options.jitterMs ?? 0) - now()
+    if (wait > 0) {
+      note('limited')
+      meter.releaseAt = now() + wait
+      try {
+        await sleep(wait, init.signal)
+      } finally {
+        meter.releaseAt = null
+      }
+    }
+    init.signal?.throwIfAborted()
     leave(entered)
     meter.bucket = consume(meter.bucket, now()).bucket
     meter.inflight += 1
@@ -245,80 +258,67 @@ export function createProvider(options: ProviderOptions): Provider {
     }
   }
 
-  /** 排着还没发的请求。发哪一个到真正发出前才定：前台的先、后台的后，同一档先进先出。 */
-  type Job = { background: boolean; signal: AbortSignal | null | undefined; go: () => Promise<void> }
-  let pending: Job[] = []
-  let draining = false
-  /** 下一次可以发的时刻（抖动只抽一次）；发过一次就清掉。 */
-  let release: number | null = null
-  /** 正在等间隔时叫醒它：排着的有取消的。 */
-  let interrupt: (() => void) | null = null
-
-  /** 等到下一次可以发的时刻；中途被叫醒返回 false。 */
-  async function pause(): Promise<boolean> {
-    if (release === null) {
-      // 同原来的 last + gapMs + 抖动：桶在上一个请求回来时清空（send 的 finally），readyAt 就是那一刻加一个 gapMs。
-      release = readyAt(meter.bucket) + random() * (options.jitterMs ?? 0)
-      if (release > now()) note('limited')
+  /** 排进这一家的队列：前一个请求完了才发下一个。 */
+  let foreground = 0
+  /** 前台队列上一次排空的时刻；还没有过前台请求是 -Infinity。 */
+  let foregroundIdleAt = -Infinity
+  const idleWaiters = new Set<() => void>()
+  const foregroundDone = () => {
+    foreground -= 1
+    if (foreground === 0) {
+      foregroundIdleAt = now()
+      for (const wake of idleWaiters) wake()
     }
-    const wait = release - now()
-    if (wait <= 0) return true
-    meter.releaseAt = release
-    const stop = new AbortController()
-    interrupt = () => stop.abort()
-    await sleep(wait, stop.signal).catch(() => {})
-    meter.releaseAt = null
-    interrupt = null
-    return !stop.signal.aborted
+  }
+  /** 后台请求等前台队列排空、并且排空后安静满一个 gapMs（取消了就以取消的原因拒绝）。 */
+  async function waitForForegroundIdle(signal?: AbortSignal) {
+    for (;;) {
+      signal?.throwIfAborted()
+      if (foreground === 0) {
+        const quiet = foregroundIdleAt + options.gapMs - now()
+        if (quiet <= 0) return
+        // 这段时间里前台又来了请求，醒来再从头等。
+        await sleep(quiet, signal)
+        continue
+      }
+      await new Promise<void>((resolve, reject) => {
+        const wake = () => {
+          idleWaiters.delete(wake)
+          signal?.removeEventListener('abort', onAbort)
+          resolve()
+        }
+        const onAbort = () => {
+          idleWaiters.delete(wake)
+          reject(signal?.reason)
+        }
+        idleWaiters.add(wake)
+        signal?.addEventListener('abort', onAbort, { once: true })
+      })
+    }
   }
 
-  /** 一个接一个发：前一个回来了才发下一个。 */
-  async function drainPending() {
-    const cancelled = (job: Job) => job.signal?.aborted === true
-    while (pending.length > 0) {
-      // 冷却中的到了 send 里当场拒，已经取消的不发：这两种不用等间隔
-      const ready = until > now() || pending.every(cancelled) || (await pause())
-      // 取消了的当场了结（send 开头就抛取消的原因），不占间隔
-      for (const job of pending.filter(cancelled)) void job.go()
-      pending = pending.filter((job) => !cancelled(job))
-      if (!ready) continue
-      // 到这一刻才定发哪一个
-      const first = pending.findIndex((job) => !job.background)
-      const [job] = pending.splice(Math.max(0, first), 1)
-      if (!job) break
-      release = null
-      await job.go()
-    }
-    release = null
-    draining = false
-  }
-
-  function queued(url: string, init: RequestInit, allowMissing: boolean) {
+  async function queued(url: string, init: RequestInit, allowMissing: boolean) {
     const background = isBackground()
+    // 进队就算排队（后台请求等前台排空的那段也算：它确实在等）。
     const entered: Ticket = { at: now() }
     waiting = [...waiting, entered]
-    return new Promise<Uint8Array | null>((resolve, reject) => {
-      // 还没轮到时被取消：立刻出队（不然排队数与预计等待一直算着它，#3003 评审），正在等间隔的话停下重新看。
-      // 请求结束（发出、失败、取消）就把监听摘掉。
-      const onAbort = () => {
-        leave(entered)
-        interrupt?.()
-      }
-      init.signal?.addEventListener('abort', onAbort, { once: true })
-      const go = () =>
-        send(url, init, allowMissing, entered)
-          .then(resolve, reject)
-          .finally(() => {
-            leave(entered)
-            init.signal?.removeEventListener('abort', onAbort)
-          })
-      pending.push({ background, signal: init.signal, go })
-      if (!draining) {
-        draining = true
-        // 晚一步开始：同一拍里排进来的几个一起比先后
-        void Promise.resolve().then(drainPending)
-      }
-    })
+    try {
+      if (background) await waitForForegroundIdle(init.signal)
+      else foreground += 1
+    } catch (error) {
+      leave(entered)
+      throw error
+    }
+    // 排在前面的请求后面、还没轮到时被取消：立刻出队（不然要等前面的回来、轮到它 send 才出队，排队数与预计等待一直算着它，#3003 评审）。
+    // 请求结束（发出、失败、取消）就把监听摘掉。
+    const onAbort = () => leave(entered)
+    init.signal?.addEventListener('abort', onAbort, { once: true })
+    const run = queue.then(() => send(url, init, allowMissing, entered))
+    queue = run.catch(() => {})
+    if (!background) void run.then(foregroundDone, foregroundDone)
+    // 等的时候被取消（sleep 抛了）也要出队。
+    void run.catch(() => leave(entered)).finally(() => init.signal?.removeEventListener('abort', onAbort))
+    return run
   }
 
   async function parsed<T>(url: string, parse: (body: Uint8Array) => T, init: RequestInit, allowMissing: boolean) {
