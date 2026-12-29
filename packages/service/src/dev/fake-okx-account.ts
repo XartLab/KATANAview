@@ -7,7 +7,7 @@
 // 只在开发 / 测试入口出现（依赖规则 service-dev-only-via-dev-entry、no-sim-in-product；打包产物另有标记检查）。
 //
 // 它收 GET；写请求只认下单、撤单、改单、条件单（#407、#1702：POST /trade/order、cancel-order、amend-order、order-algo、amend-algos、cancel-algos），别的写请求回 405 并记下
-// （测试用它证明账户只读那条线上没有下单路径）。下单的撮合是假的：最新价是 lastPrice，市价与跨价的限价立即成交，挂着的限价单留着等测试调 fill。
+// （测试用它证明账户只读那条线上没有下单路径）。下单的撮合是假的：市价按 lastPrice，普通限价类新单可单独设买一卖一。挂着的单留着等测试调 fill。
 
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import type { IncomingHttpHeaders } from 'node:http'
@@ -77,6 +77,8 @@ export type FakeAccount = {
     },
     options?: PushOptions,
   ): OkxFillRaw
+  /** 只重推 orders 频道已经发过的那一帧，不再撮合。成交号没推过或不唯一就拒绝。 */
+  redeliverFill(tradeId: string): { tradeId: string; ordId: string }
   cancel(ordId: string, options?: PushOptions): void
   /**
    * 放一笔持仓和一张挂单，e2e 与台账接入的测试用（#1459）：BTC-USDT-SWAP 多 3 张（面值 0.01，即 0.03 BTC；均价 60000，持仓号 P-SEED），
@@ -86,6 +88,8 @@ export type FakeAccount = {
   seedHolding(options?: PushOptions): void
   /** 假 OKX 的最新价（市价单、跨价限价单按它成交），默认 60000。 */
   lastPrice: string
+  /** 只给这个品种的普通限价类新单设对手价，不模拟深度。清除后照旧按最新价。 */
+  setMatchingQuote(instId: string, quote: { bid: number; ask: number } | null): void
   /** 收到过的写请求（路径与请求体），测试拿它证明「锁着时一个请求都没收到」、clOrdId 重放、张数换算。 */
   writes(): readonly { path: string; body: unknown }[]
   /**
@@ -183,6 +187,9 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
   const fills: OkxFillRaw[] = []
   let fillsNow: (() => number) | null = null
   let lastPrice = '60000'
+  const matchingQuotes = new Map<string, { bid: number; ask: number }>()
+  // 必须保留原推送，之后委托可能又成交；推送的手续费也可能和 REST 不一样。
+  const fillFrames = new Map<string, OkxOrderRaw | null>()
   const writes: { path: string; body: unknown }[] = []
   const dropping = new Map<string, { process: boolean }>()
   let interceptor: Parameters<FakeAccount['intercept']>[0] = null
@@ -571,8 +578,10 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
         return failure('51169', 'Insufficient position on this leg', { clOrdId })
     }
     const px = typeof raw.px === 'string' ? raw.px : ''
+    const quote = ordType === 'market' ? undefined : matchingQuotes.get(instId)
+    const matchPx = quote ? String(side === 'buy' ? quote.ask : quote.bid) : lastPrice
     const marketable =
-      ordType === 'market' || (side === 'buy' ? Number(px) >= Number(lastPrice) : Number(px) <= Number(lastPrice))
+      ordType === 'market' || (side === 'buy' ? Number(px) >= Number(matchPx) : Number(px) <= Number(matchPx))
     const ordId = `FO${(tradeSeq += 1)}`
     const placed = api.placeOrder(
       {
@@ -605,7 +614,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
       })
     }
     if (raw.reduceOnly === true) yieldResting(ordId, instId, side, held(instId, legOf('net', raw.tdMode)), Number(sz))
-    if (marketable && ordType !== 'post_only') execute(placed, ordType === 'market' ? lastPrice : lastPrice, sz)
+    if (marketable && ordType !== 'post_only') execute(placed, matchPx, sz)
     else if (ordType === 'post_only' && marketable) api.cancel(ordId)
     else if (ordType === 'ioc' || ordType === 'fok') api.cancel(ordId)
     return success({ ordId, clOrdId })
@@ -893,23 +902,26 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
         ...input.rest,
       }
       fills.push(record)
-      maybePush(
-        'orders',
-        [
-          {
-            ...updated,
-            tradeId: input.tradeId,
-            fillPx: input.px,
-            fillSz: input.sz,
-            fillTime: stamp,
-            fillFee: input.pushFee ?? '-0.1',
-            fillFeeCcy: 'USDT',
-            execType: record.execType,
-          },
-        ],
-        options,
-      )
+      const frame: OkxOrderRaw = {
+        ...updated,
+        tradeId: input.tradeId,
+        fillPx: input.px,
+        fillSz: input.sz,
+        fillTime: stamp,
+        fillFee: input.pushFee ?? '-0.1',
+        fillFeeCcy: 'USDT',
+        execType: record.execType,
+      }
+      const unique = !fillFrames.has(input.tradeId) && options?.push !== false
+      fillFrames.set(input.tradeId, unique ? structuredClone(frame) : null)
+      maybePush('orders', [frame], options)
       return record
+    },
+    redeliverFill(tradeId) {
+      const frame = fillFrames.get(tradeId)
+      if (!tradeId || !frame) throw new Error(`假 OKX 找不到唯一已推送的成交 ${tradeId}`)
+      hooks.push('orders', [structuredClone(frame)])
+      return { tradeId, ordId: frame.ordId }
     },
     cancel(ordId, options) {
       const order = orders.get(ordId)
@@ -923,6 +935,16 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
     },
     set lastPrice(next: string) {
       lastPrice = next
+    },
+    setMatchingQuote(instId, quote) {
+      if (!instId.trim()) throw new Error('假 OKX 缺少品种')
+      if (quote === null) {
+        matchingQuotes.delete(instId)
+        return
+      }
+      const { bid, ask } = quote
+      if (!Number.isFinite(bid) || !Number.isFinite(ask) || bid <= 0 || bid >= ask) throw new Error('假 OKX 买卖价无效')
+      matchingQuotes.set(instId, { bid, ask })
     },
     writes: () => writes,
     dropNextResponse(path, options) {
