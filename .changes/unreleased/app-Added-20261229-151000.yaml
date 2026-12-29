@@ -1,4 +1,4 @@
 project: app
 kind: Added
-body: A Community category in the indicator list with 10 ported community scripts that draw lines, labels and boxes on the chart.
+body: A Community category in the indicator list with 10 ported community scripts, and lines, labels and boxes drawn by your own Pine scripts now show on the chart.
 time: 2026-12-29T15:10:00Z

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { PineCandle, PineMarker, PinePlot, PineVisual } from '@katanaview/pine-wasm'
-import type { StudyMarks, StudyOutput } from '@katanaview/chart'
+import { drawingMarks, type Drawings, type StudyMarks, type StudyOutput } from '@katanaview/chart'
 
 // Pine 引擎的画面输出 → 图表引擎现有的指标输出（#2151）。跟 packages/chart/src/studies/pine/adapter.ts 同一层的事：
 // 那边把搬来的 JS 指标译成 StudyOutput，这里把 wasm 引擎交回的 PineVisual 译成同一种。图表引擎不改，只往它已有的图层里放。
@@ -124,7 +124,7 @@ function paint(series: readonly { colors: readonly (string | null)[] }[], length
  * 取舍（#2151）：
  * - 填充只有一种颜色：逐根变色的取最后一根有色的那个；渐变填充不画。
  * - 副图里的标记（plotshape）只画叠加指标的与 force_overlay 的，因为我们的形状只画在主图（同 JS 内置指标的做法）。
- * - 线、标签、框、表格、箭头、折线、线填充还没译（引擎交回的是个数，见 PineVisual.unrendered）。
+ * - 线、标签、框跟内置社区指标走同一处（chart 的 drawingMarks）；表格、箭头、折线、线填充还没译（见 PineVisual.unrendered）。
  */
 export function toStudyOutput(result: PineVisual, length: number): StudyOutput {
   const plots: Plot[] = []
@@ -168,7 +168,44 @@ export function toStudyOutput(result: PineVisual, length: number): StudyOutput {
     : result.markers
         .filter((marker) => marker.shown && marker.force_overlay)
         .flatMap((marker) => toShapes(marker, length))
-  if (barColors || shapes.length > 0)
-    output.marks = { ...(barColors ? { barColors } : {}), ...(shapes.length > 0 ? { shapes } : {}) }
+  const drawn = drawingMarks(drawings(result))
+  if (drawn.shapes) shapes.push(...drawn.shapes)
+  if (barColors || shapes.length > 0 || drawn.segments || drawn.rects)
+    output.marks = {
+      ...(barColors ? { barColors } : {}),
+      ...(shapes.length > 0 ? { shapes } : {}),
+      ...(drawn.segments ? { segments: drawn.segments } : {}),
+      ...(drawn.rects ? { rects: drawn.rects } : {}),
+    }
   return output
+}
+
+/** 引擎的画图对象 → 两边共用的中间写法。副图脚本只画 force_overlay 的（标注只画在主图）。 */
+function drawings(result: PineVisual): Drawings {
+  const onPrice = (item: { force_overlay: boolean }) => result.overlay || item.force_overlay
+  const visible = (color: string | null) => color !== null && !transparent(color)
+  return {
+    lines: result.lines.filter((line) => onPrice(line) && line.width > 0 && !transparent(line.color)),
+    labels: result.labels.filter(onPrice).map((label) => ({
+      x: label.x,
+      y: label.y,
+      yloc: label.yloc,
+      text: label.text,
+      color: label.color ?? '#00000000',
+      textColor: label.text_color,
+      style: label.style,
+    })),
+    boxes: result.boxes.filter(onPrice).map((box) => ({
+      left: box.left,
+      top: box.top,
+      right: box.right,
+      bottom: box.bottom,
+      ...(visible(box.fill) ? { fill: box.fill! } : {}),
+      ...(visible(box.border) ? { border: box.border! } : {}),
+      borderWidth: box.border_width,
+      dashed: box.style !== 'solid',
+      extend: box.extend,
+      ...(box.text ? { text: box.text, textColor: box.text_color, textAlign: box.text_align } : {}),
+    })),
+  }
 }
