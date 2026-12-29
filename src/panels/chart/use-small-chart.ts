@@ -21,6 +21,15 @@ export const isSmallChart = (width: number, height: number) =>
   width > 0 && height > 0 && (height < SMALL_CHART_HEIGHT || width < SMALL_CHART_WIDTH)
 
 /**
+ * 收工具的判定用的高度：格子分两行时（#2357），第二行的工具条占掉图的一截，要加回去。不加的话，卡在 200 上下的格子
+ * 收了工具 → 回到一行 → 图变高 → 展开工具 → 又分两行，来回跳（#2365 审查）。收边栏仍按图实际的高度。
+ */
+export const heightWithoutToolRow = (element: Element, height: number) => {
+  const row = element.closest('.kc-pane')?.querySelector<HTMLElement>('.kc-pane-toolrow')
+  return row ? height + row.offsetHeight : height
+}
+
+/**
  * 挂在图表根上：格子小了就给它写 `data-small`，样式据此收起边栏。直接写属性，不触发 React 重渲染（拖分隔线时每帧都在变）。
  * auto（「边栏」设置是自动）时，格子再小一档（isCompactToolbar）还让标题栏把工具全收进「»」；「都显示」「都收起」只管边栏，不动工具条。
  */
@@ -32,7 +41,7 @@ export function useSmallChart(panelId: string, auto: boolean) {
     const apply = (width: number, height: number) => {
       const small = isSmallChart(width, height)
       element.toggleAttribute('data-small', small)
-      noteToolbarCompact(panelId, auto && isCompactToolbar(width, height))
+      noteToolbarCompact(panelId, auto && isCompactToolbar(width, heightWithoutToolRow(element, height)))
     }
     const observer = new ResizeObserver(([entry]) => apply(entry.contentRect.width, entry.contentRect.height))
     observer.observe(element)

@@ -12,7 +12,13 @@ beforeAll(() => activateLocale('zh-CN'))
 const html = (replaying: boolean) =>
   renderToStaticMarkup(
     <I18nProvider i18n={i18n}>
-      <AshareTicketEmpty replaying={replaying} onSelect={() => {}} onReplay={() => {}} onDaban={() => ({ ok: true })} />
+      <AshareTicketEmpty
+        symbol="605990.XSHG"
+        replaying={replaying}
+        onSelect={() => {}}
+        onReplay={() => {}}
+        onDaban={() => ({ ok: true })}
+      />
     </I18nProvider>,
   )
 
@@ -24,6 +30,10 @@ describe('A 股下单面板的空态', () => {
     expect(out).toContain('选票规则')
     expect(out).toContain('选择品种')
     expect(out).toContain('开始回放')
+  })
+
+  it('写出是哪个品种：同组里头部只剩色点与字母（#2357）', () => {
+    expect(html(false)).toContain('<p>605990</p>')
   })
 
   it('回放已经开着时不再出「开始回放」，「去打板」仍在', () => {

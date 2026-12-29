@@ -3,11 +3,11 @@ import { textOf, textOptions, type Text } from '../../../i18n/text'
 import { msg, t } from '@lingui/core/macro'
 import { hotkeyText } from '../../../hotkeys/match'
 import { Eraser } from 'lucide-react'
-import { LINK_GROUPS, Led } from '../../../ui/Led'
+import { LINK_GROUPS } from '../../../ui/Led'
 import { Segmented } from '../../../ui/Segmented'
 import { clearPanel, toggleFreeze } from './freeze-clear'
 import { FreezeTool } from './FreezeTool'
-import { DropdownTool } from './MenuEntries'
+import { GroupTool } from './GroupTool'
 import { ToolButton } from './PanelToolbar'
 import { comparePairOf } from '../compare-link'
 import { SymbolBlock } from '../symbol/SymbolBlock'
@@ -58,42 +58,7 @@ export const groupTool: ToolSpec = {
   label: msg`联动组`,
   side: 'left',
   keep: true,
-  render: (ctx) => (
-    <DropdownTool
-      className="kc-tool-group"
-      title={
-        ctx.instance.group
-          ? t({ message: `联动组 ${ctx.instance.group}`, context: 'tooltip' })
-          : pairedOnly(ctx)
-            ? t({ message: `联动组：同一只的两张一起换`, context: 'tooltip' })
-            : t({ message: `联动组：不联动`, context: 'tooltip' })
-      }
-      hint={
-        ctx.instance.group
-          ? t({
-              message: `联动组 ${ctx.instance.group}：同组的面板一起换品种，在这里点开换组`,
-              context: 'tooltip',
-            })
-          : pairedOnly(ctx)
-            ? t({ message: `同一只股票的日 K 与分时一起换品种；点开选「不联动」各换各的`, context: 'tooltip' })
-            : t({ message: `不联动：这个面板自己换品种，不带动别的面板；点开选联动组`, context: 'tooltip' })
-      }
-      label={
-        <>
-          <Led
-            bare
-            group={ctx.instance.group}
-            label={ctx.instance.group ? t`联动组 ${ctx.instance.group}` : t`不联动`}
-          />
-          {/* 组字母跟颜色一起写出来：只靠颜色分组，色弱的人分不出 A 与 C，看别的面板时也不知道是哪一组（#1647）。 */}
-          <span className="kc-group-letter" aria-hidden="true">
-            {ctx.instance.group ?? '–'}
-          </span>
-        </>
-      }
-      entries={groupEntries(ctx)}
-    />
-  ),
+  render: (ctx) => <GroupTool ctx={ctx} paired={pairedOnly(ctx)} entries={groupEntries(ctx)} />,
   menu: (ctx) => ({ type: 'submenu', label: t`联动组`, entries: groupEntries(ctx) }),
 }
 

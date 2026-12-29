@@ -199,6 +199,7 @@ function ToastHost({ controller }: { controller: ConsoleController }) {
       <UnsentStopFeed show={show} close={close} execution={controller.execution} />
       <VoiceFeed show={show} retouch={retouch} sticky={!prefs.autoHide} />
       <PaneFullFeed controller={controller} show={show} />
+      <DrawingSyncFeed controller={controller} show={show} />
       {createPortal(
         // 常驻的 live region（ToastViewport：assertive，新插入的条目由它播报，动态插入的 role=status 读屏器常漏播）。assertive 对应 main 上 Base UI 的 priority: 'high'。
         <ToastViewport
@@ -457,6 +458,16 @@ function PaneFullFeed({ controller, show }: { controller: ConsoleController; sho
     show({ title: t`这一格放不下了`, description: reason, status: 'warning', actions }, false)
   })
   useEffect(() => onPaneFull(announce), [])
+  return null
+}
+
+// 撤销、导入带回来的画线合不下时，那里的绘图同步会被关掉（alignSyncedDrawings），弹一条让人知道。
+function DrawingSyncFeed({ controller, show }: { controller: ConsoleController; show: Show }) {
+  const { t } = useLingui()
+  const announce = useEffectEvent(() => {
+    show({ title: t`画线太多，合不到一起，已关掉这里的绘图同步`, description: '', status: 'warning' }, true)
+  })
+  useEffect(() => controller.onDrawingSyncDropped(announce), [controller])
   return null
 }
 

@@ -278,4 +278,27 @@ Web 版程序以 Node.js 单文件可执行程序形式分发：其中包含 Nod
 ## 组件框架 `@katana-ui/react` 与 `@katana-ui/tokens`
 
 组件库与 token 在独立仓库 [XartLab/KatanaUI](https://github.com/XartLab/KatanaUI)（MIT，KatanaUI#2），本仓库按 git 提交号依赖它们，不再带源码。它收录的第三方材料（shadcn/ui、Radix、SmoothUI 等）的出处、许可证与全文见 KatanaUI 里 `packages/react/NOTICE`；分发本应用的构建产物时，一并附带那份声明。
+
+例外：格子页签条的排法移植自该仓库 `packages/react/src/blocks/` 的 `workspace-tabs/workspace-tabs-model.ts`（`visibleTabs`）与 `panel-tabs/panel-tabs.tsx`（`PanelTabs` 的 `fit`），2026-11-27 读；落在本仓库 [`src/workspace/pane/pane-tabs.ts`](src/workspace/pane/pane-tabs.ts) 的 `fitPaneTabs`、`headFitsOneRow`。不能直接用组件的接口缺口写在该文件注释里。许可证全文：
+
+```text
+MIT License
+
+Copyright (c) 2026 Curry
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and
+associated documentation files (the "Software"), to deal in the Software without restriction, including
+without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the
+following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial
+portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT
+LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO
+EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE
+USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
 - **本地通达信文件格式**：[`packages/service/src/exchanges/tdx-local/format.ts`](packages/service/src/exchanges/tdx-local/format.ts) 参考 [mootdx](https://github.com/mootdx/mootdx)（commit e99ae34）与它依赖的 [tdxpy](https://pypi.org/project/tdxpy/) 0.2.7 读通达信 vipdoc 行情文件的部分：日线 `.day` 与分钟线 `.lc1`、`.lc5` 的 32 字节记录布局、日期与分钟数的编码、日线的价格系数表（上游文件 tdxpy 的 `reader/daily_bar_reader.py`、`reader/lc_min_bar_reader.py`、`reader/base_reader.py`，mootdx 的 `contrib/compat.py`、`reader.py`；均为 MIT，Copyright (c) 2017 mootdx、Copyright (c) 2022 tdxpy；2026-11-06 读自源码）。文件头部（`SPDX-License-Identifier: AGPL-3.0-only AND MIT`）包含完整 MIT 声明。项目未依赖这两个库（Python 与 pandas），代码是 TypeScript 重写的。成交量单位、分钟线时间的含义、北交所的读法上游没有写清，文件头里标了「待核对」。

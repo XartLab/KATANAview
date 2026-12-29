@@ -19,18 +19,29 @@ import {
  * 本窗口持有、收到的存档里却没有的（别的窗口刚删，或它写的时候没读到我们刚建的）留着，按本地的位置放回去；
  * 窗口自己当前在看的工作区（activeWorkspaceId）永远是本地的，不被别的窗口带走。
  */
+/**
+ * 本窗口持有的工作区，别处的改动只认名字（含自动名标记）这一组；布局、同步开关等以持有者为准，存档里的
+ * 旧副本不往回盖。
+ */
+export function withName(mine: ConsoleWorkspace, saved: ConsoleWorkspace): ConsoleWorkspace {
+  const named = ({ name, autoName }: ConsoleWorkspace) => JSON.stringify([name, autoName])
+  if (named(saved) === named(mine)) return mine
+  const { autoName: _own, ...rest } = mine
+  return { ...rest, name: saved.name, ...(saved.autoName ? { autoName: saved.autoName } : {}) }
+}
+
 export function mergeIncoming(
   local: WorkspaceState,
   received: WorkspaceState,
   held: ReadonlySet<string>,
+  // 名字留自己的那个工作区：试穿里这边改过名的。
+  keepName?: string,
 ): WorkspaceState {
   const mine = new Map(local.workspaces.map((workspace) => [workspace.id, workspace]))
   const workspaces: ConsoleWorkspace[] = received.workspaces.map((workspace) => {
     const own = held.has(workspace.id) ? mine.get(workspace.id) : undefined
     if (!own) return workspace
-    if (own.name === workspace.name && JSON.stringify(own.autoName) === JSON.stringify(workspace.autoName)) return own
-    const { autoName: _own, ...rest } = own
-    return { ...rest, name: workspace.name, ...(workspace.autoName ? { autoName: workspace.autoName } : {}) }
+    return workspace.id === keepName ? own : withName(own, workspace)
   })
   const present = new Set(workspaces.map((workspace) => workspace.id))
   local.workspaces.forEach((workspace, index) => {

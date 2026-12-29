@@ -367,6 +367,10 @@ msgstr "在「{0}」里按左右键或 J、K 翻，回车在联动图表里打�
 msgid "在「{name}」里切换品种"
 msgstr "在「{name}」里切换品种"
 
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "在「连接 › A 股数据源」指一个有盘口的源"
+msgstr "在「连接 › A 股数据源」指一个有盘口的源"
+
 #: src/panels/symbol-details/StockPreview.tsx
 msgid "在图表中打开"
 msgstr "在图表中打开"
@@ -499,6 +503,7 @@ msgstr "斐波那契"
 msgid "斐波那契 {percent}%"
 msgstr "斐波那契 {percent}%"
 
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
 #: src/panels/symbol-details/SymbolNews.tsx
 msgid "新闻"
 msgstr "新闻"
@@ -527,10 +532,6 @@ msgstr "昨收"
 #: src/panels/symbol-details/SymbolNews.tsx
 msgid "更多"
 msgstr "更多"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "未接数据源"
-msgstr "未接数据源"
 
 #: src/panels/symbol-details/key-level-names.ts
 msgid "枢轴位 P"
@@ -684,6 +685,10 @@ msgid "翻页"
 msgstr "翻页"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
+msgid "装新闻包并起新闻服务"
+msgstr "装新闻包并起新闻服务"
+
+#: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "财务"
 msgstr "财务"
 
@@ -715,10 +720,6 @@ msgstr "这个品种还没有新闻"
 #: src/panels/symbol-details/SymbolNews.tsx
 msgid "这个市场的品种没有新闻"
 msgstr "这个市场的品种没有新闻"
-
-#: src/panels/symbol-details/SymbolDetailsBody.tsx
-msgid "这个数据源没有五档盘口：在「连接 › A 股数据源」把「五档盘口」指到有盘口的源"
-msgstr "这个数据源没有五档盘口：在「连接 › A 股数据源」把「五档盘口」指到有盘口的源"
 
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "这个数据源没给这只品种的日 K（新股，或源不提供）。"
