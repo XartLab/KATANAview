@@ -8,8 +8,9 @@ import { PanelHostContext, type PanelHost } from '../../kit/host'
 import type { PanelContext } from '../../kit/types'
 import { ChartTradeBar, ChartTradeNote } from './ChartTradeBar'
 import { noteLastClose } from '../hud/last-close'
+import { useTradeBar } from './use-trade-bar'
 import { useTradeScope } from './use-trade-scope'
-import { useAshareSellable } from '../../ledger-tables/ashare-sellable'
+import { sellRejection, useAshareSellable } from '../../ledger-tables/ashare-sellable'
 import { clearNote, noteResult } from '../../kit/order/trade-note'
 import { useTopOfBook } from '../../kit/symbol/use-top-of-book'
 import { activateLocale, i18n } from '../../../i18n/i18n'
@@ -21,7 +22,10 @@ const renderToStaticMarkup = (node: ReactNode) => renderMarkup(<I18nProvider i18
 
 vi.mock('./use-trade-scope', () => ({ useTradeScope: vi.fn() }))
 vi.mock('./trade-menu', () => ({ noteHiddenSell: vi.fn() }))
-vi.mock('../../ledger-tables/ashare-sellable', () => ({ useAshareSellable: vi.fn(() => null) }))
+vi.mock('../../ledger-tables/ashare-sellable', () => ({
+  useAshareSellable: vi.fn(() => null),
+  sellRejection: vi.fn(() => null),
+}))
 vi.mock('../../kit/symbol/resolve-symbol', () => ({ useResolvedSymbol: () => ({ state: 'loading' }) }))
 vi.mock('../../kit/symbol/use-top-of-book', () => ({ useTopOfBook: vi.fn(() => null) }))
 
@@ -62,6 +66,29 @@ describe('图例下面的快捷买卖（照 TradingView 2026-12 版）', () => {
     const html = renderToStaticMarkup(<ChartTradeBar ctx={ctx} />)
     expect(html).not.toContain('is-sell')
     expect(html).toContain('is-buy')
+  })
+
+  it('图上还没有价格时卖出（按钮、快捷键同一条路）：卖不了先写明原因，不下单', async () => {
+    const place = vi.fn()
+    const shown = () =>
+      renderToStaticMarkup(
+        <PanelHostContext value={{ execution: { place } } as unknown as PanelHost}>
+          <ChartTradeNote ctx={ctx} />
+        </PanelHostContext>,
+      )
+    scopeWith(null)
+    let bar!: ReturnType<typeof useTradeBar>
+    const Probe = () => ((bar = useTradeBar(ctx)), null)
+    renderToStaticMarkup(<Probe />)
+    bar!.onTrade('sell')
+    await Promise.resolve()
+    expect(shown()).toBe('')
+    vi.mocked(sellRejection).mockReturnValueOnce({ ok: false, code: 'position', message: '没有可卖的' })
+    bar!.onTrade('sell')
+    await Promise.resolve()
+    expect(shown()).toContain('没有可卖的')
+    expect(place).not.toHaveBeenCalled()
+    clearNote('c1')
   })
 
   it('买卖条没摆出来时，被拒的原因单独写出来；没有被拒就什么都不占', async () => {

@@ -45,11 +45,12 @@ export function useTradeBar(ctx: PanelContext): TradeBarProps | null {
         : t`图上还没有价格`
       : undefined
   const go = (side: TradeSide) => {
-    if (busy || !scope || blocked !== undefined) return
-    // A 股不能卖空：快捷键到这里时卖出块可能根本没摆出来
+    if (busy || !scope) return
+    // A 股不能卖空：快捷键到这里时卖出块可能根本没摆出来，图上还没有价格时也要写明原因
     const rejected = () => sellRejection(host, { account: scope.accountId, instrument: scope.instrument, side })
     const now = rejected()
     if (now) return void noteResult(ctx.instance.id, Promise.resolve(now))
+    if (blocked !== undefined) return
     const code = instrumentCode(scope.instrument)
     const name = side === 'buy' ? t`买入` : t`卖出`
     confirmThen(host, ctx, notionalOf(qty, trading.last), {
