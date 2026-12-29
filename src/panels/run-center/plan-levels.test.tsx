@@ -31,8 +31,14 @@ describe('没成时说什么', () => {
   const failed = (outcome?: string) =>
     planLevelsFailure({ ok: false, message: 'why', ...(outcome === undefined ? {} : { outcome }) })
 
-  it('只有 refused 说原单还在', () => {
-    expect(failed('refused')).toEqual({ severe: false, text: '没改，原单还在：why' })
+  it('拒绝改价只说明没改，保留引擎对挂单的说明', () => {
+    for (const message of ['场上没有本计划的止损单', '价格越界，原单还在']) {
+      const result = planLevelsFailure({ ok: false, outcome: 'refused', message })
+      expect(result.text).toBe(`没改：${message}`)
+    }
+  })
+
+  it('结果不明或只完成部分操作时不保证原单还在', () => {
     for (const outcome of [undefined, 'unconfirmed', 'later-value', 'partial', 'unsaved']) {
       expect(failed(outcome).text).not.toContain('原单还在')
       expect(failed(outcome).text).toContain('why')

@@ -5068,8 +5068,8 @@ msgid "没收到引擎回执，不知道改没改成。看场上的止损价，�
 msgstr "没收到引擎回执，不知道改没改成。看场上的止损价，并到交易所核对挂单。（{message}）"
 
 #: src/panels/run-center/PlanLevelsDialog.tsx
-msgid "没改，原单还在：{message}"
-msgstr "没改，原单还在：{message}"
+msgid "没改：{message}"
+msgstr "没改：{message}"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有仓位"

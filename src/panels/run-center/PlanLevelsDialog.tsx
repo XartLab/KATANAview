@@ -38,7 +38,7 @@ export function planLevelsChange(
 }
 
 /**
- * 没成时说什么：只有引擎回 refused 才说原单还在；没带、认不得都按没确认改成。
+ * 找不到原单时引擎也会回 refused，只能确认这次没改。
  * severe：场上和引擎记的可能对不上，框不能随手关掉。
  */
 export function planLevelsFailure(result: Extract<EnginePlanLevelsResult, { ok: false }>): {
@@ -53,7 +53,7 @@ export function planLevelsFailure(result: Extract<EnginePlanLevelsResult, { ok: 
     }
   switch (outcome) {
     case 'refused':
-      return { severe: false, text: t`没改，原单还在：${message}` }
+      return { severe: false, text: t`没改：${message}` }
     case 'partial':
       return {
         severe: true,

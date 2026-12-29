@@ -164,7 +164,7 @@ export type EnginePlanLevelsInput = {
  * ok 只认引擎的回执。loosens 是会放宽的字段（带了它就要用户确认后带 confirmed 再发，认不认得出都一样）；
  * unanswered：发出去了没等到回执，改没改成不知道。
  * outcome（k-atana#4132）：refused 什么都没改；partial 只改成一项；unsaved 场上改了没记账；unconfirmed 不知道。
- * 只有 refused 能说原单还在；没带或认不得都按没确认改成。
+ * refused 不保证原单还在。没带 outcome 或认不得都按没确认改成。
  */
 export type EnginePlanLevelsResult =
   | { ok: true; message?: string }

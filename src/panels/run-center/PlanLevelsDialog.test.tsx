@@ -12,7 +12,7 @@ import { I18nProvider } from '@lingui/react'
 import { i18n } from '/src/i18n/i18n.ts'
 import { PlanLevelsDialog } from '/src/panels/run-center/PlanLevelsDialog.tsx'
 
-const opened = { id: 'btc', stop: '68000', takeProfit: '75000' }
+const opened = { id: 'btc', stop: location.hash === '#no-stop' ? null : '68000', takeProfit: '75000' }
 const snapshot = { instances: [], positions: [], orders: [], strategies: [{ strategyId: opened.id, planLevels: opened }] }
 const root = createRoot(document.getElementById('root'))
 const store = { setPlanLevels: (id, input) => {
@@ -56,6 +56,22 @@ afterAll(async () => {
   await browser?.close()
   await server?.close()
 })
+
+it('计划持仓没有止损时，补止损被拒不能让人误以为仍有保护', async () => {
+  const page = await browser.newPage()
+  try {
+    await page.goto(`${server.resolvedUrls!.local[0]}__levels__#no-stop`)
+    await expectPage(page.getByText(/现在的计划价：止损 无/)).toBeVisible()
+    await page.getByLabel('止损价', { exact: true }).fill('69000')
+    await page.getByRole('button', { name: '改价', exact: true }).click()
+    await page.evaluate('window.reply({ ok: false, outcome: "refused", message: "场上没有本计划的止损单" })')
+    const alert = page.getByRole('alert')
+    await expectPage(alert).toContainText('场上没有本计划的止损单')
+    await expectPage(alert).not.toContainText('原单还在')
+  } finally {
+    await page.close()
+  }
+}, 120_000)
 
 it.each(['loosens', 'partial', 'unsaved'])(
   '改价等待回执及收到 %s 后的编辑权限',

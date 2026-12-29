@@ -4394,7 +4394,7 @@ msgstr "Unknown side"
 #: src/panels/run-center/InstanceCell.tsx
 #: src/panels/run-center/PlanLevelsDialog.tsx
 msgid "无"
-msgstr ""
+msgstr "None"
 
 #: src/panels/run-center/TaskRuns.tsx
 msgid "无人值守任务"
@@ -4849,11 +4849,11 @@ msgstr "Take profit"
 
 #: src/panels/run-center/InstanceCell.tsx
 msgid "止盈 {takeProfit}"
-msgstr ""
+msgstr "take profit {takeProfit}"
 
 #: src/panels/run-center/PlanLevelsDialog.tsx
 msgid "止盈价"
-msgstr ""
+msgstr "Take profit"
 
 #: src/panels/run-center/EstopReport.tsx
 msgid "止盈止损和 OCO"
@@ -5068,7 +5068,7 @@ msgid "没收到引擎回执，不知道改没改成。看场上的止损价，�
 msgstr ""
 
 #: src/panels/run-center/PlanLevelsDialog.tsx
-msgid "没改，原单还在：{message}"
+msgid "没改：{message}"
 msgstr ""
 
 #: src/panels/run-center/RunCenterBody.tsx
