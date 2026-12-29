@@ -519,13 +519,14 @@ type SegmentRow = (
     Option<Vec<crate::ashare::mainline::SegmentMainline>>,
 );
 
-fn segments_out(rows: Vec<SegmentRow>, names: &HashMap<String, String>) -> Vec<NativePhaseSegment> {
+fn segments_out(rows: Vec<SegmentRow>, name_at: impl Fn(&str, &str) -> Option<String>) -> Vec<NativePhaseSegment> {
     rows.into_iter()
         .map(|(segment, top)| {
             let leader = top
                 .as_ref()
                 .and_then(|top| top.first())
                 .map(|m| m.leader_symbol.clone());
+            let leader_name = leader.as_deref().and_then(|symbol| name_at(symbol, &segment.end));
             NativePhaseSegment {
                 phase: segment.phase.key().to_string(),
                 start: segment.start,
@@ -543,7 +544,7 @@ fn segments_out(rows: Vec<SegmentRow>, names: &HashMap<String, String>) -> Vec<N
                         .collect::<Vec<_>>()
                         .join(" · ")
                 }),
-                leader_name: leader.as_ref().and_then(|symbol| names.get(symbol).cloned()),
+                leader_name,
                 leader_symbol: leader,
             }
         })
@@ -571,7 +572,8 @@ pub fn sim_ashare_phase_segments(
     filter: Option<NativeMainlineFilter>,
 ) -> napi::Result<Vec<NativePhaseSegment>> {
     let rows = crate::ashare::sim::phase_segments(&dates, keep as usize, &filter_of(filter))?;
-    Ok(segments_out(rows, &crate::ashare::sim::names()))
+    let names = crate::ashare::sim::names();
+    Ok(segments_out(rows, |symbol, _| names.get(symbol).cloned()))
 }
 
 /// 最后 `keep` 天里当过第一的主线。
@@ -891,7 +893,11 @@ impl NativeAshareTape {
                 let tape = day_at(&archive, end)?;
                 let keep = tape.usable().min(days as usize);
                 let rows = cycle::phase_segments(&tape, keep, members.as_deref(), &filter)?;
-                Ok(segments_out(rows, &names_at(&tape)))
+                Ok(segments_out(rows, |symbol, end| {
+                    let day = tape.dates().binary_search_by(|date| date.as_str().cmp(end)).ok()?;
+                    let stock = (0..tape.stocks()).find(|&s| tape.symbol(s) == symbol)?;
+                    Some(tape.name(stock, day).to_string())
+                }))
             },
             |rows| rows,
         ))

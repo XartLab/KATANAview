@@ -146,6 +146,21 @@ describe.skipIf(!built)('对 tick-stock-panel 的金样例', () => {
 })
 
 describe.skipIf(!built)('真实存档上的几处定法', () => {
+  it('阶段龙头用阶段结束日的简称，次日戴帽不改写已结束的阶段', async () => {
+    const renamed = files.map(({ date, rows }): DayFile => ({
+      date,
+      rows: rows.map(([symbol, name, ...bar]) => [
+        symbol,
+        symbol === '600001.XSHG' && date >= '2026-08-14' ? 'ST沪主' : name,
+        ...bar,
+      ]),
+    }))
+    const { rows } = await tables(buildMatrix(dates, renamed)).query('cn.phaseSegments', { days: 60 })
+    expect(rows).toContainEqual(
+      expect.objectContaining({ start: '2026-07-14', end: '2026-08-13', symbol: '600001.XSHG', name: '沪主一字' }),
+    )
+  })
+
   it('ST 按那天的简称判涨跌停（PIT）：那天还没戴帽的，后来改名 ST 不改写往日', async () => {
     // 2026-07-06 前主板 ST 是 5%：22 个交易日到 07-03，最后一天涨 5%；07-06 又存了一天。
     const calendar: string[] = []
