@@ -704,6 +704,15 @@ msgstr "保证金余量"
 msgid "偏移"
 msgstr "偏移"
 
+#: src/panels/ledger-tables/CancelOrderButton.tsx
+#: src/panels/ledger-tables/orders-columns.tsx
+msgid "停止"
+msgstr "停止"
+
+#: src/panels/ledger-tables/CancelOrderButton.tsx
+msgid "停止执行并撤销父单"
+msgstr "停止执行并撤销父单"
+
 #: src/panels/ledger-tables/LotRemindersDialog.tsx
 msgid "先勾上要设提醒的批次"
 msgstr "先勾上要设提醒的批次"
@@ -964,6 +973,10 @@ msgstr "剩 {0}"
 msgid "剩余"
 msgstr "剩余"
 
+#: src/panels/ledger-tables/orders-columns.tsx
+msgid "剩余时间"
+msgstr "剩余时间"
+
 #: src/panels/ledger-tables/LedgerFrame.tsx
 msgctxt "status"
 msgid "加载"
@@ -1219,6 +1232,10 @@ msgstr "回合胜率"
 #: src/panels/ledger-tables/NavBenchmark.tsx
 msgid "回撤"
 msgstr "回撤"
+
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "回撤单"
+msgstr "回撤单"
 
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "回放"
@@ -2325,9 +2342,17 @@ msgstr "时间 {time} · 来源 {origin} · 账户 {account}"
 msgid "时间不对：写 年-月-日 时:分:秒"
 msgstr "时间不对：写 年-月-日 时:分:秒"
 
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "时间加权均价"
+msgstr "时间加权均价"
+
 #: src/panels/ledger-tables/LotRemindersDialog.tsx
 msgid "明日起可卖"
 msgstr "明日起可卖"
+
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "智能冰山"
+msgstr "智能冰山"
 
 #: src/panels/ledger-tables/position-risk.ts
 msgid "有仓位还没有最新价，强平价算不出；行情到了就有"
@@ -3380,6 +3405,14 @@ msgstr "进度（已成 / 目标）"
 #: src/panels/ledger-tables/NoAccounts.tsx
 msgid "连接交易账户"
 msgstr "连接交易账户"
+
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "追单"
+msgstr "追单"
+
+#: src/panels/ledger-tables/ledger-view.ts
+msgid "追单平仓"
+msgstr "追单平仓"
 
 #: src/panels/ledger-tables/TraceOrderButton.tsx
 msgid "追踪"

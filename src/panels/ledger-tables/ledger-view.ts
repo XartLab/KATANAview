@@ -7,6 +7,7 @@ import { connectionAccountName } from '../../connections/connect/account-names'
 import { translateMessage } from '../../i18n/translate-message'
 import { UNKNOWN_OWNER, intentOwner, orderOwner, ownersByOrder, readIntentStrategies, type Owner } from './attribution'
 import {
+  isSliceChild,
   type AccountSummary,
   type PositionRow,
   type Ledger,
@@ -88,10 +89,17 @@ export const isLiquidation = (row: Pick<Trade, 'pricing'>): boolean => row.prici
 export const tradeSideText = (row: Pick<Trade, 'side' | 'pricing'>): string =>
   i18n._((isLiquidation(row) ? LIQUIDATION_SIDE_NAMES : SIDE_NAMES)[row.side])
 /** 一张委托的方向和类型：「买入限价」，强平的写「强平卖出」。 */
-export const orderKindText = (order: Pick<Order, 'side' | 'type'> & { liquidation?: unknown }): string =>
+export const orderKindText = (order: Pick<Order, 'side' | 'type' | 'slice'> & { liquidation?: unknown }): string =>
   order.liquidation
     ? i18n._(LIQUIDATION_SIDE_NAMES[order.side])
-    : `${i18n._(SIDE_NAMES[order.side])}${i18n._(ORDER_TYPE_NAMES[order.type])}`
+    : `${i18n._(SIDE_NAMES[order.side])}${i18n._(order.slice ? SLICE_NAMES[order.slice.method.kind] : ORDER_TYPE_NAMES[order.type])}`
+const SLICE_NAMES: Record<NonNullable<Order['slice']>['method']['kind'], MessageDescriptor> = {
+  twap: msg`时间加权均价`,
+  smart_iceberg: msg`智能冰山`,
+  chase: msg`追单`,
+  pullback: msg`回撤单`,
+  close_chase: msg`追单平仓`,
+}
 export const ORDER_TYPE_NAMES: Record<OrderType, MessageDescriptor> = {
   market: msg`市价`,
   limit: msg`限价`,
@@ -147,10 +155,11 @@ export const readOrders = (ledger: Ledger): Order[] =>
 export const readOrderOwners = (ledger: Ledger): Map<string, Owner> =>
   ownersByOrder(readOrders(ledger), readIntentStrategies(ledger))
 /** 挂卖占用还需要已结束的父单和已卖出部分仓位的历史腿。 */
-export const readReservationOrders = (ledger: Ledger): Order[] => ledger.queryAll({ kind: 'orders' }) as Order[]
+export const readReservationOrders = (ledger: Ledger): Order[] =>
+  (ledger.queryAll({ kind: 'orders' }) as Order[]).filter((order) => !isSliceChild(order))
 /** 还在场上的委托（挂单、部分成交），已生效批次里的；不设上限：在途要全。 */
 export const readLiveOrders = (ledger: Ledger): Order[] =>
-  ledger.queryAll({ kind: 'orders', states: LIVE_ORDER_STATES }) as Order[]
+  (ledger.queryAll({ kind: 'orders', states: LIVE_ORDER_STATES }) as Order[]).filter((order) => !isSliceChild(order))
 
 export type PendingBatch = { batch: Batch; account: string; trades: Trade[]; orders: Order[] }
 /** 待确认的批次（Agent 补录的）：带上它名下的成交与委托，对话框里逐批看。 */
@@ -389,6 +398,9 @@ export const NO_BROKER_DATA = msg({
 // ---- 订单表 ----
 
 export type OrderTableRow = {
+  slice?: Order['slice']
+  /** 算法单拆出来的子单：只能停父单。 */
+  sliceChild: boolean
   id: string
   accountId: string
   account: string
@@ -450,6 +462,7 @@ export function rejectedIntentRows(
         ended: true,
         unverified: false,
         stalled: false,
+        sliceChild: false,
         side: intent.request.side,
         type: intent.request.type,
         time: intent.time,
@@ -480,6 +493,8 @@ export function orderRows(
   const kids = new Map<string, number>()
   for (const order of orders) if (order.parentId) kids.set(order.parentId, (kids.get(order.parentId) ?? 0) + 1)
   return orders.map((order) => ({
+    slice: order.slice,
+    sliceChild: isSliceChild(order),
     id: order.id,
     accountId: order.accountId,
     account: names.get(order.accountId) ?? order.accountId,
@@ -520,7 +535,7 @@ export const orderPriceText = (row: OrderTableRow): string =>
 
 /** 数量：部分成交时写「已成交 / 总量」。 */
 export const orderQtyText = (row: OrderTableRow): string =>
-  row.state === 'partial'
+  row.state === 'partial' || row.slice
     ? `${formatQty(row.filledQty, row.places.qty)} / ${formatQty(row.qty, row.places.qty)}`
     : formatQty(row.qty, row.places.qty)
 

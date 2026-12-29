@@ -7,6 +7,7 @@ import type {
   Dec,
   MarginMode,
   Order,
+  SliceMethod,
   OrderState,
   OrderType,
   SellableTrade,
@@ -22,6 +23,7 @@ import type { Amendment, BracketChange, Checked } from './order-rules.ts'
 
 /** 下单请求。数量、价格都是十进制字符串（同台账，决策记录 0014）。 */
 export type OrderRequest = {
+  slice?: SliceMethod | undefined
   account: string
   /** 可选：写了就必须是账户绑定的场所（回放账户只能是 replay），对不上就拒。 */
   venue?: string
@@ -204,6 +206,7 @@ export type ReplayPort = {
 // ---- 场所 ----
 
 export type VenueOrderIn = {
+  slice?: NonNullable<Order['slice']>
   /** 台账里这张委托的 id。 */
   id: string
   accountId: string
@@ -298,6 +301,7 @@ export type VenueFill = {
 }
 
 export type VenueOrderChange = {
+  slice?: NonNullable<Order['slice']>
   orderId: string
   state: OrderState
   filledQty: string

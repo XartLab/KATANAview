@@ -56,7 +56,7 @@ import {
 // 止盈、止损各一行（勾选 + 价格 + 距均价多少跳），止损行旁「设为开仓价」（ATAS 的 Breakeven，只改价格框），右下角放弃 / 确认。
 // 打开时从仓位上现有的保护单起草；确认只把改过的那一边交给网关的 setProtection（取消勾选 = 撤掉那一边）。不走确认门槛：这个框本身就是编辑面板。
 
-const NO_EXITS = { takeProfit: null, stopLoss: null } as const
+const NO_EXITS = { takeProfit: null, stopLoss: null, autoStop: undefined } as const
 
 type Entry = { id: string; qty: string; price: string; side: 'buy' | 'sell'; current: ReturnType<typeof exitPricesOf> }
 

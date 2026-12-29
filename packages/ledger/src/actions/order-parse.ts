@@ -9,6 +9,7 @@ import {
   type Message,
   type IntentBy,
   type Order,
+  isSliceRun,
   type OrderState,
   type LiquidationMark,
   type TriggerPxType,
@@ -84,7 +85,10 @@ export function parseOrder(
     return /*i18n*/ { id: 'ledger.parse.badSide', message: '{where}：side 是 buy 或 sell', values: { where } }
   if (!['market', 'limit', 'stop', 'stop_limit'].includes(input.type as string))
     return /*i18n*/ { id: 'ledger.order.badType', message: '{where}：type 不合法', values: { where } }
-  if (!['working', 'partial', 'filled', 'canceled', 'rejected', 'expired'].includes(input.state as string))
+  if (
+    (input.slice !== undefined && !isSliceRun(input.slice)) ||
+    !['working', 'partial', 'filled', 'canceled', 'rejected', 'expired'].includes(input.state as string)
+  )
     return /*i18n*/ { id: 'ledger.order.badState', message: '{where}：state 不合法', values: { where } }
   const state = input.state as OrderState
   if (!TERMINAL_ORDER_STATES.includes(state) && !isAdapter(ctx.origin))
@@ -114,10 +118,11 @@ export function parseOrder(
   const comment = optText(input.comment, MAX_NOTE)
   const tif = optText(input.tif, 16)
   const exchangeOrderId = optText(input.exchangeOrderId, MAX_ID)
-  if (comment === undefined || tif === undefined || exchangeOrderId === undefined)
+  const algoId = optText(input.algoId, MAX_ID)
+  if (comment === undefined || tif === undefined || exchangeOrderId === undefined || algoId === undefined)
     return /*i18n*/ {
       id: 'ledger.order.badTextFields',
-      message: '{where}：comment、tif、exchangeOrderId 要是字符串',
+      message: '{where}：comment、tif、exchangeOrderId、algoId 要是字符串',
       values: { where },
     }
   const by = input.by === undefined || input.by === null ? null : (input.by as IntentBy)
@@ -203,9 +208,11 @@ export function parseOrder(
       values: { where, intentId },
     }
   return {
+    ...(isSliceRun(input.slice) ? { slice: input.slice } : {}),
     ...(by !== null ? { by } : {}),
     ...(intentId !== null ? { intentId } : {}),
     ...(clientId !== null ? { clientId } : {}),
+    ...(algoId ? { algoId } : {}),
     ...(parentId !== null ? { parentId } : {}),
     ...(triggerPxType !== null && triggerPxType !== 'last' ? { triggerPxType } : {}),
     ...(input.reduceOnly === true ? { reduceOnly: true as const } : {}),

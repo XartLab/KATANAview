@@ -10,6 +10,8 @@ import type {
 } from '@katanaview/execution/venues'
 import type { MarkPrices } from './mark-price.ts'
 import type { TickerQuotes } from './ticker-quotes.ts'
+import { refFromInstId } from '../account/mapping.ts'
+import { algoRef } from './rest.ts'
 import { KATANA_ORDER_TAG } from '@katanaview/market/wire/account'
 import { type Message } from '@katanaview/market/wire/message'
 import type { OkxMeta } from '../mapping.ts'
@@ -20,6 +22,7 @@ import type {
   OkxAmendAttachAlgo,
   OkxAttachAlgo,
   OkxPlaceParams,
+  OkxSliceParams,
   OkxTpSlParams,
   OkxTradeRest,
   TradeOutcome,
@@ -103,6 +106,18 @@ const AMENDING: Message = /*i18n*/ {
 const NO_ATTACHED: Message = /*i18n*/ {
   id: 'service.okx.trade.noAttached',
   message: '这张单下单时没带止盈止损，OKX 不让后加（51538）：由网关代管',
+}
+
+const NO_AMEND_SLICE: Message = /*i18n*/ {
+  id: 'service.okx.trade.noAmendSlice',
+  message: 'OKX 原生算法委托不能改单，请先撤单',
+}
+
+function nativeMethod(order: Pick<VenueOrderIn, 'slice'>) {
+  const method = order.slice?.method
+  return method && (method.kind === 'twap' || method.kind === 'smart_iceberg' || method.kind === 'chase')
+    ? method
+    : null
 }
 
 const ORD_TYPE: Record<string, OkxPlaceParams['ordType']> = {
@@ -398,6 +413,21 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
    *   - 现货 trigger 市价卖：基础币数量，带不带 tgtCcy base_ccy 都通过；
    *   - 触发带限价（orderPx 是价格）：买卖都按基础币数量。
    */
+  function algoBase(order: VenueOrderIn, account: Account, sz: string, meta: OkxMeta) {
+    const perp = meta.product === 'perp'
+    const saved = (account.margin ?? []).find((item) => item.instrument === order.instrument)
+    return {
+      instId: meta.instId,
+      tdMode: perp ? (order.marginMode ?? saved?.mode ?? 'cross') : 'cash',
+      algoClOrdId: lookup.clientId(order.id),
+      tag: KATANA_ORDER_TAG,
+      side: order.side,
+      sz,
+      ...(order.posSide ? { posSide: order.posSide } : {}),
+      ...(perp && order.reduceOnly && !order.posSide ? { reduceOnly: true } : {}),
+    } as const
+  }
+
   function algoParamsOf(
     order: VenueOrderIn,
     account: Account,
@@ -405,7 +435,6 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
     meta: OkxMeta,
   ): OkxAlgoParams | OkxTpSlParams {
     const perp = meta.product === 'perp'
-    const saved = (account.margin ?? []).find((item) => item.instrument === order.instrument)
     const market = order.type === 'stop'
     if (isReducingStop(order, meta))
       return {
@@ -416,12 +445,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       }
     const quoteBuy = quoteBuyOf(order, meta)
     return {
-      instId: meta.instId,
-      tdMode: perp ? (order.marginMode ?? saved?.mode ?? 'cross') : 'cash',
-      algoClOrdId: lookup.clientId(order.id),
-      tag: KATANA_ORDER_TAG,
-      side: order.side,
-      ...(order.posSide ? { posSide: order.posSide } : {}),
+      ...algoBase(order, account, sz, meta),
       ordType: 'trigger',
       sz: quoteBuy && 'sz' in quoteBuy ? quoteBuy.sz : sz,
       triggerPx: order.stopPrice ?? '',
@@ -435,12 +459,18 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
   async function send(
     order: VenueOrderIn,
     session: OkxTradeSession,
-    params: OkxPlaceParams | OkxAlgoParams | OkxTpSlParams,
+    params: OkxPlaceParams | OkxAlgoParams | OkxTpSlParams | OkxSliceParams,
   ) {
     const legs = order.bracket ?? order.oco
     const ids = [...new Set([order.id, legs?.takeProfit?.id, legs?.stopLoss?.id])].filter((id) => id !== undefined)
     const outcome = await ('algoClOrdId' in params ? session.rest.submitAlgo(params) : session.rest.submit(params))
     const at = now()
+    if (outcome.kind === 'ok' && nativeMethod(order)) {
+      const current = lookup.order(order.id)
+      if (!current || current.endedAt != null) return
+      if (!('algoId' in outcome.data) || !outcome.data.algoId) return emit({ unverified: ids })
+      return emit({ orders: [parentChange(current, outcome.data.algoId)], settled: ids })
+    }
     if (outcome.kind === 'ok') return emit({ settled: ids })
     if (outcome.kind === 'unknown') {
       log(`OKX 下单没有回话（${outcome.message}），${order.id} 标待核实，重连后按 clOrdId 核实`)
@@ -461,7 +491,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
 
   let soon: ReturnType<typeof setTimeout> | null = null
   function verifySoon() {
-    if (soon) return
+    if (soon || disposed) return
     soon = setTimeout(() => {
       soon = null
       void verify().then(() => {
@@ -485,7 +515,14 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
         const checked = account ? usable(account) : null
         if (!account || !checked || !checked.ok) continue
         const meta = metaOf(order.instrument)
-        if (meta === 'loading' || meta === null) continue
+        if (meta === 'loading' || meta === null) {
+          if (meta === 'loading' && nativeMethod(order)) verifySoon()
+          continue
+        }
+        if (nativeMethod(order)) {
+          await reconcileParent(checked.session.rest, order, meta, false)
+          continue
+        }
         // 条件单在 OKX 里是算法单，按 algoClOrdId 查（GET /trade/order-algo），不在普通委托里（#1702）
         const found =
           isStandaloneStop(order) || isOcoLeader(order)
@@ -502,6 +539,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
           continue
         }
         if (found.data === null) {
+          if (order.slice) continue
           // 交易所说没有这张单：它没有送达（我们不重发）。标未送达并告警
           log(
             `OKX 里没有 ${order.id}（clOrdId ${lookup.clientId(order.id)}）：这张单没有送达，已标未送达，不会自动重发`,
@@ -513,6 +551,10 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
             settled,
           })
         } else {
+          if (order.slice) {
+            if (!Object.hasOwn(STATE, found.data.state)) continue
+            options.quotes?.watch(meta.instId)
+          }
           emit({ orders: [realState(order, found.data, meta)], settled })
         }
       }
@@ -548,6 +590,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       avgPrice: raw.avgPx ? raw.avgPx : null,
       endedAt: state === 'working' || state === 'partial' ? null : Number(raw.uTime) || now(),
       exchangeOrderId: raw.ordId,
+      ...(order.slice && raw.px ? { price: raw.px } : {}),
     }
   }
 
@@ -565,6 +608,72 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
    * 还挂着或查不到的报撤单失败，网关据此停下或提醒。同一项正在撤的不重复发。
    */
   const cancellingAlgos = new Set<string>()
+  function parentChange(order: Order, algoId: string): VenueOrderChange {
+    return {
+      orderId: order.id,
+      state: order.state,
+      filledQty: order.filledQty,
+      avgPrice: order.avgPrice,
+      endedAt: null,
+      exchangeOrderId: algoId,
+    }
+  }
+
+  // 拆单的 ordIdList 是多张子单，不能按条件单那样取第一张代替父单。
+  async function reconcileParent(rest: OkxTradeRest, order: Order, meta: OkxMeta, cancel: boolean) {
+    const client = lookup.clientId(order.id)
+    if (cancellingAlgos.has(client)) return
+    if (cancel) cancellingAlgos.add(client)
+    try {
+      const ref = algoRef(order.exchangeOrderId, client)
+      const sent = cancel ? await rest.cancelAlgo({ instId: meta.instId, ...ref }) : null
+      const ended = (state: string) => ['canceled', 'order_failed', 'effective'].includes(state)
+      const found = await lookAfter(
+        () => rest.algoOrder(ref),
+        (row) => !ended(row.state),
+        sent?.kind === 'ok',
+      )
+      const current = lookup.order(order.id)
+      if (!current || current.endedAt != null || (!cancel && cancellingAlgos.has(client))) return
+      const ids = [order.id]
+      const uncertain = (live = false, change?: VenueOrderChange) => {
+        const why = sent && sent.kind !== 'ok' ? failureText(sent) : '尚未核实算法委托的撤单结果'
+        emit({
+          orders: change ? [change] : [],
+          unverified: ids,
+          ...(cancel ? { cancelFailed: [{ orderId: order.id, why, live }] } : {}),
+        })
+      }
+      const row = found.kind === 'ok' ? found.data : null
+      if (
+        !row?.algoId ||
+        row.instId !== meta.instId ||
+        (row.algoClOrdId && row.algoClOrdId !== client) ||
+        (current.exchangeOrderId && row.algoId !== current.exchangeOrderId)
+      )
+        return uncertain()
+      const open = ['live', 'pause', 'partially_effective'].includes(row.state)
+      if (!open && !ended(row.state)) return uncertain()
+      const change = parentChange(current, row.algoId)
+      // actualSz 是下单量。成交只认 orders 频道和历史子单的 accFillSz，不能据此平账。
+      if (open) {
+        if (cancel) return uncertain(true, change)
+        change.state = dec(change.filledQty).gt(0) ? 'partial' : 'working'
+      } else {
+        if (row.state === 'effective' && !dec(change.filledQty).eq(current.qty)) return uncertain(false, change)
+        change.state = row.state === 'canceled' ? 'canceled' : row.state === 'order_failed' ? 'rejected' : 'filled'
+        change.endedAt = now()
+      }
+      emit({
+        orders: [change],
+        settled: ids,
+        ...(cancel && change.state === 'canceled' ? { cancelConfirmed: ids } : {}),
+      })
+    } finally {
+      if (cancel) cancellingAlgos.delete(client)
+    }
+  }
+
   async function cancelAlgo(rest: OkxTradeRest, meta: OkxMeta, algoClOrdId: string, gone: () => VenueOrderChange[]) {
     const { instId } = meta
     if (cancellingAlgos.has(algoClOrdId)) return
@@ -619,6 +728,11 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
     if (outcome.kind !== 'ok') log(`OKX 撤单没成功（${why}）：${orderId}`)
     const order = lookup.order(orderId)
     if (!order) return
+    if (
+      order.slice &&
+      (found.kind !== 'ok' || !found.data || !Object.hasOwn(STATE, found.data.state) || isOpen(found.data))
+    )
+      return emit({ unverified: [orderId], cancelFailed: [{ orderId, why }] })
     if (found.kind !== 'ok' || found.data === null) return emit({ cancelFailed: [{ orderId, why }] })
     if (isOpen(found.data)) return emit({ cancelFailed: [{ orderId, why, live: true }] })
     const state = realState(order, found.data, meta)
@@ -653,6 +767,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
     })
   }
 
+  let disposed = false
   const live = (order: Order) => order.state === 'working' || order.state === 'partial'
   // 一对止盈止损在 OKX 只有一张算法单。核实期间也占用它，不能让手动与自动改单交叠。
   const amending = new Set<string>()
@@ -772,7 +887,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
   async function settleAmend(orderId: string, patch: Parameters<Venue['amend']>[1], why: string): Promise<void> {
     const order = lookup.order(orderId)
     const account = order && lookup.account(order.accountId)
-    if (!order || !account || !live(order)) return
+    if (!order || !account || !live(order)) return void amending.delete(orderId)
     const key = lookup.clientId(orderId)
     const checked = usable(account)
     const meta = metaOf(order.instrument)
@@ -790,9 +905,10 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
         true,
       )
       const current = lookup.order(orderId)
-      if (!current || !live(current)) return
+      if (!current || !live(current)) return void amending.delete(orderId)
       if (found.kind === 'ok' && found.data !== null) {
         const raw = found.data
+        amending.delete(orderId)
         return emit({
           amendRejected: orderId,
           orders: [
@@ -818,7 +934,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
   const instruments = new Map<string, string>()
   const priceListeners = new Set<Parameters<NonNullable<Venue['onPrice']>>[0]>()
   const priceChanged = (instId: string) => {
-    const instrument = instruments.get(instId)
+    const instrument = instruments.get(instId) ?? refFromInstId(instId)
     if (!instrument || !priceListeners.size) return
     const prices = { last: options.quotes?.get(instId)?.last ?? null, mark: options.mark?.price(instId) ?? null }
     for (const listener of priceListeners) listener(instrument, prices)
@@ -888,6 +1004,29 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       if (order.link === 'oco' && !order.oco) return no('invalid', NO_OCO_LINK)
       const sized = sizeOf(order.instrument, order.qty)
       if (!sized.ok) return sized
+      const method = nativeMethod(order)
+      if (method) {
+        if (order.bracket || order.oco) return no('invalid', NO_STOP_BRACKET)
+        const base = algoBase(order, account, sized.sz, sized.meta)
+        // OKX v5 Place algo order（2026-12-29）：chase 只适用 SWAP/FUTURES，当前目录只接 SWAP 和 SPOT。
+        if (method.kind === 'chase') {
+          if (sized.meta.product !== 'perp')
+            return no(
+              'invalid',
+              /*i18n*/ { id: 'service.okx.trade.chaseProduct', message: 'OKX 追单只支持永续和交割合约' },
+            )
+          const { kind, ...fields } = method
+          void send(order, checked.session, { ...fields, ...base, ordType: kind })
+        } else {
+          const limit = sizeOf(order.instrument, method.szLimit)
+          if (!limit.ok) return limit
+          if (dec(limit.sz).gt(sized.sz))
+            return no('invalid', /*i18n*/ { id: 'service.okx.trade.sliceLimit', message: '子单数量不能超过委托总量' })
+          const { kind, ...fields } = method
+          void send(order, checked.session, { ...fields, ...base, ordType: kind, szLimit: limit.sz } as OkxSliceParams)
+        }
+        return { ok: true, pending: true }
+      }
       const picked = [
         order.oco?.takeProfit?.triggerPxType,
         order.oco?.stopLoss?.triggerPxType,
@@ -928,6 +1067,8 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
         return no('unknown', /*i18n*/ { id: 'service.okx.trade.noOrder', message: '没有这张订单' })
       const checked = usable(account)
       if (!checked.ok) return checked
+      if (nativeMethod(order)) return no('invalid', NO_AMEND_SLICE)
+      if (amending.has(orderId) || lookup.unverified().some((item) => item.id === orderId)) return no('venue', AMENDING)
       const sized = patch.qty === undefined ? null : sizeOf(order.instrument, patch.qty)
       if (sized && !sized.ok) return sized
       const meta = metaOf(order.instrument)
@@ -992,6 +1133,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
         return { ok: true, pending: true }
       }
       if (patch.stopPrice !== undefined || patch.exit || patch.triggerPxType) return no('invalid', INVALID_AMEND)
+      amending.add(orderId)
       void checked.session.rest
         .amend({
           instId: meta.instId,
@@ -1000,8 +1142,9 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
           ...(patch.price === undefined ? {} : { newPx: patch.price }),
         })
         .then((outcome) => {
+          if (outcome.kind === 'unknown') return settleAmend(order.id, patch, outcome.message)
+          amending.delete(orderId)
           if (outcome.kind === 'ok') return
-          if (outcome.kind !== 'rejected') return settleAmend(order.id, patch, outcome.message)
           const current = lookup.order(order.id)
           if (!current || !live(current)) return
           const comment = `OKX 拒绝改单：${outcome.message}（${outcome.code}）`
@@ -1015,6 +1158,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       if (!entry || !account)
         return no('unknown', /*i18n*/ { id: 'service.okx.trade.noOrder', message: '没有这张订单' })
       // 网关只在入场单还活着时走这里。市价单没有可原样带回的限价，收到终态前也不能假定保护已独立。
+      if (nativeMethod(entry)) return no('invalid', NO_AMEND_SLICE)
       if (entry.type === 'market')
         return no(
           'venue',
@@ -1116,6 +1260,10 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       const meta = metaOf(order.instrument)
       if (meta === 'loading' || meta === null) return no('venue', NO_METAS)
       const { rest } = checked.session
+      if (nativeMethod(order)) {
+        void reconcileParent(rest, order, meta, true)
+        return { ok: true, pending: true }
+      }
       if (isStandaloneStop(order) && !isAlgoChild(order)) {
         // 单独下的条件单：按我们给的 algoClOrdId 撤（POST /trade/cancel-algos，#1702）；撤成功台账里这张就标撤销
         void cancelAlgo(rest, meta, lookup.clientId(order.id), () => [
@@ -1191,11 +1339,16 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
     },
     onUpdate: (listener) => {
       listeners.add(listener)
+      if (listeners.size === 1)
+        queueMicrotask(() => {
+          if (!disposed) void verify()
+        })
       return () => {
         listeners.delete(listener)
       }
     },
     dispose() {
+      disposed = true
       stopWatching()
       unlinkLast?.()
       unlinkMark?.()

@@ -6,6 +6,7 @@
 import type {
   ExchangeIdentity,
   FillAudit,
+  ReportedAlgo,
   ReportedBalances,
   ReportedFill,
   ReportedOrder,
@@ -18,6 +19,26 @@ import type { AccountFill, AccountOrder, AccountState } from '@katanaview/market
 import { baseAmount, type OkxMeta } from '../mapping.ts'
 import type { ConnectionEnv } from './credentials.ts'
 import type { OkxDirect } from '../trade/direct.ts'
+import type { OkxAlgoPushRaw } from './types.ts'
+
+/** OKX v5 WS Advance algo orders channel（2026-12-29）：actualSz 是下单量，成交只认 orders。 */
+export function reportedAlgo(row: OkxAlgoPushRaw): ReportedAlgo | null {
+  const clientId = row.algoClOrdId ?? ''
+  if (!clientId && !row.algoId) return null
+  const at = Number(row.uTime) || Date.now()
+  const { algoId, state, actualSide } = row
+  if (state === 'canceled' || state === 'order_failed' || state === 'partially_failed') {
+    /* oxlint-disable katana-i18n/no-cjk-literal -- 委托备注是存档文字，不随界面语言变 */
+    const note = state === 'canceled' ? '交易所侧已撤销' : `OKX 条件单触发后没有下成单（${state}）`
+    /* oxlint-enable katana-i18n/no-cjk-literal */
+    return { clientId, algoId, state: state === 'canceled' ? 'canceled' : 'rejected', at, note }
+  }
+  const effective = state === 'effective' || state === 'partially_effective'
+  if (clientId && effective && (actualSide === 'tp' || actualSide === 'sl'))
+    return { clientId, state: 'triggered', at, side: actualSide }
+  if (state === 'live' || state === 'pause' || effective) return { clientId, algoId, state: 'active', at }
+  return null
+}
 
 /** 品种 ref → 换算要的东西（面值、是否反向）。 */
 export type MetaByRef = ReadonlyMap<string, OkxMeta>
@@ -108,6 +129,8 @@ export function reportedOrder(order: AccountOrder, metas: MetaByRef): ReportedOr
   return {
     exchangeOrderId: order.id,
     clientId: order.clientId || null,
+    ...(order.algoId ? { algoId: order.algoId } : {}),
+    ...(order.algoClOrdId ? { algoClOrdId: order.algoClOrdId } : {}),
     instrument: order.ref,
     side: order.side,
     type: order.kind === 'market' ? 'market' : 'limit',
@@ -292,6 +315,10 @@ export function snapshotOf(
   heard: readonly string[] = [],
 ): VenueSnapshot {
   const round = read === 'unread' ? undefined : read
+  // 重连补读的历史子单可能已不在账户最近委托里。先交父子关系，成交才能按 ordId 归属。
+  const orders = new Map(state.orders.map((order) => [order.id, order]))
+  for (const order of round?.orders ?? [])
+    if ((order.algoId || order.algoClOrdId) && !orders.has(order.id)) orders.set(order.id, order)
   // REST /trade/fills 只有 clOrdId、没有 algoClOrdId：括号单触发出来的单（没有 clOrdId）的成交客户端号是空的，挂不上任何委托。
   // 同一份快照的委托里有这张单的 algoClOrdId（映射进了 clientId），按交易所委托号回填（#2341）。
   const clientOfOrder = new Map(state.orders.flatMap((order) => (order.clientId ? [[order.id, order.clientId]] : [])))
@@ -299,7 +326,7 @@ export function snapshotOf(
   const kept = new Set(state.fills.map((fill) => fill.id))
   const fills = [...(round?.fills ?? []).filter((fill) => !kept.has(fill.id)).reverse(), ...state.fills]
   return {
-    orders: state.orders.map((order) => reportedOrder(order, metas)).filter(present),
+    orders: [...orders.values()].map((order) => reportedOrder(order, metas)).filter(present),
     fills: fills
       .map((fill) =>
         reportedFill(fill.clientId ? fill : { ...fill, clientId: clientOfOrder.get(fill.orderId) ?? '' }, metas),

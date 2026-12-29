@@ -115,22 +115,22 @@ export function TicketSubmitFooter({
         </p>
       )}
       {isReplay && !message?.bad && <ReplayFeedNote />}
-      {message && (
-        <div className="kc-ot-feedback">
-          <FormMessage
-            text={
-              message.paused && message.paused === replayNow ? t`${message.text}。回放往前走才会成交` : message.text
-            }
-            bad={message.bad}
-          />
-          {!message.bad && (
-            <Button size="sm" onClick={onShowOrders}>
-              {t`查看委托`}
-            </Button>
-          )}
-        </div>
-      )}
       <div className="kc-ot-gos">
+        {message && (
+          <div className="kc-ot-feedback">
+            <FormMessage
+              text={
+                message.paused && message.paused === replayNow ? t`${message.text}。回放往前走才会成交` : message.text
+              }
+              bad={message.bad}
+            />
+            {!message.bad && (
+              <Button size="sm" onClick={onShowOrders}>
+                {t`查看委托`}
+              </Button>
+            )}
+          </div>
+        )}
         {buttons.map((item) => (
           <SideButton
             key={item.side}

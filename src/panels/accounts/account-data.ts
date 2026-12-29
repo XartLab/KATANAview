@@ -158,8 +158,9 @@ export function accountDetails(
       stoppedAt: p.stoppedAt,
     }
   })
-  const orders: (Order & { instrument: string })[] = active.map((o) => ({
+  const orders: (Order & { instrument: string; slice: boolean })[] = active.map((o) => ({
     id: o.id,
+    slice: !!o.slice,
     instrument: o.instrument,
     symbol: instrumentCode(o.instrument),
     side: o.side,

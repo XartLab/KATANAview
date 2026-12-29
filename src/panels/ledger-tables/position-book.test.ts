@@ -10,6 +10,7 @@ import {
   createLedger,
   createMemoryPort,
   bookLeaves,
+  exitPricesOf,
   inflightByPair,
   type BookInput,
 } from '@katanaview/ledger'
@@ -92,6 +93,35 @@ const order = (accountId: string, instrument: string, side: 'buy' | 'sell', qty:
     comment: '',
     ...extra,
   }) as Order
+
+it('仓位保护价格和自动规则只取自同一张有效腿', () => {
+  const parent = order('a1', BTC, 'buy', '1', { id: 'pending' })
+  const pending = order('a1', BTC, 'sell', '1', {
+    type: 'stop',
+    stopPrice: '60',
+    parentId: parent.id,
+    exchangeOrderId: 'bracket:pending',
+    exit: { leg: 'stopLoss', protection: false, auto: { trailing: { unit: 'ticks', distance: '5', step: '1' } } },
+  })
+  const autoStop = { breakeven: { unit: 'ticks' as const, after: '10', offset: '1' } }
+  const active = order('a1', BTC, 'sell', '1', {
+    type: 'stop',
+    stopPrice: '90',
+    exit: { leg: 'stopLoss', protection: true, auto: autoStop },
+  })
+  const read = (...legs: Order[]) => exitPricesOf([parent, pending, ...legs], 'a1', BTC, '1')
+  expect(read()).toEqual({ takeProfit: null, stopLoss: null })
+  expect(read(active)).toMatchObject({ stopLoss: '90', autoStop })
+  expect(
+    read(
+      { ...pending, exchangeOrderId: 'bracket:filled', parentId: 'filled' },
+      {
+        ...active,
+        exit: { leg: 'stopLoss', protection: true },
+      },
+    ),
+  ).toEqual({ takeProfit: null, stopLoss: '90' })
+})
 
 const base = (extra: Partial<BookInput> = {}): BookInput => ({
   positions: [],

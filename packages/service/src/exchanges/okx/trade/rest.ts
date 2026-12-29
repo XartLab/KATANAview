@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { SliceMethod } from '@katanaview/ledger'
 import { redact, type OkxCredentials } from '../account/credentials.ts'
 import { RestClient } from 'okx-api'
 import { restClientArgs, sanitizeFailure, type OkxPrivateRestOptions } from '../account/rest.ts'
@@ -120,6 +121,22 @@ export type OkxTpSlParams = Pick<OkxAlgoParams, 'instId' | 'algoClOrdId' | 'tag'
     | { tdMode: 'isolated' | 'cross'; reduceOnly: true }
   )
 
+type NativeParams<T extends SliceMethod> = T extends { kind: 'twap' | 'smart_iceberg' | 'chase' }
+  ? Omit<T, 'kind'> & { ordType: T['kind'] }
+  : never
+
+export type OkxSliceParams = Pick<
+  OkxAlgoParams,
+  'instId' | 'tdMode' | 'algoClOrdId' | 'tag' | 'side' | 'posSide' | 'reduceOnly' | 'sz'
+> &
+  NativeParams<SliceMethod>
+
+type AlgoRef = { algoId: string } | { algoClOrdId: string }
+
+export function algoRef(algoId: string | null | undefined, algoClOrdId: string): AlgoRef {
+  return algoId ? { algoId } : { algoClOrdId }
+}
+
 export type OkxAlgoAck = { algoId: string; algoClOrdId: string }
 
 /** 按 algoClOrdId 查到的条件单（GET /trade/order-algo，对账用；state 取值 live、pause、partially_effective、effective、canceled、order_failed、partially_failed，来自 okx-api 的 AlgoOrderState）。 */
@@ -135,6 +152,8 @@ export type OkxAlgoRaw = {
   algoClOrdId: string
   state: string
   instId: string
+  actualSz?: string
+  actualPx?: string
   /**
    * 触发的是止盈（tp）还是止损（sl）：OKX v5 文档 REST 字段表（order-algo）写着 "Actual trigger side, tp: take profit sl: stop loss"（2026-11-25 读）。
    * 真实响应里随单挂的止盈止损触发后是否带它、没触发时是不是空串，待模拟盘核对。
@@ -171,8 +190,8 @@ export type OkxTradeRest = {
     algoId?: string
     algoClOrdId?: string
   }): Promise<TradeOutcome<{ algoId: string }>>
-  /** 下条件单（止损、止损限价）。 */
-  submitAlgo(params: OkxAlgoParams | OkxTpSlParams): Promise<TradeOutcome<OkxAlgoAck>>
+  /** 下条件单、止盈止损或原生算法父单。 */
+  submitAlgo(params: OkxAlgoParams | OkxTpSlParams | OkxSliceParams): Promise<TradeOutcome<OkxAlgoAck>>
   /** 改条件单的触发价、委托价（POST /trade/amend-algos；对 trigger 单是否可用待核对）。 */
   amendAlgo(
     params: Omit<OkxAmendAttachAlgo, 'attachAlgoId' | 'attachAlgoClOrdId'> & {
@@ -184,10 +203,10 @@ export type OkxTradeRest = {
     },
   ): Promise<TradeOutcome<OkxAlgoAck>>
   /**
-   * 按 algoClOrdId 查条件单；查不到是 null。对账用。
+   * 按算法单号或客户端号查算法单；查不到是 null。对账用。
    * options.timeoutMs 只管这一次查询（不给就是通用的 DEFAULT_TIMEOUT_MS）；okx-api 的客户端不能按单次请求改超时，所以另用一个只超时不同的客户端发。
    */
-  algoOrder(params: { algoClOrdId: string }, options?: { timeoutMs?: number }): Promise<TradeOutcome<OkxAlgoRaw | null>>
+  algoOrder(params: AlgoRef, options?: { timeoutMs?: number }): Promise<TradeOutcome<OkxAlgoRaw | null>>
   /** 按 clOrdId（别的程序下的按 ordId）查单；交易所说没有这张单（51603）是 null。对账用。 */
   order(
     params: { instId: string } & ({ clOrdId: string } | { ordId: string }),

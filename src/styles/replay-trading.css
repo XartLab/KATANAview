@@ -253,6 +253,9 @@
 .kc-paper-ticket [data-slot='order-ticket'] > [data-slot='ticket-summary'] + :has([data-slot='ticket-fee-rate']) {
   margin-top: var(--space-1);
 }
+.kc-paper-ticket > .kc-ot-block {
+  padding: var(--space-1) var(--space-3);
+}
 .kc-paper-ticket > .kc-ot-top,
 .kc-paper-ticket > .kc-ot-feedback {
   align-items: center;
@@ -533,6 +536,10 @@
   flex: 1;
   min-width: 0;
 }
+.kc-ot-tif > .k-sel {
+  min-width: 0;
+  max-width: 72%;
+}
 .kc-ot-tif {
   display: flex;
   align-items: center;
@@ -749,6 +756,10 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: var(--space-2);
+}
+/* 下单结果跟着按钮贴底，面板再矮也看得见 */
+.kc-ot-gos > .kc-ot-feedback {
+  grid-column: 1 / -1;
 }
 .kc-ot-edit {
   display: flex;

@@ -333,6 +333,18 @@ export function createTrading(options: TradingOptions): Trading {
     let initialPending: PendingExecution[] = []
     if (store.status().state === 'ok') {
       try {
+        // 已经确认受理的算法单也要重新查，断电期间可能已经结束。
+        for (const account of ledger.queryAll({ kind: 'accounts' }) as Account[]) {
+          if (account.external?.provider !== 'okx') continue
+          const parents = (ledger.queryAll({ kind: 'orders', account: account.id }) as Order[]).filter(
+            (o) => o.slice && (o.state === 'working' || o.state === 'partial'),
+          )
+          if (parents.length)
+            store.inflight.begin(
+              parents.map((o) => ({ orderId: o.id, accountId: account.id, venue: 'okx' })),
+              now(),
+            )
+        }
         for (const row of store.inflight.markUnverified()) unverifiedIds.add(row.orderId)
         initialPending = store.pending.load() as PendingExecution[]
       } catch (error) {
@@ -403,6 +415,11 @@ export function createTrading(options: TradingOptions): Trading {
         },
         // 异步场所发出后没回话：标待核实（界面「待核实」），不自动重发
         unverified: (ids) => {
+          const missing = ids.flatMap((id) => {
+            const order = ledger.orderById(id)
+            return order?.slice ? [{ orderId: id, accountId: order.accountId, venue: 'okx' }] : []
+          })
+          if (missing.length) store.inflight.begin(missing, now())
           store.inflight.markUnverifiedIds(ids)
           for (const id of ids) unverifiedIds.add(id)
           refreshUnverified()
@@ -985,7 +1002,7 @@ export function createTrading(options: TradingOptions): Trading {
     // 先全部判完再撤：撤一张不改别的张的结论。随单的止盈止损不另外撤，入场单一手没成交就撤掉的话它们跟着作废
     const kinds = ordersOf(account.id)
       .filter(isLive)
-      .map(({ id }) => ({ id, kind: built.protection(id) }))
+      .map(({ id, slice }) => ({ id, kind: slice ? null : built.protection(id) }))
     for (const { id, kind } of kinds) asked.set(id, { kind })
     for (const { id, kind } of kinds) {
       if (kind) continue
@@ -1026,11 +1043,21 @@ export function createTrading(options: TradingOptions): Trading {
   }
   /** 直接在交易所那边清：读挂单和仓位、撤、再读。读不到就退回台账，只撤明确是开仓的普通单，止损一张不动。 */
   async function clearAtOkx(account: Account, direct: OkxDirect): Promise<EstopDirect> {
-    const report = await direct.clear(inFlight(account.id)).catch((error: unknown) => {
+    const parents = ordersOf(account.id).filter((order) => order.slice && isLive(order))
+    const localAlgos = new Set<string>()
+    const refused = new Map<string, Text | null>()
+    for (const order of parents) {
+      localAlgos.add(clientOrderIdOf(order.id))
+      if (order.exchangeOrderId) localAlgos.add(order.exchangeOrderId)
+      const result = gate().cancel(order.id, 'ui')
+      refused.set(order.id, result.ok ? null : result.message)
+    }
+    const report = await direct.clear(inFlight(account.id), localAlgos).catch((error: unknown) => {
       log('急停直接问 OKX 出错', error)
       return null
     })
-    const fallback = new Map<string, Text | null>()
+    if (refused.size) await waitFor(over(account.id, [...refused.keys()]))
+    const fallback = refused
     bookAlgos(account.id, report?.canceled ?? [])
     if (report && !report.missed.includes('orders')) return { account, report, fallback }
     const orders = attempt('estop: cannot read orders', () => ordersOf(account.id)) ?? []
@@ -1042,6 +1069,7 @@ export function createTrading(options: TradingOptions): Trading {
     const opening = orders.filter(
       (order) =>
         isLive(order) &&
+        !order.slice &&
         order.type === 'limit' &&
         !asked.has(order.id) &&
         !gate().isStaged(order.id) &&
@@ -1231,7 +1259,12 @@ export function createTrading(options: TradingOptions): Trading {
         if (entry !== null && gone.has(entry) && live(order)) canceled.push({ ...view(order), state: 'canceled' })
         else if (order.state === 'canceled' || order.state === 'expired') canceled.push(view(order))
         else if (!live(order)) closed.push(view(order))
-        else if (report && !report.missed.includes(order.type === 'limit' ? 'orders' : 'trigger')) continue
+        else if (
+          !fallback.has(order.id) &&
+          report &&
+          !report.missed.includes(order.type === 'limit' ? 'orders' : 'trigger')
+        )
+          continue
         // 交易所没读到：明确开仓的普通单按台账撤过，别的留着
         else if (fallback.has(order.id)) {
           const reason = fallback.get(order.id)
@@ -1628,6 +1661,8 @@ export function createTrading(options: TradingOptions): Trading {
         const booked = new Map(sells.map((row) => [row, matches(row, ordersOf(accountId)).filter(isLive)]))
         const own = (row: DirectPending) =>
           row.instrument === instrument && (booked.get(row) ?? []).some((order) => order.instrument === instrument)
+        const blocked = gate().checkRebuild(sells.filter(own).flatMap((row) => booked.get(row)!))
+        if (blocked) return refuse(blocked)
         const others = sells.filter((row) => !own(row))
         if (others.length > 0) {
           await direct.drop(others)
@@ -1709,6 +1744,10 @@ export function createTrading(options: TradingOptions): Trading {
         )
       const down = unavailable()
       if (reverse && down) return refuse(down)
+      if (reverse) {
+        const blocked = gate().checkReverse(accountId, instrument)
+        if (blocked) return refuse(blocked)
+      }
       const openings = (list: readonly DirectPosition[]) =>
         list.flatMap((row) => ordersOfBook(look, row)).filter((order) => !order.guards)
       /** 已经撤掉的：平仓没成时要写出来。 */
@@ -2000,7 +2039,7 @@ export function createTrading(options: TradingOptions): Trading {
   const writes: { [Op in WriteOp]: (p: TradingOpParams<Op>) => unknown } = {
     'order.place': (p) => gate().place(p.request, 'ui'),
     'order.amend': (p) => gate().amend(p.order, p.patch, 'ui'),
-    'order.cancel': (p) => gate().cancel(p.order, 'ui'),
+    'order.cancel': (p) => gate().cancel(p.order, 'ui', undefined, p.replacing),
     'order.cancelAll': (p) =>
       gate().cancelAll(p.account, p.instrument, 'ui', {
         ...(p.side ? { side: p.side } : {}),
@@ -2213,6 +2252,19 @@ export function createTrading(options: TradingOptions): Trading {
         const final = await completed
         store.intents.finish((rawParams as { cid: string }).cid, JSON.stringify(final))
         return final
+      }
+    }
+    if (op === 'order.cancel' && (result as TradingResult).ok) {
+      const id = (rawParams as TradingOpParams<'order.cancel'>).order
+      const parent = ledger.orderById(id)
+      if (parent?.slice && isLive(parent)) {
+        const ended = over(parent.accountId, [id])
+        await waitFor(ended)
+        if (!ended())
+          return reject(
+            'unknown',
+            /*i18n*/ { id: 'service.trading.algoPending', message: '停止请求已发送，父单状态待核实' },
+          )
       }
     }
     if (op.startsWith('limitup.') && (result as { ok: boolean }).ok === false) limitUp?.reload()

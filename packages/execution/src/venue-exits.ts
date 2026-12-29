@@ -49,6 +49,7 @@ export type VenueExitsDeps = {
   venueFor: (account: Account) => Venue | undefined
   ordersOf: (accountId?: string) => Order[]
   isLive: (order: Order) => boolean
+  canRebuild: (order: Order) => boolean
   /** 按数量步长向下取整。 */
   floor: (qty: Dec, instrument: string, accountId: string) => Dec
   /** 按数量步长取整后的净持仓。 */
@@ -575,6 +576,13 @@ export function createVenueExits(deps: VenueExitsDeps) {
 
   /** 按原样挂回：同一项里的止盈止损还是一项（二选一），单独的一张还是单独的一张。 */
   function hangBack(account: Account, target: Venue, group: readonly Order[], qty: string): GatewayResult {
+    // 重启时可能接回旧版本已经撤掉的卖单。
+    if (!group.every(deps.canRebuild))
+      return {
+        ok: false,
+        code: 'venue',
+        message: { id: 'execution.exits.noRebuild', message: '原来的保护单已经不能照原样挂回' },
+      }
     // 交易所按第一张的客户端号认这一项，有止盈是止盈那张（跟随单挂的一样）
     const legs = [...group].sort((a, b) => Number(isStop(a)) - Number(isStop(b)))
     const native = legs.length > 1 || (legs[0]!.exchangeOrderId ?? '').startsWith('bracket:')

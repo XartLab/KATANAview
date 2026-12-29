@@ -197,6 +197,7 @@ describe('真实 OKX 客户端经本地 CONNECT 代理（设置里选自定义�
       expect(fake.account.counts.loginOk).toBe(2)
       expect(fake.subscriptions.map((item) => item.channel).sort()).toEqual([
         'account',
+        'algo-advance',
         'orders',
         'orders-algo',
         'positions',

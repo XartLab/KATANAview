@@ -131,9 +131,9 @@
 | --- | --- | --- | --- | --- |
 | 下单面板与图上交易 | ATAS Chart Trader、Smart DOM 交易；TradingView 下单面板 | 部分：`order-ticket`、图表交易条有；拖动改价、止盈止损线没有（KatanaUI coverage ChartTrader 标部分）；OKX 模拟盘经网关 | OKX 账户；美股、A 股无通道 | 已有；其余市场见下 |
 | 唯一网关、全局交易锁、风控 | ATAS Risk Manager；产品稿「交易规则」 | 有（`packages/execution`：`gateway`、`risk-guard`、`risk/`；ADR 0021、0029）；面板 `loss-limits`、`risk-board` | 无 | 已有 |
-| 算法单（TWAP、VWAP、冰山、网格） | QMT 智能算法：VWAP、TWAP、量比、拆单参数（`qmt.md` A04–A06，没有）；ATAS 无内置算法单（旧表里只有指标 VWAP/TWAP） | 没有；OKX 场所里有「算法单」字样指交易所条件单（`okx/trade/venue.ts`，待核对其范围） | 网关支持父子单；A 股走 QMT 智能算法接口（xtquant_250807 起，A10） | 显示 P0，创建 P1 |
-| 算法单父子关系与进度 | NinjaTrader Strategies 页签：Position、Realized、Unrealized、Sync（策略仓位与账户仓位是否一致）（NT8 帮助，2026-11-15 读）；Hummingbot status 的 Orders 表：Level、Type、Price、Spread、Amount (Orig/Adj)、Age（Hummingbot status 文档） | 没有（订单面板是平表；台账有 `clientOrderId` 归属，`packages/execution/src/client-order-id.ts`） | 订单编号能归属到下单策略（#405） | P0 |
-| 执行质量 | 产品稿：「按下单价、滑点、手续费、资金费、到手」成本桥；TradingView 盈亏结构图；NinjaTrader 的 Trade Performance 页面分 Summary、Analysis、Executions、Trades、Orders、Journal 六个视图，但该页没提滑点与佣金，不能当参照（待核对其他页） | 部分：台账有 `fees`、`arrival`、资金费流水；无面板（#1952） | 下单时刻价格只对经网关的单有，外部单标「无下单价」 | P0 |
+| 算法单（TWAP、冰山、追单、回撤单） | [ATAS TradingPanel](https://help.atas.net/en/articles/17216789-trading-panel) 支持追单和回撤单，也能用两者平仓。偏移方式有跳数、百分比和价差（2026-12-29 核对）。QMT 智能算法见 `qmt.md` A04–A06 | OKX 原生 `twap`、`smart_iceberg`、`chase`。本机服务按最优报价修改回撤单和追单平仓的限价。模拟盘和回放共用场所撮合 | 交易所产品支持、最优报价、数量步长 | 显示 P0，创建 P1 |
+| 算法单父子关系与进度 | [Talos TWAP](https://www.talos.com/insights/evaluating-the-talos-twap-algorithm) 在排程内优先挂单 | 委托表按父单显示累计已成和总量，展开查看子单。网关按父单全量检查限额 | 算法编号、子单回报、场所时钟 | P0 |
+| 执行质量 | [Talos 成交成本分析](https://www.talos.com/insights/execution-insights-through-transaction-cost-analysis-tca-benchmarks-and-slippage) | 委托表显示均价、相对到达价的滑点和挂单成交量占比。滑点以基点计，正值表示成交更差。缺数据时显示「—」 | 下单时刻报价和成交角色 | P0 |
 | 订单全链路追踪 | 产品稿「逐笔追踪」：从盈亏数字点到成交、订单、策略版本；ATAS 日志；Hummingbot `history`：Trades、Assets、Performance（Hold portfolio value、Trade P&L、Fees、Return %）（Hummingbot history 文档） | 部分：台账与 `trips`（ADR 0027）数据层有；日志里「在图上看」有；意图、网关判定、场所回报的时间线视图没有 | 网关与场所回报要带统一编号与时间戳 | P0 |
 | 图上自动单标记 | 产品稿「画在图上」；TradingView 策略成交箭头 | 部分：成交箭头有（买蓝卖红）；点一下跳订单与费用没有；脚本策略没有标记 | 无 | P0（与第 3 层标记一起） |
 | 待核实订单与恢复 | 产品稿「订单、保护与仓位」：没收到回报显示「待核实」，不重发 | 部分（网关与 OKX 账户流有恢复流程，面板表现待核对） | 无 | P0 |

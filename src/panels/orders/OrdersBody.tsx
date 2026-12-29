@@ -19,7 +19,7 @@ import {
   TABLE_LIMIT,
 } from '../ledger-tables/ledger-view'
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
-import { orderColumns } from '../ledger-tables/orders-columns'
+import { orderColumns, sliceColumnSpecs } from '../ledger-tables/orders-columns'
 import { OrderControlsContext, type OrderControls } from '../ledger-tables/order-controls'
 import { filterByOwner, readIntentStrategies } from '../ledger-tables/attribution'
 import { StrategyBar } from '../ledger-tables/StrategyBar'
@@ -77,6 +77,7 @@ export function OrdersBody({ ctx }: { ctx: PanelContext }) {
             key={owner}
             ctx={ctx}
             columns={orderColumns}
+            columnSpecs={shown.some((row) => row.slice) ? sliceColumnSpecs : undefined}
             rows={shown}
             rowId={(row) => row.id}
             label={t`订单表`}

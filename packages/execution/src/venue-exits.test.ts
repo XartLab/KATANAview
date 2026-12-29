@@ -7,6 +7,21 @@ import { boot, SPOT, T0, type World } from './testing/spot-venue.ts'
 // 现货平仓：止损冻结着币，先撤再卖。服务停在半路上，重启以后止损要能挂回（venue-exits.ts）。
 // 场所是桩：单只记下来，结果由测试自己回报。OKX 上的整条路径见 service 的 okx-exits.test.ts。
 
+it('现货卖单中有算法父单，平仓不能先撤再按普通单挂回', async () => {
+  const env = await boot({ port: createMemoryPort(), counter: 0, now: T0 }, { id: 'okx', qtyStep: '0.01' })
+  env.end(env.place({ side: 'buy' }), 'filled')
+  env.snapshot('1')
+  const id = env.place({
+    side: 'sell',
+    type: 'limit',
+    price: '110',
+    slice: { kind: 'twap', szLimit: '0.1', timeInterval: '60', pxLimit: '110', pxSpread: '0' },
+  })
+  expect(env.gateway.sellSpot(env.account(), SPOT, 'ui', '1', [id]).ok).toBe(false)
+  expect(env.orders().find((order) => order.id === id)?.state).toBe('working')
+  expect(env.orders()).toHaveLength(2)
+})
+
 it.each(['1', undefined])('可用余额 %s，零成交买单的附属止损不占用现货平仓量', async (available) => {
   const env = await boot({ port: createMemoryPort(), counter: 0, now: T0 })
   env.end(env.place({ side: 'buy' }), 'filled')

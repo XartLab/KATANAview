@@ -2805,7 +2805,7 @@ msgstr "{where}: closeOnTrigger must be true or false"
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badTextFields"
-msgstr "{where}: comment, tif and exchangeOrderId must be strings"
+msgstr "{where}: comment, tif, exchangeOrderId and algoId must be strings"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/trades.ts
@@ -5606,6 +5606,11 @@ msgctxt "newdata"
 msgid "OKX 公开行情"
 msgstr "OKX public market data"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.noAmendSlice"
+msgstr ""
+
 #: src/connections/service/engine.ts
 msgid "OKX 实盘（真钱）"
 msgstr "OKX live (real money)"
@@ -5738,6 +5743,11 @@ msgstr "OKX account connection lost; reconnecting"
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.downReconcile"
 msgstr "OKX account connection lost; reconnecting, and it will be reconciled over REST once restored"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.chaseProduct"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -9022,6 +9032,11 @@ msgstr "Stalled"
 #: src/shell/alerts/AlertSettingsPage.tsx
 msgid "停止、已触发、已过期的不画"
 msgstr "Stopped, triggered and expired alerts are not drawn"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.algoPending"
+msgstr ""
 
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/ReplayButton.tsx
@@ -14427,6 +14442,11 @@ msgstr "Unexpected order receipt"
 msgid "委托状态异常：{0}"
 msgstr "Unexpected order state: {0}"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.sliceLimit"
+msgstr ""
+
 #: src/ui/Cite.tsx
 msgid "字段"
 msgstr "Fields"
@@ -18119,6 +18139,11 @@ msgstr "Split right"
 #: src/workspace/pane/DockBook.tsx
 msgid "拆到左侧"
 msgstr "Split left"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions/orders.ts
+msgid "ledger.slice.invalid"
+msgstr ""
 
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "拆解"
@@ -29309,6 +29334,11 @@ msgstr ""
 #: packages/service/src/exchanges/bit/manager.ts
 msgid "service.bit.invalid"
 msgstr "Check the BIT API type, full credentials, and US stock symbol"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.slice.invalid"
+msgstr ""
 
 #: src/analysis/pine/session-stats.ts
 msgid "请求不对"

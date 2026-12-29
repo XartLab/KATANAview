@@ -232,6 +232,50 @@ const autoStop = z
 
 export const orderRequestSchema = z
   .object({
+    slice: z
+      .discriminatedUnion('kind', [
+        z.strictObject({
+          kind: z.literal('twap'),
+          szLimit: decimal,
+          pxLimit: decimal,
+          timeInterval: decimal,
+          pxSpread: decimal.optional(),
+          pxVar: decimal.optional(),
+        }),
+        z.strictObject({
+          kind: z.literal('smart_iceberg'),
+          szLimit: decimal,
+          lmtOrderNumber: decimal,
+          aggressiveness: z.enum(['radical', 'mid', 'conservative']),
+          pxLimit: decimal.optional(),
+          triggerParams: z
+            .array(
+              z.strictObject({
+                triggerAction: z.literal('start'),
+                triggerStrategy: z.enum(['instant', 'price', 'rsi']),
+                triggerPx: decimal.optional(),
+                triggerCond: z.enum(['cross_up', 'cross_down', 'above', 'below', 'cross']).optional(),
+                timeframe: z.enum(['3m', '5m', '15m', '30m', '1H', '4H', '1D']).optional(),
+                thold: decimal.optional(),
+                timePeriod: z.literal('14').optional(),
+              }),
+            )
+            .optional(),
+        }),
+        z.strictObject({
+          kind: z.literal('chase'),
+          chaseType: z.enum(['distance', 'ratio']).optional(),
+          chaseVal: decimal.optional(),
+          maxChaseType: z.enum(['distance', 'ratio']).optional(),
+          maxChaseVal: decimal.optional(),
+        }),
+        z.strictObject({
+          kind: z.enum(['pullback', 'close_chase']),
+          offsetMode: z.enum(['ticks', 'percent', 'price']),
+          offset: decimal,
+        }),
+      ])
+      .optional(),
     account,
     venue: text(64).optional(),
     instrument,
@@ -400,7 +444,11 @@ export const TRADING_OPS = {
     roles: UI,
     params: z.object({ cid, order: text(128), patch: amendPatch }).strict(),
   },
-  'order.cancel': { kind: 'request', roles: UI, params: z.object({ cid, order: text(128) }).strict() },
+  'order.cancel': {
+    kind: 'request',
+    roles: UI,
+    params: z.object({ cid, order: text(128), replacing: z.literal(true).optional() }).strict(),
+  },
   'order.cancelAll': {
     kind: 'request',
     roles: UI,
