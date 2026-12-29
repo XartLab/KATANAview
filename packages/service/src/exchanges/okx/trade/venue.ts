@@ -765,6 +765,55 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
     await check()
   }
 
+  /**
+   * 普通委托改单没有回话：不当成改好，也不重发，查它在 OKX 上的实际价格和数量写回台账，网关才放开这张单（#3563）。
+   * 请求可能晚到，还是旧值就隔一会儿再查两次；查不到就接着查，直到有结论。
+   */
+  async function settleAmend(orderId: string, patch: Parameters<Venue['amend']>[1], why: string): Promise<void> {
+    const order = lookup.order(orderId)
+    const account = order && lookup.account(order.accountId)
+    if (!order || !account || !live(order)) return
+    const key = lookup.clientId(orderId)
+    const checked = usable(account)
+    const meta = metaOf(order.instrument)
+    if (checked.ok && meta !== 'loading' && meta !== null) {
+      const qtyOf = (raw: OkxOrderRaw) =>
+        canon(dec(raw.sz).times(meta.product === 'spot' ? dec('1') : dec(String(meta.ctVal))))
+      const isOpen = (raw: OkxOrderRaw) => ['working', 'partial'].includes(STATE[raw.state] ?? 'canceled')
+      const unchanged = (raw: OkxOrderRaw) =>
+        isOpen(raw) &&
+        ((patch.price !== undefined && !dec(raw.px || '0').eq(patch.price)) ||
+          (patch.qty !== undefined && !dec(qtyOf(raw)).eq(patch.qty)))
+      const found = await lookAfter(
+        () => checked.session.rest.order({ instId: meta.instId, clOrdId: key }),
+        unchanged,
+        true,
+      )
+      const current = lookup.order(orderId)
+      if (!current || !live(current)) return
+      if (found.kind === 'ok' && found.data !== null) {
+        const raw = found.data
+        return emit({
+          amendRejected: orderId,
+          orders: [
+            {
+              ...realState(current, raw, meta),
+              ...(isOpen(raw) ? { qty: qtyOf(raw), ...(raw.px ? { price: canon(dec(raw.px)) } : {}) } : {}),
+              comment: `改单没有回话：${why}，已按 OKX 上的实际委托更新`,
+            },
+          ],
+        })
+      }
+    }
+    clearTimeout(checks.get(key))
+    const timer = setTimeout(() => {
+      checks.delete(key)
+      void settleAmend(orderId, patch, why)
+    }, VERIFY_SOON_MS)
+    timer.unref?.()
+    checks.set(key, timer)
+  }
+
   // 行情按交易所代码推送，网关认品种 ref。只给这个场所订过的品种转发。
   const instruments = new Map<string, string>()
   const priceListeners = new Set<Parameters<NonNullable<Venue['onPrice']>>[0]>()
@@ -952,16 +1001,11 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
         })
         .then((outcome) => {
           if (outcome.kind === 'ok') return
+          if (outcome.kind !== 'rejected') return settleAmend(order.id, patch, outcome.message)
           const current = lookup.order(order.id)
           if (!current || !live(current)) return
-          const comment =
-            outcome.kind === 'rejected'
-              ? `OKX 拒绝改单：${outcome.message}（${outcome.code}）`
-              : `改单没有回话：${outcome.message}，以 OKX 的实际委托为准`
-          emit({
-            ...(outcome.kind === 'rejected' ? { amendRejected: order.id } : {}),
-            orders: [{ ...algoState(current, 'live', now()), comment }],
-          })
+          const comment = `OKX 拒绝改单：${outcome.message}（${outcome.code}）`
+          emit({ amendRejected: order.id, orders: [{ ...algoState(current, 'live', now()), comment }] })
         })
       return { ok: true, pending: true }
     },
