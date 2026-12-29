@@ -152,8 +152,9 @@ const render = (state: EngineState) =>
     </I18nProvider>,
   )
 
+// 在线夹具表示刚收到一帧。用例共用的事件时间 NOW 可能已早于引擎的过期时间。
 const connected = (snapshot: EngineSnapshot = SNAPSHOT): EngineState => ({
-  view: { link: 'connected', url: 'ws://127.0.0.1:47710', snapshot, receivedAt: NOW, records: {} },
+  view: { link: 'connected', url: 'ws://127.0.0.1:47710', snapshot, receivedAt: Date.now(), records: {} },
   stop: { status: 'idle' },
 })
 

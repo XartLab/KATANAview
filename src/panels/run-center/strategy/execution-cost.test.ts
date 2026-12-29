@@ -5,6 +5,7 @@ import { expect, it } from 'vite-plus/test'
 import {
   costConclusion,
   costReport,
+  costTraceId,
   groupCosts,
   groupOrders,
   hourIn,
@@ -246,4 +247,14 @@ it('一笔滑点都算不出时，手续费照样成组，可以按场所、方�
   const groups = groupCosts(only.rows, ['venue', 'side'], hourIn('UTC'))
   expect(groups.map((g) => g.stats.fee).sort()).toEqual(['0.1', '0.5', '0'].sort())
   expect(groups.reduce((n, g) => n + g.stats.count, 0)).toBe(3)
+})
+
+it('同一批次的委托只在每笔成交都能对应到同一台账委托时提供追踪', () => {
+  const trace = (ledgerOrderId?: string) => {
+    const section = costReport([fill({ ledgerOrderId: 'O-A' }), fill({ ledgerOrderId })]).sections[0]
+    return costTraceId(groupOrders(section)[0])
+  }
+  expect(trace('O-A')).toBe('O-A')
+  expect(trace('O-B')).toBeNull()
+  expect(trace()).toBeNull()
 })
