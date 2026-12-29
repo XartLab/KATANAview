@@ -5,10 +5,11 @@ import type { ReactNode } from 'react'
 import { formatAxisPrice } from '@katanaview/chart'
 import { afterEach, describe, expect, it, vi, beforeAll } from 'vite-plus/test'
 import type { PanelContext } from '../../kit/types'
-import { ChartTradeBar } from './ChartTradeBar'
+import { ChartTradeBar, ChartTradeNote } from './ChartTradeBar'
 import { noteLastClose } from '../hud/last-close'
 import { useTradeScope } from './use-trade-scope'
 import { useAshareSellable } from '../../ledger-tables/ashare-sellable'
+import { clearNote, noteResult } from '../../kit/order/trade-note'
 import { useTopOfBook } from '../../kit/symbol/use-top-of-book'
 import { activateLocale, i18n } from '../../../i18n/i18n'
 
@@ -59,6 +60,15 @@ describe('图例下面的快捷买卖（照 TradingView 2026-12 版）', () => {
     const html = renderToStaticMarkup(<ChartTradeBar ctx={ctx} />)
     expect(html).not.toContain('is-sell')
     expect(html).toContain('is-buy')
+  })
+
+  it('买卖条没摆出来时，被拒的原因单独写出来；没有被拒就什么都不占', async () => {
+    const html = () => renderToStaticMarkup(<ChartTradeNote chart="c1" />)
+    expect(html()).toBe('')
+    await noteResult('c1', Promise.resolve({ ok: false, code: 'position', message: '没有可卖的' }))
+    expect(html()).toContain('role="status"')
+    expect(html()).toContain('没有可卖的')
+    clearNote('c1')
   })
 
   it('回放到第一笔成交前没有价：块里只写「卖」「买」，不放「—」占位', () => {

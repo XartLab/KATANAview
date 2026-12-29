@@ -113,6 +113,16 @@ export const fullCloseBlocked = (sellable: Sellable | null): string | null =>
   closeBlocked(sellable) ??
   (sellable?.t1 ? t`持仓里有今天买的，下一个交易日才能全平（A 股 T+1）；以前买的可以部分平仓` : null)
 
+/** 平仓框点确认时再查一次。部分平仓只拦一股都卖不了的（含目录里查不到），占用多少由网关预检判。 */
+export function closeConfirmBlocked(
+  host: Pick<PanelHost, 'ledger'>,
+  leg: { accountId: string; instrument: string },
+  partial: boolean,
+): string | null {
+  const sellable = ashareSellableNow(host, leg.accountId, leg.instrument)
+  return partial ? closeBlocked(sellable) : fullCloseBlocked(sellable)
+}
+
 const noFills = (): Trade[] => []
 const noOrders = (): Order[] => []
 

@@ -7,6 +7,7 @@ import { activateLocale } from '../../../i18n/i18n'
 import type { PanelHost } from '../../kit/host'
 import * as tradeNotes from '../../kit/order/trade-note'
 import type { PanelContext } from '../../kit/types'
+import { closeConfirmBlocked, noSellableNote } from '../../ledger-tables/ashare-sellable'
 import { requestPositionAction } from '../../ledger-tables/position-action'
 import { runPartial } from '../../ledger-tables/position-close'
 import { tradeLineEntries, tradeOrderEntries } from './trade-menu'
@@ -136,6 +137,15 @@ describe('平仓也是卖出', () => {
       expect(check).toHaveBeenCalledWith(expect.objectContaining({ side: 'sell', qty: '50', reduceOnly: true }))
       expect(place).toHaveBeenCalledTimes(ok ? 1 : 0)
     }
+  })
+
+  it('平仓框确认时目录里查不到了：全平、部分平仓都拦；占满时部分平仓交给网关', () => {
+    const { host, fillUp } = setup('')
+    const leg = { accountId: 'a1', instrument: STOCK }
+    fillUp()
+    expect(closeConfirmBlocked(host, leg, true)).toBeNull()
+    vi.spyOn(sources, 'knownInstrument').mockReturnValue(undefined as never)
+    for (const partial of [true, false]) expect(closeConfirmBlocked(host, leg, partial)).toBe(noSellableNote('unknown'))
   })
 
   it('隔夜的和今天买的都有：入口能点，打开平仓框选部分平仓，不直接全平', () => {

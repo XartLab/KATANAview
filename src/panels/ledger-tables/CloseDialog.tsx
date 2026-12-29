@@ -11,7 +11,7 @@ import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { TextInput } from '../../ui/TextInput'
 import { usePanelHost } from '../kit/host'
 import type { PanelDialogProps } from '../kit/types'
-import { ashareSellableNow, fullCloseBlocked } from './ashare-sellable'
+import { closeConfirmBlocked } from './ashare-sellable'
 import { FormMessage } from './FormMessage'
 import { instrumentCode, readAccounts, readSummaries } from './ledger-view'
 import { useInstrumentPlaces, useLedgerRead } from './use-ledger'
@@ -139,11 +139,7 @@ function CloseConfirm({
     if (blocked) return
     const error = beforeConfirm?.()
     if (error) return setMessage({ text: error, bad: true })
-    // 部分平仓由网关预检判（runPartial）
-    const locked =
-      single && !reverse && !partial
-        ? fullCloseBlocked(ashareSellableNow(host, single.leg.accountId, single.leg.instrument))
-        : null
+    const locked = single && !reverse ? closeConfirmBlocked(host, single.leg, partial) : null
     if (locked) return setMessage({ text: locked, bad: true })
     setBusy(true)
     try {
