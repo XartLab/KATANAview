@@ -778,7 +778,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
     if (!order || !account || !live(order)) return
     const key = lookup.clientId(orderId)
     const checked = usable(account)
-    const meta = metaOf(order.instrument)
+    const meta = metaOf(account, order.instrument)
     if (checked.ok && meta !== 'loading' && meta !== null) {
       const qtyOf = (raw: OkxOrderRaw) =>
         canon(dec(raw.sz).times(meta.product === 'spot' ? dec('1') : dec(String(meta.ctVal))))
