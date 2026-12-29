@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale, i18n } from '../../i18n/i18n'
 import { emptyConfig, resolveSettings, setSetting } from '../kit/config'
+import { detectImmediateExecution, immediateWarningText } from './immediate-exec'
 import { PricePicks } from './PricePicks'
 import { orderTicketSpec } from './spec'
 
@@ -63,5 +64,44 @@ describe('下单栏显示设置', () => {
     expect(valid).toContain('中间价')
     expect(valid).toContain('100.5')
     expect(valid).toContain('aria-pressed="true">对手价')
+  })
+})
+
+describe('下单前的穿价提示', () => {
+  it.each([
+    ['buy', '买入', '101', '100.5'],
+    ['sell', '卖出', '99.5', '99.5'],
+  ] as const)('%s 只做 Maker 时提示核价，切回普通限价单时恢复成交提示', (side, label, price, reference) => {
+    const warning = detectImmediateExecution({
+      side,
+      type: 'limit',
+      price,
+      stopPrice: '',
+      last: '100',
+      book: { bid: 99.5, ask: 100.5 },
+    })
+    expect(warning).not.toBeNull()
+    const format = (value: string) => Number(value).toFixed(2)
+    const crossing = `${label}限价 ${format(price)} 已穿价（参考 ${format(reference)}）`
+    expect(immediateWarningText(warning!, 'post_only', label, format)).toBe(
+      `${crossing}。只做 Maker 的订单不能主动成交，请核对价格。`,
+    )
+    for (const tif of ['GTC', 'IOC', 'FOK'] as const)
+      expect(immediateWarningText(warning!, tif, label, format)).toBe(`${crossing}，提交后将立即成交`)
+  })
+
+  it('从只做 Maker 切到条件单，触发提示仍按最新价显示', () => {
+    const warning = detectImmediateExecution({
+      side: 'sell',
+      type: 'stop_limit',
+      price: '100',
+      stopPrice: '100.5',
+      last: '100',
+      book: null,
+    })
+    expect(warning).not.toBeNull()
+    expect(immediateWarningText(warning!, 'post_only', '卖出', String)).toBe(
+      '卖出触发价 100.5 已满足触发条件（最新 100），提交后将立即触发',
+    )
   })
 })

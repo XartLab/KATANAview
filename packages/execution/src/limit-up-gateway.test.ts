@@ -44,6 +44,7 @@ async function setup() {
         sellable: '0',
       },
     }),
+    settled: () => null,
     sealed: (instrument, price) => (instrument !== STOCK ? null : price >= 11 ? 'up' : price <= 9 ? 'down' : null),
     limits: () => ({ up: 11, down: 9 }),
     auction: () => null,

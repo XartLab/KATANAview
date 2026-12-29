@@ -23,7 +23,7 @@ import { needsConfirm, notionalOf } from '../../kit/order/confirm-rule'
 import { useInstanceFocus } from '../../kit/order/instance-focus'
 import { instanceTradePlan } from './instance-trades'
 import { bookTag } from '../../kit/order/held-books'
-import { requestPositionAction, type PositionScope } from '../../kit/order/position-action'
+import { requestPositionAction, type PositionScope } from '../../ledger-tables/position-action'
 import { noteResult } from '../../kit/order/trade-note'
 import { useResolvedSymbol } from '../../kit/symbol/resolve-symbol'
 import { remainingQty, tradeStep } from './trade-inputs'
@@ -190,7 +190,14 @@ export function TradeOverlay({
     offset: Number.isFinite(offset) && offset > 0 ? offset : 0,
     clickable: true,
   }
-  const options = { reverseButton: settings.reverseButton !== false, qtyPlaces: places.qty, look }
+  // A 股股票不能卖空，持仓线上不摆反手钮
+  const reversible = (accountId: string | undefined) =>
+    accounts.find((item) => item.id === accountId)?.paper?.market !== 'ashare'
+  const options = {
+    reverseButton: settings.reverseButton !== false && reversible(scope?.accountId),
+    qtyPlaces: places.qty,
+    look,
+  }
   const idle = managed
     ? instanceTradePlan(instance, symbol, { showFills, labels, showPosition, qtyPlaces: places.qty, look })
     : accountPlan
@@ -232,7 +239,7 @@ export function TradeOverlay({
                 idle?.lines.some((line) => line.protection && line.draggable && line.leg === 'takeProfit') ?? false,
               hasStopLoss:
                 idle?.lines.some((line) => line.protection && line.draggable && line.leg === 'stopLoss') ?? false,
-              reverseButton: options.reverseButton,
+              reverseButton: options.reverseButton && reversible(row.accountId),
               qtyPlaces: places.qty,
               look,
               badge:

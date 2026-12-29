@@ -766,7 +766,7 @@
     gap: 2px;
     padding: 4px 12px;
   }
-  .is-desk .k-sentiment-score {
+  .is-desk .k-sentiment[data-emphasis] .k-sentiment-score {
     font: var(--text-title) var(--font-sans);
     font-weight: 700;
   }
@@ -809,4 +809,28 @@
 }
 .is-desk .is-masthead .k-sentiment-band {
   flex: none;
+}
+/* 盘中报头只有三行网格高，今昨表与温度并排。五行（含表头）平分可用高度，
+   行高在 micro 与 data 之间；再小的格子在温度件内滚动，不让报头裁掉数据。 */
+.is-desk .is-masthead:not(.is-max) .k-sentiment:has(> .k-sentiment-compare) {
+  display: grid;
+  border: 0;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  grid-template-rows: repeat(4, auto);
+  align-content: safe center;
+  column-gap: var(--space-3);
+  padding: 0 var(--space-2);
+  overflow: auto;
+}
+.is-desk .is-masthead:not(.is-max) .k-sentiment-compare {
+  grid-area: 1 / 2 / -1;
+  align-self: center;
+}
+.is-desk .is-masthead:not(.is-max) .k-sentiment-compare :is(th, td) {
+  height: auto;
+  line-height: clamp(12px, round(down, 20cqh, 1px), 16px);
+  white-space: nowrap;
+}
+.is-desk .is-masthead:not(.is-max) .k-sentiment-compare :is(th, td) + * {
+  padding-left: var(--space-2);
 }

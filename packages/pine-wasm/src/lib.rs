@@ -67,6 +67,9 @@ pub fn run_json(source: &str, ticker: &str, bars: &[f64], interval_ms: f64, tick
         ..SymbolInfo::default()
     };
     let mut session = Session::new(program, overrides, limits, Some(tick), symbol, None, None);
+    // 一根的时长用宿主给的。不给的话引擎拿相邻两根的开盘之差当时长，停盘缺口（午休、隔夜、周末、长假）后的第一根
+    // 会被当成一根几小时到几天的长柱：request.security 报「周期更细」或把没走完的高周期当成收盘了。
+    session.fixed_bar_seconds = (interval_ms > 0.0).then_some(interval_ms / 1000.0);
     if let Err(error) = session.load_history(&klines, false, None) {
         return match error {
             // 脚本运行时出错：带行列的诊断，宿主跟编译错误一样显示。
