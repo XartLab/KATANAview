@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**A-share data looks after itself.** A fresh install shows A-share charts, minutes and live quotes without setting anything up. When a data source stops answering, charts, quotes and five-level depth move to the next one within seconds and move back once it recovers; a source whose prices do not line up with what is already on the chart is never spliced in. A source you picked yourself in settings is still used exactly as chosen."
+time: 2026-12-30T02:00:00Z

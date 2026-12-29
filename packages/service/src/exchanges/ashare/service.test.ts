@@ -237,15 +237,18 @@ describe('K 线', () => {
     expect(begin).not.toBe('0')
   })
 
-  it('腾讯失败时用东方财富补；两家都失败时报两家的原因', async () => {
+  it('腾讯失败时用新浪、再用东方财富补；都失败时报各家的原因', async () => {
     const source = await connect()
     fake!.fail('tencent', 500)
     const bars = await source.feed!.getBars({ symbol: '600519.XSHG', interval: 'D', limit: 3, signal })
     expect(bars).toHaveLength(3)
+    expect(paths('/sina-kline')[0]).toContain('symbol=sh600519')
+    fake!.fail('sina-kline', 500)
+    expect(await source.feed!.getBars({ symbol: '600519.XSHG', interval: 'D', limit: 3, signal })).toEqual(bars)
     expect(paths('/eastmoney/')[0]).toContain('secid=1.600519')
     fake!.fail('eastmoney', 403)
     await expect(source.feed!.getBars({ symbol: '000001.XSHE', interval: 'D', limit: 3, signal })).rejects.toThrow(
-      /腾讯.*备源也没取到：东方财富行情（push2）：上游拒绝（403）/,
+      /腾讯.*备源也没取到：新浪 K 线.*；东方财富行情（push2）：上游拒绝（403）/,
     )
   })
 
@@ -273,6 +276,7 @@ describe('K 线', () => {
     stop()
     fake!.fail('tencent', 500)
     fake!.fail('eastmoney', 500)
+    fake!.fail('sina-kline', 500)
     const failed: [boolean, string | undefined][] = []
     const stopFailed = source.feed!.subscribeBars(
       { symbol: '000001.XSHE', interval: 'D' },
@@ -615,6 +619,7 @@ describe('东方财富按域名分请求口（#1801）', () => {
     // 北交所的日线走 push2 一族。
     const bars = () => source.feed!.getBars({ symbol: '920992.BJSE', interval: 'D', limit: 3, signal })
     fake!.fail('eastmoney', 502)
+    fake!.fail('sina-kline', 502)
     for (let i = 0; i < 3; i++) await expect(bars()).rejects.toThrow('东方财富行情（push2）：上游回了 502')
     await expect(bars()).rejects.toThrow('连续 3 次失败')
     const pool = await source.query!('cn.limitUp', {}, signal)

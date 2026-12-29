@@ -2445,6 +2445,16 @@ msgid "service.binance.depthRealign"
 msgstr "{reason}，正在重新取订单簿快照"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.down.never"
+msgstr "{reason}；会自动重试"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.down.since"
+msgstr "{reason}；数据停在 {time}，会自动重试"
+
+#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.margin.notPerpNoMargin"
 msgstr "{ref} 不是 U 本位永续合约，没有保证金"
@@ -2588,6 +2598,11 @@ msgstr "{source} 不提供{capability}"
 #: packages/service/src/exchanges/ashare/routing.ts
 msgid "service.ashare.route.undeclared"
 msgstr "{source} 不提供{capability}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.route.basis"
+msgstr "{source} 的价格口径跟图上已有的对不上（或没法核对），不换"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -7378,6 +7393,11 @@ msgstr "东京"
 
 #: src/analysis/news-source.ts
 msgid "东方财富"
+msgstr "东方财富"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/index.ts
+msgid "service.ashare.upstream.eastmoney"
 msgstr "东方财富"
 
 #: src/analysis/web-page.ts
@@ -27964,8 +27984,13 @@ msgstr "腾讯"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/index.ts
+msgid "service.ashare.upstream.quotes"
+msgstr "腾讯，备用新浪"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/index.ts
 msgid "service.ashare.upstream.bars"
-msgstr "腾讯，取不到时东方财富"
+msgstr "腾讯，备用新浪、东方财富"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/index.ts

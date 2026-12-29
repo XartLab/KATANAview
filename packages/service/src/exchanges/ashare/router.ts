@@ -4,9 +4,11 @@
 //   adjustFactors → 前、后复权用的因子（复权由这里统一按比例算，provider 只给不复权价与因子，所以日K 与复权因子可以来自不同的源）；depth5 → 盘口；
 //   financials → 数据集 cn.financials 的取表（#3021：数据集里只有它跟能力路由走，别的照旧由内置源取）。
 // 每项能力最近一次真取数的结果记在内存里（LastFetch），设置页每行写「最近一次 成 / 没成、几点」。
-// 选定的取不到就报原因（带 provider 给的原因码与说明），不换源；没声明这项能力的 provider 选不上（select 校验），库里留着旧选择而 provider 不在了 / 不提供了，
+// 没手动选过的能力是自动的（用户 2026-12-30 定）：默认源在前，取不到就换下一家，好了换回（规则在 failover.ts，订阅的换法在 failover-subscribe.ts）；
+//   换之前 K 线先核对口径，对不上不换。
+// 手动选定的取不到就报原因（带 provider 给的原因码与说明），不换源；没声明这项能力的 provider 选不上（select 校验），库里留着旧选择而 provider 不在了 / 不提供了，
 // 也是报原因。能力声明（info）随路由和 provider 的就绪状态变：声明不了的能力写原因，note 写「日K ← <源名>」（只列和默认不同的）。
-// 改了路由只管新开的取数：已经订着的 K 线、行情不会中途换源（重新打开图表生效）。
+// 改了选择只管新开的取数：已经订着的 K 线、行情不会因为改选择中途换源（重新打开图表生效）。
 // 请求时才查路由，不在 open 时定死：一个时钟上的数据源对象建一次，路由怎么变它都不用重建。
 
 import { CN_SNAPSHOT } from '@katanaview/market/wire/cn/market'
@@ -15,13 +17,17 @@ import { withAdjustment } from '@katanaview/market/adjust'
 import { CN_FINANCIALS } from '@katanaview/market/wire/cn/financials'
 import { textOf, type Message, type Text } from '@katanaview/market/wire/message'
 import { WireError, type Capability, type Reason, type SourceInfo } from '@katanaview/market/wire/protocol'
-import { type ServedFeed, type ServedSource } from '@katanaview/market/wire/source'
+import { type ServedFeed, type ServedSource, type ServedStatusListener } from '@katanaview/market/wire/source'
 import type { DailyArchive, ResearchSource } from '../../research/market-data.ts'
 import type { ServiceClock } from '@katanaview/market/wire/clock'
 import type { SourceAdapter } from '../../sources.ts'
 import { NATIVE_INTERVALS } from './periods.ts'
 import { createAshareProbe, type AshareProbe } from './probe.ts'
+import type { Bar } from '@katanaview/market/datafeed'
+import { createBasisLedger, createHealthBook, PATIENCE_MS } from './failover.ts'
+import { subscribeWithFailover, type Sink } from './failover-subscribe.ts'
 import {
+  autoOrder,
   capabilityOfInterval,
   CAPABILITY_LABELS,
   DAILY_INTERVALS,
@@ -33,7 +39,9 @@ import {
   type AshareProvider,
   type AshareProviderSet,
   type AshareProviderSource,
+  type AutoState,
   type LastFetch,
+  type Resolved,
   type RouteRow,
   type RoutingStore,
   type RoutingChoices,
@@ -102,6 +110,9 @@ const wallClock: ServiceClock = {
   },
 }
 
+/** 换源前核对口径最多等多久：同一次分批请求的耐心（failover.ts 的 PATIENCE_MS）的两倍，要取两段。 */
+const ADMIT_MS = 2 * PATIENCE_MS
+
 /** 一条路由的原因拼成能力声明的错误：原因码与说明原样给前端。 */
 /** 订阅报断开却没带原因时记的话。 */
 const PUSH_LOST: Message = /*i18n*/ { id: 'service.ashare.pushLost', message: '推送断开' }
@@ -120,6 +131,29 @@ const failureText = (error: unknown): Text =>
       ? error.message
       : String(error)
 
+/** 全断了的一句话：原因，加上数据停在什么时候（北京时间）；一次都没取到过的只写会再试。 */
+function stoppedAt(reason: Text, at: number | null): Message {
+  if (at === null)
+    return /*i18n*/ { id: 'service.ashare.down.never', message: '{reason}；会自动重试', values: { reason } }
+  return /*i18n*/ {
+    id: 'service.ashare.down.since',
+    message: '{reason}；数据停在 {time}，会自动重试',
+    values: { reason, time: new Date(at + 8 * 3_600_000).toISOString().slice(5, 19).replace('T', ' ') },
+  }
+}
+
+/** 换过来的这家跟图上已有的口径对不上：这次不用它，但它没坏。 */
+class BasisMismatch extends WireError {
+  constructor(source: Text) {
+    const text: Message = /*i18n*/ {
+      id: 'service.ashare.route.basis',
+      message: '{source} 的价格口径跟图上已有的对不上（或没法核对），不换',
+      values: { source },
+    }
+    super('source_error', textOf(text), { code: 'error', text })
+  }
+}
+
 function withRoutes(head: Text, tail: Text): Message {
   return /*i18n*/ { id: 'service.ashare.note.join', message: '{head}；{tail}', values: { head, tail } }
 }
@@ -131,8 +165,38 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
   const { base, builtin, store } = options
   const extra: AshareProviderSet = options.providers ?? { list: () => [], watch: () => () => {} }
   const providers = (): readonly AshareProvider[] => [builtin, ...extra.list()]
-  const resolve = (capability: AshareCapabilityId) =>
-    resolveRoute(providers(), { ...options.defaults, ...store.choices() }, capability)
+  // 停用多久是对上游说的，用真实时间，不用回放的时钟。
+  const wall = options.clock ?? wallClock
+  /** 每项能力 × 每家的健康：一家的行情坏了，不连累它的目录。 */
+  const book = createHealthBook((key, until) =>
+    options.log?.(`A 股数据源：${key} 停用到 ${new Date(until).toISOString()}，自动换别家`),
+  )
+  const healthKey = (capability: AshareCapabilityId, id: string) => `${capability}@${id}`
+  const manual = (capability: AshareCapabilityId) => store.choices()[capability] !== undefined
+  /** 自动时能用的几家，按顺序；手动选定的是空的（不换）。 */
+  const orderOf = (capability: AshareCapabilityId): AshareProvider[] =>
+    manual(capability) ? [] : autoOrder(providers(), options.defaults ?? {}, capability)
+  function resolve(capability: AshareCapabilityId): Resolved {
+    const order = orderOf(capability)
+    if (order.length === 0) return resolveRoute(providers(), { ...options.defaults, ...store.choices() }, capability)
+    const keys = order.map((item) => healthKey(capability, item.id))
+    const provider = order[keys.indexOf(book.choose(keys, wall.now()).source!)]!
+    return { ok: true, provider, effective: provider.id }
+  }
+  /** 自动选用的现状（界面写状态用）；手动选定的没有。 */
+  function autoOf(capability: AshareCapabilityId): AutoState | undefined {
+    const order = orderOf(capability)
+    if (order.length === 0) return undefined
+    const keys = order.map((item) => healthKey(capability, item.id))
+    const outer = book.choose(keys, wall.now())
+    const provider = order[keys.indexOf(outer.source!)]!
+    const inner = provider.using?.(capability) ?? null
+    const last = book.of(outer.source!).lastOkAt
+    // 只有内置这一家、或它正排第一在用：写它里面几家上游的情形。外层只记得「上次断过」，没人再问时会一直停在全断。
+    if (inner && (outer.why === 'preferred' || order.length === 1))
+      return { using: inner.name, why: inner.choice.why, retryAt: inner.choice.retryAt, lastOkAt: last }
+    return { using: provider.name, why: outer.why, retryAt: outer.retryAt, lastOkAt: last }
+  }
 
   // 每项能力最近一次真取数（设置页「最近一次」）：只在内存里，服务重启从空开始。
   const fetched = new Map<AshareCapabilityId, LastFetch>()
@@ -170,25 +234,61 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
       },
     }
   }
-  /** 一次请求式的取数：成了记成，抛错记原因再原样抛出去。 */
-  async function tracked<T>(capability: AshareCapabilityId, clock: ServiceClock, run: () => Promise<T>): Promise<T> {
+  /**
+   * 一次请求式的取数：成了记成，抛错记原因再原样抛出去。自动时一家没取到就问下一家，都没取到抛第一家的原因；
+   * 请求本身被拒（参数不对）、调用方取消了的不换。手动选定的只问它一家。
+   */
+  async function tracked<T>(
+    capability: AshareCapabilityId,
+    clock: ServiceClock,
+    run: (provider: AshareProvider) => Promise<T>,
+    signal?: AbortSignal,
+    /** 这一家给不给得了这次要的（周期）：给不了的不问，也不算它没取到。 */
+    serves: (provider: AshareProvider) => boolean = () => true,
+  ): Promise<T> {
     const at = clock.now()
-    const source = resolve(capability).effective
-    try {
-      const value = await run()
-      record(capability, source, at)
-      return value
-    } catch (error) {
-      if (!rejected(error)) record(capability, source, at, error)
-      throw error
+    const order = orderOf(capability).filter(serves)
+    if (order.length === 0) {
+      const resolved = resolve(capability)
+      try {
+        if (!resolved.ok) throw failure(resolved.reason)
+        const value = await run(resolved.provider)
+        record(capability, resolved.effective, at)
+        return value
+      } catch (error) {
+        if (!rejected(error)) record(capability, resolved.effective, at, error)
+        throw error
+      }
     }
+    const byKey = new Map(order.map((item) => [healthKey(capability, item.id), item]))
+    let first: { error: unknown; source: string } | null = null
+    for (const key of book.plan([...byKey.keys()], wall.now())) {
+      const provider = byKey.get(key)!
+      try {
+        const value = await run(provider)
+        book.ok(key, wall.now())
+        record(capability, provider.id, at)
+        return value
+      } catch (error) {
+        if (rejected(error) || signal?.aborted) throw error
+        if (!(error instanceof BasisMismatch)) book.fail(key, wall.now())
+        first ??= { error, source: provider.id }
+      }
+    }
+    record(capability, first!.source, at, first!.error)
+    throw first!.error
   }
+
+  const gives = (provider: AshareProvider, interval: string) => provider.intervals?.includes(interval) ?? true
+  /** 每张图最近给出去的几根、哪家给的：换一家来接之前拿它核对口径。 */
+  const shown = createBasisLedger<Bar>()
 
   function intervalsOf(capability: 'bars.daily' | 'bars.minute'): string[] {
     const resolved = resolve(capability)
     if (!resolved.ok) return []
     const all = capability === 'bars.daily' ? DAILY_INTERVALS : MINUTE_INTERVALS
     const given = resolved.provider.intervals
+    if (orderOf(capability).some((item) => !item.intervals)) return [...all]
     return given ? all.filter((interval) => given.includes(interval)) : [...all]
   }
 
@@ -222,7 +322,7 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
         ),
       }
     }
-    const routed = routingMatrix(providers(), store.choices(), options.defaults)
+    const routed = routingMatrix(providers(), store.choices(), options.defaults, resolve)
       .filter((row) => row.effective !== DEFAULT_ROUTE)
       .map((row): Message => {
         return /*i18n*/ {
@@ -242,9 +342,10 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
 
   const routing: AshareRouting = {
     matrix: () =>
-      routingMatrix(providers(), store.choices(), options.defaults).map((row) => {
+      routingMatrix(providers(), store.choices(), options.defaults, resolve).map((row) => {
         const last = fetched.get(row.id)
-        return last ? { ...row, lastFetch: last } : row
+        const auto = autoOf(row.id)
+        return { ...row, ...(last ? { lastFetch: last } : {}), ...(auto ? { auto } : {}) }
       }),
     async select(capability, source) {
       // 恢复默认永远选得上，哪怕内置没有这项能力（五档）：那一行回到「内置，没有这项数据」。
@@ -319,17 +420,92 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
     open(clock): ResearchSource {
       // 同一个（provider，时钟）只造一份取数方法；按 provider 对象记，按配置接的那组换掉一个源时旧的跟着作废。
       const opened = new WeakMap<AshareProvider, AshareProviderSource>()
+      const openOf = (provider: AshareProvider): AshareProviderSource => {
+        let source = opened.get(provider)
+        if (!source) opened.set(provider, (source = provider.open(clock)))
+        return source
+      }
       const route = (capability: AshareCapabilityId): AshareProviderSource => {
         const resolved = resolve(capability)
         if (!resolved.ok) throw failure(resolved.reason)
-        let source = opened.get(resolved.provider)
-        if (!source) opened.set(resolved.provider, (source = resolved.provider.open(clock)))
-        return source
+        return openOf(resolved.provider)
       }
-      const fallback = (): AshareProviderSource => {
-        let source = opened.get(builtin)
-        if (!source) opened.set(builtin, (source = builtin.open(clock)))
-        return source
+      /**
+       * 一个订阅：自动时断了换下一家、好了换回（failover-subscribe.ts）；手动选定的只订它一家，断了就报断开。
+       * attach 在一家上订，把数据与状态交给 sink；recorded 为假的不记「最近一次取数」（盯价的跟界面那份重复）。
+       */
+      const subscribed = (
+        capability: AshareCapabilityId,
+        attach: (provider: AshareProvider, sink: Sink) => () => void,
+        onStatus: ServedStatusListener | undefined,
+        extra: {
+          serves?: (provider: AshareProvider) => boolean
+          admit?: (source: AshareProvider) => Promise<boolean>
+        } = {},
+        recorded = true,
+      ): (() => void) => {
+        const open = (provider: AshareProvider, sink: Sink) => {
+          const fetch = recorded ? subscriptionFetch(capability, provider.id, clock) : null
+          return attach(provider, {
+            data(deliver) {
+              fetch?.data()
+              sink.data(deliver)
+            },
+            status(live, message) {
+              fetch?.status(live, message)
+              sink.status(live, message)
+            },
+          })
+        }
+        const byKey = () =>
+          new Map(
+            orderOf(capability)
+              .filter((item) => extra.serves?.(item) ?? true)
+              .map((item) => [healthKey(capability, item.id), item]),
+          )
+        try {
+          if (byKey().size === 0) {
+            const resolved = resolve(capability)
+            if (!resolved.ok) throw failure(resolved.reason)
+            return open(resolved.provider, {
+              data: (deliver) => deliver(),
+              status: (live, message) => onStatus?.(live, message),
+            })
+          }
+          const { admit } = extra
+          // 全断时面板留着最后的数据：原因后面写明它停在什么时候，不让人当成最新的。
+          let seenAt: number | null = null
+          return subscribeWithFailover({
+            order: () => [...byKey().keys()],
+            book,
+            clock: wall,
+            open: (key, sink) => {
+              const provider = byKey().get(key)
+              if (!provider) throw unsupported(capability)
+              return open(provider, {
+                data: (deliver) =>
+                  sink.data(() => {
+                    seenAt = clock.now()
+                    deliver()
+                  }),
+                status: sink.status,
+              })
+            },
+            ...(admit
+              ? {
+                  admit: async (key: string) => {
+                    const provider = byKey().get(key)
+                    return provider ? admit(provider) : false
+                  },
+                }
+              : {}),
+            onStatus: (live, message) =>
+              onStatus?.(live, live || message === undefined ? message : stoppedAt(message, seenAt)),
+          })
+        } catch (error) {
+          if (recorded) record(capability, resolve(capability).effective, clock.now(), error)
+          throw error
+        }
       }
       const unsupported = (capability: AshareCapabilityId) =>
         new WireError('unsupported', `选定的数据源没有${textOf(CAPABILITY_LABELS[capability])}`)
@@ -337,76 +513,100 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
       const served = (interval: string): 'bars.daily' | 'bars.minute' => {
         const capability = capabilityOfInterval(interval)
         if (!capability) throw new WireError('unsupported', `A 股不提供这个周期：${interval}`)
+        // 自动时只要有一家给这个周期就行，取数时跳过不给的。
+        if (orderOf(capability).some((item) => gives(item, interval))) return capability
         const resolved = resolve(capability)
         const given = resolved.ok ? resolved.provider.intervals : undefined
         if (resolved.ok && given && !given.includes(interval))
           throw new WireError('unsupported', `${textOf(resolved.provider.name)} 没有 ${interval} 这个周期`)
         return capability
       }
-      const feedOf = (capability: AshareCapabilityId): ServedFeed => {
-        const { feed } = route(capability)
+      const feedOf = (provider: AshareProvider, capability: AshareCapabilityId): ServedFeed => {
+        const { feed } = openOf(provider)
         if (!feed) throw unsupported(capability)
         return feed
       }
+      const chartOf = (request: { symbol: string; interval: string }) => `${request.symbol}|${request.interval}`
       const raw: ServedFeed = {
         getBars: async (request) => {
           const capability = served(request.interval)
-          return tracked(capability, clock, async () => feedOf(capability).getBars(request))
+          return tracked(
+            capability,
+            clock,
+            async (provider) => {
+              if (!gives(provider, request.interval)) throw unsupported(capability)
+              const from = feedOf(provider, capability)
+              const bars = await from.getBars(request)
+              const basis = await shown.admits(chartOf(request), provider.id, bars, (range) =>
+                from.getBars({ ...request, ...range }),
+              )
+              // 手动选定的照选的来：换源是用户自己决定的，不核对。
+              if (basis !== 'same' && !manual(capability)) throw new BasisMismatch(provider.name)
+              shown.keep(chartOf(request), provider.id, bars)
+              return bars
+            },
+            request.signal,
+            (provider) => gives(provider, request.interval),
+          )
         },
         subscribeBars: (request, onBar, onStatus, onReset) => {
           const capability = served(request.interval)
-          const fetch = subscriptionFetch(capability, resolve(capability).effective, clock)
-          return feedOf(capability).subscribeBars(
-            request,
-            (bar) => {
-              fetch.data()
-              onBar(bar)
+          return subscribed(
+            capability,
+            (provider, sink) =>
+              feedOf(provider, capability).subscribeBars(
+                request,
+                (bar) => sink.data(() => onBar(bar)),
+                (live, message) => sink.status(live, message),
+                onReset,
+              ),
+            onStatus,
+            {
+              serves: (provider) => gives(provider, request.interval),
+              admit: async (provider) => {
+                const from = feedOf(provider, capability)
+                const ask = (range: object) =>
+                  from.getBars({ ...request, limit: 10, signal: AbortSignal.timeout(ADMIT_MS), ...range })
+                return (await shown.admits(chartOf(request), provider.id, await ask({}), ask)) === 'same'
+              },
             },
-            (live, message) => {
-              fetch.status(live, message)
-              onStatus?.(live, message)
-            },
-            onReset,
           )
         },
-        subscribeDepth: (request, onDepth, onStatus) => {
-          const via = resolve('depth5').effective
-          const fetch = subscriptionFetch('depth5', via, clock)
-          try {
-            const source = route('depth5')
-            const subscribe = source.subscribeDepth ?? source.feed?.subscribeDepth
-            if (!subscribe) throw unsupported('depth5')
-            return subscribe(
-              request,
-              (update) => {
-                fetch.data()
-                onDepth(update)
-              },
-              (live, message) => {
-                fetch.status(live, message)
-                onStatus?.(live, message)
-              },
-            )
-          } catch (error) {
-            record('depth5', via, clock.now(), error)
-            throw error
-          }
-        },
+        subscribeDepth: (request, onDepth, onStatus) =>
+          subscribed(
+            'depth5',
+            (provider, sink) => {
+              const source = openOf(provider)
+              const subscribe = source.subscribeDepth ?? source.feed?.subscribeDepth
+              if (!subscribe) throw unsupported('depth5')
+              return subscribe(
+                request,
+                (update) => sink.data(() => onDepth(update)),
+                (live, message) => sink.status(live, message),
+              )
+            },
+            onStatus,
+          ),
       }
       const feed = withAdjustment(raw, {
         factors: (symbol, signal) =>
-          tracked('adjustFactors', clock, async () => {
-            const { factors } = route('adjustFactors')
-            if (!factors) throw unsupported('adjustFactors')
-            return factors(symbol, signal)
-          }),
+          tracked(
+            'adjustFactors',
+            clock,
+            async (provider) => {
+              const { factors } = openOf(provider)
+              if (!factors) throw unsupported('adjustFactors')
+              return factors(symbol, signal)
+            },
+            signal,
+          ),
       })
       const venues: readonly string[] = ASHARE_VENUES
       return {
         feed,
         directory: () =>
-          tracked('directory', clock, async () => {
-            const { directory } = route('directory')
+          tracked('directory', clock, async (provider) => {
+            const { directory } = openOf(provider)
             if (!directory) throw unsupported('directory')
             const found = await directory()
             // 组合层只供 A 股：目录里别的交易所的品种（模拟行情的虚拟品种）不进来。
@@ -415,36 +615,37 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
               quotes: found.quotes,
             }
           }),
-        subscribeQuotes: (refs, onQuotes, onStatus) => {
-          let subscribe: NonNullable<AshareProviderSource['subscribeQuotes']>
-          const via = resolve('quotes').effective
-          try {
-            const routed = route('quotes').subscribeQuotes
-            if (!routed) throw unsupported('quotes')
-            subscribe = routed
-          } catch (error) {
-            record('quotes', via, clock.now(), error)
-            throw error
-          }
-          const fetch = subscriptionFetch('quotes', via, clock)
-          return subscribe(
-            refs,
-            (quotes) => {
-              fetch.data()
-              onQuotes(quotes)
+        subscribeQuotes: (refs, onQuotes, onStatus) =>
+          subscribed(
+            'quotes',
+            (provider, sink) => {
+              const { subscribeQuotes } = openOf(provider)
+              if (!subscribeQuotes) throw unsupported('quotes')
+              return subscribeQuotes(
+                refs,
+                (quotes) => sink.data(() => onQuotes(quotes)),
+                (live, message) => sink.status(live, message),
+              )
             },
-            (live, message) => {
-              fetch.status(live, message)
-              onStatus?.(live, message)
+            onStatus,
+          ),
+        watchQuotes: (refs, onQuotes, onStatus) =>
+          subscribed(
+            'quotes',
+            (provider, sink) => {
+              const source = openOf(provider)
+              const subscribe = source.watchQuotes ?? source.subscribeQuotes
+              if (!subscribe) throw unsupported('quotes')
+              return subscribe(
+                refs,
+                (quotes) => sink.data(() => onQuotes(quotes)),
+                (live, message) => sink.status(live, message),
+              )
             },
-          )
-        },
-        watchQuotes: (refs, onQuotes, onStatus) => {
-          const source = route('quotes')
-          const subscribe = source.watchQuotes ?? source.subscribeQuotes
-          if (!subscribe) throw unsupported('quotes')
-          return subscribe(refs, onQuotes, onStatus)
-        },
+            onStatus,
+            {},
+            false,
+          ),
         factors: async (symbol, signal) => {
           const { factors } = route('adjustFactors')
           if (!factors) throw unsupported('adjustFactors')
@@ -452,7 +653,7 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
         },
         orderQuotes: (refs, onQuotes, onStatus) => {
           const resolved = resolve('quotes')
-          const source = resolved.ok && resolved.provider.exchangeTimed ? route('quotes') : fallback()
+          const source = resolved.ok && resolved.provider.exchangeTimed ? openOf(resolved.provider) : openOf(builtin)
           const subscribe = source.orderQuotes ?? source.subscribeQuotes
           if (!subscribe) throw unsupported('quotes')
           return subscribe(refs, onQuotes, onStatus)
@@ -462,15 +663,27 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
             const resolved = resolve('quotes')
             if (!resolved.ok && resolved.provider?.snapshot) throw failure(resolved.reason)
             const snapshot = resolved.provider?.snapshot
-            if (snapshot) return snapshotQuery(params, () => snapshot.load(signal))
+            if (snapshot)
+              try {
+                return await snapshotQuery(params, () => snapshot.load(signal))
+              } catch (error) {
+                if (manual('quotes') || signal.aborted || rejected(error)) throw error
+                // 自动时换内置的全市场快照接着给。
+                options.log?.('A 股全市场快照：这家没取到，换内置的', error)
+              }
           }
           // 财务报表（#3021）按 financials 的路由取：选定的取不到报原因，不换回内置的；别的数据集照旧给内置的。
           if (dataset !== CN_FINANCIALS.id) return options.query(dataset, params, signal)
-          return tracked('financials', clock, async () => {
-            const { financials } = route('financials')
-            if (!financials) throw unsupported('financials')
-            return financials(params, signal)
-          })
+          return tracked(
+            'financials',
+            clock,
+            async (provider) => {
+              const { financials } = openOf(provider)
+              if (!financials) throw unsupported('financials')
+              return financials(params, signal)
+            },
+            signal,
+          )
         },
         dailyArchive: options.dailyArchive,
       }
