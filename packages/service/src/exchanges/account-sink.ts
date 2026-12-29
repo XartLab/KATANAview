@@ -1,13 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 账户管理器和台账之间的口子，各家交易所共用：管理器把「交易所现在说了什么」交进来，网关写台账。
-import type {
-  ExchangeIdentity,
-  FillAudit,
-  ReportedFill,
-  ReportedOrder,
-  VenueIncrement,
-  VenueSnapshot,
-} from '@katanaview/execution'
+import type { ExchangeIdentity, VenueIncrement, VenueSnapshot } from '@katanaview/execution'
 import type { DirectExchange } from '@katanaview/ledger'
 import type { ExchangeDirect } from './direct.ts'
 

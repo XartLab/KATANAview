@@ -44,8 +44,8 @@ export type AccountRecord = {
   uid?: string
 }
 
-/** 一轮成交：读到的，加上这一家接口最早给到哪一刻、调的哪个接口。 */
-export type FillsRead = FillRound & { edge: number; endpoint: string }
+/** 一轮成交：读到的，加上这次从哪一刻读起、这一家接口最早给到哪一刻、调的哪个接口。 */
+export type FillsRead = FillRound & { from: number; edge: number; endpoint: string }
 
 export type AccountRead = Pick<AccountState, 'equityUsd' | 'balances' | 'positions' | 'orders'> & {
   /** 断开期间自己结束了的条件单（触发了的走 orders）。 */
@@ -78,7 +78,7 @@ export type AccountDriver<Push, Trade> = {
    * 余额、持仓、委托。委托除了现在挂着的，还要有 known.live 这些品种上断开期间结束了的：台账不会因为快照里少了一张就把它收掉。
    */
   read(config: AccountConfig, known: KnownInstruments): Promise<AccountRead>
-  /** since 是上次核全的那一刻，没核全过是 null；heard 是推送里见过、还没入账的（<品种>:<成交号>）。 */
+  /** since 是上次核全的那一刻，第一次是 null，连过但没核全过是 0（能读多早读多早）；heard 是推送里见过、还没入账的（<品种>:<成交号>）。 */
   fills(input: {
     since: number | null
     state: AccountState
@@ -387,7 +387,7 @@ export function createAccountManager<Push, Trade>(options: AccountManagerOptions
       const events = driver.apply(state, push)
       const { config } = state
       if (config)
-        for (const event of [...events]) {
+        for (const event of events) {
           if (event.type === 'fills' && !isHedge(config))
             for (const fill of event.fills) if (fill.ref) heard.add(`${fill.ref}:${fill.tradeId}`)
           if (event.type !== 'orders') continue
@@ -423,8 +423,8 @@ export function createAccountManager<Push, Trade>(options: AccountManagerOptions
       reported = { identity, hedge: isHedge(state.config) }
       const data: VenueSnapshot = snapshotOf(state, BASE_UNITS, now(), round, [...heard])
       if (round !== 'unread' && data.audit) {
-        const { edge, endpoint, stop: how } = round
-        data.audit = { ...data.audit, edge, endpoint, ...(how === 'end' ? { from: edge } : {}) }
+        const { from, edge, endpoint, stop: how } = round
+        data.audit = { ...data.audit, edge, endpoint, ...(how === 'end' ? { from } : {}) }
       }
       sink.snapshot(identity, data)
     }
@@ -534,7 +534,12 @@ export function createAccountManager<Push, Trade>(options: AccountManagerOptions
             await begin(identity, false)
             const booked = await sink.fillsState(identity)
             const known = booked?.instruments ?? NONE
-            const round = await driver.fills({ since: booked?.checkedTo ?? null, state, heard: [...heard], known })
+            const round = await driver.fills({
+              since: booked?.checkedTo ?? (booked?.baselined ? 0 : null),
+              state,
+              heard: [...heard],
+              known,
+            })
             // 仓位要跟成交是同一刻的：先前那份来比会说对不上
             const shown = state
             const read = await driver.read(config, known)

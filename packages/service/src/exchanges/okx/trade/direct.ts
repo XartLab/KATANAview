@@ -20,7 +20,7 @@ import type { MetaByRef } from '../account/ledger-sink.ts'
 import { OkxApiError, PENDING_PAGE, type OkxPrivateRest } from '../account/rest.ts'
 import type { OkxOrderRaw, OkxPendingAlgoRaw, OkxPositionRaw } from '../account/types.ts'
 import { baseAmount } from '../mapping.ts'
-import type { OkxAck, OkxTradeRest } from './rest.ts'
+import type { OkxTradeRest } from './rest.ts'
 
 /** 读交易所：一步最多试这么久，中间一次没回话或出错就重来。 */
 const READ_MS = 5_000

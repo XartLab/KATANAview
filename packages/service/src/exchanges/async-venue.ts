@@ -54,20 +54,29 @@ export type PlaceOrder = OrderKey &
 
 /** 查回来的一张单；triggered 是条件单已经触发，结果看它触发出来的那张。 */
 export type FoundOrder = {
-  exchangeId: string
+  /** 条件单还没触发时没有普通委托号，是 null。 */
+  exchangeId: string | null
   state: 'working' | 'partial' | 'filled' | 'canceled' | 'rejected' | 'triggered'
   filledQty: string
   avgPrice: string | null
   updatedAt: number
 }
 
+export type AmendOutcome =
+  /** 换了新单的带上新的委托号；note 是成了但要告诉人的话。 */
+  | { kind: 'ok'; data: { exchangeId?: string }; note?: string }
+  | Exclude<TradeOutcome<unknown>, { kind: 'ok' }>
+  /** 旧的撤了，新的没挂上：这张单没了。 */
+  | { kind: 'lost'; message: string }
+
 /** 各家写的下单口子；不抛错，没有回话是 unknown。只有这个场所和急停直连调它。 */
 export type TradePort = {
   place(order: PlaceOrder): Promise<TradeOutcome<{ exchangeId: string }>>
+  /** 不能原地改的由各家自己换一张新的，对外还是这一张。 */
   amend(
-    key: OrderKey & { side: Order['side'] },
+    order: PlaceOrder & { filledQty: string },
     next: { qty: string; price: string | null; stopPrice: string | null },
-  ): Promise<TradeOutcome<unknown>>
+  ): Promise<AmendOutcome>
   cancel(key: OrderKey): Promise<TradeOutcome<unknown>>
   /** 没有这张单是 data: null。 */
   find(key: OrderKey): Promise<TradeOutcome<FoundOrder | null>>
@@ -91,8 +100,6 @@ export type AsyncVenueOptions = {
   /** 算市价单风险用的价：合约是标记价，现货是最新价。 */
   mark?: MarkSource
   quote?: (instrument: string) => VenueQuote | null
-  /** 这一种单能不能原地改；不能的由网关撤掉重下。 */
-  canAmend: (order: Pick<Order, 'instrument' | 'type'>) => boolean
   tifs: NonNullable<Venue['tifs']>
   triggerPxTypes: NonNullable<Venue['triggerPxTypes']>
   now?: () => number
@@ -111,6 +118,7 @@ const no = (code: RejectCode, message: Message): { ok: false; code: RejectCode; 
 })
 const isStop = (order: Pick<Order, 'type'>) => order.type === 'stop' || order.type === 'stop_limit'
 const isOpen = (found: FoundOrder) => found.state === 'working' || found.state === 'partial'
+const isEnded = (order: Pick<Order, 'state'>) => ['filled', 'canceled', 'rejected'].includes(order.state)
 const whyOf = (outcome: Exclude<TradeOutcome<unknown>, { kind: 'ok' }>) =>
   outcome.kind === 'rejected' ? `${outcome.code} ${outcome.message}` : `没有回话：${outcome.message}`
 
@@ -233,7 +241,7 @@ export function createAsyncVenue(options: AsyncVenueOptions): Venue {
       filledQty: data.filledQty,
       avgPrice: data.avgPrice,
       endedAt: isOpen(data) ? null : data.updatedAt,
-      exchangeOrderId: data.exchangeId,
+      ...(data.exchangeId === null ? {} : { exchangeOrderId: data.exchangeId }),
     }
   }
 
@@ -343,17 +351,46 @@ export function createAsyncVenue(options: AsyncVenueOptions): Venue {
   }
 
   async function amend(order: Order, trade: TradePort, patch: { qty?: string; price?: string; stopPrice?: string }) {
+    const next = {
+      qty: patch.qty ?? order.qty,
+      price: patch.price ?? order.price,
+      stopPrice: patch.stopPrice ?? order.stopPrice,
+    }
     const outcome = await trade.amend(
-      { ...keyOf(order), side: order.side },
       {
-        qty: patch.qty ?? order.qty,
-        price: patch.price ?? order.price,
-        stopPrice: patch.stopPrice ?? order.stopPrice,
+        ...order,
+        ...keyOf(order),
+        tif: options.tifs.find((tif) => tif === order.tif),
+        triggerPxType: order.triggerPxType ?? undefined,
       },
+      next,
     )
-    if (outcome.kind === 'ok') return
     const booked = lookup.order(order.id)
     if (!booked) return
+    if (outcome.kind === 'ok') {
+      if (isEnded(booked)) return
+      // 条件单、换出来的新单不一定有推送，改成了什么由这里写
+      return emit({
+        orders: [
+          same(booked, {
+            qty: next.qty,
+            ...(next.price === null ? {} : { price: next.price }),
+            ...(next.stopPrice === null ? {} : { stopPrice: next.stopPrice }),
+            ...(outcome.data.exchangeId ? { exchangeOrderId: outcome.data.exchangeId } : {}),
+            ...(outcome.note ? { comment: outcome.note } : {}),
+          }),
+        ],
+      })
+    }
+    if (outcome.kind === 'lost') {
+      const why = `改单时旧单已撤，新单没挂上，这张单没有了：${outcome.message}`
+      log(`${order.id} ${why}`)
+      return emit({
+        amendRejected: order.id,
+        orders: isEnded(booked) ? [] : [same(booked, { state: 'canceled', endedAt: now(), comment: why })],
+        cancelFailed: [{ orderId: order.id, why }],
+      })
+    }
     const rejected = outcome.kind === 'rejected'
     emit({
       ...(rejected ? { amendRejected: order.id } : {}),
@@ -442,15 +479,6 @@ export function createAsyncVenue(options: AsyncVenueOptions): Venue {
       if (!order || !account) return no('unknown', noOrder)
       const checked = usable(account)
       if (!checked.ok) return checked
-      if (!options.canAmend(order))
-        return no(
-          'invalid',
-          /*i18n*/ {
-            id: 'service.exchange.trade.noAmend',
-            message: '{exchange}不能直接改这张单：撤掉重下',
-            values: { exchange: label },
-          },
-        )
       if (patch.qty !== undefined) {
         const sized = checkSize({ ...order, qty: patch.qty })
         if (!sized.ok) return sized
