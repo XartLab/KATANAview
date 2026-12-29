@@ -2536,7 +2536,7 @@ msgid "正在同步账户…"
 msgstr "Syncing accounts…"
 
 #: src/panels/ledger-tables/SpotSaleFields.tsx
-msgid "正在向交易所核对能卖多少…"
+msgid "正在向 {exchange} 核对能卖多少…"
 msgstr ""
 
 #: src/panels/ledger-tables/position-risk.ts
@@ -3192,7 +3192,7 @@ msgstr "No benchmark close before the start; the benchmark starts from the first
 
 #. placeholder {0}: ask.ccy
 #: src/panels/ledger-tables/SpotSaleFields.tsx
-msgid "超过交易所可用的 {most} {0}"
+msgid "超过 {exchange} 上可用的 {most} {0}"
 msgstr ""
 
 #: src/panels/ledger-tables/NavBenchmark.tsx
@@ -3219,7 +3219,7 @@ msgstr "Distance measured from the mark price {mark}"
 #. placeholder {1}: ask.ccy
 #. placeholder {2}: ask.ccy
 #: src/panels/ledger-tables/SpotSaleFields.tsx
-msgid "软件记的是这里买了 {0} {1}，交易所可用 {most} {2}，要卖多少？"
+msgid "软件记的是这里买了 {0} {1}，{exchange} 上可用 {most} {2}，要卖多少？"
 msgstr ""
 
 #: src/panels/ledger-tables/ledger-view.ts
