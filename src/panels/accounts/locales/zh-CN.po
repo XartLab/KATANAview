@@ -7,14 +7,24 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
 
+#: src/panels/accounts/funds-columns.tsx
+msgid "、"
+msgstr "、"
+
 #: src/panels/accounts/EnginePnlNote.tsx
 msgctxt "清单分隔符"
 msgid "、"
 msgstr "、"
 
 #: src/panels/accounts/fill-check.ts
+#: src/panels/accounts/funds-columns.tsx
 msgid "；"
 msgstr "；"
+
+#. placeholder {0}: accounts.length
+#: src/panels/accounts/FundsView.tsx
+msgid "{0, plural, other {# 个账户}}，算进 {counted} 个"
+msgstr "{0, plural, other {# 个账户}}，算进 {counted} 个"
 
 #. placeholder {0}: row.missingPrices
 #: src/panels/accounts/accounts-columns.tsx
@@ -61,6 +71,11 @@ msgstr "{0} 到 {1} 没核，第一次连上时成交太多，没读完"
 msgid "{0} 新价格"
 msgstr "{0} 新价格"
 
+#. placeholder {0}: row.children
+#: src/panels/accounts/funds-columns.tsx
+msgid "{0} 种"
+msgstr "{0} 种"
+
 #. placeholder {0}: formatMonthDayMinute(run.from)
 #. placeholder {1}: formatMonthDayMinute(run.to)
 #: src/panels/accounts/fill-check.ts
@@ -96,6 +111,10 @@ msgstr "{count} 个接近强平"
 msgid "{count} 张委托"
 msgstr "{count} 张委托"
 
+#: src/panels/accounts/FundsView.tsx
+msgid "{counted, plural, other {# 个账户}}"
+msgstr "{counted, plural, other {# 个账户}}"
+
 #: src/panels/accounts/AccountPanel.tsx
 msgid "{stopped}：行情断了，权益、浮动盈亏、强平价还是那时的"
 msgstr "{stopped}：行情断了，权益、浮动盈亏、强平价还是那时的"
@@ -129,6 +148,15 @@ msgstr "UTA 仅查询持仓、跟踪和在途品种，历史委托可能不全"
 msgid "UTA 股票 API 不提供独立逐笔成交"
 msgstr "UTA 股票 API 不提供独立逐笔成交"
 
+#. placeholder {0}: row.availableGap.join(t`、`)
+#: src/panels/accounts/funds-columns.tsx
+msgid "不含 {0}：没报可用，或没有汇率"
+msgstr "不含 {0}：没报可用，或没有汇率"
+
+#: src/panels/accounts/funds-columns.tsx
+msgid "不用保证金"
+msgstr "不用保证金"
+
 #: src/panels/accounts/account-labels.ts
 msgid "买"
 msgstr "买"
@@ -138,8 +166,13 @@ msgid "买入"
 msgstr "买入"
 
 #: src/panels/accounts/FillCheckDialog.tsx
+#: src/panels/accounts/FundsView.tsx
 msgid "交易所"
 msgstr "交易所"
+
+#: src/panels/accounts/funds-columns.tsx
+msgid "交易所 · 账户 · 币种"
+msgstr "交易所 · 账户 · 币种"
 
 #: src/panels/accounts/AccountPanel.tsx
 #: src/panels/accounts/accounts-columns.tsx
@@ -169,6 +202,7 @@ msgstr "今日成交"
 #: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/AccountPanel.tsx
 #: src/panels/accounts/accounts-columns.tsx
+#: src/panels/accounts/AccountsBody.tsx
 msgid "仓位"
 msgstr "仓位"
 
@@ -207,6 +241,10 @@ msgstr "保证金 / 杠杆"
 msgid "保证金估算"
 msgstr "保证金估算"
 
+#: src/panels/accounts/funds-columns.tsx
+msgid "保证金余量"
+msgstr "保证金余量"
+
 #: src/panels/accounts/account-labels.ts
 msgid "保证金占用率"
 msgstr "保证金占用率"
@@ -214,6 +252,10 @@ msgstr "保证金占用率"
 #: src/panels/accounts/AccountPositionsTable.tsx
 msgid "保证金率"
 msgstr "保证金率"
+
+#: src/panels/accounts/funds-columns.tsx
+msgid "停住"
+msgstr "停住"
 
 #: src/panels/accounts/AccountPanel.tsx
 msgid "全部委托"
@@ -232,9 +274,17 @@ msgstr "全部订单"
 msgid "全部账户"
 msgstr "全部账户"
 
+#: src/panels/accounts/AccountsBody.tsx
+msgid "全部账户看什么"
+msgstr "全部账户看什么"
+
 #: src/panels/accounts/FillCheckDialog.tsx
 msgid "关闭"
 msgstr "关闭"
+
+#: src/panels/accounts/FundsView.tsx
+msgid "冻结"
+msgstr "冻结"
 
 #: src/panels/accounts/AccountsBody.tsx
 msgid "切换账户"
@@ -248,6 +298,10 @@ msgstr "卖"
 msgid "卖出"
 msgstr "卖出"
 
+#: src/panels/accounts/funds-columns.tsx
+msgid "占比"
+msgstr "占比"
+
 #: src/panels/accounts/accounts-columns.tsx
 msgid "占用保证金"
 msgstr "占用保证金"
@@ -260,6 +314,14 @@ msgstr "占用保证金（含挂单）"
 msgid "危险"
 msgstr "危险"
 
+#: src/panels/accounts/funds-columns.tsx
+msgid "原币可用"
+msgstr "原币可用"
+
+#: src/panels/accounts/funds-columns.tsx
+msgid "原币权益"
+msgstr "原币权益"
+
 #: src/panels/accounts/position-action.ts
 msgid "原持仓批次已变化，请返回仓位行重新操作"
 msgstr "原持仓批次已变化，请返回仓位行重新操作"
@@ -267,6 +329,10 @@ msgstr "原持仓批次已变化，请返回仓位行重新操作"
 #: src/panels/accounts/fill-check.ts
 msgid "双向持仓模式的成交不核对，持仓以交易所为准"
 msgstr "双向持仓模式的成交不核对，持仓以交易所为准"
+
+#: src/panels/accounts/funds-columns.tsx
+msgid "取下面最紧的那个账户"
+msgstr "取下面最紧的那个账户"
 
 #: src/panels/accounts/OldFeesNote.tsx
 msgid "只影响之后的成交，现货费率不变，已经记下的不重算"
@@ -279,12 +345,21 @@ msgstr "只有连上的交易所账户有这项数据：手工和导入的账户
 
 #: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/accounts-columns.tsx
+#: src/panels/accounts/FundsView.tsx
 msgid "可用"
 msgstr "可用"
 
 #: src/panels/accounts/CashEquity.tsx
 msgid "可用（扣挂单）"
 msgstr "可用（扣挂单）"
+
+#: src/panels/accounts/funds-columns.tsx
+msgid "可用折合"
+msgstr "可用折合"
+
+#: src/panels/accounts/FundsView.tsx
+msgid "可用折合（{currency}）"
+msgstr "可用折合（{currency}）"
 
 #: src/panels/accounts/FillCheckDialog.tsx
 msgid "台账"
@@ -300,8 +375,13 @@ msgid "各币种余额"
 msgstr "各币种余额"
 
 #: src/panels/accounts/account-labels.ts
+#: src/panels/accounts/funds-columns.tsx
 msgid "合计"
 msgstr "合计"
+
+#: src/panels/accounts/FundsView.tsx
+msgid "合计权益"
+msgstr "合计权益"
 
 #: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/AccountPanel.tsx
@@ -350,6 +430,10 @@ msgstr "安全"
 msgid "对冲账户的分腿还不能单独平"
 msgstr "对冲账户的分腿还不能单独平"
 
+#: src/panels/accounts/FundsView.tsx
+msgid "导出 CSV"
+msgstr "导出 CSV"
+
 #: src/panels/accounts/fill-check.ts
 msgid "少记 {amount}"
 msgstr "少记 {amount}"
@@ -368,6 +452,7 @@ msgid "差多少"
 msgstr "差多少"
 
 #: src/panels/accounts/AccountPanel.tsx
+#: src/panels/accounts/funds-columns.tsx
 msgid "已到强平线"
 msgstr "已到强平线"
 
@@ -397,6 +482,7 @@ msgid "已过期"
 msgstr "已过期"
 
 #: src/panels/accounts/accounts-columns.tsx
+#: src/panels/accounts/FundsView.tsx
 msgid "币种"
 msgstr "币种"
 
@@ -524,11 +610,27 @@ msgstr "所选账户或委托页已变化，请返回当前委托重新操作"
 msgid "所选账户暂不可用，请切换账户"
 msgstr "所选账户暂不可用，请切换账户"
 
+#: src/panels/accounts/funds-columns.tsx
+msgid "手工记账"
+msgstr "手工记账"
+
 #: src/panels/accounts/AccountPanel.tsx
 #: src/panels/accounts/accounts-columns.tsx
 #: src/panels/accounts/fill-check.ts
 msgid "手续费"
 msgstr "手续费"
+
+#: src/panels/accounts/funds-columns.tsx
+msgid "折合"
+msgstr "折合"
+
+#: src/panels/accounts/FundsView.tsx
+msgid "折合（{currency}）"
+msgstr "折合（{currency}）"
+
+#: src/panels/accounts/funds-columns.tsx
+msgid "押着的钱跌到维持保证金就强平；余量是离那条线还有多少，100% 是没占用"
+msgstr "押着的钱跌到维持保证金就强平；余量是离那条线还有多少，100% 是没占用"
 
 #: src/panels/accounts/AccountPanel.tsx
 msgid "持仓 / 可用"
@@ -605,6 +707,15 @@ msgstr "改价 {0} {1}"
 msgid "改成 OKX 永续费率：挂单 {maker}、吃单 {taker}"
 msgstr "改成 OKX 永续费率：挂单 {maker}、吃单 {taker}"
 
+#. placeholder {0}: formatTimeOrDateTime(at, undefined, zone)
+#: src/panels/accounts/FundsView.tsx
+msgid "数字停在 {0}"
+msgstr "数字停在 {0}"
+
+#: src/panels/accounts/FundsView.tsx
+msgid "数字的时刻"
+msgstr "数字的时刻"
+
 #: src/panels/accounts/accounts-columns.tsx
 msgid "数据可能过期"
 msgstr "数据可能过期"
@@ -651,6 +762,10 @@ msgstr "更新于 {time}；数据可能过期"
 msgid "更新时间（UTC）"
 msgstr "更新时间（UTC）"
 
+#: src/panels/accounts/funds-columns.tsx
+msgid "有仓位没有行情"
+msgstr "有仓位没有行情"
+
 #: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/CashEquity.tsx
 msgid "未实现盈亏"
@@ -664,7 +779,16 @@ msgstr "未知"
 msgid "未设保护"
 msgstr "未设保护"
 
+#: src/panels/accounts/funds-columns.tsx
+msgid "本机回放"
+msgstr "本机回放"
+
+#: src/panels/accounts/funds-columns.tsx
+msgid "本机模拟盘"
+msgstr "本机模拟盘"
+
 #: src/panels/accounts/AccountsBody.tsx
+#: src/panels/accounts/FundsView.tsx
 msgid "权益"
 msgstr "权益"
 
@@ -714,9 +838,21 @@ msgstr "止盈止损 1 档"
 msgid "永续现在按现货费率收：{now}。"
 msgstr "永续现在按现货费率收：{now}。"
 
+#: src/panels/accounts/funds-columns.tsx
+msgid "没报"
+msgstr "没报"
+
+#: src/panels/accounts/funds-columns.tsx
+msgid "没报保证金率"
+msgstr "没报保证金率"
+
 #: src/panels/accounts/fill-check.ts
 msgid "没有"
 msgstr "没有"
+
+#: src/panels/accounts/funds-columns.tsx
+msgid "没有合约仓位"
+msgstr "没有合约仓位"
 
 #: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/BitOrders.tsx
@@ -731,10 +867,18 @@ msgstr "没有成交"
 msgid "没有持仓"
 msgstr "没有持仓"
 
+#: src/panels/accounts/funds-columns.tsx
+msgid "没有汇率，没折合"
+msgstr "没有汇率，没折合"
+
 #. placeholder {0}: run.gaps.map(gapText).join(i18n._(msg`；`))
 #: src/panels/accounts/fill-check.ts
 msgid "没核全：{0}"
 msgstr "没核全：{0}"
+
+#: src/panels/accounts/funds-columns.tsx
+msgid "没记过资金"
+msgstr "没记过资金"
 
 #: src/panels/accounts/accounts-columns.tsx
 msgid "浮动盈亏"
@@ -770,6 +914,10 @@ msgstr "现金"
 #: src/panels/accounts/CashEquity.tsx
 msgid "现金账户权益"
 msgstr "现金账户权益"
+
+#: src/panels/accounts/FundsView.tsx
+msgid "看哪一组账户"
+msgstr "看哪一组账户"
 
 #: src/panels/accounts/FillCheckLine.tsx
 msgid "看差异"
@@ -841,6 +989,10 @@ msgstr "该品种的挂单已变化，请核对当前委托后重新操作"
 msgid "该委托已不在当前账户的挂单中"
 msgstr "该委托已不在当前账户的挂单中"
 
+#: src/panels/accounts/FundsView.tsx
+msgid "说明"
+msgstr "说明"
+
 #: src/panels/accounts/AccountsBody.tsx
 msgid "请选择要查看的账户"
 msgstr "请选择要查看的账户"
@@ -850,8 +1002,13 @@ msgid "警告"
 msgstr "警告"
 
 #: src/panels/accounts/accounts-columns.tsx
+#: src/panels/accounts/FundsView.tsx
 msgid "账户"
 msgstr "账户"
+
+#: src/panels/accounts/FundsView.tsx
+msgid "账户保证金余量（%）"
+msgstr "账户保证金余量（%）"
 
 #: src/panels/accounts/AccountPanel.tsx
 msgid "账户成交"
@@ -882,8 +1039,13 @@ msgstr "购买力"
 
 #: src/panels/accounts/AccountPanel.tsx
 #: src/panels/accounts/accounts-columns.tsx
+#: src/panels/accounts/AccountsBody.tsx
 msgid "资产"
 msgstr "资产"
+
+#: src/panels/accounts/FundsView.tsx
+msgid "资金表"
+msgstr "资金表"
 
 #: src/panels/accounts/AccountPanel.tsx
 msgid "近 24 小时委托"
@@ -892,6 +1054,14 @@ msgstr "近 24 小时委托"
 #: src/panels/accounts/account-labels.ts
 msgid "近 48 个周期权益"
 msgstr "近 48 个周期权益"
+
+#: src/panels/accounts/funds-columns.tsx
+msgid "还在读"
+msgstr "还在读"
+
+#: src/panels/accounts/funds-columns.tsx
+msgid "还没报过权益"
+msgstr "还没报过权益"
 
 #: src/panels/accounts/AccountPanel.tsx
 msgid "还没有成交"
@@ -917,6 +1087,11 @@ msgstr "部分成交"
 #: src/panels/accounts/FillCheckLine.tsx
 msgid "重连核对"
 msgstr "重连核对"
+
+#: src/panels/accounts/AccountPanel.tsx
+#: src/panels/accounts/FundsView.tsx
+msgid "钱在哪"
+msgstr "钱在哪"
 
 #: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/BitOrders.tsx

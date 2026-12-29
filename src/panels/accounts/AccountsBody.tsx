@@ -8,6 +8,7 @@ import { Tag } from '@katana-ui/react'
 import { ChevronDown, ChevronUp } from 'lucide-react'
 import { TableDensityContext } from '../../analysis/adapters/density'
 import { Button } from '../../ui/Button'
+import { Segmented } from '../../ui/Segmented'
 import { Select } from '../../ui/Select'
 import { DataTable } from '../kit/table/DataTable'
 import { useShortPanel } from '../kit/use-short-panel'
@@ -19,6 +20,7 @@ import { useLedgerRead } from '../ledger-tables/use-ledger'
 import { blankEntries } from '../ledger-tables/ledger-tools'
 import { accountColumns } from './accounts-columns'
 import { AccountPanel } from './AccountPanel'
+import { FundsView } from './FundsView'
 import { FillCheckLine } from './FillCheckLine'
 import { latestCheck } from './fill-check'
 import { useAccountData } from './use-account-data'
@@ -72,6 +74,22 @@ export function AccountsBody({
     />
   )
   const tableButton = <Button size="sm" onClick={() => showList(true)}>{t`账户表`}</Button>
+  // 「全部账户」下的两个看法：仓位和资金；跟单个账户的「资产」页共用一个设置，切账户时停在同一页
+  const allLead = (
+    <>
+      {picker}
+      <Segmented
+        size="sm"
+        label={t`全部账户看什么`}
+        value={assets ? 'assets' : 'positions'}
+        options={[
+          ['positions', t`仓位`],
+          ['assets', t`资产`],
+        ]}
+        onValue={(value) => ctx.dispatch({ type: 'set', key: 'accountTab', value })}
+      />
+    </>
+  )
   const controls = (
     <>
       {picker}
@@ -153,8 +171,10 @@ export function AccountsBody({
               {t`隐私模式`} · ••••
             </p>
           </>
+        ) : assets ? (
+          <FundsView ctx={ctx} lead={allLead} tail={tableButton} />
         ) : (
-          book?.(picker, tableButton)
+          book?.(allLead, tableButton)
         )
       ) : (
         <TableDensityContext value={short ? 'compact' : 'default'}>
