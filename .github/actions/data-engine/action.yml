@@ -1,0 +1,25 @@
+name: Data engine
+description: 准备 Rust 写的 A 股数据引擎：产物不进仓库（#2501），按源码、构建参数和工具链版本缓存，没命中才编译。要先 checkout 和 setup-node。
+runs:
+  using: composite
+  steps:
+    - name: Rust toolchain and cache key
+      id: key
+      # 键 = 构建脚本自己的 buildKey（源码、文件路径、环境变量）+ 构建脚本内容（cargo 参数写在里面）+ 实际的 rustc 版本（stable 会自己升级）。
+      # 写明 bash 才带 pipefail：管道里任何一步失败都要停，不能拿残缺的键去取缓存。
+      shell: bash
+      run: |
+        rustup toolchain install stable --profile minimal
+        rustup default stable
+        key="$(node --input-type=module -e "import { buildKey } from './packages/data-engine/scripts/native-cache.mjs'; console.log(buildKey('packages/data-engine'))")"
+        rustc="$(rustc -vV | sha256sum | cut -c1-16)"
+        scripts="$(cat packages/data-engine/scripts/build-native.mjs packages/data-engine/scripts/native-cache.mjs | sha256sum | cut -c1-16)"
+        echo "value=data-engine-$key-$scripts-$rustc" >> "$GITHUB_OUTPUT"
+    - id: cache
+      uses: actions/cache@v6
+      with:
+        path: packages/data-engine/native
+        key: ${{ steps.key.outputs.value }}
+    - if: ${{ steps.cache.outputs.cache-hit != 'true' }}
+      shell: bash
+      run: node packages/data-engine/scripts/build-native.mjs

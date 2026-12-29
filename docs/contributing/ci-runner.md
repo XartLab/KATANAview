@@ -30,6 +30,8 @@ Actions 因账单被挡，云端机器只有 2 核，全量浏览器测试一轮
 | 浏览器测试、报告汇总、Update screenshots | 分片与截图更新在 Playwright 官方镜像里跑；汇总沿用同一路由 | `RUNS_ON_DOCKER` = `["katana","docker"]` | 任一同时带 `katana`、`docker` 标签、能起容器的 Linux runner |
 | DCO、浏览器汇总（`Browser tests`）两个轻量 job | 不要，直接在机器上跑 | `RUNS_ON_LIGHT`（JSON，例如 `"katana-light"`）；没设就读上面两个变量，都没设同样是 `ubuntu-latest` | 只带 `katana-light` 一个标签的 runner（`<light-runner-name>`），fork 的 PR 仍走 `ubuntu-latest` |
 
+有两个单测要开 Chromium 量排版，工作流会自己下载浏览器。GitHub 的机器顺带装系统依赖；自托管机要预装：Debian/Ubuntu 跑一次 `pnpm exec playwright install-deps chromium`，Arch 装 `nss`、`at-spi2-core`、`libcups`、`libxkbcommon`、`mesa`、`alsa-lib`。
+
 - 变量里不写 `self-hosted`、`linux`：这两个是普通 runner 自动带的标签，ARC 池没有，写上就把 ARC 池排除在外。`docker` 标签只打在能起容器的 Linux runner 上，
   所以不写 `linux` 也不会派到 Windows。
 - 不装 Docker 的机器（只帮着跑门禁）：自定义标签只打 `katana`，要有 Node 22、npm、pnpm（`pnpm/action-setup` 按项目版本安装）、能连上 npm 源；Windows 还要有 Git for Windows 的 Bash。

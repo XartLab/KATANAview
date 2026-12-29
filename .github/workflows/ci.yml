@@ -76,7 +76,7 @@ jobs:
 
   gate:
     name: Structure, docs, unit tests, types, build
-    # 推到 main 跑全量单测，A 股那几组要用数据引擎，等 native 编好再取。PR 上 native 可能跳过，这里照样要跑。
+    # A 股服务的单测要用数据引擎，由 native 编好传过来：自托管机上不要求装 Rust。native 红了这里照跑，下载那一步会红，不会被跳过。
     needs: native
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
     runs-on: ${{ vars.CI_5070X_ENABLED == 'true' && (((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref, 'refs/heads/')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && 'ci-5070x-linux' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON(vars.RUNS_ON || '"ubuntu-latest"')) }}
@@ -124,24 +124,23 @@ jobs:
       # 不开 setup-node 的 pnpm 缓存：那 183 MB 的 store 缓存在自托管 runner 上按 0.2 MB/s 拉，
       # 传到 17.5% 会连不上也不超时，卡到 job 超时为止。改从 npmmirror 装，实测更快。
       # 每一步失败时把输出的最后 40 行写成注释（scripts/ci/annotate.sh），在 PR 的检查结果里就能看到挂在哪。
+      - uses: actions/download-artifact@v8
+        with:
+          name: data-engine-linux-x64
+          path: packages/data-engine/native
       - run: bash scripts/ci/annotate.sh bash scripts/ci/pnpm-install.sh
         env:
           GIT_CONFIG_COUNT: 1
           GIT_CONFIG_KEY_0: url.https://x-access-token:${{ secrets.KATANAUI_TOKEN }}@github.com/XartLab/KatanaUI.insteadOf
           GIT_CONFIG_VALUE_0: https://github.com/XartLab/KatanaUI
+      # TrialBar、ToolCard 两个单测要开真浏览器量排版，PR 的快检也可能选中它们，所以装在测试之前。
+      # 系统依赖只在 GitHub 的机器上顺带装：自托管机不一定有 apt-get，按 docs/contributing/ci-runner.md 预装。
+      - run: bash scripts/ci/annotate.sh pnpm exec playwright install ${{ runner.environment == 'github-hosted' && '--with-deps' || '' }} --only-shell chromium
       # PR：只查改动（test:quick，约一分钟）；全量由合并机器人在合并结果上跑。推到 main：全量。
       - if: ${{ github.event_name == 'pull_request' }}
         run: bash scripts/ci/annotate.sh pnpm test:quick
       # test:quick 只跑受改动影响的单测，只改工作流或 package.json 时选不到这条检查，所以单独跑。
       - run: bash scripts/ci/annotate.sh node scripts/check-dependency-hygiene.mjs
-      - if: ${{ github.event_name != 'pull_request' }}
-        uses: actions/download-artifact@v8
-        with:
-          name: data-engine-linux-x64
-          path: packages/data-engine/native
-      # TrialBar、ToolCard 两个单测要开真浏览器量排版。
-      - if: ${{ github.event_name != 'pull_request' }}
-        run: bash scripts/ci/annotate.sh pnpm exec playwright install --with-deps --only-shell chromium
       - if: ${{ github.event_name != 'pull_request' }}
         run: bash scripts/ci/annotate.sh pnpm test
       - if: ${{ github.event_name != 'pull_request' }}
@@ -159,9 +158,9 @@ jobs:
 
   native:
     name: Data engine (Linux)
-    # A 股看板等用例要用 Rust 写的数据引擎，产物不进仓库（#2501）。编一次给所有浏览器分片用，按源码、构建参数和工具链版本缓存。
+    # A 股看板等用例要用 Rust 写的数据引擎，产物不进仓库（#2501）。编一次给单测和所有浏览器分片用，按源码、构建参数和工具链版本缓存。
     needs: dco
-    if: ${{ !cancelled() && (github.event_name != 'pull_request' || (!github.event.pull_request.draft && needs.dco.outputs.ui != 'false')) }}
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -169,25 +168,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - name: Rust toolchain and cache key
-        id: key
-        # 键 = 构建脚本自己的 buildKey（源码、文件路径、环境变量）+ 构建脚本内容（cargo 参数写在里面）+ 实际的 rustc 版本（stable 会自己升级）。
-        # 写明 bash 才带 pipefail：管道里任何一步失败都要停，不能拿残缺的键去取缓存。
-        shell: bash
-        run: |
-          rustup toolchain install stable --profile minimal
-          rustup default stable
-          key="$(node --input-type=module -e "import { buildKey } from './packages/data-engine/scripts/native-cache.mjs'; console.log(buildKey('packages/data-engine'))")"
-          rustc="$(rustc -vV | sha256sum | cut -c1-16)"
-          scripts="$(cat packages/data-engine/scripts/build-native.mjs packages/data-engine/scripts/native-cache.mjs | sha256sum | cut -c1-16)"
-          echo "value=data-engine-$key-$scripts-$rustc" >> "$GITHUB_OUTPUT"
-      - id: cache
-        uses: actions/cache@v6
-        with:
-          path: packages/data-engine/native
-          key: ${{ steps.key.outputs.value }}
-      - if: ${{ steps.cache.outputs.cache-hit != 'true' }}
-        run: node packages/data-engine/scripts/build-native.mjs
+      - uses: ./.github/actions/data-engine
       - uses: actions/upload-artifact@v7
         with:
           name: data-engine-linux-x64
@@ -263,10 +244,10 @@ jobs:
   # 任何一片没过它就不过；合并 blob 报告也在这里。不在容器里跑，只装依赖、合报告，所以和 dco 一样读 RUNS_ON_LIGHT。
   browser:
     name: Browser tests
-    needs: [native, browser-shard]
-    # 分片整体被跳过（PR 没改界面、草稿）时汇总也跳过，不把 skipped 当成失败。
-    # 看 native 有没有跑：它失败时分片全跳过，这里仍要跑并报红，不能跟着跳过。
-    if: ${{ !cancelled() && needs.native.result != 'skipped' }}
+    needs: [dco, native, browser-shard]
+    # 该不该跑跟分片一个条件：PR 没改界面、草稿时跳过，不把 skipped 当成失败。
+    # 只少一条「native 成功」：引擎没编出来时分片全跳过，这里仍要跑并报红。
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || (!github.event.pull_request.draft && needs.dco.outputs.ui != 'false')) }}
     runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON(vars.RUNS_ON_LIGHT || vars.RUNS_ON_DOCKER || vars.RUNS_ON || '"ubuntu-latest"') }}
     timeout-minutes: 20
     env:
