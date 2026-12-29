@@ -8,6 +8,7 @@ import { debugPine, profilePine } from '../../analysis/pine/study'
 import { openSourceIds } from '../../connections/connect/connection'
 import { sourceFor } from '../../connections/sources/sources'
 import { formatDateTime } from '../../time/format'
+import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
 import { TextInput } from '../../ui/TextInput'
 import { chartFrame } from '../kit/chart-interval'
@@ -47,6 +48,8 @@ export function usePineInsights({
 }) {
   const { t } = useLingui()
   const host = usePanelHost()
+  // 调试停在哪根按显示时区写，改时区要跟着重画。
+  useDisplayZone()
   const connections = useSelector(host.store, (s) => openSourceIds(s.prefs.connections))
   const [profile, setProfile] = useState<{ source: string; data: PineProfile; unfed: boolean } | null>(null)
   const [debug, setDebug] = useState<Debug | null>(null)
