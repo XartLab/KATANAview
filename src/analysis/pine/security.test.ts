@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar } from '@katanaview/chart'
 import { describe, expect, it, vi } from 'vite-plus/test'
-import { barCloseTime, pineInterval, pineMarket, pineSymbolRef, type PineSource } from './security'
+import { barCloseTime, MAX_SERIES_BARS, pineInterval, pineMarket, pineSymbolRef, type PineSource } from './security'
 
 const HOUR = 3_600_000
 const T0 = Date.UTC(2026, 0, 5)
@@ -60,6 +60,26 @@ describe('request.security 的取数', () => {
     now = T0 + 4.5 * 60_000
     expect((await market.load('ETHUSDT', 60, range))?.length).toBe(4)
     expect(getBars).toHaveBeenCalledTimes(2)
+  })
+
+  it('比一分钟细的周期，同一分钟里收了新的一根也再取', async () => {
+    let now = T0 + 12_000
+    const getBars = vi.fn(async () =>
+      hourly(Math.floor((now - T0) / 5000) + 1).map((bar, i) => ({ ...bar, time: T0 + i * 5000 })),
+    )
+    const market = pineMarket('k', 'BTCUSDT.BINANCE', () => ({ id: 'sim', now: () => now, getBars }))
+    const range = { from: T0, until: T0 + HOUR, bars: 1 }
+    expect((await market.load('ETHUSDT', 5, range))?.length).toBe(2)
+    now = T0 + 27_000
+    expect((await market.load('ETHUSDT', 5, range))?.length).toBe(5)
+  })
+
+  it('取满上限还缺前段：要齐全的（回测）算取不到，画指标的照给', async () => {
+    const full = hourly(MAX_SERIES_BARS).map((bar) => ({ ...bar, time: bar.time + 100 * HOUR }))
+    const market = pineMarket('k', 'BTCUSDT.BINANCE', () => source(async () => full, T0 + 30_000 * HOUR))
+    const range = { from: T0, until: T0 + 30_000 * HOUR, bars: 30_000 }
+    expect((await market.load('ETHUSDT', 3600, range))?.length).toBe(MAX_SERIES_BARS)
+    expect(await market.load('ETHUSDT', 3600, { ...range, complete: true })).toBeNull()
   })
 
   it('图上最后一根之后收盘的不给（回测、回放用历史段时不看后面的）', async () => {

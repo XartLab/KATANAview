@@ -106,6 +106,7 @@ impl Session {
             ));
         };
         let intrabars = self.serve_intrabars(
+            "",
             &candles,
             request.interval,
             &request.expression,
@@ -220,7 +221,11 @@ impl Session {
             && let Some(candles) =
                 self.lower_timeframe_candles(values.get("symbol"), seconds, recent_bars)
         {
-            return self.serve_intrabars(&candles, seconds, &expression, site, context);
+            let symbol = match values.get("symbol") {
+                Some(RuntimeValue::String(text)) => text.to_string(),
+                _ => String::new(),
+            };
+            return self.serve_intrabars(&symbol, &candles, seconds, &expression, site, context);
         }
         // The chart's own timeframe: each chart bar is its own single intrabar.
         let mut intrabars: Option<RuntimeValue> = None;
@@ -753,13 +758,20 @@ impl Session {
     /// The expression on every intrabar that opens inside the chart bar.
     fn serve_intrabars(
         &mut self,
+        symbol: &str,
         candles: &[Kline],
         interval: f64,
         expression: &Expression,
         site: usize,
         context: &mut RuntimeContext,
     ) -> Result<RuntimeValue, Diagnostic> {
-        let key = self.site_key(site, context);
+        // 本地改动（KATANAview）：按（品种, 周期）分开缓存，同一调用点在循环里换着读不共用一份。
+        let key = {
+            use std::hash::{Hash, Hasher};
+            let mut hasher = std::collections::hash_map::DefaultHasher::new();
+            (self.site_key(site, context), symbol, interval.to_bits()).hash(&mut hasher);
+            hasher.finish() as usize
+        };
         let mut state = self.working.securities.remove(&key).unwrap_or_default();
         let bar = context.bar.clone();
         if state.processed_bar == Some(bar.open_time) {
