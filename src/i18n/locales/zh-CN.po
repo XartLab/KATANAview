@@ -4676,6 +4676,11 @@ msgid "ledger.update.badFreed"
 msgstr "freed 是委托号的列表"
 
 #. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.venue.formula.mark"
+msgstr "ƒ"
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.badGaps"
 msgstr "gaps 要写没核全的原因和笔数，added 是非负整数"
@@ -9509,6 +9514,11 @@ msgstr "公开行情连接不存密钥：要用账户，请新建一条带密钥
 
 #: src/shell/menus/SymbolSearch.tsx
 msgid "公式"
+msgstr "公式"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.venue.formula.name"
 msgstr "公式"
 
 #: src/shell/menus/SymbolSearch.tsx
@@ -18900,8 +18910,8 @@ msgstr "搜索工作区"
 
 #: src/shell/menus/SymbolSearch.tsx
 msgctxt "tooltip"
-msgid "搜索已连接数据源里的品种，或输入比值；左边按交易所、计价货币、产品类型筛选。"
-msgstr "搜索已连接数据源里的品种，或输入比值；左边按交易所、计价货币、产品类型筛选。"
+msgid "搜索已连接数据源里的品种，或输入公式（如 BTC/ETH）；左边按交易所、计价货币、产品类型筛选。"
+msgstr "搜索已连接数据源里的品种，或输入公式（如 BTC/ETH）；左边按交易所、计价货币、产品类型筛选。"
 
 #: src/shell/settings/HotkeySettingsPage.tsx
 msgid "搜索快捷键"
@@ -23188,10 +23198,6 @@ msgstr "比例条"
 #: src/shell/connections/PaperAccountsPane.tsx
 msgid "比例滑点"
 msgstr "比例滑点"
-
-#: src/shell/menus/SymbolSearch.tsx
-msgid "比值"
-msgstr "比值"
 
 #: src/analysis/board-quadrant-tool.ts
 msgid "比大盘 = 板块指数的涨跌幅减全部板块的平均；概念不含昨日涨停这类不是题材的，行业是申万二级。这张图说的是现在强弱往哪边转，不是明天涨跌：拿 2024-05 到 2026-12 的真实板块日线算过，四个角第二天比大盘都差不到 0.1%。"

@@ -40,6 +40,8 @@ import {
   type SymbolFilter,
 } from '@katanaview/market/catalog'
 import { parseSymbolQuery, queryChips } from '@katanaview/market/query'
+import { searchFormula } from '@katanaview/market/formula'
+import { FORMULA_VENUE } from '@katanaview/market/catalog'
 import { searchAsset, searchInstruments, type AssetRow, type InstrumentRow } from '@katanaview/market/instruments'
 import { Badges } from '../../ui/Badges'
 import { AssetIcon, rowName } from '../../ui/AssetIcon'
@@ -200,6 +202,7 @@ export function SymbolSearch({
   // 改筛选从眼下生效的那份改起：回落到「全部」时点了别的，接着「全部」改，不接着藏起来的视图改。
   const changeFilter = (change: (value: SymbolFilter) => SymbolFilter) =>
     setFilter((value) => change(effectiveFilter(value, views)))
+  const adding = dialog?.mode === 'watchlist'
   const matches = useMemo(() => {
     if (directory?.status !== 'ready') return []
     // A 股语境：范围就是沪深北，快捷筛选只剩 segment；计价货币、产品类型这些筛选不起作用。
@@ -209,8 +212,12 @@ export function SymbolSearch({
     const instruments = favoritesOnly
       ? directory.instruments.filter((instrument) => favorites.includes(searchAsset(instrument)))
       : directory.instruments
-    return searchInstruments(instruments, directory.quotes, parsed, scope, undefined, 'markets')
-  }, [directory, parsed, filter, shown, favoritesOnly, favorites, cn])
+    const found = searchInstruments(instruments, directory.quotes, parsed, scope, undefined, 'markets')
+    // 目录里没有、写的是公式（BTC/ETH、SPY-QQQ）时给一行现拼的公式品种；收藏视图只列收藏过的，公式品种进不了自选。
+    return found.length > 0 || favoritesOnly || adding
+      ? found
+      : searchFormula(instruments, directory.quotes, parsed, scope)
+  }, [directory, parsed, filter, shown, favoritesOnly, favorites, cn, adding])
   const rows = useSearchQuotes(matches, dialog && directory ? directory.sources : [])
   const activeRow: AssetRow | undefined = rows[Math.min(active, rows.length - 1)]
   // 选中关窗后焦点回到被换品种的那张图上（接着敲下一个代码），不是回到打开搜索的那个按钮。
@@ -240,7 +247,6 @@ export function SymbolSearch({
     if (target) pick(target.ref)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dialog, directory?.status, rows, query])
-  const adding = dialog?.mode === 'watchlist'
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (rows.length === 0) return
     if (event.key === 'ArrowDown') {
@@ -312,7 +318,7 @@ export function SymbolSearch({
         </DialogTitle>
         <DialogDescription bare className="kc-visually-hidden">
           {t({
-            message: '搜索已连接数据源里的品种，或输入比值；左边按交易所、计价货币、产品类型筛选。',
+            message: '搜索已连接数据源里的品种，或输入公式（如 BTC/ETH）；左边按交易所、计价货币、产品类型筛选。',
             context: 'tooltip',
           })}
         </DialogDescription>
@@ -481,7 +487,9 @@ export function SymbolSearch({
           <section className="kc-ss-assets" aria-label={t`资产`}>
             <div className="kc-ss-col-head">
               <b>{t`资产`}</b>
-              {parsed.ratio && rows.length === 0 && <span className="kc-ss-chip">{t`比值`}</span>}
+              {((parsed.ratio && rows.length === 0) || rows[0]?.instruments[0].instrument.venue === FORMULA_VENUE) && (
+                <span className="kc-ss-chip">{t`公式`}</span>
+              )}
               {chips.map((chip, index) => (
                 <span className="kc-ss-chip" key={index}>
                   {translateText(chip)}

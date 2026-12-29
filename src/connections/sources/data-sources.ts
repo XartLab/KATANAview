@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { type Instrument, type Quote24h } from '@katanaview/market/instruments'
+import { formulaInstrument, formulaLegs, formulaRef, parseFormulaRef, type Formula } from '@katanaview/market/formula'
 import type { Upstream } from '@katanaview/market/wire/protocol'
 import { t } from '@lingui/core/macro'
 import { useEffect, useState, useSyncExternalStore } from 'react'
@@ -9,7 +10,7 @@ import { sourceShortName } from '../connect/connection-view'
 import { currentReplay, subscribeReplay, type Replay } from './replay'
 import { serviceSources } from './service-sources'
 import { sourceHealth } from './source-health'
-import { activeSources, liveSourceFor, sourceFor, type DataSource } from './sources'
+import { activeSources, liveSourceFor, sourceFor, sourceParts, type DataSource } from './sources'
 
 // 主线程上的数据源与品种目录（React 用）。数据源清单本身在 sources.ts，画图 Worker 也读它。
 
@@ -192,11 +193,31 @@ export function awaitDirectory(connections: readonly string[]): Promise<Director
 /** 现在拉到的品种目录里的这个品种（回放场所按它定合约规格与默认数量）；目录还没到、没有这个品种时是 undefined。 */
 export const knownInstrument = (ref: string): Instrument | undefined => directory.byRef.get(ref)
 
+// 公式品种目录里没有，由各条腿现拼。同一份目录拼一次（面板拿它当依赖，对象不能每次换）。
+const formulas = new WeakMap<DirectoryState, Map<string, Instrument>>()
+
+function lookupFormula(state: DirectoryState, formula: Formula): Instrument | 'missing' | null {
+  const legs = formulaLegs(formula).map((leg) => state.byRef.get(leg))
+  const [first] = legs
+  if (!first || legs.includes(undefined)) {
+    // 哪条腿不在目录里：目录全到齐、没有取失败的，才说是没有这个品种。
+    return state.status === 'ready' && !state.refreshing && state.failures.length === 0 ? 'missing' : null
+  }
+  const ref = formulaRef(formula)
+  let built = formulas.get(state)
+  if (!built) formulas.set(state, (built = new Map()))
+  let instrument = built.get(ref)
+  if (!instrument) built.set(ref, (instrument = formulaInstrument(formula, first, state.quotes)))
+  return instrument
+}
+
 /**
  * 在目录里找品种：有就返回它；目录已经从这个品种的数据源拉到了、却没有这个代码时返回 'missing'（代码写错、已下架）；
  * 还不知道（目录没到、这个数据源没取到、拉的不是这个数据源）时返回 null。
  */
 export function lookupInstrument(state: DirectoryState, ref: string, source: string): Instrument | 'missing' | null {
+  const formula = parseFormulaRef(ref)
+  if (formula) return lookupFormula(state, formula)
   const instrument = state.byRef.get(ref)
   if (instrument) return instrument
   return state.status === 'ready' && state.sources.includes(source) && !directoryFailure(state, source)
@@ -206,7 +227,7 @@ export function lookupInstrument(state: DirectoryState, ref: string, source: str
 
 /** 这个数据源的品种目录没取到时的那一条（原因在里面），取到了是 undefined。 */
 export const directoryFailure = (state: DirectoryState, source: string): DirectoryFailure | undefined =>
-  state.failures.find((item) => item.source === source)
+  state.failures.find((item) => sourceParts(source).includes(item.source))
 
 /**
  * 面板的「换品种」动作用：认不得这个品种时给原因，其余返回 null。认不得是交易所不认识（代码不是「代码.场所」），

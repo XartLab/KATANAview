@@ -142,6 +142,14 @@ describe('回放换成经服务的那份', () => {
     ])
   })
 
+  it('公式品种的数据源：每条腿都能回放才能回放', () => {
+    serviceSources.set([info('sim', 'sim'), info('binance', 'binance'), info('bare', 'bare', ['replay'])])
+    const connections = ['service:sim', 'service:binance', 'service:bare']
+    const can = (ref: string) => canReplaySource(sourceFor(ref, connections)!)
+    expect(can('A@sim/B@binance.FORMULA')).toBe(true)
+    expect(can('A@sim/B@bare.FORMULA')).toBe(false)
+  })
+
   it('canReplaySource：经服务的、服务声明了回放能力（不认交易所）', () => {
     serviceSources.set([info('sim', 'sim'), info('binance', 'binance'), info('bare', 'sim', ['replay'])])
     expect(canReplaySource(serviceSources.get('service:sim')!)).toBe(true)

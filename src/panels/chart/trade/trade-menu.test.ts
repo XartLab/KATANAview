@@ -46,6 +46,20 @@ const items = (entries: MenuEntry[] | null) =>
   (entries ?? []).filter((entry): entry is Extract<MenuEntry, { type: 'item' }> => entry.type === 'item')
 const labelled = (entries: MenuEntry[] | null) => items(entries).map((entry) => entry.label)
 
+describe('公式品种', () => {
+  it('右键菜单和「下单…」灰掉并写原因', async () => {
+    const { host, ctx } = await menuEnv()
+    const spread = { ...ctx, instance: { ...ctx.instance, symbol: 'BTCUSDT@OKX/ETHUSDT@OKX.FORMULA' } } as PanelContext
+    const entries = [
+      ...items(tradeOrderEntries(host, spread, 100, 101, false)),
+      ...items([orderTicketEntry(host, spread, 100, false)]),
+    ]
+    expect(entries.map((entry) => [entry.disabled, entry.hint])).toEqual(
+      Array(3).fill([true, '公式品种只能看图，不能下单。']),
+    )
+  })
+})
+
 describe('图上的交易范围', () => {
   it('运行中心联动图表不能用快捷键操作看不见的账户，快照过期也一样', async () => {
     const { host, ctx } = await menuEnv()

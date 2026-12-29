@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { symbolFits } from '@katanaview/market/formula'
 import type { Drawing } from '@katanaview/chart'
 import { isPanelKind, type PanelKind } from '../catalog'
 import { LINK_GROUPS, type LinkGroup } from '../../ui/Led'
@@ -55,11 +56,7 @@ function decodeLinkMessage(raw: unknown): LinkMessage | null {
   if (raw.type === 'range')
     return finite(raw.from) && finite(raw.to) ? { type: 'range', from: raw.from, to: raw.to } : null
   if (raw.type === 'show')
-    return typeof raw.symbol === 'string' &&
-      raw.symbol.length >= 1 &&
-      raw.symbol.length <= 32 &&
-      finite(raw.from) &&
-      finite(raw.to)
+    return typeof raw.symbol === 'string' && symbolFits(raw.symbol) && finite(raw.from) && finite(raw.to)
       ? {
           type: 'show',
           symbol: raw.symbol,
@@ -98,16 +95,12 @@ export function decodeBridgeMessage(raw: unknown): BridgeMessage | null {
   if (!isObject(raw)) return null
   // 画图只查外形，每个图形的细节在图上读出来时由图表包的 parseDrawings 筛（同存档）；大小由写入时的上限管。
   if (raw.type === 'drawings')
-    return typeof raw.symbol === 'string' &&
-      raw.symbol.length >= 1 &&
-      raw.symbol.length <= 32 &&
-      Array.isArray(raw.drawings)
+    return typeof raw.symbol === 'string' && symbolFits(raw.symbol) && Array.isArray(raw.drawings)
       ? { type: 'drawings', symbol: raw.symbol, drawings: raw.drawings as Drawing[] }
       : null
   if (!isGroup(raw.group)) return null
   if (raw.type === 'symbol') {
-    if (raw.symbol !== null && (typeof raw.symbol !== 'string' || raw.symbol.length < 1 || raw.symbol.length > 32))
-      return null
+    if (raw.symbol !== null && (typeof raw.symbol !== 'string' || !symbolFits(raw.symbol))) return null
     return { type: 'symbol', group: raw.group, symbol: raw.symbol, ...decodeOrigin(raw.origin) }
   }
   if (typeof raw.kind !== 'string' || !isPanelKind(raw.kind)) return null

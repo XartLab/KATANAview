@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { symbolFits } from '@katanaview/market/formula'
 import { t } from '@lingui/core/macro'
 
 // 品种的私人笔记（#703，照 TradingView 自选里给品种写的 private text note，2026-10-26 读帮助页「Mastering the TradingView watchlists」：
@@ -7,7 +8,6 @@ import { t } from '@lingui/core/macro'
 
 export const MAX_NOTE_LENGTH = 2000
 export const MAX_NOTES = 500
-const MAX_REF = 32
 
 export type SymbolNotes = Record<string, string>
 
@@ -17,7 +17,7 @@ export function decodeSymbolNotes(value: unknown): SymbolNotes {
   const out: SymbolNotes = {}
   for (const [ref, text] of Object.entries(value as Record<string, unknown>)) {
     if (Object.keys(out).length >= MAX_NOTES) break
-    if (ref.trim() === '' || ref.length > MAX_REF) continue
+    if (ref.trim() === '' || !symbolFits(ref)) continue
     if (typeof text !== 'string' || text.trim() === '' || text.length > MAX_NOTE_LENGTH) continue
     out[ref] = text
   }
@@ -27,7 +27,7 @@ export function decodeSymbolNotes(value: unknown): SymbolNotes {
 /** 写一个品种的笔记：空白的等于删掉。超长、满了回原因。 */
 export function writeSymbolNote(notes: SymbolNotes, ref: string, text: string): SymbolNotes | string {
   const symbol = ref.trim()
-  if (symbol === '' || symbol.length > MAX_REF) return t`品种代码长度 1–32`
+  if (!symbolFits(symbol)) return t`品种代码长度 1–32`
   if (text.length > MAX_NOTE_LENGTH) return t`笔记最长 ${MAX_NOTE_LENGTH} 个字`
   const { [symbol]: old, ...rest } = notes
   if (text.trim() === '') return old === undefined ? notes : rest
