@@ -776,6 +776,19 @@ plot(total)`
     expect(values(source, chart, series).values.slice(0, 2)).toEqual([1650, 1650])
   })
 
+  it('security_lower_tf 同周期读别的品种，拿的是那个品种的值', () => {
+    const series = [
+      {
+        symbol: 'ETHUSDT',
+        interval: 900,
+        bars: chart.map(([time]) => closing(bar(time, 7), 15 * MINUTE)),
+      },
+    ]
+    const source = script('array.sum(request.security_lower_tf("ETHUSDT", "15", close))')
+    expect(values(source, chart, series).values.slice(0, 2)).toEqual([7, 7])
+    expect(values(source, chart).requests).toEqual([{ symbol: 'ETHUSDT', interval: 900 }])
+  })
+
   it('取不到的品种报错；脚本写了 ignore_invalid_symbol 的跳过', () => {
     const series = [{ symbol: 'NOPE', interval: 3600, bars: null }]
     const run = (call: string) =>
