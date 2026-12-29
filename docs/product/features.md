@@ -23,4 +23,5 @@
 | 移动止损 | 没接界面 | — | `packages/service/src/exchanges/okx/trade/direct.ts` | — | atas-x 7#48；tradingview 8.5#3 | 只认得、能撤 OKX 上已有的，不能下；在做：#845 |
 | 止盈止损触发价类型 | 有，没点过 | {label}触发价类型 | `src/panels/order-ticket/ExitFields.tsx` | — | atas-x 7#15 | 看交易所支持哪几种 |
 | 算法拆单 | 没接界面 | — | `packages/service/src/exchanges/okx/trade/direct.ts` | — | qmt 9#A01；qmt 9#A02；qmt 9#A04；qmt 9#A06；institutional 4#D08；institutional 4#D13 | 能撤 OKX 上已有的冰山、TWAP、追单，不能下；k-atana 引擎有 TWAP；在做：#2445 |
+| 母子单进度 | 有，没点过 | 母单；执行进度 · 已成 / 目标 | `src/panels/ledger-tables/OrderProgressCell.tsx`；`src/panels/ledger-tables/orders-columns.tsx`；`src/panels/ledger-tables/OrderProgressTable.tsx`；`src/panels/ledger-tables/OrderTraceDialog.tsx` | — | — | `pnpm test:order-progress` 验证 A 股、Crypto 模拟台账。需有父号和目标量，未验证上游引擎回传。见 #1992 |
 | 篮子单 | 没有 | — | — | — | — | #2445 |

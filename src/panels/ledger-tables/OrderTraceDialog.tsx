@@ -9,18 +9,18 @@ import {
   formatQty,
   type Arrival,
   type ArrivalBasis,
-  orderNode,
   traceOrder,
   traceRejected,
   type IntentBy,
+  type InstrumentSpec,
   type Message,
   type Order,
   type OrderEventKind,
-  type OrderNode,
   type TraceFill,
   type TraceStep,
 } from '@katanaview/ledger'
-import { useMemo } from 'react'
+import { CornerDownRight } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { translateMessage } from '../../i18n/translate-message'
 import { formatDateTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
@@ -31,6 +31,8 @@ import type { PanelDialogProps } from '../kit/types'
 import { feeSummary, readTraceData, slippageBps, slippageTone } from './order-trace-view'
 import { ORDER_STATE_NAMES, ORDER_TYPE_NAMES, SIDE_NAMES, instrumentCode, orderKindText } from './ledger-view'
 import { useInstrumentPlaces, useLedgerRead } from './use-ledger'
+import { buildOrderProgress, type OrderProgress } from './order-progress'
+import { OrderProgressCell, progressLabel } from './OrderProgressCell'
 import '../../styles/order-trace.css'
 
 // 订单追踪（#1992，能力地图 3.4）：一笔单从意图到图上标记的完整链。打开方式 ctx.openPanelDialog('trace', { orderId })；
@@ -47,7 +49,7 @@ export function asTraceParams(params: unknown): TraceParams | null {
   return null
 }
 
-export function OrderTraceDialog({ ctx, open, onClose, params }: PanelDialogProps) {
+export function OrderTraceDialog({ open, onClose, params }: PanelDialogProps) {
   // 显示时区变了要重画（决策记录 0023）。
   useDisplayZone()
   const { t } = useLingui()
@@ -64,7 +66,7 @@ export function OrderTraceDialog({ ctx, open, onClose, params }: PanelDialogProp
         context: 'tooltip',
       })}
       width={760}
-      className="kc-lt-dialog"
+      className="kc-lt-dialog kc-ot-dialog"
       footer={
         <>
           <span className="k-spacer" />
@@ -72,7 +74,7 @@ export function OrderTraceDialog({ ctx, open, onClose, params }: PanelDialogProp
         </>
       }
     >
-      {target ? <TraceBody target={target} ctx={ctx} /> : null}
+      {target ? <TraceBody key={'orderId' in target ? target.orderId : target.intentId} target={target} /> : null}
     </ConsoleDialog>
   )
 }
@@ -121,20 +123,23 @@ const EVENT_NAMES: Record<OrderEventKind, MessageDescriptor> = {
   expired: msg`已过期`,
 }
 
-function TraceBody({ target, ctx }: { target: TraceParams; ctx: PanelDialogProps['ctx'] }) {
+function TraceBody({ target }: { target: TraceParams }) {
   const { t } = useLingui()
   const data = useLedgerRead(readTraceData)
   const places = useInstrumentPlaces()
+  const [selected, setSelected] = useState<string | null>(null)
+  const nodes = useMemo(() => buildOrderProgress(data.orders, data.trades, data.intents, data.specs), [data])
   const resolved = useMemo(() => {
     if ('intentId' in target) {
       const intent = data.intents.get(target.intentId)
       return intent ? { kind: 'intent' as const, intent, steps: traceRejected(intent) } : null
     }
-    const trace = traceOrder(target.orderId, data)
+    const trace = traceOrder(selected ?? target.orderId, data)
     return trace ? { kind: 'order' as const, trace } : null
-  }, [target, data])
+  }, [target, selected, data])
   if (!resolved) return <p className="kc-ot">{t`台账里找不到这笔单（可能已被清掉）。`}</p>
 
+  const current = resolved.kind === 'order' ? nodes.get(resolved.trace.order.id) : undefined
   const stepText = (
     step: TraceStep,
     instrument: string,
@@ -175,6 +180,8 @@ function TraceBody({ target, ctx }: { target: TraceParams; ctx: PanelDialogProps
         return { stage: t`成交`, text: parts.filter(Boolean).join(' · ') }
       }
       case 'ledger': {
+        if (step.count === 0 && current?.children.length && current.progress)
+          return { stage: t`台账`, text: t`成交按子单入账，选择下方子单查看明细` }
         if (step.count === 0) return { stage: t`台账`, text: t`还没有成交入账` }
         const fee = feeSummary(step.fees)
         const qty = formatQty(step.qty, p.qty)
@@ -186,6 +193,8 @@ function TraceBody({ target, ctx }: { target: TraceParams; ctx: PanelDialogProps
         return { stage: t`台账`, text: parts.filter(Boolean).join(' · ') }
       }
       case 'chart':
+        if (step.count === 0 && current?.children.length && current.progress)
+          return { stage: t`图上`, text: t`成交标记见对应子单` }
         return {
           stage: t`图上`,
           text: step.count === 0 ? t`没有成交，图上没有标记` : t`图上有 ${step.count} 个成交标记`,
@@ -199,16 +208,36 @@ function TraceBody({ target, ctx }: { target: TraceParams; ctx: PanelDialogProps
     resolved.kind === 'order'
       ? headLine(resolved.trace.order)
       : `${i18n._(SIDE_NAMES[resolved.intent.request.side])}${i18n._(ORDER_TYPE_NAMES[resolved.intent.request.type])} ${resolved.intent.request.qty}`
-  const childNode =
-    resolved.kind === 'order' && (hasKids(resolved.trace.order, data.orders) || resolved.trace.order.parentId)
-      ? rootFor(resolved.trace.order, data)
-      : null
+  const tree = current ? relatedOrders(current, nodes) : []
+  const spec = data.specs.get(instrument)
+  const bps = current && slippageBps(current.slippage)
   return (
     <div className="kc-ot">
       <div className="kc-ot-head" data-testid="order-trace-head">
         <strong>{instrumentCode(instrument)}</strong>
         <span>{head}</span>
       </div>
+      {current && (
+        <section className="kc-ot-progress" aria-label={t`执行进度`}>
+          <OrderProgressCell mode="summary" node={current} spec={spec} places={places(instrument).qty} />
+          <div className="kc-ot-metrics">
+            <span>
+              {t`成交均价`}{' '}
+              <strong>{current.avgPrice ? formatPrice(current.avgPrice, places(instrument).price) : '—'}</strong>
+            </span>
+            <span>
+              {t`滑点`} <strong>{bps ? bps + ' bps' : '—'}</strong>
+            </span>
+            <span>
+              {current.scope === 'parent'
+                ? t`按子单成交汇总，时间线仅列母单自身记录`
+                : current.scope === 'single'
+                  ? t`仅统计本单成交`
+                  : null}
+            </span>
+          </div>
+        </section>
+      )}
       <ol className="kc-ot-steps" aria-label={t`追踪时间线`}>
         {steps.map((step, index) => {
           const view = stepText(step, instrument)
@@ -236,14 +265,15 @@ function TraceBody({ target, ctx }: { target: TraceParams; ctx: PanelDialogProps
           />
         </section>
       )}
-      {childNode && (
+      {current && tree.length > 1 && (
         <section className="kc-ot-section">
           <h4>{t`父单与子单`}</h4>
           <ListTable
             label={t`父单与子单`}
-            rows={flatten(childNode)}
+            rows={tree}
+            maxHeight={230}
             rowId={(row) => row.node.order.id}
-            columns={treeColumns(places(instrument), ctx, resolved.kind === 'order' ? resolved.trace.order.id : '')}
+            columns={treeColumns(places(instrument), spec, current.order.id, setSelected)}
           />
         </section>
       )}
@@ -251,28 +281,43 @@ function TraceBody({ target, ctx }: { target: TraceParams; ctx: PanelDialogProps
   )
 }
 
-const hasKids = (order: Order, orders: readonly Order[]) => orders.some((item) => item.parentId === order.id)
-
 function headLine(order: Order): string {
   return `${orderKindText(order)} ${order.qty} · ${i18n._(ORDER_STATE_NAMES[order.state])}`
 }
 
-/** 这张单所在的那棵树（从最上面的父单起）。 */
-function rootFor(order: Order, data: ReturnType<typeof readTraceData>): OrderNode {
-  let root = order
+type TreeRow = { node: OrderProgress; depth: number }
+
+/** 保留括号单等反向关联以便追踪。关联可见不等于计入执行进度。异常环不递归。 */
+function relatedOrders(current: OrderProgress, nodes: ReadonlyMap<string, OrderProgress>): TreeRow[] {
+  const linked = new Map<string, OrderProgress[]>()
   const seen = new Set<string>()
-  while (root.parentId && !seen.has(root.id)) {
-    seen.add(root.id)
-    const parent = data.orders.find((item) => item.id === root.parentId)
-    if (!parent) break
+  const belongs = (node: OrderProgress) =>
+    node.order.accountId === current.order.accountId && node.order.instrument === current.order.instrument
+  for (const node of nodes.values()) {
+    const id = node.order.parentId
+    if (!id || !belongs(node)) continue
+    const children = linked.get(id) ?? []
+    children.push(node)
+    linked.set(id, children)
+  }
+  let root = current
+  while (root.order.parentId) {
+    if (seen.has(root.order.id)) return []
+    seen.add(root.order.id)
+    const parent = nodes.get(root.order.parentId)
+    if (!parent || !belongs(parent)) break
     root = parent
   }
-  return orderNode(root, data)
-}
-
-type TreeRow = { node: OrderNode; depth: number }
-function flatten(node: OrderNode, depth = 0): TreeRow[] {
-  return [{ node, depth }, ...node.children.flatMap((child) => flatten(child, depth + 1))]
+  const rows: TreeRow[] = []
+  const stack = [{ node: root, depth: 0 }]
+  while (stack.length) {
+    const row = stack.pop()!
+    rows.push(row)
+    const children = linked.get(row.node.order.id) ?? []
+    for (const node of children.sort((a, b) => b.order.createdAt - a.order.createdAt))
+      stack.push({ node, depth: row.depth + 1 })
+  }
+  return rows
 }
 
 function fillColumns(places: { price: number | null; qty: number | null }): ListColumn<TraceFill>[] {
@@ -316,16 +361,29 @@ function fillColumns(places: { price: number | null; qty: number | null }): List
 
 function treeColumns(
   places: { price: number | null; qty: number | null },
-  _ctx: PanelDialogProps['ctx'],
+  spec: InstrumentSpec | undefined,
   current: string,
+  select: (id: string) => void,
 ): ListColumn<TreeRow>[] {
   return [
     {
       id: 'order',
       label: i18n._(msg`委托`),
-      width: 190,
-      text: ({ node, depth }) =>
-        `${'\u00a0\u00a0'.repeat(depth)}${orderKindText(node.order)}${node.order.id === current ? ' ◀' : ''}`,
+      width: 170,
+      type: 'custom',
+      text: ({ node }) => orderKindText(node.order),
+      cell: ({ node, depth }) => (
+        <button
+          className="kc-ot-select"
+          type="button"
+          aria-current={node.order.id === current ? 'true' : undefined}
+          title={node.order.id}
+          onClick={() => select(node.order.id)}
+        >
+          {depth ? <CornerDownRight size={12} aria-hidden="true" /> : null}
+          {orderKindText(node.order)} · {formatDateTime(node.order.createdAt).split(' ').at(-1)}
+        </button>
+      ),
     },
     {
       id: 'state',
@@ -336,23 +394,10 @@ function treeColumns(
     {
       id: 'progress',
       label: i18n._(msg`进度（已成 / 目标）`),
-      width: 210,
+      width: 245,
       type: 'custom',
-      text: ({ node }) => `${formatQty(node.filledQty, places.qty)} / ${formatQty(node.targetQty, places.qty)}`,
-      cell: ({ node }) => (
-        <>
-          <span
-            className="kc-ot-bar"
-            role="progressbar"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={Math.round(node.progress * 100)}
-          >
-            <i style={{ width: `${Math.round(node.progress * 100)}%` }} />
-          </span>
-          {formatQty(node.filledQty, places.qty)} / {formatQty(node.targetQty, places.qty)}
-        </>
-      ),
+      text: ({ node }) => progressLabel({ node, places: places.qty, spec }).text,
+      cell: ({ node }) => <OrderProgressCell mode="detail" node={node} spec={spec} places={places.qty} />,
     },
     {
       id: 'avg',
