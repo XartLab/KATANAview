@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { dec } from '@katanaview/ledger'
-import { auctionRequest, estimateAuction } from './auction-ticket'
+import { auctionRequest, estimateAuction, sellMoment } from './auction-ticket'
 
 // 下单面板的集合竞价单估算（#3044）：按金额折股数、费用逐项、资金与一手的拦截，跟网关同一份算法（台账包 paper-fees.ts）。
 const RATES = {
@@ -23,6 +23,15 @@ const base = {
   held: dec('0'),
   sellable: dec('0'),
 }
+
+describe('可卖数按哪一刻算', () => {
+  it('次日开盘按开盘那一刻，收盘与即时按现在；查不到开盘时刻是 null，不拿现在顶替', () => {
+    expect(sellMoment('at_open', 1, { at: 9 })).toBe(9)
+    expect(sellMoment('at_close', 1, { at: 9 })).toBe(1)
+    expect(sellMoment('now', 1, null)).toBe(1)
+    expect(sellMoment('at_open', 1, null)).toBeNull()
+  })
+})
 
 describe('集合竞价单的估算', () => {
   it('按数量：参考价加滑点按价位取整，佣金含每笔最低，过户费另算', () => {

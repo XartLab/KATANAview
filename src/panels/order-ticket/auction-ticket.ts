@@ -26,6 +26,13 @@ export type AuctionTif = 'at_open' | 'at_close'
 export type Timing = 'now' | AuctionTif
 export type SizeMode = 'qty' | 'amount'
 
+/**
+ * 可卖数按哪一刻算（同网关 replay-venue.ts 的 A 股判据）：次日开盘单按开盘那一刻，今天买的那时能卖；即时与今日收盘按现在。
+ * 查不到下一次开盘是 null：算不出，次日开盘单先不给下。
+ */
+export const sellMoment = (timing: Timing, now: number, open: { at: number } | null): number | null =>
+  timing === 'at_open' ? (open?.at ?? null) : now
+
 export type AuctionIssue =
   | { kind: 'empty' }
   | { kind: 'number' }

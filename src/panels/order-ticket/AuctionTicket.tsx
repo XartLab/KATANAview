@@ -31,8 +31,8 @@ type Props = {
   lot: { min: number; step: number }
   available: Dec | null
   held: Dec
-  /** 成交那一刻能卖几股；一股都卖不了时「卖出」灰着写原因。 */
-  sellable: Sellable
+  /** 成交那一刻能卖几股；一股都卖不了时「卖出」灰着写原因。null：算不出，原因在 locked 里。 */
+  sellable: Sellable | null
   /** 这张单等的那一次集合竞价（交易日、时刻）。 */
   target: { day: string; at: number } | null
   pricePlaces: number | null
@@ -98,7 +98,7 @@ export function AuctionTicket({
         tick: dec(tickSize),
         available,
         held,
-        sellable: dec(sellable.qty),
+        sellable: dec(sellable?.qty ?? '0'),
       })
     : null
   const money = (value: Dec) => formatMoneyAmount(value.toFixed(), currency)
@@ -158,8 +158,8 @@ export function AuctionTicket({
         <ToggleGroupItem
           value="sell"
           tone="down"
-          disabled={sellable.blocked !== null}
-          title={sellable.blocked ? noSellableNote(sellable.blocked) : undefined}
+          disabled={sellable === null || sellable.blocked !== null}
+          title={sellable?.blocked ? noSellableNote(sellable.blocked) : undefined}
         >
           {t`卖出`}
         </ToggleGroupItem>

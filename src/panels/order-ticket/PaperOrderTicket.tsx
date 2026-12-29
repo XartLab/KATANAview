@@ -35,7 +35,7 @@ import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import { useMarginAccount } from '../ledger-tables/use-margin-account'
 import { AccountModeTag } from './AccountModeTag'
 import { AuctionTicket } from './AuctionTicket'
-import { type Timing } from './auction-ticket'
+import { sellMoment, type Timing } from './auction-ticket'
 import { Segmented } from '../../ui/Segmented'
 import { useNow } from '../../ui/use-now'
 import { now as clockNow } from '../../connections/clock'
@@ -122,8 +122,8 @@ export function PaperOrderTicket({
   const auctionTif = ashare && timing !== 'now' && !(timing === 'at_close' && closeBlocked) ? timing : null
   const auctionAt = ashare && auctionTif ? ashare.auction(auctionTif === 'at_open' ? 'open' : 'close', now) : null
   // A 股不能卖空：卖出侧只写能卖几股，一股都卖不了时不摆卖出钮（desk-ticket.css 认 data-no-sell）。
-  // 次日开盘单按开盘那一刻算（今天买的那时能卖），同网关（replay-venue.ts 的 ashare 判据）
-  const sellable = useAshareSellable(account.id, instrument, auctionTif === 'at_open' ? (auctionAt?.at ?? now) : now)
+  const sellAt = sellMoment(auctionTif ?? 'now', now, auctionAt)
+  const sellable = useAshareSellable(account.id, sellAt === null ? null : instrument, sellAt ?? undefined)
   const noSell = sellable?.qty === '0'
   const ticketLabels =
     sellable === null
@@ -410,7 +410,7 @@ export function PaperOrderTicket({
           }
         />
       )}
-      {auctionTif && account.paper && sellable && (
+      {auctionTif && account.paper && (
         <AuctionTicket
           key={auctionTif}
           account={{ id: account.id, currency: account.currency, paper: account.paper }}
@@ -426,7 +426,14 @@ export function PaperOrderTicket({
           pricePlaces={places}
           defaultQty={rememberedQty(instrument) ?? spec.minQty ?? step}
           busy={busy || !!pending}
-          locked={blocked ?? (trading.connected ? noPrice : t`未连接本机服务，不能下单。`)}
+          locked={
+            blocked ??
+            (!trading.connected
+              ? t`未连接本机服务，不能下单。`
+              : sellAt === null
+                ? t`查不到下一次开盘的时间，次日开盘单先不能下`
+                : noPrice)
+          }
           onSubmit={(request, notional) => void submitAuction(request, notional)}
         />
       )}

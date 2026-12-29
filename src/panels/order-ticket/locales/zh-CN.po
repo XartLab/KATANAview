@@ -930,6 +930,10 @@ msgid "杠杆滑块"
 msgstr "杠杆滑块"
 
 #: src/panels/order-ticket/PaperOrderTicket.tsx
+msgid "查不到下一次开盘的时间，次日开盘单先不能下"
+msgstr "查不到下一次开盘的时间，次日开盘单先不能下"
+
+#: src/panels/order-ticket/PaperOrderTicket.tsx
 #: src/panels/order-ticket/TicketSubmitFooter.tsx
 msgid "查看委托"
 msgstr "查看委托"
