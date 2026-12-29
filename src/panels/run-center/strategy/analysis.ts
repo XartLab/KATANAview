@@ -5,11 +5,13 @@ import {
   arrivalOf,
   canon,
   dec,
+  exitLegOf,
   sumFees,
   traceOrder,
   type Fee,
   type IntentVerdict,
   type Ledger,
+  type Order,
   type TraceFill,
   type TraceStep,
 } from '@katanaview/ledger'
@@ -175,6 +177,37 @@ export function strategyScope(
   return { orders, fills, audit, costs, fees: sumFees([...costs.values()].flatMap((cost) => cost.fees)) }
 }
 
+// 到达价可能从母单继承。追踪数据包含所有账户，不能只核对最下面一张单。
+function validCostSource(order: Order, orders: ReadonlyMap<string, Order>, data: TraceData) {
+  const seen = new Set<string>()
+  let current: Order | undefined = order
+  while (current) {
+    if (
+      seen.has(current.id) ||
+      current.deletedAt !== null ||
+      current.accountId !== order.accountId ||
+      current.instrument !== order.instrument ||
+      current.side !== order.side
+    )
+      return false
+    seen.add(current.id)
+    if (current.intentId) {
+      const intent = data.intents.get(current.intentId)
+      if (
+        !intent ||
+        intent.deletedAt !== null ||
+        intent.accountId !== order.accountId ||
+        intent.instrument !== order.instrument
+      )
+        return false
+    }
+    if (!current.parentId) return true
+    if (exitLegOf(current)) return false
+    current = orders.get(current.parentId)
+  }
+  return false
+}
+
 /**
  * 成本分析的逐笔输入：不随订单筛选变，整个实例的成交都在。到达价基准、合约规格只认台账里核对过的；
  * 引擎自己的成交没有到达价，缺基准照实交给 costReport 去数。
@@ -183,33 +216,58 @@ export function costFillsOf(instance: StrategyInstance | null, ledger: Ledger | 
   if (!instance) return []
   const fills = uniqueFills(instance.fills)
   const data = linkedTraceData(instance.orders, fills, ledger)
-  const traced = new Map<string, { fill: TraceFill; instrument: string; bench: CostFill['bench'] }>()
-  for (const order of instance.orders) {
-    const trace = data && order.ledgerId ? traceOrder(order.ledgerId, data) : null
-    if (!data || !trace) continue
-    const arrival = arrivalOf(trace.order, data)
+  const orders = new Map(data?.orders.map((order) => [order.id, order]))
+  const trades = new Map(data?.trades.map((trade) => [trade.id, trade]))
+  const traced = new Map<string, { order: string; bench: CostFill['bench'] } | null>()
+  for (const row of instance.orders) {
+    const order = row.ledgerId ? orders.get(row.ledgerId) : undefined
+    if (
+      !data ||
+      !order ||
+      !instance.ledgerAccountId ||
+      order.accountId !== instance.ledgerAccountId ||
+      order.instrument !== row.instrumentId ||
+      !validCostSource(order, orders, data)
+    )
+      continue
+    const arrival = arrivalOf(order, data)
     const book = arrivalBook(arrival)
     const mid = book ? dec(book.bid).plus(book.ask).div(2) : null
     const bench: CostFill['bench'] =
       arrival && book && mid?.gt(0)
         ? { price: canon(mid), basis: book.basis, time: arrival.time, dataTime: arrival.dataTime ?? null }
         : null
-    for (const fill of trace.fills) traced.set(fill.tradeId, { fill, instrument: trace.order.instrument, bench })
+    const key = orderKey(row)
+    const seen = traced.get(order.id)
+    traced.set(order.id, seen === undefined || seen?.order === key ? { order: key, bench } : null)
   }
   return fills.map((fill) => {
-    const found = fill.ledgerId ? traced.get(fill.ledgerId) : undefined
-    const ledgerSpec = found && data?.specs.get(found.instrument)
+    const trade = fill.ledgerId ? trades.get(fill.ledgerId) : undefined
+    const order = orderKey(fill)
+    const entry = trade?.orderId ? traced.get(trade.orderId) : undefined
+    const found =
+      trade &&
+      trade.kind === 'fill' &&
+      trade.deletedAt === null &&
+      trade.accountId === instance.ledgerAccountId &&
+      trade.instrument === fill.instrumentId &&
+      trade.side.toUpperCase() === fill.orderSide &&
+      entry?.order === order
+        ? trade
+        : undefined
+    const ledgerSpec = found && data?.specs.get(fill.instrumentId)
     const mirrored = found ? undefined : instance.costSpecs?.get(fill.instrumentId)
     return {
       key: fillKey(fill),
-      order: orderKey(fill),
+      order,
+      ledgerOrderId: found?.orderId ?? undefined,
       instrument: fill.instrumentId,
-      side: found ? found.fill.side : fill.orderSide === 'SELL' ? 'sell' : 'buy',
-      time: found?.fill.time ?? fill.tsEvent,
-      qty: found?.fill.qty ?? fill.lastQty,
-      price: found?.fill.price ?? fill.lastPx,
-      fees: found ? found.fill.fees : fillCost(fill).fees,
-      bench: found?.bench ?? null,
+      side: found ? found.side : fill.orderSide === 'SELL' ? 'sell' : 'buy',
+      time: found?.time ?? fill.tsEvent,
+      qty: found?.qty ?? fill.lastQty,
+      price: found?.price ?? fill.lastPx,
+      fees: found ? found.fees : fillCost(fill).fees,
+      bench: found ? (entry?.bench ?? null) : null,
       spec: ledgerSpec
         ? { kind: ledgerSpec.kind, contractSize: ledgerSpec.contractSize, quote: ledgerSpec.quote }
         : mirrored

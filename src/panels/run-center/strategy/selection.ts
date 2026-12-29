@@ -62,13 +62,27 @@ export function instanceTrips(
   symbol: string | null,
   order: OrderRef | null,
 ): Trip[] {
+  return symbol ? matchingTrips(ledger, instance, symbol, order) : []
+}
+
+// 成本是整个实例的。定位一张订单时只缩小图表的范围，不改变成本占比的分母。
+export function instanceCostTrips(ledger: Ledger | null, instance: StrategyInstance | null) {
+  return matchingTrips(ledger, instance, undefined, null)
+}
+
+function matchingTrips(
+  ledger: Ledger | null,
+  instance: StrategyInstance | null,
+  symbol: string | undefined,
+  order: OrderRef | null,
+): Trip[] {
   const account = instance?.ledgerAccountId
-  if (!ledger || !account || !instance || !symbol) return []
-  const owned = new Set<string>()
+  if (!ledger || !account || !instance) return []
+  const owned = new Map<string, string>()
   const visible = new Set<string>()
   for (const fill of instance.fills) {
-    if (!fill.ledgerId || fill.strategyId !== instance.id || fill.instrumentId !== symbol) continue
-    owned.add(fill.ledgerId)
+    if (!fill.ledgerId || fill.strategyId !== instance.id || (symbol && fill.instrumentId !== symbol)) continue
+    owned.set(fill.ledgerId, fill.instrumentId)
     if (!order || matchesOrder(fill, order)) visible.add(fill.ledgerId)
   }
   if (!visible.size) return []
@@ -76,10 +90,10 @@ export function instanceTrips(
   return trips.filter(
     (trip) =>
       trip.accountId === account &&
-      trip.instrument === symbol &&
+      (!symbol || trip.instrument === symbol) &&
       !trip.flags.includes('missingOpen') &&
       !trip.flags.includes('fromOpening') &&
-      trip.fillIds.every((id) => owned.has(id)) &&
+      trip.fillIds.every((id) => owned.get(id) === trip.instrument) &&
       trip.fillIds.some((id) => visible.has(id)),
   )
 }

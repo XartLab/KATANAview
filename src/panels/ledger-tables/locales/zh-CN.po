@@ -2349,6 +2349,10 @@ msgstr "权益已经不够维持保证金"
 msgid "极近强平"
 msgstr "极近强平"
 
+#: src/panels/ledger-tables/OrderProgressCell.tsx
+msgid "查看 {code} 的成交进度 · {text}"
+msgstr "查看 {code} 的成交进度 · {text}"
+
 #: src/panels/ledger-tables/PendingNotice.tsx
 msgid "查看…"
 msgstr "查看…"
@@ -3275,10 +3279,6 @@ msgstr "连接交易账户"
 #: src/panels/ledger-tables/TraceOrderButton.tsx
 msgid "追踪"
 msgstr "追踪"
-
-#: src/panels/ledger-tables/OrderProgressCell.tsx
-msgid "追踪 {code} {text}"
-msgstr "追踪 {code} {text}"
 
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "追踪时间线"
