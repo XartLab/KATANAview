@@ -37,7 +37,7 @@ export const AUCTION_SLOTS = AUCTION_LAST - AUCTION_FIRST + 1
 export const VANE_MIN_CHANGE = 3
 export const VANE_TOP = 10
 
-/** 一份竞价快照：几点几分（当天的分钟数）存的、那时的全市场快照行（cn.snapshot 的字段：symbol、name、board、last、changePercent、amount、volume）。 */
+/** 竞价存档在 cn.snapshot 各列之外多存 matched（匹配股数），旧存档没有这一列。 */
 export type AuctionSnapshot = { minute: number; rows: readonly DatasetRow[] }
 
 /** 一只票某一天的日线：开、收、昨收（交易所给的除权参考价）。 */
@@ -227,7 +227,7 @@ export function auctionRows(input: AuctionInput): DatasetRow[] {
   if (!final) return []
   // 「09:20 后新增」的基准：09:20 那份，没有就取 09:20 之前最晚的一份；最后一份自己就在 09:20 之前（竞价还在进行）时没有这一列。
   const base = ordered.find((item) => item.minute <= AUCTION_NO_CANCEL)
-  const baseAmount = new Map(base?.rows.map((row) => [String(row.symbol), numberOf(row.amount)]))
+  const baseShares = new Map(base?.rows.map((row) => [String(row.symbol), numberOf(row.matched)]))
   const changes = auctionTrails(ordered, 'changePercent')
   const amounts = auctionTrails(ordered, 'amount')
   return final.rows.map((row): DatasetRow => {
@@ -236,12 +236,11 @@ export function auctionRows(input: AuctionInput): DatasetRow[] {
     const price = numberOf(row.last)
     const changePercent = numberOf(row.changePercent)
     const amount = numberOf(row.amount)
-    const before = baseAmount.get(symbol)
+    const before = final.minute > AUCTION_NO_CANCEL ? baseShares.get(symbol) : null
+    const matched = numberOf(row.matched)
     const late =
-      base && base.minute !== final.minute && final.minute > AUCTION_NO_CANCEL && amount !== null
-        ? typeof before === 'number' && before > 0 && amount >= before
-          ? amount - before
-          : null
+      typeof before === 'number' && matched !== null && matched >= before && price !== null && price > 0
+        ? (matched - before) * price
         : null
     // 开盘价只认 09:25 那份（集合竞价的撮合价就是开盘价）；最后一份早于 09:25 时开盘价不知道。
     const returns = input.returnsOf(symbol, final.minute === AUCTION_LAST ? price : null)
