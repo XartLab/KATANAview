@@ -20,7 +20,9 @@ import {
   CN_RPS_PRESETS,
   type CnRpsPreset,
 } from '@katanaview/market/wire/cn/history'
+import { CN_FORMULA_COUNTS, CN_FORMULA_HITS } from '@katanaview/market/wire/cn/formulas'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
+import type { LadderCounts, RegimeMetrics } from '@katanaview/market/cn-regime'
 import type { DayFile } from './day-bars.ts'
 import { closeOf } from './pools.ts'
 
@@ -41,6 +43,7 @@ export type Series = {
   low: Float64Array
   close: Float64Array
   prev: Float64Array
+  /** 量（股）：选股公式（#2733）的量比、OBV 用。 */
   volume: Float64Array
   amount: Float64Array
 }
@@ -51,15 +54,26 @@ export type Matrix = {
   /** 这个日历里哪些天存了档。 */
   stored: boolean[]
   series: Series[]
-  /** 板块基准指数（day-bars.ts 的 BENCHMARKS）：ref → 每天的收与昨收，没有是 NaN。 */
-  indices: Map<string, { close: Float64Array; prev: Float64Array }>
 }
 
 /** 按日历把存档摆成矩阵：calendar 是该有的交易日，files 是存下的。 */
 export function buildMatrix(calendar: readonly string[], files: readonly DayFile[]): Matrix {
+  return drain(buildMatrixSteps(calendar, files))
+}
+
+const drain = <T>(steps: Generator<unknown, T>): T => {
+  let step = steps.next()
+  while (!step.done) step = steps.next()
+  return step.value
+}
+
+/** 同 buildMatrix，每摆完一天交一次，给服务让事件循环用（#3465）。 */
+export function* buildMatrixSteps(
+  calendar: readonly string[],
+  files: readonly DayFile[],
+): Generator<undefined, Matrix> {
   const index = new Map(calendar.map((date, at) => [date, at]))
   const byRef = new Map<string, Series>()
-  const indices: Matrix['indices'] = new Map()
   const stored = calendar.map(() => false)
   const size = calendar.length
   // 按日期从早到晚读：简称的变动表要按时间接得上（调用方给的次序不作数）。
@@ -68,15 +82,6 @@ export function buildMatrix(calendar: readonly string[], files: readonly DayFile
     const at = index.get(file.date)
     if (at === undefined) continue
     stored[at] = true
-    for (const [ref, close, prev] of file.indices ?? []) {
-      let days = indices.get(ref)
-      if (!days) {
-        days = { close: new Float64Array(size).fill(Number.NaN), prev: new Float64Array(size).fill(Number.NaN) }
-        indices.set(ref, days)
-      }
-      days.close[at] = close
-      days.prev[at] = prev
-    }
     for (const [ref, name, open, high, low, close, prev, volume, amount] of file.rows) {
       let series = byRef.get(ref)
       if (!series) {
@@ -106,13 +111,9 @@ export function buildMatrix(calendar: readonly string[], files: readonly DayFile
       series.volume[at] = volume
       series.amount[at] = amount
     }
+    yield
   }
-  return {
-    calendar: [...calendar],
-    stored,
-    series: [...byRef.values()].sort((a, b) => a.ref.localeCompare(b.ref)),
-    indices,
-  }
+  return { calendar: [...calendar], stored, series: [...byRef.values()].sort((a, b) => a.ref.localeCompare(b.ref)) }
 }
 
 const valid = (value: number) => Number.isFinite(value) && value > 0
@@ -182,14 +183,20 @@ export function adjustment(series: Series, end: number, back: number): Float64Ar
 
 /** 终点收盘是不是不低于前 99 天调整后收盘的最大值（100 天都有数才判；判不了是 null）。 */
 export function isNewHigh(series: Series, end: number): boolean | null {
-  if (end - NEW_HIGH_DAYS + 1 < 0) return null
-  const factor = adjustment(series, end, NEW_HIGH_DAYS)
+  // 系数的推法同 adjustment，这里边推边比、不另摆数组：全市场每只每天一次（#3465）。
+  const { close, prev } = series
+  const last = close[end]!
+  if (end - NEW_HIGH_DAYS + 1 < 0 || !valid(last)) return null
+  let factor = 1
   let best = -Infinity
   for (let k = 1; k < NEW_HIGH_DAYS; k++) {
-    if (Number.isNaN(factor[k])) return null
-    best = Math.max(best, series.close[end - k] * factor[k])
+    const before = close[end - k]!
+    const today = prev[end - k + 1]!
+    if (!valid(before) || !valid(today)) return null
+    factor = (factor * today) / before
+    best = Math.max(best, before * factor)
   }
-  return series.close[end] >= best
+  return last >= best
 }
 
 /** 终点收盘在近 150 天调整后最高价里的位置（%）；150 天没数全是 null。 */
@@ -258,7 +265,7 @@ export function periodRankTable(matrix: Matrix, end: number, days: number, now: 
  * 所以按存档矩阵记下来：换阈值套、再开一次工具不重算；矩阵换了（存档多了一天）就是新的一份。一天三个 Float64Array，31 天约 4 MB。
  */
 const rpsDayCache = new WeakMap<Matrix, Map<number, Float64Array[]>>()
-function rpsDay(matrix: Matrix, at: number): Float64Array[] {
+export function rpsDay(matrix: Matrix, at: number): Float64Array[] {
   let cache = rpsDayCache.get(matrix)
   if (!cache) {
     cache = new Map()
@@ -368,11 +375,16 @@ export function rpsTable(matrix: Matrix, end: number, now: number, preset: CnRps
   return tableOf({ matrix, end, now, dataset: 'cn.rps' }, rows)
 }
 
-export function newHighTable(matrix: Matrix, end: number, now: number): DatasetTable {
+export function newHighTable(
+  matrix: Matrix,
+  end: number,
+  now: number,
+  judged: readonly (boolean | null)[] = newHighJudged(matrix, end),
+): DatasetTable {
   const rows = matrix.series
-    .flatMap((series): { row: DatasetRow; change: number }[] => {
+    .flatMap((series, index): { row: DatasetRow; change: number }[] => {
       // 日涨幅用 periodChange 自己查收盘与昨收有没有数，不靠 isNewHigh 判过的隐含前提挡 NaN（#2181 独立审）。
-      const change = isNewHigh(series, end) === true ? periodChange(series, end, 1) : null
+      const change = judged[index] === true ? periodChange(series, end, 1) : null
       if (change === null) return []
       return [
         {
@@ -394,16 +406,18 @@ export function newHighTable(matrix: Matrix, end: number, now: number): DatasetT
   return tableOf({ matrix, end, now, dataset: 'cn.newHigh' }, rows)
 }
 
+/** 每只票这一天是不是百日新高（按 matrix.series 的次序）：家数与明细共用这一次判定。 */
+export function newHighJudged(matrix: Matrix, end: number): (boolean | null)[] {
+  return matrix.series.map((series) => isNewHigh(series, end))
+}
+
 /** 当天的百日新高只数（情绪走势里的一列）；一只票都判不了（日线不够 100 天）是 null，不写 0。 */
-export function newHighCount(matrix: Matrix, end: number): number | null {
-  let count = 0
-  let judged = 0
-  for (const series of matrix.series) {
-    const result = isNewHigh(series, end)
-    if (result !== null) judged++
-    if (result === true) count++
-  }
-  return judged > 0 ? count : null
+export function newHighCount(
+  matrix: Matrix,
+  end: number,
+  judged: readonly (boolean | null)[] = newHighJudged(matrix, end),
+): number | null {
+  return judged.every((result) => result === null) ? null : judged.filter((result) => result === true).length
 }
 
 /**
@@ -432,7 +446,7 @@ export type LimitStats = {
 /** 这只票在这一天的涨跌停价；那天不设涨跌幅或没有数是 null。 */
 export type LimitsOf = (series: Series, date: string, prevClose: number) => { up: number; down: number } | null
 
-const STATE = { none: 0, up: 1, broken: 2, down: 3 } as const
+export const STATE = { none: 0, up: 1, broken: 2, down: 3 } as const
 
 /**
  * 每只票每一天收在哪（0 都不是或判不了、1 涨停、2 炸板、3 跌停），一次算好：情绪走势一次要几百天，逐天重判太慢。
@@ -449,7 +463,17 @@ export function noLimitUntil(matrix: Matrix, series: Series, noLimitDays: (serie
 }
 
 export function limitStates(matrix: Matrix, limitsOf: LimitsOf, noLimitDays: (series: Series) => number): Uint8Array[] {
-  return matrix.series.map((series) => {
+  return drain(limitStateSteps(matrix, limitsOf, noLimitDays))
+}
+
+/** 同 limitStates，每判完一只交一次。 */
+export function* limitStateSteps(
+  matrix: Matrix,
+  limitsOf: LimitsOf,
+  noLimitDays: (series: Series) => number,
+): Generator<undefined, Uint8Array[]> {
+  const all: Uint8Array[] = []
+  for (const series of matrix.series) {
     const states = new Uint8Array(matrix.calendar.length)
     const first = series.close.findIndex((value) => valid(value))
     const skipUntil = noLimitUntil(matrix, series, noLimitDays)
@@ -464,8 +488,10 @@ export function limitStates(matrix: Matrix, limitsOf: LimitsOf, noLimitDays: (se
       else if (valid(series.high[at]) && series.high[at] >= limits.up - 0.005) states[at] = STATE.broken
       else if (close <= limits.down + 0.005) states[at] = STATE.down
     }
-    return states
-  })
+    all.push(states)
+    yield
+  }
+  return all
 }
 
 const ratio = (part: number, whole: number) => (whole > 0 ? (part / whole) * 100 : null)
@@ -594,6 +620,107 @@ export function emotionStocksTable(day: AshareEmotionDay, matrix: Matrix, end: n
   )
 }
 
+/** 均线的天数（站上 20 日线比例）。 */
+const MA_DAYS = 20
+/** 大涨、大跌的界（%）：照 tick-stock-panel regime_builder._aggregate_daily 的 change_pct ≥ 0.03 / ≤ −0.03。 */
+const STRONG_MOVE = 3
+
+/** 一个交易日的市场环境读数（cn.regimeHistory，算法在市场包 cn-regime.ts）；这一天没存档是 null。指数涨幅由调用方给（日线存档里没有指数）。 */
+export function regimeDayAt(
+  matrix: Matrix,
+  states: readonly Uint8Array[],
+  end: number,
+  indexChange: number | null,
+): { metrics: RegimeMetrics; ladder: LadderCounts; broken: number; limitDown: number } | null {
+  if (!matrix.stored[end]) return null
+  const streakAt = (row: Uint8Array, at: number) => {
+    let streak = 0
+    for (let i = at; i >= 0 && row[i] === STATE.up; i--) streak++
+    return streak
+  }
+  const changes: number[] = []
+  let up = 0
+  let strongUp = 0
+  let strongDown = 0
+  let limitUp = 0
+  let broken = 0
+  let limitDown = 0
+  let maxStreak = 0
+  const ladder = { firstBoard: 0, ge2: 0, ge3: 0, ge5: 0, promoPool: 0, promoOk: 0 }
+  const rungs = new Set<number>()
+  let aboveMa = 0
+  let withMa = 0
+  const hasPrev = end > 0 && matrix.stored[end - 1]
+  for (const [index, series] of matrix.series.entries()) {
+    const close = series.close[end]
+    const prev = series.prev[end]
+    if (valid(close) && valid(prev)) {
+      const change = (close / prev - 1) * 100
+      changes.push(change)
+      if (change > 0) up++
+      if (change >= STRONG_MOVE) strongUp++
+      if (change <= -STRONG_MOVE) strongDown++
+    }
+    const row = states[index]
+    const now = row[end]
+    if (now === STATE.up) limitUp++
+    else if (now === STATE.broken) broken++
+    else if (now === STATE.down) limitDown++
+    const streak = now === STATE.up ? streakAt(row, end) : 0
+    if (streak > maxStreak) maxStreak = streak
+    if (streak === 1) ladder.firstBoard++
+    if (streak >= 2) {
+      ladder.ge2++
+      rungs.add(streak)
+    }
+    if (streak >= 3) ladder.ge3++
+    if (streak >= 5) ladder.ge5++
+    if (hasPrev && streakAt(row, end - 1) >= 1) {
+      ladder.promoPool++
+      if (now === STATE.up) ladder.promoOk++
+    }
+    // 站上 20 日线：20 天都有数（复权后连得上）才算进分母。
+    if (valid(close) && end - MA_DAYS + 1 >= 0) {
+      const factor = adjustment(series, end, MA_DAYS)
+      let sum = 0
+      let complete = true
+      for (let k = 0; k < MA_DAYS; k++) {
+        if (Number.isNaN(factor[k]) || !valid(series.close[end - k])) {
+          complete = false
+          break
+        }
+        sum += series.close[end - k] * factor[k]
+      }
+      if (complete) {
+        withMa++
+        if (close > sum / MA_DAYS) aboveMa++
+      }
+    }
+  }
+  const total = changes.length
+  const sorted = [...changes].sort((a, b) => a - b)
+  const median =
+    total === 0 ? null : total % 2 === 1 ? sorted[(total - 1) / 2] : (sorted[total / 2 - 1] + sorted[total / 2]) / 2
+  const share = (count: number) => (total > 0 ? (count / total) * 100 : null)
+  return {
+    metrics: {
+      upShare: share(up),
+      avgChange: total > 0 ? changes.reduce((sum, value) => sum + value, 0) / total : null,
+      medianChange: median,
+      strongUpShare: share(strongUp),
+      strongDownShare: share(strongDown),
+      limitUp,
+      sealRate: limitUp + broken > 0 ? limitUp / (limitUp + broken) : null,
+      maxStreak,
+      indexChange,
+      aboveMa20: withMa > 0 ? aboveMa / withMa : null,
+    },
+    ladder: { maxStreak, ...ladder, rungsFilled: rungs.size },
+    broken,
+    limitDown,
+  }
+}
+
 const ORIGIN = {
   provider: 'tdx',
   official: false,
@@ -601,7 +728,7 @@ const ORIGIN = {
 }
 
 export const dayBarsSpecs = (): DatasetSpec[] =>
-  [CN_PERIOD_RANK, CN_RPS, CN_NEW_HIGH, CN_EMOTION_STOCKS].map((definition) =>
+  [CN_PERIOD_RANK, CN_RPS, CN_NEW_HIGH, CN_EMOTION_STOCKS, CN_FORMULA_HITS, CN_FORMULA_COUNTS].map((definition) =>
     describeDataset(definition, { refresh: { kind: 'once' }, origin: ORIGIN }),
   )
 

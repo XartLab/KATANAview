@@ -38,6 +38,9 @@ const DATED: readonly [string, Record<string, unknown>][] = [
   ['cn.breadth', {}],
   ['cn.boards', { type: 'concept' }],
   ['cn.boards', { type: 'industry' }],
+  // 竞价对照（#2666，TSP R08）：那天竞价强的票后来怎样的汇总，与它出自的竞价榜。
+  ['cn.auctionRecap', {}],
+  ['cn.auction', {}],
 ]
 
 /** 发给 Agent 的那句话里的机器行：模拟 Agent 按它认模块与日期（connections/alice-sim.ts）。 */
@@ -55,6 +58,10 @@ export function briefRequest(
   provided: (dataset: string) => boolean,
   /** 那一天的新闻比给的行数多几条（news.days 的总数减去给的行数）；0 是没有多出来的，null 是总数没取到。 */
   newsOverflow: number | null = 0,
+  /** 写稿前填的「特别关注的方向」（#3014，已由 analysis/brief/focus.ts 清洗）；null 不加那一行。 */
+  focus: string | null = null,
+  /** 复盘的竞价对照：几行带来源与时点的数（auction-context.ts 的 auctionLines）；不给就不写。 */
+  auction: readonly string[] = [],
 ): string {
   const dataDate = module === 'morning' ? morningDataDate(date) : date
   const next = nextTradingDay(date)
@@ -79,6 +86,8 @@ export function briefRequest(
       : t`请写 ${date} 的${name}，放进 KATANA 的 A 股看板。`,
     t`用 katana-brief 代码块交稿，格式见 llms.txt 的「Write briefs」一节：句式里不写数字，数都用槽位引数据集里的某一行，由 KATANA 填；每句至少引一处数据，引不上的句子不会显示。`,
     requestLine(module, date, module === 'recap' ? next : null),
+    // 放在机器行之后：方向是人写的字，不让它排在机器行前面被模拟 Agent 误认。
+    ...(focus ? [t`特别关注：${focus}`] : []),
     t`可以引的数据集与参数：`,
     ...datasets,
     ...newsLines,
@@ -90,6 +99,7 @@ export function briefRequest(
     if (newsOverflow === null) lines.push(t`新闻一共有多少条没取到，可能不止上面这些。`)
     else if (newsOverflow > 0) lines.push(t`另有 ${newsOverflow} 条新闻没给你。`)
   }
+  if (module === 'recap') lines.push(...auction)
   if (module === 'recap')
     lines.push(
       t`另用第二个代码块交 ${next} 的明日验证（module 写 nextDay，tradeDate 写 ${date}）；条件只能用这些按日存档的数据集：${judgeable}。`,

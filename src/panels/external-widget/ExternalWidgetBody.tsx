@@ -18,7 +18,7 @@ import { WidgetSourceBar } from './WidgetSourceBar'
 const browserOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false
 
 /** 面板底色：取 token（--bg-100，跟别的面板一样），交给能设底色的小组件。 */
-const panelBackground = (element: Element) => getComputedStyle(element).getPropertyValue('--bg-100').trim()
+const panelBackground = (element: Element) => getComputedStyle(element).getPropertyValue('--kc-surface').trim()
 
 export function ExternalWidgetBody({ ctx, failed: initialFailed }: { ctx: PanelContext; failed?: boolean }) {
   const { t, i18n } = useLingui()

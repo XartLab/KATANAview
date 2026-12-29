@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createChart, type Bar, type ChartApi } from '@katanaview/chart'
 import { useEffect, useMemo, useRef } from 'react'
+import { useThemeRevision } from '../../styles/appearance'
+import { chartThemeColors } from '../kit/table/chart-theme'
 import { readStatsPalette } from '../kit/table/stats-chart'
 
 // 类目柱图（按品种、按小时、按星期的盈亏与成交额占比）：用图表包的类目横轴画——类目按次序编号当 Bar.time，
@@ -41,6 +43,7 @@ export function CategoryChart({
   const formatRef = useRef(format)
   const bars = useMemo(() => categoryBars(items), [items])
   const hasItems = items.length > 0
+  const revision = useThemeRevision()
 
   useEffect(() => {
     formatRef.current = format
@@ -50,10 +53,6 @@ export function CategoryChart({
   useEffect(() => {
     const element = host.current
     if (!element) return
-    const palette = readStatsPalette(element)
-    const single = getComputedStyle(element).getPropertyValue('--series-2').trim()
-    const up = signed ? palette.up : single
-    const down = signed ? palette.down : single
     const api = createChart(element, {
       seriesType: 'histogram',
       precision: 2,
@@ -67,7 +66,7 @@ export function CategoryChart({
       timeScale: { rightOffset: 0, minBarSpacing: 2, maxBarSpacing: 200 },
       timeFormatter: (time) => names.current[time] ?? '',
       priceFormatter: (value) => formatRef.current(value),
-      colors: { background: palette.background, up, down, upBorder: up, downBorder: down, upWick: up, downWick: down },
+      colors: categoryColors(element, signed),
     })
     chart.current = api
     // 类目要一直铺满整个宽度：宽度变了就重新贴合。
@@ -80,6 +79,12 @@ export function CategoryChart({
     }
   }, [signed, hasItems])
 
+  // 换主题、换涨跌颜色：重读颜色发给引擎，图不重建。
+  useEffect(() => {
+    const element = host.current
+    if (revision > 0 && element) chart.current?.applyOptions({ colors: categoryColors(element, signed) })
+  }, [revision, signed])
+
   useEffect(() => {
     const api = chart.current
     if (!api) return
@@ -90,4 +95,12 @@ export function CategoryChart({
 
   if (!hasItems) return <p className="kc-jr-empty-note">{empty}</p>
   return <div ref={host} className="kc-jr-chart kc-jr-category" role="img" aria-label={label} />
+}
+
+function categoryColors(element: Element, signed: boolean) {
+  const palette = readStatsPalette(element)
+  const single = getComputedStyle(element).getPropertyValue('--series-2').trim()
+  const up = signed ? palette.up : single
+  const down = signed ? palette.down : single
+  return { ...chartThemeColors(element), up, down, upBorder: up, downBorder: down, upWick: up, downWick: down }
 }

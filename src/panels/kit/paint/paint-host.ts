@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Datafeed } from '@katanaview/chart'
+import { aggregateBook } from '../market/aggregate-book'
 import type { PaintScheduler } from './paint-scheduler'
 import type { Context2D, FromPaint, PaintGpu, PaintSize, Painter, PainterFactory, ToPaint } from './paint-protocol'
 
@@ -10,6 +11,9 @@ import type { Context2D, FromPaint, PaintGpu, PaintSize, Painter, PainterFactory
 /** Worker 入口建的 GPU 舞台：@katanaview/chart/gpu 的 GpuStage 满足它，测试用假的。 */
 export type PaintStage = {
   draw(layer: unknown, target: Context2D, width: number, height: number, ratio: number): boolean
+  drawDirect?(layer: unknown, width: number, height: number, ratio: number): boolean
+  isDirectPresentation?(): boolean
+  getSharedDevice?(): unknown
 }
 
 /** 画家用的数据源：行情与数据的时钟。 */
@@ -50,22 +54,44 @@ export function createPaintHost({
   let stage: PaintStage | null = null
   let stageError: string | null = null
 
+  function ensureStage(): PaintStage | null {
+    if (stageError !== null) return null
+    stage ??= createStage(
+      () => scheduler.invalidateAll(),
+      (error) => {
+        stageError = error instanceof Error ? error.message : String(error)
+        scheduler.invalidateAll()
+      },
+    )
+    return stage
+  }
+
+  function tryDrawDirect(active: PaintStage, layer: unknown, width: number, height: number, ratio: number): boolean {
+    if (typeof active.drawDirect !== 'function') return false
+    if (active.isDirectPresentation && !active.isDirectPresentation()) return false
+    return active.drawDirect(layer, width, height, ratio)
+  }
+
   const gpu: PaintGpu = {
     draw(layer, target, width, height, ratio) {
-      if (stageError !== null) return false
-      stage ??= createStage(
-        () => scheduler.invalidateAll(),
-        (error) => {
-          stageError = error instanceof Error ? error.message : String(error)
-          scheduler.invalidateAll()
-        },
-      )
+      const active = ensureStage()
+      if (!active) return false
       const begin = now()
-      const drawn = stage.draw(layer, target, width, height, ratio)
+      const drawn =
+        tryDrawDirect(active, layer, width, height, ratio) || active.draw(layer, target, width, height, ratio)
       // 开发用的 stats 里叫 gpu：一层画完加拷贝花了多久。
       if (drawn) scheduler.record('gpu', now() - begin)
       return drawn
     },
+    drawDirect(layer, width, height, ratio) {
+      const active = ensureStage()
+      if (!active) return false
+      const begin = now()
+      const drawn = tryDrawDirect(active, layer, width, height, ratio)
+      if (drawn) scheduler.record('gpu', now() - begin)
+      return drawn
+    },
+    sharedDevice: () => stage?.getSharedDevice?.() ?? null,
     error: () => stageError,
   }
 
@@ -74,7 +100,10 @@ export function createPaintHost({
       case 'mount': {
         const factory = painters[message.kind]
         const source = sourceOf(message.source)
-        if (!factory || !source) {
+        const feed = message.bookVenues
+          ? aggregateBook(message.bookVenues, (id) => sourceOf(id)?.feed ?? null)
+          : source?.feed
+        if (!factory || !source || !feed) {
           post({
             type: 'error',
             id: message.id,
@@ -97,7 +126,7 @@ export function createPaintHost({
         const painter = factory(
           {
             canvas,
-            feed: source.feed,
+            feed,
             now: source.now,
             symbol: message.symbol,
             invalidate: () => scheduler.invalidate(id),

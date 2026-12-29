@@ -52,7 +52,9 @@ test('备份 → 清空本机 → 导入同一个包：东西都回来；再导�
   page.on('pageerror', (error) => errors.push(error.message))
   await page.addInitScript(() => {
     const discover = () => (window as unknown as { katanaDiscover: () => Promise<unknown> }).katanaDiscover()
-    Object.assign(window, { katanaDesktop: { service: discover, onServiceChanged: () => () => {} } })
+    Object.assign(window, {
+      katanaDesktop: { service: discover, onServiceChanged: () => () => {}, setAppearance: () => {} },
+    })
   })
   // openPanel 给这个页面建车道（页面里的找服务指向它），再换到设置窗口的测试页：初始化脚本跟着页面走。
   await openPanel(page, { kind: 'dataStatus', symbol: null, width: 1100, height: 640, time: FIXED_TIME })

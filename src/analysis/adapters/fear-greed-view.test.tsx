@@ -24,7 +24,6 @@ const data = (stale: TableData['stale']): TableData => ({
   fields: null,
   reason: null,
   stale,
-  incomplete: null,
   exchangeZone: null,
   cn: true,
 })

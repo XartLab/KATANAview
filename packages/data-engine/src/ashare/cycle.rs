@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-//! 情绪周期、梯队、主线、轮动、成分、异动边缘的计算入口：吃一份全市场日线（[`Tape`]），出各张表。
+//! 情绪周期、梯队、主线、轮动、成分的计算入口：吃一份全市场日线（[`Tape`]），出各张表。
 //! 模拟行情（market.rs 的 `Market`）与真实的日线存档（tape.rs 的 `Archive`）各自实现 `Tape`，算的都是这里的同一套函数；
-//! 单项的口径在 phase.rs、ladder.rs、mainline.rs、rotation.rs、abnormal.rs。
+//! 单项的口径在 phase.rs、ladder.rs、mainline.rs、rotation.rs。
 
 use std::collections::HashMap;
 
 use polars::prelude::*;
 
-use super::abnormal::{self, EdgeRow, Snapshot, bench_key};
 use super::ladder::{self, Direction, LadderRow};
 use super::mainline::{self, DayRanking, Filter, Kind, Leader, MainlineRow, SegmentMainline};
 use super::phase::{self, LadderDay, Phase, Segment};
@@ -320,47 +319,4 @@ pub fn board_members(tape: &impl Tape, members: &Members, member: &str) -> Optio
             .then(a.symbol.cmp(&b.symbol))
     });
     Some(out)
-}
-
-/// 异动边缘：最后一天有成交的票，3、10、30 日累计涨跌幅减板块基准同期涨跌幅。
-/// `bench(键, 天)` 是那块板的基准从那天的前收到最后一天收盘的涨跌幅；没有是 None，那个窗口就没有数。
-/// 窗口是这只票自己有成交的 N 天（同 TSP），基准取同一段日历：中间停过牌时，基准从这 N 天的头一天算起，
-/// 照交易所《交易规则》期间偏离值「期末收盘价 ÷ 期初前收盘价」的写法（TSP 一律取基准最近 N 天）。
-/// 窗口碰到不设涨跌幅的日子也没有数：交易所规定无涨跌幅限制的股票不纳入异常波动指标的计算（TSP 没排除）。
-pub fn abnormal_edge(tape: &impl Tape, bench: impl Fn(&'static str, usize) -> Option<f64>) -> Vec<EdgeRow> {
-    let last = tape.dates().len() - 1;
-    let longest = abnormal::WINDOWS[abnormal::WINDOWS.len() - 1];
-    let snapshots: Vec<Snapshot> = (0..tape.stocks())
-        .filter_map(|s| {
-            let today = tape.day(s, last)?;
-            let key = bench_key(tape.symbol(s));
-            let mut deviate = [None; 3];
-            let (mut product, mut count) = (1.0, 0);
-            for d in (0..=last).rev() {
-                let Some(bar) = tape.day(s, d) else { continue };
-                if bar.limits.is_none() || count == longest {
-                    break;
-                }
-                product *= bar.close / bar.prev_close;
-                count += 1;
-                if let Some(i) = abnormal::WINDOWS.iter().position(|&n| n == count) {
-                    deviate[i] = bench(key, d).map(|b| product - 1.0 - b);
-                }
-            }
-            Some(Snapshot {
-                symbol: tape.symbol(s).to_string(),
-                name: tape.name(s, last).to_string(),
-                close: Some(today.close),
-                change: Some(round4(today.change())),
-                deviate,
-            })
-        })
-        .collect();
-    abnormal::overview(
-        &snapshots,
-        &HashMap::new(),
-        true,
-        abnormal::MIN_CLOSENESS,
-        abnormal::LIMIT,
-    )
 }

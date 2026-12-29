@@ -1,11 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { createRemoteSource, setReplay } from '@katanaview/market/wire/remote'
 import { generateToken } from '../access.ts'
+import { createSourceTokens } from '../exchanges/custom/admin.ts'
+import { createSourceManagement } from '../exchanges/custom/management.ts'
+import { createCustomSources } from '../exchanges/custom/sources.ts'
+import { createVenueRegistry } from '../exchanges/custom/venues.ts'
 import { createService, type Service } from '../server.ts'
-import { createScope, systemClock, type AdapterSet, type SourceAdapter } from '../sources.ts'
+import { createScope, systemClock } from '../sources.ts'
 import { closedWith, connectLink, getTicket, goodHeaders, send, upgrade } from '../test-support.ts'
 import { createLanes } from './lanes.ts'
+import { createMemoryVault } from './memory-vault.ts'
 import { simAdapter, simSourceInfo } from './sim-source.ts'
 
 // 测试车道（#324）：一个服务进程，每个用例一条车道（自己的 token、自己手动拨的时钟、自己的回放登记），并行互不干扰。
@@ -20,15 +26,19 @@ const T1 = Date.UTC(2026, 9, 6, 12, 34, 56, 500)
 const T2 = T1 + 40 * DAY
 const running: Service[] = []
 
-async function start() {
+async function start(reserved: readonly string[] = []) {
   const adapters = [simAdapter()]
-  const lanes = createLanes({ adapters, main: createScope(adapters, systemClock), adminToken: ADMIN })
+  const tokens = createSourceTokens(createMemoryVault())
+  const venues = createVenueRegistry({ usedBy: (code) => custom.usingVenue(code) })
+  const custom = createCustomSources({ reserved, tokenOf: tokens.tokenOf, venues: venues.codes })
+  const lanes = createLanes({ adapters, reserved, main: createScope(adapters, systemClock), adminToken: ADMIN })
   const service = createService({
     token: TOKEN,
     allowedOrigins: [ORIGIN],
     version: '1.2.3',
     hub: lanes,
     dev: lanes,
+    ...createSourceManagement(custom, tokens, venues, systemClock),
   })
   running.push(service)
   return { service, lanes, port: await service.listen() }
@@ -60,6 +70,31 @@ async function newLane(port: number, now: number) {
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 const minuteOf = (time: number) => Math.floor(time / MINUTE) * MINUTE
+
+describe('盘中分钟序列在车道里（#2374 复审）', () => {
+  it('按车道自己的钟采样；这条车道的回放钟只读，不补采、看不到后来的行', async () => {
+    const at = (clock: string) => Date.parse(`2026-10-22T${clock}+08:00`)
+    const { lanes, port } = await start()
+    const lane = await newLane(port, at('10:00:05'))
+    const scope = lanes.scope(lane.lane)!
+    const rows = async (clock: typeof scope.clock) => {
+      const source = scope.resolve('sim', clock)!
+      const table = await source.query!('cn.intradaySeries', {}, new AbortController().signal)
+      return table.rows.map((row) => row.clock)
+    }
+    scope.resolve('sim', scope.clock)
+    await expect.poll(() => rows(scope.clock).catch(() => [])).toEqual(['10:00'])
+    await control(port, 'POST', `/__test/lanes/${lane.lane}/clock`, { now: at('10:01:05') })
+    await expect.poll(() => rows(scope.clock)).toEqual(['10:00', '10:01'])
+
+    let now = at('10:00:30')
+    const replay = { now: () => now, every: () => () => {} }
+    expect(await rows(replay)).toEqual(['10:00'])
+    now = at('10:05:05')
+    expect(await rows(replay)).toEqual(['10:00', '10:01'])
+    expect(await rows(scope.clock)).toEqual(['10:00', '10:01'])
+  })
+})
 
 describe('控制接口的关卡', () => {
   it('只认管理 token：没有、错的、运行的 token 都 401；带 Origin 或 Host 不对 403；没有这条车道 404', async () => {
@@ -107,6 +142,7 @@ describe('只给 K 线的车道（#970）', () => {
     expect(source.feed?.subscribeDepth).toBeUndefined()
     expect(source.feed?.getTrades).toBeUndefined()
     expect((await control(port, 'POST', '/__test/lanes', { barsOnly: 'yes' })).status).toBe(400)
+    expect((await control(port, 'POST', '/__test/lanes', { fullMarket: 'yes' })).status).toBe(400)
   })
 })
 
@@ -204,36 +240,127 @@ describe('车道隔离', () => {
   })
 })
 
+const indices = `id: my-indices
+name: Indices
+auth: { type: bearer }
+datasets:
+  cn.indices:
+    url: https://indices.example.invalid/data
+    response_path: data
+    field_map: { code: symbol, pct: changePercent }
+    formats: { symbol: suffix, changePercent: percent }`
+
+const sourceRequest = (port: number, token: string, method: string, path: string, body?: unknown) =>
+  send({
+    port,
+    method,
+    path,
+    headers: { ...goodHeaders(port, ORIGIN, token), 'content-type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+
+it('两条车道的配置源各自可写同名配置，保留内置标识，列表和订阅互不可见', async () => {
+  const { port, lanes } = await start(['offline-feed'])
+  const a = await newLane(port, T1)
+  const b = await newLane(port, T2)
+  const call = (token: string, method: string, text = indices) =>
+    sourceRequest(port, token, method, '/data-sources', method === 'POST' ? { text } : undefined)
+  for (const id of ['sim', 'offline-feed']) {
+    const refused = await call(a.token, 'POST', indices.replace('my-indices', id))
+    expect(refused.status).toBe(422)
+    expect(JSON.parse(refused.body)).toMatchObject({ error: 'invalid_config', problems: [{ code: 'reserved_id' }] })
+  }
+  expect((await call(a.token, 'POST')).status).toBe(200)
+  expect(JSON.parse((await call(a.token, 'GET')).body)).toHaveLength(1)
+  expect(JSON.parse((await call(b.token, 'GET')).body)).toEqual([])
+  const ids = (id: string) =>
+    lanes
+      .scope(id)!
+      .sources.list()
+      .map((source) => source.id)
+  expect(ids(a.lane)).toContain('my-indices')
+  expect(ids(b.lane)).not.toContain('my-indices')
+  expect((await call(b.token, 'POST')).status).toBe(200)
+})
+
+it('同名配置的密钥只在本车道存取和删除，主范围与另一条车道各自保留', async () => {
+  const { port } = await start()
+  const a = await newLane(port, T1)
+  const b = await newLane(port, T2)
+  const scopes = [TOKEN, a.token, b.token]
+  const path = '/credentials/my-indices'
+  const stored = () =>
+    Promise.all(
+      scopes.map(async (token) => {
+        const list = await sourceRequest(port, token, 'GET', '/data-sources')
+        const status = await sourceRequest(port, token, 'GET', path)
+        expect(status.status).toBe(200)
+        const saved = JSON.parse(list.body)[0].tokenStored
+        expect(JSON.parse(status.body).stored).toBe(saved)
+        return saved
+      }),
+    )
+  for (const token of scopes) {
+    expect((await sourceRequest(port, token, 'POST', '/data-sources', { text: indices })).status).toBe(200)
+  }
+  const put = (token: string) => sourceRequest(port, token, 'PUT', path, { token: 'test-value' })
+  expect((await put(a.token)).status).toBe(200)
+  expect(await stored()).toEqual([false, true, false])
+  expect((await put(TOKEN)).status).toBe(200)
+  expect((await put(b.token)).status).toBe(200)
+  expect((await sourceRequest(port, a.token, 'DELETE', path)).status).toBe(200)
+  expect(await stored()).toEqual([true, false, true])
+})
+
+it('重新检测只列本车道的源，未配密钥的检测结果只记在本车道', async () => {
+  const { port } = await start()
+  const a = await newLane(port, T1)
+  const b = await newLane(port, T2)
+  const base = '/custom-sources/probe'
+  const path = base + '/my-indices'
+  const add = (token: string) => sourceRequest(port, token, 'POST', '/data-sources', { text: indices })
+  expect((await add(TOKEN)).status).toBe(200)
+  expect((await sourceRequest(port, a.token, 'GET', '/credentials/my-indices')).status).toBe(404)
+  expect((await add(a.token)).status).toBe(200)
+  const list = await sourceRequest(port, a.token, 'GET', base)
+  expect(list.status).toBe(200)
+  expect(JSON.parse(list.body)).toMatchObject({ sources: [{ id: 'my-indices' }] })
+  expect((await sourceRequest(port, b.token, 'GET', path)).status).toBe(404)
+  expect((await add(b.token)).status).toBe(200)
+  const checked = await sourceRequest(port, a.token, 'POST', path)
+  expect(checked.status).toBe(200)
+  expect(JSON.parse(checked.body).checkedAt).toBe(T1)
+  expect(JSON.parse((await sourceRequest(port, TOKEN, 'GET', path)).body).checkedAt).toBeNull()
+  expect(JSON.parse((await sourceRequest(port, b.token, 'GET', path)).body).checkedAt).toBeNull()
+})
+
 describe('装进来的扩展包的运行器（PR #2433，j13 第 1 步）', () => {
-  it('运行器登记的数据源并进每条车道的数据源清单，装上以后才出现，清单变了通知订阅的', async () => {
-    const adapters = [simAdapter()]
-    // 一组会变的适配器，代替运行器宿主的 adapters（runners/host.ts）：装包时往里加一个。
-    const loaded: SourceAdapter[] = []
-    const listeners = new Set<() => void>()
-    const runners: AdapterSet = {
-      list: () => loaded,
-      watch: (listener) => {
-        listeners.add(listener)
-        return () => void listeners.delete(listener)
-      },
-    }
-    const lanes = createLanes({ adapters, runners, main: createScope(adapters, systemClock), adminToken: ADMIN })
-    const service = createService({ token: TOKEN, allowedOrigins: [ORIGIN], version: '1.2.3', hub: lanes, dev: lanes })
-    running.push(service)
-    const port = await service.listen()
+  it('装卸运行器只改变本车道的数据源清单，另一条车道收不到变更', async () => {
+    const { port, lanes } = await start()
     const lane = await newLane(port, T1)
-    const ids = () =>
+    const other = await newLane(port, T2)
+    const ids = (id = lane.lane) =>
       lanes
-        .scope(lane.lane)!
+        .scope(id)!
         .sources.list()
         .map((info) => info.id)
     expect(ids()).toEqual(['sim'])
     let changed = 0
     const stop = lanes.scope(lane.lane)!.sources.subscribe(() => changed++)
-    loaded.push({ info: () => ({ ...simSourceInfo(), id: 'news:news' }), open: () => ({}) } as unknown as SourceAdapter)
-    for (const listener of listeners) listener()
-    expect(ids()).toEqual(['sim', 'news:news'])
+    let otherChanged = 0
+    const stopOther = lanes.scope(other.lane)!.sources.subscribe(() => otherChanged++)
+    const path = '/__test/lanes/' + lane.lane + '/packs'
+    const dir = join(import.meta.dirname, '..', '..', 'example-packs', 'news')
+    const installed = await control(port, 'POST', path, { dir })
+    expect(installed.status, installed.body).toBe(200)
+    expect(ids()).toEqual(['sim', 'ext-news-news'])
     expect(changed).toBe(1)
+    expect(ids(other.lane)).toEqual(['sim'])
+    expect((await control(port, 'DELETE', path + '/news')).status).toBe(200)
+    expect(ids()).toEqual(['sim'])
+    expect(changed).toBe(2)
+    expect(otherChanged).toBe(0)
+    stopOther()
     stop()
   })
 })

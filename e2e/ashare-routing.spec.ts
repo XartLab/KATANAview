@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, test, type Page } from '@playwright/test'
 import { startFakeAshare, type FakeAshare } from '../packages/service/src/dev/fake-ashare.ts'
+import { mainAshareUniverse } from '../packages/service/src/dev/sim-source.ts'
 import { SIM_INSTRUMENTS, simBars } from '../packages/market/src/sim/index.ts'
 import { openViaService, startService, type Lane, type TestService } from './service-feed-support'
 
 // A 股数据源按能力路由（#1614，规格 #1613）的浏览器测试：真的服务进程（开发 / 测试入口，A 股连接器指向本机的假上游，候选里除了内置的还有模拟行情）、
-// 真的连接窗（agents.html）、真的图。走一遍「在「A 股数据源」里把品种目录、日K、实时行情指到模拟行情 → 能力行写「日K ← 模拟行情」→ 打开模拟的 A 股品种，
+// 真的连接窗（agents.html）、真的图。走一遍「在「A 股数据源」里把品种目录、日K、实时行情指到模拟行情 → 能力行指着模拟行情、带「选定」→ 打开模拟的 A 股品种，
 // 图上的日线是模拟行情的」。假上游没有这只品种、也没被问过：不是内置的数据冒充的。每条用例自己起服务与假上游，在两种缩放里都跑。
 
 test.describe.configure({ mode: 'serial' })
@@ -19,7 +20,7 @@ test.afterEach(async () => {
   fake = null
 })
 
-/** 模拟的沪主板 605990（价位 18.6 一带）；假上游的品种表里没有它。ref 是「代码.场所」，模拟行情和 A 股公开数据用同一套。 */
+/** 模拟的沪主板 605990；假上游的品种表里没有它。ref 是「代码.场所」，模拟行情和 A 股公开数据用同一套。 */
 const SYMBOL = '605990.XSHG'
 const instrument = SIM_INSTRUMENTS.find((item) => item.code === '605990' && item.venue === 'XSHG')!
 /** 车道上的「现在」：2026-10-23（周五）北京时间 15:30，当天已收盘。 */
@@ -36,7 +37,11 @@ async function openConnections(page: Page, lane: Lane) {
   await page.addInitScript(
     (endpoint) => {
       Object.assign(window, {
-        katanaDesktop: { service: () => Promise.resolve(endpoint), onServiceChanged: () => () => {} },
+        katanaDesktop: {
+          service: () => Promise.resolve(endpoint),
+          onServiceChanged: () => () => {},
+          setAppearance: () => {},
+        },
       })
     },
     { url: lane.endpoint.url, token: lane.endpoint.token },
@@ -64,27 +69,27 @@ const bars = (page: Page) =>
         .map((bar) => ({ time: bar.time, close: bar.close })) ?? [],
   )
 
-test('把品种目录、日K、实时行情指到模拟行情：能力行写「日K ← 模拟行情」，图上的日线是模拟行情的，内置的上游没被问过这只品种', async ({
+test('把品种目录、日K、实时行情指到模拟行情：能力行指着模拟行情、带「选定」，图上的日线是模拟行情的，内置的上游没被问过这只品种', async ({
   page,
   context,
 }) => {
   const { upstream, lane } = await start()
   const table = await openConnections(page, lane)
   // 默认：六项都是内置的；五档内置的也有（腾讯行情快照里的五档，#2768）。
-  await expect(row(table, '日K')).toContainText('日K ← A 股公开数据')
-  await expect(row(table, '分钟K')).toContainText('分钟K ← A 股公开数据')
-  await expect(row(table, '五档盘口')).toContainText('五档盘口 ← A 股公开数据')
-  await expect(row(table, '五档盘口')).not.toContainText('不能用')
+  await expect(row(table, '日K')).toHaveAttribute('data-effective', 'ashare')
+  await expect(row(table, '分钟K')).toHaveAttribute('data-effective', 'ashare')
+  await expect(row(table, '五档盘口')).toHaveAttribute('data-effective', 'ashare')
+  await expect(row(table, '五档盘口')).not.toContainText('取不到')
 
   await choose(page, table, '品种目录', '模拟行情')
   await choose(page, table, '日K', '模拟行情')
   await choose(page, table, '实时行情', '模拟行情')
-  await expect(row(table, '日K')).toContainText('日K ← 模拟行情')
-  await expect(row(table, '品种目录')).toContainText('品种目录 ← 模拟行情')
+  await expect(row(table, '日K')).toHaveAttribute('data-effective', 'sim')
+  await expect(row(table, '品种目录')).toHaveAttribute('data-effective', 'sim')
   // 别的能力没动。
-  await expect(row(table, '分钟K')).toContainText('分钟K ← A 股公开数据')
-  await expect(row(table, '实时行情')).toContainText('实时行情 ← 模拟行情')
-  await expect(row(table, '复权因子')).toContainText('复权因子 ← A 股公开数据')
+  await expect(row(table, '分钟K')).toHaveAttribute('data-effective', 'ashare')
+  await expect(row(table, '实时行情')).toHaveAttribute('data-effective', 'sim')
+  await expect(row(table, '复权因子')).toHaveAttribute('data-effective', 'ashare')
 
   // 服务那边的能力声明（连接窗之外的各处看到的）也写了：note 里有「日K ← 模拟行情」。
   const note = await page.evaluate(() => {
@@ -103,6 +108,11 @@ test('把品种目录、日K、实时行情指到模拟行情：能力行写「�
   expect(note).toContain('实时行情 ← 模拟行情')
   expect(note).not.toContain('分钟K ←')
 
+  // 图表也会请求买卖盘。五档是独立路由，先确认切换实时行情未影响它，再切走五档。
+  await expect(row(table, '五档盘口')).toHaveAttribute('data-effective', 'ashare')
+  await choose(page, table, '五档盘口', '模拟行情')
+  await expect(row(table, '五档盘口')).toHaveAttribute('data-effective', 'sim')
+
   // 打开这只模拟的 A 股的日线：每一根都是模拟行情的价（测试自己从模拟市场算），假上游一次也没被问过它。
   const chart = await context.newPage()
   await openViaService(chart, () => lane.endpoint, {
@@ -115,7 +125,14 @@ test('把品种目录、日K、实时行情指到模拟行情：能力行写「�
     timeout: 20_000,
   })
   const shown = await bars(chart)
-  const expected = simBars(instrument, 'D', { limit: shown.length, now: NOW }).map((bar) => ({
+  // 按服务启动时的模拟市场选夹具，独立取同一时钟下的原始日线，逐根核对图表路由结果。
+  const universe = mainAshareUniverse()
+  const sampled = universe?.has(SYMBOL)
+    ? await universe
+        .feed({ now: () => NOW })
+        .getBars({ symbol: SYMBOL, interval: 'D', limit: shown.length, signal: new AbortController().signal })
+    : simBars(instrument, 'D', { limit: shown.length, now: NOW })
+  const expected = sampled.map((bar) => ({
     time: bar.time,
     close: bar.close,
   }))
@@ -140,10 +157,10 @@ test('下拉里只列声明了这项能力的源：五档内置与模拟行情�
   await expect(page.getByRole('option', { name: 'A 股公开数据' })).not.toHaveAttribute('aria-disabled', 'true')
   await expect(page.getByRole('option', { name: '模拟行情' })).not.toHaveAttribute('aria-disabled', 'true')
   await page.getByRole('option', { name: '模拟行情' }).click()
-  await expect(row(table, '五档盘口')).toContainText('五档盘口 ← 模拟行情')
+  await expect(row(table, '五档盘口')).toHaveAttribute('data-effective', 'sim')
   await expect(row(table, '五档盘口').locator('[data-usable]')).toHaveAttribute('data-usable', 'true')
   // 恢复默认：回到内置的五档（#2768 起内置也有），能用。
   await choose(page, table, '五档盘口', 'A 股公开数据')
-  await expect(row(table, '五档盘口')).toContainText('五档盘口 ← A 股公开数据')
+  await expect(row(table, '五档盘口')).toHaveAttribute('data-effective', 'ashare')
   await expect(row(table, '五档盘口').locator('[data-usable]')).toHaveAttribute('data-usable', 'true')
 })

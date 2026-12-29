@@ -12,6 +12,7 @@ import type {
 import type { AttributionItem, TimelineEvent, EventKind } from '@katana-ui/react/blocks'
 import { formatValue, plainText } from './format'
 import type { TableRow } from './table-rows'
+import type { RatingItem, RuleKind } from './technical-rating'
 
 // 新增件（Ladder、Timeline、Attribution、Calendar、Rating，#2192）的取数：表格的行 → KatanaUI 件要的形状。
 // 全是纯函数：字段名由定义给，值不在或不是数的一律跳过那一项（不补 0、不画假数据，决策记录 0005）。
@@ -184,6 +185,66 @@ export function ratingGroups(row: TableRow | undefined, groups: readonly RatingG
   })
 }
 
+const RATING_GROUPS = new Set(['ma', 'osc'])
+const RULE_KINDS: ReadonlySet<string> = new Set<RuleKind>([
+  'ma',
+  'ichimoku',
+  'rsi',
+  'stoch',
+  'cci',
+  'adx',
+  'ao',
+  'momentum',
+  'macd',
+  'stochRsi',
+  'williamsR',
+  'bbp',
+  'uo',
+])
+const nullable = (value: unknown): number | null | undefined => (value === null ? null : finite(value))
+
+/**
+ * 评级的每项明细（#2665）：第一行里 itemsField 那一列，平台函数 technicalRating 给的 items。
+ * 形状对不上的项跳过；判定只认 −1、0、1 与 null（数据不够）。
+ */
+export function ratingItems(row: TableRow | undefined, itemsField: string | undefined): RatingItem[] {
+  const list = row && itemsField ? row[itemsField] : undefined
+  if (!Array.isArray(list)) return []
+  return list.flatMap((entry: unknown): RatingItem[] => {
+    if (typeof entry !== 'object' || entry === null) return []
+    const one = entry as Record<string, unknown>
+    const verdict = one.verdict === null ? null : finite(one.verdict)
+    const value = nullable(one.value)
+    const contribution = nullable(one.contribution)
+    const need = finite(one.need)
+    if (
+      typeof one.key !== 'string' ||
+      typeof one.name !== 'string' ||
+      typeof one.group !== 'string' ||
+      !RATING_GROUPS.has(one.group) ||
+      typeof one.rule !== 'string' ||
+      !RULE_KINDS.has(one.rule) ||
+      (verdict !== null && verdict !== -1 && verdict !== 0 && verdict !== 1) ||
+      value === undefined ||
+      contribution === undefined ||
+      need === undefined
+    )
+      return []
+    return [
+      {
+        key: one.key,
+        name: one.name,
+        group: one.group as RatingItem['group'],
+        rule: one.rule as RuleKind,
+        value,
+        verdict: verdict as RatingItem['verdict'],
+        contribution,
+        need,
+      },
+    ]
+  })
+}
+
 export type RegimeFields = {
   field: string
   states: readonly { value: string; label: string; color?: number }[]
@@ -233,4 +294,63 @@ export function seriesRegimes(
     else segments.push({ from: i - 0.5, to: i + 0.5, state: value })
   })
   return { segments, states }
+}
+
+export type SeriesEventFields = {
+  /** 事件的时间字段，跟序列的横轴字段同一种单位（毫秒时间戳，或同样写法的日子文字）。 */
+  xField: string
+  labelField: string
+  detailField?: string
+  /** 取值 up、down、mixed（别的值不上色）。 */
+  toneField?: string
+}
+
+export type SeriesEventPlace = {
+  index: number
+  label: string
+  detail?: string
+  tone?: 'up' | 'down' | 'mixed'
+  /** 这条事件的原行：点了联动时用。 */
+  row: TableRow
+}
+
+/**
+ * Series 的事件旗（#2423）：把事件行落到序列的行上。时间是毫秒时：落在不晚于它的最后一行；早于第一行、或晚过最后一行一格以上的不在这段时间里，
+ * 数进 outside，不画也不丢。时间是文字（日子）时按相等找行。缺标签或时间的事件跳过，也算进 outside（图上没有它）。
+ */
+export function seriesEventPlaces(
+  rows: readonly TableRow[],
+  xField: string,
+  events: readonly TableRow[],
+  f: SeriesEventFields,
+): { places: SeriesEventPlace[]; outside: number } {
+  const xs = rows.map((row) => row[xField])
+  const times = xs.map(finite)
+  const known = times.filter((x): x is number => x !== undefined)
+  const first = known[0]
+  const last = known.at(-1)
+  const step = known.length > 1 ? (last! - first!) / (known.length - 1) : 0
+  const places: SeriesEventPlace[] = []
+  let outside = 0
+  for (const row of events) {
+    const label = text(row[f.labelField])
+    const at = row[f.xField]
+    let index = -1
+    if (label !== undefined && typeof at === 'number' && first !== undefined && last !== undefined) {
+      if (at >= first && at <= last + step) index = times.findLastIndex((x) => x !== undefined && x <= at)
+    } else if (label !== undefined && typeof at === 'string') index = xs.indexOf(at)
+    if (index < 0 || label === undefined) {
+      outside += 1
+      continue
+    }
+    const tone = f.toneField ? row[f.toneField] : undefined
+    places.push({
+      index,
+      label,
+      detail: f.detailField ? text(row[f.detailField]) : undefined,
+      tone: tone === 'up' || tone === 'down' || tone === 'mixed' ? tone : undefined,
+      row,
+    })
+  }
+  return { places, outside }
 }

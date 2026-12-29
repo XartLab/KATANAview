@@ -2,6 +2,8 @@
 import { msg, t } from '@lingui/core/macro'
 import type { Problem } from '../i18n/problem'
 import { CN_PENDING } from './cn-pending'
+import { MONITOR_TOOL } from './monitor-feed'
+import { WEB_PAGE_TOOL } from './web-page'
 
 // 看板（#782，用户 2026-11-11 定「组件网格」方向）：一个分析面板里排一张网格，每格放一份分析工具，一格可以叠几个工具当页签。
 // 网格照 OpenBB Workspace 的 40 列（docs.openbb.co/workspace 的 apps.json 一章，2026-11-11 读）；行数由格子撑出来，整张网格
@@ -72,7 +74,53 @@ export type BoardPage = { id: string; tiles: BoardTile[] }
  * 分页的看板（pages）：tiles 永远是当前这一页的格子，别的代码（网格、适配、改布局的动作）只认 tiles，不知道有分页；
  * pages 里各页的格子在存之前才由 tiles 回写当前页（syncPages，boardText 调它）。没有 pages 就是一页的看板，跟以前一样。
  */
-export type Board = { preset?: string; tiles: BoardTile[]; pages?: BoardPage[]; page?: number }
+export type Board = {
+  preset?: string
+  tiles: BoardTile[]
+  pages?: BoardPage[]
+  page?: number
+  /** 人手动换过页：停在 page；没换过的按北京时间落页（board-clock.ts）。 */
+  pagePicked?: true
+  /** 来自内置看板的哪一版（layoutKey）：版面跟它一样就是没改过，换新版面时自动跟上（board-upgrade.ts）。 */
+  base?: string
+}
+
+/** 把键排好序再写成文本：同样的内容写出来一样，跟写的先后无关。 */
+const canonical = (value: unknown): string =>
+  JSON.stringify(value, (_key, item: unknown) =>
+    isRecord(item) ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => (a < b ? -1 : 1))) : item,
+  )
+
+/** 版面的指纹：各页有哪些格、摆在哪、叠了什么、输入值与画法。停在哪一页、哪个页签不算，那是看的时候切的。 */
+export function layoutKey(board: Board): string {
+  const pages = syncPages(board).pages ?? [{ id: '', tiles: board.tiles }]
+  const text = canonical(
+    pages.map((page) => [
+      page.id,
+      page.tiles.map(({ id, x, y, w, h, tools, params = {}, views = {} }) => ({
+        id,
+        x,
+        y,
+        w,
+        h,
+        tools,
+        params,
+        views,
+      })),
+    ]),
+  )
+  // cyrb53（公有领域，bryc）：53 位，只用来认同一份内置版面，不防伪造。
+  let a = 0xdeadbeef
+  let b = 0x41c6ce57
+  for (let i = 0; i < text.length; i += 1) {
+    const code = text.charCodeAt(i)
+    a = Math.imul(a ^ code, 2654435761)
+    b = Math.imul(b ^ code, 1597334677)
+  }
+  a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909)
+  b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909)
+  return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36)
+}
 /**
  * 一张看板最多几页。待定：没有实测，6 是照复盘吧看盘工作台一个模板最多的页签数（盘前、盘中、盘后三个，留一倍）估的。
  */
@@ -216,7 +264,9 @@ export function readBoard(text: unknown): { board: Board; problems: BoardProblem
       pages.push({ id: item.id, tiles: demote({ tiles }, found).tiles })
     }
     const page = isInt(raw.page, 0, pages.length - 1) ? raw.page : 0
-    return { board: { ...preset, tiles: pages[page].tiles, pages, page }, problems }
+    const picked = raw.pagePicked === true ? { pagePicked: true as const } : {}
+    const base = isId(raw.base) ? { base: raw.base } : {}
+    return { board: { ...preset, tiles: pages[page].tiles, pages, page, ...picked, ...base }, problems }
   }
   const tiles = parseTiles(raw.tiles, seen)
   if (!tiles) return null
@@ -310,7 +360,7 @@ export function applyBoardAction(board: Board, action: BoardAction): Board {
       if (!board.pages || !isInt(action.index, 0, board.pages.length - 1) || action.index === (board.page ?? 0))
         return board
       const synced = syncPages(board)
-      return { ...synced, page: action.index, tiles: synced.pages![action.index].tiles }
+      return { ...synced, page: action.index, pagePicked: true, tiles: synced.pages![action.index].tiles }
     }
     case 'activate': {
       const tile = find(action.tile)
@@ -410,6 +460,15 @@ export const isBoardPanel = (settings: { board?: unknown; definition?: unknown }
 /** 看板里用到的工具编号（不重复）。 */
 export const boardTools = (board: Board): string[] => [...new Set(allTiles(board).flatMap((tile) => tile.tools))]
 
+/** 是不是 A 股工具。单独一份与看板按同一条认（#3466）。 */
+export const isAshareTool = (id: string): boolean => id.startsWith('cn-')
+
+/** 是不是 A 股看板：取行情的格子全是 A 股工具（网页格、监控通知格不分市场）。涨跌颜色没选过时按它定（决策记录 0019）。 */
+export const isAshareBoard = (board: Board): boolean => {
+  const tools = boardTools(board).filter((id) => id !== WEB_PAGE_TOOL && id !== MONITOR_TOOL)
+  return tools.length > 0 && tools.every(isAshareTool)
+}
+
 const tile = (
   id: string,
   at: readonly [x: number, y: number, w: number, h: number],
@@ -445,11 +504,13 @@ const EVENTS = (focus: 'today' | 'next'): BoardTile['params'] => ({
 // 没收的：「盘中实时看盘模板白色主题」是「综合看盘」换浅色，我们用主题切换；组件仓库就是看板的「添加组件」；早晚报是盘前的「早报」与盘后的「复盘总结」。
 // 每格的行列是照 1600×900 估的，没有逐格实测。
 
-export type BoardGroup = 'general' | 'pre' | 'live' | 'after' | 'topic' | 'screen' | 'tools'
+export type BoardGroup = 'general' | 'day' | 'pre' | 'live' | 'after' | 'topic' | 'screen' | 'tools'
 
 /** 模板菜单里的分组，顺序照复盘吧「更多」。 */
 export const BOARD_GROUPS: readonly { id: BoardGroup; name: () => string }[] = [
   { id: 'general', name: () => t`通用` },
+  // 一天从头看到尾的那张排在 A 股各组最前（#3124，用户 2026-12-26：它压在「盘后复盘」里找不到）。
+  { id: 'day', name: () => t`A 股 · 全天看盘` },
   { id: 'pre', name: () => t`A 股 · 盘前准备` },
   { id: 'live', name: () => t`A 股 · 盘中盯盘` },
   { id: 'after', name: () => t`A 股 · 盘后复盘` },
@@ -576,7 +637,8 @@ const builtInPaged = (
   },
   get board() {
     const live = pages().map((page) => ({ id: page.id, tiles: liveTiles(page.tiles, PENDING_TOOLS) }))
-    return { preset: id, tiles: live[0]?.tiles ?? [], pages: live, page: 0 }
+    const board: Board = { preset: id, tiles: live[0]?.tiles ?? [], pages: live, page: 0 }
+    return { ...board, base: layoutKey(board) }
   },
   get waiting() {
     return waitingTools(
@@ -602,7 +664,7 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
     () => t`一屏看 A 股全盘：顶上一条市场状态，中间板块热度与连板梯队，下面市场宽度、涨跌幅榜与成交额榜，右边盘中异动`,
     () => [
       MASTHEAD(),
-      tile('boards', [0, 2, 13, 13], ['cn-hot-boards', 'cn-themes', 'cn-theme-rotation'], 'lead'),
+      tile('boards', [0, 2, 13, 13], ['cn-hot-boards', 'cn-themes', 'cn-theme-rotation', 'cn-board-quadrant'], 'lead'),
       tile('ladder', [13, 2, 17, 13], ['cn-ladder-groups'], 'lead'),
       tile('changes', [30, 2, 10, 22], ['cn-market-changes']),
       tile('breadth', [0, 15, 10, 9], ['cn-market-breadth', 'cn-indices']),
@@ -614,73 +676,103 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
   // 复盘吧「盘前准备」「盘中盯盘」「盘后复盘」三组页面里的核心模板合成一张看板、三个页签：盘前（早报、隔夜外盘、指数、昨日涨停今日、资讯、公告、竞价、昨日题材；
   // 原来单列的「集合竞价」就是这里的竞价那一格）、盘中（原来的「综合看盘」；原来单列的「盘中动态」里指数在报头、涨停池与炸板池是涨停池工具下拉里的一项、板块排行在题材那一格，所以不再单列）、
   // 盘后（原来的「盘后复盘」）。每页一整张 40 × 24 的网格，各页的格子 id 带页号前缀（跨页不重名）；没接上的块各页各自去掉，「还没接上」是各页合起来的。
-  // 各格的行列是原来三份模板的，没有重新实测。
+  // 各格的行列在 1920×1080 与 1366×768 下用 2026-12-25 收盘的真实数据量过（#3124）。
   builtInPaged(
     'cn-review',
-    'after',
+    'day',
     () => t`盘前盘中盘后`,
     () => t`盘前、盘中、盘后三个页签：盘前准备、盘中一屏、盘后复盘各一整屏`,
+    // 三页的格子照用户 2026-12-24 认可的样例摆（#3124）：哪一格讲什么、占多大都跟样例；样例里没有而这里原来就有的工具收在页签里。
     () => [
       {
         id: 'pre',
         name: () => t`盘前`,
-        // 盘前：开盘前过一遍：早报、隔夜外盘、指数、昨日涨停今日、资讯、公告、竞价、昨日题材。
+        // 左上今天看什么（题材和它领头的票），右边竞价；下面隔夜外盘、昨天涨停的今天怎样、要提醒的、今天几点有什么。
+        // 竞价只在服务 09:15–09:25 开着的日子才有数，没有的那天这一格先看明日连板概率（BoardTile 的 passed）。
         tiles: [
-          MASTHEAD('pre-masthead'),
-          tile('pre-brief', [0, 2, 10, 11], ['cn-morning-brief'], 'lead'),
-          tile('pre-overseas', [10, 2, 10, 11], ['cn-overseas', 'cn-us-themes']),
-          tile('pre-indices', [20, 2, 10, 11], ['cn-indices']),
-          tile('pre-prev', [30, 2, 10, 11], ['cn-limit-pools'], undefined, POOL('cn.prevLimitUp')),
-          tile('pre-news', [0, 13, 10, 11], ['cn-news']),
+          tile('pre-focus', [0, 0, 25, 11], ['cn-focus-today', 'cn-theme-lanes', 'cn-theme-rotation'], 'lead'),
+          tile('pre-next', [25, 0, 15, 17], ['cn-auction', 'cn-auction-score', 'cn-next-seal', 'cn-auction-hold']),
+          tile('pre-overseas', [0, 11, 11, 8], ['cn-overseas', 'cn-us-themes', 'cn-indices', 'cn-fear-greed']),
           tile(
-            'pre-notices',
-            [10, 13, 10, 11],
-            ['cn-announcements', 'cn-reminders', 'cn-events'],
+            'pre-prev',
+            [11, 11, 14, 7],
+            ['cn-prev-today', 'cn-seal-outcome', 'cn-limit-pools', 'cn-market-pulse'],
             undefined,
-            EVENTS('today'),
+            POOL('cn.prevLimitUp'),
           ),
-          tile('pre-auction', [20, 13, 10, 11], ['cn-auction']),
-          tile('pre-themes', [30, 13, 10, 11], ['cn-themes']),
+          tile('pre-news', [0, 19, 11, 5], ['cn-news']),
+          tile('pre-notices', [11, 18, 14, 6], ['cn-reminders', 'cn-announcements']),
+          tile('pre-events', [25, 17, 15, 7], ['cn-events', 'cn-morning-brief'], undefined, EVENTS('today')),
         ],
       },
       {
         id: 'live',
         name: () => t`盘中`,
-        // 版式语法的样板（决策记录 0059、issue #2224 的金样例）：报头整宽两行；头条带（题材与板块、连板梯队，各 16 列）占左边 32 列、第 2–12 行，
-        // 它右边不放别的格；边栏最右 8 列通高（最新涨停、龙虎榜、快讯叠成页签）；次级是头条带下面一排四格、每格 8 列。
-        // 去重：报头已有的数（涨平跌、涨停炸板跌停、封板率、成交额、情绪）一屏只出现一次，所以不单放「市场宽度」的读数那一格，
-        // 次级第一格只放涨跌分布柱（#2229），分时叠在它后面；指数在报头，「A 股指数」也不单放。四格 8 列：1280 宽时 256px，放得下表的几列（board-fit.ts 的 MIN_TILE_PX 是 210）。
+        // 报头是全市场的数；头条带左边资金轮动、中间题材，连板梯队在右边从头条带一直到第三排；
+        // 左下封得牢吗、右下炸板和量能。连板梯队比头条带高，不标「头条」（头条要同高）。
         tiles: [
-          MASTHEAD('live-masthead'),
-          tile('live-themes', [0, 2, 16, 11], ['cn-themes', 'cn-board-rank', 'cn-fund-flow', 'cn-popularity'], 'lead'),
-          tile('live-ladder', [16, 2, 16, 11], ['cn-ladder-groups'], 'lead'),
-          tile('live-limitUp', [32, 2, 8, 22], ['cn-limit-up-feed', 'cn-dragon-tiger', 'cn-news'], 'rail'),
-          tile('live-breadth', [0, 13, 8, 11], ['cn-breadth-distribution', 'cn-intraday']),
-          tile('live-broken', [8, 13, 8, 11], ['cn-limit-pools', 'cn-resealed'], undefined, POOL('cn.broken')),
-          tile('live-loss', [16, 13, 8, 11], ['cn-limit-pools', 'cn-broken-drop'], undefined, POOL('cn.limitDown')),
-          tile('live-speed', [24, 13, 8, 11], ['cn-speed-up', 'cn-speed-down', 'cn-market-changes']),
+          tile('live-masthead', [0, 0, 40, 3], ['cn-desk-pulse'], 'masthead'),
+          tile(
+            'live-money',
+            [0, 3, 11, 8],
+            ['cn-money-shift', 'cn-board-rotation', 'cn-board-rank', 'cn-fund-flow'],
+            'lead',
+          ),
+          tile(
+            'live-themes',
+            [11, 3, 18, 8],
+            ['cn-themes', 'cn-theme-lanes', 'cn-concept-map', 'cn-popularity'],
+            'lead',
+          ),
+          tile('live-ladder', [29, 3, 11, 14], ['cn-ladder-replay', 'cn-ladder-groups']),
+          tile('live-seal', [0, 11, 18, 13], ['cn-seal-book', 'cn-near-limit', 'cn-limit-up-feed', 'cn-limit-up-list']),
+          tile('live-moves', [18, 11, 11, 6], ['cn-market-changes', 'cn-speed-up', 'cn-speed-down', 'cn-news']),
+          tile(
+            'live-broken',
+            [18, 17, 11, 7],
+            ['cn-broken-drop', 'cn-limit-pools', 'cn-seal-outcome', 'cn-resealed'],
+            undefined,
+            POOL('cn.limitDown'),
+          ),
+          tile('live-volume', [29, 17, 11, 7], ['cn-turnover-forecast', 'cn-intraday']),
         ],
       },
       {
         id: 'after',
         name: () => t`盘后`,
-        // 盘后：收盘后回看：复盘总结、情绪与涨跌、题材与板块、连板梯队、涨停与昨日涨停、亏钱效应、龙虎榜、明日验证与晚间事件（次日事件是 A 股事件日历只看下一个交易日，#2699）。
+        // 报头是这几天的走势；左上题材轮动、右上题材龙头；下面情绪周期与明天、连板梯队、龙虎榜。
         tiles: [
-          MASTHEAD('after-masthead'),
-          // 今昨对比放在盘后第一格的首个页签（#2681）：收盘后先看今天比昨天好还是差，再看复盘总结。
-          tile('after-recap', [0, 2, 10, 11], ['cn-close-compare', 'cn-recap'], 'lead'),
-          tile('after-breadth', [10, 2, 10, 11], ['cn-market-breadth', 'cn-daily-digest']),
-          tile('after-themes', [20, 2, 10, 11], ['cn-themes', 'cn-board-rank'], 'lead'),
-          tile('after-ladder', [30, 2, 10, 11], ['cn-ladder-groups']),
-          tile('after-pool', [0, 13, 10, 11], ['cn-limit-pools']),
-          tile('after-loss', [10, 13, 10, 11], ['cn-limit-pools', 'cn-broken-drop'], undefined, POOL('cn.limitDown')),
-          tile('after-lhb', [20, 13, 10, 11], ['cn-dragon-tiger', 'cn-dragon-tiger-seats']),
+          tile('after-masthead', [0, 0, 40, 2], ['cn-recap-head'], 'masthead'),
+          tile(
+            'after-rotation',
+            [0, 2, 14, 10],
+            ['cn-board-quadrant', 'cn-theme-rotation', 'cn-board-rank-rotation', 'cn-board-rank'],
+            'lead',
+          ),
+          tile('after-lead', [14, 2, 26, 10], ['cn-theme-lanes', 'cn-next-seal'], 'lead'),
+          tile(
+            'after-cycle',
+            [0, 12, 14, 7],
+            ['cn-sentiment-history', 'cn-market-phase', 'cn-close-compare', 'cn-daily-digest'],
+          ),
           tile(
             'after-next',
-            [30, 13, 10, 11],
-            ['cn-next-day', 'cn-events', 'cn-futures-oi', 'cn-announcements'],
+            [0, 19, 14, 5],
+            ['cn-events', 'cn-next-day', 'cn-recap', 'cn-announcements'],
             undefined,
             EVENTS('next'),
+          ),
+          tile(
+            'after-ladder',
+            [14, 12, 13, 12],
+            ['cn-ladder-replay', 'cn-ladder-groups', 'cn-seal-outcome', 'cn-limit-pools', 'cn-market-breadth'],
+            undefined,
+            POOL('cn.limitDown'),
+          ),
+          tile(
+            'after-lhb',
+            [27, 12, 13, 12],
+            ['cn-dragon-tiger', 'cn-dragon-tiger-seats', 'cn-dragon-tiger-traders', 'cn-futures-oi'],
           ),
         ],
       },
@@ -752,7 +844,7 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
     'cn-fast',
     'live',
     () => t`快速涨跌`,
-    () => t`四条时间流并排：涨速、跌速、大单异动、全部盘口异动`,
+    () => t`四列并排：涨速、跌速、大单异动、盘中异动`,
     () => [
       tile('up', [0, 0, 10, 24], ['cn-speed-up'], 'lead'),
       tile('down', [10, 0, 10, 24], ['cn-speed-down'], 'lead'),
@@ -814,7 +906,7 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
     () => t`板块盘中净流入曲线、切换走势与盘中板块榜，下面板块与个股资金流排行`,
     () => [
       tile('rotation', [0, 0, 40, 14], ['cn-board-rotation'], 'lead'),
-      tile('boards', [0, 14, 20, 10], ['cn-fund-flow']),
+      tile('boards', [0, 14, 20, 10], ['cn-fund-flow', 'cn-money-shift']),
       tile('stocks', [20, 14, 20, 10], ['cn-stock-flow']),
     ],
   ),
@@ -838,7 +930,7 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
     () => t`连板梯队、风口题材、涨停池与回封、涨停时间流带原因`,
     () => [
       MASTHEAD(),
-      tile('ladder', [0, 2, 12, 22], ['cn-ladder-groups'], 'lead'),
+      tile('ladder', [0, 2, 12, 22], ['cn-ladder-groups', 'cn-ladder-replay', 'cn-next-seal'], 'lead'),
       tile('themes', [12, 2, 12, 11], ['cn-themes']),
       tile('pool', [12, 13, 12, 11], ['cn-limit-pools', 'cn-resealed']),
       tile('feed', [24, 2, 16, 22], ['cn-limit-up-feed']),
@@ -863,6 +955,19 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
       tile('history', [0, 0, 40, 12], ['cn-sentiment-history', 'cn-daily-digest', 'cn-similar-days'], 'lead'),
       tile('breadth', [0, 12, 27, 12], ['cn-market-breadth']),
       tile('prev', [27, 12, 13, 12], ['cn-limit-pools'], undefined, POOL('cn.prevLimitUp')),
+    ],
+  ),
+  // 市场环境（TSP 对齐表 E01–E08，照 tick-stock-panel 的市场环境页，regime-tools.ts）：左列主图「环境走势」在上、阶段规律在下，右列总览在上、梯队五项在下（两列都铺满，不留空洞）。
+  builtIn(
+    'cn-regime-desk',
+    'after',
+    () => t`市场环境`,
+    () => t`环境综合分与五档、情绪周期阶段、梯队五项，同档同阶段的日子之后怎么走`,
+    () => [
+      tile('trend', [0, 0, 27, 17], ['cn-regime-trend'], 'lead'),
+      tile('phases', [0, 17, 27, 11], ['cn-regime-phases']),
+      tile('overview', [27, 0, 13, 14], ['cn-market-regime']),
+      tile('ladder', [27, 14, 13, 14], ['cn-regime-ladder']),
     ],
   ),
   builtIn(
@@ -906,9 +1011,10 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
     'cn-screen',
     'screen',
     () => t`选股分析`,
-    () => t`RPS 强度、百日新高，与今天的涨幅榜与成交额榜`,
+    () => t`选股公式、RPS 强度、百日新高，与今天的涨幅榜与成交额榜`,
     () => [
-      tile('rps', [0, 0, 20, 24], ['cn-rps'], 'lead'),
+      // 选股公式（#2733）跟 RPS 强度同一格的两个页签：都是「今天哪些票入选」的整格件，要一屏的高。
+      tile('rps', [0, 0, 20, 24], ['cn-rps', 'cn-formula-screen'], 'lead'),
       tile('bull', [20, 0, 20, 12], ['cn-bull-history', 'cn-new-high']),
       tile('movers', [20, 12, 20, 12], ['cn-quotes', 'cn-gainers', 'cn-amount']),
     ],
@@ -920,6 +1026,23 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
     () => t`基金与 ETF`,
     () => t`场内 ETF 行情与场外基金的盘中估值`,
     () => [tile('etf', [0, 0, 24, 24], ['cn-etf'], 'lead'), tile('funds', [24, 0, 16, 24], ['cn-fund-estimate'])],
+  ),
+  // ---- 指数（#2661，对齐 tick-stock-panel 指数页 D17 与复盘吧分时 Z12）----
+  // TSP 的指数页是左边核心指数、中间日 K、右边那天的分时（frontend/src/pages/Indices.tsx，51f0929）；我们照这个阅读顺序摆：
+  // 左列指数表与那天的盘面读数（往日按存档回算的「当日盘面」在前，只有当天与存过的日子才有的「涨跌分布（按日）」叠在后面），头条带日 K 与分时（同 y 同 h），下面一整条是几只指数那天的涨跌幅对比。格子之间靠联动组的品种与交易日串起来。
+  // 列宽在 1600 宽下估的：指数表四列要 10 列（400px），分时 12 列（480px）放得下一天 242 点，没有逐格实测。
+  builtIn(
+    'cn-index',
+    'after',
+    () => t`指数`,
+    () => t`核心指数表、日 K、点日 K 某天看那天的分时与几只指数的强弱对比，旁边是那天的涨跌家数与成交额`,
+    () => [
+      tile('list', [0, 0, 10, 11], ['cn-indices']),
+      tile('daily', [10, 0, 18, 14], ['cn-index-daily'], 'lead'),
+      tile('minute', [28, 0, 12, 14], ['cn-index-intraday'], 'lead'),
+      tile('day', [0, 11, 10, 13], ['cn-index-day', 'cn-breadth-day']),
+      tile('compare', [10, 14, 30, 10], ['cn-index-compare', 'cn-intraday']),
+    ],
   ),
 ]
 

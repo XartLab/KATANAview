@@ -2,6 +2,17 @@
 /* KATANA Console 组件库皮肤（应用里的件）。基础件照 OpenMarket（2026-10-05 实测 openmarket.xyz 的样式规则，数值照抄，颜色落到我们的 token）；
    KATANA 自有件（状态灯、LCD 读数窗、数字框、日期时间框、加载骨架、滚动数字、徽标、快捷键方块，#1860）已搬进 @katana-ui/react 的 theme/*.css（类名没改）。按钮、图标按钮、文本框、下拉、分段、滑块、提示、开关、勾选的皮肤已搬进 @katana-ui/react（Tailwind 类，#1794–#1796），这里不再有它们。 */
 
+/* 0.8.0 的 SegmentCounter 也用 .k-seg 画未点亮的数码段。分段按钮保持正常亮度。 */
+.k-seg[data-slot='toggle-group'] {
+  opacity: 1;
+}
+
+/* 账户与盈亏高频刷新时只换数值，去掉 KatanaUI 读数的整块涨跌闪光。 */
+.k-live-flash[data-flash][data-slot='pnl-text'],
+:is(.k-acct, .k-pos, .kc-lt, .kc-account-panel, .kc-jr) .k-live-flash[data-flash] {
+  animation: none;
+}
+
 /* Controls · Checkbox（LED 方块） */
 .k-ck {
   display: inline-flex;
@@ -78,7 +89,7 @@
   margin-inline: 4px;
   padding: 0 8px;
   vertical-align: middle;
-  background: var(--bg-100);
+  background: var(--kc-surface);
   border: 1px solid var(--line-200);
   border-radius: var(--radius-control);
   color: var(--ink-200);
@@ -110,6 +121,7 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .k-cite-more {
   flex: none;
@@ -132,10 +144,7 @@
   width: 300px;
   padding: 0;
   background: var(--bg-000);
-  box-shadow:
-    var(--recess),
-    0 16px 48px rgba(0, 0, 0, 0.55),
-    0 2px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--recess), var(--shadow-overlay);
 }
 .k-cite-source {
   display: flex;
@@ -249,7 +258,7 @@
   max-width: 100%;
   border: 1px solid var(--line-100);
   border-radius: var(--radius-control);
-  background: var(--bg-100);
+  background: var(--kc-surface);
   overflow: hidden;
 }
 .k-ddiff-head {
@@ -299,7 +308,7 @@
 /* 小数设备像素比下（例如 1.75，3px 的条是 5.25 个设备像素），相邻格子的边界落在半个像素上，抗锯齿会留一条缝，滚走的字从缝里漏出来；
    每个钉住的格子向右多画 1px 同色阴影把缝填上（后面的格子画在它上面，所以只填缝，不改外观）。 */
 .k-ddiff-row {
-  --ddiff-bg: var(--bg-100);
+  --ddiff-bg: var(--kc-surface);
 }
 .k-ddiff-row.del {
   --ddiff-bg: var(--div-neg-100);
@@ -444,7 +453,7 @@
 .k-mark {
   color: inherit;
   background: none;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   text-decoration-line: underline;
   text-decoration-style: dashed;
   text-decoration-color: var(--k-status-warn-foreground);
@@ -509,7 +518,7 @@
 .k-mark-counter-button:focus-visible {
   outline: 1px solid var(--k-status-warn-borderColor);
   outline-offset: 2px;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
 }
 .k-mark-counter-at {
   color: var(--ink-300);
@@ -698,7 +707,7 @@
   justify-content: center;
   padding: 0 4px;
   border: 1px solid var(--k-separable-secondary-borderColor);
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   background: var(--k-container-secondary-background);
   overflow: hidden;
 }
@@ -906,83 +915,6 @@
   opacity: 0;
 }
 
-/* 行情新鲜度徽标（#2720，FreshnessBadge）：格头上一枚小灯 + 「3 秒前」，跟格头的小按钮一个高度（20px），字用数据字号的等宽数字，读数走动时不跳宽。
-   读数每秒在变，不加装饰动效；只在按下时轻缩（时长用 motion token 的 --dur-hover）。实时只亮灯不染字，延迟、停更把字也染成状态色，一眼看得出。 */
-.kc-fresh {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 6px;
-  height: 20px;
-  padding: 0 6px;
-  border: 0;
-  border-radius: 4px;
-  background: none;
-  color: var(--ink-300);
-  font: var(--text-micro) var(--font-sans);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  cursor: pointer;
-  transition: transform var(--dur-hover) var(--ease-hover);
-}
-.kc-fresh:hover {
-  background: var(--bg-300);
-  color: var(--ink-100);
-}
-.kc-fresh:active:not([aria-disabled='true']) {
-  transform: scale(0.96);
-}
-.kc-fresh[aria-disabled='true'] {
-  cursor: default;
-}
-.kc-fresh:focus-visible {
-  outline: 0;
-  box-shadow: inset 0 0 0 1px var(--signal-orange-dim);
-}
-.kc-fresh[data-tone='warn'] {
-  color: var(--k-status-warn-foreground);
-}
-.kc-fresh[data-tone='danger'] {
-  color: var(--k-status-danger-foreground);
-}
-/* 提示框底座是一行横排（inline-flex、居中）：悬停卡要竖着排三块（状态、几行名值、提示），两个类压过底座的那一个。 */
-.k-tip.kc-fresh-card {
-  display: grid;
-  align-items: start;
-  justify-items: start;
-  gap: 4px;
-  max-width: 320px;
-}
-.kc-fresh-card-status[data-tone='ok'] {
-  color: var(--k-status-ok-foreground);
-}
-.kc-fresh-card-status[data-tone='warn'] {
-  color: var(--k-status-warn-foreground);
-}
-.kc-fresh-card-status[data-tone='danger'] {
-  color: var(--k-status-danger-foreground);
-}
-.kc-fresh-card dl {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 2px 12px;
-  margin: 0;
-}
-.kc-fresh-card dl > div {
-  display: contents;
-}
-.kc-fresh-card dt {
-  color: var(--ink-300);
-}
-.kc-fresh-card dd {
-  margin: 0;
-  overflow-wrap: anywhere;
-  font-variant-numeric: tabular-nums;
-}
-.kc-fresh-card-hint {
-  color: var(--ink-300);
-}
-
 /* 带出处的数字卡（SourcedNumberCard）：表格格子的悬停卡。宽度定死不随内容伸缩（换格时卡不忽宽忽窄）；
    名字左、值右（等宽数字），下面「名：值」两栏，补充的话小一档、淡一档。放在 Popover 的 bare 皮里，材质同菜单。 */
 .kc-numcard-pop {
@@ -1062,4 +994,97 @@
   color: var(--ink-300);
   font: var(--text-micro) var(--font-sans);
   letter-spacing: var(--text-micro-tracking);
+}
+
+/* 带「最近用过」的一行文本框（RecentInput，#3014）：框内右边留出清除钮的位置（有字才显示，不挤动别的）；
+   下面一排 KatanaUI 的 Pill，窄了就换行；很长的一项在芯片里截断，悬停看全文（全局的截断提示，truncation-title.ts）。 */
+.k-recent-input {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.k-recent-input-box {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+/* 两个类：压过 Input 带框前小字时自己的 px-0（Tailwind 类排在最后、不分层）。 */
+.k-recent-input-box .k-recent-input-field {
+  padding-inline-end: 20px;
+}
+.k-recent-input-clear {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 4px;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink-300);
+  cursor: pointer;
+  translate: 0 -50%;
+}
+.k-recent-input-clear:hover,
+.k-recent-input-clear:focus-visible {
+  background: var(--k-actionable-background-hover);
+  color: var(--ink-100);
+}
+.k-recent-input-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.k-recent-input-kicker {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.k-recent-input-chips .k-pill {
+  max-width: min(100%, 14em);
+}
+
+/* 带出处的一行（SourcedLine，#3009）：正文 + 行尾出处。出处不折行，跟在正文最后一行后面；标记挂在行首。应搬到 KatanaUI。 */
+.k-sourced {
+  margin: 0;
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+  overflow-wrap: anywhere;
+}
+.k-sourced.is-muted .k-sourced-body {
+  color: var(--ink-300);
+  text-decoration: line-through;
+  text-decoration-color: var(--ink-400);
+}
+.k-sourced-foot {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: var(--space-1);
+  vertical-align: baseline;
+  white-space: nowrap;
+}
+/* 新旧对比的增删标记（DiffMark）：发散色，不用涨跌色。 */
+.k-diffmark {
+  display: inline-block;
+  margin-right: var(--space-1);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  font: var(--text-micro) var(--font-sans);
+  letter-spacing: var(--text-micro-tracking);
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+.k-diffmark.is-added {
+  background: var(--div-pos-100);
+  color: var(--div-pos-safe);
+}
+.k-diffmark.is-removed {
+  background: var(--div-neg-100);
+  color: var(--div-neg-safe);
 }

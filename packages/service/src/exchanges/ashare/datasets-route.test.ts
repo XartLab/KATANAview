@@ -43,6 +43,8 @@ const BASELINE: ReadonlyArray<readonly [id: string, params: Record<string, unkno
   // 龙虎榜做深（#2463）：全日席位与上榜个股。
   ['cn.dragonTigerDay', {}],
   ['cn.dragonTigerStocks', {}],
+  // 席位透视（#2663）：营业部近一月上榜（不写营业部是空表）。
+  ['cn.dragonTigerSeatTrades', {}],
   // 盘前与场外（#2166）：基线之后新增的六个。
   ['cn.overseas', {}],
   ['cn.globalIndices', {}],
@@ -50,32 +52,65 @@ const BASELINE: ReadonlyArray<readonly [id: string, params: Record<string, unkno
   ['cn.futuresOI', {}],
   ['cn.announcements', {}],
   ['cn.auction', {}],
+  // 指数页（#2661）：日 K。
+  ['cn.dailyBars', { symbol: '000001.XSHG' }],
+  ['cn.auctionRecap', {}],
   // 财务报表（#2756）：假上游回「没有数据」，内置报上游原因（not_ready），不是 not_found。
   ['cn.financials', { symbol: '600519.XSHG' }],
   // A 股事件日历（#2699）。
   ['cn.events', {}],
+  // 盘中异动聚合与 5 分钟涨速（#2689）。
+  ['cn.intradaySignals', {}],
+  ['cn.speed', {}],
+  // 盘中分钟信号（#3043）：腾讯分时加一分钟 K。
+  ['cn.minuteFeatures', { symbol: '600519.XSHG' }],
+  [
+    'cn.minuteReplay',
+    { feature: 'volRatio1', op: 'gte', threshold: 3, symbols: ['600519.XSHG'], start: '2026-10-20', end: '2026-10-22' },
+  ],
 ]
 
-// 日线存档与情绪走势这几张（#2167、#2703）要本机存档里有数据才有表，空存档时写「还没攒够」，不在这条「走到内置取数得到同形表」的基线里；
-// 它们的取数与报错在 history.test.ts 测。
+// 日线存档、情绪走势与市场环境走势这几张（#2167、#2703）、竞价基准（#2762）要本机存档里有数据才有表，空存档时写「还没攒够」，不在这条「走到内置取数得到同形表」的基线里；
+// 它们的取数与报错在 history.test.ts、bull-history.test.ts 测。选股公式的两张（#2733）同样由日线存档算。
+// 每日复盘的四张（#2423）同理：板块异动要先取个股异动再逐板块取成分，另有自己的测试（board-changes.test.ts、review.test.ts）。
+
 const ARCHIVE_BASED = [
   'cn.periodRank',
   'cn.rps',
   'cn.newHigh',
   'cn.emotionStocks',
+  'cn.abnormalEdge',
   'cn.boardMembers',
   'cn.sentimentHistory',
+  'cn.boardChanges',
+  'cn.regime',
+  'cn.earnings',
+  'cn.shortTerm',
+  'cn.regimeHistory',
   'cn.dailyDigest',
   'cn.closeCompare',
-  // 情绪周期、主线、日线梯队、轮动、成分、异动边缘（#2969）：在 cycle-tables.test.ts 测。
+  // 情绪周期、主线、日线梯队（#2969）：在 cycle-tables.test.ts 测。
   'cn.marketPhase',
   'cn.phaseSegments',
   'cn.mainline',
   'cn.mainlineLeaders',
   'cn.limitLadder',
+  // 大盘指标与趋势强度（#2654）：往日与走势要本机存档，取数在 market-trend.test.ts 测。
+  'cn.marketStats',
+  'cn.marketTrend',
+  'cn.bullHistory',
+  'cn.bullPath',
+  'cn.formulaHits',
+  'cn.formulaCounts',
+  'cn.auctionBase',
+  'cn.auctionQueue',
+  'cn.nearLimit',
+  // 板块往日的日线存档（board-days.test.ts 测）。
+
   'cn.boardRankRotation',
+  // 要给板块名（tencent-boards.test.ts 测）。
+
   'cn.themeMembers',
-  'cn.abnormalEdge',
 ]
 
 let fake: FakeAshare | undefined
@@ -100,9 +135,8 @@ async function open(withSim: boolean) {
 }
 
 describe('A 股数据集在路由层之后一个不少', () => {
-  it('基线名单与能力声明里的数据集一致（34 个，不多不少）', () => {
-    expect(BASELINE).toHaveLength(34)
-    expect(new Set(BASELINE.map(([id]) => id)).size).toBe(34)
+  it('基线名单与能力声明里的数据集一致（不多不少、不重复）', () => {
+    expect(new Set(BASELINE.map(([id]) => id)).size).toBe(BASELINE.length)
     expect(
       ashareInfo()
         .datasets!.map((spec) => spec.id)

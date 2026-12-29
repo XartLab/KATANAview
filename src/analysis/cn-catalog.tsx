@@ -12,28 +12,49 @@ import { formatDateTime, formatTime } from '../time/format'
 import { useDisplayZone } from '../time/use-display-zone'
 import { datasetZone } from '../time/zone'
 import { sourcesOf } from './cite-source'
-import { themeCardsOf, timelineItems, valueOf } from './cn-pieces'
+import { staleIn, themeCardsOf, timelineItems, valueOf, windowOfRow } from './cn-pieces'
 import { formatValue, isStaleValue, plainText } from './format'
 import type { AnalysisEnv } from './functions'
+import { moodLack } from './mood-lack'
+import { poolBuckets } from './pulse-buckets'
 import { BADGE_TONES, tableData, type TableRow } from './table-rows'
+import { useBoardFocus } from './adapters/board-focus'
 import type { HoverInfo } from './adapters/HoverLayer'
+import { EMOTION_DIMENSIONS, EmotionRadarView } from './adapters/EmotionRadarView'
 import { TableLoading } from './views/TableLoading'
 import { PulseView } from './adapters/PulseView'
 import { FearGreedBoardView } from './adapters/FearGreedBoardView'
 import { RpsBoardView } from './adapters/RpsBoardView'
 import { rpsParams } from './rps-model'
+import { ScoreCycleView } from './adapters/ScoreCycleView'
 import { SentimentView } from './adapters/SentimentView'
 import { ThemeCardsView } from './adapters/ThemeCardsView'
 import { TimelineView } from './adapters/TimelineView'
 import { createBoardRotationComponents } from './board-rotation-catalog'
+import { createAuctionHoldComponents } from './auction-hold-catalog'
+import { createBoardDensityComponents } from './board-density-catalog'
+import { createNearLimitComponents } from './near-limit-catalog'
+import { createBoardQuadrantComponents } from './board-quadrant-catalog'
+import { createLadderReplayComponents } from './ladder-replay-catalog'
+import { createMoneyShiftComponents } from './money-shift-catalog'
+import { createNextSealComponents } from './next-seal-catalog'
 import { createBoardStrengthComponents } from './board-strength-catalog'
 import { createDigestComponents } from './digest-catalog'
+import { createFormulaComponents } from './formula-catalog'
 import { createFinancialsComponents } from './financials-catalog'
 import { createLimitDeskComponents } from './limit-desk-catalog'
+import { createDeskComponents } from './desk-catalog'
 import { createSealBookComponents } from './seal-book-catalog'
 import { createEmotionCurvesComponents } from './emotion-curves-catalog'
 import { createCnEventsComponents } from './cn-events-catalog'
 import { createKeyNewsComponents } from './key-news-catalog'
+import { createBullHistoryComponents } from './bull-history-catalog'
+import { createReminderComponents } from './reminder-catalog'
+import { createThemePoolComponents } from './theme-pool-catalog'
+import { createAuctionComponents } from './auction-catalog'
+import { createAuctionScoreComponents } from './auction-score-catalog'
+import { createIntradayComponents } from './intraday-catalog'
+import { createMinuteSignalsComponents } from './minute-signals-catalog'
 
 // A 股的四个件（#2194）：MarketPulse 市场全景条、ThemeCards 题材卡、LimitTimeline 涨停时间线、Sentiment 情绪温度。
 // 件是 KatanaUI 的 A 股件包（@katana-ui/react/cn，#110），这里只登记目录：名字中性（不带数据源名），数与字段都由定义里的平台函数与字段名给，
@@ -75,7 +96,7 @@ const MarketPulseApi = {
   name: 'MarketPulse',
   schema: z
     .object({
-      counts: VALUE.describe('五个大数（家数）：{ rising, falling, limitUp, limitDown, flat }，每项用 field 取'),
+      counts: VALUE.describe('家数 { rising, falling, limitUp, limitDown, flat }，各用 field 取'),
       readings: VALUE.optional().describe(
         '小字读数：键可选 nonStLimitUp、broken、highestBoard、limitUpAmount、sealEstimate、yesterdayLimitUp、yesterdayLimitDown、yesterdayBroken、turnover、turnoverForecast、mainNetInflow；金额是元',
       ),
@@ -83,10 +104,12 @@ const MarketPulseApi = {
         .object({
           rows: VALUE.describe('分好档的分布：取第一行'),
           buckets: BUCKETS.describe('从左到右的档，每档一个字段'),
+          pool: VALUE.optional(),
         })
         .strict()
         .optional()
         .describe('最右的涨跌分布柱'),
+      sealRate: VALUE.optional().describe('封板率'),
       unavailable: z.record(z.string(), z.string()).optional().describe('没来源的读数：键同 readings，值是原因'),
       basis: DynamicStringSchema.optional().describe('昨日读数后的说明（如基准日）'),
     })
@@ -107,12 +130,12 @@ const ThemeCardsApi = {
           rows: VALUE.describe('涨停原因表（如 cn.limitUpReasons）：一只票一行'),
           codeField: z.string().describe('代码的字段，点成员联动'),
           nameField: z.string().describe('名称的字段'),
-          timeField: z.string().describe('首次封板时刻的字段（毫秒时间戳）'),
+          timeField: z.string().describe('首封时刻字段（毫秒）'),
           streakField: z.string().optional().describe('连板的字段：数，或「首板」「3天2板」这类文字'),
           reasonsField: z.string().describe('涨停原因的字段，题材用「+」连；成员按它归题材，龙头的原因当催化'),
         })
         .strict(),
-      hover: HOVER.optional().describe('悬停成员行出小卡的字段'),
+      hover: HOVER.optional().describe('小卡字段'),
       stocks: z
         .object({
           rows: VALUE.describe('个股表（如 cn.ladder）'),
@@ -122,10 +145,8 @@ const ThemeCardsApi = {
         })
         .strict()
         .optional()
-        .describe('给了卡上多成交额条与成员分时'),
-      value: DynamicStringListSchema.optional().describe(
-        '点卡把题材写进这个路径（{ "@path": "/theme" }），别的组件按它筛',
-      ),
+        .describe('卡上多成交额条与分时'),
+      value: DynamicStringListSchema.optional().describe('点卡写题材进此路径，别的组件按它筛'),
       limit: z.number().int().min(1).max(50).optional().describe('最多几张卡，默认 12'),
     })
     .strict(),
@@ -150,8 +171,8 @@ const LimitTimelineApi = {
         })
         .strict()
         .optional()
-        .describe('小卡上的成交额按代码从这张表补'),
-      hover: HOVER.optional().describe('悬停个股小卡出小卡的字段'),
+        .describe('按代码补小卡成交额'),
+      hover: HOVER.optional().describe('小卡字段'),
     })
     .strict(),
 } satisfies ComponentApi
@@ -161,10 +182,25 @@ const SentimentApi = {
   name: 'Sentiment',
   schema: z
     .object({
-      score: VALUE.describe('评分 0 到 100，用 field 取'),
-      basis: DynamicStringSchema.optional().describe('评分口径一句话'),
+      score: VALUE.describe('0 到 100，用 field 取'),
+      // 评分取自的那张表（cn.sentiment）：没有评分时据它写还在取还是没取到。
+      rows: VALUE.optional(),
+      basis: DynamicStringSchema.optional().describe('评分口径'),
       today: VALUE.optional().describe('今日四项 { limitUp, limitDown, sealRate（小数）, broken }'),
       yesterday: VALUE.optional().describe('昨日四项，同 today'),
+    })
+    .strict(),
+} satisfies ComponentApi
+
+/** 情绪雷达（#2670）：六维情绪分画成雷达，中心总分与档位；value 绑 /params 下一个文字参数存自定义权重与档位线。 */
+const EmotionRadarApi = {
+  name: 'EmotionRadar',
+  schema: z
+    .object({
+      dimensions: VALUE.describe('六维 { index, profit, money, speculation, resilience, mainline }'),
+      // 六个维度取自的那张表（cn.sentiment）：没有总分时据它写还在取、往日没有还是没取到。
+      rows: VALUE.optional(),
+      value: DynamicStringSchema.optional().describe('口径，绑 /params'),
     })
     .strict(),
 } satisfies ComponentApi
@@ -211,6 +247,64 @@ const setter = (props: object, name: string): ((value: string) => void) | undefi
   return typeof set === 'function' ? (value: string) => (set as (value: string) => void)(value) : undefined
 }
 
+const TONES = ['neutral', 'ok', 'warn', 'danger'] as const
+
+/** 分数周期：0 到 100 的逐日分数，下方是调用方判好的阶段色带，底下一排分项小线图；市场环境的主图（#2643）。 */
+const ScoreCycleApi = {
+  name: 'ScoreCycle',
+  schema: z
+    .object({
+      rows: VALUE.describe('逐日表（如 cn.regimeHistory）'),
+      dateField: z.string(),
+      scoreField: z.string().describe('0 到 100'),
+      stageField: z.string().describe('stages 的 id'),
+      scoreName: z.string().describe('读数名'),
+      stages: z
+        .array(
+          z
+            .object({
+              id: z.string(),
+              name: z.string(),
+              tone: z.enum(TONES).describe('阶段的语气色：neutral 灰、ok 绿、warn 黄、danger 红；不表示涨跌'),
+            })
+            .strict(),
+        )
+        .min(1)
+        .max(12)
+        .describe('阶段 { id, name, tone }'),
+      thresholds: z
+        .array(
+          z
+            .object({
+              value: z.number().min(0).max(100),
+              label: z.string().optional(),
+              tone: z.enum(TONES).optional(),
+              band: z.string().optional().describe('分数在这条线以上（到上一条线为止）叫什么档，如「强势」'),
+            })
+            .strict(),
+        )
+        .max(8)
+        .optional()
+        .describe('阈值线 { value, label?, band? }'),
+      floorBand: z.string().optional().describe('最低线以下的档名，如「弱势」'),
+      metrics: z
+        .array(
+          z
+            .object({
+              field: z.string(),
+              label: z.string(),
+              format: z.enum(['number', 'percent']).optional().describe('number 整数（默认）、percent（列是小数）'),
+              unit: z.string().optional().describe('number 后面的单位（如「家」「板」）'),
+            })
+            .strict(),
+        )
+        .max(8)
+        .optional()
+        .describe('分项小线图 { field, label, format?, unit? }'),
+    })
+    .strict(),
+} satisfies ComponentApi
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
@@ -248,6 +342,12 @@ function hoverCards(
   return cards
 }
 
+/** 表的第一行写的是哪一天；没写是 null。 */
+const dayOfTable = (table: unknown): string | null => {
+  const date = tableData(table).rows[0]?.date
+  return typeof date === 'string' ? date : null
+}
+
 /** 这几个件的实现；env 给联动（点成员、点小卡换联动组的品种）。 */
 export function createCnComponents(env: AnalysisEnv): ReactComponentImplementation[] {
   return [
@@ -278,14 +378,22 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
           ? t`数据时间 ${formatDateTime(asOf, datasetZone(display, data?.exchangeZone ?? null))}`
           : undefined
       // 取不到的档写「—」不画柱，不当成 0（决策记录 0005，同 Histogram 的档）；负数、非数不是家数，同样写「—」。
-      const buckets = distribution?.buckets.map((bucket) => {
+      const rough = distribution?.buckets.map((bucket) => {
         const count = first?.[bucket.field]
         return {
+          field: bucket.field,
           label: bucket.label,
           tone: bucket.tone ?? ('neutral' as const),
           count: typeof count === 'number' && Number.isFinite(count) && count >= 0 ? count : null,
         }
       })
+      const buckets =
+        rough &&
+        poolBuckets(
+          rough,
+          { limitUp: valueOf(counts.limitUp, reason).value, limitDown: valueOf(counts.limitDown, reason).value },
+          { buckets: dayOfTable(distribution?.rows), pool: dayOfTable(distribution?.pool) },
+        )
       return (
         <PulseView
           counts={{
@@ -300,6 +408,9 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
           reason={data?.reason}
           basis={props.basis === undefined ? undefined : plainText(props.basis)}
           asOf={asOfText}
+          dense={'sealRate' in props}
+          sealRate={valueOf(props.sealRate, reason).value}
+          stale={staleIn([...Object.values(counts), ...Object.values(given), distribution?.rows])}
         />
       )
     }),
@@ -313,7 +424,8 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
       const source = sources[0]
         ? `${sources[0].name}${sources[0].provider ? ` · ${sources[0].provider}` : ''}`
         : undefined
-      const cards = themeCardsOf(
+      const focus = useBoardFocus()
+      const all = themeCardsOf(
         themes.rows,
         members.rows,
         { theme: props.themeField, count: props.countField, highest: props.highestField },
@@ -335,16 +447,23 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
                     ? (valueOf(row[props.stocks!.amountField], () => '').value ?? null)
                     : null,
                   spark: props.stocks!.sparkField ? parseSpark(row[props.stocks!.sparkField]) : null,
+                  // 个股表带几天几板（cn.ladder 的 statDays、statCount，#3004）就带上：成员徽标写它，卡上补最强的那个。不进 schema，表里没有这两列就没有。
+                  window: windowOfRow(row),
                 },
               ]),
             )
           : undefined,
-      ).slice(0, props.limit ?? 12)
-      // 绑到数据模型的路径时渲染器给 setValue（同 FilterPills）；没绑就没有，卡脚是普通文字。
+      )
+      // 看板选中的题材排在后面、这一排画不到它时，换到最前面：选中的一定看得见。
+      const at = focus ? all.findIndex((card) => card.key === focus.name) : -1
+      const limit = props.limit ?? 12
+      const cards = (at >= limit ? [all[at], ...all.filter((_, position) => position !== at)] : all).slice(0, limit)
+      // 绑到数据模型的路径时用渲染器给的 setValue（同 FilterPills）。没绑它也在，只是写了没反应，所以看板的选中排在它前面（#3124）。
       const set: unknown = (props as { setValue?: unknown }).setValue
       // 当前选中的题材（绑的路径里的第一个值）：卡上描边高亮。
       const picked: unknown = (props as { value?: unknown }).value
-      const selected = Array.isArray(picked) && typeof picked[0] === 'string' && picked[0] ? picked[0] : undefined
+      const selected =
+        Array.isArray(picked) && typeof picked[0] === 'string' && picked[0] ? picked[0] : focus?.name || undefined
       return (
         <ThemeCardsView
           themes={cards}
@@ -357,11 +476,14 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
           onSelect={(code) => env.link('symbol', code)}
           // 点卡头或卡脚选这个题材；再点一下已选中的那张：取消筛选（跟药丸一样点已选的就取消）。
           onPick={
-            typeof set === 'function'
-              ? (key) => (set as (value: string[]) => void)(selected === key ? [] : [key])
-              : undefined
+            focus && !Array.isArray(picked)
+              ? (key) => focus.pick(selected === key ? '' : key)
+              : typeof set === 'function'
+                ? (key) => (set as (value: string[]) => void)(selected === key ? [] : [key])
+                : undefined
           }
           selected={selected}
+          dimmed={focus !== null && cards.some((card) => card.key === selected)}
           reason={themes.reason ?? members.reason}
         />
       )
@@ -394,6 +516,41 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
         />
       )
     }),
+    createComponentImplementation(ScoreCycleApi, ({ props }) => {
+      const data = tableData(props.rows)
+      // 取不到的数写 NaN：件把那天的线断开、小线图留空，不当成 0（决策记录 0005）。
+      const num = (value: unknown) => (typeof value === 'number' && Number.isFinite(value) ? value : Number.NaN)
+      const rows = [...data.rows].sort((a, b) =>
+        plainText(a[props.dateField]).localeCompare(plainText(b[props.dateField])),
+      )
+      const days = rows.map((row) => ({
+        date: plainText(row[props.dateField]),
+        score: num(row[props.scoreField]),
+        stage: plainText(row[props.stageField]),
+      }))
+      const metrics = (props.metrics ?? []).map((metric) => ({
+        key: metric.field,
+        label: metric.label,
+        values: rows.map((row) => num(row[metric.field])),
+        format:
+          metric.format === 'percent'
+            ? (value: number) => (Number.isFinite(value) ? `${Math.round(value * 100)}%` : '—')
+            : (value: number) =>
+                Number.isFinite(value) ? `${Math.round(value)}${metric.unit ? ` ${metric.unit}` : ''}` : '—',
+      }))
+      return (
+        <ScoreCycleView
+          title={props.scoreName}
+          scoreName={props.scoreName}
+          days={days}
+          stages={props.stages}
+          metrics={metrics}
+          thresholds={props.thresholds ?? []}
+          floorBand={props.floorBand}
+          reason={data.reason}
+        />
+      )
+    }),
     createComponentImplementation(SentimentApi, ({ props }) => {
       const { i18n } = useLingui()
       const reason = (problem: unknown) => renderProblem(problem as Parameters<typeof renderProblem>[0], i18n)
@@ -416,9 +573,29 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
         <SentimentView
           score={score.value}
           reason={score.reason}
+          lack={'rows' in props && score.value === null ? moodLack(props.rows) : null}
           basis={props.basis === undefined ? undefined : plainText(props.basis)}
           today={stats(props.today)}
           yesterday={stats(props.yesterday)}
+          stale={staleIn([props.score, props.today, props.yesterday])}
+        />
+      )
+    }),
+    createComponentImplementation(EmotionRadarApi, ({ props }) => {
+      const { i18n } = useLingui()
+      const reason = (problem: unknown) => renderProblem(problem as Parameters<typeof renderProblem>[0], i18n)
+      const record = asRecord(isStaleValue(props.dimensions) ? props.dimensions.value : props.dimensions)
+      const read = EMOTION_DIMENSIONS.map((key) => [key, valueOf(record[key], reason)] as const)
+      // 绑到 /params 的路径时渲染器给 setValue（同 ThemeCards）；没绑就只看不调。
+      const set: unknown = (props as { setValue?: unknown }).setValue
+      return (
+        <EmotionRadarView
+          values={Object.fromEntries(read.map(([key, item]) => [key, item.value]))}
+          reasons={Object.fromEntries(read.map(([key, item]) => [key, item.reason]))}
+          tuning={typeof props.value === 'string' ? props.value : ''}
+          lack={'rows' in props ? moodLack(props.rows) : null}
+          stale={staleIn([props.dimensions, props.rows])}
+          onTuning={typeof set === 'function' ? (text) => (set as (value: string) => void)(text) : undefined}
         />
       )
     }),
@@ -455,14 +632,32 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
     }),
     // 板块盘中轮动（BoardRotation）：登记与实现在 board-rotation-catalog.tsx。
     ...createBoardRotationComponents(env),
+    // 资金轮动（MoneyShift，#3124）：登记与实现在 money-shift-catalog.tsx。
+    ...createMoneyShiftComponents(env),
+    // 连板回放（LadderReplay，#3124）：登记与实现在 ladder-replay-catalog.tsx。
+    ...createLadderReplayComponents(env),
+    // 板块强弱图（BoardQuadrant，#3124）：登记与实现在 board-quadrant-catalog.tsx。
+    ...createBoardQuadrantComponents(env),
+    // 明日连板概率（NextSeal，#3124）：登记与实现在 next-seal-catalog.tsx。
+    ...createNextSealComponents(env),
+    // 涨停留存（AuctionHold，#3124）：登记与实现在 auction-hold-catalog.tsx。
+    ...createAuctionHoldComponents(env),
+    // 临近涨停（NearLimit，#2453）：登记与实现在 near-limit-catalog.tsx。
+    ...createNearLimitComponents(env),
+    // 看板报头、题材龙头、打板盈亏（#3124）：登记在 board-density-catalog.tsx。
+    ...createBoardDensityComponents(env),
     // 概念强度（BoardStrength）：登记与实现在 board-strength-catalog.tsx。
     ...createBoardStrengthComponents(env),
+    // 选股公式（FormulaScreen）：登记与实现在 formula-catalog.tsx。
+    ...createFormulaComponents(env),
     // 财务分析（Financials）：登记在 financials-catalog.tsx，视图与品种详情的「财务」共用。
     ...createFinancialsComponents(),
     // 题材涨停（LimitDesk、TurnoverForecast，#2739）：登记与实现在 limit-desk-catalog.tsx。
     ...createLimitDeskComponents(env),
     // 封板盘口（SealBook，#2768）：登记与实现在 seal-book-catalog.tsx。
     ...createSealBookComponents(env),
+    // 今天看什么、昨天涨停的、收盘一览（#3124）：登记与实现在 desk-catalog.tsx。
+    ...createDeskComponents(env),
     // 情绪走势（EmotionCurves，#2703）：登记与实现在 emotion-curves-catalog.tsx。
     ...createEmotionCurvesComponents(env),
     // A 股事件日历（CnEvents）：登记与实现在 cn-events-catalog.tsx。
@@ -471,5 +666,19 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
     ...createDigestComponents(env),
     // 重点资讯（KeyNews）：登记与实现在 key-news-catalog.tsx。
     ...createKeyNewsComponents(env),
+    // 历史牛股（BullHistory，#2990）：登记与实现在 bull-history-catalog.tsx。
+    ...createBullHistoryComponents(env),
+    // 今日重要提醒（ReminderList）：登记与实现在 reminder-catalog.tsx。
+    ...createReminderComponents(env),
+    // 最强题材的池子明细（ThemePool，#3004）：登记与实现在 theme-pool-catalog.tsx。
+    ...createThemePoolComponents(env),
+    // 竞价（AuctionDesk）：登记与实现在 auction-catalog.tsx。
+    ...createAuctionComponents(env),
+    // 竞价评分（AuctionScore，#2762）：登记与实现在 auction-score-catalog.tsx。
+    ...createAuctionScoreComponents(env),
+    // 盘中异动聚合、5 分钟涨速、行情明细（#2689）：登记与实现在 intraday-catalog.tsx。
+    ...createIntradayComponents(env),
+    // 分钟信号（MinuteSignals，#3043）：登记与实现在 minute-signals-catalog.tsx。
+    ...createMinuteSignalsComponents(env),
   ]
 }

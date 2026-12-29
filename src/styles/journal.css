@@ -3,6 +3,7 @@
    按需加载：只有打开交易日志面板时这份样式才进来。 */
 
 .kc-jr {
+  container: kc-jr / size;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -12,8 +13,41 @@
   font-weight: 400;
   line-height: 18px;
 }
+.kc-jr-bar {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+}
 .kc-jr-top {
   padding: 8px 12px 0;
+}
+.kc-jr .kc-jr-filter-btn,
+.kc-jr .kc-jr-hint {
+  display: none;
+}
+.kc-jr-filter-btn[data-active] {
+  color: var(--accent);
+}
+.kc-jr-filter-count {
+  margin-left: var(--space-1);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.kc-jr-filter-pop {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+  width: 17rem;
+}
+.kc-jr-filter-fields {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+}
+.kc-jr-filter-fields .k-sel {
+  width: 100%;
 }
 .kc-jr-filters {
   display: flex;
@@ -40,6 +74,22 @@
 .kc-jr-incomplete {
   color: var(--signal-amber);
 }
+.kc-jr .kc-jr-hint {
+  align-items: center;
+  justify-content: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border: 1px solid var(--line-100);
+  border-radius: 50%;
+  color: var(--ink-300);
+  font-size: var(--text-tag-md-size);
+  line-height: 1;
+  cursor: help;
+}
+.kc-jr-hint:hover,
+.kc-jr-hint:focus-visible {
+  color: var(--ink-100);
+}
 .kc-jr-page {
   flex: 1;
   min-height: 0;
@@ -50,6 +100,60 @@
 .kc-jr-page.is-stats,
 .kc-jr-page.is-trip {
   overflow: auto;
+}
+
+/* 矮面板（容器高不到 20rem，同 kit/use-short-panel.ts 的界线）：页签与筛选并成一排，左边页签、右边一个「筛选」按钮，
+   弹层里放时间、品种、剧本、账户、来源。高面板的样子不变。TradingView、OKX 的底部面板同样只留一排工具条。 */
+@container kc-jr (height < 20rem) {
+  .kc-jr-bar {
+    flex-direction: row;
+    align-items: center;
+  }
+  .kc-jr-tabs {
+    order: -1;
+    flex: 1 1 0;
+    min-width: 0;
+    flex-wrap: nowrap;
+    padding: 4px 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    white-space: nowrap;
+  }
+  .kc-jr-tabs > * {
+    flex: none;
+  }
+  .kc-jr-top {
+    flex: none;
+    padding: 0 12px 0 0;
+  }
+  .kc-jr-filters {
+    display: none;
+  }
+  .kc-jr .kc-jr-filter-btn,
+  .kc-jr .kc-jr-hint {
+    display: inline-flex;
+  }
+  .kc-jr-incomplete {
+    max-width: 16em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .kc-jr-page {
+    padding-bottom: 0;
+  }
+  .kc-jr-page .kc-dt-foot {
+    display: none;
+  }
+  /* 统计页顶上的卡：更窄更矮，一行摆下六张（MetricCardGrid 的列宽写在行内样式里，只能压过它） */
+  .kc-jr-cards {
+    gap: var(--space-1) !important;
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)) !important;
+  }
+  .kc-jr-card .k-metric {
+    gap: var(--space-hair);
+    padding: var(--space-1) var(--space-2);
+  }
 }
 
 .is-up {
@@ -63,7 +167,6 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.kc-jr-slash,
 .kc-jr-sub {
   color: var(--ink-300);
 }
@@ -82,39 +185,30 @@
   flex-direction: column;
   gap: var(--space-3);
 }
-.kc-jr-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: var(--space-2);
-}
 .kc-jr-card {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 8px 12px;
-  background: var(--bg-200);
-  border: 1px solid var(--line-100);
-  border-radius: var(--radius-md);
+  display: grid;
+  min-width: 0;
 }
-.kc-jr-card h4 {
-  margin: 0;
-  color: var(--ink-300);
-  font: var(--text-caption) var(--font-sans);
-  font-weight: 500;
-}
-.kc-jr-card-main {
-  font-family: var(--font-mono);
+.kc-jr-card .k-metric-value {
   font-size: var(--text-title-size);
-  line-height: 26px;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink-100);
+  overflow-wrap: anywhere;
 }
-.kc-jr-card-main strong {
-  font-weight: 500;
+.kc-jr-card .is-up .k-metric-value {
+  color: var(--pnl-up);
 }
-.kc-jr-card-foot {
-  color: var(--ink-300);
-  font: var(--text-caption) var(--font-mono);
+.kc-jr-card .is-down .k-metric-value {
+  color: var(--pnl-down);
+}
+/* 平均盈亏同卡，第二个读数占单位位，保留原精度、字号与独立的亏损色。 */
+.kc-jr-card [data-average-loss] small {
+  color: var(--k-content-primary-foreground);
+  font: inherit;
+}
+.kc-jr-card [data-average-loss='is-down'] small {
+  color: var(--pnl-down);
+}
+.kc-jr-card .k-live-flash[data-flash] {
+  animation: none;
 }
 .kc-jr-panel {
   display: flex;
@@ -154,61 +248,85 @@
   color: var(--ink-100);
   font-family: var(--font-mono);
 }
+/* 复用热力图的三行布局（工具、月历、读数），月历行留出笔数和胜率。 */
 .kc-jr-cal-grid {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  container-type: inline-size;
+  grid-template-rows: auto auto auto;
+  row-gap: 6px;
+  overflow-x: auto;
+  --jr-cal-columns: max(96px, var(--jr-cal-width)) repeat(7, minmax(max(80px, var(--jr-cal-width)), 1fr));
+}
+/* 窄窗只需横滚月历，保留全月汇总、表格按钮与选日读数。 */
+.kc-jr-cal-grid .k-heat-top,
+.kc-jr-cal-grid .k-plot-readout {
+  position: sticky;
+  left: 0;
+  width: 100cqi;
+}
+/* 库件默认按整个月历的 50% 定位。横滚后，浮窗跟着可见宽度居中。 */
+.kc-jr-cal-grid .k-heat-stage {
+  display: grid;
+}
+.kc-jr-cal-grid .k-heat-month,
+.kc-jr-cal-grid .k-heat-tip {
+  grid-area: 1 / 1;
+}
+.kc-jr-cal-grid .k-heat-tip {
+  position: sticky;
+  place-self: start;
+  left: 50cqi !important;
+  translate: -50% 0;
+}
+.kc-jr-cal-grid .k-heat {
+  display: grid;
+  grid-area: 1 / 1 / 4 / 2;
+  grid-template-rows: subgrid;
+}
+.kc-jr-cal-grid .k-heat-month,
+.kc-jr-cal-summary {
+  display: grid;
+  font: var(--text-caption) var(--font-mono);
+  grid-template-columns: var(--jr-cal-columns);
+  grid-template-rows: 16px;
+  grid-auto-rows: 64px;
   gap: 2px;
+}
+.kc-jr-cal-grid .k-heat-cell {
+  height: auto;
+}
+.kc-jr-cal-grid .k-heat-num {
+  bottom: 26px;
+}
+.kc-jr-cal-grid .k-heat-dots,
+.kc-jr-cal-grid:has(.k-heat-table) .kc-jr-cal-summary {
+  display: none;
+}
+.kc-jr-cal-summary {
+  grid-area: 2 / 1;
+  pointer-events: none;
+  position: relative;
+  color: var(--ink-300);
+}
+.kc-jr-cal-summary > span {
+  grid-column: 1 / -1;
 }
 .kc-jr-cal-row {
-  display: grid;
-  grid-template-columns: 96px repeat(7, minmax(0, 1fr));
-  gap: 2px;
+  display: contents;
 }
-.kc-jr-cal-row.is-head > span {
-  padding: 2px 4px;
-  color: var(--ink-300);
-  text-align: center;
-}
-.kc-jr-cal-week,
-.kc-jr-cal-day {
+.kc-jr-cal-week {
   display: flex;
   flex-direction: column;
-  gap: 2px;
-  min-height: 52px;
-  padding: 4px 6px;
+  justify-content: center;
   background: var(--bg-100);
-  border: 1px solid var(--line-100);
-  border-radius: var(--radius-sm);
-  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
-.kc-jr-cal-week strong,
-.kc-jr-cal-day strong {
-  font: var(--text-data) var(--font-mono);
-}
-.kc-jr-cal-week small,
-.kc-jr-cal-day small {
-  color: var(--ink-300);
-  font: var(--text-micro) var(--font-mono);
-  font-weight: 400;
-  line-height: 14px;
-}
-.kc-jr-cal-day.is-out {
-  opacity: 0.4;
-}
-.kc-jr-cal-day.has-up {
-  background: var(--div-pos-100);
-}
-.kc-jr-cal-day.has-down {
-  background: var(--div-neg-100);
-}
-.kc-jr-cal-day {
+.kc-jr-cal-count {
   position: relative;
-}
-.kc-jr-cal-day.is-today {
-  border-color: var(--ink-200);
-}
-.kc-jr-cal-week.is-idle small {
-  opacity: 0.6;
+  text-align: right;
+  padding: 0 4px 8px;
+  align-content: end;
+  color: var(--ink-100);
 }
 /* 胜率条：底边一道，盈利笔数占笔数的比例 */
 .kc-jr-cal-hit {
@@ -274,7 +392,7 @@
 .kc-jr-note:hover,
 .kc-jr-note:focus {
   border-color: var(--line-200);
-  background: var(--bg-100);
+  background: var(--kc-surface);
 }
 
 /* 剧本页 */
@@ -558,4 +676,34 @@
 }
 .kc-jr-tag-used {
   color: var(--ink-300);
+}
+
+/* 数字列右对齐：放不下时从左边起写（safe），不从左边截掉头几位；放得下仍靠右 */
+.k-grid-cell.kc-dt-cell.is-end {
+  justify-content: safe flex-end;
+}
+/* 三层表（笔 → 委托 → 成交）：往右缩进、越往下越淡，一眼分清层级；涨跌色（买红卖绿 / 多空）不淡 */
+.kc-dt-row.is-detail .kc-dt-cell:not(.is-up):not(.is-down) {
+  color: var(--ink-300);
+}
+.kc-dt-row.is-order .kc-dt-cell:first-child {
+  padding-left: 20px;
+}
+.kc-dt-row.is-fill .kc-dt-cell:first-child {
+  padding-left: 32px;
+}
+.kc-dt-row.is-fill .kc-dt-cell {
+  opacity: 0.85;
+}
+
+/* 下拉触发器：选中的名字太长（例：回放账户名）时截成省略号，不压到旁边的下拉上；全名在 title 里 */
+.k-sel {
+  min-width: 0;
+  max-width: 100%;
+}
+.k-sel > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

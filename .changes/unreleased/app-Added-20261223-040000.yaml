@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Multi-stock compare.** Select 2 to 10 stocks in the watchlist or screener (right-click › Compare), or type their codes from the command search, and a new page lays out a daily chart and an intraday chart for each. The crosshair time and the zoomed time range stay in sync across the stocks, while each keeps its own symbol; clicking a candle on any daily chart moves every intraday chart to that day, and a stock that was suspended that day says so instead of drawing a line. A bar at the top switches all daily charts between day, week, month and 60 / 30 / 15 / 5 / 1-minute at once and turns the sync on or off. The page is an ordinary workspace you can rearrange and save as a template."
+time: 2026-12-23T04:00:00Z

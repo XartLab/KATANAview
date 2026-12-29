@@ -12,6 +12,8 @@ import {
   priceLimitSchedule,
   rulesFor,
   sessionOf,
+  tradingDayClockOf,
+  tradingDayOpen,
   settlementBasis,
   tradingDayOn,
 } from './rules'
@@ -107,6 +109,27 @@ describe('按日期取规则', () => {
     expect(rulesFor(equityEtf, DAY)!.settlement).toBe('T+1')
     expect(rulesFor(bondEtf, DAY)!.settlement).toBe('T+0')
     expect(rulesFor(equityEtf, DAY)!.tickSize).toBe(0.001)
+  })
+
+  it('ETF 按交易所名单（#3039）：跨境、货币 ETF T+0，创业板 ETF 2020-08-24 起 20%，不在名单上的 ±10%、T+1', () => {
+    const fund = (symbol: string, venue: string) => stock({ symbol, venue, kind: 'fund' })
+    const nasdaq = fund('513100', 'XSHG')
+    const money = fund('511880', 'XSHG')
+    const chinext = fund('159915', 'XSHE')
+    const csi300 = fund('510300', 'XSHG')
+    expect(rulesFor(nasdaq, DAY)).toMatchObject({ settlement: 'T+0', priceLimitPercent: 10 })
+    expect(rulesFor(money, DAY)!.settlement).toBe('T+0')
+    expect(rulesFor(chinext, DAY)).toMatchObject({ settlement: 'T+1', priceLimitPercent: 20 })
+    expect(rulesFor(chinext, at('2020-08-21', '10:00'))!.priceLimitPercent).toBe(10)
+    expect(rulesFor(csi300, DAY)).toMatchObject({ settlement: 'T+1', priceLimitPercent: 10, tickSize: 0.001 })
+    // 同一个代码当股票看（不是基金）不套 ETF 名单。
+    expect(rulesFor(stock({ symbol: '513100', venue: 'XSHG' }), DAY)!.settlement).toBe('T+1')
+    // 只在一段日子里 20% 的（159955 2020-08-24 至 2022-11-29）：沿革里有这两个变化点。
+    expect(priceLimitSchedule(fund('159955', 'XSHE'))).toEqual([
+      { from: null, percent: 10 },
+      { from: '2020-08-24', percent: 20 },
+      { from: '2022-11-30', percent: 10 },
+    ])
   })
 
   it('可转债 T+0、涨跌幅 20%', () => {
@@ -243,6 +266,29 @@ describe('可卖的交收口径', () => {
   it('交易所没有规则时是 null', () => {
     const btc = stock({ symbol: 'BTCUSDT', venue: 'BINANCE', category: 'crypto' })
     expect(settlementBasis(btc, DAY)).toBeNull()
+  })
+})
+
+describe('交易日的开盘时刻（逐笔委托从这里重放，#2638）', () => {
+  const day = tradingDayClockOf(MAOTAI, DAY)!
+
+  it('沪深从 09:15 开盘集合竞价算起；当天开过盘取当天，盘前取上一个交易日', () => {
+    expect(day).toEqual({ timeZone: 'Asia/Shanghai', calendar: 'cn', open: '09:15' })
+    expect(tradingDayOpen(day, at('2026-10-21', '10:00'))).toBe(at('2026-10-21', '09:15'))
+    expect(tradingDayOpen(day, at('2026-10-21', '09:15'))).toBe(at('2026-10-21', '09:15'))
+    expect(tradingDayOpen(day, at('2026-10-21', '09:14'))).toBe(at('2026-10-20', '09:15'))
+  })
+
+  it('休市时取最近一个交易日：次日凌晨、周末、长假', () => {
+    // 周五夜里、周六凌晨 04:00（固定回看 18 小时会从周五 10:00 起，丢掉早盘）
+    expect(tradingDayOpen(day, at('2026-11-21', '04:00'))).toBe(at('2026-11-20', '09:15'))
+    expect(tradingDayOpen(day, at('2026-11-23', '08:00'))).toBe(at('2026-11-20', '09:15'))
+    // 国庆休市（上证公告〔2025〕45号）：10-06 取节前最后一个交易日 09-30
+    expect(tradingDayOpen(day, at('2026-10-06', '11:00'))).toBe(at('2026-09-30', '09:15'))
+  })
+
+  it('交易所没有规则（7×24）是 null', () => {
+    expect(tradingDayClockOf(stock({ symbol: 'BTCUSDT', venue: 'BINANCE' }), DAY)).toBeNull()
   })
 })
 

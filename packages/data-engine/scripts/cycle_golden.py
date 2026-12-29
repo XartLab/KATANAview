@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-"""情绪周期、梯队、主线、轮动、异动边缘的金样例：造一份固定的日线存档，用 tick-stock-panel 自己的函数算出答案。
+"""情绪周期、梯队、主线的金样例：造一份固定的日线存档，用 tick-stock-panel 自己的函数算出答案。
 
 跑法（要 polars，2026-12-22 用 2.2.0；TSP 是 MIT，检出 2fcd39711319）：
     PYTHONDONTWRITEBYTECODE=1 python3 -B packages/data-engine/scripts/cycle_golden.py <tick-stock-panel 目录>
@@ -9,8 +9,6 @@
 - 复权、停牌过滤、涨跌停价、连板连跌：indicators/pipeline.py 的 filter_halt_days、_apply_adj_factor、compute_limit_signals；
 - 阶段：services/market_phase.py 的 with_prev_consecutive、ladder_daily_aggs、ladder_promo_aggs、finalize_ladder_row、classify_phase_series；
 - 主线：services/market_mainline.py 的 compute_mainline_range（成分映射换成夹具的）；
-- 偏离值：pipeline.py 的 attach_deviation_columns；接近度：services/abnormal_moves.py 的 build_overview；
-- 轮动：services/rps_rotation.py 的 build_rps_rotation 接 concept_rotation_analyzer.py 的 _compute_rotation_signals；
 - 梯队：api/screener.py 的 limit_ladder 是接口函数、要整个应用，这里照它 1314–1332 行的表达式另写。
 TSP 的 app.config 要 pydantic-settings，这里只用得到 data_dir，换成占位模块；读成分的 market_overview_builder 同样占位。
 """
@@ -41,10 +39,6 @@ class Settings:
 config = types.ModuleType("app.config")
 config.settings = Settings()
 sys.modules["app.config"] = config
-# rps_rotation 只向它要四个读成分的小函数（下面整个换成夹具的成分），真的模块要拉起 DuckDB 与回测引擎。
-overview = types.ModuleType("app.services.market_overview_builder")
-overview._dimension_field = overview._dimension_values = overview._read_ext_rows = overview._symbol_keys = None
-sys.modules["app.services.market_overview_builder"] = overview
 # 自定义信号夹具里没有，原样放行。
 signals = types.ModuleType("app.strategy.custom_signals")
 signals.load_all = lambda *_: []
@@ -55,8 +49,7 @@ sys.modules["app.strategy.custom_signals"] = signals
 import polars as pl  # noqa: E402
 from app import price_limits  # noqa: E402
 from app.indicators import pipeline  # noqa: E402
-from app.services import abnormal_moves, market_mainline, market_phase, rps_rotation  # noqa: E402
-from app.services.concept_rotation_analyzer import _compute_rotation_signals  # noqa: E402
+from app.services import market_mainline, market_phase  # noqa: E402
 
 DAYS = 45
 
@@ -101,7 +94,6 @@ CONCEPT = {
     "小众": ["600001.SH", "600002.SH", "000001.SZ"],
     "宽基": list(STOCKS),
 }
-BENCH = {"SH": "000002.SH", "STAR": "000688.SH", "SZ": "399107.SZ", "GEM": "399102.SZ", "BJ": "899050.BJ"}
 
 
 def cents(value):
@@ -155,19 +147,7 @@ def simulate():
     return rows, factors
 
 
-def benchmarks():
-    rows = []
-    for at, symbol in enumerate(BENCH.values()):
-        rng, prev = random.Random(at), 1000.0 + at * 700
-        for day in DATES:
-            close = round(prev * (1 + (rng.random() - 0.5) * 0.03), 4)
-            rows.append((symbol, day, close, prev))
-            prev = close
-    return rows
-
-
 ROWS, FACTORS = simulate()
-INDEX = benchmarks()
 raw = pl.DataFrame(
     ROWS, schema=["symbol", "name", "date", "open", "high", "low", "close", "ref", "volume", "amount"], orient="row"
 )
@@ -190,21 +170,16 @@ enriched = pipeline.compute_limit_signals(tape, instruments, needed=needed)
 if "name" not in enriched.columns:
     enriched = enriched.join(instruments.select("symbol", "name"), on="symbol", how="left")
 
-index_dir = DATA / "kline_index_daily"
-index_dir.mkdir()
-pl.DataFrame(INDEX, schema=["symbol", "date", "close", "prev"], orient="row").write_parquet(index_dir / "part.parquet")
 (DATA / "instruments").mkdir()
 instruments.write_parquet(DATA / "instruments" / "part.parquet")
 (DATA / "kline_daily_enriched").mkdir()
 enriched.write_parquet(DATA / "kline_daily_enriched" / "part.parquet")
-enriched = pipeline.attach_deviation_columns(enriched, DATA)
 
 members = pl.DataFrame(
     [(s, name) for name, symbols in CONCEPT.items() for s in symbols], schema=["_sym_up", "concept"], orient="row"
 )
 load = lambda repo, kind="concept": (members, len(CONCEPT))  # noqa: E731
 market_mainline._load_concept_map_df = load
-rps_rotation._load_concept_map_df = load
 LAST = DATES[-1]
 
 
@@ -284,21 +259,6 @@ def mainline():
     return [{**row, "date": str(row["date"])} for row in rows.drop("kind", "rank").rows(named=True)]
 
 
-def edges():
-    latest = enriched.filter(pl.col("date") == LAST)
-    keep = ("symbol", "windows", "max_closeness", "status")
-    return {
-        "deviate": {r["symbol"]: [r[f"deviate_{n}d"] for n in (3, 10, 30)] for r in latest.iter_rows(named=True)},
-        "rows": [{key: row[key] for key in keep} for row in abnormal_moves.build_overview(Repo())["rows"]],
-    }
-
-
-def rotation():
-    matrix = rps_rotation.build_rps_rotation(Repo(), days=12)
-    signals = _compute_rotation_signals(matrix["dates"], matrix["columns"])
-    return {**matrix, "signals": {key: [row["concept"] for row in rows] for key, rows in signals.items()}}
-
-
 REF = {"SH": "XSHG", "SZ": "XSHE", "BJ": "BJSE"}
 
 
@@ -307,15 +267,12 @@ def ref(symbol):
     return f"{code}.{REF[venue]}"
 
 
-# TSP 按「今天」判快照含不含今天；夹具的最后一天当今天。
-abnormal_moves.cn_today = lambda: LAST
 result = {
     "dates": [str(day) for day in DATES],
     "files": [
         {
             "date": str(day),
             "rows": [[ref(row[0]), row[1], *row[3:]] for row in ROWS if row[2] == day],
-            "indices": [[ref(s), c, p] for s, d, c, p in INDEX if d == day],
         }
         for day in DATES
     ],
@@ -325,8 +282,6 @@ result = {
         "ladderUp": ladder("up"),
         "ladderDown": ladder("down"),
         "mainline": mainline(),
-        "edge": edges(),
-        "rotation": rotation(),
     },
 }
 OUT.write_text(json.dumps(result, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")

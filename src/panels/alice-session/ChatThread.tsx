@@ -13,6 +13,7 @@ import type { ChatItem } from './chat-items'
 import { toThreadMessage, type SystemKind } from './chat-messages'
 import { ChatComposer } from './ChatComposer'
 import { ChatTurn } from './ChatTurn'
+import { ConversationContext } from './conversation'
 
 // 对话（#181）：用 assistant-ui（MIT）的外部存储运行时与原件画对话、管输入框和滚动；会话的状态在我们这边，这里只把它接上去。
 // 用户的话原样写、保留换行（不当 Markdown，照 OpenAlice）。滚动交给 assistant-ui 的视口：人在底部才跟着滚，往上翻着看的不打断。
@@ -63,21 +64,23 @@ export function ChatThread({
   })
   return (
     <AssistantRuntimeProvider runtime={runtime}>
-      <ThreadPrimitive.Root className="kc-chat">
-        {welcome && items.length === 0 ? (
-          welcome
-        ) : (
-          <ThreadPrimitive.Viewport className="kc-chat-scroll">
-            <div className="kc-chat-log" role="log" aria-live="polite" aria-busy={busy}>
-              <ThreadPrimitive.Messages components={{ UserMessage, AssistantMessage: ChatTurn, SystemMessage }} />
-            </div>
-          </ThreadPrimitive.Viewport>
-        )}
-        <div className="kc-chat-dock">
-          {dock}
-          <ChatComposer placeholder={placeholder} waiting={waiting} conversation={conversation} panelId={panelId} />
-        </div>
-      </ThreadPrimitive.Root>
+      <ConversationContext value={conversation}>
+        <ThreadPrimitive.Root className="kc-chat">
+          {welcome && items.length === 0 ? (
+            welcome
+          ) : (
+            <ThreadPrimitive.Viewport className="kc-chat-scroll">
+              <div className="kc-chat-log" role="log" aria-live="polite" aria-busy={busy}>
+                <ThreadPrimitive.Messages components={{ UserMessage, AssistantMessage: ChatTurn, SystemMessage }} />
+              </div>
+            </ThreadPrimitive.Viewport>
+          )}
+          <div className="kc-chat-dock">
+            {dock}
+            <ChatComposer placeholder={placeholder} waiting={waiting} conversation={conversation} panelId={panelId} />
+          </div>
+        </ThreadPrimitive.Root>
+      </ConversationContext>
     </AssistantRuntimeProvider>
   )
 }

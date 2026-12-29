@@ -137,7 +137,7 @@ export const CN_NEW_HIGH: DatasetDefinition<typeof cnNewHighParams> = {
  * 板块：新浪的板块代码（new_blhy、gn_rzrq，cn.fundFlow 的 code 列）或新浪的板块名（cn.fundFlow 的 name 列，联动组的板块写的是名字）。
  * 空串是还没选板块，回空表（不是错）。名字不是新浪的板块、或在行业与概念里各有一个同名的板块时回 invalid_request（写明原因，同名的请给代码）。
  */
-export const cnBoardMembersParams = z.object({ board: z.string().max(60) }).strict()
+export const cnBoardMembersParams = z.object({ board: z.string().max(60), date: cnTradeDateParams.shape.date }).strict()
 
 /**
  * 板块成分：新浪板块（行业与概念，代码同 cn.fundFlow 的 code）里的票，一只一行，按涨跌幅从高到低。行情也是新浪的，同一家，不跟东方财富的板块混。
@@ -242,6 +242,56 @@ export const CN_EMOTION_STOCKS: DatasetDefinition<typeof cnEmotionStocksParams> 
   ],
 }
 
+export const cnRegimeHistoryParams = z
+  .object({ days: z.coerce.number().int().min(1).max(400).optional(), date: cnTradeDateParams.shape.date })
+  .strict()
+
+/**
+ * 市场环境走势（照 tick-stock-panel 的市场环境页，算法在市场包 cn-regime.ts）：一个交易日一行，从早到晚，最近 days 个交易日（不写是 120）。
+ * - score、state 与 profit、speculation、resilience、trend：5 档综合分与 4 个子分，0 到 100；
+ * - phase：6 阶段情绪周期（ice、ignite、rally、climax、ebb、repair），phaseDays 是到这一天为止已经连续几天；阶段要整段序列平滑，
+ *   所以由数据源从它能算的最早一天起算，再截最后 days 天；
+ * - 梯队：首板、2 / 3 / 5 板及以上家数、晋级率（昨日连板池不足 10 家是 null）、梯队完整度；
+ * - 读数：上涨占比、平均与中位涨幅、大涨（≥3%）与大跌（≤−3%）占比、站上 20 日线比例、上证指数涨幅。
+ * 哪一天缺哪一块（没存日线、取不到指数），那几列是 null、missing 写原因；综合分照原实现用默认值补（见 cn-regime.ts），missing 里写明。
+ */
+export const CN_REGIME_HISTORY: DatasetDefinition<typeof cnRegimeHistoryParams> = {
+  id: 'cn.regimeHistory',
+  name: 'Market regime history',
+  shape: 'series',
+  params: cnRegimeHistoryParams,
+  fields: [
+    field('date', 'Date', 'text', 'key'),
+    field('score', 'Regime score', 'number', 'value'),
+    field('state', 'Regime', 'text', 'category'),
+    field('profit', 'Profit', 'number', 'value'),
+    field('speculation', 'Speculation', 'number', 'value'),
+    field('resilience', 'Resilience', 'number', 'value'),
+    field('trend', 'Trend', 'number', 'value'),
+    field('phase', 'Phase', 'text', 'category'),
+    field('phaseDays', 'Days in phase', 'number', 'value'),
+    field('limitUp', 'Limit-ups', 'number', 'value'),
+    field('broken', 'Broken limit-ups', 'number', 'value'),
+    field('limitDown', 'Limit-downs', 'number', 'value'),
+    field('sealRate', 'Seal rate', 'number', 'percent', PERCENT),
+    field('maxStreak', 'Highest tier', 'number', 'value'),
+    field('firstBoard', 'First boards', 'number', 'value'),
+    field('ge2', 'Two or more boards', 'number', 'value'),
+    field('ge3', 'Three or more boards', 'number', 'value'),
+    field('ge5', 'Five or more boards', 'number', 'value'),
+    field('promoRate', 'Promotion rate', 'number', 'percent', PERCENT),
+    field('completeness', 'Ladder completeness', 'number', 'percent', PERCENT),
+    field('upShare', 'Rising share', 'number', 'percent', PERCENT),
+    field('avgChange', 'Average change', 'number', 'percent', PERCENT),
+    field('medianChange', 'Median change', 'number', 'percent', PERCENT),
+    field('strongUpShare', 'Up 3% or more share', 'number', 'percent', PERCENT),
+    field('strongDownShare', 'Down 3% or more share', 'number', 'percent', PERCENT),
+    field('aboveMa20', 'Above 20-day average share', 'number', 'percent', PERCENT),
+    field('indexChange', 'SSE Composite change', 'number', 'percent', PERCENT),
+    field('missing', 'Missing', 'text', 'category'),
+  ],
+}
+
 export const CN_HISTORY_DATASETS: readonly DatasetDefinition[] = [
   CN_PERIOD_RANK,
   CN_RPS,
@@ -249,4 +299,5 @@ export const CN_HISTORY_DATASETS: readonly DatasetDefinition[] = [
   CN_BOARD_MEMBERS,
   CN_SENTIMENT_HISTORY,
   CN_EMOTION_STOCKS,
+  CN_REGIME_HISTORY,
 ]

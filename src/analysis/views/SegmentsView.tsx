@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { sentenceReasons, type HeadlineSegment } from '../headline'
+import { ReasonPhrase } from './ReasonGroup'
 import { splitByMarks, type TextMark as Mark } from '../../ui/text-marks'
 import { TextMark } from '../../ui/TextMark'
 
@@ -17,12 +18,12 @@ export function SegmentsView({
   // 句子里有数取不到：数的位置是「—」，句末写一次原因（#2863，同 HeadlineView）。句子在别人的 <p> 里，所以原因是行内的。
   const reasons = sentenceReasons(segments)
   const found = marks ? marks(segments.map((segment) => segment.text).join('')) : []
-  let offset = 0
+  const offsets = [0]
+  for (const segment of segments) offsets.push(offsets[offsets.length - 1] + segment.text.length)
   return (
     <>
       {segments.map((segment, index) => {
-        const at = offset
-        offset += segment.text.length
+        const at = offsets[index]
         if (segment.value)
           return (
             <span
@@ -50,7 +51,9 @@ export function SegmentsView({
       {reasons.length > 0 && (
         <span className="kc-an-headline-reason is-inline">
           {reasons.map((reason) => (
-            <span key={reason}>{reason}</span>
+            <span key={reason}>
+              <ReasonPhrase text={reason} />
+            </span>
           ))}
         </span>
       )}

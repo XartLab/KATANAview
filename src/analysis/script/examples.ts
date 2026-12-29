@@ -8,6 +8,8 @@
 // 全部做成参数放在图层设置里调，核对结果落在 #2015。
 // 同一根可以同时被两个示例标出：开收相等的蜻蜓 / 墓碑十字（实体为 0）既满足锤子线 / 射击之星，也是十字星。
 
+import { TV_STRATEGIES, type TvStrategyId } from '../pine/tv-strategies'
+
 const SIGNATURE = 'export function onBar(time: f64, open: f64, high: f64, low: f64, close: f64, volume: f64): void {'
 
 /** 吞没形态的两个标记色（单测与 e2e 共用）。 */
@@ -140,6 +142,7 @@ export const DOJI_SCRIPT = {
 }
 
 // ---- 示例策略（决策记录 2026-11-15「脚本策略接口」）：声明里写了 strategy，加到图上即在回放撮合上跑出策略报告，交易画在图上。----
+// 一次买权益的 100%（TradingView 的 percent_of_equity）：写死 1 个的话，本金 1 万买 1 个 BTC 就是几倍杠杆。打板照旧一手。
 // 都是常见的教科书规则，参数全在图层设置里调；这些只是示例，不是推荐的交易方法，也不进固定菜单（能力地图 3.3）。
 
 /** 均线交叉两条线的颜色（单测与 e2e 共用）。 */
@@ -161,7 +164,7 @@ export const MA_CROSS_SCRIPT = {
     { title: 'Fast', kind: 'line', color: MA_FAST_COLOR },
     { title: 'Slow', kind: 'line', color: MA_SLOW_COLOR },
   ],
-  strategy: { initial_capital: 10000, qty_type: 'fixed', qty_value: 1, signals: ['Long'] },
+  strategy: { initial_capital: 10000, qty_type: 'percent_of_equity', qty_value: 100, signals: ['Long'] },
   source: [
     'let fast: f64 = NaN',
     'let slow: f64 = NaN',
@@ -196,7 +199,7 @@ export const TURTLE_SCRIPT = {
     { title: 'Upper', kind: 'step', color: '#00c853' },
     { title: 'Lower', kind: 'step', color: '#ff6d00' },
   ],
-  strategy: { initial_capital: 10000, qty_type: 'fixed', qty_value: 1, signals: ['Breakout'] },
+  strategy: { initial_capital: 10000, qty_type: 'percent_of_equity', qty_value: 100, signals: ['Breakout'] },
   source: [
     // 环形缓冲最多 200 根（参数上限同此）。
     'const MAX: i32 = 200',
@@ -266,8 +269,10 @@ export const LIMIT_UP_SCRIPT = {
 }
 
 export type ExampleScript = {
-  id: 'engulfing' | 'hammer' | 'doji' | 'ma-cross' | 'turtle' | 'limit-up'
+  id: 'engulfing' | 'hammer' | 'doji' | 'ma-cross' | 'turtle' | 'limit-up' | TvStrategyId
   script: string
+  /** 没写是脚本图层（SCRIPT_REF）；'pine' 是 Pine 源码，加成 Pine 图层，跑在 Pine 引擎上。 */
+  ref?: 'pine'
 }
 
 /** 指标库「示例」里的脚本：script 是存在图层上的那份定义文本；名字与说明在界面里（跟界面语言走）。 */
@@ -279,3 +284,10 @@ export const EXAMPLE_SCRIPTS: readonly ExampleScript[] = [
   { id: 'turtle', script: JSON.stringify(TURTLE_SCRIPT) },
   { id: 'limit-up', script: JSON.stringify(LIMIT_UP_SCRIPT) },
 ]
+
+/** TradingView 内置策略（对齐表 2.6）里规则公开的那些：Pine 源码，只在「选择策略」里出现，不进指标库的「示例」。 */
+export const PINE_STRATEGY_EXAMPLES: readonly ExampleScript[] = TV_STRATEGIES.map(({ id, source }) => ({
+  id,
+  script: source,
+  ref: 'pine',
+}))

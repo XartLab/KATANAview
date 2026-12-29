@@ -72,7 +72,7 @@ const exited = (process: ChildProcess) =>
 
 // 每条要起一到两个真的 node 进程（空闲机器上约 1.2 秒一个，机器忙时翻几倍），默认 5 秒不够；
 // 起进程已经是等「已启动」输出就走，没有干等，所以只放宽超时，不改断言（#1403）。
-describe('独立起的本机服务进程', { timeout: 60_000 }, () => {
+describe('独立起的本机服务进程', { timeout: 120_000 }, () => {
   it('交接文件里的地址与 token 能过健康检查', async () => {
     const { port, handoff } = await startProcess()
     expect(handoff.url).toBe(`http://127.0.0.1:${port}`)
@@ -108,13 +108,14 @@ describe('独立起的本机服务进程', { timeout: 60_000 }, () => {
     expect(output).not.toContain(second.handoff.token)
   })
 
-  it('默认只有模拟行情；KATANA_OKX=fake 多装一个连本地假 OKX 的 OKX 数据源（#404）', async () => {
+  it('默认有模拟行情、BIT 证券和公开参考目录；KATANA_OKX=fake 多装一个连本地假 OKX 的 OKX 数据源（#404）', async () => {
     await startProcess()
-    expect(output).toContain('数据源：模拟行情\n')
+    const catalogs = '美股（BIT 证券）、Nasdaq Trader、HKEX、ECB、US Treasury、ChinaBond、US FiscalData、CFETS'
+    expect(output).toContain(`数据源：模拟行情、${catalogs}\n`)
     requestShutdown(child!)
     await exited(child!)
     await startProcess({ KATANA_OKX: 'fake' })
-    expect(output).toContain('数据源：模拟行情、OKX（OKX 是本地假服务）')
+    expect(output).toContain(`数据源：模拟行情、OKX、${catalogs}（OKX 是本地假服务）`)
   })
 
   it('KATANA_OKX 写错了直接退出，不悄悄不装', async () => {

@@ -117,6 +117,6 @@ export function fade(color: string, alpha: number): string {
   }
   const rgb = color.match(/^rgba?\(([^)]+)\)$/i)
   if (!rgb) return color
-  const [r, g, b, a = '1'] = rgb[1].split(',').map((part) => part.trim())
+  const [r, g, b, a = '1'] = rgb[1]!.trim().split(/[\s,/]+/)
   return `rgba(${r},${g},${b},${Number(a) * alpha})`
 }

@@ -3,7 +3,11 @@ import type { ReactComponentImplementation } from '@a2ui/react/v0_9'
 import { MessageProcessor } from '@a2ui/web_core/processing'
 import { DataContext } from '@a2ui/web_core/v0_9'
 import { describe, expect, it } from 'vite-plus/test'
+import { env as ashareEnv } from './ashare-test-env'
+import { isStaleValue } from './format'
+import type { AnalysisEnv } from './functions'
 import { CATALOG_ID, createKatanaCatalog } from './katana-catalog'
+import { cnHotOverview } from './review-tools'
 import type { Table } from './tables'
 import { i18n } from '../i18n/i18n'
 import { serverProblem, type Problem, renderProblem } from '../i18n/problem'
@@ -13,8 +17,8 @@ const shown = (problem: Parameters<typeof renderProblem>[0]) => renderProblem(pr
 
 const env = { source: () => null, link: () => {}, dataset: () => null }
 
-function surfaceWith(dataModel: Record<string, unknown>) {
-  const processor = new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(env)], undefined, {
+function surfaceWith(dataModel: Record<string, unknown>, analysisEnv: AnalysisEnv = env) {
+  const processor = new MessageProcessor<ReactComponentImplementation>([createKatanaCatalog(analysisEnv)], undefined, {
     version: '1.0',
   })
   const components = [{ id: 'root', component: 'Text', text: 'x' }]
@@ -37,7 +41,7 @@ const resolve = async <T>(context: DataContext, value: unknown, wait = 5000): Pr
 
 // transform 第一次调用时才动态引入 vega（functions.ts 的 import('./vega/run-transform')）：单独跑约 0.2～0.35 秒，
 // 全量单测时冷加载与别的 worker 抢 CPU，2026-11-13 在 16 核机器上实测超过默认的 5 秒（#1829）。只放宽超时，不改断言。
-describe('transform 与 field 经 A2UI 求值', { timeout: 30_000 }, () => {
+describe('transform 与 field 经 A2UI 求值', { timeout: 90_000 }, () => {
   it('输入是一列数：转成 { i, value } 行，表达式读 /params 里的数', async () => {
     const { context } = surfaceWith({ params: { k: 10 } })
     const table = await resolve<Table>(context, {
@@ -152,5 +156,104 @@ describe('transform 与 field 经 A2UI 求值', { timeout: 30_000 }, () => {
       args: { input: [1], steps: [{ calculate: 'data("input")', as: 'y' }] },
     })
     expect(shown(out.unavailable)).toContain('data')
+  })
+
+  it('field 从停住的表取值，经 A2UI 交出去仍是 { stale, value }，不被当成 signal 拆成光秃秃的数（#2874）', async () => {
+    const stale = { at: 1_000, reason: serverProblem('上游超时') }
+    const { context } = surfaceWith({ table: { rows: [{ last: 2 }], fields: [], stale } })
+    const value = await resolve<unknown>(context, {
+      '@call': 'field',
+      args: { table: { '@path': '/table' }, column: 'last' },
+    })
+    expect(value).toEqual({ stale, value: 2 })
+  })
+
+  it('数据集重取失败：直接取的表和 transform 筛出来的行，field 读到的数都带停住的说明（#2874）', async () => {
+    // 模拟的 A 股数据集（ashare-test-env.ts），刷新间隔改成 50 毫秒，好在测试里等到重取；failing 打开后每次重取都报上游超时。
+    let failing = false
+    const flaky: AnalysisEnv = {
+      ...ashareEnv,
+      dataset: (id) => {
+        const provider = ashareEnv.dataset(id)
+        return (
+          provider && {
+            ...provider,
+            spec: { ...provider.spec, refresh: { kind: 'interval', seconds: 0.05 } },
+            query: (dataset, params, signal) =>
+              failing ? Promise.reject(new Error('上游超时')) : provider.query(dataset, params, signal),
+          }
+        )
+      },
+    }
+    const { context } = surfaceWith({}, flaky)
+    const rising = context.subscribeDynamicValue<unknown>(
+      { '@call': 'field', args: { table: { '@call': 'query', args: { dataset: 'cn.breadth' } }, column: 'rising' } },
+      () => {},
+    )
+    const index = context.subscribeDynamicValue<unknown>(
+      {
+        '@call': 'field',
+        args: {
+          table: {
+            '@call': 'transform',
+            args: {
+              input: { '@call': 'query', args: { dataset: 'cn.indices' } },
+              steps: [{ filter: "datum.symbol === '000001.XSHG'" }],
+            },
+          },
+          column: 'last',
+        },
+      },
+      () => {},
+    )
+    for (let i = 0; i < 250 && (typeof rising.value !== 'number' || typeof index.value !== 'number'); i++)
+      await settle()
+    expect(rising.value).toBe(1950)
+    expect(index.value).toBe(3668.19)
+    failing = true
+    for (let i = 0; i < 250 && !(isStaleValue(rising.value) && isStaleValue(index.value)); i++) await settle()
+    for (const [held, last] of [
+      [rising.value, 1950],
+      [index.value, 3668.19],
+    ] as const) {
+      expect(isStaleValue(held)).toBe(true)
+      if (!isStaleValue(held)) continue
+      expect(held.value).toBe(last)
+      expect(shown(held.stale.reason)).toContain('上游超时')
+    }
+    rising.unsubscribe()
+    index.unsubscribe()
+  })
+})
+
+describe('每分钟成交额（#2430 审查）', { timeout: 30_000 }, () => {
+  it('沪深有一市缺累计额的那一分钟是空，不拿一市当两市、不当 0', async () => {
+    const volume = cnHotOverview().components.find((item) => item.id === 'volume') as unknown as {
+      rows: { args: { steps: unknown[] } }
+    }
+    const row = (minute: number, symbol: string, cumAmount: number | null) => ({
+      symbol,
+      time: minute,
+      clock: `09:3${minute}`,
+      cumAmount,
+    })
+    const rows = [
+      row(0, '000001.XSHG', 10),
+      row(0, '399106.XSHE', 20),
+      row(1, '000001.XSHG', 15),
+      row(1, '399106.XSHE', null),
+      row(2, '000001.XSHG', null),
+      row(2, '399106.XSHE', null),
+      row(3, '000001.XSHG', 30),
+      row(3, '399106.XSHE', 40),
+      row(4, '000001.XSHG', 35),
+      row(4, '399106.XSHE', 45),
+    ]
+    const { context } = surfaceWith({})
+    const table = await resolve<Table>(context, {
+      '@call': 'transform',
+      args: { input: { rows }, steps: volume.rows.args.steps },
+    })
+    expect(table.rows.map((item) => item.amount)).toEqual([null, null, null, null, 10])
   })
 })

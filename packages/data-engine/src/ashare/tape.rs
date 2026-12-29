@@ -6,8 +6,6 @@
 //! 跌停 = 收盘 ≤ 跌停价；停牌日先去掉，所以停牌前后的涨停接着数；不设涨跌幅的日子不算涨停，连板从 0 起。
 //! 价格与系数存 f32：A 股的价是两位小数，取出来按分取整就是原值，5600 只 × 260 天约省一半内存。
 
-use std::collections::HashMap;
-
 use super::cycle::{DayBar, Tape};
 use super::market::round2;
 use crate::Result;
@@ -35,8 +33,6 @@ pub struct Raw {
     pub limit_up: Vec<f32>,
     pub limit_down: Vec<f32>,
     pub amount: Vec<f64>,
-    /// 板块基准（abnormal.rs 的 bench_key）→ 每天的（收，昨收），没有是 NaN。
-    pub bench: HashMap<String, Vec<(f64, f64)>>,
 }
 
 pub struct Archive {
@@ -158,14 +154,6 @@ impl Until<'_> {
         self.dates.len().saturating_sub(WARMUP)
     }
 
-    /// 板块基准从第 `from` 天的前收到最后一天收盘的涨跌幅；两头有一头没存是 None。
-    pub fn bench(&self, key: &str, from: usize) -> Option<f64> {
-        let days = self.archive.raw.bench.get(key)?;
-        let (_, before) = *days.get(self.start + from)?;
-        let (close, _) = *days.get(self.start + self.dates.len() - 1)?;
-        (before > 0.0 && close > 0.0).then(|| close / before - 1.0)
-    }
-
     fn count(&self, counts: &[u16], s: usize, d: usize) -> Option<u32> {
         let value = counts[s * self.archive.raw.dates.len() + self.start + d];
         (value != IDLE).then_some(u32::from(value))
@@ -230,10 +218,6 @@ mod tests {
         let mut raw = Raw {
             dates: (0..days).map(|d| format!("d{d:02}")).collect(),
             stored: (0..days).map(stored).collect(),
-            bench: HashMap::from([(
-                "SH".to_string(),
-                (0..days).map(|d| (101.0 + d as f64, 100.0 + d as f64)).collect(),
-            )]),
             ..Raw::default()
         };
         for (s, (symbol, cells)) in stocks.into_iter().enumerate() {
@@ -280,34 +264,6 @@ mod tests {
         let first = tape.until(0).unwrap();
         assert_eq!((first.up(0, 0), first.sealed(0)), (Some(0), (0, 0)));
         assert!(cycle::limit_ladder(&first, Direction::Up).unwrap().is_empty());
-    }
-
-    #[test]
-    fn deviation_follows_the_stock_s_own_trading_days() {
-        // 三个有成交的日子跨过一天停牌：基准从第 1 天的前收（101）算到第 4 天的收盘（105）。
-        let cells = vec![flat(10.0), up(10.0), up(11.0), HALT, up(12.1)];
-        let tape = archive(5, vec![("600000.XSHG", cells)], |_| true);
-        let tape = tape.until(4).unwrap();
-        let rows = cycle::abnormal_edge(&tape, |key, from| tape.bench(key, from));
-        let window = rows[0].windows[0].unwrap();
-        let want: f64 = 13.31 / 10.0 - 1.0 - (105.0 / 101.0 - 1.0);
-        assert!((window.value - want).abs() < 1e-4, "{} {want}", window.value);
-        assert_eq!(rows[0].windows[1], None, "不到 10 天没有数");
-    }
-
-    #[test]
-    fn deviation_windows_stop_at_the_free_days_of_a_new_stock_and_at_a_missing_benchmark() {
-        let fresh = vec![free(20.0, 10.0), up(20.0), up(22.0), up(24.2)];
-        let listed = archive(4, vec![("600000.XSHG", fresh.clone())], |_| true);
-        let edge = |archive: &Archive, end| {
-            let tape = archive.until(end).unwrap();
-            cycle::abnormal_edge(&tape, |key, from| tape.bench(key, from))
-        };
-        assert!(edge(&listed, 2).is_empty(), "三日窗口里有不设涨跌幅的那天");
-        assert_eq!(edge(&listed, 3).len(), 1);
-        // 创业板的基准没给：这只票没有偏离值，不当 0。
-        let other = archive(4, vec![("300001.XSHE", fresh)], |_| true);
-        assert!(edge(&other, 3).is_empty());
     }
 
     #[test]

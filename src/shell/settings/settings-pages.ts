@@ -4,17 +4,20 @@ import { msg } from '@lingui/core/macro'
 import {
   ArchiveRestore,
   Bell,
+  Database,
   Globe,
   History,
   Info,
   Keyboard,
   Languages,
+  Monitor,
   Network,
   Package,
   Palette,
   PanelTop,
   RefreshCw,
   Send,
+  Table2,
   SlidersHorizontal,
   Volume2,
 } from 'lucide-react'
@@ -24,12 +27,15 @@ import { ChannelsSettingsPage } from '../alerts/ChannelsSettingsPage'
 import { AboutSettingsPage } from './AboutSettingsPage'
 import { AppearanceSettingsPage } from './AppearanceSettingsPage'
 import { BackupSettingsPage } from './BackupSettingsPage'
+import { DataSourcesSettingsPage } from './DataSourcesSettingsPage'
 import { GeneralSettingsPage } from './GeneralSettingsPage'
 import { NetworkSettingsPage } from './NetworkSettingsPage'
 import { HotkeySettingsPage } from './HotkeySettingsPage'
 import { MenuSettingsPage } from './MenuSettingsPage'
 import { PacksSettingsPage } from './PacksSettingsPage'
+import { PagesSettingsPage } from './PagesSettingsPage'
 import { RefreshSettingsPage } from './RefreshSettingsPage'
+import { RenderingSettingsPage } from './RenderingSettingsPage'
 import { ReplaySettingsPage } from './ReplaySettingsPage'
 import { TranslationsSettingsPage } from './TranslationsSettingsPage'
 import { SoundSettingsPage } from './SoundSettingsPage'
@@ -83,7 +89,8 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         id: 'updown',
         title: msg`涨跌颜色`,
         description: msg({
-          message: '绿涨红跌（默认）或红涨绿跌；所有面板和图表一起换，买卖色跟着涨跌走，错误提示的红不变',
+          message:
+            '跟市场（默认，A 股看板红涨绿跌、其余绿涨红跌），或者选定一种；选定后所有面板和图表一起换，买卖色跟着涨跌走，错误提示的红不变',
           context: 'tooltip',
         }),
       },
@@ -145,6 +152,35 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
       },
     ],
     Page: AppearanceSettingsPage,
+  },
+  {
+    id: 'rendering',
+    group: msg`界面与操作`,
+    title: msg`渲染`,
+    icon: Monitor,
+    items: [
+      {
+        id: 'frameCap',
+        title: msg`帧率上限`,
+        description: msg({ message: '默认跟随屏幕刷新率，也可以限到 240、120 或 60', context: 'tooltip' }),
+      },
+      {
+        id: 'gpu',
+        title: msg`显卡状态`,
+        description: msg({ message: '当前画图用的显卡；走软件渲染时提示', context: 'tooltip' }),
+      },
+      {
+        id: 'textScale',
+        title: msg`文字大小`,
+        description: msg({ message: '界面、图表和各面板里的字一起缩放', context: 'tooltip' }),
+      },
+      {
+        id: 'snapText',
+        title: msg`文字对齐整像素`,
+        description: msg({ message: '图表、市场深度和成交带的字从整像素起笔，更锐利', context: 'tooltip' }),
+      },
+    ],
+    Page: RenderingSettingsPage,
   },
   {
     id: 'translations',
@@ -234,17 +270,32 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         id: 'master',
         title: msg`提示音`,
         description: msg({
-          message: '价格提醒、Smart Tape 提醒触发时响的总开关，关了画面上的提示照旧',
+          message: '提醒、订单和连接变化的提示音总开关，关了画面上的提示照旧',
+          context: 'tooltip',
+        }),
+      },
+      {
+        id: 'set',
+        title: msg`套装`,
+        description: msg({
+          message: '提示音用哪一套：木、金属、拇指琴、爵士夜、霓虹、经典，点一下换上并试听',
           context: 'tooltip',
         }),
       },
       { id: 'volume', title: msg`音量`, description: msg({ message: '提示音的大小', context: 'tooltip' }) },
-      { id: 'preview', title: msg`试听`, description: msg({ message: '试听提醒与各档轻提醒', context: 'tooltip' }) },
       {
         id: 'events',
         title: msg`按事件`,
         description: msg({
-          message: '价格提醒、Smart Tape 提醒、数据源连上与断开、本机服务连上与断开：每个单独开关、选音、试听',
+          message: '提醒、订单（下单、成交、撤单、拒单等）、连接（数据源、本机服务、账户）：每个单独开关、试听、换声音',
+          context: 'tooltip',
+        }),
+      },
+      {
+        id: 'voice',
+        title: msg`语音播报`,
+        description: msg({
+          message: '价格提醒与 A 股异动用语音念出来：开关、语音、语速、音量、念哪几档、试听',
           context: 'tooltip',
         }),
       },
@@ -308,7 +359,8 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         id: 'list',
         title: msg`通知渠道`,
         description: msg({
-          message: '告警发到哪：飞书、Discord、Telegram 或通用 JSON 地址；开着的渠道自动收到所有要处理的告警',
+          message:
+            '告警发到哪：飞书、企业微信、钉钉、Slack、Discord、Telegram、通用 JSON 地址或邮件（SMTP）；开着的渠道自动收到所有要处理的告警',
           context: 'tooltip',
         }),
       },
@@ -321,6 +373,33 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
     Page: ChannelsSettingsPage,
   },
   {
+    id: 'sources',
+    group: msg`数据与扩展`,
+    title: msg`数据源`,
+    icon: Database,
+    items: [
+      {
+        id: 'ashare',
+        title: msg`A 股数据源`,
+        description: msg({
+          message:
+            '品种目录、日K、复权因子、实时行情、分钟K、五档盘口、财务报表各用哪个数据源；每项写现在用谁、最近一次取数成没成；选定的取不到写原因，不换源',
+          context: 'tooltip',
+        }),
+      },
+      {
+        id: 'datasets',
+        title: msg`数据集来源`,
+        description: msg({
+          message: '同一个数据集有几个来源时用哪一个：自动用第一个能取的，选定了就只用它',
+          context: 'tooltip',
+        }),
+      },
+    ],
+    Page: DataSourcesSettingsPage,
+    wide: true,
+  },
+  {
     id: 'replay',
     group: msg`数据与扩展`,
     title: msg`回放`,
@@ -330,6 +409,14 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         id: 'cache',
         title: msg`本地历史数据`,
         description: msg({ message: '图表与回放取过的 K 线存在本机：看占用、清空本地历史', context: 'tooltip' }),
+      },
+      {
+        id: 'trades',
+        title: msg`逐笔成交存档`,
+        description: msg({
+          message: '一直录选中永续的逐笔成交：录哪些、留几天、最多占多少、补到了哪儿',
+          context: 'tooltip',
+        }),
       },
     ],
     Page: ReplaySettingsPage,
@@ -412,6 +499,25 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
       },
     ],
     Page: PacksSettingsPage,
+  },
+  {
+    id: 'pages',
+    group: msg`数据与扩展`,
+    title: msg`自建页面`,
+    icon: Table2,
+    items: [
+      {
+        id: 'pages',
+        title: msg`自建页面`,
+        description: msg({
+          message: '用数据集的字段拼分析页，边改边预览；可启停、导出、导入',
+          context: 'tooltip',
+        }),
+      },
+    ],
+    Page: PagesSettingsPage,
+    // 编辑器左边是表单、右边是预览，要宽窗。
+    wide: true,
   },
   {
     id: 'backup',

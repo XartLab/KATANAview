@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Saving market data now needs a disk with hard links, and read-only messages say why.** If the data folder is on an exFAT or FAT32 disk (common on USB drives), the local service no longer saves price history, trades or A-share daily data there; what is already saved can still be read. Move the data folder to an NTFS, ext4 or APFS disk to keep saving. The Data panel, the daily-bar note under the watchlist and the trade archive settings now tell you whether the disk is the problem, the service is still retrying, or another copy of the service is already writing.'
+time: 2026-12-29T07:44:10.017605+08:00

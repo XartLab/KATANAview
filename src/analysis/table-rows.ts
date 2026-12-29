@@ -20,11 +20,22 @@ export const CELL_ITEMS = [
   'limitStatus',
   'board',
   'seats',
+  'seatName',
+  'stocks',
   'spark',
   'symbol',
   'dayStrip',
 ] as const
-export type CellItem = (typeof CELL_ITEMS)[number]
+/**
+ * 只给内置工具用的格子（#3004「最强题材」的池子明细，目录的 Table 不收，所以不进 Agent 的说明）：
+ * window 几天几板（值是「天数/板数」文字，如 3/2），themes 一排题材药丸（值是「A+B」的涨停原因，第一个是主题材）。
+ */
+export const POOL_CELL_ITEMS = ['window', 'themes'] as const
+/**
+ * signals：盘中异动的一排信号徽标（#2689，值是逗号连起来的信号编号，按优先级）。只给内置工具用，目录的 schema 不收（不进 CELL_ITEMS，
+ * 给 Agent 的说明有字数上限）。
+ */
+export type CellItem = (typeof CELL_ITEMS)[number] | (typeof POOL_CELL_ITEMS)[number] | 'signals'
 export const BADGE_TONES = ['neutral', 'up', 'down', 'warn'] as const
 export type BadgeTone = (typeof BADGE_TONES)[number]
 
@@ -47,16 +58,25 @@ export type TableColumn = {
   toneVs?: string
   /** 点这一格把它的值写进联动组的哪个通道（#444）：题材列写板块。只用在文字与徽标列上。 */
   channel?: CellChannel
-  /** board 列：用这一行的哪个字段认 ST（名称以 ST 开头）；不给只按代码认板块。 */
+  /** board 列：用这一行的哪个字段认 ST（名称以 ST 开头）；不给只按代码认板块。seats 列：弹层头上的票名字段（默认 name）；stocks 列：席位名字段（默认 seat）。 */
   nameKey?: string
   /** symbol 列：代码在这一行的哪个字段（默认 symbol）；这一列自己的值是名称。 */
   codeKey?: string
   /** 窄格收列时排在其余列前面（名称与主数之后）：这张表不能没有的列。 */
   pin?: boolean
-  /** 有行、但这一列每一行都没有数时，整列不出（换一个数据源就可能有数的列，如情绪周期的「大盘」）；不给就照出、写「—」。 */
+  /** 有行但整列都缺数时隐藏。 */
   hideEmpty?: boolean
+  /** 这一列顶替第一个数值列当主列（窄格里跟名称一起留到最后）。只给内置工具用，目录的 schema 不收。 */
+  lead?: boolean
+  /** 品种列不画圆标，只写名称（窄格里省 24px）。只给内置工具用。 */
+  mark?: false
   /** 文字列最宽多少像素（超出省略号，全名在悬停提示里）；不给是表格统一的文字列上限。只给内置工具用，目录的 schema 不收。 */
   maxWidth?: number
+  /**
+   * window 列（几天几板）：这一行的哪个字段是连板数。几天几板就是这个连板（天数等于板数、板数等于它）时格子留空，
+   * 只在真的断过板（「N天M板」）或连板列没有数（昨天涨停今天没接上的）时画；复制、导出与排序照旧用几天几板。只给内置工具用。
+   */
+  sameAs?: string
   /**
    * 规则上色（#2194，学 OpenBB Workspace 的 columnsDefs colorRules：#2194 的补充评论引它的 widgets.json 文档，2026-11-21 读，只学契约，没抄代码）：按这一格的数，第一条满足的生效，
    * 字用语义色调（涨、跌、弱），fill 为真时整格铺底色。不收色值。只用在数列上。
@@ -79,8 +99,8 @@ export function ruleFor(rules: readonly ColumnRule[] | undefined, value: unknown
       (rule.lte === undefined || value <= rule.lte),
   )
 }
-/** 一格能写的联动通道：品种走行的 link，这里是板块与交易日。 */
-export const CELL_CHANNELS = ['sector', 'tradeDate'] as const
+/** 一格能写的联动通道：板块与交易日；品种一般走行的 link，营业部 Top5 那一格的票名小块（#2663）写品种。 */
+export const CELL_CHANNELS = ['sector', 'tradeDate', 'symbol'] as const
 export type CellChannel = (typeof CELL_CHANNELS)[number]
 /** 点了一格：通道与那一格的值。 */
 export type CellPick = {
@@ -122,8 +142,6 @@ export type TableData = {
   reason: string | Problem | null
   /** 表是停住的（最后一次的结果）：停在什么时候和为什么（决策记录 0037）。 */
   stale: Stale | null
-  /** 这张表不全、或口径有保留时服务写的原因（DatasetTable.source.incomplete）；画在表头上面，不静默（#2969）。 */
-  incomplete: string | null
   /** 这张表的钟点属于哪个交易所时区（A 股的数据集是 Asia/Shanghai）；没有的跟全局显示时区。画时刻的组件经 time/zone.ts 的 datasetZone 解析。 */
   exchangeZone: string | null
   /** 这张表是 A 股的数据集（cn.*）：金额与紧凑写法写成万 / 亿（#2194）；别的市场、算出来的表（transform 的输出没有数据集名）是 false。 */
@@ -136,9 +154,10 @@ export const isCnDataset = (dataset: unknown): boolean => typeof dataset === 'st
 const fieldsOf = (value: unknown): readonly DatasetField[] | null =>
   Array.isArray(value) ? (value as DatasetField[]) : null
 
-const incompleteOf = (value: object): string | null => {
-  const source = 'source' in value ? (value.source as { incomplete?: unknown } | null) : null
-  return typeof source?.incomplete === 'string' ? source.incomplete : null
+/** query 结果里写的这张表缺什么（source.incomplete）；没缺、或不是 query 结果的是 null。 */
+export function missingOf(value: unknown): string | null {
+  const why = (value as { source?: { incomplete?: unknown } } | null | undefined)?.source?.incomplete
+  return typeof why === 'string' && why !== '' ? why : null
 }
 
 /**
@@ -151,7 +170,6 @@ export function tableData(value: unknown, order: TableOrder = {}): TableData {
       fields: value.fields ?? null,
       reason: value.unavailable,
       stale: null,
-      incomplete: null,
       exchangeZone: null,
       cn: false,
     }
@@ -161,19 +179,10 @@ export function tableData(value: unknown, order: TableOrder = {}): TableData {
       fields: 'fields' in value ? fieldsOf(value.fields) : null,
       reason: null,
       stale: staleOf(value),
-      incomplete: incompleteOf(value),
       exchangeZone: 'dataset' in value && typeof value.dataset === 'string' ? datasetTimeZone(value.dataset) : null,
       cn: 'dataset' in value && isCnDataset(value.dataset),
     }
-  return {
-    rows: tableRows(value, order),
-    fields: null,
-    reason: null,
-    stale: null,
-    incomplete: null,
-    exchangeZone: null,
-    cn: false,
-  }
+  return { rows: tableRows(value, order), fields: null, reason: null, stale: null, exchangeZone: null, cn: false }
 }
 
 /**
@@ -190,12 +199,6 @@ export function autoColumns(fields: readonly DatasetField[]): TableColumn[] {
   })
 }
 
-/** 这张表实际画哪几列：标了 hideEmpty 又整列没有数的不画；一行都没有时照出（没到、取不到不等于没有这一列）。 */
-export const shownColumns = (columns: readonly TableColumn[], rows: readonly TableRow[]): readonly TableColumn[] =>
-  rows.length === 0
-    ? columns
-    : columns.filter((column) => !column.hideEmpty || rows.some((row) => (row[column.key] ?? null) !== null))
-
 /** 只留 field 的值在 values 里的行（筛选药丸选中的）；values 是空的或没给不筛。 */
 export function filterRows(rows: readonly TableRow[], field: string | undefined, values: unknown): TableRow[] {
   if (!field || !Array.isArray(values) || values.length === 0) return [...rows]
@@ -210,4 +213,14 @@ export function columnScale(rows: readonly TableRow[], key: string): number {
     if (typeof value === 'number' && Number.isFinite(value)) max = Math.max(max, Math.abs(value))
   }
   return max || 1
+}
+
+/** 东方财富涨停池的行业最多给四个汉字（汽车零部件写成「汽车零部」）。2026-12-26 核对：124 个申万二级截到四个字没有重名的。 */
+const INDUSTRY_CUT = 4
+
+/** 只留 field 等于 value 的行；按行业筛时，上游截到四个字的也算同一个。没给字段或值就不筛。 */
+export function matchRows(rows: readonly TableRow[], field: string | undefined, value: string): TableRow[] {
+  if (!field || !value) return [...rows]
+  const cut = field === 'industry' ? value.slice(0, INDUSTRY_CUT) : value
+  return rows.filter((row) => row[field] === value || row[field] === cut)
 }

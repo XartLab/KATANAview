@@ -1,17 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Instrument, Quote24h } from '@katanaview/market/instruments'
-import { formatChange, formatPrice, watchRow } from '../kit/symbol/watchlist-model'
+import type { TickerItem } from '@katana-ui/react/quotes'
+import { formatPrice, watchRow } from '../kit/symbol/watchlist-model'
 
 // 跑马灯（#707）的纯逻辑：一条里每个品种写什么、往哪个方向着色，滚多快。
 
-export type TapeItem = {
-  ref: string
-  code: string
-  price: string
-  change: string
-  /** 涨跌着色：涨、跌、平（没有行情或正好 0）。 */
-  direction: 'up' | 'down' | 'flat'
-}
+export type TapeItem = TickerItem & { ref: string; price: string }
 
 export function tapeItems(
   refs: readonly string[],
@@ -20,13 +14,17 @@ export function tapeItems(
 ): TapeItem[] {
   return refs.map((ref) => {
     const row = watchRow(ref, instrument(ref), quote(ref))
-    const change = row.data?.changePercent
+    const last = row.data?.last ?? Number.NaN
+    const changePct = row.data?.changePercent ?? Number.NaN
     return {
+      id: ref,
       ref,
-      code: row.code,
-      price: formatPrice(row.data?.last, row.precision),
-      change: formatChange(change),
-      direction: change === undefined || change === 0 ? 'flat' : change > 0 ? 'up' : 'down',
+      symbol: row.code,
+      name: row.name,
+      last,
+      price: Number.isFinite(last) ? formatPrice(last, row.precision) : '—',
+      changePct,
+      change: changePct > -100 ? last - last / (1 + changePct / 100) : Number.NaN,
     }
   })
 }

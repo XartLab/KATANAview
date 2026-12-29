@@ -20,6 +20,7 @@ import { setRuntimeVenues } from '@katanaview/market/catalog'
 import { createRemoteSource, endReplay, setReplay, type RemoteOptions } from '@katanaview/market/wire/remote'
 import {
   hasCapability,
+  replaysDatasets,
   servesAdjusted,
   servesBars,
   sourceInfoSchema,
@@ -30,7 +31,8 @@ import { type Link } from '@katanaview/market/wire/link'
 import { type RemoteSource } from '@katanaview/market/wire/source'
 import { textOf as sourceTextOf } from '@katanaview/market/wire/message'
 import type { Datafeed } from '@katanaview/chart'
-import { currentReplay, subscribeReplay, type Replay } from './replay'
+import { currentReplay, replayTime, subscribeReplay, type Replay } from './replay'
+import { confirmPlayed } from './replay-confirm'
 import { feedTraffic, type FeedTraffic } from './feed-traffic'
 import { createServiceLink, type ServiceLink } from '../service/service-link'
 import { sourceHealth, type SourceFailure, type SourceHealth } from './source-health'
@@ -85,15 +87,25 @@ export const clockParams = (replay: Replay) => ({
   time: replay.time,
 })
 
+/** 播放时隔多久报一次「已播到」。 */
+const CONFIRM_MS = 150
+
 export type ServiceSources = {
   /** 服务报的数据源（连接窗里列的）。 */
   list(): readonly DataSource[]
   get(id: string): DataSource | null
   infos(): readonly SourceInfo[]
+  /** 仅目录的公共数据源没有 K 线，不能混入行情与交易的来源选择。 */
+  directory(id: string): RemoteSource['directory'] | null
   /** 这个数据源的账户通道（能力 account，只读，#405）；没有这个源、或账户现在不可用（没配置、被拒、断线）返回 null。 */
   account(id: string): RemoteSource['account'] | null
   /** 这个数据源按数据集取表的方法（能力 query，#441）；没有这个源或它没有数据集返回 null。只提供表格的数据源也在这里。 */
   query(id: string): RemoteSource['query'] | null
+  /**
+   * 第 session 段回放里这个数据源按数据集取表的方法：请求带回放编号，服务按这一段回放的时钟出表（serve.ts 的 query.get）。
+   * 没有这个源、没有数据集、不能回放或回放里不出表（query 能力没声明 replay）返回 null。只提供表格、不出行情的数据源也算（它们不在 list() 里）。
+   */
+  replayQuery(id: string, session: number): RemoteSource['query'] | null
   /** 这个数据源有没有回放。 */
   canReplay(id: string): boolean
   /** 第 session 段回放的数据源：同一个服务数据源，每个请求带 replay 编号，并把这段回放的时钟同步给服务。服务没有这个源或没有回放能力返回 null。 */
@@ -217,25 +229,36 @@ export function createServiceSources(
 
   // 回放同步：页面上的每一段回放都同步给服务，不只是用服务取数的那几段——回放账户的撮合与风控的日界线都按服务里这一段的时钟走（决策记录 0029），
   // 没有图表取数的回放（只开着账户面板）也要有。服务只留最近几段，不会攒。
-  let sent: { session: number; rev: number } | null = null
+  let sent: { session: number; rev: number; replay: Replay } | null = null
+  // 只有主线程（开着 watch 的那个）说播到哪了：Worker 晚一点才收到退出，按它的钟算会多走一截
+  let main = false
+  const playedTo = (replay: Replay) => (main ? replayTime(replay, now()) : undefined)
   const syncReplay = () => {
     const replay = currentReplay()
     const wanted = replay
     if (sent && sent.session !== wanted?.session) {
-      const ended = sent.session
+      const { session, replay: ended } = sent
       sent = null
       // 退出或换了一段：服务可以丢掉旧的那段。断着时发不出去也无所谓（服务重启后本来就没有了）。
-      endReplay(link, ended).catch(() => {})
+      endReplay(link, session, playedTo(ended)).catch(() => {})
     }
     if (!wanted) return
     if (sent && sent.rev === wanted.rev) return
-    sent = { session: wanted.session, rev: wanted.rev }
+    sent = { session: wanted.session, rev: wanted.rev, replay: wanted }
     // 连不上（还没连上、断着）时请求会失败：连上时 onState 再同步一遍。
     setReplay(link, clockParams(wanted)).catch(() => {
       if (sent?.session === wanted.session && sent.rev === wanted.rev) sent = null
     })
   }
   subscribeReplay(syncReplay)
+  // 刷新、关掉页面：这一段回放再也不会往前走，告诉服务结束它，回放账户就按「退出了回放」暂停着等继续；不说的话单子会挂在一个停住的时钟上。
+  globalThis.addEventListener?.('pagehide', () => {
+    if (!sent) return
+    endReplay(link, sent.session, playedTo(sent.replay)).catch(() => {})
+    sent = null
+  })
+  // 从浏览器的前进后退缓存里回来：回放还在，再同步一遍。
+  globalThis.addEventListener?.('pageshow', syncReplay)
   link.onState((state) => {
     if (state === 'up') {
       sent = null
@@ -247,6 +270,10 @@ export function createServiceSources(
     list: () => listed,
     get: (id) => (isServiceId(id) ? (built.get(id.slice(SERVICE_PREFIX.length))?.source ?? null) : null),
     infos: () => infos,
+    directory(id) {
+      const info = infos.find((item) => item.id === id)
+      return info && hasCapability(info, 'directory') ? (remoteFor(info).directory ?? null) : null
+    },
     query(id) {
       const info = isServiceId(id) ? infos.find((item) => item.id === id.slice(SERVICE_PREFIX.length)) : undefined
       return info && hasCapability(info, 'query') ? (remoteFor(info).query ?? null) : null
@@ -254,6 +281,14 @@ export function createServiceSources(
     account(id) {
       const item = isServiceId(id) ? built.get(id.slice(SERVICE_PREFIX.length)) : undefined
       return item && hasCapability(item.info, 'account') ? (remoteFor(item.info).account ?? null) : null
+    },
+    replayQuery(id, session) {
+      const info = isServiceId(id) ? infos.find((item) => item.id === id.slice(SERVICE_PREFIX.length)) : undefined
+      // 行情能回放不等于表能回放（币安、OKX 的回放里没有 query）：要数据源在 query 能力上声明回放里也出表。
+      if (!info || !replaysDatasets(info)) return null
+      // 这一段回放的时钟先同步给服务（排在这之后的请求前面），服务才认得这个回放编号。
+      syncReplay()
+      return remoteFor(info, { replay: session }).query ?? null
     },
     canReplay: (id) => {
       const item = isServiceId(id) ? built.get(id.slice(SERVICE_PREFIX.length)) : undefined
@@ -292,6 +327,8 @@ export function createServiceSources(
     set,
     received: () => receivedList,
     watch() {
+      main = true
+      const confirming = setInterval(() => confirmPlayed(link), CONFIRM_MS)
       let channel: { close(): void } | null = null
       const open = () => {
         if (channel || link.state() !== 'up') return
@@ -319,6 +356,7 @@ export function createServiceSources(
       })
       open()
       return () => {
+        clearInterval(confirming)
         stop()
         channel?.close()
         channel = null

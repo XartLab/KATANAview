@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 全市场的概念与行业成分（#2969）：市场主线、主线排行、板块涨幅轮动、题材成分、阶段段的主导主线都要「票 → 板块」的整张映射。
+// 全市场的概念与行业成分（#2969）：市场主线、区间龙头与情绪阶段的主导主线共用「票 → 板块」映射。
 // 新浪的板块成分（board-members.ts）要一个板块一个板块问，几百个板块串行要半小时以上；这里用东方财富 datacenter-web 的 F10 报表
 // RPT_F10_CORETHEME_BOARDTYPE，一行是一只票在一个板块里，翻页就是全量。2026-12-22 从本机实测：111,074 行、23 页（一页 5000 行），
 // 每页 1.8–21.8 秒，(SECUCODE, NEW_BOARD_CODE) 没有重复；没有上游文档，字段含义照数据认：
@@ -145,6 +145,8 @@ export function createThemeMembership(provider: Provider, options: ThemeMembersh
         { headers: HEADERS, timeoutMs: PAGE_TIMEOUT_MS },
       )
       if (page === 1) ({ pages, count } = got)
+      else if (got.pages !== pages || got.count !== count)
+        throw new UpstreamError(`东方财富 ${REPORT} 翻页时总页数或行数变化，不换旧的`)
       if (pages > MAX_PAGES) throw changed()
       rows.push(...got.rows)
     }

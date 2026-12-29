@@ -36,7 +36,6 @@ describe('百日新低', () => {
       calendar,
       stored: calendar.map(() => true),
       series: [series('a', falling), series('b', rising)],
-      indices: new Map(),
     }
     expect(newLowCount(matrix, N - 1)).toBe(1)
     expect(newLowCount(matrix, 10)).toBeNull()
@@ -106,7 +105,7 @@ describe.skipIf(!hasNativeEngine())('每日数据汇总（服务）', () => {
 
     const two = await digest.query(2, '2026-12-03')
     expect(two.rows[0]!.shChange).toBeNull()
-    expect(two.rows[0]!.missing).toContain('指数存档')
+    expect(two.rows[0]!.missing).toContain('当天没有存下指数')
   })
   it('超出上游保留期的日子只读本地存档、不发请求；近期的照常问上游（#2685 评审）', async () => {
     const asked: string[] = []

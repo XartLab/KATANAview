@@ -63,6 +63,39 @@
 .kc-an-stack.is-row > .kc-an-slot {
   flex: 0 1 auto;
 }
+/* 横排里放等宽格（Grid）的那一格占满一行（#2654）：外面包一层横排只为让几格读数成一组、原因只写一次（views/reason-group.ts），
+   不包的话这一格按内容收窄，等宽格就排不开。 */
+.kc-an-stack.is-row > .kc-an-slot:has(.k-grid-layout) {
+  flex: 1 1 100%;
+}
+/* 看板里格是 flex 容器（横排），里面那一列也要撑满，不然按内容收窄（A2UI 的外层元素是 display: contents）。 */
+.kc-an-stack.is-row > .kc-an-slot:has(.k-grid-layout) > * > .kc-an-stack {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+/* 撑满格子的件（.kc-an-fill，如 ScoreCycle 的主图，#2643）：它所在的那一格、那一列一路长到格子底，件自己再按量出来的高画。
+   A2UI 的组件元素是 display: contents，所以隔一层写 > * >。 */
+.kc-an-slot:has(> * > .kc-an-fill) {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+.kc-an-stack.is-column:has(> .kc-an-slot > * > .kc-an-fill) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+/* 矮格子里 SentimentCycle 的走势区不许被压到比它自己的内容（标题行 + 64px 走势 + 阶段带）还矮：KatanaUI 写的 min-height: 0
+   让它缩到几像素，SVG 照 64px 画、溢出去压在分项小线图上（#2644 走查，820×640 截图）。改回 flex 的默认，放不下时整格滚动。
+   SVG 的高跟着量出来的走势区高走，留在文档流里会把走势区撑高、再量再撑，一路涨到浏览器上限（实测 33554432px）；
+   所以 SVG 绝对定位铺满走势区，不参与量内容，走势区的下限只剩 KatanaUI 的 64px。 */
+.kc-an-fill[data-fill] .k-senti-trend {
+  min-height: auto;
+}
+.kc-an-fill[data-fill] .k-senti-plot svg {
+  position: absolute;
+  inset: 0;
+}
 
 .kc-an-text {
   margin: 0;
@@ -228,7 +261,7 @@
 .kc-an-table tr.kc-an-table-group th {
   height: 24px;
   border-bottom: 0;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--alpha-white-3);
   color: var(--ink-200);
 }
 .kc-an-table tr.is-empty td {
@@ -243,18 +276,17 @@
   color: var(--ink-300);
   font: var(--text-data) var(--font-sans);
 }
-/* 表不全、或口径有保留的一句（来源写的 incomplete）：跟表格左边对齐，字色同「取不到的原因」。 */
-.kc-an-table-partial {
-  margin: 0;
-  padding: 0 0 var(--space-1);
-  color: var(--ink-300);
-  font: var(--text-caption) var(--font-sans);
+/* 分组表收起了哪几列：一行，放不下省略号（全文在 title）。 */
+.kc-an-table-hidden {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-an-table tr.is-link {
   cursor: pointer;
 }
 .kc-an-table tr.is-link:hover {
-  background: rgba(255, 255, 255, 0.035);
+  background: var(--alpha-white-2_5);
 }
 .kc-an-table tr.is-link:focus-visible {
   outline: 1px solid var(--line-200);
@@ -271,7 +303,7 @@
   padding: 2px 6px;
   border-radius: var(--radius-sm);
   color: var(--ink-200);
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--alpha-white-5);
   font: var(--text-caption) var(--font-sans);
   font-weight: 600;
   line-height: 14px;
@@ -316,11 +348,142 @@
   gap: 4px;
   white-space: nowrap;
 }
+.kc-an-seat-name {
+  display: inline-block;
+  max-width: 8em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+.kc-an-seat-label {
+  display: inline-block;
+  max-width: 6em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: bottom;
+}
 .kc-an-seat-net {
   margin-left: 4px;
   font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
   font-weight: 500;
+}
+/* 席位一排是按钮（#2663）：去掉按钮的皮，悬停时小块整体提亮一档，告诉人点得开。 */
+.kc-an-seats-trigger {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.kc-an-seats-trigger:hover .kc-an-badge {
+  filter: brightness(1.25);
+}
+.kc-an-seats-trigger:focus-visible {
+  outline: 1px solid var(--signal-orange);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+/* 席位弹层（#2663）：宽 480px，SeatTable 在 560px 以下上下排（它的容器查询），席位名约 240px 放得下营业部简称加「次 · %」标签。
+   高度随内容（两张五行的表约 440px），超出视口的部分滚。 */
+.kc-an-seat-pop {
+  width: min(480px, calc(100vw - 32px));
+  max-height: min(560px, calc(100vh - 32px));
+  overflow: auto;
+  padding: 12px;
+}
+.kc-an-seat-pop .k-seat {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.kc-an-seat-pop-title {
+  margin: 0 0 8px;
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+  font-weight: 600;
+}
+.kc-an-seat-pop-note {
+  margin: 8px 0 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+/* 营业部 Top5 那一格（#2663）：「N 只」按钮在前，票名小块在后，横着排不换行。弹层里的小表跟 SeatTable 同一套字：无衬线、等宽数字、右对齐。 */
+.kc-an-touches {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.kc-an-touches-count {
+  padding: 2px 6px;
+  border: var(--hairline);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.kc-an-touches-count:hover {
+  color: var(--ink-100);
+  background: var(--alpha-white-5);
+}
+.kc-an-touch {
+  border: 0;
+  cursor: pointer;
+}
+.kc-an-touch:hover {
+  filter: brightness(1.25);
+}
+.kc-an-touches-count:focus-visible,
+.kc-an-touch:focus-visible {
+  outline: 1px solid var(--signal-orange);
+  outline-offset: 1px;
+}
+.kc-an-touch-table {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--text-caption) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-touch-table th,
+.kc-an-touch-table td {
+  height: 24px;
+  padding: 0 4px;
+  border-bottom: var(--hairline);
+  white-space: nowrap;
+}
+.kc-an-touch-table thead th {
+  color: var(--ink-300);
+  font-weight: 400;
+  text-align: right;
+}
+.kc-an-touch-table thead th:first-child,
+.kc-an-touch-table tbody th {
+  text-align: left;
+  font-weight: 400;
+  color: var(--ink-100);
+}
+.kc-an-touch-table td {
+  color: var(--ink-300);
+  text-align: right;
+}
+.kc-an-touch-table td.is-up {
+  color: var(--pnl-up);
+}
+.kc-an-touch-table td.is-down {
+  color: var(--pnl-down);
+}
+/* 席位一排里的机构、北向（#2663 设计评审）：圆角带框、底色淡，跟 SeatTable 里的类别标签（k-cn-chip，圆角）同一个形状；营业部是方角实底。 */
+.kc-an-badge.is-kind {
+  /* 全圆例外：不是按钮，是席位类别的标记（机构、北向），形状本身就是信息：跟 KatanaUI SeatTable 里类别标签（k-cn-chip）同一个圆角，营业部是方角。 */
+  border-radius: var(--radius-pill);
+  box-shadow: inset 0 0 0 1px currentColor;
+  background: transparent;
 }
 .kc-an-badge.is-warn {
   color: var(--signal-amber);
@@ -357,15 +520,15 @@
   width: 56px;
   height: 4px;
   margin-right: 8px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.08);
+  border-radius: var(--radius-sm);
+  background: var(--alpha-white-7);
   vertical-align: middle;
   overflow: hidden;
 }
 .kc-an-cell-bar > span {
   position: absolute;
   inset: 0 auto 0 0;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   background: var(--ink-200);
 }
 .kc-an-cell-center::before {
@@ -396,7 +559,7 @@
   height: 28px;
   padding: 0;
   border-bottom: 1px solid var(--line-100);
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--alpha-white-2);
   text-align: left;
 }
 .kc-an-group button {
@@ -415,7 +578,7 @@
   cursor: pointer;
 }
 .kc-an-group button:hover {
-  background: rgba(255, 255, 255, 0.035);
+  background: var(--alpha-white-2_5);
 }
 .kc-an-group button:focus-visible {
   outline: 1px solid var(--focus-ring);
@@ -433,10 +596,16 @@
 .kc-an-group button[aria-expanded='false'] .kc-an-group-chevron {
   transform: none;
 }
+/* 组名一行写不下就省略、悬停看全（#2663：龙虎榜席位的组名是「上榜原因 · 买入前五合计 · 卖出前五合计」，窄格子里折成两行压到表头上）。 */
 .kc-an-group-title {
+  min-width: 0;
+  overflow: hidden;
   font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-an-group-count {
+  flex: none;
   color: var(--ink-300);
 }
 .kc-an-group-progress {
@@ -448,6 +617,57 @@
 }
 .kc-an-group-progress .kc-an-cell-bar {
   margin-right: 0;
+}
+/* 最强题材的池子明细（#3004）：组头右边一排读数（最高几板、成交额合计），数字等宽、靠右，组与组之间对得齐。 */
+.kc-an-pool-figures {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+  color: var(--ink-300);
+}
+.kc-an-pool-figure.is-up {
+  color: var(--pnl-up);
+}
+.kc-an-pool-num {
+  display: inline-block;
+  min-width: 7ch;
+  color: var(--ink-200);
+  text-align: right;
+}
+/* 跨题材的那一段（淡显）：通用的组尾淡色（.kc-an-grid .is-muted *）压不过条形格里数字的涨跌色（.kc-an-cell-bars.is-up 那一层更具体），
+   2026-12-23 在浏览器里看到跨题材的行涨幅还是亮绿、跟主组分不开；这里把数字也退成辅助色（数前的正负号照样说方向）。 */
+.kc-an-pool .kc-an-grid .is-muted .kc-an-cell-num {
+  color: var(--ink-300);
+}
+/* 几天几板的胶囊：样子是 KatanaUI 的连板徽标（k-cn-streak，按板数升档）；断过板的（天数多于板数）只描边、不铺底，跟连板一眼分开。 */
+.kc-an-window[data-broken] {
+  background: none;
+}
+/* 一排题材药丸：第一个是主题材（按它归组），其余淡一档；长题材名在药丸里省略，悬停看全。 */
+.kc-an-themes {
+  display: inline-flex;
+  gap: 4px;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+.kc-an-theme {
+  flex: none;
+  max-width: 10em;
+  overflow: hidden;
+  padding: 0 6px;
+  border-radius: var(--radius-control);
+  background: var(--alpha-white-3);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-an-theme.is-main {
+  background: var(--alpha-white-7);
+  color: var(--ink-100);
 }
 /* 组尾淡的那一段（连板梯队里没接上的）：字退成辅助色，涨跌色也退掉（数前的正负号照样说方向），条减半；
    状态标签照旧（它是字，也是这一行为什么淡的原因）。不用整行 opacity：2026-11-12 量过，跌幅对比掉到 2.3:1，低于 readability.md 的 4.5:1；ink-300 在 graphite 上 7.0:1。 */
@@ -480,7 +700,7 @@
   padding: 0 8px;
   height: 24px;
   line-height: 24px;
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--alpha-white-3);
   color: var(--ink-200);
   font: var(--text-data) var(--font-sans);
 }
@@ -523,7 +743,7 @@
   cursor: pointer;
 }
 .kc-an-barlist-row.is-link:hover {
-  background: rgba(255, 255, 255, 0.035);
+  background: var(--alpha-white-2_5);
 }
 .kc-an-barlist-row.is-link:focus-visible {
   outline: 1px solid var(--line-200);
@@ -552,7 +772,7 @@
   position: absolute;
   top: 0;
   bottom: 0;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
 }
 .kc-an-barlist-track > .is-pos {
   left: 50%;
@@ -595,7 +815,7 @@
   height: 4px;
 }
 .kc-an-barlist-ratio > span {
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
 }
 .kc-an-barlist-ratio > .is-up {
   background: var(--pnl-up);
@@ -629,6 +849,10 @@
 }
 
 /* 市场全景条下面的数据时间（#2194）：同涨跌分布柱头上的时间一个写法。 */
+/* 全景条、情绪温度的数取自停住的表（#2874）：停住说明跟数据时间一样缩进，贴在件下面。 */
+.kc-an .kc-stale-note.is-inline.kc-an-pulse-stale {
+  padding: 4px 12px 0;
+}
 .kc-an-pulse-asof {
   display: block;
   padding: 4px 12px;
@@ -640,7 +864,24 @@
 /* 全景条分布柱的区间档名：两端上下两行写，件的省略号不会把它截掉。 */
 .kc-an-bin {
   display: grid;
+  justify-items: center;
   line-height: 1.2;
+}
+/* 上下两行写的档名不用件的省略号（只对单行有用）：210px 的格子里每档 13px 宽，「-7」「-5」这类负数 11px 字要 14px，
+   件的 overflow: hidden 把末一位数切掉 1px 多。居中后两边各伸出不到 1px，落在档与档之间 4px 的空里，不碰旁边的字（#2870）。 */
+.k-dist-label:has(> .kc-an-bin) {
+  overflow: visible;
+}
+/* 开口档（「<」「-7」）与两字档名（「跌」「停」）：平时排一行；柱区窄了上下两行写，不出省略号（#2870）。
+   300px 是推导：两字档名 11px 字要 22px 宽，十一档加十个 4px 间隔要 282px 的柱区；全景条四周各 8px 内边加 1px 边线再加 18px，
+   所以外面的容器（全景条自己，或看板格子）不到 300px 时折。 */
+.kc-an-bin.is-fold {
+  display: inline;
+}
+@container (width < 300px) {
+  .kc-an-bin.is-fold {
+    display: grid;
+  }
 }
 
 /* 时间流（#443）：照长桥「市场异动」，一行时间、名字、类型、数值；新来的一条短暂高亮。形式接近成交流面板。 */
@@ -653,9 +894,10 @@
   font: var(--text-data) var(--font-sans);
   font-variant-numeric: tabular-nums;
 }
+/* 名字列下限是 0（#2878）：挤不下时它先省略（完整名在悬停与读屏名里），时间、类型、数值取内容宽，不被挤出行外。 */
 .kc-an-feed > li {
   display: grid;
-  grid-template-columns: 8ch minmax(64px, 1fr) minmax(48px, auto) 9ch;
+  grid-template-columns: 8ch minmax(0, 1fr) auto 9ch;
   align-items: center;
   gap: 8px;
   height: 24px;
@@ -671,7 +913,7 @@
   cursor: pointer;
 }
 .kc-an-feed > li.is-link:hover {
-  background: rgba(255, 255, 255, 0.035);
+  background: var(--alpha-white-2_5);
 }
 .kc-an-feed > li.is-opened {
   box-shadow: inset 2px 0 0 var(--k-content-primary-foreground);
@@ -689,6 +931,22 @@
 }
 .kc-an-feed-time {
   color: var(--ink-300);
+}
+/* 写来源的（快讯）：标题后面多一列来源；「重要」没有时不占地方。 */
+.kc-an-feed.has-source > li,
+.kc-board .kc-an-feed.has-source > li {
+  grid-template-columns: 8ch minmax(56px, 1fr) auto auto;
+}
+.kc-an-feed-source {
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+  white-space: nowrap;
+}
+.kc-an-feed > li.kc-an-feed-missing,
+.kc-board .kc-an-feed > li.kc-an-feed-missing {
+  display: block;
+  color: var(--ink-300);
+  line-height: 22px;
 }
 .kc-an-feed-name {
   overflow: hidden;
@@ -720,21 +978,36 @@
   color: var(--pnl-down);
 }
 
-/* 序列图（#443）：一个纵轴，线或柱用系列色。 */
+/* 序列图（#443）：一个纵轴，线或柱用系列色；带正负的涨跌幅按涨跌色（0 线以上涨色、以下跌色）。
+   线宽是一个变量，单独的一天、最后一个值、悬停的点按它的倍数画（点径 4 倍线宽，外加一圈 3px 的底色描边）。 */
+.kc-an-series {
+  --kc-an-series-line: 1.5px;
+}
 .kc-an-series-plot {
   display: grid;
   grid-template-columns: auto 1fr;
   grid-template-rows: 120px auto;
   gap: 4px 6px;
+  /* 最右端的点有半个点径加描边伸出绘图区，留出来不被格子的边裁掉。 */
+  padding-inline-end: 6px;
 }
 .kc-an-series-axis {
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  min-width: 3ch;
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
   font-variant-numeric: tabular-nums;
   text-align: right;
+}
+/* 0 线的刻度：落在绘图区里 0 线的高度上（--at 是 0 线离顶的几分之几）。 */
+.kc-an-series-axis-zero {
+  position: absolute;
+  right: 0;
+  top: calc(100% * var(--at));
+  transform: translateY(-50%);
 }
 .kc-an-series svg {
   width: 100%;
@@ -743,13 +1016,177 @@
 }
 .kc-an-series polyline {
   fill: none;
-  stroke-width: 1.5;
+  stroke-width: var(--kc-an-series-line);
+  stroke-linejoin: round;
   vector-effect: non-scaling-stroke;
 }
 .kc-an-series-zero {
-  stroke: var(--line-200);
+  stroke: var(--ink-400);
   stroke-width: 1;
+  stroke-dasharray: 3 3;
   vector-effect: non-scaling-stroke;
+}
+.kc-an-series rect,
+.kc-an-series path {
+  fill-opacity: 0.8;
+}
+/* 涨跌幅：线、点、面积、柱按涨跌色（tokens 在 data-updown 下互换，红涨绿跌与绿涨红跌都跟着走）。 */
+.kc-an-series svg .is-up {
+  color: var(--pnl-up);
+  fill: var(--pnl-up);
+  stroke: var(--pnl-up);
+}
+.kc-an-series svg .is-down {
+  color: var(--pnl-down);
+  fill: var(--pnl-down);
+  stroke: var(--pnl-down);
+}
+.kc-an-series polyline.is-up,
+.kc-an-series polyline.is-down {
+  fill: none;
+}
+.kc-an-series-legend li.is-signed {
+  color: var(--ink-200);
+}
+.kc-an-series-legend li.is-signed::before {
+  background: linear-gradient(var(--pnl-up) 50%, var(--pnl-down) 50%);
+}
+/* 缺档的日子：浅色竖带，底边一道短线当断口；悬停写「这天没有数据」。不画假数据。 */
+.kc-an-series-gap rect {
+  fill: var(--ink-100);
+  fill-opacity: 0.045;
+}
+.kc-an-series-gap line {
+  stroke: var(--ink-300);
+  stroke-width: 2;
+  stroke-dasharray: 2 2;
+  vector-effect: non-scaling-stroke;
+}
+/* 悬停：竖线、各条线在那一点的点、读数卡（卡贴着竖线，过了一半翻到左边）。 */
+/* 绘图区是宽度容器：读数卡最宽半个绘图区（过了一半翻到左边），窄格子里名字折行，不伸出格子。 */
+.kc-an-series-canvas {
+  container-type: inline-size;
+  cursor: crosshair;
+}
+.kc-an-series-guide {
+  stroke: var(--ink-300);
+  stroke-width: 1;
+  stroke-dasharray: 2 2;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+.kc-an-series-tip {
+  position: absolute;
+  top: 4px;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: min(96px, calc(50cqw - 8px));
+  max-width: calc(50cqw - 8px);
+  margin-left: 8px;
+  padding: 4px 8px;
+  border: 1px solid var(--line-200);
+  border-radius: 4px;
+  background: var(--bg-200);
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  pointer-events: none;
+}
+.kc-an-series-tip.is-end {
+  margin-left: -8px;
+  transform: translateX(-100%);
+}
+.kc-an-series-tip-at {
+  color: var(--ink-100);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-series-tip-gap {
+  color: var(--ink-300);
+}
+.kc-an-series-tip-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 12px;
+  color: var(--ink-200);
+  fill: none;
+  stroke: none;
+}
+.kc-an-series-tip-row::before {
+  content: '';
+  width: 8px;
+  height: 2px;
+  margin-right: -6px;
+  align-self: center;
+  background: currentColor;
+}
+.kc-an-series-tip-row.is-up::before {
+  background: var(--pnl-up);
+}
+.kc-an-series-tip-row.is-down::before {
+  background: var(--pnl-down);
+}
+.kc-an-series-tip-row .kc-an-series-tip-name {
+  flex: 1 1 6em;
+  color: var(--ink-200);
+}
+.kc-an-series-tip-value {
+  margin-left: auto;
+  white-space: nowrap;
+  color: var(--ink-100);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-series-tip-value.is-up {
+  color: var(--pnl-up);
+}
+.kc-an-series-tip-value.is-down {
+  color: var(--pnl-down);
+}
+/* 空态、加载中：跟有数时同一个绘图区高（外框不跳），字在正中。 */
+.kc-an-series-empty {
+  display: grid;
+  place-items: center;
+  border: 1px dashed var(--line-200);
+  border-radius: 4px;
+}
+.kc-an-series-empty .kc-an-table-reason {
+  margin: 0;
+  padding: 0 8px;
+  text-align: center;
+}
+.kc-an-series .kc-an-hist-axis:empty {
+  min-height: 14px;
+}
+/* 图例放在标题那一行的右边（离线近，有状态带的图不再隔着状态图例找它）；绘图区、说明各占一整行。 */
+.kc-an-series {
+  flex-flow: row wrap;
+  align-items: baseline;
+  column-gap: 12px;
+}
+.kc-an-series > .kc-an-chart-label {
+  flex: 1 1 auto;
+}
+.kc-an-series > .kc-an-series-legend {
+  flex: 0 1 auto;
+  justify-content: flex-end;
+  margin-left: auto;
+}
+.kc-an-series > .kc-an-series-plot,
+.kc-an-series > .kc-an-series-events-chart,
+.kc-an-series > .kc-an-series-note {
+  flex: 1 1 100%;
+  order: 1;
+  min-width: 0;
+}
+/* 横轴头尾两个字之间至少隔 8px，格子再窄也不叠，挤不下的截断。 */
+.kc-an-series .kc-an-hist-axis {
+  gap: 8px;
+}
+.kc-an-series .kc-an-hist-axis span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-an-series-legend {
   display: flex;
@@ -767,7 +1204,7 @@
   width: 8px;
   height: 8px;
   margin-right: 4px;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   background: currentColor;
   vertical-align: baseline;
 }
@@ -911,6 +1348,15 @@
   display: block;
   max-width: 100%;
 }
+/* 画好以后按图自己的高（规格里的 height 或默认高）占地方：240px 只是画出来之前的占位，留着时矮图下面空一大块（#2654）。
+   图的高不跟容器走（vega/plot.ts 的 sizedSpec），所以去掉占位不会让图变矮。 */
+.kc-an-plot:has(canvas) {
+  min-height: 0;
+}
+/* 比例条取不到时画成 <figure>（SegmentGauge）：去掉浏览器给 figure 的默认外边距，跟画出条时左边对齐（#2654）。 */
+figure.kc-an-segbar {
+  margin: 0;
+}
 /* ChartGPU 的散点（#1900）：它的坐标轴文字是 DOM 叠层，不继承上面给 canvas 用的 line-height: 0。 */
 .kc-an-plot-gpu {
   line-height: normal;
@@ -925,6 +1371,10 @@
 }
 
 /* 结论句（Headline，#1029）：工具最上面的一句话，比正文大一档；算出来的数用读数的写法，涨跌用语义色。 */
+/* 整句只有一个取不到的数（如大盘指标没存档那天的口径行）：只剩一个「—」，不说任何事，整行不画；原因照旧由这一句自己的原因行或所在的一排写（#2654 评审）。 */
+.kc-an-headline:has(> .kc-an-headline-value.is-unavailable:only-child) {
+  display: none;
+}
 .kc-an-headline {
   margin: 0;
   color: var(--ink-200);
@@ -969,6 +1419,18 @@
 }
 .kc-an-headline-reason > span {
   min-width: 0;
+}
+/* 原因里的一小段（ReasonPhrase：表名、「上游超时，」「60 秒后重试」）：行内块，放不下时整段换到下一行，不在字间拆开（#2869）。
+   比一行还宽时 max-width 让它在块里照常折，不溢出；块里不继承外面的悬挂缩进。 */
+.kc-an-reason-clause {
+  display: inline-block;
+  max-width: 100%;
+  text-indent: 0;
+}
+/* 每条原因以表名开头（#2869）；窄格子里一条折成几行时，续行缩进一个字，几条之间看得出哪行是新的一条。 */
+.kc-an-headline-reason:not(.is-inline) > span {
+  padding-inline-start: 1em;
+  text-indent: -1em;
 }
 /* 稿件句子里（句子在别人的 <p> 里）：原因接在句末，行内。 */
 .kc-an-headline-reason.is-inline {
@@ -1131,14 +1593,48 @@
   height: 16px;
   padding: 0;
   border: 0;
-  border-radius: 4px;
+  border-radius: var(--radius-md);
   background: none;
   color: var(--ink-300);
   cursor: pointer;
 }
 .kc-tool-channel-clear:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--alpha-white-5);
   color: var(--ink-100);
+}
+
+/* 序列图的面积与事件旗（#2423）：旗子立在图上方三道里，虚线连到那一点的线上；多了叠成一面，悬停或聚焦展开。 */
+.kc-an-series-canvas {
+  position: relative;
+  min-height: 0;
+}
+.kc-an-series.has-events .kc-an-series-plot {
+  grid-template-rows: 220px auto;
+}
+/* 带事件旗的图走图表包（EventSeriesChart），高度跟上面空态的绘图区一样，数到了不跳。 */
+.kc-an-series-events-chart {
+  position: relative;
+  height: 220px;
+}
+.kc-an-series-area {
+  fill-opacity: 0.18;
+  stroke: none;
+}
+/* 单独的一点（前后都缺，#2430 审查 P2）、最后一个值、悬停的点：零长的折线配圆头画成一个点；图是按比例拉伸的，圆会被压扁，非缩放描边的圆头不会。
+   点径 4 倍线宽，先画一圈底色描边（halo）再画点，压在线上、落在最右端也看得清。 */
+.kc-an-series polyline.kc-an-series-dot {
+  stroke-width: calc(var(--kc-an-series-line) * 4);
+  stroke-linecap: round;
+}
+.kc-an-series polyline.kc-an-series-halo {
+  stroke: var(--bg-100);
+  stroke-width: calc(var(--kc-an-series-line) * 4 + 3px);
+  stroke-linecap: round;
+}
+.kc-an-series-note {
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
 }
 
 /* 悬停小卡（#2194，adapters/HoverLayer.tsx）：题材卡成员与涨停时间线个股卡停 400ms 出的补充信息。
@@ -1154,9 +1650,7 @@
   border: 1px solid var(--alpha-white-6);
   border-radius: var(--radius-overlay);
   background: var(--bg-400);
-  box-shadow:
-    0 16px 48px rgba(0, 0, 0, 0.55),
-    0 2px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-overlay);
   color: var(--ink-200);
   font: var(--text-data) var(--font-sans);
   pointer-events: none;
@@ -1195,6 +1689,15 @@
    不跟 prefers-reduced-motion（AGENTS.md）。 */
 .kc-an {
   --kc-an-ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+/* 药丸上的名字封顶 10 个字宽，多的省略（#2663 设计评审：席位透视里一个超长营业部名的药丸占了一整行）。
+   分析件里的药丸是题材、类别、营业部简称，平常 2 到 8 个字，封顶碰不到；KatanaUI 的 ChipGroup 自己截断后（XartLab/KatanaUI#313）删掉这条。 */
+.kc-an .k-chip > span:first-child {
+  max-width: 10em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* 药丸：选中的过渡比件自带的 120ms 稍长一点点，按下去微缩（件自带的 scale）也走同一条曲线。 */
@@ -1255,6 +1758,534 @@
   flex: 1 1 auto;
 }
 
+/* 情绪雷达（#2670）：头一行写口径（出厂 / 自定义）与「调口径」，下面是 KatanaUI 的 RadarChart，展开的口径面板在雷达下面。
+   数变了直接重画，不加过渡（高频刷新的面）。 */
+.kc-emo {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.kc-emo-main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+/* 宽格子（≥ 760px）开着口径面板时：面板放到雷达右边，不把雷达往上顶出视口。依据：推导，雷达最宽 400 加两侧留白约 440，面板六个权重框一行约 6 × 76 = 456，加间距约 760。 */
+@container (min-width: 760px) {
+  .kc-emo-main[data-open='true'] {
+    display: grid;
+    grid-template-columns: minmax(320px, 440px) minmax(0, 1fr);
+    align-items: start;
+    gap: 16px;
+  }
+}
+.kc-emo-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+.kc-emo-basis {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  min-width: 0;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+/* 改过口径的格子：一枚提醒色的小标，跟出厂口径一眼分开。 */
+.kc-emo-custom {
+  padding: 0 6px;
+  border: var(--warn-edge);
+  border-radius: 2px;
+  background: var(--k-status-warn-background);
+  color: var(--k-status-warn-foreground);
+  font: var(--text-micro) var(--font-sans);
+  line-height: 16px;
+}
+.kc-emo-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+}
+.kc-emo-score {
+  color: var(--k-content-primary-foreground);
+  font: var(--text-display) var(--font-num);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.kc-emo-level {
+  margin-top: 2px;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+/* 档位词随涨跌色调（A 股红涨绿跌跟 data-updown 走）：强势、偏强是涨色，偏弱、弱势是跌色，震荡中性。 */
+.kc-emo-center:is([data-level='strong'], [data-level='warm']) .kc-emo-level {
+  color: var(--k-tone-up-foreground);
+}
+.kc-emo-center:is([data-level='cold'], [data-level='frozen']) .kc-emo-level {
+  color: var(--k-tone-down-foreground);
+}
+.kc-emo-tune {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--line-200);
+  border-radius: 4px;
+  background: var(--k-container-secondary-background);
+}
+.kc-emo-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.kc-emo-group > legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 4px;
+  padding: 0;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-micro) var(--font-sans);
+  letter-spacing: var(--text-micro-tracking);
+}
+.kc-emo-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--k-content-body-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-emo-below {
+  align-self: center;
+  padding-top: 16px;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-emo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.kc-emo-hint {
+  flex: 1 1 200px;
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}
+/* 窄格（雷达降级成条形，容器查询跟 RadarChart 的 240px 同一条线）：总分与档位横排，省一行。 */
+@container (max-width: 239px) {
+  .kc-emo-center {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 8px;
+  }
+}
+
+/* 指数页的日 K 与分时（#2661）：上面一行读数，下面图表包的图撑满剩下的高；读数的大数只到标题档（决策记录 0059：大字档只给报头）。
+   数字等宽、涨跌色跟涨跌配色走；高频刷新的面，不加装饰动效。 */
+.kc-an-stack.is-column:has(> .kc-an-slot > * > :is(.kc-an-idx, .kc-an-idx-empty)) {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+/* 图要撑满格子剩下的高：放它的那一格（与外面那一列）跟着伸，读数与说明行不伸。 */
+.kc-an-slot:has(> * > :is(.kc-an-idx, .kc-an-idx-empty)) {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+.kc-an-idx {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  min-width: 0;
+  margin: 0;
+  outline: none;
+}
+.kc-an-idx:focus-visible {
+  box-shadow: inset 0 0 0 1px var(--line-200);
+}
+.kc-an-idx-read {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  min-width: 0;
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-idx-when {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.kc-an-idx-when em {
+  padding: 0 4px;
+  border-radius: 2px;
+  background: var(--bg-400);
+  color: var(--ink-200);
+  font: var(--text-tag) var(--font-sans);
+  font-style: normal;
+}
+.kc-an-idx-range {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  min-width: 0;
+}
+.kc-an-idx-reset {
+  height: 20px;
+  padding: 0 8px;
+  border: 1px solid var(--line-200);
+  border-radius: 4px;
+  background: none;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  cursor: pointer;
+}
+.kc-an-idx-reset:hover {
+  background: var(--bg-300);
+  color: var(--ink-100);
+}
+.kc-an-idx-big {
+  color: var(--ink-100);
+  font: var(--text-title) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-idx-chg {
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-idx-big.is-up,
+.kc-an-idx-chg.is-up,
+.kc-an-idx-num.is-up {
+  color: var(--pnl-up);
+}
+.kc-an-idx-big.is-down,
+.kc-an-idx-chg.is-down,
+.kc-an-idx-num.is-down {
+  color: var(--pnl-down);
+}
+.kc-an-idx-ohlc {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0 4px;
+  margin: 0;
+  color: var(--ink-200);
+}
+.kc-an-idx-ohlc {
+  column-gap: 12px;
+}
+/* 一对「名 数」不拆行：窄格子里整对折到下一行。 */
+.kc-an-idx-ohlc > div {
+  display: inline-flex;
+  gap: 4px;
+  white-space: nowrap;
+}
+.kc-an-idx-ohlc dt {
+  color: var(--ink-300);
+}
+.kc-an-idx-ohlc dt.is-avg::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 2px;
+  margin-right: 4px;
+  background: var(--signal-amber);
+  vertical-align: middle;
+}
+.kc-an-idx-ohlc dd {
+  margin: 0;
+}
+.kc-an-idx-note {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-an-idx-chart {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 140px;
+  min-width: 0;
+}
+.kc-an-candles .kc-an-idx-chart {
+  cursor: pointer;
+}
+.kc-an-idx-hint {
+  margin: 0;
+  overflow: hidden;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.kc-an-idx-split {
+  display: grid;
+  flex: 1 1 0;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  min-height: 0;
+}
+.kc-an-idx-split .kc-an-idx-chart {
+  height: 100%;
+}
+.kc-an-idx-rank {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 112px;
+  max-width: 160px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-idx-rank li {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-200);
+}
+.kc-an-idx-rank li::before {
+  content: '';
+  width: 10px;
+  height: 2px;
+  background: var(--kc-idx-line);
+}
+.kc-an-idx-rank li.is-on {
+  color: var(--ink-100);
+  font-weight: 600;
+}
+.kc-an-idx-rank li.is-on::before {
+  height: 3px;
+}
+.kc-an-idx-name {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.kc-an-idx-num {
+  text-align: right;
+}
+.kc-an-idx-empty {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 120px;
+  padding: 12px;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  text-align: center;
+}
+.kc-an-idx-empty b {
+  color: var(--ink-200);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-an-idx-empty span {
+  max-width: 44ch;
+  overflow-wrap: anywhere;
+}
+
+/* 技术评级的每项明细（#2665，adapters/RatingBreakdown.tsx）：组头照分组表的组头（kc-an-group），表格手感照 KatanaUI TechnicalRating 的明细表
+   （无衬线等宽数字、右对齐、极淡分隔线、判定是低饱和胶囊）。偏多 / 偏空用涨跌色（跟随设置的涨跌配色），数据不够用辅助色，不用报错红。 */
+.kc-an-rating {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.kc-an-rating-detail {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  /* 宽格里不铺满：1600 宽时读数离指标名太远（2026-12-05 截图），收到 760px 跟上面居中的三个盘对齐。 */
+  max-width: 760px;
+  margin-inline: auto;
+  border-top: 1px solid var(--line-100);
+}
+.kc-an-rating-group {
+  border-bottom: 1px solid var(--line-100);
+}
+.kc-an-rating-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 30px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-100);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.kc-an-rating-head:hover {
+  background: color-mix(in srgb, var(--ink-100) 3.5%, transparent);
+}
+.kc-an-rating-head:focus-visible {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: -1px;
+}
+.kc-an-rating-head[aria-expanded='false'] .kc-an-group-chevron {
+  transform: none;
+}
+.kc-an-rating-title {
+  font-weight: 600;
+}
+.kc-an-rating-meta {
+  overflow: hidden;
+  color: var(--ink-300);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-an-rating-avg {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.kc-an-rating-avg[data-sign='up'],
+.kc-an-rating-contrib[data-sign='up'] {
+  color: var(--pnl-up);
+}
+.kc-an-rating-avg[data-sign='down'],
+.kc-an-rating-contrib[data-sign='down'] {
+  color: var(--pnl-down);
+}
+.kc-an-rating-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  margin-bottom: 6px;
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-rating-table th,
+.kc-an-rating-table td {
+  height: 26px;
+  padding: 0 8px;
+  border-top: 1px solid color-mix(in srgb, var(--ink-100) 4%, transparent);
+  text-align: left;
+  white-space: nowrap;
+}
+.kc-an-rating-table thead th {
+  height: 24px;
+  border-top: 0;
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+  font-weight: 400;
+}
+.kc-an-rating-table tbody th {
+  overflow: hidden;
+  font-weight: 400;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* 两组的表列宽一样，上下对得齐：读数、判定、贡献定宽，指标名占剩下的。 */
+.kc-an-rating-table thead th:nth-child(2) {
+  width: 32%;
+}
+.kc-an-rating-table thead th:nth-child(3) {
+  width: 72px;
+}
+.kc-an-rating-table thead th:nth-child(4) {
+  width: 64px;
+}
+.kc-an-rating-table tbody tr:hover {
+  background: color-mix(in srgb, var(--ink-100) 3.5%, transparent);
+}
+.kc-an-rating-table .is-num {
+  text-align: right;
+}
+.kc-an-rating-table .is-end {
+  text-align: right;
+}
+.kc-an-rating-table tr[data-verdict='none'] th,
+.kc-an-rating-table tr[data-verdict='none'] td {
+  color: var(--ink-300);
+}
+.kc-an-rating-name {
+  border-bottom: 1px dotted var(--ink-400);
+  cursor: help;
+}
+.kc-an-rating-name:focus-visible {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+.kc-an-rating-verdict {
+  display: inline-block;
+  min-width: 44px;
+  padding: 0 6px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--ink-100) 5%, transparent);
+  color: var(--ink-200);
+  font-size: var(--text-caption-size);
+  line-height: 16px;
+  text-align: center;
+}
+.kc-an-rating-verdict[data-verdict='1'] {
+  background: color-mix(in srgb, var(--pnl-up) 14%, transparent);
+  color: var(--pnl-up);
+}
+.kc-an-rating-verdict[data-verdict='-1'] {
+  background: color-mix(in srgb, var(--pnl-down) 14%, transparent);
+  color: var(--pnl-down);
+}
+.kc-an-rating-verdict[data-verdict='none'] {
+  background: transparent;
+  color: var(--ink-300);
+}
+/* 盘名（带分数）与主盘顶上的「中性」刻度分开一点，免得读成「综合 中性」；分数用等宽数字。 */
+.kc-an-rating .k-trating-name {
+  font-variant-numeric: tabular-nums;
+}
+.kc-an-rating .k-trating-dial.is-primary .k-trating-name {
+  margin-bottom: 8px;
+}
+/* 三个盘一排要约 600px（两个小盘各 ~180px 才放得下「偏空 中性 偏多」三格不折行，2026-12-05 在 820×640 的浏览器里看到 460px 宽时折成竖排）；
+   KatanaUI 在 440px 才把总评换到独占一行，这里提前到 600px。应搬到 KatanaUI（PR 里列着）。 */
+@container (max-width: 600px) {
+  /* 用两列网格换行：flex 换行时 max-width 先把总评夹回 300px，它就又挤回同一行了（KatanaUI 440px 那条也是这样）。 */
+  .kc-an-rating .k-trating-dials {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    justify-items: center;
+  }
+  .kc-an-rating .k-trating-dial {
+    width: 100%;
+  }
+  .kc-an-rating .k-trating-dial.is-primary {
+    grid-column: 1 / -1;
+    order: -1;
+    max-width: 240px;
+  }
+}
 /* ---- RPS 强度（#2674）：池回溯小格、汇总条、悬停卡、情绪趋势线 ---- */
 
 /* 逐日小格（dayStrip 列）：格 4px、间隔 2px（间距刻度里最小的一档；cn-columns.tsx 的 DAY_STRIP_STEP 跟着它，30 天 180px）。实格在池（涨色，跟涨跌配色走），
@@ -1368,7 +2399,7 @@
   box-sizing: border-box;
   width: 304px;
   padding: var(--space-3);
-  border: 1px solid var(--k-overlay-border);
+  border: 1px solid var(--k-overlay-borderColor);
   border-radius: var(--radius-overlay);
   background: var(--k-container-secondary-background);
   box-shadow: var(--k-overlay-shadow);
@@ -1745,7 +2776,7 @@
   box-sizing: border-box;
   width: 248px;
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--k-overlay-border);
+  border: 1px solid var(--k-overlay-borderColor);
   border-radius: var(--radius-overlay);
   background: var(--k-container-secondary-background);
   box-shadow: var(--k-overlay-shadow);
@@ -2246,4 +3277,35 @@
   color: var(--k-content-tertiary-foreground);
   font: var(--text-caption) var(--font-sans);
   font-variant-numeric: tabular-nums;
+}
+
+/* 自建分析页的正文：表格占满，下面一行灰字写行数、没列出的行数、数据集与来源。 */
+.kc-upage-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 0 var(--space-1);
+}
+.kc-upage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.kc-upage-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 0 var(--space-2);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-upage-more {
+  color: var(--ink-200);
+}
+.kc-upage .kc-an-table-reason {
+  padding: var(--space-2);
 }

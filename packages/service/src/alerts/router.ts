@@ -10,6 +10,10 @@
 
 import type { InboxInput } from '../inbox/store.ts'
 import type { MonitorEvent } from '../monitor/events.ts'
+import { sendEmail, type EmailDestination, type EmailSendOptions } from './email.ts'
+import { DEFAULT_UPDOWN, eventEmail, type EmailMessage, type UpDown } from './email-message.ts'
+import { eventMarkdown } from './wecom-bot-message.ts'
+import type { WecomBotDestination } from './wecom-bot.ts'
 import {
   sendWebhookBody,
   sendWebhookText,
@@ -25,7 +29,49 @@ export const ESCALATE_AFTER_MS = 15 * 60_000
 /** 最近的投递记录留多少条。 */
 export const MAX_DELIVERIES = 100
 
-export type Destination = WebhookDestination & { id: string; enabled: boolean }
+/** 一个通知渠道：Webhook 的各家预设，邮件（preset 为 email，#3089），或企业微信智能机器人（preset 为 wecom-bot，#3104）。 */
+export type ChannelDestination = WebhookDestination | EmailDestination | WecomBotDestination
+export type Destination = ChannelDestination & { id: string; enabled: boolean }
+
+/**
+ * 智能机器人渠道怎么发（#3104）：机器人的长连接在监控服务里（一个渠道一条），路由只把 markdown 交出去。
+ * 没给（测试、没有长连接的场合）就当发不出去。
+ */
+export type BotSender = (destination: WecomBotDestination & { id: string }, content: string) => Promise<SendResult>
+
+/** 点名发送给智能机器人的请求体：markdown 一段（report-message.ts 的 wecom-bot 排版）。 */
+const markdownContent = (body: object): string | null => {
+  const markdown = (body as { markdown?: { content?: unknown } }).markdown
+  return typeof markdown?.content === 'string' ? markdown.content : null
+}
+
+/** 点名发送给邮件渠道的请求体就是一封排好的信（主题、纯文本、HTML）。 */
+const isEmailMessage = (body: object): body is EmailMessage =>
+  typeof (body as EmailMessage).subject === 'string' &&
+  typeof (body as EmailMessage).text === 'string' &&
+  typeof (body as EmailMessage).html === 'string'
+
+/** 按渠道发一个排好的请求体：邮件走 SMTP，智能机器人走长连接，别的走 Webhook。 */
+export function sendChannelBody(
+  destination: ChannelDestination & { id?: string },
+  body: object,
+  options: { webhook?: SendOptions; email?: EmailSendOptions; bot?: BotSender } = {},
+): Promise<SendResult> {
+  if (destination.preset === 'wecom-bot') {
+    const content = markdownContent(body)
+    if (content === null)
+      return Promise.resolve({ ok: false, attempts: 0, reason: `${destination.name}：消息内容没排好` })
+    if (!options.bot || destination.id === undefined)
+      return Promise.resolve({ ok: false, attempts: 0, reason: `${destination.name}：机器人没连上` })
+    return options.bot({ ...destination, id: destination.id }, content)
+  }
+  if (destination.preset === 'email') {
+    if (!isEmailMessage(body))
+      return Promise.resolve({ ok: false, attempts: 0, reason: `${destination.name}：邮件内容没排好` })
+    return sendEmail(destination, body, options.email)
+  }
+  return sendWebhookBody(destination, body, options.webhook)
+}
 
 /** 一段静默：[from, to) 内匹配的事件不推送。code、subject 不写是不限。 */
 export type Silence = { id: string; from: number; to: number; code?: string; subject?: string; note: string }
@@ -50,16 +96,22 @@ const TITLES: Record<string, string> = {
   'link.up': '连接恢复',
   'instance.error': '实例报错',
   'instance.error.report': '实例报了一条错误',
-  'instance.riskPaused': '实例回撤到线，已被暂停',
+  'instance.riskPaused': '实例回撤到线，只许减仓',
   'instance.unsynced': '实例仓位未同步',
   'instance.state': '实例状态变了',
-  'alert.price': '价格告警',
+  'alert.price': '提醒触发',
+  'alert.missed': '错过的提醒',
+  'alert.unwatched': '提醒没在监控',
+  'alert.watching': '提醒恢复监控',
   'alert.health': '监控告警',
   'estop.done': '急停已执行',
   'channel.failed': '通知渠道发送失败',
   'task.report': '任务报告',
 }
 export const eventTitle = (code: string) => TITLES[code] ?? code
+
+/** 只说一次的：断了多久都不再升级，好了另有一条。 */
+const ONCE = new Set(['alert.unwatched', 'alert.watching'])
 
 const TIER_LABEL = { action: '需要处理', notice: '请知悉', record: '记录' } as const
 
@@ -101,6 +153,8 @@ export type DirectOutcome = {
 export type Router = {
   /** 点名发给几个渠道（任务报告推送）；每个渠道一个结果，不抛错。 */
   push(message: DirectMessage): Promise<DirectOutcome[]>
+  /** 这件事此刻落在哪条静默里（点名推送前先问，记录里好写明没推）。 */
+  silenced(event: Pick<MonitorEvent, 'code' | 'subject' | 'at'>): Silence | undefined
   /** 一个事件来了（订阅事件流时调）。 */
   handle(event: MonitorEvent): void
   /** 定时调（每几秒一次）：升级没解除的。 */
@@ -123,14 +177,32 @@ export type RouterOptions = {
   isOpen: (key: string) => boolean
   /** 这个事件只发给哪几个渠道（渠道 id，监控规则里选的）；返回 undefined 是所有开着的渠道。 */
   routeOf?: (event: MonitorEvent) => readonly string[] | undefined
-  send?: (destination: WebhookDestination, text: string, data: Record<string, unknown>) => Promise<SendResult>
-  /** 点名发送用：发一个排好的请求体；默认 sendWebhookBody。 */
-  sendBody?: (destination: WebhookDestination, body: object) => Promise<SendResult>
+  send?: (
+    destination: ChannelDestination & { id?: string },
+    text: string,
+    data: Record<string, unknown>,
+  ) => Promise<SendResult>
+  /** 点名发送用：发一个排好的请求体；默认 sendChannelBody（邮件走 SMTP，别的走 Webhook）。 */
+  sendBody?: (destination: ChannelDestination & { id?: string }, body: object) => Promise<SendResult>
   sendOptions?: SendOptions
+  emailOptions?: EmailSendOptions
+  /** 智能机器人渠道经长连接发（#3104）；不给就发不出去。 */
+  bot?: BotSender
+  /** 邮件里的涨跌色跟哪种约定（用户在外观设置里选的，页面同步给服务）；默认绿涨红跌，同前端的默认。 */
+  updown?: () => UpDown
   /** 渠道发送失败了，告诉事件流（notice 级，只进通知中心，不再推）。 */
   failed: (destination: string, reason: string) => void
   groupWaitMs?: number
   escalateAfterMs?: number
+}
+
+/** 路由给渠道的附带字段（通用 JSON 预设原样带上，邮件按它排版：email-message.ts 的 EventEmailInput）。 */
+type EventEmailData = Parameters<typeof eventEmail>[0] & {
+  tier: MonitorEvent['tier']
+  needsAction: boolean
+  subject: string
+  detail: string
+  at: number
 }
 
 type Group = { code: string; route: readonly string[] | undefined; events: MonitorEvent[]; cancel: () => void }
@@ -138,9 +210,27 @@ type Group = { code: string; route: readonly string[] | undefined; events: Monit
 export function createRouter(options: RouterOptions): Router {
   const groupWait = options.groupWaitMs ?? GROUP_WAIT_MS
   const escalateAfter = options.escalateAfterMs ?? ESCALATE_AFTER_MS
+  const updown = options.updown ?? (() => DEFAULT_UPDOWN)
   const send =
-    options.send ?? ((destination, text, data) => sendWebhookText(destination, text, data, options.sendOptions))
-  const sendBody = options.sendBody ?? ((destination, body) => sendWebhookBody(destination, body, options.sendOptions))
+    options.send ??
+    ((destination, text, data) =>
+      destination.preset === 'email'
+        ? sendEmail(destination, eventEmail(data as unknown as EventEmailData, updown()), options.emailOptions)
+        : destination.preset === 'wecom-bot'
+          ? sendChannelBody(
+              destination,
+              { msgtype: 'markdown', markdown: { content: eventMarkdown(data as unknown as EventEmailData) } },
+              options.bot ? { bot: options.bot } : {},
+            )
+          : sendWebhookText(destination, text, data, options.sendOptions))
+  const sendBody =
+    options.sendBody ??
+    ((destination, body) =>
+      sendChannelBody(destination, body, {
+        webhook: options.sendOptions,
+        email: options.emailOptions,
+        ...(options.bot ? { bot: options.bot } : {}),
+      }))
   const groups = new Map<string, Group>()
   /** 推送过、带键的 action 事件：到点还没解除就升级。 */
   const watching = new Map<string, { event: MonitorEvent; notifiedAt: number; escalated: boolean }>()
@@ -165,7 +255,9 @@ export function createRouter(options: RouterOptions): Router {
       .filter((destination) => destination.enabled && (route === undefined || route.includes(destination.id)))
     const first = events[0]!
     const text = eventText(events, escalated)
-    const data = {
+    const data: EventEmailData = {
+      text,
+      title: `${eventTitle(first.code)}${escalated ? '（升级）' : ''}`,
       code: first.code,
       tier: first.tier,
       needsAction: first.needsAction,
@@ -174,11 +266,16 @@ export function createRouter(options: RouterOptions): Router {
       at: first.at,
       count: events.length,
       escalated,
-      events: events.slice(0, 20).map((event) => ({ subject: event.subject, detail: event.detail, at: event.at })),
+      events: events.slice(0, 20).map((event) => ({
+        subject: event.subject,
+        detail: event.detail,
+        at: event.at,
+        ...(event.tone ? { tone: event.tone } : {}),
+      })),
     }
     // 各渠道并发、互不等待：一个慢或失败的不拖别的。
     for (const destination of targets) {
-      const run = send(destination, text, data)
+      const run = send(destination, text, data as unknown as Record<string, unknown>)
         .catch((error: unknown): SendResult => ({
           ok: false,
           attempts: 0,
@@ -210,7 +307,7 @@ export function createRouter(options: RouterOptions): Router {
     deliver(group.events, false, group.route)
     const at = options.now()
     for (const event of group.events)
-      if (event.key) watching.set(event.key, { event, notifiedAt: at, escalated: false })
+      if (event.key && !ONCE.has(event.code)) watching.set(event.key, { event, notifiedAt: at, escalated: false })
   }
 
   const record = (delivery: Delivery) => {
@@ -219,6 +316,7 @@ export function createRouter(options: RouterOptions): Router {
   }
 
   return {
+    silenced: (event) => silenced(event),
     push(message) {
       const all = options.destinations()
       const quiet = message.ignoreSilence ? undefined : silenced(message)

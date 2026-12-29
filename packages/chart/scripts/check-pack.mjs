@@ -23,7 +23,7 @@ try {
   const tarball = join(out, tarName)
   // 在 out 里用相对文件名读：Windows 上 PATH 里先找到的常是 Git 自带的 GNU tar，它把绝对路径里的「D:」当成远程主机（#1896）。
   const files = execFileSync('tar', ['-tzf', tarName], { cwd: out, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
-    .split('\n')
+    .split(/\r?\n/) // Windows 自带的 tar 用 CRLF 换行
     .filter(Boolean)
     .map((file) => file.replace(/^package\//, ''))
 

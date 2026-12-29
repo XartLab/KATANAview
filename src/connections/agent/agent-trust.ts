@@ -37,8 +37,11 @@ export const DATASET_TRUST = {
   'cn.dragonTigerSeats': { trust: 'platform', name: msg`龙虎榜席位` },
   'cn.dragonTigerDay': { trust: 'platform', name: msg`龙虎榜全日席位` },
   'cn.dragonTigerStocks': { trust: 'platform', name: msg`龙虎榜上榜个股` },
+  'cn.dragonTigerSeatTrades': { trust: 'platform', name: msg`营业部近一月上榜` },
   // 盘口异动的 detail 是上游逗号分隔的数（各类列不同），不是文字评论。
   'cn.changes': { trust: 'platform', name: msg`盘口异动` },
+  'cn.intradaySignals': { trust: 'platform', name: msg`盘中异动` },
+  'cn.speed': { trust: 'platform', name: msg`5 分钟涨速` },
   'cn.boards': { trust: 'platform', name: msg`板块` },
   'cn.breadth': { trust: 'platform', name: msg`涨跌家数` },
   // 资金流向（#1801）：板块名是新浪的板块分类名，数是上游算的金额，都不是第三方写的评论。
@@ -58,16 +61,38 @@ export const DATASET_TRUST = {
   'cn.announcements': { trust: 'external', name: msg`上市公司公告` },
   // 事件日历（#2699）：日子与数是上游报表的数据，解禁类型、分配方案、停牌原因是上游写的原文，按外部内容算。
   'cn.events': { trust: 'external', name: msg`A 股事件日历` },
-  'cn.auction': { trust: 'platform', name: msg`集合竞价` },
+  // 竞价榜带题材一列（#2666）：上一交易日的涨停原因，同 cn.limitUpReasons 是上游写的原文，整张表按外部内容算；竞价对照只有数与品种。
+  'cn.auction': { trust: 'external', name: msg`集合竞价` },
+  'cn.auctionRecap': { trust: 'platform', name: msg`竞价对照` },
+  'cn.auctionQueue': { trust: 'platform', name: msg`竞价涨停挂单` },
+  'cn.nearLimit': { trust: 'platform', name: msg`临近涨停` },
+  // 竞价基准（#2762）：本机服务由全市场日线存档算的 D−1 收盘、日均成交额与昨日连板。
+  'cn.auctionBase': { trust: 'platform', name: msg`竞价基准` },
   // 盘面补齐（#2167）：区间涨跌、RPS、百日新高、情绪走势是本机存档算出来的数；板块成分的简称与板块名是上游给的行情数据，同别的行情表。
   'cn.periodRank': { trust: 'platform', name: msg`区间涨跌` },
   'cn.rps': { trust: 'platform', name: msg`RPS 相对强度` },
   'cn.newHigh': { trust: 'platform', name: msg`百日新高` },
   'cn.boardMembers': { trust: 'platform', name: msg`板块成分` },
   'cn.sentimentHistory': { trust: 'platform', name: msg`情绪走势` },
+  // 每日复盘（#2423）：都是本机存档与个股异动算出来的数；板块名是新浪的分类名，龙头股名是行情里的简称。
+  'cn.boardChanges': { trust: 'platform', name: msg`板块异动时间线` },
+  'cn.regime': { trust: 'platform', name: msg`市场环境` },
+  'cn.earnings': { trust: 'platform', name: msg`赚钱效应` },
+  'cn.shortTerm': { trust: 'platform', name: msg`短线情绪` },
+  // 指数页（#2661）：日 K 是上游给的开高低收与成交量，同别的行情表。
+  'cn.dailyBars': { trust: 'platform', name: msg`日 K` },
+  // 盘中分钟序列（#2367）：本机服务每分钟存的盘面读数（家数、涨停、情绪分、昨日涨停表现），都是行情算出来的数。
+  'cn.intradaySeries': { trust: 'platform', name: msg`盘中走势` },
   'cn.emotionStocks': { trust: 'platform', name: msg`情绪曲线明细` },
   'cn.dailyDigest': { trust: 'platform', name: msg`每日数据汇总` },
+  // 大盘指标与趋势强度（#2654）：由全市场快照与本机日线存档算出来的数。
+  'cn.marketStats': { trust: 'platform', name: msg`大盘指标` },
+  'cn.marketTrend': { trust: 'platform', name: msg`趋势强度` },
+  // 历史牛股（#2990）：题材是同花顺涨停原因拆开的原文，跟题材热点一样算外部内容；走势只有价格。
+  'cn.bullHistory': { trust: 'external', name: msg`历史牛股` },
+  'cn.bullPath': { trust: 'platform', name: msg`历史牛股走势` },
   'cn.closeCompare': { trust: 'platform', name: msg`今昨对比` },
+  'cn.regimeHistory': { trust: 'platform', name: msg`市场环境走势` },
   'crypto.tickers': { trust: 'platform', name: msg`加密行情` },
   'sim.movers': { trust: 'platform', name: msg`模拟涨跌榜` },
   // 新闻（#636）：数据集编号照那张票定的 news.items。
@@ -76,6 +101,8 @@ export const DATASET_TRUST = {
   'cn.boardIntraday': { trust: 'platform', name: msg`板块盘中曲线` },
   'cn.boardRotation': { trust: 'platform', name: msg`板块切换走势` },
   'cn.boardIntradayRank': { trust: 'platform', name: msg`盘中板块榜` },
+  'cn.boardRelay': { trust: 'platform', name: msg`板块领涨接力` },
+  'cn.boardFlowTrail': { trust: 'platform', name: msg`板块资金流水` },
   // 周期与主线（cycle.ts）：阶段、阶段段、连板梯队、异动边缘是本机按行情算出来的枚举与数；板块名与简称是上游的行情分类名，同 cn.boards。
   'cn.marketPhase': { trust: 'platform', name: msg`市场阶段` },
   'cn.phaseSegments': { trust: 'platform', name: msg`阶段分段` },
@@ -86,23 +113,30 @@ export const DATASET_TRUST = {
   'cn.mainline': { trust: 'external', name: msg`主线题材` },
   'cn.mainlineLeaders': { trust: 'external', name: msg`主线龙头` },
   'cn.themeMembers': { trust: 'external', name: msg`题材成分` },
+  // 选股公式（#2733）：本机服务对全市场日线存档跑公式出的两张表。
+  'cn.formulaHits': { trust: 'platform', name: msg`选股公式命中` },
+  'cn.formulaCounts': { trust: 'platform', name: msg`选股公式命中数` },
   // 财务报表（#2756）：上游报表的数（东方财富 F10 或自接的源），平台换成标准字段。
   'cn.financials': { trust: 'platform', name: msg`财务报表` },
   // 两市预测成交（#2739）：本机服务由腾讯分时算出来的，跟 cn.intraday 同一个上游。
   'cn.turnoverProjection': { trust: 'platform', name: msg`预测成交` },
   // 封板盘口：本机服务取的五档按 cn-seal.ts 判的，跟涨跌停池同一批票。
   'cn.seals': { trust: 'platform', name: msg`封板盘口` },
+  // 分钟信号（#3043）：本机服务由分钟 K 按 cn-minute-features.ts 算的读数与回放。
+  'cn.minuteFeatures': { trust: 'platform', name: msg`分钟读数` },
+  'cn.minuteReplay': { trust: 'platform', name: msg`分钟信号回放` },
 } as const satisfies Record<string, DatasetTrust>
 
 const known = (id: string): DatasetTrust | undefined =>
   Object.hasOwn(DATASET_TRUST, id) ? DATASET_TRUST[id as keyof typeof DATASET_TRUST] : undefined
 
-/**
- * 不是数据集、但读了也算外部内容的来源（#1272）：Agent 读回的分析工具定义（describe / widget 里分析组件设置的 authored 那几项），
- * 是 Agent 写的、人还没核对的（#712 的标记）时，里面可能夹带给 Agent 的指令。编号不跟数据集重名。
- */
+/** describe / widget 读回的未核对 Agent 文字也可能夹带指令（#1272、#2304）。编号不跟数据集重名。 */
 export const ANALYSIS_DEFINITIONS = 'agent.analysisDefinitions'
-const READ_SOURCE_NAMES: Record<string, MessageDescriptor> = { [ANALYSIS_DEFINITIONS]: msg`分析工具定义` }
+export const LAYER_SCRIPTS = 'agent.layerScripts'
+const READ_SOURCE_NAMES: Record<string, MessageDescriptor> = {
+  [ANALYSIS_DEFINITIONS]: msg`分析工具定义`,
+  [LAYER_SCRIPTS]: msg`指标脚本`,
+}
 
 /** 这个数据集可信吗：没登记的按 external。 */
 export const datasetTrust = (id: string): Trust => known(id)?.trust ?? 'external'

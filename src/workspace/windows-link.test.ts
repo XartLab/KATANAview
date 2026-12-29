@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { LinkMessage } from '../panels/kit/link-bus'
+import { emptyWorkspaceState, serializeWorkspaceState, WORKSPACE_STORAGE_KEY } from './model'
 import { createWindowsEnv, type TestWindow } from './windows-test-env'
 
 // 联动组跨窗口（决策记录 0028）：窗口 1 看一个工作区，窗口 2 看另一个；两边各有一张联动组 A 的图。
@@ -154,12 +155,15 @@ describe('联动组的板块与交易日', () => {
 
   async function boards() {
     const env = createWindowsEnv()
+    // 联动测试在同一格里加三张分析页，交易首屏的 p1 已有六张，再加三张会超过八张上限。
+    env.data.set(WORKSPACE_STORAGE_KEY, serializeWorkspaceState(emptyWorkspaceState()))
     const w1 = env.openWindow()
     const first = w1.controller.store.state.workspace.activeWorkspaceId
     await w1.controller.claimWorkspace(first)
     const board = (pane: string, group: 'A' | 'B' | null) => {
       const id = w1.controller.addWidget(first, pane, 'analysis')!
-      w1.controller.panelAction(id, { type: 'group', group })
+      expect(id).not.toBeNull()
+      expect(w1.controller.panelAction(id, { type: 'group', group })).toEqual({ ok: true })
       return id
     }
     return { env, w1, first, board }
@@ -199,6 +203,44 @@ describe('联动组的板块与交易日', () => {
     expect(settingOf(w1, b, 'sector')).toBeUndefined()
     w1.controller.panelAction(a, { type: 'set', key: 'tradeDate', value: '2026-09-30' })
     expect(settingOf(w1, b, 'tradeDate')).toBe('2026-09-30')
+  })
+
+  it('交易日跨类型同步（#2423 整页换日）：工具条换日两张图跟着换，图上点的日子分析组件也跟；板块仍只在同类间', async () => {
+    const { w1, board } = await boards()
+    const tool = board('p1', 'A')
+    const first = w1.controller.store.state.workspace.activeWorkspaceId
+    const chart = (timeframe: string) => {
+      const id = w1.controller.addWidget(first, 'p1', 'chart')!
+      expect(w1.controller.panelAction(id, { type: 'group', group: 'A' })).toEqual({ ok: true })
+      expect(w1.controller.panelAction(id, { type: 'set', key: 'timeframe', value: timeframe })).toEqual({ ok: true })
+      return id
+    }
+    const intraday = chart('M1')
+    const daily = chart('D')
+    expect(w1.controller.panelAction(daily, { type: 'set', key: 'tradeDate', value: '2026-09-29' })).toEqual({
+      ok: true,
+    })
+    expect(settingOf(w1, tool, 'tradeDate')).toBe('2026-09-29')
+    w1.controller.panelAction(tool, { type: 'set', key: 'tradeDate', value: '2026-09-30' })
+    expect(settingOf(w1, intraday, 'tradeDate')).toBe('2026-09-30')
+    expect(settingOf(w1, daily, 'tradeDate')).toBe('2026-09-30')
+    w1.controller.panelAction(tool, { type: 'set', key: 'sector', value: '机器人' })
+    expect(settingOf(w1, daily, 'sector')).toBeUndefined()
+  })
+
+  it('交易日跨窗口也跨类型：这边工具条换日，另一边同组的图表跟', async () => {
+    const { env, w1, board } = await boards()
+    const tool = board('p1', 'A')
+    w1.controller.createWorkspace('ws-2')
+    await env.flush()
+    const w2 = env.openWindow()
+    await w2.controller.claimWorkspace('ws-2')
+    const chart = w2.controller.addWidget('ws-2', 'p1', 'chart')!
+    w2.controller.panelAction(chart, { type: 'group', group: 'A' })
+    await env.flush()
+    w1.controller.panelAction(tool, { type: 'set', key: 'tradeDate', value: '2026-09-30' })
+    await env.flush()
+    expect(settingOf(w2, chart, 'tradeDate')).toBe('2026-09-30')
   })
 
   it('跨窗口：经桥消息，另一边同组的分析组件也跟', async () => {

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it, vi } from 'vite-plus/test'
-import { newConnection } from './connection'
+import { newConnection, newPublicConnection } from './connection'
 import { createConnectionVault, deleteConnection, saveConnection } from './connection-vault'
 
 const endpoint = { url: 'http://127.0.0.1:1', token: 'tok' }
@@ -10,6 +10,36 @@ const okx = newConnection({ id: 'c1', provider: 'okx', env: 'demo' })
 const reply = (status: number, body: unknown) => Promise.resolve(new Response(JSON.stringify(body), { status }))
 
 describe('连接的保险箱调用', () => {
+  it('BIT 测试和保存提交相同的 API 模式与公开字段；UTA 不得带入残留的 Access Token', async () => {
+    const fetchImpl = vi.fn((_url: string, _init?: RequestInit) => reply(200, { ok: true, warnings: [] }))
+    const vault = createConnectionVault(endpoint, fetchImpl as unknown as typeof fetch)
+    for (const bitApi of ['securities', 'uta']) {
+      fetchImpl.mockClear()
+      const fields = { bitApi, symbols: 'AAPL.US,MSFT.US' }
+      const bit = newConnection({ id: 'bit1', provider: 'bit', fields })
+      expect(bit.env).toBe('live')
+      expect(bit.autoConnect).toBe(false)
+      await vault.validate(bit, secrets)
+      const result = await saveConnection(vault, bit, secrets, () => {})
+      expect(result.ok).toBe(true)
+      expect(JSON.stringify(result)).not.toContain('SECRET-456')
+      expect(fetchImpl.mock.calls.map(([url]) => url)).toEqual([
+        endpoint.url + '/connections/validate',
+        endpoint.url + '/connections/bit1',
+      ])
+      for (const [, init] of fetchImpl.mock.calls) {
+        expect(JSON.parse(init?.body as string)).toEqual({
+          provider: 'bit',
+          env: 'live',
+          ...fields,
+          apiKey: secrets.apiKey,
+          apiSecret: secrets.apiSecret,
+          passphrase: bitApi === 'uta' ? '' : secrets.passphrase,
+        })
+      }
+    }
+  })
+
   it('保存：PUT /connections/<id>，请求体带提供方、环境和三段密钥，Authorization 是服务的 token', async () => {
     const fetchImpl = vi.fn((_url: string, _init?: RequestInit) =>
       reply(200, { connection: {}, warnings: ['key 有交易权限'] }),
@@ -66,6 +96,15 @@ describe('连接的保险箱调用', () => {
       reply(409, { message: '保险箱用不了' })) as unknown as typeof fetch)
     await saveConnection(bad, okx, secrets, (v) => seen.push(v))
     expect(seen).toEqual([true, false, true, false])
+  })
+
+  it('公开行情那一条收到密钥：存不下就不报成功', async () => {
+    const fetchImpl = vi.fn()
+    const vault = createConnectionVault(endpoint, fetchImpl as unknown as typeof fetch)
+    const open = newPublicConnection('okx')!
+    expect(await saveConnection(vault, open, secrets)).toMatchObject({ ok: false, error: 'invalid' })
+    expect(await saveConnection(vault, open, {})).toMatchObject({ ok: true })
+    expect(fetchImpl).not.toHaveBeenCalled()
   })
 
   it('免 key 的连接不碰服务', async () => {

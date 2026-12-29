@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: Strategy reports omit risk ratios for flat or inactive strategies, show entry and exit together when possible, and make trade quantities and equity changes easier to read.
+time: 2026-12-27T23:39:51.5892369+08:00

@@ -1,20 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 真实数据的情绪周期、主线、梯队、轮动、成分、异动边缘（#2969）。金样例由 tick-stock-panel 自己的函数算出
+// 真实数据的情绪周期、主线、梯队（#2969）。金样例由 tick-stock-panel 自己的函数算出
 // （packages/data-engine/scripts/cycle_golden.py）：十七只票 × 45 天，含 ST、停牌、新股、一字板、炸板、跌停、除权日。
 import { existsSync, readFileSync } from 'node:fs'
 import { nativeModulePath } from '@katanaview/data-engine'
-import { CN_CYCLE_DATASETS } from '@katanaview/market/wire/cn/cycle'
+import { CN_DAILY_CYCLE } from '@katanaview/market/wire/cn/cycle'
 import type { DatasetRow } from '@katanaview/market/wire/dataset'
 import { WireError } from '@katanaview/market/wire/protocol'
 import { describe, expect, it } from 'vite-plus/test'
 import { createCycleTables } from './cycle-tables.ts'
 import { buildMatrix, type Matrix } from './day-bars-calc.ts'
 import type { DayFile } from './day-bars.ts'
-import { ashareInfo } from './index.ts'
 import type { Membership } from './theme-membership.ts'
 
 const built = existsSync(nativeModulePath())
-type Window = { value: number; closeness: number }
 type Vectors = {
   dates: string[]
   files: DayFile[]
@@ -34,10 +32,6 @@ type Vectors = {
       leader_symbol: string
       score: number
     }[]
-    edge: {
-      rows: { symbol: string; windows: Record<'3d' | '10d' | '30d', Window>; max_closeness: number; status: string }[]
-    }
-    rotation: { dates: string[]; columns: Record<string, [string, number][]>; signals: Record<string, string[]> }
   }
 }
 const vectors = JSON.parse(
@@ -81,11 +75,6 @@ const reasonOf = async (query: Promise<unknown>) => {
   expect(error).toBeInstanceOf(WireError)
   return (error as WireError).reason
 }
-
-it('A 股公开数据登记了这八张表', () => {
-  const ids = ashareInfo().datasets!.map((spec) => spec.id)
-  for (const { id } of CN_CYCLE_DATASETS) expect(ids).toContain(id)
-})
 
 describe.skipIf(!built)('对 tick-stock-panel 的金样例', () => {
   it('情绪周期：逐日的驱动量与阶段一样（停牌不断连板、除权日按参考价判涨停、新股头五天不算）', async () => {
@@ -154,47 +143,6 @@ describe.skipIf(!built)('对 tick-stock-panel 的金样例', () => {
       expect(mine.sort(byName), date).toEqual(theirs.sort(byName))
     }
   })
-
-  it('异动边缘：上榜的票、三个窗口的偏离值与接近度一样', async () => {
-    const rows = await rowsOf('cn.abnormalEdge')
-    expect(rows.map((row) => [row.symbol, row.status, row.maxCloseness])).toEqual(
-      tsp.edge.rows.map((row) => [ref(row.symbol), row.status, row.max_closeness]),
-    )
-    for (const [at, row] of rows.entries()) {
-      const windows = tsp.edge.rows[at]!.windows
-      expect([row.deviate3, row.deviate10, row.deviate30], String(row.symbol)).toEqual([
-        windows['3d'].value,
-        windows['10d'].value,
-        windows['30d'].value,
-      ])
-      expect([row.closeness3, row.closeness10, row.closeness30]).toEqual([
-        windows['3d'].closeness,
-        windows['10d'].closeness,
-        windows['30d'].closeness,
-      ])
-    }
-  })
-
-  it('板块轮动：每天的平均涨幅、名次与信号一样', async () => {
-    const rows = await rowsOf('cn.boardRankRotation', { days: 12 })
-    const days = [...tsp.rotation.dates].reverse()
-    const { columns } = tsp.rotation
-    for (const row of rows) {
-      const cells = days.map((day) => {
-        const at = columns[day]!.findIndex(([name]) => name === row.member)
-        return [at + 1, columns[day]![at]![1]] as const
-      })
-      expect(JSON.parse(String(row.ranks)), String(row.member)).toEqual(cells.map(([rank]) => rank))
-      // 每只票的涨跌幅先取到万分之一再平均，跟不取整的差不到半个万分点。
-      for (const [at, pct] of (JSON.parse(String(row.pcts)) as number[]).entries())
-        expect(Math.abs(pct - cells[at]![1])).toBeLessThan(0.0001)
-    }
-    const SIGNAL = { persistent_leaders: 'persistent', institutional: 'institutional' } as const
-    for (const [theirs, mine] of Object.entries(SIGNAL))
-      expect(
-        new Set(rows.filter((row) => String(row.signals).split(',').includes(mine)).map((row) => row.member)),
-      ).toEqual(new Set(tsp.rotation.signals[theirs]!))
-  })
 })
 
 describe.skipIf(!built)('真实存档上的几处定法', () => {
@@ -223,20 +171,6 @@ describe.skipIf(!built)('真实存档上的几处定法', () => {
     expect(await query(() => 'ST沪主')).toMatchObject([{ status: 'limit_up', boards: 1, name: 'ST沪主' }])
     expect(await query((date) => (date > day ? 'ST沪主' : '沪主'))).toEqual([])
   })
-
-  it('题材成分：停牌的涨跌幅与成交额是空的、排最后；没有这个板块写原因', async () => {
-    const halted = dates[26]!
-    const rows = await rowsOf('cn.themeMembers', { board: '机器人', date: halted })
-    expect(rows.at(-1)).toMatchObject({ symbol: '000001.XSHE', change: null, amount: null, boards: 0 })
-    expect(rows.slice(0, -1).every((row) => typeof row.change === 'number')).toBe(true)
-    expect((await rowsOf('cn.themeMembers', { board: '自动化设备' })).map((row) => row.symbol)).toEqual(['600001.XSHG'])
-    expect(await rowsOf('cn.themeMembers')).toEqual([])
-    expect(await reasonOf(rowsOf('cn.themeMembers', { board: '不存在' }))).toEqual({
-      code: 'source_unsupported',
-      text: '东方财富的概念与行业里没有「不存在」',
-    })
-  })
-
   it('同一份存档同一组参数只算一次；存档换了重算', async () => {
     const matrix = archive()
     let current = matrix
@@ -249,27 +183,18 @@ describe.skipIf(!built)('真实存档上的几处定法', () => {
   })
 })
 
-describe.skipIf(!built)('没有数、数不全时写原因', () => {
-  const DATASETS = CN_CYCLE_DATASETS.map(({ id }) => id)
+const DATASETS = CN_DAILY_CYCLE.map(({ id }) => id)
 
-  it.each(DATASETS)('%s：日线存档还空着，原样给 not_ready', async (dataset) => {
-    const empty = async () => {
-      throw new WireError('source_error', '还空着', { code: 'not_ready', text: '还空着' })
-    }
-    expect(await reasonOf(tables(empty).query(dataset, {}))).toEqual({ code: 'not_ready', text: '还空着' })
-  })
-
-  it.each(DATASETS)('%s：连着的日线不到 21 天，写要等回补', async (dataset) => {
-    const reason = await reasonOf(tables(buildMatrix(dates, files.slice(-20))).query(dataset, {}))
-    expect(reason).toMatchObject({ code: 'not_ready' })
-    expect(reason?.text).toContain('不够 21 天')
-  })
-
-  it('中间缺一天：只往回看到缺的那天，前面的不接', async () => {
-    const holed = files.filter((file) => file.date !== dates[10])
-    const table = await tables(buildMatrix(dates, holed)).query('cn.marketPhase', { days: 60 })
-    expect(table.rows).toHaveLength(dates.length - 11 - 20)
-    expect(table.source.incomplete).toBe('日线存档只够出 14 个交易日，后台还在回补')
+describe('没有日线时写原因', () => {
+  it('主线区分成分还在取和取失败', async () => {
+    const without = tables(archive(), null)
+    for (const dataset of ['cn.mainline', 'cn.mainlineLeaders'])
+      expect(await reasonOf(without.query(dataset, {})), dataset).toEqual({
+        code: 'not_ready',
+        text: '板块成分还在取（23 页，约两分钟）',
+      })
+    const failed = await reasonOf(tables(archive(), null, '超时').query('cn.mainline', {}))
+    expect(failed?.text).toBe('板块成分没取全，后台会再取（超时）')
   })
 
   it('要的那天：休市、还没出、没存到、太早，各写各的', async () => {
@@ -294,20 +219,52 @@ describe.skipIf(!built)('没有数、数不全时写原因', () => {
     })
   })
 
-  it('成分还没有：主线、轮动、成分给原因，阶段段照出、主导主线空着；取失败写失败的原因', async () => {
+  it.each(DATASETS)('%s：日线存档还空着，原样给 not_ready', async (dataset) => {
+    const empty = async () => {
+      throw new WireError('source_error', '还空着', { code: 'not_ready', text: '还空着' })
+    }
+    expect(await reasonOf(tables(empty).query(dataset, {}))).toEqual({ code: 'not_ready', text: '还空着' })
+  })
+})
+
+describe.skipIf(!built)('日线或成分不全时写原因', () => {
+  it.each(DATASETS)('%s：连着的日线不到 21 天，写要等回补', async (dataset) => {
+    const reason = await reasonOf(tables(buildMatrix(dates, files.slice(-20))).query(dataset, {}))
+    expect(reason).toMatchObject({ code: 'not_ready' })
+    expect(reason?.text).toContain('不够 21 天')
+  })
+
+  it('存档窗口已经补齐，回看开头的日期不再提示等待回补', async () => {
+    const query = tables(archive())
+    const reason = await reasonOf(query.query('cn.limitLadder', { date: dates[19] }))
+    expect(reason?.text).toContain('不够 21 天')
+    expect(reason?.text).not.toContain('回补')
+    const phase = await query.query('cn.marketPhase', { date: dates[20], days: 60 })
+    expect(phase.rows).toHaveLength(1)
+    expect(phase.source.incomplete).toContain('1 个交易日')
+    expect(phase.source.incomplete).not.toContain('回补')
+  })
+
+  it('中间缺一天：只往回看到缺的那天，前面的不接', async () => {
+    const holed = files.filter((file) => file.date !== dates[10])
+    const table = await tables(buildMatrix(dates, holed)).query('cn.marketPhase', { days: 60 })
+    expect(table.rows).toHaveLength(dates.length - 11 - 20)
+    expect(table.source.incomplete).toBe('日线存档只够出 14 个交易日，后台还在回补')
+  })
+
+  it('成分还没有时照出阶段，主导主线空着', async () => {
     const without = tables(archive(), null)
-    for (const dataset of ['cn.mainline', 'cn.mainlineLeaders', 'cn.boardRankRotation', 'cn.themeMembers'])
-      expect(await reasonOf(without.query(dataset, {})), dataset).toEqual({
-        code: 'not_ready',
-        text: '板块成分还在取（23 页，约两分钟）',
-      })
     const segments = await without.query('cn.phaseSegments', { days: 20 })
     expect(segments.rows.length).toBeGreaterThan(0)
     for (const row of segments.rows as DatasetRow[])
       expect([row.mainlines, row.symbol, row.name]).toEqual([null, null, null])
     expect(segments.source.incomplete).toContain('主导主线先空着')
-    const failed = await reasonOf(tables(archive(), null, '超时').query('cn.mainline', {}))
-    expect(failed?.text).toBe('板块成分没取全，后台会再取（超时）')
+  })
+
+  it('成分刷新失败时，当天主线仍标出沿用的快照日期', async () => {
+    const older = { ...membership, fetchedAt: Date.parse(`${dates.at(-2)}T18:00:00+08:00`) }
+    const table = await tables(archive(), older, '超时').query('cn.mainline', {})
+    expect(table.source.incomplete).toContain('8 月 14 日')
   })
 
   it('成分是快照：看往日、看一段时写快照的日子，看快照当天的不写', async () => {
@@ -315,18 +272,6 @@ describe.skipIf(!built)('没有数、数不全时写原因', () => {
       (await tables(archive()).query(dataset, params)).source.incomplete
     expect(await note('cn.mainline')).toBeUndefined()
     expect(await note('cn.mainline', { date: dates.at(-2) })).toBe('成分是 8 月 17 日的快照，往日归属可能漂移')
-    expect(await note('cn.boardRankRotation')).toBe('成分是 8 月 17 日的快照，往日归属可能漂移')
-  })
-
-  it('缺一只基准指数：那块板的票没有偏离值、不列，表里写缺哪只，别的板照算', async () => {
-    const lacking = files.map((file) => ({
-      ...file,
-      indices: file.indices!.filter(([symbol]) => symbol !== '899050.BJSE'),
-    }))
-    const table = await tables(buildMatrix(dates, lacking)).query('cn.abnormalEdge', {})
-    expect(table.rows.some((row) => row.board === 'bse')).toBe(false)
-    expect(table.rows).toHaveLength(tsp.edge.rows.length - 1)
-    expect(table.source.incomplete).toContain('北证 50（北交所）')
-    expect((await tables(archive()).query('cn.abnormalEdge', {})).source.incomplete).toBeUndefined()
+    expect(await note('cn.mainlineLeaders')).toBe('成分是 8 月 17 日的快照，往日归属可能漂移')
   })
 })

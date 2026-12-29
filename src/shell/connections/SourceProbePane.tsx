@@ -16,7 +16,7 @@ import { elapsedOf, ProbeMatrix } from './ProbeMatrix'
 // 照 TSP 设置页的「重新检测」按钮（shy3130/tick-stock-panel，MIT，ef7a9c9c 的 frontend/src/pages/settings/Keys.tsx：保存并检测、检测中提示），
 // 不照它的地方：TSP 检测完只刷新能力表，不留记录；这里每项留结果与耗时，日志可翻到最近 200 条。
 
-/** 日志先画几条：一次检测最多 7 行，20 条约是最近三次；更多的点开（写出另有几条，不悄悄截断）。 */
+/** 日志先画几条：一次检测最多 8 行，20 条约是最近两三次；更多的点开（写出另有几条，不悄悄截断）。 */
 const LOG_PREVIEW = 20
 
 export function SourceProbePane({

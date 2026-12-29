@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { swingPoints, visibleExtremes } from '../model/maxima'
 import { wickWidth } from '../render/candle-geometry'
-import { withAlpha } from '../render/canvas'
+import { backgroundUnder, paintLabelBox, themeInk } from '../render/canvas'
 import type { ChartPrimitive, PrimitiveScope } from './primitive'
 
 // 内置可画层：极值标注（可见范围的最高最低，或波段高低点）。
@@ -118,6 +118,8 @@ function maximaLabel(scope: PrimitiveScope, index: number, y: number, text: stri
     }
   }
   const { left, top, centerY } = placed
+  const labels = (scope.labels ??= [])
+  labels.push({ left: left / dpr, right: (left + width) / dpr, top: top / dpr, bottom: (top + height) / dpr })
   // 点落在图例底下时，引线从图例的边上才开始画：不从图例的字上穿过去（点本身只有 4px，留着）。
   ctx.save()
   if (legend) {
@@ -131,21 +133,19 @@ function maximaLabel(scope: PrimitiveScope, index: number, y: number, text: stri
     )
     ctx.clip('evenodd')
   }
-  ctx.strokeStyle = colors.crosshairLabelText
+  // 引线和点画在图上，按图底选色。
+  const mark = themeInk(colors, backgroundUnder(ctx, colors, x, level))
+  ctx.strokeStyle = mark
   ctx.lineWidth = line
   ctx.beginPath()
   ctx.moveTo(x, level)
   ctx.lineTo(end, centerY)
   ctx.stroke()
   ctx.restore()
-  ctx.fillStyle = colors.crosshairLabelText
+  ctx.fillStyle = mark
   ctx.beginPath()
   ctx.arc(x, level, MAXIMA.dot * dpr, 0, Math.PI * 2)
   ctx.fill()
-  ctx.fillStyle = withAlpha(colors.crosshairLabel, MAXIMA.backdrop)
-  ctx.beginPath()
-  ctx.roundRect(left, top, width, height, MAXIMA.radius * dpr)
-  ctx.fill()
-  ctx.fillStyle = colors.crosshairLabelText
+  ctx.fillStyle = paintLabelBox(ctx, colors, left, top, width, height, MAXIMA.radius * dpr, MAXIMA.backdrop)
   ctx.fillText(text, left + width / 2, top + height / 2 + dpr)
 }

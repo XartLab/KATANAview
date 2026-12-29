@@ -26,6 +26,8 @@
 // 没给、或哪个维度缺数，就不给总分（emotionScore 为空），不拿中性 50 充数。
 
 import type { DatasetCell, DatasetRow } from './wire/dataset'
+import { isLabelBoard } from './cn-label-boards'
+import { nextWindow, type LimitWindow } from './cn-limit-window'
 import { emotionScore, TSP_EMOTION_CONFIG, type EmotionConfig, type Metrics } from './emotion-score'
 
 export type CnPools = {
@@ -73,11 +75,21 @@ const HIGH_VOLUME_RATIO = 1.5
 /** 主线取概念、行业各自涨幅最高的几个（TSP：concept_rank / industry_rank 的 leading[:3]）。 */
 const MAINLINE_TOP = 3
 /**
- * 东方财富的概念板块里有几个按「昨天涨停过」圈出来的板块（昨日涨停、昨日连板、昨日触板及其「含一字」版）：成分每天换，不是题材，
- * 天然排在涨幅榜前面。TSP 的概念来自同花顺，没有这几个；这里按名字开头的「昨日」剔掉，免得主线维度每天被它们占住。
+ * 强势、弱势家数（#2423，TSP D04「强弱势家数」）：全市场里涨幅不低于 +3%、跌幅不低于 −3% 的只数，同 cnMarketMetrics 里算 strong_diff_pct 用的那条线
+ * （TSP：change_pct >= 0.03 / <= -0.03）。没有快照是 null。停牌（没有成交量、涨跌幅 0）的票不算，同 cnMarketMetrics。
  */
-const NOT_A_THEME = /^\u6628\u65e5/
-
+export function strongCounts(snapshot: readonly DatasetRow[]): {
+  strongUp: number
+  strongDown: number
+} | null {
+  const rows = snapshot.filter((row) => (numberOf(row.volume) ?? 0) > 0 || (numberOf(row.changePercent) ?? 0) !== 0)
+  if (rows.length === 0) return null
+  const changes = rows.map((row) => numberOf(row.changePercent)).filter((value) => value !== null)
+  return {
+    strongUp: changes.filter((value) => value >= STRONG_MOVE).length,
+    strongDown: changes.filter((value) => value <= -STRONG_MOVE).length,
+  }
+}
 const mean = (values: readonly number[]) => values.reduce((sum, value) => sum + value, 0) / values.length
 
 /**
@@ -117,8 +129,8 @@ export function cnMarketMetrics(market: CnMarket): Metrics {
       boards
         .flatMap((row) => {
           const change = numberOf(row.changePercent)
-          if (change === null || NOT_A_THEME.test(typeof row.name === 'string' ? row.name : '')) return []
-          return [{ change, members: (numberOf(row.rising) ?? 0) + (numberOf(row.falling) ?? 0) }]
+          if (change === null || (typeof row.name === 'string' && isLabelBoard(row.name))) return []
+          return [{ change, members: numberOf(row.members) ?? 0 }]
         })
         .sort((a, b) => b.change - a.change)
         .slice(0, MAINLINE_TOP),
@@ -135,6 +147,14 @@ export function cnMarketMetrics(market: CnMarket): Metrics {
   if (indexChanges.length > 0) metrics.avg_index_pct = mean(indexChanges)
   return metrics
 }
+
+/** 没有情绪总分时，来源里（source.incomplete）写的是哪一种；界面按它写「取数中」还是「往日没有」。 */
+export const MOOD_LACK = {
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 服务写进来源里的原因，界面只拿它认是哪一种
+  loading: '全市场行情还在取',
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
+  past: '上游只有最近一个交易日的',
+} as const
 
 export type SentimentOptions = {
   config?: EmotionConfig
@@ -162,6 +182,7 @@ export function cnSentimentRow(date: string, pools: CnPools, options: SentimentO
     ...(sealRate === null ? {} : { seal_rate: sealRate }),
   }
   const overall = emotionScore(metrics, config)
+  const strong = options.market ? strongCounts(options.market.snapshot) : null
   const complete = overall.missing.length === 0
   /** 一个维度的分；缺数（或口径里没有这个维度）是 null。 */
   const scoreOfDimension = (key: string) => {
@@ -190,6 +211,8 @@ export function cnSentimentRow(date: string, pools: CnPools, options: SentimentO
     mainlineScore: scoreOfDimension('mainline'),
     emotionScore: complete ? overall.score : null,
     emotionLabel: complete ? overall.level : null,
+    strongUp: strong?.strongUp ?? null,
+    strongDown: strong?.strongDown ?? null,
   }
 }
 
@@ -217,6 +240,18 @@ export function parseSpark(value: unknown): number[] {
     return []
   }
 }
+
+/** 池子行里的「N 天 M 板」（statDays / statCount，东方财富涨停池的 zttj）；缺一个或不是正数是 null。 */
+function windowOf(row: DatasetRow): LimitWindow | null {
+  const days = numberOf(row.statDays)
+  const boards = numberOf(row.statCount)
+  return days !== null && boards !== null && days >= 1 && boards >= 1 ? { days, boards } : null
+}
+
+const windowCells = (window: LimitWindow | null) => ({
+  statDays: window?.days ?? null,
+  statCount: window?.boards ?? null,
+})
 
 export function cnLadderRows(pools: CnPools, extras: LadderExtras = {}): DatasetRow[] {
   const extra = (symbol: unknown) => {
@@ -272,6 +307,7 @@ export function cnLadderRows(pools: CnPools, extras: LadderExtras = {}): Dataset
         ...traded(row),
         ...summary,
         ...extra(row.symbol),
+        ...windowCells(windowOf(row)),
       })
     for (const row of missed)
       rows.push({
@@ -288,6 +324,9 @@ export function cnLadderRows(pools: CnPools, extras: LadderExtras = {}): Dataset
         ...traded(row),
         ...summary,
         ...extra(row.symbol),
+        // 昨日涨停池的读数当作到昨天为止的（昨天涨停，所以昨天之前没有连着断的天）；今天没封住，往后接一天。
+        // 东方财富昨日涨停池的 zttj 是不是到昨天为止，没在真实回包上核对过（沙箱连不上），待核对；模拟源按到昨天为止给。
+        ...windowCells(nextWindow(windowOf(row), false)),
       })
   }
   return rows

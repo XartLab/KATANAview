@@ -54,10 +54,9 @@ export function simTradeDate(now: number, requested: string | undefined): string
 
 /** 梯队的题材（#2463）：模拟涨停原因表里每只票的第一条原因。 */
 type PoolRows = SimAshareRows['poolRows']
-
-function simThemes(date: string, rowsOf: PoolRows = simPoolRows): Map<string, string> {
+function simThemes(date: string, now: number, rowsOf: PoolRows = simPoolRows): Map<string, string> {
   return new Map(
-    rowsOf('cn.limitUpReasons', date).flatMap((row): [string, string][] =>
+    rowsOf('cn.limitUpReasons', date, now).flatMap((row): [string, string][] =>
       typeof row.reasons === 'string' && row.reasons
         ? [[String(row.symbol), row.reasons.split(/[+,]/)[0]!.trim()]]
         : [],
@@ -66,9 +65,9 @@ function simThemes(date: string, rowsOf: PoolRows = simPoolRows): Map<string, st
 }
 
 /** 梯队的涨停原因全文：模拟涨停原因表的 reasons 原样。 */
-function simReasons(date: string, rowsOf: PoolRows = simPoolRows): Map<string, string> {
+function simReasons(date: string, now: number, rowsOf: PoolRows = simPoolRows): Map<string, string> {
   return new Map(
-    rowsOf('cn.limitUpReasons', date).flatMap((row): [string, string][] =>
+    rowsOf('cn.limitUpReasons', date, now).flatMap((row): [string, string][] =>
       typeof row.reasons === 'string' && row.reasons ? [[String(row.symbol), row.reasons]] : [],
     ),
   )
@@ -106,7 +105,7 @@ export async function querySimCnPool(
   params: Record<string, unknown>,
   source?: SimAshareRows,
 ): Promise<DatasetTable> {
-  const rowsOf: PoolRows = source ? (name, day) => source.poolRows(name, day) : simPoolRows
+  const rowsOf: PoolRows = source ? (name, day, at) => source.poolRows(name, day, at) : simPoolRows
   const definition = SIM_DEFINITIONS.find((item) => item.id === dataset)
   if (!definition) throw new WireError('not_found', `模拟行情没有数据集 ${dataset}`)
   const parsed = definition.params.safeParse(params)
@@ -115,10 +114,10 @@ export async function querySimCnPool(
   const date = simTradeDate(now, (parsed.data as { date?: string }).date)
   const asOf = Math.min(now, at(date, 15, 0))
   const pools = {
-    limitUp: rowsOf('cn.limitUp', date),
-    broken: rowsOf('cn.broken', date),
-    limitDown: rowsOf('cn.limitDown', date),
-    prevLimitUp: rowsOf('cn.prevLimitUp', date),
+    limitUp: rowsOf('cn.limitUp', date, now),
+    broken: rowsOf('cn.broken', date, now),
+    limitDown: rowsOf('cn.limitDown', date, now),
+    prevLimitUp: rowsOf('cn.prevLimitUp', date, now),
   }
   const today = new Date(now + BEIJING).toISOString().slice(0, 10)
   const market: CnMarket | undefined =
@@ -133,16 +132,16 @@ export async function querySimCnPool(
   const table =
     dataset === 'cn.ladder'
       ? cnLadderRows(pools, {
-          themes: simThemes(date, rowsOf),
-          reasons: simReasons(date, rowsOf),
+          themes: simThemes(date, now, rowsOf),
+          reasons: simReasons(date, now, rowsOf),
           sparks: simSparks(pools),
         })
       : dataset === 'cn.sentiment'
         ? [cnSentimentRow(date, pools, { market })]
         : dataset === 'cn.themes'
-          ? cnThemeRows(rowsOf('cn.limitUpReasons', date))
+          ? cnThemeRows(rowsOf('cn.limitUpReasons', date, now))
           : dataset === 'cn.themeMatrix'
-            ? cnThemeMatrixRows(themeMatrixDays(date).map((day) => rowsOf('cn.limitUpReasons', day)))
-            : rowsOf(dataset, date)
+            ? cnThemeMatrixRows(themeMatrixDays(date).map((day) => rowsOf('cn.limitUpReasons', day, now)))
+            : rowsOf(dataset, date, now)
   return { dataset, asOf, availableAt: asOf, source: { provider: PROVIDER, fallback: false }, rows: table }
 }

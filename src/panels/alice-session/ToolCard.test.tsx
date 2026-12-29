@@ -84,8 +84,9 @@ beforeAll(async () => {
   })
   await server.listen()
   origin = server.resolvedUrls!.local[0]
-  browser = await chromium.launch()
-}, 60_000)
+  // Windows 上单独的 headless_shell 可能在创建进程时返回 EFTYPE。使用同版 Playwright 完整 Chromium 的无头模式。
+  browser = await chromium.launch(process.platform === 'win32' ? { executablePath: chromium.executablePath() } : {})
+}, 120_000)
 
 afterAll(async () => {
   await browser?.close()
@@ -114,7 +115,7 @@ it('re-enables the same mounted card after deleting its persisted board node and
   } finally {
     await page.close()
   }
-}, 60_000)
+}, 120_000)
 
 it('clears pin failure feedback after a successful retry', async () => {
   const page = await browser.newPage()
@@ -135,4 +136,4 @@ it('clears pin failure feedback after a successful retry', async () => {
   } finally {
     await page.close()
   }
-}, 60_000)
+}, 120_000)

@@ -42,6 +42,17 @@ afterEach(() => setDisplayZone('local'))
 const textOf = (node: Parameters<typeof renderToStaticMarkup>[0]) =>
   renderToStaticMarkup(node).replaceAll('<!-- -->', '')
 
+// KatanaUI 0.8.0 的 quant/distribution-bars.tsx（2026-12-22 读取）给档位加了 title、data-edge 等属性。
+// 按档位核对同一根柱的颜色、高度、可见家数和柱体，不依赖属性紧邻或读屏用的隐藏文本。
+function expectDistributionBin(html: string, key: number, tone: string, fill: number, count: string) {
+  const bin = html.match(new RegExp(`<div [^>]*data-key="${key}"[^>]*>[^]*?</div>`))?.[0]
+  expect(bin).toContain('data-slot="distribution-bin"')
+  expect(bin).toContain(`data-tone="${tone}"`)
+  expect(bin).toContain(`style="--fill:${fill}"`)
+  expect(bin).toContain(`<span class="k-dist-count">${count}</span>`)
+  expect(bin).toContain('<i class="k-dist-fill"></i>')
+}
+
 describe('分析组件的画法', () => {
   it('读数：百分比按正负上色，没有值写「—」', () => {
     const down = renderToStaticMarkup(<ReadoutCard label="24h" value={formatValue(-0.031, 'percent')} />)
@@ -275,7 +286,7 @@ describe('分析组件的画法', () => {
         mutedLabel="Missed"
       />,
     )
-    const titles = [...html.matchAll(/kc-an-group-title">([^<]+)</g)].map((match) => match[1])
+    const titles = [...html.matchAll(/kc-an-group-title"[^>]*>([^<]+)</g)].map((match) => match[1])
     expect(titles).toEqual(['2 up', '1 up'])
     expect(html).toContain('Promoted 1/4')
     expect(html).toContain('Missed · 1')
@@ -407,9 +418,9 @@ describe('分析组件的画法', () => {
     const html = textOf(<DistributionChart label="Breadth" buckets={buckets} summary={summary} asOf="15:00" />)
     // 柱区默认 96px、柱顶那一行占 16px，柱最高 80px（--k-dist-h）；柱高写成占它的比例（--fill）：最多的一档是 1，一半的是 0.5。
     expect(html).toContain('height:96px;--k-dist-h:80px')
-    expect(html).toContain('data-tone="up" style="--fill:1"><span class="k-dist-count">20</span>')
-    expect(html).toContain('data-tone="down" style="--fill:0.5"><span class="k-dist-count">10</span>')
-    expect(html).toContain('data-tone="up" style="--fill:0"><span class="k-dist-count">—</span>')
+    expectDistributionBin(html, 2, 'up', 1, '20')
+    expectDistributionBin(html, 0, 'down', 0.5, '10')
+    expectDistributionBin(html, 4, 'up', 0, '—')
     expect(html).toContain('<span data-tone="down">Down <b>10</b></span>')
     expect(html).toContain('<span data-tone="muted">Flat <b>5</b></span>')
     expect(html).toContain('<span data-tone="up">Up <b>24</b></span>')
@@ -460,7 +471,7 @@ describe('分析组件的画法', () => {
         ]}
       />,
     )
-    expect(html).toContain('data-tone="down" style="--fill:0"><span class="k-dist-count">—</span>')
+    expectDistributionBin(html, 0, 'down', 0, '—')
     expect(html).not.toContain('-3')
     expect(html).toContain('<span data-tone="down">Down <b>0</b></span>')
     expect(html).toContain('<span data-tone="up">Up <b>8</b></span>')
@@ -544,6 +555,133 @@ describe('分析组件的画法', () => {
     expect(html).toContain('<li class="is-s1">Limit-ups</li>')
     expect(html).toContain('<span>2026-10-01</span><span>2026-10-03</span>')
     expect(textOf(<SeriesView labels={[]} series={[]} reason="not ready" />)).toContain('not ready')
+  })
+
+  it('序列图的面积（#2423）：线下填到 0 线，缺的点不插值', () => {
+    const html = textOf(
+      <SeriesView labels={['a', 'b', 'c']} series={[{ label: 'Avg', kind: 'area', values: [-1, 2, 3] }]} />,
+    )
+    expect(html).toContain('class="kc-an-series-area"')
+    expect(html).toContain('<polyline')
+    expect(textOf(<SeriesView labels={['a']} series={[{ label: 'Avg', kind: 'line', values: [1] }]} />)).not.toContain(
+      'kc-an-series-area',
+    )
+  })
+
+  it('序列图缺一天（#2430 审查 P2）：面积与线在缺口两侧各画一段，不跨过缺口连起来、不填色；单独一点画成点', () => {
+    const area = textOf(
+      <SeriesView
+        labels={['a', 'b', 'c', 'd', 'e']}
+        series={[{ label: 'Avg', kind: 'area', values: [1, 2, null, -1, -2] }]}
+      />,
+    )
+    expect(area.match(/<polygon /g)).toHaveLength(2)
+    const segments = area.match(/<polyline class="is-s1" points="[^"]*"/g) ?? []
+    expect(segments).toHaveLength(2)
+    // 缺口两侧的点（b 在 x=100、d 在 x=300）不在同一段里
+    for (const segment of segments) {
+      expect(segment.includes('100.00,') && segment.includes('300.00,'), segment).toBe(false)
+    }
+    const line = textOf(
+      <SeriesView labels={['a', 'b', 'c']} series={[{ label: 'Avg', kind: 'line', values: [2, null, -2] }]} />,
+    )
+    expect(line).not.toMatch(/<polyline class="is-s1" points="[^"]* [^"]*"/)
+    expect(line.match(/kc-an-series-dot/g)).toHaveLength(2)
+  })
+
+  it('序列图缺档日看得见（#2430）：单独一天与最后一个值画成带底色描边的点，缺档的日子画竖带', () => {
+    const html = textOf(
+      <SeriesView
+        labels={['a', 'b', 'c', 'd', 'e']}
+        series={[{ label: 'Avg', kind: 'line', values: [1, 2, 3, null, 4] }]}
+      />,
+    )
+    // 最右端那天前后都缺：一个点，先画一圈底色再画点；缺的 d 是一条竖带（从 c、d 之间到 d、e 之间）。
+    expect(html.match(/kc-an-series-halo/g)).toHaveLength(1)
+    expect(html).toContain('<polyline class="is-s1 kc-an-series-dot" points="400.00,0.00 400.00,0.00"')
+    expect(html.match(/class="kc-an-series-gap"/g)).toHaveLength(1)
+    expect(html).toContain('<rect x="250" y="0" width="100" height="120"')
+    // 最后一个值在一段线的末尾时也标一个点；不缺的图没有竖带。
+    const whole = textOf(<SeriesView labels={['a', 'b']} series={[{ label: 'S', kind: 'line', values: [1, 2] }]} />)
+    expect(whole.match(/kc-an-series-dot/g)).toHaveLength(1)
+    expect(whole).not.toContain('kc-an-series-gap')
+  })
+
+  it('序列图的涨跌幅走涨跌色（#2430）：线与面积画两遍，各裁到 0 线以上（涨色）、以下（跌色）；柱与点按正负；别的格式用系列色', () => {
+    const html = textOf(
+      <SeriesView
+        labels={['a', 'b', 'c']}
+        series={[{ label: 'Avg', kind: 'area', values: [0.02, -0.01, 0.01] }]}
+        format="percent"
+      />,
+    )
+    expect(html.match(/<clipPath /g)).toHaveLength(2)
+    expect(html).toContain('<polyline class="is-up" points=')
+    expect(html).toContain('<polyline class="is-down" points=')
+    expect(html).toContain('<polyline class="is-up kc-an-series-dot"')
+    expect(html).toContain('class="is-s1 is-signed">Avg</li>')
+    const bars = textOf(
+      <SeriesView
+        labels={['a', 'b']}
+        series={[{ label: 'Chg', kind: 'bar', values: [0.01, -0.02] }]}
+        format="percent"
+      />,
+    )
+    expect(bars).toContain('<rect class="is-up"')
+    expect(bars).toContain('<rect class="is-down"')
+    const plain = textOf(<SeriesView labels={['a', 'b']} series={[{ label: 'N', kind: 'line', values: [-1, 2] }]} />)
+    expect(plain).not.toContain('clipPath')
+    expect(plain).not.toContain('is-up')
+  })
+
+  it('序列图的刻度与外框（#2430）：按量程定小数位、跨 0 写 0、A 股金额写亿；柱多连成一片；空态与加载中留同样的绘图区', () => {
+    const score = textOf(<SeriesView labels={['a', 'b']} series={[{ label: 'S', kind: 'line', values: [36, 83] }]} />)
+    expect(score).toContain('<span>83</span>')
+    expect(score).toContain('<span>36</span>')
+    const signed = textOf(
+      <SeriesView
+        labels={['a', 'b']}
+        series={[{ label: 'S', kind: 'line', values: [-0.05, 0.05] }]}
+        format="percent"
+      />,
+    )
+    expect(signed).toContain('kc-an-series-axis-zero')
+    expect(signed).toContain('>0%</span>')
+    const amount = textOf(
+      <SeriesView labels={['a', 'b']} series={[{ label: 'A', kind: 'bar', values: [5e9, 4e9] }]} format="compact" cn />,
+    )
+    expect(amount).toContain('亿')
+    expect(amount).toContain('<span>0</span>')
+    const minutes = Array.from({ length: 240 }, (_, i) => i + 1)
+    const dense = textOf(
+      <SeriesView
+        labels={minutes.map(String)}
+        series={[{ label: 'V', kind: 'bar', values: minutes }]}
+        format="compact"
+      />,
+    )
+    expect(dense).not.toContain('<rect')
+    expect(dense.match(/<path /g)).toHaveLength(1)
+    const empty = textOf(<SeriesView labels={[]} series={[{ label: 'S', kind: 'line', values: [] }]} events={[]} />)
+    expect(empty).toContain('kc-an-series has-events')
+    expect(empty).toContain('kc-an-series-empty')
+    expect(empty).toContain('kc-an-series-legend')
+  })
+
+  it('序列图的事件旗（#2423）：画在图表包的可画层上，不另做 HTML 覆盖层；落在图外的写条数', () => {
+    const html = textOf(
+      <SeriesView
+        labels={['09:30', '09:31', '09:32']}
+        series={[{ label: 'SSE', kind: 'line', values: [0, 1, 2] }]}
+        events={[{ index: 1, label: 'AI', onPick: () => {} }]}
+        eventsOutside={2}
+      />,
+    )
+    expect(html).toContain('class="kc-an-series-events-chart"')
+    expect(html).not.toContain('kc-an-series-flag')
+    expect(html).not.toContain('<svg')
+    expect(html).toContain('kc-an-series-note')
+    expect(html).toContain('kc-an-series-legend')
   })
 
   it('序列图的状态带（#2192，RegimeStrip）：连着同一状态的几行并成一段，跟线共用横轴；没有段就不画', () => {

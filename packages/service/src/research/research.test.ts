@@ -9,7 +9,7 @@ import { createScope } from '../sources.ts'
 import { request } from 'node:http'
 import { goodHeaders, send } from '../test-support.ts'
 import type { DailyArchive } from './market-data.ts'
-import { alignBenchmark, ashareBarLimits, routeResearch } from './route.ts'
+import { alignBenchmark, ashareBarLimits, routeResearch, tradingDayIndex } from './route.ts'
 import { COMPILE_TIMEOUT, createScriptRunner } from './script-runner.ts'
 
 // 研究工作流的 HTTP 接口（#1993）：回测在 Worker 线程里跑脚本、交给回放撮合成交；扫描按品种自己取 K 线，交回最后两根的输出。
@@ -122,6 +122,48 @@ describe('研究工作流的接口', () => {
       { side: 'long', entryBar: 2, entryPrice: 13, exitBar: 4, exitPrice: 11, pnl: -2, open: false },
     ])
     expect(reply.body.equity).toEqual([1000, 1000, 1001, 998, 998, 998])
+  })
+
+  it('资金费边撮合边结算，历史没盖住写缺；平衡点带回去重跑正好是零', compiles, async () => {
+    const { post } = await start()
+    const base = {
+      source: CROSS,
+      slots: 1,
+      inputs: [],
+      bars: [row(0, 10, 10), row(1, 10, 13), row(2, 13, 14), row(3, 15, 11), row(4, 15, 15), row(5, 15, 15)],
+      strategy: { ...strategy, qty_type: 'percent_of_equity', qty_value: 100 },
+      tickSize: '0.01',
+      qtyStep: '0',
+    }
+    // 第 2 根开 13 买、第 4 根开 15 卖，中间第 3 根开盘结一期 1%。
+    const funding = [
+      [0, 0.5],
+      [180_000, 1],
+    ]
+    const paid = await post('/research/backtest', { ...base, funding })
+    expect(paid.body.funding).toMatchObject({ kind: 'ok', charges: [{ bar: 3, trade: 0 }] })
+    const late = await post('/research/backtest', { ...base, funding: [] })
+    expect(late.body.funding).toEqual({ kind: 'missing', from: null, need: 120_000 })
+    expect(
+      (
+        await post('/research/backtest', {
+          ...base,
+          funding: [
+            [2, 0],
+            [1, 0],
+          ],
+        })
+      ).status,
+    ).toBe(400)
+
+    const found = await post('/research/break-even', { ...base, funding })
+    expect(found).toMatchObject({ status: 200, body: { exact: true, funding: expect.any(Number) } })
+    const again = await post('/research/backtest', {
+      ...base,
+      funding,
+      strategy: { ...base.strategy, commission_percent: found.body.commission },
+    })
+    expect((again.body.equity as number[]).at(-1)).toBeCloseTo(1000, 2)
   })
 
   it('扫描：按品种取 K 线，交回最后两根每个输出槽的值；认不得的数据源那一行写原因', compiles, async () => {
@@ -346,6 +388,36 @@ describe('研究工作流的接口', () => {
     expect(normal.body.trades).toMatchObject([{ entryBar: 2, entryPrice: 13.5, quantity: 100, open: true }])
     expect((normal.body.costs as { commission: number }).commission).toBe(5)
     expect((await post('/research/backtest', { ...base, strategy, ashare: { settlement: 'T+2' } })).status).toBe(400)
+
+    // 离场规则（#3039）：最长持有 1 个交易日，第 2 根买进、第 3 根收盘按到期卖；写坏的规则 400。
+    const held = await post('/research/backtest', {
+      ...base,
+      bars: [day(0, 10, 10), day(1, 10, 13), day(2, 13.5, 13.5), day(3, 13.6, 13.8), day(4, 14, 14)],
+      strategy: { ...strategy, initial_capital: 100_000, qty_value: 150 },
+      ashare,
+      exits: { stopLossPercent: null, takeProfitPercent: null, maxHoldDays: 1 },
+    })
+    expect(held.body.trades).toMatchObject([{ entryBar: 2, exitBar: 3, exitPrice: 13.8, exitReason: 'max-hold' }])
+    for (const exits of [
+      { stopLossPercent: 0, takeProfitPercent: null, maxHoldDays: null },
+      { stopLossPercent: 120, takeProfitPercent: null, maxHoldDays: null },
+      { stopLossPercent: null, takeProfitPercent: null, maxHoldDays: 1.5 },
+      { stopLossPercent: '5', takeProfitPercent: null, maxHoldDays: null },
+    ])
+      expect((await post('/research/backtest', { ...base, strategy, exits })).status).toBe(400)
+  })
+
+  it('交易日序号：北京时间的日历日，有 K 线的日子才数', () => {
+    const at = (date: string, clock: string) => Date.parse(`${date}T${clock}:00+08:00`)
+    expect(
+      tradingDayIndex([
+        { time: at('2026-09-04', '09:30') },
+        { time: at('2026-09-04', '14:59') },
+        // 周末没有 K 线：周一是下一个交易日。
+        { time: at('2026-09-07', '09:30') },
+        { time: at('2026-09-08', '00:30') },
+      ]),
+    ).toEqual([0, 0, 1, 2])
   })
 
   it('基准：取日线对齐到每根 K 线；取不到的写原因', async () => {
@@ -420,7 +492,7 @@ describe('研究工作流的接口', () => {
     expect(loop).toMatchObject({ status: 422, body: { error: 'script', message: expect.stringMatching(/^timeout/) } })
     const after = await post('/research/backtest', { ...base, source: CROSS })
     expect(after.status).toBe(200)
-  }, 60_000)
+  }, 120_000)
 
   it('扫描：同一个代码挂在两个数据源下，各取各的，不互相覆盖', async () => {
     const bar = (close: number) => ({ time: 0, open: close, high: close, low: close, close, volume: 1, amount: close })

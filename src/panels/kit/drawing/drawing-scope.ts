@@ -7,15 +7,17 @@ import type { DrawingSync, PanelInstance } from '../types'
 type ScopeWorkspace = {
   id: string
   drawingSync?: Exclude<DrawingSync, 'off'>
+  drawingsHeld?: boolean
   layout: { panes: readonly { widgets: readonly PanelInstance[] }[] }
 }
 
+// drawingsHeld：这个工作区在试穿中（ADR 0037），画的线接受前不出去，也不读别处的；全局同步当布局内用。
 export function drawingScopeIds(workspaces: readonly ScopeWorkspace[], workspaceId: string): Set<string> {
-  const mode = workspaces.find((item) => item.id === workspaceId)?.drawingSync
-  if (mode === 'layout') return new Set([workspaceId])
-  if (mode === 'global')
-    return new Set(workspaces.filter((item) => item.drawingSync === 'global').map((item) => item.id))
-  return new Set()
+  const home = workspaces.find((item) => item.id === workspaceId)
+  if (!home?.drawingSync) return new Set()
+  if (home.drawingSync === 'layout' || home.drawingsHeld) return new Set([workspaceId])
+  const global = workspaces.filter((item) => item.drawingSync === 'global' && !item.drawingsHeld)
+  return new Set(global.map((item) => item.id))
 }
 
 /**

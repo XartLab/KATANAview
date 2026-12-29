@@ -15,7 +15,6 @@ const table = (rows: Record<string, unknown>[]): TableData => ({
   fields: null,
   reason: null,
   stale: null,
-  incomplete: null,
   exchangeZone: 'Asia/Shanghai',
   cn: true,
 })

@@ -1,10 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-//! 模拟全市场（market.rs）上的各张表：情绪周期、主线、梯队、轮动、成分、异动边缘（算在 cycle.rs，跟真实数据同一套），加给模拟行情源的当天全市场、板块与涨跌分布。
+//! 模拟全市场（market.rs）上的各张表：情绪周期、主线、梯队、轮动、成分（前三项与真实日线共用计算），加给模拟行情源的当天全市场、板块与涨跌分布。
 //! `dates` 一律是从模拟市场起点（服务定）到要的那天的全部交易日，从早到晚。
 
 use std::collections::HashMap;
 
-use super::abnormal::{self, EdgeRow, bench_key};
 use super::cycle::{self, DayBar, MemberStock, Members, Tape};
 use super::emotion;
 use super::ladder::{Direction, LadderRow};
@@ -130,24 +129,6 @@ pub fn board_rotation(dates: &[String], keep: usize, kind: Kind) -> Result<Vec<M
 pub fn board_members(dates: &[String], member: &str) -> Result<Vec<MemberStock>> {
     let market = Market::shared(dates)?;
     Ok(cycle::board_members(&*market, &members(false), member).unwrap_or_default())
-}
-
-/// 异动边缘：模拟市场没有指数，板块基准是同一块板的票等权平均的同期涨跌幅。
-pub fn abnormal_edge(dates: &[String]) -> Result<Vec<EdgeRow>> {
-    let market = Market::shared(dates)?;
-    let last = market.dates.len() - 1;
-    let mut bench: HashMap<(&'static str, usize), (f64, f64)> = HashMap::new();
-    for (s, stock) in universe().iter().enumerate() {
-        for from in abnormal::WINDOWS.into_iter().filter_map(|n| (last + 1).checked_sub(n)) {
-            let Some(start) = market.day(s, from) else { continue };
-            let entry = bench.entry((bench_key(&stock.symbol), from)).or_default();
-            entry.0 += market.last(s).close / start.prev_close - 1.0;
-            entry.1 += 1.0;
-        }
-    }
-    Ok(cycle::abnormal_edge(&*market, |key, from| {
-        bench.get(&(key, from)).map(|(sum, count)| sum / count)
-    }))
 }
 
 /// 当天全市场一只一行（模拟行情的快照、涨停池都从它出）。
@@ -404,12 +385,6 @@ mod tests {
         assert!(boards(&dates, Kind::Concept).unwrap().len() > 300);
     }
 
-    #[test]
-    fn abnormal_edge_sorted_and_capped() {
-        let rows = abnormal_edge(&trading_days(60)).unwrap();
-        assert!(rows.len() <= abnormal::LIMIT);
-        assert!(rows.windows(2).all(|w| w[0].max_closeness >= w[1].max_closeness));
-    }
 }
 
 /// 情绪曲线（大面、大肉、压力高度、最新高度）：最后 `keep` 天，每天一份，从早到晚。

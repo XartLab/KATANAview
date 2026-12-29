@@ -107,6 +107,18 @@ describe('取全才换', () => {
     expect((await again.store.load())?.fetchedAt).toBe(now)
   })
 
+  it('翻页期间新增一页，即便已收齐首页声明的行数也不换快照', async () => {
+    let first = true
+    const { store } = setup(() => {
+      if (!first) return [PINGAN, CHIP, PINGAN]
+      first = false
+      return [PINGAN, CHIP]
+    })
+    await store.sync()
+    expect(await store.load()).toBeNull()
+    expect(store.failure()).not.toBeNull()
+  })
+
   it.each([
     ['有一页没取到', () => [PINGAN, 'fail'] as (Item[] | 'fail')[], undefined],
     ['行数对不上', () => [PINGAN] as (Item[] | 'fail')[], 99],

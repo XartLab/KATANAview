@@ -53,7 +53,7 @@ const times = (value: unknown, factor: number) => {
 }
 
 /** 一页的原文 → 行（还没排名、没标涨停）与这一页上游给了几条（不收的 B 股、基金也算，翻页靠它判断到没到头）；不是数组、条目不是对象是格式变了。 */
-export function parseMembers(body: string): { rows: DatasetRow[]; count: number } {
+export function parseMembers(body: string): { rows: DatasetRow[]; count: number; codes: string[] } {
   let parsed: unknown
   try {
     parsed = JSON.parse(body)
@@ -82,7 +82,9 @@ export function parseMembers(body: string): { rows: DatasetRow[]; count: number 
       },
     ]
   })
-  return { rows, count: parsed.length }
+  // 上游这一页给的每一条的代码（不收的也在内），翻页时认有没有哪条在前面的页里出现过。
+  const codes = parsed.map((item) => String((item as Record<string, unknown>).symbol))
+  return { rows, count: parsed.length, codes }
 }
 
 export type BoardMembersOptions = {
@@ -100,7 +102,8 @@ export function createBoardMembers(provider: Provider, options: BoardMembersOpti
   const cache = createTableCache(now)
   const ttl = () => (marketHours(now()) ? LIVE_TTL : IDLE_TTL)
 
-  const CODE = /^[a-z]{2,4}_[a-z0-9_]{2,40}$/
+  // 新浪的代码里有大写（5G 概念是 gn_5Ggn）。
+  const CODE = /^[a-z]{2,4}_[A-Za-z0-9_]{2,40}$/
 
   /**
    * 板块代码照用；别的当板块名，到新浪的板块清单里找（行业与概念各一张，同名的要用户给代码）。
@@ -122,8 +125,12 @@ export function createBoardMembers(provider: Provider, options: BoardMembersOpti
     )
   }
 
-  async function load(board: string): Promise<DatasetTable> {
+  async function load(board: string, day: string): Promise<DatasetTable> {
     const seen = new Map<string, DatasetRow>()
+    const listed = new Set<string>()
+    // 名单没变时，翻页期间有一只从后页升到前页（这里就漏了它），必有另一只从前页掉到后页（这里见它两次）：
+    // 出现两次就是没取齐。上游这个接口不给总数。
+    let repeated = false
     let page = 1
     for (; page <= MAX_PAGES; page++) {
       const query = new URLSearchParams({
@@ -140,6 +147,10 @@ export function createBoardMembers(provider: Provider, options: BoardMembersOpti
         (body) => parseMembers(new TextDecoder().decode(body)),
         { headers: HEADERS },
       )
+      for (const code of got.codes) {
+        if (listed.has(code)) repeated = true
+        listed.add(code)
+      }
       // 盘中排名在翻页之间会动，同一只可能在两页都出现：按代码去重，后来的覆盖前面的。
       for (const row of got.rows) seen.set(String(row.symbol), row)
       if (got.count < PAGE) break
@@ -162,18 +173,25 @@ export function createBoardMembers(provider: Provider, options: BoardMembersOpti
         (a, b) => ((b.changePercent as number | null) ?? -Infinity) - ((a.changePercent as number | null) ?? -Infinity),
       )
       .map((row, index) => ({ ...row, rank: index + 1, limitUp: limitUp ? limitUp.has(String(row.symbol)) : null }))
-    const asOf = Math.min(now(), closeOf(tradeDate(undefined, now())))
+    // 按开始取的那个交易日记：09:25 之前发出、之后才回来的，不当成新一天的名单。
+    const asOf = Math.min(now(), closeOf(day))
     return {
       dataset: CN_BOARD_MEMBERS.id,
       asOf,
       availableAt: asOf,
-      source: { provider: 'sina', fallback: false },
+      source: {
+        provider: 'sina',
+        fallback: false,
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 数据来源的缺口说明，和别的表一样原样给界面
+        ...(repeated && { incomplete: '翻页时名单在动，可能漏了几只' }),
+      },
       rows,
     }
   }
 
   return {
-    async members(input: string): Promise<DatasetTable> {
+    /** fresh：不用缓存里那份，重新问一次上游（正在取的照样共用）。 */
+    async members(input: string, { fresh = false }: { fresh?: boolean } = {}): Promise<DatasetTable> {
       if (input === '') {
         const at = now()
         return {
@@ -185,7 +203,9 @@ export function createBoardMembers(provider: Provider, options: BoardMembersOpti
         }
       }
       const board = await resolve(input)
-      return cache(`${CN_BOARD_MEMBERS.id}:${board}`, ttl(), () => load(board))
+      // 缓存按交易日分开：换了日子不拿上一天的名单。
+      const day = tradeDate(undefined, now())
+      return cache(`${CN_BOARD_MEMBERS.id}:${board}:${day}`, fresh ? 0 : ttl(), () => load(board, day))
     },
   }
 }

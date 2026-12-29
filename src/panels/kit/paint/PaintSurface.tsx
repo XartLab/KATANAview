@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { useContext, useEffect, useId, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { BookVenues } from '../market/book-venues'
 import { useThemeRevision } from '../../../styles/appearance'
 import { usePaint, type PaintHandle } from './paint-client'
 import type { PaintPoint } from './paint-protocol'
@@ -51,6 +52,7 @@ export function PaintSurface(props: Props) {
   const described = useThrottledText(description ?? '', props.describeEvery ?? 1000)
   useThemeRevision()
   const paint = usePaint()
+  const bookVenues = useContext(BookVenues)
   const holder = useRef<HTMLDivElement>(null)
   const handle = useRef<PaintHandle | null>(null)
   const sent = useRef('')
@@ -74,6 +76,7 @@ export function PaintSurface(props: Props) {
         kind,
         canvas: canvas.transferControlToOffscreen(),
         source,
+        bookVenues: bookVenues ?? undefined,
         symbol,
         size: paintSize(canvas.getBoundingClientRect(), window.devicePixelRatio || 1),
         view,
@@ -171,7 +174,7 @@ export function PaintSurface(props: Props) {
       latest.current.onHandle?.(null)
       canvas.remove()
     }
-  }, [paint, kind, source, symbol, wheel, pointer])
+  }, [paint, kind, source, symbol, wheel, pointer, bookVenues])
 
   useEffect(() => {
     const box = holder.current

@@ -3,7 +3,13 @@ import { plural, t } from '@lingui/core/macro'
 import { textOf } from '../i18n/text'
 import { createStore } from '@tanstack/react-store'
 import { isDataSourceId, unknownSymbol } from '../connections/sources/data-sources'
-import { newConnection, openSourceIds, sourceIdOf, type Connection } from '../connections/connect/connection'
+import {
+  newPublicConnection,
+  openSourceIds,
+  publicConnectionOf,
+  sourceIdOf,
+  type Connection,
+} from '../connections/connect/connection'
 import { applyConnectionAction, type ConnectionAction } from '../connections/connect/connection-actions'
 import { mainInstruments } from '../connections/sources/main-instruments'
 import { sourceHealth } from '../connections/sources/source-health'
@@ -42,7 +48,13 @@ import { alertActionResult } from '../panels/kit/alerts/alert-result'
 import { alertsOffline, runAlertAction } from '../connections/service/alerts-mirror'
 import { decodeSymbolNotes, writeSymbolNote } from '../panels/kit/symbol/symbol-notes'
 import { workspaceName as displayName } from '../panels/kit/workspace-name'
-import { decodeReplayTemplates, upsertReplayTemplate, type ReplayTemplate } from '../connections/sources/replay'
+import {
+  currentReplay,
+  decodeReplayTemplates,
+  replayFollows,
+  upsertReplayTemplate,
+  type ReplayTemplate,
+} from '../connections/sources/replay'
 import {
   applyIndicatorTemplate,
   decodeIndicatorTemplates,
@@ -55,6 +67,7 @@ import {
   moveColumn,
   moveLayer,
   moveTool,
+  clearStale,
   resetTab,
   setSetting,
   setToolHidden,
@@ -62,9 +75,11 @@ import {
   updateLayer,
 } from '../panels/kit/config'
 import { clampDockWidth, nextSettingsTarget, settingsObjects } from '../panels/kit/settings/settings-model'
+import { BOOK_COLORS } from '../panels/kit/market/book-defaults'
 import { applyTemplateAction, configForNewPanel, emptyBook } from '../panels/kit/settings/templates'
 import { MAX_CUSTOM_INTERVALS, MAX_QUICK_SEARCH_RECENTS, type Prefs } from '../panels/kit/host'
 import { createExecutionClient, type ExecutionClient, type RiskResult } from '../execution/client'
+import { replayGuard } from '../execution/order-guard'
 import { appFidelity, appSpecFor } from '../execution/replay-hints'
 import { serviceLink } from '../connections/sources/service-sources'
 import type { RiskActionInput } from '@katanaview/market/wire/trading'
@@ -77,17 +92,23 @@ import {
   type Batch,
   messageText,
 } from '@katanaview/ledger'
+import { createTicketPriceInbox, type TicketPrice } from '../panels/kit/order/ticket-price'
+import { pickTradeAccount, tradableAccounts } from '../panels/kit/order/trade-accounts'
 import { ledgerOutcome, type LedgerOutcome } from '../ledger/outcome'
 import { parseHelpAddress } from '../panels/help/help-address'
 import { isHelpDoc } from '../panels/help/help-docs'
 import { postReveal } from '../panels/help/help-reveal'
 import { createLinkBridge, type BridgeMessage, type LinkBridge } from '../panels/kit/link-bridge'
 import { createLinkBus, LINK_FLAG } from '../panels/kit/link-bus'
+import { createStockPreview } from '../panels/kit/symbol/stock-preview'
 import { postDraft } from '../panels/kit/ask-agent'
 import { collectPending, createProposals, PENDING_TIMEOUT_MS, stalePending, type PendingItem } from './proposals'
 import { placeWithRoom } from './pane/room-for-panel'
+import { dockBacktest, reportChart } from './pane/backtest-dock'
+import { requestReport } from '../panels/kit/order/report-request'
 import { decodeAlertPrefs, sameAlertPrefs, type AlertPrefs } from '../panels/kit/alerts/alert-prefs'
 import { decodeSoundSettings, type SoundSettings } from '../panels/kit/alerts/alert-sound'
+import { decodeVoicePrefs, sameVoicePrefs, type VoicePrefs } from '../panels/kit/alerts/voice-prefs'
 import {
   allowsSound,
   decodeSoundEvents,
@@ -117,6 +138,8 @@ import {
   type SymbolFavoriteAction,
 } from '../panels/kit/symbol/symbol-favorites'
 import { decodeRecentSymbols, recordSymbolChange } from '../panels/kit/symbol/recent-symbols'
+import { viewOf } from '../panels/chart/timeframe/go-to'
+import { dropLook, requestLook } from '../panels/chart/timeframe/look-request'
 import { applyTargetAction, decodeTargets, type TargetAction } from '../panels/kit/order/targets'
 import {
   applyWatchlistAction,
@@ -135,9 +158,13 @@ import type {
   TemplateLibrary,
 } from '../panels/kit/types'
 import { panelName, specFor } from '../panels/registry'
+import { currentSymbol } from './current-symbol'
+import { compactConfig, scriptSources } from './script-archive'
+import { editLibrary, readLibrary, SCRIPT_STORAGE_KEY, stageScript, writeLibrary, type Library } from './script-storage'
 import { placeNewPanel } from './templates/catalog-drop'
 import {
   activeWorkspace,
+  isConfig,
   recentWorkspaces,
   addPaneWidget,
   defaultLayout,
@@ -163,12 +190,23 @@ import {
   mergePane,
   movePane,
   loadWorkspaceState,
+  alignGroupSymbols,
+  alignSyncedDrawings,
+  drawingOps,
+  holdDrawings,
+  losesDrawings,
+  settleDrawings,
+  writeTrialDrawings,
+  globalChartsElsewhere,
+  stopDrawingSync,
+  type DrawingOp,
+  stampPlacement,
   renameWorkspace,
   reorderWorkspaces,
   replacePaneWidget,
   selectPaneWidget,
   selectWorkspace,
-  serializeWorkspaceState,
+  localArchive,
   setGroupSymbol,
   setSplitRatio,
   splitPane,
@@ -176,12 +214,14 @@ import {
   setSyncFlag,
   setWorkspaceReplay,
   setWidgetGroup,
+  MAX_SYMBOL_LENGTH,
   setWidgetSymbol,
+  setWidgetSymbolSolo,
   setWorkspaceMarket,
   toggleWorkspaceFavorite,
   togglePaneMaximize,
   togglePinned,
-  updateWidget,
+  updateWidget as writeWidget,
   updateWidgetsOfKind,
   type ConsoleWorkspace,
   type DockSide,
@@ -195,8 +235,11 @@ import {
   writeDrawings,
   receiveGlobalDrawings,
 } from './model'
+import type { Drawing } from '@katanaview/chart'
+import { sharedDrawings } from '../panels/kit/drawing/drawing-scope'
 import { presetCount, type LayoutPresetId, type PaneDirection } from './pane/split-tree'
-import { heldDiffers, mergeIncoming, mergeOutgoing } from './templates/archive-merge'
+import { heldDiffers, mergeIncoming, mergeOutgoing, withName } from './templates/archive-merge'
+import { unfoldMarket } from './templates/trade-panes'
 import { createWindowLocks, type WindowLocks } from './window-locks'
 import {
   applyMyTemplateAction,
@@ -214,6 +257,11 @@ import {
   toggleTemplateFavorite,
 } from './templates/template-library'
 import { buildLayout, type WorkspaceSpec } from './workspace-spec'
+import { buildCompareLayout, compareSymbols, type CompareRole } from './compare/compare-layout'
+import { comparePeers, unionPeers } from './compare/compare-peers'
+import { COMPARE_LINK, COMPARE_PAIR } from '../panels/kit/compare-link'
+import { LINK_GROUPS } from '../ui/Led'
+import { INTRADAY_AVERAGE, INTRADAY_AVERAGE_PARAMS, INTRADAY_SETTINGS } from '../panels/chart/intraday/intraday-preset'
 import { agentOrigin, markAgentWrites, verifyMark, type AgentWriter } from './agent-origin'
 import {
   differs,
@@ -226,8 +274,9 @@ import {
   type UndoEntry,
 } from './templates/undo'
 import { EMPTY_LAYOUT_HISTORY, recordLayout, stepLayout, type LayoutHistory } from './templates/layout-history'
-import { applyScriptLibraryAction, decodeSavedScripts, type ScriptLibraryAction } from '../analysis/script/library'
+import { applyScriptLibraryAction, MAX_SCRIPT_NAME, type ScriptLibraryAction } from '../analysis/script/library'
 import { applyMyToolAction, decodeMyTools, type MyToolAction } from '../analysis/tools'
+import { applyUserPageAction, decodeUserPages, type UserPageAction, type UserPageResult } from '../analysis/user-page'
 import { applyScreenAction, decodeScreens, type ScreenAction } from '../panels/kit/screens'
 
 export const TEMPLATE_STORAGE_KEY = 'katana.console.templates.v1'
@@ -294,6 +343,7 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
     targets: [],
     sound: decodeSoundSettings(null),
     soundEvents: decodeSoundEvents(null),
+    voice: decodeVoicePrefs(null),
     appearance: decodeAppearance(null),
     confirmAbove: '',
     nativeBracketAttach: true,
@@ -311,12 +361,18 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
     indicatorTemplates: [],
     scripts: [],
     myTools: [],
+    userPages: [],
     drawingTools: EMPTY_DRAWING_TOOLS,
     symbolNotes: {},
     screens: [],
     workspaceTemplates: [],
     templateFavorites: [],
     templateRecents: {},
+  }
+  try {
+    empty.scripts = readLibrary(storage, PREFS_STORAGE_KEY).scripts
+  } catch {
+    // 独立脚本库损坏不应重置其他偏好。写库时仍严格读取，避免覆盖损坏的原件。
   }
   try {
     const parsed: unknown = JSON.parse(storage.getItem(PREFS_STORAGE_KEY) ?? '{}')
@@ -341,12 +397,19 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
       targets: decodeTargets(value.targets),
       sound: decodeSoundSettings(value.sound),
       soundEvents: decodeSoundEvents(value.soundEvents),
+      voice: decodeVoicePrefs(value.voice),
       appearance: decodeAppearance(value.appearance),
       confirmAbove: typeof value.confirmAbove === 'string' ? value.confirmAbove.trim().slice(0, 24) : '',
       nativeBracketAttach: value.nativeBracketAttach !== false,
       tradeAccount: typeof value.tradeAccount === 'string' ? value.tradeAccount.slice(0, 64) : '',
+      viewAccount:
+        typeof value.viewAccount === 'string' && value.viewAccount.length <= 80 ? value.viewAccount : undefined,
       closeMute: decodeCloseMute(value.closeMute),
       workspaceTourSeen: value.workspaceTourSeen === true,
+      tradeBars:
+        value.tradeBars && typeof value.tradeBars === 'object' && !Array.isArray(value.tradeBars)
+          ? Object.fromEntries(Object.entries(value.tradeBars).map(([id, flags]) => [id, list(flags)]))
+          : {},
       displayZone: decodeDisplayZone(value.displayZone),
       hotkeys: decodeHotkeyBindings(value.hotkeys),
       language: decodeLanguage(value.language),
@@ -356,8 +419,9 @@ function loadPrefs(storage: StoragePort, connections: Connection[]): Prefs {
       inspect: value.inspect === true,
       replayTemplates: decodeReplayTemplates(value.replayTemplates),
       indicatorTemplates: decodeIndicatorTemplates(value.indicatorTemplates),
-      scripts: decodeSavedScripts(value.scripts),
+      scripts: empty.scripts,
       myTools: decodeMyTools(value.myTools),
+      userPages: decodeUserPages(value.userPages),
       drawingTools: decodeDrawingTools(value.drawingTools),
       symbolNotes: decodeSymbolNotes(value.symbolNotes),
       screens: decodeScreens(value.screens),
@@ -415,6 +479,14 @@ export type WindowPorts = {
 /** 连接动作发给本机服务的口子：动作，加上动作之后的整份列表（PUT 要的是那一行的现状）。 */
 export type ConnectionSender = (action: ConnectionAction, after: readonly Connection[]) => void
 
+/** 改一个面板的唯一写入口：撤销、模板、恢复默认这些整份替换的也过 `clearStale`，不会带回已经作废的值（#3460）。 */
+const updateWidget: typeof writeWidget = (state, widgetId, change) =>
+  writeWidget(state, widgetId, (widget) => {
+    const next = change(widget)
+    const settings = clearStale(specFor(next.kind), widget.config.settings, next.config.settings)
+    return settings === next.config.settings ? next : { ...next, config: { ...next.config, settings } }
+  })
+
 export function createConsoleController(
   storage: StoragePort,
   ledger: Ledger = createLedger({ open: () => Promise.resolve(createMemoryPort()), log }),
@@ -422,6 +494,7 @@ export function createConsoleController(
     link: serviceLink.link,
     ledger,
     hints: { specFor: appSpecFor, fidelity: appFidelity },
+    guard: replayGuard.guard,
   }),
   {
     locks = createWindowLocks({ manager: null, channel: null }),
@@ -429,27 +502,95 @@ export function createConsoleController(
     briefs: briefPort,
   }: WindowPorts = {},
 ) {
-  const read = loadWorkspaceState(storage)
+  const ticketPrices = createTicketPriceInbox()
+  const prefs = loadPrefs(storage, [])
+  const sources = () => {
+    try {
+      return readLibrary(storage, PREFS_STORAGE_KEY).sources
+    } catch {
+      return new Map<string, string>()
+    }
+  }
+  const read = loadWorkspaceState(storage, sources())
   const savedTemplates = loadTemplates(storage)
-  // 首屏（没有存档、存档坏了重来）换成「监控」（#2355）：model.ts 的 defaultLayout 是枢纽文件不动，这里读完存档后换上，只改内存、不写存档；
+  // 内置模板设置初始视图，个人默认面板模板优先，交易数量和账户沿用工作台。
+  function deskPanel(item: PanelInstance, template: string | undefined): PanelInstance {
+    if (
+      (template === 'quant-research' || template === 'strategy-run') &&
+      item.kind === 'chart' &&
+      !item.config.template
+    ) {
+      const spec = specFor(item.kind)
+      const minute = setSetting(spec, item.config, 'timeframe', 'M1')
+      const config = setSetting(spec, typeof minute === 'string' ? item.config : minute, 'legendTradeButtons', false)
+      return typeof config === 'string' ? item : { ...item, config }
+    }
+    if (template !== 'trading-desk' || item.config.template) return item
+    if (item.kind !== 'chart' && item.kind !== 'orderBook') return item
+    const spec = specFor(item.kind)
+    let config = item.config
+    if (item.kind === 'orderBook') {
+      const result = applyTemplateAction(spec, emptyBook(), config, {
+        type: 'template',
+        op: 'preset',
+        name: 'KATANA',
+      })
+      if (typeof result !== 'string') config = result.config
+    }
+    const settings: Settings =
+      item.kind === 'chart'
+        ? { timeframe: 'H1', background: '#0f0f0f', upBody: BOOK_COLORS.ask, downBody: BOOK_COLORS.bid }
+        : { ticker: false, flash: false }
+    for (const [key, value] of Object.entries(settings)) {
+      const next = setSetting(spec, config, key, value)
+      if (typeof next !== 'string') config = next
+    }
+    return { ...item, config }
+  }
+
+  // 无存档或存档损坏时按市场套用首屏模板（跨市场和加密用交易，A 股用复盘），只改内存。
   // 存过的工作区原样（不迁移）。面板的初始设置同 newInstance：从这类面板存的模板来。
   const loaded =
     read.status === 'restored'
       ? read
       : {
           ...read,
-          state: withFirstScreen(read.state, (kind) => ({
-            id: crypto.randomUUID(),
-            kind,
-            symbol: null,
-            group: null,
-            config: configForNewPanel(specFor(kind), savedTemplates[kind]),
-          })),
+          state: withFirstScreen(read.state, (kind, template) =>
+            deskPanel(
+              {
+                id: crypto.randomUUID(),
+                kind,
+                symbol: null,
+                group: null,
+                config: configForNewPanel(specFor(kind), savedTemplates[kind]),
+              },
+              template,
+            ),
+          ),
         }
+  // 查看选择仅供账户面板共用，不会反过来切换下单目标。旧存档只认当前工作区已明确选择的账户。
+  const previousAccount = activeWorkspace(loaded.state)
+    .layout.panes.flatMap((pane) => pane.widgets)
+    .find((widget) => widget.kind === 'accounts')?.config.settings.account
+  const legacyAccount = prefs.viewAccount === undefined && typeof previousAccount === 'string' ? previousAccount : ''
+  prefs.viewAccount ??= legacyAccount
+  const alignAccounts = (workspace: WorkspaceState, account: string | undefined) =>
+    updateWidgetsOfKind(workspace, 'accounts', (item) => {
+      if ((item.config.settings.account ?? '') === (account ?? '')) return item
+      // 沿用账户字段的 resetOnChange，仅清掉上个账户的过滤条件，保留页签、时段和列。
+      const config = setSetting(specFor('accounts'), item.config, 'account', account ?? '')
+      return typeof config === 'string' ? item : { ...item, config }
+    })
+  replayGuard.bind((panelId) => {
+    for (const workspace of store.state.workspace.workspaces)
+      for (const pane of workspace.layout.panes)
+        for (const widget of pane.widgets) if (widget.id === panelId) return widget.symbol
+    return null
+  })
   const store = createStore<ConsoleState>({
-    workspace: loaded.state,
+    workspace: alignGroupSymbols(null, alignAccounts(loaded.state, prefs.viewAccount)),
     templates: savedTemplates,
-    prefs: loadPrefs(storage, []),
+    prefs,
     archiveStatus: loaded.status === 'invalid' ? 'invalid' : loaded.status === 'restored' ? 'saved' : 'unsaved',
     attention: NO_TAB_MARKS,
     settingsDock: null,
@@ -480,6 +621,19 @@ export function createConsoleController(
    * 接受时照原样发出，还原时丢掉。十字线这类只在当下有用的联动照常发。
    */
   let heldBroadcasts: BridgeMessage[] = []
+  /** 试穿里在全局同步下画、挪、删过的线，接受时依次做到别的工作区；还原时丢掉。 */
+  let trialOps: DrawingOp[] = []
+  /**
+   * 已共用：开始试穿那一刻甲若开着全局同步，甲各品种的全部线 id；没开就是空的。只在开始时算一次。
+   * 试穿里打开全局同步时，甲图上不在这里的线算新增；在这里的只由记下的画、挪、删改动。
+   */
+  let trialShared = new Map<string, Set<string>>()
+  /** 试穿期间别的窗口、别的工作区对全局同步线的改动里到过这边的（noteArrived）。接受时补到试穿的工作区上。 */
+  let trialArrived: DrawingOp[] = []
+  /** 试穿期间这边（人或 Agent）改过试穿工作区的名：别处的名字不盖它。 */
+  let trialRenamed = false
+  /** 试穿期间各品种全局同步的画图最近一次收到（或写入）的完整列表：下一份来了跟它比出增、改、删。有没有图都记。 */
+  let trialSeen = new Map<string, readonly Drawing[]>()
   /** 正在执行的 Agent 写入的身份（asAgent 里设，执行完清掉）；这期间发出去的换品种、换周期带上它（#1266）。 */
   let writingAs: AgentOrigin | null = null
   const broadcast = (workspaceId: string, raw: BridgeMessage) => {
@@ -498,6 +652,15 @@ export function createConsoleController(
       ...state,
       workspaces: state.workspaces.map((workspace) => (workspace.id === trial.workspaceId ? base : workspace)),
     }
+  }
+
+  /** 把存档里的样子并进来。试穿中的工作区：别处改过名字的，试穿前那份也跟着改，还原时不写回旧名字。 */
+  const mergeSaved = (local: WorkspaceState, received: WorkspaceState, held: ReadonlySet<string>): WorkspaceState => {
+    const base = store.state.trial ? trialBase : null
+    const merged = mergeIncoming(local, received, held, base && trialRenamed ? base.id : undefined)
+    const saved = base && received.workspaces.find((workspace) => workspace.id === base.id)
+    if (base && saved) trialBase = withName(base, saved)
+    return merged
   }
 
   /**
@@ -536,53 +699,126 @@ export function createConsoleController(
     return persist(previous, local) !== null
   }
 
+  type ScriptChange = { library: Library; available: Library['sources']; file?: Library['scripts'][number] }
+
   /**
    * 写存档（决策记录 0028）：存储里的最新存档才是底，把这一次改了的工作区放上去再写回，不拿本地整份去盖别的窗口刚写的。
    * 返回写进去的那份；存储写不进去返回 null。
    */
-  const persist = (previous: WorkspaceState, next: WorkspaceState): WorkspaceState | null => {
-    let current: string | null = null
+  const persist = (
+    previous: WorkspaceState,
+    next: WorkspaceState,
+    change?: ScriptChange,
+    // 写进去之后内存里该是的样子（合并进来的别窗改动接在它上面）；extra 是要同一次换掉的别的状态。
+    local: WorkspaceState = store.state.workspace,
+    extra: Partial<ConsoleState> = {},
+  ): WorkspaceState | null => {
     try {
-      current = storage.getItem(WORKSPACE_STORAGE_KEY)
-    } catch {
-      /* 读不到就按没有别的窗口写过算 */
-    }
-    const written =
-      current === null || current === archiveRaw ? next : mergeOutgoing(decodeWorkspaceState(current), previous, next)
-    try {
-      const raw = serializeWorkspaceState(written)
+      const current = storage.getItem(WORKSPACE_STORAGE_KEY)
+      const library = change?.library ?? readLibrary(storage, PREFS_STORAGE_KEY)
+      const written =
+        current === null || current === archiveRaw
+          ? next
+          : mergeOutgoing(decodeWorkspaceState(current, library.sources), previous, next)
+      const file = change?.file
+      const commitId = file ? crypto.randomUUID() : library.commitId
+      let raw = localArchive(written, change?.available ?? library.sources, commitId)
+      if (file && commitId) stageScript(storage, library, file, commitId, raw)
       storage.setItem(WORKSPACE_STORAGE_KEY, raw)
+      if (!change && raw.includes('"scriptVersion":') && storage.getItem(SCRIPT_STORAGE_KEY) !== library.raw) {
+        // 另一窗先保存了脚本。只在本次工作区写入仍是最新时改用实际可恢复的版本。
+        const latest = readLibrary(storage, PREFS_STORAGE_KEY)
+        const checked = localArchive(written, latest.sources, latest.commitId)
+        if (checked !== raw && storage.getItem(WORKSPACE_STORAGE_KEY) === raw) {
+          storage.setItem(WORKSPACE_STORAGE_KEY, checked)
+          raw = checked
+        }
+      }
       archiveRaw = raw
+      if (file) {
+        // 既已提交，立即把候选转为库中当前版本，避免迟到的工作区写入抹掉提交号。
+        try {
+          writeLibrary(
+            storage,
+            library,
+            library.scripts.map((item) => (item.id === file.id ? file : item)),
+            raw,
+          )
+        } catch {
+          // 提交号和候选已持久化，下次库写入会合并它们。
+        }
+      }
+      // 合并时带进来了别的窗口刚写的改动：内存也跟上（本窗口持有的仍以本地为准）。只在这一处写回。
+      const workspace =
+        written === next ? local : alignAccounts(mergeSaved(local, written, owned()), store.state.prefs.viewAccount)
+      store.setState((current) => ({ ...current, ...extra, workspace, archiveStatus: 'saved' }))
+      return written
     } catch {
       return null
     }
-    return written
   }
 
-  const commit = (change: WorkspaceState) => {
+  /** restoredFrom：撤销重做照着的那份布局，画图校准要拿它认「当时同一份」（alignSyncedDrawings）。 */
+  const commit = (change: WorkspaceState, scriptChange?: ScriptChange, restoredFrom?: WorkspaceLayout) => {
     const previous = store.state
     if (change === previous.workspace) return
     const before = archived(previous.workspace)
-    const next = leaveTrial(change)
+    // 名字只在这一处记：本地的改动都经过 commit，别处写的走 mergeSaved。
+    const tried = previous.trial?.workspaceId
+    if (tried) {
+      const named = (state: WorkspaceState) => {
+        const found = state.workspaces.find((workspace) => workspace.id === tried)
+        return found && JSON.stringify([found.name, found.autoName])
+      }
+      if (named(previous.workspace) !== named(change)) trialRenamed = true
+    }
+    // 这次改动结束了试穿时，「哪些图是新回来的」以还原后的正式布局为准：试穿里关掉的图并不算。
+    const { next: changed, formal, send } = leaveTrial(change)
+    // 拖动分隔条会逐帧提交，格子没换时不扫描面板。
+    const panesChanged = changed.workspaces.some(
+      (workspace, index) => workspace.layout.panes !== previous.workspace.workspaces[index]?.layout.panes,
+    )
+    const grouped = panesChanged
+      ? alignGroupSymbols(previous.workspace, alignAccounts(changed, previous.prefs.viewAccount))
+      : changed
+    // 还在试穿（这次改动没结束它）：试穿中的工作区画图仍不出去。改动可能整个换了工作区对象，这里补挂。
+    const trying = store.state.trial
+    const held = trying ? holdDrawings(grouped, trying.workspaceId, true) : grouped
+    const { state: aligned, send: sendRestored } = panesChanged
+      ? calibrate(previous.workspace, formal, held, restoredFrom)
+      : { state: held, send: undefined }
+    const next = panesChanged ? stampPlacement(previous.workspace, aligned) : aligned
     if (previous.archiveStatus === 'invalid') {
       store.setState((current) => ({ ...current, workspace: next }))
       return
     }
     const outgoing = archived(next)
-    const written = persist(before, outgoing)
-    // 合并时带进来了别的窗口刚写的改动：本地也跟上（本窗口持有的仍以本地为准）。
-    const workspace = written && written !== outgoing ? mergeIncoming(next, written, owned()) : next
-    store.setState((current) => ({ ...current, workspace, archiveStatus: written ? 'saved' : 'unsaved' }))
+    const file = scriptChange?.file
+    const prefs =
+      scriptChange && file
+        ? { ...previous.prefs, scripts: scriptChange.library.scripts.map((s) => (s.id === file.id ? file : s)) }
+        : previous.prefs
+    // 存档里写的是 outgoing（试穿中的工作区换回试穿前），内存里留 next。
+    const written = persist(before, outgoing, scriptChange, next, { prefs })
+    if (!written) {
+      if (scriptChange) return false
+      store.setState((current) => ({ ...current, workspace: next, prefs, archiveStatus: 'unsaved' }))
+    }
+    send?.()
+    sendRestored?.()
+    return true
   }
 
   // 「请切到工作区」的听众（requestWorkspace）：显示着工作区的界面登记进来，不进存档、不跨窗口。
   // 返回的 Promise（路由的 navigate）在切换走完（或被后来的切换顶掉）时结束，requestWorkspace 等它再看切过去没有。
   const workspaceRequests = new Set<(id: string) => unknown>()
-  const update = (change: (current: WorkspaceState) => WorkspaceState): boolean => {
+  // 「画线合不下、绘图同步被关掉了」的听众（onDrawingSyncDropped）：界面弹提示。
+  const syncDroppedListeners = new Set<() => void>()
+  const update = (change: (current: WorkspaceState) => WorkspaceState, restoredFrom?: WorkspaceLayout): boolean => {
     const current = store.state.workspace
     const next = change(current)
     if (next === current) return false
-    commit(next)
+    commit(next, undefined, restoredFrom)
     return true
   }
   /**
@@ -603,10 +839,18 @@ export function createConsoleController(
     if (!accepted && trialLayoutHistory) setLayoutHistory(trial.workspaceId, trialLayoutHistory)
     trialLayoutHistory = null
     trialHistories = null
-    store.setState((current) => ({ ...current, trial: null }))
+    trialOps = []
+    trialArrived = []
+    trialRenamed = false
+    store.setState((current) => ({
+      ...current,
+      trial: null,
+      workspace: holdDrawings(current.workspace, trial.workspaceId, false),
+    }))
     const held = heldBroadcasts
     heldBroadcasts = []
-    if (accepted) for (const message of held) bridge.send(message)
+    // 画图消息不照原样发：试穿里的那几份还没跟别的工作区合，接受时按合好的结果发（acceptTrial）。
+    if (accepted) for (const message of held) if (message.type !== 'drawings') bridge.send(message)
     log.info('agent', `${verb} Agent ${trial.agentName} 的试穿（${trial.changes} 处）`)
   }
 
@@ -616,17 +860,70 @@ export function createConsoleController(
     return all.length > 0 ? { external: all } : {}
   }
 
-  /** 切走了试穿中的工作区（或删了它）：试穿还原，这一次的改动里那个工作区换回试穿前。 */
-  function leaveTrial(next: WorkspaceState): WorkspaceState {
+  /**
+   * 恢复、导入、试穿还原都从这里对齐绘图同步范围（alignSyncedDrawings）。合不下时那边关掉了同步，这里告诉人一声。
+   */
+  function alignDrawings(previous: WorkspaceState, next: WorkspaceState, restoredFrom?: WorkspaceLayout) {
+    const aligned = alignSyncedDrawings(previous, next, restoredFrom)
+    if (aligned.workspaces.some((workspace, index) => workspace.drawingSync !== next.workspaces[index]?.drawingSync))
+      for (const listener of syncDroppedListeners) listener()
+    return aligned
+  }
+
+  /**
+   * 把试穿中的工作区换回试穿前。试穿期间画的线可能已经跟着全局同步落到别的工作区，换回来的图是旧的那份，
+   * 所以它们按「刚回来的图」对齐一次。
+   */
+  /**
+   * 试穿收尾时结算全局同步的图（settleDrawings，全有或全无）。放不下时跟平时恢复一样：回来的工作区
+   * （returning）关掉全局同步并提示，各图的线原样留着。
+   */
+  function alignOrLeave(state: WorkspaceState, returning: readonly string[]) {
+    const result = settleDrawings(state)
+    switch (result.kind) {
+      case 'none':
+        return { state, changed: [] as string[], left: false }
+      case 'settled':
+        return { state: result.state, changed: result.changed, left: false }
+      case 'overflow':
+      case 'lost':
+        for (const listener of syncDroppedListeners) listener()
+        return { state: returning.reduce(stopDrawingSync, state), changed: [] as string[], left: true }
+    }
+  }
+
+  function withoutTrial(state: WorkspaceState, workspaceId: string, base: ConsoleWorkspace) {
+    const swap = (item: ConsoleWorkspace) => (item.id === workspaceId ? base : item)
+    const reverted = { ...state, workspaces: state.workspaces.map(swap) }
+    // 全局同步的 base 一直在收别处的画图，不是旧快照：只补缺的线，各图已有的坐标不动。按布局同步的照旧校准。
+    if (base.drawingSync === 'global') return alignOrLeave(reverted, [workspaceId])
+    const others = { ...state, workspaces: state.workspaces.filter((item) => item.id !== workspaceId) }
+    return { state: alignDrawings(others, reverted, base.layout), changed: [] as string[] }
+  }
+
+  /**
+   * 切走了试穿中的工作区（或删了它）：试穿还原。next 是还原后接上这次改动的结果，formal 是还原后、改动前的正式状态。
+   * 这次改动没碰过的工作区取还原时对齐过的那份。
+   */
+  function leaveTrial(next: WorkspaceState): {
+    next: WorkspaceState
+    formal: WorkspaceState
+    send?: () => void
+  } {
+    const current = store.state.workspace
     const trial = store.state.trial
-    if (!trial || next.activeWorkspaceId === trial.workspaceId) return next
+    if (!trial || next.activeWorkspaceId === trial.workspaceId) return { next, formal: current }
     const base = trialBase
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
     endTrial('切走了工作区，还原了')
-    return {
-      ...next,
-      workspaces: next.workspaces.map((workspace) => (workspace.id === trial.workspaceId && base ? base : workspace)),
-    }
+    if (!base) return { next, formal: current }
+    const { state: formal, changed } = withoutTrial(current, trial.workspaceId, base)
+    const workspaces = next.workspaces.map((item) =>
+      item.id === trial.workspaceId || current.workspaces.includes(item)
+        ? (formal.workspaces.find((other) => other.id === item.id) ?? item)
+        : item,
+    )
+    return { next: { ...next, workspaces }, formal, send: () => sendShared(trial.workspaceId, changed) }
   }
 
   /**
@@ -640,21 +937,47 @@ export function createConsoleController(
   ): (ActionResult & { widgetId?: string; ids?: string[] }) | null => {
     const current = store.state.trial
     if (current ? current.agent !== who.agent || current.workspaceId !== who.workspaceId : false) return null
+    // 开试穿前后的样子：一步都没改成时原样放回（连对象都是原来那个）。
+    let opened: { before: WorkspaceState; held: WorkspaceState } | null = null
     if (!current) {
       if (who.workspaceId !== store.state.workspace.activeWorkspaceId) return null
       const base = store.state.workspace.workspaces.find((workspace) => workspace.id === who.workspaceId)
       if (!base) return null
       trialBase = base
+      const before = store.state.workspace
       trialHistories = new Map(widgetIds(base).map((id) => [id, histories.get(id) ?? EMPTY_HISTORY]))
       trialLayoutHistory = layoutHistories.get(base.id) ?? EMPTY_LAYOUT_HISTORY
-      store.setState((state) => ({ ...state, trial: { ...who, changes: 0, marked: [] } }))
+      const lines = base.drawingSync === 'global' ? drawnIn(base) : []
+      trialShared = new Map(lines.map(([symbol, list]) => [symbol, new Set(list.map((drawing) => drawing.id))]))
+      // 别处全局图眼下的线，加自己正式布局里的：同一条以后者为准。
+      const everywhere = new Map<string, Map<string, Drawing>>()
+      const elsewhere = globalChartsElsewhere(store.state.workspace, base.id).flatMap((widget) =>
+        Object.entries(widget.drawings ?? {}),
+      )
+      for (const [symbol, list] of [...elsewhere, ...lines]) {
+        const all = everywhere.get(symbol) ?? new Map<string, Drawing>()
+        for (const drawing of list) all.set(drawing.id, drawing)
+        everywhere.set(symbol, all)
+      }
+      trialSeen = new Map([...everywhere].map(([symbol, all]) => [symbol, [...all.values()]]))
+      store.setState((state) => ({
+        ...state,
+        trial: { ...who, changes: 0, marked: [] },
+        workspace: holdDrawings(state.workspace, base.id, true),
+      }))
+      opened = { before, held: store.state.workspace }
     }
     const result = run()
     const trial = store.state.trial
     if (!trial) return result
     if (!result.ok) {
-      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
-      if (trial.changes === 0) endTrial('没改成，结束了')
+      if (trial.changes === 0) {
+        const untouched = opened && store.state.workspace === opened.held ? opened.before : null
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
+        endTrial('没改成，结束了')
+        // run 什么都没动：放回原来那个对象，不留一份内容相同的新对象。
+        if (untouched) store.setState((state) => ({ ...state, workspace: untouched }))
+      }
       return result
     }
     const marks = result.ids ?? [result.widgetId ?? widgetId].filter((id): id is string => !!id)
@@ -670,16 +993,149 @@ export function createConsoleController(
     return result
   }
 
+  /** 一个工作区里画过线的品种与各自的线（同步时各图相同，不同步时逐图列出）。 */
+  const drawnIn = (workspace: ConsoleWorkspace) =>
+    workspace.layout.panes.flatMap((pane) => pane.widgets).flatMap((widget) => Object.entries(widget.drawings ?? {}))
+
+  /**
+   * 试穿中的工作区打开全局同步：开之前它图上（own）不在「已共用」里的线记成新增，接受时给别处。
+   * 同一个 id 各图坐标不同时以排在前面的图为准。
+   */
+  function joinedInTrial(workspaceId: string, own: ConsoleWorkspace) {
+    if (store.state.trial?.workspaceId !== workspaceId) return
+    const seen = new Set<string>()
+    for (const [symbol, list] of drawnIn(own)) {
+      const added = list.filter((drawing) => {
+        const key = `${symbol} ${drawing.id}`
+        if (seen.has(key) || trialShared.get(symbol)?.has(drawing.id)) return false
+        seen.add(key)
+        return true
+      })
+      trialOps.push(...drawingOps(symbol, [], added))
+    }
+  }
+
+  /**
+   * 版面变了之后的画图校准（alignDrawings）。试穿中恢复、导入了工作区时多一步：试穿的工作区隔离着不参与，
+   * 重开页面又直接丢掉试穿，所以当场再和它的正式布局对齐。两步都在副本上算完：任何一步合不下就整个不要，
+   * 各图原样留着，只关掉回来那个工作区的同步，提示一次。
+   */
+  function calibrate(
+    before: WorkspaceState,
+    formal: WorkspaceState,
+    held: WorkspaceState,
+    restoredFrom?: WorkspaceLayout,
+  ): { state: WorkspaceState; send?: () => void } {
+    const trial = store.state.trial
+    const base = trialBase
+    const had = new Set(before.workspaces.map((workspace) => workspace.id))
+    const returning = held.workspaces.filter((workspace) => !had.has(workspace.id)).map((workspace) => workspace.id)
+    if (!trial || !base || returning.length === 0) return { state: alignDrawings(formal, held, restoredFrom) }
+    const merged = alignSyncedDrawings(formal, held, restoredFrom)
+    // 这一步就合不下的话，它已经自己关掉了回来那个的同步，各图没动。
+    if (merged.workspaces.some((workspace, index) => workspace.drawingSync !== held.workspaces[index]?.drawingSync)) {
+      for (const listener of syncDroppedListeners) listener()
+      return { state: merged }
+    }
+    const aligned = alignOrLeave(archived(merged), returning)
+    if (aligned.left) return { state: returning.reduce(stopDrawingSync, held) }
+    if (aligned.changed.length === 0) return { state: merged }
+    const whole = new Map(aligned.state.workspaces.map((workspace) => [workspace.id, workspace]))
+    const grown = whole.get(trial.workspaceId) ?? base
+    // 恢复、导入的工作区带来的线也算别处到的。
+    for (const [symbol, list] of drawnIn(grown)) {
+      const had = drawnIn(base).find(([drawn]) => drawn === symbol)?.[1] ?? []
+      const added = drawingOps(symbol, had, list)
+      trialArrived.push(...added)
+      const seen = new Map((trialSeen.get(symbol) ?? []).map((drawing) => [drawing.id, drawing]))
+      for (const op of added) if (op.drawing) seen.set(op.id, op.drawing)
+      trialSeen.set(symbol, [...seen.values()])
+    }
+    trialBase = grown
+    const workspaces = merged.workspaces.map((item) => (item.id === trial.workspaceId ? item : whole.get(item.id)!))
+    return { state: { ...merged, workspaces }, send: () => sendShared(trial.workspaceId, aligned.changed) }
+  }
+
+  /**
+   * 接受试穿时画图落在哪：state 是结果，symbols 是要告诉别的窗口的品种。别处放不下时一张都不动、不广播，
+   * 步骤只留在试穿工作区自己的图上，它退出全局同步，提示一次。自己也没处放（图关掉了、放不下）返回 null，
+   * 这次不接受。
+   */
+  function settleAccept(
+    current: WorkspaceState,
+    base: ConsoleWorkspace,
+    ops: readonly DrawingOp[],
+  ): { state: WorkspaceState; symbols: string[] } | null {
+    const trial = { workspaceId: base.id, arrived: trialArrived }
+    const result = settleDrawings(current, ops, trial)
+    switch (result.kind) {
+      case 'none':
+        return { state: current, symbols: [] }
+      case 'settled': {
+        const lines = (state: WorkspaceState, symbol: string) =>
+          JSON.stringify(globalChartsElsewhere(state, base.id).map((widget) => widget.drawings?.[symbol]))
+        return {
+          state: result.state,
+          symbols: result.changed.filter((symbol) => lines(current, symbol) !== lines(result.state, symbol)),
+        }
+      }
+      case 'lost':
+        return null
+      case 'overflow': {
+        const own = writeTrialDrawings(current, trial, ops)
+        if (!own || losesDrawings(current, own, ops, trial)) return null
+        for (const listener of syncDroppedListeners) listener()
+        return { state: stopDrawingSync(own, base.id), symbols: [] }
+      }
+    }
+  }
+
+  /** 存档写好、和别的窗口的改动并完之后，把这些品种眼下的线发给别的窗口（广播只能发整份）。 */
+  function sendShared(workspaceId: string, symbols: readonly string[]) {
+    const charts = globalChartsElsewhere(store.state.workspace, workspaceId)
+    for (const symbol of symbols) {
+      const lines = new Map<string, Drawing>()
+      for (const widget of charts)
+        for (const drawing of widget.drawings?.[symbol] ?? [])
+          if (!lines.has(drawing.id)) lines.set(drawing.id, drawing)
+      bridge.send({ type: 'drawings', symbol, drawings: [...lines.values()] })
+    }
+  }
+
+  /** 画线没处放、接受不了时告诉人怎么办。 */
+  function whyNotAccepted(state: WorkspaceState, workspaceId: string) {
+    const workspace = state.workspaces.find((item) => item.id === workspaceId)
+    const widgets = workspace?.layout.panes.flatMap((pane) => pane.widgets) ?? []
+    if (!widgets.some((widget) => widget.kind === 'chart')) return t`这个工作区没有图可以放新画的线，先加一张图再接受`
+    if (workspace?.drawingSync !== 'global')
+      return t`新画的线没处放：打开这个工作区的全局画图同步，或删掉一些线，再接受`
+    return t`画线太多放不下，先删掉一些再接受`
+  }
+
   /** 人接受试穿：现在的样子写进存档。 */
   const acceptTrial = (): ActionResult => {
     if (!store.state.trial) return fail(t`没有在试穿的改动`)
+    // 先收下别的窗口最新写的（它们的广播可能还没到）。读不到就先不接受：没有最新的线不能往外写。
+    let latest: string | null
+    try {
+      latest = storage.getItem(WORKSPACE_STORAGE_KEY)
+    } catch {
+      return fail(t`读不到存档，稍后再接受一次`)
+    }
+    receiveArchive(latest)
     const previous = archived(store.state.workspace)
+    const base = trialBase
+    // 画图的结果先算好：放不下又没处放时不接受，留在试穿里。
+    const unheld = holdDrawings(store.state.workspace, store.state.trial.workspaceId, false)
+    const settled = base ? settleAccept(unheld, base, trialOps) : null
+    if (base && !settled) return fail(whyNotAccepted(unheld, base.id))
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
     endTrial('接受了', true)
+    if (settled) store.setState((state) => ({ ...state, workspace: settled.state }))
     // 存档读不出来时不写（跟 commit 一样）：原来那份要留到人在设置里明确重置。
-    if (store.state.archiveStatus === 'invalid') return ok()
-    const written = persist(previous, store.state.workspace)
-    store.setState((current) => ({ ...current, archiveStatus: written ? 'saved' : 'unsaved' }))
+    if (store.state.archiveStatus !== 'invalid' && !persist(previous, store.state.workspace))
+      store.setState((c) => ({ ...c, archiveStatus: 'unsaved' }))
+    if (base && settled) sendShared(base.id, settled.symbols)
     return ok()
   }
 
@@ -690,16 +1146,15 @@ export function createConsoleController(
     const base = trialBase
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
     endTrial('还原了')
-    if (base)
-      store.setState((current) => ({
-        ...current,
-        workspace: {
-          ...current.workspace,
-          workspaces: current.workspace.workspaces.map((workspace) =>
-            workspace.id === trial.workspaceId ? base : workspace,
-          ),
-        },
-      }))
+    if (base) {
+      const current = store.state.workspace
+      const { state: reverted, changed } = withoutTrial(current, trial.workspaceId, base)
+      // 先换成存档里现在的样子，对齐带来的改动再按普通改动写进存档。
+      const swap = (workspace: ConsoleWorkspace) => (workspace.id === trial.workspaceId ? base : workspace)
+      store.setState((state) => ({ ...state, workspace: { ...current, workspaces: current.workspaces.map(swap) } }))
+      commit(reverted)
+      sendShared(trial.workspaceId, changed)
+    }
     return ok()
   }
 
@@ -718,8 +1173,10 @@ export function createConsoleController(
    */
   const freshPrefs = (): Prefs => {
     try {
-      if (storage.getItem(PREFS_STORAGE_KEY) !== null) {
-        return loadPrefs(storage, store.state.prefs.connections)
+      if (storage.getItem(PREFS_STORAGE_KEY) !== null || storage.getItem(SCRIPT_STORAGE_KEY) !== null) {
+        const next = loadPrefs(storage, store.state.prefs.connections)
+        next.viewAccount ??= store.state.prefs.viewAccount
+        return next
       }
     } catch {
       /* 存储不可用 */
@@ -727,15 +1184,28 @@ export function createConsoleController(
     return store.state.prefs
   }
 
+  // 查看选择只写偏好，避免把其他窗口正在编辑的工作区一并写回。
+  const applyPrefs = (prefs: Prefs) =>
+    store.setState((current) => ({
+      ...current,
+      prefs,
+      workspace:
+        prefs.viewAccount === current.prefs.viewAccount
+          ? current.workspace
+          : alignAccounts(current.workspace, prefs.viewAccount),
+    }))
+
   const commitPrefs = (prefs: Prefs) => {
     try {
       // 连接列表在本机服务里，不进浏览器存档（#1688）
-      const { connections: _service, ...persisted } = prefs
-      storage.setItem(PREFS_STORAGE_KEY, JSON.stringify(persisted))
+      const { connections: _service, scripts, ...persisted } = prefs
+      // 首次写入独立库前保留旧稿，之后普通偏好写入不再携带脚本。
+      const legacy = storage.getItem(SCRIPT_STORAGE_KEY) === null && scripts.length ? { scripts } : {}
+      storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ ...persisted, ...legacy }))
     } catch {
-      /* 存储不可用时仍在本次会话内生效 */
+      /* 本次会话仍可使用偏好 */
     }
-    store.setState((current) => ({ ...current, prefs }))
+    applyPrefs(prefs)
   }
 
   let connectionSender: ConnectionSender | null = null
@@ -878,7 +1348,10 @@ export function createConsoleController(
     if (kind === 'action') return accept ? proposals.accept(rawId) : proposals.reject(rawId, reason)
     if (kind === 'order') {
       // 订单在服务里：接受时锁、账户、场所、风控全部重新判，结果是服务的回答
+      log.info('agent', `待确认 ${id}：${decision} 已请求`)
       const result = accept ? await execution.acceptPending(rawId) : await execution.rejectPending(rawId, reason)
+      if (result.ok) log.info('agent', `待确认 ${id}：${decision} 已收到网关回执`)
+      else log.warn('agent', `待确认 ${id}：${decision} 未完成（${result.code}）`)
       return result.ok ? ok(accept ? (result.message ?? t`已下单`) : undefined) : fail(result.message)
     }
     if (kind === 'batch') {
@@ -945,6 +1418,10 @@ export function createConsoleController(
     for (const pane of workspace.layout.panes) {
       const index = pane.widgets.findIndex((widget) => widget.kind === kind)
       if (index < 0) continue
+      // 别的窗格被最大化着：先还原，不然切过去了也看不见。
+      const maximized = workspace.layout.maximizedPaneId
+      if (maximized !== null && maximized !== pane.id)
+        update((current) => togglePaneMaximize(current, workspace.id, maximized))
       update((current) => selectPaneWidget(current, workspace.id, pane.id, index))
       return pane.widgets[index].id
     }
@@ -1029,6 +1506,8 @@ export function createConsoleController(
       history: Object.fromEntries(Object.entries(current.history).filter(([id]) => alive.has(id))),
     }))
   })
+  // 挂载前一旦换过账户、品种或联动组，即使切回来也不能再填旧价格。
+  const stopTicketPruning = store.subscribe(ticketPrices.prune)
   // 布局的撤销与重做（#2278，做法见 layout-history.ts）：每个工作区一份历史，记在这里，不存档；布局改成了才记。
   const layoutHistories = new Map<string, LayoutHistory>()
   const setLayoutHistory = (workspaceId: string, history: LayoutHistory) => {
@@ -1062,12 +1541,29 @@ export function createConsoleController(
       workspace.id === workspaceId ? { ...workspace, layout } : workspace,
     ),
   })
+  const openBacktest = (workspaceId: string, paneId: PaneId, chartId?: string, layerId?: string): string | null => {
+    const layout = layoutOf(workspaceId)
+    if (!layout) return null
+    const chart = reportChart(layout, paneId, chartId)
+    const existing = layout.panes.flatMap((pane) => pane.widgets).find((widget) => widget.kind === 'backtest')
+    if (!chart) return focusOrAddWidget('backtest')
+    const report = existing ?? { ...newInstance('backtest'), group: chart.group, symbol: chart.symbol }
+    const next = dockBacktest(layout, chart, report)
+    if (!next) return null
+    if (next.tree !== layout.tree || !existing)
+      updateLayoutRecorded(workspaceId, (current) => withLayout(current, workspaceId, next))
+    else update((current) => withLayout(current, workspaceId, next))
+    const layer = layerId ?? chart.config.layers.filter((item) => specFor(chart.kind).strategyLayer?.(item)).at(-1)?.id
+    if (layer) requestReport(workspaceId, `${chart.id}:${layer}`)
+    return report.id
+  }
   const stepLayoutHistory = (workspaceId: string, direction: 'undo' | 'redo'): ActionResult => {
     const layout = layoutOf(workspaceId)
     if (!layout) return fail(t`工作区不存在`)
-    const stepped = stepLayout(layoutHistories.get(workspaceId) ?? EMPTY_LAYOUT_HISTORY, direction, layout)
+    const history = layoutHistories.get(workspaceId) ?? EMPTY_LAYOUT_HISTORY
+    const stepped = stepLayout(history, direction, layout)
     if (!stepped) return fail(direction === 'undo' ? t`没有可撤销的布局改动` : t`没有可重做的布局改动`)
-    update((current) => withLayout(current, workspaceId, stepped.layout))
+    update((current) => withLayout(current, workspaceId, stepped.layout), history[direction].at(-1))
     setLayoutHistory(workspaceId, stepped.history)
     return ok()
   }
@@ -1109,7 +1605,7 @@ export function createConsoleController(
   }
 
   /** 面板动作本体：撤销与重做在这里走历史，其余动作照常执行、改成了就记一笔撤销（#696）。 */
-  const recordedPanelAction = (widgetId: string, action: PanelAction): ActionResult => {
+  const recordedPanelAction = (widgetId: string, action: PanelAction, scriptChange?: ScriptChange): ActionResult => {
     if (action.type === 'undo' || action.type === 'redo') {
       const found = findWidget(store.state.workspace, widgetId)
       if (!found) return fail(t`面板不存在`)
@@ -1120,7 +1616,7 @@ export function createConsoleController(
       return result
     }
     const before = findWidget(store.state.workspace, widgetId)?.widget
-    const result = applyPanelAction(widgetId, action)
+    const result = applyPanelAction(widgetId, action, scriptChange)
     const recorded = before && result.ok ? entryFor(action, before, syncedKeys(before.kind)) : null
     const after = recorded && findWidget(store.state.workspace, widgetId)?.widget
     if (recorded && after && differs(recorded.entry, after))
@@ -1166,28 +1662,50 @@ export function createConsoleController(
               recordedPanelAction(widgetId, action),
             )
 
-  const applyPanelAction = (widgetId: string, action: PanelAction): ActionResult => {
+  const applyPanelAction = (widgetId: string, action: PanelAction, scriptChange?: ScriptChange): ActionResult => {
     const found = findWidget(store.state.workspace, widgetId)
     if (!found) return fail(t`面板不存在`)
     const { widget } = found
     const spec = specFor(widget.kind)
     const withConfig = (result: PanelConfig | string, message?: string): ActionResult => {
       if (typeof result === 'string') return fail(result)
-      if (result !== widget.config)
-        update((current) => updateWidget(current, widgetId, (item) => ({ ...item, config: result })))
+      const available = scriptChange?.available ?? sources()
+      if (!isConfig(compactConfig(result, available))) return fail(t`图表存档过大，请先移除不用的图层`)
+      if (result !== widget.config) {
+        const changed = updateWidget(store.state.workspace, widgetId, (item) => ({ ...item, config: result }))
+        if (commit(changed, scriptChange) === false) return fail(t`保存失败，请检查浏览器存储空间`)
+      }
       return ok(message)
     }
     switch (action.type) {
       case 'set': {
         const next = setSetting(spec, widget.config, action.key, action.value)
         if (typeof next === 'string') return fail(next)
+        if (!isConfig(compactConfig(next, sources()))) return fail(t`图表存档过大，请先移除不用的图层`)
+        if (widget.kind === 'accounts' && action.key === 'account') {
+          const viewAccount = String(next.settings.account ?? '')
+          const latest = freshPrefs()
+          if (viewAccount !== latest.viewAccount || viewAccount !== store.state.prefs.viewAccount)
+            commitPrefs({ ...latest, viewAccount })
+          return ok()
+        }
         const channel = spec.fields.find((item) => item.key === action.key)?.sync
         const synced = channel !== undefined && found.workspace.sync[channel]
-        const syncPeers = synced ? groupPeers(store.state.workspace, widgetId) : []
+        // 交易日是整页的：同组里工具换日，图表也跟着换（图上点日子同理），还跨品种发给同页的多股对比成员（#3005：点一只的
+        // 日 K 一根，所有分时换到那天）。别的通道只在同类间，周期不跨多股对比：分时要留在 1 分钟。
+        const day = channel === 'tradeDate'
+        const syncPeers = synced
+          ? unionPeers(
+              groupPeers(store.state.workspace, widgetId, day),
+              day ? comparePeers(store.state.workspace, widgetId) : [],
+            )
+          : []
         update((current) => {
           let state = updateWidget(current, widgetId, (item) => ({ ...item, config: next }))
           for (const peer of syncPeers) {
-            const peerNext = setSetting(spec, peer.config, action.key, action.value)
+            const peerSpec = specFor(peer.kind)
+            if (peerSpec.fields.find((item) => item.key === action.key)?.sync !== channel) continue
+            const peerNext = setSetting(peerSpec, peer.config, action.key, action.value)
             if (typeof peerNext !== 'string')
               state = updateWidget(state, peer.id, (item) => ({ ...item, config: peerNext }))
           }
@@ -1208,8 +1726,17 @@ export function createConsoleController(
         return withConfig(resetTab(spec, widget.config, action.tab))
       case 'addLayer': {
         const id = `l-${crypto.randomUUID().slice(0, 8)}`
-        const result = withConfig(addLayer(widget.config, action.ref, id, action.params, action.script))
+        const result = withConfig(
+          addLayer(widget.config, action.ref, id, action.params, action.script, action.scriptId),
+        )
         if (!result.ok) return result
+        const added = findWidget(store.state.workspace, widgetId)?.widget.config.layers.find((layer) => layer.id === id)
+        if (
+          added &&
+          spec.strategyLayer?.(added) &&
+          !openBacktest(found.workspace.id, found.workspace.layout.focusedPaneId, widgetId, id)
+        )
+          return { ok: true, id, message: t`策略已添加，关掉一个窗格后可打开报告` }
         if (spec.indicatorLayers?.(action.ref)) {
           const prefs = freshPrefs()
           const recents = [action.ref, ...prefs.indicatorRecents.filter((item) => item !== action.ref)].slice(0, 20)
@@ -1218,7 +1745,17 @@ export function createConsoleController(
         return { ...result, id }
       }
       case 'layer':
-        return withConfig(updateLayer(widget.config, action.id, action))
+        // 设置栏开着时一格一格调参数算一轮：改之前的那份取设置栏打开时的。
+        return withConfig(
+          updateLayer(
+            widget.config,
+            action.id,
+            action,
+            action.params && store.state.settingsDock?.widgetId === widgetId
+              ? store.state.settingsDock.snapshot.layers.find((layer) => layer.id === action.id)
+              : undefined,
+          ),
+        )
       case 'moveLayer':
         return withConfig(moveLayer(widget.config, action.id, action.to))
       case 'sync':
@@ -1242,7 +1779,13 @@ export function createConsoleController(
       case 'settingsRevert': {
         const open = store.state.settingsDock
         if (open?.widgetId !== widgetId) return fail(t`设置栏没开着，没有可撤销的修改`)
-        return withConfig(open.snapshot)
+        // 不进历史的（填的数量）不是设置，照眼下的留着，不跟着开栏时那份回去。
+        const keep = spec.fields.filter((field) => field.noHistory === true).map((field) => field.key)
+        const { settings } = widget.config
+        return withConfig({
+          ...open.snapshot,
+          settings: restoredSettings({ type: 'settings', settings: open.snapshot.settings, keep }, settings),
+        })
       }
       case 'settingsWidth': {
         if (!Number.isFinite(action.width)) return fail(t`宽度要是数`)
@@ -1254,10 +1797,25 @@ export function createConsoleController(
       }
       case 'drawings': {
         const symbol = action.symbol.trim()
-        if (symbol.length < 1 || symbol.length > 32) return fail(t`品种代码长度 1–32`)
+        if (symbol.length < 1 || symbol.length > MAX_SYMBOL_LENGTH) return fail(t`品种代码长度 1–32`)
+        const had = sharedDrawings(store.state.workspace.workspaces, widgetId, symbol) ?? []
         const next = writeDrawings(store.state.workspace, widgetId, symbol, action.drawings)
         if (!next) return fail(t`绘图太多，存不下了`)
+        const trying = store.state.trial
+        const elsewhere =
+          trying && trying.workspaceId !== found.workspace.id && found.workspace.drawingSync === 'global'
+        if (trying?.workspaceId === found.workspace.id) {
+          const acted = drawingOps(symbol, had, action.drawings)
+          // 开着全局同步时的每一步都记；关掉之后只记删掉「步骤动过的线」，那也是明确删掉。
+          trialOps.push(
+            ...(found.workspace.drawingSync === 'global'
+              ? acted
+              : acted.filter((op) => !op.drawing && trialOps.some((old) => old.symbol === symbol && old.id === op.id))),
+          )
+        }
+        if (elsewhere) noteArrived(symbol, action.drawings)
         update(() => next)
+        if (elsewhere) receiveIntoTrialBase(symbol, action.drawings)
         if (found.workspace.drawingSync === 'global')
           broadcast(found.workspace.id, { type: 'drawings', symbol, drawings: action.drawings })
         return ok()
@@ -1273,6 +1831,8 @@ export function createConsoleController(
         const next = setDrawingSync(store.state.workspace, found.workspace.id, action.mode)
         if (!next) return fail(t`合起来的绘图太多，存不下了`)
         update(() => next)
+        if (action.mode === 'global' && found.workspace.drawingSync !== 'global')
+          joinedInTrial(found.workspace.id, found.workspace)
         // 开全局同步合出来的那一份也告诉别的窗口：它们拥有的全局工作区换成同一份
         // （范围里的图合完都是同一份，读发起的这张图就行）
         if (action.mode === 'global' && found.workspace.drawingSync !== 'global')
@@ -1337,9 +1897,12 @@ export function createConsoleController(
       }
       case 'symbol': {
         const symbol = action.symbol?.trim() ?? null
-        if (symbol !== null && (symbol.length < 1 || symbol.length > 32)) return fail(t`品种代码长度 1–32`)
+        if (symbol !== null && (symbol.length < 1 || symbol.length > MAX_SYMBOL_LENGTH))
+          return fail(t`品种代码长度 1–32`)
         const unknown = symbol === null ? null : unknownSymbol(symbol, openSourceIds(store.state.prefs.connections))
         if (unknown) return fail(unknown)
+        // 这张图等着的「看图」是旧品种的：换了品种就作废
+        dropLook(widgetId)
         update((current) => setWidgetSymbol(current, widgetId, symbol))
         if (symbol !== null) {
           const prefs = freshPrefs()
@@ -1355,7 +1918,7 @@ export function createConsoleController(
       case 'showRange': {
         if (!Number.isFinite(action.from) || !Number.isFinite(action.to) || action.from > action.to)
           return fail(t`起止时间要是数，起不晚于止`)
-        if (action.symbol.length < 1 || action.symbol.length > 32) return fail(t`品种代码长度 1–32`)
+        if (action.symbol.length < 1 || action.symbol.length > MAX_SYMBOL_LENGTH) return fail(t`品种代码长度 1–32`)
         if (widget.group === null && widget.kind !== 'chart')
           return fail(t`先联动：给这个面板和图表选同一个联动组（左上角的圆点）`)
         const message = {
@@ -1410,7 +1973,12 @@ export function createConsoleController(
         const renamedFrom = action.op === 'rename' ? action.name?.trim() : undefined
         const removed = action.op === 'delete' ? action.name?.trim() : undefined
         update((current) => {
-          let next = updateWidget(current, widgetId, (item) => ({ ...item, config: outcome.config }))
+          let next = updateWidget(current, widgetId, (item) => {
+            const saved = item.config.settings.groupingBySymbol
+            if (item.kind !== 'orderBook' || action.op !== 'load' || !saved) return { ...item, config: outcome.config }
+            const settings = { ...outcome.config.settings, groupingBySymbol: saved }
+            return { ...item, config: { ...outcome.config, settings } }
+          })
           // 同类其他面板引用了被改名或删除的模板时，同步引用。
           if (renamedFrom)
             next = updateWidgetsOfKind(next, widget.kind, (item) =>
@@ -1445,17 +2013,27 @@ export function createConsoleController(
       const state = store.state.workspace
       const found = findWidget(state, from)
       if (!found || (flag !== null && !found.workspace.sync[flag])) return []
-      if (!across) return groupPeers(state, from).map((peer) => peer.id)
+      // 十字线的时刻（发给同组所有类的面板）、可见时间范围还跨品种发给同页的多股对比成员（#3005，compare-peers.ts）：
+      // 品种不同只画竖线、范围按时刻对。
+      if (!across)
+        return unionPeers(groupPeers(state, from), flag === 'time' ? comparePeers(state, from) : []).map(
+          (peer) => peer.id,
+        )
       const group = found.widget.group
-      return group === null
-        ? []
-        : found.workspace.layout.panes
-            .flatMap((pane) => pane.widgets)
-            .filter((item) => item.id !== from && item.group === group)
-            .map((item) => item.id)
+      const same =
+        group === null
+          ? []
+          : found.workspace.layout.panes
+              .flatMap((pane) => pane.widgets)
+              .filter((item) => item.id !== from && item.group === group)
+      return unionPeers(same, flag === 'crosshair' ? comparePeers(state, from) : []).map((item) => item.id)
     },
     // 同一联动组字母在别的窗口里的同类面板也收到（同样要工作区开了对应的开关；价格范围不归工作区开关管）。
     (from, message) => {
+      if (message.type === 'priceRangeEnd') {
+        bridge.send({ type: 'link', group: message.group, kind: 'chart', flag: null, message })
+        return
+      }
       const found = findWidget(store.state.workspace, from)
       if (!found || found.widget.group === null) return
       const flag = LINK_FLAG[message.type]
@@ -1464,10 +2042,38 @@ export function createConsoleController(
     },
   )
 
+  /**
+   * 别处来了一份某品种的全部画图：跟上一份比出增、改、删记下。试穿前没开全局同步、试穿里也还没开的不相干，
+   * 只更新上一份。
+   */
+  function noteArrived(symbol: string, drawings: readonly Drawing[]) {
+    const trial = store.state.trial
+    const base = trialBase
+    if (!trial || !base) return
+    const own = store.state.workspace.workspaces.find((item) => item.id === trial.workspaceId)
+    if (base.drawingSync === 'global' || own?.drawingSync === 'global')
+      trialArrived.push(...drawingOps(symbol, trialSeen.get(symbol) ?? [], drawings))
+    trialSeen.set(symbol, drawings)
+  }
+
+  /** 试穿中的工作区不收别处的画图，但存档里它的正式布局照常收。 */
+  function receiveIntoTrialBase(symbol: string, drawings: readonly Drawing[]) {
+    const base = trialBase
+    if (!store.state.trial || !base) return
+    const only = { ...store.state.workspace, workspaces: [base] }
+    const received = receiveGlobalDrawings(only, owned(), symbol, drawings)?.workspaces[0]
+    if (!received || received === base) return
+    const before = archived(store.state.workspace)
+    trialBase = received
+    if (store.state.archiveStatus !== 'invalid') persist(before, archived(store.state.workspace))
+  }
+
   /** 别的窗口里联动组发生的事：落到本窗口拥有的工作区里同组的面板上。收到的不再往外发，所以窗口之间不回声。 */
   const receiveBridge = (message: BridgeMessage) => {
     if (message.type === 'drawings') {
+      noteArrived(message.symbol, message.drawings)
       update((current) => receiveGlobalDrawings(current, owned(), message.symbol, message.drawings) ?? current)
+      receiveIntoTrialBase(message.symbol, message.drawings)
       return
     }
     const mine = store.state.workspace.workspaces.filter((workspace) => owned().has(workspace.id))
@@ -1497,7 +2103,14 @@ export function createConsoleController(
       const ids = mine
         .filter((workspace) => message.flag === null || workspace.sync[message.flag])
         .flatMap((workspace) => workspace.layout.panes.flatMap((pane) => pane.widgets))
-        .filter((widget) => widget.group === message.group && widget.kind === message.kind)
+        .filter(
+          (widget) =>
+            widget.group === message.group &&
+            (widget.kind === message.kind ||
+              message.message.type === 'priceRange' ||
+              message.message.type === 'priceRangeEnd' ||
+              message.message.type === 'priceRangeAsk'),
+        )
         .map((widget) => widget.id)
       link.deliver(ids, message.message)
       return
@@ -1508,11 +2121,13 @@ export function createConsoleController(
     const targets = mine
       .filter((workspace) => workspace.sync[channel])
       .flatMap((workspace) => workspace.layout.panes.flatMap((pane) => pane.widgets))
-      .filter((widget) => widget.group === message.group && widget.kind === message.kind)
+      .filter((widget) => widget.group === message.group && (channel === 'tradeDate' || widget.kind === message.kind))
     update((current) => {
       let state = current
       for (const target of targets) {
-        const config = setSetting(spec, target.config, message.key, message.value)
+        const targetSpec = specFor(target.kind)
+        if (targetSpec.fields.find((field) => field.key === message.key)?.sync !== channel) continue
+        const config = setSetting(targetSpec, target.config, message.key, message.value)
         if (typeof config !== 'string') state = updateWidget(state, target.id, (item) => ({ ...item, config }))
       }
       return markReceived(current, state, message.origin)
@@ -1527,20 +2142,25 @@ export function createConsoleController(
    */
   const receiveArchive = (raw: string | null): boolean => {
     if (!raw || store.state.archiveStatus === 'invalid') return false
-    const received = decodeWorkspaceState(raw)
+    const received = decodeWorkspaceState(raw, sources())
     if (!received) return false
     archiveRaw = raw
     const held = owned()
     const local = store.state.workspace
-    const workspace = mergeIncoming(local, received, held)
+    const workspace = alignAccounts(mergeSaved(local, received, held), store.state.prefs.viewAccount)
     store.setState((current) => ({ ...current, workspace, archiveStatus: 'saved' }))
     // 没有 Web Locks 时两个窗口可能同时「拥有」同一个工作区、各写各的，写回去只会来回改写：这时不写回。
     if (locks.supported && heldDiffers(local, received, held)) {
       try {
-        const settled = serializeWorkspaceState({
-          ...archived(workspace),
-          activeWorkspaceId: received.activeWorkspaceId,
-        })
+        const library = readLibrary(storage, PREFS_STORAGE_KEY)
+        const settled = localArchive(
+          {
+            ...archived(workspace),
+            activeWorkspaceId: received.activeWorkspaceId,
+          },
+          library.sources,
+          library.commitId,
+        )
         storage.setItem(WORKSPACE_STORAGE_KEY, settled)
         archiveRaw = settled
       } catch {
@@ -1590,7 +2210,7 @@ export function createConsoleController(
    * 按模板新建（#782）：内置模板照规格搭，并记下来源给「恢复默认布局」（#2278）；
    * 我的模板（#2279）走导入那条路。新标签的默认首屏（#2236 的 DEFAULT_TEMPLATE）也走这里。
    */
-  const createFromTemplate = (id: string, templateId: string): string | null => {
+  const createFromTemplate = (id: string, templateId: string, initialSymbol?: string): string | null => {
     const template = WORKSPACE_TEMPLATES.find((item) => item.id === templateId)
     if (!template) {
       const mine = myTemplateById(templateId)
@@ -1605,8 +2225,27 @@ export function createConsoleController(
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
       return logCreated(created(named, id), '从模板新建')
     }
+    // 新建会切换活动工作区，先记住正在看的品种。只给新交易与量化布局的 A 组，不向原工作区或别的窗口广播。
+    let symbol = initialSymbol ?? null
+    if (!symbol && ['trading-desk', 'trading-desk-wide', 'quant-research', 'strategy-run'].includes(templateId)) {
+      const source = activeWorkspace(store.state.workspace)
+      const { panes, focusedPaneId } = source.layout
+      const focus = panes.find((pane) => pane.id === focusedPaneId)
+      const chart = panes.flatMap((pane) => pane.widgets).find((item) => item.kind === 'chart' && item.symbol)
+      const from = focus?.widgets[focus.activeWidgetIndex] ?? chart
+      symbol = (from && currentSymbol(source, from)) ?? chart?.symbol ?? null
+    }
     if (created(addWorkspace(store.state.workspace, id), id) === null) return null
-    buildWorkspace(id, template.spec())
+    buildWorkspace(
+      id,
+      template.spec(),
+      (change) =>
+        update((current) => {
+          const next = change(current)
+          return symbol ? setGroupSymbol(next, [id], 'A', symbol) : next
+        }),
+      templateId,
+    )
     // 记下来源：「恢复默认布局」回到这份模板（#2278）。
     update((current) => ({
       ...current,
@@ -1626,9 +2265,10 @@ export function createConsoleController(
     workspaceId: string,
     spec: WorkspaceSpec,
     apply: (change: (current: WorkspaceState) => WorkspaceState) => boolean = update,
+    templateId?: string,
   ): { ok: true; ids: string[] } => {
     const layout = buildLayout(spec, (kind, settings) =>
-      settings ? (newInstanceWith(kind, settings) ?? newInstance(kind)) : newInstance(kind),
+      deskPanel(settings ? (newInstanceWith(kind, settings) ?? newInstance(kind)) : newInstance(kind), templateId),
     )
     apply((current) => ({
       ...current,
@@ -1652,11 +2292,111 @@ export function createConsoleController(
     return { ok: true, ids }
   }
 
+  /**
+   * 请这个窗口切到某个工作区（命令搜索与 Agent 的 switchWorkspace 用）：工作区由路由打开，控制器自己不改路由，
+   * 先拿到工作区的锁（决策记录 0028），再把请求交给正在显示工作区的界面（onWorkspaceRequest），界面照 Ctrl+数字 那样导航过去，
+   * 路由再拿锁时是本窗口已经持有、一定成。先拿锁是因为 elsewhere() 是上次刷新时的样子，别的窗口可能刚把它打开（PR #2298 审查）。
+   * 工作区不存在、在另一个窗口里开着（拿不到锁）、或这个窗口没有界面在听时不切，返回原因。
+   */
+  const requestWorkspace = async (id: string): Promise<ActionResult> => {
+    if (!hasWorkspace(id)) return fail(t`工作区不存在`)
+    if (locks.elsewhere().has(id)) return fail(t`这个工作区在另一个窗口里开着`)
+    if (workspaceRequests.size === 0) return fail(t`这个窗口没有在显示工作区`)
+    const had = locks.held().has(id)
+    if (!(await locks.claim(id))) return fail(t`这个工作区在另一个窗口里开着`)
+    // 等锁的时候工作区被删了、或界面卸掉了：放掉刚拿的锁，不切。
+    if (!hasWorkspace(id) || workspaceRequests.size === 0) {
+      if (!had) locks.release(id)
+      return fail(hasWorkspace(id) ? t`这个窗口没有在显示工作区` : t`工作区不存在`)
+    }
+    await Promise.allSettled([...workspaceRequests].map((listener) => listener(id)))
+    // 界面没真切过去（导航被后来的切换顶掉、后来那个又拿不到锁）：放掉刚拿的锁，不然这个窗口白占着它，别的窗口也打不开（PR #2298 审查）。
+    // 切过去了的话路由拿锁时本窗口已经持有，锁留着；切到别处成功的那次会把它连同别的一起放掉（claimWorkspace）。
+    // 没切过去就照实回没切成，命令搜索与 Agent 不能把它当成功。
+    if (store.state.workspace.activeWorkspaceId !== id) {
+      if (!had) locks.release(id)
+      return fail(t`没切过去：被后来的切换顶掉了`)
+    }
+    return ok()
+  }
+
+  /**
+   * 多股对比（复盘吧 Z97，#3005）：新开一个工作区，每只股票一格日 K + 分时（compare/compare-layout.ts 排版），切过去。
+   * 每张图都是多股对比的成员（compareLink）：同页跨品种同步十字线时刻、可见时间范围与交易日；前四只的那一对进联动组 A–D（换品种两张一起换），
+   * 联动组只有四个字母（KatanaUI 的 LinkGroup），第五只起不进组。工作区开十字线、时间、交易日同步，关周期同步（分时要留在 1 分钟，周期由多股对比条一处切全页日 K）。
+   * 搭出来是普通工作区：可拖、可存成我的模板。代码去重、超过 10 只只取前 10 只（message 里说）；工作区开满了失败。
+   */
+  const openCompare = (input: readonly string[]): ActionResult => {
+    const { symbols, dropped } = compareSymbols(input)
+    if (symbols.length === 0) return fail(t`没有要对比的品种`)
+    // 写入前按存档的上限挡：超长的品种存得下、读不回来，整份工作区就打不开了。
+    const long = symbols.find((symbol) => symbol.length > MAX_SYMBOL_LENGTH)
+    if (long !== undefined) return fail(t`品种代码超过 ${MAX_SYMBOL_LENGTH} 字，没有开新页：${long}`)
+    let broken = false
+    const pairs = symbols.map(() => `p${crypto.randomUUID().slice(0, 8)}`)
+    const make = (role: CompareRole, symbol: string, index: number): PanelInstance => {
+      // 两张都不画新闻标记：十只同屏时每张日 K 都挂一条「没有新闻数据源…」之类的状态牌，八格里出现四次（评审 #3006）；
+      // 分时格子窄，一分钟线上的标记挤成一排。要看新闻在那一张图的设置里打开。
+      const settings: Settings =
+        role === 'daily'
+          ? // 图型与分时相关的几项显式写上：用户把分时存成了图表的默认模板时，新图从模板起，不写就成了分时（评审 #3006）。
+            {
+              barType: 'time',
+              timeframe: 'D',
+              chartType: 'candles',
+              baselineAtPrevClose: false,
+              intradayDays: '1',
+              newsMarks: false,
+              [COMPARE_LINK]: true,
+              [COMPARE_PAIR]: pairs[index],
+            }
+          : { ...INTRADAY_SETTINGS, newsMarks: false, [COMPARE_LINK]: true, [COMPARE_PAIR]: pairs[index] }
+      const built = newInstanceWith('chart', settings)
+      // 预设里有一项装不上：整页不开，不拿默认图顶上（默认图不是成员，同步和图型都没有）。
+      broken ||= built === null
+      let instance = built ?? newInstance('chart')
+      if (role === 'intraday' && !instance.config.layers.some((layer) => layer.ref === INTRADAY_AVERAGE)) {
+        const config = addLayer(instance.config, INTRADAY_AVERAGE, `l-${crypto.randomUUID().slice(0, 8)}`, {
+          ...INTRADAY_AVERAGE_PARAMS,
+        })
+        if (typeof config === 'string') broken = true
+        else instance = { ...instance, config }
+      }
+      return { ...instance, symbol, group: LINK_GROUPS[index] ?? null }
+    }
+    const layout = buildCompareLayout(symbols, make)
+    if (broken) return fail(t`多股对比的图表预设装不上，没有开新页`)
+    const id = `ws-${crypto.randomUUID()}`
+    if (created(addWorkspace(store.state.workspace, id), id) === null) return fail(t`工作区开满了：先关掉一个`)
+    const name = t`多股对比 · ${symbols.length} 只`
+    update((current) => ({
+      ...current,
+      workspaces: current.workspaces.map((workspace) => {
+        if (workspace.id !== id) return workspace
+        const { autoName: _auto, ...named } = workspace
+        return {
+          ...named,
+          name,
+          layout,
+          sync: { ...workspace.sync, crosshair: true, time: true, tradeDate: true, interval: false },
+        }
+      }),
+    }))
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
+    logCreated(id, '多股对比新建')
+    void requestWorkspace(id)
+    return { ok: true, id, ...(dropped > 0 ? { message: t`最多对比 10 只，多的 ${dropped} 只没放进去` } : {}) }
+  }
+
   return {
     store,
+    ticketPrices: { subscribe: ticketPrices.subscribe },
     hasWorkspace,
     panelAction,
+    openBacktest,
     link,
+    /** 个股预览的浮层状态（#2985）：本窗口一个，面板经 PanelHost 请求打开，外壳挂浮层。 */
+    stockPreview: createStockPreview(),
     receiveArchive,
     claimWorkspace,
     /** 窗口持有的工作区锁（同一工作区只在一个窗口打开，决策记录 0028）：界面读「别的窗口占着哪些」用它。 */
@@ -1676,6 +2416,7 @@ export function createConsoleController(
     dispose: () => {
       for (const stop of addedPriceStops) stop()
       stopPruning.unsubscribe()
+      stopTicketPruning.unsubscribe()
       stopLayoutPruning.unsubscribe()
       stopBridge()
       bridge.dispose()
@@ -1684,8 +2425,11 @@ export function createConsoleController(
     },
     receiveTemplates: () => store.setState((current) => ({ ...current, templates: loadTemplates(storage) })),
     /** 别的标签页改了个人偏好（自选列表、指标收藏、连接）：换成存储里的那份，免得这边下次写入把它盖掉。 */
-    receivePrefs: () =>
-      store.setState((current) => ({ ...current, prefs: loadPrefs(storage, current.prefs.connections) })),
+    receivePrefs: () => {
+      const prefs = loadPrefs(storage, store.state.prefs.connections)
+      prefs.viewAccount ??= legacyAccount
+      applyPrefs(prefs)
+    },
     activeWorkspace: () => activeWorkspace(store.state.workspace),
     activateWorkspace: (id: string) => hasWorkspace(id) && (update((current) => selectWorkspace(current, id)) || true),
     createWorkspace: (id: string) => {
@@ -1700,8 +2444,8 @@ export function createConsoleController(
      * 没有这份模板、或者工作区开满了，返回 null。搭出来的就是普通工作区，之后随便改。
      * 我的模板（#2279）走导入那条路：存下的工作区原样搭出来、面板换新 id，名字用模板的。
      */
-    createWorkspaceFromTemplate: (id: string, templateId: string): string | null => {
-      const made = createFromTemplate(id, templateId)
+    createWorkspaceFromTemplate: (id: string, templateId: string, initialSymbol?: string): string | null => {
+      const made = createFromTemplate(id, templateId, initialSymbol)
       // 模板库的「最近用过」（#2723）：只记人从菜单或模板库选的；新标签的默认首屏也走 createFromTemplate，不算。
       if (made) {
         const prefs = freshPrefs()
@@ -1751,9 +2495,11 @@ export function createConsoleController(
     cloneWorkspaceTab: (id: string, sourceId: string) =>
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
       logCreated(created(duplicateWorkspace(store.state.workspace, id, sourceId), id), '克隆'),
-    importWorkspaceTab: (id: string, source: ConsoleWorkspace) =>
+    importWorkspaceTab: (id: string, source: ConsoleWorkspace) => {
+      if (source.layout.panes.some((pane) => pane.widgets.some((widget) => !isConfig(widget.config)))) return null
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
-      logCreated(created(importWorkspace(store.state.workspace, id, source), id), '导入'),
+      return logCreated(created(importWorkspace(store.state.workspace, id, source), id), '导入')
+    },
     removeWorkspace: (id: string): string | null => {
       // 别的窗口正开着它：删了那个窗口里的就没了，先在那个窗口里关。
       if (locks.elsewhere().has(id)) {
@@ -1776,6 +2522,14 @@ export function createConsoleController(
     },
     renameWorkspaceTab: (id: string, name: string) => update((current) => renameWorkspace(current, id, name)),
     toggleWorkspaceFavorite: (id: string) => update((current) => toggleWorkspaceFavorite(current, id)),
+    setTradeBar: (id: string, flags: readonly string[]) => {
+      if (!store.state.workspace.workspaces.some((w) => w.id === id)) return
+      const prefs = freshPrefs()
+      const tradeBars = { ...prefs.tradeBars }
+      if (flags.length) tradeBars[id] = [...new Set(flags)]
+      else delete tradeBars[id]
+      commitPrefs({ ...prefs, tradeBars })
+    },
     setMarket: (id: string, market: MarketScope) => update((current) => setWorkspaceMarket(current, id, market)),
     reorderWorkspaceTabs: (sourceId: string, targetId: string) =>
       update((current) => reorderWorkspaces(current, sourceId, targetId)),
@@ -1814,13 +2568,44 @@ export function createConsoleController(
       const drawingTools = applyDrawingToolAction(prefs.drawingTools, action)
       if (drawingTools !== prefs.drawingTools) commitPrefs({ ...prefs, drawingTools })
     },
-    scriptLibraryAction: (action: ScriptLibraryAction): ActionResult => {
-      const prefs = freshPrefs()
-      const result = applyScriptLibraryAction(prefs.scripts, action, () => `s-${crypto.randomUUID().slice(0, 8)}`)
-      if (!result.ok) return fail(result.message)
-      commitPrefs({ ...prefs, scripts: result.list })
-      return result.id ? { ok: true, id: result.id } : ok()
-    },
+    saveStrategyLayer: (chart: PanelInstance, id: string, script: string, isCurrent: () => boolean) =>
+      editLibrary(() => {
+        const found = findWidget(store.state.workspace, chart.id)
+        const layer = chart.config.layers.find((item) => item.id === id)
+        if (!found || found.widget !== chart || !layer?.script || layer.hidden || !isCurrent())
+          return fail(t`脚本已在别处修改，请先导出当前内容`)
+        if (store.state.archiveStatus === 'invalid' || store.state.trial?.workspaceId === found.workspace.id)
+          return fail(t`保存失败，请检查浏览器存储空间`)
+        const library = readLibrary(storage, PREFS_STORAGE_KEY)
+        const file = library.scripts.find((item) => item.id === layer.scriptId)
+        if (layer.scriptId && file?.script !== layer.script) return fail(t`脚本已在别处修改，请先导出当前内容`)
+        const updated = file && { ...file, script }
+        const available = updated ? new Map([...library.sources, ...scriptSources([updated])]) : library.sources
+        return recordedPanelAction(chart.id, { type: 'layer', id, script }, { library, available, file: updated })
+      }),
+    scriptLibraryAction: (action: ScriptLibraryAction) =>
+      editLibrary(() => {
+        const library = readLibrary(storage, PREFS_STORAGE_KEY)
+        const file = action.type === 'edit' && library.scripts.find((item) => item.id === action.id)
+        const conflict =
+          file && action.type === 'edit' && file.script !== action.previous && file.script !== action.script
+        const suffix = t`（冲突副本）`
+        const change: ScriptLibraryAction =
+          conflict && action.type === 'edit'
+            ? {
+                type: 'create',
+                name: file.name.slice(0, MAX_SCRIPT_NAME - suffix.length) + suffix,
+                language: file.language,
+                script: action.script,
+              }
+            : action
+        const result = applyScriptLibraryAction(library.scripts, change, () => `s-${crypto.randomUUID().slice(0, 8)}`)
+        if (!result.ok) return fail(result.message)
+        writeLibrary(storage, library, result.list)
+        applyPrefs({ ...store.state.prefs, scripts: result.list })
+        if (result.removed) return { ok: true, removed: result.removed }
+        return result.id ? { ok: true, id: result.id } : ok()
+      }),
     /** 我的工具（#445）的唯一修改入口：复制自内置工具或另一份我的工具、改名、改参数、删；复制的结果 id 是新工具。 */
     myToolAction: (action: MyToolAction): ActionResult => {
       const prefs = freshPrefs()
@@ -1828,6 +2613,18 @@ export function createConsoleController(
       if (!outcome.result.ok) return fail(outcome.result.message)
       if (outcome.list !== prefs.myTools) commitPrefs({ ...prefs, myTools: outcome.list })
       return outcome.result.id ? { ok: true, id: outcome.result.id, message: outcome.result.message } : ok()
+    },
+    /** 自建分析页（#2783）的唯一修改入口：设置 › 自建页面与分析面板（装载失败自动停用）都走它。 */
+    userPageAction: (action: UserPageAction): UserPageResult => {
+      const prefs = freshPrefs()
+      const outcome = applyUserPageAction(
+        prefs.userPages,
+        action,
+        () => crypto.randomUUID().replace(/-/g, '').slice(0, 10),
+        Date.now(),
+      )
+      if (outcome.list !== prefs.userPages) commitPrefs({ ...prefs, userPages: outcome.list })
+      return outcome.result
     },
     screenAction: (action: ScreenAction): ActionResult => {
       const prefs = freshPrefs()
@@ -1930,7 +2727,9 @@ export function createConsoleController(
     /** 当前交易账户（下单面板与盘口共用，#1702）：从存储现读再改。 */
     setTradeAccount: (id: string) => {
       const prefs = freshPrefs()
-      if (prefs.tradeAccount !== id) commitPrefs({ ...prefs, tradeAccount: id })
+      // 明确选择下单目标时，所有工作区的账户明细都跟过去。单独查账不改变下单目标。
+      if (prefs.tradeAccount !== id || prefs.viewAccount !== id)
+        commitPrefs({ ...prefs, tradeAccount: id, viewAccount: id })
     },
     /** 关闭改过的面板前确认（#750）：mute 是对话框里选的「不再询问 / 今天不再问」存下的值，null 是重新打开（设置 › 通用）。 */
     setCloseMute: (mute: CloseMute) => {
@@ -2005,14 +2804,31 @@ export function createConsoleController(
     setSound: (patch: Partial<SoundSettings>) => {
       const prefs = freshPrefs()
       const sound = decodeSoundSettings({ ...prefs.sound, ...patch })
-      if (sound.muted !== prefs.sound.muted || sound.volume !== prefs.sound.volume) commitPrefs({ ...prefs, sound })
+      if (sound.muted !== prefs.sound.muted || sound.volume !== prefs.sound.volume || sound.set !== prefs.sound.set)
+        commitPrefs({ ...prefs, sound })
     },
     /** 一个事件的提示音（开关、选音，#744）：从存储现读再改，只动这一个事件（别的标签页刚改的别的事件不盖掉）。 */
     setSoundEvent: (id: SoundEventId, patch: Partial<EventChoice>) => {
       const prefs = freshPrefs()
-      if (patch.sound !== undefined && !allowsSound(id, patch.sound)) return
+      if (patch.sound !== undefined && !allowsSound(patch.sound)) return
       const soundEvents = decodeSoundEvents({ ...prefs.soundEvents, [id]: { ...prefs.soundEvents[id], ...patch } })
       if (!sameSoundEvents(soundEvents, prefs.soundEvents)) commitPrefs({ ...prefs, soundEvents })
+    },
+    /** 所有事件改回跟随套装；开关和导入过的音频留着。 */
+    followSoundSet: () => {
+      const prefs = freshPrefs()
+      const soundEvents = decodeSoundEvents(
+        Object.fromEntries(
+          Object.entries(prefs.soundEvents).map(([id, choice]) => [id, { ...choice, sound: 'follow' }]),
+        ),
+      )
+      if (!sameSoundEvents(soundEvents, prefs.soundEvents)) commitPrefs({ ...prefs, soundEvents })
+    },
+    /** 语音播报的设置（#3048）：从存储现读再改。 */
+    setVoice: (patch: Partial<VoicePrefs>) => {
+      const prefs = freshPrefs()
+      const voice = decodeVoicePrefs({ ...prefs.voice, ...patch })
+      if (!sameVoicePrefs(voice, prefs.voice)) commitPrefs({ ...prefs, voice })
     },
     /** 告警的显示与通知设置：从存储现读再改。 */
     setAlertPrefs: (patch: Partial<AlertPrefs>) => {
@@ -2133,14 +2949,16 @@ export function createConsoleController(
       const before = openSourceIds(store.state.prefs.connections)
       if (before.includes(id) === on) return
       const provider = id.slice('service:'.length)
-      const matching = store.state.prefs.connections.filter((item) => sourceIdOf(item) === id)
-      if (matching.length === 0) {
-        // 打开一个还没有连接的数据源：新建一行（默认设置，免 key 的才会走到这里）再连上
-        if (!on) return
-        const added = newConnection({ id: provider, provider })
-        if (!changeConnections({ type: 'add', connection: added }, false).ok) return
-        changeConnections({ type: 'setOn', id: added.id, on: true }, false)
-      } else for (const item of matching) changeConnections({ type: 'setOn', id: item.id, on }, false)
+      if (on) {
+        // 只打开公开行情那一条，没有就新建；同一个数据源下带密钥的账户、手动断开的别的连接都不动。
+        const existing = publicConnectionOf(store.state.prefs.connections, id)
+        const row = existing ?? newPublicConnection(provider)
+        if (!row) return
+        if (!existing && !changeConnections({ type: 'add', connection: row }, false).ok) return
+        if (!changeConnections({ type: 'setOn', id: row.id, on: true }, false).ok) return
+      } else
+        for (const item of store.state.prefs.connections.filter((connection) => sourceIdOf(connection) === id))
+          changeConnections({ type: 'setOn', id: item.id, on: false }, false)
       // 重新打开的数据源不留着上次的请求失败，等这次请求的结果。
       if (on) sourceHealth.ok(provider)
       log.info('connections.data', `${on ? '连接' : '断开'}数据源：${textOf(sourceById(id)?.name ?? id)}`)
@@ -2235,13 +3053,13 @@ export function createConsoleController(
     },
     /**
      * 在交易日志里打开某个账户的记录（回放交易结束弹窗的「在交易日志里打开」）：当前工作区已有交易日志就切过去，没有就新开一个；
-     * 过滤清成只看这个账户、日志页。改设置走 panelAction，跟用户自己点过滤条是同一个入口。
+     * 过滤清成只看这个账户、「交易」页并落到这个账户最近开仓的一笔（展开并高亮；focus 也可以给某一笔的 id；一笔从开仓到平完一行；「日志」页是逐条配对，碎）。改设置走 panelAction，跟用户自己点过滤条是同一个入口。
      */
-    openInJournal: (accountId: string): ActionResult => {
+    openInJournal: (accountId: string, focus: string = `last@${Date.now()}`): ActionResult => {
       const target = focusOrAddWidget('journal')
       if (target === null) return fail(t`放不下交易日志：这个窗格的标签满了`)
       const settings: [string, string][] = [
-        ['page', 'journal'],
+        ['page', 'trips'],
         ['account', accountId],
         ['source', ''],
         ['period', 'all'],
@@ -2249,6 +3067,10 @@ export function createConsoleController(
         ['to', ''],
         ['instrument', ''],
         ['playbook', ''],
+        // 按 K 线估算的回放账户默认被「成交精度」筛掉：点「在交易日志里打开」就是要看这个账户，两种都算，免得落到空表
+        ['fills', 'all'],
+        ['trip', ''],
+        ['focus', focus],
       ]
       for (const [key, value] of settings) {
         const result = panelAction(target, { type: 'set', key, value })
@@ -2256,11 +3078,132 @@ export function createConsoleController(
       }
       return ok()
     },
+    /** 本窗口拥有的工作区里的那个面板（别的窗口开着的不算）。 */
+    ownWidget: (id: string): PanelInstance | undefined => {
+      const found = findWidget(store.state.workspace, id)
+      return found && owned().has(found.workspace.id) ? found.widget : undefined
+    },
     /** 打开或聚焦某种面板（面板里的「去某某面板」链接用）：已有的切过去，没有就加到当前窗格。结果的 id 是那个面板（报告格子接着改它的设置，#662）。 */
     showPanel: (kind: string): ActionResult => {
       if (!isPanelKind(kind)) return fail(t`没有这种面板`)
       const id = focusOrAddWidget(kind)
-      return id === null ? fail(t`放不下：这个窗格的标签满了`) : { ok: true, id }
+      return id === null ? fail(t`放不下：这个窗格的标签满了，先关掉一个标签再试`) : { ok: true, id }
+    },
+    /**
+     * 提醒响了点「看图」、提醒面板点一行：让一张图看着这个品种、摆到 at 那一刻。
+     * 先找建提醒的那张图（panel，还看着这个品种才算），再找看着这个品种的图，其次第一张图（换品种），都没有就开一张；用到的那张切到前面。结果的 id 是那张图。
+     */
+    showAlertOnChart: (symbol: string, at: number, panel?: string): ActionResult => {
+      const workspace = activeWorkspace(store.state.workspace)
+      const replay = currentReplay()
+      // 回放中的图（单图回放的那张、全部图表回放时的每一张）显示的是历史行情，提醒是实时的：不拿来看，也不改它的品种。
+      const charts = workspace.layout.panes.flatMap((pane) =>
+        pane.widgets.flatMap((widget, index) =>
+          widget.kind === 'chart' && !replayFollows(replay, widget.id) ? [{ pane, index, widget }] : [],
+        ),
+      )
+      // 先选定一张目标图：同品种的实时图 → 没分组的实时图 → 新开一张不分组的。分了组的图绝不改品种、不改组（它和下单面板等联动着）。
+      // 指标、画线的提醒先认建它的那张图（panel，还看着这个品种才算）。
+      const hit =
+        charts.find((item) => item.widget.id === panel && item.widget.symbol === symbol) ??
+        charts.find((item) => item.widget.symbol === symbol) ??
+        charts.find((item) => item.widget.group === null)
+      let id: string
+      const reveal = (current: WorkspaceState, paneId: PaneId) => {
+        const max = current.workspaces.find((item) => item.id === workspace.id)?.layout.maximizedPaneId
+        return max && max !== paneId ? togglePaneMaximize(current, workspace.id, max) : current
+      }
+      if (hit) {
+        update((current) => selectPaneWidget(reveal(current, hit.pane.id), workspace.id, hit.pane.id, hit.index))
+        id = hit.widget.id
+      } else {
+        if (replay?.scope === 'all') return fail(t`正在回放全部图表：先退出回放，再看这条提醒的图`)
+        // 新开的图不加入任何联动组，所以不会碰含回放图的组
+        const instance = { ...newInstance('chart'), group: null }
+        const paneId = workspace.layout.focusedPaneId
+        const added = update((current) => addPaneWidget(reveal(current, paneId), workspace.id, paneId, instance))
+        if (!added) return fail(t`放不下图表：这个窗格的标签满了`)
+        id = instance.id
+      }
+      // 旧待办作废（换品种之前先清），再只换这一张的品种，最后写新待办：图能画了取走一次。
+      dropLook(id)
+      if (!hit || hit.widget.symbol !== symbol) {
+        const unknown = unknownSymbol(symbol, openSourceIds(store.state.prefs.connections))
+        if (unknown) return fail(unknown)
+        update((current) => setWidgetSymbolSolo(current, id, symbol))
+        const prefs = freshPrefs()
+        commitPrefs({ ...prefs, recentSymbols: recordSymbolChange(prefs.recentSymbols, symbol) })
+      }
+      const widget = findWidget(store.state.workspace, id)?.widget
+      requestLook(id, {
+        symbol,
+        at,
+        view: () => {
+          const now = findWidget(store.state.workspace, id)?.widget
+          return viewOf(now?.config.settings ?? widget?.config.settings ?? {}, symbol)
+        },
+      })
+      return { ok: true, id }
+    },
+    // TradingView 图表右键选价（2026-12-22 核对）。价格只导入草稿，买卖方向和提交始终由用户决定。
+    openOrderTicket: (chartId: string, quote: TicketPrice): ActionResult => {
+      const source = findWidget(store.state.workspace, chartId)
+      if (
+        !source ||
+        source.widget.kind !== 'chart' ||
+        source.widget.symbol !== quote.instrument ||
+        source.workspace.id !== store.state.workspace.activeWorkspaceId
+      )
+        return fail(t`图表品种已变化，请重新选择价格`)
+      if (source.widget.group !== quote.group) return fail(t`图表联动组已变化，请重新选择价格`)
+      const accounts = ledger.queryAll({ kind: 'accounts' }) as Account[]
+      const selected = pickTradeAccount(tradableAccounts({ execution }, accounts), store.state.prefs.tradeAccount)
+      if (selected?.source !== 'paper' || selected.id !== quote.accountId)
+        return fail(t`模拟账户已变化，请重新选择价格`)
+      if (!(Number(quote.price) > 0) || !Number.isFinite(Number(quote.price))) return fail(t`价格须为正数`)
+      const { layout, id: ws } = source.workspace
+      const items = layout.panes.flatMap((pane) => pane.widgets.map((widget, index) => ({ pane, widget, index })))
+      const origin = items.find(({ widget }) => widget.id === chartId)!
+      // 独立图只向独立票据带价，不替用户加入联动组。
+      const tickets = items.filter(({ widget }) => widget.kind === 'orderTicket' && widget.group === quote.group)
+      const matching = tickets.filter(({ widget }) => widget.symbol === quote.instrument)
+      const candidates = matching.length ? matching : tickets.filter(({ widget }) => widget.symbol === null)
+      const target =
+        candidates.find(({ pane, index }) => pane.id !== origin.pane.id && pane.activeWidgetIndex === index) ??
+        candidates[0]
+      const ticket = target?.widget ?? newInstance('orderTicket')
+      if (!target) {
+        const placed = updateLayoutRecorded(ws, (current) =>
+          placeWidgetBeside(current, ws, origin.pane.id, ticket, `p-${crypto.randomUUID()}`),
+        )
+        if (!placed) return fail(t`放不下：格子与这个格子的标签都满了`)
+      } else {
+        update((current) => {
+          const max = layout.maximizedPaneId
+          const visible = max && max !== target.pane.id ? togglePaneMaximize(current, ws, max) : current
+          return selectPaneWidget(visible, ws, target.pane.id, target.index)
+        })
+      }
+      if (ticket.group !== quote.group) {
+        const result = panelAction(ticket.id, { type: 'group', group: quote.group })
+        if (!result.ok) return result
+      }
+      if (findWidget(store.state.workspace, ticket.id)?.widget.symbol !== quote.instrument) {
+        const result = panelAction(ticket.id, { type: 'symbol', symbol: quote.instrument })
+        if (!result.ok) return result
+      }
+      const { tradeAccount } = store.state.prefs
+      ticketPrices.send(ticket.id, quote, () => {
+        const { workspace, prefs } = store.state
+        if (workspace.activeWorkspaceId !== ws || prefs.tradeAccount !== tradeAccount) return false
+        return [chartId, ticket.id].every((id) => {
+          const found = findWidget(workspace, id)
+          return (
+            found?.workspace.id === ws && found.widget.group === quote.group && found.widget.symbol === quote.instrument
+          )
+        })
+      })
+      return { ok: true, id: ticket.id }
     },
     /**
      * 打开帮助（#1462）：address 是 `help:<文档名>#<锚点>`（见 panels/help/help-address.ts），文档名为空是目录页。
@@ -2401,40 +3344,27 @@ export function createConsoleController(
       updatePaneLayout(workspaceId, (current) =>
         splitPane(current, workspaceId, paneId, side, `p-${crypto.randomUUID()}`),
       ),
-    /**
-     * 请这个窗口切到某个工作区（命令搜索与 Agent 的 switchWorkspace 用）：工作区由路由打开，控制器自己不改路由，
-     * 先拿到工作区的锁（决策记录 0028），再把请求交给正在显示工作区的界面（onWorkspaceRequest），界面照 Ctrl+数字 那样导航过去，
-     * 路由再拿锁时是本窗口已经持有、一定成。先拿锁是因为 elsewhere() 是上次刷新时的样子，别的窗口可能刚把它打开（PR #2298 审查）。
-     * 工作区不存在、在另一个窗口里开着（拿不到锁）、或这个窗口没有界面在听时不切，返回原因。
-     */
-    requestWorkspace: async (id: string): Promise<ActionResult> => {
-      if (!hasWorkspace(id)) return fail(t`工作区不存在`)
-      if (locks.elsewhere().has(id)) return fail(t`这个工作区在另一个窗口里开着`)
-      if (workspaceRequests.size === 0) return fail(t`这个窗口没有在显示工作区`)
-      const had = locks.held().has(id)
-      if (!(await locks.claim(id))) return fail(t`这个工作区在另一个窗口里开着`)
-      // 等锁的时候工作区被删了、或界面卸掉了：放掉刚拿的锁，不切。
-      if (!hasWorkspace(id) || workspaceRequests.size === 0) {
-        if (!had) locks.release(id)
-        return fail(hasWorkspace(id) ? t`这个窗口没有在显示工作区` : t`工作区不存在`)
-      }
-      await Promise.allSettled([...workspaceRequests].map((listener) => listener(id)))
-      // 界面没真切过去（导航被后来的切换顶掉、后来那个又拿不到锁）：放掉刚拿的锁，不然这个窗口白占着它，别的窗口也打不开（PR #2298 审查）。
-      // 切过去了的话路由拿锁时本窗口已经持有，锁留着；切到别处成功的那次会把它连同别的一起放掉（claimWorkspace）。
-      // 没切过去就照实回没切成，命令搜索与 Agent 不能把它当成功。
-      if (store.state.workspace.activeWorkspaceId !== id) {
-        if (!had) locks.release(id)
-        return fail(t`没切过去：被后来的切换顶掉了`)
-      }
-      return ok()
-    },
+    requestWorkspace,
+    openCompare,
     /** 界面登记「请切到工作区」的处理（可以返回 Promise：切换走完才结束）；返回注销函数。 */
+    /** 恢复、导入时画线合起来存不下、绘图同步被关掉时通知；返回取消订阅。 */
+    onDrawingSyncDropped: (listener: () => void) => {
+      syncDroppedListeners.add(listener)
+      return () => void syncDroppedListeners.delete(listener)
+    },
     onWorkspaceRequest: (listener: (id: string) => unknown) => {
       workspaceRequests.add(listener)
       return () => void workspaceRequests.delete(listener)
     },
     maximizePane: (workspaceId: string, paneId: PaneId) =>
       update((current) => togglePaneMaximize(current, workspaceId, paneId)),
+    unfoldMarket: (workspaceId: string) =>
+      updateLayoutRecorded(workspaceId, (current) => {
+        const before = current.workspaces.find((item) => item.id === workspaceId)?.layout
+        if (!before) return current
+        const layout = unfoldMarket(before, `p-${crypto.randomUUID()}`)
+        return layout === before ? current : withLayout(current, workspaceId, layout)
+      }),
     /** 套用多图排列预设（顶栏「布局」菜单，#706）：图表那块按预设分格，多的格子放空图；放不下（窗格或标签超上限）返回 false、不动。 */
     applyLayoutPreset: (workspaceId: string, preset: LayoutPresetId) =>
       updateLayoutRecorded(workspaceId, (current) =>
@@ -2468,7 +3398,10 @@ export function createConsoleController(
         ? freshLayout(mine.layout)
         : template
           ? buildLayout(template.spec(), (kind, settings) =>
-              settings ? (newInstanceWith(kind, settings) ?? newInstance(kind)) : newInstance(kind),
+              deskPanel(
+                settings ? (newInstanceWith(kind, settings) ?? newInstance(kind)) : newInstance(kind),
+                template.id,
+              ),
             )
           : defaultLayout()
       updateLayoutRecorded(workspaceId, (current) => withLayout(current, workspaceId, layout))

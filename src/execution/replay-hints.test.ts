@@ -47,3 +47,36 @@ describe('品种规格与默认数量来自拉到的品种目录', () => {
     expect(appSpecFor('ETHUSDT@other')).toBeNull()
   })
 })
+
+describe('沪深北股票的默认数量是一手', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    serviceSources.set([])
+  })
+
+  it('主板 100 股、科创板 200 股，不是应用默认的 1', async () => {
+    const directory = loadSimDirectory({ now: () => Date.UTC(2026, 9, 8, 3) })
+    const base = directory.instruments[0]!
+    const stock = (ref: string) => {
+      const [code, venue] = ref.split('.') as [string, string]
+      return {
+        ...base,
+        ref,
+        code,
+        symbol: code,
+        venue,
+        category: 'stocks' as const,
+        product: 'spot' as const,
+        ...(code.startsWith('688') ? { board: 'star' as const } : {}),
+      }
+    }
+    serviceSources.set([simInfo()])
+    vi.spyOn(serviceSources.get('service:sim')!, 'directory').mockResolvedValue({
+      instruments: [stock('600519.XSHG'), stock('688981.XSHG')],
+      quotes: new Map(),
+    })
+    loadDirectory(['service:sim'], true)
+    await vi.waitFor(() => expect(appDefaultQty('600519.XSHG')).toBe('100'))
+    expect(appDefaultQty('688981.XSHG')).toBe('200')
+  })
+})

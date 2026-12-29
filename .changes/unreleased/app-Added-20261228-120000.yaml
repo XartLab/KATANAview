@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Pick instruments by trading volume.** When starting a strategy or editing an instance on OKX perpetuals, you can tick candidate instruments from the engine volume ranking and open new positions only while this instance ranks in the top N. Off by default. ([#3215](https://github.com/XartLab/KATANAview/issues/3215))'
+time: 2026-12-28T12:00:00+08:00

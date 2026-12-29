@@ -45,6 +45,12 @@ export const CN_LADDER: DatasetDefinition = {
     field('floatMarketCap', 'Float market cap', 'number', 'value', 'CNY'),
     field('turnoverRate', 'Turnover rate', 'number', 'percent', '%'),
     field('reason', 'Limit-up reason', 'text', 'label'),
+    /**
+     * 几天几板（#3004，口径见 cn-limit-window.ts）：这一轮从第一个涨停到这一天（含）的交易日数与其中涨停的天数。封住的票取涨停池的「N 天 M 板」，
+     * 昨天涨停今天没接上的由昨日涨停池的读数往后接一天（nextWindow）；来源没给或这一轮已经断了是 null。
+     */
+    field('statDays', 'Window days', 'number', 'value'),
+    field('statCount', 'Limit-ups in window', 'number', 'value'),
   ],
 }
 
@@ -82,6 +88,9 @@ export const CN_SENTIMENT: DatasetDefinition = {
     field('mainlineScore', 'Mainline score', 'number', 'value'),
     field('emotionScore', 'Sentiment score', 'number', 'value'),
     field('emotionLabel', 'Sentiment', 'text', 'category'),
+    /** 强势、弱势家数（TSP D04）：全市场涨幅不低于 +3%、跌幅不低于 −3% 的只数（停牌不算）；没有全市场快照时是空。 */
+    field('strongUp', 'Strong up', 'number', 'value'),
+    field('strongDown', 'Strong down', 'number', 'value'),
   ],
 }
 

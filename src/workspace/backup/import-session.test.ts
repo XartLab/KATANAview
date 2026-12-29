@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { unzipSync, strFromU8 } from 'fflate'
 import { createLedger, createMemoryPort, type Trade } from '@katanaview/ledger'
-import { beforeAll, describe, expect, it } from 'vite-plus/test'
+import { beforeAll, describe, expect, it, vi } from 'vite-plus/test'
 import type { Task, TaskInput } from '../../connections/sources/tasks'
 import type { PackEntry } from '../../connections/service/packs'
 import { createFakeAlertService } from '../../connections/service/test-alert-service'
@@ -8,10 +9,11 @@ import { activateLocale } from '../../i18n/i18n'
 import { alertActionResult } from '../../panels/kit/alerts/alert-result'
 import { workspaceName } from '../../panels/kit/workspace-name'
 import { emptyWorkspaceState, serializeWorkspaceState, WORKSPACE_STORAGE_KEY, type StoragePort } from '../model'
-import { createConsoleController } from '../store'
-import type { BackupServices } from './backup-sources'
+import { createConsoleController, PREFS_STORAGE_KEY } from '../store'
+import { applyStep, revertStep, type BackupServices } from './backup-sources'
 import { CATEGORY_IDS } from './backup-format'
-import { loadBatches } from './import-batches'
+import { loadBatches, type RevertStep } from './import-batches'
+import type { ImportStep } from './import-plan'
 import { commitImport, createBackup, previewImport, revertBatch, type Context } from './import-session'
 
 // 备份 → 换一台空的本机 → 导入同一个包 → 东西都回来；再导一次是冲突；按批次撤回只撤那一批（#2925）。
@@ -115,6 +117,8 @@ const TASK: TaskInput = {
 async function seeded() {
   const source = await machine()
   const { controller } = source
+  source.storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ viewAccount: 'view-only' }))
+  controller.receivePrefs()
   const id = controller.createWorkspace('ws-review')!
   controller.renameWorkspaceTab(id, '复盘台')
   controller.setConfirmAbove('5000')
@@ -154,6 +158,117 @@ const liveTrades = (context: Context) =>
 const names = (context: Context) => context.controller.store.state.workspace.workspaces.map(workspaceName)
 
 describe('备份与导入中心', () => {
+  const libraryStep = (scripts: { id: string; name: string; script: string }[]) =>
+    ({
+      op: 'replace',
+      ref: 'library',
+      row: {
+        id: 'prefs:1',
+        category: 'prefs',
+        label: 'library',
+        detail: '',
+        key: 'library',
+        state: { status: 'new' },
+        payload: { group: 'library', values: { scripts: scripts.map((item) => ({ ...item, language: 'pine' })) } },
+      },
+    }) as const
+  const saved = (storage: Parameters<typeof createConsoleController>[0]) =>
+    createConsoleController(storage).store.state.prefs.scripts.map((file) => [file.name, file.script])
+
+  it.each([false, true])('撤回导入：之后新建、改过的脚本都留着（原来有脚本：%s）', async (hadScript) => {
+    const target = await machine()
+    const { controller, storage } = target
+    let original = 'o'
+    if (hadScript) {
+      const made = await controller.scriptLibraryAction({ type: 'create', language: 'pine', name: 'O', script: 'O' })
+      if (made.ok) original = made.id!
+    }
+    const imported = [
+      { id: 'a', name: 'A', script: 'A' },
+      { id: original, name: 'O2', script: 'O2' },
+    ]
+    const applied = await applyStep(target, libraryStep(imported), 'backup.zip')
+    if (!applied.ok) throw new Error(applied.message)
+    await controller.scriptLibraryAction({ type: 'create', language: 'pine', name: 'B', script: 'B' })
+    await controller.scriptLibraryAction({ type: 'edit', id: original, previous: 'O2', script: 'O3' })
+    expect(
+      await revertStep(target, {
+        do: applied.entry.op === 'replaced' ? 'restore' : 'remove',
+        entry: applied.entry,
+      } as Parameters<typeof revertStep>[1]),
+    ).toEqual({ ok: true })
+    const rest = [
+      ['O2', 'O3'],
+      ['B', 'B'],
+    ]
+    expect(saved(storage)).toEqual(hadScript ? [['O', 'O'], ...rest] : rest)
+  })
+
+  it('早先的导入记录没记脚本：撤回一份不删，并且说清楚', async () => {
+    const target = await machine()
+    const applied = await applyStep(target, libraryStep([{ id: 'a', name: 'A', script: 'A' }]), 'backup.zip')
+    if (!applied.ok || applied.entry.op !== 'created') throw new Error('导入应当新建')
+    const { scripts: _none, ...entry } = applied.entry
+    const undone = await revertStep(target, { do: 'remove', entry })
+    expect(undone).toMatchObject({ ok: false, message: expect.stringContaining('多余的请自己删') })
+    expect(saved(target.storage)).toEqual([['A', 'A']])
+  })
+
+  it('等锁时别处先保存了，撤回导入恢复的是刚保存的那版', async () => {
+    const target = await machine()
+    const { controller, storage } = target
+    const made = await controller.scriptLibraryAction({ type: 'create', language: 'pine', name: 'O', script: 'O' })
+    if (!made.ok) throw new Error(made.message)
+    // 真浏览器里锁要排队，保存先排上，导入随后。
+    let queue: Promise<unknown> = new Promise((free) => setTimeout(free, 5))
+    const request = (_name: string, run: () => unknown) => (queue = queue.then(run))
+    vi.stubGlobal('navigator', { locks: { request } })
+    const save = controller.scriptLibraryAction({ type: 'edit', id: made.id!, previous: 'O', script: 'S' })
+    const applied = await applyStep(target, libraryStep([{ id: 'a', name: 'A', script: 'A' }]), 'backup.zip')
+    expect((await save).ok).toBe(true)
+    if (!applied.ok) throw new Error(applied.message)
+    await revertStep(target, {
+      do: applied.entry.op === 'replaced' ? 'restore' : 'remove',
+      entry: applied.entry,
+    } as Parameters<typeof revertStep>[1])
+    vi.unstubAllGlobals()
+    expect(saved(storage)).toEqual([['O', 'S']])
+  })
+
+  it('偏好拒写时，导入失败保留原脚本库', async () => {
+    const target = await machine()
+    const { controller, storage } = target
+    await controller.scriptLibraryAction({ type: 'create', language: 'pine', name: 'A', script: 'strategy("A")' })
+    const write = storage.setItem
+    storage.setItem = (key, value) => {
+      if (key === PREFS_STORAGE_KEY) throw Error('quota')
+      write(key, value)
+    }
+    const payload = {
+      group: 'library',
+      values: { scripts: [{ id: 'b', name: 'B', language: 'pine', script: 'strategy("B")' }] },
+    }
+    const result = await applyStep(
+      target,
+      {
+        op: 'replace',
+        ref: 'library',
+        row: {
+          id: 'prefs:1',
+          category: 'prefs',
+          label: 'library',
+          detail: '',
+          key: 'library',
+          state: { status: 'new' },
+          payload,
+        },
+      },
+      'backup.zip',
+    )
+    expect(result.ok).toBe(false)
+    expect(createConsoleController(storage).store.state.prefs.scripts.map((f) => f.name)).toEqual(['A'])
+  })
+
   it('备份 → 空的本机导入同一个包：工作区、自选、告警、任务、台账都回来；撤回这一批又都没了', async () => {
     const source = await seeded()
     const all = CATEGORY_IDS.filter((id) => id !== 'secrets')
@@ -201,6 +316,7 @@ describe('备份与导入中心', () => {
     expect(target.tasks.tasks).toMatchObject([{ name: '盘后复盘', trigger: { kind: 'afterClose' } }])
     expect(liveTrades(target)).toHaveLength(2)
     expect(target.controller.store.state.prefs.confirmAbove).toBe('5000')
+    expect(target.controller.store.state.prefs.viewAccount).toBe('view-only')
     expect(loadBatches(target.storage).map((item) => item.id)).toEqual([batch.id])
 
     const reverted = await revertBatch(target, batch.id, 2000)
@@ -211,6 +327,7 @@ describe('备份与导入中心', () => {
     expect(target.alerts.book.alerts).toEqual([])
     expect(target.tasks.tasks).toEqual([])
     expect(target.controller.store.state.prefs.confirmAbove).toBe('')
+    expect(target.controller.store.state.prefs.viewAccount).toBe('')
     // 台账：成交撤掉（行还在，盖了删除时刻），这一批建的账户归档
     expect(liveTrades(target)).toHaveLength(0)
     expect(loadBatches(target.storage)[0].revertedAt).toBe(2000)
@@ -351,6 +468,7 @@ describe('备份与导入中心', () => {
       contributes: {},
       error: null,
       needsConfirmation: null,
+      disabledAt: null,
     })
     source.controller.setConfirmAbove('5000')
     const backup = await createBackup(source, ['extensions', 'prefs'], Date.UTC(2026, 11, 20), { appVersion: 'test' })
@@ -364,5 +482,147 @@ describe('备份与导入中心', () => {
     const { batch } = await commitImport(target, shown.preview, {}, 1, { excluded: new Set(['prefs']) })
     expect(batch.entries).toEqual([])
     expect(target.controller.store.state.prefs.confirmAbove).toBe('')
+  })
+})
+
+describe('带密钥的旧自建页（#2783：密钥不外流）', () => {
+  const page = (id: string, name: string, url: string) => ({
+    id,
+    enabled: true,
+    definition: { name, template: 'embed', dataset: '', url, columns: [], filters: [] },
+  })
+  const pages = [
+    page('pg-aaaa', '旧页', 'https://example.org/report?api_key=FAKE_MARKER'),
+    page('pg-bbbb', '行情页', 'https://example.org/q?symbol={code}&session=regular'),
+  ]
+  const stored = (storage: StoragePort) =>
+    (JSON.parse(storage.getItem(PREFS_STORAGE_KEY)!) as { userPages: { id: string }[] }).userPages.map((p) => p.id)
+  const seed = () => {
+    const storage = memory()
+    storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ userPages: pages }))
+    return storage
+  }
+
+  it('改一个无关偏好再写回，两张页都还在', () => {
+    const storage = seed()
+    createConsoleController(storage).toggleTimeframeFold('minutes')
+    expect(stored(storage)).toEqual(['pg-aaaa', 'pg-bbbb'])
+  })
+
+  it('备份里没有密钥、说出跳过了哪页；再导回本机，那页还在', async () => {
+    const source = await machine()
+    source.storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ userPages: pages }))
+    const backup = await createBackup(source, ['prefs'], Date.UTC(2026, 11, 7), { appVersion: 'test' })
+    const text = Object.values(unzipSync(backup.zip))
+      .map((bytes) => strFromU8(bytes))
+      .join('')
+    expect(text).not.toContain('FAKE_MARKER')
+    expect(text).toContain('行情页')
+    expect(backup.skippedPages).toEqual(['旧页'])
+
+    source.storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ userPages: [pages[0]] }))
+    const shown = await previewImport(source, 'katana-backup.zip', backup.zip)
+    if (!shown.ok) throw new Error(shown.reason)
+    const rows = shown.preview.categories.flatMap((item) => item.rows)
+    const choices = Object.fromEntries(rows.map((row) => [row.id, 'replace' as const]))
+    await commitImport(source, shown.preview, choices, Date.UTC(2026, 11, 8))
+    expect(stored(source.storage)).toEqual(['pg-aaaa', 'pg-bbbb'])
+  })
+})
+
+describe('自建页导入与撤回（张数上限 50）', () => {
+  const page = (n: number, url = 'https://example.org/') => ({
+    id: `pg-${String(n).padStart(4, '0')}`,
+    enabled: true,
+    definition: { name: `页${n}`, template: 'embed', dataset: '', url, columns: [], filters: [] },
+  })
+  const secret = page(0, 'https://example.org/?api_key=FAKE_MARKER')
+  const many = (count: number, from = 1) => Array.from({ length: count }, (_, i) => page(from + i))
+  const seed = (machineOf: Machine, userPages: unknown[]) =>
+    machineOf.storage.setItem(PREFS_STORAGE_KEY, JSON.stringify({ userPages }))
+  const raw = (machineOf: Machine) => machineOf.storage.getItem(PREFS_STORAGE_KEY)
+  const pagesOf = (machineOf: Machine) =>
+    (JSON.parse(raw(machineOf) ?? '{}') as { userPages?: { id: string }[] }).userPages ?? []
+
+  async function load(target: Machine, incoming: unknown[]) {
+    const source = await machine()
+    seed(source, incoming)
+    const backup = await createBackup(source, ['prefs'], Date.UTC(2026, 11, 7), { appVersion: 'test' })
+    const shown = await previewImport(target, 'katana-backup.zip', backup.zip)
+    if (!shown.ok) throw new Error(shown.reason)
+    const rows = shown.preview.categories.flatMap((item) => item.rows)
+    const choices = Object.fromEntries(rows.map((row) => [row.id, 'replace' as const]))
+    return (await commitImport(target, shown.preview, choices, 2000)).batch
+  }
+
+  it('本机留着 1 张旧页，再导 50 张：说超了，原组一字不动', async () => {
+    const target = await machine()
+    seed(target, [secret, page(99)])
+    const before = raw(target)
+    const batch = await load(target, many(50))
+    expect(batch.failed).toHaveLength(1)
+    expect(JSON.stringify(batch.failed)).toContain('50')
+    expect(raw(target)).toBe(before)
+  })
+
+  it('合起来刚好 50 张照常导入', async () => {
+    const target = await machine()
+    seed(target, [secret])
+    const batch = await load(target, many(49))
+    expect(batch.failed).toEqual([])
+    expect(pagesOf(target)).toHaveLength(50)
+  })
+
+  it('空库导入再撤回：什么页都不剩', async () => {
+    const target = await machine()
+    const batch = await load(target, [page(1)])
+    // 备份里混进带密钥的页（旧版本打的包）也一样撤干净。
+    expect((await revertBatch(target, batch.id, 3000))?.revertFailed).toEqual([])
+    expect(pagesOf(target)).toEqual([])
+  })
+
+  it.each([
+    ['带密钥的旧页与普通页', [secret, page(99)]],
+    ['原来就有 50 张', many(50, 100)],
+  ])('替换再撤回等于原稿（%s）', async (_name, original) => {
+    const target = await machine()
+    seed(target, original)
+    const before = raw(target)
+    const batch = await load(target, original.length === 50 ? many(50) : [page(1)])
+    expect(batch.failed).toEqual([])
+    expect((await revertBatch(target, batch.id, 3000))?.revertFailed).toEqual([])
+    expect(raw(target)).toBe(before)
+    target.controller.toggleTimeframeFold('minutes')
+    expect(pagesOf(target)).toEqual(original)
+  })
+
+  it.each([
+    ['新建', []],
+    ['替换', [page(1)]],
+  ])('撤回旧版本打的、带密钥页的包（%s）：那张页一并撤掉', async (_name, original) => {
+    const target = await machine()
+    if (original.length > 0) seed(target, original)
+    const before = raw(target)
+    const base = {
+      row: {
+        id: 'prefs:1',
+        category: 'prefs',
+        label: 'library',
+        detail: '',
+        key: 'library',
+        state: { status: 'new' },
+        payload: { group: 'library', values: { userPages: [secret] } },
+      },
+    } as const
+    const step: ImportStep =
+      original.length > 0 ? { op: 'replace', ref: 'library', ...base } : { op: 'create', rename: null, ...base }
+    const applied = await applyStep(target, step, 'backup.zip')
+    if (!applied.ok) throw new Error(applied.message)
+    const { entry } = applied
+    if (entry.op !== 'created' && entry.op !== 'replaced') throw new Error(entry.op)
+    const undo: RevertStep = entry.op === 'created' ? { do: 'remove', entry } : { do: 'restore', entry }
+    await revertStep(target, undo)
+    expect(pagesOf(target)).toEqual(original)
+    if (before !== null) expect(raw(target)).toBe(before)
   })
 })
