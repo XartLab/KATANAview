@@ -212,24 +212,34 @@ describe('引擎桥的客户端', () => {
     expect(views.at(-1)?.snapshot?.instances[0]?.state).toBe('running')
   })
 
-  it.each(['close_stop', 'pause'] as const)('%s 未结清时同键不重发，迟到回执只释放原请求', async (command) => {
+  it.each(['close_stop', 'pause'] as const)('%s 丢回执后手动重试，同键在途不重发', async (command) => {
     const views = await setup(200)
-    await until(() => views.at(-1)?.link === 'connected')
-    fake.ack = { mode: 'silent' }
     const id = 'trend-btc'
+    const current = () => views.at(-1)?.snapshot?.instances[0]
+    fake.instances[0]!.own_positions = [{ instrument_id: 'BTC-USDT-SWAP.OKX', side: 'LONG', quantity: '4' }]
+    fake.closeDelayMs = 0
+    fake.closeOutcome[id] = 'unfinished'
+    fake.push(bridgeFrame({ instances: fake.instances }))
+    await until(() => !!current())
+    fake.ack.dropInstanceAck = true
     const send = () => bridge!.instance(command, id)
+    views.length = 0
     const first = send()
-    const overlap = send()
-    await expect(first).resolves.toMatchObject({ ok: false, unanswered: true })
-    await expect(overlap).resolves.toMatchObject({ ok: false, unanswered: true })
     await expect(send()).resolves.toMatchObject({ ok: false, unanswered: true })
+    await expect(first).resolves.toMatchObject({ ok: false, unanswered: true })
     expect(fake.commands).toEqual([{ type: `instance.${command}`, id }])
-    fake.send({ v: 2, type: 'ack', cmd: `instance.${command}`, id, ok: false, message: 'first declined' })
-    fake.send(bridgeFrame())
-    await until(() => views.at(-1)?.snapshot != null)
-    fake.ack = { mode: 'idle' }
-    await expect(send()).resolves.toEqual({ ok: true })
-    expect(fake.commands).toHaveLength(2)
+    fake.ack.dropInstanceAck = false
+    await until(() => views.some((v) => v.link === 'connecting') && views.at(-1)?.link === 'connected')
+    await until(() => (command === 'pause' ? current()?.state === 'paused' : current()?.closeUnfinished === true))
+    if (command === 'pause') {
+      expect(await bridge!.instance('resume', id)).toEqual({ ok: true })
+      await until(() => current()?.state === 'running')
+    } else {
+      expect(current()?.ownPositions?.[0]?.quantity).toBe('2')
+      fake.closeOutcome[id] = 'closed'
+    }
+    expect(await send()).toMatchObject({ ok: true })
+    await until(() => current()?.state === (command === 'pause' ? 'paused' : 'stopped'))
   })
 
   it('不同实例或不同指令可同时在途，各自只收自己的回执', async () => {

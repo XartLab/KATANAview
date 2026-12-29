@@ -78,10 +78,12 @@ describe('改账户回撤闸', () => {
     fake.ack = { mode: 'silent' }
     const change = { enabled: true, warnPct: '8', stopPct: '12', confirmed: false }
     // 没等到回执不等于没改：标出来，界面等快照读回
-    expect(await bridge.setDrawdownGate(change)).toMatchObject({ ok: false, error: 'unanswered' })
+    const first = bridge.setDrawdownGate(change)
+    await until(() => fake.commands.length === 2)
     const sent = fake.commands.length
     expect((await bridge.setDrawdownGate(change)).message).toContain('still waiting')
     expect(fake.commands.length).toBe(sent)
+    expect(await first).toMatchObject({ ok: false, error: 'unanswered' })
   })
 })
 
@@ -202,12 +204,15 @@ describe('处理账户回撤停止单', () => {
   it('没等到回执时标出来；晚到的回执不会记到下一张单子或下一把锁上', async () => {
     const { bridge } = await stopped(100)
     fake.ack = { mode: 'silent' }
-    expect(await bridge.resolve({ id: 'ex-1', token: 'k1' })).toMatchObject({ ok: false, unanswered: true })
-    expect(await bridge.release({ lock: 'halt', id: null, token: 't1' })).toMatchObject({ ok: false, unanswered: true })
+    const first = bridge.resolve({ id: 'ex-1', token: 'k1' })
+    const release = bridge.release({ lock: 'halt', id: null, token: 't1' })
+    await until(() => fake.commands.length === 2)
     const sent = fake.commands.length
     expect((await bridge.resolve({ id: 'ex-2', token: 'k2' })).message).toContain('still waiting')
     expect((await bridge.release({ lock: 'halt', id: null, token: 't1' })).message).toContain('still waiting')
     expect(fake.commands.length).toBe(sent)
+    expect(await first).toMatchObject({ ok: false, unanswered: true })
+    expect(await release).toMatchObject({ ok: false, unanswered: true })
   })
 
   it('交易锁锁着时服务拒，不发给引擎', async () => {

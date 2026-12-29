@@ -528,6 +528,10 @@ msgstr "{name} {id}"
 msgid "{name} {id} 没成功：{message}"
 msgstr "{name} {id} did not go through: {message}"
 
+#: src/panels/run-center/InstancesView.tsx
+msgid "{name} {id} 没有回执，请在重连后核对实例状态。"
+msgstr "No acknowledgement for {name} {id}. Check the instance status after reconnecting."
+
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "{name} 放宽到 {value}：冷却已到，{left} 内不确认就作废"
 msgstr "{name} loosened to {value}: cooldown over, expires unless confirmed within {left}"

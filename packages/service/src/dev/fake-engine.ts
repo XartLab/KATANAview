@@ -251,7 +251,7 @@ export type FakeEngine = {
   /** 引擎说哪一版桥协议：1 推没有 instances / params_schema 的 v1 帧、回执带 v:1（测未升级的引擎）；默认 2。 */
   protocol: 1 | 2
   /** 停止回执怎么回：ok、失败、或者不回（测超时）。 */
-  ack: { mode: 'ok' | 'fail' | 'silent' | 'idle'; message?: string }
+  ack: { mode: 'ok' | 'fail' | 'silent' | 'idle'; message?: string; dropInstanceAck?: boolean }
   /** 引擎认不认限额与预估：yes 认；ignored 回执说好、快照里却没记下（测核对）；old 不认识 preview、丢掉限额（25538f88 那样的旧引擎）。 */
   limits: 'yes' | 'ignored' | 'old'
   /** 引擎的全部成交历史（从旧到新）；fills 分页请求按它回答。 */
@@ -858,18 +858,19 @@ export async function startFakeEngine(): Promise<FakeEngine> {
       if (fake.ack.mode === 'silent') return
       const ok = outcome ? outcome.ok : fake.ack.mode !== 'fail'
       const message = outcome?.message ?? fake.ack.message
-      client.send(
-        JSON.stringify({
-          v: fake.protocol,
-          type: 'ack',
-          cmd: isInstance ? command.type : 'stop',
-          ...(isInstance ? { id: command.id } : {}),
-          ok,
-          ...(message ? { message } : {}),
-          ...(outcome?.loosens ? { loosens: outcome.loosens } : {}),
-          ...(outcome?.outcome ? { outcome: outcome.outcome } : {}),
-        }),
-      )
+      if (!isInstance || !fake.ack.dropInstanceAck)
+        client.send(
+          JSON.stringify({
+            v: fake.protocol,
+            type: 'ack',
+            cmd: isInstance ? command.type : 'stop',
+            ...(isInstance ? { id: command.id } : {}),
+            ok,
+            ...(message ? { message } : {}),
+            ...(outcome?.loosens ? { loosens: outcome.loosens } : {}),
+            ...(outcome?.outcome ? { outcome: outcome.outcome } : {}),
+          }),
+        )
       // 照 k-atana snapshot.py：真停下以后的帧写 stopped（idle 是收到了却没停）
       if (command.type === 'stop' && fake.ack.mode === 'ok' && lastFrame)
         lastFrame = { ...lastFrame, engine: { ...(lastFrame.engine as Frame), state: 'stopped' } }

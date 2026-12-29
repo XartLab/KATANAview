@@ -22,7 +22,7 @@ let state
 const listeners = new Set()
 window.sent = []
 const store = {get:()=>state,subscribe:fn=>{listeners.add(fn);return ()=>listeners.delete(fn)},
- instance:async (...args)=>{window.sent.push(args);return {ok:true}}}
+ instance:async (...args)=>{window.sent.push(args);return window.reply ?? {ok:true}}}
 window.frame = (change, notify=true) => {
  const instances = change==='gone'?[]:[{...item,account:change==='account'?'B':'A'}]
  const records = {btc:{birth:change==='birth'?'two':'one'}}
@@ -72,6 +72,17 @@ async function open(name: string) {
   await page.getByRole('button', { name: `${name} btc`, exact: true }).click({ timeout: 15000 })
   return page
 }
+
+it('暂停没有回执时提醒重连后核对状态', async () => {
+  const page = await open('暂停')
+  try {
+    await page.evaluate(`window.reply = {ok:false,unanswered:true,message:'timeout'}`)
+    await page.getByRole('button', { name: '暂停', exact: true }).click()
+    await check(page.getByText('暂停 btc 没有回执，请在重连后核对实例状态。')).toBeVisible()
+  } finally {
+    await page.close()
+  }
+}, 120_000)
 
 it('停止转平仓保留原因，确认后随指令送达', async () => {
   const page = await open('停止')

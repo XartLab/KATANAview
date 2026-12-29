@@ -127,7 +127,7 @@ export type InstanceRecords = {
   gaps(id: string, instance: EngineInstance | undefined): EngineLimitGap[]
   /** 实例要求的限额；没有记录是 null。 */
   demandOf(id: string): LimitDemand | null
-  /** 人确认了这些放宽，指令正要发：先记下，引擎报出这个数时才换掉要求。写不成返回原因，那就别发。 */
+  /** 待核对的限额，快照报出目标值时才换掉原要求。 */
   propose(id: string, values: CapChange): string | null
   /** 这个编号现在这份要求的身份；删了重建后不同。 */
   birthOf(id: string): string | undefined

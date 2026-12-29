@@ -167,14 +167,13 @@ describe('审查单里的四种', () => {
 
 describe('记录跟着人改，别的时候一直管着', () => {
   it('自动暂停回执丢失，重连后限额仍过松就再次叫停', async () => {
-    const { bridge, sol, latest } = await started()
+    const { sol, latest } = await started()
     fake.ack.mode = 'silent'
     push(caps('900'))
     await until(() => pauses() === 1)
     await delay(600)
     expect(sol()?.state).toBe('running')
     fake.ack.mode = 'ok'
-    expect(await bridge.instance('pause', ID)).toMatchObject({ ok: false, unanswered: true })
     for (const elapsed of [600, 60_000]) {
       ahead += elapsed
       push(caps('900'))
@@ -193,10 +192,6 @@ describe('记录跟着人改，别的时候一直管着', () => {
     fake.ack.mode = 'silent'
     fake.send(loose)
     await until(() => pauses() === 1)
-    await delay(600)
-    fake.ack.mode = 'ok'
-    ahead += 600
-    fake.send(loose)
     await until(() => sol()?.ownLimits?.maxNotional === '500')
     expect(sol()?.state).toBe('running')
     expect(pauses()).toBe(1)
@@ -466,16 +461,18 @@ describe('记录跟着人改，别的时候一直管着', () => {
     expect(demand(disk)).toEqual({ maxNotional: '500', maxPositionNotional: '2000', drawdownStop: '100' })
   })
 
-  it('改限额超时：晚到的回执算在它自己头上，这之前不许再改', async () => {
+  it('收紧限额超时：在途不重发，重连快照确认后落盘并能继续改', async () => {
     const { bridge, disk } = await started()
     fake.ack = { mode: 'silent' }
     const change = (maxNotional: string, confirmed: boolean) =>
       bridge.setLimits(ID, { values: { maxNotional }, confirmed })
-    expect(await change('400', false)).toMatchObject({ ok: false })
+    const first = change('400', false)
+    await until(() => types().at(-1) === 'instance.limits')
     expect(await change('900', true)).toMatchObject({ message: expect.stringContaining('still waiting') })
-    fake.send({ v: 2, type: 'ack', cmd: 'instance.limits', id: ID, ok: true })
-    await until(() => demand(disk)?.maxNotional === '400')
+    expect(await first).toMatchObject({ ok: false })
+    expect(demand(disk)?.maxNotional).toBe('500')
     push(caps('400'))
+    await until(() => demand(disk)?.maxNotional === '400')
     fake.ack = { mode: 'ok' }
     expect(await change('300', false)).toEqual({ ok: true })
     expect(demand(disk)?.maxNotional).toBe('300')
@@ -521,7 +518,9 @@ describe('记录跟着人改，别的时候一直管着', () => {
   it('改限额没等到回执，删掉同名重建：旧回执到了不动新的要求', async () => {
     const { bridge, disk, sol } = await started()
     fake.ack = { mode: 'silent' }
+    const before = sol()
     await bridge.setLimits(ID, { values: { maxNotional: '900' }, confirmed: true })
+    await until(() => !!sol() && sol() !== before)
     fake.ack = { mode: 'ok' }
     await bridge.instance('stop', ID)
     await until(() => sol()?.state === 'stopped')

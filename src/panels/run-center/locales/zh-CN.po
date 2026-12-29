@@ -528,6 +528,10 @@ msgstr "{name} {id}"
 msgid "{name} {id} 没成功：{message}"
 msgstr "{name} {id} 没成功：{message}"
 
+#: src/panels/run-center/InstancesView.tsx
+msgid "{name} {id} 没有回执，请在重连后核对实例状态。"
+msgstr "{name} {id} 没有回执，请在重连后核对实例状态。"
+
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "{name} 放宽到 {value}：冷却已到，{left} 内不确认就作废"
 msgstr "{name} 放宽到 {value}：冷却已到，{left} 内不确认就作废"

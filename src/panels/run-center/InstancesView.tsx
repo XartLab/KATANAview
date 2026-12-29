@@ -380,6 +380,8 @@ export function InstancesView({
           if (!result.ok) {
             const name = instanceActionName(command)
             const message = result.message
+            if (result.unanswered && command !== 'close_stop')
+              return setNotice(t`${name} ${id} 没有回执，请在重连后核对实例状态。`)
             setNotice(
               command !== 'close_stop'
                 ? t`${name} ${id} 没成功：${message}`
