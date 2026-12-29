@@ -92,6 +92,32 @@ describe('回撤到线', () => {
     await until(() => pauses().length === 2)
   })
 
+  it('重连时换了一把新锁：没看到「没到线」的帧也再叫停一次；同一把锁换了 token 不再叫', async () => {
+    const { latest } = await setup()
+    const locked = (state: string, since: number, token: string) => {
+      const frame = frameWith(state, true)
+      const lock = { lock: 'drawdown', id: 'trend-btc', why: 'w', effect: 'e', since, token, releasable: true }
+      return { ...frame, engine: { ...(frame.engine as object), locks: [lock] } }
+    }
+    const seen = () => until(() => latest().snapshot?.instances[0]?.drawdown?.pnl === String(-serial))
+    fake.push(locked('running', 1_790_000_000_000, 'old'))
+    await until(() => fake.instances[0]!.state === 'paused')
+    fake.push(locked('running', 1_790_000_000_000, 'old'))
+    await seen()
+    const redial = async (since: number, token: string) => {
+      fake.push(locked('running', since, token))
+      fake.drop()
+      await until(() => latest().link === 'connecting')
+      await until(() => latest().link === 'connected')
+      fake.push(locked('running', since, token))
+      await seen()
+    }
+    await redial(1_790_000_000_000, 'same-lock-new-token')
+    expect(pauses()).toHaveLength(1)
+    await redial(1_790_000_060_000, 'new')
+    await until(() => pauses().length === 2)
+  })
+
   it('B 暂停超时重连不重复暂停已恢复的 A', async () => {
     const { clock, logged, latest } = await setup({ stopTimeoutMs: 200 })
     fake.instances[1]!.state = 'running'

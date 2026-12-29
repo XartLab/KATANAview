@@ -165,6 +165,16 @@ describe('createEngineStore', () => {
     expect(await store.resolve({ id: 'ex-1', token: 'k1' })).toEqual(maybe)
   })
 
+  it('暂停、恢复没等到回执：带着 unanswered 交给界面，明确被拒的不带', async () => {
+    const silent = setup(undefined, {
+      instance: async () => ({ ok: false as const, message: 'no acknowledgement', unanswered: true }),
+    })
+    for (const command of ['pause', 'resume'] as const)
+      expect(await silent.store.instance(command, 'trend-eth')).toMatchObject({ ok: false, unanswered: true })
+    const refused = setup(undefined, { instance: async () => ({ ok: false as const, message: 'no' }) })
+    expect(await refused.store.instance('resume', 'trend-eth')).toEqual({ ok: false, message: 'no' })
+  })
+
   it('服务没配引擎：停止不记成「未确认」', async () => {
     const transport = createMemoryTransport((io) => {
       const clock = { now: () => T0, every: () => () => {} }

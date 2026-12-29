@@ -569,7 +569,15 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
    * 引擎报回撤到线、已经叫停过一次的实例。引擎到线自己只许减仓、撤加仓单（撤、挡、重启有引擎测试，k-atana#4075）；
    * 服务照旧叫一次暂停，是因为解开引擎的锁会让实例立刻恢复加仓，暂停着就还要人按「恢复」（k-atana#4095）。解锁后清掉。
    */
-  const breached = new Set<string>()
+  const breached = new Map<string, number | string | null>()
+  /**
+   * 这一轮到线是哪把锁：重连会错过「没到线」的那些帧，只看实例号会把新锁当成停过的旧锁。
+   * 先认上锁时刻：token 是「人看到的那一版」，同一把锁也可能变，变了不该再停一次。没报锁是 null。
+   */
+  const breachLock = (snapshot: EngineSnapshot, id: string) => {
+    const lock = snapshot.engine.locks?.find((row) => row.lock === 'drawdown' && row.id === id)
+    return lock ? (lock.since ?? (lock.token || null)) : null
+  }
   let engineScope: string | undefined
   /** 每一帧都拿实报的限额跟要求的比，松了又在跑的叫停；回撤到线的叫停一次；没停住的下一帧再叫。 */
   const holdLoose = (snapshot: EngineSnapshot) => {
@@ -586,8 +594,12 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
       const before = holds.get(id)
       const tripped = instance.drawdown?.tripped === true
       if (!tripped && instance.drawdown !== undefined) breached.delete(id)
+      const lock = tripped ? breachLock(snapshot, id) : null
+      const paused = breached.get(id)
+      if (lock !== null && paused === null) breached.set(id, lock) // 锁比到线晚一帧报上来，还是这一轮
+      else if (lock !== null && paused !== undefined && paused !== lock) breached.delete(id)
       if (state !== 'running' && state !== 'entries_stopped' && state !== 'unknown') {
-        if (tripped) breached.add(id) // 已经停着
+        if (tripped) breached.set(id, lock ?? breached.get(id) ?? null) // 已经停着
         // 停住了就算了结，之后再跑起来马上再叫
         if (before?.pending) before.stopped = true
         else holds.delete(id)
@@ -608,7 +620,7 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
       )
       // 发出去就记，没成再去掉：等回执到了才记，会盖掉等的时候已经解锁的那一次（#3504）。
       // 没成但帧里报过停住了的不去掉：这一次已经停到了，人恢复以后不再叫
-      if (breach) breached.add(id)
+      if (breach) breached.set(id, lock)
       const answered = hold(id, breach ? BREACH_REASON : unreadable ? UNREADABLE_REASON : LIMITS_REASON)
       const sent = holds.get(id)
       void answered.then((result) => {

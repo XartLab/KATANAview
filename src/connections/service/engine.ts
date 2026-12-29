@@ -360,11 +360,10 @@ export function createEngineStore(link: Link, now: () => number = Date.now): Eng
         if (refused?.error === 'limits_unreadable')
           return { ok: false, message: t`额度档案读不出来，不知道它启动时要求的限额。先修好或移走本机的额度档案再恢复` }
         const result = asStopResult(body)
-        const unanswered = (body as { unanswered?: unknown } | null)?.unanswered === true
-        return !result.ok && command === 'close_stop' && unanswered ? { ...result, unanswered } : result
+        return !result.ok && notAnswered(body) ? { ...result, unanswered: true } : result
       } catch (error) {
         // 和本机服务断了：指令可能已经转给引擎。
-        return command === 'close_stop' ? { ...failure(error), unanswered: true } : failure(error)
+        return { ...failure(error), unanswered: true }
       }
     },
     async setDrawdownGate(input) {
