@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { EngineHistory, HistoryCondition } from '@katanaview/market/wire/engine-history'
 import { I18nProvider } from '@lingui/react'
+import type { ComponentProps } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, expect, it } from 'vite-plus/test'
 import { activateLocale, i18n } from '../../../i18n/i18n'
@@ -31,7 +32,11 @@ const history = (to: number): EngineHistory => ({
   equity: [{ at: T, equity: '10001', currency: 'USDT' }],
   broken: null,
 })
-const render = (loaded: EngineHistory, timeline?: TimelineEvents) =>
+const render = (
+  loaded: EngineHistory,
+  timeline?: TimelineEvents,
+  instruments?: ComponentProps<typeof TimelineView>['instruments'],
+) =>
   renderToStaticMarkup(
     <I18nProvider i18n={i18n}>
       <TimelineView
@@ -47,6 +52,7 @@ const render = (loaded: EngineHistory, timeline?: TimelineEvents) =>
         linkId={null}
         locate={undefined}
         timeline={timeline}
+        instruments={instruments}
       />
     </I18nProvider>,
   )
@@ -54,18 +60,25 @@ const render = (loaded: EngineHistory, timeline?: TimelineEvents) =>
 it('竖线那一刻：状态和为什么、仓位、权益、最近的决定', () => {
   const html = render(history(T + 60 * MIN))
   expect(html).toContain('运行中，不能开仓：指标还没热好')
-  expect(html).toContain('BTC-USDT-SWAP.OKX 多 2')
+  expect(html).toContain('BTC-USDT-SWAP.OKX 多 <span title="读不到合约乘数，没有折成币数">2 张</span>')
   expect(html).toContain('10001.00 USDT')
   expect(html).toContain('下单被引擎拦下')
   expect(html).toContain('指标没热好 1 段 1 小时')
   expect(html).toContain('有记录的时间里 0% 能开仓')
 })
 
+it('仓位按快照里的合约乘数折成币数，张数在悬停里', () => {
+  const spec = { instrumentId: 'BTC-USDT-SWAP.OKX', multiplier: '0.01', priceIncrement: '0.1', sizeIncrement: '1' }
+  expect(render(history(T + 60 * MIN), undefined, [spec])).toContain(
+    'BTC-USDT-SWAP.OKX 多 <span title="2 张">0.02 BTC</span>',
+  )
+})
+
 it('记录断了以后，不拿断开前的仓位和权益当现在的', () => {
   const html = render(history(T + 30 * MIN))
   expect(html).toContain('没有记录（服务没在记）')
   expect(html).not.toContain('10001.00 USDT')
-  expect(html).not.toContain('BTC-USDT-SWAP.OKX 多 2')
+  expect(html).not.toContain('BTC-USDT-SWAP.OKX 多')
   expect(html).toContain('各实例合计不知道 30 分')
 })
 

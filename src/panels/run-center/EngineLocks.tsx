@@ -104,7 +104,11 @@ function ReleaseDialog({
   const [reason, setReason] = useState('')
   const [refused, setRefused] = useState(false)
   const state = useSyncExternalStore(store.subscribe, store.get, store.get)
-  const changed = refused || !sameLock(seen, state.view?.snapshot?.engine.locks)
+  const latest = sameLock(seen, state.view?.snapshot?.engine.locks)
+  const changed = refused || !latest
+  // 现价数跟着最新一帧走；变了就停在人最后看到的那版。
+  const [shown, setShown] = useState(seen)
+  if (!changed && latest && latest !== shown) setShown(latest)
   const confirm = () => {
     // 点下去这一刻再对一次：画面还没跟上最新一帧时也不发旧的。
     if (!sameLock(seen, store.get().view?.snapshot?.engine.locks)) return setRefused(true)
@@ -130,7 +134,7 @@ function ReleaseDialog({
       }
     >
       <div className="kc-run-confirm">
-        <LockText lock={seen} />
+        <LockText lock={shown} />
         {locked && (
           <p className="kc-run-warn" role="alert">
             {t`先解开顶栏的交易锁`}

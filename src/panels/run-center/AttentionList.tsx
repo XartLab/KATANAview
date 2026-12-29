@@ -18,6 +18,7 @@ import {
 } from './attention-model'
 import { ClaimConfirm, ClaimFacts, ClaimRefused } from './ClaimConfirm'
 import { ExceptionFacts, isDrawdownStop } from './ExceptionFacts'
+import { closeStopOffer } from './run-center-model'
 import { useExceptionResolve } from './use-exception-resolve'
 import './attention.css'
 
@@ -37,6 +38,7 @@ export function AttentionList({
   current,
   locked = false,
   onSelect,
+  onCloseAgain,
 }: {
   snapshot: EngineSnapshot
   store: EngineStore
@@ -44,6 +46,8 @@ export function AttentionList({
   /** 全局交易锁锁着：关例外单放开加仓，不让点。 */
   locked?: boolean
   onSelect: (id: string) => void
+  /** 打开这个实例现成的「平仓并停止」确认框。 */
+  onCloseAgain?: (id: string) => void
 }) {
   const { t } = useLingui()
   const { view } = useSyncExternalStore(store.subscribe, store.get, store.get)
@@ -75,6 +79,7 @@ export function AttentionList({
           seen={answer.seen}
           latest={instance ? claimView(instance) : null}
           current={current}
+          instruments={snapshot.instruments}
           onCancel={() => claims.cancel(id)}
           onRenew={(view) => claims.acknowledge(id, view)}
           onConfirm={() => void claims.answer('adopt_position', id)}
@@ -140,6 +145,7 @@ export function AttentionList({
           view={claimView(instance)}
           answer={answers.get(instance.id)}
           claims={claims}
+          instruments={snapshot.instruments}
         />
       ))}
       {gone.map(([id, answer]) => (
@@ -152,7 +158,7 @@ export function AttentionList({
       ))}
       {dialogs}
       <ul>
-        {shown.map(({ key, text, at, instanceId, full }) => (
+        {shown.map(({ key, text, at, instanceId, full, closeAgain }) => (
           <li key={key}>
             <span
               id={`${prefix}${key}`}
@@ -162,6 +168,15 @@ export function AttentionList({
               {at !== null && <span className="kc-attention-at">{formatTime(at)} </span>}
               {text}
             </span>
+            {closeAgain &&
+              closeStopOffer(
+                snapshot.instances.find((item) => item.id === instanceId),
+                current,
+              ) !== null && (
+                <Button size="sm" aria-describedby={`${prefix}${key}`} onClick={() => onCloseAgain?.(instanceId!)}>
+                  {t`平仓并停止…`}
+                </Button>
+              )}
             {instanceId !== null && (
               <Button size="sm" aria-describedby={`${prefix}${key}`} onClick={() => onSelect(instanceId)}>
                 {t`查看`}
@@ -198,7 +213,9 @@ function UnclaimedGroup({
   view,
   answer,
   claims,
+  instruments,
 }: {
+  instruments: EngineSnapshot['instruments']
   instance: EngineInstance
   view: ClaimView
   answer: ClaimAnswer | undefined
@@ -214,7 +231,7 @@ function UnclaimedGroup({
   return (
     <div className="kc-attention-claim" role="group" aria-labelledby={titleId}>
       <p id={titleId}>{t`${id} 上有认不出来源的仓位，等你认领（下面的回答对全部条目一起生效）`}</p>
-      <ClaimFacts view={view} />
+      <ClaimFacts view={view} instruments={instruments} />
       {view.claimable ? (
         <>
           <p>{t`接管：这些仓记到策略名下，之后策略可能会平掉这些仓。`}</p>

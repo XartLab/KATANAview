@@ -27,6 +27,7 @@ import { AttachStrategyForm } from './AttachStrategyForm'
 import { BacktestRuns } from './BacktestRuns'
 import { EngineProcessControl } from './EngineProcessControl'
 import { engineConfigHelp, engineStartHelp } from './engine-guide'
+import { heldSize } from './held-size'
 import { InstancesView } from './InstancesView'
 import { MonitorView } from './MonitorView'
 import { TaskRuns } from './TaskRuns'
@@ -114,6 +115,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
   // 服务断线会保留最后一帧。即使还在心跳时限内，也不能用旧帧点亮引擎灯。
   const light = describeEngine(state.code === 'disconnected' ? { ...state, view: null } : state, now)
   const locked = useTradeLocked()
+  const [closeAsk, setCloseAsk] = useState<string | null>(null)
   const hosted = useContext(PanelHostContext) !== null
   const snapshot = state.view?.snapshot ?? null
   const [confirming, setConfirming] = useState(false)
@@ -181,6 +183,8 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
         selected={selected}
         onSelect={pickInstance}
         linkId={linkId}
+        closeAsk={closeAsk}
+        onCloseAsked={() => setCloseAsk(null)}
       />
       {snapshot.instances.length > 0 || hasSelection ? (
         <StrategyPane view={view} timeline={timeline} />
@@ -314,6 +318,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
           current={engineCurrent}
           locked={locked}
           onSelect={showInstance}
+          onCloseAgain={setCloseAsk}
         />
       )}
       <StopLine state={state.stop} />
@@ -416,6 +421,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
       {hosted ? (
         <MonitorView
           engineIdle={idleKind}
+          instruments={snapshot?.instruments}
           unattended={snapshot ? Object.values(unattended(snapshot)).reduce((sum, list) => sum + list.length, 0) : 0}
           onOpenChannels={() => ctx.openDialog({ type: 'settings', page: 'channels' })}
           onNewAlert={() =>
@@ -655,10 +661,11 @@ function SnapshotView({
                 { id: 'side', label: t`方向`, width: 70, text: (position) => sideName(position.positionSide) },
                 {
                   id: 'quantity',
-                  label: t`数量（原量）`,
+                  label: t`数量`,
                   width: 100,
                   align: 'end',
-                  text: (position) => position.quantity,
+                  text: (position) => heldSize(snapshot.instruments, position.instrumentId, position.quantity).text,
+                  title: (position) => heldSize(snapshot.instruments, position.instrumentId, position.quantity).hint,
                 },
                 {
                   id: 'open',

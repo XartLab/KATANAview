@@ -67,7 +67,7 @@ msgstr "Copy brief Markdown"
 
 #: src/panels/inbox/InboxBody.tsx
 msgid "导出"
-msgstr ""
+msgstr "Export"
 
 #: src/panels/inbox/BriefBlock.tsx
 msgid "已接受"
@@ -160,7 +160,7 @@ msgstr "Cannot reach local service. List paused at {0}"
 
 #: src/panels/inbox/InboxBody.tsx
 msgid "返回列表"
-msgstr ""
+msgstr "Back to list"
 
 #: src/panels/inbox/InboxBody.tsx
 msgid "还没有新消息"

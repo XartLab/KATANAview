@@ -3,19 +3,21 @@ import { useLingui } from '@lingui/react/macro'
 import { Button } from '../../ui/Button'
 import { useRef } from 'react'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
+import type { EngineSnapshot } from '@katanaview/market/wire/engine'
+import { heldSize } from './held-size'
 import { sameClaim, type ClaimView } from './attention-model'
 
 /** 每条仓，带它的账户、模拟盘还是实盘。分组和确认框写同一份。 */
-export function ClaimFacts({ view }: { view: ClaimView }) {
+export function ClaimFacts({ view, instruments }: { view: ClaimView; instruments: EngineSnapshot['instruments'] }) {
   const { t } = useLingui()
   return (
     <ul className="kc-claim-legs">
       {view.legs.map(({ instrumentId, quantity, avgPrice, account, live }) => {
         const short = quantity.startsWith('-')
         const direction = short ? t`空` : t`多`
-        const size = short ? quantity.slice(1) : quantity
+        const { text: size, hint } = heldSize(instruments, instrumentId, short ? quantity.slice(1) : quantity)
         return (
-          <li key={instrumentId}>
+          <li key={instrumentId} title={hint}>
             {t`${instrumentId} · ${direction} · 数量 ${size} · 均价 ${avgPrice}`} · {t`账户 ${account}`} ·{' '}
             <strong>{live ? t`实盘` : t`模拟盘`}</strong>
           </li>
@@ -39,6 +41,7 @@ export function ClaimConfirm({
   seen,
   latest,
   current,
+  instruments,
   onCancel,
   onRenew,
   onConfirm,
@@ -49,6 +52,7 @@ export function ClaimConfirm({
   latest: ClaimView | null
   /** 快照是不是眼下的。 */
   current: boolean
+  instruments: EngineSnapshot['instruments']
   onCancel: () => void
   onRenew: (view: ClaimView) => void
   onConfirm: () => void
@@ -83,7 +87,7 @@ export function ClaimConfirm({
     >
       <div className="kc-run-confirm">
         <p>{t`实例 ${id}`}</p>
-        <ClaimFacts view={latest ?? seen} />
+        <ClaimFacts view={latest ?? seen} instruments={instruments} />
         <p className="kc-run-warn">{t`之后策略可能会平掉这些仓`}</p>
         {latest !== null && !latest.claimable && <ClaimRefused />}
         {changed && (

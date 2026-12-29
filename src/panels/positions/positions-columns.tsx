@@ -32,6 +32,7 @@ import {
 } from '../ledger-tables/position-risk'
 import { PnlFillsButton } from './PnlFillsButton'
 import { CloseButton } from './CloseButton'
+import { contractsHint } from '../ledger-tables/contract-lot'
 import {
   BOOK_VIEWS,
   DEFAULT_VIEW,
@@ -114,7 +115,8 @@ export function sizeText(row: BookRow): string {
   const side = sideOf(row.qty)
   const held = formatQty(dec(row.qty).abs().toFixed(), row.qtyPlaces)
   const sellable = sellableShort(row)
-  const size = sellable === null ? held : `${held} / ${formatQty(sellable, row.qtyPlaces)}`
+  const amount = sellable === null ? held : `${held} / ${formatQty(sellable, row.qtyPlaces)}`
+  const size = row.lot ? `${amount} ${row.lot.unit}` : amount
   if (side === null) return size
   const name = side === 'long' ? t`多` : t`空`
   return `${name} ${size}`
@@ -276,7 +278,10 @@ export const positionColumns: DataColumn<BookRow>[] = [
     text: sizeText,
     sort: (row) => sortValue(row, 'size'),
     tone: sizeTone,
-    title: sellableNote,
+    title: (row) =>
+      [row.qty !== null && row.lot ? contractsHint(row.qty, row.lot) : undefined, sellableNote(row)]
+        .filter((part) => part !== undefined)
+        .join(' · ') || undefined,
     // 小标放在数前面：这一列右对齐，数字要跟没有小标的行对齐（不变量：数字等宽、右对齐）
     render: (row) => {
       const note = sellableShort(row) === null ? null : row

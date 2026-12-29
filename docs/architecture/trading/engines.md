@@ -73,8 +73,13 @@
 - **新指令（服务到引擎）：** `{"type":"instance.pause","id":"…","reason":"…"}`，`instance.stop_entries`、`instance.resume`、`instance.stop` 同形（`reason` 可不带，服务去掉首尾空白，空的不带键）；
   `{"type":"instance.set_params","id":"…","params":{…}}`。引擎的回执 `{"v":2,"type":"ack","cmd":"instance.pause","id":"…","ok":true|false,"message":"…"}`：
   `cmd` 是指令的 `type`、`id` 原样带回（服务按两者对回执，等 5 秒；整台 `stop` 的回执没有 `id`），失败写 `message`。
+- **平仓并停止（k-atana#4094、#4120）：** `{"type":"instance.close_stop","id","reason"?}`，回执 `{"type":"ack","cmd":"instance.close_stop","id","ok","message"?}`；`ok: true` 只是受理，`ok: false` 时 `message` 是中文原因、什么都没改。op 是 `engine.instance.closeStop`。
+  没有专门的状态：平仓中是 `entries_stopped`、`note` 为「正在平仓, 平完并撤掉挂单后停止」，平完 `stopped`；60 秒没平完仍是 `entries_stopped`、`note` 写还剩哪些品种或挂单（不带数量），同一句进这个实例的策略 `errors`，引擎开 warning 级例外单。平仓途中对这个实例的别的指令一律 `ok: false`。节点在途中重启则停在 `entries_stopped`，要再点一次。界面原样显示 `note`，不从文字里推状态。
+  实例行的 `own_positions: [{instrument_id, side, quantity}]` 是按下去会平掉的仓（不含手工仓），方向为 `LONG` 或 `SHORT`，界面按合约乘数折算当前数量；不带这个字段（旧引擎）或有一行读不懂，停止框里不给按钮并写明原因。
+  `close_unfinished: true` 表示上次没平完，需要手动重试，即使已空仓也能撤余单并停止。平仓过程中标记为 false，恢复或停止后清除。
+  `unconfirmed_positions`（同样的行）是有仓但归属没确认、不会自动平的：停止框单独列出、实例行提醒；它或 `unclaimed` 非空时引擎整条拒，界面不给按钮。黄金动量、尾盘扫描等不支持平仓的策略回执 `ok: false`，`message` 原样显示。
 - **解锁（k-atana#3831）：** 快照 `engine.locks` 列出眼下的锁（`why`、`effect` 原样显示）。op `engine.lock.release {lock, id, token, reason?}` 发 `lock.release`（`halt`、`daily_loss` 不带 `id`），回执不带 `id`，服务一次只等一条；交易锁锁着时服务拒。不认识的锁照样列出、照样算锁着，缺字段的当成解不了。
-- **账户回撤停止单（k-atana#4117）：** 快照 `engine.exceptions` 是挡着开仓的例外单，一张一行。运行中心在「要处理」里画这些行；`kind="account_drawdown_stop"` 的行带 `drawdown_pct`、`stop_pct`、`next_stop_pct`（百分数字符串，读不到是 null）；按钮叫「恢复」，确认框写 `releases`；`missing` 非空不给按钮、原样显示。op `engine.exception.resolve {id, token, reason?}` 发 `exception.resolve`，回执不带 `id`，服务一次只等一条，交易锁锁着时服务拒；回执的 `message` 原样显示。旧引擎没有这个字段。
+- **账户回撤停止单（k-atana#4117）：** 快照 `engine.exceptions` 是挡着开仓的例外单，一张一行。运行中心在「要处理」里画这些行；`kind="account_drawdown_stop"` 的行带 `drawdown_pct`、`stop_pct`、`next_stop_pct`（百分数字符串，读不到是 null）；按钮叫「恢复」，确认框写 `releases`；解锁和恢复两种确认框用同一套判断变没变：号、`token`、能不能解、固定的话逐字相同；带现价数的话（回撤停止单的 `releases`、回撤线锁的 `effect`）去掉数字后相同就算没变，数字跟着最新快照显示；回撤停止单另对 `stop_pct`、`next_stop_pct`；`missing` 非空不给按钮、原样显示。op `engine.exception.resolve {id, token, reason?}` 发 `exception.resolve`，回执不带 `id`，服务一次只等一条，交易锁锁着时服务拒；回执的 `message` 原样显示。旧引擎没有这个字段。
 - **要处理里的例外单：** `engine.exceptions` 每一行都列在运行页「要处理」里，不折叠。`action` 为 `confirm`、`venue` 且 `missing` 是 null 才给按钮，`auto`、`none` 只显示；标题写行里的 `strategy_id`、`account`，两个都是 null 才写 `market`。回撤停止单只在这里恢复，回撤闸下面只有一句指过来的话。
 - **账户回撤闸（k-atana#4097）：** 快照 `engine.drawdown_gate` 带 `enabled`、`since` 的引擎才能从面板改线。op `engine.drawdownGate.set {enabled, warnPct?, stopPct?, confirmed, reason?}` 发 `account.set_drawdown_gate`；放宽没确认时引擎回拒带 `loosens`。交易锁锁着时服务不带 `confirmed` 发给引擎，引擎判为放宽（含关闸、一紧一松）的就以 `trading_locked` 拒掉；收紧和开启照常。回执不带 `id`，服务一次只等一条。面板回执 `ok` 后还要从快照读回才算保存。
 - **引擎先出了新词：** 帧里的新取值只降级那一处，不丢整帧，而且只往保守降：不认识的实例状态写 `unknown`（原词在 `stateRaw`），不许开仓、不给恢复，回撤照样看；不认识的方向写 `unknown`，不当空仓；读不懂的回撤闸当成没有闸；读不懂的干预记录丢那一行。
@@ -90,7 +95,8 @@
 | `pause` | `running`、`entries_stopped` | `paused` |
 | `stop_entries` | `running` | `entries_stopped` |
 | `resume` | `paused`、`entries_stopped`、`risk_paused` | `running` |
-| `stop` | `running`、`paused`、`entries_stopped`、`risk_paused`、`error` | `stopped` |
+| `stop` | `running`、`paused`、`entries_stopped`、`risk_paused`、`error`、`needs_setup` | `stopped` |
+| `close_stop` | `running`、`paused`、`entries_stopped`、`error`、`needs_setup` | `entries_stopped`，平完才 `stopped` |
 | `remove` | `stopped`、`error` | （从帧里消失） |
 
 指令切不进 `risk_paused`。表是假引擎的实现，真引擎的细节以 k-atana 那边为准（待核对）。

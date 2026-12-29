@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Trans, useLingui } from '@lingui/react/macro'
 import type { EngineOrder, EnginePosition, EngineSnapshot } from '@katanaview/market/wire/engine'
+import { heldSize } from './held-size'
+import { HeldSize } from './HeldSize'
 import { leftovers, uncovered, unattended } from './leftovers-model'
 import { roleName } from './run-center-model'
 import { orderTypeName } from './strategy/activity'
@@ -21,7 +23,15 @@ function WhereToHandle({ exec }: { exec: string }) {
   )
 }
 
-function Items({ positions, orders }: { positions: EnginePosition[]; orders: EngineOrder[] }) {
+function Items({
+  instruments,
+  positions,
+  orders,
+}: {
+  instruments: EngineSnapshot['instruments']
+  positions: EnginePosition[]
+  orders: EngineOrder[]
+}) {
   const { t } = useLingui()
   return (
     <ul className="kc-run-left-items">
@@ -29,7 +39,8 @@ function Items({ positions, orders }: { positions: EnginePosition[]; orders: Eng
         const side = position.positionSide === 'SHORT' ? t`空` : t`多`
         return (
           <li key={`${position.strategyId} ${position.instrumentId} ${position.positionSide}`}>
-            <span>{t`仓位`}</span> <code>{position.instrumentId}</code> {side} {position.quantity}
+            <span>{t`仓位`}</span> <code>{position.instrumentId}</code> {side}{' '}
+            <HeldSize instruments={instruments} instrumentId={position.instrumentId} quantity={position.quantity} />
             {position.avgPxOpen !== null && <> · {t`均价 ${position.avgPxOpen}`}</>}
           </li>
         )
@@ -40,7 +51,8 @@ function Items({ positions, orders }: { positions: EnginePosition[]; orders: Eng
         const trigger = order.triggerPrice ?? order.price
         return (
           <li key={order.clientOrderId}>
-            <span>{t`挂单`}</span> <code>{order.instrumentId}</code> {name} {side} {order.quantity}
+            <span>{t`挂单`}</span> <code>{order.instrumentId}</code> {name} {side}{' '}
+            <HeldSize instruments={instruments} instrumentId={order.instrumentId} quantity={order.quantity} />
             {trigger !== null && <> @ {trigger}</>}
           </li>
         )
@@ -50,16 +62,29 @@ function Items({ positions, orders }: { positions: EnginePosition[]; orders: Eng
 }
 
 /** 自己留下的东西：仓位、每个仓位缺不缺止损、还挂着的单（没成交的入场单单列）。 */
-function Kept({ positions, orders }: { positions: EnginePosition[]; orders: EngineOrder[] }) {
+function Kept({
+  instruments,
+  positions,
+  orders,
+}: {
+  instruments: EngineSnapshot['instruments']
+  positions: EnginePosition[]
+  orders: EngineOrder[]
+}) {
   const { t } = useLingui()
   const entries = orders.filter((order) => order.role === 'entry')
   return (
     <>
-      <Items positions={positions} orders={orders.filter((order) => order.role !== 'entry')} />
+      <Items
+        instruments={instruments}
+        positions={positions}
+        orders={orders.filter((order) => order.role !== 'entry')}
+      />
       {positions.map((position) => {
         const left = uncovered(position, orders)
         if (!(Number(left) > 0)) return null
         const instrument = position.instrumentId
+        const bare = heldSize(instruments, instrument, left).text
         return (
           <p
             key={`${position.strategyId} ${instrument} ${position.positionSide}`}
@@ -68,7 +93,7 @@ function Kept({ positions, orders }: { positions: EnginePosition[]; orders: Engi
           >
             {left === position.quantity
               ? t`${instrument} 这个仓位没有止损单，没有任何保护。`
-              : t`${instrument} 止损单不够：还有 ${left} 没有保护。`}
+              : t`${instrument} 止损单不够：还有 ${bare} 没有保护。`}
           </p>
         )
       })}
@@ -77,7 +102,7 @@ function Kept({ positions, orders }: { positions: EnginePosition[]; orders: Engi
           <p className="kc-run-warn">
             <Trans>还挂着没成交的入场单，停下后请核对是否撤掉：</Trans>
           </p>
-          <Items positions={[]} orders={entries} />
+          <Items instruments={instruments} positions={[]} orders={entries} />
         </>
       )}
     </>
@@ -114,7 +139,7 @@ export function StopLeftovers({
               <Trans>停下后这些还留着，不会平仓：</Trans>
             )}
           </p>
-          <Kept positions={found.positions} orders={found.orders} />
+          <Kept instruments={snapshot.instruments} positions={found.positions} orders={found.orders} />
           <p>
             <Trans>停下后没有策略再管这些仓位，止损不会再移动，只剩已经挂着的单。</Trans>
           </p>
@@ -125,7 +150,7 @@ export function StopLeftovers({
           <p>
             <Trans>同品种还有不归这个实例的仓位，停止不会动它：</Trans>
           </p>
-          <Items positions={found.others} orders={[]} />
+          <Items instruments={snapshot.instruments} positions={found.others} orders={[]} />
         </>
       )}
       {snapshot && <WhereToHandle exec={snapshot.engine.exec} />}
@@ -153,7 +178,7 @@ export function Unattended({ snapshot, current }: { snapshot: EngineSnapshot; cu
           <Trans>快照过期，下面是最后一次读到的。</Trans>
         </p>
       )}
-      <Kept positions={positions} orders={orders} />
+      <Kept instruments={snapshot.instruments} positions={positions} orders={orders} />
       <WhereToHandle exec={snapshot.engine.exec} />
     </section>
   )

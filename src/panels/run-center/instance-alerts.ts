@@ -2,8 +2,17 @@
 import type { EngineInstance, EngineSnapshot, EngineInstanceRecord } from '@katanaview/market/wire/engine'
 import { t } from '@lingui/core/macro'
 import { limitGapText, oldCodeNotice } from '../../connections/service/engine'
+import { heldSize } from './held-size'
+import { instrumentCode } from '../ledger-tables/ledger-view'
 import { heldElsewhere, heldPositions } from './attention-model'
-import { capFieldName, instanceNotes, noStopAllByDesign, noStopLines, unknownStateNote } from './run-center-model'
+import {
+  capFieldName,
+  instanceNotes,
+  noStopAllByDesign,
+  noStopLines,
+  sideName,
+  unknownStateNote,
+} from './run-center-model'
 import { durationText } from './timeline/timeline-model'
 import { runsLoose, type WatchRow } from './watch-model'
 
@@ -30,6 +39,7 @@ export function instanceAlerts(
   const { instance } = row
   const alerts: InstanceAlert[] = []
   const add = (key: string, text: string, full = text) => alerts.push({ key, text, full })
+  if (instance.closeUnfinished) add('close-unfinished', t`上次平仓没平完，请再点一次`)
   const missing = record?.limitsMissing ?? []
   const loose = runsLoose(instance, record)
   if (missing.length > 0 && (loose || instance.state === 'paused')) {
@@ -39,7 +49,26 @@ export function instanceAlerts(
   }
   const unknown = unknownStateNote(instance)
   if (unknown) add('unknown', t`不认识引擎报的「${instance.stateRaw ?? '—'}」，按不能开仓处理`, unknown)
+  // 停了但引擎自己记的仓还在（不够一张单的零头、或直接点了停止）：停下不等于平完。
+  if (instance.state === 'stopped' && instance.ownPositions?.length) {
+    const what = instance.ownPositions
+      .map(
+        (p) =>
+          `${instrumentCode(p.instrumentId)} ${sideName(p.side)} ${heldSize(snapshot.instruments, p.instrumentId, p.quantity).text}`,
+      )
+      .join(t`；`)
+    add('left', t`已停止，仓位还在`, t`已停止，引擎报本实例名下还有仓位：${what}`)
+  }
   if (instance.note) add('note', instance.note)
+  if (instance.unconfirmedPositions) {
+    const what = instance.unconfirmedPositions
+      .map(
+        (p) =>
+          `${instrumentCode(p.instrumentId)} ${sideName(p.side)} ${heldSize(snapshot.instruments, p.instrumentId, p.quantity).text}`,
+      )
+      .join(t`；`)
+    add('unconfirmed', t`有仓位归属未确认，不会自动平`, t`有仓位归属未确认，不会自动平：${what}`)
+  }
   for (const item of instance.setupMissing ?? []) add(`setup:${item.code}`, item.message)
   const held = heldPositions(snapshot, instance.id).some(({ position }) => Number(position.quantity) !== 0)
   if (!held && heldElsewhere(snapshot, instance.id, instance.symbols)) add('elsewhere', t`有仓位，没记在本实例名下`)

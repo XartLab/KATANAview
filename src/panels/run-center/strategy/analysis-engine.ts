@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import { canon, dec, parseDec, type Account, type Ledger, type Order, type Trade } from '@katanaview/ledger'
+import { heldSize } from '../held-size'
 import { boardOf } from '@katanaview/market/rules'
 import { shownInstanceState, type EngineSnapshot, type EngineView } from '@katanaview/market/wire/engine'
 import { okxSymbol, symbolRef } from '../../kit/engine-symbol'
@@ -137,7 +138,8 @@ export function engineInstances(view: EngineView | null, ledger: Ledger | null):
       if (multiplier) {
         const match = okxSymbol.exec(instrument)
         const base = match?.[1]
-        if (base) quantityUnits.set(symbolRef(instrument), base)
+        // 币本位合约乘出来是美元数
+        if (base) quantityUnits.set(symbolRef(instrument), match[3] && match[2] === 'USD' ? match[2] : base)
         // 数量已按引擎的乘数换成基础数量，面值就是 1；计价币从品种名来。认不出的（没有乘数、不是 OKX 的名字）不给规格。
         if (match && ['USDT', 'USDC', 'USD'].includes(match[2]))
           costSpecs.set(symbolRef(instrument), {
@@ -184,6 +186,12 @@ export function engineInstances(view: EngineView | null, ledger: Ledger | null):
       state: instanceStateName(shownInstanceState(instance)),
       symbols: instance.symbols.map(symbolRef),
       positions,
+      positionSizes: new Map(
+        rows.positions.map((row) => [
+          `${symbolRef(row.instrumentId)}|${row.positionSide}`,
+          heldSize(snapshot.instruments, row.instrumentId, row.quantity),
+        ]),
+      ),
       orders,
       fills,
       fillsTruncated: snapshot.fillsTruncated,

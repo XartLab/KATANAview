@@ -39,6 +39,7 @@ const snapshot = (patch: Partial<EngineSnapshot>, exec = 'sandbox') =>
     strategies: [],
     positions: [],
     orders: [],
+    instruments: [],
     ...patch,
   }) as unknown as EngineSnapshot
 const html = (node: React.ReactNode) =>
@@ -66,6 +67,15 @@ describe('停下以后还留着什么', () => {
     expect(out).toContain('没成交的入场单')
     expect(out).toContain('不归这个实例')
     expect(out).not.toContain('没有任何保护')
+  })
+
+  it('仓位和挂单按同一个单位写：读到乘数是币数、张数在悬停里；读不到都写张', () => {
+    const held = { positions: [position('a', '0.69')], orders: [{ ...order('a', 'stop'), quantity: '0.69' }] }
+    const spec = { instrumentId: 'SOL-USDT-SWAP.OKX', multiplier: '0.1', priceIncrement: '0.01', sizeIncrement: '0.01' }
+    const out = html(<StopLeftovers snapshot={snapshot({ ...held, instruments: [spec] })} current instanceId="a" />)
+    expect(out.match(/title="0\.69 张">0\.069 SOL</g)).toHaveLength(2)
+    const bare = html(<StopLeftovers snapshot={snapshot(held)} current instanceId="a" />)
+    expect(bare.match(/>0\.69 张</g)).toHaveLength(2)
   })
 
   it('模拟撮合：停掉引擎仓位会保留，不写成清掉（k-atana#3853）', () => {
