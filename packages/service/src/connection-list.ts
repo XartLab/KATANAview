@@ -45,23 +45,44 @@ export type AccountChannel = {
   connect(id: string): unknown
   disconnect(id: string): unknown
 }
+/** 连接列表用的口：连哪家由列表说。 */
+export type ConnectionChannel = Omit<AccountChannel, 'connect' | 'disconnect'> & {
+  connect(id: string, provider: string): unknown
+  disconnect(id: string, provider: string): unknown
+}
+
+/** 一家交易所的账户管理器（exchanges/exchange-accounts.ts）在这里的样子。 */
+export const channelOf = (accounts: {
+  provider: string
+  manager: Pick<AccountChannel, 'connections'> & { connect(id: string): unknown; disconnect(id: string): unknown }
+}): AccountChannel => ({
+  providers: [accounts.provider],
+  connections: () => accounts.manager.connections(),
+  connect: (id) => accounts.manager.connect(id),
+  disconnect: (id) => accounts.manager.disconnect(id),
+})
 
 const DEFAULT_CHANNEL_PROVIDERS: readonly string[] = ['okx', 'qmt', 'alpaca', 'bit']
 
-/** 几个提供方的管理器合成一个口：连上 / 断开交给认得这个 id 的第一个（不认得的回 null）。 */
-export function composeChannels(...channels: readonly AccountChannel[]): AccountChannel {
+/**
+ * 几个提供方的管理器合成一个口：连上 / 断开只交给管这个提供方的那几个，里面认得这个 id 的第一个接（不认得的回 null）。
+ * 按提供方分是因为还没存密钥的 id 谁都肯先记下来，不分就会被别家的管理器占走。
+ */
+export function composeChannels(...channels: readonly AccountChannel[]): ConnectionChannel {
+  const forProvider = (provider: string) =>
+    channels.filter((item) => (item.providers ?? DEFAULT_CHANNEL_PROVIDERS).includes(provider))
   return {
     providers: channels.flatMap((item) => item.providers ?? DEFAULT_CHANNEL_PROVIDERS),
     connections: () => channels.flatMap((item) => item.connections()),
-    connect: (id) => {
-      for (const item of channels) {
+    connect: (id, provider) => {
+      for (const item of forProvider(provider)) {
         const done = item.connect(id)
         if (done !== null && done !== undefined) return done
       }
       return null
     },
-    disconnect: (id) => {
-      for (const item of channels) {
+    disconnect: (id, provider) => {
+      for (const item of forProvider(provider)) {
         const done = item.disconnect(id)
         if (done !== null && done !== undefined) return done
       }
@@ -81,7 +102,7 @@ export type ConnectionListAdmin = {
 export type ConnectionListOptions = {
   /** 给了就把 main 的列表存在 <dataDir>/connections.json；不给只在内存。 */
   dataDir?: string | undefined
-  channel?: AccountChannel | null
+  channel?: ConnectionChannel | null
   /** 探测（connection-detect.ts 的 Detection.list）；不给就没有探到的。 */
   detect?: () => Promise<readonly Detected[]>
   log?: (message: string, error?: unknown) => void
@@ -172,7 +193,13 @@ const defaultList = (): StoredConnection[] => [
 ]
 
 /** 补回的行的兜底名字（autoName：界面按当前语言另起）。 */
-const ADOPTED_NAMES: Record<string, string> = { qmt: 'QMT', alpaca: 'Alpaca', bit: 'BIT', engine: 'Strategy engine' }
+const ADOPTED_NAMES: Record<string, string> = {
+  qmt: 'QMT',
+  alpaca: 'Alpaca',
+  bit: 'BIT',
+  binance: 'Binance',
+  engine: 'Strategy engine',
+}
 
 const reply = (list: readonly StoredConnection[]): AdminReply => ({ status: 200, body: { connections: list } })
 const fail = (status: number, error: string): AdminReply => ({ status, body: { error } })
@@ -199,8 +226,8 @@ export function createConnectionList(options: ConnectionListOptions = {}): Conne
   const apply = (item: StoredConnection, on: boolean) => {
     // 只交给管这个提供方的那一侧；模拟盘和实盘都接。
     if (!channel || !handles(item.provider)) return
-    if (on) channel.connect(item.id)
-    else channel.disconnect(item.id)
+    if (on) channel.connect(item.id, item.provider)
+    else channel.disconnect(item.id, item.provider)
   }
 
   // main 的列表：文件有就读（读不懂的项丢掉，不迁移），没有文件是全新安装，给默认的并落盘。
@@ -272,7 +299,7 @@ export function createConnectionList(options: ConnectionListOptions = {}): Conne
               autoName: true as const,
               provider: row.provider!,
               env: row.env!,
-              autoConnect: row.provider === 'okx' && row.env === 'demo',
+              autoConnect: (row.provider === 'okx' || row.provider === 'binance') && row.env === 'demo',
               fields: {},
               on: row.connected,
               manual: false,

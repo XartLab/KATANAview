@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 币安的公开行情连接器（#325，决策记录 0020「内置一个免 Key 的加密公开行情连接」）：一个数据源适配器（SourceAdapter），
 // 现货与 U 本位永续两个产品合在一个数据源里（id binance，交易所 binance：前端按交易所找数据源，一个交易所只能有一个数据源）。
-// 只读：只发 GET 公开行情接口和订阅公开流，不碰账户、下单、带签名的接口，代码里没有 Key。
+// 这个目录只有公开行情：只发 GET 公开接口和订阅公开流，不要 Key；账户、下单、签名全在 account/ 里（#3579），经 options.account 挂上来。
 // 别的交易所照这个目录再写一个适配器（exchanges/okx/ 就是），在 child.ts 的数据源清单里加一行，通用的部分（限频器、重连、退避）在 exchanges/ 下。
 //
 // 给什么、不给什么（能力声明，缺的写原因）：
@@ -40,6 +40,7 @@ import { BINANCE_TUNING, createMarket, type MarketOptions } from './market.ts'
 import { createQuotes } from './quotes.ts'
 import { createTickers, TICKERS_TTL_MS } from './tickers.ts'
 import { createTrades } from './trades.ts'
+import type { BinanceAccounts } from './account/index.ts'
 import { FIRST_TIME, parseRef, VENUE } from './symbols.ts'
 
 export const BINANCE_SOURCE_ID = 'binance'
@@ -70,7 +71,12 @@ const historyOf = (symbol: string) => REPLAY_HISTORY.find((item) => item.product
 
 const unsupported = (text: Message): Capability => ({ ok: false, reason: { code: 'source_unsupported', text } })
 
-export function binanceInfo(): SourceInfo {
+/** 账户这一路（account/ 的管理器）：适配器只转发它的能力声明和账户通道。 */
+type AccountPort = Pick<BinanceAccounts['manager'], 'capabilities' | 'watch' | 'feed'>
+
+const NO_ACCOUNT = unsupported(/*i18n*/ { id: 'service.binance.noAccountEntry', message: '这个入口没有接账户' })
+
+export function binanceInfo(account?: AccountPort): SourceInfo {
   const capabilities: SourceInfo['capabilities'] = {}
   for (const id of CAPABILITY_IDS)
     capabilities[id] = unsupported(/*i18n*/ { id: 'service.binance.noData', message: '币安连接器没有这项数据' })
@@ -91,6 +97,9 @@ export function binanceInfo(): SourceInfo {
   capabilities.replay = { ok: true }
   // 声明了 crypto.tickers 数据集就要声明 query 能力：前端按能力决定接不接 query（service-sources.ts、remote.ts）。
   capabilities.query = { ok: true }
+  const { account: feed, trading } = account?.capabilities() ?? { account: NO_ACCOUNT, trading: NO_ACCOUNT }
+  capabilities.account = feed
+  capabilities.trading = trading
   return {
     id: BINANCE_SOURCE_ID,
     venues: [VENUE],
@@ -99,7 +108,7 @@ export function binanceInfo(): SourceInfo {
     note: /*i18n*/ {
       id: 'service.binance.note',
       message:
-        '免 Key 的公开行情，只读；永续没有秒级 K 线，回放里永续的逐笔只有最近 48 小时；强平只有永续有且只有实时的（从连上起记，不回补，每个品种每秒最多一笔）；成交前后的买一卖一只有实时逐笔带',
+        '公开行情不要 Key；永续没有秒级 K 线，回放里永续的逐笔只有最近 48 小时；强平只有永续有且只有实时的（从连上起记，不回补，每个品种每秒最多一笔）；成交前后的买一卖一只有实时逐笔带',
     },
     firstTime: FIRST_TIME,
     state: 'ready',
@@ -139,6 +148,7 @@ export function binanceAdapter(
     historyCache?: HistoryCache
     derivatives?: DerivativesStore
     perpBannedUntil?: number
+    account?: AccountPort
   } = {},
 ): SourceAdapter {
   const tuning = options.tuning ?? BINANCE_TUNING
@@ -159,6 +169,7 @@ export function binanceAdapter(
   const liquidations = createLiquidations({ markets, known, log, store })
   const tickers = createTickers(markets, catalog)
   const derivatives = createDerivatives(markets, store)
+  const { account } = options
   const info = binanceInfo()
 
   // 整个连接器共用同一套连接与限频（限频按 IP 算，不按时钟或连接分），所以数据源对象不依赖传进来的时钟：币安没有回放能力，用的总是墙钟。
@@ -189,6 +200,7 @@ export function binanceAdapter(
     },
     subscribeQuotes: quotes.subscribe,
     liquidationPrice: 'mark' as const,
+    ...(account ? { account: account.feed } : {}),
     query: async (dataset: string, params: Record<string, unknown>, signal: AbortSignal) => {
       if (dataset === CRYPTO_FUNDING.id || dataset === CRYPTO_OPEN_INTEREST.id)
         return derivatives(dataset, params, signal)
@@ -201,7 +213,9 @@ export function binanceAdapter(
     ? withHistoryCache(source.feed, options.historyCache, BINANCE_SOURCE_ID)
     : source.feed
   return {
-    info: () => info,
+    // 账户的能力跟着连接变；行情这部分是固定的
+    info: () => (account ? binanceInfo(account) : info),
+    ...(account ? { watch: (listener: () => void) => account.watch(listener) } : {}),
     open: () => source,
     replay: (clock) => ({
       history,
