@@ -3,12 +3,13 @@ import { I18nProvider } from '@lingui/react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, expect, it } from 'vite-plus/test'
 import { providerChoices } from '../../connections/connect/connection-list'
+import type { Detected } from '../../connections/sources/detected'
 import { activateLocale, i18n } from '../../i18n/i18n'
 import { ProviderPicker, type PickKind } from './ProviderPicker'
 
 beforeAll(() => activateLocale('zh-CN'))
 
-const FOUND = [
+const FOUND: Detected[] = [
   { provider: 'qmt', summary: '资金账号 880001', fields: { command: 'C:/tools/qmtcli.exe' } },
   { provider: 'tdx-local', summary: 'C:/new_tdx/vipdoc', fields: { path: 'C:/new_tdx/vipdoc' } },
 ]

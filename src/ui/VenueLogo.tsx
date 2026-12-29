@@ -39,7 +39,7 @@ export function VenueLogo({ venue, size = 18 }: { venue: Venue; size?: number })
   // OKX 的方块款里是整个字标，缩到几十像素糊成一条；用它的应用图标款：黑底上只放字标里的那个 X（裁同一份矢量，x 15.6–21、y 9.3–14.7）。
   if (Logo === ExchangeOkx)
     return (
-      <span className="kc-venue-logo is-okx" style={style} aria-hidden="true">
+      <span className="kc-venue-logo is-okx" style={{ ...style, background: '#000', color: '#fff' }} aria-hidden="true">
         <Logo variant="mono" viewBox="15.6 9.3 5.4 5.4" size={size} />
       </span>
     )

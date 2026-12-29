@@ -46,7 +46,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 9 | Alerts | 告警窗口（Home → Alerts，显示全部已触发告警） | 有 | 告警面板（alerts）「触发记录」页列出全部已触发告警，另有告警列表与磁带提醒页 | — | [KB-alerts] |
 | 10 | Following Manager | 跟单管理（Provider → Followers；Positions/Orders 模式） | 没有 | 目录「复制交易」仍是未实装卡（catalog.ts copyTrading） | [#934] | [KB-follow] |
 | 11 | Replay (Market Replay) | 行情回放（历史数据模拟器（第 8 节）） | 有 | 图表回放（照 TradingView 的 Bar Replay，#251）：图表工具条的回放按钮、底部控制条；单图或全部图表；回放模拟市场和币安、OKX 的真实历史（经本机服务，#394），取过的历史缓存在本机（设置 › 回放）；回放交易：回放账户、下单面板、图上下单，按逐笔撮合，没有逐笔的那段按 K 线估算并永久标出来 | [#163] | [KB-home]; [ATAS-replay] |
-| 12 | Connection | 连接管理（配置交易账户与行情源） | 部分 | 连接窗已有 OKX 交易账户与 A 股通道（shell/use-okx-account.ts、AshareRoutingPane.tsx）；一行一个连接的表，模拟盘账户同表，底部「添加连接」（照 ATAS X 的 Connections 窗）；没有 ATAS 式连接列表搜索、收藏、Basic/Advanced 页 | [#380] | [KB-home]; [KB-connwin] |
+| 12 | Connection | 连接管理（配置交易账户与行情源） | 部分 | 连接窗分「交易账户」「行情数据」两块（src/shell/connections/），一行一个，各有自己的「添加」，添加页可搜索；A 股合成「A 股数据」一行，按数据种类选来源在「设置 › 数据源」；没有 ATAS 式收藏、Basic/Advanced 页 | [#380] | [KB-home]; [KB-connwin] |
 | 13 | Workspaces | 工作区窗口（保存工作层与窗口集合） | 有 | 工作区：分格、标签、联动组；菜单 › 工作区 › 工作区管理（添加、加载、导入、导出） | — | [KB-home]; [KB-ws] |
 | 14 | Logs | 日志（用户与系统操作日志；8.0.12 加 "Open logs folder"） | 部分 | 日志面板（logs，目录「工具」组，菜单 › 帮助 › 日志）：时间（倒序）、来源、消息，按级别着色；错误 / 警告 / 信息 / 调试四个开关、自动滚动、日志设置（按来源树设级别、子来源继承、保留行数 1000）；「打开日志目录」换成导出文本；另加按来源筛选与搜索。记数据源与 Agent 的连接 / 断开 / 出错、告警触发与过期、工作区操作、Agent 动作、面板出错、全局异常（含画图、订单流、脚本 Worker 里没接住的异常，来源「Worker」下分三个）。缺：Keep days（写文件，浏览器里不做，日志只存内存）、Log keyboard（记按键，建议不做：隐私） | [#917] | [KB-home]; [CL-12] |
 | 15 | Forward Curve | 远期曲线（各交割月价格曲线；可入颜色联动组） | 没有 | 无期货交割月数据与远期曲线面板 | — | [KB-fwd]; [KB-link] |

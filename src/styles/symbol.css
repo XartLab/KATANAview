@@ -20,10 +20,6 @@
   border-radius: var(--radius-inner);
   box-shadow: 0 0 0 1px var(--alpha-white-5);
 }
-.kc-venue-logo.is-okx {
-  background: #000;
-  color: #fff;
-}
 .kc-venue-logo svg {
   display: block;
   width: 100%;
