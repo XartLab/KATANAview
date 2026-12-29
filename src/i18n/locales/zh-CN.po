@@ -2491,6 +2491,11 @@ msgstr "{reason}；会自动重试"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.down.offline"
+msgstr "{reason}；图上是本机离线数据，停在 {date}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
 msgid "service.ashare.down.since"
 msgstr "{reason}；数据停在 {time}，会自动重试"
 
@@ -2641,8 +2646,18 @@ msgstr "{source} 不提供{capability}"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.route.keep"
+msgstr "{source} 是离线数据，图上已有的更合适，不换"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
 msgid "service.ashare.route.basis"
 msgstr "{source} 的价格口径跟图上已有的对不上（或没法核对），不换"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.route.reach"
+msgstr "{source} 的本机数据够不到要的这一段"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -21281,6 +21296,21 @@ msgid "service.ashare.history.lake"
 msgstr "本机数据湖打不开：{error}"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/local-days.ts
+msgid "service.ashare.localDays.name"
+msgstr "本机日线"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/local-days.ts
+msgid "service.ashare.localDays.reach"
+msgstr "本机日线只有 {from} 到 {to} 的股票数据，要的这一段给不了"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/local-days.ts
+msgid "service.ashare.localDays.offline"
+msgstr "本机日线没有实时行情，数据停在 {date}"
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.failure.clockSkew"
 msgstr "本机时间和 OKX 对不上（请求的时间戳已过期）：请校准系统时间后再试。{detail}"
@@ -21592,6 +21622,11 @@ msgstr "本机的 OpenAlice，在对话面板里跟你聊天"
 #: src/analysis/adapters/AuctionDeskView.tsx
 msgid "本机的全市场日线存档里没有那一天"
 msgstr "本机的全市场日线存档里没有那一天"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/local-days.ts
+msgid "service.ashare.localDays.empty"
+msgstr "本机还没有存下日线"
 
 #: src/connections/connect/connection-state.ts
 msgid "本机进程，没有账户和下单"

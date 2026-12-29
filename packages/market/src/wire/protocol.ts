@@ -261,6 +261,8 @@ const sourceShape = { source: text(64), replay: z.number().int().min(1).optional
 const historyShape = { ...sourceShape, symbol: text(64), start: finite.optional(), end: finite.optional(), limit }
 /** 复权：不写就是不复权。 */
 const adjustShape = { adjust: z.enum(ADJUST_MODES).optional() }
+/** 看图的请求许用离线历史（本机的文件、本机存的日线）；不写就是不许。只对 ui 角色算数（serve.ts）。 */
+const offlineShape = { offline: z.literal('allow').optional() }
 const sinceTrade = z.object({ time: finite, id: z.string().max(128) }).strict()
 
 export type OpKind = 'request' | 'stream'
@@ -306,13 +308,20 @@ export const OPS = {
   'bars.get': {
     kind: 'request',
     capability: 'bars',
-    params: z.object({ ...historyShape, interval: text(32), ...adjustShape }).strict(),
+    params: z.object({ ...historyShape, interval: text(32), ...adjustShape, ...offlineShape }).strict(),
   },
   'bars.subscribe': {
     kind: 'stream',
     capability: 'bars',
     params: z
-      .object({ ...sourceShape, symbol: text(64), interval: text(32), since: finite.optional(), ...adjustShape })
+      .object({
+        ...sourceShape,
+        symbol: text(64),
+        interval: text(32),
+        since: finite.optional(),
+        ...adjustShape,
+        ...offlineShape,
+      })
       .strict(),
   },
   'trades.get': { kind: 'request', capability: 'trades', params: z.object(historyShape).strict() },
