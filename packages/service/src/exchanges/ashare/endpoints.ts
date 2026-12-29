@@ -6,6 +6,8 @@ export type AshareEndpoints = {
   tencentKline: readonly string[]
   tencentQuote: string
   eastmoneyKline: string
+  /** 新浪 K 线（sina-bars.ts）。 */
+  sinaKline: string
   /** 东方财富 push2ex（涨停四池）的根地址。 */
   eastmoneyTopic: string
   /** 板块排行（tencent-boards.ts）。 */

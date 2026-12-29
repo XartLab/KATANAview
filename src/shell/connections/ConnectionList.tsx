@@ -571,7 +571,7 @@ export function ConnectionList({
   const { trading, market, ashare, tdx: localTdx } = splitConnections(connections)
   // A 股只有一行（2026-12-30 用户定）：默认就在；老的数据目录里没有这条连接，也照样摆着，点「连接」就有。
   const ashareRow = () => {
-    const base = ashare ?? { ...newConnection({ id: 'ashare-public', provider: 'ashare' }), on: false }
+    const base = ashare ?? { ...newConnection({ id: 'ashare', provider: 'ashare' }), on: false }
     const local = localTdx ? channelsOf(localTdx).channels.market : null
     return row(base, false, {
       connectedText: ashareDay === null ? undefined : t`更新到 ${ashareDay.slice(5)}`,

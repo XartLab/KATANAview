@@ -227,6 +227,11 @@ msgstr "Cancel all"
 msgid "全部订单"
 msgstr "All orders"
 
+#: src/panels/accounts/accounts-columns.tsx
+#: src/panels/accounts/AccountsBody.tsx
+msgid "全部账户"
+msgstr "All accounts"
+
 #: src/panels/accounts/FillCheckDialog.tsx
 msgid "关闭"
 msgstr "Close"

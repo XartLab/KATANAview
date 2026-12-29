@@ -133,6 +133,7 @@ export function createTdxcli(
     id: 'tdxcli',
     name: /*i18n*/ { id: 'service.tdxcli.name', message: 'TDXCLI 本机行情快照' },
     provides: ['directory', 'quotes', 'depth5'],
+    auto: true,
     open: () => {
       const quotes = pollQuotes(options, async (batch, signal) => {
         const { rows } = await prices(
