@@ -246,7 +246,10 @@ export type PineVisual = {
 export type PineSeriesKey = { symbol: string; interval: number }
 
 /** 宿主取来的一串。bars 只放已收盘的 K 线，旧的在前；null 是取不到。 */
-export type PineSeries = PineSeriesKey & { bars: readonly PineBar[] | null }
+export type PineSeries = PineSeriesKey & { bars: readonly PineSeriesBar[] | null }
+
+/** K 线末尾多一个收盘时刻（ms）：引擎到这一刻才让脚本看到它。 */
+export type PineSeriesBar = readonly [...PineBar, closeTime: number]
 
 export type PineResult =
   | PineVisual

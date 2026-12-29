@@ -10,6 +10,11 @@
 .kc-monitor-overview .k-sysmon-metrics:has(.k-sysmon-empty) {
   display: none;
 }
+/* 概览里常见的连接名、状态和心跳实测约 260px，余宽按行均分。 */
+.kc-monitor-overview .k-sysmon-link {
+  flex: 1 1 260px;
+  min-width: 0;
+}
 .kc-monitor-overview .k-sysmon-link-body {
   flex-wrap: wrap;
 }

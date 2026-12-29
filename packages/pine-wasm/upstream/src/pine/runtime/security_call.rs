@@ -495,7 +495,7 @@ impl Session {
         site: usize,
         context: &mut RuntimeContext,
     ) -> Result<RuntimeValue, Diagnostic> {
-        let key = self.site_key(site, context);
+        let key = self.request_key(site, context, request);
         let mut state = self.working.securities.remove(&key).unwrap_or_default();
         let bar = context.bar.clone();
         if state.processed_bar == Some(bar.open_time) {
@@ -664,6 +664,14 @@ impl Session {
         Ok((result, fresh))
     }
 
+    /// 本地改动（KATANAview）：状态按调用点、品种、周期分开存。循环里同一调用点换着品种请求时，各算各的。
+    fn request_key(&self, site: usize, context: &RuntimeContext, request: &SecurityRequest) -> usize {
+        use std::hash::{Hash, Hasher};
+        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        (self.site_key(site, context), &request.symbol, request.interval.to_bits()).hash(&mut hasher);
+        hasher.finish() as usize
+    }
+
     /// `request.security` for a symbol the chart does not carry, from the provider's snapshot.
     fn serve_foreign(
         &mut self,
@@ -672,7 +680,7 @@ impl Session {
         site: usize,
         context: &mut RuntimeContext,
     ) -> Result<RuntimeValue, Diagnostic> {
-        let key = self.site_key(site, context);
+        let key = self.request_key(site, context, request);
         let mut state = self.working.securities.remove(&key).unwrap_or_default();
         let bar = context.bar.clone();
         if state.processed_bar == Some(bar.open_time) {

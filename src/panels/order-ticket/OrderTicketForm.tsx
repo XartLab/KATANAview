@@ -73,6 +73,7 @@ import { useMarginAccount } from '../ledger-tables/use-margin-account'
 import { coinAvailable } from './coin-available'
 import { ExitFields } from './ExitFields'
 import { loadExitTemplates, saveExitTemplate, type ExitStrategyTemplate } from './exit-templates'
+import { immediateWarningText } from './immediate-exec'
 import { LeverageDialog } from './LeverageDialog'
 import { OrderEditCard } from './OrderEditCard'
 import { QtyBlock } from './QtyBlock'
@@ -576,13 +577,7 @@ export function OrderTicketForm({
   const plans = planLines()
   const immediateWarnings = [buy, sell]
     .filter((leg) => leg.blockedBy === null && leg.immediateWarning !== null)
-    .map((leg) => {
-      const warn = leg.immediateWarning!
-      const sideLabel = sideName(leg.side)
-      return warn.reason === 'limit_crosses_book'
-        ? t`${sideLabel}限价 ${priceText(warn.orderPrice)} 已穿价（参考 ${priceText(warn.referencePrice)}），提交后将立即成交`
-        : t`${sideLabel}触发价 ${priceText(warn.orderPrice)} 已满足触发条件（最新 ${priceText(warn.referencePrice)}），提交后将立即触发`
-    })
+    .map((leg) => immediateWarningText(leg.immediateWarning!, tif, sideName(leg.side), priceText))
   const conditionalTifs = tifs.filter((item) => item === 'GTC' || item === 'DAY')
   const showConditionalTif = !hasTif(type) && type !== 'market' && conditionalTifs.includes('DAY')
   const handleSaveExitTemplate = () => {

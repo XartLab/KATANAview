@@ -46,6 +46,24 @@ describe('回测结果', () => {
       expect(out).toContain(piece)
   })
 
+  it('按月列出收益、平仓笔数和净盈亏，算不出的月收益写横线，老引擎没有这项就不出表', () => {
+    const render = (result: Record<string, unknown>) =>
+      renderToStaticMarkup(<Backtest state={{ running: false, outcome: { ok: true, result } }} />)
+    const out = render({
+      metrics: {},
+      monthly: [
+        { month: '2024-01', return: 0.1, trades: 0, net_pnl: 0 },
+        { month: '2024-02', return: null, trades: 3, net_pnl: -11.5 },
+      ],
+    })
+    for (const piece of [
+      '<td>2024-01</td><td>10.00%</td><td>0</td><td>0.00</td>',
+      '<td>2024-02</td><td>—</td><td>3</td><td>-11.50</td>',
+    ])
+      expect(out).toContain(piece)
+    expect(render({ metrics: {} })).not.toContain('按月')
+  })
+
   it('没填引擎连接时说怎么办', () => {
     const out = renderToStaticMarkup(
       <Backtest state={{ running: false, outcome: { ok: false, code: 'no_connection', message: '' } }} />,

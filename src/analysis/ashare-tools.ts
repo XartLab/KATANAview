@@ -1088,14 +1088,19 @@ const pulseComponent = (id: string, dated = false) => {
   }
 }
 
-/** 情绪温度：总分加口径一句话。口径写实话：规则评分，没有用历史校准过（#2194 规格）。今昨对比只有今天的，不画（昨日没有存档）。 */
-const sentimentComponent = (id: string) => ({
-  id,
-  component: 'Sentiment',
-  score: field(sentimentOf(DATE), 'emotionScore'),
-  rows: sentimentOf(DATE),
-  basis: t`规则评分 · 未历史校准`,
-})
+/** 今列与评分同源，昨列在最近两天的汇总中按交易日匹配（#3115）。 */
+const sentimentComponent = (id: string) => {
+  const rows = sentimentOf(DATE)
+  return {
+    id,
+    component: 'Sentiment',
+    score: field(rows, 'emotionScore'),
+    level: field(rows, 'emotionLabel'),
+    rows,
+    digest: query('cn.dailyDigest', { ...DATE, days: 2 }),
+    basis: t`规则评分 · 未历史校准`,
+  }
+}
 
 // 五、市场宽度：主要指数、涨跌家数、涨跌幅分布、成交额，加照 TSP 口径的情绪分（六个维度与总分）。全是当天的。
 function breadth(): AnalysisDefinition {

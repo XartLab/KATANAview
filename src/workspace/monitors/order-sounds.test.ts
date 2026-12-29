@@ -136,6 +136,7 @@ describe('订单提示音：模拟盘', () => {
           ashare: () => {
             throw new Error('没有 A 股')
           },
+          settled: () => null,
           sealed: () => null,
         },
       },

@@ -11,6 +11,7 @@
 import { OPS } from '@katanaview/market/wire/protocol'
 import type { Channel, ChannelHandlers, Link, LinkOpName } from '@katanaview/market/wire/link'
 import { now } from '../clock'
+import { sourceHealth } from './source-health'
 
 export type FeedTrafficEntry = {
   /** 数据源在服务里的 id（不带 service: 前缀）。 */
@@ -57,7 +58,7 @@ export type FeedTraffic = {
   subscribe(listener: () => void): () => void
 }
 
-export function createFeedTraffic(clock: () => number = now): FeedTraffic {
+export function createFeedTraffic(clock: () => number = now, health = sourceHealth): FeedTraffic {
   const locals = new Map<string, Local>()
   const remotes = new Map<string, readonly FeedTrafficEntry[]>()
   const listeners = new Set<() => void>()
@@ -126,6 +127,7 @@ export function createFeedTraffic(clock: () => number = now): FeedTraffic {
             ...handlers,
             data: (body) => {
               entry.lastDataAt = clock()
+              health.ok(source, entry.lastDataAt)
               handlers.data(body)
             },
             done: () => {
@@ -153,6 +155,9 @@ export function createFeedTraffic(clock: () => number = now): FeedTraffic {
     local: localEntries,
     absorb(origin, entries) {
       remotes.set(origin, entries)
+      for (const { source, lastDataAt } of entries) {
+        if (lastDataAt !== null) health.ok(source, lastDataAt)
+      }
       notify()
     },
     snapshot() {

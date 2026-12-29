@@ -7,6 +7,7 @@ import { ashareTools } from './ashare-tools'
 import { checkDefinition } from './definition'
 import { previousTradingDay } from '@katanaview/market/rules'
 import { env, open, resolve, table } from './ashare-test-env'
+import { seriesEventPlaces, type SeriesEventFields } from './pieces'
 import { coverageOf } from './reminder-model'
 import { isUnavailable } from './format'
 import type { Row } from './tables'
@@ -858,12 +859,17 @@ describe('A 股的内置工具', () => {
       for (const row of events) {
         expect(String(row.flag)).toMatch(/\s[+−-]\d+\.\d%$/)
         expect(String(row.leaderText)).toMatch(/^龙头 /)
-        expect(['up', 'down', 'mixed']).toContain(row.direction)
       }
       // 同一分钟至少两个板块（模拟源故意给的），叠旗有东西可叠。
       expect(new Set(events.map((row) => row.clock)).size).toBeLessThan(events.length)
       const minutes = await table(context, price.rows, (got) => got.length > 10)
       expect(minutes[0]).toMatchObject({ symbol: '000001.XSHG', clock: '09:30' })
+      const { places } = seriesEventPlaces(minutes, 'clock', events, price.eventFields as SeriesEventFields)
+      expect(places).toHaveLength(events.length)
+      for (const { label, tone } of places) {
+        const change = Number.parseFloat(label.slice(label.lastIndexOf(' ') + 1).replace('−', '-'))
+        expect(tone, label).toBe(change > 0 ? 'up' : change < 0 ? 'down' : 'mixed')
+      }
       const volume = await table(context, component('volume').rows, (got) => got.length > 10)
       expect(volume[0]!.amount).toBeNull()
       expect(volume.slice(1).every((row) => typeof row.amount === 'number')).toBe(true)

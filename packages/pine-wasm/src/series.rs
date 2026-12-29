@@ -13,8 +13,9 @@ struct Given {
     symbol: String,
     /// 一根的秒数，照 `requests` 里交出去的。
     interval: f64,
-    /// 已收盘的 K 线，旧的在前；null 是宿主取不到（引擎按没有这个品种报错，脚本写了 ignore_invalid_symbol 的跳过）。
-    bars: Option<Vec<[f64; 6]>>,
+    /// 已收盘的 K 线，旧的在前，每根末尾是收盘时刻；null 是宿主取不到（引擎按没有这个品种报错，脚本写了
+    /// ignore_invalid_symbol 的跳过）。
+    bars: Option<Vec<[f64; 7]>>,
 }
 
 #[derive(Clone, Default)]
@@ -61,13 +62,12 @@ pub fn provider(series_json: &str, chart: &str) -> (Box<dyn SecurityDataProvider
     let given = list
         .into_iter()
         .map(|item| {
-            let step = (item.interval * 1000.0).round() as i64;
             let candles = item.bars.map(|bars| {
                 bars.iter()
-                    // 引擎按 close_time 判断收没收盘：交易时段类市场的日线不在 UTC 零点开，不能按日历格子算。
+                    // 引擎按 close_time 判断收没收盘：日线不一定在 UTC 零点开、月份长短不一，由宿主给。
                     .map(|b| Kline {
                         open_time: b[0] as i64,
-                        close_time: b[0] as i64 + step,
+                        close_time: b[6] as i64,
                         open: b[1],
                         high: b[2],
                         low: b[3],

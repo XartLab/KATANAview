@@ -195,7 +195,7 @@ describe('request.security 读其他品种', () => {
 
   it('缺的品种取来再算一遍，图上画出它的值', async () => {
     const chart = bars(5)
-    const load = vi.fn(async () => chart.map((bar) => [bar.time, 7, 7, 7, 7, 1] as const))
+    const load = vi.fn(async () => chart.map((bar) => [bar.time, 7, 7, 7, 7, 1, bar.time] as const))
     const def = pineStudy(source, { key: 'chart-a', load })
     def.compute(chart, {}, env)
     await settled(source)

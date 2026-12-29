@@ -2075,10 +2075,6 @@ msgstr "Change symbol…"
 msgid "有 {count} 段成交没有存，最近一段是 {from} 到 {to}"
 msgstr "{count} stretches of trades are not stored; the latest is {from} to {to}"
 
-#: src/panels/kit/order/position-action.ts
-msgid "有全仓、逐仓几份仓位，反手一次只能反一份，请到仓位表里选"
-msgstr "There are cross and isolated positions. Reverse one at a time from the positions table."
-
 #: src/panels/kit/order/targets.ts
 msgid "有账户不在台账里"
 msgstr "An account is not in the ledger"
