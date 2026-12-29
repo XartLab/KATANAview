@@ -1189,6 +1189,7 @@ msgstr "Drawdown"
 msgid "回放"
 msgstr "Replay"
 
+#: src/panels/ledger-tables/book-overview.ts
 #: src/panels/ledger-tables/position-book.ts
 msgctxt "account badge"
 msgid "回放"
@@ -1338,6 +1339,7 @@ msgstr "Annualized return requires at least {NAV_MIN_ANNUALIZE_DAYS} finalized t
 msgid "实盘"
 msgstr "Live"
 
+#: src/panels/ledger-tables/book-overview.ts
 #: src/panels/ledger-tables/position-book.ts
 msgctxt "account badge"
 msgid "实盘"
@@ -1775,6 +1777,10 @@ msgstr "Manual and imported accounts only record trades; there is no venue to pl
 msgctxt "tooltip"
 msgid "手工和导入的账户没有这项数据：台账只记已经发生的成交，算不出，不猜（决策记录 0005）"
 msgstr "Manual and imported accounts have no such data: the ledger only records fills that have already happened, so it cannot compute this and does not guess (decision record 0005)."
+
+#: src/panels/ledger-tables/book-overview.ts
+msgid "手工记账"
+msgstr ""
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 #: src/panels/ledger-tables/journal-columns.tsx
@@ -2370,6 +2376,7 @@ msgstr "Format"
 msgid "模拟"
 msgstr "Simulated"
 
+#: src/panels/ledger-tables/book-overview.ts
 #: src/panels/ledger-tables/position-book.ts
 msgctxt "account badge"
 msgid "模拟"
@@ -2630,7 +2637,7 @@ msgstr "Clear all records in the ledger. Export first, or explicitly choose to d
 
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "滑点"
-msgstr ""
+msgstr "Slippage"
 
 #. placeholder {0}: basis ?? ''
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
@@ -2904,7 +2911,7 @@ msgstr "Gateway"
 
 #: src/panels/ledger-tables/OrderProgressCell.tsx
 msgid "股"
-msgstr ""
+msgstr "Shares"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "股票"
