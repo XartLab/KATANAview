@@ -26,7 +26,7 @@ import {
 // 策略列（#1697 的来源列改成按谁下的）：策略单写实例名，其余写手动、助手、外部；QMT 客户端或 QMT 内策略下的单记成外部，备注是对方的策略名。
 // 撤单经执行客户端发给网关（决策记录 0006、#407），账户不能下单时灰着。发出后没收到交易所回话的委托状态写「待核实」。
 
-export const orderColumnSpecs: ColumnSpec[] = [
+export const plainOrderColumnSpecs: ColumnSpec[] = [
   { id: 'state', label: msg`状态`, width: 100, fixed: true },
   { id: 'strategy', label: msg`策略`, width: 130 },
   { id: 'account', label: msg`账户`, width: 130 },
@@ -52,7 +52,7 @@ const stateText = (row: OrderTableRow) =>
 const commentText = (row: OrderTableRow) =>
   row.comment && !(row.owner.kind === 'strategy' && row.owner.name === row.comment) ? row.comment : DASH
 
-export const orderColumns: DataColumn<OrderTableRow>[] = [
+export const plainOrderColumns: DataColumn<OrderTableRow>[] = [
   {
     id: 'state',
     text: stateText,
@@ -130,3 +130,20 @@ export const orderColumns: DataColumn<OrderTableRow>[] = [
     ),
   },
 ]
+
+// 交易日志保留原数量列。两个委托表复用数量列的排序、导出和用户配置，默认紧挨品种。
+function besideInstrument<T extends { id: string }>(columns: T[], quantity: T): T[] {
+  return columns
+    .filter((column) => column.id !== 'qty')
+    .flatMap((column) => (column.id === 'instrument' ? [column, quantity] : [column]))
+}
+export const orderColumnSpecs = besideInstrument(plainOrderColumnSpecs, {
+  id: 'qty',
+  label: msg`执行进度 · 已成 / 目标`,
+  width: 438,
+  align: 'right',
+})
+export const orderColumns = besideInstrument(
+  plainOrderColumns,
+  plainOrderColumns.find((column) => column.id === 'qty')!,
+)

@@ -169,6 +169,7 @@ export type InstrumentInput = {
   tickSize?: string
   contractSize?: string
   qtyStep?: string
+  minQty?: string
   dustBelow?: string
   allowShort?: boolean
 }

@@ -146,6 +146,8 @@ export const readOrders = (ledger: Ledger): Order[] =>
 /** 成交表要的「这笔成交的委托是谁下的」：最近 TABLE_LIMIT 张委托，按委托号查。 */
 export const readOrderOwners = (ledger: Ledger): Map<string, Owner> =>
   ownersByOrder(readOrders(ledger), readIntentStrategies(ledger))
+/** 挂卖占用还需要已结束的父单和已卖出部分仓位的历史腿。 */
+export const readReservationOrders = (ledger: Ledger): Order[] => ledger.queryAll({ kind: 'orders' }) as Order[]
 /** 还在场上的委托（挂单、部分成交），已生效批次里的；不设上限：在途要全。 */
 export const readLiveOrders = (ledger: Ledger): Order[] =>
   ledger.queryAll({ kind: 'orders', states: LIVE_ORDER_STATES }) as Order[]

@@ -19,7 +19,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 4. Drawing objects（绘图对象） | 69 | 47 | 10 | 12 | 0 | 0 |
 | 5. Smart DOM（智能盘口） | 76 | 37 | 15 | 24 | 0 | 0 |
 | 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 40 | 6 | 1 | 0 | 0 |
-| 7. Trading（交易） | 99 | 32 | 34 | 32 | 0 | 1 |
+| 7. Trading（交易） | 99 | 30 | 36 | 32 | 0 | 1 |
 | 8. Market Replay; Statistics / Trading Journal（回放与交易统计） | 46 | 18 | 21 | 5 | 0 | 2 |
 | 9. Heatmap module（热力图模块） | 40 | 15 | 6 | 19 | 0 | 0 |
 | 10. Alerts（告警） | 24 | 10 | 4 | 10 | 0 | 0 |
@@ -27,7 +27,7 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 3 | 2 | 25 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **1023** | **340** | **223** | **390** | **67** | **3** |
+| **合计** | **1023** | **338** | **225** | **390** | **67** | **3** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -863,7 +863,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 12 | Order Flags: Reduce-Only | 只减仓（热键切换/临时激活 C） | 部分 | 勾选后空仓账户的两侧按钮均禁用，分别提示没有空仓或多仓可减。未核临时热键。OKX 模拟盘接本机测试源，未验真实交易所执行。 | [#843] | [KB-tpcrypto]; [KB-thk] |
 | 13 | Order Flags: Post-Only | 只做 maker | 有 | 实选后有效期显示 只做 Maker（post-only）。OKX 模拟盘接本机测试源，未验真实交易所执行。 | — | [KB-tpcrypto]; [KB-thk] |
 | 14 | Order Flags: Close On Trigger | 触发即平 | 没有 | 没有 | [#843] | [KB-tpcrypto] |
-| 15 | Stop Price Mode (Last / Mark / Index) | 触发价来源（加密条件单） | 部分 | 附带止损可选最新、标记、指数价并已切至标记价。独立高级计划委托仍显示「按最新价」。OKX 模拟盘接本机测试源，未验真实交易所执行。 | [#843] | [KB-tpcrypto] |
+| 15 | Stop Price Mode (Last / Mark / Index) | 触发价来源（加密条件单） | 部分 | 见[功能表](../product/features.md)「止盈止损触发价类型」 | [#843] | [KB-tpcrypto] |
 | 16 | Margin mode (Cross / Isolated) | 保证金模式（热键 Change margin mode） | 有 | 保证金模式可切换全仓或逐仓，切换后确定可用。本次未提交更改。OKX 模拟盘接本机测试源，未验真实交易所执行。 | — | [KB-tpcrypto]; [KB-thk] |
 | 17 | Leverage control | 杠杆 | 有 | 可输入杠杆或选择 1、5、10、20 倍快捷档。本机永续模拟，仅查看，未改交易所杠杆。 | — | [KB-tpcrypto] |
 | 18 | Volume currency / Percent mode | 数量单位（基础/计价货币、账户百分比） | 有 | 按可用保证金 25% 显示实际下单 0.83 BTC，可选张、BTC、名义价值 USDT 或保证金 USDT。OKX 模拟盘接本机测试源，未验真实交易所执行。 | — | [KB-tpcrypto]; [KB-domtp] |
@@ -878,7 +878,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 27 | Close | 平仓（可同时撤单） | 有 | 确认市价平仓后，仓位从 1 变 0，成交由 1 变 2。本机加密模拟盘，未验交易所。 | — | [KB-tpclass] |
 | 28 | PnL display (money / percent / ticks / hidden) | 盈亏显示切换（点击循环） | 有 | 两处均可选金额、跳数、百分比或隐藏，当前按金额在保护线上标出盈亏。本机加密模拟盘，未验交易所。 | [#844] | [KB-tpclass] |
 | 29 | Flat / Position Size / Entry | 持仓与均价 | 有 | 平仓窗显示多仓数量与开仓价，确认后仓位页显示没有持仓。本机加密模拟盘，未验交易所。 | — | [KB-tpclass] |
-| 30 | Breakeven button | 保本按钮 | 有 | 右键图上仓位线、仓位簿行「保本（止损移到开仓价）」，保护框里止损旁「设为开仓价」；只是手动一次，不是自动保本（#1732）；证据 e2e/chart-cancel-breakeven.spec.ts、e2e/position-protect.spec.ts | [#845] | [KB-tpclass] |
+| 30 | Breakeven button | 保本按钮 | 部分 | 见[功能表](../product/features.md)「手动保本」 | [#845] | [KB-tpclass] |
 | 31 | Route / T+ Limit / Order Flags (connector) | 路由等（美股路由） | 没有 | 建议不做：美股路由 | [#171] | [KB-tpclass] |
 | 32 | Pending orders; Chase and Pullback settings | 追价与回撤设置（7.0.9 交易面板） | 没有 | 没有 | [#844] | [CL-709] |
 | 33 | Trading from Chart toggle | 图上交易开关（按住 Space 临时启用；T 开面板） | 部分 | 开启后选本机模拟账户，图上出现市价买卖条和委托线。未核临时启用快捷键。本机加密模拟盘，未验交易所。 | [#842] | [KB-tpclass]; [KB-tpcrypto] |
@@ -893,13 +893,13 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 42 | Trading Settings: Orders (Visibility / Offset / colors) | 图上订单显示 | 部分 | 交易页可选成交与委托账户，未见单独委托偏移与颜色设置。工作台图表设置，未验交易所执行。 | [#841] | [KB-tradeset] |
 | 43 | Trading Settings: Position (Visibility / Offset / colors / PnL colors) | 图上持仓显示 | 有 | 偏移由 0 改成 8，仓位线、标签底色、盈亏色可分别设。盈亏可选金额、跳数、百分比或隐藏。工作台图表设置，未验交易所执行。 | [#841] | [KB-tradeset] |
 | 44 | Unified trading panel settings | 交易面板设置统一（Chart / SmartDOM / Heatmap 共用，8.0.15） | 部分 | 两处均有名义价值确认阈值及原生随单保护，未确认市场深度和热力图共用。工作台图表设置，未验交易所执行。 | [#842] | [CL-15] |
-| 45 | SL/TP: Simple mode | 简单出场（TIF；SL/TP 以 ticks / % / price） | 部分 | 实填价格和百分比并套用跳数模板，能看到预估盈亏，未见保护单独立有效期。OKX 模拟盘接本机测试源，未验真实交易所执行。 | [#845] | [KB-sltp]; [KB-aes] |
-| 46 | SL/TP: Multi-Level mode | 多级出场（Volume Type Absolute / Percentage；Exit Levels） | 有 | 保护仓位可按数量或比例分档，界面上限 4 档。实设两档各 50%，提交后仓位标示「保护 2 档」，当前委托共 4 张。本机加密模拟盘，未验交易所。 | [#845] | [KB-sltp] |
-| 47 | SL/TP: Breakeven (+ Offset) | 保本移损（需 SL；仅 Simple） | 没有 | 只有手动保本（7.30） | [#845] | [KB-sltp] |
-| 48 | SL/TP: Trailing Stop / Trailing Step | 移动止损（需 SL；仅 Simple） | 没有 | 下单面板没有移动止损（运行中心外部引擎的移动止损不算） | [#845] | [KB-sltp] |
+| 45 | SL/TP: Simple mode | 简单出场（TIF；SL/TP 以 ticks / % / price） | 部分 | 见[功能表](../product/features.md)「下单时带止盈止损」 | [#845] | [KB-sltp]; [KB-aes] |
+| 46 | SL/TP: Multi-Level mode | 多级出场（Volume Type Absolute / Percentage；Exit Levels） | 部分 | 见[功能表](../product/features.md)「分档止盈止损」 | [#845] | [KB-sltp] |
+| 47 | SL/TP: Breakeven (+ Offset) | 保本移损（需 SL；仅 Simple） | 没有 | 见[功能表](../product/features.md)「自动保本」 | [#845] | [KB-sltp] |
+| 48 | SL/TP: Trailing Stop / Trailing Step | 移动止损（需 SL；仅 Simple） | 没有 | 见[功能表](../product/features.md)「移动止损」 | [#845] | [KB-sltp] |
 | 49 | SL/TP: Watch Mode | 观察模式（手动改保护单后进入） | 没有 | 没有 | [#845] | [KB-sltp]; [KB-aes] |
 | 50 | Set Stop-Loss / Set Take-Profit / Set Breakeven | 手动设损/盈/保本（热键 F / J / H） | 部分 | 仓位保护窗可分别填写止盈止损并提供「设为开仓价」。已实设两档保护，未验保本按钮及对应热键。本机加密模拟盘，未验交易所。 | [#845] | [KB-sltp]; [KB-thk] |
-| 51 | SL/TP templates | 出场模板（Simple 与 Multi-level，激活即重发，8.0.14） | 部分 | 保存 +3% / −1% 后，切到 +10 / −5 跳模板再套回，自定义值恢复，盈亏比由 2R 回到 3R。未核多档模板或激活后重发。OKX 模拟盘接本机测试源，未验真实交易所执行。 | [#845] | [KB-sltp]; [CL-14] |
+| 51 | SL/TP templates | 出场模板（Simple 与 Multi-level，激活即重发，8.0.14） | 部分 | 见[功能表](../product/features.md)「出场模板」 | [#845] | [KB-sltp]; [CL-14] |
 | 52 | SL/TP error actions (Restart / Re-place Orders / Disable) | 出错处理 | 没有 | 没有 | [#845] | [KB-sltp]; [KB-aes] |
 | 53 | Automatic Protective Orders (pre-entry SL/TP) | 开仓前保护单（Chart Trader 直接配 SL/TP，8.0.12） | 部分 | 挂单成交前添加止盈 62,000 和止损 52,000，重开仍在。OKX 测试票面可随市价单填保护价，高级计划委托不可带。本机加密模拟盘，未验交易所。 | [#845] | [CL-12]; [ATAS-8012] |
 | 54 | Auto Cancel | 随仓撤单（平仓/反手时自动撤单，7.0.9） | 部分 | 两档保护的四张当前委托随平仓归零，未验反手和可选自动撤销。本机加密模拟盘，未验交易所。 | [#845] | [CL-709] |

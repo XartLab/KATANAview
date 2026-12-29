@@ -1704,6 +1704,7 @@ msgstr "{extra}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
+#: packages/execution/src/order-rules.ts
 msgid "execution.invalid.badTick"
 msgstr "{field} {price} 不是最小价位 {tickSize} 的整数倍"
 
@@ -1784,7 +1785,7 @@ msgid "execution.position.noReverseShort"
 msgstr "{instrument} 不能做空，没有反手"
 
 #. js-lingui-explicit-id
-#: packages/execution/src/gateway.ts
+#: packages/execution/src/order-rules.ts
 msgid "execution.position.noShort"
 msgstr "{instrument} 不能做空：仓位 {held}，已挂卖单 {resting}"
 
@@ -1921,6 +1922,11 @@ msgstr "{led} 分"
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.legSide"
 msgstr "{leg}价要{direction}最新价 {last}"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.plan.legCanceled"
+msgstr "{leg}已撤销"
 
 #: src/analysis/fin-brief/request.ts
 msgid "{line}。"
@@ -5914,9 +5920,9 @@ msgid "service.qmt.cliBridge"
 msgstr "qmtcli 读不到账户：确认 QMT 已登录、策略桥在运行（qmtcli doctor --accept 全绿）"
 
 #. js-lingui-explicit-id
-#: packages/execution/src/gateway.ts
+#: packages/execution/src/order-rules.ts
 msgid "execution.invalid.qtyStep"
-msgstr "qty {qty} 不是数量步长 {qtyStep} 的整数倍"
+msgstr "qty {qty} 不符合最小量 {min} 和数量步长 {qtyStep}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -5925,6 +5931,7 @@ msgstr "qty 要是大于 0 的十进制字符串"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
+#: packages/execution/src/order-rules.ts
 msgid "execution.invalid.badQtyStep"
 msgstr "qty 要是大于 0、符合数量步长的十进制字符串"
 
@@ -6615,6 +6622,11 @@ msgid "上一周"
 msgstr "上一周"
 
 #. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.venue.amendPending"
+msgstr "上一次修改还没确认"
+
+#. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.reversing"
 msgstr "上一次反手还没有结果，等它办完再操作"
@@ -6622,6 +6634,11 @@ msgstr "上一次反手还没有结果，等它办完再操作"
 #: src/shell/workspace/WorkspaceTourCard.tsx
 msgid "上一步"
 msgstr "上一步"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.plan.awaiting"
+msgstr "上一步的场所回报待核实，未继续执行"
 
 #: src/shell/settings/TranslationEditor.tsx
 msgid "上下文"
@@ -19001,6 +19018,11 @@ msgctxt "tooltip"
 msgid "搜索已连接数据源里的品种，或输入公式（如 BTC/ETH）；左边按交易所、计价货币、产品类型筛选。"
 msgstr "搜索已连接数据源里的品种，或输入公式（如 BTC/ETH）；左边按交易所、计价货币、产品类型筛选。"
 
+#: src/shell/menus/SymbolSearch.tsx
+msgctxt "tooltip"
+msgid "搜索已连接数据源里的品种加入自选（公式品种不能加）；左边按交易所、计价货币、产品类型筛选。"
+msgstr "搜索已连接数据源里的品种加入自选（公式品种不能加）；左边按交易所、计价货币、产品类型筛选。"
+
 #: src/shell/settings/HotkeySettingsPage.tsx
 msgid "搜索快捷键"
 msgstr "搜索快捷键"
@@ -19770,7 +19792,7 @@ msgstr "数量 {qty} 不合规则：买入要从 {min} 股起、之后按 {step}
 #. js-lingui-explicit-id
 #: packages/execution/src/ashare-rules.ts
 msgid "execution.ashare.lotSizeSell"
-msgstr "数量 {qty} 不合规则：卖出要从 {min} 股起、之后按 {step} 股递增（余额不足一手时可以一次全部卖出）"
+msgstr "数量 {qty} 不合规则：卖出从 {min} 股起、按 {step} 股递增，可一次清仓；起点与步长相同时可一次带走全部零股"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/ashare-rules.ts
@@ -22699,7 +22721,7 @@ msgid "次日平均"
 msgstr "次日平均"
 
 #. js-lingui-explicit-id
-#: packages/execution/src/gateway.ts
+#: packages/execution/src/order-rules.ts
 msgid "execution.paper.auctionNoBrackets"
 msgstr "次日开盘单、今日收盘单不带止盈止损：成交以后在持仓上加"
 
@@ -32941,6 +32963,12 @@ msgstr "部分个股没取到，数字偏少：{0}"
 #: src/analysis/adapters/MoneyShiftView.tsx
 msgid "部分分钟缺数据（留空，不补）：{0}"
 msgstr "部分分钟缺数据（留空，不补）：{0}"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+#: packages/execution/src/venue-exits.ts
+msgid "execution.plan.partial"
+msgstr "部分完成：{why}。仍在场：{live}。待核实：{unknown}。未恢复（含缺失保护或场所不支持还原）：{missing}"
 
 #: src/shell/settings/ConflictRow.tsx
 #: src/shell/settings/ImportPreviewCard.tsx

@@ -14,6 +14,8 @@ import {
   paperRatesFor,
   type Account,
   type Dec,
+  liveSellBalance,
+  oddLot,
   formatQty,
 } from '@katanaview/ledger'
 import type { SessionPhase } from '@katanaview/market/rules'
@@ -31,7 +33,7 @@ import { describeRequest } from '../kit/order/order-ticket-model'
 import type { TopOfBook } from '../kit/order/order-ticket-offset'
 import type { TradingState } from '../kit/order/use-trading'
 import { FormMessage } from '../ledger-tables/FormMessage'
-import { instrumentCode, readSummaries } from '../ledger-tables/ledger-view'
+import { instrumentCode, readSummaries, readReservationOrders } from '../ledger-tables/ledger-view'
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import { useMarginAccount } from '../ledger-tables/use-margin-account'
 import { AccountModeTag } from './AccountModeTag'
@@ -104,6 +106,8 @@ export function PaperOrderTicket({
   const snapshot = useMarginAccount(execution, blocked ? null : account.id)
   const balance = summaries.get(account.id)?.balance ?? null
   const held = execution.positions(account.id).find((row) => row.instrument === instrument && !dec(row.qty).isZero())
+  const orders = useLedgerRead(readReservationOrders)
+  const sellableBalance = liveSellBalance(dec(held?.qty ?? '0'), orders, account.id, instrument)
   const spot = crypto && !margin ? paperSpotFunds(balance, snapshot?.spotAvailable ?? null, !!held) : null
   const available = margin ? paperMarginAvailable(account, snapshot) : spot ? spot.available : balance
   // A 股模拟盘：成交时机（#3044）。即时是 KatanaUI 的票据；次日开盘、今日收盘是集合竞价单（AuctionTicket）
@@ -137,6 +141,8 @@ export function PaperOrderTicket({
         )
   const freeCash = ashare ? parseDec(snapshot?.spotAvailable ?? '') : null
   const step = Number(spec.qtyStep) > 0 ? spec.qtyStep : (appQtyStep(instrument) ?? '0')
+  // 票据先保留零股输入，申报时按方向检查整手和零头。
+  const odd = ashare && oddLot(sellableBalance, dec(step), dec(spec.minQty ?? step)).gt(0)
   const kind = margin ? 'linear' : 'spot'
   // 票据的两格（开、平）都按吃单费率算，不少算；挂单收多少写在下面的费率行
   const taker = account.paper ? paperRatesFor(account.paper, kind, 'taker').commissionRate : '0'
@@ -278,11 +284,26 @@ export function PaperOrderTicket({
   }
   const submit = async (draft: OrderDraft) => {
     if (busy || pending || locked || account.source !== 'paper') return
+    const reducing = execution
+      .positions(account.id)
+      .find(
+        (row) =>
+          row.instrument === instrument &&
+          (row.leg === 'net'
+            ? (draft.side === 'sell') === dec(row.qty).gt(0)
+            : row.leg === (draft.side === 'sell' ? 'long' : 'short')),
+      )
     const request = paperRequest(draft, {
       account: account.id,
       instrument,
       contractSize: '1',
       qtyStep: step,
+      ...(ashare
+        ? { min: spec.minQty ?? step, balance: sellableBalance.toFixed() }
+        : {
+            minQty: spec.minQty ?? step,
+            ...(reducing && (draft.reduceOnly || !spec.margin) ? { balance: dec(reducing.qty).abs().toFixed() } : {}),
+          }),
       tickSize: spec.tickSize,
     })
     if (typeof request === 'string') return fail(request)
@@ -430,7 +451,7 @@ export function PaperOrderTicket({
           tickSize={spec.tickSize}
           lot={{ min: Number(spec.minQty ?? step), step: Number(step) }}
           available={freeCash}
-          held={held ? dec(held.qty) : dec('0')}
+          held={sellableBalance}
           sellable={sellable}
           target={auctionAt}
           pricePlaces={places}
@@ -463,8 +484,8 @@ export function PaperOrderTicket({
               base: spec.base,
               quote: account.currency,
               contractValue: 1,
-              lotSize: Number(step),
-              minSize: Number(spec.minQty ?? step),
+              lotSize: odd ? 1 : Number(step),
+              minSize: odd ? 1 : Number(spec.minQty ?? step),
               tickSize: Number(spec.tickSize),
               sizeUnit: spec.base,
             }}

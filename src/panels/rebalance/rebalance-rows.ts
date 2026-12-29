@@ -182,14 +182,19 @@ function accountsPart(trade: RebalanceTrade, multi: boolean, places: number | nu
   }
   const split = trade.allocations.map((entry) => `${entry.code} ${formatQty(entry.qty, places)}`).join(' · ')
   const unallocated = formatQty(trade.unallocated, places)
-  return rest ? t`${split} · 待选账户 ${unallocated}` : split
+  return rest ? t`${split} · 未分配 ${unallocated}` : split
 }
 
 /** 交易清单一行一句：`卖 500 @ 246.80 · A 可卖 3,000 · 整手`；组件只拼句子，不算规则。 */
 export function tradeParts(row: RebalanceRow, multi: boolean): TradePart[] {
   const trade = row.trade
   if (!trade) {
-    if (row.noTrade) return [{ text: noTradeText(row.noTrade) }]
+    if (row.noTrade) {
+      const reason = noTradeText(row.noTrade)
+      if (!row.unallocated) return [{ text: reason }]
+      const qty = formatQty(row.unallocated, row.qtyPlaces)
+      return [{ text: t`${reason} · 未分配 ${qty}`, warn: true }]
+    }
     if (row.delta !== null && row.state === 'ok') return [{ text: t`已在目标` }]
     return []
   }

@@ -28,11 +28,10 @@ export function formatAvgPrice(value: string, places: number | null): string {
   return exact.toFormat(Math.max(places, exact.decimalPlaces() ?? 0))
 }
 
-/** 数量按数量步长的位数写，加千分位；不知道步长时同 formatAmount。 */
-export const formatQty = (value: string, places: number | null): string =>
-  places === null ? formatAmount(value) : new D(value).toFormat(places, D.ROUND_HALF_EVEN)
+/** 数量最多写到步长的位数，加千分位，末尾不补零（「0.1 BTC」不写成「0.10000 BTC」）；不知道步长时同 formatAmount。 */
+export const formatQty = (value: string, places: number | null): string => trimmed(value, places ?? 8).toFormat()
 
-/** 带正负号的数量（在途、再平衡的买卖量）：+0.020 / −4,571.1；用真正的减号。 */
+/** 带正负号的数量（在途、再平衡的买卖量）：+0.02 / −4,571.1；用真正的减号。 */
 export const signedQty = (value: string, places: number | null): string =>
   (value.startsWith('-') ? '−' : '+') + formatQty(value.replace('-', ''), places)
 

@@ -7,7 +7,15 @@ import type { Ledger, BookInput } from '@katanaview/ledger'
 import { usePanelHost } from '../kit/host'
 import { readFills, sellableOf } from './book-sellable'
 import { positionStrategies, readIntentStrategies, ownersByOrder } from './attribution'
-import { readAccounts, readLiveOrders, readOrders, readPositions, readSpecs, readSummaries } from './ledger-view'
+import {
+  readAccounts,
+  readLiveOrders,
+  readOrders,
+  readPositions,
+  readSpecs,
+  readSummaries,
+  readReservationOrders,
+} from './ledger-view'
 import { snapshotValuation } from './snapshot-valuation'
 import { useInstrumentPlaces, useLedgerRead, useOwnQuote, usePrices } from './use-ledger'
 import { useMarginViews, type MarginViews } from './use-margin-account'
@@ -20,6 +28,7 @@ const readBundle = (ledger: Ledger) => ({
   positions: readPositions(ledger),
   specs: readSpecs(ledger),
   liveOrders: readLiveOrders(ledger),
+  reservationOrders: readReservationOrders(ledger),
   strategyOf: strategyOfPositions(ledger),
 })
 
@@ -73,7 +82,7 @@ export function usePositionBookInput(extra: readonly string[] = []): BookInput &
       // 价格位数：品种目录的精度优先，没有取台账里最小价位
       pricePlaces: (instrument) => places(instrument).price,
       // 可卖（T+1 与挂单占用）：规则跟着品种目录里的品种走，目录没连上就等于持仓
-      sellable: sellableOf(fills, bundle.liveOrders, (ref) => directory?.byRef.get(ref), now),
+      sellable: sellableOf(fills, bundle.reservationOrders, (ref) => directory?.byRef.get(ref), now),
     }),
     [bundle, prices, ownQuote, summaries, margins, directory, places, fills, now],
   )

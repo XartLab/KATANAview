@@ -60,7 +60,16 @@ function setup(confirmAbove: string) {
   )
   if (sell?.type !== 'item') throw new Error('菜单里没有卖出')
   const fillUp = () =>
-    orders.push({ accountId: 'a1', instrument: STOCK, side: 'sell', type: 'limit', qty: '100', filledQty: '0' })
+    orders.push({
+      id: 'other',
+      state: 'working',
+      accountId: 'a1',
+      instrument: STOCK,
+      side: 'sell',
+      type: 'limit',
+      qty: '100',
+      filledQty: '0',
+    })
   return { sell, place, dialogs, note, fillUp, host, ctx, bought, trades, orders }
 }
 

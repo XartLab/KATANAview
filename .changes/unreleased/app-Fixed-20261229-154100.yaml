@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**A-share sales can use an odd lot only once.** Pending sales reserve the shares still waiting to fill. Changing an order releases its own reservation for the check. Rebalancing now finds the largest legal split across accounts and reports any shares left over. Partially filled backtest orders can keep filling below the initial minimum. If a simulated change to two existing exit prices fails, both prices stay in place.'
+time: 2026-12-29T15:41:00+08:00

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg } from '@lingui/core/macro'
-import { D, parseDec, type Dec } from '@katanaview/ledger'
+import { D, parseDec, type Dec, floorQuantity } from '@katanaview/ledger'
 import { contractSize, hasContractSize, type Instrument } from '@katanaview/market/instruments'
 import type { Text } from '../../../i18n/text'
 
@@ -65,6 +65,8 @@ export const faceValueOf = (instrument: Pick<Instrument, 'contractMultiplier' | 
   hasContractSize(instrument) ? String(contractSize(instrument)) : null
 
 export type QtyBasis = {
+  minQty?: string
+  sellHolding?: Dec
   /** 下单请求里的一个数量折多少基础币：回放账户是台账规格的合约面值，交易所账户的请求数量就是基础币，是 1。 */
   contractSize: string
   /**
@@ -144,10 +146,10 @@ export function fromContracts(contracts: Dec, unit: QtyUnit, basis: QtyBasis): D
   return unit === 'notional' ? notional : basis.leverage ? notional.div(basis.leverage) : null
 }
 
-/** 向下取整到最小下单量的整数倍；步长是 0 或读不出来就不取整。 */
-export function floorToStep(value: Dec, step: string): Dec {
+/** 步长是 0 或读不出来就不取整。 */
+export function floorToStep(value: Dec, step: string, minQty?: string, holding?: Dec): Dec {
   const size = parseDec(step)
-  return size && size.gt(0) ? value.div(size).integerValue(D.ROUND_FLOOR).times(size) : value
+  return size && size.gte(0) ? floorQuantity(value, size, parseDec(minQty) ?? size, holding) : value
 }
 
 /** 输入框里写的数换成会下的张数：张直接用（合不合法交给网关校验），别的单位向下取整到最小下单量；0 或换不了是 null。 */
@@ -156,7 +158,10 @@ export function orderContracts(typed: string, unit: QtyUnit, basis: QtyBasis, qt
   if (!value) return null
   const contracts = toContracts(value, unit, basis)
   if (!contracts) return null
-  const placed = unit === 'contract' && perContract(basis)?.eq(1) ? contracts : floorToStep(contracts, qtyStep)
+  const placed =
+    unit === 'contract' && perContract(basis)?.eq(1)
+      ? contracts
+      : floorToStep(contracts, qtyStep, basis.minQty, basis.sellHolding)
   return placed.gt(0) ? placed : null
 }
 
@@ -215,7 +220,7 @@ export function contractsForPct(pct: number, available: string | null, basis: Qt
   const leverage = leverageOf(basis)
   if (leverage === null) return null
   const funds = avail.times(pct).div(100).times(leverage)
-  return floorToStep(funds.div(price).div(size), qtyStep)
+  return floorToStep(funds.div(price).div(size), qtyStep, basis.minQty)
 }
 
 /** 现在这个数量占可用额的百分比（滑块的读数，可以落在档位之间）；数量空着是 0%（滑块要能从 0 拖起），缺价、缺可用额、缺杠杆是 null。 */

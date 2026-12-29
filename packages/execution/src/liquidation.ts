@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { canon, D, dec, ZERO, type Dec, type Lot, type Side } from '@katanaview/ledger'
+import { canon, D, dec, ZERO, type Dec, type Lot, type Side, floorLot } from '@katanaview/ledger'
 import {
   accountMargin,
   bracketFor,
@@ -177,7 +177,7 @@ export function liquidationTarget(pool: LiquidationPool, input: AccountMarginIn,
   let qty = held
   const target = brackets[brackets.indexOf(bracketFor(brackets, row.notional!)) - 2]
   if (target?.upTo && pool.funds.gt(0)) {
-    const kept = toStep(dec(target.upTo).div(mark.times(contractSize)), qtyStep, D.ROUND_FLOOR)
+    const kept = floorLot(dec(target.upTo).div(mark.times(contractSize)), qtyStep)
     if (kept.gt(0) && kept.lt(held)) qty = held.minus(kept)
   }
   return { row, qty }
