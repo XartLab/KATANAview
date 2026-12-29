@@ -28,6 +28,8 @@ import { RpsBoardView } from './adapters/RpsBoardView'
 import { rpsParams } from './rps-model'
 import { ScoreCycleView } from './adapters/ScoreCycleView'
 import { SentimentView } from './adapters/SentimentView'
+import { emotionLevelIndex } from './emotion-levels'
+import { sentimentCompare } from './sentiment-compare'
 import { ThemeCardsView } from './adapters/ThemeCardsView'
 import { TimelineView } from './adapters/TimelineView'
 import { createBoardRotationComponents } from './board-rotation-catalog'
@@ -182,12 +184,14 @@ const SentimentApi = {
   name: 'Sentiment',
   schema: z
     .object({
-      score: VALUE.describe('0 到 100，用 field 取'),
+      score: VALUE.describe('0–100'),
       // 评分取自的那张表（cn.sentiment）：没有评分时据它写还在取还是没取到。
-      rows: VALUE.optional(),
+      rows: VALUE.optional().describe('当日情绪'),
       basis: DynamicStringSchema.optional().describe('评分口径'),
-      today: VALUE.optional().describe('今日四项 { limitUp, limitDown, sealRate（小数）, broken }'),
-      yesterday: VALUE.optional().describe('昨日四项，同 today'),
+      level: VALUE.optional().describe('档位'),
+      digest: VALUE.optional().describe('每日汇总'),
+      today: VALUE.optional().describe('limitUp、limitDown、sealRate（小数）、broken'),
+      yesterday: VALUE.optional().describe('同今日'),
     })
     .strict(),
 } satisfies ComponentApi
@@ -555,9 +559,20 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
       const { i18n } = useLingui()
       const reason = (problem: unknown) => renderProblem(problem as Parameters<typeof renderProblem>[0], i18n)
       const score = valueOf(props.score, reason)
+      const raw = (value: unknown) => (isStaleValue(value) ? value.value : value)
+      const level = raw(props.level)
+      // 今昨两列（#3115）：给了两张表就按日期挑（今列 cn.sentiment 那天、昨列每日汇总的前一交易日，每次渲染现挑）；没给用 today / yesterday（Agent 自己取的数）。
+      const source = (value: unknown) => {
+        const data = tableData(raw(value))
+        return data.reason === null ? { rows: data.rows } : { rows: [], failure: reason(data.reason) }
+      }
+      const picked =
+        props.rows === undefined || props.digest === undefined
+          ? undefined
+          : sentimentCompare(source(props.rows), source(props.digest))
       const stats = (value: unknown) => {
         if (value === undefined) return undefined
-        const record = asRecord(isStaleValue(value) ? value.value : value)
+        const record = asRecord(raw(value))
         const read = (key: string, scale = 1) => {
           const { value: number, reason: why } = valueOf(record[key], reason)
           return why === undefined ? (number === null ? null : number * scale) : { value: number, reason: why }
@@ -573,11 +588,12 @@ export function createCnComponents(env: AnalysisEnv): ReactComponentImplementati
         <SentimentView
           score={score.value}
           reason={score.reason}
+          level={emotionLevelIndex(level, score.value)}
           lack={'rows' in props && score.value === null ? moodLack(props.rows) : null}
           basis={props.basis === undefined ? undefined : plainText(props.basis)}
-          today={stats(props.today)}
-          yesterday={stats(props.yesterday)}
-          stale={staleIn([props.score, props.today, props.yesterday])}
+          today={picked ? picked.today : stats(props.today)}
+          yesterday={picked ? picked.yesterday : stats(props.yesterday)}
+          stale={staleIn([props.score, props.level, props.rows, props.digest, props.today, props.yesterday])}
         />
       )
     }),
