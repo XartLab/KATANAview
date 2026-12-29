@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Sector movers no longer times out on a fresh start.** It waited for the constituents of every listed sector, one rate-limited request at a time, before showing anything. It now keeps each sector list for the trading day, shows the sectors it already has and says how many are still being fetched, and fills in the rest on the next refresh.'
+time: 2026-12-29T07:30:00+08:00

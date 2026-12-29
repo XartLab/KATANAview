@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 板块异动（#2423）：个股异动按板块成分按分钟聚合——哪一分钟、哪个板块、几只、偏多还是偏空、龙头是谁；取不到成分的板块写进来源里。不连外网。
-import { describe, expect, it } from 'vite-plus/test'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
 import type { DatasetRow, DatasetTable } from '@katanaview/market/wire/dataset'
 import { CN_CHANGE_TYPES } from '@katanaview/market/wire/cn/changes'
+import { isBackground, runInBackground } from '../../priority.ts'
 import { aggregateBoardChanges, BOARD_TOP, createBoardChanges, MIN_STOCKS, upTypesOf } from './board-changes.ts'
 import type { BoardSnapshot } from '@katanaview/market/cn-board-intraday'
 import { createBoardIntradayStore } from './board-intraday.ts'
 import { boardRanksOf, RANK_MINUTES, topBoards } from './board-ranks.ts'
+import { createSeriesStore, type SeriesStore } from './day-series.ts'
 
 const utc = (text: string) => Date.parse(`${text}Z`)
 /** 北京时间 hh:mm:ss（2026-10-26）→ 毫秒。 */
@@ -340,5 +342,132 @@ describe('成分请求全部失败（#2430 审查）', () => {
     )
     const result = await source.query()
     expect(result.source.incomplete).toContain('1 个板块没取到成分，不参与聚合：板块1')
+  })
+})
+
+describe('成分取得慢（新浪一页隔 5 秒）：先给已取到的，后台接着取', () => {
+  /** 一个板块的成分要这么久（毫秒）。 */
+  const SLOW = 6000
+  const members = (symbols: string[]): DatasetTable => ({
+    dataset: 'cn.boardMembers',
+    asOf: 0,
+    availableAt: 0,
+    source: { provider: 'sina', fallback: false },
+    rows: symbols.map((symbol) => ({ symbol })),
+  })
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(at('15:10:00'))
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  /** 4 个板块，只有第一个 b0 里有异动的三只票；记下每次问成分的板块、是否按后台请求、同时在问几个。 */
+  function slow(store?: SeriesStore, changesAfter = 0) {
+    const seen = { asked: [] as string[], background: [] as boolean[], running: 0, most: 0 }
+    const source = createBoardChanges({
+      now: () => Date.now(),
+      ...(store ? { rosters: store } : {}),
+      changes: async () => ({
+        ...(await new Promise<object>((resolve) => setTimeout(resolve, changesAfter, {}))),
+        dataset: 'cn.changes',
+        asOf: at('15:00:00'),
+        availableAt: at('15:00:00'),
+        source: { provider: 'eastmoney', fallback: false },
+        rows: [
+          change('09:35:00', 'a', 'rocket_launch', 4),
+          change('09:35:01', 'b', 'rocket_launch', 4),
+          change('09:35:02', 'c', 'rocket_launch', 4),
+        ],
+      }),
+      boards: async () =>
+        [3, 2, 1, -1].map((pct, index) => ({ code: `b${index}`, name: `板块${index}`, changePercent: pct })),
+      members: async (code) => {
+        seen.asked.push(code)
+        seen.background.push(isBackground())
+        seen.most = Math.max(seen.most, ++seen.running)
+        await new Promise((resolve) => setTimeout(resolve, SLOW))
+        seen.running--
+        return members(code === 'b0' ? ['a', 'b', 'c'] : ['none'])
+      },
+    })
+    return { source, seen }
+  }
+  /** 不等结果地问一次：拨钟 ms 毫秒以后看它回没回、回了什么。 */
+  async function ask(query: () => Promise<DatasetTable>, ms: number) {
+    let settled: { table?: DatasetTable; error?: unknown } | null = null
+    void query().then(
+      (table) => (settled = { table }),
+      (error: unknown) => (settled = { error }),
+    )
+    await vi.advanceTimersByTimeAsync(ms)
+    return settled as { table?: DatasetTable; error?: unknown } | null
+  }
+
+  it('一个也没取到：1 秒内回「首次准备中 0/4」，不让界面等满 10 秒，也不回一张空表', async () => {
+    const { source } = slow()
+    const first = await ask(() => source.query(), 1000)
+    expect(first?.table).toBeUndefined()
+    expect((first!.error as { reason?: unknown }).reason).toMatchObject({
+      code: 'preparing',
+      progress: { done: 0, total: 4 },
+    })
+  })
+
+  it('一份名单也没有时不等异动翻完页：异动要 6 秒，照样 1 秒内回「首次准备中」', async () => {
+    const { source } = slow(undefined, 6000)
+    const first = await ask(() => source.query(), 1000)
+    expect((first?.error as { reason?: unknown } | undefined)?.reason).toMatchObject({ code: 'preparing' })
+  })
+
+  it('取到一部分：先给这部分并写明还差几个；一次只问一个板块、按看表的前台请求排；取齐后不再重取，换了交易日才重取', async () => {
+    const { source, seen } = slow()
+    await ask(() => source.query(), 1000)
+    await vi.advanceTimersByTimeAsync(SLOW)
+    const partial = await ask(() => source.query(), 1000)
+    expect(partial?.table?.rows).toMatchObject([{ boardCode: 'b0', stocks: 3 }])
+    expect(partial?.table?.source.incomplete).toContain('还差 3 个板块的成分在取')
+
+    // 下一次刷新（看表的缓存 30 秒）：后台这时已经取齐。
+    await vi.advanceTimersByTimeAsync(30_000)
+    const full = await ask(() => source.query(), 1000)
+    expect(full?.table?.rows).toHaveLength(1)
+    expect(full?.table?.source.incomplete).not.toContain('成分')
+    expect(seen.asked).toEqual(['b0', 'b1', 'b2', 'b3'])
+    expect(seen.most).toBe(1)
+    expect(seen.background).toEqual([false, false, false, false])
+
+    // 二十分钟后（成分缓存、30 秒的表缓存都过期了）：名单按天记着，不重取。
+    await vi.advanceTimersByTimeAsync(20 * 60_000)
+    expect((await ask(() => source.query(), 10))?.table?.rows).toHaveLength(1)
+    expect(seen.asked).toHaveLength(4)
+    vi.setSystemTime(utc('2026-10-27T15:10:00') - 8 * 3_600_000)
+    await ask(() => source.query(), 1000)
+    expect(seen.asked).toHaveLength(5)
+  })
+
+  it('名单记进日序列存档：服务重启后直接用，一次就给齐', async () => {
+    const store = createSeriesStore({})
+    const before = slow(store)
+    await ask(() => before.source.query(), SLOW * 5)
+    const after = slow(store)
+    const table = await ask(() => after.source.query(), 10)
+    expect(table?.table?.rows).toHaveLength(1)
+    expect(table?.table?.source.incomplete).not.toContain('成分')
+    expect(after.seen.asked).toEqual([])
+  })
+
+  it('日序列存档（后台请求）等到取齐才回，成分也按后台排；同时看表的人不跟着它等', async () => {
+    const { source, seen } = slow()
+    let archived: DatasetTable | null = null
+    void runInBackground(() => source.query()).then((table) => (archived = table))
+    const seenByUser = await ask(() => source.query(), 1000)
+    expect((seenByUser!.error as { reason?: { code: string } }).reason?.code).toBe('preparing')
+    expect(archived).toBeNull()
+    await vi.advanceTimersByTimeAsync(SLOW * 4)
+    expect(archived).not.toBeNull()
+    expect((archived as unknown as DatasetTable).source.incomplete).not.toContain('成分')
+    expect(seen.background).toEqual([true, true, true, true])
   })
 })

@@ -110,6 +110,7 @@ export const cnHotOverview = (): AnalysisDefinition => {
         link: 'board',
         linkAs: 'sector',
         rows: query('cn.boardChanges', DATE),
+        showMissing: true,
         sortBy: 'time',
         descending: true,
         empty: t`这一天没有板块异动（还没存下，或盘中还没出现）`,
