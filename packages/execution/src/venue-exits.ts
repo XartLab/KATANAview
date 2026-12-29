@@ -27,11 +27,14 @@ import {
   type Trade,
 } from '@katanaview/ledger'
 import { reject, type GatewayResult, type Venue, type VenueOrderIn, type VenueUpdate } from './types.ts'
+import type { OrderRules } from './order-rules.ts'
 
 /** 现货等撤单和解冻、反手等旧单撤干净，最多各等这么久：等不到就不往下做，写明原因。 */
 const STEP_WAIT_MS = 10_000
 
 export type VenueExitsDeps = {
+  rules: OrderRules
+  ensureSpec: (instrument: string) => InstrumentSpec | null
   ledger: Ledger
   write: (request: LedgerAction) => LedgerResult
   transaction: <T>(run: () => T) => T
@@ -145,6 +148,7 @@ export function createVenueExits(deps: VenueExitsDeps) {
 
   /** ids 里第一张是发出去的那张；有第二张就是同一项里的另一边。 */
   function send(
+    when: 'place' | 'protection',
     ids: readonly string[],
     qty: string,
     { oco, marginMode }: Pick<VenueOrderIn, 'oco' | 'marginMode'> = {},
@@ -153,18 +157,35 @@ export function createVenueExits(deps: VenueExitsDeps) {
     const account = order ? deps.accountOf(order.accountId) : undefined
     const target = account ? deps.venueFor(account) : undefined
     if (!order || !account || !target) return false
-    if (order.qty !== qty) patch(order.id, { qty })
-    for (const id of ids) staged.delete(id)
-    const sent = target.submit(
+    const spec = deps.ensureSpec(order.instrument)
+    if (!spec) {
+      for (const id of ids) drop(id, '不认得品种')
+      return false
+    }
+    const checked = deps.rules.submit(
+      when,
+      { target, account, spec },
       {
-        id: order.id,
-        accountId: account.id,
         instrument: order.instrument,
         side: order.side,
         type: order.type,
         qty,
         price: order.price,
         stopPrice: order.stopPrice,
+      },
+      { tif: 'GTC', exempt: new Set(ids) },
+    )
+    if (!checked.ok) {
+      for (const id of ids) drop(id, messageText(checked.message))
+      return false
+    }
+    if (order.qty !== qty) patch(order.id, { qty })
+    for (const id of ids) staged.delete(id)
+    const sent = target.submit(
+      {
+        id: order.id,
+        accountId: account.id,
+        ...checked.value,
         ...(order.triggerPxType ? { triggerPxType: order.triggerPxType } : {}),
         parentId: null,
         link: null,
@@ -333,18 +354,12 @@ export function createVenueExits(deps: VenueExitsDeps) {
     if (available?.lt(held) && !task.expired) return
     const qty = available === null ? held : deps.floor(D.min(held, available), task.instrument)
     if (!qty.gt(0)) return give('卖单撤掉以后余额一直没有解冻，没有平仓')
-    const { instrument, side } = close
-    const valid = target.validate?.(
-      { instrument, side, qty: canon(qty), type: 'market', price: null, tif: 'GTC' },
-      account,
-    )
-    if (valid && !valid.ok) return give(messageText(valid.message))
     if (qty.lt(held)) patch(close.id, { lostStop: `余额没有全部解冻，只卖了 ${canon(qty)}` })
     if (task.timer) clearTimeout(task.timer)
     task.timer = null
     task.expired = false
     task.phase = 'closing'
-    send([close.id], canon(qty))
+    send('place', [close.id], canon(qty))
   }
 
   function closing(task: Task, before: Order) {
@@ -393,7 +408,7 @@ export function createVenueExits(deps: VenueExitsDeps) {
     const blocked = deps.openBlock(account, open, close.filledQty)
     if (blocked && !blocked.ok) return halt(messageText(blocked.message))
     finish(task)
-    send([open.id], close.filledQty, task.marginMode ? { marginMode: task.marginMode } : {})
+    send('place', [open.id], close.filledQty, task.marginMode ? { marginMode: task.marginMode } : {})
   }
 
   /** 交易所报的该币可用余额；没报过余额是 null（按台账持仓来）。 */
@@ -518,7 +533,14 @@ export function createVenueExits(deps: VenueExitsDeps) {
         ? { stopLoss: { id: ids[index]!, stopPrice: old.stopPrice!, ...trigger } }
         : { takeProfit: { id: ids[index]!, price: old.price!, ...trigger } }
     }
-    if (send(ids, qty, native ? { oco: Object.assign({}, ...legs.map((_, index) => part(index))) } : {}))
+    if (
+      send(
+        exitLegOf(legs[0]!) ? 'protection' : 'place',
+        ids,
+        qty,
+        native ? { oco: Object.assign({}, ...legs.map((_, index) => part(index))) } : {},
+      )
+    )
       log.warn('execution', `没有卖掉，原来的卖单 ${group.map((order) => order.id).join('、')} 挂回：${ids.join('、')}`)
   }
 

@@ -51,6 +51,7 @@ async function boot(world: World) {
       sent.push(input)
       return { ok: true, pending: true }
     },
+    amend: () => ({ ok: true, pending: true }),
     cancel: () => ({ ok: true, pending: true }),
     restore: () => ({ ok: true }),
     knows: () => true,
@@ -122,6 +123,20 @@ async function boot(world: World) {
   const setOnline = (next: boolean) => void (online = next)
   return { gateway, ledger, sent, end, place, account, orders, hung, snapshot, setOnline }
 }
+
+it('现货限价单改量只加回自己冻结的余额，条件单不重复加回', async () => {
+  const env = await boot({ port: createMemoryPort(), counter: 0, now: T0 })
+  env.snapshot('1')
+  const limit = env.place({ side: 'sell', type: 'limit', price: '110', qty: '0.6' })
+  env.snapshot('0.4')
+  const stop = env.place({ side: 'sell', type: 'stop', stopPrice: '90', qty: '0.2' })
+  expect(env.gateway.amend(limit, { qty: '0.8' }, 'ui').ok).toBe(true)
+  expect(env.gateway.amend(limit, { qty: '0.81' }, 'ui')).toMatchObject({ ok: false, code: 'position' })
+  expect(env.gateway.amend(stop, { qty: '0.4' }, 'ui').ok).toBe(true)
+  expect(env.gateway.amend(stop, { qty: '0.41' }, 'ui')).toMatchObject({ ok: false, code: 'position' })
+  env.snapshot('0')
+  expect(env.gateway.amend(stop, { qty: '0.1' }, 'ui').ok).toBe(true)
+})
 
 /** 买 1 个、挂好止损、点了平仓，止损已经撤掉。 */
 async function closing(confirmed = true) {

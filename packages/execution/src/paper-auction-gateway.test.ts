@@ -228,8 +228,11 @@ describe('次日开盘单', () => {
     env.print(STOCK, 10, cn('2026-12-22T10:00:02'))
     const sameDay = env.gateway.place({ account, instrument: STOCK, side: 'sell', type: 'market', qty: '1000' }, 'ui')
     expect(sameDay.ok).toBe(false)
-    const nextOpen = env.gateway.place(auctionOrder(account, 'sell', '1000', 'at_open'), 'ui')
+    const nextOpen = env.gateway.place(auctionOrder(account, 'sell', '500', 'at_open'), 'ui')
     expect(nextOpen.ok, nextOpen.ok ? '' : why(nextOpen)).toBe(true)
+    if (!nextOpen.ok) throw new Error(why(nextOpen))
+    expect(env.gateway.amend(nextOpen.id!, { qty: '1000' }, 'ui')).toMatchObject({ ok: true })
+    expect(env.gateway.amend(nextOpen.id!, { qty: '1100' }, 'ui')).toMatchObject({ ok: false, rule: 'ashare.t1' })
     env.print(STOCK, 10, cn('2026-12-23T09:29:58')) // 集合竞价期间也在收行情（行情每秒一笔）
     env.print(STOCK, 10.4, cn('2026-12-23T09:30:01'))
     const sold = env.trades().find((trade) => trade.side === 'sell')!

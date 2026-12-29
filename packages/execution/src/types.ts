@@ -14,6 +14,7 @@ import type {
 } from '@katanaview/ledger'
 import type { JudgePrices } from './judge-price.ts'
 import type { MarkSource } from './margin.ts'
+import type { Amendment, BracketChange, Checked } from './order-rules.ts'
 
 // Execution Gateway 与场所（venue）的公共类型（决策记录 0016）。
 
@@ -386,6 +387,7 @@ export type PaperRules = {
     instrument: string
     now: number
     held: number
+    needLimits?: boolean
     /** 这个账户在这个品种上的全部成交，按先后排好（批次按买入交易日记、卖出按 FIFO 消耗）。 */
     fills: readonly SellableTrade[]
     /** 还挂着的卖单的未成交数量。 */
@@ -436,7 +438,7 @@ export type VenueLookup = {
 export type VenueFactory = (lookup: VenueLookup) => Venue
 
 /**
- * A 股规则判断要的当时情形（#1697）：场所按（账户、品种）给，规则判断在网关里（ashare-rules.ts）。
+ * 场所提供 A 股规则所需的情形，网关统一交给 order-rules.ts 判断。
  * 规则表在市场包（rules-cn.ts，出处写在那里），执行包不引市场包，所以由服务里的场所把用到的几项交进来。
  */
 export type AshareContext = {
@@ -498,13 +500,7 @@ export type Venue = {
    * 改随入场单挂在交易所侧的那一对止盈止损（OKX amend-order 的 attachAlgoOrds）：给价是加或改那一边，null 是删那一边，不给不动。
    * 只对下单时就带了 bracket 的入场单可用（OKX 51538：下单时没带 attachAlgoOrds 的单不能再带），没带过的网关代管。
    */
-  amendBracket?: (
-    entryId: string,
-    legs: {
-      takeProfit?: { id: string; price: string; triggerPxType?: TriggerPxType } | null
-      stopLoss?: { id: string; stopPrice: string; triggerPxType?: TriggerPxType } | null
-    },
-  ) => VenueResult & { update?: VenueUpdate }
+  amendBracket?: (entryId: string, legs: Checked<BracketChange, 'bracket'>) => VenueResult & { update?: VenueUpdate }
   /** 这个账户现在能不能在这里下单；不能返回原因（来源对不上、绑定的回放已经结束……）。 */
   check: (account: Account) => { ok: true } | { ok: false; code: RejectCode; message: Message }
   /** 场所的当前时刻（毫秒）；没有返回 null。 */
@@ -516,6 +512,7 @@ export type Venue = {
   validate?: (
     order: { instrument: string; side: Side; type: OrderType; qty: string; price: string | null; tif: Tif },
     account: Account,
+    amendment?: { quantityChanged: boolean },
   ) => { ok: true } | { ok: false; code: RejectCode; message: Message }
   /**
    * A 股通道（#1697）：给下单前的 A 股规则判断要的情形。不给就不判（回放、OKX）。
@@ -528,18 +525,16 @@ export type Venue = {
     tif?: Tif,
     /** 不算进可卖占用的挂单：平仓时仓位自己的止盈止损（平掉以后才撤）。 */
     exempt?: ReadonlySet<string>,
+    needLimits?: boolean,
   ) => { ok: true; context: AshareContext | null } | { ok: false; code: RejectCode; message: Message }
   configure: (accountId: string, config: AccountVenueConfig) => void
-  submit: (order: VenueOrderIn, account: Account) => VenueResult
-  amend: (
-    orderId: string,
-    patch: { qty?: string; price?: string; stopPrice?: string; triggerPxType?: TriggerPxType },
-  ) => VenueResult & { update?: VenueUpdate }
+  submit: (order: Checked<VenueOrderIn, 'submit'>, account: Account) => VenueResult
+  amend: (orderId: string, patch: Checked<Amendment, 'amend'>) => VenueResult & { update?: VenueUpdate }
   cancel: (orderId: string, why?: string) => (VenueResult & { update?: VenueUpdate }) | null
   /** 场所是否认得这张委托（刷新页面后上一段留在台账里的挂单它不认得）。 */
   knows: (orderId: string) => boolean
   /** 把一段留在台账里的挂单接回场所（账户已经绑到现在这一段回放上）；之后的逐笔才参与，按原来的先后排队。 */
-  restore: (orders: VenueRestoreIn[], account: Account) => VenueResult
+  restore: (orders: Checked<VenueRestoreIn[], 'restore'>, account: Account) => VenueResult
   /** 这个账户绑的那一段回放，场所最后见到的逐笔的时刻；没见过是 null。 */
   lastTime: (account: Account) => number | null
   /** 开始收这个品种的逐笔（没有委托也收），最新价和场所时刻才跟着走；重复调用无妨。 */

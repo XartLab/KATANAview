@@ -1312,7 +1312,7 @@ export function createReplayVenue({
                   },
           }
         },
-        ashare: (account: Account, instrument: string, tif?: Tif, exempt?: ReadonlySet<string>) => {
+        ashare: (account: Account, instrument: string, tif?: Tif, exempt?: ReadonlySet<string>, needLimits = true) => {
           if (account.paper?.market !== 'ashare') return { ok: true as const, context: null }
           const current = port.current()?.time ?? Date.now()
           // 次日开盘单按它要成交的那一刻判（#3044）：收单时段按开盘那一刻、T+1 可卖按那一天（今天买的明天开盘能卖）
@@ -1330,6 +1330,7 @@ export function createReplayVenue({
             .map((slot) => canon(remaining(slot.order)))
           const verdict = paper.rules.ashare({
             instrument,
+            needLimits,
             now,
             held: Math.max(0, Number(paper.lookup.net(account.id, instrument))),
             fills: paper.lookup.fills(account.id, instrument),

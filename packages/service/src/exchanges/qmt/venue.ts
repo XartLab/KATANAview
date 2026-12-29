@@ -205,7 +205,8 @@ export function createQmtVenue(options: QmtVenueOptions): Venue {
       const result = usable(account)
       return result.ok ? { ok: true } : result
     },
-    validate: (order, account) => {
+    validate: (order, account, amendment) => {
+      if (amendment) return no('invalid', NO_AMEND)
       const result = usable(account)
       if (!result.ok) return result
       return codeOfRef(order.instrument) === null ? no('unknown', NO_RULES(order.instrument)) : { ok: true }

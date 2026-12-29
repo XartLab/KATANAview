@@ -604,13 +604,14 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       const result = usable(account)
       return result.ok ? { ok: true } : result
     },
-    validate: (order, account) => {
+    validate: (order, account, amendment) => {
       const result = usable(account)
       if (!result.ok) return result
+      if (amendment && !amendment.quantityChanged) return { ok: true }
       const sized = sizeOf(order.instrument, order.qty)
       if (!sized.ok) return sized
       // 市价单没有自己的价，风险要按标记价算：还没收到就拒并说明（已经开始订了，稍后再试），不拿别的价顶
-      if (order.type === 'market' && options.mark) {
+      if (!amendment && order.type === 'market' && options.mark) {
         options.mark.watch(sized.meta.instId)
         if (options.mark.price(sized.meta.instId) === null)
           return no(

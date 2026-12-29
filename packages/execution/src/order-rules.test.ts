@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { checkAshareOrder } from './ashare-rules.ts'
+import type { Account, InstrumentSpec } from '@katanaview/ledger'
+import { createOrderRules, type OrderFields } from './order-rules.ts'
 import type { AshareContext } from './types.ts'
 
 const main: AshareContext = {
@@ -12,8 +13,50 @@ const main: AshareContext = {
   held: '500',
   sellable: '300',
 }
-const buy = (qty: string, price: string | null = '10') => ({ side: 'buy' as const, type: 'limit', qty, price })
-const sell = (qty: string, price: string | null = '10') => ({ side: 'sell' as const, type: 'limit', qty, price })
+const account: Account = {
+  id: 'paper',
+  name: '模拟',
+  source: 'paper',
+  currency: 'CNY',
+  positionMode: 'netting',
+  costMethod: 'fifo',
+  external: null,
+  archivedAt: null,
+  createdAt: 0,
+  rev: 1,
+  deletedAt: null,
+}
+const spec: InstrumentSpec = {
+  ref: 'A1.XSHG',
+  kind: 'stock',
+  base: 'A1',
+  quote: 'CNY',
+  tickSize: '0.01',
+  contractSize: '1',
+  qtyStep: '0',
+  allowShort: false,
+  rev: 1,
+  deletedAt: null,
+}
+const rules = createOrderRules({ ordersOf: () => [], netQty: () => main.held, isLiveOrder: () => true })
+const situation = (context: AshareContext) => ({
+  account,
+  spec,
+  target: { ashare: () => ({ ok: true as const, context }) },
+})
+const buy = (qty: string, price: string | null = '10'): OrderFields => ({
+  instrument: spec.ref,
+  side: 'buy',
+  type: 'limit',
+  qty,
+  price,
+  stopPrice: null,
+})
+const sell = (qty: string, price: string | null = '10'): OrderFields => ({ ...buy(qty, price), side: 'sell' })
+function checkAshareOrder(order: OrderFields, context: AshareContext) {
+  const result = rules.submit('place', situation(context), order)
+  return result.ok ? { ok: true as const } : result
+}
 const ruleOf = (verdict: ReturnType<typeof checkAshareOrder>) => (verdict.ok ? 'ok' : verdict.rule)
 
 describe('A 股下单规则', () => {
@@ -66,6 +109,35 @@ describe('A 股下单规则', () => {
   })
 
   it('只收限价单', () => {
-    expect(ruleOf(checkAshareOrder({ side: 'buy', type: 'market', qty: '100', price: null }, main))).toBe('ashare.type')
+    expect(ruleOf(checkAshareOrder({ ...buy('100', null), type: 'market' }, main))).toBe('ashare.type')
+  })
+
+  it('只减量不重查原来挂的越界价，零股只改价不重查手数', () => {
+    const old = { ...sell('300', '12'), id: '1', tif: 'DAY', filledQty: '0' }
+    const scarce = situation({ ...main, sellable: '0' })
+    expect(rules.amend('amend', scarce, old, { qty: '200', price: '12.00' }).ok).toBe(true)
+    expect(rules.amend('amend', scarce, old, { qty: '200', price: '11.5' })).toMatchObject({
+      ok: false,
+      rule: 'ashare.limitUp',
+    })
+    expect(rules.amend('amend', situation(main), { ...old, qty: '50' }, { price: '10' }).ok).toBe(true)
+  })
+
+  it('保护单免时段、涨跌停和可卖限制，仍要对齐最小价位', () => {
+    const context = { ...main, phase: 'break' as const, sellable: '0' }
+    const stop: OrderFields = { ...sell('100', null), type: 'stop', stopPrice: '8.5' }
+    expect(rules.submit('protection', situation(context), stop).ok).toBe(true)
+    expect(rules.submit('protection', situation(context), { ...stop, stopPrice: '8.501' })).toMatchObject({
+      ok: false,
+      code: 'invalid',
+    })
+  })
+
+  it('场所先拒时保留场所原因，A 股规则先于通用持仓检查', () => {
+    const context = situation(main)
+    const failure = { ok: false as const, code: 'venue' as const, message: { id: 'test.off', message: '场所未连接' } }
+    const target = { ...context.target, validate: () => failure }
+    expect(rules.submit('place', { ...context, target }, sell('600'))).toEqual(failure)
+    expect(rules.submit('place', context, sell('600'))).toMatchObject({ ok: false, rule: 'ashare.t1' })
   })
 })

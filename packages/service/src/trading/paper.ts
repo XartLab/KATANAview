@@ -232,7 +232,7 @@ export function createPaper(
 
   const rules: PaperRules = {
     market: (instrument) => (ashareInstrument(instrument) ? 'ashare' : knows(instrument) ? 'crypto' : null),
-    ashare: ({ instrument, now, held, fills, pendingSells }) => {
+    ashare: ({ instrument, now, held, fills, pendingSells, needLimits = true }) => {
       const info = ashareInstrument(instrument)
       if (!info)
         return {
@@ -244,7 +244,7 @@ export function createPaper(
             values: { ref: instrument },
           },
         }
-      if (quotes.get(instrument)?.prevClose === undefined)
+      if (needLimits && quotes.get(instrument)?.prevClose === undefined)
         return {
           ok: false,
           code: 'venue',

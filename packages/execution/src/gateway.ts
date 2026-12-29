@@ -86,7 +86,7 @@ import {
   classifyProtection,
   type RiskChange,
 } from './classify.ts'
-import { checkAshareOrder } from './ashare-rules.ts'
+import { createOrderRules, type Checked, type OrderFields, type BracketChange } from './order-rules.ts'
 import { createVenueReports, saved, type ReportedFill, type VenueReportsDeps } from './venue-reports.ts'
 import { spotFlatIsSure } from './fill-audit.ts'
 import { clientOrderIdOf } from './client-order-id.ts'
@@ -513,6 +513,7 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
 type Prepared = {
+  checked: Checked<OrderFields, 'submit'>
   account: Account
   venue: Venue
   spec: InstrumentSpec
@@ -1129,6 +1130,7 @@ export function createGateway(deps: GatewayDeps) {
       .derive()
       .positions(accountId)
       .find((row) => row.instrument === instrument && row.leg === 'net')?.qty ?? '0'
+  const rules = createOrderRules({ ordersOf, netQty, isLiveOrder })
 
   // ---- 风控（决策记录 0021） ----
 
@@ -1816,6 +1818,13 @@ export function createGateway(deps: GatewayDeps) {
     return value as TriggerPxType
   }
 
+  function exemptions(account: Account, spec: InstrumentSpec, clearing: boolean, reduceOnly: boolean) {
+    if (clearing) return restingOn(account, spec.ref)
+    if (reduceOnly && !stopsFreezeBalance(account, spec))
+      return new Set(guardsOf(account.id, spec.ref).map((order) => order.id))
+    return undefined
+  }
+
   /** 把请求校验成可以下的单；不写任何东西。 */
   /** clearing：平仓单，这个品种挂着的单检查通过以后都会先撤掉，不占额度。 */
   function prepare(request: unknown, clearing = false): Prepared | GatewayResult {
@@ -2011,37 +2020,17 @@ export function createGateway(deps: GatewayDeps) {
           },
         )
     }
-    // 场所自己的数量与价格规则（OKX 永续的张数要是 lotSz 的整数倍）：在写台账、发请求之前拒，并说明
-    const own = target.validate?.({ instrument: spec.ref, side: request.side, type, qty, price, tif }, account)
-    if (own && !own.ok) return reject(own.code, own.message)
-    if (isAuctionTif(tif) && (takeProfit || stopLoss))
-      return reject(
-        'invalid',
-        /*i18n*/ {
-          id: 'execution.paper.auctionNoBrackets',
-          message: '次日开盘单、今日收盘单不带止盈止损：成交以后在持仓上加',
-        },
-      )
-    // 只减仓的单不跟仓位自己的止盈止损抢额度：平掉以后止盈止损才撤，成交时场所按剩下的仓位分
-    const exempt = clearing
-      ? restingOn(account, spec.ref)
-      : request.reduceOnly === true && !stopsFreezeBalance(account, spec)
-        ? new Set(guardsOf(account.id, spec.ref).map((order) => order.id))
-        : undefined
-    // A 股规则（#1697）：收单时段、申报数量、价格（涨跌停与价位）、T+1 可用数量。场所给情形、规则在 ashare-rules.ts
-    if (target.ashare) {
-      const situation = target.ashare(account, spec.ref, tif, exempt)
-      if (!situation.ok) return reject(situation.code, situation.message)
-      const verdict = situation.context
-        ? checkAshareOrder({ side: request.side, type, qty, price }, situation.context)
-        : { ok: true as const }
-      if (!verdict.ok)
-        return reject(
-          verdict.rule === 'ashare.t1' ? 'position' : verdict.rule === 'ashare.session' ? 'venue' : 'invalid',
-          verdict.message,
-          verdict.rule,
-        )
-    }
+    const checked = rules.submit(
+      'place',
+      { account, target, spec },
+      { instrument: spec.ref, side: request.side, type, qty, price, stopPrice },
+      {
+        tif,
+        withBracket: Boolean(takeProfit || stopLoss),
+        exempt: exemptions(account, spec, clearing, request.reduceOnly === true),
+      },
+    )
+    if (!checked.ok) return checked
 
     let ocoGroupId: string | null = null
     if (!blank(request.ocoGroupId)) {
@@ -2081,37 +2070,8 @@ export function createGateway(deps: GatewayDeps) {
         },
       )
 
-    // 不能做空的品种（现货、股票）：卖出不能超过持仓扣掉已挂的卖单。
-    if (request.side === 'sell' && !spec.allowShort) {
-      // 交易所账户的现货：能卖多少看交易所报的该币种可用余额（台账不做现货的期初对账，账户里本来就有的币台账没有，#1702）；
-      // 可用余额已经扣掉了挂着的限价卖单（冻结），所以只再扣还没冻结的条件单。合约、回放、没报过余额的账户照旧按台账持仓
-      const balance =
-        spec.kind === 'spot' && account.external
-          ? account.venue?.balances?.items.find((i) => i.ccy === spec.base)
-          : undefined
-      const reported = account.external && spec.kind === 'spot' && account.venue?.balances
-      const held = reported ? dec(balance?.available ?? '0') : dec(netQty(account.id, request.instrument))
-      const resting = ordersOf(account.id)
-        .filter(
-          (order) =>
-            isLiveOrder(order) &&
-            order.side === 'sell' &&
-            order.instrument === request.instrument &&
-            !exempt?.has(order.id) &&
-            (!reported || order.type === 'stop' || order.type === 'stop_limit'),
-        )
-        .reduce((sum, order) => sum.plus(dec(order.qty)).minus(dec(order.filledQty)), ZERO)
-      if (dec(qty).gt(held.minus(resting)))
-        return reject(
-          'position',
-          /*i18n*/ {
-            id: 'execution.position.noShort',
-            message: '{instrument} 不能做空：仓位 {held}，已挂卖单 {resting}',
-            values: { instrument: request.instrument, held: canon(held), resting: canon(resting) },
-          },
-        )
-    }
     return {
+      checked: checked.value,
       account,
       venue: target,
       spec,
@@ -2639,8 +2599,24 @@ export function createGateway(deps: GatewayDeps) {
       return
     }
     const qty = canon(filled)
+    const spec = ensureSpec(entry.instrument)
+    if (!spec) return
+    const context = { target, account, spec }
     const syncLeg = (leg: Order) => {
       if (leg.exchangeOrderId?.startsWith(HELD_PREFIX)) {
+        const checked = rules.submit('protection', context, {
+          instrument: leg.instrument,
+          side: leg.side,
+          type: leg.type,
+          qty,
+          price: leg.price,
+          stopPrice: leg.stopPrice,
+        })
+        if (!checked.ok) {
+          unsentLegs.delete(leg.id)
+          endLeg(leg, now, messageText(checked.message))
+          return
+        }
         // 记成「发出去了」和在途记录一起落盘：哪个写不进去都退回还没发，下次重发；台账没记上就不发，免得发两张
         transaction(() => {
           const marked = write({
@@ -2653,12 +2629,7 @@ export function createGateway(deps: GatewayDeps) {
         const request = {
           id: leg.id,
           accountId: account.id,
-          instrument: leg.instrument,
-          side: leg.side,
-          type: leg.type,
-          qty,
-          price: leg.price,
-          stopPrice: leg.stopPrice,
+          ...checked.value,
           ...(leg.triggerPxType ? { triggerPxType: leg.triggerPxType } : {}),
           parentId: null,
           link: null,
@@ -2687,7 +2658,9 @@ export function createGateway(deps: GatewayDeps) {
             ],
           })
       } else if (dec(leg.qty).lt(filled)) {
-        const grown = target.amend(leg.id, { qty })
+        const checked = rules.amend('protection', context, leg, { qty })
+        if (!checked.ok) return
+        const grown = target.amend(leg.id, checked.value)
         if (grown.ok && grown.update) persistNow(grown.update)
         else if (grown.ok && !grown.pending) write({ type: 'order.update', updates: [{ id: leg.id, patch: { qty } }] })
       }
@@ -2997,7 +2970,13 @@ export function createGateway(deps: GatewayDeps) {
       }
       const left = dec(order.qty).minus(dec(order.filledQty))
       if (left.gt(cap)) {
-        const result = target.amend(order.id, { qty: canon(dec(order.filledQty).plus(cap)) })
+        const spec = ensureSpec(instrument)
+        if (!spec) continue
+        const checked = rules.amend('protection', { target, account, spec }, order, {
+          qty: canon(dec(order.filledQty).plus(cap)),
+        })
+        if (!checked.ok) continue
+        const result = target.amend(order.id, checked.value)
         if (result.ok && result.update) persist(result.update)
       }
     }
@@ -3080,6 +3059,8 @@ export function createGateway(deps: GatewayDeps) {
 
   // 交易所账户的平仓、反手（要等回报的那几步）
   const exits = createVenueExits({
+    rules,
+    ensureSpec,
     ledger,
     write,
     transaction,
@@ -3133,7 +3114,6 @@ export function createGateway(deps: GatewayDeps) {
   /** entry 之后可以跟括号单的出场单；返回入场单的 id。 */
   function submitAll(
     prepared: Prepared,
-    entries: { side: Side; type: OrderType; qty: string; price: string | null; stopPrice: string | null }[],
     withBracket: boolean,
     deferred = false,
     provenance?: { by: IntentBy; intentId: string; clientId: string | null },
@@ -3146,7 +3126,7 @@ export function createGateway(deps: GatewayDeps) {
     const instrument = prepared.spec.ref
     const now = target.now(account)
     if (now === null) return reject('ended', /*i18n*/ { id: 'execution.ended.replayEnded', message: '回放已经结束' })
-    const entry = at(entries, 0)
+    const entry = prepared.checked
     const wantsLegs = withBracket && (takeProfit !== null || stopLoss !== null)
     const mode = wantsLegs ? legModeOf(target, null) : null
     if (wantsLegs && mode === null)
@@ -3166,6 +3146,16 @@ export function createGateway(deps: GatewayDeps) {
         : [],
     )
     const inputs = [{ ...entry, comment }, ...legs]
+    const checked = [prepared.checked]
+    for (const leg of legs) {
+      const result = rules.submit(
+        'protection',
+        { account, target, spec: prepared.spec },
+        { instrument, side: leg.side, type: leg.type, qty: leg.qty, price: leg.price, stopPrice: leg.stopPrice },
+      )
+      if (!result.ok) return result
+      checked.push(result.value)
+    }
     const added = write({
       type: 'order.add',
       account: account.id,
@@ -3222,12 +3212,7 @@ export function createGateway(deps: GatewayDeps) {
         {
           id: at(ids, index),
           accountId: account.id,
-          instrument,
-          side: input.side,
-          type: input.type,
-          qty: input.qty,
-          price: input.price,
-          stopPrice: input.stopPrice,
+          ...at(checked, index),
           ...('triggerPxType' in input ? { triggerPxType: input.triggerPxType } : {}),
           parentId: index === 0 ? null : at(ids, 0),
           link: index === 0 ? null : 'bracket',
@@ -3519,15 +3504,6 @@ export function createGateway(deps: GatewayDeps) {
     trace.intentId = intentId
     const result = submitAll(
       prepared,
-      [
-        {
-          side: request.side,
-          type: request.type,
-          qty: prepared.qty,
-          price: prepared.price,
-          stopPrice: prepared.stopPrice,
-        },
-      ],
       true,
       deferred,
       intentId === null ? undefined : { by: trace.by, intentId, clientId: null },
@@ -3776,15 +3752,6 @@ export function createGateway(deps: GatewayDeps) {
       )
     return submitAll(
       prepared,
-      [
-        {
-          side: request.side,
-          type: request.type,
-          qty: prepared.qty,
-          price: prepared.price,
-          stopPrice: prepared.stopPrice,
-        },
-      ],
       false,
       deferred,
       { by: 'strategy', intentId, clientId: engine.clientOrderId ?? null },
@@ -3948,6 +3915,17 @@ export function createGateway(deps: GatewayDeps) {
     }
     if (Object.keys(clean).length === 0)
       return reject('invalid', /*i18n*/ { id: 'execution.invalid.nothingToAmend', message: '没有要改的' })
+    const protection = exitLegOf(order) !== null || isBracketLeg(order)
+    const clearing = !order.intentId && order.type === 'market' && order.comment === CLOSE_COMMENT
+    const reduced = order.reduceOnly === true || intentOf(order)?.request.reduceOnly === true
+    const checked = rules.amend(
+      protection ? 'protection' : 'amend',
+      { target, account, spec },
+      order,
+      clean,
+      protection ? undefined : exemptions(account, spec, clearing, reduced),
+    )
+    if (!checked.ok) return checked
     if (lockEngaged()) {
       const gated = lockGate(
         classifyAmend(
@@ -4014,7 +3992,7 @@ export function createGateway(deps: GatewayDeps) {
       )
       if (short) return short
     }
-    const result = target.amend(orderId, clean)
+    const result = target.amend(orderId, checked.value)
     if (!result.ok) return reject(result.code, result.message)
     if (result.update) persist(result.update)
     return { ok: true, id: orderId }
@@ -4350,7 +4328,6 @@ export function createGateway(deps: GatewayDeps) {
     // 反手的后一半要开反向仓，不是只减仓；单纯平仓只减仓（交易所场所据此发 reduceOnly）
     return submitAll(
       prepared,
-      [{ side, type: 'market', qty: prepared.qty, price: null, stopPrice: null }],
       false,
       reverse && marginDeferred(prepared, side),
       undefined,
@@ -4435,7 +4412,7 @@ export function createGateway(deps: GatewayDeps) {
     const usable = target.check(account)
     if (!usable.ok) return reject(usable.code, usable.message)
     const order = { instrument, side: 'sell' as const, qty: canon(held), type: 'market' as const, price: null }
-    const valid = target.validate?.({ ...order, tif: 'GTC' }, account)
+    const valid = rules.beforeRelease(target, account, order)
     if (valid && !valid.ok) return reject(valid.code, valid.message)
     const occupying = ordersOf(account.id).filter((item) => {
       if (ids && !ids.includes(item.id)) return false
@@ -4495,8 +4472,7 @@ export function createGateway(deps: GatewayDeps) {
     })
     if (!('account' in prepared)) return prepared
     before?.()
-    const entry = { side, type: 'market' as const, qty: prepared.qty, price: null, stopPrice: null }
-    return submitAll(prepared, [entry], false, false, undefined, exit)
+    return submitAll(prepared, false, false, undefined, exit)
   }
 
   /**
@@ -4929,6 +4905,21 @@ export function createGateway(deps: GatewayDeps) {
     if (now === null) return reject('ended', /*i18n*/ { id: 'execution.ended.replayEnded', message: '回放已经结束' })
     const effectiveTrigger =
       trigger ?? (watchMode === 'mark' && target.triggerPxTypes?.includes('mark') ? ('mark' as const) : undefined)
+    const spec = ensureSpec(instrument)
+    if (!spec) return reject('unknown', /*i18n*/ { id: 'execution.unknown.instrumentShort', message: '不认得品种' })
+    const checked = rules.submit(
+      'protection',
+      { target, account, spec },
+      {
+        instrument,
+        side,
+        type: leg.type,
+        qty,
+        price: leg.type === 'limit' ? price : null,
+        stopPrice: leg.type === 'stop' ? price : null,
+      },
+    )
+    if (!checked.ok) return checked
     const added = write({
       type: 'order.add',
       account: accountId,
@@ -4967,12 +4958,7 @@ export function createGateway(deps: GatewayDeps) {
       {
         id,
         accountId,
-        instrument,
-        side,
-        type: leg.type,
-        qty,
-        price: leg.type === 'limit' ? price : null,
-        stopPrice: leg.type === 'stop' ? price : null,
+        ...checked.value,
         ...(effectiveTrigger ? { triggerPxType: effectiveTrigger } : {}),
         parentId: group?.parentId ?? null,
         link: group?.link ?? null,
@@ -5156,7 +5142,9 @@ export function createGateway(deps: GatewayDeps) {
             : { triggerPxType: trigger ?? ('last' as const) }),
         }
         if (Object.keys(patch).length === 0) continue
-        const amended = target.amend(old.id, patch)
+        const change = rules.amend('protection', { target, account, spec }, old, patch)
+        if (!change.ok) return change
+        const amended = target.amend(old.id, change.value)
         if (!amended.ok) return reject(amended.code, amended.message)
         if (amended.update) persist(amended.update)
         continue
@@ -5354,7 +5342,7 @@ export function createGateway(deps: GatewayDeps) {
         failAdded(message)
         return reject('venue', message)
       }
-      const legs: Parameters<NonNullable<Venue['amendBracket']>>[1] = {}
+      const legs: BracketChange = {}
       // 给了类型就带上；没给的现有腿带台账里记着的（OKX 改价时类型要一并带）
       const triggerField = (key: ExitLegName, id: string): { triggerPxType?: TriggerPxType } => {
         const type = triggers.has(key) ? triggers.get(key) : orderOf(id)?.triggerPxType
@@ -5374,7 +5362,12 @@ export function createGateway(deps: GatewayDeps) {
           if (existing('stopLoss')) legs.stopLoss = null
         } else if (id) legs.stopLoss = { id, stopPrice: checked.get('stopLoss')!, ...triggerField('stopLoss', id) }
       }
-      const sent = target.amendBracket(entry.id, legs)
+      const change = rules.bracket('protection', { account, target, spec }, entry, legs)
+      if (!change.ok) {
+        failAdded(change.message)
+        return change
+      }
+      const sent = target.amendBracket(entry.id, change.value)
       if (!sent.ok) {
         failAdded(sent.message)
         return reject(sent.code, sent.message)
@@ -5412,29 +5405,42 @@ export function createGateway(deps: GatewayDeps) {
       }
       if (old) {
         if (Object.keys(patch).length === 0) continue
+        const change = rules.amend('protection', { account, target, spec }, old, patch)
+        if (!change.ok) return change
         if (mode === 'held' && old.exchangeOrderId?.startsWith(HELD_PREFIX)) {
           write({ type: 'order.update', updates: [{ id: old.id, patch }] })
           continue
         }
-        const amended = target.amend(old.id, patch)
+        const amended = target.amend(old.id, change.value)
         if (!amended.ok) return reject(amended.code, amended.message)
         if (amended.update) persistNow(amended.update)
         continue
       }
       const id = added.get(key)!
-      if (mode === 'held') continue
-      deps.inflight?.before([{ id, accountId: account.id, venue: target.id }])
       const row = legRow(entry, key, price, now, triggers.get(key) ?? null)
-      const sent = target.submit(
+      const change = rules.submit(
+        'protection',
+        { account, target, spec },
         {
-          id,
-          accountId: account.id,
           instrument: entry.instrument,
           side: row.side,
           type: row.type,
           qty: entry.qty,
           price: row.price,
           stopPrice: row.stopPrice,
+        },
+      )
+      if (!change.ok) {
+        failAdded(change.message, [id])
+        return change
+      }
+      if (mode === 'held') continue
+      deps.inflight?.before([{ id, accountId: account.id, venue: target.id }])
+      const sent = target.submit(
+        {
+          id,
+          accountId: account.id,
+          ...change.value,
           ...('triggerPxType' in row ? { triggerPxType: row.triggerPxType } : {}),
           parentId: entry.id,
           link: 'bracket',
@@ -5816,7 +5822,7 @@ export function createGateway(deps: GatewayDeps) {
     commissions.set(account.id, { rate: dec(meta.commissionRate), perUnit: dec(meta.commissionPerUnit) })
     const fresh = accountOf(account.id)!
     const entries = restoreEntries(account.id)
-    const restored = (venueFor(fresh) ?? venue).restore(entries, fresh)
+    const restored = (venueFor(fresh) ?? venue).restore(rules.restore('restore', entries), fresh)
     if (!restored.ok) return reject(restored.code, restored.message)
     // 在接回挂单之后：有挂单的那一路要从上次撮合到的那一刻补起
     for (const ref of new Set([meta.instrument, ...heldRefs(account.id)])) venue.watch(fresh, ref)
@@ -6064,7 +6070,7 @@ export function createGateway(deps: GatewayDeps) {
     if (entries.length === 0) continue
     // 场所按品种规格撮合（价位、数量步长）：重启后的规格缓存是空的，先从台账（或品种目录）补上
     for (const entry of entries) ensureSpec(entry.instrument)
-    const restored = paperVenue?.restore(entries, account)
+    const restored = paperVenue?.restore(rules.restore('restore', entries), account)
     if (restored?.ok) log.info('execution', `模拟盘账户「${account.name}」接回 ${entries.length} 张挂单`)
     else {
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字

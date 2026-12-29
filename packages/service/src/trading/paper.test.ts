@@ -40,6 +40,13 @@ describe('模拟盘 A 股规则', () => {
     expect(result).toMatchObject({ ok: false, code: 'venue' })
   })
 
+  it('没有昨收时仍能给保护单提供手数和价位', () => {
+    const { paper } = setup()
+    expect(
+      paper.rules.ashare({ instrument: STOCK, now: NOW, held: 100, fills: [], pendingSells: [], needLimits: false }),
+    ).toMatchObject({ ok: true, context: { lot: { min: 100, step: 100 }, tickSize: '0.01' } })
+  })
+
   it('行情进来后，涨停价上封板、跌停价上封板，中间价不封', () => {
     const { paper, prints, quote } = setup()
     quote(20, 20)

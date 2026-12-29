@@ -42,7 +42,7 @@ async function setup(decorateVenue?: GatewayDeps['decorateVenue'], qtyStep = '0'
       return () => void set.delete(onPrints)
     },
   }
-  let phase: 'continuous' | 'closed' = 'continuous'
+  let phase: 'continuous' | 'closed' | 'break' = 'continuous'
   const day = (time: number) => new Date(Math.floor(time / DAY) * DAY).toISOString().slice(0, 10)
   const rules: PaperRules = {
     market: (instrument) =>
@@ -134,6 +134,81 @@ const buy = (account: string, instrument: string, qty: string, price?: string) =
 const sell = (account: string, instrument: string, qty: string, price?: string) => ({
   ...buy(account, instrument, qty, price),
   side: 'sell' as const,
+})
+
+describe('改单沿用收单规则', () => {
+  async function selling(instrument = STOCK) {
+    const env = await setup()
+    const id = env.open(instrument === STOCK ? 'ashare' : 'crypto')
+    env.print(instrument, 10)
+    expect(env.gateway.place(buy(id, instrument, '300', '10'), 'ui').ok).toBe(true)
+    env.print(instrument, 10)
+    env.nextDay()
+    const placed = env.gateway.place(sell(id, instrument, '200', '10.5'), 'ui')
+    if (!placed.ok) throw new Error(why(placed))
+    return { ...env, orderId: placed.id! }
+  }
+
+  it.each([
+    [{ qty: '400' }, 'position', 'ashare.t1'],
+    [{ price: '11.01' }, 'invalid', 'ashare.limitUp'],
+    [{ qty: '150' }, 'invalid', 'ashare.lot'],
+    [{ price: '10.6' }, 'venue', 'ashare.session'],
+  ] as const)('A 股卖单改成 %j 时拒绝，保留原单（%s，%s）', async (patch, code, rule) => {
+    const env = await selling()
+    if (rule === 'ashare.session') env.setPhase('break')
+    expect(env.gateway.amend(env.orderId, patch, 'ui')).toMatchObject({ ok: false, code, rule })
+    expect(env.orders().find((o) => o.id === env.orderId)).toMatchObject({ qty: '200', price: '10.5' })
+  })
+
+  it('现货卖单能改到全部持仓，再多就拒绝', async () => {
+    const env = await selling(COIN)
+    expect(env.gateway.amend(env.orderId, { qty: '300' }, 'ui').ok).toBe(true)
+    expect(env.gateway.amend(env.orderId, { qty: '301' }, 'ui')).toMatchObject({ ok: false, code: 'position' })
+  })
+
+  it('只减数量、只改合规价都放行', async () => {
+    const env = await selling()
+    expect(env.gateway.amend(env.orderId, { qty: '100' }, 'ui').ok).toBe(true)
+    expect(env.gateway.amend(env.orderId, { price: '10.8' }, 'ui').ok).toBe(true)
+  })
+
+  it('成交 50 股后可以改价，改量按总数判手数、按余量判可卖', async () => {
+    const env = await selling()
+    env.batch(STOCK, [{ price: 10.5, amount: 50 }])
+    expect(env.orders().find((o) => o.id === env.orderId)?.filledQty).toBe('50')
+    expect(env.gateway.amend(env.orderId, { price: '10.8' }, 'ui').ok).toBe(true)
+    expect(env.gateway.amend(env.orderId, { qty: '300' }, 'ui').ok).toBe(true)
+    expect(env.gateway.amend(env.orderId, { qty: '400' }, 'ui')).toMatchObject({ ok: false, rule: 'ashare.t1' })
+  })
+
+  it('今天买的股午休也能挂止损，改到跌停以下', async () => {
+    const env = await setup()
+    const id = env.open('ashare')
+    env.print(STOCK, 10)
+    env.gateway.place(buy(id, STOCK, '100', '10'), 'ui')
+    env.print(STOCK, 10)
+    env.setPhase('break')
+    expect(env.gateway.setProtection(id, STOCK, { stopLoss: '9.5' }, 'ui').ok).toBe(true)
+    expect(env.gateway.setProtection(id, STOCK, { stopLoss: '8.9' }, 'ui').ok).toBe(true)
+    const stop = env.orders().find((o) => o.type === 'stop')!
+    expect(env.gateway.amend(stop.id, { stopPrice: '8.8' }, 'ui').ok).toBe(true)
+    expect(env.gateway.amend(stop.id, { qty: '50' }, 'ui')).toMatchObject({ ok: false, rule: 'ashare.lot' })
+  })
+
+  it('只减仓的卖单改大时仍可用止损保护着的仓位', async () => {
+    const env = await setup()
+    const id = env.open('ashare')
+    env.print(STOCK, 10)
+    env.gateway.place(buy(id, STOCK, '300', '10'), 'ui')
+    env.print(STOCK, 10)
+    env.nextDay()
+    expect(env.gateway.setProtection(id, STOCK, { stopLoss: '9.5' }, 'ui').ok).toBe(true)
+    const placed = env.gateway.place({ ...sell(id, STOCK, '100', '10.5'), reduceOnly: true }, 'ui')
+    if (!placed.ok) throw new Error(why(placed))
+    expect(env.gateway.amend(placed.id!, { qty: '300' }, 'ui').ok).toBe(true)
+    expect(env.gateway.amend(placed.id!, { qty: '400' }, 'ui')).toMatchObject({ ok: false, rule: 'ashare.t1' })
+  })
 })
 
 describe('模拟盘分档保护', () => {
