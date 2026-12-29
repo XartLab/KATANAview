@@ -353,6 +353,48 @@ describe('异动取不到时不起整批成分请求（#3484 审查）', () => {
     await vi.advanceTimersByTimeAsync(60_000)
     expect(asked).toEqual(['b0'])
   })
+
+  /** 异动第一次马上失败，以后 5 秒回来；板块清单每次 cost 毫秒；成分立即回。 */
+  function recovering(cost: number) {
+    const asked: string[] = []
+    let calls = 0
+    const source = createBoardChanges({
+      now: () => Date.now(),
+      changes: async () => {
+        if (calls++ === 0) throw new Error('东方财富盘口异动 rc=1')
+        await new Promise((resolve) => setTimeout(resolve, 5000))
+        const rows = ['a', 'b', 'c'].map((code) => change('09:35:00', code, 'rocket_launch', 4))
+        return { dataset: 'cn.changes', asOf: Date.now(), availableAt: Date.now(), source: EAST, rows }
+      },
+      boards: async () => {
+        await new Promise((resolve) => setTimeout(resolve, cost))
+        return [{ code: 'b0', name: 'b0', changePercent: 1 }]
+      },
+      members: async (code) => {
+        asked.push(code)
+        const rows = ['a', 'b', 'c'].map((symbol) => ({ symbol }))
+        const table = { dataset: 'cn.boardMembers', asOf: Date.now(), availableAt: Date.now(), rows }
+        return { ...table, source: { provider: 'sina', fallback: false } }
+      },
+    })
+    return { source, asked }
+  }
+
+  it('异动马上失败、清单要 11 秒：当场报错，不等清单，一个成分也不问', async () => {
+    const { source, asked } = recovering(11_000)
+    const first = await answer(() => source.query(), 10)
+    expect((first.error as Error | undefined)?.message).toContain('rc=1')
+    await vi.advanceTimersByTimeAsync(60_000)
+    expect(asked).toEqual([])
+  })
+
+  it('上次异动失败后恢复：异动 5 秒、清单 7 秒并着取，7 秒就回，不串起来变 12 秒', async () => {
+    const { source } = recovering(7000)
+    await answer(() => source.query(), 10)
+    await vi.advanceTimersByTimeAsync(40_000)
+    const next = await answer(() => source.query(), 7000)
+    expect(next.table?.rows).toMatchObject([{ boardCode: 'b0', stocks: 3 }])
+  })
 })
 
 describe('成分请求全部失败（#2430 审查）', () => {
@@ -504,11 +546,12 @@ describe('成分取得慢（新浪一页隔 5 秒）：先给已取到的，后�
     expect((first?.error as { reason?: unknown } | undefined)?.reason).toMatchObject({ code: 'preparing' })
   })
 
-  it('看表返回以后还在翻的异动页算后台', async () => {
+  // 异动那份缓存和「个股异动」表共用：翻到一半降级，别处的前台查询就得跟着它等（#3484 二审）。
+  it('看表返回以后还在翻的异动页仍算前台', async () => {
     const { source, seen } = slow(undefined, 6000)
     await ask(() => source.query(), 1000)
     await vi.advanceTimersByTimeAsync(SLOW)
-    expect(seen.changesLate).toEqual([true])
+    expect(seen.changesLate).toEqual([false])
   })
 
   it('取到一部分：先给这部分并写明还差几个；一次只问一个板块，只有第一秒内算前台；取齐后不再重取，换了交易日才重取', async () => {
@@ -526,9 +569,9 @@ describe('成分取得慢（新浪一页隔 5 秒）：先给已取到的，后�
     expect(full?.table?.source.incomplete).not.toContain('成分')
     expect(seen.asked).toEqual(['b0', 'b1', 'b2', 'b3'])
     expect(seen.most).toBe(1)
-    // b0 是第一秒里发的：发的时候算前台，看表返回以后它接着翻的页算后台。后面三个整个算后台。
+    // b0 在看表返回前就开取了，整个按前台发完；后面三个是返回后才开取的，整个算后台。
     expect(seen.background).toEqual([false, true, true, true])
-    expect(seen.late).toEqual([true, true, true, true])
+    expect(seen.late).toEqual([false, true, true, true])
 
     // 二十分钟后（成分缓存、30 秒的表缓存都过期了）：名单按天记着，不重取。
     await vi.advanceTimersByTimeAsync(20 * 60_000)
@@ -569,14 +612,14 @@ function sinaMembers(
   page: (board: string, at: number, pageNumber: number) => string[],
   delay: (board: string, asked: number) => number = () => 0,
 ) {
-  const requests: { board: string; page: number }[] = []
+  const requests: { board: string; page: number; background: boolean }[] = []
   const provider = {
     request: async (url: string, parse: (body: Uint8Array) => unknown) => {
       const query = new URL(url).searchParams
       const board = query.get('node')!
       const number = Number(query.get('page'))
       const asked = Date.now()
-      requests.push({ board, page: number })
+      requests.push({ board, page: number, background: isBackground() })
       await new Promise((resolve) => setTimeout(resolve, delay(board, asked)))
       const list = page(board, asked, number).map((symbol) => ({ symbol, changepercent: 1 }))
       return parse(new TextEncoder().encode(JSON.stringify(list)))
@@ -668,6 +711,37 @@ describe('名单按它自己的交易日认（#3484 审查）', () => {
   })
 })
 
+describe('取成分的优先级开取时定（#3484 二审）', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(beijing('2026-12-29T10:00:00'))
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('看表返回前就开取的板块，后面的页仍按前台发；返回以后才开取的整个算后台', async () => {
+    const first = Array.from({ length: 100 }, (_, index) => `sh${600001 + index}`)
+    const sina = sinaMembers(
+      (board, _asked, page) => (page === 1 && board === 'gn_hwqc' ? first : ['sh600101']),
+      () => 6000,
+    )
+    const source = createBoardChanges({
+      now: () => Date.now(),
+      changes: () => flows([]),
+      boards: async () => ['gn_hwqc', 'gn_5Ggn'].map((code) => ({ code, name: code, changePercent: 1 })),
+      members: (code, options) => sina.members.members(code, options),
+    })
+    await answer(() => source.query(), 1000)
+    await vi.advanceTimersByTimeAsync(20_000)
+    expect(sina.requests).toEqual([
+      { board: 'gn_hwqc', page: 1, background: false },
+      { board: 'gn_hwqc', page: 2, background: false },
+      { board: 'gn_5Ggn', page: 1, background: true },
+    ])
+  })
+})
+
 describe('翻页时名单在动（#3484 审查）', () => {
   beforeEach(() => {
     vi.useFakeTimers()
@@ -714,6 +788,18 @@ describe('翻页时名单在动（#3484 审查）', () => {
     expect(second.table?.source.incomplete).not.toContain('成分')
     expect(await kept(store, '2026-12-29', 'gn_hwqc')).toBe('2026-12-29')
     expect(sina.requests).toHaveLength(4)
+  })
+
+  it('15:04 取到的是没取齐的名单，15:05 存档时不用缓存里那份，重新取到整张', async () => {
+    vi.setSystemTime(beijing('2026-12-29T15:04:30'))
+    const { store, sina, source } = board((since) => since >= 10_000)
+    await answer(() => source.query(), 2000)
+    expect(sina.requests).toHaveLength(4)
+    await vi.advanceTimersByTimeAsync(28_000)
+    const archived = await answer(() => runInBackground(() => source.query()), 2000)
+    expect(sina.requests).toHaveLength(6)
+    expect(pendingGap(archived.table!)).toBeNull()
+    expect(await kept(store, '2026-12-29', 'gn_hwqc')).toBe('2026-12-29')
   })
 
   it('盘中一直对不上：看表的十分钟内不再重取（成分缓存 60 秒就过期了也不追），收盘存档（后台）要时照样重取', async () => {

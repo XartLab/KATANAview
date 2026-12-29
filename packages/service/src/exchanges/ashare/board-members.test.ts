@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { expect, it, vi } from 'vite-plus/test'
+import { runInBackground } from '../../priority.ts'
 import { createBoardMembers } from './board-members.ts'
 
 type Provider = Parameters<typeof createBoardMembers>[0]
@@ -42,4 +43,29 @@ it('翻页时同一只出现在两页（名单在动，漏掉了别的）：表�
   expect(again.rows).toHaveLength(101)
   expect(again.source.incomplete).toBeUndefined()
   expect(requests).toBe(4)
+})
+
+it('后台在取的那份：缓存期内前台共用，过了期前台自己另发，不跟着后台等', async () => {
+  vi.useFakeTimers()
+  vi.setSystemTime(Date.parse('2026-12-29T10:00:00+08:00'))
+  const stalled: (() => void)[] = []
+  let requests = 0
+  const provider = {
+    request: async (_url: string, parse: (body: Uint8Array) => unknown) => {
+      // 第一次（后台的那次）一直挂着。
+      if (requests++ === 0) await new Promise<void>((resolve) => stalled.push(resolve))
+      return parse(new TextEncoder().encode(JSON.stringify([{ symbol: 'sh600001' }])))
+    },
+  } as unknown as Provider
+  const source = createBoardMembers(provider, { now: () => Date.now() })
+  const background = runInBackground(() => source.members('gn_hwqc'))
+  const shared = source.members('gn_hwqc')
+  await vi.advanceTimersByTimeAsync(0)
+  expect(requests).toBe(1)
+  vi.setSystemTime(Date.now() + 61_000)
+  await expect(source.members('gn_hwqc')).resolves.toMatchObject({ rows: [{ symbol: '600001.XSHG' }] })
+  expect(requests).toBe(2)
+  stalled[0]!()
+  await expect(Promise.all([background, shared])).resolves.toHaveLength(2)
+  vi.useRealTimers()
 })

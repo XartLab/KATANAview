@@ -10,10 +10,10 @@
 //   （新浪限频，每页隔 5 秒，见 board-members.ts），全部几百个板块取不起，并集的大小没在真上游量过（待测，见 #2426）。
 // - 取成分慢（冷启动时光榜上 20 个板块就要两分钟），看表的人不等它取齐（#3479）：名单一天只变一次，按交易日记（内存加日序列存档），
 //   没记着的后台一个一个取；先给已取到的板块并写明还差几个，一行也给不出时回「首次准备中 n/m」，界面自己隔几秒再问。
-//   日序列存档要的是整张（后台请求），它等取齐。看表最多等 1 秒，这之后发出的请求都算后台，不和前台、分钟采样抢。
+//   日序列存档要的是整张（后台请求），它等取齐。看表返回时还没开始取的板块排后台，不和前台、分钟采样抢；已经在取的不中途改。
 // - 名单是哪个交易日的只看它自己的 asOf：不是当下这个交易日的不记、不用（09:15–09:25 之间拿不到当天的，保持待补）。翻页时名单在动、
 //   没取齐的那份先用着、不记存档，后台再取一次（还不齐的，看表的十分钟后、日序列存档要时再取），表上一直写着。
-//   东方财富异动取不到时直接报错，不接着取成分。
+//   东方财富异动取不到时直接报错（不等板块清单），不接着取成分。
 // - 涨跌榜的记录：main 的板块盘中快照（board-intraday.ts）交易日 09:30–11:30、13:00–15:00 每分钟存一份新浪概念板块涨跌幅，这里按那份快照排榜。
 //   服务没开着、或那一分钟没存上快照的分钟没有记录，补不回来；收盘后查询时来源里写记了几分钟（共 242 分钟），没记到的分钟里才进榜的板块没参与聚合。
 // - 一个板块在一分钟里「异动」：这一分钟里它至少有 MIN_STOCKS 只成分股出现个股异动。一只票在几个板块里就算在几个板块里。
@@ -25,7 +25,7 @@ import { CN_BOARD_CHANGES, type CnBoardChangeDirection } from '@katanaview/marke
 import { CN_CHANGE_TYPES, type CnChangeSide } from '@katanaview/market/wire/cn/changes'
 import { describeDataset, type DatasetRow, type DatasetSpec, type DatasetTable } from '@katanaview/market/wire/dataset'
 import { WireError } from '@katanaview/market/wire/protocol'
-import { isBackground, runInBackground, runInBackgroundAfter } from '../../priority.ts'
+import { isBackground, runInBackground } from '../../priority.ts'
 import { BOARD_TOP, shortRanksNote, topBoards, type BoardRanks, type RankedBoard } from './board-ranks.ts'
 import { sessionDate } from './changes.ts'
 import type { SeriesStore } from './day-series.ts'
@@ -38,10 +38,7 @@ export const MIN_STOCKS = 3
 const BEIJING = 8 * 3_600_000
 const MINUTE = 60_000
 const REFRESH_SECONDS = 30
-/**
- * 看表时最多等成分这么久（毫秒）：取得快的一次给齐，慢的先给已取到的，之后接着取的算后台。远小于界面的 10 秒超时
- * （它前面还要取异动和板块清单）。
- */
+/** 看表时最多等成分这么久（毫秒）：取得快的一次给齐，慢的先给已取到的。远小于界面的 10 秒超时（它前面还要取异动和板块清单）。 */
 const FIRST_WAIT_MS = 1000
 /** 一个板块的成分在日序列存档里的那张。 */
 const rosterKey = (code: string) => `cn.boardMembers.${code}`
@@ -180,7 +177,6 @@ export function createBoardChanges(options: BoardChangesOptions) {
   let day = ''
   const rosters = new Map<string, Roster>()
   const failures = new Map<string, string>()
-  const retried = new Set<string>()
   const inflight = new Map<string, Promise<void>>()
   // 一次只取一个板块：新浪是一个串行的请求口，一次全排进去，别的格子要跟着等几分钟；一个一个排，它们只多等一个请求。
   let chain: Promise<unknown> = Promise.resolve()
@@ -204,20 +200,19 @@ export function createBoardChanges(options: BoardChangesOptions) {
     return false
   }
 
-  /** 排一个板块的成分。答过看表请求（late 为真）以后发的请求算后台（priority.ts）。 */
-  function fetchRoster(date: string, code: string, late: () => boolean): Promise<void> {
+  /** 排一个板块的成分。轮到它时看表请求已经返回（answered），整个排后台（priority.ts）；开取时定，取到一半不改。 */
+  function fetchRoster(date: string, code: string, answered: () => boolean): Promise<void> {
     const key = `${date}/${code}`
     let found = inflight.get(key)
     if (found) return found
-    found = chain.then(() =>
-      runInBackgroundAfter(late, async () => {
-        if (changesDown) return
-        if (!(await readRoster(code, false)) || retried.has(key)) return
-        // 翻页时名单在动：手上这份先用着，后台再取一次。
-        retried.add(key)
-        await runInBackground(() => readRoster(code, true))
-      }),
-    )
+    const run = async () => {
+      if (changesDown) return
+      // 手上已经是没取齐的那份：不用缓存里的，重新问一次（正在取的照样共用）。
+      if (rosters.get(key)?.partial) await readRoster(code, true)
+      // 刚取到的就没取齐：手上这份先用着，后台再取一次。
+      else if (await readRoster(code, false)) await runInBackground(() => readRoster(code, true))
+    }
+    found = chain.then(() => (answered() ? runInBackground(run) : run()))
     inflight.set(key, found)
     chain = found
       .catch((error: unknown) => {
@@ -227,13 +222,18 @@ export function createBoardChanges(options: BoardChangesOptions) {
     return found
   }
 
-  /** 没记着、没取齐的成分排上去取。wait 为真等到全部有结果（成败都算），否则最多等 FIRST_WAIT_MS，broken 到了也不等。 */
-  async function gather(date: string, codes: readonly string[], wait: boolean, broken: Promise<void>) {
+  /** 没记着、没取齐的成分排上去取。wait 为真等到全部有结果（成败都算），否则最多等 FIRST_WAIT_MS；failed 一拒绝就不等了。 */
+  async function gather(
+    date: string,
+    codes: readonly string[],
+    wait: boolean,
+    failed: Promise<never>,
+    answered: () => boolean,
+  ) {
     if (day !== date) {
       day = date
       rosters.clear()
       failures.clear()
-      retried.clear()
     }
     for (const code of codes) {
       if (rosters.has(`${date}/${code}`)) continue
@@ -243,50 +243,56 @@ export function createBoardChanges(options: BoardChangesOptions) {
     }
     // 09:15 换交易日，新浪的名单按 09:25 换：中间问到的还是上一天的，不问。
     if (tradeDate(undefined, now()) !== date) return
-    let answered = false
     const due = (roster?: Roster) => !roster || (roster.partial && (wait || now() - roster.at >= PARTIAL_RETRY_MS))
     const jobs = codes
       .filter((code) => due(rosters.get(`${date}/${code}`)))
-      .map((code) => fetchRoster(date, code, () => answered))
+      .map((code) => fetchRoster(date, code, answered))
     if (jobs.length === 0) return
     const all = Promise.allSettled(jobs)
     if (wait) {
-      await all
+      await Promise.race([failed, all])
       return
     }
     let timer: ReturnType<typeof setTimeout> | undefined
-    await Promise.race([all, broken, new Promise((resolve) => (timer = setTimeout(resolve, FIRST_WAIT_MS)))])
-    clearTimeout(timer)
-    answered = true
+    const enough = new Promise((resolve) => (timer = setTimeout(resolve, FIRST_WAIT_MS)))
+    await Promise.race([failed, all, enough]).finally(() => clearTimeout(timer))
   }
 
-  async function load(wait: boolean): Promise<DatasetTable> {
+  async function load(wait: boolean, answered: () => boolean): Promise<DatasetTable> {
     const date = sessionDate(now())
     // 异动（东方财富要翻几页，约 5 秒）和板块清单、成分（新浪）是两家，并着取。下面提前说「在准备」时异动还没人接，这里先挂上处理，用到时照常报错。
     const changing = options.changes()
-    const broken = new Promise<void>((resolve) => {
+    const wasDown = changesDown
+    // 异动取不到，成分取来也用不上：它一失败就结束，不等板块清单和成分。取到了这个永远不落定。
+    const failed = new Promise<never>((_, reject) => {
       changing.then(
         () => {
           changesDown = false
         },
-        () => {
+        (error: unknown) => {
           changesDown = true
-          resolve()
+          reject(error)
         },
       )
     })
-    // 上一次异动没取到：这一次先看它取不取得到，取不到直接报错。
-    if (changesDown) await changing
-    // 参与聚合的板块：这一天任一记过的分钟进过涨幅前 BOARD_TOP 或跌幅前 BOARD_TOP 的板块，加上此刻的榜（还没记到的分钟、没有定时记榜时靠它）。
-    const recorded = options.ranks ? await options.ranks.boardsOf(date) : null
-    const named = new Map<string, string>(recorded?.boards)
-    for (const entry of topBoards(await options.boards())) named.set(entry.board.code, entry.board.name)
-    const list = [...named].map(([code, name]) => ({ code, name }))
+    failed.catch(() => {})
+    const listing = async () => {
+      // 参与聚合的板块：这一天任一记过的分钟进过涨幅前 BOARD_TOP 或跌幅前 BOARD_TOP 的板块，加上此刻的榜（还没记到的分钟、没有定时记榜时靠它）。
+      const recorded = options.ranks ? await options.ranks.boardsOf(date) : null
+      const named = new Map<string, string>(recorded?.boards)
+      for (const entry of topBoards(await options.boards())) named.set(entry.board.code, entry.board.name)
+      const list = [...named].map(([code, name]) => ({ code, name }))
+      return { recorded, list }
+    }
+    const { recorded, list } = await Promise.race([failed, listing()])
+    // 上一次异动没取到：这一次取到了才开始取成分。
+    if (wasDown) await changing
     await gather(
       date,
       list.map((board) => board.code),
       wait,
-      broken,
+      failed,
+      answered,
     )
     // 已经知道异动取不到：直接报它。
     if (changesDown) await changing
@@ -350,14 +356,10 @@ export function createBoardChanges(options: BoardChangesOptions) {
     /** 最近一个交易日的板块异动；往日的由日序列存档（day-series.ts）读，不走这里。 */
     query(): Promise<DatasetTable> {
       // 后台请求是日序列存档在存当天这张：要整张，等取齐；不走看表的缓存，免得看表的人跟着它等。
-      if (isBackground()) return load(true)
+      if (isBackground()) return load(true, () => false)
       return shared(`${sessionDate(now())}`, REFRESH_SECONDS * 1000, () => {
-        // 回了看表请求以后它带出去的请求（还在翻的异动页）让前台先走。
         let answered = false
-        return runInBackgroundAfter(
-          () => answered,
-          () => load(false),
-        ).finally(() => {
+        return load(false, () => answered).finally(() => {
           answered = true
         })
       })
