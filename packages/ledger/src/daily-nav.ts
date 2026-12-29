@@ -469,3 +469,86 @@ function buildSettled(input: NavInput): NavSeries {
       .map(([currency, amount]) => ({ currency, amount: amount.toFixed() })),
   }
 }
+
+// ---- 选一段看盈亏 ----
+
+/** 某一刻手里的一个仓位：按那一刻之前的成交配对，价是那天的收盘价。 */
+export type NavHolding = {
+  instrument: string
+  /** 有符号数量。 */
+  qty: string
+  avgPrice: string | null
+  /** 到那一刻最后一个收盘价；从来没有过是 null。 */
+  close: string | null
+  /** 用的是更早一天的收盘价（停牌、当天缺价）。 */
+  stale: boolean
+  /** 浮动盈亏，币种随品种；没有价是 null。 */
+  unrealized: Money | null
+}
+
+/** 区间的一头：账户起点（day 是 null）或某个定版日的收盘。 */
+export type NavPeriodEnd = { day: string | null; time: number; nav: Dec | null }
+
+export type NavPeriod = {
+  from: NavPeriodEnd
+  to: NavPeriodEnd
+  /** 期末净值 − 期初净值；有一头没有净值（缺价）就是 null，不拿别的日子顶。 */
+  pnl: Dec | null
+  /** 区间盈亏 ÷ 期初净值。 */
+  ratio: number | null
+  /** 区间盈亏的三个来源，realized + unrealized − fees = pnl。 */
+  parts: { realized: Dec; unrealized: Dec; fees: Dec } | null
+  /** 期末那一刻的仓位。 */
+  holdings: NavHolding[]
+}
+
+/** at 这一刻手里的仓位；day 是它的交易日（判断收盘价是不是当天的）。 */
+export function navHoldings(input: NavInput, day: string | null, at: number): NavHolding[] {
+  return input.instruments.flatMap((item) => {
+    const fills = item.fills.filter((fill) => fill.time <= at && knownAt(fill, input.asOf))
+    const { position } = pairFills(fills, item.spec, 'fifo')
+    if (position.lots.length === 0) return []
+    const price = closeOn(item.closes, day ?? '', at)
+    return [
+      {
+        instrument: item.instrument,
+        qty: position.qty,
+        avgPrice: position.avgPrice,
+        close: price?.close ?? null,
+        stale: price?.stale ?? false,
+        unrealized: unrealizedPnl(position, item.spec, price?.close ?? null),
+      },
+    ]
+  })
+}
+
+/**
+ * 图上选中的一段：first、last 是点的下标，0 是账户起点（初始资金），1 起是各定版日。净值用现在的值（含冲正），跟图上的线一致；
+ * 当日没收盘的估算点不在里面。没有定版日是 null。
+ */
+export function navPeriod(series: NavSeries, input: NavInput, first: number, last: number): NavPeriod | null {
+  const settled = series.points.filter((point) => point.settled)
+  if (settled.length === 0) return null
+  const end = Math.min(Math.max(last, 1), settled.length)
+  const begin = Math.min(Math.max(first, 0), end - 1)
+  const to = settled[end - 1]!
+  const from = begin === 0 ? null : settled[begin - 1]!
+  const opening = from ? from.nav : input.initialCash === null ? ZERO : dec(input.initialCash)
+  const pnl = opening && to.nav ? to.nav.minus(opening) : null
+  return {
+    from: { day: from?.day ?? null, time: from?.time ?? input.start, nav: opening },
+    to: { day: to.day, time: to.time, nav: to.nav },
+    pnl,
+    // 没设初始资金时净值只是累计盈亏，除出来的比例没有意义
+    ratio: pnl && opening?.gt(0) && input.initialCash !== null ? pnl.div(opening).toNumber() : null,
+    parts:
+      pnl && to.unrealized && (from === null || from.unrealized)
+        ? {
+            realized: to.realized.minus(from?.realized ?? ZERO),
+            unrealized: to.unrealized.minus(from?.unrealized ?? ZERO),
+            fees: to.fees.minus(from?.fees ?? ZERO),
+          }
+        : null,
+    holdings: navHoldings(input, to.day, to.time),
+  }
+}
