@@ -23,6 +23,8 @@ async function setup(kind: 'linear' | 'inverse' = 'linear') {
   return {
     gateway,
     host,
+    ledger,
+    stopReplay: fake.stop,
     order,
     feed: (ms: number, price: number) => fake.feed(instrument, [rawPrint(T0 + ms, price, 3)]),
     intents: () => ledger.query({ kind: 'intents', account }) as Intent[],
@@ -94,6 +96,18 @@ describe('普通下单的事前计划（#2574）', () => {
     const { gateway, order, intents } = await setup()
     expect(gateway.place({ ...order, stopLoss: '100' }, 'ui')).toMatchObject({ ok: false })
     expect(intents()).toMatchObject([{ verdict: 'rejected', plan: { entry: '100', stop: '100', initialRisk: null } }])
+  })
+
+  it('回放结束后首次下单被拒，按目录规格记录风险，不登记新品种或生成委托', async () => {
+    const { host, ledger, order, stopReplay, intents, orders } = await setup()
+    stopReplay()
+    const request = { ...order, instrument: 'OTHER@t', stopLoss: '95' }
+    const result = await host.request('order.place', { request }, { role: 'ui', signal: new AbortController().signal })
+    expect(result).toMatchObject({ ok: false, code: 'ended' })
+    expect(orders()).toHaveLength(0)
+    const instruments = ledger.query({ kind: 'instruments' })
+    expect(instruments).not.toContainEqual(expect.objectContaining({ ref: request.instrument }))
+    expect(intents()).toMatchObject([{ verdict: 'rejected', plan: { entry: '100', stop: '95', initialRisk: '30' } }])
   })
 
   it('风控拒绝保留原计划和拒绝原因，不产生委托', async () => {

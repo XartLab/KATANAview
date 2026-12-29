@@ -3405,13 +3405,16 @@ export function createGateway(deps: GatewayDeps) {
       entry = bid?.gt(0) && ask?.gt(0) ? canon(bid.plus(ask).div(2)) : null
     }
     let initialRisk: string | null = null
-    const spec = stop === null ? undefined : specKnown(instrument)
+    const spec = stop === null ? undefined : (specKnown(instrument) ?? deps.specFor(instrument))
     const from = parseDec(entry)
     const to = parseDec(stop)
     if (spec && from?.gt(0) && to?.gt(0)) {
       // 同台账 pairing.ts 的盈亏币种：反向合约按倒数价差计基础币，其余按价差计报价币。
       const distance = spec.kind === 'inverse' ? dec('1').div(to).minus(dec('1').div(from)) : from.minus(to)
-      const risk = distance.abs().times(request.qty).times(spec.contractSize)
+      const risk = distance
+        .abs()
+        .times(request.qty)
+        .times(spec.contractSize ?? '1')
       if (risk.isFinite() && risk.gt(0)) initialRisk = canon(risk)
     }
     return { reason, entry, stop, target, initialRisk }
