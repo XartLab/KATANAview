@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { expect, test } from 'vite-plus/test'
+import { existing, lookup, messages, terms } from './decisions/existing.mjs'
+
+test('翻译目录：读出界面上的字和它在哪个文件，跨行的拼回一句', () => {
+  const po = [
+    'msgid ""\nmsgstr ""\n"Language: zh-CN\\n"',
+    '#: src/a.tsx\n#: src/b.tsx\nmsgid "出场策略模板"\nmsgstr "出场策略模板"',
+    '#: src/c.tsx\nmsgid ""\n"最多 4 档，"\n"二选一成交"\nmsgstr ""\n"最多 4 档，"\n"二选一成交"',
+  ].join('\n\n')
+  expect(messages(po)).toEqual([
+    { text: '出场策略模板', files: ['src/a.tsx', 'src/b.tsx'] },
+    { text: '最多 4 档，二选一成交', files: ['src/c.tsx'] },
+  ])
+})
+
+test('只留说得清是什么事的词', () => {
+  expect(terms('下单面板：增加移动止损、保本和 TWAP')).toEqual(['下单面板', '移动止损', '保本', 'TWAP'])
+})
+
+test('换个叫法也查得到，几个叫法并成一行，没有的不编', () => {
+  const ui = [{ text: '跟踪止损市价单', files: ['src/run.tsx'] }]
+  const code = [
+    { file: 'src/run.tsx', text: 'trailing' },
+    { file: 'engine/twap.py', text: 'class Twap' },
+  ]
+  const [stop, split, none] = lookup(['移动止损', '算法拆单', '冰山', '量子下单'], ui, code)
+  expect(stop).toMatchObject({ shown: ui, files: ['src/run.tsx'] })
+  expect(split).toMatchObject({ term: '算法拆单、冰山', shown: [], files: ['engine/twap.py'] })
+  expect(none).toMatchObject({ term: '量子下单', shown: [], files: [] })
+})
+
+test('本仓：出场模板和分档保护早就有了，对照表写过「没有」', () => {
+  const found = existing('多档止盈 出场模板 量子纠缠下单')
+  expect(found).toMatch(/多档止盈：界面上已有.*src\/panels\//)
+  expect(found).toMatch(/出场模板：界面上已有.*src\/panels\/order-ticket\//)
+  expect(found).toMatch(/没查到：量子纠缠下单/)
+})

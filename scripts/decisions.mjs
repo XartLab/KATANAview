@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 import { catalog, inspect } from './decisions/catalog.mjs'
 import { context } from './decisions/context.mjs'
+import { existing } from './decisions/existing.mjs'
 import { mainRemoteRef, parseRemotes } from './quick-related.mjs'
 
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' })
@@ -115,6 +116,8 @@ async function main() {
     }
   }
   console.log(context(repo, tasks.join('\n'), related))
+  const have = existing(tasks.filter(Boolean).join('\n'), values.worktree)
+  if (have) console.log(`\n${have}`)
 }
 
 try {
