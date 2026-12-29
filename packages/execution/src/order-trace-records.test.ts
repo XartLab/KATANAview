@@ -41,11 +41,11 @@ async function setup(decorateVenue?: (venue: Venue) => Venue) {
     },
   }
   let phase: 'continuous' | 'closed' = 'continuous'
+  const day = (time: number) => new Date(Math.floor(time / DAY) * DAY).toISOString().slice(0, 10)
   const rules: PaperRules = {
     market: (instrument) => (instrument === STOCK ? 'ashare' : instrument === COIN ? 'crypto' : null),
     ashare: ({ held, fills, pendingSells, now: at }) => {
       // 可卖走台账包的同一个函数；交易日在测试里按 UTC 自然日
-      const day = (time: number) => new Date(Math.floor(time / DAY) * DAY).toISOString().slice(0, 10)
       const { sellable } = sellableOfTrades(fills, pendingSells, {
         settlement: 'T+1',
         today: day(at),
@@ -64,6 +64,8 @@ async function setup(decorateVenue?: (venue: Venue) => Venue) {
         },
       }
     },
+    settled: (_instrument, at, fills) =>
+      sellableOfTrades(fills, [], { settlement: 'T+1', today: day(at), tradeDateOf: day }).sellable,
     sealed: (instrument, price) => (instrument !== STOCK ? null : price >= 11 ? 'up' : price <= 9 ? 'down' : null),
   }
   const ledger = createLedger({

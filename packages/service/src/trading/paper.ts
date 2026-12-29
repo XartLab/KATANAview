@@ -280,6 +280,11 @@ export function createPaper(
             },
           }
     },
+    settled: (instrument, now, fills) => {
+      const info = ashareInstrument(instrument)
+      const basis = info && settlementBasis(info, now)
+      return basis?.settlement === 'T+1' ? sellableOfTrades(fills, [], basis).sellable : null
+    },
     sealed: (instrument, price, now) => {
       const limits = limitsOf(instrument, now)
       if (!limits) return null

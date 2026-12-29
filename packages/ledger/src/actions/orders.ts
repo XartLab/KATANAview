@@ -208,7 +208,7 @@ export function updateOrders(
         return fail(/*i18n*/ { id: 'ledger.update.badQueue', message: 'queue 要是正整数' })
       next.queue = patch.queue as number
     }
-    if (patch.triggered === true) next.triggered = true
+    if (typeof patch.triggered === 'boolean') next.triggered = patch.triggered
     resetTrigger(next, order)
     if (typeof patch.crossing === 'boolean') next.crossing = patch.crossing
     else if (patch.crossing === null) delete next.crossing

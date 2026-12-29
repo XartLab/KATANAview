@@ -391,6 +391,11 @@ export type PaperRules = {
     /** 还挂着的卖单的未成交数量。 */
     pendingSells: readonly string[]
   }) => { ok: true; context: AshareContext } | { ok: false; code: RejectCode; message: Message }
+  /**
+   * now 那个交易日能卖的数量（T+1：当天买的不算，不减挂单占用）；没有这条限制是 null。
+   * 撮合用它封卖单：今天买的股当天到了止盈止损价也不触发（#3490）。
+   */
+  settled: (instrument: string, now: number, fills: readonly SellableTrade[]) => string | null
   sealed: (instrument: string, price: number, now: number) => 'up' | 'down' | null
   /** 这一刻的涨跌停价（#3044：滑点封顶、集合竞价判一字板用）；不是 A 股、没有涨跌幅、还没有昨收是 null。不给就不封顶。 */
   limits?: (instrument: string, now: number) => { up: number; down: number } | null
