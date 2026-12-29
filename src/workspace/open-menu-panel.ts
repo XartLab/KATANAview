@@ -33,6 +33,13 @@ export function openMenuPanel(
         !controller.panelAction(account.id, { type: 'set', key: 'accountList', value: false }).ok
       )
         return null
+      // 全部账户只有仓位，点订单、交易、日志要回到单个账户
+      if (
+        tab !== 'positions' &&
+        account.config.settings.allAccounts === true &&
+        !controller.panelAction(account.id, { type: 'set', key: 'allAccounts', value: false }).ok
+      )
+        return null
     }
     if (layout.maximizedPaneId !== null && layout.maximizedPaneId !== pane.id)
       controller.maximizePane(workspaceId, layout.maximizedPaneId)
