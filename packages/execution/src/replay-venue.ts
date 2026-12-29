@@ -301,7 +301,12 @@ export function createReplayVenue({
     }
   }
 
+  let undo: (() => void)[] | undefined
   const end = (slot: Slot, state: OrderState, time: number, comment: string) => {
+    if (undo) {
+      const { state, endedAt, comment } = slot
+      undo.push(() => Object.assign(slot, { state, endedAt, comment }))
+    }
     slot.state = state
     slot.endedAt = time
     slot.comment = comment
@@ -1485,6 +1490,7 @@ export function createReplayVenue({
           },
         )
       const slot = addOrder(order, account, session, current.time)
+      undo?.push(() => slots.delete(order.id))
       ensureTape(session, account, order.instrument, current.time)
       slot.order.role = roleNow(slot)
       const { role } = slot.order
@@ -1492,30 +1498,16 @@ export function createReplayVenue({
         onAccepted?.(order.id, { ...(paper ? {} : { queue: seq }), ...(role ? { crossing: role === 'taker' } : {}) })
       return { ok: true }
     },
-    amendTogether(changes, amend) {
-      // 改价会重排撮合队列。先在副本上改，失败时连同队列位置和生效时间一起恢复。
-      const saved = new Map<string, Slot>()
+    beginPlan() {
+      if (undo) throw new Error('撮合场所不能嵌套执行计划')
+      const journal: (() => void)[] = []
       const before = seq
-      const orders: VenueUpdate['orders'] = []
-      let committed = false
-      try {
-        for (const [id, patch] of changes) {
-          const slot = slots.get(id)
-          if (slot) {
-            saved.set(id, slot)
-            slots.set(id, { ...slot, order: { ...slot.order } })
-          }
-          const result = amend(id, patch)
-          if (!result.ok) return result
-          if (result.update) orders.push(...result.update.orders)
-        }
-        committed = true
-        return { ok: true, update: { fills: [], orders } }
-      } finally {
-        if (!committed) {
-          seq = before
-          for (const [id, slot] of saved) slots.set(id, slot)
-        }
+      undo = journal
+      return (commit) => {
+        undo = undefined
+        if (commit) return
+        for (let i = journal.length - 1; i >= 0; i--) journal[i]!()
+        seq = before
       }
     },
     amend(orderId, patch) {
@@ -1525,6 +1517,13 @@ export function createReplayVenue({
       const current = port.current()
       if (!current || current.session !== slot.session)
         return reject('ended', /*i18n*/ { id: 'execution.ended.replayEnded', message: '回放已经结束' })
+      if (undo) {
+        const previous = slot.order
+        const state = slot.state
+        undo.push(() => Object.assign(slot, { order: previous, state }))
+        // 保留 triggered 的读写器，改价不能切断与台账触发状态的联系。
+        slot.order = Object.defineProperties({} as EngineOrder, Object.getOwnPropertyDescriptors(previous))
+      }
       const { order } = slot
       if (patch.price !== undefined && order.type !== 'limit' && order.type !== 'stop_limit')
         return reject('invalid', /*i18n*/ { id: 'execution.venue.noLimitPrice', message: '这张订单没有限价' })

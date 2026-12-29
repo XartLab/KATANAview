@@ -55,7 +55,12 @@ export type VenueExitsDeps = {
   heldOf: (accountId: string, instrument: string) => Dec
   /** 台账说没有仓位了，交易所那边也对得上。 */
   isFlat: (accountId: string, instrument: string, since: number) => boolean
-  cancel: (order: Order) => GatewayResult
+  release: (
+    target: Venue,
+    orders: readonly Order[],
+    notify: (order: Order, result: GatewayResult) => void,
+    resume: () => GatewayResult,
+  ) => GatewayResult
   /** 开反向仓之前再过一遍锁、风控、保证金。null 是可以发。 */
   openBlock: (account: Account, order: Order, qty: string) => GatewayResult | null
   changed: () => void
@@ -283,15 +288,26 @@ export function createVenueExits(deps: VenueExitsDeps) {
     })
     arm(task)
     for (const order of occupying) failed.delete(order.id)
-    for (const order of occupying) {
-      const result = deps.cancel(order)
-      // 请求没发出去：单还好好挂着
-      if (!result.ok && isLive(orderOf(order.id) ?? order))
-        failed.set(order.id, { why: messageText(result.message), live: true })
+    const released = deps.release(
+      target,
+      occupying,
+      (order, result) => {
+        if (!result.ok && isLive(orderOf(order.id) ?? order))
+          failed.set(order.id, { why: messageText(result.message), live: true })
+      },
+      () => {
+        step()
+        return { ok: true }
+      },
+    )
+    if (!released.ok) {
+      for (const { id } of freed)
+        if (!failed.has(id) && isLive(orderOf(id)!)) failed.set(id, { why: messageText(released.message), live: true })
+      step()
     }
-    step()
     deps.changed()
     const close = orderOf(closeId)
+    if (!released.ok) return released
     if (close?.state === 'rejected')
       return reject(
         'venue',
@@ -455,7 +471,7 @@ export function createVenueExits(deps: VenueExitsDeps) {
         const why = failed.get(unsure.order.id)?.why
         // 撤单还没有结果：等；重启以后不知道当时撤成没有，等它自己有结果
         if (why === undefined && !task.expired) left.push(...group.map(({ freed }) => freed))
-        else lost = `不知道原来的卖单还在不在（${why ?? '撤单没有回话'}）`
+        else lost = `不知道原来的卖单 ${unsure.order.id} 还在不在（${why ?? '撤单没有回话'}）`
       } else if (live.length === 0 && group.every(({ order }) => dec(order.filledQty).isZero())) {
         const known = group.some(({ order }) => failed.has(order.id))
         if (group.every(({ freed }) => freed.gone)) back.push(group.map(({ order }) => order))
@@ -471,12 +487,22 @@ export function createVenueExits(deps: VenueExitsDeps) {
       .heldOf(close.accountId, close.instrument)
       .minus(sellReservation(mine, close.accountId, close.instrument, isLive).qty)
     // 一份币只够一项：先挂带止损的
-    for (const group of back.sort((a, b) => Number(b.some(isStop)) - Number(a.some(isStop)))) {
+    for (const group of back.reverse()) {
       const { qty: whole } = sellReservation(mine, close.accountId, close.instrument, (order) => group.includes(order))
-      const qty = D.min(whole, room)
-      if (!qty.gt(0)) continue
+      const qty = dec(close.filledQty).gt(0) ? D.min(whole, room) : whole
+      if (room.lte(0) && dec(close.filledQty).gt(0)) continue
+      if (
+        !qty.gt(0) ||
+        qty.gt(room) ||
+        group.some((order) => !dec(order.qty).eq(whole)) ||
+        !hangBack(account, target, group, canon(qty))
+      ) {
+        lost = [lost, '部分完成，未恢复原卖单 ' + group.map((o) => o.id).join('、')].filter(Boolean).join('。')
+        patch(close.id, { lostStop: lost })
+        log.error('execution', lost)
+        continue
+      }
       room = room.minus(qty)
-      hangBack(account, target, group, canon(qty))
     }
     if (left.length === 0) finish(task)
     else if (!task.timer) arm(task)
@@ -503,13 +529,13 @@ export function createVenueExits(deps: VenueExitsDeps) {
           ...(old.triggerPxType ? { triggerPxType: old.triggerPxType } : {}),
           reduceOnly: true,
           freed: [{ id: old.id }],
-          ...(native ? { parentId: old.parentId } : {}),
-          exit: native && mark ? mark : { leg: keyOf(old), protection: true },
+          parentId: old.parentId,
+          exit: mark ?? { leg: keyOf(old), protection: true },
           comment: legComment(PROTECTION_TAG, keyOf(old)),
         }
       }),
     )
-    if (!ids) return
+    if (!ids) return false
     if (native)
       write({
         type: 'order.update',
@@ -522,15 +548,15 @@ export function createVenueExits(deps: VenueExitsDeps) {
         ? { stopLoss: { id: ids[index]!, stopPrice: old.stopPrice!, ...trigger } }
         : { takeProfit: { id: ids[index]!, price: old.price!, ...trigger } }
     }
-    if (
-      send(
-        exitLegOf(legs[0]!) ? 'protection' : 'place',
-        ids,
-        qty,
-        native ? { oco: Object.assign({}, ...legs.map((_, index) => part(index))) } : {},
-      )
+    const sent = send(
+      exitLegOf(legs[0]!) ? 'protection' : 'place',
+      ids,
+      qty,
+      native ? { oco: Object.assign({}, ...legs.map((_, index) => part(index))) } : {},
     )
+    if (sent)
       log.warn('execution', `没有卖掉，原来的卖单 ${group.map((order) => order.id).join('、')} 挂回：${ids.join('、')}`)
+    return sent
   }
 
   // ---- 推进 ----

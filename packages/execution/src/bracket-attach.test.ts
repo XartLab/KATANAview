@@ -587,7 +587,7 @@ describe('交易所：挂单上加止盈止损，撤了重挂带随单的', () =
     expect(env.sent).toHaveLength(1)
   })
 
-  it('带随单止盈止损重挂被场所拒：下回原样的单，腿由网关代管', async () => {
+  it('带随单止盈止损重挂被场所拒：不再自动发出没有保护的入场单', async () => {
     let first = true
     const env = await exchange({
       submit: (input: VenueOrderIn) => {
@@ -601,10 +601,6 @@ describe('交易所：挂单上加止盈止损，撤了重挂带随单的', () =
     } as Partial<Venue>)
     const entry = env.buy()
     env.gateway.setBrackets(entry, { stopLoss: '95', nativeAttach: true }, 'ui')
-    const plain = env.sent[1]
-    expect(plain).toMatchObject({ type: 'limit', price: '100' })
-    expect(plain.bracket).toBeUndefined()
-    const [held] = (env.gateway.setBrackets(plain.id, { stopLoss: '94' }, 'ui') as { ids?: string[] }).ids ?? []
-    expect(held).toBeUndefined()
+    expect(env.sent.map((order) => order.id)).toEqual([entry])
   })
 })

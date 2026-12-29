@@ -96,13 +96,21 @@ export type GatewayResult =
   | {
       ok: true
       message?: Message
+      pending?: true
       id?: string
       ids?: string[]
       /** 全撤（order.cancelAll）：已撤、发给交易所还没确认、没撤成、锁着时留下的保护单，各几张。 */
       counts?: { canceled: number; requested: number; failed: number; kept: number }
     }
   /** ids：几份仓位只办成一部分时，已经发出去的那几张。 */
-  | { ok: false; message: Message; code: RejectCode; rule?: string; ids?: string[] }
+  | {
+      ok: false
+      message: Message
+      code: RejectCode
+      rule?: string
+      ids?: string[]
+      partial?: { live: string[]; unknown: string[]; unrestored: string[] }
+    }
 
 export const reject = (code: RejectCode, message: Message, rule?: string): Extract<GatewayResult, { ok: false }> =>
   rule === undefined ? { ok: false, code, message } : { ok: false, code, message, rule }
@@ -536,7 +544,8 @@ export type Venue = {
   readonly unsupportedOcoLink?: Message
   submit: (order: Checked<VenueOrderIn, 'submit'>, account: Account) => VenueResult
   amend: (orderId: string, patch: Checked<Amendment, 'amend'>) => VenueResult & { update?: VenueUpdate }
-  amendTogether?: (changes: Parameters<Venue['amend']>[], amend: Venue['amend']) => ReturnType<Venue['amend']>
+  /** 本机同步操作的撤销日志。结束前不接收撮合回报。 */
+  beginPlan?: () => (commit: boolean) => void
   cancel: (orderId: string, why?: string) => (VenueResult & { update?: VenueUpdate }) | null
   /** 场所是否认得这张委托（刷新页面后上一段留在台账里的挂单它不认得）。 */
   knows: (orderId: string) => boolean

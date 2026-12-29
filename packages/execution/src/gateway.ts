@@ -3084,7 +3084,19 @@ export function createGateway(deps: GatewayDeps) {
       const account = accountOf(accountId)
       return account !== undefined && isFlat(account, instrument, since)
     },
-    cancel: (order) => cancelOrder(order),
+    release: (target, orders, notify, resume) =>
+      runPlan(target, [
+        ...orders.map((order): PlanStep => ({
+          kind: 'release',
+          id: order.id,
+          run: () => {
+            const sent = cancelOrder(order)
+            notify(order, sent)
+            return sent
+          },
+        })),
+        { kind: 'close', run: resume },
+      ]),
     openBlock: (account, order, qty) => {
       const spec = ensureSpec(order.instrument)
       const target = venueFor(account)
@@ -3213,7 +3225,7 @@ export function createGateway(deps: GatewayDeps) {
     // 代管的腿（held）先留在台账，入场单成交了才发（syncHeldLegs）
     const sendCount = nativeExits || mode === 'held' ? 1 : inputs.length
     const pendingIds: string[] = []
-    for (let index = 0; index < sendCount; index += 1) {
+    const submit = (index: number): GatewayResult => {
       const input = at(inputs, index)
       const sent = target.submit(
         {
@@ -3258,21 +3270,29 @@ export function createGateway(deps: GatewayDeps) {
         },
         account,
       )
-      if (sent.ok && sent.pending) pendingIds.push(at(ids, index))
-      if (!sent.ok) {
-        // 场所没收：把已经写进台账的这几张标成被拒绝（理由写在备注里），已经交给场所的撤掉。
-        for (let done = 0; done < index; done += 1) target.cancel(at(ids, done), messageText(sent.message))
+      const id = at(ids, index)
+      if (sent.ok && sent.pending) pendingIds.push(id)
+      return sent.ok ? { ...sent, id } : sent
+    }
+    const outcome =
+      sendCount === 1
+        ? submit(0)
+        : runPlan(
+            target,
+            ids.slice(0, sendCount).map((id, index) => ({ kind: 'add', id, run: () => submit(index) })),
+          )
+    if (!outcome.ok) {
+      const failed = ids.filter((id) => !outcome.ids?.includes(id) && isLiveOrder(orderOf(id)!))
+      if (failed.length)
         write({
           type: 'order.update',
-          updates: ids.map((id) => ({
+          updates: failed.map((id) => ({
             id,
-            // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
-            patch: { state: 'rejected' as const, endedAt: now, comment: `场所拒绝：${messageText(sent.message)}` },
+            patch: { state: 'rejected' as const, endedAt: now, comment: '场所拒绝：' + messageText(outcome.message) },
           })),
         })
-        deps.inflight?.after(ids)
-        return reject(sent.code, sent.message)
-      }
+      deps.inflight?.after(ids.filter((id) => !pendingIds.includes(id)))
+      return outcome
     }
     // 异步场所（交易所）的单还在路上：在途记录留着，等场所回话（VenueUpdate.settled）再清；交给原生括号的出场单跟着入场单走
     deps.inflight?.after(ids.filter((id) => !pendingIds.includes(id)))
@@ -4101,7 +4121,7 @@ export function createGateway(deps: GatewayDeps) {
   }
 
   /** 撤一张委托，不看锁和来源：锁拦的是用户发起的操作，结束回放交易、保护单跟着持仓走时的收尾不受它管。 */
-  function cancelOrder(order: Order, why?: string): GatewayResult {
+  function cancelOrder(order: Order, why?: string, save = persist): GatewayResult {
     const halted = stoppedFor(order.accountId)
     if (halted) return halted
     if (!isLiveOrder(order))
@@ -4137,8 +4157,8 @@ export function createGateway(deps: GatewayDeps) {
       return { ok: true, id: order.id }
     }
     if (!result.ok) return reject(result.code, result.message)
-    if (result.update) persist(result.update)
-    return { ok: true, id: order.id }
+    if (result.update) save(result.update)
+    return { ok: true, id: order.id, ...(result.pending ? { pending: true as const } : {}) }
   }
 
   /**
@@ -4226,9 +4246,15 @@ export function createGateway(deps: GatewayDeps) {
    * 模拟盘、回放平仓前撤挂单：只减仓的止盈止损留着；别的都撤，挤在一起成交会开出反向仓。先撤止损再平的话，平仓单迟迟不成交时
    * 仓位就没有保护。留下的等仓位真的平了由场所撤（replay-venue.ts 的 dropOrphans）。
    */
-  function clearForClose(account: Account, instrument: string) {
+  function clearForClose(account: Account, instrument: string): PlanStep[] {
     const kept = new Set(guardsOf(account.id, instrument).map((order) => order.id))
-    for (const id of restingOn(account, instrument)) if (!kept.has(id)) cancelOrder(orderOf(id)!)
+    return [...restingOn(account, instrument)]
+      .flatMap((id) => {
+        const order = orderOf(id)!
+        if (kept.has(id)) return []
+        return [cancelStep(order)]
+      })
+      .sort((a, b) => Number(!!orderOf(b.id!)?.parentId) - Number(!!orderOf(a.id!)?.parentId))
   }
 
   /**
@@ -4335,16 +4361,21 @@ export function createGateway(deps: GatewayDeps) {
     // 先看能不能平（A 股当天买的卖不了），再撤普通挂单：平不了的话原来的止损要留着
     const prepared = prepare(request, true)
     if (!('account' in prepared)) return prepared
-    if (opts?.autoCancel !== false) clearForClose(account, instrument)
-    // 反手的后一半要开反向仓，不是只减仓；单纯平仓只减仓（交易所场所据此发 reduceOnly）
-    return submitAll(
-      prepared,
-      false,
-      reverse && marginDeferred(prepared, side),
-      undefined,
-      reverse ? undefined : { leg: null },
-      reverse,
-    )
+    return runPlan(prepared.venue, [
+      ...(opts?.autoCancel === false ? [] : clearForClose(account, instrument)),
+      {
+        kind: reverse ? 'reverse' : 'close',
+        run: () =>
+          submitAll(
+            prepared,
+            false,
+            reverse && marginDeferred(prepared, side),
+            undefined,
+            reverse ? undefined : { leg: null },
+            reverse,
+          ),
+      },
+    ])
   }
 
   /**
@@ -4374,13 +4405,28 @@ export function createGateway(deps: GatewayDeps) {
       cleared: new Map(book?.cleared),
     }
     closing.set(`${account.id}|${instrument}`, mark)
-    const sent = sendClose(account, instrument, side, held, { leg: null, marginMode: book?.marginMode }, () => {
-      if (opts?.autoCancel !== false && !book?.hanging) clearFlipping(account, mark, side)
-    })
+    const target = venueFor(account)!
+    const plan = opts?.autoCancel !== false && !book?.hanging ? clearFlipping(account, mark, side) : []
+    const sent = sendClose(
+      account,
+      instrument,
+      side,
+      held,
+      { leg: null, marginMode: book?.marginMode },
+      plan,
+      reverse
+        ? (closeId) =>
+            exits.reverse(account, target, closeId, REVERSE_COMMENT, {
+              ...(book?.marginMode ? { marginMode: book.marginMode } : {}),
+              ...(book?.shared ? { shared: true } : {}),
+              ...(book?.hanging ? { hanging: book.hanging } : {}),
+            })
+        : undefined,
+    )
     if (!sent.ok) {
       closing.delete(`${account.id}|${instrument}`)
       const orders = clearedOf(mark)
-      if (!orders) return sent
+      if (!orders || sent.partial) return sent
       return reject(
         sent.code,
         /*i18n*/ {
@@ -4391,27 +4437,28 @@ export function createGateway(deps: GatewayDeps) {
       )
     }
     mark.closeIds.push(sent.id!)
-    if (!reverse) return sent
-    const openId = exits.reverse(account, venueFor(account)!, sent.id!, REVERSE_COMMENT, {
-      ...(book?.marginMode ? { marginMode: book.marginMode } : {}),
-      ...(book?.shared ? { shared: true } : {}),
-      ...(book?.hanging ? { hanging: book.hanging } : {}),
-    })
-    return openId === null
-      ? reject('ledger', /*i18n*/ { id: 'execution.ledger.noOrderId', message: '台账没有返回订单号' })
-      : { ok: true, id: sent.id!, ids: [sent.id!, openId] }
+    return sent
   }
 
   /** 平仓以前撤跟它同方向、没勾只减仓的普通限价单，记进 mark.cleared。 */
-  function clearFlipping(account: Account, mark: Closing, side: Side) {
+  function clearFlipping(account: Account, mark: Closing, side: Side): PlanStep[] {
+    const steps: PlanStep[] = []
     const cleared = (mark.cleared ??= new Map())
     for (const order of ordersOf(account.id)) {
       if (!mark.ids.has(order.id) || cleared.has(order.id) || order.type !== 'limit' || order.side !== side) continue
       if (reduceOnlyOf(order) || exitLegOf(order) || bracketEntryOf(order) !== null) continue
       // 先记再撤：同步的结果会再进来
-      cleared.set(order.id, `${canon(dec(order.qty).minus(order.filledQty))} @ ${order.price}`)
-      if (!cancelOrder(order).ok) cleared.delete(order.id)
+      steps.push({
+        kind: 'cancel',
+        id: order.id,
+        run: () => {
+          const result = cancelOrder(order)
+          if (result.ok) cleared.set(order.id, `${canon(dec(order.qty).minus(order.filledQty))} @ ${order.price}`)
+          return result
+        },
+      })
     }
+    return steps
   }
 
   /** 交易所现货平仓：每张挂着的卖单都占着币，先撤它们再卖（venue-exits.ts）；ids 是只撤其中哪几张。能不能发在撤之前查。 */
@@ -4469,7 +4516,8 @@ export function createGateway(deps: GatewayDeps) {
     qty: Dec,
     exit: { leg: 'long' | 'short' | null; marginMode?: MarginMode | undefined },
     /** 检查都过了、发出去之前做的事。 */
-    before?: () => void,
+    before: PlanStep[] = [],
+    reverse?: (closeId: string) => string | null,
   ): GatewayResult {
     const prepared = prepare({
       account: account.id,
@@ -4481,8 +4529,29 @@ export function createGateway(deps: GatewayDeps) {
       comment: CLOSE_COMMENT,
     })
     if (!('account' in prepared)) return prepared
-    before?.()
-    return submitAll(prepared, false, false, undefined, exit)
+    let closeId: string
+    const steps: PlanStep[] = [
+      ...before,
+      {
+        kind: 'close',
+        run: () => {
+          const sent = submitAll(prepared, false, false, undefined, exit)
+          if (sent.ok) closeId = sent.id!
+          return sent
+        },
+      },
+    ]
+    if (reverse)
+      steps.push({
+        kind: 'reverse',
+        run: () => {
+          const openId = reverse(closeId)
+          return openId === null
+            ? reject('ledger', /*i18n*/ { id: 'execution.ledger.noOrderId', message: '台账没有返回订单号' })
+            : { ok: true, id: closeId, ids: [closeId, openId] }
+        },
+      })
+    return runPlan(prepared.venue, steps)
   }
 
   /**
@@ -4528,18 +4597,30 @@ export function createGateway(deps: GatewayDeps) {
       cleared: new Map(seen?.flatMap((row) => row.cleared ?? [])),
     }
     closing.set(`${account.id}|${instrument}`, mark)
-    const results = held.map((row) => {
-      const qty = floorToStep(dec(row.qty), instrument)
-      const leg = row.leg === 'net' ? null : row.leg
-      const side: Side = (leg === null ? qty.gt(0) : leg === 'long') ? 'sell' : 'buy'
-      const sent = sendClose(account, instrument, side, qty, { leg, marginMode: row.marginMode }, () => {
-        if (leg === null && !row.hanging) clearFlipping(account, mark, side)
-      })
-      if (sent.ok) mark.closeIds.push(sent.id!)
-      return sent
-    })
-    if (mark.closeIds.length === 0) closing.delete(`${account.id}|${instrument}`)
-    return closedEach(held, results)
+    const target = venueFor(account)!
+    const results: GatewayResult[] = []
+    const steps = held.map((row): PlanStep => ({
+      kind: 'close',
+      run: () => {
+        const qty = floorToStep(dec(row.qty), instrument)
+        const leg = row.leg === 'net' ? null : row.leg
+        const side: Side = (leg === null ? qty.gt(0) : leg === 'long') ? 'sell' : 'buy'
+        const sent = sendClose(
+          account,
+          instrument,
+          side,
+          qty,
+          { leg, marginMode: row.marginMode },
+          leg === null && !row.hanging ? clearFlipping(account, mark, side) : [],
+        )
+        if (sent.ok) mark.closeIds.push(sent.id!)
+        results.push(sent)
+        return sent
+      },
+    }))
+    const outcome = runPlan(target, steps)
+    if (!outcome.ok || !mark.closeIds.length) closing.delete(`${account.id}|${instrument}`)
+    return outcome.ok ? closedEach(held, results) : outcome
   }
 
   /**
@@ -4884,34 +4965,26 @@ export function createGateway(deps: GatewayDeps) {
         plan.push({ key, order: result.value })
       }
     }
-    const added: string[] = []
-    let root: string | null = null
-    for (const { key, order } of plan) {
-      if (key === 'takeProfit') root = null
-      const made = submitProtection(
-        target,
-        account,
-        now,
-        key,
-        order,
-        root ? { link: 'oco', parentId: root } : null,
-        undefined,
-        input.watchMode,
-      )
-      if (!made.ok || !made.id) {
-        for (const id of added) {
-          const order = orderOf(id)
-          if (order && isLiveOrder(order)) cancelOrder(order)
-        }
+    let root: string | undefined
+    const steps: PlanStep[] = plan.map(({ key, order }) => ({
+      kind: 'add',
+      run: () => {
+        const made = submitProtection(
+          target,
+          account,
+          now,
+          key,
+          order,
+          key === 'stopLoss' && root ? { link: 'oco', parentId: root } : null,
+          undefined,
+          input.watchMode,
+        )
+        if (made.ok) root = made.id
         return made
-      }
-      added.push(made.id)
-      root = made.id
-    }
-    for (const order of exits) {
-      const result = cancelOrder(order)
-      if (!result.ok) return result
-    }
+      },
+    }))
+    const result = runPlan(target, [...steps, ...exits.map((order) => cancelStep(order))])
+    if (!result.ok) return result
     bump()
     return { ok: true }
   }
@@ -4971,7 +5044,7 @@ export function createGateway(deps: GatewayDeps) {
       },
       account,
     )
-    deps.inflight?.after([id])
+    if (!sent.ok || !sent.pending) deps.inflight?.after([id])
     if (!sent.ok) {
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
       const comment = `场所拒绝：${messageText(sent.message)}`
@@ -4981,30 +5054,130 @@ export function createGateway(deps: GatewayDeps) {
       })
       return reject(sent.code, sent.message)
     }
-    return { ok: true, id }
+    return { ok: true, id, ...(sent.pending ? { pending: true as const } : {}) }
   }
 
-  type ProtectionStep = (() => GatewayResult) | Parameters<Venue['amend']>
+  type PlanStep = {
+    kind: 'release' | 'add' | 'amend' | 'cancel' | 'close' | 'reverse'
+    id?: string
+    run: (save: (update: VenueUpdate) => void) => GatewayResult
+  }
 
-  function applyProtection(target: Venue, plan: ProtectionStep[], save: (update: VenueUpdate) => void): GatewayResult {
-    const [first, second] = plan
-    if (target.amendTogether && Array.isArray(first) && Array.isArray(second)) {
-      const result = target.amendTogether([first, second], target.amend)
-      if (!result.ok) return reject(result.code, result.message)
-      if (result.update) save(result.update)
-      return { ok: true }
+  function cancelStep(order: Order, why?: string): PlanStep {
+    return { kind: 'cancel', id: order.id, run: (save) => cancelOrder(order, why, save) }
+  }
+
+  function amendStep(target: Venue, id: string, change: Parameters<Venue['amend']>[1]): PlanStep {
+    return {
+      kind: 'amend',
+      id,
+      run: (save) => {
+        const result = target.amend(id, change)
+        if (result.ok && result.update) save(result.update)
+        return result
+      },
     }
-    for (const step of plan) {
-      if (typeof step === 'function') {
-        const result = step()
-        if (!result.ok) return result
-      } else {
-        const result = target.amend(...step)
-        if (!result.ok) return reject(result.code, result.message)
-        if (result.update) save(result.update)
+  }
+
+  function runPlan(target: Venue, steps: PlanStep[], persistUpdate = persist): GatewayResult {
+    if (!steps.length) return { ok: true }
+    if (steps.length === 1) return steps[0]!.run(persistUpdate)
+    const finish = target.beginPlan?.()
+    const changes: VenueOrderChange[] = []
+    const save = finish ? (update: VenueUpdate) => changes.push(...update.orders) : persistUpdate
+    const pending: string[] = []
+    const independentAdds = steps.every((step) => step.kind === 'add')
+    const done: { kind: PlanStep['kind']; id: string }[] = []
+    let result: GatewayResult = { ok: true }
+    try {
+      for (const step of steps) {
+        result = step.run(save)
+        if (!result.ok) break
+        const id = step.id ?? result.id
+        if (result.pending && id) {
+          pending.push(id)
+          if (independentAdds || step.kind === 'release' || step === steps.at(-1)) continue
+          finish?.(false)
+          return partialPlan(
+            target,
+            done,
+            pending,
+            reject('venue', /*i18n*/ { id: 'execution.plan.awaiting', message: '上一步的场所回报待核实，未继续执行' }),
+          )
+        }
+        if (id) done.push({ kind: step.kind, id })
       }
+    } catch (error) {
+      finish?.(false)
+      throw error
     }
-    return { ok: true }
+    finish?.(result.ok)
+    if (result.ok) {
+      if (changes.length) persistUpdate({ orders: changes, fills: [] })
+      return result
+    }
+    if (!finish) {
+      // 现货解冻的撤单要等回报，原单由 venue-exits 按确认结果处理。
+      if (steps[0]?.kind === 'release') return result
+      return partialPlan(target, done, pending, result)
+    }
+    const updates = done
+      .reverse()
+      .flatMap(({ kind, id }) =>
+        kind === 'add' || kind === 'close' || kind === 'reverse'
+          ? [{ id, patch: { state: 'rejected' as const, endedAt: wallNow(), comment: messageText(result.message) } }]
+          : [],
+      )
+    if (updates.length) {
+      const rolled = write({ type: 'order.update', updates })
+      if (!rolled.ok)
+        return partialPlan(
+          target,
+          [],
+          updates.map((x) => x.id),
+          reject('ledger', rolled.message),
+        )
+    }
+    return result
+  }
+
+  function partialPlan(
+    target: Venue,
+    done: { kind: PlanStep['kind']; id: string }[],
+    unknown: string[],
+    failure: Extract<GatewayResult, { ok: false }>,
+  ): GatewayResult {
+    const unrestored: string[] = []
+    const live: string[] = []
+    for (const { kind, id } of done.reverse()) {
+      const order = orderOf(id)
+      if (kind === 'add' && !unknown.length && order && isLiveOrder(order) && dec(order.filledQty).isZero()) {
+        const canceled = target.cancel(id, messageText(failure.message))
+        if (canceled?.ok && canceled.update) persist(canceled.update)
+        if (!canceled || (canceled.ok && canceled.pending)) {
+          unknown.push(id)
+          continue
+        }
+        if (canceled.ok && orderOf(id)?.state === 'canceled') continue
+      }
+      if (kind !== 'add') unrestored.push(id)
+      if (kind !== 'cancel' && order && isLiveOrder(order)) live.push(id)
+    }
+    if (!live.length && !unknown.length && !unrestored.length) return failure
+    const describe = (ids: string[]) =>
+      ids
+        .map((id) => {
+          const o = orderOf(id)
+          return o?.exit ? id + ' ' + EXIT_LEG_TEXT[o.exit.leg] : id
+        })
+        .join('、') || '—'
+    const message = /*i18n*/ {
+      id: 'execution.plan.partial',
+      message: '部分完成：{why}。仍在场：{live}。待核实：{unknown}。未恢复（含缺失保护或场所不支持还原）：{missing}',
+      values: { why: failure.message, live: describe(live), unknown: describe(unknown), missing: describe(unrestored) },
+    }
+    log.error('execution', messageText(message))
+    return { ...failure, message, ids: [...live, ...unknown], partial: { live, unknown, unrestored } }
   }
   /**
    * 给持仓设止盈、止损（照 TradingView 在图上把持仓线上的止盈止损拖出来）：量是现在的持仓量，方向与持仓相反；
@@ -5149,14 +5322,16 @@ export function createGateway(deps: GatewayDeps) {
       )
       if (gated) return gated
     }
-    const plan: ProtectionStep[] = []
-    let hasSibling = live.length > 0
+    const plan: PlanStep[] = []
+    const remove: PlanStep[] = []
+    let root = live[0] ? protectionGroup(live[0]) : undefined
+    let hasSibling = !!root
     for (const leg of legs) {
       const value = input[leg.key]
       const old = existing(leg.type)
       if (value === null) {
         // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
-        if (old) plan.push(() => cancelOrder(old, `${EXIT_LEG_TEXT[leg.key]}已撤销`))
+        if (old) remove.push(cancelStep(old, EXIT_LEG_TEXT[leg.key] + '已撤销'))
         continue
       }
       const price = checked.get(leg.key)
@@ -5172,7 +5347,7 @@ export function createGateway(deps: GatewayDeps) {
         if (Object.keys(patch).length === 0) continue
         const change = rules.amend('protection', { target, account, spec }, old, patch)
         if (!change.ok) return change
-        plan.push([old.id, change.value])
+        plan.push(amendStep(target, old.id, change.value))
         continue
       }
       if (price === undefined) continue
@@ -5196,30 +5371,26 @@ export function createGateway(deps: GatewayDeps) {
       if (hasSibling && target.unsupportedOcoLink) return reject('invalid', target.unsupportedOcoLink)
       hasSibling = true
       // 预检时还没有第一腿的单号，执行时再把第二腿接到同一组。
-      plan.push(() => {
-        const sibling = ordersOf(accountId).find(
-          (order) => isLiveOrder(order) && order.instrument === instrument && isProtection(order),
-        )
-        const root = sibling
-          ? sibling.exchangeOrderId?.startsWith('oco:')
-            ? sibling.exchangeOrderId.slice(4)
-            : sibling.id
-          : null
-        // 成交后补随单保护的另一腿，仍归原入场单。另开 OCO 组会在部分平仓时被当成第二档撤掉。
-        const entryId = cryptoPaper ? attached[0]?.parentId : null
-        return submitProtection(
-          target,
-          account,
-          now,
-          leg.key,
-          result.value,
-          entryId ? { link: 'bracket', parentId: entryId } : root ? { link: 'oco', parentId: root } : null,
-          trigger,
-          input.watchMode,
-        )
+      const entryId = cryptoPaper ? attached[0]?.parentId : null
+      plan.push({
+        kind: 'add',
+        run: () => {
+          const made = submitProtection(
+            target,
+            account,
+            now,
+            leg.key,
+            result.value,
+            entryId ? { link: 'bracket', parentId: entryId } : root ? { link: 'oco', parentId: root } : null,
+            trigger,
+            input.watchMode,
+          )
+          if (made.ok) root ??= made.id
+          return made
+        },
       })
     }
-    const applied = applyProtection(target, plan, persist)
+    const applied = runPlan(target, [...plan, ...remove])
     if (!applied.ok) return applied
     bump()
     return { ok: true }
@@ -5419,23 +5590,27 @@ export function createGateway(deps: GatewayDeps) {
       return { ok: true, id: entry.id, ids: [...added.values()] }
     }
 
-    const plan: ProtectionStep[] = []
+    const plan: PlanStep[] = []
+    const remove: PlanStep[] = []
     for (const key of ['takeProfit', 'stopLoss'] as const) {
       const value = input[key]
       const old = existing(key)
       if (value === undefined) continue
       if (value === null) {
         if (!old) continue
-        plan.push(() => {
-          // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 撤单理由写进订单备注，是存档文字，不随界面语言变
-          const why = `${EXIT_LEG_TEXT[key]}已撤销`
-          if (mode === 'held') endLeg(old, now, why)
-          else {
-            const result = cancelOrder(old, why)
-            if (!result.ok) return result
-          }
-          return { ok: true }
-        })
+        const why = EXIT_LEG_TEXT[key] + '已撤销'
+        remove.push(
+          mode === 'held'
+            ? {
+                kind: 'cancel',
+                id: old.id,
+                run: () => {
+                  endLeg(old, now, why)
+                  return { ok: true }
+                },
+              }
+            : cancelStep(old, why),
+        )
         continue
       }
       const price = checked.get(key)!
@@ -5454,11 +5629,15 @@ export function createGateway(deps: GatewayDeps) {
         const change = rules.amend('protection', { account, target, spec }, old, patch)
         if (!change.ok) return change
         if (mode === 'held' && old.exchangeOrderId?.startsWith(HELD_PREFIX)) {
-          plan.push(() => {
-            write({ type: 'order.update', updates: [{ id: old.id, patch }] })
-            return { ok: true }
+          plan.push({
+            kind: 'amend',
+            id: old.id,
+            run: () => {
+              const saved = write({ type: 'order.update', updates: [{ id: old.id, patch }] })
+              return saved.ok ? { ok: true } : reject('ledger', saved.message)
+            },
           })
-        } else plan.push([old.id, change.value])
+        } else plan.push(amendStep(target, old.id, change.value))
         continue
       }
       const row = legRow(entry, key, price, now, triggers.get(key) ?? null)
@@ -5475,30 +5654,33 @@ export function createGateway(deps: GatewayDeps) {
         },
       )
       if (!change.ok) return change
-      plan.push(() => {
-        const id = add(key, price)
-        if (typeof id !== 'string') return id
-        if (mode === 'held') return { ok: true }
-        deps.inflight?.before([{ id, accountId: account.id, venue: target.id }])
-        const sent = target.submit(
-          {
-            id,
-            accountId: account.id,
-            ...change.value,
-            ...('triggerPxType' in row ? { triggerPxType: row.triggerPxType } : {}),
-            parentId: entry.id,
-            link: 'bracket',
-            reduceOnly: true,
-            ...legPosSide(account, entry),
-          },
-          account,
-        )
-        if (!sent.ok || !sent.pending) deps.inflight?.after([id])
-        if (!sent.ok) {
-          failAdded(sent.message, [id])
-          return reject(sent.code, sent.message)
-        }
-        return { ok: true }
+      plan.push({
+        kind: 'add',
+        run: () => {
+          const id = add(key, price)
+          if (typeof id !== 'string') return id
+          if (mode === 'held') return { ok: true, id }
+          deps.inflight?.before([{ id, accountId: account.id, venue: target.id }])
+          const sent = target.submit(
+            {
+              id,
+              accountId: account.id,
+              ...change.value,
+              ...('triggerPxType' in row ? { triggerPxType: row.triggerPxType } : {}),
+              parentId: entry.id,
+              link: 'bracket',
+              reduceOnly: true,
+              ...legPosSide(account, entry),
+            },
+            account,
+          )
+          if (!sent.ok || !sent.pending) deps.inflight?.after([id])
+          if (!sent.ok) {
+            failAdded(sent.message, [id])
+            return reject(sent.code, sent.message)
+          }
+          return { ...sent, id }
+        },
       })
     }
     if (replaceable) {
@@ -5507,7 +5689,7 @@ export function createGateway(deps: GatewayDeps) {
       const blocked = heldTriggerLast()
       if (blocked) return blocked
     }
-    const applied = applyProtection(target, plan, persistNow)
+    const applied = runPlan(target, [...plan, ...remove], persistNow)
     if (!applied.ok) return applied
     // 代管的腿：入场单已经有成交的，新挂的这就按成交量发出去
     if (mode === 'held') syncHeldLegs(entry.id)
@@ -5571,6 +5753,7 @@ export function createGateway(deps: GatewayDeps) {
       ...(input.stopLossTrigger ? { stopLossTrigger: input.stopLossTrigger } : {}),
     }
     let placedIds: string[] = []
+    let failure: GatewayResult | undefined
     replacing.set(entry.id, {
       at: wallNow(),
       resume: () => {
@@ -5580,13 +5763,7 @@ export function createGateway(deps: GatewayDeps) {
           log.info('execution', `${entry.id} 撤了重挂，带随单止盈止损：${attached.id}`)
           return
         }
-        log.warn(
-          'execution',
-          `${entry.id} 带随单止盈止损重挂被拒（${messageText(attached.message)}），改回原样重挂、腿由网关代管`,
-        )
-        const plain = place(request, 'ui')
-        if (plain.ok && plain.id) setBrackets(plain.id, { ...input, nativeAttach: false }, 'ui')
-        else log.error('execution', `${entry.id} 重挂失败：${plain.ok ? '' : messageText(plain.message)}`)
+        failure = partialPlan(venueFor(accountOf(entry.accountId)!)!, [{ kind: 'cancel', id: entry.id }], [], attached)
       },
     })
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 撤单理由写进订单备注，是存档文字，不随界面语言变
@@ -5596,7 +5773,7 @@ export function createGateway(deps: GatewayDeps) {
       return null
     }
     bump()
-    return { ok: true, id: entry.id, ids: placedIds }
+    return failure ?? { ok: true, id: entry.id, ids: placedIds }
   }
 
   // ---- 回放账户 ----

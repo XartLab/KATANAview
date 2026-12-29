@@ -487,7 +487,7 @@ describe('改单沿用收单规则', () => {
   })
 })
 
-it.each(['limit', 'stop'])('补双腿时场所拒绝 %s，台账只保留场所接受的腿', async (type) => {
+it.each(['limit', 'stop'])('补双腿时场所拒绝 %s，整组附件都不在场', async (type) => {
   const env = await setup((venue) => ({
     ...venue,
     submit: (order, account) =>
@@ -504,8 +504,7 @@ it.each(['limit', 'stop'])('补双腿时场所拒绝 %s，台账只保留场所�
     code: 'venue',
   })
   const live = env.orders().filter((order) => order.parentId === entry.id && order.state === 'working')
-  expect(live.map((order) => order.type)).toEqual(type === 'limit' ? [] : ['limit'])
-  if (type === 'stop') expect(env.gateway.amend(live[0]!.id, { price: '10.9' }, 'ui').ok).toBe(true)
+  expect(live).toEqual([])
 })
 
 describe('模拟盘分档保护', () => {
