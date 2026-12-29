@@ -2,7 +2,7 @@
 import { floorSell, oddLot as oddUnits } from './lot-core.ts'
 import { sellReservation } from './sell-reservation.ts'
 import { D, ZERO, type Dec } from './num.ts'
-import type { Order } from './types.ts'
+import type { Account, Order, Side } from './types.ts'
 
 /** 深交所 3.3.8 的余额扣挂卖余量，不扣今日买入。T+1 可卖上限另算。 */
 export function sellBalance(held: Dec, reserved: Dec): Dec {
@@ -29,7 +29,7 @@ function units(value: Dec, scale: number) {
 
 /**
  * 不超过目标的最大申报量：从 min 起、按 step 递增。
- * 卖出时传入扣除挂卖后的余额，零头要一次卖完（深交所 3.3.8：余额不足 100 股的部分应当一次性申报卖出；上交所科创板投教同理）：
+ * 只有适用零股规则的股票卖出才传入余额（深交所 3.3.8、上交所科创板投教）：
  * 持仓 350 股可以卖 150、250、350，不能卖 120；科创板 200 股起、1 股递增，不足 200 只能清掉全部。
  */
 export function floorLot(want: Dec, step: Dec, min = step, sellHolding?: Dec): Dec {
@@ -49,11 +49,20 @@ export function floorLot(want: Dec, step: Dec, min = step, sellHolding?: Dec): D
   return new D(result).shiftedBy(-scale)
 }
 
+export function allowsExactClose(account: Account, side: Side, reduceOnly: boolean, allowShort: boolean) {
+  return (
+    (account.paper?.market === 'crypto' || account.source === 'replay') &&
+    (reduceOnly || (side === 'sell' && !allowShort))
+  )
+}
+
+/** 逐笔成交可留下非整步余量。只在精确全平时使用它，部分卖出只按规格取整。 */
+export function floorQuantity(want: Dec, step: Dec, min: Dec, balance?: Dec): Dec {
+  if (balance && want.eq(balance)) return want
+  if (want.lt(min)) return ZERO
+  return floorLot(want, step, min)
+}
+
 export function validQuantity(qty: Dec, step: Dec, min: Dec, balance?: Dec) {
-  if (!qty.isFinite() || !qty.gt(0)) return false
-  if (qty.eq(balance ?? ZERO)) return true
-  if (qty.lt(min)) return false
-  if (step.isZero()) return true
-  const scale = Math.max(step.dp()!, min.dp()!)
-  return qty.shiftedBy(scale).lte(Number.MAX_SAFE_INTEGER) && qty.eq(floorLot(qty, step, min))
+  return qty.isFinite() && qty.gt(0) && qty.eq(floorQuantity(qty, step, min, balance))
 }

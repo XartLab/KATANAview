@@ -100,3 +100,41 @@ it('随机成交历史下挂卖占用恰好等于每笔买入分别选择一条�
     { seed: 3506, numRuns: 300 },
   )
 })
+
+it('同账户跨报价币的活动卖单按未成交量占用，冻结限价只扣一次', () => {
+  const order = fc.record({
+    instrument: fc.constantFrom('X/B', 'X/A', 'Y/A'),
+    accountId: fc.constantFrom('a', 'b'),
+    type: fc.constantFrom('stop' as const, 'limit' as const, 'stop_limit' as const),
+    left: fc.integer({ min: 1, max: 100 }),
+    filled: fc.nat(100),
+    canceled: fc.boolean(),
+  })
+  fc.assert(
+    fc.property(fc.array(order, { minLength: 1, maxLength: 12 }), (rows) => {
+      const orders = rows.map(({ instrument, accountId, type, left, filled, canceled }, i) =>
+        sale(String(i), left + filled, {
+          instrument,
+          accountId,
+          type,
+          filledQty: String(filled),
+          state: canceled ? 'canceled' : filled ? 'partial' : 'working',
+        }),
+      )
+      const active = rows.filter((r) => r.accountId === 'a' && r.instrument !== 'Y/A' && !r.canceled)
+      for (const frozen of [false, true]) {
+        const expected = active.reduce((sum, r) => sum + (frozen && r.type === 'limit' ? 0 : r.left), 0)
+        expect(
+          sellReservation(
+            orders,
+            'a',
+            (ref: string) => ref === 'X/A' || ref === 'X/B',
+            undefined,
+            frozen,
+          ).qty.toNumber(),
+        ).toBe(expected)
+      }
+    }),
+    { seed: 3530, numRuns: 300 },
+  )
+})

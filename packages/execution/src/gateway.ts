@@ -1152,7 +1152,7 @@ export function createGateway(deps: GatewayDeps) {
       .derive()
       .positions(accountId)
       .find((row) => row.instrument === instrument && row.leg === 'net')?.qty ?? '0'
-  const rules = createOrderRules({ ordersOf, netQty, isLiveOrder, reduceRoom })
+  const rules = createOrderRules({ ordersOf, netQty, isLiveOrder, reduceRoom, specOf: storedSpec })
 
   // ---- 风控（决策记录 0021） ----
 

@@ -12,9 +12,7 @@ import {
   exitLegOf,
   sellGroup,
   sellReservation,
-  legComment,
   messageText,
-  PROTECTION_TAG,
   type Account,
   type Dec,
   type InstrumentSpec,
@@ -485,7 +483,7 @@ export function createVenueExits(deps: VenueExitsDeps) {
     const target = account ? deps.venueFor(account) : undefined
     // 没连上时发不出去：等连上、对过账再挂
     if (!account || !target || !target.check(account).ok) return
-    const mine = ordersOf(close.accountId).filter((order) => order.instrument === close.instrument)
+    const mine = ordersOf(close.accountId)
     const groups = new Map<string, { order: Order; freed: Freed }[]>()
     for (const freed of close.freed) {
       const order = mine.find((item) => item.id === freed.id)
@@ -517,13 +515,20 @@ export function createVenueExits(deps: VenueExitsDeps) {
     patch(close.id, { freed: left, ...(lost === null ? {} : { lostStop: lost }) })
     const wholeOf = (group: Order[]) =>
       sellReservation(mine, close.accountId, close.instrument, (order) => group.includes(order)).qty
-    const reserved = (frozen: boolean) => sellReservation(mine, close.accountId, close.instrument, isLive, frozen).qty
-    let room = deps.heldOf(close.accountId, close.instrument).minus(reserved(false))
+    let room = deps
+      .heldOf(close.accountId, close.instrument)
+      .minus(sellReservation(mine, close.accountId, close.instrument, isLive).qty)
     // 接入前就有的币不在台账净仓里，看交易所报的余额；余额可能还没扣掉刚卖出的，最多挂回撤掉的量减已卖的
-    const available = availableOf(account, close.instrument)
-    if (available) {
+    const spec = deps.ensureSpec(close.instrument)
+    const coin = account.venue?.balances?.items.find((item) => item.ccy === spec?.base)
+    if (spec && coin) {
       const freedQty = back.reduce((sum, group) => sum.plus(wholeOf(group)), ZERO).minus(close.filledQty)
-      room = D.max(room, D.min(available.minus(reserved(true)), freedQty))
+      const reserved = deps.rules.spotReserved(account.id, spec.base, mine, true)
+      room = D.min(
+        dec(coin.available).minus(reserved.qty),
+        dec(coin.cash ?? coin.equity).minus(reserved.total),
+        freedQty,
+      )
     }
     // 一份币只够一项：先挂带止损的
     // 已经平掉一部分时，先给止损预留剩余数量，仍按撤单的逆序恢复。
@@ -562,7 +567,6 @@ export function createVenueExits(deps: VenueExitsDeps) {
     // 交易所按第一张的客户端号认这一项，有止盈是止盈那张（跟随单挂的一样）
     const legs = [...group].sort((a, b) => Number(isStop(a)) - Number(isStop(b)))
     const native = legs.length > 1 || (legs[0]!.exchangeOrderId ?? '').startsWith('bracket:')
-    const keyOf = (order: Order) => (isStop(order) ? ('stopLoss' as const) : ('takeProfit' as const))
     const ids = stage(
       account,
       target,
@@ -576,7 +580,7 @@ export function createVenueExits(deps: VenueExitsDeps) {
           price: old.price,
           stopPrice: old.stopPrice,
           ...(old.triggerPxType ? { triggerPxType: old.triggerPxType } : {}),
-          reduceOnly: true,
+          reduceOnly: old.reduceOnly,
           freed: [{ id: old.id }],
           parentId: old.parentId,
           by: old.by,
@@ -584,8 +588,8 @@ export function createVenueExits(deps: VenueExitsDeps) {
           tif: old.tif ?? 'GTC',
           ocoGroupId: old.ocoGroupId,
           closeOnTrigger: old.closeOnTrigger,
-          exit: mark ?? { leg: keyOf(old), protection: true },
-          comment: legComment(PROTECTION_TAG, keyOf(old)),
+          ...(mark ? { exit: mark } : {}),
+          comment: old.comment,
         }
       }),
     )

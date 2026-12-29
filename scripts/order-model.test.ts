@@ -2,10 +2,12 @@
 import { test, expect } from 'vite-plus/test'
 import fc from 'fast-check'
 import type { GatewayResult, OrderRequest } from '@katanaview/execution'
-import type { Order } from '@katanaview/ledger'
+import { dec, type Order } from '@katanaview/ledger'
+import { boot, SPOT } from '../packages/execution/src/testing/spot-venue.ts'
+import { orderContracts } from '../src/panels/kit/order/order-ticket-qty.ts'
 import { paperRequest } from '../src/panels/order-ticket/paper-draft.ts'
 import { permittedSize, verdict, type Market, type Offer } from '../packages/execution/src/testing/order-book-model.ts'
-import { guard, lab, type Lab, type Seed } from './order-lab.ts'
+import { guard, lab, live, type Lab, type Seed } from './order-lab.ts'
 
 const markets: Market[] = [
   { ref: '600519.XSHG', kind: 'stock', min: 100, step: 100, band: 1 },
@@ -28,6 +30,121 @@ const seeds = markets.flatMap((m) =>
 )
 const deep = process.env.npm_lifecycle_event === 'check:orders' || process.env.ORDER_DEEP === '1'
 const runs = Number(process.env.ORDER_RUNS ?? (deep ? 500 : 40))
+
+const mode = deep ? 'deep' : 'quick'
+test.each([0.0025, 0.1 + 0.2, 0.0007])(`${mode} 现货逐笔余量 %s，面板换算后网关必收`, async (long) => {
+  const ref = 'ETH-USDT.OKX'
+  const l = await lab({ ref, kind: 'spot', min: 0.001, step: 0.001, band: 1, long, today: 0, short: 0 })
+  try {
+    const basis = {
+      contractSize: '1',
+      faceValue: '1',
+      price: '1000',
+      leverage: null,
+      margin: false,
+      minQty: '0.001',
+      sellHolding: dec(String(long)),
+    }
+    for (const amount of ['1.6', '0.4', '1', '2.4', basis.sellHolding.times(1000).toFixed()]) {
+      const want = dec(amount).div(1000)
+      if (want.gt(basis.sellHolding)) continue
+      const qty = orderContracts(amount, 'notional', basis, '0.001')
+      const expected = want.eq(basis.sellHolding) ? long : Math.floor(Number(amount)) / 1000
+      if (qty)
+        expect(
+          l.gateway.check({
+            account: l.account,
+            instrument: ref,
+            type: 'limit',
+            side: 'sell',
+            price: '1000',
+            qty: qty.toFixed(),
+          }),
+          `持仓 ${long} 金额 ${amount} 卖 ${qty.toFixed()}`,
+        ).toMatchObject({ ok: true })
+      expect(qty?.toNumber() ?? 0).toBe(expected)
+    }
+  } finally {
+    l.dispose()
+  }
+})
+
+test.each(['挂回改量', '跨对改量', '跨对新挂', '跨对平仓'])(`${mode} 现货%s，全部活动卖单不能超卖`, async (action) => {
+  for (const frozen of [0, 2])
+    for (const first of [1, 4, 6]) {
+      const env = await boot()
+      const { gateway, end, place, snapshot, orders } = env
+      const account = env.account()
+      const qty = (n: number) => String(n / 10)
+      const check = (replace?: string, amount = 0) => {
+        const total = orders()
+          .filter((o) => live(o) && o.side === 'sell' && o.id !== replace)
+          .reduce((sum, o) => sum.plus(o.qty).minus(o.filledQty), dec(qty(amount)))
+        expect(total.toNumber(), `${action} 冻结 ${frozen}/10，首单 ${first}/10`).toBeLessThanOrEqual(1)
+      }
+      try {
+        end(place({ side: 'buy' }), 'filled')
+        snapshot('1')
+        if (frozen) {
+          place({ side: 'sell', type: 'limit', price: '110', qty: qty(frozen) })
+          // 冻结快照尚未到达时，已发的限价卖单仍占用本金。
+          const pending = gateway.check({
+            account,
+            instrument: 'C1BTC',
+            side: 'sell',
+            type: 'stop',
+            stopPrice: '90',
+            qty: '0.9',
+          })
+          expect(pending).toMatchObject({ ok: false, code: 'position' })
+        }
+        snapshot(qty(10 - frozen))
+        const stop = { side: 'sell', type: 'stop', stopPrice: '90' } as const
+        const id = place({ ...stop, qty: qty(first) })
+        check()
+        let amend = id
+        let cap = 10 - frozen
+        if (action === '挂回改量') {
+          expect(gateway.sellSpot(account, SPOT, 'ui', qty(cap), [id])).toMatchObject({ ok: true })
+          end(id, 'canceled')
+          check()
+          end(env.sent.at(-1)!.id, 'rejected')
+          check()
+          const restored = env.hung()[0]!
+          expect(restored.qty).toBe(qty(first))
+          amend = restored.id
+        } else {
+          cap -= first
+          if (action === '跨对平仓') {
+            gateway.sellSpot(account, 'C1BTC', 'ui', qty(cap + 1), [])
+            check()
+            expect(env.sent.at(-1)!.id).toBe(id)
+            gateway.sellSpot(account, 'C1BTC', 'ui', qty(cap), [])
+            expect(env.sent.at(-1)).toMatchObject({ type: 'market', qty: qty(cap) })
+            check()
+            continue
+          }
+          const second = { ...stop, account, instrument: 'C1BTC' }
+          if (action === '跨对新挂') {
+            const result = gateway.place({ ...second, qty: qty(cap + 1) }, 'ui')
+            check()
+            expect(result).toMatchObject({ ok: false, code: 'position' })
+          }
+          amend = place({ ...second, qty: qty(cap - 1) })
+          check()
+        }
+        for (const n of [cap, cap + 1]) {
+          const result = gateway.amend(amend, { qty: qty(n) }, 'ui')
+          // 场所异步确认，获准发送的新量在回报前就必须满足上限。
+          if (result.ok) check(amend, n)
+          expect(result).toMatchObject(n === cap ? { ok: true } : { ok: false, code: 'position' })
+        }
+        if (action === '挂回改量') expect(env.hung()[0]!.exit).toBe(orders().find((o) => o.id === id)!.exit)
+      } finally {
+        gateway.dispose()
+      }
+    }
+})
 
 type Action = (
   | { op: '挂'; offer: Offer; pair?: boolean }

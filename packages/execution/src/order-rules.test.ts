@@ -40,6 +40,7 @@ const spec: InstrumentSpec = {
   deletedAt: null,
 }
 const rules = createOrderRules({
+  specOf: () => spec,
   reduceRoom: () => null,
   ordersOf: () => [],
   netQty: () => main.held,

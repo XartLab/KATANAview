@@ -26,22 +26,23 @@ export function balanceExcludes(order: ReservationOrder, orders: readonly Reserv
   )
 }
 
-/** 同账户同品种的最大可成交挂卖量，以及平仓要撤的全部有效腿。历史成交不受撤单、改单豁免影响。 */
+/** 同账户、同一份可卖余额的最大可成交挂卖量。历史成交不受撤单、改单豁免影响。 */
 export function sellReservation<T extends ReservationOrder>(
   orders: readonly T[],
   accountId: string,
-  instrument: string,
+  scope: string | ((instrument: string) => boolean),
   include: (order: T) => boolean = (order) => order.state === 'working' || order.state === 'partial',
   limitsFrozen = false,
-): { qty: Dec; orders: T[] } {
+): { qty: Dec; total: Dec; orders: T[] } {
+  const matches = typeof scope === 'string' ? (ref: string) => ref === scope : scope
   const buys = new Map<string, string>()
   for (const order of orders) {
-    if (order.accountId === accountId && order.instrument === instrument && order.side === 'buy')
+    if (order.accountId === accountId && order.side === 'buy' && matches(order.instrument))
       buys.set(order.id, order.filledQty)
   }
   const groups = new Map<string, { entry: string | null; sold: Dec; live: T[] }>()
   for (const order of orders) {
-    if (order.accountId !== accountId || order.instrument !== instrument || order.side !== 'sell') continue
+    if (order.accountId !== accountId || order.side !== 'sell' || !matches(order.instrument)) continue
     // 算法卖单也可有同方向父单；只有买入父单或明确的括号标记才共用成交量。
     const entry = order.parentId && buys.has(order.parentId) ? order.parentId : bracketEntryOf(order)
     const active = include(order)
@@ -55,7 +56,8 @@ export function sellReservation<T extends ReservationOrder>(
     if (entry) group.sold = group.sold.plus(order.filledQty)
     if (active) group.live.push(order)
   }
-  let qty = ZERO
+  let total = ZERO
+  let excluded = ZERO
   const occupying: T[] = []
   for (const { entry, sold, live } of groups.values()) {
     const bought = entry ? buys.get(entry) : undefined
@@ -70,7 +72,8 @@ export function sellReservation<T extends ReservationOrder>(
       maximum = D.max(maximum, effective)
       if (limitsFrozen && balanceExcludes(order, orders)) frozen = D.max(frozen, effective)
     }
-    qty = qty.plus(maximum.minus(frozen))
+    total = total.plus(maximum)
+    if (frozen.gt(0)) excluded = excluded.plus(frozen)
   }
-  return { qty, orders: occupying }
+  return { qty: excluded.isZero() ? total : total.minus(excluded), total, orders: occupying }
 }

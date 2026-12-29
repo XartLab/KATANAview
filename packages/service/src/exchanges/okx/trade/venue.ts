@@ -324,7 +324,10 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
    * 现货市价触发的买单：OKX 只认按计价币（USDT）的数量，界面的基础币数量换成金额 sz = 数量 × 触发价（向下取到分，保守；
    * 计价币精度读不到，待实测），带 tgtCcy: 'quote_ccy'；金额要不小于 minSz × 触发价。成交回来按实际成交的基础币数量记台账（orders 频道）。
    */
-  const quoteBuyOf = (order: VenueOrderIn, meta: OkxMeta): { sz: string } | { tooSmall: Message } | null => {
+  const quoteBuyOf = (
+    order: Pick<Order, 'type' | 'side' | 'stopPrice' | 'qty'>,
+    meta: OkxMeta,
+  ): { sz: string } | { tooSmall: Message } | null => {
     if (meta.product !== 'spot' || order.type !== 'stop' || order.side !== 'buy' || order.stopPrice === null)
       return null
     const amount = dec(order.qty).times(dec(order.stopPrice)).decimalPlaces(2, D.ROUND_DOWN)
@@ -681,12 +684,17 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       if (sized && !sized.ok) return sized
       const meta = metaOf(order.instrument)
       if (meta === 'loading' || meta === null) return no('venue', NO_METAS)
+      // 按金额下的单，改数量或触发价都要重算金额（跟首单同一个换算）
+      const quoteBuy = isStandaloneStop(order)
+        ? quoteBuyOf({ ...order, qty: patch.qty ?? order.qty, stopPrice: patch.stopPrice ?? order.stopPrice }, meta)
+        : null
+      if (quoteBuy && 'tooSmall' in quoteBuy) return no('invalid', quoteBuy.tooSmall)
       // 条件单改触发价与委托价走 amend-algos（#1702）；普通委托走 amend-order
       const request = isStandaloneStop(order)
         ? {
             instId: meta.instId,
             algoClOrdId: lookup.clientId(order.id),
-            ...(sized ? { newSz: sized.sz } : {}),
+            ...(quoteBuy ? { newSz: quoteBuy.sz } : sized ? { newSz: sized.sz } : {}),
             ...(patch.stopPrice === undefined ? {} : { newTriggerPx: patch.stopPrice }),
             ...(patch.price === undefined ? {} : { newOrdPx: patch.price }),
           }

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg } from '@lingui/core/macro'
-import { D, parseDec, type Dec, floorLot } from '@katanaview/ledger'
+import { D, parseDec, type Dec, floorQuantity } from '@katanaview/ledger'
 import { contractSize, hasContractSize, type Instrument } from '@katanaview/market/instruments'
 import type { Text } from '../../../i18n/text'
 
@@ -149,7 +149,7 @@ export function fromContracts(contracts: Dec, unit: QtyUnit, basis: QtyBasis): D
 /** 步长是 0 或读不出来就不取整。 */
 export function floorToStep(value: Dec, step: string, minQty?: string, holding?: Dec): Dec {
   const size = parseDec(step)
-  return size && size.gt(0) ? floorLot(value, size, parseDec(minQty) ?? size, holding) : value
+  return size && size.gte(0) ? floorQuantity(value, size, parseDec(minQty) ?? size, holding) : value
 }
 
 /** 输入框里写的数换成会下的张数：张直接用（合不合法交给网关校验），别的单位向下取整到最小下单量；0 或换不了是 null。 */

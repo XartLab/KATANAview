@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {
+  allowsExactClose,
   canon,
   dec,
   balanceExcludes,
@@ -38,6 +39,7 @@ type Existing = OrderFields & Pick<Order, 'id' | 'filledQty' | 'tif' | 'reduceOn
 type Options = { tif: Tif; exempt?: ReadonlySet<string> | undefined; withBracket?: boolean; reduceOnly?: boolean }
 type Submission = 'place' | 'protection' | 'level' | 'released' | 'reverse' | { confirmedSale: Dec }
 type Inventory = {
+  specOf: (instrument: string) => InstrumentSpec | undefined
   reduceRoom: (order: { accountId: string; instrument: string; side: Order['side'] }) => Dec | null
   ordersOf: (accountId: string) => Order[]
   netQty: (accountId: string, instrument: string) => string
@@ -55,7 +57,26 @@ function pass<T, Op extends 'submit' | 'amend' | 'bracket' | 'restore'>(value: T
 
 export type OrderRules = ReturnType<typeof createOrderRules>
 
-export function createOrderRules({ ordersOf, netQty, isLiveOrder, reduceRoom }: Inventory) {
+export function createOrderRules({ ordersOf, netQty, isLiveOrder, reduceRoom, specOf }: Inventory) {
+  function spotReserved(
+    accountId: string,
+    base: string,
+    booked: Order[],
+    limitsFrozen: boolean,
+    exempt?: ReadonlySet<string>,
+  ) {
+    return sellReservation(
+      booked,
+      accountId,
+      (ref) => {
+        const spec = specOf(ref)
+        return spec?.kind === 'spot' && spec.base === base
+      },
+      (item) => isLiveOrder(item) && !exempt?.has(item.id),
+      limitsFrozen,
+    )
+  }
+
   function check(
     { target, account, spec }: Context,
     order: OrderFields,
@@ -75,9 +96,7 @@ export function createOrderRules({ ordersOf, netQty, isLiveOrder, reduceRoom }: 
     if (quantityChanged && account.paper?.market !== 'ashare' && when !== 'protection') {
       const step = dec(spec.qtyStep)
       const min = dec(spec.minQty ?? spec.qtyStep)
-      const canClose =
-        (account.paper?.market === 'crypto' || account.source === 'replay') &&
-        (reduceOnly || (side === 'sell' && !spec.allowShort))
+      const canClose = allowsExactClose(account, side, !!reduceOnly, spec.allowShort)
       const balance = canClose ? (reduceRoom({ accountId: account.id, instrument, side }) ?? undefined) : undefined
       if (!validQuantity(total, step, min, balance?.plus(old?.filledQty ?? 0)))
         return reject(
@@ -149,33 +168,35 @@ export function createOrderRules({ ordersOf, netQty, isLiveOrder, reduceRoom }: 
     // 交易所现货的可用余额已经扣了限价挂单。改单先还原本单冻结的余量，条件单仍从台账扣。
     const reported = account.external && spec.kind === 'spot' && account.venue?.balances
     const confirmed = typeof when === 'object' ? when.confirmedSale : null
-    let held = reported
-      ? dec(reported.items.find((i) => i.ccy === spec.base)?.available ?? '0')
-      : (confirmed ?? dec(netQty(account.id, instrument)))
-    if (confirmed && confirmed.lt(held)) held = confirmed
+    const coin = reported ? reported.items.find((i) => i.ccy === spec.base) : undefined
+    let held = reported ? dec(coin?.available ?? '0') : (confirmed ?? dec(netQty(account.id, instrument)))
     const booked = ordersOf(account.id)
     const amended = reported && old ? booked.find((item) => item.id === old.id) : undefined
     if (old && amended && balanceExcludes(amended, booked)) held = held.plus(old.qty).minus(old.filledQty)
-    // 服务已按交易所挂单和冻结量算过可卖，不重复扣。普通委托和台账平仓按附件实际生效量扣。
+    // 可用余额可能还没反映刚发出的限价单，同时按币种总量核对所有挂卖。
+    const spot = reported ? spotReserved(account.id, spec.base, booked, !confirmed, exempt) : null
     const resting = confirmed
       ? ZERO
-      : sellReservation(
-          ordersOf(account.id),
-          account.id,
-          instrument,
-          (item) => isLiveOrder(item) && !exempt?.has(item.id),
-          Boolean(reported),
-        ).qty
-    if (remaining.gt(held.minus(resting)))
-      return reject(
-        'position',
-        /*i18n*/ {
-          id: 'execution.position.noShort',
-          message: '{instrument} 不能做空：仓位 {held}，已挂卖单 {resting}',
-          values: { instrument, held: canon(held), resting: canon(resting) },
-        },
-      )
+      : (spot?.qty ??
+        sellReservation(booked, account.id, instrument, (item) => isLiveOrder(item) && !exempt?.has(item.id)).qty)
+    if (remaining.gt(held.minus(resting))) return rejectSale(instrument, held, resting)
+    if (coin && spot) {
+      const total = dec(coin.cash ?? coin.equity)
+      if (remaining.gt(total.minus(spot.total))) return rejectSale(instrument, total, spot.total)
+    }
+    if (confirmed && remaining.gt(confirmed)) return rejectSale(instrument, confirmed, ZERO)
     return null
+  }
+
+  function rejectSale(instrument: string, held: Dec, resting: Dec) {
+    return reject(
+      'position',
+      /*i18n*/ {
+        id: 'execution.position.noShort',
+        message: '{instrument} 不能做空：仓位 {held}，已挂卖单 {resting}',
+        values: { instrument, held: canon(held), resting: canon(resting) },
+      },
+    )
   }
 
   function submit(when: Submission, context: Context, order: OrderFields, options: Options = { tif: 'GTC' }) {
@@ -239,5 +260,5 @@ export function createOrderRules({ ordersOf, netQty, isLiveOrder, reduceRoom }: 
   function beforeRelease(target: Venue, account: Account, order: Omit<OrderFields, 'stopPrice'>) {
     return target.validate?.({ ...order, tif: 'GTC' }, account)
   }
-  return { submit, amend, bracket, restore, beforeRelease }
+  return { submit, amend, bracket, restore, beforeRelease, spotReserved }
 }
