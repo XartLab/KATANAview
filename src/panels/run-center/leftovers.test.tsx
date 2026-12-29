@@ -35,6 +35,7 @@ const order = (strategyId: string, role: string, orderStatus = 'ACCEPTED') =>
 const snapshot = (patch: Partial<EngineSnapshot>, exec = 'sandbox') =>
   ({
     engine: { exec },
+    account: { accountId: 'OKX-001' },
     instances: [],
     strategies: [],
     positions: [],
