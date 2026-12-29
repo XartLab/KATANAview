@@ -2,7 +2,14 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vite-plus/test'
-import { BUNDLED_SOURCES, loadPine, type PineBar, type PineSeries, type SessionOutcome } from './index'
+import {
+  BUNDLED_SOURCES,
+  loadPine,
+  type PineBar,
+  type PineSeries,
+  type PineSeriesBar,
+  type SessionOutcome,
+} from './index'
 
 const wasm = readFileSync(fileURLToPath(new URL('../wasm/pine.wasm', import.meta.url)))
 
@@ -566,7 +573,7 @@ describe('request.security', async () => {
       if (!result.ok) throw new Error(JSON.stringify(result))
       return result.plots[0]!.values
     }
-    const daily = [0, 1, 2, 3].map((d) => bar(T0 + d * day, 1000 + d))
+    const daily = [0, 1, 2, 3].map((d) => closing(bar(T0 + d * day, 1000 + d), day))
     expect(
       run('request.security("ETHUSDT", "D", close)', [{ symbol: 'ETHUSDT', interval: 86_400, bars: daily }]),
     ).toEqual([...Array<null>(6).fill(null), ...Array<number>(6).fill(1002)])
@@ -577,7 +584,8 @@ describe('request.security', async () => {
     ])
   })
 
-  const hours = (opens: number[]) => opens.map((time, k) => bar(time, 1000 + k))
+  const closing = (one: PineBar, length: number): PineSeriesBar => [...one, one[0] + length]
+  const hours = (opens: number[], length = 60 * MINUTE) => opens.map((time, k) => closing(bar(time, 1000 + k), length))
 
   it('其他品种高周期：给到未来的数据也只用收了盘的', () => {
     const series = [
@@ -592,7 +600,7 @@ describe('request.security', async () => {
   it('其他品种的日线不在 UTC 零点开：当天盘中看不到当天的日线', () => {
     const day = 24 * 60 * MINUTE
     const open = T0 - 8 * 60 * MINUTE
-    const series = [{ symbol: '600000', interval: 86_400, bars: hours([open, open + day, open + 2 * day]) }]
+    const series = [{ symbol: '600000', interval: 86_400, bars: hours([open, open + day, open + 2 * day], day) }]
     // 图上两天的小时柱：第一天 01:00–06:00、第二天 01:00–06:00 UTC（A 股交易时段）。
     const session = [0, 1].flatMap((d) =>
       Array.from({ length: 6 }, (_, h) => bar(T0 + d * day + (h + 1) * 60 * MINUTE, 10)),
@@ -607,6 +615,23 @@ describe('request.security', async () => {
     })
     if (!result.ok) throw new Error(JSON.stringify(result))
     expect(result.plots[0]!.values).toEqual([...Array<null>(6).fill(null), ...Array<number>(6).fill(1000)])
+  })
+
+  it('同一调用点在循环里换着品种读，各算各的', () => {
+    const opens = Array.from({ length: 12 }, (_, k) => T0 + k * 60 * MINUTE)
+    const series = ['ETHUSDT', 'SOLUSDT'].map((symbol, i) => ({
+      symbol,
+      interval: 3600,
+      bars: opens.map((time, k) => closing(bar(time, (i === 0 ? 100 : 10) + k), 60 * MINUTE)),
+    }))
+    const source = `//@version=6
+indicator("pair")
+float total = 0.0
+for i = 0 to 1
+    sym = i == 0 ? "ETHUSDT" : "SOLUSDT"
+    total += request.security(sym, "60", close)
+plot(total)`
+    expect(values(source, chart, series).values.slice(3, 9)).toEqual([110, 110, 110, 110, 112, 112])
   })
 
   it('取不到的品种报错；脚本写了 ignore_invalid_symbol 的跳过', () => {

@@ -2,7 +2,7 @@
 import type { Bar } from '@katanaview/chart'
 import { parseSymbolRef, refOfDisplayCode } from '@katanaview/market/catalog'
 import { canonicalFrame, frameId } from '@katanaview/market/frames'
-import type { PineBar, PineSeries } from '@katanaview/pine-wasm'
+import type { PineSeries, PineSeriesBar } from '@katanaview/pine-wasm'
 import type { PineRunResult } from './client'
 
 // `request.security` 读其他品种（#2151）：引擎跑一遍交回脚本要的（品种, 周期），这里取来再跑。
@@ -18,7 +18,11 @@ export type PineMarket = {
   /** 图上的品种与面板：不同的是不同的指标定义。 */
   key: string
   /** 脚本里写的品种、一根的秒数、图上这段的起点与收到哪一刻、图上的根数；取不到是 null。 */
-  load(symbol: string, seconds: number, chart: { from: number; until: number; bars: number }): Promise<PineBar[] | null>
+  load(
+    symbol: string,
+    seconds: number,
+    chart: { from: number; until: number; bars: number },
+  ): Promise<PineSeriesBar[] | null>
 }
 
 /** 按品种 id 找它现在能取数的数据源。 */
@@ -40,16 +44,29 @@ export function pineSymbolRef(name: string, chart: string): string | null {
   return refOfDisplayCode(name, chart.slice(chart.lastIndexOf('.') + 1))
 }
 
-/** 引擎的秒数换成数据源的周期 id。引擎把一个月记作 30 天。凑不出周期是 null。 */
+/** 引擎把一个月记作 30 天。 */
+const MONTH_SECONDS = 30 * 86_400
+
+/** 引擎的秒数换成数据源的周期 id。凑不出周期是 null。 */
 export function pineInterval(seconds: number): string | null {
-  const month = 30 * 86_400
-  const frame = seconds % month === 0 ? canonicalFrame('MN', seconds / month) : canonicalFrame('S', seconds)
+  const frame =
+    seconds % MONTH_SECONDS === 0 ? canonicalFrame('MN', seconds / MONTH_SECONDS) : canonicalFrame('S', seconds)
   return frame ? frameId(frame) : null
 }
 
+/**
+ * 开盘时间为 time 的一根什么时候收盘。月线按月历：开盘时间可能是交易所当地零点（UTC 的前一天下午）或当月第一个交易日，
+ * 先加一天定出是哪个月，收盘记作之后那个月的 UTC 月初；东八区的月线因此晚 8 小时可见，不会提前。
+ */
+export function barCloseTime(time: number, seconds: number): number {
+  if (seconds % MONTH_SECONDS !== 0) return time + seconds * 1000
+  const opened = new Date(time + 86_400_000)
+  return Date.UTC(opened.getUTCFullYear(), opened.getUTCMonth() + seconds / MONTH_SECONDS, 1)
+}
+
 export function pineMarket(key: string, chart: string, sourceOf: (ref: string) => PineSource | null): PineMarket {
-  // 每串只留最近一次：图上没有新柱时重算不再取一遍。
-  const cache = new Map<string, { stamp: string; bars: PineBar[] }>()
+  // 每串只留最近一次。请求周期还没到下一根收盘时重算不再取；到了还没取到（停盘、数据源慢）每分钟至多再取一次。
+  const cache = new Map<string, { stamp: string; minute: number; nextClose: number; bars: PineSeriesBar[] }>()
   return {
     key,
     async load(symbol, seconds, { from, until, bars }) {
@@ -61,8 +78,9 @@ export function pineMarket(key: string, chart: string, sourceOf: (ref: string) =
       const cutoff = Math.min(until, source.now())
       const id = `${ref}|${interval}`
       const stamp = `${source.id}|${from}|${until}`
+      const minute = Math.floor(cutoff / 60_000)
       const known = cache.get(id)
-      if (known?.stamp === stamp) return known.bars
+      if (known?.stamp === stamp && (known.minute === minute || cutoff < known.nextClose)) return known.bars
       // 图上这段之外，再往前要跟图上一样多根给均线之类起步。
       const limit = Math.min(MAX_SERIES_BARS, Math.ceil(Math.max(0, cutoff - from) / step) + bars)
       let got: Bar[]
@@ -72,10 +90,13 @@ export function pineMarket(key: string, chart: string, sourceOf: (ref: string) =
         return null
       }
       if (got.length === 0) return null
-      const closed = got
-        .filter((bar) => bar.time + step <= cutoff)
-        .map((bar): PineBar => [bar.time, bar.open, bar.high, bar.low, bar.close, bar.volume])
-      cache.set(id, { stamp, bars: closed })
+      const closed = got.flatMap((bar): PineSeriesBar[] => {
+        const close = barCloseTime(bar.time, seconds)
+        return close <= cutoff ? [[bar.time, bar.open, bar.high, bar.low, bar.close, bar.volume, close]] : []
+      })
+      const last = closed.at(-1)
+      const nextClose = last ? barCloseTime(last[6], seconds) : cutoff
+      cache.set(id, { stamp, minute, nextClose, bars: closed })
       return closed
     },
   }

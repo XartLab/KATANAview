@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar } from '@katanaview/chart'
 import { describe, expect, it, vi } from 'vite-plus/test'
-import { pineInterval, pineMarket, pineSymbolRef, type PineSource } from './security'
+import { barCloseTime, pineInterval, pineMarket, pineSymbolRef, type PineSource } from './security'
 
 const HOUR = 3_600_000
 const T0 = Date.UTC(2026, 0, 5)
@@ -22,6 +22,15 @@ describe('request.security 的取数', () => {
     expect([60, 3600, 14_400, 86_400, 604_800, 2_592_000].map(pineInterval)).toEqual(['M1', 'H1', 'H4', 'D', 'W', 'MN'])
   })
 
+  it('月线按月历收盘，开在当地零点的也不提前', () => {
+    expect(barCloseTime(Date.UTC(2026, 2, 1), 2_592_000)).toBe(Date.UTC(2026, 3, 1))
+    expect(barCloseTime(Date.UTC(2026, 1, 1), 2_592_000)).toBe(Date.UTC(2026, 2, 1))
+    // 上海时间 3 月 1 日零点。
+    expect(barCloseTime(Date.UTC(2026, 1, 28, 16), 2_592_000)).toBe(Date.UTC(2026, 3, 1))
+    expect(barCloseTime(Date.UTC(2026, 0, 1), 3 * 2_592_000)).toBe(Date.UTC(2026, 3, 1))
+    expect(barCloseTime(T0, 3600)).toBe(T0 + HOUR)
+  })
+
   const source = (getBars: PineSource['getBars'], clock: number): PineSource => ({
     id: 'sim',
     now: () => clock,
@@ -39,6 +48,18 @@ describe('request.security 的取数', () => {
     // 图上没有新柱不再取。
     await market.load('ETHUSDT', 3600, { from: T0, until: T0 + 5 * HOUR, bars: 5 })
     expect(getBars).toHaveBeenCalledTimes(1)
+  })
+
+  it('请求的周期收了新的一根就再取，图上没有新柱也一样', async () => {
+    let now = T0 + 2.5 * 60_000
+    const minutes = (count: number): Bar[] => hourly(count).map((bar, i) => ({ ...bar, time: T0 + i * 60_000 }))
+    const getBars = vi.fn(async () => minutes(Math.floor((now - T0) / 60_000) + 1))
+    const market = pineMarket('k', 'BTCUSDT.BINANCE', () => ({ id: 'sim', now: () => now, getBars }))
+    const range = { from: T0, until: T0 + HOUR, bars: 1 }
+    expect((await market.load('ETHUSDT', 60, range))?.length).toBe(2)
+    now = T0 + 4.5 * 60_000
+    expect((await market.load('ETHUSDT', 60, range))?.length).toBe(4)
+    expect(getBars).toHaveBeenCalledTimes(2)
   })
 
   it('图上最后一根之后收盘的不给（回测、回放用历史段时不看后面的）', async () => {
