@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vite-plus/test'
 import {
@@ -21,6 +20,7 @@ import {
   slowIncluded,
   toPosix,
 } from './quick-related.mjs'
+import { worktreeFiles } from './worktree-files.mjs'
 
 const tests = (dir: string, n: number) => Array.from({ length: n }, (_, i) => `${dir}/t${i}.test.ts`)
 
@@ -272,15 +272,13 @@ describe('test:quick 扫仓库的测试（#3541）', () => {
     expect(listed.filter((file) => !existsSync(file))).toEqual([])
   })
 
-  it('读目录或 git ls-files、又不建临时目录的测试都登记了', () => {
-    const tracked = execFileSync('git', ['ls-files', '-z', '--', 'src', 'scripts', 'packages'], {
-      encoding: 'utf8',
-      maxBuffer: 64 * 1024 * 1024,
-    }).split('\0')
-    const scanners = tracked.filter((file) => {
-      if (!/\.test\.tsx?$/.test(file) || !existsSync(file)) return false
+  it('读目录或列仓库文件、又不建临时目录的测试都登记了', () => {
+    const scanners = worktreeFiles(['src', 'scripts', 'packages']).filter((file) => {
+      if (!/\.test\.tsx?$/.test(file)) return false
       const source = readFileSync(file, 'utf8')
-      return /\b(?:readdirSync|globSync)\(|'ls-files'/.test(source) && !/mkdtemp|tmpdir|tempDir/.test(source)
+      return (
+        /\b(?:readdirSync|globSync|worktreeFiles)\(|'ls-files'/.test(source) && !/mkdtemp|tmpdir|tempDir/.test(source)
+      )
     })
     expect(scanners.filter((file) => !listed.includes(file))).toEqual([])
   })
@@ -288,5 +286,12 @@ describe('test:quick 扫仓库的测试（#3541）', () => {
   it('有改动就跑，不占预算', () => {
     const plan = planRun({ related: {}, testFiles: [], budget: 1, always: listed })
     expect(plan.files).toEqual([...listed].sort(byName))
+  })
+
+  it('清单里的测试不挤掉相关测试的预算', () => {
+    const related = { 'src/a.ts': ['src/a.test.ts', 'scripts/scan.test.ts'] }
+    const plan = planRun({ related, testFiles: [], budget: 1, always: ['scripts/scan.test.ts'] })
+    expect(plan.files).toEqual(['scripts/scan.test.ts', 'src/a.test.ts'])
+    expect(plan.partial).toBe(false)
   })
 })

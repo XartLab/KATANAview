@@ -135,7 +135,10 @@ export const parseRemotes = (text) =>
 // always：不论改了什么都跑的测试（扫仓库的那些），不占预算。
 export const planRun = ({ related, testFiles, budget, slow = new Set(), always = [] }) => {
   const { perFile, dropped } = dropSlow(related, slow)
-  const pick = pickQuickTests(perFile, budget)
+  // 清单里的反正要跑，先从相关测试里拿掉，免得占掉预算、让别的相关测试落选。
+  const listed = new Set(always)
+  const budgeted = Object.entries(perFile).map(([file, tests]) => [file, tests.filter((test) => !listed.has(test))])
+  const pick = pickQuickTests(Object.fromEntries(budgeted), budget)
   const files = [...new Set([...pick.files, ...testFiles, ...always])].sort(byName)
   return {
     ...pick,
