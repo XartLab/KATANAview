@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useContext } from 'react'
 import { useLingui } from '@lingui/react/macro'
-import { AnimatePresence, motion, useReducedMotion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { snappy } from '@katana-ui/react/motion'
 import { TodayTasksContext, openTodayTask } from '../kit/today-view'
 import type { PanelContext } from '../kit/types'
@@ -12,7 +12,6 @@ export function TodayTasks({ ctx }: { ctx: PanelContext }) {
   const tasks = useContext(TodayTasksContext)
   const host = usePanelHost()
   const { t } = useLingui()
-  const reduced = useReducedMotion()
   if (!tasks) return null
   const { items, ready, handover } = tasks
   return (
@@ -26,11 +25,11 @@ export function TodayTasks({ ctx }: { ctx: PanelContext }) {
         {items.map((row) => (
           <motion.button
             key={row.id}
-            initial={reduced ? false : { opacity: 0 }}
+            initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={reduced ? undefined : { opacity: 0 }}
+            exit={{ opacity: 0 }}
             transition={snappy}
-            layout={reduced ? false : 'position'}
+            layout="position"
             className="kc-today-line"
             data-recovered={row.recovered}
             onClick={() => openTodayTask(row, ctx, tasks.openPending, host)}

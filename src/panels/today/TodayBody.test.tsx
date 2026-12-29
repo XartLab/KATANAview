@@ -91,6 +91,7 @@ function render(focus: string, connected: boolean, trades: Trade[] = []) {
               positions: [],
               leaves: [],
               news,
+              specs: new Map(),
               feed: { status: 'ready', rows: news },
               issue: null,
             }}

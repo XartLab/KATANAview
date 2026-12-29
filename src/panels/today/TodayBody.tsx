@@ -2,9 +2,9 @@
 import { useContext, useId, useState, useSyncExternalStore } from 'react'
 import { useLingui } from '@lingui/react/macro'
 import { useStatusFlash } from '@katana-ui/react'
-import { dec, ZERO } from '@katanaview/ledger'
+import { ZERO, type Dec } from '@katanaview/ledger'
 import { engineFresh } from '@katanaview/market/wire/engine'
-import { motion, useReducedMotion } from 'motion/react'
+import { motion } from 'motion/react'
 import { snappy } from '@katana-ui/react/motion'
 import { engine, describeEngine } from '../../connections/service/engine'
 import { formatTime, formatHourMinute } from '../../time/format'
@@ -16,32 +16,15 @@ import { atTime, todayAmount as amount } from '../ledger-tables/today-model'
 
 export function TodayBody({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
-  const {
-    series,
-    yesterday,
-    labels,
-    selected,
-    dim,
-    host,
-    issue,
-    fills,
-    stories,
-    start,
-    now,
-    data,
-    held,
-    window,
-    story,
-    style,
-    ambiguous,
-  } = useToday(ctx)
+  const { series, yesterday, labels, selected, dim, host, issue, stories, start, now, story, style } = useToday(ctx)
   const [currency, choose] = useState('')
   const [hover, setHover] = useState<number | null>(null)
   const state = useSyncExternalStore(engine.subscribe, engine.get, engine.get)
   const tasks = useContext(TodayTasksContext)
-  const animate = !useReducedMotion()
   const runs = tasks?.handover.groups.find((g) => g.id === 'runs')
   const active = series.find((s) => s.id === currency) ?? series[0]
+  const fills = active?.fills ?? []
+  const held = active?.held ?? []
   const open = () => host.showPanel('journal')
   const closeById = new Map(active?.net ? active.points.map((p) => [p.id, p]) : [])
   const connect = () => ctx.openDialog({ type: 'connections' })
@@ -99,42 +82,30 @@ export function TodayBody({ ctx }: { ctx: PanelContext }) {
     setHover(Math.abs(x(nearest) - x(at)) <= 6 ? nearest : at)
   }
   const missing =
-    issue ?? (!fills.length ? t`今天还没有成交` : !active ? t`尚无平仓，净盈亏待结算` : t`缺开仓成本或费用币种不一致`)
+    issue ??
+    (!fills.length
+      ? t`今天还没有成交`
+      : !active?.closes.size
+        ? t`尚无平仓，净盈亏待结算`
+        : t`缺开仓成本或费用币种不一致`)
   const prior = yesterday.find((g) => g.id === active?.id)
-  const roll = (n: number, text = amount(n)) => <RollingText animate={animate} text={text} value={n} />
+  const roll = (n: number, text = amount(n)) => <RollingText animate text={text} value={n} />
   const winRate = points.length ? (100 * wins) / points.length : 0
-  const sum = (rows: readonly { amount: string; currency: string }[], signed = true) => {
-    const currencies = new Map<string, typeof ZERO>()
-    for (const r of rows) currencies.set(r.currency, (currencies.get(r.currency) ?? ZERO).plus(dec(r.amount)))
-    return [...currencies].map(([unit, n]) => (
-      <span key={unit} className="kc-today-pnl" data-sign={signed ? n.comparedTo(0) : 0}>
-        {' '}
-        {roll(n.toNumber(), amount(n.toNumber(), signed))} {unit}
+  const money = (n: Dec | null | undefined, signed = true) =>
+    n && active ? (
+      <span className="kc-today-pnl" data-sign={signed ? n.comparedTo(0) : 0}>
+        {sourceName(active.source)} · {roll(n.toNumber(), amount(n.toNumber(), signed))} {active.currency}
       </span>
-    ))
-  }
-  const unrealized = ambiguous
+    ) : (
+      t`无记录`
+    )
+  const unrealized = active?.ambiguous
     ? t`无法拆仓`
     : held.some((l) => l.openPnl === null || l.stoppedAt !== null)
       ? t`缺现价或成本`
       : held.length
-        ? sum(held.map((l) => ({ amount: l.openPnl!, currency: l.currency })))
+        ? money(held.reduce((total, l) => total.plus(l.openPnl!), ZERO))
         : t`空仓`
-  const fees = sum(
-    fills.flatMap((f) => f.fees ?? []),
-    false,
-  )
-  const funding =
-    selected && dim === 'strategy'
-      ? t`未按策略记账`
-      : sum(
-          data.funding.filter(
-            (f) =>
-              window.includes(f.time) &&
-              (!selected ||
-                (dim === 'instrument' ? f.instrument === selected : f.instrument?.endsWith(`.${selected}`))),
-          ),
-        )
   const deals = fills.filter((f) => f.time === time)
   const message = stories.find((r) => r.time === time)
   return (
@@ -152,7 +123,7 @@ export function TodayBody({ ctx }: { ctx: PanelContext }) {
               <button key={s.id} aria-pressed={s === active} onClick={() => (s === active ? open() : choose(s.id))}>
                 {sourceName(s.source)} · {s.estimated ? t`估算已平净盈亏` : t`已平净盈亏`}{' '}
                 <strong data-sign={Math.sign(v ?? 0)} className="kc-today-value kc-today-pnl">
-                  {v === undefined ? missing : roll(v)}
+                  {v === undefined ? (s.closes.size ? t`缺开仓成本或费用币种不一致` : t`未平仓`) : roll(v)}
                 </strong>{' '}
                 {s.currency}
               </button>
@@ -165,16 +136,17 @@ export function TodayBody({ ctx }: { ctx: PanelContext }) {
               {t`未平`} {unrealized}
             </button>
             <button onClick={open}>
-              {t`手续费`} {fees.length ? fees : t`无记录`}
+              {t`手续费`} {money(active?.fees, false)}
             </button>
             <button onClick={() => host.showPanel('accounts')}>
-              {t`资金费`} {funding.length ? funding : t`无记录`}
+              {t`资金费`} {selected && dim === 'strategy' ? t`未按策略记账` : money(active?.funding)}
             </button>
             <button onClick={open}>
               {t`成交`} {roll(fills.length, fills.length.toLocaleString())} {t`笔`}
             </button>
             <button onClick={open}>
-              {t`胜率`} {points.length ? <>{roll(winRate, winRate.toFixed(1))} %</> : active ? t`缺净额` : t`未平仓`}
+              {t`胜率`}{' '}
+              {points.length ? <>{roll(winRate, winRate.toFixed(1))} %</> : active?.closes.size ? t`缺净额` : t`未平仓`}
             </button>
             <button onClick={open}>
               {t`最大回撤`}{' '}
@@ -182,7 +154,7 @@ export function TodayBody({ ctx }: { ctx: PanelContext }) {
                 <>
                   {roll(-drawdown)} {active.currency}
                 </>
-              ) : active ? (
+              ) : active?.closes.size ? (
                 t`缺净额`
               ) : (
                 t`未平仓`
@@ -260,9 +232,9 @@ export function TodayBody({ ctx }: { ctx: PanelContext }) {
               <path d={baseline} stroke="var(--ink-300)" strokeWidth="2" vectorEffect="non-scaling-stroke" />
               <motion.path
                 key={flash.key}
-                initial={animate && flash.flash ? { strokeWidth: 5 } : false}
+                initial={flash.flash ? { strokeWidth: 5 } : false}
                 animate={{ strokeWidth: selected ? 3 : 2 }}
-                transition={animate ? snappy : { duration: 0 }}
+                transition={snappy}
                 d={plot}
                 fill="none"
                 stroke={`url(#${gradient})`}
@@ -292,9 +264,9 @@ export function TodayBody({ ctx }: { ctx: PanelContext }) {
           {focus && (
             <motion.path
               key={focus.key}
-              initial={animate ? { strokeWidth: 5 } : false}
+              initial={{ strokeWidth: 5 }}
               animate={{ strokeWidth: 2 }}
-              transition={animate ? snappy : { duration: 0 }}
+              transition={snappy}
               data-story={focus.key}
               d={`M${x(focus.time)} 0V100`}
               stroke="var(--signal-orange)"

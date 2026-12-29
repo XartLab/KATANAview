@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useContext, useMemo, useState } from 'react'
 import { bookRisk, type RiskOf } from './position-book'
 import { useSelector } from '@tanstack/react-store'
 import { t } from '@lingui/core/macro'
@@ -17,13 +17,14 @@ import { useRiskViews } from './use-risk-views'
 import { readToday, todayView, todayWindow, type Dimension } from './today-model'
 import './today.css'
 import type { TodayData, TodayWindow } from './today-model'
-import type { BookLeaf, PositionRow } from '@katanaview/ledger'
+import type { BookInput, BookLeaf, PositionRow } from '@katanaview/ledger'
 import type { RiskViews } from './use-risk-views'
 
 export const sourceName = (source: AccountSource) => translateText(SOURCE_NAMES[source])
 type Feed =
-  | { status: 'ready'; rows: readonly NewsRow[] }
-  | { status: 'no-provider' | 'loading' }
+  | { status: 'ready'; rows: readonly NewsRow[]; incomplete?: string }
+  | { status: 'no-provider' }
+  | { status: 'loading' }
   | { status: 'error'; reason: string }
 type Readings = {
   data: TodayData
@@ -34,13 +35,14 @@ type Readings = {
   story: string | null
   selectStory: (key: string | null) => void
   positions: readonly PositionRow[]
+  specs: BookInput['specs']
   leaves: readonly BookLeaf[]
   news: readonly NewsRow[]
   feed: Feed
   issue: string | null
 }
 const noNews: readonly NewsRow[] = []
-function useReadings(feed: Feed) {
+export function useTodayReadings(feed: Feed) {
   const data = useLedgerRead(readToday)
   const status = useLedgerState()
   const book = usePositionBookInput()
@@ -63,9 +65,9 @@ function useReadings(feed: Feed) {
     now,
     views,
     positions: book.positions,
+    specs: book.specs,
     leaves,
     news,
-    feed,
     issue,
     riskOf,
     story,
@@ -73,10 +75,6 @@ function useReadings(feed: Feed) {
   }
 }
 export const TodayContext = createContext<Readings | null>(null)
-export function TodayReadings({ children, feed }: { children: ReactNode; feed: Feed }) {
-  const readings = useReadings(feed)
-  return <TodayContext value={readings}>{children}</TodayContext>
-}
 export function todayStyle(ctx: PanelContext) {
   const { rowHeight, fontSize } = tableAppearance(ctx.settings ?? {})
   return { '--today-size': `${fontSize}px`, '--today-row': `${rowHeight}px` } as React.CSSProperties
@@ -102,10 +100,10 @@ export function useToday(ctx: PanelContext) {
   const dim: Dimension = dimension === 'instrument' || dimension === 'venue' ? dimension : 'strategy'
   const selected = parts.join('|')
   if (!readings) throw new Error('Missing TodayReadings')
-  const { data, window, positions, leaves, news } = readings
+  const { data, window, positions, leaves, specs, news } = readings
   const view = useMemo(
-    () => todayView(data, window, positions, leaves, news, dim, selected),
-    [data, window, positions, leaves, news, dim, selected],
+    () => todayView(data, window, positions, leaves, specs, news, dim, selected),
+    [data, window, positions, leaves, specs, news, dim, selected],
   )
   return { ...readings, ...view, host, style: todayStyle(ctx) }
 }

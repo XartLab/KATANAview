@@ -369,8 +369,8 @@ function PositionTable({
           ]
         : []),
       ...lotEntries(one),
-      entry('close', many ? t`${plural(legs.length, { other: '平仓 # 个仓位' })}` : t`平仓`),
-      ...(many ? [] : [entry('reverse', t`反手`)]),
+      ...(today ? [] : [entry('close', many ? t`${plural(legs.length, { other: '平仓 # 个仓位' })}` : t`平仓`)]),
+      ...(today || many ? [] : [entry('reverse', t`反手`)]),
     ]
   }
   const rowMenu = (picked: BookRow[]): MenuEntry[] => {

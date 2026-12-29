@@ -8187,6 +8187,10 @@ msgstr "今天的值 ±30%"
 msgid "今天的消息"
 msgstr "今天的消息"
 
+#: src/shell/agents/TodayProvider.tsx
+msgid "今天的消息未读全"
+msgstr "今天的消息未读全"
+
 #: src/analysis/ashare-tools.ts
 msgid "今天的环境综合分与五档、情绪周期阶段与天数、四个子分，以及同档、同阶段的日子之后怎么走"
 msgstr "今天的环境综合分与五档、情绪周期阶段与天数、四个子分，以及同档、同阶段的日子之后怎么走"
@@ -23016,6 +23020,10 @@ msgstr "正在读取"
 #: src/analysis/near-limit-catalog.tsx
 msgid "正在读取，第一次要补齐今天的分钟线，约一分钟"
 msgstr "正在读取，第一次要补齐今天的分钟线，约一分钟"
+
+#: src/shell/agents/TodayProvider.tsx
+msgid "正在读取消息"
+msgstr "正在读取消息"
 
 #: src/analysis/adapters/LadderReplayView.tsx
 msgid "正在读取逐笔的封、开时刻"

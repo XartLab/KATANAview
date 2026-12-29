@@ -21,9 +21,7 @@ export function TodayNews({ ctx }: { ctx: PanelContext }) {
         ? t`还没有连接消息源`
         : feed.status === 'error'
           ? feed.reason
-          : selected
-            ? t`今天没有与所选范围相关的消息`
-            : t`今天还没有收到消息`
+          : (feed.incomplete ?? (selected ? t`今天没有与所选范围相关的消息` : t`今天还没有收到消息`))
   if (!stories.length)
     return (
       <div className="kc-today" style={style}>
@@ -52,6 +50,7 @@ export function TodayNews({ ctx }: { ctx: PanelContext }) {
   const current = items.find((item) => item.id === story)
   return (
     <div className="kc-news-panel kc-today-news" style={style}>
+      {feed.status === 'ready' && feed.incomplete && <span>{feed.incomplete}</span>}
       <EmphasisProvider value="compact">
         <NewsFeed
           items={items}

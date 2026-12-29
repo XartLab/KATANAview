@@ -2241,6 +2241,10 @@ msgstr "未归属"
 msgid "未知交易所"
 msgstr "未知交易所"
 
+#: src/panels/ledger-tables/today-model.ts
+msgid "未知币种"
+msgstr "未知币种"
+
 #: src/panels/ledger-tables/LotRemindersDialog.tsx
 msgid "未设"
 msgstr "未设"

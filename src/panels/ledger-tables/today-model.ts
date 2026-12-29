@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {
+  pnlCurrency,
+  type InstrumentSpec,
   periodRange,
   resultOf,
   ZERO,
@@ -89,22 +91,21 @@ export function scopeKey(dim: Dimension, instrument: string, strategy: string) {
   if (dim === 'strategy') return strategy
   return dim === 'instrument' ? instrument : (parseSymbolRef(instrument).venue?.id ?? t`未知交易所`)
 }
+const groupId = (source: Account['source'], estimated: boolean, currency: string) =>
+  JSON.stringify([source, estimated, currency])
+type Series = {
+  id: string
+  source: JournalRow['accountSource']
+  estimated: boolean
+  currency: string
+  net: Dec | null
+  points: { time: number; value: number; id: string; change: number }[]
+  closes: Set<string>
+}
 export function todaySeries(rows: readonly JournalRow[], keyOf: (row: JournalRow) => string) {
-  const groups = new Map<
-    string,
-    {
-      id: string
-      source: JournalRow['accountSource']
-      estimated: boolean
-      currency: string
-      net: Dec | null
-      points: { time: number; value: number; id: string; change: number }[]
-      closes: Set<string>
-      totals: Map<string, Dec | null>
-    }
-  >()
+  const groups = new Map<string, Series & { totals: Map<string, Dec | null> }>()
   for (const row of [...rows].sort((a, b) => a.closeTime - b.closeTime)) {
-    const id = JSON.stringify([row.accountSource, row.estimated, row.pnlCurrency])
+    const id = groupId(row.accountSource, row.estimated, row.pnlCurrency)
     let group = groups.get(id)
     if (!group) {
       group = {
@@ -148,11 +149,69 @@ export function priceReaction(ticks: readonly Pick<Trade, 'time' | 'price'>[], t
     after = ticks.find((r) => r.time > time)
   return before && after && Number(before.price) > 0 ? (Number(after.price) / Number(before.price) - 1) * 100 : null
 }
+function summaries(
+  data: TodayData,
+  series: readonly Series[],
+  specs: ReadonlyMap<string, InstrumentSpec>,
+  held: readonly BookLeaf[],
+  ambiguous: readonly BookLeaf[],
+  fills: readonly Trade[],
+  funding: readonly Cashflow[],
+) {
+  type Summary = Series & {
+    fills: Trade[]
+    held: BookLeaf[]
+    ambiguous: boolean
+    fees: Dec | null
+    funding: Dec | null
+  }
+  const groups = new Map<string, Summary>()
+  const add = (s: Series): Summary => {
+    const group: Summary = { ...s, fills: [], held: [], ambiguous: false, fees: null, funding: null }
+    groups.set(s.id, group)
+    return group
+  }
+  const closes = new Map<string, Summary>()
+  for (const s of series) {
+    const group = add(s)
+    for (const id of s.closes) closes.set(id, group)
+  }
+  const accounts = new Map(data.accounts.map((a) => [a.id, a]))
+  const get = (accountId: string, currency: string) => {
+    const account = accounts.get(accountId)
+    if (!account) return
+    const source = account.source
+    const estimated = account.replay?.fidelity === 'bar'
+    const id = groupId(source, estimated, currency)
+    return groups.get(id) ?? add({ id, source, estimated, currency, net: null, points: [], closes: new Set() })
+  }
+  for (const leaf of held) get(leaf.account.id, leaf.currency)?.held.push(leaf)
+  for (const leaf of ambiguous) {
+    const group = get(leaf.account.id, leaf.currency)
+    if (group) group.ambiguous = true
+  }
+  for (const fill of fills) {
+    const spec = specs.get(fill.instrument)
+    const group = closes.get(fill.id) ?? get(fill.accountId, spec ? pnlCurrency(spec) : t`未知币种`)
+    group?.fills.push(fill)
+    // 手续费可能用第三种币支付，不能沿用成交的盈亏币种。
+    for (const fee of fill.fees ?? []) {
+      const paid = get(fill.accountId, fee.currency)
+      if (paid) paid.fees = (paid.fees ?? ZERO).plus(fee.amount)
+    }
+  }
+  for (const flow of funding) {
+    const group = get(flow.accountId, flow.currency)
+    if (group) group.funding = (group.funding ?? ZERO).plus(flow.amount)
+  }
+  return [...groups.values()]
+}
 export function todayView(
   data: TodayData,
   window: TodayWindow,
   positions: readonly PositionRow[],
   leaves: readonly BookLeaf[],
+  specs: ReadonlyMap<string, InstrumentSpec>,
   news: readonly NewsRow[],
   dim: Dimension,
   selected: string,
@@ -176,7 +235,7 @@ export function todayView(
   const fills = data.trades.filter(
     (r) => window.includes(r.time) && (!selected || key(r.instrument, r.id) === selected),
   )
-  let ambiguous = false
+  const ambiguous: BookLeaf[] = []
   const held = leaves.filter((l) => {
     if (!l.held) return false
     if (!selected) return true
@@ -186,11 +245,17 @@ export function todayView(
     )?.lots
     const keys = new Set(lots?.map((lot) => key(l.instrument, lot.id)))
     if (keys.size !== 1 || keys.has('unknown')) {
-      ambiguous = true
+      ambiguous.push(l)
       return false
     }
     return keys.has(selected)
   })
+  const funding = data.funding.filter(
+    (f) =>
+      window.includes(f.time) &&
+      (!selected ||
+        (dim === 'instrument' ? f.instrument === selected : dim === 'venue' && f.instrument?.endsWith(`.${selected}`))),
+  )
   const symbols = new Set([...held, ...fills].map((r) => r.instrument))
   const relevant = (r: NewsRow) => r.symbols.some((s) => symbols.has(s))
   const yesterday = todaySeries(
@@ -204,11 +269,11 @@ export function todayView(
     .sort((a, b) => b.time - a.time)
   return {
     groups,
-    series,
+    series: summaries(data, series, specs, held, ambiguous, fills, funding),
     yesterday,
     labels,
     held,
-    ambiguous,
+    ambiguous: ambiguous.length > 0,
     fills,
     stories,
     symbols,

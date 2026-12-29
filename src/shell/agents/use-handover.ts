@@ -35,6 +35,15 @@ export function useHandover(controller: ConsoleController, connected: boolean, n
   const [events, setEvents] = useState<MonitorView['events']>([])
   const [budgetUp, setBudgetUp] = useState(false)
 
+  const [wasConnected, setWasConnected] = useState(connected)
+  if (connected !== wasConnected) {
+    setWasConnected(connected)
+    setInbox({ status: 'loading' })
+    setInstances({ status: 'loading' })
+    setEvents([])
+    setBudgetUp(false)
+  }
+
   useEffect(() => {
     if (!connected) return
     let stopped = false

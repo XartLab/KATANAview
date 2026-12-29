@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { signedBars } from '@katana-ui/react/blocks'
 import { snappy } from '@katana-ui/react/motion'
-import { motion, useReducedMotion } from 'motion/react'
+import { motion } from 'motion/react'
 import { useLingui } from '@lingui/react/macro'
 import type { PanelContext } from '../kit/types'
 import { sourceName, TodayEmpty, useToday } from '../ledger-tables/TodayContext'
@@ -11,7 +11,6 @@ import { RollingText } from '../../ui/RollingText'
 export function TodayAttribution({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
   const { groups, selected, labels, dim, host, issue, style } = useToday(ctx)
-  const reduced = useReducedMotion()
   const change = (dimension: string, key = '') =>
     ctx.dispatch({ type: 'set', key: 'todayFocus', value: `${dimension}|${key}` })
   const source = () => host.showPanel('journal')
@@ -64,7 +63,7 @@ export function TodayAttribution({ ctx }: { ctx: PanelContext }) {
                     type="button"
                     className="kc-today-bar"
                     data-sign={Math.sign(value)}
-                    layout={reduced ? false : 'position'}
+                    layout="position"
                     transition={snappy}
                     aria-pressed={selected === key}
                     onClick={() => change(dim, key === selected ? '' : key)}
@@ -74,7 +73,7 @@ export function TodayAttribution({ ctx }: { ctx: PanelContext }) {
                       <span style={{ width: `${width}%`, left: `${value < 0 ? 50 - width : 50}%` }} />
                     </span>
                     <span className="kc-today-pnl">
-                      <RollingText text={text} value={value} animate={!reduced} />
+                      <RollingText text={text} value={value} animate />
                     </span>
                   </motion.button>
                 )
