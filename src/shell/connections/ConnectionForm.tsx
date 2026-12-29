@@ -52,7 +52,9 @@ const OKX_GUIDE_URL = 'https://github.com/XartLab/KATANAview/blob/main/docs/user
 
 type FormError = { field: FailureField | null; text: string; raw?: string }
 
-export type FormMode = { kind: 'add'; provider: string; env?: ConnectionEnv } | { kind: 'edit'; connection: Connection }
+export type FormMode =
+  | { kind: 'add'; provider: string; env?: ConnectionEnv; matching?: 'sandbox' }
+  | { kind: 'edit'; connection: Connection }
 
 export function ConnectionForm({
   mode,
@@ -132,7 +134,10 @@ export function ConnectionForm({
   const [name, setName] = useState(editing && !editing.autoName ? editing.name : '')
   const [autoPick, setAutoPick] = useState<boolean | null>(editing?.autoConnect ?? null)
   const autoConnect = autoPick ?? defaultAutoConnect(provider, env)
-  const [secrets, setSecrets] = useState(EMPTY_DRAFT)
+  // 从空态的「本机模拟试跑」来的：成交方式已经选好。
+  const [secrets, setSecrets] = useState(
+    mode.kind === 'add' && mode.matching ? { ...EMPTY_DRAFT, matching: mode.matching } : EMPTY_DRAFT,
+  )
   // 粘贴框的结果：认不出，或填好了（带提现权限要提醒关掉；没有交易权限只能看、不能下单）。
   const [pasteResult, setPasteResult] = useState<'failed' | { canWithdraw: boolean; canTrade: boolean | null } | null>(
     null,

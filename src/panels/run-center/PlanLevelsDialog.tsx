@@ -9,7 +9,7 @@ import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { TextInput } from '../../ui/TextInput'
 import { instanceNotes, planLevelsOf } from './run-center-model'
 
-// 改计划持仓的止损、止盈价（k-atana instance.set_plan_levels，接口暂定 k-atana#4104）。
+// 改计划持仓的止损、止盈价（k-atana#4132，instance.set_plan_levels）。
 // 面板不算价、不判放宽：只把改过的项发给引擎，成没成、要不要确认都照回执说。
 
 /** 点开框时的现价。 */
@@ -124,9 +124,10 @@ export function PlanLevelsDialog({
     setConfirming(result.loosens ? { fields: result.loosens, message: result.message } : null)
     setFailure(result.loosens && !failed.severe ? null : failed)
   }
-  // 改价在途和严重结果：点框外、Esc、右上角都不关，结果不能看漏。
+  // 在途不能换掉待确认的价格，严重结果也不能靠编辑清除。
+  const frozen = busy || severe
   const close = () => {
-    if (!busy && !severe) onClose()
+    if (!frozen) onClose()
   }
   const nowStop = levels?.stop ?? t`无`
   const nowTakeProfit = levels?.takeProfit ?? t`无`
@@ -176,6 +177,7 @@ export function PlanLevelsDialog({
               <span>{label}</span>
               <TextInput
                 aria-label={label}
+                disabled={frozen}
                 inputMode="decimal"
                 autoComplete="off"
                 value={value}

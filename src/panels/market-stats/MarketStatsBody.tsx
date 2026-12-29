@@ -89,7 +89,12 @@ function MarketStats({ source, symbol, base, quote, precision, tick, price, dept
     const style = getComputedStyle(element)
     const css = (name: string) => style.getPropertyValue(name).trim()
     return {
-      palette: { up: css('--pnl-up'), down: css('--pnl-down'), guide: css('--ink-400'), background: css('--bg-100') },
+      palette: {
+        up: css('--pnl-up'),
+        down: css('--pnl-down'),
+        guide: css('--ink-400'),
+        background: css('--kc-surface'),
+      },
       ...bandGrouping(price, tick),
     }
   }

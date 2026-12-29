@@ -87,6 +87,7 @@
   & > span {
     overflow: hidden;
     text-overflow: ellipsis;
+    white-space: nowrap;
   }
 }
 
@@ -141,16 +142,6 @@
   }
 }
 
-/* 沿用 shell.css 的标签最小宽度和关闭键占位，悬停时 × 不会盖住标签中心。 */
-.kc-trade-desk .kc-pane-slot:is([data-panel-kind='orderBook'], [data-panel-kind='watchlist']) .kc-widget-tabs {
-  flex-shrink: 0;
-  max-width: 65%;
-}
-
-.kc-trade-desk .kc-pane-slot[data-panel-kind='chart'] .kc-widget-tabs {
-  max-width: 60%;
-}
-
 @media (width < 768px) {
   .kc-trade-scenes > button:not(:last-child),
   .kc-trade-scenes .kc-trade-account {
@@ -172,11 +163,6 @@
   }
 }
 
-.kc-dock-board .kc-trade-desk .kc-pane-slot .kc-widget-tabs {
-  flex-shrink: 0;
-  max-width: 72%;
-  overflow-x: auto;
-}
 .kc-dock-board .kc-widget-tab {
   flex-shrink: 0;
 }

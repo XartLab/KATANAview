@@ -16,6 +16,7 @@ import {
   ENGINE_INSTANCE_OPS,
   ENGINE_OPS,
   ENGINE_PROSE_MAX,
+  shownInstanceState,
   type EngineHost,
   type EngineView,
 } from './engine.ts'
@@ -36,7 +37,7 @@ const VIEW: EngineView = {
   url: 'ws://127.0.0.1:47710',
   snapshot: null,
   receivedAt: null,
-  budgets: {},
+  records: {},
 }
 
 function setup(role: Role, engine?: EngineHost) {
@@ -63,26 +64,28 @@ const noInstance: Pick<
   | 'instance'
   | 'claim'
   | 'setParams'
-  | 'setBudget'
-  | 'confirmBudget'
   | 'tradeLocked'
   | 'catalog'
   | 'create'
   | 'release'
+  | 'resolve'
   | 'preview'
   | 'setPlanLevels'
+  | 'volumes'
   | 'setLimits'
   | 'confirmLimits'
   | 'cancelLimits'
+  | 'setDrawdownGate'
 > = {
   preview: async () => ({ ok: false as const, message: 'no preview' }),
   setPlanLevels: async () => ({ ok: true }),
+  volumes: async () => ({ ok: false as const, message: 'no volumes' }),
   setLimits: async () => ({ ok: true }),
   confirmLimits: async () => ({ ok: true }),
   cancelLimits: async () => ({ ok: true }),
-  setBudget: async () => ({ ok: true, effect: 'applied' }),
   release: async () => ({ ok: true }),
-  confirmBudget: async () => ({ ok: true, effect: 'applied' }),
+  resolve: async () => ({ ok: true }),
+  setDrawdownGate: async () => ({ ok: true }),
   catalog: async () => ({ ok: false as const, message: 'no catalog' }),
   create: async () => ({ ok: false as const, message: 'no create' }),
   tradeLocked: async () => {},
@@ -194,6 +197,112 @@ describe('桥的帧', () => {
     expect(
       engineSnapshotSchema.parse({ ...frame, strategies: [{ ...idle, side: 'sideways' }] }).strategies[0],
     ).toMatchObject({ side: 'unknown' })
+    // 旧引擎不带行情字段：解析出来也没有这三项。
+    expect(parsed.strategies[0]).not.toHaveProperty('canOpen')
+    const fed = engineSnapshotSchema.parse({
+      ...frame,
+      strategies: [
+        {
+          ...idle,
+          data_feeds: [{ waiting_for: 'funding:BTC', every_secs: 28_800, last_received_ms: null, ok: false }],
+          can_open: false,
+          blocked_reason: null,
+        },
+      ],
+    })
+    expect(fed.strategies[0]).toMatchObject({
+      dataFeeds: [{ waitingFor: 'funding:BTC', everySecs: 28_800, lastReceivedMs: null, ok: false }],
+      canOpen: false,
+      blockedReason: null,
+    })
+  })
+
+  it('例外单行带实例号和账户；没带或读不懂的当 null，不丢整帧', () => {
+    const row = {
+      id: 'ex-1',
+      kind: 'fill_throttle',
+      market: 'OKX',
+      why: '超频成交',
+      since: 1,
+      action: 'confirm',
+      todo: '确认超频成交已经停了',
+      releases: '放开这个市场的加仓单',
+      missing: null,
+      releasable: true,
+      token: 'k1',
+    }
+    const parse = (patch: object) =>
+      engineSnapshotSchema.parse({
+        v: 2,
+        type: 'snapshot',
+        engine: {
+          node: 'katana-engine',
+          exec: 'okx-demo',
+          venue: 'OKX',
+          state: 'running',
+          ts: START,
+          exceptions: [{ ...row, ...patch }],
+        },
+        account: { account_id: null, balances: [] },
+        strategies: [],
+        orders: [],
+        fills: [],
+        positions: [],
+        instances: [],
+      }).engine.exceptions![0]!
+    expect(parse({ strategy_id: 'trend-btc', account: 'OKX-001' })).toMatchObject({
+      strategy_id: 'trend-btc',
+      account: 'OKX-001',
+      releasable: true,
+    })
+    expect(parse({ strategy_id: null, account: null })).toMatchObject({ strategy_id: null, account: null })
+    expect(parse({})).toMatchObject({ strategy_id: null, account: null, releasable: true })
+    expect(parse({ strategy_id: 7 })).toMatchObject({ strategy_id: null, releasable: true })
+    // 队列读不出那一行 since 是 null：原样收下，不当成读不懂的行。
+    expect(parse({ kind: 'exception_queue_unreadable', since: null, action: 'none', releasable: false })).toMatchObject(
+      {
+        kind: 'exception_queue_unreadable',
+        since: null,
+        why: '超频成交',
+        todo: '确认超频成交已经停了',
+      },
+    )
+  })
+
+  it('AI 最近的回答照读；没有这个键、或形状不对就没有列表，帧照收', () => {
+    const answers = (ai_answers?: unknown) =>
+      engineSnapshotSchema.parse({
+        v: 2,
+        type: 'snapshot',
+        engine: { node: 'katana-engine', exec: 'sandbox', venue: 'OKX', state: 'running', ts: START },
+        account: { account_id: null, balances: [] },
+        strategies: [
+          {
+            strategy_id: 'TvSignal-btc',
+            plan_id: null,
+            instrument_id: 'BTC-USDT-SWAP.OKX',
+            side: 'flat',
+            state: 'RUNNING',
+            done: false,
+            entry_price: null,
+            stop_price: null,
+            extreme: null,
+            errors: [],
+            ...(ai_answers === undefined ? {} : { ai_answers }),
+          },
+        ],
+        orders: [],
+        fills: [],
+        positions: [],
+        instances: [],
+      }).strategies[0]?.aiAnswers
+    const row = { time: 2000, bar_ts: 1000, action: null, ordered: null, why: '没拿到' }
+    expect(answers([row, { ...row, action: 'buy', ordered: true, why: null }])).toEqual([
+      { time: 2000, barTs: 1000, action: null, ordered: null, why: '没拿到' },
+      { time: 2000, barTs: 1000, action: 'buy', ordered: true, why: null },
+    ])
+    expect(answers()).toBeUndefined()
+    expect(answers([{ ...row, action: 'short' }])).toBeUndefined()
   })
 
   it('常驻节点停着时带停止原因；老引擎不带这个字段时当作没停', () => {
@@ -229,6 +338,11 @@ describe('桥的帧', () => {
     expect(
       engineSnapshotSchema.parse({ ...frame, engine: { ...frame.engine, drawdown_gate: live } }).engine.drawdownGate,
     ).toMatchObject({ status: 'stopped', drawdownPct: '12.00', peakEquity: '1000', equity: '880', at: START })
+    // k-atana#4097：enabled / since 只有新引擎带；不带就没有这两个键
+    const parse = (value: Record<string, unknown>) =>
+      engineSnapshotSchema.parse({ ...frame, engine: { ...frame.engine, drawdown_gate: value } }).engine.drawdownGate
+    expect(parse(live)).not.toHaveProperty('enabled')
+    expect(parse({ ...live, enabled: false, since: START })).toMatchObject({ enabled: false, since: START })
   })
 
   it('策略库（k-atana #197）：收整个库，运行中的策略带编号和版本；老引擎不带这两样也收', () => {
@@ -362,11 +476,11 @@ describe('桥的帧', () => {
 
   it('连着、而且最近收到过一帧才算活着', () => {
     const at = 1_000_000
-    expect(engineFresh({ ...VIEW, link: 'connected', receivedAt: at, budgets: {} }, at + ENGINE_STALE_MS)).toBe(true)
-    expect(engineFresh({ ...VIEW, link: 'connected', receivedAt: at, budgets: {} }, at + ENGINE_STALE_MS + 1)).toBe(
+    expect(engineFresh({ ...VIEW, link: 'connected', receivedAt: at, records: {} }, at + ENGINE_STALE_MS)).toBe(true)
+    expect(engineFresh({ ...VIEW, link: 'connected', receivedAt: at, records: {} }, at + ENGINE_STALE_MS + 1)).toBe(
       false,
     )
-    expect(engineFresh({ ...VIEW, link: 'connecting', receivedAt: at, budgets: {} }, at)).toBe(false)
+    expect(engineFresh({ ...VIEW, link: 'connecting', receivedAt: at, records: {} }, at)).toBe(false)
   })
 })
 
@@ -521,6 +635,28 @@ describe('桥 v2 的帧：实例与参数 schema', () => {
   })
 })
 
+describe('没挂保护止损的品种', () => {
+  it('原因原样带出；空数组留着，旧引擎缺这个键就不带', () => {
+    const [base] = INSTANCE_FRAME.instances
+    const noStop = (patch: object) =>
+      engineSnapshotSchema.parse({ ...INSTANCE_FRAME, instances: [{ ...base, ...patch }] }).instances[0]!.noStop
+    const reason = '币本位反向合约的盈亏口径不同, 不支持'
+    expect(noStop({ no_stop: [{ instrument_id: 'BTC-USD-SWAP.OKX', reason }] })).toEqual([
+      { instrumentId: 'BTC-USD-SWAP.OKX', reason, byDesign: false },
+    ])
+    for (const [given, byDesign] of [
+      [true, true],
+      [false, false],
+      ['yes', false],
+    ] as const)
+      expect(noStop({ no_stop: [{ instrument_id: 'X.OKX', reason, by_design: given }] })).toEqual([
+        { instrumentId: 'X.OKX', reason, byDesign },
+      ])
+    expect(noStop({ no_stop: [] })).toEqual([])
+    expect(noStop({})).toBeUndefined()
+  })
+})
+
 describe('实例的 op', () => {
   it('八个 op 只给 ui；每个都是 request', () => {
     const ops = Object.keys({ ...ENGINE_INSTANCE_OPS, ...ENGINE_CLAIM_OPS }).concat(
@@ -545,12 +681,13 @@ describe('实例的 op', () => {
       setParams: async () => ({ ok: true }),
       preview: async () => ({ ok: false as const, message: 'no preview' }),
       setPlanLevels: async () => ({ ok: true }),
+      volumes: async () => ({ ok: false as const, message: 'no volumes' }),
       setLimits: async () => ({ ok: true }),
       confirmLimits: async () => ({ ok: true }),
       cancelLimits: async () => ({ ok: true }),
-      setBudget: async () => ({ ok: true, effect: 'applied' }),
       release: async () => ({ ok: true }),
-      confirmBudget: async () => ({ ok: true, effect: 'applied' }),
+      resolve: async () => ({ ok: true }),
+      setDrawdownGate: async () => ({ ok: true }),
       catalog: async () => ({ ok: false as const, message: 'no catalog' }),
       create: async () => ({ ok: false as const, message: 'no create' }),
       tradeLocked: async () => {},
@@ -600,51 +737,6 @@ describe('实例的 op', () => {
     })
     expect(frames.filter((frame) => frame.type === 'error').map((frame) => frame.type === 'error' && frame.id)).toEqual(
       ['b', 'c'],
-    )
-  })
-})
-
-describe('额度的 op（#1479）', () => {
-  const BUDGET = { drawdownStop: '100' }
-  const ops = ['engine.instance.setBudget', 'engine.instance.confirmBudget'] as const
-
-  it('只给 ui：agent 一律 forbidden', () => {
-    for (const op of ops) expect(ENGINE_OPS[op].roles).toEqual(['ui'])
-    const { frames, open } = setup('agent', { watch: () => () => {}, stop: async () => ({ ok: true }), ...noInstance })
-    open('a', 'engine.instance.setBudget', { id: 'i-1', budget: BUDGET })
-    open('b', 'engine.instance.confirmBudget', { id: 'i-1' })
-    expect(frames.map((frame) => frame.type === 'error' && frame.code)).toEqual(['forbidden', 'forbidden'])
-  })
-
-  it('ui：形状对的转给宿主；额度多键、负数、缺项、confirm 带多余参数都拒', async () => {
-    const calls: unknown[] = []
-    const { frames, open } = setup('ui', {
-      ...noInstance,
-      watch: () => () => {},
-      stop: async () => ({ ok: true }),
-      setBudget: async (id, budget) => {
-        calls.push(['set', id, budget])
-        return { ok: true, effect: 'applied' }
-      },
-      release: async () => ({ ok: true }),
-      confirmBudget: async (id) => {
-        calls.push(['confirm', id])
-        return { ok: true, effect: 'applied' }
-      },
-    })
-    open('a', 'engine.instance.setBudget', { id: 'i-1', budget: BUDGET })
-    open('b', 'engine.instance.setBudget', { id: 'i-1', budget: { ...BUDGET, extra: '1' } })
-    open('c', 'engine.instance.setBudget', { id: 'i-1', budget: { ...BUDGET, drawdownStop: '-1' } })
-    open('d', 'engine.instance.setBudget', { id: 'i-1', budget: { drawdownStop: '100', maxPosition: '1' } })
-    open('e', 'engine.instance.confirmBudget', { id: 'i-1' })
-    open('f', 'engine.instance.confirmBudget', { id: 'i-1', budget: BUDGET })
-    await flush()
-    expect(calls).toEqual([
-      ['set', 'i-1', BUDGET],
-      ['confirm', 'i-1'],
-    ])
-    expect(frames.filter((frame) => frame.type === 'error').map((frame) => frame.type === 'error' && frame.id)).toEqual(
-      ['b', 'c', 'd', 'f'],
     )
   })
 })
@@ -1106,4 +1198,14 @@ describe('实例上限与启动预估的帧', () => {
     for (const values of [{}, { maxNotional: '0' }, { max_daily_loss: '1' }])
       expect(params.safeParse({ ...base, values }).success).toBe(false)
   })
+})
+
+it('回撤线锁着写风控暂停，停了、出错的照实写', () => {
+  const drawdown = { stop: '100', currency: 'USDT', peakPnl: '0', pnl: '-120', tripped: true, reason: null }
+  const shown = (state: 'running' | 'paused' | 'stopped' | 'error', tripped = true) =>
+    shownInstanceState({ state, drawdown: { ...drawdown, tripped } })
+  expect([shown('running'), shown('paused')]).toEqual(['risk_paused', 'risk_paused'])
+  expect([shown('stopped'), shown('error')]).toEqual(['stopped', 'error'])
+  expect(shown('running', false)).toBe('running')
+  expect(shownInstanceState({ state: 'running' })).toBe('running')
 })

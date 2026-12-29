@@ -9,6 +9,7 @@ import {
   useLayoutEffect,
   useMemo,
   useRef,
+  useCallback,
   useState,
   type CSSProperties,
   type KeyboardEvent,
@@ -37,6 +38,7 @@ import { settingsOpeners } from '../../panels/kit/settings/settings-opener'
 import { sameConfig } from '../../panels/kit/settings/settings-model'
 import { TemplatesDialog } from '../../panels/kit/settings/TemplatesDialog'
 import { emptyBook } from '../../panels/kit/settings/templates'
+import { LinkMainContext } from '../../panels/kit/link-main'
 import { PanelToolbar } from '../../panels/kit/toolbar/PanelToolbar'
 import type { PanelContext, PanelInstance, ShellDialog } from '../../panels/kit/types'
 import { isBuilt, MENU_CATALOG, panelName, specFor } from '../../panels/registry'
@@ -58,6 +60,8 @@ import { createDragStore, dragOrigin, trackPaneDrag } from './pane-drag'
 import { togglePaneFullscreen, useFullscreen } from './pane-fullscreen'
 import { placeNewPanel } from '../templates/catalog-drop'
 import { PaneDropOverlay } from './PaneDropOverlay'
+import { usePackTools } from '../../analysis/pack-tools'
+import { linkMainOf } from '../link-main-panels'
 import { FloatingPane } from './FloatingPane'
 import { PaneFrame, widgetLabel, type PaneFrameActions } from './PaneFrame'
 import { PanelBoundary } from './PanelBoundary'
@@ -213,6 +217,7 @@ function ActivePanel({
     templates: book,
     openTemplates: () => setTemplatesOpen(true),
     openDialog: (dialog) => {
+      if (dialog.type === 'help') return void controller.openHelp(dialog.address)
       if (dialog.type === 'instruments') return openDialog({ ...dialog, widgetId: widget.id, symbol: widget.symbol })
       // 建提醒没带品种（运行中心这类自己没有品种的面板）：用工作区里在看的品种；一个都没有就先开品种搜索。
       if (dialog.type === 'alert' && !dialog.id && !dialog.symbol) {
@@ -328,7 +333,8 @@ export function WorkspaceCanvas({
   // 看不见的页签上记着的事（#2291）：格子把灯画在对应的页签上。
   const tabMarks = useSelector(controller.store, (state) => state.attention)
   const { layout } = workspace
-  const catalog = usePackCatalog(MENU_CATALOG)
+  const userPages = useSelector(controller.store, (state) => state.prefs.userPages)
+  const catalog = usePackCatalog(MENU_CATALOG, userPages)
 
   useEffect(() => {
     const element = mainRef.current
@@ -342,6 +348,30 @@ export function WorkspaceCanvas({
 
   const visiblePaneId = layout.maximizedPaneId ?? (narrow ? layout.focusedPaneId : null)
   const flip = usePaneFlip(mainRef, layout, workspace.id)
+  // 分析面板用「我的工具」时，看它的定义绑没绑品种（link-main-panels.ts 的 hasSymbolBlock）。
+  const myTools = useSelector(controller.store, (state) => state.prefs.myTools)
+  // 按收起的格子 id 串记：hiddenPanes 每次渲染都是新数组，直接放进依赖会让所有工具条跟着重画。
+  const hiddenKey = hiddenPanes.join(',')
+  // 移到浮窗的格子（FloatingPane 报上来）。
+  const [floating, setFloating] = useState<readonly string[]>([])
+  const floatingKey = floating.join(',')
+  const onDetached = useCallback(
+    (paneId: string, detached: boolean) =>
+      setFloating((prev) => [...prev.filter((id) => id !== paneId), ...(detached ? [paneId] : [])]),
+    [],
+  )
+  // 扩展登记的工具取到、卸载时，分析面板画不画品种框跟着变（hasSymbolBlock 读登记表），主面板要重算。
+  const packTools = usePackTools()
+  const linkMain = useMemo(
+    () =>
+      linkMainOf(
+        layout.panes,
+        { solo: visiblePaneId, hidden: hiddenKey.split(','), floating: floatingKey.split(',') },
+        myTools,
+      ),
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- packTools 不直接传进去：hasSymbolBlock 从登记表里读
+    [layout.panes, visiblePaneId, hiddenKey, floatingKey, myTools, packTools],
+  )
   // 切工作区（gamefeel §1「舞台：镜头」）：新工作区沿切换方向（页签排在右边就从右边进）滑进来，不是交叉淡化。
   // 旧工作区的格子已卸载，只做进场这一半。中途再切会从起点重新滑（不是从当前位置续）；旧工作区被关掉的那次不滑。
   const workspaceIds = useSelector(controller.store, (state) =>
@@ -445,6 +475,10 @@ export function WorkspaceCanvas({
     market: workspace.market,
     open,
     reveal: ({ paneId, index }) => {
+      if (layout.panes.find((pane) => pane.id === paneId)?.widgets[index]?.kind === 'backtest') {
+        controller.openBacktest(workspace.id, layout.focusedPaneId)
+        return
+      }
       // 别的格子最大化着时先还原，不然跳过去也看不见。
       if (layout.maximizedPaneId !== null && layout.maximizedPaneId !== paneId)
         controller.maximizePane(workspace.id, layout.maximizedPaneId)
@@ -539,28 +573,30 @@ export function WorkspaceCanvas({
       actions,
     }
     return (
-      <CatalogHostContext.Provider key={id} value={hostStore}>
-        <div
-          className={`kc-pane-slot${visiblePaneId === id ? ' is-expanded' : ''}`}
-          data-pane-id={id}
-          data-panel-kind={widget?.kind}
-        >
-          <FloatingPane title={widget ? widgetLabel(widget) : workspace.name}>
-            {widget ? (
-              <ActivePanel
-                key={widget.id}
-                workspace={workspace}
-                widget={widget}
-                controller={controller}
-                openDialog={openDialog}
-                frame={frame}
-              />
-            ) : (
-              <PaneFrame {...frame} />
-            )}
-          </FloatingPane>
-        </div>
-      </CatalogHostContext.Provider>
+      <LinkMainContext.Provider key={id} value={linkMain}>
+        <CatalogHostContext.Provider value={hostStore}>
+          <div
+            className={`kc-pane-slot${visiblePaneId === id ? ' is-expanded' : ''}`}
+            data-pane-id={id}
+            data-panel-kind={widget?.kind}
+          >
+            <FloatingPane paneId={id} onDetached={onDetached} title={widget ? widgetLabel(widget) : workspace.name}>
+              {widget ? (
+                <ActivePanel
+                  key={widget.id}
+                  workspace={workspace}
+                  widget={widget}
+                  controller={controller}
+                  openDialog={openDialog}
+                  frame={frame}
+                />
+              ) : (
+                <PaneFrame {...frame} />
+              )}
+            </FloatingPane>
+          </div>
+        </CatalogHostContext.Provider>
+      </LinkMainContext.Provider>
     )
   }
 

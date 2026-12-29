@@ -92,3 +92,13 @@ export function timesToRange(
   const to = logicalAtTime(bars, times.to, step)
   return to > from ? { from, to } : null
 }
+
+/**
+ * 多股对比（#3005）开页时每张日 K 先摆成的样子：最新一根右对齐、看最近 bars 根，右边照引擎默认留 pad 根的空（DEFAULT_OPTIONS.timeScale.rightOffset 是 5）。
+ * 各只都这样摆、再按时间互相同步，开页时就是同一段日子，不用先拖一下。不到 bars 根的从第一根起。没有柱是 null。
+ */
+export function latestWindow(barCount: number, bars: number, pad: number): { from: number; to: number } | null {
+  if (barCount <= 0 || bars <= 0) return null
+  const last = barCount - 1
+  return { from: Math.max(-0.5, last - bars + 0.5), to: last + 0.5 + pad }
+}

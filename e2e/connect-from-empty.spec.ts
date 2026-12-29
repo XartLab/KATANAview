@@ -78,7 +78,11 @@ test('账户面板空态 → 连接交易账户 → OKX 卡片 → 填密钥 →
   await page.addInitScript(
     (endpoint) => {
       Object.assign(window, {
-        katanaDesktop: { service: () => Promise.resolve(endpoint), onServiceChanged: () => () => {} },
+        katanaDesktop: {
+          service: () => Promise.resolve(endpoint),
+          onServiceChanged: () => () => {},
+          setAppearance: () => {},
+        },
       })
     },
     { url: handoff.url, token: handoff.token },

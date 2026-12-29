@@ -300,7 +300,17 @@ export type BidAsk = { bid: number | null; ask: number | null }
  * （只用来找这笔成交落在哪根柱上，箭头本身画在那根柱的影线之外：买在最低价下方、卖在最高价上方）；side 买（向上的箭头）还是卖（向下）；
  * text 写在箭头外侧（如「开多 1」「平空 1」），空就只画箭头。
  */
-export type FillMarker = { id: string; time: number; price: number; side: 'buy' | 'sell'; text: string }
+export type FillMarker = {
+  id: string
+  time: number
+  price: number
+  side: 'buy' | 'sell'
+  text: string
+  tooltip?: string
+  /** 同一委托已经合并的实际成交笔数。 */
+  count?: number
+  compact?: (count: number) => string
+}
 
 /**
  * 序列标记（见 primitives/series-markers.ts 与 setSeriesMarkers）：挂在 K 线时间上的小标记，接口照 TradingView Lightweight Charts 的
@@ -320,6 +330,10 @@ export type SeriesMarker = {
   color: string
   price?: number
   size?: number
+  /** 密集的柱上、柱下标记按同侧间距合并显示，保留原始标记供查询。 */
+  compact?: (count: number) => string
+  /** 只描轮廓，区分回测成交和实心的账户成交。 */
+  hollow?: boolean
   text?: string
   tooltip?: string
 }
@@ -464,6 +478,7 @@ export type ChartColors = {
   /**
    * 十字线在价格轴与时间轴上的标签的底色与字色（照 ATAS 的 Visual settings → Crosshair 的 Background、Text）；null 跟
    * `crosshairLabel`、`crosshairLabelText`。只管这两种标签，极值标注、动量箭头、表格仍用那一对。
+   * 字色没设时按最终底色现选（render/canvas.ts 的 crosshairAxisColors）。
    */
   crosshairAxisLabel: string | null
   crosshairAxisLabelText: string | null
@@ -561,6 +576,10 @@ export type StudyMarket = {
 export type PriceLimitSpan = { from: string | null; percent: number | null }
 
 export type ChartOptions = {
+  /** 帧率上限，0 是跟随屏幕。 */
+  maxFps: number
+  /** 坐标轴与标签的文字起点对到整像素。 */
+  snapText: boolean
   seriesType: SeriesType
   localization: Localization
   /**
@@ -777,6 +796,8 @@ export const DEFAULT_COLORS: ChartColors = {
 export const DEFAULT_LOCALE = 'en-US'
 
 export const DEFAULT_OPTIONS: ChartOptions = {
+  maxFps: 0,
+  snapText: true,
   seriesType: 'candles',
   localization: { locale: DEFAULT_LOCALE, labels: null },
   baselinePrice: null,

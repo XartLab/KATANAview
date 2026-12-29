@@ -20,6 +20,8 @@ export const CELL_ITEMS = [
   'limitStatus',
   'board',
   'seats',
+  'seatName',
+  'stocks',
   'spark',
   'symbol',
   'dayStrip',
@@ -29,7 +31,11 @@ export const CELL_ITEMS = [
  * window 几天几板（值是「天数/板数」文字，如 3/2），themes 一排题材药丸（值是「A+B」的涨停原因，第一个是主题材）。
  */
 export const POOL_CELL_ITEMS = ['window', 'themes'] as const
-export type CellItem = (typeof CELL_ITEMS)[number] | (typeof POOL_CELL_ITEMS)[number]
+/**
+ * signals：盘中异动的一排信号徽标（#2689，值是逗号连起来的信号编号，按优先级）。只给内置工具用，目录的 schema 不收（不进 CELL_ITEMS，
+ * 给 Agent 的说明有字数上限）。
+ */
+export type CellItem = (typeof CELL_ITEMS)[number] | (typeof POOL_CELL_ITEMS)[number] | 'signals'
 export const BADGE_TONES = ['neutral', 'up', 'down', 'warn'] as const
 export type BadgeTone = (typeof BADGE_TONES)[number]
 
@@ -52,12 +58,16 @@ export type TableColumn = {
   toneVs?: string
   /** 点这一格把它的值写进联动组的哪个通道（#444）：题材列写板块。只用在文字与徽标列上。 */
   channel?: CellChannel
-  /** board 列：用这一行的哪个字段认 ST（名称以 ST 开头）；不给只按代码认板块。 */
+  /** board 列：用这一行的哪个字段认 ST（名称以 ST 开头）；不给只按代码认板块。seats 列：弹层头上的票名字段（默认 name）；stocks 列：席位名字段（默认 seat）。 */
   nameKey?: string
   /** symbol 列：代码在这一行的哪个字段（默认 symbol）；这一列自己的值是名称。 */
   codeKey?: string
   /** 窄格收列时排在其余列前面（名称与主数之后）：这张表不能没有的列。 */
   pin?: boolean
+  /** 这一列顶替第一个数值列当主列（窄格里跟名称一起留到最后）。只给内置工具用，目录的 schema 不收。 */
+  lead?: boolean
+  /** 品种列不画圆标，只写名称（窄格里省 24px）。只给内置工具用。 */
+  mark?: false
   /** 文字列最宽多少像素（超出省略号，全名在悬停提示里）；不给是表格统一的文字列上限。只给内置工具用，目录的 schema 不收。 */
   maxWidth?: number
   /**
@@ -87,8 +97,8 @@ export function ruleFor(rules: readonly ColumnRule[] | undefined, value: unknown
       (rule.lte === undefined || value <= rule.lte),
   )
 }
-/** 一格能写的联动通道：品种走行的 link，这里是板块与交易日。 */
-export const CELL_CHANNELS = ['sector', 'tradeDate'] as const
+/** 一格能写的联动通道：板块与交易日；品种一般走行的 link，营业部 Top5 那一格的票名小块（#2663）写品种。 */
+export const CELL_CHANNELS = ['sector', 'tradeDate', 'symbol'] as const
 export type CellChannel = (typeof CELL_CHANNELS)[number]
 /** 点了一格：通道与那一格的值。 */
 export type CellPick = {
@@ -141,6 +151,12 @@ export const isCnDataset = (dataset: unknown): boolean => typeof dataset === 'st
 
 const fieldsOf = (value: unknown): readonly DatasetField[] | null =>
   Array.isArray(value) ? (value as DatasetField[]) : null
+
+/** query 结果里写的这张表缺什么（source.incomplete）；没缺、或不是 query 结果的是 null。 */
+export function missingOf(value: unknown): string | null {
+  const why = (value as { source?: { incomplete?: unknown } } | null | undefined)?.source?.incomplete
+  return typeof why === 'string' && why !== '' ? why : null
+}
 
 /**
  * rows 绑的值：一列对象（stats 这类），query 的结果（带 fields 与 rows），或者取不到（带原因，取表的还带字段说明）。

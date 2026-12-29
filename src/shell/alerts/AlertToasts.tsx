@@ -29,6 +29,7 @@ import {
   type LostStop,
   type UnsentStop,
 } from '../../execution/lost-stops'
+import { watchLiquidations, type LiquidationNotice } from '../../execution/liquidations'
 import { watchOrderFailures } from '../../execution/order-failures'
 import { instrumentCode } from '../../panels/ledger-tables/ledger-view'
 import { panelName } from '../../panels/registry'
@@ -37,6 +38,7 @@ import { Button } from '../../ui/Button'
 import { Tooltip } from '../../ui/Tooltip'
 import type { ConsoleController } from '../../workspace/store'
 import { alertNotices } from './alert-notify'
+import { liquidationText } from './liquidation-notice'
 import { onConnected } from '../connections/connected-notice'
 import { foldMerge, onVoiceNotice, type MergeToast, type VoiceNotice } from '../../workspace/monitors/voice-notice'
 import { onPaneFull, openInNewPane, openInNewWorkspace, type PaneFullOffer } from '../workspace/pane-full-notice'
@@ -192,10 +194,12 @@ function ToastHost({ controller }: { controller: ConsoleController }) {
       <ExternalOrderFeed show={show} />
       <ConnectedFeed show={show} />
       <OrderFailureFeed show={show} ledger={controller.ledger} />
+      <LiquidationFeed show={show} execution={controller.execution} ledger={controller.ledger} />
       <LostStopFeed show={show} ledger={controller.ledger} />
       <UnsentStopFeed show={show} close={close} execution={controller.execution} />
       <VoiceFeed show={show} retouch={retouch} sticky={!prefs.autoHide} />
       <PaneFullFeed controller={controller} show={show} />
+      <DrawingSyncFeed controller={controller} show={show} />
       {createPortal(
         // 常驻的 live region（ToastViewport：assertive，新插入的条目由它播报，动态插入的 role=status 读屏器常漏播）。assertive 对应 main 上 Base UI 的 priority: 'high'。
         <ToastViewport
@@ -300,6 +304,16 @@ function OrderFailureFeed({ show, ledger }: { show: Show; ledger: Ledger }) {
   return null
 }
 
+// 模拟盘、回放的仓位被强平：弹一条，一直留在屏上（提示音由 main.tsx 选出的那个标签页响一声）。
+function LiquidationFeed({ show, execution, ledger }: { show: Show; execution: ExecutionClient; ledger: Ledger }) {
+  const announce = useEffectEvent((notice: LiquidationNotice) => {
+    const { title, text } = liquidationText(ledger, notice)
+    show({ title, description: text, status: 'warning' }, true)
+  })
+  useEffect(() => watchLiquidations(ledger, execution, announce), [ledger, execution])
+  return null
+}
+
 // 仓位还开着却没有止损了，或者仓位没了止损却撤不掉：一直留在屏上，不按时长收（lost-stops.ts）。
 function LostStopFeed({ show, ledger }: { show: Show; ledger: Ledger }) {
   const { t } = useLingui()
@@ -369,7 +383,9 @@ function UnsentStopFeed({
 
 // 从空态入口连上交易所以后连接窗自己关了，用这条提示说一声（#1671）；ConnectionList 经 connected-notice.ts 发。
 function ConnectedFeed({ show }: { show: Show }) {
-  const announce = useEffectEvent((text: string) => show({ title: text, description: '', status: 'success' }, false))
+  const announce = useEffectEvent((title: string, status: 'success' | 'warning') =>
+    show({ title, description: '', status }, false),
+  )
   useEffect(() => onConnected(announce), [])
   return null
 }
@@ -442,6 +458,16 @@ function PaneFullFeed({ controller, show }: { controller: ConsoleController; sho
     show({ title: t`这一格放不下了`, description: reason, status: 'warning', actions }, false)
   })
   useEffect(() => onPaneFull(announce), [])
+  return null
+}
+
+// 撤销、导入带回来的画线合不下时，那里的绘图同步会被关掉（alignSyncedDrawings），弹一条让人知道。
+function DrawingSyncFeed({ controller, show }: { controller: ConsoleController; show: Show }) {
+  const { t } = useLingui()
+  const announce = useEffectEvent(() => {
+    show({ title: t`画线太多，合不到一起，已关掉这里的绘图同步`, description: '', status: 'warning' }, true)
+  })
+  useEffect(() => controller.onDrawingSyncDropped(announce), [controller])
   return null
 }
 

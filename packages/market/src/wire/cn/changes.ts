@@ -17,31 +17,34 @@ const field = (
 /** 异动类型分两组：成交量类（大单、大买卖盘）、价格类（其余）。 */
 export type CnChangeGroup = 'volume' | 'price'
 
-/** 全部 22 类，顺序照 stock-sdk 的 StockChangeType：先偏多的十一类，再偏空的十一类。 */
+/** 偏多（up）还是偏空（down）；板块异动的方向按这个字段数，不按在列表里的位置。 */
+export type CnChangeSide = 'up' | 'down'
+
+/** 全部 22 类，顺序照 stock-sdk 的 StockChangeType：先偏多的十一类，再偏空的十一类（side 写明，不靠顺序）。 */
 export const CN_CHANGE_TYPES = [
-  { id: 'rocket_launch', group: 'price' },
-  { id: 'quick_rebound', group: 'price' },
-  { id: 'large_buy', group: 'volume' },
-  { id: 'limit_up_seal', group: 'price' },
-  { id: 'limit_down_open', group: 'price' },
-  { id: 'big_buy_order', group: 'volume' },
-  { id: 'auction_up', group: 'price' },
-  { id: 'high_open_5d', group: 'price' },
-  { id: 'gap_up', group: 'price' },
-  { id: 'high_60d', group: 'price' },
-  { id: 'surge_60d', group: 'price' },
-  { id: 'accelerate_down', group: 'price' },
-  { id: 'high_dive', group: 'price' },
-  { id: 'large_sell', group: 'volume' },
-  { id: 'limit_down_seal', group: 'price' },
-  { id: 'limit_up_open', group: 'price' },
-  { id: 'big_sell_order', group: 'volume' },
-  { id: 'auction_down', group: 'price' },
-  { id: 'low_open_5d', group: 'price' },
-  { id: 'gap_down', group: 'price' },
-  { id: 'low_60d', group: 'price' },
-  { id: 'drop_60d', group: 'price' },
-] as const satisfies readonly { id: string; group: CnChangeGroup }[]
+  { id: 'rocket_launch', group: 'price', side: 'up' },
+  { id: 'quick_rebound', group: 'price', side: 'up' },
+  { id: 'large_buy', group: 'volume', side: 'up' },
+  { id: 'limit_up_seal', group: 'price', side: 'up' },
+  { id: 'limit_down_open', group: 'price', side: 'up' },
+  { id: 'big_buy_order', group: 'volume', side: 'up' },
+  { id: 'auction_up', group: 'price', side: 'up' },
+  { id: 'high_open_5d', group: 'price', side: 'up' },
+  { id: 'gap_up', group: 'price', side: 'up' },
+  { id: 'high_60d', group: 'price', side: 'up' },
+  { id: 'surge_60d', group: 'price', side: 'up' },
+  { id: 'accelerate_down', group: 'price', side: 'down' },
+  { id: 'high_dive', group: 'price', side: 'down' },
+  { id: 'large_sell', group: 'volume', side: 'down' },
+  { id: 'limit_down_seal', group: 'price', side: 'down' },
+  { id: 'limit_up_open', group: 'price', side: 'down' },
+  { id: 'big_sell_order', group: 'volume', side: 'down' },
+  { id: 'auction_down', group: 'price', side: 'down' },
+  { id: 'low_open_5d', group: 'price', side: 'down' },
+  { id: 'gap_down', group: 'price', side: 'down' },
+  { id: 'low_60d', group: 'price', side: 'down' },
+  { id: 'drop_60d', group: 'price', side: 'down' },
+] as const satisfies readonly { id: string; group: CnChangeGroup; side: CnChangeSide }[]
 
 export type CnChangeType = (typeof CN_CHANGE_TYPES)[number]['id']
 

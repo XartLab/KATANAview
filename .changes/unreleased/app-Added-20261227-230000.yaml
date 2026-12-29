@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**The account drawdown gate can be set from the run center.** With an engine that supports it, set the warning and stop percentages below the drawdown gate; loosening asks for a second confirmation and does not lift a stop already raised. The reasons a gate is not working now each say what to do about them."
+time: 2026-12-27T23:00:00.000000+08:00

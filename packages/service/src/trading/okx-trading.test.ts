@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { DatabaseSync, StatementSync } from 'node:sqlite'
 import { clientOrderIdOf } from '@katanaview/execution'
 import type { Account } from '@katanaview/ledger'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
@@ -10,6 +11,87 @@ import { BTC_PERP, posts, received, start, stop } from '../dev/okx-trading-rig.t
 const INST = 'BTC-USDT-SWAP'
 
 afterEach(stop)
+
+it.each(['强平尾写', '提交'])('改佣金触发强平，%s 失败后回滚费率、撤单和成交，交易所仍可下单', async (fault) => {
+  const t = await start()
+  const paper = await t.send('account.paper.open', {
+    input: { name: '模拟', market: 'crypto', initialCash: '1000', slippageBps: '0' },
+  })
+  const account = paper.id!
+  expect(await t.placeReady({ account, type: 'market', qty: '19' })).toMatchObject({ ok: true })
+  await until(() => t.okx.subscriptions.some((s) => s.channel === 'trades' && s.instId === INST), '订上模拟盘逐笔')
+  const time = Date.now() + 1
+  const push = (id: number, price: string) =>
+    t.okx.push('trades', INST, {
+      data: [{ instId: INST, tradeId: String(id), px: price, sz: '10000', side: 'sell', ts: String(time + id) }],
+    })
+  push(1, '1000')
+  await until(() => t.trades().some((trade) => trade.accountId === account && trade.qty === '19'), '模拟开仓')
+  const order = await t.place({ account, qty: '0.01', price: '800' })
+  expect(order.ok).toBe(true)
+  let seen = false
+  const unsubscribe = t.scope.resolve('okx', t.scope.clock)!.feed!.subscribeTrades!(
+    { symbol: BTC_PERP },
+    (trades) => {
+      seen ||= trades.some((trade) => trade.price === 954)
+    },
+    () => {},
+  )
+  const now = performance.now.bind(performance)
+  const clock = vi.spyOn(performance, 'now').mockImplementation(() => now() + 6000)
+  const run = StatementSync.prototype.run
+  const exec = DatabaseSync.prototype.exec
+  let filled = false
+  let failed = false
+  const write = vi.spyOn(StatementSync.prototype, 'run').mockImplementation(function (this: StatementSync, ...args) {
+    if (this.sourceSQL.includes('INTO ledger_orders') && typeof args[3] === 'string') {
+      const row = JSON.parse(args[3])
+      if (row.accountId === account && row.liquidation && row.state === 'filled') {
+        filled = true
+        if (fault === '强平尾写') {
+          failed = true
+          throw new Error(fault)
+        }
+      }
+    }
+    return run.apply(this, args as never)
+  })
+  const commit = vi.spyOn(DatabaseSync.prototype, 'exec').mockImplementation(function (this: DatabaseSync, sql) {
+    if (sql === 'COMMIT' && filled && !failed) {
+      failed = true
+      throw new Error(fault)
+    }
+    return exec.call(this, sql)
+  })
+  try {
+    push(2, '954')
+    await until(() => seen, '收到 954')
+    const before = structuredClone(t.records.accounts.get(account))
+    const result = await t.send('account.paper.settings', { account, input: { commissionRate: '0.005' } })
+    expect(failed).toBe(true)
+    expect(result.ok).toBe(false)
+    await until(
+      () => t.state()?.venues.some((v) => v.source === 'paper' && v.state === 'stopped') === true,
+      '模拟场所已停',
+    )
+    expect(t.records.accounts.get(account)).toEqual(before)
+    expect(t.records.orders.get(order.id!)?.state).toBe('working')
+    expect(
+      t
+        .trades()
+        .filter((trade) => trade.accountId === account)
+        .map((trade) => trade.side),
+    ).toEqual(['buy'])
+    expect(await t.send('order.cancel', { order: order.id })).toMatchObject({ ok: false, code: 'venue' })
+    expect(await t.place({ price: '50000' })).toMatchObject({ ok: true })
+    await received(t.okx, '/api/v5/trade/order')
+  } finally {
+    unsubscribe()
+    commit.mockRestore()
+    write.mockRestore()
+    clock.mockRestore()
+  }
+})
 
 describe('OKX 模拟盘下单（A：场所骨架、限价市价、撤单改单、净持仓只减仓、锁与实盘）', () => {
   it('远离市价挂一张限价单：张数按面值换算（0.03 BTC = 3 张），带 clOrdId 与 tag；台账里只有这一张，状态是挂着；撤掉后变撤销', async () => {
@@ -389,6 +471,91 @@ describe('急停不能让还有仓位的账户失去止损（#1991）', () => {
   /** 撤了的：交易所在返回之前就确认的算 canceled，还没确认的算 requested。 */
   const withdrawn = (result: Record<'canceled' | 'requested', Listed[]>) => [...result.canceled, ...result.requested]
   const stateOf = (t: Awaited<ReturnType<typeof start>>, id: string) => t.orders().find((item) => item.id === id)?.state
+
+  it('模拟成交持续存盘失败：OKX 仍能撤单、下单，急停只把模拟挂单列为撤单失败（#3260）', async () => {
+    const t = await start()
+    const first = await t.placeReady({ price: '50000' })
+    expect(first.ok).toBe(true)
+    await until(() => !!t.records.orders.get(first.id!)?.exchangeOrderId, 'OKX 第一张挂单已确认')
+    const paper = await t.send('account.paper.open', {
+      input: { name: '模拟', market: 'crypto', initialCash: '10000', slippageBps: '0' },
+    })
+    expect(paper.ok).toBe(true)
+    const resting = await t.place({ account: paper.id, price: '51000' })
+    expect(resting.ok).toBe(true)
+    const before = structuredClone(t.records.orders.get(resting.id!))
+    expect(before).toMatchObject({ accountId: paper.id, state: 'working', filledQty: '0' })
+    await until(() => t.okx.subscriptions.some((s) => s.channel === 'trades' && s.instId === INST), '订上模拟盘逐笔')
+
+    const prices: number[] = []
+    let listening = false
+    const stopFeed = t.scope.resolve('okx', t.scope.clock)!.feed!.subscribeTrades!(
+      { symbol: BTC_PERP },
+      (trades) => prices.push(...trades.map((trade) => trade.price)),
+      (up) => {
+        listening = up
+      },
+    )
+    await until(() => listening, '交易所行情订阅已就绪')
+    let failed = false
+    const run = StatementSync.prototype.run
+    const write = vi.spyOn(StatementSync.prototype, 'run').mockImplementation(function (this: StatementSync, ...args) {
+      if (
+        this.sourceSQL.includes('INTO ledger_trades') &&
+        typeof args[3] === 'string' &&
+        JSON.parse(args[3]).accountId === paper.id
+      ) {
+        failed = true
+        throw new Error('模拟成交存盘失败')
+      }
+      return run.apply(this, args as never)
+    })
+    try {
+      t.okx.push('trades', INST, {
+        data: [{ instId: INST, tradeId: '1', px: '50500', sz: '3', side: 'sell', ts: String(Date.now()) }],
+      })
+      await until(() => failed, '模拟买单成交写入失败')
+      t.okx.push('trades', INST, {
+        data: [{ instId: INST, tradeId: '2', px: '50501', sz: '3', side: 'sell', ts: String(Date.now()) }],
+      })
+      await until(() => prices.includes(50501), '停机后交易所仍然收到下一笔行情')
+      expect(prices).toEqual([50500, 50501])
+      await until(
+        () => t.state()?.venues.some((v) => v.source === 'paper' && v.state === 'stopped') === true,
+        '推送模拟盘停机',
+      )
+      const stopped = {
+        ok: false,
+        code: 'venue',
+        message: { message: '存盘失败，模拟撮合已停；重启本机服务后从上次存好的状态继续' },
+      }
+      expect(await t.place({ account: paper.id, price: '51000' })).toMatchObject(stopped)
+      expect(await t.send('order.cancel', { order: resting.id })).toMatchObject(stopped)
+      expect(await t.send('order.cancel', { order: first.id })).toMatchObject({ ok: true })
+      await until(() => stateOf(t, first.id!) === 'canceled', 'OKX 第一张单撤掉')
+      const next = await t.place({ price: '49000' })
+      expect(next.ok).toBe(true)
+      await until(() => !!t.records.orders.get(next.id!)?.exchangeOrderId, 'OKX 第二张挂单已确认')
+      const ordId = t.records.orders.get(next.id!)!.exchangeOrderId
+
+      const result = await estop(t)
+      expect(withdrawn(result)).toMatchObject([{ account: t.accountId, id: next.id }])
+      expect(result.failed).toMatchObject([{ account: paper.id, id: resting.id }])
+      expect(JSON.stringify(result.failed[0])).toContain('存盘失败，模拟撮合已停；重启本机服务后从上次存好的状态继续')
+      await until(() => stateOf(t, next.id!) === 'canceled', '急停撤掉 OKX 第二张单')
+      expect(t.okx.account.writes()).toMatchObject([
+        { path: '/api/v5/trade/order', body: { clOrdId: clientOrderIdOf(first.id!), px: '50000' } },
+        { path: '/api/v5/trade/cancel-order', body: { clOrdId: clientOrderIdOf(first.id!) } },
+        { path: '/api/v5/trade/order', body: { clOrdId: clientOrderIdOf(next.id!), px: '49000' } },
+        { path: '/api/v5/trade/cancel-order', body: { ordId } },
+      ])
+      expect(t.records.orders.get(resting.id!)).toEqual(before)
+      expect(t.trades()).toEqual([])
+    } finally {
+      stopFeed()
+      write.mockRestore()
+    }
+  })
 
   it('市价买入 0.02 带止盈 65000、止损 58000，成交后急停：两张是交易所的同一项，都留着，不发撤算法单', async () => {
     const t = await start()
@@ -892,7 +1059,8 @@ describe('保护单的结束与认腿（#2332 复审）', () => {
       const { tp, sl, algo } = await placeProtected(t)
       release = t.okx.account.holdAlgoQueries()
       t.okx.account.triggerAlgo(algo, 'sl', { ordersFirst: true, algoPush: false })
-      await until(() => stateOf(t, sl) === 'filled', '超时以后按成交价认到止损')
+      // 上限写死 3 秒：sideLookupTimeoutMs 要是没传下去，每次查询会等 5 秒，这里就得红
+      await until(() => stateOf(t, sl) === 'filled', '超时以后按成交价认到止损', 3000)
       await until(() => stateOf(t, tp) === 'canceled', '对侧止盈作废')
       // 超时的查询不缓存：每条要认腿的回报再查一次，所以不止一次，但查的都是这个号
       const queries = t.okx.account.algoQueries()

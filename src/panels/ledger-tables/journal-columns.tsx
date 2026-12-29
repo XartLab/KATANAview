@@ -106,7 +106,7 @@ export const journalColumnSpecs: ColumnSpec[] = [
   { id: 'journal-openPrice', label: msg`开仓价`, width: 100, align: 'right' },
   { id: 'journal-qty', label: msg`方向 / 数量`, width: 110, align: 'right' },
   { id: 'journal-close', label: msg`平仓时间`, width: 160 },
-  { id: 'journal-closePrice', label: msg`平仓价`, width: 100, align: 'right' },
+  { id: 'journal-closePrice', label: msg`平仓价`, width: 130, align: 'right' },
   { id: 'journal-ticks', label: msg`盈亏（跳）`, width: 100, align: 'right' },
   { id: 'journal-pnl', label: msg`盈亏`, width: 130, align: 'right' },
   { id: 'journal-fees', label: msg`佣金`, width: 110, align: 'right' },
@@ -167,7 +167,7 @@ export function journalColumns(input: {
       kind: 'number',
       text: (row) => `${row.direction === 'long' ? t`多` : t`空`} ${formatQty(row.qty, places(row.instrument).qty)}`,
       sort: (row) => row.qty,
-      tone: (row) => (row.direction === 'long' ? 'up' : 'down'),
+      tone: (row) => (row.direction === 'long' ? 'buy' : 'sell'),
     },
     {
       id: 'journal-close',
@@ -178,7 +178,10 @@ export function journalColumns(input: {
     {
       id: 'journal-closePrice',
       kind: 'number',
-      text: (row) => formatPrice(row.closePrice, places(row.instrument).price),
+      // 强平的写在价前面：这一段不是自己平的
+      text: (row) =>
+        (row.liquidated ? `${t({ message: '强平', context: '成交来历' })} ` : '') +
+        formatPrice(row.closePrice, places(row.instrument).price),
       sort: (row) => row.closePrice,
     },
     {

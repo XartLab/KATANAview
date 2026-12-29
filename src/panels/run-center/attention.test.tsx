@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {
   checkSetParams,
+  type EngineException,
   type EngineInstance,
   type EnginePosition,
   type EngineSnapshot,
@@ -13,7 +14,15 @@ import { beforeAll, describe, expect, it, vi } from 'vite-plus/test'
 import type { EngineStore } from '../../connections/service/engine'
 import { activateLocale, i18n } from '../../i18n/i18n'
 import { AttentionList } from './AttentionList'
-import { attentionItems, claimsFor, claimView, engineCurrent, heldPositions, type ClaimView } from './attention-model'
+import {
+  attentionItems,
+  bySeverity,
+  claimsFor,
+  claimView,
+  engineCurrent,
+  heldPositions,
+  type ClaimView,
+} from './attention-model'
 import { ClaimConfirm } from './ClaimConfirm'
 import { InstancesView } from './InstancesView'
 import { instanceRows, versionLabel } from './run-center-model'
@@ -75,6 +84,7 @@ const snapshot = (patch: Partial<EngineSnapshot> = {}): EngineSnapshot => ({
 
 const plan = (strategyId: string, errors: string[]): EngineSnapshot['strategies'][number] => ({
   strategyId,
+  canOpen: true,
   catalogId: null,
   catalogVersion: null,
   planId: null,
@@ -113,21 +123,29 @@ describe('要处理', () => {
     expect(attentionItems(snapshot(), {}, [])).toEqual([])
   })
 
-  it('停机、实例出错与风控暂停、计划报错、拒单、失败干预各成一行，能定位的带实例', () => {
+  it('停机、实例出错与回撤到线、计划报错、拒单、失败干预各成一行，能定位的带实例', () => {
     const items = attentionItems(
       snapshot({
         engine: { ...snapshot().engine, halted: '停止记号在' },
-        instances: [instance({}), instance({ id: 'a', state: 'error' }), instance({ id: 'b', state: 'paused' })],
+        instances: [
+          instance({}),
+          instance({ id: 'a', state: 'error' }),
+          instance({
+            id: 'b',
+            state: 'paused',
+            drawdown: { stop: '30', currency: 'USDT', peakPnl: '0', pnl: '-40', tripped: true, reason: null },
+          }),
+        ],
         strategies: [plan('trend-btc', ['旧的', '下单价不合精度']), plan('manual', ['没有行情'])],
         interventions: [failedStop(1), failedStop(2), { ...failedStop(3), outcome: 'succeeded' }],
       }),
-      { b: { riskPaused: { drawdown: '40', line: '30' } } as never },
+      {},
       [reject(20, '超过最大仓位'), reject(10, '更早的')],
     )
     expect(items.map((item) => [item.text, item.instanceId])).toEqual([
       ['引擎停住了：停止记号在', null],
       ['a 出错了', 'a'],
-      ['b 回撤到线，已暂停', 'b'],
+      ['b 回撤到线，只许减仓', 'b'],
       ['trend-btc 的计划报错 2 条：下单价不合精度', 'trend-btc'],
       ['manual 的计划报错 1 条：没有行情', null],
       ['trend-btc 有 2 笔下单被网关拒，最近拦在最大仓位：超过最大仓位', 'trend-btc'],
@@ -237,7 +255,7 @@ describe('实例的持仓', () => {
 })
 
 const fakeStore = (shot: EngineSnapshot, receivedAt: number, claimCall?: EngineStore['claim']) => {
-  const view: EngineView = { link: 'connected', url: 'ws://x', snapshot: shot, budgets: {}, receivedAt }
+  const view: EngineView = { link: 'connected', url: 'ws://x', snapshot: shot, records: {}, receivedAt }
   const state = { view }
   const retry = vi.fn()
   return {
@@ -261,8 +279,7 @@ const render = (shot: EngineSnapshot, receivedAt: number, store = fakeStore(shot
         snapshot={shot}
         store={store}
         locked={false}
-        budgets={{}}
-        guards={{}}
+        records={{}}
         rejects={[]}
         now={now}
         selected={null}
@@ -318,6 +335,78 @@ describe('停止没做完的说明（引擎的 note）', () => {
 
   it('实例行上也看得到', () => {
     expect(render(stopping, Date.now()).split(NOTE).length - 1).toBeGreaterThanOrEqual(2)
+  })
+})
+
+describe('要处理太多时只收网关拒单', () => {
+  const rejected = (id: string) => ({ ...reject(Date.now(), `原因-${id}`), instance: id })
+  // 只看「要处理」那一块：实例行上也写同样的话。
+  const text = (shot: EngineSnapshot, ids: string[]) => {
+    const store = fakeStore(shot, Date.now())
+    store.get().view!.orderRejects = ids.map(rejected)
+    const html = render(shot, Date.now(), store)
+    return /<section class="kc-attention".*?<\/section>/s.exec(html)![0].replaceAll(/<[^>]+>/g, '')
+  }
+
+  it('拒单收成一行', () => {
+    const html = text(snapshot(), ['a', 'b', 'c', 'd'])
+    expect(html).toContain('要处理 · 4 件')
+    expect(html).toContain('还有 2 项')
+    expect(html).not.toContain('原因-c')
+  })
+
+  it('引擎说明、计划报错、实例出错、干预失败不用展开就看得到，排在拒单前面', () => {
+    const shot = snapshot({
+      instances: [instance({ id: 'n', note: '撤单超时没停成' }), instance({ id: 'x', state: 'error' })],
+      strategies: [plan('p', ['平仓超时没平完'])],
+      interventions: [failedStop(Date.now())],
+    })
+    const html = text(shot, ['a', 'b', 'c'])
+    for (const urgent of ['撤单超时没停成', 'x 出错了', '平仓超时没平完', '失败 1 次'])
+      expect(html.indexOf(urgent)).toBeGreaterThan(-1)
+    expect(html.indexOf('失败 1 次')).toBeLessThan(html.indexOf('还有 3 项'))
+    expect(html).not.toContain('原因-a')
+  })
+
+  it('没挂场上止损逐品种列出、不收起；空数组和旧引擎不写', () => {
+    const noStop = ['BTC-USDT-SWAP.OKX', 'ETH-USDT-SWAP.OKX', 'SOL-USDT-SWAP.OKX'].map((instrumentId) => ({
+      instrumentId,
+      reason: '原因甲',
+      byDesign: false,
+    }))
+    const html = text(snapshot({ instances: [instance({ id: 'n', noStop })] }), ['a', 'b'])
+    for (const { instrumentId } of noStop) expect(html).toContain(`n：${instrumentId}：没挂场上保护止损，原因甲`)
+    expect(html).toContain('还有 2 项')
+    for (const quiet of [instance({ noStop: [] }), instance({})])
+      expect(attentionItems(snapshot({ instances: [quiet] }), {}, [])).toEqual([])
+  })
+
+  it('本来就不设的止损可以收起，排在要紧的后面', () => {
+    const noStop = ['BTC-USDT-SWAP.OKX', 'ETH-USDT-SWAP.OKX', 'SOL-USDT-SWAP.OKX'].map((instrumentId) => ({
+      instrumentId,
+      reason: '原因甲',
+      byDesign: true,
+    }))
+    const items = attentionItems(snapshot({ instances: [instance({ id: 'n', noStop })] }), {}, [])
+    expect(bySeverity(items).severe).toEqual([])
+    const html = text(
+      snapshot({ instances: [instance({ id: 'n', noStop }), instance({ id: 'x', state: 'error' })] }),
+      [],
+    )
+    expect(html.indexOf('x 出错了')).toBeLessThan(html.indexOf('本来就不设场上止损'))
+    expect(html).toContain('还有 2 项')
+  })
+
+  it('未知类型不会被收起', () => {
+    const items = ['reject:a', 'something-new:b', 'halted'].map((key) => ({
+      key,
+      text: key,
+      at: null,
+      instanceId: null,
+    }))
+    const { severe, info } = bySeverity(items)
+    expect(severe.map((item) => item.key)).toEqual(['something-new:b', 'halted'])
+    expect(info.map((item) => item.key)).toEqual(['reject:a'])
   })
 })
 
@@ -520,5 +609,128 @@ describe('认不出来源的仓', () => {
     expect(html).toContain('是策略的，接管')
     expect(html).not.toContain('认领没成功')
     expect(store.retry).not.toHaveBeenCalled()
+  })
+})
+
+describe('要处理里的例外单', () => {
+  const ticket = (patch: Partial<EngineException>): EngineException => ({
+    id: 'ex-1',
+    kind: 'fill_throttle',
+    market: 'OKX',
+    strategy_id: null,
+    account: null,
+    why: '超频成交',
+    since: 1,
+    action: 'confirm',
+    todo: '确认超频成交已经停了',
+    releases: '放开这个市场的加仓单',
+    missing: null,
+    releasable: true,
+    token: 'k1',
+    drawdown_pct: null,
+    stop_pct: null,
+    next_stop_pct: null,
+    ...patch,
+  })
+  const html = (rows: EngineException[], locked = false) => {
+    const shot = snapshot()
+    const store = { subscribe: () => () => {}, get: () => ({ view: null }) } as unknown as EngineStore
+    return renderToString(
+      <I18nProvider i18n={i18n}>
+        <AttentionList
+          snapshot={{ ...shot, engine: { ...shot.engine, exceptions: rows } }}
+          store={store}
+          current
+          locked={locked}
+          onSelect={() => {}}
+        />
+      </I18nProvider>,
+    ).replaceAll('<!-- -->', '')
+  }
+  const buttons = (out: string) => [...out.matchAll(/<button[^>]*>([^<]*)<\/button>/g)].map((m) => m[1])
+
+  it('confirm 有按钮；venue 先写步骤，能点才给按钮', () => {
+    const out = html([ticket({})])
+    expect(out).toContain('挡住开仓 · OKX')
+    expect(out).toContain('超频成交')
+    expect(out).toContain('要做：确认超频成交已经停了')
+    expect(out).toContain('放开这个市场的加仓单')
+    expect(buttons(out)).toEqual(['处理…'])
+    const venue = ticket({ action: 'venue', todo: '到场所处理那部分仓' })
+    expect(html([venue])).toContain('先到交易所处理：到场所处理那部分仓')
+    expect(buttons(html([venue]))).toEqual(['交易所处理好了…'])
+    const waiting = html([{ ...venue, missing: '场所上还有 0.1', releasable: false }])
+    expect(waiting).toContain('场所上还有 0.1')
+    expect(buttons(waiting)).toEqual([])
+  })
+
+  it('auto 和 none 只显示；市场读不到照实说', () => {
+    const auto = html([ticket({ action: 'auto', missing: '引擎确认恢复后自己关', releasable: false })])
+    expect(auto).toContain('引擎确认恢复后自己关')
+    expect(buttons(auto)).toEqual([])
+    // 引擎就算把 none 标成能点，也不给按钮
+    expect(buttons(html([ticket({ action: 'none' })]))).toEqual([])
+    expect(html([ticket({ market: '' })])).toContain('读不到是哪个市场')
+    expect(html([ticket({ market: '*' })])).toContain('全部市场')
+  })
+
+  it('给了实例和账户就写它们，没给才写市场', () => {
+    const both = html([ticket({ strategy_id: 'trend-btc', account: 'OKX-001' })])
+    expect(both).toContain('挡住开仓 · trend-btc · OKX-001')
+    expect(both).not.toContain('挡住开仓 · OKX<')
+    expect(html([ticket({ account: 'OKX-001' })])).toContain('挡住开仓 · OKX-001')
+    expect(html([ticket({})])).toContain('挡住开仓 · OKX<')
+    const stop = { kind: 'account_drawdown_stop' }
+    expect(html([ticket({ ...stop, account: 'crypto_okx-live' })])).toContain('账户回撤停止 · crypto_okx-live')
+    expect(html([ticket({ ...stop, account: 'daily' })])).toContain('账户回撤停止 · 日终账户回撤闸')
+  })
+
+  it('例外单读不到：说明白，不给按钮，不把 "*" 当市场，件数照算', () => {
+    const out = html([
+      ticket({
+        id: 'exception-queue',
+        kind: 'exception_queue_unreadable',
+        market: '*',
+        account: 'OKX-001',
+        why: '例外单队列读不出: bad json',
+        since: null,
+        action: 'none',
+        todo: '修好或移走这个文件, 修好前不开新仓',
+        releases: '',
+        missing: '例外单队列读不出',
+        releasable: false,
+        token: '',
+      }),
+    ])
+    expect(out).toContain('例外单读不到')
+    expect(out).toContain('现在有哪些单子挡着开仓不知道')
+    expect(out).toContain('例外单队列读不出: bad json')
+    expect(out).toContain('修好前不开新仓')
+    expect(out).toContain('要处理 · ')
+    expect(out).not.toContain('全部市场')
+    expect(out).not.toContain('挡住开仓 ·')
+    expect(buttons(out)).toEqual([])
+  })
+
+  it('回撤停止单写百分数，读不到的不猜；还差什么时不给按钮、原话只写一次', () => {
+    const stop = ticket({ kind: 'account_drawdown_stop', releases: '解除后高点不变', drawdown_pct: '16.00' })
+    const out = html([stop])
+    expect(out).toContain('账户回撤停止 · OKX')
+    expect(out).toContain('当前回撤 16.00% · 停止线 读不到 · 下一条停止线 读不到')
+    expect(out).toContain('data-drawdown-stop')
+    expect(buttons(out)).toContain('恢复')
+    const missing = '现在解不了: 读不到当前回撤'
+    const stuck = html([{ ...stop, missing, releasable: false, releases: missing }])
+    expect(stuck.split(missing)).toHaveLength(2)
+    expect(buttons(stuck)).not.toContain('恢复')
+  })
+
+  it('每张都摆出来并计数；交易锁锁着时灰掉；回撤停止单的按钮是「恢复」', () => {
+    const rows = Array.from({ length: 8 }, (_, at) => ticket({ id: `ex-${at}` }))
+    expect(buttons(html(rows))).toHaveLength(8)
+    expect(html(rows)).toMatch(/要处理 · \d+ 件/)
+    const locked = html([ticket({ kind: 'account_drawdown_stop' })], true)
+    expect(locked).toMatch(/<button[^>]*disabled=""[^>]*>恢复<\/button>/)
+    expect(locked).toContain('先解开顶栏的交易锁')
   })
 })

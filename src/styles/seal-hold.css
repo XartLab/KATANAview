@@ -17,7 +17,11 @@
   width: 100%;
   height: 20px;
   /* 往回拖：那一刻以后的带子压淡，还看得见后来怎样。 */
-  mask-image: linear-gradient(to right, #000 calc(var(--dt-at) * 100%), rgb(0 0 0 / 28%) calc(var(--dt-at) * 100%));
+  mask-image: linear-gradient(
+    to right,
+    var(--bg-000) calc(var(--dt-at) * 100%),
+    color-mix(in srgb, var(--bg-000) 28%, transparent) calc(var(--dt-at) * 100%)
+  );
 }
 .kc-sh-base {
   fill: none;

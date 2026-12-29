@@ -23,7 +23,11 @@ async function openAgentPage(page: Page, lane: Lane) {
   await page.addInitScript(
     (endpoint) => {
       Object.assign(window, {
-        katanaDesktop: { service: () => Promise.resolve(endpoint), onServiceChanged: () => () => {} },
+        katanaDesktop: {
+          service: () => Promise.resolve(endpoint),
+          onServiceChanged: () => () => {},
+          setAppearance: () => {},
+        },
       })
     },
     { url: lane.endpoint.url, token: lane.endpoint.token },

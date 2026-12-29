@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { positions, walkPine, type Position, type TrialPoint, type Visit } from './backtest-trial-position.ts'
 
 // 止损止盈试算（回测面板「止损止盈」页）。照 TradesViz 的 Stop Loss / Profit Target Simulator：
 // https://tradesviz.com/blog/stop-loss-profit-target-trade-simulator/（2026-12-27 读）。规则：
-//   E1 只用持仓期间每根 K 线的开高低，从进场那根往后逐根走，出场那根不算；
+//   E1 内置回测在开盘成交，出场那根不算。Pine 按开仓单归并，边界根只算持仓部分；
 //   E2 一根里止损止盈都碰到，按止损（更差的那个）；
 //   E3 开盘就跳空穿过某条线，按那根开盘价成交（进场那根不查：进场就是那根开盘成交的）。开盘价先于高低价，
 //      所以开盘已越过止盈就按开盘成交（哪怕同一根最低也碰了止损），开盘已越过止损同理；这是对 E2 的例外，不是缺陷；
@@ -15,6 +16,7 @@
 export type TrialTrade = {
   /** 成交里的 trade 字段对的就是它（回测结果里的第几笔）。 */
   id: number
+  pine?: { order: number; entry: TrialPoint; exit: TrialPoint | null }
   side: 'long' | 'short'
   entryBar: number
   exitBar: number | null
@@ -37,7 +39,12 @@ export type TrialFill = {
   trade: number
 }
 
-export type TrialBars = { open: ArrayLike<number>; high: ArrayLike<number>; low: ArrayLike<number> }
+export type TrialBars = {
+  open: ArrayLike<number>
+  high: ArrayLike<number>
+  low: ArrayLike<number>
+  close?: ArrayLike<number>
+}
 
 /** percent：距进场价的百分数；money：这一笔的金额。value 为 null 或不是正数是不开。 */
 export type TrialRule = { unit: 'percent' | 'money'; value: number | null }
@@ -99,20 +106,8 @@ type History = {
 }
 
 // 开盘先检查隔夜仓位，再按报告顺序记入本根成交，最后检查盘中高低价。报告没有根内时间顺序。
-function walkPosition(
-  trade: TrialTrade,
-  bars: TrialBars,
-  history: History,
-  visit: (
-    bar: number,
-    held: number,
-    average: number,
-    realized: number,
-    low: number,
-    high: number,
-    opening: boolean,
-  ) => boolean,
-) {
+function walkPosition(trade: Position, bars: TrialBars, history: History, visit: Visit) {
+  if (trade.exits) return walkPine(trade, bars, history.snap, visit)
   const fills = history.fills.get(trade.id)
   let held = fills ? 0 : trade.quantity
   let average = fills ? 0 : trade.entryPrice
@@ -148,23 +143,19 @@ export function exitTrial(
   stop: TrialRule,
   target: TrialRule,
   options: TrialOptions = {},
-): { rows: TrialRow[]; untested: number } {
-  return simulate(trades, bars, stop, target, historyOf(options))
+): { rows: TrialRow[]; untested: number; worstCase: number } {
+  return simulate(positions(trades), bars, stop, target, historyOf(options))
 }
 
-function simulate(
-  trades: readonly TrialTrade[],
-  bars: TrialBars,
-  stop: TrialRule,
-  target: TrialRule,
-  history: History,
-) {
+function simulate(trades: readonly Position[], bars: TrialBars, stop: TrialRule, target: TrialRule, history: History) {
   const rows: TrialRow[] = []
   let untested = 0
+  let worstCase = 0
   const { snap, funding } = history
   const stopValue = active(stop)
   const targetValue = active(target)
-  trades.forEach((trade, index) => {
+  trades.forEach((trade) => {
+    const { index } = trade
     if (trade.open || trade.exitBar === null || trade.exitPrice === null) {
       untested += 1
       return
@@ -183,32 +174,51 @@ function simulate(
       return
     }
     let result = keep
-    walkPosition(trade, bars, history, (bar, held, avg, realized, low, high, opening) => {
-      const stopAt =
-        stopValue === null
-          ? null
-          : snap(avg - sign * (stop.unit === 'percent' ? (avg * stopValue) / 100 : stopValue / held))
-      const targetAt =
-        targetValue === null
-          ? null
-          : snap(avg + sign * (target.unit === 'percent' ? (avg * targetValue) / 100 : targetValue / held))
-      const stopped = stopAt !== null && (sign > 0 ? low <= stopAt : high >= stopAt)
-      if (!stopped && (targetAt === null || (sign > 0 ? high < targetAt : low > targetAt))) return false
-      const fill = opening ? low : stopped ? stopAt : targetAt!
-      const gross = sign * (realized + (fill - avg) * held)
-      result = {
-        index,
-        outcome: stopped ? 'stop' : 'target',
-        exitBar: bar,
-        fill,
-        actual: trade.pnl,
-        test: clean(gross - trade.commission + (funding.get(trade.id) ?? 0)),
-      }
-      return true
-    })
-    rows.push(result)
+    let uncertain = false
+    let alternative: TrialRow | undefined
+    walkPosition(
+      trade,
+      bars,
+      history,
+      (bar, held, avg, realized, low, high, opening, possibleLow = low, possibleHigh = high) => {
+        const stopAt =
+          stopValue === null
+            ? null
+            : snap(avg - sign * (stop.unit === 'percent' ? (avg * stopValue) / 100 : stopValue / held))
+        const targetAt =
+          targetValue === null
+            ? null
+            : snap(avg + sign * (target.unit === 'percent' ? (avg * targetValue) / 100 : targetValue / held))
+        const stopped = stopAt !== null && (sign > 0 ? low <= stopAt : high >= stopAt)
+        const targeted = targetAt !== null && (sign > 0 ? high >= targetAt : low <= targetAt)
+        const canStop = stopAt !== null && (sign > 0 ? possibleLow <= stopAt : possibleHigh >= stopAt)
+        const canTarget = targetAt !== null && (sign > 0 ? possibleHigh >= targetAt : possibleLow <= targetAt)
+        if (!canStop && !canTarget) return false
+        const fill = opening ? low : canStop ? stopAt! : targetAt!
+        const gross = sign * (realized + (fill - avg) * (held - (trade.unclosed ?? 0)))
+        const row: TrialRow = {
+          index,
+          outcome: canStop ? 'stop' : 'target',
+          exitBar: bar,
+          fill,
+          actual: trade.pnl,
+          test: clean(gross - trade.commission + (funding.get(trade.id) ?? 0)),
+        }
+        if (!opening && canStop && canTarget) uncertain = true
+        if (!stopped && !targeted) {
+          // 只有对侧极值触线。继续算实际减仓后的结果，再与可能的提前离场比较。
+          uncertain = true
+          if (!alternative || row.test < alternative.test) alternative = row
+          return false
+        }
+        result = row
+        return true
+      },
+    )
+    if (uncertain) worstCase++
+    rows.push(alternative && alternative.test < result.test ? alternative : result)
   })
-  return { rows, untested }
+  return { rows, untested, worstCase }
 }
 
 export type TrialSide = {
@@ -290,15 +300,15 @@ export function trialSummary(rows: readonly TrialRow[]): TrialSummary {
 function excursions(trades: readonly TrialTrade[], bars: TrialBars, unit: TrialUnit, history: History) {
   const against: number[] = []
   const toward: number[] = []
-  for (const trade of trades) {
+  for (const trade of positions(trades)) {
     if (trade.open || trade.exitBar === null) continue
     let worst = 0
     let best = 0
     const long = trade.side === 'long'
-    walkPosition(trade, bars, history, (_, held, avg, _realized, low, high) => {
+    walkPosition(trade, bars, history, (_, held, avg, _realized, low, high, _opening, bottom = low, top = high) => {
       const scale = unit === 'percent' ? (avg > 0 ? 100 / avg : 0) : held
-      worst = Math.max(worst, (long ? avg - low : high - avg) * scale)
-      best = Math.max(best, (long ? high - avg : avg - low) * scale)
+      worst = Math.max(worst, (long ? avg - bottom : top - avg) * scale)
+      best = Math.max(best, (long ? top - avg : avg - bottom) * scale)
       return false
     })
     against.push(worst)
@@ -338,9 +348,10 @@ export function trialGrid(
   options: TrialOptions = {},
 ): TrialCell[][] {
   const history = historyOf(options)
+  const grouped = positions(trades)
   return stops.map((stopValue) =>
     targets.map((targetValue) => {
-      const { rows } = simulate(trades, bars, { unit, value: stopValue }, { unit, value: targetValue }, history)
+      const { rows } = simulate(grouped, bars, { unit, value: stopValue }, { unit, value: targetValue }, history)
       return {
         change: rows.reduce((total, row) => total + row.test - row.actual, 0),
         stopped: rows.filter((row) => row.outcome === 'stop').length,

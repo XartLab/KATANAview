@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**A strategy that never sets a stop is no longer shown as an alarm.** When the engine says a holding has no protective stop by design, the run center says so in neutral wording and may fold it; every other holding without a stop stays an alert."
+time: 2026-12-28T00:30:00.000000+08:00

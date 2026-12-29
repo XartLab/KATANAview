@@ -6,7 +6,9 @@ import type { PanelSpec } from '../kit/types'
 import { combineViews, type BookViews } from './book-views'
 import { BookSettings } from './BookSettings'
 import type { SettingsLayout } from '../kit/settings/settings-model'
-import { OrderBookBody } from './OrderBookBody'
+import { lazy } from 'react'
+
+const LazyOrderBookBody = lazy(() => import('./OrderBookBody').then((module) => ({ default: module.OrderBookBody })))
 
 // OpenMarket 期货页（#2983，2026-12-22）：330px 表头的三列约 125/125/80，报价最低行距 22px。
 // 色带与字号按 Canvas 截图估读。KATANA 取 KatanaUI order-book.css。颜色留空跟随主题。
@@ -389,7 +391,7 @@ export function orderBookSpec(views: BookViews): PanelSpec {
     ...book,
     ...combined,
     settingsLayout,
-    Body: ({ ctx }) => <OrderBookBody ctx={ctx} views={views} />,
+    Body: ({ ctx }) => <LazyOrderBookBody ctx={ctx} views={views} />,
   }
   return spec
 }

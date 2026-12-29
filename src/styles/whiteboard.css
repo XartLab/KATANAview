@@ -34,7 +34,7 @@
   gap: 8px;
   padding: 4px 8px;
   border: 1px solid var(--pnl-down);
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: var(--bg-300);
   font-size: var(--text-micro-size);
   color: var(--ink-100);
@@ -50,7 +50,7 @@
   gap: 8px;
   padding: 4px 8px;
   border: 1px dashed var(--ink-300);
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: var(--bg-300);
 }
 .kc-whiteboard-proposal-text {
@@ -92,7 +92,7 @@
   --select-highlight-color: var(--ink-200);
   --link-color: var(--ink-200);
   --island-bg-color: var(--bg-300);
-  --default-bg-color: var(--bg-100);
+  --default-bg-color: var(--kc-surface);
   --button-gray-1: var(--bg-400);
   --button-gray-2: var(--bg-300);
   --button-gray-3: var(--bg-200);
@@ -110,7 +110,7 @@
   height: 100%;
   overflow: hidden;
   border: 1px solid var(--line-200);
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: var(--bg-200);
   color: var(--ink-100);
   font-size: var(--text-micro-size);
@@ -158,7 +158,8 @@
 }
 .kc-board-node-sources code {
   font-size: inherit;
-  word-break: break-all;
+  overflow-wrap: anywhere;
+  word-break: normal;
 }
 .kc-board-node-meta {
   margin: auto 8px 6px;

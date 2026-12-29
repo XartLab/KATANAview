@@ -103,10 +103,10 @@ const BASE_FALLING = 2650
  */
 const daySwing = (date: string): number => ((Math.floor(Date.parse(`${date}T00:00:00Z`) / DAY) % 7) - 6) * 3
 
-/** 某一天的涨跌分布一行：各档家数与它们加出来的上涨 / 平盘 / 下跌。涨停、跌停取这一天模拟池子的只数。 */
-export function simBreadthRow(date: string): DatasetRow {
-  const limitUp = simPoolRows('cn.limitUp', date).length
-  const limitDown = simPoolRows('cn.limitDown', date).length
+/** 某一天的涨跌分布一行：各档家数与它们加出来的上涨 / 平盘 / 下跌。涨停、跌停取这一天模拟池子到 now 那一刻的只数（同涨停池）。 */
+export function simBreadthRow(date: string, now = Number.POSITIVE_INFINITY): DatasetRow {
+  const limitUp = simPoolRows('cn.limitUp', date, now).length
+  const limitDown = simPoolRows('cn.limitDown', date, now).length
   const swing = daySwing(date)
   const up0To3 = BASE_RISING - limitUp - SHAPE.upOver7 - SHAPE.up5To7 - SHAPE.up3To5 + swing
   const down0To3 = BASE_FALLING - limitDown - SHAPE.downOver7 - SHAPE.down5To7 - SHAPE.down3To5 - swing
@@ -153,8 +153,12 @@ export async function querySimCnBoards(
   const today = local.toISOString().slice(0, 10)
   const source = { provider: PROVIDER, fallback: false } as const
   if (definition === CN_BOARDS) {
+    // 写了 date 就是那一天的排名（真实源的往日读存档，#2430 审查：前三概念要能按交易日取）；不写是今天。
+
     const type = (parsed.data as { type: CnBoardType }).type
-    const boardRows = rows ? rows.boardRows(type, today) : simBoardRows(type, today)
+    const boardRows = rows
+      ? rows.boardRows(type, today)
+      : simBoardRows(type, (parsed.data as { date?: string }).date ?? today)
     return { dataset, asOf: now, availableAt: now, source, rows: boardRows }
   }
   const date = (parsed.data as { date?: string }).date ?? today
@@ -169,6 +173,6 @@ export async function querySimCnBoards(
     asOf,
     availableAt: asOf,
     source,
-    rows: [rows ? rows.breadthRow(date) : simBreadthRow(date)],
+    rows: [rows ? rows.breadthRow(date) : simBreadthRow(date, now)],
   }
 }

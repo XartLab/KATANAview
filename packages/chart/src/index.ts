@@ -20,6 +20,7 @@ export {
   type FeedStatusListener,
   type HistoryReach,
   type Liquidation,
+  type OrderEvent,
   type Quote,
   type Trade,
   type TradesRequest,
@@ -46,7 +47,8 @@ export {
 export { HEAT_ROWS, HEAT_TILE_COLUMNS, HEAT_UNWRITTEN, HeatGrid, type HeatTile } from './model/heat-grid'
 export { COLLAPSED_HEIGHT, NO_PANE_LAYOUT, type PaneChange, type PaneInfo, type PaneLayout } from './model/panes'
 export { ADDED_SERIES_TYPES, DEFAULT_SERIES_OPTIONS, type AddedSeriesType, type SeriesOptions } from './model/series'
-export { DAY_MS, barEndTime, dayBreakIndices, previousDayClose, utcDayStart } from './model/session'
+export { DAY_MS, dayBreakIndices, previousDayClose, utcDayStart } from './model/session'
+export { barEndTime } from './studies/bar-time'
 export {
   formatUtcOffset,
   isValidTimeZone,
@@ -134,6 +136,7 @@ export {
 } from './model/types'
 export { tooltipText } from './primitives/hover-tip'
 export { TIMESCALE_BAND, timescaleGroupIds } from './primitives/timescale-marks'
+export { eventFlagTarget, eventFlagsPrimitive, type EventFlagItem } from './primitives/event-flags'
 export { parseDrawings } from './drawings/serialize'
 export { applyOpacity, hexToRgb, parseColor } from './drawings/color'
 export {
@@ -179,6 +182,7 @@ export {
   reversePosition,
 } from './drawings/kinds/position'
 export { DEFAULT_VISIBILITY } from './drawings/types'
+export { paintLabelBox } from './render/canvas'
 export type { Coords } from './drawings/coords'
 export type {
   DataPoint,

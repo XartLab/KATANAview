@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Market regime board for A-shares.** A new *Market regime* board template shows the daily regime score (strong to weak) with its profit, speculation, resilience and trend sub-scores, the sentiment-cycle phase (ice, ignite, rally, climax, ebb, repair) and how many days it has lasted, and five limit-up ladder readings with their percentiles. Each reading says what usually followed: how the score moved the next day and five days later after days in the same regime or phase. The score trend sits over a smoothed phase band and the ladder trend over a daily regime band, coloured from cold to warm. Everything is computed locally from the stored end-of-day bars, following tick-stock-panel's rules."
+time: 2026-12-04T07:30:00Z

@@ -3,7 +3,7 @@
 name = "katana-data-engine"
 version = "0.0.0"
 edition = "2024"
-rust-version = "1.94"
+rust-version = "1.95"
 license = "AGPL-3.0-only"
 publish = false
 description = "KATANAview 本机历史数据层：本地湖（Parquet + DuckLake 目录）、Polars 计算、连接器运行时（#2499、#2500）"
@@ -31,14 +31,14 @@ polars-parquet = "=0.55.2"
 polars-arrow = "=0.55.2"
 ducklake-storage = { version = "=0.2.0", default-features = false, features = ["sqlite"] }
 ducklake-catalog = "=0.2.0"
-tokio = { version = "=1.54.1", features = ["rt"] }
-uuid = { version = "=1.29.3", features = ["v7"] }
-thiserror = "=2.0.21"
-napi = { version = "=3.16.3", default-features = false, features = ["napi8"], optional = true }
-napi-derive = { version = "=3.7.2", optional = true }
+tokio = { version = "=1.55.1", features = ["rt"] }
+uuid = { version = "=1.30.0", features = ["v7"] }
+thiserror = "=2.0.27"
+napi = { version = "=3.18.0", default-features = false, features = ["napi8"], optional = true }
+napi-derive = { version = "=3.9.0", optional = true }
 
 [build-dependencies]
-napi-build = "=2.7.0"
+napi-build = "=2.8.0"
 
 [dev-dependencies]
 tempfile = "=3.27.0"

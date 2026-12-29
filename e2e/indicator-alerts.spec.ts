@@ -15,7 +15,11 @@ const test = base.extend<{ setTime: SetTime }>({
     await withAlertService(APP_ORIGIN, FIXED_TIME, async (endpoint, advance) => {
       await page.addInitScript((service) => {
         Object.assign(window, {
-          katanaDesktop: { service: () => Promise.resolve(service), onServiceChanged: () => () => {} },
+          katanaDesktop: {
+            service: () => Promise.resolve(service),
+            onServiceChanged: () => () => {},
+            setAppearance: () => {},
+          },
         })
       }, endpoint)
       await page.clock.setFixedTime(FIXED_TIME)
@@ -160,21 +164,23 @@ test('提醒面板 460 宽时换成两段，原因整句看得到；1100 宽是�
   const whole = async (text: string) => {
     const found = panel.getByText(text)
     await expect(found).toBeVisible()
-    expect(
-      await found.evaluate((node) => {
-        const range = document.createRange()
-        range.selectNodeContents(node)
-        const box = range.getBoundingClientRect()
-        for (let at: Element | null = node; at && !at.classList.contains('kc-alerts'); at = at.parentElement) {
-          const outer = at.getBoundingClientRect()
-          const clips = getComputedStyle(at).overflowX !== 'visible'
-          if (clips && (box.left < outer.left - 1 || box.right > outer.right + 1 || box.bottom > outer.bottom + 1))
-            return `被裁：${at.className}`
-          if (clips && at.scrollWidth > at.clientWidth + 1) return `要横着滚：${at.className}`
-        }
-        return ''
-      }),
-    ).toBe('')
+    await expect
+      .poll(() =>
+        found.evaluate((node) => {
+          const range = document.createRange()
+          range.selectNodeContents(node)
+          const box = range.getBoundingClientRect()
+          for (let at: Element | null = node; at && !at.classList.contains('kc-alerts'); at = at.parentElement) {
+            const outer = at.getBoundingClientRect()
+            const clips = getComputedStyle(at).overflowX !== 'visible'
+            if (clips && (box.left < outer.left - 1 || box.right > outer.right + 1 || box.bottom > outer.bottom + 1))
+              return `被裁：${at.className}`
+            if (clips && at.scrollWidth > at.clientWidth + 1) return `要横着滚：${at.className}`
+          }
+          return ''
+        }),
+      )
+      .toBe('')
   }
   const reasons = [
     '中间缺了 K 线，补齐后再开始看',

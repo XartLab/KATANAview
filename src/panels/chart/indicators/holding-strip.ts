@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import { formatBarTime, type ChartApi, type PrimitiveHost, type PrimitiveScope } from '@katanaview/chart'
+import { paintLabelBox, formatBarTime, type ChartApi, type PrimitiveHost, type PrimitiveScope } from '@katanaview/chart'
 import type { BacktestTrade } from '../../../connections/sources/research'
+import { signed, tradeQuantity } from '../../kit/number-text'
 
 export type StripTrade = Pick<
   BacktestTrade,
@@ -12,7 +13,7 @@ export type StripTrade = Pick<
 type Segment = { index: number; left: number; right: number; top: number; bottom: number }
 const hitId = (index: number) => `holding-strip:${index}`
 
-function barIndex(bars: PrimitiveScope['bars'], time: number, hint: number | null) {
+export function barIndex(bars: PrimitiveScope['bars'], time: number, hint: number | null) {
   if (hint !== null && bars[hint]?.time === time) return hint
   // 加载更早的历史后，回测的序号可能偏移，按实际开盘时间重新定位。
   let lo = 0
@@ -28,9 +29,9 @@ function barIndex(bars: PrimitiveScope['bars'], time: number, hint: number | nul
 function detail(scope: PrimitiveScope, segment: Segment, trade: StripTrade) {
   const { ctx, options, format } = scope
   const date = (time: number) => options.timeFormatter?.(time) ?? formatBarTime(time, options)
-  const pnl = trade.pnl.toLocaleString('zh-CN', { signDisplay: 'exceptZero', maximumFractionDigits: 6 })
+  const pnl = signed(trade.pnl)
   const lines = [
-    `#${segment.index + 1}   ${trade.side === 'long' ? t`多` : t`空`} × ${trade.quantity}     ${trade.open ? t`浮动盈亏` : t`盈亏`} ${pnl}`,
+    `#${segment.index + 1}   ${trade.side === 'long' ? t`多` : t`空`} × ${tradeQuantity(trade.quantity)}     ${trade.open ? t`浮动盈亏` : t`盈亏`} ${pnl}`,
     t`开   ${date(trade.entryTime)}   @ ${format(trade.entryPrice)}`,
     trade.exitTime === null || trade.exitPrice === null
       ? t`持仓中`
@@ -45,11 +46,7 @@ function detail(scope: PrimitiveScope, segment: Segment, trade: StripTrade) {
   const height = line * lines.length + pad * 2
   const left = Math.max(0, Math.min(scope.width - width, (segment.left + segment.right - width) / 2))
   const top = Math.max(0, segment.top - height - pad)
-  ctx.fillStyle = options.colors.crosshairLabel
-  ctx.beginPath()
-  ctx.roundRect(left, top, width, height, 3)
-  ctx.fill()
-  ctx.fillStyle = options.colors.crosshairLabelText
+  ctx.fillStyle = paintLabelBox(ctx, options.colors, left, top, width, height, 3)
   lines.forEach((text, i) => ctx.fillText(text, left + pad, top + pad + line * (i + 0.5), width - pad * 2))
 }
 

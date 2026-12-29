@@ -213,5 +213,5 @@ export function createNews({
     const results = await Promise.allSettled(outlets.map(table))
     return results.map((result, index) => ({ provider: outlets[index].id, result }))
   }
-  return { ways, query: async (): Promise<DatasetTable> => newsTable(await ways()) }
+  return { ports: [jin10, cls, eastmoney], ways, query: async (): Promise<DatasetTable> => newsTable(await ways()) }
 }

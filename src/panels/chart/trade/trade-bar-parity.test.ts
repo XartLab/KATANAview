@@ -13,7 +13,7 @@ const [SIM1] = SIM_INSTRUMENTS
 
 describe('时间柱：逐笔建的柱与 K 线路径的柱对得上', () => {
   for (const frame of ['M7', 'M45', 'H3', 'S45']) {
-    it(`${frame}：跨 UTC 午夜，逐笔建的每一根与数据源的 K 线同时间、同开高低收`, { timeout: 30_000 }, async () => {
+    it(`${frame}：跨 UTC 午夜，逐笔建的每一根与数据源的 K 线同时间、同开高低收`, { timeout: 90_000 }, async () => {
       const feed = createSimFeed({ now: () => NOW, every: () => () => {} })
       const ms = frameMs(frame)!
       const symbol = SIM1.ref

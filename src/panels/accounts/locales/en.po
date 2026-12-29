@@ -115,19 +115,19 @@ msgstr "{total, plural, one {# fill and its fee match the exchange} other {# fil
 
 #: src/panels/accounts/AccountPanel.tsx
 msgid "BIT 只读"
-msgstr ""
+msgstr "BIT read-only"
 
 #: src/panels/accounts/BitOrders.tsx
 msgid "BIT 委托"
-msgstr ""
+msgstr "BIT orders"
 
 #: src/panels/accounts/AccountPanel.tsx
 msgid "UTA 仅查询持仓、跟踪和在途品种，历史委托可能不全"
-msgstr ""
+msgstr "UTA only queries held, tracked, and open-order instruments; order history may be incomplete"
 
 #: src/panels/accounts/AccountPanel.tsx
 msgid "UTA 股票 API 不提供独立逐笔成交"
-msgstr ""
+msgstr "UTA equities API does not provide separate trade fills"
 
 #: src/panels/accounts/account-labels.ts
 msgid "买"
@@ -148,7 +148,7 @@ msgstr "Trading Journal"
 
 #: src/panels/accounts/position-action.ts
 msgid "交易服务已断开，请恢复连接后重试"
-msgstr ""
+msgstr "Trading service disconnected; reconnect and try again"
 
 #: src/panels/accounts/AccountPanel.tsx
 msgid "仅止损"
@@ -160,7 +160,7 @@ msgstr "TP only"
 
 #: src/panels/accounts/AccountPanel.tsx
 msgid "今日委托"
-msgstr ""
+msgstr "Today's orders"
 
 #: src/panels/accounts/AccountPanel.tsx
 msgid "今日成交"
@@ -257,7 +257,7 @@ msgstr "Danger"
 
 #: src/panels/accounts/position-action.ts
 msgid "原持仓批次已变化，请返回仓位行重新操作"
-msgstr ""
+msgstr "Original position lot has changed; return to the position row and try again"
 
 #: src/panels/accounts/fill-check.ts
 msgid "双向持仓模式的成交不核对，持仓以交易所为准"
@@ -327,15 +327,15 @@ msgstr "Order price"
 
 #: src/panels/accounts/BitOrders.tsx
 msgid "委托数量"
-msgstr ""
+msgstr "Order quantity"
 
 #: src/panels/accounts/BitOrders.tsx
 msgid "委托时间（UTC）"
-msgstr ""
+msgstr "Order time (UTC)"
 
 #: src/panels/accounts/BitOrders.tsx
 msgid "委托编号"
-msgstr ""
+msgstr "Order ID"
 
 #: src/panels/accounts/account-labels.ts
 msgid "安全"
@@ -351,7 +351,7 @@ msgstr "{amount} short"
 
 #: src/panels/accounts/AccountPanel.tsx
 msgid "尚未收到 BIT 账户快照"
-msgstr ""
+msgstr "BIT account snapshot not received yet"
 
 #: src/panels/accounts/accounts-columns.tsx
 #: src/panels/accounts/AccountsBody.tsx
@@ -444,7 +444,7 @@ msgstr "Open orders"
 
 #: src/panels/accounts/position-action.ts
 msgid "当前账户不可交易，请检查账户连接状态"
-msgstr ""
+msgstr "Current account is not tradable; check account connection status"
 
 #: src/panels/accounts/AccountPanel.tsx
 #: src/panels/accounts/cancel-order.ts
@@ -453,7 +453,7 @@ msgstr "Cancellation is unavailable for this account."
 
 #: src/panels/accounts/BitOrders.tsx
 msgid "待处理"
-msgstr ""
+msgstr "Pending"
 
 #: src/panels/accounts/account-labels.ts
 msgid "待触发"
@@ -509,7 +509,7 @@ msgstr "Fill check"
 
 #: src/panels/accounts/position-action.ts
 msgid "所选账户已变化，请核对账户后重新操作"
-msgstr ""
+msgstr "Selected account has changed; verify the account and try again"
 
 #: src/panels/accounts/order-brackets.ts
 msgid "所选账户或委托页已变化，请返回当前委托重新操作"
@@ -527,7 +527,7 @@ msgstr "Fee"
 
 #: src/panels/accounts/AccountPanel.tsx
 msgid "持仓 / 可用"
-msgstr ""
+msgstr "Position / Available"
 
 #: src/panels/accounts/AccountsBody.tsx
 msgid "持仓与交易所不符，以交易所为准"
@@ -541,11 +541,11 @@ msgstr "Market value"
 #. placeholder {1}: held.qty
 #: src/panels/accounts/position-action.ts
 msgid "持仓数量已从 {0} 变为 {1}，请重新确认"
-msgstr ""
+msgstr "Position quantity changed from {0} to {1}; please confirm again"
 
 #: src/panels/accounts/position-action.ts
 msgid "持仓方向已改变，请核对仓位后重新操作"
-msgstr ""
+msgstr "Position side has changed; verify the position and try again"
 
 #: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/BitOrders.tsx
@@ -630,6 +630,10 @@ msgstr "Opposite side"
 msgid "时间（UTC）"
 msgstr "Time (UTC)"
 
+#: src/panels/accounts/AccountPanel.tsx
+msgid "更多"
+msgstr "More"
+
 #: src/panels/accounts/accounts-columns.tsx
 msgid "更新于 {time}"
 msgstr "Updated {time}"
@@ -640,7 +644,7 @@ msgstr "Updated {time}; data may be stale"
 
 #: src/panels/accounts/BitOrders.tsx
 msgid "更新时间（UTC）"
-msgstr ""
+msgstr "Updated time (UTC)"
 
 #: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/CashEquity.tsx
@@ -686,7 +690,7 @@ msgstr "View the original {0} order"
 
 #: src/panels/accounts/BitOrders.tsx
 msgid "止损市价"
-msgstr ""
+msgstr "Stop market"
 
 #: src/panels/accounts/BitOrders.tsx
 msgid "止损限价"
@@ -818,15 +822,15 @@ msgstr "Set take profit and stop loss for {0}"
 #: src/panels/accounts/AccountPanel.tsx
 #: src/panels/accounts/position-action.ts
 msgid "该仓位已不存在，请返回仓位列表"
-msgstr ""
+msgstr "This position no longer exists; return to the positions list"
 
 #: src/panels/accounts/position-action.ts
 msgid "该品种的持仓与交易所不符，请核对仓位"
-msgstr ""
+msgstr "Position for this instrument does not match the exchange; verify position"
 
 #: src/panels/accounts/position-action.ts
 msgid "该品种的挂单已变化，请核对当前委托后重新操作"
-msgstr ""
+msgstr "Open orders for this instrument have changed; verify active orders and try again"
 
 #: src/panels/accounts/cancel-order.ts
 msgid "该委托已不在当前账户的挂单中"
@@ -856,7 +860,7 @@ msgstr "Account details"
 
 #: src/panels/accounts/position-action.ts
 msgid "账户明细已关闭，请回到仓位行重新操作"
-msgstr ""
+msgstr "Account details closed; return to the position row and try again"
 
 #: src/panels/accounts/account-labels.ts
 msgid "账户权益"
@@ -878,7 +882,7 @@ msgstr "Assets"
 
 #: src/panels/accounts/AccountPanel.tsx
 msgid "近 24 小时委托"
-msgstr ""
+msgstr "Last 24h orders"
 
 #: src/panels/accounts/account-labels.ts
 msgid "近 48 个周期权益"

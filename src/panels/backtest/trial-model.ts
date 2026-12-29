@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { TrialBars } from '@katanaview/market/backtest-exit-trial'
-import type { BacktestRequest } from '../../connections/sources/research'
+import type { StrategyRun } from '../kit/order/strategy-runs'
 
-// 止损止盈试算要的 K 线：只取开高低三列，按回测发出去的那一份（交易的进出场下标就是这份 K 线的下标）。
-// Pine 路径没有发给服务的请求，没有这份 K 线，页面写明做不了，不拿别的数据顶替。
-export function trialBars(request: Pick<BacktestRequest, 'bars'> | undefined): TrialBars | null {
+// 用产生这份报告的行情，进出场下标与原始 K 线一一对应。
+export function trialBars(request: StrategyRun['request'] | StrategyRun['pineMarket']): TrialBars | null {
   if (!request || request.bars.length === 0) return null
   return {
     open: Float64Array.from(request.bars, (bar) => bar.open),
     high: Float64Array.from(request.bars, (bar) => bar.high),
     low: Float64Array.from(request.bars, (bar) => bar.low),
+    close: Float64Array.from(request.bars, (bar) => bar.close),
   }
 }
 

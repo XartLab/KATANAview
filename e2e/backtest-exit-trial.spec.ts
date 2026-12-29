@@ -32,20 +32,25 @@ test('backtest-exit-trial', async ({ page }) => {
     peer: { kind: 'backtest', symbol: null },
   })
   const report = page.locator('#pane2')
-  await expect(report.getByTestId('backtest-price-basis')).toBeVisible({ timeout: 60_000 })
-  // 报告上的「全期收益 %」（权益算的，本金 10 万）：先记下来，下面跟试算页的「实际」净盈亏对账（这条策略收盘时没有未平仓）。
-  await expect(report).toContainText(/全期收益\s*-?[\d.]+%/, { timeout: 60_000 })
-  const total = /全期收益\s*(-?[\d.]+)%/.exec(await report.innerText())![1]
-  await report.getByRole('button', { name: '止损止盈', exact: true }).click()
+  const net = report.locator('[data-stat="net"] b')
+  await expect(net).toBeVisible({ timeout: 60_000 })
+  const total = Number(await net.innerText())
+  const details = report.getByRole('button', { name: '运行详情' })
+  await details.click()
+  await report.getByRole('button', { name: '成本口径', exact: true }).click()
+  await expect(report.getByTestId('backtest-price-basis')).toBeVisible()
+  await details.click()
+  const menu = report.getByRole('button', { name: '策略菜单' })
+  await menu.click()
+  await report.getByRole('menuitem', { name: '止损止盈试算' }).click()
   const view = report.locator('[data-trial=exits]')
   await expect(view.locator('[data-trial=headline]')).toContainText('没设止损止盈')
 
   const compare = view.locator('[data-trial=compare]')
   // 第 0 格是行名。
-  const actual = await cells(compare, '净盈亏').nth(1).textContent()
-  const test0 = await cells(compare, '净盈亏').nth(2).textContent()
-  expect(test0).toBe(actual)
-  expect(Math.abs((Number(actual) / 100_000) * 100 - Number(total))).toBeLessThan(0.006)
+  const actual = await cells(compare, '净盈亏').nth(1).innerText()
+  await expect(cells(compare, '净盈亏').nth(2)).toHaveText(actual)
+  expect(Number(actual)).toBe(total)
   const changed = view.locator('[data-trial=changed]')
   await expect(cells(changed, '止损平掉').nth(1)).toHaveText('0')
 
@@ -56,7 +61,7 @@ test('backtest-exit-trial', async ({ page }) => {
   await stop.press('Enter')
   await expect(view.locator('[data-trial=headline]')).toContainText('试算净盈亏')
   await expect(cells(changed, '止损平掉').nth(1)).not.toHaveText('0')
-  expect(await cells(compare, '净盈亏').nth(2).textContent()).not.toBe(actual)
+  await expect(cells(compare, '净盈亏').nth(2)).not.toHaveText(actual)
 
   // 点格子：换成那一组；回到你的设置。
   await view.locator('[data-trial=grid] [role=gridcell]').first().click()
@@ -64,11 +69,11 @@ test('backtest-exit-trial', async ({ page }) => {
   await view.getByRole('button', { name: '回到你的设置' }).click()
   await expect(view.getByText('回到你的设置')).toHaveCount(0)
 
-  await report.getByRole('button', { name: '运气与月度' }).click()
+  await menu.click()
+  await report.getByRole('menuitem', { name: '蒙特卡洛' }).click()
   const luck = report.locator('[data-trial=luck]')
   const mc = luck.locator('[data-trial=mc]')
   await expect(mc).toHaveAttribute('data-mc-pending', 'false')
-  await expect(luck.locator('[data-trial=monthly] [role=gridcell]').first()).toBeVisible()
   await mc.getByRole('img').hover()
   await expect(mc.locator('[data-plot-read]')).toContainText(/% 的模拟低于它，.*% 等于，.*% 高于/)
 
@@ -97,4 +102,10 @@ test('backtest-exit-trial', async ({ page }) => {
   expect(last.curve).not.toBe(first.curve)
   expect(frames.some((frame) => frame.pending === 'true')).toBe(true)
   for (const frame of frames) expect(frame.title).toBe(frame.curve === first.curve ? first.title : last.title)
+
+  await menu.click()
+  await report.getByRole('menuitem', { name: '月度收益' }).click()
+  await expect(report.locator('[data-trial=monthly] [role=gridcell]').first()).toBeVisible()
+  await report.getByRole('button', { name: '概览', exact: true }).click()
+  expect(Number(await net.innerText())).toBe(total)
 })

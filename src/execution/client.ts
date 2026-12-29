@@ -98,7 +98,7 @@ export type FlattenLeg = {
   ask?: CloseAsk
 }
 /** 平仓、反手指明的那几份，和现货要卖多少；不给就是现在看到的全部。 */
-export type CloseWhat = { books?: CloseBook[]; spot?: SpotSale }
+export type CloseWhat = { books?: CloseBook[]; spot?: SpotSale; autoCancel?: boolean }
 export type FlattenResult = ExecutionResult & { legs?: FlattenLeg[] }
 
 /** 一个账户在一个品种上的持仓，连最新价和浮动盈亏；从台账（本机与镜像）和账户自己的行情算出来，保证金读数不在这里（见 margin.setting）。 */
@@ -244,8 +244,9 @@ type Written = Exclude<
   | 'limitup.scan'
   | 'limitup.review'
 >
-type SendOptions = { resendOnDisconnect?: boolean }
+export type OrderSent = { account: string; instrument: string; result: Promise<ExecutionResult> }
 type WithoutCid<Op extends Written> = Omit<TradingOpInput<Op>, 'cid'>
+type SendOptions = { resendOnDisconnect?: boolean }
 
 export function createExecutionClient(deps: ExecutionClientDeps) {
   const { link, ledger } = deps
@@ -325,6 +326,8 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
     for (const item of items as LedgerWatchItem[]) {
       if (item.type === 'reset') {
         held = {}
+        // 先说「还没同步完」再清空：读台账的人（持仓提醒跟着台账停，#3078）看到空的镜像时，已经知道这不是账户真没了。
+        patch({ ledgerSynced: false })
         mirror.reset()
       } else if (item.type === 'record') {
         if (!(MIRROR_KINDS as readonly string[]).includes(item.kind)) continue
@@ -357,10 +360,11 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
   const applyState = (wire: WireTradingState) => {
     const state = translateDeep(wire)
     if (epoch !== null && state.epoch !== epoch) {
+      // 同上：先把 ledgerSynced 置 false，再清空镜像。
+      patch({ risks: {}, ledgerSynced: false })
       mirror.reset()
       mirrorRev = null
       held = {}
-      patch({ risks: {}, ledgerSynced: false })
       epoch = state.epoch
       openLedger()
     } else if (epoch === null) {
@@ -469,7 +473,7 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
 
   // ---- 命令 ----
 
-  /** 发出后断线默认用同一个 cid 重发一次；人的一次确认断线即失效，交回结果未知，不替人补点。 */
+  /** 发出后断线默认用同一个 cid 重发一次；人的一次确认断线即失效，交回结果未知，不替人补点。一次确认的模拟计划断线即失效，交回结果未知。 */
   async function send(op: TradingRequestOp, params: object, options?: SendOptions): Promise<unknown> {
     if (link.state() !== 'up') {
       link.wake?.()
@@ -508,8 +512,11 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
     }
   }
 
-  const command = <Op extends Written>(op: Op, params: WithoutCid<Op>): Promise<ExecutionResult> =>
-    send(op, { cid: newCid(), ...params }) as Promise<ExecutionResult>
+  const command = <Op extends Written>(
+    op: Op,
+    params: WithoutCid<Op>,
+    options?: SendOptions,
+  ): Promise<ExecutionResult> => send(op, { cid: newCid(), ...params }, options) as Promise<ExecutionResult>
 
   /**
    * 所有会按实时价成交的命令都从这里过：图在回放就由 guard 拦下，用户选了回放账户才改下到那里（onReplay），确认过的减仓照发。
@@ -533,24 +540,38 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
   const setsPrice = (legs: LegsInput & { levels?: readonly unknown[] }) =>
     typeof legs.takeProfit === 'string' || typeof legs.stopLoss === 'string' || (legs.levels?.length ?? 0) > 0
 
-  const sendPlace = (request: OrderRequest) => command('order.place', { request })
+  const sentListeners = new Set<(sent: OrderSent) => void>()
+  /** 下单、挂止盈止损的回答给旁听的看一眼（提示音）。原样返回原来那个 Promise；旁听出错不影响下单。 */
+  const overheard = (account: string, instrument: string, result: Promise<ExecutionResult>) => {
+    for (const listener of sentListeners) {
+      try {
+        listener({ account, instrument, result })
+      } catch (error) {
+        console.error('下单回答的旁听出错', error)
+      }
+    }
+    return result
+  }
+  const sendPlace = (request: OrderRequest, options?: SendOptions) =>
+    overheard(request.account, request.instrument, command('order.place', { request }, options))
   const refusedOpen = (request: OrderRequest): Promise<ExecutionResult> | null => {
     const refused = request.reduceOnly === true ? null : inverseRefusal(request.account, request.instrument)
     return refused ? Promise.resolve(refused) : null
   }
-  const place = (request: OrderRequest): Promise<ExecutionResult> =>
+  const place = (request: OrderRequest, options?: SendOptions): Promise<ExecutionResult> =>
     refusedOpen(request) ??
     guarded(
       {
         kind: request.reduceOnly === true ? 'close' : 'order',
         legs: [{ account: request.account, instrument: request.instrument }],
       },
-      () => sendPlace(request),
-      (account) => sendPlace({ ...request, account }),
+      () => sendPlace(request, options),
+      // 一次确认的计划只认确认时那个账户，图在回放就停下，不改下到回放账户
+      options ? undefined : (account) => sendPlace({ ...request, account }),
     )
   const check = (request: OrderRequest) =>
     refusedOpen(request) ?? (send('order.check', { request }) as Promise<ExecutionResult>)
-  const cancel = (order: string) => command('order.cancel', { order })
+  const cancel = (order: string, options?: SendOptions) => command('order.cancel', { order }, options)
 
   const risk = {
     /** 一个账户的风控读数（risk.watch 推来的）；服务没有这个账户是 undefined。 */
@@ -774,14 +795,31 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
             instrument,
             ...closeWhat(account, instrument, what),
             ...(what.spot ? { spot: what.spot } : {}),
+            ...(what.autoCancel === false ? { autoCancel: false } : {}),
           }),
-        (replay) => command('position.close', { account: replay, instrument }),
+        (replay) =>
+          command('position.close', {
+            account: replay,
+            instrument,
+            ...(what.autoCancel === false ? { autoCancel: false } : {}),
+          }),
       ),
-    reverse: (account: string, instrument: string, what: Pick<CloseWhat, 'books'> = {}) =>
+    reverse: (account: string, instrument: string, what: Pick<CloseWhat, 'books' | 'autoCancel'> = {}) =>
       guarded(
         { kind: 'reverse', legs: [{ account, instrument }] },
-        () => command('position.reverse', { account, instrument, ...closeWhat(account, instrument, what) }),
-        (replay) => command('position.reverse', { account: replay, instrument }),
+        () =>
+          command('position.reverse', {
+            account,
+            instrument,
+            ...closeWhat(account, instrument, what),
+            ...(what.autoCancel === false ? { autoCancel: false } : {}),
+          }),
+        (replay) =>
+          command('position.reverse', {
+            account: replay,
+            instrument,
+            ...(what.autoCancel === false ? { autoCancel: false } : {}),
+          }),
       ),
     flatten: (
       targets: ({ accountId: string; instrument: string } & Pick<CloseWhat, 'books'>)[],
@@ -812,9 +850,15 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
       ),
     /** 挂着的入场单上挂、改（给价）、撤（null）止盈止损；不给的那一边不动。 */
     setBrackets: (order: string, legs: LegsInput & { nativeAttach?: boolean }) =>
-      guarded({ kind: 'protect', legs: setsPrice(legs) ? orderLegs(orderOf(order)) : [] }, () =>
-        command('order.brackets', { order, ...legs }),
-      ),
+      guarded({ kind: 'protect', legs: setsPrice(legs) ? orderLegs(orderOf(order)) : [] }, () => {
+        const found = orderOf(order)
+        return overheard(found?.accountId ?? '', found?.instrument ?? '', command('order.brackets', { order, ...legs }))
+      }),
+    /** 旁听下单与挂止盈止损的回答；返回取消。 */
+    onOrderSent: (listener: (sent: OrderSent) => void) => {
+      sentListeners.add(listener)
+      return () => void sentListeners.delete(listener)
+    },
     setLeverage: (account: string, instrument: string, leverage: number) =>
       command('margin.set', { change: { kind: 'leverage', account, instrument, leverage } }),
     setMarginMode: (account: string, instrument: string, mode: 'cross' | 'isolated') =>

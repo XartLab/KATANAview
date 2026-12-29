@@ -1006,3 +1006,25 @@ describe('加密模拟盘', () => {
     expect(env.trades()).toHaveLength(0)
   })
 })
+
+describe('模拟盘随单出场腿的版本号（#3320）', () => {
+  it.each([{ stopLoss: '90' }, { takeProfit: '120' }, { takeProfit: '120', stopLoss: '90' }])(
+    '行情跳动但单子没变时 rev 不动，按点开时的版本仍能换保护：%o',
+    async (exits) => {
+      const env = await setup()
+      const id = env.open('crypto')
+      expect(env.gateway.place({ ...buy(id, PERP, '1'), ...exits }, 'ui').ok).toBe(true)
+      env.print(PERP, 100)
+      await env.ledger.flush()
+      const resting = () => env.orders().filter((order) => order.state === 'working')
+      const versions = () => resting().map(({ id, rev }) => ({ id, rev }))
+      const seen = versions()
+      expect(seen).toHaveLength(Object.keys(exits).length)
+      for (const price of [101, 99, 102]) env.print(PERP, price)
+      await env.ledger.flush()
+      expect(versions()).toEqual(seen)
+      const levels = [{ qty: '1', takeProfit: '130', stopLoss: '95' }]
+      expect(env.gateway.setProtection(id, PERP, { levels, positionQty: '1', expectedExits: seen }, 'ui').ok).toBe(true)
+    },
+  )
+})

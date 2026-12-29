@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import {
-  simAshareAbnormalEdge,
   simAshareBoardMembers,
   simAshareBoardRotation,
   simAshareLimitLadder,
@@ -12,7 +11,7 @@ import {
   type AshareMainlineFilter,
   type AshareMainlineKind,
 } from '@katanaview/data-engine'
-import { simTradeDate } from '@katanaview/market/sim'
+import { simAbnormalRows, simTradeDate } from '@katanaview/market/sim'
 import { CN_CYCLE_DATASETS } from '@katanaview/market/wire/cn/cycle'
 import {
   describeDataset,
@@ -155,7 +154,7 @@ export async function querySimCnCycle(
         )
         break
       default:
-        rows = native(definition, () => simAshareAbnormalEdge(datesUntil(date)))
+        rows = simAbnormalRows(date)
     }
     return rows
   }

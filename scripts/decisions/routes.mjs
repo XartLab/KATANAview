@@ -15,6 +15,7 @@ const guide = (name) => `docs/contributing/${name}.md`
 const chart = (name) => `packages/chart/docs/contributing/${name}.md`
 const agents = (name) => `docs/agents/${name}.md`
 const journeys = 'docs/product/journeys.md'
+const ashare = 'docs/product/ard/08-ashare.md'
 const trading = 'docs/architecture/trading'
 const boundary = 'docs/architecture/boundaries.md'
 const pure = 'scripts/execution-purity.test.ts'
@@ -106,11 +107,11 @@ export const routes = [
   },
   {
     task: /行情|数据源|连接器|模拟市场|假数据|datafeed|dataset/i,
-    file: /^(?:src\/connections\/|packages\/market\/src\/|packages\/service\/src\/exchanges\/|public\/training\/)/,
+    file: /^(?:src\/connections\/|packages\/market\/src\/|packages\/options\/src\/|packages\/service\/src\/exchanges\/|public\/training\/)/,
     ids: '0005 0007 0009 0020 0044 0047',
-    owns: 'src/connections packages/market packages/service/src/exchanges packages/service/src/refresh packages/service/src/watch src/panels/symbol-details src/panels/news',
+    owns: 'src/connections packages/market packages/options packages/service/src/exchanges packages/service/src/refresh packages/service/src/watch src/panels/symbol-details src/panels/news',
     flows: 'J01 J02',
-    tests: ['scripts/market-wire-purity.test.ts'],
+    tests: ['scripts/market-wire-purity.test.ts', 'packages/options/src/finite.test.ts'],
     docs: ['docs/architecture/local-service.md'],
     probe: '核对无连接、缺数和不同场所同代码。训练场的合成数据不能进入工作台。',
   },
@@ -137,12 +138,12 @@ export const routes = [
     tests: ['packages/service/src/exchanges/alpaca/records.test.ts'],
   },
   {
-    task: /A\s*股|复盘吧|交易日|龙虎榜|涨停|跌停|炸板|榜单|通达信|ashare|tradeDate|J10\b/i,
+    task: /A\s*股|复盘吧|TSP|tick-stock-panel|交易日|龙虎榜|涨停|跌停|炸板|榜单|通达信|ashare|tradeDate|J10\b/i,
     file: /(?:ashare|\/cn[/-]|\/(?:history|digest|premarket|cycle)-tools|j10-|trade-date|\/analysis\/(?:definition|board|tools|functions)\.)/,
     ids: '0005 0009 0019 0030 0044 0047',
     flows: 'J10',
     decisions: ['#2396'],
-    docs: [journeys],
+    docs: [ashare, journeys],
     tests: ['src/analysis/ashare-date.test.ts', 'packages/service/src/exchanges/ashare/day-series.test.ts'],
     probe:
       'J10 第 4 步（#2167）切两日、缺日、迟到响应。核对服务存档、显示、导出与 Agent，分清 asOf 和 availableAt。缺日不拿最新值顶替。',
@@ -152,7 +153,7 @@ export const routes = [
     file: /^src\/(?:analysis|panels\/(?:analysis|whiteboard))\//,
     ids: '0011 0030 0039 0058 0059',
     tests: ['src/analysis/board.test.ts', 'src/analysis/table-rows.test.ts'],
-    owns: 'src/analysis src/panels/analysis src/panels/whiteboard src/panels/screener src/panels/market-stats',
+    owns: 'src/analysis src/panels/analysis src/panels/whiteboard src/panels/screener src/panels/market-stats src/panels/cn-watch-rules packages/service/src/close-pipeline',
     probe: '换视图、截断和改变分量后，复制、导出、Agent 仍读全量。核对表头重复和字段单位。',
   },
   {
@@ -169,7 +170,7 @@ export const routes = [
     task: /下单计划|事前计划|风险 R|初始风险|交易复盘|交易日志|意图|台账|复盘一笔|J0[678]\b|下单面板|订单票据/,
     file: /(?:^(?:packages\/ledger|src\/ledger)\/|\/(?:journal|order-ticket|ledger-tables)\/|\/(?:gateway\.|intent-|j0[678]-))/,
     ids: '0006 0014 0027 0029',
-    owns: 'packages/ledger src/ledger src/panels/journal src/panels/ledger-tables',
+    owns: 'packages/domain-primitives packages/ledger src/ledger src/panels/journal src/panels/ledger-tables',
     flows: 'J06 J07 J08',
     docs: [journeys, `${trading}/accounts.md`],
     tests: [
@@ -208,7 +209,7 @@ export const routes = [
     docs: [`${trading}/engines.md`],
     tests: [
       'packages/service/src/engines/nautilus-bridge-attach.test.ts',
-      'packages/service/src/engines/nautilus-bridge-budgets.test.ts',
+      'packages/service/src/engines/nautilus-bridge-lock.test.ts',
       'packages/execution/src/engine-gateway.test.ts',
       'packages/service/src/research/optimize.test.ts',
     ],
@@ -219,7 +220,7 @@ export const routes = [
     task: /回放|训练场|逐笔估算|J09\b|replay/i,
     file: /(?:replay|history-cache|j09-)/,
     ids: '0017 0031 0032 0033 0045',
-    owns: 'src/panels/replay-trading',
+    owns: 'src/panels/replay-trading packages/replay-engine',
     flows: 'J09',
     tests: ['packages/market/src/history-replay.test.ts', 'packages/ledger/src/replay-report.test.ts'],
     docs: [journeys],
@@ -328,13 +329,29 @@ export const routes = [
     tests: ['packages/chart/src/render/study-table.test.ts'],
   },
   {
-    task: /足迹|订单流|热力图|GPU|footprint|J04\b/i,
-    file: /(?:footprint|heatmap|\/gpu\/|\/volume-field\/|j04-)/,
-    ids: 'c0006 c0012 c0016',
-    tests: ['packages/chart/src/render/footprint-gpu.test.ts'],
-    owns: 'packages/volume-field src/flow-worker.ts src/panels/heatmap',
+    task: /足迹|订单流|热力图|GPU|WGSL|shader|footprint|J04\b/i,
+    file: /(?:footprint|heatmap|\/gpu\/|\/volume-field\/|check-gpu-shaders|j04-)/,
+    ids: 'c0006 c0012 c0016 c0017',
+    tests: [
+      'packages/chart/src/render/footprint-gpu.test.ts',
+      'packages/chart/src/gpu/compute-engine.test.ts',
+      'packages/chart/src/gpu/heatmap-terrain.test.ts',
+      'scripts/check-gpu-shaders.test.ts',
+    ],
+    owns: 'packages/volume-field packages/orderflow-wasm packages/book-wasm src/flow-worker.ts src/panels/heatmap',
     flows: 'J04',
-    docs: [journeys],
+    docs: [journeys, guide('rust-and-gpu')],
+  },
+  {
+    task: /原生\s*WebGPU|混合\s*GPU|字形图集|零拷贝|glyph-atlas|footprint-native|zero-copy-ring|drawDirect/i,
+    file: /(?:footprint-native|glyph-atlas|footprint_render\.wgsl|zero-copy-ring|paint-(?:host|protocol)|check-gpu)/,
+    ids: 'c0018',
+    tests: [
+      'packages/chart/src/gpu/footprint-native.test.ts',
+      'packages/chart/src/gpu/glyph-atlas.test.ts',
+      'src/panels/kit/paint/zero-copy-ring.test.ts',
+      'scripts/check-gpu-shaders.test.ts',
+    ],
   },
   {
     task: /逐笔|深度|盘口|订单流|datafeed|建柱/i,

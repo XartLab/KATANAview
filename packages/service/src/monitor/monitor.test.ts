@@ -62,7 +62,7 @@ function rig() {
       for (const listener of accountListeners) listener()
     },
     push: (snapshot: ReturnType<typeof frame> | null, extra: Partial<EngineView> = {}) =>
-      engineListener?.({ link: 'connected', url: 'ws://x', snapshot, budgets: {}, receivedAt: now, ...extra }),
+      engineListener?.({ link: 'connected', url: 'ws://x', snapshot, records: {}, receivedAt: now, ...extra }),
   }
 }
 
@@ -295,5 +295,80 @@ describe('monitor', () => {
       p50: 500,
       count: 1,
     })
+  })
+})
+
+describe('没人停策略的两种帧不记「停了」', () => {
+  const base = bridgeFrame() as unknown as Record<'instances' | 'strategies', Record<string, unknown>[]> & {
+    engine: Record<string, unknown>
+  }
+  /** 一个实例 trend-btc：实例状态、它那一行策略的状态、引擎那几项。 */
+  const at = (state: string, strategyState = 'RUNNING', engine: Record<string, unknown> = {}) =>
+    frame({
+      engine: { ...base.engine, halted: null, ...engine },
+      instances: [{ ...base.instances[0], id: 'trend-btc', state }],
+      strategies: [{ ...base.strategies[0], strategy_id: 'trend-btc', state: strategyState }],
+    })
+  const setup = () => {
+    const made = rig()
+    const moves = () =>
+      made.monitor
+        .snapshot()
+        .events.filter((event) => event.code === 'instance.state')
+        .map((event) => event.detail)
+    const send = (snapshot: ReturnType<typeof frame> | null, extra: Partial<EngineView> = {}) => {
+      made.advance(500)
+      made.push(snapshot, extra)
+    }
+    const restart = () => {
+      send(at('running'), { link: 'connecting' })
+      send(null, { receivedAt: null })
+    }
+    return { ...made, send, restart, moves }
+  }
+
+  it('退出前的最后一帧：实例不记停了；引擎断开照样记', () => {
+    const { send, moves, monitor } = setup()
+    send(at('running'))
+    send(at('stopped', 'STOPPED', { state: 'stopped' }))
+    send(at('stopped', 'STOPPED', { state: 'stopped' }), { link: 'connecting' })
+    expect(moves()).toEqual([])
+    expect(monitor.snapshot().events.find((event) => event.code === 'link.down')?.subject).toBe('engine')
+  })
+
+  it('面板发停止（halted 有原因）照记', () => {
+    const { send, moves } = setup()
+    send(at('running'))
+    send(at('stopped', 'STOPPED', { state: 'stopped', halted: '面板发来停止' }))
+    expect(moves()).toEqual(['running -> stopped'])
+  })
+
+  it('重启后的头一帧策略还是 READY：不记；起来以后也没有多余的记录', () => {
+    const { send, restart, moves } = setup()
+    send(at('running'))
+    restart()
+    send(at('stopped', 'READY'))
+    send(at('running'))
+    expect(moves()).toEqual([])
+  })
+
+  it('头一帧之后还是 READY 就是没起来：照记', () => {
+    const { send, restart, moves } = setup()
+    send(at('running'))
+    restart()
+    send(at('stopped', 'READY'))
+    send(at('stopped', 'READY'))
+    expect(moves()).toEqual(['running -> stopped'])
+  })
+
+  it('运行中途的停止照记，头一帧里已经停了的（不是 READY）也照记', () => {
+    const { send, restart, moves } = setup()
+    send(at('running'))
+    send(at('stopped', 'STOPPED'))
+    expect(moves()).toEqual(['running -> stopped'])
+    send(at('running'))
+    restart()
+    send(at('stopped', 'STOPPED'))
+    expect(moves().filter((detail) => detail === 'running -> stopped')).toHaveLength(2)
   })
 })

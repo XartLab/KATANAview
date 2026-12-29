@@ -1,13 +1,1 @@
-[
-  {
-    "type": "dependency",
-    "from": "src/panels/replay-trading/replay-zone.ts",
-    "to": "src/panels/chart/spec.tsx",
-    "unresolvedTo": "../chart/spec",
-    "dependencyTypes": ["local", "import"],
-    "rule": {
-      "severity": "error",
-      "name": "panels-not-sibling"
-    }
-  }
-]
+[]

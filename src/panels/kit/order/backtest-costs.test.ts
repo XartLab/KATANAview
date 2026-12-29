@@ -71,8 +71,16 @@ describe('存进图表设置', () => {
         [BACKTEST_SETTING]: withSpan(settings, `${symbol}|M15`, { from: 1.7e12, to: 1.8e12, days: 1095 }),
       }
       settings = {
-        [BACKTEST_SETTING]: withCosts(settings, symbol, { commission: 0.123456, slippage: 99, funding: false }),
+        [BACKTEST_SETTING]: withCosts(settings, `${symbol}|layer-aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee`, {
+          capital: 100000,
+          mode: 'cash_per_contract',
+          commission: 12.3456,
+          slippage: 99,
+        }),
       }
+      expect(backtestSetup(settings).costs[`${symbol}|layer-aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee`]?.commission).toBe(
+        12.3456,
+      )
     }
     expect(settings[BACKTEST_SETTING]!.length).toBeLessThan(BACKTEST_SETTING_LENGTH)
   })

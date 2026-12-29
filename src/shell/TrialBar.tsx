@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
+import { useState } from 'react'
 import { Button } from '../ui/Button'
 import { Led } from '../ui/Led'
 import type { ConsoleController } from '../workspace/store'
@@ -14,6 +15,9 @@ export function TrialBar({ controller }: { controller: ConsoleController }) {
   const { t } = useLingui()
   const trial = useSelector(controller.store, (state) => state.trial)
   const reason = useExternalReason(trial?.external)
+  // 上一次点「接受」没成的原因；试穿结束就清掉。
+  const [failure, setFailure] = useState<string | null>(null)
+  if (!trial && failure) setFailure(null)
   if (!trial) return null
   const { agentName, changes } = trial
   return (
@@ -25,10 +29,22 @@ export function TrialBar({ controller }: { controller: ConsoleController }) {
         </Trans>
       </p>
       {reason && <p className="kc-external-reason">{reason}</p>}
+      {failure && (
+        <p role="alert" className="kc-alert-message is-bad">
+          {failure}
+        </p>
+      )}
       <Button size="sm" onClick={() => controller.revertTrial()}>
         <Trans>还原</Trans>
       </Button>
-      <Button size="sm" variant="primary" onClick={() => controller.acceptTrial()}>
+      <Button
+        size="sm"
+        variant="primary"
+        onClick={() => {
+          const result = controller.acceptTrial()
+          setFailure(result.ok ? null : result.message)
+        }}
+      >
         <Trans>接受</Trans>
       </Button>
     </div>

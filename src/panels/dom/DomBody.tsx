@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useThemeRevision } from '../../styles/appearance'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@katana-ui/react'
 import { pricePrecision } from '@katanaview/market/rules'
 import { t } from '@lingui/core/macro'
@@ -27,7 +28,7 @@ import { domColumnHint } from './dom-hints'
 import { DomHoverReadout } from './DomHoverReadout'
 import { DomFunding } from './DomFunding'
 import { DomTradeBar } from './DomTradeBar'
-import { playSound } from '../kit/alerts/alert-sound'
+import { playBigLot } from '../kit/alerts/sound-events'
 import { DomFooter } from './DomFooter'
 import { DomQuickTrade } from './DomQuickTrade'
 import { useDomTrading, type DomInstrument } from './use-dom-trading'
@@ -54,6 +55,8 @@ import { centerAllDoms, domMenu, domViews, type DomCommands } from './dom-views'
 
 import { ladderWindow, useLadderRange } from '../kit/market/use-ladder-range'
 export function DomBody({ ctx }: { ctx: PanelContext }) {
+  // 行高、列宽跟全局文字大小走：改了要重渲染。
+  useThemeRevision()
   useLingui()
   const resolved = useResolvedSymbol(ctx.instance.symbol)
   if (resolved.state !== 'ready')
@@ -127,7 +130,7 @@ function DomLadder({
   const axisLink = useLadderRange(ctx)
   const onStatus = (next: DomStatus) => {
     if (next.centerPrice !== undefined) axisLink.center(next.centerPrice)
-    if (next.alarm && next.alarm !== lastAlarm.current && settings.bigLot && settings.bigLotSound) playSound('tick-mid')
+    if (next.alarm && next.alarm !== lastAlarm.current && settings.bigLot && settings.bigLotSound) playBigLot()
     lastAlarm.current = next.alarm ?? 0
     setStatus(next)
     if (next.act && next.act.seq !== lastAct.current) {

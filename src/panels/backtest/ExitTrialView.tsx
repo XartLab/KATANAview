@@ -49,16 +49,17 @@ export function ExitTrialView({
   const [typed, setTyped] = useState<Pair>({ stop: 0, target: 0 })
   // 点格子：整页换成那一组；「回到你的设置」撤掉。
   const [picked, setPicked] = useState<Pair | null>(null)
-  const bars = useMemo(() => trialBars(run.request), [run.request])
+  const market = run.request ?? run.pineMarket
+  const bars = useMemo(() => trialBars(market), [market])
   const trades = result.trades
   const shown = picked ?? typed
   const options = useMemo(
     () => ({
       fills: result.fills,
       charges: result.funding?.kind === 'ok' ? result.funding.charges : undefined,
-      tick: Number(run.request?.tickSize) || undefined,
+      tick: Number(market?.tickSize) || undefined,
     }),
-    [result.fills, result.funding, run.request?.tickSize],
+    [result.fills, result.funding, market?.tickSize],
   )
   const trial = useMemo(
     () => bars && exitTrial(trades, bars, ruleOf(unit, shown.stop), ruleOf(unit, shown.target), options),
@@ -205,6 +206,7 @@ export function ExitTrialView({
       </div>
       <p className="kc-trial-head" data-trial="headline">
         <b>{headline}</b>
+        {trial.worstCase > 0 && <span>{t`有 ${trial.worstCase} 笔按最坏情况算`}</span>}
       </p>
       <p className="kc-backtest-note" data-trial="basis">
         {t`估算：只用持仓期间每根 K 线的开高低，分批买卖按当时的持仓和均价算；同一根里止损止盈都碰到按先止损，但开盘价先于高低价，开盘已越过止盈或止损就按开盘价成交；没碰到的沿用实际离场；手续费、资金费同实际。未平仓 ${trial.untested} 笔不测。`}

@@ -5,7 +5,18 @@
 import { useCallback, useMemo, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@katana-ui/react'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+} from '@katana-ui/react'
+import { ChevronDown } from 'lucide-react'
+import { buttonClass } from '../../ui/Button'
 import { useTableDensity } from '../../analysis/adapters/density'
 import { accountTabScroll } from './account-tab-scroll'
 import {
@@ -22,7 +33,7 @@ import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { levelSnapshot } from '../ledger-tables/position-levels'
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
-import { pricingText, pricingTitle } from '../ledger-tables/ledger-view'
+import { isLiquidation, pricingText, pricingTitle, tradeSideText } from '../ledger-tables/ledger-view'
 import { IntradayMark } from '../ledger-tables/IntradayMark'
 import { CashEquity } from './CashEquity'
 import { stoppedText } from '../ledger-tables/position-risk'
@@ -32,6 +43,7 @@ import { accountLabels } from './account-labels'
 import { cancelCurrentOrder } from './cancel-order'
 import { checkPosition, manageable } from './position-action'
 import { BitOrders } from './BitOrders'
+import { LotReminderStrip } from '../ledger-tables/LotReminderStrip'
 import { bitOrders, mergeFills, type MergedFill, type accountDetails, type accountFills } from './account-data'
 import { sortHeads } from '../kit/table/data-table-model'
 import type { EngineMarks } from './engine-pnl'
@@ -157,7 +169,13 @@ export function AccountPanel({
   const amount = (value: number) => (Number.isFinite(value) ? formatMoneyAmount(String(value), equity.currency) : '—')
   const columns: GridColumn<MergedFill>[] = [
     { id: 'symbol', type: 'symbol', value: (row) => row.symbol },
-    { id: 'side', type: 'side', value: (row) => row.side, format: { labels: labels.ORDERS_LABELS.side } },
+    {
+      id: 'side',
+      type: 'side',
+      value: (row) => row.side,
+      // 窄窗里「成交价依据」会收起来，强平要在方向这一格就看得出
+      text: (row) => (isLiquidation(row) ? tradeSideText(row) : labels.ORDERS_LABELS.side[row.side]),
+    },
     {
       id: 'price',
       type: 'price',
@@ -318,24 +336,44 @@ export function AccountPanel({
       ctx.dispatch({ type: 'set', key: 'orderHistory', value: value === 'history' })
     if (accountTab !== next) ctx.dispatch({ type: 'set', key: 'accountTab', value: next })
   }
+  const sections = [
+    { value: 'positions', label: t`仓位`, count: positions.length },
+    { value: 'orders', label: t`当前委托`, count: active?.length ?? orders.length },
+    { value: 'history', label: bit ? (uta ? t`近 24 小时委托` : t`今日委托`) : t`全部委托` },
+    { value: 'fills', label: bit && !uta ? t`今日成交` : t`成交`, count: uta ? undefined : merged.length },
+    ...(!bit && journal ? [{ value: 'journal', label: t`交易日志` }] : []),
+    { value: 'assets', label: t`资产` },
+    ...(!bit && risk ? [{ value: 'risk', label: t`风险管理` }] : []),
+  ]
   return (
     <Tabs className="k-pot" value={tab} onValueChange={select}>
       <div className="kc-account-switch kc-account-bar" ref={accountTabScroll}>
         <TabsList variant="line" aria-label={t`账户明细`}>
-          <TabsTrigger value="positions">
-            {t`仓位`} {positions.length}
-          </TabsTrigger>
-          <TabsTrigger value="orders">
-            {t`当前委托`} {active?.length ?? orders.length}
-          </TabsTrigger>
-          <TabsTrigger value="history">{bit ? (uta ? t`近 24 小时委托` : t`今日委托`) : t`全部委托`}</TabsTrigger>
-          <TabsTrigger value="fills">
-            {bit && !uta ? t`今日成交` : t`成交`} {!uta && merged.length}
-          </TabsTrigger>
-          {!bit && journal && <TabsTrigger value="journal">{t`交易日志`}</TabsTrigger>}
-          <TabsTrigger value="assets">{t`资产`}</TabsTrigger>
-          {!bit && risk && <TabsTrigger value="risk">{t`风险管理`}</TabsTrigger>}
+          {sections.map(({ value, label, count }) => (
+            <TabsTrigger key={value} value={value}>
+              {label} {count}
+            </TabsTrigger>
+          ))}
         </TabsList>
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            className={buttonClass({ variant: 'ghost', size: 'sm' }) + ' kc-account-more'}
+            aria-label={t`更多`}
+          >
+            {t`更多`} <ChevronDown size={14} />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" aria-label={t`账户明细`}>
+            {sections.map(({ value, label, count }) => (
+              <DropdownMenuItem
+                key={value}
+                onSelect={() => select(value)}
+                aria-current={value === tab ? 'page' : undefined}
+              >
+                {label} {count}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
         {tab === 'orders' &&
           canCancel &&
           account.source === 'paper' &&
@@ -383,6 +421,13 @@ export function AccountPanel({
           }
           hideTotals={engine !== null || positions.some((p) => p.margin === null || !Number.isFinite(p.unrealizedPnl))}
         />
+        {!bit && (
+          <LotReminderStrip
+            account={account}
+            legs={positions.flatMap((p) => (p.closeLeg ? [p.closeLeg] : []))}
+            onOpen={(leg) => ctx.openPanelDialog('lots', leg)}
+          />
+        )}
       </TabsContent>
       {active ? (
         <TabsContent value="orders">

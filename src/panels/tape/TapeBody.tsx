@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useThemeRevision } from '../../styles/appearance'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@katana-ui/react'
 import { pricePrecision } from '@katanaview/market/rules'
 import { useLingui } from '@lingui/react'
@@ -33,6 +34,8 @@ import type { UnitSymbols } from '../kit/market/volume-unit'
 // 这里把设置解析成画法参数、读颜色与字体，显示 Worker 回报的状态；冻结与清空是成交带类面板共用的（kit/freeze-clear.ts）。
 
 export function TapeBody({ ctx }: { ctx: PanelContext }) {
+  // 行高、列宽跟全局文字大小走：改了要重渲染。
+  useThemeRevision()
   useLingui()
   const resolved = useResolvedSymbol(ctx.instance.symbol)
   if (resolved.state !== 'ready')

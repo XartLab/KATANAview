@@ -13,6 +13,7 @@ import { PanelHostContext, type PanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
 import { DEFAULT_WATCHLISTS, type WatchlistItem, type WatchlistSort } from '../kit/symbol/watchlists'
 import { watchlistSpec } from './spec'
+import type { DailySummary } from './daily-scope'
 import { WatchlistBody } from './WatchlistBody'
 
 // 实时行情和日 K 订阅不提供服务端快照。
@@ -26,8 +27,10 @@ vi.mock('../../connections/sources/sources', async (original) => ({
   sourceFor: vi.fn(() => null),
 }))
 vi.mock('../../connections/sources/search-directory', () => ({ useSearchDirectory: vi.fn(() => null) }))
+const NO_DAILY: DailySummary = { preparing: [], data: [], config: [], locked: { reason: '', refs: [] } }
+const daily = vi.hoisted(() => ({ summary: undefined as DailySummary | undefined }))
 vi.mock('./use-daily-prepare', () => ({
-  useDailyPrepare: () => ({ of: () => null, summary: () => ({ preparing: [], data: [], config: [] }) }),
+  useDailyPrepare: () => ({ of: () => null, summary: () => daily.summary ?? NO_DAILY }),
 }))
 
 function render(
@@ -64,6 +67,23 @@ it('同代码不同场所各自显示笔记与添加入口', () => {
   expect(html).toContain('aria-label="写笔记"')
   expect(html).toContain('aria-label="有笔记"')
   expect(html.match(/等下一次结算/g)).toHaveLength(1)
+})
+
+it.each([
+  ['no_hard_links', '存不了 1（磁盘不支持硬链接）', '换到 NTFS、ext4、APFS 的磁盘才能存日 K'],
+  ['lock_failed', '存不了 1（写入锁建不了）', '每隔一会儿自动再试'],
+  ['read_only', '存不了 1（别的进程在写）', '只能读不能写'],
+])('仓库只读（%s）：表下写明为什么存不了日 K，不说成没接数据源', (reason, shown, tip) => {
+  daily.summary = { ...NO_DAILY, locked: { reason, refs: ['600519.XSHG'] } }
+  try {
+    const html = render([{ type: 'symbol', ref: '600519.XSHG' }])
+    expect(html).toContain(shown)
+    expect(html).toContain(tip)
+    expect(html).not.toContain('待配置')
+    expect(html).not.toContain('数据源不在本机服务里')
+  } finally {
+    daily.summary = undefined
+  }
 })
 
 it('未连接的空表保留添加入口和连接操作', () => {

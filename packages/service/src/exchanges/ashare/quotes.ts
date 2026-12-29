@@ -33,6 +33,7 @@ type Subscription = {
   fresh: boolean
   /** 价没变、交易所时刻往前走了也推：收盘集合竞价时价量不动，模拟撮合靠时刻认行情没断（#2453）。界面不要，免得白刷新。 */
   ticks: boolean
+  every: boolean
 }
 
 const sameQuote = (a: Quote24h, b: Quote24h) =>
@@ -112,6 +113,7 @@ export function pollQuotes(
     const ticked = new Set<string>()
     const received = new Set<string>()
     const symbols = [...wanted.entries()]
+    const failed = new Map<string, string>()
     for (let index = 0; index < symbols.length; index += QUOTE_BATCH) {
       const batch = symbols.slice(index, index + QUOTE_BATCH)
       try {
@@ -129,6 +131,7 @@ export function pollQuotes(
       } catch (error) {
         if (running.signal.aborted) break
         options.log?.('A 股实时行情这一批没取到', error)
+        for (const [ref] of batch) failed.set(ref, error instanceof Error ? error.message : String(error))
       }
     }
     for (const ref of board.keys()) if (!received.has(ref)) board.delete(ref)
@@ -137,13 +140,20 @@ export function pollQuotes(
       if (subscription.fresh && [...subscription.refs].some((ref) => !wanted.has(ref) && parseRef(ref))) continue
       const missing = new Set([...subscription.refs].filter((ref) => wanted.has(ref) && !received.has(ref)))
       const lost = [...missing].some((ref) => !subscription.missing.has(ref))
-      if (lost) subscription.onStatus?.(false)
+      if (lost) subscription.onStatus?.(false, [...missing].map((ref) => failed.get(ref)).find(Boolean))
       else if (subscription.missing.size && !missing.size) subscription.onStatus?.(true)
       subscription.missing = missing
       const picked = new Map<string, Quote24h>()
       for (const ref of subscription.refs) {
         const quote = board.get(ref)
-        if (quote && (subscription.fresh || lost || changed.has(ref) || (subscription.ticks && ticked.has(ref))))
+        if (
+          quote &&
+          (subscription.fresh ||
+            lost ||
+            changed.has(ref) ||
+            (subscription.ticks && ticked.has(ref)) ||
+            (subscription.every && received.has(ref)))
+        )
           picked.set(ref, quote)
       }
       subscription.fresh = false
@@ -158,7 +168,7 @@ export function pollQuotes(
   }
 
   const subscribeWith =
-    (ticks: boolean) =>
+    (ticks: boolean, every = false) =>
     (refs: readonly string[], onQuotes: Subscription['onQuotes'], onStatus?: ServedStatusListener): (() => void) => {
       const subscription: Subscription = {
         refs: new Set(refs),
@@ -167,6 +177,7 @@ export function pollQuotes(
         missing: new Set(),
         fresh: true,
         ticks,
+        every,
       }
       subscriptions.add(subscription)
       void round()
@@ -178,5 +189,10 @@ export function pollQuotes(
         }
       }
     }
-  return { subscribe: subscribeWith(false), subscribeTicks: subscribeWith(true) }
+  return {
+    subscribe: subscribeWith(false),
+    subscribeTicks: subscribeWith(true),
+    /** 每一轮取到就推，价和时刻没变也推：盯价的要知道行情还在不在来。 */
+    subscribeEvery: subscribeWith(false, true),
+  }
 }

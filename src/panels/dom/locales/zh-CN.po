@@ -1078,6 +1078,10 @@ msgstr "近期成交"
 msgid "这个数据源不提供订单簿或逐笔"
 msgstr "这个数据源不提供订单簿或逐笔"
 
+#: src/panels/dom/use-dom-trading.ts
+msgid "这个数量是预填的，你还没有改过。核对后确认，这个品种按这个数量下单。"
+msgstr "这个数量是预填的，你还没有改过。核对后确认，这个品种按这个数量下单。"
+
 #: src/panels/dom/DomTradeBar.tsx
 msgid "连接交易账户"
 msgstr "连接交易账户"

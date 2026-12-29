@@ -28,12 +28,14 @@ import type { IndicatorTemplate } from './settings/indicator-templates'
 import type { DrawingToolAction, DrawingToolPrefs } from './drawing/drawing-tools'
 import type { AlertAction } from '@katanaview/alerts'
 import type { LinkBus } from './link-bus'
+import type { StockPreview } from './symbol/stock-preview'
 import type { ActionResult, DrawingSync, PanelAction, PanelInstance, Settings } from './types'
 import type { TargetAction, TargetPortfolio } from './order/targets'
 import type { Watchlist, WatchlistAction } from './symbol/watchlists'
 import type { Screen, ScreenAction } from './screens'
-import type { SavedScript, ScriptLibraryAction } from '../../analysis/script/library'
+import type { RemovedScript, SavedScript, ScriptLibraryAction } from '../../analysis/script/library'
 import type { MyTool, MyToolAction } from '../../analysis/tools'
+import type { UserPage, UserPageAction, UserPageResult } from '../../analysis/user-page'
 import type { LedgerOutcome } from '../../ledger/outcome'
 import type { BriefBook } from '../../analysis/brief/book'
 
@@ -120,6 +122,8 @@ export type Prefs = {
   scripts: SavedScript[]
   /** 我的工具（#445）：从内置分析工具复制出来、改了参数的那些；分析组件的工具条上选。 */
   myTools: MyTool[]
+  /** 自建分析页（#2783）：在设置 › 自建页面里拼的页，启用的进「+ 新面板」目录与分析组件的工具菜单。 */
+  userPages: UserPage[]
   /** 品种的私人笔记（#703）：品种 id（代码.场所）→ 纯文本；改动走 setSymbolNote。 */
   symbolNotes: SymbolNotes
   /** 指标模板（#699）：存下的一组指标与参数，图表顶栏「指标模板」里套用到别的图；改动走 panelAction 的 indicatorTemplate。 */
@@ -182,9 +186,17 @@ export type PanelHost = {
   saveReplayTemplate: (template: ReplayTemplate) => ActionResult
   removeReplayTemplate: (name: string) => void
   /** 我的脚本的唯一修改入口：存（同一份脚本不重复存）、改名、删；存的结果 id 是那份脚本。 */
-  scriptLibraryAction: (action: ScriptLibraryAction) => ActionResult
+  scriptLibraryAction: (action: ScriptLibraryAction) => Promise<ActionResult & { removed?: RemovedScript }>
+  saveStrategyLayer: (
+    chart: PanelInstance,
+    id: string,
+    script: string,
+    isCurrent: () => boolean,
+  ) => Promise<ActionResult>
   /** 我的工具的唯一修改入口：复制、改名、改参数、删；复制的结果 id 是新工具。 */
   myToolAction: (action: MyToolAction) => ActionResult
+  /** 自建分析页的唯一修改入口：建、改、删、启停、装载失败自动停用、导入；失败的结果逐项指到定义里的字段。 */
+  userPageAction: (action: UserPageAction) => UserPageResult
   /** 筛选方案的唯一修改入口：另存为、保存、改名、复制、删；另存为与复制的结果 id 是新的那份。 */
   screenAction: (action: ScreenAction) => ActionResult
   /** 改确认门槛（全局唯一，只有界面能改，Agent 改不了）。 */
@@ -216,6 +228,7 @@ export type PanelHost = {
   alertAction: (action: AlertAction) => Promise<ActionResult>
   /** 打开或聚焦某种面板（kind 是面板种类）：已有的切过去，没有就加到当前窗格；结果的 id 是那个面板。面板里「去某某面板」的链接用。 */
   showPanel: (kind: string) => ActionResult
+  showScriptPanel: (chartId: string, kind: 'editor' | 'backtest', fileOrLayerId?: string) => ActionResult
   /** 提醒响了点「看图」、提醒面板点一行：让一张图看着这个品种并停在 at 那一刻（没有图就开一张）；结果的 id 是那张图。 */
   showAlertOnChart: (symbol: string, at: number, panel?: string) => ActionResult
   openStrategyRun?: (draft: StrategyRunDraft) => ActionResult
@@ -228,6 +241,11 @@ export type PanelHost = {
    * 没连 Agent 的情形由调用方（kit/ask-agent.ts 的 askAgent）先处理，到这里一定连着。
    */
   askAgent: (text: string | null, source?: string) => ActionResult
+  /**
+   * 多股对比（复盘吧 Z97，#3005）：新开一个工作区，每只一对日 K + 分时，跨品种同步十字线、时间范围与交易日，并切过去。
+   * 自选的多选与分组、选股表的多选、命令搜索用；最多 10 只（多的不放，结果的 message 里说）。结果的 id 是新工作区。
+   */
+  openCompare: (symbols: readonly string[]) => ActionResult
   /** 在 besideId 那个面板右边开一个新面板、带上设置（对话里「放到工作区」用）；结果的 id 是新面板。 */
   placePanel: (besideId: string, kind: string, settings?: Settings) => ActionResult
   /** 交易台账（只读：订阅 ledger.store 的 version，再 ledger.query / ledger.derive() 读）。 */
@@ -249,6 +267,11 @@ export type PanelHost = {
   verifyAgentWork: (widgetId: string, layerId?: string) => ActionResult
   /** 联动组内的短暂通道：同步十字线与可见时间范围（视图状态，不入存档，不走 panelAction；见 link-bus.ts）。 */
   link: LinkBus
+  /**
+   * 个股预览（#2985）：宿主挂的单例浮层。列表经 open 请求打开（带来源列表的有序代码与名字），后台刷新经 update 跟上；
+   * 浮层的状态也在它上面（kit/symbol/stock-preview.ts）。界面状态，不进存档、不走 panelAction。
+   */
+  stockPreview: StockPreview
 }
 
 export const PanelHostContext = createContext<PanelHost | null>(null)

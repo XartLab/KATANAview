@@ -41,32 +41,33 @@ const SNAPSHOT: EngineSnapshot = {
   interventions: null,
 }
 
-function setup(stop: EngineHost['stop'] = async () => ({ ok: true }), patch: Partial<EngineHost> = {}) {
+function setup(stop: EngineHost['stop'] = async () => ({ ok: true }), more: Partial<EngineHost> = {}) {
   let push: (view: EngineView) => void = () => {}
   let watches = 0
   const host: EngineHost = {
     watch(on) {
       watches += 1
       push = on
-      on({ link: 'connecting', url: 'ws://127.0.0.1:47710', snapshot: null, receivedAt: null, budgets: {} })
+      on({ link: 'connecting', url: 'ws://127.0.0.1:47710', snapshot: null, receivedAt: null, records: {} })
       return () => {}
     },
     stop,
     preview: async () => ({ ok: false as const, message: 'no preview' }),
     setPlanLevels: async () => ({ ok: true }),
+    volumes: async () => ({ ok: false as const, message: 'no volumes' }),
     setLimits: async () => ({ ok: true }),
     confirmLimits: async () => ({ ok: true }),
     cancelLimits: async () => ({ ok: true }),
-    setBudget: async () => ({ ok: true, effect: 'applied' }),
     release: async () => ({ ok: true }),
-    confirmBudget: async () => ({ ok: true, effect: 'applied' }),
+    resolve: async () => ({ ok: true }),
+    setDrawdownGate: async () => ({ ok: true }),
     catalog: async () => ({ ok: false as const, message: 'no catalog' }),
     create: async () => ({ ok: false as const, message: 'no create' }),
     tradeLocked: async () => {},
     instance: async () => ({ ok: true }),
     claim: async () => ({ ok: true }),
     setParams: async () => ({ ok: true }),
-    ...patch,
+    ...more,
   }
   const transport = createMemoryTransport((io) => {
     const clock = { now: () => T0, every: () => () => {} }
@@ -111,7 +112,7 @@ describe('createEngineStore', () => {
     const stop = store.subscribe(() => {})
     await transport.flush()
     expect(store.get().view?.link).toBe('connecting')
-    push({ link: 'connected', url: 'ws://127.0.0.1:47710', snapshot: SNAPSHOT, receivedAt: T0, budgets: {} })
+    push({ link: 'connected', url: 'ws://127.0.0.1:47710', snapshot: SNAPSHOT, receivedAt: T0, records: {} })
     await transport.flush()
     expect(store.get().view?.snapshot?.strategies[0]?.stopPrice).toBe('68400.0')
     stop()
@@ -128,7 +129,7 @@ describe('createEngineStore', () => {
     store.retry()
     await transport.flush()
     expect(watches()).toBe(2)
-    push({ link: 'connected', url: 'ws://127.0.0.1:47710', snapshot: SNAPSHOT, receivedAt: T0, budgets: {} })
+    push({ link: 'connected', url: 'ws://127.0.0.1:47710', snapshot: SNAPSHOT, receivedAt: T0, records: {} })
     await transport.flush()
     expect(store.get().view?.snapshot).not.toBeNull()
     stop()
@@ -154,6 +155,14 @@ describe('createEngineStore', () => {
     await store.stop('   ')
     await store.stop()
     expect(reasons).toEqual(['交易锁', undefined, undefined])
+  })
+
+  it('解锁、处理例外单没等到回执：说可能已经改了，不当成没做', async () => {
+    const silent = async () => ({ ok: false as const, message: 'no acknowledgement', unanswered: true })
+    const { store } = setup(undefined, { release: silent, resolve: silent })
+    const maybe = { ok: false, message: expect.stringContaining('可能已经改了') as string }
+    expect(await store.release({ lock: 'halt', id: null, token: 't1' })).toEqual(maybe)
+    expect(await store.resolve({ id: 'ex-1', token: 'k1' })).toEqual(maybe)
   })
 
   it('服务没配引擎：停止不记成「未确认」', async () => {
@@ -193,7 +202,7 @@ describe('describeEngine', () => {
     url: 'ws://127.0.0.1:47710',
     snapshot: SNAPSHOT,
     receivedAt: T0,
-    budgets: {},
+    records: {},
     ...patch,
   })
   const at = (v: EngineView | null, now = T0) => describeEngine({ view: v, stop: { status: 'idle' } }, now)
@@ -201,10 +210,10 @@ describe('describeEngine', () => {
   it('按连接、新鲜度、引擎状态、策略错误分档', () => {
     expect(at(null).text).toBe('未连接')
     expect(at(view({ link: 'off' })).text).toBe('未配置')
-    expect(at(view({ link: 'connecting', snapshot: null, receivedAt: null, budgets: {} })).led).toBe('warn')
+    expect(at(view({ link: 'connecting', snapshot: null, receivedAt: null, records: {} })).led).toBe('warn')
     // 桥连不上：说人话，原始报错放 raw，不进 detail。
     const refused = 'cannot reach the engine: connect ECONNREFUSED 127.0.0.1:47710'
-    expect(at(view({ link: 'connecting', snapshot: null, receivedAt: null, budgets: {}, message: refused }))).toEqual({
+    expect(at(view({ link: 'connecting', snapshot: null, receivedAt: null, records: {}, message: refused }))).toEqual({
       led: 'warn',
       text: '引擎没在运行',
       detail: '先在本机启动引擎，本机服务会自己连上它',

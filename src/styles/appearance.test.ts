@@ -2,7 +2,15 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { describe, expect, it } from 'vite-plus/test'
-import { applyAppearance, ashareUpDown } from './appearance'
+import {
+  applyAppearance,
+  ashareUpDown,
+  decodeAppearance,
+  DEFAULT_APPEARANCE,
+  DEFAULT_RENDERING,
+  DEFAULT_THEME,
+  THEMES,
+} from './appearance'
 
 const tokensCss = readFileSync(createRequire(import.meta.url).resolve('@katana-ui/tokens/tokens.css'), 'utf8')
 const tokensRaw = readFileSync(createRequire(import.meta.url).resolve('@katana-ui/tokens/tokens.json'), 'utf8')
@@ -95,27 +103,64 @@ describe('applyAppearance', () => {
 
   it('主题写到 data-theme；设置里的开关或系统的偏好，任一开着就 data-transparency=reduced', () => {
     const root = fakeRoot()
-    applyAppearance(root, { theme: 'graphite', updownChoice: 'intl', reduceTransparency: false, palette: null }, false)
+    applyAppearance(
+      root,
+      { ...DEFAULT_APPEARANCE, theme: 'graphite', updownChoice: 'intl', reduceTransparency: false },
+      false,
+    )
     expect(root.dataset.theme).toBe('graphite')
     expect(root.dataset.transparency).toBeUndefined()
-    applyAppearance(root, { theme: 'graphite', updownChoice: 'intl', reduceTransparency: true, palette: null }, false)
+    applyAppearance(
+      root,
+      { ...DEFAULT_APPEARANCE, theme: 'graphite', updownChoice: 'intl', reduceTransparency: true },
+      false,
+    )
     expect(root.dataset.transparency).toBe('reduced')
-    applyAppearance(root, { theme: 'console', updownChoice: 'intl', reduceTransparency: false, palette: null }, true)
+    applyAppearance(
+      root,
+      { ...DEFAULT_APPEARANCE, theme: 'console', updownChoice: 'intl', reduceTransparency: false },
+      true,
+    )
     expect(root.dataset.theme).toBe('console')
     expect(root.dataset.transparency).toBe('reduced')
   })
 
+  it('文字缩放写到 --k-text-scale；不认识的渲染设置退回默认', () => {
+    const written: string[][] = []
+    const root = fakeRoot()
+    root.style.setProperty = (name: string, value: string | null) => void written.push([name, value ?? ''])
+    applyAppearance(root, { ...DEFAULT_APPEARANCE, textScale: 1.25 }, false)
+    expect(written).toContainEqual(['--k-text-scale', '1.25'])
+    expect(decodeAppearance({ frameCap: 75, textScale: '2', snapText: false })).toMatchObject({
+      frameCap: 0,
+      textScale: 1,
+      snapText: false,
+    })
+  })
+
   it('涨跌颜色写到 data-updown', () => {
     const root = fakeRoot()
-    applyAppearance(root, { theme: 'console', updownChoice: 'cn', reduceTransparency: false, palette: null }, false)
+    applyAppearance(
+      root,
+      { ...DEFAULT_APPEARANCE, theme: 'console', updownChoice: 'cn', reduceTransparency: false },
+      false,
+    )
     expect(root.dataset.updown).toBe('cn')
-    applyAppearance(root, { theme: 'console', updownChoice: 'intl', reduceTransparency: false, palette: null }, false)
+    applyAppearance(
+      root,
+      { ...DEFAULT_APPEARANCE, theme: 'console', updownChoice: 'intl', reduceTransparency: false },
+      false,
+    )
     expect(root.dataset.updown).toBe('intl')
   })
 
   it('没选过涨跌颜色：整个界面绿涨红跌，A 股看板那一块自己写红涨绿跌；选过的哪里都照选的', () => {
     const root = fakeRoot()
-    applyAppearance(root, { theme: 'graphite', updownChoice: 'auto', reduceTransparency: false, palette: null }, false)
+    applyAppearance(
+      root,
+      { theme: 'graphite', updownChoice: 'auto', reduceTransparency: false, palette: null, ...DEFAULT_RENDERING },
+      false,
+    )
     expect(root.dataset.updown).toBe('intl')
     expect([ashareUpDown('auto'), ashareUpDown('intl'), ashareUpDown('cn')]).toEqual(['cn', undefined, undefined])
   })
@@ -174,5 +219,87 @@ describe('涨跌色不写死绿红', () => {
       }
     }
     expect(offenders).toEqual([])
+  })
+})
+
+describe('浅色主题 Paper（#2734）', () => {
+  it('设置里能选 Paper，存档里的 paper 读回来还是 paper', () => {
+    expect(THEMES.map(([id]) => id)).toContain('paper')
+    const saved = JSON.parse(JSON.stringify({ ...DEFAULT_APPEARANCE, theme: 'paper' })) as unknown
+    expect(decodeAppearance(saved).theme).toBe('paper')
+    // KatanaUI 里还有、应用没开放的主题读回来回默认，不会套上没走查过的配色。
+    expect(decodeAppearance({ theme: 'midnight' }).theme).toBe(DEFAULT_THEME)
+  })
+
+  it('tokens.css 有 Paper 的主题块与红涨绿跌块', () => {
+    expect(tokensCss).toContain(":root[data-theme='paper'] {")
+    expect(tokensCss).toContain(":root[data-theme='paper'][data-updown='cn']")
+  })
+
+  // bg-000 是地面（面板之间的缝），不放正文；ink-300 在它上面只有 4.07:1，列进了 PR 的「应改 KatanaUI tokens」。
+  it('正文三档文字在 Paper 放文字的各层底色（bg-100 到 bg-400）上对比度 ≥ 4.5:1', () => {
+    for (const ink of ['ink-100', 'ink-200', 'ink-300']) {
+      for (const layer of ['bg-200', 'bg-300', 'bg-400']) {
+        expect(contrast(value(ink, 'paper'), value(layer, 'paper')), `${ink} on ${layer}`).toBeGreaterThanOrEqual(4.5)
+      }
+    }
+  })
+})
+
+describe('样式不写死黑白（#2734）', () => {
+  const files = [...readdirSync('src/styles'), ...readdirSync('src/ui')]
+    .filter((name) => name.endsWith('.css'))
+    .map((name) => (readdirSync('src/ui').includes(name) ? `src/ui/${name}` : `src/styles/${name}`))
+
+  it('白色 / 黑色透明度、#000、#fff 改读 token；按定义就是黑白的（遮罩、取色器、白高光）上一行注释写明「不随主题换」或「白高光」', () => {
+    const offenders: string[] = []
+    for (const file of files) {
+      const lines = readFileSync(file, 'utf8').split('\n')
+      for (const [index, line] of lines.entries()) {
+        if (/^\s*(\/\*|\*)/.test(line)) continue
+        if (
+          !/rgba?\(\s*(255,\s*255,\s*255|0,\s*0,\s*0)\b|rgb\(\s*(255 255 255|0 0 0)\b|#000\b|#fff\b|#000000\b|#ffffff\b/i.test(
+            line,
+          )
+        )
+          continue
+        const above = lines.slice(Math.max(0, index - 3), index).join('\n')
+        if (/不随主题换|白高光/.test(above)) continue
+        offenders.push(`${file}:${index + 1}: ${line.trim()}`)
+      }
+    }
+    expect(offenders).toEqual([])
+  })
+})
+
+describe('快捷买卖钮与下单提交钮同一套买卖色（#3343）', () => {
+  // 取某个选择器那条规则里 property 的值；同一选择器可能在几处出现，全部收上来。
+  const declared = (file: string, selector: string, property: string) =>
+    [
+      ...readFileSync(file, 'utf8')
+        .replace(/\/\*[\s\S]*?\*\//g, '')
+        .matchAll(/([^{};]+)\{([^{}]*)\}/g),
+    ]
+      .filter(([, selectors]) => selectors!.split(',').some((part) => part.trim() === selector))
+      .flatMap(([, , body]) => [...body!.matchAll(new RegExp(`(?:^|;)\\s*${property}:\\s*([^;]+)`, 'g'))])
+      .map(([, found]) => found!.trim())
+
+  it('买是 --bid、卖是 --ask，不用涨跌色', () => {
+    const chart = 'src/styles/replay-trading.css'
+    expect(declared(chart, '.kc-trade-tile', '--tile')).toEqual(['var(--bid)'])
+    expect(declared(chart, '.kc-trade-tile.is-sell', '--tile')).toEqual(['var(--ask)'])
+    expect(declared(chart, '.k-btn.kc-ot-submit.is-buy', '--ot-side')).toEqual(['var(--bid)'])
+    expect(declared(chart, '.k-btn.kc-ot-submit.is-sell', '--ot-side')).toEqual(['var(--ask)'])
+    const desk = 'src/styles/desk-ticket.css'
+    expect(declared(desk, '& .kc-ot-submit.is-buy', 'background')).toEqual(['var(--bid)'])
+    expect(declared(desk, '& .kc-ot-submit.is-sell', 'background')).toEqual(['var(--ask)'])
+  })
+
+  it('涨跌颜色的覆盖块不改 --bid / --ask', () => {
+    const blocks = [...tokensCss.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, selectors]) =>
+      selectors!.includes('data-updown'),
+    )
+    expect(blocks.length).toBeGreaterThan(0)
+    for (const [, , body] of blocks) expect(body).not.toMatch(/--(bid|ask):/)
   })
 })

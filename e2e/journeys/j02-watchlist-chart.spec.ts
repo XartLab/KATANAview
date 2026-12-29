@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Page } from '@playwright/test'
 import { chart, expect, openAndConnect, test } from './app'
+import { FIXED_TIME } from '../support'
+import { simCnSnapshotRows } from '../../packages/market/src/sim/index.ts'
 
 // J02 自选与看图（docs/product/journeys.md）：参考 TradingView 自选。从全新浏览器起，经首屏连上模拟行情，
 // 搜一个品种加进自选，点自选里的一行让图表换过去，换周期、换图型，再叠一个对比品种。
@@ -124,7 +126,10 @@ test('J02 自选与看图', async ({ page, lane: _lane }) => {
     await expect(rows.filter({ hasText: 'SIM2USDT' }).locator('.kc-wl-pair-text')).toHaveText(name)
     await expect(chart(page).locator('.kc-symbol-block-code')).toContainText(name)
     await expect(chart(page).locator('.kc-legend-row.is-symbol b').first()).toHaveText(name)
-    await expect(page.getByRole('region', { name: /^市场深度/ }).locator('.kc-symbol-block-code')).toContainText(name)
+    // 联动组里品种框只在图表（主面板）上画一次（#2357）：市场深度只留联动色点，悬停色点看品种。
+    const depth = page.getByRole('region', { name: /^市场深度/ })
+    await expect(depth.locator('.kc-symbol-block')).toHaveCount(0)
+    await expect(depth.getByRole('button', { name: `联动组 A · ${name}` })).toBeVisible()
     await expect(page.getByRole('region', { name: /^品种详情/ }).locator('.k-syminfo-symbol')).toHaveText(name)
     // 悬停说明点明 .P 是永续合约；自选的价格列头写「最新价」。
     await expect(chart(page).locator('.kc-legend-row.is-symbol b').first()).toHaveAttribute('title', /永续合约.*模拟/)
@@ -182,8 +187,10 @@ test('J02 自选与看图', async ({ page, lane: _lane }) => {
       await page.getByRole('checkbox', { name: `${name}显示` }).check()
     await page.keyboard.press('Escape')
     const sim = rows.filter({ hasText: '605990' })
-    // 模拟快照的量比是固定的 1.00；换手率按品种的种子算，是个带两位小数的百分数
-    await expect(sim).toContainText('1.00')
+    // 量比与模拟快照逐位一致（#2689 起模拟量比按品种与交易日给固定值，不再全是 1.00）；换手率按品种的种子算，是个带两位小数的百分数
+    const ratio = simCnSnapshotRows(FIXED_TIME).find((row) => row.symbol === '605990.XSHG')?.volumeRatio
+    expect(typeof ratio).toBe('number')
+    await expect(sim).toContainText((ratio as number).toFixed(2))
     await expect(sim).toContainText(/\d+\.\d{2}%/)
     // 列全开：每行里相邻两格的矩形不相交；横向滚到最右，品种格的 left 不变且还看得见；滚到底最后一行不被汇总行盖住
     const body = watchlist.locator('.kc-wl-body')
@@ -291,6 +298,17 @@ test('J02 自选与看图', async ({ page, lane: _lane }) => {
     // 财务块接上了模拟源的财务数据集（#2756）：写出按公告日对齐，不再是「未接数据源」
     await expect(details.getByTestId('sd-financials')).toContainText('按公告日对齐')
     await expect(details.getByTestId('sd-financials')).not.toContainText('未接数据源')
+    // 没有数据源的块不占版面（#2357 实现决定 3）：没有「未实装」行。这套环境没起新闻服务，新闻一定收进底部那行灰字；
+    // 有新闻源时照常画新闻一节，归 symbol-details-model.test.ts 管。
+    await expect(details.getByText('未实装')).toHaveCount(0)
+    await expect(details.getByTestId('sd-news')).toHaveCount(0)
+    await expect(details.getByTestId('no-source-connectable').filter({ hasText: '新闻：还没有数据源' })).toBeVisible()
+    // 灰字行尾的「去连接」真点一下：打开连接管理（#2357 实现决定 3，#2365 审查）。
+    await details.getByTestId('no-source-line').getByRole('button', { name: '去连接' }).click()
+    const connections = page.getByRole('dialog', { name: '连接管理' })
+    await expect(connections).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(connections).toBeHidden()
     await expect(details.getByTestId('sd-stats')).toContainText('总市值')
   })
 

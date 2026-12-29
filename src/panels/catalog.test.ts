@@ -53,11 +53,13 @@ describe('新面板目录', () => {
     ])
   })
 
-  it('ATAS 15 + OpenMarket 12 + 我们 111 个登记项，kind 不重复', () => {
+  it('ATAS 15 + OpenMarket 12 都在，每个登记项的 kind 与工具不重复', () => {
     const count = (source: string) => CATALOG_ITEMS.filter((item) => item.source === source).length
-    expect([count('ATAS X'), count('OpenMarket'), count('KATANA')]).toEqual([15, 12, 111])
-    expect(new Set(CATALOG_ITEMS.map((item) => `${item.kind}:${item.tool ?? ''}`)).size).toBe(138)
-    expect(new Set(CATALOG_ITEMS.map((item) => item.kind)).size).toBe(50)
+    expect([count('ATAS X'), count('OpenMarket')]).toEqual([15, 12])
+    // 我们自己的不写死总数：两个 PR 各加几个面板，单独都绿，合在一起就红
+    expect(count('ATAS X') + count('OpenMarket') + count('KATANA')).toBe(CATALOG_ITEMS.length)
+    expect(new Set(CATALOG_ITEMS.map((item) => `${item.kind}:${item.tool ?? ''}`)).size).toBe(CATALOG_ITEMS.length)
+    expect(new Set(CATALOG_ITEMS.map((item) => item.kind)).size).toBe(51)
   })
 
   it('经济日历不在内置目录里（它由内置扩展包登记，经 withPackTools 并进来）；按 kind 找到的还是分析组件', () => {

@@ -25,7 +25,7 @@ msgstr "{name} intraday: no data yet"
 
 #: src/panels/multi-minute/MultiMinuteBody.tsx
 msgid "「{name}」里没有可看的品种"
-msgstr "No instruments to show in “{name}”"
+msgstr "No instruments to show in \"{name}\""
 
 #: src/panels/multi-minute/SectionPicker.tsx
 msgid "全部品种"

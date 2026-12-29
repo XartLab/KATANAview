@@ -4,10 +4,9 @@ import type { EngineOrderGateway } from '@katanaview/market/wire/engine-orders'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { until } from '../dev/binance-test-support.ts'
 import { bridgeFrame, startFakeEngine, type FakeEngine } from '../dev/fake-engine.ts'
-import { RELAX_RULES } from '../trading/ops.ts'
 import { createEngineBridge, type EngineBridge } from './nautilus-bridge.ts'
 
-// 改计划持仓的止损、止盈价（instance.set_plan_levels，k-atana#4104，接口暂定）。对着假引擎桥（真的本机 WebSocket）。
+// 改计划持仓的止损、止盈价（instance.set_plan_levels，k-atana#4132）。对着假引擎桥（真的本机 WebSocket）。
 
 const ID = 'trend-btc'
 let fake: FakeEngine
@@ -37,7 +36,7 @@ async function setup({ locked = false, old = false } = {}) {
       throw new Error('no orders here')
     },
   }
-  bridge = createEngineBridge({ url: fake.url, stopTimeoutMs: 300, relax: RELAX_RULES })
+  bridge = createEngineBridge({ url: fake.url, stopTimeoutMs: 300 })
   bridge.attachOrders?.(orders)
   let view: EngineView | undefined
   bridge.watch((next) => (view = next))

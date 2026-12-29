@@ -1,6 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type {
+  Bar,
+  BarsRequest,
+  Datafeed,
+  DepthSnapshot,
+  DepthUpdate,
+  HeatGrid,
+  OrderEvent,
+  Trade,
+} from '@katanaview/chart'
 import { readFileSync } from 'node:fs'
-import type { Bar, BarsRequest, Datafeed, DepthSnapshot, DepthUpdate, HeatGrid, Trade } from '@katanaview/chart'
 import { groundPerPixel, type HeatmapScene } from '@katanaview/chart/gpu'
 import { loadVolumeField, type VolumeFieldBar, type VolumeFieldModule } from '@katanaview/volume-field'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
@@ -73,6 +82,9 @@ const colors = {
   valueArea: '#ddd',
   crosshair: '#ccc',
   labelText: '#000',
+  axisInk: '#000',
+  opaque: {},
+  plot: { text: '#fff', muted: '#888', grid: '#222', now: '#ff0', crosshair: '#ccc', background: '#000' },
 }
 const VIEW: HeatmapView = {
   source: 'book',
@@ -97,6 +109,8 @@ const VIEW: HeatmapView = {
   bubbleCalc: 'delta',
   bubbleFill: 'pie',
   mode: '2d',
+  tradingDay: null,
+  orderTexts: { loading: '重建中', gap: '缺口', failed: '失败：{error}', noDay: '没有交易日' },
   legend: false,
   names: { last: '最新', bid: '买一', ask: '卖一' },
   fieldNames: { poc: 'POC', valueHigh: 'VAH', valueLow: 'VAL' },
@@ -172,6 +186,52 @@ describe('热力图的画家（Worker 里那一半）', () => {
   })
   afterEach(() => {
     vi.useRealTimers()
+  })
+
+  it('数据来源是逐笔委托（#2637）：不订数据源的盘口，从委托事件重建，加单到了就 ready', async () => {
+    let onEvents: (events: OrderEvent[]) => void = () => {}
+    const depthCalls = { count: 0 }
+    const feed = {
+      subscribeDepth: () => {
+        depthCalls.count += 1
+        return () => {}
+      },
+      getOrderEvents: () => Promise.resolve([]),
+      subscribeOrderEvents: (_request: unknown, callback: (events: OrderEvent[]) => void) => {
+        onEvents = callback
+        return () => {}
+      },
+    } as unknown as Datafeed
+    const statuses: HeatmapStatus[] = []
+    const canvas = { width: 1200, height: 800, getContext: () => fakeContext([]) } as unknown as OffscreenCanvas
+    const env: PainterEnv = {
+      canvas,
+      feed,
+      now: () => Date.now(),
+      symbol: 'X',
+      invalidate: () => {},
+      report: (status) => statuses.push(status as HeatmapStatus),
+      gpu: { draw: () => true, error: () => null },
+    }
+    createHeatmapPainter(
+      env,
+      { ...VIEW, source: 'orders', tradingDay: { timeZone: 'UTC', open: '00:00' } },
+      { width: 600, height: 400, ratio: 1 },
+    )
+    await vi.advanceTimersByTimeAsync(0)
+    expect(depthCalls.count).toBe(0)
+    const add = (seq: number, side: 'buy' | 'sell', price: number): OrderEvent => ({
+      seq,
+      id: String(seq),
+      time: Date.now(),
+      kind: 'add',
+      orderId: `o${seq}`,
+      side,
+      price,
+      amount: 500,
+    })
+    onEvents([add(1, 'buy', 99), add(2, 'sell', 101)])
+    expect(statuses.at(-1)).toMatchObject({ ready: true })
   })
 
   it('订单簿到了回报 ready；每 100ms 记一列，交给 GPU 层的是细、粗两层格子；GPU 画完拷进自己画布的画面那一块，文字层画在上面', async () => {
@@ -625,6 +685,8 @@ const FIELD_VIEW: HeatmapView = {
   bubbleCalc: 'delta',
   bubbleFill: 'pie',
   mode: '2d',
+  tradingDay: null,
+  orderTexts: { loading: '重建中', gap: '缺口', failed: '失败：{error}', noDay: '没有交易日' },
   legend: true,
   names: { last: '最新', bid: '买一', ask: '卖一' },
   fieldNames: { poc: 'POC', valueHigh: 'VAH', valueLow: 'VAL' },
@@ -643,6 +705,9 @@ const FIELD_VIEW: HeatmapView = {
     valueArea: '#ddd',
     crosshair: '#ccc',
     labelText: '#000',
+    axisInk: '#000',
+    opaque: {},
+    plot: { text: '#fff', muted: '#888', grid: '#222', now: '#ff0', crosshair: '#ccc', background: '#000' },
   },
   font: '11px monospace',
 }

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useState } from 'react'
+import { rankOption } from './search-rank'
 import {
   Combobox,
   ComboboxContent,
@@ -28,6 +29,32 @@ export type SearchOption = {
   group?: string
 }
 
+// cmdk 1.1.1 按内部组 ID 找 DOM 节点，节点上却是组名，跨组排序会失效。
+// 先按 cmdk 匹配分和名字档位排好，再按首次出现分组，每组最高分决定组序。
+function rankedGroups(options: readonly SearchOption[], search: string) {
+  let ordered = options
+  if (search) {
+    ordered = options
+      .map((option) => {
+        const value = `${option.text} ${option.id}`.trim()
+        const names = [option.text, ...option.text.split(' · ')]
+        const keywords = option.keywords?.map((word) => word.trim()) ?? []
+        return { option, score: rankOption(names, keywords, search, value) }
+      })
+      .filter(({ score }) => score > 0)
+      .sort((a, b) => b.score - a.score)
+      .map(({ option }) => option)
+  }
+  const groups = new Map<string, SearchOption[]>()
+  for (const option of ordered) {
+    const group = option.group ?? ''
+    const items = groups.get(group)
+    if (items) items.push(option)
+    else groups.set(group, [option])
+  }
+  return groups
+}
+
 export function SearchSelect({
   value,
   options,
@@ -51,37 +78,38 @@ export function SearchSelect({
   width?: number
 }) {
   const [open, setOpen] = useState(false)
+  const [search, setSearch] = useState('')
   const chosen = options.find((option) => option.id === value)
-  const groups = [...new Set(options.map((option) => option.group ?? ''))]
+  const groups = rankedGroups(options, search)
+  const changeOpen = (next: boolean) => {
+    setOpen(next)
+    if (!next) setSearch('')
+  }
   return (
-    <Combobox open={open} onOpenChange={setOpen}>
+    <Combobox open={open} onOpenChange={changeOpen}>
       <ComboboxTrigger className="k-sel" aria-label={label} style={width ? { width } : undefined}>
         <span className="kc-search-select-text">{chosen ? (chosen.selectedText ?? chosen.text) : placeholder}</span>
       </ComboboxTrigger>
-      <ComboboxContent className="k-sel-pop" label={label}>
-        <ComboboxInput placeholder={searchPlaceholder} />
+      <ComboboxContent className="k-sel-pop" label={label} commandProps={{ shouldFilter: false }}>
+        <ComboboxInput placeholder={searchPlaceholder} onValueChange={setSearch} />
         <ComboboxList>
           <ComboboxEmpty>{empty}</ComboboxEmpty>
-          {groups.map((group) => (
+          {Array.from(groups, ([group, items]) => (
             <ComboboxGroup key={group} heading={group || undefined}>
-              {options
-                .filter((option) => (option.group ?? '') === group)
-                .map((option) => (
-                  <ComboboxItem
-                    key={option.id}
-                    // cmdk 按 value 去重与过滤：同名板块（概念、行业各有一个）也要分得开，所以 value 带上 id。
-                    value={`${option.text} ${option.id}`}
-                    keywords={option.keywords}
-                    selected={option.id === value}
-                    description={option.description}
-                    onSelect={() => {
-                      onValue(option.id)
-                      setOpen(false)
-                    }}
-                  >
-                    {option.text}
-                  </ComboboxItem>
-                ))}
+              {items.map((option) => (
+                <ComboboxItem
+                  key={option.id}
+                  value={`${option.text} ${option.id}`}
+                  selected={option.id === value}
+                  description={option.description}
+                  onSelect={() => {
+                    onValue(option.id)
+                    changeOpen(false)
+                  }}
+                >
+                  {option.text}
+                </ComboboxItem>
+              ))}
             </ComboboxGroup>
           ))}
         </ComboboxList>

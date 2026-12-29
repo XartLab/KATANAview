@@ -77,7 +77,7 @@ function setup(start: string, dataDir?: string) {
 }
 
 describe('日序列存档', () => {
-  it('交易日 15:05 之前不取，到点取八张并存下；周末与休市日不取', async () => {
+  it('交易日 15:05 之前不取，到点取十张并存下；周末与休市日不取', async () => {
     const run = setup(`${THU}T15:04:00`)
     await run.tick()
     expect(run.calls).toEqual([])
@@ -91,6 +91,36 @@ describe('日序列存档', () => {
       await off.tick()
       expect(off.calls, day).toEqual([])
     }
+  })
+
+  it('板块异动有板块没取到成分：残表先存着，当天接着取，取全了换掉；收盘后看表拿到的残表不盖掉全的', async () => {
+    const run = setup(`${THU}T15:05:00`)
+    run.state.partial = '1 个板块没取到成分，不参与聚合：半导体'
+    await run.tick()
+    expect((await run.store.get(THU, 'cn.boardChanges'))?.table.source.incomplete).toContain('半导体')
+    expect(
+      (await run.store.failures()).find((item) => item.date === THU && item.key === 'cn.boardChanges')?.reason,
+    ).toContain('半导体')
+
+    run.state.partial = ''
+    run.set(at(`${THU}T15:36:00`))
+    await run.tick()
+    expect((await run.store.get(THU, 'cn.boardChanges'))?.table.source.incomplete).toBeUndefined()
+    expect(
+      (await run.store.failures()).find((item) => item.date === THU && item.key === 'cn.boardChanges'),
+    ).toBeUndefined()
+
+    run.state.partial = '1 个板块没取到成分，不参与聚合：半导体'
+    run.set(at(`${THU}T16:00:00`))
+    await run.source.query!('cn.boardChanges', { date: THU }, new AbortController().signal)
+    expect((await run.store.get(THU, 'cn.boardChanges'))?.table.source.incomplete).toBeUndefined()
+  })
+
+  it('板块异动的成分还在取时看表：这张半张的表不存成那天的存档', async () => {
+    const run = setup(`${THU}T16:00:00`)
+    run.state.partial = '还差 3 个板块的成分在取，下一次刷新补上'
+    await run.source.query!('cn.boardChanges', {}, signal)
+    expect(await run.store.get(THU, 'cn.boardChanges')).toBeNull()
   })
 
   it('同一天取两次：后取的覆盖先取的，取数时间是较新的那个；不到 10 分钟不重写', async () => {
@@ -213,7 +243,7 @@ describe('日序列存档', () => {
 
   it('只读的第二个进程：存的只留在自己内存里，不动数据目录', async () => {
     folder = await mkdtemp(join(tmpdir(), 'day-series-'))
-    const store = createSeriesStore({ dataDir: folder, writer: Promise.resolve(false) })
+    const store = createSeriesStore({ dataDir: folder, writer: { held: () => false, write: async () => undefined } })
     const table: DatasetTable = {
       dataset: 'cn.breadth',
       asOf: 1,
@@ -265,5 +295,53 @@ describe('日序列存档', () => {
     run.set(at('2026-10-26T10:00:00'))
     const shse = await run.source.query!('cn.snapshot', { date: THU, venue: 'XSHE' }, signal)
     expect(shse.rows).toEqual([])
+  })
+
+  it('人气榜与飙升榜按日存档：往日回读那天的名次，没存过写原因', async () => {
+    const run = setup(`${THU}T15:05:00`)
+    await run.tick()
+    run.set(at('2026-10-23T10:00:00'))
+    for (const list of ['popularity', 'soaring']) {
+      const stored = await run.store.get(THU, `cn.hot.${list}`)
+      expect(stored, list).not.toBeNull()
+      const before = run.calls.length
+      expect(await run.source.query!('cn.hotStocks', { list, date: THU }, signal)).toEqual(stored!.table)
+      expect(run.calls.length).toBe(before)
+      await expect(run.source.query!('cn.hotStocks', { list, date: '2026-10-21' }, signal)).rejects.toThrow(/没有存档/)
+    }
+  })
+})
+
+describe('分时：上游自己留几天（#2661）', () => {
+  it('往日的先读存档；没有就问上游（带着日子），问到了顺手存下，下一次不再问', async () => {
+    const run = setup(`${THU}T10:00:00`)
+    run.state.asOfOverride = at('2026-10-20T15:00:00')
+    const first = await run.source.query!('cn.intraday', { symbol: '000001.XSHG', date: '2026-10-20' }, signal)
+    expect(first.rows).toHaveLength(1)
+    expect(run.calls).toEqual(['cn.intraday:{"symbol":"000001.XSHG","date":"2026-10-20"}'])
+    expect(await run.store.get('2026-10-20', 'cn.intraday.000001.XSHG')).not.toBeNull()
+    await run.source.query!('cn.intraday', { symbol: '000001.XSHG', date: '2026-10-20' }, signal)
+    expect(run.calls).toHaveLength(1)
+  })
+
+  it('存档没有、上游也取不到：原因写两边，不说「上游只给当天的」', async () => {
+    const run = setup(`${THU}T10:00:00`)
+    run.state.fail = true
+    const query = run.source.query!('cn.intraday', { symbol: '000001.XSHG', date: '2026-09-01' }, signal)
+    await expect(query).rejects.toThrow('2026-09-01 没有存档，上游也取不到：上游不通')
+    await expect(
+      run.source.query!('cn.intraday', { symbol: '000001.XSHG', date: '2026-09-01' }, signal),
+    ).rejects.not.toThrow('上游只给当天的')
+  })
+
+  it('不是主要指数的品种不存，照旧直接问上游；今天的带着日子往下传', async () => {
+    const run = setup(`${THU}T10:00:00`)
+    await run.source.query!('cn.intraday', { symbol: '600519.XSHG', date: '2026-10-20' }, signal)
+    await run.source.query!('cn.intraday', { date: THU }, signal)
+    expect(run.calls).toEqual([
+      'cn.intraday:{"symbol":"600519.XSHG","date":"2026-10-20"}',
+      `cn.intraday:{"date":"${THU}"}`,
+    ])
+    expect(await run.store.get('2026-10-20', 'cn.intraday.600519.XSHG')).toBeNull()
   })
 })

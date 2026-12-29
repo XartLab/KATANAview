@@ -21,6 +21,7 @@
   "scripts": {
     "build:wasm": "sh scripts/build-wasm.sh",
     "test": "vp test run",
+    "test:rust": "cargo test --locked",
     "typecheck": "tsc -p tsconfig.json"
   }
 }

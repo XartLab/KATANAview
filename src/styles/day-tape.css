@@ -211,9 +211,9 @@
   bottom: 7px;
   left: 0;
   padding: 0 4px;
-  border-radius: 2px;
+  border-radius: var(--radius-sm);
   background: var(--signal-amber);
-  color: #000;
+  color: var(--seg-on-ink);
   font: var(--text-caption) var(--font-num);
   font-weight: 700;
   font-variant-numeric: tabular-nums;

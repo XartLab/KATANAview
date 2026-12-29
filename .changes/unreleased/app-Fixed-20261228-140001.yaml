@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Local paper matching notices an engine that listens on IPv6 only.** The panel now refuses to start a second engine on that port instead of staying connected to the old one. ([#3326](https://github.com/XartLab/KATANAview/pull/3326))'
+time: 2026-12-28T14:00:01+08:00

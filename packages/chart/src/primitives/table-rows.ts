@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { px, scaleFont, withAlpha } from '../render/canvas'
+import { px, scaleFont, withAlpha, themeInk } from '../render/canvas'
 import { headerFill, headerWidth, tableEdges } from '../render/study-table'
 import type { StudyTable } from '../studies/types'
 import type { ChartPrimitive, PrimitiveHost } from './primitive'
@@ -79,7 +79,7 @@ export function tableRowsPrimitive(
       ctx.fillStyle = headerFill(colors)
       ctx.fillRect(0, top, width, height)
       ctx.font = scaleFont(options.font, dpr)
-      ctx.fillStyle = colors.crosshairLabelText
+      ctx.fillStyle = themeInk(colors, headerFill(colors))
       ctx.textAlign = 'left'
       ctx.textBaseline = 'middle'
       ctx.fillText(current.rows[drag.from].title, px(3, dpr), top + height / 2)

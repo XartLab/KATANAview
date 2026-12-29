@@ -25,7 +25,9 @@ test('停更、不算停更、存档覆盖；选一只看滞后与财务缺期',
   page.on('pageerror', (error) => errors.push(error.message))
   await page.addInitScript(() => {
     const discover = () => (window as unknown as { katanaDiscover: () => Promise<unknown> }).katanaDiscover()
-    Object.assign(window, { katanaDesktop: { service: discover, onServiceChanged: () => () => {} } })
+    Object.assign(window, {
+      katanaDesktop: { service: discover, onServiceChanged: () => () => {}, setAppearance: () => {} },
+    })
   })
   await openPanel(page, {
     kind: 'dataStatus',

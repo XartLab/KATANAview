@@ -63,6 +63,8 @@ const CONDITION_LABELS: Record<string, string> = {
   upPct: '上涨百分比',
   downPct: '下跌百分比',
   signal: '出现',
+  atLeast: '不低于',
+  atMost: '不高于',
 }
 
 const DISCORD_MAX = 2000
@@ -123,6 +125,9 @@ export function missedText(notices: readonly AlertNotice[]): string {
 /** 通用的一句话；时间用 UTC 的 ISO 格式（显示时区的偏好在界面里，服务端不知道）。 */
 export function noticeText(notice: AlertNotice): string {
   if (notice.watch) return watchText(notice, notice.watch)
+  // 持仓提醒的到期（#3067）：price 是提醒的时刻，不是价位。
+  if (notice.condition === 'date')
+    return `${notice.symbol} 持仓到期提醒：最新价 ${notice.last}，${new Date(notice.at).toISOString()}`
   const label = CONDITION_LABELS[notice.condition] ?? notice.condition
   const level = notice.upper === null ? `${notice.price}` : `${notice.price} 到 ${notice.upper}`
   return `${notice.symbol} 价格告警触发：最新价 ${notice.last}（${label} ${level}），${new Date(notice.at).toISOString()}`
@@ -379,3 +384,8 @@ async function sendWebhookWith(
   }
   return { ok: false, attempts: retries + 1, reason: last }
 }
+
+/** 还没存下的渠道测试没发出去：界面就在它的表单里说，去掉发送原因里的「渠道名：」前缀。 */
+export const testFailed = (result: { reason: string }, name: string) => ({
+  failed: result.reason.slice(name.length + 1),
+})

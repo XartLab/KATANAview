@@ -1,4 +1,4 @@
 project: app
 kind: Added
-body: '**Change a plan position''s stop and take-profit from its row.** The run center shows the planned prices with a 改 button when the engine reports them; a wider stop asks for confirmation and is blocked while the trade lock is on. Needs an engine with k-atana#4104. ([#4104](https://github.com/2233admin/k-atana/issues/4104))'
-time: 2026-12-27T23:30:00+08:00
+body: "**An account-level drawdown stop can be released from the run center.** With an engine that supports it, each stopped account has its own restore button next to the drawdown gate; the confirmation shows the engine's own words, and nothing is offered when the engine says the stop cannot be released."
+time: 2026-12-27T23:30:00.000000+08:00

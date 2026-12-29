@@ -49,6 +49,21 @@ describe('存下来比', () => {
     expect(differences([base, kept({ exits, initialCapital: 2000 })])).toEqual(['capital', 'exits'])
   })
 
+  it('固定佣金按张、按单或金额不同都提示成本差异，存取后仍能区分', () => {
+    const fixed = (mode: 'cash_per_contract' | 'cash_per_order', amount: number) =>
+      kept({ costs: { ...run().costs!, commission: null, fixed: { mode, amount } } })
+    const contract = fixed('cash_per_contract', 1)
+    const order = fixed('cash_per_order', 4)
+    expect(differences([contract, order])).toEqual(['costs'])
+    expect(differences([contract, fixed('cash_per_order', 1)])).toEqual(['costs'])
+    expect(differences([order, fixed('cash_per_order', 1)])).toEqual(['costs'])
+    expect(differences([contract, fixed('cash_per_contract', 2)])).toEqual(['costs'])
+    expect(differences([order, fixed('cash_per_order', 4)])).toEqual([])
+    keepRun(contract)
+    keepRun(order)
+    expect(differences(keptRuns())).toEqual(['costs'])
+  })
+
   it('资金费这次没取到、下次取到了，读数一样也是两份；平均杠杆差得多要标出来', () => {
     const base = kept()
     const failed = kept({ costs: { ...run().costs!, funding: 'failed' } })

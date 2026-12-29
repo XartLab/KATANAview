@@ -41,14 +41,14 @@ async function start() {
   return (await startWithLink()).source
 }
 
-async function startWithLink() {
+async function startWithLink(perpBannedUntil?: number) {
   fake = await sampleExchange()
   const token = generateToken()
   service = createService({
     token,
     allowedOrigins: [ORIGIN],
     version: '1.2.3',
-    hub: createMainHub([binanceAdapter({ endpoints: fake.endpoints, tuning: FAST })]),
+    hub: createMainHub([binanceAdapter({ endpoints: fake.endpoints, tuning: FAST, perpBannedUntil })]),
   })
   const port = await service.listen()
   const link = await connectLink(port, ORIGIN, token)
@@ -92,6 +92,26 @@ describe('经本机服务取币安的数据', () => {
     expect(instruments.map((item) => item.ref).sort()).toEqual(['BTCUSDT-PERP.BINANCE', 'BTCUSDT.BINANCE'])
     expect(quotes.get('BTCUSDT.BINANCE')!.last).toBe(81650.26)
     expect(quotes.get('BTCUSDT-PERP.BINANCE')!.last).toBe(81617.1)
+  })
+
+  it('永续 418 暂停期间，首次和再次搜索都能拿到现货，不排队等永续报价', async () => {
+    const source = await start()
+    fake.on('perp', '/fapi/v1/exchangeInfo', { status: 418, headers: { 'retry-after': '120' }, body: {} })
+    for (let i = 0; i < 2; i++) {
+      const { instruments, quotes } = await source.directory!()
+      expect(instruments.map((item) => item.ref)).toEqual(['BTCUSDT.BINANCE'])
+      expect(quotes.get('BTCUSDT.BINANCE')?.last).toBe(81650.26)
+    }
+    expect(fake.count('perp', '/fapi/v1/exchangeInfo')).toBe(1)
+    expect(fake.count('perp', '/fapi/v1/ticker/24hr')).toBe(0)
+  })
+
+  it('重启时沿用已知的 418 截止时间，首次加载现货不探测永续', async () => {
+    const { source } = await startWithLink(Date.now() + 120_000)
+    const { instruments, quotes } = await source.directory!()
+    expect(instruments.map((item) => item.ref)).toEqual(['BTCUSDT.BINANCE'])
+    expect(quotes.get('BTCUSDT.BINANCE')?.last).toBe(81650.26)
+    expect(fake.requests.some((request) => request.product === 'perp')).toBe(false)
   })
 
   it('历史 K 线；币安没有的周期（2 分钟）由 1 分钟线合成', async () => {

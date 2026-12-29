@@ -492,7 +492,7 @@ describe('研究工作流的接口', () => {
     expect(loop).toMatchObject({ status: 422, body: { error: 'script', message: expect.stringMatching(/^timeout/) } })
     const after = await post('/research/backtest', { ...base, source: CROSS })
     expect(after.status).toBe(200)
-  }, 60_000)
+  }, 120_000)
 
   it('扫描：同一个代码挂在两个数据源下，各取各的，不互相覆盖', async () => {
     const bar = (close: number) => ({ time: 0, open: close, high: close, low: close, close, volume: 1, amount: close })

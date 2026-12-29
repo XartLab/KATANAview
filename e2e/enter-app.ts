@@ -7,7 +7,7 @@ import { expect, type Page } from '@playwright/test'
 // 才停下来等回车。用例要的是工作区，所以都经这个函数：已经到了工作区就不动，停在开屏页就点「进入工作台」。
 // 要测开屏页本身的用例（e2e/gate.spec.ts）用 openGate，自己看它去了哪。
 export async function enterApp(page: Page) {
-  const enter = page.getByRole('button', { name: /进入工作台/ })
+  const enter = page.getByRole('button', { name: /进入工作台|Enter workspace/ })
   const inWorkspace = () => /#\/w\//.test(page.url())
   // 「进入工作台」只在交班清单与连接诊断里有；还在问的那一小会儿两样都没有，接着等。
   await expect
@@ -74,4 +74,18 @@ export async function openApp(
     await page.addInitScript(seedTradingDesk, { key: WORKSPACE_STORAGE_KEY, archive: TRADING_DESK_ARCHIVE })
   await openGate(page, path, { tour })
   await enterApp(page)
+}
+
+/**
+ * 用命令搜索打开一项。页面刚画出来时快捷键可能还没挂上，直接接着打字会整串丢掉，
+ * 所以等搜索框真的打开了再填，没开就再按一次；等结果出来了点那一项，不按回车猜当前项。
+ */
+export async function runCommand(page: Page, name: string) {
+  const search = page.getByRole('dialog', { name: '命令搜索' })
+  await expect(async () => {
+    if (!(await search.isVisible())) await page.keyboard.press('Control+k')
+    await expect(search).toBeVisible()
+  }).toPass()
+  await search.getByRole('combobox').fill(name)
+  await search.getByRole('option', { name }).first().click()
 }
