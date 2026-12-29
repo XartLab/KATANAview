@@ -63,3 +63,14 @@ export function marketHours(time: number): boolean {
   const clock = local.getUTCHours() * 60 + local.getUTCMinutes()
   return isTradingDay(isoDate(time + BEIJING), 'cn') && clock >= 9 * 60 + 15 && clock <= 15 * 60 + 5
 }
+
+/** 连续竞价、开盘头两分钟之后：这时热门票的价格时刻应该一直在走，才能拿来判断一家是不是停住了（午休与收盘后各家的时刻本来就不一样）。 */
+export function tradingFlow(time: number): boolean {
+  const local = new Date(time + BEIJING)
+  const clock = local.getUTCHours() * 60 + local.getUTCMinutes()
+  const within = (from: number, to: number) => clock >= from && clock < to
+  return (
+    isTradingDay(isoDate(time + BEIJING), 'cn') &&
+    (within(9 * 60 + 32, 11 * 60 + 30) || within(13 * 60 + 2, 14 * 60 + 57))
+  )
+}

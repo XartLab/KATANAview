@@ -40,6 +40,7 @@ import { stoppedText } from '../ledger-tables/position-risk'
 import { openSourceIds } from '../../connections/connect/connection'
 import { useDirectory } from '../../connections/sources/data-sources'
 import { contractLot, contractsHint } from '../ledger-tables/contract-lot'
+import { FundsView } from './FundsView'
 import { AccountPositionsTable } from './AccountPositionsTable'
 import { AccountOrderHistory } from './AccountOrderHistory'
 import { accountLabels } from './account-labels'
@@ -50,6 +51,7 @@ import { LotReminderStrip } from '../ledger-tables/LotReminderStrip'
 import { bitOrders, mergeFills, type MergedFill, type accountDetails, type accountFills } from './account-data'
 import { sortHeads } from '../kit/table/data-table-model'
 import type { EngineMarks } from './engine-pnl'
+import { scopeOf } from '../ledger-tables/book-overview'
 import { OldFeesNote } from './OldFeesNote'
 import { EnginePnlNote } from './EnginePnlNote'
 
@@ -513,6 +515,9 @@ export function AccountPanel({
       <TabsContent value="assets">
         {tab === 'assets' && stoppedNote}
         {tab === 'assets' && <div className={stopped ? 'kc-stopped' : undefined}>{readouts}</div>}
+        {tab === 'assets' && (
+          <FundsView ctx={ctx} only={scopeOf(account)} lead={<h4 className="kc-fd-title">{t`钱在哪`}</h4>} />
+        )}
       </TabsContent>
       {!bit && risk && <TabsContent value="risk">{tab === 'risk' && risk()}</TabsContent>}
     </Tabs>
