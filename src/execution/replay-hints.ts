@@ -44,12 +44,13 @@ export function appSpecFor(ref: string): InstrumentInput | null {
     quote: found.quote,
     tickSize: decimal(found.tickSize),
     contractSize: '1',
-    qtyStep: '0',
+    qtyStep: decimal(found.qtyStep ?? 0),
+    minQty: decimal(found.minQty ?? found.qtyStep ?? 0),
   }
 }
 
 /**
- * 品种目录里的最小下单量步长（没有取最小下单量）：回放账户的台账规格里数量步长是 0（服务不校验），面板取整、按 − / + 走一格要用目录的。
+ * 品种目录里的最小下单量步长（没有取最小下单量），面板取整、按 − / + 走一格要用目录的。
  * 目录里没有（认不得、数据源没连）是 null。
  */
 export function appQtyStep(ref: string): string | null {

@@ -4,16 +4,15 @@ import {
   canon,
   D,
   dec,
-  isMultiple,
   paperFeeItems,
   parseDec,
-  qtyFromAmount,
   slipPrice,
   ZERO,
   type Dec,
   type PaperMeta,
   type PaperRates,
   type Side,
+  floorLot,
 } from '@katanaview/ledger'
 import type { OrderRequest } from '../../execution/client'
 
@@ -26,6 +25,13 @@ export type AuctionTif = 'at_open' | 'at_close'
 export type Timing = 'now' | AuctionTif
 export type SizeMode = 'qty' | 'amount'
 
+/**
+ * 可卖数按哪一刻算（同网关 replay-venue.ts 的 A 股判据）：次日开盘单按开盘那一刻，今天买的那时能卖；即时与今日收盘按现在。
+ * 查不到下一次开盘是 null：算不出，次日开盘单先不给下。
+ */
+export const sellMoment = (timing: Timing, now: number, open: { at: number } | null): number | null =>
+  timing === 'at_open' ? (open?.at ?? null) : now
+
 export type AuctionIssue =
   | { kind: 'empty' }
   | { kind: 'number' }
@@ -33,6 +39,7 @@ export type AuctionIssue =
   | { kind: 'tooSmall'; lotCost: Dec }
   | { kind: 'cash'; need: Dec; available: Dec }
   | { kind: 'held'; held: Dec }
+  | { kind: 'sellable'; sellable: Dec }
 
 export type AuctionEstimate = {
   /** 这张单的股数；没填或折不出是 null。 */
@@ -60,27 +67,29 @@ export function estimateAuction(input: {
   tick: Dec
   /** 可用资金；不知道是 null（不拦）。 */
   available: Dec | null
-  /** 持仓股数（卖出不能超过；T+1 与挂单占用由网关判）。 */
+  /** 持仓股数（卖出不能超过）。 */
   held: Dec
+  /** 成交那一刻能卖的股数：T+1 当天买的、挂着的卖单占的已经扣掉。 */
+  sellable: Dec
 }): AuctionEstimate {
-  const { side, mode, ref, rates, lot, tick, available, held } = input
+  const { side, mode, ref, rates, lot, tick, available, held, sellable } = input
   const text = input.text.trim().replaceAll(',', '')
   const typed = text === '' ? null : parseDec(text)
   const lotSize = dec(String(lot.step))
+  const min = new D(lot.min)
+  const selling = side === 'sell' ? held : undefined
   let qty: Dec | null = null
   let issue: AuctionIssue | null = null
   if (typed === null) issue = text === '' ? { kind: 'empty' } : { kind: 'number' }
   else if (mode === 'amount') {
-    qty = qtyFromAmount(typed, ref, lotSize)
-    if (qty.lt(lot.min)) {
+    qty = ref.gt(0) ? floorLot(typed.div(ref), lotSize, min, selling) : ZERO
+    if (!qty.gt(0)) {
       issue = { kind: 'tooSmall', lotCost: ref.times(lot.min) }
       qty = null
     }
   } else {
     qty = typed
-    const regular = typed.gte(lot.min) && isMultiple(typed.minus(lot.min), lotSize)
-    // 卖出余额不足一手可以一次卖完（同网关的 A 股规则）
-    if (!typed.isInteger() || !typed.gt(0) || (!regular && !(side === 'sell' && typed.eq(held) && held.lt(lot.min))))
+    if (!typed.isInteger() || !typed.gt(0) || !typed.eq(floorLot(typed, lotSize, min, selling)))
       issue = { kind: 'lot', min: lot.min, step: lot.step }
   }
   const shares = qty ?? ZERO
@@ -99,7 +108,10 @@ export function estimateAuction(input: {
     const shown = D.max(need, total)
     if (shown.gt(available)) issue = { kind: 'cash', need: shown, available }
   }
-  if (!issue && qty && side === 'sell' && qty.gt(held)) issue = { kind: 'held', held }
+  if (!issue && qty && side === 'sell') {
+    if (qty.gt(held)) issue = { kind: 'held', held }
+    else if (qty.gt(sellable)) issue = { kind: 'sellable', sellable }
+  }
   return { qty, price, slippage, notional, fees, total, issue }
 }
 

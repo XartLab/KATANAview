@@ -131,6 +131,7 @@ type CommandResult = EngineStopResult & {
   instance?: string
   message?: string
   loosens?: string[]
+  outcome?: string
   unanswered?: true
 }
 
@@ -541,7 +542,13 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
   const gapsOf = (id: string): EngineLimitGap[] => records.gaps(id, instanceNow(id))
 
   /** 替人暂停的进度：pending 是还在等的那一条，按 id 合用；有结果以后到 at + wait 才再叫。 */
-  type Hold = { pending: Promise<CommandResult> | null; at: number; wait: number }
+  type Hold = {
+    pending: Promise<CommandResult> | null
+    at: number
+    wait: number
+    /** 回执还没到，引擎的帧已经报停住了：成功的回执到了就了结，不再等。 */
+    stopped?: true
+  }
   const holds = new Map<string, Hold>()
   /** 限额比要求的松：叫引擎暂停。 */
   const hold = (id: string, reason: string): Promise<CommandResult> => {
@@ -552,6 +559,8 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
     holds.set(id, mine)
     void pending.then((result) => {
       Object.assign(mine, { pending: null, at: now(), wait: result.ok ? PAUSE_SETTLE_MS : PAUSE_RETRY_MS })
+      // 没等到回执的照旧等重试间隔：那条回执迟到时，别被当成新一次叫停的
+      if (result.ok && mine.stopped && holds.get(id) === mine) holds.delete(id)
       if (!result.ok) options.log?.(`could not pause instance ${id} without its limits: ${result.message}`)
     })
     return pending
@@ -572,7 +581,9 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
       if (!tripped) breached.delete(id)
       if (state !== 'running' && state !== 'entries_stopped' && state !== 'unknown') {
         if (tripped) breached.add(id) // 已经停着
-        if (!before?.pending) holds.delete(id) // 停住了就算了结，之后再跑起来马上再叫
+        // 停住了就算了结，之后再跑起来马上再叫
+        if (before?.pending) before.stopped = true
+        else holds.delete(id)
         continue
       }
       const unreadable = records.unreadable() !== null
@@ -588,8 +599,13 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
           ? `instance ${id} hit its drawdown line; pausing it`
           : `instance ${id} runs without the limits it was started with; pausing it`,
       )
-      void hold(id, breach ? BREACH_REASON : unreadable ? UNREADABLE_REASON : LIMITS_REASON).then((result) => {
-        if (breach && result.ok) breached.add(id)
+      // 发出去就记，没成再去掉：等回执到了才记，会盖掉等的时候已经解锁的那一次（#3504）。
+      // 没成但帧里报过停住了的不去掉：这一次已经停到了，人恢复以后不再叫
+      if (breach) breached.add(id)
+      const answered = hold(id, breach ? BREACH_REASON : unreadable ? UNREADABLE_REASON : LIMITS_REASON)
+      const sent = holds.get(id)
+      void answered.then((result) => {
+        if (breach && !result.ok && !sent?.stopped) breached.delete(id)
       })
     }
   }
@@ -853,9 +869,10 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
         if (type === 'ack') {
           const ack = engineAckSchema.safeParse(frame)
           if (ack.success) {
-            // 改上限的回执带回引擎的话（待生效、放宽要确认），处理例外单的带回放开了什么；别的指令成功时不带。
+            // 改上限、计划价的回执带回引擎的话（待生效、放宽要确认），处理例外单的带回放开了什么；别的指令成功时不带。
             const limits = ack.data.cmd.startsWith('instance.limits') || ack.data.cmd === 'account.set_drawdown_gate'
-            const spoken = limits || ack.data.cmd === 'exception.resolve'
+            const levels = ack.data.cmd === 'instance.set_plan_levels'
+            const spoken = limits || levels || ack.data.cmd === 'exception.resolve'
             settle(
               ack.data.ok
                 ? {
@@ -866,7 +883,8 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
                 : {
                     ok: false,
                     message: ack.data.message ?? 'the engine gave no reason',
-                    ...(limits && ack.data.loosens ? { loosens: ack.data.loosens } : {}),
+                    ...((limits || levels) && ack.data.loosens ? { loosens: ack.data.loosens } : {}),
+                    ...(levels && ack.data.outcome ? { outcome: ack.data.outcome } : {}),
                   },
               ack.data.id == null ? ack.data.cmd : `${ack.data.cmd}|${ack.data.id}`,
             )
@@ -1330,6 +1348,38 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
         }, attachTimeoutMs)
         previewWaiting.push(item)
       })
+    },
+    setPlanLevels(id, { stop, takeProfit, confirmed }) {
+      const type = 'instance.set_plan_levels'
+      const key = `${type}|${id}`
+      // 上一条还没回执时不发下一条：两条的回执分不开。
+      if (lateAnswers.has(key) || waiting.some((item) => item.key === key))
+        return Promise.resolve({ ok: false, message: 'another price change is still waiting for the engine' })
+      // 交易锁锁着只许收紧。哪样算放宽由引擎判：不带 confirmed 发过去，放宽的它一个字不改。
+      const locked = orders?.locked() === true
+      return send(
+        {
+          type,
+          id,
+          ...(stop === undefined ? {} : { stop }),
+          ...(takeProfit === undefined ? {} : { take_profit: takeProfit }),
+          ...(confirmed && !locked ? { confirmed: true } : {}),
+        },
+        'price change',
+        // 引擎要等场所回报才回执（节点线程 3 秒加场所 5 秒，k-atana#4132），比别的指令等得久。
+        options.stopTimeoutMs ?? 10_000,
+        () => {},
+      ).then(({ instance: _instance, ...result }) =>
+        locked && !result.ok && result.loosens
+          ? {
+              ok: false as const,
+              error: 'trading_locked' as const,
+              message: 'trading is locked; unlock before loosening the stop or take-profit',
+              // 引擎说没说「什么都没改」照带。
+              ...(result.outcome ? { outcome: result.outcome } : {}),
+            }
+          : result,
+      )
     },
     setLimits(id, { values, confirmed, expected, reason }) {
       const trimmed = stopReason(reason)

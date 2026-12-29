@@ -5,15 +5,9 @@ import { useSelector } from '@tanstack/react-store'
 import { useCallback, useMemo } from 'react'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
-import { DataTable } from '../kit/table/DataTable'
+import { OrderProgressTable } from '../ledger-tables/OrderProgressTable'
 import type { PanelContext } from '../kit/types'
-import {
-  markOrderRows,
-  orderRows,
-  readAccounts,
-  rejectedIntentRows,
-  type OrderTableRow,
-} from '../ledger-tables/ledger-view'
+import { markOrderRows, orderRows, readAccounts, rejectedIntentRows } from '../ledger-tables/ledger-view'
 import { orderColumnSpecs, orderColumns } from '../ledger-tables/orders-columns'
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import { readAccountOrders } from './account-order-history'
@@ -44,7 +38,7 @@ export function AccountOrderHistory({ ctx, accountId }: { ctx: PanelContext; acc
   if (!rows.length) return <PanelState title={t`还没有订单`} />
 
   return (
-    <DataTable<OrderTableRow>
+    <OrderProgressTable
       key={accountId}
       ctx={ctx}
       fixedLayout

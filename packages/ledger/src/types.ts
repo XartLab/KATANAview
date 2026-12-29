@@ -260,6 +260,7 @@ export type InstrumentSpec = Meta & {
   contractSize: string
   /** 数量的最小步长，"0" 表示不校验。 */
   qtyStep: string
+  minQty?: string
   /**
    * 比它小的持仓数量当 0（交易所的最小可交易量，#1702）：qtyStep 是 0（不校验）的交易所品种用它认零头。
    * 可选字段、不升格式版本；没有就只按 qtyStep 认。
@@ -389,6 +390,8 @@ export type Order = Meta & {
   queue?: number
   /** 条件单是否已触发、仍待成交。改条件后明确写 false，旧台账可能缺字段。 */
   triggered?: boolean
+  /** 触发是哪个交易日的（YYYY-MM-DD）。A 股模拟盘的触发只管当天，换了交易日按当时的价重新判断（#3490）；别的场所不写。 */
+  triggeredDay?: string
   /**
    * 回放、模拟盘的限价单：true 是提交（或改价）时已经越过对手价、还没吃完，按市场价成交、收吃单费；false 是挂着；
    * 那一刻没有现在的价也是挂着。没有是还没挂出去（止损限价、随单腿等），旧单也没有。可选字段、不升格式版本。

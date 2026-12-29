@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import { exitPnl } from '@katana-ui/react/blocks'
-import { bracketEntryOf, dec, exitLegOf, parseDec, type InstrumentSpec, type Order } from '@katanaview/ledger'
+import { bracketEntryOf, dec, exitLegOf, parseDec, type InstrumentSpec, type Order, floorLot } from '@katanaview/ledger'
 import type { ProtectDraft, ProtectRequest } from './position-protect'
 
 // TradingView Paper Trading 多级出场每档配对、至多 4 档，可共用止损价（2026-12-22 读）。
@@ -62,7 +62,7 @@ export function fromPercent(text: string, total: string, step: string) {
   const fraction = parseDec(text)
   if (!fraction?.gt(0) || fraction.gt(100)) return ''
   const qty = dec(total).abs().times(fraction).shiftedBy(-2)
-  const aligned = dec(step).gt(0) ? qty.dividedToIntegerBy(step).times(step) : qty
+  const aligned = floorLot(qty, dec(step))
   return aligned.gt(0) ? aligned.toFixed() : ''
 }
 

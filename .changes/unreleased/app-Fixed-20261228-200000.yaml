@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "Crypto paper spot no longer offers short selling either: you can only sell what you hold, with no reverse button, while perpetual contracts can still go short"
+time: 2026-12-28T20:00:00+08:00

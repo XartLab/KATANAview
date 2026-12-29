@@ -9,6 +9,8 @@ import { useReplay } from '../../../connections/sources/data-sources'
 import { replayFollows } from '../../../connections/sources/replay'
 import { positionRisk } from '../../ledger-tables/position-risk'
 import { snapshotValuation } from '../../ledger-tables/snapshot-valuation'
+import { canShort } from '../../kit/order/can-short'
+import { knownInstrument } from '../../../connections/sources/data-sources'
 import { useMarginViews } from '../../ledger-tables/use-margin-account'
 import { PositionHover } from './PositionHover'
 import { readAccounts, readPositions, readSpecs, readSummaries } from '../../ledger-tables/ledger-view'
@@ -23,7 +25,7 @@ import { needsConfirm, notionalOf } from '../../kit/order/confirm-rule'
 import { useInstanceFocus } from '../../kit/order/instance-focus'
 import { instanceTradePlan } from './instance-trades'
 import { bookTag } from '../../kit/order/held-books'
-import { requestPositionAction, type PositionScope } from '../../kit/order/position-action'
+import { requestPositionAction, type PositionScope } from '../../ledger-tables/position-action'
 import { noteResult } from '../../kit/order/trade-note'
 import { useResolvedSymbol } from '../../kit/symbol/resolve-symbol'
 import { remainingQty, tradeStep } from './trade-inputs'
@@ -190,7 +192,17 @@ export function TradeOverlay({
     offset: Number.isFinite(offset) && offset > 0 ? offset : 0,
     clickable: true,
   }
-  const options = { reverseButton: settings.reverseButton !== false, qtyPlaces: places.qty, look }
+  // 现货、股票不能卖空，持仓线上不摆反手钮
+  // 行情每动一下都走到这里：只看订阅到的账户与规格，不读成交算可卖
+  const reversible = (accountId: string | undefined) => {
+    const market = accounts.find((item) => item.id === accountId)?.paper?.market
+    return !market || canShort(market, instrumentSpec, knownInstrument(symbol))
+  }
+  const options = {
+    reverseButton: settings.reverseButton !== false && reversible(scope?.accountId),
+    qtyPlaces: places.qty,
+    look,
+  }
   const idle = managed
     ? instanceTradePlan(instance, symbol, { showFills, labels, showPosition, qtyPlaces: places.qty, look })
     : accountPlan
@@ -232,7 +244,7 @@ export function TradeOverlay({
                 idle?.lines.some((line) => line.protection && line.draggable && line.leg === 'takeProfit') ?? false,
               hasStopLoss:
                 idle?.lines.some((line) => line.protection && line.draggable && line.leg === 'stopLoss') ?? false,
-              reverseButton: options.reverseButton,
+              reverseButton: options.reverseButton && reversible(row.accountId),
               qtyPlaces: places.qty,
               look,
               badge:

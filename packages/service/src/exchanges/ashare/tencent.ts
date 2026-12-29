@@ -171,7 +171,7 @@ export function parseQuotes(text: string): Map<string, TencentQuote> {
         : {}),
       auction: {
         volume: scaled(optional(fields[6]), lots) ?? 0,
-        bid1: lotsOf(fields[10]),
+        bid1: scaled(optional(fields[10]), DEPTH_LOT),
         bid1Price: optional(fields[9]) ?? 0,
         bid2: lotsOf(fields[12]),
         ask1: lotsOf(fields[20]),

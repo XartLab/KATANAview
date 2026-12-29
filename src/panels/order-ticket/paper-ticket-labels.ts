@@ -74,3 +74,8 @@ export function paperTicketLabels(): OrderTicketLabels {
     stepDown: t`价格减一档`,
   } satisfies Required<OrderTicketLabels>
 }
+
+/** 不能开空的品种（现货、股票）：没有「开多 / 开空」；卖出侧写现在能卖多少（数字写在标签里，见 replay-trading.css）。 */
+export function spotTicketLabels(labels: OrderTicketLabels, sellable: string, unit: string): OrderTicketLabels {
+  return { ...labels, maxOpen: { buy: t`可买`, sell: t`可卖 ${sellable} ${unit}` } }
+}

@@ -6,6 +6,7 @@ import { canon, dec, formatMoneyAmount, formatPrice, type Dec, type PaperMeta, t
 import type { OrderRequest } from '../../execution/client'
 import { Button } from '../../ui/Button'
 import { Segmented } from '../../ui/Segmented'
+import { noSellableNote, type Sellable } from '../ledger-tables/spot-sellable'
 import {
   auctionRequest,
   estimateAuction,
@@ -30,6 +31,8 @@ type Props = {
   lot: { min: number; step: number }
   available: Dec | null
   held: Dec
+  /** 成交那一刻能卖几股；一股都卖不了时「卖出」灰着写原因。null：算不出，原因在 locked 里。 */
+  sellable: Pick<Sellable, 'qty' | 'blocked'> | null
   /** 这张单等的那一次集合竞价（交易日、时刻）。 */
   target: { day: string; at: number } | null
   pricePlaces: number | null
@@ -67,6 +70,7 @@ export function AuctionTicket({
   lot,
   available,
   held,
+  sellable,
   target,
   pricePlaces,
   defaultQty,
@@ -84,7 +88,18 @@ export function AuctionTicket({
   const rates = ratesOf(account.paper)
   const ref = last && Number(last) > 0 ? dec(last) : null
   const estimate = ref
-    ? estimateAuction({ side, mode, text, ref, rates, lot, tick: dec(tickSize), available, held })
+    ? estimateAuction({
+        side,
+        mode,
+        text,
+        ref,
+        rates,
+        lot,
+        tick: dec(tickSize),
+        available,
+        held,
+        sellable: dec(sellable?.qty ?? '0'),
+      })
     : null
   const money = (value: Dec) => formatMoneyAmount(value.toFixed(), currency)
   const shares = (value: Dec) => new Intl.NumberFormat(i18n.locale).format(value.toNumber())
@@ -108,6 +123,8 @@ export function AuctionTicket({
         return t`可用资金不足：约需 ${money(issue.need)}，可用 ${money(issue.available)} ${currency}`
       case 'held':
         return t`持仓只有 ${shares(issue.held)} 股，卖不了这么多`
+      case 'sellable':
+        return t`这张单最多能卖 ${shares(issue.sellable)} 股`
     }
   }
   const problem = estimate?.issue ? issueText(estimate.issue) : null
@@ -138,7 +155,12 @@ export function AuctionTicket({
         <ToggleGroupItem value="buy" tone="up">
           {t`买入`}
         </ToggleGroupItem>
-        <ToggleGroupItem value="sell" tone="down">
+        <ToggleGroupItem
+          value="sell"
+          tone="down"
+          disabled={sellable === null || sellable.blocked !== null}
+          title={sellable?.blocked ? noSellableNote(sellable.blocked) : undefined}
+        >
           {t`卖出`}
         </ToggleGroupItem>
       </ToggleGroup>

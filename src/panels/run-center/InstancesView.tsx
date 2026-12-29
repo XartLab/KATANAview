@@ -15,6 +15,7 @@ import { InstanceCell, type InstanceCellId, type InstancePane } from './Instance
 import { InstanceDetail } from './InstanceDetail'
 import { InstanceLimitsForm } from './InstanceLimits'
 import { InstanceParamsForm } from './InstanceParamsForm'
+import { PlanLevelsDialog, type PlanLevelsDraft } from './PlanLevelsDialog'
 import { RejectedOrders } from './RejectedOrders'
 import {
   instanceActionName,
@@ -23,6 +24,7 @@ import {
   instanceStatsDay,
   isLiveExec,
   isRealMoney,
+  planLevelsOf,
   versionLabel,
   type InstanceAction,
   type InstanceRow,
@@ -97,6 +99,8 @@ export function InstancesView({
   const [open, setOpen] = useState<{ id: string; kind: InstancePane } | null>(null)
   const [dialog, setDialog] = useState<Dialog | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  // 改价框按点开时的现价起草：之后引擎自己挪了止损，没动过的那一项不会被发回去。
+  const [editing, setEditing] = useState<PlanLevelsDraft | null>(null)
   // 待设置的实例直接展开限额表单
   const waiting = snapshot.instances.filter((item) => item.state === 'needs_setup').map((item) => item.id)
   const waitingKey = waiting.join(' ')
@@ -126,6 +130,11 @@ export function InstancesView({
         onCommand={(command) => {
           setNotice(null)
           setDialog({ command, row })
+        }}
+        onEditLevels={() => {
+          setNotice(null)
+          const levels = planLevelsOf(snapshot, id)
+          if (levels) setEditing({ id, ...levels })
         }}
         onToggle={(kind) => toggle(id, kind)}
       />
@@ -261,6 +270,22 @@ export function InstancesView({
         <p className="kc-run-note is-warn" role="alert">
           {notice}
         </p>
+      )}
+      {editing && (
+        <PlanLevelsDialog
+          key={editing.id}
+          opened={editing}
+          snapshot={snapshot}
+          current={current}
+          live={live}
+          locked={locked}
+          store={store}
+          onClose={() => setEditing(null)}
+          onDone={(text) => {
+            setEditing(null)
+            setNotice(text)
+          }}
+        />
       )}
       <CommandDialog
         snapshot={snapshot}

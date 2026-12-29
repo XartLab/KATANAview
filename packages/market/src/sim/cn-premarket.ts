@@ -371,6 +371,7 @@ export function auction(date: string, now: number, stocks: SimAuctionStock[] = s
         const swing = minute < AUCTION_NO_CANCEL ? wobble(stock.code, date, minute) * 2.4 : 0
         const changePercent = minute === AUCTION_LAST ? round(target) : round(target * (0.45 + 0.55 * progress) + swing)
         const amount = Math.round(stock.amount * (0.2 + 0.8 * progress))
+        const matched = Math.round(amount / last)
         return {
           symbol: `${stock.code}.${stock.venue}`,
           name: stock.name,
@@ -378,7 +379,8 @@ export function auction(date: string, now: number, stocks: SimAuctionStock[] = s
           last: minute === AUCTION_LAST ? last : round(stock.prev * (1 + changePercent / 100)),
           changePercent,
           amount,
-          volume: Math.round(amount / last),
+          volume: matched,
+          matched,
         }
       })
     return { minute, rows }

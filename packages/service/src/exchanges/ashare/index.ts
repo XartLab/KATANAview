@@ -149,6 +149,8 @@ import { boardChangesSpec, createBoardChanges } from './board-changes.ts'
 import { boardRanksOf } from './board-ranks.ts'
 import type { BoardIntradayStore } from './board-intraday.ts'
 import { changesSpec, createChanges } from './changes.ts'
+import { isCycleDataset } from './cycle-rows.ts'
+import { createCycleTables, cycleSpecs } from './cycle-tables.ts'
 import { boardDaysSpec, createBoardDays, TENCENT_BOARD_KLINE_URL } from './board-days.ts'
 import { breadthSpec, createBreadth, EASTMONEY_ULIST_URL } from './breadth.ts'
 import {
@@ -226,6 +228,7 @@ import { ASHARE_VENUES, FIRST_TIME, parseRef, toInstrument } from './symbols.ts'
 import { TDX_PACKAGE_URL } from './tdx-package.ts'
 import { createTencent, QUOTE_BATCH, TENCENT_HEADERS, TENCENT_KLINE_HOSTS, TENCENT_QUOTE_URL } from './tencent.ts'
 import { createThs, THS_HEADERS, THS_LIMIT_UP_URL } from './ths.ts'
+import { createThemeMembership } from './theme-membership.ts'
 import { createThsHot, THS_HOT_URL, thsHotSpec } from './ths-hot.ts'
 
 export const ASHARE_SOURCE_ID = 'ashare'
@@ -393,6 +396,7 @@ export function ashareInfo(): SourceInfo {
         intradaySignalsSpec(),
         speedSpec(),
         regimeHistorySpec(),
+        cycleSpecs(),
       ),
   }
 }
@@ -491,6 +495,8 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   })
   const changes = createChanges(eastmoneyTopic, { url: endpoints.eastmoneyTopic, now: options.now })
   const boards = createTencentBoards({
+    isMainlineIndustry: async (name) =>
+      (await membership.load())?.industry.some(([, label]) => label === name) ?? false,
     ...common,
     endpoints,
     streaks: async (date) =>
@@ -809,6 +815,20 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     }
     return matrix
   }
+  // 情绪周期、主线、日线梯队共用日线存档，阶段与主线还要东方财富的板块成分。
+  const membership = createThemeMembership(eastmoneyData, {
+    url: endpoints.eastmoneyDatacenter,
+    dataDir: options.dataDir,
+    now: options.now,
+    log: options.log,
+  })
+  if (options.schedule) membership.start(options.schedule)
+  const cycles = createCycleTables({
+    matrix: matrixOf,
+    noLimitDays: (matrix) => limitRulesOf(matrix).noLimitDays,
+    membership,
+    now: options.now,
+  })
   /**
    * 一份矩阵的涨跌停规则：limitsOf 是某只票某天的涨跌停价（那天不设涨跌幅、认不出品种是 null），noLimitDays 是上市头几天不设涨跌幅的天数。
    * 涨停推算（statesOf）与选股公式（#2733）共用这一套：涨跌停价用规则表（rulesFor）与取整（limitPrices），同下单与图上画的是一套。
@@ -874,8 +894,14 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     return states
   }
   // 往日的结果按（矩阵、那天）只算一次（#3465）：情绪走势、汇总、看板来回问的是同一批日子。
-  const newHighJudgedOf = oncePerDay(heavy, () => null, newHighJudged)
-  const newHighOf = async (matrix: Matrix, end: number) => newHighCount(matrix, end, await newHighJudgedOf(matrix, end))
+  const newHighOf = oncePerDay(
+    heavy,
+    () => null,
+    (matrix: Matrix, end) => {
+      const judged = newHighJudged(matrix, end)
+      return { judged, count: newHighCount(matrix, end, judged) }
+    },
+  )
   const regimeDayOf = oncePerDay(heavy, statesOf, (matrix: Matrix, end, states) =>
     regimeDayAt(matrix, states, end, null),
   )
@@ -981,7 +1007,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       try {
         const matrix = await matrixOf()
         const end = endIndex(matrix, date)
-        return end === null ? null : await newHighOf(matrix, end)
+        return end === null ? null : (await newHighOf(matrix, end)).count
       } catch {
         return null
       }
@@ -1411,7 +1437,8 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       const parsed = CN_NEW_HIGH.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
       const { matrix, end } = await matrixAt(parsed.data.date)
-      if ((await newHighOf(matrix, end)) === null)
+      const { count, judged } = await newHighOf(matrix, end)
+      if (count === null)
         throw new WireError(
           'source_error',
           `日线存档里到 ${matrix.calendar[end]} 还凑不齐 100 个交易日，判不了百日新高`,
@@ -1420,7 +1447,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
             text: '日线存档不够',
           },
         )
-      return newHighTable(matrix, end, (options.now ?? Date.now)(), await newHighJudgedOf(matrix, end))
+      return newHighTable(matrix, end, (options.now ?? Date.now)(), judged)
     }
     if (dataset === CN_FORMULA_HITS.id || dataset === CN_FORMULA_COUNTS.id) {
       const parsed = cnFormulaParamsSchema.safeParse(params)
@@ -1477,6 +1504,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
       return sentimentHistory.query(parsed.data.days, parsed.data.date)
     }
+    if (isCycleDataset(dataset)) return cycles.query(dataset, params)
     if (dataset === CN_REGIME.id) {
       const parsed = CN_REGIME.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)

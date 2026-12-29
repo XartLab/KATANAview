@@ -683,6 +683,14 @@ msgstr "Show all"
 msgid "全部连接…"
 msgstr "Connect all…"
 
+#: src/panels/kit/symbol/watchlists.ts
+msgid "公式品种不能加进自选"
+msgstr ""
+
+#: src/panels/kit/order/formula-blocked.ts
+msgid "公式品种只能看图，不能下单。"
+msgstr ""
+
 #: src/panels/kit/fin-ai/FinAiPanel.tsx
 msgid "关掉"
 msgstr ""
@@ -2082,10 +2090,6 @@ msgstr "Change symbol…"
 #: src/panels/kit/order/recorded-text.ts
 msgid "有 {count} 段成交没有存，最近一段是 {from} 到 {to}"
 msgstr "{count} stretches of trades are not stored; the latest is {from} to {to}"
-
-#: src/panels/kit/order/position-action.ts
-msgid "有全仓、逐仓几份仓位，反手一次只能反一份，请到仓位表里选"
-msgstr "There are cross and isolated positions. Reverse one at a time from the positions table."
 
 #: src/panels/kit/order/targets.ts
 msgid "有账户不在台账里"

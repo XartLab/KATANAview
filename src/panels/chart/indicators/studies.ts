@@ -13,6 +13,7 @@ import {
   type StudySpec,
 } from '@katanaview/chart'
 import { outputColorKey, parseScript, SCRIPT_REF } from '../../../analysis/script/definition'
+import type { PineMarket } from '../../../analysis/pine/security'
 import { pineError, pineStudy } from '../../../analysis/pine/study'
 import { scriptError, scriptStudy } from '../../../analysis/script/study'
 import type { Layer, LayerInput, LayerParams } from '../../kit/types'
@@ -37,11 +38,11 @@ export const isPineLayer = (layer: Layer): boolean =>
   layer.ref === PINE_REF || bundledPineSource(layer.ref) !== undefined
 
 /** 图层对应的引擎指标：注册表里的、指标脚本（定义合规时）或 Pine 指标；都不是是 undefined。 */
-export function layerDef(layer: Layer): StudyDef | undefined {
+export function layerDef(layer: Layer, market?: PineMarket): StudyDef | undefined {
   if (layer.ref === SCRIPT_REF) return (layer.script !== undefined && scriptStudy(layer.script)) || undefined
   if (isPineLayer(layer)) {
     const source = pineSource(layer)
-    return source === undefined ? undefined : pineStudy(source)
+    return source === undefined ? undefined : pineStudy(source, market)
   }
   return studyDef(layer.ref)
 }
@@ -71,9 +72,9 @@ export function scriptTexts(layers: readonly Layer[]): string[] {
 }
 
 /** 图层 → 引擎指标。注册表里没有的不进引擎，图例上说明。 */
-export function studySpecs(layers: readonly Layer[], element?: Element): StudySpec[] {
+export function studySpecs(layers: readonly Layer[], market?: PineMarket, element?: Element): StudySpec[] {
   return layers.flatMap((layer) => {
-    const def = layerDef(layer)
+    const def = layerDef(layer, market)
     if (!def) return []
     return [
       {

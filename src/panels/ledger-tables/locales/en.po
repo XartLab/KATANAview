@@ -252,6 +252,10 @@ msgstr "{base} (counts once the loss is ≥ {0} {1})"
 msgid "{bps}（相对{basis}）"
 msgstr "{bps} (vs {basis})"
 
+#: src/panels/ledger-tables/OrderProgressCell.tsx
+msgid "{code} {scope}成交进度"
+msgstr ""
+
 #. placeholder {0}: line.buyDay
 #. placeholder {1}: price(stop)
 #. placeholder {2}: price(cost)
@@ -479,6 +483,10 @@ msgstr "Off"
 msgid "不适用"
 msgstr "N/A"
 
+#: src/panels/ledger-tables/OrderProgressCell.tsx
+msgid "与到达价持平"
+msgstr ""
+
 #: src/panels/ledger-tables/journal-view.ts
 msgid "两种都算"
 msgstr "Both"
@@ -552,9 +560,17 @@ msgstr "Order placed by a person in the UI"
 msgid "仅提示 · 拦不住下单"
 msgstr "Alert only · cannot stop orders"
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "仅统计本单成交"
+msgstr ""
+
 #: src/panels/ledger-tables/loss-limits-model.ts
 msgid "仅通知"
 msgstr "Notify only"
+
+#: src/panels/ledger-tables/spot-sellable.ts
+msgid "今天买的股下一个交易日才能卖（A 股 T+1）"
+msgstr ""
 
 #: src/panels/ledger-tables/LotRemindersDialog.tsx
 msgid "今天到期"
@@ -640,6 +656,10 @@ msgstr "Est."
 msgid "估比上一个定版点（{day} 定版 {text}）{diff}{percent}。估按最新价，定版按 15:00 收盘集合竞价的收盘价、在 15:05 定下；两者的差来自收盘前最后几分钟的价变，收盘后补记或删掉的成交记成冲正，不改定版值"
 msgstr "The estimate is {diff}{percent} against the last settled point ({day}, settled at {text}). Estimates use the latest price; settlement uses the 15:00 closing-auction price and is fixed at 15:05. The difference comes from price moves in the last minutes before the close; fills added or removed after the close are booked as corrections and do not change the settled value"
 
+#: src/panels/ledger-tables/OrderProgressCell.tsx
+msgid "余 {remaining}"
+msgstr ""
+
 #: src/panels/ledger-tables/journal-columns.tsx
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "佣金"
@@ -722,6 +742,15 @@ msgstr "All {0}"
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "全部成交"
 msgstr "Fully filled"
+
+#. placeholder {0}: node.children.length
+#: src/panels/ledger-tables/OrderProgressCell.tsx
+msgid "共 {0} 笔子单"
+msgstr ""
+
+#: src/panels/ledger-tables/OrderProgressCell.tsx
+msgid "关联或成交明细待核实"
+msgstr ""
 
 #: src/panels/ledger-tables/CloseDialog.tsx
 #: src/panels/ledger-tables/ExportDialog.tsx
@@ -1115,6 +1144,10 @@ msgstr "Instrument × account"
 msgid "品种的数据源没连接，取不到日收盘，净值没法定版。"
 msgstr "Instrument data source is disconnected; cannot fetch daily close to finalize NAV."
 
+#: src/panels/ledger-tables/spot-sellable.ts
+msgid "品种目录里没有它，算不出能卖几股"
+msgstr ""
+
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "品种类型"
 msgstr "Instrument type"
@@ -1272,10 +1305,19 @@ msgstr "External order: placed elsewhere on the exchange"
 msgid "多"
 msgstr "Long"
 
+#. placeholder {0}: bps.slice(1)
+#: src/panels/ledger-tables/OrderProgressCell.tsx
+msgid "好 {0} 基点"
+msgstr ""
+
 #: src/panels/ledger-tables/journal-view.ts
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "委托"
 msgstr "Orders"
+
+#: src/panels/ledger-tables/OrderProgressCell.tsx
+msgid "子单"
+msgstr ""
 
 #: src/panels/ledger-tables/NavBenchmark.tsx
 msgid "定版"
@@ -1396,6 +1438,16 @@ msgstr "Export all round trips as CSV (every column, however many the table has 
 msgid "导出整库…"
 msgstr "Export whole ledger…"
 
+#. placeholder {0}: disclosure.count
+#: src/panels/ledger-tables/OrderProgressCell.tsx
+msgid "展开 {code} 的 {0} 笔子单"
+msgstr ""
+
+#. placeholder {0}: bps.slice(1)
+#: src/panels/ledger-tables/OrderProgressCell.tsx
+msgid "差 {0} 基点"
+msgstr ""
+
 #. placeholder {0}: value >= 0 ? '+' : '−'
 #. placeholder {1}: Math.abs(value).toFixed(2)
 #: src/panels/ledger-tables/LotRemindersDialog.tsx
@@ -1438,6 +1490,10 @@ msgstr "Archived"
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "已成交"
 msgstr "Filled"
+
+#: src/panels/ledger-tables/OrderProgressCell.tsx
+msgid "已成超过目标"
+msgstr ""
 
 #: src/panels/ledger-tables/ledger-view.ts
 #: src/panels/ledger-tables/PendingDialog.tsx
@@ -1669,12 +1725,21 @@ msgid "成交后空仓"
 msgstr "Flat after fill"
 
 #: src/panels/ledger-tables/orders-columns.tsx
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "成交均价"
 msgstr "Avg fill price"
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "成交按子单入账，选择下方子单查看明细"
+msgstr ""
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "成交时间"
 msgstr "Fill time"
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "成交标记见对应子单"
+msgstr ""
 
 #: src/panels/ledger-tables/SpotSaleFields.tsx
 msgid "成交还没核全，软件记的数不一定准。"
@@ -1732,6 +1797,14 @@ msgstr "Fee currency"
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "手续费要写成十进制数；没有就留空"
 msgstr "Fees must be a decimal number; leave empty if none"
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "执行进度"
+msgstr ""
+
+#: src/panels/ledger-tables/orders-columns.tsx
+msgid "执行进度 · 已成 / 目标"
+msgstr ""
 
 #: src/panels/ledger-tables/ledger-data.ts
 msgctxt "count"
@@ -1822,6 +1895,14 @@ msgctxt "tooltip"
 msgid "持仓期间的行情还没取到或取不到：不估"
 msgstr "Market data for the holding period is unavailable; not estimated."
 
+#: src/panels/ledger-tables/spot-sellable.ts
+msgid "持仓都被挂着的卖单占住了：先撤单再卖"
+msgstr ""
+
+#: src/panels/ledger-tables/spot-sellable.ts
+msgid "持仓里有今天买的，下一个交易日才能全平（A 股 T+1）；以前买的可以部分平仓"
+msgstr ""
+
 #: src/panels/ledger-tables/round-columns.ts
 msgid "持有"
 msgstr "Held"
@@ -1872,6 +1953,10 @@ msgstr "Filled at the {name} {raw}; {0} bp slippage moved it to {price} ({signed
 #: src/panels/ledger-tables/LotRemindersDialog.tsx
 msgid "按台账的买入批次提醒：止盈、止损价碰到就提醒一次，到期按 A 股交易日数。提醒在本机服务里判，页面关着也照常；批次卖完自动停。除权除息后止盈止损会停下等你重设，数据源没给出除权日时跳空可能直接触发。"
 msgstr "Alerts per buy lot in your ledger: take-profit and stop-loss fire once when the price is touched; expiry counts A-share trading days. The local service judges them, even with the page closed; they stop when the lot is sold. After an ex-rights date, take-profit and stop-loss stop until you set them again; if the data source has no ex-rights date, the gap may trigger them."
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "按子单成交汇总，时间线仅列母单自身记录"
+msgstr ""
 
 #. placeholder {0}: summary.settledDays
 #. placeholder {1}: nav.yearDays
@@ -1990,6 +2075,11 @@ msgstr "After the close this uses the closing price, the same as the {0} 15:05 s
 msgid "收盘集合竞价价"
 msgstr "close auction"
 
+#. placeholder {0}: disclosure.count
+#: src/panels/ledger-tables/OrderProgressCell.tsx
+msgid "收起 {code} 的 {0} 笔子单"
+msgstr ""
+
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "改单"
 msgstr "Amended"
@@ -2029,6 +2119,7 @@ msgstr "The data source does not have this benchmark; not drawn"
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 #: src/panels/ledger-tables/journal-columns.tsx
 #: src/panels/ledger-tables/LotRemindersDialog.tsx
+#: src/panels/ledger-tables/OrderProgressTable.tsx
 #: src/panels/ledger-tables/orders-columns.tsx
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 #: src/panels/ledger-tables/PendingDialog.tsx
@@ -2183,6 +2274,10 @@ msgstr "Sellable from tomorrow"
 msgid "有仓位还没有最新价，强平价算不出；行情到了就有"
 msgstr "A position has no last price yet. The liquidation price appears once quotes arrive."
 
+#: src/panels/ledger-tables/position-action.ts
+msgid "有全仓、逐仓几份仓位，反手一次只能反一份，请到仓位表里选"
+msgstr "There are cross and isolated positions. Reverse one at a time from the positions table."
+
 #: src/panels/ledger-tables/NavNotes.tsx
 msgid "有持仓却还没有任何收盘价的日子，净值不估、曲线断开"
 msgstr "On days with a position but no close yet, NAV is not estimated and the line breaks"
@@ -2216,6 +2311,10 @@ msgstr "Unassigned"
 msgid "未设"
 msgstr "Not set"
 
+#: src/panels/ledger-tables/OrderProgressCell.tsx
+msgid "本单"
+msgstr ""
+
 #: src/panels/ledger-tables/nav-view.ts
 #: src/panels/ledger-tables/NavBenchmark.tsx
 msgid "本品种持有"
@@ -2241,6 +2340,10 @@ msgstr "Equity no longer covers the maintenance margin"
 #: src/panels/ledger-tables/position-risk.ts
 msgid "极近强平"
 msgstr "Very close to liquidation"
+
+#: src/panels/ledger-tables/OrderProgressCell.tsx
+msgid "查看 {code} 的成交进度 · {text}"
+msgstr ""
 
 #: src/panels/ledger-tables/PendingNotice.tsx
 msgid "查看…"
@@ -2379,6 +2482,14 @@ msgstr "Checking which orders will be canceled…"
 msgid "正常"
 msgstr "Normal"
 
+#: src/panels/ledger-tables/OrderProgressCell.tsx
+msgid "母单"
+msgstr ""
+
+#: src/panels/ledger-tables/OrderProgressCell.tsx
+msgid "母子单成交口径冲突"
+msgstr ""
+
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgctxt "tooltip"
 msgid "每一个数量单位对应多少标的；币安 U 本位是 1"
@@ -2442,6 +2553,10 @@ msgstr "No latest price, left out: {0}."
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "没有判定记录"
 msgstr "No gateway verdict recorded"
+
+#: src/panels/ledger-tables/spot-sellable.ts
+msgid "没有可卖的持仓：现货和股票不能卖空"
+msgstr "Nothing to sell: spot and stocks can't be shorted"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgctxt "tooltip"
@@ -2513,6 +2628,10 @@ msgctxt "tooltip"
 msgid "清空台账里的全部记录。清之前要先导出，或者明确选择放弃这份数据。"
 msgstr "Clear all records in the ledger. Export first, or explicitly choose to discard this data."
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "滑点"
+msgstr ""
+
 #. placeholder {0}: basis ?? ''
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "滑点 {bps} bps（相对{0}）"
@@ -2551,6 +2670,10 @@ msgstr "Already at the take-profit price"
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "现货"
 msgstr "Spot"
+
+#: src/panels/ledger-tables/position-action.ts
+msgid "现货、股票不能卖空，没有反手"
+msgstr "Spot and stocks can't be shorted, so there is no reverse"
 
 #: src/panels/ledger-tables/position-close.ts
 msgid "现货不能反手"
@@ -2606,6 +2729,10 @@ msgstr "The target is a new account, so everything will be new."
 #: src/panels/ledger-tables/ImportDialog.tsx
 msgid "目标账户"
 msgstr "Target account"
+
+#: src/panels/ledger-tables/OrderProgressCell.tsx
+msgid "相对到达价{cost}"
+msgstr ""
 
 #: src/panels/ledger-tables/TraceOrderButton.tsx
 msgctxt "tooltip"
@@ -2754,6 +2881,10 @@ msgstr "Liquidation starts when the margin ratio falls to 100%"
 msgid "编码"
 msgstr "Encoding"
 
+#: src/panels/ledger-tables/OrderProgressCell.tsx
+msgid "缺少母单记录"
+msgstr ""
+
 #: src/panels/ledger-tables/journal-columns.tsx
 msgctxt "tooltip"
 msgid "缺开仓数据：平仓的数量比仓位多，多出来的这一段没有对应的开仓记录，不算盈亏，也不进统计。补上缺的开仓成交就会配上。"
@@ -2770,6 +2901,10 @@ msgstr "Column missing"
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "网关"
 msgstr "Gateway"
+
+#: src/panels/ledger-tables/OrderProgressCell.tsx
+msgid "股"
+msgstr ""
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "股票"

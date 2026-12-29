@@ -1016,6 +1016,10 @@ msgstr "Trade lock"
 msgid "交易锁锁着"
 msgstr "Trade lock is on"
 
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "交易锁锁着：收紧照常，放宽会被拒。"
+msgstr ""
+
 #: src/panels/run-center/RunPushes.tsx
 msgid "人点的推送不看静默期。"
 msgstr "Pushes you start by hand ignore silences."
@@ -2001,6 +2005,7 @@ msgstr "Quote was {age} ms old when priced"
 #: src/panels/run-center/EngineProcessControl.tsx
 #: src/panels/run-center/InstanceLimits.tsx
 #: src/panels/run-center/InstancesView.tsx
+#: src/panels/run-center/PlanLevelsDialog.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/RunPushes.tsx
 #: src/panels/run-center/TaskForm.tsx
@@ -2078,6 +2083,10 @@ msgstr "Stored only in this computer's vault. After saving, only the BotID is sh
 #: src/panels/run-center/EmailChannelForm.tsx
 msgid "只存在本机保险箱，保存后这里只显示「已设置」。"
 msgstr "Stored only in this computer's vault; after saving it only shows as set."
+
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "只改成了一项，另一项没改成。看上面的现价和场上挂单，逐项核对。（{message}）"
+msgstr ""
 
 #. placeholder {0}: stats.count
 #: src/panels/run-center/strategy/CostPane.tsx
@@ -2318,6 +2327,7 @@ msgstr "Against your position and not reduce-only, so it was canceled too. If it
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
+#: src/panels/run-center/strategy/CostPane.tsx
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "品种"
 msgstr "Instrument"
@@ -2511,6 +2521,14 @@ msgstr "The address works like a password. It is kept only in the local vault."
 #: src/panels/run-center/Channels.tsx
 msgid "地址读不出来"
 msgstr "Cannot read the address"
+
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "场上：{onExchange}"
+msgstr ""
+
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "场上已经改了，但引擎没记下来，重启后可能改回去。（{message}）"
+msgstr ""
 
 #. placeholder {0}: money(leg.stop.price)
 #: src/panels/run-center/risk/DrawdownRulers.tsx
@@ -2793,6 +2811,10 @@ msgstr "A live account must have drawdown lines and the gate cannot be turned of
 #: src/panels/run-center/InstancesView.tsx
 msgid "实盘账户 {account} 恢复后将重新下单。"
 msgstr "Resuming will place orders on live account {account}."
+
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "实盘账户 {account}，改价会动场上的真实挂单。"
+msgstr ""
 
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "审计"
@@ -3114,6 +3136,10 @@ msgstr "Closed {quantity} at {price}"
 msgid "平仓价"
 msgstr "Close price"
 
+#: src/panels/run-center/Backtest.tsx
+msgid "平仓净盈亏"
+msgstr ""
+
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "平仓均价"
 msgstr "Avg exit"
@@ -3122,6 +3148,7 @@ msgstr "Avg exit"
 msgid "平仓方向的单"
 msgstr "Closing orders"
 
+#: src/panels/run-center/Backtest.tsx
 #: src/panels/run-center/LaunchBacktest.tsx
 msgid "平仓笔数"
 msgstr "Closed trades"
@@ -3608,6 +3635,10 @@ msgstr "Snapshot is stale: can't tell what needs attention"
 msgid "快照过期或读不到，现在不知道停止后会留下什么。请到交易所核对。"
 msgstr "The snapshot is stale or unavailable, so what stays after stopping is unknown. Check at the exchange."
 
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "快照过期或读不到，现在不能改价。"
+msgstr ""
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "怎么启动"
 msgstr "How to start"
@@ -3999,6 +4030,14 @@ msgstr "Pick by trading volume"
 msgid "按时间"
 msgstr "By time"
 
+#: src/panels/run-center/Backtest.tsx
+msgid "按月（UTC）。平仓笔数和净盈亏只算当月平掉的交易，盈亏不含资金费。"
+msgstr ""
+
+#: src/panels/run-center/Backtest.tsx
+msgid "按月结果"
+msgstr ""
+
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "按每根 K 线的收盘价计算动量并调整仓位"
 msgstr "Calculate momentum and adjust the position at each bar close"
@@ -4079,6 +4118,10 @@ msgstr "Push results"
 #: src/panels/run-center/RunPushes.tsx
 msgid "推送这份报告"
 msgstr "Push this report"
+
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "提交后撤掉止盈单。"
+msgstr ""
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "提示词"
@@ -4180,6 +4223,10 @@ msgstr "Recipients"
 msgid "收提醒的会话"
 msgstr "Chats that get alerts"
 
+#: src/panels/run-center/Backtest.tsx
+msgid "收益"
+msgstr "Returns"
+
 #: src/panels/run-center/LaunchBacktest.tsx
 msgid "收益 {profit}"
 msgstr "Return {profit}"
@@ -4213,6 +4260,7 @@ msgstr "Hide chats"
 msgid "收起这次运行的详情"
 msgstr "Collapse this run's details"
 
+#: src/panels/run-center/InstanceCell.tsx
 #: src/panels/run-center/TaskRuns.tsx
 msgid "改"
 msgstr "Edit"
@@ -4222,9 +4270,33 @@ msgstr "Edit"
 msgid "改 {0}"
 msgstr "Edit {0}"
 
+#: src/panels/run-center/InstanceCell.tsx
+msgid "改 {id} 的止损、止盈价"
+msgstr ""
+
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "改 {id} 这笔计划持仓的止损、止盈价"
+msgstr ""
+
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "改「{label}」这一项再试。"
 msgstr "Change \"{label}\" and try again."
+
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "改价"
+msgstr ""
+
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "改价 {id}：{failureText}"
+msgstr ""
+
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "改价 {id}：引擎已受理。"
+msgstr ""
+
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "改价 {id}：引擎已受理。{message}"
+msgstr ""
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "改任务"
@@ -4242,9 +4314,17 @@ msgstr "Parameters changed"
 msgid "改回默认 K 线"
 msgstr "Back to default bars"
 
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "改止损、止盈：{id}"
+msgstr ""
+
 #: src/panels/run-center/run-center-model.ts
 msgid "改配置"
 msgstr "Config changed"
+
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "放宽止损价：{from} → {to}"
+msgstr ""
 
 #: src/panels/run-center/DrawdownGateSettings.tsx
 msgid "放宽账户回撤闸"
@@ -4328,6 +4408,11 @@ msgstr "Direction matches"
 #: src/panels/run-center/run-center-model.ts
 msgid "方向不明"
 msgstr "Unknown side"
+
+#: src/panels/run-center/InstanceCell.tsx
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "无"
+msgstr "None"
 
 #: src/panels/run-center/TaskRuns.tsx
 msgid "无人值守任务"
@@ -4474,6 +4559,10 @@ msgstr "Earlier"
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "更晚"
 msgstr "Later"
+
+#: src/panels/run-center/Backtest.tsx
+msgid "月份"
+msgstr ""
 
 #: src/panels/run-center/InstancesView.tsx
 msgid "有 {waitingUp} 个要处理，点这里排到前面"
@@ -4694,6 +4783,7 @@ msgstr "Review P&L, orders and fills for the selected instance"
 msgid "查看订单"
 msgstr "View order"
 
+#: src/panels/run-center/strategy/CostPane.tsx
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "查看订单追踪"
 msgstr "View order trace"
@@ -4736,6 +4826,11 @@ msgstr "times"
 msgid "止损"
 msgstr "Stop"
 
+#: src/panels/run-center/InstanceCell.tsx
+msgid "止损 {stop}"
+msgstr ""
+
+#: src/panels/run-center/PlanLevelsDialog.tsx
 #: src/panels/run-center/PreviewEstimate.tsx
 msgid "止损价"
 msgstr "Stop price"
@@ -4773,6 +4868,14 @@ msgstr "stop-limit order"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "止盈"
+msgstr "Take profit"
+
+#: src/panels/run-center/InstanceCell.tsx
+msgid "止盈 {takeProfit}"
+msgstr "take profit {takeProfit}"
+
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "止盈价"
 msgstr "Take profit"
 
 #: src/panels/run-center/EstopReport.tsx
@@ -4983,6 +5086,14 @@ msgstr "No answer obtained from the AI"
 msgid "没拿到回答"
 msgstr "No answer obtained"
 
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "没收到引擎回执，不知道改没改成。看场上的止损价，并到交易所核对挂单。（{message}）"
+msgstr ""
+
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "没改：{message}"
+msgstr ""
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "没有仓位"
 msgstr "No positions"
@@ -5139,6 +5250,10 @@ msgstr "Not confirmed reduce-only: with the current position and open orders, a 
 msgid "没确认只减仓：照现在的仓位和挂单，成交后最多会开出 {0} 空仓。要不要撤由你定"
 msgstr "Not confirmed reduce-only: with the current position and open orders, a fill can open up to {0} short. Cancel it if you do not want that"
 
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "没确认改成：{message}。看上面的现价，并到交易所核对挂单。"
+msgstr ""
+
 #: src/panels/run-center/run-center-model.ts
 msgid "没等到引擎回话，策略可能已经启动。先到运行中心看有没有它，核对限额、回撤线和出场设置，不对就停掉，再决定要不要重新启动。"
 msgstr "No answer from the engine; the strategy may have started. Look for it in the Run Center first, check its limits, drawdown stop and exit rules, stop it if they are wrong, then decide whether to start again."
@@ -5293,6 +5408,10 @@ msgstr "This list comes from the local ledger. For orders placed by the engine i
 msgid "清空"
 msgstr "Clear"
 
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "清空止盈价再提交，就是撤掉止盈单。"
+msgstr ""
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "清除筛选"
 msgstr "Clear filters"
@@ -5403,6 +5522,10 @@ msgstr "Locked now"
 #: src/panels/run-center/ExceptionFacts.tsx
 msgid "现在有哪些单子挡着开仓不知道。"
 msgstr "It is unknown which tickets are blocking new entries."
+
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "现在的计划价：止损 {nowStop}，止盈 {nowTakeProfit}。"
+msgstr ""
 
 #: src/panels/run-center/run-center-model.ts
 msgid "现在连亏 {losses} 笔"
@@ -5551,6 +5674,7 @@ msgid "真钱账户放宽限额要先冷却，冷却期满后还要再确认一�
 msgstr "Loosening a limit on a real-money account waits for a cooldown and then needs a second confirmation; the old limit stays in force meanwhile."
 
 #: src/panels/run-center/AttentionList.tsx
+#: src/panels/run-center/PlanLevelsDialog.tsx
 msgid "知道了"
 msgstr "Got it"
 
@@ -5593,6 +5717,7 @@ msgstr "Confirm adoption"
 
 #: src/panels/run-center/DrawdownGateSettings.tsx
 #: src/panels/run-center/InstanceLimits.tsx
+#: src/panels/run-center/PlanLevelsDialog.tsx
 msgid "确认放宽"
 msgstr "Confirm loosening"
 
@@ -5880,6 +6005,7 @@ msgstr "No benchmark"
 msgid "缺基准价 {0}"
 msgstr "Missing benchmark {0}"
 
+#: src/panels/run-center/strategy/CostPane.tsx
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "缺少对应台账记录"
 msgstr "No matching ledger record"
@@ -6638,6 +6764,10 @@ msgstr "This name cannot be used: leave it empty, or use AI_MODEL_KEY or AI_MODE
 #: src/panels/run-center/InstanceParamsForm.tsx
 msgid "这个实例对应的策略库条目没有参数说明。"
 msgstr "The catalog entry for this instance has no parameter description."
+
+#: src/panels/run-center/PlanLevelsDialog.tsx
+msgid "这个实例现在没有计划持仓，不能改价。"
+msgstr ""
 
 #: src/panels/run-center/gate-reasons.ts
 msgid "这个执行模式不做实时回撤判断，改线或改配置都不会让它起作用。"

@@ -11,7 +11,8 @@ export type AshareInput = {
   /** 当天的涨跌停价（桥从 QMT 取的）。 */
   limits: { up: string; down: string }
   held: number
-  sellable: number
+  reserved: string
+  sellable: string
 }
 
 /** 认不得的品种（不是沪深北的股票、ETF）是 null。 */
@@ -27,7 +28,8 @@ export function ashareContextOf(input: AshareInput): AshareContext | null {
     settlement: rules.settlement,
     limits: input.limits,
     held: String(input.held),
-    sellable: String(input.sellable),
+    reserved: input.reserved,
+    sellable: input.sellable,
   }
 }
 

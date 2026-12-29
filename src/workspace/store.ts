@@ -75,7 +75,7 @@ import {
   updateLayer,
 } from '../panels/kit/config'
 import { clampDockWidth, nextSettingsTarget, settingsObjects } from '../panels/kit/settings/settings-model'
-import { BOOK_COLORS } from '../panels/kit/market/book-defaults'
+import { DESK_CHART_COLORS } from '../panels/kit/market/follow-palette'
 import { applyTemplateAction, configForNewPanel, emptyBook } from '../panels/kit/settings/templates'
 import { MAX_CUSTOM_INTERVALS, MAX_QUICK_SEARCH_RECENTS, type Prefs } from '../panels/kit/host'
 import { createExecutionClient, type ExecutionClient, type RiskResult } from '../execution/client'
@@ -215,6 +215,7 @@ import {
   setWorkspaceReplay,
   setWidgetGroup,
   MAX_SYMBOL_LENGTH,
+  symbolFits,
   setWidgetSymbol,
   setWidgetSymbolSolo,
   setWorkspaceMarket,
@@ -538,9 +539,7 @@ export function createConsoleController(
       if (typeof result !== 'string') config = result.config
     }
     const settings: Settings =
-      item.kind === 'chart'
-        ? { timeframe: 'H1', background: '#0f0f0f', upBody: BOOK_COLORS.ask, downBody: BOOK_COLORS.bid }
-        : { ticker: false, flash: false }
+      item.kind === 'chart' ? { timeframe: 'H1', ...DESK_CHART_COLORS } : { ticker: false, flash: false }
     for (const [key, value] of Object.entries(settings)) {
       const next = setSetting(spec, config, key, value)
       if (typeof next !== 'string') config = next
@@ -1797,7 +1796,7 @@ export function createConsoleController(
       }
       case 'drawings': {
         const symbol = action.symbol.trim()
-        if (symbol.length < 1 || symbol.length > MAX_SYMBOL_LENGTH) return fail(t`品种代码长度 1–32`)
+        if (!symbolFits(symbol)) return fail(t`品种代码长度 1–32`)
         const had = sharedDrawings(store.state.workspace.workspaces, widgetId, symbol) ?? []
         const next = writeDrawings(store.state.workspace, widgetId, symbol, action.drawings)
         if (!next) return fail(t`绘图太多，存不下了`)
@@ -1897,8 +1896,7 @@ export function createConsoleController(
       }
       case 'symbol': {
         const symbol = action.symbol?.trim() ?? null
-        if (symbol !== null && (symbol.length < 1 || symbol.length > MAX_SYMBOL_LENGTH))
-          return fail(t`品种代码长度 1–32`)
+        if (symbol !== null && !symbolFits(symbol)) return fail(t`品种代码长度 1–32`)
         const unknown = symbol === null ? null : unknownSymbol(symbol, openSourceIds(store.state.prefs.connections))
         if (unknown) return fail(unknown)
         // 这张图等着的「看图」是旧品种的：换了品种就作废
@@ -1918,7 +1916,7 @@ export function createConsoleController(
       case 'showRange': {
         if (!Number.isFinite(action.from) || !Number.isFinite(action.to) || action.from > action.to)
           return fail(t`起止时间要是数，起不晚于止`)
-        if (action.symbol.length < 1 || action.symbol.length > MAX_SYMBOL_LENGTH) return fail(t`品种代码长度 1–32`)
+        if (!symbolFits(action.symbol)) return fail(t`品种代码长度 1–32`)
         if (widget.group === null && widget.kind !== 'chart')
           return fail(t`先联动：给这个面板和图表选同一个联动组（左上角的圆点）`)
         const message = {
@@ -2330,7 +2328,7 @@ export function createConsoleController(
     const { symbols, dropped } = compareSymbols(input)
     if (symbols.length === 0) return fail(t`没有要对比的品种`)
     // 写入前按存档的上限挡：超长的品种存得下、读不回来，整份工作区就打不开了。
-    const long = symbols.find((symbol) => symbol.length > MAX_SYMBOL_LENGTH)
+    const long = symbols.find((symbol) => !symbolFits(symbol))
     if (long !== undefined) return fail(t`品种代码超过 ${MAX_SYMBOL_LENGTH} 字，没有开新页：${long}`)
     let broken = false
     const pairs = symbols.map(() => `p${crypto.randomUUID().slice(0, 8)}`)

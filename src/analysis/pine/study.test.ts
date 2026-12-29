@@ -129,6 +129,15 @@ describe('K 线的时长与最小价位', () => {
     expect(barInterval(daily)).toBe(86_400_000)
   })
 
+  it('月、季、年线的间隔记作 30 天的整数倍，引擎才认得出是月线', () => {
+    const day = 86_400_000
+    const opens = (step: number) =>
+      Array.from({ length: 12 }, (_, i) => ({ ...bars(1)[0], time: Date.UTC(2020, i * step, 1) }))
+    expect(barInterval(opens(1))).toBe(30 * day)
+    expect(barInterval(opens(3))).toBe(90 * day)
+    expect(barInterval(opens(12))).toBe(360 * day)
+  })
+
   it('最小价位：图表给了用它，没给按收盘价的小数位', () => {
     expect(guessTick(bars(5), 0.5)).toBe(0.5)
     expect(guessTick([{ ...bars(1)[0], close: 1.2345 }], 0)).toBeCloseTo(0.0001, 10)
@@ -187,5 +196,30 @@ describe('backtestPine', () => {
     const known = await backtestPine(CROSS, { length: 5 }, span, 0.01)
     expect(await backtestPine(fresh, { length: 5 }, span, 0.01)).toEqual(known)
     expect(known).not.toEqual(await backtestPine(CROSS, {}, span, 0.01))
+  })
+})
+
+describe('request.security 读其他品种', () => {
+  const source = '//@version=6\nindicator("pair")\nplot(request.security("ETHUSDT", "1", close))'
+
+  it('缺的品种取来再算一遍，图上画出它的值', async () => {
+    const chart = bars(5)
+    const load = vi.fn(async () => chart.map((bar) => [bar.time, 7, 7, 7, 7, 1, bar.time] as const))
+    const def = pineStudy(source, { key: 'chart-a', load })
+    def.compute(chart, {}, env)
+    await settled(source)
+    expect(def.compute(chart, {}, env).plots[0]!.values).toEqual([7, 7, 7, 7, 7])
+    expect(load).toHaveBeenCalledWith('ETHUSDT', 60, { from: chart[0]!.time, until: chart[4]!.time + 60_000, bars: 5 })
+  })
+
+  it('没取到：图例写原因，下一根柱再试', async () => {
+    const load = vi.fn(async () => null)
+    const def = pineStudy(source, { key: 'chart-b', load })
+    def.compute(bars(5), {}, env)
+    await settled(source)
+    expect(pineError(source)).toContain('ETHUSDT')
+    def.compute(bars(6), {}, env)
+    await settled(source)
+    expect(load).toHaveBeenCalledTimes(2)
   })
 })

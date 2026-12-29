@@ -4,10 +4,14 @@ import { I18nProvider } from '@lingui/react'
 import type { ReactNode } from 'react'
 import { formatAxisPrice } from '@katanaview/chart'
 import { afterEach, describe, expect, it, vi, beforeAll } from 'vite-plus/test'
+import { PanelHostContext, type PanelHost } from '../../kit/host'
 import type { PanelContext } from '../../kit/types'
-import { ChartTradeBar } from './ChartTradeBar'
+import { ChartTradeBar, ChartTradeNote } from './ChartTradeBar'
 import { noteLastClose } from '../hud/last-close'
+import { useTradeBar } from './use-trade-bar'
 import { useTradeScope } from './use-trade-scope'
+import { sellRejection, useSpotSellable } from '../../ledger-tables/spot-sellable'
+import { clearNote, noteResult } from '../../kit/order/trade-note'
 import { useTopOfBook } from '../../kit/symbol/use-top-of-book'
 import { activateLocale, i18n } from '../../../i18n/i18n'
 
@@ -17,6 +21,12 @@ beforeAll(() => activateLocale('zh-CN'))
 const renderToStaticMarkup = (node: ReactNode) => renderMarkup(<I18nProvider i18n={i18n}>{node}</I18nProvider>)
 
 vi.mock('./use-trade-scope', () => ({ useTradeScope: vi.fn() }))
+vi.mock('./trade-menu', () => ({ noteHiddenSell: vi.fn() }))
+vi.mock('../../ledger-tables/spot-sellable', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../ledger-tables/spot-sellable')>()),
+  useSpotSellable: vi.fn(() => null),
+  sellRejection: vi.fn(() => null),
+}))
 vi.mock('../../kit/symbol/resolve-symbol', () => ({ useResolvedSymbol: () => ({ state: 'loading' }) }))
 vi.mock('../../kit/symbol/use-top-of-book', () => ({ useTopOfBook: vi.fn(() => null) }))
 
@@ -51,12 +61,71 @@ describe('图例下面的快捷买卖（照 TradingView 2026-12 版）', () => {
     expect(html).not.toContain('<input')
   })
 
+  it.each([
+    ['none', '不能卖空'],
+    ['t1', '下一个交易日'],
+    ['reserved', '先撤单'],
+  ] as const)('一股都卖不了（%s）时卖出块照样摆着，灰掉并写原因', (blocked, reason) => {
+    scopeWith('20')
+    vi.mocked(useSpotSellable).mockReturnValueOnce({ qty: '0', blocked, t1: false })
+    const html = renderToStaticMarkup(<ChartTradeBar ctx={ctx} />)
+    const sell = html.match(/<button[^>]*is-sell[^>]*>/)?.[0]
+    expect(sell).toContain('disabled=""')
+    expect(sell).toMatch(new RegExp(`aria-label="[^"]*${reason}`))
+    expect(html.match(/<button[^>]*is-buy[^>]*>/)?.[0]).not.toContain('disabled')
+  })
+
+  it('图上还没有价格时卖出（按钮、快捷键同一条路）：卖不了先写明原因，不下单', async () => {
+    const place = vi.fn()
+    const shown = () =>
+      renderToStaticMarkup(
+        <PanelHostContext value={{ execution: { place } } as unknown as PanelHost}>
+          <ChartTradeNote ctx={ctx} />
+        </PanelHostContext>,
+      )
+    scopeWith(null)
+    let bar!: ReturnType<typeof useTradeBar>
+    const Probe = () => ((bar = useTradeBar(ctx)), null)
+    renderToStaticMarkup(<Probe />)
+    bar!.onTrade('sell')
+    await Promise.resolve()
+    expect(shown()).toBe('')
+    vi.mocked(sellRejection).mockReturnValueOnce({ ok: false, code: 'position', message: '没有可卖的' })
+    bar!.onTrade('sell')
+    await Promise.resolve()
+    expect(shown()).toContain('没有可卖的')
+    expect(place).not.toHaveBeenCalled()
+    clearNote('c1')
+  })
+
+  it('买卖条没摆出来时，被拒的原因单独写出来；没有被拒就什么都不占', async () => {
+    const html = () =>
+      renderToStaticMarkup(
+        <PanelHostContext value={{} as PanelHost}>
+          <ChartTradeNote ctx={ctx} />
+        </PanelHostContext>,
+      )
+    expect(html()).toBe('')
+    await noteResult('c1', Promise.resolve({ ok: false, code: 'position', message: '没有可卖的' }))
+    expect(html()).toContain('role="status"')
+    expect(html()).toContain('没有可卖的')
+    clearNote('c1')
+  })
+
   it('回放到第一笔成交前没有价：块里只写「卖」「买」，不放「—」占位', () => {
     scopeWith(null)
     const html = renderToStaticMarkup(<ChartTradeBar ctx={ctx} />)
     expect(html).toMatch(tile('sell', null))
     expect(html).toMatch(tile('buy', null))
     expect(html).not.toContain('—')
+  })
+
+  it('公式品种的买卖两块置灰并写原因', () => {
+    scopeWith('15.6')
+    const symbol = 'BTCUSDT@OKX/ETHUSDT@OKX.FORMULA'
+    const spread = { ...ctx, instance: { id: 'c1', symbol } } as unknown as PanelContext
+    const html = renderToStaticMarkup(<ChartTradeBar ctx={spread} />)
+    expect(html.match(/<button[^>]*aria-label="公式品种只能看图，不能下单。"[^>]*disabled=""/g)).toHaveLength(2)
   })
 
   it('有盘口时照 TradingView：卖写买一、买写卖一', () => {

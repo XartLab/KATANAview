@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Inbox and connection cards fit their panels.** Narrow inboxes now switch between the list and the message, with copy and download in an export menu. Wide inboxes keep both panes visible. Run Center connection cards fill each row.'
+time: 2026-12-29T14:34:18.727544+08:00

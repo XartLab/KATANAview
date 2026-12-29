@@ -195,7 +195,33 @@ export type PineRejectedEntry = {
   available: number
 }
 
+/** 性能分析（run 传 profile 时才有）：share 是这一行（含它里面的块）占总耗时的比例。 */
+export type PineProfile = {
+  bars: number
+  total_ms: number
+  lines: { line: number; executions: number; share: number }[]
+}
+
+/** 断点处的变量。value 是 null 表示这一根还没执行到它的声明。 */
+export type PineStop = {
+  line: number
+  bar_index: number
+  time: number
+  /** 停在用户函数里时是它的名字（带括号），顶层是 null。 */
+  function: string | null
+  watches: PineWatch[]
+  groups: {
+    group: 'local' | 'global' | 'persistent'
+    variables: { name: string; value: string | null; type: string }[]
+  }[]
+}
+
+export type PineInspectResult =
+  | { ok: true; stop: PineStop | null; requests: PineSeriesKey[] }
+  | { ok: false; diagnostics?: PineDiagnostic[]; error?: string }
+
 export type PineVisual = {
+  profile?: PineProfile
   ok: true
   declaration: PineDeclaration
   inputs: PineInput[]
@@ -212,9 +238,35 @@ export type PineVisual = {
   candles: PineCandle[]
   unrendered: PineUnrendered
   strategy: PineStrategy | null
+  /** 脚本用 `request.security` 要了、这一遍没给数据的其他品种：它们按没有数据算的，给了（PineRun.series）再跑一遍。 */
+  requests: PineSeriesKey[]
 }
 
-export type PineResult = PineVisual | { ok: false; diagnostics?: PineDiagnostic[]; error?: string }
+/** `request.security` 要读的一串 K 线：脚本里写的品种代码，interval 是一根的秒数（月按 30 天）。 */
+export type PineSeriesKey = { symbol: string; interval: number }
+
+/** 宿主取来的一串。bars 只放已收盘的 K 线，旧的在前；null 是取不到。 */
+export type PineSeries = PineSeriesKey & { bars: readonly PineSeriesBar[] | null }
+
+/** K 线末尾多一个收盘时刻（ms）：引擎到这一刻才让脚本看到它。 */
+export type PineSeriesBar = readonly [...PineBar, closeTime: number]
+
+export type PineResult =
+  | PineVisual
+  | { ok: false; diagnostics?: PineDiagnostic[]; error?: string; requests?: PineSeriesKey[] }
+
+export type PineBreakpoint = {
+  line: number
+  bar: number
+  /** 停下以后依次再走：into 进函数、over 跨过、out 跳出。 */
+  steps?: readonly PineStep[]
+  /** 停下时要算的表达式（只读，改不了脚本里的变量）。 */
+  watches?: readonly string[]
+}
+
+export type PineStep = 'into' | 'over' | 'out'
+
+export type PineWatch = { expression: string; value?: string; error?: string }
 
 export type PineRun = {
   source: string
@@ -228,6 +280,10 @@ export type PineRun = {
   tick: number
   /** 输入参数的值 `{输入 id: 值}`，没给的用脚本里的默认；类型对不上的也用默认。 */
   inputs?: Readonly<Record<string, number | boolean | string>>
+  /** 其他品种的数据，见 PineVisual.requests。 */
+  series?: readonly PineSeries[]
+  /** 记每行的执行次数与耗时，结果带 profile。 */
+  profile?: boolean
 }
 
 /** 自带指标的源码（同步取，不用等 wasm）：id 就是文件名，跟 `bundled()` 的 id 一一对应（单测对过）。上游注释里的产品名换成了中性说法。 */
@@ -350,6 +406,8 @@ export type PineEngine = {
   /** offset：光标的 UTF-16 偏移；newName：要改的新名字（不给就不算改名）。 */
   symbol: (source: string, offset: number, newName?: string) => PineSymbol
   run: (request: PineRun) => PineResult
+  /** 在第 bar 根（从 0 数）第 line 行执行前停下看变量；走不到那里时 stop 是 null。每次都从头跑。 */
+  inspect: (request: PineRun, breakpoint: PineBreakpoint) => PineInspectResult
   /** 自带的指标脚本。 */
   bundled: () => PineBundled[]
   /** 引擎现在占的线性内存（字节）：wasm 的内存只涨不缩，宿主拿它看有没有一直涨。 */
@@ -385,6 +443,11 @@ type Exports = {
     tick: number,
     inputs: number,
     inputsLen: number,
+    series: number,
+    seriesLen: number,
+    profile: number,
+    inspect: number,
+    inspectLen: number,
   ) => number
 }
 
@@ -417,6 +480,57 @@ export async function loadPine(wasm: BufferSource, now: () => number = () => per
     const text = decoder.decode(new Uint8Array(api.memory.buffer, result + 4, length))
     api.pine_free_result(result)
     return JSON.parse(text) as unknown
+  }
+
+  const call = (
+    { source, bars, intervalMs, ticker, tick, inputs = {}, series = [], profile = false }: PineRun,
+    breakpoint?: PineBreakpoint,
+  ): unknown => {
+    const sourceBytes = encoder.encode(source)
+    const tickerBytes = encoder.encode(ticker)
+    const sourcePointer = put(sourceBytes)
+    const tickerPointer = put(tickerBytes)
+    const inputsBytes = encoder.encode(JSON.stringify(inputs))
+    const inputsPointer = put(inputsBytes)
+    const seriesBytes = encoder.encode(JSON.stringify(series))
+    const seriesPointer = put(seriesBytes)
+    const inspectBytes = encoder.encode(breakpoint ? JSON.stringify(breakpoint) : '')
+    const inspectPointer = put(inspectBytes)
+    // f64 要 8 字节对齐：多要 8 个字节，从对齐的位置开始放。
+    const values = bars instanceof Float64Array ? bars.length : bars.length * FIELDS
+    const barsLen = values * 8 + 8
+    const barsPointer = api.pine_alloc(barsLen)
+    const aligned = (barsPointer + 7) & ~7
+    const target = new Float64Array(api.memory.buffer, aligned, values)
+    if (bars instanceof Float64Array) target.set(bars)
+    else bars.forEach((bar, index) => target.set(bar, index * FIELDS))
+    try {
+      const result = api.pine_run(
+        sourcePointer,
+        sourceBytes.length,
+        tickerPointer,
+        tickerBytes.length,
+        aligned,
+        values,
+        intervalMs,
+        tick,
+        inputsPointer,
+        inputsBytes.length,
+        seriesPointer,
+        seriesBytes.length,
+        profile ? 1 : 0,
+        inspectPointer,
+        inspectBytes.length,
+      )
+      return take(result)
+    } finally {
+      api.pine_free(sourcePointer, sourceBytes.length)
+      api.pine_free(tickerPointer, tickerBytes.length)
+      api.pine_free(inputsPointer, inputsBytes.length)
+      api.pine_free(seriesPointer, seriesBytes.length)
+      api.pine_free(inspectPointer, inspectBytes.length)
+      api.pine_free(barsPointer, barsLen)
+    }
   }
 
   return {
@@ -499,42 +613,8 @@ export async function loadPine(wasm: BufferSource, now: () => number = () => per
     },
     bundled: () => take(api.pine_bundled()) as PineBundled[],
     memoryBytes: () => api.memory.buffer.byteLength,
-    run({ source, bars, intervalMs, ticker, tick, inputs = {} }) {
-      const sourceBytes = encoder.encode(source)
-      const tickerBytes = encoder.encode(ticker)
-      const sourcePointer = put(sourceBytes)
-      const tickerPointer = put(tickerBytes)
-      const inputsBytes = encoder.encode(JSON.stringify(inputs))
-      const inputsPointer = put(inputsBytes)
-      // f64 要 8 字节对齐：多要 8 个字节，从对齐的位置开始放。
-      const values = bars instanceof Float64Array ? bars.length : bars.length * FIELDS
-      const barsLen = values * 8 + 8
-      const barsPointer = api.pine_alloc(barsLen)
-      const aligned = (barsPointer + 7) & ~7
-      const target = new Float64Array(api.memory.buffer, aligned, values)
-      if (bars instanceof Float64Array) target.set(bars)
-      else bars.forEach((bar, index) => target.set(bar, index * FIELDS))
-      try {
-        const result = api.pine_run(
-          sourcePointer,
-          sourceBytes.length,
-          tickerPointer,
-          tickerBytes.length,
-          aligned,
-          values,
-          intervalMs,
-          tick,
-          inputsPointer,
-          inputsBytes.length,
-        )
-        return take(result) as PineResult
-      } finally {
-        api.pine_free(sourcePointer, sourceBytes.length)
-        api.pine_free(tickerPointer, tickerBytes.length)
-        api.pine_free(inputsPointer, inputsBytes.length)
-        api.pine_free(barsPointer, barsLen)
-      }
-    },
+    run: (request) => call(request) as PineResult,
+    inspect: (request, breakpoint) => call(request, breakpoint) as PineInspectResult,
   }
 }
 

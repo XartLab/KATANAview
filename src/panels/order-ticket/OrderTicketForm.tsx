@@ -20,6 +20,7 @@ import {
   type OrderType,
   type Side,
   type TriggerPxType,
+  liveSellBalance,
 } from '@katanaview/ledger'
 import { currentReplay, subscribeReplay } from '../../connections/sources/replay'
 import type { OrderRequest, Tif } from '../../execution/client'
@@ -66,13 +67,14 @@ import {
 } from '../kit/order/order-ticket-qty'
 import type { TradingState } from '../kit/order/use-trading'
 import type { PanelContext } from '../kit/types'
-import { instrumentCode, readSpecs, readSummaries } from '../ledger-tables/ledger-view'
+import { instrumentCode, readSpecs, readReservationOrders, readSummaries } from '../ledger-tables/ledger-view'
 import { estimateLiquidation, liquidationText } from '../ledger-tables/position-risk'
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import { useMarginAccount } from '../ledger-tables/use-margin-account'
 import { coinAvailable } from './coin-available'
 import { ExitFields } from './ExitFields'
 import { loadExitTemplates, saveExitTemplate, type ExitStrategyTemplate } from './exit-templates'
+import { immediateWarningText } from './immediate-exec'
 import { LeverageDialog } from './LeverageDialog'
 import { OrderEditCard } from './OrderEditCard'
 import { QtyBlock } from './QtyBlock'
@@ -221,7 +223,12 @@ export function OrderTicketForm({
   const baseName = spec?.base ?? (specs.get(instrument)?.kind === 'stock' ? t`股` : t`币`)
 
   const [position = null, ...others] = heldBooks(host.execution, account.id, instrument)
+  const orders = useLedgerRead(readReservationOrders)
   const held = position ? dec(position.qty) : null
+  const balance =
+    held?.gt(0) && specs.get(instrument)?.kind === 'stock'
+      ? liveSellBalance(held, orders, account.id, instrument)
+      : held
   const pnl = position?.unrealized ? dec(position.unrealized.amount) : null
 
   const neutralPrice = resolvePriceFromLast('price', prices, byTicks, last, tick)
@@ -249,9 +256,10 @@ export function OrderTicketForm({
     faceValue,
     contractIsRequestUnit,
     qtyStep,
+    minQty: spec?.minQty,
     qtyPlaces,
     leverage: setting?.leverage ?? null,
-    held,
+    held: balance,
     otherBookCount: others.length,
     typed,
     closeTyped,
@@ -331,7 +339,7 @@ export function OrderTicketForm({
     seenUnit.current = savedUnit
     dispatch({ type: 'setCloseTyped', value: clearQty(closeEntry) })
   })
-  const closeBase = held ? held.abs() : null
+  const closeBase = balance ? balance.abs() : null
   const closeQty = parseDec(closeTyped.trim())
   const closeContracts = closeQty ? toContracts(closeQty, closeUnit, neutral) : closeRefill ? dec('0') : closeBase
   const pct = closing
@@ -342,7 +350,8 @@ export function OrderTicketForm({
   const setPct = (value: number) => {
     if (closing) {
       if (!closeBase) return
-      const contracts = floorToStep(closeBase.times(value).div(100), qtyStep)
+      if (value === 100) return setCloseTyped('')
+      const contracts = floorToStep(closeBase.times(value).div(100), qtyStep, spec?.minQty)
       const shown = fromContracts(contracts, closeUnit, neutral)
       if (shown) setCloseTyped(unitText(shown, closeUnit, neutral, qtyStep, 'nearest'))
       return
@@ -576,13 +585,7 @@ export function OrderTicketForm({
   const plans = planLines()
   const immediateWarnings = [buy, sell]
     .filter((leg) => leg.blockedBy === null && leg.immediateWarning !== null)
-    .map((leg) => {
-      const warn = leg.immediateWarning!
-      const sideLabel = sideName(leg.side)
-      return warn.reason === 'limit_crosses_book'
-        ? t`${sideLabel}限价 ${priceText(warn.orderPrice)} 已穿价（参考 ${priceText(warn.referencePrice)}），提交后将立即成交`
-        : t`${sideLabel}触发价 ${priceText(warn.orderPrice)} 已满足触发条件（最新 ${priceText(warn.referencePrice)}），提交后将立即触发`
-    })
+    .map((leg) => immediateWarningText(leg.immediateWarning!, tif, sideName(leg.side), priceText))
   const conditionalTifs = tifs.filter((item) => item === 'GTC' || item === 'DAY')
   const showConditionalTif = !hasTif(type) && type !== 'market' && conditionalTifs.includes('DAY')
   const handleSaveExitTemplate = () => {

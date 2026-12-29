@@ -374,6 +374,10 @@
 .kc-run-warn {
   color: var(--signal-amber);
 }
+.kc-run-severe {
+  color: var(--k-status-danger-foreground);
+  font-weight: 600;
+}
 /* 从回测启动时引擎跟回测的差别（#3198）：一句一条，下面是要勾的确认。 */
 .kc-run-differences p,
 .kc-run-differences ul {
@@ -736,9 +740,12 @@
 }
 .kc-mon-block {
   display: flex;
+  /* 六个状态灯和标签含两侧留白实测约 276px。 */
+  flex: 1 1 276px;
   flex-direction: column;
   gap: 4px;
-  min-width: 190px;
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding: 2px 16px 2px 0;
 }
 .kc-mon-block + .kc-mon-block {

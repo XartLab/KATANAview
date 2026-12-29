@@ -29,7 +29,7 @@ const SPECS: Record<string, InstrumentInput> = {
   [COIN]: { ref: COIN, kind: 'spot', base: 'C1', quote: 'USDT', tickSize: '0.01', contractSize: '1', qtyStep: '0' },
 }
 
-async function setup(decorateVenue?: GatewayDeps['decorateVenue'], qtyStep = '0') {
+async function setup(decorateVenue?: GatewayDeps['decorateVenue'], qtyStep = '0', lot = { min: 100, step: 100 }) {
   let counter = 0
   let now = T0
   const tapes = new Map<string, Set<(prints: RawPrint[]) => void>>()
@@ -42,14 +42,16 @@ async function setup(decorateVenue?: GatewayDeps['decorateVenue'], qtyStep = '0'
       return () => void set.delete(onPrints)
     },
   }
-  let phase: 'continuous' | 'closed' = 'continuous'
+  let phase: 'continuous' | 'closed' | 'break' = 'continuous'
+  const limits = { up: '11', down: '9' }
+  let tickSize = '0.01'
+  const day = (time: number) => new Date(Math.floor(time / DAY) * DAY).toISOString().slice(0, 10)
   const rules: PaperRules = {
     market: (instrument) =>
       instrument === STOCK ? 'ashare' : instrument === COIN || instrument === PERP ? 'crypto' : null,
-    ashare: ({ held, fills, pendingSells, now: at }) => {
+    ashare: ({ held, fills, reserved, now: at }) => {
       // 可卖走台账包的同一个函数；交易日在测试里按 UTC 自然日
-      const day = (time: number) => new Date(Math.floor(time / DAY) * DAY).toISOString().slice(0, 10)
-      const { sellable } = sellableOfTrades(fills, pendingSells, {
+      const { sellable } = sellableOfTrades(fills, reserved, {
         settlement: 'T+1',
         today: day(at),
         tradeDateOf: day,
@@ -57,17 +59,23 @@ async function setup(decorateVenue?: GatewayDeps['decorateVenue'], qtyStep = '0'
       return {
         ok: true,
         context: {
-          lot: { min: 100, step: 100 },
-          tickSize: '0.01',
+          lot,
+          tickSize,
           phase,
           settlement: 'T+1',
-          limits: { up: '11', down: '9' },
+          limits,
           held: String(held),
+          reserved,
           sellable,
         },
       }
     },
-    sealed: (instrument, price) => (instrument !== STOCK ? null : price >= 11 ? 'up' : price <= 9 ? 'down' : null),
+    settled: (_instrument, at, fills) => ({
+      qty: sellableOfTrades(fills, '0', { settlement: 'T+1', today: day(at), tradeDateOf: day }).sellable,
+      day: day(at),
+    }),
+    sealed: (instrument, price) =>
+      instrument !== STOCK ? null : price >= Number(limits.up) ? 'up' : price <= Number(limits.down) ? 'down' : null,
   }
   const ledger = createLedger({
     open: () => Promise.resolve(createMemoryPort()),
@@ -107,6 +115,10 @@ async function setup(decorateVenue?: GatewayDeps['decorateVenue'], qtyStep = '0'
     print,
     batch,
     open,
+    limits,
+    setTick: (tick: string) => {
+      tickSize = tick
+    },
     setPhase: (next: typeof phase) => {
       phase = next
     },
@@ -130,6 +142,369 @@ const buy = (account: string, instrument: string, qty: string, price?: string) =
 const sell = (account: string, instrument: string, qty: string, price?: string) => ({
   ...buy(account, instrument, qty, price),
   side: 'sell' as const,
+})
+
+async function oddHolding(first: number, takeProfit = false) {
+  const env = await setup()
+  const id = env.open('ashare')
+  env.print(STOCK, 10)
+  if (first) {
+    expect(env.gateway.place(buy(id, STOCK, String(first), '10'), 'ui').ok).toBe(true)
+    env.print(STOCK, 10)
+  }
+  if (takeProfit) expect(env.gateway.setProtection(id, STOCK, { takeProfit: '10.9' }, 'ui').ok).toBe(true)
+  const entry = env.gateway.place(buy(id, STOCK, '100', '10'), 'ui')
+  if (!entry.ok) throw new Error(why(entry))
+  env.batch(STOCK, [{ price: 10, amount: 50 }])
+  expect(env.gateway.cancel(entry.id!, 'ui').ok).toBe(true)
+  env.nextDay()
+  return { ...env, id }
+}
+
+describe('部分成交后的保护与减仓', () => {
+  it('150 股挂卖零头再改价后，不能重复卖零头，剩余整手可以卖', async () => {
+    const { gateway, id, print, trades } = await oddHolding(100)
+    const first = gateway.place(sell(id, STOCK, '50', '10.5'), 'ui')
+    if (!first.ok) throw new Error(why(first))
+    expect(gateway.amend(first.id!, { price: '10.6' }, 'ui').ok).toBe(true)
+    expect(gateway.place(sell(id, STOCK, '50', '10.5'), 'ui').ok).toBe(false)
+    expect(gateway.place(sell(id, STOCK, '100', '10.5'), 'ui').ok).toBe(true)
+    print(STOCK, 10.7)
+    expect(
+      trades()
+        .filter((t) => t.side === 'sell')
+        .map((t) => t.qty)
+        .sort(),
+    ).toEqual(['100', '50'])
+  })
+
+  it('350 股另挂 50 后，100 股卖单不能改为 150', async () => {
+    const { gateway, id } = await oddHolding(300)
+    expect(gateway.place(sell(id, STOCK, '50', '10.5'), 'ui').ok).toBe(true)
+    const other = gateway.place(sell(id, STOCK, '100', '10.6'), 'ui')
+    if (!other.ok) throw new Error(why(other))
+    expect(gateway.amend(other.id!, { qty: '150' }, 'ui').ok).toBe(false)
+  })
+
+  it('150 股卖 100 成交 30，撤掉余单后才可以卖 20', async () => {
+    const { gateway, id, batch } = await oddHolding(100)
+    const first = gateway.place(sell(id, STOCK, '100', '10.5'), 'ui')
+    if (!first.ok) throw new Error(why(first))
+    batch(STOCK, [{ price: 10.5, amount: 30 }])
+    expect(gateway.place(sell(id, STOCK, '20', '10.6'), 'ui').ok).toBe(false)
+    expect(gateway.cancel(first.id!, 'ui').ok).toBe(true)
+    expect(gateway.place(sell(id, STOCK, '20', '10.6'), 'ui').ok).toBe(true)
+  })
+
+  it('350 股卖 150 成交 20，改总量 250 后待卖 230', async () => {
+    const { gateway, id, batch, orders } = await oddHolding(300)
+    const first = gateway.place(sell(id, STOCK, '150', '10.5'), 'ui')
+    if (!first.ok) throw new Error(why(first))
+    batch(STOCK, [{ price: 10.5, amount: 20 }])
+    expect(gateway.amend(first.id!, { qty: '250' }, 'ui').ok).toBe(true)
+    expect(orders().find((o) => o.id === first.id)).toMatchObject({ qty: '250', filledQty: '20' })
+  })
+
+  it('科创板 350 股挂卖 200 后只能一次卖清余下 150', async () => {
+    const { gateway, open, print, nextDay } = await setup(undefined, '0', { min: 200, step: 1 })
+    const id = open('ashare')
+    expect(gateway.place(buy(id, STOCK, '350', '10'), 'ui').ok).toBe(true)
+    print(STOCK, 10)
+    nextDay()
+    for (const [qty, ok] of [
+      ['200', true],
+      ['100', false],
+      ['150', true],
+    ] as const)
+      expect(gateway.place(sell(id, STOCK, qty, '10.5'), 'ui').ok).toBe(ok)
+  })
+
+  it.each(['8.5', '9.5', '8.8'])('普通止损从 %s 拖到 8.8 与直接挂单一样，9.4 不卖、跨日 8.7 卖', async (initial) => {
+    const env = await setup()
+    const id = env.open('ashare')
+    env.gateway.place(buy(id, STOCK, '100', '10'), 'ui')
+    env.print(STOCK, 10)
+    env.nextDay()
+    const stop = env.gateway.place({ ...sell(id, STOCK, '100'), type: 'stop', tif: 'GTC', stopPrice: initial }, 'ui')
+    if (!stop.ok) throw new Error(why(stop))
+    if (initial !== '8.8') expect(env.gateway.amend(stop.id!, { stopPrice: '8.8' }, 'ui').ok).toBe(true)
+    env.print(STOCK, 9.4)
+    env.print(STOCK, 9.2)
+    expect(env.orders().find((o) => o.id === stop.id)).toMatchObject({ state: 'working', stopPrice: '8.8' })
+    env.nextDay()
+    Object.assign(env.limits, { down: '8.28', up: '10.12' })
+    env.print(STOCK, 8.7)
+    expect(env.orders().find((o) => o.id === stop.id)).toMatchObject({ state: 'filled', filledQty: '100' })
+    expect(env.trades().filter((t) => t.side === 'sell')).toMatchObject([{ qty: '100', price: '8.7' }])
+  })
+
+  it('括号改价允许触发价低于跌停，止盈超过涨停时两腿都不改', async () => {
+    const env = await setup()
+    const id = env.open('ashare')
+    env.print(STOCK, 10)
+    const entry = env.gateway.place({ ...buy(id, STOCK, '100', '10'), stopLoss: '9.5', takeProfit: '10.9' }, 'ui')
+    if (!entry.ok) throw new Error(why(entry))
+    expect(env.gateway.setBrackets(entry.id!, { stopLoss: '8.8' }, 'ui').ok).toBe(true)
+    expect(env.gateway.setBrackets(entry.id!, { stopLoss: '8.7', takeProfit: '11.1' }, 'ui')).toMatchObject({
+      ok: false,
+      rule: 'ashare.limitUp',
+    })
+    expect(env.orders().find((o) => o.type === 'stop')?.stopPrice).toBe('8.8')
+    expect(env.orders().find((o) => o.side === 'sell' && o.type === 'limit')?.price).toBe('10.9')
+  })
+
+  it.each([
+    [100, true],
+    [50, true],
+    [100, false],
+    [50, false],
+  ] as const)('第二笔买成 %i 股，首笔双腿 %s，隔夜可独立卖完第二笔', async (amount, both) => {
+    const env = await setup()
+    const id = env.open('ashare')
+    env.print(STOCK, 10)
+    expect(
+      env.gateway.place(
+        { ...buy(id, STOCK, '100', '10'), stopLoss: '9.5', ...(both ? { takeProfit: '10.9' } : {}) },
+        'ui',
+      ).ok,
+    ).toBe(true)
+    env.print(STOCK, 10)
+    const next = env.gateway.place(buy(id, STOCK, '100', '10'), 'ui')
+    if (!next.ok) throw new Error(why(next))
+    env.batch(STOCK, [{ price: 10, amount }])
+    if (amount === 50) expect(env.gateway.cancel(next.id!, 'ui').ok).toBe(true)
+    env.nextDay()
+    expect(env.gateway.place(sell(id, STOCK, String(amount), '10.5'), 'ui')).toMatchObject({ ok: true })
+    env.print(STOCK, 10.6)
+    env.print(STOCK, 9.4)
+    expect(
+      env
+        .trades()
+        .filter((t) => t.side === 'sell')
+        .map((t) => t.qty),
+    ).toEqual([String(amount), '100'])
+  })
+
+  it('零成交买单的休眠止损不妨碍卖出隔夜 100 股', async () => {
+    const { gateway, open, print, nextDay } = await setup()
+    const id = open('ashare')
+    expect(gateway.place(buy(id, STOCK, '100', '10'), 'ui').ok).toBe(true)
+    print(STOCK, 10)
+    nextDay()
+    expect(gateway.place({ ...buy(id, STOCK, '100', '9.8'), stopLoss: '9.5' }, 'ui').ok).toBe(true)
+    expect(gateway.place(sell(id, STOCK, '100', '10.5'), 'ui').ok).toBe(true)
+  })
+
+  it('挂买带休眠止损后仍可拖动原卖单价格', async () => {
+    const { gateway, id } = await oddHolding(100)
+    const first = gateway.place(sell(id, STOCK, '100', '10.5'), 'ui')
+    if (!first.ok) throw new Error(why(first))
+    expect(gateway.place({ ...buy(id, STOCK, '100', '9.8'), stopLoss: '9.5' }, 'ui').ok).toBe(true)
+    expect(gateway.amend(first.id!, { price: '10.4' }, 'ui').ok).toBe(true)
+  })
+
+  it.each([true, false])('持仓 150 股，原有止盈 %s，止损能卖完', async (replace) => {
+    const env = await oddHolding(100, replace)
+    const input = replace ? { takeProfit: null, stopLoss: '9.5' } : { stopLoss: '9.5' }
+    expect(env.gateway.setProtection(env.id, STOCK, input, 'ui')).toMatchObject({ ok: true })
+    env.print(STOCK, 9.4)
+    expect(env.trades().at(-1)).toMatchObject({ side: 'sell', qty: '150' })
+  })
+
+  it('持仓 150 股仍能单卖 100 股', async () => {
+    const env = await oddHolding(100)
+    expect(env.gateway.place(sell(env.id, STOCK, '100', '10.5'), 'ui').ok).toBe(true)
+    env.print(STOCK, 10.5)
+    expect(env.trades().at(-1)).toMatchObject({ side: 'sell', qty: '100' })
+  })
+
+  it('卖完 50 股的挂单可补双腿，止损可在场上改价', async () => {
+    const env = await oddHolding(0)
+    const entry = env.gateway.place(sell(env.id, STOCK, '50', '10.5'), 'ui')
+    if (!entry.ok) throw new Error(why(entry))
+    expect(env.gateway.setBrackets(entry.id!, { takeProfit: '10', stopLoss: '10.8' }, 'ui')).toMatchObject({ ok: true })
+    const stop = env.orders().find((order) => order.type === 'stop')!
+    expect(env.gateway.amend(stop.id, { stopPrice: '10.9' }, 'ui').ok).toBe(true)
+    expect(env.orders().filter((order) => order.parentId === entry.id)).toMatchObject([
+      { price: '10', state: 'working' },
+      { stopPrice: '10.9', state: 'working' },
+    ])
+  })
+
+  it.each(['换持仓保护', '补双腿', '括号改价'])('%s 时第二腿价位不合，台账与场所均不动', async (path) => {
+    const calls: string[] = []
+    const env = await setup((venue) => ({
+      ...venue,
+      submit: (...args) => {
+        calls.push('submit')
+        return venue.submit(...args)
+      },
+      amend: (...args) => {
+        calls.push('amend')
+        return venue.amend(...args)
+      },
+      cancel: (...args) => {
+        calls.push('cancel')
+        return venue.cancel(...args)
+      },
+    }))
+    const id = env.open('ashare')
+    env.print(STOCK, 10)
+    const entry = env.gateway.place(buy(id, STOCK, '100', '10'), 'ui')
+    if (!entry.ok) throw new Error(why(entry))
+    if (path === '换持仓保护') {
+      env.print(STOCK, 10)
+      expect(env.gateway.setProtection(id, STOCK, { takeProfit: '10.9' }, 'ui').ok).toBe(true)
+    } else if (path === '括号改价') {
+      expect(env.gateway.setBrackets(entry.id!, { takeProfit: '10.9', stopLoss: '9.5' }, 'ui').ok).toBe(true)
+    }
+    const before = structuredClone(env.orders())
+    calls.length = 0
+    env.setTick('0.1')
+    const result =
+      path === '换持仓保护'
+        ? env.gateway.setProtection(id, STOCK, { takeProfit: null, stopLoss: '9.51' }, 'ui')
+        : env.gateway.setBrackets(entry.id!, { takeProfit: '10.8', stopLoss: '9.51' }, 'ui')
+    expect(result).toMatchObject({ ok: false, rule: 'ashare.tick' })
+    expect(calls).toEqual([])
+    expect(env.orders()).toEqual(before)
+  })
+
+  it.each(['close', 'flatten', 'reverse', '急停'] as const)('沿用 #3497 的 %s 减仓行为', async (path) => {
+    const env = await setup()
+    const id = env.open('crypto')
+    const instrument = path === 'reverse' ? PERP : COIN
+    env.print(instrument, 100)
+    expect(env.gateway.place(buy(id, instrument, '1.5'), 'ui').ok).toBe(true)
+    env.print(instrument, 100)
+    expect(env.gateway.setProtection(id, instrument, { stopLoss: '95' }, 'ui').ok).toBe(true)
+    if (path === '急停') {
+      expect(env.gateway.place(buy(id, instrument, '1', '90'), 'ui').ok).toBe(true)
+      env.gateway.setLocked(true)
+      env.gateway.cancelAll(id, undefined, 'ui')
+      expect(env.orders().find((order) => order.price === '90')?.state).toBe('canceled')
+    } else {
+      const result =
+        path === 'flatten'
+          ? env.gateway.flatten([{ accountId: id, instrument }], 'ui')
+          : env.gateway[path](id, instrument, 'ui')
+      expect(result.ok).toBe(true)
+    }
+    env.print(instrument, path === '急停' ? 94 : 100)
+    expect(env.trades()).toMatchObject([
+      { side: 'buy', qty: '1.5' },
+      { side: 'sell', qty: path === 'reverse' ? '3' : '1.5' },
+    ])
+  })
+})
+
+it('跨日加量要重查原限价，拒绝后仍只成交原来 100 股', async () => {
+  const env = await setup()
+  const id = env.open('ashare')
+  env.print(STOCK, 9)
+  const entry = env.gateway.place({ ...buy(id, STOCK, '100', '10.9'), tif: 'GTC' }, 'ui')
+  if (!entry.ok) throw new Error(why(entry))
+  env.nextDay()
+  Object.assign(env.limits, { up: '9.9', down: '8.1' })
+  expect(env.gateway.place(buy(id, STOCK, '200', '10.9'), 'ui')).toMatchObject({ ok: false, rule: 'ashare.limitUp' })
+  expect(env.gateway.amend(entry.id!, { qty: '200' }, 'ui')).toMatchObject({ ok: false, rule: 'ashare.limitUp' })
+  env.print(STOCK, 9.8)
+  expect(env.trades()).toMatchObject([{ qty: '100' }])
+})
+
+describe('改单沿用收单规则', () => {
+  async function selling(instrument = STOCK) {
+    const env = await setup()
+    const id = env.open(instrument === STOCK ? 'ashare' : 'crypto')
+    env.print(instrument, 10)
+    expect(env.gateway.place(buy(id, instrument, '300', '10'), 'ui').ok).toBe(true)
+    env.print(instrument, 10)
+    env.nextDay()
+    const placed = env.gateway.place(sell(id, instrument, '200', '10.5'), 'ui')
+    if (!placed.ok) throw new Error(why(placed))
+    return { ...env, orderId: placed.id! }
+  }
+
+  it.each([
+    [{ qty: '400' }, 'position', 'ashare.t1'],
+    [{ price: '11.01' }, 'invalid', 'ashare.limitUp'],
+    [{ qty: '150' }, 'invalid', 'ashare.lot'],
+    [{ price: '10.6' }, 'venue', 'ashare.session'],
+  ] as const)('A 股卖单改成 %j 时拒绝，保留原单（%s，%s）', async (patch, code, rule) => {
+    const env = await selling()
+    if (rule === 'ashare.session') env.setPhase('break')
+    expect(env.gateway.amend(env.orderId, patch, 'ui')).toMatchObject({ ok: false, code, rule })
+    expect(env.orders().find((o) => o.id === env.orderId)).toMatchObject({ qty: '200', price: '10.5' })
+  })
+
+  it('现货卖单能改到全部持仓，再多就拒绝', async () => {
+    const env = await selling(COIN)
+    expect(env.gateway.amend(env.orderId, { qty: '300' }, 'ui').ok).toBe(true)
+    expect(env.gateway.amend(env.orderId, { qty: '301' }, 'ui')).toMatchObject({ ok: false, code: 'position' })
+  })
+
+  it('只减数量、只改合规价都放行', async () => {
+    const env = await selling()
+    expect(env.gateway.amend(env.orderId, { qty: '100' }, 'ui').ok).toBe(true)
+    expect(env.gateway.amend(env.orderId, { price: '10.8' }, 'ui').ok).toBe(true)
+  })
+
+  it('成交 50 股后可以改价，改量按总数判手数、按余量判可卖', async () => {
+    const env = await selling()
+    env.batch(STOCK, [{ price: 10.5, amount: 50 }])
+    expect(env.orders().find((o) => o.id === env.orderId)?.filledQty).toBe('50')
+    expect(env.gateway.amend(env.orderId, { price: '10.8' }, 'ui').ok).toBe(true)
+    expect(env.gateway.amend(env.orderId, { qty: '300' }, 'ui').ok).toBe(true)
+    expect(env.gateway.amend(env.orderId, { qty: '400' }, 'ui')).toMatchObject({ ok: false, rule: 'ashare.t1' })
+  })
+
+  it('今天买的股午休也能挂止损，改到跌停以下', async () => {
+    const env = await setup()
+    const id = env.open('ashare')
+    env.print(STOCK, 10)
+    env.gateway.place(buy(id, STOCK, '100', '10'), 'ui')
+    env.print(STOCK, 10)
+    env.setPhase('break')
+    expect(env.gateway.setProtection(id, STOCK, { stopLoss: '9.5' }, 'ui').ok).toBe(true)
+    expect(env.gateway.setProtection(id, STOCK, { stopLoss: '8.9' }, 'ui').ok).toBe(true)
+    const stop = env.orders().find((o) => o.type === 'stop')!
+    expect(env.gateway.amend(stop.id, { stopPrice: '8.8' }, 'ui').ok).toBe(true)
+    expect(env.gateway.amend(stop.id, { qty: '50' }, 'ui')).toMatchObject({ ok: false, rule: 'ashare.lot' })
+  })
+
+  it('只减仓的卖单改大时仍可用止损保护着的仓位', async () => {
+    const env = await setup()
+    const id = env.open('ashare')
+    env.print(STOCK, 10)
+    env.gateway.place(buy(id, STOCK, '300', '10'), 'ui')
+    env.print(STOCK, 10)
+    env.nextDay()
+    expect(env.gateway.setProtection(id, STOCK, { stopLoss: '9.5' }, 'ui').ok).toBe(true)
+    const placed = env.gateway.place({ ...sell(id, STOCK, '100', '10.5'), reduceOnly: true }, 'ui')
+    if (!placed.ok) throw new Error(why(placed))
+    expect(env.gateway.amend(placed.id!, { qty: '300' }, 'ui').ok).toBe(true)
+    expect(env.gateway.amend(placed.id!, { qty: '400' }, 'ui')).toMatchObject({ ok: false, rule: 'ashare.t1' })
+  })
+})
+
+it.each(['limit', 'stop'])('补双腿时场所拒绝 %s，整组附件都不在场', async (type) => {
+  const env = await setup((venue) => ({
+    ...venue,
+    submit: (order, account) =>
+      order.link === 'bracket' && order.type === type
+        ? { ok: false, code: 'venue', message: { id: 'test.busy', message: '交易所忙' } }
+        : venue.submit(order, account),
+  }))
+  const id = env.open('ashare')
+  env.print(STOCK, 10)
+  const entry = env.gateway.place(buy(id, STOCK, '100', '10'), 'ui')
+  if (!entry.ok) throw new Error(why(entry))
+  expect(env.gateway.setBrackets(entry.id!, { takeProfit: '10.8', stopLoss: '9.5' }, 'ui')).toMatchObject({
+    ok: false,
+    code: 'venue',
+  })
+  const live = env.orders().filter((order) => order.parentId === entry.id && order.state === 'working')
+  expect(live).toEqual([])
 })
 
 describe('模拟盘分档保护', () => {
@@ -363,12 +738,8 @@ describe('模拟盘分档保护', () => {
     expect(env.qty()).toBe('0')
   })
 
-  it('拒绝本机股票模拟账户的分档请求和缺少持仓快照的请求', async () => {
+  it('拒绝缺少持仓快照的分档请求', async () => {
     const env = await held()
-    const stocks = env.open('ashare')
-    expect(
-      env.gateway.setProtection(stocks, STOCK, { levels, positionQty: '2', expectedExits: [] }, 'ui'),
-    ).toMatchObject({ ok: false, code: 'venue' })
     expect(env.gateway.setProtection(env.id, PERP, { levels }, 'ui').ok).toBe(false)
     expect(env.active()).toHaveLength(0)
   })
@@ -456,6 +827,41 @@ describe('挂单数没有写死的上限', () => {
 })
 
 describe('模拟盘的只减仓挂单', () => {
+  it.each([true, false])('第二腿改价失败后保留原来两腿，已入场=%s', async (filled) => {
+    let changes = 0
+    const env = await setup((venue) => ({
+      ...venue,
+      amend(id, patch) {
+        if (++changes === 2) return { ok: false, code: 'venue', message: { id: 'test.reject', message: '拒绝' } }
+        return venue.amend(id, patch)
+      },
+    }))
+    const account = env.open('crypto')
+    const entry = env.gateway.place(buy(account, PERP, '2', '100'), 'ui')
+    if (!entry.ok) throw new Error(why(entry))
+    if (filled) env.print(PERP, 100)
+    const change = (takeProfit: string, stopLoss: string) =>
+      filled
+        ? env.gateway.setProtection(account, PERP, { takeProfit, stopLoss }, 'ui')
+        : env.gateway.setBrackets(entry.id!, { takeProfit, stopLoss }, 'ui')
+    expect(change('110', '90').ok).toBe(true)
+    expect(change('112', '92').ok).toBe(false)
+    expect(
+      env
+        .orders()
+        .filter((o) => o.side === 'sell')
+        .map((o) => o.price ?? o.stopPrice)
+        .sort((a, b) => Number(b) - Number(a)),
+    ).toEqual(['110', '90'])
+    if (!filled) env.print(PERP, 100)
+    env.print(PERP, 111)
+    expect(
+      env
+        .trades()
+        .filter((t) => t.side === 'sell')
+        .map((t) => t.qty),
+    ).toEqual(['2'])
+  })
   it('部分成交后撤入场单，每条附件只缩一次，改止损沿用原单并保留互撤', async () => {
     const resized: string[] = []
     const env = await setup(
@@ -801,6 +1207,44 @@ describe('带着止盈止损平仓', () => {
 })
 
 describe('A 股模拟盘', () => {
+  it.each([
+    ['50', false],
+    ['100', true],
+    ['300', true],
+  ] as const)('350 股已挂零头后再卖 %s 股', async (qty, ok) => {
+    const env = await setup()
+    const id = env.open('ashare')
+    const entry = env.gateway.place(buy(id, STOCK, '400', '10'), 'ui')
+    if (!entry.ok) throw new Error(why(entry))
+    env.batch(STOCK, [{ price: 10, amount: 350 }])
+    expect(env.gateway.cancel(entry.id!, 'ui').ok).toBe(true)
+    env.nextDay()
+    const first = env.gateway.place(sell(id, STOCK, '50', '10.5'), 'ui')
+    if (!first.ok) throw new Error(why(first))
+    expect(env.gateway.amend(first.id!, { qty: '150' }, 'ui').ok).toBe(true)
+    expect(env.gateway.amend(first.id!, { qty: '50' }, 'ui').ok).toBe(true)
+    expect(env.gateway.place(sell(id, STOCK, qty, '10.5'), 'ui').ok).toBe(ok)
+  })
+
+  it('部分成交留下的 50 股仍属于原卖单', async () => {
+    const env = await setup()
+    const id = env.open('ashare')
+    expect(env.gateway.place(buy(id, STOCK, '200'), 'ui').ok).toBe(true)
+    env.print(STOCK, 10)
+    env.nextDay()
+    expect(env.gateway.place(sell(id, STOCK, '100', '10.5'), 'ui').ok).toBe(true)
+    env.batch(STOCK, [{ price: 10.5, amount: 50 }])
+    expect(env.orders().find((o) => o.side === 'sell')).toMatchObject({ state: 'partial', filledQty: '50' })
+    expect(env.gateway.place(sell(id, STOCK, '50', '10.5'), 'ui').ok).toBe(false)
+  })
+
+  it('不能把主板买单从 100 改成 49 股', async () => {
+    const env = await setup()
+    const entry = env.gateway.place(buy(env.open('ashare'), STOCK, '100', '10'), 'ui')
+    if (!entry.ok) throw new Error(why(entry))
+    expect(env.gateway.amend(entry.id!, { qty: '49' }, 'ui').ok).toBe(false)
+    expect(env.orders()[0].qty).toBe('100')
+  })
   it('市价买 100 股：下一笔行情成交，佣金有 5 元下限、过户费另记；当天卖被 T+1 拒，次日能卖，卖出收印花税', async () => {
     const env = await setup()
     const id = env.open('ashare')
@@ -1027,4 +1471,280 @@ describe('模拟盘随单出场腿的版本号（#3320）', () => {
       expect(env.gateway.setProtection(id, PERP, { levels, positionQty: '1', expectedExits: seen }, 'ui').ok).toBe(true)
     },
   )
+})
+
+describe('A 股 T+1：今天买的股当天不触发止盈止损（#3490）', () => {
+  async function held(protect: { takeProfit?: string; stopLoss?: string }, old = false) {
+    const env = await setup()
+    const id = env.open('ashare')
+    env.print(STOCK, 10)
+    const enter = (extra: object) => {
+      const placed = env.gateway.place({ ...buy(id, STOCK, '100'), ...extra }, 'ui')
+      expect(placed.ok, JSON.stringify(placed)).toBe(true)
+      env.print(STOCK, 10)
+    }
+    if (old) {
+      enter({})
+      env.nextDay()
+      env.print(STOCK, 10)
+      enter({})
+      expect(env.gateway.setProtection(id, STOCK, protect, 'ui').ok).toBe(true)
+    } else enter(protect)
+    const sells = () => env.trades().filter((trade) => trade.side === 'sell')
+    const exits = () =>
+      env.orders().filter((order) => order.side === 'sell' && ['working', 'partial'].includes(order.state))
+    return { ...env, id, sells, exits }
+  }
+
+  it('当天到止损价不触发、不成交；第二天还在线下就卖', async () => {
+    const env = await held({ stopLoss: '9.5' })
+    env.print(STOCK, 9.4)
+    env.print(STOCK, 9.3)
+    expect(env.sells()).toEqual([])
+    expect(env.exits()).toMatchObject([{ state: 'working', filledQty: '0' }])
+    expect(env.exits()[0]!.triggered).not.toBe(true)
+    env.nextDay()
+    env.print(STOCK, 9.2)
+    expect(env.sells()).toMatchObject([{ qty: '100', price: '9.2' }])
+  })
+
+  it('当天跌破、第二天回到线上：继续拿着，再跌破才卖', async () => {
+    const env = await held({ stopLoss: '9.5' })
+    env.print(STOCK, 9.4)
+    env.nextDay()
+    env.print(STOCK, 9.8)
+    expect(env.sells()).toEqual([])
+    env.print(STOCK, 9.5)
+    expect(env.sells()).toMatchObject([{ qty: '100', price: '9.5' }])
+  })
+
+  it('当天到止盈价不成交，第二天到价才卖', async () => {
+    const env = await held({ takeProfit: '10.5' })
+    env.print(STOCK, 10.6)
+    env.nextDay()
+    env.print(STOCK, 10.2)
+    expect(env.sells()).toEqual([])
+    env.print(STOCK, 10.6)
+    expect(env.sells()).toMatchObject([{ qty: '100' }])
+  })
+
+  it('昨天和今天各买 100：当天只卖昨天的，今天的留到第二天按当时价判断', async () => {
+    const env = await held({ stopLoss: '9.5' }, true)
+    env.print(STOCK, 9.4)
+    env.print(STOCK, 9.3)
+    expect(env.sells()).toMatchObject([{ qty: '100', price: '9.4' }])
+    env.nextDay()
+    env.print(STOCK, 9.8)
+    expect(env.sells()).toHaveLength(1)
+    env.print(STOCK, 9.4)
+    expect(env.sells().map((trade) => trade.qty)).toEqual(['100', '100'])
+    expect(env.exits()).toEqual([])
+  })
+
+  it('一批行情里先买进再跌破止损：同一批里也不卖', async () => {
+    const env = await setup()
+    const id = env.open('ashare')
+    env.print(STOCK, 10)
+    expect(env.gateway.place({ ...buy(id, STOCK, '100'), stopLoss: '9.5' }, 'ui').ok).toBe(true)
+    env.batch(STOCK, [{ price: 10 }, { price: 9.4 }, { price: 9.3 }])
+    expect(env.trades()).toMatchObject([{ side: 'buy', qty: '100' }])
+  })
+  it('能卖的没卖完：触发过的止损下一笔接着卖，不用再等到价', async () => {
+    const env = await setup()
+    const id = env.open('ashare')
+    env.print(STOCK, 10)
+    expect(env.gateway.place({ ...buy(id, STOCK, '200'), stopLoss: '9.5' }, 'ui').ok).toBe(true)
+    env.print(STOCK, 10)
+    env.nextDay()
+    env.batch(STOCK, [{ price: 9.4, amount: 100 }])
+    expect(env.trades().filter((trade) => trade.side === 'sell')).toMatchObject([{ qty: '100' }])
+    env.print(STOCK, 9.8)
+    expect(env.trades().filter((trade) => trade.side === 'sell')).toMatchObject([{ price: '9.4' }, { price: '9.8' }])
+  })
+  // 昨天 200、今天 100，止损 9.5；当天最后一笔触发了但旧股没卖完，第二天价格回升
+  async function mixed(extra: { takeProfit?: string } = {}) {
+    const env = await setup()
+    const id = env.open('ashare')
+    env.print(STOCK, 10)
+    expect(env.gateway.place(buy(id, STOCK, '200'), 'ui').ok).toBe(true)
+    env.print(STOCK, 10)
+    env.nextDay()
+    env.print(STOCK, 10)
+    expect(env.gateway.place(buy(id, STOCK, '100'), 'ui').ok).toBe(true)
+    env.print(STOCK, 10.2)
+    expect(env.gateway.setProtection(id, STOCK, { stopLoss: '9.5', ...extra }, 'ui').ok).toBe(true)
+    env.batch(STOCK, [{ price: 9.4, amount: 100 }])
+    const sells = () =>
+      env
+        .trades()
+        .filter((trade) => trade.side === 'sell')
+        .map((trade) => [trade.price, trade.qty])
+    expect(sells()).toEqual([['9.4', '100']])
+    env.nextDay()
+    return { ...env, sells }
+  }
+
+  it('旧股当天没卖完、第二天回升：都不卖，再跌破才一起卖', async () => {
+    const env = await mixed()
+    env.print(STOCK, 9.8)
+    env.print(STOCK, 9.9)
+    expect(env.sells()).toEqual([['9.4', '100']])
+    env.print(STOCK, 9.5)
+    expect(env.sells().at(-1)).toEqual(['9.5', '200'])
+    expect(env.sells()).toHaveLength(2)
+  })
+
+  it.each(['一批', '分两批'])('第二天先止盈一部分再回落：%s 传，卖出都一样', async (how) => {
+    const env = await mixed({ takeProfit: '10.5' })
+    const prints = [
+      { price: 10.6, amount: 100 },
+      { price: 9.8, amount: 1000 },
+    ]
+    if (how === '一批') env.batch(STOCK, prints)
+    else for (const item of prints) env.batch(STOCK, [item])
+    expect(env.sells()).toEqual([
+      ['9.4', '100'],
+      ['10.5', '100'],
+    ])
+  })
+
+  it('旧股当天没卖完、第二天还在线下：全部一起卖', async () => {
+    const env = await mixed()
+    env.print(STOCK, 9.3)
+    expect(env.sells()).toEqual([
+      ['9.4', '100'],
+      ['9.3', '200'],
+    ])
+  })
+  it('两张随单止损当天没卖完，第二天回升：都不卖，再跌破才卖', async () => {
+    const env = await setup()
+    const id = env.open('ashare')
+    const enter = (qty: string) => {
+      expect(env.gateway.place({ ...buy(id, STOCK, qty), stopLoss: '9.5' }, 'ui').ok).toBe(true)
+      env.print(STOCK, 10)
+    }
+    env.print(STOCK, 10)
+    enter('200')
+    env.nextDay()
+    env.print(STOCK, 10)
+    enter('100')
+    env.batch(STOCK, [{ price: 9.4, amount: 100 }])
+    env.nextDay()
+    env.batch(STOCK, [{ price: 9.8, amount: 200 }])
+    env.print(STOCK, 9.9)
+    const sells = () =>
+      env
+        .trades()
+        .filter((trade) => trade.side === 'sell')
+        .map((trade) => [trade.price, trade.qty])
+    expect(sells()).toEqual([['9.4', '100']])
+    env.print(STOCK, 9.5)
+    expect(sells().slice(1)).toEqual([
+      ['9.5', '100'],
+      ['9.5', '100'],
+    ])
+  })
+
+  it('保本：止损设在开仓价，当天回落不卖，第二天在上面不卖，回到开仓价才卖', async () => {
+    const env = await held({})
+    env.print(STOCK, 10.2)
+    expect(env.gateway.setProtection(env.id, STOCK, { stopLoss: '10' }, 'ui').ok).toBe(true)
+    env.print(STOCK, 9.9)
+    env.nextDay()
+    env.print(STOCK, 10.3)
+    expect(env.sells()).toEqual([])
+    env.print(STOCK, 10)
+    expect(env.sells()).toMatchObject([{ qty: '100', price: '10' }])
+  })
+  it('入场单昨天只成交一部分、今天补齐：昨天的触发不带到今天', async () => {
+    const env = await setup()
+    const id = env.open('ashare')
+    env.print(STOCK, 10.2)
+    expect(env.gateway.place({ ...buy(id, STOCK, '300', '10'), stopLoss: '9.5' }, 'ui').ok).toBe(true)
+    expect(env.gateway.place({ ...buy(id, STOCK, '200'), stopLoss: '9.5' }, 'ui').ok).toBe(true)
+    env.batch(STOCK, [{ price: 10.2, amount: 1000 }])
+    env.nextDay()
+    env.batch(STOCK, [{ price: 9.4, amount: 100 }])
+    env.nextDay()
+    env.batch(STOCK, [{ price: 9.8, amount: 1000 }])
+    env.batch(STOCK, [{ price: 9.8, amount: 1000 }])
+    const sold = () =>
+      env
+        .trades()
+        .filter((trade) => trade.side === 'sell')
+        .reduce((sum, trade) => sum + Number(trade.qty), 0)
+    expect(sold()).toBe(0)
+    env.print(STOCK, 9.5)
+    expect(sold()).toBe(300)
+  })
+
+  it.each([10, 9.4])('止损限价单昨天到过 %d：今天重新触发按今天的盘口成交，价一样', async (yesterday) => {
+    const env = await held({})
+    env.nextDay()
+    env.print(STOCK, 10)
+    const stop = { ...sell(env.id, STOCK, '100', '9.5'), type: 'stop_limit' as const, stopPrice: '9.8' }
+    expect(env.gateway.place(stop, 'ui').ok).toBe(true)
+    env.print(STOCK, yesterday)
+    env.nextDay()
+    env.print(STOCK, 10)
+    expect(env.sells()).toEqual([])
+    expect(env.exits()[0]!.crossing).toBeUndefined()
+    env.print(STOCK, 9.7)
+    expect(env.sells()).toMatchObject([{ price: '9.7', qty: '100' }])
+  })
+
+  // 随机的入场单（都带 9.5 止损、10.5 止盈）、成交量、跨日，逐笔对两条规则：
+  // 到价时最多卖昨天以前买的，量够就卖光；没到价时最多接着卖当天上次到止损价没卖完的。
+  it.each(Array.from({ length: 60 }, (_, seed) => seed + 1))('随机行情下不多卖也不漏卖（种子 %i）', async (seed) => {
+    let state = seed * 2654435761
+    const pick = <T>(items: readonly T[]): T => {
+      state = (Math.imul(state ^ (state >>> 15), 0x2c1b3c6d) + 0x9e3779b9) >>> 0
+      return items[(state >>> 8) % items.length]!
+    }
+    const env = await setup()
+    const id = env.open('ashare', '10000000')
+    env.print(STOCK, 10)
+    let last = 10
+    /** 昨天以前买的还剩多少、今天买了多少、当天到过止损价还没卖完的有多少。 */
+    let old = 0
+    let today = 0
+    let carried = 0
+    let seen = 0
+    const log: string[] = []
+    for (let step = 0; step < 80; step++) {
+      const action = pick(['print', 'print', 'limit', 'buy', 'day'] as const)
+      if (action === 'day') {
+        env.nextDay()
+        old += today
+        today = 0
+        carried = 0
+        log.push('次日')
+        continue
+      }
+      if (action !== 'print') {
+        if (last <= 9.5 || last >= 10.5) continue
+        const qty = pick(['100', '200', '300'])
+        const order = action === 'buy' ? buy(id, STOCK, qty) : buy(id, STOCK, qty, '9.8')
+        const placed = env.gateway.place({ ...order, stopLoss: '9.5', takeProfit: '10.5' }, 'ui')
+        expect(placed.ok, JSON.stringify(placed)).toBe(true)
+        log.push(`${action} ${qty}`)
+        continue
+      }
+      last = pick([9.4, 9.6, 10, 10.6])
+      const amount = pick([100, 100, 200, 300, 500, 1e12])
+      env.batch(STOCK, [{ price: last, amount }])
+      const trades = env.trades().slice(seen)
+      seen += trades.length
+      const sum = (side: string) =>
+        trades.filter((trade) => trade.side === side).reduce((total, trade) => total + Number(trade.qty), 0)
+      const sold = sum('sell')
+      today += sum('buy')
+      log.push(`${last} 量 ${amount}：买 ${sum('buy')} 卖 ${sold}`)
+      const reached = last <= 9.5 || last >= 10.5
+      expect(sold, log.join('；')).toBeLessThanOrEqual(reached ? old : carried)
+      old -= sold
+      carried = last <= 9.5 ? old : Math.min(old, carried)
+      if (reached && amount === 1e12) expect(old, log.join('；')).toBe(0)
+    }
+  })
 })

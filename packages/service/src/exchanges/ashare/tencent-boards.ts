@@ -155,12 +155,14 @@ export const themeMembersSpec = (): DatasetSpec =>
 export function createTencentBoards({
   endpoints,
   streaks,
+  isMainlineIndustry,
   now = Date.now,
   ...common
 }: {
   endpoints: Pick<AshareEndpoints, 'tencentBoards' | 'tencentBoardMembers' | 'tencentQuote'>
   /** 那天涨停的票各是几连板（涨停池）；没给或取不到，成分表的连板那一列是空的。 */
   streaks?: (date: string) => Promise<ReadonlyMap<string, number>>
+  isMainlineIndustry?: (name: string) => Promise<boolean>
   now?: () => number
 } & Pick<ProviderOptions, 'fetch' | 'zone' | 'sleep'>) {
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 请求口的名字拼进 Error / 失败原因，不进界面的翻译
@@ -238,6 +240,12 @@ export function createTencentBoards({
       const table = await boards(type)
       const row = table.rows.find((item) => item.code === input || sameTheme(text(item.name), input))
       if (row) return { code: String(row.code), asOf: table.asOf }
+      // 市场主线按「一级-二级」联动，腾讯行业榜只列二级。先匹配完整名称，避免误拆概念名。
+      if (type === 'industry' && input.includes('-') && (await isMainlineIndustry?.(input))) {
+        const level = input.slice(input.indexOf('-') + 1)
+        const industry = table.rows.find((item) => sameTheme(text(item.name), level))
+        if (industry) return { code: String(industry.code), asOf: table.asOf }
+      }
     }
     throw new WireError(
       'invalid_request',

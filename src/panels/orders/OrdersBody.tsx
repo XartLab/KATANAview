@@ -3,7 +3,7 @@ import { plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useMemo, useState } from 'react'
-import { DataTable } from '../kit/table/DataTable'
+import { OrderProgressTable } from '../ledger-tables/OrderProgressTable'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
@@ -72,7 +72,7 @@ export function OrdersBody({ ctx }: { ctx: PanelContext }) {
       ) : (
         <OrderControlsContext.Provider value={controls}>
           <StrategyBar ctx={ctx} rows={rows} value={owner} />
-          <DataTable
+          <OrderProgressTable
             // 换筛选时整张表重挂：live 只把真新来的行当新行，切回「全部」时别的策略的行不该一起亮
             key={owner}
             ctx={ctx}

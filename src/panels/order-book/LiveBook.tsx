@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { currentRendering, useThemeRevision } from '../../styles/appearance'
+import { followPalette } from '../kit/market/follow-palette'
 import { useLingui } from '@lingui/react/macro'
 import { pricePrecision } from '@katanaview/market/rules'
 import { parseDec } from '@katanaview/ledger'
@@ -171,6 +172,7 @@ export function LiveBook({ ctx, resolved }: { ctx: PanelContext; resolved: Sourc
     return () => el.removeEventListener('wheel', handle)
   }, [hasData])
   const referenceColumns = s.graduated && columns.map((c) => c.id + c.width).join('/') === 'price125/size125/total80'
+  const colors = followPalette(s)
   const style = {
     '--ob-grid': referenceColumns
       ? 'minmax(0,1fr) minmax(0,1fr) 80px'
@@ -180,10 +182,10 @@ export function LiveBook({ ctx, resolved }: { ctx: PanelContext; resolved: Sourc
       'px',
     '--ob-font': Math.round(Number(s.fontSize) * textScale) + 'px',
     '--ob-last': Math.round(Number(s.lastSize) * textScale) + 'px',
-    '--ob-bid': s.bidColor || 'var(--bid)',
-    '--ob-ask': s.askColor || 'var(--ask)',
+    '--ob-bid': colors.bidColor || 'var(--bid)',
+    '--ob-ask': colors.askColor || 'var(--ask)',
     '--ob-text': s.graduated ? '#dbdbdb' : 'var(--ink-100)',
-    '--ob-bg': s.background || 'var(--kc-book-ground)',
+    '--ob-bg': colors.background || 'var(--kc-book-ground)',
     '--ob-opacity': Number(s.barOpacity) / 100,
     '--ob-big': s.highlight || 'var(--signal-orange)',
     '--ob-line': (s.line ? s.lineWidth : 0) + 'px solid ' + (s.lineColor || 'var(--line-100)'),

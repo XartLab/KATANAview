@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Size Renko, Kagi and Point & Figure boxes as a percent of price.** The box is set from the first trade of each UTC day, so it stays sensible when you switch between symbols."
+time: 2026-12-29T08:20:00Z

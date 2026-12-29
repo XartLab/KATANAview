@@ -53,7 +53,11 @@ function phaseAt(time: number) {
 }
 
 /** existing：同一份台账存储（服务重启：新起一个台账与网关，读回存下的记录）与同一个时钟。 */
-async function setup(start: number, existing?: { port: LedgerPort; clock: { now: number } }) {
+async function setup(
+  start: number,
+  existing?: { port: LedgerPort; clock: { now: number } },
+  settlement: 'T+0' | 'T+1' = 'T+1',
+) {
   let counter = existing ? 1000 : 0
   const clock = existing?.clock ?? { now: start }
   const tapes = new Map<string, Set<(prints: RawPrint[]) => void>>()
@@ -70,9 +74,9 @@ async function setup(start: number, existing?: { port: LedgerPort; clock: { now:
   const rules: PaperRules = {
     market: (instrument) =>
       instrument === STOCK ? 'ashare' : instrument === COIN || instrument === PERP ? 'crypto' : null,
-    ashare: ({ held, fills, pendingSells, now }) => {
-      const { sellable } = sellableOfTrades(fills, pendingSells, {
-        settlement: 'T+1',
+    ashare: ({ held, fills, reserved, now }) => {
+      const { sellable } = sellableOfTrades(fills, reserved, {
+        settlement,
         today: cnDay(now),
         tradeDateOf: cnDay,
       })
@@ -82,13 +86,18 @@ async function setup(start: number, existing?: { port: LedgerPort; clock: { now:
           lot: { min: 100, step: 100 },
           tickSize: '0.01',
           phase: phaseAt(now),
-          settlement: 'T+1',
+          settlement,
           limits: { up: String(limits.up), down: String(limits.down) },
           held: String(held),
+          reserved,
           sellable,
         },
       }
     },
+    settled: (_instrument, at, fills) => ({
+      qty: sellableOfTrades(fills, '0', { settlement: 'T+1', today: cnDay(at), tradeDateOf: cnDay }).sellable,
+      day: cnDay(at),
+    }),
     sealed: (instrument, price) =>
       instrument !== STOCK ? null : price >= limits.up ? 'up' : price <= limits.down ? 'down' : null,
     limits: (instrument) => (instrument === STOCK ? { ...limits } : null),
@@ -224,8 +233,11 @@ describe('次日开盘单', () => {
     env.print(STOCK, 10, cn('2026-12-22T10:00:02'))
     const sameDay = env.gateway.place({ account, instrument: STOCK, side: 'sell', type: 'market', qty: '1000' }, 'ui')
     expect(sameDay.ok).toBe(false)
-    const nextOpen = env.gateway.place(auctionOrder(account, 'sell', '1000', 'at_open'), 'ui')
+    const nextOpen = env.gateway.place(auctionOrder(account, 'sell', '500', 'at_open'), 'ui')
     expect(nextOpen.ok, nextOpen.ok ? '' : why(nextOpen)).toBe(true)
+    if (!nextOpen.ok) throw new Error(why(nextOpen))
+    expect(env.gateway.amend(nextOpen.id!, { qty: '1000' }, 'ui')).toMatchObject({ ok: true })
+    expect(env.gateway.amend(nextOpen.id!, { qty: '1100' }, 'ui')).toMatchObject({ ok: false, rule: 'ashare.t1' })
     env.print(STOCK, 10, cn('2026-12-23T09:29:58')) // 集合竞价期间也在收行情（行情每秒一笔）
     env.print(STOCK, 10.4, cn('2026-12-23T09:30:01'))
     const sold = env.trades().find((trade) => trade.side === 'sell')!
@@ -615,6 +627,25 @@ describe('评审补的三条（#3047 Codex）', () => {
     return { env, account, place, stop, state, net }
   }
 
+  it('交易锁着、止损占满时照样能部分平仓；今天买的、被限价卖单占住的仍被拒（#3488）', async () => {
+    const { env, account, place, stop, state, net } = await heldWithStop(STOCK, '200', '9.5')
+    const reduce = (qty: string) =>
+      env.gateway.place({ account, instrument: STOCK, side: 'sell', type: 'market', qty, reduceOnly: true }, 'ui')
+    env.gateway.setLocked(true)
+    expect(reduce('100').ok).toBe(true)
+    env.print(STOCK, 10, cn('2026-12-22T10:00:01'))
+    expect(net()).toBe(100)
+    expect(state(stop)).toBe('working')
+    env.gateway.setLocked(false)
+    place({ side: 'buy', qty: '100' })
+    env.print(STOCK, 10, cn('2026-12-22T10:00:02'))
+    expect(net()).toBe(200)
+    expect(reduce('200').ok).toBe(false)
+    expect(env.gateway.cancel(stop, 'ui').ok).toBe(true)
+    place({ type: 'limit', price: '10.5', qty: '100' })
+    expect(reduce('100').ok).toBe(false)
+  })
+
   it.each([STOCK, COIN])('%s 平仓不先撤手挂的止损；部分成交后撤掉平仓单，止损护住余仓，不超卖', async (instrument) => {
     const { env, account, stop, state, net } = await heldWithStop(instrument, '200', '9.5')
     const closed = env.gateway.close(account, instrument, 'ui')
@@ -734,5 +765,43 @@ describe('评审补的三条（#3047 Codex）', () => {
     expect(net()).toBe(50)
     env.print(PERP, 8.9, cn('2026-12-22T14:00:02'))
     expect(net()).toBe(0)
+  })
+})
+
+describe('A 股股票不能卖空', () => {
+  // 交收按 T+0 放开 T+1 那道，只剩品种规格的 allowShort（股票默认不能做空）
+  it.each(['T+1', 'T+0'] as const)('%s：没有持仓卖不了，有持仓最多卖到持仓', async (settlement) => {
+    const env = await setup(cn('2026-12-22T10:00:00'), undefined, settlement)
+    const account = env.open('ashare')
+    env.print(STOCK, 10, cn('2026-12-22T10:00:01'))
+    const sell = (qty: string, extra: Record<string, string> = {}) =>
+      env.gateway.place({ account, instrument: STOCK, side: 'sell', type: 'market', qty, ...extra }, 'ui')
+    expect(sell('100')).toMatchObject({ ok: false, code: 'position' })
+    expect(sell('100', { type: 'limit', price: '10.5' })).toMatchObject({ ok: false, code: 'position' })
+    expect(sell('100', { type: 'stop', stopPrice: '9.5' })).toMatchObject({ ok: false, code: 'position' })
+    expect(env.gateway.place(auctionOrder(account, 'sell', '100', 'at_close'), 'ui')).toMatchObject({
+      ok: false,
+      code: 'position',
+    })
+    expect(env.gateway.place({ account, instrument: STOCK, side: 'buy', type: 'market', qty: '100' }, 'ui').ok).toBe(
+      true,
+    )
+    env.print(STOCK, 10, cn('2026-12-22T10:00:02'))
+    env.clock.now = cn('2026-12-23T10:00:00')
+    env.print(STOCK, 10, env.clock.now)
+    expect(sell('200')).toMatchObject({ ok: false, code: 'position' })
+    expect(sell('100').ok).toBe(true)
+  })
+})
+
+describe('加密现货不能卖空，合约能', () => {
+  it('没有持仓：现货卖单被拒，永续开空照收', async () => {
+    const env = await setup(cn('2026-12-22T10:00:00'))
+    const account = env.open('crypto')
+    for (const ref of [COIN, PERP]) env.print(ref, 10, cn('2026-12-22T10:00:01'))
+    const sell = (instrument: string) =>
+      env.gateway.place({ account, instrument, side: 'sell', type: 'market', qty: '1' }, 'ui')
+    expect(sell(COIN)).toMatchObject({ ok: false, code: 'position' })
+    expect(sell(PERP).ok).toBe(true)
   })
 })

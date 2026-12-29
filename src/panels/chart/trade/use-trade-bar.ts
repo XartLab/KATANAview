@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 快捷买卖条的薄适配：从面板上下文、盘口与回放价填 trade-bar/ 的契约；下单（点块、快捷键 quickTrade）按「超过这个名义价值要确认」那一条规则，
 // 经执行客户端发给服务里的网关。
+import { formulaBlocked } from '../../kit/order/formula-blocked'
 import { useLingui } from '@lingui/react/macro'
 import { useEffect, useEffectEvent, useState } from 'react'
 import { formatAxisPrice } from '@katanaview/chart'
@@ -14,6 +15,7 @@ import { useResolvedSymbol } from '../../kit/symbol/resolve-symbol'
 import { useTopOfBook } from '../../kit/symbol/use-top-of-book'
 import { useLastClose } from '../hud/last-close'
 import { set } from '../shared'
+import { noSellableNote, sellRejection, useSpotSellable } from '../../ledger-tables/spot-sellable'
 import { placeMarket, tradeQty } from './trade-actions'
 import type { TradeBarProps, TradeSide } from './trade-bar/trade-bar-contract'
 import { useTradeScope } from './use-trade-scope'
@@ -27,6 +29,7 @@ export function useTradeBar(ctx: PanelContext): TradeBarProps | null {
   const { t } = useLingui()
   const { host, trading, scope } = useTradeScope(ctx)
   const note = useTradeNote(ctx.instance.id)
+  const sellable = useSpotSellable(scope?.accountId, scope?.instrument)
   const close = useLastClose(ctx.instance.id)
   const resolved = useResolvedSymbol(ctx.instance.symbol)
   const replaying = scope !== null && scope.accountId === trading.account?.id
@@ -35,15 +38,23 @@ export function useTradeBar(ctx: PanelContext): TradeBarProps | null {
   const [busy, setBusy] = useState(false)
   const qty = scope ? tradeQty(ctx.settings.orderQty, scope.instrument) : ''
   // 锁着时按钮不灰：减仓的单服务放行，开仓的单服务拒，原因写在条的右边（决策记录 0029 第 4 节）
-  const blocked = !trading.connected
-    ? t`未连接本机服务`
-    : trading.last === null
-      ? replaying
-        ? t`回放到第一笔成交后才有最新价`
-        : t`图上还没有价格`
-      : undefined
+  const formula = formulaBlocked(ctx.instance.symbol)
+  const blocked =
+    formula ??
+    (!trading.connected
+      ? t`未连接本机服务`
+      : trading.last === null
+        ? replaying
+          ? t`回放到第一笔成交后才有最新价`
+          : t`图上还没有价格`
+        : undefined)
   const go = (side: TradeSide) => {
-    if (busy || !scope || blocked !== undefined) return
+    if (busy || !scope) return
+    // 不能开空的品种：卖出块灰着也拦不住快捷键，图上还没有价格时也要写明原因
+    const rejected = () => sellRejection(host, { account: scope.accountId, instrument: scope.instrument, side })
+    const now = rejected()
+    if (now) return void noteResult(ctx.instance.id, Promise.resolve(now))
+    if (blocked !== undefined) return
     const code = instrumentCode(scope.instrument)
     const name = side === 'buy' ? t`买入` : t`卖出`
     confirmThen(host, ctx, notionalOf(qty, trading.last), {
@@ -54,12 +65,18 @@ export function useTradeBar(ctx: PanelContext): TradeBarProps | null {
         ...(trading.account ? [trading.account.name] : []),
       ],
       run: () => {
+        const late = rejected()
+        if (late) return void noteResult(ctx.instance.id, Promise.resolve(late))
         setBusy(true)
         void noteResult(ctx.instance.id, placeMarket(host.execution, scope, side, qty)).finally(() => setBusy(false))
       },
     })
   }
-  const shortcut = useEffectEvent((side: TradeSide) => go(side))
+  // 快捷键点不到置灰的块，原因要写在条的右边。
+  const shortcut = useEffectEvent((side: TradeSide) => {
+    if (formula === undefined) return go(side)
+    void noteResult(ctx.instance.id, Promise.resolve({ ok: false, code: 'invalid', message: formula }))
+  })
   useEffect(
     () =>
       host.link.subscribe(ctx.instance.id, (message) => {
@@ -82,6 +99,7 @@ export function useTradeBar(ctx: PanelContext): TradeBarProps | null {
       onChange: (value) => set(ctx, 'orderQty', value),
     },
     blocked,
+    sellBlocked: sellable?.blocked ? noSellableNote(sellable.blocked) : undefined,
     locked: trading.locked,
     note: note?.text ?? null,
     onTrade: go,

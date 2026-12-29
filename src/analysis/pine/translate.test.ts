@@ -19,6 +19,7 @@ const base = (patch: Partial<PineVisual>): PineVisual => ({
   candles: [],
   unrendered: { lines: 0, labels: 0, boxes: 0, tables: 0, arrows: 0, polylines: 0, linefills: 0 },
   strategy: null,
+  requests: [],
   ...patch,
 })
 

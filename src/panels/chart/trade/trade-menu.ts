@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { formulaBlocked } from '../../kit/order/formula-blocked'
 import { t } from '@lingui/core/macro'
 import { FILL_MARKER_HIT } from '@katanaview/chart'
 import { currentReplay, replayFollows } from '../../../connections/sources/replay'
@@ -22,8 +23,9 @@ import { qtyText } from '../../kit/order/order-qty'
 import { closeLine, placeAt, tradeQty, type TradeScope } from './trade-actions'
 import { confirmThen, notionalOf } from '../../kit/order/confirm-rule'
 import { priceAtTicks, ticksFrom } from '../../kit/order/order-ticket-offset'
-import { requestPositionAction } from '../../kit/order/position-action'
+import { requestPositionAction } from '../../ledger-tables/position-action'
 import { noteResult } from '../../kit/order/trade-note'
+import { closeBlocked, noSellableNote, sellRejection, spotSellableNow } from '../../ledger-tables/spot-sellable'
 import { triggerName } from '../../kit/alerts/trigger-names'
 import { priceLabel } from '../copy-price'
 import { isLive, parseTradeLine, priceText } from './trade-overlay'
@@ -54,6 +56,18 @@ export function tradeScopeNow(
 }
 
 /**
+ * 买卖条没摆出来时的买卖快捷键：不下单（只有买卖条接这条消息下单），但一股都卖不了的卖出要写明原因。返回退订。
+ */
+export const noteHiddenSell = (host: PanelHost, ctx: PanelContext): (() => void) =>
+  host.link.subscribe(ctx.instance.id, (message) => {
+    if (message.type !== 'quickTrade') return
+    const scope = tradeScopeNow(host, ctx)
+    const rejected =
+      scope && sellRejection(host, { account: scope.accountId, instrument: scope.instrument, side: message.side })
+    if (rejected) void noteResult(ctx.instance.id, Promise.resolve(rejected))
+  })
+
+/**
  * 在 price 这一价能挂的两张单，随价在现价的哪一边变（照 TradingView 图表右键的两项：指针在现价下方是「买入限价 / 卖出止损」，
  * 2026-10-10 在 tradingview.com 的图上读到；在现价上方反过来是「卖出限价 / 买入止损」，是推断，没在上方点过）。
  * last：现价（最新一根的收盘价，读不到按下方算）。数量是买卖条数量框的（没填用品种的默认）。
@@ -72,6 +86,7 @@ export function tradeOrderEntries(
   const amount = qtyText(qty, scope?.instrument ?? ctx.instance.symbol ?? '')
   const where = price === null ? '' : ` @ ${priceLabel(price)}`
   const above = price !== null && last !== null && price > last
+  const formula = formulaBlocked(ctx.instance.symbol)
   const orders = (
     above
       ? [
@@ -83,13 +98,28 @@ export function tradeOrderEntries(
           [t`卖出`, 'sell', 'stop'],
         ]
   ) as readonly (readonly [string, 'buy' | 'sell', 'limit' | 'stop'])[]
+  const noSell = scope ? (spotSellableNow(host, scope.accountId, scope.instrument)?.blocked ?? null) : null
   return orders.map(([label, side, type]): MenuEntry => ({
     type: 'item',
     label: type === 'limit' ? t`${label} ${amount}${where} 限价` : t`${label} ${amount}${where} 止损`,
-    hint: rescaled ? rescaledHint() : scope ? (price === null ? t`指针不在价格上` : undefined) : noAccount(),
-    disabled: rescaled || scope === null || price === null,
+    hint:
+      formula ??
+      (rescaled
+        ? rescaledHint()
+        : !scope
+          ? noAccount()
+          : price === null
+            ? t`指针不在价格上`
+            : side === 'sell' && noSell
+              ? noSellableNote(noSell)
+              : undefined),
+    disabled:
+      formula !== undefined || rescaled || scope === null || price === null || (side === 'sell' && noSell !== null),
     onSelect: () => {
-      if (!scope || price === null || rescaled) return
+      if (!scope || price === null || rescaled || formula !== undefined) return
+      const rejected = () => sellRejection(host, { account: scope.accountId, instrument: scope.instrument, side })
+      const now = rejected()
+      if (now) return void noteResult(ctx.instance.id, Promise.resolve(now))
       const code = instrumentCode(scope.instrument)
       const name = side === 'buy' ? t`买入` : t`卖出`
       const kind = type === 'limit' ? t`限价` : t`止损`
@@ -97,7 +127,13 @@ export function tradeOrderEntries(
         side,
         title: t`确认${name} ${code}`,
         lines: [t`${name} ${code} · ${kind} ${amount}${where}`],
-        run: () => void noteResult(ctx.instance.id, placeAt(host.execution, scope, side, type, qty, price)),
+        run: () => {
+          const late = rejected()
+          void noteResult(
+            ctx.instance.id,
+            late ? Promise.resolve(late) : placeAt(host.execution, scope, side, type, qty, price),
+          )
+        },
       })
     },
   }))
@@ -131,15 +167,17 @@ export function orderTicketEntry(
   const limit =
     scope && account?.source === 'paper' && valid !== null ? ticketPrice(host, scope.instrument, valid) : valid
   const group = ctx.instance.group
-  const hint = rescaled
-    ? rescaledHint()
-    : account && account.source !== 'paper'
-      ? t`仅本机模拟盘支持从图上打开下单面板`
-      : !scope || !account
-        ? noAccount()
-        : limit === null
-          ? t`指针不在价格上`
-          : undefined
+  const hint =
+    formulaBlocked(ctx.instance.symbol) ??
+    (rescaled
+      ? rescaledHint()
+      : account && account.source !== 'paper'
+        ? t`仅本机模拟盘支持从图上打开下单面板`
+        : !scope || !account
+          ? noAccount()
+          : limit === null
+            ? t`指针不在价格上`
+            : undefined)
   return {
     type: 'item',
     label: limit === null ? t`下单…` : t`在 ${priceLabel(limit)} 下单…`,
@@ -267,13 +305,26 @@ export function tradeLineEntries(host: PanelHost, ctx: PanelContext, hit: string
   const protection = orders.filter(
     (order) => order.instrument === scope.instrument && isLive(order) && exitLegOf(order)?.protection === true,
   )
+  const sellable = spotSellableNow(host, scope.accountId, scope.instrument)
+  const locked = closeBlocked(sellable)
   return [
-    { type: 'item', label: t`平仓`, onSelect: () => requestPositionAction(host, ctx, scope, 'close') },
     {
       type: 'item',
-      label: t`反手`,
-      onSelect: () => requestPositionAction(host, ctx, scope, 'reverse'),
+      label: t`平仓`,
+      hint: locked ?? undefined,
+      disabled: locked !== null,
+      onSelect: () => requestPositionAction(host, ctx, scope, 'close'),
     },
+    // 现货、股票不能卖空，没有反手
+    ...(sellable === null
+      ? [
+          {
+            type: 'item' as const,
+            label: t`反手`,
+            onSelect: () => requestPositionAction(host, ctx, scope, 'reverse'),
+          },
+        ]
+      : []),
     breakevenEntry(host.execution, scope, held, spec, note),
     ...protection.flatMap((order): MenuEntry[] => {
       const leg = exitLegOf(order)

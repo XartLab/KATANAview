@@ -2,7 +2,7 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { type EngineView } from '@katanaview/market/wire/engine'
 import { until } from '../dev/binance-test-support.ts'
 import { bridgeFrame, startFakeEngine, type FakeEngine } from '../dev/fake-engine.ts'
@@ -27,6 +27,7 @@ let fake: FakeEngine
 let bridge: EngineBridge | undefined
 let dir: string | undefined
 afterEach(async () => {
+  vi.useRealTimers()
   bridge?.close()
   bridge = undefined
   await fake?.close()
@@ -37,17 +38,19 @@ afterEach(async () => {
 async function setup(options: { path?: string; stopTimeoutMs?: number } = {}) {
   fake = await startFakeEngine()
   const clock = { now: 1_800_000_000_000 }
+  const logged: string[] = []
   bridge = createEngineBridge({
     url: fake.url,
     stopTimeoutMs: options.stopTimeoutMs ?? 2000,
     now: () => clock.now,
+    log: (line) => void logged.push(line),
     ...(options.path ? { recordStorage: createRecordFileStorage(options.path) } : {}),
   })
   const views: EngineView[] = []
   bridge.watch((view) => views.push(view))
   fake.push(bridgeFrame())
   await until(() => views.at(-1)?.snapshot != null && views.at(-1)?.link === 'connected')
-  return { views, clock, latest: () => views.at(-1)! }
+  return { views, clock, logged, latest: () => views.at(-1)! }
 }
 
 const commands = () => fake.commands as { type: string; id?: string; reason?: string }[]
@@ -56,25 +59,117 @@ const sentTypes = () => commands().map((command) => command.type)
 const LINE = { stop: '100', currency: 'USDT', peak_pnl: '0', pnl: '-130', tripped: true, reason: null }
 
 describe('回撤到线', () => {
+  /** 每一帧的 pnl 都不一样，好认出服务读到的是哪一帧。 */
+  let serial = 130
   const frameWith = (state: string, tripped: boolean) => {
-    fake.instances[0]!.state = state as never
-    fake.instances[0]!.drawdown = { ...LINE, tripped }
-    return bridgeFrame({ instances: fake.instances })
+    serial += 1
+    const [first, ...rest] = fake.instances
+    return bridgeFrame({
+      instances: [{ ...first, state, drawdown: { ...LINE, pnl: String(-serial), tripped } }, ...rest],
+    })
   }
   const pauses = () => commands().filter((command) => command.type === 'instance.pause')
 
   it('引擎报到线：叫停一次（撤加仓单）；之后的帧、人恢复以后都不再叫；解锁后再到线重新叫', async () => {
     const { latest } = await setup()
+    // 第一次叫停由测试按顺序回执、报停，避免假引擎的自动补帧和手推的恢复帧交错。
+    fake.ack.mode = 'silent'
     fake.push(frameWith('running', true))
-    await until(() => fake.instances[0]!.state === 'paused')
+    await until(() => pauses().length === 1, '首次到线未收到暂停指令')
     expect(pauses()).toEqual([expect.objectContaining({ id: 'trend-btc', reason: BREACH_REASON })])
+    fake.ack.mode = 'ok'
+    fake.send({ v: 2, type: 'ack', cmd: 'instance.pause', id: 'trend-btc', ok: true })
 
-    fake.push(frameWith('paused', true))
-    fake.push(frameWith('running', true))
-    await until(() => latest().snapshot?.instances[0]?.state === 'running')
+    // 一帧一帧来：等服务读到这一帧再推下一帧（看不出是哪一帧就分不清等到的是不是旧的）
+    const seen = async (state: string, tripped: boolean) => {
+      fake.push(frameWith(state, tripped))
+      await until(() => {
+        const instance = latest().snapshot?.instances[0]
+        return instance?.state === state && instance.drawdown?.pnl === String(-serial)
+      })
+    }
+    await seen('paused', true)
+    await seen('running', true)
     expect(pauses()).toHaveLength(1)
 
+    await seen('running', false)
+    fake.push(frameWith('running', true))
+    await until(() => pauses().length === 2, '解锁后再次到线未收到第二次暂停指令')
+    await until(() => latest().snapshot?.instances[0]?.state === 'paused', '第二次暂停未生效')
+  })
+
+  /**
+   * 第一次叫停没等到回执、但引擎的帧报过已经停住。超时由 timedOut 拨：靠真的等，机器一卡
+   * 超时就会抢在那一帧前面。假时钟下 until 不会走，所以这里用 setImmediate 轮询。
+   */
+  async function stoppedWithoutAck() {
+    const { latest, clock, logged } = await setup({ stopTimeoutMs: 300 })
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const soon = async (found: () => boolean) => {
+      const deadline = Date.now() + 20_000
+      while (!found()) {
+        if (Date.now() > deadline) throw new Error('等不到')
+        await new Promise((resolve) => setImmediate(resolve))
+      }
+    }
+    const seen = async (state: string, tripped: boolean) => {
+      fake.push(frameWith(state, tripped))
+      const pnl = String(-serial)
+      await soon(() => latest().snapshot?.instances[0]?.drawdown?.pnl === pnl)
+    }
+    const timedOut = async () => {
+      vi.advanceTimersByTime(300)
+      await soon(() => logged.some((line) => line.includes('could not pause')))
+    }
+    fake.ack.mode = 'silent'
+    fake.push(frameWith('running', true))
+    await soon(() => pauses().length === 1)
+    await seen('paused', true)
+    return { clock, seen, soon, timedOut }
+  }
+
+  it('叫停的回执超时，但引擎的帧报过已经停住：人恢复以后同一次到线不再叫', async () => {
+    const { clock, seen, timedOut } = await stoppedWithoutAck()
+    await timedOut()
+    await seen('running', true)
+    clock.now += 60_000 // 早过了重试的间隔
+    await seen('running', true)
+    await seen('running', true)
+    expect(pauses()).toHaveLength(1)
+  })
+
+  it('上一次叫停超时后又到线：等过重试间隔才叫，迟到的旧回执不算这一次的，被拒了接着重试', async () => {
+    const { clock, seen, soon, timedOut } = await stoppedWithoutAck()
+    await seen('running', false)
+    await timedOut()
+    await seen('running', true)
+    expect(pauses()).toHaveLength(1)
+    fake.send({ v: 2, type: 'ack', cmd: 'instance.pause', id: 'trend-btc', ok: true })
+    await seen('running', true)
+
+    fake.ack = { mode: 'fail', message: 'refused' }
+    clock.now += 600
+    await seen('running', true)
+    await soon(() => pauses().length === 2)
+    await seen('running', true)
+    clock.now += 600
+    await seen('running', true)
+    await soon(() => pauses().length === 3)
+  })
+
+  it('叫停的回执还没到，引擎已经停过、解锁、又到线：回执到了以后照样再叫一次', async () => {
+    const { latest } = await setup()
+    fake.ack.mode = 'silent'
+    fake.push(frameWith('running', true))
+    await until(() => pauses().length === 1)
+    fake.push(frameWith('paused', true))
     fake.push(frameWith('running', false))
+    fake.push(frameWith('running', true))
+    fake.send({ v: 2, type: 'ack', cmd: 'instance.pause', id: 'trend-btc', ok: true })
+    // 回执以后的帧才看得出：引擎一直在报
+    fake.push(frameWith('running', true))
+    const last = String(-serial)
+    await until(() => latest().snapshot?.instances[0]?.drawdown?.pnl === last)
     fake.push(frameWith('running', true))
     await until(() => pauses().length === 2)
   })

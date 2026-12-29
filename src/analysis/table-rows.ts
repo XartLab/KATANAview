@@ -64,6 +64,8 @@ export type TableColumn = {
   codeKey?: string
   /** 窄格收列时排在其余列前面（名称与主数之后）：这张表不能没有的列。 */
   pin?: boolean
+  /** 有行但整列都缺数时隐藏。 */
+  hideEmpty?: boolean
   /** 这一列顶替第一个数值列当主列（窄格里跟名称一起留到最后）。只给内置工具用，目录的 schema 不收。 */
   lead?: boolean
   /** 品种列不画圆标，只写名称（窄格里省 24px）。只给内置工具用。 */

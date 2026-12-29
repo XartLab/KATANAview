@@ -20,7 +20,7 @@ export const BTC = 'BTCUSDT.P'
 export const ETH = 'ETHUSDT.P'
 export const SPOT = 'BTCUSDT.X'
 const TICK: Record<string, string> = { [BTC]: '0.1', [ETH]: '0.01', [SPOT]: '0.1' }
-const specOf = (ref: string): InstrumentInput | null =>
+const specOf = (ref: string, minQty?: string): InstrumentInput | null =>
   TICK[ref]
     ? {
         ref,
@@ -30,6 +30,7 @@ const specOf = (ref: string): InstrumentInput | null =>
         tickSize: TICK[ref],
         contractSize: '1',
         qtyStep: '0.001',
+        ...(minQty ? { minQty } : {}),
       }
     : null
 
@@ -37,8 +38,8 @@ export async function setupPaper(
   cash = '1000000',
   input: Record<string, unknown> = {},
   brackets?: readonly MaintenanceBracket[],
-  /** kept：接着用这份存储（服务重启），at 是重启的时刻；venues：再装几个场所。 */
-  extra: { kept?: ReturnType<typeof createMemoryPort>; at?: number; venues?: VenueFactory[] } = {},
+  /** kept：接着用这份存储（服务重启），at 是重启的时刻；venues：再装几个场所；minQty：品种带交易所申报的最小量。 */
+  extra: { kept?: ReturnType<typeof createMemoryPort>; at?: number; venues?: VenueFactory[]; minQty?: string } = {},
 ) {
   let now = extra.at ?? Date.UTC(2026, 11, 27)
   let id = extra.kept ? 100_000 : 0
@@ -92,10 +93,11 @@ export async function setupPaper(
         ashare: () => {
           throw new Error('没有 A 股')
         },
+        settled: () => null,
         sealed: () => null,
       },
     },
-    specFor: specOf,
+    specFor: (ref) => specOf(ref, extra.minQty),
     newId: () => `g${++id}`,
     wallNow: () => now,
     riskPollMs: 0,

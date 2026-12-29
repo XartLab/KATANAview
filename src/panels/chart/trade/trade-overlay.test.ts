@@ -508,7 +508,7 @@ describe('成交箭头', () => {
     fake.feed(PERP, [rawPrint(t(10), 100, 1), rawPrint(t(11), 101, 2)])
     await settle()
     const [marker] = planFillMarkers(tradesOf(ledger), PERP, 3, true)
-    expect(marker.text).toBe('买 3.000')
+    expect(marker.text).toBe('买 3')
     expect(positionLine({ qty: '0.15306608', avgPrice: '100', pnl: null }, { qtyPlaces: 3 })!.title).toBe('多 0.153')
     expect(positionLine({ qty: '-2000', avgPrice: '100', pnl: null }, { qtyPlaces: 0 })!.title).toBe('空 2,000')
   })

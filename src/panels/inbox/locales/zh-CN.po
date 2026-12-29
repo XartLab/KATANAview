@@ -65,6 +65,10 @@ msgstr "复制 Markdown"
 msgid "复制稿的 Markdown"
 msgstr "复制稿的 Markdown"
 
+#: src/panels/inbox/InboxBody.tsx
+msgid "导出"
+msgstr "导出"
+
 #: src/panels/inbox/BriefBlock.tsx
 msgid "已接受"
 msgstr "已接受"
@@ -153,6 +157,10 @@ msgstr "要验证的条件"
 #: src/panels/inbox/InboxBody.tsx
 msgid "读不到本机服务。列表停在 {0}"
 msgstr "读不到本机服务。列表停在 {0}"
+
+#: src/panels/inbox/InboxBody.tsx
+msgid "返回列表"
+msgstr "返回列表"
 
 #: src/panels/inbox/InboxBody.tsx
 msgid "还没有新消息"

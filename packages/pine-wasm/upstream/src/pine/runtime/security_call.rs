@@ -106,6 +106,7 @@ impl Session {
             ));
         };
         let intrabars = self.serve_intrabars(
+            "",
             &candles,
             request.interval,
             &request.expression,
@@ -215,16 +216,43 @@ impl Session {
             let columns = self.tuple_arity(&expression, context);
             return Ok(empty_shaped(columns, self));
         }
+        // 本地改动（KATANAview）：同周期请求别的品种，也用那个品种自己的 K 线，不拿图上的顶。
+        let foreign = matches!(values.get("symbol"), Some(RuntimeValue::String(text))
+            if !(text.is_empty() || *text == self.symbol.ticker_id));
+        // 本地改动（KATANAview）：宿主没取到那个品种（None，不是还没给的空串）就报错，别当成没有成交。
         if let Some(seconds) = seconds
-            && seconds < self.bar_seconds
+            && foreign
+            && seconds <= self.bar_seconds
+            && let Some(RuntimeValue::String(text)) = values.get("symbol")
+            && self
+                .series(SecurityKey {
+                    symbol: text.clone(),
+                    interval: seconds,
+                    recent_bars,
+                })
+                .is_none()
+        {
+            if values.get("ignore_invalid_symbol") != Some(&RuntimeValue::Bool(true)) {
+                return Err(self.unserved_symbol(text, range));
+            }
+            let columns = self.tuple_arity(&expression, context);
+            return Ok(empty_shaped(columns, self));
+        }
+        if let Some(seconds) = seconds
+            && (seconds < self.bar_seconds || (foreign && seconds == self.bar_seconds))
             && let Some(candles) =
                 self.lower_timeframe_candles(values.get("symbol"), seconds, recent_bars)
         {
-            return self.serve_intrabars(&candles, seconds, &expression, site, context);
+            let symbol = match values.get("symbol") {
+                Some(RuntimeValue::String(text)) => text.to_string(),
+                _ => String::new(),
+            };
+            return self.serve_intrabars(&symbol, &candles, seconds, &expression, site, context);
         }
         // The chart's own timeframe: each chart bar is its own single intrabar.
         let mut intrabars: Option<RuntimeValue> = None;
         if let Some(seconds) = seconds
+            && !foreign
             && seconds == self.bar_seconds
         {
             intrabars = Some(self.serve_security(
@@ -370,7 +398,7 @@ impl Session {
         let span = match (self.first_bar_time, self.last_bar_time) {
             (Some(start_ms), Some(last)) if self.bar_seconds > 0.0 => Some(ChartSpan {
                 start_ms,
-                end_ms: last + (self.bar_seconds * 1000.0).round() as i64,
+                end_ms: time::bucket::bar_close(last, self.bar_seconds),
                 spacing_ms: (self.bar_seconds * 1000.0).round() as i64,
             }),
             _ => None,
@@ -495,7 +523,7 @@ impl Session {
         site: usize,
         context: &mut RuntimeContext,
     ) -> Result<RuntimeValue, Diagnostic> {
-        let key = self.site_key(site, context);
+        let key = self.request_key(site, context, request);
         let mut state = self.working.securities.remove(&key).unwrap_or_default();
         let bar = context.bar.clone();
         if state.processed_bar == Some(bar.open_time) {
@@ -640,7 +668,7 @@ impl Session {
         developing.push(bar.clone());
         let developing = fold_one(&developing, request.interval);
         let end = time::bucket::end(start, request.interval);
-        let closes_bucket = bar.open_time + (seconds * 1000.0).round() as i64 >= end;
+        let closes_bucket = time::bucket::bar_close(bar.open_time, seconds) >= end;
 
         let result;
         if closes_bucket && confirmed {
@@ -664,6 +692,14 @@ impl Session {
         Ok((result, fresh))
     }
 
+    /// 本地改动（KATANAview）：状态按调用点、品种、周期分开存。循环里同一调用点换着品种请求时，各算各的。
+    fn request_key(&self, site: usize, context: &RuntimeContext, request: &SecurityRequest) -> usize {
+        use std::hash::{Hash, Hasher};
+        let mut hasher = std::collections::hash_map::DefaultHasher::new();
+        (self.site_key(site, context), &request.symbol, request.interval.to_bits()).hash(&mut hasher);
+        hasher.finish() as usize
+    }
+
     /// `request.security` for a symbol the chart does not carry, from the provider's snapshot.
     fn serve_foreign(
         &mut self,
@@ -672,7 +708,7 @@ impl Session {
         site: usize,
         context: &mut RuntimeContext,
     ) -> Result<RuntimeValue, Diagnostic> {
-        let key = self.site_key(site, context);
+        let key = self.request_key(site, context, request);
         let mut state = self.working.securities.remove(&key).unwrap_or_default();
         let bar = context.bar.clone();
         if state.processed_bar == Some(bar.open_time) {
@@ -682,10 +718,11 @@ impl Session {
         }
         let mut fresh = false;
         if context.flags.is_confirmed {
-            let chart_close = bar.open_time + (self.bar_seconds * 1000.0).round() as i64;
+            let chart_close = time::bucket::bar_close(bar.open_time, self.bar_seconds);
             while state.completed_candles < candles.len() {
                 let candle = &candles[state.completed_candles];
-                if time::bucket::end(candle.open_time, request.interval) > chart_close {
+                // 本地改动（KATANAview）：按宿主给的收盘时刻判断，不按「开盘时间所在那一格的结束」。
+                if candle.close_time > chart_close {
                     break;
                 }
                 state.last_result =
@@ -733,13 +770,20 @@ impl Session {
     /// The expression on every intrabar that opens inside the chart bar.
     fn serve_intrabars(
         &mut self,
+        symbol: &str,
         candles: &[Kline],
         interval: f64,
         expression: &Expression,
         site: usize,
         context: &mut RuntimeContext,
     ) -> Result<RuntimeValue, Diagnostic> {
-        let key = self.site_key(site, context);
+        // 本地改动（KATANAview）：按（品种, 周期）分开缓存，同一调用点在循环里换着读不共用一份。
+        let key = {
+            use std::hash::{Hash, Hasher};
+            let mut hasher = std::collections::hash_map::DefaultHasher::new();
+            (self.site_key(site, context), symbol, interval.to_bits()).hash(&mut hasher);
+            hasher.finish() as usize
+        };
         let mut state = self.working.securities.remove(&key).unwrap_or_default();
         let bar = context.bar.clone();
         if state.processed_bar == Some(bar.open_time) {
@@ -747,7 +791,7 @@ impl Session {
             self.working.securities.insert(key, state);
             return Ok(result);
         }
-        let end = bar.open_time + (self.bar_seconds * 1000.0).round() as i64;
+        let end = time::bucket::bar_close(bar.open_time, self.bar_seconds);
         let mut low = 0usize;
         let mut high = candles.len();
         while low < high {
@@ -768,7 +812,11 @@ impl Session {
         };
         let mut results = Vec::new();
         let mut index = low;
-        while index < candles.len() && candles[index].open_time < end {
+        // 本地改动（KATANAview）：收盘晚于图上这根的不算进来（5 分钟图读 3 分钟线，跨界那根是未来数据）。
+        while index < candles.len()
+            && candles[index].open_time < end
+            && candles[index].close_time <= end
+        {
             results.push(self.evaluate_higher_timeframe(
                 &mut state,
                 &candles[index],

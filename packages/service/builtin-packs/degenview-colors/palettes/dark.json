@@ -1,0 +1,28 @@
+{
+  "name": "DegenView",
+  "mode": "dark",
+  "tokens": {
+    "bg-000": "#040607",
+    "bg-100": "#0c1012",
+    "bg-200": "#0f1316",
+    "bg-300": "#141a1c",
+    "bg-400": "#21282c",
+    "line-100": "#2c3539",
+    "line-200": "#394449",
+    "ink-100": "#ebebf0",
+    "ink-200": "#c2c2c7",
+    "ink-300": "#98989d",
+    "ink-400": "#626266",
+    "signal-orange": "#bf52cb",
+    "signal-orange-dim": "#4a2450",
+    "bid": "#089981",
+    "ask": "#f23645",
+    "signal-green": "#089981",
+    "signal-red": "#f23645",
+    "signal-blue": "#4c8dff",
+    "va": "#141a1c",
+    "chart-grid": "#5a69706e",
+    "chart-crosshair": "#87878799",
+    "glass-bg": "rgba(15,19,22,0.85)"
+  }
+}
