@@ -155,7 +155,8 @@ describe('PaneFrame 的 Tab 条（#22）', () => {
     const header = html.match(/<header[^>]*>(.*?)<\/header>/s)?.[1] ?? ''
     expect(header).toContain('role="tablist"')
     expect(header).toContain('工具条')
-    expect(html).not.toContain('kc-pane-toolrow')
+    // 工具条的外框一直在（两行时靠样式换行，里面的按钮不重建、不丢焦点）；是不是两行看 is-stacked。
+    expect(html).not.toContain('is-stacked')
   })
 
   it('叠了几个面板但面板没有工具条：没有第二行', () => {

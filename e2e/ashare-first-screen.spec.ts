@@ -66,7 +66,9 @@ test('A 股市场里新建标签：首屏是全市场看板，没有盘口梯与
   await search.getByRole('row', { name: /605990/ }).click()
   await expect(main.getByRole('group', { name: '605990 图表' })).toContainText(/现价 \d/)
   const ticket = main.getByRole('region', { name: /^下单（窗格/ })
-  await expect(ticket.getByRole('button', { name: '品种：605990.XSHG' })).toBeVisible()
+  // 跟组的下单面板头部只有联动组（#2357）：品种写在组按钮的名字里，也写在空态正文上。
+  await expect(ticket.getByRole('button', { name: '联动组 A · 605990' })).toBeVisible()
+  await expect(ticket.getByText('605990', { exact: true })).toBeVisible()
   await expect(ticket.getByRole('heading', { name: 'A 股暂不支持手动交易' })).toBeVisible()
   await expect(ticket.getByRole('button', { name: '选择品种' })).toBeVisible()
   await expect(ticket.getByRole('button', { name: '开始回放' })).toBeVisible()

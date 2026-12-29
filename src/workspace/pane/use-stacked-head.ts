@@ -5,7 +5,7 @@ import { headFitsOneRow } from './pane-tabs'
 // 格子头部要不要分两行（#2357）：页签加工具一行放得下就一行，放不下才把工具落到第二行（规则见 pane-tabs.ts 的 headFitsOneRow）。
 // 量三样：页签各自排开的总宽（PaneTabs 里看不见的影子 [data-ghost]）、工具全摆出来的宽（PanelToolbar 写在工具条上的 data-natural）、
 // 头部里能给这两样的宽（头部宽，扣掉右边的关闭、标记和右内边距）。三个数都不跟现在是一行还是两行有关，所以不会来回切。
-// 工具条换了位置（头部里 ↔ 第二行）会重新挂载，data-natural 重新写出，数不变。
+// 工具条换行只改样式、不重新挂载。
 
 export function useStackedHead(enabled: boolean) {
   const head = useRef<HTMLDivElement>(null)

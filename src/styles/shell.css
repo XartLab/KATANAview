@@ -1201,7 +1201,7 @@ html.is-pane-dragging * {
   min-width: 150px;
 }
 /* 格子里叠了几个面板时的页签（#2357）：页签按自然宽度排、不缩，名字不会被截成一个字。页签加工具一行放得下就同一行（头部里，工具条紧跟页签），
-   放不下才分两行：第一行只有页签（.kc-panel-header.is-stacked），工具条在第二行（.kc-pane-toolrow）。页签自己一行也放不下的由 PaneTabs 收进「…N」
+   放不下才分两行：头部换行（.kc-panel-header.is-stacked），第一行只有页签，工具条在第二行（.kc-pane-toolrow）。页签自己一行也放不下的由 PaneTabs 收进「…N」
    （量宽度用 .kc-widget-tabs-ghost 里看不见的影子）。判断在 use-stacked-head.ts。 */
 .kc-pane-head {
   display: flex;
@@ -1245,20 +1245,34 @@ html.is-pane-dragging * {
   padding: 0 6px;
   font: var(--text-data) var(--font-sans);
 }
-/* 第二行：当前页签的工具。高度与标题栏一样（32），两行之间一条细线。 */
+/* 当前页签的工具。一行时外框不占盒子，工具条跟页签一样直接排在头部里；两行时头部换行，它排到最后、独占第二行，
+   高度与第一行一样（32），两行之间一条细线。 */
 .kc-pane-toolrow {
+  display: contents;
+}
+.kc-panel-header.is-tabbed.is-stacked {
+  flex: 0 0 65px;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  height: 65px;
+  row-gap: 0;
+}
+.kc-panel-header.is-stacked .kc-pane-tabrow {
+  height: 32px;
+}
+.kc-panel-header.is-stacked .kc-pane-toolrow {
   display: flex;
-  flex: 0 0 32px;
+  flex: 0 0 calc(100% + 2 * var(--inset-x));
   align-items: center;
+  order: 1;
   min-width: 0;
   height: 32px;
+  margin: 0 calc(-1 * var(--inset-x));
   padding: 0 var(--inset-x);
-  border-bottom: 1px solid color-mix(in srgb, var(--ink-100) 6%, transparent);
-  background: var(--bg-300);
-  cursor: default;
+  border-top: 1px solid color-mix(in srgb, var(--ink-100) 6%, transparent);
 }
-:root[data-theme='graphite'] .kc-pane-toolrow {
-  border-bottom-color: var(--glass-edge);
+:root[data-theme='graphite'] .kc-panel-header.is-stacked .kc-pane-toolrow {
+  border-top-color: var(--glass-edge);
 }
 /* 收起页签的提醒灯压在「…N」右上角，不改按钮宽度（放得下几个页签按这个宽度算）。 */
 .kc-tabs-more .k-led {

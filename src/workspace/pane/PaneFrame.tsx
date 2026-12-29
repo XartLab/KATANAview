@@ -358,12 +358,13 @@ export function PaneFrame({
         title: titleHidden ? 'kc-visually-hidden' : 'kc-pane-title',
         actions: 'kc-pane-actions',
       }}
-      // 叠了几个面板：一行放得下，页签与工具条同在这一行；放不下，这一行只有页签，工具条在下面第二行（head）。一个面板：一行。
+      // 叠了几个面板：一行放得下，页签与工具条同在这一行；放不下，工具条由 CSS 换到第二行。工具条在树里的位置不随之变：
+      // 一重建，里面正拿着焦点的按钮（面板菜单）就丢了焦点。一个面板：一行。
       toolbar={
         tabbed ? (
           <>
             {tabs}
-            {!stacked && toolbar}
+            {toolbar && <div className="kc-pane-toolrow">{toolbar}</div>}
           </>
         ) : (
           toolbar
@@ -395,7 +396,6 @@ export function PaneFrame({
   const head = tabbed ? (
     <div ref={headRef} className={`kc-pane-head${stacked ? ' is-stacked' : ''}`} onDoubleClick={onHeadDoubleClick}>
       {header}
-      {stacked && toolbar && <div className="kc-pane-toolrow">{toolbar}</div>}
     </div>
   ) : (
     header

@@ -29,6 +29,7 @@ import { tradeEntry } from './no-account'
 import { OrderTicketForm } from './OrderTicketForm'
 import { paperMarketFor, ticketReadOnly } from './paper-instrument'
 import { PaperOrderTicket } from './PaperOrderTicket'
+import { TicketSymbol } from './TicketSymbol'
 import { demoMarginAvailable, ticketKey } from './ticket-actions'
 import { catalogTicketSpec, type TicketSpec } from './ticket-spec'
 
@@ -44,6 +45,7 @@ export function OrderTicketBody({ ctx }: { ctx: PanelContext }) {
   if (ticketReadOnly(ctx.instance.symbol, account?.replay?.instrument, asharePaper))
     return (
       <AshareTicketEmpty
+        symbol={ctx.instance.symbol}
         replaying={trading.replaying}
         onSelect={() => ctx.openDialog({ type: 'instruments' })}
         onReplay={() => startReplayFromPanel(host, ctx.workspaceId)}
@@ -113,6 +115,7 @@ function NoAccount({ ctx, trading }: { ctx: PanelContext; trading: TradingState 
         </>
       }
     >
+      <TicketSymbol symbol={ctx.instance.symbol ?? null} />
       {!entry.open && <p role="status">{entry.reason}</p>}
     </PanelState>
   )

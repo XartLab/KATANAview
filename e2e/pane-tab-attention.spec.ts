@@ -13,7 +13,12 @@ const test = base.extend<{ setTime: SetTime }>({
     await withAlertService(APP_ORIGIN, FIXED_TIME, async (endpoint, advance) => {
       await page.addInitScript((service) => {
         Object.assign(window, {
-          katanaDesktop: { service: () => Promise.resolve(service), onServiceChanged: () => () => {} },
+          katanaDesktop: {
+            service: () => Promise.resolve(service),
+            onServiceChanged: () => () => {},
+            // 外观一生效就调它（styles/appearance.ts）；缺了页面起不来，停在开屏页。
+            setAppearance: () => {},
+          },
         })
       }, endpoint)
       await page.clock.setFixedTime(FIXED_TIME)

@@ -51,7 +51,8 @@ test('J01 第一次打开：交易首屏看行情、切换订单簿、恢复布�
     await expect(main.getByRole('region', { name: /^订单簿 SIM2USDT\.P/ })).toBeVisible()
     await expect(plot.getByRole('group', { name: 'SIM2USDT.P 图表' })).toBeVisible()
     await expect(accounts).toBeVisible()
-    await expect(ticket.getByRole('button', { name: '品种：SIM2USDT-PERP.SIM' })).toBeVisible()
+    await expect(ticket.getByRole('button', { name: '联动组 A · SIM2USDT.P' })).toBeVisible()
+    await expect(ticket.getByText('SIM2USDT.P', { exact: true })).toBeVisible()
   })
 
   await test.step('3. 新建 › 从模板新建：监控、交易排在最前（按任务命名）。', async () => {
