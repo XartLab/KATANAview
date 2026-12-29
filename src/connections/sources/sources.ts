@@ -52,9 +52,9 @@ const replayClock = {
   },
 }
 
-/** 这个数据源能不能做回放：经服务的、服务声明了回放能力。 */
+/** 这个数据源能不能做回放：经服务的、服务声明了回放能力；公式品种的要每条腿都行。 */
 export const canReplaySource = (source: DataSource): boolean =>
-  isServiceId(source.id) && serviceSources.canReplay(source.id)
+  sourceParts(source.id).every((id) => isServiceId(id) && serviceSources.canReplay(id))
 
 /**
  * 第 session 段回放里经服务数据源 via 的那一份：回放时钟同步给服务，数据由服务出，id 里带着它（replay-3@service:binance）。
@@ -110,6 +110,8 @@ const formulas = new Map<string, { parts: DataSource[]; source: DataSource }>()
 function formulaSource(found: (DataSource | null)[]): DataSource | null {
   const parts = [...new Set(found.filter((part) => part !== null))]
   if (parts.length === 0 || found.includes(null)) return null
+  // 回放里一些腿能回放、一些不能：实时的腿会把回放时刻之后的价混进来，不拼。
+  if (new Set(parts.map((part) => part.replay === true)).size > 1) return null
   const id = FORMULA_PREFIX + parts.map((part) => part.id).join('|')
   const cached = formulas.get(id)
   if (cached && cached.parts.every((part, index) => part === parts[index])) return cached.source
