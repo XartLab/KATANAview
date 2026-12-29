@@ -16,6 +16,8 @@
   列不出相关测试算失败（不再退回 `vitest related --passWithNoTests`）；基准找不到、git 出错直接停（不再退回只看未提交的改动）；
   没有单测引到的改动文件会点名列出。文件多时按命令行长度分批（Windows 经 `vp.cmd` 走 cmd.exe，上限 8191 字符）。
   Windows 上要用 `pnpm test:quick` 启动（直接 `node scripts/test-quick.mjs` 拿不到 pnpm 的路径，会直接退出说明）。
+- **单个功能的验收命令写在[功能表](../product/features.md)备注里**，按功能名查：`pnpm decisions "止盈止损"`。例：止盈止损
+  `pnpm test:exits`（A 股、永续两个市场的模拟盘）。
 - **单测的隔离**：`vite.config.ts` 的 `test.projects` 分两个 project。`shared` 不隔离（同一 worker 里的文件共用已求值的模块，全量约省三分之一时间），
   `isolated` 每个文件一个全新环境。依赖全局单例、`vi.mock` 状态或端口的测试放进 `ISOLATED` 列表；新测试若在 `shared` 里被别的文件带红，把它加进去，别靠放宽断言。
 - **结构检查**（`pnpm lint:structure`，`pnpm test` 会先跑）：命名、组件文件与组件同名、依赖方向。规则改动要单独提交、写明理由。

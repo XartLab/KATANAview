@@ -64,7 +64,7 @@
     "contract:mcp": "node scripts/mcp-contract.mjs",
     "features": "node scripts/features.mjs",
     "test:execution-cost": "vp test run --maxWorkers=1 src/agent/execution-cost.test.ts src/panels/run-center/strategy/execution-cost.test.ts src/panels/run-center/strategy/cost-pane.test.tsx src/panels/run-center/strategy/strategy-analysis.test.ts",
-    "test:exits": "vp test run --maxWorkers=1 packages/ledger/src/auto-stop.test.ts packages/execution/src/paper-gateway.test.ts packages/execution/src/venue-extras.test.ts packages/service/src/trading/okx-exits.test.ts src/panels/ledger-tables/exit-templates.test.ts",
+    "test:exits": "vp test run --maxWorkers=1 packages/ledger/src/auto-stop.test.ts packages/execution/src/paper-gateway.test.ts packages/execution/src/venue-extras.test.ts packages/service/src/trading/okx-exits.test.ts packages/service/src/trading/paper.test.ts src/panels/ledger-tables/exit-templates.test.ts",
     "test:slices": "vp test run --maxWorkers=1 packages/execution/src/paper-gateway.test.ts packages/execution/src/slice.test.ts packages/service/src/exchanges/okx/trade/venue-slice.test.ts scripts/okx-slice-progress.test.ts",
     "test:order-progress": "vp test run --maxWorkers=1 scripts/okx-slice-progress.test.ts src/agent/order-progress.test.ts src/panels/ledger-tables/order-progress.test.ts src/panels/ledger-tables/OrderProgressCell.test.tsx packages/ledger/src/order-trace.test.ts",
     "parity:fix": "python3 scripts/parity/fix.py .",
