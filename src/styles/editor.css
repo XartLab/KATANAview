@@ -133,6 +133,15 @@
   display: block;
   width: 100%;
 }
+.kc-editor-side .kc-editor-step {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.kc-editor-side .kc-editor-step button {
+  width: auto;
+}
 .kc-editor-side .kc-editor-bad,
 .kc-editor [role='alert'] {
   color: var(--pnl-down);

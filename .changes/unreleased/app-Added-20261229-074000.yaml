@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Inspect Pine variables at a bar.** In the script editor, put the cursor on a line and view the variables as they are just before that line runs on the latest bar of the linked chart, then step to earlier or later bars."
+time: 2026-12-29T07:40:00Z

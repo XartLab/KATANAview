@@ -214,6 +214,10 @@ export const defaultInstances = (): FakeInstance[] => [
 ]
 
 export type FakeEngine = {
+  /** 非空时改价被场所拒：回这句原因，价不变。 */
+  planRefusal?: string
+  /** planRefusal 回执里带的 outcome（k-atana#4132）；默认 refused，空串是不带。 */
+  planOutcome?: string
   url: string
   /** 推一帧快照给所有连着的客户端，并留给之后连上的。 */
   push(frame: Frame): void
@@ -494,7 +498,7 @@ export async function startFakeEngine(): Promise<FakeEngine> {
   /** 实例指令：按迁移表改状态，非法迁移回失败原因；成功的记一条干预。 */
   const applyInstance = (
     command: Record<string, unknown>,
-  ): { ok: true } | { ok: false; message: string; loosens?: string[] } => {
+  ): { ok: true } | { ok: false; message: string; loosens?: string[]; outcome?: string } => {
     const id = String(command.id)
     const instance = fake.instances.find((item) => item.id === id)
     if (!instance) return { ok: false, message: `unknown instance "${id}"` }
@@ -538,6 +542,38 @@ export async function startFakeEngine(): Promise<FakeEngine> {
       if (instance.drawdown) instance.drawdown = { ...instance.drawdown, stop: next.drawdown_stop ?? null }
       else Object.assign(instance, lineOf(next.drawdown_stop))
       record('instance.limits', id, command.reason)
+      return { ok: true }
+    }
+    if (name === 'set_plan_levels') {
+      // 照 k-atana#4132：价挂在 strategies 里同一个实例号的那一行上。
+      const row = (
+        lastFrame?.strategies as
+          | { strategy_id: string; side?: string; plan_levels?: { stop: string; take_profit: string | null } | null }[]
+          | undefined
+      )?.find((item) => item.strategy_id === id)
+      const levels = row?.plan_levels
+      if (!row || !levels) return { ok: false, message: `实例 ${id} 没有计划持仓` }
+      const short = row.side?.toUpperCase() === 'SHORT'
+      const stop = command.stop as string | undefined
+      // 假引擎只按「新止损比现在的远」算放宽
+      const wider =
+        stop !== undefined && (short ? Number(stop) > Number(levels.stop) : Number(stop) < Number(levels.stop))
+      if (wider && command.confirmed !== true)
+        return {
+          ok: false,
+          outcome: 'refused',
+          loosens: ['stop'],
+          message: `止损从 ${levels.stop} 放宽到 ${stop}, 亏损上限变大, 确认后再改`,
+        }
+      // 交易所拒掉：旧单原样留着
+      if (fake.planRefusal) {
+        const outcome = fake.planOutcome ?? 'refused'
+        return { ok: false, message: fake.planRefusal, ...(outcome ? { outcome } : {}) }
+      }
+      row.plan_levels = {
+        stop: stop ?? levels.stop,
+        take_profit: command.take_profit === undefined ? levels.take_profit : (command.take_profit as string | null),
+      }
       return { ok: true }
     }
     if (name === 'set_params') {
@@ -721,7 +757,7 @@ export async function startFakeEngine(): Promise<FakeEngine> {
       }
       // v1 的引擎不认实例指令：不改状态也不回执。
       if (isInstance && fake.protocol === 1) return
-      let outcome: { ok: boolean; message?: string; loosens?: string[] } | null = null
+      let outcome: { ok: boolean; message?: string; loosens?: string[]; outcome?: string } | null = null
       if (isInstance && fake.ack.mode === 'ok') outcome = applyInstance(command)
       if (command.type === 'stop') {
         const reason = typeof command.reason === 'string' ? command.reason.trim() : ''
@@ -746,6 +782,7 @@ export async function startFakeEngine(): Promise<FakeEngine> {
           ok,
           ...(message ? { message } : {}),
           ...(outcome?.loosens ? { loosens: outcome.loosens } : {}),
+          ...(outcome?.outcome ? { outcome: outcome.outcome } : {}),
         }),
       )
       // 照 k-atana snapshot.py：真停下以后的帧写 stopped（idle 是收到了却没停）

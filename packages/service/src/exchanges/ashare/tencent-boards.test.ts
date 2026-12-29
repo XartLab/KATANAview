@@ -167,6 +167,7 @@ describe('板块里有哪些票', () => {
       now: () => EVENING,
       fetch,
       streaks,
+      isMainlineIndustry: async (name: string) => name === '食品饮料-白酒',
       sleep: async () => {},
     })
     return { boards, asked }
@@ -203,6 +204,13 @@ describe('板块里有哪些票', () => {
     expect(table.source).toEqual({ provider: 'tencent', fallback: false })
     expect((await boards.members('白酒Ⅱ', undefined)).rows).toHaveLength(450)
     expect(asked.at(-1)!.searchParams.get('board_code')).toBe('pt01801125')
+  })
+
+  it('主线的两级行业名联动到二级行业，不把任意带横线的名字当行业', async () => {
+    const { boards, asked } = service(stocks(1))
+    await boards.members('食品饮料-白酒', undefined)
+    expect(asked.at(-1)!.searchParams.get('board_code')).toBe('pt01801125')
+    await expect(boards.members('其他-白酒', undefined)).rejects.toMatchObject({ code: 'invalid_request' })
   })
 
   it('名字末尾的级别记号不管（「白酒」就是「白酒Ⅱ」），跟题材条同一条规则', async () => {

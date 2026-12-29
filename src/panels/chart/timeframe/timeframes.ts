@@ -39,6 +39,7 @@ import {
   orderFlowWindow,
   set,
   valueText,
+  checkedIntervalKey,
 } from '../shared'
 import { TIMEFRAME_IDS } from '../../kit/timeframe-presets'
 
@@ -236,7 +237,7 @@ export function sectionRows(
   state: { settings: Settings; customs: readonly string[] },
 ): TimeframeRow[] {
   const current = currentInterval(state.settings)
-  const currentKey = intervalKey(current)
+  const currentKey = checkedIntervalKey(state.settings)
   const favorites = new Set(favoriteKeys(state.settings.favoriteTimeframes))
   const preset: Interval[] =
     section.kind === 'time'
@@ -310,6 +311,8 @@ export function intervalSettings(interval: Interval): [string, string | number][
     ]
   const out: [string, string | number][] = [['barSize', interval.size]]
   if (isPair(interval.kind)) out.push([VALUE_KEY[interval.kind], (interval as { value: number }).value])
+  // 选固定大小就不再按百分比定格子（只有这三种能按百分比）。
+  if (interval.kind === 'renko' || interval.kind === 'kagi' || interval.kind === 'pnf') out.push(['boxPercent', 0])
   out.push(['barType', interval.kind])
   return out
 }

@@ -294,6 +294,12 @@
 .kc-ins .kc-ins-fold .kc-ins-actions .k-btn {
   height: 22px;
 }
+.kc-ins-levels {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 6px;
+}
 .kc-ins-holding {
   display: flex;
   flex-wrap: wrap;
