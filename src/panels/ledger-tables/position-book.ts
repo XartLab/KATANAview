@@ -79,7 +79,7 @@ export type CloseLeg = {
   /** 挂单没读全。 */
   unread?: true
 }
-const closeLegOf = (leaf: BookLeaf): CloseLeg => ({
+export const closeLegOf = (leaf: BookLeaf): CloseLeg => ({
   accountId: leaf.account.id,
   instrument: leaf.instrument,
   leg: leaf.leg,
@@ -147,6 +147,7 @@ export type BookRow = {
   /** 止盈价、止损价：只有叶行读得到（分组行里几条腿的价不能合计）；没设是 null。 */
   takeProfit: string | null
   stopLoss: string | null
+  stopDistance: number | undefined
   /** 强平价、保证金的读数：叶行是自己的；分组行是底下离强平最近的那份（几份时只写距离，别的列合计不了）。没有持仓是 null。 */
   risk: PositionRisk | null
   /** 这一行底下持有的仓位（叶行一条或零条，分组行是下面所有持仓的腿）：平仓、反手、全平要平的就是它们。 */
@@ -271,6 +272,10 @@ function aggregate(leaves: readonly BookLeaf[], sameInstrument: boolean, riskOf:
     fees: sumMoney(leaves.flatMap((leaf) => leaf.fees)),
     takeProfit: null,
     stopLoss: null,
+    stopDistance: held.reduce<number | undefined>((nearest, leaf) => {
+      const gap = stopDistance(leaf)
+      return gap !== undefined && (nearest === undefined || gap < nearest) ? gap : nearest
+    }, undefined),
     risk: nearestRisk(held.map(riskOf)),
     legs: held.map(closeLegOf),
     sources: leaves.map((leaf) => ({ accountId: leaf.account.id, instrument: leaf.instrument })),
@@ -280,7 +285,7 @@ function aggregate(leaves: readonly BookLeaf[], sameInstrument: boolean, riskOf:
 /** 全仓 / 逐仓。 */
 export const modeName = (mode: 'cross' | 'isolated'): string => (mode === 'cross' ? t`全仓` : t`逐仓`)
 
-type RiskOf = (leaf: BookLeaf) => PositionRisk | null
+export type RiskOf = (leaf: BookLeaf) => PositionRisk | null
 
 function leafRow(leaf: BookLeaf, view: BookView, showCurrency: boolean, riskOf: RiskOf): BookRow {
   const underSymbol = view === 'symbol' || view === 'symbolAccount'
@@ -331,6 +336,7 @@ function leafRow(leaf: BookLeaf, view: BookView, showCurrency: boolean, riskOf: 
     fees: leaf.fees,
     takeProfit: leaf.takeProfit,
     stopLoss: leaf.stopLoss,
+    stopDistance: stopDistance(leaf),
     risk: riskOf(leaf),
     legs: leaf.held ? [closeLegOf(leaf)] : [],
     sources: [{ accountId: leaf.account.id, instrument: leaf.instrument }],
@@ -401,7 +407,7 @@ function groupRow(
 }
 
 /** 台账 → 叶行 → 按视角聚合的树（还没排序、没展开）。 */
-export function buildBook(input: BookInput, view: BookView, margins: MarginViews = new Map()): BookTree {
+export function bookRisk(input: BookInput, margins: MarginViews): RiskOf {
   const accountOf = new Map(input.accounts.map((account) => [account.id, account]))
   const riskOf: RiskOf = (leaf) =>
     leaf.held
@@ -416,7 +422,13 @@ export function buildBook(input: BookInput, view: BookView, margins: MarginViews
           margin: margins.get(leaf.account.id),
         })
       : null
-  const leaves = bookLeaves(input)
+  return riskOf
+}
+export function buildBook(input: BookInput, view: BookView, margins: MarginViews = new Map()): BookTree {
+  return groupBook(bookLeaves(input), view, bookRisk(input, margins))
+}
+
+export function groupBook(leaves: readonly BookLeaf[], view: BookView, riskOf: RiskOf): BookTree {
   const showCurrency = new Set(leaves.filter((leaf) => leaf.currency !== '').map((leaf) => leaf.currency)).size > 1
   const keyOf = (leaf: BookLeaf): string =>
     view === 'account'
@@ -470,6 +482,13 @@ export function openPnlPercent(row: BookRow): Dec | null {
   return priceMovePercent(row.qty, row.avgPrice, row.mark)
 }
 
+export function stopDistance(row: Pick<BookRow, 'mark' | 'last' | 'stoppedAt' | 'stopLoss'>) {
+  const price = row.mark ?? row.last
+  return row.stoppedAt === null && price && Number(price) > 0 && row.stopLoss !== null
+    ? Math.abs(Number(row.stopLoss) / Number(price) - 1) * 100
+    : undefined
+}
+
 /** 列头排序用的值：数值列给十进制字符串或数字，文字列给字，没有值给 undefined（排最后）。 */
 export function sortValue(row: BookRow, column: string): string | number | undefined {
   const first = (list: Money[] | null) => list?.[0]?.amount
@@ -486,6 +505,8 @@ export function sortValue(row: BookRow, column: string): string | number | undef
       return row.last ?? undefined
     case 'liquidation':
       return row.holdings === 1 ? (row.risk?.liquidationPrice ?? undefined) : undefined
+    case 'stopDistance':
+      return row.stopDistance
     case 'liqDistance':
       return row.risk?.percent ?? undefined
     case 'margin':

@@ -531,6 +531,10 @@ msgstr "Trade date"
 msgid "仅一次"
 msgstr "Only once"
 
+#: src/panels/kit/today-view.ts
+msgid "今天的只读视图"
+msgstr ""
+
 #: src/panels/kit/alerts/alerts.ts
 msgid "今天除权除息没查成"
 msgstr "Couldn't check for ex-rights today"

@@ -9,6 +9,7 @@ import { positionsSpec } from '../positions/spec'
 import { rebalanceSpec } from '../rebalance/spec'
 import { replayTradingSpec } from '../replay-trading/spec'
 import { riskBoardSpec } from '../risk-board/spec'
+import { todaySpec } from '../today/spec'
 import { tradesSpec } from '../trades/spec'
 import { lazyBody } from '../kit/lazy-body'
 import type { PanelSpec } from '../kit/types'
@@ -43,6 +44,7 @@ export const coreTrading = panelPack('core-trading', [
   journalSpec,
   lossLimitsSpec,
   riskBoardSpec,
+  todaySpec,
   rebalanceSpec,
   replayTradingSpec,
 ])

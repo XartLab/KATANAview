@@ -275,6 +275,10 @@ msgstr "在途"
 msgid "均价"
 msgstr "均价"
 
+#: src/panels/positions/PositionsBody.tsx
+msgid "均价仓或混合仓无法按策略拆分，已排除"
+msgstr "均价仓或混合仓无法按策略拆分，已排除"
+
 #: src/panels/positions/positions-columns.tsx
 msgid "多"
 msgstr "多"
@@ -337,6 +341,10 @@ msgstr "强平价"
 #: src/panels/positions/positions-columns.tsx
 msgid "强平距离"
 msgstr "强平距离"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "当前范围没有持仓"
+msgstr "当前范围没有持仓"
 
 #: src/panels/positions/PnlFillsDialog.tsx
 #: src/panels/positions/positions-columns.tsx
@@ -493,6 +501,14 @@ msgstr "视角"
 #: src/panels/positions/PositionsBody.tsx
 msgid "视角 {view}"
 msgstr "视角 {view}"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "离强平"
+msgstr "离强平"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "离止损"
+msgstr "离止损"
 
 #: src/panels/positions/positions-columns.tsx
 msgid "空"

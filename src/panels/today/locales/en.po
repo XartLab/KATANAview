@@ -1,0 +1,167 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-12-29 18:32+0800\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: en\n"
+
+#. placeholder {0}: pending.length
+#. placeholder {1}: pending[0].text
+#: src/panels/today/TodayBody.tsx
+msgid "{0} 项待处理 · {1}"
+msgstr ""
+
+#: src/panels/today/spec.tsx
+msgid "今天怎么样"
+msgstr ""
+
+#: src/panels/today/TodayBody.tsx
+msgid "今天还没有成交"
+msgstr ""
+
+#: src/panels/today/TodayBody.tsx
+msgid "今日已平净盈亏、成交和消息"
+msgstr ""
+
+#: src/panels/today/TodayBody.tsx
+msgid "估算已平净盈亏"
+msgstr ""
+
+#: src/panels/today/TodayBody.tsx
+msgid "全部策略"
+msgstr ""
+
+#: src/panels/today/TodayBody.tsx
+msgid "最大回撤"
+msgstr ""
+
+#: src/panels/today/TodayBody.tsx
+msgid "圆点为平仓，短刻度为开仓，橙色为消息"
+msgstr ""
+
+#: src/panels/today/TodayBody.tsx
+msgid "尚无平仓，净盈亏待结算"
+msgstr ""
+
+#: src/panels/today/TodayBody.tsx
+msgid "已平净盈亏"
+msgstr "Net closed PnL"
+
+#: src/panels/today/TodayBody.tsx
+msgid "平仓"
+msgstr ""
+
+#. placeholder {0}: amount(close.change)
+#: src/panels/today/TodayBody.tsx
+msgid "平仓 {0}"
+msgstr ""
+
+#: src/panels/today/TodayBody.tsx
+msgid "开仓"
+msgstr ""
+
+#: src/panels/today/TodayBody.tsx
+msgid "引擎未接，策略状态未知"
+msgstr ""
+
+#: src/panels/today/TodayBody.tsx
+msgid "待办尚未核实"
+msgstr ""
+
+#: src/panels/today/TodayBody.tsx
+msgid "成交"
+msgstr ""
+
+#: src/panels/today/TodayBody.tsx
+msgid "手续费"
+msgstr ""
+
+#: src/panels/today/TodayBody.tsx
+msgid "无法拆仓"
+msgstr ""
+
+#: src/panels/today/TodayBody.tsx
+msgid "无记录"
+msgstr ""
+
+#: src/panels/today/TodayBody.tsx
+msgid "昨日无同类平仓"
+msgstr ""
+
+#: src/panels/today/TodayBody.tsx
+msgid "服务断线，策略状态未知"
+msgstr ""
+
+#: src/panels/today/TodayBody.tsx
+msgid "未平"
+msgstr ""
+
+#: src/panels/today/TodayBody.tsx
+msgid "未平仓"
+msgstr ""
+
+#: src/panels/today/TodayBody.tsx
+msgid "未按策略记账"
+msgstr ""
+
+#: src/panels/today/TodayBody.tsx
+msgid "查看成交"
+msgstr "View fills"
+
+#: src/panels/today/TodayBody.tsx
+msgid "查看日志"
+msgstr ""
+
+#: src/panels/today/TodayBody.tsx
+msgid "检查连接"
+msgstr ""
+
+#: src/panels/today/TodayBody.tsx
+msgid "正在读取策略状态"
+msgstr ""
+
+#: src/panels/today/TodayBody.tsx
+msgid "没有待办"
+msgstr ""
+
+#: src/panels/today/TodayBody.tsx
+msgid "没有运行中的策略"
+msgstr ""
+
+#: src/panels/today/TodayBody.tsx
+msgid "空仓"
+msgstr ""
+
+#: src/panels/today/TodayBody.tsx
+msgid "笔"
+msgstr ""
+
+#: src/panels/today/TodayBody.tsx
+msgid "缺净额"
+msgstr ""
+
+#: src/panels/today/TodayBody.tsx
+msgid "缺可比净额"
+msgstr ""
+
+#: src/panels/today/TodayBody.tsx
+msgid "缺开仓成本或费用币种不一致"
+msgstr ""
+
+#: src/panels/today/TodayBody.tsx
+msgid "缺现价或成本"
+msgstr ""
+
+#: src/panels/today/TodayBody.tsx
+msgid "胜率"
+msgstr ""
+
+#: src/panels/today/TodayBody.tsx
+msgid "资金费"
+msgstr ""
+
+#: src/panels/today/TodayBody.tsx
+msgid "较昨日"
+msgstr ""

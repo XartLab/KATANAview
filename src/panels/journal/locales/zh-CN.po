@@ -7,6 +7,10 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
 
+#: src/panels/journal/TodayAttribution.tsx
+msgid " · 估算"
+msgstr " · 估算"
+
 #: src/panels/journal/ExecutionsPage.tsx
 msgid "、"
 msgstr "、"
@@ -99,6 +103,10 @@ msgstr "{name}：正在取行情…"
 msgid "{percent} 偏宽"
 msgstr "{percent} 偏宽"
 
+#: src/panels/journal/TodayAttribution.tsx
+msgid "{title} 缺开仓成本或费用币种不一致，无法算净额"
+msgstr "{title} 缺开仓成本或费用币种不一致，无法算净额"
+
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "{used} 笔复盘在用"
 msgstr "{used} 笔复盘在用"
@@ -156,6 +164,10 @@ msgstr "五"
 msgid "交易剧本"
 msgstr "交易剧本"
 
+#: src/panels/journal/TodayAttribution.tsx
+msgid "交易所"
+msgstr "交易所"
+
 #: src/panels/journal/TradingCalendar.tsx
 msgid "交易日历"
 msgstr "交易日历"
@@ -179,6 +191,14 @@ msgstr "交易表"
 #: src/panels/journal/spec.tsx
 msgid "交易表排序"
 msgstr "交易表排序"
+
+#: src/panels/journal/spec.tsx
+msgid "今天的筛选"
+msgstr "今天的筛选"
+
+#: src/panels/journal/TodayAttribution.tsx
+msgid "今天还没有平仓记录，无法按平仓单归因"
+msgstr "今天还没有平仓记录，无法按平仓单归因"
 
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/journal/trips-columns.tsx
@@ -431,6 +451,10 @@ msgstr "卖完还剩零头 {0} {1}：不足一个数量步长，交易所卖不�
 msgid "取消"
 msgstr "取消"
 
+#: src/panels/journal/TodayAttribution.tsx
+msgid "取消筛选"
+msgstr "取消筛选"
+
 #: src/panels/journal/TripReviewPage.tsx
 msgid "只含已平部分，扣了它分摊的手续费"
 msgstr "只含已平部分，扣了它分摊的手续费"
@@ -489,6 +513,7 @@ msgstr "周汇总"
 
 #: src/panels/journal/JournalFilterBar.tsx
 #: src/panels/journal/spec.tsx
+#: src/panels/journal/TodayAttribution.tsx
 #: src/panels/journal/TripReviewPage.tsx
 msgid "品种"
 msgstr "品种"
@@ -820,6 +845,10 @@ msgstr "按小时"
 msgid "按小时的净盈亏"
 msgstr "按小时的净盈亏"
 
+#: src/panels/journal/TodayAttribution.tsx
+msgid "按平仓单归属"
+msgstr "按平仓单归属"
+
 #: src/panels/journal/AdvancedStats.tsx
 msgctxt "tooltip"
 msgid "按平仓时间，连续亏损的笔数最大值"
@@ -962,6 +991,18 @@ msgstr "来源"
 #: src/panels/journal/TripReviewPage.tsx
 msgid "来自 {orderCount} 张委托，每次成交的手续费在表里"
 msgstr "来自 {orderCount} 张委托，每次成交的手续费在表里"
+
+#: src/panels/journal/TodayAttribution.tsx
+msgid "查看平仓单"
+msgstr "查看平仓单"
+
+#: src/panels/journal/TodayAttribution.tsx
+msgid "查看成交"
+msgstr "查看成交"
+
+#: src/panels/journal/TodayAttribution.tsx
+msgid "核对日志"
+msgstr "核对日志"
 
 #. placeholder {0}: meta.cash
 #. placeholder {1}: account.currency
@@ -1145,6 +1186,10 @@ msgstr "第 {0} 周"
 msgctxt "tooltip"
 msgid "第一个到最后一个交易日之间的日历天数，含两头"
 msgstr "第一个到最后一个交易日之间的日历天数，含两头"
+
+#: src/panels/journal/TodayAttribution.tsx
+msgid "策略"
+msgstr "策略"
 
 #: src/panels/journal/JournalFilterBar.tsx
 msgid "筛选"

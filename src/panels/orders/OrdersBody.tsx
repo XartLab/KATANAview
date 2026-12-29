@@ -9,7 +9,11 @@ import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { LedgerFrame, NoAccountsHint } from '../ledger-tables/LedgerFrame'
 import { blankEntries } from '../ledger-tables/ledger-tools'
+import { useToday } from '../ledger-tables/TodayContext'
+import { scopeKey } from '../ledger-tables/today-model'
+import type { Account, Intent, Order } from '@katanaview/ledger'
 import {
+  allRejectedIntents,
   markOrderRows,
   orderRows,
   readAccounts,
@@ -21,7 +25,7 @@ import {
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import { orderColumns } from '../ledger-tables/orders-columns'
 import { OrderControlsContext, type OrderControls } from '../ledger-tables/order-controls'
-import { filterByOwner, readIntentStrategies } from '../ledger-tables/attribution'
+import { filterByOwner, ownerKey, readIntentStrategies, orderOwner, intentOwner } from '../ledger-tables/attribution'
 import { StrategyBar } from '../ledger-tables/StrategyBar'
 
 // 订单表（目录「表格」组的「订单」，#237）：台账里的委托。已结束的（已成交、已撤、已拒绝、已过期）整行变灰，挂单照常亮着。
@@ -35,8 +39,55 @@ const readBundle = (ledger: Parameters<typeof readAccounts>[0]) => ({
 })
 
 export function OrdersBody({ ctx }: { ctx: PanelContext }) {
+  return ctx.settings.todayView ? <TodayOrders ctx={ctx} /> : <AllOrders ctx={ctx} />
+}
+
+function AllOrders({ ctx }: { ctx: PanelContext }) {
+  const bundle = useLedgerRead(readBundle)
+  return <OrderTable ctx={ctx} {...bundle} />
+}
+
+function TodayOrders({ ctx }: { ctx: PanelContext }) {
+  const { data, window, selected, dim } = useToday(ctx)
+  const rejected = useLedgerRead(allRejectedIntents)
+  const ids = new Set(data.accounts.map((a) => a.id))
+  const orders = data.orders.filter(
+    (o) =>
+      window.includes(o.createdAt) &&
+      (!selected || scopeKey(dim, o.instrument, ownerKey(orderOwner(o, data.intentStrategy))) === selected),
+  )
+  const refusals = rejected.filter(
+    (r) =>
+      ids.has(r.accountId) &&
+      window.includes(r.time) &&
+      (!selected || scopeKey(dim, r.instrument, ownerKey(intentOwner(r))) === selected),
+  )
+  return (
+    <OrderTable
+      ctx={ctx}
+      accounts={data.accounts}
+      orders={orders}
+      rejected={refusals}
+      intentStrategy={data.intentStrategy}
+    />
+  )
+}
+
+function OrderTable({
+  ctx,
+  accounts,
+  orders,
+  rejected,
+  intentStrategy,
+}: {
+  ctx: PanelContext
+  accounts: readonly Account[]
+  orders: readonly Order[]
+  rejected: readonly Intent[]
+  intentStrategy: ReadonlyMap<string, string | null>
+}) {
   const { t } = useLingui()
-  const { accounts, orders, rejected, intentStrategy } = useLedgerRead(readBundle)
+  const today = !!ctx.settings.todayView
   const places = useInstrumentPlaces()
   const host = usePanelHost()
   const unverified = useSelector(host.execution.store, (state) => state.unverified)
@@ -47,7 +98,7 @@ export function OrdersBody({ ctx }: { ctx: PanelContext }) {
       ...rejectedIntentRows(rejected, accounts, places),
     ]
   }, [orders, rejected, accounts, places, unverified, stalled, intentStrategy])
-  const owner = typeof ctx.settings.strategy === 'string' ? ctx.settings.strategy : ''
+  const owner = !today && typeof ctx.settings.strategy === 'string' ? ctx.settings.strategy : ''
   const shown = useMemo(() => filterByOwner(rows, owner), [rows, owner])
   useSelector(host.execution.store, (state) => state.version)
   const [failure, setFailure] = useState<string | null>(null)
@@ -55,7 +106,7 @@ export function OrdersBody({ ctx }: { ctx: PanelContext }) {
     trace: (row) => ctx.openPanelDialog('trace', row.intentId ? { intentId: row.intentId } : { orderId: row.id }),
     canCancel: (row) => {
       const account = accounts.find((item) => item.id === row.accountId)
-      return account !== undefined && host.execution.tradable(account)
+      return !today && account !== undefined && host.execution.tradable(account)
     },
     cancel: (row) => {
       void host.execution.cancel(row.id).then((result) => {
@@ -64,14 +115,14 @@ export function OrdersBody({ ctx }: { ctx: PanelContext }) {
     },
   }
   return (
-    <LedgerFrame ctx={ctx} strip>
+    <LedgerFrame ctx={ctx} strip={!today}>
       {accounts.length === 0 ? (
         <NoAccountsHint ctx={ctx} />
       ) : rows.length === 0 ? (
         <PanelState title={t`还没有订单`} />
       ) : (
         <OrderControlsContext.Provider value={controls}>
-          <StrategyBar ctx={ctx} rows={rows} value={owner} />
+          {!today && <StrategyBar ctx={ctx} rows={rows} value={owner} />}
           <DataTable
             // 换筛选时整张表重挂：live 只把真新来的行当新行，切回「全部」时别的策略的行不该一起亮
             key={owner}
@@ -94,7 +145,7 @@ export function OrdersBody({ ctx }: { ctx: PanelContext }) {
             ]}
             panelMenu={() => blankEntries(ctx)}
             foot={
-              failure || rows.length >= TABLE_LIMIT ? (
+              failure || (!today && rows.length >= TABLE_LIMIT) ? (
                 <>
                   {failure && <span role="alert">{failure} </span>}
                   {rows.length >= TABLE_LIMIT && t`${plural(TABLE_LIMIT, { other: '只显示最新的 # 个订单。' })}`}

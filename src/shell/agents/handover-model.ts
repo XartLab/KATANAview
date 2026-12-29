@@ -34,33 +34,8 @@ export function toReading<T>(slot: Slot<T>, budgetUp: boolean): Reading<T> | nul
   return budgetUp ? { state: 'late' } : null
 }
 
-/** 点一条跳到哪：待确认没有面板（是顶栏的入口），打开它的对话框；其余是面板的种类（当前工作区里有就切过去，没有就加）。 */
-export type HandoverTarget = { kind: 'pending' } | { kind: 'panel'; panel: 'inbox' | 'runCenter' | 'accounts' }
-
-export type HandoverRow = { id: string; text: string; detail: string | null }
-
-export type HandoverGroup = {
-  id: 'pending' | 'inbox' | 'runs' | 'account'
-  title: string
-  /** 标题右边的读数，如「2 条」「5 条未读」。 */
-  count: string | null
-  /** 这一类没读到时写的原因（「读不到（……）」）；读到了是 null，rows 里才是内容。 */
-  unknown: string | null
-  /** 这一类有要人处理的事。只有它算「有事」；运行中的个数、账户的盈亏只是陪衬，不单独把人拦在开屏页上。 */
-  needsYou: boolean
-  rows: HandoverRow[]
-  /** 列不下、没写出来的有几条。 */
-  more: number
-  target: HandoverTarget
-}
-
-export type Handover = {
-  groups: HandoverGroup[]
-  /** 有要人处理的事（只数读到了的）。 */
-  hasNews: boolean
-  /** 待确认、收件箱、策略运行三类都读到了；有一类没读到就不能当成「没事」。账户只是陪衬，读不到不影响。 */
-  allKnown: boolean
-}
+import type { Handover, HandoverGroup, HandoverTarget } from '../../panels/kit/today-view'
+export type { Handover, HandoverGroup, HandoverRow, HandoverTarget } from '../../panels/kit/today-view'
 
 /** 一个账户在台账里最新的一个数；dayStart 是当日的起点净值（最近一条日切快照），没有就不给当日盈亏。 */
 export type HandoverAccount = {
@@ -79,6 +54,8 @@ export type HandoverInput = {
   /** 监控读到的策略实例（引擎没接就是空数组，那是读到了）。 */
   instances: Reading<readonly { id: string; state: string; unclaimed?: number }[]>
   accounts: readonly HandoverAccount[]
+  checks?: HandoverGroup['rows']
+  today?: boolean
 }
 
 /** 引擎实例的状态里算「异常停止」的：报错、回撤到线被风控暂停（packages/market 的 ENGINE_INSTANCE_STATES）。 */
@@ -111,8 +88,10 @@ export function buildHandover(input: HandoverInput): Handover {
       count: t`${plural(count, { other: '# 条' })}`,
       unknown: null,
       needsYou: true,
-      rows: list.slice(0, HANDOVER_ROWS).map((item) => ({ id: item.id, text: item.summary, detail: null })),
-      more: Math.max(0, count - HANDOVER_ROWS),
+      rows: list
+        .slice(0, input.today ? undefined : HANDOVER_ROWS)
+        .map((item) => ({ id: item.id, text: item.summary, detail: null })),
+      more: input.today ? 0 : Math.max(0, count - HANDOVER_ROWS),
       target: { kind: 'pending' },
     })
   }
@@ -122,7 +101,7 @@ export function buildHandover(input: HandoverInput): Handover {
     unknownGroup('inbox', t`收件箱`, inboxTarget, unknownText(input.inbox, t`本机服务没有答回来`) ?? '')
   } else if (input.inbox.value.unreadCount > 0) {
     const { unreadCount: unread, entries: all } = input.inbox.value
-    const entries = all.filter((entry) => entry.readAt === null).slice(0, HANDOVER_ROWS)
+    const entries = all.filter((entry) => entry.readAt === null).slice(0, input.today ? undefined : HANDOVER_ROWS)
     groups.push({
       id: 'inbox',
       title: t`收件箱`,
@@ -153,7 +132,7 @@ export function buildHandover(input: HandoverInput): Handover {
     const parts = [t`${plural(running, { other: '# 个在运行' })}`]
     if (abnormal.length > 0) parts.push(t`${plural(abnormal.length, { other: '# 个异常停止' })}`)
     if (waiting.length > 0) parts.push(t`${plural(waiting.length, { other: '# 个有仓位等你认领' })}`)
-    if (flagged.length === 0) parts.push(t`没有异常`)
+    if (flagged.length === 0 && !input.today) parts.push(t`没有异常`)
     const summary = parts.join(t`，`)
     const reason = (item: { state: string; unclaimed?: number }) =>
       [ABNORMAL_STATES.has(item.state) ? abnormalReason(item.state) : '', item.unclaimed ? t`有仓位等你认领` : '']
@@ -167,13 +146,27 @@ export function buildHandover(input: HandoverInput): Handover {
       needsYou: flagged.length > 0,
       rows: [
         { id: 'summary', text: summary, detail: null },
-        ...flagged.slice(0, HANDOVER_ROWS).map((item) => ({ id: item.id, text: item.id, detail: reason(item) })),
+        ...flagged
+          .slice(0, input.today ? undefined : HANDOVER_ROWS)
+          .map((item) => ({ id: item.id, text: item.id, detail: reason(item) })),
       ],
-      more: Math.max(0, flagged.length - HANDOVER_ROWS),
+      more: input.today ? 0 : Math.max(0, flagged.length - HANDOVER_ROWS),
       target: runsTarget,
     })
   }
 
+  if (input.checks?.length) {
+    groups.push({
+      id: 'checks',
+      title: t`成交对账`,
+      count: null,
+      unknown: null,
+      needsYou: true,
+      rows: input.checks,
+      more: 0,
+      target: { kind: 'panel', panel: 'accounts' },
+    })
+  }
   if (input.accounts.length > 0) {
     const shown = input.accounts.slice(0, HANDOVER_ROWS)
     groups.push({

@@ -1,0 +1,219 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import {
+  periodRange,
+  resultOf,
+  ZERO,
+  dec,
+  type Clock,
+  type JournalRow,
+  type Dec,
+  type Trade,
+  type Ledger,
+  type Order,
+  type BookLeaf,
+  type PositionRow,
+} from '@katanaview/ledger'
+import { parseSymbolRef } from '@katanaview/market/catalog'
+import { ownerKey, ownerText, ownersByOrder, readIntentStrategies, UNKNOWN_OWNER } from './attribution'
+import type { Owner } from './attribution'
+import type { Account, Cashflow } from '@katanaview/ledger'
+import { readAccounts } from './ledger-view'
+import { t } from '@lingui/core/macro'
+import type { NewsRow } from '../kit/news/news-data'
+
+const money = new Intl.NumberFormat(undefined, {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+  signDisplay: 'exceptZero',
+})
+const unsigned = new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+export const todayAmount = (value: number, signed = true) => (signed ? money : unsigned).format(value)
+
+export function todayWindow(now: number, clock: Clock) {
+  const { from, to } = periodRange({ period: 'today', from: '', to: '' }, now, clock)
+  const { year, month, day } = clock.parts(now)
+  return {
+    start: from!,
+    yesterday: clock.midnight(year, month, day - 1),
+    includes: (time: number) => time >= from! && time < to! && time <= now,
+  }
+}
+export type Dimension = 'strategy' | 'instrument' | 'venue'
+export function readToday(ledger: Ledger) {
+  const accounts = readAccounts(ledger).filter((a) => a.archivedAt === null)
+  const ids = new Set(accounts.map((a) => a.id))
+  const orders = ledger.queryAll({ kind: 'orders' }) as Order[]
+  const intentStrategy = readIntentStrategies(ledger)
+  const owners = ownersByOrder(orders, intentStrategy)
+  const trades = (ledger.queryAll({ kind: 'trades' }) as Trade[])
+    .filter((r) => ids.has(r.accountId) && r.kind === 'fill')
+    .sort((a, b) => a.time - b.time || a.seq - b.seq)
+  const byId = new Map(trades.map((r) => [r.id, r]))
+  const owner = (id: string) => owners.get(byId.get(id)?.orderId ?? '') ?? UNKNOWN_OWNER
+  const funding = (ledger.queryAll({ kind: 'cashflows' }) as Cashflow[]).filter(
+    (f) => ids.has(f.accountId) && f.kind === 'funding',
+  )
+  return {
+    accounts,
+    trades,
+    owner,
+    owners,
+    orders: orders.filter((r) => ids.has(r.accountId)),
+    intentStrategy,
+    rows: ledger.journalRows(),
+    funding,
+  }
+}
+export type TodayData = {
+  accounts: Account[]
+  owners: ReadonlyMap<string, Owner>
+  orders: readonly Order[]
+  intentStrategy: ReadonlyMap<string, string | null>
+  funding: Cashflow[]
+  trades: Trade[]
+  owner: (id: string) => Owner
+  rows: readonly JournalRow[]
+}
+export type TodayWindow = { start: number; yesterday: number; includes: (time: number) => boolean }
+export function atTime<T extends { time: number }>(items: readonly T[], time: number) {
+  let lo = 0,
+    hi = items.length
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1
+    if (items[mid].time <= time) lo = mid + 1
+    else hi = mid
+  }
+  return items[lo - 1] as T | undefined
+}
+export function scopeKey(dim: Dimension, instrument: string, strategy: string) {
+  if (dim === 'strategy') return strategy
+  return dim === 'instrument' ? instrument : (parseSymbolRef(instrument).venue?.id ?? t`未知交易所`)
+}
+export function todaySeries(rows: readonly JournalRow[], keyOf: (row: JournalRow) => string) {
+  const groups = new Map<
+    string,
+    {
+      id: string
+      source: JournalRow['accountSource']
+      estimated: boolean
+      currency: string
+      net: Dec | null
+      points: { time: number; value: number; id: string; change: number }[]
+      closes: Set<string>
+      totals: Map<string, Dec | null>
+    }
+  >()
+  for (const row of [...rows].sort((a, b) => a.closeTime - b.closeTime)) {
+    const id = JSON.stringify([row.accountSource, row.estimated, row.pnlCurrency])
+    let group = groups.get(id)
+    if (!group) {
+      group = {
+        id,
+        source: row.accountSource,
+        estimated: row.estimated,
+        currency: row.pnlCurrency,
+        net: ZERO,
+        points: [],
+        closes: new Set(),
+        totals: new Map(),
+      }
+      groups.set(id, group)
+    }
+    const net = row.fees.some((f) => f.currency !== row.pnlCurrency && !dec(f.amount).isZero())
+      ? null
+      : (resultOf(row)?.net ?? null)
+    const key = keyOf(row)
+    const prev = group.totals.has(key) ? group.totals.get(key) : ZERO
+    group.totals.set(key, prev && net ? prev.plus(net) : null)
+    group.net = group.net && net ? group.net.plus(net) : null
+    group.closes.add(row.closeId)
+    if (group.net && net) {
+      const last = group.points.at(-1)
+      if (last?.id === row.closeId) {
+        last.value = group.net.toNumber()
+        last.change += net.toNumber()
+      } else
+        group.points.push({ time: row.closeTime, value: group.net.toNumber(), id: row.closeId, change: net.toNumber() })
+    }
+  }
+  return [...groups.values()].map(({ totals, ...group }) => ({
+    ...group,
+    bars: [...totals]
+      .flatMap(([key, v]) => (v === null ? [] : [{ key, value: v.toNumber() }]))
+      .sort((a, b) => b.value - a.value),
+  }))
+}
+export function priceReaction(ticks: readonly Pick<Trade, 'time' | 'price'>[], time: number) {
+  const before = atTime(ticks, time),
+    after = ticks.find((r) => r.time > time)
+  return before && after && Number(before.price) > 0 ? (Number(after.price) / Number(before.price) - 1) * 100 : null
+}
+export function todayView(
+  data: TodayData,
+  window: TodayWindow,
+  positions: readonly PositionRow[],
+  leaves: readonly BookLeaf[],
+  news: readonly NewsRow[],
+  dim: Dimension,
+  selected: string,
+) {
+  const labels = new Map<string, string>()
+  const key = (instrument: string, id: string) => {
+    const owner = data.owner(id),
+      k = scopeKey(dim, instrument, ownerKey(owner))
+    labels.set(k, dim === 'strategy' ? (owner.kind === 'unknown' ? t`未归属` : ownerText(owner)) : k || t`未知交易所`)
+    return k
+  }
+  const rowKey = (r: JournalRow) => key(r.instrument, r.closeId)
+  const rows = data.rows.filter((r) => window.includes(r.closeTime))
+  const groups = todaySeries(rows, rowKey)
+  const series = selected
+    ? todaySeries(
+        rows.filter((r) => rowKey(r) === selected),
+        rowKey,
+      )
+    : groups
+  const fills = data.trades.filter(
+    (r) => window.includes(r.time) && (!selected || key(r.instrument, r.id) === selected),
+  )
+  let ambiguous = false
+  const held = leaves.filter((l) => {
+    if (!l.held) return false
+    if (!selected) return true
+    if (dim !== 'strategy') return scopeKey(dim, l.instrument, '') === selected
+    const lots = positions.find(
+      (p) => p.accountId === l.account.id && p.instrument === l.instrument && p.leg === l.leg && p.mode === l.mode,
+    )?.lots
+    const keys = new Set(lots?.map((lot) => key(l.instrument, lot.id)))
+    if (keys.size !== 1 || keys.has('unknown')) {
+      ambiguous = true
+      return false
+    }
+    return keys.has(selected)
+  })
+  const symbols = new Set([...held, ...fills].map((r) => r.instrument))
+  const relevant = (r: NewsRow) => r.symbols.some((s) => symbols.has(s))
+  const yesterday = todaySeries(
+    data.rows.filter(
+      (r) => r.closeTime >= window.yesterday && r.closeTime < window.start && (!selected || rowKey(r) === selected),
+    ),
+    rowKey,
+  )
+  const stories = news
+    .filter((r) => window.includes(r.time) && (!selected || relevant(r)))
+    .sort((a, b) => b.time - a.time)
+  return {
+    groups,
+    series,
+    yesterday,
+    labels,
+    held,
+    ambiguous,
+    fills,
+    stories,
+    symbols,
+    start: window.start,
+    dim,
+    selected,
+  }
+}

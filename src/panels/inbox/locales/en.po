@@ -67,7 +67,7 @@ msgstr "Copy brief Markdown"
 
 #: src/panels/inbox/InboxBody.tsx
 msgid "导出"
-msgstr ""
+msgstr "Export"
 
 #: src/panels/inbox/BriefBlock.tsx
 msgid "已接受"
@@ -89,6 +89,10 @@ msgstr "Returned"
 #: src/panels/inbox/InboxBody.tsx
 msgid "引用的文件"
 msgstr "Referenced files"
+
+#: src/panels/inbox/TodayTasks.tsx
+msgid "待办没有读全，请检查连接"
+msgstr ""
 
 #: src/panels/inbox/InboxBody.tsx
 msgid "按来源筛选"
@@ -132,6 +136,10 @@ msgstr "Local service"
 msgid "正在按引用取数…"
 msgstr "Fetching the cited data…"
 
+#: src/panels/inbox/TodayTasks.tsx
+msgid "正在核对待办"
+msgstr ""
+
 #: src/panels/inbox/InboxBody.tsx
 msgid "正在读收件箱"
 msgstr "Reading the inbox"
@@ -139,6 +147,10 @@ msgstr "Reading the inbox"
 #: src/panels/inbox/InboxBody.tsx
 msgid "没有连上本机服务"
 msgstr "Not connected to the local service"
+
+#: src/panels/inbox/TodayTasks.tsx
+msgid "目前没有要处理的事"
+msgstr ""
 
 #. placeholder {0}: doc.tradeDate
 #: src/panels/inbox/BriefBlock.tsx
@@ -160,7 +172,7 @@ msgstr "Cannot reach local service. List paused at {0}"
 
 #: src/panels/inbox/InboxBody.tsx
 msgid "返回列表"
-msgstr ""
+msgstr "Back to list"
 
 #: src/panels/inbox/InboxBody.tsx
 msgid "还没有新消息"

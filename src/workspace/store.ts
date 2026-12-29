@@ -1414,7 +1414,7 @@ export function createConsoleController(
   const focusOrAddWidget = (kind: PanelKind): string | null => {
     const workspace = activeWorkspace(store.state.workspace)
     for (const pane of workspace.layout.panes) {
-      const index = pane.widgets.findIndex((widget) => widget.kind === kind)
+      const index = pane.widgets.findIndex((widget) => widget.kind === kind && !widget.config.settings.todayView)
       if (index < 0) continue
       // 别的窗格被最大化着：先还原，不然切过去了也看不见。
       const maximized = workspace.layout.maximizedPaneId

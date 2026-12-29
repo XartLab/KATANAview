@@ -27,6 +27,14 @@ msgstr "中间有一段没取全"
 msgid "举报"
 msgstr "举报"
 
+#: src/panels/news/TodayNews.tsx
+msgid "今天没有与所选范围相关的消息"
+msgstr "今天没有与所选范围相关的消息"
+
+#: src/panels/news/TodayNews.tsx
+msgid "今天还没有收到消息"
+msgstr "今天还没有收到消息"
+
 #: src/panels/news/NewsBody.tsx
 msgid "全部"
 msgstr "全部"
@@ -71,6 +79,10 @@ msgstr "到底了"
 #: src/panels/news/NewsBody.tsx
 msgid "卡片"
 msgstr "卡片"
+
+#: src/panels/news/TodayNews.tsx
+msgid "原文"
+msgstr "原文"
 
 #: src/panels/news/use-news-feed.ts
 msgid "取数失败，服务没有说原因"
@@ -185,6 +197,10 @@ msgstr "未标"
 msgid "来源"
 msgstr "来源"
 
+#: src/panels/news/TodayNews.tsx
+msgid "查看新闻源"
+msgstr "查看新闻源"
+
 #: src/panels/news/NewsBody.tsx
 #: src/panels/news/spec.tsx
 msgid "标的"
@@ -193,6 +209,10 @@ msgstr "标的"
 #: src/panels/news/NewsBody.tsx
 msgid "正在取更早的新闻…"
 msgstr "正在取更早的新闻…"
+
+#: src/panels/news/TodayNews.tsx
+msgid "正在读取消息"
+msgstr "正在读取消息"
 
 #: src/panels/news/NewsBody.tsx
 msgid "没有新闻数据源：装新闻包并起新闻服务"
@@ -239,6 +259,10 @@ msgstr "跟随品种：只看联动组当前品种的新闻"
 #: src/panels/news/NewsBody.tsx
 msgid "过滤"
 msgstr "过滤"
+
+#: src/panels/news/TodayNews.tsx
+msgid "还没有连接消息源"
+msgstr "还没有连接消息源"
 
 #: src/panels/news/NewsBody.tsx
 msgid "重新载入"

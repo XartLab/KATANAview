@@ -113,7 +113,9 @@ const openWindow = (id?: string) =>
 
 // 顶栏照 ATAS X：菜单 · 工作区标签（右键：重命名标签 / 关闭 / 克隆，另加我们的「市场」）· + · 固定的面板。
 // 申请窗口锁时顶栏和路由先后更新，工作区与回调没变时不重画旧画布。
+import { peekOpenPending } from './connections/entry-request'
 const WorkspaceCanvas = memo(Canvas)
+const TodayProvider = lazy(() => import('./agents/TodayProvider'))
 
 export function App({ controller, workspaceId }: { controller: ConsoleController; workspaceId: string }) {
   const { t } = useLingui()
@@ -123,6 +125,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   const layoutHistory = useSelector(controller.store, (current) => current.layoutHistory)
   // 「恢复默认布局」要确认的那个工作区（#2278）；null 是没在问。
   const [resetId, setResetId] = useState<string | null>(null)
+  const [pendingOpen, setPendingOpen] = useState(peekOpenPending)
   useDerivativesWatch(controller)
   usePendingExpiry(controller)
   const replay = useReplay()
@@ -421,18 +424,37 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   }
   const panelCount = workspace.layout.panes.reduce((sum, pane) => sum + pane.widgets.length, 0)
   const tradingDesk = isTradingDesk(workspace)
-  const canvas = (hiddenPanes: readonly string[] = []) => (
-    <WorkspaceCanvas
-      workspace={workspace}
-      controller={controller}
-      openDialog={showDialog}
-      onOpenWorkspace={openWorkspace}
-      catalogHost={catalogHost}
-      hiddenPanes={hiddenPanes}
-      rememberScene={rememberScene}
-      tradingDesk={tradingDesk}
-    />
+  const hasToday = workspace.layout.panes.some((p) =>
+    p.widgets.some((w) => w.kind === 'today' || w.config.settings.todayView),
   )
+  const canvas = (hiddenPanes: readonly string[] = []) => {
+    const content = (
+      <WorkspaceCanvas
+        workspace={workspace}
+        controller={controller}
+        openDialog={showDialog}
+        onOpenWorkspace={openWorkspace}
+        catalogHost={catalogHost}
+        hiddenPanes={hiddenPanes}
+        rememberScene={rememberScene}
+        tradingDesk={tradingDesk}
+      />
+    )
+    return hasToday ? (
+      <Suspense fallback={null}>
+        <TodayProvider
+          key={workspace.id}
+          connections={connectionSummary.rows}
+          controller={controller}
+          openPending={() => setPendingOpen(true)}
+        >
+          {content}
+        </TodayProvider>
+      </Suspense>
+    ) : (
+      content
+    )
+  }
 
   const view = (
     <div className="console-mode kc-app kc-dock-board">
@@ -628,7 +650,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           onOpen={(connection) => showDialog({ type: 'connections', connection })}
         />
         <SoundToggle controller={controller} onSettings={() => showDialog({ type: 'settings', page: 'sound' })} />
-        <PendingQueue controller={controller} />
+        <PendingQueue controller={controller} open={pendingOpen} setOpen={setPendingOpen} />
         <TradeLockToggle controller={controller} />
         <GlobalEstop
           controller={controller}

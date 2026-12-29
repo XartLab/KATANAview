@@ -73,6 +73,7 @@ import { isSimCnMarketStats, querySimCnMarketStats, simCnMarketStatsSpecs } from
 import { isSimCnCycle, querySimCnCycle, simCnCycleSpecs } from './sim-ashare-cycle.ts'
 import { isSimCnDigest, querySimCnDigest, simCnDigestSpecs } from './sim-ashare-digest.ts'
 import { isSimCnKeyNews, querySimCnKeyNews, simCnKeyNewsSpecs } from './sim-ashare-key-news.ts'
+import { querySimNews, simNewsSpec } from './sim-news.ts'
 import { isSimCnEmotion, querySimCnEmotion, simCnEmotionSpecs, withSimEmotion } from './sim-ashare-emotion.ts'
 import { createSimBull, simBullSpecs } from './sim-ashare-bull.ts'
 import { isBullDataset } from '../exchanges/ashare/bull-history.ts'
@@ -150,6 +151,7 @@ export function simSourceInfo({ barsOnly = false }: { barsOnly?: boolean } = {})
     capabilities,
     datasets: [
       ...simDatasetSpecs(),
+      simNewsSpec,
       ...simCnPoolSpecs(),
       ...simCnBoardSpecs(),
       ...simCnSnapshotSpecs(),
@@ -291,6 +293,7 @@ export function simAdapter({
           const { code, text } = fault.reason
           throw new WireError('source_error', textOf(text), { code, text })
         }
+        if (dataset === simNewsSpec.id) return querySimNews(clock.now(), params)
         // 板块盘中轮动（cn-board-intraday.ts）：模拟源直接造每分钟的板块快照，走同一份派生算法。
         if (isSimCnBoardIntraday(dataset)) return querySimCnBoardIntraday(clock, dataset, params)
         // 临近涨停（cn-near-limit.ts）：几条写死的路。

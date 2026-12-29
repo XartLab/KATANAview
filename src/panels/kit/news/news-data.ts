@@ -31,6 +31,7 @@ export type NewsRow = {
   memberSources: string[]
   category: string | null
   symbols: string[]
+  reactionPercent?: number
   /** false 是还没标；true 是标过（impact、direction 各自仍可能缺）。 */
   tagged: boolean
   impact: string | null
@@ -72,6 +73,9 @@ export function readNewsRow(row: DatasetRow): NewsRow | null {
     memberSources: list(row.memberSources),
     category: text(row.category),
     symbols: list(row.symbols),
+    ...(typeof row.reactionPercent === 'number' && Number.isFinite(row.reactionPercent)
+      ? { reactionPercent: row.reactionPercent }
+      : {}),
     tagged: row.tagged === true,
     impact: text(row.impact),
     direction: isDirection(row.direction) ? row.direction : null,
@@ -89,7 +93,7 @@ export function newsMarketOf(symbol: string): NewsMarket | null {
   if (venue === undefined) return null
   if (venue === 'XSHG' || venue === 'XSHE' || venue === 'BJSE') return 'cn'
   if (venue === 'XNAS' || venue === 'XNYS' || venue === 'ARCX' || venue === 'XASE' || venue === 'BATS') return 'us'
-  if (venue === 'BINANCE') return 'crypto'
+  if (venue === 'BINANCE' || venue === 'SIM') return 'crypto'
   return null
 }
 
