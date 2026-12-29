@@ -441,8 +441,8 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
     previewWaiting = previewWaiting.filter((item) => !pending.includes(item))
     for (const item of pending) item.resolve(result)
   }
-  /** 超时没等到回执的启动和改限额指令（回执只按指令名和编号对）：回执还可能晚到，同名的先不许再发；到了交给存着的函数接着办。断线后旧回执不会再来，不再拦。 */
-  const lateAnswers = new Map<string, (result: CommandResult) => void>()
+  /** 超时后保留回执键到迟到回执或断线。启动和改限额还要处理迟到的结果。 */
+  const lateAnswers = new Map<string, ((result: CommandResult) => void) | undefined>()
   /** 还没有结果的启动（等回执、核对限额）：同名的再来一次会共用回执、改到同一个实例，先不许发。 */
   const openCreates = new Set<string>()
   /** 这条连接上头一帧快照的时刻。 */
@@ -465,8 +465,9 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
     const late = [...lateAnswers].filter(([name]) => key === undefined || name === key)
     for (const [name, answer] of late) {
       lateAnswers.delete(name)
-      answer(result)
+      answer?.(result)
     }
+    if (key !== undefined && late.length) return
     const pending = waiting.filter((item) => key === undefined || item.key === key)
     waiting = waiting.filter((item) => !pending.includes(item))
     for (const item of pending) item.resolve(result)
@@ -480,16 +481,23 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
     /** 超时以后回执才到时办什么（启动和改限额用）。 */
     onLate?: (result: CommandResult) => void,
   ): Promise<CommandResult> => {
+    // 解锁和例外单回执不带 id。实例回执只有指令名和实例号，同键不能同时在途。
+    const key =
+      command.id === undefined || command.type === 'lock.release' || command.type === 'exception.resolve'
+        ? command.type
+        : `${command.type}|${command.id}`
+    const instanceCommand = command.type.startsWith('instance.')
+    if (instanceCommand && (lateAnswers.has(key) || waiting.some((item) => item.key === key)))
+      return Promise.resolve({
+        ok: false,
+        unanswered: true,
+        message: `another ${label} is still waiting for the engine; this request was not sent`,
+      })
     if (!socket.isOpen() || !socket.send(JSON.stringify(command))) {
       // 没发出去：手里的快照都是之前的，不能拿来证明这一次停了
       if (command.type === 'stop') settledAtFrame = frames
       return Promise.resolve({ ok: false, message: `not connected to the engine; the ${label} was not sent` })
     }
-    // 解锁的回执不带 id（回撤锁也是），只能按指令名对。
-    const key =
-      command.id === undefined || command.type === 'lock.release' || command.type === 'exception.resolve'
-        ? command.type
-        : `${command.type}|${command.id}`
     return new Promise<CommandResult>((resolve) => {
       const item = {
         key,
@@ -506,7 +514,7 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
         waiting = waiting.filter((other) => other !== item)
         const held = key === 'stop' ? heldStop : null
         if (key === 'stop') lateStops += 1
-        if (onLate) lateAnswers.set(key, onLate)
+        if (instanceCommand || onLate) lateAnswers.set(key, onLate)
         item.resolve({
           ok: false,
           message: `no ${label} acknowledgement from the engine within ${Math.round(timeoutMs / 1000)} s`,
@@ -1351,10 +1359,6 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
     },
     setPlanLevels(id, { stop, takeProfit, confirmed }) {
       const type = 'instance.set_plan_levels'
-      const key = `${type}|${id}`
-      // 上一条还没回执时不发下一条：两条的回执分不开。
-      if (lateAnswers.has(key) || waiting.some((item) => item.key === key))
-        return Promise.resolve({ ok: false, message: 'another price change is still waiting for the engine' })
       // 交易锁锁着只许收紧。哪样算放宽由引擎判：不带 confirmed 发过去，放宽的它一个字不改。
       const locked = orders?.locked() === true
       return send(
@@ -1368,7 +1372,6 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
         'price change',
         // 引擎要等场所回报才回执（节点线程 3 秒加场所 5 秒，k-atana#4132），比别的指令等得久。
         options.stopTimeoutMs ?? 10_000,
-        () => {},
       ).then(({ instance: _instance, ...result }) =>
         locked && !result.ok && result.loosens
           ? {

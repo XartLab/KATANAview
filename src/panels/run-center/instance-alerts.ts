@@ -2,7 +2,7 @@
 import type { EngineInstance, EngineSnapshot, EngineInstanceRecord } from '@katanaview/market/wire/engine'
 import { t } from '@lingui/core/macro'
 import { limitGapText, oldCodeNotice } from '../../connections/service/engine'
-import { heldSize } from './held-size'
+import { heldSize, heldUnits } from './held-size'
 import { instrumentCode } from '../ledger-tables/ledger-view'
 import { heldElsewhere, heldPositions } from './attention-model'
 import {
@@ -37,6 +37,7 @@ export function instanceAlerts(
   now: number,
 ): InstanceAlert[] {
   const { instance } = row
+  const instruments = heldUnits(snapshot, instance.account)
   const alerts: InstanceAlert[] = []
   const add = (key: string, text: string, full = text) => alerts.push({ key, text, full })
   if (instance.closeUnfinished) add('close-unfinished', t`上次平仓没平完，请再点一次`)
@@ -54,7 +55,7 @@ export function instanceAlerts(
     const what = instance.ownPositions
       .map(
         (p) =>
-          `${instrumentCode(p.instrumentId)} ${sideName(p.side)} ${heldSize(snapshot.instruments, p.instrumentId, p.quantity).text}`,
+          `${instrumentCode(p.instrumentId)} ${sideName(p.side)} ${heldSize(instruments, p.instrumentId, p.quantity).text}`,
       )
       .join(t`；`)
     add('left', t`已停止，仓位还在`, t`已停止，引擎报本实例名下还有仓位：${what}`)
@@ -64,7 +65,7 @@ export function instanceAlerts(
     const what = instance.unconfirmedPositions
       .map(
         (p) =>
-          `${instrumentCode(p.instrumentId)} ${sideName(p.side)} ${heldSize(snapshot.instruments, p.instrumentId, p.quantity).text}`,
+          `${instrumentCode(p.instrumentId)} ${sideName(p.side)} ${heldSize(instruments, p.instrumentId, p.quantity).text}`,
       )
       .join(t`；`)
     add('unconfirmed', t`有仓位归属未确认，不会自动平`, t`有仓位归属未确认，不会自动平：${what}`)

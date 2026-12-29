@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Trans, useLingui } from '@lingui/react/macro'
 import type { EngineOrder, EnginePosition, EngineSnapshot } from '@katanaview/market/wire/engine'
-import { heldSize } from './held-size'
+import { heldSize, heldUnits, type HeldUnits } from './held-size'
 import { HeldSize } from './HeldSize'
 import { leftovers, uncovered, unattended } from './leftovers-model'
 import { roleName } from './run-center-model'
@@ -28,7 +28,7 @@ function Items({
   positions,
   orders,
 }: {
-  instruments: EngineSnapshot['instruments']
+  instruments: HeldUnits
   positions: EnginePosition[]
   orders: EngineOrder[]
 }) {
@@ -67,7 +67,7 @@ function Kept({
   positions,
   orders,
 }: {
-  instruments: EngineSnapshot['instruments']
+  instruments: HeldUnits
   positions: EnginePosition[]
   orders: EngineOrder[]
 }) {
@@ -139,7 +139,11 @@ export function StopLeftovers({
               <Trans>停下后这些还留着，不会平仓：</Trans>
             )}
           </p>
-          <Kept instruments={snapshot.instruments} positions={found.positions} orders={found.orders} />
+          <Kept
+            instruments={heldUnits(snapshot, snapshot.instances.find((item) => item.id === instanceId)?.account)}
+            positions={found.positions}
+            orders={found.orders}
+          />
           <p>
             <Trans>停下后没有策略再管这些仓位，止损不会再移动，只剩已经挂着的单。</Trans>
           </p>
@@ -150,7 +154,7 @@ export function StopLeftovers({
           <p>
             <Trans>同品种还有不归这个实例的仓位，停止不会动它：</Trans>
           </p>
-          <Items instruments={snapshot.instruments} positions={found.others} orders={[]} />
+          <Items instruments={heldUnits(snapshot)} positions={found.others} orders={[]} />
         </>
       )}
       {snapshot && <WhereToHandle exec={snapshot.engine.exec} />}
@@ -178,7 +182,7 @@ export function Unattended({ snapshot, current }: { snapshot: EngineSnapshot; cu
           <Trans>快照过期，下面是最后一次读到的。</Trans>
         </p>
       )}
-      <Kept instruments={snapshot.instruments} positions={positions} orders={orders} />
+      <Kept instruments={heldUnits(snapshot)} positions={positions} orders={orders} />
       <WhereToHandle exec={snapshot.engine.exec} />
     </section>
   )

@@ -285,9 +285,13 @@ describe('交易锁', () => {
     fake.ack = { mode: 'silent' }
     await bridge!.tradeLocked()
     expect(latest().lockStop).toMatchObject({ ok: false, message: expect.any(String) })
+    // 先结清上次整机停止，实例暂停仍未回执。再锁时只应重发整机停止。
+    fake.send({ v: 2, type: 'ack', cmd: 'stop', ok: false, message: 'declined' })
+    await until(() => latest().lockStop?.message === 'declined')
     fake.ack = { mode: 'ok' }
     await bridge!.tradeLocked()
     expect(latest().lockStop).toMatchObject({ ok: true })
+    expect((fake.commands as { type: string }[]).map((row) => row.type)).toEqual(['instance.pause', 'stop', 'stop'])
   })
 
   it('回执 ok 不算停好：之后的快照里实例还在跑就不写停了，并列出是哪些；真停下的那一帧才算', async () => {

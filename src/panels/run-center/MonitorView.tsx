@@ -37,8 +37,7 @@ import {
 } from './monitor-model'
 import type { EngineIdle } from './run-center-model'
 import { ENGINE_CREATE_URL } from './engine-guide'
-import type { EngineSnapshot } from '@katanaview/market/wire/engine'
-import { heldSize } from './held-size'
+import { heldSize, type HeldUnits } from './held-size'
 import { HeldSize } from './HeldSize'
 import { useMonitor } from './use-monitor'
 import './monitor.css'
@@ -79,7 +78,7 @@ export function MonitorView({
   instruments = [],
 }: {
   /** 引擎快照里的品种规格，仓位按它折成币数。 */
-  instruments?: EngineSnapshot['instruments']
+  instruments?: HeldUnits
   engineIdle?: EngineIdle | null
   /** 没有在跑的策略管着的仓位与挂单数；大于 0 时监控头不能说没事。 */
   unattended?: number
@@ -247,15 +246,7 @@ function ConnectionDetails({ component }: { component: Component }) {
   )
 }
 
-function InstanceDiagnostics({
-  view,
-  failed,
-  instruments,
-}: {
-  view: View
-  failed: boolean
-  instruments: EngineSnapshot['instruments']
-}) {
+function InstanceDiagnostics({ view, failed, instruments }: { view: View; failed: boolean; instruments: HeldUnits }) {
   const { t } = useLingui()
   const { engine, instances } = view
   const at = engine?.receivedAt
@@ -295,7 +286,7 @@ function Instances({
 }: {
   instances: readonly Instance[]
   engineIdle: EngineIdle | null
-  instruments: EngineSnapshot['instruments']
+  instruments: HeldUnits
 }) {
   const { t } = useLingui()
   if (instances.length === 0) {
@@ -382,7 +373,7 @@ function Instances({
 }
 
 // 引擎还会报告 entries_stopped、risk_paused 等状态。四态表无法表达时只在下面的实例明细显示原值。
-function strategyRow(instance: Instance, instruments: EngineSnapshot['instruments']): MonitorStrategy[] {
+function strategyRow(instance: Instance, instruments: HeldUnits): MonitorStrategy[] {
   const { state, id, account, symbols, position, budget } = instance
   if (state !== 'running' && state !== 'paused' && state !== 'stopped' && state !== 'error') return []
   return [
@@ -405,7 +396,7 @@ function Overview({
 }: {
   view: View
   showInstances: boolean
-  instruments: EngineSnapshot['instruments']
+  instruments: HeldUnits
 }) {
   const { t } = useLingui()
   const title = useTitles()

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import type { EngineInstance, EngineSnapshot } from '@katanaview/market/wire/engine'
+import { heldUnits, type HeldUnits } from './held-size'
 import { useEffect, useId, useState, useSyncExternalStore } from 'react'
 import type { EngineStore } from '../../connections/service/engine'
 import { formatTime } from '../../time/format'
@@ -79,7 +80,7 @@ export function AttentionList({
           seen={answer.seen}
           latest={instance ? claimView(instance) : null}
           current={current}
-          instruments={snapshot.instruments}
+          instruments={heldUnits(snapshot, instance?.account)}
           onCancel={() => claims.cancel(id)}
           onRenew={(view) => claims.acknowledge(id, view)}
           onConfirm={() => void claims.answer('adopt_position', id)}
@@ -145,7 +146,7 @@ export function AttentionList({
           view={claimView(instance)}
           answer={answers.get(instance.id)}
           claims={claims}
-          instruments={snapshot.instruments}
+          instruments={heldUnits(snapshot, instance.account)}
         />
       ))}
       {gone.map(([id, answer]) => (
@@ -215,7 +216,7 @@ function UnclaimedGroup({
   claims,
   instruments,
 }: {
-  instruments: EngineSnapshot['instruments']
+  instruments: HeldUnits
   instance: EngineInstance
   view: ClaimView
   answer: ClaimAnswer | undefined

@@ -212,6 +212,40 @@ describe('引擎桥的客户端', () => {
     expect(views.at(-1)?.snapshot?.instances[0]?.state).toBe('running')
   })
 
+  it.each(['close_stop', 'pause'] as const)('%s 未结清时同键不重发，迟到回执只释放原请求', async (command) => {
+    const views = await setup(200)
+    await until(() => views.at(-1)?.link === 'connected')
+    fake.ack = { mode: 'silent' }
+    const id = 'trend-btc'
+    const send = () => bridge!.instance(command, id)
+    const first = send()
+    const overlap = send()
+    await expect(first).resolves.toMatchObject({ ok: false, unanswered: true })
+    await expect(overlap).resolves.toMatchObject({ ok: false, unanswered: true })
+    await expect(send()).resolves.toMatchObject({ ok: false, unanswered: true })
+    expect(fake.commands).toEqual([{ type: `instance.${command}`, id }])
+    fake.send({ v: 2, type: 'ack', cmd: `instance.${command}`, id, ok: false, message: 'first declined' })
+    fake.send(bridgeFrame())
+    await until(() => views.at(-1)?.snapshot != null)
+    fake.ack = { mode: 'idle' }
+    await expect(send()).resolves.toEqual({ ok: true })
+    expect(fake.commands).toHaveLength(2)
+  })
+
+  it('不同实例或不同指令可同时在途，各自只收自己的回执', async () => {
+    const views = await setup()
+    await until(() => views.at(-1)?.link === 'connected')
+    fake.ack = { mode: 'silent' }
+    const a = bridge!.instance('pause', 'a')
+    const b = bridge!.instance('pause', 'b')
+    const stop = bridge!.instance('stop', 'a')
+    await until(() => fake.commands.length === 3)
+    fake.send({ v: 2, type: 'ack', cmd: 'instance.stop', id: 'a', ok: true })
+    fake.send({ v: 2, type: 'ack', cmd: 'instance.pause', id: 'b', ok: true })
+    fake.send({ v: 2, type: 'ack', cmd: 'instance.pause', id: 'a', ok: false, message: 'declined' })
+    expect(await Promise.all([a, b, stop])).toEqual([{ ok: false, message: 'declined' }, { ok: true }, { ok: true }])
+  })
+
   it('实例指令：桥不回执就超时，桥不在就直接失败', async () => {
     const views = await setup(200)
     await until(() => views.at(-1)?.link === 'connected')

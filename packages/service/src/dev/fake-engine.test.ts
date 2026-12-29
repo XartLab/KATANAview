@@ -259,7 +259,8 @@ describe('假引擎的平仓并停止（k-atana#3764）', () => {
   })
 
   it('没平完：留在只停开仓，note 照引擎写还剩哪些', async () => {
-    const { frames } = await run('unfinished')
+    const { frames, manual } = await run('unfinished')
+    expect(frames.at(-1)!.positions).toEqual([{ ...manual, strategy_id: 'trend-btc', quantity: '0.01' }, manual])
     expect(frames.at(-1)!.instances[0]).toMatchObject({
       state: 'entries_stopped',
       close_unfinished: true,

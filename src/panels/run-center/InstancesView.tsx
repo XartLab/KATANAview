@@ -17,7 +17,7 @@ import { TextInput } from '../../ui/TextInput'
 import { useEngineCurrent } from './AttentionList'
 import { useWidthOf } from '../kit/use-width-of'
 import { instrumentCode } from '../ledger-tables/ledger-view'
-import { heldSize } from './held-size'
+import { heldSize, heldUnits, type HeldUnits } from './held-size'
 import { instanceAlerts } from './instance-alerts'
 import { InstanceCell, type InstanceCellId, type InstancePane } from './InstanceCell'
 import { InstanceDetail } from './InstanceDetail'
@@ -32,7 +32,6 @@ import {
   instanceCommandHint,
   instanceRows,
   instanceStatsDay,
-  isLiveExec,
   isRealMoney,
   sideName,
   planLevelsOf,
@@ -111,7 +110,8 @@ export function InstancesView({
   const waitingUp = heldBack(watched, held)
   const day = instanceStatsDay(snapshot)
   const current = useEngineCurrent(store, now)
-  const live = isLiveExec(snapshot.engine.exec)
+  const realMoney = isRealMoney(snapshot.engine)
+  const live = realMoney === true
   const [open, setOpen] = useState<{ id: string; kind: InstancePane } | null>(null)
   const [dialog, setDialog] = useState<Dialog | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
@@ -230,7 +230,7 @@ export function InstancesView({
           <InstanceLimitsForm
             key={id}
             instance={row.instance}
-            realMoney={isRealMoney(snapshot.engine)}
+            realMoney={realMoney}
             store={store}
             gaps={records[id]?.limitsMissing}
           />
@@ -378,6 +378,7 @@ function CommandDialog({
   const name = instanceActionName(command)
   const send = () => onSend(command, id, reason)
   const account = row.instance.account
+  const instruments = heldUnits(snapshot, account)
   // 要平哪些仓看眼下这一帧，不看点开时的那一行。
   const latest = snapshot.instances.find((item) => item.id === id)
   const offer = closeStopOffer(latest, fresh)
@@ -409,11 +410,11 @@ function CommandDialog({
       <div className="kc-run-confirm">
         <p>{instanceCommandHint(command, id)}</p>
         {command === 'stop' && <StopLeftovers snapshot={snapshot} current={fresh} instanceId={id} />}
-        {command === 'stop' && <CloseStopNote offer={offer} instruments={snapshot.instruments} />}
+        {command === 'stop' && <CloseStopNote offer={offer} instruments={instruments} />}
         {closing &&
           (offer?.kind === 'ready' ? (
             <>
-              <CloseStopPositions positions={offer.positions} instruments={snapshot.instruments} />
+              <CloseStopPositions positions={offer.positions} instruments={instruments} />
               <p>{t`只平本实例名下的这些；手工开的仓和别的策略的仓位不动。`}</p>
               <p className="kc-run-warn">
                 {live ? <Trans>实盘账户 {account}，确认后会真的平仓。</Trans> : <Trans>账户 {account}。</Trans>}
@@ -422,7 +423,7 @@ function CommandDialog({
           ) : offer?.kind === 'none' && !blocked ? (
             <p>{t`引擎报告本实例名下已经没有仓位。确认后撤掉剩下的挂单并停止实例。`}</p>
           ) : offer ? (
-            <CloseStopNote offer={offer} instruments={snapshot.instruments} />
+            <CloseStopNote offer={offer} instruments={instruments} />
           ) : (
             <p className="kc-run-warn" role="alert">{t`实例状态已经变了，现在不能平仓并停止。`}</p>
           ))}
@@ -468,7 +469,7 @@ export function CloseStopPositions({
   instruments,
 }: {
   positions: NonNullable<EngineInstance['ownPositions']>
-  instruments: EngineSnapshot['instruments']
+  instruments: HeldUnits
 }) {
   const { t } = useLingui()
   return (
@@ -488,13 +489,7 @@ export function CloseStopPositions({
 }
 
 /** 不给「平仓并停止」时说明原因；给的时候什么都不写。 */
-export function CloseStopNote({
-  offer,
-  instruments,
-}: {
-  offer: CloseStopOffer
-  instruments: EngineSnapshot['instruments']
-}) {
+export function CloseStopNote({ offer, instruments }: { offer: CloseStopOffer; instruments: HeldUnits }) {
   const { t } = useLingui()
   if (!offer || offer.kind === 'ready') return null
   if (offer.kind === 'unconfirmed') {

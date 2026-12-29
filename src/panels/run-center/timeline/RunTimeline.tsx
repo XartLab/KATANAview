@@ -8,7 +8,7 @@ import {
 } from '@katanaview/market/wire/engine-history'
 import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
-import type { EngineSnapshot } from '@katanaview/market/wire/engine'
+import { heldUnits, holdingSnapshot, type HeldUnits } from '../held-size'
 import {
   Fragment,
   useContext,
@@ -90,7 +90,9 @@ export function RunTimeline({ store, ...props }: RunTimelineProps & { timeline?:
   const [end, setEnd] = useState<number | null>(null)
   const { loaded: raw, error } = useEngineHistory(store, picked ?? DAY, end)
   // 运行记录里的仓位是引擎单位，折算要用眼下快照里的合约乘数。
-  const instruments = useSyncExternalStore(store.subscribe, store.get, store.get).view?.snapshot?.instruments
+  const view = useSyncExternalStore(store.subscribe, store.get, store.get).view
+  const snapshot = holdingSnapshot(view?.snapshot, view?.accountGuards)
+  const instruments = snapshot ? heldUnits(snapshot) : undefined
   const span = picked ?? (raw && end === null ? fitSpan(raw) : DAY)
   const loaded = raw && picked === null ? { ...raw, from: Math.max(raw.from, raw.to - span) } : raw
   if (!loaded)
@@ -125,7 +127,7 @@ export function TimelineView({
 }: Omit<RunTimelineProps, 'store'> & {
   timeline?: TimelineEvents
   /** 快照里的品种规格；没有的品种仓位写「张」。 */
-  instruments?: EngineSnapshot['instruments']
+  instruments?: HeldUnits
   loaded: Pick<Loaded, 'history' | 'from' | 'to'>
   /** 最近一次没问到的原因；上一次的数还留着。 */
   error: string | null
@@ -445,7 +447,7 @@ function Readout({
   band: Band
   at: number
   loaded: Pick<Loaded, 'history'>
-  instruments: EngineSnapshot['instruments']
+  instruments: HeldUnits
 }) {
   const { t } = useLingui()
   const zone = useDisplayZone()

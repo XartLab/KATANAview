@@ -3,22 +3,49 @@
 // 乘数读不到就写明是「张」，不猜。
 import { t } from '@lingui/core/macro'
 import { canon, parseDec } from '@katanaview/ledger'
-import type { EngineSnapshot } from '@katanaview/market/wire/engine'
+import type { EngineSnapshot, EngineView } from '@katanaview/market/wire/engine'
 import { okxSymbol } from '../kit/engine-symbol'
 
+export type HeldUnits = EngineSnapshot['instruments'] | 'base'
+
+export function holdingSnapshot(snapshot: EngineSnapshot | null | undefined, guards: EngineView['accountGuards']) {
+  return snapshot && guards ? { ...snapshot, accountGuards: guards } : (snapshot ?? null)
+}
+
+export function heldUnits(
+  snapshot: EngineSnapshot & Pick<EngineView, 'accountGuards'>,
+  account?: string | null,
+): HeldUnits {
+  if (snapshot.engine.exec === 'gateway') return 'base'
+  const guards = snapshot.accountGuards
+  if (!guards) return snapshot.instruments
+  const id = account ?? snapshot.account.accountId
+  return id && guards[id] === 'before' ? 'base' : snapshot.instruments
+}
+
+export function scaledQuantity(quantity: string, multiplier: string) {
+  const scale = parseDec(multiplier)
+  const value = parseDec(quantity)
+  return value && scale?.gt(0) ? canon(value.times(scale)) : null
+}
+
 export function heldSize(
-  instruments: EngineSnapshot['instruments'],
+  instruments: HeldUnits,
   instrumentId: string,
   quantity: string,
 ): { text: string; hint?: string } {
+  if (instruments === 'base') return formatHeldSize(instrumentId, quantity, quantity, true)
   const found = instruments.find((item) => item.instrumentId === instrumentId)
-  const multiplier = found ? parseDec(found.multiplier) : null
-  const value = parseDec(quantity)
-  const size = value && multiplier?.gt(0) ? canon(value.times(multiplier)) : null
+  const size = found ? scaledQuantity(quantity, found.multiplier) : null
+  return formatHeldSize(instrumentId, quantity, size)
+}
+
+/** 已换算的数量只加单位。直连原本就是基础数量，没有对应的张数。 */
+export function formatHeldSize(instrumentId: string, quantity: string, size: string | null, direct = false) {
   const okx = okxSymbol.exec(instrumentId)
   if (okx) {
     const [, base, quote, swap] = okx
-    if (!swap) return { text: `${size ?? quantity} ${base}` }
+    if (direct || !swap) return { text: `${size ?? quantity} ${base}` }
     if (size === null) return { text: t`${quantity} 张`, hint: t`读不到合约乘数，没有折成币数` }
     // 币本位合约（-USD-SWAP）一张值若干美元，乘出来是美元数，不是币数
     return { text: `${size} ${quote === 'USD' ? quote : base}`, hint: t`${quantity} 张` }

@@ -650,11 +650,11 @@ export async function startFakeEngine(): Promise<FakeEngine> {
     // 中间整台停过、帧里换过实例的就不再动
     if (!instance || instance.state !== 'entries_stopped' || !lastFrame) return
     const outcome = fake.closeOutcome[id] ?? 'closed'
+    const positions = (lastFrame.positions ?? []) as { strategy_id: string; quantity: string }[]
     if (outcome === 'closed') {
       instance.state = 'stopped'
       instance.own_positions = []
       delete instance.note
-      const positions = (lastFrame.positions ?? []) as { strategy_id: string }[]
       const orders = (lastFrame.orders ?? []) as { strategy_id: string; order_status: string }[]
       lastFrame = {
         ...lastFrame,
@@ -663,10 +663,11 @@ export async function startFakeEngine(): Promise<FakeEngine> {
       }
     } else {
       // 样本：平掉一半，实例不停
-      instance.own_positions = (instance.own_positions ?? []).map((item) => ({
+      const half = <T extends { quantity: string }>(item: T) => ({
         ...item,
         quantity: String(Number(item.quantity) / 2),
-      }))
+      })
+      instance.own_positions = (instance.own_positions ?? []).map(half)
       // 照 k-atana snapshot._finish_closing：同一句话进 note 和这个实例的策略 errors。
       const left = instance.own_positions.map((item) => item.instrument_id).join(', ')
       const reason = `实例 ${id} 60 秒内没平完 (剩 ${left}): 没有停实例, 只停开仓, 止损保留; 处理后再点一次「平仓并停止」`
@@ -675,6 +676,7 @@ export async function startFakeEngine(): Promise<FakeEngine> {
       const strategies = (lastFrame.strategies ?? []) as { strategy_id: string; errors: string[] }[]
       lastFrame = {
         ...lastFrame,
+        positions: positions.map((row) => (row.strategy_id === id ? half(row) : row)),
         strategies: strategies.map((row) =>
           row.strategy_id === id ? { ...row, errors: [...row.errors, reason] } : row,
         ),

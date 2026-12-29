@@ -12,12 +12,12 @@ import { createStore } from '@tanstack/react-store'
 import type { LaunchRecord } from '@katanaview/market/wire/engine-launch'
 import { TEST_BACKTEST } from '@katanaview/market/wire/engine-launch-test-support'
 import { renderToString } from 'react-dom/server'
-import { beforeAll, describe, expect, it } from 'vite-plus/test'
+import { beforeAll, describe, expect, it, vi } from 'vite-plus/test'
 import type { EngineStore } from '../../connections/service/engine'
 import { activateLocale, i18n } from '../../i18n/i18n'
 import { PanelHostContext, type PanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
-import { CloseStopNote, CloseStopPositions } from './InstancesView'
+import { CloseStopNote, CloseStopPositions, InstancesView } from './InstancesView'
 import { InstanceParamsForm } from './InstanceParamsForm'
 import { RunCenterBody } from './RunCenterBody'
 import {
@@ -134,6 +134,10 @@ const host = (locked: boolean) =>
     ledger: emptyLedger,
     store: createStore({ prefs: { connections: [] } }),
   }) as unknown as PanelHost
+
+vi.mock('../../ui/ConsoleDialog', () => ({
+  ConsoleDialog: ({ open, children }: { open: boolean; children: React.ReactNode }) => (open ? children : null),
+}))
 
 const render = (
   snap: EngineSnapshot,
@@ -626,6 +630,38 @@ describe('引擎锁 (engine.locks)', () => {
 
 describe('平仓并停止', () => {
   const own = [{ instrumentId: 'BTC-USDT-SWAP.OKX', side: 'LONG' as const, quantity: '0.02' }]
+
+  it.each([
+    ['gateway', true, true],
+    ['gateway', undefined, true],
+    ['okx-live', false, false],
+  ] as const)('确认框按引擎真钱标记提示 %s / %s', (exec, realMoney, warn) => {
+    const snap = snapshot([instance({ ownPositions: own })], exec)
+    snap.instruments = [
+      { instrumentId: own[0]!.instrumentId, multiplier: '0.1', priceIncrement: '1', sizeIncrement: '1' },
+    ]
+    if (realMoney !== undefined) snap.engine.realMoney = realMoney
+    const html = renderToString(
+      <I18nProvider i18n={i18n}>
+        <PanelHostContext.Provider value={host(false)}>
+          <InstancesView
+            snapshot={snap}
+            store={store(snap)}
+            locked={false}
+            records={{}}
+            rejects={[]}
+            now={Date.now()}
+            selected={null}
+            onSelect={() => {}}
+            linkId={null}
+            closeAsk="trend-btc"
+          />
+        </PanelHostContext.Provider>
+      </I18nProvider>,
+    )
+    expect(html).toContain(exec === 'gateway' ? '现在要平 0.02 BTC' : '现在要平 0.002 BTC')
+    expect(html.includes('确认后会真的平仓')).toBe(warn)
+  })
 
   it('列得出要平什么、快照是眼下的才给', () => {
     expect(closeStopOffer(instance({ ownPositions: own }), true)).toEqual({ kind: 'ready', positions: own })

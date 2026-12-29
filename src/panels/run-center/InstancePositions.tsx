@@ -2,7 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import type { EngineSnapshot } from '@katanaview/market/wire/engine'
 import { instrumentCode } from '../ledger-tables/ledger-view'
-import { heldSize } from './held-size'
+import { heldSize, heldUnits } from './held-size'
 import { heldElsewhere, heldPositions } from './attention-model'
 import { EnginePnl } from './EnginePnl'
 import { ENGINE_RISK, liquidationHint, liquidationText } from '../ledger-tables/position-risk'
@@ -25,6 +25,7 @@ export function InstancePositions({
 }) {
   const { t } = useLingui()
   const held = heldPositions(snapshot, instanceId)
+  const instruments = heldUnits(snapshot, snapshot.instances.find((item) => item.id === instanceId)?.account)
   const liquidation = liquidationText(ENGINE_RISK)
   return (
     <div className="kc-run-holding">
@@ -39,7 +40,7 @@ export function InstancePositions({
         held.map(({ position, sharedInstrument }) => {
           const code = instrumentCode(position.instrumentId)
           const side = sideName(position.positionSide)
-          const { text: quantity, hint } = heldSize(snapshot.instruments, position.instrumentId, position.quantity)
+          const { text: quantity, hint } = heldSize(instruments, position.instrumentId, position.quantity)
           return (
             <div key={`${position.instrumentId}:${position.positionSide}`}>
               <div title={hint}>{`${code} ${side} ${quantity}`}</div>

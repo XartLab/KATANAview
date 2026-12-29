@@ -265,6 +265,7 @@ it('镜像按引擎合约乘数换算基础数量，未知规格或未支持的�
   expect(averageText(alpha, alpha.fills[0].instrumentId, null)).toBe('—')
   expect(alpha.positions[0].quantity).toBe('0.1')
   expect(quantityText(alpha, alpha.positions[0].instrumentId, alpha.positions[0].quantity)).toBe('0.1 BTC')
+  expect(alpha.positionSizes?.get('BTCUSDT-PERP.OKX|LONG')).toEqual({ text: '0.1 BTC', hint: '1 张' })
   expect(instanceActivity(alpha).events.find((item) => item.fill)?.detail).toContain('0.1 BTC')
   const [raw] = engineInstances(view(), null)
   expect(raw).toMatchObject({ rawQuantitySymbols: ['BTCUSDT-PERP.OKX'] })
@@ -307,6 +308,15 @@ it('截断快照从同账户同实例同委托回补，不重复换算或收费�
   expect(ambiguous.orders[0].ledgerId).toBeUndefined()
   expect(ambiguous.fills).toHaveLength(1)
   expect(ambiguous.fills[0].ledgerId).toBeUndefined()
+})
+
+it.each(['gateway', 'before'])('%s 直连持仓明细和总览都用基础数量，不标张数', (mode) => {
+  const source = withMultiplier(mode === 'gateway' ? 'gateway' : 'sandbox')
+  if (mode === 'before') source.accountGuards = { [source.snapshot!.instances[0].account]: 'before' }
+  const [alpha] = engineInstances(source, null)
+  const row = alpha.positions[0]
+  expect(alpha.positionSizes?.get(`${row.instrumentId}|${row.positionSide}`)).toEqual({ text: '1 BTC' })
+  expect(quantityText(alpha, row.instrumentId, row.quantity)).toBe('1 BTC')
 })
 
 it('直连网关以实际账户、实例、委托号和台账成交号为准，不再乘一次合约规格', () => {

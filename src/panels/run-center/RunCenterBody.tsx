@@ -5,7 +5,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@katana-ui/
 import { Trans, useLingui } from '@lingui/react/macro'
 import { ENGINE_STOP_REASON_MAX, type EngineSnapshot } from '@katanaview/market/wire/engine'
 import { createStore, useSelector } from '@tanstack/react-store'
-import { useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { describeEngine, engine as sharedEngine, execName, type EngineStore } from '../../connections/service/engine'
 import { engineProcessStore, requestEngineProcess } from '../../connections/service/engine-process'
 import { localService } from '../../connections/service/local-service'
@@ -27,7 +27,7 @@ import { AttachStrategyForm } from './AttachStrategyForm'
 import { BacktestRuns } from './BacktestRuns'
 import { EngineProcessControl } from './EngineProcessControl'
 import { engineConfigHelp, engineStartHelp } from './engine-guide'
-import { heldSize } from './held-size'
+import { heldSize, heldUnits, holdingSnapshot } from './held-size'
 import { InstancesView } from './InstancesView'
 import { MonitorView } from './MonitorView'
 import { TaskRuns } from './TaskRuns'
@@ -40,7 +40,7 @@ import {
   interventionActionName,
   interventionOutcomeName,
   interventionSourceName,
-  isLiveExec,
+  isRealMoney,
   lastOrderAt,
   paramText,
   planRows,
@@ -117,7 +117,9 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
   const locked = useTradeLocked()
   const [closeAsk, setCloseAsk] = useState<string | null>(null)
   const hosted = useContext(PanelHostContext) !== null
-  const snapshot = state.view?.snapshot ?? null
+  const source = state.view?.snapshot
+  const guards = state.view?.accountGuards
+  const snapshot = useMemo(() => holdingSnapshot(source, guards), [source, guards])
   const [confirming, setConfirming] = useState(false)
   const [review, setReview] = useState(false)
   const research = useStrategyRunDraft(ctx.workspaceId)
@@ -268,10 +270,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
               </span>
               {snapshot && (
                 <>
-                  <span
-                    className={`kc-run-exec${isLiveExec(snapshot.engine.exec) ? ' is-live' : ''}`}
-                    title={t`执行端`}
-                  >
+                  <span className={`kc-run-exec${isRealMoney(snapshot.engine) ? ' is-live' : ''}`} title={t`执行端`}>
                     {execName(snapshot.engine.exec)}
                   </span>
                   <span>
@@ -333,7 +332,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
       {snapshot && (
         <DrawdownGateSettings
           gate={snapshot.engine.drawdownGate}
-          realMoney={snapshot.engine.realMoney}
+          realMoney={isRealMoney(snapshot.engine) ?? undefined}
           current={engineCurrent}
           store={store}
         />
@@ -421,7 +420,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
       {hosted ? (
         <MonitorView
           engineIdle={idleKind}
-          instruments={snapshot?.instruments}
+          instruments={snapshot ? heldUnits(snapshot) : undefined}
           unattended={snapshot ? Object.values(unattended(snapshot)).reduce((sum, list) => sum + list.length, 0) : 0}
           onOpenChannels={() => ctx.openDialog({ type: 'settings', page: 'channels' })}
           onNewAlert={() =>
@@ -485,7 +484,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
           // 单测里只渲染面板本身时 ctx 是空的
           symbol={ctx.instance?.symbol ?? null}
           taken={attachTo.instances.map((item) => item.id)}
-          live={attachTo.engine.exec === 'okx-live' || attachTo.engine.exec === 'gateway'}
+          live={isRealMoney(attachTo.engine) === true}
         />
       )}
       <ConsoleDialog
@@ -588,6 +587,10 @@ function SnapshotView({
 }) {
   const { t } = useLingui()
   const scoped = scopedTo(snapshot, selected)
+  const positionSize = (position: EngineSnapshot['positions'][number]) => {
+    const account = snapshot.instances.find((item) => item.id === position.strategyId)?.account
+    return heldSize(heldUnits(snapshot, account), position.instrumentId, position.quantity)
+  }
   const plans = planRows(scoped)
   const last = lastOrderAt(scoped)
   const of = selected === null ? '' : ` · ${selected}`
@@ -664,8 +667,8 @@ function SnapshotView({
                   label: t`数量`,
                   width: 100,
                   align: 'end',
-                  text: (position) => heldSize(snapshot.instruments, position.instrumentId, position.quantity).text,
-                  title: (position) => heldSize(snapshot.instruments, position.instrumentId, position.quantity).hint,
+                  text: (position) => positionSize(position).text,
+                  title: (position) => positionSize(position).hint,
                 },
                 {
                   id: 'open',

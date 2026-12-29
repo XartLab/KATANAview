@@ -3,12 +3,11 @@ import { useLingui } from '@lingui/react/macro'
 import { Button } from '../../ui/Button'
 import { useRef } from 'react'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
-import type { EngineSnapshot } from '@katanaview/market/wire/engine'
-import { heldSize } from './held-size'
+import { heldSize, type HeldUnits } from './held-size'
 import { sameClaim, type ClaimView } from './attention-model'
 
 /** 每条仓，带它的账户、模拟盘还是实盘。分组和确认框写同一份。 */
-export function ClaimFacts({ view, instruments }: { view: ClaimView; instruments: EngineSnapshot['instruments'] }) {
+export function ClaimFacts({ view, instruments }: { view: ClaimView; instruments: HeldUnits }) {
   const { t } = useLingui()
   return (
     <ul className="kc-claim-legs">
@@ -52,7 +51,7 @@ export function ClaimConfirm({
   latest: ClaimView | null
   /** 快照是不是眼下的。 */
   current: boolean
-  instruments: EngineSnapshot['instruments']
+  instruments: HeldUnits
   onCancel: () => void
   onRenew: (view: ClaimView) => void
   onConfirm: () => void

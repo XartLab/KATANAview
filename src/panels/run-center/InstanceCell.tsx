@@ -9,6 +9,7 @@ import { Led } from '../../ui/Led'
 import { instrumentCode } from '../ledger-tables/ledger-view'
 import { heldElsewhere, heldPositions } from './attention-model'
 import { HeldSize } from './HeldSize'
+import { heldUnits } from './held-size'
 import { instanceAlerts, type InstanceAlert } from './instance-alerts'
 import { LaunchBacktest } from './LaunchBacktest'
 import {
@@ -162,7 +163,7 @@ function PositionCell({
               {several && `${instrumentCode(position.instrumentId)} `}
               {sideName(position.positionSide)}{' '}
               <HeldSize
-                instruments={snapshot.instruments}
+                instruments={heldUnits(snapshot, instance.account)}
                 instrumentId={position.instrumentId}
                 quantity={position.quantity}
               />
