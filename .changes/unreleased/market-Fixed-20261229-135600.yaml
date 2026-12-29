@@ -1,0 +1,4 @@
+project: market
+kind: Fixed
+body: '**Connection counts and the market data summary now recover together after a network outage.** When live quotes resume, the affected feed clears its network error without waiting for another request. ([#2338](https://github.com/XartLab/KATANAview/issues/2338))'
+time: 2026-12-29T13:56:00+08:00

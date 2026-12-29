@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { dec } from '@katanaview/ledger'
-import { auctionRequest, estimateAuction } from './auction-ticket'
+import { auctionRequest, estimateAuction, sellMoment } from './auction-ticket'
 
 // 下单面板的集合竞价单估算（#3044）：按金额折股数、费用逐项、资金与一手的拦截，跟网关同一份算法（台账包 paper-fees.ts）。
 const RATES = {
@@ -21,7 +21,17 @@ const base = {
   tick: dec('0.01'),
   available: dec('100000'),
   held: dec('0'),
+  sellable: dec('0'),
 }
+
+describe('可卖数按哪一刻算', () => {
+  it('次日开盘按开盘那一刻，收盘与即时按现在；查不到开盘时刻是 null，不拿现在顶替', () => {
+    expect(sellMoment('at_open', 1, { at: 9 })).toBe(9)
+    expect(sellMoment('at_close', 1, { at: 9 })).toBe(1)
+    expect(sellMoment('now', 1, null)).toBe(1)
+    expect(sellMoment('at_open', 1, null)).toBeNull()
+  })
+})
 
 describe('集合竞价单的估算', () => {
   it('按数量：参考价加滑点按价位取整，佣金含每笔最低，过户费另算', () => {
@@ -50,7 +60,7 @@ describe('集合竞价单的估算', () => {
   })
 
   it('拦下不是一手整数倍的、钱不够的、卖超持仓的；卖出余额不足一手可以一次卖完', () => {
-    const odd = estimateAuction({ ...base, side: 'sell', held: dec('350'), text: '150' })
+    const odd = estimateAuction({ ...base, side: 'sell', held: dec('350'), sellable: dec('350'), text: '150' })
     expect(odd.issue).toBeNull()
     expect(odd.qty?.toFixed()).toBe('150')
     expect(estimateAuction({ ...base, text: '150' }).issue).toEqual({ kind: 'lot', min: 100, step: 100 })
@@ -61,7 +71,15 @@ describe('集合竞价单的估算', () => {
       kind: 'held',
       held: dec('200'),
     })
-    expect(estimateAuction({ ...base, side: 'sell', text: '50', held: dec('50') }).issue).toBeNull()
+    expect(
+      estimateAuction({ ...base, side: 'sell', text: '50', held: dec('50'), sellable: dec('50') }).issue,
+    ).toBeNull()
+  })
+
+  it('持仓够、能卖的不够：按能卖的拦（今天买的、挂单占的）', () => {
+    const sell = { ...base, side: 'sell' as const, held: dec('300'), sellable: dec('100') }
+    expect(estimateAuction({ ...sell, text: '200' }).issue).toEqual({ kind: 'sellable', sellable: dec('100') })
+    expect(estimateAuction({ ...sell, text: '100' }).issue).toBeNull()
   })
 
   it('卖出：印花税只在卖出收，到手 = 成交额 − 费用', () => {

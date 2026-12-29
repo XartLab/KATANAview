@@ -13,21 +13,21 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|
-| 1. Modules / widgets（模块与小组件） | 42 | 8 | 14 | 13 | 7 | 0 |
-| 2. Chart（图表） | 122 | 64 | 33 | 21 | 4 | 0 |
-| 3. Indicators（指标，逐个列出） | 331 | 42 | 41 | 214 | 34 | 0 |
-| 4. Drawing objects（绘图对象） | 69 | 12 | 27 | 30 | 0 | 0 |
-| 5. Smart DOM（智能盘口） | 73 | 24 | 6 | 16 | 27 | 0 |
+| 1. Modules / widgets（模块与小组件） | 48 | 11 | 17 | 20 | 0 | 0 |
+| 2. Chart（图表） | 130 | 65 | 36 | 29 | 0 | 0 |
+| 3. Indicators（指标，逐个列出） | 331 | 42 | 46 | 209 | 34 | 0 |
+| 4. Drawing objects（绘图对象） | 69 | 47 | 10 | 12 | 0 | 0 |
+| 5. Smart DOM（智能盘口） | 76 | 37 | 15 | 24 | 0 | 0 |
 | 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 40 | 6 | 1 | 0 | 0 |
-| 7. Trading（交易） | 94 | 3 | 20 | 1 | 69 | 1 |
-| 8. Market Replay; Statistics / Trading Journal（回放与交易统计） | 43 | 15 | 20 | 4 | 3 | 1 |
-| 9. Heatmap module（热力图模块） | 34 | 15 | 5 | 10 | 4 | 0 |
-| 10. Alerts（告警） | 23 | 6 | 1 | 11 | 5 | 0 |
-| 11. Workspace / layouts / templates / linking / hotkeys / settings / instruments / screenshots / ATAS X shell | 53 | 11 | 17 | 21 | 4 | 0 |
+| 7. Trading（交易） | 99 | 30 | 30 | 38 | 0 | 1 |
+| 8. Market Replay; Statistics / Trading Journal（回放与交易统计） | 46 | 18 | 21 | 5 | 0 | 2 |
+| 9. Heatmap module（热力图模块） | 40 | 15 | 6 | 19 | 0 | 0 |
+| 10. Alerts（告警） | 24 | 10 | 3 | 11 | 0 | 0 |
+| 11. Workspace / layouts / templates / linking / hotkeys / settings / instruments / screenshots / ATAS X shell | 62 | 21 | 20 | 21 | 0 | 0 |
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 3 | 2 | 25 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **982** | **242** | **198** | **350** | **190** | **2** |
+| **合计** | **1023** | **338** | **218** | **397** | **67** | **3** |
 
 ## 1. Modules / widgets（模块与小组件）
 

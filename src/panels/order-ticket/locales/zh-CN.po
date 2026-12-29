@@ -73,15 +73,21 @@ msgstr "{label}触发价类型"
 
 #. placeholder {0}: priceText(warn.orderPrice)
 #. placeholder {1}: priceText(warn.referencePrice)
-#: src/panels/order-ticket/OrderTicketForm.tsx
+#: src/panels/order-ticket/immediate-exec.ts
 msgid "{sideLabel}触发价 {0} 已满足触发条件（最新 {1}），提交后将立即触发"
 msgstr "{sideLabel}触发价 {0} 已满足触发条件（最新 {1}），提交后将立即触发"
 
 #. placeholder {0}: priceText(warn.orderPrice)
 #. placeholder {1}: priceText(warn.referencePrice)
-#: src/panels/order-ticket/OrderTicketForm.tsx
+#: src/panels/order-ticket/immediate-exec.ts
 msgid "{sideLabel}限价 {0} 已穿价（参考 {1}），提交后将立即成交"
 msgstr "{sideLabel}限价 {0} 已穿价（参考 {1}），提交后将立即成交"
+
+#. placeholder {0}: priceText(warn.orderPrice)
+#. placeholder {1}: priceText(warn.referencePrice)
+#: src/panels/order-ticket/immediate-exec.ts
+msgid "{sideLabel}限价 {0} 已穿价（参考 {1}）。只做 Maker 的订单不能主动成交，请核对价格。"
+msgstr "{sideLabel}限价 {0} 已穿价（参考 {1}）。只做 Maker 的订单不能主动成交，请核对价格。"
 
 #: src/panels/order-ticket/AuctionTicket.tsx
 msgid "{sideName} · {tifName}"
@@ -403,6 +409,10 @@ msgstr "只减仓（平仓固定）"
 msgid "只填入限价，仍需在票据中点下单。"
 msgstr "只填入限价，仍需在票据中点下单。"
 
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "可买"
+msgstr "可买"
+
 #. placeholder {0}: formatQty(leg.canClose.times(dec(contractSize)).toFixed(), qtyPlaces)
 #: src/panels/order-ticket/OrderTicketForm.tsx
 msgid "可减 {0} {baseName}"
@@ -411,6 +421,10 @@ msgstr "可减 {0} {baseName}"
 #: src/panels/order-ticket/TicketFundsAndPriceSection.tsx
 msgid "可卖"
 msgstr "可卖"
+
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "可卖 {sellable} 股"
+msgstr "可卖 {sellable} 股"
 
 #. placeholder {0}: formatQty(leg.canClose.times(dec(contractSize)).toFixed(), qtyPlaces)
 #: src/panels/order-ticket/OrderTicketForm.tsx
@@ -922,6 +936,10 @@ msgid "杠杆滑块"
 msgstr "杠杆滑块"
 
 #: src/panels/order-ticket/PaperOrderTicket.tsx
+msgid "查不到下一次开盘的时间，次日开盘单先不能下"
+msgstr "查不到下一次开盘的时间，次日开盘单先不能下"
+
+#: src/panels/order-ticket/PaperOrderTicket.tsx
 #: src/panels/order-ticket/TicketSubmitFooter.tsx
 msgid "查看委托"
 msgstr "查看委托"
@@ -1301,6 +1319,11 @@ msgstr "这个本机服务没有装配可下单的账户：没有模拟盘，也
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "这个账户是现货模式，不能下合约单：到 OKX「交易设置 › 账户模式」改成合约模式（单币种保证金）。"
 msgstr "这个账户是现货模式，不能下合约单：到 OKX「交易设置 › 账户模式」改成合约模式（单币种保证金）。"
+
+#. placeholder {0}: shares(issue.sellable)
+#: src/panels/order-ticket/AuctionTicket.tsx
+msgid "这张单最多能卖 {0} 股"
+msgstr "这张单最多能卖 {0} 股"
 
 #: src/panels/order-ticket/OrderEditCard.tsx
 msgid "这张单的止盈止损"

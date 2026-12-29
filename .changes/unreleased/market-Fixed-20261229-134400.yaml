@@ -1,0 +1,4 @@
+project: market
+kind: Fixed
+body: '**A-share opening auctions now show the value added after 09:20.** The figure uses the increase in matched shares at the latest auction price. Unfilled bids no longer inflate the ranking of stocks with no trades. Older snapshots without share counts leave the figure blank. ([#3182](https://github.com/XartLab/KATANAview/issues/3182))'
+time: 2026-12-29T13:44:00+08:00

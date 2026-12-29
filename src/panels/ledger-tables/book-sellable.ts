@@ -6,6 +6,7 @@ import {
   type BookInput,
   type Ledger,
   type Order,
+  type SellableBreakdown,
   type Trade,
 } from '@katanaview/ledger'
 import { settlementBasis } from '@katanaview/market/rules'
@@ -26,7 +27,7 @@ export function sellableOf(
   orders: readonly Order[],
   instrumentOf: (ref: string) => Instrument | undefined,
   now: number,
-): NonNullable<BookInput['sellable']> {
+): (...args: Parameters<NonNullable<BookInput['sellable']>>) => SellableBreakdown | null {
   const byPosition = new Map<string, Trade[]>()
   for (const trade of fills) {
     const key = trade.accountId + SEP + trade.instrument

@@ -37,7 +37,7 @@ import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import { useMarginAccount } from '../ledger-tables/use-margin-account'
 import { AccountModeTag } from './AccountModeTag'
 import { AuctionTicket } from './AuctionTicket'
-import { type Timing } from './auction-ticket'
+import { sellMoment, type Timing } from './auction-ticket'
 import { Segmented } from '../../ui/Segmented'
 import { useNow } from '../../ui/use-now'
 import { now as clockNow } from '../../connections/clock'
@@ -45,7 +45,8 @@ import { applyMarginChange } from './margin-change'
 import { OrderEditCard } from './OrderEditCard'
 import { FeeTiers, LiquidationAfter } from './LiquidationAfter'
 import { paperRequest } from './paper-draft'
-import { paperTicketLabels } from './paper-ticket-labels'
+import { sellRejection, useAshareSellable } from '../ledger-tables/ashare-sellable'
+import { ashareTicketLabels, paperTicketLabels } from './paper-ticket-labels'
 import { paperMarginAvailable, paperSpotFunds } from './ticket-actions'
 import { useMarginSetting } from './use-margin-read'
 import { usePaperChart } from './use-paper-chart'
@@ -123,6 +124,18 @@ export function PaperOrderTicket({
           ? null
           : t`今天的收盘集合竞价已经过了或今天不开市：用次日开盘单`
   const auctionTif = ashare && timing !== 'now' && !(timing === 'at_close' && closeBlocked) ? timing : null
+  const auctionAt = ashare && auctionTif ? ashare.auction(auctionTif === 'at_open' ? 'open' : 'close', now) : null
+  // A 股不能卖空：卖出侧只写能卖几股，一股都卖不了时不摆卖出钮（desk-ticket.css 认 data-no-sell）。
+  const sellAt = sellMoment(auctionTif ?? 'now', now, auctionAt)
+  const sellable = useAshareSellable(account.id, sellAt === null ? null : instrument, sellAt ?? undefined)
+  const noSell = sellable?.qty === '0'
+  const ticketLabels =
+    sellable === null
+      ? labels
+      : ashareTicketLabels(
+          labels,
+          sellable.blocked === 'unknown' ? '—' : new Intl.NumberFormat(i18n.locale).format(Number(sellable.qty)),
+        )
   const freeCash = ashare ? parseDec(snapshot?.spotAvailable ?? '') : null
   const step = Number(spec.qtyStep) > 0 ? spec.qtyStep : (appQtyStep(instrument) ?? '0')
   // 票据先保留零股输入，申报时按方向检查整手和零头。
@@ -168,6 +181,7 @@ export function PaperOrderTicket({
     }
   }, [])
   const fail = (text: string) => setMessage({ text, bad: true })
+  const noOpenTime = t`查不到下一次开盘的时间，次日开盘单先不能下`
   // KatanaUI 0.8.0 只受控价格。沿用票据自身的开仓 / 限价切换，保留数量、杠杆和保护草稿。
   const receivePrice = useEffectEvent((quote: TicketPrice) => {
     if (quote.accountId !== account.id || quote.instrument !== instrument || blocked) return
@@ -222,6 +236,12 @@ export function PaperOrderTicket({
     if (!active.current) return
     // 预检、确认框等着的时候行情断了：不凭旧价发出去
     if (lockedNow.current) return fail(lockedNow.current)
+    // 同上，可卖数也可能在这期间被别的卖单占满；次日开盘单按开盘那一刻算
+    const clock = clockNow()
+    const at = sellMoment(request.tif === 'at_open' ? 'at_open' : 'now', clock, ashare?.auction('open', clock) ?? null)
+    if (at === null) return fail(noOpenTime)
+    const rejected = sellRejection(host, request, at)
+    if (rejected) return fail(rejected.message)
     setBusy(true)
     try {
       const result = await execution.place(request)
@@ -331,7 +351,12 @@ export function PaperOrderTicket({
     : ''
   const triggers = execution.triggerTypesOf(account)
   return (
-    <div className="kc-ot kc-paper-ticket" data-fees-open={feesOpen || undefined}>
+    <div
+      className="kc-ot kc-paper-ticket"
+      data-fees-open={feesOpen || undefined}
+      data-sellable={sellable?.qty}
+      data-no-sell={noSell || undefined}
+    >
       <header className="kc-ot-top">
         <span className="kc-ot-symbol">{code}</span>
         {choices.length > 1 ? (
@@ -410,11 +435,14 @@ export function PaperOrderTicket({
           lot={{ min: Number(spec.minQty ?? step), step: Number(step) }}
           available={freeCash}
           held={sellableBalance}
-          target={ashare!.auction(auctionTif === 'at_open' ? 'open' : 'close', now)}
+          sellable={sellable}
+          target={auctionAt}
           pricePlaces={places}
           defaultQty={rememberedQty(instrument) ?? spec.minQty ?? step}
           busy={busy || !!pending}
-          locked={blocked ?? (trading.connected ? noPrice : t`未连接本机服务，不能下单。`)}
+          locked={
+            blocked ?? (!trading.connected ? t`未连接本机服务，不能下单。` : sellAt === null ? noOpenTime : noPrice)
+          }
           onSubmit={(request, notional) => void submitAuction(request, notional)}
         />
       )}
@@ -482,7 +510,7 @@ export function PaperOrderTicket({
             labels={
               closeLater
                 ? {
-                    ...labels,
+                    ...ticketLabels,
                     submitClose: {
                       buy: t`${labels.submitClose.buy} · 恢复后成交`,
                       sell: t`${labels.submitClose.sell} · 恢复后成交`,
@@ -490,7 +518,7 @@ export function PaperOrderTicket({
                   }
                 : margin
                   ? labels
-                  : { ...labels, submit: { buy: labels.buy, sell: labels.sell } }
+                  : { ...ticketLabels, submit: { buy: labels.buy, sell: labels.sell } }
             }
             locale={i18n.locale}
             locked={!!locked || !!chart.conflict}
