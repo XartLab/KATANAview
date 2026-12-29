@@ -11,10 +11,6 @@ msgstr ""
 msgid " 名义"
 msgstr " notional"
 
-#: src/panels/positions/BookHeader.tsx
-msgid "、"
-msgstr ", "
-
 #: src/panels/positions/positions-columns.tsx
 msgid "；"
 msgstr "; "
@@ -39,11 +35,6 @@ msgstr "{0, plural, one {# position has no quote and is not included in the tota
 msgctxt "tooltip"
 msgid "{0, plural, other {# 个仓位没有行情，没算进这一格}}"
 msgstr "{0, plural, one {# position has no quote and is not included in this cell} other {# positions have no quote and are not included in this cell}}"
-
-#. placeholder {0}: overview.unpriced
-#: src/panels/positions/BookHeader.tsx
-msgid "{0, plural, other {# 个持仓没有行情，没算进多空}}"
-msgstr ""
 
 #. placeholder {0}: overview.accounts.length
 #: src/panels/positions/BookHeader.tsx
@@ -85,12 +76,6 @@ msgctxt "tooltip"
 msgid "{0, plural, other {按买入批次设了 # 条提醒}}"
 msgstr "{0, plural, one {# reminder set by buy lot} other {# reminders set by buy lot}}"
 
-#. placeholder {0}: row.name
-#. placeholder {1}: formatTimeOrDateTime(row.stoppedAt!, undefined, zone)
-#: src/panels/positions/BookHeader.tsx
-msgid "{0} 断开了，数字停在 {1}"
-msgstr ""
-
 #. placeholder {0}: i18n._(ACTION_NAME[action])
 #: src/panels/positions/PositionsBody.tsx
 msgid "{0}：手工 / 导入账户只记已经发生的成交，不下单。已预填反方向、两倍数量，价格填你实际成交的价。"
@@ -124,16 +109,6 @@ msgstr "{label}: {0}"
 msgid "{more, plural, other {还有 # 条要逐条补录。}}"
 msgstr "{more, plural, one {# more to add one by one.} other {# more to add one by one.}}"
 
-#. placeholder {0}: formatAmount(rate.usd.decimalPlaces(4).toFixed())
-#. placeholder {1}: from(rate)
-#: src/panels/positions/BookHeader.tsx
-msgid "1 {code} = {0} {currency}（{1}）"
-msgstr ""
-
-#: src/panels/positions/BookHeader.tsx
-msgid "OKX 现价"
-msgstr ""
-
 #: src/panels/positions/PositionsBody.tsx
 msgid "一次只能保护一条仓位"
 msgstr "Only one position can be protected at a time"
@@ -146,10 +121,6 @@ msgstr "Differs from exchange"
 msgctxt "设置页签"
 msgid "交易"
 msgstr "Trading"
-
-#: src/panels/positions/BookHeader.tsx
-msgid "交易所折算"
-msgstr ""
 
 #: src/panels/positions/PositionsBody.tsx
 msgid "交易设置…"
@@ -283,16 +254,6 @@ msgstr ""
 #: src/panels/positions/PositionsBody.tsx
 msgid "反手"
 msgstr "Reverse"
-
-#. placeholder {0}: list(overview.apart.positions)
-#: src/panels/positions/BookHeader.tsx
-msgid "另有持仓 {0}，没有汇率，没加进来"
-msgstr ""
-
-#. placeholder {0}: list(overview.apart.equity)
-#: src/panels/positions/BookHeader.tsx
-msgid "另有权益 {0}，没有汇率，没加进来"
-msgstr ""
 
 #. placeholder {0}: money(totals.marketValue)
 #: src/panels/positions/PositionsBody.tsx
@@ -490,10 +451,6 @@ msgstr "Side"
 msgid "时间"
 msgstr "Time"
 
-#: src/panels/positions/BookHeader.tsx
-msgid "有仓位没有行情"
-msgstr ""
-
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
 msgid "期货、永续的市值是名义值，不进合计市值"
@@ -506,15 +463,6 @@ msgstr "Weight"
 #: src/panels/positions/BookHeader.tsx
 #: src/panels/positions/positions-columns.tsx
 msgid "横条怎么分"
-msgstr ""
-
-#. placeholder {0}: rate.date
-#: src/panels/positions/BookHeader.tsx
-msgid "欧洲央行 {0} 日参考价"
-msgstr ""
-
-#: src/panels/positions/BookHeader.tsx
-msgid "欧洲央行日参考价"
 msgstr ""
 
 #: src/panels/positions/positions-columns.tsx
@@ -553,10 +501,6 @@ msgstr "No quotes: connect a data source and wait for quotes"
 #: src/panels/positions/PositionsBody.tsx
 msgid "没联动：给仓位簿和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。"
 msgstr "Not linked: give the position book and a chart the same link group (the dot at the top left) and clicking a row opens it on that chart."
-
-#: src/panels/positions/BookHeader.tsx
-msgid "没记过资金"
-msgstr ""
 
 #: src/panels/positions/positions-columns.tsx
 msgid "浮盈"
@@ -627,12 +571,6 @@ msgstr ""
 msgid "缺 {0}"
 msgstr "Missing {0}"
 
-#. placeholder {0}: row.name
-#. placeholder {1}: why[row.why!]
-#: src/panels/positions/BookHeader.tsx
-msgid "缺 {0}：{1}"
-msgstr ""
-
 #: src/panels/positions/PositionsBody.tsx
 msgid "补录成交…"
 msgstr "Add trade…"
@@ -668,14 +606,6 @@ msgstr "Account {0}"
 msgctxt "tooltip"
 msgid "账户通道断开了，这里是断开前的记录；连上以后会和交易所对一次"
 msgstr "The account channel is disconnected; these are the records from before. They are reconciled with the exchange once it reconnects"
-
-#: src/panels/positions/BookHeader.tsx
-msgid "还在读"
-msgstr ""
-
-#: src/panels/positions/BookHeader.tsx
-msgid "还没报过权益"
-msgstr ""
 
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"

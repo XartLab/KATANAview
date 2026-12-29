@@ -15,11 +15,11 @@ import {
   spotUsdRef,
   usdRates,
   type OverviewBy,
-} from '../ledger-tables/book-overview'
-import { readAccounts, readSummaries } from '../ledger-tables/ledger-view'
-import { useLedgerRead } from '../ledger-tables/use-ledger'
-import type { MarginViews } from '../ledger-tables/use-margin-account'
-import { usePositionBookInput } from '../ledger-tables/use-book-input'
+} from './book-overview'
+import { readAccounts, readSummaries } from './ledger-view'
+import { useLedgerRead } from './use-ledger'
+import type { MarginViews } from './use-margin-account'
+import { usePositionBookInput } from './use-book-input'
 
 const USDT = spotUsdRef('USDT')
 const DOLLARS = new Set(['', 'USD', 'USDT', 'USDC'])
@@ -55,6 +55,21 @@ export function useBookOverview(wanted: unknown, split: unknown) {
     }
   }, [input, accounts, positions, liveOrders, scope])
 
+  /** 这几个币折美元的价：现货现价、交易所自己报的折算、欧洲央行日参考价。 */
+  const ratesOf = useCallback(
+    (currencies: readonly string[]) => {
+      const usdt = scoped.prices.get(USDT)
+      return usdRates({
+        currencies,
+        accounts: scoped.accounts.filter((account) => account.archivedAt === null && scopeOf(account) === scope),
+        spot: new Map(usdt === undefined ? [] : [['USDT', usdt]]),
+        quotes: directory?.quotes,
+        nameOf: (ref) => directory?.byRef.get(ref)?.name,
+      })
+    },
+    [scoped, scope, directory],
+  )
+
   const overviewOf = useCallback(
     (leaves: readonly BookLeaf[], margins: MarginViews) => {
       const mine = scoped.accounts.filter((account) => account.archivedAt === null && scopeOf(account) === scope)
@@ -65,17 +80,9 @@ export function useBookOverview(wanted: unknown, split: unknown) {
         ...equities.flatMap((row) => (row.amount ? [row.amount.currency] : [])),
         ...leaves.flatMap((leaf) => leafValue(leaf, scoped.specs.get(leaf.instrument))?.currency ?? []),
       ]
-      const usdt = scoped.prices.get(USDT)
-      const rates = usdRates({
-        currencies,
-        accounts: mine,
-        spot: new Map(usdt === undefined ? [] : [['USDT', usdt]]),
-        quotes: directory?.quotes,
-        nameOf: (ref) => directory?.byRef.get(ref)?.name,
-      })
-      return bookOverview({ leaves, specs: scoped.specs, equities, rates, by })
+      return bookOverview({ leaves, specs: scoped.specs, equities, rates: ratesOf(currencies), by })
     },
-    [scoped, scope, summaries, directory, by],
+    [scoped, scope, summaries, ratesOf, by],
   )
-  return { input: scoped, scope, scopes, by, overviewOf, directory }
+  return { input: scoped, scope, scopes, by, overviewOf, ratesOf, summaries, directory }
 }

@@ -1,0 +1,4 @@
+project: market
+kind: Added
+body: "**Where the money is, by exchange, with CSV export.** The account panel's 资产 page, and 全部账户 › 资产, list every account of the same kind (live and paper are never mixed) as exchange, account and coin: value and available converted to one currency, share, margin headroom, and the original amounts. An account that dropped keeps its last numbers and says when they stopped, a coin without a rate is listed apart instead of being counted as zero, and 导出 CSV writes one row per account and coin with the reason for any blank. ([#3528](https://github.com/XartLab/KATANAview/issues/3528))"
+time: 2026-12-30T03:30:00+08:00
