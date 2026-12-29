@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { followPalette } from '../desk-colors'
 import { msg } from '@lingui/core/macro'
 import { productName } from '@katanaview/market/catalog'
 import { type Instrument } from '@katanaview/market/instruments'
@@ -199,7 +200,7 @@ export function legendTitle(
 /** 指标图例行的底：图表底色（设置 › 画布的背景，留空用主题底色）压 opacity（0–1）的透明度；背景关着是 undefined。 */
 export const indicatorBackground = (settings: Record<string, unknown>, opacity: number | null): string | undefined => {
   if (opacity === null) return undefined
-  const base =
-    typeof settings.background === 'string' && settings.background ? settings.background : 'var(--kc-surface)'
+  const { background } = followPalette(settings)
+  const base = typeof background === 'string' && background ? background : 'var(--kc-surface)'
   return `color-mix(in srgb, ${base} ${Math.round(opacity * 100)}%, transparent)`
 }

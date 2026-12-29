@@ -75,7 +75,7 @@ import {
   updateLayer,
 } from '../panels/kit/config'
 import { clampDockWidth, nextSettingsTarget, settingsObjects } from '../panels/kit/settings/settings-model'
-import { BOOK_COLORS } from '../panels/kit/market/book-defaults'
+import { DESK_CHART_COLORS } from '../panels/chart/desk-colors'
 import { applyTemplateAction, configForNewPanel, emptyBook } from '../panels/kit/settings/templates'
 import { MAX_CUSTOM_INTERVALS, MAX_QUICK_SEARCH_RECENTS, type Prefs } from '../panels/kit/host'
 import { createExecutionClient, type ExecutionClient, type RiskResult } from '../execution/client'
@@ -538,9 +538,7 @@ export function createConsoleController(
       if (typeof result !== 'string') config = result.config
     }
     const settings: Settings =
-      item.kind === 'chart'
-        ? { timeframe: 'H1', background: '#0f0f0f', upBody: BOOK_COLORS.ask, downBody: BOOK_COLORS.bid }
-        : { ticker: false, flash: false }
+      item.kind === 'chart' ? { timeframe: 'H1', ...DESK_CHART_COLORS } : { ticker: false, flash: false }
     for (const [key, value] of Object.entries(settings)) {
       const next = setSetting(spec, config, key, value)
       if (typeof next !== 'string') config = next

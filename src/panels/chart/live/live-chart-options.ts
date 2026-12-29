@@ -37,6 +37,7 @@ import {
   tpoOptions,
   type PriceGrid,
 } from '../shared'
+import { followPalette } from '../desk-colors'
 import { isDaily } from '../timeframe/go-to-date'
 import type { ChartStatus } from '../trade/trade-feed'
 import { isNativeSeries } from './live-chart-queries'
@@ -53,7 +54,7 @@ const pick = (value: unknown, fallback: string) => (typeof value === 'string' &&
  * zone 是时间轴与十字线用的时区（chartZoneOf 解析出来的）。
  */
 export function chartOptions(
-  settings: Record<string, unknown>,
+  saved: Record<string, unknown>,
   grid: PriceGrid | null,
   replay = false,
   title = '',
@@ -62,6 +63,7 @@ export function chartOptions(
   limitBoard = false,
   adjusted = false,
 ): DeepPartial<ChartOptions> {
+  const settings = followPalette(saved)
   const up = token('--pnl-up', '#5bd36b')
   const down = token('--pnl-down', '#ff5a5a')
   const upBody = pick(settings.upBody, up)
