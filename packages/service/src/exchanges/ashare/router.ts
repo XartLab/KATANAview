@@ -645,8 +645,8 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
             (provider) => gives(provider, request.interval),
             viewing,
           ).catch((error: unknown) => {
-            // 完整的原因 tracked 已经记下；请求被拒、周期不支持这类照原话说。
-            if (!viewing || request.signal?.aborted || rejected(error)) throw error
+            // 完整的原因 tracked 已经记下；手动选定的只有那一家，它的原话照说，请求被拒、周期不支持也照原话。
+            if (!viewing || manual(capability) || request.signal?.aborted || rejected(error)) throw error
             if (error instanceof WireError && error.code !== 'source_error') throw error
             throw new WireError('source_error', textOf(NOTHING), { code: 'error', text: NOTHING })
           })

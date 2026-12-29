@@ -132,7 +132,7 @@ function setup() {
     open: () => ({
       feed: {
         getBars: async ({ end = Infinity }) => {
-          if (local.fails-- > 0) throw new WireError('not_found', '没有这只')
+          if (local.fails-- > 0) throw new WireError('source_error', '没有这只')
           return local.bars.filter((item) => item.time <= end)
         },
         subscribeBars: (_request, _onBar, onStatus) => {
@@ -393,6 +393,13 @@ describe('离线数据在组合层', () => {
       error: '公开数据断了',
     })
     await expect(get()).rejects.toThrow('公开数据断了')
+  })
+
+  it('手动选定的那一家没取到：看图的拿到它的原话，不说成各家都没取到', async () => {
+    const { local, view, routing } = setup()
+    await routing.set('bars.daily', 'offline')
+    local.fails = Infinity
+    await expect(view()).rejects.toThrow('没有这只')
   })
 
   it('离线数据翻到头说够不着，不当成没有更早的；用户自己选定它时照原样回空', async () => {
