@@ -5,12 +5,16 @@ import { textOf } from '../../../i18n/text'
 import { openSourceIds } from '../../../connections/connect/connection'
 import { useSelector } from '@tanstack/react-store'
 import { loadDirectory, useServiceSources } from '../../../connections/sources/data-sources'
-import { defaultTarget, quickConnectSource, type DefaultTarget } from '../../../connections/connect/quick-connect'
+import {
+  defaultTarget,
+  hasChartSource,
+  quickConnectSource,
+  type DefaultTarget,
+} from '../../../connections/connect/quick-connect'
 import type { DataSource } from '../../../connections/sources/source-types'
 import { Button } from '../../../ui/Button'
 import { usePanelHost } from '../host'
 import { PanelState } from '../PanelState'
-import { useAnyConnected } from '../market/use-connected'
 import type { ResolvedSymbol } from './resolve-symbol'
 import type { PanelContext } from '../types'
 
@@ -57,7 +61,7 @@ export function SymbolState({
   idleTag?: string | null
   /** 没连接时这个面板不显示什么，例：「逐笔成交带不显示任何成交」。 */
   offline: string
-  /** 没选品种、也没有任何数据源连着时，空态里放「连接 XX」的一键按钮（只有图表要，别的面板还是先去连接窗）。 */
+  /** 没选品种、也没有适用的行情源连着时，图表空态里放「连接 XX」的一键按钮。 */
   quickConnect?: boolean
 }) {
   const { t } = useLingui()
@@ -66,8 +70,8 @@ export function SymbolState({
   const tag = idleTag === undefined ? t`未激活` : idleTag
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const sources = useServiceSources()
-  const connected = useAnyConnected()
   const ashare = ctx.market === 'cn'
+  const connected = hasChartSource(connections, !!quickConnect && resolved.state === 'idle' && ashare)
   const quick = quickConnect && resolved.state === 'idle' ? quickConnectSource(sources, connections, ashare) : null
   const [notice, setNotice] = useState<string | null>(null)
   // 已连接的空图按工作区市场推荐品种。
@@ -117,7 +121,7 @@ export function SymbolState({
             <p>{notice ?? (ashare ? t`连上后直接打开上证指数。` : t`连上后直接打开成交最活跃的永续（BTC）。`)}</p>
           </PanelState>
         )
-      // 没有数据源连着：只写一句状态，不放按钮（首屏的主按钮只有图表里那一个）。没得一键连的图表留一个文字链接，免得无路可走。
+      // 没有适用的行情源时，图表保留连接入口，其他面板只显示状态。
       if (!connected)
         return (
           <PanelState

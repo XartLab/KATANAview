@@ -37,6 +37,20 @@ describe('一键连接选哪个数据源', () => {
     expect(quickConnectSource(listDataSources(), [], true)?.id).toBe('service:ashare')
   })
 
+  it('只连了其他市场时仍可一键连接沪市，已有沪市行情时不重复连接', () => {
+    serviceSources.set([info('okx', 'OKX'), info('ashare', 'XSHG'), info('other', 'XSHG')])
+    const sources = listDataSources()
+    expect(quickConnectSource(sources, ['service:okx'], true)?.id).toBe('service:ashare')
+    expect(quickConnectSource(sources, ['service:okx', 'service:other'], true)).toBeNull()
+  })
+
+  it('只有其他市场和需要密钥的沪市源时，不能一键连接或直接打开上证指数', async () => {
+    serviceSources.set([info('okx', 'OKX'), info('bit', 'XSHG')])
+    const sources = listDataSources()
+    expect(quickConnectSource(sources, ['service:okx'], true)).toBeNull()
+    expect(await defaultTarget(sources[0]!, true)).toBeNull()
+  })
+
   it('只能靠密钥连的数据源不替用户连', () => {
     serviceSources.set([info('bit', 'US'), info('alpaca', 'US')])
     expect(quickConnectSource(listDataSources(), [])).toBeNull()
@@ -57,7 +71,10 @@ describe('连上之后看哪个品种', () => {
   const source = (directory: DataSource['directory']) => ({ directory }) as DataSource
   it('A 股空图推荐上证指数，其他市场仍推荐比特币永续', async () => {
     const btc = { ref: 'BTCUSDT-PERP.OKX', symbol: 'BTCUSDT', product: 'perp', base: 'BTC', quote: 'USDT' }
-    const feed = source(async () => ({ instruments: [btc, { ref: '000001.XSHG' }] as Instrument[], quotes: new Map() }))
+    const feed = {
+      ...source(async () => ({ instruments: [btc] as Instrument[], quotes: new Map() })),
+      venues: ['OKX', 'XSHG'],
+    }
     expect(await defaultTarget(feed, true)).toEqual({ ref: '000001.XSHG', label: '上证指数', perp: false })
     expect((await defaultTarget(feed, false))?.ref).toBe(btc.ref)
   })
