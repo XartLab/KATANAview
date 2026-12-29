@@ -324,19 +324,27 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
   const gives = (provider: AshareProvider, interval: string) => provider.intervals?.includes(interval) ?? true
   /** 每张图最近给出去的几根、哪家给的：换一家来接之前拿它核对口径。 */
   const shown = createBasisLedger<Bar>()
-  // 下面三份只记看图的订阅（subscribeBars 带 offline 的）：提醒这类订阅不算图开着。
-  /** 开着的图（品种 × 周期 → 几个订阅）。 */
-  const watched = new Map<string, number>()
+  // 下面三份按图（品种 × 底周期）记；几个面板、窗口和复权的周线、月线会共用一个键。
+  /** 开着的图：看图的订阅各留一个「联网的回来了」的回调；提醒这类订阅不算图开着。 */
+  const watched = new Map<string, Set<() => void>>()
   /** 开着、且最新一段是联网取到的图。 */
   const online = new Set<string>()
-  /** 拿离线历史答过、联网的还没取回来的图。limit 是那次要几根，试联网时照样要。 */
+  /** 最新一段拿离线历史答过、联网的还没取回来的图。limit 是那次要几根，试联网时照样要。 */
   const offlined = new Map<string, { limit: number; through: string | null }>()
-  const hold = (chart: string, by: 1 | -1) => {
-    const count = (watched.get(chart) ?? 0) + by
-    if (count > 0) return void watched.set(chart, count)
-    watched.delete(chart)
-    online.delete(chart)
-    offlined.delete(chart)
+  const join = (chart: string, recover: () => void) => {
+    const views = watched.get(chart) ?? new Set()
+    watched.set(chart, views.add(recover))
+    return () => {
+      views.delete(recover)
+      if (views.size > 0) return
+      watched.delete(chart)
+      online.delete(chart)
+      offlined.delete(chart)
+    }
+  }
+  /** 联网的最新一段取到了：这个键上开着的图全都整段重取，不论是谁取到的。 */
+  const recovered = (chart: string) => {
+    if (offlined.delete(chart)) for (const recover of watched.get(chart) ?? []) recover()
   }
 
   function intervalsOf(capability: 'bars.daily' | 'bars.minute'): string[] {
@@ -611,16 +619,17 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
                     throw new BasisMismatch(provider.name)
                 }
                 const through = provider.offline.through(request.symbol, request.interval)
-                offlined.set(chart, { limit: request.limit, through })
+                // 只是往左补时落到离线的，最新一段还是原来那份，实时照推。
+                if (latest) offlined.set(chart, { limit: request.limit, through })
                 request.offline!({ source: textOf(provider.name), through })
                 return bars
               }
               if ((await shown.admits(chart, provider.id, bars, overlap)) !== 'same')
                 throw new BasisMismatch(provider.name)
               shown.keep(chart, provider.id, bars)
-              if (latest && request.offline) {
-                offlined.delete(chart)
-                if (watched.has(chart)) online.add(chart)
+              if (latest) {
+                if (request.offline && watched.has(chart)) online.add(chart)
+                recovered(chart)
               }
               return bars
             },
@@ -635,7 +644,6 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
           const viewing = request.offline === true
           let probing = false
           let probedAt = -Infinity
-          let closed = false
           /**
            * 图上是离线历史时又收到了实时的东西：先试一下联网的历史取不取得到。取到了叫图整段重取（补上缺口），之后才接实时；
            * 取不到就一直报断开、不推柱，免得停在某天的历史后面接一根今天的。
@@ -652,11 +660,6 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
                 interval: request.interval,
                 limit: mark.limit,
                 signal: AbortSignal.timeout(ADMIT_MS),
-              })
-              .then(() => {
-                if (closed || !offlined.delete(chart)) return
-                onReset?.()
-                onStatus?.(true)
               })
               // 还取不到：原因已经记在「最近一次取数」里。
               .catch(() => {})
@@ -703,15 +706,17 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
               },
             },
           )
-          if (viewing) hold(chart, 1)
-          let held = viewing
+          const leave = viewing
+            ? join(chart, () => {
+                onReset?.()
+                onStatus?.(true)
+              })
+            : undefined
           // 收盘以后订阅没有动静：定时试，联网一恢复图就重取。
           const retry = viewing ? clock.every(PROBE_MS, () => void stale()) : undefined
           return () => {
-            closed = true
             retry?.()
-            if (held) hold(chart, -1)
-            held = false
+            leave?.()
             stop()
           }
         },

@@ -105,8 +105,9 @@ function setup() {
   const builtin: AshareProvider = {
     id: 'ashare',
     name: '公开数据',
-    provides: ['bars.daily'],
+    provides: ['bars.daily', 'adjustFactors'],
     open: () => ({
+      factors: async () => [],
       feed: {
         getBars: async () => {
           online.asked++
@@ -313,6 +314,61 @@ describe('离线数据在组合层', () => {
     await advance()
     expect(chart.reset).toHaveBeenCalledTimes(1)
     chart.stop()
+  })
+
+  it('同一张图开两个（两个面板、复权周线和日线）：联网回来时各自都重取', async () => {
+    const { online, view, watch, advance } = setup()
+    const [first, second] = [watch(), watch()]
+    online.down = true
+    await view()
+    online.down = false
+    await advance()
+    expect([first.reset.mock.calls.length, second.reset.mock.calls.length]).toEqual([1, 1])
+    first.stop()
+    second.stop()
+  })
+
+  it('恢复后新开一张同品种的图先取到联网的：旧图照样重取', async () => {
+    const { online, view, watch } = setup()
+    const old = watch()
+    online.down = true
+    await view()
+    online.down = false
+    const fresh = watch()
+    await view()
+    expect(old.reset).toHaveBeenCalledTimes(1)
+    old.stop()
+    fresh.stop()
+  })
+
+  it('联网的图只是往左翻时落到离线页：实时照推', async () => {
+    const { online, view, watch } = setup()
+    const chart = watch()
+    await view()
+    online.down = true
+    await view({ end: day('2024-10-14') - 1 })
+    online.push(bar('2024-10-16'))
+    expect(chart.bars).toHaveLength(1)
+    chart.stop()
+  })
+
+  it('复权周线离线翻到本机尽头：合好的照给，只有更早那次请求报错', async () => {
+    const { online, feed } = setup()
+    const weekly = (extra: { end?: number } = {}) =>
+      feed.getBars({
+        symbol: REF,
+        interval: 'W',
+        adjust: 'forward',
+        limit: 500,
+        signal,
+        offline: () => {},
+        ...extra,
+      })
+    // 复权因子还取得到，K 线的联网源断了。
+    online.down = true
+    const got = await weekly()
+    expect(got.map((item) => item.time)).toEqual([day('2024-10-14')])
+    await expect(weekly({ end: got[0]!.time - 1 })).rejects.toThrow('公开数据断了')
   })
 
   it('订阅不接离线源：报断开并写明数据停在哪天', async () => {
