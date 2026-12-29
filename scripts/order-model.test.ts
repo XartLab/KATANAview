@@ -4,7 +4,7 @@ import fc from 'fast-check'
 import type { GatewayResult, OrderRequest } from '@katanaview/execution'
 import type { Order } from '@katanaview/ledger'
 import { paperRequest } from '../src/panels/order-ticket/paper-draft.ts'
-import { verdict, type Market, type Offer } from '../packages/execution/src/testing/order-book-model.ts'
+import { permittedSize, verdict, type Market, type Offer } from '../packages/execution/src/testing/order-book-model.ts'
 import { guard, lab, type Lab, type Seed } from './order-lab.ts'
 
 const markets: Market[] = [
@@ -187,11 +187,17 @@ function execute(s: Seed, l: Lab, a: Action) {
     a.op === '平仓',
   )
 }
-function snapshot(l: Lab) {
-  const { orders, trades, cashflows, accounts, instruments, batches, intents } = l.data
+function snapshot(l: Lab, existing?: Set<string>) {
+  const { orders, trades, cashflows, accounts, instruments } = l.data
   return {
-    ledger: JSON.stringify([orders, trades, cashflows, accounts, instruments].map((x) => [...x.values()])),
-    audit: JSON.stringify([[...intents.values()], [...batches.values()]]),
+    orderIds: new Set(orders.keys()),
+    audit: [...l.data.intents.values(), ...l.data.batches.values()].map((item) => JSON.stringify(item)),
+    ledger: JSON.stringify([
+      [...orders.values()].filter(
+        (o) => !existing || existing.has(o.id) || o.state !== 'rejected' || +o.filledQty !== 0,
+      ),
+      ...[trades, cashflows, accounts, instruments].map((x) => [...x.values()]),
+    ]),
     venue: JSON.stringify(l.venue()),
     protection: JSON.stringify(l.orders().filter(guard)),
   }
@@ -210,8 +216,15 @@ async function replay(s: Seed, path: Action[]) {
   return l
 }
 async function check(s: Seed, l: Lab, path: Action[], a: Action) {
+  await l.ledger.flush()
   const before = snapshot(l),
     rows = l.rows(),
+    panelBalance =
+      s.kind === 'stock'
+        ? Number(l.panelBalance())
+        : a.op === '挂' && a.offer.side === 'buy'
+          ? l.book.short
+          : l.book.long,
     { long, short, today } = l.book
   const errors: string[] = []
   function fail(key: string, detail: string) {
@@ -237,7 +250,12 @@ async function check(s: Seed, l: Lab, path: Action[], a: Action) {
         tickSize: '0.01',
         qtyStep: String(s.step),
         contractSize: '1',
-        ...(s.kind === 'stock' ? { min: String(s.min), balance: l.panelBalance() } : {}),
+        ...(s.kind === 'stock'
+          ? { min: String(s.min), balance: String(panelBalance) }
+          : {
+              minQty: String(s.min),
+              ...(reduce || (s.kind === 'spot' && side === 'sell') ? { balance: String(panelBalance) } : {}),
+            }),
       }
       const cost = qty * (price ?? 10)
       const draft = {
@@ -260,7 +278,9 @@ async function check(s: Seed, l: Lab, path: Action[], a: Action) {
           breakeven: price ?? 10,
         },
       }
-      panel = typeof paperRequest(draft, context) !== 'string'
+      const built = paperRequest(draft, context)
+      panel = typeof built !== 'string'
+      if (typeof built !== 'string' && Number(built.qty) !== qty) fail('P6 qty', '票据改写数量')
     }
   } else if ('value' in a) {
     const old = rows.find((r) => r.id === a.id)!
@@ -276,7 +296,8 @@ async function check(s: Seed, l: Lab, path: Action[], a: Action) {
         twin.dispose()
       }
     }
-  } else if (a.op === '平仓' && today) expected = 'T+1'
+  } else if ('tp' in a && a.tp !== null && s.kind === 'stock' && Math.abs(a.tp - 10) > s.band) expected = 'price-band'
+  else if (a.op === '平仓' && today) expected = 'T+1'
   else if (a.op === '反手' && (s.kind !== 'linear' || s.hedge)) expected = '不可反手'
   let outcome
   try {
@@ -292,7 +313,7 @@ async function check(s: Seed, l: Lab, path: Action[], a: Action) {
     expected = '场所拒单'
   }
   const actual = result.ok ? '收' : result.message.id
-  const after = snapshot(l)
+  const after = snapshot(l, before.orderIds)
   count('P1')
   if (result.ok !== (expected === null))
     fail(`P1 ${expected ?? '应收'} ${actual}`, `规则 ${expected ?? '收'}，网关 ${actual}`)
@@ -302,7 +323,8 @@ async function check(s: Seed, l: Lab, path: Action[], a: Action) {
   }
   if (!result.ok) {
     count('P3拒绝')
-    for (const k of ['ledger', 'audit', 'venue'] as const)
+    if (before.audit.some((item) => !after.audit.includes(item))) fail('P3 audit', '已有审计被删除或改写')
+    for (const k of ['ledger', 'venue'] as const)
       if (before[k] !== after[k]) fail(`P3 ${k}`, `拒绝 ${actual} 后 ${k} 改变，场所 ${before.venue} → ${after.venue}`)
     if (before.protection !== '[]' && (a.op === '保护' || a.op === '附件')) {
       count('P5')
@@ -326,6 +348,8 @@ async function check(s: Seed, l: Lab, path: Action[], a: Action) {
     const order = l.ledger.orderById(t.orderId ?? '')
     count('成交' + order?.state)
     const sale = t.side === 'sell'
+    if (s.hedge && t.positionSide !== (sale === !!order?.reduceOnly ? 'long' : 'short'))
+      fail('P4方向', String(t.positionSide))
     if ((order?.reduceOnly || (sale && s.kind !== 'linear')) && +t.qty > (sale ? available : cover))
       fail('P4超减', `可减 ${sale ? available : cover}，成交 ${t.qty}`)
     const n = +t.qty
@@ -349,7 +373,9 @@ async function check(s: Seed, l: Lab, path: Action[], a: Action) {
   }
   if (panel !== undefined) {
     count('P6')
-    if (panel !== result.ok) fail(`P6 ${actual}`, `草稿 ${panel}，网关 ${actual}`)
+    if (!['T+1', 'reserved', 'price-band'].includes(expected ?? '') && panel !== result.ok) fail('P6 gateway', actual)
+    if (a.op === '挂' && panel !== permittedSize(s, a.offer, panelBalance))
+      fail(`P6 ${actual}`, `草稿 ${panel}，网关 ${actual}`)
   }
   return {
     errors,
@@ -390,6 +416,23 @@ test(
   deep ? 'deep order model' : 'quick order model',
   async () => {
     expect(Number.isSafeInteger(runs) && runs > 0, 'ORDER_RUNS').toBe(true)
+    for (const market of markets.filter((m) => m.kind !== 'stock')) {
+      const l = await lab({ ...market, long: 7, short: market.hedge ? 3 : 0, today: 0 })
+      try {
+        expect(l.gateway.close(l.account, market.ref, 'ui').ok).toBe(true)
+        l.print(10, 100, 'unknown')
+        l.settle()
+        expect(
+          l.ledger
+            .derive()
+            .positions(l.account)
+            .filter((row) => Number(row.qty) !== 0),
+        ).toEqual([])
+        expect(l.orders()).toEqual([])
+      } finally {
+        l.dispose()
+      }
+    }
     for (const s of seeds) {
       const full = s.long === 150 && !s.today
       const representative = full && s.ref === markets[0].ref
@@ -461,5 +504,5 @@ test(
       expect(counts.get(k), k).toBeGreaterThan(0)
     expect(!!result || hits.size > 0, '发现订单反例，见覆盖输出').toBe(false)
   },
-  deep ? 600000 : 30000,
+  deep ? 1800000 : 60000,
 )

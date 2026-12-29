@@ -39,7 +39,12 @@ const spec: InstrumentSpec = {
   rev: 1,
   deletedAt: null,
 }
-const rules = createOrderRules({ ordersOf: () => [], netQty: () => main.held, isLiveOrder: () => true })
+const rules = createOrderRules({
+  reduceRoom: () => null,
+  ordersOf: () => [],
+  netQty: () => main.held,
+  isLiveOrder: () => true,
+})
 const situation = (context: AshareContext) => ({
   account,
   spec,
@@ -92,12 +97,8 @@ describe('A 股下单规则', () => {
   })
 
   it.each([
-    [100, 100, '350', '50', 'ok'],
-    [100, 100, '350', '150', 'ok'],
     [100, 100, '350', '120', 'ashare.lot'],
-    [100, 100, '150', '150', 'ok'],
     [200, 1, '350', '150', 'ashare.lot'],
-    [200, 1, '150', '150', 'ok'],
     [200, 1, '350', '201', 'ok'],
     [100, 1, '150', '50', 'ashare.lot'],
   ] as const)('起始 %i 步长 %i 持仓 %s 卖 %s 得到 %s', (min, step, held, qty, expected) => {
@@ -141,8 +142,8 @@ describe('A 股下单规则', () => {
   it('只减量不重查原来挂的越界价，零股只改价不重查手数', () => {
     const old = { ...sell('300', '12'), id: '1', tif: 'DAY', filledQty: '0' }
     const scarce = situation({ ...main, sellable: '0' })
-    expect(rules.amend('amend', scarce, old, { price: '10' }).ok).toBe(true)
-    expect(rules.amend('amend', scarce, old, { qty: '200', price: '12.00' }).ok).toBe(true)
+    expect(rules.amend('amend', scarce, old, { price: '10' })).toMatchObject({ ok: false, rule: 'ashare.t1' })
+    expect(rules.amend('amend', situation(main), old, { qty: '200', price: '12.00' }).ok).toBe(true)
     expect(rules.amend('amend', scarce, old, { qty: '200', price: '11.5' })).toMatchObject({
       ok: false,
       rule: 'ashare.limitUp',

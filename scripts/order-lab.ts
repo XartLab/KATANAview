@@ -190,6 +190,7 @@ export async function lab(seed: Seed) {
       price: o.price === null ? undefined : +o.price,
       stop: o.stopPrice === null ? undefined : +o.stopPrice,
       reduce: o.reduceOnly,
+      protection: guard(o),
       group: o.exchangeOrderId?.startsWith('oco:') ? o.exchangeOrderId.slice(4) : (o.parentId ?? undefined),
       parent: o.parentId && ledger.orderById(o.parentId)?.side !== o.side ? o.parentId : undefined,
     }))
