@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { readFileSync } from 'node:fs'
+import { EmphasisProvider } from '@katana-ui/react'
 import { I18nProvider } from '@lingui/react'
+import { chromium, expect as expectPage } from '@playwright/test'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale, i18n } from '../i18n/i18n'
@@ -38,6 +41,52 @@ const live = (date: string, limitUp: number) => ({ rows: [row(date, limitUp)] })
 const digest = (...rows: ReturnType<typeof row>[]) => ({ rows })
 
 describe('情绪温度的今昨四项', () => {
+  it('盘中报头的今昨四项在矮格里都能直接指到', async () => {
+    const browser = await chromium.launch(
+      process.platform === 'win32' ? { executablePath: chromium.executablePath() } : {},
+    )
+    try {
+      const page = await browser.newPage()
+      const stats = sentimentCompare(live('2026-09-14', 52), digest(row('2026-09-11', 40)))
+      const gauge = renderToStaticMarkup(
+        <I18nProvider i18n={i18n}>
+          <EmphasisProvider value="hero">
+            <SentimentView score={57} level={3} basis="规则评分 · 未历史校准" {...stats} />
+          </EmphasisProvider>
+        </I18nProvider>,
+      )
+      await page.setContent(`<!doctype html><div class="kc-board is-desk"><div class="kc-board-tile is-masthead" style="width:100%">
+        <div class="kc-board-tile-body"><div class="kc-an"><div class="kc-an-view"><div style="display:contents">
+          <div class="kc-an-stack is-row"><div class="kc-an-slot"><div></div></div>
+            <div class="kc-an-slot"><div style="display:contents">${gauge}</div></div></div>
+        </div></div></div></div></div></div>`)
+      const ui = new URL(import.meta.resolve('@katana-ui/react/ui.css'))
+      for (const file of [
+        new URL(import.meta.resolve('@katana-ui/tokens/tokens.css')),
+        new URL('theme/cn-sentiment.css', ui),
+        ...['base', 'analysis', 'board', 'theme-focus'].map(
+          (name) => new URL(`../styles/${name}.css`, import.meta.url),
+        ),
+      ]) {
+        await page.addStyleTag({ content: readFileSync(file, 'utf8') })
+      }
+      // 默认盘中报头占 24 行中的 3 行，覆盖笔记本与审查复现的 900px 高网格。
+      for (const height of [75, 92, 108, 131]) {
+        await page.locator('.kc-board-tile').evaluate((tile, h) => (tile.style.height = `${h}px`), height)
+        await expectPage(page.getByRole('table')).toBeInViewport({ ratio: 1 })
+        const cells = await page.locator('tbody td').evaluateAll((items) =>
+          items.map((item) => {
+            const { x, y, width, height } = item.getBoundingClientRect()
+            return item.contains(document.elementFromPoint(x + width / 2, y + height / 2))
+          }),
+        )
+        expect(cells, `报头高 ${height}px`).toEqual(Array(8).fill(true))
+      }
+    } finally {
+      await browser.close()
+    }
+  }, 30_000)
+
   it('今列取 cn.sentiment 那天，昨列取每日汇总的前一个交易日（跨周末），封板率按百分数写', () => {
     // 2026-09-14 是周一，前一个交易日是 09-11（周五）；汇总里另有一行更早的 09-10 不该被挑上，汇总里 09-14 的行也不用。
     const { today, yesterday } = sentimentCompare(

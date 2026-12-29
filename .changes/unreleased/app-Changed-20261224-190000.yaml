@@ -1,4 +1,4 @@
 project: app
 kind: Changed
-body: "**The A-share sentiment gauge in Market Overview and Sentiment now compares live limit-ups, limit-downs, seal rate and broken limit-ups with the previous trading day.** Both columns follow the replay date. Missing figures show a dash with a reason. The gauge uses the same five level names as the radar and its default thresholds."
+body: "**The A-share sentiment gauge in Market Overview and Sentiment now compares live limit-ups, limit-downs, seal rate and broken limit-ups with the previous trading day.** The intraday dashboard shows all four comparisons beside the gauge. Both columns follow the replay date. Missing figures show a dash with a reason. The gauge uses the same five level names as the radar and its default thresholds."
 time: 2026-12-24T19:00:00Z
