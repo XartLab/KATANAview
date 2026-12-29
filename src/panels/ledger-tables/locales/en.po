@@ -1838,6 +1838,10 @@ msgstr "Market data for the holding period is unavailable; not estimated."
 msgid "持仓都被挂着的卖单占住了：先撤单再卖"
 msgstr ""
 
+#: src/panels/ledger-tables/ashare-sellable.ts
+msgid "持仓里有今天买的，下一个交易日才能全平（A 股 T+1）；以前买的可以单独卖出"
+msgstr ""
+
 #: src/panels/ledger-tables/round-columns.ts
 msgid "持有"
 msgstr "Held"

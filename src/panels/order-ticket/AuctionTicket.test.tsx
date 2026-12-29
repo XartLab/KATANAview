@@ -17,7 +17,7 @@ const paper = {
 } as unknown as PaperMeta
 
 /** 「卖出」那一格的标签（持仓都是 100 股）。 */
-function sellToggle(sellable: Sellable): string {
+function sellToggle(sellable: Pick<Sellable, 'qty' | 'blocked'>): string {
   const html = renderToStaticMarkup(
     <I18nProvider i18n={i18n}>
       <AuctionTicket

@@ -32,7 +32,7 @@ type Props = {
   available: Dec | null
   held: Dec
   /** 成交那一刻能卖几股；一股都卖不了时「卖出」灰着写原因。null：算不出，原因在 locked 里。 */
-  sellable: Sellable | null
+  sellable: Pick<Sellable, 'qty' | 'blocked'> | null
   /** 这张单等的那一次集合竞价（交易日、时刻）。 */
   target: { day: string; at: number } | null
   pricePlaces: number | null

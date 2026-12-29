@@ -16,8 +16,8 @@ import { useLedgerRead } from './use-ledger'
 /** 为什么一股都卖不了：没有持仓；持仓都是今天买的（T+1）；能卖的被挂着的卖单占住了；品种目录里没有它，T+1 锁了多少算不出。 */
 export type NoSellReason = 'none' | 't1' | 'reserved' | 'unknown'
 
-/** 现在能卖几股；blocked 只在一股都卖不了时有。 */
-export type Sellable = { qty: string; blocked: NoSellReason | null }
+/** 现在能卖几股；blocked 只在一股都卖不了时有。t1：持仓里有今天买的，全平不了（挂单撤掉也卖不了这部分）。 */
+export type Sellable = { qty: string; blocked: NoSellReason | null; t1: boolean }
 
 type AccountRef = Pick<Account, 'id' | 'source' | 'paper'>
 
@@ -40,11 +40,12 @@ export function ashareSellableOf(input: {
   if (!isAsharePaper(account)) return null
   // 可卖从成交逐批算，不看 qty
   const breakdown = sellableOf(fills, liveOrders, instrumentOf, now)({ accountId: account.id, instrument, qty: '0' })
-  if (!breakdown) return { qty: '0', blocked: 'unknown' }
-  if (dec(breakdown.sellable).gt(0)) return { qty: breakdown.sellable, blocked: null }
+  if (!breakdown) return { qty: '0', blocked: 'unknown', t1: false }
+  const t1 = dec(breakdown.t1Locked).gt(0)
+  if (dec(breakdown.sellable).gt(0)) return { qty: breakdown.sellable, blocked: null, t1 }
   // 有隔日的股却卖不了，只能是挂单占的；没有隔日的，看是不是今天刚买
-  const blocked = dec(breakdown.available).gt(0) ? 'reserved' : dec(breakdown.t1Locked).gt(0) ? 't1' : 'none'
-  return { qty: '0', blocked }
+  const blocked = dec(breakdown.available).gt(0) ? 'reserved' : t1 ? 't1' : 'none'
+  return { qty: '0', blocked, t1 }
 }
 
 /** 卖出入口灰着或点了没反应时写的原因。 */
@@ -100,10 +101,14 @@ export function sellRejection(
 }
 
 /**
- * 平仓为什么不能发；能发是 null。跟卖出只差一条：被挂单占住的能平，网关平仓会先撤掉挂单再卖。
+ * 全平为什么不能发；能发是 null。全平卖的是整个持仓：有一股是今天买的就平不了；被挂单占住的能平，网关会先撤掉挂单再卖。
  */
-export const closeBlocked = (sellable: Sellable | null): string | null =>
-  sellable?.blocked && sellable.blocked !== 'reserved' ? noSellableNote(sellable.blocked) : null
+export const closeBlocked = (sellable: Sellable | null): string | null => {
+  if (!sellable) return null
+  const { blocked, t1 } = sellable
+  if (blocked && blocked !== 'reserved') return noSellableNote(blocked)
+  return t1 ? t`持仓里有今天买的，下一个交易日才能全平（A 股 T+1）；以前买的可以单独卖出` : null
+}
 
 /** 平仓发出去之前问一次（点下去、确认下单各一次）。 */
 export function closeRejection(
