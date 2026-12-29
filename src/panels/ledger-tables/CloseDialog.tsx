@@ -11,6 +11,7 @@ import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { TextInput } from '../../ui/TextInput'
 import { usePanelHost } from '../kit/host'
 import type { PanelDialogProps } from '../kit/types'
+import { closeRejection } from './ashare-sellable'
 import { FormMessage } from './FormMessage'
 import { instrumentCode, readAccounts, readSummaries } from './ledger-view'
 import { useInstrumentPlaces, useLedgerRead } from './use-ledger'
@@ -138,6 +139,8 @@ function CloseConfirm({
     if (blocked) return
     const error = beforeConfirm?.()
     if (error) return setMessage({ text: error, bad: true })
+    const locked = single && !reverse ? closeRejection(host, single.leg.accountId, single.leg.instrument) : null
+    if (locked) return setMessage({ text: locked.message, bad: true })
     setBusy(true)
     try {
       const result = single?.spot

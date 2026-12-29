@@ -328,10 +328,6 @@ msgstr "5 分钟"
 msgid "A 股分类"
 msgstr "A 股分类"
 
-#: src/panels/kit/order/position-action.ts
-msgid "A 股股票不能卖空，没有反手"
-msgstr "A 股股票不能卖空，没有反手"
-
 #: src/panels/kit/fin-ai/FinAiPanel.tsx
 msgid "AI 生成，仅供参考，不构成投资建议"
 msgstr "AI 生成，仅供参考，不构成投资建议"
@@ -2063,10 +2059,6 @@ msgstr "更换代码…"
 #: src/panels/kit/order/recorded-text.ts
 msgid "有 {count} 段成交没有存，最近一段是 {from} 到 {to}"
 msgstr "有 {count} 段成交没有存，最近一段是 {from} 到 {to}"
-
-#: src/panels/kit/order/position-action.ts
-msgid "有全仓、逐仓几份仓位，反手一次只能反一份，请到仓位表里选"
-msgstr "有全仓、逐仓几份仓位，反手一次只能反一份，请到仓位表里选"
 
 #: src/panels/kit/order/targets.ts
 msgid "有账户不在台账里"

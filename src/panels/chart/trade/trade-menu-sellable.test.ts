@@ -7,7 +7,9 @@ import { activateLocale } from '../../../i18n/i18n'
 import type { PanelHost } from '../../kit/host'
 import * as tradeNotes from '../../kit/order/trade-note'
 import type { PanelContext } from '../../kit/types'
-import { tradeOrderEntries } from './trade-menu'
+import { requestPositionAction } from '../../ledger-tables/position-action'
+import { tradeLineEntries, tradeOrderEntries } from './trade-menu'
+import { POSITION_LINE } from './trade-overlay'
 
 // 菜单、确认框开着的时候，另一张卖单把可卖的占满：旧菜单和旧确认框都不能再把卖单发出去（#3488）。
 
@@ -55,7 +57,7 @@ function setup(confirmAbove: string) {
   )
   if (sell?.type !== 'item') throw new Error('菜单里没有卖出')
   const fillUp = () => orders.push({ accountId: 'a1', instrument: STOCK, side: 'sell', qty: '100', filledQty: '0' })
-  return { sell, place, dialogs, note, fillUp }
+  return { sell, place, dialogs, note, fillUp, host, ctx, bought }
 }
 
 describe('右键菜单打开以后可卖归零', () => {
@@ -82,5 +84,41 @@ describe('右键菜单打开以后可卖归零', () => {
     dialogs[0]!.run()
     expect(place).not.toHaveBeenCalled()
     expect((await note.mock.calls[0]![1]).message).toContain('撤单')
+  })
+})
+
+/** 持仓 100 股：today 是今天买的（T+1 全锁），否则是隔夜的；pendingSell 时被一张挂着的卖单占满。 */
+function heldSetup({ today, pendingSell }: { today: boolean; pendingSell: boolean }) {
+  const { host, ctx, note, bought, fillUp } = setup('')
+  if (today) bought.time = Date.now()
+  if (pendingSell) fillUp()
+  const close = vi.fn(async () => ({ ok: true }))
+  const held = { accountId: 'a1', instrument: STOCK, leg: 'net', qty: '100', avgPrice: '10' }
+  Object.assign(host.execution, { close, positions: () => [held] })
+  const entry = tradeLineEntries(host, ctx, POSITION_LINE)?.find(
+    (item) => item.type === 'item' && item.label === '平仓',
+  )
+  if (entry?.type !== 'item') throw new Error('持仓线菜单里没有平仓')
+  const request = () => requestPositionAction(host, ctx, { accountId: 'a1', instrument: STOCK }, 'close')
+  return { entry, close, note, request }
+}
+
+describe('平仓也是卖出', () => {
+  it('持仓全是今天买的：菜单灰着写原因，快捷键和 ✕ 走到这里也不发', async () => {
+    const { entry, close, note, request } = heldSetup({ today: true, pendingSell: false })
+    expect(entry.disabled).toBe(true)
+    expect(entry.hint).toContain('下一个交易日')
+    request()
+    expect(close).not.toHaveBeenCalled()
+    expect((await note.mock.calls[0]![1]).message).toContain('下一个交易日')
+  })
+
+  it('隔夜的能平；被挂单占满也能平：网关会先撤挂单再卖', () => {
+    for (const pendingSell of [false, true]) {
+      const { entry, close, request } = heldSetup({ today: false, pendingSell })
+      expect(entry.disabled).toBe(false)
+      request()
+      expect(close).toHaveBeenCalledOnce()
+    }
   })
 })

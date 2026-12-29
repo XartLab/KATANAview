@@ -6,7 +6,7 @@ import { Button } from '../../ui/Button'
 import { TextInput } from '../../ui/TextInput'
 import { usePanelHost } from '../kit/host'
 import { noSellableNote, useAshareSellable } from '../ledger-tables/ashare-sellable'
-import { requestPositionAction } from '../kit/order/position-action'
+import { requestPositionAction } from '../ledger-tables/position-action'
 import type { PanelContext } from '../kit/types'
 import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
 import type { DomTrading } from './use-dom-trading'
@@ -80,7 +80,12 @@ export function DomQuickTrade({
         </Button>
       </div>
       <div className="kc-dom-quick-acts">
-        <Button size="sm" disabled={!ready || !held} onClick={() => requestPositionAction(host, ctx, scope, 'close')}>
+        <Button
+          size="sm"
+          disabled={!ready || !held || sellable?.blocked === 't1'}
+          title={sellable?.blocked === 't1' ? noSellableNote('t1') : undefined}
+          onClick={() => requestPositionAction(host, ctx, scope, 'close')}
+        >
           {t`平仓`}
         </Button>
         <Button size="sm" disabled={!ready || trading.marks.length === 0} onClick={trading.cancelAll}>

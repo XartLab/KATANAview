@@ -365,6 +365,10 @@ msgstr "└ 平仓成交 {0}"
 msgid "└ 开仓批次 {0}"
 msgstr "└ 开仓批次 {0}"
 
+#: src/panels/ledger-tables/position-action.ts
+msgid "A 股股票不能卖空，没有反手"
+msgstr "A 股股票不能卖空，没有反手"
+
 #: src/panels/ledger-tables/trades-ask.ts
 msgid "Agent 补录"
 msgstr "Agent 补录"
@@ -2194,6 +2198,10 @@ msgstr "明日起可卖"
 #: src/panels/ledger-tables/position-risk.ts
 msgid "有仓位还没有最新价，强平价算不出；行情到了就有"
 msgstr "有仓位还没有最新价，强平价算不出；行情到了就有"
+
+#: src/panels/ledger-tables/position-action.ts
+msgid "有全仓、逐仓几份仓位，反手一次只能反一份，请到仓位表里选"
+msgstr "有全仓、逐仓几份仓位，反手一次只能反一份，请到仓位表里选"
 
 #: src/panels/ledger-tables/NavNotes.tsx
 msgid "有持仓却还没有任何收盘价的日子，净值不估、曲线断开"

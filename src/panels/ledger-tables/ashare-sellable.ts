@@ -100,6 +100,20 @@ export function sellRejection(
   return blocked ? { ok: false, code: 'position', message: noSellableNote(blocked) } : null
 }
 
+/**
+ * 平仓发出去之前问一次：只在持仓全是今天买的（T+1）时拒。被挂单占住的不拦——网关平仓会先撤掉挂单再卖；
+ * 品种目录里没有的也不拦，交给网关判，免得挡住离场。
+ */
+export function closeRejection(
+  host: Pick<PanelHost, 'ledger'>,
+  account: string,
+  instrument: string,
+): { ok: false; code: 'position'; message: string } | null {
+  return ashareSellableNow(host, account, instrument)?.blocked === 't1'
+    ? { ok: false, code: 'position', message: noSellableNote('t1') }
+    : null
+}
+
 const noFills = (): Trade[] => []
 const noOrders = (): Order[] => []
 

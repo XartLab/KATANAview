@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import { isPerpRef, type Account } from '@katanaview/ledger'
-import type { ExecutionResult, PositionView } from '../../../execution/client'
-import { heldBooks } from './held-books'
-import { needsConfirm, positionNotional } from './confirm-rule'
-import type { PanelHost } from '../host'
-import { noteResult } from './trade-note'
-import type { PanelContext } from '../types'
+import type { ExecutionResult, PositionView } from '../../execution/client'
+import { heldBooks } from '../kit/order/held-books'
+import { needsConfirm, positionNotional } from '../kit/order/confirm-rule'
+import type { PanelHost } from '../kit/host'
+import { noteResult } from '../kit/order/trade-note'
+import type { PanelContext } from '../kit/types'
+import { closeRejection } from './ashare-sellable'
 
 // 图上、盘口上平仓、反手的确认（#349；盘口 #1700 共用）：和仓位簿、下单面板共用「超过这个名义价值要确认」（个人偏好，kit/confirm-rule.ts）。
 // 仓位的名义价值（反手按两倍）超过门槛才弹仓位簿用的那个确认框（CloseDialog，注册成图表的 'close' 对话框）；门槛空着（默认）点了就发。
@@ -65,6 +66,9 @@ export function requestPositionAction(
     const message = t`A 股股票不能卖空，没有反手`
     return void noteResult(ctx.instance.id, Promise.resolve({ ok: false, code: 'position', message }))
   }
+  // 平仓也是卖出：持仓全是今天买的，发出去也只会被拒
+  const locked = action === 'close' ? closeRejection(host, accountId, instrument) : null
+  if (locked) return void noteResult(ctx.instance.id, Promise.resolve(locked))
   if (action === 'reverse' && held.length > 1) {
     const message = t`有全仓、逐仓几份仓位，反手一次只能反一份，请到仓位表里选`
     return void noteResult(ctx.instance.id, Promise.resolve({ ok: false, code: 'position', message }))
