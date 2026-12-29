@@ -369,7 +369,7 @@ export function describeConnection(connection: Connection, context: ConnectionCo
 
   // 免 key 的连接没有账户和下单。
   if (!needsSecretsFor(connection)) {
-    const none = t`公开行情，没有账户`
+    const none = t`只有行情，没有账户`
     return {
       market: channel(market),
       account: channel({ kind: 'unavailable', reason: none }),

@@ -891,14 +891,6 @@ export function attachFieldError(field: string, text: string): string {
   return paramErrorText(text)
 }
 
-export type EngineProcessPhase = 'off' | 'starting' | 'running' | 'restarting' | 'failed'
-
-/** 引擎进程这一行怎么写：连接没连着就是关着；连着的以服务看护层的 link 为准，还没问到算启动中。 */
-export function engineProcessPhase(on: boolean, row: { link: string } | null): EngineProcessPhase {
-  if (!on) return 'off'
-  return row?.link === 'running' || row?.link === 'failed' || row?.link === 'restarting' ? row.link : 'starting'
-}
-
 /** 锁的叫法；引擎新加的、界面还不认识的写通用的话，带上引擎的原词。 */
 export function lockName(lock: string): string {
   switch (lock) {

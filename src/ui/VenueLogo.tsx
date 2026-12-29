@@ -24,6 +24,9 @@ const LOGOS: Partial<Record<string, typeof ExchangeBinance>> = {
   hyperliquid: NetworkHyperEvm,
 }
 
+/** 有没有这家的牌子（没有的会退回字母块）。 */
+export const hasVenueLogo = (venue: Venue): boolean => LOGOS[venue.word] !== undefined
+
 export function VenueLogo({ venue, size = 18 }: { venue: Venue; size?: number }) {
   const Logo = LOGOS[venue.word]
   const style = { width: size, height: size }
@@ -31,6 +34,13 @@ export function VenueLogo({ venue, size = 18 }: { venue: Venue; size?: number })
     return (
       <span className="kc-venue-mark" style={{ ...style, fontSize: Math.max(7, size / 2) }} aria-hidden="true">
         {translateText(venue.mark)}
+      </span>
+    )
+  // OKX 的方块款里是整个字标，缩到几十像素糊成一条；用它的应用图标款：黑底上只放字标里的那个 X（裁同一份矢量，x 15.6–21、y 9.3–14.7）。
+  if (Logo === ExchangeOkx)
+    return (
+      <span className="kc-venue-logo is-okx" style={{ ...style, background: '#000', color: '#fff' }} aria-hidden="true">
+        <Logo variant="mono" viewBox="15.6 9.3 5.4 5.4" size={size} />
       </span>
     )
   return (

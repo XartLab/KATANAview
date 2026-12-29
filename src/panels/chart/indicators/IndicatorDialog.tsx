@@ -79,7 +79,7 @@ export function IndicatorDialog({ ctx, open, onClose, params }: PanelDialogProps
     : null
   const connect = () => {
     onClose()
-    ctx.openDialog({ type: 'connections', page: 'connections', add: {} })
+    ctx.openDialog({ type: 'connections', page: 'connections', add: { market: true } })
   }
   const onChart = useMemo(() => {
     const counts = new Map<string, number>()

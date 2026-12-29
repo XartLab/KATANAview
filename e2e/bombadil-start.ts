@@ -2,6 +2,7 @@
 import { writeFile } from 'node:fs/promises'
 import { chromium, expect } from '@playwright/test'
 import { openApp } from './enter-app.ts'
+import { addSimFeed, connectionDialog, openPaperForm } from './journeys/agent-kit.ts'
 
 // 与 e2e/paper-auction-orders.spec.ts、J06 一样，经工作台开户和选品种。
 const [symbol, output] = process.argv.slice(2)
@@ -16,22 +17,21 @@ try {
   await openApp(page, '/', { firstScreen: true })
   await page.getByRole('button', { name: /个连接/ }).click()
   await page.getByRole('button', { name: '管理连接…' }).click()
-  const dialog = page.getByRole('dialog', { name: '连接管理' })
-  await dialog.getByRole('navigation', { name: '连接分类' }).getByRole('button', { name: '连接' }).click()
-  // 新数据目录也会预置公开行情连接。先从连接管理断开，再只开模拟行情。
-  const disconnect = dialog.getByRole('listitem').getByRole('button', { name: /^断开 / })
-  for (let remaining = await disconnect.count(); remaining > 0; remaining--) {
-    await disconnect.first().click()
-    await expect(disconnect).toHaveCount(remaining - 1)
+  const dialog = connectionDialog(page)
+  // 新数据目录自带几条行情。先逐条断开（行尾菜单里），再只开模拟行情。
+  const rows = dialog.getByRole('region', { name: '行情数据' }).getByRole('listitem')
+  await expect(rows.first()).toBeVisible()
+  for (const row of await rows.all()) {
+    await row.getByRole('button', { name: /的更多操作$/ }).click()
+    await page.getByRole('menuitem', { name: '断开', exact: true }).click()
+    await expect(row).toContainText('已断开')
   }
-  await dialog.getByRole('button', { name: '添加', exact: true }).click()
-  await dialog.getByRole('button', { name: '模拟行情', exact: true }).click()
-  await expect(dialog.getByRole('listitem', { name: '模拟行情', exact: true })).toBeVisible()
-  const paper = dialog.getByRole('region', { name: '模拟盘' })
-  await paper.getByRole('textbox', { name: '模拟盘账户名' }).fill('练习')
+  await addSimFeed(dialog)
+  const paper = await openPaperForm(dialog)
+  await paper.getByRole('textbox', { name: '模拟账户名' }).fill('练习')
   if (symbol.startsWith('SIM')) await paper.getByRole('button', { name: '加密', exact: true }).click()
-  await paper.getByRole('button', { name: '开模拟盘账户' }).click()
-  await expect(paper.getByText('练习', { exact: true })).toBeVisible()
+  await paper.getByRole('button', { name: '开户', exact: true }).click()
+  await expect(dialog.getByRole('listitem', { name: '练习', exact: true })).toBeVisible()
   await page.keyboard.press('Escape')
   await page
     .getByRole('button', { name: /^品种：|^选择品种$/ })

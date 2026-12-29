@@ -334,9 +334,9 @@ export const MAX_WANTED = 64
 
 export const NOT_CONNECTABLE: Message = /*i18n*/ {
   id: 'service.okx.notConnectable',
-  message: '这个连接现在不能连：实盘账户暂未开放，或存的密钥读不出来',
+  message: '存的密钥读不出来：点「设置」重新填一次 Key',
 }
-const NOT_CONFIGURED: Message = /*i18n*/ { id: 'service.okx.notConfigured', message: '还没填 OKX 模拟盘密钥' }
+const NOT_CONFIGURED: Message = /*i18n*/ { id: 'service.okx.notConfigured', message: '还没填 OKX 的 Key' }
 const TRADING_OFFLINE: Message = /*i18n*/ { id: 'service.okx.tradingOffline', message: '账户没连上，不能下单' }
 const NO_TRADE_PERMISSION: Message = /*i18n*/ {
   id: 'service.okx.noTradePermission',
