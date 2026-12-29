@@ -20,6 +20,8 @@ const BLOCKED: Readonly<Record<string, WatchBlock>> = {
   nvi: 'start',
   obv: 'start',
   'open-interest': 'data',
+  // 订单块要等后面几根走完才回头标出来。
+  'order-block-finder': 'repaint',
   pvi: 'start',
   pvt: 'start',
   'vsa-wsd': 'data',
@@ -47,7 +49,7 @@ export function watchKeys(def: StudyDef, output: StudyOutput): { plots: string[]
   const usable = (key: string) => !late(def, key)
   return {
     plots: output.plots.map((plot) => plot.key).filter(usable),
-    shapes: [...new Set((output.marks?.shapes ?? []).map(shapeKey))].filter(usable),
+    shapes: [...new Set((output.marks?.shapes ?? []).filter((shape) => !shape.drawn).map(shapeKey))].filter(usable),
   }
 }
 
@@ -55,7 +57,7 @@ export function watchKeys(def: StudyDef, output: StudyOutput): { plots: string[]
 export function watchSeries(output: StudyOutput, key: string, length: number): (number | null)[] | null {
   if (key.startsWith('shape:')) {
     const values = Array.from({ length }, (): number | null => null)
-    for (const shape of output.marks?.shapes ?? []) if (shapeKey(shape) === key) values[shape.index] = 1
+    for (const shape of output.marks?.shapes ?? []) if (!shape.drawn && shapeKey(shape) === key) values[shape.index] = 1
     return values
   }
   const plot = output.plots.find((item) => item.key === key)

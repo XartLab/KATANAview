@@ -14,7 +14,7 @@ import { PINE_TITLES } from './pine-titles'
 // 显示当前语言的名字，别的语言里的写法作搜索别名（命中时显示「匹配 …」，照 OpenMarket）。算法在 @katanaview/chart 的指标注册表里，
 // 目录只列画得出来的：每个 ref 都要在注册表里（indicators.test.ts 守着）；还没做的看对齐表 docs/parity，做出来再列。
 
-export type IndicatorCategory = 'bidask' | 'clusters' | 'orderflow' | 'technical' | 'patterns'
+export type IndicatorCategory = 'bidask' | 'clusters' | 'orderflow' | 'technical' | 'patterns' | 'community'
 export type Placement = 'pane' | 'overlay' | 'marker' | 'flow' | 'stat'
 
 export type IndicatorDef = {
@@ -42,6 +42,7 @@ export const INDICATOR_CATEGORIES: readonly IndicatorCategory[] = [
   'clusters',
   'technical',
   'patterns',
+  'community',
 ]
 
 /** 分类的名字，现读当前界面语言（显式 id indicator.category.<类>.title）。 */
@@ -51,6 +52,7 @@ const CATEGORY_NAME: Record<IndicatorCategory, () => string> = {
   clusters: () => i18n._({ id: 'indicator.category.clusters.title', message: '足迹与分布' }),
   technical: () => i18n._({ id: 'indicator.category.technical.title', message: '技术指标' }),
   patterns: () => i18n._({ id: 'indicator.category.patterns.title', message: 'K 线形态' }),
+  community: () => i18n._({ id: 'indicator.category.community.title', message: '社区' }),
 }
 
 export const categoryName = (category: IndicatorCategory) => CATEGORY_NAME[category]()
@@ -638,6 +640,8 @@ export const INDICATORS: readonly IndicatorDef[] = [
   ...PINE_CATALOG.map((item) => {
     // 图表包新增了指标而这里还没给名字时，先用包里的中文名（pine-titles.test.ts 会红，逼着补）。
     const title = PINE_TITLES[item.id] ?? (() => item.title)
+    if (item.kind === 'community')
+      return def(item.id, title, 'community', studyDef(item.id)?.overlay ? 'overlay' : 'pane', 'TradingView')
     return item.kind === 'pattern'
       ? def(item.id, title, 'patterns', 'marker', 'TradingView')
       : def(item.id, title, 'technical', studyDef(item.id)?.overlay ? 'overlay' : 'pane', 'TradingView')

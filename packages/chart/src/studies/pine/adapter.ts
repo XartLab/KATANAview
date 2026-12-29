@@ -26,11 +26,12 @@ import {
   type StudyInputs,
   type StudyOutput,
 } from '../types'
+import { drawingMarks, type Drawings } from '../drawings'
 
 // 把 lightweight-charts-indicators（vendor/，MIT）的指标接到我们的指标注册表：上游一个指标是一个模块
 // （metadata、inputConfig、plotConfig、calculate），calculate 吐 oakscriptjs 的 IndicatorResult（按时间的点、填充、水平线、
-// plotshape 标记、bgcolor、barcolor）。这里把它译成 StudyDef / StudyOutput。上游的画图对象（label.new、line.new、box.new、
-// table）还没有对应的画法，不译。
+// plotshape 标记、bgcolor、barcolor、画图对象）。这里把它译成 StudyDef / StudyOutput。画图对象里线、标签、框、折线走
+// studies/drawings.ts（跟用户的 Pine 脚本同一处）；表格与线间填充还没有对应的画法，不译。
 
 /** 上游指标模块的样子（vendor/standard/*.ts 与 vendor/candlestick-port 的 PortIndicator）。 */
 export type PineModule = {
@@ -209,6 +210,74 @@ function toFills(
 const firstColor = (colors: readonly (string | null)[] | undefined) =>
   colors?.find((color): color is string => color !== null && !invisible(color))
 
+/**
+ * 上游的画图对象（按时间定位）→ 按 K 线序号的。副图指标只有 forceOverlay 的能画（我们的标注只画在主图）；
+ * 按窗格百分比定位的（xloc / yloc 是 pane）不画。颜色缺省照 oakscriptjs 的注释：线框标签蓝色、标签字白色。
+ */
+function drawings(
+  result: IndicatorResult,
+  bars: readonly Bar[],
+  overlay: boolean,
+  at: (time: number) => number | null,
+): Drawings {
+  const step = bars.length > 1 ? bars[1].time - bars[0].time : 0
+  // 早于第一根的时间按首两根的间隔往前推（序号为负）。
+  const x = (time: number) => at(time) ?? (step > 0 && time < bars[0].time ? (time - bars[0].time) / step : NaN)
+  const onPrice = (item: { forceOverlay?: boolean; xloc?: string; yloc?: string }) =>
+    (overlay || item.forceOverlay === true) && item.xloc !== 'pane' && item.yloc !== 'pane'
+  const blue = '#2962ff'
+  const polylines = (result.polylines ?? []).filter(onPrice).flatMap((poly) => {
+    const points = poly.closed ? [...poly.points, ...poly.points.slice(0, 1)] : poly.points
+    return points.slice(1).map((point, index) => ({
+      x1: x(points[index].time),
+      y1: points[index].price,
+      x2: x(point.time),
+      y2: point.price,
+      color: poly.lineColor ?? blue,
+      width: poly.lineWidth ?? 1,
+      style: poly.lineStyle,
+    }))
+  })
+  return {
+    lines: [
+      ...(result.lines ?? []).filter(onPrice).map((line) => ({
+        x1: x(line.time1),
+        y1: line.price1,
+        x2: x(line.time2),
+        y2: line.price2,
+        color: line.color ?? blue,
+        width: line.width ?? 1,
+        style: line.style,
+        extend: line.extend,
+      })),
+      ...polylines,
+    ].filter((line) => line.width > 0 && !invisible(line.color)),
+    labels: (result.labels ?? []).filter(onPrice).map((label) => ({
+      x: x(label.time),
+      y: label.price,
+      yloc: label.yloc === 'pane' ? undefined : label.yloc,
+      text: label.text,
+      color: label.color ?? blue,
+      textColor: label.textColor ?? '#ffffff',
+      style: label.style ?? 'label_down',
+    })),
+    boxes: (result.boxes ?? []).filter(onPrice).map((box) => ({
+      left: x(box.time1),
+      top: box.price1,
+      right: x(box.time2),
+      bottom: box.price2,
+      ...(invisible(box.bgColor ?? blue) ? {} : { fill: box.bgColor ?? blue }),
+      ...(invisible(box.borderColor ?? blue) ? {} : { border: box.borderColor ?? blue }),
+      borderWidth: box.borderWidth,
+      dashed: box.borderStyle !== undefined && box.borderStyle !== 'solid',
+      extend: box.extend,
+      text: box.text,
+      textColor: box.textColor ?? '#ffffff',
+      textAlign: box.textHAlign,
+    })),
+  }
+}
+
 export function pineOutput(module: PineModule, bars: readonly Bar[], inputs: StudyInputs): StudyOutput {
   if (bars.length === 0) return emptyOutput()
   let result: IndicatorResult
@@ -323,8 +392,15 @@ export function pineOutput(module: PineModule, bars: readonly Bar[], inputs: Stu
     const shape = toShape(marker, index, bars[index])
     if (shape) shapes.push(shape)
   }
-  if (colored || shapes.length > 0)
-    output.marks = { ...(colored ? { barColors } : {}), ...(shapes.length > 0 ? { shapes } : {}) }
+  const drawn = drawingMarks(drawings(result, bars, module.metadata.overlay, at))
+  if (drawn.shapes) shapes.push(...drawn.shapes)
+  if (colored || shapes.length > 0 || drawn.segments || drawn.rects)
+    output.marks = {
+      ...(colored ? { barColors } : {}),
+      ...(shapes.length > 0 ? { shapes } : {}),
+      ...(drawn.segments ? { segments: drawn.segments } : {}),
+      ...(drawn.rects ? { rects: drawn.rects } : {}),
+    }
   return output
 }
 

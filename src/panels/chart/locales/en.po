@@ -10666,6 +10666,11 @@ msgstr "Magnet range"
 msgid "示例"
 msgstr "Examples"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/indicators.ts
+msgid "indicator.category.community.title"
+msgstr ""
+
 #: src/panels/chart/indicators/IndicatorDialog.tsx
 msgid "视图"
 msgstr "View"

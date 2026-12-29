@@ -10666,6 +10666,11 @@ msgstr "磁吸范围"
 msgid "示例"
 msgstr "示例"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/indicators.ts
+msgid "indicator.category.community.title"
+msgstr "社区"
+
 #: src/panels/chart/indicators/IndicatorDialog.tsx
 msgid "视图"
 msgstr "视图"
