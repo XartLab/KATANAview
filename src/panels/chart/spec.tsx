@@ -70,6 +70,7 @@ import {
   timeframeLabel,
   timeZoneOptions,
   toggle,
+  checkedIntervalKey,
 } from './shared'
 import { timeframes } from '../kit/timeframe-presets'
 import { replayBlocker } from './replay/replay'
@@ -86,7 +87,7 @@ import {
   shortLabel,
   validIntervalKey,
 } from './timeframe/timeframes'
-import { currentInterval, INTERVAL_DEFAULTS, intervalKey } from '../kit/chart-interval'
+import { INTERVAL_DEFAULTS, intervalKey } from '../kit/chart-interval'
 import { BACKTEST_SETTING, BACKTEST_SETTING_LENGTH } from '../kit/order/backtest-setup'
 import { confirmAboveField, nativeBracketAttachField } from '../kit/order/confirm-rule'
 import { PNL_UNITS } from './trade/position-pnl'
@@ -1395,7 +1396,7 @@ const tools: ToolSpec[] = [
       <Segmented
         size="sm"
         label={t`收藏的时间框架`}
-        value={intervalKey(currentInterval(ctx.settings))}
+        value={checkedIntervalKey(ctx.settings) ?? ''}
         options={favoriteIntervals(ctx.settings.favoriteTimeframes).map(
           (item) => [intervalKey(item), shortLabel(item)] as const,
         )}
@@ -1411,7 +1412,7 @@ const tools: ToolSpec[] = [
       entries: favoriteIntervals(ctx.settings.favoriteTimeframes).map((item): MenuEntry => ({
         type: 'item',
         label: shortLabel(item),
-        checked: intervalKey(item) === intervalKey(currentInterval(ctx.settings)),
+        checked: intervalKey(item) === checkedIntervalKey(ctx.settings),
         onSelect: () => chooseInterval(ctx, item),
       })),
     }),

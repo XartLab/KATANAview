@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { currentInterval, intervalKey } from '../kit/chart-interval'
 import { msg, t } from '@lingui/core/macro'
 import {
   needsTrades,
@@ -290,6 +291,10 @@ export const boxPercentOf = (settings: Settings): number =>
   settings.barType === 'renko' || settings.barType === 'kagi' || settings.barType === 'pnf'
     ? Math.max(0, Number(settings.boxPercent) || 0)
     : 0
+
+/** 周期列表、工具条上该勾哪一项：格子按百分比定时固定大小没在用，哪一项都不勾（null）。 */
+export const checkedIntervalKey = (settings: Settings): string | null =>
+  boxPercentOf(settings) > 0 ? null : intervalKey(currentInterval(settings))
 
 /** 设置里的柱类型与大小换成建柱的规则；时间柱是 null。 */
 export function barRule(settings: Settings): TradeBarRule | null {
