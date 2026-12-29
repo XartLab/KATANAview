@@ -21,6 +21,7 @@ import {
   type Connection,
 } from '../../connections/connect/connection'
 import { CUSTOM_PROVIDER, providerChoices, testedAt } from '../../connections/connect/connection-list'
+import { isUp } from '../../connections/connect/connection-next'
 import { bitAccount, describeConnection } from '../../connections/connect/connection-state'
 import { createConnectionVault } from '../../connections/connect/connection-vault'
 import { newConnectionId } from '../../connections/connect/connection-actions'
@@ -42,7 +43,8 @@ import { AccountSummary } from '../AccountSummary'
 import { announceConnected } from './connected-notice'
 import { ConnectionForm } from './ConnectionForm'
 import { CustomSourceEditor } from './CustomSourceEditor'
-import { PaperAccountForm, PaperAccountRows, usePaperAccounts } from './PaperAccounts'
+import { PaperAccountForm } from './PaperAccountForm'
+import { PaperAccountRows } from './PaperAccountRows'
 import { ProviderCards } from './ProviderCards'
 import { PAPER } from './ProviderMark'
 import { ConnectionRow, type TestResult } from './ConnectionRow'
@@ -50,6 +52,7 @@ import { useLocalService, useServiceLink } from './LocalServiceStatus'
 import { useOkxAccount, useServiceSourceInfos } from './use-okx-account'
 import { useConnectionRows } from './use-connection-rows'
 import { addCustomConnection, useCustomSources } from './use-custom-sources'
+import { usePaperAccounts } from './use-paper-accounts'
 import { customContext } from './use-connection-summary'
 
 // 连接窗里的连接表（#1458，规格 #1455）：一行一个连接，模拟盘账户也在里面；表在上、「添加连接」在底部左边，照 ATAS X 的
@@ -104,8 +107,8 @@ export function ConnectionList({
   const papers = usePaperAccounts(controller)
   // 本机进程（策略引擎）存好了只是交给服务去起，起没起来要看服务里这一行：没起来就留在表里说原因，不能先说「已连上」。
   const [starting, setStarting] = useState<string | null>(null)
-  const running = server.rows?.rows.find((item) => item.id === starting)?.link === 'running'
-  const started = running ? connections.find((item) => item.id === starting) : undefined
+  const linkOf = (id: string | null) => server.rows?.rows.find((item) => item.id === id)?.link
+  const started = connections.find((item) => item.id === starting && isUp(item, linkOf(item.id)))
   const startedText = started ? t`已连上 ${connectionName(started)}` : null
   const onStarted = useEffectEvent((text: string) => {
     announceConnected(text)
@@ -279,6 +282,8 @@ export function ConnectionList({
   }
 
   const cancelAdding = () => (pick !== null && fromCards ? setPick(null) : setAdding(false))
+  // 左上角返回退一步；表单里的「取消」是不加了，直接回到表。
+  const quitAdding = () => setAdding(false)
   const openPaper = () => {
     setPick(PAPER)
     setFromCards(false)
@@ -330,7 +335,7 @@ export function ConnectionList({
           <PaperAccountForm
             controller={controller}
             initialMarket={add?.paperMarket}
-            onCancel={cancelAdding}
+            onCancel={quitAdding}
             onOpened={(id, name) => {
               // 从下单面板来的：选上这个账户、关窗回去接着下单；自己在表里加的留在表里。
               if (fromEntry && id) {
@@ -348,7 +353,7 @@ export function ConnectionList({
               <CustomSourceEditor
                 client={customClient}
                 editing={null}
-                onCancel={() => setPick(null)}
+                onCancel={quitAdding}
                 onSaved={(saved) => {
                   // 存好的自定义数据源就是列表里的一行，保存即连接（编辑器已经试取通过才存，失败的原因写在表单里、列表不多一行）。
                   setAdding(false)
@@ -372,14 +377,14 @@ export function ConnectionList({
             providers={providers}
             vault={vaultState}
             controller={controller}
-            onCancel={cancelAdding}
+            onCancel={quitAdding}
             onPaper={openPaper}
             onDone={(id, warnings) => {
               setAdding(false)
               setSaved((current) => ({ ...current, [id]: warnings }))
               const row = controller.store.state.prefs.connections.find((item) => item.id === id)
               if (row?.provider === 'bit') setConnected(t`BIT 美股配置已保存，连接状态见下方。`)
-              else if (row && isProcessConnection(row)) setStarting(id)
+              else if (row && !isUp(row, linkOf(id))) setStarting(id)
               else if (row) succeed(connectionName(row))
               void server.refresh()
               void tdx.refresh()

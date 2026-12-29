@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import { connectionEnvName, connectionEnvTone, newConnection, newPublicConnection, type Connection } from './connection'
-import { hasChannel, rowProblems } from './connection-next'
+import { hasChannel, isUp, rowProblems } from './connection-next'
 import { CHANNELS, type Channel, type ConnectionChannels } from './connection-state'
 
 const good: Channel = { status: { kind: 'connected', stale: false }, led: 'ok', text: '已连接', detail: '' }
@@ -49,6 +49,14 @@ describe('连接表的一行', () => {
     expect(rowProblems(okx, channels({ market: lost }))[0]?.next).toBe('retry')
     expect(rowProblems(okx, channels({ market: bad('超时') }))[0]?.next).toBe('retry')
     expect(rowProblems(engine, channels({ market: bad('uta not found') }))[0]?.next).toBe('settings')
+  })
+
+  it('引擎存好了不算连上：服务说它在跑才算；没起来、还在起、还没问到都不算', () => {
+    expect([undefined, 'starting', 'restarting', 'failed', 'stopped'].map((link) => isUp(engine, link))).toEqual(
+      Array.from({ length: 5 }, () => false),
+    )
+    expect(isUp(engine, 'running')).toBe(true)
+    expect(isUp(okx, undefined)).toBe(true)
   })
 
   it('实盘、模拟盘、公开三种类型分得开：只有真能动钱的是实盘色', () => {

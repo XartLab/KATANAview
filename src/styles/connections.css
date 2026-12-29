@@ -128,7 +128,7 @@
 .kc-conn-mark {
   width: 20px;
   height: 20px;
-  font-size: 11px;
+  font-size: var(--text-micro-size);
 }
 .kc-conn-mark svg {
   width: 13px;
@@ -306,7 +306,7 @@
 }
 .kc-conn-env[data-env='live'],
 .kc-conn-env[data-env='sim'] {
-  padding: 1px var(--space-1);
+  padding: 0 var(--space-1);
   border-radius: var(--radius-sm);
 }
 .kc-conn-env[data-env='live'] {

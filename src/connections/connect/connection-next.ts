@@ -9,6 +9,10 @@ import { CHANNELS, type Channel, type ChannelId, type ConnectionChannels, type L
 export const hasChannel = (connection: Connection, id: ChannelId): boolean =>
   id === 'market' || (hasAccount(connection.provider) && needsSecretsFor(connection))
 
+/** 存好以后能不能说「已连上」：本机进程（策略引擎）只是交给服务去起，要等服务说它在跑；别的存好时已经验过。 */
+export const isUp = (connection: Connection, link: string | undefined): boolean =>
+  !isProcessConnection(connection) || link === 'running'
+
 /** 下一步：改设置（缺密钥、密钥错、起不来）、重试（网络、断线）；没有能点的是 null。 */
 export type NextStep = 'settings' | 'retry' | null
 

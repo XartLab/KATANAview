@@ -1931,7 +1931,7 @@ msgstr "{MAX_MY_TOOL_NAME, plural, other {名字要 1 到 # 个字}}"
 msgid "{MAX_MY_TOOLS, plural, other {我的工具满了（最多 # 份），先删几份}}"
 msgstr "{MAX_MY_TOOLS, plural, other {我的工具满了（最多 # 份），先删几份}}"
 
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/PaperRateFields.tsx
 msgid "{min}–{max}"
 msgstr "{min}–{max}"
 
@@ -3381,7 +3381,7 @@ msgid "「{0}」的令牌只显示这一次：关掉这扇窗或再发就看不�
 msgstr "「{0}」的令牌只显示这一次：关掉这扇窗或再发就看不到了。"
 
 #. placeholder {0}: account.name
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/PaperAccountRows.tsx
 msgid "「{0}」的费率"
 msgstr "「{0}」的费率"
 
@@ -4022,7 +4022,7 @@ msgid "90 日"
 msgstr "90 日"
 
 #: src/analysis/tool-groups.ts
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/use-paper-accounts.ts
 msgid "A 股"
 msgstr "A 股"
 
@@ -6544,7 +6544,7 @@ msgstr "七项情绪成分各按近一年分位合成的恐贪读数，带档位
 msgid "万"
 msgstr "万"
 
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/PaperRateFields.tsx
 msgid "万分之"
 msgstr "万分之"
 
@@ -8798,15 +8798,15 @@ msgstr "你拒绝了这次读取，模拟 Agent 不读自选列表了。"
 #. placeholder {1}: rates.commissionMin
 #. placeholder {2}: rates.stampRate
 #. placeholder {3}: rates.slippageBps
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/PaperAccountRows.tsx
 msgid "佣金万 {0} · 最低 {1} {currency} · 印花税万 {2} · 滑点 {3} bp"
 msgstr "佣金万 {0} · 最低 {1} {currency} · 印花税万 {2} · 滑点 {3} bp"
 
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/PaperAccountForm.tsx
 msgid "佣金万 2.5、最低 5 元，卖出收印花税"
 msgstr "佣金万 2.5、最低 5 元，卖出收印花税"
 
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/PaperRateFields.tsx
 msgid "佣金率"
 msgstr "佣金率"
 
@@ -8881,7 +8881,7 @@ msgstr "保存并启用"
 msgid "service.qmt.unreadable"
 msgstr "保存的桥地址和 token 读不出来：删掉重新连接"
 
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/PaperAccountRows.tsx
 msgid "保存费率"
 msgstr "保存费率"
 
@@ -10888,11 +10888,11 @@ msgstr "创建"
 msgid "创建提醒"
 msgstr "创建提醒"
 
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/PaperAccountForm.tsx
 msgid "初始资金"
 msgstr "初始资金"
 
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/PaperAccountForm.tsx
 msgid "初始资金（{currency}）"
 msgstr "初始资金（{currency}）"
 
@@ -11286,7 +11286,7 @@ msgstr "加品种规格 {ref}"
 msgid "加图层 {ref}"
 msgstr "加图层 {ref}"
 
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/use-paper-accounts.ts
 #: src/shell/settings/BackupSection.tsx
 msgid "加密"
 msgstr "加密"
@@ -11734,7 +11734,7 @@ msgstr "占流通 {0}%"
 msgid "卡片"
 msgstr "卡片"
 
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/PaperRateFields.tsx
 msgid "印花税（卖出）"
 msgstr "印花税（卖出）"
 
@@ -12023,7 +12023,8 @@ msgstr "取数状况"
 #: src/shell/connections/ConnectionForm.tsx
 #: src/shell/connections/ConnectionRow.tsx
 #: src/shell/connections/CustomSourceEditor.tsx
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/PaperAccountForm.tsx
+#: src/shell/connections/PaperAccountRows.tsx
 #: src/shell/connections/SourcesExport.tsx
 #: src/shell/settings/BuiltinCredentials.tsx
 #: src/shell/settings/HotkeySettingsPage.tsx
@@ -12550,7 +12551,7 @@ msgstr "只验连通"
 
 #: src/connections/connect/connection-state.ts
 #: src/shell/connections/ConnectionRow.tsx
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/PaperAccountRows.tsx
 msgid "可以下单"
 msgstr "可以下单"
 
@@ -13987,7 +13988,7 @@ msgstr "填充 {n} 的颜色"
 msgid "填好网址、离开输入框后预览。"
 msgstr "填好网址、离开输入框后预览。"
 
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/PaperAccountForm.tsx
 msgid "填费率…"
 msgstr "填费率…"
 
@@ -16038,7 +16039,7 @@ msgstr "已选 {0} 份 · 没有要去掉的凭据"
 msgid "已选的语音在这台电脑上没有（现在用自动）"
 msgstr "已选的语音在这台电脑上没有（现在用自动）"
 
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/PaperAccountRows.tsx
 msgid "已重置：资金回到 {cash}"
 msgstr "已重置：资金回到 {cash}"
 
@@ -16168,7 +16169,7 @@ msgid "市值分档涨幅（总市值）"
 msgstr "市值分档涨幅（总市值）"
 
 #: src/shell/App.tsx
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/PaperAccountForm.tsx
 msgid "市场"
 msgstr "市场"
 
@@ -16626,7 +16627,7 @@ msgstr "开回放账户"
 msgid "开始日期"
 msgstr "开始日期"
 
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/PaperAccountForm.tsx
 msgid "开户费率"
 msgstr "开户费率"
 
@@ -16656,7 +16657,7 @@ msgid "开板次数"
 msgstr "开板次数"
 
 #: src/shell/connections/ConnectionList.tsx
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/PaperAccountForm.tsx
 msgid "开模拟盘账户"
 msgstr "开模拟盘账户"
 
@@ -18270,7 +18271,7 @@ msgstr "持有天数要是不小于 1 的整数"
 #. placeholder {2}: rates.perpMaker
 #. placeholder {3}: rates.perpTaker
 #. placeholder {4}: rates.slippageBps
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/PaperAccountRows.tsx
 msgid "挂单 / 吃单：现货万 {0} / 万 {1}，永续万 {2} / 万 {3} · 滑点 {4} bp"
 msgstr "挂单 / 吃单：现货万 {0} / 万 {1}，永续万 {2} / 万 {3} · 滑点 {4} bp"
 
@@ -19082,7 +19083,7 @@ msgstr "撤回 {0}"
 msgid "撤回这一批"
 msgstr "撤回这一批"
 
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/PaperAccountRows.tsx
 msgctxt "tooltip"
 msgid "撤掉挂单，清空持仓与成交，资金回到初始"
 msgstr "撤掉挂单，清空持仓与成交，资金回到初始"
@@ -19383,7 +19384,7 @@ msgstr "收起"
 msgid "收起 {0} 的权限"
 msgstr "收起 {0} 的权限"
 
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/PaperAccountForm.tsx
 msgid "收起，用默认费率"
 msgstr "收起，用默认费率"
 
@@ -19415,7 +19416,7 @@ msgstr "收阳：收盘 > 开盘"
 msgid "改为全部工作区"
 msgstr "改为全部工作区"
 
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/PaperAccountRows.tsx
 msgid "改了只影响之后的成交：已经记下的成交、费用与净值不重算。"
 msgstr "改了只影响之后的成交：已经记下的成交、费用与净值不重算。"
 
@@ -21503,7 +21504,7 @@ msgstr "本机服务没有配外部引擎"
 msgid "desktop.service.crashed.restartFailed"
 msgstr "本机服务没能重启：{reason}"
 
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/PaperAccountRows.tsx
 #: src/shell/settings/backup-texts.ts
 #: src/shell/settings/BackupSection.tsx
 #: src/workspace/backup/backup-sources.ts
@@ -22526,7 +22527,8 @@ msgid "ledger.source.paper"
 msgstr "模拟盘"
 
 #: src/connections/connect/connection.ts
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/PaperAccountForm.tsx
+#: src/shell/connections/PaperAccountRows.tsx
 msgid "模拟盘"
 msgstr "模拟盘"
 
@@ -22549,7 +22551,7 @@ msgstr "模拟盘 {account}：撤销委托 {order}"
 msgid "ledger.account.reset"
 msgstr "模拟盘「{name}」已重置"
 
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/PaperAccountForm.tsx
 msgid "模拟盘市场"
 msgstr "模拟盘市场"
 
@@ -22586,7 +22588,7 @@ msgstr "模拟盘账户「{name}」是 A 股账户，不能交易 {instrument}"
 msgid "execution.paper.wrongMarketCrypto"
 msgstr "模拟盘账户「{name}」是加密账户，不能交易 {instrument}"
 
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/PaperAccountForm.tsx
 msgid "模拟盘账户名"
 msgstr "模拟盘账户名"
 
@@ -23245,7 +23247,7 @@ msgstr "每次都触发"
 msgid "每种内置语言最多改 {MAX_OVERRIDES_PER_LOCALE, plural, other {# 条}}，有 {rejected, plural, other {# 条}}没存。改得多就「新建语言」，整套存起来没有这个上限。"
 msgstr "每种内置语言最多改 {MAX_OVERRIDES_PER_LOCALE, plural, other {# 条}}，有 {rejected, plural, other {# 条}}没存。改得多就「新建语言」，整套存起来没有这个上限。"
 
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/PaperRateFields.tsx
 msgid "每笔最低佣金"
 msgstr "每笔最低佣金"
 
@@ -23298,7 +23300,7 @@ msgstr "比例"
 msgid "比例条"
 msgstr "比例条"
 
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/PaperRateFields.tsx
 msgid "比例滑点"
 msgstr "比例滑点"
 
@@ -23423,11 +23425,11 @@ msgstr "水平线 {n} 的颜色"
 msgid "market.product.perp"
 msgstr "永续"
 
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/PaperRateFields.tsx
 msgid "永续吃单"
 msgstr "永续吃单"
 
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/PaperRateFields.tsx
 msgid "永续挂单"
 msgstr "永续挂单"
 
@@ -23609,7 +23611,7 @@ msgctxt "tooltip"
 msgid "没念完：语音引擎一直没回话"
 msgstr "没念完：语音引擎一直没回话"
 
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/use-paper-accounts.ts
 msgid "没成功"
 msgstr "没成功"
 
@@ -24259,7 +24261,7 @@ msgstr "没有进目录："
 msgid "没有连上"
 msgstr "没有连上"
 
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/PaperAccountForm.tsx
 msgid "没有连上本机服务，开不了账户：请用桌面版打开 KATANA。"
 msgstr "没有连上本机服务，开不了账户：请用桌面版打开 KATANA。"
 
@@ -25528,7 +25530,7 @@ msgstr "特征"
 #: src/connections/connect/connection-view.ts
 #: src/shell/connections/ConnectionList.tsx
 #: src/shell/connections/ConnectionRow.tsx
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/PaperAccountRows.tsx
 #: src/shell/connections/SourceRow.tsx
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "状态"
@@ -25694,7 +25696,7 @@ msgstr "现货 {left} 个没动，要卖请逐个平"
 msgid "service.okx.scope"
 msgstr "现货 + 永续"
 
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/PaperAccountForm.tsx
 msgid "现货 0.08% / 0.10%，永续 0.02% / 0.05%（OKX 普通用户，挂单 / 吃单）"
 msgstr "现货 0.08% / 0.10%，永续 0.02% / 0.05%（OKX 普通用户，挂单 / 吃单）"
 
@@ -25708,11 +25710,11 @@ msgstr "现货不自动卖，没动；要卖请单独平它"
 msgid "service.binance.scope"
 msgstr "现货与 U 本位永续"
 
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/PaperRateFields.tsx
 msgid "现货吃单"
 msgstr "现货吃单"
 
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/PaperRateFields.tsx
 msgid "现货挂单"
 msgstr "现货挂单"
 
@@ -27218,7 +27220,7 @@ msgctxt "tooltip"
 msgid "线往左平移了 {waits} 根，要等后面 {waits} 根也走完"
 msgstr "线往左平移了 {waits} 根，要等后面 {waits} 根也走完"
 
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/PaperAccountForm.tsx
 msgid "练习"
 msgstr "练习"
 
@@ -28708,7 +28710,7 @@ msgstr "要卖的数量要大于 0、不超过 {qty}"
 msgid "要同时满足的条件"
 msgstr "要同时满足的条件"
 
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/PaperRateFields.tsx
 msgid "要在 {min} 到 {max} 之间"
 msgstr "要在 {min} 到 {max} 之间"
 
@@ -29136,7 +29138,7 @@ msgstr "设置 › 自建页面里拼的分析页"
 #. placeholder {0}: account.name
 #. placeholder {0}: connectionName(editing)
 #: src/shell/connections/ConnectionForm.tsx
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/PaperAccountRows.tsx
 msgid "设置 {0}"
 msgstr "设置 {0}"
 
@@ -29630,7 +29632,7 @@ msgstr "账户「{name}」绑定的那一段回放已经结束，不能再下单
 msgid "execution.risk.limit.grossExposure.description"
 msgstr "账户内各品种市值的绝对值之和（期货、永续按名义值），在途开仓单按最坏情况计入"
 
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/PaperAccountForm.tsx
 msgid "账户名"
 msgstr "账户名"
 
@@ -29740,15 +29742,15 @@ msgstr "贴近箱顶"
 msgid "贸易"
 msgstr "贸易"
 
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/PaperAccountForm.tsx
 msgid "费率"
 msgstr "费率"
 
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/PaperAccountRows.tsx
 msgid "费率与重置"
 msgstr "费率与重置"
 
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/PaperAccountRows.tsx
 msgid "费率已改：之后的成交按新费率记"
 msgstr "费率已改：之后的成交按新费率记"
 
@@ -30518,7 +30520,7 @@ msgstr "边缘"
 msgid "过去一年同类 {0} 次，次日再涨停"
 msgstr "过去一年同类 {0} 次，次日再涨停"
 
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/PaperRateFields.tsx
 msgid "过户费"
 msgstr "过户费"
 
@@ -33070,7 +33072,7 @@ msgstr "重点资讯"
 msgid "panel.analysis-tool.cn-key-news.title"
 msgstr "重点资讯"
 
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/PaperAccountRows.tsx
 msgid "重置"
 msgstr "重置"
 
@@ -34133,7 +34135,7 @@ msgstr "高级"
 msgid "高级：数据来源优先级"
 msgstr "高级：数据来源优先级"
 
-#: src/shell/connections/PaperAccounts.tsx
+#: src/shell/connections/PaperAccountForm.tsx
 msgid "默认"
 msgstr "默认"
 

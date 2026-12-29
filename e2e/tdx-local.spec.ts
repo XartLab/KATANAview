@@ -194,8 +194,8 @@ test('连接窗里添加「本地通达信」：填错看到原因、填对列�
   await expect(save).toBeDisabled()
   await form(page).getByRole('button', { name: '取消' }).click()
 
-  // 连着的这一行：说明写的是读本机文件；测试读目录，通过。
-  await expect(row).toContainText('读本机的行情文件，没有账户')
+  // 连着的这一行：只写行情一盏灯，不写「没有账户」；测试读目录，通过。
+  await expect(row).toContainText('行情已连接')
   await row.getByRole('button', { name: '测试 本地通达信' }).click()
   await expect(row.getByRole('status').filter({ hasText: '测试通过' })).toBeVisible()
 
@@ -239,7 +239,7 @@ test('「A 股数据源」里把日K、分钟K 指到本地通达信：没填路
       },
     })
   }, endpoint)
-  await page.goto('/agents.html?connections&page=connections&service')
+  await page.goto('/agents.html?connections&page=sources&service')
   await page.waitForFunction(() => window.agentsHarness !== undefined)
 
   // 没填路径：下拉里有本地通达信，但灰着，写明原因；选不上。

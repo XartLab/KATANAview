@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { Download, Upload } from 'lucide-react'
-import { lazy, Suspense, useState, useSyncExternalStore } from 'react'
-import { customSourceStore } from '../../connections/sources/custom-source-state'
+import { lazy, Suspense, useState } from 'react'
 import { Button } from '../../ui/Button'
 import type { ConsoleController } from '../../workspace/store'
 import { useLocalService } from './LocalServiceStatus'
-import { probeClient } from './use-custom-sources'
+import { probeClient, useCustomSources } from './use-custom-sources'
 
 // 连接窗里「按配置接的数据源」一节（#3015，TSP X17）：一次导出多份成一个 ZIP（不含密钥），导入 ZIP 时逐份预览、只新建。
 // 配置与 token 在本机服务那边，没连上服务就没有这一节（同「自定义 API…」）。
@@ -20,7 +19,8 @@ type Mode = 'export' | 'import' | null
 export function SourcesTransferPane({ controller }: { controller: ConsoleController }) {
   const { t } = useLingui()
   const service = useLocalService()
-  const summaries = useSyncExternalStore(customSourceStore.subscribe, customSourceStore.summaries)
+  // 直接打开「数据来源」页时连接表不在，清单在这里取。
+  const { summaries } = useCustomSources(controller)
   const [mode, setMode] = useState<Mode>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const client = probeClient(service.status === 'connected')

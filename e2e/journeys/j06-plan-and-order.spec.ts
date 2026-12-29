@@ -191,7 +191,6 @@ test('J06 交易首屏在本机模拟盘挂限价单并从账户撤单', async (
   await bit.getByRole('radio', { name: '证券 API' }).check()
   await expect(bit.getByLabel('Access Token')).toHaveValue('')
   await bit.getByRole('button', { name: '取消' }).click()
-  await connections.getByRole('group', { name: '选一个提供方' }).getByRole('button', { name: '取消' }).click()
   await openCryptoPaper(connections)
   await closeConnections(page)
   const ticket = page.getByRole('region', { name: /^下单(?:面板|（窗格)/ })
