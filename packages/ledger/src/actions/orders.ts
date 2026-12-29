@@ -35,7 +35,10 @@ import { parseCashflow } from './cashflows.ts'
 
 /** 新挂、改条件和终态都不沿用旧触发。场所重复回报相同数量时保留触发。 */
 function resetTrigger(
-  next: Pick<Order, 'type' | 'exit' | 'state' | 'qty' | 'price' | 'stopPrice' | 'triggerPxType' | 'triggered'>,
+  next: Pick<
+    Order,
+    'type' | 'exit' | 'state' | 'qty' | 'price' | 'stopPrice' | 'triggerPxType' | 'triggered' | 'triggeredQty'
+  >,
   previous?: Order,
 ) {
   if (!isConditionalOrder(next) && previous?.triggered === undefined) return
@@ -48,6 +51,7 @@ function resetTrigger(
     next.triggerPxType !== previous.triggerPxType
   )
     next.triggered = false
+  if (!next.triggered) delete next.triggeredQty
 }
 
 export function addSimple<K extends 'orders' | 'cashflows'>(
@@ -209,6 +213,8 @@ export function updateOrders(
       next.queue = patch.queue as number
     }
     if (typeof patch.triggered === 'boolean') next.triggered = patch.triggered
+    if (typeof patch.triggeredQty === 'string') next.triggeredQty = patch.triggeredQty
+    else if (patch.triggeredQty === null) delete next.triggeredQty
     resetTrigger(next, order)
     if (typeof patch.crossing === 'boolean') next.crossing = patch.crossing
     else if (patch.crossing === null) delete next.crossing

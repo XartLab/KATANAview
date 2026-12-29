@@ -1119,4 +1119,48 @@ describe('A 股 T+1：今天买的股当天不触发止盈止损（#3490）', ()
     env.print(STOCK, 9.8)
     expect(env.trades().filter((trade) => trade.side === 'sell')).toMatchObject([{ price: '9.4' }, { price: '9.8' }])
   })
+  // 昨天 200、今天 100，止损 9.5；当天最后一笔触发了但旧股没卖完，第二天价格回升
+  async function mixed() {
+    const env = await setup()
+    const id = env.open('ashare')
+    env.print(STOCK, 10)
+    expect(env.gateway.place(buy(id, STOCK, '200'), 'ui').ok).toBe(true)
+    env.print(STOCK, 10)
+    env.nextDay()
+    env.print(STOCK, 10)
+    expect(env.gateway.place(buy(id, STOCK, '100'), 'ui').ok).toBe(true)
+    env.print(STOCK, 10.2)
+    expect(env.gateway.setProtection(id, STOCK, { stopLoss: '9.5' }, 'ui').ok).toBe(true)
+    env.batch(STOCK, [{ price: 9.4, amount: 100 }])
+    const sells = () =>
+      env
+        .trades()
+        .filter((trade) => trade.side === 'sell')
+        .map((trade) => [trade.price, trade.qty])
+    expect(sells()).toEqual([['9.4', '100']])
+    env.nextDay()
+    return { ...env, sells }
+  }
+
+  it('旧股当天没卖完、第二天回升：只接着卖旧股，今天买的再跌破才卖', async () => {
+    const env = await mixed()
+    env.print(STOCK, 9.8)
+    env.print(STOCK, 9.9)
+    expect(env.sells()).toEqual([
+      ['9.4', '100'],
+      ['9.8', '100'],
+    ])
+    env.print(STOCK, 9.5)
+    expect(env.sells().at(-1)).toEqual(['9.5', '100'])
+    expect(env.sells()).toHaveLength(3)
+  })
+
+  it('旧股当天没卖完、第二天还在线下：全部一起卖', async () => {
+    const env = await mixed()
+    env.print(STOCK, 9.3)
+    expect(env.sells()).toEqual([
+      ['9.4', '100'],
+      ['9.3', '200'],
+    ])
+  })
 })

@@ -133,6 +133,8 @@ export type OrderPatch = {
   queue?: number
   /** 见 Order.triggered；false 是场所把它放回没触发（A 股当天买的部分卖不了，#3490）。 */
   triggered?: boolean
+  /** 见 Order.triggeredQty；null 是整张单。 */
+  triggeredQty?: string | null
   /** 见 Order.crossing；null 是改了价、要重新定。 */
   crossing?: boolean | null
   comment?: string
