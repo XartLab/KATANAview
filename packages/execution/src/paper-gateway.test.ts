@@ -1238,6 +1238,21 @@ describe('A 股 T+1：今天买的股当天不触发止盈止损（#3490）', ()
     expect(sold()).toBe(300)
   })
 
+  it.each([10, 9.4])('止损限价单昨天到过 %d：今天重新触发按今天的盘口成交，价一样', async (yesterday) => {
+    const env = await held({})
+    env.nextDay()
+    env.print(STOCK, 10)
+    const stop = { ...sell(env.id, STOCK, '100', '9.5'), type: 'stop_limit' as const, stopPrice: '9.8' }
+    expect(env.gateway.place(stop, 'ui').ok).toBe(true)
+    env.print(STOCK, yesterday)
+    env.nextDay()
+    env.print(STOCK, 10)
+    expect(env.sells()).toEqual([])
+    expect(env.exits()[0]!.crossing).toBeUndefined()
+    env.print(STOCK, 9.7)
+    expect(env.sells()).toMatchObject([{ price: '9.7', qty: '100' }])
+  })
+
   // 随机的入场单（都带 9.5 止损、10.5 止盈）、成交量、跨日，逐笔对两条规则：
   // 到价时最多卖昨天以前买的，量够就卖光；没到价时最多接着卖当天上次到止损价没卖完的。
   it.each(Array.from({ length: 60 }, (_, seed) => seed + 1))('随机行情下不多卖也不漏卖（种子 %i）', async (seed) => {

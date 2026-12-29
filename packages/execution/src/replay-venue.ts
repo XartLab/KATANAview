@@ -934,8 +934,12 @@ export function createReplayVenue({
             : null
         // A 股的触发只管当天：换了交易日，没卖完的按这时的价重新判断（#3490）
         const sells = settled === null ? [] : mine.filter((slot) => slot.order.side === 'sell')
+        // 吃单还是挂单也按重新触发那一刻的盘口定，不沿用昨天的
         for (const { order } of sells)
-          if (order.triggered && paper?.lookup.order(order.id)?.triggeredDay !== settled?.day) order.triggered = false
+          if (order.triggered && paper?.lookup.order(order.id)?.triggeredDay !== settled?.day) {
+            order.triggered = false
+            order.role = undefined
+          }
         const hits = noting(mine, touched, (recorded) =>
           matchPrint(
             mine.map((slot) => slot.order),
