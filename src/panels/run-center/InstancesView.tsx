@@ -91,6 +91,10 @@ function commandTarget(instance: EngineInstance, snapshot: EngineSnapshot, recor
   }
 }
 
+/** 用户在平仓确认框里看到的：哪些仓、方向、数量。 */
+const heldText = (instance: EngineInstance | undefined) =>
+  JSON.stringify((instance?.ownPositions ?? []).map((row) => [row.instrumentId, row.side, row.quantity]))
+
 function invalidTarget(
   { instance, birth, launch, createdAt }: Target,
   snapshot: EngineSnapshot | null | undefined,
@@ -424,6 +428,7 @@ function CommandDialog({
   const [reason, setReason] = useState('')
   const [shown, setShown] = useState<Dialog | null>(null)
   const [expired, setExpired] = useState<InvalidReason | null>(null)
+  const [moved, setMoved] = useState(false)
   const invalidated = useRef<Target | null>(null)
   const target = dialog?.target
   // 每次开框绑定一次身份；切到平仓步骤仍是同一次操作。
@@ -432,6 +437,7 @@ function CommandDialog({
     if (target !== shown?.target) {
       setReason('')
       setExpired(null)
+      setMoved(false)
     }
   }
   useEffect(() => {
@@ -467,8 +473,11 @@ function CommandDialog({
     if (!dialog || blocked || invalidated.current === dialog.target) return
     const view = store.get().view
     const changed = invalidTarget(dialog.target, view?.snapshot, view?.records[id])
-    if (changed) setExpired(changed)
-    else onSend(command, id, reason)
+    if (changed) return setExpired(changed)
+    // 仓位变了而界面还没画出来：不发，等用户看到新的仓位再确认
+    const held = heldText(view?.snapshot?.instances.find((item) => item.id === id))
+    if (closing && held !== heldText(latest)) return setMoved(true)
+    onSend(command, id, reason)
   }
   return (
     <ConsoleDialog
@@ -507,8 +516,13 @@ function CommandDialog({
         ) : (
           <>
             <p>{instanceCommandHint(command, id)}</p>
-            {command === 'stop' && <StopLeftovers snapshot={snapshot} current={fresh} instanceId={id} />}
+            {command === 'stop' && (
+              <StopLeftovers snapshot={snapshot} current={fresh} instanceId={id} closable={offer?.kind === 'ready'} />
+            )}
             {command === 'stop' && <CloseStopNote offer={offer} instruments={instruments} />}
+            {closing && moved && (
+              <p role="alert" className="kc-run-warn">{t`仓位刚变了，这次没有发出去。请核对下面的仓位再确认。`}</p>
+            )}
             {closing &&
               (offer?.kind === 'ready' ? (
                 <>

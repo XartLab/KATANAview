@@ -1357,7 +1357,9 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
     },
     setLimits(id, { values, confirmed, expected, reason }) {
       const trimmed = stopReason(reason)
-      return changeDemand(id, ENGINE_LIMIT_FIELDS, values, confirmed, () =>
+      // 只结算这次改的几项：别的项可能还有一笔没等到回执，待核对的值要留着
+      const changed = ENGINE_LIMIT_FIELDS.filter((field) => field in values)
+      return changeDemand(id, changed, values, confirmed, () =>
         send(
           {
             id,

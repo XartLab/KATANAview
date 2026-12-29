@@ -9,10 +9,12 @@ import { orderTypeName } from './strategy/activity'
 import './leftovers.css'
 
 /** 本页没有平仓、撤单的通路：引擎只对开盘计划收平仓指令，界面也没接。 */
-function WhereToHandle({ exec }: { exec: string }) {
+function WhereToHandle({ exec, closable }: { exec: string; closable: boolean }) {
   return (
     <p>
-      {exec === 'sandbox' ? (
+      {closable ? (
+        <Trans>普通停止会留着仓位。要平本实例名下的仓，点下面的「平仓并停止…」；别的仓位要另外处理。</Trans>
+      ) : exec === 'sandbox' ? (
         <Trans>这是引擎里的模拟撮合，账户面板和这里都不能平仓；停掉引擎，仓位会保留，下次启动还在。</Trans>
       ) : exec === 'replay' ? (
         <Trans>这是引擎里的模拟撮合，账户面板和这里都不能平仓。</Trans>
@@ -114,10 +116,13 @@ export function StopLeftovers({
   snapshot,
   current,
   instanceId,
+  closable = false,
 }: {
   snapshot: EngineSnapshot | null
   current: boolean
   instanceId?: string
+  /** 同一个框里有没有「平仓并停止」可点。 */
+  closable?: boolean
 }) {
   const found = snapshot && leftovers(snapshot, instanceId)
   const unknown = !current || !snapshot
@@ -153,7 +158,7 @@ export function StopLeftovers({
           <Items instruments={heldUnits(snapshot)} positions={found.others} orders={[]} />
         </>
       )}
-      {snapshot && <WhereToHandle exec={snapshot.engine.exec} />}
+      {snapshot && <WhereToHandle exec={snapshot.engine.exec} closable={closable} />}
     </div>
   )
 }
@@ -179,7 +184,7 @@ export function Unattended({ snapshot, current }: { snapshot: EngineSnapshot; cu
         </p>
       )}
       <Kept instruments={heldUnits(snapshot)} positions={positions} orders={orders} />
-      <WhereToHandle exec={snapshot.engine.exec} />
+      <WhereToHandle exec={snapshot.engine.exec} closable={false} />
     </section>
   )
 }

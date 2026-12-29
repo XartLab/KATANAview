@@ -24,7 +24,8 @@ window.sent = []
 const store = {get:()=>state,subscribe:fn=>{listeners.add(fn);return ()=>listeners.delete(fn)},
  instance:async (...args)=>{window.sent.push(args);return window.reply ?? {ok:true}}}
 window.frame = (change, notify=true) => {
- const instances = change==='gone'?[]:[{...item,account:change==='account'?'B':'A'}]
+ const instances = change==='gone'?[]:[{...item,account:change==='account'?'B':'A',
+  ...(change==='flip'?{ownPositions:[{instrumentId,side:'SHORT',quantity:'0.5'}]}:{})}]
  const records = {btc:{birth:change==='birth'?'two':'one'}}
  const interventions = [{action:'instance.create',instance:'btc',outcome:'succeeded',recordedAt:change==='create'?2:1}]
  state = {view:{...view,snapshot:{...snapshot,instances,interventions},records},stop:{status:'idle'}}
@@ -114,6 +115,21 @@ it.each(['停止', '暂停', '恢复', '删除', '只停开仓', '平仓并停�
   },
   120_000,
 )
+
+it('平仓确认后仓位变了、界面还没画出来：不发，看到新仓位再确认', async () => {
+  const page = await open('平仓并停止')
+  try {
+    await page.evaluate(`window.frame('flip',false)`)
+    await page.getByRole('button', { name: '平仓并停止', exact: true }).click()
+    expect(await page.evaluate('window.sent')).toEqual([])
+    await check(page.getByRole('alert')).toContainText('仓位刚变了')
+    await page.evaluate(`window.frame('flip')`)
+    await page.getByRole('button', { name: '平仓并停止', exact: true }).click()
+    expect(await page.evaluate('window.sent')).toEqual([['close_stop', 'btc', '']])
+  } finally {
+    await page.close()
+  }
+}, 120_000)
 
 it.each(['account', 'gone', 'birth', 'create'])(
   '快照变化 %s 后旧确认持续作废',

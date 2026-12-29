@@ -534,6 +534,21 @@ describe('记录跟着人改，别的时候一直管着', () => {
     expect(demand(disk)?.maxNotional).toBe('300')
   })
 
+  it('改另一项被拒：没等到回执的那一项还留着待核对', async () => {
+    const { bridge, disk, latest } = await started()
+    fake.ack = { mode: 'silent' }
+    const asked = bridge.setLimits(ID, { values: { maxNotional: '900' }, confirmed: true })
+    await until(() => types().at(-1) === 'instance.limits')
+    fake.drop()
+    await asked
+    await until(() => latest().link === 'connected' && latest().snapshot !== null)
+    const other = bridge.setLimits(ID, { values: { maxPositionNotional: '1' }, confirmed: false })
+    await until(() => types().at(-1) === 'instance.limits')
+    fake.send({ v: 2, type: 'ack', cmd: 'instance.limits', id: ID, ok: false, message: 'refused' })
+    expect(await other).toMatchObject({ ok: false })
+    expect(parseRecordData(disk.text!)?.demands?.[0]?.proposed).toEqual({ maxNotional: '900' })
+  })
+
   it('撤销了的放宽不再算数：引擎报出那个数也要停', async () => {
     const { bridge, disk, latest, sol } = await started()
     fake.ack = { mode: 'silent' }

@@ -1090,6 +1090,10 @@ msgstr "Silence from now"
 msgid "仓位"
 msgstr "Positions"
 
+#: src/panels/run-center/InstancesView.tsx
+msgid "仓位刚变了，这次没有发出去。请核对下面的仓位再确认。"
+msgstr ""
+
 #: src/panels/run-center/AttentionList.tsx
 msgid "仓位变了，没有发送。上面是现在的数量，看过再回答。"
 msgstr "The position changed and nothing was sent. The current numbers are above; check them before you answer."
@@ -4612,6 +4616,10 @@ msgstr "Show all {0}"
 #: src/panels/run-center/MonitorView.tsx
 msgid "显示最近 {EVENTS_MAX} 条（另有 {beyond} 条）"
 msgstr "Show the latest {EVENTS_MAX} ({beyond} more not shown)"
+
+#: src/panels/run-center/StopLeftovers.tsx
+msgid "普通停止会留着仓位。要平本实例名下的仓，点下面的「平仓并停止…」；别的仓位要另外处理。"
+msgstr ""
 
 #: src/panels/run-center/EstopReport.tsx
 msgid "普通挂单"

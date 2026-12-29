@@ -60,6 +60,12 @@ describe('停下以后还留着什么', () => {
     expect(found.orders.map((item) => item.role)).toEqual(['stop', 'entry'])
   })
 
+  it('同一个框里能平仓时，不再说这里不能平仓', () => {
+    const out = html(<StopLeftovers snapshot={stopped} current instanceId="a" closable />)
+    expect(out).toContain('平仓并停止')
+    expect(out).not.toContain('不能平仓')
+  })
+
   it('停止框列出仓位和止损，说清停后没人管；没撤的入场单单列', () => {
     const out = html(<StopLeftovers snapshot={stopped} current instanceId="a" />)
     expect(out).toContain('不会平仓')
