@@ -700,18 +700,21 @@ export function createReplayVenue({
 
   /**
    * 撮合完这一笔，把触发限在能卖的那部分上（#3490）：今天买的不算触发，下一个交易日按那时的价重新判断；
-   * 触发了的旧股没卖完的，之后接着卖。settled 是撮合完还能卖的数量。
+   * 触发了的旧股没卖完的，之后接着卖。settled 是撮合完还能卖的数量，几张单按撮合先后分，不重复算。
    */
-  function limitTriggers(mine: Slot[], settled: Dec, covers: ReadonlyMap<string, Dec | null>) {
-    for (const slot of mine) {
+  function limitTriggers(mine: Slot[], settled: Dec, price: Dec, covers: ReadonlyMap<string, Dec | null>) {
+    let left = settled
+    for (const slot of [...mine].sort((a, b) => a.order.seq - b.order.seq)) {
       const { order } = slot
       if (!isLive(slot) || order.side !== 'sell' || !order.triggered) continue
-      const sellable = D.min(covers.get(order.id) ?? order.qty, order.filled.plus(settled))
-      if (sellable.lte(order.filled)) {
+      const cover = D.min(covers.get(order.id) ?? order.qty, order.filled.plus(left))
+      left = left.minus(D.min(cover.minus(order.filled), room(order)))
+      // 没分到又不在触发价以下才放回没触发；还在线下的留着触发、管到已成交为止，免得每笔行情都来回写台账
+      if (cover.lte(order.filled) && !triggerReached(order, price)) {
         trigger(order.id, false, null)
         continue
       }
-      const next = sellable.lt(order.qty) ? canon(sellable) : null
+      const next = cover.lt(order.qty) ? canon(cover) : null
       if (next !== (paper?.lookup.order(order.id)?.triggeredQty ?? null)) trigger(order.id, true, next)
     }
   }
@@ -973,7 +976,7 @@ export function createReplayVenue({
         )
         for (const hit of hits) record(hit, fills, touched)
         const left = settled === null ? null : settledFor(accountId, instrument, print.time, fills)
-        if (left !== null) limitTriggers(mine, left, covers)
+        if (left !== null) limitTriggers(mine, left, print.price, covers)
         if (net !== null) {
           balances.set(accountId, netAfter(hits, net))
           for (const hit of hits) {

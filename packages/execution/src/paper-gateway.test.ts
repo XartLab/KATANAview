@@ -1163,4 +1163,45 @@ describe('A 股 T+1：今天买的股当天不触发止盈止损（#3490）', ()
       ['9.3', '200'],
     ])
   })
+  it('两张随单止损分同一份旧股：没卖完的只算在一张上，第二天回升不多卖', async () => {
+    const env = await setup()
+    const id = env.open('ashare')
+    const enter = (qty: string) => {
+      expect(env.gateway.place({ ...buy(id, STOCK, qty), stopLoss: '9.5' }, 'ui').ok).toBe(true)
+      env.print(STOCK, 10)
+    }
+    env.print(STOCK, 10)
+    enter('200')
+    env.nextDay()
+    env.print(STOCK, 10)
+    enter('100')
+    env.batch(STOCK, [{ price: 9.4, amount: 100 }])
+    env.nextDay()
+    env.batch(STOCK, [{ price: 9.8, amount: 200 }])
+    env.print(STOCK, 9.9)
+    const sells = () =>
+      env
+        .trades()
+        .filter((trade) => trade.side === 'sell')
+        .map((trade) => [trade.price, trade.qty])
+    expect(sells()).toEqual([
+      ['9.4', '100'],
+      ['9.8', '100'],
+    ])
+    env.print(STOCK, 9.5)
+    expect(sells().at(-1)).toEqual(['9.5', '100'])
+    expect(sells()).toHaveLength(3)
+  })
+
+  it('保本：止损设在开仓价，当天回落不卖，第二天在上面不卖，回到开仓价才卖', async () => {
+    const env = await held({})
+    env.print(STOCK, 10.2)
+    expect(env.gateway.setProtection(env.id, STOCK, { stopLoss: '10' }, 'ui').ok).toBe(true)
+    env.print(STOCK, 9.9)
+    env.nextDay()
+    env.print(STOCK, 10.3)
+    expect(env.sells()).toEqual([])
+    env.print(STOCK, 10)
+    expect(env.sells()).toMatchObject([{ qty: '100', price: '10' }])
+  })
 })
