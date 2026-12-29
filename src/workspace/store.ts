@@ -238,7 +238,7 @@ import {
 import type { Drawing } from '@katanaview/chart'
 import { sharedDrawings } from '../panels/kit/drawing/drawing-scope'
 import { presetCount, type LayoutPresetId, type PaneDirection } from './pane/split-tree'
-import { adoptName, heldDiffers, mergeIncoming, mergeOutgoing } from './templates/archive-merge'
+import { heldDiffers, mergeIncoming, mergeOutgoing, withName } from './templates/archive-merge'
 import { unfoldMarket } from './templates/trade-panes'
 import { createWindowLocks, type WindowLocks } from './window-locks'
 import {
@@ -630,6 +630,8 @@ export function createConsoleController(
   let trialShared = new Map<string, Set<string>>()
   /** 试穿期间别的窗口、别的工作区对全局同步线的改动里到过这边的（noteArrived）。接受时补到试穿的工作区上。 */
   let trialArrived: DrawingOp[] = []
+  /** 试穿期间这边（人或 Agent）改过试穿工作区的名：别处的名字不盖它。 */
+  let trialRenamed = false
   /** 试穿期间各品种全局同步的画图最近一次收到（或写入）的完整列表：下一份来了跟它比出增、改、删。有没有图都记。 */
   let trialSeen = new Map<string, readonly Drawing[]>()
   /** 正在执行的 Agent 写入的身份（asAgent 里设，执行完清掉）；这期间发出去的换品种、换周期带上它（#1266）。 */
@@ -655,9 +657,9 @@ export function createConsoleController(
   /** 把存档里的样子并进来。试穿中的工作区：别处改过名字的，试穿前那份也跟着改，还原时不写回旧名字。 */
   const mergeSaved = (local: WorkspaceState, received: WorkspaceState, held: ReadonlySet<string>): WorkspaceState => {
     const base = store.state.trial ? trialBase : null
-    const merged = mergeIncoming(local, received, held, base ?? undefined)
+    const merged = mergeIncoming(local, received, held, base && trialRenamed ? base.id : undefined)
     const saved = base && received.workspaces.find((workspace) => workspace.id === base.id)
-    if (base && saved) trialBase = adoptName(base, base, saved)
+    if (base && saved) trialBase = withName(base, saved)
     return merged
   }
 
@@ -761,6 +763,15 @@ export function createConsoleController(
     const previous = store.state
     if (change === previous.workspace) return
     const before = archived(previous.workspace)
+    // 名字只在这一处记：本地的改动都经过 commit，别处写的走 mergeSaved。
+    const tried = previous.trial?.workspaceId
+    if (tried) {
+      const named = (state: WorkspaceState) => {
+        const found = state.workspaces.find((workspace) => workspace.id === tried)
+        return found && JSON.stringify([found.name, found.autoName])
+      }
+      if (named(previous.workspace) !== named(change)) trialRenamed = true
+    }
     // 这次改动结束了试穿时，「哪些图是新回来的」以还原后的正式布局为准：试穿里关掉的图并不算。
     const { next: changed, formal, send } = leaveTrial(change)
     // 拖动分隔条会逐帧提交，格子没换时不扫描面板。
@@ -830,6 +841,7 @@ export function createConsoleController(
     trialHistories = null
     trialOps = []
     trialArrived = []
+    trialRenamed = false
     store.setState((current) => ({
       ...current,
       trial: null,

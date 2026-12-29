@@ -736,6 +736,18 @@ describe('一次交出整个工作区（#659）', () => {
     ])
   })
 
+  it('Agent 改的名也算这边改过：之后别处改名，接受仍用 Agent 起的名', async () => {
+    const { connect, controller, storage } = await setup()
+    const agent = connect('a', { panels: 'ask' })
+    agent.setWorkspace(desk)
+    const id = controller.activeWorkspace().id
+    const saved = JSON.parse(storage.getItem(WORKSPACE_STORAGE_KEY)!)
+    saved.workspaces.find((w: { id: string }) => w.id === id).name = '别处的名'
+    storage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(saved))
+    controller.acceptTrial()
+    expect(createConsoleController(storage).activeWorkspace().name).toBe('复盘台')
+  })
+
   it('规格不对：什么都不改、不进待确认，列出每一处原因', async () => {
     const { connect, controller } = await setup()
     const agent = connect('a', { panels: 'ask' })

@@ -787,6 +787,39 @@ describe('带着旧绘图快照回到同步范围的图', () => {
     expect(reload(storage).activeWorkspace().name).toBe(expected)
   })
 
+  it.each([
+    ['只收到最后的 C', []],
+    ['收到 B，接受或还原时才读到 C', ['B']],
+    ['依次收到 B、C', ['B', 'C']],
+  ])('试穿里改名成 B，别处也改成 B 再改成 C（%s）：接受用 B，还原用 C', (_label, received) => {
+    for (const end of ['accept', 'revert']) {
+      const { storage, controller, workspaceId, tryNothing } = trialPair([at('x', 10)], [], 'off')
+      tryNothing()
+      controller.renameWorkspaceTab(workspaceId, 'B')
+      const external = (name: string) => {
+        const saved = JSON.parse(storage.getItem(WORKSPACE_STORAGE_KEY)!)
+        const found = saved.workspaces.find((w: { id: string }) => w.id === workspaceId)
+        // 别处用 renameWorkspaceTab 改名的样子：自动名标记一起去掉。
+        found.name = name
+        delete found.autoName
+        storage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(saved))
+      }
+      const receive = () => controller.receiveArchive(storage.getItem(WORKSPACE_STORAGE_KEY))
+      for (const name of ['B', 'C']) {
+        external(name)
+        if (received.includes(name as never)) receive()
+      }
+      // 还原不读存档：没收到的在这之前到。
+      if (end === 'revert') receive()
+      expect(controller.activeWorkspace().name).toBe('B')
+      if (end === 'accept') expect(controller.acceptTrial().ok).toBe(true)
+      else expect(controller.revertTrial().ok).toBe(true)
+      const expected = end === 'accept' ? 'B' : 'C'
+      expect(controller.activeWorkspace().name).toBe(expected)
+      expect(reload(storage).activeWorkspace().name).toBe(expected)
+    }
+  })
+
   it('试穿里挪了线又换掉原图，接受：新坐标留着', () => {
     const { storage, controller, workspaceId, a, far, put, tryNothing, shapes, sent } = trialPair(
       [at('x', 10)],
@@ -1676,10 +1709,16 @@ describe('带着旧绘图快照回到同步范围的图', () => {
         }
       } else if (op === 'rename') {
         const id = trial?.workspaceId ?? target
-        const name = `n${++next}`
+        // 只从三个里挑：能撞上同一个名字。
+        const name = `名${random(3)}`
         if (random(2)) {
+          const named = () => {
+            const found = workspaces().find((item) => item.id === id)
+            return JSON.stringify([found?.name, found?.autoName])
+          }
+          const was = named()
           controller.renameWorkspaceTab(id, name)
-          if (workspaces().some((item) => item.id === id && item.name === name)) {
+          if (named() !== was) {
             if (trial) localName = name
             else names.set(id, name)
           }
