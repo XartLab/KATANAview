@@ -4,7 +4,7 @@ import type {
   PineDiagnostic,
   PineInput,
   PineProfile,
-  PineResult,
+  PineStop,
   PineStrategy,
   PineVisual,
 } from '@katanaview/pine-wasm'
@@ -12,7 +12,7 @@ import { withPineCosts } from './costs'
 import { resolveInputs, type Bar, type StudyDef, type StudyInputs, type StudyOutput } from '@katanaview/chart'
 import { t } from '@lingui/core/macro'
 import { announceScript } from '../script/study'
-import { runPine } from './client'
+import { inspectPine, runPine } from './client'
 import { guessOverlay, guessTitle } from './declaration'
 import { pineStudyInputs, toPineInputs } from './inputs'
 import { runWithSeries, type PineMarket } from './security'
@@ -99,7 +99,7 @@ const span = (bars: readonly Bar[]) => ({
 /** 一条诊断写成一行：第几行、原因。 */
 export const formatDiagnostic = (item: PineDiagnostic): string => t`第 ${item.range.start.line} 行：${item.message}`
 
-const resultError = ({ diagnostics, error }: Extract<PineResult, { ok: false }>): string =>
+const resultError = ({ diagnostics, error }: { diagnostics?: PineDiagnostic[]; error?: string }): string =>
   diagnostics && diagnostics.length > 0 ? diagnostics.map(formatDiagnostic).join('\n') : (error ?? t`脚本运行出错`)
 
 function failure(source: string, entry: Entry, message: string) {
@@ -294,21 +294,35 @@ export function pineStudy(source: string, market?: PineMarket): StudyDef {
   return def
 }
 
+const scriptRequest = (source: string, ticker: string, bars: readonly Bar[]) => ({
+  source,
+  bars: pack(bars),
+  intervalMs: barInterval(bars),
+  ticker,
+  tick: guessTick(bars, 0),
+  inputs: {},
+})
+
+/** 按默认参数跑到第 bar 根第 line 行，交回那时的变量；走不到是 null。 */
+export async function debugPine(
+  source: string,
+  ticker: string,
+  bars: readonly Bar[],
+  breakpoint: { line: number; bar: number },
+): Promise<{ ok: true; stop: PineStop | null } | { ok: false; error: string }> {
+  const outcome = await inspectPine({ ...scriptRequest(source, ticker, bars), breakpoint })
+  if (!outcome.ok) return outcome
+  const { inspected } = outcome
+  return inspected.ok ? { ok: true, stop: inspected.stop } : { ok: false, error: resultError(inspected) }
+}
+
 /** 在给定的 K 线上按默认参数跑一遍脚本，记每行的执行次数与耗时占比（编辑器的性能分析）。 */
 export async function profilePine(
   source: string,
   ticker: string,
   bars: readonly Bar[],
 ): Promise<{ ok: true; profile: PineProfile } | { ok: false; error: string }> {
-  const outcome = await runPine({
-    source,
-    bars: pack(bars),
-    intervalMs: barInterval(bars),
-    ticker,
-    tick: guessTick(bars, 0),
-    inputs: {},
-    profile: true,
-  })
+  const outcome = await runPine({ ...scriptRequest(source, ticker, bars), profile: true })
   if (!outcome.ok) return outcome
   const { result } = outcome
   if (!result.ok) return { ok: false, error: resultError(result) }

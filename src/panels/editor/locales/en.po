@@ -9,13 +9,21 @@ msgstr ""
 
 #. placeholder {0}: measured.bars
 #. placeholder {1}: measured.total_ms.toFixed(1)
-#: src/panels/editor/EditorBody.tsx
+#: src/panels/editor/pine-insights.tsx
 msgid "{0} 根 K 线，默认参数，总耗时 {1} 毫秒"
 msgstr ""
 
 #: src/panels/editor/EditorBody.tsx
 msgid "Pine 脚本"
 msgstr "Pine script"
+
+#: src/panels/editor/pine-insights.tsx
+msgid "上一根"
+msgstr ""
+
+#: src/panels/editor/pine-insights.tsx
+msgid "下一根"
+msgstr "Next bar"
 
 #. placeholder {0}: change.message
 #: src/panels/editor/EditorBody.tsx
@@ -34,14 +42,14 @@ msgstr "Save failed. Check browser storage."
 msgid "光标不在一个名字上"
 msgstr "The caret is not on a name"
 
+#: src/panels/editor/pine-insights.tsx
+msgid "全局变量"
+msgstr ""
+
 #. placeholder {0}: f.name
 #: src/panels/editor/EditorBody.tsx
 msgid "关闭：{0}"
 msgstr "Close {0}"
-
-#: src/panels/editor/EditorBody.tsx
-msgid "分析中…"
-msgstr ""
 
 #: src/panels/editor/EditorBody.tsx
 msgid "删除"
@@ -59,11 +67,19 @@ msgstr "Cancel"
 msgid "取消改名"
 msgstr "Cancel rename"
 
+#: src/panels/editor/pine-insights.tsx
+msgid "变量"
+msgstr ""
+
+#: src/panels/editor/pine-insights.tsx
+msgid "只支持时间周期的图"
+msgstr ""
+
 #: src/panels/editor/spec.tsx
 msgid "图表"
 msgstr "Chart"
 
-#: src/panels/editor/EditorBody.tsx
+#: src/panels/editor/pine-insights.tsx
 msgid "图表的数据源没有连接"
 msgstr ""
 
@@ -75,6 +91,10 @@ msgstr "Copy"
 msgid "导出"
 msgstr "Export"
 
+#: src/panels/editor/pine-insights.tsx
+msgid "局部变量"
+msgstr ""
+
 #: src/panels/editor/EditorBody.tsx
 msgid "已保存"
 msgstr "Saved"
@@ -84,20 +104,11 @@ msgstr "Saved"
 msgid "已删除 {0}"
 msgstr "Deleted {0}"
 
-#: src/panels/editor/EditorBody.tsx
+#: src/panels/editor/pine-insights.tsx
 msgid "性能分析"
 msgstr ""
 
-#: src/panels/editor/EditorBody.tsx
-msgid "性能分析只支持时间周期的图"
-msgstr ""
-
-#. placeholder {0}: error instanceof Error ? error.message : String(error)
-#: src/panels/editor/EditorBody.tsx
-msgid "性能分析失败：{0}"
-msgstr ""
-
-#: src/panels/editor/EditorBody.tsx
+#: src/panels/editor/pine-insights.tsx
 msgid "性能分析结果"
 msgstr ""
 
@@ -105,6 +116,10 @@ msgstr ""
 #: src/panels/editor/spec.tsx
 msgid "我的脚本"
 msgstr "My scripts"
+
+#: src/panels/editor/pine-insights.tsx
+msgid "持久变量（var）"
+msgstr ""
 
 #: src/panels/editor/EditorBody.tsx
 msgid "指标"
@@ -154,13 +169,18 @@ msgstr "Checking…"
 msgid "没有匹配的脚本"
 msgstr "No matching scripts"
 
-#: src/panels/editor/EditorBody.tsx
+#: src/panels/editor/pine-insights.tsx
 msgid "没有取到 K 线"
 msgstr ""
 
 #: src/panels/editor/EditorBody.tsx
+#: src/panels/editor/pine-insights.tsx
 msgid "没有联动的图表"
 msgstr "No linked chart"
+
+#: src/panels/editor/pine-insights.tsx
+msgid "看这一行的变量"
+msgstr ""
 
 #: src/panels/editor/EditorBody.tsx
 msgid "确认删除"
@@ -173,7 +193,7 @@ msgstr "Save now"
 #. placeholder {0}: row.line
 #. placeholder {1}: (row.share * 100).toFixed(1)
 #. placeholder {2}: row.executions
-#: src/panels/editor/EditorBody.tsx
+#: src/panels/editor/pine-insights.tsx
 msgid "第 {0} 行 · {1}% · {2} 次"
 msgstr ""
 
@@ -183,6 +203,12 @@ msgstr ""
 msgid "第 {0} 行：{1}"
 msgstr "Line {0}: {1}"
 
+#. placeholder {0}: stopped.line
+#. placeholder {1}: formatDateTime(stopped.bars[stopped.bar].time)
+#: src/panels/editor/pine-insights.tsx
+msgid "第 {0} 行执行前 · {1} 这根"
+msgstr ""
+
 #: src/panels/editor/EditorBody.tsx
 msgid "策略"
 msgstr "Strategy"
@@ -191,6 +217,11 @@ msgstr "Strategy"
 #: src/panels/editor/spec.tsx
 msgid "脚本"
 msgstr "Script"
+
+#. placeholder {0}: error instanceof Error ? error.message : String(error)
+#: src/panels/editor/pine-insights.tsx
+msgid "脚本没跑成：{0}"
+msgstr "Script failed: {0}"
 
 #: src/panels/editor/EditorBody.tsx
 #: src/panels/editor/spec.tsx
@@ -217,6 +248,10 @@ msgstr "Go to definition"
 msgctxt "run script"
 msgid "运行"
 msgstr "Run"
+
+#: src/panels/editor/pine-insights.tsx
+msgid "这一根没有执行到这一行"
+msgstr ""
 
 #: src/panels/editor/EditorBody.tsx
 msgid "这个名字会跟别的名字混，换一个"

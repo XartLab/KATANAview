@@ -91,6 +91,29 @@ function compare(got: readonly (number | null)[], want: readonly (number | null)
 }
 
 describe('Pine 引擎（wasm）', () => {
+  it('停在指定那一根的指定行，交回变量；走不到的行说明原因', async () => {
+    const pine = await loadPine(wasm)
+    const source = [
+      '//@version=6',
+      'indicator("d")',
+      'double = close * 2',
+      'var count = 0',
+      'count += 1',
+      'plot(double)',
+    ].join('\n')
+    const found = pine.inspect(request(source), { line: 6, bar: 3 })
+    if (!found.ok || !found.stop) throw new Error(JSON.stringify(found))
+    expect(found.stop).toMatchObject({ line: 6, bar_index: 3, time: BARS[3][0] })
+    const variables = found.stop.groups.flatMap((group) => group.variables)
+    expect(Number(variables.find((v) => v.name === 'double')?.value)).toBeCloseTo(CLOSE[3] * 2, 1)
+    expect(variables.find((v) => v.name === 'count')?.value).toBe('4')
+
+    // 超出最后一根：走不到。
+    expect(pine.inspect(request(source), { line: 6, bar: BARS.length })).toEqual({ ok: true, stop: null })
+    const comment = pine.inspect(request(source), { line: 1, bar: 0 })
+    expect(comment.ok).toBe(false)
+  })
+
   it('性能分析逐行记执行次数与耗时占比；不要求时不带', async () => {
     let clock = 0
     // 时钟每读一次走 1 微秒：耗时由读的次数定，结果可重复（步子太大会撞上引擎自己的 deadline）。

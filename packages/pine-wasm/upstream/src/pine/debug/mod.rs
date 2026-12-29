@@ -37,13 +37,11 @@ pub use breakpoints::{
     compile as compile_breakpoints,
 };
 pub use commands::DebugCommand;
-#[cfg(test)]
 pub use commands::Resume;
 pub use expression::parse as parse_expression;
 pub use frames::{FrameInfo, FrameKind, timeframe_label};
 pub use inspect::{Group, PAGE_LIMIT, ValueRef, Variable, VariableGroup, Watched};
 pub use runtime::{BarBreak, BarContext, DebugRuntime, StopReason};
-#[cfg(test)]
 pub use runtime::{DebugControl, DebugOptions, Debugger, Stop, StopView};
 pub use session::{DebugConfig, DebugEvent, DebugSession, Outcome, PausedSnapshot, WatchRow};
 pub use source_map::{LineResolution, SourceMap};

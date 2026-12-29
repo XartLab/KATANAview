@@ -37,6 +37,10 @@ scope.onmessage = async ({ data }) => {
       return
     }
     scope.postMessage({ type: 'started', id: data.id })
+    if (data.type === 'inspect') {
+      scope.postMessage({ type: 'inspect', id: data.id, inspected: pine.inspect(data, data.breakpoint) })
+      return
+    }
     const result = pine.run({
       source: data.source,
       bars: data.bars,
