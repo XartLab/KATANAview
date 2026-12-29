@@ -17,6 +17,12 @@ import { parseSymbolRef, setRuntimeVenues } from '@katanaview/market/catalog'
 import { playReplay, replayTime, setReplay, startReplay } from './replay'
 import { createServiceSources, clockParams, SERVICE_PREFIX } from './service-sources'
 import { createSourceHealth } from './source-health'
+import { createFeedTraffic } from './feed-traffic'
+import { feedRows } from './feed-health'
+import { newConnection } from '../connect/connection'
+import { describeConnection } from '../connect/connection-state'
+import { summarizeConnections } from '../connect/connection-summary'
+import { describeServiceStatus } from '../connect/connection-view'
 import { textOf } from '../../i18n/text'
 
 // 经本机服务的数据源：能力声明怎么变成 Datafeed 上的方法、缺的原因怎么记、清单怎么 watch、回放怎么同步给服务。
@@ -101,6 +107,64 @@ afterEach(() => {
 })
 
 describe('请求失败反映到数据源上', () => {
+  it('断网多次失败后，首帧报价让顶栏和行情源摘要一起恢复', async () => {
+    const r = rig([info()])
+    const health = createSourceHealth()
+    const traffic = createFeedTraffic(Date.now, health)
+    const sources = createServiceSources({ link: r.transport.link }, health, traffic)
+    sources.set([info()])
+    const connection = { ...newConnection({ id: 'c', provider: 'sim', env: 'live' }), on: true, autoConnect: true }
+    const service = { status: 'connected', version: '1', latencyMs: 1 } as const
+    const link = { status: 'up', version: '1' } as const
+    const status = () => {
+      const source = sources.get('service:sim')!
+      const channels = describeConnection(connection, { service, link, info: info(), failure: source.failure })
+      const summary = summarizeConnections(
+        [connection],
+        new Map([[connection.id, channels]]),
+        describeServiceStatus(service, link),
+      )
+      const [row] = feedRows({
+        sources: [source],
+        opened: [source.id],
+        service,
+        link,
+        traffic: traffic.snapshot(),
+        now: Date.now(),
+      })
+      return { errors: summary.counts.error, connected: summary.counts.connected, state: row.state }
+    }
+    const quotes = vi.fn(status)
+    const stop = sources.get('service:sim')!.subscribeQuotes([SIM1], quotes)
+    await r.transport.flush()
+    quotes.mockClear()
+    r.transport.drop()
+    health.fail('sim', new Error('连接断开'))
+    health.fail('sim', new Error('请求超时'))
+    health.fail('other', new Error('请求超时'))
+    expect(status()).toEqual({ errors: 1, connected: 0, state: 'down' })
+    r.transport.connect()
+    await r.transport.flush()
+    stop()
+    expect(quotes).toHaveNthReturnedWith(1, { errors: 0, connected: 1, state: 'connected' })
+    expect(health.get('other')?.category).toBe('network')
+  })
+
+  it('后台线程重报旧行情不清断网错误，收到新行情才恢复', () => {
+    const health = createSourceHealth(() => START + 1)
+    const traffic = createFeedTraffic(clock.now, health)
+    const entry = { source: 'sim', subscriptions: 1, since: START, lastDataAt: START }
+    traffic.absorb('paint', [entry])
+    health.fail('sim', new Error('连接断开'))
+    traffic.absorb('paint', [entry])
+    expect(health.get('sim')?.category).toBe('network')
+    traffic.absorb('paint', [{ ...entry, lastDataAt: START + 2 }])
+    expect(health.get('sim')).toBeUndefined()
+    health.fail('sim', new Error('HTTP 451'))
+    traffic.absorb('paint', [{ ...entry, lastDataAt: START + 3 }])
+    expect(health.get('sim')?.category).toBe('region')
+  })
+
   it('health 记了失败：这个源重造并带上 failure、通知订阅者，请求通道沿用；成功清掉后恢复', () => {
     const r = rig([])
     const health = createSourceHealth()

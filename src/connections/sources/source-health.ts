@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { now } from '../clock'
 
 // 数据源上真实请求的结果（#1457）：服务报「能力可用」不等于请求能成，比如币安在被限制的地区每个请求都回 451，能力声明却是好的。
-// 请求失败时在这里记下原因，连接的行情灯据此变成「出错」；同一个源下一次请求成功就清掉。
+// 请求成功清掉该源的失败；实时行情恢复只说明网络已通，不能证明权限、限频等问题已解决。
 // 之前的做法：品种目录取失败只记进品种搜索窗自己的 failures，连接卡片仍写「已连接」。
 // 不碰 React 与 DOM，每个线程一份（只有主线程报）。
 
@@ -42,25 +43,30 @@ export function classifyFailure(error: unknown): SourceFailure {
 export type SourceHealth = {
   get(sourceId: string): SourceFailure | undefined
   fail(sourceId: string, error: unknown): void
-  ok(sourceId: string): void
+  ok(sourceId: string, frameAt?: number): void
   subscribe(listener: () => void): () => void
 }
 
-export function createSourceHealth(): SourceHealth {
-  const failures = new Map<string, SourceFailure>()
+export function createSourceHealth(clock: () => number = now): SourceHealth {
+  const failures = new Map<string, { failure: SourceFailure; at: number }>()
   const listeners = new Set<() => void>()
   const notify = () => {
     for (const listener of listeners) listener()
   }
   return {
-    get: (sourceId) => failures.get(sourceId),
+    get: (sourceId) => failures.get(sourceId)?.failure,
     fail(sourceId, error) {
       const next = classifyFailure(error)
-      const before = failures.get(sourceId)
-      failures.set(sourceId, next)
+      const before = failures.get(sourceId)?.failure
+      failures.set(sourceId, { failure: next, at: clock() })
       if (before?.category !== next.category || before.text !== next.text) notify()
     },
-    ok(sourceId) {
+    ok(sourceId, frameAt) {
+      // Worker 的报告可能带着断网前的最后一帧（#2338）。
+      if (frameAt !== undefined) {
+        const record = failures.get(sourceId)
+        if (record?.failure.category !== 'network' || frameAt < record.at) return
+      }
       if (failures.delete(sourceId)) notify()
     },
     subscribe(listener) {
