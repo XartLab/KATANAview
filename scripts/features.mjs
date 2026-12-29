@@ -51,8 +51,11 @@ export function parityRows(file, text) {
 
 /** 有没有、点没点过：界面上的字还在不在，哪条浏览器测试用到了它，代码文件还在不在。 */
 export function judge(item, facts) {
-  const gone = item.ui.filter((text) => !facts.shown.has(text))
-  const tests = item.ui.map((text) => facts.tests.find((test) => test.text.includes(text))?.file)
+  // 字要出自这个功能自己的代码：别的面板碰巧有同样的字不算
+  const gone = item.ui.filter((text) => !item.code.some((path) => facts.shown.get(text)?.has(path)))
+  // 「{label}触发价类型」这类带空位的，测试里写的是填好的字，按固定的那截找
+  const fixed = (text) => text.split(/\{[^}]*\}/).sort((a, b) => b.length - a.length)[0]
+  const tests = item.ui.map((text) => facts.tests.find((test) => test.text.includes(fixed(text)))?.file)
   const proof = [...new Set(tests.filter(Boolean))]
   const onScreen = item.ui.length > 0 && !gone.length
   const state = onScreen
@@ -75,19 +78,23 @@ function load(root) {
       .split('\n')
       .filter(Boolean)
   const shown = ls('*/locales/zh-CN.po').flatMap((path) => messages(read(path)))
+  const from = new Map()
+  for (const { text, files } of shown)
+    from.set(text, new Set([...(from.get(text) ?? []), ...files.map((file) => file.replace(/:\d+$/, ''))]))
   return {
     read,
     tables: ls('docs/parity/*.md').map((path) => ({ path, file: path.slice(12, -3), text: read(path) })),
     messages: shown,
     facts: {
-      shown: new Set(shown.map((item) => item.text)),
+      shown: from,
       files: new Set(ls()),
       tests: ls('e2e/*.spec.ts', 'e2e/**/*.spec.ts').map((file) => ({ file, text: read(file) })),
     },
   }
 }
 
-function sync(root, fix) {
+/** pointers：连「我们这边」那格也写。正文要随 PR 审，main 上的工作流只重算状态。 */
+function sync(root, fix, pointers) {
   const { read, tables, facts } = load(root)
   const lines = read(TABLE).split('\n')
   const parity = new Map(tables.flatMap(({ file, text }) => [...parityRows(file, text)]))
@@ -112,13 +119,13 @@ function sync(root, fix) {
         continue
       }
       owner.set(ref, item.name)
-      const ours = `见[功能表](../product/features.md)「${item.name}」${item.limit === '—' ? '' : `：${item.limit}`}`
+      const ours = `见[功能表](../product/features.md)「${item.name}」`
       if (row.state === PARITY_OF[state] && row.ours === ours) continue
       notes.push(`${ref} ${row.state} → ${PARITY_OF[state]}`)
       const target = edits.get(ref.split(' ')[0])
       const cols = split(target[row.index])
       cols[4] = ` ${PARITY_OF[state]} `
-      cols[5] = ` ${ours} `
+      if (pointers) cols[5] = ` ${ours} `
       target[row.index] = cols.join('|')
     }
   }
@@ -153,7 +160,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       for (const item of found)
         console.log(`${item.ref} | ${item.name.slice(0, 40)} | 界面上有「${item.text.slice(0, 30)}」${item.file}`)
       console.log(`\n写着「没有」的 ${rows.length} 行里，${found.length} 行界面上有同样的字`)
-    } else sync('.', process.argv.includes('--fix'))
+    } else sync('.', process.argv.includes('--fix'), !process.argv.includes('--states'))
   } catch (error) {
     console.error(error.message)
     process.exitCode = 1

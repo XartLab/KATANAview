@@ -22,7 +22,7 @@ QMT（迅投 QMT：券商版「QMT」、投研端、不带界面的 miniQMT，�
 | 5. 策略编辑器与运行机制 | 13 | 0 | 2 | 11 | 0 | 0 |
 | 6. 回测 | 11 | 0 | 4 | 7 | 0 | 0 |
 | 7. 模型交易 | 9 | 1 | 3 | 3 | 2 | 0 |
-| 8. 下单与委托类型 | 13 | 0 | 8 | 2 | 3 | 0 |
+| 8. 下单与委托类型 | 13 | 0 | 10 | 2 | 1 | 0 |
 | 9. 算法交易与拆单 | 10 | 0 | 0 | 10 | 0 | 0 |
 | 10. 组合（篮子）交易 | 6 | 0 | 1 | 5 | 0 | 0 |
 | 11. 条件单、触价与定时 | 4 | 0 | 2 | 2 | 0 | 0 |
@@ -33,7 +33,7 @@ QMT（迅投 QMT：券商版「QMT」、投研端、不带界面的 miniQMT，�
 | 16. xtquant 与 miniQMT | 8 | 0 | 5 | 1 | 2 | 0 |
 | 17. 券商版与投研端、登录与通信 | 4 | 0 | 1 | 3 | 0 | 0 |
 | 18. 迁移与生态 | 2 | 0 | 0 | 2 | 0 | 0 |
-| **合计** | **161** | **6** | **60** | **75** | **20** | **0** |
+| **合计** | **161** | **6** | **62** | **75** | **18** | **0** |
 
 ## 1. 行情与看盘（行情界面、键盘精灵、分时与多股、自选板块、Level2）
 
@@ -139,18 +139,20 @@ QMT（迅投 QMT：券商版「QMT」、投研端、不带界面的 miniQMT，�
 | B10 | 回测与运行的区别 | 回测以历史行情推进；运行用实时行情、从主图起点到当前，不真实委托，要真委托须加入「模型交易」 | 没有 | 没有；见 M01 | [#169] | `inner/interface_operation` § 回测、运行两种模式的区别 |
 | B11 | 回测要预先补数据 | 回测前须按区间、主图、周期在数据管理里补齐数据 | 部分 | 同 D01 | [#1642] | `inner/interface_operation` § 策略回测 |
 
+第 7 至 11 节见[算法交易缺口与逐行实测](algo-trading.md)。本次只连本机 QMT 测试桥，未连券商。仅核到邻近入口的行保留原判，不能按实盘已验使用。
+
 ## 7. 模型交易（实盘运行策略、模拟与实盘、策略信号）
 
 | # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| M01 | 模型交易界面 | 「模型交易」里选策略文件、资金账号、周期，右侧圆形按钮选「模拟」或「实盘」，点三角运行；按 tick 运行，与周期无关 | 部分 | 运行中心面板显示外部引擎（Nautilus）的实例、能暂停、只停开仓、恢复、停止、改参数（ADR 0042、#1478）；策略在引擎里跑、不在面板里选；引擎没有 A 股适配器 | [#169] | `fresh/rookie` § 策略实盘；`inner/variable_convention` § mode |
+| M01 | 模型交易界面 | 「模型交易」里选策略文件、资金账号、周期，右侧圆形按钮选「模拟」或「实盘」，点三角运行；按 tick 运行，与周期无关 | 部分 | 运行中心列出两条模拟策略实例、品种、账户与状态，支持实例级参数、限额、启停入口。未核 QMT 模型选择与运行。本机测试引擎，OKX 模拟，未接 QMT 实盘。 | [#169] | `fresh/rookie` § 策略实盘；`inner/variable_convention` § mode |
 | M02 | 模拟信号模式 | 下单函数不产生实际交易，只把信号记在「策略信号」栏 | 没有 | 没有「只记信号」的运行态；回放账户是真撮合的模拟，不是信号 | [#169] | `inner/variable_convention` § 模拟信号模式 |
 | M03 | 实盘交易模式 | 下单函数对账户真实下单，信号同时记入策略信号栏 | 等后端 | 要 A 股券商账户与下单通道；下单一律经网关与交易锁，策略的单也一样（ADR 0042 的引擎下单意图进网关） | [#172] | `inner/variable_convention` § 实盘交易模式 |
-| M04 | 策略名区分委托与成交 | 下单时填 `strategyName`，查委托与成交时传同名即只返回该策略的子集 | 部分 | 引擎下单带 `instance_id`，成交可按订单编号归属到人、Agent 或某个策略实例（产品稿「对账与盈亏结构」）；A 股没有通道 | [#172] | `inner/trading_function` § get_trade_detail_data（strategyName） |
+| M04 | 策略名区分委托与成交 | 下单时填 `strategyName`，查委托与成交时传同名即只返回该策略的子集 | 部分 | 委托表有策略列，本次显示外部和手动。运行中心按实例显示订单与成交，未验按 strategyName 查询。QMT 模拟盘接本机 qmtcli 测试替身，未验券商或实盘。 | [#172] | `inner/trading_function` § get_trade_detail_data（strategyName） |
 | M05 | 快速下单标记 | `quickTrade`：0 等 K 线走完下一根发、1 本根即发、2 立即发（可在 `after_init` 与定时回调里用） | 没有 | 没有；引擎一侧的事 | [#169] | `inner/trading_function` § passorder；`inner/system_function` § after_init |
 | M06 | 多账号与账号组 | 一个策略挂多个资金账号；账号组的操作等于对每个账号做同样操作 | 没有 | 没有；一个账户只属于一个网关，多账户一键下单待定（交易文档待定清单 11） | [#1642] | `inner/enum_constants` § orderType（账号组）；`inner/trading_function` § passorder |
-| M07 | 停止与全停 | 编辑器停止按钮、关副图指标、键盘精灵输入 KLINE 结束运行；运行中的策略在交易界面里停 | 有 | 运行中心的停止（带原因）与顶栏全局交易锁（只许减仓）；比 QMT 多了一道锁 | — | `inner/interface_operation` § 策略运行 |
-| M08 | 交易记录自动导出 | 知识库有「自动导出交易记录」小节标题，正文是图 | 部分 | 交易日志有 CSV 导出与整库导出；QMT 的自动导出规则读不到文字，待核对 | [#1642] | 待核对：`inner/interface_operation` § 自动导出交易记录（正文没有文字） |
+| M07 | 停止与全停 | 编辑器停止按钮、关副图指标、键盘精灵输入 KLINE 结束运行；运行中的策略在交易界面里停 | 有 | 打开停止实例确认框，可填原因。停止引擎确认页说明撤未成交入场单、保留交易所保护单且不平仓，未实际停机。本机测试引擎，OKX 模拟，未接 QMT 实盘。 | — | `inner/interface_operation` § 策略运行 |
+| M08 | 交易记录自动导出 | 知识库有「自动导出交易记录」小节标题，正文是图 | 部分 | 菜单有手动导出 CSV（Ctrl+S），未核自动计划导出。QMT 模拟盘接本机 qmtcli 测试替身，未验券商或实盘。 | [#1642] | 待核对：`inner/interface_operation` § 自动导出交易记录（正文没有文字） |
 | M09 | 策略交易与券商限制 | 实盘需要券商开通下单权限；miniQMT 目录下没有 `up_queue_xtquant` 说明没有下单权限，要联系券商 | 等后端 | 要券商开通；开通门槛待核对（[接入通道](../architecture/trading/channels.md)） | [#172] | `native/question_function` § 连接 xtquant 失败 |
 
 ## 8. 下单与委托类型（passorder、报价类型、A 股交易规则、撤单）
@@ -158,29 +160,29 @@ QMT（迅投 QMT：券商版「QMT」、投研端、不带界面的 miniQMT，�
 | # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | O01 | 综合下单 passorder | 一个函数覆盖股票、期货、期权、新股新债申购、两融：操作号、下单方式、账号、代码、选价类型、价格、数量、策略名、快速下单、投资备注 | 等后端 | 网关有 `place`（含括号单）、改单、撤单、平仓、反手、全平；A 股场所没有 | [#172] | `inner/trading_function` § passorder |
-| O02 | 股票、ETF、转债买卖 | opType 23 买入、24 卖出（沪深港通同号） | 等后端 | 同 O01；订单类型与方向在网关里有，缺 A 股通道 | [#172] | `inner/enum_constants` § opType |
-| O03 | 下单量的单位与方式 | 按股 / 手、按金额（元）、按总资产比例、按可用资金比例（1101、1102、1113、1123） | 部分 | 下单面板按数量；再平衡台能把目标权重折成数量（不下单）；没有「按金额」「按可用比例」的直接下单 | [#1642] | `inner/enum_constants` § orderType、volume |
-| O04 | 选价类型（普通） | 卖五到买五价、最新价、指定价、涨跌停价、挂单价（本方一档）、对手价（对方一档） | 部分 | 有市价、限价、止损、止损限价；没有按盘口档位取价、对手价、挂单价这几种 | [#1642] | `inner/enum_constants` § prType |
-| O05 | 市价类型（A 股） | 上交所与北交所：最优五档即时成交剩余撤销、最优五档即成剩转限价；深交所：即时成交剩余撤销、最优五档即成剩撤、全额成交或撤销；双方：对手方最优价、本方最优价；模拟交易里不支持 | 没有 | 没有这些交易所原生的市价类型；网关的「市价」是通用一种 | [#172] | `inner/enum_constants` § prType（42 到 48）、市价说明 |
+| O02 | 股票、ETF、转债买卖 | opType 23 买入、24 卖出（沪深港通同号） | 部分 | 600000 限价买入的外部订单与成交可见。下单面板明确 A 股暂不支持手动交易，市价平仓被拒。未验 ETF、转债或主动限价报单。QMT 模拟盘接本机 qmtcli 测试替身，未验券商或实盘。 | [#172] | `inner/enum_constants` § opType |
+| O03 | 下单量的单位与方式 | 按股 / 手、按金额（元）、按总资产比例、按可用资金比例（1101、1102、1113、1123） | 部分 | 打板草稿支持单票金额，含费用往下取整到手。QMT 仓位窗可填部分平仓数量，市价提交被拒。打板只进本机模拟盘，QMT 为本机测试替身。 | [#1642] | `inner/enum_constants` § orderType、volume |
+| O04 | 选价类型（普通） | 卖五到买五价、最新价、指定价、涨跌停价、挂单价（本方一档）、对手价（对方一档） | 部分 | 可见固定价格的限价委托，市价部分平仓被拒。普通下单面板未开放 A 股选价。QMT 模拟盘接本机 qmtcli 测试替身，未验券商或实盘。 | [#1642] | `inner/enum_constants` § prType |
+| O05 | 市价类型（A 股） | 上交所与北交所：最优五档即时成交剩余撤销、最优五档即成剩转限价；深交所：即时成交剩余撤销、最优五档即成剩撤、全额成交或撤销；双方：对手方最优价、本方最优价；模拟交易里不支持 | 没有 | 实测拒绝并提示「A 股通道只支持限价单，不支持 market」，全部委托留下拒单原因。QMT 模拟盘接本机 qmtcli 测试替身，未验券商或实盘。 | [#172] | `inner/enum_constants` § prType（42 到 48）、市价说明 |
 | O06 | 市价保护限价 | 选市价类型时 price 当保护限价（0 到 9999），0 表示涨跌停价；融券卖出、集合竞价阶段不允许市价 | 没有 | 没有保护限价；集合竞价阶段的规则在 `rules-cn.ts`（可否撤单），下单侧没有读它拦市价 | [#172] | `inner/enum_constants` § prType（关于使用市价指令的说明） |
 | O07 | 盘后定价 | prType 49：科创板盘后固定价格 | 部分 | 交易规则有盘后固定价格时段（15:05 到 15:30，2026-07-06 起沪深全 A 股）；下单入口没有这个价格类型 | [#172] | `inner/enum_constants` § prType（49） |
-| O08 | 撤单 | `cancel(orderId, accountId, accountType)`：按委托号撤，返回是否发出撤单信号 | 等后端 | 网关有 `cancel`、`cancelAll`；A 股通道没有 | [#172] | `inner/trading_function` § cancel |
-| O09 | 撤单窗口与竞价阶段 | 开盘集合竞价 9:20 后不可撤、收盘集合竞价不可撤（知识库没有逐条列，规则在交易所） | 部分 | `rules-cn.ts` 按时段给「可否撤单」；网关与回放场所是否按它拦撤单，没有读到 A 股的接线，待核对 | [#172] | 待核对：知识库没有时段说明；我们的依据是深交所《交易规则（2026 年修订）》（`rules-cn.ts` 的注释） |
+| O08 | 撤单 | `cancel(orderId, accountId, accountType)`：按委托号撤，返回是否发出撤单信号 | 部分 | 600000 外部限价买单 9.92 元 × 100 股，点击撤单后本机替身收到请求，刷新后状态为已撤、当前委托归零。未验函数接口。QMT 模拟盘接本机 qmtcli 测试替身，未验券商或实盘。 | [#172] | `inner/trading_function` § cancel |
+| O09 | 撤单窗口与竞价阶段 | 开盘集合竞价 9:20 后不可撤、收盘集合竞价不可撤（知识库没有逐条列，规则在交易所） | 部分 | 模拟时钟 10:20 的限价单可撤，未验开盘与收盘集合竞价禁撤边界。QMT 模拟盘接本机 qmtcli 测试替身，未验券商或实盘。 | [#172] | 待核对：知识库没有时段说明；我们的依据是深交所《交易规则（2026 年修订）》（`rules-cn.ts` 的注释） |
 | O10 | T+1 可用与整手 | 持仓有「可用数量」；买入一手 100 股起（科创板 200 股起） | 部分 | 交易规则有整手、最小量与 T+1 / T+0 结算；网关（回放场所的 `MatchRules`）是否按它校验整手、卖出是否按 T+1 可用量拦，没有读到 A 股的接线，待核对 | [#172] | `native/xttrader` § XtPosition（可用数量）；规则见 `rules-cn.ts` |
 | O11 | 涨跌停控制 | `limitControl`：涨停不卖、跌停不买；价格超出涨跌停被柜台废单 | 部分 | 价格限制在交易规则里；下单入口不替用户拦；没有「涨停不卖」开关 | [#1642] | `inner/trading_function` § smart_algo_passorder（limitControl） |
-| O12 | 投资备注与委托标记 | `userOrderId` / `order_remark`；极简客户端限 24 个英文字符（一个汉字占 3 个），超出丢弃，大 QMT 不限 | 部分 | 网关的 `clOrdId` 由网关生成、可重新认领；没有用户填的备注字段进委托 | [#1642] | `native/question_function` § 下单后查询委托的投资备注只有前半部分 |
-| O13 | 同步与异步报撤单 | xttrader：`order_stock` 同步返回委托号、`order_stock_async` 异步（回调里拿委托号）、`cancel_order_stock` / `cancel_order_stock_async` | 部分 | 网关是异步的：发出、回执、部分成交、终态；发出后没回报标「待核实」、不自动重发 | [#172] | `native/xttrader` § 操作接口、回调类 |
+| O12 | 投资备注与委托标记 | `userOrderId` / `order_remark`；极简客户端限 24 个英文字符（一个汉字占 3 个），超出丢弃，大 QMT 不限 | 部分 | 拒单备注显示市价不支持的原因，外部限价单备注为横杠。未核自由填写或字节限制。QMT 模拟盘接本机 qmtcli 测试替身，未验券商或实盘。 | [#1642] | `native/question_function` § 下单后查询委托的投资备注只有前半部分 |
+| O13 | 同步与异步报撤单 | xttrader：`order_stock` 同步返回委托号、`order_stock_async` 异步（回调里拿委托号）、`cancel_order_stock` / `cancel_order_stock_async` | 部分 | 点击后原单短时仍为挂单，轮询后变已撤。未核同步与异步函数接口。QMT 模拟盘接本机 qmtcli 测试替身，未验券商或实盘。 | [#172] | `native/xttrader` § 操作接口、回调类 |
 
 ## 9. 算法交易与拆单（algo_passorder、智能算法、任务控制）
 
 | # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| A01 | algo_passorder 拆单 | 按固定时间间隔和规则把目标数量拆成多次下单；用「交易面板 › 程序交易 › 函数交易」里设的参数；默认参数时等同 passorder | 没有 | 见[功能表](../product/features.md)「算法拆单」：能撤 OKX 上已有的冰山、TWAP、追单，不能下；k-atana 引擎有 TWAP；在做：#2445 | [#1642] | `inner/trading_function` § algo_passorder |
-| A02 | 拆单参数 | 最大下单次数、波动区间（单向、按比例或数值）、单笔超价、单笔基准量（卖五档量、买一量、目标量、目标剩余量、持仓量等）与比率、单笔最小最大量、有效时间（持续或区间）、未成委托处理、下撤单间隔、触价 | 没有 | 见[功能表](../product/features.md)「算法拆单」：能撤 OKX 上已有的冰山、TWAP、追单，不能下；k-atana 引擎有 TWAP；在做：#2445 | [#1642] | `inner/trading_function` § algo_passorder（userOrderParam） |
+| A01 | algo_passorder 拆单 | 按固定时间间隔和规则把目标数量拆成多次下单；用「交易面板 › 程序交易 › 函数交易」里设的参数；默认参数时等同 passorder | 没有 | 见[功能表](../product/features.md)「算法拆单」 | [#1642] | `inner/trading_function` § algo_passorder |
+| A02 | 拆单参数 | 最大下单次数、波动区间（单向、按比例或数值）、单笔超价、单笔基准量（卖五档量、买一量、目标量、目标剩余量、持仓量等）与比率、单笔最小最大量、有效时间（持续或区间）、未成委托处理、下撤单间隔、触价 | 没有 | 见[功能表](../product/features.md)「算法拆单」 | [#1642] | `inner/trading_function` § algo_passorder（userOrderParam） |
 | A03 | 普通 / 算法 / 随机量三种下单类型 | `OrderType`：0 普通、1 算法、2 随机量（随机化单笔量，防被识别） | 没有 | 没有 | [#1642] | `inner/trading_function` § algo_passorder |
-| A04 | 智能算法：VWAP、TWAP | `smart_algo_passorder`：主动或被动算法，`smartAlgoType` 选 VWAP、TWAP 等；起止时间默认 9:30 到 15:30；需要「智能算法」使用权限 | 没有 | 见[功能表](../product/features.md)「算法拆单」：能撤 OKX 上已有的冰山、TWAP、追单，不能下；k-atana 引擎有 TWAP；在做：#2445 | [#1642] | `inner/trading_function` § smart_algo_passorder；`inner/enum_constants` § OTP_VWAP、OTP_TWAP |
+| A04 | 智能算法：VWAP、TWAP | `smart_algo_passorder`：主动或被动算法，`smartAlgoType` 选 VWAP、TWAP 等；起止时间默认 9:30 到 15:30；需要「智能算法」使用权限 | 没有 | 见[功能表](../product/features.md)「算法拆单」 | [#1642] | `inner/trading_function` § smart_algo_passorder；`inner/enum_constants` § OTP_VWAP、OTP_TWAP |
 | A05 | 智能算法参数 | 量比（0 到 100%）、最小与最大委托金额、涨跌停控制、多账号总量比、目标价档位（冰山算法用）、投资备注；`get_smart_algo_param` 列出各算法的参数配置 | 没有 | 没有 | [#1642] | `inner/trading_function` § smart_algo_passorder、获取algoParam具体字段 |
-| A06 | 冰山与网格 | 知识库参数表提到「冰山算法」的目标价格、「网格算法」没有量比；两者的算法说明没有展开 | 没有 | 见[功能表](../product/features.md)「算法拆单」：能撤 OKX 上已有的冰山、TWAP、追单，不能下；k-atana 引擎有 TWAP；在做：#2445 | [#1642] | 待核对：`inner/trading_function` § smart_algo_passorder 只在参数说明里提到 |
+| A06 | 冰山与网格 | 知识库参数表提到「冰山算法」的目标价格、「网格算法」没有量比；两者的算法说明没有展开 | 没有 | 见[功能表](../product/features.md)「算法拆单」 | [#1642] | 待核对：`inner/trading_function` § smart_algo_passorder 只在参数说明里提到 |
 | A07 | 券商专属算法 | 下单类型枚举里有中信建投、中信证券、金纳、爵士、华创、华润、广发、回转算法、隔时交易、主动算法、智能算法等，由券商开通 | 没有 | 建议不做：各券商自家算法接口各异、要券商开通；先做自己的拆单（A01 到 A05） | [#171] | `inner/enum_constants` § 下单类型（OTP_ZXJT 到 OTP_GUANGFA） |
 | A08 | 任务控制 | 算法与组合单是「任务」：`cancel_task`、`pause_task`、`resume_task`；`get_trade_detail_data(..., 'TASK')` 列任务；`task_callback` 推任务状态变化 | 没有 | 没有「任务」这一级；运行中心的暂停与恢复是对策略实例的，不是对一张拆单的 | [#1642] | `inner/trading_function` § cancel_task、pause_task、resume_task；`inner/callback_function` § task_callback |
 | A09 | 触价单笔委托 | 下单类型 6、7：普通或算法交易的触价单笔委托；拆单参数里 `UseTrigger`、`TriggerType`、`TriggerPrice`（最新价大于或小于触发价才下） | 没有 | 没有；网关有止损、止损限价单（交易所式的触发），不是「到价后才开始拆」 | [#1642] | `inner/enum_constants` § 下单类型；`inner/trading_function` § algo_passorder |
@@ -191,7 +193,7 @@ QMT（迅投 QMT：券商版「QMT」、投研端、不带界面的 miniQMT，�
 | # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
 | T01 | 股票篮子 | `set_basket` / `get_basket`：篮子是 `{name, stocks:[{stock, weight, quantity, optType}]}`，给 passorder 做组合下单 | 没有 | 没有篮子对象；再平衡台出交易清单，「生成篮子」置灰，等篮子单 | [#1642] | `inner/trading_function` § set_basket、get_basket |
-| T02 | 组合下单方式 | 2101 按篮子数量（份）、2102 按篮子权重（元）、2103 按账号可用资金分配（按权重，没填权重则相等） | 部分 | 再平衡台能按目标权重与基数折成数量；不下单 | [#1642] | `inner/enum_constants` § orderType（组合交易） |
+| T02 | 组合下单方式 | 2101 按篮子数量（份）、2102 按篮子权重（元）、2103 按账号可用资金分配（按权重，没填权重则相等） | 部分 | 目标组合可选账户范围和权重或数量，界面明确仅为计划，未验按篮子份数或可用资金下单。本机计划，未验券商执行。 | [#1642] | `inner/enum_constants` § orderType（组合交易） |
 | T03 | 一键买卖 | opType 35 普通账号、36 信用账号：篮子里每只股票按自己的 optType 买或卖 | 没有 | 没有；同 T01 | [#1642] | `inner/enum_constants` § opType（组合交易）；`inner/trading_function` § set_basket 示例 |
 | T04 | 组合买入 / 卖出 | opType 25、26（沪深港通同号） | 没有 | 没有 | [#1642] | `inner/enum_constants` § opType（组合交易） |
 | T05 | 账号组 | 1201、1202 等：对一个账号组的操作等于对组里每个账号做一样的操作；2201 到 2203 是组合加账号组 | 没有 | 没有，一个账户一个网关；多账户一键下单待定 | [#1642] | `inner/enum_constants` § orderType（账号组） |
@@ -201,10 +203,10 @@ QMT（迅投 QMT：券商版「QMT」、投研端、不带界面的 miniQMT，�
 
 | # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| C01 | 条件单 | 券商版 QMT 的界面功能（价格到位自动下单一类），知识库没有对应的页面 | 部分 | 价格告警在服务里判（0041）；网关有止损、止损限价单；没有「条件满足后自动下一张单」的条件单。QMT 的条件种类读不到，待核对 | [#162] | 待核对：知识库搜不到条件单的说明页 |
+| C01 | 条件单 | 券商版 QMT 的界面功能（价格到位自动下单一类），知识库没有对应的页面 | 部分 | 可按首封时刻与封单占比等条件生成待确认草稿，明确要求人工确认。只进本机 A 股模拟账户，未验证 QMT 自动条件单。 | [#162] | 待核对：知识库搜不到条件单的说明页 |
 | C02 | 触价下单（函数式） | 拆单参数里 `UseTrigger`、`TriggerType`（最新价大于或小于）、`TriggerPrice`；下单类型 6、7 为触价单笔委托 | 没有 | 同 A09 | [#1642] | `inner/trading_function` § algo_passorder；`inner/enum_constants` § 下单类型 |
 | C03 | 定时任务 | `ContextInfo.run_time(funcName, period, startTime)`、`schedule_run`：按周期（如 `180nSecond`）调回调；`cancel_schedule_run` 取消 | 没有 | 没有策略运行时；服务里 A 股公开数据每个交易日 15:05 后存档是服务自己的任务，不是用户任务 | [#169] | `inner/system_function` § schedule_run、run_time、cancel_schedule_run |
-| C04 | 止盈止损（保护单） | 知识库没有独立章节；VIP 函数列表里有「止盈价」一类数据，具体字段没读到 | 部分 | 网关有括号单与持仓保护单（`setProtection`）；A 股场所没有 | [#172] | 待核对：`fresh/rookie` § VIP 函数列表只提到名称 |
+| C04 | 止盈止损（保护单） | 知识库没有独立章节；VIP 函数列表里有「止盈价」一类数据，具体字段没读到 | 部分 | 既有 600000 持仓的止盈、止损与确认均禁用。另在加密模拟盘实设两档保护，不能据此认定 QMT 支持。QMT 模拟盘接本机 qmtcli 测试替身，未验券商或实盘。 | [#172] | 待核对：`fresh/rookie` § VIP 函数列表只提到名称 |
 
 ## 12. 风控与账户（风控、账号状态、资金划拨、模拟账号）
 

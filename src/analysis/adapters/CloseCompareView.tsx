@@ -29,9 +29,9 @@ export function CloseCompareView({ data }: { data: TableData; asOf?: string | nu
   const today = items[0]?.date ?? null
   const before = items[0]?.beforeDate ?? null
   const tally = compareTally(items)
-  // 两天都没有的项不占一行（没有来源的温度）；全都没有时照列，好看出缺的是什么。
-  const known = items.filter((item) => item.today !== null || item.before !== null)
-  const shown = known.length > 0 ? known : items
+  // 连板高度可能两天都缺历史，保留这一行显示缺数。全表都缺数时仍列出所有项。
+  const known = items.filter((item) => item.key === 'maxStreak' || item.today !== null || item.before !== null)
+  const shown = known.some((item) => item.today !== null || item.before !== null) ? known : items
   const weekdays = [t`周日`, t`周一`, t`周二`, t`周三`, t`周四`, t`周五`, t`周六`]
   const names: Record<string, string> = {
     shChange: t`上证指数`,

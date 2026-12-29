@@ -36,3 +36,19 @@ test('本仓：出场模板和分档保护早就有了，对照表写过「没�
   expect(found).toMatch(/出场模板：界面上已有.*src\/panels\/order-ticket\//)
   expect(found).toMatch(/没查到：量子纠缠下单/)
 })
+
+test('功能表里的长名字整段查得到，也不会又说界面上没有', () => {
+  const found = existing('止盈止损触发价类型')
+  expect(found).toContain('功能表「止盈止损触发价类型」')
+  expect(existing('下单时带止盈止损')).not.toMatch(/没查到|没搜到/)
+})
+
+test('路径里带 test 的正式代码也查得到', () => {
+  expect(existing('useMonteCarlo')).toContain('src/panels/backtest/')
+})
+
+test('票里来的文字只拿来匹配，没匹配上的字不印出来', () => {
+  const found = existing('出场模板 UnpublishedMarker 量子纠缠下单', '.', undefined, true)
+  expect(found).toContain('功能表「出场模板」')
+  expect(found).not.toMatch(/UnpublishedMarker|量子纠缠/)
+})

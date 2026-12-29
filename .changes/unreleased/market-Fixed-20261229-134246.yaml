@@ -1,0 +1,4 @@
+project: market
+kind: Fixed
+body: '**The A-share daily comparison now shows a dash when a limit-up streak may have started before the available history.** It explains why the exact streak is unknown. ([#3184](https://github.com/XartLab/KATANAview/issues/3184))'
+time: 2026-12-29T13:42:46.6602985+08:00

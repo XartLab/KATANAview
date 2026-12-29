@@ -3,7 +3,12 @@ import { expect, test } from 'vite-plus/test'
 import { features, judge, parityRows, suspects } from './features.mjs'
 
 const facts = {
-  shown: new Set(['出场模板', '存为模板']),
+  shown: new Map([
+    ['出场模板', new Set(['src/exit.ts'])],
+    ['存为模板', new Set(['src/exit.ts'])],
+    ['{label}触发价', new Set(['src/exit.ts'])],
+    ['别处的字', new Set(['src/other.ts'])],
+  ]),
   files: new Set(['src/exit.ts']),
   tests: [{ file: 'e2e/exit.spec.ts', text: "getByRole('button', { name: '出场模板' })" }],
 }
@@ -15,6 +20,9 @@ test('状态全由脚本算：点过才算有，界面没有只算代码，都�
   expect(judge({ ...item, ui: ['出场模板', '存为模板'] }, facts).state).toBe('有，没点过')
   expect(judge({ ...item, ui: ['改过的字'] }, facts)).toMatchObject({ state: '没接界面', gone: ['改过的字'] })
   expect(judge({ ui: [], code: [], limit: '—' }, facts).state).toBe('没有')
+  // 别的面板有同样的字不算；带空位的整句算
+  expect(judge({ ...item, ui: ['别处的字'] }, facts).state).toBe('没接界面')
+  expect(judge({ ...item, ui: ['{label}触发价'] }, facts).state).toBe('有，没点过')
 })
 
 test('对照表各节各自编号：带上最细一级小节才不会认错行，重号的不认', () => {

@@ -94,16 +94,22 @@ export function lookup(words, ui, code) {
       const own = names.some((name) => file.toLowerCase().includes(name)) ? 1000 : 0
       files.set(file, (files.get(file) ?? own) + 1)
     }
+    const text = [...shown.map((item) => item.text), ...code.map((item) => item.text)].join('\n').toLowerCase()
     return {
       term: asked.join('、'),
+      // 仓库里真有的叫法：票文是外面的人写的，回显时只用这个
+      own: names
+        .filter((name) => text.includes(name))
+        .slice(0, 2)
+        .join('、'),
       shown,
       files: [...files].sort((a, b) => b[1] - a[1]).map(([file]) => file),
     }
   })
 }
 
-/** 功能表里写了的先答：状态、限制、代码在哪。 */
-function known(words, cwd) {
+/** 功能表里写了的先答：状态、限制、代码在哪。整个功能名原样写在任务里也算（查词最长 8 个字，长名字会被滤掉）。 */
+function known(asked, words, cwd) {
   const table = join(cwd, 'docs/product/features.md')
   if (!existsSync(table)) return []
   const names = [...new Set(words.flatMap(spellings))].map((name) => name.toLowerCase())
@@ -112,16 +118,20 @@ function known(words, cwd) {
     .flatMap((line) => {
       const [, name, state, ui, code, , , limit] = line.split(/(?<!\\)\|/).map((cell) => cell.trim())
       if (!code || name === '功能' || name.startsWith('---')) return []
-      if (!names.some((word) => `${name} ${ui} ${limit}`.toLowerCase().includes(word))) return []
-      return [`- 功能表「${name}」：${state}${limit === '—' ? '' : `（${limit}）`}${code === '—' ? '' : ` ${code}`}`]
+      const row = `${name} ${ui} ${limit}`.toLowerCase()
+      if (!asked.includes(name) && !names.some((word) => row.includes(word))) return []
+      const answer = `- 功能表「${name}」：${state}${limit === '—' ? '' : `（${limit}）`}${code === '—' ? '' : ` ${code}`}`
+      return [{ row, line: answer }]
     })
 }
 
 const clip = (text) => (text.length > 26 ? `${text.slice(0, 26)}…` : text)
 
-export function existing(text, cwd = '.', also = process.env.KV_ALSO_REPOS) {
+/** external：任务文字是票里来的，只拿来匹配，不把没匹配上的字印出来。 */
+export function existing(text, cwd = '.', also = process.env.KV_ALSO_REPOS, external = false) {
   const words = terms(text)
-  if (!words.length) return ''
+  const answered = known(text, words, cwd)
+  if (!words.length && !answered.length) return ''
   const ui = git(cwd, 'ls-files', '*/locales/zh-CN.po')
     .split('\n')
     .filter((file) => file && existsSync(join(cwd, file)))
@@ -138,8 +148,9 @@ export function existing(text, cwd = '.', also = process.env.KV_ALSO_REPOS) {
       '--',
       ...dirs,
       ':!*.po',
-      ':!*test*',
-      ':!*fixture*',
+      ...['*.test.*', '*.spec.*', '*.fixture.*', '*/fixtures/*', '*/__tests__/*', '*/test/*'].map(
+        (path) => `:!${path}`,
+      ),
       ':!*.json',
       ':!*.md',
     )
@@ -152,16 +163,20 @@ export function existing(text, cwd = '.', also = process.env.KV_ALSO_REPOS) {
   // 引擎等兄弟仓库只在本机指定时才查，找不到不影响开工。
   for (const root of also?.split(';').filter(existsSync) ?? []) code.push(...grep(root, `${root}: `, '.'))
   const found = lookup(words, ui, code)
-  const lines = known(words, cwd)
+  const lines = answered.map(({ line }) => line)
   const missing = []
-  for (const { term, shown, files } of found) {
+  for (const { term: asked, own, shown, files } of found) {
+    const term = external ? own : asked
+    // 功能表已经答了的，不再用关键词说一遍「没有」
+    const told = answered.some(({ row }) => asked.split('、').some((word) => row.includes(word.toLowerCase())))
     const seen = new Set()
     const picks = shown.filter((item) => !seen.has(item.files[0]) && seen.add(item.files[0])).slice(0, 3)
     const rest = files.filter((file) => !shown.some((item) => item.files.includes(file))).slice(0, 2)
     const screen = picks.map((item) => `「${clip(item.text)}」${item.files[0]}`).join('；')
     if (picks.length) lines.push(`- ${term}：界面上已有 ${screen}${rest.length ? `。代码另见 ${rest.join('、')}` : ''}`)
-    else if (rest.length) lines.push(`- ${term}：界面上没有，代码里有 ${rest.join('、')}`)
-    else missing.push(term)
+    else if (told) continue
+    else if (rest.length) lines.push(`- ${term}：界面文字里没搜到，代码里有 ${rest.join('、')}`)
+    else if (!external) missing.push(term)
   }
   if (!lines.length && !missing.length) return ''
   return [

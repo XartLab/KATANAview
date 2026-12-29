@@ -19,15 +19,15 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 4. Drawing objects（绘图对象） | 69 | 47 | 10 | 12 | 0 | 0 |
 | 5. Smart DOM（智能盘口） | 76 | 37 | 15 | 24 | 0 | 0 |
 | 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 40 | 6 | 1 | 0 | 0 |
-| 7. Trading（交易） | 99 | 30 | 30 | 38 | 0 | 1 |
+| 7. Trading（交易） | 99 | 30 | 36 | 32 | 0 | 1 |
 | 8. Market Replay; Statistics / Trading Journal（回放与交易统计） | 46 | 18 | 21 | 5 | 0 | 2 |
 | 9. Heatmap module（热力图模块） | 40 | 15 | 6 | 19 | 0 | 0 |
-| 10. Alerts（告警） | 24 | 10 | 3 | 11 | 0 | 0 |
+| 10. Alerts（告警） | 24 | 10 | 4 | 10 | 0 | 0 |
 | 11. Workspace / layouts / templates / linking / hotkeys / settings / instruments / screenshots / ATAS X shell | 62 | 21 | 20 | 21 | 0 | 0 |
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 3 | 2 | 25 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **1023** | **338** | **218** | **397** | **67** | **3** |
+| **合计** | **1023** | **338** | **225** | **390** | **67** | **3** |
 
 ## 1. Modules / widgets（模块与小组件）
 
@@ -845,83 +845,83 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 
 2026-11-28 按 [#2439](https://github.com/XartLab/KATANAview/issues/2439) 重判（main `c6038a4f`，按代码判，没有逐项在浏览器里跑；个别写了「未在浏览器验」「待核」）：本节改了状态 69 行，新增 5 行（出处 [CL-16]），已无「等后端」。归属尚未开票的模块（issue 列未改，保持原值或「—」；模块计划见 #2439）——M6 交易交互补齐（只对加密账户）：7.12、7.15、7.23、7.24、7.34、7.35、7.46、7.47、7.48、7.49、7.50、7.51、7.87、7.88、7.91、7.92、新增「Position size from monetary risk」、新增「OCO first-leg badge」、新增「Flatten Account」。还没排进模块：新增「Ten display currencies」、新增「Ctrl+O change instrument」。
 
-下单只走唯一的 Execution Gateway 与全局交易锁（决策记录 0016）：Gateway 和回放场所已经有（回放账户、回放到的真实逐笔成交、市价 / 限价 / 止损 / 止损限价、部分成交、括号单、佣金、滑点），顶栏有交易锁和「待确认 N」入口（Agent 提交的订单、台账补录、改面板等动作都在这里等人确认），Agent 只能提交待确认订单；界面上有了回放交易的下单入口（目录「终端 › 下单面板」和「量化 › 回放交易」面板，#253），但只对回放账户；没有券商账户，没有实盘；回放交易的图上也能下单、改单（图例下的买卖条、价格轴边的「+」、右键菜单里平铺的买卖两项、委托线与持仓线、成交箭头，#253）。其余口径同前：自己存的交易台账（手工补录、导入 CSV，决策记录 0014）：目录「表格」组的账户、仓位、订单、交易四张表读它，只记已经发生的事，SL/TP、平仓、撤单的按钮仍是置灰的入口（#253 接上）。其余已有的入口：图上右键菜单里平铺的买卖两项（随价在现价的哪一边：下方买入限价 / 卖出止损，上方卖出限价 / 买入止损；回放交易时可用，别的时候置灰写「没有账户」）；图表工具条「交易面板」（只显示「连接您的交易账户」）、「盘口交易」（ATAS 的 DOM Trader）；图表设置「交易」页（数量、交易面板、盘口交易；`orderQty` 是图上下单的数量，`domTrader` 没人读）；连接窗「交易账户」一块写明实盘账户还没开放（没有置灰按钮，#380）；目录里下单面板、交易日志、风险管理、复制交易是「未实装」卡。
+[#3528](https://github.com/XartLab/KATANAview/issues/3528) 复核范围为原生工作台。实测本机模拟盘及接本机测试源的 OKX 模拟盘，未连接真实交易所。账户表可撤单、平仓和设置分档保护。策略引擎自行下单，账户限额不拦截其订单。未能操作的条目沿用前次判断。
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 1 | Market order | 市价单 | 有 | 下单面板市价（OKX 实盘与回放，order-ticket/OrderTicketBody.tsx） | — | [KB-tpclass] |
-| 2 | Limit order | 限价单 | 有 | 下单面板限价、盘口点价、图上右键 | — | [KB-tpclass] |
-| 3 | Stop order | 止损单 | 有 | 下单面板「条件」页止损（order-ticket-model.ts CONDITIONAL_TYPES） | — | [KB-tfchart] |
-| 4 | Stop Limit order (Stop Mode) | 止损限价单（Stop Mode Stop / Stop Limit；Slippage） | 有 | 同上，止损限价 | — | [KB-tradeset]; [KB-domset] |
-| 5 | Conditional order | 条件单（Stop Price / Limit Price） | 有 | 条件单：OKX 走 order-algo（#1702） | — | [KB-domtp] |
-| 6 | OCO | 二选一单（客户端或服务端维持） | 部分 | 括号单里止盈止损二选一（一边成交另一边撤），做在回放场所里；没有任意两张单的 OCO，没有界面入口 | [#843] | [KB-tfchart]; [KB-tpclass] |
+| 1 | Market order | 市价单 | 有 | BTCUSDT.P 市价买单在缺少后续报价时挂单，SIM1USDT.P 市价平仓已成交。本机加密模拟盘，未验交易所。 | — | [KB-tpclass] |
+| 2 | Limit order | 限价单 | 有 | 实挂 BTCUSDT.P 买入限价 55,000 × 0.02，另有 SIM1USDT.P 买入限价成交记录。本机加密模拟盘，未验交易所。 | — | [KB-tpclass] |
+| 3 | Stop order | 止损单 | 有 | 两档各设止损价 1000，提交后出现两张待触发卖单。本机模拟仓位保护，未验触发成交。 | — | [KB-tfchart] |
+| 4 | Stop Limit order (Stop Mode) | 止损限价单（Stop Mode Stop / Stop Limit；Slippage） | 有 | 由触发后市价切为止损限价，表单增加委托价。未验滑点选项。OKX 模拟盘接本机测试源，未验真实交易所执行。 | — | [KB-tradeset]; [KB-domset] |
+| 5 | Conditional order | 条件单（Stop Price / Limit Price） | 有 | 按最新价触发，可选市价或另填委托价。当前价 60010 时卖出侧提示提交后立即触发。OKX 模拟盘接本机测试源，未验真实交易所执行。 | — | [KB-domtp] |
+| 6 | OCO | 二选一单（客户端或服务端维持） | 部分 | 每档各有一对止盈止损，界面说明同档二选一成交，两档生成四张单。本机模拟盘，未验一腿成交后的联动撤单及任意两单互斥。 | [#843] | [KB-tfchart]; [KB-tpclass] |
 | 7 | TIF: Day | 当日有效 | 没有 | 网关 Tif 只有 GTC/IOC/FOK/post_only（packages/execution/src/types.ts） | [#843] | [KB-tpclass] |
-| 8 | TIF: GTC | 撤销前有效 | 有 | GTC 默认 | — | [KB-tpclass] |
-| 9 | TIF: FOK | 全成或撤（Replay 支持 FOK，7.0.9） | 有 | FOK（OKX venue tifs，下单面板可选） | — | [KB-tpclass]; [CL-709] |
-| 10 | TIF: IOC | 即成余撤 | 有 | IOC | — | [KB-tpclass] |
+| 8 | TIF: GTC | 撤销前有效 | 有 | 实选后有效期显示 GTC。OKX 模拟盘接本机测试源，未验真实交易所执行。 | — | [KB-tpclass] |
+| 9 | TIF: FOK | 全成或撤（Replay 支持 FOK，7.0.9） | 有 | 实选后有效期显示 FOK。OKX 模拟盘接本机测试源，未验真实交易所执行。 | — | [KB-tpclass]; [CL-709] |
+| 10 | TIF: IOC | 即成余撤 | 有 | 实选后有效期显示 IOC。OKX 模拟盘接本机测试源，未验真实交易所执行。 | — | [KB-tpclass] |
 | 11 | GTD (Binance futures limits) | 指定日有效（7.0.9 连接器项） | 没有 | 建议不做：币安期货专属 | [#171] | [CL-709] |
-| 12 | Order Flags: Reduce-Only | 只减仓（热键切换/临时激活 C） | 部分 | 网关有 reduceOnly（出场单恒为只减仓，gateway.ts）；下单面板没有开关 | [#843] | [KB-tpcrypto]; [KB-thk] |
-| 13 | Order Flags: Post-Only | 只做 maker | 有 | post_only 作 TIF 可选 | — | [KB-tpcrypto]; [KB-thk] |
+| 12 | Order Flags: Reduce-Only | 只减仓（热键切换/临时激活 C） | 部分 | 勾选后空仓账户的两侧按钮均禁用，分别提示没有空仓或多仓可减。未核临时热键。OKX 模拟盘接本机测试源，未验真实交易所执行。 | [#843] | [KB-tpcrypto]; [KB-thk] |
+| 13 | Order Flags: Post-Only | 只做 maker | 有 | 实选后有效期显示 只做 Maker（post-only）。OKX 模拟盘接本机测试源，未验真实交易所执行。 | — | [KB-tpcrypto]; [KB-thk] |
 | 14 | Order Flags: Close On Trigger | 触发即平 | 没有 | 没有 | [#843] | [KB-tpcrypto] |
-| 15 | Stop Price Mode (Last / Mark / Index) | 触发价来源（加密条件单） | 部分 | 见[功能表](../product/features.md)「止盈止损触发价类型」：看交易所支持哪几种 | [#843] | [KB-tpcrypto] |
-| 16 | Margin mode (Cross / Isolated) | 保证金模式（热键 Change margin mode） | 有 | 保证金模式切换（order-ticket/LeverageDialog.tsx、margin-change.ts） | — | [KB-tpcrypto]; [KB-thk] |
-| 17 | Leverage control | 杠杆 | 有 | 杠杆（LeverageDialog.tsx） | — | [KB-tpcrypto] |
-| 18 | Volume currency / Percent mode | 数量单位（基础/计价货币、账户百分比） | 有 | 数量单位与 0–100% 滑块（QtyBlock.tsx） | — | [KB-tpcrypto]; [KB-domtp] |
-| 19 | Balance / Available Funds | 余额/可用（加密面板） | 有 | 下单面板读可用与所需保证金（use-margin-read.ts） | — | [KB-tpcrypto] |
-| 20 | Trading panel: Account Selector / Connections button | 账户选择 | 有 | 下单面板、盘口交易条选账户 | — | [KB-tpclass] |
-| 21 | Trading panel: Qty + saved volumes | 数量与预设（Volume presets 1–5） | 部分 | 盘口数量预设有；没有 ATAS 的 1–5 档存量与热键 | [#844] | [KB-tpclass]; [KB-thk] |
-| 22 | Buy Market / Sell Market | 市价买/卖 | 有 | 下单面板买 / 卖市价 | — | [KB-tpclass] |
+| 15 | Stop Price Mode (Last / Mark / Index) | 触发价来源（加密条件单） | 部分 | 见[功能表](../product/features.md)「止盈止损触发价类型」 | [#843] | [KB-tpcrypto] |
+| 16 | Margin mode (Cross / Isolated) | 保证金模式（热键 Change margin mode） | 有 | 保证金模式可切换全仓或逐仓，切换后确定可用。本次未提交更改。OKX 模拟盘接本机测试源，未验真实交易所执行。 | — | [KB-tpcrypto]; [KB-thk] |
+| 17 | Leverage control | 杠杆 | 有 | 可输入杠杆或选择 1、5、10、20 倍快捷档。本机永续模拟，仅查看，未改交易所杠杆。 | — | [KB-tpcrypto] |
+| 18 | Volume currency / Percent mode | 数量单位（基础/计价货币、账户百分比） | 有 | 按可用保证金 25% 显示实际下单 0.83 BTC，可选张、BTC、名义价值 USDT 或保证金 USDT。OKX 模拟盘接本机测试源，未验真实交易所执行。 | — | [KB-tpcrypto]; [KB-domtp] |
+| 19 | Balance / Available Funds | 余额/可用（加密面板） | 有 | 下单区显示可用 1,000,000.00 USDT 及可开多、可开空数量。本机加密模拟盘，未验交易所。 | — | [KB-tpcrypto] |
+| 20 | Trading panel: Account Selector / Connections button | 账户选择 | 有 | 创建本机模拟账户后可切换下单账户，下拉含审阅模拟、审阅股票与 OKX 模拟盘。仅隔离测试数据。 | — | [KB-tpclass] |
+| 21 | Trading panel: Qty + saved volumes | 数量与预设（Volume presets 1–5） | 部分 | 盘口提供 min、×2、×5、×10 固定预设。点击 ×5 且最小量为 0.01 时买卖数量变为 0.05 BTC，未见自存常用值。本机加密模拟盘，未验交易所。 | [#844] | [KB-tpclass]; [KB-thk] |
+| 22 | Buy Market / Sell Market | 市价买/卖 | 有 | 快捷键各产生一张 0.02 BTC 的买入、卖出市价单。市场深度也有两个方向的市价按钮。本机加密模拟盘，未验交易所。 | — | [KB-tpclass] |
 | 23 | Buy Ask / Sell Ask | 挂卖一价（最优 Ask 限价） | 没有 | 没有挂卖一的一键钮 | [#844] | [KB-tpclass] |
 | 24 | Buy Bid / Sell Bid | 挂买一价（最优 Bid 限价） | 没有 | 没有挂买一的一键钮 | [#844] | [KB-tpclass] |
 | 25 | Cancel Bids / Cancel Asks / Cancel All | 按方向撤单 | 有 | 右键图上的委托线或仓位线：撤全部买单、撤全部卖单、撤全部挂单（这个品种）；Gateway 的 cancelAll 可按方向、类型过滤（#1732）；证据 e2e/chart-cancel-breakeven.spec.ts | [#901] | [KB-tpclass] |
 | 26 | Reverse | 反手 | 有 | 图上持仓线 ⇅、盘口「反手」、仓位簿右键 | — | [KB-tpclass] |
-| 27 | Close | 平仓（可同时撤单） | 有 | 图上持仓线 ✕、盘口「平仓」、仓位簿 | — | [KB-tpclass] |
-| 28 | PnL display (money / percent / ticks / hidden) | 盈亏显示切换（点击循环） | 有 | 图上持仓线的盈亏有「金额 / 跳数 / 百分比 / 隐藏」四个选项（百分比 = 价差 ÷ 开仓均价，空头取反）；点仓位标签依次循环（#1732）；证据 e2e/chart-position-settings.spec.ts | [#844] | [KB-tpclass] |
-| 29 | Flat / Position Size / Entry | 持仓与均价 | 有 | 盘口交易条与图上账户条写持仓、均价（DomTradeBar.tsx、ChartAccountStrip.tsx） | — | [KB-tpclass] |
+| 27 | Close | 平仓（可同时撤单） | 有 | 确认市价平仓后，仓位从 1 变 0，成交由 1 变 2。本机加密模拟盘，未验交易所。 | — | [KB-tpclass] |
+| 28 | PnL display (money / percent / ticks / hidden) | 盈亏显示切换（点击循环） | 有 | 两处均可选金额、跳数、百分比或隐藏，当前按金额在保护线上标出盈亏。本机加密模拟盘，未验交易所。 | [#844] | [KB-tpclass] |
+| 29 | Flat / Position Size / Entry | 持仓与均价 | 有 | 平仓窗显示多仓数量与开仓价，确认后仓位页显示没有持仓。本机加密模拟盘，未验交易所。 | — | [KB-tpclass] |
 | 30 | Breakeven button | 保本按钮 | 部分 | 见[功能表](../product/features.md)「手动保本」 | [#845] | [KB-tpclass] |
 | 31 | Route / T+ Limit / Order Flags (connector) | 路由等（美股路由） | 没有 | 建议不做：美股路由 | [#171] | [KB-tpclass] |
 | 32 | Pending orders; Chase and Pullback settings | 追价与回撤设置（7.0.9 交易面板） | 没有 | 没有 | [#844] | [CL-709] |
-| 33 | Trading from Chart toggle | 图上交易开关（按住 Space 临时启用；T 开面板） | 部分 | 图头买卖条（ChartTradeBar.tsx）随账户出现；没有按住 Space 临时开、T 键 | [#842] | [KB-tpclass]; [KB-tpcrypto] |
+| 33 | Trading from Chart toggle | 图上交易开关（按住 Space 临时启用；T 开面板） | 部分 | 开启后选本机模拟账户，图上出现市价买卖条和委托线。未核临时启用快捷键。本机加密模拟盘，未验交易所。 | [#842] | [KB-tpclass]; [KB-tpcrypto] |
 | 34 | Trading From Chart Mode: Auto-Detection | 自动识别（按点击价与键判方向/类型） | 没有 | 图上点击不直接下单 | [#842] | [KB-tradeset] |
 | 35 | Trading From Chart Mode: "Lclick: Buy. Rclick: Sell" | 左买右卖 | 没有 | 同上 | [#842] | [KB-tradeset] |
 | 36 | Chart Trader: left-click Limit / right-click Stop | 图上点击下单（Bid 下左键 Buy Limit；Ask 上右键 Buy Stop 等） | 部分 | 图上交易所账户的挂单线可拖动改价（标签条显示放在新价的预估盈亏）、点线上 ✕ 撤单，持仓线 ✕ 平仓、⇅ 反手；没有在图上点击直接下单（回放交易的「+」菜单与右键菜单照旧），持仓线不能往外拖出止盈止损（OKX 不支持给已有持仓单独加）；证据 e2e/dom-trading.spec.ts | [#842] | [KB-tfchart] |
-| 37 | Drag order label to move | 拖签改价 | 有 | 挂单线可拖改价（7.36 同证据） | — | [KB-tfchart] |
-| 38 | X on order / position label | 签上撤单/平仓 | 有 | 线上 ✕ 撤单、持仓线 ✕ 平仓 | — | [KB-tfchart] |
-| 39 | Context-menu pending orders | 右键菜单下单（关图上交易时） | 部分 | 回放交易时图上右键菜单里的买卖两项能在指针那一价挂限价或止损单（方向随价：现价下方买入限价 / 卖出止损，上方卖出限价 / 买入止损；数量用图头数量框）；没有回放交易时置灰写「没有账户」 | [#842] | [KB-tfchart] |
+| 37 | Drag order label to move | 拖签改价 | 有 | 限价由 55,000 改成 54,078.9，盘口挂单价格同步更新，保护价未变。本机加密模拟盘，未验交易所。 | — | [KB-tfchart] |
+| 38 | X on order / position label | 签上撤单/平仓 | 有 | 撤销限价入场单，其止盈止损随撤。当前委托从 5 变为 2，未验持仓标签平仓。本机加密模拟盘，未验交易所。 | — | [KB-tfchart] |
+| 39 | Context-menu pending orders | 右键菜单下单（关图上交易时） | 部分 | 选本机模拟账户后可点限价卖与止损买，订单表记录因缺最新价而拒绝。OKX 模拟账户下菜单提示没有账户。本机加密模拟盘，未验交易所。 | [#842] | [KB-tfchart] |
 | 40 | Cursor tooltip (order type preview) | 下单类型提示 | 没有 | 没有 | [#842] | [KB-tfchart] |
-| 41 | Trading Settings: Trades (Visibility / Size / Buy / Sell Color) | 图上成交显示（Visible / Hidden / Visible When Trading Panel Is Enabled） | 部分 | 图上成交箭头有（#253）；没有显示与颜色设置 | [#841] | [KB-tradeset] |
-| 42 | Trading Settings: Orders (Visibility / Offset / colors) | 图上订单显示 | 部分 | 委托线有；仓位线有设置（7.43），委托线的显示与颜色设置没有 | [#841] | [KB-tradeset] |
-| 43 | Trading Settings: Position (Visibility / Offset / colors / PnL colors) | 图上持仓显示 | 有 | 设置 › 交易：仓位线（显示 / 隐藏 / 开着交易面板时显示）、仓位标签偏移（像素）、仓位线颜色、标签底色、盈利色、亏损色（留空跟主题；名字块的字色按底色自动取可读的，不单设 Text Color）（#1732）；证据 e2e/chart-position-settings.spec.ts | [#841] | [KB-tradeset] |
-| 44 | Unified trading panel settings | 交易面板设置统一（Chart / SmartDOM / Heatmap 共用，8.0.15） | 部分 | 一键交易全局共用一个开关；图、盘口、热力图没有统一的交易面板设置 | [#842] | [CL-15] |
-| 45 | SL/TP: Simple mode | 简单出场（TIF；SL/TP 以 ticks / % / price） | 部分 | 见[功能表](../product/features.md)「下单时带止盈止损」：止盈止损各一档 | [#845] | [KB-sltp]; [KB-aes] |
-| 46 | SL/TP: Multi-Level mode | 多级出场（Volume Type Absolute / Percentage；Exit Levels） | 部分 | 见[功能表](../product/features.md)「分档止盈止损」：只在本机加密模拟盘，最多 4 档 | [#845] | [KB-sltp] |
-| 47 | SL/TP: Breakeven (+ Offset) | 保本移损（需 SL；仅 Simple） | 没有 | 见[功能表](../product/features.md)「自动保本」：在做：#845 | [#845] | [KB-sltp] |
-| 48 | SL/TP: Trailing Stop / Trailing Step | 移动止损（需 SL；仅 Simple） | 没有 | 见[功能表](../product/features.md)「移动止损」：只认得、能撤 OKX 上已有的，不能下；在做：#845 | [#845] | [KB-sltp] |
+| 41 | Trading Settings: Trades (Visibility / Size / Buy / Sell Color) | 图上成交显示（Visible / Hidden / Visible When Trading Panel Is Enabled） | 部分 | 可独立切换成交标记、成交标签及选择成交与委托账户，未见成交尺寸及买卖配色。工作台图表设置，未验交易所执行。 | [#841] | [KB-tradeset] |
+| 42 | Trading Settings: Orders (Visibility / Offset / colors) | 图上订单显示 | 部分 | 交易页可选成交与委托账户，未见单独委托偏移与颜色设置。工作台图表设置，未验交易所执行。 | [#841] | [KB-tradeset] |
+| 43 | Trading Settings: Position (Visibility / Offset / colors / PnL colors) | 图上持仓显示 | 有 | 偏移由 0 改成 8，仓位线、标签底色、盈亏色可分别设。盈亏可选金额、跳数、百分比或隐藏。工作台图表设置，未验交易所执行。 | [#841] | [KB-tradeset] |
+| 44 | Unified trading panel settings | 交易面板设置统一（Chart / SmartDOM / Heatmap 共用，8.0.15） | 部分 | 两处均有名义价值确认阈值及原生随单保护，未确认市场深度和热力图共用。工作台图表设置，未验交易所执行。 | [#842] | [CL-15] |
+| 45 | SL/TP: Simple mode | 简单出场（TIF；SL/TP 以 ticks / % / price） | 部分 | 见[功能表](../product/features.md)「下单时带止盈止损」 | [#845] | [KB-sltp]; [KB-aes] |
+| 46 | SL/TP: Multi-Level mode | 多级出场（Volume Type Absolute / Percentage；Exit Levels） | 部分 | 见[功能表](../product/features.md)「分档止盈止损」 | [#845] | [KB-sltp] |
+| 47 | SL/TP: Breakeven (+ Offset) | 保本移损（需 SL；仅 Simple） | 没有 | 见[功能表](../product/features.md)「自动保本」 | [#845] | [KB-sltp] |
+| 48 | SL/TP: Trailing Stop / Trailing Step | 移动止损（需 SL；仅 Simple） | 没有 | 见[功能表](../product/features.md)「移动止损」 | [#845] | [KB-sltp] |
 | 49 | SL/TP: Watch Mode | 观察模式（手动改保护单后进入） | 没有 | 没有 | [#845] | [KB-sltp]; [KB-aes] |
-| 50 | Set Stop-Loss / Set Take-Profit / Set Breakeven | 手动设损/盈/保本（热键 F / J / H） | 部分 | 保护框能设止盈止损、设为开仓价；没有 F / J / H 热键 | [#845] | [KB-sltp]; [KB-thk] |
-| 51 | SL/TP templates | 出场模板（Simple 与 Multi-level，激活即重发，8.0.14） | 部分 | 见[功能表](../product/features.md)「出场模板」：模板里没有多档、保本、移动止损 | [#845] | [KB-sltp]; [CL-14] |
+| 50 | Set Stop-Loss / Set Take-Profit / Set Breakeven | 手动设损/盈/保本（热键 F / J / H） | 部分 | 仓位保护窗可分别填写止盈止损并提供「设为开仓价」。已实设两档保护，未验保本按钮及对应热键。本机加密模拟盘，未验交易所。 | [#845] | [KB-sltp]; [KB-thk] |
+| 51 | SL/TP templates | 出场模板（Simple 与 Multi-level，激活即重发，8.0.14） | 部分 | 见[功能表](../product/features.md)「出场模板」 | [#845] | [KB-sltp]; [CL-14] |
 | 52 | SL/TP error actions (Restart / Re-place Orders / Disable) | 出错处理 | 没有 | 没有 | [#845] | [KB-sltp]; [KB-aes] |
-| 53 | Automatic Protective Orders (pre-entry SL/TP) | 开仓前保护单（Chart Trader 直接配 SL/TP，8.0.12） | 部分 | 下单请求可带止盈止损，随入场单一起提交（回放场所）；持仓后能从图上持仓线往外拖出止盈止损；开仓前在图上预先配置没有 | [#845] | [CL-12]; [ATAS-8012] |
-| 54 | Auto Cancel | 随仓撤单（平仓/反手时自动撤单，7.0.9） | 部分 | 平仓、反手时 Gateway 先撤这个品种的挂单；做成选项没有 | [#845] | [CL-709] |
-| 55 | SL/TP PnL markers & immediate-execution warning | 保护单盈亏标记（7.0.9） | 部分 | 拖挂单时标签写放在新价的预估盈亏；没有即时成交警告 | [#845] | [CL-709] |
+| 53 | Automatic Protective Orders (pre-entry SL/TP) | 开仓前保护单（Chart Trader 直接配 SL/TP，8.0.12） | 部分 | 挂单成交前添加止盈 62,000 和止损 52,000，重开仍在。OKX 测试票面可随市价单填保护价，高级计划委托不可带。本机加密模拟盘，未验交易所。 | [#845] | [CL-12]; [ATAS-8012] |
+| 54 | Auto Cancel | 随仓撤单（平仓/反手时自动撤单，7.0.9） | 部分 | 两档保护的四张当前委托随平仓归零，未验反手和可选自动撤销。本机加密模拟盘，未验交易所。 | [#845] | [CL-709] |
+| 55 | SL/TP PnL markers & immediate-execution warning | 保护单盈亏标记（7.0.9） | 部分 | 图上止盈从 +138.83 变为 +157.26 USDT，止损从 −61.07 变为 −42.64 USDT。OKX 模拟盘也会提示限价穿价与计划单立即触发，未核保护单即时成交警告。本机加密模拟盘，未验交易所。 | [#845] | [CL-709] |
 | 56 | Skip SL/TP confirmations / Do Not Show Warnings / Skip Confirmations in Tables | 跳过确认 | 有 | 一键交易关掉确认（kit/one-tap.ts） | — | [CL-709]; [KB-common] |
-| 57 | Lock trading (+ status indicator) | 锁定交易（7.0.9 状态指示） | 有 | 顶栏的交易锁开关与状态灯（决策记录 0016）：锁上时下单、改单、撤单、平仓、反手、接受待确认订单全拒；ATAS 具体拦哪些读不到，选了更安全的做法，待核对 | — | [KB-domov]; [CL-709] |
-| 58 | Privacy mode | 隐私模式（隐藏余额/盈亏/佣金；X 账户表头开关） | 有 | 账户表工具条的眼睛：金额遮成圆点，复制与导出的也是遮住的 | — | [CL-709]; [CL-15]; [KB-tpclass] |
+| 57 | Lock trading (+ status indicator) | 锁定交易（7.0.9 状态指示） | 有 | 锁定后顶栏标示「交易已锁定」，面板明确开仓、加仓、反手会被拒，只能减仓。本机测试账户，未对外发单。 | — | [KB-domov]; [CL-709] |
+| 58 | Privacy mode | 隐私模式（隐藏余额/盈亏/佣金；X 账户表头开关） | 有 | 切换后资产表中的金额显示为圆点。本机模拟盘，未验复制和导出。 | — | [CL-709]; [CL-15]; [KB-tpclass] |
 | 59 | Close warning with active trades/orders | 退出持仓提醒（X 8.0.15） | 没有 | 关窗不提醒有持仓（关窗不撤单，0029） | [#845] | [CL-15] |
-| 60 | Trading from Main Window (Orders / Positions tabs) | 主窗口交易（改撤 Limit/Stop、平仓） | 部分 | 仓位表平仓 / 反手、订单表撤单；订单表不能改价 | [#901] | [KB-tradingmain] |
+| 60 | Trading from Main Window (Orders / Positions tabs) | 主窗口交易（改撤 Limit/Stop、平仓） | 部分 | 已在当前委托撤掉 BTCUSDT.P 挂单，也在仓位表平掉 SIM1USDT.P。未核表内改价。本机加密模拟盘，未验交易所。 | [#901] | [KB-tradingmain] |
 | 61 | Trading Activity: selective cancel/close or close all | 交易活动批量操作（8.0.12） | 部分 | 目录里没有交易活动表；仓位簿分组行 / 多选的平仓 = 全平已有；批量撤单没有 | [#901] | [CL-12] |
-| 62 | Risk Management: columns (Account / Status / Response / Daily P&L / Trades / Cons. Losses / Reset In) | 风控主表 | 部分 | 亏损限额面板有使用度条、触发历史（loss-limits/）；没有 ATAS 的账户状态主表 | [#933] | [KB-risk] |
-| 63 | Risk Management: statuses (Active / Blocked / Target / No RMS) | 风控状态 | 部分 | 触发即锁 / 只许减仓有状态；没有 Active / Blocked / Target 四态列 | [#933] | [KB-risk] |
-| 64 | Risk Management: Loss Limit | 日亏损上限 | 部分 | Gateway 已按账户拦（只回放账户经网关；口径含手续费，隔夜浮动不计）；目录「表格 › 风险管理」里设 | [#933] | [KB-risk] |
-| 65 | Risk Management: Profit Target | 日盈利目标 | 部分 | 日盈上限：越限同样锁（ATAS 叫目标）；目录「表格 › 风险管理」里设 | [#933] | [KB-risk] |
-| 66 | Risk Management: Include commissions | 计入佣金 | 有 | 日亏一律按净值（含手续费），不提供开关 | — | [KB-risk] |
-| 67 | Risk Management: Max Trades per Day | 日最大笔数 | 部分 | Gateway 已按「开仓成交的委托数」拦；目录「表格 › 风险管理」里设 | [#933] | [KB-risk] |
-| 68 | Risk Management: Consecutive Losses Limit + Loss Threshold | 连亏上限 | 部分 | Gateway 已拦；一次平仓算一笔，亏损达阈值才算一次亏；目录「表格 › 风险管理」里设 | [#933] | [KB-risk] |
-| 69 | Risk Management: Reset Time (CT) | 日重置时间 | 没有 | 日界线固定为时钟 0 点，不可设（决策记录 0021） | [#933] | [KB-risk] |
-| 70 | Risk Management: Response Notification Only / Reduce Only | 触限动作（Reduce Only 禁开/加仓） | 部分 | 只许减仓与锁定（锁定也放行平仓与撤单）已接入 Gateway；仅通知也有；目录「表格 › 风险管理」里设 | [#933] | [KB-risk] |
+| 62 | Risk Management: columns (Account / Status / Response / Daily P&L / Trades / Cons. Losses / Reset In) | 风控主表 | 部分 | 账户下列当日盈亏估算、开仓笔数与限额数，日界线为当天零点，未见逐账户全部风控列。本机模拟盘，限额不约束策略引擎，未触发越限。 | [#933] | [KB-risk] |
+| 63 | Risk Management: statuses (Active / Blocked / Target / No RMS) | 风控状态 | 部分 | 未设置时提示账户还没有限额，汇总区列越限与接近的数量，未见四态列。本机模拟盘，限额不约束策略引擎，未触发越限。 | [#933] | [KB-risk] |
+| 64 | Risk Management: Loss Limit | 日亏损上限 | 部分 | 按账户设日亏金额，含手续费和今天新开仓位浮动，不计隔夜浮动，可选仅通知、只许减仓或锁定。本机模拟盘，限额不约束策略引擎，未触发越限。 | [#933] | [KB-risk] |
+| 65 | Risk Management: Profit Target | 日盈利目标 | 部分 | 可填日盈上限并选择越限时的动作。本机模拟盘，限额不约束策略引擎，未触发越限。 | [#933] | [KB-risk] |
+| 66 | Risk Management: Include commissions | 计入佣金 | 有 | 日亏说明明确已平净盈亏含手续费，无单独开关。本机模拟盘，限额不约束策略引擎，未触发越限。 | — | [KB-risk] |
+| 67 | Risk Management: Max Trades per Day | 日最大笔数 | 部分 | 最大笔数含今天开仓成交委托及仍挂着的开仓单，确认页示例 20 笔。本机模拟盘，限额不约束策略引擎，未触发越限。 | [#933] | [KB-risk] |
+| 68 | Risk Management: Consecutive Losses Limit + Loss Threshold | 连亏上限 | 部分 | 可设连续亏损平仓笔数与亏损金额门槛，小亏、盈利、平局均中断计数。本机模拟盘，限额不约束策略引擎，未触发越限。 | [#933] | [KB-risk] |
+| 69 | Risk Management: Reset Time (CT) | 日重置时间 | 没有 | 日界线固定为当天零点，未见中部时间自定重置项。本机模拟盘，限额不约束策略引擎，未触发越限。 | [#933] | [KB-risk] |
+| 70 | Risk Management: Response Notification Only / Reduce Only | 触限动作（Reduce Only 禁开/加仓） | 部分 | 仅通知不拦单。只许减仓的确认页说明开仓、加仓及反向开仓被拒，平仓、减仓和撤单放行。本机模拟盘，限额不约束策略引擎，未触发越限。 | [#933] | [KB-risk] |
 | 71 | Risk Management: Settings change modes (AnyTime / Passphrase When Blocked / Disabled When Blocked) | 改设置锁（纪律口令） | 不做 | 不做口令；放宽限额有 24 小时冷却加二次确认，收紧立即生效（决策记录 0021） | [#338] | [KB-risk] |
 | 72 | Risk Management: Immediate Block / Protection Mode warnings | 风控警告 | 部分 | 触发时进通知；没有 Immediate Block 预警 | [#933] | [KB-risk] |
-| 73 | Risk Management: View Event Log | 风控事件日志 | 有 | 亏损限额面板「触发历史」 | — | [KB-risk] |
+| 73 | Risk Management: View Event Log | 风控事件日志 | 有 | 可打开历史窗，说明列出时间、账户、限额、越限值、动作与解除时间，本次为空。本机模拟盘，限额不约束策略引擎，未触发越限。 | — | [KB-risk] |
 | 74 | Risk Manager asset limits | 风控资产数（Plus 6 / Pro 20 / Ultra ∞） | 没有 | 建议不做：资费分档 | [#171] | [ATAS-pricing] |
 | 75 | Cross-Trading | 交叉交易（看主合约下微型合约；PnL 按交易合约 tick；CFD 支持 8.0.14） | 没有 | 建议不做：期货主合约 / 微型合约 | [#171] | [KB-cross]; [CL-14] |
 | 76 | Cross-Trading pairs (19) | 交叉配对表（ES→MES、NQ→MNQ 等 19 对） | 没有 | 建议不做：同上 | [#171] | [KB-cross] |
@@ -933,17 +933,17 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 82 | Following Manager: Ratio (integer) | 数量倍数（8.0.15 改整数） | 没有 | 目录「复制交易」是未实装卡 | [#934] | [KB-follow]; [CL-15] |
 | 83 | Following Manager: Reverse (inverse copying) | 反向跟单（7.0.9） | 没有 | 目录「复制交易」是未实装卡 | [#934] | [KB-follow]; [CL-709] |
 | 84 | Following Manager: multiple providers per follower | 多来源跟单（7.0.9） | 没有 | 目录「复制交易」是未实装卡 | [#934] | [CL-709] |
-| 85 | Trading Commissions (Unified / per-instrument) | 佣金设置（单边填写；PnL 含费） | 部分 | 回放账户开时设佣金（按成交额的比例加每单位固定额），写进每笔成交的费用；按品种分别设置没有 | [#902] | [KB-comm] |
+| 85 | Trading Commissions (Unified / per-instrument) | 佣金设置（单边填写；PnL 含费） | 部分 | 可分别设置现货、永续挂单与吃单费率、滑点，A 股另列佣金、印花税及过户费。本机模拟盘按账户设置，未见按品种覆盖。 | [#902] | [KB-comm] |
 | 86 | Chart Strategies (C# ChartStrategy) | 图表策略（Strategies 文件夹；参数经 API；策略表启停钮） | 部分 | 同 1.31 | [#932] | [KB-strat]; [CL-709] |
-| 87 | Trading hotkeys: Buy/Sell Market | 热键：市价（Up/Down 或 W/S） | 没有 | 没有市价热键 | [#901] | [KB-thk]; [KB-hotkeys] |
+| 87 | Trading hotkeys: Buy/Sell Market | 热键：市价（Up/Down 或 W/S） | 有 | 图表聚焦后按 Shift+B 和 Shift+S，产生买入与卖出市价单各 0.02 BTC，当前委托可查。本机加密模拟盘，未验交易所。 | [#901] | [KB-thk]; [KB-hotkeys] |
 | 88 | Trading hotkeys: Buy/Sell Ask, Buy/Sell Bid | 热键：挂单（A / D） | 没有 | 没有挂单热键 | [#901] | [KB-thk] |
-| 89 | Trading hotkeys: Cancel all / limit / stop / Asks / Bids | 热键：撤单（E / Z / X） | 部分 | 图有焦点、在回放交易里：E 撤全部、Z 撤限价、X 撤止损（含止损限价），快捷键表「交易」组可改（#1732）；Cancel Asks / Bids 没有默认键，没加；证据 e2e/chart-trade-hotkeys.spec.ts | [#901] | [KB-thk] |
-| 90 | Trading hotkeys: Close Position / Reverse | 热键：平仓/反手（Q / R） | 有 | 图有焦点、在回放交易里：Q 平仓、R 反手，走和按钮同一个确认（一键交易开着直接发），可改键（#1732）；证据 e2e/chart-trade-hotkeys.spec.ts | [#901] | [KB-thk] |
+| 89 | Trading hotkeys: Cancel all / limit / stop / Asks / Bids | 热键：撤单（E / Z / X） | 部分 | E 撤全部挂单、Z 撤全部限价、X 撤全部止损，未见只撤买侧或卖侧热键。图表快捷键配置，未用热键发单。 | [#901] | [KB-thk] |
+| 90 | Trading hotkeys: Close Position / Reverse | 热键：平仓/反手（Q / R） | 有 | 图表面板 Q 平仓、R 反手，均有改键入口。图表快捷键配置，未用热键发单。 | [#901] | [KB-thk] |
 | 91 | Trading hotkeys: Volume Presets 1–5 / increase / decrease size | 热键：数量（8.0.13 增减仓位热键） | 没有 | 没有数量热键 | [#901] | [KB-thk]; [CL-13] |
 | 92 | Hotkey: close all positions & cancel all orders across accounts | 热键：全账户清仓（8.0.13） | 没有 | 没有全账户清仓热键 | [#901] | [CL-13] |
-| 93 | DOM Trader trading (L-click buy / R-click sell / V stop / FIFO-LIFO PnL) | DOM Trader 交易 | 没有 | 设置 domTrader 仍没人读 | [#900] | [KB-domtrader] |
-| 94 | ATAS SIM / Crypto Sim accounts (reset, starting balance) | 模拟账户（7.0.9 可设起始资金） | 部分 | 回放账户（决策记录 0016）：起始资金、佣金、滑点可设，成交写台账；ATAS SIM 账户本身（重置等）没有 | [#902] | [KB-atassim]; [KB-cryptosim]; [CL-709] |
-| 95 | Position size from monetary risk | 按金额风险算仓位（图上标止损） | 没有 | KatanaUI 有 position-calculator 件，应用没接 | — | [CL-16] |
+| 93 | DOM Trader trading (L-click buy / R-click sell / V stop / FIFO-LIFO PnL) | DOM Trader 交易 | 部分 | 盘口提供交易条与数量预设，实选 ×5 后数量变为 0.05 BTC。另在 SIM1USDT.P 有买卖一档时点买挂单列，提示「price 要是大于 0 的十进制字符串」，当前委托仍为 0。未核 V 键或 FIFO/LIFO。本机模拟盘与模拟行情，未验证点价挂单成功。 | [#900] | [KB-domtrader] |
+| 94 | ATAS SIM / Crypto Sim accounts (reset, starting balance) | 模拟账户（7.0.9 可设起始资金） | 部分 | 已建 USDT 与 CNY 模拟账户，可设起始资金、费率并打开重置确认页。本机模拟，未确认清空，不是 ATAS 账户。 | [#902] | [KB-atassim]; [KB-cryptosim]; [CL-709] |
+| 95 | Position size from monetary risk | 按金额风险算仓位（图上标止损） | 部分 | 风险额填 120，止损 1% 时试算 0.19 BTC，改为 59000 后试算 0.11 BTC、风险 111.10 USDT。图上标损定量未核。OKX 模拟盘接本机测试源，未验真实交易所执行。 | — | [CL-16] |
 | 96 | OCO first-leg badge | OCO 第一腿待发标记 | 没有 | 只有括号单 | — | [CL-16] |
 | 97 | Flatten Account | 按账户全平（表格、右键、热键） | 部分 | 仓位簿分组行 / 多选全平；没有热键 | — | [CL-16] |
 | 98 | Ten display currencies | 十种显示币种 | 没有 | 账户币种原样显示，不换算 | — | [CL-16] |
@@ -1061,7 +1061,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 1 | Smart Tape alerts | 成交带告警（6 种 Filtration Mode + 量区间 + 高亮 + 声音） | 有 | 智能磁带「提醒」：六种模式、量区间、底色 / 整行、三个音高；告警面板第三页汇总所有磁带提醒 | — | [KB-tapealert] |
+| 1 | Smart Tape alerts | 成交带告警（6 种 Filtration Mode + 量区间 + 高亮 + 声音） | 有 | 菜单显示一条已勾选的累计成交提醒，另有按量筛选及声音设置。本机模拟数据，未验命中或全部过滤模式。 | — | [KB-tapealert] |
 | 2 | Indicator alerts (Alerts tab) | 指标告警（Order Flow Indicator、Cluster Search、Dynamic Levels、Big Trades、RTIndicator 等） | 部分 | 图上右键指标的线或标记 →「加提醒」，条件与判定见决策记录 0041（#1991）；要逐笔成交的指标（足迹、大单、动态价位等）还不能加，菜单里写原因 | [#743] | [KB-alerts]; [KB-indset] |
 | 3 | Cluster Statistics alerts (14 metrics) | 统计行告警 | 没有 | 集群统计指标有，没有告警 | [#743] | [KB-clstat] |
 | 4 | Adaptive Big Trades alerts | 自适应大单告警（8.0.14） | 没有 | 自适应大单只有目录 | [#743] | [CL-14] |
@@ -1071,18 +1071,18 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 8 | MBO Icebergs: Alert Filled Volume | 冰山成交告警 | 没有 | 要逐单（MBO） | — | [KB-mbo] |
 | 9 | Order Book Alerts (indicator) | 盘口告警（见 3.2 节） | 没有 | 没有 | [#895] | [KB-obalerts] |
 | 10 | Horizontal Line approximation alert | 接近水平线告警（Approximation alert → Use alert；Approximation filter tick） | 没有 | 没有绘图；价格告警只有上穿 / 下穿，没有「接近 N tick」 | [#876] | [KB-alerts] |
-| 11 | Horizontal price alert line from context menu | 右键告警线（7.0.9；官网称 On-Chart Levels） | 有 | 图上右键「在 <价> 添加告警…」、Alt+A；告警线可拖改价、双击编辑 | — | [CL-709]; [ATAS-alerts] |
+| 11 | Horizontal price alert line from context menu | 右键告警线（7.0.9；官网称 On-Chart Levels） | 有 | 菜单价 1,080.8 带入下穿条件，保存后提醒表显示该条生效。本机模拟行情，未等价格触发。 | — | [CL-709]; [ATAS-alerts] |
 | 12 | Widget sound alerts | 小组件声音告警（DOM Pressure 阈值、Market Pressure 压力/失衡、Price Change 阈值） | 没有 | 这三个小组件我们没有；成交与强平面板有新行提示音（另一回事） | [#864] | [KB-domp]; [KB-mp]; [KB-pc] |
-| 13 | Risk Management notifications | 风控通知（Notification Only 模式） | 部分 | 亏损限额触发进通知中心（服务端路由，packages/service/src/alerts/router.ts）；仅通知模式见 7.70 | [#933] | [KB-risk] |
-| 14 | Platform event sounds | 平台事件音（连/断服务器、账户、Order Placed/Filled/Stop Filled/Cancelled/Modified/Rejected） | 部分 | 数据源连上（断开后恢复）、数据源断开、本机服务连上（断开后恢复，#1307）与断开有声音，10 秒内的抖动只响一次；账户连 / 断等账户接入，订单类声音在事件表里登记了、等交易接入 | [#744] | [KB-sound] |
+| 13 | Risk Management notifications | 风控通知（Notification Only 模式） | 部分 | 可选仅通知，说明只提示不拦下单。本机模拟盘，限额不约束策略引擎，未触发越限。 | [#933] | [KB-risk] |
+| 14 | Platform event sounds | 平台事件音（连/断服务器、账户、Order Placed/Filled/Stop Filled/Cancelled/Modified/Rejected） | 部分 | 支持连接、账户、下单、成交、部分成交、止损成交、撤单、改单与拒单事件分别配音。已点试听，未验音频输出或所有事件触发。 | [#744] | [KB-sound] |
 | 15 | Data delay notifications | 延迟告警（Warning/Critical Latency、Notification Level/Period、NTP Server） | 没有 | 没有 | [#746] | [KB-common] |
-| 16 | Channel: audio signal | 声音 | 有 | 价格告警「叮咚」、磁带提醒轻提醒；顶栏喇叭一键静音 | — | [KB-alerts] |
-| 17 | Channel: Alerts window | 告警窗口（Home → Alerts） | 有 | 告警面板（菜单 › 告警，在当前格子里打开）：列表、状态筛选、触发记录、磁带提醒汇总 | — | [KB-alerts] |
-| 18 | Channel: Telegram | Telegram | 有 | 运行中心「告警路由」渠道含 Telegram（run-center/AlertRouting.tsx、service/alerts/webhook.ts） | — | [KB-alerts]; [ATAS-alerts] |
-| 19 | Channel: Webhooks | Webhook（指标信号外发；多条件合并、时间窗内合并，7.0.10） | 有 | Webhook 渠道（飞书、Discord、Telegram、通用 JSON），分组合并、静默、重复升级（alerts/router.ts） | — | [KB-webhooks]; [CL-7010] |
-| 20 | Webhook targets: Discord / personal servers / n8n | Webhook 目标 | 有 | 同上；n8n 用通用 JSON | — | [ATAS-alerts] |
-| 21 | Desktop notifications (Show / Duration / Max. Count / Position) | 桌面通知（8.0.12 左右侧、一键清除） | 有 | 触发时弹页内提示框（每个标签页都弹），两条以上有「全部关掉」；可开系统通知、可关自动收起（#535）；设置 › 告警可设显示时长（3–60 秒）、最多同时几条（1–10，超出的最旧一条先收起）、位置（右下 / 左下 / 右上 / 左上，比 ATAS 的左右多上下；#747） | [#747] | [KB-common]; [CL-12] |
-| 22 | Email alerts (discontinued) | 邮件（已停） | 没有 | 建议不做：ATAS 已停用 | [#171] | [KB-alerts] |
+| 16 | Channel: audio signal | 声音 | 有 | 可按事件选音色、开关和试听，有全局音量控制。本机界面，未验扬声器输出。 | — | [KB-alerts] |
+| 17 | Channel: Alerts window | 告警窗口（Home → Alerts） | 有 | 已保存的价格提醒显示为生效，并有 Smart Tape 提醒与触发记录两个入口。本机模拟，当前 1 条价格提醒、0 条触发记录。 | — | [KB-alerts] |
+| 18 | Channel: Telegram | Telegram | 有 | Telegram 帮助说明如何取得 Bot Token，地址框也接受该类型。本机服务配置入口，未保存、未外发。 | — | [KB-alerts]; [ATAS-alerts] |
+| 19 | Channel: Webhooks | Webhook（指标信号外发；多条件合并、时间窗内合并，7.0.10） | 有 | 输入无效域名的示例 HTTPS 地址后识别为通用 JSON，未核合并及时间窗规则。本机服务配置入口，未保存、未外发。 | — | [KB-webhooks]; [CL-7010] |
+| 20 | Webhook targets: Discord / personal servers / n8n | Webhook 目标 | 有 | 有 Discord Webhook 帮助，其他示例地址识别为通用 JSON，未验 n8n。本机服务配置入口，未保存、未外发。 | — | [ATAS-alerts] |
+| 21 | Desktop notifications (Show / Duration / Max. Count / Position) | 桌面通知（8.0.12 左右侧、一键清除） | 有 | 可设显示秒数、最多同时显示条数与四角位置，已从右下切为左上。应用内提示，浏览器拒绝系统通知，未验系统弹窗。 | [#747] | [KB-common]; [CL-12] |
+| 22 | Email alerts (discontinued) | 邮件（已停） | 部分 | 工作台已保存渠道，回环 SMTP 测试收件端实收 1 封，含纯文本和 HTML。未触发业务告警。仅本机测试收件端，未向外发信。 | [#171] | [KB-alerts] |
 | 23 | Limitation: no alerts when ATAS closed / PC asleep | 关机不触发 | 有 | 比 ATAS 好：价格告警在本机服务里判，页面关着也触发（service/monitor/service.ts，决策记录 0041） | — | [KB-alerts] |
 | 24 | Drawing-object price alerts | 绘图对象告警（按对象自己的品种） | 有 | 图上右键趋势线、水平线、通道、矩形等 →「加提醒」，拖动画线后提醒跟着用新的（#1991） | — | [CL-16] |
 

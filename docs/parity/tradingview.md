@@ -5,7 +5,7 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 - 来源：tradingview.com 帮助中心与 Charting Library 文档（逐页经 WebFetch 读取），调研于 2026-10-09；每行出处是直链。
 - 第 2.7 节是只在 Advanced Charts / Trading Platform 库列表里出现的指标名；「未核实」一节是没找到一手来源的项，做到时要在 TradingView 里实际打开核对。
 - 状态口径见 [对齐表说明](README.md#状态怎么定)；「issue」列是这一行归属的工作包，「—」表示已经有了。
-- 「有入口」= 菜单、目录、设置项或按钮在，背后没实装，记为「没有」。状态是 2026-10-09 读代码判定的，没有逐项在浏览器里跑过。
+- 「有入口」= 菜单、目录、设置项或按钮在，背后没实装，记为「没有」。初版据 2026-10-09 代码。第 8.3、8.5、8.6 节按 #3528 在工作台复核，用本机模拟行情、本机模拟盘或本机假 OKX。未接真实交易所或券商，未核项保留原判断。
 
 ## 统计
 
@@ -18,9 +18,9 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 20 | 6 | 3 | 5 | 0 |
 | 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 58 | 15 | 12 | 5 | 1 |
 | 7. Other chart experience（其他） | 27 | 14 | 4 | 9 | 0 | 0 |
-| 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 64 | 26 | 22 | 11 | 4 | 1 |
+| 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 64 | 30 | 20 | 10 | 4 | 0 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 4 | 3 | 11 | 2 | 0 |
-| **合计** | **833** | **430** | **147** | **137** | **117** | **2** |
+| **合计** | **833** | **434** | **145** | **136** | **117** | **1** |
 
 ## 1. Chart types（图表类型）
 
@@ -940,16 +940,16 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 1 | Price alert | 价格告警 | 有 | 告警窗：价格、上穿 / 下穿、重复、到期、备注 | — | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
-| 2 | Technical alert | 指标、策略、画线上的告警 | 部分 | 图上右键指标、趋势线 / 水平线等画线、策略信号 →「加提醒」，条件有穿越、上穿、下穿、高于、低于、进入、离开、在里面、在外面、信号出现，本机服务按 K 线判定（#1991，决策记录 0041）。跟 TradingView 不同：它的提醒是建时的快照，我们的跟着图上的参数与画线走，并在提醒面板写明。Pine 指标、要逐笔成交的指标、整条重画的指标不能加，菜单里写原因 | [#743] | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
-| 3 | Operators | 13 种条件（穿越、大于小于、进出通道、上涨下跌、按百分比） | 部分 | 只有上穿、下穿 | [#701] | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
-| 4 | Custom alert interval | 告警用的周期可与图表不同 | 没有 | — | [#701] | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
-| 5 | Trigger frequency | 只一次、每次、收盘一次、每分钟一次 | 有 | 一次、每次、每分钟；看指标、画线、信号的可选「收盘后」（默认）或「盘中实时」（一根里最多响一次）（#1991） | [#701] | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
-| 6 | Expiration | 指定到期时刻、不过期 | 部分 | 预设 1 小时 / 1 天 / 1 周 / 30 天 / 不过期，不能选具体时刻 | [#701] | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
-| 7 | Alert name and message placeholders | 告警名与带占位符的消息 | 部分 | 有备注；没有名字和占位符 | [#701] | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
-| 8 | Multi-condition alerts | 多条件组合告警 | 没有 | — | [#702] | https://www.tradingview.com/support/solutions/43000761492-multi-condition-alerts/ |
-| 9 | Alert manager and log | 告警管理与触发日志 | 有 | 「告警」面板：生效、已触发、已停止、已过期 | — | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
-| 10 | EPS and revenue alerts | 财报 EPS 与营收告警（2026-11-12 新增：点图上财报徽章设告警；条件：新数据发布、超预期或低于预期某百分比、高于或低于某值；有效期到下次财报或长期） | 等后端 | 要财报数据 | [#173] | https://www.tradingview.com/blog/en/alerts-for-eps-and-revenue-62471/ |
+| 1 | Price alert | 价格告警 | 有 | 模拟行情右键建上穿 96,154.2，编辑为高于 30,000。04:05 本机服务在 95,756.9 触发，弹出提示并写入记录。 | — | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
+| 2 | Technical alert | 指标、策略、画线上的告警 | 部分 | 模拟行情中右键 RSI 14，设收盘穿越 25，03:55 触发。右键均线交叉回测箭头，可给开多、开空、平仓或任意信号建提醒。「任意信号」已生效。画线提醒未复测。指标跟随图上参数，Pine、逐笔和整条重画的指标仍受限（#1991）。 | [#743] | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
+| 3 | Operators | 13 种条件（穿越、大于小于、进出通道、上涨下跌、按百分比） | 有 | 模拟行情的价格菜单有 15 项，含穿越、上下穿、高低、通道四种、涨跌及百分比涨跌，另有不低于、不高于。实触发了高于与 RSI 穿越，未逐个触发所有条件。指标菜单只见 9 项。 | — | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
+| 4 | Custom alert interval | 告警用的周期可与图表不同 | 没有 | 模拟行情中 RSI 提醒写明跟随图表的 5m，能改收盘后或盘中实时，未见独立周期选择。 | [#701] | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
+| 5 | Trigger frequency | 只一次、每次、收盘一次、每分钟一次 | 部分 | 模拟价格提醒可选「仅一次」「每次」。RSI 还可选「收盘后」「盘中实时」，已触发收盘后每次提醒。新建窗未见每分钟一次。 | [#701] | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
+| 6 | Expiration | 指定到期时刻、不过期 | 有 | 模拟行情中可选不过期。关闭开关后能填年月日和时分，保存后列表显示到期 11 月 7 日 04:05。 | — | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
+| 7 | Alert name and message placeholders | 告警名与带占位符的消息 | 部分 | 模拟行情中能写消息。触发时 `{{symbol}}`、`{{value}}`、`{{alert.name}}` 原样显示，未见单独的提醒名称输入。 | [#701] | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
+| 8 | Multi-condition alerts | 多条件组合告警 | 没有 | 模拟行情中价格和 RSI 每条提醒各选一项条件。可选通道或比较对象，未见并且、或者等多条件组合。 | [#702] | https://www.tradingview.com/support/solutions/43000761492-multi-condition-alerts/ |
+| 9 | Alert manager and log | 告警管理与触发日志 | 有 | 模拟行情中「提醒」可编辑已建条件。高于 30,000 触发后从生效变为已触发。「触发记录」按时间列出 04:05 价格与 03:55 RSI 两次触发、成交价及导出入口。 | — | https://www.tradingview.com/support/solutions/43000763312-learn-how-to-configure-alerts/ |
+| 10 | EPS and revenue alerts | 财报 EPS 与营收告警（2026-11-12 新增：点图上财报徽章设告警；条件：新数据发布、超预期或低于预期某百分比、高于或低于某值；有效期到下次财报或长期） | 等后端 | 未核。模拟永续合约无财报事件，价格条件菜单也没有 EPS 或营收项，无法验证财报徽章触发。 | [#173] | https://www.tradingview.com/blog/en/alerts-for-eps-and-revenue-62471/ |
 
 ### 8.4 Layouts（布局）
 
@@ -968,24 +968,24 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 1 | Account manager | 账户管理：订单、持仓、余额页 | 部分 | 「账户」「持仓」「订单」面板：手工与回放账户的记录可看；连上的 OKX 模拟盘账户（只读）进台账、带「模拟」牌，持仓由成交加首次对账补齐推出，断开标「数据可能过期」；账户表有权益（折美元）与各币种余额，只存最新一份，不存净值曲线（#1660）；持仓行 ✎ 与右键「保护仓位…」设止盈止损（Protect Position，回放账户，#1732）；四张表顶上一排账户读数（浮动 / 已平盈亏、权益、占用保证金、可用资金、保证金余量，照新版账户管理器 2026-12-17）；Analytics 在交易日志的统计页（多了期望值）；实盘未开（#1459） | [#902] | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
-| 2 | Order ticket | 下单票：市价、限价、止损、止损限价 | 有 | 「下单」面板四种单型；照新版（2026-12-17 截图）：两块写买一卖一与价差，价格 ⇄ 跳数（Ask + N），有效期直接一行，「止损决定数量」（SL enables quantity in risk）多「风险金额」单位；Order / DOM 两页签是同一格里的下单面板与市场深度（「K 线交易」模板） | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
-| 3 | Trailing stop | 移动止损单 | 没有 | 见[功能表](../product/features.md)「移动止损」：只认得、能撤 OKX 上已有的，不能下；在做：#845 | [#843] | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
-| 4 | Order brackets | 止盈止损括号单 | 部分 | 见[功能表](../product/features.md)「下单时带止盈止损」：止盈止损各一档 | [#387] | https://www.tradingview.com/support/solutions/43000754951-order-brackets/ |
-| 5 | Buy/Sell buttons beside the legend | 图例旁的买卖按钮 | 有 | 图表交易条 | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
-| 6 | Orders and positions on chart | 图上订单线、持仓线、盈亏 | 有 | 图上订单线、持仓线、成交箭头 | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
-| 7 | Bid/ask price lines | 买一卖一价线 | 有 | 图表买卖价线 | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
-| 8 | DOM order placement | 在深度表里下单 | 有 | 「市场深度」点价下单、拖单改价（#1700），交易条有平仓、撤全部、反手与市价买 / 市价卖（照新版 Buy Mkt / Sell Mkt，2026-12-17） | [#899] | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
-| 9 | Broker integrations | 券商接入 | 部分 | OKX 模拟盘；A 股与期货券商排在后面（产品稿「待定」第 5 条） | [#902] | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
-| 10 | Paper Trading | 本地纸面交易 | 不做 | 产品稿「待定」第 6 条建议不做本地撮合，模拟用交易所模拟盘；回放里有回放账户 | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
+| 1 | Account manager | 账户管理：订单、持仓、余额页 | 有 | 本机假 OKX 模拟盘的「账户」里可切换仓位、当前委托、全部委托、成交、资产。市价买入 0.01 BTC 后见一笔成交、两笔挂单，资产页可用 10,000 USDT。未接真实账户。 | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
+| 2 | Order ticket | 下单票：市价、限价、止损、止损限价 | 有 | 本机假 OKX 模拟盘点通市价、限价及「高级」的两种计划委托。在 61,000 触发后可选市价，也可填委托价 60,010。市价单走到模拟成交，其余核对到票据，未向交易所发单。 | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
+| 3 | Trailing stop | 移动止损单 | 没有 | 见[功能表](../product/features.md)「移动止损」 | [#843] | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
+| 4 | Order brackets | 止盈止损括号单 | 部分 | 见[功能表](../product/features.md)「下单时带止盈止损」 | — | https://www.tradingview.com/support/solutions/43000754951-order-brackets/ |
+| 5 | Buy/Sell buttons beside the legend | 图例旁的买卖按钮 | 有 | 本机加密模拟盘，图例下有卖、数量、买。点「买」后盘口显示多 0.00001，均价 87,917.9。图上快捷下单用本机模拟或回放账户，未连实盘。 | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
+| 6 | Orders and positions on chart | 图上订单线、持仓线、盈亏 | 有 | 本机假 OKX 模拟成交后点「定位图外交易线」，能看到多 0.01、浮盈 +0.10 USDT、止盈与止损各 0.01。交易所账户只核读数，未测实盘。 | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
+| 7 | Bid/ask price lines | 买一卖一价线 | 有 | 模拟行情默认隐藏。勾选「值」「线形图」后，SIM1USDT.P 右轴出现买卖两档报价，图中有对应横线。没有订单簿时不能验证报价线。 | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
+| 8 | DOM order placement | 在深度表里下单 | 部分 | 本机模拟盘的盘口可见市价买卖、平仓、撤全部、反手。SIM1USDT.P 开启点价交易后点买挂单列，提示价格必须是正十进制字符串，当前委托仍为 0。该路径未验证挂单成功，拖单未核。 | [#899] | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
+| 9 | Broker integrations | 券商接入 | 部分 | 本机假 OKX 模拟盘可连账户、下单、看回报。添加列表另见 QMT 模拟盘和实盘、BIT 美股只读、Alpaca 模拟盘等入口。这些通道及真实交易所均未实测。 | [#902] | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
+| 10 | Paper Trading | 本地纸面交易 | 有 | 本机开出 1,000,000 USDT 的加密模拟账户，切到该账户，点图上「买」后仓位和成交各增至 1。另有 A 股选项。本次使用本机撮合及模拟行情，未接交易所。 | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
 
 ### 8.6 Strategy Tester（策略测试）
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| 1 | Strategy report: metrics and list of trades | 策略报告：指标页与交易列表 | 部分 | 回放交易面板有概览、绩效、交易分析、风险比率、交易列表；日志「交易」页每笔一行带「最大浮盈」「最大浮亏」两列（对 Run-up / Drawdown，金额一行、百分比小字一行，行情按需取）；没有从策略自动生成 | [#637] | https://www.tradingview.com/support/solutions/43000562362-what-are-strategies-backtesting-and-forward-testing/ |
-| 2 | Deep backtesting | 长历史深度回测 | 没有 | — | [#637] | https://www.tradingview.com/blog/en/deep-backtesting-is-out-of-beta-41158/ |
-| 3 | On-chart strategy order markers | 图上策略成交箭头 | 部分 | 成交有箭头（台账里全部账户，买蓝卖红，可关）；日志里点一笔「在图上看」让联动组的主图换品种并摆到这一笔；策略没有 | [#637] | https://www.tradingview.com/support/solutions/43000562362-what-are-strategies-backtesting-and-forward-testing/ |
+| 1 | Strategy report: metrics and list of trades | 策略报告：指标页与交易列表 | 有 | 本机模拟行情能从图表脚本自动生成策略报告。均线交叉 5m、2,016 根产生 42 笔已平交易，可看净利、胜率、回撤、夏普及交易列表，并排序定位主图。未向账户发单。 | — | https://www.tradingview.com/support/solutions/43000562362-what-are-strategies-backtesting-and-forward-testing/ |
+| 2 | Deep backtesting | 长历史深度回测 | 部分 | 模拟行情中可选固定日期或时段。5m 从最近 7 天的 2,016 根切到 30 天的 8,640 根，海龟突破报告重算后列出 120 笔交易。90 天至 10 年均标注超过 20,000 根并禁用，仍有历史长度上限。 | [#637] | https://www.tradingview.com/blog/en/deep-backtesting-is-out-of-beta-41158/ |
+| 3 | On-chart strategy order markers | 图上策略成交箭头 | 有 | 模拟均线交叉回测可从交易表定位主图。第 21 笔显示开平箭头与 97,946.6 → 97,093.0，净亏 90.77。右键箭头可查看回测平仓量与价格。 | — | https://www.tradingview.com/support/solutions/43000562362-what-are-strategies-backtesting-and-forward-testing/ |
 
 ### 8.7 Widgets（官方小组件）
 

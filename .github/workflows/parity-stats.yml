@@ -49,9 +49,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.15'
-      # 先按功能表更新对照表的行，再数各项计数
+      # 先按功能表重算状态（只改状态和证据，正文随 PR 审），再数各项计数
       - name: Update the feature table
-        run: node scripts/features.mjs --fix
+        run: node scripts/features.mjs --fix --states
       - name: Recount
         run: python3 scripts/parity/fix.py .
       # 统计没变就什么都不做。变了：提交只含 docs/parity，签名行用机器人的身份。

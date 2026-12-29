@@ -116,7 +116,7 @@ async function main() {
     }
   }
   console.log(context(repo, tasks.join('\n'), related))
-  const have = existing(tasks.filter(Boolean).join('\n'), values.worktree)
+  const have = existing(tasks.filter(Boolean).join('\n'), values.worktree, undefined, values.stdin)
   if (have) console.log(`\n${have}`)
 }
 
