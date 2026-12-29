@@ -168,7 +168,7 @@
   height: 6px;
   transform: translateY(-50%);
   border-radius: 50%;
-  background: var(--signal-orange);
+  background: var(--accent);
 }
 .kc-settings-page-head {
   flex: none;
@@ -230,7 +230,7 @@
   font-size: var(--text-caption-size);
 }
 .kc-hk-prompt {
-  color: var(--signal-orange);
+  color: var(--accent);
   font-size: var(--text-caption-size);
 }
 .kc-hk-prompt.is-bad {
@@ -256,9 +256,9 @@
   place-items: center;
   width: 44px;
   height: 44px;
-  border: 1px solid var(--signal-orange);
+  border: 1px solid var(--accent);
   border-radius: var(--radius-overlay);
-  color: var(--signal-orange);
+  color: var(--accent);
   font: var(--text-display) var(--font-display);
   font-weight: 700;
   line-height: 1;
@@ -354,7 +354,7 @@
 }
 .kc-menu-trigger:hover .kc-menu-slash,
 .kc-menu-trigger[aria-expanded='true'] .kc-menu-slash {
-  color: var(--signal-orange);
+  color: var(--accent);
 }
 .kc-menu-alert-dot {
   position: absolute;
@@ -402,7 +402,7 @@
   inset: auto 8px 0;
   height: 2px;
   pointer-events: none;
-  background: var(--signal-orange);
+  background: var(--accent);
   opacity: 0;
   transform: scaleX(0.8);
   transition:
@@ -583,7 +583,7 @@
   /* 卡片是 z-50（下面 .kc-tour-pop）：框压在工作区上面、卡片下面，卡片盖住框的地方看得见卡片。 */
   z-index: 49;
   border-radius: var(--radius-md);
-  outline: 2px solid var(--signal-orange);
+  outline: 2px solid var(--accent);
   outline-offset: 2px;
   pointer-events: none;
 }
@@ -1012,8 +1012,8 @@
   background: var(--ink-200);
 }
 .kc-split-branch.is-resizing > .kc-splitter::before {
-  background: var(--signal-orange);
-  box-shadow: 0 0 6px var(--signal-orange);
+  background: var(--accent);
+  box-shadow: 0 0 6px var(--accent);
   width: 2px;
   left: calc(50% - 1px);
 }
@@ -1063,12 +1063,12 @@ html.is-pane-dragging * {
 .kc-drop-preview {
   position: fixed;
   box-sizing: border-box;
-  border: 2px solid var(--signal-orange);
-  background: color-mix(in srgb, var(--signal-orange) 20%, transparent);
+  border: 2px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
 }
 .kc-drop-preview.kc-drop-line {
   border: 0;
-  background: var(--signal-orange);
+  background: var(--accent);
 }
 .kc-drag-ghost {
   position: fixed;
@@ -1107,7 +1107,7 @@ html.is-pane-dragging * {
   white-space: nowrap;
 }
 .kc-mobile-pane-tabs button[aria-current='page'] {
-  border-bottom-color: var(--signal-orange);
+  border-bottom-color: var(--accent);
   background: var(--bg-000);
   color: var(--ink-100);
 }
@@ -1325,7 +1325,7 @@ html.is-pane-dragging * {
 }
 /* 焦点在哪一格，看选中标签顶上那条线：当前格是橙色，别的格是中性色（取代角括号，2026-12-02 用户定，#2550）。 */
 .kc-panel.is-focused .kc-widget-tab.active {
-  box-shadow: inset 0 2px 0 var(--signal-orange);
+  box-shadow: inset 0 2px 0 var(--accent);
 }
 .kc-widget-tab-label {
   flex: 1 1 auto;
@@ -1480,7 +1480,7 @@ html.is-pane-dragging * {
 }
 .kc-mine-tab[data-state='active'] {
   color: var(--ink-100);
-  border-bottom-color: var(--signal-orange);
+  border-bottom-color: var(--accent);
 }
 .kc-mine-panel {
   flex: 1;
@@ -2378,7 +2378,7 @@ html.is-pane-dragging * {
   position: absolute;
   width: 10px;
   height: 10px;
-  border-color: var(--signal-orange);
+  border-color: var(--accent);
   border-style: solid;
 }
 .kc-gate-brackets i:nth-child(1) {

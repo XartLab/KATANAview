@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { BOOK_COLORS, BOOK_TEXT } from '../kit/market/book-defaults'
+import { BOOK_TEXT } from '../kit/market/book-defaults'
 import { msg, t } from '@lingui/core/macro'
 import { AlignCenter, Eraser, LayoutGrid, Settings } from 'lucide-react'
 import { hotkeyText } from '../../hotkeys/match'
@@ -486,18 +486,18 @@ export const domSpec: PanelSpec = {
       name: 'OpenMarket DOM',
       columns: ['bids', 'price', 'asks'],
       settings: {
-        bidBarColor: BOOK_COLORS.bid,
-        buyAccent: BOOK_COLORS.bid,
-        sellAccent: BOOK_COLORS.ask,
+        bidBarColor: '',
+        buyAccent: '',
+        sellAccent: '',
         density: 'comfortable',
         depthLayout: 'split',
         flowLayout: 'split',
         deltaMode: 'row',
         backgroundColor: '#0f0f0f',
-        textColor: BOOK_COLORS.ask,
+        textColor: '',
         headerColor: '#979797',
         middleColor: '#282828',
-        askBarColor: BOOK_COLORS.ask,
+        askBarColor: '',
         barOpacity: 18,
         edgeAmounts: true,
         pressureLine: true,

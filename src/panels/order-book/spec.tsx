@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { BOOK_COLORS, BOOK_TEXT } from '../kit/market/book-defaults'
+import { BOOK_TEXT } from '../kit/market/book-defaults'
 import { msg } from '@lingui/core/macro'
 import { groupTool, symbolTool } from '../kit/toolbar/common-tools'
 import type { PanelSpec } from '../kit/types'
@@ -34,8 +34,8 @@ const openMarket = {
   fontSize: BOOK_TEXT.body,
   lastSize: 22,
   barOpacity: 75,
-  bidColor: BOOK_COLORS.bid,
-  askColor: BOOK_COLORS.ask,
+  bidColor: '',
+  askColor: '',
   background: '#0f0f0f',
   center: true,
   share: true,
@@ -166,8 +166,8 @@ const book: Omit<PanelSpec, 'Body'> = {
         ['usd', msg`按价格折算金额`],
       ],
     },
-    { key: 'bidColor', label: msg`买盘颜色`, tab: 'colors', type: 'color', default: BOOK_COLORS.bid },
-    { key: 'askColor', label: msg`卖盘颜色`, tab: 'colors', type: 'color', default: BOOK_COLORS.ask },
+    { key: 'bidColor', label: msg`买盘颜色`, tab: 'colors', type: 'color', default: '' },
+    { key: 'askColor', label: msg`卖盘颜色`, tab: 'colors', type: 'color', default: '' },
     { key: 'background', label: msg`背景色`, tab: 'colors', type: 'color', default: '#0f0f0f' },
     {
       key: 'bars',

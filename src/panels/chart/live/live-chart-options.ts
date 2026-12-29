@@ -37,7 +37,7 @@ import {
   tpoOptions,
   type PriceGrid,
 } from '../shared'
-import { followPalette } from '../../kit/market/follow-palette'
+import { followTheme } from '../../kit/market/follow-theme'
 import { isDaily } from '../timeframe/go-to-date'
 import type { ChartStatus } from '../trade/trade-feed'
 import { isNativeSeries } from './live-chart-queries'
@@ -63,7 +63,7 @@ export function chartOptions(
   limitBoard = false,
   adjusted = false,
 ): DeepPartial<ChartOptions> {
-  const settings = followPalette(saved)
+  const settings = followTheme(saved)
   const up = token('--pnl-up', '#5bd36b')
   const down = token('--pnl-down', '#ff5a5a')
   const upBody = pick(settings.upBody, up)
@@ -76,7 +76,11 @@ export function chartOptions(
   // 设置 › 画布：十字线、分隔线、水印、坐标轴文字（canvas-appearance.ts）。
   const canvas = canvasOptions(
     settings,
-    { ink: token('--ink-100', '#ede6d6'), fontFamily: token('--font-sans', 'system-ui, sans-serif') },
+    {
+      ink: token('--ink-100', '#ede6d6'),
+      grid: token('--chart-grid', '#303030'),
+      fontFamily: token('--font-sans', 'system-ui, sans-serif'),
+    },
     title,
   )
   // 设置 › 样式、价格轴的线类图颜色与线宽、最新价颜色与线型（style-appearance.ts）。
@@ -134,7 +138,7 @@ export function chartOptions(
     wheelMode: wheelMode(settings.wheelMode),
     maxFps: rendering.frameCap,
     snapText: rendering.snapText,
-    grid: (['both', 'horizontal', 'vertical', 'none'] as const).find((mode) => mode === settings.grid) ?? 'none',
+    grid: (['both', 'horizontal', 'vertical', 'none'] as const).find((mode) => mode === settings.grid) ?? 'both',
     gridStyle: canvas.gridStyle,
     gridStep: canvas.gridStep,
     gridBars: canvas.gridBars,

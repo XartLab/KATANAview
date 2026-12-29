@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { currentRendering, useThemeRevision } from '../../styles/appearance'
-import { followPalette } from '../kit/market/follow-palette'
+import { followTheme } from '../kit/market/follow-theme'
 import { useLingui } from '@lingui/react/macro'
 import { pricePrecision } from '@katanaview/market/rules'
 import { parseDec } from '@katanaview/ledger'
@@ -172,7 +172,7 @@ export function LiveBook({ ctx, resolved }: { ctx: PanelContext; resolved: Sourc
     return () => el.removeEventListener('wheel', handle)
   }, [hasData])
   const referenceColumns = s.graduated && columns.map((c) => c.id + c.width).join('/') === 'price125/size125/total80'
-  const colors = followPalette(s)
+  const colors = followTheme(s)
   const style = {
     '--ob-grid': referenceColumns
       ? 'minmax(0,1fr) minmax(0,1fr) 80px'

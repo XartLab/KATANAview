@@ -98,7 +98,7 @@ textarea {
   padding: var(--space-6);
 }
 .kc-route-message a {
-  color: var(--signal-orange);
+  color: var(--accent);
 }
 .kc-route-actions {
   display: flex;
@@ -168,7 +168,7 @@ textarea {
   cursor: pointer;
 }
 .kc-pin-item[data-state='checked'] {
-  color: var(--signal-orange);
+  color: var(--accent);
 }
 .kc-pin-item[data-highlighted] {
   background: var(--bg-000);

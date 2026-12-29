@@ -66,7 +66,7 @@
 }
 .kc-theme-strip-list > button[aria-pressed='true'] {
   background: var(--bg-300);
-  box-shadow: inset 0 0 0 1px var(--signal-orange);
+  box-shadow: inset 0 0 0 1px var(--accent);
   color: var(--ink-100);
 }
 .kc-theme-strip-list > button > svg {
@@ -189,7 +189,7 @@
   margin: 0;
   padding: 0 8px;
   overflow: hidden;
-  background: color-mix(in srgb, var(--signal-orange) 8%, transparent);
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
   color: var(--ink-200);
   font: var(--text-caption) var(--font-sans);
   line-height: 20px;
@@ -424,7 +424,7 @@
   border-radius: 0;
 }
 .is-desk .kc-board-tab.is-on {
-  box-shadow: inset 0 -2px 0 var(--signal-orange);
+  box-shadow: inset 0 -2px 0 var(--accent);
 }
 /* 结论放不下时整句不写，不切半句、也不挤页签：第一行留一个空的占位，句子折到第二行就被高度裁掉。 */
 .is-desk .kc-board-answer {

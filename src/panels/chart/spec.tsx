@@ -503,7 +503,7 @@ const fields: FieldSpec[] = [
     label: msg`网格`,
     tab: 'style',
     type: 'enum',
-    default: 'none',
+    default: 'both',
     options: [
       ['both', msg`纵横`],
       ['horizontal', msg`仅横线`],
