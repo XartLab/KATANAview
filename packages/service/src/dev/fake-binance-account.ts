@@ -88,7 +88,6 @@ const PERP_FEE = 0.0005
 const LEVERAGE = 10
 const text = (value: number) => String(Number(value.toPrecision(14)))
 
-export type FakeBinanceAccount = ReturnType<typeof createAccount>
 export type FakeBinanceAccounts = Awaited<ReturnType<typeof startFakeBinanceAccounts>>
 
 function createAccount(index: number, key: FakeKey, prices: Map<string, number>, nextId: () => number) {
