@@ -127,6 +127,8 @@ jobs:
           GIT_CONFIG_COUNT: 1
           GIT_CONFIG_KEY_0: url.https://x-access-token:${{ secrets.KATANAUI_TOKEN }}@github.com/XartLab/KatanaUI.insteadOf
           GIT_CONFIG_VALUE_0: https://github.com/XartLab/KatanaUI
+      # A 股服务的单测要用数据引擎；没有它，凡是改到这块的 PR 都会红。
+      - uses: ./.github/actions/data-engine
       # PR：只查改动（test:quick，约一分钟）；全量由合并机器人在合并结果上跑。推到 main：全量。
       - if: ${{ github.event_name == 'pull_request' }}
         run: bash scripts/ci/annotate.sh pnpm test:quick
@@ -159,25 +161,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - name: Rust toolchain and cache key
-        id: key
-        # 键 = 构建脚本自己的 buildKey（源码、文件路径、环境变量）+ 构建脚本内容（cargo 参数写在里面）+ 实际的 rustc 版本（stable 会自己升级）。
-        # 写明 bash 才带 pipefail：管道里任何一步失败都要停，不能拿残缺的键去取缓存。
-        shell: bash
-        run: |
-          rustup toolchain install stable --profile minimal
-          rustup default stable
-          key="$(node --input-type=module -e "import { buildKey } from './packages/data-engine/scripts/native-cache.mjs'; console.log(buildKey('packages/data-engine'))")"
-          rustc="$(rustc -vV | sha256sum | cut -c1-16)"
-          scripts="$(cat packages/data-engine/scripts/build-native.mjs packages/data-engine/scripts/native-cache.mjs | sha256sum | cut -c1-16)"
-          echo "value=data-engine-$key-$scripts-$rustc" >> "$GITHUB_OUTPUT"
-      - id: cache
-        uses: actions/cache@v6
-        with:
-          path: packages/data-engine/native
-          key: ${{ steps.key.outputs.value }}
-      - if: ${{ steps.cache.outputs.cache-hit != 'true' }}
-        run: node packages/data-engine/scripts/build-native.mjs
+      - uses: ./.github/actions/data-engine
       - uses: actions/upload-artifact@v7
         with:
           name: data-engine-linux-x64

@@ -118,8 +118,26 @@ jobs:
           printf '%s\n' "$out"
           printf '%s\n' "$out" | grep -qFx "Version $want"
 
+  native:
+    name: Data engine (Linux)
+    if: ${{ inputs.e2e_shard != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: ./.github/actions/data-engine
+      - uses: actions/upload-artifact@v7
+        with:
+          name: data-engine-linux-x64
+          path: packages/data-engine/native/*.node
+          if-no-files-found: error
+
   container-e2e:
     name: container job - one e2e shard (optional)
+    needs: native
     if: ${{ inputs.e2e_shard != '' }}
     runs-on: ${{ vars.ARC_SCALE_SET || 'katana-arc' }}
     timeout-minutes: 240
@@ -135,6 +153,10 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
+      - uses: actions/download-artifact@v8
+        with:
+          name: data-engine-linux-x64
+          path: packages/data-engine/native
       - run: pnpm install --frozen-lockfile
         env:
           GIT_CONFIG_COUNT: 1
