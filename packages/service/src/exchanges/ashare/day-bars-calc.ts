@@ -434,7 +434,7 @@ export type LimitStats = {
   limitDown: number
   broken: number
   sealRate: number | null
-  maxStreak: number
+  maxStreak: number | null
   tier2Plus: number
   promote1to2: number | null
   promote2to3: number | null
@@ -538,7 +538,8 @@ export function limitStatsAt(matrix: Matrix, states: readonly Uint8Array[], end:
     limitDown,
     broken,
     sealRate: ratio(limitUp, limitUp + broken),
-    maxStreak,
+    // 最长连板往前一天没有存档，只知道至少连了几板。
+    maxStreak: maxStreak > 0 && !matrix.stored[end - maxStreak] ? null : maxStreak,
     tier2Plus,
     promote1to2: hasPrev ? ratio(tiers.one[1], tiers.one[0]) : null,
     promote2to3: hasPrev ? ratio(tiers.two[1], tiers.two[0]) : null,
