@@ -9,7 +9,7 @@ import { TradeQty } from './TradeQty'
 // 中间一个不带框的数量（TradeQty）、实色的买入块；悬停写「市价买 0.01」与快捷键 Shift+B / Shift+S。
 // 颜色用我们的买卖语义（买蓝卖橙，--bid / --ask，不跟涨跌颜色设置），不照抄 TradingView 的红蓝。被拒的原因写在条的右边。
 
-export function TradeBar({ label, prices, qty: amount, blocked, locked, note, onTrade }: TradeBarProps) {
+export function TradeBar({ label, prices, qty: amount, blocked, noSell, locked, note, onTrade }: TradeBarProps) {
   const { t } = useLingui()
   const qty = amount.stored || amount.fallback
   const tile = (side: TradeSide) => {
@@ -40,7 +40,7 @@ export function TradeBar({ label, prices, qty: amount, blocked, locked, note, on
   }
   return (
     <div className="kc-legend-row is-trade" role="group" aria-label={label}>
-      {tile('sell')}
+      {!noSell && tile('sell')}
       <TradeQty {...amount} />
       {tile('buy')}
       {note && (

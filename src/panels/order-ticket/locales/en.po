@@ -403,6 +403,10 @@ msgstr "Reduce only (fixed for closing)"
 msgid "只填入限价，仍需在票据中点下单。"
 msgstr "This fills in the price. Submit the order in the ticket."
 
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "可买"
+msgstr ""
+
 #. placeholder {0}: formatQty(leg.canClose.times(dec(contractSize)).toFixed(), qtyPlaces)
 #: src/panels/order-ticket/OrderTicketForm.tsx
 msgid "可减 {0} {baseName}"
@@ -411,6 +415,10 @@ msgstr "Can reduce {0} {baseName}"
 #: src/panels/order-ticket/TicketFundsAndPriceSection.tsx
 msgid "可卖"
 msgstr "Can sell"
+
+#: src/panels/order-ticket/paper-ticket-labels.ts
+msgid "可卖 {sellable} 股"
+msgstr ""
 
 #. placeholder {0}: formatQty(leg.canClose.times(dec(contractSize)).toFixed(), qtyPlaces)
 #: src/panels/order-ticket/OrderTicketForm.tsx
@@ -922,6 +930,10 @@ msgid "杠杆滑块"
 msgstr "Leverage slider"
 
 #: src/panels/order-ticket/PaperOrderTicket.tsx
+msgid "查不到下一次开盘的时间，次日开盘单先不能下"
+msgstr ""
+
+#: src/panels/order-ticket/PaperOrderTicket.tsx
 #: src/panels/order-ticket/TicketSubmitFooter.tsx
 msgid "查看委托"
 msgstr "View orders"
@@ -1301,6 +1313,11 @@ msgstr "This local service has no account type that can place orders: no paper t
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "这个账户是现货模式，不能下合约单：到 OKX「交易设置 › 账户模式」改成合约模式（单币种保证金）。"
 msgstr "This account is in spot mode and cannot place contract orders: in OKX, change Trading settings › Account mode to a contract mode (single-currency margin)."
+
+#. placeholder {0}: shares(issue.sellable)
+#: src/panels/order-ticket/AuctionTicket.tsx
+msgid "这张单最多能卖 {0} 股"
+msgstr ""
 
 #: src/panels/order-ticket/OrderEditCard.tsx
 msgid "这张单的止盈止损"

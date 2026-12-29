@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "A-share paper accounts no longer offer short selling: the order ticket shows how many shares you can buy and sell, the chart, right-click menu and order book hide or grey out selling when nothing can be sold, and say why"
+time: 2026-12-28T19:00:00+08:00
