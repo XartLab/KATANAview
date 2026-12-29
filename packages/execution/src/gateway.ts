@@ -992,17 +992,18 @@ export function createGateway(deps: GatewayDeps) {
     if (result.ok && result.pending) amending.set(id, patch)
     return result
   }
-  // QMT（A 股）账户只认声明了 provider 为 qmt 的场所，别的账户只认没声明 provider 的（回放、OKX）：同一种来源（sim、live）下有不止一个交易所场所
+  // 场所按交易所精确认：声明了 provider 的场所只接那一家的账户，OKX 与回放的场所没声明，别家的账户绝不落到它们上。同一种来源（sim、live）下有不止一个交易所场所
   // 外部引擎的账户由引擎自己下单（它的单只经回报进台账），网关这边没有它的场所：人在面板上对它下单、改单、平仓一律没有场所可走
   // BIT 的账户同步只读，不能按 live 来源回落到其他交易所。
+  const venueProviderOf = (account: Account) => {
+    const provider = account.external?.provider
+    const exchange = account.source === 'sim' || account.source === 'live'
+    return exchange && provider !== 'okx' ? provider : undefined
+  }
   const venueFor = (account: Account): Venue | undefined =>
     account.external?.provider === 'engine' || account.external?.provider === 'bit'
       ? undefined
-      : venues.find(
-          (item) =>
-            item.source === account.source &&
-            (account.external?.provider === 'qmt' ? item.provider === 'qmt' : item.provider === undefined),
-        )
+      : venues.find((item) => item.source === account.source && item.provider === venueProviderOf(account))
 
   function localVenue(account: Account | undefined) {
     if (deps.copy) return null
@@ -1144,6 +1145,7 @@ export function createGateway(deps: GatewayDeps) {
 
   // A 股 QMT 的回报占自己的写入口 adapter:qmt（#1697），记录的来源不会错标成 okx；两份回报按账户身份的 provider 分发
   const okxReports = createVenueReports(reportsDeps('okx'))
+  const binanceReports = createVenueReports(reportsDeps('binance'))
   const qmtReports = createVenueReports(reportsDeps('qmt'))
   // 外部引擎（k-atana）的成交走同一条回报路，占自己的写入口 adapter:engine
   const engineReports = createVenueReports(reportsDeps('engine'))
@@ -1151,12 +1153,14 @@ export function createGateway(deps: GatewayDeps) {
   const reportsOf = (identity: { provider: string }) => {
     if (identity.provider === 'bit') return bitReports
     if (identity.provider === 'qmt') return qmtReports
+    if (identity.provider === 'binance') return binanceReports
     return identity.provider === 'engine' ? engineReports : okxReports
   }
   const reports: typeof okxReports = {
     link: (identity, state, hedge) => reportsOf(identity).link(identity, state, hedge),
     startup: () => {
       okxReports.startup('okx')
+      binanceReports.startup('binance')
       qmtReports.startup('qmt')
       engineReports.startup('engine')
       bitReports.startup('bit')
@@ -1171,12 +1175,15 @@ export function createGateway(deps: GatewayDeps) {
     updateAll: (identity, list) => reportsOf(identity).updateAll(identity, list),
     begin: (identity, hedge, at) => reportsOf(identity).begin(identity, hedge, at),
     fillsState: (identity, keys) => reportsOf(identity).fillsState(identity, keys),
-    split: (accountId, instrument) => okxReports.split(accountId, instrument),
+    split: (accountId, instrument) =>
+      okxReports.split(accountId, instrument) || binanceReports.split(accountId, instrument),
     exchangePosition: (accountId, instrument) =>
-      okxReports.exchangePosition(accountId, instrument) ?? qmtReports.exchangePosition(accountId, instrument),
+      okxReports.exchangePosition(accountId, instrument) ??
+      binanceReports.exchangePosition(accountId, instrument) ??
+      qmtReports.exchangePosition(accountId, instrument),
     unresolvedSides: (identity, data) => reportsOf(identity).unresolvedSides(identity, data),
     cacheSize: () => {
-      const sizes = [okxReports, qmtReports, engineReports, bitReports].map((item) => item.cacheSize())
+      const sizes = [okxReports, binanceReports, qmtReports, engineReports, bitReports].map((item) => item.cacheSize())
       return {
         sides: sizes.reduce((sum, item) => sum + item.sides, 0),
         legClaims: sizes.reduce((sum, item) => sum + item.legClaims, 0),

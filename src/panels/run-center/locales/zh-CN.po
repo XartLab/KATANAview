@@ -5263,12 +5263,12 @@ msgid "没等到页面，没执行"
 msgstr "没等到页面，没执行"
 
 #: src/panels/run-center/EstopReport.tsx
-msgid "没能从 OKX 确认，请到交易所看"
-msgstr "没能从 OKX 确认，请到交易所看"
+msgid "没能从交易所确认，请到交易所看"
+msgstr "没能从交易所确认，请到交易所看"
 
 #: src/panels/run-center/EstopReport.tsx
-msgid "没能从 OKX 确认：{unread}没读到，请到交易所看"
-msgstr "没能从 OKX 确认：{unread}没读到，请到交易所看"
+msgid "没能从交易所确认：{unread}没读到，请到交易所看"
+msgstr "没能从交易所确认：{unread}没读到，请到交易所看"
 
 #. placeholder {0}: result.field ?? result.status
 #: src/panels/run-center/TaskForm.tsx

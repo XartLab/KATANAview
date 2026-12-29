@@ -5658,11 +5658,6 @@ msgid "OKX 实盘（真钱）"
 msgstr "OKX live (real money)"
 
 #. js-lingui-explicit-id
-#: packages/service/src/trading/ops.ts
-msgid "service.trading.okxRefusedClose"
-msgstr "OKX rejected the closing order: {code} {detail}"
-
-#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/depth.ts
 msgid "service.okx.depthRejected"
 msgstr "OKX rejected the order book subscription: {detail}"
@@ -5735,11 +5730,6 @@ msgstr "The OKX instrument list has not been read yet, so contracts cannot be co
 #: packages/service/src/exchanges/okx/trade/venue.ts
 msgid "service.okx.trade.noInstrument"
 msgstr "{ref} is not in the OKX instrument list"
-
-#. js-lingui-explicit-id
-#: packages/service/src/trading/ops.ts
-msgid "service.trading.ordersUnread"
-msgstr "Not all resting OKX orders could be read; some may remain and reopen the position if filled"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/trade/venue.ts
@@ -7942,9 +7932,19 @@ msgstr "Exchange list"
 msgid "交易所原文"
 msgstr "Exchange's original message"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.okxRefusedClose"
+msgstr "The exchange rejected the closing order: {code} {detail}"
+
 #: src/connections/service/exchange-errors.ts
 msgid "交易所没有通过这把密钥，这个错误码还没收进排障清单。下面是交易所的原话。"
 msgstr "The exchange rejected this key with an error code that is not in our checklist yet. Its original message is below."
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.ordersUnread"
+msgstr "Not all resting orders on the exchange could be read; some may remain and reopen the position if filled"
 
 #: src/ledger/csv.ts
 msgid "交易所算的已实现盈亏（只对照，不采用）"

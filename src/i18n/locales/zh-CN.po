@@ -5658,11 +5658,6 @@ msgid "OKX 实盘（真钱）"
 msgstr "OKX 实盘（真钱）"
 
 #. js-lingui-explicit-id
-#: packages/service/src/trading/ops.ts
-msgid "service.trading.okxRefusedClose"
-msgstr "OKX 拒了平仓单：{code} {detail}"
-
-#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/depth.ts
 msgid "service.okx.depthRejected"
 msgstr "OKX 拒绝了订单簿订阅：{detail}"
@@ -5735,11 +5730,6 @@ msgstr "OKX 的品种目录还没读到，换算不了张数，稍后再试"
 #: packages/service/src/exchanges/okx/trade/venue.ts
 msgid "service.okx.trade.noInstrument"
 msgstr "OKX 的品种目录里没有 {ref}"
-
-#. js-lingui-explicit-id
-#: packages/service/src/trading/ops.ts
-msgid "service.trading.ordersUnread"
-msgstr "OKX 的挂单没读全，可能还有没撤掉的，成交后会重新开仓"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/trade/venue.ts
@@ -7942,9 +7932,19 @@ msgstr "交易所列表"
 msgid "交易所原文"
 msgstr "交易所原文"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.okxRefusedClose"
+msgstr "交易所拒了平仓单：{code} {detail}"
+
 #: src/connections/service/exchange-errors.ts
 msgid "交易所没有通过这把密钥，这个错误码还没收进排障清单。下面是交易所的原话。"
 msgstr "交易所没有通过这把密钥，这个错误码还没收进排障清单。下面是交易所的原话。"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.ordersUnread"
+msgstr "交易所的挂单没读全，可能还有没撤掉的，成交后会重新开仓"
 
 #: src/ledger/csv.ts
 msgid "交易所算的已实现盈亏（只对照，不采用）"
@@ -15551,7 +15551,7 @@ msgstr "已卸载 {0}"
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.sentUnrecorded"
-msgstr "已发到 OKX，本机没记下来"
+msgstr "已发到交易所，本机没记下来"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/actions.ts
@@ -24478,7 +24478,7 @@ msgstr "没看着的时候，{0} 条提醒发生过"
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.okxNotConfirmed"
-msgstr "没能从 OKX 确认，请到交易所看"
+msgstr "没能从交易所确认，请到交易所看"
 
 #: src/shell/Gate.tsx
 msgid "没能进入工作台：{enterError}"

@@ -21,8 +21,8 @@ import type {
   OkxPlaceParams,
   OkxTpSlParams,
   OkxTradeRest,
-  TradeOutcome,
 } from './rest.ts'
+import type { TradeOutcome } from '../../direct.ts'
 
 /* oxlint-disable katana-i18n/no-cjk-literal -- 这个文件里的中文字面量是写进订单备注与日志的存档文字，不随界面语言变；给用户看的话都是带 i18n 注释的 Message */
 // OKX 场所（#407，ADR 0029 与 docs/architecture/trading/gateway.md「订单是异步的」）：实现网关的 Venue 接口，只有网关调它。

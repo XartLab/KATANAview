@@ -33,6 +33,7 @@ import {
   toOrder,
   toPosition,
 } from './mapping.ts'
+import { type ExchangeLedgerSink } from '../../account-sink.ts'
 import {
   fillsOverlap,
   identityOf,
@@ -41,7 +42,6 @@ import {
   reportedBalances,
   reportedPositions,
   snapshotOf,
-  type ExchangeLedgerSink,
   type FillRound,
   type MetaByRef,
 } from './ledger-sink.ts'

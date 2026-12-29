@@ -436,10 +436,6 @@ msgstr "CSV，UTF-8 或 GBK"
 msgid "OKX 现价"
 msgstr "OKX 现价"
 
-#: src/panels/ledger-tables/SpotSaleFields.tsx
-msgid "OKX 的挂单没读全，可能还有没列出来的卖单。"
-msgstr "OKX 的挂单没读全，可能还有没列出来的卖单。"
-
 #: src/panels/ledger-tables/position-protect.ts
 msgid "一次只能保护一条仓位"
 msgstr "一次只能保护一条仓位"
@@ -561,6 +557,10 @@ msgstr "交易所折算"
 #: src/panels/ledger-tables/position-risk.ts
 msgid "交易所没返回"
 msgstr "交易所没返回"
+
+#: src/panels/ledger-tables/SpotSaleFields.tsx
+msgid "交易所的挂单没读全，可能还有没列出来的卖单。"
+msgstr "交易所的挂单没读全，可能还有没列出来的卖单。"
 
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "交易所确认收到"

@@ -25,6 +25,7 @@ import {
   isMultiple,
   messageText,
   parseDec,
+  type DirectExchange,
   type Account,
   type AccountSource,
   type BitSnapshot,
@@ -59,7 +60,7 @@ import {
 
 /** 交易所账户的身份：provider 与 ref 一起认账户（external）。 */
 export type ExchangeIdentity = {
-  provider: 'okx' | 'qmt' | 'engine' | 'bit'
+  provider: DirectExchange | 'qmt' | 'engine' | 'bit'
   /** okx:<uid>:<demo|live>（决策记录 0006）；A 股 QMT 是 qmt:<资金账号>（#1697）；外部引擎是 engine:<引擎账户>:<demo|live>。 */
   ref: string
   env: 'demo' | 'live'

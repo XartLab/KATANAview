@@ -15,7 +15,7 @@ import {
 import type { Message, Text } from '@katanaview/market/wire/message'
 import type { Capability } from '@katanaview/market/wire/protocol'
 import type { SecretVault } from '../secrets/vault.ts'
-import type { ExchangeLedgerSink, ReportSource } from './okx/account/ledger-sink.ts'
+import type { ExchangeLedgerSink, ReportSource } from './account-sink.ts'
 
 export type AccountIdentity = { uid: string; env: string }
 

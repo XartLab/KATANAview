@@ -51,7 +51,7 @@ export function SpotSaleFields({ sale, instrument }: { sale: ReturnType<typeof u
           )}
         </>
       )}
-      {ask.unread && <p className="kc-pb-plan-sub">{t`OKX 的挂单没读全，可能还有没列出来的卖单。`}</p>}
+      {ask.unread && <p className="kc-pb-plan-sub">{t`交易所的挂单没读全，可能还有没列出来的卖单。`}</p>}
     </>
   )
 }

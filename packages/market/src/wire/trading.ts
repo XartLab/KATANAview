@@ -141,7 +141,7 @@ export type EstopOrder = {
   closing?: true
 }
 /** 急停时没能从 OKX 读到的：普通挂单、哪一类计划单（orders-algo-pending 的 ordType）、仓位。 */
-export type OkxUnreadPart =
+export type ExchangeUnreadPart =
   | 'orders'
   | 'conditional,oco'
   | 'trigger'
@@ -190,9 +190,9 @@ export type EstopResult =
       /** 撤单之后还有的仓位（急停不平仓）。 */
       positions: EstopPosition[]
       /** 没能从 OKX 读到（或再读一遍确认）挂单和仓位：上面只是已知的，界面要叫人到交易所看。 */
-      okxUnconfirmed?: true
-      /** 没读到的是哪几样；okxUnconfirmed 时才有，账户通道没有交易接口的没有。 */
-      okxUnread?: OkxUnreadPart[]
+      exchangeUnconfirmed?: true
+      /** 没读到的是哪几样；exchangeUnconfirmed 时才有，账户通道没有交易接口的没有。 */
+      exchangeUnread?: ExchangeUnreadPart[]
     }
   | Rejected
 export type RiskProbeResult = { ok: true; status: RiskLimitStatus } | Rejected

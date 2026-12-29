@@ -88,6 +88,30 @@ async function setup(
 const limit = (account: string, extra: Record<string, unknown> = {}) =>
   ({ account, instrument: PERP, side: 'buy', type: 'limit', qty: '1', price: '60000', ...extra }) as const
 
+describe('场所按交易所精确认', () => {
+  const BINANCE: ExchangeIdentity = { ...IDENTITY, provider: 'binance', ref: 'binance:1:demo', name: '币安 1' }
+  const accounts = async (stub: Partial<Venue>) => {
+    const env = await setup(stub)
+    env.gateway.reports.snapshot(BINANCE, snapshot())
+    const all = env.ledger.queryAll({ kind: 'accounts' }) as Account[]
+    return { ...env, binance: all.find((item) => item.external?.provider === 'binance')!.id }
+  }
+
+  it('币安账户的单不落到 OKX 场所上', async () => {
+    const { gateway, sent, binance } = await accounts({})
+    expect(gateway.place(limit(binance), 'ui')).toMatchObject({ ok: false, code: 'venue' })
+    expect(sent).toEqual([])
+  })
+
+  it('币安场所只接币安账户的单，不接 OKX 的', async () => {
+    const { gateway, sent, account, binance } = await accounts({ provider: 'binance' })
+    expect(gateway.place(limit(account), 'ui')).toMatchObject({ ok: false, code: 'venue' })
+    expect(sent).toEqual([])
+    expect(gateway.place(limit(binance), 'ui')).toMatchObject({ ok: true })
+    expect(sent).toHaveLength(1)
+  })
+})
+
 describe('BIT 美股只读账户', () => {
   const identity: ExchangeIdentity = { provider: 'bit', ref: 'bit:readonly', env: 'live', name: 'BIT', currency: 'USD' }
   const bit = {
