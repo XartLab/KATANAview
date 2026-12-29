@@ -3,8 +3,14 @@
 // 同时来的请求共用同一次。做法同 datasets.ts 的全市场快照：失败的不留，下一次照常重取。
 // 不把调用方的取消传给上游：几个格子共用一次请求，一个格子关了不能让别的格子跟着失败；上游请求本身有超时（http.ts）。
 
+import { AsyncLocalStorage } from 'node:async_hooks'
 import { isBackground } from '../../priority.ts'
 import type { DatasetTable } from '@katanaview/market/wire/dataset'
+
+const fresh = new AsyncLocalStorage<true>()
+
+/** 采样只共用在途请求，取回的新表仍供普通查询复用。 */
+export const withFreshTable = <T>(run: () => T): T => fresh.run(true, run)
 
 export type TableCache<T = DatasetTable> = (key: string, ttlMs: number, load: () => Promise<T>) => Promise<T>
 
@@ -16,7 +22,8 @@ export function createTableCache<T = DatasetTable>(now: () => number = Date.now)
     // 还没取回来的不管多久都等它：取一次比 ttl 还久时，不叠着再起一遍。后台起的那次要等前台队列排空（priority.ts），
     // 过了期前台自己再起一次，不跟着等。
     const background = isBackground()
-    if (hit && ((hit.busy && (background || !hit.background)) || at - hit.at < ttlMs)) return hit.table
+    if (hit?.busy && (background || !hit.background)) return hit.table
+    if (hit && !fresh.getStore() && at - hit.at < ttlMs) return hit.table
     const entry = { at, background, busy: true, table: load() }
     entries.set(key, entry)
     entry.table.then(

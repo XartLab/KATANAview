@@ -390,7 +390,21 @@ describe('数据集', () => {
       'cn.intradaySignals',
       'cn.speed',
       'cn.regimeHistory',
+      'cn.marketPhase',
+      'cn.phaseSegments',
+      'cn.mainline',
+      'cn.mainlineLeaders',
+      'cn.limitLadder',
     ])
+  })
+
+  it('没有日线存档时，周期、主线和梯队说明为什么没有数据', async () => {
+    const source = await connect()
+    for (const id of ['cn.marketPhase', 'cn.phaseSegments', 'cn.mainline', 'cn.mainlineLeaders', 'cn.limitLadder'])
+      await expect(source.query!(id, {}, signal), id).rejects.toMatchObject({
+        code: 'source_error',
+        reason: { code: 'not_ready' },
+      })
   })
 
   it('全市场快照：只有股票（ETF、指数不进），单位换成元与股，带板块；asOf 是行情时间', async () => {

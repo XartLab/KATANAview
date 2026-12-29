@@ -12,6 +12,42 @@ const text = (value: unknown): string => (typeof value === 'string' || typeof va
 const percent = (value: unknown): string => (typeof value === 'number' ? `${(value * 100).toFixed(2)}%` : '—')
 const ratio = (value: unknown): string => (typeof value === 'number' ? value.toFixed(2) : '—')
 
+/** 引擎读结果时从权益曲线和成交算的按月拆分（k-atana#4224）；老引擎没有 monthly 这一项。 */
+function Monthly({ rows }: { rows: unknown }) {
+  const { t } = useLingui()
+  const months = list(rows).map(obj)
+  if (months.length === 0) return null
+  return (
+    <>
+      <p className="kc-run-strategy-meta">
+        <Trans>按月（UTC）。平仓笔数和净盈亏只算当月平掉的交易，盈亏不含资金费。</Trans>
+      </p>
+      <div className="kc-run-runs-scroll">
+        <table className="kc-run-runs" aria-label={t`按月结果`}>
+          <thead>
+            <tr>
+              <th>{t`月份`}</th>
+              <th>{t`收益`}</th>
+              <th>{t`平仓笔数`}</th>
+              <th>{t`平仓净盈亏`}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {months.map((row) => (
+              <tr key={text(row.month)}>
+                <td>{text(row.month)}</td>
+                <td>{percent(row.return)}</td>
+                <td>{text(row.trades)}</td>
+                <td>{ratio(row.net_pnl)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </>
+  )
+}
+
 /** 缺资金费的段：按 0 算或没进回测，收益会显得比实际好。 */
 export function FundingGaps({ gaps }: { gaps: unknown }) {
   return list(gaps)
@@ -122,6 +158,7 @@ export function Backtest({ state, notIncluded = [] }: { state: BacktestState; no
           </div>
         ))}
       </dl>
+      <Monthly rows={result.monthly} />
       {!traded && (
         <p className="kc-run-warn">
           <Trans>这份结果没有换手和费用合计（引擎版本较旧，更新后重跑就有）。</Trans>

@@ -294,7 +294,11 @@ function gridColumns(
  * 看板的格子里收掉整列没有值的列（#3124）：炸板池没有连板、全是主板时没有板块标，一整列「—」占地方不说事。
  * 第一列与钉住的列（pin）留着；一行都没有时照声明画表头。单开分析面板时不收。
  */
-export function filledColumns(columns: readonly TableColumn[], rows: readonly TableRow[]): readonly TableColumn[] {
+export function filledColumns(
+  columns: readonly TableColumn[],
+  rows: readonly TableRow[],
+  compact = true,
+): readonly TableColumn[] {
   if (rows.length === 0) return columns
   const blank = (column: TableColumn) => (row: TableRow) => {
     const value = row[column.key]
@@ -304,7 +308,9 @@ export function filledColumns(columns: readonly TableColumn[], rows: readonly Ta
     }
     return value === undefined || value === null || value === ''
   }
-  const kept = columns.filter((column, i) => i === 0 || column.pin || !rows.every(blank(column)))
+  const kept = columns.filter(
+    (column, i) => i === 0 || column.pin || (!compact && !column.hideEmpty) || !rows.every(blank(column)),
+  )
   return kept.length === columns.length ? columns : kept
 }
 
@@ -614,7 +620,10 @@ export function DataTable({
   const source = sections.length === 1 ? sections[0]!.rows : sections
   // oxlint-disable-next-line react-hooks/exhaustive-deps -- source 就是 sections 的内容
   const all = useMemo(() => sections.flatMap((section) => section.rows), [source])
-  const columns = density === 'compact' ? filledColumns(declared, all) : declared
+  const columns =
+    density === 'compact' || declared.some((column) => column.hideEmpty)
+      ? filledColumns(declared, all, density === 'compact')
+      : declared
   const wrap = useRef<HTMLDivElement>(null)
   // 容器宽（#2663）：席位、票名小块一排画几个按它算（fitChips）。只在表里有这两种列时量。
   const chipped = columns.some((column) => column.item === 'seats' || column.item === 'stocks')

@@ -16,6 +16,7 @@ import {
   type Dec,
   liveSellBalance,
   oddLot,
+  formatQty,
 } from '@katanaview/ledger'
 import type { SessionPhase } from '@katanaview/market/rules'
 import type { TicketPrice } from '../kit/order/ticket-price'
@@ -45,8 +46,9 @@ import { applyMarginChange } from './margin-change'
 import { OrderEditCard } from './OrderEditCard'
 import { FeeTiers, LiquidationAfter } from './LiquidationAfter'
 import { paperRequest } from './paper-draft'
-import { sellRejection, useAshareSellable } from '../ledger-tables/ashare-sellable'
-import { ashareTicketLabels, paperTicketLabels } from './paper-ticket-labels'
+import { noSellableNote, sellRejection, useSpotSellable } from '../ledger-tables/spot-sellable'
+import { BlockedSell } from './BlockedSell'
+import { paperTicketLabels, spotTicketLabels } from './paper-ticket-labels'
 import { paperMarginAvailable, paperSpotFunds } from './ticket-actions'
 import { useMarginSetting } from './use-margin-read'
 import { usePaperChart } from './use-paper-chart'
@@ -125,16 +127,17 @@ export function PaperOrderTicket({
           : t`今天的收盘集合竞价已经过了或今天不开市：用次日开盘单`
   const auctionTif = ashare && timing !== 'now' && !(timing === 'at_close' && closeBlocked) ? timing : null
   const auctionAt = ashare && auctionTif ? ashare.auction(auctionTif === 'at_open' ? 'open' : 'close', now) : null
-  // A 股不能卖空：卖出侧只写能卖几股，一股都卖不了时不摆卖出钮（desk-ticket.css 认 data-no-sell）。
+  // 现货、股票不能卖空（合约能）：卖出侧只写现在能卖多少，一点都卖不了时卖出钮灰着写原因。
   const sellAt = sellMoment(auctionTif ?? 'now', now, auctionAt)
-  const sellable = useAshareSellable(account.id, sellAt === null ? null : instrument, sellAt ?? undefined)
-  const noSell = sellable?.qty === '0'
+  const sellable = useSpotSellable(account.id, sellAt === null ? null : instrument, sellAt ?? undefined)
+  const noSell = sellable?.blocked ?? null
   const ticketLabels =
     sellable === null
       ? labels
-      : ashareTicketLabels(
+      : spotTicketLabels(
           labels,
-          sellable.blocked === 'unknown' ? '—' : new Intl.NumberFormat(i18n.locale).format(Number(sellable.qty)),
+          sellable.blocked === 'unknown' ? '—' : formatQty(sellable.qty, null),
+          ashare ? t`股` : spec.base,
         )
   const freeCash = ashare ? parseDec(snapshot?.spotAvailable ?? '') : null
   const step = Number(spec.qtyStep) > 0 ? spec.qtyStep : (appQtyStep(instrument) ?? '0')
@@ -369,7 +372,7 @@ export function PaperOrderTicket({
       className="kc-ot kc-paper-ticket"
       data-fees-open={feesOpen || undefined}
       data-sellable={sellable?.qty}
-      data-no-sell={noSell || undefined}
+      data-no-sell={noSell ? true : undefined}
     >
       <header className="kc-ot-top">
         <span className="kc-ot-symbol">{code}</span>
@@ -541,6 +544,7 @@ export function PaperOrderTicket({
             onSubmit={(draft) => void submit(draft)}
           />
         )}
+        {noSell && <BlockedSell root={chart.root} label={labels.sell} reason={noSellableNote(noSell)} />}
         {closeLater && !locked && (
           <p role="status" className="kc-ot-fees" data-slot="ticket-close-later">
             {t`行情断开着：平仓单现在就收，恢复后按第一笔行情成交；上面的金额按停住的价估。`}

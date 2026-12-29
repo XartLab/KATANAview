@@ -4,8 +4,8 @@ import type { DatasetDefinition, DatasetField } from '../dataset.ts'
 import { cnTradeDateParams } from './pools.ts'
 
 // 情绪周期与主线（功能与口径照 tick-stock-panel 的 market_phase.py、market_mainline.py、abnormal_moves.py，MIT）：
-// 情绪周期阶段 cn.marketPhase 与阶段段 cn.phaseSegments、市场主线 cn.mainline 与窗口排行 cn.mainlineLeaders、异动边缘 cn.abnormalEdge。计算在 Rust（packages/data-engine 的 src/ashare/）。
-// 比例一律是小数（unit 'ratio'），不是百分数。这五张表现在只有模拟行情源提供。
+// 情绪周期阶段 cn.marketPhase 与阶段段 cn.phaseSegments、市场主线 cn.mainline 与窗口排行 cn.mainlineLeaders。异动边缘 cn.abnormalEdge 由市场包按交易规则计算。
+// 比例一律是小数（unit 'ratio'），不是百分数。情绪周期、主线与梯队共用日线计算，停牌不打断连板。
 
 const field = (
   name: string,
@@ -38,7 +38,8 @@ export const cnMarketPhaseParams = z
 /**
  * 情绪周期阶段：一个交易日一行，从早到晚，最近 days 个交易日（不写是 60）。阶段由连板梯队判：高度（最高连板）、首板与二板以上家数、
  * 晋级率（昨天连板池今天接着封的比例，池子不到 10 家是 null）、封板率、梯队完整度（2 板到最高板之间有票的档位占比，最高板不到 3 板是 null）；
- * 各量先做约 5 日的指数平滑，同一个新阶段连着两天才切换；大盘五档是弱势、偏弱的日子不判主升、高潮、启动。
+ * 各量先做约 5 日的指数平滑，同一个新阶段连着两天才切换；大盘五档 state 是弱势、偏弱的日子不判主升、高潮、启动；
+ * 往日没有综合分的源 state 是 null，不做这一条。
  */
 export const CN_MARKET_PHASE: DatasetDefinition<typeof cnMarketPhaseParams> = {
   id: 'cn.marketPhase',
@@ -91,7 +92,7 @@ export const CN_MAINLINE: DatasetDefinition<typeof cnMainlineParams> = {
 /**
  * 阶段段：最近 days 个交易日（不写是 120）里连续同阶段合成一段，从早到晚；段内高度、首板、二板以上取平均，晋级率只平均有数的日子，
  * 封板率缺数按 0 算；nextPhase 是下一段的阶段（最后一段没有）。mainlines 是段内主导的概念主线前 3：进当天前 5 的天数多的在前，
- * 同天数比累计主线分，写成「名字（天数）」用「 · 」连起来；symbol、name 是第一条主线的龙头。
+ * 同天数比累计主线分，写成「名字 天数」用「 · 」连起来；symbol、name 是第一条主线的龙头；还没有板块成分时这三列是 null。
  */
 export const cnPhaseSegmentsParams = cnMarketPhaseParams.extend(mainlineFilter).strict()
 
@@ -266,12 +267,16 @@ export const CN_ABNORMAL_EDGE: DatasetDefinition<typeof cnAbnormalEdgeParams> = 
   ],
 }
 
-export const CN_CYCLE_DATASETS: readonly DatasetDefinition[] = [
+export const CN_DAILY_CYCLE: readonly DatasetDefinition[] = [
   CN_MARKET_PHASE,
   CN_PHASE_SEGMENTS,
   CN_MAINLINE,
   CN_MAINLINE_LEADERS,
   CN_LIMIT_LADDER,
+]
+
+export const CN_CYCLE_DATASETS: readonly DatasetDefinition[] = [
+  ...CN_DAILY_CYCLE,
   CN_BOARD_RANK_ROTATION,
   CN_THEME_MEMBERS,
   CN_ABNORMAL_EDGE,
