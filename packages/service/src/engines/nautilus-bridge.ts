@@ -545,7 +545,7 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
     pending: Promise<CommandResult> | null
     at: number
     wait: number
-    /** 回执还没到，引擎的帧已经报停住了：回执到了就了结，不再等。 */
+    /** 回执还没到，引擎的帧已经报停住了：成功的回执到了就了结，不再等。 */
     stopped?: true
   }
   const holds = new Map<string, Hold>()
@@ -558,7 +558,8 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
     holds.set(id, mine)
     void pending.then((result) => {
       Object.assign(mine, { pending: null, at: now(), wait: result.ok ? PAUSE_SETTLE_MS : PAUSE_RETRY_MS })
-      if (mine.stopped && holds.get(id) === mine) holds.delete(id)
+      // 没等到回执的照旧等重试间隔：那条回执迟到时，别被当成新一次叫停的
+      if (result.ok && mine.stopped && holds.get(id) === mine) holds.delete(id)
       if (!result.ok) options.log?.(`could not pause instance ${id} without its limits: ${result.message}`)
     })
     return pending
