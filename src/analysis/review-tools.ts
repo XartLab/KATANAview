@@ -56,6 +56,10 @@ export const cnHotOverview = (): AnalysisDefinition => {
       as: 'flag',
     },
     {
+      calculate: `datum.changePercent > 0 ? 'up' : datum.changePercent < 0 ? 'down' : 'mixed'`,
+      as: 'flagTone',
+    },
+    {
       calculate: `isValid(datum.leaderName) ? ${literal(t`龙头`)} + ' ' + datum.leaderName : null`,
       as: 'leaderText',
     },
@@ -77,7 +81,7 @@ export const cnHotOverview = (): AnalysisDefinition => {
           xField: 'clock',
           labelField: 'flag',
           detailField: 'leaderText',
-          toneField: 'direction',
+          toneField: 'flagTone',
           link: 'board',
           linkAs: 'sector',
         },
@@ -110,6 +114,7 @@ export const cnHotOverview = (): AnalysisDefinition => {
         link: 'board',
         linkAs: 'sector',
         rows: query('cn.boardChanges', DATE),
+        showMissing: true,
         sortBy: 'time',
         descending: true,
         empty: t`这一天没有板块异动（还没存下，或盘中还没出现）`,

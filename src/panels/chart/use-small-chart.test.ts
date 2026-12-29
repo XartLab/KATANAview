@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { isCompactToolbar, isSmallChart, SMALL_CHART_HEIGHT, SMALL_CHART_WIDTH } from './use-small-chart'
+import { headFitsOneRow } from '../../workspace/pane/pane-tabs'
+import {
+  heightWithoutToolRow,
+  isCompactToolbar,
+  isSmallChart,
+  SMALL_CHART_HEIGHT,
+  SMALL_CHART_WIDTH,
+} from './use-small-chart'
 
 describe('isSmallChart：图表那一格小了才收起边栏', () => {
   it('矮于门槛或窄于门槛都算小，刚好等于门槛不算', () => {
@@ -25,5 +32,22 @@ describe('标题栏工具什么时候全收', () => {
     expect(isCompactToolbar(900, 199)).toBe(true)
     expect(isCompactToolbar(480, 200)).toBe(false)
     expect(isCompactToolbar(0, 0)).toBe(false)
+  })
+})
+
+// #2357 决定 2：格子高度卡在门槛上时，工具落到第二行占掉 32px，不能反过来让工具收起、又回到一行、再展开。
+describe('临界高度下换行与收工具不来回跳', () => {
+  it('单行时图高 220，第二行出现后剩 188：连续几轮判定不变', () => {
+    let stacked = false
+    const element = {
+      closest: () => ({ querySelector: () => (stacked ? { offsetHeight: 32 } : null) }),
+    } as unknown as Element
+    const rounds = Array.from({ length: 6 }, () => {
+      const height = stacked ? 188 : 220
+      const compact = isCompactToolbar(700, heightWithoutToolRow(element, height))
+      stacked = !headFitsOneRow(220, compact ? 240 : 600, 650)
+      return stacked
+    })
+    expect(rounds).toEqual([true, true, true, true, true, true])
   })
 })

@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**A-share paper accounts no longer sell shares on the day you bought them.** When the price reaches your stop loss or take profit on the day of purchase, nothing is triggered; from the next trading day the order is judged against the price at that time. If only part of the position was bought today, only the older shares can be sold.'
+time: 2026-12-29T14:14:52.3559541+08:00

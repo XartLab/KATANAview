@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Cleaner panel headers.** In a link group the symbol box now appears only on the main panel (the first chart); the other panels keep just the link-group dot and letter, and hovering the dot shows the current symbol. In cells holding several panels, tab names are never cut down to one letter: when the tabs and the current panel's tools fit on one line they stay together, otherwise the tools drop to a second row, and tabs that still do not fit move into a "…3" menu that says how many are tucked away (the current tab always stays visible). Blocks that have no data source, such as News and Key stats in Symbol details, no longer take space: one grey line at the bottom of the panel says they are not supported yet, and the order-book depth for A-shares (which a connected source can supply) comes with a "Connect" link to the connection manager.'
+time: 2026-11-27T00:56:46.490935211+08:00

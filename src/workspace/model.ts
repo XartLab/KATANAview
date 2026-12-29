@@ -74,6 +74,8 @@ export type ConsoleWorkspace = {
   sync: SyncFlags
   /** 画图同步方式（#694）；不写是 off。 */
   drawingSync?: Exclude<DrawingSync, 'off'>
+  /** 试穿中、画图暂不出这个工作区（drawingScopeIds）。只在内存里：存档里的是试穿前那份。 */
+  drawingsHeld?: true
   openedAt?: number
   /** 收藏（#726）：收藏的工作区在「工作区管理」里排前面，也列在「.」快捷菜单里；不写是没收藏。 */
   favorite?: true
@@ -222,6 +224,72 @@ export function freshLayout(layout: WorkspaceLayout): WorkspaceLayout {
   return copy
 }
 
+/**
+ * 同一工作区同一联动组的面板看同一个品种（组里只有主面板画品种框，#2357 决定 1）。这次才回到或放进组里的面板带着旧品种时跟组走
+ * （撤销关闭、恢复布局、导入、挪工作区、套模板、读存档都走这一处，#2365 审查）。组里原来就在的面板说了算；整组都是新的
+ * （读存档、建工作区）时，图表的品种优先。previous 是 null 表示刚读进来。
+ */
+export function alignGroupSymbols(previous: WorkspaceState | null, next: WorkspaceState): WorkspaceState {
+  let changed = false
+  const workspaces = next.workspaces.map((workspace) => {
+    const before = previous?.workspaces.find((item) => item.id === workspace.id)
+    if (before && before.layout.panes === workspace.layout.panes) return workspace
+    const known = new Set(before?.layout.panes.flatMap((pane) => pane.widgets.map((widget) => widget.id)))
+    const widgets = workspace.layout.panes.flatMap((pane) => pane.widgets)
+    const moved = new Map<string, PanelInstance>()
+    for (const group of LINK_GROUPS) {
+      const members = widgets.filter((widget) => widget.group === group)
+      const residents = members.filter((widget) => known.has(widget.id))
+      const source = residents.length > 0 ? residents : members
+      const leader =
+        source.find((widget) => widget.kind === 'chart' && widget.symbol !== null) ??
+        source.find((widget) => widget.symbol !== null)
+      for (const widget of members) {
+        if (residents.includes(widget)) continue
+        const aligned = changeWidgetSymbol(widget, leader?.symbol ?? null)
+        if (aligned !== widget) moved.set(widget.id, aligned)
+      }
+    }
+    if (moved.size === 0) return workspace
+    changed = true
+    const panes = workspace.layout.panes.map((pane) => ({
+      ...pane,
+      widgets: pane.widgets.map((widget) => moved.get(widget.id) ?? widget),
+    }))
+    return { ...workspace, layout: { ...workspace.layout, panes } }
+  })
+  return changed ? { ...next, workspaces } : next
+}
+
+/**
+ * 给这次新放进工作区的面板记先后（PanelInstance.placed，#2357 决定 1：没有图表时组里最先放进来的当主面板；格子次序说明不了先后）。
+ * 只记新面板：整个工作区都是新的（建工作区、套模板、复制）时保留原样。带着没人占的号回来的（撤销关闭）沿用原号；
+ * 克隆带来的号跟原面板撞上，重新记。
+ */
+export function stampPlacement(previous: WorkspaceState, next: WorkspaceState): WorkspaceState {
+  let changed = false
+  const workspaces = next.workspaces.map((workspace) => {
+    const before = previous.workspaces.find((item) => item.id === workspace.id)
+    if (!before || before.layout.panes === workspace.layout.panes) return workspace
+    const known = new Set(before.layout.panes.flatMap((pane) => pane.widgets.map((widget) => widget.id)))
+    const widgets = workspace.layout.panes.flatMap((pane) => pane.widgets)
+    if (widgets.every((widget) => known.has(widget.id))) return workspace
+    const numbers = widgets.flatMap((widget) => widget.placed ?? [])
+    const taken = new Set(widgets.flatMap((widget) => (known.has(widget.id) ? (widget.placed ?? []) : [])))
+    let last = Math.max(0, ...numbers)
+    const stamp = (widget: PanelInstance): PanelInstance => {
+      if (known.has(widget.id)) return widget
+      const placed = widget.placed !== undefined && !taken.has(widget.placed) ? widget.placed : ++last
+      taken.add(placed)
+      return placed === widget.placed ? widget : { ...widget, placed }
+    }
+    changed = true
+    const panes = workspace.layout.panes.map((pane) => ({ ...pane, widgets: pane.widgets.map(stamp) }))
+    return { ...workspace, layout: { ...workspace.layout, panes } }
+  })
+  return changed ? { ...next, workspaces } : next
+}
+
 // ---- 顶层 Tab ----
 
 export function addWorkspace(state: WorkspaceState, id: string): WorkspaceState {
@@ -364,10 +432,13 @@ function drawingScope(state: WorkspaceState, workspace: ConsoleWorkspace): Set<s
   return drawingScopeIds(state.workspaces, workspace.id)
 }
 
+/** 一张图上画图存档的上限。做成对象只为测试能调小，好扫超限的情形。 */
+export const drawingsLimit = { bytes: MAX_DRAWINGS_BYTES }
+
 function withSymbolDrawings(widget: PanelInstance, symbol: string, drawings: readonly Drawing[]): PanelInstance | null {
   const rest = Object.fromEntries(Object.entries(widget.drawings ?? {}).filter(([key]) => key !== symbol))
   const next = drawings.length ? { ...rest, [symbol]: drawings } : rest
-  if (JSON.stringify(next).length > MAX_DRAWINGS_BYTES) return null
+  if (JSON.stringify(next).length > drawingsLimit.bytes) return null
   const { drawings: _old, ...base } = widget
   return Object.keys(next).length ? { ...base, drawings: next } : base
 }
@@ -413,6 +484,190 @@ export function writeDrawings(
   return writeTo(state, new Set([widgetId, ...chartsIn(state, scope).map((widget) => widget.id)]), symbol, drawings)
 }
 
+/** 只换这个工作区的画图同步方式，画图不动。 */
+function withSyncMode(state: WorkspaceState, workspaceId: string, mode: DrawingSync): WorkspaceState {
+  return updateWorkspace(state, workspaceId, (workspace) => {
+    const { drawingSync: _old, ...rest } = workspace
+    return mode === 'off' ? rest : { ...rest, drawingSync: mode }
+  })
+}
+
+/** 给试穿中的工作区挂上或摘掉「画图暂不出去」。 */
+export function holdDrawings(state: WorkspaceState, workspaceId: string, held: boolean): WorkspaceState {
+  return updateWorkspace(state, workspaceId, (workspace) => {
+    if (Boolean(workspace.drawingsHeld) === held) return workspace
+    const { drawingsHeld: _old, ...rest } = workspace
+    return held ? { ...rest, drawingsHeld: true } : rest
+  })
+}
+
+/** 试穿里对一条线做的一步：画、挪是它的新样子，删是 null。只记当时处于全局同步里做的。 */
+export interface DrawingOp {
+  symbol: string
+  id: string
+  drawing: Drawing | null
+}
+
+/** 一张图的画图从 had 换成 now，是哪几步。 */
+export function drawingOps(symbol: string, had: readonly Drawing[], now: readonly Drawing[]): DrawingOp[] {
+  const old = new Map(had.map((drawing) => [drawing.id, JSON.stringify(drawing)]))
+  const kept = new Set(now.map((drawing) => drawing.id))
+  return [
+    ...had.filter((drawing) => !kept.has(drawing.id)).map((drawing) => ({ symbol, id: drawing.id, drawing: null })),
+    ...now
+      .filter((drawing) => old.get(drawing.id) !== JSON.stringify(drawing))
+      .map((drawing) => ({ symbol, id: drawing.id, drawing })),
+  ]
+}
+
+/** 一个品种的线上依次重放步骤（按 id 增、改、删）。 */
+function replay(list: readonly Drawing[], symbol: string, ops: readonly DrawingOp[]): Drawing[] {
+  const lines = new Map(list.map((drawing) => [drawing.id, drawing]))
+  for (const op of ops) {
+    if (op.symbol !== symbol) continue
+    if (op.drawing) lines.set(op.id, op.drawing)
+    else lines.delete(op.id)
+  }
+  return [...lines.values()]
+}
+
+/** 结算的结果。合不下和不用改分开：合不下时调用方得让相关工作区退出同步，不能照旧留在全局同步里。 */
+export type DrawingSettlement =
+  | { kind: 'none' }
+  | { kind: 'settled'; state: WorkspaceState; changed: string[] }
+  | { kind: 'overflow' }
+  | { kind: 'lost' }
+
+/** 接受试穿时要知道的：试穿的工作区，和试穿期间别的窗口、别的工作区对全局同步线做过、到过这边的改动。 */
+export interface TrialLines {
+  workspaceId: string
+  arrived: readonly DrawingOp[]
+}
+
+const lineKey = (op: { symbol: string; id: string }) => `${op.symbol} ${op.id}`
+
+/** 别处到过的改动里步骤没动过的那些：同一条线步骤也动过的，以步骤为准。 */
+function arrivedOnly(ops: readonly DrawingOp[], trial: TrialLines): DrawingOp[] {
+  const acted = new Set(ops.map(lineKey))
+  return trial.arrived.filter((op) => !acted.has(lineKey(op)))
+}
+
+/** 步骤与别处到过的改动里，最后落在「删掉」上的线。 */
+function deletedLines(ops: readonly DrawingOp[], trial?: TrialLines): Set<string> {
+  const last = new Map([...(trial ? arrivedOnly(ops, trial) : []), ...ops].map((op) => [lineKey(op), op.drawing]))
+  return new Set([...last].filter(([, drawing]) => !drawing).map(([key]) => key))
+}
+
+/**
+ * 换上结果之前的核对：眼下各图上的线（含试穿的工作区）加步骤新增的、去掉明确删掉的（步骤删的、别处在试穿
+ * 期间删的），有没有哪条一张图都不剩。人自己关掉的图不在眼下各图里，上面的线不算丢。
+ */
+export function losesDrawings(
+  before: WorkspaceState,
+  after: WorkspaceState,
+  ops: readonly DrawingOp[] = [],
+  trial?: TrialLines,
+): boolean {
+  const keys = (state: WorkspaceState) =>
+    new Set(
+      chartsIn(state, new Set(state.workspaces.map((w) => w.id))).flatMap((widget) =>
+        Object.entries(widget.drawings ?? {}).flatMap(([symbol, list]) => list.map((d) => `${symbol} ${d.id}`)),
+      ),
+    )
+  const expected = keys(before)
+  for (const op of ops) if (op.drawing) expected.add(lineKey(op))
+  for (const key of deletedLines(ops, trial)) expected.delete(key)
+  const left = keys(after)
+  return [...expected].some((key) => !left.has(key))
+}
+
+/**
+ * 接受时试穿的工作区自己的图：眼下试穿里的线就是结果，只补上别处在试穿期间到过的新增、挪动、删除（步骤动过
+ * 的线除外）。放不下返回 null。
+ */
+export function writeTrialDrawings(
+  state: WorkspaceState,
+  trial: TrialLines,
+  ops: readonly DrawingOp[],
+): WorkspaceState | null {
+  const arrived = arrivedOnly(ops, trial)
+  let next = state
+  for (const widget of chartsIn(state, new Set([trial.workspaceId])))
+    for (const symbol of new Set(arrived.map((op) => op.symbol))) {
+      const had = widget.drawings?.[symbol] ?? []
+      const now = replay(had, symbol, arrived)
+      if (JSON.stringify(now) === JSON.stringify(had)) continue
+      const written = writeTo(next, new Set([widget.id]), symbol, now)
+      if (!written) return null
+      next = written
+    }
+  return next
+}
+
+/**
+ * 试穿收尾（接受、还原、切走、试穿里恢复或导入）时结算全局同步的图，全有或全无：
+ * 1. 接受时试穿的工作区取 writeTrialDrawings，别处各图在自己当下的线上重放步骤。
+ * 2. 全部图互相补上别的图有、自己没有的线，只补不删，删掉的 id 不补回；同一个 id 坐标不同的各留各的。
+ * 任何一张放不下就整个不要（overflow）；换上之前核对一遍（losesDrawings），丢线的也整个不要（lost）。
+ * changed 是有图变了的品种。
+ */
+export function settleDrawings(
+  state: WorkspaceState,
+  ops: readonly DrawingOp[] = [],
+  trial?: TrialLines,
+): DrawingSettlement {
+  const own = trial ? writeTrialDrawings(state, trial, ops) : state
+  if (!own) return { kind: 'overflow' }
+  const charts = () => chartsIn(own, new Set(own.workspaces.filter((w) => w.drawingSync === 'global').map((w) => w.id)))
+  // 试穿工作区的图已经写好；别处的各自重放。
+  const mine = new Set(trial ? chartsIn(own, new Set([trial.workspaceId])).map((widget) => widget.id) : [])
+  const lines = charts().map((widget) => ({
+    id: widget.id,
+    had: widget.drawings ?? {},
+    now: new Map<string, readonly Drawing[]>(),
+  }))
+  const symbols = new Set([...ops.map((op) => op.symbol), ...lines.flatMap((chart) => Object.keys(chart.had))])
+  const deleted = deletedLines(ops, trial)
+  for (const symbol of symbols) {
+    const all = new Map<string, Drawing>()
+    for (const chart of lines) {
+      const had = chart.had[symbol] ?? []
+      const now = mine.has(chart.id) ? had : replay(had, symbol, ops)
+      chart.now.set(symbol, now)
+      for (const drawing of now)
+        if (!all.has(drawing.id) && !deleted.has(`${symbol} ${drawing.id}`)) all.set(drawing.id, drawing)
+    }
+    for (const chart of lines) {
+      const now = chart.now.get(symbol)!
+      const ids = new Set(now.map((drawing) => drawing.id))
+      const missing = [...all.values()].filter((drawing) => !ids.has(drawing.id))
+      if (missing.length) chart.now.set(symbol, [...now, ...missing])
+    }
+  }
+  let next = own
+  const changed = new Set<string>()
+  for (const chart of lines)
+    for (const [symbol, list] of chart.now) {
+      if (JSON.stringify(list) === JSON.stringify(chart.had[symbol] ?? [])) continue
+      const written = writeTo(next, new Set([chart.id]), symbol, list)
+      if (!written) return { kind: 'overflow' }
+      next = written
+      changed.add(symbol)
+    }
+  if (losesDrawings(state, next, ops, trial)) return { kind: 'lost' }
+  if (next === state) return { kind: 'none' }
+  return { kind: 'settled', state: next, changed: [...changed] }
+}
+
+/** 别的全局同步工作区（不含 workspaceId）里的图。 */
+export function globalChartsElsewhere(state: WorkspaceState, workspaceId: string) {
+  const scope = state.workspaces.filter((w) => w.drawingSync === 'global' && w.id !== workspaceId)
+  return chartsIn(state, new Set(scope.map((workspace) => workspace.id)))
+}
+
+/** 关掉这个工作区的画图同步（合不下时），画图原样留着。 */
+export const stopDrawingSync = (state: WorkspaceState, workspaceId: string) => withSyncMode(state, workspaceId, 'off')
+
 /**
  * 别的窗口在全局同步的图上画了（#694）：本窗口拥有的、开了全局同步的工作区里每张图的这个品种换成那一份。
  * 只改 owned 里的工作区，别的窗口的由它们自己改（决策记录 0028）。哪张图存不下就整个不改，返回 null。
@@ -425,10 +680,122 @@ export function receiveGlobalDrawings(
 ): WorkspaceState | null {
   const scope = new Set(
     state.workspaces
-      .filter((workspace) => owned.has(workspace.id) && workspace.drawingSync === 'global')
+      // 试穿中的工作区不收（drawingsHeld）：接受时再取别处最新的。
+      .filter((w) => owned.has(w.id) && w.drawingSync === 'global' && !w.drawingsHeld)
       .map((workspace) => workspace.id),
   )
   return writeTo(state, new Set(chartsIn(state, scope).map((widget) => widget.id)), symbol, drawings)
+}
+
+/** 参与校准的一张图：present 是上一刻就在同步范围里的，否则是这次才回来的；list 是它这个品种眼下的画图。 */
+export interface SyncedList {
+  id: string
+  present: boolean
+  list?: readonly Drawing[]
+}
+
+/**
+ * 一个同步范围、一个品种，合出全部图共用的那一份。snapshot 是回来的图照着的那份布局里各图的画图（撤销重做才有）。
+ * 按线的 id 逐条合并，结果与图的排列次序无关：
+ * 1. 在场图有的 id 以在场图的版本为准。
+ * 2. 只在回来的图里有的 id：共同旧版是快照里在场图的那一版，与它一样的副本是没改过的，在场图已经没有就是删掉了，不带回；
+ *    与它不一样的是那张图自己改过的，保留。
+ * 3. 剩下几版不一样时取拿着它的图最多的那一版（两张一致的改动不被一张旧副本盖掉）；张数相同取面板 id 最小的那张图上的。
+ */
+export function mergeSyncedDrawings(
+  charts: readonly SyncedList[],
+  snapshot: (id: string) => readonly Drawing[] | undefined,
+): Drawing[] {
+  const ordered = [...charts].sort((left, right) => (left.id < right.id ? -1 : 1))
+  const merged = new Map<string, Drawing>()
+  const old = new Set<string>()
+  for (const chart of ordered) {
+    if (!chart.present) continue
+    for (const drawing of chart.list ?? []) if (!merged.has(drawing.id)) merged.set(drawing.id, drawing)
+    for (const drawing of snapshot(chart.id) ?? []) old.add(JSON.stringify(drawing))
+  }
+  // id → 版本 → 这一版有几张回来的图拿着；两层都按面板 id 的次序插入。
+  const versions = new Map<string, Map<string, { drawing: Drawing; holders: number }>>()
+  for (const chart of ordered) {
+    if (chart.present) continue
+    for (const drawing of chart.list ?? []) {
+      const version = JSON.stringify(drawing)
+      if (merged.has(drawing.id) || old.has(version)) continue
+      const found = versions.get(drawing.id) ?? new Map<string, { drawing: Drawing; holders: number }>()
+      found.set(version, { drawing, holders: (found.get(version)?.holders ?? 0) + 1 })
+      versions.set(drawing.id, found)
+    }
+  }
+  for (const [id, found] of versions)
+    merged.set(id, [...found.values()].reduce((best, next) => (next.holders > best.holders ? next : best)).drawing)
+  return [...merged.values()]
+}
+
+/**
+ * 有图这次才回到画图同步范围里（撤销关闭、撤销删除工作区、导入、挪工作区）时，整个范围重新对齐：它带的可能是旧快照，
+ * 而画图是整份回写的（writeDrawings），各图不一致的话接着画就会盖掉别的图的线（#2365 复审）。每个品种合出一份
+ * （mergeSyncedDrawings），写给范围里全部的图。
+ *
+ * 合起来哪张图存不下时不拒绝这次改动：画图各自原样留着，关掉回来的图所在工作区的画图同步（调用方据此提示）。
+ */
+export function alignSyncedDrawings(
+  previous: WorkspaceState,
+  next: WorkspaceState,
+  snapshot?: WorkspaceLayout,
+): WorkspaceState {
+  const then = new Map((snapshot?.panes ?? []).flatMap((pane) => pane.widgets.map((widget) => [widget.id, widget])))
+  const moved = new Map<string, PanelInstance>()
+  let aligned = next
+  for (const { id } of next.workspaces) {
+    const workspace = aligned.workspaces.find((item) => item.id === id)!
+    const scope = drawingScope(aligned, workspace)
+    if (scope.size === 0) continue
+    // 上一刻就在这个范围里、现在还在的图。
+    const before = new Set(
+      chartsIn(
+        previous,
+        new Set(previous.workspaces.filter((w) => w.drawingSync && scope.has(w.id)).map((w) => w.id)),
+      ).map((widget) => widget.id),
+    )
+    const charts = chartsIn(aligned, scope)
+    if (charts.every((chart) => before.has(chart.id))) continue
+    const symbols = new Set(charts.flatMap((chart) => Object.keys(chart.drawings ?? {})))
+    const shared = [...symbols].map((symbol) => {
+      const lists = charts.map((chart) => ({
+        id: chart.id,
+        present: before.has(chart.id),
+        list: chart.drawings?.[symbol],
+      }))
+      return [symbol, mergeSyncedDrawings(lists, (chartId) => then.get(chartId)?.drawings?.[symbol])] as const
+    })
+    const changed: PanelInstance[] = []
+    let overflow = false
+    for (const chart of charts) {
+      const entries = new Map(Object.entries(chart.drawings ?? {}))
+      for (const [symbol, list] of shared)
+        if (list.length) entries.set(symbol, list)
+        else entries.delete(symbol)
+      const drawings = Object.fromEntries(entries)
+      if (JSON.stringify(drawings) === JSON.stringify(chart.drawings ?? {})) continue
+      if (JSON.stringify(drawings).length > drawingsLimit.bytes) overflow = true
+      const { drawings: _old, ...base } = chart
+      changed.push(entries.size ? { ...base, drawings } : base)
+    }
+    if (!overflow) {
+      for (const chart of changed) moved.set(chart.id, chart)
+      continue
+    }
+    const returned = new Set(charts.filter((chart) => !before.has(chart.id)).map((chart) => chart.id))
+    aligned = {
+      ...aligned,
+      workspaces: aligned.workspaces.map((item) => {
+        if (!item.layout.panes.some((pane) => pane.widgets.some((widget) => returned.has(widget.id)))) return item
+        const { drawingSync: _off, ...rest } = item
+        return rest
+      }),
+    }
+  }
+  return moved.size === 0 ? aligned : mapWidgets(aligned, null, (widget) => moved.get(widget.id) ?? widget)
 }
 
 /**
@@ -1331,6 +1698,7 @@ function isInstance(value: unknown): value is PanelInstance {
     // 栏宽是界面偏好：只查是正的有限数，读时由 DockLayout 夹到当前范围。按范围校验会让旧存档（#1832 前最小 240）
     // 里一个拖窄过的面板整份判坏、工作区进「存档需恢复」。
     (widget.dockWidth === undefined || (Number.isFinite(widget.dockWidth) && (widget.dockWidth as number) > 0)) &&
+    (widget.placed === undefined || (Number.isInteger(widget.placed) && widget.placed > 0)) &&
     isConfig(widget.config) &&
     (widget.drawings === undefined || isDrawingStore(widget.drawings)) &&
     (widget.board === undefined || isBoard(widget.board)) &&

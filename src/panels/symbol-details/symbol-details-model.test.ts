@@ -12,6 +12,7 @@ import {
   priceRanges,
   sealOf,
   topOfBook,
+  unsourcedBlocks,
   volumeVersusAverage,
 } from './symbol-details-model'
 
@@ -253,5 +254,24 @@ describe('keyLevelsAround', () => {
     expect(keyLevelsAround([], 10, undefined, 2)).toBeNull()
     expect(keyLevelsAround([], undefined, undefined, 2)).toBeNull()
     expect(keyLevelsAround(bars, Number.NaN, undefined, 2)!.price).toBe(69)
+  })
+})
+
+describe('unsourcedBlocks：品种详情里缺数据源的块（#2357）', () => {
+  it('不在新闻市场里的非 A 股（模拟行情、OKX）：新闻尚未支持', () => {
+    expect(unsourcedBlocks({ ashare: false, depthSupported: false, news: 'no-market' })).toEqual({
+      unsupported: ['news'],
+      connectable: [],
+    })
+  })
+  it('A 股：没起新闻服务时新闻是配了就有，数据源没有盘口再加五档', () => {
+    expect(unsourcedBlocks({ ashare: true, depthSupported: true, news: 'covered' })).toEqual({
+      unsupported: [],
+      connectable: [],
+    })
+    expect(unsourcedBlocks({ ashare: true, depthSupported: false, news: 'no-provider' })).toEqual({
+      unsupported: [],
+      connectable: ['news', 'depth'],
+    })
   })
 })

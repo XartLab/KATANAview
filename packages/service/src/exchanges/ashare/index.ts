@@ -874,8 +874,14 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     return states
   }
   // 往日的结果按（矩阵、那天）只算一次（#3465）：情绪走势、汇总、看板来回问的是同一批日子。
-  const newHighJudgedOf = oncePerDay(heavy, () => null, newHighJudged)
-  const newHighOf = async (matrix: Matrix, end: number) => newHighCount(matrix, end, await newHighJudgedOf(matrix, end))
+  const newHighOf = oncePerDay(
+    heavy,
+    () => null,
+    (matrix: Matrix, end) => {
+      const judged = newHighJudged(matrix, end)
+      return { judged, count: newHighCount(matrix, end, judged) }
+    },
+  )
   const regimeDayOf = oncePerDay(heavy, statesOf, (matrix: Matrix, end, states) =>
     regimeDayAt(matrix, states, end, null),
   )
@@ -981,7 +987,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       try {
         const matrix = await matrixOf()
         const end = endIndex(matrix, date)
-        return end === null ? null : await newHighOf(matrix, end)
+        return end === null ? null : (await newHighOf(matrix, end)).count
       } catch {
         return null
       }
@@ -1119,8 +1125,10 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     now: options.now,
     changes: () => changes.query(undefined),
     boards: conceptBoards,
-    members: (code) => members.members(code),
+    members: (code, how) => members.members(code, how),
     ...(boardIntraday ? { ranks: boardRanksOf((date, type) => boardIntraday.load(date, type)) } : {}),
+    rosters: options.daySeries,
+    log: options.log,
   })
   const info = ashareInfo()
   // 上游的限频按 IP 算，整个连接器共用一套请求口；没有回放能力，数据源对象不依赖传进来的时钟。
@@ -1409,7 +1417,8 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       const parsed = CN_NEW_HIGH.params.safeParse(params)
       if (!parsed.success) throw new WireError('invalid_request', `参数不对：${parsed.error.issues[0]?.message ?? ''}`)
       const { matrix, end } = await matrixAt(parsed.data.date)
-      if ((await newHighOf(matrix, end)) === null)
+      const { count, judged } = await newHighOf(matrix, end)
+      if (count === null)
         throw new WireError(
           'source_error',
           `日线存档里到 ${matrix.calendar[end]} 还凑不齐 100 个交易日，判不了百日新高`,
@@ -1418,7 +1427,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
             text: '日线存档不够',
           },
         )
-      return newHighTable(matrix, end, (options.now ?? Date.now)(), await newHighJudgedOf(matrix, end))
+      return newHighTable(matrix, end, (options.now ?? Date.now)(), judged)
     }
     if (dataset === CN_FORMULA_HITS.id || dataset === CN_FORMULA_COUNTS.id) {
       const parsed = cnFormulaParamsSchema.safeParse(params)

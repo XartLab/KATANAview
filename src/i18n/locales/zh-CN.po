@@ -106,6 +106,7 @@ msgstr "，跳过重复 {skipped} 笔"
 #: src/shell/settings/BackupSection.tsx
 #: src/ui/MultiSelect.tsx
 #: src/workspace/follow/tab-attention.ts
+#: src/workspace/pane/PaneTabs.tsx
 msgid "、"
 msgstr "、"
 
@@ -19991,6 +19992,10 @@ msgstr "新浪的板块一套：板块清单、涨跌幅、资金流向和成分
 msgid "新浪的行业与概念板块涨跌与资金净流入；点一行联动，板块成分跟着换"
 msgstr "新浪的行业与概念板块涨跌与资金净流入；点一行联动，板块成分跟着换"
 
+#: src/workspace/store.ts
+msgid "新画的线没处放：打开这个工作区的全局画图同步，或删掉一些线，再接受"
+msgstr "新画的线没处放：打开这个工作区的全局画图同步，或删掉一些线，再接受"
+
 #: src/ui/DiffMark.tsx
 msgid "新的那份里没有这一条"
 msgstr "新的那份里没有这一条"
@@ -20719,6 +20724,14 @@ msgstr "更多"
 #: src/analysis/adapters/AuctionScoreView.tsx
 msgid "更多：规则徽记、复制、导出"
 msgstr "更多：规则徽记、复制、导出"
+
+#: src/workspace/pane/PaneTabs.tsx
+msgid "更多页签（{count}）"
+msgstr "更多页签（{count}）"
+
+#: src/workspace/pane/PaneTabs.tsx
+msgid "更多页签（{count}）：{news}"
+msgstr "更多页签（{count}）：{news}"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/orders.ts
@@ -25718,6 +25731,14 @@ msgstr "画图工具"
 msgid "画法"
 msgstr "画法"
 
+#: src/shell/alerts/AlertToasts.tsx
+msgid "画线太多，合不到一起，已关掉这里的绘图同步"
+msgstr "画线太多，合不到一起，已关掉这里的绘图同步"
+
+#: src/workspace/store.ts
+msgid "画线太多放不下，先删掉一些再接受"
+msgstr "画线太多放不下，先删掉一些再接受"
+
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"
 msgid "界面、图表和各面板里的字一起缩放"
@@ -29219,6 +29240,10 @@ msgstr "读不到（{failedBecause}）"
 msgid "读不到（等了 {ms} 毫秒还没答回来）"
 msgstr "读不到（等了 {ms} 毫秒还没答回来）"
 
+#: src/workspace/store.ts
+msgid "读不到存档，稍后再接受一次"
+msgstr "读不到存档，稍后再接受一次"
+
 #: src/shell/settings/McpTokens.tsx
 msgid "读不到本机服务的 MCP 令牌（服务没连上，或不是这一版）。"
 msgstr "读不到本机服务的 MCP 令牌（服务没连上，或不是这一版）。"
@@ -31221,6 +31246,10 @@ msgstr "这个工作区已在另一个窗口打开"
 #: src/workspace/store.ts
 msgid "这个工作区是空白新建的或来自旧存档，不知道它的默认布局"
 msgstr "这个工作区是空白新建的或来自旧存档，不知道它的默认布局"
+
+#: src/workspace/store.ts
+msgid "这个工作区没有图可以放新画的线，先加一张图再接受"
+msgstr "这个工作区没有图可以放新画的线，先加一张图再接受"
 
 #: src/workspace/store.ts
 msgid "这个工作区的模板已经没有了"

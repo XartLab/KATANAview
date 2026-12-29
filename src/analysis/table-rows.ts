@@ -152,6 +152,12 @@ export const isCnDataset = (dataset: unknown): boolean => typeof dataset === 'st
 const fieldsOf = (value: unknown): readonly DatasetField[] | null =>
   Array.isArray(value) ? (value as DatasetField[]) : null
 
+/** query 结果里写的这张表缺什么（source.incomplete）；没缺、或不是 query 结果的是 null。 */
+export function missingOf(value: unknown): string | null {
+  const why = (value as { source?: { incomplete?: unknown } } | null | undefined)?.source?.incomplete
+  return typeof why === 'string' && why !== '' ? why : null
+}
+
 /**
  * rows 绑的值：一列对象（stats 这类），query 的结果（带 fields 与 rows），或者取不到（带原因，取表的还带字段说明）。
  */

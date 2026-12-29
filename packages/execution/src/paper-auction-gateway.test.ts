@@ -93,6 +93,10 @@ async function setup(
         },
       }
     },
+    settled: (_instrument, at, fills) => ({
+      qty: sellableOfTrades(fills, [], { settlement: 'T+1', today: cnDay(at), tradeDateOf: cnDay }).sellable,
+      day: cnDay(at),
+    }),
     sealed: (instrument, price) =>
       instrument !== STOCK ? null : price >= limits.up ? 'up' : price <= limits.down ? 'down' : null,
     limits: (instrument) => (instrument === STOCK ? { ...limits } : null),
