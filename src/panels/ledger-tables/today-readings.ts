@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createContext } from 'react'
-import type { AccountSource, BookInput, BookLeaf, PositionRow } from '@katanaview/ledger'
+import type { BookInput, BookLeaf, PositionRow } from '@katanaview/ledger'
 import type { NewsRow } from '../kit/news/news-data'
 import type { RiskOf } from './position-book'
 import type { TodayData, TodayWindow } from './today-model'
