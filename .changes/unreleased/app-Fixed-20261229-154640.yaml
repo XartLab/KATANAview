@@ -1,4 +1,0 @@
-project: app
-kind: Fixed
-body: '**Strategies pause again when drawdown hits the limit after an unlock.** The service could miss the second pause when the engine sent its acknowledgement and status updates together (#3504).'
-time: 2026-12-29T15:46:40.2837869+08:00
