@@ -596,6 +596,27 @@ describe('request.security', async () => {
     expect(got.values).toEqual(chart.map((_, i) => (i < 3 ? null : 1000 + Math.floor((i + 1) / 4) - 1)))
   })
 
+  it('月线图读日线：每个月只看到当月最后一天，二月看不到三月头几天', () => {
+    const day = 24 * 60 * MINUTE
+    const months = [0, 1, 2].map((m) => bar(Date.UTC(2026, m, 1), 100 + m))
+    // 日线的值是「月*100+日」，看数就知道读到了哪一天。
+    const daily = Array.from({ length: 100 }, (_, i) => {
+      const time = Date.UTC(2026, 0, 1 + i)
+      const date = new Date(time)
+      return closing(bar(time, (date.getUTCMonth() + 1) * 100 + date.getUTCDate()), day)
+    })
+    const result = engine.run({
+      source: script('request.security("ETHUSDT", "D", close)'),
+      bars: months,
+      intervalMs: 30 * day,
+      ticker: 'BTCUSDT',
+      tick: 0.1,
+      series: [{ symbol: 'ETHUSDT', interval: 86_400, bars: daily }],
+    })
+    if (!result.ok) throw new Error(JSON.stringify(result))
+    expect(result.plots[0]!.values).toEqual([131, 228, 331])
+  })
+
   // A 股这类日线的开盘时间记在前一天 16:00 UTC：不能因为它所在的 UTC 日过完了就当这根日线收盘了。
   it('其他品种的日线不在 UTC 零点开：当天盘中看不到当天的日线', () => {
     const day = 24 * 60 * MINUTE

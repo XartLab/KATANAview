@@ -14,7 +14,7 @@ import { announceScript } from '../script/study'
 import { runPine } from './client'
 import { guessOverlay, guessTitle } from './declaration'
 import { pineStudyInputs, toPineInputs } from './inputs'
-import { runWithSeries, type PineMarket } from './security'
+import { runWithSeries, type PineMarket, barCloseTime } from './security'
 import { toStudyOutput } from './translate'
 import { textHash } from '../text-hash'
 
@@ -65,6 +65,9 @@ function pack(bars: readonly Bar[]): Float64Array {
   return out
 }
 
+const DAY_MS = 86_400_000
+const AVERAGE_MONTH_MS = 30.4375 * DAY_MS
+
 /** 一根的时长：相邻开盘时间之差的中位数（日线跨周末、月线天数不等，取中位数）。不足两根按一分钟。 */
 export function barInterval(bars: readonly Bar[]): number {
   const gaps: number[] = []
@@ -74,7 +77,11 @@ export function barInterval(bars: readonly Bar[]): number {
   }
   if (gaps.length === 0) return 60_000
   gaps.sort((a, b) => a - b)
-  return gaps[gaps.length >> 1]
+  const gap = gaps[gaps.length >> 1]
+  // 月、季、年线的间隔按月历长短不一（28–31 天）：引擎把一个月记作 30 天，交 31 天过去它认不出是月线。
+  const months = Math.round(gap / AVERAGE_MONTH_MS)
+  if (months >= 1 && Math.abs(gap - months * AVERAGE_MONTH_MS) <= 1.5 * DAY_MS) return months * 30 * DAY_MS
+  return gap
 }
 
 /** 最小价位：图表给了用它；没给（0）按收盘价写出来的小数位（最多 8 位）估。 */
@@ -91,7 +98,7 @@ export function guessTick(bars: readonly Bar[], given: number): number {
 /** request.security 取数的范围：图上第一根的开盘到最后一根收盘，和根数。 */
 const span = (bars: readonly Bar[]) => ({
   from: bars[0]?.time ?? 0,
-  until: (bars[bars.length - 1]?.time ?? 0) + barInterval(bars),
+  until: barCloseTime(bars[bars.length - 1]?.time ?? 0, barInterval(bars) / 1000),
   bars: bars.length,
 })
 
