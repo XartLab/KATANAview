@@ -4864,6 +4864,25 @@ describe('首屏默认工作区（交易布局）', () => {
     expect(controller.store.state.workspace.workspaces.find((item) => item.id === source)?.layout).toEqual(before)
   })
 
+  it.each(['all', 'cn'] as const)('正在看 A 股（市场 %s）时从交易模板新建，图表和下单面板都带着那只股票', (market) => {
+    const controller = fresh()
+    const source = controller.activeWorkspace().id
+    controller.setMarket(source, market)
+    controller.setWorkspaceLayout(source, {
+      layout: { panels: [{ kind: 'chart', symbol: '600519.XSHG' }] },
+    })
+    controller.receiveConnections(sim)
+    for (const template of ['trading-desk', 'quant-research', 'strategy-run']) {
+      controller.activateWorkspace(source)
+      const id = controller.createWorkspaceFromTemplate(`cn-${template}`, template)!
+      const made = controller.store.state.workspace.workspaces.find((item) => item.id === id)!
+      const group = made.layout.panes.flatMap((pane) => pane.widgets).filter((item) => item.group === 'A')
+      expect(group.length).toBeGreaterThan(0)
+      expect(group.every((item) => item.symbol === '600519.XSHG')).toBe(true)
+      expect(group.some((item) => controller.store.state.openingSymbols?.has(item.id))).toBe(false)
+    }
+  })
+
   it('焦点页签没品种时取主图品种，监控只沿用到联动组', async () => {
     const controller = fresh()
     const source = controller.activeWorkspace().id

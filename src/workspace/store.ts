@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { parseSymbolRef } from '@katanaview/market/catalog'
 import { plural, t } from '@lingui/core/macro'
 import { textOf } from '../i18n/text'
 import { createStore } from '@tanstack/react-store'
@@ -2257,6 +2258,14 @@ export function createConsoleController(
     const current =
       (from && currentSymbol(source, from)) ??
       panes.flatMap((pane) => pane.widgets).find((item) => item.kind === 'chart' && item.symbol)?.symbol
+    // 自动选品只认加密目录：正在看股票、期货这类时直接带过去，不换成 BTC
+    const carried =
+      ['trading-desk', 'trading-desk-wide', 'quant-research', 'strategy-run'].includes(templateId) &&
+      current &&
+      !parseSymbolRef(current).venue?.classes.includes('crypto')
+        ? current
+        : undefined
+    const symbol = initialSymbol ?? carried
     if (created(addWorkspace(store.state.workspace, id), id) === null) return null
     buildWorkspace(
       id,
@@ -2264,7 +2273,7 @@ export function createConsoleController(
       (change) =>
         update((current) => {
           const next = change(current)
-          return initialSymbol ? setGroupSymbol(next, [id], 'A', initialSymbol) : next
+          return symbol ? setGroupSymbol(next, [id], 'A', symbol) : next
         }),
       templateId,
     )
@@ -2275,7 +2284,7 @@ export function createConsoleController(
         workspace.id === id ? { ...workspace, origin: { kind: 'template', template: templateId } } : workspace,
       ),
     }))
-    if (!initialSymbol && (template.group === 'crypto' || (template.group === 'general' && source.market !== 'cn')))
+    if (!symbol && (template.group === 'crypto' || (template.group === 'general' && source.market !== 'cn')))
       opening.start(activeWorkspace(store.state.workspace), current)
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
     return logCreated(id, '从模板新建')
