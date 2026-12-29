@@ -7,7 +7,7 @@
 import type { Bar, Datafeed } from '@katanaview/chart/datafeed'
 import { FORMULA_VENUE, PERP_SUFFIX, type SymbolFilter } from './catalog'
 import { searchInstruments, type AssetRow, type Instrument, type Quote24h } from './instruments'
-import { parseSymbolQuery } from './query'
+import { parseSymbolQuery, type ParsedQuery } from './query'
 
 /** TradingView 的上限：一个公式最多 10 个不同品种。 */
 export const MAX_FORMULA_LEGS = 10
@@ -169,7 +169,7 @@ export function formulaFeed(feedFor: (legRef: string) => Datafeed): Datafeed {
     },
     subscribeBars(request, onBar, onStatus, onResetCacheNeeded) {
       const formula = read(request.symbol)
-      // 各腿各自推。换根时总有先后，所以每条腿留最近两根，各腿都有的时刻才出。
+      // 各腿各自推，各腿都有的时刻才出。断线补传是一条腿一批地回放，没配上的根都要留着；配上一根就丢掉更早的。
       const seen = new Map(formulaLegs(formula).map((leg) => [leg, new Map<number, Bar>()]))
       const down = new Set<string>()
       const stop = [...seen].map(([symbol, own]) =>
@@ -177,9 +177,10 @@ export function formulaFeed(feedFor: (legRef: string) => Datafeed): Datafeed {
           { ...request, symbol },
           (bar) => {
             own.set(bar.time, bar)
-            if (own.size > 2) own.delete(Math.min(...own.keys()))
             const joined = formulaBar(formula, (leg) => seen.get(leg)?.get(bar.time))
-            if (joined) onBar(joined)
+            if (!joined) return
+            for (const held of seen.values()) for (const time of held.keys()) if (time < bar.time) held.delete(time)
+            onBar(joined)
           },
           (ok, message) => {
             if (ok) down.delete(symbol)
@@ -231,13 +232,16 @@ const legRank = (instrument: Instrument): number =>
 export function searchFormula(
   instruments: readonly Instrument[],
   quotes: ReadonlyMap<string, Quote24h>,
-  input: string,
+  query: ParsedQuery,
   filter: SymbolFilter,
 ): AssetRow[] {
+  // 用户写的市场、类别、场所、产品、计价币筛选对每条腿都算数；剩下的字才是公式。
+  const { venues, products, quote, classes, views } = query
   let first: Instrument | undefined
-  const formula = parse(input.trim(), (token) => {
+  const formula = parse(query.text.trim(), (token) => {
     const wanted = token.toUpperCase()
-    const found = searchInstruments(instruments, quotes, parseSymbolQuery(token), filter)
+    const searched = { ...parseSymbolQuery(token), venues, products, quote, classes, views }
+    const found = searchInstruments(instruments, quotes, searched, filter)
       .flatMap((row) => row.instruments.map((item) => item.instrument))
       .filter((item) => [item.code, item.symbol, item.base].some((name) => name.toUpperCase() === wanted))
       // 只写资产名时加密现货优先：BTC、ETH 也是两只美股 ETF 的代码，写 BTC/ETH 要的是币。同档保持搜索结果的顺序。

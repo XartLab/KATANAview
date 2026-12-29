@@ -278,10 +278,6 @@ msgstr "全仓"
 msgid "全部 {0}"
 msgstr "全部 {0}"
 
-#: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "公式品种只能看图，不能下单。"
-msgstr "公式品种只能看图，不能下单。"
-
 #: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "最优价"
 msgstr "最优价"

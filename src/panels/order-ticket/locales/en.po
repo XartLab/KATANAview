@@ -278,10 +278,6 @@ msgstr "Cross"
 msgid "全部 {0}"
 msgstr "All {0}"
 
-#: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "公式品种只能看图，不能下单。"
-msgstr ""
-
 #: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "最优价"
 msgstr "Best"

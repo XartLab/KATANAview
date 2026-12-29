@@ -213,8 +213,8 @@ export function SymbolSearch({
       : directory.instruments
     const found = searchInstruments(instruments, directory.quotes, parsed, scope, undefined, 'markets')
     // 目录里没有、写的是公式（BTC/ETH、SPY-QQQ）时给一行现拼的公式品种；收藏视图只列收藏过的。
-    return found.length > 0 || favoritesOnly ? found : searchFormula(instruments, directory.quotes, query, scope)
-  }, [directory, parsed, query, filter, shown, favoritesOnly, favorites, cn])
+    return found.length > 0 || favoritesOnly ? found : searchFormula(instruments, directory.quotes, parsed, scope)
+  }, [directory, parsed, filter, shown, favoritesOnly, favorites, cn])
   const rows = useSearchQuotes(matches, dialog && directory ? directory.sources : [])
   const activeRow: AssetRow | undefined = rows[Math.min(active, rows.length - 1)]
   // 选中关窗后焦点回到被换品种的那张图上（接着敲下一个代码），不是回到打开搜索的那个按钮。

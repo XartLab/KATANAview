@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar, Datafeed } from '@katanaview/chart/datafeed'
 import { describe, expect, it } from 'vite-plus/test'
+import { parseSymbolQuery } from './query'
 import { emptyFilter, parseSymbolRef } from './catalog'
 import {
   formulaBars,
@@ -134,6 +135,26 @@ describe('formula feed', () => {
   })
 })
 
+describe('formula reconnect', () => {
+  it('keeps every unpaired bar while one leg replays its backlog first', () => {
+    const listeners: ((bar: Bar) => void)[] = []
+    const feed: Datafeed = {
+      getBars: async () => [],
+      subscribeBars: (_request, onBar) => {
+        listeners.push(onBar)
+        return () => {}
+      },
+    }
+    const got: number[] = []
+    formulaFeed(() => feed).subscribeBars({ symbol: 'A@SIM/B@SIM.FORMULA', interval: 'D' }, (next) =>
+      got.push(next.time),
+    )
+    const times = [1, 2, 3, 4, 5]
+    for (const listener of listeners) for (const time of times) listener(bar(time, 10))
+    expect(got).toEqual(times.map((time) => bar(time, 10).time))
+  })
+})
+
 describe('formula search', () => {
   const instruments = [
     instrument('BTCUSDT.BINANCE', 'BTC'),
@@ -141,7 +162,7 @@ describe('formula search', () => {
     instrument('ETHUSDT.BINANCE', 'ETH'),
   ]
   const search = (text: string, list = instruments) =>
-    searchFormula(list, new Map<string, Quote24h>(), text, emptyFilter()).flatMap((row) =>
+    searchFormula(list, new Map<string, Quote24h>(), parseSymbolQuery(text), emptyFilter()).flatMap((row) =>
       row.instruments.map((item) => item.instrument.ref),
     )
 
@@ -158,6 +179,19 @@ describe('formula search', () => {
   it('reads a number as a code when an instrument has that code', () => {
     const share = { ...instrument('600519.XSHG', '600519'), code: '600519', symbol: '600519' }
     expect(search('600519/100', [share])).toEqual(['600519@XSHG/100.FORMULA'])
+  })
+
+  it('applies the class and market typed before the formula to every leg', () => {
+    const etf = (code: string) => ({
+      ...instrument(`${code}.ARCX`, code),
+      code,
+      symbol: code,
+      category: 'stocks' as const,
+    })
+    const all = [etf('BTC'), etf('ETH'), ...instruments]
+    for (const text of ['stocks BTC/ETH', 'us BTC/ETH']) {
+      expect(search(text, all)).toEqual(['BTC@ARCX/ETH@ARCX.FORMULA'])
+    }
   })
 
   it('gives nothing when a word is not an exact code', () => {

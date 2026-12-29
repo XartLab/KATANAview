@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 快捷买卖条的薄适配：从面板上下文、盘口与回放价填 trade-bar/ 的契约；下单（点块、快捷键 quickTrade）按「超过这个名义价值要确认」那一条规则，
 // 经执行客户端发给服务里的网关。
+import { formulaBlocked } from '../../kit/order/formula-blocked'
 import { useLingui } from '@lingui/react/macro'
 import { useEffect, useEffectEvent, useState } from 'react'
 import { formatAxisPrice } from '@katanaview/chart'
@@ -35,13 +36,16 @@ export function useTradeBar(ctx: PanelContext): TradeBarProps | null {
   const [busy, setBusy] = useState(false)
   const qty = scope ? tradeQty(ctx.settings.orderQty, scope.instrument) : ''
   // 锁着时按钮不灰：减仓的单服务放行，开仓的单服务拒，原因写在条的右边（决策记录 0029 第 4 节）
-  const blocked = !trading.connected
-    ? t`未连接本机服务`
-    : trading.last === null
-      ? replaying
-        ? t`回放到第一笔成交后才有最新价`
-        : t`图上还没有价格`
-      : undefined
+  const formula = formulaBlocked(ctx.instance.symbol)
+  const blocked =
+    formula ??
+    (!trading.connected
+      ? t`未连接本机服务`
+      : trading.last === null
+        ? replaying
+          ? t`回放到第一笔成交后才有最新价`
+          : t`图上还没有价格`
+        : undefined)
   const go = (side: TradeSide) => {
     if (busy || !scope || blocked !== undefined) return
     const code = instrumentCode(scope.instrument)
@@ -59,7 +63,11 @@ export function useTradeBar(ctx: PanelContext): TradeBarProps | null {
       },
     })
   }
-  const shortcut = useEffectEvent((side: TradeSide) => go(side))
+  // 快捷键点不到置灰的块，原因要写在条的右边。
+  const shortcut = useEffectEvent((side: TradeSide) => {
+    if (formula === undefined) return go(side)
+    void noteResult(ctx.instance.id, Promise.resolve({ ok: false, code: 'invalid', message: formula }))
+  })
   useEffect(
     () =>
       host.link.subscribe(ctx.instance.id, (message) => {
