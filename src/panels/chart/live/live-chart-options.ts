@@ -19,7 +19,7 @@ import {
 import { frameMs } from '@katanaview/market/frames'
 import type { DisplayZone } from '../../../time/zone'
 import { bidAskShown, highLowColor, highLowShown, studyLabelsShown } from '../appearance/axis-values'
-import { canvasOptions, colorOrNull, withOpacity } from '../appearance/canvas-appearance'
+import { candleColors, canvasOptions, colorOrNull, withOpacity } from '../appearance/canvas-appearance'
 import type { CompareView } from '../appearance/compare'
 import { chartColors, token } from '../appearance/css-token'
 import { priceScaleOptions } from '../appearance/price-scale'
@@ -63,9 +63,8 @@ export function chartOptions(
   adjusted = false,
   element?: Element,
 ): DeepPartial<ChartOptions> {
-  const { up, down } = chartColors(element)
-  const upBody = pick(settings.upBody, up)
-  const downBody = pick(settings.downBody, down)
+  const colors = chartColors(element)
+  const { up, down } = colors
   const lastPrice = lastPriceShown(settings)
   const chartType = effectiveChartType(settings)
   const footprint = chartType === 'footprint'
@@ -91,12 +90,7 @@ export function chartOptions(
       textMuted: token('--ink-300', '#8f887a'),
       crosshairLabel: token('--kc-chart-label', '#26231e'),
       crosshairLabelText: token('--ink-100', '#ede6d6'),
-      up: upBody,
-      down: downBody,
-      upBorder: pick(settings.upBorder, upBody),
-      downBorder: pick(settings.downBorder, downBody),
-      upWick: pick(settings.upWick, upBody),
-      downWick: pick(settings.downWick, downBody),
+      ...candleColors(settings, colors),
       line: token('--signal-orange', '#ff6a1f'),
       // 成交量柱：主题的涨跌色压 28% 透明（Console 下就是 rgba(91,211,107,0.28)、rgba(255,90,90,0.28)，换主题跟着变）。
       volumeUp: colorOrNull(settings.volumeUpColor) ?? withOpacity(up, 28),

@@ -1,4 +1,4 @@
 project: app
 kind: Fixed
-body: "**A-share chart overlays now follow the chart’s up and down colours.** Empty charts offer to open the SSE Composite only when the active feed lists it."
+body: "**A-share charts and overlays now use consistent up and down colours.** Single-trade replays update colours without losing playback progress. Empty charts only suggest the SSE Composite when the current feed lists it, even after reconnecting."
 time: 2026-12-29T13:56:00+08:00

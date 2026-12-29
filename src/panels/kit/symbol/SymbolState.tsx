@@ -24,23 +24,23 @@ import type { PanelContext } from '../types'
 
 /** 已经连着的数据源里，默认该打开哪个品种（BTC 永续等，见 quick-connect.ts）：给了数据源才去取；取不到是 null。 */
 function useDefaultTarget(candidates: readonly DataSource[], ashare: boolean): DefaultTarget | null {
-  const key = `${ashare}:${candidates.map((source) => source.id).join(',')}`
-  const [found, setFound] = useState<{ key: string; target: DefaultTarget } | null>(null)
-  const stable = useMemo(() => candidates, [key]) // eslint-disable-line react-hooks/exhaustive-deps
+  const [found, setFound] = useState<{ candidates: readonly DataSource[]; target: DefaultTarget } | null>(null)
   useEffect(() => {
     let live = true
     void (async () => {
-      for (const source of stable) {
+      for (const source of candidates) {
         const target = await defaultTarget(source, ashare)
-        if (target) return live ? setFound({ key, target }) : undefined
+        if (!live) return
+        if (target) return setFound({ candidates, target })
       }
+      if (live) setFound(null)
     })()
     return () => {
       live = false
     }
-  }, [stable, key, ashare])
-  // 数据源变了，上一次取到的品种就不算数
-  return found?.key === key ? found.target : null
+  }, [candidates, ashare])
+  // 同一连接重开时目录可能已变，只展示本次查询的结果。
+  return found?.candidates === candidates ? found.target : null
 }
 
 export function SymbolState({
@@ -76,12 +76,12 @@ export function SymbolState({
   const quick = quickConnect && resolved.state === 'idle' ? quickConnectSource(sources, connections, ashare) : null
   const [notice, setNotice] = useState<string | null>(null)
   // 已连接的空图按工作区市场推荐品种。
-  const target = useDefaultTarget(
-    quickConnect && resolved.state === 'idle' && connected
-      ? chartSources(sources, connections, ashare, ctx.instance.id)
-      : [],
-    ashare,
+  const suggest = quickConnect && resolved.state === 'idle' && connected
+  const candidates = useMemo(
+    () => (suggest ? chartSources(sources, connections, ashare, ctx.instance.id) : []),
+    [suggest, sources, connections, ashare, ctx.instance.id],
   )
+  const target = useDefaultTarget(candidates, ashare)
   const connect = (source: DataSource) => {
     host.setConnection(source.id, true)
     // 连上就把图表（连同它的联动组）带到这个数据源的第一个品种，一次点击就有图；这段时间里用户自己选了品种就不覆盖。
