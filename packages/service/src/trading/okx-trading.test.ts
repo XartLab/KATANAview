@@ -127,6 +127,23 @@ describe('OKX 模拟盘下单（A：场所骨架、限价市价、撤单改单�
     })
   })
 
+  it.each([
+    [false, '50000'],
+    [true, '49000'],
+  ])('改单没有回话（交易所处理了：%s）：查到实际委托就放开，能接着改（#3563）', async (process, actual) => {
+    const t = await start()
+    const placed = await t.placeReady({ price: '50000' })
+    await until(() => t.orders().some((order) => order.exchangeOrderId?.startsWith('FO')), '委托号认领')
+    t.okx.account.dropNextResponse('/api/v5/trade/amend-order', { process })
+    expect((await t.send('order.amend', { order: placed.id, patch: { price: '49000' } })).ok).toBe(true)
+    await until(() => t.orders()[0].comment?.includes('改单没有回话') === true, '查到实际委托')
+    expect(t.orders()[0]).toMatchObject({ price: actual, state: 'working' })
+    expect((await t.send('order.amend', { order: placed.id, patch: { price: '48000' } })).ok).toBe(true)
+    await until(() => t.orders()[0].price === '48000', '第二次改单生效')
+    // 掐断前没处理的那次不计数；没有自动重发
+    expect(posts(t.okx, '/api/v5/trade/amend-order')).toHaveLength(process ? 2 : 1)
+  })
+
   it('改单：改价发 amend-order（按 clOrdId），推送回来台账里的价变了', async () => {
     const t = await start()
     const placed = await t.placeReady({ price: '50000' })
