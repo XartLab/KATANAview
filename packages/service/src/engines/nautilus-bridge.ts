@@ -597,10 +597,13 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
           ? `instance ${id} hit its drawdown line; pausing it`
           : `instance ${id} runs without the limits it was started with; pausing it`,
       )
-      // 发出去就记，没成再去掉：等回执到了才记，会盖掉等的时候已经解锁的那一次（#3504）
+      // 发出去就记，没成再去掉：等回执到了才记，会盖掉等的时候已经解锁的那一次（#3504）。
+      // 没成但帧里报过停住了的不去掉：这一次已经停到了，人恢复以后不再叫
       if (breach) breached.add(id)
-      void hold(id, breach ? BREACH_REASON : unreadable ? UNREADABLE_REASON : LIMITS_REASON).then((result) => {
-        if (breach && !result.ok) breached.delete(id)
+      const answered = hold(id, breach ? BREACH_REASON : unreadable ? UNREADABLE_REASON : LIMITS_REASON)
+      const sent = holds.get(id)
+      void answered.then((result) => {
+        if (breach && !result.ok && !sent?.stopped) breached.delete(id)
       })
     }
   }

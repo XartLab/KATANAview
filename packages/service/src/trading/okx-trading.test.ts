@@ -938,6 +938,7 @@ describe('保护单的结束与认腿（#2332 复审）', () => {
   /** 市价开多 0.02（2 张），带止盈 65000 与止损 58000；成交后返回两张子单与它们共用的算法单号（止盈那张的客户端号）。 */
   async function placeProtected(t: Rig) {
     const placed = await t.placeReady({ type: 'market', qty: '0.02', takeProfit: '65000', stopLoss: '58000' })
+    expect(placed).toMatchObject({ ok: true })
     const [, tp, sl] = (placed as { ids?: string[] }).ids!
     await until(() => t.trades().length === 1, '开仓成交')
     return { tp, sl, algo: clientOrderIdOf(tp) }
