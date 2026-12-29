@@ -19,7 +19,7 @@ import {
   paperRatesFor,
   type PaperFeeTable,
   parseDec,
-  guardedQty,
+  sellReservation,
   ZERO,
   type Dec,
   type Fee,
@@ -3009,6 +3009,7 @@ export function createGateway(deps: GatewayDeps) {
     order: orderOf,
     account: accountOf,
     liveOrders: (accountId) => ordersOf(accountId).filter(isLiveOrder),
+    ordersOf,
     legsOf: (orderId) => {
       const order = orderOf(orderId)
       const group = order?.exchangeOrderId ?? ''
@@ -4424,12 +4425,12 @@ export function createGateway(deps: GatewayDeps) {
     const order = { instrument, side: 'sell' as const, qty: canon(held), type: 'market' as const, price: null }
     const valid = rules.beforeRelease(target, account, order)
     if (valid && !valid.ok) return reject(valid.code, valid.message)
-    const occupying = ordersOf(account.id).filter((item) => {
-      if (ids && !ids.includes(item.id)) return false
-      if (!isLiveOrder(item) || item.instrument !== instrument || item.side !== 'sell') return false
-      const parent = item.parentId ? orderOf(item.parentId) : undefined
-      return guardedQty(item, parent).gt(0)
-    })
+    const occupying = sellReservation(
+      ordersOf(account.id),
+      account.id,
+      instrument,
+      (item) => isLiveOrder(item) && (!ids || ids.includes(item.id)),
+    ).orders
     const mark: Closing = {
       ids: ids ? new Set(ids) : restingOn(account, instrument),
       closeIds: [],

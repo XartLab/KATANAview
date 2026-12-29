@@ -10495,7 +10495,7 @@ msgstr "分析组件"
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.levels.paperOnly"
-msgstr "分档保护仅用于对应市场的本机模拟盘"
+msgstr "分档保护仅用于本机加密货币模拟盘"
 
 #: src/analysis/adapters/DistributionChart.tsx
 msgid "分档分布"

@@ -161,7 +161,21 @@ describe('A 股下单规则', () => {
     }
   })
 
-  it('保护单免时段、涨跌停和可卖限制，仍要对齐最小价位', () => {
+  it.each(['place', 'protection', 'level'] as const)('%s 新挂和改止损限价只对申报价查涨跌停', (when) => {
+    const context = situation({ ...main, localOrders: true })
+    const stop = { ...sell('100', '9.1'), type: 'stop_limit' as const, stopPrice: '8.8' }
+    const old = { ...stop, id: 's', tif: 'GTC', filledQty: '0' }
+    const amend = when === 'place' ? 'amend' : when
+    expect(rules.submit(when, context, stop).ok).toBe(true)
+    expect(rules.amend(amend, context, old, { stopPrice: '8.5' }).ok).toBe(true)
+    expect(rules.submit(when, context, { ...stop, stopPrice: '8.801' }).ok).toBe(false)
+    expect(rules.amend(amend, context, old, { stopPrice: '8.801' }).ok).toBe(false)
+    expect(rules.submit(when, context, { ...stop, price: '8.9' })).toMatchObject({ rule: 'ashare.limitDown' })
+    expect(rules.amend(amend, context, old, { price: '8.9' })).toMatchObject({ rule: 'ashare.limitDown' })
+    expect(rules.submit(when, context, sell('100', '11.1'))).toMatchObject({ rule: 'ashare.limitUp' })
+  })
+
+  it('保护单免时段和可卖限制，触发价仍要对齐最小价位', () => {
     const context = { ...main, phase: 'break' as const, sellable: '0' }
     const stop: OrderFields = { ...sell('100', null), type: 'stop', stopPrice: '8.5' }
     expect(rules.submit('protection', situation(context), stop).ok).toBe(true)

@@ -22,8 +22,8 @@ export function checkAshareOrder(
   changes: {
     protection: boolean
     quantityChanged: boolean
-    priceChanged: boolean
-    stopChanged: boolean
+    limitPrice: string | null
+    triggerPrice: string | null
     remaining: Dec
     checkSale: boolean
   },
@@ -105,9 +105,9 @@ export function checkAshareOrder(
             },
       )
   }
-  if (changes.priceChanged && order.price === null && order.type === 'limit')
+  if (order.price === null && order.type === 'limit')
     return refuse('ashare.price', /*i18n*/ { id: 'execution.ashare.needPrice', message: '限价单要写价格' })
-  for (const value of [changes.priceChanged ? order.price : null, changes.stopChanged ? order.stopPrice : null]) {
+  for (const value of [changes.triggerPrice, changes.limitPrice]) {
     if (value == null) continue
     const price = dec(value)
     if (!isMultiple(price, dec(context.tickSize)))
@@ -119,7 +119,10 @@ export function checkAshareOrder(
           values: { price: value, tick: context.tickSize },
         },
       )
-    if (changes.protection) continue
+  }
+  if (changes.limitPrice !== null) {
+    const value = changes.limitPrice
+    const price = dec(value)
     if (price.gt(context.limits.up))
       return refuse(
         'ashare.limitUp',

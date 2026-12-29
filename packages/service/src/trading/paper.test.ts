@@ -36,14 +36,14 @@ function setup() {
 describe('模拟盘 A 股规则', () => {
   it('没收到实时行情（没有昨收）前，规则判断拒绝并写原因', () => {
     const { paper } = setup()
-    const result = paper.rules.ashare({ instrument: STOCK, now: NOW, held: 0, fills: [], pendingSells: [] })
+    const result = paper.rules.ashare({ instrument: STOCK, now: NOW, held: 0, fills: [], reserved: '0' })
     expect(result).toMatchObject({ ok: false, code: 'venue' })
   })
 
   it('没有昨收时仍能给保护单提供手数和价位', () => {
     const { paper } = setup()
     expect(
-      paper.rules.ashare({ instrument: STOCK, now: NOW, held: 100, fills: [], pendingSells: [], needLimits: false }),
+      paper.rules.ashare({ instrument: STOCK, now: NOW, held: 100, fills: [], reserved: '0', needLimits: false }),
     ).toMatchObject({ ok: true, context: { lot: { min: 100, step: 100 }, tickSize: '0.01' } })
   })
 
@@ -74,7 +74,7 @@ describe('模拟盘 A 股规则', () => {
   it('行情到了，规则判断通过', () => {
     const { paper, quote } = setup()
     quote(20, 20)
-    const result = paper.rules.ashare({ instrument: STOCK, now: NOW, held: 0, fills: [], pendingSells: [] })
+    const result = paper.rules.ashare({ instrument: STOCK, now: NOW, held: 0, fills: [], reserved: '0' })
     expect(result.ok).toBe(true)
   })
 
@@ -86,14 +86,14 @@ describe('模拟盘 A 股规则', () => {
       { side: 'buy' as const, qty: '500', time: yesterday },
       { side: 'buy' as const, qty: '300', time: NOW - 60_000 },
     ]
-    const today = paper.rules.ashare({ instrument: STOCK, now: NOW, held: 800, fills, pendingSells: ['200'] })
+    const today = paper.rules.ashare({ instrument: STOCK, now: NOW, held: 800, fills, reserved: '200' })
     expect(today.ok && today.context).toMatchObject({ held: '800', reserved: '200', sellable: '300' })
     // 国庆长假后的第一个交易日是 10-08：长假前买的那一批早就能卖
     const nextDay = Date.parse('2026-10-09T10:30:00+08:00')
     expect(paper.rules.settled(STOCK, NOW, fills)).toEqual({ qty: '500', day: '2026-10-08' })
     expect(paper.rules.settled(STOCK, nextDay, fills)).toEqual({ qty: '800', day: '2026-10-09' })
     expect(paper.rules.settled('BTC-USDT', NOW, fills)).toBeNull()
-    const later = paper.rules.ashare({ instrument: STOCK, now: nextDay, held: 800, fills, pendingSells: [] })
+    const later = paper.rules.ashare({ instrument: STOCK, now: nextDay, held: 800, fills, reserved: '0' })
     expect(later.ok && later.context).toMatchObject({ sellable: '800' })
   })
 })

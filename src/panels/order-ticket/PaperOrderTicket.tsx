@@ -32,7 +32,7 @@ import { describeRequest } from '../kit/order/order-ticket-model'
 import type { TopOfBook } from '../kit/order/order-ticket-offset'
 import type { TradingState } from '../kit/order/use-trading'
 import { FormMessage } from '../ledger-tables/FormMessage'
-import { instrumentCode, readSummaries, readLiveOrders } from '../ledger-tables/ledger-view'
+import { instrumentCode, readSummaries, readReservationOrders } from '../ledger-tables/ledger-view'
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import { useMarginAccount } from '../ledger-tables/use-margin-account'
 import { AccountModeTag } from './AccountModeTag'
@@ -103,7 +103,7 @@ export function PaperOrderTicket({
   const snapshot = useMarginAccount(execution, blocked ? null : account.id)
   const balance = summaries.get(account.id)?.balance ?? null
   const held = execution.positions(account.id).find((row) => row.instrument === instrument && !dec(row.qty).isZero())
-  const orders = useLedgerRead(readLiveOrders)
+  const orders = useLedgerRead(readReservationOrders)
   const sellableBalance = liveSellBalance(dec(held?.qty ?? '0'), orders, account.id, instrument)
   const spot = crypto && !margin ? paperSpotFunds(balance, snapshot?.spotAvailable ?? null, !!held) : null
   const available = margin ? paperMarginAvailable(account, snapshot) : spot ? spot.available : balance

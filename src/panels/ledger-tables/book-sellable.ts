@@ -1,5 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { canon, dec, sellableOfTrades, type BookInput, type Ledger, type Order, type Trade } from '@katanaview/ledger'
+import {
+  canon,
+  sellReservation,
+  sellableOfTrades,
+  type BookInput,
+  type Ledger,
+  type Order,
+  type Trade,
+} from '@katanaview/ledger'
 import { settlementBasis } from '@katanaview/market/rules'
 import { type Instrument } from '@katanaview/market/instruments'
 
@@ -15,7 +23,7 @@ export const readFills = (ledger: Ledger): Trade[] => ledger.queryAll({ kind: 't
 /** 按（账户，品种）算可卖分解；品种目录里没有这个品种、或交易所没有交收规则时返回 null，可卖等于持仓。 */
 export function sellableOf(
   fills: readonly Trade[],
-  liveOrders: readonly Order[],
+  orders: readonly Order[],
   instrumentOf: (ref: string) => Instrument | undefined,
   now: number,
 ): NonNullable<BookInput['sellable']> {
@@ -26,11 +34,12 @@ export function sellableOf(
     list.push(trade)
     byPosition.set(key, list)
   }
-  const sells = new Map<string, string[]>()
-  for (const order of liveOrders) {
-    if (order.side !== 'sell') continue
+  const sells = new Map<string, Order[]>()
+  for (const order of orders) {
     const key = order.accountId + SEP + order.instrument
-    sells.set(key, [...(sells.get(key) ?? []), canon(dec(order.qty).minus(dec(order.filledQty)))])
+    const list = sells.get(key) ?? []
+    list.push(order)
+    sells.set(key, list)
   }
   return (position) => {
     const instrument = instrumentOf(position.instrument)
@@ -43,6 +52,7 @@ export function sellableOf(
       time: trade.time,
       opening: trade.kind === 'opening',
     }))
-    return sellableOfTrades(trades, sells.get(key) ?? [], basis)
+    const reserved = sellReservation(sells.get(key) ?? [], position.accountId, position.instrument).qty
+    return sellableOfTrades(trades, canon(reserved), basis)
   }
 }

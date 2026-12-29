@@ -3,7 +3,7 @@
 // 这里不撮合、不碰台账，只回答三件事：现在几点（服务时钟）、品种这一刻成交在什么价、A 股规则判断要的情形（涨跌停、T+1 可卖、时段）。
 import { createJudgePrices, MarketTime } from '@katanaview/execution/judge-price'
 import type { PaperFeed, PaperRules, RawPrint } from '@katanaview/execution/venues'
-import { canon, dec, isPerpRef, sellBalance, sellableOfTrades, ZERO } from '@katanaview/ledger'
+import { canon, dec, isPerpRef, sellBalance, sellableOfTrades } from '@katanaview/ledger'
 import { limitPrices, localClock, nextAuction, rulesFor, settlementBasis } from '@katanaview/market/rules'
 import type { Quote24h } from '@katanaview/market/instruments'
 import { sourceOf, toRaw, type ReplayScope } from './venues.ts'
@@ -232,7 +232,7 @@ export function createPaper(
 
   const rules: PaperRules = {
     market: (instrument) => (ashareInstrument(instrument) ? 'ashare' : knows(instrument) ? 'crypto' : null),
-    ashare: ({ instrument, now, held, fills, pendingSells, needLimits = true }) => {
+    ashare: ({ instrument, now, held, fills, reserved, needLimits = true }) => {
       const info = ashareInstrument(instrument)
       if (!info)
         return {
@@ -257,8 +257,7 @@ export function createPaper(
       const limits = limitsOf(instrument, now)
       // 可卖：T+1 批次与挂卖占用由台账包的 sellableOfTrades 算，仓位表读同一个函数；规则表没有交收口径时等于持仓减挂单
       const basis = settlementBasis(info, now)
-      const breakdown = basis && sellableOfTrades(fills, pendingSells, basis)
-      const reserved = breakdown?.reserved ?? canon(pendingSells.reduce((sum, qty) => sum.plus(qty), ZERO))
+      const breakdown = basis && sellableOfTrades(fills, reserved, basis)
       const sellable = breakdown?.sellable ?? canon(sellBalance(dec(String(held)), dec(reserved)))
       const context = ashareContextOf({
         ref: instrument,
@@ -284,7 +283,9 @@ export function createPaper(
     settled: (instrument, now, fills) => {
       const info = ashareInstrument(instrument)
       const basis = info && settlementBasis(info, now)
-      return basis?.settlement === 'T+1' ? { qty: sellableOfTrades(fills, [], basis).sellable, day: basis.today } : null
+      return basis?.settlement === 'T+1'
+        ? { qty: sellableOfTrades(fills, '0', basis).sellable, day: basis.today }
+        : null
     },
     sealed: (instrument, price, now) => {
       const limits = limitsOf(instrument, now)

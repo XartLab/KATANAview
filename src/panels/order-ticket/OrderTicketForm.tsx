@@ -67,7 +67,7 @@ import {
 } from '../kit/order/order-ticket-qty'
 import type { TradingState } from '../kit/order/use-trading'
 import type { PanelContext } from '../kit/types'
-import { instrumentCode, readSpecs, readLiveOrders, readSummaries } from '../ledger-tables/ledger-view'
+import { instrumentCode, readSpecs, readReservationOrders, readSummaries } from '../ledger-tables/ledger-view'
 import { estimateLiquidation, liquidationText } from '../ledger-tables/position-risk'
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import { useMarginAccount } from '../ledger-tables/use-margin-account'
@@ -222,7 +222,7 @@ export function OrderTicketForm({
   const baseName = spec?.base ?? (specs.get(instrument)?.kind === 'stock' ? t`股` : t`币`)
 
   const [position = null, ...others] = heldBooks(host.execution, account.id, instrument)
-  const orders = useLedgerRead(readLiveOrders)
+  const orders = useLedgerRead(readReservationOrders)
   const held = position ? dec(position.qty) : null
   const balance =
     held?.gt(0) && specs.get(instrument)?.kind === 'stock'

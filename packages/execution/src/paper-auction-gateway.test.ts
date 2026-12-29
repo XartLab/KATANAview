@@ -70,8 +70,8 @@ async function setup(start: number, existing?: { port: LedgerPort; clock: { now:
   const rules: PaperRules = {
     market: (instrument) =>
       instrument === STOCK ? 'ashare' : instrument === COIN || instrument === PERP ? 'crypto' : null,
-    ashare: ({ held, fills, pendingSells, now }) => {
-      const { sellable, reserved } = sellableOfTrades(fills, pendingSells, {
+    ashare: ({ held, fills, reserved, now }) => {
+      const { sellable } = sellableOfTrades(fills, reserved, {
         settlement: 'T+1',
         today: cnDay(now),
         tradeDateOf: cnDay,
@@ -91,7 +91,7 @@ async function setup(start: number, existing?: { port: LedgerPort; clock: { now:
       }
     },
     settled: (_instrument, at, fills) => ({
-      qty: sellableOfTrades(fills, [], { settlement: 'T+1', today: cnDay(at), tradeDateOf: cnDay }).sellable,
+      qty: sellableOfTrades(fills, '0', { settlement: 'T+1', today: cnDay(at), tradeDateOf: cnDay }).sellable,
       day: cnDay(at),
     }),
     sealed: (instrument, price) =>

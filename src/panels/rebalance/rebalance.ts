@@ -461,7 +461,9 @@ export function buildRebalance({ book, target, rules, threshold }: RebalanceInpu
     for (const leaf of mine) {
       const entry = byAccount.get(leaf.account.id) ?? { held: ZERO, room: ZERO }
       const held = dec(leaf.qty).abs()
-      const balance = splitSell ? liveSellBalance(held, scoped.liveOrders, leaf.account.id, instrument) : held
+      const balance = splitSell
+        ? liveSellBalance(held, scoped.reservationOrders ?? scoped.liveOrders, leaf.account.id, instrument)
+        : held
       const room = splitSell
         ? dec(leaf.avail).minus(held.minus(balance))
         : dec(leaf.avail).plus(D.minimum(dec(leaf.inflight), ZERO))

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { guardedQty } from './legs.ts'
+import { sellReservation } from './sell-reservation.ts'
 import { D, ZERO, type Dec } from './num.ts'
 import type { Order } from './types.ts'
 
@@ -8,15 +8,8 @@ export function sellBalance(held: Dec, reserved: Dec): Dec {
   return D.max(ZERO, held.minus(reserved))
 }
 
-export function liveSellBalance(held: Dec, liveOrders: readonly Order[], accountId: string, instrument: string): Dec {
-  let reserved = ZERO
-  for (const order of liveOrders) {
-    if (order.side === 'sell' && order.accountId === accountId && order.instrument === instrument)
-      reserved = reserved.plus(
-        guardedQty(order, order.parentId ? liveOrders.find((parent) => parent.id === order.parentId) : undefined),
-      )
-  }
-  return sellBalance(held, reserved)
+export function liveSellBalance(held: Dec, orders: readonly Order[], accountId: string, instrument: string): Dec {
+  return sellBalance(held, sellReservation(orders, accountId, instrument).qty)
 }
 
 /** 可一次带走的零头。逐股递增的板块只有余额低于起报量时才有例外。 */

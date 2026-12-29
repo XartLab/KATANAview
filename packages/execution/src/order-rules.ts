@@ -2,7 +2,7 @@
 import {
   canon,
   dec,
-  guardedQty,
+  sellReservation,
   isMultiple,
   ZERO,
   type Account,
@@ -64,9 +64,9 @@ export function createOrderRules({ ordersOf, netQty, isLiveOrder }: Inventory) {
     const { instrument, side, type, qty, price, stopPrice } = order
     const total = dec(qty)
     const quantityChanged = !old || !total.eq(old.qty)
-    const checkLimit = !old || changed(price, old.price) || (price !== null && total.gt(old.qty))
-    // 普通新单沿用原口径，只按限价判涨跌停。保护腿的触发价也要对齐价位。
-    const stopChanged = old ? changed(stopPrice, old.stopPrice) : protection
+    // 涨跌停只约束实际申报的限价。加量等同重新申报，单改触发条件不重报限价。
+    const checkLimit = price !== null && (!old || changed(price, old.price) || total.gt(old.qty))
+    const stopChanged = stopPrice !== null && (!old || changed(stopPrice, old.stopPrice))
     const remaining = old ? total.minus(old.filledQty) : total
     const checkSale = !protection && side === 'sell' && (!old || total.gt(old.qty))
     if (!protection) {
@@ -110,20 +110,14 @@ export function createOrderRules({ ordersOf, netQty, isLiveOrder }: Inventory) {
           )
       }
     }
-    const situation = target.ashare?.(
-      account,
-      instrument,
-      tif,
-      exempt,
-      !protection && (checkLimit || (stopChanged && stopPrice !== null)),
-    )
+    const situation = target.ashare?.(account, instrument, tif, exempt, checkLimit)
     if (situation && !situation.ok) return situation
     if (situation?.context) {
       const verdict = checkAshareOrder(order, situation.context, {
         protection,
         quantityChanged: quantityChanged && when !== 'protection',
-        priceChanged: checkLimit,
-        stopChanged,
+        limitPrice: checkLimit ? price : null,
+        triggerPrice: stopChanged ? stopPrice : null,
         remaining,
         checkSale,
       })
@@ -144,17 +138,15 @@ export function createOrderRules({ ordersOf, netQty, isLiveOrder }: Inventory) {
     if (confirmed && confirmed.lt(held)) held = confirmed
     if (reported && old?.type === 'limit') held = held.plus(old.qty).minus(old.filledQty)
     // 服务已按交易所挂单和冻结量算过可卖，不重复扣。普通委托和台账平仓按附件实际生效量扣。
-    let resting = ZERO
-    if (!confirmed) {
-      const orders = ordersOf(account.id)
-      for (const item of orders) {
-        if (!isLiveOrder(item) || item.side !== 'sell' || item.instrument !== instrument || exempt?.has(item.id))
-          continue
-        if (reported && item.type !== 'stop' && item.type !== 'stop_limit') continue
-        const parent = item.parentId ? orders.find((order) => order.id === item.parentId) : undefined
-        resting = resting.plus(guardedQty(item, parent))
-      }
-    }
+    const resting = confirmed
+      ? ZERO
+      : sellReservation(
+          ordersOf(account.id),
+          account.id,
+          instrument,
+          (item) => isLiveOrder(item) && !exempt?.has(item.id),
+          Boolean(reported),
+        ).qty
     if (remaining.gt(held.minus(resting)))
       return reject(
         'position',

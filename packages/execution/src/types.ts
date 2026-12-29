@@ -376,7 +376,7 @@ export type PaperFeed = {
 
 /**
  * 模拟盘的 A 股规则与品种归属（规则表在市场包，执行包不引它，所以由服务交进来）。
- * ashare：A 股账户下单前要的情形（held、fills、pendingSells 由场所按台账与挂单交进来，可卖由服务用台账包的 sellableOfTrades 算，
+ * ashare：A 股账户下单前要的情形（held、fills、reserved 由场所按台账与挂单交进来，可卖由服务用台账包的 sellableOfTrades 算，
  * 跟仓位表读同一个函数）；拿不到（行情还没到）返回原因。
  * sealed：这个价上品种是不是封在涨停（买单只排队）或跌停（卖单只排队）；不是 A 股、没有涨跌停是 null。
  * market：这个品种属于哪个市场，认不得是 null（账户只能交易自己市场的品种）。
@@ -391,7 +391,7 @@ export type PaperRules = {
     /** 这个账户在这个品种上的全部成交，按先后排好（批次按买入交易日记、卖出按 FIFO 消耗）。 */
     fills: readonly SellableTrade[]
     /** 还挂着的卖单的未成交数量。 */
-    pendingSells: readonly string[]
+    reserved: string
   }) => { ok: true; context: AshareContext } | { ok: false; code: RejectCode; message: Message }
   /**
    * now 那个交易日能卖的数量（T+1：当天买的不算，不减挂单占用）；没有这条限制是 null。
@@ -428,6 +428,8 @@ export type VenueLookup = {
   account: (accountId: string) => Account | undefined
   /** 这个账户里还没结束的委托（场所对账、重连后核实用）。 */
   liveOrders: (accountId: string) => Order[]
+  /** 计算挂卖占用时还要读取已结束的买单和部分成交后撤销的腿。 */
+  ordersOf: (accountId: string) => Order[]
   /** 括号单的出场单：同一张入场单挂出来的全部止盈止损子单，含已结束的（传其中任何一张的号）；不是括号单的子单是空数组。 */
   legsOf: (orderId: string) => Order[]
   /** 待核实的委托（发出后没收到回话、还没结束），所有账户；重启后留下的与这次运行里超时的都在。 */

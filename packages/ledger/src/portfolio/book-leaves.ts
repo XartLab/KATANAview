@@ -157,6 +157,8 @@ export type BookInput = {
   positions: readonly PositionRow[]
   /** 还在场上的委托（挂单、部分成交）。 */
   liveOrders: readonly Order[]
+  /** 挂卖占用还需读取已结束的父单与出场腿。 */
+  reservationOrders?: readonly Order[]
   accounts: readonly Account[]
   specs: ReadonlyMap<string, InstrumentSpec>
   prices: Prices

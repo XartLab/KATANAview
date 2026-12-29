@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { computeSizing, type OrderDraft } from '@katana-ui/react/blocks'
 import { describe, expect, it } from 'vite-plus/test'
+import { dec, liveSellBalance, type Order } from '@katanaview/ledger'
 import { paperRequest } from './paper-draft'
 
 const context = {
@@ -31,6 +32,32 @@ const draft: OrderDraft = {
 }
 
 describe('模拟票据接入网关', () => {
+  it('首笔双腿只占 100 股，票据能卖掉第二笔的 50 股零头', () => {
+    const instrument = '600519.XSHG'
+    const orders = ['limit', 'stop'].map(
+      (type) =>
+        ({
+          id: type,
+          accountId: context.account,
+          instrument,
+          side: 'sell',
+          type,
+          state: 'working',
+          parentId: 'entry',
+          exchangeOrderId: 'bracket:entry',
+          qty: '100',
+          filledQty: '0',
+        }) as Order,
+    )
+    const balance = liveSellBalance(dec('150'), orders, context.account, instrument).toString()
+    expect(balance).toBe('50')
+    expect(
+      paperRequest(
+        { ...draft, side: 'sell', contracts: 50 },
+        { ...context, instrument, contractSize: '1', qtyStep: '100', min: '100', balance },
+      ),
+    ).toMatchObject({ qty: '50' })
+  })
   it('主板持有 350 股时可卖 150 股，零头已挂出后不可重复申报', () => {
     const stock = {
       ...context,

@@ -10,7 +10,8 @@ import {
   D,
   dec,
   exitLegOf,
-  guardedQty,
+  sellGroup,
+  sellReservation,
   legComment,
   messageText,
   PROTECTION_TAG,
@@ -83,9 +84,6 @@ type Task = {
 type Freed = NonNullable<Order['freed']>[number]
 
 const isStop = (order: Pick<Order, 'type'>) => order.type === 'stop' || order.type === 'stop_limit'
-/** 在交易所是同一项（二选一）的止盈止损：一起撤，一起挂回。 */
-const groupOf = (order: Order) =>
-  /^(bracket|emul|oco):/.test(order.exchangeOrderId ?? '') ? order.exchangeOrderId! : order.id
 
 export function createVenueExits(deps: VenueExitsDeps) {
   const { ledger, write, log, ordersOf, isLive } = deps
@@ -443,7 +441,9 @@ export function createVenueExits(deps: VenueExitsDeps) {
     const groups = new Map<string, { order: Order; freed: Freed }[]>()
     for (const freed of close.freed) {
       const order = mine.find((item) => item.id === freed.id)
-      if (order) groups.set(groupOf(order), [...(groups.get(groupOf(order)) ?? []), { order, freed }])
+      if (!order) continue
+      const key = sellGroup(order)
+      groups.set(key, [...(groups.get(key) ?? []), { order, freed }])
     }
     const left: Freed[] = []
     const back: Order[][] = []
@@ -467,25 +467,12 @@ export function createVenueExits(deps: VenueExitsDeps) {
     }
     // 先记下处理过了再挂：同步回报会再进来
     patch(close.id, { freed: left, ...(lost === null ? {} : { lostStop: lost }) })
-    let room = deps.heldOf(close.accountId, close.instrument)
-    const seen = new Set<string>()
-    for (const order of mine)
-      if (isLive(order) && order.side === 'sell' && !seen.has(groupOf(order))) {
-        seen.add(groupOf(order))
-        room = room.minus(
-          guardedQty(
-            order,
-            mine.find((item) => item.id === order.parentId),
-          ),
-        )
-      }
+    let room = deps
+      .heldOf(close.accountId, close.instrument)
+      .minus(sellReservation(mine, close.accountId, close.instrument, isLive).qty)
     // 一份币只够一项：先挂带止损的
     for (const group of back.sort((a, b) => Number(b.some(isStop)) - Number(a.some(isStop)))) {
-      const first = group[0]!
-      const whole = guardedQty(
-        first,
-        mine.find((item) => item.id === first.parentId),
-      )
+      const { qty: whole } = sellReservation(mine, close.accountId, close.instrument, (order) => group.includes(order))
       const qty = D.min(whole, room)
       if (!qty.gt(0)) continue
       room = room.minus(qty)

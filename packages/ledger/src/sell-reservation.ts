@@ -1,0 +1,66 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { bracketEntryOf } from './legs.ts'
+import { D, dec, ZERO, type Dec } from './num.ts'
+import type { Order } from './types.ts'
+
+type ReservationOrder = Pick<
+  Order,
+  'id' | 'side' | 'accountId' | 'instrument' | 'qty' | 'filledQty' | 'state' | 'type' | 'parentId' | 'exchangeOrderId'
+>
+
+/** 持仓保护的第一腿没有标记，另一腿用 oco:<首腿> 指向它。普通算法子单不因此互撤。 */
+export function sellGroup(order: ReservationOrder, entry = bracketEntryOf(order)): string {
+  if (entry) return `bracket:${entry}`
+  const tag = order.exchangeOrderId
+  return tag?.startsWith('oco:') ? tag : `oco:${order.id}`
+}
+
+/** 同账户同品种的最大可成交挂卖量，以及平仓要撤的全部有效腿。历史成交不受撤单、改单豁免影响。 */
+export function sellReservation<T extends ReservationOrder>(
+  orders: readonly T[],
+  accountId: string,
+  instrument: string,
+  include: (order: T) => boolean = (order) => order.state === 'working' || order.state === 'partial',
+  limitsFrozen = false,
+): { qty: Dec; orders: T[] } {
+  const buys = new Map<string, string>()
+  for (const order of orders) {
+    if (order.accountId === accountId && order.instrument === instrument && order.side === 'buy')
+      buys.set(order.id, order.filledQty)
+  }
+  const groups = new Map<string, { entry: string | null; sold: Dec; live: T[] }>()
+  for (const order of orders) {
+    if (order.accountId !== accountId || order.instrument !== instrument || order.side !== 'sell') continue
+    // 算法卖单也可有同方向父单；只有买入父单或明确的括号标记才共用成交量。
+    const entry = order.parentId && buys.has(order.parentId) ? order.parentId : bracketEntryOf(order)
+    const active = include(order)
+    if (!active && (!entry || order.filledQty === '0')) continue
+    const key = sellGroup(order, entry)
+    let group = groups.get(key)
+    if (!group) {
+      group = { entry, sold: ZERO, live: [] }
+      groups.set(key, group)
+    }
+    if (entry) group.sold = group.sold.plus(order.filledQty)
+    if (active) group.live.push(order)
+  }
+  let qty = ZERO
+  const occupying: T[] = []
+  for (const { entry, sold, live } of groups.values()) {
+    const bought = entry ? buys.get(entry) : undefined
+    const room = bought === undefined ? null : dec(bought).minus(sold)
+    let maximum = ZERO
+    let frozen = ZERO
+    for (const order of live) {
+      const left = dec(order.qty).minus(order.filledQty)
+      const effective = room ? D.min(room, left) : left
+      if (!effective.gt(0)) continue
+      occupying.push(order)
+      maximum = D.max(maximum, effective)
+      // 交易所的可用余额已扣限价冻结，同组止损只补扣未覆盖部分。
+      if (limitsFrozen && order.type === 'limit') frozen = D.max(frozen, effective)
+    }
+    qty = qty.plus(maximum.minus(frozen))
+  }
+  return { qty, orders: occupying }
+}

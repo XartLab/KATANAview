@@ -3,7 +3,7 @@ import {
   canon,
   dec,
   D,
-  guardedQty,
+  sellReservation,
   exitLegOf,
   ZERO,
   type Dec,
@@ -1319,17 +1319,19 @@ export function createReplayVenue({
           // 次日开盘单按它要成交的那一刻判（#3044）：收单时段按开盘那一刻、T+1 可卖按那一天（今天买的明天开盘能卖）
           const now = tif === 'at_open' ? (paper.rules.auction?.(instrument, 'open', current)?.at ?? current) : current
           // 挂着的卖单占可卖：可卖由服务按台账包的 sellableOfTrades 算，跟仓位表同一个函数
-          const pendingSells = paper.lookup
-            .liveOrders(account.id)
-            .filter((order) => order.instrument === instrument && order.side === 'sell' && !exempt?.has(order.id))
-            .map((order) => canon(guardedQty(order, order.parentId ? paper.lookup.order(order.parentId) : undefined)))
+          const reserved = sellReservation(
+            paper.lookup.ordersOf(account.id),
+            account.id,
+            instrument,
+            (order) => (order.state === 'working' || order.state === 'partial') && !exempt?.has(order.id),
+          )
           const verdict = paper.rules.ashare({
             instrument,
             needLimits,
             now,
             held: Math.max(0, Number(paper.lookup.net(account.id, instrument))),
             fills: paper.lookup.fills(account.id, instrument),
-            pendingSells,
+            reserved: canon(reserved.qty),
           })
           if (!verdict.ok) return verdict
           return { ok: true as const, context: { ...verdict.context, localOrders: true } }

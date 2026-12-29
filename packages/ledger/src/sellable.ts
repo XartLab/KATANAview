@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { sellBalance } from './lot.ts'
 import { canon, D, dec, ZERO, type Dec } from './num.ts'
+import { sellReservation } from './sell-reservation.ts'
+import type { Order } from './types.ts'
 
 // 可卖数量（TSP P08）：成交按买入交易日记批次、卖出 FIFO，T+1 可卖 = 买入日早于今天的批次，挂着的卖单占额度。口径照 TSP paper.py（MIT，ef7a9c9）的 replay_positions、_available_of。
 // 下单校验与仓位表读这一个函数；规则表、交易日历在市场包（台账包不引它），交收与交易日由调用方交进来（市场包的 settlementBasis）。
@@ -18,8 +20,8 @@ export type LotFill = { side: 'buy' | 'sell'; qty: string; tradeDate: string }
 export type SellableInput = {
   /** 同一账户、同一品种的成交，按发生先后排好（先 time 再 seq）。 */
   fills: readonly LotFill[]
-  /** 还挂着的卖单的未成交数量（部分成交的单只算剩下的）。 */
-  pendingSells: readonly string[]
+  /** 台账按互斥关系合并后的挂卖占用。 */
+  reserved: string
   /** 当前交易日（'YYYY-MM-DD'）。 */
   today: string
   settlement: Settlement
@@ -59,7 +61,7 @@ export function sellableBreakdown(input: SellableInput): SellableBreakdown {
   const held = lots.reduce((sum, lot) => sum.plus(lot.qty), ZERO)
   const boughtToday = lots.reduce((sum, lot) => (lot.date >= input.today ? sum.plus(lot.qty) : sum), ZERO)
   const available = availableToSell(held, boughtToday, input.settlement)
-  const reserved = input.pendingSells.reduce((sum, qty) => sum.plus(dec(qty)), ZERO)
+  const reserved = dec(input.reserved)
   return {
     held: canon(held),
     available: canon(available),
@@ -84,7 +86,7 @@ export type SellableTrade = { side: 'buy' | 'sell'; qty: string; time: number; o
 /** 从台账成交（同一账户、同一品种，按先后排好）与挂单算分解：把成交时刻换成交易日，再交给 sellableBreakdown。 */
 export const sellableOfTrades = (
   trades: readonly SellableTrade[],
-  pendingSells: readonly string[],
+  reserved: string,
   basis: SettlementBasis,
 ): SellableBreakdown =>
   sellableBreakdown({
@@ -93,7 +95,7 @@ export const sellableOfTrades = (
       qty: trade.qty,
       tradeDate: trade.opening ? '' : basis.tradeDateOf(trade.time),
     })),
-    pendingSells,
+    reserved,
     today: basis.today,
     settlement: basis.settlement,
   })
@@ -101,7 +103,8 @@ export const sellableOfTrades = (
 /** 一批成交与挂单按品种分开各算一份（同一账户）；settlementOf 返回 null 的品种不算。 */
 export function sellableByInstrument(input: {
   fills: readonly (LotFill & { instrument: string })[]
-  pendingSells: readonly { instrument: string; qty: string }[]
+  accountId: string
+  orders: readonly Order[]
   today: string
   settlementOf: (instrument: string) => Settlement | null
 }): Map<string, SellableBreakdown> {
@@ -113,7 +116,7 @@ export function sellableByInstrument(input: {
       instrument,
       sellableBreakdown({
         fills: input.fills.filter((fill) => fill.instrument === instrument),
-        pendingSells: input.pendingSells.filter((order) => order.instrument === instrument).map((order) => order.qty),
+        reserved: canon(sellReservation(input.orders, input.accountId, instrument).qty),
         today: input.today,
         settlement,
       }),
