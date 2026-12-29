@@ -2,7 +2,7 @@
 import { clientOrderIdOf } from '@katanaview/execution'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { until } from '../dev/okx-rig.ts'
-import { BTC_PERP, posts, received, start, stop, triggerAlgoFirst } from '../dev/okx-trading-rig.ts'
+import { BTC_PERP, posts, received, start, stop } from '../dev/okx-trading-rig.ts'
 
 // 平仓、反手与原有止损的先后（真实 OKX 场所 + 假 OKX 回报）：仓位还在就要有止损，也不能开出多余的反向仓。
 const INST = 'BTC-USDT-SWAP'
@@ -420,8 +420,7 @@ describe('现货平仓：止损冻结着币', () => {
     const legs = t.orders().filter((order) => order.freed && order.type !== 'market')
     expect(legs.map((order) => order.state)).toEqual(['working', 'working'])
     expect(orderOf(t, closed.id)?.lostStop).toBeUndefined()
-    const { algoClOrdId } = posts(t.okx, ALGO)[0].body as { algoClOrdId: string }
-    await triggerAlgoFirst(t, algoClOrdId, 'tp')
+    t.okx.account.triggerAlgo((posts(t.okx, ALGO)[0].body as { algoClOrdId: string }).algoClOrdId, 'tp')
     await until(
       () => t.orders().filter((order) => order.freed && order.state === 'canceled').length === 1,
       '止损跟着没',

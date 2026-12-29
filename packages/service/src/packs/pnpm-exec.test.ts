@@ -66,7 +66,8 @@ test('超时杀掉整棵进程树，返回时 pnpm 已经不能再改目录', as
      const file = ${JSON.stringify(pidFile)}
      fs.writeFileSync(file + '.tmp', String(process.pid))
      fs.renameSync(file + '.tmp', file)
-     process.stdin.resume()`,
+     // 只杀父进程时它必须还活着，所以不能靠标准输入保活（父进程一退就读到末尾）
+     setInterval(() => {}, 1000)`,
   )
   writeFileSync(join(dir, 'pnpm.cmd'), `@"${process.execPath}" "${script}"\r\n`)
   writeFileSync(join(dir, 'pnpm'), `#!/bin/sh\n"${process.execPath}" "${script}"\nexit $?\n`)
@@ -81,18 +82,26 @@ test('超时杀掉整棵进程树，返回时 pnpm 已经不能再改目录', as
       if (existsSync(pidFile)) resolve()
     })
   })
+  const realTimeout = setTimeout
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
   const run = execPnpm(['add', 'x'], { cwd, timeout: 3000 })
+  let pid = 0
   try {
     await Promise.race([ready, run])
-    const pid = Number(readFileSync(pidFile, 'utf8'))
+    pid = Number(readFileSync(pidFile, 'utf8'))
     expect(pid).toBeGreaterThan(0)
     expect(canStillRun(pid)).toBe(true)
     vi.advanceTimersByTime(3000)
-    await expect(run).rejects.toThrow('没跑完')
+    // 没杀干净时孙进程握着输出管道，run 不会结束：到时限直接报出来，好走到下面的清理
+    const stuck = new Promise<never>((_, reject) => {
+      realTimeout(() => reject(new Error('整棵进程树没有杀干净')), 20_000).unref()
+    })
+    await expect(Promise.race([run, stuck])).rejects.toThrow('没跑完')
     expect(canStillRun(pid)).toBe(false)
   } finally {
     watcher.close()
+    // 整树没杀干净时别留下孙进程：它握着输出管道，run 永远不结束
+    if (pid > 0 && canStillRun(pid)) process.kill(pid, 'SIGKILL')
     vi.runOnlyPendingTimers()
     await Promise.allSettled([run])
   }
