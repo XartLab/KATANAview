@@ -41,7 +41,7 @@ const live = (date: string, limitUp: number) => ({ rows: [row(date, limitUp)] })
 const digest = (...rows: ReturnType<typeof row>[]) => ({ rows })
 
 describe('情绪温度的今昨四项', () => {
-  it('盘中报头的今昨四项在矮格里都能直接指到', async () => {
+  it('全景与情绪独立横排能看见五段色带，盘中报头矮格能指到今昨四项', async () => {
     const browser = await chromium.launch(
       process.platform === 'win32' ? { executablePath: chromium.executablePath() } : {},
     )
@@ -55,11 +55,16 @@ describe('情绪温度的今昨四项', () => {
           </EmphasisProvider>
         </I18nProvider>,
       )
+      const standalone = render({ score: 57, level: 3, basis: '规则评分 · 未历史校准', ...stats })
       await page.setContent(`<!doctype html><div class="kc-board is-desk"><div class="kc-board-tile is-masthead" style="width:100%">
         <div class="kc-board-tile-body"><div class="kc-an"><div class="kc-an-view"><div style="display:contents">
           <div class="kc-an-stack is-row"><div class="kc-an-slot"><div></div></div>
             <div class="kc-an-slot"><div style="display:contents">${gauge}</div></div></div>
-        </div></div></div></div></div></div>`)
+        </div></div></div></div></div></div>
+        <div class="kc-an"><div class="kc-an-view"><div style="display:contents">
+          <div class="kc-an-stack is-row"><div class="kc-an-slot">市场全景</div>
+            <div class="kc-an-slot"><div style="display:contents">${standalone}</div></div></div>
+        </div></div></div>`)
       const ui = new URL(import.meta.resolve('@katana-ui/react/ui.css'))
       for (const file of [
         new URL(import.meta.resolve('@katana-ui/tokens/tokens.css')),
@@ -73,14 +78,30 @@ describe('情绪温度的今昨四项', () => {
       // 默认盘中报头占 24 行中的 3 行，覆盖笔记本与审查复现的 900px 高网格。
       for (const height of [75, 92, 108, 131]) {
         await page.locator('.kc-board-tile').evaluate((tile, h) => (tile.style.height = `${h}px`), height)
-        await expectPage(page.getByRole('table')).toBeInViewport({ ratio: 1 })
-        const cells = await page.locator('tbody td').evaluateAll((items) =>
+        const masthead = page.locator('.is-masthead')
+        await expectPage(masthead.getByRole('table')).toBeInViewport({ ratio: 1 })
+        const cells = await masthead.locator('tbody td').evaluateAll((items) =>
           items.map((item) => {
             const { x, y, width, height } = item.getBoundingClientRect()
             return item.contains(document.elementFromPoint(x + width / 2, y + height / 2))
           }),
         )
         expect(cells, `报头高 ${height}px`).toEqual(Array(8).fill(true))
+      }
+      const panel = page.locator('body > .kc-an')
+      for (const width of [760, 1366]) {
+        await page.setViewportSize({ width, height: 900 })
+        const segments = await panel
+          .locator('.k-sentiment-seg')
+          .evaluateAll((items) => items.map((item) => item.getBoundingClientRect().width))
+        expect(segments, `独立面板宽 ${width}px`).toHaveLength(5)
+        expect(Math.min(...segments), `独立面板宽 ${width}px`).toBeGreaterThan(0)
+        const lines = await panel.locator('.k-sentiment-basis').evaluate((item) => {
+          const range = document.createRange()
+          range.selectNodeContents(item)
+          return new Set(Array.from(range.getClientRects(), (rect) => rect.top)).size
+        })
+        expect(lines).toBe(1)
       }
     } finally {
       await browser.close()
