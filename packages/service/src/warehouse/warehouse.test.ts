@@ -583,9 +583,12 @@ describe('写入锁与版本', () => {
     expect(await digest(path)).toBe(before)
   })
 
-  it('第一个关掉以后锁放开，新打开的能写', async () => {
+  it('第一个关掉以后锁放开，新打开的能写；关掉的那个不再写', async () => {
     const w = await openAt()
     await w.close()
+    expect(w.readOnly).toBe(true)
+    const late = { schema: 'ohlcv-1d', instrument: ID, source: 'x', records: [], from: ns(T0), to: ns(T0 + 1) } as const
+    expect((await w.put(late)).written).toBe(false)
     open = []
     const next = await openAt()
     expect(next.readOnly).toBe(false)

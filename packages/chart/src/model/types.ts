@@ -478,6 +478,7 @@ export type ChartColors = {
   /**
    * 十字线在价格轴与时间轴上的标签的底色与字色（照 ATAS 的 Visual settings → Crosshair 的 Background、Text）；null 跟
    * `crosshairLabel`、`crosshairLabelText`。只管这两种标签，极值标注、动量箭头、表格仍用那一对。
+   * 字色没设时按最终底色现选（render/canvas.ts 的 crosshairAxisColors）。
    */
   crosshairAxisLabel: string | null
   crosshairAxisLabelText: string | null
@@ -575,6 +576,10 @@ export type StudyMarket = {
 export type PriceLimitSpan = { from: string | null; percent: number | null }
 
 export type ChartOptions = {
+  /** 帧率上限，0 是跟随屏幕。 */
+  maxFps: number
+  /** 坐标轴与标签的文字起点对到整像素。 */
+  snapText: boolean
   seriesType: SeriesType
   localization: Localization
   /**
@@ -791,6 +796,8 @@ export const DEFAULT_COLORS: ChartColors = {
 export const DEFAULT_LOCALE = 'en-US'
 
 export const DEFAULT_OPTIONS: ChartOptions = {
+  maxFps: 0,
+  snapText: true,
   seriesType: 'candles',
   localization: { locale: DEFAULT_LOCALE, labels: null },
   baselinePrice: null,

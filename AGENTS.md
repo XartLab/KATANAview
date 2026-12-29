@@ -87,7 +87,7 @@ KatanaConsole 是 KATANAview 的前端。KATANAview 是独立工作台，OpenAli
 - **主会话做：** 设计、审代码、合并。
 - **子代理：** 模型与推理档的分工、派活提示词照 [任务提示词模板](docs/agents/task-prompts.md)（2026-11-21 用户定：评审只用 Sonnet 与 Opus，Haiku 不当评审，不用最高推理档）。
   子代理说「验证过」的，主会话看 diff 并至少抽查一项。
-- **独立审：** 看得见的功能，由一个没写这份代码的 Claude 审 diff 与作者贴的截图再合，不等用户点；改了界面的 PR，作者亲手在真实浏览器里点过、贴操作后的截图（标 commit SHA）。
+- **独立审：** 改到 `contracts/protected_paths.v1.txt` 的，由一个没写这份代码的 AI 审过再合，不等用户点；别的门禁过就合；改了界面的 PR，作者亲手在真实浏览器里点过、贴操作后的截图（标 commit SHA）。
   组件库（KatanaUI、`src/ui/`、展示页）的改动门禁过了就合，不独立审。细则见 [工作流程](docs/contributing/workflow.md#独立审)、[测试](docs/contributing/testing.md#改了界面自己点一遍贴截图)。
 - **尽责：**
   - 提交与 PR 写明 AI 参与：署名行和 Claude Code 脚注。
@@ -143,6 +143,7 @@ PR 里写清跑了哪几项、在哪个提交上跑的。门禁红了先在 main
 - 图表包内部分层见 [图表的边界与不变量](packages/chart/docs/architecture/boundaries.md)；往图上加东西只走可画层。
 - 放宽一条规则要改规则文件，并说明理由；不绕开它。
 - 依赖版本：开发依赖、应用依赖写死确切版本；发布到 npm 的包（chart、market）的运行时依赖写 `^` 区间，见 [包规范](docs/contributing/packages.md#依赖声明)。
+- **界面文案只写中文，不补英文**（2026-12-29 用户再次定）：`en.po` 新条目留空，英文界面自动显示中文；`pnpm i18n:extract` 照跑。审查不提缺英文，测试不许因为缺英文变红。英文等产品定型后统一做一次。
 - 内部文档、注释、提交说明用中文；对外的 README、CONTRIBUTING、SECURITY、CHANGELOG、GitHub 模板用英文。
 
 ## 文档、对齐表、CHANGELOG
@@ -153,12 +154,12 @@ PR 里写清跑了哪几项、在哪个提交上跑的。门禁红了先在 main
 
 ## 提交纪律
 
-- **用 issue 和 PR 干活。** 每件事先开 issue，每个改动走 PR（`Closes #N`），按[本地 CI](docs/contributing/local-ci.md)过门禁并留回执后 squash 合并。改产品方向、推翻已记下的决定才等用户回复，其余照门禁合。细则见 [工作流程](docs/contributing/workflow.md#用-issue-和-pr-干活)。
+- **用 issue 和 PR 干活。** 每件事先开 issue，每个改动走 PR（`Closes #N`），按[本地 CI](docs/contributing/local-ci.md)过门禁并留回执后，由合并机器人合。改产品方向、推翻已记下的决定才等用户回复，其余照门禁合。细则见 [工作流程](docs/contributing/workflow.md#用-issue-和-pr-干活)。
 - **合进 main：** 分支落后 main 用 `pnpm merge:main`，一批 PR 用 `pnpm merge:batch <PR号...>`，见 [工作流程 · 合并](docs/contributing/workflow.md#合并整批测机械冲突自动解)。
 - 一次提交只做一件事；`feat:` / `fix:` / `docs:` / `test:` / `chore:` 前缀 + 中文主题，正文写改了什么、为什么。只 `git add` 这次改动的文件；不提交构建产物、`.scratchpad/`、无关改动。
 - **DCO 签名（#2234）。** `pnpm install` 装的 `.githooks/prepare-commit-msg` 自动补 `Signed-off-by:`；漏签要改历史、强推，所以在提交时就补上。见 [设置](docs/contributing/setup.md#git-钩子dco-自动签名)。
 - **基础设施只有一个主人（2026-10-26 用户定，《人月神话》的概念完整性）。** CI 工作流（`.github/`）、runner 与它所在机器上的服务（`scripts/ci-runner/`）、仓库变量与 secrets、分支保护规则集（如有），只由一个 Claude 线程改，当前是项目线程「按人月神话改分工流程」（换人就改这一句）。别的线程、Codex、机器上的定时服务要动这些，开票贴 `area:infra` 交给它，不自己改。
-  main 只经 PR 合入，谁都不直推、不强推（`parity-stats.yml` 推统计除外）。GitHub 的分支保护对私有仓库要付费套餐（2026-10-26 实测 403「Upgrade to GitHub Pro」），用户同日定不付费：拦不住就靠发现。k-atana #1001 落地后合并机器人每轮查 main 上没走 PR 的提交并开 `area:infra` 票；落地前没有自动检测。来由：10-26 几个线程和一台 CI 机器上的定时服务各自改 CI 路由、改变量，还直推了 main（fca73ee1），互相覆盖，CI 排队几个小时。
+  main 只经 PR 合入，谁都不直推、不强推（`parity-stats.yml` 推统计除外）。普通 PR 由合并机器人跑完门禁（静态检查、单测、构建、浏览器测试）就合，几个叠一起测；改到 `contracts/protected_paths.v1.txt` 里的（下单、资金、密钥、合并规则）要由作者以外的 AI 会话审过才合（用户 2026-12-28 裁决）。GitHub 的分支保护对私有仓库要付费套餐（2026-10-26 实测 403「Upgrade to GitHub Pro」），用户同日定不付费：拦不住就靠发现。k-atana #1001 落地后合并机器人每轮查 main 上没走 PR 的提交并开 `area:infra` 票；落地前没有自动检测。来由：10-26 几个线程和一台 CI 机器上的定时服务各自改 CI 路由、改变量，还直推了 main（fca73ee1），互相覆盖，CI 排队几个小时。
 - **一票一个 worktree，可以并行**；改同一批文件或互相卡的票串行做。命令见 [工作流程 · 一票一个 worktree](docs/contributing/workflow.md#一票一个-worktree)。
 - **设计没定的票不动手。** 要品味或设计判断的（接口形状、交互、取舍），由主会话先把设计写死在 issue 里再标 `ready-for-agent`；
   领到设计没定的票，在 issue 上留言退回，不自己定方向。

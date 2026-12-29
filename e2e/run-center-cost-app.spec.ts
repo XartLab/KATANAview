@@ -5,7 +5,7 @@ import { bridgeFrame, startFakeEngine, type FakeEngine } from '../packages/servi
 import type { TradeRow } from '../packages/service/src/warehouse/trade-frames.ts'
 import { openWarehouse } from '../packages/service/src/warehouse/warehouse.ts'
 import { chart } from './journeys/app'
-import { addPanelInDepthCell, openDefaultPerp, expect, openApp, test as base } from './journeys/okx'
+import { addPanelInDepthCell, openDefaultPerp, expect, openApp, runCommand, test as base } from './journeys/okx'
 
 // 运行中心「成交与成本」整个应用里走一遍（#1992）：引擎策略的成交没有到达价，
 // 页面向本机服务问「成交前最近一笔成交价」（服务存的逐笔成交），算出滑点与手续费；点一笔成交，图真的挪到那一刻。
@@ -131,9 +131,7 @@ test('run-center-cost-app：引擎策略没有到达价，用服务存的成交�
   // 运行中心和图表同在联动组 A；原来的图表跟运行中心叠在一格里不在前台，另开一张放在别的格子里看得见。
   await addPanelInDepthCell(page, '图表')
 
-  await page.keyboard.press('Control+k')
-  await page.keyboard.type('运行中心')
-  await page.keyboard.press('Enter')
+  await runCommand(page, '运行中心')
   const center = page.getByRole('region', { name: /^运行中心/ })
   await expect(center).toContainText('策略运行', { timeout: 60_000 })
   await center.locator('[data-instance="mid-btc"]').click()

@@ -61,17 +61,33 @@ test('ashare-tools-breadth', async ({ page }) => {
   const counts = page.locator('[data-slot="distribution-bin"] .k-dist-count')
   await expect(counts).toHaveCount(11)
   for (const text of await counts.allTextContents()) expect(text).toMatch(/^\d{1,3}(,\d{3})*$/)
-  // 情绪温度（KatanaUI 的 SentimentGauge）：总分是 0 到 100 的整数，口径写「规则评分 · 未历史校准」；六个维度各有一个数，没有哪个是「—」。
-  const sentiment = page.locator('[data-slot="sentiment-gauge"]')
-  await expect(sentiment.locator('[data-slot="sentiment-score"]')).toHaveText(/^\d{1,3}$/)
-  await expect(sentiment.locator('[data-slot="sentiment-basis"]')).toHaveText('规则评分 · 未历史校准')
-  const gauges = page.locator('.kc-an-gauge')
-  await expect(gauges).toHaveCount(6)
-  for (const name of ['指数', '赚钱', '资金', '投机', '抗跌', '主线'])
-    await expect(
-      gauges.filter({ has: page.getByText(name, { exact: true }) }).locator('.kc-an-gauge-value'),
-    ).toHaveText(/^\d{1,3}$/)
-  await expect(page.locator('.kc-an-gauge-fill').first()).toBeVisible()
+  // 情绪雷达（#2670，KatanaUI 的 RadarChart）：六根轴各写一个 0–100 的读数，中心是总分与档位，口径写「TSP 出厂口径」。
+  const emo = page.locator('.kc-emo')
+  const values = emo.locator('.k-radar-label-value')
+  await expect(values).toHaveCount(6)
+  for (const text of await values.allTextContents()) expect(text).toMatch(/^\d{1,3}$/)
+  await expect(emo.locator('[data-slot="emotion-score"]')).toHaveText(/^\d{1,3}$/)
+  await expect(emo.locator('[data-slot="emotion-level"]')).toHaveText(/^(强势|偏强|震荡|偏弱|弱势)$/)
+  await expect(emo).toContainText('TSP 出厂口径')
+  await expect(emo.locator('.k-radar-area')).toBeVisible()
+  // 悬停一维：读数行写这一维的分与权重。
+  await emo.locator('g.k-radar-axis[data-key="speculation"] .k-radar-hit').hover()
+  await expect(emo.locator('[data-slot="radar-readout"]')).toHaveText(/^投机 \d{1,3} 分 · 权重 1$/)
+  // 调口径：只留「投机」一维的权重，总分就等于投机分，格子标「自定义口径」；恢复出厂后回到原来的分。
+  const before = await emo.locator('[data-slot="emotion-score"]').textContent()
+  const speculation = await emo.locator('g.k-radar-axis[data-key="speculation"] .k-radar-label-value').textContent()
+  await emo.getByRole('button', { name: '调口径' }).click()
+  for (const name of ['指数', '赚钱', '资金', '抗跌', '主线']) {
+    const input = emo.getByLabel(`${name}权重`)
+    await input.fill('0')
+    await input.press('Enter')
+  }
+  await expect(emo.locator('[data-slot="emotion-score"]')).toHaveText(speculation!)
+  await expect(emo.locator('[data-slot="emotion-custom"]')).toHaveText('自定义口径')
+  await expect(emo.locator('[data-slot="radar-readout"]')).toHaveText('总分按自定义权重算')
+  await emo.getByRole('button', { name: '恢复 TSP 出厂口径' }).click()
+  await expect(emo.locator('[data-slot="emotion-score"]')).toHaveText(before!)
+  await expect(emo.locator('[data-slot="emotion-custom"]')).toHaveCount(0)
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
 
@@ -337,13 +353,25 @@ test('ashare-tools-dragon-tiger', async ({ page }) => {
   const name = (await rows.first().locator('[data-col]:first-child').textContent())!.trim()
   expect(name.length).toBeGreaterThan(0)
   await rows.first().click()
-  // 榜上每一行后面有一排席位（#2463）：机构、北向按类别写，营业部写简称，后面是带正负号的净额。
+  // 榜上每一行后面有一排席位（#2463）：机构、北向按类别写，营业部写简称（#2663 起小块只写名字，净额在悬停与弹层里）。
   await expect(rows.first().locator('.kc-an-seats .kc-an-badge').first()).toBeVisible()
   await expect(board.locator('.kc-an-seats').first()).toContainText('机构')
-  const sides = seats.locator('.kc-an-badge')
+  // 席位按上榜原因分组（#2663）：组头写原因与那份榜买入前五、卖出前五的合计。
+  await expect(seats.locator('.kc-an-group-title').first()).toContainText('买入前五')
+  await expect(seats.locator('.kc-an-group-title').first()).toContainText('卖出前五')
+  // 「方向」一列只有买入榜、卖出榜；「类别」一列（机构、北向、营业部）用的是同一种标签，按列定位分开读。
+  const sides = dataRows(seats).locator('[data-col="side"] .kc-an-badge')
   await expect(sides.first()).toBeVisible()
   const shown = new Set(await sides.allTextContents())
   expect(shown).toEqual(new Set(['买入榜', '卖出榜']))
+  // 点一行的那一排席位，就地弹出这只票的买入前五、卖出前五（#2663）；点的是席位，不是整行（行的联动不触发第二次）。
+  await rows.first().locator('.kc-an-seats-trigger').click()
+  const pop = page.locator('.kc-an-seat-pop')
+  await expect(pop).toBeVisible()
+  await expect(pop).toContainText('买入前五')
+  await expect(pop).toContainText('卖出前五')
+  await page.keyboard.press('Escape')
+  await expect(pop).toHaveCount(0)
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
 
@@ -1563,6 +1591,61 @@ test('ashare-tools-events', async ({ page }) => {
   await expect(page.locator('#pane2 .kc-an-badge')).toHaveCount(0)
   await monday.locator('.kc-ev-row').filter({ hasText: '模拟沪主板' }).click()
   await expect(page.locator('#pane2 .kc-an-badge').first()).toBeVisible()
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+})
+
+// 大盘指标与趋势强度（#2654，TSP D04 / D05 / D07）：数取模拟的 cn.marketStats / cn.marketTrend（packages/market/src/sim/cn-market-stats.ts，
+// 2026-09-30 有 4,980 只有成交，09-29 什么都没存）。断言的是用户看得见的：两根比例条的家数加起来是有成交的只数、涨的那段是涨色（语义 token）、
+// 读数是带号的百分数、没存档那天原因只写一次；趋势强度的逐日表一天一行、缺日那行写原因、换区间行数跟着换。
+test('ashare-tools-market-stats-trend', async ({ page }) => {
+  await open(page, 'cn-market-stats', { width: 1200, height: 420 })
+  await expect(page.locator('.kc-an-headline')).toHaveText('2026-09-30 · 全市场快照 · 有成交 4,980')
+  const legends = page.locator('.kc-an-segbar-legend')
+  await expect(legends).toHaveCount(2)
+  for (const legend of await legends.all()) {
+    const counts = (await legend.locator('li').allInnerTexts()).map((text) =>
+      Number(/ ([\d,]+) · /.exec(text)![1]!.replaceAll(',', '')),
+    )
+    expect(counts.reduce((sum, value) => sum + value, 0)).toBe(4980)
+  }
+  // 涨的那段读语义 token（跟着涨跌颜色的约定走），跌的那段是另一种颜色。token 在格子里读：A 股格子自己定红涨绿跌（#3466），外面是另一套。
+  const color = (tone: string) =>
+    page
+      .locator(`.kc-an-segbar-track .k-gauge-seg[data-tone="${tone}"]`)
+      .first()
+      .evaluate((el) => getComputedStyle(el).backgroundColor)
+  const upToken = await legends.first().evaluate((legend) => {
+    const probe = document.createElement('i')
+    probe.style.color = 'var(--pnl-up)'
+    legend.append(probe)
+    const value = getComputedStyle(probe).color
+    probe.remove()
+    return value
+  })
+  expect(await color('up')).toBe(upToken)
+  expect(await color('down')).not.toBe(upToken)
+  await expect(page.locator('.kc-an-readout').filter({ hasText: '中位涨跌幅' })).toContainText(/[+−]\d+\.\d\d%/)
+  await expect(page.locator('.kc-an-readout').filter({ hasText: '高换手' })).toContainText(/\d{1,3}(,\d{3})*/)
+  await expect(page.locator('.kc-an-errors')).toHaveCount(0)
+
+  // 没存档的那天：各格「—」，原因整格只写一次（不是每根条、每格读数各写一遍）。
+  await open(page, 'cn-market-stats', {
+    width: 1200,
+    height: 420,
+    settings: { tool: 'cn-market-stats', tradeDate: '2026-09-29' },
+  })
+  await expect(page.getByText(/2026-09-29 没有存档/)).toHaveCount(1)
+
+  await open(page, 'cn-market-trend', { width: 1200, height: 1000 })
+  const rows = dataRows(page)
+  await expect(rows).toHaveCount(60)
+  const gap = rows.filter({ has: page.locator('[data-col]:first-child', { hasText: '2026-09-29' }) })
+  await expect(gap.locator('[data-col]').nth(1)).toHaveText('—')
+  await expect(gap.locator('[data-col]').last()).toHaveText('没有日线存档')
+  await expect(page.locator('.kc-an-readout').filter({ hasText: '站上 MA5' })).toContainText(/^\D*\d{1,3}\.\d%/)
+  await expect(page.locator('.kc-an-plot canvas')).toHaveCount(2)
+  await choose(page, '区间', '近 20 个交易日')
+  await expect(rows).toHaveCount(20)
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
 

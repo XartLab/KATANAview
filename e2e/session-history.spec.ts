@@ -19,7 +19,7 @@ async function openDevice(browser: Browser) {
     const discover = () => (window as unknown as { katanaDiscover: () => Promise<unknown> }).katanaDiscover()
     Object.assign(window, {
       harnessAgent: agent,
-      katanaDesktop: { service: discover, onServiceChanged: () => () => {} },
+      katanaDesktop: { service: discover, onServiceChanged: () => () => {}, setAppearance: () => {} },
     })
   }, BUILTIN)
   await openPanel(page, { kind: 'aliceSession', symbol: null, width: 760, height: 640, time: EVENING, toolbar: true })

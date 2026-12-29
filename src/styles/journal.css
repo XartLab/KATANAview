@@ -392,7 +392,7 @@
 .kc-jr-note:hover,
 .kc-jr-note:focus {
   border-color: var(--line-200);
-  background: var(--bg-100);
+  background: var(--kc-surface);
 }
 
 /* 剧本页 */

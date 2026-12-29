@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../i18n/i18n'
 import {
   emptyWorkspaceState,
+  MAX_PANES,
   movePanel,
   serializeWorkspaceState,
   WORKSPACE_STORAGE_KEY,
@@ -151,12 +152,12 @@ describe('movePanel：放不下与不认识的', () => {
 
   it('窗格满了不再切新格子，但并成标签照样行', () => {
     const { controller, workspaceId, chart, layout } = setup()
-    // 把 p2 一路切到 16 格
-    for (let index = 0; layout().panes.length < 16; index += 1) {
+    // 把 p2 一路切到满格（MAX_PANES）
+    for (let index = 0; layout().panes.length < MAX_PANES; index += 1) {
       const id = controller.addWidget(workspaceId, 'p2', 'journal')!
       expect(controller.movePanel(id, 'p2', index % 2 ? 'top' : 'right')).toEqual({ ok: true })
     }
-    expect(layout().panes).toHaveLength(16)
+    expect(layout().panes).toHaveLength(MAX_PANES)
     const target = layout().panes[1].id
     const extra = controller.addWidget(workspaceId, target, 'journal')!
     expect(controller.movePanel(extra, target, 'left')).toMatchObject({ ok: false })

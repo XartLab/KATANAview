@@ -50,7 +50,9 @@ test('两份导出成 ZIP（不含密钥）→ 删一份 → 导入：撞名的�
   page.on('pageerror', (error) => errors.push(error.message))
   await page.addInitScript(() => {
     const discover = () => (window as unknown as { katanaDiscover: () => Promise<unknown> }).katanaDiscover()
-    Object.assign(window, { katanaDesktop: { service: discover, onServiceChanged: () => () => {} } })
+    Object.assign(window, {
+      katanaDesktop: { service: discover, onServiceChanged: () => () => {}, setAppearance: () => {} },
+    })
   })
   // openPanel 给这个页面建车道（页面里的找服务指向它），再换到连接窗的测试页：初始化脚本跟着页面走。
   await openPanel(page, { kind: 'dataStatus', symbol: null, width: 1100, height: 640, time: FIXED_TIME })
@@ -153,7 +155,9 @@ test('检查没做完就换文件：旧文件迟到的预览不写进新卡片�
   page.on('pageerror', (error) => errors.push(error.message))
   await page.addInitScript(() => {
     const discover = () => (window as unknown as { katanaDiscover: () => Promise<unknown> }).katanaDiscover()
-    Object.assign(window, { katanaDesktop: { service: discover, onServiceChanged: () => () => {} } })
+    Object.assign(window, {
+      katanaDesktop: { service: discover, onServiceChanged: () => () => {}, setAppearance: () => {} },
+    })
   })
   await openPanel(page, { kind: 'dataStatus', symbol: null, width: 1100, height: 640, time: FIXED_TIME })
   // 旧文件（old 主机）的预览请求先扣住，测试里放行

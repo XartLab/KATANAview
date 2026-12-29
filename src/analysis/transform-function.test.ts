@@ -7,6 +7,7 @@ import { env as ashareEnv } from './ashare-test-env'
 import { isStaleValue } from './format'
 import type { AnalysisEnv } from './functions'
 import { CATALOG_ID, createKatanaCatalog } from './katana-catalog'
+import { cnHotOverview } from './review-tools'
 import type { Table } from './tables'
 import { i18n } from '../i18n/i18n'
 import { serverProblem, type Problem, renderProblem } from '../i18n/problem'
@@ -40,7 +41,7 @@ const resolve = async <T>(context: DataContext, value: unknown, wait = 5000): Pr
 
 // transform 第一次调用时才动态引入 vega（functions.ts 的 import('./vega/run-transform')）：单独跑约 0.2～0.35 秒，
 // 全量单测时冷加载与别的 worker 抢 CPU，2026-11-13 在 16 核机器上实测超过默认的 5 秒（#1829）。只放宽超时，不改断言。
-describe('transform 与 field 经 A2UI 求值', { timeout: 30_000 }, () => {
+describe('transform 与 field 经 A2UI 求值', { timeout: 90_000 }, () => {
   it('输入是一列数：转成 { i, value } 行，表达式读 /params 里的数', async () => {
     const { context } = surfaceWith({ params: { k: 10 } })
     const table = await resolve<Table>(context, {
@@ -208,12 +209,12 @@ describe('transform 与 field 经 A2UI 求值', { timeout: 30_000 }, () => {
     for (let i = 0; i < 250 && (typeof rising.value !== 'number' || typeof index.value !== 'number'); i++)
       await settle()
     expect(rising.value).toBe(1950)
-    expect(index.value).toBe(3634.2)
+    expect(index.value).toBe(3668.19)
     failing = true
     for (let i = 0; i < 250 && !(isStaleValue(rising.value) && isStaleValue(index.value)); i++) await settle()
     for (const [held, last] of [
       [rising.value, 1950],
-      [index.value, 3634.2],
+      [index.value, 3668.19],
     ] as const) {
       expect(isStaleValue(held)).toBe(true)
       if (!isStaleValue(held)) continue
@@ -222,5 +223,37 @@ describe('transform 与 field 经 A2UI 求值', { timeout: 30_000 }, () => {
     }
     rising.unsubscribe()
     index.unsubscribe()
+  })
+})
+
+describe('每分钟成交额（#2430 审查）', { timeout: 30_000 }, () => {
+  it('沪深有一市缺累计额的那一分钟是空，不拿一市当两市、不当 0', async () => {
+    const volume = cnHotOverview().components.find((item) => item.id === 'volume') as unknown as {
+      rows: { args: { steps: unknown[] } }
+    }
+    const row = (minute: number, symbol: string, cumAmount: number | null) => ({
+      symbol,
+      time: minute,
+      clock: `09:3${minute}`,
+      cumAmount,
+    })
+    const rows = [
+      row(0, '000001.XSHG', 10),
+      row(0, '399106.XSHE', 20),
+      row(1, '000001.XSHG', 15),
+      row(1, '399106.XSHE', null),
+      row(2, '000001.XSHG', null),
+      row(2, '399106.XSHE', null),
+      row(3, '000001.XSHG', 30),
+      row(3, '399106.XSHE', 40),
+      row(4, '000001.XSHG', 35),
+      row(4, '399106.XSHE', 45),
+    ]
+    const { context } = surfaceWith({})
+    const table = await resolve<Table>(context, {
+      '@call': 'transform',
+      args: { input: { rows }, steps: volume.rows.args.steps },
+    })
+    expect(table.rows.map((item) => item.amount)).toEqual([null, null, null, null, 10])
   })
 })

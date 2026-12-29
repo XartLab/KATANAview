@@ -46,7 +46,7 @@ test('运行详情里每一步标谁执行的：数据集读由本机服务执�
     const discover = () => (window as unknown as { katanaDiscover: () => Promise<unknown> }).katanaDiscover()
     Object.assign(window, {
       harnessAgent: agent,
-      katanaDesktop: { service: discover, onServiceChanged: () => () => {} },
+      katanaDesktop: { service: discover, onServiceChanged: () => () => {}, setAppearance: () => {} },
     })
   }, BUILTIN)
   await openPanel(page, { kind: 'runCenter', symbol: null, width: 760, height: 640, time: EVENING })

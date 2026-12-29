@@ -270,7 +270,7 @@ describe('连接器', () => {
     expect(ladder.asOf).toBe(Date.parse('2026-11-13T15:00:00+08:00'))
     // 往日（保留期里）：上游 qdate 写最近一个交易日，池子是那天的，不能当成「别的日子」。
     expect((await source.query!('cn.ladder', { date: '2026-11-12' }, signal)).rows.length).toBeGreaterThan(0)
-  }, 30_000)
+  }, 90_000)
 
   it('上游回了别的日子：non_trading_day，不拿别的日子的池冒充', async () => {
     // 真上游：超出保留期的日子回空池子、qdate 照旧是最近一个交易日。

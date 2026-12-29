@@ -15,6 +15,7 @@ import { resolveColumns } from '../kit/config'
 import { DataTable, type DataColumn } from '../kit/table/DataTable'
 import { tableCsv } from '@katana-ui/react/blocks'
 import { downloadText } from '../kit/download'
+import { MAX_COMPARE } from '../kit/compare-link'
 import { usePanelHost } from '../kit/host'
 import { DropdownTool } from '../kit/toolbar/MenuEntries'
 import { PanelState } from '../kit/PanelState'
@@ -194,7 +195,22 @@ export function ScreenerBody({ ctx }: { ctx: PanelContext }) {
           if (typeof row.symbol === 'string' && row.symbol !== ctx.instance.symbol)
             ctx.dispatch({ type: 'symbol', symbol: row.symbol })
         }}
-        menu={(picked) => [{ type: 'submenu', label: t`加到自选`, entries: listEntries(() => symbolsOf(picked)) }]}
+        menu={(picked) => [
+          { type: 'submenu', label: t`加到自选`, entries: listEntries(() => symbolsOf(picked)) },
+          // 多股对比（复盘吧 Z97，#3005）：选中的几只新开一页，每只一对日 K + 分时；多选两只以上才能点。
+          {
+            type: 'item',
+            label: t`多股对比`,
+            hint:
+              picked.length < 2 ? t`先多选几只` : picked.length > MAX_COMPARE ? t`只取前 ${MAX_COMPARE} 只` : undefined,
+            disabled: picked.length < 2,
+            onSelect: () => {
+              const result = host.openCompare(symbolsOf(picked))
+              if (!result.ok) setNote({ text: result.message, bad: true })
+              else if (result.message) setNote({ text: result.message, bad: false })
+            },
+          },
+        ]}
         extrasFirst
       />
     </div>

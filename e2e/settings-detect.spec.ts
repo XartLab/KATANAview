@@ -46,7 +46,11 @@ test('菜单：隐藏一项顶栏上就没了、重载后仍隐藏；数据源�
   const lane = await service.lane(NOW)
   await page.addInitScript((endpoint) => {
     Object.assign(window, {
-      katanaDesktop: { service: () => Promise.resolve(endpoint), onServiceChanged: () => () => {} },
+      katanaDesktop: {
+        service: () => Promise.resolve(endpoint),
+        onServiceChanged: () => () => {},
+        setAppearance: () => {},
+      },
     })
   }, lane.endpoint)
   await openApp(page)

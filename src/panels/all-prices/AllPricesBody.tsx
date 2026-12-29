@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useThemeRevision } from '../../styles/appearance'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@katana-ui/react'
 import { pricePrecision } from '@katanaview/market/rules'
 import { plural, t } from '@lingui/core/macro'
@@ -60,6 +61,8 @@ const hint = (key: SortKey, symbols: UnitSymbols): string => {
 }
 
 export function AllPricesBody({ ctx }: { ctx: PanelContext }) {
+  // 行高、列宽跟全局文字大小走：改了要重渲染。
+  useThemeRevision()
   useLingui()
   const resolved = useResolvedSymbol(ctx.instance.symbol)
   if (resolved.state !== 'ready')

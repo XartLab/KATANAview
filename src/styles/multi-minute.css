@@ -7,7 +7,7 @@
   height: 100%;
   min-height: 0;
   overflow: auto;
-  background: var(--bg-100);
+  background: var(--kc-surface);
 }
 .kc-mm-grid {
   display: grid;

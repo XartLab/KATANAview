@@ -46,15 +46,18 @@
   display: none;
 }
 .kc-mfeed-chiprow[data-fade-end] {
+  /* 遮罩只看 alpha，#000 只是「不透明」的意思，不随主题换（下同）。 */
   mask-image: linear-gradient(to right, #000 calc(100% - var(--kc-mfeed-fade)), transparent);
 }
 .kc-mfeed-chiprow[data-fade-start] {
+  /* 遮罩只看 alpha，不随主题换。 */
   mask-image: linear-gradient(to right, transparent, #000 var(--kc-mfeed-fade));
 }
 .kc-mfeed-chiprow[data-fade-start][data-fade-end] {
   mask-image: linear-gradient(
     to right,
     transparent,
+    /* 遮罩只看 alpha，不随主题换。 */
     #000 var(--kc-mfeed-fade),
     #000 calc(100% - var(--kc-mfeed-fade)),
     transparent

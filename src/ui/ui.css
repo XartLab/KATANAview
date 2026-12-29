@@ -89,7 +89,7 @@
   margin-inline: 4px;
   padding: 0 8px;
   vertical-align: middle;
-  background: var(--bg-100);
+  background: var(--kc-surface);
   border: 1px solid var(--line-200);
   border-radius: var(--radius-control);
   color: var(--ink-200);
@@ -258,7 +258,7 @@
   max-width: 100%;
   border: 1px solid var(--line-100);
   border-radius: var(--radius-control);
-  background: var(--bg-100);
+  background: var(--kc-surface);
   overflow: hidden;
 }
 .k-ddiff-head {
@@ -308,7 +308,7 @@
 /* 小数设备像素比下（例如 1.75，3px 的条是 5.25 个设备像素），相邻格子的边界落在半个像素上，抗锯齿会留一条缝，滚走的字从缝里漏出来；
    每个钉住的格子向右多画 1px 同色阴影把缝填上（后面的格子画在它上面，所以只填缝，不改外观）。 */
 .k-ddiff-row {
-  --ddiff-bg: var(--bg-100);
+  --ddiff-bg: var(--kc-surface);
 }
 .k-ddiff-row.del {
   --ddiff-bg: var(--div-neg-100);
@@ -994,4 +994,97 @@
   color: var(--ink-300);
   font: var(--text-micro) var(--font-sans);
   letter-spacing: var(--text-micro-tracking);
+}
+
+/* 带「最近用过」的一行文本框（RecentInput，#3014）：框内右边留出清除钮的位置（有字才显示，不挤动别的）；
+   下面一排 KatanaUI 的 Pill，窄了就换行；很长的一项在芯片里截断，悬停看全文（全局的截断提示，truncation-title.ts）。 */
+.k-recent-input {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.k-recent-input-box {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+/* 两个类：压过 Input 带框前小字时自己的 px-0（Tailwind 类排在最后、不分层）。 */
+.k-recent-input-box .k-recent-input-field {
+  padding-inline-end: 20px;
+}
+.k-recent-input-clear {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 4px;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink-300);
+  cursor: pointer;
+  translate: 0 -50%;
+}
+.k-recent-input-clear:hover,
+.k-recent-input-clear:focus-visible {
+  background: var(--k-actionable-background-hover);
+  color: var(--ink-100);
+}
+.k-recent-input-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.k-recent-input-kicker {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.k-recent-input-chips .k-pill {
+  max-width: min(100%, 14em);
+}
+
+/* 带出处的一行（SourcedLine，#3009）：正文 + 行尾出处。出处不折行，跟在正文最后一行后面；标记挂在行首。应搬到 KatanaUI。 */
+.k-sourced {
+  margin: 0;
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-sans);
+  overflow-wrap: anywhere;
+}
+.k-sourced.is-muted .k-sourced-body {
+  color: var(--ink-300);
+  text-decoration: line-through;
+  text-decoration-color: var(--ink-400);
+}
+.k-sourced-foot {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: var(--space-1);
+  vertical-align: baseline;
+  white-space: nowrap;
+}
+/* 新旧对比的增删标记（DiffMark）：发散色，不用涨跌色。 */
+.k-diffmark {
+  display: inline-block;
+  margin-right: var(--space-1);
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  font: var(--text-micro) var(--font-sans);
+  letter-spacing: var(--text-micro-tracking);
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+.k-diffmark.is-added {
+  background: var(--div-pos-100);
+  color: var(--div-pos-safe);
+}
+.k-diffmark.is-removed {
+  background: var(--div-neg-100);
+  color: var(--div-neg-safe);
 }

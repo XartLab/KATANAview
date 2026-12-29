@@ -39,6 +39,10 @@ function missingDate(value: unknown, tool = ''): string[] {
       if (tool === 'cn-next-seal' && path === '/params/back') return []
       // 竞价基准跟竞价榜那一天：件把竞价榜（读工作区交易日）的日子写进 baseDate（auction-score-catalog.tsx）。
       if (tool === 'cn-auction-score' && path === '/params/baseDate') return []
+      // 板块成分只有此刻的名单，写了往日服务就拒答（index.ts 的 refusePast）。这两件看往日时只拿它当名单，跟那天的涨停池求交，
+      // 涨跌不取它的（money-shift-model.ts 的 flowStocks、board-relay-model.ts 的 limitUpMarks）；跟着交易日走反而整格没有数。
+      if ((tool === 'cn-money-shift' || tool === 'cn-board-rotation') && dataset === 'cn.boardMembers' && !date)
+        return []
       if (path !== '/tradeDate') {
         if (typeof dataset === 'string' && dated.has(dataset)) return [dataset]
         if (record(dataset) && dataset['@path'] === '/params/pool') return ['/params/pool']

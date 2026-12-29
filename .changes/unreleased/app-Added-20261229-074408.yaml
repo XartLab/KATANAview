@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**A-share market breadth, minute by minute.** While the local service is running and A-share data is in use, it now saves one row per trading minute for the A-share market: advancing and declining stocks, limit-ups, limit-downs and broken limit-ups, the sentiment score, and how the previous day''s limit-up, streak and broken-board stocks are doing today. Agents and scripts can read the `cn.intradaySeries` dataset for any saved day; minutes the service was not running for are left out and counted, never filled in. No panel shows it yet.'
+time: 2026-12-29T07:44:08.4183339+08:00

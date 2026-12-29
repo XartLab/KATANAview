@@ -60,7 +60,7 @@ export const cnRecapHead = (): AnalysisDefinition => ({
       breadth: query('cn.breadth', DATE),
       sentiment: query('cn.sentiment', DATE),
       history: query('cn.sentimentHistory', { ...DATE, days: 20 }),
-      intraday: query('cn.intraday'),
+      intraday: query('cn.intraday', DATE),
       turnover: query('cn.turnoverProjection', DATE),
       reasons: query('cn.limitUpReasons', DATE),
       ...DATE,

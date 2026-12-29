@@ -36,6 +36,7 @@ import { ChartSummary } from './hud/ChartSummary'
 import { DataWindow } from './hud/DataWindow'
 import { noteLastClose } from './hud/last-close'
 import { LegendFeed } from './hud/LegendFeed'
+import { darkCanvasInk } from './hud/dark-canvas-ink'
 import { createLegendStore } from './hud/legend-store'
 import { useCornerClearance } from './hud/use-hud-inset'
 import { useReadoutMode } from './hud/use-readout-mode'
@@ -160,6 +161,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const layers = instance.config.layers
   const hideIndicators = settings.hideIndicators === true
   const theme = useThemeRevision()
+  const canvasInk = plotRoot ? darkCanvasInk(plotRoot.ownerDocument, settings.background) : undefined
   // oxlint-disable-next-line react-hooks/exhaustive-deps -- 均线彩带从当前主题读取正文和涨跌色。
   const studies = useMemo(() => (hideIndicators ? [] : studySpecs(layers)), [layers, hideIndicators, theme])
   const scripts = useMemo(() => scriptTexts(layers), [layers])
@@ -352,41 +354,43 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                 <LegendFeed store={legendStore} live={live} scripts={scripts}>
                   {(values) => (
                     <>
-                      <ChartLegend
-                        ctx={ctx}
-                        instrument={grid}
-                        values={values}
-                        live={live}
-                        left={panes[0]?.left ?? 0}
-                        right={panes[0]?.right ?? 0}
-                        rootRef={setLegendRoot}
-                        folded={panes[0]?.collapsed === true}
-                        compares={compareInfo}
-                        paneIds={paneIds}
-                        marketStatus={marketStatus}
-                      />
-                      {live && (
-                        <PaneLegends
+                      <div style={canvasInk ?? { display: 'contents' }}>
+                        <ChartLegend
                           ctx={ctx}
-                          panes={panes}
+                          instrument={grid}
                           values={values}
+                          live={live}
+                          left={panes[0]?.left ?? 0}
+                          right={panes[0]?.right ?? 0}
+                          rootRef={setLegendRoot}
+                          folded={panes[0]?.collapsed === true}
                           compares={compareInfo}
-                          hideIndicators={hideIndicators}
+                          paneIds={paneIds}
+                          marketStatus={marketStatus}
                         />
-                      )}
-                      {live && !hideIndicators && (
-                        <ChartHud studies={values?.studies} pane={panes[0]} last={panes.length === 1} />
-                      )}
-                      <ChartHover
-                        ctx={ctx}
-                        plot={plotRoot}
-                        values={values}
-                        live={live}
-                        panes={panes}
-                        compares={compareInfo}
-                        armed={armed !== null}
-                        code={plotName ? `${plotName.code} · ${timeframeLabel(ctx)}` : null}
-                      />
+                        {live && (
+                          <PaneLegends
+                            ctx={ctx}
+                            panes={panes}
+                            values={values}
+                            compares={compareInfo}
+                            hideIndicators={hideIndicators}
+                          />
+                        )}
+                        {live && !hideIndicators && (
+                          <ChartHud studies={values?.studies} pane={panes[0]} last={panes.length === 1} />
+                        )}
+                        <ChartHover
+                          ctx={ctx}
+                          plot={plotRoot}
+                          values={values}
+                          live={live}
+                          panes={panes}
+                          compares={compareInfo}
+                          armed={armed !== null}
+                          code={plotName ? `${plotName.code} · ${timeframeLabel(ctx)}` : null}
+                        />
+                      </div>
                     </>
                   )}
                 </LegendFeed>

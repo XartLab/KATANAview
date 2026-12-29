@@ -149,6 +149,12 @@ export async function datasetStatus(
 }
 
 /** 仓库里每个序列的状态（序列按来源、品种、周期排）。 */
+/** 回给界面的仓库状态：能不能写；只读又没有 lockProblem 就是别的进程占着写入锁。 */
+export const warehouseState = ({ readOnly, lockProblem }: Pick<Warehouse, 'readOnly' | 'lockProblem'>) => ({
+  warehouse: readOnly ? ('read-only' as const) : ('ready' as const),
+  ...(lockProblem ? { lockProblem } : {}),
+})
+
 export async function readDataStatus(warehouse: Warehouse, now: () => number): Promise<DataStatus> {
   const listed = await warehouse.list()
   const datasets: DatasetStatus[] = []

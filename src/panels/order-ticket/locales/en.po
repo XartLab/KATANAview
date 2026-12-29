@@ -332,6 +332,11 @@ msgstr "Lunch break (11:30–13:00): place today's-close orders after 13:00"
 msgid "单位委托价值"
 msgstr "Unit size"
 
+#. placeholder {0}: unitName(shownUnit)
+#: src/panels/order-ticket/OrderTicketForm.tsx
+msgid "单位已换成 {0}，请重新填数量"
+msgstr "The unit is now {0}. Enter the quantity again."
+
 #: src/panels/order-ticket/AuctionTicket.tsx
 #: src/panels/order-ticket/paper-ticket-labels.ts
 #: src/panels/order-ticket/ticket-actions.ts
@@ -1126,11 +1131,6 @@ msgstr "Short"
 msgid "空着不设"
 msgstr "Leave empty to skip"
 
-#: src/panels/order-ticket/spec.tsx
-msgctxt "tooltip"
-msgid "空着是品种的默认数量。写的是下面「数量单位」里选的单位的数，要是十进制数"
-msgstr "Empty uses the instrument's default size. It is a number in the unit chosen under \"Size unit\" and must be a decimal"
-
 #: src/panels/order-ticket/AuctionTicket.tsx
 #: src/panels/order-ticket/OrderTicketBody.tsx
 #: src/panels/order-ticket/PaperOrderTicket.tsx
@@ -1375,7 +1375,3 @@ msgstr "Risk {0} · R:R {1}R"
 #: src/panels/order-ticket/OrderTicketForm.tsx
 msgid "高级"
 msgstr "Advanced"
-
-#: src/panels/order-ticket/spec.tsx
-msgid "默认"
-msgstr "Default"

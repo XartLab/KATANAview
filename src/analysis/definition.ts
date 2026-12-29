@@ -85,7 +85,9 @@ export const COMPONENT_NAMES: readonly string[] = [
   'MarketPulse',
   'ThemeCards',
   'LimitTimeline',
+  'ScoreCycle',
   'Sentiment',
+  'EmotionRadar',
   'RpsBoard',
   'FearGreedBoard',
   'BoardRotation',
@@ -100,6 +102,7 @@ export const COMPONENT_NAMES: readonly string[] = [
   'ThemeLanes',
   'SealOutcome',
   'BoardStrength',
+  'FormulaScreen',
   'Financials',
   'LimitDesk',
   'TurnoverForecast',
@@ -112,6 +115,7 @@ export const COMPONENT_NAMES: readonly string[] = [
   'DailyDigest',
   'CloseCompare',
   'KeyNews',
+  'BullHistory',
   'ReminderList',
   'ThemePool',
   'AuctionDesk',
@@ -120,6 +124,9 @@ export const COMPONENT_NAMES: readonly string[] = [
   'SpeedBoard',
   'QuotesGrid',
   'MinuteSignals',
+  // 指数页（#2661）
+  'Candles',
+  'Intraday',
 ]
 
 // 能取到东西的地址：http(s):// 或协议相对的 //host.tld（照 OpenAlgo 的 render_ui，2026-10-09 读自其源码）。
@@ -161,6 +168,8 @@ const DATA_PROPS: Readonly<Record<string, readonly string[]>> = {
   ThemeCards: ['rows'],
   LimitTimeline: ['rows'],
   Sentiment: ['score'],
+  Candles: ['rows'],
+  Intraday: ['rows'],
   BoardRotation: ['lines', 'rotation', 'rank'],
   MoneyShift: ['flow'],
   LadderReplay: ['ladder'],
@@ -173,6 +182,7 @@ const DATA_PROPS: Readonly<Record<string, readonly string[]>> = {
   ThemeLanes: ['reasons'],
   SealOutcome: ['prev'],
   BoardStrength: ['boards'],
+  FormulaScreen: ['hits', 'counts'],
   Financials: ['table'],
   LimitDesk: ['limitUp'],
   TurnoverForecast: ['rows'],
@@ -183,16 +193,19 @@ const DATA_PROPS: Readonly<Record<string, readonly string[]>> = {
   EmotionCurves: ['rows', 'members'],
   CnEvents: ['rows'],
   KeyNews: ['news'],
+  BullHistory: ['rows', 'path'],
   ReminderList: ['rows'],
   ThemePool: ['rows'],
   AuctionDesk: ['rows'],
   AuctionScore: ['auction', 'base'],
   MinuteSignals: ['rows'],
+  ScoreCycle: ['rows'],
 }
 
-/** 写了才查的显示数据的属性：Sparkline 画成 KPI 瓦片（display: tile，#669）时的数与变化，写了就得来自平台函数。 */
+/** 写了才查的显示数据的属性：Sparkline 画成 KPI 瓦片（display: tile，#669）时的数与变化、Series 的事件旗（#2423），写了就得来自平台函数。 */
 const OPTIONAL_DATA_PROPS: Readonly<Record<string, readonly string[]>> = {
   Sparkline: ['value', 'change'],
+  Series: ['events'],
   BoardRotation: ['index', 'relay', 'members', 'limitUp'],
   MoneyShift: ['members', 'stocks', 'limitUp'],
   LadderReplay: ['broken', 'changes', 'reasons'],
@@ -381,6 +394,7 @@ const CN_NESTED_CALLS: Readonly<Record<string, readonly (readonly string[])[]>> 
 const CN_VALUE_MAPS: Readonly<Record<string, readonly string[]>> = {
   MarketPulse: ['counts', 'readings'],
   Sentiment: ['today', 'yesterday'],
+  EmotionRadar: ['dimensions'],
 }
 
 function checkCnPieces(item: AnalysisComponent): Problem[] {

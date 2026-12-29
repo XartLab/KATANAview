@@ -332,6 +332,11 @@ msgstr "午间休市（11:30–13:00），13:00 以后再下今日收盘单"
 msgid "单位委托价值"
 msgstr "单位委托价值"
 
+#. placeholder {0}: unitName(shownUnit)
+#: src/panels/order-ticket/OrderTicketForm.tsx
+msgid "单位已换成 {0}，请重新填数量"
+msgstr "单位已换成 {0}，请重新填数量"
+
 #: src/panels/order-ticket/AuctionTicket.tsx
 #: src/panels/order-ticket/paper-ticket-labels.ts
 #: src/panels/order-ticket/ticket-actions.ts
@@ -1126,11 +1131,6 @@ msgstr "空"
 msgid "空着不设"
 msgstr "空着不设"
 
-#: src/panels/order-ticket/spec.tsx
-msgctxt "tooltip"
-msgid "空着是品种的默认数量。写的是下面「数量单位」里选的单位的数，要是十进制数"
-msgstr "空着是品种的默认数量。写的是下面「数量单位」里选的单位的数，要是十进制数"
-
 #: src/panels/order-ticket/AuctionTicket.tsx
 #: src/panels/order-ticket/OrderTicketBody.tsx
 #: src/panels/order-ticket/PaperOrderTicket.tsx
@@ -1375,7 +1375,3 @@ msgstr "风险 {0} · 盈亏比 {1}R"
 #: src/panels/order-ticket/OrderTicketForm.tsx
 msgid "高级"
 msgstr "高级"
-
-#: src/panels/order-ticket/spec.tsx
-msgid "默认"
-msgstr "默认"

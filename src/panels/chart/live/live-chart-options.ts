@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { currentRendering } from '../../../styles/appearance'
 import {
   barTimeParts,
   inferPrecision,
@@ -78,15 +79,17 @@ export function chartOptions(
   )
   // 设置 › 样式、价格轴的线类图颜色与线宽、最新价颜色与线型（style-appearance.ts）。
   const style = styleOptions(settings)
+  // 设置 › 渲染：帧率上限、文字缩放与对齐（调用方订阅了 useThemeRevision，改了会重新套）。
+  const rendering = currentRendering()
   return {
     localization: chartLocalization(),
     seriesType: isNativeSeries(chartType) ? chartType : 'candles',
     precision: axisPrecision(settings, grid),
     colors: {
-      background: pick(settings.background, token('--bg-100', '#141311')),
+      background: pick(settings.background, token('--kc-surface', '#141311')),
       text: token('--ink-300', '#8f887a'),
       textMuted: token('--ink-300', '#8f887a'),
-      crosshairLabel: token('--bg-400', '#26231e'),
+      crosshairLabel: token('--kc-chart-label', '#26231e'),
       crosshairLabelText: token('--ink-100', '#ede6d6'),
       up: upBody,
       down: downBody,
@@ -127,6 +130,8 @@ export function chartOptions(
     crosshair: { ...crosshairOptions(settings), ...canvas.crosshair },
     buttons: { navigation: buttonsMode(settings.navButtons), pane: buttonsMode(settings.paneButtons) },
     wheelMode: wheelMode(settings.wheelMode),
+    maxFps: rendering.frameCap,
+    snapText: rendering.snapText,
     grid: (['both', 'horizontal', 'vertical', 'none'] as const).find((mode) => mode === settings.grid) ?? 'none',
     gridStyle: canvas.gridStyle,
     gridStep: canvas.gridStep,

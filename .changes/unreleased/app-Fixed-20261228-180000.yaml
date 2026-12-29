@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**Ctrl+A selects the whole number in the order-book quantity box again.** The order book's shortcuts used to take keys typed into that box: Ctrl+A did not select anything, so a new size was appended to the old one (100 became 100200), and r, c, - and = did nothing. Keys that edit text now always belong to the box you are typing in, in every panel."
+time: 2026-12-28T18:00:00Z

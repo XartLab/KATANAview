@@ -22,7 +22,11 @@ const test = base.extend<{ lane: Lane }>({
     const lane = await lanes.create(MORNING, { fullMarket: true })
     await page.addInitScript((endpoint) => {
       Object.assign(window, {
-        katanaDesktop: { service: () => Promise.resolve(endpoint), onServiceChanged: () => () => {} },
+        katanaDesktop: {
+          service: () => Promise.resolve(endpoint),
+          onServiceChanged: () => () => {},
+          setAppearance: () => {},
+        },
       })
     }, lane.endpoint)
     await page.clock.setFixedTime(MORNING)

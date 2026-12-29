@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Page } from '@playwright/test'
 import { bridgeFrame, startFakeEngine, type FakeEngine } from '../packages/service/src/dev/fake-engine'
-import { expect, openApp, test as base } from './journeys/okx'
+import { expect, openApp, runCommand, test as base } from './journeys/okx'
 
 // 运行中心（一支舰队）：十几个实例、四件要处理时，要处理的事排在引擎状态行下面，
 // 「离回撤线还有多远」默认收成一行，整屏不滚动就能看到至少 10 行实例；窄栏里不挤不重叠。引擎是测试进程里的假桥。
@@ -153,11 +153,7 @@ const shot = (page: Page, name: string) =>
 /** 从命令面板打开运行中心，再双击格子头部最大化，让它占满窗口。 */
 async function openRunCenter(page: Page) {
   const center = page.getByRole('region', { name: /^运行中心/ })
-  if (!(await center.isVisible())) {
-    await page.keyboard.press('Control+k')
-    await page.keyboard.type('运行中心')
-    await page.keyboard.press('Enter')
-  }
+  if (!(await center.isVisible())) await runCommand(page, '运行中心')
   await expect(center).toContainText('策略运行', { timeout: 60_000 })
   const tab = page.getByRole('tab', { name: /^运行中心/ }).first()
   const box = await tab.boundingBox()
