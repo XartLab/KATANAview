@@ -251,7 +251,7 @@ export async function backtestPine(
  * 脚本用到 request. 的，图上那份按 market 分开：它要按图上的品种去取别的品种。
  */
 export function pineStudy(source: string, market?: PineMarket): StudyDef {
-  const scope = market && source.includes('request.') ? market.key : ''
+  const scope = market && /\brequest\s*\./.test(source) ? market.key : ''
   const cached = defs.get(`${scope}\u0000${source}`)
   if (cached) return cached
   const draw = (entry: Entry, bars: readonly Bar[]): StudyOutput => {

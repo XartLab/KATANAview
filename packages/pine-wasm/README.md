@@ -30,6 +30,7 @@ Pine Script v6 引擎，编成 WebAssembly。传脚本和 K 线，回诊断或�
 
 - `upstream/src/pine/debug/expression.rs`：`CALL_SITE_BASE` 原来是 `1 << 40`（`usize`），32 位的 wasm 上溢出编不过，改成按指针宽度取 40 或 30。
 - `request.security` 读其他品种时按宿主给的收盘时刻（`Kline.close_time`）判断一根收没收盘（`runtime/security_call.rs` 的 `serve_foreign`）。上游按开盘时间所在日历格子的结束判断，不在 UTC 零点开的日线会提前一段时间被看到。
+- `request.security_lower_tf` 同周期读别的品种时用那个品种的 K 线（`security_call.rs`）：上游拿图上这根顶。
 - 一根的收盘时刻，月线按月历（`time/bucket.rs` 的 `bar_close`，`security_call.rs`、`time_close` 都走它）：一个月记作 30 天直接相加，二月会读到三月头几天，三月合不出当季的值。
 - `request.security` 读其他品种时按（品种, 周期）分开缓存（`security_call.rs` 的 `request_key` 与 `serve_intrabars`）：循环里换品种不共用一份。
 - 保证金与亏光（#3254 的 Pine 一路，规则与出处见 `docs/architecture/adr/0066-pine-margin-and-ruin.md`）：`upstream/src/pine/strategy/broker.rs` 加了入场资金检查、Margin call 强平、权益到 0 就停；`strategy/mod.rs` 的设置加 `margin_long`、`margin_short`，报告加 `ruin`、`rejected`；`compiler/mod.rs` 读这两个参数，并把 `strategy()` 的 12 个设置参数一起在编译期算（字面量、常量、`math.*`、`input.*` 默认值），算不出的给 PINE7010 警告；`check/ignored_features.rs` 去掉「没有保证金模型」的提醒。`strategy.margin_liquidation_price` 还没接。

@@ -216,8 +216,11 @@ impl Session {
             let columns = self.tuple_arity(&expression, context);
             return Ok(empty_shaped(columns, self));
         }
+        // 本地改动（KATANAview）：同周期请求别的品种，也用那个品种自己的 K 线，不拿图上的顶。
+        let foreign = matches!(values.get("symbol"), Some(RuntimeValue::String(text))
+            if !(text.is_empty() || *text == self.symbol.ticker_id));
         if let Some(seconds) = seconds
-            && seconds < self.bar_seconds
+            && (seconds < self.bar_seconds || (foreign && seconds == self.bar_seconds))
             && let Some(candles) =
                 self.lower_timeframe_candles(values.get("symbol"), seconds, recent_bars)
         {
@@ -230,6 +233,7 @@ impl Session {
         // The chart's own timeframe: each chart bar is its own single intrabar.
         let mut intrabars: Option<RuntimeValue> = None;
         if let Some(seconds) = seconds
+            && !foreign
             && seconds == self.bar_seconds
         {
             intrabars = Some(self.serve_security(
