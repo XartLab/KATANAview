@@ -52,7 +52,7 @@ it('母单和子单同时有成交时撤下百分比，呈现冲突原因', () =
 })
 it('BTC 剩下一聪时不会报满，极小成交保留实际数量', () => {
   const first = snapshot('0.00000001', 'spot')
-  expect(progressLabel(first)).toMatchObject({ ratio: '0.00000001 / 1.00000000 BTC', percent: '<0.1%' })
+  expect(progressLabel(first)).toMatchObject({ ratio: '0.00000001 / 1 BTC', percent: '<0.1%' })
   const last = render(snapshot('0.99999999', 'spot'), 'row')
   expect(last).toContain('aria-valuenow="99.9"')
   expect(last).toContain('余 0.00000001 BTC')

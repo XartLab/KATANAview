@@ -18,6 +18,7 @@ import {
   fillKey,
   fillSelection,
   instanceKey,
+  instanceCostTrips,
   instanceTrips,
   orderKey,
   orderSelection,
@@ -406,6 +407,9 @@ it('筛开仓订单仍能看完整一笔，不能捎带同账户的别的策略�
     { ...trip, fillIds: ['T1', 'T4'] },
     { ...trip, fillIds: ['T1', 'missing'] },
   )
+  const second = { ...trip, id: 'eth', instrument: 'ETH', fillIds: ['T4'] }
+  table(data, 'trips').push(second)
+  expect(instanceCostTrips(data, alpha)).toEqual([trip, second])
   for (const order of [buy, sell, null]) {
     const visible = instanceTrips(data, alpha, symbol, order)
     expect(visible).toEqual([trip])
@@ -639,4 +643,13 @@ it('镜像的成交没链到台账也有规格：数量已按引擎乘数换成�
   source.snapshot!.orders.forEach((order) => (order.instrumentId = 'BTC-USD-SWAP.OKX'))
   source.snapshot!.fills.forEach((row) => (row.instrumentId = 'BTC-USD-SWAP.OKX'))
   expect(costFillsOf(engineInstances(source, null)[0], null)[0].spec).toMatchObject({ kind: 'inverse', quote: 'USD' })
+})
+
+it('成本输入不借用其他账户的意图或其他品种的成交', () => {
+  for (const kind of ['intents', 'trades'] as const) {
+    const data = ledger()
+    const [alpha] = engineInstances(view(), data)
+    table(data, kind)[0][kind === 'intents' ? 'accountId' : 'instrument'] = kind === 'intents' ? 'OTHER' : '600000.XSHG'
+    expect(costFillsOf(alpha, data)[0]).toMatchObject({ bench: null, ledgerOrderId: undefined })
+  }
 })

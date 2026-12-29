@@ -87,3 +87,18 @@ test('换用父单或拆单进度的叫法，也能找到内置只读复跑入�
     expect(found).toContain('pnpm test:order-progress')
   }
 })
+
+test('从成交与成本下钻到订单追踪，同一次查询给出成本和母子单两条复跑命令', () => {
+  const found = existing('在成交与成本里按品种下钻，联动订单追踪和母子单，不动交易或实盘')
+  expect(found).toMatch(/功能表「按品种下钻成交成本」.*pnpm test:execution-cost.*CostPane\.tsx/)
+  expect(found).toMatch(/功能表「母子单进度」.*pnpm test:order-progress/)
+  expect(found).not.toMatch(/没查到：.*品种下钻/)
+})
+
+test.each(['成交与成本', '交易成本', '执行成本', '品种下钻', 'TCA'])('%s 能找到成交成本复跑入口', (word) => {
+  expect(existing(word)).toContain('pnpm test:execution-cost')
+})
+
+test('只提到成交或英文单词里碰巧有 tca，不算在查成交成本', () => {
+  expect(existing('成交和价格 FootprintCache')).not.toContain('pnpm test:execution-cost')
+})
