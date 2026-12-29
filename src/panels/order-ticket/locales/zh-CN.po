@@ -423,8 +423,8 @@ msgid "可卖"
 msgstr "可卖"
 
 #: src/panels/order-ticket/paper-ticket-labels.ts
-msgid "可卖 {sellable} 股"
-msgstr "可卖 {sellable} 股"
+msgid "可卖 {sellable} {unit}"
+msgstr "可卖 {sellable} {unit}"
 
 #. placeholder {0}: formatQty(leg.canClose.times(dec(contractSize)).toFixed(), qtyPlaces)
 #: src/panels/order-ticket/OrderTicketForm.tsx
@@ -1161,6 +1161,7 @@ msgstr "组名（例如 oco-1）"
 
 #: src/panels/order-ticket/AuctionTicket.tsx
 #: src/panels/order-ticket/OrderTicketForm.tsx
+#: src/panels/order-ticket/PaperOrderTicket.tsx
 msgid "股"
 msgstr "股"
 

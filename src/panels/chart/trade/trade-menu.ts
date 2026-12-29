@@ -24,7 +24,7 @@ import { confirmThen, notionalOf } from '../../kit/order/confirm-rule'
 import { priceAtTicks, ticksFrom } from '../../kit/order/order-ticket-offset'
 import { requestPositionAction } from '../../ledger-tables/position-action'
 import { noteResult } from '../../kit/order/trade-note'
-import { ashareSellableNow, closeBlocked, noSellableNote, sellRejection } from '../../ledger-tables/ashare-sellable'
+import { closeBlocked, noSellableNote, sellRejection, spotSellableNow } from '../../ledger-tables/spot-sellable'
 import { triggerName } from '../../kit/alerts/trigger-names'
 import { priceLabel } from '../copy-price'
 import { isLive, parseTradeLine, priceText } from './trade-overlay'
@@ -96,7 +96,7 @@ export function tradeOrderEntries(
           [t`卖出`, 'sell', 'stop'],
         ]
   ) as readonly (readonly [string, 'buy' | 'sell', 'limit' | 'stop'])[]
-  const noSell = scope ? (ashareSellableNow(host, scope.accountId, scope.instrument)?.blocked ?? null) : null
+  const noSell = scope ? (spotSellableNow(host, scope.accountId, scope.instrument)?.blocked ?? null) : null
   return orders.map(([label, side, type]): MenuEntry => ({
     type: 'item',
     label: type === 'limit' ? t`${label} ${amount}${where} 限价` : t`${label} ${amount}${where} 止损`,
@@ -298,7 +298,7 @@ export function tradeLineEntries(host: PanelHost, ctx: PanelContext, hit: string
   const protection = orders.filter(
     (order) => order.instrument === scope.instrument && isLive(order) && exitLegOf(order)?.protection === true,
   )
-  const sellable = ashareSellableNow(host, scope.accountId, scope.instrument)
+  const sellable = spotSellableNow(host, scope.accountId, scope.instrument)
   const locked = closeBlocked(sellable)
   return [
     {
@@ -308,7 +308,7 @@ export function tradeLineEntries(host: PanelHost, ctx: PanelContext, hit: string
       disabled: locked !== null,
       onSelect: () => requestPositionAction(host, ctx, scope, 'close'),
     },
-    // A 股股票不能卖空，没有反手
+    // 现货、股票不能卖空，没有反手
     ...(sellable === null
       ? [
           {

@@ -1,43 +1,70 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import { dec, exitLegOf, type Account, type Order, type Side, type Trade } from '@katanaview/ledger'
+import {
+  canon,
+  dec,
+  exitLegOf,
+  type Account,
+  type InstrumentSpec,
+  type Order,
+  type Side,
+  type Trade,
+} from '@katanaview/ledger'
 import type { Instrument } from '@katanaview/market/instruments'
 import { now as clockNow } from '../../connections/clock'
 import { knownInstrument } from '../../connections/sources/data-sources'
 import { useMemo } from 'react'
-import type { PanelHost } from '../kit/host'
+import { usePanelHost, type PanelHost } from '../kit/host'
+import { canShort } from '../kit/order/can-short'
 import { sellableOf, readFills } from './book-sellable'
-import { readAccounts, readLiveOrders } from './ledger-view'
+import { readAccounts, readLiveOrders, readSpecs } from './ledger-view'
 import { useLedgerRead } from './use-ledger'
 
-// A 股股票不能卖空：下单入口（票据、图上买卖条与菜单、盘口）按「现在能卖几股」决定给不给卖出。
-// 规则以网关为准（allowShort、T+1 可卖），这里只是不把做不了的入口摆出来。
+// 现货和股票不能卖空，衍生品能：下单入口（票据、图上买卖条与菜单、盘口）都按这一处判「能否开空」，不能开空的
+// 按「现在能卖多少」决定给不给卖出。规则以网关为准（allowShort、T+1 可卖），这里只是不把做不了的入口摆出来。
 
-/** 为什么一股都卖不了：没有持仓；持仓都是今天买的（T+1）；能卖的被挂着的卖单占住了；品种目录里没有它，T+1 锁了多少算不出。 */
+/** 为什么一点都卖不了：没有持仓；持仓都是今天买的（T+1）；能卖的被挂着的卖单占住了；A 股品种目录里没有它，T+1 锁了多少算不出。 */
 export type NoSellReason = 'none' | 't1' | 'reserved' | 'unknown'
 
-/** 现在能卖几股；blocked 只在一股都卖不了时有。t1：持仓里有今天买的，全平不了（挂单撤掉也卖不了这部分）。 */
+/** 现在能卖多少；blocked 只在一点都卖不了时有。t1：持仓里有今天买的，全平不了（挂单撤掉也卖不了这部分）。 */
 export type Sellable = { qty: string; blocked: NoSellReason | null; t1: boolean }
 
 type AccountRef = Pick<Account, 'id' | 'source' | 'paper'>
 
-const isAsharePaper = (account: AccountRef | null | undefined): account is AccountRef =>
-  account?.source === 'paper' && account.paper?.market === 'ashare'
+// 模拟盘账户、又是开不了空的品种：只有这时卖出要看手里有什么。
+const isSpotOnly = (
+  account: AccountRef | null | undefined,
+  spec: Pick<InstrumentSpec, 'allowShort'> | undefined,
+  instrument: Instrument | undefined,
+): account is AccountRef => {
+  const market = account?.source === 'paper' ? account.paper?.market : undefined
+  return !!market && !canShort(market, spec, instrument)
+}
 
 /**
- * A 股模拟盘账户在这个品种上现在能卖几股（T+1 当天买的、挂着的卖单占的都扣掉）；别的账户返回 null，不设限。
- * 品种目录里认不得时一股都不给卖：按总持仓算会把今天买的也算成能卖。now 是要卖的那一刻（次日开盘单给开盘的时刻）。
+ * 模拟盘账户在这个不能开空的品种上现在能卖多少（T+1 当天买的、挂着的卖单占的都扣掉）；能开空、别的账户返回 null，不设限。
+ * A 股在品种目录里认不得时一股都不给卖：按总持仓算会把今天买的也算成能卖。
+ * held：这个品种的持仓（没有是 null），只有没有交收规则的加密现货用它减挂单算。now 是要卖的那一刻（次日开盘单给开盘的时刻）。
  */
-export function ashareSellableOf(input: {
+export function spotSellableOf(input: {
   account: AccountRef | null | undefined
   instrument: string
+  spec?: Pick<InstrumentSpec, 'allowShort'> | undefined
   fills: readonly Trade[]
   liveOrders: readonly Order[]
+  held?: string | null
   instrumentOf: (ref: string) => Instrument | undefined
   now: number
 }): Sellable | null {
-  const { account, instrument, fills, liveOrders, instrumentOf, now } = input
-  if (!isAsharePaper(account)) return null
+  const { account, instrument, spec, fills, liveOrders, instrumentOf, held, now } = input
+  if (!isSpotOnly(account, spec, instrumentOf(instrument))) return null
+  if (account.paper?.market !== 'ashare') {
+    const left = liveOrders
+      .filter((order) => order.side === 'sell' && order.accountId === account.id && order.instrument === instrument)
+      .reduce((sum, order) => sum.minus(dec(order.qty).minus(dec(order.filledQty))), dec(held ?? '0'))
+    if (left.gt(0)) return { qty: canon(left), blocked: null, t1: false }
+    return { qty: '0', blocked: dec(held ?? '0').gt(0) ? 'reserved' : 'none', t1: false }
+  }
   // 可卖从成交逐批算，不看 qty
   const breakdown = sellableOf(fills, liveOrders, instrumentOf, now)({ accountId: account.id, instrument, qty: '0' })
   if (!breakdown) return { qty: '0', blocked: 'unknown', t1: false }
@@ -56,36 +83,45 @@ export const noSellableNote = (reason: NoSellReason): string =>
       ? t`今天买的股下一个交易日才能卖（A 股 T+1）`
       : reason === 'unknown'
         ? t`品种目录里没有它，算不出能卖几股`
-        : t`没有可卖的股：A 股不能卖空`
+        : t`没有可卖的持仓：现货和股票不能卖空`
 
-// 品种目录接到判据上：账户已经认定是 A 股模拟盘。
+/** 读可卖要的两样：台账和持仓。 */
+type SellHost = Pick<PanelHost, 'ledger' | 'execution'>
+
+// 台账与持仓接到判据上：账户与品种已经认定开不了空。
 const sellableFrom = (
+  host: SellHost,
   account: AccountRef,
   instrument: string,
+  spec: Pick<InstrumentSpec, 'allowShort'> | undefined,
   fills: readonly Trade[],
   liveOrders: readonly Order[],
   now = clockNow(),
 ): Sellable | null =>
-  ashareSellableOf({
+  spotSellableOf({
     account,
     instrument,
+    spec,
     fills,
     liveOrders,
     instrumentOf: knownInstrument,
+    held: host.execution.positions(account.id).find((row) => row.instrument === instrument)?.qty ?? null,
     now,
   })
 
 /** 点下去那一刻读（快捷键、菜单用）。counts 挑哪些挂单算占用，默认全算。 */
-export function ashareSellableNow(
-  host: Pick<PanelHost, 'ledger'>,
+export function spotSellableNow(
+  host: SellHost,
   accountId: string,
   instrument: string,
   now?: number,
   counts: (order: Order) => boolean = () => true,
 ): Sellable | null {
   const account = readAccounts(host.ledger).find((item) => item.id === accountId)
-  if (!isAsharePaper(account)) return null
-  return sellableFrom(account, instrument, readFills(host.ledger), readLiveOrders(host.ledger).filter(counts), now)
+  const spec = readSpecs(host.ledger).get(instrument)
+  if (!isSpotOnly(account, spec, knownInstrument(instrument))) return null
+  const liveOrders = readLiveOrders(host.ledger).filter(counts)
+  return sellableFrom(host, account, instrument, spec, readFills(host.ledger), liveOrders, now)
 }
 
 /**
@@ -94,12 +130,12 @@ export function ashareSellableNow(
  * 菜单、确认框开着的时候可卖数会变（另一张卖单占满了），所以点下去和确认下单各问一次，不用摆出来那一刻的结果。
  */
 export function sellRejection(
-  host: Pick<PanelHost, 'ledger'>,
+  host: SellHost,
   order: { account: string; instrument: string; side: Side; reduceOnly?: boolean },
   now?: number,
 ): { ok: false; code: 'position'; message: string } | null {
   if (order.side !== 'sell' || order.reduceOnly) return null
-  const blocked = ashareSellableNow(host, order.account, order.instrument, now)?.blocked
+  const blocked = spotSellableNow(host, order.account, order.instrument, now)?.blocked
   return blocked ? { ok: false, code: 'position', message: noSellableNote(blocked) } : null
 }
 
@@ -122,32 +158,34 @@ const holdsShares = (order: Order): boolean =>
 
 /** 平仓框点确认时再查一次。部分平仓不撤挂单，普通卖单占满时也拦；数量够不够由网关下单时判。 */
 export function closeConfirmBlocked(
-  host: Pick<PanelHost, 'ledger'>,
+  host: SellHost,
   leg: { accountId: string; instrument: string },
   partial: boolean,
 ): string | null {
-  if (!partial) return fullCloseBlocked(ashareSellableNow(host, leg.accountId, leg.instrument))
-  const blocked = ashareSellableNow(host, leg.accountId, leg.instrument, undefined, holdsShares)?.blocked
+  if (!partial) return fullCloseBlocked(spotSellableNow(host, leg.accountId, leg.instrument))
+  const blocked = spotSellableNow(host, leg.accountId, leg.instrument, undefined, holdsShares)?.blocked
   return blocked ? noSellableNote(blocked) : null
 }
 
 const noFills = (): Trade[] => []
 const noOrders = (): Order[] => []
 
-/** 同上，台账变了跟着重画。行情每动一下调用方都重画，所以只用订阅的那份快照，不是 A 股模拟盘的账户不读成交。 */
-export function useAshareSellable(
+/** 同上，台账变了跟着重画。行情每动一下调用方都重画，所以只用订阅的那份快照，能开空的、别的账户不读成交。 */
+export function useSpotSellable(
   accountId: string | null | undefined,
   instrument: string | null | undefined,
   now?: number,
 ): Sellable | null {
+  const host = usePanelHost()
   const account = useLedgerRead(readAccounts).find((item) => item.id === accountId)
-  const ashare = isAsharePaper(account)
-  const fills = useLedgerRead(ashare ? readFills : noFills)
-  const liveOrders = useLedgerRead(ashare ? readLiveOrders : noOrders)
+  const spec = useLedgerRead(readSpecs).get(instrument ?? '')
+  const limited = isSpotOnly(account, spec, instrument ? knownInstrument(instrument) : undefined)
+  const fills = useLedgerRead(limited ? readFills : noFills)
+  const liveOrders = useLedgerRead(limited ? readLiveOrders : noOrders)
   const own = useMemo(
     () => fills.filter((trade) => trade.accountId === accountId && trade.instrument === instrument),
     [fills, accountId, instrument],
   )
-  if (!ashare || !instrument) return null
-  return sellableFrom(account, instrument, own, liveOrders, now)
+  if (!limited || !instrument) return null
+  return sellableFrom(host, account, instrument, spec, own, liveOrders, now)
 }
