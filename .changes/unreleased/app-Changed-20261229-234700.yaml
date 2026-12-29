@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Break down execution costs by instrument.** Follow a batch to its orders and open the existing order trace for verified ledger matches. Fills without a benchmark remain available in a separate fees-only group. ([#2627](https://github.com/XartLab/KATANAview/issues/2627))'
+time: 2026-12-29T23:47:00+08:00

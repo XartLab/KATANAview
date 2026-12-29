@@ -128,7 +128,7 @@ export function OrderProgressCell(
         <button
           type="button"
           className="kc-op-read"
-          aria-label={t`追踪 ${code} ${text}`}
+          aria-label={t`查看 ${code} 的成交进度 · ${text}`}
           onClick={(event) => {
             event.stopPropagation()
             onTrace()

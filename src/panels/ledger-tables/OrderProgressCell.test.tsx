@@ -4,6 +4,8 @@ import type { InstrumentSpec, Order, Trade } from '@katanaview/ledger'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, it } from 'vite-plus/test'
 import { i18n } from '../../i18n/i18n'
+import { TraceOrderButton } from './TraceOrderButton'
+import type { OrderTableRow } from './ledger-view'
 import { buildOrderProgress } from './order-progress'
 import { OrderProgressCell, progressLabel } from './OrderProgressCell'
 
@@ -52,8 +54,21 @@ it('母单和子单同时有成交时撤下百分比，呈现冲突原因', () =
 })
 it('BTC 剩下一聪时不会报满，极小成交保留实际数量', () => {
   const first = snapshot('0.00000001', 'spot')
-  expect(progressLabel(first)).toMatchObject({ ratio: '0.00000001 / 1.00000000 BTC', percent: '<0.1%' })
+  expect(progressLabel(first)).toMatchObject({ ratio: '0.00000001 / 1 BTC', percent: '<0.1%' })
   const last = render(snapshot('0.99999999', 'spot'), 'row')
   expect(last).toContain('aria-valuenow="99.9"')
   expect(last).toContain('余 0.00000001 BTC')
+})
+
+it('J11 同一委托行的进度入口与行尾追踪操作名称不冲突', () => {
+  const props = snapshot('100')
+  const html = renderToStaticMarkup(
+    <I18nProvider i18n={i18n}>
+      <OrderProgressCell {...props} mode="row" onTrace={() => {}} />
+      <TraceOrderButton row={{ id: props.node.order.id } as OrderTableRow} />
+    </I18nProvider>,
+  )
+  expect(html).toContain('aria-label="查看 600000 的成交进度 · 母单')
+  expect(html).toContain('>追踪</button>')
+  expect(html.match(/追踪/g)).toHaveLength(1)
 })
