@@ -76,6 +76,7 @@ export type AccountDriver<Push, Trade> = {
   config(): Promise<AccountConfig>
   /**
    * 余额、持仓、委托。委托除了现在挂着的，还要有 known.live 这些品种上断开期间结束了的：台账不会因为快照里少了一张就把它收掉。
+   * known.open 是台账里还挂着的每一张：挂单和历史里都没有的（交易所的历史只留几天），要按单号问清楚再报结果。
    */
   read(config: AccountConfig, known: KnownInstruments): Promise<AccountRead>
   /** since 是上次核全的那一刻，第一次是 null，连过但没核全过是 0（能读多早读多早）；heard 是推送里见过、还没入账的（<品种>:<成交号>）。 */
@@ -191,7 +192,7 @@ export const BASE_UNITS: MetaByRef = {
   }),
 } as unknown as MetaByRef
 
-const NONE: KnownInstruments = { live: [], all: [] }
+const NONE: KnownInstruments = { live: [], all: [], open: [] }
 
 const parseRecord = (value: unknown, provider: DirectExchange): AccountRecord | null => {
   if (typeof value !== 'object' || value === null) return null

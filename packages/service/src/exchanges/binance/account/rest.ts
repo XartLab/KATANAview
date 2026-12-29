@@ -16,11 +16,19 @@ type Method = 'GET' | 'POST' | 'PUT' | 'DELETE'
 export type PrivateRest = {
   /** 失败抛 ExchangeError。 */
   call<T>(method: Method, path: string, params?: Params, weight?: number): Promise<T>
-  /** 下单、撤单、改单用：不抛，分清「拒了」和「不知道成没成」。 */
+  /**
+   * 下单、撤单、改单用：不抛，分清「拒了」和「不知道成没成」。不排队：排着的单过一会儿才发出去，价格和仓位都不是那时候的了。
+   * 我们自己记的权重只用到上限的八成，下单撤单的权重是 0 到 4，用的是留出来的那两成。
+   */
   trade<T>(method: Method, path: string, params?: Params, weight?: number): Promise<TradeOutcome<T>>
 }
 
-const TIMEOUT_MS = 10_000
+export const TIMEOUT_MS = 10_000
+/**
+ * 一个带签名的请求发出去这么久以后，币安就不会再收了：不传 recvWindow 时默认 5000 毫秒，时间戳最多能比币安快 1000 毫秒
+ * （rest-api.md「Timing security」）。没回话的下单，过了这一刻还查不到就是没下成。
+ */
+export const LANDS_MS = 6_000
 
 export const signOf = (payload: string, secret: string) => createHmac('sha256', secret).update(payload).digest('hex')
 
@@ -84,8 +92,20 @@ export function createPrivateRest(options: {
   const fetcher = options.fetch ?? fetch
   const now = options.now ?? Date.now
 
+  /** 被币安限频、停着的时候一个都不发，也不排着：马上说没发。 */
+  function open() {
+    const left = limiter.state().pausedUntil - now()
+    if (left <= 0) return
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 会写进委托备注，是存档文字，不随界面语言变
+    const raw = `被币安限频了，没有发出去，${Math.ceil(left / 1000)} 秒后再试`
+    throw new BinancePrivateError('other', 'paused', raw, false, { raw })
+  }
   async function call<T>(method: Method, path: string, params: Params = {}, weight = 1): Promise<T> {
+    open()
     await limiter.acquire(weight)
+    return send(method, path, params)
+  }
+  async function send<T>(method: Method, path: string, params: Params): Promise<T> {
     const query = new URLSearchParams()
     for (const [key, value] of Object.entries(params)) if (value !== undefined) query.set(key, String(value))
     query.set('timestamp', String(now()))
@@ -130,9 +150,11 @@ export function createPrivateRest(options: {
 
   return {
     call,
-    async trade<T>(method: Method, path: string, params?: Params, weight?: number): Promise<TradeOutcome<T>> {
+    async trade<T>(method: Method, path: string, params: Params = {}, weight = 1): Promise<TradeOutcome<T>> {
       try {
-        return { kind: 'ok', data: await call<T>(method, path, params, weight) }
+        open()
+        limiter.observe(limiter.state().used + weight)
+        return { kind: 'ok', data: await send<T>(method, path, params) }
       } catch (error) {
         if (!(error instanceof BinancePrivateError)) return { kind: 'unknown', message: 'unexpected' }
         const message = error.raw ?? error.message

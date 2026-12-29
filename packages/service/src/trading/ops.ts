@@ -661,7 +661,17 @@ export function createTrading(options: TradingOptions): Trading {
             const ok = gateway && !closed && store.status().state === 'ok'
             const state = ok ? gateway!.reports.fillsState(identity, keys) : null
             const ref = refOf(identity)
-            resolve(state && { ...state, unread: state.unread || lost.has(ref) })
+            if (!state) return resolve(null)
+            const { open } = state.instruments
+            resolve({
+              ...state,
+              instruments: {
+                ...state.instruments,
+                // 还没发给交易所的（等入场单成交的止盈止损、反手的后一半）、正在核实的，不能拿去问「还在不在」
+                open: open.filter(({ order }) => !gateway!.isStaged(order.id) && !unverifiedIds.has(order.id)),
+              },
+              unread: state.unread || lost.has(ref),
+            })
           },
         }),
       ),
@@ -935,6 +945,10 @@ export function createTrading(options: TradingOptions): Trading {
   const NOT_CONFIRMED: Message = /*i18n*/ {
     id: 'service.trading.okxNotConfirmed',
     message: '没能从交易所确认，请到交易所看',
+  }
+  const LIVE_CLOSED: Message = /*i18n*/ {
+    id: 'service.trading.liveClosed',
+    message: '实盘账户的下单还没接，没有发出去',
   }
   /** 直接问 OKX 的口子：这个账户的密钥正接着就有，不管推送连没连着。模拟盘、回放、A 股账户没有，照台账办。 */
   const directOf = (account: Account | undefined): ExchangeDirect | null => {
@@ -1890,11 +1904,17 @@ export function createTrading(options: TradingOptions): Trading {
       const accounts = attempt('cannot read accounts', () => estopAccounts()) ?? []
       await Promise.all(
         [...merged].map(async ([key, target]) => {
+          const holder = accounts.find((item) => item.id === target.accountId)
           const direct =
-            directOf(accounts.find((item) => item.id === target.accountId)) ??
+            directOf(holder) ??
             // 台账读不出来：照请求里交易所那边的编号找
             (accounts.length === 0 && target.ref ? directByRef(target.ref) : null)
           if (!direct) return
+          // 实盘账户没有场所，下不了单；部分平仓、断线平仓是直接发的，不经网关那道检查，在这里一样拦住
+          if (holder ? holder.source === 'live' : target.ref?.endsWith(':live')) {
+            const blocked = reject('venue', LIVE_CLOSED)
+            return void plans.set(key, { run: () => blocked, sent: blocked })
+          }
           const taken = await claim(target.accountId, key)
           plans.set(key, taken ? { run: () => taken, sent: taken } : await plan(direct, target))
         }),

@@ -14856,6 +14856,11 @@ msgstr ""
 msgid "实盘或模拟盘（Demo Trading）的 API，环境要和密钥对得上。勾「读取」就能看；要下单再勾「现货」和「合约」。"
 msgstr ""
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.liveClosed"
+msgstr ""
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "实际"
 msgstr "Actual"

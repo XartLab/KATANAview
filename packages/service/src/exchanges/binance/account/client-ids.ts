@@ -35,6 +35,13 @@ export function createClientIds() {
         done: () => void busy.delete(base),
       }
     },
+    /** 正在换单：现在是哪张还说不准。 */
+    busy: (base: string) => busy.has(base),
+    /** 换过新的、却还挂着的旧单：台账不认它，要撤掉。 */
+    leftover(clientId: string) {
+      const { base, turn } = split(clientId)
+      return isOurs(base) && !busy.has(base) && turn < (turns.get(base) ?? 0)
+    },
     /** 见到一张单：它比记着的新就跟上。 */
     seen(clientId: string) {
       const { base, turn } = split(clientId)

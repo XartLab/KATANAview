@@ -48,6 +48,43 @@ describe('币安签名请求', () => {
     expect((await rest(answer).trade('POST', '/api/v3/order')).kind).toBe(kind)
   })
 
+  it('被限频以后：下单不排队，马上说没发；等过了也不会再冒出来', async () => {
+    const seen: { url: string }[] = []
+    const limited = () =>
+      new Response('{"code":-1003,"msg":"too many"}', { status: 429, headers: { 'retry-after': '1' } })
+    const limiter = createLimiter({ capacity: 1000, windowMs: 60_000 })
+    const client = createPrivateRest({
+      base: 'http://x',
+      credentials,
+      limiter,
+      fetch: (async (url: string) => {
+        seen.push({ url })
+        return seen.length === 1 ? limited() : json(200, {})
+      }) as typeof fetch,
+    })
+    await client.trade('POST', '/api/v3/order')
+    const outcome = await client.trade('POST', '/api/v3/order')
+    expect(outcome).toMatchObject({ kind: 'rejected', code: 'paused' })
+    await expect(client.call('GET', '/api/v3/account')).rejects.toMatchObject({ code: 'paused' })
+    await new Promise((resolve) => setTimeout(resolve, 1_100))
+    expect(seen).toHaveLength(1)
+    expect((await client.trade('POST', '/api/v3/order')).kind).toBe('ok')
+  })
+
+  it('读的把权重用满了：下单不等它', async () => {
+    const limiter = createLimiter({ capacity: 10, windowMs: 60_000 })
+    const client = createPrivateRest({
+      base: 'http://x',
+      credentials,
+      limiter,
+      fetch: (async () => json(200, {})) as typeof fetch,
+    })
+    await client.call('GET', '/a', {}, 10)
+    void client.call('GET', '/b', {}, 10)
+    expect((await client.trade('POST', '/api/v3/order')).kind).toBe('ok')
+    expect(limiter.state()).toMatchObject({ used: 11, queued: 1 })
+  })
+
   it('失败原因里不带密钥', async () => {
     const leak = () => json(400, { code: -1, msg: `bad ${credentials.apiKey} ${credentials.apiSecret}` })
     expect(JSON.stringify(await rest(leak).trade('POST', '/api/v3/order'))).not.toMatch(/my-api/)

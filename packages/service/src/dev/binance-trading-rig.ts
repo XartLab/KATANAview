@@ -36,7 +36,12 @@ export async function stop() {
 
 export type Reply = { ok: boolean; id?: string; code?: string; message?: unknown }
 
-export async function start(options: { connect?: number; setup?: (fake: FakeBinanceAccounts) => void } = {}) {
+export async function start(
+  options: { connect?: number; env?: 'demo' | 'live'; setup?: (fake: FakeBinanceAccounts) => void } = {},
+) {
+  const env = options.env ?? 'demo'
+  /** 账户这边的钟比真的快这么多毫秒。 */
+  const clock = { ahead: 0 }
   const fake = await startFakeBinanceAccounts()
   options.setup?.(fake)
   const vault = createMemoryVault()
@@ -57,6 +62,7 @@ export async function start(options: { connect?: number; setup?: (fake: FakeBina
     endpoints: fake.endpoints,
     tuning: TUNING,
     retryMs: () => 20,
+    now: () => Date.now() + clock.ahead,
     log: () => {},
   })
   const trading = createTrading({
@@ -108,12 +114,12 @@ export async function start(options: { connect?: number; setup?: (fake: FakeBina
 
   const accountOf = (index: number) =>
     [...records.accounts.values()].find(
-      (item) => item.external?.ref === `binance:${fake.accounts[index]!.settings.uid}:demo`,
+      (item) => item.external?.ref === `binance:${fake.accounts[index]!.settings.uid}:${env}`,
     )
   const connect = async (index: number) => {
     const { apiKey, apiSecret }: FakeKey = fake.accounts[index]!.key
     const id = `b${index}`
-    const saved = await accounts.admin.put(id, { provider: 'binance', env: 'demo', apiKey, apiSecret })
+    const saved = await accounts.admin.put(id, { provider: 'binance', env, apiKey, apiSecret })
     if (saved.status !== 200) throw new Error(JSON.stringify(saved.body))
     accounts.admin.connect(id)
     await until(() => accountOf(index)?.venue?.link === 'connected', `第 ${index} 个账户进台账并标已连`)
@@ -152,6 +158,7 @@ export async function start(options: { connect?: number; setup?: (fake: FakeBina
   }
   return {
     fake,
+    clock,
     accounts,
     trading,
     records,

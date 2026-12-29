@@ -291,6 +291,10 @@ export const needsSecretsFor = (connection: Pick<Connection, 'provider' | 'id'>)
 /** 添加时要不要先填表：有要填的项；别的点一下卡片就连。 */
 export const needsForm = (provider: string): boolean => providerInfo(provider).fields.length > 0
 
+/** 从别处点「添加」进来，要直接打开哪一家的表单；要的是交易所自带的行情时不用密钥，没有表单。 */
+export const formToOpen = (add: { provider?: string; market?: true } | undefined): string | null =>
+  add?.provider && needsForm(add.provider) && !(add.market && publicPickOf(add.provider)) ? add.provider : null
+
 /** 有账户通道的提供方，包括只读同步。 */
 export const hasAccount = (provider: string): boolean => providerInfo(provider).account === true
 

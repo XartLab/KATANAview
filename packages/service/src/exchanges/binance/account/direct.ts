@@ -26,6 +26,9 @@ import {
 import type { PrivateRest } from './rest.ts'
 import type { BinanceTrade } from './trade.ts'
 
+/** 急停一共最多等正在换的单这么久（同 direct-engine.ts 等撤单回话的 CANCEL_MS）；没等到的，新的挂上以后也会马上撤。 */
+const SWAP_MS = 5_000
+
 const legOf = (positionSide: string) =>
   positionSide === 'LONG' ? ('long' as const) : positionSide === 'SHORT' ? ('short' as const) : ('net' as const)
 const priceOf = (...values: (string | undefined)[]) => values.find((value) => Number(value) > 0) ?? null
@@ -133,7 +136,7 @@ export function createBinanceDirect(options: {
     return outcome.kind === 'ok' ? outcome.data.status : null
   }
 
-  return createDirect({
+  const engine = createDirect({
     exchange: options.exchange,
     parts: ['spot_orders', 'perp_orders', 'perp_algos'],
     orders,
@@ -226,4 +229,21 @@ export function createBinanceDirect(options: {
     backoff: (outcome) => (outcome.kind === 'rejected' && outcome.code === '-1003' ? 2_000 : null),
     final: (error) => asExchangeError(error).final,
   })
+  return {
+    ...engine,
+    /** 正在换的会开仓的条件单，旧的已撤、新的还没挂上的那一下读挂单看不见它：先叫停，等它办完再读一遍。 */
+    clear(inFlight) {
+      let left = SWAP_MS
+      trade.halt()
+      return engine.clear(async () => {
+        const swapping = trade.halt() && left > 0
+        if (swapping) {
+          const from = performance.now()
+          await Promise.race([trade.settled(), new Promise((resolve) => setTimeout(resolve, left))])
+          left -= performance.now() - from
+        }
+        return (await inFlight()) || swapping
+      })
+    },
+  }
 }

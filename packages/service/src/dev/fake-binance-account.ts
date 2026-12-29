@@ -324,11 +324,15 @@ function createAccount(index: number, key: FakeKey, prices: Map<string, number>,
     if (order.reduceOnly && reducible(order as Order) === 0) throw new Refuse(-2022, 'ReduceOnly Order is rejected.')
   }
 
+  /** 真币安的历史只留几天：合约的历史委托一次只给近 7 天；撤掉、作废又一笔没成交的 3 天后哪里都查不到。 */
+  const forgotten = (row: { status: string; filled?: number; time: number }) =>
+    (row.status === 'CANCELED' || row.status === 'EXPIRED') && !row.filled && row.time < Date.now() - 3 * 86_400_000
   const findOrder = (product: Product, params: Params, name = 'origClientOrderId') => {
     const found = orders.findLast(
       (item) =>
         item.product === product &&
         item.symbol === params.symbol &&
+        !forgotten(item) &&
         (params.orderId ? item.orderId === Number(params.orderId) : item.clientId === params[name]),
     )
     return found ?? null
@@ -582,11 +586,14 @@ function createAccount(index: number, key: FakeKey, prices: Map<string, number>,
         return mine.filter(live).map(orderBody)
       case 'GET /api/v3/allOrders':
       case 'GET /fapi/v1/allOrders':
-        return mine.filter((item) => item.symbol === params.symbol).map(orderBody)
+        return mine
+          .filter((item) => item.symbol === params.symbol && !forgotten(item))
+          .filter((item) => product === 'spot' || item.time > Date.now() - 7 * 86_400_000)
+          .map(orderBody)
       case 'GET /fapi/v1/openAlgoOrders':
         return algos.filter((item) => item.status === 'NEW').map(algoBody)
       case 'GET /fapi/v1/allAlgoOrders':
-        return algos.filter((item) => item.symbol === params.symbol).map(algoBody)
+        return algos.filter((item) => item.symbol === params.symbol && !forgotten(item)).map(algoBody)
       case 'GET /api/v3/myTrades':
         return tradesOf('spot', params, 86_400_000).map((item) => ({
           symbol: item.symbol,
@@ -661,7 +668,7 @@ function createAccount(index: number, key: FakeKey, prices: Map<string, number>,
         return algoBody(placeAlgo(params))
       case 'GET /fapi/v1/algoOrder': {
         const algo = findAlgo(params)
-        if (!algo) throw new Refuse(-2013, 'Order does not exist.')
+        if (!algo || forgotten(algo)) throw new Refuse(-2013, 'Order does not exist.')
         return algoBody(algo)
       }
       case 'DELETE /fapi/v1/algoOrder': {
@@ -698,6 +705,10 @@ function createAccount(index: number, key: FakeKey, prices: Map<string, number>,
       if (!order) throw new Error(`no order ${clientId}`)
       fillOrder(order, qty, order.price || priceOf(order.symbol), true)
     },
+    /** 当作这么多天以前下的。 */
+    age(days: number) {
+      for (const row of [...orders, ...algos]) row.time -= days * 86_400_000
+    },
     /** 推送悄悄丢掉（连接还在）。 */
     mute: (on: boolean) => void (muted = on),
     dropStreams() {
@@ -728,8 +739,10 @@ export async function startFakeBinanceAccounts(options: { port?: number; keys?: 
   const accounts = (options.keys ?? FAKE_BINANCE_KEYS).map((key, index) => createAccount(index, key, prices, nextId))
   const writes: Write[] = []
   const requests: Write[] = []
-  /** 下一次命中的请求照这个办：lose 是做了但不回话，refuse 是没做、也不回话。 */
-  const faults: { method: string; path: string; kind: 'lose' | 'refuse' }[] = []
+  /** 下一次命中的请求照这个办：lose 是做了但不回话，refuse 是没做、也不回话，hold 是压着，release() 以后才办。 */
+  type Fault = 'lose' | 'refuse' | 'hold'
+  const faults: { method: string; path: string; kind: Fault }[] = []
+  const held: (() => void)[] = []
 
   const symbolsOf = (product: Product) =>
     BASES.map((base) => ({
@@ -781,14 +794,18 @@ export async function startFakeBinanceAccounts(options: { port?: number; keys?: 
     if (method !== 'GET') writes.push(entry)
     const at = faults.findIndex((item) => item.method === method && item.path === path)
     const fault = at < 0 ? null : faults.splice(at, 1)[0]!.kind
-    try {
-      const body = fault === 'refuse' ? null : account.handle(method, path, params)
-      if (fault) return void request.socket.destroy()
-      reply(200, body)
-    } catch (error) {
-      if (!(error instanceof Refuse)) return reply(500, { code: -1000, msg: String(error) })
-      reply(error.status, { code: error.code, msg: error.message })
+    const run = () => {
+      try {
+        const body = fault === 'refuse' ? null : account.handle(method, path, params)
+        if (fault === 'lose' || fault === 'refuse') return void request.socket.destroy()
+        reply(200, body)
+      } catch (error) {
+        if (!(error instanceof Refuse)) return reply(500, { code: -1000, msg: String(error) })
+        reply(error.status, { code: error.code, msg: error.message })
+      }
     }
+    if (fault === 'hold') held.push(run)
+    else run()
   }
 
   const server = createServer(answer)
@@ -819,6 +836,11 @@ export async function startFakeBinanceAccounts(options: { port?: number; keys?: 
       })
     })
   })
+  // 真币安现货每 20 秒发一次 ping（web-socket-api.md），没有它，客户端的看门狗会当连接死了
+  const heartbeat = setInterval(() => {
+    for (const client of sockets.clients) client.ping()
+  }, 20_000)
+  heartbeat.unref()
   await listenHttp(server, options.port ?? 0)
   const base = `127.0.0.1:${(server.address() as AddressInfo).port}`
   const endpoints: AccountEndpoints = {
@@ -833,13 +855,19 @@ export async function startFakeBinanceAccounts(options: { port?: number; keys?: 
     /** 收到的写请求（下单、改单、撤单）。 */
     writes,
     requests,
-    fault: (method: string, path: string, kind: 'lose' | 'refuse') => void faults.push({ method, path, kind }),
+    fault: (method: string, path: string, kind: Fault) => void faults.push({ method, path, kind }),
+    /** 压着几个请求没办。 */
+    held: () => held.length,
+    release() {
+      for (const run of held.splice(0)) run()
+    },
     refuseStreams: (on: boolean) => void (refusing = on),
     setPrice(symbol: string, price: number) {
       prices.set(symbol, price)
       for (const account of accounts) account.onPrice(symbol)
     },
     async close() {
+      clearInterval(heartbeat)
       for (const client of sockets.clients) client.terminate()
       sockets.close()
       server.closeAllConnections()

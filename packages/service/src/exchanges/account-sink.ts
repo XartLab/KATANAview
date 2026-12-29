@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 账户管理器和台账之间的口子，各家交易所共用：管理器把「交易所现在说了什么」交进来，网关写台账。
 import type { ExchangeIdentity, VenueIncrement, VenueSnapshot } from '@katanaview/execution'
-import type { DirectExchange } from '@katanaview/ledger'
+import type { DirectExchange, Order } from '@katanaview/ledger'
 import type { ExchangeDirect } from './direct.ts'
 
 /** 交易模块给账户管理器的接口：写入是同步的，调用方不等结果（台账没准备好时由交易模块排队）。 */
@@ -40,13 +40,16 @@ export type ReportSource = {
   ready(ref?: string): boolean
 }
 
+/** 台账里还挂着、已经发给交易所的一张；clientId 空的是别处下的单。 */
+export type OpenInLedger = { clientId: string; order: Order }
+
 export type FillsState = {
   checkedTo: number | null
   baselined: boolean
   unread: boolean
   booked: string[]
   /** 台账里这个账户下过单的品种，live 是还挂着单的。有的交易所历史委托和成交只能一个品种一个品种地问，靠它知道问谁。 */
-  instruments: { live: string[]; all: string[] }
+  instruments: { live: string[]; all: string[]; open: OpenInLedger[] }
 }
 
 /** 数字写成不带指数的十进制字符串（台账只认普通十进制写法）。 */

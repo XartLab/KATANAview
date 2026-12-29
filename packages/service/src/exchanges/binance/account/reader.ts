@@ -9,7 +9,9 @@ import type { AccountConfig, AccountFill, AccountOrder, AccountState } from '@ka
 import { isLiveOrder } from '@katanaview/market/wire/account'
 import type { ReportedAlgo } from '@katanaview/execution'
 import type { AccountRead, ExchangeEnv, FillsRead, KnownInstruments } from '../../account-manager.ts'
+import type { OpenInLedger } from '../../account-sink.ts'
 import { ExchangeError } from '../../exchange-error.ts'
+import { runInBackground } from '../../../priority.ts'
 import { parseRef, type BinanceProduct } from '../symbols.ts'
 import type { ClientIds } from './client-ids.ts'
 import { WEIGHT } from './endpoints.ts'
@@ -19,8 +21,10 @@ import {
   isConditional,
   isOurs,
   orderIdOf,
+  orderOf,
   perpOrder,
   positionsOf,
+  rawIdOf,
   refFrom,
   spotOrder,
   type AlgoRaw,
@@ -33,7 +37,8 @@ import {
   type SpotTradeRaw,
   type SymbolConfigRaw,
 } from './mapping.ts'
-import type { PrivateRest } from './rest.ts'
+import { LANDS_MS, TIMEOUT_MS, type PrivateRest } from './rest.ts'
+import type { SurplusOrder } from './trade.ts'
 
 const DAY = 86_400_000
 /** 合约成交一次最多问 7 天，手续费流水只有近 3 个月；现货成交一次最多问 24 小时（各接口文档）。 */
@@ -48,6 +53,9 @@ const OTHERS_KEEP = 100
 /** 现货配对用的计价币：币安成交额最大的几种，加上手上有余额的。 */
 const QUOTES = ['USDT', 'USDC', 'FDUSD', 'BTC', 'ETH', 'BNB']
 
+/** 下单从发出去到在币安查得到，最多隔这么久：请求的超时加上币安还会收它的时限。比这新的单查不到不算没了。 */
+const NEW_MS = TIMEOUT_MS + LANDS_MS
+
 type Income = { symbol: string; time: number }
 type Named = { product: BinanceProduct; symbol: string }
 
@@ -61,6 +69,8 @@ export function createReader(options: {
   /** 交易所有没有这个现货代码（目录没读到时抛）。 */
   spotSymbols: () => Promise<ReadonlySet<string>>
   now: () => number
+  /** 换单以后多出来的一张，要撤掉。 */
+  onExtra: (order: SurplusOrder) => void
 }) {
   const { env, spot, perp, ids, now } = options
   /** 这把密钥没有合约权限、或没开合约账户时只看现货。 */
@@ -160,7 +170,18 @@ export function createReader(options: {
     const kept = new Set(others.slice(0, OTHERS_KEEP))
     return orders.filter((order) => !order.external || kept.has(order))
   }
-  async function history({ product, symbol }: Named): Promise<Row[]> {
+  /** 下架了的代码（-1121）没有历史可读：别让它把整个账户的一轮拖垮。 */
+  async function listed<T>(run: Promise<T[]>): Promise<T[]> {
+    try {
+      return await run
+    } catch (error) {
+      if (error instanceof ExchangeError && error.code === '-1121') return []
+      throw error
+    }
+  }
+  /** 历史读起来重，排在下单、撤单和急停要读的后面。 */
+  const history = (name: Named) => runInBackground(() => listed(pastOf(name)))
+  async function pastOf({ product, symbol }: Named): Promise<Row[]> {
     if (product === 'spot')
       return (
         await spot.call<SpotOrderRaw[]>('GET', '/api/v3/allOrders', { symbol, limit: 500 }, WEIGHT.spotAllOrders)
@@ -172,14 +193,69 @@ export function createReader(options: {
     ).map(fromPerp)
   }
 
-  async function orders(known: readonly string[]): Promise<Required<Pick<AccountRead, 'orders' | 'algos'>>> {
+  /** 问一张单；没有这张是 null。 */
+  async function ask<T>(run: Promise<T>): Promise<T | null> {
+    try {
+      return await run
+    } catch (error) {
+      if (error instanceof ExchangeError && (error.code === '-2013' || error.code === '-1121')) return null
+      throw error
+    }
+  }
+  /**
+   * 台账里还挂着、挂单和历史里都没有的一张，按单号问。币安的历史只留几天：合约的历史委托一次只给近 7 天，
+   * 撤掉、作废又一笔没成交的 3 天后就查不到了（All Orders 的说明）。所以查不到的是撤掉了，已经成交的部分照台账。
+   */
+  async function askOne({ clientId, order }: OpenInLedger): Promise<{ rows: Row[]; algos: ReportedAlgo[] }> {
+    const { product, symbol } = parseRef(order.instrument)!
+    let id = order.exchangeOrderId && !order.exchangeOrderId.includes(':') ? order.exchangeOrderId : null
+    if (product === 'perp' && !id && clientId && (order.type === 'stop' || order.type === 'stop_limit')) {
+      const current = ids.current(clientId)
+      const algo = await ask(perp.call<AlgoRaw>('GET', '/fapi/v1/algoOrder', { clientAlgoId: current }))
+      if (!algo)
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 委托备注是存档文字，不随界面语言变
+        return { rows: [], algos: [{ clientId, state: 'canceled', at: now(), note: '币安里已经没有这张单' }] }
+      learn([algo])
+      if (!(Number(algo.actualOrderId) > 0)) return { rows: [], algos: ended(algo) }
+      id = orderIdOf('perp', symbol, String(algo.actualOrderId))
+    }
+    const params = id ? { symbol, orderId: rawIdOf(id) } : { symbol, origClientOrderId: ids.current(clientId) }
+    const row =
+      product === 'spot'
+        ? await ask(spot.call<SpotOrderRaw>('GET', '/api/v3/order', params, WEIGHT.spotOrder)).then(
+            (raw) => raw && fromSpot(raw),
+          )
+        : await ask(perp.call<PerpOrderRaw>('GET', '/fapi/v1/order', params)).then((raw) => raw && fromPerp(raw))
+    if (row) return { rows: [row], algos: [] }
+    if (!id) return { rows: [], algos: [] }
+    const gone = orderOf({
+      product,
+      symbol,
+      id: rawIdOf(id),
+      clientId,
+      side: order.side.toUpperCase(),
+      type: order.type === 'market' ? 'MARKET' : 'LIMIT',
+      tif: order.tif ?? 'GTC',
+      status: 'CANCELED',
+      price: order.price ?? '0',
+      qty: order.qty,
+      filled: order.filledQty,
+      avgPrice: order.avgPrice === null ? null : Number(order.avgPrice),
+      createdAt: order.createdAt,
+      updatedAt: now(),
+    })
+    return { rows: [{ clientId, order: gone }], algos: [] }
+  }
+
+  async function orders(known: KnownInstruments): Promise<Required<Pick<AccountRead, 'orders' | 'algos'>>> {
+    const startedAt = now()
     const [spotOpen, perpOpen, algoOpen] = await Promise.all([
       spot.call<SpotOrderRaw[]>('GET', '/api/v3/openOrders', {}, WEIGHT.spotOpenOrders),
       hasPerp ? perp.call<PerpOrderRaw[]>('GET', '/fapi/v1/openOrders', {}, WEIGHT.perpOpenOrders) : [],
       hasPerp ? perp.call<AlgoRaw[]>('GET', '/fapi/v1/openAlgoOrders', {}, WEIGHT.perpOpenOrders) : [],
     ])
     learn(algoOpen)
-    const live = known.map(parseRef).filter((item) => item !== null)
+    const live = known.live.map(parseRef).filter((item) => item !== null)
     // 条件单触发出来、还没成交完的：要问清楚是哪张条件单
     const strays = new Set(
       perpOpen
@@ -192,7 +268,7 @@ export function createReader(options: {
         .map((raw) => raw.symbol),
     )
     const symbols = new Set([...strays, ...live.filter((item) => item.product === 'perp').map((item) => item.symbol)])
-    const algos = hasPerp ? (await Promise.all([...symbols].map(algoHistory))).flat() : []
+    const algos = hasPerp ? (await Promise.all([...symbols].map((symbol) => listed(algoHistory(symbol))))).flat() : []
     learn(algos)
     const past = (await Promise.all(live.map(history))).flat()
     const open = [...spotOpen.map(fromSpot), ...perpOpen.map(fromPerp)]
@@ -201,10 +277,44 @@ export function createReader(options: {
         (row) => row.clientId,
       ),
     )
+    // 换单以后多出来的：新的有了、旧的还挂着；旧的先成交了、新的还挂着
+    const filled = [...open, ...past].filter((row) => row.order.filled > 0)
+    const extra = (clientId: string) =>
+      ids.leftover(clientId) || filled.some((row) => ids.surplus(row.clientId, row.order.filled) === clientId)
+    for (const raw of spotOpen)
+      if (extra(raw.clientOrderId))
+        options.onExtra({ product: 'spot', symbol: raw.symbol, clientId: raw.clientOrderId, algo: false })
+    for (const raw of algoOpen)
+      if (extra(raw.clientAlgoId))
+        options.onExtra({ product: 'perp', symbol: raw.symbol, clientId: raw.clientAlgoId, algo: true })
+    for (const { clientId, order } of perpOpen.map(fromPerp))
+      if (extra(clientId))
+        options.onExtra({
+          product: 'perp',
+          symbol: order.instId.replace(/-PERP$/, ''),
+          clientId,
+          algo: false,
+          orderId: rawIdOf(order.id),
+        })
+
+    const seenIds = new Set([...open, ...past].map((row) => row.order.id))
+    const seenClients = new Set([
+      ...[...open, ...past].map((row) => ids.baseOf(row.clientId)),
+      ...[...algoOpen, ...algos].map((row) => ids.baseOf(row.clientAlgoId)),
+    ])
+    const missing = known.open.filter(({ clientId, order }) => {
+      const name = parseRef(order.instrument)
+      if (!name || (name.product === 'perp' && !hasPerp)) return false
+      if (order.createdAt > startedAt - NEW_MS || ids.busy(clientId)) return false
+      return !seenClients.has(clientId) && !(order.exchangeOrderId && seenIds.has(order.exchangeOrderId))
+    })
+    const asked = await Promise.all(missing.map(askOne))
+    past.push(...asked.flatMap((item) => item.rows))
+
     const byId = new Map(recent(actual(past)).map((order) => [order.id, order]))
     // 挂着的先读、历史后读：中间结束了的以历史为准
     for (const order of actual(open)) if (!byId.has(order.id)) byId.set(order.id, order)
-    return { orders: [...byId.values()], algos: algos.flatMap(ended) }
+    return { orders: [...byId.values()], algos: [...algos.flatMap(ended), ...asked.flatMap((item) => item.algos)] }
   }
 
   /** 一张条件单自己结束了（撤了、没下成）；触发了的由下出来的那张说。 */
@@ -308,7 +418,8 @@ export function createReader(options: {
     return [...refs].map(parseRef).filter((item) => item !== null && (hasPerp || item.product === 'spot')) as Named[]
   }
 
-  async function fills(input: {
+  const fills = (input: Parameters<typeof readFills>[0]) => runInBackground(() => readFills(input))
+  async function readFills(input: {
     since: number | null
     state: AccountState
     heard: readonly string[]
@@ -321,7 +432,7 @@ export function createReader(options: {
     const found = await Promise.all(
       names.map(async (name) => {
         const load = name.product === 'spot' ? spotTrades : perpTrades
-        const [rows, past] = await Promise.all([load(name.symbol, from, readAt), history(name)])
+        const [rows, past] = await Promise.all([listed(load(name.symbol, from, readAt)), history(name)])
         return { rows, past: past.map(({ order }) => order) }
       }),
     )
@@ -381,7 +492,7 @@ export function createReader(options: {
     learn,
     ended,
     async read(known: KnownInstruments): Promise<AccountRead> {
-      const [money, listed] = await Promise.all([funds(), orders(known.live)])
+      const [money, listed] = await Promise.all([funds(), orders(known)])
       return { ...money, ...listed }
     },
   }

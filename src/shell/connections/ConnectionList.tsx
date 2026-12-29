@@ -10,6 +10,7 @@ import {
   hasAccount,
   defaultName,
   isLocalPathConnection,
+  formToOpen,
   isPublicMarket,
   PUBLIC_PICKS,
   publicPickOf,
@@ -95,9 +96,7 @@ export function ConnectionList({
   const server = useConnectionRows()
   const account = useOkxAccount()
   // 添加先选提供方；预选的提供方要填表（密钥或本机路径）时直接进它的表单。
-  const [pick, setPick] = useState<string | null>(
-    add?.paperMarket ? PAPER : add?.provider && needsForm(add.provider) ? add.provider : null,
-  )
+  const [pick, setPick] = useState<string | null>(add?.paperMarket ? PAPER : formToOpen(add))
   // 从「在这台电脑上找到了」点开的：表里先填好找到的路径。
   const [prefill, setPrefill] = useState<Record<string, string> | null>(null)
   const { detected } = useSyncExternalStore(detectedStore.subscribe, detectedStore.get, detectedStore.get)

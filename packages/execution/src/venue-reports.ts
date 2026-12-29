@@ -944,7 +944,14 @@ export function createVenueReports(deps: VenueReportsDeps) {
     const orders = ordersOf(account.id)
     const names = (list: readonly Order[]) => [...new Set(list.map((order) => order.instrument))]
     return {
-      instruments: { live: names(orders.filter((order) => !terminal(order.state))), all: names(orders) },
+      instruments: {
+        live: names(orders.filter((order) => !terminal(order.state))),
+        all: names(orders),
+        // held: 是网关代管、还没发给交易所的
+        open: orders
+          .filter((order) => !terminal(order.state) && !order.exchangeOrderId?.startsWith('held:'))
+          .map((order) => ({ clientId: order.by === 'external' ? '' : clientIdOf(order.id), order })),
+      },
       checkedTo: account.venue?.checkedTo ?? null,
       baselined: account.venue?.baselined === true,
       unread: isUnread(auditsOf(account.id)[0]),

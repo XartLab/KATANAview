@@ -15,7 +15,7 @@ import { createReader } from './reader.ts'
 import { createPrivateRest } from './rest.ts'
 import type { RulesBook } from './rules.ts'
 import { createBinanceStream, type BinancePush } from './stream.ts'
-import { createBinanceTrade, type BinanceTrade } from './trade.ts'
+import { createBinanceTrade, type BinanceTrade, type SurplusOrder } from './trade.ts'
 
 export type BinanceDriver = AccountDriver<BinancePush, BinanceTrade>
 
@@ -39,18 +39,23 @@ export function createBinanceDriver(options: {
   const spot = rest('spot')
   const perp = rest('perp')
   const ids = createClientIds()
+  function onExtra(order: SurplusOrder) {
+    log(`surplus ${order.symbol} ${order.clientId}`)
+    void trade.cancelSurplus(order)
+  }
   const reader = createReader({
     env: record.env,
     spot,
     perp,
     ids,
     now,
+    onExtra: (order) => onExtra(order),
     spotSymbols: async () =>
       new Set(
         [...(await rules.all()).keys()].map(parseRef).flatMap((item) => (item?.product === 'spot' ? item.symbol : [])),
       ),
   })
-  const trade = createBinanceTrade({ spot, perp, ids, reread: () => stream.reread() })
+  const trade = createBinanceTrade({ spot, perp, ids, reread: () => stream.reread(), log, now })
   const stream = createBinanceStream({
     endpoints,
     credentials,
@@ -59,8 +64,7 @@ export function createBinanceDriver(options: {
     ids,
     onSurplus: (order, clientId) => {
       const product = order.instId.endsWith('-PERP') ? 'perp' : 'spot'
-      log(`surplus ${order.instId} ${clientId}`)
-      void trade.cancelSurplus(product, order.instId.replace(/-PERP$/, ''), clientId, product === 'perp')
+      onExtra({ product, symbol: order.instId.replace(/-PERP$/, ''), clientId, algo: product === 'perp' })
     },
     agent: options.agent,
     tuning: options.tuning,
