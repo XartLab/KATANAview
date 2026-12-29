@@ -15,6 +15,17 @@ export function sellGroup(order: ReservationOrder, entry = bracketEntryOf(order)
   return tag?.startsWith('oco:') ? tag : `oco:${order.id}`
 }
 
+/**
+ * 交易所报的可用余额是不是已经扣掉了这张卖单：只有自己单独挂着的限价单会冻结币。
+ * 止盈止损成对的限价腿发出去的是触发市价单（OKX 的 tpOrdPx: -1），没触发前不冻结，当它冻结了就会放行超卖。
+ */
+export function balanceExcludes(order: ReservationOrder, orders: readonly ReservationOrder[]): boolean {
+  if (order.type !== 'limit' || bracketEntryOf(order) || order.exchangeOrderId?.startsWith('oco:')) return false
+  return !orders.some(
+    (other) => other.exchangeOrderId === `oco:${order.id}` || (other.id === order.parentId && other.side === 'buy'),
+  )
+}
+
 /** 同账户同品种的最大可成交挂卖量，以及平仓要撤的全部有效腿。历史成交不受撤单、改单豁免影响。 */
 export function sellReservation<T extends ReservationOrder>(
   orders: readonly T[],
@@ -57,8 +68,7 @@ export function sellReservation<T extends ReservationOrder>(
       if (!effective.gt(0)) continue
       occupying.push(order)
       maximum = D.max(maximum, effective)
-      // 交易所的可用余额已扣限价冻结，同组止损只补扣未覆盖部分。
-      if (limitsFrozen && order.type === 'limit') frozen = D.max(frozen, effective)
+      if (limitsFrozen && balanceExcludes(order, orders)) frozen = D.max(frozen, effective)
     }
     qty = qty.plus(maximum.minus(frozen))
   }

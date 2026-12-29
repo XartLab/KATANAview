@@ -38,8 +38,10 @@ export function floorLot(want: Dec, step: Dec, min = step, sellHolding?: Dec): D
   if (!min.gt(0)) min = step
   const balance = sellHolding?.gt(0) ? sellHolding : ZERO
   const scale = Math.max(step.dp()!, min.dp()!, balance.dp()!)
+  // 目标是人填的，多大都有可能：算到能精确表示的最大数为止，结果小于目标，照常按「数量不对」「钱不够」拒
+  const most = new D(Number.MAX_SAFE_INTEGER).shiftedBy(-scale)
   const result = floorSell(
-    units(want.dp(scale, D.ROUND_DOWN), scale),
+    units(D.min(want, most).dp(scale, D.ROUND_DOWN), scale),
     units(step, scale),
     units(min, scale),
     units(balance, scale),

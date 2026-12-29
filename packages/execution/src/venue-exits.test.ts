@@ -168,6 +168,35 @@ it('现货限价单改量只加回自己冻结的余额，条件单不重复加�
   expect(env.gateway.amend(stop, { qty: '0.1' }, 'ui').ok).toBe(true)
 })
 
+it.each([{ takeProfit: '110', stopLoss: '90' }, { stopLoss: '90' }])(
+  '随单保护 %j 占满余额，再挂独立止损要拒',
+  async (exits) => {
+    const env = await boot({ port: createMemoryPort(), counter: 0, now: T0 })
+    env.end(env.place({ side: 'buy', type: 'limit', price: '100', ...exits }), 'filled')
+    env.snapshot('1')
+    const request = {
+      account: env.account(),
+      instrument: SPOT,
+      side: 'sell',
+      type: 'stop',
+      stopPrice: '91',
+      qty: '1',
+    } as const
+    expect(env.gateway.place(request, 'ui')).toMatchObject({ ok: false, code: 'position' })
+  },
+)
+
+it('接入前就有 0.4 币：平仓被拒、一个没卖，原来 1 币的止损原样挂回', async () => {
+  const env = await boot({ port: createMemoryPort(), counter: 0, now: T0 })
+  env.end(env.place({ side: 'buy', qty: '0.6' }), 'filled')
+  env.snapshot('1')
+  const stop = env.place({ side: 'sell', type: 'stop', stopPrice: '90', qty: '1' })
+  expect(env.gateway.sellSpot(env.account(), SPOT, 'ui', '1', [stop])).toMatchObject({ ok: true })
+  env.end(stop, 'canceled')
+  env.end(env.sent.at(-1)!.id, 'rejected')
+  expect(env.hung()).toMatchObject([{ stopPrice: '90', qty: '1' }])
+})
+
 /** 买 1 个、挂好止损、点了平仓，止损已经撤掉。 */
 async function closing(confirmed = true) {
   const world: World = { port: createMemoryPort(), counter: 0, now: T0 }

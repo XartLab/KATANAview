@@ -26,6 +26,7 @@ import {
   type Order,
   type Side,
   type Trade,
+  ZERO,
 } from '@katanaview/ledger'
 import { reject, TIFS, type GatewayResult, type Venue, type VenueOrderIn, type VenueUpdate } from './types.ts'
 import type { OrderRules } from './order-rules.ts'
@@ -514,9 +515,16 @@ export function createVenueExits(deps: VenueExitsDeps) {
     }
     // 先记下处理过了再挂：同步回报会再进来
     patch(close.id, { freed: left, ...(lost === null ? {} : { lostStop: lost }) })
-    let room = deps
-      .heldOf(close.accountId, close.instrument)
-      .minus(sellReservation(mine, close.accountId, close.instrument, isLive).qty)
+    const wholeOf = (group: Order[]) =>
+      sellReservation(mine, close.accountId, close.instrument, (order) => group.includes(order)).qty
+    const reserved = (frozen: boolean) => sellReservation(mine, close.accountId, close.instrument, isLive, frozen).qty
+    let room = deps.heldOf(close.accountId, close.instrument).minus(reserved(false))
+    // 接入前就有的币不在台账净仓里，看交易所报的余额；余额可能还没扣掉刚卖出的，最多挂回撤掉的量减已卖的
+    const available = availableOf(account, close.instrument)
+    if (available) {
+      const freedQty = back.reduce((sum, group) => sum.plus(wholeOf(group)), ZERO).minus(close.filledQty)
+      room = D.max(room, D.min(available.minus(reserved(true)), freedQty))
+    }
     // 一份币只够一项：先挂带止损的
     // 已经平掉一部分时，先给止损预留剩余数量，仍按撤单的逆序恢复。
     const allocation = new Map<Order[], Dec>()
@@ -529,7 +537,7 @@ export function createVenueExits(deps: VenueExitsDeps) {
       }
     }
     for (const group of back.reverse()) {
-      const { qty: whole } = sellReservation(mine, close.accountId, close.instrument, (order) => group.includes(order))
+      const whole = wholeOf(group)
       const qty = allocation.get(group) ?? whole
       if (qty.lte(0) && dec(close.filledQty).gt(0) && !group.some(isStop)) continue
       if (

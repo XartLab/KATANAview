@@ -51,7 +51,11 @@ it('撤余和改单豁免不抹去腿的历史成交，现货余额只再扣限�
     sale('sl', 200, { parentId: 'entry', type: 'stop' }),
   ]
   expect(sellReservation(orders, 'a', 'X', (o) => o.id === 'sl').qty.toFixed()).toBe('70')
-  expect(sellReservation(orders, 'a', 'X', undefined, true).qty.toFixed()).toBe('0')
+  // 随单止盈发出去的是触发市价腿，交易所没冻结它：这一组照样占满
+  expect(sellReservation(orders, 'a', 'X', undefined, true).qty.toFixed()).toBe('70')
+  const pair = [sale('tp2', 20, { type: 'limit' }), sale('sl2', 20, { type: 'stop', exchangeOrderId: 'oco:tp2' })]
+  expect(sellReservation(pair, 'a', 'X', undefined, true).qty.toFixed()).toBe('20')
+  expect(sellReservation([sale('own', 20, { type: 'limit' })], 'a', 'X', undefined, true).qty.toFixed()).toBe('0')
   expect(reserved([...orders, sale('other', 15)])).toBe(85)
 })
 

@@ -2,6 +2,7 @@
 import {
   canon,
   dec,
+  balanceExcludes,
   sellReservation,
   isMultiple,
   validQuantity,
@@ -152,7 +153,9 @@ export function createOrderRules({ ordersOf, netQty, isLiveOrder, reduceRoom }: 
       ? dec(reported.items.find((i) => i.ccy === spec.base)?.available ?? '0')
       : (confirmed ?? dec(netQty(account.id, instrument)))
     if (confirmed && confirmed.lt(held)) held = confirmed
-    if (reported && old?.type === 'limit') held = held.plus(old.qty).minus(old.filledQty)
+    const booked = ordersOf(account.id)
+    const amended = reported && old ? booked.find((item) => item.id === old.id) : undefined
+    if (old && amended && balanceExcludes(amended, booked)) held = held.plus(old.qty).minus(old.filledQty)
     // 服务已按交易所挂单和冻结量算过可卖，不重复扣。普通委托和台账平仓按附件实际生效量扣。
     const resting = confirmed
       ? ZERO

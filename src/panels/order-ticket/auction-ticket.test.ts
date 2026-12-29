@@ -46,6 +46,12 @@ describe('集合竞价单的估算', () => {
     expect(estimate.total.toFixed()).toBe('10015.1001')
   })
 
+  it('数量、金额大到离谱：照常给出不能下的原因，不抛异常', () => {
+    for (const text of ['9007199254740992', '1e30', '90071992547409920'])
+      for (const mode of ['qty', 'amount'] as const)
+        expect(estimateAuction({ ...base, mode, text, available: dec('10000') }).issue).not.toBeNull()
+  })
+
   it('按金额：金额 ÷ 参考价，向下取整到一手；不够一手写一手要多少', () => {
     expect(estimateAuction({ ...base, mode: 'amount', text: '12,345' }).qty?.toFixed()).toBe('1200')
     const small = estimateAuction({ ...base, mode: 'amount', text: '900' })
