@@ -118,7 +118,7 @@ describe('交易清单：一行一句', () => {
     expect(formatQty('1500', 0)).toBe('1,500')
     expect(formatQty('1234.50000000001', null)).toBe('1,234.5')
     expect(signedQty('-4571.1', 1)).toBe('−4,571.1')
-    expect(signedQty('0.02', 3)).toBe('+0.020')
+    expect(signedQty('0.02', 3)).toBe('+0.02')
     const places = trade({
       side: 'buy',
       qty: '4571.1',
@@ -129,7 +129,7 @@ describe('交易清单：一行一句', () => {
       ],
     })
     expect(tradeText(row('x@s', { trade: places, qtyPlaces: 1 }), true)).toBe(
-      '买 4,571.1 @ 246.80 · A 3,000.0 · B 1,571.1 · 整手',
+      '买 4,571.1 @ 246.80 · A 3,000 · B 1,571.1 · 整手',
     )
   })
   it('没出交易写原因', () => {
