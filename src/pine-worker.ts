@@ -45,6 +45,7 @@ scope.onmessage = async ({ data }) => {
       tick: data.tick,
       inputs: data.inputs,
       series: data.series,
+      profile: data.profile,
     })
     scope.postMessage({ type: 'result', id: data.id, result })
   } catch (error) {

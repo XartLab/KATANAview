@@ -3,6 +3,7 @@ import type {
   PineDeclaration,
   PineDiagnostic,
   PineInput,
+  PineProfile,
   PineResult,
   PineStrategy,
   PineVisual,
@@ -291,4 +292,25 @@ export function pineStudy(source: string, market?: PineMarket): StudyDef {
   }
   defs.set(`${scope}\u0000${source}`, def)
   return def
+}
+
+/** 在给定的 K 线上按默认参数跑一遍脚本，记每行的执行次数与耗时占比（编辑器的性能分析）。 */
+export async function profilePine(
+  source: string,
+  ticker: string,
+  bars: readonly Bar[],
+): Promise<{ ok: true; profile: PineProfile } | { ok: false; error: string }> {
+  const outcome = await runPine({
+    source,
+    bars: pack(bars),
+    intervalMs: barInterval(bars),
+    ticker,
+    tick: guessTick(bars, 0),
+    inputs: {},
+    profile: true,
+  })
+  if (!outcome.ok) return outcome
+  const { result } = outcome
+  if (!result.ok) return { ok: false, error: resultError(result) }
+  return result.profile ? { ok: true, profile: result.profile } : { ok: false, error: t`引擎没有交回性能数据` }
 }

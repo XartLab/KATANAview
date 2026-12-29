@@ -91,6 +91,32 @@ function compare(got: readonly (number | null)[], want: readonly (number | null)
 }
 
 describe('Pine 引擎（wasm）', () => {
+  it('性能分析逐行记执行次数与耗时占比；不要求时不带', async () => {
+    let clock = 0
+    // 时钟每读一次走 1 微秒：耗时由读的次数定，结果可重复（步子太大会撞上引擎自己的 deadline）。
+    const pine = await loadPine(wasm, () => (clock += 0.001))
+    const source = [
+      '//@version=6',
+      'indicator("p")',
+      'total = 0.0',
+      'for i = 0 to 9',
+      '    total += close',
+      'plot(total)',
+    ].join('\n')
+    const plain = pine.run(request(source))
+    expect(plain.ok && plain.profile).toBeUndefined()
+    const result = pine.run({ ...request(source), profile: true })
+    if (!result.ok || !result.profile) throw new Error(JSON.stringify(result))
+    const { bars, total_ms, lines } = result.profile
+    expect(bars).toBe(2000)
+    expect(total_ms).toBeGreaterThan(0)
+    expect(lines.map((line) => line.line)).toEqual([3, 4, 5, 6])
+    expect(lines.map((line) => line.executions)).toEqual([2000, 2000, 20000, 2000])
+    // 循环那一行含循环体，占比比循环体大。
+    expect(lines[1].share).toBeGreaterThan(lines[2].share)
+    expect(lines.every((line) => line.share > 0 && line.share <= 1)).toBe(true)
+  })
+
   it('ta.rsi 与 ta.sma 跟照定义写的另一份实现逐根对得上', async () => {
     const pine = await loadPine(wasm)
     const result = pine.run(

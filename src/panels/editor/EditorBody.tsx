@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { PineResult } from '@katanaview/pine-wasm'
+import type { PineProfile, PineResult } from '@katanaview/pine-wasm'
 import type { EditorView } from '@codemirror/view'
 import {
   DropdownMenu,
@@ -13,11 +13,15 @@ import { useSelector } from '@tanstack/react-store'
 import { Check, Copy, Download, Ellipsis, FolderOpen, Pencil, Save, Trash2, X } from 'lucide-react'
 import { useImperativeHandle, useCallback, useEffect, useMemo, useRef, useState, useLayoutEffect } from 'react'
 import { pineSymbol } from '../../analysis/pine/client'
+import { profilePine } from '../../analysis/pine/study'
+import { openSourceIds } from '../../connections/connect/connection'
+import { sourceFor } from '../../connections/sources/sources'
 import { MAX_SCRIPT_CHARS, parseScript } from '../../analysis/script/definition'
 import { pineFile, searchSavedScripts, type SavedScript } from '../../analysis/script/library'
 import { Button } from '../../ui/Button'
 import { IconButton, iconButtonClass } from '../../ui/IconButton'
 import { TextInput } from '../../ui/TextInput'
+import { chartFrame } from '../kit/chart-interval'
 import { usePanelHost } from '../kit/host'
 import { ScriptImports, exportScript, scriptDescription, scriptKind, useFileActions } from '../kit/ScriptImports'
 import { applyFile, checkPine, registerScriptDraft } from '../kit/run-script'
@@ -25,6 +29,9 @@ import type { PanelContext } from '../kit/types'
 import { CodeEditor } from './CodeEditor'
 import { diagnosticRange, lineColumn } from './editor-model'
 import '../../styles/editor.css'
+
+/** 性能分析取图上品种最近多少根（引擎的耗时是按这个根数量的，见 packages/pine-wasm/README.md）。 */
+const PROFILE_BARS = 5000
 
 function readDraft(key: string) {
   try {
@@ -218,6 +225,7 @@ function Document({
     ? charts.find((c) => c.id === ctx.settings.chart)
     : (charts.find((c) => c.group !== null && c.group === ctx.instance.group) ??
       (charts.length === 1 ? charts[0] : null))
+  const connections = useSelector(host.store, (s) => openSourceIds(s.prefs.connections))
   const view = useRef<EditorView | null>(null)
   const connect = useCallback((editor: EditorView | null) => {
     view.current = editor
@@ -229,6 +237,8 @@ function Document({
   const [renaming, setRenaming] = useState<{ name: string; symbol?: number } | null>(null)
   const [confirm, setConfirm] = useState(false)
   const [check, setCheck] = useState<{ source: string; result: PineResult } | null>(null)
+  const [profile, setProfile] = useState<{ source: string; data: PineProfile } | null>(null)
+  const [profiling, setProfiling] = useState(false)
   const saved = useRef(draft?.previous ?? file.script)
   const latest = useRef(text)
   const keepDraft = useCallback(() => {
@@ -372,6 +382,33 @@ function Document({
     setNote('')
     view.current?.focus()
   }
+  async function analyze() {
+    if (!chart?.symbol) return setNote(t`没有联动的图表`)
+    const interval = chartFrame(chart.config.settings)
+    if (!interval) return setNote(t`性能分析只支持时间周期的图`)
+    const source = sourceFor(chart.symbol, connections, chart.id)
+    if (!source) return setNote(t`图表的数据源没有连接`)
+    setProfiling(true)
+    setNote('')
+    try {
+      const signal = new AbortController().signal
+      const bars = await source.feed().getBars({ symbol: chart.symbol, interval, limit: PROFILE_BARS, signal })
+      if (bars.length === 0) return setNote(t`没有取到 K 线`)
+      const outcome = await profilePine(text, chart.symbol, bars)
+      if (latest.current !== text) return
+      if (!outcome.ok) return setNote(outcome.error)
+      setProfile({ source: text, data: outcome.profile })
+    } catch (error) {
+      setNote(t`性能分析失败：${error instanceof Error ? error.message : String(error)}`)
+    } finally {
+      setProfiling(false)
+    }
+  }
+  const measured = profile?.source === text ? profile.data : null
+  function selectLine(line: number) {
+    const found = view.current?.state.doc.line(line)
+    if (found) select(found.from, found.to)
+  }
   async function run() {
     if (!(await save()) || latest.current !== text) return
     let name = file.name
@@ -395,6 +432,11 @@ function Document({
         <Button size="sm" variant="primary" onClick={() => void run()}>
           {t({ message: '运行', context: 'run script' })}
         </Button>
+        {file.language && (
+          <Button size="sm" disabled={profiling} onClick={() => void analyze()}>
+            {profiling ? t`分析中…` : t`性能分析`}
+          </Button>
+        )}
         <IconButton
           label={t`立即保存`}
           onClick={async () => {
@@ -500,6 +542,19 @@ function Document({
         {note && note !== error && <div>{note}</div>}
         {error && <div className="kc-editor-bad">{error}</div>}
         {file.language && !fresh && <span>{t`检查中…`}</span>}
+        {measured && (
+          <section aria-label={t`性能分析结果`}>
+            <div>{t`${measured.bars} 根 K 线，默认参数，总耗时 ${measured.total_ms.toFixed(1)} 毫秒`}</div>
+            {[...measured.lines]
+              .sort((a, b) => b.share - a.share)
+              .map((row) => (
+                <button key={row.line} type="button" onClick={() => selectLine(row.line)}>
+                  {t`第 ${row.line} 行 · ${(row.share * 100).toFixed(1)}% · ${row.executions} 次`}
+                  <code> {text.split('\n')[row.line - 1]?.trim()}</code>
+                </button>
+              ))}
+          </section>
+        )}
         {problems.map((item, i) => (
           <button
             key={i}

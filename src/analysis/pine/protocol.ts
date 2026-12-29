@@ -18,6 +18,8 @@ export type ToPineRun = {
   inputs: Record<string, number | boolean | string>
   /** request.security 读的其他品种（analysis/pine/security.ts）。 */
   series?: PineSeries[]
+  /** 做性能分析（编辑器用）。 */
+  profile?: boolean
 }
 
 /** 编辑器问光标处的名字（跳转定义、改名）；offset 是 UTF-16 偏移。 */

@@ -195,7 +195,15 @@ export type PineRejectedEntry = {
   available: number
 }
 
+/** 性能分析（run 传 profile 时才有）：share 是这一行（含它里面的块）占总耗时的比例。 */
+export type PineProfile = {
+  bars: number
+  total_ms: number
+  lines: { line: number; executions: number; share: number }[]
+}
+
 export type PineVisual = {
+  profile?: PineProfile
   ok: true
   declaration: PineDeclaration
   inputs: PineInput[]
@@ -240,6 +248,8 @@ export type PineRun = {
   inputs?: Readonly<Record<string, number | boolean | string>>
   /** 其他品种的数据，见 PineVisual.requests。 */
   series?: readonly PineSeries[]
+  /** 记每行的执行次数与耗时，结果带 profile。 */
+  profile?: boolean
 }
 
 /** 自带指标的源码（同步取，不用等 wasm）：id 就是文件名，跟 `bundled()` 的 id 一一对应（单测对过）。上游注释里的产品名换成了中性说法。 */
@@ -399,6 +409,7 @@ type Exports = {
     inputsLen: number,
     series: number,
     seriesLen: number,
+    profile: number,
   ) => number
 }
 
@@ -513,7 +524,7 @@ export async function loadPine(wasm: BufferSource, now: () => number = () => per
     },
     bundled: () => take(api.pine_bundled()) as PineBundled[],
     memoryBytes: () => api.memory.buffer.byteLength,
-    run({ source, bars, intervalMs, ticker, tick, inputs = {}, series = [] }) {
+    run({ source, bars, intervalMs, ticker, tick, inputs = {}, series = [], profile = false }) {
       const sourceBytes = encoder.encode(source)
       const tickerBytes = encoder.encode(ticker)
       const sourcePointer = put(sourceBytes)
@@ -544,6 +555,7 @@ export async function loadPine(wasm: BufferSource, now: () => number = () => per
           inputsBytes.length,
           seriesPointer,
           seriesBytes.length,
+          profile ? 1 : 0,
         )
         return take(result) as PineResult
       } finally {

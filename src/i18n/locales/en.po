@@ -16682,6 +16682,10 @@ msgstr "The engine did not answer in time; the change may already be in place."
 msgid "引擎没在运行"
 msgstr "Engine is not running"
 
+#: src/analysis/pine/study.ts
+msgid "引擎没有交回性能数据"
+msgstr ""
+
 #: src/connections/service/engine.ts
 msgid "引擎没有说原因"
 msgstr "The engine gave no reason"

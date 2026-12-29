@@ -16682,6 +16682,10 @@ msgstr "引擎没在时限内答复，可能已经改了。"
 msgid "引擎没在运行"
 msgstr "引擎没在运行"
 
+#: src/analysis/pine/study.ts
+msgid "引擎没有交回性能数据"
+msgstr "引擎没有交回性能数据"
+
 #: src/connections/service/engine.ts
 msgid "引擎没有说原因"
 msgstr "引擎没有说原因"
