@@ -103,7 +103,11 @@ export function nextMove(
     .filter((price) => price.minus(now).times(sign).gte(0) && price.gt(0))
     .sort((a, b) => a.minus(b).times(sign).toNumber())) {
     const moved = advanceStop(mark, long, from, seen, step, average)
-    if (moved && !dec(moved.stopPrice).eq(from)) return { at: seen.toFixed(), stop: moved.stopPrice }
+    if (moved && !dec(moved.stopPrice).eq(from)) {
+      // 均价常不在价位上：写行情真能走到的那一跳
+      const reached = seen.div(step).integerValue(long ? D.ROUND_CEIL : D.ROUND_FLOOR)
+      return { at: reached.times(step).toFixed(), stop: moved.stopPrice }
+    }
   }
   return null
 }

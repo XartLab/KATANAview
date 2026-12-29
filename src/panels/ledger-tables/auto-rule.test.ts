@@ -42,6 +42,12 @@ describe('下一次移动（ATAS 官方例子：开仓 100、止损 93、每走 
       stop: '102',
     })
   })
+  it('均价不在价位上：写行情走得到的那一跳，做多往上、做空往下', () => {
+    const only = { trailing: { unit: 'ticks', distance: '10', step: '5' } } as const
+    const next = (long: boolean, stop: string) =>
+      nextMove({ auto: only }, { cost: '100.4', tick: '1', long, stop, last: '100.4' })?.at
+    expect([next(true, '93'), next(false, '107')]).toEqual(['111', '90'])
+  })
   it('保本先到就先写保本', () => {
     expect(
       nextMove(
