@@ -457,7 +457,7 @@ function CommandDialog({
   const name = instanceActionName(command)
   const issue = expired ?? invalidTarget(current.target, snapshot, records[id])
   if (issue && !expired) setExpired(issue)
-  const instruments = heldUnits(snapshot, account)
+  const instruments = heldUnits(snapshot)
   // 要平哪些仓看眼下这一帧，不看点开时的那一行。
   const latest = snapshot.instances.find((item) => item.id === id)
   const offer = closeStopOffer(latest, fresh)
@@ -623,6 +623,7 @@ export function CloseStopNote({ offer, instruments }: { offer: CloseStopOffer; i
     )
   }
   const text = {
+    invalid: t`平仓清单中有无效的数量、品种或方向，整张清单暂时不能确认。请等引擎更新仓位。`,
     unsupported: t`引擎没有报告本实例要平哪些仓位，或报的读不懂（多半是旧版引擎），这里不给「平仓并停止」。要平现在的仓请到交易所操作。`,
     stale: t`快照过期或读不到，不知道现在要平哪些仓位，「平仓并停止」暂时不能用。`,
     none: t`引擎报告本实例名下没有要平的仓位。`,

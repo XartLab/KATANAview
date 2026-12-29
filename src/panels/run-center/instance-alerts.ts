@@ -37,7 +37,7 @@ export function instanceAlerts(
   now: number,
 ): InstanceAlert[] {
   const { instance } = row
-  const instruments = heldUnits(snapshot, instance.account)
+  const instruments = heldUnits(snapshot)
   const alerts: InstanceAlert[] = []
   const add = (key: string, text: string, full = text) => alerts.push({ key, text, full })
   if (instance.closeUnfinished) add('close-unfinished', t`上次平仓没平完，请再点一次`)

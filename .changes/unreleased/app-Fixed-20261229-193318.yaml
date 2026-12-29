@@ -1,4 +1,4 @@
 project: app
 kind: Fixed
-body: 运行中心在实例换账户、消失或重建时作废旧确认。从停止转到平仓并停止时保留原因。时间轴按当时的单位显示仓位，旧记录标明单位未知。实例指令没有回执时，工作台自动重连，核对状态后可重试。重连不会因同一次回撤再次暂停已恢复的实例。
+body: Run Center invalidates stale confirmations and keeps the reason when switching to close and stop. Position units follow the execution engine and are preserved in history. Invalid quantities block the entire close list. After a command timeout, the workspace reconnects so you can retry without pausing a resumed strategy again for the same drawdown.
 time: 2026-12-29T19:33:18.8622883+08:00

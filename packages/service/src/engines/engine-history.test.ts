@@ -307,7 +307,11 @@ describe('引擎运行记录', () => {
     expect(stateAt(all, gone + 3000)).toBe('not-there')
   })
 
-  it('原量不变但账户切到直连时分别记单位，服务重开后仍能读到', async () => {
+  it.each([
+    { exec: 'sandbox', unit: { multiplier: '0.01' } },
+    { exec: 'gateway', unit: 'base' },
+    { exec: 'unknown', unit: 'unknown' },
+  ])('$exec 的持仓单位重开后仍能读到，不受同名账户闸门影响', async ({ exec, unit }) => {
     const s = start()
     const extra = {
       positions: [
@@ -326,14 +330,10 @@ describe('引擎运行记录', () => {
         { instrument_id: 'BTC-USDT-SWAP.OKX', multiplier: '0.01', price_increment: '0.1', size_increment: '1' },
       ],
     }
-    s.run(2000, { extra })
-    s.run(2000, { extra, guards: { 'OKX-001': 'before' } })
+    s.run(2000, { extra, engine: { exec }, guards: { 'OKX-001': 'before' } })
     await s.recorder.close()
     const { instance } = await read(start().recorder)
-    expect(instance?.positions.map((row) => row.legs[0])).toMatchObject([
-      { quantity: '0.02', unit: { multiplier: '0.01' } },
-      { quantity: '0.02', unit: 'base' },
-    ])
+    expect(instance?.positions.map((row) => row.legs[0])).toMatchObject([{ quantity: '0.02', unit }])
   })
 
   it('仓位、决定、报错、权益', async () => {

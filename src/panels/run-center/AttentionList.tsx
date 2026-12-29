@@ -80,7 +80,7 @@ export function AttentionList({
           seen={answer.seen}
           latest={instance ? claimView(instance) : null}
           current={current}
-          instruments={heldUnits(snapshot, instance?.account)}
+          instruments={heldUnits(snapshot)}
           onCancel={() => claims.cancel(id)}
           onRenew={(view) => claims.acknowledge(id, view)}
           onConfirm={() => void claims.answer('adopt_position', id)}
@@ -146,7 +146,7 @@ export function AttentionList({
           view={claimView(instance)}
           answer={answers.get(instance.id)}
           claims={claims}
-          instruments={heldUnits(snapshot, instance.account)}
+          instruments={heldUnits(snapshot)}
         />
       ))}
       {gone.map(([id, answer]) => (

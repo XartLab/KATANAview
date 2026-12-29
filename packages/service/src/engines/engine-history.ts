@@ -7,7 +7,7 @@ import { appendFile, mkdir, readdir, readFile, rm, stat } from 'node:fs/promises
 import { join } from 'node:path'
 import {
   shownInstanceState,
-  usesBaseQuantity,
+  engineQuantityUnit,
   type EngineSnapshot,
   type EngineView,
 } from '@katanaview/market/wire/engine'
@@ -280,25 +280,27 @@ export function createEngineHistory(options: {
         instances.set(id, { n: count, line, source, until: edge, key: conditionKey(condition) })
       }
     } else if (edge - engineSaved >= CHECKPOINT_MS) saveEngine()
-    values(snapshot, view.accountGuards, name, edge)
+    values(snapshot, name, edge)
   }
 
   /** 仓位、决定、报错变了才记；权益和盈亏一分钟一个数。 */
-  const values = (snapshot: EngineSnapshot, guards: EngineView['accountGuards'], name: string, at: number) => {
+  const values = (snapshot: EngineSnapshot, name: string, at: number) => {
     const lines: Line[] = []
-    for (const { id, account } of snapshot.instances) {
-      const base = usesBaseQuantity(snapshot, guards, account)
+    const unit = engineQuantityUnit(snapshot.engine)
+    for (const { id } of snapshot.instances) {
       const legs = snapshot.positions
         .filter((row) => row.strategyId === id && Number(row.quantity) !== 0)
         .map(({ instrumentId, positionSide, quantity }): HistoryLeg => ({
           instrumentId,
           side: positionSide,
           quantity,
-          unit: base
-            ? 'base'
-            : {
-                multiplier: snapshot.instruments.find((spec) => spec.instrumentId === instrumentId)?.multiplier ?? null,
-              },
+          unit:
+            unit !== 'native'
+              ? unit
+              : {
+                  multiplier:
+                    snapshot.instruments.find((spec) => spec.instrumentId === instrumentId)?.multiplier ?? null,
+                },
         }))
       const key = JSON.stringify(legs)
       if (legsSeen.get(id) !== key) {

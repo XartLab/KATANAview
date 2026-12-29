@@ -3,21 +3,15 @@
 // 乘数读不到就写明是「张」，不猜。
 import { t } from '@lingui/core/macro'
 import { canon, parseDec } from '@katanaview/ledger'
-import { usesBaseQuantity, type EngineSnapshot, type EngineView } from '@katanaview/market/wire/engine'
+import { engineQuantityUnit, type EngineSnapshot } from '@katanaview/market/wire/engine'
 import type { HistoryLeg } from '@katanaview/market/wire/engine-history'
 import { okxSymbol } from '../kit/engine-symbol'
 
-export type HeldUnits = EngineSnapshot['instruments'] | 'base'
+export type HeldUnits = EngineSnapshot['instruments'] | 'base' | 'unknown'
 
-export function holdingSnapshot(snapshot: EngineSnapshot | null | undefined, guards: EngineView['accountGuards']) {
-  return snapshot && guards ? { ...snapshot, accountGuards: guards } : (snapshot ?? null)
-}
-
-export function heldUnits(
-  snapshot: EngineSnapshot & Pick<EngineView, 'accountGuards'>,
-  account?: string | null,
-): HeldUnits {
-  return usesBaseQuantity(snapshot, snapshot.accountGuards, account) ? 'base' : snapshot.instruments
+export function heldUnits(snapshot: EngineSnapshot): HeldUnits {
+  const unit = engineQuantityUnit(snapshot.engine)
+  return unit === 'native' ? snapshot.instruments : unit
 }
 
 export function scaledQuantity(quantity: string, multiplier: string) {
@@ -32,6 +26,7 @@ export function heldSize(
   quantity: string,
 ): { text: string; hint?: string } {
   if (instruments === 'base') return formatHeldSize(instrumentId, quantity, quantity, true)
+  if (instruments === 'unknown') return { text: t`${quantity} 张`, hint: t`引擎数量单位未知，按张显示，未换算` }
   const found = instruments.find((item) => item.instrumentId === instrumentId)
   const size = found ? scaledQuantity(quantity, found.multiplier) : null
   return formatHeldSize(instrumentId, quantity, size)
@@ -39,7 +34,7 @@ export function heldSize(
 
 export function historicalSize({ unit, instrumentId, quantity }: HistoryLeg): { text: string; hint?: string } {
   if (!unit) return { text: t`${quantity} 原量（单位未知）` }
-  if (unit === 'base') return heldSize(unit, instrumentId, quantity)
+  if (typeof unit === 'string') return heldSize(unit, instrumentId, quantity)
   return formatHeldSize(instrumentId, quantity, unit.multiplier ? scaledQuantity(quantity, unit.multiplier) : null)
 }
 

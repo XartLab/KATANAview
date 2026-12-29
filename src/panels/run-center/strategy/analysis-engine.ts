@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import { parseDec, type Account, type Ledger, type Order, type Trade } from '@katanaview/ledger'
-import { formatHeldSize, heldUnits, scaledQuantity } from '../held-size'
+import { formatHeldSize, heldSize, heldUnits, scaledQuantity } from '../held-size'
 import { boardOf } from '@katanaview/market/rules'
 import { shownInstanceState, type EngineSnapshot, type EngineView } from '@katanaview/market/wire/engine'
 import { okxSymbol, symbolRef } from '../../kit/engine-symbol'
@@ -100,21 +100,21 @@ export function engineInstances(view: EngineView | null, ledger: Ledger | null):
   const { snapshot } = view
   const accounts = ledger ? (ledger.queryAll({ kind: 'accounts' }) as Account[]) : []
   const indexes = new Map<string, LedgerIndex>()
-  const scale = multipliers(snapshot)
+  const units = heldUnits(snapshot)
+  const direct = units === 'base'
+  const scale = Array.isArray(units) ? multipliers(snapshot) : null
   const pricePlaces = new Map<string, number>()
   for (const { instrumentId, priceIncrement } of snapshot.instruments) {
     const tick = parseDec(priceIncrement)
     if (tick?.gt(0)) pricePlaces.set(symbolRef(instrumentId), tick.decimalPlaces() ?? 0)
   }
   const { accountId } = snapshot.account
-  const quantities = { ...snapshot, accountGuards: view.accountGuards }
   const live = ['okx-live', 'gateway'].includes(snapshot.engine.exec)
   const ref = `engine:${accountId}:${live ? 'live' : 'demo'}`
   return instanceRows(snapshot).map(({ instance, name, versionDate }) => {
     const { id, account } = instance
     const rows = scopedTo(snapshot, id)
     // ops.ts 的 accountFor 允许账户编号或名称。本机直连不能回退到同名镜像，反之亦然。
-    const direct = heldUnits(quantities, account) === 'base'
     const matches = accounts.filter((row) =>
       direct
         ? row.external?.provider !== 'engine' && (row.id === account || row.name === account)
@@ -139,7 +139,7 @@ export function engineInstances(view: EngineView | null, ledger: Ledger | null):
         if (base) quantityUnits.set(symbolRef(instrument), base)
         return value
       }
-      const multiplier = scale.get(instrument)
+      const multiplier = scale?.get(instrument)
       if (multiplier) {
         const match = okxSymbol.exec(instrument)
         const base = match?.[1]
@@ -162,7 +162,9 @@ export function engineInstances(view: EngineView | null, ledger: Ledger | null):
       const quantity = qty(row.instrumentId, row.quantity)
       positionSizes.set(
         `${instrumentId}|${row.positionSide}`,
-        formatHeldSize(row.instrumentId, row.quantity, raw.has(instrumentId) ? null : quantity, direct),
+        units === 'unknown'
+          ? heldSize(units, row.instrumentId, row.quantity)
+          : formatHeldSize(row.instrumentId, row.quantity, raw.has(instrumentId) ? null : quantity, direct),
       )
       return { ...row, instrumentId, quantity }
     })

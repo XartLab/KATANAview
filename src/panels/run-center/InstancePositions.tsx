@@ -25,7 +25,7 @@ export function InstancePositions({
 }) {
   const { t } = useLingui()
   const held = heldPositions(snapshot, instanceId)
-  const instruments = heldUnits(snapshot, snapshot.instances.find((item) => item.id === instanceId)?.account)
+  const instruments = heldUnits(snapshot)
   const liquidation = liquidationText(ENGINE_RISK)
   return (
     <div className="kc-run-holding">

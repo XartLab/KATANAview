@@ -704,6 +704,17 @@ describe('平仓并停止', () => {
     expect(canCloseStop(offer, true)).toBe(false)
   })
 
+  it('清单有坏行时说明数量问题，未平完也不能重试', () => {
+    const offer = closeStopOffer(instance({ invalidClosePositions: true }), true)
+    const out = renderToString(
+      <I18nProvider i18n={i18n}>
+        <CloseStopNote offer={offer} instruments={[]} />
+      </I18nProvider>,
+    )
+    expect(canCloseStop(offer, true)).toBe(false)
+    expect(out).toContain('数量')
+  })
+
   it('上次没平完、仓已经没了：仍能确认，好让引擎撤单停下', () => {
     const none = closeStopOffer(instance({ ownPositions: [] }), true)
     expect(canCloseStop(none, true)).toBe(true)

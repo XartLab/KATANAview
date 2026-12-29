@@ -5,7 +5,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@katana-ui/
 import { Trans, useLingui } from '@lingui/react/macro'
 import { ENGINE_STOP_REASON_MAX, type EngineSnapshot } from '@katanaview/market/wire/engine'
 import { createStore, useSelector } from '@tanstack/react-store'
-import { useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
+import { useContext, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { describeEngine, engine as sharedEngine, execName, type EngineStore } from '../../connections/service/engine'
 import { engineProcessStore, requestEngineProcess } from '../../connections/service/engine-process'
 import { localService } from '../../connections/service/local-service'
@@ -27,7 +27,7 @@ import { AttachStrategyForm } from './AttachStrategyForm'
 import { BacktestRuns } from './BacktestRuns'
 import { EngineProcessControl } from './EngineProcessControl'
 import { engineConfigHelp, engineStartHelp } from './engine-guide'
-import { heldSize, heldUnits, holdingSnapshot } from './held-size'
+import { heldSize, heldUnits } from './held-size'
 import { InstancesView } from './InstancesView'
 import { MonitorView } from './MonitorView'
 import { TaskRuns } from './TaskRuns'
@@ -117,9 +117,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
   const locked = useTradeLocked()
   const [closeAsk, setCloseAsk] = useState<string | null>(null)
   const hosted = useContext(PanelHostContext) !== null
-  const source = state.view?.snapshot
-  const guards = state.view?.accountGuards
-  const snapshot = useMemo(() => holdingSnapshot(source, guards), [source, guards])
+  const snapshot = state.view?.snapshot ?? null
   const [confirming, setConfirming] = useState(false)
   const [review, setReview] = useState(false)
   const research = useStrategyRunDraft(ctx.workspaceId)
@@ -588,8 +586,7 @@ function SnapshotView({
   const { t } = useLingui()
   const scoped = scopedTo(snapshot, selected)
   const positionSize = (position: EngineSnapshot['positions'][number]) => {
-    const account = snapshot.instances.find((item) => item.id === position.strategyId)?.account
-    return heldSize(heldUnits(snapshot, account), position.instrumentId, position.quantity)
+    return heldSize(heldUnits(snapshot), position.instrumentId, position.quantity)
   }
   const plans = planRows(scoped)
   const last = lastOrderAt(scoped)

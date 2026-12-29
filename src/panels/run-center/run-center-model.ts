@@ -446,15 +446,18 @@ export type CloseStopOffer =
       unconfirmed: NonNullable<EngineInstance['unconfirmedPositions']>
       unclaimed: NonNullable<EngineInstance['unclaimed']>
     }
-  | { kind: 'unsupported' | 'stale' | 'none' }
+  | { kind: 'invalid' | 'unsupported' | 'stale' | 'none' }
   | null
 
 export function closeStopOffer(
-  instance: Pick<EngineInstance, 'state' | 'ownPositions' | 'unconfirmedPositions' | 'unclaimed'> | undefined,
+  instance:
+    | Pick<EngineInstance, 'state' | 'ownPositions' | 'invalidClosePositions' | 'unconfirmedPositions' | 'unclaimed'>
+    | undefined,
   current: boolean,
 ): CloseStopOffer {
   if (!instance) return null
   if (!LEGAL.close_stop.includes(instance.state)) return null
+  if (instance.invalidClosePositions) return { kind: 'invalid' }
   if (!instance.ownPositions) return { kind: 'unsupported' }
   if (!current) return { kind: 'stale' }
   // 归属没认清、或等着认领的仓在，引擎整条拒（k-atana _begin_close）。

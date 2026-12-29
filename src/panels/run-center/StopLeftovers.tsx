@@ -139,11 +139,7 @@ export function StopLeftovers({
               <Trans>停下后这些还留着，不会平仓：</Trans>
             )}
           </p>
-          <Kept
-            instruments={heldUnits(snapshot, snapshot.instances.find((item) => item.id === instanceId)?.account)}
-            positions={found.positions}
-            orders={found.orders}
-          />
+          <Kept instruments={heldUnits(snapshot)} positions={found.positions} orders={found.orders} />
           <p>
             <Trans>停下后没有策略再管这些仓位，止损不会再移动，只剩已经挂着的单。</Trans>
           </p>

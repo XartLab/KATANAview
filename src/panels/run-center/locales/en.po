@@ -3239,6 +3239,10 @@ msgstr ""
 msgid "平仓方向的单"
 msgstr "Closing orders"
 
+#: src/panels/run-center/InstancesView.tsx
+msgid "平仓清单中有无效的数量、品种或方向，整张清单暂时不能确认。请等引擎更新仓位。"
+msgstr ""
+
 #: src/panels/run-center/Backtest.tsx
 #: src/panels/run-center/LaunchBacktest.tsx
 msgid "平仓笔数"
@@ -3456,6 +3460,10 @@ msgstr "The engine changed the strategy description. Now: \"{0}\". When checked:
 #: src/panels/run-center/StaleSnapshot.tsx
 msgid "引擎数据过期或连接断了。下面的状态、持仓、盈亏和计数是最后一次读到的（{at}），现在是什么样不确定。"
 msgstr "Engine data is stale or the connection dropped. The states, positions, PnL and counts below are as last read ({at}); what they are now is unknown."
+
+#: src/panels/run-center/held-size.ts
+msgid "引擎数量单位未知，按张显示，未换算"
+msgstr ""
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎未提供"

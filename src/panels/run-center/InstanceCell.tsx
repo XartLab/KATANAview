@@ -163,7 +163,7 @@ function PositionCell({
               {several && `${instrumentCode(position.instrumentId)} `}
               {sideName(position.positionSide)}{' '}
               <HeldSize
-                instruments={heldUnits(snapshot, instance.account)}
+                instruments={heldUnits(snapshot)}
                 instrumentId={position.instrumentId}
                 quantity={position.quantity}
               />

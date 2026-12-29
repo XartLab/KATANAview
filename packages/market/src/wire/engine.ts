@@ -694,7 +694,21 @@ function pendingCaps(
   return rows.length > 0 ? { limitsPending: rows } : {}
 }
 
-const bookedRows = z.array(z.object({ instrument_id: name, side: z.enum(['LONG', 'SHORT']), quantity: num })).max(100)
+// 先校验再展开指数，避免溢出或下溢的指数让 plainDecimal 补出巨量的零。
+const bookedQuantity = z
+  .string()
+  .max(64)
+  .regex(/^\d+(?:\.\d+)?(?:[eE][+-]?\d+)?$/)
+  .transform((text) => (/^0+(?:\.0+)?[eE]/.test(text) ? '0' : text))
+  .refine((text) => {
+    const value = Number(text)
+    return Number.isFinite(value) && (value !== 0 || !/[eE]/.test(text))
+  })
+  .transform(plainDecimal)
+const bookedRows = z
+  .array(z.object({ instrument_id: name, side: z.enum(['LONG', 'SHORT']), quantity: bookedQuantity }))
+  .max(100)
+const closePositions = z.union([bookedRows, z.unknown().transform(() => null)]).optional()
 const booked = (rows: z.output<typeof bookedRows>) =>
   rows.map((p) => ({ instrumentId: p.instrument_id, side: p.side, quantity: p.quantity }))
 
@@ -793,12 +807,12 @@ const instanceSchema = z
       .record(name, z.object({ value: exitValue.unwrap(), confirmable_at: name, expires_at: name }))
       .optional()
       .catch(undefined),
-    // 「平仓并停止」会平掉的仓（k-atana#3764），不含手工仓。旧引擎不带；有一行读不懂就当没带，不拿半张清单给人确认。
-    own_positions: bookedRows.optional().catch(undefined),
+    // 旧引擎不带；任一行损坏就标记整张清单不可用，不拿半张清单给人确认。
+    own_positions: closePositions,
     // 上次「平仓并停止」没平完（k-atana#4120），引擎重启后仍是 true；不会自己重试。老引擎不带。
     close_unfinished: z.boolean().optional().catch(undefined),
     // 有仓但归属没确认、引擎不会自动平的。读不懂是 null：这时连 own_positions 也不认，免得把「有仓没认清」当成没有。
-    unconfirmed_positions: z.union([bookedRows, z.unknown().transform(() => null)]).optional(),
+    unconfirmed_positions: closePositions,
     // 认不出来源、等用户回答归谁的仓（k-atana #3862）：没有是空数组，已停止的实例和旧引擎不带这个键。数量带方向，空头为负。
     unclaimed: z
       .array(
@@ -845,6 +859,7 @@ const instanceSchema = z
     pnlToday: i.pnl_today,
     ...(i.unclaimed ? { unclaimed: i.unclaimed } : {}),
     ...(i.own_positions && i.unconfirmed_positions !== null ? { ownPositions: booked(i.own_positions) } : {}),
+    ...(i.own_positions === null || i.unconfirmed_positions === null ? { invalidClosePositions: true } : {}),
     ...(i.unconfirmed_positions?.length ? { unconfirmedPositions: booked(i.unconfirmed_positions) } : {}),
   }))
 
@@ -1487,14 +1502,11 @@ export type EngineLockStop = {
   running: string[]
 }
 
-/** 直连网关的持仓已是基础数量，其他执行端按品种规格换算。 */
-export function usesBaseQuantity(
-  snapshot: EngineSnapshot,
-  guards: EngineView['accountGuards'],
-  account?: string | null,
-) {
-  const id = account ?? snapshot.account.accountId
-  return snapshot.engine.exec === 'gateway' || (!!id && guards?.[id] === 'before')
+/** 执行端决定数量口径。账户闸门只说明何时检查风险，同名账户可能属于别的执行端。 */
+export function engineQuantityUnit({ exec }: EngineSnapshot['engine']) {
+  if (exec === 'gateway') return 'base'
+  if (exec === 'sandbox' || exec === 'replay' || exec === 'okx-demo' || exec === 'okx-live') return 'native'
+  return 'unknown'
 }
 
 /** 可能还会开仓的实例：急停和交易锁要停的就是它们，也不当成已停。状态不认识的（引擎比这边新）按还在跑算。 */

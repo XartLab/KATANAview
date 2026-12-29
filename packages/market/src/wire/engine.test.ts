@@ -1251,6 +1251,25 @@ describe('平仓并停止（k-atana#3764）', () => {
       positions: [],
     }).instances[0]!
 
+  it.each(['', ' ', 'abc', '-1', 'Infinity', '1e309', '0x10'])('数量 %j 无效时整张平仓清单不可用', (quantity) => {
+    const row = { instrument_id: 'BTC-USDT-SWAP.OKX', side: 'LONG', quantity: '1E-2' }
+    const bad = { ...row, quantity }
+    const mixed = parse({ own_positions: [row, bad] })
+    expect(mixed.ownPositions).toBeUndefined()
+    expect(mixed.invalidClosePositions).toBe(true)
+    const unconfirmed = parse({ own_positions: [row], unconfirmed_positions: [bad] })
+    expect(unconfirmed.ownPositions).toBeUndefined()
+    expect(unconfirmed.invalidClosePositions).toBe(true)
+  })
+
+  it('清单接受零和引擎的十进制指数写法', () => {
+    const row = { instrument_id: 'BTC-USDT-SWAP.OKX', side: 'LONG', quantity: '1E-2' }
+    expect(parse({ own_positions: [row, { ...row, quantity: '0' }] }).ownPositions?.map((p) => p.quantity)).toEqual([
+      '0.01',
+      '0',
+    ])
+  })
+
   it('own_positions 原样带出；没带、有一行读不懂都当没带', () => {
     const own = { instrument_id: 'BTC-USDT-SWAP.OKX', side: 'LONG', quantity: '2E-2' }
     expect(parse({ own_positions: [own] }).ownPositions).toEqual([
