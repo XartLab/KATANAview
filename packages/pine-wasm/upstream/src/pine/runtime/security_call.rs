@@ -219,6 +219,25 @@ impl Session {
         // 本地改动（KATANAview）：同周期请求别的品种，也用那个品种自己的 K 线，不拿图上的顶。
         let foreign = matches!(values.get("symbol"), Some(RuntimeValue::String(text))
             if !(text.is_empty() || *text == self.symbol.ticker_id));
+        // 本地改动（KATANAview）：宿主没取到那个品种（None，不是还没给的空串）就报错，别当成没有成交。
+        if let Some(seconds) = seconds
+            && foreign
+            && seconds <= self.bar_seconds
+            && let Some(RuntimeValue::String(text)) = values.get("symbol")
+            && self
+                .series(SecurityKey {
+                    symbol: text.clone(),
+                    interval: seconds,
+                    recent_bars,
+                })
+                .is_none()
+        {
+            if values.get("ignore_invalid_symbol") != Some(&RuntimeValue::Bool(true)) {
+                return Err(self.unserved_symbol(text, range));
+            }
+            let columns = self.tuple_arity(&expression, context);
+            return Ok(empty_shaped(columns, self));
+        }
         if let Some(seconds) = seconds
             && (seconds < self.bar_seconds || (foreign && seconds == self.bar_seconds))
             && let Some(candles) =
@@ -793,7 +812,11 @@ impl Session {
         };
         let mut results = Vec::new();
         let mut index = low;
-        while index < candles.len() && candles[index].open_time < end {
+        // 本地改动（KATANAview）：收盘晚于图上这根的不算进来（5 分钟图读 3 分钟线，跨界那根是未来数据）。
+        while index < candles.len()
+            && candles[index].open_time < end
+            && candles[index].close_time <= end
+        {
             results.push(self.evaluate_higher_timeframe(
                 &mut state,
                 &candles[index],
