@@ -12,6 +12,11 @@ export function token(name: string, fallback: string, element: Element = documen
   return value || fallback
 }
 
+/** 画布和叠加层共用图表所在区域的默认涨跌色。 */
+export function chartColors(element: Element | undefined) {
+  return { up: token('--pnl-up', '#5bd36b', element), down: token('--pnl-down', '#ff5a5a', element) }
+}
+
 /**
  * 取尺寸 token 的 CSS 像素数，没有就用 fallback。尺寸 token 常写成 `round(nearest, calc(9px * var(--k-text-scale, 1)), 1px)`，
  * 自定义属性读出来是这串原文，不是算好的值：挂一个看不见的探针，让浏览器把它当宽度算一遍再读。

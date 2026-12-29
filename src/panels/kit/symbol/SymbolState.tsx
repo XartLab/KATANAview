@@ -6,6 +6,7 @@ import { openSourceIds } from '../../../connections/connect/connection'
 import { useSelector } from '@tanstack/react-store'
 import { loadDirectory, useServiceSources } from '../../../connections/sources/data-sources'
 import {
+  chartSources,
   defaultTarget,
   hasChartSource,
   quickConnectSource,
@@ -77,9 +78,7 @@ export function SymbolState({
   // 已连接的空图按工作区市场推荐品种。
   const target = useDefaultTarget(
     quickConnect && resolved.state === 'idle' && connected
-      ? sources
-          .filter((source) => !source.replay && connections.includes(source.id))
-          .sort((a, b) => Number(b.id === 'service:okx') - Number(a.id === 'service:okx'))
+      ? chartSources(sources, connections, ashare, ctx.instance.id)
       : [],
     ashare,
   )
@@ -96,7 +95,9 @@ export function SymbolState({
       if (symbol && (current?.symbol ?? null) === null) ctx.dispatch({ type: 'symbol', symbol })
       else if (!symbol)
         setNotice(
-          t`已连上，但没取到它的品种目录（网络不通或要走代理）。点「选择品种」重试，或到「全部连接…」看这个连接的状态。`,
+          ashare
+            ? t`已连上，但未找到上证指数。请点「选择品种」查看可用品种。`
+            : t`已连上，但没取到它的品种目录（网络不通或要走代理）。点「选择品种」重试，或到「全部连接…」看这个连接的状态。`,
         )
     })
   }
@@ -118,7 +119,10 @@ export function SymbolState({
               </>
             }
           >
-            <p>{notice ?? (ashare ? t`连上后直接打开上证指数。` : t`连上后直接打开成交最活跃的永续（BTC）。`)}</p>
+            <p>
+              {notice ??
+                (ashare ? t`如果行情源提供上证指数，连上后会直接打开。` : t`连上后直接打开成交最活跃的永续（BTC）。`)}
+            </p>
           </PanelState>
         )
       // 没有适用的行情源时，图表保留连接入口，其他面板只显示状态。

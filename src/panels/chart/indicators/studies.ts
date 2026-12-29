@@ -71,7 +71,7 @@ export function scriptTexts(layers: readonly Layer[]): string[] {
 }
 
 /** 图层 → 引擎指标。注册表里没有的不进引擎，图例上说明。 */
-export function studySpecs(layers: readonly Layer[]): StudySpec[] {
+export function studySpecs(layers: readonly Layer[], element?: Element): StudySpec[] {
   return layers.flatMap((layer) => {
     const def = layerDef(layer)
     if (!def) return []
@@ -82,7 +82,7 @@ export function studySpecs(layers: readonly Layer[]): StudySpec[] {
         inputs: layer.params,
         visible: !layer.hidden,
         ...(layer.ref === SCRIPT_REF || isPineLayer(layer)
-          ? { def: layer.script === maExample ? withMaRibbon(def) : def }
+          ? { def: layer.script === maExample ? withMaRibbon(def, element) : def }
           : {}),
       },
     ]

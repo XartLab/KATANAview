@@ -10,7 +10,7 @@ import type { TradeFocus } from '../../kit/order/trade-focus'
 import type { PanelContext } from '../../kit/types'
 import { backtestArrow } from '../indicators/strategy-overlay'
 import { protectionRails, railLayer } from '../indicators/protection-rails'
-import { token } from '../appearance/css-token'
+import { chartColors } from '../appearance/css-token'
 import { priceText } from '../trade/trade-overlay'
 import { clockText } from './replay'
 import { replayFrame, tradeReplay, STEP_MS, TRADE_SPEEDS, type ReplayTrade } from './trade-replay'
@@ -88,7 +88,7 @@ function Player({ ctx, api, focus, onClose }: Props) {
     const fills = frame.deferBar ? [] : frame.fills
     if (focus.runKey === 'journal') view.setFillMarkers(fills)
     else {
-      const colors = { up: token('--pnl-up', '#5bd36b'), down: token('--pnl-down', '#ff5a5a') }
+      const colors = chartColors(view.element)
       view.setSeriesMarkers(
         fills.map((fill) => {
           const entry = fill.id === 'entry'

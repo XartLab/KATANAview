@@ -21,7 +21,7 @@ import type { DisplayZone } from '../../../time/zone'
 import { bidAskShown, highLowColor, highLowShown, studyLabelsShown } from '../appearance/axis-values'
 import { canvasOptions, colorOrNull, withOpacity } from '../appearance/canvas-appearance'
 import type { CompareView } from '../appearance/compare'
-import { token } from '../appearance/css-token'
+import { chartColors, token } from '../appearance/css-token'
 import { priceScaleOptions } from '../appearance/price-scale'
 import { lastPriceShown, prevCloseShown, styleOptions, symbolLabelParts } from '../appearance/style-appearance'
 import { timeFormatOptions } from '../appearance/time-axis'
@@ -63,8 +63,7 @@ export function chartOptions(
   adjusted = false,
   element?: Element,
 ): DeepPartial<ChartOptions> {
-  const up = token('--pnl-up', '#5bd36b', element)
-  const down = token('--pnl-down', '#ff5a5a', element)
+  const { up, down } = chartColors(element)
   const upBody = pick(settings.upBody, up)
   const downBody = pick(settings.downBody, down)
   const lastPrice = lastPriceShown(settings)

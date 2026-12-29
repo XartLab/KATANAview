@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { CAPABILITY_IDS, type SourceInfo } from '@katanaview/market/wire/protocol'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
-import { defaultInstrument, defaultTarget, quickConnectSource } from './quick-connect'
+import { chartSources, defaultInstrument, defaultTarget, quickConnectSource } from './quick-connect'
 import type { Instrument, Quote24h } from '@katanaview/market/instruments'
 import { serviceSources } from '../sources/service-sources'
 import { listDataSources } from '../sources/sources'
@@ -44,6 +44,12 @@ describe('一键连接选哪个数据源', () => {
     expect(quickConnectSource(sources, ['service:okx', 'service:other'], true)).toBeNull()
   })
 
+  it('连着多个沪市源时，只从图表实际供数的源推荐指数', () => {
+    serviceSources.set([info('ashare', 'XSHG'), info('other', 'XSHG')])
+    const sources = chartSources(listDataSources(), ['service:ashare', 'service:other'], true, 'chart')
+    expect(sources.map((source) => source.id)).toEqual(['service:ashare'])
+  })
+
   it('只有其他市场和需要密钥的沪市源时，不能一键连接或直接打开上证指数', async () => {
     serviceSources.set([info('okx', 'OKX'), info('bit', 'XSHG')])
     const sources = listDataSources()
@@ -72,11 +78,19 @@ describe('连上之后看哪个品种', () => {
   it('A 股空图推荐上证指数，其他市场仍推荐比特币永续', async () => {
     const btc = { ref: 'BTCUSDT-PERP.OKX', symbol: 'BTCUSDT', product: 'perp', base: 'BTC', quote: 'USDT' }
     const feed = {
-      ...source(async () => ({ instruments: [btc] as Instrument[], quotes: new Map() })),
+      ...source(async () => ({ instruments: [btc, { ref: '000001.XSHG' }] as Instrument[], quotes: new Map() })),
       venues: ['OKX', 'XSHG'],
     }
     expect(await defaultTarget(feed, true)).toEqual({ ref: '000001.XSHG', label: '上证指数', perp: false })
     expect((await defaultTarget(feed, false))?.ref).toBe(btc.ref)
+  })
+
+  it('沪市源的目录只有个股时，空图不提供打不开的上证指数', async () => {
+    const feed = {
+      ...source(async () => ({ instruments: [{ ref: '600519.XSHG' }] as Instrument[], quotes: new Map() })),
+      venues: ['XSHG'],
+    }
+    expect(await defaultTarget(feed, true)).toBeNull()
   })
 
   it('取品种目录的第一个', async () => {

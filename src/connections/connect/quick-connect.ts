@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import { activeSources } from '../sources/sources'
+import { activeSources, sourceFor } from '../sources/sources'
 import { SERVICE_PREFIX } from '../sources/service-sources'
 import { hasPublicMarket } from './connection'
 import type { Instrument, Quote24h } from '@katanaview/market/instruments'
@@ -9,7 +9,24 @@ import type { DataSource } from '../sources/source-types'
 // 图表空态的「一键连接」：没有适用的行情源连着时，替用户选一个来连，连上再选好第一个品种。
 // A 股工作区默认看上证指数，其他市场从数据源的品种目录选。行情只用服务提供的数据（决策记录 0009）。
 
+const SHANGHAI_INDEX = '000001.XSHG'
 const supportsShanghai = (source: DataSource): boolean => source.venues.includes('XSHG')
+
+/** 同一交易所有多个源时，只查图表实际使用的那个源。 */
+export function chartSources(
+  sources: readonly DataSource[],
+  connections: readonly string[],
+  ashare: boolean,
+  panelId: string,
+): DataSource[] {
+  if (ashare) {
+    const source = sourceFor(SHANGHAI_INDEX, connections, panelId)
+    return source ? [source] : []
+  }
+  return sources
+    .filter((source) => !source.replay && connections.includes(source.id))
+    .sort((a, b) => Number(b.id === 'service:okx') - Number(a.id === 'service:okx'))
+}
 
 export function hasChartSource(connections: readonly string[], ashare: boolean): boolean {
   const active = activeSources(connections)
@@ -56,9 +73,14 @@ export type DefaultTarget = { ref: string; label: string; perp: boolean }
 
 /** 连上之后该看哪个品种（ref 是品种的标识，label 是按钮上写的代码）；目录空着或取失败返回 null（用户再自己选，原因由品种目录的出错状态写明）。 */
 export async function defaultTarget(source: DataSource, ashare = false): Promise<DefaultTarget | null> {
-  if (ashare) return supportsShanghai(source) ? { ref: '000001.XSHG', label: t`上证指数`, perp: false } : null
+  if (ashare && !supportsShanghai(source)) return null
   try {
     const { instruments, quotes } = await source.directory()
+    if (ashare) {
+      return instruments.some((item) => item.ref === SHANGHAI_INDEX)
+        ? { ref: SHANGHAI_INDEX, label: t`上证指数`, perp: false }
+        : null
+    }
     const found = defaultInstrument(instruments, quotes)
     return found ? { ref: found.ref, label: found.symbol ?? found.ref, perp: found.product === 'perp' } : null
   } catch {
