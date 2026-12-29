@@ -1,7 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar } from '@katanaview/chart'
 import { describe, expect, it, vi } from 'vite-plus/test'
-import { barCloseTime, MAX_SERIES_BARS, pineInterval, pineMarket, pineSymbolRef, type PineSource } from './security'
+import type { PineSeries } from '@katanaview/pine-wasm'
+import {
+  barCloseTime,
+  MAX_SERIES,
+  MAX_SERIES_BARS,
+  runWithSeries,
+  pineInterval,
+  pineMarket,
+  pineSymbolRef,
+  type PineSource,
+} from './security'
 
 const HOUR = 3_600_000
 const T0 = Date.UTC(2026, 0, 5)
@@ -93,5 +103,18 @@ describe('request.security 的取数', () => {
     expect(await pineMarket('k', 'BTCUSDT.BINANCE', () => null).load('ETHUSDT', 3600, range)).toBeNull()
     const failing = source(async () => Promise.reject(new Error('offline')), T0 + HOUR)
     expect(await pineMarket('k', 'BTCUSDT.BINANCE', () => failing).load('ETHUSDT', 3600, range)).toBeNull()
+  })
+})
+
+describe('读的序列超过上限', () => {
+  it('不拿缺了几串的结果当成功', async () => {
+    const wanted = Array.from({ length: MAX_SERIES + 1 }, (_, i) => ({ symbol: `S${i}`, interval: 60 }))
+    const run = vi.fn(async (series: PineSeries[]) => ({
+      ok: true as const,
+      result: { requests: wanted.slice(series.length) } as never,
+    }))
+    const market = { key: 'k', load: async () => [] }
+    const got = await runWithSeries(run, market, { from: T0, until: T0 + HOUR, bars: 1 })
+    expect(got.outcome.ok).toBe(false)
   })
 })

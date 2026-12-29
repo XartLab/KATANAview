@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar } from '@katanaview/chart'
+import { t } from '@lingui/core/macro'
 import { parseSymbolRef, refOfDisplayCode } from '@katanaview/market/catalog'
 import { canonicalFrame, frameId } from '@katanaview/market/frames'
 import type { PineSeries, PineSeriesBar } from '@katanaview/pine-wasm'
@@ -139,5 +140,8 @@ export async function runWithSeries(
     )
     outcome = await run(series)
   }
+  // 还有没取的：超过了上限。那些当没数据算出来的结果是错的，明说算不了。
+  if (market && outcome.ok && (outcome.result.requests?.length ?? 0) > 0)
+    outcome = { ok: false, error: t`脚本读的其他品种和周期超过 ${MAX_SERIES} 个，这次没有算。` }
   return { outcome, missing: series.some((item) => item.bars === null) }
 }
