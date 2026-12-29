@@ -1,4 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
+import { useRef } from 'react'
+import { X } from 'lucide-react'
+import { IconButton } from '../../ui/IconButton'
+import { bookPress } from './book-trading'
+import { type DomAction } from '../ledger-tables/click-orders'
+import type { MineCell } from '../kit/market/dom-model'
 import { heatColor, sizeStyle, totalWidth } from './heat-colors'
 import { useValueFlash } from '@katana-ui/react'
 import { formatDelta, type DomRow } from '../kit/market/dom-model'
@@ -6,6 +13,13 @@ import type { Settings } from '../kit/types'
 import type { BookFrame } from './book-model'
 
 export type BookFormat = {
+  trade: {
+    account: string | undefined
+    step: number
+    forceStop: boolean
+    act: (action: DomAction) => void
+    mine: Map<number, MineCell>
+  } | null
   price: (value: number) => string
   amount: (value: number) => string
   columns: { id: string; label: string }[]
@@ -29,6 +43,10 @@ export function BookLine({
   onPick: () => void
 }) {
   const { price, amount, settings, columns, notes } = format
+  const trade = format.trade
+  const mine = trade?.mine.get(row.index)
+  const press = useRef<ReturnType<typeof bookPress> | null>(null)
+  const account = useRef<string | undefined>(undefined)
   const size = side === 'bid' ? row.bidLevel : row.askLevel
   const total = side === 'bid' ? row.bid : row.ask
   const pull = frame.pullStack?.[side].get(row.index) ?? 0
@@ -94,7 +112,52 @@ export function BookLine({
       data-empty={size == null || undefined}
       data-big={big || undefined}
       data-marked={marked || undefined}
-      onClick={onPick}
+      data-ticks={trade ? row.index * trade.step : undefined}
+      onClick={trade ? undefined : onPick}
+      onContextMenu={
+        trade
+          ? (e) => {
+              e.preventDefault()
+              e.stopPropagation()
+            }
+          : undefined
+      }
+      onPointerDown={
+        trade
+          ? (e) => {
+              if (e.button !== 0 && e.button !== 2) return
+
+              e.currentTarget.setPointerCapture(e.pointerId)
+              account.current = trade.account
+              press.current = bookPress(
+                { x: e.clientX, y: e.clientY },
+                frame,
+                side,
+                row.index * trade.step,
+                e.button === 2 || trade.forceStop,
+                mine?.ids,
+              )
+            }
+          : undefined
+      }
+      onLostPointerCapture={() => {
+        press.current = null
+      }}
+      onPointerCancel={() => {
+        press.current = null
+      }}
+      onPointerMove={(e) => press.current?.move({ x: e.clientX, y: e.clientY })}
+      onPointerUp={(e) => {
+        const start = press.current
+        press.current = null
+        if (!start || !trade || account.current !== trade.account || start.ticks !== row.index * trade.step) return
+        const action = start.release({ x: e.clientX, y: e.clientY }, () => {
+          const target = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('.kc-ob-row')
+          if (!target || target.closest('.kc-order-book') !== e.currentTarget.closest('.kc-order-book')) return null
+          return Number(target.dataset.ticks)
+        })
+        if (action) trade.act(action)
+      }}
       title={
         settings.tips
           ? cells
@@ -149,6 +212,19 @@ export function BookLine({
           {value}
         </span>
       ))}
+      {trade && mine && (
+        <div
+          className="kc-ob-mine"
+          onPointerDown={(e) => {
+            if ((e.target as Element).closest('button')) e.stopPropagation()
+          }}
+        >
+          {amount(mine.buy + mine.sell)}
+          <IconButton label={t`撤该档`} onClick={() => trade.act({ type: 'cancel', ids: mine.ids, seq: 0 })}>
+            <X />
+          </IconButton>
+        </div>
+      )}
     </div>
   )
 }

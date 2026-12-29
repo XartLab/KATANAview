@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { canTradeHeatmap } from './heatmap-view'
+import { exitField } from '../ledger-tables/panel-exits'
+import type { PanelContext as TradeContext } from '../kit/types'
 import { msg, t } from '@lingui/core/macro'
 import { LayoutGrid, Settings } from 'lucide-react'
 import { groupTool, segmentTool, symbolTool } from '../kit/toolbar/common-tools'
@@ -9,7 +12,7 @@ import { templateEntries } from '../kit/settings/TemplatesDialog'
 import type { FieldSpec, PanelSpec, ToolSpec } from '../kit/types'
 import { LiveTool, goLive } from './LiveTool'
 import { DEFAULT_PALETTE, PALETTES, PALETTE_OPTIONS, paletteGradient } from './palettes'
-import { lazyBody } from '../kit/lazy-body'
+import { lazyBody, lazyDialog } from '../kit/lazy-body'
 
 const HeatmapBody = lazyBody(() => import('./HeatmapBody'), 'HeatmapBody')
 
@@ -34,7 +37,12 @@ const book = (settings: Readonly<Record<string, unknown>>) => !field(settings)
 
 const SWATCHES = Object.fromEntries(PALETTES.map((palette) => [palette.id, paletteGradient(palette)]))
 
+const unavailable = (s: TradeContext['settings']) => !canTradeHeatmap(s)
+const toggle = (ctx: TradeContext) =>
+  ctx.dispatch({ type: 'set', key: 'heatmapTrading', value: ctx.settings.heatmapTrading !== true })
 const fields: FieldSpec[] = [
+  exitField('heat'),
+  { key: 'heatmapTrading', label: msg`点击下单`, tab: 'heat', type: 'bool', default: false, disabledWhen: unavailable },
   {
     key: 'source',
     label: msg`数据源`,
@@ -312,6 +320,25 @@ const tools: ToolSpec[] = [
   },
   segmentTool('mode', msg`视图`, MODES),
   {
+    id: 'heatmapTrading',
+    label: msg`点击下单`,
+    side: 'left',
+    render: (ctx) => (
+      <ToolButton
+        label={t`点击下单`}
+        disabled={unavailable(ctx.settings)}
+        pressed={!unavailable(ctx.settings) && ctx.settings.heatmapTrading === true}
+        onClick={() => toggle(ctx)}
+      >{t`点击下单`}</ToolButton>
+    ),
+    menu: (ctx) => ({
+      type: 'item',
+      label: t`点击下单`,
+      disabled: unavailable(ctx.settings),
+      onSelect: () => toggle(ctx),
+    }),
+  },
+  {
     id: 'live',
     label: msg`回到实时`,
     side: 'left',
@@ -356,6 +383,7 @@ const tools: ToolSpec[] = [
 
 export const heatmapSpec: PanelSpec = {
   kind: 'heatmap',
+  dialogs: { close: lazyDialog(() => import('../ledger-tables/CloseDialog'), 'CloseDialog') },
   tabs: [
     ['heat', msg({ message: '热力', context: '设置页签' })],
     ['bubbles', msg`气泡`],

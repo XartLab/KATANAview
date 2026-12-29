@@ -1469,6 +1469,11 @@ msgstr "下偏差"
 msgid "下单…"
 msgstr "下单…"
 
+#. placeholder {0}: accountText(account)
+#: src/panels/chart/trade/use-trade-bar.ts
+msgid "下单到 {0}"
+msgstr "下单到 {0}"
+
 #. placeholder {0}: draft.title
 #. placeholder {1}: draft.qty
 #. placeholder {2}: draft.price
@@ -9288,10 +9293,6 @@ msgstr "模拟"
 #: src/panels/chart/drawings/drawings.ts
 msgid "drawing.ghost-feed.title"
 msgstr "模拟 K 线"
-
-#: src/panels/chart/trade/use-trade-bar.ts
-msgid "模拟盘下单"
-msgstr "模拟盘下单"
 
 #: src/panels/chart/appearance/TemplatesMenu.tsx
 #: src/panels/chart/context-menu.ts

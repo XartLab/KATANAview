@@ -80,6 +80,9 @@ export const SOURCE_NAMES: Record<AccountSource, MessageDescriptor> = {
   live: msg`实盘`,
   paper: msg({ message: '模拟', context: 'paper' }),
 }
+/** 确认框和下单条上写的账户：「实盘 · 主账户」。 */
+export const accountText = (account: Pick<Account, 'source' | 'name'>) =>
+  `${i18n._(SOURCE_NAMES[account.source])} · ${account.name}`
 export const SIDE_NAMES: Record<Side, MessageDescriptor> = { buy: msg`买入`, sell: msg`卖出` }
 /** 本机模拟盘强平掉的那一张、那一笔，各处都写它，不写成普通的买卖。 */
 const LIQUIDATION_SIDE_NAMES: Record<Side, MessageDescriptor> = { buy: msg`强平买入`, sell: msg`强平卖出` }

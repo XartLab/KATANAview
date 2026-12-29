@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { Order } from '@katanaview/ledger'
-import { needsQtyConfirm, orderMarks, priceOfTicks, qtyPresets, ticksOfPrice } from './dom-trading'
+import { needsQtyConfirm, orderMarks, priceOfTicks, qtyPresets, ticksOfPrice } from '../ledger-tables/panel-trading'
 
 const order = (patch: Partial<Order>): Order =>
   ({

@@ -29,7 +29,7 @@ import { closeBlocked, noSellableNote, sellRejection, spotSellableNow } from '..
 import { triggerName } from '../../kit/alerts/trigger-names'
 import { priceLabel } from '../copy-price'
 import { isLive, parseTradeLine, priceText } from './trade-overlay'
-import { instrumentCode, readAccounts, readSpecs } from '../../ledger-tables/ledger-view'
+import { accountText, instrumentCode, readAccounts, readSpecs } from '../../ledger-tables/ledger-view'
 import { tradeStep } from './trade-inputs'
 import { DEFAULT_CHART_SLIPPAGE, type CursorOrder } from './order-layer/cursor-order-preview'
 import { chartPickedAccount, chartScopeOf } from './use-trade-scope'
@@ -40,7 +40,7 @@ import { chartPickedAccount, chartScopeOf } from './use-trade-scope'
 
 const noAccount = () => t`没有账户`
 
-/** 当前图表能操作的账户与品种。回放优先，其他时候取选中的本机模拟盘。 */
+/** 当前图表能操作的账户与品种。回放优先，其他时候取当前交易账户。 */
 export function tradeScopeNow(
   host: PanelHost,
   ctx: PanelContext,
@@ -52,7 +52,7 @@ export function tradeScopeNow(
     replayAccount: host.execution.replayAccount(),
     following: replayFollows(currentReplay(), ctx.instance.id),
     symbol: ctx.instance.symbol,
-    picked: chartPickedAccount(host, accounts, host.store.get().prefs.tradeAccount),
+    picked: chartPickedAccount(host, accounts, host.store.get().prefs.tradeAccount, ctx.instance.symbol),
   })
 }
 
@@ -139,19 +139,30 @@ function tradeOrderEntry(
     const now = rejected()
     if (now) return void noteResult(ctx.instance.id, Promise.resolve(now))
     const code = instrumentCode(scope.instrument)
+    const account = readAccounts(host.ledger).find((item) => item.id === scope.accountId)
     const command = type === 'stop_limit' ? { stopLimit: limit! } : type
-    confirmThen(host, ctx, notionalOf(qty, price), {
-      side,
-      title: t`确认${name} ${code}`,
-      lines: [t`${name} ${code} · ${kind} ${amount}${where}`, ...(limit ? [t`限价 ${limit}`] : [])],
-      run: () => {
-        const late = rejected()
-        void noteResult(
-          ctx.instance.id,
-          late ? Promise.resolve(late) : placeAt(host.execution, scope, side, command, qty, price),
-        )
+    confirmThen(
+      host,
+      ctx,
+      notionalOf(qty, price),
+      {
+        side,
+        title: t`确认${name} ${code}`,
+        lines: [
+          t`${name} ${code} · ${kind} ${amount}${where}`,
+          ...(limit ? [t`限价 ${limit}`] : []),
+          ...(account ? [accountText(account)] : []),
+        ],
+        run: () => {
+          const late = rejected()
+          void noteResult(
+            ctx.instance.id,
+            late ? Promise.resolve(late) : placeAt(host.execution, scope, side, command, qty, price),
+          )
+        },
       },
-    })
+      account?.source,
+    )
   }
   return {
     type: 'item',

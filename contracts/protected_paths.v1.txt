@@ -19,7 +19,7 @@ packages/market/src/wire/trading.ts
 src/panels/accounts/
 src/panels/chart/trade/
 src/panels/chart/parts/chart-keydown.ts
-src/panels/dom/use-dom-trading.ts
+src/panels/ledger-tables/use-panel-trading.ts
 src/panels/kit/order/
 src/panels/ledger-tables/position-close.ts
 src/panels/ledger-tables/use-spot-sale.ts

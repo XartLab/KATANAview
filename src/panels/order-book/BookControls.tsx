@@ -7,6 +7,8 @@ import { Segmented } from '../../ui/Segmented'
 import { IconButton } from '../../ui/IconButton'
 import { templateEntries } from '../kit/settings/TemplatesDialog'
 import { DropdownTool } from '../kit/toolbar/MenuEntries'
+import { ToolButton } from '../kit/toolbar/PanelToolbar'
+import { BookVenues } from '../kit/market/book-venues'
 import { GroupingTool } from '../kit/toolbar/GroupingTool'
 import type { MenuEntry, PanelContext } from '../kit/types'
 
@@ -22,6 +24,9 @@ export function BookControls({
   const { t } = useLingui()
   const dock = useContext(BookDockSlot)
   const view = String(ctx.settings.view)
+  // 多所聚合的盘口只读，不给下单开关
+  const canTrade = useContext(BookVenues) === null && view === 'book'
+  const clicking = ctx.settings.click === 'trade'
   const presets: MenuEntry[] = (ctx.spec.presets ?? [])
     .filter((p) => !p.name.startsWith('DOM / '))
     .map(({ name }) => ({
@@ -44,6 +49,13 @@ export function BookControls({
       />
       {dock}
       <div className="kc-book-actions">
+        {canTrade && (
+          <ToolButton
+            label={t`点击下单`}
+            pressed={clicking}
+            onClick={() => ctx.dispatch({ type: 'set', key: 'click', value: clicking ? 'mark' : 'trade' })}
+          >{t`点击下单`}</ToolButton>
+        )}
         <GroupingTool ctx={ctx} linkedStep={linkedStep} />
         {children}
         <DropdownTool

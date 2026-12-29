@@ -1,11 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { DEFAULT_EXIT_TEMPLATES, EXIT_TEMPLATES_STORAGE_KEY } from '../ledger-tables/exit-templates'
+import { exitOptions } from '../ledger-tables/panel-exits'
+import { tradeRig } from '../ledger-tables/panel-trading-fixture'
 import { createStore } from '@tanstack/react-store'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, describe, expect, it, vi } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
 import { PanelHostContext, type PanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
-import { useDomTrading, type DomTrading } from './use-dom-trading'
+import { usePanelTrading, type PanelTrading } from '../ledger-tables/use-panel-trading'
 
 beforeAll(() => activateLocale('zh-CN'))
 
@@ -24,10 +27,10 @@ function domOn(market: 'ashare' | 'crypto') {
       check,
     },
   } as unknown as PanelHost
-  let trading!: DomTrading
+  let trading!: PanelTrading
   function Probe() {
-    trading = useDomTrading(
-      { instance: { id: 'dom-1' } } as unknown as PanelContext,
+    trading = usePanelTrading(
+      { settings: {}, instance: { id: 'dom-1' } } as unknown as PanelContext,
       '605990.XSHG',
       { tickSize: 0.01, minQty: 100, qtyStep: 100, base: '' },
       10,
@@ -63,4 +66,91 @@ describe('盘口卖出：A 股没有可卖的股', () => {
     click('asks', 1005)
     expect(check).toHaveBeenCalledOnce()
   })
+})
+it('市价按最新价换算百分比，并在预检后重新检查锁', async () => {
+  const { trading, execution, base } = tradeRig(vi, false, 'builtin-swing-2-1')
+  trading.market('sell')
+  await Promise.resolve()
+  expect(execution.place).toHaveBeenCalledWith({
+    ...base,
+    side: 'sell',
+    type: 'market',
+    stopLoss: '202',
+    takeProfit: '196',
+  })
+  trading.market('buy')
+  execution.store.setState((s) => ({ ...s, locked: true }))
+  await Promise.resolve()
+  expect(execution.place).toHaveBeenCalledOnce()
+})
+it('简单模板附自动止损，多级模板不出现在选择中，默认不带保护', async () => {
+  const template = {
+    ...DEFAULT_EXIT_TEMPLATES[0],
+    id: 'auto',
+    builtIn: false,
+    autoStop: { trailing: { unit: 'money', distance: '10', step: '2' } },
+  }
+  vi.stubGlobal('localStorage', {
+    getItem: (key: string) =>
+      key === EXIT_TEMPLATES_STORAGE_KEY
+        ? JSON.stringify([
+            template,
+            { ...template, id: 'levels', levels: [{ percent: '100', takeProfit: '5', stopLoss: '2' }] },
+          ])
+        : null,
+    setItem: () => {},
+  })
+  try {
+    expect(exitOptions().map(([id]) => id)).toContain('auto')
+    expect(exitOptions().map(([id]) => id)).not.toContain('levels')
+    const { trading, execution, base } = tradeRig(vi, false, 'auto')
+    trading.market('buy')
+    await Promise.resolve()
+    expect(execution.place).toHaveBeenCalledWith({
+      ...base,
+      type: 'market',
+      side: 'buy',
+      stopLoss: '195',
+      takeProfit: '210',
+      autoStop: { trailing: { unit: 'ticks', distance: '5', step: '1' } },
+    })
+    const plain = tradeRig(vi, false, '')
+    plain.trading.market('buy')
+    await Promise.resolve()
+    expect(plain.execution.place).toHaveBeenCalledWith({ ...base, type: 'market', side: 'buy' })
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
+it('成交确认门槛拦截点价和改价，账户切换丢弃旧动作', async () => {
+  const { execution, trading } = tradeRig(vi, false, '', '1')
+  const action = { type: 'place' as const, seq: 1, ticks: 100, column: 'bids', bidTicks: 100, askTicks: 101 }
+  trading.act({ ...action, account: 'old' })
+  expect(execution.check).not.toHaveBeenCalled()
+  trading.act(action)
+  await Promise.resolve()
+  expect(execution.check).toHaveBeenCalledOnce()
+  expect(execution.place).not.toHaveBeenCalled()
+  trading.act({ type: 'move', seq: 2, ids: ['a'], ticks: 98 })
+  expect(execution.amend).not.toHaveBeenCalled()
+})
+
+it('实盘没设确认门槛时，点价和市价都先确认；模拟盘照旧直接下', async () => {
+  const live = tradeRig(vi, false, '', '', 'live')
+  live.trading.market('buy')
+  await vi.waitFor(() => expect(live.execution.check).toHaveBeenCalledOnce())
+  await Promise.resolve()
+  expect(live.execution.place).not.toHaveBeenCalled()
+  const paper = tradeRig(vi, false, '')
+  paper.trading.market('buy')
+  await vi.waitFor(() => expect(paper.execution.place).toHaveBeenCalledOnce())
+})
+
+it('公式品种只能看图：市价和点价都不送出', async () => {
+  const { trading, execution } = tradeRig(vi, false, '', '', 'paper', 'BTCUSDT@OKX/ETHUSDT@OKX.FORMULA')
+  expect(trading.placeable).toBe(false)
+  trading.market('buy')
+  await Promise.resolve()
+  expect(execution.check).not.toHaveBeenCalled()
+  expect(execution.place).not.toHaveBeenCalled()
 })

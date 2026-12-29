@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Account } from '@katanaview/ledger'
+import { isCnVenue, parseSymbolRef } from '@katanaview/market/catalog'
 import { useSelector } from '@tanstack/react-store'
 import { useReplay } from '../../../connections/sources/data-sources'
 import { replayFollows } from '../../../connections/sources/replay'
@@ -43,12 +44,25 @@ export const chartScopeOf = (input: {
   return { accountId: input.picked.id, instrument: input.symbol }
 }
 
-/** 图上能直接下单的当前交易账户：现在只有模拟盘（账户不绑品种，交易的就是图上的品种）；交易所账户走图上的只读持仓线与它自己的入口。 */
-const chartPaper = (account: Account | null): Account | null => (account?.source === 'paper' ? account : null)
-export const chartPickedAccount = (host: PanelHost, accounts: readonly Account[], picked: unknown): Account | null =>
-  chartPaper(pickTradeAccount(tradableAccounts(host, accounts), picked))
+/** 交易所账户只交易它那一家的品种：币安的图上不摆 OKX 账户的下单入口，免得点了才被拒。QMT 管沪深北。 */
+const tradesHere = (account: Account, symbol: string): boolean => {
+  if (account.source === 'paper') return true
+  const venue = parseSymbolRef(symbol).venue?.id ?? ''
+  const provider = account.external?.provider
+  return provider === 'qmt' ? isCnVenue(venue) : provider?.toUpperCase() === venue
+}
 
-/** 草稿只改票据。交易所模拟盘净仓可以在开仓前预览，不赋予它图上直接下单的 scope。 */
+/** 图上能直接下单的当前交易账户：跟市场深度一样，场所报了能下单的都行（模拟盘、交易所的模拟与实盘账户）；回放账户另走 chartScopeOf 的回放那一支。 */
+const chartAccount = (account: Account | null, symbol: string | null): Account | null =>
+  account && symbol !== null && account.source !== 'replay' && tradesHere(account, symbol) ? account : null
+export const chartPickedAccount = (
+  host: Pick<PanelHost, 'execution'>,
+  accounts: readonly Account[],
+  picked: unknown,
+  symbol: string | null,
+): Account | null => chartAccount(pickTradeAccount(tradableAccounts(host, accounts), picked), symbol)
+
+/** 草稿只改票据，交易所模拟盘净仓可以在开仓前预览。 */
 export const draftAccountOf = (
   picked: Pick<Account, 'id' | 'source' | 'positionMode'> | null,
   following: boolean,
@@ -65,6 +79,9 @@ export function useTradeScope(ctx: PanelContext): {
   trading: TradingState
   scope: TradeScope | null
   draftAccount: string | null
+  /** 下单账户的名字，确认框里写。 */
+  /** 下单落到的账户：条上和确认框写它的名字与来源。 */
+  account: Account | null
 } {
   const host = usePanelHost()
   const trading = useTrading(host)
@@ -78,14 +95,15 @@ export function useTradeScope(ctx: PanelContext): {
     replayAccount: trading.account ?? undefined,
     following,
     symbol: ctx.instance.symbol,
-    picked: chartPaper(picked),
+    picked: chartAccount(picked, ctx.instance.symbol),
   })
-  // 模拟盘没有回放到的最新价：图上最后一根的收盘价就是参考价（成交价由撮合定）
-  const paper = scope !== null && scope.accountId !== trading.account?.id
+  // 不在回放就没有回放到的最新价：图上最后一根的收盘价就是参考价（成交价由撮合或交易所定）
+  const live = scope !== null && scope.accountId !== trading.account?.id
   return {
     host,
-    trading: paper ? { ...trading, last: close ? String(close.close) : null } : trading,
+    trading: live ? { ...trading, last: close ? String(close.close) : null } : trading,
     scope,
     draftAccount: draftAccountOf(picked, following, scope),
+    account: accounts.find((account) => account.id === scope?.accountId) ?? null,
   }
 }

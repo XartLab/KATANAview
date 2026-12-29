@@ -156,8 +156,8 @@ test('J06 计划并下一笔带止损止盈的单', { tag: '@feature:下单时�
     // 图上画出持仓线和两条保护线
     await expect(chart(page).getByRole('list', { name: '图上的交易线' }).getByRole('listitem')).toHaveText([
       /^多 0\.01 /,
-      '止盈 0.01',
-      '止损 0.01',
+      '止盈 · 0.01 +20.00 USDT',
+      '止损 · 0.01 −10.00 USDT',
     ])
   })
 })
