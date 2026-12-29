@@ -18347,6 +18347,10 @@ msgstr "Resting orders were canceled first, and the position changed meanwhile; 
 msgid "指定"
 msgstr "Custom"
 
+#: src/shell/connections/ConnectionList.tsx
+msgid "指定本机通达信…"
+msgstr ""
+
 #: src/analysis/adapters/EmotionRadarView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/board.ts
@@ -25880,10 +25884,6 @@ msgstr "Build analysis pages from a dataset's fields. Switched-on pages show up 
 #: src/shell/connections/ConnectionList.tsx
 msgid "用本机模拟试跑"
 msgstr "Try with local simulation"
-
-#: src/shell/connections/ConnectionList.tsx
-msgid "用本机通达信"
-msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/manager.ts
