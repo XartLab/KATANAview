@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
 import { useSyncExternalStore } from 'react'
 import { connectionName, type Connection } from './connection'
 
@@ -37,7 +38,7 @@ export function buildAccountOwners(
 
 /**
  * 每个连接显示成什么名字，按 ref 查。服务没报 uid 的连接不在里面。
- * 几个账户同名（都没起名时都叫「OKX 模拟」）就各自带上 uid：下单面板、持仓表里要看得出是哪一个。
+ * 几个账户同名（都没起名时都叫「OKX 模拟」）就各自带上 uid，其中有实盘有模拟的再写环境：下单面板、持仓表里要看得出是哪一个。
  */
 export function buildAccountNames(
   connections: readonly Pick<Connection, 'id' | 'name' | 'autoName' | 'provider' | 'env'>[],
@@ -46,13 +47,16 @@ export function buildAccountNames(
   const named = [...buildAccountOwners(connections, rows)].map(([ref, owner]) => ({
     ref,
     uid: owner.uid,
+    env: owner.env,
     name: connectionName(connections.find((item) => item.id === owner.connection)!),
   }))
   return new Map(
-    named.map(({ ref, uid, name }) => [
-      ref,
-      named.some((other) => other.ref !== ref && other.name === name) ? `${name} ${uid}` : name,
-    ]),
+    named.map(({ ref, uid, env, name }) => {
+      const same = named.filter((other) => other.ref !== ref && other.name === name)
+      if (same.length === 0) return [ref, name]
+      const mixed = same.some((other) => other.env !== env)
+      return [ref, mixed ? `${name} ${uid} ${env === 'live' ? t`实盘` : t`模拟`}` : `${name} ${uid}`]
+    }),
   )
 }
 

@@ -525,8 +525,8 @@ export function ConnectionList({
     > = {},
   ) => {
     const { row, channels } = channelsOf(connection)
-    // 账户接通了以服务现在说的为准；没接通时才用保存那一下得到的提醒。
-    const warnings = row?.active ? row.warnings : (saved[connection.id] ?? [])
+    // 保存那一下得到的提醒（如旧连接没能确认是不是同一个账户）连上以后还要看得见。
+    const warnings = [...new Set([...(row?.warnings ?? []), ...(saved[connection.id] ?? [])])]
     const customId = customSourceOf(connection)
     return (
       <AccountRow

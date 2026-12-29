@@ -35,6 +35,17 @@ describe('buildAccountNames', () => {
     expect([...names.values()]).toEqual(['OKX 模拟 7700', 'OKX 模拟 8800', '网格'])
   })
 
+  it('同一个 uid 的实盘和模拟起了同一个名字：再写环境，不会看错是不是真钱', () => {
+    const names = buildAccountNames(
+      [okx('c1', '网格'), okx('c2', '网格', 'live')],
+      [
+        { id: 'c1', uid: '7700' },
+        { id: 'c2', uid: '7700' },
+      ],
+    )
+    expect([...names.values()]).toEqual(['网格 7700 模拟', '网格 7700 实盘'])
+  })
+
   it('环境不同 ref 不同；同一个账户两个连接，靠前的说了算', () => {
     const names = buildAccountNames(
       [okx('c1', '第一个'), okx('c2', '第二个'), okx('c3', '实盘', 'live')],

@@ -254,7 +254,12 @@ export function createConnectionVault(
       const reply = await call('PUT', `/connections/${encodeURIComponent(connection.id)}`, payload(connection, secrets))
       if ('ok' in reply) return reply
       if (reply.status !== 200 || !isRecord(reply.json)) return failure(reply.status, reply.json)
-      return { ok: true, warnings: strings(reply.json.warnings) }
+      // 没有交易权限不在这里提醒：连上以后那一行的交易能力会写原因，说两遍就重复了
+      const warnings = Array.isArray(reply.json.warnings) ? reply.json.warnings : []
+      return {
+        ok: true,
+        warnings: strings(warnings.filter((item) => !(isMessage(item) && item.id === 'service.okx.readOnlyNote'))),
+      }
     },
     async remove(connection) {
       const reply = await call('DELETE', `/connections/${encodeURIComponent(connection.id)}`)
