@@ -2572,10 +2572,6 @@ msgctxt "提示音套装"
 msgid "爵士夜"
 msgstr "Jazz night"
 
-#: src/panels/kit/order/position-action.ts
-msgid "现货、股票不能卖空，没有反手"
-msgstr "Spot and stocks can't be shorted, so there is no reverse"
-
 #: src/panels/kit/fin-ai/FinAiPanel.tsx
 msgid "生成前"
 msgstr ""

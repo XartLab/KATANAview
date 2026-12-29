@@ -365,10 +365,6 @@ msgstr "└ 平仓成交 {0}"
 msgid "└ 开仓批次 {0}"
 msgstr "└ 开仓批次 {0}"
 
-#: src/panels/ledger-tables/position-action.ts
-msgid "A 股股票不能卖空，没有反手"
-msgstr "A 股股票不能卖空，没有反手"
-
 #: src/panels/ledger-tables/trades-ask.ts
 msgid "Agent 补录"
 msgstr "Agent 补录"
@@ -1123,7 +1119,7 @@ msgstr "品种×账户"
 msgid "品种的数据源没连接，取不到日收盘，净值没法定版。"
 msgstr "品种的数据源没连接，取不到日收盘，净值没法定版。"
 
-#: src/panels/ledger-tables/ashare-sellable.ts
+#: src/panels/ledger-tables/spot-sellable.ts
 msgid "品种目录里没有它，算不出能卖几股"
 msgstr "品种目录里没有它，算不出能卖几股"
 
@@ -1838,7 +1834,7 @@ msgstr "持仓期间的行情还没取到或取不到：不估"
 msgid "持仓都被挂着的卖单占住了：先撤单再卖"
 msgstr "持仓都被挂着的卖单占住了：先撤单再卖"
 
-#: src/panels/ledger-tables/ashare-sellable.ts
+#: src/panels/ledger-tables/spot-sellable.ts
 msgid "持仓里有今天买的，下一个交易日才能全平（A 股 T+1）；以前买的可以部分平仓"
 msgstr "持仓里有今天买的，下一个交易日才能全平（A 股 T+1）；以前买的可以部分平仓"
 
@@ -2579,6 +2575,10 @@ msgstr "现价已到止盈价"
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "现货"
 msgstr "现货"
+
+#: src/panels/ledger-tables/position-action.ts
+msgid "现货、股票不能卖空，没有反手"
+msgstr "现货、股票不能卖空，没有反手"
 
 #: src/panels/ledger-tables/position-close.ts
 msgid "现货不能反手"

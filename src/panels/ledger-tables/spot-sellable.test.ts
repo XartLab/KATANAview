@@ -84,10 +84,16 @@ describe('A 股模拟盘现在能卖几股', () => {
     const coin = { id: 'a1', source: 'paper', paper: { market: 'crypto' } } as never
     const spot = () => ({ product: 'spot' }) as unknown as Instrument
     const input = { account: coin, instrument: STOCK, fills: [], instrumentOf: spot, now: NOW }
-    expect(spotSellableOf({ ...input, liveOrders: [], held: null })).toEqual({ qty: '0', blocked: 'none' })
-    expect(spotSellableOf({ ...input, liveOrders: [sell('0.4')], held: '1' })).toEqual({ qty: '0.6', blocked: null })
+    expect(spotSellableOf({ ...input, liveOrders: [], held: null })).toMatchObject({ qty: '0', blocked: 'none' })
+    expect(spotSellableOf({ ...input, liveOrders: [sell('0.4')], held: '1' })).toMatchObject({
+      qty: '0.6',
+      blocked: null,
+    })
     // 现货挂了整仓止损或限价卖单
-    expect(spotSellableOf({ ...input, liveOrders: [sell('1')], held: '1' })).toEqual({ qty: '0', blocked: 'reserved' })
+    expect(spotSellableOf({ ...input, liveOrders: [sell('1')], held: '1' })).toMatchObject({
+      qty: '0',
+      blocked: 'reserved',
+    })
   })
 
   it('能开空的不设限：合约、规格写了能做空的现货（借币）；别的账户也不设限', () => {

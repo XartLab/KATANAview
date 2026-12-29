@@ -2572,10 +2572,6 @@ msgctxt "提示音套装"
 msgid "爵士夜"
 msgstr "爵士夜"
 
-#: src/panels/kit/order/position-action.ts
-msgid "现货、股票不能卖空，没有反手"
-msgstr "现货、股票不能卖空，没有反手"
-
 #: src/panels/kit/fin-ai/FinAiPanel.tsx
 msgid "生成前"
 msgstr "生成前"

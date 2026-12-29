@@ -1,6 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import { canon, dec, exitLegOf, type Account, type InstrumentSpec, type Order, type Side, type Trade } from '@katanaview/ledger'
+import {
+  canon,
+  dec,
+  exitLegOf,
+  type Account,
+  type InstrumentSpec,
+  type Order,
+  type Side,
+  type Trade,
+} from '@katanaview/ledger'
 import type { Instrument } from '@katanaview/market/instruments'
 import { now as clockNow } from '../../connections/clock'
 import { knownInstrument } from '../../connections/sources/data-sources'

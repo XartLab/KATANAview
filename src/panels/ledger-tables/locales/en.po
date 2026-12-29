@@ -365,10 +365,6 @@ msgstr "└ Closing fill {0}"
 msgid "└ 开仓批次 {0}"
 msgstr "└ Opening lot {0}"
 
-#: src/panels/ledger-tables/position-action.ts
-msgid "A 股股票不能卖空，没有反手"
-msgstr ""
-
 #: src/panels/ledger-tables/trades-ask.ts
 msgid "Agent 补录"
 msgstr "Added by Agent"
@@ -1123,7 +1119,7 @@ msgstr "Instrument × account"
 msgid "品种的数据源没连接，取不到日收盘，净值没法定版。"
 msgstr "Instrument data source is disconnected; cannot fetch daily close to finalize NAV."
 
-#: src/panels/ledger-tables/ashare-sellable.ts
+#: src/panels/ledger-tables/spot-sellable.ts
 msgid "品种目录里没有它，算不出能卖几股"
 msgstr ""
 
@@ -1838,7 +1834,7 @@ msgstr "Market data for the holding period is unavailable; not estimated."
 msgid "持仓都被挂着的卖单占住了：先撤单再卖"
 msgstr ""
 
-#: src/panels/ledger-tables/ashare-sellable.ts
+#: src/panels/ledger-tables/spot-sellable.ts
 msgid "持仓里有今天买的，下一个交易日才能全平（A 股 T+1）；以前买的可以部分平仓"
 msgstr ""
 
@@ -2579,6 +2575,10 @@ msgstr "Already at the take-profit price"
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "现货"
 msgstr "Spot"
+
+#: src/panels/ledger-tables/position-action.ts
+msgid "现货、股票不能卖空，没有反手"
+msgstr "Spot and stocks can't be shorted, so there is no reverse"
 
 #: src/panels/ledger-tables/position-close.ts
 msgid "现货不能反手"
