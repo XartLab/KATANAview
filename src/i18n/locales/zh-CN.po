@@ -1687,6 +1687,7 @@ msgstr "{extra}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
+#: packages/execution/src/order-rules.ts
 msgid "execution.invalid.badTick"
 msgstr "{field} {price} 不是最小价位 {tickSize} 的整数倍"
 
@@ -1767,7 +1768,7 @@ msgid "execution.position.noReverseShort"
 msgstr "{instrument} 不能做空，没有反手"
 
 #. js-lingui-explicit-id
-#: packages/execution/src/gateway.ts
+#: packages/execution/src/order-rules.ts
 msgid "execution.position.noShort"
 msgstr "{instrument} 不能做空：仓位 {held}，已挂卖单 {resting}"
 
@@ -5894,6 +5895,7 @@ msgstr "qty 要是大于 0 的十进制字符串"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
+#: packages/execution/src/order-rules.ts
 msgid "execution.invalid.badQtyStep"
 msgstr "qty 要是大于 0、符合数量步长的十进制字符串"
 
@@ -10493,7 +10495,7 @@ msgstr "分析组件"
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.levels.paperOnly"
-msgstr "分档保护仅用于本机加密货币模拟盘"
+msgstr "分档保护仅用于对应市场的本机模拟盘"
 
 #: src/analysis/adapters/DistributionChart.tsx
 msgid "分档分布"
@@ -19674,7 +19676,7 @@ msgstr "数量 {qty} 不合规则：买入要从 {min} 股起、之后按 {step}
 #. js-lingui-explicit-id
 #: packages/execution/src/ashare-rules.ts
 msgid "execution.ashare.lotSizeSell"
-msgstr "数量 {qty} 不合规则：卖出要从 {min} 股起、之后按 {step} 股递增（余额不足一手时可以一次全部卖出）"
+msgstr "数量 {qty} 不合规则：卖出从 {min} 股起、按 {step} 股递增，可一次清仓；起点与步长相同时可一次带走全部零股"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/ashare-rules.ts
@@ -22571,7 +22573,7 @@ msgid "次日平均"
 msgstr "次日平均"
 
 #. js-lingui-explicit-id
-#: packages/execution/src/gateway.ts
+#: packages/execution/src/order-rules.ts
 msgid "execution.paper.auctionNoBrackets"
 msgstr "次日开盘单、今日收盘单不带止盈止损：成交以后在持仓上加"
 

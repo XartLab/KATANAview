@@ -44,6 +44,7 @@ async function boot(world: World) {
   const venue = {
     id: 'stub',
     source: 'sim',
+    nativeBracket: true,
     check: () => (online ? { ok: true } : { ok: false, code: 'venue', message: { id: 'test.off', message: '没连上' } }),
     now: () => world.now,
     configure: () => {},
@@ -123,6 +124,35 @@ async function boot(world: World) {
   const setOnline = (next: boolean) => void (online = next)
   return { gateway, ledger, sent, end, place, account, orders, hung, snapshot, setOnline }
 }
+
+it.each(['1', undefined])('可用余额 %s，零成交买单的附属止损不占用现货平仓量', async (available) => {
+  const env = await boot({ port: createMemoryPort(), counter: 0, now: T0 })
+  env.end(env.place({ side: 'buy' }), 'filled')
+  env.snapshot(available)
+  const parent = env.place({ side: 'buy', type: 'limit', price: '95', stopLoss: '90' })
+  expect(env.hung()).toMatchObject([{ parentId: parent }])
+  expect(env.gateway.close(env.account(), SPOT, 'ui')).toMatchObject({ ok: true })
+  expect(env.sent).toMatchObject([{ side: 'buy' }, { id: parent }, { side: 'sell', type: 'market', qty: '1' }])
+})
+
+it.each([undefined, '0.6'])('交易所已确认可卖，快照 %s 时不重扣期初币或止损冻结量', async (available) => {
+  const env = await boot({ port: createMemoryPort(), counter: 0, now: T0 })
+  if (available) {
+    env.snapshot('1')
+    env.place({ side: 'sell', type: 'stop', stopPrice: '90', qty: '0.4' })
+    env.snapshot(available)
+  }
+  expect(env.gateway.sellSpot(env.account(), SPOT, 'ui', '0.6', [])).toMatchObject({ ok: true })
+  expect(env.sent.at(-1)).toMatchObject({ side: 'sell', type: 'market', qty: '0.6', reduceOnly: true })
+})
+
+it('零成交买单的附属止损不挡普通卖单，实际超卖仍拒绝', async () => {
+  const env = await boot({ port: createMemoryPort(), counter: 0, now: T0 })
+  env.end(env.place({ side: 'buy' }), 'filled')
+  env.place({ side: 'buy', type: 'limit', price: '95', stopLoss: '90' })
+  const limit = env.place({ side: 'sell', type: 'limit', price: '110', qty: '1' })
+  expect(env.gateway.amend(limit, { qty: '1.01' }, 'ui')).toMatchObject({ ok: false, code: 'position' })
+})
 
 it('现货限价单改量只加回自己冻结的余额，条件单不重复加回', async () => {
   const env = await boot({ port: createMemoryPort(), counter: 0, now: T0 })

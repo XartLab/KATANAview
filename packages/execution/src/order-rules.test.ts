@@ -84,6 +84,25 @@ describe('A 股下单规则', () => {
     expect(ruleOf(checkAshareOrder(buy('60'), odd))).toBe('ashare.lot')
   })
 
+  it.each([
+    [100, 100, '350', '50', 'ok'],
+    [100, 100, '350', '150', 'ok'],
+    [100, 100, '350', '120', 'ashare.lot'],
+    [100, 100, '150', '150', 'ok'],
+    [200, 1, '350', '150', 'ashare.lot'],
+    [200, 1, '150', '150', 'ok'],
+    [200, 1, '350', '201', 'ok'],
+    [100, 1, '150', '50', 'ashare.lot'],
+  ] as const)('起始 %i 步长 %i 持仓 %s 卖 %s 得到 %s', (min, step, held, qty, expected) => {
+    expect(ruleOf(checkAshareOrder(sell(qty), { ...main, lot: { min, step }, held }))).toBe(expected)
+  })
+
+  it.each(['100', '200', '300'])('跨日原价低于跌停，200 股改成 %s 只拦加量', (qty) => {
+    const old = { ...buy('200', '8.9'), id: '1', tif: 'GTC', filledQty: '0' }
+    const result = rules.amend('amend', situation(main), old, { qty })
+    expect(result.ok ? 'ok' : result.rule).toBe(qty === '300' ? 'ashare.limitDown' : 'ok')
+  })
+
   it('价格超过涨停或低于跌停被拒，刚好在线上放行', () => {
     expect(ruleOf(checkAshareOrder(buy('100', '11.01'), main))).toBe('ashare.limitUp')
     expect(ruleOf(checkAshareOrder(sell('100', '8.99'), main))).toBe('ashare.limitDown')
@@ -121,6 +140,18 @@ describe('A 股下单规则', () => {
       rule: 'ashare.limitUp',
     })
     expect(rules.amend('amend', situation(main), { ...old, qty: '50' }, { price: '10' }).ok).toBe(true)
+  })
+
+  it('系统保护按成交量挂上、补量和缩量，用户填同样的零股数量要查手数', () => {
+    const context = situation({ ...main, held: '350' })
+    const stop: OrderFields = { ...sell('30', null), type: 'stop', stopPrice: '9.5' }
+    expect(rules.submit('protection', context, stop).ok).toBe(true)
+    const old = { ...stop, id: 'stop', tif: 'GTC', filledQty: '0' }
+    for (const qty of ['130', '20']) {
+      expect(rules.amend('protection', context, old, { qty }).ok).toBe(true)
+      expect(rules.amend('level', context, old, { qty })).toMatchObject({ ok: false, rule: 'ashare.lot' })
+    }
+    expect(rules.submit('level', context, stop)).toMatchObject({ ok: false, rule: 'ashare.lot' })
   })
 
   it('保护单免时段、涨跌停和可卖限制，仍要对齐最小价位', () => {

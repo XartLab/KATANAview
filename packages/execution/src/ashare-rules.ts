@@ -6,7 +6,7 @@
 // 每一条的依据（深交所《交易规则（2026年修订）》条号照 market/rules-cn.ts 里的转述，沪市与北交所对应条款待核对）：
 //   - 收单时段：09:15–11:30、13:00–14:57 收申报，14:57–15:00 收盘集合竞价；11:30–13:00 午间休市不收；
 //     15:05–15:30 盘后固定价格交易按固定价撮合，本通道（限价单）不支持，拒并说明。
-//   - 申报数量：买入要是 min 起、按 step 递增（主板 100 股整数倍；科创板 200 股起、1 股递增）；卖出余额不足一手时一次性全部卖出可以不满足。
+//   - 申报数量：买入按 min 起、step 递增。卖出可一次带走全部零头（深 3.3.8），逐股递增的板块低于起点只能清仓。
 //   - 价格：限价在当天涨停价与跌停价之间（含），并是最小变动价位的整数倍。
 //   - T+1：当天买入的当天不能卖，卖出不能超过可用数量。
 import { canon, dec, isMultiple, type Dec } from '@katanaview/ledger'
@@ -82,10 +82,13 @@ export function checkAshareOrder(
           values: { qty: order.qty, max: lot.max },
         },
       )
-    const regular = qty.gte(lot.min) && isMultiple(qty.minus(lot.min), dec(String(lot.step)))
-    // 卖出：账户在这个品种上的余额不足一个申报单位时，一次性全部卖出
-    const clearing = order.side === 'sell' && qty.eq(held) && held.lt(lot.min)
-    if (!regular && !clearing)
+    const step = dec(String(lot.step))
+    const regular = qty.gte(lot.min) && isMultiple(qty.minus(lot.min), step)
+    // 深交所 3.3.8：零头可以单卖，也可以随整手一次卖完。按持仓算零头，可卖量另查。
+    const oddSale =
+      order.side === 'sell' &&
+      (qty.eq(held) || (lot.min === lot.step && qty.lte(held) && isMultiple(held.minus(qty), step)))
+    if (!regular && !oddSale)
       return refuse(
         'ashare.lot',
         order.side === 'buy'
@@ -97,7 +100,7 @@ export function checkAshareOrder(
           : /*i18n*/ {
               id: 'execution.ashare.lotSizeSell',
               message:
-                '数量 {qty} 不合规则：卖出要从 {min} 股起、之后按 {step} 股递增（余额不足一手时可以一次全部卖出）',
+                '数量 {qty} 不合规则：卖出从 {min} 股起、按 {step} 股递增，可一次清仓；起点与步长相同时可一次带走全部零股',
               values: { qty: order.qty, min: lot.min, step: lot.step },
             },
       )

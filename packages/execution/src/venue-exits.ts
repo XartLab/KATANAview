@@ -75,7 +75,7 @@ type Task = {
   /** 反向开之前要等它们没了的单；不给是这个品种挂着的全部。 */
   hanging?: string[]
   /** 现货：人要卖的数量，和下单那一刻台账的持仓；撤卖单的工夫里它们抢先卖掉的要扣掉。 */
-  sale?: { qty: Dec; held: Dec }
+  sale?: { qty: Dec; held: Dec; confirmed: boolean }
   timer: ReturnType<typeof setTimeout> | null
   expired: boolean
 }
@@ -148,7 +148,7 @@ export function createVenueExits(deps: VenueExitsDeps) {
 
   /** ids 里第一张是发出去的那张；有第二张就是同一项里的另一边。 */
   function send(
-    when: 'place' | 'protection',
+    when: 'place' | 'protection' | 'released' | 'reverse' | { confirmedSale: Dec },
     ids: readonly string[],
     qty: string,
     { oco, marginMode }: Pick<VenueOrderIn, 'oco' | 'marginMode'> = {},
@@ -267,6 +267,7 @@ export function createVenueExits(deps: VenueExitsDeps) {
     occupying: readonly Order[],
     size: Dec,
     comment: string,
+    confirmed: boolean,
   ): GatewayResult {
     const qty = canon(size)
     const freed = occupying.map(({ id }) => ({ id }))
@@ -280,7 +281,7 @@ export function createVenueExits(deps: VenueExitsDeps) {
       closeId,
       openId: null,
       phase: 'free',
-      sale: { qty: size, held: deps.heldOf(account.id, instrument) },
+      sale: { qty: size, held: deps.heldOf(account.id, instrument), confirmed },
     })
     arm(task)
     for (const order of occupying) failed.delete(order.id)
@@ -359,7 +360,8 @@ export function createVenueExits(deps: VenueExitsDeps) {
     task.timer = null
     task.expired = false
     task.phase = 'closing'
-    send('place', [close.id], canon(qty))
+    // 服务用交易所即时余额核实过的数量可以包含期初币。等待时仍扣减仓位变化、按解冻余额封顶。
+    send(task.sale?.confirmed ? { confirmedSale: held } : 'released', [close.id], canon(qty))
   }
 
   function closing(task: Task, before: Order) {
@@ -408,7 +410,7 @@ export function createVenueExits(deps: VenueExitsDeps) {
     const blocked = deps.openBlock(account, open, close.filledQty)
     if (blocked && !blocked.ok) return halt(messageText(blocked.message))
     finish(task)
-    send('place', [open.id], close.filledQty, task.marginMode ? { marginMode: task.marginMode } : {})
+    send('reverse', [open.id], close.filledQty, task.marginMode ? { marginMode: task.marginMode } : {})
   }
 
   /** 交易所报的该币可用余额；没报过余额是 null（按台账持仓来）。 */
