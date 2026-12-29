@@ -107,6 +107,7 @@ import {
   createDayBars,
   createDayBarsStore,
   createDayPackageFetcher,
+  type DayBars,
   KEEP_DAYS,
   latestPackageDay,
   wantedDays,
@@ -429,6 +430,7 @@ type AshareBuiltin = {
   dailyArchive: DailyArchive
   /** 各请求口与经它取的数据集（#3002，「数据」面板的限速排队读它们的快照）。 */
   limiters: readonly (LimiterIdentity & { meter: Metered })[]
+  dayBars: DayBars
 }
 
 /** A 股的 K 线在仓库里的 schema：分钟、小时、日（bars.ts 给的周期，周、月由日线合成，不另存）。 */
@@ -1734,19 +1736,19 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     datasets: [...new Set(datasets)],
     meter,
   }))
-  return { provider, query, dailyArchive: createDailyArchive(matrixOf), limiters }
+  return { provider, query, dailyArchive: createDailyArchive(matrixOf), limiters, dayBars }
 }
 
 /**
  * A 股数据源：内置的 A 股公开数据加能力路由（#1614）。对外一个 ashare，里面按路由把目录、K 线、行情、复权因子、五档转给选定的数据源；
  * 默认全是内置的，行为同路由出现之前。路由的控制在 .routing（设置页的 HTTP 接口用）。
  */
-export function ashareAdapter(options: AshareOptions = {}): AshareRouter {
-  const { provider, query, dailyArchive, limiters } = ashareBuiltin(options)
+export function ashareAdapter(options: AshareOptions = {}): AshareRouter & { history: Pick<DayBars, 'status'> } {
+  const { provider, query, dailyArchive, limiters, dayBars } = ashareBuiltin(options)
   const url = options.tdxcliUrl?.trim()
   const live = url ? createTdxcli(url, options) : null
   const defaults = live ? { directory: live.id, quotes: live.id, depth5: live.id } : undefined
-  return createAshareRouter({
+  const router = createAshareRouter({
     limiters,
     base: ashareInfo(),
     builtin: provider,
@@ -1758,4 +1760,5 @@ export function ashareAdapter(options: AshareOptions = {}): AshareRouter {
     ...(options.dataDir ? { dataDir: options.dataDir } : {}),
     ...(options.log ? { log: options.log } : {}),
   })
+  return Object.assign(router, { history: dayBars })
 }
