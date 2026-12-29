@@ -1687,6 +1687,7 @@ msgstr "{extra}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
+#: packages/execution/src/order-rules.ts
 msgid "execution.invalid.badTick"
 msgstr "{field} {price} is not a multiple of the tick size {tickSize}"
 
@@ -1767,7 +1768,7 @@ msgid "execution.position.noReverseShort"
 msgstr "{instrument} cannot be shorted, so there is no reversal"
 
 #. js-lingui-explicit-id
-#: packages/execution/src/gateway.ts
+#: packages/execution/src/order-rules.ts
 msgid "execution.position.noShort"
 msgstr "{instrument} cannot be shorted: position {held}, sell orders resting {resting}"
 
@@ -1904,6 +1905,11 @@ msgstr "{led} min"
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.legSide"
 msgstr "The {leg} price must be {direction} the last price {last}"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.plan.legCanceled"
+msgstr ""
 
 #: src/analysis/fin-brief/request.ts
 msgid "{line}。"
@@ -4676,6 +4682,11 @@ msgid "ledger.update.badFreed"
 msgstr "freed is a list of order IDs"
 
 #. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.venue.formula.mark"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.badGaps"
 msgstr "gaps must give the reason and the number of fills; added must be a non-negative integer"
@@ -5879,9 +5890,9 @@ msgid "service.qmt.cliBridge"
 msgstr "qmtcli cannot read the account: confirm QMT is logged in and the strategy bridge is running (qmtcli doctor --accept all green)"
 
 #. js-lingui-explicit-id
-#: packages/execution/src/gateway.ts
+#: packages/execution/src/order-rules.ts
 msgid "execution.invalid.qtyStep"
-msgstr "qty {qty} is not a multiple of the quantity step {qtyStep}"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -5890,6 +5901,7 @@ msgstr "qty must be a decimal string greater than 0"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
+#: packages/execution/src/order-rules.ts
 msgid "execution.invalid.badQtyStep"
 msgstr "qty must be a decimal string greater than 0 that fits the quantity step"
 
@@ -6580,6 +6592,11 @@ msgid "上一周"
 msgstr "Previous week"
 
 #. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.venue.amendPending"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.reversing"
 msgstr "The last reverse has not finished yet. Try again when it has."
@@ -6587,6 +6604,11 @@ msgstr "The last reverse has not finished yet. Try again when it has."
 #: src/shell/workspace/WorkspaceTourCard.tsx
 msgid "上一步"
 msgstr "Back"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.plan.awaiting"
+msgstr ""
 
 #: src/shell/settings/TranslationEditor.tsx
 msgid "上下文"
@@ -9511,6 +9533,11 @@ msgstr "A public market data connection stores no keys. To use an account, add a
 msgid "公式"
 msgstr "Formula"
 
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.venue.formula.name"
+msgstr ""
+
 #: src/shell/menus/SymbolSearch.tsx
 msgctxt "tooltip"
 msgid "公式 — 用 ÷ − + × 组合品种"
@@ -10487,7 +10514,7 @@ msgstr "Analysis"
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.levels.paperOnly"
-msgstr "Multiple exits are available for local crypto paper trading only"
+msgstr ""
 
 #: src/analysis/adapters/DistributionChart.tsx
 msgid "分档分布"
@@ -16681,6 +16708,10 @@ msgstr "The engine did not answer in time; the change may already be in place."
 msgid "引擎没在运行"
 msgstr "Engine is not running"
 
+#: src/analysis/pine/study.ts
+msgid "引擎没有交回性能数据"
+msgstr ""
+
 #: src/connections/service/engine.ts
 msgid "引擎没有说原因"
 msgstr "The engine gave no reason"
@@ -18900,8 +18931,13 @@ msgstr "Search workspaces"
 
 #: src/shell/menus/SymbolSearch.tsx
 msgctxt "tooltip"
-msgid "搜索已连接数据源里的品种，或输入比值；左边按交易所、计价货币、产品类型筛选。"
-msgstr "Search instruments in connected data sources, or type a ratio. Filter on the left by exchange, quote currency and product type."
+msgid "搜索已连接数据源里的品种，或输入公式（如 BTC/ETH）；左边按交易所、计价货币、产品类型筛选。"
+msgstr ""
+
+#: src/shell/menus/SymbolSearch.tsx
+msgctxt "tooltip"
+msgid "搜索已连接数据源里的品种加入自选（公式品种不能加）；左边按交易所、计价货币、产品类型筛选。"
+msgstr ""
 
 #: src/shell/settings/HotkeySettingsPage.tsx
 msgid "搜索快捷键"
@@ -19671,7 +19707,7 @@ msgstr "Quantity {qty} is not allowed: a buy must start at {min} shares and then
 #. js-lingui-explicit-id
 #: packages/execution/src/ashare-rules.ts
 msgid "execution.ashare.lotSizeSell"
-msgstr "Quantity {qty} is not allowed: a sell must start at {min} shares and then increase in steps of {step} (a remainder below one lot may be sold all at once)"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/execution/src/ashare-rules.ts
@@ -22568,7 +22604,7 @@ msgid "次日平均"
 msgstr "next day avg"
 
 #. js-lingui-explicit-id
-#: packages/execution/src/gateway.ts
+#: packages/execution/src/order-rules.ts
 msgid "execution.paper.auctionNoBrackets"
 msgstr "Next-open and today-close orders do not support take-profit or stop-loss brackets: add them on the position after fill"
 
@@ -23188,10 +23224,6 @@ msgstr "Segment bar"
 #: src/shell/connections/PaperAccountsPane.tsx
 msgid "比例滑点"
 msgstr "Slippage"
-
-#: src/shell/menus/SymbolSearch.tsx
-msgid "比值"
-msgstr "Ratio"
 
 #: src/analysis/board-quadrant-tool.ts
 msgid "比大盘 = 板块指数的涨跌幅减全部板块的平均；概念不含昨日涨停这类不是题材的，行业是申万二级。这张图说的是现在强弱往哪边转，不是明天涨跌：拿 2024-05 到 2026-12 的真实板块日线算过，四个角第二天比大盘都差不到 0.1%。"
@@ -27915,6 +27947,19 @@ msgstr "The script returned no backtest result"
 #: src/panels/catalog.ts
 msgid "panel.editor.title"
 msgstr "Script editor"
+
+#: src/analysis/pine/study.ts
+msgid "脚本读了其他品种，看变量还不支持"
+msgstr ""
+
+#. placeholder {0}: error.symbol
+#: src/analysis/pine/security.ts
+msgid "脚本读的 {0} 超过一次能取的 {MAX_SERIES_BARS} 根，图上这段缺前面一截，这次没有算。换短一点的区间或大一点的周期。"
+msgstr ""
+
+#: src/analysis/pine/security.ts
+msgid "脚本读的其他品种和周期超过 {MAX_SERIES} 个，这次没有算。"
+msgstr ""
 
 #: src/analysis/script/library.ts
 msgid "脚本超过 {MAX_SCRIPT_CHARS} 字，请缩短后再保存"
@@ -32772,6 +32817,12 @@ msgstr "Some stocks are missing, so counts run low: {0}"
 #: src/analysis/adapters/MoneyShiftView.tsx
 msgid "部分分钟缺数据（留空，不补）：{0}"
 msgstr "Missing minutes (lines break, nothing filled in): {0}"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+#: packages/execution/src/venue-exits.ts
+msgid "execution.plan.partial"
+msgstr ""
 
 #: src/shell/settings/ConflictRow.tsx
 #: src/shell/settings/ImportPreviewCard.tsx

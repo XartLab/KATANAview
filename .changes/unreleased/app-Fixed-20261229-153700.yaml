@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Invalid protection changes leave existing orders intact.** Paper accounts check both exit prices before changing either. OKX rejects unsupported paired exits on an existing position before sending either order. A-share orders can sell the full odd-lot remainder, and quantity increases must respect the current daily price limits. Partial spot sales round down to the quantity step. Spot orders share the available balance across trading pairs, including stops restored after a failed close. Unfilled entries reserve no coins.'
+time: 2026-12-29T15:37:00+08:00

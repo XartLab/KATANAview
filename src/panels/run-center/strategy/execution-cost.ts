@@ -16,7 +16,8 @@ import {
 // 缺基准、缺合约规格、币本位合约的成交不进汇总，只计数并写原因，不猜价、不用默认乘数。
 // 手续费只和计价币相同的相加，异币分列；资金费不在成交里，不并入。
 
-export type Dimension = 'venue' | 'side' | 'size' | 'hour'
+export const COST_DIMENSIONS = ['venue', 'instrument', 'side', 'size', 'hour'] as const
+export type Dimension = (typeof COST_DIMENSIONS)[number]
 export type SkipReason = 'no_benchmark' | 'not_stored' | 'no_spec' | 'inverse'
 /**
  * 基准的种类：到达价的三种，加一种事后查的：before_fill 是服务自己存的逐笔成交里，订单第一笔成交时刻之前最近的一笔成交价。
@@ -31,6 +32,8 @@ export type CostFill = {
   key: string
   /** 订单身份，调用方保证同号不同合约不同值。 */
   order: string
+  /** 已与本实例账户、委托和成交核对过的台账委托号。 */
+  ledgerOrderId?: string
   instrument: string
   side: 'buy' | 'sell'
   time: number | null
@@ -74,7 +77,8 @@ export type CostStats = {
   otherFees: Fee[]
   /** 滑点加同币手续费。 */
   cost: string
-  costBps: string
+  /** 只算手续费的组里，缺任一笔名义金额就没有可比的分母。 */
+  costBps: string | null
 }
 
 export type CostSection = { basis: CostBasis | 'none'; currency: string; rows: PricedFill[]; stats: CostStats }
@@ -92,6 +96,8 @@ export type CostReport = {
 }
 
 const compare = (a: string, b: string) => dec(a).comparedTo(b) ?? 0
+const compareRate = (a: string | null, b: string | null) =>
+  a === null || b === null ? Number(a !== null) - Number(b !== null) : compare(a, b)
 const BASIS_ORDER: (CostBasis | 'none')[] = ['mid', 'last', 'mark', 'before_fill', 'none']
 const bpsOf = (amount: Dec, notional: Dec) =>
   notional.isZero() ? ZERO : amount.div(notional).times(10_000).decimalPlaces(4)
@@ -117,7 +123,7 @@ export function statsOf(rows: readonly PricedFill[]): CostStats {
     fee: canon(fee),
     otherFees: sumFees(others),
     cost: canon(cost),
-    costBps: canon(bpsOf(cost, notional)),
+    costBps: rows.some((row) => dec(row.notional).isZero()) ? null : canon(bpsOf(cost, notional)),
   }
 }
 
@@ -188,8 +194,11 @@ function sectionsOf(rows: PricedFill[]): CostSection[] {
     buckets.set(key, [...(buckets.get(key) ?? []), row])
   }
   const sections = [...buckets.values()].map((members) => {
-    const totals = new Map<string, Dec>()
-    for (const row of members) totals.set(row.fill.order, (totals.get(row.fill.order) ?? ZERO).plus(row.notional))
+    const totals = new Map<string, Dec | null>()
+    for (const row of members) {
+      const prev = totals.get(row.fill.order)
+      totals.set(row.fill.order, prev === null || dec(row.notional).isZero() ? null : (prev ?? ZERO).plus(row.notional))
+    }
     const sized = members.map((row) => ({ ...row, orderNotional: canon(totals.get(row.fill.order) ?? ZERO) }))
     return { basis: sized[0].basis, currency: sized[0].currency, rows: sized, stats: statsOf(sized) }
   })
@@ -263,8 +272,7 @@ export function groupCosts(
   dimensions: readonly Dimension[],
   hourOf: (ms: number) => number,
 ): CostGroup[] {
-  const order: Dimension[] = ['venue', 'side', 'size', 'hour']
-  const used = order.filter((dimension) => dimensions.includes(dimension))
+  const used = COST_DIMENSIONS.filter((dimension) => dimensions.includes(dimension))
   const groups = new Map<string, { labels: Partial<Record<Dimension, string>>; rows: PricedFill[] }>()
   for (const row of rows) {
     const labels: Partial<Record<Dimension, string>> = {}
@@ -272,11 +280,13 @@ export function groupCosts(
       labels[dimension] =
         dimension === 'venue'
           ? venueOf(row.fill.instrument)
-          : dimension === 'side'
-            ? row.fill.side
-            : dimension === 'size'
-              ? sizeOf(row.orderNotional)
-              : hourBucket(row.fill.time, hourOf)
+          : dimension === 'instrument'
+            ? row.fill.instrument
+            : dimension === 'side'
+              ? row.fill.side
+              : dimension === 'size'
+                ? sizeOf(row.orderNotional)
+                : hourBucket(row.fill.time, hourOf)
     const key = JSON.stringify(used.map((dimension) => labels[dimension]))
     const group = groups.get(key)
     if (group) group.rows.push(row)
@@ -290,7 +300,7 @@ export function groupCosts(
     .sort(
       (a, b) =>
         Number(b.enough) - Number(a.enough) ||
-        compare(b.stats.costBps, a.stats.costBps) ||
+        compareRate(b.stats.costBps, a.stats.costBps) ||
         compare(b.stats.notional, a.stats.notional) ||
         a.key.localeCompare(b.key),
     )
@@ -298,13 +308,19 @@ export function groupCosts(
 
 export type CostOrder = { key: string; rows: PricedFill[]; stats: CostStats }
 
+/** 只有整组明细都指向同一张台账委托才提供追踪入口。 */
+export function costTraceId(order: CostOrder): string | null {
+  const id = order.rows[0]?.fill.ledgerOrderId
+  return id && order.rows.every((row) => row.fill.ledgerOrderId === id) ? id : null
+}
+
 /** 一批里的订单，贵的在前。 */
 export function groupOrders(group: Pick<CostGroup, 'rows'>): CostOrder[] {
   const orders = new Map<string, PricedFill[]>()
   for (const row of group.rows) orders.set(row.fill.order, [...(orders.get(row.fill.order) ?? []), row])
   return [...orders]
     .map(([key, rows]) => ({ key, rows, stats: statsOf(rows) }))
-    .sort((a, b) => compare(b.stats.costBps, a.stats.costBps) || compare(b.stats.notional, a.stats.notional))
+    .sort((a, b) => compareRate(b.stats.costBps, a.stats.costBps) || compare(b.stats.notional, a.stats.notional))
 }
 
 export type CostConclusion = { kind: 'few' } | { kind: 'thin' } | { kind: 'none' } | { kind: 'worst'; group: CostGroup }
@@ -313,6 +329,6 @@ export type CostConclusion = { kind: 'few' } | { kind: 'thin' } | { kind: 'none'
 export function costConclusion(section: Pick<CostSection, 'stats'>, groups: readonly CostGroup[]): CostConclusion {
   if (section.stats.count < MIN_SAMPLE) return { kind: 'few' }
   const [top] = groups
-  if (!top?.enough) return { kind: 'thin' }
+  if (!top?.enough || top.stats.costBps === null) return { kind: 'thin' }
   return dec(top.stats.costBps).gt(0) ? { kind: 'worst', group: top } : { kind: 'none' }
 }

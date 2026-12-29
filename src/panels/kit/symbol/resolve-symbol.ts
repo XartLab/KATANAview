@@ -68,7 +68,8 @@ export function resolveSymbol(
       quote: directory.quotes.get(symbol) ?? null,
     }
   const failure = directoryFailure(directory, source.id)
-  if (failure) return { state: 'failed', symbol, source: source.id, message: failure.message }
+  // 公式品种的数据源是拼的：交回实际没取到的那个，重试按钮拿它重取。
+  if (failure) return { state: 'failed', symbol, source: failure.source, message: failure.message }
   return { state: 'loading', symbol }
 }
 

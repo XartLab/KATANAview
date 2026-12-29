@@ -2327,6 +2327,7 @@ msgstr "Against your position and not reduce-only, so it was canceled too. If it
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
+#: src/panels/run-center/strategy/CostPane.tsx
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "品种"
 msgstr "Instrument"
@@ -4782,6 +4783,7 @@ msgstr "Review P&L, orders and fills for the selected instance"
 msgid "查看订单"
 msgstr "View order"
 
+#: src/panels/run-center/strategy/CostPane.tsx
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "查看订单追踪"
 msgstr "View order trace"
@@ -6003,6 +6005,7 @@ msgstr "No benchmark"
 msgid "缺基准价 {0}"
 msgstr "Missing benchmark {0}"
 
+#: src/panels/run-center/strategy/CostPane.tsx
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "缺少对应台账记录"
 msgstr "No matching ledger record"

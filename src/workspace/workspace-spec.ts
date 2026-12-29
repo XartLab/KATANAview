@@ -5,7 +5,7 @@ import { BUILT_IN_TOOLS, builtInToolSettings } from '../analysis/tools'
 import { isPanelKind, type PanelKind } from '../panels/catalog'
 import type { PanelInstance, Settings } from '../panels/kit/types'
 import { LINK_GROUPS, type LinkGroup } from '../ui/Led'
-import { DEFAULT_SYNC, MAX_PANES, type SyncFlags, type WorkspaceLayout, type WorkspacePane } from './model'
+import { DEFAULT_SYNC, MAX_PANES, symbolFits, type SyncFlags, type WorkspaceLayout, type WorkspacePane } from './model'
 import type { SplitNode } from './pane/split-tree'
 
 // 工作区规格（#659，决策记录 0037）：Agent 一次交出整个工作区，分割树、每格放什么、哪几格同一联动组。
@@ -34,7 +34,6 @@ export type WorkspaceSpec = { name?: string; layout: LayoutSpec; sync?: Partial<
 const MAX_TABS = 8
 const MAX_SETTINGS = 8
 const MAX_NAME = 64
-const MAX_SYMBOL = 64
 const SYNC_FLAGS = Object.keys(DEFAULT_SYNC)
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -62,7 +61,7 @@ export function parseWorkspaceSpec(
     if (!isRecord(value))
       return void problems.push(t`${at} 要是一个面板：要有 kind，可带 symbol、group、title、tool、board`)
     if (!isPanelKind(value.kind)) problems.push(t`${at}.kind 没有这种面板：${String(value.kind)}（可用的见 catalog()）`)
-    if (value.symbol !== undefined && !isText(value.symbol, MAX_SYMBOL))
+    if (value.symbol !== undefined && !(typeof value.symbol === 'string' && symbolFits(value.symbol)))
       problems.push(t`${at}.symbol 要是品种代码，如 BTCUSDT.BINANCE`)
     if (value.group !== undefined && !LINK_GROUPS.includes(value.group as LinkGroup))
       problems.push(t`${at}.group 是联动组 ${LINK_GROUPS.join('、')} 之一`)

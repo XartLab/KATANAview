@@ -564,7 +564,11 @@ describe('急停不能让还有仓位的账户失去止损（#1991）', () => {
     await until(() => t.trades().length === 1, '开仓成交')
     // 旁边再挂一张普通限价单：它要真的撤掉，证明急停走完了
     const resting = await t.placeReady({ price: '50000' })
-    await until(() => stateOf(t, resting.id!) === 'working', '限价单挂上')
+    // 本地先记 working，交易所确认后急停才能从挂单快照里读到它。
+    await until(
+      () => stateOf(t, resting.id!) === 'working' && !!t.records.orders.get(resting.id!)?.exchangeOrderId,
+      '限价单已在交易所挂上',
+    )
     const result = await estop(t)
     expect(result.kept.map((order) => order.id).sort()).toEqual([tp, sl].sort())
     await until(() => stateOf(t, resting.id!) === 'canceled', '限价单撤掉')
@@ -974,13 +978,11 @@ describe('保护单的结束与认腿（#2332 复审）', () => {
     const { tp, sl, algo } = await placeProtected(t)
     const marker = (await t.placeReady({ side: 'buy', type: 'stop', stopPrice: '70000', qty: '0.02' })).id!
     await received(t.okx, '/api/v5/trade/order-algo')
-    // orders 与 orders-algo 走两条连接，谁先到没有保证：扣住 orders，等 orders-algo 到了再放。
-    // 触发本身在台账上看不出来，所以随后在同一条连接上撤另一张条件单：它的结果到了，前面那条就一定到了
-    const release = t.okx.holdOrders()
-    t.okx.account.triggerAlgo(algo, 'tp', { fillPx: '58100' })
+    // 只扣 orders 仍会让 REST 对账先读到子单。先推触发通知，等同一连接上后发的撤单入账再生成子单。
+    t.okx.account.pushAlgo(algo, { state: 'effective', actualSide: 'tp' })
     t.okx.account.cancelAlgo(clientOrderIdOf(marker))
     await until(() => stateOf(t, marker) === 'canceled', 'orders-algo 已收到')
-    release()
+    t.okx.account.triggerAlgo(algo, 'tp', { fillPx: '58100', algoPush: false })
     await until(() => stateOf(t, tp) === 'filled', '止盈成交')
     await until(() => stateOf(t, sl) === 'canceled', '对侧止损作废')
     expect(t.okx.account.algoQueries()).toEqual([])
@@ -1296,6 +1298,26 @@ describe('E：条件单（止损、止损限价，order-algo，#1702）', () => 
     const order = t.orders().find((item) => item.id === placed.id)!
     expect(order.qty).toBe('0.001')
     expect(order.filledQty).toBe('0.001')
+  })
+
+  it('现货市价触发的买单改数量、只改触发价：都按改后的数量 × 触发价重算金额；金额太小不发', async () => {
+    const t = await start()
+    const placed = await t.placeReady({ instrument: 'BTCUSDT.OKX', type: 'stop', qty: '0.001', stopPrice: '90000' })
+    await received(t.okx, '/api/v5/trade/order-algo')
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    const amends = () => posts(t.okx, '/api/v5/trade/amend-algos').map((item) => item.body)
+    await t.send('order.amend', { order: placed.id, patch: { qty: '0.002' } })
+    await until(() => amends().length === 1, '改数量发出')
+    expect(amends()[0]).toMatchObject({ newSz: '180' })
+    await until(() => t.orders().find((item) => item.id === placed.id)?.qty === '0.002', '数量改好')
+    await t.send('order.amend', { order: placed.id, patch: { stopPrice: '95000' } })
+    await until(() => amends().length === 2, '改触发价发出')
+    expect(amends()[1]).toMatchObject({ newSz: '190', newTriggerPx: '95000' })
+    await until(() => t.orders().find((item) => item.id === placed.id)?.stopPrice === '95000', '触发价改好')
+    const small = await t.send('order.amend', { order: placed.id, patch: { qty: '0.00001', stopPrice: '90001' } })
+    expect(small.ok).toBe(false)
+    expect(JSON.stringify(small.message)).toContain('最小下单额')
+    expect(amends()).toHaveLength(2)
   })
 
   it('现货市价买止损金额低于最小下单额（minSz × 触发价）：拒并说明，假 OKX 没收到请求', async () => {

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { parseSymbolRef } from '@katanaview/market/catalog'
+import { parseSymbolRef, FORMULA_VENUE } from '@katanaview/market/catalog'
+import { formulaFeed, formulaLegs, parseFormulaRef } from '@katanaview/market/formula'
 import {
   datasetCandidates as candidatesOf,
   pickDatasetCandidate,
@@ -51,9 +52,9 @@ const replayClock = {
   },
 }
 
-/** 这个数据源能不能做回放：经服务的、服务声明了回放能力。 */
+/** 这个数据源能不能做回放：经服务的、服务声明了回放能力；公式品种的要每条腿都行。 */
 export const canReplaySource = (source: DataSource): boolean =>
-  isServiceId(source.id) && serviceSources.canReplay(source.id)
+  sourceParts(source.id).every((id) => isServiceId(id) && serviceSources.canReplay(id))
 
 /**
  * 第 session 段回放里经服务数据源 via 的那一份：回放时钟同步给服务，数据由服务出，id 里带着它（replay-3@service:binance）。
@@ -85,6 +86,8 @@ export function activeSources(connections: readonly string[], panelId?: string):
  * 找的是「品种的交易所在不在源声明的 venues 里」；同一个交易所被两个已连接的源同时声明时取先连的那个（按数据源列表的顺序，不另做选择）。
  */
 export function sourceFor(ref: string, connections: readonly string[], panelId?: string): DataSource | null {
+  const formula = parseFormulaRef(ref)
+  if (formula) return formulaSource(formulaLegs(formula).map((leg) => sourceFor(leg, connections, panelId)))
   const venue = venueOf(ref)
   return activeSources(connections, panelId).find((source) => serves(source, venue)) ?? null
 }
@@ -95,8 +98,52 @@ export function liveSourceFor(ref: string, connections: readonly string[]): Data
   return connectedSources(connections).find((source) => serves(source, venue)) ?? null
 }
 
+// 公式品种（@katanaview/market/formula）的数据源：各条腿的数据源拼成一个，id 里带着它们（spread:service:a|service:b），
+// 主线程与画图 Worker 按同一个 id 各拼各的。只有 K 线；不进连接窗，品种目录里也没有它（品种由各条腿现拼，见 data-sources.ts）。
+const FORMULA_PREFIX = 'formula:'
+
+/** 一个数据源 id 底下实际取数的那几个（公式品种的数据源是拼起来的）。 */
+export const sourceParts = (id: string): string[] =>
+  id.startsWith(FORMULA_PREFIX) ? id.slice(FORMULA_PREFIX.length).split('|') : [id]
+const formulas = new Map<string, { parts: DataSource[]; source: DataSource }>()
+
+function formulaSource(found: (DataSource | null)[]): DataSource | null {
+  const parts = [...new Set(found.filter((part) => part !== null))]
+  if (parts.length === 0 || found.includes(null)) return null
+  // 回放里一些腿能回放、一些不能：实时的腿会把回放时刻之后的价混进来，不拼。
+  if (new Set(parts.map((part) => part.replay === true)).size > 1) return null
+  const id = FORMULA_PREFIX + parts.map((part) => part.id).join('|')
+  const cached = formulas.get(id)
+  if (cached && cached.parts.every((part, index) => part === parts[index])) return cached.source
+  const feed = formulaFeed((leg) => {
+    const venue = parseSymbolRef(leg).venue?.id
+    const part = parts.find((candidate) => serves(candidate, venue))
+    if (!part) throw new Error(`no source for formula leg: ${leg}`)
+    return part.feed()
+  })
+  const [first] = parts
+  const source: DataSource = {
+    ...first,
+    id,
+    venues: [FORMULA_VENUE],
+    feed: () => feed,
+    state: parts.every((part) => part.state === 'ready') ? 'ready' : 'unavailable',
+    directory: async () => ({ instruments: [], quotes: new Map() }),
+    subscribeQuotes: () => () => {},
+    adjust: false,
+    nativeBars: undefined,
+    replayHistory: undefined,
+    missing: undefined,
+    offline: parts.find((part) => part.offline)?.offline,
+    failure: parts.find((part) => part.failure)?.failure,
+  }
+  formulas.set(id, { parts, source })
+  return source
+}
+
 /** 按 id 取数据源（画图 Worker 用：主线程告诉它用哪个数据源，它在自己的线程里建一份）。 */
 export function sourceById(id: string): DataSource | null {
+  if (id.startsWith(FORMULA_PREFIX)) return formulaSource(id.slice(FORMULA_PREFIX.length).split('|').map(sourceById))
   if (id.startsWith(REPLAY_PREFIX)) {
     // replay-3@service:sim：经本机服务做的第 3 段回放（服务的清单还没到这个线程时认不得，返回 null）。
     const [, session, via] = /^replay-(\d+)@(.+)$/.exec(id) ?? []

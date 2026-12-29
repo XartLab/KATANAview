@@ -3,6 +3,7 @@
  * Top-level order ticket panel dispatcher routing between A-share read-only,
  * missing-account empty state, replay ticket, paper ticket, and exchange ticket.
  */
+import { formulaBlocked } from '../kit/order/formula-blocked'
 import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
@@ -172,15 +173,17 @@ function ExchangeTicket({ ctx, trading, account, choices }: TicketRouteProps) {
   }
   const paperMarket = paperMarketFor(instrument)
   const wrongMarket = account.source === 'paper' && account.paper?.market !== paperMarket
-  const blocked = wrongMarket
-    ? paperMarket === null
-      ? t`当前品种不支持本机模拟下单，仍可查看行情。`
-      : paperMarket === 'ashare'
-        ? t`请切换到 A 股模拟盘账户。`
-        : t`请切换到加密模拟盘账户。`
-    : instrument.product !== 'spot' && account.venue?.level === '1'
-      ? t`这个账户是现货模式，不能下合约单：到 OKX「交易设置 › 账户模式」改成合约模式（单币种保证金）。`
-      : null
+  const blocked =
+    formulaBlocked(instrument.ref) ??
+    (wrongMarket
+      ? paperMarket === null
+        ? t`当前品种不支持本机模拟下单，仍可查看行情。`
+        : paperMarket === 'ashare'
+          ? t`请切换到 A 股模拟盘账户。`
+          : t`请切换到加密模拟盘账户。`
+      : instrument.product !== 'spot' && account.venue?.level === '1'
+        ? t`这个账户是现货模式，不能下合约单：到 OKX「交易设置 › 账户模式」改成合约模式（单币种保证金）。`
+        : null)
   const live = traded.quote
   const last = live ? String(live.last) : null
   const noPrice = last === null ? noPriceText(traded.lostAt) : null

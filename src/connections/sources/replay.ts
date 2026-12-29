@@ -8,6 +8,7 @@
 // - 回放时刻 = 对齐那一刻的回放时刻 + 走过的整步数 × 回放周期；暂停时不走。播放、暂停、换速度时重新对齐，回放时刻连续、不跳。
 // - 不设终点，一直放到追上现在，追上了就停在现在。
 
+import { symbolFits } from '@katanaview/market/formula'
 import { replayTime } from '@katanaview/market/wire/clock'
 
 export type ReplayScope = 'single' | 'all'
@@ -152,7 +153,7 @@ export function decodeReplaySave(value: unknown): ReplaySave | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null
   const save = value as Partial<Record<keyof ReplaySave, unknown>>
   if (save.scope !== 'single' && save.scope !== 'all') return null
-  if (typeof save.symbol !== 'string' || save.symbol.length < 1 || save.symbol.length > 32) return null
+  if (typeof save.symbol !== 'string' || !symbolFits(save.symbol)) return null
   if (typeof save.timeframe !== 'string' || save.timeframe.length < 1 || save.timeframe.length > 32) return null
   if (!isNumber(save.start) || !isNumber(save.time) || save.time < save.start) return null
   if (save.step !== null && !(isNumber(save.step) && save.step > 0)) return null
@@ -164,7 +165,7 @@ export function decodeReplaySave(value: unknown): ReplaySave | null {
     if (!peer || typeof peer !== 'object') return null
     const { id, symbol, timeframe } = peer
     if (typeof id !== 'string' || id.length < 1 || id.length > 64) return null
-    if (typeof symbol !== 'string' || symbol.length < 1 || symbol.length > 32) return null
+    if (typeof symbol !== 'string' || !symbolFits(symbol)) return null
     if (typeof timeframe !== 'string' || timeframe.length < 1 || timeframe.length > 32) return null
     peers.push({ id, symbol, timeframe })
   }

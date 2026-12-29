@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { parseFormulaRef } from '@katanaview/market/formula'
 import { plural, t } from '@lingui/core/macro'
 import type { ActionResult } from '../types'
 import { copyAutoName, decodeListAutoName, type ListAutoName } from './watchlist-auto-name'
@@ -283,6 +284,7 @@ const sameItems = (a: readonly WatchlistItem[], b: readonly WatchlistItem[]) =>
 function cleanSymbols(symbols: readonly string[]): string[] | string {
   const out: string[] = []
   for (const symbol of symbols) {
+    if (typeof symbol === 'string' && parseFormulaRef(symbol)) return t`公式品种不能加进自选`
     if (typeof symbol !== 'string' || !isText(symbol, MAX_REF)) return t`品种代码长度 1–32`
     if (!out.includes(symbol.trim())) out.push(symbol.trim())
   }

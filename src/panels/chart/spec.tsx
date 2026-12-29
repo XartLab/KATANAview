@@ -70,6 +70,7 @@ import {
   timeframeLabel,
   timeZoneOptions,
   toggle,
+  checkedIntervalKey,
 } from './shared'
 import { timeframes } from '../kit/timeframe-presets'
 import { replayBlocker } from './replay/replay'
@@ -86,7 +87,7 @@ import {
   shortLabel,
   validIntervalKey,
 } from './timeframe/timeframes'
-import { currentInterval, INTERVAL_DEFAULTS, intervalKey } from '../kit/chart-interval'
+import { INTERVAL_DEFAULTS, intervalKey } from '../kit/chart-interval'
 import { BACKTEST_SETTING, BACKTEST_SETTING_LENGTH } from '../kit/order/backtest-setup'
 import { confirmAboveField, nativeBracketAttachField } from '../kit/order/confirm-rule'
 import { PNL_UNITS } from './trade/position-pnl'
@@ -212,6 +213,24 @@ const fields: FieldSpec[] = [
     sync: 'interval',
     tip: msg({
       message: '大小的单位：Tick 是笔数，Volume、Delta 是成交量，新价线图表是线数，其余是最小价位数',
+      context: 'tooltip',
+    }),
+  },
+  {
+    key: 'boxPercent',
+    label: msg`格子按价格百分比`,
+    hint: msg({ message: '只对砖形图、卡吉图、点数图；0 表示按最小价位数', context: 'tooltip' }),
+    tab: 'source',
+    type: 'number',
+    default: 0,
+    min: 0,
+    max: 100,
+    step: 0.1,
+    unit: '%',
+    disabledWhen: (settings) => !['renko', 'kagi', 'pnf'].includes(String(settings.barType)),
+    sync: 'interval',
+    tip: msg({
+      message: '大于 0 时格子（反转量）按价格的百分比定，每个 UTC 日用当天第一笔成交价换算，盖过非时间柱大小',
       context: 'tooltip',
     }),
   },
@@ -1377,7 +1396,7 @@ const tools: ToolSpec[] = [
       <Segmented
         size="sm"
         label={t`收藏的时间框架`}
-        value={intervalKey(currentInterval(ctx.settings))}
+        value={checkedIntervalKey(ctx.settings) ?? ''}
         options={favoriteIntervals(ctx.settings.favoriteTimeframes).map(
           (item) => [intervalKey(item), shortLabel(item)] as const,
         )}
@@ -1393,7 +1412,7 @@ const tools: ToolSpec[] = [
       entries: favoriteIntervals(ctx.settings.favoriteTimeframes).map((item): MenuEntry => ({
         type: 'item',
         label: shortLabel(item),
-        checked: intervalKey(item) === intervalKey(currentInterval(ctx.settings)),
+        checked: intervalKey(item) === checkedIntervalKey(ctx.settings),
         onSelect: () => chooseInterval(ctx, item),
       })),
     }),

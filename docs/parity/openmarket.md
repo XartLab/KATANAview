@@ -7,7 +7,7 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 - 应用本体是 JS 外壳读不到，所以「Panels」菜单的分组与完整面板名单没能从页面证实；末尾「未证实 / 旧版条目」一节不计入主表，状态照样标了。
 - 文档自身有两处矛盾（Free 方案的多图数、Plus 与推荐等级的门槛），见方案门槛一节。
 - 状态口径见 [对齐表说明](README.md#状态怎么定)；「issue」列是这一行归属的工作包，「—」表示已经有了。
-- 「有入口」= 菜单、目录、设置项或按钮在，背后没实装，记为「没有」。状态是 2026-10-09 读代码判定的，没有逐项在浏览器里跑过。
+- 「有入口」= 菜单、目录、设置项或按钮在，背后没实装，记为「没有」。初版据 2026-10-09 代码。第 4、5、9.7、9.8 节按 #3528 在工作台复核，用本机模拟行情、本机模拟盘或本机假 OKX。未接真实交易所或券商，未核项保留原判断。
 - 2026-10-26 复核（#729）：按现在的代码重判画图 C43–C59（与 C60、C61、W01、T03–T05），重读 drawing-tools 页；按 download 页与四篇新 FAQ 加了 C71、W22、A17、T10–T12、X18–X20，同类功能已有行的只在出处补直链（C26、W10、A01、A03、A07）。
 
 ## 统计
@@ -17,16 +17,16 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 | 1. Panels（面板、终端与小组件） | 78 | 42 | 25 | 4 | 5 | 2 |
 | 2. Charting（图表） | 71 | 18 | 33 | 6 | 12 | 2 |
 | 3. Workspace（工作区、布局、同步、快捷键） | 22 | 9 | 8 | 5 | 0 | 0 |
-| 4. Alerts and notifications（告警与通知） | 17 | 5 | 2 | 10 | 0 | 0 |
-| 5. Trading（交易） | 11 | 1 | 4 | 1 | 5 | 0 |
+| 4. Alerts and notifications（告警与通知） | 17 | 4 | 9 | 4 | 0 | 0 |
+| 5. Trading（交易） | 12 | 4 | 3 | 0 | 5 | 0 |
 | 6. Data（数据与 API） | 22 | 0 | 5 | 5 | 6 | 6 |
 | 7. Pricing tiers / plan gating（方案与功能门槛） | 21 | 3 | 0 | 0 | 1 | 17 |
 | 8. Other（AI、社交、社区、移动端、账号） | 20 | 0 | 6 | 4 | 1 | 9 |
-| 9. Scripting：wrun（编辑器、语言、策略回测） | 160 | 35 | 26 | 91 | 4 | 4 |
+| 9. Scripting：wrun（编辑器、语言、策略回测） | 160 | 36 | 31 | 87 | 4 | 2 |
 | 10. Options（期权套件，12 个图表指标） | 14 | 0 | 0 | 0 | 14 | 0 |
 | 11. wrun 示例库（Cookbook）与图上输出 | 101 | 17 | 10 | 18 | 53 | 3 |
 | 未证实 / 旧版条目（不计入上面的行数） | 21 | 4 | 5 | 6 | 4 | 2 |
-| **合计** | **558** | **134** | **124** | **150** | **105** | **45** |
+| **合计** | **559** | **137** | **135** | **139** | **105** | **43** |
 
 ## 1. Panels（面板、终端与小组件）
 
@@ -266,23 +266,23 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| A01 | Price alerts：创建 | 价格告警入口（右键价位或点铃铛；图上长按；点价格轴；Alerts Panel；自选行菜单；指标图例；拖告警线改价） | 部分 | 图上右键「在某价添加告警…」、Alt+A 现价、价格轴「+」菜单、自选行菜单、告警面板「新建」（`ChartBody.tsx`、`TradePlus.tsx`、`panels/alerts/`）；图上告警线能拖着改价、双击打开编辑窗（`panels/chart/trade/alert-lines.ts`、`use-alert-lines.ts`）；没有铃铛按钮、长按；指标图例入口见 A07 | [#162] | https://openmarket.xyz/learn/charting ；https://openmarket.xyz/blog/price-alerts-launch ；https://openmarket.xyz/learn/faq/alerts/where-to-create-alerts |
-| A02 | Price alerts：条件 | 触发设置（高于/低于；一次或重复；过期） | 有 | 比参照多：13 种条件（穿越、上穿、下穿、高于、低于、进入 / 离开通道、在通道内 / 外、上涨 / 下跌、上涨 % / 下跌 %）；触发「一次 / 每次 / 每分钟最多一次」；到期；备注（`shell/AlertDialog.tsx`、`packages/alerts/src/types.ts`） | — | https://openmarket.xyz/learn/charting |
-| A03 | Delivery | 投递渠道（应用内弹窗、邮件、Webhook（Discord、Telegram 用预设）、浏览器通知；首页另列 Telegram；另有 Android 应用） | 部分 | 应用内弹窗 + 提示音（`shell/AlertToasts.tsx`）；浏览器系统通知（设置 › 告警里打开，只由判断的那个标签页发，`shell/alert-notify.ts`）；本机服务里写好了 Webhook 适配器（飞书、Discord、Telegram、通用 JSON 四种预设，超时 5 秒、重试 2 次，`packages/service/src/alerts/webhook.ts`），还没接到触发事件，也没有目的地的界面（#733 后几刀）；邮件要后端与账户 | [#733] | https://openmarket.xyz/blog/price-alerts-launch ；https://openmarket.xyz/learn/charting ；https://openmarket.xyz/ ；https://openmarket.xyz/learn/faq/alerts/alerts-on-phone-discord-telegram |
-| A04 | 告警数量 | 生效价格告警上限（Free 5，Plus 50） | 有 | 同时生效最多 50 条（`kit/alerts.ts` MAX_ACTIVE_ALERTS），不分级 | — | https://openmarket.xyz/learn/getting-started/plans-and-limits |
-| A05 | Alerts panel / Alerts 标签 | 告警管理（集中管理、编辑、查看；终端 Alerts 标签） | 有 | 告警面板，见 P14 | — | https://openmarket.xyz/blog/price-alerts-launch ；https://openmarket.xyz/learn/charting/workspaces-and-widgets |
-| A06 | Watchlist Add alert… | 从自选建告警（行上铃铛与数量，触发时高亮） | 有 | 见 P35 | — | https://openmarket.xyz/learn/core/terminal/watchlist |
-| A07 | Indicator alerts：入口 | 指标告警（图例铃铛、右键、侧栏 Alert on > Indicators；指标须先发布） | 没有 | 只有价格告警（全仓无指标告警）；脚本运行时有（0036），没有发布与告警入口 | [#743] | https://openmarket.xyz/wrun/functions/alerts ；https://openmarket.xyz/learn/faq/alerts/alerts-on-indicators-and-scripts |
-| A08 | 输出条件 | 指标输出上的条件（穿越：上穿、下穿、高于、低于；通道：进入、离开、内、外；移动：上涨、下跌、上涨 %、下跌 %；只给数据的输出不能做条件） | 没有 | 三类条件已有，但只作用在价格上（`packages/alerts`，见 A02）；没有以指标输出为对象 | [#743] | https://openmarket.xyz/wrun/functions/alerts |
-| A09 | 脚本声明信号 `alert()` | 脚本内声明告警（每指标 ≤64 个；message、description ≤200 字、title 1–120 字；`when` 由假变真触发） | 没有 | 有脚本（0036），没有声明告警 | [#964] | https://openmarket.xyz/wrun/functions/alerts |
-| A10 | 消息占位符 | 告警文本模板（`{{symbol}}`、`{{exchange}}`、`{{interval}}`、OHLCV、`{{value}}`、`{{time}}`、`{{alert.name}}` 等；文本优先级；去掉 `@everyone`/`@here`） | 没有 | 只有自由文本备注（≤200 字）；Webhook 推送正文是固定的一句话，没有占位符 | [#701] | https://openmarket.xyz/wrun/functions/alerts |
-| A11 | Fire 频率 | 触发频率（仅一次；每根最多一次；每根收线时最多一次；每次再满足；服务器每指标每秒最多查一次） | 没有 | 指标告警没有；价格告警有「一次 / 每次 / 每分钟最多一次」并逐笔判断，没有「按根」「按收线」 | [#701] | https://openmarket.xyz/wrun/functions/alerts |
-| A12 | 指标告警的限制 | 运行条件（周期 1m 到 1d 共 7 档；最多 600 根；candles 流 ≤2,000 根；CME 只有价格告警；连续失败自动暂停） | 没有 | 无指标告警 | [#743] | https://openmarket.xyz/wrun/functions/alerts |
-| A13 | Strategy alerts | 策略告警（下单、开平仓、持仓、权益） | 没有 | 无策略 | [#932] | https://openmarket.xyz/wrun/functions/alerts |
-| A14 | Odds / script alerts | 赔率与脚本告警（价格、预测市场赔率、自定义脚本；可分享） | 没有 | 脚本告警见 #964；赔率还差预测市场数据 | [#964] | https://openmarket.xyz/ |
-| A15 | Sound Alerts（T&L） | 成交强平声音提醒（见 P78） | 有 | 见 P78 | — | https://openmarket.xyz/learn/core/terminal/trade-and-liquidations |
-| A16 | Notifications | 平台通知（重要更新经邮件或应用内通知） | 没有 | 无平台通知；邮件要后端与账户 | [#733] | https://openmarket.xyz/privacy |
-| A17 | Saved destinations / Message presets | 推送目的地与消息预设（Webhook 是 HTTPS 端点；Discord、Telegram 预设；最多 10 个目的地、10 个消息预设；送不到在 History 标 Not delivered） | 没有 | 服务端有适配器（飞书、Discord、Telegram、通用 JSON 四种预设的请求体、发送、重试，`packages/service/src/alerts/webhook.ts`），但没有目的地的存取与界面、没有接到触发事件、没有送达状态；用户看不到、用不了，仍算没有 | [#733] | https://openmarket.xyz/learn/faq/alerts/alerts-on-phone-discord-telegram |
+| A01 | Price alerts：创建 | 价格告警入口（右键价位或点铃铛；图上长按；点价格轴；Alerts Panel；自选行菜单；指标图例；拖告警线改价） | 部分 | 模拟行情中主图右键可按指定价创建，自选行与 RSI 图例右键也能开新建窗。图表工具条和提醒面板另有入口。长按、价格轴和拖线改价未复测。 | [#162] | https://openmarket.xyz/learn/charting ；https://openmarket.xyz/blog/price-alerts-launch ；https://openmarket.xyz/learn/faq/alerts/where-to-create-alerts |
+| A02 | Price alerts：条件 | 触发设置（高于/低于；一次或重复；过期） | 有 | 模拟行情中价格菜单有 15 项，含高于、低于、通道及涨跌。可选仅一次或每次，设到期日期和时分或不过期。高于 30,000 的一次性提醒已触发。 | — | https://openmarket.xyz/learn/charting |
+| A03 | Delivery | 投递渠道（应用内弹窗、邮件、Webhook（Discord、Telegram 用预设）、浏览器通知；首页另列 Telegram；另有 Android 应用） | 部分 | 模拟行情已触发应用内弹窗与提示音。浏览器拒绝系统通知时开关禁用。设置里已能配置邮件、机器人地址等推送渠道。未填密钥、未测试外送或移动端。 | [#733] | https://openmarket.xyz/blog/price-alerts-launch ；https://openmarket.xyz/learn/charting ；https://openmarket.xyz/ ；https://openmarket.xyz/learn/faq/alerts/alerts-on-phone-discord-telegram |
+| A04 | 告警数量 | 生效价格告警上限（Free 5，Plus 50） | 有 | 模拟行情中逐条创建 50 条生效的价格提醒。再建第 51 条时提示最多同时生效 50 条，须先停用或删除。未按付费套餐分级。 | — | https://openmarket.xyz/learn/getting-started/plans-and-limits |
+| A05 | Alerts panel / Alerts 标签 | 告警管理（集中管理、编辑、查看；终端 Alerts 标签） | 有 | 模拟行情中可集中查看、编辑提醒。修改上穿价为高于 30,000 并保存，触发后记录里有价格和 RSI 两条，能看到各自时间、条件与成交价。 | — | https://openmarket.xyz/blog/price-alerts-launch ；https://openmarket.xyz/learn/charting/workspaces-and-widgets |
+| A06 | Watchlist Add alert… | 从自选建告警（行上铃铛与数量，触发时高亮） | 部分 | 模拟行情中自选行标出 2 条提醒，右键「添加提醒…」打开该品种的新建窗。行上直接点铃铛与触发高亮未核。 | [#162] | https://openmarket.xyz/learn/core/terminal/watchlist |
+| A07 | Indicator alerts：入口 | 指标告警（图例铃铛、右键、侧栏 Alert on > Indicators；指标须先发布） | 部分 | 模拟行情中右键 RSI 14 收盘图例能加提醒，穿越 25 已进触发记录。未见对应的图例铃铛与选指标的侧栏，发布脚本流程未核。 | [#743] | https://openmarket.xyz/wrun/functions/alerts ；https://openmarket.xyz/learn/faq/alerts/alerts-on-indicators-and-scripts |
+| A08 | 输出条件 | 指标输出上的条件（穿越：上穿、下穿、高于、低于；通道：进入、离开、内、外；移动：上涨、下跌、上涨 %、下跌 %；只给数据的输出不能做条件） | 部分 | 模拟 RSI 条件菜单有穿越、上下穿、高低、进入、离开、在里面、在外面，共 9 项。穿越 25 实际触发。涨跌与百分比移动只在价格菜单见到。 | [#743] | https://openmarket.xyz/wrun/functions/alerts |
+| A09 | 脚本声明信号 `alert()` | 脚本内声明告警（每指标 ≤64 个；message、description ≤200 字、title 1–120 字；`when` 由假变真触发） | 没有 | 未核脚本声明。工作台实测的是内置策略的开多、开空和平仓选项，未验证用户脚本的 alert()、消息参数和信号数量限制。 | [#964] | https://openmarket.xyz/wrun/functions/alerts |
+| A10 | 消息占位符 | 告警文本模板（`{{symbol}}`、`{{exchange}}`、`{{interval}}`、OHLCV、`{{value}}`、`{{time}}`、`{{alert.name}}` 等；文本优先级；去掉 `@everyone`/`@here`） | 没有 | 模拟行情的 RSI 与价格提醒触发时，消息中的 `{{symbol}}`、`{{value}}`、`{{alert.name}}` 均原样显示。可输入固定文字，未测外部渠道的过滤。 | [#701] | https://openmarket.xyz/wrun/functions/alerts |
+| A11 | Fire 频率 | 触发频率（仅一次；每根最多一次；每根收线时最多一次；每次再满足；服务器每指标每秒最多查一次） | 部分 | 模拟行情中可选收盘后、盘中实时，并选仅一次或每次。5m 收盘后每次判断已触发。未验证逐根次数限制与服务器每秒上限。 | [#701] | https://openmarket.xyz/wrun/functions/alerts |
+| A12 | 指标告警的限制 | 运行条件（周期 1m 到 1d 共 7 档；最多 600 根；candles 流 ≤2,000 根；CME 只有价格告警；连续失败自动暂停） | 部分 | 模拟 RSI 能按 5m 柱判断，盘中实时提示断线期间不补。未核七档周期、600 根及 2,000 根限制、CME 与连续失败暂停。 | [#743] | https://openmarket.xyz/wrun/functions/alerts |
+| A13 | Strategy alerts | 策略告警（下单、开平仓、持仓、权益） | 部分 | 模拟行情中右键均线交叉回测成交箭头，选项含任意信号、开多、开空、平仓。任意信号提醒已生效。未见实际委托回报、持仓或权益条件，未测外部策略引擎。 | [#932] | https://openmarket.xyz/wrun/functions/alerts |
+| A14 | Odds / script alerts | 赔率与脚本告警（价格、预测市场赔率、自定义脚本；可分享） | 没有 | 未核。模拟永续图的内置信号可设提醒，未找到可验证的预测市场赔率、脚本提醒分享路径。 | [#964] | https://openmarket.xyz/ |
+| A15 | Sound Alerts（T&L） | 成交强平声音提醒（见 P78） | 有 | 模拟行情中能分别打开「成交的提示音」和「强平的提示音」，两个开关均已核对为开启。未实测强平事件发声。 | — | https://openmarket.xyz/learn/core/terminal/trade-and-liquidations |
+| A16 | Notifications | 平台通知（重要更新经邮件或应用内通知） | 没有 | 未核平台更新通知。「推送渠道」列价格、监控、断线、急停等告警，未见平台重要更新的订阅或发布入口。 | [#733] | https://openmarket.xyz/privacy |
+| A17 | Saved destinations / Message presets | 推送目的地与消息预设（Webhook 是 HTTPS 端点；Discord、Telegram 预设；最多 10 个目的地、10 个消息预设；送不到在 History 标 Not delivered） | 部分 | 「推送渠道」已提供本机保存与测试入口，可切邮件、机器人地址，Discord 和 Telegram 有获取地址说明。下方有最近推送记录。未见消息预设，未保存、外发或验证失败状态及数量限制。 | [#733] | https://openmarket.xyz/learn/faq/alerts/alerts-on-phone-discord-telegram |
 
 ---
 
@@ -290,18 +290,18 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| T01 | Wallet Execution | 钱包直连交易（Hyperliquid 永续；自带钱包；交易密钥最长 180 天；2bps builder fee；地区限制） | 等后端 | Execution Gateway 已有（`packages/execution`），场所有回放、OKX 模拟盘（0048）、QMT 桥；差 Hyperliquid 场所与钱包连接；图表右键的买卖两项在没有回放交易时置灰（`panels/chart/trade/trade-menu.ts`） | [#935] | https://openmarket.xyz/terms |
-| T02 | Brokerage Execution | 券商交易（terms 写目前未开放、未点名 Alpaca；FAQ：CME 期货经 Rithmic；含 paper 账户） | 等后端 | 券商通道只有 A 股的 QMT 桥（`packages/service/src/exchanges/qmt/`、`docs/user/qmt-bridge.md`，只用假桥测过，实盘账号界面暂未开放）；没有美股与 CME 券商；账户、仓位、订单面板已实装（`panels/accounts/`、`positions/`、`orders/`） | [#935] | https://openmarket.xyz/terms |
-| T03 | 下单确认 | 每单发出前确认（terms 写每单确认；FAQ 写默认直发，设置里可开） | 部分 | 下单面板与盘口梯发单前确认（`panels/kit/order/ConfirmOrder.tsx`，「一键交易」开关控制弹不弹），对回放账户与 OKX 模拟盘账户；实盘账户网关一律拒（0048 第 8 条）；参照两处写法互相矛盾，我们照哪一种没有记决定 | [#935] | https://openmarket.xyz/terms |
-| T04 | 钱包订单、成交、持仓 | 已连钱包的 orders、fills、positions；可关注公开地址 | 等后端 | 订单、仓位面板有（`panels/orders/`、`panels/positions/`），读回放账户、OKX 模拟盘账户与台账；差 Hyperliquid 钱包数据与「关注公开地址」 | [#935] | https://openmarket.xyz/privacy |
-| T05 | 券商余额与持仓 | 连接期间显示余额与持仓 | 部分 | 账户、仓位面板有（`panels/accounts/`、`panels/positions/`），读回放账户、OKX 模拟盘账户（`exchanges/okx/account/`）与 QMT 桥账户的余额与持仓，经网关写台账；没有美股与 CME 券商账户；QMT 只用假桥测过 | [#935] | https://openmarket.xyz/privacy |
-| T06 | Linked Polymarket markets and positions | 预测市场持仓关联 | 等后端 | 差预测市场数据与账户 | [#172] | https://openmarket.xyz/privacy |
-| T07 | Hyperliquid address overlay | 地址成交叠加（见 C68，Plus） | 等后端 | 见 C68 | [#638] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
-| T08 | Long Position / Short Position | 仓位风险工具（画线里的多空仓位：入场、目标、止损，按账户规模与风险算盈亏比；设置里改账户规模与风险） | 有 | 绘图栏「多头仓位」「空头仓位」能画、选中、拖锚点或整体移动、Delete 删；设置窗「输入」页有账户规模、手数、风险（% 或货币）、杠杆、止盈止损档、数量精度（`panels/chart/drawings/drawing-settings/InputsTab.tsx`），数量读数照 TradingView 的风险模型（`packages/chart/src/drawings/kinds/position.ts`）；按代码判断，没在浏览器里逐项跑过 | [#833] | https://openmarket.xyz/learn/charting/drawing-tools |
-| T09 | 回测模拟成交 | 策略回测的成交模型（见 S15–S18，不是实盘） | 没有 | 有入口：目录「回测」仍未实装（`panels/registry.ts` 没有对应面板） | [#637] | https://openmarket.xyz/wrun/strategies/overview |
-| T10 | Trade panel（Market / Limit / Pro） | 下单面板（市价、限价；美元或币数量；可选止盈止损；按 T 打开；reduce-only、post-only、GTC / IOC、Pro 标签现在两页都没写，待核对） | 部分 | 目录「下单面板」（`panels/order-ticket/`）：限价、市价、计划委托（止损、止损限价），开仓 | 平仓（平仓只减仓），数量单位含名义价值与保证金，随单止盈止损（`ExitFields.tsx`），有效期（GTC、IOC、FOK、post_only），超门槛确认与每边估算；账户是回放账户或 OKX 模拟盘账户（经 Execution Gateway；现货模式账户下不了合约单会先写原因）；没有 Pro 标签；实盘账户与别的交易所等后端 | [#935] | https://openmarket.xyz/download ；https://openmarket.xyz/learn/faq/trading-brokers/trade-or-connect-a-broker |
-| T11 | Account tabs | 账户标签（Balances、Positions、Open orders、Algos、Trade history、Order history、Portfolio；download 页现在没有写，待核对） | 部分 | 目录「表格」有账户、仓位、订单、交易、交易日志等面板（`panels/accounts/`、`positions/`、`orders/`、`trades/`、`journal/`），交易日志里有委托页与成交页；读回放账户、OKX 模拟盘账户与台账，不是一条标签条；没有算法单、组合；真实账户等后端 | [#935] | https://openmarket.xyz/download |
-| T12 | Positions on chart | 图上持仓与挂单（入场价、数量、盈亏一直在图上） | 部分 | 回放交易时图上画委托线与持仓线，可拖动、改止盈止损（`panels/chart/trade/order-layer/trade-lines.ts`、`TradeOverlay.tsx`）；图上交易只认回放账户（`use-trade-scope.ts`），OKX 模拟盘账户的单与仓不画在图上；真实账户等后端 | [#935] | https://openmarket.xyz/download |
+| T01 | Wallet Execution | 钱包直连交易（Hyperliquid 永续；自带钱包；交易密钥最长 180 天；2bps builder fee；地区限制） | 等后端 | 未核。添加列表未见 Hyperliquid 钱包，未连接钱包或验证签名下单。 | [#935] | https://openmarket.xyz/terms |
+| T02 | Brokerage Execution | 券商交易（terms 写目前未开放、未点名 Alpaca；FAQ：CME 期货经 Rithmic；含 paper 账户） | 等后端 | 未核。添加列表有 QMT、Alpaca 模拟盘及 BIT 美股只读选项，未见 CME 或 Rithmic。仅核入口，未连券商验证下单。 | [#935] | https://openmarket.xyz/terms |
+| T03 | 下单确认 | 每单发出前确认（terms 写每单确认；FAQ 写默认直发，设置里可开） | 有 | 本机假 OKX 模拟盘。默认直发，可按名义价值设确认门槛。设为 100 USDT 后，约 600.10 USDT 的市价单弹出确认，取消未发单，重新确认后模拟成交。未测实盘。 | — | https://openmarket.xyz/terms |
+| T04 | 钱包订单、成交、持仓 | 已连钱包的 orders、fills、positions；可关注公开地址 | 等后端 | 未核。无已连钱包。订单、成交、仓位只验证本机模拟盘及假 OKX，未验证钱包交易数据或关注公开地址。 | [#935] | https://openmarket.xyz/privacy |
+| T05 | 券商余额与持仓 | 连接期间显示余额与持仓 | 部分 | 本机假 OKX 模拟盘可见资产、可用资金和多仓未实现盈亏。添加列表有 QMT、BIT 美股只读和 Alpaca 模拟盘入口，未验证券商余额与持仓同步，未见 CME 通道。 | [#935] | https://openmarket.xyz/privacy |
+| T06 | Linked Polymarket markets and positions | 预测市场持仓关联 | 等后端 | 未核。添加列表未见 Polymarket 账户选项，无法验证预测市场持仓关联。 | [#172] | https://openmarket.xyz/privacy |
+| T07 | Hyperliquid address overlay | 地址成交叠加（见 C68，Plus） | 等后端 | 未核。图表能选成交标记和成交与委托账户，未见 Hyperliquid 地址输入，未验证地址成交叠加。 | [#638] | https://openmarket.xyz/learn/getting-started/plans-and-limits |
+| T08 | Long Position / Short Position | 仓位风险工具（画线里的多空仓位：入场、目标、止损，按账户规模与风险算盈亏比；设置里改账户规模与风险） | 有 | 模拟行情中画出多头仓位，双击「输入」见账户规模 1,000、风险 25%、入场 96,429.0、杠杆及止盈止损的价格和跳数。空头和风险重算未复核。 | [#833] | https://openmarket.xyz/learn/charting/drawing-tools |
+| T09 | 回测模拟成交 | 策略回测的成交模型（见 S15–S18，不是实盘） | 有 | 本机模拟行情的均线交叉回测按 K 线回放，5m 共 2,016 根，交易表有 42 笔已平记录。界面注明日线下一根开盘成交、同根双触先止损。未构造双触数据，未向交易账户下单。 | — | https://openmarket.xyz/wrun/strategies/overview |
+| T10 | Trade panel（Market / Limit / Pro） | 下单面板（市价、限价；美元或币数量；可选止盈止损；按 T 打开；reduce-only、post-only、GTC / IOC、Pro 标签现在两页都没写，待核对） | 部分 | 本机假 OKX 模拟盘切换市价、限价、高级和止盈止损。数量菜单有张、BTC、名义价值及保证金 USDT。有效期列 GTC、IOC、FOK、只做 Maker，另有只减仓。未见独立 Pro 页，T 键未核，未测实盘。 | [#935] | https://openmarket.xyz/download ；https://openmarket.xyz/learn/faq/trading-brokers/trade-or-connect-a-broker |
+| T11 | Account tabs | 账户标签（Balances、Positions、Open orders、Algos、Trade history、Order history、Portfolio；download 页现在没有写，待核对） | 部分 | 本机假 OKX 模拟盘的「账户」已有同一排仓位、当前委托、全部委托、成交、交易日志、资产、风险管理。点「更多」未见独立的算法单及组合标签，未测实盘。 | [#935] | https://openmarket.xyz/download |
+| T12 | Positions on chart | 图上持仓与挂单（入场价、数量、盈亏一直在图上） | 有 | 本机假 OKX 模拟盘的图上可见入场均价、数量、浮盈及止盈止损挂单。交易线超出视野时点「定位图外交易线」。图上直接下单仍限本机模拟与回放，未测实盘。 | — | https://openmarket.xyz/download |
 
 （download 页写了下单面板、账户标签与图上持仓（T10–T12）；订单类型、图上拖单、止盈止损编辑等细节文档里仍没有，见文末「未证实」U03。）
 
@@ -569,28 +569,28 @@ OpenMarket（openmarket.xyz，前身 Kiyotaka）的面板与功能逐行对 Kata
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| S135 | Alert on output | 从图上对指标的某个输出设告警（图例铃铛、右键、侧栏） | 没有 | 无指标告警 | [#743] | https://openmarket.xyz/wrun/functions/alerts |
-| S136 | `alert(...)` 声明信号 | 文件里声明命名信号，告警对话框里直接选 | 没有 | 无 | [#964] | https://openmarket.xyz/wrun/functions/alerts |
-| S137 | every_bar | 默认只在收线时判断，every_bar 才在实时根判断 | 没有 | 无 | [#964] | https://openmarket.xyz/wrun/functions/alerts |
-| S138 | message / text slot | 通知文字（固定或脚本写的动态文字） | 没有 | 无 | [#964] | https://openmarket.xyz/wrun/functions/alerts |
-| S139 | Sounds on the chart | 图上触发时的提示音 | 没有 | 无指标信号；提示音只按告警事件开关与选音（#744，`src/shell/settings/SoundSettingsPage.tsx`） | [#744] | https://openmarket.xyz/wrun/functions/alerts |
-| S140 | Cloud evaluation | 告警在云端判断，关了页面也响 | 没有 | 判断放进本机服务（已定，#728） | [#728] | https://openmarket.xyz/wrun/functions/alerts |
+| S135 | Alert on output | 从图上对指标的某个输出设告警（图例铃铛、右键、侧栏） | 部分 | 模拟行情右键图上 RSI 14 的收盘输出，设穿越 25，03:55 实际触发。只核到右键路径，未见等效的输出铃铛和侧栏选择。 | [#743] | https://openmarket.xyz/wrun/functions/alerts |
+| S136 | `alert(...)` 声明信号 | 文件里声明命名信号，告警对话框里直接选 | 没有 | 未核脚本内命名信号声明。回测图标记上能选内置均线交叉的信号与输出，不能由此确认脚本 alert(...)。 | [#964] | https://openmarket.xyz/wrun/functions/alerts |
+| S137 | every_bar | 默认只在收线时判断，every_bar 才在实时根判断 | 部分 | 模拟行情中 RSI 提醒默认收盘后，可切盘中实时，再切回后收盘实际触发。未核脚本里的 `every_bar` 参数。 | [#964] | https://openmarket.xyz/wrun/functions/alerts |
+| S138 | message / text slot | 通知文字（固定或脚本写的动态文字） | 部分 | 模拟 RSI 提醒能写固定文字。触发时「核验」及后面的占位符原样显示。未核脚本动态文字。 | [#964] | https://openmarket.xyz/wrun/functions/alerts |
+| S139 | Sounds on the chart | 图上触发时的提示音 | 有 | 模拟行情中给 RSI 穿越 25 选「爵士夜」。预听和 03:55 触发时均观察到浏览器启动同一时长的 1.85 秒音频，并有应用内提示。 | — | https://openmarket.xyz/wrun/functions/alerts |
+| S140 | Cloud evaluation | 告警在云端判断，关了页面也响 | 没有 | 模拟行情中建窗和提醒面板都注明由本机服务判断，关闭页面也触发。未连接云端，本机服务停机后的推送未测。 | [#728] | https://openmarket.xyz/wrun/functions/alerts |
 
 ### 9.8 策略与回测器
 
 | # | 原名 | 中文 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| S141 | `strategy({...})` | 策略声明：本金、币种、佣金、滑点、默认数量、加仓上限、成交模型、现货 / 永续 | 不做 | 产品稿：不建回测引擎，回测用现成引擎、工作台只显示结果（`docs/product/README.md`） | — | https://openmarket.xyz/wrun/strategies/writing-strategies |
-| S142 | Order API | 下单：long / short / exit（止盈止损、追踪、OCO）、closeAll；读持仓与权益 | 不做 | 同上 | — | https://openmarket.xyz/wrun/strategies/writing-strategies |
-| S143 | Fill simulation | 成交模拟：下一根开盘成交、一根内先碰哪个（悲观模型） | 不做 | 同上 | — | https://openmarket.xyz/wrun/strategies/fill-simulation |
-| S144 | Perps mode | 永续：逐仓保证金、强平、maker / taker、资金费 | 不做 | 同上 | — | https://openmarket.xyz/wrun/strategies/perps |
-| S145 | Tester dock / strip | 回测器停靠图表下方；折叠时一条：名字、权益迷你图、Net、Win、DD、Trades | 有 | 加策略时复用图下报告，收起条显示策略名、权益线、净收益率、胜率、最大回撤率和已平笔数，点条展开。 | — | https://openmarket.xyz/wrun/strategies/reading-the-tester ；截图 tester-overview.png |
-| S146 | Overview | 概览：净利、胜率、盈亏比、最大回撤、Sharpe、笔数；权益曲线 + DD 条 + Buy & hold | 有 | 六项读数与权益、回撤并排。买入持有默认关闭，打开后一起缩放。永续可把收盘所需保证金或累计资金费投到主图。前者用 Pine 的持仓、收盘价和保证金比例，后者用服务返回的结算记录，缺数据时标明缺项。 | — | https://openmarket.xyz/wrun/strategies/reading-the-tester |
-| S147 | Performance | 绩效：Returns、Risk、Trades 三组，多空对比，盈亏分布与连胜连亏 | 部分 | 表现页列三组指标、多空对比和交易时段。分布、最大盈亏和连胜连亏只看最近一万笔已平交易。普通脚本按实际成交拆分挂单、吃单费用，Pine 缺此分类。报告未提供全程最大回升和模型判定笔数。 | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester ；截图 tester-performance.png |
-| S148 | Trades | 交易：已平（Exit via、± fill 徽标、可排序、累计）、未平、挂单 | 部分 | 表头可排序，悬停高亮，点击定位进场。累计按平仓顺序，超过一万笔只列最近一万笔，统计仍用全量。Pine 透传备注与期末挂单，可识别指定入场单的平仓、强平和亏光，未报告的原因显示 —。没有同根止盈止损双触标识，故不标 ±。 | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester ；截图 tester-trades.png |
-| S149 | On the chart | 图上成交标记（Chevron / Bubble / Badge、止损止盈轨、超过 150 笔聚成计数） | 部分 | 回测标记可选空心箭头、圆点或方块，超过 150 笔已平交易按柱分组显示成交数。保护轨只画结果中实际触发的价位，缺双轨和自定颜色、尺寸。 | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester |
-| S150 | Run details / Compare | 运行详情（周期、根数、成交精度、耗时）；多策略对比（归一权益、对比表、合并列、相关） | 部分 | 详情列固定区间、周期、实际根数、往返耗时、成交模型与成本来源。精度只能报 K 线级。同图同段可见策略对比归一权益、等本金合并六项和两两收益率相关，对比时隐藏回测标记。 | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester |
-| S151 | Stats reference | 每个统计数的精确公式（收益、交易、风险、成本、永续、多空、模拟质量） | 部分 | 净利润、胜率和盈亏比按已平扣费计算，期末权益另含浮盈。总亏损和回撤带负号，回撤额和回撤率各取极值，回撤率最低 −100%。夏普和索提诺按日收益、无风险利率和交易日历计算，买入持有从首根开盘起。本图可改本金和成本并恢复，Pine 三种佣金互斥，永续只可设统一费率，滑点按跳。缺双触统计与逐根实缴保证金。 | [#637] | https://openmarket.xyz/wrun/strategies/stats-reference |
+| S141 | `strategy({...})` | 策略声明：本金、币种、佣金、滑点、默认数量、加仓上限、成交模型、现货 / 永续 | 不做 | 原判针对自建引擎。现有图表脚本回测可选内置策略、改费用和滑点，未核 wrun 的 strategy 声明。 | — | https://openmarket.xyz/wrun/strategies/writing-strategies |
+| S142 | Order API | 下单：long / short / exit（止盈止损、追踪、OCO）、closeAll；读持仓与权益 | 不做 | 原判针对自建引擎。回测参数里可设止盈止损及持有期，未核 wrun 下单、读持仓或权益的脚本接口。 | — | https://openmarket.xyz/wrun/strategies/writing-strategies |
+| S143 | Fill simulation | 成交模拟：下一根开盘成交、一根内先碰哪个（悲观模型） | 部分 | 本机模拟行情已跑出 42 笔已平交易。报告列出日线收盘出信号、下一根开盘成交，同根双触先止损。本次 5m 均线交叉未专门构造双触或日线样本，无法据此确认每种成交顺序。 | [#637] | https://openmarket.xyz/wrun/strategies/fill-simulation |
+| S144 | Perps mode | 永续：逐仓保证金、强平、maker / taker、资金费 | 部分 | 本机模拟永续回测见挂单与吃单费用、杠杆及资金费读数。因缺资金费历史提示未计入，费用为零的样本不能验证分档计费，逐仓保证金和强平未核。 | [#637] | https://openmarket.xyz/wrun/strategies/perps |
+| S145 | Tester dock / strip | 回测器停靠图表下方；折叠时一条：名字、权益迷你图、Net、Win、DD、Trades | 有 | 模拟行情中策略报告停靠主图下方。收起后有均线交叉、迷你图、净利 3.61%、胜率 33.33%、回撤 −3.67% 和 42 笔，点条可展开。 | — | https://openmarket.xyz/wrun/strategies/reading-the-tester ；截图 tester-overview.png |
+| S146 | Overview | 概览：净利、胜率、盈亏比、最大回撤、Sharpe、笔数；权益曲线 + DD 条 + Buy & hold | 有 | 模拟报告见净利 +361.25、胜率 33.33%、盈亏比 1.36、最大回撤 −3.67%、夏普 6.01、42 笔及权益与回撤图。切换买入持有可对比 −2.80%。 | — | https://openmarket.xyz/wrun/strategies/reading-the-tester |
+| S147 | Performance | 绩效：Returns、Risk、Trades 三组，多空对比，盈亏分布与连胜连亏 | 部分 | 模拟报告有收益、风险、交易、多空对比、盈亏分布、交易时段和连胜连亏（本次各 5）。本次仅 42 笔，未核超万笔截断及 Pine 成交分类。最大回升与模型判定成交均显示「—」。 | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester ；截图 tester-performance.png |
+| S148 | Trades | 交易：已平（Exit via、± fill 徽标、可排序、累计）、未平、挂单 | 部分 | 模拟报告的 42 笔已平交易能按盈亏额排序，列进出场、累计和出场原因。点击 −90.77 一行定位第 21 笔。未见同根双触 ± 徽标，未平和期末挂单本次未核。 | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester ；截图 tester-trades.png |
+| S149 | On the chart | 图上成交标记（Chevron / Bubble / Badge、止损止盈轨、超过 150 笔聚成计数） | 部分 | 模拟图见开平仓箭头和连线，点交易后显示第 21 笔净亏 90.77。右键箭头可读平仓价与数量。未核超过 150 笔的聚合，双保护轨和气泡样式仍缺。 | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester |
+| S150 | Run details / Compare | 运行详情（周期、根数、成交精度、耗时）；多策略对比（归一权益、对比表、合并列、相关） | 部分 | 同一模拟图 5m、2,016 根，运行详情列耗时、成本与 K 线级精度。保存均线交叉后与海龟突破并排，可见净值图和 3.61%、−1.36% 两列。此路径未见合并列与相关性，同图多策略模式未核。 | [#637] | https://openmarket.xyz/wrun/strategies/reading-the-tester |
+| S151 | Stats reference | 每个统计数的精确公式（收益、交易、风险、成本、永续、多空、模拟质量） | 部分 | 模拟报告可展开查看每日收益、无风险利率、年化、夏普、索提诺和买入持有的公式，成本区另列手续费、滑点及资金费缺口。未见双触统计及逐根实缴保证金。 | [#637] | https://openmarket.xyz/wrun/strategies/stats-reference |
 
 ### 9.9 发布与分享
 

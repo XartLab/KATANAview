@@ -8,7 +8,7 @@
 // 桥接法：每条下单与撤单带网关签的一次性令牌（token.ts，在管理器的会话视图里签）；qmtcli 接法：经 qmtcli buy|sell|cancel，备注作 user_order_id（幂等）。
 // QMT 没有改单：改价要撤单重下；只有限价单（桥发 FIX_PRICE）。
 
-import type { Account } from '@katanaview/ledger'
+import { canon, dec, sellReservation, sellBalance, type Account } from '@katanaview/ledger'
 import type {
   Venue,
   VenueFactory,
@@ -96,14 +96,6 @@ export function createQmtVenue(options: QmtVenueOptions): Venue {
     if (ready === 'xt_offline') return no('venue', XT_OFFLINE)
     if (ready === 'locked') return no('venue', LOCKED)
     return { ok: true, session }
-  }
-
-  /** 这个账户在这个品种上已经挂着的卖单还占着多少可用数量。 */
-  function reservedSells(account: Account, instrument: string): number {
-    return lookup
-      .liveOrders(account.id)
-      .filter((order) => order.instrument === instrument && order.side === 'sell')
-      .reduce((sum, order) => sum + (Number(order.qty) - Number(order.filledQty)), 0)
   }
 
   const rejection = (orderId: string, why: string, at: number): VenueOrderChange => ({
@@ -205,7 +197,8 @@ export function createQmtVenue(options: QmtVenueOptions): Venue {
       const result = usable(account)
       return result.ok ? { ok: true } : result
     },
-    validate: (order, account) => {
+    validate: (order, account, amendment) => {
+      if (amendment) return no('invalid', NO_AMEND)
       const result = usable(account)
       if (!result.ok) return result
       return codeOfRef(order.instrument) === null ? no('unknown', NO_RULES(order.instrument)) : { ok: true }
@@ -218,8 +211,16 @@ export function createQmtVenue(options: QmtVenueOptions): Venue {
       if (!limits) return no('venue', LIMITS_LOADING(instrument))
       const position = session.positions().get(instrument)
       const held = position?.volume ?? 0
-      const sellable = Math.max(0, (position?.canUse ?? 0) - reservedSells(account, instrument))
-      const context = ashareContextOf({ ref: instrument, now: now(), limits, held, sellable })
+      const { qty: reserved } = sellReservation(lookup.ordersOf(account.id), account.id, instrument)
+      const sellable = canon(sellBalance(dec(String(position?.canUse ?? 0)), reserved))
+      const context = ashareContextOf({
+        ref: instrument,
+        now: now(),
+        limits,
+        held,
+        reserved: canon(reserved),
+        sellable,
+      })
       return context ? { ok: true, context } : no('unknown', NO_RULES(instrument))
     },
     now: () => now(),

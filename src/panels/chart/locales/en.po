@@ -2809,6 +2809,10 @@ msgstr "All accounts"
 msgid "全部隐藏"
 msgstr "Hide all"
 
+#: src/panels/chart/indicators/use-backtest-bars.ts
+msgid "公式品种不能回测，换成其中一个品种。"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-bundled.ts
 msgid "study.pine-moving-average-ribbon.description"
@@ -4206,6 +4210,11 @@ msgstr "Intraday bars only"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
+msgid "只对砖形图、卡吉图、点数图；0 表示按最小价位数"
+msgstr ""
+
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
 msgid "只影响画图落点的吸附，十字线不变"
 msgstr "Only affects snapping of drawing points; the crosshair is unchanged"
 
@@ -5578,6 +5587,11 @@ msgstr "Multi-stock pair"
 #: src/panels/chart/indicators/indicators.ts
 msgid "study.ma-multiple.title"
 msgstr "Moving Average Multiple"
+
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
+msgid "大于 0 时格子（反转量）按价格的百分比定，每个 UTC 日用当天第一笔成交价换算，盖过非时间柱大小"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -9174,6 +9188,10 @@ msgstr "Bar count"
 #: src/panels/chart/timeframe/CustomIntervalDialog.tsx
 msgid "格子"
 msgstr "Boxes"
+
+#: src/panels/chart/spec.tsx
+msgid "格子按价格百分比"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts

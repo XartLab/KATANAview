@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { currentInterval, intervalKey } from '../kit/chart-interval'
 import { msg, t } from '@lingui/core/macro'
 import {
   needsTrades,
@@ -285,10 +286,22 @@ export function footprintOptions(
   }
 }
 
+/** 这张图的格子按价格百分比定时的百分比；不是 Renko、Kagi、P&F 或没填是 0。 */
+export const boxPercentOf = (settings: Settings): number =>
+  settings.barType === 'renko' || settings.barType === 'kagi' || settings.barType === 'pnf'
+    ? Math.max(0, Number(settings.boxPercent) || 0)
+    : 0
+
+/** 周期列表、工具条上该勾哪一项：格子按百分比定时固定大小没在用，哪一项都不勾（null）。 */
+export const checkedIntervalKey = (settings: Settings): string | null =>
+  boxPercentOf(settings) > 0 ? null : intervalKey(currentInterval(settings))
+
 /** 设置里的柱类型与大小换成建柱的规则；时间柱是 null。 */
 export function barRule(settings: Settings): TradeBarRule | null {
   const size = Math.max(1, Number(settings.barSize) || 1)
   const ticks = Math.round(size)
+  const percent = boxPercentOf(settings)
+  const box = percent > 0 ? { percent } : {}
   switch (settings.barType) {
     case 'tick':
       return { type: 'tick', trades: ticks }
@@ -299,7 +312,7 @@ export function barRule(settings: Settings): TradeBarRule | null {
     case 'range':
       return { type: 'range', ticks }
     case 'renko':
-      return { type: 'renko', ticks }
+      return { type: 'renko', ticks, ...box }
     case 'reversal':
       return { type: 'reversal', probe: ticks, value: Math.max(1, Math.round(Number(settings.reversalValue) || 1)) }
     case 'linebreak': {
@@ -310,10 +323,11 @@ export function barRule(settings: Settings): TradeBarRule | null {
       return { type: 'lineBreak', lines: ticks, ms: minutes * 60_000 }
     }
     case 'kagi':
-      return { type: 'kagi', ticks }
+      return { type: 'kagi', ticks, ...box }
     case 'pnf':
       return {
         type: 'pointFigure',
+        ...box,
         ticks,
         reversal: Math.max(1, Math.round(Number(settings.pnfReversal) || PNF_REVERSAL)),
       }
@@ -525,7 +539,8 @@ export const timeframeLabel = (ctx: PanelContext) => {
         : barType === 'linebreak'
           ? lineBreakMinutes
           : null
-  return `${labelOf(BAR_TYPES, barType)} ${barSize}${value === null ? '' : valueText(barType, value)}`
+  const percent = boxPercentOf(ctx.settings)
+  return `${labelOf(BAR_TYPES, barType)} ${percent > 0 ? `${percent}%` : barSize}${value === null ? '' : valueText(barType, value)}`
 }
 export const chooseTimeframe = (ctx: PanelContext, id: string) => {
   set(ctx, 'barType', 'time')
