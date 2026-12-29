@@ -109,6 +109,7 @@ import {
   createDayBarsStore,
   type DayBarsStore,
   createDayPackageFetcher,
+  type DayBars,
   KEEP_DAYS,
   latestPackageDay,
   wantedDays,
@@ -433,6 +434,7 @@ type AshareBuiltin = {
   dailyArchive: DailyArchive
   /** 各请求口与经它取的数据集（#3002，「数据」面板的限速排队读它们的快照）。 */
   limiters: readonly (LimiterIdentity & { meter: Metered })[]
+  dayBars: DayBars
 }
 
 /** A 股的 K 线在仓库里的 schema：分钟、小时、日（bars.ts 给的周期，周、月由日线合成，不另存）。 */
@@ -1240,11 +1242,11 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
 
     upstream: {
       directory: /*i18n*/ { id: 'service.ashare.upstream.tdx', message: '通达信盘后包' },
-      'bars.daily': /*i18n*/ { id: 'service.ashare.upstream.bars', message: '腾讯，取不到时新浪、东方财富' },
-      'bars.minute': /*i18n*/ { id: 'service.ashare.upstream.bars', message: '腾讯，取不到时新浪、东方财富' },
-      quotes: /*i18n*/ { id: 'service.ashare.upstream.quotes', message: '腾讯，取不到时新浪' },
+      'bars.daily': /*i18n*/ { id: 'service.ashare.upstream.bars', message: '腾讯，备用新浪、东方财富' },
+      'bars.minute': /*i18n*/ { id: 'service.ashare.upstream.bars', message: '腾讯，备用新浪、东方财富' },
+      quotes: /*i18n*/ { id: 'service.ashare.upstream.quotes', message: '腾讯，备用新浪' },
       adjustFactors: /*i18n*/ { id: 'service.ashare.upstream.sina', message: '新浪' },
-      depth5: /*i18n*/ { id: 'service.ashare.upstream.quotes', message: '腾讯，取不到时新浪' },
+      depth5: /*i18n*/ { id: 'service.ashare.upstream.quotes', message: '腾讯，备用新浪' },
       financials: /*i18n*/ { id: 'service.ashare.upstream.eastmoneyF10', message: '东方财富 F10' },
     },
     // 每项背后几家上游自动换（quote-sources.ts、bars.ts）：现在用的是哪家。
@@ -1740,7 +1742,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     datasets: [...new Set(datasets)],
     meter,
   }))
-  return { provider, query, dailyArchive: createDailyArchive(matrixOf), limiters }
+  return { provider, query, dailyArchive: createDailyArchive(matrixOf), limiters, dayBars }
 }
 
 /**
@@ -1755,15 +1757,15 @@ function withLast(set: AshareProviderSet | undefined, last: AshareProvider): Ash
   }
 }
 
-export function ashareAdapter(options: AshareOptions = {}): AshareRouter {
+export function ashareAdapter(options: AshareOptions = {}): AshareRouter & { history: Pick<DayBars, 'status'> } {
   // 全市场日线只开一份：后台回补往里写，「本机日线」这个备用来源从里面读。
   const dayStore = createDayBarsStore({ dataDir: options.dataDir, now: options.now, log: options.log })
   const localDays = createLocalDays({ store: dayStore, now: options.now, log: options.log })
-  const { provider, query, dailyArchive, limiters } = ashareBuiltin({ ...options, dayStore })
+  const { provider, query, dailyArchive, limiters, dayBars } = ashareBuiltin({ ...options, dayStore })
   const url = options.tdxcliUrl?.trim()
   const live = url ? createTdxcli(url, options) : null
   const defaults = live ? { directory: live.id, quotes: live.id, depth5: live.id } : undefined
-  return createAshareRouter({
+  const router = createAshareRouter({
     limiters,
     base: ashareInfo(),
     builtin: provider,
@@ -1775,4 +1777,5 @@ export function ashareAdapter(options: AshareOptions = {}): AshareRouter {
     ...(options.dataDir ? { dataDir: options.dataDir } : {}),
     ...(options.log ? { log: options.log } : {}),
   })
+  return Object.assign(router, { history: dayBars })
 }

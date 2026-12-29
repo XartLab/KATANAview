@@ -97,3 +97,76 @@
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
 }
+/* 图上选中的一段（#3528）：期初、期末、区间盈亏在图右侧一列（照 Talos 的 Period Summary），面板窄了放到图下排成一行；期末的仓位在图下 */
+.kc-jr-nav {
+  container: jr-nav / inline-size;
+}
+.kc-nav-split {
+  display: grid;
+  gap: var(--space-3) var(--space-5);
+}
+.kc-nav-split > * {
+  min-width: 0;
+}
+@container jr-nav (min-width: 760px) {
+  .kc-nav-split {
+    grid-template-columns: minmax(0, 1fr) 220px;
+  }
+  .kc-nav-period .kc-nav-facts {
+    flex-direction: column;
+  }
+  .kc-nav-period .kc-nav-facts dd > .kc-nav-sub {
+    float: right;
+  }
+}
+.kc-nav-period {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.kc-nav-period header,
+.kc-nav-holdings h4 {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.kc-nav-period h4,
+.kc-nav-holdings h4 {
+  margin: 0;
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-nav-period header h4 {
+  white-space: nowrap;
+}
+.kc-nav-asof {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-nav-holdings table {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--text-data) var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.kc-nav-holdings :is(th, td) {
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--line-100);
+  color: var(--ink-100);
+  font-weight: 400;
+  text-align: right;
+}
+.kc-nav-holdings :is(th, td):first-child {
+  padding-left: 0;
+  text-align: left;
+}
+.kc-nav-holdings thead th {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-nav-holdings td.is-up {
+  color: var(--pnl-up);
+}
+.kc-nav-holdings td.is-down {
+  color: var(--pnl-down);
+}

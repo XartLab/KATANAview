@@ -1636,10 +1636,50 @@ msgstr "{date} big rebounds: rise from low to close ≥ the board's price limit"
 msgid "{date} 大面：最高到收盘回撤 ≥ 该板涨跌幅"
 msgstr "{date} big drops: fall from high to close ≥ the board's price limit"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/day-bars.ts
+msgid "service.ashare.history.write"
+msgstr ""
+
 #: src/analysis/adapters/RpsHoverCard.tsx
 #: src/analysis/index-catalog.tsx
 msgid "{date} 的分时取不到"
 msgstr "Intraday data unavailable for {date}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/day-check.ts
+msgid "service.ashare.history.check.prices"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/day-check.ts
+msgid "service.ashare.history.check.empty"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/day-check.ts
+msgid "service.ashare.history.check.duplicate"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/day-check.ts
+msgid "service.ashare.history.check.rows"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/day-bars.ts
+msgid "service.ashare.history.absent"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/day-bars.ts
+msgid "service.ashare.history.fetch"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/day-bars.ts
+msgid "service.ashare.history.unpublished"
+msgstr ""
 
 #. placeholder {0}: vane.count
 #: src/analysis/adapters/AuctionRecapCard.tsx
@@ -21244,6 +21284,11 @@ msgstr "Local workspaces"
 #: src/shell/settings/backup-texts.ts
 msgid "本机已有，内容相同"
 msgstr "Already here, same content"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/day-bars.ts
+msgid "service.ashare.history.lake"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/local-days.ts

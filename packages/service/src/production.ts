@@ -16,6 +16,7 @@ import { withSealBook } from './exchanges/ashare/seal-book.ts'
 import { ASHARE_SOURCE_ID, ashareAdapter } from './exchanges/ashare/index.ts'
 import { createAshareProbeAdmin } from './exchanges/ashare/probe-admin.ts'
 import { customFinancialProviders } from './exchanges/custom/ashare-financials.ts'
+import { createAshareHistoryAdmin } from './exchanges/ashare/history-admin.ts'
 import { createAshareRoutingAdmin, type AshareRoutingAdmin } from './exchanges/ashare/routing-admin.ts'
 import { ashareProviderSet } from './exchanges/ashare/routing.ts'
 import { createTdxLocalAdmin } from './exchanges/tdx-local/admin.ts'
@@ -460,6 +461,7 @@ export function createProductionSources({
     closePacks: () => packAdmin.close(),
     ashareRouting: firstAdmin(
       createAshareRoutingAdmin(ashare.routing),
+      createAshareHistoryAdmin(ashare.history),
       createTdxLocalAdmin(tdxLocal, tdxSettings),
       createAshareProbeAdmin(ashare.probe),
     ),

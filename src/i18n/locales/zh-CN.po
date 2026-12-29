@@ -1636,10 +1636,50 @@ msgstr "{date} 大肉：最低到收盘反弹 ≥ 该板涨跌幅"
 msgid "{date} 大面：最高到收盘回撤 ≥ 该板涨跌幅"
 msgstr "{date} 大面：最高到收盘回撤 ≥ 该板涨跌幅"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/day-bars.ts
+msgid "service.ashare.history.write"
+msgstr "{date} 没存进本机数据湖：{error}"
+
 #: src/analysis/adapters/RpsHoverCard.tsx
 #: src/analysis/index-catalog.tsx
 msgid "{date} 的分时取不到"
 msgstr "{date} 的分时取不到"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/day-check.ts
+msgid "service.ashare.history.check.prices"
+msgstr "{date} 的数据没过检查：{count} 只的开高低收对不上（如 {symbol}）"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/day-check.ts
+msgid "service.ashare.history.check.empty"
+msgstr "{date} 的数据没过检查：一只股票都没有"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/day-check.ts
+msgid "service.ashare.history.check.duplicate"
+msgstr "{date} 的数据没过检查：代码 {symbol} 重复"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/day-check.ts
+msgid "service.ashare.history.check.rows"
+msgstr "{date} 的数据没过检查：只有 {rows} 只股票，{other} 有 {expected} 只"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/day-bars.ts
+msgid "service.ashare.history.absent"
+msgstr "{date} 的盘后包上游没有（404）"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/day-bars.ts
+msgid "service.ashare.history.fetch"
+msgstr "{date} 的盘后包没取到：{error}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/day-bars.ts
+msgid "service.ashare.history.unpublished"
+msgstr "{date} 的盘后包还没发布"
 
 #. placeholder {0}: vane.count
 #: src/analysis/adapters/AuctionRecapCard.tsx
@@ -21246,6 +21286,11 @@ msgid "本机已有，内容相同"
 msgstr "本机已有，内容相同"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/day-bars.ts
+msgid "service.ashare.history.lake"
+msgstr "本机数据湖打不开：{error}"
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/local-days.ts
 msgid "service.ashare.localDays.name"
 msgstr "本机日线"
@@ -28015,12 +28060,12 @@ msgstr "腾讯"
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/index.ts
 msgid "service.ashare.upstream.quotes"
-msgstr "腾讯，取不到时新浪"
+msgstr "腾讯，备用新浪"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/index.ts
 msgid "service.ashare.upstream.bars"
-msgstr "腾讯，取不到时新浪、东方财富"
+msgstr "腾讯，备用新浪、东方财富"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/index.ts

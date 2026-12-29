@@ -55,12 +55,13 @@ describe('本机日线', () => {
     expect(provider.offline!.through(REF, 'D')).toBe('2024-10-15')
   })
 
+  // 2014 不在交易日历里：休市只能靠存档记着的。
   it('中间缺一个交易日：缺口以前的算没有；记着休市的不算缺', async () => {
-    const store = await lake('2024-10-08', '2024-10-10', '2024-10-11')
+    const store = await lake('2014-10-07', '2014-10-09', '2014-10-10')
     const provider = createLocalDays({ store })
-    expect(await days(provider)).toEqual(['10-10', '10-11'])
-    await store.markMissing('2024-10-09', '休市')
-    expect(await days(provider)).toEqual(['10-08', '10-10', '10-11'])
+    expect(await days(provider)).toEqual(['10-09', '10-10'])
+    await store.markMissing('2014-10-08', '休市')
+    expect(await days(provider)).toEqual(['10-07', '10-09', '10-10'])
   })
 
   it('周线从日线合；存档开头截掉一半的那一周不给', async () => {
