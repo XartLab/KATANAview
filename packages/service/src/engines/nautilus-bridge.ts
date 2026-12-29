@@ -602,6 +602,11 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
       const waited = before ? now() - before.at : 0
       // 时钟往回拨过（差值是负的）算等够了。
       if (before && (before.pending || (waited >= 0 && waited < before.wait))) continue
+      // 同一连接上分不清两次暂停的回执。重连后按新快照再判，不能照旧帧补发。
+      if (lateAnswers.has(`instance.pause|${id}`)) {
+        socket.restart()
+        return
+      }
       options.log?.(
         breach
           ? `instance ${id} hit its drawdown line; pausing it`

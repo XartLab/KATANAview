@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { setTimeout as delay } from 'node:timers/promises'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
+import { WebSocket } from 'ws'
 import type { EngineCreateInput, EngineView } from '@katanaview/market/wire/engine'
 import type { EngineOrderGateway } from '@katanaview/market/wire/engine-orders'
 import type { LaunchRecord } from '@katanaview/market/wire/engine-launch'
@@ -164,6 +166,66 @@ describe('审查单里的四种', () => {
 })
 
 describe('记录跟着人改，别的时候一直管着', () => {
+  it('自动暂停回执丢失，重连后限额仍过松就再次叫停', async () => {
+    const { bridge, sol, latest } = await started()
+    fake.ack.mode = 'silent'
+    push(caps('900'))
+    await until(() => pauses() === 1)
+    await delay(600)
+    expect(sol()?.state).toBe('running')
+    fake.ack.mode = 'ok'
+    expect(await bridge.instance('pause', ID)).toMatchObject({ ok: false, unanswered: true })
+    for (const elapsed of [600, 60_000]) {
+      ahead += elapsed
+      push(caps('900'))
+      await delay(150)
+      expect.soft(pauses()).toBe(2)
+      expect.soft(sol()?.state).toBe('paused')
+      expect.soft(latest().link).toBe('connected')
+    }
+  })
+
+  it('重连首帧的限额已恢复，不按旧帧补发暂停', async () => {
+    const { sol } = await started()
+    // 只在旧连接上报限额过松，假引擎重连时仍发启动时的快照。
+    const instances = fake.instances.map((item) => (item.id === ID ? { ...item, ...caps('900') } : item))
+    const loose = bridgeFrame({ interventions: undefined, instances })
+    fake.ack.mode = 'silent'
+    fake.send(loose)
+    await until(() => pauses() === 1)
+    await delay(600)
+    fake.ack.mode = 'ok'
+    ahead += 600
+    fake.send(loose)
+    await until(() => sol()?.ownLimits?.maxNotional === '500')
+    expect(sol()?.state).toBe('running')
+    expect(pauses()).toBe(1)
+  })
+
+  it('重连后旧连接才送达的成功回执不能盖掉第二次暂停的拒绝', async () => {
+    const { sol } = await started()
+    using terminate = vi.spyOn(WebSocket.prototype, 'terminate')
+    fake.ack.mode = 'silent'
+    push(caps('900'))
+    await until(() => pauses() === 1)
+    await delay(600)
+    ahead += 600
+    push(caps('900'))
+    await until(() => pauses() === 2)
+    const old = terminate.mock.contexts[0]
+    if (!(old instanceof WebSocket)) throw new Error('没有捕获到重连前的 WebSocket')
+    const ack = { v: 2, type: 'ack', cmd: 'instance.pause', id: ID }
+    expect(old.emit('message', Buffer.from(JSON.stringify({ ...ack, ok: true })), false)).toBe(true)
+    fake.send({ ...ack, ok: false, message: 'refused' })
+    push(caps('901'))
+    await until(() => sol()?.ownLimits?.maxNotional === '901')
+    fake.ack.mode = 'ok'
+    ahead += 600
+    push(caps('901'))
+    await until(() => sol()?.state === 'paused')
+    expect(pauses()).toBe(3)
+  })
+
   it('没要求的项明确记成 null；写在发启动指令之前', async () => {
     const { bridge, disk } = await setup()
     await bridge.catalog()
