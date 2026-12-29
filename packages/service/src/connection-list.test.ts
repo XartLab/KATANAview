@@ -51,7 +51,12 @@ describe('连接列表', () => {
     ])
     first.put(MAIN_PRINCIPAL, 'c1', okx)
     const second = createConnectionList({ dataDir: dir })
-    expect(rows(second.list(MAIN_PRINCIPAL)).map((item) => item.id)).toEqual(['binance-public', 'okx-public', 'ashare', 'c1'])
+    expect(rows(second.list(MAIN_PRINCIPAL)).map((item) => item.id)).toEqual([
+      'binance-public',
+      'okx-public',
+      'ashare',
+      'c1',
+    ])
     expect(JSON.parse(readFileSync(join(dir, 'connections.json'), 'utf8')).connections).toHaveLength(4)
   })
 
