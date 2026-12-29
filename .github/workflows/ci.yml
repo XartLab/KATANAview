@@ -76,7 +76,9 @@ jobs:
 
   gate:
     name: Structure, docs, unit tests, types, build
-    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
+    # 推到 main 跑全量单测，A 股那几组要用数据引擎，等 native 编好再取。PR 上 native 可能跳过，这里照样要跑。
+    needs: native
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
     runs-on: ${{ vars.CI_5070X_ENABLED == 'true' && (((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref, 'refs/heads/')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && 'ci-5070x-linux' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON(vars.RUNS_ON || '"ubuntu-latest"')) }}
     # 每个 job 都限时：默认 6 小时，卡死一次就把 runner 占满。取最近成功运行里最长耗时的两倍以上（单测构建 13 分钟、分片 11 分钟）。
     timeout-minutes: 30
@@ -132,6 +134,14 @@ jobs:
         run: bash scripts/ci/annotate.sh pnpm test:quick
       # test:quick 只跑受改动影响的单测，只改工作流或 package.json 时选不到这条检查，所以单独跑。
       - run: bash scripts/ci/annotate.sh node scripts/check-dependency-hygiene.mjs
+      - if: ${{ github.event_name != 'pull_request' }}
+        uses: actions/download-artifact@v8
+        with:
+          name: data-engine-linux-x64
+          path: packages/data-engine/native
+      # TrialBar、ToolCard 两个单测要开真浏览器量排版。
+      - if: ${{ github.event_name != 'pull_request' }}
+        run: bash scripts/ci/annotate.sh pnpm exec playwright install --with-deps --only-shell chromium
       - if: ${{ github.event_name != 'pull_request' }}
         run: bash scripts/ci/annotate.sh pnpm test
       - if: ${{ github.event_name != 'pull_request' }}
