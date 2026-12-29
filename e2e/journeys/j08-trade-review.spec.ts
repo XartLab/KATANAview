@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Locator, Page } from '@playwright/test'
-import { FIXED_TIME } from '../support'
 import { fillDateTime } from '../date-time-input'
 import type { Lane } from '../lanes'
-import { addPanel, clickChartTool, expect, openAndConnect, setConfirmAbove, setTime, test } from './app'
+import { addPanel, clickChartTool, expect, openAndConnect, setConfirmAbove, test } from './app'
 
 // J08 复盘一笔交易（docs/product/journeys.md，产品稿场景 9）：参考 ATAS 交易统计与产品稿「复盘像下棋」。
 const replayBar = (page: Page) => page.getByRole('toolbar', { name: '回放' })
@@ -82,12 +81,15 @@ test('J08 复盘一笔交易', async ({ page, lane }) => {
       .getByRole('button', { name: '买入', exact: true })
       .click()
     await expect(ticket()).toContainText('已提交：买入 买 0.01')
-    await replayBar(page).getByRole('button', { name: /^播放/ }).click()
-    await setTime(page, lane, FIXED_TIME + 30_000)
-    await expect(replayDesk()).toContainText('0.01', { timeout: 30_000 })
+    // 播放时拨快墙钟会一次推进几十根，慢机处理行情期间可能错过服务心跳。每笔市价单只需走到下一根。
+    const step = replayBar(page).getByRole('button', { name: '前进一根', exact: true })
+    await step.click()
+    await expect(replayDesk()).toContainText('仓位 多 0.01 @', { timeout: 30_000 })
     await replayDesk().getByRole('button', { name: '平仓', exact: true }).click()
-    await page.getByRole('dialog', { name: '平仓' }).getByRole('button', { name: '平仓', exact: true }).click()
-    await setTime(page, lane, FIXED_TIME + 60_000)
+    const close = page.getByRole('dialog', { name: '平仓' })
+    await close.getByRole('button', { name: '平仓', exact: true }).click()
+    await expect(close).toBeHidden()
+    await step.click()
     await expect(replayDesk()).toContainText('仓位 无', { timeout: 30_000 })
     await replayDesk().getByRole('button', { name: '结束回放交易' }).click()
     await replayDesk().getByRole('button', { name: '确认结束？' }).click()

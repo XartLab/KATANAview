@@ -120,18 +120,23 @@ async function openDay(page: Page, info: TestInfo, date: string) {
 
 /** 图上从 from 到 to（含）的日线算出的区间涨跌（末根收盘 - 首根开盘）/ 首根开盘、最高、最低、交易日数。 */
 async function rangeOnChart(page: Page, from: string, to: string) {
-  return page.evaluate(
-    ([from, to]) => {
-      const charts = (globalThis as unknown as { katanaCharts: Map<string, ChartLike> }).katanaCharts
-      const bars = [...charts.values()][0]!
+  const stats = await page.waitForFunction(
+    ({ from, to }) => {
+      // 图表面板重建时，测试页暴露的图表表项会暂时消失。
+      const { katanaCharts } = globalThis as unknown as { katanaCharts?: Map<string, ChartLike> }
+      const chart = katanaCharts?.values().next().value
+      if (!chart) return null
+      const day = (time: number) => new Date(time).toISOString().slice(0, 10)
+      const bars = chart
         .mainSeries()
         .bars()
         .filter((bar) => {
-          const date = new Date(bar.time).toISOString().slice(0, 10)
-          return date >= from! && date <= to!
+          const date = day(bar.time)
+          return date >= from && date <= to
         })
-      const first = bars[0]!
-      const last = bars.at(-1)!
+      const first = bars[0]
+      const last = bars.at(-1)
+      if (!first || !last || day(first.time) !== from || day(last.time) !== to) return null
       return {
         change: (last.close - first.open) / first.open,
         open: first.open,
@@ -141,8 +146,11 @@ async function rangeOnChart(page: Page, from: string, to: string) {
         days: bars.length,
       }
     },
-    [from, to],
+    { from, to },
+    { timeout: 5_000 }, // 与 Playwright 默认断言时限一致。
   )
+  // waitForFunction 只返回满足条件的那次快照。
+  return (await stats.jsonValue())!
 }
 
 const visibleRange = (page: Page) =>
