@@ -5,6 +5,7 @@ import type {
   ExitMark,
   AccountSource,
   Dec,
+  InstrumentSpec,
   MarginMode,
   Order,
   OrderState,
@@ -535,6 +536,8 @@ export type Venue = {
     account: Account,
     amendment?: { quantityChanged: boolean },
   ) => { ok: true } | { ok: false; code: RejectCode; message: Message }
+  /** 这个账户自己的数量步长与最小量（基础币）：同一个品种，交易所的模拟盘与实盘可以不同（#3546）。不给或 null 就用台账里那份。 */
+  lot?: (account: Account, instrument: string) => Pick<InstrumentSpec, 'qtyStep' | 'minQty'> | null
   /**
    * A 股通道（#1697）：给下单前的 A 股规则判断要的情形。不给就不判（回放、OKX）。
    * 拿不到（涨跌停价还没取到、品种不认得）返回原因，网关拒单并说明，不猜。

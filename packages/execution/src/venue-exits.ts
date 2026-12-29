@@ -35,7 +35,7 @@ const STEP_WAIT_MS = 10_000
 
 export type VenueExitsDeps = {
   rules: OrderRules
-  ensureSpec: (instrument: string) => InstrumentSpec | null
+  specOn: (account: Account, instrument: string) => InstrumentSpec | null
   ledger: Ledger
   write: (request: LedgerAction) => LedgerResult
   transaction: <T>(run: () => T) => T
@@ -166,7 +166,7 @@ export function createVenueExits(deps: VenueExitsDeps) {
         'venue',
         /*i18n*/ { id: 'execution.plan.sendFailed', message: '无法发送保护单或平仓单，请核对委托记录' },
       )
-    const spec = deps.ensureSpec(order.instrument)
+    const spec = deps.specOn(account, order.instrument)
     if (!spec) {
       for (const id of ids) drop(id, '不认得品种')
       return reject(
@@ -539,7 +539,7 @@ export function createVenueExits(deps: VenueExitsDeps) {
       .heldOf(close.accountId, close.instrument)
       .minus(sellReservation(mine, close.accountId, close.instrument, isLive).qty)
     // 余额可能还没扣掉刚卖出的。平仓量和撤单时释放的量都是原持仓的下界，不能只从保护量扣成交。
-    const spec = deps.ensureSpec(close.instrument)
+    const spec = deps.specOn(account, close.instrument)
     const coin = account.venue?.balances?.items.find((item) => item.ccy === spec?.base)
     if (spec && coin) {
       const freedQty = [...allocation.values()].reduce((sum, qty) => sum.plus(qty), ZERO)

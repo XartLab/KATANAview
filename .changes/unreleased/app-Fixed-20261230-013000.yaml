@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: OKX demo accounts now use the demo contract sizes. Order size, fills and positions were off by 10 to 100 times on contracts whose demo and live sizes differ.
+time: 2026-12-30T01:30:00+08:00

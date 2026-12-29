@@ -157,6 +157,8 @@ export type FakeAccount = {
 }
 
 export type FakeAccountHooks = {
+  /** 永续的下单步长（张）；不给是 1 张。 */
+  lotOf?: (instId: string) => number
   /** 往登录过的、订阅了这个频道的 WebSocket 连接推一条。 */
   push(channel: PrivateChannel, data: unknown[]): void
 }
@@ -173,6 +175,10 @@ const same = (a: string, b: string) => {
 const DAY_MS = 24 * 3600_000
 
 export function createFakeAccount(hooks: FakeAccountHooks) {
+  const wholeLots = (instId: string, sz: string) => {
+    const lots = Number(sz) / (hooks.lotOf?.(instId) ?? 1)
+    return Math.abs(lots - Math.round(lots)) < 1e-9
+  }
   let credentials = FAKE_CREDENTIALS
   let environment: 'demo' | 'live' = 'demo'
   let clockSkewMs = 0
@@ -568,7 +574,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
     // 现货模式（acctLv 1）的账户下合约单：OKX 回 51010（用户模拟盘实测，2026-11-07）
     if (instId.endsWith('-SWAP') && config.acctLv === '1')
       return failure('51010', "You can't complete this request under your current account mode", { clOrdId })
-    if (instId.endsWith('-SWAP') && !Number.isInteger(Number(sz)))
+    if (instId.endsWith('-SWAP') && !wholeLots(instId, sz))
       return failure('51121', 'Order quantity must be a multiple of the lot size', { clOrdId })
     if (hedgeMode() ? posSide !== 'long' && posSide !== 'short' : posSide !== undefined && posSide !== 'net')
       return failure('51000', 'Parameter posSide error', { clOrdId })
@@ -655,7 +661,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
     if (orderPx !== '-1' && !(Number(orderPx) > 0)) return fail('51000', 'Parameter orderPx error')
     if (instId.endsWith('-SWAP') && config.acctLv === '1')
       return fail('51010', "You can't complete this request under your current account mode")
-    if (instId.endsWith('-SWAP') && !Number.isInteger(Number(sz)))
+    if (instId.endsWith('-SWAP') && !wholeLots(instId, sz))
       return fail('51121', 'Order quantity must be a multiple of the lot size')
     if (hedgeMode() ? posSide !== 'long' && posSide !== 'short' : posSide !== undefined && posSide !== 'net')
       return fail('51000', 'Parameter posSide error')

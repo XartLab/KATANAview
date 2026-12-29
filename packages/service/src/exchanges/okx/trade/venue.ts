@@ -10,6 +10,7 @@ import type {
 } from '@katanaview/execution/venues'
 import type { MarkPrices } from './mark-price.ts'
 import type { TickerQuotes } from './ticker-quotes.ts'
+import type { ConnectionEnv } from '../account/credentials.ts'
 import { KATANA_ORDER_TAG } from '@katanaview/market/wire/account'
 import { type Message } from '@katanaview/market/wire/message'
 import type { OkxMeta } from '../mapping.ts'
@@ -54,7 +55,7 @@ export type OkxVenueOptions = {
   /** 能力或状态变了通知（账户管理器的 watch）：重连以后据此核实待核实的单。 */
   watch: (listener: () => void) => () => void
   /** 品种目录（ref → 面值、步长）；读到之前是 null，下单被拒并说明。 */
-  metas: () => ReadonlyMap<string, OkxMeta> | null
+  metas: (env: ConnectionEnv) => ReadonlyMap<string, OkxMeta> | null
   /** 标记价（OKX 公开的 mark-price 通道，mark-price.ts）：watch 开始订，price 取最近一次；没有是 null，不猜。 */
   mark?: Omit<MarkPrices, 'close'>
   quotes?: Omit<TickerQuotes, 'close'>
@@ -165,17 +166,19 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
     return { ok: true, session }
   }
 
-  const metaOf = (ref: string): OkxMeta | null | 'loading' => {
-    const metas = options.metas()
+  /** 按账户所在的环境取规格：模拟盘与实盘的面值、步长不同（#3546）。 */
+  const metaOf = (account: Account, ref: string): OkxMeta | null | 'loading' => {
+    const metas = options.metas(identityOf(account)?.env === 'live' ? 'live' : 'demo')
     return metas === null ? 'loading' : (metas.get(ref) ?? null)
   }
 
   /** 台账的基础币数量 → OKX 的下单数量（永续是张，现货是基础币）；不是 lotSz 的整数倍、小于最小量、算不了就是错误说明。 */
   function sizeOf(
+    account: Account,
     ref: string,
     qty: string,
   ): { ok: true; sz: string; meta: OkxMeta } | { ok: false; code: 'invalid' | 'unknown' | 'venue'; message: Message } {
-    const meta = metaOf(ref)
+    const meta = metaOf(account, ref)
     if (meta === 'loading') return no('venue', NO_METAS)
     if (meta === null)
       return no(
@@ -484,7 +487,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
         const account = lookup.account(order.accountId)
         const checked = account ? usable(account) : null
         if (!account || !checked || !checked.ok) continue
-        const meta = metaOf(order.instrument)
+        const meta = metaOf(account, order.instrument)
         if (meta === 'loading' || meta === null) continue
         // 条件单在 OKX 里是算法单，按 algoClOrdId 查（GET /trade/order-algo），不在普通委托里（#1702）
         const found =
@@ -776,21 +779,22 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
   }
   const unlinkLast = options.quotes?.onPrice(priceChanged)
   const unlinkMark = options.mark?.onPrice(priceChanged)
-  const awaitingMeta = new Set<string>()
-  function watchPrice(instrument: string) {
-    const meta = metaOf(instrument)
+  const awaitingMeta = new Map<string, readonly [Account, string]>()
+  function watchPrice(account: Account, instrument: string) {
+    const key = `${account.id}|${instrument}`
+    const meta = metaOf(account, instrument)
     if (meta === 'loading') {
-      awaitingMeta.add(instrument)
+      awaitingMeta.set(key, [account, instrument])
       return
     }
-    awaitingMeta.delete(instrument)
+    awaitingMeta.delete(key)
     if (!meta) return
     instruments.set(meta.instId, instrument)
     options.mark?.watch(meta.instId)
     options.quotes?.watch(meta.instId)
   }
   const stopWatching = options.watch(() => {
-    for (const instrument of awaitingMeta) watchPrice(instrument)
+    for (const [account, instrument] of awaitingMeta.values()) watchPrice(account, instrument)
     void verify()
   })
 
@@ -813,7 +817,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       const result = usable(account)
       if (!result.ok) return result
       if (amendment && !amendment.quantityChanged) return { ok: true }
-      const sized = sizeOf(order.instrument, order.qty)
+      const sized = sizeOf(account, order.instrument, order.qty)
       if (!sized.ok) return sized
       // 市价单没有自己的价，风险要按标记价算：还没收到就拒并说明（已经开始订了，稍后再试），不拿别的价顶
       if (!amendment && order.type === 'market' && options.mark) {
@@ -830,6 +834,13 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       }
       return { ok: true }
     },
+    lot: (account, instrument) => {
+      const meta = metaOf(account, instrument)
+      if (meta === 'loading' || meta === null || meta.inverse || meta.lotSz === undefined) return null
+      const base = (size: number) =>
+        canon(meta.product === 'spot' ? dec(String(size)) : dec(String(size)).times(dec(String(meta.ctVal))))
+      return { qtyStep: base(meta.lotSz), minQty: base(meta.minSz ?? meta.lotSz) }
+    },
     now: () => now(),
     configure: () => {},
     unsupportedOcoLink: NO_OCO_LINK,
@@ -837,7 +848,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       const checked = usable(account)
       if (!checked.ok) return checked
       if (order.link === 'oco' && !order.oco) return no('invalid', NO_OCO_LINK)
-      const sized = sizeOf(order.instrument, order.qty)
+      const sized = sizeOf(account, order.instrument, order.qty)
       if (!sized.ok) return sized
       const picked = [
         order.oco?.takeProfit?.triggerPxType,
@@ -879,9 +890,9 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
         return no('unknown', /*i18n*/ { id: 'service.okx.trade.noOrder', message: '没有这张订单' })
       const checked = usable(account)
       if (!checked.ok) return checked
-      const sized = patch.qty === undefined ? null : sizeOf(order.instrument, patch.qty)
+      const sized = patch.qty === undefined ? null : sizeOf(account, order.instrument, patch.qty)
       if (sized && !sized.ok) return sized
-      const meta = metaOf(order.instrument)
+      const meta = metaOf(account, order.instrument)
       if (meta === 'loading' || meta === null) return no('venue', NO_METAS)
       // 按金额下的单，改数量或触发价都要重算金额（跟首单同一个换算）
       const quoteBuy = isStandaloneStop(order)
@@ -981,7 +992,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
         )
       const checked = usable(account)
       if (!checked.ok) return checked
-      const meta = metaOf(entry.instrument)
+      const meta = metaOf(account, entry.instrument)
       if (meta === 'loading' || meta === null) return no('venue', NO_METAS)
       const leader = childrenOf(entry)[0] ?? lookup.legsOf(legs.takeProfit?.id ?? legs.stopLoss?.id ?? '')[0]
       if (!leader) return no('invalid', NO_ATTACHED)
@@ -1069,7 +1080,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       if (!order || !account) return null
       const checked = usable(account)
       if (!checked.ok) return checked
-      const meta = metaOf(order.instrument)
+      const meta = metaOf(account, order.instrument)
       if (meta === 'loading' || meta === null) return no('venue', NO_METAS)
       const { rest } = checked.session
       if (isStandaloneStop(order) && !isAlgoChild(order)) {
@@ -1112,14 +1123,14 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       void cancelPlain(rest, order.id, { instId: meta.instId, ...ref }, meta)
       return { ok: true, pending: true }
     },
-    watch: (_account, instrument) => watchPrice(instrument),
+    watch: (account, instrument) => watchPrice(account, instrument),
     knows: (orderId) => lookup.order(orderId) !== undefined,
     // 交易所场所不接回放：没有「接回」这回事，台账里的挂单就是交易所的挂单（对账由场所回报写入口做）
     restore: () => ({ ok: true }),
     lastTime: () => null,
     // 到达价的快照（#1992）：最新成交价与买一卖一来自 tickers，标记价来自 mark-price，各带自己的收到时刻；谁也不冒充谁
-    quote: (_account, instrument) => {
-      const meta = metaOf(instrument)
+    quote: (account, instrument) => {
+      const meta = metaOf(account, instrument)
       if (meta === 'loading' || meta === null) return null
       instruments.set(meta.instId, instrument)
       options.quotes?.watch(meta.instId)
@@ -1133,8 +1144,8 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
         mark: mark !== null && markAt !== null ? { price: mark, time: markAt } : null,
       }
     },
-    lastPrice: (_account, instrument) => {
-      const meta = metaOf(instrument)
+    lastPrice: (account, instrument) => {
+      const meta = metaOf(account, instrument)
       if (meta === 'loading' || meta === null) return null
       options.mark?.watch(meta.instId)
       options.quotes?.watch(meta.instId)

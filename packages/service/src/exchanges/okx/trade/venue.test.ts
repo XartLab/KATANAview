@@ -2,6 +2,7 @@
 import type { Account, Order } from '@katanaview/ledger'
 import type { Venue, VenueOrderIn, VenueUpdate } from '@katanaview/execution/venues'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
+import type { ConnectionEnv } from '../account/credentials.ts'
 import type { OkxTradeRest } from './rest.ts'
 import { createOkxVenue } from './venue.ts'
 
@@ -22,7 +23,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-function setup() {
+function setup(specs: readonly ConnectionEnv[] = ['demo']) {
   const common = {
     accountId: account.id,
     instrument: ref,
@@ -70,8 +71,10 @@ function setup() {
       net: () => '0.1',
     },
     session: () => ({ uid: '42', env: 'demo', permissions: ['trade'], rest }),
-    metas: () =>
-      new Map([[ref, { instId, ref, product: 'perp', base: 'BTC', quote: 'USDT', ctVal: 0.01, inverse: false }]]),
+    metas: (env) =>
+      specs.includes(env)
+        ? new Map([[ref, { instId, ref, product: 'perp', base: 'BTC', quote: 'USDT', ctVal: 0.01, inverse: false }]])
+        : null,
     watch: () => () => {},
   })
   dispose.push(venue.dispose)
@@ -88,6 +91,12 @@ function setup() {
 const found = (state: string, slTriggerPx?: string) => ({
   kind: 'ok' as const,
   data: { ...ack.data, instId, state, ...(slTriggerPx ? { slTriggerPx } : {}) },
+})
+
+it('只读到实盘的规格时，模拟盘账户拒绝下单，不拿实盘的顶（#3546）', () => {
+  const order = { instrument: ref, side: 'buy', type: 'limit', qty: '0.1', price: '60000', tif: 'GTC' } as const
+  expect(setup(['live']).venue.validate!(order, account)).toMatchObject({ ok: false, code: 'venue' })
+  expect(setup(['demo']).venue.validate!(order, account)).toEqual({ ok: true })
 })
 
 describe('OKX 独立保护单', () => {
