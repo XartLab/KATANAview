@@ -59,6 +59,13 @@ describe('防来回跳', () => {
     expect(waits).toEqual([2 * COOL_MS, 4 * COOL_MS, COOL_MAX_MS, COOL_MAX_MS])
   })
 
+  it('停用着的时候又没取到（全断时会问到）：不翻倍、不往后推，到点照样再试', () => {
+    const health = failed(FAIL_LIMIT)
+    let again = health
+    for (let at = 1_000; at < COOL_MS; at += 5_000) again = afterFail(again, at)
+    expect(again).toMatchObject({ trips: 1, downUntil: COOL_MS })
+  })
+
   it('一会儿好一会儿坏的一家，一小时里停用不超过 15 次', () => {
     let health = FRESH
     let trips = 0

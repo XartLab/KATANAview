@@ -27984,13 +27984,13 @@ msgstr "Tencent"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/index.ts
-msgid "service.ashare.upstream.bars"
-msgstr "Tencent, Eastmoney as fallback"
+msgid "service.ashare.upstream.quotes"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/index.ts
-msgid "service.ashare.upstream.quotes"
-msgstr ""
+msgid "service.ashare.upstream.bars"
+msgstr "Tencent, Eastmoney as fallback"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/index.ts

@@ -44,6 +44,7 @@ describe('自动换', () => {
       now: OPEN,
       tencentDown: false,
       tencentStamp: '20261229100000',
+      limits: { limitUp: null, limitDown: null } as Pick<BoardQuote, 'limitUp' | 'limitDown'>,
       sina: row('1532.000', '1528.000', '10:00:00'),
     }
     const quote = (): BoardQuote => ({
@@ -51,8 +52,7 @@ describe('自动换', () => {
       prevClose: 1528,
       changePercent: 0.2,
       quoteVolume: 1,
-      limitUp: null,
-      limitDown: null,
+      ...state.limits,
       stamp: state.tencentStamp,
     })
     const tencent = {
@@ -91,6 +91,24 @@ describe('自动换', () => {
     expect(run.sources.using().source).toBe('tencent')
   })
 
+  it('新浪没有涨跌停价：当天腾讯给过的接着用；隔天的不用', async () => {
+    const run = setup()
+    run.state.limits = { limitUp: 1680.8, limitDown: 1375.2 }
+    await run.last()
+    run.state.tencentDown = true
+    expect((await run.sources.quotes(symbols)).get(KEY)).toMatchObject({
+      last: 1532,
+      limitUp: 1680.8,
+      limitDown: 1375.2,
+    })
+    const stale = setup()
+    stale.state.limits = { limitUp: 1680.8, limitDown: 1375.2 }
+    stale.state.tencentStamp = '20261228150000'
+    await stale.last()
+    stale.state.tencentDown = true
+    expect((await stale.sources.quotes(symbols)).get(KEY)).toMatchObject({ limitUp: null, limitDown: null })
+  })
+
   it('两家都断：抛腾讯的原因', async () => {
     const run = setup()
     run.state.tencentDown = true
@@ -112,6 +130,16 @@ describe('自动换', () => {
     run.state.sina = row('1540.000', '1528.000', '10:02:00')
     expect(await run.last()).toBe(1540)
     expect(run.sources.using().source).toBe('sina')
+  })
+
+  it('午休、收盘后两家的时刻本来就不一样（2026-12-29 收盘后一家 16:14、一家 15:35）：不算停住', async () => {
+    for (const time of ['2026-12-29T04:00:00Z', '2026-12-29T07:03:00Z']) {
+      const run = setup()
+      run.state.now = Date.parse(time)
+      run.state.sina = row('1540.000', '1528.000', '15:02:00')
+      expect(await run.last()).toBe(1531)
+      expect(run.request).not.toHaveBeenCalled()
+    }
   })
 
   it('两家时刻一样旧（冷门票没成交）：不换，一分钟里只比一次', async () => {

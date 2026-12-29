@@ -27984,13 +27984,13 @@ msgstr "腾讯"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/index.ts
-msgid "service.ashare.upstream.bars"
-msgstr "腾讯，取不到时东方财富"
+msgid "service.ashare.upstream.quotes"
+msgstr "腾讯，取不到时新浪"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/index.ts
-msgid "service.ashare.upstream.quotes"
-msgstr "腾讯，取不到时新浪"
+msgid "service.ashare.upstream.bars"
+msgstr "腾讯，取不到时东方财富"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/index.ts

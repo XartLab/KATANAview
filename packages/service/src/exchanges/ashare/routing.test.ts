@@ -213,6 +213,35 @@ describe('没手动选过的：自动换源', () => {
     expect(daily()).toMatchObject({ effective: 'ashare', auto: { why: 'preferred', lastOkAt: 60_000 } })
   })
 
+  it('这一家没有的周期：不问它，也不算它没取到', async () => {
+    const asked: string[] = []
+    const builtin = stub('ashare', BUILTIN_PROVIDES, 10, {
+      open: () => ({
+        feed: {
+          getBars: async ({ interval }) => {
+            asked.push(interval)
+            return [bar(10, 86_400_000), bar(10, 2 * 86_400_000)]
+          },
+          subscribeBars: () => () => {},
+        },
+      }),
+      intervals: ['D'],
+    })
+    const spare = stub('spare', ['bars.daily'], 10, { auto: true, intervals: ['D', 'W'] })
+    const router = createAshareRouter({
+      base: ashareInfo(),
+      builtin,
+      query: async () => ({ rows: [] }) as never,
+      providers: ashareProviderSet([spare]),
+      store: createRoutingStore({}),
+      clock: { now: () => 0, every: () => () => {} },
+    })
+    const { feed } = router.open(clock)
+    for (let i = 0; i < 4; i++) await feed!.getBars({ ...request, interval: 'W' })
+    expect(asked).toEqual([])
+    expect(router.routing.matrix().find((row) => row.id === 'bars.daily')!.effective).toBe('ashare')
+  })
+
   it('备用的价格口径对不上（复权过的）：不换，报默认那家的原因', async () => {
     let broken = false
     const builtin = stub('ashare', BUILTIN_PROVIDES, 10, {

@@ -45,6 +45,8 @@ export function afterFail(health: SourceHealth, now: number): SourceHealth {
 
 /** 直接停用：已经证实它不行（价格时刻停住、别家在走），不用再等几次。 */
 export function tripped(health: SourceHealth, now: number): SourceHealth {
+  // 全断时停用着的也会被问到：还没到点的失败不算新的一次，否则一次断线就把停用时长翻到顶，恢复了也要等五分钟才换回。
+  if (health.downUntil > now) return { ...health, goodSince: null }
   const trips = health.trips + 1
   return { ...health, trips, downUntil: now + coolOf(trips), goodSince: null }
 }
@@ -164,6 +166,8 @@ export type BasisLedger<B extends PricePoint> = {
     bars: readonly B[],
     overlap: (range: { start: number; end: number; limit: number }) => Promise<readonly B[]>,
   ): Promise<Basis>
+  /** 图上最新一根是什么时候的；没给过是 null。 */
+  latest(chart: string): number | null
   keep(chart: string, source: string, bars: readonly B[]): void
 }
 
@@ -179,6 +183,7 @@ export function createBasisLedger<B extends PricePoint>(): BasisLedger<B> {
       const slow = sameBasis(before.bars, await overlap(range))
       return slow === null ? 'unknown' : slow ? 'same' : 'different'
     },
+    latest: (chart) => shown.get(chart)?.bars.at(-1)?.time ?? null,
     keep(chart, source, bars) {
       if (bars.length === 0) return
       const before = shown.get(chart)

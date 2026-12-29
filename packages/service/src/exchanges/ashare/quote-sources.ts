@@ -11,7 +11,7 @@
 import { decodeGbk, malformed, type Provider } from '../http.ts'
 import { stampTime } from './depth.ts'
 import { createHealthBook, PATIENCE_MS, samePrice, type Choice } from './failover.ts'
-import { marketHours } from './periods.ts'
+import { tradingFlow } from './periods.ts'
 import { tencentSymbol, type AshareSymbol } from './symbols.ts'
 import type { Tencent, TencentDepth, TencentQuote } from './tencent.ts'
 
@@ -21,7 +21,7 @@ export type BoardQuote = Pick<
   'last' | 'changePercent' | 'quoteVolume' | 'limitUp' | 'limitDown' | 'halted' | 'stamp'
 > & { prevClose: number }
 
-/** 盘中价格时刻落后多少就去问另一家：同停用一次的时长（failover.ts 的 COOL_MS）。 */
+/** 连续竞价时价格时刻落后多少就去问另一家：同停用一次的时长（failover.ts 的 COOL_MS）。 */
 const STALE_MS = 60_000
 
 type SinaRow = { quote: BoardQuote; depth: TencentDepth }
@@ -137,7 +137,7 @@ export function createQuoteSources(options: {
       const at = now()
       const other = ORDER.find((item) => item !== source)!
       if (
-        marketHours(at) &&
+        tradingFlow(at) &&
         at - newest(rows) > STALE_MS &&
         at - comparedAt > STALE_MS &&
         book.of(other).downUntil <= at

@@ -109,6 +109,14 @@ class BasisError extends UpstreamError {
   }
 }
 
+/** 备用的最新一天比图上的旧：没坏，这次不用它。 */
+class BehindError extends UpstreamError {
+  constructor(provider: BarSource) {
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
+    super(`${NAMES[provider]}的日线比图上的旧，不换`)
+  }
+}
+
 /** 要的比新浪给得出的还早。 */
 class ReachError extends UpstreamError {
   constructor() {
@@ -116,6 +124,9 @@ class ReachError extends UpstreamError {
     super(`新浪 K 线只有最近 ${SINA_BARS_MAX} 根，要的更早`)
   }
 }
+
+/** 这几种是这一次不合用，不是这家坏了。 */
+const NOT_BROKEN = [BasisError, BehindError, ReachError]
 
 export function createBars(options: BarsOptions): AshareBars {
   const { tencent, eastmoney } = options
@@ -216,7 +227,7 @@ export function createBars(options: BarsOptions): AshareBars {
       } catch (error) {
         if (request.signal.aborted || !(error instanceof UpstreamError)) throw error
         // 内容认不得可能只是这一只票的事，不停用整家。
-        if (!(error instanceof BasisError) && !(error instanceof ReachError) && error.failure !== 'format_changed')
+        if (!NOT_BROKEN.some((kind) => error instanceof kind) && error.failure !== 'format_changed')
           book.fail(provider, now())
         if (first === undefined) first = error
         else others.push(message(error))
@@ -252,6 +263,9 @@ export function createBars(options: BarsOptions): AshareBars {
       const overlap = { ...request, ...range }
       return clip(await fetchFrom(provider, symbol, period, overlap), overlap)
     })
+    // 日线备用的最新一天比图上的还旧（比如当天的还没出）：换过去图会倒退一天，不换。
+    const latest = period.kind === 'daily' && request.end === undefined ? shown.latest(chart) : null
+    if (latest !== null && bars.length > 0 && bars.at(-1)!.time < latest) throw new BehindError(provider)
     if (basis !== 'same') {
       options.log?.(`A 股 K 线：${chart} 不换到${NAMES[provider]}（${basis}，拿到 ${bars.length} 根）`)
       throw new BasisError(provider, basis)

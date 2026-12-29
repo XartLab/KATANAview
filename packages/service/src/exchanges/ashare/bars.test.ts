@@ -86,9 +86,10 @@ describe('新浪作备用', () => {
   it('要的比新浪最早一根还早：不当成没有更早的，换东方财富', async () => {
     const { bars, calls } = three()
     const end = END - 2500 * MINUTE
-    const got = await bars.getBarsSourced({ symbol: '600519.XSHG', interval: 'M1', limit: 300, end, signal })
-    expect(got.provider).toBe('eastmoney')
+    const older = () => bars.getBarsSourced({ symbol: '600519.XSHG', interval: 'M1', limit: 300, end, signal })
+    expect((await older()).provider).toBe('eastmoney')
     expect(calls).toEqual(['sina', 'eastmoney'])
+    for (let i = 0; i < 3; i++) await older()
     // 够不着不算它坏了
     expect((await bars.getBarsFrom({ symbol: '000001.XSHE', interval: 'M1', limit: 5, signal })).provider).toBe('sina')
   })
@@ -112,7 +113,7 @@ describe('腾讯断了换东方财富', () => {
   const START = Date.parse('2026-11-02T00:00:00Z')
   const series = (scale: number) =>
     Array.from({ length: 8 }, (_, i) => ({ ...bar, time: START + i * DAY, close: (10 + i) * scale, volume: 1000 }))
-  function chart(eastmoneyScale: number) {
+  function chart(eastmoneyScale: number, missing = 0) {
     const state = { now: Date.parse('2026-11-13T08:00:00Z'), broken: false }
     const calls: string[] = []
     const tencent = {
@@ -125,7 +126,7 @@ describe('腾讯断了换东方财富', () => {
     const eastmoney = {
       klines: async () => {
         calls.push('eastmoney')
-        return series(eastmoneyScale)
+        return series(eastmoneyScale).slice(0, 8 - missing)
       },
     } as unknown as Eastmoney
     return { state, calls, bars: createBars({ tencent, eastmoney, now: () => state.now }) }
@@ -142,6 +143,14 @@ describe('腾讯断了换东方财富', () => {
     state.broken = false
     state.now += 60_000
     expect((await bars.getBarsFrom(ask)).provider).toBe('tencent')
+  })
+
+  it('备用的日线比图上旧一天：不换，图不倒退', async () => {
+    const { state, bars } = chart(1, 1)
+    await bars.getBars(ask)
+    state.broken = true
+    await expect(bars.getBars(ask)).rejects.toThrow('东方财富的日线比图上的旧，不换')
+    expect(bars.using().source).toBe('tencent')
   })
 
   it('东方财富给的是复权过的价（口径不同）：不接，写明原因', async () => {
