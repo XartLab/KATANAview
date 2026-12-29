@@ -19,6 +19,7 @@ import {
 import type { PanelContext } from '../../kit/types'
 import { chartFrame } from '../../kit/chart-interval'
 import { intervalCadence, pineStrategyLayers, publishWaiting, tickText } from './strategy-overlay'
+import { usePineMarket } from './use-pine-market'
 import type { BacktestFeed } from './use-backtest-bars'
 
 // 图上的 Pine 策略（#2151 第 2 步）：声明里写了 strategy() 的 Pine 图层，拿固定区间的 K 线（use-backtest-bars）在 Worker 里的引擎回测
@@ -40,6 +41,7 @@ export function PineStrategyOverlay({
   feed: BacktestFeed
 }) {
   const chartId = ctx.instance.id
+  const market = usePineMarket(chartId, symbol)
   const resolved = useResolvedSymbol(symbol, chartId)
   const symbolName = resolved.state === 'ready' ? resolved.instrument.name : undefined
   const calendar = calendarOf(resolved.state === 'ready' ? resolved.instrument : null)
@@ -111,7 +113,7 @@ export function PineStrategyOverlay({
           ...(costs.slippage === null || costs.slippageFrom === 'script' ? {} : { slippage: costs.slippage }),
         }
         const started = performance.now()
-        const reply = await backtestPine(item.source, item.layer.params, bars, tick, change)
+        const reply = await backtestPine(item.source, item.layer.params, bars, tick, change, market)
         if (stopped) return
         if (!reply.ok) {
           publishStrategyRun({ ...base, status: { kind: 'error', message: reply.error } })
@@ -131,12 +133,19 @@ export function PineStrategyOverlay({
         const { before } = item.layer
         // 改之前的那份按现在的成本跑，差别只来自改动。脚本里用变量写的成本读不出数，照它自己的。
         if (before?.script && declaresStrategy(before.script))
-          void backtestPine(before.script, before.params, bars, tick, {
-            capital: saved?.capital,
-            mode: saved?.mode,
-            ...(costs.commission === null ? {} : { commission: costs.commission }),
-            ...(costs.slippage === null ? {} : { slippage: costs.slippage }),
-          }).then((earlier) => {
+          void backtestPine(
+            before.script,
+            before.params,
+            bars,
+            tick,
+            {
+              capital: saved?.capital,
+              mode: saved?.mode,
+              ...(costs.commission === null ? {} : { commission: costs.commission }),
+              ...(costs.slippage === null ? {} : { slippage: costs.slippage }),
+            },
+            market,
+          ).then((earlier) => {
             if (stopped) return
             publishStrategyRun({
               ...done,
@@ -155,7 +164,7 @@ export function PineStrategyOverlay({
     }
     // 品种名只用来显示，不必重跑。
     // oxlint-disable-next-line react-hooks/exhaustive-deps
-  }, [api, wanted, chartId, symbol, calendar, cadence, tick, costsKey, data, error])
+  }, [api, wanted, chartId, symbol, calendar, cadence, tick, costsKey, data, error, market])
 
   // 图关了：摘掉这张图的结果。
   useEffect(() => () => pruneStrategyRuns(chartId, 'pine', new Set()), [chartId])

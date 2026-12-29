@@ -14,6 +14,7 @@ import { announceScript } from '../script/study'
 import { runPine } from './client'
 import { guessOverlay, guessTitle } from './declaration'
 import { pineStudyInputs, toPineInputs } from './inputs'
+import { runWithSeries, type PineMarket } from './security'
 import { toStudyOutput } from './translate'
 import { textHash } from '../text-hash'
 
@@ -87,6 +88,13 @@ export function guessTick(bars: readonly Bar[], given: number): number {
   return 10 ** -Math.min(8, places)
 }
 
+/** request.security 取数的范围：图上第一根的开盘到最后一根收盘，和根数。 */
+const span = (bars: readonly Bar[]) => ({
+  from: bars[0]?.time ?? 0,
+  until: (bars[bars.length - 1]?.time ?? 0) + barInterval(bars),
+  bars: bars.length,
+})
+
 /** 一条诊断写成一行：第几行、原因。 */
 export const formatDiagnostic = (item: PineDiagnostic): string => t`第 ${item.range.start.line} 行：${item.message}`
 
@@ -105,20 +113,27 @@ function start(
   entry: Entry,
   bars: readonly Bar[],
   tick: number,
+  market: PineMarket | undefined,
 ) {
   entry.running = true
   entry.startedAt = performance.now()
   const key = barsKey(bars)
   const firstTime = bars[0]?.time ?? null
-  void runPine({
-    source,
-    bars: pack(bars),
-    intervalMs: barInterval(bars),
-    // 品种代码与周期这里拿不到（指标只拿到 K 线）：syminfo.ticker 是空的。
-    ticker: '',
-    tick: guessTick(bars, tick),
-    inputs: values,
-  }).then((outcome) => {
+  void runWithSeries(
+    (series) =>
+      runPine({
+        source,
+        bars: pack(bars),
+        intervalMs: barInterval(bars),
+        // 品种代码与周期这里拿不到（指标只拿到 K 线）：syminfo.ticker 是空的。
+        ticker: '',
+        tick: guessTick(bars, tick),
+        inputs: values,
+        series,
+      }),
+    market,
+    span(bars),
+  ).then(({ outcome, missing }) => {
     entry.running = false
     entry.key = key
     entry.firstTime = firstTime
@@ -136,6 +151,8 @@ function start(
     } else {
       failure(source, entry, resultError(outcome.result))
     }
+    // 别的品种没取到而出的错不是脚本的错：图例照写，下一根柱再试。
+    if (missing) entry.error = null
     const took = performance.now() - entry.startedAt
     const queued = entry.queued
     if (queued && barsKey(queued.bars) !== key) {
@@ -145,7 +162,7 @@ function start(
         () => {
           const next = entry.queued ?? queued
           entry.queued = null
-          start(source, values, entry, next.bars, next.tick)
+          start(source, values, entry, next.bars, next.tick, market)
         },
         // 算得快的补足到 MIN_GAP；算得慢的歇跟它一样久（Worker 最多一半时间在算）。
         Math.max(took, MIN_GAP - took),
@@ -155,8 +172,8 @@ function start(
   })
 }
 
-const entryFor = (source: string, values: Record<string, number | boolean | string>): Entry => {
-  const id = `${source}\u0000${JSON.stringify(values)}`
+const entryFor = (scope: string, source: string, values: Record<string, number | boolean | string>): Entry => {
+  const id = `${scope}\u0000${source}\u0000${JSON.stringify(values)}`
   let entry = entries.get(id)
   if (!entry) {
     entry = {
@@ -188,17 +205,24 @@ export async function backtestPine(
   bars: readonly Bar[],
   tick: number,
   costs: Parameters<typeof withPineCosts>[1] = {},
+  market?: PineMarket,
 ): Promise<PineBacktest> {
   const costed = withPineCosts(source, costs)
   const run = async (inputs: Record<string, number | boolean | string>) => {
-    const outcome = await runPine({
-      source: costed,
-      bars: pack(bars),
-      intervalMs: barInterval(bars),
-      ticker: '',
-      tick: guessTick(bars, tick),
-      inputs,
-    })
+    const { outcome } = await runWithSeries(
+      (series) =>
+        runPine({
+          source: costed,
+          bars: pack(bars),
+          intervalMs: barInterval(bars),
+          ticker: '',
+          tick: guessTick(bars, tick),
+          inputs,
+          series,
+        }),
+      market,
+      span(bars),
+    )
     if (!outcome.ok) return outcome
     return outcome.result.ok
       ? { ok: true as const, result: outcome.result }
@@ -215,9 +239,13 @@ export async function backtestPine(
   return strategy ? { ok: true, title: declaration.title, strategy } : { ok: false, error: t`脚本没有交回回测结果` }
 }
 
-/** Pine 源码 → 引擎的指标定义；同一份源码是同一个对象（图层、图例、读数拿到的一样）。 */
-export function pineStudy(source: string): StudyDef {
-  const cached = defs.get(source)
+/**
+ * Pine 源码 → 引擎的指标定义；同一份源码是同一个对象（图层、图例、读数拿到的一样）。
+ * 脚本用到 request. 的，图上那份按 market 分开：它要按图上的品种去取别的品种。
+ */
+export function pineStudy(source: string, market?: PineMarket): StudyDef {
+  const scope = market && source.includes('request.') ? market.key : ''
+  const cached = defs.get(`${scope}\u0000${source}`)
   if (cached) return cached
   const draw = (entry: Entry, bars: readonly Bar[]): StudyOutput => {
     if (!entry.result || entry.firstTime !== (bars[0]?.time ?? null)) return emptyOutput()
@@ -251,16 +279,16 @@ export function pineStudy(source: string): StudyDef {
     compute(bars: readonly Bar[], inputs: StudyInputs, env) {
       const known = meta()
       const values = known ? toPineInputs(known.schema, inputs) : {}
-      const entry = entryFor(source, values)
+      const entry = entryFor(scope, source, values)
       // 出过错（编译不过、超时）的脚本不再重跑：每来一根都重算一遍没有意义，改了源码或参数就是新的一份。
       if (entry.error !== null) return emptyOutput()
       if (bars.length === 0) return emptyOutput()
       if (barsKey(bars) === entry.key) return draw(entry, bars)
       if (entry.running) entry.queued = { bars, tick: env.tick }
-      else start(source, values, entry, bars, env.tick)
+      else start(source, values, entry, bars, env.tick, scope ? market : undefined)
       return draw(entry, bars)
     },
   }
-  defs.set(source, def)
+  defs.set(`${scope}\u0000${source}`, def)
   return def
 }

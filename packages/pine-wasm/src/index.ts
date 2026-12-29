@@ -212,9 +212,19 @@ export type PineVisual = {
   candles: PineCandle[]
   unrendered: PineUnrendered
   strategy: PineStrategy | null
+  /** 脚本用 `request.security` 要了、这一遍没给数据的其他品种：它们按没有数据算的，给了（PineRun.series）再跑一遍。 */
+  requests: PineSeriesKey[]
 }
 
-export type PineResult = PineVisual | { ok: false; diagnostics?: PineDiagnostic[]; error?: string }
+/** `request.security` 要读的一串 K 线：脚本里写的品种代码，interval 是一根的秒数（月按 30 天）。 */
+export type PineSeriesKey = { symbol: string; interval: number }
+
+/** 宿主取来的一串。bars 只放已收盘的 K 线，旧的在前；null 是取不到。 */
+export type PineSeries = PineSeriesKey & { bars: readonly PineBar[] | null }
+
+export type PineResult =
+  | PineVisual
+  | { ok: false; diagnostics?: PineDiagnostic[]; error?: string; requests?: PineSeriesKey[] }
 
 export type PineRun = {
   source: string
@@ -228,6 +238,8 @@ export type PineRun = {
   tick: number
   /** 输入参数的值 `{输入 id: 值}`，没给的用脚本里的默认；类型对不上的也用默认。 */
   inputs?: Readonly<Record<string, number | boolean | string>>
+  /** 其他品种的数据，见 PineVisual.requests。 */
+  series?: readonly PineSeries[]
 }
 
 /** 自带指标的源码（同步取，不用等 wasm）：id 就是文件名，跟 `bundled()` 的 id 一一对应（单测对过）。上游注释里的产品名换成了中性说法。 */
@@ -385,6 +397,8 @@ type Exports = {
     tick: number,
     inputs: number,
     inputsLen: number,
+    series: number,
+    seriesLen: number,
   ) => number
 }
 
@@ -499,13 +513,15 @@ export async function loadPine(wasm: BufferSource, now: () => number = () => per
     },
     bundled: () => take(api.pine_bundled()) as PineBundled[],
     memoryBytes: () => api.memory.buffer.byteLength,
-    run({ source, bars, intervalMs, ticker, tick, inputs = {} }) {
+    run({ source, bars, intervalMs, ticker, tick, inputs = {}, series = [] }) {
       const sourceBytes = encoder.encode(source)
       const tickerBytes = encoder.encode(ticker)
       const sourcePointer = put(sourceBytes)
       const tickerPointer = put(tickerBytes)
       const inputsBytes = encoder.encode(JSON.stringify(inputs))
       const inputsPointer = put(inputsBytes)
+      const seriesBytes = encoder.encode(JSON.stringify(series))
+      const seriesPointer = put(seriesBytes)
       // f64 要 8 字节对齐：多要 8 个字节，从对齐的位置开始放。
       const values = bars instanceof Float64Array ? bars.length : bars.length * FIELDS
       const barsLen = values * 8 + 8
@@ -526,12 +542,15 @@ export async function loadPine(wasm: BufferSource, now: () => number = () => per
           tick,
           inputsPointer,
           inputsBytes.length,
+          seriesPointer,
+          seriesBytes.length,
         )
         return take(result) as PineResult
       } finally {
         api.pine_free(sourcePointer, sourceBytes.length)
         api.pine_free(tickerPointer, tickerBytes.length)
         api.pine_free(inputsPointer, inputsBytes.length)
+        api.pine_free(seriesPointer, seriesBytes.length)
         api.pine_free(barsPointer, barsLen)
       }
     },

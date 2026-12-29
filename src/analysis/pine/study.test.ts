@@ -189,3 +189,28 @@ describe('backtestPine', () => {
     expect(known).not.toEqual(await backtestPine(CROSS, {}, span, 0.01))
   })
 })
+
+describe('request.security 读其他品种', () => {
+  const source = '//@version=6\nindicator("pair")\nplot(request.security("ETHUSDT", "1", close))'
+
+  it('缺的品种取来再算一遍，图上画出它的值', async () => {
+    const chart = bars(5)
+    const load = vi.fn(async () => chart.map((bar) => [bar.time, 7, 7, 7, 7, 1] as const))
+    const def = pineStudy(source, { key: 'chart-a', load })
+    def.compute(chart, {}, env)
+    await settled(source)
+    expect(def.compute(chart, {}, env).plots[0]!.values).toEqual([7, 7, 7, 7, 7])
+    expect(load).toHaveBeenCalledWith('ETHUSDT', 60, { from: chart[0]!.time, until: chart[4]!.time + 60_000, bars: 5 })
+  })
+
+  it('没取到：图例写原因，下一根柱再试', async () => {
+    const load = vi.fn(async () => null)
+    const def = pineStudy(source, { key: 'chart-b', load })
+    def.compute(bars(5), {}, env)
+    await settled(source)
+    expect(pineError(source)).toContain('ETHUSDT')
+    def.compute(bars(6), {}, env)
+    await settled(source)
+    expect(load).toHaveBeenCalledTimes(2)
+  })
+})

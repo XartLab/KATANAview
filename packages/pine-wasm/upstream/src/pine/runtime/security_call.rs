@@ -685,7 +685,8 @@ impl Session {
             let chart_close = bar.open_time + (self.bar_seconds * 1000.0).round() as i64;
             while state.completed_candles < candles.len() {
                 let candle = &candles[state.completed_candles];
-                if time::bucket::end(candle.open_time, request.interval) > chart_close {
+                // 本地改动（KATANAview）：按宿主给的收盘时刻判断，不按「开盘时间所在那一格的结束」。
+                if candle.close_time > chart_close {
                     break;
                 }
                 state.last_result =

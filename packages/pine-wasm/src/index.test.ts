@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vite-plus/test'
-import { BUNDLED_SOURCES, loadPine, type PineBar, type SessionOutcome } from './index'
+import { BUNDLED_SOURCES, loadPine, type PineBar, type PineSeries, type SessionOutcome } from './index'
 
 const wasm = readFileSync(fileURLToPath(new URL('../wasm/pine.wasm', import.meta.url)))
 
@@ -509,5 +509,111 @@ describe('停盘缺口后的一根时长', async () => {
     const bars = [bar(T0, 1), bar(T0 + HOUR, 2), bar(T0 + 20 * HOUR, 3)]
     expect(values('timeframe.in_seconds(timeframe.period)', bars, HOUR)).toEqual([3600, 3600, 3600])
     expect(values('time_close - time', bars, HOUR)).toEqual([HOUR, HOUR, HOUR])
+  })
+})
+
+// request.security（#2151）。重点是不用到未来数据：高周期只能在收盘以后被看到。
+describe('request.security', async () => {
+  const engine = await loadPine(wasm)
+  const MINUTE = 60_000
+  const T0 = Date.UTC(2026, 0, 5)
+  const bar = (time: number, close: number): PineBar => [time, close, close, close, close, 1]
+  // 48 根 15 分钟柱（12 个小时），价格一直涨，拿到哪一根的值看数就知道。
+  const chart = Array.from({ length: 48 }, (_, i) => bar(T0 + i * 15 * MINUTE, 100 + i))
+  const values = (source: string, bars: readonly PineBar[], series?: PineSeries[]) => {
+    const result = engine.run({ source, bars, intervalMs: 15 * MINUTE, ticker: 'BTCUSDT', tick: 0.1, series })
+    if (!result.ok) throw new Error(JSON.stringify(result))
+    return { values: result.plots[0]!.values, requests: result.requests }
+  }
+  const script = (call: string) => `//@version=6\nindicator("s")\nplot(${call})`
+
+  for (const lookahead of ['barmerge.lookahead_off', 'barmerge.lookahead_on']) {
+    it(`本品种高周期：后面的 K 线不改变前面的值（${lookahead}）`, () => {
+      const source = script(`request.security(syminfo.tickerid, "60", close, lookahead=${lookahead})`)
+      const full = values(source, chart).values
+      for (let count = 1; count < chart.length; count++)
+        expect(values(source, chart.slice(0, count)).values, `前 ${count} 根`).toEqual(full.slice(0, count))
+    })
+  }
+
+  it('本品种高周期：没收盘的那一小时看不到，看到的是上一小时的收盘', () => {
+    const got = values(script('request.security(syminfo.tickerid, "60", close)'), chart).values
+    // 第 i 根属于第 floor(i/4) 小时，那一小时到第 4k+3 根收盘。
+    expect(got).toEqual(chart.map((_, i) => (i < 3 ? null : 100 + Math.floor((i + 1) / 4) * 4 - 1)))
+  })
+
+  it('其他品种：没给数据时列出要的品种和周期', () => {
+    const got = values(script('request.security("BINANCE:ETHUSDT", "60", close)'), chart)
+    expect(got.requests).toEqual([{ symbol: 'BINANCE:ETHUSDT', interval: 3600 }])
+    expect(got.values.every((value) => value === null)).toBe(true)
+  })
+
+  it('停盘缺口后的第一根，读不到还没收盘的高周期', () => {
+    const day = 24 * 60 * MINUTE
+    // 图上只有周一和周四 01:00–06:00：周四第一根跟前一根隔了三天。
+    const session = [0, 3].flatMap((d) =>
+      Array.from({ length: 6 }, (_, h) => bar(T0 + d * day + (h + 1) * 60 * MINUTE, 10 * (d + 1) + h)),
+    )
+    const run = (call: string, series?: PineSeries[]) => {
+      const result = engine.run({
+        source: script(call),
+        bars: session,
+        intervalMs: 60 * MINUTE,
+        ticker: 'BTCUSDT',
+        tick: 0.1,
+        series,
+      })
+      if (!result.ok) throw new Error(JSON.stringify(result))
+      return result.plots[0]!.values
+    }
+    const daily = [0, 1, 2, 3].map((d) => bar(T0 + d * day, 1000 + d))
+    expect(
+      run('request.security("ETHUSDT", "D", close)', [{ symbol: 'ETHUSDT', interval: 86_400, bars: daily }]),
+    ).toEqual([...Array<null>(6).fill(null), ...Array<number>(6).fill(1002)])
+    // 本品种：周四盘中看到的是周一那根日线（收在 15），不是正在走的周四。
+    expect(run('request.security(syminfo.tickerid, "D", close)')).toEqual([
+      ...Array<null>(6).fill(null),
+      ...Array<number>(6).fill(15),
+    ])
+  })
+
+  const hours = (opens: number[]) => opens.map((time, k) => bar(time, 1000 + k))
+
+  it('其他品种高周期：给到未来的数据也只用收了盘的', () => {
+    const series = [
+      { symbol: 'ETHUSDT', interval: 3600, bars: hours(Array.from({ length: 30 }, (_, k) => T0 + k * 60 * MINUTE)) },
+    ]
+    const got = values(script('request.security("ETHUSDT", "60", close)'), chart, series)
+    expect(got.requests).toEqual([])
+    expect(got.values).toEqual(chart.map((_, i) => (i < 3 ? null : 1000 + Math.floor((i + 1) / 4) - 1)))
+  })
+
+  // A 股这类日线的开盘时间记在前一天 16:00 UTC：不能因为它所在的 UTC 日过完了就当这根日线收盘了。
+  it('其他品种的日线不在 UTC 零点开：当天盘中看不到当天的日线', () => {
+    const day = 24 * 60 * MINUTE
+    const open = T0 - 8 * 60 * MINUTE
+    const series = [{ symbol: '600000', interval: 86_400, bars: hours([open, open + day, open + 2 * day]) }]
+    // 图上两天的小时柱：第一天 01:00–06:00、第二天 01:00–06:00 UTC（A 股交易时段）。
+    const session = [0, 1].flatMap((d) =>
+      Array.from({ length: 6 }, (_, h) => bar(T0 + d * day + (h + 1) * 60 * MINUTE, 10)),
+    )
+    const result = engine.run({
+      source: script('request.security("600000", "D", close)'),
+      bars: session,
+      intervalMs: 60 * MINUTE,
+      ticker: 'SIM',
+      tick: 0.01,
+      series,
+    })
+    if (!result.ok) throw new Error(JSON.stringify(result))
+    expect(result.plots[0]!.values).toEqual([...Array<null>(6).fill(null), ...Array<number>(6).fill(1000)])
+  })
+
+  it('取不到的品种报错；脚本写了 ignore_invalid_symbol 的跳过', () => {
+    const series = [{ symbol: 'NOPE', interval: 3600, bars: null }]
+    const run = (call: string) =>
+      engine.run({ source: script(call), bars: chart, intervalMs: 15 * MINUTE, ticker: 'BTCUSDT', tick: 0.1, series })
+    expect(run('request.security("NOPE", "60", close)')).toMatchObject({ ok: false })
+    expect(run('request.security("NOPE", "60", close, ignore_invalid_symbol=true)')).toMatchObject({ ok: true })
   })
 })
