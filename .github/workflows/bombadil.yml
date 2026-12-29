@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+name: Bombadil
+on:
+  schedule:
+    - cron: '17 18 * * *' # 北京时间 02:17
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  bombadil:
+    name: Random UI exploration (report only)
+    runs-on: ${{ fromJSON(vars.RUNS_ON_DOCKER || '"ubuntu-latest"') }}
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+        with:
+          dest: ${{ runner.temp }}/setup-pnpm-${{ github.repository_id }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ strategy.job-index || 0 }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: bash scripts/ci/pnpm-install.sh
+      - run: bash specs/ui/run.sh
+      - if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: bombadil
+          path: test-results/bombadil.*/
+          retention-days: 7
+          if-no-files-found: warn

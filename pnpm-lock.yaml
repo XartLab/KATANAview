@@ -367,6 +367,9 @@ importers:
         specifier: 3.25.76
         version: 3.25.76
     devDependencies:
+      '@antithesishq/bombadil':
+        specifier: 0.9.0
+        version: 0.9.0
       '@lingui/cli':
         specifier: 6.13.0
         version: 6.13.0(supports-color@9.4.0)
@@ -812,6 +815,10 @@ packages:
     peerDependenciesMeta:
       zod:
         optional: true
+
+  '@antithesishq/bombadil@0.9.0':
+    resolution: {integrity: sha512-y1AYo/0XdtvEsvRjrffNGDgFPc3+yr0RiAON7aoPkGLUa75bIZqkSYbMCGkvTUOZQlX2t1wXA5nLnFpaQl9X9w==}
+    hasBin: true
 
   '@arethetypeswrong/cli@0.18.6':
     resolution: {integrity: sha512-ajZVrYLevYHpVv2Hp5NA9H4Q6JfyWqpFPpFXKYw68pTuzhnI5carm3DXFGku1uoVOJhrK8aPWas8ZSYLzGUvcQ==}
@@ -8431,6 +8438,8 @@ snapshots:
       standardwebhooks: 1.1.1
     optionalDependencies:
       zod: 4.6.7
+
+  '@antithesishq/bombadil@0.9.0': {}
 
   '@arethetypeswrong/cli@0.18.6':
     dependencies:
