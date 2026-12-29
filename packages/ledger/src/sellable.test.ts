@@ -4,6 +4,7 @@
 import { describe, expect, it } from 'vite-plus/test'
 import golden from './sellable.golden.json'
 import { sellableBreakdown, sellableByInstrument, sellableOfTrades, type Settlement } from './sellable.ts'
+import type { Order } from './types.ts'
 
 describe('可卖分解：TSP 金样例', () => {
   for (const testCase of golden.cases)
@@ -11,7 +12,11 @@ describe('可卖分解：TSP 金样例', () => {
       const settlements = testCase.settlement as Record<string, Settlement>
       const result = sellableByInstrument({
         fills: testCase.fills as { instrument: string; side: 'buy' | 'sell'; qty: string; tradeDate: string }[],
-        pendingSells: testCase.pendingSells,
+        accountId: 'a',
+        orders: testCase.pendingSells.map(
+          (order, index) =>
+            ({ ...order, id: String(index), accountId: 'a', side: 'sell', state: 'working', filledQty: '0' }) as Order,
+        ),
         today: testCase.today,
         settlementOf: (instrument) => settlements[instrument] ?? 'T+1',
       })
@@ -26,7 +31,7 @@ describe('可卖分解', () => {
         { side: 'buy', qty: '500', tradeDate: '2026-10-20' },
         { side: 'buy', qty: '300', tradeDate: '2026-10-21' },
       ],
-      pendingSells: ['200'],
+      reserved: '200',
       today: '2026-10-21',
       settlement: 'T+1',
     })
@@ -39,7 +44,7 @@ describe('可卖分解', () => {
         { side: 'buy', qty: '0.1', tradeDate: '2026-10-20' },
         { side: 'buy', qty: '0.2', tradeDate: '2026-10-20' },
       ],
-      pendingSells: ['0.1'],
+      reserved: '0.1',
       today: '2026-10-21',
       settlement: 'T+0',
     })
@@ -53,7 +58,7 @@ describe('可卖分解', () => {
         { side: 'buy', qty: '1000', time: 21, opening: true },
         { side: 'buy', qty: '100', time: 21 },
       ],
-      [],
+      '0',
       basis,
     )
     expect(result).toMatchObject({ held: '1100', available: '1000', t1Locked: '100' })

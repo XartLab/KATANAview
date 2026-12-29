@@ -1300,6 +1300,26 @@ describe('E：条件单（止损、止损限价，order-algo，#1702）', () => 
     expect(order.filledQty).toBe('0.001')
   })
 
+  it('现货市价触发的买单改数量、只改触发价：都按改后的数量 × 触发价重算金额；金额太小不发', async () => {
+    const t = await start()
+    const placed = await t.placeReady({ instrument: 'BTCUSDT.OKX', type: 'stop', qty: '0.001', stopPrice: '90000' })
+    await received(t.okx, '/api/v5/trade/order-algo')
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    const amends = () => posts(t.okx, '/api/v5/trade/amend-algos').map((item) => item.body)
+    await t.send('order.amend', { order: placed.id, patch: { qty: '0.002' } })
+    await until(() => amends().length === 1, '改数量发出')
+    expect(amends()[0]).toMatchObject({ newSz: '180' })
+    await until(() => t.orders().find((item) => item.id === placed.id)?.qty === '0.002', '数量改好')
+    await t.send('order.amend', { order: placed.id, patch: { stopPrice: '95000' } })
+    await until(() => amends().length === 2, '改触发价发出')
+    expect(amends()[1]).toMatchObject({ newSz: '190', newTriggerPx: '95000' })
+    await until(() => t.orders().find((item) => item.id === placed.id)?.stopPrice === '95000', '触发价改好')
+    const small = await t.send('order.amend', { order: placed.id, patch: { qty: '0.00001', stopPrice: '90001' } })
+    expect(small.ok).toBe(false)
+    expect(JSON.stringify(small.message)).toContain('最小下单额')
+    expect(amends()).toHaveLength(2)
+  })
+
   it('现货市价买止损金额低于最小下单额（minSz × 触发价）：拒并说明，假 OKX 没收到请求', async () => {
     const t = await start()
     await t.placeReady({ instrument: 'BTCUSDT.OKX', price: '1000', qty: '0.001' })

@@ -317,10 +317,15 @@ export function SymbolSearch({
           {dialog?.mode === 'compare' ? t`叠加品种` : adding ? t`加入自选` : t`品种搜索`}
         </DialogTitle>
         <DialogDescription bare className="kc-visually-hidden">
-          {t({
-            message: '搜索已连接数据源里的品种，或输入公式（如 BTC/ETH）；左边按交易所、计价货币、产品类型筛选。',
-            context: 'tooltip',
-          })}
+          {adding
+            ? t({
+                message: '搜索已连接数据源里的品种加入自选（公式品种不能加）；左边按交易所、计价货币、产品类型筛选。',
+                context: 'tooltip',
+              })
+            : t({
+                message: '搜索已连接数据源里的品种，或输入公式（如 BTC/ETH）；左边按交易所、计价货币、产品类型筛选。',
+                context: 'tooltip',
+              })}
         </DialogDescription>
         <header className="kc-ss-head">
           <label className="kc-ss-search">
@@ -376,15 +381,17 @@ export function SymbolSearch({
                   )}
                 </button>
               ))}
-              <button
-                type="button"
-                className="kc-ss-tool"
-                aria-label={t`公式`}
-                title={t({ message: '公式 — 用 ÷ − + × 组合品种', context: 'tooltip' })}
-                onClick={onFormula}
-              >
-                <SquareFunction />
-              </button>
+              {!adding && (
+                <button
+                  type="button"
+                  className="kc-ss-tool"
+                  aria-label={t`公式`}
+                  title={t({ message: '公式 — 用 ÷ − + × 组合品种', context: 'tooltip' })}
+                  onClick={onFormula}
+                >
+                  <SquareFunction />
+                </button>
+              )}
             </nav>
           )}
         </header>
@@ -487,9 +494,10 @@ export function SymbolSearch({
           <section className="kc-ss-assets" aria-label={t`资产`}>
             <div className="kc-ss-col-head">
               <b>{t`资产`}</b>
-              {((parsed.ratio && rows.length === 0) || rows[0]?.instruments[0].instrument.venue === FORMULA_VENUE) && (
-                <span className="kc-ss-chip">{t`公式`}</span>
-              )}
+              {!adding &&
+                ((parsed.ratio && rows.length === 0) || rows[0]?.instruments[0].instrument.venue === FORMULA_VENUE) && (
+                  <span className="kc-ss-chip">{t`公式`}</span>
+                )}
               {chips.map((chip, index) => (
                 <span className="kc-ss-chip" key={index}>
                   {translateText(chip)}

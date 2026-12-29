@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Inspect parent and child fills in Orders and Account history.** Expand verified fills and open the order trace to compare filled and remaining quantities. Unlinked orders keep their own progress. ([#3528](https://github.com/XartLab/KATANAview/issues/3528))'
+time: 2026-12-29T22:46:00+08:00

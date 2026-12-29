@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Order amendments now follow the same trading rules as new orders.** A-share paper accounts reject invalid lot sizes, prices outside the daily limits and amendments during the lunch break. Increasing a sell order cannot exceed the available position. You can still set a stop loss on shares bought today.'
+time: 2026-12-29T15:00:25+08:00

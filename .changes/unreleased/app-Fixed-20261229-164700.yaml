@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**A-share stop triggers can move outside the daily price range.** The daily limits still apply to submitted limit prices. Paired take-profit and stop-loss orders now reserve shares only once, leaving independently purchased shares available to sell.'
+time: 2026-12-29T16:47:00+08:00
