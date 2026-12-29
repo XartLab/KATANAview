@@ -20,6 +20,7 @@ import { ReplayStatus, useFollowsReplay } from '../replay/ReplayStatus'
 import { CHART_TYPES, chartRule, labelOf, timeframeLabel, tradesFor } from '../shared'
 import { useViewNote } from '../timeframe/go-to'
 import type { ChartStatus } from '../trade/trade-feed'
+import { feedNotes } from './feed-notes'
 import { useFirstBarX } from '../use-first-bar-x'
 
 /** 图右上角的状态牌：加载（非时间柱报今天建到几成）、补历史、实时断线、暂不支持的图型。 */
@@ -46,21 +47,17 @@ export function ChartBadges({
   const chartType = settings.chartType
   const timeBars = settings.barType === 'time'
   const notes: string[] = []
+  const feed = feedNotes(status)
   if (status?.building !== undefined) notes.push(t`正在用逐笔建今天的柱 · ${Math.floor(status.building * 100)}%`)
   else if (!status || status.state === 'loading') notes.push(t`正在加载行情…`)
-  else if (status.state === 'ready' && !status.live && status.message) notes.push(status.message)
+  else if (feed.down) notes.push(feed.down)
   if (heatNote && status?.state === 'ready') notes.push(heatNote)
   // 图表要的周期数据源没有、由它较细的原生周期合成时，写出来（不让人把合成的柱当成交易所原生的）。
   const nativeBars = source?.nativeBars
   const base = timeBars && nativeBars ? synthesisBase(String(settings.timeframe), nativeBars) : null
   if (base && status?.state === 'ready') notes.push(t`由 ${frameTag(base)} 合成`)
   if (status?.loadingHistory) notes.push(timeBars ? t`正在补更早的 K 线…` : t`正在用逐笔补更早的柱…`)
-  if (status?.offline) {
-    const { source: from, through, older } = status.offline
-    if (older) notes.push(t`更早的 K 线来自本机离线数据（${from}）`)
-    else if (through) notes.push(t`本机离线数据（${from}），停在 ${through}`)
-    else notes.push(t`本机离线数据（${from}）`)
-  }
+  if (feed.offline) notes.push(feed.offline)
   if (status?.history) notes.push(status.history)
   if (status?.recorded) notes.push(...recordedNotes(status.recorded))
   // A 股公开数据的分钟线往回翻到头（#3031）：写明是东方财富到哪天、更早的怎么补，两行一块，只在看得到最早那根时出，排在这一摞的最前面。
@@ -75,9 +72,8 @@ export function ChartBadges({
     first: liveCharts.get(ctx.instance.id)?.mainSeries().bars()[0]?.time ?? null,
   })
   if (edge) notes.unshift(edge.join('\n'))
-  // 往左补的这一页没取到（#3032）：跟「到头」不同，写原因、说再往回拖能重试；排在这一摞最前。
-  const historyError = status?.state === 'ready' ? status.historyError : undefined
-  if (historyError) notes.unshift(t`更早的这次没取到（${historyError}），再往回拖可以重试`)
+  // 往左补的这一页没取到（#3032）：跟「到头」不同，只说再往回拖能重试，原因在数据源那边看；排在这一摞最前。
+  if (feed.older) notes.unshift(feed.older)
   const aside = edge !== null && firstX !== null && firstX >= EDGE_ASIDE_MIN ? firstX : null
   if (viewNote) notes.push(viewNote)
   // 分时（K16）：纵轴的基准是哪一天的昨收、只取到几日，常驻在图头。
