@@ -283,7 +283,7 @@ export function createPaper(
     settled: (instrument, now, fills) => {
       const info = ashareInstrument(instrument)
       const basis = info && settlementBasis(info, now)
-      return basis?.settlement === 'T+1' ? sellableOfTrades(fills, [], basis).sellable : null
+      return basis?.settlement === 'T+1' ? { qty: sellableOfTrades(fills, [], basis).sellable, day: basis.today } : null
     },
     sealed: (instrument, price, now) => {
       const limits = limitsOf(instrument, now)

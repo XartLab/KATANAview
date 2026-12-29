@@ -37,7 +37,7 @@ import { parseCashflow } from './cashflows.ts'
 function resetTrigger(
   next: Pick<
     Order,
-    'type' | 'exit' | 'state' | 'qty' | 'price' | 'stopPrice' | 'triggerPxType' | 'triggered' | 'triggeredQty'
+    'type' | 'exit' | 'state' | 'qty' | 'price' | 'stopPrice' | 'triggerPxType' | 'triggered' | 'triggeredDay'
   >,
   previous?: Order,
 ) {
@@ -51,7 +51,7 @@ function resetTrigger(
     next.triggerPxType !== previous.triggerPxType
   )
     next.triggered = false
-  if (!next.triggered) delete next.triggeredQty
+  if (!next.triggered) delete next.triggeredDay
 }
 
 export function addSimple<K extends 'orders' | 'cashflows'>(
@@ -213,8 +213,7 @@ export function updateOrders(
       next.queue = patch.queue as number
     }
     if (typeof patch.triggered === 'boolean') next.triggered = patch.triggered
-    if (typeof patch.triggeredQty === 'string') next.triggeredQty = patch.triggeredQty
-    else if (patch.triggeredQty === null) delete next.triggeredQty
+    if (typeof patch.triggeredDay === 'string') next.triggeredDay = patch.triggeredDay
     resetTrigger(next, order)
     if (typeof patch.crossing === 'boolean') next.crossing = patch.crossing
     else if (patch.crossing === null) delete next.crossing

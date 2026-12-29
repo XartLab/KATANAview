@@ -83,8 +83,8 @@ describe('模拟盘 A 股规则', () => {
     expect(today.ok && today.context).toMatchObject({ held: '800', sellable: '300' })
     // 国庆长假后的第一个交易日是 10-08：长假前买的那一批早就能卖
     const nextDay = Date.parse('2026-10-09T10:30:00+08:00')
-    expect(paper.rules.settled(STOCK, NOW, fills)).toBe('500')
-    expect(paper.rules.settled(STOCK, nextDay, fills)).toBe('800')
+    expect(paper.rules.settled(STOCK, NOW, fills)).toEqual({ qty: '500', day: '2026-10-08' })
+    expect(paper.rules.settled(STOCK, nextDay, fills)).toEqual({ qty: '800', day: '2026-10-09' })
     expect(paper.rules.settled('BTC-USDT', NOW, fills)).toBeNull()
     const later = paper.rules.ashare({ instrument: STOCK, now: nextDay, held: 800, fills, pendingSells: [] })
     expect(later.ok && later.context).toMatchObject({ sellable: '800' })

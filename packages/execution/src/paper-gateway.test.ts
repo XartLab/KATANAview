@@ -67,8 +67,10 @@ async function setup(decorateVenue?: GatewayDeps['decorateVenue'], qtyStep = '0'
         },
       }
     },
-    settled: (_instrument, at, fills) =>
-      sellableOfTrades(fills, [], { settlement: 'T+1', today: day(at), tradeDateOf: day }).sellable,
+    settled: (_instrument, at, fills) => ({
+      qty: sellableOfTrades(fills, [], { settlement: 'T+1', today: day(at), tradeDateOf: day }).sellable,
+      day: day(at),
+    }),
     sealed: (instrument, price) => (instrument !== STOCK ? null : price >= 11 ? 'up' : price <= 9 ? 'down' : null),
   }
   const ledger = createLedger({
@@ -1120,7 +1122,7 @@ describe('A 股 T+1：今天买的股当天不触发止盈止损（#3490）', ()
     expect(env.trades().filter((trade) => trade.side === 'sell')).toMatchObject([{ price: '9.4' }, { price: '9.8' }])
   })
   // 昨天 200、今天 100，止损 9.5；当天最后一笔触发了但旧股没卖完，第二天价格回升
-  async function mixed() {
+  async function mixed(extra: { takeProfit?: string } = {}) {
     const env = await setup()
     const id = env.open('ashare')
     env.print(STOCK, 10)
@@ -1130,7 +1132,7 @@ describe('A 股 T+1：今天买的股当天不触发止盈止损（#3490）', ()
     env.print(STOCK, 10)
     expect(env.gateway.place(buy(id, STOCK, '100'), 'ui').ok).toBe(true)
     env.print(STOCK, 10.2)
-    expect(env.gateway.setProtection(id, STOCK, { stopLoss: '9.5' }, 'ui').ok).toBe(true)
+    expect(env.gateway.setProtection(id, STOCK, { stopLoss: '9.5', ...extra }, 'ui').ok).toBe(true)
     env.batch(STOCK, [{ price: 9.4, amount: 100 }])
     const sells = () =>
       env
@@ -1142,17 +1144,28 @@ describe('A 股 T+1：今天买的股当天不触发止盈止损（#3490）', ()
     return { ...env, sells }
   }
 
-  it('旧股当天没卖完、第二天回升：只接着卖旧股，今天买的再跌破才卖', async () => {
+  it('旧股当天没卖完、第二天回升：都不卖，再跌破才一起卖', async () => {
     const env = await mixed()
     env.print(STOCK, 9.8)
     env.print(STOCK, 9.9)
+    expect(env.sells()).toEqual([['9.4', '100']])
+    env.print(STOCK, 9.5)
+    expect(env.sells().at(-1)).toEqual(['9.5', '200'])
+    expect(env.sells()).toHaveLength(2)
+  })
+
+  it.each(['一批', '分两批'])('第二天先止盈一部分再回落：%s 传，卖出都一样', async (how) => {
+    const env = await mixed({ takeProfit: '10.5' })
+    const prints = [
+      { price: 10.6, amount: 100 },
+      { price: 9.8, amount: 1000 },
+    ]
+    if (how === '一批') env.batch(STOCK, prints)
+    else for (const item of prints) env.batch(STOCK, [item])
     expect(env.sells()).toEqual([
       ['9.4', '100'],
-      ['9.8', '100'],
+      ['10.5', '100'],
     ])
-    env.print(STOCK, 9.5)
-    expect(env.sells().at(-1)).toEqual(['9.5', '100'])
-    expect(env.sells()).toHaveLength(3)
   })
 
   it('旧股当天没卖完、第二天还在线下：全部一起卖', async () => {
@@ -1163,7 +1176,7 @@ describe('A 股 T+1：今天买的股当天不触发止盈止损（#3490）', ()
       ['9.3', '200'],
     ])
   })
-  it('两张随单止损分同一份旧股：没卖完的只算在一张上，第二天回升不多卖', async () => {
+  it('两张随单止损当天没卖完，第二天回升：都不卖，再跌破才卖', async () => {
     const env = await setup()
     const id = env.open('ashare')
     const enter = (qty: string) => {
@@ -1184,13 +1197,12 @@ describe('A 股 T+1：今天买的股当天不触发止盈止损（#3490）', ()
         .trades()
         .filter((trade) => trade.side === 'sell')
         .map((trade) => [trade.price, trade.qty])
-    expect(sells()).toEqual([
-      ['9.4', '100'],
-      ['9.8', '100'],
-    ])
+    expect(sells()).toEqual([['9.4', '100']])
     env.print(STOCK, 9.5)
-    expect(sells().at(-1)).toEqual(['9.5', '100'])
-    expect(sells()).toHaveLength(3)
+    expect(sells().slice(1)).toEqual([
+      ['9.5', '100'],
+      ['9.5', '100'],
+    ])
   })
 
   it('保本：止损设在开仓价，当天回落不卖，第二天在上面不卖，回到开仓价才卖', async () => {
@@ -1204,7 +1216,7 @@ describe('A 股 T+1：今天买的股当天不触发止盈止损（#3490）', ()
     env.print(STOCK, 10)
     expect(env.sells()).toMatchObject([{ qty: '100', price: '10' }])
   })
-  it('入场单昨天只成交一部分、今天补齐：昨天的触发只管昨天能卖的', async () => {
+  it('入场单昨天只成交一部分、今天补齐：昨天的触发不带到今天', async () => {
     const env = await setup()
     const id = env.open('ashare')
     env.print(STOCK, 10.2)
@@ -1221,13 +1233,13 @@ describe('A 股 T+1：今天买的股当天不触发止盈止损（#3490）', ()
         .trades()
         .filter((trade) => trade.side === 'sell')
         .reduce((sum, trade) => sum + Number(trade.qty), 0)
-    expect(sold()).toBe(200)
+    expect(sold()).toBe(0)
     env.print(STOCK, 9.5)
     expect(sold()).toBe(300)
   })
 
-  // 随机的入场单（都带 9.5 止损）、成交量、跨日，逐笔对两条规则：
-  // 到价时最多卖昨天以前买的，量够就卖光；没到价时最多接着卖上次到价没卖完的。
+  // 随机的入场单（都带 9.5 止损、10.5 止盈）、成交量、跨日，逐笔对两条规则：
+  // 到价时最多卖昨天以前买的，量够就卖光；没到价时最多接着卖当天上次到止损价没卖完的。
   it.each(Array.from({ length: 60 }, (_, seed) => seed + 1))('随机行情下不多卖也不漏卖（种子 %i）', async (seed) => {
     let state = seed * 2654435761
     const pick = <T>(items: readonly T[]): T => {
@@ -1238,7 +1250,7 @@ describe('A 股 T+1：今天买的股当天不触发止盈止损（#3490）', ()
     const id = env.open('ashare', '10000000')
     env.print(STOCK, 10)
     let last = 10
-    /** 昨天以前买的还剩多少、今天买了多少、上次到价没卖完的还剩多少。 */
+    /** 昨天以前买的还剩多少、今天买了多少、当天到过止损价还没卖完的有多少。 */
     let old = 0
     let today = 0
     let carried = 0
@@ -1250,19 +1262,20 @@ describe('A 股 T+1：今天买的股当天不触发止盈止损（#3490）', ()
         env.nextDay()
         old += today
         today = 0
+        carried = 0
         log.push('次日')
         continue
       }
       if (action !== 'print') {
-        if (last <= 9.5) continue
+        if (last <= 9.5 || last >= 10.5) continue
         const qty = pick(['100', '200', '300'])
         const order = action === 'buy' ? buy(id, STOCK, qty) : buy(id, STOCK, qty, '9.8')
-        const placed = env.gateway.place({ ...order, stopLoss: '9.5' }, 'ui')
+        const placed = env.gateway.place({ ...order, stopLoss: '9.5', takeProfit: '10.5' }, 'ui')
         expect(placed.ok, JSON.stringify(placed)).toBe(true)
         log.push(`${action} ${qty}`)
         continue
       }
-      last = pick([9.4, 9.6, 10])
+      last = pick([9.4, 9.6, 10, 10.6])
       const amount = pick([100, 100, 200, 300, 500, 1e12])
       env.batch(STOCK, [{ price: last, amount }])
       const trades = env.trades().slice(seen)
@@ -1272,11 +1285,11 @@ describe('A 股 T+1：今天买的股当天不触发止盈止损（#3490）', ()
       const sold = sum('sell')
       today += sum('buy')
       log.push(`${last} 量 ${amount}：买 ${sum('buy')} 卖 ${sold}`)
-      const reached = last <= 9.5
+      const reached = last <= 9.5 || last >= 10.5
       expect(sold, log.join('；')).toBeLessThanOrEqual(reached ? old : carried)
       old -= sold
-      carried = reached ? old : carried - sold
-      if (amount === 1e12) expect(carried, log.join('；')).toBe(0)
+      carried = last <= 9.5 ? old : Math.min(old, carried)
+      if (reached && amount === 1e12) expect(old, log.join('；')).toBe(0)
     }
   })
 })

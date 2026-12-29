@@ -64,8 +64,10 @@ async function setup(decorateVenue?: (venue: Venue) => Venue) {
         },
       }
     },
-    settled: (_instrument, at, fills) =>
-      sellableOfTrades(fills, [], { settlement: 'T+1', today: day(at), tradeDateOf: day }).sellable,
+    settled: (_instrument, at, fills) => ({
+      qty: sellableOfTrades(fills, [], { settlement: 'T+1', today: day(at), tradeDateOf: day }).sellable,
+      day: day(at),
+    }),
     sealed: (instrument, price) => (instrument !== STOCK ? null : price >= 11 ? 'up' : price <= 9 ? 'down' : null),
   }
   const ledger = createLedger({

@@ -177,8 +177,8 @@ export type ReplayVenueDeps = {
   /** 页面标记：账户绑定的回放必须带它。 */
   token: string
   triggered: (id: string) => boolean
-  /** triggeredQty 见 Order.triggeredQty；不给是不动它。 */
-  trigger: (id: string, triggered: boolean, triggeredQty?: string | null) => void
+  /** triggeredDay 见 Order.triggeredDay。 */
+  trigger: (id: string, triggered: boolean, triggeredDay?: string) => void
   /** 收下一张单：它排队的号（回放）、是吃单还是挂着，存进台账，接回来时照旧。 */
   onAccepted?: (orderId: string, patch: { queue?: number; crossing?: boolean }) => void
   /**
@@ -588,7 +588,7 @@ export function createReplayVenue({
     if (!meta) return
     const net = netFor(slot.accountId, slot.instrument, live, balances)
     const settled = slot.order.side === 'sell' ? settledFor(slot.accountId, slot.instrument, print.time, fills) : null
-    const left = paperRoom(live, net, settled)(slot.order)
+    const left = paperRoom(live, net, settled?.qty ?? null)(slot.order)
     if (((net !== null && exitOnly(slot)) || settled !== null) && !capTo(slot, left, print.time, touched)) return
     const rates = { ...meta, slippageBps: meta.slippageBps ?? '0' }
     const outcome = auctionOutcome(
@@ -680,56 +680,26 @@ export function createReplayVenue({
     all.some((slot) => slot.flips) ? all.filter((slot) => slot.flips || !exitOnly(slot)) : all
 
   /**
-   * A 股模拟盘这一刻能卖的数量（T+1）；没有这条限制是 null。台账要等整批撮合完才记，
+   * A 股模拟盘这一刻能卖的数量（T+1）与是哪个交易日；没有这条限制是 null。台账要等整批撮合完才记，
    * 所以把这一批已经成交的（fills）接在台账成交后面一起算。
    */
-  function settledFor(accountId: string, instrument: string, time: number, fills: readonly VenueFill[]): Dec | null {
+  function settledFor(accountId: string, instrument: string, time: number, fills: readonly VenueFill[]) {
     if (paper?.lookup.account(accountId)?.paper?.market !== 'ashare') return null
     const batch = fills.filter((fill) => fill.accountId === accountId && fill.instrument === instrument)
     const settled = paper.rules.settled(instrument, time, [...paper.lookup.fills(accountId, instrument), ...batch])
-    return settled === null ? null : dec(settled)
+    return settled && { qty: dec(settled.qty), day: settled.day }
   }
   const settledLeft = (mine: Slot[], settled: Dec, newlyFilled: (order: EngineOrder) => Dec): Dec =>
     mine.reduce((left, { order }) => (order.side === 'sell' ? left.minus(newlyFilled(order)) : left), settled)
 
-  /** 这次触发管到累计成交多少（Order.triggeredQty）；现在的价又到了触发价，就整张都算触发，是 null。 */
-  const triggerCover = (order: EngineOrder, price: Dec): Dec | null => {
-    const saved = order.triggered ? paper?.lookup.order(order.id)?.triggeredQty : undefined
-    return saved === undefined || triggerReached(order, price) ? null : dec(saved)
-  }
-
-  /**
-   * 撮合完这一笔，把触发限在能卖的那部分上（#3490）：今天买的不算触发，下一个交易日按那时的价重新判断；
-   * 触发了的旧股没卖完的，之后接着卖。settled 是撮合完还能卖的数量，几张单按撮合先后分，不重复算。
-   */
-  function limitTriggers(mine: Slot[], settled: Dec, price: Dec, covers: ReadonlyMap<string, Dec | null>) {
-    let left = settled
-    for (const slot of [...mine].sort((a, b) => a.order.seq - b.order.seq)) {
-      const { order } = slot
-      if (!isLive(slot) || order.side !== 'sell' || !order.triggered) continue
-      // 随单止损的数量是整张入场单的，只有入场单已成交的那部分能平（room）
-      const cover = D.min(covers.get(order.id) ?? order.qty, order.filled.plus(D.min(left, room(order))))
-      left = left.minus(cover.minus(order.filled))
-      // 没分到又不在触发价以下才放回没触发；还在线下的留着触发、管到已成交为止，免得每笔行情都来回写台账
-      if (cover.lte(order.filled) && !triggerReached(order, price)) {
-        trigger(order.id, false, null)
-        continue
-      }
-      const next = cover.lt(order.qty) ? canon(cover) : null
-      if (next !== (paper?.lookup.order(order.id)?.triggeredQty ?? null)) trigger(order.id, true, next)
-    }
-  }
-
   // 非永续按批入账，撮合时还要计入同批前面已成交的数量。
-  function paperRoom(mine: Slot[], net: Dec | null, settled: Dec | null, covers?: ReadonlyMap<string, Dec | null>) {
+  function paperRoom(mine: Slot[], net: Dec | null, settled: Dec | null) {
     const before = new Map(mine.map(({ order }) => [order.id, order.filled]))
     const newlyFilled = (order: EngineOrder) => order.filled.minus(before.get(order.id) ?? order.filled)
     return (order: EngineOrder): Dec => {
       const slot = slots.get(order.id)!
       let cap = room(order)
       if (settled !== null && order.side === 'sell') cap = D.min(cap, settledLeft(mine, settled, newlyFilled))
-      const cover = covers?.get(order.id)
-      if (cover) cap = D.min(cap, cover.minus(order.filled))
       if (net === null || !exitOnly(slot)) return cap
       let held = net
       for (const item of mine) {
@@ -962,22 +932,24 @@ export function createReplayVenue({
           raw.only === undefined && mine.some((slot) => slot.order.side === 'sell')
             ? settledFor(accountId, instrument, print.time, fills)
             : null
-        const covers = new Map(
-          settled === null ? [] : mine.map(({ order }) => [order.id, triggerCover(order, print.price)]),
-        )
+        // A 股的触发只管当天：换了交易日，没卖完的按这时的价重新判断（#3490）
+        const sells = settled === null ? [] : mine.filter((slot) => slot.order.side === 'sell')
+        for (const { order } of sells)
+          if (order.triggered && paper?.lookup.order(order.id)?.triggeredDay !== settled?.day) order.triggered = false
         const hits = noting(mine, touched, (recorded) =>
           matchPrint(
             mine.map((slot) => slot.order),
             print,
             rules,
-            watched ? perpRoom : paperRoom(mine, net, settled, covers),
+            watched ? perpRoom : paperRoom(mine, net, settled?.qty ?? null),
             watched ? (fill) => record(fill, fills, recorded, liquidation) : undefined,
             paper ? accountId : '',
           ),
         )
         for (const hit of hits) record(hit, fills, touched)
-        const left = settled === null ? null : settledFor(accountId, instrument, print.time, fills)
-        if (left !== null) limitTriggers(mine, left, print.price, covers)
+        for (const slot of sells)
+          if (slot.order.triggered && isLive(slot) && !paper?.lookup.order(slot.order.id)?.triggeredDay)
+            trigger(slot.order.id, true, settled?.day)
         if (net !== null) {
           balances.set(accountId, netAfter(hits, net))
           for (const hit of hits) {
