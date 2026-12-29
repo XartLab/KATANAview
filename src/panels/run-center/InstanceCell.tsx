@@ -11,6 +11,8 @@ import { heldElsewhere, heldPositions } from './attention-model'
 import { instanceAlerts, type InstanceAlert } from './instance-alerts'
 import { LaunchBacktest } from './LaunchBacktest'
 import {
+  planLevelsOf,
+  type PlanLevels,
   instanceActionName,
   instanceActions,
   instanceLed,
@@ -58,7 +60,9 @@ export function InstanceCell({
     case 'symbol':
       return <SymbolCell row={row} />
     case 'position':
-      return <PositionCell row={row} snapshot={snapshot} current={current} now={now} />
+      return (
+        <PositionCell row={row} snapshot={snapshot} current={current} now={now} onEditLevels={actions.onEditLevels} />
+      )
     case 'today':
       return <TodayCell row={row} />
     case 'line':
@@ -122,16 +126,19 @@ function PositionCell({
   snapshot,
   current,
   now,
+  onEditLevels,
 }: {
   row: InstanceRow
   snapshot: EngineSnapshot
   /** false：快照过期，写明是过期前的。 */
   current: boolean
   now: number
+  onEditLevels: () => void
 }) {
   const { t } = useLingui()
   const zone = useDisplayZone()
   const { instance } = row
+  const levels = planLevelsOf(snapshot, instance.id)
   const held = heldPositions(snapshot, instance.id).filter(({ position }) => Number(position.quantity) !== 0)
   const several = held.length > 1
   const [first] = held
@@ -167,8 +174,25 @@ function PositionCell({
           </span>
         </>
       )}
+      {levels && <PlanLevelsLine id={instance.id} levels={levels} onEdit={onEditLevels} />}
       {!current && <span className="kc-attention-stale">{t`过期前的持仓`}</span>}
     </div>
+  )
+}
+
+/** 计划持仓的止损、止盈价和「改」：引擎报了 plan_levels 才有。 */
+function PlanLevelsLine({ id, levels, onEdit }: { id: string; levels: PlanLevels; onEdit: () => void }) {
+  const { t } = useLingui()
+  const stop = levels.stop ?? t`无`
+  const takeProfit = levels.takeProfit ?? t`无`
+  return (
+    <span className="kc-ins-levels" onClick={(event) => event.stopPropagation()}>
+      <span className="kc-ins-sub">{t`止损 ${stop}`}</span>
+      <span className="kc-ins-sub">{t`止盈 ${takeProfit}`}</span>
+      <Button variant="link" size="sm" aria-label={t`改 ${id} 的止损、止盈价`} onClick={onEdit}>
+        {t`改`}
+      </Button>
+    </span>
   )
 }
 
@@ -256,6 +280,8 @@ type ActionProps = {
   /** 这一行展开着哪一块。 */
   open: InstancePane | null
   onCommand: (command: InstanceAction) => void
+  /** 打开改止损、止盈价的框。 */
+  onEditLevels: () => void
   onToggle: (pane: InstancePane) => void
 }
 

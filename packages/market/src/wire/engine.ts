@@ -152,6 +152,24 @@ export type EngineLimitsInput = {
   reason?: string | undefined
 }
 
+/** 改计划价（instance.set_plan_levels）：只带要改的项。 */
+export type EnginePlanLevelsInput = {
+  stop?: string | undefined
+  /** null：撤掉止盈单；不带：不动。 */
+  takeProfit?: string | null | undefined
+  confirmed: boolean
+}
+
+/**
+ * ok 只认引擎的回执。loosens 是会放宽的字段（带了它就要用户确认后带 confirmed 再发，认不认得出都一样）；
+ * unanswered：发出去了没等到回执，改没改成不知道。
+ * outcome（k-atana#4132）：refused 什么都没改；partial 只改成一项；unsaved 场上改了没记账；unconfirmed 不知道。
+ * refused 不保证原单还在。没带 outcome 或认不得都按没确认改成。
+ */
+export type EnginePlanLevelsResult =
+  | { ok: true; message?: string }
+  | { ok: false; message: string; outcome?: string; loosens?: string[]; error?: 'trading_locked'; unanswered?: true }
+
 /** 挂策略（k-atana attach.py）：策略库编号、实例名、品种（策略有单独的品种参数时）、账户、参数、可选的额度。 */
 export const engineCreateSchema = z
   .object({
@@ -220,6 +238,20 @@ export const ENGINE_OPS = {
     kind: 'request',
     roles: UI,
     params: z.object({ id: instanceId, fields: z.array(limitField).min(1).max(7).optional() }).strict(),
+  },
+  // 改计划持仓的止损、止盈价（k-atana#4104，接口暂定）：stop 不带是不动；takeProfit 不带是不动，null 是撤掉止盈单。
+  // 放不放宽由引擎判；面板只转发。
+  'engine.instance.setPlanLevels': {
+    kind: 'request',
+    roles: UI,
+    params: z
+      .object({
+        id: instanceId,
+        stop: amount.optional(),
+        takeProfit: amount.nullable().optional(),
+        confirmed: z.boolean(),
+      })
+      .strict(),
   },
   'engine.preview': { kind: 'request', roles: UI, params: enginePreviewSchema },
   // 删实例：只删已停止的、从面板挂上的实例（配置文件里的由引擎拒，写明去改配置）。
@@ -532,6 +564,12 @@ const strategySchema = z
     state: name,
     done: z.boolean(),
     entry_price: optionalNum,
+    // 计划持仓眼下的止损、止盈价（k-atana#4104）：只有带仓位的计划实例非 null；旧引擎不带，读不懂当没带。
+    plan_levels: z
+      .object({ stop: optionalNum.optional(), take_profit: optionalNum.optional() })
+      .nullable()
+      .optional()
+      .catch(undefined),
     stop_price: optionalNum,
     extreme: optionalNum,
     errors: z.array(prose(2000)).max(100),
@@ -589,6 +627,9 @@ const strategySchema = z
     done: s.done,
     entryPrice: s.entry_price,
     stopPrice: s.stop_price,
+    ...(s.plan_levels
+      ? { planLevels: { stop: s.plan_levels.stop ?? null, takeProfit: s.plan_levels.take_profit ?? null } }
+      : {}),
     extreme: s.extreme,
     errors: s.errors,
     ...(s.limits !== undefined ? { limits: s.limits && capsOf(s.limits) } : {}),
@@ -1117,6 +1158,7 @@ export const engineAckSchema = z.object({
     'instance.limits',
     'instance.limits.confirm',
     'instance.limits.cancel',
+    'instance.set_plan_levels',
     'instance.adopt_position',
     'instance.leave_position',
     'account.set_drawdown_gate',
@@ -1126,8 +1168,10 @@ export const engineAckSchema = z.object({
   instance: name.optional(),
   ok: z.boolean(),
   message: prose(ENGINE_PROSE_MAX).optional(),
-  /** instance.limits 和 account.set_drawdown_gate：这次改动会放宽（或放宽了）的字段。 */
+  /** instance.limits、account.set_drawdown_gate 和 instance.set_plan_levels 这次会放宽或已放宽的字段。 */
   loosens: z.array(name).max(20).optional(),
+  /** instance.set_plan_levels 没成时改到哪一步（refused / partial / unsaved / unconfirmed）；认不得的值照带，读不懂当没带。 */
+  outcome: name.optional().catch(undefined),
 })
 
 /** 桥对 market.volumes 的回答（k-atana attach.volumes_reply）；顺序就是引擎排的名次。 */
@@ -1520,6 +1564,8 @@ export type EngineHost = {
   create(input: EngineCreateInput): Promise<EngineCreateResult>
   /** 启动前预估：原样问引擎，不挂实例。 */
   preview(input: EnginePreviewInput): Promise<EnginePreviewResult>
+  /** 改计划持仓的止损、止盈价；交易锁锁着时不带 confirmed 转发，引擎判出放宽就回 trading_locked。 */
+  setPlanLevels(id: string, input: EnginePlanLevelsInput): Promise<EnginePlanLevelsResult>
   volumes(): Promise<EngineVolumesResult>
   /** 改实例自己的单笔与持仓名义上限、确认或取消待生效的放宽；规则全在引擎。 */
   setLimits(id: string, input: EngineLimitsInput): Promise<EngineLimitsResult>

@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**The run center now shows why a stop or take-profit change was rejected** without assuming the original order is still active."
+time: 2026-12-29T15:36:00.000000+08:00
