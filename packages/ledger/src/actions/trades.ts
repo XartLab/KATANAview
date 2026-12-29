@@ -108,8 +108,10 @@ export function parseTrade(
       message: '{where}：price 要是大于 0 的十进制字符串',
       values: { where },
     }
-  // 本机加密委托按目录步长申报，部分成交和全平余量可以小于申报单位。
+  // 交易所成交按回报记账，当前申报规格可能与成交时不同。本机加密部分成交也可能小于申报单位。
+  const venue = account.source === 'sim' || account.source === 'live'
   if (
+    !venue &&
     !((account.paper?.market === 'crypto' || account.source === 'replay') && spec.minQty !== undefined) &&
     !isMultiple(parseDec(qty)!, parseDec(spec.qtyStep)!)
   )
@@ -118,7 +120,7 @@ export function parseTrade(
       message: '{where}：qty {qty} 不是数量步长 {qtyStep} 的整数倍',
       values: { where, qty, qtyStep: spec.qtyStep },
     }
-  if (!isMultiple(parseDec(price)!, parseDec(spec.tickSize)!))
+  if (!venue && !isMultiple(parseDec(price)!, parseDec(spec.tickSize)!))
     return /*i18n*/ {
       id: 'ledger.trade.tickSize',
       message: '{where}：price {price} 不是最小价位 {tickSize} 的整数倍',
