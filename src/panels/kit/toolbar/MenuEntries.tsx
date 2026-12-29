@@ -126,6 +126,11 @@ export function DropdownTool({
         side="bottom"
         align="start"
         sideOffset={2}
+        onCloseAutoFocus={(event) => {
+          // 退场后的回焦可能晚于下一个菜单打开。抢回焦点会让新菜单判为焦点移出而关闭。
+          const menu = document.activeElement?.closest('[role="menu"][data-state="open"]')
+          if (menu && menu !== event.target) event.preventDefault()
+        }}
         {...(content === undefined ? { 'aria-label': title } : { role: 'presentation' })}
       >
         {content ?? <MenuEntries entries={entries} />}
