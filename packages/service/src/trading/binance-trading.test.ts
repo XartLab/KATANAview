@@ -216,6 +216,23 @@ describe('换单中途出岔子', () => {
     expect(live(rig)).toEqual([])
   })
 
+  it.each([
+    ['限价卖单', { price: '70000' }, { price: '71000' }],
+    ['止损', { type: 'stop', stopPrice: '55000' }, { stopPrice: '54000' }],
+  ])('现货%s改到一半撤单：撤的是换出来的那张，不是旧的', async (_name, order, patch) => {
+    const rig = await start()
+    const placed = await rig.place({ instrument: SPOT, side: 'sell', qty: '0.01', ...order })
+    const book = rig.fake.accounts[0]!
+    await resting(rig, placed.id)
+    rig.fake.fault('POST', '/api/v3/order/cancelReplace', 'hold')
+    await rig.send('order.amend', { order: placed.id, patch })
+    await until(() => rig.fake.held() === 1, '改单在路上')
+    await rig.send('order.cancel', { order: placed.id })
+    rig.fake.release()
+    await stateIs(rig, placed.id, 'canceled')
+    expect(book.orders.map((item) => item.status)).toEqual(['CANCELED', 'CANCELED'])
+  })
+
   it('现货旧单在改以前先成交了一部分：新的撤掉，不会多买', async () => {
     const rig = await start()
     const placed = await rig.place({ instrument: SPOT, price: '50000', qty: '0.01' })
@@ -284,6 +301,26 @@ describe('止损、止盈止损', () => {
     rig.fake.setPrice('BTCUSDT', 54_000)
     await until(() => positionOf(rig) === 0, '止损平掉')
     await until(() => book.orders.every((item) => item.status !== 'NEW'), '止盈撤了')
+  })
+
+  it('随入场单带的止盈止损，在仓位上改价是改原来那两张，不会多挂', async () => {
+    const rig = await start()
+    const placed = await rig.place({ type: 'market', takeProfit: '65000', stopLoss: '55000' })
+    await stateIs(rig, placed.id, 'filled')
+    const book = rig.fake.accounts[0]!
+    const stops = () => book.algos.filter((item) => item.status === 'NEW').map((item) => Number(item.trigger))
+    const takes = () => book.orders.filter((item) => item.status === 'NEW').map((item) => Number(item.price))
+    await until(() => stops().length === 1 && takes().length === 1, '止盈止损挂上')
+    const set = (change: object) =>
+      rig.send('protection.set', { account: rig.accountOf(0)!.id, instrument: PERP, ...change })
+    expect(JSON.stringify(await set({ stopLoss: '54000' }))).toContain('"ok":true')
+    await until(() => stops().join() === '54000', '只剩改过价的那张止损')
+    // 两边一起改：第一张的回报没到，第二张也照发
+    expect(JSON.stringify(await set({ takeProfit: '66000', stopLoss: '53000' }))).toContain('"ok":true')
+    await until(() => stops().join() === '53000' && takes().join() === '66000', '两边都改了，各只有一张')
+    expect(JSON.stringify(await set({ stopLoss: null }))).toContain('"ok":true')
+    await until(() => stops().length === 0, '止损撤了')
+    expect(takes()).toEqual([66000])
   })
 })
 

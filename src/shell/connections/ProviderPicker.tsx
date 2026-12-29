@@ -70,6 +70,9 @@ export function ProviderPicker({
   const listed = new Set<string>(account ? ACCOUNT : Object.values(MARKET).flat())
   const rest = shown.filter((item) => !listed.has(item.id))
   const here = account ? found.filter((item) => isTradingProvider(item.provider)) : []
+  // 摆在最前面的只有能选的那几家（QMT）；别的（策略引擎）跟它自己那一格一样收在「其他」里。
+  const ahead = here.filter((item) => listed.has(item.provider))
+  const tucked = here.filter((item) => !listed.has(item.provider))
   const nameOf = (id: string) => providers.find((item) => item.id === id)?.name ?? id
   const tiles = (items: readonly ProviderChoice[]) => (
     <div className="kc-conn-tiles">
@@ -82,25 +85,27 @@ export function ProviderPicker({
       ))}
     </div>
   )
+  const foundList = (items: readonly Detected[]) =>
+    items.length > 0 && (
+      <section>
+        <h3>{t`在这台电脑上找到了`}</h3>
+        <div className="kc-conn-found">
+          {items.map((item) => (
+            <button type="button" className="kc-conn-found-item" key={item.provider} onClick={() => onFound(item)}>
+              <ProviderMark provider={item.provider} size={32} />
+              <span>
+                <b>{nameOf(item.provider)}</b>
+                <small title={item.summary}>{item.summary}</small>
+              </span>
+              <span className="kc-conn-found-go">{t({ message: '连接', context: 'verb' })}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+    )
   return (
     <div className="kc-conn-pick" role="group" aria-label={t`选一个提供方`}>
-      {here.length > 0 && (
-        <section>
-          <h3>{t`在这台电脑上找到了`}</h3>
-          <div className="kc-conn-found">
-            {here.map((item) => (
-              <button type="button" className="kc-conn-found-item" key={item.provider} onClick={() => onFound(item)}>
-                <ProviderMark provider={item.provider} size={32} />
-                <span>
-                  <b>{nameOf(item.provider)}</b>
-                  <small title={item.summary}>{item.summary}</small>
-                </span>
-                <span className="kc-conn-found-go">{t({ message: '连接', context: 'verb' })}</span>
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
+      {foundList(ahead)}
       {!account && (
         <span className="kc-conn-search">
           <Search aria-hidden="true" />
@@ -122,6 +127,7 @@ export function ProviderPicker({
         (word === '' ? (
           <details className="kc-conn-extra kc-conn-rest">
             <summary>{t`其他`}</summary>
+            {foundList(tucked)}
             {tiles(rest)}
           </details>
         ) : (

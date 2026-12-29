@@ -5222,7 +5222,8 @@ export function createGateway(deps: GatewayDeps) {
     const changes: VenueOrderChange[] = []
     const save = finish ? (update: VenueUpdate) => changes.push(...update.orders) : persistUpdate
     const pending: string[] = []
-    const independentAdds = steps.every((step) => step.kind === 'add')
+    // 几张新挂、改价互不依赖：止盈、止损一起改时不等第一张的回报
+    const independent = steps.every((step) => step.kind === 'add' || step.kind === 'amend')
     const done: { kind: PlanStep['kind']; id: string }[] = []
     let result: GatewayResult = { ok: true }
     try {
@@ -5233,7 +5234,7 @@ export function createGateway(deps: GatewayDeps) {
         if (result.pending && id) {
           pending.push(id)
           if (
-            independentAdds ||
+            independent ||
             step.kind === 'release' ||
             (step.kind === 'close' && steps.at(-1)?.kind === 'reverse') ||
             step === steps.at(-1)
@@ -5416,8 +5417,15 @@ export function createGateway(deps: GatewayDeps) {
     ]
     const live = exits.filter(isProtection)
     // 只原地修改覆盖全仓的随单保护。部分仓位各自的保护单仍按单号独立管理。
-    const attached =
-      account.source === 'paper' ? exits.filter((order) => !isProtection(order) && coversPosition(order)) : []
+    // 直连交易所里网关代管、已经发出去的随单保护就是一张普通委托，同样改原来那张：另挂一张的话，旧价还在场上生效。
+    // held: 的还没发出去，bracket: 的由场所自己管，都不算。
+    const sentLegs =
+      account.source === 'paper'
+        ? []
+        : working.filter((order) => isBracketLeg(order) && !/^(held|bracket):/.test(order.exchangeOrderId ?? ''))
+    const attached = (account.source === 'paper' ? exits.filter((order) => !isProtection(order)) : sentLegs).filter(
+      coversPosition,
+    )
     const existing = (type: OrderType) =>
       live.find((order) => order.type === type) ?? attached.find((order) => order.type === type)
     // 先校验全部，再动手：设两边时第二边不合法，第一边也不留。
@@ -5467,7 +5475,7 @@ export function createGateway(deps: GatewayDeps) {
     const plan: PlanStep[] = []
     const remove: PlanStep[] = []
     let root = live[0] ? protectionGroup(live[0]) : undefined
-    let hasSibling = !!root
+    let hasSibling = !!root || sentLegs.length > 0
     for (const leg of legs) {
       const value = input[leg.key]
       const old = existing(leg.type)

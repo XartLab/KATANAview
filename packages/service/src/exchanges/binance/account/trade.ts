@@ -66,10 +66,14 @@ export function createBinanceTrade(options: {
     void loose.set(base, new Set([...(loose.get(base) ?? []), clientId]))
 
   const target = (instrument: string) => parseRef(instrument)
-  const plainId = (
-    key: OrderKey,
-    name: 'origClientOrderId' | 'cancelOrigClientOrderId' = 'origClientOrderId',
-  ): Params => (key.exchangeId ? { orderId: rawIdOf(key.exchangeId) } : { [name]: ids.current(key.clientId) })
+  /**
+   * 自己下的单按客户端号找：换单以后委托号就变了，拿改单以前记下的号去撤，撤到的是旧的那张。
+   * 委托号只用在没有我们的号的（别处下的）、和条件单触发出来的那张上。
+   */
+  const plainId = (key: OrderKey): Params =>
+    key.exchangeId && (!key.clientId || (key.stop && target(key.instrument)?.product === 'perp'))
+      ? { orderId: rawIdOf(key.exchangeId) }
+      : { origClientOrderId: ids.current(key.clientId) }
   /** 合约的条件单还没触发：触发以后有了普通委托号，就按普通委托办。 */
   const isAlgo = (key: OrderKey) => key.stop && !key.exchangeId && target(key.instrument)?.product === 'perp'
 
