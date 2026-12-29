@@ -129,6 +129,15 @@ describe('K 线的时长与最小价位', () => {
     expect(barInterval(daily)).toBe(86_400_000)
   })
 
+  it('月、季、年线的间隔记作 30 天的整数倍，引擎才认得出是月线', () => {
+    const day = 86_400_000
+    const opens = (step: number) =>
+      Array.from({ length: 12 }, (_, i) => ({ ...bars(1)[0], time: Date.UTC(2020, i * step, 1) }))
+    expect(barInterval(opens(1))).toBe(30 * day)
+    expect(barInterval(opens(3))).toBe(90 * day)
+    expect(barInterval(opens(12))).toBe(360 * day)
+  })
+
   it('最小价位：图表给了用它，没给按收盘价的小数位', () => {
     expect(guessTick(bars(5), 0.5)).toBe(0.5)
     expect(guessTick([{ ...bars(1)[0], close: 1.2345 }], 0)).toBeCloseTo(0.0001, 10)
