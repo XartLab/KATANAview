@@ -136,6 +136,9 @@ function nativeId(word: string): string | null {
   return `${base}-${quote}${product}`.toUpperCase()
 }
 
+/** 单独的运算符，或带乘除乘方、括号的字。连着写的减号是代码的一部分（BRK-B）。 */
+const OPERATOR = /^[-+]$|[*/^()]/
+
 export function parseSymbolQuery(input: string): ParsedQuery {
   const parsed: ParsedQuery = {
     text: '',
@@ -149,12 +152,15 @@ export function parseSymbolQuery(input: string): ParsedQuery {
     pair: null,
   }
   const rest: string[] = []
+  // 剩下的字和原生代码按原来的次序留一份：写的是算式时整句交给公式。
+  const written: string[] = []
   // 允许把界面上显示的「A 股」连同中间空格一起粘贴进来。
   const normalized = input.trim().replace(/(^|\s)a\s+股(?=\s|$)/gi, '$1ashare')
   for (const word of normalized.split(/\s+/).filter(Boolean)) {
     const native = nativeId(word)
     if (native) {
       parsed.native = native
+      written.push(word)
       continue
     }
     const pair = PAIR.exec(word)
@@ -163,16 +169,19 @@ export function parseSymbolQuery(input: string): ParsedQuery {
       parsed.pair = { base: pair[1].toUpperCase(), quote: pair[2].toUpperCase() }
       if (word.includes('/')) parsed.ratio = true
       rest.push(word)
+      written.push(word)
       continue
     }
     if (word.includes('/')) {
       parsed.ratio = true
       rest.push(word)
+      written.push(word)
       continue
     }
     const token = DICTIONARY.get(word.toLowerCase())
     if (!token) {
       rest.push(word)
+      written.push(word)
       continue
     }
     if (token.kind === 'product') push(parsed.products, token.value)
@@ -183,7 +192,10 @@ export function parseSymbolQuery(input: string): ParsedQuery {
   }
   // 币对只在整句就是它时才算数：「ETH/BTC * 100」是公式，不能按 ETH/BTC 现货截掉后半句。
   if (rest.length > 1) parsed.pair = null
-  parsed.text = rest.join(' ')
+  // 「BTC-USDT-SWAP * 100」同理：有运算符就不是在找这个原生代码。
+  if (parsed.native && rest.some((word) => OPERATOR.test(word))) parsed.native = null
+  else if (parsed.native) written.splice(0, written.length, ...rest)
+  parsed.text = written.join(' ')
   return parsed
 }
 

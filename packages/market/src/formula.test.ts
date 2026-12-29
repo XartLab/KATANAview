@@ -209,6 +209,12 @@ describe('formula search', () => {
     ])
   })
 
+  it('reads a native code followed by an operator as a formula', () => {
+    expect(parseSymbolQuery('BTC-USDT-SWAP * 100')).toMatchObject({ native: null, text: 'BTC-USDT-SWAP * 100' })
+    expect(parseSymbolQuery('BTC-USDT-SWAP - ETH-USDT-SWAP').text).toBe('BTC-USDT-SWAP - ETH-USDT-SWAP')
+    expect(parseSymbolQuery('BTC-USDT-SWAP okx')).toMatchObject({ native: 'BTC-USDT-SWAP', text: '' })
+  })
+
   it('reads a pair followed by an operator as a formula', () => {
     expect(parseSymbolQuery('ETH/BTC * 100').pair).toBeNull()
     expect(parseSymbolQuery('ETH/BTC').pair).toEqual({ base: 'ETH', quote: 'BTC' })
@@ -224,5 +230,46 @@ describe('formula search', () => {
     expect(search('BTC/BTC')).toEqual([])
     expect(search('BTCUSDT')).toEqual([])
     expect(search('BTC-ETH')).toEqual([])
+  })
+})
+
+describe('formula across trading hours', () => {
+  const feed = (times: number[]): Datafeed => ({
+    getBars: async ({ end, limit }) =>
+      times
+        .filter((time) => end === undefined || time <= end)
+        .slice(-limit)
+        .map((time) => bar(time, 10)),
+    subscribeBars: () => () => undefined,
+  })
+  const request = { symbol: 'A@X/B@X.FORMULA', interval: 'M1', limit: 3, signal: new AbortController().signal }
+
+  it('goes back when the newest pages of the two legs share nothing', async () => {
+    const only = formulaFeed((leg) => feed(leg === 'A.X' ? [1, 2, 3, 4, 5, 6, 7, 8, 9] : [1, 2, 3, 4]))
+    expect((await only.getBars(request)).map((item) => item.time)).toEqual([2, 3, 4])
+  })
+
+  it('asks the chart to reload when a shown bar can no longer be computed', () => {
+    const push = new Map<string, (item: Bar) => void>()
+    const live = formulaFeed((leg) => ({
+      getBars: async () => [],
+      subscribeBars: (_, onBar) => {
+        push.set(leg, onBar)
+        return () => undefined
+      },
+    }))
+    const got: number[] = []
+    let reloads = 0
+    live.subscribeBars(
+      { symbol: 'A@X/(B@X - 1).FORMULA', interval: 'M1' },
+      (item) => got.push(item.close),
+      undefined,
+      () => reloads++,
+    )
+    push.get('A.X')!(bar(1, 10))
+    push.get('B.X')!(bar(1, 3))
+    push.get('B.X')!(bar(1, 1))
+    expect(got).toEqual([5])
+    expect(reloads).toBe(1)
   })
 })

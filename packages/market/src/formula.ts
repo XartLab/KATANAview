@@ -173,25 +173,48 @@ export function formulaFeed(feedFor: (legRef: string) => Datafeed): Datafeed {
   return {
     async getBars(request) {
       const formula = read(request.symbol)
-      const history = await Promise.all(
-        formulaLegs(formula).map(
-          async (symbol) => [symbol, await feedFor(symbol).getBars({ ...request, symbol })] as const,
-        ),
-      )
-      return formulaBars(formula, new Map(history))
+      const legs = formulaLegs(formula)
+      let end = request.end
+      // 两条腿交易时间不同时（周末的币对 A 股），各自最新那一批可能一根都对不上：退到每条腿都到过的时刻再取。
+      // 每退一次至少让一条腿对齐，所以最多退腿数那么多次。
+      for (let attempt = 0; ; attempt++) {
+        const history = await Promise.all(
+          legs.map(
+            async (symbol) =>
+              [
+                symbol,
+                await feedFor(symbol).getBars({ ...request, symbol, ...(end === undefined ? {} : { end }) }),
+              ] as const,
+          ),
+        )
+        const joined = formulaBars(formula, new Map(history))
+        if (joined.length > 0 || attempt >= legs.length || history.some(([, bars]) => bars.length === 0)) return joined
+        const reached = Math.min(...history.map(([, bars]) => bars.at(-1)!.time))
+        if (end !== undefined && reached >= end) return joined
+        end = reached
+      }
     },
     subscribeBars(request, onBar, onStatus, onResetCacheNeeded) {
       const formula = read(request.symbol)
       // 各腿各自推，各腿都有的时刻才出。断线补传是一条腿一批地回放，没配上的根都要留着；配上一根就丢掉更早的。
       const seen = new Map(formulaLegs(formula).map((leg) => [leg, new Map<number, Bar>()]))
       const down = new Set<string>()
+      // 已经发出去、还没走完的那根的时间：它后来算不出了（分母走到 0），让图重取，不留旧值。
+      let shown: number | null = null
       const stop = [...seen].map(([symbol, own]) =>
         feedFor(symbol).subscribeBars(
           { ...request, symbol },
           (bar) => {
             own.set(bar.time, bar)
             const joined = formulaBar(formula, (leg) => seen.get(leg)?.get(bar.time))
-            if (!joined) return
+            if (!joined) {
+              if (shown === bar.time) {
+                shown = null
+                onResetCacheNeeded?.()
+              }
+              return
+            }
+            shown = bar.time
             for (const held of seen.values()) for (const time of held.keys()) if (time < bar.time) held.delete(time)
             onBar(joined)
           },
@@ -256,7 +279,11 @@ export function searchFormula(
     const searched = { ...parseSymbolQuery(token), venues, products, quote, classes, views }
     const matches = searchInstruments(instruments, quotes, searched, filter)
       .flatMap((row) => row.instruments.map((item) => item.instrument))
-      .filter((item) => [item.code, item.symbol, item.base].some((name) => name.toUpperCase() === wanted))
+      .filter(
+        // 原生代码（BTC-USDT-SWAP）搜出来的已经是正好那一个，代码、资产名都不这么写。
+        (item) =>
+          searched.native !== null || [item.code, item.symbol, item.base].some((name) => name.toUpperCase() === wanted),
+      )
       // 只写资产名时加密现货优先：BTC、ETH 也是两只美股 ETF 的代码，写 BTC/ETH 要的是币。同档保持搜索结果的顺序。
       .sort((a, b) => legRank(a) - legRank(b))
     // 写全了代码的（BTCUSDT、BTCUSDT.P）就要那一个，不让同场所同产品的偏好换掉；只写资产名（BTC）的才按偏好挑。

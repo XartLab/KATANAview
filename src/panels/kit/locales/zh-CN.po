@@ -683,6 +683,10 @@ msgstr "全部显示"
 msgid "全部连接…"
 msgstr "全部连接…"
 
+#: src/panels/kit/symbol/watchlists.ts
+msgid "公式品种不能加进自选"
+msgstr "公式品种不能加进自选"
+
 #: src/panels/kit/order/formula-blocked.ts
 msgid "公式品种只能看图，不能下单。"
 msgstr "公式品种只能看图，不能下单。"
