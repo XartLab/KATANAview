@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Locator, Page } from '@playwright/test'
-import { chart, expect, setTime, test } from './journeys/app'
+import { chart, chartBar, expect, setTime, test } from './journeys/app'
 import { openApp } from './enter-app'
 
 // 浅色主题 Paper（#2734，复盘吧 Z18 的白色看盘模板）：从全新的浏览器起，连上模拟行情，开一份 A 股复盘看板；在「设置 › 外观」里切到 Paper，
@@ -152,7 +152,7 @@ test('浅色主题 Paper：设置里切过去整个应用变浅，看板格子�
   await setTime(page, lane, EVENING)
   await openApp(page)
   await page.getByRole('button', { name: '连接模拟行情' }).click()
-  await expect(chart(page).getByRole('button', { name: /^品种：/ })).toBeVisible({ timeout: 20_000 })
+  await expect(chartBar(page).getByRole('button', { name: /^品种：/ })).toBeVisible({ timeout: 20_000 })
   const tabs = page.getByRole('navigation', { name: '工作区' })
   await tabs.getByRole('button', { name: '新建', exact: true }).click()
   await page.getByRole('menuitem', { name: /^从模板新建/ }).click()

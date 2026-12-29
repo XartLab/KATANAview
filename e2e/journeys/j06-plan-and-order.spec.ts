@@ -62,7 +62,13 @@ test('J06 计划并下一笔带止损止盈的单', { tag: '@feature:下单时�
         const box = api.element.getBoundingClientRect()
         for (let x = Math.floor(box.width / 2); x > 0; x -= 8) {
           for (let y = 0; y < box.height; y += 3) {
-            if (api.hitAt(x, y) === 'trade:ticket:' + key && api.hitAt(x - 2, y + 2) === 'trade:ticket:' + key) {
+            // 图上方的图例是盖在画布上的 DOM：只认指针真能落到图上的点
+            const onChart = api.element.contains(document.elementFromPoint(box.left + x - 1, box.top + y + 1))
+            if (
+              onChart &&
+              api.hitAt(x, y) === 'trade:ticket:' + key &&
+              api.hitAt(x - 2, y + 2) === 'trade:ticket:' + key
+            ) {
               return { x: box.left + x - 1, y: box.top + y + 1 }
             }
           }

@@ -3,7 +3,7 @@ import { readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import type { TradeRow } from '../packages/service/src/warehouse/trade-frames.ts'
 import { openWarehouse } from '../packages/service/src/warehouse/warehouse.ts'
-import { chart } from './journeys/app'
+import { chart, chartBar } from './journeys/app'
 import { connectOkx, expect, openApp, openDefaultPerp, test } from './journeys/okx'
 
 // 逐笔成交存档（#1786）：本机存着 8 天逐笔、中间缺一段交易所也给不出的 → 打开图表马上有柱、写出缺哪一段；
@@ -40,9 +40,9 @@ test('打开有历史、缺口有标注；改天数不误删', async ({ page, ri
   await connectOkx(page)
 
   await test.step('足迹图从存着的逐笔画出来，缺的那一段写在图上。', async () => {
-    await chart(page).getByRole('button', { name: '图表类型：蜡烛' }).click()
+    await chartBar(page).getByRole('button', { name: '图表类型：蜡烛' }).click()
     await page.getByRole('menu').getByText('足迹图', { exact: false }).first().click()
-    await expect(chart(page).getByRole('button', { name: /^图表类型：足迹图/ })).toBeVisible()
+    await expect(chartBar(page).getByRole('button', { name: /^图表类型：足迹图/ })).toBeVisible()
     await expect(chart(page)).toContainText('的成交没有存，这一段不画')
     await expect(chart(page)).not.toContainText('这个周期没有数据')
     // 假 OKX 只有几百笔成交：图上的柱不是从它现取来的。
