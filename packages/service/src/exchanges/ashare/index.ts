@@ -1234,11 +1234,11 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
 
     upstream: {
       directory: /*i18n*/ { id: 'service.ashare.upstream.tdx', message: '通达信盘后包' },
-      'bars.daily': /*i18n*/ { id: 'service.ashare.upstream.bars', message: '腾讯，取不到时新浪、东方财富' },
-      'bars.minute': /*i18n*/ { id: 'service.ashare.upstream.bars', message: '腾讯，取不到时新浪、东方财富' },
-      quotes: /*i18n*/ { id: 'service.ashare.upstream.quotes', message: '腾讯，取不到时新浪' },
+      'bars.daily': /*i18n*/ { id: 'service.ashare.upstream.bars', message: '腾讯，备用新浪、东方财富' },
+      'bars.minute': /*i18n*/ { id: 'service.ashare.upstream.bars', message: '腾讯，备用新浪、东方财富' },
+      quotes: /*i18n*/ { id: 'service.ashare.upstream.quotes', message: '腾讯，备用新浪' },
       adjustFactors: /*i18n*/ { id: 'service.ashare.upstream.sina', message: '新浪' },
-      depth5: /*i18n*/ { id: 'service.ashare.upstream.quotes', message: '腾讯，取不到时新浪' },
+      depth5: /*i18n*/ { id: 'service.ashare.upstream.quotes', message: '腾讯，备用新浪' },
       financials: /*i18n*/ { id: 'service.ashare.upstream.eastmoneyF10', message: '东方财富 F10' },
     },
     // 每项背后几家上游自动换（quote-sources.ts、bars.ts）：现在用的是哪家。
