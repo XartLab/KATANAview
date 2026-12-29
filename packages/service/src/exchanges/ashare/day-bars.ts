@@ -7,6 +7,7 @@
 //   只留股票（目录规则 toInstrument 认得出板块的）；每行带来源（source，现在是 tdx，换来源时由写的一方给）、as_of（那天 15:00）、available_at（我们拿到的时刻）。
 //   不存原包。没给数据目录就只在内存里。旧的 ashare/day-bars/{日期}.json.gz 在头一次用到存档时导进湖，导完一个删一个（不留两套）。
 // - 昨收是交易所口径的（除权除息后的参考价），所以涨幅逐日用 收 ÷ 昨收 连乘，除权那天不会被当成大跌；这样算的是不含现金分红的价格涨幅，跟涨跌幅同口径。
+// - 写进湖之前过一遍检查（day-check.ts），没过就当没取到。
 // - 取不到：404 是那天没有包。三天前的日子 404 就当休市（节假日；2025 年以前的日历只排除周末，节假日会 404）记进 missing.json 不再问，
 //   近三天的 404 过 30 分钟再问（包 17 点才发）；别的失败过 30 分钟再试。没存到的日子就是没有，算的时候那天缺了就整只票不排名，不拿别的日子顶、不插值。
 // - 什么时候取：服务开着每分钟看一次，从最近一个已发布的交易日往回，把最近 KEEP_DAYS 个交易日里还没存的一个一个取（最新的先取），取完一个再取下一个。
@@ -16,10 +17,13 @@ import { mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/p
 import { join } from 'node:path'
 import { gunzipSync } from 'node:zlib'
 import { openLake, textValues, type Lake, type LakeFrame } from '@katanaview/data-engine'
+import type { Message } from '@katanaview/market/wire/message'
 import { isTradingDay } from '@katanaview/market/rules'
 import type { ServiceClock } from '@katanaview/market/wire/clock'
 import { runInBackground } from '../../priority.ts'
 import { UpstreamError, type Provider } from '../http.ts'
+import { checkDay, NEIGHBOR_DAYS, type Neighbor } from './day-check.ts'
+import { dayBarsState, type DayBarsStatus } from './day-status.ts'
 import { beijingDate, isoDate } from './periods.ts'
 import { closeOf } from './pools.ts'
 import { refOf, toInstrument } from './symbols.ts'
@@ -307,48 +311,134 @@ export type DayBars = {
   sync(): Promise<void>
   /** 最近 KEEP_DAYS 个交易日里存下的，从早到晚（更早的存着，默认不读）；给了更早的 from 就从那天读起（不缓存）。 */
   load(from?: string): Promise<DayFile[]>
+  /** 只读的现状，给界面。 */
+  status(): Promise<DayBarsStatus>
 }
 
 export function createDayBars(options: DayBarsOptions): DayBars {
   const { store, fetchDay, log } = options
   const now = options.now ?? Date.now
-  /** 日期 → 下次再试的时刻。 */
-  const retryAt = new Map<string, number>()
+  /** 取失败的日子 → 下次再试的时刻和原因；按失败先后排，只在内存里。 */
+  const failures = new Map<string, { at: number; reason: Message }>()
+  let current: string | null = null
+  let lastOkAt: number | null = null
+  let upstreamDown = false
   let running = false
   let cache: { key: string; files: Promise<DayFile[]> } | null = null
+
+  function failed(date: string, reason: Message) {
+    failures.delete(date)
+    failures.set(date, { at: now() + RETRY_MS, reason })
+  }
+
+  /** 湖里离 wanted[at] 最近的一天（先看更早的），隔太远的不算。 */
+  async function neighborOf(wanted: readonly string[], at: number, have: Set<string>): Promise<Neighbor | null> {
+    for (let gap = 1; gap <= NEIGHBOR_DAYS; gap++)
+      for (const date of [wanted[at + gap], wanted[at - gap]]) {
+        if (date === undefined || !have.has(date)) continue
+        const file = await store.read(date)
+        if (file) return { date, rows: file.rows.length }
+      }
+    return null
+  }
 
   async function sync() {
     const today = beijingDate(now())
     const latest = latestPackageDay(now())
-    const wanted = wantedDays(latest)
     const have = new Set(await store.days())
     const absent = await store.missing()
-    for (const date of wanted) {
-      if (have.has(date) || absent[date] !== undefined) continue
-      if ((retryAt.get(date) ?? -Infinity) > now()) continue
+    // 记着休市的日子不算相邻。
+    const wanted = wantedDays(latest).filter((date) => absent[date] === undefined)
+    for (const [at, date] of wanted.entries()) {
+      if (have.has(date)) continue
+      if ((failures.get(date)?.at ?? -Infinity) > now()) continue
+      current = date
+      let fetched = false
       try {
         const rows = await runInBackground(() => fetchDay(date))
+        fetched = true
+        upstreamDown = false
         if (rows === null) {
           const old = Date.parse(`${today}T00:00:00Z`) - Date.parse(`${date}T00:00:00Z`) >= HOLIDAY_AFTER_DAYS * DAY
-          // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 记在 missing.json 里的原因，给人看，不进界面的翻译
-          if (old) await store.markMissing(date, '通达信没有这一天的盘后包（404），当休市')
-          else retryAt.set(date, now() + RETRY_MS)
+          if (old)
+            // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 记在 missing.json 里的原因，给人看，不进界面的翻译
+            await store.markMissing(date, '通达信没有这一天的盘后包（404），当休市')
+          else
+            failed(
+              date,
+              /*i18n*/ {
+                id: 'service.ashare.history.unpublished',
+                message: '{date} 的盘后包还没发布',
+                values: { date },
+              },
+            )
           continue
         }
-        await store.write({
-          date,
-          rows: rows.map(dayRowOf).filter((row): row is DayRow => row !== null),
-          source: options.source,
-        })
+        const stocks = rows.map(dayRowOf).filter((row): row is DayRow => row !== null)
+        const problem = checkDay(date, stocks, await neighborOf(wanted, at, have))
+        if (problem) {
+          failed(date, problem)
+          log?.(
+            `A 股日线存档：${date} 没过检查，没写，过 30 分钟再取（${problem.id} ${JSON.stringify(problem.values)}）`,
+          )
+          continue
+        }
+        await store.write({ date, rows: stocks, source: options.source })
         have.add(date)
+        lastOkAt = now()
         cache = null
         log?.(`A 股日线存档：存下了 ${date}`)
       } catch (error) {
-        retryAt.set(date, now() + RETRY_MS)
+        const values = { date, error: error instanceof Error ? error.message : String(error) }
+        failed(
+          date,
+          fetched
+            ? /*i18n*/ { id: 'service.ashare.history.write', message: '{date} 没存进本机数据湖：{error}', values }
+            : /*i18n*/ { id: 'service.ashare.history.fetch', message: '{date} 的盘后包没取到：{error}', values },
+        )
         log?.(`A 股日线存档：${date} 这次没取到，过 30 分钟再试`, error)
         // 一天失败多半是上游整个在抖：这一轮不再往下问，免得每个日子都排满超时。
-        if (error instanceof UpstreamError) break
+        if (error instanceof UpstreamError) {
+          upstreamDown = true
+          break
+        }
+      } finally {
+        current = null
       }
+    }
+  }
+
+  async function status(): Promise<DayBarsStatus> {
+    const latest = latestPackageDay(now())
+    // 湖打不开（别的进程占着、文件坏了）：不抛，按「取不到」说原因，湖里有什么当不知道。
+    let days: string[] = []
+    let unreadable: Message | null = null
+    try {
+      days = await store.days()
+    } catch (error) {
+      const values = { error: error instanceof Error ? error.message : String(error) }
+      unreadable = /*i18n*/ { id: 'service.ashare.history.lake', message: '本机数据湖打不开：{error}', values }
+    }
+    const absent = await store.missing()
+    const have = new Set(days)
+    const wanted = wantedDays(latest).filter((date) => absent[date] === undefined)
+    const missing = wanted.filter((date) => !have.has(date))
+    const expected = wanted[0] ?? latest
+    const open = new Set(missing)
+    const pending = [...failures].filter(([date]) => open.has(date))
+    return {
+      state: unreadable
+        ? 'down'
+        : dayBarsState({ missing, expected, failed: new Set(pending.map(([date]) => date)), upstreamDown }),
+      latest: days.at(-1) ?? null,
+      expected,
+      stored: wanted.length - missing.length,
+      wanted: wanted.length,
+      missing: missing.length,
+      current,
+      lastOkAt,
+      lastError: unreadable ?? pending.at(-1)?.[1].reason ?? null,
+      retryAt: pending.length ? Math.min(...pending.map(([, failure]) => failure.at)) : null,
     }
   }
 
@@ -364,6 +454,7 @@ export function createDayBars(options: DayBarsOptions): DayBars {
 
   return {
     sync,
+    status,
     start(clock) {
       run()
       return clock.every(MINUTE, run)

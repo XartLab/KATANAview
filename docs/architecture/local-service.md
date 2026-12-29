@@ -578,6 +578,26 @@ HTTP（只给 `ui` 角色）：`GET /close-pipeline` 状态与记录，`POST /cl
 - **形状的出处**：TSP 的能力路由矩阵（shy3130/tick-stock-panel，MIT，2026-11-06 读 `backend/app/data_providers/capabilities.py`：能力注册表、候选 / pending / usable、`capability_gate` 的「日K ← 源名」标签），代码是 TypeScript 自己写的。
   与 TSP 不同：TSP 偏好里存了不合法的源会静默回退默认，这里不回退。
 
+**A 股日线自动补缺的状态（#2499，`ashare/day-bars.ts`、`day-status.ts`、`history-admin.ts`）**：开着服务就在后台把最近 260 个交易日里没存的盘后包补进本机湖，
+一天的数过了检查（`day-check.ts`：代码不重复；开高低收为正且低 ≤ 开 / 收 ≤ 高，停牌股开高低、量、额全 0；股票数比临近一天少不超过 2%）才写。
+本机湖打不开时不报错，回 `down` 带原因（`latest` 为 null、`stored` 为 0）。
+`GET /ashare/history`（只给 ui 角色，别的 403，其它方法 405）回：
+
+```ts
+{
+  state: 'ok' | 'filling' | 'down' // down：最新一天取失败、还没取到，且没有别的缺口能取（或上游整个连不上）
+  latest: string | null // 已存的最近交易日
+  expected: string // 现在应该有的最近交易日（17:30 前是上一个）
+  stored: number
+  wanted: number // 回补窗口里的交易日数，记着休市的不算
+  missing: number
+  current: string | null // 正在取哪天
+  lastOkAt: number | null // 本次服务开着以来最近一次存下的时刻
+  lastError: { id: string; message: string; values?: object } | null // 可翻译的一句话
+  retryAt: number | null // 失败的日子里最早哪时再试
+}
+```
+
 **一个数据源怎么声明自己能给 A 股的哪些能力（`ashare/routing.ts` 的 `AshareProvider`）**：交一个 provider 登记进 `AshareProviderSet`，再经 `ashareAdapter({ providers })` 接进来
 （正式入口在 `production.ts`，开发 / 测试入口在 `dev/run.ts`；固定的几个用 `ashareProviderSet([...])`，会变的一组实现 `AshareProviderSet`：`list()` 加 `watch()`，如按配置接的行情源）：
 
