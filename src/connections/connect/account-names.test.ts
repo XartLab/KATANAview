@@ -23,6 +23,18 @@ describe('buildAccountNames', () => {
     expect([...names]).toEqual([[accountRefOf('okx', '7700', 'demo'), 'OKX Paper']])
   })
 
+  it('几个账户同名：各自带上 uid，下单面板里分得清；名字不撞的不带', () => {
+    const names = buildAccountNames(
+      [okx('c1', 'OKX 模拟'), okx('c2', 'OKX 模拟'), okx('c3', '网格')],
+      [
+        { id: 'c1', uid: '7700' },
+        { id: 'c2', uid: '8800' },
+        { id: 'c3', uid: '9900' },
+      ],
+    )
+    expect([...names.values()]).toEqual(['OKX 模拟 7700', 'OKX 模拟 8800', '网格'])
+  })
+
   it('环境不同 ref 不同；同一个账户两个连接，靠前的说了算', () => {
     const names = buildAccountNames(
       [okx('c1', '第一个'), okx('c2', '第二个'), okx('c3', '实盘', 'live')],

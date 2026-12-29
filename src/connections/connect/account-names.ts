@@ -35,15 +35,25 @@ export function buildAccountOwners(
   return owners
 }
 
-/** 每个连接显示成什么名字，按 ref 查。服务没报 uid 的连接不在里面。 */
+/**
+ * 每个连接显示成什么名字，按 ref 查。服务没报 uid 的连接不在里面。
+ * 几个账户同名（都没起名时都叫「OKX 模拟」）就各自带上 uid：下单面板、持仓表里要看得出是哪一个。
+ */
 export function buildAccountNames(
   connections: readonly Pick<Connection, 'id' | 'name' | 'autoName' | 'provider' | 'env'>[],
   rows: readonly { id: string; uid?: string; active?: boolean }[],
 ): Map<string, string> {
-  const names = new Map<string, string>()
-  for (const [ref, owner] of buildAccountOwners(connections, rows))
-    names.set(ref, connectionName(connections.find((item) => item.id === owner.connection)!))
-  return names
+  const named = [...buildAccountOwners(connections, rows)].map(([ref, owner]) => ({
+    ref,
+    uid: owner.uid,
+    name: connectionName(connections.find((item) => item.id === owner.connection)!),
+  }))
+  return new Map(
+    named.map(({ ref, uid, name }) => [
+      ref,
+      named.some((other) => other.ref !== ref && other.name === name) ? `${name} ${uid}` : name,
+    ]),
+  )
 }
 
 let names: ReadonlyMap<string, string> = new Map()

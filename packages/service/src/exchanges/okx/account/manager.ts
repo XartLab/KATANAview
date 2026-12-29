@@ -1492,7 +1492,8 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
             reason: connected ? NOT_ACTIVE : NOT_OPENED,
           }),
       config: active ? state.config : null,
-      warnings: active ? permissionWarnings(state.config?.permissions ?? []) : [],
+      // 没有交易权限由这一行的交易能力写原因，这里不再说一遍
+      warnings: active && state.config?.permissions.includes('withdraw') ? [WITHDRAW_WARNING] : [],
     }
   }
 
