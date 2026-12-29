@@ -7,7 +7,7 @@ import {
   simDatasetSpecs,
   subscribeSimQuotes,
 } from '@katanaview/market/sim'
-import { CAPABILITY_IDS, type CapabilityId, type SourceInfo } from '@katanaview/market/wire/protocol'
+import { CAPABILITY_IDS, type CapabilityId, type SourceInfo, WireError } from '@katanaview/market/wire/protocol'
 import { createChannelServer } from '@katanaview/market/wire/serve'
 import { createMemoryTransport, type MemoryTransport } from '@katanaview/market/wire/memory-link'
 import { createReplayRegistry, type ReplayRegistry, type ServiceClock } from '@katanaview/market/wire/clock'
@@ -139,8 +139,8 @@ describe('请求失败反映到数据源上', () => {
     await r.transport.flush()
     quotes.mockClear()
     r.transport.drop()
-    health.fail('sim', new Error('连接断开'))
-    health.fail('sim', new Error('请求超时'))
+    health.fail('sim', new WireError('disconnected', '本机服务没连上'))
+    health.fail('sim', new WireError('disconnected', '本机服务没连上'))
     health.fail('other', new Error('请求超时'))
     expect(status()).toEqual({ errors: 1, connected: 0, state: 'down' })
     r.transport.connect()

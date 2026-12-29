@@ -23,10 +23,11 @@ const RATE = /\b(429|418)\b|限频|封了/
 const AUTH = /\b(401|403)\b|密钥|签名|权限|api.?key|unauthori[sz]ed/i
 const NETWORK = /连不上|超时|断开|timeout|disconnected|network|ECONN\w*|ENOTFOUND|ETIMEDOUT|fetch failed/i
 
-/** 把一个请求错误归类。WireError 带 reason.code 时先看它；其余看文字（服务把交易所的 HTTP 状态写在文字里）。 */
+/** 地区、限频和权限错误优先；网络错误还要看链路的 code 和服务的 reason.code。 */
 export function classifyFailure(error: unknown): SourceFailure {
   const text = error instanceof Error ? error.message : String(error)
-  const reason = (error as { reason?: { code?: string } } | null)?.reason
+  const wire = error as { code?: string; reason?: { code?: string } } | null
+  const reason = wire?.reason?.code
   const category: FailureCategory =
     REGION.test(text) || WAF_403(text)
       ? 'region'
@@ -34,7 +35,7 @@ export function classifyFailure(error: unknown): SourceFailure {
         ? 'rate_limit'
         : AUTH.test(text)
           ? 'auth'
-          : reason?.code === 'disconnected' || reason?.code === 'timeout' || NETWORK.test(text)
+          : wire?.code === 'disconnected' || reason === 'disconnected' || reason === 'timeout' || NETWORK.test(text)
             ? 'network'
             : 'other'
   return { category, text }
