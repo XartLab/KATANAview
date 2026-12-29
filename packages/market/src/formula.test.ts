@@ -144,7 +144,8 @@ describe('formula division by zero', () => {
 })
 
 describe('formula live bar that cannot be computed right after history', () => {
-  it('asks for a reset once when the newest history bar divides by zero on the first live update', async () => {
+  // 照图表的接法（attachDatafeed）：先订阅、再取历史。
+  const setup = () => {
     const listeners = new Map<string, (bar: Bar) => void>()
     const history = new Map([
       ['A.SIM', [bar(1, 10)]],
@@ -158,21 +159,36 @@ describe('formula live bar that cannot be computed right after history', () => {
       },
     }))
     const symbol = 'A@SIM/B@SIM.FORMULA'
-    const load = () => feed.getBars({ symbol, interval: 'D', limit: 10, signal: new AbortController().signal })
-    expect((await load()).map((item) => item.close)).toEqual([5])
-
     const reset = vi.fn()
     const got: number[] = []
     feed.subscribeBars({ symbol, interval: 'D' }, (next) => got.push(next.close), undefined, reset)
-    listeners.get('B.SIM')!(bar(1, 0))
-    listeners.get('A.SIM')!(bar(1, 10))
+    const load = () => feed.getBars({ symbol, interval: 'D', limit: 10, signal: new AbortController().signal })
+    const push = (leg: string, close: number) => listeners.get(leg)!(bar(1, close))
+    return { history, load, push, reset, got }
+  }
+
+  it('asks for a reset once when the first live update divides by zero', async () => {
+    const { history, load, push, reset, got } = setup()
+    expect((await load()).map((item) => item.close)).toEqual([5])
+    push('B.SIM', 0)
+    push('A.SIM', 10)
     expect(reset).toHaveBeenCalledTimes(1)
     expect(got).toEqual([])
 
     // 重取后历史里没有这一根了，再推不会又要重取。
     history.set('B.SIM', [bar(1, 0)])
     expect(await load()).toEqual([])
-    listeners.get('B.SIM')!(bar(1, 0))
+    push('B.SIM', 0)
+    expect(reset).toHaveBeenCalledTimes(1)
+  })
+
+  it('also resets when the zero arrived while history was still loading, without looping', async () => {
+    const { load, push, reset } = setup()
+    push('B.SIM', 0)
+    await load()
+    expect(reset).toHaveBeenCalledTimes(1)
+    // 历史接口还没跟上实时价时，重取回来同一根不再要第二次。
+    await load()
     expect(reset).toHaveBeenCalledTimes(1)
   })
 })
