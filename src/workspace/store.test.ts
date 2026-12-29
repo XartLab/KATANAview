@@ -4631,6 +4631,19 @@ describe('首屏默认工作区（交易布局）', () => {
     expect(status()).toBeUndefined()
   })
 
+  it('目录失败后断开唯一的行情源：旧错误清掉，不重新选品种', async () => {
+    const controller = fresh()
+    const chart = controller.activeWorkspace().layout.panes[0].widgets[0]
+    const status = () => controller.store.state.openingSymbols?.get(chart.id)
+    const source = liveSourceFor('SIM1USDT-PERP.SIM', ['service:sim'])!
+    vi.spyOn(source, 'directory').mockRejectedValueOnce(new Error('offline'))
+    controller.receiveConnections(sim)
+    await vi.waitFor(() => expect(status()).toEqual({ error: expect.stringContaining('品种目录') }))
+    controller.receiveConnections([])
+    expect(status()).toBeUndefined()
+    expect(chart.symbol).toBeNull()
+  })
+
   it('首次连接只初始化一次，清空后重连和读档都保留空组', async () => {
     const storage = memory()
     const controller = createConsoleController(storage)
