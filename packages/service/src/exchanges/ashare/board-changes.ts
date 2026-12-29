@@ -12,7 +12,8 @@
 //   没记着的后台一个一个取；先给已取到的板块并写明还差几个，一行也给不出时回「首次准备中 n/m」，界面自己隔几秒再问。
 //   日序列存档要的是整张（后台请求），它等取齐。看表最多等 1 秒，这之后发出的请求都算后台，不和前台、分钟采样抢。
 // - 名单是哪个交易日的只看它自己的 asOf：不是当下这个交易日的不记、不用（09:15–09:25 之间拿不到当天的，保持待补）。翻页时名单在动、
-//   没取齐的那份先用着、不记存档，后台再取一次，表上一直写着。东方财富异动取不到时直接报错，不接着取成分。
+//   没取齐的那份先用着、不记存档，后台再取一次（还不齐的，看表的十分钟后、日序列存档要时再取），表上一直写着。
+//   东方财富异动取不到时直接报错，不接着取成分。
 // - 涨跌榜的记录：main 的板块盘中快照（board-intraday.ts）交易日 09:30–11:30、13:00–15:00 每分钟存一份新浪概念板块涨跌幅，这里按那份快照排榜。
 //   服务没开着、或那一分钟没存上快照的分钟没有记录，补不回来；收盘后查询时来源里写记了几分钟（共 242 分钟），没记到的分钟里才进榜的板块没参与聚合。
 // - 一个板块在一分钟里「异动」：这一分钟里它至少有 MIN_STOCKS 只成分股出现个股异动。一只票在几个板块里就算在几个板块里。
@@ -45,8 +46,13 @@ const FIRST_WAIT_MS = 1000
 /** 一个板块的成分在日序列存档里的那张。 */
 const rosterKey = (code: string) => `cn.boardMembers.${code}`
 const symbolsOf = (table: DatasetTable): ReadonlySet<string> => new Set(table.rows.map((row) => String(row.symbol)))
-/** 记着的一份名单；partial 是翻页时名单在动、没取齐。 */
-type Roster = { symbols: ReadonlySet<string>; partial: boolean }
+/** 记着的一份名单；partial 是翻页时名单在动、没取齐，at 是记下的时刻。 */
+type Roster = { symbols: ReadonlySet<string>; partial: boolean; at: number }
+/**
+ * 后台再取一次还没取齐的，看表的过这么久才再问：盘中排名一直在动的板块（次新股这类）几乎每次都对不上，跟着每次刷新重取
+ * 只是白占新浪的请求口。日序列存档要时照样重取。
+ */
+const PARTIAL_RETRY_MS = 10 * 60_000
 
 /** 偏多的个股异动类型（按 side 字段取，不按在列表里的位置）。 */
 export const upTypesOf = (types: readonly { id: string; side: CnChangeSide }[]): ReadonlySet<string> =>
@@ -187,7 +193,7 @@ export function createBoardChanges(options: BoardChangesOptions) {
     const date = beijingDate(table.asOf)
     if (date !== sessionDate(now())) return false
     const partial = table.source.incomplete !== undefined
-    rosters.set(`${date}/${code}`, { symbols: symbolsOf(table), partial })
+    rosters.set(`${date}/${code}`, { symbols: symbolsOf(table), partial, at: now() })
     failures.delete(`${date}/${code}`)
     if (partial) return true
     try {
@@ -233,13 +239,14 @@ export function createBoardChanges(options: BoardChangesOptions) {
       if (rosters.has(`${date}/${code}`)) continue
       const kept = await options.rosters?.get(date, rosterKey(code))
       if (kept && beijingDate(kept.table.asOf) === date)
-        rosters.set(`${date}/${code}`, { symbols: symbolsOf(kept.table), partial: false })
+        rosters.set(`${date}/${code}`, { symbols: symbolsOf(kept.table), partial: false, at: now() })
     }
     // 09:15 换交易日，新浪的名单按 09:25 换：中间问到的还是上一天的，不问。
     if (tradeDate(undefined, now()) !== date) return
     let answered = false
+    const due = (roster?: Roster) => !roster || (roster.partial && (wait || now() - roster.at >= PARTIAL_RETRY_MS))
     const jobs = codes
-      .filter((code) => rosters.get(`${date}/${code}`)?.partial !== false)
+      .filter((code) => due(rosters.get(`${date}/${code}`)))
       .map((code) => fetchRoster(date, code, () => answered))
     if (jobs.length === 0) return
     const all = Promise.allSettled(jobs)

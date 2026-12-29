@@ -716,6 +716,22 @@ describe('翻页时名单在动（#3484 审查）', () => {
     expect(sina.requests).toHaveLength(4)
   })
 
+  it('盘中一直对不上：看表的十分钟内不再重取（成分缓存 60 秒就过期了也不追），收盘存档（后台）要时照样重取', async () => {
+    vi.setSystemTime(beijing('2026-12-29T10:00:00'))
+    const { sina, source } = board(() => false)
+    await answer(() => source.query(), 2000)
+    for (let view = 0; view < 8; view++) {
+      await vi.advanceTimersByTimeAsync(31_000)
+      await answer(() => source.query(), 1000)
+    }
+    expect(sina.requests).toHaveLength(4)
+    await answer(() => runInBackground(() => source.query()), 2000)
+    expect(sina.requests).toHaveLength(6)
+    await vi.advanceTimersByTimeAsync(10 * 60_000)
+    await answer(() => source.query(), 2000)
+    expect(sina.requests).toHaveLength(8)
+  })
+
   it('一直对不上：表一直带着没取齐的记号（收盘存档不当整表存），只多取一次，缓存期内不再追', async () => {
     const { store, sina, source } = board(() => false)
     await answer(() => source.query(), 2000)
