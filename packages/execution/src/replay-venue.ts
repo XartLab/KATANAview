@@ -707,8 +707,9 @@ export function createReplayVenue({
     for (const slot of [...mine].sort((a, b) => a.order.seq - b.order.seq)) {
       const { order } = slot
       if (!isLive(slot) || order.side !== 'sell' || !order.triggered) continue
-      const cover = D.min(covers.get(order.id) ?? order.qty, order.filled.plus(left))
-      left = left.minus(D.min(cover.minus(order.filled), room(order)))
+      // 随单止损的数量是整张入场单的，只有入场单已成交的那部分能平（room）
+      const cover = D.min(covers.get(order.id) ?? order.qty, order.filled.plus(D.min(left, room(order))))
+      left = left.minus(cover.minus(order.filled))
       // 没分到又不在触发价以下才放回没触发；还在线下的留着触发、管到已成交为止，免得每笔行情都来回写台账
       if (cover.lte(order.filled) && !triggerReached(order, price)) {
         trigger(order.id, false, null)

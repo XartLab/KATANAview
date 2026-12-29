@@ -1204,4 +1204,79 @@ describe('A 股 T+1：今天买的股当天不触发止盈止损（#3490）', ()
     env.print(STOCK, 10)
     expect(env.sells()).toMatchObject([{ qty: '100', price: '10' }])
   })
+  it('入场单昨天只成交一部分、今天补齐：昨天的触发只管昨天能卖的', async () => {
+    const env = await setup()
+    const id = env.open('ashare')
+    env.print(STOCK, 10.2)
+    expect(env.gateway.place({ ...buy(id, STOCK, '300', '10'), stopLoss: '9.5' }, 'ui').ok).toBe(true)
+    expect(env.gateway.place({ ...buy(id, STOCK, '200'), stopLoss: '9.5' }, 'ui').ok).toBe(true)
+    env.batch(STOCK, [{ price: 10.2, amount: 1000 }])
+    env.nextDay()
+    env.batch(STOCK, [{ price: 9.4, amount: 100 }])
+    env.nextDay()
+    env.batch(STOCK, [{ price: 9.8, amount: 1000 }])
+    env.batch(STOCK, [{ price: 9.8, amount: 1000 }])
+    const sold = () =>
+      env
+        .trades()
+        .filter((trade) => trade.side === 'sell')
+        .reduce((sum, trade) => sum + Number(trade.qty), 0)
+    expect(sold()).toBe(200)
+    env.print(STOCK, 9.5)
+    expect(sold()).toBe(300)
+  })
+
+  // 随机的入场单（都带 9.5 止损）、成交量、跨日，逐笔对两条规则：
+  // 到价时最多卖昨天以前买的，量够就卖光；没到价时最多接着卖上次到价没卖完的。
+  it.each(Array.from({ length: 60 }, (_, seed) => seed + 1))('随机行情下不多卖也不漏卖（种子 %i）', async (seed) => {
+    let state = seed * 2654435761
+    const pick = <T>(items: readonly T[]): T => {
+      state = (Math.imul(state ^ (state >>> 15), 0x2c1b3c6d) + 0x9e3779b9) >>> 0
+      return items[(state >>> 8) % items.length]!
+    }
+    const env = await setup()
+    const id = env.open('ashare', '10000000')
+    env.print(STOCK, 10)
+    let last = 10
+    /** 昨天以前买的还剩多少、今天买了多少、上次到价没卖完的还剩多少。 */
+    let old = 0
+    let today = 0
+    let carried = 0
+    let seen = 0
+    const log: string[] = []
+    for (let step = 0; step < 80; step++) {
+      const action = pick(['print', 'print', 'limit', 'buy', 'day'] as const)
+      if (action === 'day') {
+        env.nextDay()
+        old += today
+        today = 0
+        log.push('次日')
+        continue
+      }
+      if (action !== 'print') {
+        if (last <= 9.5) continue
+        const qty = pick(['100', '200', '300'])
+        const order = action === 'buy' ? buy(id, STOCK, qty) : buy(id, STOCK, qty, '9.8')
+        const placed = env.gateway.place({ ...order, stopLoss: '9.5' }, 'ui')
+        expect(placed.ok, JSON.stringify(placed)).toBe(true)
+        log.push(`${action} ${qty}`)
+        continue
+      }
+      last = pick([9.4, 9.6, 10])
+      const amount = pick([100, 100, 200, 300, 500, 1e12])
+      env.batch(STOCK, [{ price: last, amount }])
+      const trades = env.trades().slice(seen)
+      seen += trades.length
+      const sum = (side: string) =>
+        trades.filter((trade) => trade.side === side).reduce((total, trade) => total + Number(trade.qty), 0)
+      const sold = sum('sell')
+      today += sum('buy')
+      log.push(`${last} 量 ${amount}：买 ${sum('buy')} 卖 ${sold}`)
+      const reached = last <= 9.5
+      expect(sold, log.join('；')).toBeLessThanOrEqual(reached ? old : carried)
+      old -= sold
+      carried = reached ? old : carried - sold
+      if (amount === 1e12) expect(carried, log.join('；')).toBe(0)
+    }
+  })
 })
