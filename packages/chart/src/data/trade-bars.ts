@@ -21,6 +21,8 @@ import { sideInferrer } from './trade-side'
 //   逐笔上的「收盘价」就是成交价）。收柱的那一笔归哪根见 shapeOf：转向的那一笔开下一根，不是收上一根。三种的建法写在 shapeOf 上。
 // 每个 UTC 日开头断开（照 NinjaTrader 的 Break at EOD）：前一天最后那根到日末就收，Renko 的砖重新起算。这样一天的柱只取决于
 // 这一天的成交，多加载几天、往左补历史、实时接着算，同一天的柱都一样。
+// Renko、Kagi、P&F 的格子也可以按价格百分比定（percent，盖过 ticks）：每个 UTC 日用当天第一笔的价格换成整数个最小价位，整天不变。
+// TradingView 的 Percentage (LTP) 跟着最新价重算；那样同一天的柱会随加载到哪而变，跟上面的「按日定」冲突，所以不照它。
 // 价格一律换成第几个最小价位的整数来算，没有浮点误差；方向不明的成交算进量与笔数，不进主动买卖，不动 Delta（不猜方向）——
 // 除非开了 inferSide：数据源没给方向的成交先按买卖价、再按价格变动补推方向（trade-side.ts），补推只在这里发生，足迹、Delta、CVD 等指标读到的都是同一份。
 
@@ -31,15 +33,15 @@ export type TradeBarRule =
   | { type: 'volume'; volume: number }
   | { type: 'delta'; delta: number }
   | { type: 'range'; ticks: number }
-  | { type: 'renko'; ticks: number }
+  | { type: 'renko'; ticks: number; percent?: number }
   | { type: 'reversal'; probe: number; value: number }
   | { type: 'trades'; merge: boolean }
   /** 新价线：每 ms 毫秒一根时间柱，它的收盘价高过前 lines 根线的最高、低于它们的最低才画新线（TradingView 常用 3 线）。 */
   | { type: 'lineBreak'; lines: number; ms: number }
   /** 卡吉图：价格从当前这条线的极值回头 ticks 个最小价位，换方向画新线。 */
-  | { type: 'kagi'; ticks: number }
+  | { type: 'kagi'; ticks: number; percent?: number }
   /** 点数图：格子 ticks 个最小价位高，价格反向走 reversal 格换一列。 */
-  | { type: 'pointFigure'; ticks: number; reversal: number }
+  | { type: 'pointFigure'; ticks: number; reversal: number; percent?: number }
 
 /**
  * 正在形成的那根还差多少收柱（照 ATAS 开源的 Bar Timer，Technical/BarTimer.cs，2026-10-09 读）：Tick 差几笔、Volume 差多少量、
@@ -324,7 +326,9 @@ const lbLine = (state: LbState): Line => {
 /** inferSide：数据源没给主动方向的成交补推方向（默认关，照 TradingView）；每个 UTC 日各起一份推断状态。 */
 export type TradeBarOptions = { inferSide?: boolean }
 
-export function tradeBars(rule: TradeBarRule, tickSize: number, options: TradeBarOptions = {}): TradeBars {
+export function tradeBars(given: TradeBarRule, tickSize: number, options: TradeBarOptions = {}): TradeBars {
+  // 按百分比定格子时，ticks 每天换一次（见 step 里的换日）。
+  let rule = given
   const places = decimalsOf(tickSize)
   const price = (tick: number) => Number((tick * tickSize).toFixed(places))
   const roundPrice = (value: number) => price(Math.round(value / tickSize))
@@ -336,7 +340,7 @@ export function tradeBars(rule: TradeBarRule, tickSize: number, options: TradeBa
   let last = 0
   let dir = 0
   // Line break / Kagi / Point & figure：当前这根线（列）的状态机；最后一笔的价格（还差多少换线用）。
-  const shape = shapeOf(rule)
+  let shape = shapeOf(rule)
   let lastTick = 0
   // bars 末尾有几根是 push 放的快照（正在形成的那根；Line break 还有一根暂定的）。
   let tailCount = 0
@@ -572,6 +576,10 @@ export function tradeBars(rule: TradeBarRule, tickSize: number, options: TradeBa
       if (forming?.shown) close()
       else forming = null
       day = today
+      if ((given.type === 'renko' || given.type === 'kagi' || given.type === 'pointFigure') && given.percent) {
+        rule = { ...given, ticks: Math.max(1, Math.round((tick * given.percent) / 100)) }
+        shape = shapeOf(rule)
+      }
       last = rule.type === 'renko' ? Math.round(tick / rule.ticks) * rule.ticks : 0
       dir = 0
       shape?.reset()
