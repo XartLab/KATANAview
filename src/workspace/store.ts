@@ -238,7 +238,7 @@ import {
 import type { Drawing } from '@katanaview/chart'
 import { sharedDrawings } from '../panels/kit/drawing/drawing-scope'
 import { presetCount, type LayoutPresetId, type PaneDirection } from './pane/split-tree'
-import { heldDiffers, mergeIncoming, mergeOutgoing } from './templates/archive-merge'
+import { adoptName, heldDiffers, mergeIncoming, mergeOutgoing } from './templates/archive-merge'
 import { unfoldMarket } from './templates/trade-panes'
 import { createWindowLocks, type WindowLocks } from './window-locks'
 import {
@@ -630,6 +630,8 @@ export function createConsoleController(
   let trialShared = new Map<string, Set<string>>()
   /** 试穿期间别的窗口、别的工作区对全局同步线的改动里到过这边的（noteArrived）。接受时补到试穿的工作区上。 */
   let trialArrived: DrawingOp[] = []
+  /** 试穿期间各品种全局同步的画图最近一次收到（或写入）的完整列表：下一份来了跟它比出增、改、删。有没有图都记。 */
+  let trialSeen = new Map<string, readonly Drawing[]>()
   /** 正在执行的 Agent 写入的身份（asAgent 里设，执行完清掉）；这期间发出去的换品种、换周期带上它（#1266）。 */
   let writingAs: AgentOrigin | null = null
   const broadcast = (workspaceId: string, raw: BridgeMessage) => {
@@ -655,10 +657,7 @@ export function createConsoleController(
     const base = store.state.trial ? trialBase : null
     const merged = mergeIncoming(local, received, held, base ?? undefined)
     const saved = base && received.workspaces.find((workspace) => workspace.id === base.id)
-    if (base && saved) {
-      const { autoName: _old, ...rest } = base
-      trialBase = { ...rest, name: saved.name, ...(saved.autoName ? { autoName: saved.autoName } : {}) }
-    }
+    if (base && saved) trialBase = adoptName(base, base, saved)
     return merged
   }
 
@@ -938,6 +937,17 @@ export function createConsoleController(
       trialLayoutHistory = layoutHistories.get(base.id) ?? EMPTY_LAYOUT_HISTORY
       const lines = base.drawingSync === 'global' ? drawnIn(base) : []
       trialShared = new Map(lines.map(([symbol, list]) => [symbol, new Set(list.map((drawing) => drawing.id))]))
+      // 别处全局图眼下的线，加自己正式布局里的：同一条以后者为准。
+      const everywhere = new Map<string, Map<string, Drawing>>()
+      const elsewhere = globalChartsElsewhere(store.state.workspace, base.id).flatMap((widget) =>
+        Object.entries(widget.drawings ?? {}),
+      )
+      for (const [symbol, list] of [...elsewhere, ...lines]) {
+        const all = everywhere.get(symbol) ?? new Map<string, Drawing>()
+        for (const drawing of list) all.set(drawing.id, drawing)
+        everywhere.set(symbol, all)
+      }
+      trialSeen = new Map([...everywhere].map(([symbol, all]) => [symbol, [...all.values()]]))
       store.setState((state) => ({
         ...state,
         trial: { ...who, changes: 0, marked: [] },
@@ -1021,8 +1031,14 @@ export function createConsoleController(
     const whole = new Map(aligned.state.workspaces.map((workspace) => [workspace.id, workspace]))
     const grown = whole.get(trial.workspaceId) ?? base
     // 恢复、导入的工作区带来的线也算别处到的。
-    for (const [symbol, list] of drawnIn(grown))
-      trialArrived.push(...drawingOps(symbol, drawnIn(base).find(([drawn]) => drawn === symbol)?.[1] ?? [], list))
+    for (const [symbol, list] of drawnIn(grown)) {
+      const had = drawnIn(base).find(([drawn]) => drawn === symbol)?.[1] ?? []
+      const added = drawingOps(symbol, had, list)
+      trialArrived.push(...added)
+      const seen = new Map((trialSeen.get(symbol) ?? []).map((drawing) => [drawing.id, drawing]))
+      for (const op of added) if (op.drawing) seen.set(op.id, op.drawing)
+      trialSeen.set(symbol, [...seen.values()])
+    }
     trialBase = grown
     const workspaces = merged.workspaces.map((item) => (item.id === trial.workspaceId ? item : whole.get(item.id)!))
     return { state: { ...merged, workspaces }, send: () => sendShared(trial.workspaceId, aligned.changed) }
@@ -2015,23 +2031,17 @@ export function createConsoleController(
   )
 
   /**
-   * 别处来了一份某品种的全部画图：跟来之前比出增、改、删记下。要在换上它之前调。试穿前就全局同步的跟正式
-   * 布局比；试穿里才开的跟别处的图比，没开着同步时不相干。
+   * 别处来了一份某品种的全部画图：跟上一份比出增、改、删记下。试穿前没开全局同步、试穿里也还没开的不相干，
+   * 只更新上一份。
    */
   function noteArrived(symbol: string, drawings: readonly Drawing[]) {
     const trial = store.state.trial
     const base = trialBase
     if (!trial || !base) return
-    const state = store.state.workspace
-    const joined = state.workspaces.find((item) => item.id === trial.workspaceId)?.drawingSync === 'global'
-    if (base.drawingSync !== 'global' && !joined) return
-    const had =
-      base.drawingSync === 'global'
-        ? drawnIn(base).find(([drawn]) => drawn === symbol)?.[1]
-        : globalChartsElsewhere(state, trial.workspaceId).find((widget) => widget.drawings?.[symbol])?.drawings?.[
-            symbol
-          ]
-    trialArrived.push(...drawingOps(symbol, had ?? [], drawings))
+    const own = store.state.workspace.workspaces.find((item) => item.id === trial.workspaceId)
+    if (base.drawingSync === 'global' || own?.drawingSync === 'global')
+      trialArrived.push(...drawingOps(symbol, trialSeen.get(symbol) ?? [], drawings))
+    trialSeen.set(symbol, drawings)
   }
 
   /** 试穿中的工作区不收别处的画图，但存档里它的正式布局照常收。 */

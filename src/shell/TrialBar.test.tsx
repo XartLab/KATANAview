@@ -41,6 +41,8 @@ beforeAll(async () => {
   const root = fileURLToPath(new URL('../../', import.meta.url))
   server = await createServer({
     root,
+    // 全套并跑时另有测试在同一个根上起开发服务器：共用预构建缓存会互相作废。
+    cacheDir: fileURLToPath(new URL('../../node_modules/.vite-trial-bar-test', import.meta.url)),
     server: { host: '127.0.0.1', port: 0 },
     plugins: [
       {
@@ -76,9 +78,11 @@ afterAll(async () => {
 it('接受不了时把原因显示出来，还原后提示条收起', async () => {
   const page = await browser.newPage()
   try {
-    await page.goto(`${origin}__trial_bar_test__`)
-    // 全套并跑时开发服务器首次转译很慢：先等界面画出来，再查还没有错误提示。
-    await page.getByRole('button', { name: '接受' }).waitFor({ timeout: 90_000 })
+    // 依赖预构建期间开发服务器可能让模块请求失败，页面停在空白：没画出来就重新打开。
+    await expectPage(async () => {
+      await page.goto(`${origin}__trial_bar_test__`)
+      await page.getByRole('button', { name: '接受' }).waitFor({ timeout: 30_000 })
+    }).toPass({ timeout: 100_000 })
     await expectPage(page.getByRole('alert')).toHaveCount(0)
     await page.getByRole('button', { name: '接受' }).click()
     await expectPage(page.getByRole('alert')).toHaveText('这个工作区没有图可以放新画的线，先加一张图再接受')

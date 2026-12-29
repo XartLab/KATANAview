@@ -739,6 +739,54 @@ describe('带着旧绘图快照回到同步范围的图', () => {
     expect(reload(storage).activeWorkspace()).toMatchObject({ name: '别处改的', drawingSync: 'layout' })
   })
 
+  it.each(['message', 'archive'] as const)(
+    '试穿前无图，另一个窗口画、改、删一条线（先到的是 %s），接受：线不回来',
+    (order) => {
+      const env = twoWindows([], 'global')
+      const { storage, controller, workspaceId, a, far, tryNothing, shapes, second } = env
+      controller.closeWidgetTab(workspaceId, 'p1', 0)
+      tryNothing()
+      const added = controller.addWidget(workspaceId, 'p1', 'chart')!
+      for (const drawings of [[at('z', 30)], [at('z', 40)], []]) {
+        second.sent.length = 0
+        expect(second.controller.panelAction(far, { type: 'drawings', symbol: one, drawings }).ok).toBe(true)
+        const archive = () => controller.receiveArchive(storage.getItem(WORKSPACE_STORAGE_KEY))
+        const message = () => second.sent.forEach((data) => env.channel.onmessage?.({ data }))
+        for (const deliver of order === 'archive' ? [archive, message] : [message, archive]) deliver()
+      }
+      expect(a).not.toBe(added)
+      expect(controller.acceptTrial().ok).toBe(true)
+      for (const id of [added, far]) {
+        expect(shapes(controller, id).filter((line) => line.startsWith('z'))).toEqual([])
+        expect(shapes(reload(storage), id).filter((line) => line.startsWith('z'))).toEqual([])
+      }
+    },
+  )
+
+  it.each([
+    ['external-first', 'accept'],
+    ['external-first', 'revert'],
+    ['local-first', 'accept'],
+    ['local-first', 'revert'],
+  ])('两边都给试穿的工作区改名（%s）：接受用试穿名，还原用别处的名字（%s）', (order, end) => {
+    const { storage, controller, workspaceId, tryNothing } = trialPair([at('x', 10)], [], 'off')
+    tryNothing()
+    const local = () => void controller.renameWorkspaceTab(workspaceId, '本地名')
+    const external = () => {
+      const saved = JSON.parse(storage.getItem(WORKSPACE_STORAGE_KEY)!)
+      saved.workspaces.find((w: { id: string }) => w.id === workspaceId).name = '外部名'
+      storage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(saved))
+      controller.receiveArchive(storage.getItem(WORKSPACE_STORAGE_KEY))
+    }
+    for (const change of order === 'local-first' ? [local, external] : [external, local]) change()
+    expect(controller.activeWorkspace().name).toBe('本地名')
+    if (end === 'accept') expect(controller.acceptTrial().ok).toBe(true)
+    else expect(controller.revertTrial().ok).toBe(true)
+    const expected = end === 'accept' ? '本地名' : '外部名'
+    expect(controller.activeWorkspace().name).toBe(expected)
+    expect(reload(storage).activeWorkspace().name).toBe(expected)
+  })
+
   it('试穿里挪了线又换掉原图，接受：新坐标留着', () => {
     const { storage, controller, workspaceId, a, far, put, tryNothing, shapes, sent } = trialPair(
       [at('x', 10)],
@@ -1414,9 +1462,14 @@ describe('带着旧绘图快照回到同步范围的图', () => {
       return lines
     }
     const OPS =
-      'draw draw move delete close close closePane add undo undo undo redo mode mode reload workspace diverge import collide remote remote remote deliver failRead trial trial trial switch'
+      'draw draw move delete close close closePane add undo undo undo redo mode mode reload workspace diverge import collide empty rename rename remote remote remote deliver failRead trial trial trial switch'
+    // 名字：正式名按工作区记；试穿里本地改过的另记，接受时它成为正式名。
+    const names = new Map(workspaces().map((item) => [item.id, item.name]))
+    let localName: string | null = null
     for (let step = 0; step < steps; step++) {
       const op = pick(OPS.split(' '))
+      const trying = controller.store.state.trial?.workspaceId
+      const droppedBefore = dropped
       // 开试穿、接受、还原之前，别的窗口写的都已经收到。
       if (op === 'trial') receive()
       const before = lists()
@@ -1615,7 +1668,35 @@ describe('带着旧绘图快照回到同步范围的图', () => {
           }
         }
       } else if (op === 'deliver') receive()
-      else if (op === 'failRead') {
+      else if (op === 'empty' && !trial) {
+        // 试穿开始前一张图也没有的工作区。
+        for (;;) {
+          const left = chartsOf().find(({ workspace }) => workspace.id === target)
+          if (!left || !controller.closeWidgetTab(target, left.pane.id, left.index)) break
+        }
+      } else if (op === 'rename') {
+        const id = trial?.workspaceId ?? target
+        const name = `n${++next}`
+        if (random(2)) {
+          controller.renameWorkspaceTab(id, name)
+          if (workspaces().some((item) => item.id === id && item.name === name)) {
+            if (trial) localName = name
+            else names.set(id, name)
+          }
+        } else {
+          // 另一个窗口改名，存档当场到这边。
+          receive()
+          const archive = JSON.parse(storage.getItem(WORKSPACE_STORAGE_KEY)!) as WorkspaceState
+          const found = archive.workspaces.find((item) => item.id === id)
+          if (found) {
+            found.name = name
+            delete found.autoName
+            storage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(archive))
+            controller.receiveArchive(storage.getItem(WORKSPACE_STORAGE_KEY))
+            names.set(id, name)
+          }
+        }
+      } else if (op === 'failRead') {
         if (trial) {
           const read = storage.getItem
           const before = read(WORKSPACE_STORAGE_KEY)
@@ -1653,6 +1734,17 @@ describe('带着旧绘图快照回到同步范围的图', () => {
         }
       }
 
+      if (trying && !controller.store.state.trial) {
+        if (accepted && localName) names.set(trying, localName)
+        localName = null
+      }
+      for (const item of workspaces()) {
+        const tried = controller.store.state.trial?.workspaceId === item.id
+        if (!names.has(item.id)) names.set(item.id, item.name)
+        expect(item.name, `seed ${seed} step ${step}\n${trail.join('\n')}`).toBe(
+          (tried && localName) || names.get(item.id),
+        )
+      }
       if (limit) {
         // 试穿中的工作区还隔离着。
         const held = controller.store.state.trial?.workspaceId
@@ -1741,7 +1833,9 @@ describe('带着旧绘图快照回到同步范围的图', () => {
       }
       // 接受或还原之后：全局图的线 id 一样多；没被步骤删掉的一条不少；从任意一张接着画一条、重开，还是一条不少。
       const global = chartsOf().filter(({ workspace }) => workspace.drawingSync === 'global')
-      if ((accepted || (reverted && ['trial', 'switch', 'reload'].includes(op))) && global.length) {
+      // 放不下的那次按设计关掉同步、步骤只留在试穿的图上，不在这里核对。
+      const ended = accepted || (reverted && ['trial', 'switch', 'reload'].includes(op))
+      if (ended && global.length && dropped === droppedBefore) {
         const ids = (drawings: Record<string, readonly Drawing[]> | undefined, symbol: string) =>
           (drawings?.[symbol] ?? []).map((d) => d.id).sort()
         for (const symbol of [one, two]) {
@@ -1802,6 +1896,7 @@ describe('带着旧绘图快照回到同步范围的图', () => {
           if (!modes0.has(item.id)) continue
           if ((op === 'undo' || op === 'redo') && item.id === target) continue
           if (reverted && item.id === trial!.workspaceId) continue
+          if (dropped !== droppedBefore && item.id === trial?.workspaceId) continue
           expect(item.drawingSync, why).toBe(modes0.get(item.id))
         }
       for (const [id, drawings] of after) {
@@ -1819,6 +1914,9 @@ describe('带着旧绘图快照回到同步范围的图', () => {
         for (const [symbol, list] of Object.entries(before.get(id) ?? {}))
           for (const item of list) {
             if (moved.has(item.id)) continue
+            // 结算后各留各坐标的线，之后整份写入（画图）或导入、恢复对齐时要挑一份。
+            if (['draw', 'move', 'delete', 'remote', 'deliver', 'import', 'workspace'].includes(op))
+              if (forked.has(`${symbol} ${item.id}`)) continue
             const now = drawings[symbol]?.find((d) => d.id === item.id)
             if (now) expect(now.points, why).toEqual(item.points)
           }

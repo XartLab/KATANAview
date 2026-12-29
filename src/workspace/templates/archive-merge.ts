@@ -19,22 +19,30 @@ import {
  * 本窗口持有、收到的存档里却没有的（别的窗口刚删，或它写的时候没读到我们刚建的）留着，按本地的位置放回去；
  * 窗口自己当前在看的工作区（activeWorkspaceId）永远是本地的，不被别的窗口带走。
  */
+/**
+ * 本窗口持有的工作区，别处的改动只认名字（含自动名标记）这一组；布局、同步开关等以持有者为准，存档里的
+ * 旧副本不往回盖。known 是本窗口上次从别处见到的样子：别处改过、自己（mine）没改过才用别处的 saved。
+ * 试穿前的那份快照自己没改过，用 adoptName(base, base, saved) 跟上别处。
+ */
+export function adoptName(known: ConsoleWorkspace, mine: ConsoleWorkspace, saved: ConsoleWorkspace): ConsoleWorkspace {
+  const named = ({ name, autoName }: ConsoleWorkspace) => JSON.stringify([name, autoName])
+  if (named(saved) === named(known) || named(mine) !== named(known) || named(saved) === named(mine)) return mine
+  const { autoName: _own, ...rest } = mine
+  return { ...rest, name: saved.name, ...(saved.autoName ? { autoName: saved.autoName } : {}) }
+}
+
 export function mergeIncoming(
   local: WorkspaceState,
   received: WorkspaceState,
   held: ReadonlySet<string>,
-  // 试穿中的工作区在试穿前的样子：存档里写的是它，名字要跟它比才知道别处改没改过。
+  // 试穿中的工作区在试穿前的样子：存档里写的是它，名字要跟它比才知道谁改过。
   trialBase?: ConsoleWorkspace,
 ): WorkspaceState {
   const mine = new Map(local.workspaces.map((workspace) => [workspace.id, workspace]))
   const workspaces: ConsoleWorkspace[] = received.workspaces.map((workspace) => {
     const own = held.has(workspace.id) ? mine.get(workspace.id) : undefined
     if (!own) return workspace
-    const known = trialBase?.id === workspace.id ? trialBase : own
-    if (known.name === workspace.name && JSON.stringify(known.autoName) === JSON.stringify(workspace.autoName))
-      return own
-    const { autoName: _own, ...rest } = own
-    return { ...rest, name: workspace.name, ...(workspace.autoName ? { autoName: workspace.autoName } : {}) }
+    return adoptName(trialBase?.id === workspace.id ? trialBase : own, own, workspace)
   })
   const present = new Set(workspaces.map((workspace) => workspace.id))
   local.workspaces.forEach((workspace, index) => {
