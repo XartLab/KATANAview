@@ -31,7 +31,7 @@ const SH_SZ_SESSIONS: readonly SessionSpan[] = [
 /** 北交所：集合竞价、连续竞价、收盘集合竞价的时段与沪深相同；盘后固定价格交易尚未上线（2026-04 草案「择机」，媒体转述，待核对）。 */
 const BSE_SESSIONS: readonly SessionSpan[] = SH_SZ_SESSIONS.filter((span) => span.phase !== 'after_hours')
 
-/** 沪深主板普通股的默认规则：涨跌幅 10%（深 3.3.13），新股前 5 个交易日不设（深 3.3.15），100 股整数倍（深 3.3.8）、单笔 100 万股（深 3.3.9），T+1（深 3.1.4）。 */
+/** 沪深主板普通股的默认规则：涨跌幅 10%（深 3.3.13），新股前 5 个交易日不设（深 3.3.15），买入按 100 股整数倍，卖出时余额不足 100 股的部分应一次性申报卖出（深 3.3.8），单笔 100 万股（深 3.3.9），T+1（深 3.1.4）。 */
 export const SH_SZ_RULES: TradingRules = {
   timeZone: 'Asia/Shanghai',
   sessions: SH_SZ_SESSIONS,

@@ -4,16 +4,15 @@ import {
   canon,
   D,
   dec,
-  isMultiple,
   paperFeeItems,
   parseDec,
-  qtyFromAmount,
   slipPrice,
   ZERO,
   type Dec,
   type PaperMeta,
   type PaperRates,
   type Side,
+  floorLot,
 } from '@katanaview/ledger'
 import type { OrderRequest } from '../../execution/client'
 
@@ -77,20 +76,20 @@ export function estimateAuction(input: {
   const text = input.text.trim().replaceAll(',', '')
   const typed = text === '' ? null : parseDec(text)
   const lotSize = dec(String(lot.step))
+  const min = new D(lot.min)
+  const selling = side === 'sell' ? held : undefined
   let qty: Dec | null = null
   let issue: AuctionIssue | null = null
   if (typed === null) issue = text === '' ? { kind: 'empty' } : { kind: 'number' }
   else if (mode === 'amount') {
-    qty = qtyFromAmount(typed, ref, lotSize)
-    if (qty.lt(lot.min)) {
+    qty = ref.gt(0) ? floorLot(typed.div(ref), lotSize, min, selling) : ZERO
+    if (!qty.gt(0)) {
       issue = { kind: 'tooSmall', lotCost: ref.times(lot.min) }
       qty = null
     }
   } else {
     qty = typed
-    const regular = typed.gte(lot.min) && isMultiple(typed.minus(lot.min), lotSize)
-    // 卖出余额不足一手可以一次卖完（同网关的 A 股规则）
-    if (!typed.isInteger() || !typed.gt(0) || (!regular && !(side === 'sell' && typed.eq(held) && held.lt(lot.min))))
+    if (!typed.isInteger() || !typed.gt(0) || !typed.eq(floorLot(typed, lotSize, min, selling)))
       issue = { kind: 'lot', min: lot.min, step: lot.step }
   }
   const shares = qty ?? ZERO

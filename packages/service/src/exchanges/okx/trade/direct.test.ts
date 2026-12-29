@@ -102,6 +102,7 @@ function exchange(start: { orders?: OkxOrderRaw[]; algos?: OkxPendingAlgoRaw[]; 
   const reads: string[] = []
   const canceled: { id: string; at: number }[] = []
   const amended: unknown[] = []
+  const submitted: unknown[] = []
   const load = <T>(part: string, rows: () => T[]) => {
     reads.push(part)
     return down.has(part) ? Promise.reject(new Error('503')) : Promise.resolve(rows())
@@ -116,6 +117,10 @@ function exchange(start: { orders?: OkxOrderRaw[]; algos?: OkxPendingAlgoRaw[]; 
     return Promise.resolve({ kind: 'ok' as const, data: {} })
   }
   const trade = {
+    submit: (request: unknown) => {
+      submitted.push(request)
+      return Promise.resolve({ kind: 'ok' as const, data: {} })
+    },
     cancel: ({ ordId }: { ordId: string }) => {
       orders = orders.filter((row) => row.ordId !== ordId)
       return done(ordId)
@@ -135,6 +140,8 @@ function exchange(start: { orders?: OkxOrderRaw[]; algos?: OkxPendingAlgoRaw[]; 
     reads,
     canceled,
     amended,
+    direct,
+    submitted,
     ids: () => canceled.map(({ id }) => id).sort(),
     async clear() {
       const run = direct.clear(async () => false)
@@ -146,6 +153,20 @@ function exchange(start: { orders?: OkxOrderRaw[]; algos?: OkxPendingAlgoRaw[]; 
 
 beforeEach(() => void vi.useFakeTimers())
 afterEach(() => void vi.useRealTimers())
+
+it.each([
+  ['net', '2', 'sell'],
+  ['net', '-2', 'buy'],
+  ['long', '2', 'sell'],
+  ['short', '2', 'buy'],
+])('直接平仓只减仓：%s 持仓 %s 发 %s', async (posSide, qty, side) => {
+  const { direct, submitted } = exchange({ positions: [position(qty, { posSide })] })
+  const rows = await direct.positions()
+  await direct.close(rows![0]!)
+  expect(submitted).toMatchObject([
+    { instId: SWAP, side, sz: '2', ...(posSide === 'net' ? { reduceOnly: true } : { posSide }) },
+  ])
+})
 
 describe('急停把每一类计划单都读到', () => {
   it('八类都问，conditional 和 oco 一次问', async () => {

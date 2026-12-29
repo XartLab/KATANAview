@@ -83,6 +83,10 @@ const NO_METAS: Message = /*i18n*/ {
   message: 'OKX 的品种目录还没读到，换算不了张数，稍后再试',
 }
 
+const NO_OCO_LINK: Message = /*i18n*/ {
+  id: 'service.okx.trade.noProtection',
+  message: 'OKX 账户现在不能给已有的持仓单独加止盈止损：下单时一起带上',
+}
 const SPOT_LAST_ONLY: Message = /*i18n*/ {
   id: 'service.okx.trade.spotTriggerLast',
   message: 'OKX 现货的止盈止损只能按最新价触发；标记价、指数价只有永续可选',
@@ -320,7 +324,10 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
    * 现货市价触发的买单：OKX 只认按计价币（USDT）的数量，界面的基础币数量换成金额 sz = 数量 × 触发价（向下取到分，保守；
    * 计价币精度读不到，待实测），带 tgtCcy: 'quote_ccy'；金额要不小于 minSz × 触发价。成交回来按实际成交的基础币数量记台账（orders 频道）。
    */
-  const quoteBuyOf = (order: VenueOrderIn, meta: OkxMeta): { sz: string } | { tooSmall: Message } | null => {
+  const quoteBuyOf = (
+    order: Pick<Order, 'type' | 'side' | 'stopPrice' | 'qty'>,
+    meta: OkxMeta,
+  ): { sz: string } | { tooSmall: Message } | null => {
     if (meta.product !== 'spot' || order.type !== 'stop' || order.side !== 'buy' || order.stopPrice === null)
       return null
     const amount = dec(order.qty).times(dec(order.stopPrice)).decimalPlaces(2, D.ROUND_DOWN)
@@ -604,13 +611,14 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       const result = usable(account)
       return result.ok ? { ok: true } : result
     },
-    validate: (order, account) => {
+    validate: (order, account, amendment) => {
       const result = usable(account)
       if (!result.ok) return result
+      if (amendment && !amendment.quantityChanged) return { ok: true }
       const sized = sizeOf(order.instrument, order.qty)
       if (!sized.ok) return sized
       // 市价单没有自己的价，风险要按标记价算：还没收到就拒并说明（已经开始订了，稍后再试），不拿别的价顶
-      if (order.type === 'market' && options.mark) {
+      if (!amendment && order.type === 'market' && options.mark) {
         options.mark.watch(sized.meta.instId)
         if (options.mark.price(sized.meta.instId) === null)
           return no(
@@ -626,17 +634,11 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
     },
     now: () => now(),
     configure: () => {},
+    unsupportedOcoLink: NO_OCO_LINK,
     submit: (order, account): VenueResult => {
       const checked = usable(account)
       if (!checked.ok) return checked
-      if (order.link === 'oco')
-        return no(
-          'invalid',
-          /*i18n*/ {
-            id: 'service.okx.trade.noProtection',
-            message: 'OKX 账户现在不能给已有的持仓单独加止盈止损：下单时一起带上',
-          },
-        )
+      if (order.link === 'oco') return no('invalid', NO_OCO_LINK)
       const sized = sizeOf(order.instrument, order.qty)
       if (!sized.ok) return sized
       const picked = [
@@ -682,12 +684,17 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       if (sized && !sized.ok) return sized
       const meta = metaOf(order.instrument)
       if (meta === 'loading' || meta === null) return no('venue', NO_METAS)
+      // 按金额下的单，改数量或触发价都要重算金额（跟首单同一个换算）
+      const quoteBuy = isStandaloneStop(order)
+        ? quoteBuyOf({ ...order, qty: patch.qty ?? order.qty, stopPrice: patch.stopPrice ?? order.stopPrice }, meta)
+        : null
+      if (quoteBuy && 'tooSmall' in quoteBuy) return no('invalid', quoteBuy.tooSmall)
       // 条件单改触发价与委托价走 amend-algos（#1702）；普通委托走 amend-order
       const request = isStandaloneStop(order)
         ? {
             instId: meta.instId,
             algoClOrdId: lookup.clientId(order.id),
-            ...(sized ? { newSz: sized.sz } : {}),
+            ...(quoteBuy ? { newSz: quoteBuy.sz } : sized ? { newSz: sized.sz } : {}),
             ...(patch.stopPrice === undefined ? {} : { newTriggerPx: patch.stopPrice }),
             ...(patch.price === undefined ? {} : { newOrdPx: patch.price }),
           }
@@ -727,6 +734,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
         const current = lookup.order(order.id)
         if (!current) return
         emit({
+          ...(outcome.kind === 'rejected' ? { amendRejected: order.id } : {}),
           orders: [
             {
               orderId: current.id,
@@ -819,7 +827,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
             sl ? changed(sl.id, { stopPrice: sl.stopPrice }) : null,
             ...removed.map((item) => changed(item.id, { state: 'canceled', endedAt: at })),
           ].filter((item): item is VenueOrderChange => item !== null)
-          return emit({ orders })
+          return emit({ orders, bracketSettled: entry.id })
         }
         const why =
           outcome.kind === 'rejected'
@@ -831,7 +839,10 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
           tp && lookup.order(tp.id)?.price === tp.price ? tp.id : null,
           sl && lookup.order(sl.id)?.stopPrice === sl.stopPrice ? sl.id : null,
         ].filter((id): id is string => id !== null)
-        emit({ orders: fresh.map((id) => rejection(lookup.order(id)!, why, at)) })
+        emit({
+          orders: fresh.map((id) => rejection(lookup.order(id)!, why, at)),
+          ...(outcome.kind === 'rejected' ? { bracketSettled: entry.id } : {}),
+        })
       })
       return { ok: true, pending: true }
     },

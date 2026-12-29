@@ -397,10 +397,10 @@ describe('交易表与订单表的行', () => {
       placesOf(ledger),
     )
     expect(rows.every((row) => row.ended)).toBe(true)
-    // 价格补到品种精度（BTC 最小价位 0.1 → 1 位），数量补到步长（0.001 → 3 位）
+    // 价格补到品种精度（BTC 最小价位 0.1 → 1 位），数量不补零
     expect(rows.map((row) => orderPriceText(row)).sort()).toEqual([`100.0 / ${DASH}`, DASH])
-    expect(orderQtyText({ ...rows[0], state: 'partial', filledQty: '1', qty: '3' })).toBe('1.000 / 3.000')
-    expect(orderQtyText({ ...rows[0], state: 'filled', qty: '3' })).toBe('3.000')
+    expect(orderQtyText({ ...rows[0], state: 'partial', filledQty: '1', qty: '3' })).toBe('1 / 3')
+    expect(orderQtyText({ ...rows[0], state: 'filled', qty: '3' })).toBe('3')
   })
 
   it('触发价类型列：止损单与止盈止损腿有（台账没记按最新价），普通委托是 null', () => {
