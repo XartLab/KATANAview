@@ -44,6 +44,7 @@ it('添加交易账户：只列能下单的；这台电脑上找到的 QMT 摆�
   const html = page('account')
   expect(html).toContain('资金账号 880001')
   expect(html).toContain('本机模拟')
-  expect(html).not.toMatch(/币安|通达信|自定义 API/)
+  expect(html).toContain('币安')
+  expect(html).not.toMatch(/通达信|自定义 API/)
   expect(html.indexOf('在这台电脑上找到了')).toBeLessThan(html.indexOf('OKX'))
 })

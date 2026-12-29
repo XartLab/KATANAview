@@ -10,8 +10,9 @@ import {
   hasAccount,
   defaultName,
   isLocalPathConnection,
-  isOkxPublic,
-  OKX_PUBLIC_ID,
+  isPublicMarket,
+  PUBLIC_PICKS,
+  publicPickOf,
   isProcessConnection,
   needsForm,
   needsSecretsFor,
@@ -197,7 +198,7 @@ export function ConnectionList({
   }
   // 免密钥的卡片：点一下就连上。这个提供方已经有一行的就把那行连上，不再加一行重复的。
   const connectKeyless = (provider: string) => {
-    if (provider === OKX_PUBLIC_ID) return connectOkxPublic()
+    if (PUBLIC_PICKS[provider] !== undefined) return connectPublic(PUBLIC_PICKS[provider])
     const label = providers.find((item) => item.id === provider)?.name
     const existing = connections.find((item) => item.provider === provider)
     const connection =
@@ -213,10 +214,10 @@ export function ConnectionList({
     succeed(connectionName(connection))
   }
 
-  // OKX 公开行情：固定一行（id okx-public），已经有就把它连上，没有就加上；不问密钥。
-  const connectOkxPublic = () => {
-    const existing = connections.find(isOkxPublic)
-    const connection: Connection = existing ?? newPublicConnection('okx')!
+  // 交易所自带的公开行情：一家一行，已经有就把它连上，没有就加上；不问密钥。
+  const connectPublic = (provider: string) => {
+    const existing = connections.find((item) => item.provider === provider && isPublicMarket(item))
+    const connection: Connection = existing ?? newPublicConnection(provider)!
     if (!existing) {
       const added = controller.connectionAction({ type: 'add', connection })
       if (!added.ok) return setNotice(added.message)
@@ -420,7 +421,7 @@ export function ConnectionList({
       </ConnectWindow>
     )
 
-  const edited = connections.find((item) => item.id === editing && !isOkxPublic(item))
+  const edited = connections.find((item) => item.id === editing && !isPublicMarket(item))
   const editedCustom = edited ? customSourceOf(edited) : null
   const editedSummary = summaries?.find((item) => item.id === editedCustom)
   const editWindow = !edited ? null : editedCustom !== null ? (
@@ -482,7 +483,7 @@ export function ConnectionList({
           custom={customClient !== null}
           added={connections
             .filter((item) => !needsSecretsFor(item))
-            .map((item) => (isOkxPublic(item) ? OKX_PUBLIC_ID : item.provider))}
+            .map((item) => (isPublicMarket(item) ? publicPickOf(item.provider)! : item.provider))}
           onPick={(provider) => {
             setNotice(null)
             setPrefill(null)
@@ -530,8 +531,9 @@ export function ConnectionList({
     const customId = customSourceOf(connection)
     return (
       <AccountRow
-        // 账户概览按连接订阅：只有 OKX 账户有；别家、断着的不订。
-        account={connection.provider === 'okx' && connection.on && row?.active ? connection.id : null}
+        // 账户概览按连接订阅：推账户数据的交易所才有；别家、断着的不订。
+        account={publicPickOf(connection.provider) && connection.on && row?.active ? connection.id : null}
+        source={sourceIdOf(connection)}
         summaryLabel={t`${connectionName(connection)} 账户`}
         key={connection.id}
         connection={connection}

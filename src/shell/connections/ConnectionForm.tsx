@@ -11,6 +11,7 @@ import {
   hasAccount,
   needsSecrets,
   needsSecretsFor,
+  accountIdFor,
   newConnection,
   providerInfo,
   type BitOptions,
@@ -230,7 +231,7 @@ export function ConnectionForm({
     const original: Connection =
       editing ??
       newConnection({
-        id: newConnectionId(),
+        id: accountIdFor(provider, newConnectionId()),
         provider,
         env,
         // 认识的提供方用自动名（跟着语言走），服务报的别的数据源用它自己的名字。
@@ -389,6 +390,21 @@ export function ConnectionForm({
       />
     </>
   )
+  const guideSteps =
+    provider === 'okx'
+      ? [
+          t`登录 OKX，打开「API 管理」，新建一把。练手就先切到「模拟交易」再建。`,
+          t`权限勾「读取」；要下单再勾「交易」。提现不用勾。`,
+          t`自己设一个 Passphrase 并记下来，OKX 不会再显示。`,
+          t`把建好后显示的那段整段复制，回来点「粘贴自动填」。`,
+        ]
+      : provider === 'binance'
+        ? [
+            t`登录币安，打开「API 管理」，新建一把，类型选「系统生成（HMAC）」。练手就先切到「模拟交易」再建。`,
+            t`「读取」默认就勾着；要下单再勾「现货」和「合约」。提现不用勾。`,
+            t`Secret Key 只显示这一次：把 API Key 和 Secret Key 分别复制过来。`,
+          ]
+        : null
   const help = info.help && <p className="k-help">{info.help()}</p>
   const submitText = editing ? t`保存` : hasAccount(provider) ? t`绑定` : t({ message: '连接', context: '连接按钮' })
 
@@ -562,7 +578,7 @@ export function ConnectionForm({
         )}
       </Button>
       <div className="kc-conn-bind-foot">
-        {provider === 'okx' && (
+        {guideSteps && (
           <Button type="button" variant="link" aria-expanded={guide} onClick={() => setGuide(!guide)}>
             {t`怎么建 Key？`}
           </Button>
@@ -584,14 +600,15 @@ export function ConnectionForm({
       {guide && (
         <div className="kc-conn-guide">
           <ol>
-            <li>{t`登录 OKX，打开「API 管理」，新建一把。练手就先切到「模拟交易」再建。`}</li>
-            <li>{t`权限勾「读取」；要下单再勾「交易」。提现不用勾。`}</li>
-            <li>{t`自己设一个 Passphrase 并记下来，OKX 不会再显示。`}</li>
-            <li>{t`把建好后显示的那段整段复制，回来点「粘贴自动填」。`}</li>
+            {guideSteps?.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
           </ol>
-          <a href={OKX_GUIDE_URL} target="_blank" rel="noreferrer noopener">
-            {t`完整说明`}
-          </a>
+          {provider === 'okx' && (
+            <a href={OKX_GUIDE_URL} target="_blank" rel="noreferrer noopener">
+              {t`完整说明`}
+            </a>
+          )}
         </div>
       )}
       {(optional.length > 0 || help || (!editing && nameField)) && (

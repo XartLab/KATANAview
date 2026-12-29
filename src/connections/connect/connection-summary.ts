@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { plural, t } from '@lingui/core/macro'
 import '../../i18n/i18n'
-import { connectionName, type Connection } from './connection'
+import { connectionName, hasPublicMarket, type Connection } from './connection'
 import type { ConnectionChannels } from './connection-state'
 import type { ServiceStatusView, Tone } from './connection-view'
 
@@ -44,12 +44,12 @@ const TONE_OF: Record<ConnectionBucket, Tone> = {
 
 /**
  * 一个连接归哪一档：没连着是 off；连着时看行情通道，要密钥的连接再看账户通道（账户「不可用」是被别的连接占着或本来就没有，不算它的错）。
- * OKX 公开行情无需密钥。只有服务明确查无密钥才算仅行情，密钥损坏、订阅失败仍报错。
+ * 交易所的公开行情无需密钥。只有服务明确查无密钥才算仅行情，密钥损坏、订阅失败仍报错。
  */
 export function bucketOf(connection: Connection, channels: ConnectionChannels): ConnectionBucket {
   if (!connection.on) return 'off'
   const account = channels.account.status
-  const marketOnly = connection.provider === 'okx' && account.kind === 'unconfigured' && account.noCredentials
+  const marketOnly = hasPublicMarket(connection.provider) && account.kind === 'unconfigured' && account.noCredentials
   const list = [channels.market, channels.account].filter(
     (channel, index) => index === 0 || (!marketOnly && channel.status.kind !== 'unavailable'),
   )

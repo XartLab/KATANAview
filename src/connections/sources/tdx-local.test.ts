@@ -80,7 +80,7 @@ describe('本地通达信连接的状态与用法', () => {
 
   it('添加要先填路径（不是点一下就连）；它不供本机服务里的数据源，不进开着的数据源', () => {
     expect(needsForm('tdx-local')).toBe(true)
-    expect(needsForm('binance')).toBe(false)
+    expect(needsForm('ashare')).toBe(false)
     expect(openSourceIds([{ ...row, on: true }])).toEqual([])
   })
 

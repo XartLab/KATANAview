@@ -358,7 +358,14 @@ describe('几个账户、几种账户', () => {
     const rig = await start()
     await stateIs(rig, (await rig.place({ type: 'market' })).id, 'filled')
     await until(() => rig.trades().length === 1, '持仓进台账')
-    const closed = await rig.send('position.close', { account: rig.accountOf(0)!.id, instrument: PERP })
+    // 界面发的样子：带上人看到的那一份和交易所的账户号
+    const account = rig.accountOf(0)!
+    const closed = await rig.send('position.close', {
+      account: account.id,
+      instrument: PERP,
+      ref: account.external!.ref,
+      books: [{ mode: 'cross', leg: 'net', seen: '0.01' }],
+    })
     expect(closed).toMatchObject({ ok: true })
     await until(() => positionOf(rig) === 0, '平掉')
     expect(rig.fake.writes.at(-1)!.params).toMatchObject({ side: 'SELL', reduceOnly: 'true' })

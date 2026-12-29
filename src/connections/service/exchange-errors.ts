@@ -37,6 +37,38 @@ export function binanceHint(status: number): ExchangeHint | null {
   return null
 }
 
+/** 签名接口回的错误码（binance/account/rest.ts 分类用的同一批）。 */
+function binanceKeyHint(code: string): Omit<ExchangeHint, 'raw'> | null {
+  switch (code) {
+    case '-2008':
+    case '-2014':
+      return {
+        field: 'apiKey',
+        text: t`API Key 不对：到币安的 API 管理页重新复制，模拟盘的 Key 要在模拟盘（Demo Trading）里建。`,
+      }
+    case '-1022':
+      return {
+        field: 'apiSecret',
+        text: t`Secret 不对（签名没通过）：重新复制 Secret Key，币安只在建 Key 时显示一次。只支持「系统生成（HMAC）」的 Key。`,
+      }
+    case '-2015':
+      return {
+        field: 'apiKey',
+        text: t`币安不认这把 Key，它没说是哪一条：Key 抄错了、「模拟账户」这个勾不对、这台电脑的 IP 不在白名单，或者没勾「读取」。`,
+      }
+    case '-1021':
+      return { field: null, text: t`本机时间和币安差得太多：校准系统时间后再试。` }
+    default:
+      return null
+  }
+}
+
+/** 几家的错误码各查各的表；没有表的回 null。 */
+function keyHint(provider: string, code: string): Omit<ExchangeHint, 'raw'> | null {
+  if (provider === 'okx') return okxHint(code)
+  return provider === 'binance' ? binanceKeyHint(code) : null
+}
+
 function okxHint(code: string): Omit<ExchangeHint, 'raw'> | null {
   switch (code) {
     case '50111':
@@ -83,7 +115,7 @@ export function failureHint(provider: string, failure: VaultFailure): ExchangeHi
   if (failure.code === undefined) return null
   // Alpaca 的服务端已经按失败的种类写好了整句话（密钥不对、环境不符、没有行情权限），不再套交易所的通用话。
   if (provider === 'alpaca' || provider === 'bit') return null
-  const known = provider === 'okx' ? okxHint(failure.code) : null
+  const known = keyHint(provider, failure.code)
   if (known) return known
   return {
     field: failure.field ?? null,
@@ -99,6 +131,5 @@ export function failureHint(provider: string, failure: VaultFailure): ExchangeHi
 export function upstreamHint(provider: string, upstream: Upstream | undefined): ExchangeHint | null {
   if (!upstream) return null
   if (provider === 'binance') return upstream.status === undefined ? null : binanceHint(upstream.status)
-  const known = provider === 'okx' && upstream.code !== undefined ? okxHint(upstream.code) : null
-  return known
+  return upstream.code === undefined ? null : keyHint(provider, upstream.code)
 }

@@ -2209,6 +2209,14 @@ msgstr "合并了 {0} 条"
 msgid "合约"
 msgstr "合约"
 
+#: src/panels/run-center/EstopReport.tsx
+msgid "合约挂单"
+msgstr "合约挂单"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "合约条件单"
+msgstr "合约条件单"
+
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "合计费用"
 msgstr "合计费用"
@@ -5530,6 +5538,10 @@ msgstr "现在的计划价：止损 {nowStop}，止盈 {nowTakeProfit}。"
 #: src/panels/run-center/run-center-model.ts
 msgid "现在连亏 {losses} 笔"
 msgstr "现在连亏 {losses} 笔"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "现货挂单"
+msgstr "现货挂单"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "生效"

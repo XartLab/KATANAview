@@ -15,11 +15,11 @@ export function SpotSaleFields({ sale, instrument }: { sale: ReturnType<typeof u
         {sale.failed}
       </p>
     )
-  if (!ask) return <p className="kc-pb-plan-sub">{t`正在向 OKX 核对能卖多少…`}</p>
+  if (!ask) return <p className="kc-pb-plan-sub">{t`正在向交易所核对能卖多少…`}</p>
   return (
     <>
       <p className="kc-pb-sentence">
-        {t`软件记的是这里买了 ${ask.booked} ${ask.ccy}，OKX 上可用 ${most} ${ask.ccy}，要卖多少？`}
+        {t`软件记的是这里买了 ${ask.booked} ${ask.ccy}，交易所可用 ${most} ${ask.ccy}，要卖多少？`}
       </p>
       {!ask.sure && <p className="kc-pb-plan-sub">{t`成交还没核全，软件记的数不一定准。`}</p>}
       <div className="kc-pb-fill">
@@ -39,7 +39,7 @@ export function SpotSaleFields({ sale, instrument }: { sale: ReturnType<typeof u
         >{t`填 ${ask.booked}`}</Button>
         <Button size="sm" disabled={!Number(most)} onClick={() => sale.setQty(most)}>{t`填 ${most}`}</Button>
       </div>
-      {sale.over && <p className="kc-pb-plan-sub">{t`超过 OKX 上可用的 ${most} ${ask.ccy}`}</p>}
+      {sale.over && <p className="kc-pb-plan-sub">{t`超过交易所可用的 ${most} ${ask.ccy}`}</p>}
       {ask.orders.length > 0 && (
         <>
           <Checkbox checked={sale.cancel} onChange={sale.setCancel}>

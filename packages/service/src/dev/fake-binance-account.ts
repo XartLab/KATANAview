@@ -82,7 +82,7 @@ class Refuse extends Error {
   }
 }
 
-const BASES = ['BTC', 'ETH']
+export const BASES = ['BTC', 'ETH']
 const SPOT_FEE = 0.001
 const PERP_FEE = 0.0005
 const LEVERAGE = 10

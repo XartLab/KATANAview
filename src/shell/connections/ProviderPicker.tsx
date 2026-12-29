@@ -2,7 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import { Check, Search } from 'lucide-react'
 import { useState } from 'react'
-import { isTradingProvider, OKX_PUBLIC_ID } from '../../connections/connect/connection'
+import { isTradingProvider, providerName, PUBLIC_PICKS } from '../../connections/connect/connection'
 import { CUSTOM_PROVIDER, type ProviderChoice } from '../../connections/connect/connection-list'
 import type { Detected } from '../../connections/sources/detected'
 import { TextInput } from '../../ui/TextInput'
@@ -14,11 +14,11 @@ import { PAPER, ProviderMark } from './ProviderMark'
 /** 添加的是哪一块。 */
 export type PickKind = 'account' | 'market'
 
-const ACCOUNT = ['okx', 'qmt', PAPER] as const
+const ACCOUNT = ['okx', 'binance', 'qmt', PAPER] as const
 const MARKET = {
-  crypto: [OKX_PUBLIC_ID, 'binance'],
+  crypto: Object.keys(PUBLIC_PICKS),
   us: ['alpaca', 'bit'],
-} as const
+}
 
 // 都归「A 股数据」那一行管。
 const ASHARE = new Set(['ashare', 'tdx-local'])
@@ -46,17 +46,21 @@ export function ProviderPicker({
   const { t } = useLingui()
   const [query, setQuery] = useState('')
   const account = kind === 'account'
-  // OKX 在行情这一块是它自带的行情，不是账户：换成那条固定连接的 id。
+  // 交易所在行情这一块是它自带的行情，不是账户：各有一格（PUBLIC_PICKS）。
   const known = providers.filter((item) => isTradingProvider(item.id) === account && !ASHARE.has(item.id))
   const all: ProviderChoice[] = account
     ? [...known, { id: PAPER, name: t`本机模拟` }]
-    : [{ id: OKX_PUBLIC_ID, name: 'OKX' }, ...known, ...(custom ? [{ id: CUSTOM_PROVIDER, name: t`自定义 API` }] : [])]
+    : [
+        ...Object.entries(PUBLIC_PICKS).map(([id, provider]) => ({ id, name: providerName(provider) })),
+        ...known,
+        ...(custom ? [{ id: CUSTOM_PROVIDER, name: t`自定义 API` }] : []),
+      ]
   const word = query.trim().toLowerCase()
   const shown = all.filter((item) => item.name.toLowerCase().includes(word) || item.id.includes(word))
   const of = (ids: readonly string[]) => ids.flatMap((id) => shown.find((item) => item.id === id) ?? [])
   const groups = (
     account
-      ? // 现在只有三家，不分组；多了再按市场分。
+      ? // 现在只有四家，不分组；多了再按市场分。
         [{ title: null, items: of(ACCOUNT) }]
       : [
           { title: t`加密`, items: of(MARKET.crypto) },
@@ -71,7 +75,7 @@ export function ProviderPicker({
     <div className="kc-conn-tiles">
       {items.map((item) => (
         <button type="button" className="kc-conn-tile" key={item.id} onClick={() => onPick(item.id)}>
-          <ProviderMark provider={item.id === OKX_PUBLIC_ID ? 'okx' : item.id} size={44} />
+          <ProviderMark provider={PUBLIC_PICKS[item.id] ?? item.id} size={44} />
           <span>{item.name}</span>
           {added.includes(item.id) && <Check className="kc-conn-tile-on" role="img" aria-label={t`已添加`} />}
         </button>

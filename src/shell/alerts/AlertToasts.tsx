@@ -192,7 +192,9 @@ function ToastHost({ controller }: { controller: ConsoleController }) {
   return (
     <>
       <AlertFeed controller={controller} show={show} sticky={!prefs.autoHide} />
-      <ExternalOrderFeed show={show} />
+      {EXCHANGE_SOURCES.map((source) => (
+        <ExternalOrderFeed key={source} source={source} show={show} />
+      ))}
       <ConnectedFeed show={show} />
       <OrderFailureFeed show={show} ledger={controller.ledger} />
       <LiquidationFeed show={show} execution={controller.execution} ledger={controller.ledger} />
@@ -263,11 +265,13 @@ function AlertFeed({ controller, show, sticky }: { controller: ConsoleController
   return null
 }
 
-// 外部下单的提示（#405）：OKX 模拟盘账户里出现不是 KATANA 下的委托（别的程序、网页端、手机端），弹一条。只提示，不拦截（也拦不住）。
+// 外部下单的提示（#405）：交易所账户里出现不是 KATANA 下的委托（别的程序、网页端、手机端），弹一条。只提示，不拦截（也拦不住）。
 // 页面打开时账户里已有的告警不弹（连接窗里列着）；断线重连后对账发现的新外部单会弹。
-function ExternalOrderFeed({ show }: { show: Show }) {
+const EXCHANGE_SOURCES = ['service:okx', 'service:binance']
+
+function ExternalOrderFeed({ source, show }: { source: string; show: Show }) {
   const { t } = useLingui()
-  const alerts = useOkxAccount().state?.alerts
+  const alerts = useOkxAccount(undefined, source).state?.alerts
   const seen = useRef<Set<string> | null>(null)
   const announce = useEffectEvent((alert: { account?: string; message: string }) => {
     show({ title: t`外部下单`, description: externalOrderText(alert), status: 'warning' }, false)
