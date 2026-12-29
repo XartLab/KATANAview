@@ -30,7 +30,7 @@ HERE = Path(__file__).resolve().parent
 SCENARIO = HERE / "cn-auction-scenario.json"
 VECTORS = HERE.parent / "src" / "cn-auction.vectors.json"
 
-FIRST, LAST, NO_CANCEL, SETTLED = 9 * 60 + 15, 9 * 60 + 25, 9 * 60 + 20, 15 * 60 + 5
+FIRST, LAST, SETTLED = 9 * 60 + 15, 9 * 60 + 25, 15 * 60 + 5
 VANE_MIN_CHANGE, VANE_TOP = 3, 10
 BEIJING = timezone(timedelta(hours=8))
 
@@ -143,19 +143,12 @@ def rows_of(scenario):
         return None if cell is None or minute not in minutes else cell
 
     final_minute = max(m for m in minutes if any(at(s, m) for s in stocks))
-    base_candidates = [m for m in minutes if m <= NO_CANCEL]
-    base_minute = max(base_candidates) if base_candidates else None
     rows = []
     for stock in stocks:
         final = at(stock, final_minute)
         if final is None:
             continue
         price, change, amount = final
-        late = None
-        if base_minute is not None and base_minute != final_minute and final_minute > NO_CANCEL:
-            before = at(stock, base_minute)
-            if before is not None and amount >= before[2]:
-                late = amount - before[2]
         trail = [None if at(stock, m) is None else at(stock, m)[1] for m in range(FIRST, LAST + 1)]
         trail_amount = [None if at(stock, m) is None else at(stock, m)[2] for m in range(FIRST, LAST + 1)]
         open_price = price if final_minute == LAST else None
@@ -167,7 +160,7 @@ def rows_of(scenario):
             "price": price,
             "changePercent": change,
             "amount": amount,
-            "lateAmount": late,
+            "lateAmount": None,  # 这些历史样例只有价、涨幅、成交额，没有匹配股数。
             "themes": stock["theme"],
             "prevStreak": stock["prevStreak"] if scenario["prevStreaks"] else None,
             "limit": limit_state(price, change, stock["limit"]),

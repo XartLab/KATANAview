@@ -13,6 +13,7 @@
 // 时间：asOf 是这张表里最新的行情时间（腾讯的第 30 位，北京时间），availableAt 是取到的时刻。
 // 名字、列名的英文源文见 wire/cn/market.ts（决策记录 0034）；取不到的原因照这个连接器别处的写法用中文。
 
+import { matchedShares } from '@katanaview/market/cn-auction-queue'
 import { indexDayRow, type DayClose } from '@katanaview/market/cn-next-day'
 import { isTradingDay } from '@katanaview/market/rules'
 import { CN_INDICES, CN_SNAPSHOT } from '@katanaview/market/wire/cn/market'
@@ -163,7 +164,7 @@ export function createDatasets(options: DatasetsOptions) {
     }
   }
 
-  async function loadSnapshot(): Promise<Loaded> {
+  async function loadSnapshot(auction = false): Promise<Loaded> {
     const { rows: packageRows } = await options.latestPackage()
     const stocks = packageRows.flatMap((row) => {
       const instrument = toInstrument(row, row.name)
@@ -171,6 +172,7 @@ export function createDatasets(options: DatasetsOptions) {
     })
     const quotes = await quotesOf(stocks.map((stock) => stock.symbol))
     const stamps: number[] = []
+    const opens = auction ? `${beijingDate(now()).replaceAll('-', '')}0915` : null
     const rows = stocks.map(({ symbol, name, board }) => {
       const quote = quotes.get(tencentSymbol(symbol))
       if (quote) stamps.push(stampTime(quote.stamp))
@@ -187,6 +189,7 @@ export function createDatasets(options: DatasetsOptions) {
         prevClose: quote?.prevClose ?? null,
         amount: quote?.quoteVolume ?? null,
         volume: quote?.volume ?? null,
+        ...(opens ? { matched: quote && quote.stamp >= opens ? matchedShares(quote.auction) : null } : {}),
         turnoverRate: quote?.turnoverRate ?? null,
         volumeRatio: quote?.volumeRatio ?? null,
         marketCap: quote?.marketCap ?? null,
@@ -326,7 +329,7 @@ export function createDatasets(options: DatasetsOptions) {
      * 不走缓存的全市场快照：竞价时段每分钟存一份用（auction.ts），缓存的 10 分钟会把竞价的数盖掉。
      * queue 是同一次请求里挂在涨停价上的票（auction-queue.ts）。
      */
-    fresh: () => reasoned(loadSnapshot),
+    fresh: () => reasoned(() => loadSnapshot(true)),
     /** 带原始行情的全市场股票，跟 cn.snapshot 同一份缓存。 */
     near: async () => (await reasoned(cachedSnapshot)).near,
     async query(dataset: string, params: Record<string, unknown>): Promise<DatasetTable> {

@@ -152,6 +152,21 @@ const datasetsAt = (now: () => number, quote: () => TencentQuote) =>
     now,
   })
 
+it('竞价存档包含普通股票的匹配股数，撮合后买一剩单不算成交', async () => {
+  const quote = tencentQuote(25, '0920')
+  quote.auction.bid1 = 1000
+  const datasets = datasetsAt(
+    () => NOW,
+    () => quote,
+  )
+  expect((await datasets.fresh()).table.rows[0]).toMatchObject({ matched: 1000 })
+  quote.stamp = stamp('0925')
+  quote.auction.volume = 1500
+  quote.auction.bid1 = 300
+  expect((await datasets.fresh()).table.rows[0]).toMatchObject({ matched: 1500 })
+  expect((await datasets.snapshot()).rows[0]).not.toHaveProperty('matched')
+})
+
 describe('全市场快照喂给盘中异动与涨速', () => {
   it('盘后包还是昨天的「C」新股名、快照已是去掉前缀的当日简称：按当日简称判，涨停照判', async () => {
     const datasets = datasetsAt(

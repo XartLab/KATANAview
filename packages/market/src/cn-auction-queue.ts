@@ -29,7 +29,7 @@ export type AuctionBook = {
 export type AuctionLevels = {
   /** 已经成交的量；撮合之前是 0。 */
   volume: number
-  bid1: number
+  bid1: number | null
   bid1Price: number
   bid2: number
   ask1: number
@@ -37,12 +37,16 @@ export type AuctionLevels = {
   ask2: number
 }
 
+/** 撮合后买一变成余单，匹配股数改读成交量。 */
+export const matchedShares = (levels: AuctionLevels): number | null => (levels.volume > 0 ? levels.volume : levels.bid1)
+
 /** 五档 → 竞价的两个量；撮合之前、之后两种读法。 */
 export function bookOf(levels: AuctionLevels, price: number | null, limitUp: number | null): AuctionBook {
-  if (levels.volume <= 0) return { price, limitUp, matched: levels.bid1, rest: levels.bid2 - levels.ask2 }
+  const matched = matchedShares(levels) ?? 0
+  if (levels.volume <= 0) return { price, limitUp, matched, rest: levels.bid2 - levels.ask2 }
   const at = (value: number) => limitUp !== null && Math.abs(value - limitUp) < 0.005
-  const rest = (at(levels.bid1Price) ? levels.bid1 : 0) - (at(levels.ask1Price) ? levels.ask1 : 0)
-  return { price, limitUp, matched: levels.volume, rest }
+  const rest = (at(levels.bid1Price) ? (levels.bid1 ?? 0) : 0) - (at(levels.ask1Price) ? levels.ask1 : 0)
+  return { price, limitUp, matched, rest }
 }
 
 /** 挂在涨停价上：匹配价就是涨停价，而且真有量（只有价、没有量的是还没人报）。 */
