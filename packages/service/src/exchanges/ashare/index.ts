@@ -71,7 +71,7 @@ import { CN_EVENTS } from '@katanaview/market/wire/cn/events'
 import { CN_CLOSE_COMPARE, CN_DAILY_DIGEST } from '@katanaview/market/wire/cn/digest'
 import { cnThemeRows } from '@katanaview/market/cn-themes'
 import { describeDataset, type DatasetTable } from '@katanaview/market/wire/dataset'
-import { type Message } from '@katanaview/market/wire/message'
+import { type Message, type Text } from '@katanaview/market/wire/message'
 import { type ServedSource } from '@katanaview/market/wire/source'
 import { type ServiceClock } from '@katanaview/market/wire/clock'
 import { withHistoryCache, type HistoryCache, type HistoryChunkAccept } from '@katanaview/market/history-cache'
@@ -219,6 +219,7 @@ import { EASTMONEY_NEWS_URL } from './eastmoney-news.ts'
 import { JIN10_NEWS_URL } from './jin10.ts'
 import { createKeyNews, keyNewsSpec } from './key-news.ts'
 import { createTdxcli } from '../tdxcli/index.ts'
+import { createQuoteSources } from './quote-sources.ts'
 import { createQuotes } from './quotes.ts'
 import { createDepth } from './depth.ts'
 import { createLimitUpReasons, reasonsSpec, themeMatrixSpec, themesSpec } from './reasons.ts'
@@ -431,6 +432,13 @@ type AshareBuiltin = {
 /** A 股的 K 线在仓库里的 schema：分钟、小时、日（bars.ts 给的周期，周、月由日线合成，不另存）。 */
 const ASHARE_BAR_SCHEMAS = ['ohlcv-1m', 'ohlcv-1h', 'ohlcv-1d']
 
+/** 自动换的几家上游给人看的名字。 */
+const UPSTREAM_NAMES: Readonly<Record<string, Text>> = {
+  tencent: /*i18n*/ { id: 'service.ashare.upstream.tencent', message: '腾讯' },
+  sina: /*i18n*/ { id: 'service.ashare.upstream.sina', message: '新浪' },
+  eastmoney: /*i18n*/ { id: 'service.ashare.upstream.eastmoney', message: '东方财富' },
+}
+
 function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   const endpoints = options.endpoints ?? ASHARE_ENDPOINTS
   // 熔断原因里「暂停到几点」写北京时间（A 股的钟，UTC+8、没有夏令时；#1801：原先写 UTC，看 A 股的人对不上）。
@@ -575,10 +583,20 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     now: options.now,
     log: options.log,
   })
-  const bars = createBars({ tencent, eastmoney, now: options.now, polling: options.polling })
-  const quotes = createQuotes({ tencent, now: options.now, log: options.log, polling: options.polling })
+  const bars = createBars({ tencent, eastmoney, now: options.now, polling: options.polling, log: options.log })
+  // 实时与五档：腾讯在前、新浪备用，自动换（quote-sources.ts）。新浪这条口跟外盘的（下面的 sinaQuoteProvider）分开：外盘要一个个排几十个，不能挡着换源。
+  const quoteSources = createQuoteSources({
+    tencent,
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
+    sina: createProvider({ ...common, name: '新浪行情（A 股）', gapMs: 250, jitterMs: 100 }),
+    sinaUrl: endpoints.sinaQuote,
+    sinaHeaders: SINA_QUOTE_HEADERS,
+    now: options.now,
+    log: options.log,
+  })
+  const quotes = createQuotes({ tencent: quoteSources, now: options.now, log: options.log, polling: options.polling })
   // 五档（#2768）：腾讯行情快照里的五档，单只轮询与涨跌停池的批量取共用（depth.ts）。
-  const depth = createDepth({ tencent, now: options.now, log: options.log })
+  const depth = createDepth({ tencent: quoteSources, now: options.now, log: options.log })
   const datasets = createDatasets({
     tencent,
     latestPackage: packages.latest,
@@ -1207,10 +1225,21 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       directory: /*i18n*/ { id: 'service.ashare.upstream.tdx', message: '通达信盘后包' },
       'bars.daily': /*i18n*/ { id: 'service.ashare.upstream.bars', message: '腾讯，取不到时东方财富' },
       'bars.minute': /*i18n*/ { id: 'service.ashare.upstream.bars', message: '腾讯，取不到时东方财富' },
-      quotes: /*i18n*/ { id: 'service.ashare.upstream.tencent', message: '腾讯' },
+      quotes: /*i18n*/ { id: 'service.ashare.upstream.quotes', message: '腾讯，取不到时新浪' },
       adjustFactors: /*i18n*/ { id: 'service.ashare.upstream.sina', message: '新浪' },
-      depth5: /*i18n*/ { id: 'service.ashare.upstream.tencent', message: '腾讯' },
+      depth5: /*i18n*/ { id: 'service.ashare.upstream.quotes', message: '腾讯，取不到时新浪' },
       financials: /*i18n*/ { id: 'service.ashare.upstream.eastmoneyF10', message: '东方财富 F10' },
+    },
+    // 每项背后几家上游自动换（quote-sources.ts、bars.ts）：现在用的是哪家。
+    using: (capability) => {
+      const choice =
+        capability === 'quotes' || capability === 'depth5'
+          ? quoteSources.using()
+          : capability === 'bars.daily' || capability === 'bars.minute'
+            ? bars.using()
+            : null
+      const name = choice?.source ? UPSTREAM_NAMES[choice.source] : undefined
+      return choice && name ? { name, choice } : null
     },
     exchangeTimed: true,
     // 「重新检测」（#2784）显示的限频：由上面各请求口的最小间隔推出（rpmOfGap）。K 线沪深先走腾讯（失败才用东方财富补，bars.ts），

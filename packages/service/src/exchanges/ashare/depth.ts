@@ -11,7 +11,8 @@ import type { SealQuote } from '@katanaview/market/wire/cn/seals'
 import type { ServedStatusListener } from '@katanaview/market/wire/source'
 import { marketHours } from './periods.ts'
 import { parseRef, tencentSymbol } from './symbols.ts'
-import { QUOTE_BATCH, type Tencent, type TencentDepth } from './tencent.ts'
+import type { QuoteSources } from './quote-sources.ts'
+import { QUOTE_BATCH, type TencentDepth } from './tencent.ts'
 
 const BEIJING = 8 * 3_600_000
 
@@ -36,7 +37,7 @@ export const sealQuoteOf = (depth: TencentDepth): SealQuote => ({
 })
 
 export type DepthOptions = {
-  tencent: Tencent
+  tencent: Pick<QuoteSources, 'depth'>
   now?: () => number
   liveMs?: number
   idleMs?: number

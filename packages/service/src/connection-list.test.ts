@@ -47,11 +47,12 @@ describe('连接列表', () => {
     expect(rows(first.list(MAIN_PRINCIPAL)).map((item) => [item.id, item.on])).toEqual([
       ['binance-public', true],
       ['okx-public', true],
+      ['ashare', true],
     ])
     first.put(MAIN_PRINCIPAL, 'c1', okx)
     const second = createConnectionList({ dataDir: dir })
-    expect(rows(second.list(MAIN_PRINCIPAL)).map((item) => item.id)).toEqual(['binance-public', 'okx-public', 'c1'])
-    expect(JSON.parse(readFileSync(join(dir, 'connections.json'), 'utf8')).connections).toHaveLength(3)
+    expect(rows(second.list(MAIN_PRINCIPAL)).map((item) => item.id)).toEqual(['binance-public', 'okx-public', 'ashare', 'c1'])
+    expect(JSON.parse(readFileSync(join(dir, 'connections.json'), 'utf8')).connections).toHaveLength(4)
   })
 
   it('删光了重启不会又冒出默认的一行', () => {
@@ -59,6 +60,7 @@ describe('连接列表', () => {
     const first = createConnectionList({ dataDir: dir })
     first.remove(MAIN_PRINCIPAL, 'binance-public')
     first.remove(MAIN_PRINCIPAL, 'okx-public')
+    first.remove(MAIN_PRINCIPAL, 'ashare')
     expect(rows(createConnectionList({ dataDir: dir }).list(MAIN_PRINCIPAL))).toEqual([])
   })
 
@@ -132,6 +134,6 @@ describe('连接列表', () => {
     expect(admin.put(MAIN_PRINCIPAL, 'BAD', okx).status).toBe(400)
     expect(admin.setOn(MAIN_PRINCIPAL, 'nope', { on: true }).status).toBe(404)
     admin.put('lane-1', 'c1', okx)
-    expect(rows(admin.list('lane-2')).map((item) => item.id)).toEqual(['binance-public', 'okx-public'])
+    expect(rows(admin.list('lane-2')).map((item) => item.id)).toEqual(['binance-public', 'okx-public', 'ashare'])
   })
 })

@@ -48,3 +48,50 @@ describe('K 线带实际来源', () => {
     expect(calls).toEqual(['eastmoney'])
   })
 })
+
+describe('腾讯断了换东方财富', () => {
+  const DAY = 86_400_000
+  const START = Date.parse('2026-11-02T00:00:00Z')
+  const series = (scale: number) =>
+    Array.from({ length: 8 }, (_, i) => ({ ...bar, time: START + i * DAY, close: (10 + i) * scale, volume: 1000 }))
+  function chart(eastmoneyScale: number) {
+    const state = { now: Date.parse('2026-11-13T08:00:00Z'), broken: false }
+    const calls: string[] = []
+    const tencent = {
+      daily: async () => {
+        calls.push('tencent')
+        if (state.broken) throw new UpstreamError('腾讯行情：限流')
+        return series(1)
+      },
+    } as unknown as Tencent
+    const eastmoney = {
+      klines: async () => {
+        calls.push('eastmoney')
+        return series(eastmoneyScale)
+      },
+    } as unknown as Eastmoney
+    return { state, calls, bars: createBars({ tencent, eastmoney, now: () => state.now }) }
+  }
+  const ask = { symbol: '600519.XSHG', interval: 'D', limit: 8, signal: new AbortController().signal }
+
+  it('口径一样才接：连着断三次后不再问腾讯，到点恢复了换回', async () => {
+    const { state, calls, bars } = chart(1)
+    await bars.getBars(ask)
+    state.broken = true
+    for (let i = 0; i < 4; i++) expect((await bars.getBarsFrom(ask)).provider).toBe('eastmoney')
+    expect(calls.filter((name) => name === 'tencent')).toHaveLength(4)
+    expect(bars.using()).toMatchObject({ source: 'eastmoney', why: 'switched' })
+    state.broken = false
+    state.now += 60_000
+    expect((await bars.getBarsFrom(ask)).provider).toBe('tencent')
+  })
+
+  it('东方财富给的是复权过的价（口径不同）：不接，写明原因', async () => {
+    const { state, bars } = chart(0.97)
+    await bars.getBars(ask)
+    state.broken = true
+    await expect(bars.getBars(ask)).rejects.toThrow('腾讯行情：限流；备源也没取到：东方财富的价格口径跟图上已有的对不上')
+    // 口径对不上不算它坏了
+    expect(bars.using().source).toBe('tencent')
+  })
+})

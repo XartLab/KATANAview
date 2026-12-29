@@ -2445,6 +2445,16 @@ msgid "service.binance.depthRealign"
 msgstr "{reason}; fetching a fresh order book snapshot"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.down.never"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.down.since"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.margin.notPerpNoMargin"
 msgstr "{ref} is not a USDT-margined perpetual contract and has no margin"
@@ -2588,6 +2598,11 @@ msgstr "{source} does not provide {capability}"
 #: packages/service/src/exchanges/ashare/routing.ts
 msgid "service.ashare.route.undeclared"
 msgstr "{source} does not provide {capability}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.route.basis"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -7379,6 +7394,11 @@ msgstr "Tokyo"
 #: src/analysis/news-source.ts
 msgid "东方财富"
 msgstr "Eastmoney"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/index.ts
+msgid "service.ashare.upstream.eastmoney"
+msgstr ""
 
 #: src/analysis/web-page.ts
 msgid "东方财富 · 个股公告"
@@ -27966,6 +27986,11 @@ msgstr "Tencent"
 #: packages/service/src/exchanges/ashare/index.ts
 msgid "service.ashare.upstream.bars"
 msgstr "Tencent, Eastmoney as fallback"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/index.ts
+msgid "service.ashare.upstream.quotes"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/index.ts

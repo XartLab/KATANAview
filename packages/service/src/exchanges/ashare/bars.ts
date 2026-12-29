@@ -13,6 +13,7 @@
 import type { Bar, BarsRequest } from '@katanaview/market/datafeed'
 import type { ServedStatusListener } from '@katanaview/market/wire/source'
 import { createRefreshStore, pollingOf, type PollingSettings } from '../../refresh/settings.ts'
+import { createBasisLedger, createHealthBook, type Choice } from './failover.ts'
 import { EASTMONEY_MAX, type Eastmoney } from './eastmoney.ts'
 import { UpstreamError } from '../http.ts'
 import { beijingDate, isoDate, marketHours, periodOf, type Period } from './periods.ts'
@@ -34,6 +35,7 @@ export type BarsOptions = {
   polling?: PollingSettings
   /** 非交易时段的间隔：不开放给设置。 */
   idleMs?: number
+  log?: (message: string, error?: unknown) => void
 }
 
 /** 一次取柱的结果与来源：fallback 是腾讯没取到、转用了东方财富。 */
@@ -57,6 +59,8 @@ export type AshareBars = {
     onBar: (bar: Bar) => void,
     onStatus?: ServedStatusListener,
   ): () => void
+  /** 沪深的 K 线现在用哪家、为什么。 */
+  using(): Choice
 }
 
 const ymd = (date: string) => date.replaceAll('-', '')
@@ -79,13 +83,30 @@ function clip(bars: readonly Bar[], request: Pick<BarsRequest, 'start' | 'end' |
   return [...byTime.values()].sort((a, b) => a.time - b.time).slice(-request.limit)
 }
 
+type BarSource = 'tencent' | 'eastmoney'
+const ORDER: readonly BarSource[] = ['tencent', 'eastmoney']
+// oxlint-disable-next-line katana-i18n/no-cjk-literal -- 拼进失败原因的名字，不进界面的翻译
+const NAMES: Record<BarSource, string> = { tencent: '腾讯', eastmoney: '东方财富' }
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error))
+
+/** 换过来的这家跟图上已有的口径对不上：这次不用它，但它没坏，不记停用。 */
+class BasisError extends UpstreamError {
+  constructor(provider: BarSource) {
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
+    super(`${NAMES[provider]}的价格口径跟图上已有的对不上，不换`)
+  }
+}
 
 export function createBars(options: BarsOptions): AshareBars {
   const { tencent, eastmoney } = options
   const now = options.now ?? Date.now
   const settings = options.polling ?? pollingOf(createRefreshStore())
   const idleMs = options.idleMs ?? 300_000
+  const book = createHealthBook((source, until) =>
+    options.log?.(`A 股 K 线：${source} 停用到 ${new Date(until).toISOString()}，先用另一家`),
+  )
+  /** 每张图最近给出去的几根、哪家给的：换一家来接之前拿它核对口径。 */
+  const shown = createBasisLedger<Bar>()
 
   async function tencentDaily(symbol: AshareSymbol, unit: 'day' | 'week' | 'month', request: BarsRequest) {
     if (request.start === undefined && request.end === undefined && request.limit <= DAILY_MAX)
@@ -160,22 +181,40 @@ export function createBars(options: BarsOptions): AshareBars {
         provider: 'eastmoney',
         fallback: false,
       }
-    try {
-      return { bars: clip(await fromTencent(symbol, period, request), request), provider: 'tencent', fallback: false }
-    } catch (first) {
-      if (request.signal.aborted || !(first instanceof UpstreamError)) throw first
+    let first: unknown
+    for (const provider of book.plan(ORDER, now()) as BarSource[]) {
       try {
-        return {
-          bars: clip(await fromEastmoney(symbol, period, request), request),
-          provider: 'eastmoney',
-          fallback: true,
-          cause: message(first),
-        }
-      } catch (second) {
-        if (request.signal.aborted) throw second
-        throw new UpstreamError(`${message(first)}；备源也没取到：${message(second)}`)
+        const bars = await checked(provider, symbol, period, request)
+        book.ok(provider, now())
+        if (provider === 'tencent') return { bars, provider, fallback: false }
+        // 腾讯停用着、这次没问它时没有当次的原因。
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 备源的口径说明，同失败原因直接给人看，不进界面的翻译
+        return { bars, provider, fallback: true, cause: first === undefined ? '刚才连着没取到，先停用' : message(first) }
+      } catch (error) {
+        if (request.signal.aborted || !(error instanceof UpstreamError)) throw error
+        // 内容认不得可能只是这一只票的事，不停用整家。
+        if (!(error instanceof BasisError) && error.failure !== 'format_changed') book.fail(provider, now())
+        if (first !== undefined) throw new UpstreamError(`${message(first)}；备源也没取到：${message(error)}`)
+        first = error
       }
     }
+    throw first
+  }
+
+  const fetchFrom = (provider: BarSource, symbol: AshareSymbol, period: Period, request: BarsRequest) =>
+    provider === 'tencent' ? fromTencent(symbol, period, request) : fromEastmoney(symbol, period, request)
+
+  /** 取一段；这张图上一次是另一家给的，先核对口径（sameBasis），对不上就当没取到。 */
+  async function checked(provider: BarSource, symbol: AshareSymbol, period: Period, request: BarsRequest) {
+    const bars = clip(await fetchFrom(provider, symbol, period, request), request)
+    const chart = `${request.symbol}|${request.interval}`
+    const fine = await shown.admits(chart, provider, bars, async (range) => {
+      const overlap = { ...request, ...range }
+      return clip(await fetchFrom(provider, symbol, period, overlap), overlap)
+    })
+    if (!fine) throw new BasisError(provider)
+    shown.keep(chart, provider, bars)
+    return bars
   }
 
   function subscribeBars(
@@ -233,5 +272,5 @@ export function createBars(options: BarsOptions): AshareBars {
     }
   }
 
-  return { getBars, getBarsFrom, getBarsSourced, subscribeBars }
+  return { getBars, getBarsFrom, getBarsSourced, subscribeBars, using: () => book.choose(ORDER, now()) }
 }
