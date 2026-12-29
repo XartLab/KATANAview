@@ -579,6 +579,7 @@ export function OrderTicketForm({
     for (const [key, value] of [
       ['account', account.id],
       ['accountList', false],
+      ['allAccounts', false],
       ['orderHistory', true],
       ['accountTab', 'orders'],
     ] as const) {

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { buildDailyNav, type DayClose, type NavInput } from './daily-nav.ts'
+import { buildDailyNav, navPeriod, type DayClose, type NavInput } from './daily-nav.ts'
 import { dec, ZERO, type Dec } from './num.ts'
 import { pairFills, pnlCurrency, unrealizedPnl, type FillIn, type SpecIn } from './pairing.ts'
 import { fifoRounds, roundStats } from './rounds.ts'
@@ -604,5 +604,86 @@ describe('回合汇总', () => {
     expect(stats.avgLoss).toBeNull()
     expect(stats.payoffRatio).toBeNull()
     expect(stats.winRate).toBe(0.5)
+  })
+})
+
+describe('选一段看盈亏', () => {
+  // 手算：本金 10000。第 1 天 10 元买 100 股（费 5），收 11；第 2 天收 12；第 3 天 13 元卖 40 股（费 2），收 9；第 4 天没有成交，收 10。
+  // 净值：10095、10195、10000+120−7−60=10053、10113
+  const DAY = 86_400_000
+  const at = (day: number) => day * DAY
+  const trade = (id: string, side: 'buy' | 'sell', qty: string, price: string, time: number, fee: string): FillIn => ({
+    id,
+    kind: 'fill',
+    side,
+    qty,
+    price,
+    time,
+    seq: 0,
+    fees: [{ kind: 'commission', amount: fee, currency: CNY }],
+  })
+  const input = (closes: Record<number, string> = { 1: '11', 2: '12', 3: '9', 4: '10' }): NavInput => ({
+    currency: CNY,
+    initialCash: '10000',
+    start: 0,
+    asOf: at(4),
+    instruments: [
+      {
+        instrument: 'A',
+        spec: ASHARE,
+        fills: [trade('1', 'buy', '100', '10', at(1) - 9, '5'), trade('2', 'sell', '40', '13', at(3) - 9, '2')],
+        closes: Object.entries(closes).map(([day, close]) => ({ day: `D${day}`, settleAt: at(Number(day)), close })),
+      },
+    ],
+    // 日历由基准补齐，品种缺一天收盘也有那天的点
+    benchmark: [1, 2, 3, 4].map((day) => ({ day: `D${day}`, settleAt: at(day), close: '1' })),
+  })
+  const pick = (first: number, last: number, source = input()) => {
+    const period = navPeriod(buildDailyNav(source), source, first, last)!
+    const { from, to, pnl, parts } = period
+    return {
+      from: [from.day, from.nav?.toFixed()],
+      to: [to.day, to.nav?.toFixed()],
+      pnl: pnl?.toFixed(),
+      parts: parts && [parts.realized.toFixed(), parts.unrealized.toFixed(), parts.fees.toFixed()],
+      holdings: period.holdings.map((row) => [row.instrument, row.qty, row.close, row.stale, row.unrealized?.amount]),
+    }
+  }
+
+  it('全部：期初是初始资金', () => {
+    expect(pick(0, 4)).toEqual({
+      from: [null, '10000'],
+      to: ['D4', '10113'],
+      pnl: '113',
+      parts: ['120', '0', '7'],
+      holdings: [['A', '60', '10', false, '0']],
+    })
+  })
+
+  it('中间一段：期初是第 1 天收盘，期末是第 3 天收盘，仓位也停在第 3 天', () => {
+    expect(pick(1, 3)).toEqual({
+      from: ['D1', '10095'],
+      to: ['D3', '10053'],
+      pnl: '-42',
+      // 浮动从 +100 变成 −60；期内手续费只有卖出那笔的 2
+      parts: ['120', '-160', '2'],
+      holdings: [['A', '60', '9', false, '-60']],
+    })
+    expect(pick(1, 2).holdings).toEqual([['A', '100', '12', false, '200']])
+  })
+
+  it('当天没有收盘价的品种用前一次收盘，并标出来', () => {
+    expect(pick(2, 3, input({ 1: '11', 2: '12', 4: '10' })).holdings).toEqual([['A', '60', '12', true, '120']])
+  })
+
+  it('有一头缺价：区间盈亏是 null，不拿别的日子顶', () => {
+    const late = input({ 3: '9', 4: '10' })
+    expect(pick(1, 3, late)).toMatchObject({ from: ['D1', undefined], pnl: undefined, parts: null })
+    expect(pick(3, 4, late).pnl).toBe('60')
+  })
+
+  it('没有定版日：没有区间', () => {
+    const none = { ...input({}), benchmark: null }
+    expect(navPeriod(buildDailyNav(none), none, 0, 3)).toBeNull()
   })
 })
