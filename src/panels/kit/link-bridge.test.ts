@@ -123,3 +123,8 @@ describe('联动通道', () => {
     expect(() => createLinkBridge(port).send({ type: 'symbol', group: 'A', symbol: null })).not.toThrow()
   })
 })
+
+it('公式品种的长代码过得了跨窗口联动', () => {
+  const symbol = 'BTCUSDT@BINANCE/ETHUSDT@BINANCE.FORMULA'
+  expect(decodeBridgeMessage({ type: 'symbol', group: 'A', symbol })).toMatchObject({ symbol })
+})

@@ -53,6 +53,18 @@ pub fn end(start: i64, seconds: f64) -> i64 {
     }
 }
 
+/// 本地改动（KATANAview）：开在 `open_time`、长 `seconds` 的一根什么时候收盘。月线按月历（引擎把一个月记作
+/// 30 天，直接相加会让二月读到三月头几天、三月够不到季末）；开盘时间可能是交易所当地零点（UTC 前一天下午），
+/// 先加一天定出是哪个月。
+pub fn bar_close(open_time: i64, seconds: f64) -> i64 {
+    let month = (30 * DAY) as f64;
+    if seconds > 0.0 && seconds % month == 0.0 {
+        end(open_time + DAY * 1_000, seconds)
+    } else {
+        open_time + (seconds * 1_000.0).round() as i64
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

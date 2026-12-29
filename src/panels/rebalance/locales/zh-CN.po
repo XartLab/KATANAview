@@ -62,8 +62,12 @@ msgid "{code} 锁定目标"
 msgstr "{code} 锁定目标"
 
 #: src/panels/rebalance/rebalance-rows.ts
-msgid "{split} · 待选账户 {unallocated}"
-msgstr "{split} · 待选账户 {unallocated}"
+msgid "{reason} · 未分配 {qty}"
+msgstr "{reason} · 未分配 {qty}"
+
+#: src/panels/rebalance/rebalance-rows.ts
+msgid "{split} · 未分配 {unallocated}"
+msgstr "{split} · 未分配 {unallocated}"
 
 #: src/panels/rebalance/rebalance-columns.tsx
 msgctxt "tooltip"

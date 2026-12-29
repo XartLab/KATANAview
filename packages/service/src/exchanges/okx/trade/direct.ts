@@ -99,6 +99,7 @@ export type DirectClear = {
 /** 挂着的一张，和它属于哪一份仓位。 */
 export type DirectPending = DirectOrder & {
   key: string
+  ocoId?: string
   instId: string
   leg: 'net' | 'long' | 'short'
   /** 等触发的止盈止损，正护着仓位：平掉以后才撤，平仓没成时保护还在。 */
@@ -134,6 +135,9 @@ export type OkxDirect = {
   /** 现货：这个币现在有多少（余额里分不出哪些是买来的）；读不到是 null。 */
   spot(instrument: string): Promise<{ ccy: string; available: string; total: string } | null>
 }
+
+const ocoIdOf = (item: Live) =>
+  item.algo ? (item.raw as OkxPendingAlgoRaw).algoId : (item.raw as OkxOrderRaw).linkedAlgoOrd?.algoId
 
 type Live = {
   key: string
@@ -341,7 +345,7 @@ export function createOkxDirect(options: {
     const hanging = (item: Live) => ({
       id: item.algo ? (item.raw as OkxPendingAlgoRaw).algoId : item.key,
       // OCO 的限价止盈和它的止损是一组，只会成交一张
-      exchangeOrderId: `oco:${(!item.algo && (item.raw as OkxOrderRaw).linkedAlgoOrd?.algoId) || (item.raw as OkxPendingAlgoRaw).algoId || item.key}`,
+      exchangeOrderId: `oco:${ocoIdOf(item) ?? item.key}`,
       instrument: item.raw.instId,
       side: item.side,
       qty: canon(item.left),
@@ -628,6 +632,7 @@ export function createOkxDirect(options: {
         leg: isLeg(order.raw.posSide) ? (order.raw.posSide as 'long' | 'short') : 'net',
         guards: order.stop && judge(order, live, held ?? []) !== 'open',
         ...takeProfitOf(order),
+        ocoId: ocoIdOf(order),
         live: order,
       })),
       positions: held && held.map(describePosition(found)),

@@ -366,8 +366,8 @@ export function StrategyPane({
   const orderId = view.order?.clientOrderId
   const activity = useMemo(() => selected && instanceActivity(selected), [selected])
   const gross: GrossByCurrency = useMemo(
-    () => new Map(closedReturns(review?.trips ?? []).map((group) => [group.currency, group.gross])),
-    [review?.trips],
+    () => new Map(closedReturns(view.costTrips ?? []).map((group) => [group.currency, group.gross])),
+    [view.costTrips],
   )
   if (!selected || !activity)
     return (

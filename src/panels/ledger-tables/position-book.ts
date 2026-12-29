@@ -4,6 +4,7 @@ import { categoryName, parseSymbolRef, type AssetClass } from '@katanaview/marke
 import { translateText } from '../../i18n/translate-message'
 import {
   canon,
+  sellBalance,
   D,
   dec,
   parseDec,
@@ -165,10 +166,7 @@ export type BookRow = {
 /** 现在还能再下卖单的量：T+1 可卖减去挂卖占用，不足记 0（台账包 sellableBreakdown 的 sellable）；非品种的分组行是 null。 */
 export function sellableNow(row: Pick<BookRow, 'avail' | 'reserved'>): string | null {
   if (row.avail === null) return null
-  const left = dec(row.avail)
-    .abs()
-    .minus(dec(row.reserved ?? '0'))
-  return canon(left.gt(0) ? left : ZERO)
+  return canon(sellBalance(dec(row.avail).abs(), dec(row.reserved ?? '0')))
 }
 
 export type BookTotals = {

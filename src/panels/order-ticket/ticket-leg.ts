@@ -8,6 +8,7 @@
  */
 import { t } from '@lingui/core/macro'
 import {
+  allowsExactClose,
   dec,
   formatPrice,
   formatQty,
@@ -60,6 +61,7 @@ export interface TicketLegContext {
   readonly faceValue: string | null
   readonly contractIsRequestUnit: boolean
   readonly qtyStep: string
+  readonly minQty?: string
   readonly qtyPlaces: number | null
   readonly leverage: number | null
   readonly held: Dec | null
@@ -129,7 +131,10 @@ export function computeTicketLeg(ctx: TicketLegContext, side: Side): TicketLeg {
   const withExits = !ctx.reducing && ctx.exitsOk && ctx.exitsOn
   const takeProfit = withExits ? exitPrice('takeProfit') : ''
   const stopLoss = withExits ? exitPrice('stopLoss') : ''
+  const canClose = closable(side, ctx.held)
   const basis: QtyBasis = {
+    minQty: ctx.minQty,
+    sellHolding: allowsExactClose(ctx.account, side, ctx.reducing, ctx.margin) ? canClose : undefined,
     contractSize: ctx.contractSize,
     faceValue: ctx.faceValue,
     margin: ctx.margin,
@@ -137,7 +142,6 @@ export function computeTicketLeg(ctx: TicketLegContext, side: Side): TicketLeg {
     leverage: ctx.leverage,
     stopLoss: withExits && stopLoss.trim() !== '' ? stopLoss : null,
   }
-  const canClose = closable(side, ctx.held)
   let qty: string
   if (ctx.refill) qty = ''
   else if (ctx.closing) {

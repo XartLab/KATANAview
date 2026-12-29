@@ -143,12 +143,6 @@ export function slipPrice(input: {
   return { price, slippage: price.minus(raw).abs() }
 }
 
-/** 按金额折股数（TSP qty_from_amount）：金额 ÷ 参考价，向下取整到一手；参考价不是正数是 0。 */
-export function qtyFromAmount(amount: Dec, refPrice: Dec, lot: Dec): Dec {
-  if (!refPrice.gt(0) || !amount.gt(0) || !lot.gt(0)) return ZERO
-  return amount.div(refPrice).div(lot).integerValue(D.ROUND_FLOOR).times(lot)
-}
-
 /**
  * 一张买单要的钱（TSP create_order 的资金预检，471–474 行）：数量 × 参考价 ×（1 + 滑点）+ 佣金（含每笔最低）+ 过户费。
  * 佣金、过户费按加了滑点的成交额算（我们的口径，会记的就是这个数）；TSP 按参考价算佣金。

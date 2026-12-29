@@ -2373,6 +2373,7 @@ msgstr "和仓位方向相反，没勾只减仓，也撤了：当止盈挂的话
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
+#: src/panels/run-center/strategy/CostPane.tsx
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "品种"
 msgstr "品种"
@@ -4915,6 +4916,7 @@ msgstr "查看所选实例的盈亏、订单和成交"
 msgid "查看订单"
 msgstr "查看订单"
 
+#: src/panels/run-center/strategy/CostPane.tsx
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "查看订单追踪"
 msgstr "查看订单追踪"
@@ -6136,6 +6138,7 @@ msgstr "缺基准价"
 msgid "缺基准价 {0}"
 msgstr "缺基准价 {0}"
 
+#: src/panels/run-center/strategy/CostPane.tsx
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "缺少对应台账记录"
 msgstr "缺少对应台账记录"

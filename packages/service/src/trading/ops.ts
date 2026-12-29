@@ -73,6 +73,7 @@ import { WireError } from '@katanaview/market/wire/protocol'
 import {
   bracketEntryOf,
   canon,
+  sellReservation,
   createLedger,
   dec,
   messageText,
@@ -1411,7 +1412,15 @@ export function createTrading(options: TradingOptions): Trading {
     const sells = look.orders.filter(
       ({ instId, side }) => side === 'sell' && instId.split('-').length === 2 && instId.split('-')[0] === spot.ccy,
     )
-    const hanging = sells.reduce((sum, order) => sum.plus(dec(order.qty).minus(order.filledQty)), dec('0'))
+    // 同一基础币可跨交易对冻结。OKX 会把互撤的限价止盈和算法止损分两行返回。
+    const pending = sells.map((row) => ({
+      ...row,
+      accountId,
+      instrument,
+      state: 'working' as const,
+      exchangeOrderId: row.ocoId ? `oco:${row.ocoId}` : null,
+    }))
+    const hanging = sellReservation(pending, accountId, instrument).qty
     const locked = dec(spot.total).minus(spot.available)
     const tied = locked.lt(hanging) ? locked : hanging
     const linked = estopAccounts().find((item) => item.id === accountId)?.venue?.link === 'connected'

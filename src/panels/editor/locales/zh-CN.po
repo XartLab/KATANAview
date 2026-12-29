@@ -7,9 +7,23 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
 
+#. placeholder {0}: measured.bars
+#. placeholder {1}: measured.total_ms.toFixed(1)
+#: src/panels/editor/pine-insights.tsx
+msgid "{0} 根 K 线，默认参数，总耗时 {1} 毫秒"
+msgstr "{0} 根 K 线，默认参数，总耗时 {1} 毫秒"
+
 #: src/panels/editor/EditorBody.tsx
 msgid "Pine 脚本"
 msgstr "Pine 脚本"
+
+#: src/panels/editor/pine-insights.tsx
+msgid "上一根"
+msgstr "上一根"
+
+#: src/panels/editor/pine-insights.tsx
+msgid "下一根"
+msgstr "下一根"
 
 #. placeholder {0}: change.message
 #: src/panels/editor/EditorBody.tsx
@@ -28,6 +42,10 @@ msgstr "保存失败，请检查浏览器存储空间"
 msgid "光标不在一个名字上"
 msgstr "光标不在一个名字上"
 
+#: src/panels/editor/pine-insights.tsx
+msgid "全局变量"
+msgstr "全局变量"
+
 #. placeholder {0}: f.name
 #: src/panels/editor/EditorBody.tsx
 msgid "关闭：{0}"
@@ -41,6 +59,10 @@ msgstr "删除"
 msgid "删除文件？图上已有的图层会保留。"
 msgstr "删除文件？图上已有的图层会保留。"
 
+#: src/panels/editor/pine-insights.tsx
+msgid "单步"
+msgstr "单步"
+
 #: src/panels/editor/EditorBody.tsx
 msgid "取消"
 msgstr "取消"
@@ -49,9 +71,21 @@ msgstr "取消"
 msgid "取消改名"
 msgstr "取消改名"
 
+#: src/panels/editor/pine-insights.tsx
+msgid "变量"
+msgstr "变量"
+
+#: src/panels/editor/pine-insights.tsx
+msgid "只支持时间周期的图"
+msgstr "只支持时间周期的图"
+
 #: src/panels/editor/spec.tsx
 msgid "图表"
 msgstr "图表"
+
+#: src/panels/editor/pine-insights.tsx
+msgid "图表的数据源没有连接"
+msgstr "图表的数据源没有连接"
 
 #: src/panels/editor/EditorBody.tsx
 msgid "复制"
@@ -60,6 +94,10 @@ msgstr "复制"
 #: src/panels/editor/EditorBody.tsx
 msgid "导出"
 msgstr "导出"
+
+#: src/panels/editor/pine-insights.tsx
+msgid "局部变量"
+msgstr "局部变量"
 
 #: src/panels/editor/EditorBody.tsx
 msgid "已保存"
@@ -70,10 +108,26 @@ msgstr "已保存"
 msgid "已删除 {0}"
 msgstr "已删除 {0}"
 
+#: src/panels/editor/pine-insights.tsx
+msgid "往后没有可停的地方了"
+msgstr "往后没有可停的地方了"
+
+#: src/panels/editor/pine-insights.tsx
+msgid "性能分析"
+msgstr "性能分析"
+
+#: src/panels/editor/pine-insights.tsx
+msgid "性能分析结果"
+msgstr "性能分析结果"
+
 #: src/panels/editor/EditorBody.tsx
 #: src/panels/editor/spec.tsx
 msgid "我的脚本"
 msgstr "我的脚本"
+
+#: src/panels/editor/pine-insights.tsx
+msgid "持久变量（var）"
+msgstr "持久变量（var）"
 
 #: src/panels/editor/EditorBody.tsx
 msgid "指标"
@@ -123,23 +177,56 @@ msgstr "检查中…"
 msgid "没有匹配的脚本"
 msgstr "没有匹配的脚本"
 
+#: src/panels/editor/pine-insights.tsx
+msgid "没有取到 K 线"
+msgstr "没有取到 K 线"
+
 #: src/panels/editor/EditorBody.tsx
+#: src/panels/editor/pine-insights.tsx
 msgid "没有联动的图表"
 msgstr "没有联动的图表"
+
+#: src/panels/editor/pine-insights.tsx
+msgid "监视表达式"
+msgstr "监视表达式"
+
+#: src/panels/editor/pine-insights.tsx
+msgid "监视表达式，回车添加"
+msgstr "监视表达式，回车添加"
+
+#: src/panels/editor/pine-insights.tsx
+msgid "看这一行的变量"
+msgstr "看这一行的变量"
 
 #: src/panels/editor/EditorBody.tsx
 msgid "确认删除"
 msgstr "确认删除"
 
+#: src/panels/editor/pine-insights.tsx
+msgid "移除"
+msgstr "移除"
+
 #: src/panels/editor/EditorBody.tsx
 msgid "立即保存"
 msgstr "立即保存"
+
+#. placeholder {0}: row.line
+#. placeholder {1}: (row.share * 100).toFixed(1)
+#. placeholder {2}: row.executions
+#: src/panels/editor/pine-insights.tsx
+msgid "第 {0} 行 · {1}% · {2} 次"
+msgstr "第 {0} 行 · {1}% · {2} 次"
 
 #. placeholder {0}: lineColumn(text, item.from).line
 #. placeholder {1}: item.message
 #: src/panels/editor/EditorBody.tsx
 msgid "第 {0} 行：{1}"
 msgstr "第 {0} 行：{1}"
+
+#. placeholder {0}: formatDateTime(time)
+#: src/panels/editor/pine-insights.tsx
+msgid "第 {line} 行执行前 · {0} 这根"
+msgstr "第 {line} 行执行前 · {0} 这根"
 
 #: src/panels/editor/EditorBody.tsx
 msgid "策略"
@@ -150,10 +237,19 @@ msgstr "策略"
 msgid "脚本"
 msgstr "脚本"
 
+#. placeholder {0}: error instanceof Error ? error.message : String(error)
+#: src/panels/editor/pine-insights.tsx
+msgid "脚本没跑成：{0}"
+msgstr "脚本没跑成：{0}"
+
 #: src/panels/editor/EditorBody.tsx
 #: src/panels/editor/spec.tsx
 msgid "脚本编辑器"
 msgstr "脚本编辑器"
+
+#: src/panels/editor/pine-insights.tsx
+msgid "脚本读了其他品种，这次没取它们的数据"
+msgstr "脚本读了其他品种，这次没取它们的数据"
 
 #: src/panels/editor/EditorBody.tsx
 msgid "脚本超过 {MAX_SCRIPT_CHARS} 字，请缩短后再保存"
@@ -167,6 +263,14 @@ msgstr "草稿"
 msgid "请先修正脚本"
 msgstr "请先修正脚本"
 
+#: src/panels/editor/pine-insights.tsx
+msgid "跨过"
+msgstr "跨过"
+
+#: src/panels/editor/pine-insights.tsx
+msgid "跳出函数"
+msgstr "跳出函数"
+
 #: src/panels/editor/EditorBody.tsx
 msgid "跳转到定义"
 msgstr "跳转到定义"
@@ -175,6 +279,10 @@ msgstr "跳转到定义"
 msgctxt "run script"
 msgid "运行"
 msgstr "运行"
+
+#: src/panels/editor/pine-insights.tsx
+msgid "这一根没有执行到这一行"
+msgstr "这一根没有执行到这一行"
 
 #: src/panels/editor/EditorBody.tsx
 msgid "这个名字会跟别的名字混，换一个"

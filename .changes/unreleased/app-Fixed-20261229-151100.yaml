@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Rebalancing respects the minimum order size for each account.** STAR Market orders start at 200 shares and increase by one share. A smaller holding can be sold in full. Backtests now use the same settlement and lot rules as order entry. ([#3506](https://github.com/XartLab/KATANAview/issues/3506))'
+time: 2026-12-29T15:11:00+08:00

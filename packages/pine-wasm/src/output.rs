@@ -500,3 +500,13 @@ pub fn session_stats(bars: &[f64], bar_ms: i64, us_stock: bool, outcome: &str, f
         }).collect::<Vec<_>>(),
     })
 }
+
+/// 性能分析：逐行的执行次数与占总耗时的比例（含嵌套的块）。
+pub fn profile(report: &crate::pine::profile::ProfileReport) -> serde_json::Value {
+    let lines: Vec<_> = report
+        .lines()
+        .iter()
+        .map(|line| serde_json::json!({ "line": line.line, "executions": line.executions, "share": report.share(line.time_ns) }))
+        .collect();
+    serde_json::json!({ "bars": report.summary.bars, "total_ms": report.summary.total_ns as f64 / 1e6, "lines": lines })
+}

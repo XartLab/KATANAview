@@ -63,17 +63,22 @@ describe('回撤到线', () => {
   let serial = 130
   const frameWith = (state: string, tripped: boolean) => {
     serial += 1
-    fake.instances[0]!.state = state as never
-    fake.instances[0]!.drawdown = { ...LINE, pnl: String(-serial), tripped }
-    return bridgeFrame({ instances: fake.instances })
+    const [first, ...rest] = fake.instances
+    return bridgeFrame({
+      instances: [{ ...first, state, drawdown: { ...LINE, pnl: String(-serial), tripped } }, ...rest],
+    })
   }
   const pauses = () => commands().filter((command) => command.type === 'instance.pause')
 
   it('引擎报到线：叫停一次（撤加仓单）；之后的帧、人恢复以后都不再叫；解锁后再到线重新叫', async () => {
     const { latest } = await setup()
+    // 第一次叫停由测试按顺序回执、报停，避免假引擎的自动补帧和手推的恢复帧交错。
+    fake.ack.mode = 'silent'
     fake.push(frameWith('running', true))
-    await until(() => fake.instances[0]!.state === 'paused')
+    await until(() => pauses().length === 1, '首次到线未收到暂停指令')
     expect(pauses()).toEqual([expect.objectContaining({ id: 'trend-btc', reason: BREACH_REASON })])
+    fake.ack.mode = 'ok'
+    fake.send({ v: 2, type: 'ack', cmd: 'instance.pause', id: 'trend-btc', ok: true })
 
     // 一帧一帧来：等服务读到这一帧再推下一帧（看不出是哪一帧就分不清等到的是不是旧的）
     const seen = async (state: string, tripped: boolean) => {
@@ -89,7 +94,8 @@ describe('回撤到线', () => {
 
     await seen('running', false)
     fake.push(frameWith('running', true))
-    await until(() => pauses().length === 2)
+    await until(() => pauses().length === 2, '解锁后再次到线未收到第二次暂停指令')
+    await until(() => latest().snapshot?.instances[0]?.state === 'paused', '第二次暂停未生效')
   })
 
   it('重连时换了一把新锁：没看到「没到线」的帧也再叫停一次；同一把锁换了 token 不再叫', async () => {

@@ -52,6 +52,18 @@ async function spotLong(t: Rig) {
 const available = (t: Rig) =>
   [...t.records.accounts.values()][0].venue?.balances?.items.find((item) => item.ccy === 'BTC')?.available
 
+it('已有 OKX 多仓同时设止盈止损，拒绝整组且不写场所和台账', async () => {
+  const t = await start()
+  await long(t, false)
+  const before = t.orders()
+  const writes = [...t.okx.account.writes()]
+  const result = await t.send('protection.set', { ...target(t), takeProfit: '65000', stopLoss: '58000' })
+  expect(result).toMatchObject({ ok: false, message: { id: 'service.okx.trade.noProtection' } })
+  await quiet()
+  expect(t.okx.account.writes()).toEqual(writes)
+  expect(t.orders()).toEqual(before)
+})
+
 describe('反手不超量', () => {
   it('连点两次反手：前一次没有最终结果前第二次被拒并写原因，最后只空 1 张', async () => {
     const t = await start()

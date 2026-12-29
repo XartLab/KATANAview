@@ -25,6 +25,18 @@ const productFiles = ROOTS.flatMap(walk)
 const filesWith = (pattern: RegExp) => productFiles.filter(({ text }) => pattern.test(text)).map(({ file }) => file)
 
 describe('下单的唯一入口', () => {
+  it('执行包只有规则模块可以给场所参数加校验标记', () => {
+    const root = join(REPO, 'packages/execution/src')
+    expect(
+      walk(root).filter(
+        (path) =>
+          path !== join(root, 'order-rules.ts') &&
+          /\.tsx?$/.test(path) &&
+          /\bas\s+Checked\b/.test(readFileSync(path, 'utf8')),
+      ),
+    ).toEqual([])
+  })
+
   it('只有 execution/gateway.ts 占台账的适配器写入口（定义在 ledger-store.ts）', () => {
     expect(filesWith(/\.claimAdapter\(/)).toEqual(['packages/execution/src/gateway.ts'])
     expect(filesWith(/function claimAdapter\(/)).toEqual(['packages/ledger/src/ledger-store.ts'])

@@ -24,7 +24,7 @@ const MAOTAI: Instrument = {
 const trade = (accountId: string, side: 'buy' | 'sell', qty: string, time: number, kind = 'fill') =>
   ({ accountId, instrument: MAOTAI.ref, kind, side, qty, time }) as Trade
 const sellOrder = (accountId: string, qty: string, filledQty = '0') =>
-  ({ accountId, instrument: MAOTAI.ref, side: 'sell', qty, filledQty }) as Order
+  ({ id: 'sell', state: 'partial', accountId, instrument: MAOTAI.ref, side: 'sell', qty, filledQty }) as Order
 
 describe('仓位簿的可卖分解（#461）', () => {
   const directory = new Map([[MAOTAI.ref, MAOTAI]])
