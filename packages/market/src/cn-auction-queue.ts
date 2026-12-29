@@ -37,8 +37,9 @@ export type AuctionLevels = {
   ask2: number
 }
 
-/** 撮合后买一变成余单，匹配股数改读成交量。 */
-export const matchedShares = (levels: AuctionLevels): number | null => (levels.volume > 0 ? levels.volume : levels.bid1)
+/** 全市场已撮合或个股已有成交时，买一是余单，匹配股数读成交量（含零）。 */
+export const matchedShares = (levels: AuctionLevels, settled = false): number | null =>
+  settled || levels.volume > 0 ? levels.volume : levels.bid1
 
 /** 五档 → 竞价的两个量；撮合之前、之后两种读法。 */
 export function bookOf(levels: AuctionLevels, price: number | null, limitUp: number | null): AuctionBook {

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { auctionRows } from '@katanaview/market/cn-auction'
 import type { DatasetTable } from '@katanaview/market/wire/dataset'
 import { describe, expect, it } from 'vite-plus/test'
 import { buildMatrix, type Matrix } from './day-bars-calc.ts'
@@ -165,6 +166,59 @@ it('竞价存档包含普通股票的匹配股数，撮合后买一剩单不算�
   quote.auction.bid1 = 300
   expect((await datasets.fresh()).table.rows[0]).toMatchObject({ matched: 1500 })
   expect((await datasets.snapshot()).rows[0]).not.toHaveProperty('matched')
+})
+
+it('竞价终稿里零成交股的买一余单不计入 09:20 后新增金额', async () => {
+  const idle = { ...tencentQuote(10, '0920'), volume: 0, quoteVolume: 0 }
+  const traded = { ...tencentQuote(10, '0920'), volume: 0, quoteVolume: 0 }
+  traded.auction.bid1 = 1000
+  const quotes = new Map([
+    ['sh600101', idle],
+    ['sh603999', traded],
+  ])
+  const datasets = createDatasets({
+    tencent: { quotes: async () => quotes } as unknown as Tencent,
+    latestPackage: async () => ({
+      date: '2026-12-03',
+      rows: ['600101', '603999'].map((code) => ({
+        ...packageRow,
+        code,
+        close: 24,
+        volume: 1,
+        amount: 1,
+      })) as PackageDay['rows'],
+    }),
+    now: () => NOW,
+  })
+  const base = (await datasets.fresh()).table.rows
+  traded.stamp = stamp('0924')
+  traded.auction.bid1 = 1200
+  expect((await datasets.fresh()).table.rows[1].matched).toBe(1200)
+
+  idle.stamp = stamp('0925')
+  traded.stamp = stamp('0925')
+  expect((await datasets.fresh()).table.rows[1].matched).toBe(1200)
+  idle.auction.bid1 = 10_000
+  idle.auction.bid1Price = 9.99
+  idle.auction.ask1Price = 10.01
+  traded.auction.volume = 1300
+  traded.volume = 1300
+  traded.quoteVolume = 13_000
+  const final = (await datasets.fresh()).table.rows
+  const rows = auctionRows({
+    snapshots: [
+      { minute: 9 * 60 + 20, rows: base },
+      { minute: 9 * 60 + 25, rows: final },
+    ],
+    prevStreaks: null,
+    themes: null,
+    limitOf: () => null,
+    returnsOf: () => ({ fromOpen: null, dayChange: null, nextChange: null, dayNote: null, nextNote: null }),
+  })
+  expect(rows).toMatchObject([
+    { symbol: '600101.XSHG', amount: 0, lateAmount: 0 },
+    { symbol: '603999.XSHG', amount: 13_000, lateAmount: 3000 },
+  ])
 })
 
 describe('全市场快照喂给盘中异动与涨速', () => {

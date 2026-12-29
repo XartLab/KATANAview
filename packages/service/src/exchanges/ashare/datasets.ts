@@ -172,7 +172,19 @@ export function createDatasets(options: DatasetsOptions) {
     })
     const quotes = await quotesOf(stocks.map((stock) => stock.symbol))
     const stamps: number[] = []
-    const opens = auction ? `${beijingDate(now()).replaceAll('-', '')}0915` : null
+    const day = auction ? beijingDate(now()).replaceAll('-', '') : null
+    const opens = day && `${day}0915`
+    // 09:25 第一份行情可能还没撮合。当天已有成交后，零成交股的买一也是余单。
+    let settled = false
+    if (day) {
+      const close = `${day}0925`
+      for (const quote of quotes.values()) {
+        if (quote.stamp >= close && quote.auction.volume > 0) {
+          settled = true
+          break
+        }
+      }
+    }
     const rows = stocks.map(({ symbol, name, board }) => {
       const quote = quotes.get(tencentSymbol(symbol))
       if (quote) stamps.push(stampTime(quote.stamp))
@@ -189,7 +201,7 @@ export function createDatasets(options: DatasetsOptions) {
         prevClose: quote?.prevClose ?? null,
         amount: quote?.quoteVolume ?? null,
         volume: quote?.volume ?? null,
-        ...(opens ? { matched: quote && quote.stamp >= opens ? matchedShares(quote.auction) : null } : {}),
+        ...(opens ? { matched: quote && quote.stamp >= opens ? matchedShares(quote.auction, settled) : null } : {}),
         turnoverRate: quote?.turnoverRate ?? null,
         volumeRatio: quote?.volumeRatio ?? null,
         marketCap: quote?.marketCap ?? null,
