@@ -16,13 +16,22 @@ export const MAX_SERIES_BARS = 20_000
 
 type PineSpan = { from: number; until: number; bars: number; complete?: boolean }
 
+/** 取满了上限还够不到图上第一根。 */
+export class SeriesTruncated extends Error {
+  readonly symbol: string
+  constructor(symbol: string) {
+    super(`series truncated: ${symbol}`)
+    this.symbol = symbol
+  }
+}
+
 /** 脚本要其他品种时，去哪取。 */
 export type PineMarket = {
   /** 图上的品种与面板：不同的是不同的指标定义。 */
   key: string
   /**
    * 脚本里的品种、一根的秒数、图上这段的起点与收到哪一刻、图上的根数；取不到是 null。
-   * complete：图上这段缺一截也算取不到（回测不能拿缺了前段的数据出报告）。
+   * complete：图上这段缺一截就抛 SeriesTruncated（回测不能拿缺了前段的数据出报告）。
    */
   load(symbol: string, seconds: number, chart: PineSpan): Promise<PineSeriesBar[] | null>
 }
@@ -86,8 +95,11 @@ export function pineMarket(key: string, chart: string, sourceOf: (ref: string) =
       // 比一分钟细的周期按它自己的一根走，不然同一分钟里不刷新。
       const tick = Math.floor(cutoff / Math.min(60_000, step))
       const known = cache.get(id)
-      const give = (entry: { bars: PineSeriesBar[]; truncated: boolean }) =>
-        complete && entry.truncated ? null : entry.bars
+      // 不能按「取不到」交给引擎：脚本写了 ignore_invalid_symbol 的话会悄悄跳过，报告看不出缺数据。
+      const give = (entry: { bars: PineSeriesBar[]; truncated: boolean }) => {
+        if (complete && entry.truncated) throw new SeriesTruncated(symbol)
+        return entry.bars
+      }
       if (known?.stamp === stamp && (known.tick === tick || cutoff < known.nextClose)) return give(known)
       // 图上这段之外，再往前要跟图上一样多根给均线之类起步。
       const limit = Math.min(MAX_SERIES_BARS, Math.ceil(Math.max(0, cutoff - from) / step) + bars)
@@ -129,15 +141,21 @@ export async function runWithSeries(
   while (market && outcome.ok) {
     const wanted = (outcome.result.requests ?? []).slice(0, MAX_SERIES - series.length)
     if (wanted.length === 0) break
-    series.push(
-      ...(await Promise.all(
-        wanted.map(async ({ symbol, interval }) => ({
-          symbol,
-          interval,
-          bars: await market.load(symbol, interval, chart),
-        })),
-      )),
-    )
+    try {
+      series.push(
+        ...(await Promise.all(
+          wanted.map(async ({ symbol, interval }) => ({
+            symbol,
+            interval,
+            bars: await market.load(symbol, interval, chart),
+          })),
+        )),
+      )
+    } catch (error) {
+      if (!(error instanceof SeriesTruncated)) throw error
+      const message = t`脚本读的 ${error.symbol} 超过一次能取的 ${MAX_SERIES_BARS} 根，图上这段缺前面一截，这次没有算。换短一点的区间或大一点的周期。`
+      return { outcome: { ok: false, error: message }, missing: true }
+    }
     outcome = await run(series)
   }
   // 还有没取的：超过了上限。那些当没数据算出来的结果是错的，明说算不了。
