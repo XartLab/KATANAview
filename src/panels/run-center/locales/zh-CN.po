@@ -574,6 +574,10 @@ msgid "{quantity} 原量"
 msgstr "{quantity} 原量"
 
 #: src/panels/run-center/held-size.ts
+msgid "{quantity} 原量（单位未知）"
+msgstr "{quantity} 原量（单位未知）"
+
+#: src/panels/run-center/held-size.ts
 msgid "{quantity} 张"
 msgstr "{quantity} 张"
 
@@ -1544,6 +1548,10 @@ msgstr "最大持仓"
 #: src/panels/run-center/LotNote.tsx
 msgid "最少买 {min} 股，超过的部分每次加 {step} 股。"
 msgstr "最少买 {min} 股，超过的部分每次加 {step} 股。"
+
+#: src/panels/run-center/InstancesView.tsx
+msgid "最新快照中已找不到此实例，请重新打开确认框。"
+msgstr "最新快照中已找不到此实例，请重新打开确认框。"
 
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "最新成交价"
@@ -2775,6 +2783,10 @@ msgstr "实例号"
 msgid "实例名"
 msgstr "实例名"
 
+#: src/panels/run-center/InstancesView.tsx
+msgid "实例启动记录已变更，请重新打开确认框。"
+msgstr "实例启动记录已变更，请重新打开确认框。"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "实例回撤到线，只许减仓"
 msgstr "实例回撤到线，只许减仓"
@@ -2834,6 +2846,10 @@ msgstr "实例订单"
 #: src/panels/run-center/MonitorView.tsx
 msgid "实例诊断"
 msgstr "实例诊断"
+
+#: src/panels/run-center/InstancesView.tsx
+msgid "实例账户已变更，请重新打开确认框。"
+msgstr "实例账户已变更，请重新打开确认框。"
 
 #: src/panels/run-center/ClaimConfirm.tsx
 #: src/panels/run-center/InstanceCell.tsx

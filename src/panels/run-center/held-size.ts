@@ -3,7 +3,8 @@
 // 乘数读不到就写明是「张」，不猜。
 import { t } from '@lingui/core/macro'
 import { canon, parseDec } from '@katanaview/ledger'
-import type { EngineSnapshot, EngineView } from '@katanaview/market/wire/engine'
+import { usesBaseQuantity, type EngineSnapshot, type EngineView } from '@katanaview/market/wire/engine'
+import type { HistoryLeg } from '@katanaview/market/wire/engine-history'
 import { okxSymbol } from '../kit/engine-symbol'
 
 export type HeldUnits = EngineSnapshot['instruments'] | 'base'
@@ -16,11 +17,7 @@ export function heldUnits(
   snapshot: EngineSnapshot & Pick<EngineView, 'accountGuards'>,
   account?: string | null,
 ): HeldUnits {
-  if (snapshot.engine.exec === 'gateway') return 'base'
-  const guards = snapshot.accountGuards
-  if (!guards) return snapshot.instruments
-  const id = account ?? snapshot.account.accountId
-  return id && guards[id] === 'before' ? 'base' : snapshot.instruments
+  return usesBaseQuantity(snapshot, snapshot.accountGuards, account) ? 'base' : snapshot.instruments
 }
 
 export function scaledQuantity(quantity: string, multiplier: string) {
@@ -38,6 +35,12 @@ export function heldSize(
   const found = instruments.find((item) => item.instrumentId === instrumentId)
   const size = found ? scaledQuantity(quantity, found.multiplier) : null
   return formatHeldSize(instrumentId, quantity, size)
+}
+
+export function historicalSize({ unit, instrumentId, quantity }: HistoryLeg): { text: string; hint?: string } {
+  if (!unit) return { text: t`${quantity} 原量（单位未知）` }
+  if (unit === 'base') return heldSize(unit, instrumentId, quantity)
+  return formatHeldSize(instrumentId, quantity, unit.multiplier ? scaledQuantity(quantity, unit.multiplier) : null)
 }
 
 /** 已换算的数量只加单位。直连原本就是基础数量，没有对应的张数。 */

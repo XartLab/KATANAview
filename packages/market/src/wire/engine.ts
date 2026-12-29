@@ -1487,6 +1487,16 @@ export type EngineLockStop = {
   running: string[]
 }
 
+/** 直连网关的持仓已是基础数量，其他执行端按品种规格换算。 */
+export function usesBaseQuantity(
+  snapshot: EngineSnapshot,
+  guards: EngineView['accountGuards'],
+  account?: string | null,
+) {
+  const id = account ?? snapshot.account.accountId
+  return snapshot.engine.exec === 'gateway' || (!!id && guards?.[id] === 'before')
+}
+
 /** 可能还会开仓的实例：急停和交易锁要停的就是它们，也不当成已停。状态不认识的（引擎比这边新）按还在跑算。 */
 export const engineTrading = (instance: Pick<EngineInstance, 'state'>): boolean =>
   instance.state === 'running' || instance.state === 'entries_stopped' || instance.state === 'unknown'
@@ -1497,6 +1507,8 @@ export type EngineStopResult = { ok: true; message?: string } | { ok: false; mes
 export type EngineLimitGap = { field: EngineLimitField; required: string; actual: string | null }
 /** unknown：服务眼下不知道这个实例的记录（引擎还没报账户 / 存档读不出来），不是「没有」。 */
 export type EngineInstanceRecord = {
+  /** 服务识别的启动批次。同名重建即更换，即使两次使用同一份回测凭据。 */
+  birth?: string
   launch?: LaunchRecord | null
   limitsMissing?: EngineLimitGap[]
   unknown?: 'account' | 'archive'

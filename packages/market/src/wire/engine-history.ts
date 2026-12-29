@@ -44,7 +44,13 @@ export type HistoryCondition = {
   reason: string | null
 }
 export type HistorySpan = { since: number; until: number }
-export type HistoryLeg = { instrumentId: string; side: string; quantity: string }
+export type HistoryLeg = {
+  instrumentId: string
+  side: string
+  quantity: string
+  /** 缺字段的旧记录单位未知。原生数量的乘数只取记账时的规格。 */
+  unit?: 'base' | { multiplier: string | null }
+}
 
 export type HistoryInstance = {
   id: string

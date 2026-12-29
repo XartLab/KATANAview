@@ -574,6 +574,10 @@ msgid "{quantity} 原量"
 msgstr ""
 
 #: src/panels/run-center/held-size.ts
+msgid "{quantity} 原量（单位未知）"
+msgstr "{quantity} raw (unit unknown)"
+
+#: src/panels/run-center/held-size.ts
 msgid "{quantity} 张"
 msgstr ""
 
@@ -1544,6 +1548,10 @@ msgstr "Peak size"
 #: src/panels/run-center/LotNote.tsx
 msgid "最少买 {min} 股，超过的部分每次加 {step} 股。"
 msgstr "Minimum buy is {min} shares; above that, add {step} shares at a time."
+
+#: src/panels/run-center/InstancesView.tsx
+msgid "最新快照中已找不到此实例，请重新打开确认框。"
+msgstr "The instance is missing from the latest snapshot. Reopen the confirmation dialog."
 
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "最新成交价"
@@ -2775,6 +2783,10 @@ msgstr "instance id"
 msgid "实例名"
 msgstr "Instance name"
 
+#: src/panels/run-center/InstancesView.tsx
+msgid "实例启动记录已变更，请重新打开确认框。"
+msgstr "The instance's launch record has changed. Reopen the confirmation dialog."
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "实例回撤到线，只许减仓"
 msgstr "Instance hit its drawdown stop, reduce-only"
@@ -2834,6 +2846,10 @@ msgstr "Instance orders"
 #: src/panels/run-center/MonitorView.tsx
 msgid "实例诊断"
 msgstr "Instance diagnostics"
+
+#: src/panels/run-center/InstancesView.tsx
+msgid "实例账户已变更，请重新打开确认框。"
+msgstr "The instance's account has changed. Reopen the confirmation dialog."
 
 #: src/panels/run-center/ClaimConfirm.tsx
 #: src/panels/run-center/InstanceCell.tsx

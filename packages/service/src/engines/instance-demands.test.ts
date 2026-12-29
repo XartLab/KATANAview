@@ -312,11 +312,13 @@ describe('记录跟着人改，别的时候一直管着', () => {
   })
 
   it('删掉后马上同名重建：不拿旧的那行核对', async () => {
-    const { bridge } = await setup()
+    const { bridge, latest } = await setup()
     expect(await bridge.create({ ...START, maxNotional: '900' })).toMatchObject({ ok: true })
+    const birth = latest().records[ID]?.birth
     await bridge.instance('stop', ID)
     await bridge.instance('remove', ID)
     expect(await bridge.create(START)).toMatchObject({ ok: true })
+    expect(latest().records[ID]?.birth).not.toBe(birth)
     expect(pauses()).toBe(0)
   })
 

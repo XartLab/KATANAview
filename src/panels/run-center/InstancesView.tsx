@@ -63,7 +63,53 @@ const rowText = (row: InstanceRow) =>
     ...row.instance.symbols,
   ].join(' · ')
 
-type Dialog = { command: EngineInstanceCommand; row: InstanceRow }
+type Target = { instance: EngineInstance; birth?: string; launch: string; createdAt: number | null }
+type Dialog = { command: EngineInstanceCommand; target: Target }
+type InvalidReason = 'missing' | 'account' | 'rebuilt'
+
+function lastCreation(snapshot: EngineSnapshot, id: string) {
+  let at: number | null = null
+  for (const row of snapshot.interventions ?? []) {
+    if (
+      row.instance === id &&
+      row.action === 'instance.create' &&
+      row.outcome === 'succeeded' &&
+      row.recordedAt !== null
+    ) {
+      at = Math.max(at ?? row.recordedAt, row.recordedAt)
+    }
+  }
+  return at
+}
+
+function commandTarget(instance: EngineInstance, snapshot: EngineSnapshot, record?: EngineInstanceRecord): Target {
+  return {
+    instance,
+    birth: record?.birth,
+    launch: JSON.stringify(record?.launch ?? null),
+    createdAt: lastCreation(snapshot, instance.id),
+  }
+}
+
+function invalidTarget(
+  { instance, birth, launch, createdAt }: Target,
+  snapshot: EngineSnapshot | null | undefined,
+  next?: EngineInstanceRecord,
+): InvalidReason | null {
+  if (!snapshot) return 'missing'
+  const latest = snapshot.instances.find((item) => item.id === instance.id)
+  if (!latest) return 'missing'
+  if (latest.account !== instance.account) return 'account'
+  if (
+    birth !== next?.birth ||
+    createdAt !== lastCreation(snapshot, instance.id) ||
+    latest.catalogId !== instance.catalogId ||
+    (instance.state === 'stopped' && latest.state !== 'stopped') ||
+    launch !== JSON.stringify(next?.launch ?? null)
+  )
+    return 'rebuilt'
+  return null
+}
 
 export function InstancesView({
   snapshot,
@@ -122,7 +168,10 @@ export function InstancesView({
     const item = watched.find((entry) => idOf(entry) === closeAsk)
     if (item) {
       setNotice(null)
-      setDialog({ command: 'close_stop', row: item.row })
+      setDialog({
+        command: 'close_stop',
+        target: commandTarget(item.row.instance, snapshot, records[item.row.instance.id]),
+      })
     }
   }
   useEffect(() => {
@@ -158,7 +207,7 @@ export function InstancesView({
         open={open?.id === id ? open.kind : null}
         onCommand={(command) => {
           setNotice(null)
-          setDialog({ command, row })
+          setDialog({ command, target: commandTarget(row.instance, snapshot, records[id]) })
         }}
         onEditLevels={() => {
           setNotice(null)
@@ -318,6 +367,8 @@ export function InstancesView({
       )}
       <CommandDialog
         snapshot={snapshot}
+        store={store}
+        records={records}
         fresh={current}
         dialog={dialog}
         live={live}
@@ -345,6 +396,8 @@ export function InstancesView({
 
 function CommandDialog({
   snapshot,
+  store,
+  records,
   fresh,
   dialog,
   live,
@@ -353,6 +406,8 @@ function CommandDialog({
   onSend,
 }: {
   snapshot: EngineSnapshot
+  store: EngineStore
+  records: Record<string, EngineInstanceRecord>
   /** 快照是不是眼下的。 */
   fresh: boolean
   dialog: Dialog | null
@@ -366,24 +421,53 @@ function CommandDialog({
   const cancel = useRef<HTMLButtonElement>(null)
   const [reason, setReason] = useState('')
   const [shown, setShown] = useState<Dialog | null>(null)
-  // 每次打开都从空的原因起步（上一次的不带过来）：由 props 推导的状态在渲染时调整。
+  const [expired, setExpired] = useState<InvalidReason | null>(null)
+  const invalidated = useRef<Target | null>(null)
+  const target = dialog?.target
+  // 每次开框绑定一次身份；切到平仓步骤仍是同一次操作。
   if (dialog && dialog !== shown) {
     setShown(dialog)
-    setReason('')
+    if (target !== shown?.target) {
+      setReason('')
+      setExpired(null)
+    }
   }
+  useEffect(() => {
+    if (!target) return
+    // 逐帧检查，避免 React 合并更新时漏掉实例短暂消失的那一帧。
+    const check = () => {
+      const view = store.get().view
+      const issue = invalidTarget(target, view?.snapshot, view?.records[target.instance.id])
+      if (issue) {
+        invalidated.current = target
+        setExpired((previous) => previous ?? issue)
+      }
+    }
+    const unsubscribe = store.subscribe(check)
+    check()
+    return unsubscribe
+  }, [store, target])
   const current = dialog ?? shown
   if (!current) return null
-  const { command, row } = current
-  const id = row.instance.id
+  const { command } = current
+  const { instance } = current.target
+  const { id, account } = instance
   const name = instanceActionName(command)
-  const send = () => onSend(command, id, reason)
-  const account = row.instance.account
+  const issue = expired ?? invalidTarget(current.target, snapshot, records[id])
+  if (issue && !expired) setExpired(issue)
   const instruments = heldUnits(snapshot, account)
   // 要平哪些仓看眼下这一帧，不看点开时的那一行。
   const latest = snapshot.instances.find((item) => item.id === id)
   const offer = closeStopOffer(latest, fresh)
   const closing = command === 'close_stop'
-  const blocked = closing && !canCloseStop(offer, latest?.closeUnfinished)
+  const blocked = !!issue || (closing && !canCloseStop(offer, latest?.closeUnfinished))
+  const send = () => {
+    if (!dialog || blocked || invalidated.current === dialog.target) return
+    const view = store.get().view
+    const changed = invalidTarget(dialog.target, view?.snapshot, view?.records[id])
+    if (changed) setExpired(changed)
+    else onSend(command, id, reason)
+  }
   return (
     <ConsoleDialog
       open={dialog !== null}
@@ -396,7 +480,9 @@ function CommandDialog({
       footer={
         <>
           <Button ref={cancel} onClick={onClose}>{t`取消`}</Button>
-          {command === 'stop' && offer?.kind === 'ready' && <Button onClick={onCloseStop}>{t`平仓并停止…`}</Button>}
+          {!issue && command === 'stop' && offer?.kind === 'ready' && (
+            <Button onClick={onCloseStop}>{t`平仓并停止…`}</Button>
+          )}
           <Button
             variant={command === 'resume' ? 'primary' : command === 'stop' || closing ? 'danger' : undefined}
             disabled={blocked}
@@ -408,56 +494,68 @@ function CommandDialog({
       }
     >
       <div className="kc-run-confirm">
-        <p>{instanceCommandHint(command, id)}</p>
-        {command === 'stop' && <StopLeftovers snapshot={snapshot} current={fresh} instanceId={id} />}
-        {command === 'stop' && <CloseStopNote offer={offer} instruments={instruments} />}
-        {closing &&
-          (offer?.kind === 'ready' ? (
-            <>
-              <CloseStopPositions positions={offer.positions} instruments={instruments} />
-              <p>{t`只平本实例名下的这些；手工开的仓和别的策略的仓位不动。`}</p>
-              <p className="kc-run-warn">
-                {live ? <Trans>实盘账户 {account}，确认后会真的平仓。</Trans> : <Trans>账户 {account}。</Trans>}
-              </p>
-            </>
-          ) : offer?.kind === 'none' && !blocked ? (
-            <p>{t`引擎报告本实例名下已经没有仓位。确认后撤掉剩下的挂单并停止实例。`}</p>
-          ) : offer ? (
-            <CloseStopNote offer={offer} instruments={instruments} />
-          ) : (
-            <p className="kc-run-warn" role="alert">{t`实例状态已经变了，现在不能平仓并停止。`}</p>
-          ))}
-        {command === 'resume' && (
-          <p className="kc-run-warn">
-            {live ? (
-              <Trans>实盘账户 {account} 恢复后将重新下单。</Trans>
-            ) : (
-              <Trans>账户 {account} 恢复后将重新下单。</Trans>
-            )}
+        {issue ? (
+          <p role="alert" className="kc-run-warn">
+            {issue === 'missing'
+              ? t`最新快照中已找不到此实例，请重新打开确认框。`
+              : issue === 'account'
+                ? t`实例账户已变更，请重新打开确认框。`
+                : t`实例启动记录已变更，请重新打开确认框。`}
           </p>
+        ) : (
+          <>
+            <p>{instanceCommandHint(command, id)}</p>
+            {command === 'stop' && <StopLeftovers snapshot={snapshot} current={fresh} instanceId={id} />}
+            {command === 'stop' && <CloseStopNote offer={offer} instruments={instruments} />}
+            {closing &&
+              (offer?.kind === 'ready' ? (
+                <>
+                  <CloseStopPositions positions={offer.positions} instruments={instruments} />
+                  <p>{t`只平本实例名下的这些；手工开的仓和别的策略的仓位不动。`}</p>
+                  <p className="kc-run-warn">
+                    {live ? <Trans>实盘账户 {account}，确认后会真的平仓。</Trans> : <Trans>账户 {account}。</Trans>}
+                  </p>
+                </>
+              ) : offer?.kind === 'none' && !blocked ? (
+                <p>{t`引擎报告本实例名下已经没有仓位。确认后撤掉剩下的挂单并停止实例。`}</p>
+              ) : offer ? (
+                <CloseStopNote offer={offer} instruments={instruments} />
+              ) : (
+                <p className="kc-run-warn" role="alert">{t`实例状态已经变了，现在不能平仓并停止。`}</p>
+              ))}
+            {command === 'resume' && (
+              <p className="kc-run-warn">
+                {live ? (
+                  <Trans>实盘账户 {account} 恢复后将重新下单。</Trans>
+                ) : (
+                  <Trans>账户 {account} 恢复后将重新下单。</Trans>
+                )}
+              </p>
+            )}
+            {command === 'resume' && instance.drawdown?.tripped && (
+              <p className="kc-run-warn">{t`回撤线锁着：恢复后仍只许减仓，要加仓先解锁。`}</p>
+            )}
+            <label className="kc-run-reason">
+              <span>{t`原因（可不填）`}</span>
+              <TextInput
+                aria-label={t`原因`}
+                placeholder={t`例：核对仓位`}
+                value={reason}
+                maxLength={ENGINE_STOP_REASON_MAX}
+                autoComplete="off"
+                onChange={(event) => setReason(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                    event.preventDefault()
+                    // 平仓撤不回：只认点按钮。
+                    if (!closing) send()
+                  }
+                }}
+              />
+            </label>
+            <p className="kc-run-reason-hint">{t`写进引擎的干预日志；不填也能发。`}</p>
+          </>
         )}
-        {command === 'resume' && row.instance.drawdown?.tripped && (
-          <p className="kc-run-warn">{t`回撤线锁着：恢复后仍只许减仓，要加仓先解锁。`}</p>
-        )}
-        <label className="kc-run-reason">
-          <span>{t`原因（可不填）`}</span>
-          <TextInput
-            aria-label={t`原因`}
-            placeholder={t`例：核对仓位`}
-            value={reason}
-            maxLength={ENGINE_STOP_REASON_MAX}
-            autoComplete="off"
-            onChange={(event) => setReason(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-                event.preventDefault()
-                // 平仓撤不回：只认点按钮。
-                if (!closing) send()
-              }
-            }}
-          />
-        </label>
-        <p className="kc-run-reason-hint">{t`写进引擎的干预日志；不填也能发。`}</p>
       </div>
     </ConsoleDialog>
   )
