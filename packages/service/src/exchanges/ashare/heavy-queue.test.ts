@@ -14,6 +14,7 @@ import { ashareAdapter } from './index.ts'
 import type { PackageRow } from './tdx-package.ts'
 
 const emotionCalls: number[] = []
+const highCountCalls: number[] = []
 const regimeCalls: number[] = []
 const moodCalls: number[] = []
 const pinyinTurns: number[] = []
@@ -34,6 +35,10 @@ vi.mock('./day-bars-calc.ts', async (original) => {
   const real = await original<typeof import('./day-bars-calc.ts')>()
   return {
     ...real,
+    newHighCount: (...args: Parameters<typeof real.newHighCount>) => {
+      highCountCalls.push(args[1])
+      return real.newHighCount(...args)
+    },
     regimeDayAt: (...args: Parameters<typeof real.regimeDayAt>) => {
       regimeCalls.push(turns)
       return real.regimeDayAt(...args)
@@ -93,11 +98,11 @@ describe('全市场计算排成一队', () => {
     if (folder) await rm(folder, { recursive: true, force: true }).catch(() => {})
   })
 
-  /** 四十天、五十只票的日线存档，与连着假上游的源。 */
-  async function openArchive() {
+  /** 五十只票的日线存档，与连着假上游的源。 */
+  async function openArchive(days = 40) {
     folder = await mkdtemp(join(tmpdir(), 'heavy-'))
     const store = createDayBarsStore({ dataDir: folder, now: () => NOW })
-    for (const date of wantedDays(latestPackageDay(NOW)).slice(0, 40)) {
+    for (const date of wantedDays(latestPackageDay(NOW)).slice(0, days)) {
       const rows = Array.from({ length: 50 }, (_, i): DayRow => {
         const ref = `${600000 + i}.XSHG`
         return [ref, ref, 10, 10.5, 9.5, 10, 10, 1e6, 1e7]
@@ -128,8 +133,9 @@ describe('全市场计算排成一队', () => {
     }
   })
 
-  it('情绪走势逐日计算之间让出事件循环，算过的日子不再算', { timeout: 120_000 }, async () => {
-    const source = await openArchive()
+  it('情绪走势逐日让出，重看走势和打开明细不重算情绪与百日新高家数', { timeout: 120_000 }, async () => {
+    const source = await openArchive(NEW_HIGH_DAYS)
+    const before = highCountCalls.length
     const signal = new AbortController().signal
     const stop = countTurns()
     try {
@@ -137,6 +143,12 @@ describe('全市场计算排成一队', () => {
       expect(emotionCalls).toHaveLength(30)
       expect(new Set(emotionCalls).size).toBe(30)
       const second = await source.query!('cn.sentimentHistory', { days: 30 }, signal)
+      const detail = await source.query!('cn.newHigh', {}, signal)
+      expect(detail.rows).toHaveLength(50)
+      expect(first.rows.at(-1)?.newHigh100).toBe(detail.rows.length)
+      const counted = highCountCalls.slice(before)
+      expect(counted).toHaveLength(30)
+      expect(new Set(counted).size).toBe(30)
       expect(emotionCalls).toHaveLength(30)
       expect(second.rows).toEqual(first.rows)
     } finally {
