@@ -15589,6 +15589,10 @@ msgstr "Turned on; market data channel disconnected, reconnecting"
 msgid "已开启，还没配置"
 msgstr "Turned on; not set up yet"
 
+#: src/workspace/templates/opening-symbol.ts
+msgid "已开启的行情源里没有可用的加密品种。"
+msgstr ""
+
 #: src/panels/CatalogItems.tsx
 msgctxt "tooltip"
 msgid "已开在工作区里，点一下跳过去"
@@ -23397,6 +23401,14 @@ msgstr "Not uninstalled: cannot reach the local service"
 #: src/analysis/adapters/SealHoldView.tsx
 msgid "没取到"
 msgstr "Failed"
+
+#: src/workspace/templates/opening-symbol.ts
+msgid "没取到行情源清单，请检查本机服务。"
+msgstr ""
+
+#: src/workspace/templates/opening-symbol.ts
+msgid "没取到行情源的品种目录，请检查网络或代理设置。"
+msgstr ""
 
 #: src/analysis/adapters/CloseCompareView.tsx
 msgid "没变"

@@ -159,6 +159,8 @@ import type {
 } from '../panels/kit/types'
 import { panelName, specFor } from '../panels/registry'
 import { currentSymbol } from './current-symbol'
+import { createOpeningSymbols } from './templates/opening-symbol'
+import type { OpeningSymbols } from '../panels/kit/host'
 import { compactConfig, scriptSources } from './script-archive'
 import { editLibrary, readLibrary, SCRIPT_STORAGE_KEY, stageScript, writeLibrary, type Library } from './script-storage'
 import { placeNewPanel } from './templates/catalog-drop'
@@ -286,6 +288,7 @@ type ArchiveStatus = 'invalid' | 'saved' | 'unsaved'
 
 export type ConsoleState = {
   workspace: WorkspaceState
+  openingSymbols?: OpeningSymbols
   templates: TemplateLibrary
   prefs: Prefs
   archiveStatus: ArchiveStatus
@@ -819,6 +822,26 @@ export function createConsoleController(
     commit(next, undefined, restoredFrom)
     return true
   }
+  const opening = createOpeningSymbols(
+    () => store.state.prefs,
+    (ids, status) =>
+      store.setState((state) => {
+        const openingSymbols = new Map(state.openingSymbols)
+        for (const id of ids) {
+          if (status) openingSymbols.set(id, status)
+          else openingSymbols.delete(id)
+        }
+        return { ...state, openingSymbols }
+      }),
+    (id, ids, symbol) =>
+      update((state) => {
+        const workspace = state.workspaces.find((item) => item.id === id)
+        const group = workspace?.layout.panes.flatMap((pane) => pane.widgets.filter((item) => item.group === 'A'))
+        if (!group || group.length !== ids.length || group.some((item) => item.symbol || !ids.includes(item.id)))
+          return state
+        return setGroupSymbol(state, [id], 'A', symbol)
+      }),
+  )
   /**
    * 格子的拆分、合并、上下左右换位（movePane / mergePane / splitPane）写布局只走这一处（#2295），都记进布局历史、能撤销（#2283）。
    */
@@ -1899,6 +1922,7 @@ export function createConsoleController(
           return fail(t`品种代码长度 1–32`)
         const unknown = symbol === null ? null : unknownSymbol(symbol, openSourceIds(store.state.prefs.connections))
         if (unknown) return fail(unknown)
+        if (widget.group === 'A') opening.cancel(found.workspace.id)
         // 这张图等着的「看图」是旧品种的：换了品种就作废
         dropLook(widgetId)
         update((current) => setWidgetSymbol(current, widgetId, symbol))
@@ -2144,6 +2168,7 @@ export function createConsoleController(
     if (!received) return false
     archiveRaw = raw
     const held = owned()
+    opening.retain(held)
     const local = store.state.workspace
     const workspace = alignAccounts(mergeSaved(local, received, held), store.state.prefs.viewAccount)
     store.setState((current) => ({ ...current, workspace, archiveStatus: 'saved' }))
@@ -2223,16 +2248,13 @@ export function createConsoleController(
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
       return logCreated(created(named, id), '从模板新建')
     }
-    // 新建会切换活动工作区，先记住正在看的品种。只给新交易与量化布局的 A 组，不向原工作区或别的窗口广播。
-    let symbol = initialSymbol ?? null
-    if (!symbol && ['trading-desk', 'trading-desk-wide', 'quant-research', 'strategy-run'].includes(templateId)) {
-      const source = activeWorkspace(store.state.workspace)
-      const { panes, focusedPaneId } = source.layout
-      const focus = panes.find((pane) => pane.id === focusedPaneId)
-      const chart = panes.flatMap((pane) => pane.widgets).find((item) => item.kind === 'chart' && item.symbol)
-      const from = focus?.widgets[focus.activeWidgetIndex] ?? chart
-      symbol = (from && currentSymbol(source, from)) ?? chart?.symbol ?? null
-    }
+    const source = activeWorkspace(store.state.workspace)
+    const { panes, focusedPaneId } = source.layout
+    const focus = panes.find((pane) => pane.id === focusedPaneId)
+    const from = focus?.widgets[focus.activeWidgetIndex]
+    const current =
+      (from && currentSymbol(source, from)) ??
+      panes.flatMap((pane) => pane.widgets).find((item) => item.kind === 'chart' && item.symbol)?.symbol
     if (created(addWorkspace(store.state.workspace, id), id) === null) return null
     buildWorkspace(
       id,
@@ -2240,7 +2262,7 @@ export function createConsoleController(
       (change) =>
         update((current) => {
           const next = change(current)
-          return symbol ? setGroupSymbol(next, [id], 'A', symbol) : next
+          return initialSymbol ? setGroupSymbol(next, [id], 'A', initialSymbol) : next
         }),
       templateId,
     )
@@ -2251,6 +2273,8 @@ export function createConsoleController(
         workspace.id === id ? { ...workspace, origin: { kind: 'template', template: templateId } } : workspace,
       ),
     }))
+    if (!initialSymbol && (template.group === 'crypto' || (template.group === 'general' && source.market !== 'cn')))
+      opening.start(activeWorkspace(store.state.workspace), current)
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 只写进日志的动词，日志不翻
     return logCreated(id, '从模板新建')
   }
@@ -2386,6 +2410,8 @@ export function createConsoleController(
     return { ok: true, id, ...(dropped > 0 ? { message: t`最多对比 10 只，多的 ${dropped} 只没放进去` } : {}) }
   }
 
+  if (read.status === 'fresh') opening.start(activeWorkspace(store.state.workspace))
+
   return {
     store,
     ticketPrices: { subscribe: ticketPrices.subscribe },
@@ -2412,6 +2438,7 @@ export function createConsoleController(
       return created(addWorkspace(state, id), id)
     },
     dispose: () => {
+      opening.dispose()
       for (const stop of addedPriceStops) stop()
       stopPruning.unsubscribe()
       stopTicketPruning.unsubscribe()
@@ -2506,6 +2533,7 @@ export function createConsoleController(
       }
       const next = closeWorkspace(store.state.workspace, id)
       if (next === store.state.workspace) return null
+      opening.cancel(id)
       const name = workspaceName(id)
       commit(next)
       locks.release(id)
@@ -2965,8 +2993,11 @@ export function createConsoleController(
     },
     connectionAction,
     /** 本机服务给的连接列表（connection-sync.ts 调）：整份换掉内存里的，不进存档。 */
-    receiveConnections: (connections: Connection[]) =>
-      store.setState((current) => ({ ...current, prefs: { ...current.prefs, connections } })),
+    receiveConnections: (connections: Connection[]) => {
+      store.setState((current) => ({ ...current, prefs: { ...current.prefs, connections } }))
+      opening.connected()
+    },
+    openingConnectionStatus: opening.connected,
     /** 连接动作怎么送到服务：连上服务后由 connection-sync.ts 装上，断了就拿掉。 */
     setConnectionSender: (sender: ConnectionSender | null) => {
       connectionSender = sender

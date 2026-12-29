@@ -1,0 +1,108 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
+import { defaultInstrument, openingSources } from '../../connections/connect/quick-connect'
+import { openSourceIds } from '../../connections/connect/connection'
+import { serviceSources } from '../../connections/sources/service-sources'
+import { textOf } from '../../i18n/text'
+import type { ConsoleWorkspace } from '../model'
+import type { Prefs } from '../../panels/kit/host'
+
+// 仅由首次打开和内置模板新建登记。连接列表、服务清单、目录可以分三次到达。
+export function createOpeningSymbols(
+  prefs: () => Prefs,
+  show: (ids: readonly string[], status: 'pending' | { error: string } | undefined) => void,
+  apply: (id: string, ids: readonly string[], symbol: string) => void,
+) {
+  type Request = { ids: string[]; recent: string[]; loading: boolean }
+  const requests = new Map<string, Request>()
+  const failed = new Map<string, readonly string[]>()
+  let listed = false
+  let failure: string | undefined
+  let stop: (() => void) | undefined
+
+  function finish(id: string, error?: string) {
+    const request = requests.get(id)
+    const ids = request?.ids ?? failed.get(id)
+    if (!ids) return
+    if (error) failed.set(id, ids)
+    else failed.delete(id)
+    requests.delete(id)
+    show(ids, error ? { error } : undefined)
+    if (!requests.size) {
+      stop?.()
+      stop = undefined
+    }
+  }
+
+  async function resolve(id: string, request: Request, connections: readonly string[]) {
+    const sources = openingSources(serviceSources.list(), connections)
+    if (!sources.length) return finish(id)
+    let best: { ref: string; source: string; rank: number } | undefined
+    let reason = t`已开启的行情源里没有可用的加密品种。`
+    for (const source of sources) {
+      if (requests.get(id) !== request) return
+      if (!openSourceIds(prefs().connections).includes(source.id)) continue
+      if (source.state !== 'ready') {
+        reason = textOf(source.note)
+        continue
+      }
+      try {
+        const { instruments, quotes } = await source.directory()
+        if (requests.get(id) !== request) return
+        const crypto = instruments.filter((item) => item.category === 'crypto')
+        const rank = request.recent.findIndex((ref) => crypto.some((item) => item.ref === ref))
+        if (rank >= 0 && (!best || rank < best.rank)) best = { ref: request.recent[rank], source: source.id, rank }
+        if (!best) {
+          const fallback = defaultInstrument(crypto, quotes)
+          if (fallback) best = { ref: fallback.ref, source: source.id, rank: Infinity }
+        }
+        if (best && (best.rank === 0 || !request.recent.length)) break
+      } catch {
+        reason = t`没取到行情源的品种目录，请检查网络或代理设置。`
+      }
+    }
+    if (requests.get(id) !== request) return
+    if (!best) return finish(id, reason)
+    finish(id)
+    if (openSourceIds(prefs().connections).includes(best.source)) apply(id, request.ids, best.ref)
+  }
+
+  function advance() {
+    if (!requests.size || !listed) return
+    const connections = openSourceIds(prefs().connections)
+    for (const [id, request] of requests) {
+      if (failure || !connections.length) finish(id, failure)
+      else if (serviceSources.listFailed()) finish(id, t`没取到行情源清单，请检查本机服务。`)
+      else if (!serviceSources.received()) stop ??= serviceSources.subscribe(advance)
+      else if (!request.loading) {
+        request.loading = true
+        void resolve(id, request, connections)
+      }
+    }
+  }
+
+  return {
+    start(workspace: ConsoleWorkspace, current?: string | null) {
+      const group = workspace.layout.panes.flatMap((pane) => pane.widgets.filter((item) => item.group === 'A'))
+      if (!group.some((item) => item.kind === 'chart') || group.some((item) => item.symbol)) return
+      const ids = group.map((item) => item.id)
+      const recent = prefs().recentSymbols
+      requests.set(workspace.id, { ids, recent: current ? [...recent, current] : recent, loading: false })
+      show(ids, 'pending')
+      advance()
+    },
+    connected(error?: string) {
+      listed = true
+      failure = error
+      advance()
+    },
+    cancel: finish,
+    retain(owned: ReadonlySet<string>) {
+      for (const id of requests.keys()) if (!owned.has(id)) finish(id)
+    },
+    dispose() {
+      requests.clear()
+      stop?.()
+    },
+  }
+}

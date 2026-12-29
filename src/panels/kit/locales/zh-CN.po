@@ -2329,6 +2329,10 @@ msgstr "正在补逐笔成交…"
 msgid "正在载入分析组件"
 msgstr "正在载入分析组件"
 
+#: src/panels/kit/symbol/SymbolState.tsx
+msgid "正在连接行情…"
+msgstr "正在连接行情…"
+
 #: src/panels/kit/order/trace/TraceWaterfall.tsx
 msgid "步骤"
 msgstr "步骤"

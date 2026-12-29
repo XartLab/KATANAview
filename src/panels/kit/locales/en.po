@@ -2329,6 +2329,10 @@ msgstr "Filling trades…"
 msgid "正在载入分析组件"
 msgstr "Loading analysis panel"
 
+#: src/panels/kit/symbol/SymbolState.tsx
+msgid "正在连接行情…"
+msgstr ""
+
 #: src/panels/kit/order/trace/TraceWaterfall.tsx
 msgid "步骤"
 msgstr "Step"

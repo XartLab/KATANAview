@@ -7,6 +7,34 @@ import { openApp } from '../enter-app'
 // 默认交易布局走真实首屏，恢复布局、切自选与订单簿、从模板打开监控都经界面操作。
 // 其余用例用旧布局存档（e2e/enter-app.ts），同时覆盖存过布局的用户。
 
+test('J01 已开启模拟行情时首次进入和从模板新建直接看到行情', async ({ page, lane, baseURL }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  const url = `${lane.endpoint.url}/connection-list/sim`
+  const headers = { Authorization: `Bearer ${lane.endpoint.token}`, Origin: baseURL! }
+  const added = await page.request.put(url, {
+    headers,
+    data: { name: '模拟行情', provider: 'sim', env: 'live', autoConnect: true, fields: {} },
+  })
+  expect(added.ok(), await added.text()).toBe(true)
+  const connected = await page.request.post(`${url}/on`, { headers, data: { on: true } })
+  expect(connected.ok(), await connected.text()).toBe(true)
+  await openApp(page, '/', { firstScreen: true, tour: true })
+  const skip = page.getByRole('button', { name: '跳过', exact: true })
+  await skip.click()
+  const plot = page.getByRole('group', { name: /SIM\d+USDT\.P 图表/ })
+  await expect(plot).toContainText(/最新一根.*现价 \d/, { timeout: 20_000 })
+  const instrument = await plot.getAttribute('aria-label')
+  for (const name of ['策略运行', '专业（盘口在右）']) {
+    await page.getByRole('button', { name: '新建', exact: true }).click()
+    await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
+    await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name, exact: true }).click()
+    await expect(page.getByRole('navigation', { name: '工作区' }).getByRole('link', { name })).toBeVisible()
+    await expect(plot).toHaveAttribute('aria-label', instrument!)
+    await expect(plot).toContainText(/最新一根.*现价 \d/, { timeout: 20_000 })
+    await expect(skip).toHaveCount(0)
+  }
+})
+
 test('J01 第一次打开：交易首屏看行情、切换订单簿、恢复布局并新建监控', async ({ page, lane: _lane }) => {
   test.setTimeout(120_000)
   const main = page.getByRole('main')
@@ -93,7 +121,7 @@ test('J01 第一次打开：交易首屏看行情、切换订单簿、恢复布�
     await expect(ticket).toBeVisible()
     await expect(tabs).toHaveCount(2)
     await expect(tabs.first().getByRole('tab')).toHaveText([/^自选/, /^订单簿/])
-    await expect(tabs.last().getByRole('tab')).toHaveText([/^图表/, /^品种详情/, /^深度曲线/, /^Smart Tape/])
+    await expect(tabs.last().getByRole('tab')).toHaveText([/^SIM2USDT\.P/, /^品种详情/, /^深度曲线/, /^Smart Tape/])
     await expect(main.getByRole('region', { name: /^(订单簿|品种详情)/ })).toHaveCount(0)
     const [left, center, right, bottom] = await Promise.all([
       watchlist.boundingBox(),
