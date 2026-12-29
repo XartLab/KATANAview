@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { rgbaOf } from '../model/color'
 import { formatTableValue } from '../model/format'
 import type { StudyTable, TableRow } from '../studies/types'
-import { px, scaleFont, type Ctx } from './canvas'
+import { px, scaleFont, type Ctx, paintLabelBox, themeInk } from './canvas'
 import type { Frame } from './frame'
 
 // 表格副图（指标输出 table 时的画法）：每根柱一列、每行一项统计，照 ATAS Cluster Statistics 的画法
@@ -27,24 +28,9 @@ export function tableRate(weight: number, max: number): number {
   return Math.min(1, Math.max(MIN_RATE, weight / (max * FULL_AT)))
 }
 
-function rgb(color: string): [number, number, number] {
-  const hex = color.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i)
-  if (hex) {
-    const value =
-      hex[1].length === 3
-        ? hex[1]
-            .split('')
-            .map((c) => c + c)
-            .join('')
-        : hex[1]
-    const n = parseInt(value, 16)
-    return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
-  }
-  const parts = color
-    .match(/^rgba?\(([^)]+)\)$/i)?.[1]
-    .split(',')
-    .map((part) => Number(part.trim()))
-  return parts ? [parts[0], parts[1], parts[2]] : [0, 0, 0]
+const rgb = (color: string): [number, number, number] => {
+  const [r, g, b] = rgbaOf(color) ?? [0, 0, 0]
+  return [r, g, b]
 }
 
 /** 把 color 按 amount（0–1）混进 background，不透明。 */
@@ -211,7 +197,8 @@ function paintValues(
       const value = row.values[index]
       if (value === null || value === undefined) return
       const fill = shade(row, index, max[r]) ?? colors.background
-      ctx.fillStyle = luminance(fill) > 150 ? colors.background : colors.crosshairLabelText
+      // 亮格子用图底色、暗格子用主题字色；只在几乎看不见时（两色撞上）换黑白。
+      ctx.fillStyle = themeInk(colors, fill, luminance(fill) > 150 ? colors.background : undefined, 1.5)
       const x = table.align === 'center' ? left + width / 2 : left + inset
       ctx.fillText(formatTableValue(value, row.format, frame.precision, timeZone), x, (g.edges[r] + g.edges[r + 1]) / 2)
     })
@@ -239,7 +226,7 @@ function paintHeaders(
   ctx.fill()
   if (!text) return
   ctx.font = scaleFont(frame.options.font, dpr)
-  ctx.fillStyle = colors.crosshairLabelText
+  ctx.fillStyle = themeInk(colors, headerFill(colors))
   ctx.textAlign = 'left'
   ctx.textBaseline = 'middle'
   table.rows.forEach((row, r) => ctx.fillText(row.title, px(TEXT_INSET, dpr), (edges[r] + edges[r + 1]) / 2))
@@ -267,9 +254,7 @@ export function drawTableHover(ctx: Ctx, frame: Frame, table: StudyTable, index:
   const center = (g.edges[r] + g.edges[r + 1]) / 2
   const x = Math.min(px(frame.layout.paneWidth, dpr) - width, g.left(index + 1) + px(6, dpr))
   const top = Math.min(g.edges[g.edges.length - 1] - height, Math.max(0, Math.round(center - height / 2)))
-  ctx.fillStyle = colors.crosshairLabel
-  ctx.fillRect(x, top, width, height)
-  ctx.fillStyle = colors.crosshairLabelText
+  ctx.fillStyle = paintLabelBox(ctx, colors, x, top, width, height)
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
   ctx.fillText(text, x + width / 2, top + height / 2)

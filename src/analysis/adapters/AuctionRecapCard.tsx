@@ -3,7 +3,9 @@ import { Button, Popover, PopoverContent, PopoverTrigger } from '@katana-ui/reac
 import type { AuctionPhase, AuctionRecap, RecapMember, RecapRole } from '@katanaview/market/cn-auction'
 import { useLingui } from '@lingui/react/macro'
 import { InfoIcon } from 'lucide-react'
+import { use } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
+import { UpDownContext } from './board-cell'
 import { formatValue } from '../format'
 
 // 竞价对照卡（#2666，TSP R08「复盘里注入竞价对照」）：那天竞价强的票（风向标）后来怎样。四个数：开盘买入收红的占比、开盘到收盘的均值
@@ -55,6 +57,7 @@ function Metric({
   list: ReactNode
   title: string
 }) {
+  const updown = use(UpDownContext)
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -64,7 +67,7 @@ function Metric({
           <span className="kc-auc-metric-sub">{sub}</span>
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="kc-auc-pop">
+      <PopoverContent align="start" className="kc-auc-pop" data-updown={updown}>
         <p className="kc-auc-pop-title">{title}</p>
         {list}
       </PopoverContent>
@@ -92,6 +95,7 @@ export function AuctionRecapCard({
   /** 看板的小格里画成两行（标题一行、四个数一行），不画名单分布与最好最差：表才是格子里的主角。 */
   compact?: boolean
 }) {
+  const updown = use(UpDownContext)
   const { t } = useLingui()
   const roleText: Record<RecapRole, string> = {
     hit: t`收红`,
@@ -115,7 +119,7 @@ export function AuctionRecapCard({
           <InfoIcon aria-hidden="true" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="kc-auc-rule">
+      <PopoverContent align="end" className="kc-auc-rule" data-updown={updown}>
         {t`风向标：竞价涨幅不低于 3% 的票里，按竞价金额取前 10 只。收红：开盘买入、收盘高于开盘；竞价就封住涨停的买不进，不算。次日：次日收盘对次日昨收。15:05 之前按现价算。`}
       </PopoverContent>
     </Popover>

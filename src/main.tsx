@@ -16,7 +16,9 @@ import { createBrowserLedger } from './ledger/browser'
 import { idbBriefPort } from './analysis/brief/idb-port'
 import { createLinkBridge, openLinkChannel } from './panels/kit/link-bridge'
 import { createFlowClient, FlowContext } from './panels/kit/paint/flow-client'
+import type { DisplayMessage } from './panels/kit/paint/display'
 import { createPaintClient, PaintContext } from './panels/kit/paint/paint-client'
+import { currentRendering, subscribeAppearance } from './styles/appearance'
 import { createConsoleRouter } from './router'
 import { displayZone, subscribeDisplayZone, type ZoneMessage } from './time/current'
 import { WORKSPACE_STORAGE_KEY, type StoragePort } from './workspace/model'
@@ -29,6 +31,7 @@ import { notifyDesktop } from './shell/alerts/alert-notify'
 import { notifyLiquidation } from './shell/alerts/liquidation-notice'
 import { followAlerts } from './workspace/follow/follow-alerts'
 import { followAppearance } from './workspace/follow/follow-appearance'
+import { followUpdownToService } from './workspace/follow/follow-updown-to-service'
 import { followDisplayZone } from './workspace/follow/follow-display-zone'
 import { followHotkeys } from './workspace/follow/follow-hotkeys'
 import { followPacks } from './workspace/follow/follow-packs'
@@ -117,6 +120,9 @@ installAgentBridge(controller)
 // 外观（主题、减少透明度）在第一次渲染之前套到根节点，之后跟着个人偏好走。
 const stopAppearance = followAppearance(controller)
 import.meta.hot?.dispose(stopAppearance)
+// 涨跌约定同步给本机服务：服务推的邮件按它给涨跌上色（#3089）。
+const stopUpdownSync = followUpdownToService(controller)
+import.meta.hot?.dispose(stopUpdownSync)
 // 提示音的总音量与静音跟着个人偏好走（别的标签页改了也跟上）。
 const stopSound = followSoundSettings(controller)
 import.meta.hot?.dispose(stopSound)
@@ -210,6 +216,14 @@ const stopConnections = followConnections(controller, { notify: announceConnecte
 import.meta.hot?.dispose(stopConnections)
 // Worker 的「现在」跟页面一致（#979）：先于地址与清单发，数据源一建好取数的窗口就对。
 paintWorker.postMessage(clockMessage())
+// 帧率上限与文字对齐（设置 › 渲染）：先发一次现在的，外观变了再发。
+const sendDisplay = () => {
+  const { frameCap, snapText } = currentRendering()
+  paintWorker.postMessage({ type: 'display', frameCap, snapText } satisfies DisplayMessage)
+}
+sendDisplay()
+const stopDisplayToWorker = subscribeAppearance(sendDisplay)
+import.meta.hot?.dispose(stopDisplayToWorker)
 serviceFeeds.attach(paintWorker)
 import.meta.hot?.dispose(serviceFeeds.stop)
 const paint = createPaintClient(paintWorker)

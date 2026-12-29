@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import { Maximize2, Minimize2, Plus, Table2, X } from 'lucide-react'
+import { History, Maximize2, Minimize2, Plus, Table2, X } from 'lucide-react'
 import { EmphasisProvider } from '@katana-ui/react'
 import { useSelector } from '@tanstack/react-store'
 import {
   createElement,
+  Fragment,
   useCallback,
   useEffect,
   useEffectEvent,
@@ -77,6 +78,8 @@ export function BoardTile({
 }) {
   const { t, i18n } = useLingui()
   const [raw, setRaw] = useState(false)
+  // 稿件格的「历史」（#3014）：开着时格子正文换成按交易日的历史列表，跟「原数」一样是这一格的看法，只在内存里。
+  const [history, setHistory] = useState(false)
   const desk = themes !== undefined
   // 默认的页签这天没有数（往日的盘中快照、没开着服务那天的竞价）时先看下一个有数的（tile-skip.ts）。
   const [stored, setSkips] = useState(NOTHING_SKIPPED)
@@ -102,6 +105,20 @@ export function BoardTile({
   const Icon = boardToolIcon(tool)
   // 稿件格（#1802）：早报、复盘总结、明日验证画专门的格子体，没有「原数」。
   const brief = BRIEF_TOOLS[tool] as (typeof BRIEF_TOOLS)[string] | undefined
+  // 存过往日的稿时「历史」常显在格头（不藏进指到才出的控件里），用户找得到；没存过时照旧。
+  const [hasDrafts, setHasDrafts] = useState(false)
+  const pinned = brief !== undefined && (history || hasDrafts)
+  const historyButton = brief ? (
+    <button
+      type="button"
+      className={`kc-board-ctl${history ? ' is-on' : ''}${pinned ? ' is-pinned' : ''}`}
+      aria-label={t`「${name}」的历史`}
+      aria-pressed={history}
+      onClick={() => setHistory((value) => !value)}
+    >
+      <History aria-hidden="true" />
+    </button>
+  ) : null
   // 网页格（#2746）：画专门的格子体，不取数，没有「原数」与换画法（决策记录 0040：只做参考）。
   const web = tool === WEB_PAGE_TOOL
   // 监控通知格：画专门的格子体，读告警镜像与收件箱、不走数据集，同网页格没有「原数」与换画法。
@@ -244,6 +261,7 @@ export function BoardTile({
             <span>{answerText}</span>
           </span>
         ) : null}
+        {pinned && !edit ? historyButton : null}
         <span className="kc-board-ctls">
           {edit ? (
             <>
@@ -277,6 +295,7 @@ export function BoardTile({
                   }
                 />
               )}
+              {!pinned && historyButton}
               {!brief && !custom && (
                 <button
                   type="button"
@@ -316,7 +335,14 @@ export function BoardTile({
         <BoardCellContext value>
           <EmphasisProvider value={REGION_EMPHASIS[region]}>
             {brief ? (
-              <BriefTile key={tool} ctx={inner} module={brief} />
+              <BriefTile
+                key={tool}
+                ctx={inner}
+                module={brief}
+                history={history}
+                onHistory={setHistory}
+                onPast={setHasDrafts}
+              />
             ) : web ? (
               <WebPageTile key={tool} ctx={inner} />
             ) : custom ? (
@@ -354,7 +380,18 @@ export function BoardTile({
           ) : null}
           <span className="kc-board-idle-reason">{reason}</span>
           {datasets.length > 0 ? (
-            <code>{datasets.map((id) => datasetName(i18n, id, knownDataset(id)?.spec.name)).join(' · ')}</code>
+            // 一个名字一个行内块（#2869）：名单折行时整个名字换到下一行，不拆成「市」/「场情绪」；点跟着前一个名字。
+            <code>
+              {datasets.map((id, index) => (
+                <Fragment key={id}>
+                  {index > 0 ? ' ' : null}
+                  <span className="kc-board-idle-name">
+                    {datasetName(i18n, id, knownDataset(id)?.spec.name)}
+                    {index < datasets.length - 1 ? ' ·' : null}
+                  </span>
+                </Fragment>
+              ))}
+            </code>
           ) : null}
           {(status === 'timeout' || (status === 'error' && !absent)) && fetch.retry ? (
             <button type="button" className="kc-board-idle-retry" onClick={fetch.retry}>

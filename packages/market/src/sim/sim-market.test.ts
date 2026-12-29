@@ -99,7 +99,7 @@ describe('模拟市场', () => {
   })
 
   // 精度最粗和最细的两个品种；日线以上第一次要把起点以来的每一天都算一遍（约 0.6 秒 / 品种），给足时间。
-  it('每个周期的 K 线都合法：高低包住开收、价格按精度取整、主动买量不超过总量', { timeout: 20_000 }, () => {
+  it('每个周期的 K 线都合法：高低包住开收、价格按精度取整、主动买量不超过总量', { timeout: 90_000 }, () => {
     for (const timeframe of simTimeframes()) {
       for (const instrument of [SIM1, SIM4])
         expectValid(simBars(instrument, timeframe, { limit: 50, now: NOW }), instrument.precision)

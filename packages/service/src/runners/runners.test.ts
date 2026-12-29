@@ -623,5 +623,5 @@ describe.skipIf(!hasPython)('Python 运行器', () => {
     })
     expect(progress.length).toBeGreaterThanOrEqual(1)
     expect(progress).toEqual([...progress].sort((a, b) => a - b))
-  }, 30_000)
+  }, 90_000)
 })

@@ -153,6 +153,22 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
   const listName = watchlistName(list)
   const dailySum = daily.summary(liveRefs)
   const codes = (items: readonly string[]) => items.map((ref) => parseSymbolRef(ref).code).join(t`、`)
+  const { reason: lockReason, refs: locked } = dailySum.locked
+  const [lockShown, lockTip] =
+    lockReason === 'no_hard_links'
+      ? [
+          t`存不了 ${locked.length}（磁盘不支持硬链接）`,
+          t`数据目录所在的磁盘不支持硬链接（如 exFAT），换到 NTFS、ext4、APFS 的磁盘才能存日 K：${codes(locked)}`,
+        ]
+      : lockReason === 'lock_failed'
+        ? [
+            t`存不了 ${locked.length}（写入锁建不了）`,
+            t`本地仓库的写入锁建不了，现在补不了日 K，每隔一会儿自动再试，原因见本机服务的日志：${codes(locked)}`,
+          ]
+        : [
+            t`存不了 ${locked.length}（别的进程在写）`,
+            t`本地仓库被别的进程占着，只能读不能写，补不了日 K：${codes(locked)}`,
+          ]
   const dailyTip = [
     dailySum.preparing.length
       ? t`正在补近一年的日 K（后台优先级，实时行情与正在看的图先走，可能要几十秒）：${codes(dailySum.preparing)}`
@@ -161,6 +177,7 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
     dailySum.config.length
       ? t`数据源不在本机服务里（或没装配），补不了日 K，要在「连接」里接一个能给日 K 的源：${codes(dailySum.config)}`
       : '',
+    locked.length ? lockTip : '',
   ]
     .filter(Boolean)
     .join('\n')
@@ -307,13 +324,14 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
           </Button>
         </p>
       )}
-      {(dailySum.preparing.length > 0 || dailySum.data.length > 0 || dailySum.config.length > 0) && (
+      {dailyTip && (
         <p className="kc-wl-note is-foot kc-wl-daily-foot" role="status">
           <span title={dailyTip}>
             {t`日 K：`}
             {dailySum.preparing.length > 0 && <span>{t`补齐中 ${dailySum.preparing.length}`}</span>}
             {dailySum.data.length > 0 && <span>{t`待数据 ${dailySum.data.length}`}</span>}
             {dailySum.config.length > 0 && <span>{t`待配置 ${dailySum.config.length}`}</span>}
+            {locked.length > 0 && <span>{lockShown}</span>}
           </span>
           {dailySum.data.length > 0 && (
             <Button size="sm" onClick={() => dailySum.data.forEach((ref) => daily.retry(ref))}>

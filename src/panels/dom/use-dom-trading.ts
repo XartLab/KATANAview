@@ -12,11 +12,12 @@ import { typeName } from '../kit/order/order-ticket-model'
 import { pickTradeAccount, tradableAccounts } from '../kit/order/trade-accounts'
 import { noteResult } from '../kit/order/trade-note'
 import type { PanelContext } from '../kit/types'
+import { sellRejection } from '../ledger-tables/spot-sellable'
 import { instrumentCode, readAccounts, readLiveOrders } from '../ledger-tables/ledger-view'
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import type { DomAction, DomOrderMark } from './dom-orders'
 import { clickOrder } from './dom-orders'
-import { orderMarks, priceOfTicks, qtyPresets } from './dom-trading'
+import { orderMarks, priceOfTicks, qtyPresets, needsQtyConfirm, type ConfirmedQty } from './dom-trading'
 
 // 盘口点价下单的状态与动作（#1700）。账户、下单、改单、撤单都经 host.execution（唯一入口，决策记录 0016、0029），
 // 先预检（order.check，被拒把原因写在盘口顶部的提示条上）、再按「超过这个名义价值要确认」决定弹不弹确认框（共用下单面板的确认框与那一项设置）。
@@ -74,6 +75,7 @@ export function useDomTrading(
   const [confirming, setConfirming] = useState<DomConfirm | null>(null)
   const fallbackQty = defaultQty(symbol, instrument.minQty)
   const qty = typed ?? fallbackQty
+  const [confirmed, setConfirmed] = useState<ConfirmedQty | null>(null)
   const reason = !account
     ? t`没有能下单的账户`
     : !connected
@@ -91,21 +93,27 @@ export function useDomTrading(
   const note = (message: string) => void noteResult(chart, Promise.resolve({ ok: false, code: 'invalid', message }))
 
   const send = async (request: OrderRequest) => {
+    const late = sellRejection(host, request)
+    if (late) return note(late.message)
     const result = await host.execution.place(request)
     if (result.ok) rememberQty(symbol, request.qty)
     else void noteResult(chart, Promise.resolve(result))
   }
   const submit = async (request: OrderRequest, side: Side, lines: string[]) => {
+    // A 股不能卖空：点价和市价卖出都在预检之前拦下（买入、撤单、改价不走这里）
+    const rejected = sellRejection(host, request)
+    if (rejected) return note(rejected.message)
     const checked = await host.execution.check(request)
     if (!checked.ok) return note(checked.message)
     const price = request.type === 'limit' ? request.price : request.type === 'market' ? last : request.stopPrice
-    if (!needsConfirm(host, notionalOf(request.qty, price))) return send(request)
+    const unset = needsQtyConfirm({ symbol, source: account!.source, qty: request.qty, confirmed })
+    if (!unset && !needsConfirm(host, notionalOf(request.qty, price))) return send(request)
     const code = instrumentCode(symbol)
     setConfirming({
       request,
       side,
       title: side === 'buy' ? t`确认买入 ${code}` : t`确认卖出 ${code}`,
-      lines,
+      lines: unset ? [...lines, t`这个数量是预填的，你还没有改过。核对后确认，这个品种按这个数量下单。`] : lines,
     })
   }
 
@@ -174,14 +182,19 @@ export function useDomTrading(
     placeable,
     reason,
     qty,
-    setQty: setTyped,
+    setQty: (next) => {
+      setTyped(next)
+      setConfirmed({ symbol, qty: next.trim() })
+    },
     presets: qtyPresets(instrument.minQty, instrument.qtyStep),
     marks,
     confirming,
     confirm: () => {
       const pending = confirming
       setConfirming(null)
-      if (pending) void send(pending.request)
+      if (!pending) return
+      setConfirmed({ symbol: pending.request.instrument, qty: pending.request.qty })
+      void send(pending.request)
     },
     dismiss: () => setConfirming(null),
     act: (action) => {

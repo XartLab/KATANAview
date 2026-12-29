@@ -56,6 +56,14 @@ msgstr "(Events cover the whole instance)"
 msgid "（失败）"
 msgstr " (failed)"
 
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "（现在是红涨绿跌）"
+msgstr " (now red up, green down)"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "（现在是绿涨红跌）"
+msgstr " (now green up, red down)"
+
 #. placeholder {0}: orderStatus(row.orderStatus)
 #. placeholder {1}: row.clientOrderId
 #: src/panels/run-center/strategy/trip-journey.ts
@@ -238,6 +246,13 @@ msgstr "{0}, {amount} left, {1}"
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "{0}：{1}"
 msgstr "{0}: {1}"
+
+#. placeholder {0}: item.mail.host
+#. placeholder {1}: item.mail.port
+#. placeholder {2}: item.mail.to.length
+#: src/panels/run-center/Channels.tsx
+msgid "{0}:{1} → {2} 个收件人"
+msgstr "{0}:{1} → {2} recipients"
 
 #. placeholder {0}: names[dimension]
 #: src/panels/run-center/MonitorView.tsx
@@ -637,9 +652,17 @@ msgstr "{what} (drawdown {pct}%)"
 msgid "1 小时"
 msgstr "1 hour"
 
+#: src/panels/run-center/email-presets.ts
+msgid "126 邮箱：设置 → POP3/SMTP/IMAP → 开启 SMTP 服务后生成的授权码，不是登录密码。"
+msgstr "126 Mail: Settings → POP3/SMTP/IMAP → the authorization code generated after turning on SMTP, not your login password."
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "15 分钟"
 msgstr "15 minutes"
+
+#: src/panels/run-center/email-presets.ts
+msgid "163 邮箱：设置 → POP3/SMTP/IMAP → 开启 SMTP 服务后生成的授权码，不是登录密码。"
+msgstr "163 Mail: Settings → POP3/SMTP/IMAP → the authorization code generated after turning on SMTP, not your login password."
 
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "24 小时"
@@ -712,6 +735,10 @@ msgstr "AI says sell"
 msgid "AI 说观望"
 msgstr "AI says hold"
 
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "BotID"
+msgstr "BotID"
+
 #: src/panels/run-center/SignalFileNote.tsx
 msgid "buy 买一份，sell 全部卖出。先用别的扩展名写好再改名；time 比现在早超过 60 秒的不执行。"
 msgstr "buy buys one lot, sell sells everything. Write the file with another extension first, then rename it; a time more than 60 seconds in the past is not executed."
@@ -728,14 +755,50 @@ msgstr "cron expression (minute hour day month weekday)"
 msgid "Discord：编辑频道 → 整合 → Webhook → 新建，复制 Webhook URL。"
 msgstr "Discord: Edit Channel → Integrations → Webhooks → New Webhook, then copy the Webhook URL."
 
+#: src/panels/run-center/email-presets.ts
+msgid "Gmail"
+msgstr "Gmail"
+
+#: src/panels/run-center/email-presets.ts
+msgid "Gmail：Google 账号开两步验证后，在「应用专用密码」里生成的 16 位密码。"
+msgstr "Gmail: the 16-character app password generated under App passwords after turning on 2-Step Verification."
+
 #: src/panels/run-center/attention-model.ts
 msgid "K 线 {target}"
 msgstr "bars {target}"
+
+#: src/panels/run-center/email-presets.ts
+msgid "Microsoft 365"
+msgstr "Microsoft 365"
+
+#: src/panels/run-center/email-presets.ts
+msgid "Microsoft 365：工作账号的密码或应用密码。"
+msgstr "Microsoft 365: your work account password or an app password."
+
+#: src/panels/run-center/email-presets.ts
+msgid "Outlook.com"
+msgstr "Outlook.com"
+
+#: src/panels/run-center/email-presets.ts
+msgid "Outlook.com：微软账号的密码或应用密码。"
+msgstr "Outlook.com: your Microsoft account password or an app password."
 
 #. placeholder {0}: milliseconds(ms)
 #: src/panels/run-center/MonitorView.tsx
 msgid "P50 {0} 毫秒"
 msgstr "P50 {0} ms"
+
+#: src/panels/run-center/email-presets.ts
+msgid "QQ 邮箱"
+msgstr "QQ Mail"
+
+#: src/panels/run-center/email-presets.ts
+msgid "QQ 邮箱：设置 → 账号 → 开启「POP3/SMTP 服务」后生成的授权码，不是 QQ 密码。"
+msgstr "QQ Mail: Settings → Account → the authorization code generated after turning on POP3/SMTP, not your QQ password."
+
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "Secret"
+msgstr "Secret"
 
 #: src/panels/run-center/Channels.tsx
 msgid "Slack：在 api.slack.com/apps 新建 App → Incoming Webhooks → 开启并添加到频道，复制 Webhook URL。"
@@ -803,9 +866,17 @@ msgstr "Does not"
 msgid "不到 1 秒"
 msgstr "under 1 s"
 
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "不加密"
+msgstr "None"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "不在可选项里"
 msgstr "Not one of the allowed options"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "不填就用发件邮箱"
+msgstr "Leave empty to use the sender address"
 
 #: src/panels/run-center/EstopReport.tsx
 msgid "不平仓；止损、止盈、只减仓的单，和看不准是不是在护仓位的条件单都不撤、不改数量。仓位要另外去平"
@@ -859,6 +930,10 @@ msgstr "no limit"
 #: src/panels/run-center/run-center-model.ts
 msgid "不设回撤线：这个策略亏损再大也不会因回撤而暂停。"
 msgstr "No drawdown stop: this strategy will not be paused for drawdown however much it loses."
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "不需要登录（内网或本机邮件服务器）"
+msgstr "No login needed (LAN or local mail server)"
 
 #: src/panels/run-center/EstopReport.tsx
 msgid "之后"
@@ -1081,9 +1156,26 @@ msgstr "WeCom"
 msgid "企业微信：在群聊里 添加群机器人 → 新建，复制 Webhook 地址。每个机器人每分钟最多收 20 条。"
 msgstr "WeCom: in the group chat add a group bot → New, then copy the Webhook address. Each bot takes at most 20 messages a minute."
 
+#: src/panels/run-center/Channels.tsx
+#: src/panels/run-center/task-runs-model.ts
+msgid "企业微信智能机器人"
+msgstr "WeCom smart bot"
+
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "企业微信管理后台 › 智能机器人：接收消息方式选「API 模式」并用「长连接」，复制 BotID 与 Secret。一个机器人只能连一处，这里连上后别处的连接会被挤下线。"
+msgstr "WeCom admin console › Smart bots: set message receiving to \"API mode\" with \"long connection\", then copy the BotID and Secret. A bot can only be connected in one place: connecting here signs out any other connection."
+
 #: src/panels/run-center/EstopReport.tsx
 msgid "会做"
 msgstr "Does"
+
+#: src/panels/run-center/BotChats.tsx
+msgid "会话"
+msgstr "Session"
+
+#: src/panels/run-center/Channels.tsx
+msgid "会话表满了，又都勾着：新会话不再记下。取消勾几个，新会话才进得来。"
+msgstr "The chat list is full and every chat is ticked, so new chats are no longer added. Untick a few to make room."
 
 #: src/panels/run-center/EstopReport.tsx
 msgid "余仓"
@@ -1124,8 +1216,17 @@ msgid "保存回撤线"
 msgstr "Save drawdown lines"
 
 #: src/panels/run-center/Channels.tsx
+#: src/panels/run-center/WecomBotForm.tsx
 msgid "保存并发测试消息"
 msgstr "Save and send test message"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "保存并发测试邮件"
+msgstr "Save and send a test email"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "保存并发送中…"
+msgstr "Saving and sending…"
 
 #: src/panels/run-center/Channels.tsx
 msgid "保存并测试中…"
@@ -1150,6 +1251,14 @@ msgstr "Margin"
 #: src/panels/run-center/PreviewEstimate.tsx
 msgid "保证金上限（1 倍杠杆）"
 msgstr "Margin upper bound (1x leverage)"
+
+#: src/panels/run-center/Channels.tsx
+msgid "保险箱里读不出这个机器人的 BotID 与 Secret，删掉重新添加"
+msgstr "The vault can't read this bot's BotID and Secret. Remove it and add it again"
+
+#: src/panels/run-center/Channels.tsx
+msgid "保险箱里读不出这个邮箱的设置，删掉重新添加"
+msgstr "Can't read this mailbox's settings from the vault; delete and add it again"
 
 #: src/panels/run-center/VolumePickInput.tsx
 msgid "候选 {total} 个"
@@ -1248,6 +1357,10 @@ msgstr "Send the bot a message in Telegram first, then press the button below."
 msgid "先解开顶栏的交易锁"
 msgstr "Unlock the trading lock in the top bar first"
 
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "先连上再升级加密，常见端口 587；服务器不支持就不发，不退回明文。"
+msgstr "Connects in plain text, then upgrades to encryption; usually port 587. If the server can't upgrade, nothing is sent; it never falls back to plain text."
+
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "入场"
@@ -1332,6 +1445,10 @@ msgstr "Other reason"
 msgid "其他币种费用未折算"
 msgstr "Fees in other currencies, unconverted"
 
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "其他邮箱"
+msgstr "Other"
+
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "再涨 {pct}% 碰线"
 msgstr "hits the line {pct}% higher"
@@ -1394,6 +1511,10 @@ msgstr "Max DD {drawdown}"
 msgid "最大持仓"
 msgstr "Peak size"
 
+#: src/panels/run-center/LotNote.tsx
+msgid "最少买 {min} 股，超过的部分每次加 {step} 股。"
+msgstr "Minimum buy is {min} shares; above that, add {step} shares at a time."
+
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "最新成交价"
 msgstr "Last trade price"
@@ -1401,6 +1522,11 @@ msgstr "Last trade price"
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "最深一段回撤"
 msgstr "Deepest drawdown"
+
+#. placeholder {0}: formatMonthDayMinute(chat.at)
+#: src/panels/run-center/BotChats.tsx
+msgid "最近 {0}"
+msgstr "Last {0}"
 
 #. placeholder {0}: rejects.length
 #: src/panels/run-center/RejectedOrders.tsx
@@ -1489,6 +1615,19 @@ msgstr "Net P&L {currency}"
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "净盈亏已扣同币种手续费"
 msgstr "Net P&L includes fees in this currency"
+
+#: src/panels/run-center/BotStatus.tsx
+msgid "凭证不对"
+msgstr "Wrong credentials"
+
+#: src/panels/run-center/BotStatus.tsx
+msgid "凭证不对：BotID 或 Secret 有误"
+msgstr "Wrong credentials: the BotID or Secret is incorrect"
+
+#. placeholder {0}: state.code
+#: src/panels/run-center/BotStatus.tsx
+msgid "凭证不对：BotID 或 Secret 有误（errcode {0}）"
+msgstr "Wrong credentials: the BotID or Secret is incorrect (errcode {0})"
 
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "出场设置（可不填）"
@@ -1616,9 +1755,17 @@ msgstr "Enter a whole number from 1 to the number of candidates (currently {tota
 msgid "加一档"
 msgstr "Add a step"
 
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "加密方式"
+msgstr "Encryption"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "动作"
 msgstr "Action"
+
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "勾上要收提醒的会话；没勾的不发。"
+msgstr "Tick the chats that should get alerts; unticked chats get nothing."
 
 #: src/panels/run-center/BacktestGrids.tsx
 #: src/panels/run-center/BacktestRuns.tsx
@@ -1653,6 +1800,15 @@ msgstr "Max notional per order"
 #: src/panels/run-center/InstanceDetail.tsx
 msgid "单笔和仓位限额"
 msgstr "Order and position limits"
+
+#: src/panels/run-center/BotChats.tsx
+msgid "单聊"
+msgstr "Direct"
+
+#. placeholder {0}: chat.id
+#: src/panels/run-center/BotChats.tsx
+msgid "单聊 {0}"
+msgstr "Direct {0}"
 
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/StopLeftovers.tsx
@@ -1771,6 +1927,14 @@ msgstr "Parameters changed since the start"
 msgid "参数没核对"
 msgstr "Params not checked"
 
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "发件邮箱"
+msgstr "Sender address"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "发信服务器"
+msgstr "SMTP server"
+
 #: src/panels/run-center/task-runs-model.ts
 msgid "发出 {sent}"
 msgstr "{sent} sent"
@@ -1791,9 +1955,27 @@ msgstr "Order sent"
 msgid "发测试消息"
 msgstr "Send test message"
 
+#: src/panels/run-center/Channels.tsx
+msgid "发测试邮件"
+msgstr "Send test email"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "发给"
 msgstr "Send to"
+
+#. placeholder {0}: recipients.length
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "发给 {0} 个地址"
+msgstr "Sends to {0} addresses"
+
+#. placeholder {0}: item.bot.chats.length
+#: src/panels/run-center/Channels.tsx
+msgid "发给 {picked} 个会话（共记下 {0} 个）"
+msgstr "Sends to {picked} chats ({0} known)"
+
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "发送中…"
+msgstr "Sending…"
 
 #. placeholder {0}: formatDateTime(bench.time)
 #: src/panels/run-center/strategy/CostPane.tsx
@@ -1814,6 +1996,7 @@ msgstr "Quote was {age} ms old when priced"
 #: src/panels/run-center/Channels.tsx
 #: src/panels/run-center/ClaimConfirm.tsx
 #: src/panels/run-center/DrawdownGateSettings.tsx
+#: src/panels/run-center/EmailChannelForm.tsx
 #: src/panels/run-center/EngineLocks.tsx
 #: src/panels/run-center/EngineProcessControl.tsx
 #: src/panels/run-center/InstanceLimits.tsx
@@ -1822,6 +2005,7 @@ msgstr "Quote was {age} ms old when priced"
 #: src/panels/run-center/RunPushes.tsx
 #: src/panels/run-center/TaskForm.tsx
 #: src/panels/run-center/use-exception-resolve.tsx
+#: src/panels/run-center/WecomBotForm.tsx
 msgid "取消"
 msgstr "Cancel"
 
@@ -1887,6 +2071,14 @@ msgstr "Open new positions only in the top N"
 msgid "只在成交额前 {top} 名开新仓（候选 {total} 个）"
 msgstr "Opens new positions only in the top {top} by volume ({total} candidates)"
 
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "只存在本机保险箱，保存后这里只显示 BotID。"
+msgstr "Stored only in this computer's vault. After saving, only the BotID is shown."
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "只存在本机保险箱，保存后这里只显示「已设置」。"
+msgstr "Stored only in this computer's vault; after saving it only shows as set."
+
 #. placeholder {0}: stats.count
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "只有 {0} 笔能算，不到 5 笔，先不下结论"
@@ -1941,6 +2133,10 @@ msgstr "Ask the engine node to stop"
 #: src/panels/run-center/AlertRouting.tsx
 msgid "可不填"
 msgstr "Optional"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "可以写自己，也可以写几个人"
+msgstr "Yourself, or a few people"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "可以用写工具（只进待确认，人不点不生效）"
@@ -2411,11 +2607,19 @@ msgstr "Sharpe"
 msgid "多"
 msgstr "Long"
 
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "多个用逗号或空格分开"
+msgstr "Separate several with commas or spaces"
+
 #. placeholder {0}: sentence(conclusion.group.labels, currency)
 #. placeholder {1}: bps(conclusion.group.stats.costBps)
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "多付最多的是 {0} 的那批，平均 {1} 基点"
 msgstr "The group that overpaid most is {0}, {1} bp on average"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "多数邮箱要在设置里开 SMTP 并生成授权码，不是登录密码。"
+msgstr "Most providers need SMTP turned on and an authorization code generated in settings; it is not your login password."
 
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "多空抵平，一起涨跌不碰线"
@@ -2610,6 +2814,11 @@ msgstr "Reconciling"
 msgid "导出 CSV"
 msgstr "Export CSV"
 
+#. placeholder {0}: picked.length
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "将发给 {0} 个会话"
+msgstr "Will send to {0} chats"
+
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "尚未平仓"
 msgstr "Still open"
@@ -2655,6 +2864,16 @@ msgstr "Saved. The engine snapshot shows the same values."
 msgid "已保存，测试消息已发出，去看看有没有收到"
 msgstr "Saved. A test message was sent; check that it arrived."
 
+#. placeholder {0}: picked.length
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "已保存，测试消息已发到 {0} 个会话，去企业微信看看"
+msgstr "Saved. A test message went to {0} chats — check WeCom"
+
+#. placeholder {0}: recipients.length
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "已保存，测试邮件已发到 {0} 个收件人，去收件箱看看（也看看垃圾邮件）"
+msgstr "Saved. A test email went to {0} recipients; check the inbox (and the spam folder)"
+
 #: src/panels/run-center/task-runs-model.ts
 msgid "已停"
 msgstr "Stopped"
@@ -2675,6 +2894,10 @@ msgstr "Stopped — triggered"
 #: src/panels/run-center/AlertRouting.tsx
 msgid "已停止 — 手动"
 msgstr "Stopped — manual"
+
+#: src/panels/run-center/BotStatus.tsx
+msgid "已停用"
+msgstr "Disabled"
 
 #: src/panels/run-center/PushChannelPicker.tsx
 msgid "已停用，不会发"
@@ -2823,6 +3046,10 @@ msgstr "Asked to pause instances and stop the engine. Unconfirmed: no engine rec
 #: src/panels/run-center/strategy/activity.ts
 msgid "已过期"
 msgstr "Expired"
+
+#: src/panels/run-center/BotStatus.tsx
+msgid "已连上"
+msgstr "Connected"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "已释放"
@@ -3361,6 +3588,10 @@ msgstr "declined after review"
 msgid "待设置"
 msgstr "Needs setup"
 
+#: src/panels/run-center/email-presets.ts
+msgid "微软的帮助页写 Outlook.com 要求 OAuth2 登录，用密码可能发不出去；发不出去就换一个邮箱。"
+msgstr "Microsoft's help page says Outlook.com requires OAuth2 sign-in, so a password may not work; if it fails, use another provider."
+
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "快照过期，下面是最后一次读到的。"
 msgstr "The snapshot is stale; this is the last one read."
@@ -3776,6 +4007,10 @@ msgstr "Calculate momentum and adjust the position at each bar close"
 msgid "按状态"
 msgstr "By status"
 
+#: src/panels/run-center/LotNote.tsx
+msgid "按现价 {each}，至少 {least} CNY。"
+msgstr "At the current price {each}, that is at least {least} CNY."
+
 #: src/panels/run-center/LaunchBacktest.tsx
 msgid "挑参数用的"
 msgstr "Used to pick parameters"
@@ -3789,6 +4024,14 @@ msgstr "Blocking new entries"
 #: src/panels/run-center/BacktestRuns.tsx
 msgid "换手"
 msgstr "Turnover rate"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "授权码"
+msgstr "Authorization code"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "授权码和邮件都明文过网络：只给内网或本机的邮件服务器用。"
+msgstr "The code and the email cross the network in plain text: only for a mail server on your LAN or this computer."
 
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "接口地址和模型名都填了，引擎才定时问 AI 买还是卖。密钥放在引擎进程的环境变量里，这里只填变量名，不要粘贴密钥。"
@@ -3929,6 +4172,14 @@ msgstr "Actions"
 msgid "收不到引擎"
 msgstr "No contact with the engine"
 
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "收件人"
+msgstr "Recipients"
+
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "收提醒的会话"
+msgstr "Chats that get alerts"
+
 #: src/panels/run-center/LaunchBacktest.tsx
 msgid "收益 {profit}"
 msgstr "Return {profit}"
@@ -3953,6 +4204,10 @@ msgstr "Limits tightened"
 #: src/panels/run-center/TaskRuns.tsx
 msgid "收起"
 msgstr "Less"
+
+#: src/panels/run-center/Channels.tsx
+msgid "收起会话"
+msgstr "Hide chats"
 
 #: src/panels/run-center/TaskRuns.tsx
 msgid "收起这次运行的详情"
@@ -4140,7 +4395,7 @@ msgstr "They are mine, leave them"
 msgid "是策略的，接管"
 msgstr "The strategy's, adopt"
 
-#: src/panels/run-center/Channels.tsx
+#: src/panels/run-center/SecretInput.tsx
 msgid "显示"
 msgstr "Show"
 
@@ -4164,6 +4419,19 @@ msgstr "open orders"
 #: src/panels/run-center/EstopReport.tsx
 msgid "智能冰山委托"
 msgstr "smart iceberg orders"
+
+#: src/panels/run-center/Channels.tsx
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "智能机器人"
+msgstr "Smart bot"
+
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "智能机器人的 BotID"
+msgstr "The smart bot's BotID"
+
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "智能机器人的 Secret"
+msgstr "The smart bot's Secret"
 
 #: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/run-center-model.ts
@@ -4242,6 +4510,18 @@ msgstr "Service"
 msgid "服务不收这个任务（{0}）"
 msgstr "The service rejected this task ({0})"
 
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "服务器不要用户名和授权码时打开；公共邮箱都要登录。"
+msgstr "Turn on when the server takes no username or code; public providers always need a login."
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "服务没回渠道号"
+msgstr "the service returned no channel id"
+
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "服务没回草稿号"
+msgstr "the service didn't return a draft id"
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "服务没开、错过了一次"
 msgstr "The service was off and a run was missed"
@@ -4250,6 +4530,11 @@ msgstr "The service was off and a run was missed"
 #: src/panels/run-center/RunPushes.tsx
 msgid "服务没推（{0}）"
 msgstr "The service did not push ({0})"
+
+#. placeholder {0}: result.ok ? '' : result.error
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "服务没收下：{0}"
+msgstr "The service didn't accept it: {0}"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "服务环境变量里的模型"
@@ -4351,6 +4636,10 @@ msgstr "Local simulated matching only: see an order without waiting for the defa
 #: src/panels/run-center/SignalFileNote.tsx
 msgid "本机模拟撮合时，引擎状态目录在本机服务数据目录下："
 msgstr "Under local matching the engine state folder is inside the local service data folder:"
+
+#: src/panels/run-center/Channels.tsx
+msgid "机器人地址"
+msgstr "Bot URL"
 
 #: src/panels/run-center/Channels.tsx
 msgid "机器人开了签名校验才要填"
@@ -4571,6 +4860,10 @@ msgstr "Reading run history…"
 msgid "正在连引擎"
 msgstr "Connecting to the engine"
 
+#: src/panels/run-center/Channels.tsx
+msgid "正在重新连接…"
+msgstr "Reconnecting…"
+
 #: src/panels/run-center/PreviewEstimate.tsx
 msgid "正在预估…"
 msgstr "Estimating…"
@@ -4598,6 +4891,10 @@ msgstr "Every group has under 5 fills, no conclusion yet; try fewer split keys"
 #: src/panels/run-center/exit-limits-model.ts
 msgid "每一行两个数都要填大于 0 的数"
 msgstr "Fill both numbers in each row with a number greater than 0"
+
+#: src/panels/run-center/LotNote.tsx
+msgid "每期金额按涨停价上的最少股数代填，总投入照引擎默认的比例，可改。"
+msgstr "Amount per period is prefilled to cover the minimum shares at the limit-up price; total budget follows the engine's default ratio. You can change both."
 
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "毛盈亏"
@@ -4877,6 +5174,11 @@ msgstr "Not set"
 msgid "没读到回测记录："
 msgstr "Could not read backtest records:"
 
+#. placeholder {0}: result.ok ? t`服务没回草稿号` : result.error
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "没连上：{0}"
+msgstr "Connection failed: {0}"
+
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "波动率窗口（根）"
 msgstr "Volatility window (bars)"
@@ -4908,6 +5210,18 @@ msgstr "Test return"
 #: src/panels/run-center/Channels.tsx
 msgid "测试消息已发出"
 msgstr "Test message sent"
+
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "测试消息没发出去，没有保存："
+msgstr "The test message was not delivered, so nothing was saved: "
+
+#: src/panels/run-center/Channels.tsx
+msgid "测试邮件已发出，去收件箱看看"
+msgstr "Test email sent; check the inbox"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "测试邮件没发出去，没有保存："
+msgstr "The test email was not sent, nothing saved: "
 
 #: src/panels/run-center/InstancePositions.tsx
 #: src/panels/run-center/RunCenterBody.tsx
@@ -4955,9 +5269,21 @@ msgstr "Alerts on limit-ups, broken limits, sector moves and weak seals; checked
 msgid "深度"
 msgstr "Depth"
 
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "添加企业微信智能机器人"
+msgstr "Add a WeCom smart bot"
+
+#: src/panels/run-center/Channels.tsx
+msgid "添加哪一类渠道"
+msgstr "Channel type"
+
 #: src/panels/run-center/Channels.tsx
 msgid "添加渠道"
 msgstr "Add channel"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "添加邮件渠道"
+msgstr "Add email channel"
 
 #: src/panels/run-center/EstopReport.tsx
 msgid "清单来自本机台账。引擎自己挂的单、在别处下的单，以引擎和交易所为准。"
@@ -5130,6 +5456,10 @@ msgstr "Conditional order kept"
 #: src/panels/run-center/EstopReport.tsx
 msgid "留着的止损"
 msgstr "Stop kept"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "登录用户名（可选）"
+msgstr "Login username (optional)"
 
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "盈亏"
@@ -5354,6 +5684,10 @@ msgstr "Flat"
 msgid "空仓，价格怎么走都不碰线"
 msgstr "Flat; no price move hits the line"
 
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "端口"
+msgstr "Port"
+
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "笔数"
 msgstr "Trades"
@@ -5491,6 +5825,10 @@ msgstr "Paste the bot address"
 msgid "系统监控"
 msgstr "System monitor"
 
+#: src/panels/run-center/AttachStrategyForm.tsx
+msgid "约买 {periods} 期后停"
+msgstr "Stops after about {periods} buys"
+
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "累计净盈亏与回撤"
 msgstr "Cumulative net P&L and drawdown"
@@ -5550,6 +5888,23 @@ msgstr "No matching ledger record"
 msgid "网关拒单"
 msgstr "Gateway rejected"
 
+#: src/panels/run-center/email-presets.ts
+msgid "网易 126 邮箱"
+msgstr "NetEase 126 Mail"
+
+#: src/panels/run-center/email-presets.ts
+msgid "网易 163 邮箱"
+msgstr "NetEase 163 Mail"
+
+#: src/panels/run-center/BotChats.tsx
+msgid "群"
+msgstr "Group"
+
+#. placeholder {0}: chat.id
+#: src/panels/run-center/BotChats.tsx
+msgid "群 {0}"
+msgstr "Group {0}"
+
 #: src/panels/run-center/RunLog.tsx
 msgid "耗时"
 msgstr "Took"
@@ -5557,6 +5912,14 @@ msgstr "Took"
 #: src/panels/run-center/Backtest.tsx
 msgid "胜率"
 msgstr "Win rate"
+
+#: src/panels/run-center/email-presets.ts
+msgid "腾讯企业邮"
+msgstr "Tencent Exmail"
+
+#: src/panels/run-center/email-presets.ts
+msgid "腾讯企业邮：开了安全登录的话，用「客户端专用密码」。"
+msgstr "Tencent Exmail: with secure login on, use the client-specific password."
 
 #: src/panels/run-center/task-runs-model.ts
 msgid "自动"
@@ -5593,6 +5956,14 @@ msgstr "Data gap"
 #: src/panels/run-center/timeline/timeline-model.ts
 msgid "被停用或锁住"
 msgstr "Disabled or locked"
+
+#: src/panels/run-center/BotStatus.tsx
+msgid "被别处挤下线（不自动抢回）"
+msgstr "Signed out elsewhere (won't take it back)"
+
+#: src/panels/run-center/BotStatus.tsx
+msgid "被别处的连接挤下线了：同一个机器人只能连一处，不会自动抢回"
+msgstr "Signed out by a connection elsewhere: a bot can only connect in one place, so it won't take the connection back on its own"
 
 #: src/panels/run-center/EstopReport.tsx
 msgid "被拒"
@@ -5655,6 +6026,10 @@ msgstr "Must be text"
 #: src/panels/run-center/InstanceDetail.tsx
 msgid "要留意的"
 msgstr "Needs attention"
+
+#: src/panels/run-center/email-presets.ts
+msgid "要管理员给这个邮箱开 SMTP 身份验证；微软在收回密码登录，发不出去先问管理员。"
+msgstr "An admin must turn on SMTP AUTH for this mailbox; Microsoft is retiring password sign-in, so ask your admin if it fails."
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "规则列表"
@@ -6101,6 +6476,10 @@ msgstr "{folded} more"
 msgid "还没从引擎快照读回，先别当作已经改好。"
 msgstr "Not yet read back from the engine snapshot; do not treat it as changed."
 
+#: src/panels/run-center/Channels.tsx
+msgid "还没勾会话，提醒发不出去"
+msgstr "No chats ticked, so alerts go nowhere"
+
 #. placeholder {0}: research.strategyId
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "还没启动 {0}：{researchBlock}。让引擎跑起来，启动窗口会自动打开，不用重新回测。"
@@ -6126,6 +6505,14 @@ msgstr "No price alerts yet"
 #: src/panels/run-center/TaskRuns.tsx
 msgid "还没有任务。新建一个：到点由本机服务里的助手跑，写好的报告放进收件箱。"
 msgstr "No tasks yet. Create one: the assistant in the local service runs it on schedule and puts the report in the inbox."
+
+#: src/panels/run-center/Channels.tsx
+msgid "还没有会话：在企业微信里给机器人发一句话或把它拉进群，会话会出现在这里。"
+msgstr "No chats yet: message the bot in WeCom or add it to a group, and the chat shows up here."
+
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "还没有会话：在企业微信里给这个机器人发一句话，或把它拉进群里 @ 它一下，会话会出现在这里。"
+msgstr "No chats yet: send this bot a message in WeCom, or add it to a group and @ it, and the chat shows up here."
 
 #: src/panels/run-center/BacktestGrids.tsx
 msgid "还没有参数扫描结果。在引擎里跑 katana backtest grid 后记在这里。"
@@ -6188,6 +6575,10 @@ msgstr "Nothing pushed yet"
 msgid "还没有渠道，要人处理的事现在只进通知中心。"
 msgstr "No channels yet. Items that need attention only go to the notification center for now."
 
+#: src/panels/run-center/LotNote.tsx
+msgid "还没有现价，算不出买这些要多少钱。"
+msgstr "No live price yet, so the cost of the minimum cannot be worked out."
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "还没有规则"
 msgstr "No rules yet"
@@ -6228,6 +6619,10 @@ msgstr "Tokens this round"
 msgid "这一项还没填对"
 msgstr "This field is not valid yet"
 
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "这不像一个邮箱地址"
+msgstr "This doesn't look like an email address"
+
 #: src/panels/run-center/Channels.tsx
 msgid "这个 token 不对，回 @BotFather 再复制一次"
 msgstr "This token is not valid. Copy it again from @BotFather."
@@ -6256,6 +6651,10 @@ msgstr "This service has no push channels, so saving will not push."
 msgid "这个服务没有推送渠道，推不了"
 msgstr "This service has no push channels, so nothing can be pushed."
 
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "这个机器人已经加过了：一个机器人只能连一处，在上面的列表里管它"
+msgstr "This bot is already added: a bot can only connect in one place. Manage it in the list above"
+
 #: src/panels/run-center/BacktestRuns.tsx
 msgid "这个版本的 k-atana 还没有参数扫描记录命令，更新 k-atana 后再看。"
 msgstr "This k-atana version has no parameter sweep records command. Update k-atana and try again."
@@ -6278,6 +6677,15 @@ msgstr "This strategy has no stop loss"
 msgid "这个策略没有这项参数"
 msgstr "This strategy has no such parameter"
 
+#: src/panels/run-center/LotNote.tsx
+msgid "这个金额买不起一手：现价 {each}，{min} 股至少要 {least} CNY。"
+msgstr "This amount cannot buy the minimum lot: at the current price {each}, {min} shares need at least {least} CNY."
+
+#. placeholder {0}: badRecipients.join('、')
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "这些不像邮箱地址：{0}"
+msgstr "These don't look like email addresses: {0}"
+
 #: src/panels/run-center/ClaimConfirm.tsx
 msgid "这些仓已经不在待认领里，没有发送。"
 msgstr "These positions are no longer waiting to be claimed; nothing was sent."
@@ -6297,6 +6705,14 @@ msgstr "This result has no turnover or fee totals (older engine; update and reru
 #: src/panels/run-center/ai-params.ts
 msgid "这像是密钥本身，没有收下。这里只填环境变量名，如 AI_MODEL_KEY"
 msgstr "This looks like the key itself and was not accepted. Enter only the environment variable name, e.g. AI_MODEL_KEY"
+
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "这台机器的保险箱用不了（只有桌面版能保存密钥），Secret 存不下来"
+msgstr "This computer's vault isn't available (only the desktop app can store secrets), so the Secret can't be saved"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "这台机器的保险箱用不了（只有桌面版能保存密钥），授权码存不下来"
+msgstr "This computer's vault isn't available (only the desktop app can store secrets), so the code can't be saved"
 
 #: src/panels/run-center/Channels.tsx
 msgid "这台机器的保险箱用不了（只有桌面版能保存密钥），渠道地址存不下来"
@@ -6397,6 +6813,14 @@ msgstr "Process failed to start: {reason}"
 msgid "进程重启中"
 msgstr "Process restarting"
 
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "连上以后，给机器人发过话的单聊和群会出现在这里。"
+msgstr "Once connected, direct chats and groups that message the bot show up here."
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "连上就加密，常见端口 465。"
+msgstr "Encrypted from the start; usually port 465."
+
 #: src/panels/run-center/Channels.tsx
 msgid "连不上 Telegram，稍后再试"
 msgstr "Cannot reach Telegram. Try again later."
@@ -6422,6 +6846,15 @@ msgstr "Pause minutes after losses"
 msgid "连亏笔数和暂停分钟要一起填，或一起留空"
 msgstr "Fill in both the loss count and the pause minutes, or leave both empty"
 
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "连接"
+msgstr "Connections"
+
+#: src/panels/run-center/BotStatus.tsx
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "连接中…"
+msgstr "Connecting…"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "连接恢复"
 msgstr "Connection restored"
@@ -6430,11 +6863,17 @@ msgstr "Connection restored"
 msgid "连接断了，下面是最后一次读到的"
 msgstr "Disconnected; below is the last reading"
 
+#. placeholder {0}: state.attempt
+#: src/panels/run-center/BotStatus.tsx
+msgid "连接断了，重连中（第 {0} 次，{seconds} 秒后）"
+msgstr "Connection lost, reconnecting (attempt {0}, in {seconds}s)"
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "连接断线"
 msgstr "Connection lost"
 
 #: src/panels/run-center/MonitorView.tsx
+#: src/panels/run-center/WecomBotForm.tsx
 msgid "连接状态"
 msgstr "Connection status"
 
@@ -6469,6 +6908,10 @@ msgstr "Pick an instrument"
 #: src/panels/run-center/BacktestGrids.tsx
 msgid "选中的参数"
 msgstr "Chosen parameters"
+
+#: src/panels/run-center/Channels.tsx
+msgid "选会话"
+msgstr "Chats"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "选择实例"
@@ -6523,6 +6966,32 @@ msgstr "Notification channels: not set"
 msgid "通知渠道发送失败"
 msgstr "Notification channel send failed"
 
+#: src/panels/run-center/Channels.tsx
+#: src/panels/run-center/task-runs-model.ts
+msgid "邮件"
+msgstr "Email"
+
+#. placeholder {0}: body.subject
+#: src/panels/run-center/task-runs-model.ts
+msgid "邮件主题：{0}"
+msgstr "Subject: {0}"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "邮件明文过网络：只给内网或本机的邮件服务器用。"
+msgstr "Email crosses the network in plain text: only for a mail server on your LAN or this computer."
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "邮件有纯文本和 HTML 两份；HTML 里的涨跌色跟「设置 › 外观」的涨跌颜色走"
+msgstr "Emails come in plain text and HTML; up/down colors in the HTML follow Settings › Appearance"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "邮箱"
+msgstr "Provider"
+
+#: src/panels/run-center/EmailChannelForm.tsx
+msgid "邮箱设置里生成的授权码"
+msgstr "Code generated in your mail settings"
+
 #: src/panels/run-center/strategy/activity.ts
 #: src/panels/run-center/strategy/analysis.ts
 msgid "部分成交"
@@ -6535,6 +7004,11 @@ msgstr "Configured lines: warning at {warn}%, stop at {stop}%"
 #: src/panels/run-center/VolumePickInput.tsx
 msgid "重新读取"
 msgstr "Read again"
+
+#: src/panels/run-center/Channels.tsx
+#: src/panels/run-center/WecomBotForm.tsx
+msgid "重新连接"
+msgstr "Reconnect"
 
 #: src/panels/run-center/PreviewEstimate.tsx
 msgid "重新预估"
@@ -6554,6 +7028,11 @@ msgstr "Rerun"
 #: src/panels/run-center/TaskRuns.tsx
 msgid "重跑 {0}"
 msgstr "Rerun {0}"
+
+#. placeholder {0}: state.attempt
+#: src/panels/run-center/BotStatus.tsx
+msgid "重连中（第 {0} 次，{seconds} 秒后）"
+msgstr "Reconnecting (attempt {0}, in {seconds}s)"
 
 #: src/panels/run-center/Channels.tsx
 #: src/panels/run-center/task-runs-model.ts
@@ -6596,6 +7075,14 @@ msgstr "If a run is missed"
 msgid "错过的提醒"
 msgstr "Missed alerts"
 
+#: src/panels/run-center/email-presets.ts
+msgid "阿里邮箱：邮箱密码；开了「三方客户端安全密码」的话填那个。"
+msgstr "Alibaba Mail: your mailbox password, or the third-party client password if you turned it on."
+
+#: src/panels/run-center/email-presets.ts
+msgid "阿里邮箱（企业版）"
+msgstr "Alibaba Mail (Enterprise)"
+
 #: src/panels/run-center/run-center-model.ts
 msgid "降级"
 msgstr "Degraded"
@@ -6624,7 +7111,7 @@ msgstr "Limits not in place, paused"
 msgid "限额没落实，还没停下"
 msgstr "Limits not in place, not halted yet"
 
-#: src/panels/run-center/Channels.tsx
+#: src/panels/run-center/SecretInput.tsx
 msgid "隐藏"
 msgstr "Hide"
 

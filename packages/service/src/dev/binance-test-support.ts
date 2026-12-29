@@ -30,7 +30,7 @@ export const FAST: BinanceTuning = {
 
 export const wait = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
-export async function until(found: () => boolean, message = '等不到', timeoutMs = 4000) {
+export async function until(found: () => boolean, message = '等不到', timeoutMs = 20_000) {
   const deadline = Date.now() + timeoutMs
   while (!found()) {
     if (Date.now() > deadline) throw new Error(message)

@@ -13,7 +13,12 @@
 // - 失败：记在 failures.json（哪天、哪张、原因、试了几次），30 分钟后再试（同 daily.ts 的 RETRY_MS），到那天过完还没取到就留着这条记录并写日志，
 //   读那天时把原因写进「没有存档」里。上游不会回头给往日的数，所以补取只在当天里。
 // - 读：按日期取往日的，有存档就原样给，没有抛「这一天没有存档」（不拿别的日子顶，不给空表）；今天和更晚的、不写日期的照旧问上游。
+// - 分时（cn.intraday，#2661）：上游自己留最近 5 个交易日，所以往日的先读存档，没有再问上游（问到了顺手存下）；两边都没有才写原因。
+//   存的是看板那一包（不写品种）和九只主要指数各一份（datasets.ts 的 INDICES），别的品种不存。
 
+import { CN_HOT_STOCKS } from '@katanaview/market/wire/cn/attention'
+import { CN_BOARD_CHANGES } from '@katanaview/market/wire/cn/board-changes'
+import { retryableGap } from './board-changes.ts'
 import { readFile, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { gunzipSync, gzipSync } from 'node:zlib'
@@ -21,6 +26,7 @@ import { isTradingDay, previousTradingDay } from '@katanaview/market/rules'
 import { CN_BOARDS, CN_BREADTH } from '@katanaview/market/wire/cn/boards'
 import { recountBreadth } from './breadth.ts'
 import { CN_FUND_FLOW } from '@katanaview/market/wire/cn/flows'
+import { CN_INTRADAY } from '@katanaview/market/wire/cn/intraday'
 import { CN_INDICES, CN_SNAPSHOT } from '@katanaview/market/wire/cn/market'
 import { CN_SENTIMENT } from '@katanaview/market/wire/cn/derived'
 import { WireError } from '@katanaview/market/wire/protocol'
@@ -30,7 +36,10 @@ import { type ServiceClock } from '@katanaview/market/wire/clock'
 import { runInBackground } from '../../priority.ts'
 import type { SourceAdapter } from '../../sources.ts'
 import { settledAt } from './archive.ts'
+import { INDICES } from './datasets.ts'
 import { beijingDate } from './periods.ts'
+import { refOf } from './symbols.ts'
+import { ALWAYS_WRITABLE, type WriteLock } from '../../warehouse/write-lock.ts'
 import { replaceFile } from './replace-file.ts'
 import { parseJsonUnknown } from '../../safe-json.ts'
 
@@ -47,6 +56,8 @@ export type SeriesSpec = {
   params(date: string): Record<string, unknown>
   /** 这张表算不算取全了：不全时写原因，按失败记、过 30 分钟再取，不存（不给就是取到就算）。 */
   incomplete?(table: DatasetTable): string | null
+  /** 缺了一部分、当天还可能补上：这张先存着（总比没有强），当天过会儿再取来换掉。 */
+  retry?(table: DatasetTable): string | null
 }
 
 /** 上游没给全的表（source.incomplete 写着缺几个）不存成那天的终值，过会儿再取。 */
@@ -83,7 +94,23 @@ export const SERIES: readonly SeriesSpec[] = [
         : // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 失败原因写进日志与 failures.json，不进界面的翻译（同文件里别的原因）
           '情绪总分还没算出来（全市场行情还在取）',
   },
+  // 每日复盘（#2423）：板块异动时间线。上游只给当天，不存就丢。
+  { key: 'cn.boardChanges', dataset: CN_BOARD_CHANGES.id, params: (date) => ({ date }), retry: retryableGap },
+  // 复盘页的人气榜（#2423 整页换日）：上游只给当前小时榜。
+  { key: 'cn.hot.popularity', dataset: CN_HOT_STOCKS.id, params: () => ({ list: 'popularity' }) },
+  { key: 'cn.hot.soaring', dataset: CN_HOT_STOCKS.id, params: () => ({ list: 'soaring' }) },
+  // 分时（#2661）：看板那一包加九只主要指数，各一个文件。
+  { key: CN_INTRADAY.id, dataset: CN_INTRADAY.id, params: (date) => ({ date }) },
+  ...INDICES.map((symbol) => ({
+    key: `${CN_INTRADAY.id}.${refOf(symbol)}`,
+    dataset: CN_INTRADAY.id,
+    params: (date: string) => ({ symbol: refOf(symbol), date }),
+  })),
 ]
+
+const INDEX_REFS: ReadonlySet<string> = new Set(INDICES.map(refOf))
+/** 上游自己留几天的数据集（#2661）：往日的先读存档，没有再问上游，不直接说没有。 */
+const UPSTREAM_KEEPS: ReadonlySet<string> = new Set([CN_INTRADAY.id])
 
 /** 一次取数（数据集加参数）对应存档里的哪一张；不是这几张返回 null。 */
 export function seriesKeyOf(dataset: string, params: Record<string, unknown>): string | null {
@@ -93,6 +120,16 @@ export function seriesKeyOf(dataset: string, params: Record<string, unknown>): s
     return type === 'concept' || type === 'industry' ? `${dataset}.${type}` : null
   }
   if (dataset === CN_SNAPSHOT.id) return 'cn.snapshot'
+  if (dataset === CN_BOARD_CHANGES.id) return 'cn.boardChanges'
+  if (dataset === CN_HOT_STOCKS.id) {
+    const list = params.list
+    return list === 'popularity' || list === 'soaring' ? `cn.hot.${list}` : null
+  }
+  if (dataset === CN_INTRADAY.id) {
+    const symbol = params.symbol
+    if (symbol === undefined) return CN_INTRADAY.id
+    return typeof symbol === 'string' && INDEX_REFS.has(symbol) ? `${CN_INTRADAY.id}.${symbol}` : null
+  }
   return null
 }
 
@@ -113,10 +150,33 @@ export type SeriesFailure = {
   attempts: number
 }
 
+function isFailure(value: unknown): value is SeriesFailure {
+  if (typeof value !== 'object' || value === null) return false
+  const item = value as Record<string, unknown>
+  return (
+    typeof item.date === 'string' &&
+    typeof item.key === 'string' &&
+    typeof item.reason === 'string' &&
+    Number.isFinite(item.at) &&
+    Number.isFinite(item.attempts)
+  )
+}
+
+/** 还没落盘的一处改动：先清不清掉旧的，再加上哪一条。 */
+type FailureEdit = { reset: boolean; added: SeriesFailure | null }
+
+const addFailure = (old: SeriesFailure | null | undefined, added: SeriesFailure): SeriesFailure => {
+  if (!old) return added
+  if (added.attempts === 0) return old
+  // 次数相加，时刻和原因留较晚那次真失败的；占位（0 次）不算。
+  return { ...(old.attempts > 0 && added.at < old.at ? old : added), attempts: old.attempts + added.attempts }
+}
+
 export type SeriesStore = {
   get(date: string, key: string): Promise<SeriesEntry | null>
   put(date: string, key: string, entry: SeriesEntry): Promise<void>
   failures(): Promise<SeriesFailure[]>
+  /** 记一次没取到。attempts 是这次新增的次数，加在已有的上面；0 是补一条占位，已经有记录就不动它。 */
   fail(failure: SeriesFailure): Promise<void>
   clearFailure(date: string, key: string): Promise<void>
   /** 存档里有哪几天（从早到晚）。 */
@@ -143,33 +203,88 @@ const failureId = (date: string, key: string) => `${date}/${key}`
 
 export function createSeriesStore(options: {
   dataDir?: string
-  /** 这个进程能不能写数据目录；不给就是能。 */
-  writer?: Promise<boolean>
+  /** 数据目录的写权限（history.writeLock），每次写的时候现问；不给就是能写。 */
+  writer?: WriteLock
   log?: (message: string, error?: unknown) => void
 }): SeriesStore {
   const folder = options.dataDir ? join(options.dataDir, 'ashare', 'day-series') : null
   const memory = new Map<string, SeriesEntry>()
-  const failed = new Map<string, SeriesFailure>()
-  let failuresLoaded = false
+  /** 拿着锁却没写成的失败记录：下次写时一起补。 */
+  const owed = new Map<string, FailureEdit>()
+  /** 没锁（或没有数据目录）时记的：只在本进程里看，不补进盘，那段时间别的服务可能记了更新的。 */
+  const local = new Map<string, FailureEdit>()
   const fileOf = (date: string, key: string) => join(folder!, date, `${key}.json.gz`)
   const failuresFile = () => join(folder!, 'failures.json')
+  const writer = options.writer ?? ALWAYS_WRITABLE
 
-  const writable = async () => folder !== null && (await options.writer) !== false
-
-  async function loadFailures() {
-    if (failuresLoaded || !folder) return
-    failuresLoaded = true
+  // 每次照盘上读，不缓存：写权限会换手，拿着旧的一份去写会盖掉别的进程记下的。读错照抛，只有没有这个文件才算空。
+  async function readFailures(): Promise<Map<string, SeriesFailure>> {
+    const found = new Map<string, SeriesFailure>()
+    if (!folder) return found
+    let text: string
     try {
-      const list: unknown = parseJsonUnknown(await readFile(failuresFile(), 'utf8'))
-      if (Array.isArray(list))
-        for (const item of list as SeriesFailure[]) failed.set(failureId(item.date, item.key), item)
+      text = await readFile(failuresFile(), 'utf8')
     } catch (error) {
-      if ((error as NodeJS.ErrnoException).code !== 'ENOENT')
-        options.log?.('A 股日序列存档：failures.json 读不出来，当作没有', error)
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') return found
+      throw error
     }
+    const list: unknown = parseJsonUnknown(text)
+    if (!Array.isArray(list)) throw new Error('failures.json 不是一个列表')
+    for (const item of list as unknown[]) {
+      if (!isFailure(item)) throw new Error('failures.json 里有认不出的条目')
+      const id = failureId(item.date, item.key)
+      if (found.has(id)) throw new Error(`failures.json 里 ${id} 有两条`)
+      found.set(id, item)
+    }
+    return found
   }
-  const saveFailures = async () => {
-    if (await writable()) await replaceFile(failuresFile(), JSON.stringify([...failed.values()]))
+  /** 把一处改动加到列表上；返回有没有变。 */
+  const edit = (list: Map<string, SeriesFailure>, id: string, { reset, added }: FailureEdit) => {
+    const old = list.get(id)
+    const base = reset ? undefined : old
+    const next = added ? addFailure(base, added) : base
+    if (next) list.set(id, next)
+    else list.delete(id)
+    return next !== old
+  }
+  /** 把一次没取到（null 是取到了）并进还没落盘的那份。 */
+  const note = (edits: Map<string, FailureEdit>, id: string, failure: SeriesFailure | null) => {
+    const waiting = edits.get(id)
+    edits.set(
+      id,
+      failure
+        ? { reset: waiting?.reset ?? false, added: addFailure(waiting?.added, failure) }
+        : { reset: true, added: null },
+    )
+  }
+  let saving: Promise<void> = Promise.resolve()
+  /** 改一条：读、改、写整段持锁，进程内排队。 */
+  function saveFailure(id: string, failure: SeriesFailure | null): Promise<void> {
+    saving = saving.then(async () => {
+      if (!folder) return note(local, id, failure)
+      let locked = false
+      try {
+        await writer.write(async () => {
+          locked = true
+          local.delete(id)
+          note(owed, id, failure)
+          const list = await readFailures()
+          let changed = false
+          for (const [each, change] of owed) changed = edit(list, each, change) || changed
+          if (changed) await replaceFile(failuresFile(), JSON.stringify([...list.values()]))
+          owed.clear()
+          return true
+        })
+      } catch (error) {
+        options.log?.('A 股日序列存档：failures.json 这次没写成，原文件没动，下次一起补', error)
+      }
+      if (locked) return
+      // 锁没了：欠着的也不再补，留在本进程里看。
+      for (const [each, change] of owed) local.set(each, change)
+      owed.clear()
+      note(local, id, failure)
+    })
+    return saving
   }
 
   return {
@@ -193,25 +308,27 @@ export function createSeriesStore(options: {
       return null
     },
     async put(date, key, entry) {
-      if (!(await writable())) {
-        memory.set(`${date}/${key}`, entry)
-        return
-      }
-      await replaceFile(fileOf(date, key), gzipSync(JSON.stringify(entry)))
+      const stored =
+        folder !== null &&
+        (await writer.write(async () => {
+          await replaceFile(fileOf(date, key), gzipSync(JSON.stringify(entry)))
+          return true
+        }))
+      // 写了盘就去掉没锁时留在内存里的那份，不让它挡着盘上的。
+      if (stored) memory.delete(`${date}/${key}`)
+      else memory.set(`${date}/${key}`, entry)
     },
     async failures() {
-      await loadFailures()
-      return [...failed.values()]
+      await saving
+      const list = await readFailures().catch((error: unknown) => {
+        options.log?.('A 股日序列存档：failures.json 读不出来，这次只给没落盘的', error)
+        return new Map<string, SeriesFailure>()
+      })
+      for (const [id, change] of [...local, ...owed]) edit(list, id, change)
+      return [...list.values()]
     },
-    async fail(failure) {
-      await loadFailures()
-      failed.set(failureId(failure.date, failure.key), failure)
-      await saveFailures()
-    },
-    async clearFailure(date, key) {
-      await loadFailures()
-      if (failed.delete(failureId(date, key))) await saveFailures()
-    },
+    fail: (failure) => saveFailure(failureId(failure.date, failure.key), failure),
+    clearFailure: (date, key) => saveFailure(failureId(date, key), null),
     async days() {
       const own = [...memory.keys()].map((id) => id.split('/')[0]!)
       if (!folder) return [...new Set(own)].toSorted()
@@ -264,25 +381,27 @@ export function withDaySeries(adapter: SourceAdapter, options: DaySeriesOptions)
         const why = spec.incomplete?.(table)
         if (why) throw new Error(`${date} 的 ${spec.key} 不全：${why}`)
         await store.put(date, spec.key, { fetchedAt: clock.now(), table })
+        const again = spec.retry?.(table)
+        if (again) throw new Error(`${date} 的 ${spec.key} 不全，先存着这张：${again}`)
         await store.clearFailure(date, spec.key)
         log?.(`A 股日序列存档：存下了 ${date} 的 ${spec.key}`)
       }
 
       async function attempt(spec: SeriesSpec, date: string) {
         const id = failureId(date, spec.key)
-        if (await store.get(date, spec.key)) return
+        const stored = await store.get(date, spec.key)
+        if (stored && !spec.retry?.(stored.table)) return
         if ((retryAt.get(id) ?? -Infinity) > clock.now()) return
         try {
           await capture(spec, date, new AbortController().signal)
           retryAt.delete(id)
         } catch (error) {
-          const earlier = (await store.failures()).find((item) => item.date === date && item.key === spec.key)
           await store.fail({
             date,
             key: spec.key,
             at: clock.now(),
             reason: messageOf(error),
-            attempts: (earlier?.attempts ?? 0) + 1,
+            attempts: 1,
           })
           retryAt.set(id, clock.now() + RETRY_MS)
           log?.(`A 股日序列存档：${date} 的 ${spec.key} 这次没存上，过 30 分钟再试`, error)
@@ -296,16 +415,14 @@ export function withDaySeries(adapter: SourceAdapter, options: DaySeriesOptions)
           const id = failureId(date, spec.key)
           if (reported.has(id) || (await store.get(date, spec.key))) continue
           reported.add(id)
-          const earlier = (await store.failures()).find((item) => item.date === date && item.key === spec.key)
-          if (!earlier)
-            await store.fail({
-              date,
-              key: spec.key,
-              at: clock.now(),
-              // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 失败原因的原文，和其余 WireError 的文字一样直接给人看，不进界面的翻译
-              reason: '服务那天收盘后没开着，或没轮到取',
-              attempts: 0,
-            })
+          await store.fail({
+            date,
+            key: spec.key,
+            at: clock.now(),
+            // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 失败原因的原文，和其余 WireError 的文字一样直接给人看，不进界面的翻译
+            reason: '服务那天收盘后没开着，或没轮到取',
+            attempts: 0,
+          })
           log?.(`A 股日序列存档：${date} 的 ${spec.key} 没存下来，上游只给当天的，补不回来`)
         }
       }
@@ -330,12 +447,15 @@ export function withDaySeries(adapter: SourceAdapter, options: DaySeriesOptions)
       void run()
       clock.every(MINUTE, run)
 
-      async function missing(date: string, key: string): Promise<never> {
+      async function missing(date: string, key: string, upstream?: string): Promise<never> {
         const failure = (await store.failures()).find((item) => item.date === date && item.key === key)
         // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
         const tried = failure && failure.attempts > 0 ? `那天试了 ${failure.attempts} 次都没取到：` : '原因：'
         // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
         const why = failure ? `；${tried}${failure.reason}` : ''
+        // 上游自己留几天的（分时）：写上游为什么也没有（如「只给最近 5 个交易日」），不说「上游只给当天的」。
+        if (upstream !== undefined)
+          throw new NoSeriesError('source_unsupported', `${date} 没有存档，上游也取不到：${upstream}${why}`)
         throw new NoSeriesError(
           'source_unsupported',
           `${date} 这一天没有存档（上游只给当天的，没存下的补不回来）${why}`,
@@ -352,6 +472,21 @@ export function withDaySeries(adapter: SourceAdapter, options: DaySeriesOptions)
           if (requested !== undefined && requested < today) {
             if (!isTradingDay(requested, 'cn')) throw new NoSeriesError('non_trading_day', `${requested} 不是交易日`)
             const entry = await store.get(requested, key)
+            if (!entry && UPSTREAM_KEEPS.has(dataset)) {
+              let table: DatasetTable
+              try {
+                table = await query(dataset, params, signal)
+              } catch (error) {
+                return missing(requested, key, messageOf(error))
+              }
+              // 往日的整天，上游给到了：顺手存下，过了上游留的那几天也还能看。
+              if (describesDay(table, requested))
+                await store
+                  .put(requested, key, { fetchedAt: clock.now(), table })
+                  .then(() => store.clearFailure(requested, key))
+                  .catch((error: unknown) => log?.(`A 股日序列存档 ${requested}/${key} 写不进去`, error))
+              return table
+            }
             if (!entry) return missing(requested, key)
             const venue = dataset === CN_SNAPSHOT.id ? params.venue : undefined
             if (dataset === CN_BREADTH.id) return recountBreadth(entry.table)
@@ -361,7 +496,7 @@ export function withDaySeries(adapter: SourceAdapter, options: DaySeriesOptions)
           }
           // 今天、更晚的、不写日期的：问上游。涨跌分布的上游认日期；别的三张的数据集定义里有 date，但上游只给当天，不往下传。
           const live =
-            dataset === CN_BREADTH.id
+            dataset === CN_BREADTH.id || UPSTREAM_KEEPS.has(dataset)
               ? params
               : Object.fromEntries(Object.entries(params).filter(([name]) => name !== 'date'))
           const table = await query(dataset, live, signal)
@@ -375,7 +510,11 @@ export function withDaySeries(adapter: SourceAdapter, options: DaySeriesOptions)
             params.venue === undefined
           ) {
             const stored = await store.get(today, key)
-            if (!stored || now - stored.fetchedAt >= REWRITE_MS) {
+            const retry = SERIES.find((spec) => spec.key === key)?.retry
+            // 缺一部分的不盖掉已经存下的全表；全的随时换掉缺一部分的。
+            const worse = stored && retry?.(table) && !retry(stored.table)
+            const better = stored && retry?.(stored.table) && !retry(table)
+            if (!stored || better || (!worse && now - stored.fetchedAt >= REWRITE_MS)) {
               await store
                 .put(today, key, { fetchedAt: now, table })
                 .then(() => store.clearFailure(today, key))

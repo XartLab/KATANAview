@@ -23,7 +23,7 @@ function entries(): Entry[] {
 
 // 给 Agent 读的校验报错与工具说明，要写全；界面文案不在此列
 const FOR_AGENT =
-  /analysis\/(script\/)?definition\.ts|-tools\.ts|\/tools\.ts|transform-steps|brief-request|alice-sim|connections\/agent\//
+  /analysis\/(script\/)?definition\.ts|-tools\.ts|\/tools\.ts|transform-steps|brief-request|fin-brief\/request|alice-sim|connections\/agent\//
 
 // 依据：2026-12-20 全量 12155 条里超过 120 字的界面文案只剩这几条（格式说明、公式），再长的口径放 docs/user
 const LIMIT = 120

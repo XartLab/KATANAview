@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Daily review workspace for A-shares.** A new "Daily review" template (From template, After-market group) puts the market on the left and one stock on the right: the Shanghai index minute line with a per-minute turnover bar and flags where sectors moved (stacked when several land in the same minute, hover to expand, click to link the sector), the earning effect, strength comparison, short-term mood and market regime, popular stocks, and sector members, next to an intraday and a daily chart of the linked stock. Clicking a stock updates both charts and switching the trade date updates the whole page. Past days can be reviewed from the days this machine has stored; days before that show why they are empty.'
+time: 2026-11-27T20:34:28.180488311+08:00

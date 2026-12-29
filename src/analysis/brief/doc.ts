@@ -99,6 +99,8 @@ const docSchema = z
     sections: z.array(sectionSchema).default([]),
     checks: z.array(checkSchema).default([]),
     cites: z.record(z.string().regex(NAME), citeSchema).default({}),
+    /** 请求里写的「特别关注」，Agent 可以照抄回来（#3014）；收稿时请求时记下的优先，长度由 focus.ts 截。 */
+    focus: z.string().optional(),
   })
   .strict()
 

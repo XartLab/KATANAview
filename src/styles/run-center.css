@@ -1063,20 +1063,130 @@ label.kc-run-field {
 }
 .kc-chan-mark[data-preset='feishu'],
 .kc-chan-mark[data-preset='wecom'],
+.kc-chan-mark[data-preset='wecom-bot'],
 .kc-chan-mark[data-preset='slack'] {
+  /* 品牌标志的官方底色，不随主题换（Paper 下补的细边在 graphite.css）。 */
   background: #fff;
 }
 .kc-chan-mark[data-preset='dingtalk'] {
   background: #3296fa;
+  /* 品牌色上的白字，不随主题换。 */
   color: #fff;
 }
 .kc-chan-mark[data-preset='discord'] {
   background: #5865f2;
+  /* 品牌色上的白字，不随主题换。 */
   color: #fff;
 }
 .kc-chan-mark[data-preset='telegram'] {
   background: #26a5e4;
+  /* 品牌色上的白字，不随主题换。 */
   color: #fff;
+}
+/* 邮件（#3089）：没有品牌，用系统「邮件」那种蓝底白信封。 */
+.kc-chan-mark[data-preset='email'] {
+  background: var(--accent);
+  /* 色块上的白信封，跟上面几个品牌标一样，不随主题换。 */
+  color: #fff;
+}
+/* 添加渠道时先选类别：机器人地址或邮件。 */
+.kc-chan-kind {
+  display: flex;
+  margin-top: 8px;
+}
+/* 邮件表单：服务器与端口一行，端口窄；长地址在框里滚，不撑破表单。 */
+.kc-mail-form {
+  max-width: 520px;
+}
+.kc-mail-form .kc-mon-field {
+  min-width: 0;
+}
+/* 邮箱预设：一组等宽、等高的可选块，皮照分段切换（@katana-ui/tokens 的 selectable 一族：组底、组描边、悬停、选中），
+   按网格排，窄宽时少几列但仍对齐；选中再加强调色描边，一眼认出。 */
+.kc-mail-picks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+  gap: 6px;
+  align-self: stretch;
+}
+.kc-mail-pick {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  min-width: 0;
+  padding: 0 8px;
+  border: 1px solid var(--k-selectable-groupBorderColor, var(--line-200));
+  border-radius: var(--radius-control);
+  background: var(--k-selectable-groupBackground, var(--bg-400));
+  color: var(--ink-200);
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.kc-mail-pick-text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.kc-mail-pick:hover {
+  background: var(--k-selectable-background-hover, var(--bg-400));
+  color: var(--ink-100);
+}
+.kc-mail-pick:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.kc-mail-pick[aria-checked='true'] {
+  border-color: var(--accent);
+  background: var(--k-selectable-background-selected, var(--bg-400));
+  color: var(--ink-100);
+}
+.kc-mail-noauth {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  align-self: stretch;
+}
+.kc-mail-server {
+  display: flex;
+  gap: 8px;
+  align-self: stretch;
+}
+.kc-mail-host {
+  flex: 1;
+}
+.kc-mail-port {
+  flex: none;
+  width: 88px;
+}
+.kc-mail-form .kc-mon-secret > .k-in {
+  flex: 1;
+  min-width: 0;
+}
+.kc-mail-form small {
+  overflow-wrap: anywhere;
+}
+/* 分段切换按内容宽，不拉满一行（拉满时三个选项挤在左边、右边一大块空轨道）。 */
+.kc-mail-form .k-seg {
+  align-self: flex-start;
+}
+.kc-mail-form .kc-mon-field small.kc-mon-bad {
+  color: var(--k-status-danger-foreground);
+}
+.kc-mail-form .kc-mon-field small.kc-mail-caveat {
+  color: var(--signal-amber);
+}
+.kc-mail-result {
+  align-self: stretch;
+  margin: 0;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--signal-red) 45%, transparent);
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--signal-red) 10%, transparent);
+  color: var(--ink-100);
+  font-size: var(--text-caption-size);
+  overflow-wrap: anywhere;
 }
 .kc-chan-list {
   display: flex;
@@ -1293,6 +1403,126 @@ label.kc-run-field {
   font-size: var(--text-caption-size);
 }
 
+/* 企业微信智能机器人（#3104）：连接状态是灯加一句话；会话表是一张等宽网格（勾选 | 单聊/群 | 编号 | 最近时刻），
+   编号与时刻用等宽字、时刻右对齐，长编号在格里截断（悬停看全），窄宽时编号那一列先让。 */
+.kc-bot-form {
+  max-width: 520px;
+}
+.kc-bot-form .kc-mon-field {
+  min-width: 0;
+}
+.kc-bot-draft {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-self: stretch;
+  padding-top: 8px;
+  border-top: 1px solid var(--line-100);
+}
+.kc-bot-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: var(--ink-200);
+}
+.kc-bot-status > span:last-child {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.kc-bot-status[data-state='auth'],
+.kc-bot-status[data-state='kicked'] {
+  color: var(--ink-100);
+}
+.kc-mon-group .kc-bot-chats {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--k-selectable-groupBorderColor, var(--line-200));
+  border-radius: var(--radius-control);
+  background: var(--k-selectable-groupBackground, var(--bg-400));
+  overflow: hidden;
+}
+/* 分组里的 li 默认是换行的 flex（.kc-mon-group li），这里要等宽网格：选择器多一层压过它。 */
+.kc-mon-group .kc-bot-chats > .kc-bot-chat {
+  display: grid;
+  /* 第二列放「单聊」「群」：说明字号下两个汉字约 2em，留一点空。 */
+  grid-template-columns: auto 2.5em minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 8px;
+  color: var(--ink-200);
+}
+.kc-bot-chat + .kc-bot-chat {
+  border-top: 1px solid var(--line-100);
+}
+.kc-bot-chat:hover {
+  background: var(--k-selectable-background-hover, var(--bg-400));
+}
+.kc-bot-chat[data-picked='true'] {
+  background: var(--k-selectable-background-selected, var(--bg-400));
+  color: var(--ink-100);
+}
+.kc-bot-chat-kind {
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-bot-chat-id,
+.kc-bot-chat-at {
+  font-family: var(--font-mono);
+  font-size: var(--text-caption-size);
+  font-variant-numeric: tabular-nums;
+}
+.kc-bot-chat-id {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-bot-chat-at {
+  color: var(--ink-300);
+  text-align: right;
+  white-space: nowrap;
+}
+/* 渠道列表里的智能机器人：第二行是状态加会话数；「选会话」展开在行下面，占满一整行。 */
+.kc-chan-row[data-preset='wecom-bot'] {
+  flex-wrap: wrap;
+}
+.kc-chan-text small.kc-bot-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  /* 灯变色时外圈闪一下：不裁掉。 */
+  overflow: visible;
+  white-space: normal;
+}
+.kc-bot-choose {
+  display: flex;
+  flex-basis: 100%;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  /* 跟上面那行的文字对齐：图标方块 28px 加行里的间距 12px，共 40px，拆成刻度里的 32 + 8。 */
+  margin-left: 8px;
+  padding-left: 32px;
+}
+.kc-bot-choose .kc-bot-chats {
+  align-self: stretch;
+}
+.kc-bot-choose small,
+.kc-bot-wait {
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+/* 会话表满了又全勾着（新会话进不来）：琥珀色提醒，同邮件表单的注意事项。 */
+.kc-bot-choose small.kc-bot-full {
+  color: var(--signal-amber);
+}
 .kc-run-backtest-metrics {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

@@ -619,6 +619,25 @@ describe('评审补的三条（#3047 Codex）', () => {
     return { env, account, place, stop, state, net }
   }
 
+  it('交易锁着、止损占满时照样能部分平仓；今天买的、被限价卖单占住的仍被拒（#3488）', async () => {
+    const { env, account, place, stop, state, net } = await heldWithStop(STOCK, '200', '9.5')
+    const reduce = (qty: string) =>
+      env.gateway.place({ account, instrument: STOCK, side: 'sell', type: 'market', qty, reduceOnly: true }, 'ui')
+    env.gateway.setLocked(true)
+    expect(reduce('100').ok).toBe(true)
+    env.print(STOCK, 10, cn('2026-12-22T10:00:01'))
+    expect(net()).toBe(100)
+    expect(state(stop)).toBe('working')
+    env.gateway.setLocked(false)
+    place({ side: 'buy', qty: '100' })
+    env.print(STOCK, 10, cn('2026-12-22T10:00:02'))
+    expect(net()).toBe(200)
+    expect(reduce('200').ok).toBe(false)
+    expect(env.gateway.cancel(stop, 'ui').ok).toBe(true)
+    place({ type: 'limit', price: '10.5', qty: '100' })
+    expect(reduce('100').ok).toBe(false)
+  })
+
   it.each([STOCK, COIN])('%s 平仓不先撤手挂的止损；部分成交后撤掉平仓单，止损护住余仓，不超卖', async (instrument) => {
     const { env, account, stop, state, net } = await heldWithStop(instrument, '200', '9.5')
     const closed = env.gateway.close(account, instrument, 'ui')

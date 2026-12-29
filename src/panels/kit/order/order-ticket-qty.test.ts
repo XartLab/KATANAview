@@ -1,24 +1,25 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { dec, parseDec } from '@katanaview/ledger'
+import { dec } from '@katanaview/ledger'
 import {
+  type QtyBasis,
   contractsForPct,
   faceValueOf,
   fromContracts,
   orderContracts,
   pctOfAvailable,
-  switchUnit,
+  clearQty,
+  readQty,
+  requestText,
   toContracts,
   unitFor,
   unitsOf,
-  type QtyBasis,
-  type QtyUnit,
+  writeQty,
 } from './order-ticket-qty'
 
 // 永续：一张合约 0.01 币、价 60000、杠杆 20、最小下单量 1 张
 const perp: QtyBasis = { contractSize: '0.01', faceValue: '0.01', margin: true, price: '60000', leverage: 20 }
 const STEP = '1'
-const UNITS: QtyUnit[] = ['contract', 'base', 'notional', 'margin']
 
 describe('数量单位换算（#1044）', () => {
   it('四种单位对同一笔 5 张：币、名义价值、保证金', () => {
@@ -26,35 +27,6 @@ describe('数量单位换算（#1044）', () => {
     expect(fromContracts(five, 'base', perp)?.toFixed()).toBe('0.05')
     expect(fromContracts(five, 'notional', perp)?.toFixed()).toBe('3000')
     expect(fromContracts(five, 'margin', perp)?.toFixed()).toBe('150')
-  })
-
-  it('张 ↔ 币 ↔ 名义价值 ↔ 保证金来回换，回到原单位时误差不超过一个最小下单量', () => {
-    for (const from of UNITS) {
-      for (const to of UNITS) {
-        const typed = from === 'contract' ? '37' : from === 'base' ? '0.37' : from === 'notional' ? '2220' : '111'
-        const there = switchUnit(typed, from, to, perp, STEP)
-        const back = switchUnit(there, to, from, perp, STEP)
-        const a = toContracts(parseDec(typed)!, from, perp)!
-        const b = toContracts(parseDec(back)!, from, perp)!
-        expect(a.minus(b).abs().lte(STEP), `${from} → ${to} → ${from}: ${typed} → ${there} → ${back}`).toBe(true)
-      }
-    }
-  })
-
-  it('切到保证金/名义价值再切回，张数不丢（价格不凑整也一样）', () => {
-    const odd: QtyBasis = { ...perp, price: '60001' }
-    for (const n of ['1', '5', '37']) {
-      for (const via of ['margin', 'notional'] as const) {
-        const there = switchUnit(n, 'contract', via, odd, STEP)
-        // 提交时按金额单位向下取整成张，必须还是原来的张数
-        expect(orderContracts(there, via, odd, STEP)?.toFixed(), `${n} 张 → ${via} ${there}`).toBe(n)
-      }
-    }
-  })
-
-  it('切单位真的换算：5 张换成保证金是 150，不是照抄 5', () => {
-    expect(switchUnit('5', 'contract', 'margin', perp, STEP)).toBe('150')
-    expect(switchUnit('150', 'margin', 'contract', perp, STEP)).toBe('5')
   })
 
   it('换算结果向下取整到最小下单量；张直接用，不取整（合不合法交给网关）', () => {
@@ -69,12 +41,6 @@ describe('数量单位换算（#1044）', () => {
 
   it('取整结果就是提交给网关的张数（小字显示的数）：币 0.057 → 5 张', () => {
     expect(orderContracts('0.057', 'base', perp, STEP)?.toFixed()).toBe('5')
-  })
-
-  it('缺价或缺杠杆时名义价值、保证金换不了（不猜）', () => {
-    expect(toContracts(dec('100'), 'notional', { ...perp, price: null })).toBeNull()
-    expect(toContracts(dec('100'), 'margin', { ...perp, leverage: null })).toBeNull()
-    expect(switchUnit('5', 'contract', 'notional', { ...perp, price: null }, STEP)).toBe('')
   })
 
   it('现货只有币和名义价值；存着的单位在这个品种上用不了就回到第一个', () => {
@@ -111,13 +77,6 @@ describe('百分比滑块', () => {
     expect(pctOfAvailable(null, '1000', perp)).toBe(0)
     expect(pctOfAvailable(null, null, perp)).toBeNull()
   })
-
-  it('永续的杠杆还没读到：滑块与按保证金的换算都不按 1 倍猜，是 null', () => {
-    const unread: QtyBasis = { ...perp, leverage: null }
-    expect(contractsForPct(50, '1000', unread, STEP)).toBeNull()
-    expect(pctOfAvailable(dec('8'), '1000', unread)).toBeNull()
-    expect(switchUnit('5', 'contract', 'margin', unread, STEP)).toBe('')
-  })
 })
 
 describe('交易所永续的「张」要乘面值（#1757 审查）', () => {
@@ -127,17 +86,6 @@ describe('交易所永续的「张」要乘面值（#1757 审查）', () => {
   it('输入 1 张，请求数量是 0.01 币', () => {
     expect(orderContracts('1', 'contract', okx, '0.01')?.toFixed()).toBe('0.01')
     expect(orderContracts('37', 'contract', okx, '0.01')?.toFixed()).toBe('0.37')
-  })
-
-  it('张 ↔ 币来回换：1 张 = 0.01 币，0.05 币 = 5 张', () => {
-    expect(switchUnit('1', 'contract', 'base', okx, '0.01')).toBe('0.01')
-    expect(switchUnit('0.05', 'base', 'contract', okx, '0.01')).toBe('5')
-  })
-
-  it('张的回显位数跟张的最小步长走：每张 1000 币、最小 0.1 张时，0.5 张不会被舍成 0 或 1', () => {
-    const big: QtyBasis = { ...okx, faceValue: '1000' }
-    // 请求数量是币，最小下单量 100 币 = 0.1 张
-    expect(switchUnit('500', 'base', 'contract', big, '100')).toBe('0.5')
   })
 
   it('不知道面值就没有「张」可选，也换不了', () => {
@@ -189,15 +137,62 @@ describe('按风险金额下单（止损决定数量，照 TradingView「SL enab
     expect(orderContracts('10', 'risk', { ...eth, stopLoss: '1464.86' }, '0.01')).toBeNull()
   })
 
-  it('换成风险金额向上进两位，换回去不少一格；只有开了按风险才多这个单位', () => {
-    expect(switchUnit('40', 'base', 'risk', eth, '0.01')).toBe('10')
-    expect(switchUnit('10', 'risk', 'base', eth, '0.01')).toBe('40')
+  it('OKX 用户的「100x 下 10 USDT 保证金」：保证金单位折约 1000 USDT 名义（向下取整到最小下单量）', () => {
+    expect(fromContracts(orderContracts('10', 'margin', eth, '0.0001')!, 'notional', eth)?.toFixed(2)).toBe('999.91')
+  })
+})
+
+describe('数字和单位存成一个值（#3460）', () => {
+  const two = writeQty(' 2 ', 'contract')
+
+  it('永续填 2 张，换到现货单位成了币：当没填，要重新填', () => {
+    expect(two).toBe('2 contract')
+    expect(readQty(two, unitFor('contract', true))).toEqual({ typed: '2', refill: false })
+    expect(readQty(two, unitFor('contract', false))).toEqual({ typed: '', refill: true })
+  })
+
+  it('只要单位跟填的时候不同就要重填：不知道一张折多少、关掉「止损决定数量」、单改了数量单位', () => {
+    expect(readQty(two, unitFor('contract', true, false))).toEqual({ typed: '', refill: true })
+    expect(readQty(writeQty('50', 'risk'), unitFor('risk', true, true, false))).toEqual({ typed: '', refill: true })
+    for (const id of ['base', 'notional', 'margin', 'risk'] as const) expect(readQty(two, id).refill).toBe(true)
+  })
+
+  it('没填过不提示；没写单位的数不能信', () => {
+    expect(writeQty('  ', 'base')).toBe('')
+    expect(readQty('', 'base')).toEqual({ typed: '', refill: false })
+    expect(readQty(undefined, 'base')).toEqual({ typed: '', refill: false })
+    expect(readQty('2', 'contract')).toEqual({ typed: '', refill: true })
+    // 手动切单位：清掉的在哪个单位上都要重填；没填过的不变成要重填
+    for (const id of ['contract', 'base', 'notional', 'margin', 'risk'] as const)
+      expect(readQty(clearQty(two), id)).toEqual({ typed: '', refill: true })
+    expect(clearQty(clearQty(two))).toBe(clearQty(two))
+    expect(clearQty('')).toBe('')
+  })
+})
+
+describe('换算要的数不齐就不猜；回显位数跟着单位走', () => {
+  it('缺价或缺杠杆：名义价值、保证金换不了', () => {
+    expect(toContracts(dec('100'), 'notional', { ...perp, price: null })).toBeNull()
+    expect(toContracts(dec('100'), 'margin', { ...perp, leverage: null })).toBeNull()
+    expect(requestText('5', 'notional', { ...perp, price: null }, STEP)).toBe('')
+  })
+
+  it('永续的杠杆还没读到：滑块与保证金都不按 1 倍猜，是 null', () => {
+    const unread: QtyBasis = { ...perp, leverage: null }
+    expect(contractsForPct(50, '1000', unread, STEP)).toBeNull()
+    expect(pctOfAvailable(dec('8'), '1000', unread)).toBeNull()
+    expect(requestText('5', 'margin', unread, STEP)).toBe('')
+  })
+
+  it('请求数量是币时按张回显：0.05 币 = 5 张；每张 1000 币、最小 0.1 张时，0.5 张不会被舍成 0 或 1', () => {
+    const coins: QtyBasis = { ...perp, contractSize: '1' }
+    expect(requestText('0.05', 'contract', { ...coins, faceValue: '0.01' }, '0.01')).toBe('5')
+    expect(requestText('500', 'contract', { ...coins, faceValue: '1000' }, '100')).toBe('0.5')
+  })
+
+  it('只有开了按风险才多「风险金额」这个单位', () => {
     expect(unitsOf(true)).not.toContain('risk')
     expect(unitsOf(true, true, true).at(-1)).toBe('risk')
     expect(unitFor('risk', true, true, false)).toBe('contract')
-  })
-
-  it('OKX 用户的「100x 下 10 USDT 保证金」：保证金单位折约 1000 USDT 名义（向下取整到最小下单量）', () => {
-    expect(fromContracts(orderContracts('10', 'margin', eth, '0.0001')!, 'notional', eth)?.toFixed(2)).toBe('999.91')
   })
 })

@@ -5,8 +5,9 @@ import { renderToStaticMarkup as renderMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vite-plus/test'
 import { i18n } from '../../i18n/i18n'
 import type { TableColumn } from '../table-rows'
+import { FULL_CHIPS, type ChipFit } from './cn-columns'
+import { columnPriorities, DataTable, fitChips, stillListed } from './DataTable'
 import { BoardFocusContext, BoardRelatedContext } from './board-focus'
-import { columnPriorities, DataTable } from './DataTable'
 
 const render = (node: ReactNode) =>
   renderMarkup(<I18nProvider i18n={i18n}>{node}</I18nProvider>).replaceAll('<!-- -->', '')
@@ -193,5 +194,74 @@ describe('表头排序', () => {
     const at = ['大', '小', '负'].map((name) => html.indexOf(`>${name}<`))
     expect(at.every((index) => index > 0)).toBe(true)
     expect(at).toEqual([...at].sort((a, b) => a - b))
+  })
+})
+
+describe('一排小块画几个（#2663）', () => {
+  // 龙虎榜上榜个股的列形状：名称、净买入（主数）、涨跌幅、席位（pin）、题材。宽度假设：名称 140、净买入 120、涨跌幅 80、题材 100，
+  // 席位每块 90 加「+N」40。
+  const board: TableColumn[] = [
+    { key: 'name', label: 'Name', item: 'symbol' },
+    { key: 'net', label: 'Net', format: 'cnAmount', item: 'centerBar' },
+    { key: 'change', label: 'Change', format: 'percent' },
+    { key: 'seats', label: 'Seats', item: 'seats', pin: true },
+    { key: 'theme', label: 'Theme', format: 'text' },
+  ]
+  const widthsOf = (fit: ChipFit) => [140, 120, 80, fit.seats * 90 + 40, 100]
+
+  it('放得下就画满；还没量到（0）也画满', () => {
+    expect(fitChips(board, widthsOf, 2000)).toEqual(FULL_CHIPS)
+    expect(fitChips(board, widthsOf, 0)).toEqual(FULL_CHIPS)
+  })
+
+  it('窄了少画几块，让名称、主数与席位加「+N 列」胶囊放得下（席位不被收走）；再窄也留一块', () => {
+    // 140 + 120 + (2 × 90 + 40) + 68 = 548 ≤ 570；三块是 638，放不下。
+    expect(fitChips(board, widthsOf, 570)).toEqual({ ...FULL_CHIPS, seats: 2 })
+    expect(fitChips(board, widthsOf, 300)).toEqual({ ...FULL_CHIPS, seats: 1 })
+  })
+
+  it('票名小块可以一块都不画，只留「N 只」按钮；没有这两种列照满的', () => {
+    const top: TableColumn[] = [
+      { key: 'seat', label: 'Seat', item: 'seatName' },
+      { key: 'net', label: 'Net', format: 'cnAmount', item: 'centerBar' },
+      { key: 'stocks', label: 'Stocks', item: 'stocks', pin: true },
+      { key: 'buy', label: 'Buy', format: 'cnAmount' },
+    ]
+    const widths = (fit: ChipFit) => [150, 170, 50 + fit.stocks * 80, 100]
+    // 150 + 170 + 50 + 68 = 438 ≤ 480；一块是 518。
+    expect(fitChips(top, widths, 480)).toEqual({ ...FULL_CHIPS, stocks: 0 })
+    expect(fitChips(columns, () => [100, 100, 100, 100, 100, 100, 100], 200)).toEqual(FULL_CHIPS)
+  })
+})
+
+describe('联动组当前的那一行（#2661）', () => {
+  it('opened 认的行标为当前（is-opened），别的行不标；跟点过的选中样式分开', () => {
+    const two = [
+      { ...rows[0], name: '上证指数', symbol: '000001.XSHG' },
+      { ...rows[0], name: '创业板指', symbol: '399006.XSHE' },
+    ]
+    const html = render(
+      <DataTable
+        columns={columns}
+        sections={[{ key: 's', rows: two }]}
+        containerWidth={4000}
+        onRow={() => {}}
+        opened={(row) => row.symbol === '000001.XSHG'}
+      />,
+    )
+    expect(html.match(/is-opened/g)).toHaveLength(1)
+    expect(html.slice(html.indexOf('is-opened'))).toContain('上证指数')
+    expect(html.slice(html.indexOf('is-opened'), html.indexOf('创业板指'))).toContain('上证指数')
+  })
+})
+
+describe('预览关掉后空格开哪一只', () => {
+  const table = [{ code: 'A' }, { code: 'C' }]
+  const symbolOf = (row: Record<string, unknown>) => String(row.code)
+
+  it('最后看的那只还在表里才算数；移出表了就按键盘所在的行', () => {
+    expect(stillListed('C', table, symbolOf)).toBe('C')
+    expect(stillListed('B', table, symbolOf)).toBeNull()
+    expect(stillListed(null, table, symbolOf)).toBeNull()
   })
 })

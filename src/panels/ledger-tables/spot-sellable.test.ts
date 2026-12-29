@@ -3,7 +3,7 @@ import type { Order, Trade } from '@katanaview/ledger'
 import type { Instrument } from '@katanaview/market/instruments'
 import { describe, expect, it } from 'vite-plus/test'
 import { canShort } from '../kit/order/can-short'
-import { noSellableNote, spotSellableOf } from './spot-sellable'
+import { closeBlocked, fullCloseBlocked, noSellableNote, spotSellableOf } from './spot-sellable'
 
 const STOCK = '605990.XSHG'
 const NOW = Date.parse('2026-10-08T10:30:00+08:00')
@@ -16,8 +16,8 @@ const buy = (qty: string, time: number) =>
 const sell = (qty: string) =>
   ({ accountId: 'a1', instrument: STOCK, side: 'sell', qty, filledQty: '0' }) as unknown as Order
 
-const sellable = (fills: Trade[], liveOrders: Order[] = [], held: string | null = null) =>
-  spotSellableOf({ account, instrument: STOCK, fills, liveOrders, instrumentOf, held, now: NOW })
+const sellable = (fills: Trade[], liveOrders: Order[] = [], now = NOW) =>
+  spotSellableOf({ account, instrument: STOCK, fills, liveOrders, instrumentOf, now })
 
 describe('A 股模拟盘现在能卖几股', () => {
   const none = { qty: '0', blocked: 'none' }
@@ -26,37 +26,58 @@ describe('A 股模拟盘现在能卖几股', () => {
   const can = (qty: string) => ({ qty, blocked: null })
 
   it('没有持仓是 0：不能卖空', () => {
-    expect(sellable([])).toEqual(none)
-    expect(sellable([buy('100', NOW - 10 * DAY), { ...buy('100', NOW - 9 * DAY), side: 'sell' }])).toEqual(none)
+    expect(sellable([])).toMatchObject(none)
+    expect(sellable([buy('100', NOW - 10 * DAY), { ...buy('100', NOW - 9 * DAY), side: 'sell' }])).toMatchObject(none)
   })
 
   it('以前买的能卖，当天买的 T+1 锁着，挂着的卖单占掉一部分', () => {
     const fills = [buy('300', NOW - 10 * DAY), buy('100', NOW)]
-    expect(sellable(fills)).toEqual(can('300'))
-    expect(sellable(fills, [sell('200')])).toEqual(can('100'))
-    expect(sellable([buy('100', NOW)])).toEqual(t1)
+    expect(sellable(fills)).toMatchObject(can('300'))
+    expect(sellable(fills, [sell('200')])).toMatchObject(can('100'))
+    expect(sellable([buy('100', NOW)])).toMatchObject(t1)
   })
 
   it('能卖的全被挂着的卖单占住：撤单就能卖，不说成没持仓或当天买的', () => {
-    expect(sellable([buy('100', NOW - 10 * DAY)], [sell('100')])).toEqual(reserved)
+    expect(sellable([buy('100', NOW - 10 * DAY)], [sell('100')])).toMatchObject(reserved)
     // 当天又买了一笔：撤单以后照样有能卖的
-    expect(sellable([buy('100', NOW - 10 * DAY), buy('100', NOW)], [sell('100')])).toEqual(reserved)
+    expect(sellable([buy('100', NOW - 10 * DAY), buy('100', NOW)], [sell('100')])).toMatchObject(reserved)
   })
 
-  it('品种目录认不得时按持仓减挂着的卖单', () => {
-    const input = { account, instrument: STOCK, fills: [], liveOrders: [sell('100')], now: NOW }
-    const unknown = () => undefined
-    expect(spotSellableOf({ ...input, held: '300', instrumentOf: unknown })).toEqual(can('200'))
-    expect(spotSellableOf({ ...input, held: '100', instrumentOf: unknown })).toEqual(reserved)
-    expect(spotSellableOf({ ...input, held: null, instrumentOf: unknown })).toEqual(none)
+  it('品种目录认不得时一股都不给卖：今天买的锁了多少算不出', () => {
+    const input = { account, instrument: STOCK, liveOrders: [], now: NOW, instrumentOf: () => undefined }
+    const unknown = { qty: '0', blocked: 'unknown' }
+    expect(spotSellableOf({ ...input, fills: [buy('100', NOW)] })).toMatchObject(unknown)
+    expect(spotSellableOf({ ...input, fills: [buy('300', NOW - 10 * DAY)] })).toMatchObject(unknown)
   })
 
-  it('三种卖不了各说各的原因', () => {
+  it('全平卖的是整个持仓：有一股是今天买的就平不了，但入口留着给部分平仓；被挂单占住的能平', () => {
+    const old = buy('100', NOW - 10 * DAY)
+    const today = buy('100', NOW)
+    for (const free of [sellable([old]), sellable([old], [sell('100')]), null]) {
+      expect(closeBlocked(free)).toBeNull()
+      expect(fullCloseBlocked(free)).toBeNull()
+    }
+    for (const mixed of [sellable([old, today]), sellable([old, today], [sell('100')])]) {
+      expect(closeBlocked(mixed)).toBeNull()
+      expect(fullCloseBlocked(mixed)).toContain('部分平仓')
+    }
+    expect(closeBlocked(sellable([today]))).toContain('下一个交易日')
+  })
+
+  it('按要成交的那一刻算：今天买的收盘卖不了，次日开盘能卖，挂着的卖单照样占', () => {
+    const open = Date.parse('2026-10-09T09:30:00+08:00')
+    expect(sellable([buy('100', NOW)], [], Date.parse('2026-10-08T15:00:00+08:00'))).toMatchObject(t1)
+    expect(sellable([buy('100', NOW)], [], open)).toMatchObject(can('100'))
+    expect(sellable([buy('100', NOW)], [sell('100')], open)).toMatchObject(reserved)
+  })
+
+  it('卖不了各说各的原因', () => {
     expect(noSellableNote('none')).toContain('不能卖空')
     expect(noSellableNote('none')).not.toContain('下一个交易日')
     expect(noSellableNote('t1')).toContain('下一个交易日')
     expect(noSellableNote('reserved')).toContain('撤单')
     expect(noSellableNote('reserved')).not.toContain('下一个交易日')
+    expect(noSellableNote('unknown')).toContain('品种目录')
   })
 
   it('加密现货同样不能卖空，能卖的是持仓减挂着的卖单', () => {
@@ -82,7 +103,6 @@ describe('A 股模拟盘现在能卖几股', () => {
         fills: [],
         liveOrders: [],
         instrumentOf,
-        held: null,
         now: NOW,
       }),
     ).toBeNull()

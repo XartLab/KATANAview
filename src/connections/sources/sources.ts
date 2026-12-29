@@ -11,6 +11,7 @@ import { type DatasetSpec } from '@katanaview/market/wire/dataset'
 import { translateText } from '../../i18n/translate-message'
 import { connectionGatedSources } from '../connect/connection-gate'
 import { now } from '../clock'
+import { recordDatasetFetch } from './dataset-fetches'
 import { currentReplay, replayFollows, replayTime } from './replay'
 import { isServiceId, serviceSources, SERVICE_PREFIX } from './service-sources'
 import type { DataSource } from './source-types'
@@ -105,7 +106,13 @@ export function sourceById(id: string): DataSource | null {
 }
 
 /** 提供一个数据集的连接（#442）：数据集的说明与按它取表的方法（形状在市场包，页面与本机服务共用）。 */
-export type DatasetProvider = AgentDatasetProvider
+export type DatasetProvider = AgentDatasetProvider & {
+  /**
+   * 这份表按哪个时刻取（产品盘点「时间光标」）：live 是没在回放、取实时的；replay 是全部图表的回放开着、按回放时刻取的；
+   * liveDuringReplay 是回放开着但这个来源不能回放，query 取到的仍是实时的表，界面要照实说，不拿它当回放时刻的。
+   */
+  clock: 'live' | 'replay' | 'liveDuringReplay'
+}
 
 /** 每个数据集选定的来源（#450 第 5 步，存在偏好里）：数据集 id → 数据源 id（service:<id>）；没选的是「自动」。 */
 export type { DatasetChoices }
@@ -143,7 +150,28 @@ export function datasetProvider(
   const found = pickDatasetCandidate(datasetCandidates(dataset, connections), choices[dataset])
   if (!found) return null
   const query = serviceSources.query(found.source)
-  return query ? { source: found.source, name: found.name, spec: found.spec, query } : null
+  if (!query) return null
+  const source = found.source
+  // 每次取表记一笔（设置 › 数据源每行写「最近一次」，#3021）。回放取的是存档，不算数据源眼下通不通，不记。
+  const tracked: typeof query = async (id, params, signal) => {
+    const at = now()
+    try {
+      const table = await query(id, params, signal)
+      recordDatasetFetch(id, source, at, { provider: table.source.provider })
+      return table
+    } catch (error) {
+      recordDatasetFetch(id, source, at, { error })
+      throw error
+    }
+  }
+  const provider = { source, name: found.name, spec: found.spec }
+  // 全部图表的回放开着：整个工作区共用回放时刻，表也按回放时刻取（服务用这一段回放的时钟出表）。单图回放只管那张图，表照旧取实时的。
+  const replay = currentReplay()
+  if (!replayFollows(replay)) return { ...provider, query: tracked, clock: 'live' }
+  const replayed = serviceSources.replayQuery(source, replay.session)
+  return replayed
+    ? { ...provider, query: replayed, clock: 'replay' }
+    : { ...provider, query: tracked, clock: 'liveDuringReplay' }
 }
 
 /** 服务报过的这个数据集的说明（不管连没连上）：空态里写缺的是哪个数据集、哪个连接提供它。 */

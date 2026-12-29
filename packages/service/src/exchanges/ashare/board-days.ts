@@ -435,6 +435,7 @@ export function createBoardDays({
   }
 
   return {
+    port: provider,
     query,
     /** 按这个时钟定时存；返回停止函数。 */
     schedule(clock: ServiceClock): () => void {

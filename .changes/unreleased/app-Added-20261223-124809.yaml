@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Settings › Data sources.** A new settings page gathers the A-share source routing and per-dataset sources. A-share financial statements can now be routed too (built-in Eastmoney F10, the simulated feed in development, or a configured source that maps cn.financials); a chosen source that fails says why and is never swapped. Every row shows the source in use, the site behind it, and whether the last fetch worked, when, and why not.'
+time: 2026-12-23T12:48:09.802865607+08:00

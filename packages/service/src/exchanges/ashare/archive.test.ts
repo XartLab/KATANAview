@@ -156,7 +156,11 @@ describe('存档', () => {
 
   it('只读的第二个进程：存的只留在自己内存里，不动数据目录', async () => {
     folder = await mkdtemp(join(tmpdir(), 'ashare-archive-'))
-    const archive = createArchive({ dataDir: folder, now: () => EVENING, writer: Promise.resolve(false) })
+    const archive = createArchive({
+      dataDir: folder,
+      now: () => EVENING,
+      writer: { held: () => false, write: async () => undefined },
+    })
     await archive.write('2026-10-22', 'cn.limitUp', table('cn.limitUp', '2026-10-22'))
     expect(await archive.read('2026-10-22', 'cn.limitUp')).toEqual(table('cn.limitUp', '2026-10-22'))
     expect(await readdir(folder)).toEqual([])

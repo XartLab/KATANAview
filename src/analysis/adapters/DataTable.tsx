@@ -1,18 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { TABLE_ROW_PX, useTableDensity, type TableDensity } from './density'
 import { useRowEnter } from './use-row-enter'
-import { tableSymbols, useRowSequence } from './row-sequence'
+import { revealRow, tableSymbols, useRowSequence } from './row-sequence'
 import { fitColumns, type NameShrink } from './fit-columns'
 import { cnLabelsFor } from './cn-labels'
 import {
   cnItemColumn,
   DAY_STRIP_STEP,
-  poolItemColumn,
-  seatChipText,
+  FULL_CHIPS,
+  SEAT_LABEL_EM,
+  SEAT_NAME_EM,
+  seatChipLabel,
   seatMoreText,
-  SEATS_SHOWN,
+  type ChipFit,
+  poolItemColumn,
   THEMES_SHOWN,
 } from './cn-columns'
+import { stockTouches } from './dragon-tiger-cells'
 import { parseSeatChips } from '@katanaview/market/cn-dragon-tiger-derived'
 import { parseSpark } from '@katanaview/market/cn-pools-derived'
 import type { CnLabels } from '@katana-ui/react/cn'
@@ -28,7 +32,17 @@ import {
 import { Sparkline, SymbolMark, symbolMenu } from '@katana-ui/react'
 import type { SymbolRowActions } from '../functions'
 import { useLingui } from '@lingui/react/macro'
-import { Fragment, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Eye } from 'lucide-react'
+import {
+  Fragment,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from 'react'
 import { formatDate } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { datasetZone, type DisplayZone } from '../../time/zone'
@@ -97,6 +111,7 @@ function gridColumns(
   cn: boolean,
   labels: CnLabels,
   topicOf: ((symbol: string) => string | undefined) | null,
+  fit: ChipFit = FULL_CHIPS,
 ): GridColumn<Item>[] {
   const ranks = columnPriorities(columns)
   const build = (column: TableColumn): GridColumn<Item> => {
@@ -119,7 +134,7 @@ function gridColumns(
         </button>
       )
     }
-    const market = cnItemColumn<Item>(column, labels, linked) ?? poolItemColumn<Item>(column)
+    const market = cnItemColumn<Item>(column, labels, linked, pick, fit) ?? poolItemColumn<Item>(column)
     if (market) return market
     if (column.item === 'symbol')
       // 品种圆标加名称（#2477，照 TradingView 的成分表：每只票前一个圆标，2026-11-30 读板块页）：有徽标来源（LogoProvider）时是徽标，
@@ -330,6 +345,38 @@ function textMeter(): { measure: (text: string, bold?: boolean) => number; em: n
 /** 格子左右内距加 2px 余量（字体晚到、等宽数字比画布量的略宽）：看板里各 6px（board.css 收了一档），单放各 8px 再多留 4px。 */
 const CELL_PAD: Readonly<Record<TableDensity, number>> = { compact: 14, default: 20 }
 /**
+ * 「+N 列」胶囊让出的宽（px）：照 KatanaUI DataGrid 的 COLUMNS_TOGGLE_RESERVE（68，2026-11-22 文档站实测「+99 cols」65 取整，
+ * blocks/data-grid/priority-columns.ts；它没从包出口导出）。
+ */
+const TOGGLE_RESERVE = 68
+
+/**
+ * 一排小块画几个（#2663）：表里有席位（seats）或票名小块（stocks）列时，从满的个数往下减，直到名称、主数与这一列加上「+N 列」胶囊
+ * 放得进 available；席位至少一块（点开买卖前五的入口），票名小块可以是 0（只剩「N 只」按钮）。available 不是正数（还没量到）照满的画。
+ * widthsOf 是按某个个数量出的各列宽（columnWidths）。
+ */
+export function fitChips(
+  columns: readonly TableColumn[],
+  widthsOf: (fit: ChipFit) => readonly number[],
+  available: number,
+): ChipFit {
+  const at = columns.findIndex((column) => column.item === 'seats' || column.item === 'stocks')
+  if (at < 0 || available <= 0) return FULL_CHIPS
+  const key = columns[at]!.item === 'seats' ? 'seats' : 'stocks'
+  const least = key === 'seats' ? 1 : 0
+  const ranks = columnPriorities(columns)
+  const core = columns.flatMap((_, i) => (i !== at && ranks[i]!.priority <= 2 ? [i] : []))
+  for (let n = FULL_CHIPS[key]; n > least; n--) {
+    const fit = { ...FULL_CHIPS, [key]: n }
+    const widths = widthsOf(fit)
+    const total = widths.reduce((sum, width) => sum + width, 0)
+    if (total <= available) return fit
+    if (core.reduce((sum, i) => sum + widths[i]!, widths[at]!) + TOGGLE_RESERVE <= available) return fit
+  }
+  return { ...FULL_CHIPS, [key]: least }
+}
+
+/**
  * 排序箭头占的宽：KatanaUI DataGrid 表头的箭头字（▲▼，caption 字号约 10px）加它和字之间的 4px。
  * 2026-12-23 在浏览器里看到「几天几板」排着时表头被挤成「▼ 几天...」，按这个宽补上后放得下。
  */
@@ -353,6 +400,7 @@ export function columnWidths(
   sortable = false,
   /** 条形列的小条画不画：看板的窄格（board.css 420px 那一档）把小条藏了，这时不给它留宽（#2878）。 */
   bars = true,
+  fit: ChipFit = FULL_CHIPS,
 ): number[] {
   const { measure: measureText, em } = textMeter()
   const measure = (text: string, bold?: boolean) => measureText(text, bold) + (bold && sortable ? SORT_MARK_PX : 0)
@@ -425,14 +473,35 @@ export function columnWidths(
         Math.ceil(Math.max(head, cells + (column.mark === false ? 0 : 24)) + pad),
       )
     // 一排席位（#2463）：宽度按屏幕上那一排小块量（简称加净额，每块 12px 内距、4px 字距、4px 间隔），不按复制用的全名量，也不受文字列的上限管：
-    // 一行最多画 SEATS_SHOWN 个加一个「+N」，要一眼看全，放不下由表格横向滚动。
+    // 一行最多画 fit.seats 个加一个「+N」（格子窄时少画，见 fitChips）。
+    // 营业部碰过的票（#2663）：「N 只」按钮加最多 fit.stocks 个票名小块，同 seats 按屏幕上那一排量。
+    if (column.item === 'stocks') {
+      let row = 0
+      for (const item of items) {
+        const touches = stockTouches(item.row[column.key])
+        const shown = touches.slice(0, fit.stocks)
+        const width = shown.reduce(
+          (total, touch) => total + measure(touch.name) + 20,
+          // 按钮上的字是「N 只」：数字加一个汉字宽，量成两个字符多一点（这里不放中文字面量）。
+          touches.length > 0 ? measure(`${touches.length}MM`) + 20 : 0,
+        )
+        row = Math.max(row, width)
+      }
+      return Math.ceil(Math.max(head, row) + pad)
+    }
+    // 营业部名（#2663）：按 SEAT_NAME_EM 个字宽封顶，屏幕上多的省略。
+    if (column.item === 'seatName') return Math.ceil(Math.max(head, Math.min(cells, SEAT_NAME_EM * em)) + pad)
     if (column.item === 'seats') {
       let row = 0
       for (const item of items) {
         const chips = parseSeatChips(item.row[column.key])
-        const shown = chips.slice(0, SEATS_SHOWN)
+        const shown = chips.slice(0, fit.seats)
         const more = chips.length > shown.length ? measure(seatMoreText(chips.length - shown.length)) + 16 : 0
-        const width = shown.reduce((total, chip) => total + measure(seatChipText(chip, column.map)) + 20, more)
+        // 小块只写名字，按 SEAT_LABEL_EM 个字宽封顶（屏幕上多的省略）。
+        const width = shown.reduce(
+          (total, chip) => total + Math.min(measure(seatChipLabel(chip, column.map)), SEAT_LABEL_EM * em) + 20,
+          more,
+        )
         row = Math.max(row, width)
       }
       return Math.ceil(Math.max(head, row) + pad)
@@ -464,6 +533,15 @@ function nameShrink(column: TableColumn | undefined, density: TableDensity): Nam
   return { floor: Math.ceil(measure(LONGEST_SHORT_NAME) + extra), min: Math.ceil(em * 2 + extra) }
 }
 
+/** 「最后看的那只」还在表里才认它：刷新移出表之后，空格按键盘所在的行开。 */
+export function stillListed(
+  symbol: string | null,
+  rows: readonly TableRow[],
+  symbolOf: ((row: TableRow) => string | undefined) | undefined,
+): string | null {
+  return symbol !== null && rows.some((row) => symbolOf?.(row) === symbol) ? symbol : null
+}
+
 /**
  * 表格与分组列表的画法：KatanaUI 的 DataGrid（列类型、等宽数字、行快捷操作与右键菜单都是它的）。目录的 schema 不变；
  * 行已经按 sortBy 排好（presorted），表头不能点着排。DataGrid 一张表一个滚动区，没有分组行，所以按节画：每节一张 fit 高度的表，
@@ -476,6 +554,7 @@ export function DataTable({
   stale,
   empty,
   onRow,
+  opened,
   rowLabel,
   symbolOf,
   actions,
@@ -496,6 +575,8 @@ export function DataTable({
   stale?: Stale | null
   empty?: string
   onRow?: (row: TableRow) => void
+  /** 联动组当前的那一行（左边一道强调色，KatanaUI DataGrid 的 isOpened）；跟点过、键盘停着的行（选中样式）分开。 */
+  opened?: (row: TableRow) => boolean
   rowLabel?: (row: TableRow) => string
   /** 这一行的品种编号（联动品种的表才有）：有了，行菜单里多出加自选、新建提醒（宿主给了的）与复制代码。 */
   symbolOf?: (row: TableRow) => string | undefined
@@ -535,6 +616,25 @@ export function DataTable({
   const all = useMemo(() => sections.flatMap((section) => section.rows), [source])
   const columns = density === 'compact' ? filledColumns(declared, all) : declared
   const wrap = useRef<HTMLDivElement>(null)
+  // 容器宽（#2663）：席位、票名小块一排画几个按它算（fitChips）。只在表里有这两种列时量。
+  const chipped = columns.some((column) => column.item === 'seats' || column.item === 'stocks')
+  const [hostWidth, setHostWidth] = useState(0)
+  useEffect(() => {
+    const node = wrap.current
+    if (!chipped || !node) return
+    // 下一帧再记：在回调里直接改宽会让这一帧重新排版，浏览器报「ResizeObserver loop completed with undelivered notifications」。
+    let frame = 0
+    const observer = new ResizeObserver(([entry]) => {
+      cancelAnimationFrame(frame)
+      const width = Math.round(entry?.contentRect.width ?? 0)
+      frame = requestAnimationFrame(() => setHostWidth(width))
+    })
+    observer.observe(node)
+    return () => {
+      cancelAnimationFrame(frame)
+      observer.disconnect()
+    }
+  }, [chipped])
   // 行的身份：每节的 key 加每行第一列的值；价格这类每秒变的值不在里面，所以只有换了哪些行才算变（use-row-enter.ts）。
   const first = columns[0]?.key
   useRowEnter(
@@ -550,7 +650,7 @@ export function DataTable({
     .join()
   /* oxlint-disable react-hooks/exhaustive-deps -- key 与 scalesKey 就是 columns 与 all 的内容；labels 按语言取、同一语言是同一个对象；对象每次渲染都是新的，列对象要稳定（DataGrid 的约定） */
   const topicOf = useSymbolTheme()
-  const grid = useMemo(() => {
+  const base = useMemo(() => {
     const scales = new Map(
       columns
         .filter((column) => column.item === 'centerBar')
@@ -558,6 +658,26 @@ export function DataTable({
     )
     return gridColumns(columns, scales, pick, zone, cn, labels, topicOf)
   }, [key, scalesKey, pick, zone, cn, labels, topicOf])
+  const items = all.map((row, index): Item => ({ index, row, muted: false }))
+  const sortable = onSortChange !== undefined
+  // 条形列的小条画不画：看板窄格里 board.css 把它藏起来，同一档把 --kc-an-bars 设成 none，这里读它（420 只写在样式表一处）。
+  const [bars, setBars] = useState(true)
+  // 席位、票名小块一排画几个：按容器宽算（fitChips）；量宽只用各列的 text，跟画几个无关，所以先用满个数的列量。
+  const chips = fitChips(
+    columns,
+    (chips) => columnWidths(columns, base, items, density, sortable, bars, chips),
+    containerWidth ?? hostWidth,
+  )
+  const full = chips.seats === FULL_CHIPS.seats && chips.stocks === FULL_CHIPS.stocks
+  const grid = useMemo(() => {
+    if (full) return base
+    const scales = new Map(
+      columns
+        .filter((column) => column.item === 'centerBar')
+        .map((column) => [column.key, columnScale(all, column.key)]),
+    )
+    return gridColumns(columns, scales, pick, zone, cn, labels, topicOf, chips)
+  }, [base, full, chips.seats, chips.stocks])
   /* oxlint-enable react-hooks/exhaustive-deps */
   // 看板选中了题材时，有关的票在每一节里排前面，其余变暗跟在后面（#3124）；一行都不去掉。
   const related = useRelated()
@@ -569,11 +689,37 @@ export function DataTable({
   const focus = useBoardFocus()
   // 品种详情的上一只 / 下一只（#2843）：联动品种的表把此刻显示的顺序报上去（行已经排好、筛好，presorted；点表头排过的按排过的；节按屏幕从上到下）。
   // 当前品种那一行标成打开着的（DataGrid 的 isOpened：左边一道强调线，同自选）。
-  const { current, touch } = useRowSequence(
+  const { current, touch, preview } = useRowSequence(
     onRow && symbolOf && !headOnly && !focus ? tableSymbols(ordered, symbolOf) : null,
     wrap,
     '.k-grid-row.is-opened',
   )
+  // 个股预览（#2985，宿主接了才有）：行尾的预览钮、右键菜单、双击行、行上按空格；关掉后最后看的那一行滚进视野并拿到焦点。
+  const rowOf = (symbol: string) =>
+    wrap.current?.querySelector<HTMLElement>(`.k-grid-row[data-symbol="${CSS.escape(symbol)}"]`) ?? null
+  const canPreview = preview !== undefined && symbolOf !== undefined
+  // 关掉预览时最后看的那只：那一行标成选中（DataGrid 的选中底色），滚进视野，焦点回到表上；点了别的行就清掉。
+  // DataGrid 的选择是它自己管的（没有受控的 cursor），所以这一行的选中由这里经 rowProps 画，键盘所在的行不跟过去（应在 KatanaUI 加受控 cursor）。
+  const [returned, setReturned] = useState<string | null>(null)
+  useEffect(() => {
+    if (returned === null) return
+    const row = rowOf(returned)
+    if (!row) return
+    revealRow(row)
+    row.closest<HTMLElement>('[tabindex]')?.focus({ preventScroll: true })
+  }, [returned])
+  const showPreview = (symbol: string) => preview?.open(symbol, rowOf(symbol), setReturned)
+  // 双击：事件落在行上，往上找；键盘：焦点在表格容器上，键盘所在的行由 aria-activedescendant 指着（同 RpsBoardView 的定位）。
+  const previewFrom = (target: EventTarget, keyboard = false) => {
+    const active = keyboard ? (target as Element).getAttribute?.('aria-activedescendant') : null
+    const from = active ? document.getElementById(active) : (target as HTMLElement)
+    // 刚从预览回来：标着选中的是最后看的那只，键盘开的也是它（键盘所在的行还停在打开前；一挪就清掉，见下面的 onCursorChange）。
+    const symbol =
+      (keyboard && stillListed(returned, all, symbolOf)) ||
+      from?.closest<HTMLElement>('.k-grid-row[data-symbol]')?.dataset.symbol
+    if (symbol) showPreview(symbol)
+    return symbol !== undefined
+  }
   const themeOf = (row: TableRow) => (focus ? plainText(row[focus.field]) : '')
   const focused = (row: TableRow) => focus !== null && sameTheme(themeOf(row), focus.name)
   const dimmed = all.some(focused)
@@ -582,14 +728,17 @@ export function DataTable({
     : onRow
       ? (row: TableRow) => {
           touch()
+          setReturned(null)
           onRow(row)
         }
       : undefined
-  const isOpened = current !== null && symbolOf ? (item: Item) => symbolOf(item.row) === current : undefined
+  const isOpened = opened
+    ? (item: Item) => opened(item.row)
+    : current !== null && symbolOf
+      ? (item: Item) => symbolOf(item.row) === current
+      : undefined
   // 表的可用宽：量外面这层（各节的表与它同宽）；调用方给了 containerWidth（单测、服务端渲染）就用它。
   const [measured, setMeasured] = useState(0)
-  // 条形列的小条画不画：看板窄格里 board.css 把它藏起来，同一档把 --kc-an-bars 设成 none，这里读它（420 只写在样式表一处）。
-  const [bars, setBars] = useState(true)
   useLayoutEffect(() => {
     const node = wrap.current
     if (!node) return
@@ -605,12 +754,11 @@ export function DataTable({
   // 有两节以上带行时 DataGrid 不收列：后面的节没有表头（hideHeader），收不了列，只有第一节收会对不齐。按日分组的表格与分组列表都是这样；
   // 这种表由 fitColumns 收，各节收同样的列（没有「+N 列」胶囊，表上面写一行收了哪几列，放大格子就回来）。
   const collapseColumns = sections.filter((section) => section.rows.length > 0).length <= 1
-  const sortable = onSortChange !== undefined
   /* oxlint-disable react-hooks/exhaustive-deps -- key 就是 columns 的内容 */
   const natural = useMemo(() => {
     const items = all.map((row, index): Item => ({ index, row, muted: false }))
-    return columnWidths(columns, grid, items, density, sortable, bars)
-  }, [key, grid, all, density, sortable, bars])
+    return columnWidths(columns, grid, items, density, sortable, bars, chips)
+  }, [key, grid, all, density, sortable, bars, chips.seats, chips.stocks])
   /* oxlint-enable react-hooks/exhaustive-deps */
   const fit = fitColumns(
     natural,
@@ -645,7 +793,17 @@ export function DataTable({
         ? { 'aria-label': rowLabel(item.row) }
         : {}),
     ...related.mark(item.row),
-    ...(item.muted || (dimmed && !focused(item.row)) ? { className: 'is-muted' } : {}),
+    ...(canPreview && symbolOf?.(item.row) ? { 'data-symbol': symbolOf(item.row) } : {}),
+    ...(item.muted || (dimmed && !focused(item.row)) || (returned !== null && symbolOf?.(item.row) === returned)
+      ? {
+          className: [
+            item.muted || (dimmed && !focused(item.row)) ? 'is-muted' : '',
+            returned !== null && symbolOf?.(item.row) === returned ? 'is-selected' : '',
+          ]
+            .filter(Boolean)
+            .join(' '),
+        }
+      : {}),
   })
   const visible = ordered
   const empty0 = ordered.every((section) => section.rows.length === 0 && !section.title)
@@ -658,6 +816,14 @@ export function DataTable({
         style={
           fill
             ? { display: 'flex', flex: '1 1 auto', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }
+            : undefined
+        }
+        onDoubleClick={canPreview ? (event) => previewFrom(event.target) : undefined}
+        onKeyDown={
+          canPreview
+            ? (event) => {
+                if (preview?.isKey(event) && previewFrom(event.target, true)) event.preventDefault()
+              }
             : undefined
         }
       >
@@ -717,13 +883,14 @@ export function DataTable({
                   onOpen={open ? (item) => open(item.row) : undefined}
                   isOpened={isOpened}
                   rowProps={rowProps}
+                  onCursorChange={() => setReturned(null)}
                   rowActions={
                     open
                       ? (item) => {
                           const symbol = symbolOf?.(item.row)
                           const add = actions?.addToWatchlist
                           const alert = actions?.newAlert
-                          return symbolMenu({
+                          const menu = symbolMenu({
                             openChart: { label: t`联动到这一行`, onSelect: () => open(item.row) },
                             ...(symbol && add
                               ? {
@@ -745,6 +912,19 @@ export function DataTable({
                                 }
                               : {}),
                           })
+                          // 预览排第一：行尾悬停只出前三颗带图标的，预览是这张表的主操作（双击、空格同它）。
+                          return symbol && canPreview
+                            ? [
+                                {
+                                  key: 'preview',
+                                  label: t`预览个股`,
+                                  icon: <Eye size={14} aria-hidden />,
+                                  shortcut: preview?.shortcut,
+                                  onSelect: () => showPreview(symbol),
+                                },
+                                ...menu,
+                              ]
+                            : menu
                         }
                       : undefined
                   }

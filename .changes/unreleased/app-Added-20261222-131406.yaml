@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Stock preview**: double-click a row (or press Space) in the watchlist or the A-share Quotes table to pop up a preview with the intraday chart, daily candles, key stats and a financial summary; step through the list with the arrow keys or J/K, press Enter to open it in the linked chart.'
+time: 2026-12-22T13:14:06.923040012+08:00

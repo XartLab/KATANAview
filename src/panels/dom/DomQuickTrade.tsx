@@ -5,8 +5,8 @@ import { dec, formatQty, parseDec } from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
 import { TextInput } from '../../ui/TextInput'
 import { usePanelHost } from '../kit/host'
-import { noSellableNote, useSpotSellable } from '../ledger-tables/spot-sellable'
-import { requestPositionAction } from '../kit/order/position-action'
+import { closeBlocked, noSellableNote, useSpotSellable } from '../ledger-tables/spot-sellable'
+import { requestPositionAction } from '../ledger-tables/position-action'
 import type { PanelContext } from '../kit/types'
 import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
 import type { DomTrading } from './use-dom-trading'
@@ -80,7 +80,12 @@ export function DomQuickTrade({
         </Button>
       </div>
       <div className="kc-dom-quick-acts">
-        <Button size="sm" disabled={!ready || !held} onClick={() => requestPositionAction(host, ctx, scope, 'close')}>
+        <Button
+          size="sm"
+          disabled={!ready || !held || closeBlocked(sellable) !== null}
+          title={held ? (closeBlocked(sellable) ?? undefined) : undefined}
+          onClick={() => requestPositionAction(host, ctx, scope, 'close')}
+        >
           {t`平仓`}
         </Button>
         <Button size="sm" disabled={!ready || trading.marks.length === 0} onClick={trading.cancelAll}>

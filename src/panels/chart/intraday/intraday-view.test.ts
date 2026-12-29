@@ -48,6 +48,11 @@ describe('图头读数', () => {
     expect(caption).toEqual(['基准：昨收 9.9'])
   })
 
+  it('查停牌还是缺数时（取的是日线）：图头不说在补分钟线', () => {
+    const limit = { title: '12-03 没有分钟线', detail: '正在查是停牌还是缺数' }
+    expect(intradayCaption(view({ target: '2026-12-03', loading: true, limit }))).toEqual([])
+  })
+
   it('单日往日：写出是哪天的收盘', () => {
     const caption = intradayCaption(
       view({ days: [summary('2026-12-03', 11)], latest: false, base: { price: 11, official: false } }),

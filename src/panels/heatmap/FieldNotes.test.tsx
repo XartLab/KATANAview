@@ -16,6 +16,7 @@ const STATUS: HeatmapStatus = {
   pxPerLevel: 4,
   history: 'ready',
   gpuError: null,
+  notice: null,
   legend: null,
   summary: null,
   step: 10,

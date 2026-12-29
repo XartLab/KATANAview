@@ -40,6 +40,9 @@ const VIEW_NAMES: Readonly<Record<string, ReturnType<typeof msg>>> = {
   ThemeCards: msg`题材卡`,
   LimitTimeline: msg`涨停时间线`,
   Sentiment: msg`情绪温度`,
+  Candles: msg`日 K`,
+  Intraday: msg`分时`,
+  ScoreCycle: msg`分数周期`,
 }
 
 /** 组件在界面上的名字；没登记的原样写组件名。 */

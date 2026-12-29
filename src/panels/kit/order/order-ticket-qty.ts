@@ -40,6 +40,26 @@ export const unitFor = (saved: unknown, margin: boolean, faceKnown = true, risk 
   return isQtyUnit(saved) && units.includes(saved) ? saved : units[0]
 }
 
+/**
+ * 填的数量连单位存成一个值（`2 contract`）：数字只在填它时的单位上有意义。分成两项存，撤销一步、只切单位、
+ * 只写进去一项，都会让旧数字换个单位活过来（2 张成 2 个币，#3460）。空着就是没填。
+ */
+export const writeQty = (text: string, unit: QtyUnit): string => (text.trim() === '' ? '' : `${text.trim()} ${unit}`)
+
+/** 读出填的数量。单位跟现在的对不上（或没写单位）：当没填，`refill` 要人重新填，这时不能拿默认数量顶上。 */
+export const readQty = (saved: unknown, unit: QtyUnit): { typed: string; refill: boolean } => {
+  if (typeof saved !== 'string' || saved.trim() === '') return { typed: '', refill: false }
+  const [, typed, was] = /^(.*) (\S+)$/.exec(saved) ?? []
+  return was === unit ? { typed, refill: false } : { typed: '', refill: true }
+}
+
+/** 清掉了、要重填：不带单位，跟哪个单位都对不上。 */
+export const QTY_CLEARED = 'cleared'
+
+/** 手动切了单位：填过的（或本来就要重填的）清掉，记成「要重填」，切回原单位也不回来；从没填过的还是没填，照用默认数量。 */
+export const clearQty = (saved: unknown): string =>
+  typeof saved === 'string' && saved.trim() !== '' ? QTY_CLEARED : ''
+
 /** 品种目录里一张合约折多少基础币（`contractSize`，决策记录 0044 的 2026-11-15 修订）；数据源没给就是 null，这时没有「张」可选。 */
 export const faceValueOf = (instrument: Pick<Instrument, 'contractMultiplier' | 'unitOfMeasureQty'>): string | null =>
   hasContractSize(instrument) ? String(contractSize(instrument)) : null
@@ -178,16 +198,6 @@ export function requestText(request: string, unit: QtyUnit, basis: QtyBasis, qty
   const value = parseDec(request.trim())
   const shown = value ? fromContracts(value, unit, basis) : null
   return shown ? unitText(shown, unit, basis, qtyStep) : ''
-}
-
-/** 切单位：已填的数按当前价格和杠杆换成新单位的字；空着或换不了是空串。 */
-export function switchUnit(typed: string, from: QtyUnit, to: QtyUnit, basis: QtyBasis, qtyStep: string): string {
-  const value = parseDec(typed.trim())
-  if (!value) return ''
-  const contracts = toContracts(value, from, basis)
-  const next = contracts ? fromContracts(contracts, to, basis) : null
-  // 换成金额时向上取整：换回张时 orderContracts 向下取整，四舍五入会让 5 张来回换成 4 张（#1757 审查）。
-  return next ? unitText(next, to, basis, qtyStep, isMoneyUnit(to) ? 'up' : 'nearest') : ''
 }
 
 /** 滑块的档位（用户 2026-10-18 定：0 / 25 / 50 / 75 / 100%）。 */

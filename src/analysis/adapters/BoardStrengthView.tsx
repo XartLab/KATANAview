@@ -11,7 +11,8 @@ import {
   type ScoredMember,
 } from '@katanaview/market/cn-board-strength'
 import { useLingui } from '@lingui/react/macro'
-import { useMemo, useState } from 'react'
+import { use, useMemo, useState } from 'react'
+import { UpDownContext } from './board-cell'
 import { createPortal } from 'react-dom'
 import type { Problem } from '../../i18n/problem'
 import { Loading } from '../../ui/Loading'
@@ -662,6 +663,7 @@ function LeaderCard({
   factorLabel: Readonly<Record<LeaderFactor, string>>
   locale: string
 }) {
+  const updown = use(UpDownContext)
   const { t } = useLingui()
   if (!member) return null
   const streakLabels = cnLabelsFor(locale).streak
@@ -687,7 +689,7 @@ function LeaderCard({
     return t`数据源没给`
   }
   return (
-    <div className="kc-bs-card" style={{ left, top }} role="tooltip" data-testid="bs-card">
+    <div className="kc-bs-card" data-updown={updown} style={{ left, top }} role="tooltip" data-testid="bs-card">
       <div className="kc-bs-card-head">
         <span>{member.name}</span>
         <span>

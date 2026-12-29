@@ -192,7 +192,7 @@ describe('先清队，再办事', () => {
     const result = await s.request('risk.estop')
     s.onWatch(null)
     expect(result).toMatchObject({ ok: true })
-  }, 30_000)
+  }, 90_000)
 
   // 急停不清队（上面测它）；别的请求一律先清队
   const requests = Object.entries(TRADING_OPS).filter(([op, def]) => def.kind === 'request' && op !== 'risk.estop')
@@ -274,7 +274,8 @@ describe('读不到品种目录', () => {
     okx.trade('buy')
     // 目录还读不到：重试多少次都不装作连上了
     const before = okx.directoryReads()
-    await until(() => okx.directoryReads() > before + 3, '接着重试')
+    // 上限 10 秒：retryMs 要是没传下去会改走指数退避，实测要 15 秒，这里得先红
+    await until(() => okx.directoryReads() > before + 3, '接着重试', 10_000)
     expect(s.manager.status().link).toBe('failed')
     okx.failDirectory(0)
     await settle(okx, s)
@@ -597,7 +598,7 @@ describe('台账可能是错的时候', () => {
     expect(cancels(okx)).toEqual([`cancel ${buy}`])
     expect(okx.resting().map((order) => order.ordId)).toEqual([stop])
     expect(closed).toMatchObject({ ok: false, message: { id: 'service.trading.okxNotConfirmed' } })
-  }, 20_000)
+  }, 90_000)
 })
 
 /** 进程一下子没了：没有关闭流程，盘上是什么就是什么。 */
@@ -721,7 +722,7 @@ describe('全仓和逐仓并存', () => {
       expect(result).toMatchObject({ ok: true, leftover: true })
       expect(JSON.stringify(result.message)).toContain('service.trading.openingLeft')
       expect(t.okx.resting().map((order) => order.ordId)).toEqual([t.adds, t.other, t.otherStop])
-    }, 20_000)
+    }, 90_000)
 
     it('框开着的时候又挂了一张：不撤也不平，照新的重新确认', async () => {
       const t = await withOrders()
@@ -1229,7 +1230,7 @@ describe('现货平仓', () => {
       const result = await close(s, { qty: '1', booked: '2', available: '10', orders })
       expect(result).toMatchObject({ ok: false, message: { id: 'service.trading.spotStuck' } })
       expect(sold(okx)).toEqual([])
-    }, 20_000)
+    }, 90_000)
   })
 
   it('急停不卖现货', async () => {

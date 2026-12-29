@@ -27,7 +27,11 @@ async function connect(page: Page) {
   lane = await lanes.create(EVENING)
   await page.addInitScript((endpoint) => {
     Object.assign(window, {
-      katanaDesktop: { service: () => Promise.resolve(endpoint), onServiceChanged: () => () => {} },
+      katanaDesktop: {
+        service: () => Promise.resolve(endpoint),
+        onServiceChanged: () => () => {},
+        setAppearance: () => {},
+      },
     })
   }, lane.endpoint)
   await page.clock.setFixedTime(EVENING)
@@ -268,7 +272,7 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
   await lanes.setDatasetFault(lane!, { code: 'timeout', text: '上游超时' })
   const strip = tile(page, '市场状态')
   const staleNote = strip.locator('.kc-stale-note').first()
-  await expect(staleNote).toContainText(/停在 \d{2}:\d{2} · 上游超时/, { timeout: 20_000 })
+  await expect(staleNote).toContainText(/停在 \d{2}:\d{2} · (A 股主要指数：)?上游超时/, { timeout: 20_000 })
   await expect(staleNote).toBeVisible()
   await expect(strip.locator('.kc-mh-value').first()).toHaveText(/\d,\d{3}\.\d{2}/)
   await lanes.setDatasetFault(lane!, null)
@@ -563,7 +567,7 @@ test('分析面板换画法：涨幅榜换成条形榜，刷新后保持，换�
 
 // 还没接数据源的块不占主位（#2271 第 1 条）：「选股分析」里的「历史牛股」没接数据源，格子里只剩接上的；底下一行「还没接上」，点开写缺什么；
 // 整份都没接上的「基金与 ETF」不在「从模板新建」里。
-test('从模板新建「选股分析」：主位只有接上的格，没接上的收在底下一行，点开写缺什么；「基金与 ETF」不在模板里', async ({
+test('从模板新建「选股分析」：三格都接上，历史牛股跟百日新高同格做成页签；「基金与 ETF」不在模板里', async ({
   page,
 }) => {
   test.setTimeout(180_000)
@@ -572,19 +576,13 @@ test('从模板新建「选股分析」：主位只有接上的格，没接上�
   await openBoard(page, '选股分析')
 
   await expect(tile(page, 'RPS 强度')).toBeVisible()
-  await expect(tile(page, '百日新高')).toBeVisible()
+  await expect(tile(page, '历史牛股')).toBeVisible()
   await expect(board(page).locator('.kc-board-tile')).toHaveCount(3)
   await expect(board(page).locator('.kc-board-tile.is-pending')).toHaveCount(0)
   await expect(board(page).getByText('未接数据源')).toHaveCount(0)
-  await expect(board(page).getByRole('tab', { name: '历史牛股' })).toHaveCount(0)
-
-  const waiting = board(page).getByRole('group', { name: '未接入的组件' })
-  await expect(waiting).toContainText('未接入')
-  await waiting.getByRole('button', { name: '历史牛股' }).click()
-  const detail = page.getByRole('dialog', { name: '「历史牛股」未接入' })
-  await expect(detail).toContainText('260 个交易日')
-  await expect(detail).toContainText('还没有能给的连接')
-  await page.keyboard.press('Escape')
+  await expect(board(page).getByRole('group', { name: '未接入的组件' })).toHaveCount(0)
+  await board(page).getByRole('tab', { name: '百日新高' }).click()
+  await expect(tile(page, '百日新高')).toBeVisible()
 
   // 「情绪恐贪」里的恐贪指数接上了（#2483，#2679 改成按历史校准）：三格都在主位，读数是 0 到 100 的数，底下没有「还没接上」。
   await page.getByRole('button', { name: '新建', exact: true }).click()
@@ -973,4 +971,52 @@ test('「盘前盘中盘后」盘中页报头里，涨跌分布每档的家数�
   expect(outside).toEqual([])
   // 11 档的家数都写了（柱再矮也不丢数），档名两行都在。
   await expect(masthead.locator('.k-dist-count')).toHaveCount(11)
+})
+
+// #3467：「市场宽度」里的涨跌分布，家数、档名、横轴互不压着，图用满格子的宽。按元素边框判。
+test('A 股复盘的涨跌分布：家数与档名不重叠，图用满格子宽', async ({ page }) => {
+  test.setTimeout(180_000)
+  await openBoard(page)
+  for (const [width, height] of [
+    [1600, 900],
+    [1280, 800],
+  ] as const) {
+    await page.setViewportSize({ width, height })
+    const chart = tile(page, '市场宽度').locator('.k-pulse-dist')
+    await expect(chart.locator('.k-dist-col').first()).toBeVisible()
+    const problems = () =>
+      chart.evaluate((root) => {
+        const text = (el: Element) => {
+          const range = document.createRange()
+          range.selectNodeContents(el)
+          return range.getBoundingClientRect()
+        }
+        const shown = (selector: string) =>
+          [...root.querySelectorAll(selector)]
+            .filter((el) => getComputedStyle(el).visibility !== 'hidden' && el.textContent)
+            .map((el) => ({ name: el.textContent, box: text(el) }))
+            .filter((item) => item.box.width > 0)
+        const counts = shown('.k-dist-count')
+        const labels = shown('.k-dist-label')
+        const all = [...counts, ...labels, ...shown('.k-pulse-dist-title'), ...shown('.k-dist-totals')]
+        const found: string[] = []
+        for (const [at, a] of all.entries())
+          for (const b of all.slice(at + 1))
+            if (
+              Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left) > 1 &&
+              Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top) > 1
+            )
+              found.push(`${a.name} 压着 ${b.name}`)
+        // 横轴是柱区的下边：家数不能掉到它下面。
+        const axis = root.querySelector('.k-dist-plot')!.getBoundingClientRect().bottom
+        for (const count of counts) if (count.box.bottom > axis + 1) found.push(`${count.name} 越过横轴`)
+        const cell = root.closest('.k-pulse')!.getBoundingClientRect()
+        const own = root.getBoundingClientRect()
+        if (own.left - cell.left > 12 || cell.right - own.right > 12)
+          found.push(`左右空着 ${own.left - cell.left} / ${cell.right - own.right}`)
+        return found
+      })
+    await expect.poll(problems, { message: `${width}×${height}` }).toEqual([])
+    await page.screenshot({ path: test.info().outputPath(`dist-${width}.png`) })
+  }
 })

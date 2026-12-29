@@ -36,7 +36,7 @@ import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import { useMarginAccount } from '../ledger-tables/use-margin-account'
 import { AccountModeTag } from './AccountModeTag'
 import { AuctionTicket } from './AuctionTicket'
-import { type Timing } from './auction-ticket'
+import { sellMoment, type Timing } from './auction-ticket'
 import { Segmented } from '../../ui/Segmented'
 import { useNow } from '../../ui/use-now'
 import { now as clockNow } from '../../connections/clock'
@@ -44,8 +44,8 @@ import { applyMarginChange } from './margin-change'
 import { OrderEditCard } from './OrderEditCard'
 import { FeeTiers, LiquidationAfter } from './LiquidationAfter'
 import { paperRequest } from './paper-draft'
-import { useSpotSellable } from '../ledger-tables/spot-sellable'
-import { spotTicketLabels, paperTicketLabels } from './paper-ticket-labels'
+import { sellRejection, useSpotSellable } from '../ledger-tables/spot-sellable'
+import { paperTicketLabels, spotTicketLabels } from './paper-ticket-labels'
 import { paperMarginAvailable, paperSpotFunds } from './ticket-actions'
 import { useMarginSetting } from './use-margin-read'
 import { usePaperChart } from './use-paper-chart'
@@ -111,13 +111,6 @@ export function PaperOrderTicket({
   // 按哪天几点成交要跟着时钟走：越过 9:30、15:00 那一刻几秒内换成下一次（规则表算，同服务撮合用的 nextAuction）
   const now = useNow(5_000, clockNow)
   const phase = ashare?.phase(now) ?? null
-  // 现货、股票不能卖空（合约能）：卖出侧只写现在能卖多少，一点都卖不了时不摆卖出钮（desk-ticket.css 认 data-no-sell）
-  const sellable = useSpotSellable(account.id, instrument, now)?.qty ?? null
-  const noSell = sellable === '0'
-  const ticketLabels =
-    sellable === null
-      ? labels
-      : spotTicketLabels(labels, formatQty(sellable, null), account.paper?.market === 'ashare' ? t`股` : spec.base)
   // 今日收盘单只在交易时段收（同网关的 A 股规则）：午休、收盘以后、不开市的日子选不了，悬停写为什么
   const closeBlocked =
     ashare === null
@@ -128,6 +121,19 @@ export function PaperOrderTicket({
           ? null
           : t`今天的收盘集合竞价已经过了或今天不开市：用次日开盘单`
   const auctionTif = ashare && timing !== 'now' && !(timing === 'at_close' && closeBlocked) ? timing : null
+  const auctionAt = ashare && auctionTif ? ashare.auction(auctionTif === 'at_open' ? 'open' : 'close', now) : null
+  // 现货、股票不能卖空（合约能）：卖出侧只写现在能卖多少，一点都卖不了时不摆卖出钮（desk-ticket.css 认 data-no-sell）。
+  const sellAt = sellMoment(auctionTif ?? 'now', now, auctionAt)
+  const sellable = useSpotSellable(account.id, sellAt === null ? null : instrument, sellAt ?? undefined)
+  const noSell = sellable?.qty === '0'
+  const ticketLabels =
+    sellable === null
+      ? labels
+      : spotTicketLabels(
+          labels,
+          sellable.blocked === 'unknown' ? '—' : formatQty(sellable.qty, null),
+          ashare ? t`股` : spec.base,
+        )
   const freeCash = ashare ? parseDec(snapshot?.spotAvailable ?? '') : null
   const step = Number(spec.qtyStep) > 0 ? spec.qtyStep : (appQtyStep(instrument) ?? '0')
   const kind = margin ? 'linear' : 'spot'
@@ -171,6 +177,7 @@ export function PaperOrderTicket({
     }
   }, [])
   const fail = (text: string) => setMessage({ text, bad: true })
+  const noOpenTime = t`查不到下一次开盘的时间，次日开盘单先不能下`
   // KatanaUI 0.8.0 只受控价格。沿用票据自身的开仓 / 限价切换，保留数量、杠杆和保护草稿。
   const receivePrice = useEffectEvent((quote: TicketPrice) => {
     if (quote.accountId !== account.id || quote.instrument !== instrument || blocked) return
@@ -225,6 +232,12 @@ export function PaperOrderTicket({
     if (!active.current) return
     // 预检、确认框等着的时候行情断了：不凭旧价发出去
     if (lockedNow.current) return fail(lockedNow.current)
+    // 同上，可卖数也可能在这期间被别的卖单占满；次日开盘单按开盘那一刻算
+    const clock = clockNow()
+    const at = sellMoment(request.tif === 'at_open' ? 'at_open' : 'now', clock, ashare?.auction('open', clock) ?? null)
+    if (at === null) return fail(noOpenTime)
+    const rejected = sellRejection(host, request, at)
+    if (rejected) return fail(rejected.message)
     setBusy(true)
     try {
       const result = await execution.place(request)
@@ -336,7 +349,7 @@ export function PaperOrderTicket({
     <div
       className="kc-ot kc-paper-ticket"
       data-fees-open={feesOpen || undefined}
-      data-sellable={sellable ?? undefined}
+      data-sellable={sellable?.qty}
       data-no-sell={noSell || undefined}
     >
       <header className="kc-ot-top">
@@ -417,11 +430,14 @@ export function PaperOrderTicket({
           lot={{ min: Number(spec.minQty ?? step), step: Number(step) }}
           available={freeCash}
           held={held ? dec(held.qty) : dec('0')}
-          target={ashare!.auction(auctionTif === 'at_open' ? 'open' : 'close', now)}
+          sellable={sellable}
+          target={auctionAt}
           pricePlaces={places}
           defaultQty={rememberedQty(instrument) ?? spec.minQty ?? step}
           busy={busy || !!pending}
-          locked={blocked ?? (trading.connected ? noPrice : t`未连接本机服务，不能下单。`)}
+          locked={
+            blocked ?? (!trading.connected ? t`未连接本机服务，不能下单。` : sellAt === null ? noOpenTime : noPrice)
+          }
           onSubmit={(request, notional) => void submitAuction(request, notional)}
         />
       )}

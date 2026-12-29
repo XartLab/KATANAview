@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import { formatBarTime, type ChartApi, type PrimitiveHost, type PrimitiveScope } from '@katanaview/chart'
+import { paintLabelBox, formatBarTime, type ChartApi, type PrimitiveHost, type PrimitiveScope } from '@katanaview/chart'
 import type { BacktestTrade } from '../../../connections/sources/research'
 import { signed, tradeQuantity } from '../../kit/number-text'
 
@@ -46,11 +46,7 @@ function detail(scope: PrimitiveScope, segment: Segment, trade: StripTrade) {
   const height = line * lines.length + pad * 2
   const left = Math.max(0, Math.min(scope.width - width, (segment.left + segment.right - width) / 2))
   const top = Math.max(0, segment.top - height - pad)
-  ctx.fillStyle = options.colors.crosshairLabel
-  ctx.beginPath()
-  ctx.roundRect(left, top, width, height, 3)
-  ctx.fill()
-  ctx.fillStyle = options.colors.crosshairLabelText
+  ctx.fillStyle = paintLabelBox(ctx, options.colors, left, top, width, height, 3)
   lines.forEach((text, i) => ctx.fillText(text, left + pad, top + pad + line * (i + 0.5), width - pad * 2))
 }
 

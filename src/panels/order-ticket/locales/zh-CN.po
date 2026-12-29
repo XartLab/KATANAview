@@ -332,6 +332,11 @@ msgstr "午间休市（11:30–13:00），13:00 以后再下今日收盘单"
 msgid "单位委托价值"
 msgstr "单位委托价值"
 
+#. placeholder {0}: unitName(shownUnit)
+#: src/panels/order-ticket/OrderTicketForm.tsx
+msgid "单位已换成 {0}，请重新填数量"
+msgstr "单位已换成 {0}，请重新填数量"
+
 #: src/panels/order-ticket/AuctionTicket.tsx
 #: src/panels/order-ticket/paper-ticket-labels.ts
 #: src/panels/order-ticket/ticket-actions.ts
@@ -925,6 +930,10 @@ msgid "杠杆滑块"
 msgstr "杠杆滑块"
 
 #: src/panels/order-ticket/PaperOrderTicket.tsx
+msgid "查不到下一次开盘的时间，次日开盘单先不能下"
+msgstr "查不到下一次开盘的时间，次日开盘单先不能下"
+
+#: src/panels/order-ticket/PaperOrderTicket.tsx
 #: src/panels/order-ticket/TicketSubmitFooter.tsx
 msgid "查看委托"
 msgstr "查看委托"
@@ -1126,11 +1135,6 @@ msgstr "空"
 msgid "空着不设"
 msgstr "空着不设"
 
-#: src/panels/order-ticket/spec.tsx
-msgctxt "tooltip"
-msgid "空着是品种的默认数量。写的是下面「数量单位」里选的单位的数，要是十进制数"
-msgstr "空着是品种的默认数量。写的是下面「数量单位」里选的单位的数，要是十进制数"
-
 #: src/panels/order-ticket/AuctionTicket.tsx
 #: src/panels/order-ticket/OrderTicketBody.tsx
 #: src/panels/order-ticket/PaperOrderTicket.tsx
@@ -1311,6 +1315,11 @@ msgstr "这个本机服务没有装配可下单的账户：没有模拟盘，也
 msgid "这个账户是现货模式，不能下合约单：到 OKX「交易设置 › 账户模式」改成合约模式（单币种保证金）。"
 msgstr "这个账户是现货模式，不能下合约单：到 OKX「交易设置 › 账户模式」改成合约模式（单币种保证金）。"
 
+#. placeholder {0}: shares(issue.sellable)
+#: src/panels/order-ticket/AuctionTicket.tsx
+msgid "这张单最多能卖 {0} 股"
+msgstr "这张单最多能卖 {0} 股"
+
 #: src/panels/order-ticket/OrderEditCard.tsx
 msgid "这张单的止盈止损"
 msgstr "这张单的止盈止损"
@@ -1376,7 +1385,3 @@ msgstr "风险 {0} · 盈亏比 {1}R"
 #: src/panels/order-ticket/OrderTicketForm.tsx
 msgid "高级"
 msgstr "高级"
-
-#: src/panels/order-ticket/spec.tsx
-msgid "默认"
-msgstr "默认"

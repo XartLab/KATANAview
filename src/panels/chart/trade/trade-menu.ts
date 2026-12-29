@@ -22,9 +22,9 @@ import { qtyText } from '../../kit/order/order-qty'
 import { closeLine, placeAt, tradeQty, type TradeScope } from './trade-actions'
 import { confirmThen, notionalOf } from '../../kit/order/confirm-rule'
 import { priceAtTicks, ticksFrom } from '../../kit/order/order-ticket-offset'
-import { requestPositionAction } from '../../kit/order/position-action'
+import { requestPositionAction } from '../../ledger-tables/position-action'
 import { noteResult } from '../../kit/order/trade-note'
-import { spotSellableNow, noSellableNote } from '../../ledger-tables/spot-sellable'
+import { closeBlocked, noSellableNote, sellRejection, spotSellableNow } from '../../ledger-tables/spot-sellable'
 import { triggerName } from '../../kit/alerts/trigger-names'
 import { priceLabel } from '../copy-price'
 import { isLive, parseTradeLine, priceText } from './trade-overlay'
@@ -53,6 +53,18 @@ export function tradeScopeNow(
     picked: chartPickedAccount(host, accounts, host.store.get().prefs.tradeAccount),
   })
 }
+
+/**
+ * 买卖条没摆出来时的买卖快捷键：不下单（只有买卖条接这条消息下单），但一股都卖不了的卖出要写明原因。返回退订。
+ */
+export const noteHiddenSell = (host: PanelHost, ctx: PanelContext): (() => void) =>
+  host.link.subscribe(ctx.instance.id, (message) => {
+    if (message.type !== 'quickTrade') return
+    const scope = tradeScopeNow(host, ctx)
+    const rejected =
+      scope && sellRejection(host, { account: scope.accountId, instrument: scope.instrument, side: message.side })
+    if (rejected) void noteResult(ctx.instance.id, Promise.resolve(rejected))
+  })
 
 /**
  * 在 price 这一价能挂的两张单，随价在现价的哪一边变（照 TradingView 图表右键的两项：指针在现价下方是「买入限价 / 卖出止损」，
@@ -100,6 +112,9 @@ export function tradeOrderEntries(
     disabled: rescaled || scope === null || price === null || (side === 'sell' && noSell !== null),
     onSelect: () => {
       if (!scope || price === null || rescaled) return
+      const rejected = () => sellRejection(host, { account: scope.accountId, instrument: scope.instrument, side })
+      const now = rejected()
+      if (now) return void noteResult(ctx.instance.id, Promise.resolve(now))
       const code = instrumentCode(scope.instrument)
       const name = side === 'buy' ? t`买入` : t`卖出`
       const kind = type === 'limit' ? t`限价` : t`止损`
@@ -107,7 +122,13 @@ export function tradeOrderEntries(
         side,
         title: t`确认${name} ${code}`,
         lines: [t`${name} ${code} · ${kind} ${amount}${where}`],
-        run: () => void noteResult(ctx.instance.id, placeAt(host.execution, scope, side, type, qty, price)),
+        run: () => {
+          const late = rejected()
+          void noteResult(
+            ctx.instance.id,
+            late ? Promise.resolve(late) : placeAt(host.execution, scope, side, type, qty, price),
+          )
+        },
       })
     },
   }))
@@ -277,10 +298,18 @@ export function tradeLineEntries(host: PanelHost, ctx: PanelContext, hit: string
   const protection = orders.filter(
     (order) => order.instrument === scope.instrument && isLive(order) && exitLegOf(order)?.protection === true,
   )
+  const sellable = spotSellableNow(host, scope.accountId, scope.instrument)
+  const locked = closeBlocked(sellable)
   return [
-    { type: 'item', label: t`平仓`, onSelect: () => requestPositionAction(host, ctx, scope, 'close') },
+    {
+      type: 'item',
+      label: t`平仓`,
+      hint: locked ?? undefined,
+      disabled: locked !== null,
+      onSelect: () => requestPositionAction(host, ctx, scope, 'close'),
+    },
     // 现货、股票不能卖空，没有反手
-    ...(spotSellableNow(host, scope.accountId, scope.instrument) === null
+    ...(sellable === null
       ? [
           {
             type: 'item' as const,

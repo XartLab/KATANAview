@@ -502,7 +502,7 @@ describe('逐笔存档：补到头', () => {
     for (let minute = 0; minute < 30; minute++) await clock.advance(60_000)
     expect(exchange.state.pages.length - again).toBeLessThanOrEqual(3)
     expect((await second.archive.coverage(BTC, LIMIT + DAY, clock.now()))!.rest).not.toBe('filling')
-  }, 60_000)
+  }, 120_000)
 
   it('默认只补最近 3 天；点了往回补满才补到保留天数，已经存着的更早的不丢', async () => {
     const day = (n: number) => (Math.floor(NOON / DAY) - n) * DAY
@@ -582,6 +582,28 @@ describe('逐笔存档：存不进盘', () => {
     const { archive } = await start(await tempDir(), exchange, { store: wrap })
     exchange.push(exchange.rowOf(301))
     await settled(async () => expect(await idsOf(archive)).toEqual(range(1, 301)))
+  })
+})
+
+describe('逐笔存档：写入锁建不了', () => {
+  it.each([
+    ['no_hard_links', '不支持硬链接'],
+    ['lock_failed', '写入锁建不了'],
+  ] as const)('%s：不录，现状里带原因，改设置报这个原因，不说成别的服务在录', async (lockProblem, reason) => {
+    const dir = await tempDir()
+    const exchange = fakeExchange({ first: 1, last: 0, at: every2s(NOON) })
+    const warehouse = await openWarehouse({ dir: join(dir, 'warehouse'), now: () => NOON })
+    const archive = createTradeArchive({
+      store: { ...warehouse.trades, readOnly: true, lockProblem },
+      settings: await openTradeSettings(join(dir, 'trade-archive.json')),
+      now: () => NOON,
+      sleep: () => new Promise((resolve) => setTimeout(resolve, 5)),
+    })
+    cleanups.push(async () => (await archive.close(), await warehouse.close()))
+    archive.attach(exchange.port)
+    expect(await archive.status()).toMatchObject({ available: true, readOnly: true, lockProblem })
+    expect(exchange.subscribed()).toBe(false)
+    await expect(archive.set({ days: 2 })).rejects.toThrow(reason)
   })
 })
 

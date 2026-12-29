@@ -365,6 +365,10 @@ msgstr "└ Closing fill {0}"
 msgid "└ 开仓批次 {0}"
 msgstr "└ Opening lot {0}"
 
+#: src/panels/ledger-tables/position-action.ts
+msgid "A 股股票不能卖空，没有反手"
+msgstr ""
+
 #: src/panels/ledger-tables/trades-ask.ts
 msgid "Agent 补录"
 msgstr "Added by Agent"
@@ -558,7 +562,7 @@ msgstr "Notify only"
 
 #: src/panels/ledger-tables/spot-sellable.ts
 msgid "今天买的股下一个交易日才能卖（A 股 T+1）"
-msgstr "Shares bought today can be sold from the next trading day (A-share T+1)"
+msgstr ""
 
 #: src/panels/ledger-tables/LotRemindersDialog.tsx
 msgid "今天到期"
@@ -1118,6 +1122,10 @@ msgstr "Instrument × account"
 #: src/panels/ledger-tables/NavBenchmark.tsx
 msgid "品种的数据源没连接，取不到日收盘，净值没法定版。"
 msgstr "Instrument data source is disconnected; cannot fetch daily close to finalize NAV."
+
+#: src/panels/ledger-tables/ashare-sellable.ts
+msgid "品种目录里没有它，算不出能卖几股"
+msgstr ""
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "品种类型"
@@ -1828,7 +1836,11 @@ msgstr "Market data for the holding period is unavailable; not estimated."
 
 #: src/panels/ledger-tables/spot-sellable.ts
 msgid "持仓都被挂着的卖单占住了：先撤单再卖"
-msgstr "Pending sell orders are holding your whole position: cancel them first, then sell"
+msgstr ""
+
+#: src/panels/ledger-tables/ashare-sellable.ts
+msgid "持仓里有今天买的，下一个交易日才能全平（A 股 T+1）；以前买的可以部分平仓"
+msgstr ""
 
 #: src/panels/ledger-tables/round-columns.ts
 msgid "持有"
@@ -2190,6 +2202,10 @@ msgstr "Sellable from tomorrow"
 #: src/panels/ledger-tables/position-risk.ts
 msgid "有仓位还没有最新价，强平价算不出；行情到了就有"
 msgstr "A position has no last price yet. The liquidation price appears once quotes arrive."
+
+#: src/panels/ledger-tables/position-action.ts
+msgid "有全仓、逐仓几份仓位，反手一次只能反一份，请到仓位表里选"
+msgstr "There are cross and isolated positions. Reverse one at a time from the positions table."
 
 #: src/panels/ledger-tables/NavNotes.tsx
 msgid "有持仓却还没有任何收盘价的日子，净值不估、曲线断开"

@@ -47,6 +47,7 @@ import { RemoveSectionDialog } from './RemoveSectionDialog'
 import type { DailyView } from './use-daily-prepare'
 import { WatchlistSectionRow } from './WatchlistSectionRow'
 import { resolveColumns } from '../kit/config'
+import { MAX_COMPARE } from '../kit/compare-link'
 import { usePanelHost } from '../kit/host'
 import { MenuEntries } from '../kit/toolbar/MenuEntries'
 import type { MenuEntry, PanelContext } from '../kit/types'
@@ -99,6 +100,7 @@ import { rowTops, rowWindow, WINDOW_MIN } from './row-window'
 import { BOARD_NAME } from '../kit/table/cn-columns'
 import { watchlistName } from '../kit/symbol/watchlist-name'
 import { publishSequence, retractSequence, touchSequence } from '../kit/symbol/symbol-sequence'
+import { usePreviewSource } from '../kit/symbol/stock-preview'
 import { symbolTip } from '../kit/symbol/symbol-identity'
 import { InlineSymbolNote } from '../kit/symbol/InlineSymbolNote'
 import { flagName } from '../kit/symbol/watchlist-name'
@@ -548,11 +550,38 @@ export function WatchlistTable({
     else publishSequence(panelId, group, sequenceName, sequenceKey.split('\n'))
   }, [panelId, group, sequenceName, sequenceKey])
   useEffect(() => () => retractSequence(panelId), [panelId])
+  // 个股预览（#2985）：双击行或空格打开，翻的是此刻显示的顺序；关掉后选中行停在最后看的那只（键盘那一行跟过去，上面的 effect 滚进视野）。
+  const preview = usePreviewSource({
+    preview: host.stockPreview,
+    source: panelId,
+    widget: panelId,
+    linked: group !== null,
+    name: sequenceName,
+    symbols: aggregated ? [] : order,
+    onReturn: (ref) => setSelection({ selected: new Set([ref]), anchor: ref, cursor: ref }),
+  })
 
   const open = (ref: string) => {
     touchSequence(panelId)
     if (ref !== opened) onOpen(ref)
   }
+  /**
+   * 多股对比（复盘吧 Z97，#3005）：这几只新开一页，每只一对日 K + 分时。合并行用它这一行的品种（几个市场里显示的那一个），不展开。
+   * 最多 10 只，多的宿主不放并在结果里说；结果说一句。
+   */
+  const compare = (refs: readonly string[]) => {
+    const result = host.openCompare(refs)
+    if (!result.ok) onMessage(result.message, true)
+    else if (result.message) onMessage(result.message, false)
+  }
+  /** 菜单里的「多股对比」（行菜单、分组菜单）：两只以上才能点。 */
+  const compareEntry = (refs: readonly string[], label?: string): MenuEntry => ({
+    type: 'item',
+    label: label ?? (refs.length > 1 ? plural(refs.length, { other: '多股对比 # 只' }) : t`多股对比`),
+    hint: refs.length < 2 ? t`先多选几只` : refs.length > MAX_COMPARE ? t`只取前 ${MAX_COMPARE} 只` : undefined,
+    disabled: refs.length < 2,
+    onSelect: () => compare(refs),
+  })
   /** 右键菜单与 Delete 作用的行：有选择是选择，没有是键盘所在的那一行。 */
   const targets = (): string[] => {
     const picked = order.filter((ref) => selection.selected.has(ref))
@@ -734,6 +763,11 @@ export function WatchlistTable({
       setFinAt(null)
       return
     }
+    if (action === 'watchlist.preview' && cursor !== null && !aggregated) {
+      event.preventDefault()
+      preview(cursor, document.getElementById(rowId(cursor)))
+      return
+    }
     if (action === 'watchlist.moveUp' || action === 'watchlist.moveDown') {
       event.preventDefault()
       nudge(action === 'watchlist.moveUp' ? 'up' : 'down')
@@ -892,6 +926,7 @@ export function WatchlistTable({
       disabled: refs.length !== 1,
       onSelect: () => open(refs[0]),
     },
+    compareEntry(refs),
     { type: 'separator' },
     {
       type: 'submenu',
@@ -918,6 +953,7 @@ export function WatchlistTable({
       disabled: refs.length !== 1,
       onSelect: () => open(refs[0]),
     },
+    compareEntry(refs),
     { type: 'separator' },
     {
       type: 'submenu',
@@ -1002,6 +1038,7 @@ export function WatchlistTable({
           act({ type: 'collapseSection', list: list.id, section: section.id, collapsed: !section.collapsed }),
       },
       { type: 'item', label: t`改名`, onSelect: () => setEditing(section.id) },
+      compareEntry(group?.rows.map((row) => row.ref) ?? [], t`多股对比这一组`),
       { type: 'separator' },
       {
         type: 'item',
@@ -1099,6 +1136,7 @@ export function WatchlistTable({
         className={classes}
         draggable={canDrag}
         onClick={(event) => onRowClick(event, row.ref)}
+        onDoubleClick={aggregated ? undefined : (event) => preview(row.ref, event.currentTarget)}
         onDragStart={(event) => onDragStart(event, row.ref)}
         onDragEnd={endDrag}
         onDragOver={(event) => onDragOver(event, { ref: row.ref })}

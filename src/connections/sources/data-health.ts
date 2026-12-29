@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { LockProblem } from '@katanaview/market/wire/trade-archive'
 import { sharedEndpoint } from '../agent/builtin-chat'
 import type { ServiceEndpoint } from '../service/local-service'
+import { parseLockProblem } from './data-status'
 
 // A 股数据体检（#2787）：本机服务对本地仓库里 A 股日 K 与分钟 K 跑的判据（packages/service/src/data-status/health.ts，
 // 判据本身在 @katanaview/market/data-health）。服务的包不进前端依赖图，响应的形状在这里自己校验，不认的字段当没有、不编。
@@ -53,6 +55,8 @@ export type DataHealth =
   | { warehouse: 'none'; at: number }
   | {
       warehouse: 'ready' | 'read-only'
+      /** 只读是因为写入锁建不了；没有就是别的进程占着。 */
+      lockProblem?: LockProblem
       at: number
       today: string
       profile: HealthProfile
@@ -141,6 +145,7 @@ export function parseDataHealth(value: unknown): DataHealth | null {
   if (!profile || typeof value.today !== 'string' || !Array.isArray(value.groups)) return null
   return {
     warehouse: value.warehouse,
+    ...parseLockProblem(value),
     at: value.at,
     today: value.today,
     profile,
