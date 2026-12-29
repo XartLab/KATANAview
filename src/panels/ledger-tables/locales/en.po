@@ -2630,7 +2630,7 @@ msgstr "Clear all records in the ledger. Export first, or explicitly choose to d
 
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "滑点"
-msgstr ""
+msgstr "Slippage"
 
 #. placeholder {0}: basis ?? ''
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
@@ -2904,7 +2904,7 @@ msgstr "Gateway"
 
 #: src/panels/ledger-tables/OrderProgressCell.tsx
 msgid "股"
-msgstr ""
+msgstr "Shares"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "股票"

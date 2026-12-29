@@ -5,11 +5,13 @@ import { SCRIPT_REF } from '../analysis/script/definition'
 import { openMenuPanel } from './open-menu-panel'
 import { splitCells, splitLeaves } from './pane/split-tree'
 import { newConnection, newPublicConnection, openSourceIds } from '../connections/connect/connection'
+import { defaultTarget } from '../connections/connect/quick-connect'
 import { watchlistSymbols } from '../panels/kit/symbol/watchlists'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test'
 import { activateLocale } from '../i18n/i18n'
 import { connectTestAgent } from '../agent/test-agent'
 import { currentDirectory, loadDirectory } from '../connections/sources/data-sources'
+import { createWindowsEnv } from './windows-test-env'
 import { liveSourceFor } from '../connections/sources/sources'
 import type { Quote24h } from '@katanaview/market/instruments'
 import { createLedger, createMemoryPort } from '@katanaview/ledger'
@@ -41,7 +43,7 @@ import { monitorClient } from '../connections/service/monitor'
 import { createFakeAlertService } from '../connections/service/test-alert-service'
 import { sharedDrawings } from '../panels/kit/drawing/drawing-scope'
 import { linkMainOf } from './link-main-panels'
-import { createConsoleController, PREFS_STORAGE_KEY } from './store'
+import { createConsoleController, PREFS_STORAGE_KEY, type ConsoleController } from './store'
 import { SCRIPT_STORAGE_KEY } from './script-storage'
 import { DEFAULT_TEMPLATE, FIRST_SCREEN_TEMPLATE } from './templates/templates'
 import { isTradingDesk } from './templates/trading-desk'
@@ -4547,6 +4549,143 @@ describe('首屏默认工作区（交易布局）', () => {
     node.kind === 'pane' ? [node.instanceId] : node.children.flatMap(leaves)
 
   const tradingPanes = [['chart'], ['accounts'], ['orderBook', 'trades', 'watchlist'], ['orderTicket']]
+  const sim = [{ ...newPublicConnection('sim')!, on: true }]
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+  const symbols = (controller: ConsoleController) =>
+    controller
+      .activeWorkspace()
+      .layout.panes.flatMap((pane) => pane.widgets.filter((item) => item.group === 'A').map((item) => item.symbol))
+
+  it('等待目录期间主动选过再清空，迟到的结果不会改回默认品种', async () => {
+    const controller = fresh()
+    const chart = controller.activeWorkspace().layout.panes[0].widgets[0]
+    const source = liveSourceFor('SIM1USDT-PERP.SIM', ['service:sim'])!
+    const directory = await source.directory()
+    const pending = Promise.resolve(directory)
+    vi.spyOn(source, 'directory').mockReturnValueOnce(pending)
+    controller.receiveConnections(sim)
+    controller.panelAction(chart.id, { type: 'symbol', symbol: 'SIM2USDT-PERP.SIM' })
+    controller.panelAction(chart.id, { type: 'symbol', symbol: null })
+    await pending
+    expect(symbols(controller)).toEqual(Array(6).fill(null))
+  })
+
+  it('别的窗口选过又清空：这边迟到的目录不再填回默认品种', async () => {
+    const env = createWindowsEnv()
+    const w1 = env.openWindow()
+    const first = w1.controller.store.state.workspace.activeWorkspaceId
+    await w1.controller.claimWorkspace(first)
+    w1.controller.createWorkspace('ws-2')
+    await env.flush()
+    const w2 = env.openWindow()
+    await w2.controller.claimWorkspace('ws-2')
+    const other = w2.controller.addWidget('ws-2', 'p1', 'chart')!
+    w2.controller.panelAction(other, { type: 'group', group: 'A' })
+    for (const window of [w1, w2]) window.controller.receiveConnections(sim)
+    const source = liveSourceFor('SIM1USDT-PERP.SIM', ['service:sim'])!
+    const directory = await source.directory()
+    let arrive = () => {}
+    const late = new Promise<typeof directory>((resolve) => (arrive = () => resolve(directory)))
+    const spy = vi.spyOn(source, 'directory').mockReturnValue(late)
+    w1.controller.createWorkspaceFromTemplate('four', 'crypto-4-charts')
+    await w1.controller.claimWorkspace('four')
+    expect(spy).toHaveBeenCalled()
+    const four = () =>
+      w1.controller.store.state.workspace.workspaces
+        .find((item) => item.id === 'four')!
+        .layout.panes.flatMap((pane) => pane.widgets.filter((item) => item.group === 'A').map((item) => item.symbol))
+    w2.controller.panelAction(other, { type: 'symbol', symbol: 'SIM2USDT-PERP.SIM' })
+    expect(four()).toEqual(Array(4).fill('SIM2USDT-PERP.SIM'))
+    w2.controller.panelAction(other, { type: 'symbol', symbol: null })
+    arrive()
+    await late
+    await env.flush()
+    expect(four()).toEqual(Array(4).fill(null))
+  })
+
+  it('无默认连接时不补选，稍后手动连上也不追填；新建的四图仍按同组联动', async () => {
+    const controller = fresh()
+    controller.receiveConnections([])
+    controller.receiveConnections(sim)
+    controller.createWorkspaceFromTemplate('four', 'crypto-4-charts')
+    const target = await defaultTarget(liveSourceFor('SIM1USDT-PERP.SIM', ['service:sim'])!)
+    await vi.waitFor(() => expect(symbols(controller)).toEqual(Array(4).fill(target!.ref)))
+    expect(controller.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].symbol).toBeNull()
+    controller.createWorkspaceFromTemplate('watch', 'cn-watch')
+    expect(symbols(controller).every((symbol) => symbol === null)).toBe(true)
+  })
+
+  it('目录失败后显示原因，手选再清空不重新显示错误', async () => {
+    const controller = fresh()
+    const chart = controller.activeWorkspace().layout.panes[0].widgets[0]
+    const status = () => controller.store.state.openingSymbols?.get(chart.id)
+    expect(status()).toBe('pending')
+    const source = liveSourceFor('SIM1USDT-PERP.SIM', ['service:sim'])!
+    vi.spyOn(source, 'directory').mockRejectedValueOnce(new Error('offline'))
+    controller.receiveConnections(sim)
+    await vi.waitFor(() => expect(status()).toEqual({ error: expect.stringContaining('品种目录') }))
+    controller.panelAction(chart.id, { type: 'symbol', symbol: 'SIM2USDT-PERP.SIM' })
+    controller.panelAction(chart.id, { type: 'symbol', symbol: null })
+    expect(status()).toBeUndefined()
+  })
+
+  it('目录失败后断开唯一的行情源：旧错误清掉，不重新选品种', async () => {
+    const controller = fresh()
+    const chart = controller.activeWorkspace().layout.panes[0].widgets[0]
+    const status = () => controller.store.state.openingSymbols?.get(chart.id)
+    const source = liveSourceFor('SIM1USDT-PERP.SIM', ['service:sim'])!
+    vi.spyOn(source, 'directory').mockRejectedValueOnce(new Error('offline'))
+    controller.receiveConnections(sim)
+    await vi.waitFor(() => expect(status()).toEqual({ error: expect.stringContaining('品种目录') }))
+    controller.receiveConnections([])
+    expect(status()).toBeUndefined()
+    expect(chart.symbol).toBeNull()
+  })
+
+  it('目录失败后先连新源、再断开失败的源：旧错误清掉', async () => {
+    const controller = fresh()
+    const chart = controller.activeWorkspace().layout.panes[0].widgets[0]
+    const status = () => controller.store.state.openingSymbols?.get(chart.id)
+    const source = liveSourceFor('SIM1USDT-PERP.SIM', ['service:sim'])!
+    vi.spyOn(source, 'directory').mockRejectedValueOnce(new Error('offline'))
+    controller.receiveConnections(sim)
+    await vi.waitFor(() => expect(status()).toEqual({ error: expect.stringContaining('品种目录') }))
+    const other = sim.map((row) => ({ ...row, id: 'other', provider: 'okx' }))
+    controller.receiveConnections([...sim, ...other] as never)
+    expect(status()).toBeDefined()
+    controller.receiveConnections(other as never)
+    expect(status()).toBeUndefined()
+  })
+
+  it('首次连接只初始化一次，清空后重连和读档都保留空组', async () => {
+    const storage = memory()
+    const controller = createConsoleController(storage)
+    controller.receiveConnections(sim)
+    const target = await defaultTarget(liveSourceFor('SIM1USDT-PERP.SIM', ['service:sim'])!)
+    expect(target?.perp).toBe(true)
+    await vi.waitFor(() => expect(symbols(controller)).toEqual(Array(6).fill(target!.ref)))
+    const chart = controller.activeWorkspace().layout.panes[0].widgets[0]
+    controller.panelAction(chart.id, { type: 'symbol', symbol: null })
+    controller.receiveConnections(sim)
+    const restored = createConsoleController(storage)
+    restored.receiveConnections(sim)
+    await liveSourceFor('SIM1USDT-PERP.SIM', ['service:sim'])!.directory()
+    expect(symbols(controller)).toEqual(Array(6).fill(null))
+    expect(symbols(restored)).toEqual(Array(6).fill(null))
+  })
+
+  it('最近品种跳过股票，在原图清空后仍用于新建的专业布局，不回填原图', async () => {
+    const controller = fresh()
+    const chart = controller.activeWorkspace().layout.panes[0].widgets[0]
+    for (const symbol of ['SIM2USDT-PERP.SIM', '600519.XSHG', null])
+      controller.panelAction(chart.id, { type: 'symbol', symbol })
+    controller.receiveConnections(sim)
+    controller.createWorkspaceFromTemplate('pro', 'crypto-pro-right')
+    await vi.waitFor(() => expect(new Set(symbols(controller))).toEqual(new Set(['SIM2USDT-PERP.SIM'])))
+    expect(controller.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].symbol).toBeNull()
+  })
 
   it('新用户第一次打开：主图下方账户，右栏上盘口下下单', () => {
     const controller = fresh()
@@ -4702,7 +4841,7 @@ describe('首屏默认工作区（交易布局）', () => {
       expect(widgets.some((widget) => widget.kind === trading)).toBe(false)
   })
 
-  it('从交易模板新建沿用焦点页签的品种，整组包括下单面板一起看它，不改原工作区', () => {
+  it('从交易模板新建沿用焦点页签的品种，整组包括下单面板一起看它，不改原工作区', async () => {
     const controller = fresh()
     const source = controller.activeWorkspace().id
     controller.setWorkspaceLayout(source, {
@@ -4715,15 +4854,36 @@ describe('首屏默认工作区（交易布局）', () => {
       },
     })
     controller.focusPane(source, 'p2')
+    controller.receiveConnections(sim)
     const before = controller.activeWorkspace().layout
     expect(controller.createWorkspaceFromTemplate('desk', 'trading-desk')).toBe('desk')
+    await vi.waitFor(() => expect(symbols(controller)[0]).toBe('SIM2USDT-PERP.SIM'))
     const widgets = controller.activeWorkspace().layout.panes.flatMap((pane) => pane.widgets)
     expect(widgets.find((item) => item.kind === 'orderTicket')?.symbol).toBe('SIM2USDT-PERP.SIM')
     expect(widgets.every((item) => item.symbol === 'SIM2USDT-PERP.SIM')).toBe(true)
     expect(controller.store.state.workspace.workspaces.find((item) => item.id === source)?.layout).toEqual(before)
   })
 
-  it('焦点页签没品种时交易模板取主图品种，监控模板不沿用', () => {
+  it.each(['all', 'cn'] as const)('正在看 A 股（市场 %s）时从交易模板新建，图表和下单面板都带着那只股票', (market) => {
+    const controller = fresh()
+    const source = controller.activeWorkspace().id
+    controller.setMarket(source, market)
+    controller.setWorkspaceLayout(source, {
+      layout: { panels: [{ kind: 'chart', symbol: '600519.XSHG' }] },
+    })
+    controller.receiveConnections(sim)
+    for (const template of ['trading-desk', 'quant-research', 'strategy-run']) {
+      controller.activateWorkspace(source)
+      const id = controller.createWorkspaceFromTemplate(`cn-${template}`, template)!
+      const made = controller.store.state.workspace.workspaces.find((item) => item.id === id)!
+      const group = made.layout.panes.flatMap((pane) => pane.widgets).filter((item) => item.group === 'A')
+      expect(group.length).toBeGreaterThan(0)
+      expect(group.every((item) => item.symbol === '600519.XSHG')).toBe(true)
+      expect(group.some((item) => controller.store.state.openingSymbols?.has(item.id))).toBe(false)
+    }
+  })
+
+  it('焦点页签没品种时取主图品种，监控只沿用到联动组', async () => {
     const controller = fresh()
     const source = controller.activeWorkspace().id
     controller.setWorkspaceLayout(source, {
@@ -4732,15 +4892,12 @@ describe('首屏默认工作区（交易布局）', () => {
         children: [{ panels: [{ kind: 'runCenter' }] }, { panels: [{ kind: 'chart', symbol: 'SIM1USDT-PERP.SIM' }] }],
       },
     })
+    controller.receiveConnections(sim)
     controller.createWorkspaceFromTemplate('desk', 'trading-desk')
-    expect(controller.activeWorkspace().layout.panes[0].widgets[0].symbol).toBe('SIM1USDT-PERP.SIM')
+    await vi.waitFor(() => expect(symbols(controller)[0]).toBe('SIM1USDT-PERP.SIM'))
     controller.createWorkspaceFromTemplate('watch', 'monitor')
-    expect(
-      controller
-        .activeWorkspace()
-        .layout.panes.flatMap((pane) => pane.widgets)
-        .every((item) => item.symbol === null),
-    ).toBe(true)
+    await vi.waitFor(() => expect(symbols(controller)).toEqual(['SIM1USDT-PERP.SIM', 'SIM1USDT-PERP.SIM']))
+    expect(controller.activeWorkspace().layout.panes[0].widgets[0].symbol).toBeNull()
   })
 
   it('从交易模板新建与首屏布局一致，所有页签都在联动组 A', () => {

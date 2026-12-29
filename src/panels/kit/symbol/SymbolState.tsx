@@ -73,10 +73,11 @@ export function SymbolState({
   const sources = useServiceSources()
   const ashare = ctx.market === 'cn'
   const connected = hasChartSource(connections, !!quickConnect && resolved.state === 'idle' && ashare)
+  const opening = useSelector(host.store, (state) => state.openingSymbols?.get(ctx.instance.id))
   const quick = quickConnect && resolved.state === 'idle' ? quickConnectSource(sources, connections, ashare) : null
   const [notice, setNotice] = useState<string | null>(null)
   // 已连接的空图按工作区市场推荐品种。
-  const suggest = quickConnect && resolved.state === 'idle' && connected
+  const suggest = quickConnect && resolved.state === 'idle' && connected && !opening
   const candidates = useMemo(
     () => (suggest ? chartSources(sources, connections, ashare, ctx.instance.id) : []),
     [suggest, sources, connections, ashare, ctx.instance.id],
@@ -104,6 +105,13 @@ export function SymbolState({
   const choose = <Button onClick={() => ctx.openDialog({ type: 'instruments' })}>{t`选择品种`}</Button>
   switch (resolved.state) {
     case 'idle':
+      if (opening === 'pending') return <PanelState title={t`正在连接行情…`} />
+      if (opening)
+        return (
+          <PanelState title={idle} actions={choose}>
+            <p>{opening.error}</p>
+          </PanelState>
+        )
       if (quick)
         return (
           <PanelState

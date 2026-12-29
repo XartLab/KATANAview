@@ -15617,6 +15617,10 @@ msgstr "已开启，行情通道断开了，正在重连"
 msgid "已开启，还没配置"
 msgstr "已开启，还没配置"
 
+#: src/workspace/templates/opening-symbol.ts
+msgid "已开启的行情源里没有可用的加密品种。"
+msgstr "已开启的行情源里没有可用的加密品种。"
+
 #: src/panels/CatalogItems.tsx
 msgctxt "tooltip"
 msgid "已开在工作区里，点一下跳过去"
@@ -23430,6 +23434,14 @@ msgstr "没卸载成：连不上本机服务"
 #: src/analysis/adapters/SealHoldView.tsx
 msgid "没取到"
 msgstr "没取到"
+
+#: src/workspace/templates/opening-symbol.ts
+msgid "没取到行情源清单，请检查本机服务。"
+msgstr "没取到行情源清单，请检查本机服务。"
+
+#: src/workspace/templates/opening-symbol.ts
+msgid "没取到行情源的品种目录，请检查网络或代理设置。"
+msgstr "没取到行情源的品种目录，请检查网络或代理设置。"
 
 #: src/analysis/adapters/CloseCompareView.tsx
 msgid "没变"

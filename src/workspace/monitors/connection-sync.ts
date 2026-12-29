@@ -2,6 +2,8 @@
 import type { ConnectionAction } from '../../connections/connect/connection-actions'
 import { createConnectionRegistry, type ConnectionRegistry } from '../../connections/connect/connection-registry'
 import { localService, type LocalServiceMonitor, type ServiceEndpoint } from '../../connections/service/local-service'
+import { serviceLink } from '../../connections/sources/service-sources'
+import { textOf } from '../../i18n/text'
 import { t } from '@lingui/core/macro'
 import '../../i18n/i18n'
 import { log } from '../../logging/log'
@@ -109,14 +111,21 @@ export function followConnections(controller: ConsoleController, deps: Connectio
     if (!alive || pending > 0) return
     if (listed.ok) {
       controller.receiveConnections(listed.connections)
+      controller.openingConnectionRestored()
       controller.setConnectionSender(send)
-    } else log.warn('connections.data', `读不到连接列表：${listed.message}`)
+    } else {
+      controller.openingConnectionStatus(listed.message)
+      log.warn('connections.data', `读不到连接列表：${listed.message}`)
+    }
     for (const listener of settled) listener()
   }
 
   let wasConnected = false
   const onService = () => {
-    const connected = monitor.get().status === 'connected'
+    const state = monitor.get()
+    const connected = state.status === 'connected'
+    if (state.status === 'absent') controller.openingConnectionStatus()
+    if (state.status === 'disconnected') controller.openingConnectionStatus(textOf(state.message))
     if (connected && !wasConnected) void refresh()
     if (!connected && wasConnected) {
       controller.setConnectionSender(null)
@@ -129,11 +138,18 @@ export function followConnections(controller: ConsoleController, deps: Connectio
     if (monitor.get().status === 'connected') void refresh()
   }
   const stopMonitor = monitor.subscribe(onService)
+  const stopLink = serviceLink.subscribe(() => {
+    const state = serviceLink.state()
+    if ('message' in state) controller.openingConnectionStatus(textOf(state.message))
+    else if (state.status === 'up' && wasConnected && controller.store.state.prefs.connections.length)
+      controller.openingConnectionStatus()
+  })
   if (typeof window !== 'undefined') window.addEventListener('focus', onFocus)
   onService()
   return () => {
     alive = false
     stopMonitor()
+    stopLink()
     if (typeof window !== 'undefined') window.removeEventListener('focus', onFocus)
     controller.setConnectionSender(null)
   }

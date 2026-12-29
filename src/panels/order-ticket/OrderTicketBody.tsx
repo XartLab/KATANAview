@@ -152,6 +152,8 @@ function ExchangeTicket({ ctx, trading, account, choices }: TicketRouteProps) {
   const resolved = useResolvedSymbol(symbol)
   const traded = useTradeQuote(symbol, resolved.state === 'ready' ? resolved.source : null)
   const book = useTopOfBook(resolved.state === 'ready' ? resolved.feed : null, symbol)
+  const opening = useSelector(usePanelHost().store, (state) => state.openingSymbols?.get(ctx.instance.id))
+  if (!symbol && opening === 'pending') return <PanelState title={t`正在连接行情…`} />
   if (!symbol || resolved.state !== 'ready')
     return (
       <PanelState
@@ -161,6 +163,7 @@ function ExchangeTicket({ ctx, trading, account, choices }: TicketRouteProps) {
         }
       >
         {symbol && <p>{t`${symbol} 的品种目录还没取到，或它的数据源没连接。`}</p>}
+        {!symbol && opening && opening !== 'pending' && <p>{opening.error}</p>}
       </PanelState>
     )
   const instrument = resolved.instrument

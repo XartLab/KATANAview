@@ -16,7 +16,7 @@ const memory = (): StoragePort => {
 const endpoint = { url: 'http://127.0.0.1:1', token: 't' }
 const okx = (): Connection => ({ ...newConnection({ id: 'c1', provider: 'okx', env: 'demo' }), on: true })
 
-function rig(initial: Connection[], options: { throwOn?: boolean } = {}) {
+function rig(initial: Connection[], options: { throwOn?: boolean; service?: LocalServiceState } = {}) {
   let server = initial
   const calls: string[] = []
   const registry: ConnectionRegistry = {
@@ -38,7 +38,7 @@ function rig(initial: Connection[], options: { throwOn?: boolean } = {}) {
       return Promise.resolve({ ok: true, connections: server })
     },
   }
-  let state: LocalServiceState = { status: 'absent' }
+  let state: LocalServiceState = options.service ?? { status: 'absent' }
   const listeners = new Set<() => void>()
   const monitor = {
     get: () => state,
@@ -72,6 +72,18 @@ describe('连接列表跟本机服务对上', () => {
     connect()
     await settle()
     expect(controller.store.state.prefs.connections.map((item) => [item.id, item.on])).toEqual([['c1', true]])
+    stop()
+  })
+
+  it('首屏先报断连，服务回来读到空列表后清掉旧错误，让出快捷连接', async () => {
+    const { controller, connect, settle, stop } = rig([], {
+      service: { status: 'disconnected', message: 'offline', wasConnected: false },
+    })
+    const opening = () => [...(controller.store.state.openingSymbols?.values() ?? [])]
+    expect(opening()).toContainEqual({ error: 'offline' })
+    connect()
+    await settle()
+    expect(opening()).toEqual([])
     stop()
   })
 

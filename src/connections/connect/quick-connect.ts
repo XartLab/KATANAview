@@ -23,9 +23,7 @@ export function chartSources(
     const source = sourceFor(SHANGHAI_INDEX, connections, panelId)
     return source ? [source] : []
   }
-  return sources
-    .filter((source) => !source.replay && connections.includes(source.id))
-    .sort((a, b) => Number(b.id === 'service:okx') - Number(a.id === 'service:okx'))
+  return openingSources(sources, connections)
 }
 
 export function hasChartSource(connections: readonly string[], ashare: boolean): boolean {
@@ -51,6 +49,13 @@ export function quickConnectSource(
     free[0] ??
     null
   )
+}
+
+/** 图表按钮和新工作区沿用同一个已开行情源顺序。 */
+export function openingSources(sources: readonly DataSource[], connections: readonly string[]) {
+  return sources
+    .filter((source) => !source.replay && connections.includes(source.id))
+    .sort((a, b) => Number(b.id === 'service:okx') - Number(a.id === 'service:okx'))
 }
 
 /**
