@@ -15,9 +15,9 @@ import { ArrowLeft, MoreHorizontal, X } from 'lucide-react'
 import { useState } from 'react'
 import type { MessageDescriptor } from '@lingui/core'
 import type { AgentPref } from '../../connections/agent/agents'
-import type { ConnectionsPage } from '../../panels/kit/types'
+import type { ConnectionsPage, ShellDialog } from '../../panels/kit/types'
 import type { ConsoleController } from '../../workspace/store'
-import { needsForm } from '../../connections/connect/connection'
+import { isTradingProvider, needsForm } from '../../connections/connect/connection'
 import { DialogMenuContent } from '../../ui/DialogMenuContent'
 import { iconButtonClass } from '../../ui/IconButton'
 import { AgentsPane } from '../agents/AgentsPane'
@@ -27,19 +27,22 @@ import { DatasetSourcesPane } from './DatasetSourcesPane'
 import { SourcesTransferPane } from './SourcesTransferPane'
 
 // 「连接」窗（#380，#1455 重做）：打开就是连接列表（ConnectionList），没有页签。
-// 「数据来源」（配置包导入导出、A 股每种数据用哪个源、数据集来源）和「Agent」（邀请 Agent、连上来的列表）用的人少，
+// 「数据来源」（A 股每种数据用哪个源、数据集来源、配置包导入导出）和「Agent」（邀请 Agent、连上来的列表）用的人少，
 // 收在标题栏的菜单里，点进去是同一个窗里的一页，左上角返回（2026-12-30 用户定：第一眼不铺开）。
 // 本机服务与行情通道的状态不在这里，在顶栏右上角的状态弹出层里（LocalServiceStatus）。
 
-/** 窗里的页：add 是「添加连接」，从列表进、返回列表。 */
-type Page = ConnectionsPage | 'add'
+/** 窗里的页：add-account、add-market 是两块各自的「添加」，从列表进、返回列表。 */
+type Page = ConnectionsPage | 'add-account' | 'add-market'
 
 const TITLES: Record<Page, MessageDescriptor> = {
-  add: msg`添加连接`,
+  'add-account': msg`添加交易账户`,
+  'add-market': msg`添加行情数据`,
   connections: msg`连接`,
   sources: msg`数据来源`,
   agent: msg`Agent`,
 }
+
+type AddRequest = NonNullable<Extract<ShellDialog, { type: 'connections' }>['add']>
 
 export function ConnectionsDialog({
   open,
@@ -59,7 +62,7 @@ export function ConnectionsDialog({
   /** 打开时直接展开这个连接的设置。 */
   connection?: string
   /** 给了就直接打开「添加」表单（provider 预选提供方）。 */
-  add?: { provider?: string; paperMarket?: 'ashare' | 'crypto'; matching?: 'sandbox' }
+  add?: AddRequest
   connections: readonly string[]
   agent: AgentPref
   onAgent: (next: AgentPref) => void
@@ -96,6 +99,12 @@ export function ConnectionsDialog({
   )
 }
 
+/** 要添加、但没指定哪一家（或那一家不用填表）时，先到选提供方那一页：说了要行情、或那家只有行情的去行情那页，别的去账户那页。 */
+function firstPage(initial: ConnectionsPage, add: AddRequest | undefined): Page {
+  if (!add || add.paperMarket || (add.provider && needsForm(add.provider))) return initial
+  return add.market || (add.provider && !isTradingProvider(add.provider)) ? 'add-market' : 'add-account'
+}
+
 // 内容只在窗口开着时挂载：当前块、「刚连上」的基线都从每次打开重新算起。
 function ConnectionsBody({
   initial,
@@ -110,7 +119,7 @@ function ConnectionsBody({
 }: {
   initial: ConnectionsPage
   connection: string | undefined
-  add?: { provider?: string; paperMarket?: 'ashare' | 'crypto'; matching?: 'sandbox' }
+  add?: AddRequest
   connections: readonly string[]
   agent: AgentPref
   onAgent: (next: AgentPref) => void
@@ -119,10 +128,7 @@ function ConnectionsBody({
   onClose: () => void
 }) {
   const { t, i18n } = useLingui()
-  const [current, setCurrent] = useState<Page>(
-    // 「添加连接」没有指定哪一家（或那一家不用填表）时，先到选提供方那一页。
-    add && !add.paperMarket && !(add.provider && needsForm(add.provider)) ? 'add' : initial,
-  )
+  const [current, setCurrent] = useState<Page>(firstPage(initial, add))
   const [known] = useState<ReadonlySet<string>>(
     () => new Set(Object.keys(controller.store.state.prefs.agentPermissions.agents)),
   )
@@ -158,21 +164,22 @@ function ConnectionsBody({
           <X />
         </DialogClose>
       </header>
-      {(current === 'connections' || current === 'add') && (
+      {(current === 'connections' || current === 'add-account' || current === 'add-market') && (
         <ConnectionList
           controller={controller}
           initialEditing={connection}
           add={add}
-          picking={current === 'add'}
-          onPicking={(picking) => setCurrent(picking ? 'add' : 'connections')}
+          picking={current === 'add-account' ? 'account' : current === 'add-market' ? 'market' : null}
+          onPicking={(kind) => setCurrent(kind === null ? 'connections' : `add-${kind}`)}
+          onSources={() => setCurrent('sources')}
           onClose={onClose}
         />
       )}
       {current === 'sources' && (
         <div className="kc-conn-scroll kc-conn-sources">
-          <SourcesTransferPane controller={controller} />
           <AshareRoutingPane />
           <DatasetSourcesPane controller={controller} connections={connections} />
+          <SourcesTransferPane controller={controller} />
         </div>
       )}
       {current === 'agent' && (

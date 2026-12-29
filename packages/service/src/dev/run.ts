@@ -603,7 +603,7 @@ async function main() {
         : {
             detect: createDefaultDetection(
               (message, error) => console.error(`[detect] ${message}`, error ?? ''),
-              [...Object.keys(admins).filter((id) => admins[id] !== undefined), 'engine'],
+              [...Object.keys(admins).filter((id) => admins[id] !== undefined), 'engine', 'tdx-local'],
             ).list,
           }),
       log: (message, error) => console.error(`[connection-list] ${message}`, error ?? ''),

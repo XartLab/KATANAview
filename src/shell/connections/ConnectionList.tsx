@@ -2,11 +2,11 @@
 import { useLingui } from '@lingui/react/macro'
 import { Plus } from 'lucide-react'
 import { useSelector } from '@tanstack/react-store'
-import { useEffect, useEffectEvent, useState } from 'react'
+import { useEffect, useEffectEvent, useState, useSyncExternalStore } from 'react'
 import {
   connectionName,
   customSourceOf,
-  groupConnections,
+  splitConnections,
   hasAccount,
   defaultName,
   isLocalPathConnection,
@@ -17,6 +17,7 @@ import {
   needsSecretsFor,
   newConnection,
   newPublicConnection,
+  providerInfo,
   providerName,
   sourceIdOf,
   type Connection,
@@ -32,6 +33,7 @@ import { customSourcesClient } from '../../connections/sources/custom-sources'
 import { CUSTOM_PROBE_PATH, sourceProbeClient } from '../../connections/sources/source-probe'
 import { sourceShortName } from '../../connections/connect/connection-view'
 import { useServiceSources } from '../../connections/sources/data-sources'
+import { connectDetected, detectedStore, requestDetected, type Detected } from '../../connections/sources/detected'
 import { localService } from '../../connections/service/local-service'
 import { SERVICE_PREFIX } from '../../connections/sources/service-sources'
 import { sourceHealth, testSource } from '../../connections/sources/source-health'
@@ -48,7 +50,7 @@ import { PaperAccountForm } from './PaperAccountForm'
 import { PaperAccountRows } from './PaperAccountRows'
 import { ProviderLogo } from './ProviderLogo'
 import { PAPER, ProviderMark } from './ProviderMark'
-import { ProviderPicker } from './ProviderPicker'
+import { ProviderPicker, type PickKind } from './ProviderPicker'
 import { ConnectionRow, type TestResult } from './ConnectionRow'
 import { useLocalService, useServiceLink } from './LocalServiceStatus'
 import { useOkxAccount, useServiceSourceInfos } from './use-okx-account'
@@ -57,7 +59,7 @@ import { addCustomConnection, useCustomSources } from './use-custom-sources'
 import { usePaperAccounts } from './use-paper-accounts'
 import { customContext } from './use-connection-summary'
 
-// 连接窗里的连接列表（#1458，规格 #1455）：一家一行，本机模拟账户也在里面，「添加连接」在底部左边。
+// 连接窗里的连接列表（#1458，规格 #1455）：分两块：交易账户（能下单，本机模拟也在里面）和行情数据（只看价格），各有自己的「添加」。
 // 选交易所、填 Key、改设置都是盖在列表上的窄窗（ConnectWindow）；错误写在行内或表单里。网页版（没有本机服务）存不了 API Key，会写明。
 // 连接窗里没有任何下单入口。
 
@@ -67,16 +69,19 @@ export function ConnectionList({
   add,
   picking,
   onPicking,
+  onSources,
   onClose,
 }: {
   controller: ConsoleController
   /** 打开时直接展开设置的那个连接（顶栏状态药丸点的那一行）。 */
   initialEditing?: string | undefined
   /** 打开就进「添加」表单（品种搜索的「添加连接」「无数据源」来的），provider 预选提供方。 */
-  add?: { provider?: string; paperMarket?: 'ashare' | 'crypto'; matching?: 'sandbox' } | undefined
-  /** 正在选提供方（这个窗的「添加连接」那一页）。 */
-  picking: boolean
-  onPicking: (picking: boolean) => void
+  add?: { provider?: string; paperMarket?: 'ashare' | 'crypto'; matching?: 'sandbox'; market?: true } | undefined
+  /** 正在选提供方（这个窗的「添加」那一页），选的是哪一块；null 是在看列表。 */
+  picking: PickKind | null
+  onPicking: (picking: PickKind | null) => void
+  /** 打开「数据来源」那一页（每种数据用哪家）。 */
+  onSources: () => void
   /** 从空态入口（add 打开的）连上以后关掉连接窗，回到原面板。 */
   onClose: () => void
 }) {
@@ -92,6 +97,12 @@ export function ConnectionList({
   const [pick, setPick] = useState<string | null>(
     add?.paperMarket ? PAPER : add?.provider && needsForm(add.provider) ? add.provider : null,
   )
+  // 从「在这台电脑上找到了」点开的：表里先填好找到的路径。
+  const [prefill, setPrefill] = useState<Record<string, string> | null>(null)
+  const { detected } = useSyncExternalStore(detectedStore.subscribe, detectedStore.get, detectedStore.get)
+  useEffect(() => {
+    if (picking !== null && service.status === 'connected') void requestDetected(localService.endpoint())
+  }, [picking, service.status])
   const [connected, setConnected] = useState<string | null>(null)
   const [joined, setJoined] = useState<string | null>(null)
   // 从空态入口（账户面板、下单面板的「连接交易账户」）来的：连上就关窗回原面板，用提示告诉人；自己在列表里点「添加」的留在列表里。
@@ -133,13 +144,36 @@ export function ConnectionList({
   const serviceEndpoint = service.status === 'connected' ? localService.endpoint() : null
   const customClient = serviceEndpoint ? customSourcesClient(serviceEndpoint) : null
 
-  // provider 给了就直接填它的表（行里的「绑定账户」），不给先去选提供方那一页。
-  const startAdding = (provider: string | null = null) => {
+  // 去选提供方那一页。
+  const startAdding = (kind: PickKind) => {
     setConnected(null)
     setNotice(null)
     setFromEntry(false)
+    onPicking(kind)
+  }
+  // 直接填这一家的表（「再绑一个」）。
+  const startBinding = (provider: string) => {
+    setConnected(null)
+    setNotice(null)
+    setFromEntry(false)
+    setPrefill(null)
     setPick(provider)
-    if (provider === null) onPicking(true)
+  }
+  // 在这台电脑上找到的：能直接连的点了就连；QMT 要先说登录的是模拟还是真账户（不猜），带着找到的命令打开它的表。
+  const connectFound = async (item: Detected) => {
+    setNotice(null)
+    if (providerInfo(item.provider).envRequired) {
+      setPrefill(item.fields)
+      return setPick(item.provider)
+    }
+    const endpoint = localService.endpoint()
+    if (!endpoint) return
+    const result = await connectDetected(endpoint, item, controller.connectionAction)
+    if (!result.ok) return setNotice(result.message)
+    finishAdding()
+    succeed(providerName(item.provider))
+    void server.refresh()
+    void tdx.refresh()
   }
   // 免密钥的卡片：点一下就连上。这个提供方已经有一行的就把那行连上，不再加一行重复的。
   const connectKeyless = (provider: string) => {
@@ -291,7 +325,7 @@ export function ConnectionList({
   const quitAdding = () => setPick(null)
   const finishAdding = () => {
     setPick(null)
-    onPicking(false)
+    onPicking(null)
   }
   const label = providers.find((item) => item.id === pick)?.name ?? (pick ? providerName(pick) : '')
   const addWindow =
@@ -346,6 +380,7 @@ export function ConnectionList({
             kind: 'add',
             provider: pick,
             ...(add?.matching && pick === add.provider ? { matching: add.matching } : {}),
+            ...(prefill ? { prefill } : {}),
           }}
           providers={providers}
           vault={vaultState}
@@ -410,7 +445,7 @@ export function ConnectionList({
     </ConnectWindow>
   ) : null
 
-  if (picking)
+  if (picking !== null)
     return (
       <div className="kc-conn-scroll">
         {service.status === 'absent' && <NoServiceNote />}
@@ -420,13 +455,17 @@ export function ConnectionList({
           </p>
         )}
         <ProviderPicker
+          kind={picking}
+          found={(detected ?? []).filter((item) => !connections.some((own) => own.provider === item.provider))}
+          onFound={(item) => void connectFound(item)}
           providers={providers}
           custom={customClient !== null}
           added={connections
-            .filter((item) => !needsSecretsFor(item) && !isOkxPublic(item))
-            .map((item) => item.provider)}
+            .filter((item) => !needsSecretsFor(item))
+            .map((item) => (isOkxPublic(item) ? OKX_PUBLIC_ID : item.provider))}
           onPick={(provider) => {
             setNotice(null)
+            setPrefill(null)
             if (provider === PAPER || provider === CUSTOM_PROVIDER || needsForm(provider)) setPick(provider)
             else connectKeyless(provider)
           }}
@@ -435,7 +474,7 @@ export function ConnectionList({
       </div>
     )
 
-  const row = (connection: Connection, nested: boolean, bind: boolean) => {
+  const row = (connection: Connection, nested: boolean) => {
     const info = infos.find((item) => item.id === connection.provider) ?? null
     const failure = sources.find((item) => item.id === sourceIdOf(connection))?.failure
     const row =
@@ -476,7 +515,6 @@ export function ConnectionList({
             <AccountSummary state={account.state} label={t`${connectionName(connection)} 账户`} />
           ) : null
         }
-        onBind={bind ? () => startAdding(connection.provider) : undefined}
         onToggle={() => {
           setConnected(null)
           // 点了连接 / 断开，之前的测试结果就过时了：收起来。
@@ -501,6 +539,7 @@ export function ConnectionList({
     )
   }
 
+  const { trading, market } = splitConnections(connections)
   return (
     <section className="kc-conn-list" aria-label={t`连接列表`}>
       <div className="kc-conn-scroll">
@@ -518,51 +557,63 @@ export function ConnectionList({
         <p className="kc-visually-hidden" role="status">
           {joined ?? startedText}
         </p>
-        {connections.length === 0 && papers.length === 0 ? (
-          <div className="kc-conn-empty" role="status">
-            <b>{t`还没有连接`}</b>
-            <p>{t`点「添加连接」，选一个就能连。`}</p>
-          </div>
-        ) : (
-          <ul className="kc-conn-rows">
-            {groupConnections(connections).map(({ provider, quotes, accounts }) => {
-              // 只有行情的一家就是一行；绑了账户的一家是一组：头上是它的名字，下面一个账户一行。
-              if (accounts.length === 0) return quotes && row(quotes, false, isOkxPublic(quotes))
-              const name = providerName(provider)
-              return (
-                <li className="kc-conn-group" key={provider} aria-label={t`${name} 的账户`}>
-                  <ul className="kc-conn-rows">
-                    {quotes ? (
-                      row(quotes, false, false)
-                    ) : (
-                      <li className="kc-conn-row" aria-label={name}>
-                        <div className="kc-conn-cells">
-                          <ProviderMark provider={provider} size={32} />
-                          <span className="kc-conn-name">
-                            <b>{name}</b>
-                          </span>
-                        </div>
-                      </li>
-                    )}
-                    {accounts.map((account) => row(account, true, false))}
-                  </ul>
-                  <Button variant="link" className="kc-conn-again" onClick={() => startAdding(provider)}>
-                    <Plus aria-hidden="true" />
-                    {t`再绑一个`}
-                  </Button>
-                </li>
-              )
-            })}
-            <PaperAccountRows controller={controller} accounts={papers} />
-          </ul>
-        )}
+        <section className="kc-conn-block" aria-label={t`交易账户`}>
+          <header>
+            <h3>{t`交易账户`}</h3>
+            <Button size="sm" onClick={() => startAdding('account')} aria-label={t`添加交易账户`}>
+              <Plus aria-hidden="true" />
+              {t`添加`}
+            </Button>
+          </header>
+          {trading.length === 0 && papers.length === 0 ? (
+            <div className="kc-conn-none">
+              <p>{t`绑一个账户就能下单`}</p>
+              <Button variant="primary" onClick={() => startBinding('okx')}>
+                {t`绑定 OKX 账户`}
+              </Button>
+            </div>
+          ) : (
+            <ul className="kc-conn-rows">
+              {trading.map(({ provider, accounts }) => {
+                // 本机进程（策略引擎）不是账户：自己一行。
+                if (providerInfo(provider).process) return accounts.map((item) => row(item, false))
+                const name = providerName(provider)
+                return (
+                  <li className="kc-conn-group" key={provider} aria-label={t`${name} 的账户`}>
+                    <div className="kc-conn-group-head">
+                      <ProviderMark provider={provider} size={32} />
+                      <b>{name}</b>
+                      <Button size="sm" variant="ghost" onClick={() => startBinding(provider)}>
+                        <Plus aria-hidden="true" />
+                        {t`再绑一个`}
+                      </Button>
+                    </div>
+                    <ul className="kc-conn-rows">{accounts.map((item) => row(item, true))}</ul>
+                  </li>
+                )
+              })}
+              <PaperAccountRows controller={controller} accounts={papers} />
+            </ul>
+          )}
+        </section>
+        <section className="kc-conn-block" aria-label={t`行情数据`}>
+          <header>
+            <h3>{t`行情数据`}</h3>
+            <Button size="sm" variant="ghost" onClick={onSources}>
+              {t`每种数据用哪家`}
+            </Button>
+            <Button size="sm" onClick={() => startAdding('market')} aria-label={t`添加行情数据`}>
+              <Plus aria-hidden="true" />
+              {t`添加`}
+            </Button>
+          </header>
+          {market.length === 0 ? (
+            <p className="kc-conn-none">{t`还没有行情，点「添加」选一家`}</p>
+          ) : (
+            <ul className="kc-conn-rows">{market.map((item) => row(item, false))}</ul>
+          )}
+        </section>
       </div>
-      <footer className="kc-conn-foot">
-        <Button variant="primary" onClick={() => startAdding()}>
-          <Plus aria-hidden="true" />
-          {t`添加连接`}
-        </Button>
-      </footer>
       {addWindow}
       {editWindow}
     </section>

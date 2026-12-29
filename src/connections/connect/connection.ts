@@ -276,25 +276,32 @@ export const isProcessConnection = (connection: Pick<Connection, 'provider'>): b
 export const isLocalPathConnection = (connection: Pick<Connection, 'provider'>): boolean =>
   providerInfo(connection.provider).localPath === true
 
-/**
- * 连接表按提供方归组：能绑账户的一家一组，quotes 是它不用密钥的那条行情（只有 OKX 有），accounts 是绑了的账户；
- * 别的（只有行情、本机进程、自定义 API）一条连接自成一组，只有 quotes。只是呈现上的归并，存的还是一条条连接。
- */
-export type ConnectionGroup = { provider: string; quotes: Connection | null; accounts: Connection[] }
+/** 能下单的那一类（交易账户）：绑了 Key 或登录的账户，和本机进程（策略引擎）。BIT 只读、OKX 自带的行情那条都算行情。 */
+export const isTradingProvider = (provider: string): boolean =>
+  (hasAccount(provider) && provider !== 'bit') || providerInfo(provider).process === true
 
-export function groupConnections(connections: readonly Connection[]): ConnectionGroup[] {
-  const groups: ConnectionGroup[] = []
+export type ConnectionGroup = { provider: string; accounts: Connection[] }
+
+/**
+ * 连接窗的两块（2026-12-30 用户定：交易接口和行情接口分开）：trading 按提供方归组，一家可以有几个账户；market 只看价格，一条一行。
+ * 只是呈现上的分法，存的还是一条条连接。
+ */
+export function splitConnections(connections: readonly Connection[]): {
+  trading: ConnectionGroup[]
+  market: Connection[]
+} {
+  const trading: ConnectionGroup[] = []
+  const market: Connection[] = []
   for (const item of connections) {
-    if (!hasAccount(item.provider)) {
-      groups.push({ provider: item.provider, quotes: item, accounts: [] })
+    if (!isTradingProvider(item.provider) || isOkxPublic(item)) {
+      market.push(item)
       continue
     }
-    let group = groups.find((old) => old.provider === item.provider)
-    if (!group) groups.push((group = { provider: item.provider, quotes: null, accounts: [] }))
-    if (isOkxPublic(item)) group.quotes = item
-    else group.accounts.push(item)
+    const group = trading.find((old) => old.provider === item.provider)
+    if (group) group.accounts.push(item)
+    else trading.push({ provider: item.provider, accounts: [item] })
   }
-  return groups
+  return { trading, market }
 }
 
 const PROVIDER_ID = /^[a-z][a-z0-9-]{0,31}$/
@@ -315,6 +322,8 @@ export function providerName(provider: string): string {
       return t`BIT 美股`
     case 'alpaca':
       return 'Alpaca'
+    case 'ashare':
+      return t`A 股公开数据`
     case 'tdx-local':
       return t`本地通达信`
     case 'engine':

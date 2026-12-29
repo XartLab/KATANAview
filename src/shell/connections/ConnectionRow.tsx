@@ -12,15 +12,16 @@ import { useState, type ReactNode } from 'react'
 import {
   connectionName,
   CUSTOM_API,
-  hasAccount,
   isLocalPathConnection,
+  isOkxPublic,
   isProcessConnection,
   needsForm,
   needsSecretsFor,
   type Connection,
 } from '../../connections/connect/connection'
+import { channelName } from '../../connections/connect/connection-list'
 import { missingComponent, rowProblems } from '../../connections/connect/connection-next'
-import type { ConnectionChannels } from '../../connections/connect/connection-state'
+import { CHANNELS, type ConnectionChannels } from '../../connections/connect/connection-state'
 import { DialogMenuContent } from '../../ui/DialogMenuContent'
 import { Button } from '../../ui/Button'
 import { iconButtonClass } from '../../ui/IconButton'
@@ -45,7 +46,6 @@ export function ConnectionRow({
   test,
   testing,
   summary,
-  onBind,
   onToggle,
   onRestart,
   onAutoConnect,
@@ -67,10 +67,8 @@ export function ConnectionRow({
   equity?: string | undefined
   test: TestResult | null
   testing: boolean
-  /** 连上的账户概览；没有就不给「账户概览」这一项。 */
+  /** 连上的账户概览，画在「详情」里。 */
   summary: ReactNode
-  /** 这家能绑账户、还没绑：给了就显示「绑定账户」。 */
-  onBind?: (() => void) | undefined
   onToggle: () => void
   /** 本机进程没起来：停掉再起一次。 */
   onRestart: () => void
@@ -100,8 +98,8 @@ export function ConnectionRow({
 
   const problems = rowProblems(connection, channels)
   // 一个词说清这一行：账户行看账户那条通道（行情通着不等于账户连上了），别的看行情。
-  const lane = channels[nested ? 'account' : 'market']
-  const { status } = lane
+  const quotes = channels.market.status
+  const { status } = channels[nested || (quotes.kind === 'unavailable' && quotes.na) ? 'account' : 'market']
   const state = ((): State => {
     if (!connection.on && !local) return { tone: 'off', text: t`已断开` }
     switch (status.kind) {
@@ -115,7 +113,9 @@ export function ConnectionRow({
         return { tone: 'warn', text: t`连接中` }
       case 'unconfigured':
         // 账户存过密钥却用不了（读不出来、被拒）是出错，不是没填。
-        return nested && !lane.noCredentials ? { tone: 'danger', text: t`连不上` } : { tone: 'warn', text: t`还没填好` }
+        return nested && !status.noCredentials
+          ? { tone: 'danger', text: t`连不上` }
+          : { tone: 'warn', text: t`还没填好` }
       case 'unavailable':
         return waiting ? { tone: 'off', text: t`排队中` } : { tone: 'danger', text: t`连不上` }
       case 'error':
@@ -131,8 +131,13 @@ export function ConnectionRow({
     if (message !== null) setDeleteError(message)
   }
   const toggleText = connection.on ? t`断开` : t({ message: '连接', context: '连接按钮' })
-  // 主操作只有一个：断着的先连上；能绑账户的绑账户；有账户的断开。只有行情的连着就不摆按钮，断开在菜单里。
-  const main = local ? null : !connection.on ? 'toggle' : onBind ? 'bind' : nested || process ? 'toggle' : null
+  // 主操作只有一个：断着的连上；账户和本机进程连着的断开。只有行情的连着就不摆按钮，断开在菜单里。
+  const toggles = !local && (!connection.on || nested || process)
+  // 「详情」里逐项写行情、账户、能否下单；跟这条连接无关的（只有行情的没有账户）不写。
+  const facts = CHANNELS.filter((id) => {
+    const { status: each } = channels[id]
+    return !(each.kind === 'unavailable' && each.na) && (id === 'market' || nested || process)
+  })
 
   return (
     <li className={`kc-conn-row${nested ? ' is-account' : ''}`} aria-label={name}>
@@ -147,12 +152,7 @@ export function ConnectionRow({
           {state.text}
         </span>
         <span className="kc-conn-act">
-          {main === 'bind' && (
-            <Button size="sm" variant="primary" onClick={onBind} aria-label={t`绑定 ${title} 账户`}>
-              {t`绑定账户`}
-            </Button>
-          )}
-          {main === 'toggle' && (
+          {toggles && (
             <Button
               size="sm"
               variant={connection.on ? undefined : 'primary'}
@@ -168,16 +168,13 @@ export function ConnectionRow({
             <MoreHorizontal />
           </DropdownMenuTrigger>
           <DialogMenuContent align="end">
-            {main !== 'toggle' && !local && <DropdownMenuItem onSelect={onToggle}>{toggleText}</DropdownMenuItem>}
-            {summary && (
-              <DropdownMenuItem onSelect={() => setShowSummary(!showSummary)}>
-                {showSummary ? t`收起账户概览` : t`账户概览`}
-              </DropdownMenuItem>
+            {!toggles && !local && <DropdownMenuItem onSelect={onToggle}>{toggleText}</DropdownMenuItem>}
+            <DropdownMenuItem onSelect={() => setShowSummary(!showSummary)}>
+              {showSummary ? t`收起详情` : t`详情`}
+            </DropdownMenuItem>
+            {!isOkxPublic(connection) && (needsForm(connection.provider) || connection.provider === CUSTOM_API) && (
+              <DropdownMenuItem onSelect={onSettings}>{t`设置…`}</DropdownMenuItem>
             )}
-            {(nested || !hasAccount(connection.provider)) &&
-              (needsForm(connection.provider) || connection.provider === CUSTOM_API) && (
-                <DropdownMenuItem onSelect={onSettings}>{t`设置…`}</DropdownMenuItem>
-              )}
             <DropdownMenuItem disabled={testing} onSelect={onTest}>
               {t`测试连接`}
             </DropdownMenuItem>
@@ -266,6 +263,20 @@ export function ConnectionRow({
         <p className="kc-okx-note is-error" role="alert">
           {deleteError}
         </p>
+      )}
+      {showSummary && (
+        <div className="kc-conn-facts-line">
+          {facts.map((id) => (
+            <span key={id}>
+              {channelName(id)} <b>{channels[id].text}</b>
+            </span>
+          ))}
+          {uid !== undefined && (
+            <span>
+              UID <b>{uid}</b>
+            </span>
+          )}
+        </div>
       )}
       {summary && showSummary && <div>{summary}</div>}
     </li>

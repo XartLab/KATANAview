@@ -30,7 +30,7 @@ import {
 import { failureHint } from '../../connections/service/exchange-errors'
 import { localService } from '../../connections/service/local-service'
 import { callTdxLocal } from '../../connections/sources/tdx-local'
-import { Check, Eye, EyeOff } from 'lucide-react'
+import { Check, ClipboardPaste, Eye, EyeOff } from 'lucide-react'
 import { parseOkxApiPaste } from '../../connections/connect/okx-api-paste'
 import { Button } from '../../ui/Button'
 import { iconButtonClass } from '../../ui/IconButton'
@@ -43,7 +43,7 @@ import type { ConsoleController } from '../../workspace/store'
 // 填 Key 与改设置的表单，放在窄窗（ConnectWindow）里，所有提供方同一个形状：输入框照提供方声明画（connection.ts 的 fields）。
 // 第一眼只有必填的框、「这是模拟账户的 Key」一个勾和一个整宽按钮；名称、可选项、说明都在「更多选项」里（2026-12-30 用户定）。
 // 点按钮时本机服务先向交易所验一次，验不过什么都不存，错误写在出错的框下面（留着输入让人改）；存好以后清空：密钥只活在这个表单的输入框里，
-// 不进偏好、不进日志、不进地址，也没有读回来的接口。OKX 建好 API 后显示的那段文字可以整段贴进任一输入框（#1610），自动拆开填好，原文不留。
+// 不进偏好、不进日志、不进地址，也没有读回来的接口。OKX 建好 API 后显示的那段文字可以点「粘贴自动填」或整段贴进任一输入框（#1610），自动拆开填好，原文不留。
 
 // 完整说明在用户文档里（docs/user/getting-started.md 的「在 OKX 建 API」）；表单里只放展开的几步，不跳走、不丢已填的内容。
 const OKX_GUIDE_URL = 'https://github.com/XartLab/KATANAview/blob/main/docs/user/getting-started.md'
@@ -54,7 +54,7 @@ const DONE_MS = 600
 type FormError = { field: FailureField | null; text: string; raw?: string }
 
 export type FormMode =
-  | { kind: 'add'; provider: string; env?: ConnectionEnv; matching?: 'sandbox' }
+  | { kind: 'add'; provider: string; env?: ConnectionEnv; matching?: 'sandbox'; prefill?: Record<string, string> }
   | { kind: 'edit'; connection: Connection }
 
 export function ConnectionForm({
@@ -135,17 +135,22 @@ export function ConnectionForm({
   const [autoPick, setAutoPick] = useState<boolean | null>(editing?.autoConnect ?? null)
   const autoConnect = autoPick ?? defaultAutoConnect(provider, env)
   // 从空态的「本机模拟试跑」来的：成交方式已经选好。
-  const [secrets, setSecrets] = useState(
-    mode.kind === 'add' && mode.matching ? { ...EMPTY_DRAFT, matching: mode.matching } : EMPTY_DRAFT,
+  const [secrets, setSecrets] = useState(() =>
+    mode.kind === 'add'
+      ? { ...EMPTY_DRAFT, ...mode.prefill, ...(mode.matching ? { matching: mode.matching } : {}) }
+      : EMPTY_DRAFT,
   )
   // 整段粘贴填好以后的提醒（带提现权限要提醒关掉；没有交易权限只能看、不能下单）。
   const [pasteResult, setPasteResult] = useState<{ canWithdraw: boolean; canTrade: boolean | null } | null>(null)
+  // 「粘贴自动填」没成的原因：读不到剪贴板，或认不出那段文字。
+  const [pasteMiss, setPasteMiss] = useState<'denied' | 'unknown' | null>(null)
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(false)
   const [error, setError] = useState<FormError | null>(null)
   // 改引擎的设置多半就是改文件夹：直接摊开。
   const [advanced, setAdvanced] = useState(false)
   const [rekey, setRekey] = useState(false)
+  const [guide, setGuide] = useState(false)
   // 出错了：滚到错误旁边；错在哪个输入就把焦点给它（读屏也会读到 aria-invalid 与说明）。
   useEffect(() => {
     if (!error) return
@@ -190,6 +195,8 @@ export function ConnectionForm({
   const duplicate = editing === null && localPath && connections.some((item) => item.provider === provider)
 
   const hasFields = info.fields.length > 0
+  // 现在只认得 OKX 建好 API 后显示的那段文字（okx-api-paste.ts）。
+  const canPaste = provider === 'okx'
   const label = providers.find((item) => item.id === provider)?.name
   const needsKeys = editing ? needsSecretsFor(editing) : needsSecrets(provider)
   const endpoint = localService.endpoint()
@@ -281,15 +288,29 @@ export function ConnectionForm({
 
   // 整段粘贴：贴进任一输入框，认得出就拆开填好（原文不进输入框）；认不出就当普通粘贴。
   const absorbPaste = (event: ClipboardEvent) => {
-    if (provider !== 'okx') return
-    const parsed = parseOkxApiPaste(event.clipboardData.getData('text'))
-    if (!parsed) return
-    event.preventDefault()
+    if (canPaste && fillFrom(event.clipboardData.getData('text'))) event.preventDefault()
+  }
+  // 「粘贴自动填」：读剪贴板拆开填好。浏览器不给读，或认不出，就在按钮下面说怎么办。
+  const pasteFromClipboard = async () => {
+    setPasteMiss(null)
+    let text: string
+    try {
+      text = await navigator.clipboard.readText()
+    } catch {
+      return setPasteMiss('denied')
+    }
+    if (!fillFrom(text)) setPasteMiss('unknown')
+  }
+  const fillFrom = (text: string): boolean => {
+    const parsed = parseOkxApiPaste(text)
+    if (!parsed) return false
+    setPasteMiss(null)
     setSecrets((current) => ({ ...current, apiKey: parsed.apiKey, apiSecret: parsed.apiSecret }))
     if (parsed.remark && name.trim() === '') setName(parsed.remark.slice(0, 60))
     setPasteResult({ canWithdraw: parsed.canWithdraw, canTrade: parsed.canTrade })
     // 口令 OKX 不显示，接着让人打。
     document.getElementById(`${formId}-passphrase`)?.focus()
+    return true
   }
 
   const set = (field: string) => (event: { target: { value: string } }) => {
@@ -343,6 +364,7 @@ export function ConnectionForm({
           plain={!field.secret}
           value={secrets[field.key] ?? ''}
           disabled={busy || cannotStore || vaultDown !== null}
+          filled={pasteResult !== null && (field.key === 'apiKey' || field.key === 'apiSecret')}
           onPaste={absorbPaste}
           placeholder={optionalKeys && !localPath ? t`不填就不更换` : field.placeholder?.()}
           invalid={invalid(field.key)}
@@ -383,9 +405,7 @@ export function ConnectionForm({
         void submit(event)
       }}
     >
-      {!editing && fields.some((field) => field.secret) && (
-        <p className="kc-conn-bind-lead">{t`Key 只存在这台电脑，不需要提现权限`}</p>
-      )}
+      {!editing && fields.some((field) => field.secret) && <p className="kc-conn-bind-lead">{t`Key 只存在这台电脑`}</p>}
       {editing && nameField}
       {bit && (
         <>
@@ -415,6 +435,30 @@ export function ConnectionForm({
               : t`账户、持仓和订单只读，不可下单。行情需另接数据源，可单独配置 Alpaca。`}
           </p>
         </>
+      )}
+      {canPaste && !hidden && (
+        <div className="kc-conn-paste">
+          <Button
+            type="button"
+            disabled={busy || cannotStore || vaultDown !== null}
+            onClick={() => void pasteFromClipboard()}
+          >
+            <ClipboardPaste aria-hidden="true" />
+            {t`粘贴自动填`}
+          </Button>
+          {pasteMiss !== null && (
+            <p className="kc-okx-note is-warn" role="alert">
+              {pasteMiss === 'denied'
+                ? t`读不到剪贴板：点一下「API Key」框，按 Ctrl+V 贴进去，会自动拆开。`
+                : t`剪贴板里没认出 Key：到 OKX 把建好后显示的那段（apikey、secretkey）整段复制再点。`}
+            </p>
+          )}
+          {pasteResult !== null && (
+            <p className="kc-okx-note is-ok" role="status">
+              {t`填好了 API Key 和 Secret，还差 Passphrase。`}
+            </p>
+          )}
+        </div>
       )}
       {!hidden &&
         required.map((field) => (
@@ -522,9 +566,9 @@ export function ConnectionForm({
       </Button>
       <div className="kc-conn-bind-foot">
         {provider === 'okx' && (
-          <a href={OKX_GUIDE_URL} target="_blank" rel="noreferrer noopener">
+          <Button type="button" variant="link" aria-expanded={guide} onClick={() => setGuide(!guide)}>
             {t`怎么建 Key？`}
-          </a>
+          </Button>
         )}
         {editing && onTest && (
           <Button type="button" variant="link" disabled={testing || busy} onClick={onTest}>
@@ -540,6 +584,19 @@ export function ConnectionForm({
           >{t`测试连接`}</Button>
         )}
       </div>
+      {guide && (
+        <div className="kc-conn-guide">
+          <ol>
+            <li>{t`登录 OKX，打开「API 管理」，新建一把。练手就先切到「模拟交易」再建。`}</li>
+            <li>{t`权限勾「读取」；要下单再勾「交易」。提现不用勾。`}</li>
+            <li>{t`自己设一个 Passphrase 并记下来，OKX 不会再显示。`}</li>
+            <li>{t`把建好后显示的那段整段复制，回来点「粘贴自动填」。`}</li>
+          </ol>
+          <a href={OKX_GUIDE_URL} target="_blank" rel="noreferrer noopener">
+            {t`完整说明`}
+          </a>
+        </div>
+      )}
       {(optional.length > 0 || help || (!editing && nameField)) && (
         <details className="kc-conn-extra" open={advanced} onToggle={(event) => setAdvanced(event.currentTarget.open)}>
           <summary>{t`更多选项`}</summary>
@@ -581,6 +638,7 @@ function KeyField({
   plain,
   invalid,
   describedBy,
+  filled = false,
   onChange,
   onPaste,
 }: {
@@ -593,6 +651,8 @@ function KeyField({
   plain: boolean
   invalid: boolean
   describedBy: string | undefined
+  /** 刚自动填上的：边上亮一下绿。 */
+  filled?: boolean
   onChange: (event: { target: { value: string } }) => void
   onPaste?: (event: ClipboardEvent) => void
 }) {
@@ -601,7 +661,7 @@ function KeyField({
   return (
     <>
       <label htmlFor={id}>{label}</label>
-      <span className="kc-conn-key">
+      <span className="kc-conn-key" data-filled={filled || undefined}>
         <TextInput
           id={id}
           type={plain || seen ? 'text' : 'password'}

@@ -158,6 +158,18 @@ const defaultList = (): StoredConnection[] => [
     on: true,
     manual: false,
   },
+  // A 股公开数据也不要密钥：第一次打开就能看 A 股的盘（2026-12-30 用户定）。
+  {
+    id: 'ashare-public',
+    name: 'China A-share public data',
+    autoName: true,
+    provider: 'ashare',
+    env: 'live',
+    autoConnect: true,
+    fields: {},
+    on: true,
+    manual: false,
+  },
 ]
 
 /** 补回的行的兜底名字（autoName：界面按当前语言另起）。 */

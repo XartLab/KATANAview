@@ -122,7 +122,7 @@ export function ShellDialogs({
           if (!openSourceIds(controller.store.state.prefs.connections).includes('service:ashare'))
             onOpen({ type: 'connections' })
         }}
-        onAddConnection={(provider) => onOpen({ type: 'connections', add: { provider } })}
+        onAddConnection={(provider) => onOpen({ type: 'connections', add: { provider, market: true } })}
         onFormula={() =>
           onOpen({
             type: 'unbuilt',
