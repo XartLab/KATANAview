@@ -32,6 +32,8 @@ export function NavBenchmark({
   nameOf,
   lastMissing = null,
   chart,
+  onWindow,
+  period,
 }: {
   ctx: PanelContext
   nav: NavState
@@ -53,6 +55,10 @@ export function NavBenchmark({
   lastMissing?: string | null
   /** 日志切换到水下图时复用读数、定版状态和缺价提示。 */
   chart?: ReactNode
+  /** 拖了图底下的滑条：选中的点（左闭右开，0 是账户起点）和这时一共几个点。 */
+  onWindow?: (window: readonly [number, number], total: number) => void
+  /** 选中那一段：盈亏放在图的右侧（窄了到图下），期末的仓位在图下。 */
+  period?: { summary: ReactNode; holdings: ReactNode } | null
 }) {
   const { t } = useLingui()
   // 净值对比的那个「基准」。同一个中文在图表里是别的意思（以昨收为基准的 Base），目录按（语境、源文）合并，不带语境会撞成两个译文（scripts/check-i18n-catalogs）。
@@ -183,58 +189,63 @@ export function NavBenchmark({
       {hasCurve && chart ? (
         chart
       ) : hasCurve ? (
-        <EquityCurve
-          points={curve.points}
-          title={t`每日定版净值`}
-          hint={t({
-            message: `实线是收盘定版的净值（${currency}，含浮动盈亏、扣手续费）；虚线是还没收盘的当日按${lastLabel}估的，未定版`,
-            context: 'tooltip',
-          })}
-          name={cash === null ? t`净盈亏` : t`净值`}
-          benchmark={curve.benchmark && benchName ? { name: benchName, values: curve.benchmark } : undefined}
-          label={t`每日定版净值与基准`}
-          axis={(value) => formatMoneyAmount(String(value), currency)}
-          formatTime={(time) => formatDateTime(time, zone)}
-          xTicks={(from, to) => dayTicks(curve.days, from, to)}
-          thresholds={
-            curve.provisional?.holding
-              ? [
-                  {
-                    kind: 'point',
-                    key: 'provisional',
-                    value: curve.provisional.nav,
-                    // 估算点常跟最后一个定版点挨着，右端的数会跟末点的数叠在一起（KatanaUI 的阈值标签不避让末点标签）：只写「未定版」，数写在图下
-                    label: t`未定版`,
-                    tone: 'warn',
-                  },
-                ]
-              : undefined
-          }
-          annotations={
-            events.length > 0
-              ? {
-                  events,
-                  tracks: [
-                    { key: 'hold', label: t`持仓` },
-                    { key: 'drawdown', label: t`回撤` },
-                    { key: 'correction', label: t`冲正` },
-                  ],
-                  label: t`持仓区间、回撤区间与冲正`,
-                }
-              : undefined
-          }
-          labels={{
-            drawdown: t`回撤`,
-            time: t`时刻`,
-            scale: { group: t`纵轴`, linear: t`线性`, log: t`对数` },
-            brush: { start: t`窗口起点`, end: t`窗口终点`, window: t`窗口` },
-            actions: { group: t`图表操作`, table: t`表格视图`, exportCsv: t`导出 CSV`, fullscreen: t`全屏` },
-          }}
-          gaps="break"
-        />
+        <div className="kc-nav-split">
+          <EquityCurve
+            points={curve.points}
+            title={t`每日定版净值`}
+            hint={t({
+              message: `实线是收盘定版的净值（${currency}，含浮动盈亏、扣手续费）；虚线是还没收盘的当日按${lastLabel}估的，未定版`,
+              context: 'tooltip',
+            })}
+            name={cash === null ? t`净盈亏` : t`净值`}
+            benchmark={curve.benchmark && benchName ? { name: benchName, values: curve.benchmark } : undefined}
+            label={t`每日定版净值与基准`}
+            axis={(value) => formatMoneyAmount(String(value), currency)}
+            formatTime={(time) => formatDateTime(time, zone)}
+            xTicks={(from, to) => dayTicks(curve.days, from, to)}
+            thresholds={
+              curve.provisional?.holding
+                ? [
+                    {
+                      kind: 'point',
+                      key: 'provisional',
+                      value: curve.provisional.nav,
+                      // 估算点常跟最后一个定版点挨着，右端的数会跟末点的数叠在一起（KatanaUI 的阈值标签不避让末点标签）：只写「未定版」，数写在图下
+                      label: t`未定版`,
+                      tone: 'warn',
+                    },
+                  ]
+                : undefined
+            }
+            annotations={
+              events.length > 0
+                ? {
+                    events,
+                    tracks: [
+                      { key: 'hold', label: t`持仓` },
+                      { key: 'drawdown', label: t`回撤` },
+                      { key: 'correction', label: t`冲正` },
+                    ],
+                    label: t`持仓区间、回撤区间与冲正`,
+                  }
+                : undefined
+            }
+            labels={{
+              drawdown: t`回撤`,
+              time: t`时刻`,
+              scale: { group: t`纵轴`, linear: t`线性`, log: t`对数` },
+              brush: { start: t`窗口起点`, end: t`窗口终点`, window: t`窗口` },
+              actions: { group: t`图表操作`, table: t`表格视图`, exportCsv: t`导出 CSV`, fullscreen: t`全屏` },
+            }}
+            gaps="break"
+            onValueChange={onWindow && ((window) => onWindow(window, curve.points.length))}
+          />
+          {period?.summary}
+        </div>
       ) : (
         <p className="kc-jr-empty-note">{emptyText(closes)}</p>
       )}
+      {hasCurve && !chart && period?.holdings}
       <NavNotes
         provisional={curve?.provisional?.holding ? curve.provisional : null}
         lastLabel={lastLabel}

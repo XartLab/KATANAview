@@ -556,7 +556,7 @@ HTTP（只给 `ui` 角色）：`GET /close-pipeline` 状态与记录，`POST /cl
 
 ### 能力路由（#1614，父规格 #1613）
 
-对外还是一个 `ashare` 数据源（前端、面板、Agent 不用改）；里面有一个组合层（`ashare/router.ts`），把 A 股的七种能力各转给用户选的数据源，默认都是内置的「A 股公开数据」：
+对外还是一个 `ashare` 数据源（前端、面板、Agent 不用改）；里面有一个组合层（`ashare/router.ts`），把 A 股的七种能力各转给一个数据源；用户没选过的是自动的，内置的「A 股公开数据」在前：
 
 | 能力编号 | 是什么 | 组合层怎么转 |
 | --- | --- | --- |
@@ -565,24 +565,49 @@ HTTP（只给 `ui` 角色）：`GET /close-pipeline` 状态与记录，`POST /cl
 | `bars.minute` | 分钟K | 周期 `M1`、`M5`、`M15`、`M30`、`H1` |
 | `adjustFactors` | 复权因子 | 复权（见上「复权」）包在组合层最外面，因子从这条路由取，所以日K 与复权因子可以来自不同的源 |
 | `quotes` | 实时行情 | `quotes.subscribe` |
-| `depth5` | 五档盘口 | `depth.subscribe`（内置的取腾讯行情快照里的五档，#2768） |
+| `depth5` | 五档盘口 | `depth.subscribe`（内置的取腾讯行情快照里的五档，断了用新浪的，#2768） |
 | `financials` | 财务报表 | 数据集 `cn.financials` 的 `query.get`（#3021）：内置的取东方财富 F10；候选还有模拟行情（只在开发与测试入口）和按配置接的数据源里接了 `cn.financials` 的连接（`custom/ashare-financials.ts`） |
 
 别的数据集（`query.get`，涨停池、快照、`cn.adjustFactors` 这些）不跟能力路由走：一直由内置的取，选源另有一套（偏好 `datasetSources`）。
 
-- **规矩**（用户 2026-11-06 定，见 #1613）：选定的取不到就报原因（`WireError` 带 provider 给的原因码与说明），不偷偷换源；没声明这项能力的源选不上；
+- **自动换源**（没手动选过的能力；用户 2026-12-30 定）：默认源在前，后面是声明了 `auto` 的 provider。一次没取到，同一次就问下一家；连着 3 次没取到停用 60 秒，到点再试，
+  又不行就停得更久（翻倍，封顶 5 分钟）。订阅断了先把下一家订上，它给出数据才换过去；停用到点后悄悄订上试，给出数据才换回。换之前 K 线核对重叠的收盘与量级（`sameBasis`），对不上不换。
+  规则是纯函数（`ashare/failover.ts`），订阅的换法在 `failover-subscribe.ts`。内置公开数据里同样的规则管着腾讯与新浪（实时、五档，`quote-sources.ts`）、腾讯与东方财富（K 线，`bars.ts`）。
+- **手动选定的规矩**（用户 2026-11-06 定，见 #1613）：选定的取不到就报原因（`WireError` 带 provider 给的原因码与说明），不偷偷换源；没声明这项能力的源选不上；
   候选只列声明了并且就绪的，声明了没就绪的放进 `pending` 带原因（界面置灰）。选定的源被删了（按配置接的源）或不再提供这项能力，路由还指着它，取数回「选定的数据源 … 不在了 / 不提供 …」。
-  改了路由只管新开的取数：已经订着的 K 线、行情不会中途换源，重新打开图表才换。
+  改了选择只管新开的取数：已经订着的 K 线、行情不会因为改选择中途换源，重新打开图表才换。
 - **能力声明跟着路由变**：`SourceInfo.capabilities` 里 `directory`、`quotes`、`depth`、`bars`（周期取选定源给得出的、`adjust` 取复权因子这条路由能不能用）取生效源现在能不能用，不能用写原因（`bars` 不写 `source_unsupported`，免得被当成只有表格的源）；
   `note` 在原文后面追加和默认不同的路由：「日K ← 模拟行情、实时行情 ← …」（只列和默认不同的）。路由或 provider 的就绪状态变了，经 `sources.watch` 推给界面。
 - **存哪**：数据目录的 `ashare/routing.json`（`{ "bars.daily": "tdx-local" }`，只存和默认不同的；坏了当没有、丢掉认不得的键、不保留兼容层）；没有数据目录只在内存里。
 - **HTTP 管理接口**（只给 ui 角色，过的关同按配置接的数据源；`ashare/routing-admin.ts`）：`GET /ashare/routing` 回能力路由矩阵 `{ capabilities: [...] }`，一项能力一行
-  `{ id, label, default, defaultName, effective, effectiveName, effectiveUpstream?, usable, reason?, candidates: [{ id, name }], pending: [{ id, name, reason }], lastFetch? }`（`label`、`name` 是消息描述符或原话，界面按语言翻；`defaultName` 给「恢复默认」用：内置没有这项能力时它不在候选里；
-  `effectiveUpstream` 是生效源这项能力背后实际问的上游（`AshareProvider.upstream`，内置的写腾讯、新浪、东方财富 F10……）；`lastFetch` 是这项能力服务这次启动以来最近一次真取数 `{ source, at, ok, error? }`，只在内存里，实时行情与五档收到第一份算成）；
+  `{ id, label, default, defaultName, effective, effectiveName, effectiveUpstream?, usable, reason?, candidates: [{ id, name }], pending: [{ id, name, reason }], lastFetch?, auto? }`（`label`、`name` 是消息描述符或原话，界面按语言翻；`defaultName` 给「恢复默认」用：内置没有这项能力时它不在候选里；
+  `effectiveUpstream` 是生效源这项能力背后实际问的上游（`AshareProvider.upstream`，内置的写腾讯、新浪、东方财富 F10……）；`lastFetch` 是这项能力服务这次启动以来最近一次真取数 `{ source, at, ok, error? }`，只在内存里，实时行情与五档收到第一份算成；
+  `auto` 是自动选用的现状 `{ using, why, retryAt, lastOkAt }`：`using` 是正在用哪家的名字，`why` 是 `preferred` 首选在用 / `switched` 换过了 / `all_down` 全断了，`retryAt` 是首选什么时候再试；手动选定的没有这一项）；
   `PUT /ashare/routing/<能力编号>` 请求体 `{ source }` 选源（选回 `ashare` 就是恢复默认，不校验、永远选得上），回改完的矩阵；能力不认识 404、请求体不对 400、校验不过 422 `{ error: 'unknown_source' | 'not_declared' | 'not_ready', reason? }`。
   界面是「设置 › 数据源」与「连接」窗里的「A 股数据源」（同一个组件 `src/shell/connections/AshareRoutingPane.tsx`，#3021），一行一个能力，顺序同 `ASHARE_CAPABILITIES`。
 - **形状的出处**：TSP 的能力路由矩阵（shy3130/tick-stock-panel，MIT，2026-11-06 读 `backend/app/data_providers/capabilities.py`：能力注册表、候选 / pending / usable、`capability_gate` 的「日K ← 源名」标签），代码是 TypeScript 自己写的。
   与 TSP 不同：TSP 偏好里存了不合法的源会静默回退默认，这里不回退。
+
+**A 股日线自动补缺的状态（#2499，`ashare/day-bars.ts`、`day-status.ts`、`history-admin.ts`）**：开着服务就在后台把最近 260 个交易日里没存的盘后包补进本机湖，
+一天的数过了检查（`day-check.ts`：代码不重复；开高低收为正且低 ≤ 开 / 收 ≤ 高，停牌股开高低、量、额全 0；股票数比临近一天少不超过 2%）才写；价格对不上的不超过 5 只就只略掉它们（日志记代码）。
+日历覆盖的年份（2015–2027）里交易日 404 一律算缺、照常重试，不当休市。一轮里连着 3 天 404、上游不通或写不进湖就停这一轮。
+本机湖打不开时不报错，回 `down` 带原因（`latest` 为 null、`stored` 为 0）。
+`GET /ashare/history`（只给 ui 角色，别的 403，其它方法 405）回：
+
+```ts
+{
+  state: 'ok' | 'filling' | 'down' // down：缺着而补缺停住了（上游不通、写不进湖），或最新一天取失败且没有别的缺口能取
+  latest: string | null // 已存的最近交易日
+  expected: string // 现在应该有的最近交易日（17:30 前是上一个）
+  stored: number
+  wanted: number // 回补窗口里的交易日数，记着休市的不算
+  missing: number
+  current: string | null // 正在取哪天
+  lastOkAt: number | null // 本次服务开着以来最近一次存下的时刻
+  lastError: { id: string; message: string; values?: object } | null // 可翻译的一句话，不带本机路径
+  retryAt: number | null // 失败的日子里最早哪时再试
+}
+```
 
 **一个数据源怎么声明自己能给 A 股的哪些能力（`ashare/routing.ts` 的 `AshareProvider`）**：交一个 provider 登记进 `AshareProviderSet`，再经 `ashareAdapter({ providers })` 接进来
 （正式入口在 `production.ts`，开发 / 测试入口在 `dev/run.ts`；固定的几个用 `ashareProviderSet([...])`，会变的一组实现 `AshareProviderSet`：`list()` 加 `watch()`，如按配置接的行情源）：

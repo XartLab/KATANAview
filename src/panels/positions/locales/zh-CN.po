@@ -11,6 +11,10 @@ msgstr ""
 msgid " 名义"
 msgstr " 名义"
 
+#: src/panels/positions/BookHeader.tsx
+msgid "、"
+msgstr "、"
+
 #: src/panels/positions/positions-columns.tsx
 msgid "；"
 msgstr "；"
@@ -35,6 +39,16 @@ msgstr "{0, plural, other {# 个仓位没有行情，没算进合计}}"
 msgctxt "tooltip"
 msgid "{0, plural, other {# 个仓位没有行情，没算进这一格}}"
 msgstr "{0, plural, other {# 个仓位没有行情，没算进这一格}}"
+
+#. placeholder {0}: overview.unpriced
+#: src/panels/positions/BookHeader.tsx
+msgid "{0, plural, other {# 个持仓没有行情，没算进多空}}"
+msgstr "{0, plural, other {# 个持仓没有行情，没算进多空}}"
+
+#. placeholder {0}: overview.accounts.length
+#: src/panels/positions/BookHeader.tsx
+msgid "{0, plural, other {# 个账户}}，算进 {counted} 个"
+msgstr "{0, plural, other {# 个账户}}，算进 {counted} 个"
 
 #. placeholder {0}: row.holdings
 #: src/panels/positions/positions-columns.tsx
@@ -71,6 +85,12 @@ msgctxt "tooltip"
 msgid "{0, plural, other {按买入批次设了 # 条提醒}}"
 msgstr "{0, plural, other {按买入批次设了 # 条提醒}}"
 
+#. placeholder {0}: row.name
+#. placeholder {1}: formatTimeOrDateTime(row.stoppedAt!, undefined, zone)
+#: src/panels/positions/BookHeader.tsx
+msgid "{0} 断开了，数字停在 {1}"
+msgstr "{0} 断开了，数字停在 {1}"
+
 #. placeholder {0}: i18n._(ACTION_NAME[action])
 #: src/panels/positions/PositionsBody.tsx
 msgid "{0}：手工 / 导入账户只记已经发生的成交，不下单。已预填反方向、两倍数量，价格填你实际成交的价。"
@@ -87,6 +107,10 @@ msgstr "{0}：手工 / 导入账户只记已经发生的成交，不下单。已
 msgid "{0}（{1}）"
 msgstr "{0}（{1}）"
 
+#: src/panels/positions/BookHeader.tsx
+msgid "{counted, plural, other {# 个账户}}"
+msgstr "{counted, plural, other {# 个账户}}"
+
 #: src/panels/positions/positions-columns.tsx
 msgid "{head}：{detail}"
 msgstr "{head}：{detail}"
@@ -100,6 +124,16 @@ msgstr "{label}：{0}"
 msgid "{more, plural, other {还有 # 条要逐条补录。}}"
 msgstr "{more, plural, other {还有 # 条要逐条补录。}}"
 
+#. placeholder {0}: formatAmount(rate.usd.decimalPlaces(4).toFixed())
+#. placeholder {1}: from(rate)
+#: src/panels/positions/BookHeader.tsx
+msgid "1 {code} = {0} {currency}（{1}）"
+msgstr "1 {code} = {0} {currency}（{1}）"
+
+#: src/panels/positions/BookHeader.tsx
+msgid "OKX 现价"
+msgstr "OKX 现价"
+
 #: src/panels/positions/PositionsBody.tsx
 msgid "一次只能保护一条仓位"
 msgstr "一次只能保护一条仓位"
@@ -112,6 +146,10 @@ msgstr "与交易所不符"
 msgctxt "设置页签"
 msgid "交易"
 msgstr "交易"
+
+#: src/panels/positions/BookHeader.tsx
+msgid "交易所折算"
+msgstr "交易所折算"
 
 #: src/panels/positions/PositionsBody.tsx
 msgid "交易设置…"
@@ -189,10 +227,19 @@ msgstr "先联动"
 msgid "关闭"
 msgstr "关闭"
 
+#. placeholder {0}: row.folded
+#: src/panels/positions/BookHeader.tsx
+msgid "其他 {0} 样"
+msgstr "其他 {0} 样"
+
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
 msgid "最近一次对账，交易所的持仓数量和台账由成交算出的不一样；不自动改，请到交易所核对"
 msgstr "最近一次对账，交易所的持仓数量和台账由成交算出的不一样；不自动改，请到交易所核对"
+
+#: src/panels/positions/BookHeader.tsx
+msgid "净仓"
+msgstr "净仓"
 
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
@@ -223,14 +270,38 @@ msgctxt "tooltip"
 msgid "占同币种合计的比例；没有汇率，不跨币种求和（决策记录 0005）"
 msgstr "占同币种合计的比例；没有汇率，不跨币种求和（决策记录 0005）"
 
+#. placeholder {0}: picked.row.value.div(total('long')).times(100).toFixed(1)
+#: src/panels/positions/BookHeader.tsx
+msgid "占多头 {0}%"
+msgstr "占多头 {0}%"
+
+#. placeholder {0}: picked.row.value.div(total('short')).times(100).toFixed(1)
+#: src/panels/positions/BookHeader.tsx
+msgid "占空头 {0}%"
+msgstr "占空头 {0}%"
+
 #: src/panels/positions/PositionsBody.tsx
 msgid "反手"
 msgstr "反手"
+
+#. placeholder {0}: list(overview.apart.positions)
+#: src/panels/positions/BookHeader.tsx
+msgid "另有持仓 {0}，没有汇率，没加进来"
+msgstr "另有持仓 {0}，没有汇率，没加进来"
+
+#. placeholder {0}: list(overview.apart.equity)
+#: src/panels/positions/BookHeader.tsx
+msgid "另有权益 {0}，没有汇率，没加进来"
+msgstr "另有权益 {0}，没有汇率，没加进来"
 
 #. placeholder {0}: money(totals.marketValue)
 #: src/panels/positions/PositionsBody.tsx
 msgid "合计市值 <0>{0}</0>"
 msgstr "合计市值 <0>{0}</0>"
+
+#: src/panels/positions/BookHeader.tsx
+msgid "合计权益"
+msgstr "合计权益"
 
 #: src/panels/positions/positions-columns.tsx
 msgid "名义"
@@ -275,9 +346,14 @@ msgstr "在途"
 msgid "均价"
 msgstr "均价"
 
+#: src/panels/positions/BookHeader.tsx
 #: src/panels/positions/positions-columns.tsx
 msgid "多"
 msgstr "多"
+
+#: src/panels/positions/BookHeader.tsx
+msgid "多头合计"
+msgstr "多头合计"
 
 #: src/panels/positions/PnlFillsDialog.tsx
 msgid "小计：{count} 笔成交"
@@ -338,6 +414,10 @@ msgstr "强平价"
 msgid "强平距离"
 msgstr "强平距离"
 
+#: src/panels/positions/BookHeader.tsx
+msgid "所有账户合计"
+msgstr "所有账户合计"
+
 #: src/panels/positions/PnlFillsDialog.tsx
 #: src/panels/positions/positions-columns.tsx
 msgid "手续费"
@@ -375,6 +455,16 @@ msgctxt "tooltip"
 msgid "按买入批次设止盈、止损、到期提醒"
 msgstr "按买入批次设止盈、止损、到期提醒"
 
+#: src/panels/positions/BookHeader.tsx
+#: src/panels/positions/positions-columns.tsx
+msgid "按合约"
+msgstr "按合约"
+
+#: src/panels/positions/BookHeader.tsx
+#: src/panels/positions/positions-columns.tsx
+msgid "按币"
+msgstr "按币"
+
 #: src/panels/positions/positions-columns.tsx
 msgid "排序"
 msgstr "排序"
@@ -400,6 +490,10 @@ msgstr "方向"
 msgid "时间"
 msgstr "时间"
 
+#: src/panels/positions/BookHeader.tsx
+msgid "有仓位没有行情"
+msgstr "有仓位没有行情"
+
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
 msgid "期货、永续的市值是名义值，不进合计市值"
@@ -408,6 +502,20 @@ msgstr "期货、永续的市值是名义值，不进合计市值"
 #: src/panels/positions/positions-columns.tsx
 msgid "权重"
 msgstr "权重"
+
+#: src/panels/positions/BookHeader.tsx
+#: src/panels/positions/positions-columns.tsx
+msgid "横条怎么分"
+msgstr "横条怎么分"
+
+#. placeholder {0}: rate.date
+#: src/panels/positions/BookHeader.tsx
+msgid "欧洲央行 {0} 日参考价"
+msgstr "欧洲央行 {0} 日参考价"
+
+#: src/panels/positions/BookHeader.tsx
+msgid "欧洲央行日参考价"
+msgstr "欧洲央行日参考价"
 
 #: src/panels/positions/positions-columns.tsx
 msgctxt "仓位簿列"
@@ -445,6 +553,10 @@ msgstr "没有行情：连上数据源，行情到了才有"
 #: src/panels/positions/PositionsBody.tsx
 msgid "没联动：给仓位簿和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。"
 msgstr "没联动：给仓位簿和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。"
+
+#: src/panels/positions/BookHeader.tsx
+msgid "没记过资金"
+msgstr "没记过资金"
 
 #: src/panels/positions/positions-columns.tsx
 msgid "浮盈"
@@ -485,6 +597,11 @@ msgstr "盈亏由哪些成交构成"
 msgid "盈亏由哪些成交构成…"
 msgstr "盈亏由哪些成交构成…"
 
+#: src/panels/positions/BookHeader.tsx
+#: src/panels/positions/positions-columns.tsx
+msgid "看哪一组账户"
+msgstr "看哪一组账户"
+
 #: src/panels/positions/positions-columns.tsx
 #: src/panels/positions/PositionsBody.tsx
 msgid "视角"
@@ -494,9 +611,14 @@ msgstr "视角"
 msgid "视角 {view}"
 msgstr "视角 {view}"
 
+#: src/panels/positions/BookHeader.tsx
 #: src/panels/positions/positions-columns.tsx
 msgid "空"
 msgstr "空"
+
+#: src/panels/positions/BookHeader.tsx
+msgid "空头合计"
+msgstr "空头合计"
 
 #. placeholder {0}: row.missing
 #. placeholder {0}: totals.missing
@@ -504,6 +626,12 @@ msgstr "空"
 #: src/panels/positions/PositionsBody.tsx
 msgid "缺 {0}"
 msgstr "缺 {0}"
+
+#. placeholder {0}: row.name
+#. placeholder {1}: why[row.why!]
+#: src/panels/positions/BookHeader.tsx
+msgid "缺 {0}：{1}"
+msgstr "缺 {0}：{1}"
 
 #: src/panels/positions/PositionsBody.tsx
 msgid "补录成交…"
@@ -540,6 +668,14 @@ msgstr "账户 {0}"
 msgctxt "tooltip"
 msgid "账户通道断开了，这里是断开前的记录；连上以后会和交易所对一次"
 msgstr "账户通道断开了，这里是断开前的记录；连上以后会和交易所对一次"
+
+#: src/panels/positions/BookHeader.tsx
+msgid "还在读"
+msgstr "还在读"
+
+#: src/panels/positions/BookHeader.tsx
+msgid "还没报过权益"
+msgstr "还没报过权益"
 
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"

@@ -132,7 +132,7 @@ function decodeOne(value: unknown, id?: string): Omit<StoredConnection, 'on' | '
 
 const startsConnected = (item: Pick<StoredConnection, 'autoConnect' | 'manual'>) => item.autoConnect && !item.manual
 
-/** 全新安装自带的两行：币安公开行情、OKX 公开行情（免 key，默认连）。名字只是兜底，autoName 让界面按当前语言显示。 */
+/** 全新安装自带的三行：币安公开行情、OKX 公开行情、A 股数据（免 key，默认连）。名字只是兜底，autoName 让界面按当前语言显示。 */
 const defaultList = (): StoredConnection[] => [
   {
     id: 'binance-public',
@@ -157,10 +157,10 @@ const defaultList = (): StoredConnection[] => [
     on: true,
     manual: false,
   },
-  // A 股公开数据也不要密钥：第一次打开就能看 A 股的盘（2026-12-30 用户定）。
+  // A 股数据也不用填任何东西：来源由服务自己选、自己换（exchanges/ashare/failover.ts），打开就能看（用户 2026-12-30 定）。
   {
-    id: 'ashare-public',
-    name: 'China A-share public data',
+    id: 'ashare',
+    name: 'A-share public data',
     autoName: true,
     provider: 'ashare',
     env: 'live',

@@ -23,12 +23,12 @@ import { withSealBook } from '../exchanges/ashare/seal-book.ts'
 import { ASHARE_SOURCE_ID, ashareAdapter, type AshareEndpoints } from '../exchanges/ashare/index.ts'
 import { createAshareProbeAdmin } from '../exchanges/ashare/probe-admin.ts'
 import { customFinancialProviders } from '../exchanges/custom/ashare-financials.ts'
+import { createAshareHistoryAdmin } from '../exchanges/ashare/history-admin.ts'
 import { createAshareRoutingAdmin } from '../exchanges/ashare/routing-admin.ts'
 import { ashareProviderSet, type AshareProvider, type AshareProviderSet } from '../exchanges/ashare/routing.ts'
 import { createTdxLocalAdmin } from '../exchanges/tdx-local/admin.ts'
 import { createTdxLocal } from '../exchanges/tdx-local/index.ts'
 import { createSettings as createTdxSettings } from '../exchanges/tdx-local/settings.ts'
-import type { AshareRouter } from '../exchanges/ashare/router.ts'
 import { NASDAQ_SOURCE_ID, nasdaqAdapter } from '../exchanges/nasdaq/index.ts'
 import {
   BINANCE_SOURCE_ID,
@@ -165,7 +165,7 @@ function ashareFromEnv(
   daySeries: SeriesStore,
   boardIntraday: BoardIntradayStore,
   polling: PollingSettings,
-): AshareRouter | null {
+): ReturnType<typeof ashareAdapter> | null {
   const value = env.KATANA_ASHARE?.trim()
   if (value === 'off') return null
   const providers = ashareProviderSet([simAshareProvider(mainAshareUniverse(env)), ...extra], dynamic)
@@ -633,6 +633,7 @@ async function main() {
       ? {
           ashareRouting: firstAdmin(
             createAshareRoutingAdmin(ashare.routing),
+            createAshareHistoryAdmin(ashare.history),
             createTdxLocalAdmin(tdxLocal, tdxSettings),
             createAshareProbeAdmin(ashare.probe),
           ),

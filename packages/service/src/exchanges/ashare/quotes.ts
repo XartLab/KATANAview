@@ -14,7 +14,8 @@ import { createRefreshStore, pollingOf, type PollingSettings } from '../../refre
 import { stampTime } from './depth.ts'
 import { marketHours } from './periods.ts'
 import { parseRef, tencentSymbol, type AshareSymbol } from './symbols.ts'
-import { QUOTE_BATCH, type Tencent } from './tencent.ts'
+import type { QuoteSources } from './quote-sources.ts'
+import { QUOTE_BATCH } from './tencent.ts'
 
 type PollOptions = {
   now?: () => number
@@ -45,7 +46,7 @@ const sameQuote = (a: Quote24h, b: Quote24h) =>
   a.limitDown === b.limitDown &&
   a.halted === b.halted
 
-export function createQuotes(options: PollOptions & { tencent: Tencent }) {
+export function createQuotes(options: PollOptions & { tencent: Pick<QuoteSources, 'quotes'> }) {
   return pollQuotes(options, async (batch, signal) => {
     const quotes = await options.tencent.quotes(
       batch.map(([, symbol]) => symbol),

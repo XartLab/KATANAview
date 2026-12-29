@@ -44,6 +44,11 @@ msgstr "{0, plural, other {每笔，共 # 笔}}"
 msgid "{0} / {1} 字"
 msgstr "{0} / {1} 字"
 
+#. placeholder {0}: from.day
+#: src/panels/journal/NavPeriodSummary.tsx
+msgid "{0} 收盘"
+msgstr "{0} 收盘"
+
 #. placeholder {0}: stats.wins
 #. placeholder {1}: stats.losses
 #: src/panels/journal/StatCards.tsx
@@ -185,6 +190,10 @@ msgstr "交易表排序"
 msgid "从期初仓位开始：开仓价是对账单给的，不是真实成交。"
 msgstr "从期初仓位开始：开仓价是对账单给的，不是真实成交。"
 
+#: src/panels/journal/NavPeriodSummary.tsx
+msgid "仓位"
+msgstr "仓位"
+
 #: src/panels/journal/TradingCalendar.tsx
 msgid "休"
 msgstr "休"
@@ -233,6 +242,10 @@ msgstr "全部减仓、平仓的加权均价"
 msgid "全部剧本"
 msgstr "全部剧本"
 
+#: src/panels/journal/NavPeriodSummary.tsx
+msgid "全部区间"
+msgstr "全部区间"
+
 #: src/panels/journal/JournalFilterBar.tsx
 msgid "全部品种"
 msgstr "全部品种"
@@ -253,6 +266,10 @@ msgstr "全部账户"
 msgctxt "星期"
 msgid "六"
 msgstr "六"
+
+#: src/panels/journal/NavPeriodSummary.tsx
+msgid "其中已平"
+msgstr "其中已平"
 
 #. placeholder {0}: feesText(row.closedFees)
 #: src/panels/journal/TripReviewPage.tsx
@@ -308,6 +325,10 @@ msgstr "净值图"
 #: src/panels/journal/spec.tsx
 msgid "净值的基准"
 msgstr "净值的基准"
+
+#: src/panels/journal/NavPage.tsx
+msgid "净值要有初始资金和从头到尾的成交才算得出，现在只有模拟盘和回放账户有。交易所账户只报当前权益，没报过往每天的。"
+msgstr "净值要有初始资金和从头到尾的成交才算得出，现在只有模拟盘和回放账户有。交易所账户只报当前权益，没报过往每天的。"
 
 #: src/panels/journal/spec.tsx
 msgid "净值页的账户"
@@ -380,6 +401,10 @@ msgstr "删除成交（账户 {owners}）"
 msgid "到现在一共花的手续费 {0}，其中已平部分分摊 {1}"
 msgstr "到现在一共花的手续费 {0}，其中已平部分分摊 {1}"
 
+#: src/panels/journal/NavPeriodSummary.tsx
+msgid "前一次收盘"
+msgstr "前一次收盘"
+
 #: src/panels/journal/AccountNav.tsx
 msgid "前高到谷底"
 msgstr "前高到谷底"
@@ -394,6 +419,10 @@ msgstr "剧本"
 #: src/panels/journal/PlaybookDialog.tsx
 msgid "剧本是你自己的一套交易打法（突破、回踩……）。把成交归到剧本里，就能分别看每套打法的成绩。"
 msgstr "剧本是你自己的一套交易打法（突破、回踩……）。把成交归到剧本里，就能分别看每套打法的成绩。"
+
+#: src/panels/journal/NavPeriodSummary.tsx
+msgid "区间盈亏"
+msgstr "区间盈亏"
 
 #: src/panels/journal/AdvancedStats.tsx
 msgctxt "tooltip"
@@ -488,6 +517,7 @@ msgid "周汇总"
 msgstr "周汇总"
 
 #: src/panels/journal/JournalFilterBar.tsx
+#: src/panels/journal/NavPeriodSummary.tsx
 #: src/panels/journal/spec.tsx
 #: src/panels/journal/TripReviewPage.tsx
 msgid "品种"
@@ -538,6 +568,10 @@ msgstr "图表操作"
 msgid "在图上打开"
 msgstr "在图上打开"
 
+#: src/panels/journal/NavPeriodSummary.tsx
+msgid "均价"
+msgstr "均价"
+
 #: src/panels/journal/TripReviewPage.tsx
 msgid "复盘"
 msgstr "复盘"
@@ -559,6 +593,7 @@ msgstr "夏普比率"
 msgid "夏普的年化天数"
 msgstr "夏普的年化天数"
 
+#: src/panels/journal/NavPeriodSummary.tsx
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/journal/trips-columns.tsx
 msgid "多"
@@ -766,6 +801,13 @@ msgstr "截止"
 msgid "截止日期"
 msgstr "截止日期"
 
+#. placeholder {0}: formatDateTime(to.time, zone)
+#. placeholder {1}: to.day ?? ''
+#: src/panels/journal/NavPeriodSummary.tsx
+msgid "截至 {0}（{1} 收盘）"
+msgstr "截至 {0}（{1} 收盘）"
+
+#: src/panels/journal/NavPeriodSummary.tsx
 #: src/panels/journal/TripReviewPage.tsx
 msgid "手续费"
 msgstr "手续费"
@@ -785,6 +827,10 @@ msgstr "找不到这笔交易"
 #: src/panels/journal/ExportDialog.tsx
 msgid "把当前过滤条件下的成交导出成 CSV 文件。"
 msgstr "把当前过滤条件下的成交导出成 CSV 文件。"
+
+#: src/panels/journal/NavPeriodSummary.tsx
+msgid "拖滑条两头选一段"
+msgstr "拖滑条两头选一段"
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "持仓时长"
@@ -846,10 +892,18 @@ msgstr "按逐笔算"
 msgid "按错误类型"
 msgstr "按错误类型"
 
+#: src/panels/journal/NavPeriodSummary.tsx
+msgid "收盘价"
+msgstr "收盘价"
+
 #. placeholder {0}: tag.name
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "改名：{0}"
 msgstr "改名：{0}"
+
+#: src/panels/journal/NavPeriodSummary.tsx
+msgid "数量"
+msgstr "数量"
 
 #: src/panels/journal/PlaybookDialog.tsx
 #: src/panels/journal/PlaybooksPage.tsx
@@ -934,9 +988,23 @@ msgctxt "tooltip"
 msgid "有盈亏的那些笔分摊到的手续费，不同币种分开写、不换算"
 msgstr "有盈亏的那些笔分摊到的手续费，不同币种分开写、不换算"
 
+#. placeholder {0}: from.day === null ? t`账户起点` : t`${from.day} 收盘`
+#: src/panels/journal/NavPeriodSummary.tsx
+msgid "期初 · {0}"
+msgstr "期初 · {0}"
+
 #: src/panels/journal/StatCards.tsx
 msgid "期望值"
 msgstr "期望值"
+
+#. placeholder {0}: to.day ?? ''
+#: src/panels/journal/NavPeriodSummary.tsx
+msgid "期末 · {0} 收盘"
+msgstr "期末 · {0} 收盘"
+
+#: src/panels/journal/NavPeriodSummary.tsx
+msgid "期末的仓位"
+msgstr "期末的仓位"
 
 #: src/panels/journal/trips-columns.tsx
 msgid "未扣手续费的盈亏；进行中的只含已平掉的部分"
@@ -1011,6 +1079,10 @@ msgstr "没有成交"
 msgid "没有成交记录"
 msgstr "没有成交记录"
 
+#: src/panels/journal/NavPeriodSummary.tsx
+msgid "没有收盘价"
+msgstr "没有收盘价"
+
 #: src/panels/journal/TripsPage.tsx
 msgid "没有符合过滤条件的交易"
 msgstr "没有符合过滤条件的交易"
@@ -1046,6 +1118,14 @@ msgstr "没算进净盈亏；多空两边合在一起记"
 #: src/panels/journal/AdvancedStats.tsx
 msgid "活跃周期（天）"
 msgstr "活跃周期（天）"
+
+#: src/panels/journal/NavPeriodSummary.tsx
+msgid "浮动变化"
+msgstr "浮动变化"
+
+#: src/panels/journal/NavPeriodSummary.tsx
+msgid "浮动盈亏"
+msgstr "浮动盈亏"
 
 #: src/panels/journal/MistakeTagsDialog.tsx
 msgid "添加"
@@ -1096,6 +1176,10 @@ msgctxt "tooltip"
 msgid "盈利笔的合计 ÷ 亏损笔合计的绝对值（Profit factor）"
 msgstr "盈利笔的合计 ÷ 亏损笔合计的绝对值（Profit factor）"
 
+#: src/panels/journal/NavPeriodSummary.tsx
+msgid "看全部"
+msgstr "看全部"
+
 #: src/panels/journal/PlaybooksPage.tsx
 msgid "确认删除？"
 msgstr "确认删除？"
@@ -1109,6 +1193,7 @@ msgstr "确认删除「{0}」？"
 msgid "离开输入框时保存"
 msgstr "离开输入框时保存"
 
+#: src/panels/journal/NavPeriodSummary.tsx
 #: src/panels/journal/TripReviewPage.tsx
 #: src/panels/journal/trips-columns.tsx
 msgid "空"
@@ -1149,6 +1234,10 @@ msgstr "第一个到最后一个交易日之间的日历天数，含两头"
 #: src/panels/journal/JournalFilterBar.tsx
 msgid "筛选"
 msgstr "筛选"
+
+#: src/panels/journal/NavPeriodSummary.tsx
+msgid "算不出：有一头缺收盘价"
+msgstr "算不出：有一头缺收盘价"
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "管理错误类型…"
@@ -1266,6 +1355,10 @@ msgstr "账户"
 msgid "账户信息"
 msgstr "账户信息"
 
+#: src/panels/journal/NavPeriodSummary.tsx
+msgid "账户起点"
+msgstr "账户起点"
+
 #: src/panels/journal/TripReviewPage.tsx
 msgid "资金费"
 msgstr "资金费"
@@ -1317,6 +1410,10 @@ msgstr "还没有错误类型。"
 msgid "还没有错误类型。先「管理错误类型」建几个，再在这里勾选。"
 msgstr "还没有错误类型。先「管理错误类型」建几个，再在这里勾选。"
 
+#: src/panels/journal/NavPeriodSummary.tsx
+msgid "这一段的盈亏"
+msgstr "这一段的盈亏"
+
 #: src/panels/journal/trips-columns.tsx
 msgid "这一笔持仓量最大的时候（分批开、加仓的看总量）"
 msgstr "这一笔持仓量最大的时候（分批开、加仓的看总量）"
@@ -1333,6 +1430,10 @@ msgstr "这一组里的品种计价币不同（{0}），占比没有意义，不
 #: src/panels/journal/trip-excursion-view.ts
 msgid "这个品种没有行情源：连上它所在交易所的数据源才能算。不用成交价顶替。"
 msgstr "这个品种没有行情源：连上它所在交易所的数据源才能算。不用成交价顶替。"
+
+#: src/panels/journal/NavPage.tsx
+msgid "这个账户没有每日净值"
+msgstr "这个账户没有每日净值"
 
 #: src/panels/journal/TripReviewPage.tsx
 msgid "这笔为什么进、为什么出、哪里做得对、哪里可以改"
@@ -1356,6 +1457,14 @@ msgstr "进行中：只含已经平掉的部分（{0}，盈亏减这部分分摊
 #: src/panels/journal/trips-view.ts
 msgid "进行中（部分强平）"
 msgstr "进行中（部分强平）"
+
+#: src/panels/journal/NavPeriodSummary.tsx
+msgid "选中的一段"
+msgstr "选中的一段"
+
+#: src/panels/journal/NavPeriodSummary.tsx
+msgid "那一刻没有仓位"
+msgstr "那一刻没有仓位"
 
 #: src/panels/journal/MistakeStatsTable.tsx
 #: src/panels/journal/MistakeTagsDialog.tsx

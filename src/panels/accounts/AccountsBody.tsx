@@ -28,10 +28,13 @@ export function AccountsBody({
   ctx,
   journal,
   risk,
+  book,
 }: {
   ctx: PanelContext
   journal?: (accountId: string) => ReactNode
   risk?: (accountId: string) => ReactNode
+  /** 「全部账户」：跨账户的仓位簿，切换账户和「账户表」放进它的头部 */
+  book?: (picker: ReactNode, tableButton: ReactNode) => ReactNode
 }) {
   const { t } = useLingui()
   // 矮面板（默认布局里图表下面约 230px）：表用最紧的一档行高，说明行收窄；样式的容器查询同一条界线
@@ -44,28 +47,39 @@ export function AccountsBody({
     list,
     privacy,
   )
+  const all = !list && book !== undefined && ctx.settings.allAccounts === true
   const showList = (value: boolean) => ctx.dispatch({ type: 'set', key: 'accountList', value })
   const names = new Set(accounts.map((item) => item.name))
   // Radix 的空串代表未选择。跟随项只清除本面板的固定账户，不能切换交易目标。
   const nameOf = (item: Account) => (names.size === accounts.length ? item.name : `${item.name} · ${item.id}`)
   const options: [string, string][] = accounts.map((item) => ['id:' + item.id, nameOf(item)])
   if (follow) options.unshift(['follow', t`${nameOf(follow)} · 跟随交易账户`])
+  if (book && accounts.length > 0) options.unshift(['all', t`全部账户`])
+  const pick = (value: string) => {
+    if ((value === 'all') !== all) ctx.dispatch({ type: 'set', key: 'allAccounts', value: value === 'all' })
+    if (value !== 'all')
+      ctx.dispatch({ type: 'set', key: 'account', value: value === 'follow' ? '' : value.slice('id:'.length) })
+  }
   const expanded = ctx.settings.equityExpanded === true
   const assets = ctx.settings.accountTab === 'assets'
+  const picker = (
+    <Select
+      label={t`切换账户`}
+      placeholder={t`选择账户`}
+      value={all ? 'all' : !ctx.settings.account && follow ? 'follow' : account ? 'id:' + account.id : null}
+      options={options}
+      onValue={pick}
+    />
+  )
+  const tableButton = <Button size="sm" onClick={() => showList(true)}>{t`账户表`}</Button>
   const controls = (
     <>
-      <Select
-        label={t`切换账户`}
-        placeholder={t`选择账户`}
-        value={!ctx.settings.account && follow ? 'follow' : account ? 'id:' + account.id : null}
-        options={options}
-        onValue={(value) =>
-          ctx.dispatch({ type: 'set', key: 'account', value: value === 'follow' ? '' : value.slice('id:'.length) })
-        }
-      />
-      {account && <AccountBadge source={account.source} stale={account.venue?.link === 'disconnected'} always />}
-      {(expanded || assets) && details?.estimated && <Tag>{t`保证金估算`}</Tag>}
-      {details && !assets && (
+      {picker}
+      {!all && account && (
+        <AccountBadge source={account.source} stale={account.venue?.link === 'disconnected'} always />
+      )}
+      {!all && (expanded || assets) && details?.estimated && <Tag>{t`保证金估算`}</Tag>}
+      {!all && details && !assets && (
         <Button
           size="sm"
           variant="ghost"
@@ -77,16 +91,16 @@ export function AccountsBody({
           {expanded ? <ChevronUp aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
         </Button>
       )}
-      <Button size="sm" onClick={() => showList(true)}>{t`账户表`}</Button>
+      {tableButton}
     </>
   )
   const venues = useSelector(usePanelHost().execution.store, (state) => state.venues)
-  const accountId = account?.id
+  const accountId = all ? undefined : account?.id
   const check = useLedgerRead(
     useCallback((ledger: Ledger) => (accountId ? latestCheck(ledger, accountId) : null), [accountId]),
   )
   // 核对那一行已经说了双向持仓不核对，就不再重复一行
-  const hedged = account?.venue?.hedge && !(details && check) ? [account] : []
+  const hedged = !all && account?.venue?.hedge && !(details && check) ? [account] : []
   const warnings = list ? rows.filter((row) => row.hedge && !row.archived) : hedged
   return (
     <LedgerFrame
@@ -96,7 +110,7 @@ export function AccountsBody({
           {venues.map(
             ({ id, source, reason }) =>
               reason &&
-              (list ? accounts.some((a) => a.source === source) : account?.source === source) && (
+              (list || all ? accounts.some((a) => a.source === source) : account?.source === source) && (
                 <p key={id} className="kc-lt-note is-warn" role="status">
                   {reason}
                 </p>
@@ -131,6 +145,17 @@ export function AccountsBody({
             panelMenu={() => blankEntries(ctx)}
           />
         </>
+      ) : all ? (
+        privacy ? (
+          <>
+            <div className="kc-account-switch">{controls}</div>
+            <p role="status" className="k-pos-empty">
+              {t`隐私模式`} · ••••
+            </p>
+          </>
+        ) : (
+          book?.(picker, tableButton)
+        )
       ) : (
         <TableDensityContext value={short ? 'compact' : 'default'}>
           <div className="kc-account-panel" ref={setPanel}>

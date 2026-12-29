@@ -380,7 +380,7 @@ describe('日线存档：取、存、补', () => {
     ])
   })
 
-  it('最新的先取；三天前的 404 当休市记下不再问；近三天的 404 与失败过 30 分钟再试', async () => {
+  it('最新的先取；交易日的 404 与失败过 30 分钟再试，不记休市', async () => {
     const asked: string[] = []
     let now = NOW
     const failing = new Set<string>()
@@ -391,16 +391,15 @@ describe('日线存档：取、存、补', () => {
       fetchDay: async (date) => {
         asked.push(date)
         if (failing.has(date)) throw new Error('boom')
-        // 11-19（最新）有；11-18 还没发（近三天的 404）；11-17 是休市（三天前的 404）。
+        // 11-19（最新）有；11-18、11-17 没有（404）。
         return date === '2026-11-19' ? pkg(1500) : date <= '2026-11-17' && date !== '2026-11-17' ? pkg(1400) : null
       },
     })
     await bars.sync()
     expect(asked.slice(0, 3)).toEqual(['2026-11-20', '2026-11-19', '2026-11-18'])
     expect(await store.days()).toContain('2026-11-19')
-    // 11-20 是今天的，晚上 20:00 > 17:30，该有；假的回 null 且是近三天 → 不记休市。
-    expect((await store.missing())['2026-11-20']).toBeUndefined()
-    expect((await store.missing())['2026-11-17']).toBeDefined()
+    // 日历里的交易日，404 多老都不记休市。
+    expect(await store.missing()).toEqual({})
     const before = asked.length
     await bars.sync()
     // 30 分钟内不再问刚 404 的近三天，也不再问已存的、已记休市的。
