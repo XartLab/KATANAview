@@ -10,6 +10,7 @@ export {
   type Adjust,
   type AttachOptions,
   type BarsRequest,
+  type OfflineData,
   type Datafeed,
   type DatafeedHandle,
   type DepthHistoryRequest,

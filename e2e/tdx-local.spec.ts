@@ -179,7 +179,7 @@ test('「A 股数据」的菜单里用本机通达信：填错看到原因、填
   await form(page).getByLabel('vipdoc 路径').fill(join(work, 'tdx'))
   await save.click()
   await expect(form(page)).toHaveCount(0)
-  expect(await state(handoff)).toEqual({ path: vipdoc, state: 'ready' })
+  expect(await state(handoff)).toEqual({ path: vipdoc, state: 'ready', origin: 'user', through: '2024-10-15' })
   // 还是一行，不多出一行「本地通达信」。
   await expect(page.locator('.kc-conn').getByRole('listitem', { name: /通达信/ })).toHaveCount(0)
 

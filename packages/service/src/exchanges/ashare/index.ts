@@ -98,6 +98,7 @@ import {
 } from './routing.ts'
 import { createArchive, settledAt } from './archive.ts'
 import { TDX_LOCAL_PROVIDER_ID } from '../tdx-local/index.ts'
+import { createLocalDays } from './local-days.ts'
 import type { PollingSettings } from '../../refresh/settings.ts'
 import { createBars } from './bars.ts'
 import { boardMembersSpec, createBoardMembers, SINA_MEMBERS_URL } from './board-members.ts'
@@ -106,6 +107,7 @@ import { createDailyArchive } from './research-archive.ts'
 import {
   createDayBars,
   createDayBarsStore,
+  type DayBarsStore,
   createDayPackageFetcher,
   type DayBars,
   KEEP_DAYS,
@@ -283,6 +285,8 @@ export type AshareOptions = {
   log?: (message: string, error?: unknown) => void
   /** 内置之外能给 A 股提供能力的数据源（#1614）：开发入口的模拟行情、本地通达信目录、按配置接的行情源；不给就只有内置的。 */
   providers?: AshareProviderSet
+  /** 全市场日线存档的读写口；不给就按 dataDir 开一份（ashareAdapter 开好传进来，跟「本机日线」来源共用）。 */
+  dayStore?: DayBarsStore
   tdxcliUrl?: string
   /** 能力路由的存取；不给就按 dataDir 建（ashare/routing.json，没有数据目录只在内存里）。 */
   routing?: RoutingStore
@@ -815,8 +819,10 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   // 第一次取要排队问十几次上游：服务起来就在后台取好，用户打开看板时已经有了（带 schedule 的正式服务才取，测试与模拟源不碰上游）。
   if (options.schedule) events.warm()
   // 全市场日线存档（day-bars.ts）：开着定时的才在后台回补；算区间涨跌、RPS、百日新高、情绪走势里的新高只数。
+  const dayStore =
+    options.dayStore ?? createDayBarsStore({ dataDir: options.dataDir, now: options.now, log: options.log })
   const dayBars = createDayBars({
-    store: createDayBarsStore({ dataDir: options.dataDir, now: options.now, log: options.log }),
+    store: dayStore,
     fetchDay: createDayPackageFetcher(tdxProvider, endpoints.tdxPackage),
     now: options.now,
     log: options.log,
@@ -1743,8 +1749,19 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
  * A 股数据源：内置的 A 股公开数据加能力路由（#1614）。对外一个 ashare，里面按路由把目录、K 线、行情、复权因子、五档转给选定的数据源；
  * 默认全是内置的，行为同路由出现之前。路由的控制在 .routing（设置页的 HTTP 接口用）。
  */
+/** 备用的排在接进来的那些后面（自动选用按清单顺序）。 */
+function withLast(set: AshareProviderSet | undefined, last: AshareProvider): AshareProviderSet {
+  return {
+    list: () => [...(set?.list() ?? []), last],
+    watch: (listener) => set?.watch(listener) ?? (() => {}),
+  }
+}
+
 export function ashareAdapter(options: AshareOptions = {}): AshareRouter & { history: Pick<DayBars, 'status'> } {
-  const { provider, query, dailyArchive, limiters, dayBars } = ashareBuiltin(options)
+  // 全市场日线只开一份：后台回补往里写，「本机日线」这个备用来源从里面读。
+  const dayStore = createDayBarsStore({ dataDir: options.dataDir, now: options.now, log: options.log })
+  const localDays = createLocalDays({ store: dayStore, now: options.now, log: options.log })
+  const { provider, query, dailyArchive, limiters, dayBars } = ashareBuiltin({ ...options, dayStore })
   const url = options.tdxcliUrl?.trim()
   const live = url ? createTdxcli(url, options) : null
   const defaults = live ? { directory: live.id, quotes: live.id, depth5: live.id } : undefined
@@ -1754,7 +1771,7 @@ export function ashareAdapter(options: AshareOptions = {}): AshareRouter & { his
     builtin: provider,
     query,
     dailyArchive,
-    providers: live ? ashareProviderSet([live], options.providers) : options.providers,
+    providers: withLast(live ? ashareProviderSet([live], options.providers) : options.providers, localDays),
     defaults,
     store: options.routing ?? createRoutingStore({ dataDir: options.dataDir, log: options.log, defaults }),
     ...(options.dataDir ? { dataDir: options.dataDir } : {}),

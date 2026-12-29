@@ -153,6 +153,9 @@ async function foldBars(feed: ServedFeed, plan: Plan, request: BarsRequest, page
   const done: Bar[] = []
   /** 最老那个桶目前合出来的（可能残缺）和它里面最老一根底柱的开盘时间。 */
   let open: { bar: Bar; oldest: number } | null = null
+  /** 前面的页已经是离线数据（本机文件只到某一天）。 */
+  let offline = false
+  const allow = request.offline
   while (done.length < limit) {
     if (open && open.oldest <= open.bar.time) {
       done.push(open.bar)
@@ -162,16 +165,32 @@ async function foldBars(feed: ServedFeed, plan: Plan, request: BarsRequest, page
     if (lower !== undefined && cursor !== undefined && cursor < lower) break
     signal.throwIfAborted()
     const want = Math.min(page, Math.ceil((limit - done.length) * ratio) + ratio)
-    const bars = await feed.getBars({
-      symbol,
-      interval: base,
-      // 复权原样带给底周期：合出来的桶就是复权好的底柱合的。
-      ...(adjust === undefined ? {} : { adjust }),
-      ...(lower === undefined ? {} : { start: lower }),
-      ...(cursor === undefined ? {} : { end: cursor }),
-      limit: want,
-      signal,
-    })
+    let bars: Bar[]
+    try {
+      bars = await feed.getBars({
+        symbol,
+        interval: base,
+        // 复权原样带给底周期：合出来的桶就是复权好的底柱合的。离线许可也照带。
+        ...(adjust === undefined ? {} : { adjust }),
+        ...(allow
+          ? {
+              offline: (data) => {
+                offline = true
+                allow(data)
+              },
+            }
+          : {}),
+        ...(lower === undefined ? {} : { start: lower }),
+        ...(cursor === undefined ? {} : { end: cursor }),
+        limit: want,
+        signal,
+      })
+    } catch (error) {
+      // 离线数据往前翻到本机尽头：合好的照给，取了一半的那个桶不给；一个都没合出来（更早那次请求）照旧报错。
+      if (!offline || done.length === 0 || signal.aborted) throw error
+      open = null
+      break
+    }
     signal.throwIfAborted()
     if (bars.length === 0) break
     if (cursor !== undefined && bars[bars.length - 1].time > cursor)
@@ -229,7 +248,7 @@ function groupByBucket(bars: readonly Bar[], rule: BucketRule): Bar[] {
 function liveBars(
   feed: ServedFeed,
   plan: Plan,
-  { symbol, adjust }: BarsSubscription,
+  { symbol, adjust, offline }: BarsSubscription,
   onBar: (bar: Bar, backfill?: boolean) => void,
   onStatus?: ServedStatusListener,
   onResetCacheNeeded?: () => void,
@@ -302,7 +321,7 @@ function liveBars(
   }
 
   const unsubscribe = feed.subscribeBars(
-    { symbol, interval: base, ...withAdjust },
+    { symbol, interval: base, ...withAdjust, ...(offline ? { offline } : {}) },
     (bar, backfill) => {
       if (stopped) return
       if (ready) apply(bar, backfill)
