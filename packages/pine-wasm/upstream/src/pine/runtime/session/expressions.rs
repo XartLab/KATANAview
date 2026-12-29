@@ -274,7 +274,7 @@ impl Session {
             )),
             "time" => Some(RuntimeValue::Int(bar.open_time)),
             "time_close" => Some(RuntimeValue::Int(
-                bar.open_time + (self.bar_seconds * 1000.0) as i64,
+                crate::pine::time::bucket::bar_close(bar.open_time, self.bar_seconds),
             )),
             "bar_index" => Some(RuntimeValue::Int(self.working.bar_index)),
             "last_bar_index" => Some(RuntimeValue::Int(self.last_bar_index)),

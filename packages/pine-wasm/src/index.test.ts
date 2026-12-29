@@ -703,6 +703,25 @@ describe('request.security', async () => {
     expect(result.plots[0]!.values).toEqual([131, 228, 331])
   })
 
+  it('月线图读本品种季线、年线：季末、年末那根就拿到当季、当年的值', () => {
+    const day = 24 * 60 * MINUTE
+    const months = Array.from({ length: 12 }, (_, m) => bar(Date.UTC(2025, m, 1), m + 1))
+    const run = (call: string) => {
+      const result = engine.run({
+        source: script(call),
+        bars: months,
+        intervalMs: 30 * day,
+        ticker: 'BTCUSDT',
+        tick: 0.1,
+      })
+      if (!result.ok) throw new Error(JSON.stringify(result))
+      return result.plots[0]!.values
+    }
+    expect(run('request.security(syminfo.tickerid, "3M", close)')).toEqual([null, null, 3, 3, 3, 6, 6, 6, 9, 9, 9, 12])
+    expect(run('request.security(syminfo.tickerid, "12M", close)')).toEqual([...Array<null>(11).fill(null), 12])
+    expect(run('time_close')).toEqual(months.map((_, m) => Date.UTC(2025, m + 1, 1)))
+  })
+
   // A 股这类日线的开盘时间记在前一天 16:00 UTC：不能因为它所在的 UTC 日过完了就当这根日线收盘了。
   it('其他品种的日线不在 UTC 零点开：当天盘中看不到当天的日线', () => {
     const day = 24 * 60 * MINUTE
