@@ -189,6 +189,8 @@ export type BookTree = {
   totals: BookTotals
   /** 仓位所在的账户（按短码排）。 */
   accounts: BookAccount[]
+  /** 聚合用的叶行：头部的合计（book-overview.ts）用同一份，跟表对得上。 */
+  leaves: readonly BookLeaf[]
 }
 
 const sumOf = (values: readonly (Money | null)[]): Money[] | null => {
@@ -462,7 +464,7 @@ export function groupBook(leaves: readonly BookLeaf[], view: BookView, riskOf: R
   const accounts = [...new Map(leaves.map((leaf) => [leaf.account.id, leaf.account])).values()].sort(
     (a, b) => a.index - b.index,
   )
-  return { view, groups, totals, accounts }
+  return { view, groups, totals, accounts, leaves }
 }
 
 const byOrder = (a: { order: string }, b: { order: string }): number =>

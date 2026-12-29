@@ -79,6 +79,19 @@ export const todayPositionSpecs: ColumnSpec[] = [
 export const positionFields: FieldSpec[] = [
   { key: 'sort', label: msg`排序`, tab: 'view', type: 'text', default: '', maxLength: 40 },
   { key: 'view', label: msg`视角`, tab: 'view', type: 'enum', default: DEFAULT_VIEW, options: BOOK_VIEWS },
+  // 头部的合计：看哪一组账户（空的是自己挑：第一组有持仓的），横条按合约还是按币分
+  { key: 'scope', label: msg`看哪一组账户`, tab: 'view', type: 'text', default: '', maxLength: 10 },
+  {
+    key: 'splitBy',
+    label: msg`横条怎么分`,
+    tab: 'view',
+    type: 'enum',
+    default: 'base',
+    options: [
+      ['instrument', msg`按合约`],
+      ['base', msg`按币`],
+    ],
+  },
   confirmAboveField('trading'),
 ]
 

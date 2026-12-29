@@ -28,7 +28,7 @@ export function viewedAccount(host: PanelHost, ctx: PanelContext) {
     .find((w) => w.id === ctx.workspaceId)
     ?.layout.panes.flatMap((pane) => pane.widgets)
     .find((widget) => widget.id === ctx.instance.id)?.config.settings
-  if (!settings || settings.privacy || settings.accountList) return null
+  if (!settings || settings.privacy || settings.accountList || settings.allAccounts) return null
   const accounts = readAccounts(host.ledger).filter((a) => a.archivedAt === null)
   const viewed = selectedAccount(
     accounts,

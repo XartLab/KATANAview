@@ -3,7 +3,7 @@ import { earliest, stoppedText } from '../ledger-tables/position-risk'
 import { plural } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { Button } from '../../ui/Button'
 import { Segmented } from '../../ui/Segmented'
 import { legsNotional, needsConfirm } from '../kit/order/confirm-rule'
@@ -33,7 +33,10 @@ import {
   type BookRow,
   type BookTotals,
 } from '../ledger-tables/position-book'
+import { scopeOf } from '../ledger-tables/book-overview'
 import { CloseControlsContext, type CloseControls } from './close-context'
+import { BookHeader } from './BookHeader'
+import { useBookOverview } from '../ledger-tables/use-book-overview'
 import {
   ACTION_NAME,
   availability,
@@ -48,7 +51,6 @@ import {
 import type { Account, InstrumentSpec } from '@katanaview/ledger'
 import { breakevenPrice, protectAvailability } from '../ledger-tables/position-protect'
 import { moneyText, positionColumns, todayPositionColumns, todayPositionSpecs } from './positions-columns'
-import { usePositionBookInput } from '../ledger-tables/use-book-input'
 import { lotAvailability } from '../ledger-tables/lot-reminders'
 import { useAlertBook } from '../../connections/service/use-alert-mirror'
 
@@ -130,8 +132,13 @@ function Foot({
 /** OKX 的永续一份一行（全仓 / 逐仓会抵成零），所在的分组默认就展开。 */
 const listsBooks = (row: BookRow): boolean => row.legs.some((leg) => leg.mode)
 
-export function PositionsBody({ ctx }: { ctx: PanelContext }) {
-  return ctx.settings.todayView ? <TodayPositions ctx={ctx} /> : <AllPositions ctx={ctx} />
+type Slots = {
+  /** 账户面板的「全部账户」：切换账户放头部最前，「账户表」放最后；这时不再画单个账户的净值条 */
+  lead?: ReactNode
+  tail?: ReactNode
+}
+export function PositionsBody({ ctx, ...slots }: { ctx: PanelContext } & Slots) {
+  return ctx.settings.todayView ? <TodayPositions ctx={ctx} /> : <AllPositions ctx={ctx} {...slots} />
 }
 
 function TodayPositions({ ctx }: { ctx: PanelContext }) {
@@ -151,24 +158,59 @@ function TodayPositions({ ctx }: { ctx: PanelContext }) {
   )
 }
 
-function AllPositions({ ctx }: { ctx: PanelContext }) {
-  const input = usePositionBookInput()
+function AllPositions({ ctx, lead, tail }: { ctx: PanelContext } & Slots) {
+  const { input, scope, scopes, by, overviewOf, directory } = useBookOverview(ctx.settings.scope, ctx.settings.splitBy)
   const view = bookView(ctx.settings.view)
-  const tree = useMemo(() => buildBook(input, view, input.margins), [input, view])
-  const stopped = stoppedText(earliest([...input.margins.values()].map((m) => m?.priceStoppedAt ?? null)))
-  return <PositionTable ctx={ctx} tree={tree} accounts={input.accounts} stopped={stopped} />
+  const { margins } = input
+  const stopped = stoppedText(earliest([...margins.values()].map((view) => view?.priceStoppedAt ?? null)))
+  const tree = useMemo(() => buildBook(input, view, margins), [input, view, margins])
+  const overview = useMemo(() => overviewOf(tree.leaves, margins), [overviewOf, tree, margins])
+  return (
+    <PositionTable
+      ctx={ctx}
+      tree={tree}
+      accounts={input.accounts}
+      scoped={input.accounts.filter((account) => scopeOf(account) === scope)}
+      stopped={stopped}
+      strip={lead === undefined}
+      header={
+        overview.accounts.length > 0 && (
+          <BookHeader
+            lead={lead}
+            tail={tail}
+            overview={overview}
+            scope={scope}
+            scopes={scopes}
+            onScope={(value) => ctx.dispatch({ type: 'set', key: 'scope', value })}
+            by={by}
+            onBy={(value) => ctx.dispatch({ type: 'set', key: 'splitBy', value })}
+            privacy={ctx.settings.privacy === true}
+            onPick={(symbol) => symbol !== ctx.instance.symbol && ctx.dispatch({ type: 'symbol', symbol })}
+            nameOf={(ref) => directory?.byRef.get(ref)?.name}
+          />
+        )
+      }
+    />
+  )
 }
 
 function PositionTable({
   ctx,
   tree,
   accounts,
+  scoped = accounts,
   stopped,
+  strip = false,
+  header,
 }: {
   ctx: PanelContext
   tree: BookTree
   accounts: readonly Account[]
+  /** 头部选中的那些账户；没有头部就是全部 */
+  scoped?: readonly Account[]
   stopped: string | null
+  strip?: boolean
+  header?: ReactNode
 }) {
   const { i18n, t } = useLingui()
   const host = usePanelHost()
@@ -405,10 +447,11 @@ function PositionTable({
   }
 
   return (
-    <LedgerFrame ctx={ctx} strip={!today}>
+    <LedgerFrame ctx={ctx} strip={strip}>
+      {header}
       {accounts.length === 0 ? (
         <NoAccountsHint ctx={ctx} />
-      ) : tree.totals.rows === 0 && accounts.every((account) => account.venue != null) ? (
+      ) : tree.totals.rows === 0 && scoped.every((account) => account.venue != null) ? (
         // 只有交易所账户：仓位以交易所为准，不许手工补录（#1459 决定 5），不给补录按钮（#1689）。
         <PanelState title={t`这个账户现在没有持仓`} />
       ) : tree.totals.rows === 0 ? (
