@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { CloseAsk, CloseBook, CloseOrder } from '@katanaview/market/wire/trading'
-import type { ExecutionClient, ExecutionResult, FlattenResult, OrderRequest } from '../../execution/client'
+import type { ExecutionClient, ExecutionResult, FlattenResult } from '../../execution/client'
 import { msg, plural, t } from '@lingui/core/macro'
 import type { MessageDescriptor } from '@lingui/core'
 import { canon, dec, formatAvgPrice, formatQty, isPerpRef, type Account, type Side } from '@katanaview/ledger'
@@ -268,15 +268,12 @@ export function partialError(held: string, text: string): string | null {
   return null
 }
 
-/**
- * 部分平仓：下一张反向市价单，数量是填的那部分；不撤挂单（和 TradingView 的 Partial close 一样只减仓）。
- * 先经网关预检：能减多少（T+1、别的卖单占用、自己的止损不占）只有网关算得准，被拒就不发。
- */
-export async function runPartial(execution: ExecutionClient, plan: PlannedLeg, qty: string): Promise<ExecutionResult> {
+/** 部分平仓：下一张反向市价单，数量是填的那部分；不撤挂单（和 TradingView 的 Partial close 一样只减仓）。 */
+export function runPartial(execution: ExecutionClient, plan: PlannedLeg, qty: string): Promise<ExecutionResult> {
   // 从那一份里减：保证金模式跟着它走，不看账户里存的
   if (plan.leg.mode)
     return execution.close(plan.leg.accountId, plan.leg.instrument, booksOf([plan.leg], canon(dec(qty))))
-  const request: OrderRequest = {
+  return execution.place({
     account: plan.leg.accountId,
     instrument: plan.leg.instrument,
     side: plan.side,
@@ -286,7 +283,5 @@ export async function runPartial(execution: ExecutionClient, plan: PlannedLeg, q
     // 订单备注写进订单（数据），不随界面语言变：仍是中文字面量。
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是写下去的数据，不翻
     comment: '部分平仓',
-  }
-  const checked = await execution.check(request)
-  return checked.ok ? execution.place(request) : checked
+  })
 }

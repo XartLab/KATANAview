@@ -126,17 +126,12 @@ describe('平仓也是卖出', () => {
     expect((await note.mock.calls[0]![1]).message).toContain('品种目录')
   })
 
-  it('部分平仓以网关预检为准：拒了不下单，放行就下，界面自己不算占用', async () => {
+  it('部分平仓直接交给网关下单，界面不拿可卖数拦（占满的可能是仓位自己的止损）', async () => {
     const plan = { leg: { accountId: 'a1', instrument: STOCK, leg: 'net', qty: '100' }, side: 'sell' } as never
-    for (const ok of [false, true]) {
-      const { host, place, fillUp } = setup('')
-      fillUp() // 占满的可能是仓位自己的止损，网关不算它
-      const check = vi.fn(async () => (ok ? { ok } : { ok, code: 'position', message: '网关拒' }))
-      Object.assign(host.execution, { check })
-      expect((await runPartial(host.execution, plan, '50')).ok).toBe(ok)
-      expect(check).toHaveBeenCalledWith(expect.objectContaining({ side: 'sell', qty: '50', reduceOnly: true }))
-      expect(place).toHaveBeenCalledTimes(ok ? 1 : 0)
-    }
+    const { host, place, fillUp } = setup('')
+    fillUp()
+    expect((await runPartial(host.execution, plan, '50')).ok).toBe(true)
+    expect(place).toHaveBeenCalledWith(expect.objectContaining({ side: 'sell', qty: '50', reduceOnly: true }))
   })
 
   it('买卖条隐藏时按卖出快捷键：一股都卖不了写明原因，能卖、买入不写；都不下单', () => {
