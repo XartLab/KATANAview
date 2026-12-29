@@ -80,9 +80,10 @@ export const tickPlaces = (spec: InstrumentSpec | undefined): number | null => {
   return tick.gt(0) ? Math.max(0, tick.decimalPlaces() ?? 0) : null
 }
 
-/** 数量步长的小数位（"0.001" → 3，"100" → 0）；"0" 或没有规格是不知道（null）。 */
+/** 数量步长的小数位（"0.001" → 3，"100" → 0）；"0" 或没有规格是不知道（null）。
+ * 加密品种也不补零：步长常有五六位，「0.1 BTC」写成「0.10000 BTC」只会更难读。 */
 export const qtyPlaces = (spec: InstrumentSpec | undefined): number | null => {
-  if (!spec) return null
+  if (!spec || spec.kind === 'spot' || spec.kind === 'linear' || spec.kind === 'inverse') return null
   const step = dec(spec.qtyStep)
   return step.gt(0) ? Math.max(0, step.decimalPlaces() ?? 0) : null
 }

@@ -119,6 +119,8 @@ describe('从品种规格取位数', () => {
     expect(qtyPlaces(spec({ qtyStep: '0.001' }))).toBe(3)
     expect(qtyPlaces(spec({ qtyStep: '100' }))).toBe(0)
     expect(qtyPlaces(spec({ qtyStep: '0' }))).toBeNull()
+    // 加密品种不补零：0.1 BTC 不写成 0.10000 BTC
+    expect(qtyPlaces(spec({ kind: 'linear', qtyStep: '0.00001' }))).toBeNull()
   })
 
   it('价格精度：品种目录的优先，没有取最小价位；数量只看台账的步长', () => {
