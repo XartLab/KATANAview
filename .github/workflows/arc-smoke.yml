@@ -122,6 +122,7 @@ jobs:
     name: Data engine (Linux)
     if: ${{ inputs.e2e_shard != '' }}
     runs-on: ubuntu-latest
+    # 跟 ci.yml 的 native 是同一种机器、同一套步骤，限时也照它（45 分钟）。
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
