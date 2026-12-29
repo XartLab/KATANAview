@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT
-// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@6d6e7ec (v0.10.0), src/candlestick-port/patterns/abandoned-baby-bullish.ts; see ./LICENSE.
+// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@33efa6f (v0.30.0), src/candlestick-port/patterns/abandoned-baby-bullish.ts; see ./LICENSE.
 /**
  * Port of "Abandoned Baby - Bullish.pine".
+ *
+ * Reference: Steve Nison, Japanese Candlestick Charting Techniques (1991).
  */
 import { high, low } from 'oakscriptjs/script'
 import type { PatternDef } from '../pattern-runner'
@@ -14,7 +16,7 @@ export const abandonedBabyBullish: PatternDef = {
   candles: 3,
   needsTrend: true,
   tooltip:
-    'Abandoned Baby\nThis candlestick pattern is quite rare as far as reversal patterns go. The first of the pattern is a large down candle. Next comes a doji candle that gaps below the candle before it. The doji candle is then followed by another candle that opens even higher and swiftly moves to the upside.',
+    'Abandoned Baby\nAfter a fall, a long red candle, then a doji that gaps below it, then a green candle that gaps above the doji. The isolated doji marks a possible bottom.',
   // C_DownTrend[2] and C_BlackBody[2] and C_IsDojiBody[1] and low[2] > high[1]
   // and C_WhiteBody and high[1] < low
   detect: (c, t) =>

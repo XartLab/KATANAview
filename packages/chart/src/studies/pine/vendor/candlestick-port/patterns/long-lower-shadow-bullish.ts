@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT
-// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@6d6e7ec (v0.10.0), src/candlestick-port/patterns/long-lower-shadow-bullish.ts; see ./LICENSE.
+// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@33efa6f (v0.30.0), src/candlestick-port/patterns/long-lower-shadow-bullish.ts; see ./LICENSE.
 /**
  * Port of "Long Lower Shadow - Bullish.pine" (no trend detection input).
+ *
+ * Reference: Steve Nison, Japanese Candlestick Charting Techniques (1991).
  */
 import type { PatternDef } from '../pattern-runner'
 
@@ -15,7 +17,7 @@ export const longLowerShadowBullish: PatternDef = {
   candles: 1,
   needsTrend: false,
   tooltip:
-    'Long Lower Shadow\nTo indicate seller domination of the first part of a session, candlesticks will present with long lower shadows and short upper shadows, consequently lowering prices.',
+    'Long Lower Shadow\nA candle whose lower shadow is much longer than its body: sellers led early in the session, then buyers recovered most of the move. A bullish sign.',
   // C_LongLowerShadowBullish = C_DnShadow > C_Range/100*C_LongLowerShadowPercent
   detect: (c) => c.dnShadow.gt(c.range.div(100).mul(C_LONG_LOWER_SHADOW_PERCENT)),
 }

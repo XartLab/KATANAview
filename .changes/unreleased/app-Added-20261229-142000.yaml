@@ -1,0 +1,5 @@
+project: app
+kind: Added
+body: |-
+    Built-in indicators updated to the latest upstream port, adding Advance/Decline Ratio (Bars) and Rob Booker Ziv Ghost Pivots. The separate RMA indicator is gone; use Smoothed Moving Average (SMMA), which is the same average.
+time: 2026-12-29T14:20:00Z

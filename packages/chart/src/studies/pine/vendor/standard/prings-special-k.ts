@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@6d6e7ec (v0.10.0), src/standard/prings-special-k.ts; see ./LICENSE.
+// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@33efa6f (v0.30.0), src/standard/prings-special-k.ts; see ./LICENSE.
 /**
  * Pring's Special K
  *
@@ -13,17 +13,13 @@
  *   weight:  1   2   3   4 |  1   2   3   4 |   1   2   3   4
  *
  * Based on the standard "Pring's Special K" indicator.
+ *
+ * Reference: Martin Pring.
  */
 
-import {
-  Series,
-  ta,
-  type IndicatorResult,
-  type InputConfig,
-  type PlotConfig,
-  type HLineConfig,
-  type Bar,
-} from 'oakscriptjs'
+import { type IndicatorResult, type InputConfig, type PlotConfig, type HLineConfig, type Bar } from 'oakscriptjs'
+import type { ChartContext } from '../chart-context'
+import { createBarRun, fullResult, WindowSma, type BarRunState, type BarStudy, type IndicatorRun } from '../live-run'
 
 export interface PringsSpecialKInputs {
   // Canonical fixed parameters; no user inputs.
@@ -49,38 +45,67 @@ const ROC_LEN = [10, 15, 20, 30, 40, 65, 75, 100, 195, 265, 390, 530]
 const SMA_LEN = [10, 10, 10, 15, 50, 65, 75, 100, 130, 130, 130, 195]
 const WEIGHT = [1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 3, 4]
 
-export function calculate(bars: Bar[], _inputs: Partial<PringsSpecialKInputs> = {}): IndicatorResult {
-  const close = new Series(bars, (b) => b.close)
+type Point = { time: number; value: number }
 
-  // Each term = weight * sma(roc(close, rocLen), smaLen)
-  const terms = ROC_LEN.map((rocLen, k) => ta.sma(ta.roc(close, rocLen), SMA_LEN[k]).toArray())
+interface SpecialKRun extends BarRunState<Record<string, never>> {
+  smas: WindowSma[]
+  plotData: Point[]
+}
 
-  const specialK: number[] = bars.map((_, i) => {
-    let sum = 0
-    for (let k = 0; k < terms.length; k++) {
-      const v = terms[k][i]
-      if (v == null || isNaN(v)) return NaN
-      sum += WEIGHT[k] * v
-    }
-    return sum
-  })
-
-  const plotData = specialK.map((value, i) => ({ time: bars[i].time, value }))
-
+function study(): BarStudy<SpecialKRun, IndicatorResult> {
   return {
-    metadata: {
-      title: metadata.title,
-      shorttitle: metadata.shortTitle,
-      overlay: metadata.overlay,
+    init() {
+      const smas = SMA_LEN.map((len) => new WindowSma(len))
+      const s: SpecialKRun = { smas, plotData: [], steps: [...smas], vars: {}, lists: [], series: [] }
+      s.series = [s.plotData]
+      return s
     },
-    plots: {
-      plot0: plotData,
+    bar(s, i, bars) {
+      const b = bars[i]
+      // Each term = weight * sma(roc(close, rocLen), smaLen)
+      let sum = 0
+      const c = b.close
+      for (let k = 0; k < ROC_LEN.length; k++) {
+        // ta.roc(close, len): 100 * (close - close[len]) / close[len], na for the first len bars or an na close
+        const len = ROC_LEN[k]
+        const old = i < len ? NaN : bars[i - len].close
+        const roc = Number.isNaN(old) || Number.isNaN(c) ? NaN : (100 * (c - old)) / old
+        const v = s.smas[k].step(roc)
+        if (v == null || isNaN(v)) sum = NaN
+        else sum += WEIGHT[k] * v
+      }
+      s.plotData[i] = { time: b.time, value: sum }
+    },
+    result(s) {
+      return {
+        metadata: {
+          title: metadata.title,
+          shorttitle: metadata.shortTitle,
+          overlay: metadata.overlay,
+        },
+        plots: {
+          plot0: s.plotData.slice(),
+        },
+      }
     },
   }
 }
 
+/** A live run: each update calculates the bars from the forming bar of the previous one (see live-run.ts) */
+export function createRun(
+  _inputs: Partial<PringsSpecialKInputs> = {},
+  chart: ChartContext = {},
+): IndicatorRun<IndicatorResult> {
+  return createBarRun(study(), chart)
+}
+
+export function calculate(bars: Bar[], _inputs: Partial<PringsSpecialKInputs> = {}): IndicatorResult {
+  return fullResult(createRun(_inputs).update(bars))
+}
+
 export const PringsSpecialK = {
   calculate,
+  createRun,
   metadata,
   defaultInputs,
   inputConfig,

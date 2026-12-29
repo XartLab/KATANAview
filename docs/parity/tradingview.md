@@ -63,7 +63,7 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 1 | Accumulation Distribution (ADL) | 累积/派发线（量价） | 有 | 图表 › 指标库「ADL 累积派发线」（registry.ts adl） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 2 | Advance/Decline Line | 涨跌线（市场宽度） | 等后端 | 要全市场涨跌家数（市场宽度数据） | [#936] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 3 | Advance/Decline Ratio | 涨跌比（市场宽度） | 等后端 | 要全市场涨跌家数（市场宽度数据） | [#936] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 4 | Advance/Decline Ratio (Bars) | 涨跌比（按K线）（市场宽度） | 等后端 | 要全市场涨跌家数（市场宽度数据） | [#936] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 4 | Advance/Decline Ratio (Bars) | 涨跌比（按K线）（市场宽度） | 有 | 搬自 lightweight-charts-indicators（id `adr-bars`）：按图上 K 线的阳线、阴线根数算 | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 5 | Arnaud Legoux Moving Average | ALMA 均线（均线） | 有 | 搬自 lightweight-charts-indicators（id `alma`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 6 | Aroon Indicator | 阿隆指标（趋势） | 有 | 搬自 lightweight-charts-indicators（id `aroon`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 7 | Aroon Oscillator | 阿隆振荡（趋势） | 有 | 搬自 lightweight-charts-indicators（id `aroon-oscillator`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
@@ -152,7 +152,7 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 90 | Rob Booker Intraday Pivot Points | Rob Booker 日内枢轴（作者系列） | 没有 | — | [#922] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 91 | Rob Booker Missed Pivot Points | Rob Booker 未触及枢轴（作者系列） | 没有 | — | [#922] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 92 | Rob Booker Reversal | Rob Booker 反转（作者系列） | 没有 | — | [#922] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 93 | Rob Booker Ziv Ghost Pivots | Rob Booker Ziv 幽灵枢轴（作者系列） | 没有 | — | [#922] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 93 | Rob Booker Ziv Ghost Pivots | Rob Booker Ziv 幽灵枢轴（作者系列） | 有 | 搬自 lightweight-charts-indicators（id `rob-booker-ziv-ghost-pivots`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 94 | RSI divergence indicator | RSI 背离（自动标背离） | 有 | 指标「RSI 背离」：RSI 副图，常规背离（默认开）与隐藏背离（默认关）的 Bull / Bear 标签画在主图那一根外侧；TradingView 画在 RSI 那一格（registry.ts rsi-divergence） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 95 | Seasonality | 季节性（按年叠加的走势（另见数据类型切换器里的 Seasonals）） | 没有 | — | [#910] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 96 | Simple Moving Average | 简单均线 SMA（均线） | 有 | 图表 › 指标库「SMA 均线」：长度、来源、位移、平滑（类型、长度、布林带倍数，同 CCI） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
