@@ -12,7 +12,7 @@ import {
   type AccountFeed,
   type AccountState,
 } from '@katanaview/market/wire/account'
-import type { Text } from '@katanaview/market/wire/message'
+import type { Message, Text } from '@katanaview/market/wire/message'
 import type { Capability } from '@katanaview/market/wire/protocol'
 import type { SecretVault } from '../secrets/vault.ts'
 import type { ExchangeLedgerSink, ReportSource } from './okx/account/ledger-sink.ts'
@@ -29,6 +29,7 @@ export type AccountRow = {
   connected: boolean
   link: string
   reason?: Text
+  capabilities?: { account: Capability; trading: Capability }
 }
 
 export type ManagedAccount<Session extends AccountIdentity, Row extends AccountRow, Rec, Verdict, Status, Saved> = {
@@ -43,6 +44,8 @@ export type ManagedAccount<Session extends AccountIdentity, Row extends AccountR
   start(): void
   connections(): Row[]
   validate(record: Rec): Promise<Verdict>
+  /** 没记 uid 的旧记录向交易所确认并补记；确认不了回原因。 */
+  confirmUid(id: string): Promise<Message | null>
   configure(id: string, record: Rec): Promise<Saved>
   connect(id: string): Row | null
   disconnect(id: string): Row | null
@@ -56,8 +59,8 @@ export type MultiAccountOptions<M, Rec, Verdict> = {
   vaultName(id: string): string
   /** 保险箱里现在有哪些连接。 */
   storedIds(): string[]
-  /** 造一份管理器，它只看得见给它的保险箱。 */
-  make(vault: SecretVault): M
+  /** 造一份管理器，它只看得见给它的保险箱；claim 见 claimAccount。 */
+  make(vault: SecretVault, claim: (uid: string, env: string) => boolean): M
   /** 还没存密钥的连接能不能先记下「要连」（上限沿用管理器自己的那一个）。 */
   acceptsPending(id: string, pending: number): boolean
   /** 验证结果里的 uid；没通过是 undefined。 */
@@ -65,6 +68,8 @@ export type MultiAccountOptions<M, Rec, Verdict> = {
   envOf(record: Rec): string
   /** 同一个交易所账户绑第二次：保存时抛的错、列表行上写的原因。other 是已经绑着它的连接。 */
   duplicate(other: string): { error: Error; reason: Text }
+  /** 旧记录 other 的账户确认不了时给保存结果带的提醒。 */
+  unconfirmed(other: string, why: Message): Message
 }
 
 type Member<M> = {
@@ -89,7 +94,7 @@ export function createMultiAccount<
   Rec,
   Verdict,
   Status extends { configured: boolean },
-  Saved extends { connection: Row },
+  Saved extends { connection: Row; warnings: Message[] },
 >(
   options: MultiAccountOptions<ManagedAccount<Session, Row, Rec, Verdict, Status, Saved>, Rec, Verdict>,
 ): ManagedAccount<Session, Row, Rec, Verdict, Status, Saved> {
@@ -99,6 +104,8 @@ export function createMultiAccount<
   let order: string[] = []
   /** 连了、但跟前面某个是同一个交易所账户的：不打开账户通道。 */
   const blocked = new Set<string>()
+  /** 正在保存的连接：保存途中点「断开」不能把它这一份实例拆掉，不然存完就从列表里没了。 */
+  const saving = new Set<string>()
   const listeners = new Set<() => void>()
   const viewers = new Set<Viewer>()
   let started = false
@@ -121,8 +128,27 @@ export function createMultiAccount<
     for (const listener of listeners) listener()
   }
 
+  /**
+   * 某个连接读到了自己的 uid（没记过 uid 的旧记录要到这一步才知道）。同一个账户归连接顺序靠前的那个：
+   * 靠前的已经连着，这个关掉通道；这个靠前，把后面的关掉。
+   */
+  function claimAccount(id: string, uid: string, env: string): boolean {
+    const mine = order.indexOf(id)
+    if (mine < 0) return true
+    const holders = rawRows().filter(
+      (row) => row.id !== id && !blocked.has(row.id) && order.includes(row.id) && sameAccount(row, uid, env),
+    )
+    const earlier = holders.some((row) => order.indexOf(row.id) < mine)
+    for (const loser of earlier ? [id] : holders.map((row) => row.id)) {
+      blocked.add(loser)
+      members.get(loser)?.manager.disconnect(loser)
+    }
+    if (earlier || holders.length > 0) changed()
+    return !earlier
+  }
+
   function open(id: string | null): Member<M> {
-    const manager = options.make(scoped(id))
+    const manager = options.make(scoped(id), (uid, env) => id === null || claimAccount(id, uid, env))
     const member: Member<M> = { manager, state: emptyAccountState(), live: false, stops: [] }
     return member
   }
@@ -196,21 +222,25 @@ export function createMultiAccount<
   }
 
   function rows(): Row[] {
-    const all = rawRows()
-    const several = order.length > 1
-    return all.map((row) => {
+    return rawRows().map((row) => {
       if (blocked.has(row.id)) {
         const holder = holderOf(row.id)
+        const reason = holder === undefined ? undefined : options.duplicate(holder).reason
+        const off: Capability = {
+          ok: false,
+          ...(reason === undefined ? {} : { reason: { code: 'disconnected' as const, text: reason } }),
+        }
         return {
           ...row,
           connected: true,
           active: false,
           link: 'idle',
-          ...(holder === undefined ? {} : { reason: options.duplicate(holder).reason }),
+          ...(reason === undefined ? {} : { reason }),
+          capabilities: { account: off, trading: off },
         }
       }
-      // 连着几个时，没通的那一行照自己的原因写（active 为假），不借用数据源合起来的能力声明，也不显示别的账户的数。
-      return several && row.active && row.link !== 'live' ? { ...row, active: false } : row
+      const capabilities = members.get(row.id)?.manager.capabilities()
+      return capabilities === undefined ? row : { ...row, capabilities }
     })
   }
   const rowOf = (id: string): Row | null => rows().find((item) => item.id === id) ?? null
@@ -391,13 +421,23 @@ export function createMultiAccount<
     },
     connections: rows,
     validate: (record) => placeholder.manager.validate(record),
-    configure: (id, record) =>
-      serial(async () => {
+    confirmUid: (id) => member(id).manager.confirmUid(id),
+    configure: (id, record) => {
+      saving.add(id)
+      return serial(async () => {
         const uid = options.uidOf(await placeholder.manager.validate(record))
+        const warnings: Message[] = []
         if (uid !== undefined) {
           // 启动前就保存的（测试、命令行）：先把保险箱里已有的读进来，查重才看得见
           for (const stored of options.storedIds()) member(stored)
           const env = options.envOf(record)
+          // 没记 uid 的旧记录先问交易所，免得同一个账户绑两次。问不到的不挡这次保存（一条坏旧记录不能让谁都存不了），
+          // 照实带一句提醒；它真连上时 claimAccount 还会再查一次。环境不同的不可能是同一个账户，不问。
+          for (const row of rawRows()) {
+            if (row.id === id || row.uid !== undefined || (row.env !== undefined && row.env !== env)) continue
+            const why = await members.get(row.id)?.manager.confirmUid(row.id)
+            if (why) warnings.push(options.unconfirmed(row.id, why))
+          }
           const other = rawRows().find((row) => row.id !== id && sameAccount(row, uid, env))
           if (other) throw options.duplicate(other.id).error
         }
@@ -414,8 +454,9 @@ export function createMultiAccount<
         if (order.includes(id)) openChannel(id)
         retryBlocked()
         changed()
-        return { ...saved, connection: rowOf(id) ?? saved.connection }
-      }),
+        return { ...saved, warnings: [...saved.warnings, ...warnings], connection: rowOf(id) ?? saved.connection }
+      }).finally(() => saving.delete(id))
+    },
     connect(id) {
       const stored = options.storedIds().includes(id)
       const pending = order.filter((each) => !rawRows().some((row) => row.id === each)).length
@@ -430,7 +471,7 @@ export function createMultiAccount<
       order = order.filter((each) => each !== id)
       blocked.delete(id)
       members.get(id)?.manager.disconnect(id)
-      if (!options.storedIds().includes(id)) drop(id)
+      if (!saving.has(id) && !options.storedIds().includes(id)) drop(id)
       retryBlocked()
       changed()
       return rowOf(id)

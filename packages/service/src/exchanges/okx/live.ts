@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { HistoryCache } from '@katanaview/market/history-cache'
+import { textOf } from '@katanaview/market/wire/message'
 import type { ConnectionAdmin } from '../../credential-admin.ts'
 import type { DerivativesStore } from '../derivatives-store.ts'
 import type { TradeArchive } from '../../warehouse/trade-archive.ts'
@@ -114,9 +115,10 @@ export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources
   // （各账户各有各的额度，同一个账户绑两次已经拦下）；公开 REST 按 IP；WebSocket 建连每秒 3 次、按 IP，所以私有流的建连在这里排队。
   // okx-api 断线后自己重连不经过这条队（被拒了它会再试）。
   const connects = createLimiter({ capacity: 3, windowMs: 1000 })
-  const makeManager = (vault: SecretVault) =>
+  const makeManager = (vault: SecretVault, claim: (uid: string, env: string) => boolean) =>
     createOkxAccountManager({
       vault,
+      claim,
       metas: loadMetas,
       sideLookupTimeoutMs: options.account?.sideLookupTimeoutMs,
       now: options.account?.now,
@@ -175,6 +177,14 @@ export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources
             values: { other },
           }
           return { error: new ConfigureError('other', reason), reason }
+        },
+        unconfirmed: (other, why) => {
+          const warning = /*i18n*/ {
+            id: 'service.okx.uidUnconfirmed',
+            message: '已保存。连接「{other}」绑的是哪个账户没能确认（{detail}），排除不了和这次是同一个账户',
+            values: { other, detail: textOf(why) },
+          }
+          return warning
         },
       })
     : null

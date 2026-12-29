@@ -70,8 +70,8 @@ import type {
 // 密钥按连接存（#1456）：每个连接一个保险箱名 conn-<id>，增删改验都带连接 id；一份管理器的账户通道一次只接一个连接。
 // 同时连几个账户在外面做（../../multi-account.ts）：一个连接一份管理器，每份只看得见自己那一把密钥。
 // 接哪个由用户点的「连接」「断开」定（#1484）：服务按先后记着用户连上的模拟盘连接（wanted，只在内存里，界面在服务连上时按偏好重新告诉它），
-// 先连上的那个接账户通道，断开或删掉以后才轮到下一个；存密钥不等于连接，保险箱里的密钥断开时原样留着。
-// 模拟盘和实盘连接都能连；账户通道一次接一个，环境跟着它接的那个连接走。
+// 一份管理器接着先连上的那个；存密钥不等于连接，保险箱里的密钥断开时原样留着。
+// 模拟盘和实盘连接都能连；环境跟着接的那个连接走。
 //
 // 一次会话 = 一组密钥 + 一个 REST 客户端 + 一个私有 WebSocket。流程：
 //   1. WebSocket 登录并订上 account / positions / orders / orders-algo 四个频道（okx-api 管登录、心跳、断线重连与重订）；
@@ -234,7 +234,7 @@ export type ConnectionStatus = {
   active: boolean
   link: AccountLink | 'idle'
   reason?: Text
-  /** 用户有没有把它连上（界面点了「连接」）。连上了但账户通道在别的连接手里时，active 是 false、heldBy 是占着的那个。 */
+  /** 用户有没有把它连上（界面点了「连接」）。 */
   connected: boolean
   /** 账户通道现在被哪个连接占着（连上了但没轮到的那些才有）。 */
   heldBy?: string
@@ -246,6 +246,8 @@ export type ConnectionStatus = {
   /** 只有接着的那个读得到。 */
   config: AccountState['config']
   warnings: Message[]
+  /** 这个连接自己的账户、下单两项能力（多账户层按实例填，界面不借整个数据源的）。 */
+  capabilities?: { account: Capability; trading: Capability }
 }
 
 export type OkxTradeSession = {
@@ -274,6 +276,8 @@ export type OkxAccountManager = {
   validate(record: ConnectionRecord): Promise<Verdict>
   /** 验证，过了才存进 conn-<id>，然后重新挑账户通道的连接。没过抛 ConfigureError，什么也不存。 */
   configure(id: string, record: ConnectionRecord): Promise<{ connection: ConnectionStatus; warnings: Message[] }>
+  /** 存着但没记 uid 的旧记录：向 OKX 确认一次并补记。确认不了回原因，确认到了（或本来就有）是 null。 */
+  confirmUid(id: string): Promise<Message | null>
   /**
    * 把这个连接连上：排在已经连上的后面；账户通道空着就接它。不动保险箱。
    * 没存过、读不出来的返回 null。
@@ -296,6 +300,10 @@ export type OkxAccountManagerOptions = {
   /** 读全量失败后第几次重试等多久，毫秒。 */
   retryMs?: (failures: number) => number
   log?: (message: string) => void
+  /**
+   * 读到账户 uid 时问一次，在写台账、说连上之前：回 false 表示这个账户归别的连接了（问的人已经把这一路停掉），这次读作废。
+   */
+  claim?(uid: string, env: ConnectionEnv): boolean
   /** 品种目录（ref → 面值等）：台账回报把张数换成基础币要用；读不到目录这一次就不报（不猜单位）。 */
   metas?: () => Promise<MetaByRef>
   /** 括号单认腿前查 order-algo 的那一次请求的超时（毫秒）；不给就是 SIDE_LOOKUP_TIMEOUT_MS。测试里缩短用，别的请求不受它影响。 */
@@ -382,6 +390,17 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
   let reported: { uid: string; env: ConnectionEnv; hedge: boolean } | null = null
   const reportLink = (state: 'connected' | 'disconnected') => {
     if (ledgerSink && reported) ledgerSink.link(identityOf(reported.uid, reported.env), state, reported.hedge)
+  }
+  /** 读到的 uid 补进保险箱里的同一条记录（只补 uid），重启后查重仍认得。写不进不影响连接。 */
+  function rememberUid(id: string, uid: string) {
+    uids.set(id, uid)
+    const saved = store.load(id)
+    if (saved.state !== 'ok' || saved.record.uid !== undefined) return
+    try {
+      store.save(id, { ...saved.record, uid })
+    } catch {
+      log('账户 uid 没写回保险箱')
+    }
   }
   // 换算要等品种目录，所以回报排成一条队（快照、增量不乱序），做完队头才轮到下一条。读不到目录时队头留着，退避重试；
   // 换了会话的作废，通道断了的留着，接上以后先写它们再写新的快照。
@@ -696,14 +715,15 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       if (fills.length > 0) take({ type: 'fills', fills })
       for (const order of created) {
         if (!order.external) continue
-        const alert = externalAlert(order)
+        const alert = externalAlert(order, next.config)
         if (!next.alerts.some((item) => item.id === alert.id)) take({ type: 'alert', alert })
       }
     }
     return { next, events }
   }
 
-  const externalAlert = (order: AccountOrder): AccountAlert => ({
+  const externalAlert = (order: AccountOrder, config: AccountState['config']): AccountAlert => ({
+    ...(config ? { account: identityOf(config.uid, activeEnv).ref } : {}),
     id: `external:${order.id}`,
     kind: 'external_order',
     message: externalOrderMessage(order),
@@ -797,10 +817,13 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       rest.recentOrders('SPOT'),
       rest.recentOrders('SWAP'),
     ])
-    const config = configRows[0] ? toConfig(configRows[0]) : null
+    const config = configRows[0] ? toConfig(configRows[0], activeEnv) : null
     if (!config) throw new OkxApiError('no_config', 'OKX 没有返回账户配置', 'other')
     const balance = toBalances(balanceRows[0] ?? { totalEq: '', uTime: '', details: [] })
     if (!alive()) throw new OkxApiError('stopped', '账户通道已断开', 'other')
+    if (activeId !== null) rememberUid(activeId, config.uid)
+    if (options.claim && !options.claim(config.uid, activeEnv))
+      throw new OkxApiError('stopped', '账户通道已断开', 'other')
     const round = await withFills(identityOf(config.uid, activeEnv), isHedge(config))
 
     // 在途的以 orders-pending 为准（同一张委托在 history 里不会是在途）；其余近期委托来自 history。
@@ -830,7 +853,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     const alerts = [...next.alerts]
     for (const order of next.orders) {
       if (!order.external || alerts.some((item) => item.id === `external:${order.id}`)) continue
-      if (firstLoad ? isLiveOrder(order) : !before.has(order.id)) alerts.push(externalAlert(order))
+      if (firstLoad ? isLiveOrder(order) : !before.has(order.id)) alerts.push(externalAlert(order, config))
     }
     return { state: { ...next, alerts, syncedAt: now() }, round }
   }
@@ -1367,7 +1390,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
   const NO_DEMO: Message = /*i18n*/ { id: 'service.okx.noDemo', message: '还没有 OKX 连接' }
   const NOT_ACTIVE: Message = /*i18n*/ {
     id: 'service.okx.notActive',
-    message: '密钥已存好，账户通道现在接着另一个连接（一次只接一个）',
+    message: '密钥已存好，账户通道现在没有接这个连接',
   }
   const NOT_OPENED: Message = /*i18n*/ {
     id: 'service.okx.notOpened',
@@ -1460,7 +1483,6 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       stored: 'ok',
       active,
       connected,
-      ...(connected && !active && activeId !== null ? { heldBy: activeId } : {}),
       link: active ? link : 'idle',
       ...(active
         ? link === 'live'
@@ -1478,7 +1500,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     const { credentials } = record
     try {
       const rows = await options.makeRest(credentials, record.env).config()
-      const config = rows[0] ? toConfig(rows[0]) : null
+      const config = rows[0] ? toConfig(rows[0], record.env) : null
       if (!config) throw new OkxApiError('no_config', 'OKX 没有返回账户配置', 'other')
       return {
         ok: true,
@@ -1499,6 +1521,21 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
         ...(failure.raw === undefined ? {} : { detail: failure.raw }),
       }
     }
+  }
+
+  async function confirmUid(id: string): Promise<Message | null> {
+    const saved = store.load(id)
+    if (saved.state === 'none') return null
+    if (saved.state !== 'ok')
+      return /*i18n*/ {
+        id: 'service.okx.uidUnreadable',
+        message: '存的密钥读不出来',
+      }
+    if (saved.record.uid !== undefined) return null
+    const verdict = await verify(saved.record)
+    if (!verdict.ok) return verdict.message
+    rememberUid(id, verdict.uid)
+    return null
   }
 
   /** 一次只做一件配置（填、删），免得两个请求交叉。 */
@@ -1565,6 +1602,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     },
     connections: () => store.list().map(rowOf),
     validate: verify,
+    confirmUid,
     configure: (id, record) =>
       serial(async () => {
         if (closed) throw new Error('服务正在关闭')

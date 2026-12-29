@@ -117,6 +117,8 @@ export type AccountAlert = {
   instId: string
   orderId: string
   time: number
+  /** 哪个账户（<provider>:<uid>:<env>）：几个账户同时连着时告警合在一处，要写得出是谁的。 */
+  account?: string
 }
 
 export type AccountState = {
