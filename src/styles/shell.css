@@ -1246,19 +1246,20 @@ html.is-pane-dragging * {
   font: var(--text-data) var(--font-sans);
 }
 /* 当前页签的工具。一行时外框不占盒子，工具条跟页签一样直接排在头部里；两行时头部换行，它排到最后、独占第二行，
-   高度与第一行一样（32），两行之间一条细线。 */
+   高度与标题栏一样（32，细线算在里面）。两行的标题栏要正好比一行高 32：图表收工具时按第二行的高补回去
+   （use-small-chart.ts），差 1px 就在分界上来回跳。所以两行是 64（含底边线），第一行的页签条让出那 1px。 */
 .kc-pane-toolrow {
   display: contents;
 }
 .kc-panel-header.is-tabbed.is-stacked {
-  flex: 0 0 65px;
+  flex: 0 0 64px;
   flex-wrap: wrap;
   align-content: flex-start;
-  height: 65px;
+  height: 64px;
   row-gap: 0;
 }
 .kc-panel-header.is-stacked .kc-pane-tabrow {
-  height: 32px;
+  height: 31px;
 }
 .kc-panel-header.is-stacked .kc-pane-toolrow {
   display: flex;
