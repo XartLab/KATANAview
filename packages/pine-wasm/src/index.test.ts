@@ -741,6 +741,22 @@ plot(total)`
     expect(values(source, chart, series).values.slice(3, 9)).toEqual([110, 110, 110, 110, 112, 112])
   })
 
+  it('security_lower_tf 在循环里换着品种读，各算各的', () => {
+    const series = ['ETHUSDT', 'SOLUSDT'].map((symbol, i) => ({
+      symbol,
+      interval: 60,
+      bars: Array.from({ length: 30 }, (_, k) => closing(bar(T0 + k * MINUTE, i === 0 ? 100 : 10), MINUTE)),
+    }))
+    const source = `//@version=6
+indicator("pair")
+float total = 0.0
+for i = 0 to 1
+    sym = i == 0 ? "ETHUSDT" : "SOLUSDT"
+    total += array.sum(request.security_lower_tf(sym, "1", close))
+plot(total)`
+    expect(values(source, chart, series).values.slice(0, 2)).toEqual([1650, 1650])
+  })
+
   it('取不到的品种报错；脚本写了 ignore_invalid_symbol 的跳过', () => {
     const series = [{ symbol: 'NOPE', interval: 3600, bars: null }]
     const run = (call: string) =>

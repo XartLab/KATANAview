@@ -230,7 +230,7 @@ export async function backtestPine(
           series,
         }),
       market,
-      span(bars),
+      { ...span(bars), complete: true },
     )
     if (!outcome.ok) return outcome
     return outcome.result.ok

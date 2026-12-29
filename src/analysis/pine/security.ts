@@ -13,16 +13,17 @@ export const MAX_SERIES = 40
 /** 一串最多取几根：跟数据源一次最多给的根数一致（packages/service 各交易所的 MAX_BARS_PER_CALL）。 */
 export const MAX_SERIES_BARS = 20_000
 
+type PineSpan = { from: number; until: number; bars: number; complete?: boolean }
+
 /** 脚本要其他品种时，去哪取。 */
 export type PineMarket = {
   /** 图上的品种与面板：不同的是不同的指标定义。 */
   key: string
-  /** 脚本里写的品种、一根的秒数、图上这段的起点与收到哪一刻、图上的根数；取不到是 null。 */
-  load(
-    symbol: string,
-    seconds: number,
-    chart: { from: number; until: number; bars: number },
-  ): Promise<PineSeriesBar[] | null>
+  /**
+   * 脚本里的品种、一根的秒数、图上这段的起点与收到哪一刻、图上的根数；取不到是 null。
+   * complete：图上这段缺一截也算取不到（回测不能拿缺了前段的数据出报告）。
+   */
+  load(symbol: string, seconds: number, chart: PineSpan): Promise<PineSeriesBar[] | null>
 }
 
 /** 按品种 id 找它现在能取数的数据源。 */
@@ -66,10 +67,13 @@ export function barCloseTime(time: number, seconds: number): number {
 
 export function pineMarket(key: string, chart: string, sourceOf: (ref: string) => PineSource | null): PineMarket {
   // 每串只留最近一次。请求周期还没到下一根收盘时重算不再取；到了还没取到（停盘、数据源慢）每分钟至多再取一次。
-  const cache = new Map<string, { stamp: string; minute: number; nextClose: number; bars: PineSeriesBar[] }>()
+  const cache = new Map<
+    string,
+    { stamp: string; tick: number; nextClose: number; bars: PineSeriesBar[]; truncated: boolean }
+  >()
   return {
     key,
-    async load(symbol, seconds, { from, until, bars }) {
+    async load(symbol, seconds, { from, until, bars, complete }) {
       const ref = pineSymbolRef(symbol, chart)
       const interval = pineInterval(seconds)
       const source = ref === null ? null : sourceOf(ref)
@@ -78,9 +82,12 @@ export function pineMarket(key: string, chart: string, sourceOf: (ref: string) =
       const cutoff = Math.min(until, source.now())
       const id = `${ref}|${interval}`
       const stamp = `${source.id}|${from}|${until}`
-      const minute = Math.floor(cutoff / 60_000)
+      // 比一分钟细的周期按它自己的一根走，不然同一分钟里不刷新。
+      const tick = Math.floor(cutoff / Math.min(60_000, step))
       const known = cache.get(id)
-      if (known?.stamp === stamp && (known.minute === minute || cutoff < known.nextClose)) return known.bars
+      const give = (entry: { bars: PineSeriesBar[]; truncated: boolean }) =>
+        complete && entry.truncated ? null : entry.bars
+      if (known?.stamp === stamp && (known.tick === tick || cutoff < known.nextClose)) return give(known)
       // 图上这段之外，再往前要跟图上一样多根给均线之类起步。
       const limit = Math.min(MAX_SERIES_BARS, Math.ceil(Math.max(0, cutoff - from) / step) + bars)
       let got: Bar[]
@@ -96,8 +103,11 @@ export function pineMarket(key: string, chart: string, sourceOf: (ref: string) =
       })
       const last = closed.at(-1)
       const nextClose = last ? barCloseTime(last[6], seconds) : cutoff
-      cache.set(id, { stamp, minute, nextClose, bars: closed })
-      return closed
+      // 取满了上限还没够到图上第一根：前面那段缺着。
+      const truncated = got.length >= MAX_SERIES_BARS && got[0]!.time > from
+      const entry = { stamp, tick, nextClose, bars: closed, truncated }
+      cache.set(id, entry)
+      return give(entry)
     },
   }
 }
@@ -111,7 +121,7 @@ export type SecurityRun = { outcome: PineRunResult; missing: boolean }
 export async function runWithSeries(
   run: (series: PineSeries[]) => Promise<PineRunResult>,
   market: PineMarket | undefined,
-  chart: { from: number; until: number; bars: number },
+  chart: PineSpan,
 ): Promise<SecurityRun> {
   const series: PineSeries[] = []
   let outcome = await run(series)
