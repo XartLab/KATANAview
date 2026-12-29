@@ -41,7 +41,7 @@ export function PineStrategyOverlay({
   feed: BacktestFeed
 }) {
   const chartId = ctx.instance.id
-  const market = usePineMarket(chartId, symbol)
+  const market = usePineMarket(chartId, symbol, true)
   const resolved = useResolvedSymbol(symbol, chartId)
   const symbolName = resolved.state === 'ready' ? resolved.instrument.name : undefined
   const calendar = calendarOf(resolved.state === 'ready' ? resolved.instrument : null)
