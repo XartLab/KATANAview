@@ -35,7 +35,7 @@ import {
 import { scopeOf } from '../ledger-tables/book-overview'
 import { CloseControlsContext, type CloseControls } from './close-context'
 import { BookHeader } from './BookHeader'
-import { useBookOverview } from './use-book-overview'
+import { useBookOverview } from '../ledger-tables/use-book-overview'
 import {
   ACTION_NAME,
   availability,
