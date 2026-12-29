@@ -9062,6 +9062,10 @@ msgstr "做翻译用：开了以后界面语言里多一个「文案 id」，选
 msgid "做过的脚本、图表模板与工作区：打开、改名、删除；删了能撤销。"
 msgstr "做过的脚本、图表模板与工作区：打开、改名、删除；删了能撤销。"
 
+#: src/connections/sources/ashare-history.ts
+msgid "停在 {day}"
+msgstr "停在 {day}"
+
 #: src/ui/StaleNote.tsx
 msgid "停在 {time} · {reason}"
 msgstr "停在 {time} · {reason}"
@@ -11788,6 +11792,14 @@ msgstr "历史上类似的日子"
 msgid "历史值"
 msgstr "历史值"
 
+#: src/connections/sources/ashare-history.ts
+msgid "历史日 K 暂时补不上"
+msgstr "历史日 K 暂时补不上"
+
+#: src/connections/sources/ashare-history.ts
+msgid "历史日 K 暂时补不上：{why}"
+msgstr "历史日 K 暂时补不上：{why}"
+
 #: src/analysis/adapters/SealBookView.tsx
 msgid "历史日期"
 msgstr "历史日期"
@@ -11997,6 +12009,10 @@ msgstr "取 {0} 失败：{reason}"
 #: src/analysis/fin-brief/resolve.ts
 msgid "取 {FIN_DATASET} 失败：{reason}"
 msgstr "取 {FIN_DATASET} 失败：{reason}"
+
+#: src/connections/sources/ashare-history.ts
+msgid "取不到"
+msgstr "取不到"
 
 #: src/analysis/use-index-candles.ts
 msgid "取不到 {symbol} 的日 K"
@@ -16053,6 +16069,7 @@ msgstr "已连上的 Agent"
 
 #: src/connections/connect/connection-state.ts
 #: src/connections/connect/connection-view.ts
+#: src/connections/sources/ashare-history.ts
 #: src/shell/agents/ChatAgents.tsx
 #: src/shell/connections/ConnectionRow.tsx
 #: src/shell/connections/PaperAccountRows.tsx
@@ -20302,6 +20319,10 @@ msgstr "日 K 没取到"
 msgid "日 K 没取到，涨跌停价判断不了：{0}"
 msgstr "日 K 没取到，涨跌停价判断不了：{0}"
 
+#: src/connections/sources/ashare-history.ts
+msgid "日 K 还差 {missing} 天"
+msgstr "日 K 还差 {missing} 天"
+
 #: src/connections/sources/dataset-names.ts
 msgid "日 K（按日期区间）"
 msgstr "日 K（按日期区间）"
@@ -20917,10 +20938,9 @@ msgstr "更新 {size} 张订单"
 msgid "ledger.prov.updated"
 msgstr "更新 {size} 条{label}"
 
-#. placeholder {0}: ashareDay.slice(5)
-#: src/shell/connections/ConnectionList.tsx
-msgid "更新到 {0}"
-msgstr "更新到 {0}"
+#: src/connections/sources/ashare-history.ts
+msgid "更新到 {day}"
+msgstr "更新到 {day}"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/orders.ts
@@ -23050,6 +23070,14 @@ msgstr "正在等待你的 Agent"
 #: src/analysis/adapters/BullHistoryView.tsx
 msgid "正在算历史牛股"
 msgstr "正在算历史牛股"
+
+#: src/connections/sources/ashare-history.ts
+msgid "正在补"
+msgstr "正在补"
+
+#: src/connections/sources/ashare-history.ts
+msgid "正在补历史日 K，还差 {missing} 天"
+msgstr "正在补历史日 K，还差 {missing} 天"
 
 #: src/connections/service/engine-process.ts
 msgid "正在装载节点"

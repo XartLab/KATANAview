@@ -33,6 +33,7 @@ import { customSourcesClient } from '../../connections/sources/custom-sources'
 import { CUSTOM_PROBE_PATH, sourceProbeClient } from '../../connections/sources/source-probe'
 import { sourceShortName } from '../../connections/connect/connection-view'
 import { useServiceSources } from '../../connections/sources/data-sources'
+import { ashareLine, type AshareHistory } from '../../connections/sources/ashare-history'
 import { dataHealthClient } from '../../connections/sources/data-health'
 import { connectDetected, detectedStore, requestDetected, type Detected } from '../../connections/sources/detected'
 import { localService } from '../../connections/service/local-service'
@@ -102,14 +103,14 @@ export function ConnectionList({
   useEffect(() => {
     if (picking !== null && service.status === 'connected') void requestDetected(localService.endpoint())
   }, [picking, service.status])
-  // A 股数据更新到哪天：本机仓库里日 K 最新的一天；仓库是空的、问不到就是 null，那一行只写「已连接」。
   const [droppingTdx, setDroppingTdx] = useState(false)
-  const [ashareDay, setAshareDay] = useState<string | null>(null)
+  // A 股日 K 补到哪天：打开窗口时问一次服务；问不到是 null，那一行只写「已连接」，不编日期。
+  const [ashareHistory, setAshareHistory] = useState<AshareHistory | null>(null)
   useEffect(() => {
     if (service.status !== 'connected') return
     let current = true
-    void dataHealthClient.coverage({}).then((health) => {
-      if (current) setAshareDay(health && health.warehouse !== 'none' ? health.market.latest : null)
+    void dataHealthClient.ashareHistory().then((history) => {
+      if (current) setAshareHistory(history)
     })
     return () => {
       current = false
@@ -519,7 +520,7 @@ export function ConnectionList({
     own: Partial<
       Pick<
         ComponentProps<typeof ConnectionRow>,
-        'connectedText' | 'fixed' | 'placeholder' | 'menu' | 'extra' | 'onToggle'
+        'connectedText' | 'connectedWarn' | 'fixed' | 'placeholder' | 'menu' | 'extra' | 'onToggle'
       >
     > = {},
   ) => {
@@ -570,8 +571,10 @@ export function ConnectionList({
   const ashareRow = () => {
     const base = ashare ?? { ...newConnection({ id: 'ashare', provider: 'ashare' }), on: false }
     const local = localTdx ? channelsOf(localTdx).channels.market : null
+    const line = ashareHistory === null ? null : ashareLine(ashareHistory)
     return row(base, false, {
-      connectedText: ashareDay === null ? undefined : t`更新到 ${ashareDay.slice(5)}`,
+      connectedText: line?.text,
+      connectedWarn: line?.warn,
       fixed: true,
       ...(ashare ? {} : { placeholder: true, onToggle: () => connectKeyless('ashare') }),
       menu: localTdx ? (
@@ -584,6 +587,7 @@ export function ConnectionList({
       ),
       extra: (
         <>
+          {ashare?.on && line?.note && <p className="kc-okx-note">{line.note}</p>}
           {local?.status.kind === 'error' && (
             <p className="kc-okx-note is-error" role="alert">{t`本机通达信：${local.detail || local.text}`}</p>
           )}

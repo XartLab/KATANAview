@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { parseAshareHistory, type AshareHistory } from './ashare-history'
 import type { LockProblem } from '@katanaview/market/wire/trade-archive'
 import { sharedEndpoint } from '../agent/builtin-chat'
 import type { ServiceEndpoint } from '../service/local-service'
@@ -459,6 +460,11 @@ export function createDataHealthClient(
       const query = filter.instrument ? `?instrument=${encodeURIComponent(filter.instrument)}` : ''
       const res = await call(`/data-status/health/coverage${query}`)
       return res?.ok ? parseCoverageHealth(await res.json().catch(() => null)) : null
+    },
+    /** A 股日 K 补到哪天（#2499）；读不到是 null。 */
+    async ashareHistory(): Promise<AshareHistory | null> {
+      const res = await call('/ashare/history')
+      return res?.ok ? parseAshareHistory(await res.json().catch(() => null)) : null
     },
     /** 按来源重取一条问题的那一天。 */
     async refetch(issue: Pick<HealthIssue, 'kind' | 'instrument' | 'date'>): Promise<HealthRefetchReply> {

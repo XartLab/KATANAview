@@ -9062,6 +9062,10 @@ msgstr "For translators: turns on a \"Message ID\" entry in the interface langua
 msgid "做过的脚本、图表模板与工作区：打开、改名、删除；删了能撤销。"
 msgstr "Scripts, chart templates and workspaces you have made: open, rename or delete them; deletions can be undone."
 
+#: src/connections/sources/ashare-history.ts
+msgid "停在 {day}"
+msgstr ""
+
 #: src/ui/StaleNote.tsx
 msgid "停在 {time} · {reason}"
 msgstr "Stopped at {time} · {reason}"
@@ -11788,6 +11792,14 @@ msgstr "Similar days"
 msgid "历史值"
 msgstr "History"
 
+#: src/connections/sources/ashare-history.ts
+msgid "历史日 K 暂时补不上"
+msgstr ""
+
+#: src/connections/sources/ashare-history.ts
+msgid "历史日 K 暂时补不上：{why}"
+msgstr ""
+
 #: src/analysis/adapters/SealBookView.tsx
 msgid "历史日期"
 msgstr "Past date"
@@ -11996,6 +12008,10 @@ msgstr "Failed to fetch {0}: {reason}"
 
 #: src/analysis/fin-brief/resolve.ts
 msgid "取 {FIN_DATASET} 失败：{reason}"
+msgstr ""
+
+#: src/connections/sources/ashare-history.ts
+msgid "取不到"
 msgstr ""
 
 #: src/analysis/use-index-candles.ts
@@ -16053,6 +16069,7 @@ msgstr "Connected Agents"
 
 #: src/connections/connect/connection-state.ts
 #: src/connections/connect/connection-view.ts
+#: src/connections/sources/ashare-history.ts
 #: src/shell/agents/ChatAgents.tsx
 #: src/shell/connections/ConnectionRow.tsx
 #: src/shell/connections/PaperAccountRows.tsx
@@ -20302,6 +20319,10 @@ msgstr "Daily candles unavailable"
 msgid "日 K 没取到，涨跌停价判断不了：{0}"
 msgstr "Daily bars failed to load, limit prices can't be judged: {0}"
 
+#: src/connections/sources/ashare-history.ts
+msgid "日 K 还差 {missing} 天"
+msgstr ""
+
 #: src/connections/sources/dataset-names.ts
 msgid "日 K（按日期区间）"
 msgstr "Daily bars"
@@ -20917,9 +20938,8 @@ msgstr "Updated {size} orders"
 msgid "ledger.prov.updated"
 msgstr "Updated {size} {label} records"
 
-#. placeholder {0}: ashareDay.slice(5)
-#: src/shell/connections/ConnectionList.tsx
-msgid "更新到 {0}"
+#: src/connections/sources/ashare-history.ts
+msgid "更新到 {day}"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -23050,6 +23070,14 @@ msgstr "Waiting for your Agent"
 #: src/analysis/adapters/BullHistoryView.tsx
 msgid "正在算历史牛股"
 msgstr "Computing bull history"
+
+#: src/connections/sources/ashare-history.ts
+msgid "正在补"
+msgstr ""
+
+#: src/connections/sources/ashare-history.ts
+msgid "正在补历史日 K，还差 {missing} 天"
+msgstr ""
 
 #: src/connections/service/engine-process.ts
 msgid "正在装载节点"
