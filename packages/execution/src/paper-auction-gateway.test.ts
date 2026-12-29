@@ -71,7 +71,7 @@ async function setup(start: number, existing?: { port: LedgerPort; clock: { now:
     market: (instrument) =>
       instrument === STOCK ? 'ashare' : instrument === COIN || instrument === PERP ? 'crypto' : null,
     ashare: ({ held, fills, pendingSells, now }) => {
-      const { sellable } = sellableOfTrades(fills, pendingSells, {
+      const { sellable, reserved } = sellableOfTrades(fills, pendingSells, {
         settlement: 'T+1',
         today: cnDay(now),
         tradeDateOf: cnDay,
@@ -85,6 +85,7 @@ async function setup(start: number, existing?: { port: LedgerPort; clock: { now:
           settlement: 'T+1',
           limits: { up: String(limits.up), down: String(limits.down) },
           held: String(held),
+          reserved,
           sellable,
         },
       }

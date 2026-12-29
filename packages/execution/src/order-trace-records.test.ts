@@ -46,7 +46,7 @@ async function setup(decorateVenue?: (venue: Venue) => Venue) {
     market: (instrument) => (instrument === STOCK ? 'ashare' : instrument === COIN ? 'crypto' : null),
     ashare: ({ held, fills, pendingSells, now: at }) => {
       // 可卖走台账包的同一个函数；交易日在测试里按 UTC 自然日
-      const { sellable } = sellableOfTrades(fills, pendingSells, {
+      const { sellable, reserved } = sellableOfTrades(fills, pendingSells, {
         settlement: 'T+1',
         today: day(at),
         tradeDateOf: day,
@@ -60,6 +60,7 @@ async function setup(decorateVenue?: (venue: Venue) => Venue) {
           settlement: 'T+1',
           limits: { up: '11', down: '9' },
           held: String(held),
+          reserved,
           sellable,
         },
       }

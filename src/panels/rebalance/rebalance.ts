@@ -18,8 +18,11 @@ import {
   type InstrumentSpec,
   type Money,
   type Side,
+  floorLot,
+  liveSellBalance,
 } from '@katanaview/ledger'
 import type { TargetPortfolio } from '../kit/order/targets'
+import { splitLots } from './split-lots'
 import { buildBook } from '../ledger-tables/position-book'
 
 // 再平衡台（RebalanceDesk，#337）的纯逻辑：目标组合 vs 当前组合，差多少、怎么下。
@@ -37,8 +40,8 @@ import { buildBook } from '../ledger-tables/position-book'
 // 否则在途单已经补上缺口的行会亮 amber 却没有交易，跟「已有在途订单不重复生成交易」矛盾（主会话 2026-10-16 在 #337 确认）。
 
 export type TradeRules = {
-  /** 买卖共用的数量步长（整手）；不知道返回 null，不取整。买卖不同步长（A 股卖出允许零头）留给 #305。 */
-  lot: (instrument: string) => string | null
+  /** 有交易所规则时，申报量从 min 起按 step 递增。只有台账规格时只知道步长。 */
+  lot: (instrument: string) => { step: string; min?: string } | null
   /** 涨停价、跌停价；没有涨跌停规则返回 null。 */
   priceLimit: (instrument: string) => { up: string; down: string } | null
   /** 一笔交易的费用估计；没有费率表返回 null（不编）。 */
@@ -46,9 +49,8 @@ export type TradeRules = {
 }
 
 /**
- * 整手：品种有交易规则（A 股等）时取规则里的递增单位（主板 100 股，科创板超出 200 股的部分 1 股），
+ * 整手：取品种的起始数量和递增单位（主板 100 股，科创板 200 股起、1 股递增），
  * 没有规则时取台账品种规格的数量步长（> 0 才算数）。instrumentOf 从品种目录取品种，time 是取规则的时刻。
- * 起始数量（科创板 200 股起）与卖出零头不在这里：TradeRules 买卖共用一个步长，留给 #305。
  * 涨跌停价：品种有交易规则且有涨跌幅、prevClose 给得出昨收时按 limitPrices 算（四舍五入到最小变动价位），否则 null。
  */
 export function tradeRules(
@@ -61,9 +63,9 @@ export function tradeRules(
     lot: (instrument) => {
       const found = instrumentOf(instrument)
       const rules = found ? rulesFor(found, time) : null
-      if (rules) return String(rules.lot.step)
+      if (rules) return { min: String(rules.lot.min), step: String(rules.lot.step) }
       const step = specs.get(instrument)?.qtyStep
-      return step !== undefined && dec(step).gt(0) ? step : null
+      return step !== undefined && dec(step).gt(0) ? { step } : null
     },
     priceLimit: (instrument) => {
       const found = instrumentOf(instrument)
@@ -188,6 +190,8 @@ export type RebalanceRow = {
   delta: string | null
   trade: RebalanceTrade | null
   noTrade: NoTrade | null
+  /** 整行没有合规子单时，在行上保留无法分配的目标量。 */
+  unallocated?: string
   /** 交易之后（Projected + 交易）的权重与对目标的剩余漂移。 */
   afterWeight: number | null
   afterDrift: number | null
@@ -229,13 +233,12 @@ export type RebalanceInput = {
   threshold: number
 }
 
-const floorTo = (value: Dec, step: Dec): Dec => value.div(step).integerValue(D.ROUND_DOWN).times(step)
 const placesOf = (lot: string | null): number | null => (lot === null ? null : (dec(lot).decimalPlaces() ?? 0))
 const stepOf = (lot: string | null): Dec => (lot === null ? new D(10).pow(-PLACES) : dec(lot))
 const ratio = (part: Dec, whole: Dec): number => part.div(whole).toNumber()
 
 /**
- * 把 total 按 weights 的比例分给几个账户：每份向下取整到 step，尾数按份额从大到小每次补一个 step，不超过各自的上限 caps（null 不限）。
+ * 按权重分给各账户，每张单都要满足起始数量、递增步长和账户的可卖上限。
  * 剩下的（上限不够）返回。纯函数，顺序稳定。
  */
 export function splitQty(
@@ -243,35 +246,35 @@ export function splitQty(
   weights: readonly Dec[],
   caps: readonly (Dec | null)[],
   step: Dec,
+  min?: Dec,
+  holdings?: readonly Dec[],
 ): { shares: Dec[]; rest: Dec } {
+  if (min) return splitLots(total, weights, step.toNumber(), min.toNumber(), holdings)
   const sum = weights.reduce((acc, weight) => acc.plus(weight), ZERO)
   if (sum.lte(0) || total.lte(0)) return { shares: weights.map(() => ZERO), rest: total }
-  const shares = weights.map((weight, index) => {
-    const part = floorTo(total.times(weight).div(sum), step)
+  const allowed = (want: Dec, index: number) => {
     const cap = caps[index]
-    return cap !== null && part.gt(cap) ? floorTo(cap, step) : part
-  })
+    return floorLot(cap !== null && want.gt(cap) ? cap : want, step)
+  }
+  const shares = weights.map((weight, index) => allowed(total.times(weight).div(sum), index))
   let rest = total.minus(shares.reduce((acc, share) => acc.plus(share), ZERO))
   const order = weights.map((_, index) => index).sort((a, b) => weights[b].comparedTo(weights[a]) || a - b)
-  // 先按 step 补尾数
-  for (let pass = 0; pass < weights.length * 2 && rest.gte(step); pass++) {
-    for (const index of order) {
-      if (rest.lt(step)) break
-      const room = caps[index] === null ? null : caps[index]!.minus(shares[index])
-      if (room !== null && room.lt(step)) continue
-      shares[index] = shares[index].plus(step)
-      rest = rest.minus(step)
-    }
+  // 先按权重顺序各补一个单位，再把剩余量给能接下的账户。
+  for (const index of order) {
+    if (rest.lt(step)) break
+    const share = allowed(shares[index].plus(step), index)
+    rest = rest.minus(share.minus(shares[index]))
+    shares[index] = share
   }
-  // 不到一个 step 的零头（清仓卖出带零头）：补给还有余量的账户
-  if (rest.gt(0))
-    for (const index of order) {
-      const room = caps[index] === null ? rest : D.minimum(caps[index]!.minus(shares[index]), rest)
-      if (room.lte(0)) continue
-      shares[index] = shares[index].plus(room)
-      rest = rest.minus(room)
-      if (rest.lte(0)) break
-    }
+  for (const index of order) {
+    if (rest.isZero()) break
+    const want = shares[index].plus(rest)
+    const cap = caps[index]
+    // 只有步长、没有交易所规则时，清仓保留台账里的零头。
+    const share = cap !== null && want.gt(cap) ? cap : want
+    rest = want.minus(share)
+    shares[index] = share
+  }
   return { shares, rest }
 }
 
@@ -328,7 +331,7 @@ export function buildRebalance({ book, target, rules, threshold }: RebalanceInpu
       state,
       price,
       pricePlaces: row?.pricePlaces ?? book.pricePlaces?.(instrument) ?? tickPlaces(spec),
-      qtyPlaces: placesOf(rules.lot(instrument)),
+      qtyPlaces: placesOf(rules.lot(instrument)?.step ?? null),
       actual,
       avail: dec(row?.avail ?? '0'),
       inflight,
@@ -427,25 +430,28 @@ export function buildRebalance({ book, target, rules, threshold }: RebalanceInpu
     if (within) return { ...base0, noTrade: 'within' }
 
     const side: Side = delta.gt(0) ? 'buy' : 'sell'
-    const lot = rules.lot(instrument)
+    const rule = rules.lot(instrument)
+    const lot = rule?.step ?? null
+    const min = rule?.min ? dec(rule.min) : undefined
     const step = stepOf(lot)
     const exit = side === 'sell' && targetQty.isZero()
     const raw = delta.abs()
-    // 取整向零（买不超目标）；清仓时零头一并卖（RQAlpha 同做法：卖出平仓不取整，2026-10-16 读自其源码）
-    let qty = exit ? raw : floorTo(raw, step)
-    const rounded = lot !== null && !exit && qty.lt(raw)
+    // 零股能否一次卖完要看每个账户的持仓，不能只看合计可卖量。
+    const splitSell = side === 'sell' && min !== undefined
+    let qty = exit || splitSell ? raw : floorLot(raw, step, min)
     // 卖出不超可卖量；已挂的在途卖单已经占了一部分
     let capped = false
     if (side === 'sell') {
       const room = D.maximum(draft.avail.plus(D.minimum(draft.inflight, ZERO)), ZERO)
       if (qty.gt(room)) {
-        qty = exit ? room : floorTo(room, step)
+        qty = exit || splitSell ? room : floorLot(room, step, min)
         capped = true
       }
     }
     if (qty.lte(0))
       return {
         ...base0,
+        ...(min ? { unallocated: canon(raw) } : {}),
         noTrade: capped ? 'noAvail' : 'lessThanLot',
       }
 
@@ -454,9 +460,14 @@ export function buildRebalance({ book, target, rules, threshold }: RebalanceInpu
     const byAccount = new Map<string, { held: Dec; room: Dec }>()
     for (const leaf of mine) {
       const entry = byAccount.get(leaf.account.id) ?? { held: ZERO, room: ZERO }
+      const held = dec(leaf.qty).abs()
+      const balance = splitSell ? liveSellBalance(held, scoped.liveOrders, leaf.account.id, instrument) : held
+      const room = splitSell
+        ? dec(leaf.avail).minus(held.minus(balance))
+        : dec(leaf.avail).plus(D.minimum(dec(leaf.inflight), ZERO))
       byAccount.set(leaf.account.id, {
-        held: entry.held.plus(dec(leaf.qty).abs()),
-        room: entry.room.plus(D.maximum(dec(leaf.avail).plus(D.minimum(dec(leaf.inflight), ZERO)), ZERO)),
+        held: entry.held.plus(balance),
+        room: entry.room.plus(D.maximum(room, ZERO)),
       })
     }
     let ids = [...byAccount.keys()]
@@ -466,7 +477,13 @@ export function buildRebalance({ book, target, rules, threshold }: RebalanceInpu
     }
     const weights = ids.map((id) => (side === 'sell' ? byAccount.get(id)!.room : byAccount.get(id)!.held))
     const caps = ids.map((id) => (side === 'sell' ? byAccount.get(id)!.room : null))
-    const split = splitQty(qty, weights, caps, step)
+    const holdings = splitSell ? ids.map((id) => byAccount.get(id)!.held) : undefined
+    const split = splitQty(qty, weights, caps, step, min, holdings)
+    if (splitSell) {
+      qty = qty.minus(split.rest)
+      if (qty.isZero()) return { ...base0, unallocated: canon(raw), noTrade: capped ? 'noAvail' : 'lessThanLot' }
+    }
+    const rounded = lot !== null && !capped && qty.lt(raw)
     const allocations = ids.flatMap((id, index): TradeAllocation[] => {
       const known = accountsById.get(id)
       return split.shares[index].gt(0) && known
@@ -481,7 +498,7 @@ export function buildRebalance({ book, target, rules, threshold }: RebalanceInpu
           ]
         : []
     })
-    const rest = split.rest
+    const rest = min ? raw.minus(qty).plus(splitSell ? ZERO : split.rest) : split.rest
 
     const priceLimit = rules.priceLimit(instrument)
     const limitHit: 'up' | 'down' | null =
@@ -552,7 +569,7 @@ export function buildRebalance({ book, target, rules, threshold }: RebalanceInpu
       withinCount: rows.filter((row) => row.within && row.inTarget).length,
       skipped: rows.filter((row) => row.state !== 'ok').length,
       untargeted: rows.filter((row) => row.state === 'ok' && !row.inTarget && dec(row.actual).gt(0)).length,
-      unallocatedRows: traded.filter((row) => dec(row.trade!.unallocated).gt(0)).length,
+      unallocatedRows: rows.filter((row) => dec(row.trade?.unallocated ?? row.unallocated ?? '0').gt(0)).length,
     },
   }
 }

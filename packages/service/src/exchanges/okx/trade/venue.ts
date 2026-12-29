@@ -83,6 +83,10 @@ const NO_METAS: Message = /*i18n*/ {
   message: 'OKX 的品种目录还没读到，换算不了张数，稍后再试',
 }
 
+const NO_OCO_LINK: Message = /*i18n*/ {
+  id: 'service.okx.trade.noProtection',
+  message: 'OKX 账户现在不能给已有的持仓单独加止盈止损：下单时一起带上',
+}
 const SPOT_LAST_ONLY: Message = /*i18n*/ {
   id: 'service.okx.trade.spotTriggerLast',
   message: 'OKX 现货的止盈止损只能按最新价触发；标记价、指数价只有永续可选',
@@ -627,17 +631,11 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
     },
     now: () => now(),
     configure: () => {},
+    unsupportedOcoLink: NO_OCO_LINK,
     submit: (order, account): VenueResult => {
       const checked = usable(account)
       if (!checked.ok) return checked
-      if (order.link === 'oco')
-        return no(
-          'invalid',
-          /*i18n*/ {
-            id: 'service.okx.trade.noProtection',
-            message: 'OKX 账户现在不能给已有的持仓单独加止盈止损：下单时一起带上',
-          },
-        )
+      if (order.link === 'oco') return no('invalid', NO_OCO_LINK)
       const sized = sizeOf(order.instrument, order.qty)
       if (!sized.ok) return sized
       const picked = [

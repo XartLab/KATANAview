@@ -32,10 +32,17 @@ afterEach(async () => {
   bridge = live = qmt = abort = null
 })
 
-async function start(options: { lock?: boolean; seed?: boolean } = {}) {
+async function start(
+  options: { lock?: boolean; seed?: boolean | { volume: number; can_use: number; code?: string } } = {},
+) {
   bridge = await startFakeQmtBridge({})
-  bridge.setPrice('600000.SH', '10')
-  if (options.seed) bridge.seedPosition({ code: '600000.SH', volume: 500, can_use: 300, avg_price: '9.8' })
+  bridge.setPrice((typeof options.seed === 'object' && options.seed.code) || '600000.SH', '10')
+  if (options.seed)
+    bridge.seedPosition({
+      code: '600000.SH',
+      ...(options.seed === true ? { volume: 500, can_use: 300 } : options.seed),
+      avg_price: '9.8',
+    })
   const manager = createQmtManager({ vault: createMemoryVault(), now: () => clockAt })
   qmt = manager
   live = createLiveSources({
@@ -180,6 +187,30 @@ describe('QMT 通道（假桥）', () => {
     }
     expect(t.bridge.commands).toHaveLength(0)
     expect(t.orders()).toHaveLength(0)
+  })
+
+  it('150 股挂卖 50，改单被拒后不能再向桥发送同一零头', async () => {
+    const t = await start({ seed: { volume: 150, can_use: 150 } })
+    const first = await t.placeReady({ side: 'sell', qty: '50', price: '10.5' })
+    expect(first.ok).toBe(true)
+    await until(() => !!t.orders()[0]?.exchangeOrderId, '桥已确认挂卖')
+    expect(t.bridge.accepted[0]).toMatchObject({ op: 'order', side: 'sell', qty: 50, price: '10.5' })
+    expect((await t.send('order.amend', { order: first.id, patch: { price: '10.6' } })).message?.id).toBe(
+      'service.qmt.noAmend',
+    )
+    expect((await t.place({ side: 'sell', qty: '50', price: '10.7' })).ok).toBe(false)
+    expect(t.bridge.commands).toHaveLength(1)
+  })
+
+  it('科创板 350 股挂卖 200，假桥只再收到一次卖清的 150 股', async () => {
+    const t = await start({ seed: { code: '688981.SH', volume: 350, can_use: 350 } })
+    const sale = { instrument: '688981.XSHG', side: 'sell', price: '10.5' }
+    expect((await t.placeReady({ ...sale, qty: '200' })).ok).toBe(true)
+    await until(() => !!t.orders()[0]?.exchangeOrderId, '桥已确认首单')
+    expect((await t.place({ ...sale, qty: '100' })).ok).toBe(false)
+    expect((await t.place({ ...sale, qty: '150' })).ok).toBe(true)
+    await until(() => t.bridge.accepted.length === 2, '桥已确认余单')
+    expect(t.bridge.accepted.map((order) => order.qty)).toEqual([200, 150])
   })
 
   it('当天买入的当天不能卖：成交后持仓里可卖数量不增加（T+1），按持仓的可用数量拒', async () => {

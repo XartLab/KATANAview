@@ -1,10 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { sellBalance } from './lot.ts'
 import { canon, D, dec, ZERO, type Dec } from './num.ts'
 
 // 可卖数量（TSP P08）：成交按买入交易日记批次、卖出 FIFO，T+1 可卖 = 买入日早于今天的批次，挂着的卖单占额度。口径照 TSP paper.py（MIT，ef7a9c9）的 replay_positions、_available_of。
 // 下单校验与仓位表读这一个函数；规则表、交易日历在市场包（台账包不引它），交收与交易日由调用方交进来（市场包的 settlementBasis）。
 
 export type Settlement = 'T+0' | 'T+1'
+
+/** 扣挂单前能卖多少。当天买入的部分在 T+1 下要等到下个交易日。 */
+export function availableToSell(held: Dec, boughtToday: Dec, settlement: Settlement): Dec {
+  return settlement === 'T+1' && !boughtToday.isZero() ? held.minus(boughtToday) : held
+}
 
 /** 一笔记账用的成交：tradeDate 是它所属的交易日（'YYYY-MM-DD'）；空字符串是期初持仓（没有买入日，算早于任何一天）。 */
 export type LotFill = { side: 'buy' | 'sell'; qty: string; tradeDate: string }
@@ -51,17 +57,15 @@ export function sellableBreakdown(input: SellableInput): SellableBreakdown {
     }
   }
   const held = lots.reduce((sum, lot) => sum.plus(lot.qty), ZERO)
-  const available =
-    input.settlement === 'T+0'
-      ? held
-      : lots.filter((lot) => lot.date < input.today).reduce((sum, lot) => sum.plus(lot.qty), ZERO)
+  const boughtToday = lots.reduce((sum, lot) => (lot.date >= input.today ? sum.plus(lot.qty) : sum), ZERO)
+  const available = availableToSell(held, boughtToday, input.settlement)
   const reserved = input.pendingSells.reduce((sum, qty) => sum.plus(dec(qty)), ZERO)
   return {
     held: canon(held),
     available: canon(available),
     t1Locked: canon(held.minus(available)),
     reserved: canon(reserved),
-    sellable: canon(D.maximum(ZERO, available.minus(reserved))),
+    sellable: canon(sellBalance(available, reserved)),
   }
 }
 

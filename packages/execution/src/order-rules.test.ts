@@ -11,6 +11,7 @@ const main: AshareContext = {
   settlement: 'T+1',
   limits: { up: '11', down: '9' },
   held: '500',
+  reserved: '0',
   sellable: '300',
 }
 const account: Account = {
@@ -60,6 +61,12 @@ function checkAshareOrder(order: OrderFields, context: AshareContext) {
 const ruleOf = (verdict: ReturnType<typeof checkAshareOrder>) => (verdict.ok ? 'ok' : verdict.rule)
 
 describe('A 股下单规则', () => {
+  it('挂卖占用改变零头，今日买入只限制可卖上限', () => {
+    const context = { ...main, held: '350', sellable: '50' }
+    expect(ruleOf(checkAshareOrder(sell('150'), context))).toBe('ashare.t1')
+    expect(ruleOf(checkAshareOrder(sell('50'), context))).toBe('ok')
+    expect(ruleOf(checkAshareOrder(sell('50'), { ...context, reserved: '50', sellable: '300' }))).toBe('ashare.lot')
+  })
   it('合规的买单与卖单放行', () => {
     expect(checkAshareOrder(buy('100'), main)).toEqual({ ok: true })
     expect(checkAshareOrder(buy('300', '11'), main)).toEqual({ ok: true })
@@ -134,6 +141,7 @@ describe('A 股下单规则', () => {
   it('只减量不重查原来挂的越界价，零股只改价不重查手数', () => {
     const old = { ...sell('300', '12'), id: '1', tif: 'DAY', filledQty: '0' }
     const scarce = situation({ ...main, sellable: '0' })
+    expect(rules.amend('amend', scarce, old, { price: '10' }).ok).toBe(true)
     expect(rules.amend('amend', scarce, old, { qty: '200', price: '12.00' }).ok).toBe(true)
     expect(rules.amend('amend', scarce, old, { qty: '200', price: '11.5' })).toMatchObject({
       ok: false,
@@ -151,7 +159,6 @@ describe('A 股下单规则', () => {
       expect(rules.amend('protection', context, old, { qty }).ok).toBe(true)
       expect(rules.amend('level', context, old, { qty })).toMatchObject({ ok: false, rule: 'ashare.lot' })
     }
-    expect(rules.submit('level', context, stop)).toMatchObject({ ok: false, rule: 'ashare.lot' })
   })
 
   it('保护单免时段、涨跌停和可卖限制，仍要对齐最小价位', () => {

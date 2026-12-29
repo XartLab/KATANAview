@@ -456,6 +456,8 @@ export type AshareContext = {
   localOrders?: boolean
   /** 账户在这个品种上的持仓与可用数量（T+1 下当天买入的不在可用里；已经挂着的卖单占的量也扣掉）。 */
   held: string
+  /** 其他有效挂卖的待成交量，不含今日买入的交收限制。 */
+  reserved: string
   sellable: string
 }
 
@@ -528,8 +530,11 @@ export type Venue = {
     needLimits?: boolean,
   ) => { ok: true; context: AshareContext | null } | { ok: false; code: RejectCode; message: Message }
   configure: (accountId: string, config: AccountVenueConfig) => void
+  /** 场所不接受独立保护腿之间的二选一联动时，预检直接返回该原因。 */
+  readonly unsupportedOcoLink?: Message
   submit: (order: Checked<VenueOrderIn, 'submit'>, account: Account) => VenueResult
   amend: (orderId: string, patch: Checked<Amendment, 'amend'>) => VenueResult & { update?: VenueUpdate }
+  amendTogether?: (changes: Parameters<Venue['amend']>[], amend: Venue['amend']) => ReturnType<Venue['amend']>
   cancel: (orderId: string, why?: string) => (VenueResult & { update?: VenueUpdate }) | null
   /** 场所是否认得这张委托（刷新页面后上一段留在台账里的挂单它不认得）。 */
   knows: (orderId: string) => boolean

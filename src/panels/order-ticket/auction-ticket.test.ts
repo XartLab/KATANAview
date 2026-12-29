@@ -43,7 +43,16 @@ describe('集合竞价单的估算', () => {
     expect(small.issue).toEqual({ kind: 'tooSmall', lotCost: dec('1000') })
   })
 
+  it('按金额折股时从起始数量开始算步长', () => {
+    const lot = { min: 150, step: 100 }
+    expect(estimateAuction({ ...base, lot, mode: 'amount', text: '2499' }).qty?.toFixed()).toBe('150')
+    expect(estimateAuction({ ...base, lot, mode: 'amount', text: '2500' }).qty?.toFixed()).toBe('250')
+  })
+
   it('拦下不是一手整数倍的、钱不够的、卖超持仓的；卖出余额不足一手可以一次卖完', () => {
+    const odd = estimateAuction({ ...base, side: 'sell', held: dec('350'), text: '150' })
+    expect(odd.issue).toBeNull()
+    expect(odd.qty?.toFixed()).toBe('150')
     expect(estimateAuction({ ...base, text: '150' }).issue).toEqual({ kind: 'lot', min: 100, step: 100 })
     expect(estimateAuction({ ...base, text: 'abc' }).issue).toEqual({ kind: 'number' })
     expect(estimateAuction({ ...base, text: '' }).issue).toEqual({ kind: 'empty' })

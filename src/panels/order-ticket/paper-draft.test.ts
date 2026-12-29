@@ -31,6 +31,19 @@ const draft: OrderDraft = {
 }
 
 describe('模拟票据接入网关', () => {
+  it('主板持有 350 股时可卖 150 股，零头已挂出后不可重复申报', () => {
+    const stock = {
+      ...context,
+      instrument: '600519.XSHG',
+      contractSize: '1',
+      qtyStep: '100',
+      min: '100',
+      balance: '350',
+    }
+    const sale = { ...draft, side: 'sell' as const, contracts: 150 }
+    expect(paperRequest(sale, stock)).toMatchObject({ qty: '150' })
+    expect(typeof paperRequest(sale, { ...stock, balance: '300' })).toBe('string')
+  })
   it('沿用库算出的张数，只换一次基础单位；止盈和止损都使用选中的触发价', () => {
     expect(paperRequest({ ...draft, takeProfit: 105, stopLoss: 95, triggerPrice: 'mark' }, context)).toEqual({
       account: context.account,

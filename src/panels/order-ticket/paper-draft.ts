@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { OrderDraft } from '@katana-ui/react/blocks'
-import { canon, D, dec, isMultiple, parseDec, type Dec } from '@katanaview/ledger'
+import { canon, D, dec, floorLot, isMultiple, parseDec, type Dec } from '@katanaview/ledger'
 import { t } from '@lingui/core/macro'
 import type { OrderRequest } from '../../execution/client'
 import { ticketRequest } from '../kit/order/order-ticket-model'
@@ -12,6 +12,8 @@ type PaperContext = {
   contractSize: string
   qtyStep: string
   tickSize: string
+  min?: string
+  balance?: string
 }
 
 // 行情目录的 number 经 String 后，小步长可能写成 1e-8。网关只收普通十进制。
@@ -40,7 +42,22 @@ export function paperRequest(draft: OrderDraft, context: PaperContext): OrderReq
   const lot = measure(context.qtyStep)
   const tick = measure(context.tickSize)
   if (!size?.gt(0) || !lot?.gte(0) || !tick?.gte(0)) return t`品种规格不完整`
-  const qty = aligned(dec(String(draft.contracts)).times(size), lot)
+  const value = dec(String(draft.contracts)).times(size)
+  const qty =
+    context.min === undefined
+      ? aligned(value, lot)
+      : value.isInteger() &&
+          value.gt(0) &&
+          value.eq(
+            floorLot(
+              value,
+              lot,
+              dec(context.min),
+              draft.side === 'sell' && context.balance ? dec(context.balance) : undefined,
+            ),
+          )
+        ? canon(value)
+        : null
   if (qty === null) return t`数量须为正数且符合数量步长`
   const quoted = (value: number | undefined) => (value === undefined ? '' : aligned(dec(String(value)), tick))
   const price = draft.type === 'limit' ? quoted(draft.price) : ''

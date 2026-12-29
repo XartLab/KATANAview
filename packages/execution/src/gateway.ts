@@ -8,6 +8,7 @@ import {
   canon,
   D,
   dec,
+  floorLot,
   isMultiple,
   normalize,
   paperFeeItems,
@@ -1904,7 +1905,7 @@ export function createGateway(deps: GatewayDeps) {
     const qty = normalize(request.qty)
     if (qty === null || !parseDec(qty)!.gt(0))
       return reject('invalid', /*i18n*/ { id: 'execution.invalid.badQty', message: 'qty 要是大于 0 的十进制字符串' })
-    if (!isMultiple(parseDec(qty)!, parseDec(spec.qtyStep)!))
+    if (account.paper?.market !== 'ashare' && !isMultiple(parseDec(qty)!, parseDec(spec.qtyStep)!))
       return reject(
         'invalid',
         /*i18n*/ {
@@ -3886,7 +3887,11 @@ export function createGateway(deps: GatewayDeps) {
     }
     if (patch.qty !== undefined) {
       const qty = normalize(patch.qty)
-      if (qty === null || !parseDec(qty)!.gt(0) || !isMultiple(parseDec(qty)!, parseDec(spec.qtyStep)!))
+      if (
+        qty === null ||
+        !parseDec(qty)!.gt(0) ||
+        (account.paper?.market !== 'ashare' && !isMultiple(parseDec(qty)!, parseDec(spec.qtyStep)!))
+      )
         return reject(
           'invalid',
           /*i18n*/ { id: 'execution.invalid.badQtyStep', message: 'qty 要是大于 0、符合数量步长的十进制字符串' },
@@ -4212,7 +4217,7 @@ export function createGateway(deps: GatewayDeps) {
   function floorToStep(qty: Dec, instrument: string): Dec {
     const step = dec(ensureSpec(instrument)?.qtyStep ?? '0')
     if (!step.gt(0)) return qty
-    const floored = qty.abs().div(step).integerValue(D.ROUND_DOWN).times(step)
+    const floored = floorLot(qty.abs(), step)
     return qty.isNegative() ? floored.negated() : floored
   }
 
@@ -4978,6 +4983,28 @@ export function createGateway(deps: GatewayDeps) {
     return { ok: true, id }
   }
 
+  type ProtectionStep = (() => GatewayResult) | Parameters<Venue['amend']>
+
+  function applyProtection(target: Venue, plan: ProtectionStep[], save: (update: VenueUpdate) => void): GatewayResult {
+    const [first, second] = plan
+    if (target.amendTogether && Array.isArray(first) && Array.isArray(second)) {
+      const result = target.amendTogether([first, second], target.amend)
+      if (!result.ok) return reject(result.code, result.message)
+      if (result.update) save(result.update)
+      return { ok: true }
+    }
+    for (const step of plan) {
+      if (typeof step === 'function') {
+        const result = step()
+        if (!result.ok) return result
+      } else {
+        const result = target.amend(...step)
+        if (!result.ok) return reject(result.code, result.message)
+        if (result.update) save(result.update)
+      }
+    }
+    return { ok: true }
+  }
   /**
    * 给持仓设止盈、止损（照 TradingView 在图上把持仓线上的止盈止损拖出来）：量是现在的持仓量，方向与持仓相反；
    * 止盈是限价单，止损是止损单；两张二选一（一张成交完另一张撤）。字符串是设置（已有的改价，没有的新建），null 是撤掉这一边，不给是不动。
@@ -4993,15 +5020,21 @@ export function createGateway(deps: GatewayDeps) {
     const cryptoPaper = account.source === 'paper' && account.paper?.market === 'crypto'
     if (
       input.levels !== undefined &&
-      (target !== paperVenue || deps.paper?.rules.market(instrument) !== account.paper?.market)
+      (!cryptoPaper || target !== paperVenue || deps.paper?.rules.market(instrument) !== 'crypto')
     )
-      return reject(
-        'venue',
-        /*i18n*/ { id: 'execution.levels.paperOnly', message: '分档保护仅用于对应市场的本机模拟盘' },
-      )
+      return reject('venue', /*i18n*/ { id: 'execution.levels.paperOnly', message: '分档保护仅用于本机加密货币模拟盘' })
     if (!target) return reject('venue', /*i18n*/ { id: 'execution.venue.accountNoVenue', message: '这个账户没有场所' })
     const usable = target.check(account)
     if (!usable.ok) return reject(usable.code, usable.message)
+    // 下面只读净持仓那一腿：双向持仓账户会读成没有仓位，照实说
+    if (account.positionMode === 'hedge')
+      return reject(
+        'position',
+        /*i18n*/ {
+          id: 'execution.protection.hedge',
+          message: '这个账户是双向持仓，已有持仓的止盈止损暂时设不了；可以随开仓单一起带',
+        },
+      )
     const spec = storedSpec(instrument)
     if (!spec)
       return reject(
@@ -5015,15 +5048,6 @@ export function createGateway(deps: GatewayDeps) {
       )
     const triggers = triggersOf(target, input)
     if (!(triggers instanceof Map)) return triggers
-    // 下面只读净持仓那一腿：双向持仓账户会读成没有仓位，照实说
-    if (account.positionMode === 'hedge')
-      return reject(
-        'position',
-        /*i18n*/ {
-          id: 'execution.protection.hedge',
-          message: '这个账户是双向持仓，已有持仓的止盈止损暂时设不了；可以随开仓单一起带',
-        },
-      )
     const held = dec(netQty(accountId, instrument))
     if (held.isZero())
       return reject(
@@ -5041,7 +5065,7 @@ export function createGateway(deps: GatewayDeps) {
     const exits = working.filter((order) => protectsPosition(account, order))
     const coversPosition = (order: Order) => order.side === side && dec(order.qty).minus(order.filledQty).eq(held.abs())
     // 部分成交的入场单还有活附件时，另挂一组保护会重复占用仓位。已结束但仅覆盖部分仓位的附件可逐单改或整体换档。
-    if (cryptoPaper || input.levels !== undefined) {
+    if (cryptoPaper) {
       const partial = new Set(working.filter((order) => order.state === 'partial').map((order) => order.id))
       const pending = working.some((order) => order.parentId && partial.has(order.parentId) && isBracketLeg(order))
       const needsLevels =
@@ -5124,7 +5148,8 @@ export function createGateway(deps: GatewayDeps) {
       )
       if (gated) return gated
     }
-    const plan: (() => GatewayResult)[] = []
+    const plan: ProtectionStep[] = []
+    let hasSibling = live.length > 0
     for (const leg of legs) {
       const value = input[leg.key]
       const old = existing(leg.type)
@@ -5146,12 +5171,7 @@ export function createGateway(deps: GatewayDeps) {
         if (Object.keys(patch).length === 0) continue
         const change = rules.amend('protection', { target, account, spec }, old, patch)
         if (!change.ok) return change
-        plan.push(() => {
-          const amended = target.amend(old.id, change.value)
-          if (!amended.ok) return reject(amended.code, amended.message)
-          if (amended.update) persist(amended.update)
-          return { ok: true }
-        })
+        plan.push([old.id, change.value])
         continue
       }
       if (price === undefined) continue
@@ -5172,6 +5192,8 @@ export function createGateway(deps: GatewayDeps) {
         },
       )
       if (!result.ok) return result
+      if (hasSibling && target.unsupportedOcoLink) return reject('invalid', target.unsupportedOcoLink)
+      hasSibling = true
       // 预检时还没有第一腿的单号，执行时再把第二腿接到同一组。
       plan.push(() => {
         const sibling = ordersOf(accountId).find(
@@ -5196,10 +5218,8 @@ export function createGateway(deps: GatewayDeps) {
         )
       })
     }
-    for (const apply of plan) {
-      const result = apply()
-      if (!result.ok) return result
-    }
+    const applied = applyProtection(target, plan, persist)
+    if (!applied.ok) return applied
     bump()
     return { ok: true }
   }
@@ -5398,7 +5418,7 @@ export function createGateway(deps: GatewayDeps) {
       return { ok: true, id: entry.id, ids: [...added.values()] }
     }
 
-    const plan: (() => GatewayResult)[] = []
+    const plan: ProtectionStep[] = []
     for (const key of ['takeProfit', 'stopLoss'] as const) {
       const value = input[key]
       const old = existing(key)
@@ -5432,16 +5452,12 @@ export function createGateway(deps: GatewayDeps) {
         if (Object.keys(patch).length === 0) continue
         const change = rules.amend('protection', { account, target, spec }, old, patch)
         if (!change.ok) return change
-        plan.push(() => {
-          if (mode === 'held' && old.exchangeOrderId?.startsWith(HELD_PREFIX)) {
+        if (mode === 'held' && old.exchangeOrderId?.startsWith(HELD_PREFIX)) {
+          plan.push(() => {
             write({ type: 'order.update', updates: [{ id: old.id, patch }] })
             return { ok: true }
-          }
-          const amended = target.amend(old.id, change.value)
-          if (!amended.ok) return reject(amended.code, amended.message)
-          if (amended.update) persistNow(amended.update)
-          return { ok: true }
-        })
+          })
+        } else plan.push([old.id, change.value])
         continue
       }
       const row = legRow(entry, key, price, now, triggers.get(key) ?? null)
@@ -5490,10 +5506,8 @@ export function createGateway(deps: GatewayDeps) {
       const blocked = heldTriggerLast()
       if (blocked) return blocked
     }
-    for (const apply of plan) {
-      const result = apply()
-      if (!result.ok) return result
-    }
+    const applied = applyProtection(target, plan, persistNow)
+    if (!applied.ok) return applied
     // 代管的腿：入场单已经有成交的，新挂的这就按成交量发出去
     if (mode === 'held') syncHeldLegs(entry.id)
     bump()

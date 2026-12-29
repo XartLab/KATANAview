@@ -41,6 +41,7 @@ async function setup() {
         settlement: 'T+1',
         limits: { up: '11', down: '9' },
         held: '0',
+        reserved: '0',
         sellable: '0',
       },
     }),

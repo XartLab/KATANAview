@@ -9,7 +9,7 @@
 //   - 申报数量：买入按 min 起、step 递增。卖出可一次带走全部零头（深 3.3.8），逐股递增的板块低于起点只能清仓。
 //   - 价格：限价在当天涨停价与跌停价之间（含），并是最小变动价位的整数倍。
 //   - T+1：当天买入的当天不能卖，卖出不能超过可用数量。
-import { canon, dec, isMultiple, type Dec } from '@katanaview/ledger'
+import { canon, dec, floorLot, isMultiple, sellBalance, type Dec } from '@katanaview/ledger'
 import type { AshareContext, Message } from './types.ts'
 
 type AshareVerdict = { ok: true } | { ok: false; message: Message; rule: string }
@@ -24,7 +24,8 @@ export function checkAshareOrder(
     quantityChanged: boolean
     priceChanged: boolean
     stopChanged: boolean
-    sale: Dec | null
+    remaining: Dec
+    checkSale: boolean
   },
 ): AshareVerdict {
   if (!changes.protection) {
@@ -61,6 +62,7 @@ export function checkAshareOrder(
       )
   }
   const held = dec(context.held)
+  const overAvailable = changes.checkSale && context.settlement === 'T+1' && changes.remaining.gt(context.sellable)
   if (changes.quantityChanged) {
     const qty = dec(order.qty)
     const { lot } = context
@@ -82,13 +84,11 @@ export function checkAshareOrder(
           values: { qty: order.qty, max: lot.max },
         },
       )
-    const step = dec(String(lot.step))
-    const regular = qty.gte(lot.min) && isMultiple(qty.minus(lot.min), step)
-    // 深交所 3.3.8：零头可以单卖，也可以随整手一次卖完。按持仓算零头，可卖量另查。
-    const oddSale =
-      order.side === 'sell' &&
-      (qty.eq(held) || (lot.min === lot.step && qty.lte(held) && isMultiple(held.minus(qty), step)))
-    if (!regular && !oddSale)
+    const selling = order.side === 'sell'
+    const balance = selling ? sellBalance(held, dec(context.reserved)) : undefined
+    // 部分成交后，超出可卖量的加量仍由 T+1 说明；零头只比较改后还要卖的股数。
+    const want = selling ? changes.remaining : qty
+    if (!overAvailable && !want.eq(floorLot(want, dec(String(lot.step)), dec(String(lot.min)), balance)))
       return refuse(
         'ashare.lot',
         order.side === 'buy'
@@ -139,13 +139,13 @@ export function checkAshareOrder(
         },
       )
   }
-  if (changes.sale && context.settlement === 'T+1' && changes.sale.gt(context.sellable))
+  if (overAvailable)
     return refuse(
       'ashare.t1',
       /*i18n*/ {
         id: 'execution.ashare.t1',
         message: 'T+1：当天买入的不能当天卖，卖出 {qty} 股超过可卖数量 {sellable}（持仓 {held}）',
-        values: { qty: canon(changes.sale), sellable: canon(dec(context.sellable)), held: canon(held) },
+        values: { qty: canon(changes.remaining), sellable: canon(dec(context.sellable)), held: canon(held) },
       },
     )
   return { ok: true }

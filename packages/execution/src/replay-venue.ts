@@ -3,6 +3,7 @@ import {
   canon,
   dec,
   D,
+  guardedQty,
   exitLegOf,
   ZERO,
   type Dec,
@@ -1318,16 +1319,10 @@ export function createReplayVenue({
           // 次日开盘单按它要成交的那一刻判（#3044）：收单时段按开盘那一刻、T+1 可卖按那一天（今天买的明天开盘能卖）
           const now = tif === 'at_open' ? (paper.rules.auction?.(instrument, 'open', current)?.at ?? current) : current
           // 挂着的卖单占可卖：可卖由服务按台账包的 sellableOfTrades 算，跟仓位表同一个函数
-          const pendingSells = [...slots.values()]
-            .filter(
-              (slot) =>
-                slot.accountId === account.id &&
-                slot.instrument === instrument &&
-                isLive(slot) &&
-                !exempt?.has(slot.order.id) &&
-                slot.order.side === 'sell',
-            )
-            .map((slot) => canon(remaining(slot.order)))
+          const pendingSells = paper.lookup
+            .liveOrders(account.id)
+            .filter((order) => order.instrument === instrument && order.side === 'sell' && !exempt?.has(order.id))
+            .map((order) => canon(guardedQty(order, order.parentId ? paper.lookup.order(order.parentId) : undefined)))
           const verdict = paper.rules.ashare({
             instrument,
             needLimits,
@@ -1336,7 +1331,8 @@ export function createReplayVenue({
             fills: paper.lookup.fills(account.id, instrument),
             pendingSells,
           })
-          return verdict.ok ? { ok: true as const, context: { ...verdict.context, localOrders: true } } : verdict
+          if (!verdict.ok) return verdict
+          return { ok: true as const, context: { ...verdict.context, localOrders: true } }
         },
       }
     : { id: 'replay', source: 'replay' as const, tifs: ['GTC', 'DAY'] as Tif[] }
@@ -1493,6 +1489,32 @@ export function createReplayVenue({
       if (!paper || role)
         onAccepted?.(order.id, { ...(paper ? {} : { queue: seq }), ...(role ? { crossing: role === 'taker' } : {}) })
       return { ok: true }
+    },
+    amendTogether(changes, amend) {
+      // 改价会重排撮合队列。先在副本上改，失败时连同队列位置和生效时间一起恢复。
+      const saved = new Map<string, Slot>()
+      const before = seq
+      const orders: VenueUpdate['orders'] = []
+      let committed = false
+      try {
+        for (const [id, patch] of changes) {
+          const slot = slots.get(id)
+          if (slot) {
+            saved.set(id, slot)
+            slots.set(id, { ...slot, order: { ...slot.order } })
+          }
+          const result = amend(id, patch)
+          if (!result.ok) return result
+          if (result.update) orders.push(...result.update.orders)
+        }
+        committed = true
+        return { ok: true, update: { fills: [], orders } }
+      } finally {
+        if (!committed) {
+          seq = before
+          for (const [id, slot] of saved) slots.set(id, slot)
+        }
+      }
     },
     amend(orderId, patch) {
       const slot = slots.get(orderId)

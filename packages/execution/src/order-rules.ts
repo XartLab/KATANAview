@@ -68,9 +68,7 @@ export function createOrderRules({ ordersOf, netQty, isLiveOrder }: Inventory) {
     // 普通新单沿用原口径，只按限价判涨跌停。保护腿的触发价也要对齐价位。
     const stopChanged = old ? changed(stopPrice, old.stopPrice) : protection
     const remaining = old ? total.minus(old.filledQty) : total
-    // 现货只在增量时重查余额，原单冻结的余额可能还没同步。A 股改价还要核对当天可卖。
-    const checkSale =
-      !protection && side === 'sell' && (!old || total.gt(old.qty) || (spec.kind === 'stock' && !quantityChanged))
+    const checkSale = !protection && side === 'sell' && (!old || total.gt(old.qty))
     if (!protection) {
       // 现货平仓在撤单前已经问过场所，反手续单在开仓前已按实际成交量复核锁、风控和保证金。
       const own =
@@ -126,7 +124,8 @@ export function createOrderRules({ ordersOf, netQty, isLiveOrder }: Inventory) {
         quantityChanged: quantityChanged && when !== 'protection',
         priceChanged: checkLimit,
         stopChanged,
-        sale: checkSale ? remaining : null,
+        remaining,
+        checkSale,
       })
       if (!verdict.ok)
         return reject(

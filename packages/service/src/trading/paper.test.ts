@@ -87,7 +87,7 @@ describe('模拟盘 A 股规则', () => {
       { side: 'buy' as const, qty: '300', time: NOW - 60_000 },
     ]
     const today = paper.rules.ashare({ instrument: STOCK, now: NOW, held: 800, fills, pendingSells: ['200'] })
-    expect(today.ok && today.context).toMatchObject({ held: '800', sellable: '300' })
+    expect(today.ok && today.context).toMatchObject({ held: '800', reserved: '200', sellable: '300' })
     // 国庆长假后的第一个交易日是 10-08：长假前买的那一批早就能卖
     const nextDay = Date.parse('2026-10-09T10:30:00+08:00')
     expect(paper.rules.settled(STOCK, NOW, fills)).toEqual({ qty: '500', day: '2026-10-08' })
