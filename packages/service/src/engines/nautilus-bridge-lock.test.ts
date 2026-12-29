@@ -2,7 +2,7 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { type EngineView } from '@katanaview/market/wire/engine'
 import { until } from '../dev/binance-test-support.ts'
 import { bridgeFrame, startFakeEngine, type FakeEngine } from '../dev/fake-engine.ts'
@@ -27,6 +27,7 @@ let fake: FakeEngine
 let bridge: EngineBridge | undefined
 let dir: string | undefined
 afterEach(async () => {
+  vi.useRealTimers()
   bridge?.close()
   bridge = undefined
   await fake?.close()
@@ -91,19 +92,34 @@ describe('回撤到线', () => {
     await until(() => pauses().length === 2)
   })
 
-  /** 第一次叫停没等到回执、但引擎的帧报过已经停住；回来时这一次已经按超时了结。 */
+  /**
+   * 第一次叫停没等到回执、但引擎的帧报过已经停住。超时由 timedOut 拨：靠真的等，机器一卡
+   * 超时就会抢在那一帧前面。假时钟下 until 不会走，所以这里用 setImmediate 轮询。
+   */
   async function stoppedWithoutAck() {
     const { latest, clock, logged } = await setup({ stopTimeoutMs: 300 })
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const soon = async (found: () => boolean) => {
+      const deadline = Date.now() + 20_000
+      while (!found()) {
+        if (Date.now() > deadline) throw new Error('等不到')
+        await new Promise((resolve) => setImmediate(resolve))
+      }
+    }
     const seen = async (state: string, tripped: boolean) => {
       fake.push(frameWith(state, tripped))
       const pnl = String(-serial)
-      await until(() => latest().snapshot?.instances[0]?.drawdown?.pnl === pnl)
+      await soon(() => latest().snapshot?.instances[0]?.drawdown?.pnl === pnl)
+    }
+    const timedOut = async () => {
+      vi.advanceTimersByTime(300)
+      await soon(() => logged.some((line) => line.includes('could not pause')))
     }
     fake.ack.mode = 'silent'
     fake.push(frameWith('running', true))
-    await until(() => pauses().length === 1)
+    await soon(() => pauses().length === 1)
     await seen('paused', true)
-    return { clock, seen, timedOut: () => until(() => logged.some((line) => line.includes('could not pause'))) }
+    return { clock, seen, soon, timedOut }
   }
 
   it('叫停的回执超时，但引擎的帧报过已经停住：人恢复以后同一次到线不再叫', async () => {
@@ -117,7 +133,7 @@ describe('回撤到线', () => {
   })
 
   it('上一次叫停超时后又到线：等过重试间隔才叫，迟到的旧回执不算这一次的，被拒了接着重试', async () => {
-    const { clock, seen, timedOut } = await stoppedWithoutAck()
+    const { clock, seen, soon, timedOut } = await stoppedWithoutAck()
     await seen('running', false)
     await timedOut()
     await seen('running', true)
@@ -128,11 +144,11 @@ describe('回撤到线', () => {
     fake.ack = { mode: 'fail', message: 'refused' }
     clock.now += 600
     await seen('running', true)
-    await until(() => pauses().length === 2)
+    await soon(() => pauses().length === 2)
     await seen('running', true)
     clock.now += 600
     await seen('running', true)
-    await until(() => pauses().length === 3)
+    await soon(() => pauses().length === 3)
   })
 
   it('叫停的回执还没到，引擎已经停过、解锁、又到线：回执到了以后照样再叫一次', async () => {
