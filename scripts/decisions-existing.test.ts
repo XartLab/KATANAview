@@ -79,3 +79,11 @@ test('票里来的文字只拿来匹配，没匹配上的字不印出来', () =>
   expect(found).toContain('功能表「出场模板」')
   expect(found).not.toMatch(/UnpublishedMarker|量子纠缠/)
 })
+
+test('换用父单或拆单进度的叫法，也能找到内置只读复跑入口', () => {
+  for (const word of ['母子单进度', '父单', '拆单进度']) {
+    const found = existing(word)
+    expect(found).toContain('功能表「母子单进度」')
+    expect(found).toContain('pnpm test:order-progress')
+  }
+})

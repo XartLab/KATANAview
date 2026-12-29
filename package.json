@@ -62,6 +62,7 @@
     "schema:data": "node --experimental-strip-types scripts/data-schema.mjs",
     "contract:mcp": "node scripts/mcp-contract.mjs",
     "features": "node scripts/features.mjs",
+    "test:order-progress": "vp test run --maxWorkers=1 src/agent/order-progress.test.ts src/panels/ledger-tables/order-progress.test.ts src/panels/ledger-tables/OrderProgressCell.test.tsx packages/ledger/src/order-trace.test.ts",
     "parity:fix": "python3 scripts/parity/fix.py .",
     "parity:check": "python3 scripts/parity/verify.py .",
     "parity:check:counts": "python3 scripts/parity/verify.py . --counts",

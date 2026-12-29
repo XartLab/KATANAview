@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 // 开工前先答「我们是不是已经有了」。界面上的每一句话都在翻译目录里，还带着它在哪个文件，拿任务里的词去对最准；
-// 界面上没有的再查代码里的说法（多半是做了没接）。只给线索：词对上不等于能用，要点一次才算数。
+// 界面上没有的再查代码里的说法（多半是做了没接）。只给线索：词对上不等于能用，要实测才算数。
 
 // 同一件事几种叫法：票里照参照产品写，我们界面上写的是另一个词。
 const ALIASES = [
@@ -13,6 +13,7 @@ const ALIASES = [
   ['保本', '盈亏平衡', 'breakeven'],
   ['出场模板', '出场策略模板', '止盈止损模板'],
   ['拆单', '算法单', '算法拆单', 'twap', 'iceberg', '冰山'],
+  ['母子单进度', '母子单', '母单', '父单', '子单进度', '执行进度', '订单追踪', '拆单进度'],
   ['篮子单', '篮子', 'basket'],
   ['调仓', '再平衡', 'rebalance'],
   ['热键', '快捷键', 'hotkey'],
@@ -190,7 +191,7 @@ export function existing(text, cwd = '.', also = process.env.KV_ALSO_REPOS, manu
   }
   if (!lines.length && !missing.length) return ''
   return [
-    '已经有了吗 · 先到界面上点一次，能用就接着改，不重写。词对上不等于能用，对照表写「没有」也可能过期。',
+    '已经有了吗 · 先复跑已有脚本，能用就接着改，不重写。词对上不等于能用，对照表写「没有」也可能过期。',
     ...lines,
     ...(missing.length ? [`- 没查到：${missing.join('、')}。换个叫法再查：pnpm decisions "别的叫法"`] : []),
   ].join('\n')
