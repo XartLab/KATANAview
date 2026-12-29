@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Practice a spot request for quotes.** A separate training page lets you invite simulated providers, compare bids and offers, select an eligible price and inspect the resulting replay receipt. You can reopen the local exercise after a restart without sending the request again. The training page never connects to a live account.'
+time: 2026-12-29T17:21:00+08:00

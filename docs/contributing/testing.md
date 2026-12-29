@@ -313,3 +313,29 @@ BENCH_NODE_ENV=production pnpm bench:workspace --panels=1,4,12,12fp --dprs=1 --s
 
 `specs/<名字>/` 放 TLA+ 规格，`pnpm lint:specs` 用 `tla-ts`（不要 Java）跑，一秒内出结果，已并进 `pnpm test`。每份规格两个配置：`<名字>.ok.cfg` 必须无错；`<名字>.bad.cfg` 去掉守卫，必须找到反例，证明检查器看得见那个已知的坑。规格和代码靠一条测试对齐（`scripts/order-reports-spec.test.ts`：状态集合、终态判定），代码里的枚举变了这条会红。现有一份：`order-reports`，交易所回报乱序到达时台账里订单状态与成交量只许往前走（`state-machines.md` T3；守卫在 `packages/execution/src/venue-reports.ts`）。只给关系到钱的状态机写规格，界面不写。
 
+
+## 现货多方询价训练场
+
+[#2629](https://github.com/XartLab/KATANAview/issues/2629) 的隔离演练用 [独立训练入口](../../training/rfq/main.tsx)。它与正式工作区分开构建。先安装仓库锁定的依赖与 Playwright Chromium，使用带 node:sqlite 和 TypeScript 支持的 Node 24。从仓库根运行以下命令。
+
+```sh
+node training/rfq/build.mjs
+node training/rfq/server.mjs
+```
+
+打开终端打印的回环地址。默认每次启动生成新目录，复验已有数据须在两次启动时指定相同的专用空目录作为 RFQ_DATA。文件名固定为 rfq.sqlite。不要传入账户库、工作区目录或外部交易配置。页面新建 2 BTC 买入询价，三方都勾选。C 可报量不足，B 卖价最低。选中 B，确认模拟成交，用委托号搜索历史，核对报价编号、版本和结算交接。再改为 ETH 卖出，只勾 A、B，按买价选择 A。刷新报价后旧版本不能成交。浏览器独立构建 `node training/rfq/build.mjs --preview` 用相同组件和回放模型，首访带一条可操作的合成询价，数据仅存当前浏览器。它不提供服务重启证明。
+
+### 运行验收
+
+```sh
+pnpm exec vp test run packages/service/src/dev/rfq/model.test.ts scripts/training-rfq.test.ts
+node training/rfq/acceptance.test.mjs
+DP_NEGATIVE_CONTROL=1 node training/rfq/acceptance.test.mjs
+```
+
+如需选用已安装的 Chromium，设置 KV_CHROMIUM 为受信可执行文件的绝对路径。正常运行须退出 0。最后一条将不同询价的报价编号放入回执副本，须退出 1 并在标准输出提供被拒的具体用例和原因。异常退出或其他断言失败不算反向验证成功。
+
+- 正常运行从真实浏览器操作本机训练服务。应用只向同源训练端点发请求，服务复用回放账户、执行网关、成交台账和 SQLite 存储。卖方向的现货余额由同一回放网关预置，统计只计询价委托。独立冷读核对发送记录、成交回执、委托备注中的报价编号和待交收记录。
+- 关闭浏览器并强杀 Node 服务，再打开同一 SQLite 文件，用新服务和新浏览器回查两笔成交。冷读记录摘要、完整性、委托数必须一致，空目录应没有历史。SQLite 嵌入在服务进程中。
+- 分别在选好报价、确认但未派发、网关接单尚无回执、回执持久化尚未记账、记账完成五个时点强杀独立进程。无回执时保持待核实，有回执时由使用者核实。重复执行和重复核实均不得增加派发或成交。未知结果不允许自动补发。
+- 参考 [Talos 现货大宗询价示例](https://www.talos.com/insights/why-rfq-is-essential-in-institutional-crypto-markets) 和 [产品说明](https://www.talos.com/our-solutions/rfq-platform)。训练中的报价、数量上限、时限、只能选择最优价及确认方式均为本地约定。训练回执只交接为待结算。未连接真实做市商、公开市场或交收网络。

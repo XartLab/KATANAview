@@ -1,0 +1,5 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "types": ["vite-plus/client"], "noUncheckedIndexedAccess": false },
+  "include": ["*.tsx", "*.ts"]
+}
