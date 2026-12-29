@@ -4644,7 +4644,7 @@ describe('首屏默认工作区（交易布局）', () => {
     expect(chart.symbol).toBeNull()
   })
 
-  it('目录失败后先连新源、再断开失败的源：旧错误清掉', async () => {
+  it('目录失败后又开了别的行情源：旧错误清掉，失败的源还连着也一样', async () => {
     const controller = fresh()
     const chart = controller.activeWorkspace().layout.panes[0].widgets[0]
     const status = () => controller.store.state.openingSymbols?.get(chart.id)
@@ -4654,8 +4654,23 @@ describe('首屏默认工作区（交易布局）', () => {
     await vi.waitFor(() => expect(status()).toEqual({ error: expect.stringContaining('品种目录') }))
     const other = sim.map((row) => ({ ...row, id: 'other', provider: 'okx' }))
     controller.receiveConnections([...sim, ...other] as never)
-    expect(status()).toBeDefined()
-    controller.receiveConnections(other as never)
+    expect(status()).toBeUndefined()
+    expect(chart.symbol).toBeNull()
+  })
+
+  it('目录还没回来就换了行情源：旧源迟到的失败不显示', async () => {
+    const controller = fresh()
+    const chart = controller.activeWorkspace().layout.panes[0].widgets[0]
+    const status = () => controller.store.state.openingSymbols?.get(chart.id)
+    let fail = () => {}
+    const late = new Promise<never>((_, reject) => (fail = () => reject(new Error('timeout'))))
+    const source = liveSourceFor('SIM1USDT-PERP.SIM', ['service:sim'])!
+    const asked = vi.spyOn(source, 'directory').mockReturnValueOnce(late)
+    controller.receiveConnections(sim)
+    await vi.waitFor(() => expect(asked).toHaveBeenCalled())
+    controller.receiveConnections(sim.map((row) => ({ ...row, id: 'other', provider: 'okx' })) as never)
+    fail()
+    await vi.waitFor(() => expect(status()).not.toBe('pending'))
     expect(status()).toBeUndefined()
   })
 

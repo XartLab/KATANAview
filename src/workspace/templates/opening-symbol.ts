@@ -15,7 +15,7 @@ export function createOpeningSymbols(
 ) {
   type Request = { ids: string[]; recent: string[]; loading: boolean }
   const requests = new Map<string, Request>()
-  // sources：失败时开着的行情源；它们都断开了，这条失败就不成立了
+  // sources：失败时开着的行情源；开着的换了一组（多一个少一个都算），这条失败就不成立了
   const failed = new Map<string, { ids: readonly string[]; sources: readonly string[] }>()
   // 因为连不上本机服务才失败的：服务回来就不该再挡着首屏的快捷连接
   const offline = new Set<string>()
@@ -23,7 +23,15 @@ export function createOpeningSymbols(
   let failure: string | undefined
   let stop: (() => void) | undefined
 
-  function finish(id: string, error?: string, sources: readonly string[] = []) {
+  const stale = (sources: readonly string[]) => {
+    const open = openSourceIds(prefs().connections)
+    return sources.length > 0 && (open.length !== sources.length || open.some((id) => !sources.includes(id)))
+  }
+
+  /** sources：why 是按哪组行情源得出的；不给就是跟行情源无关（连不上本机服务）。 */
+  function finish(id: string, why?: string, sources: readonly string[] = []) {
+    // 目录迟到时行情源已经换过：按旧的那组说的话不登记
+    const error = stale(sources) ? undefined : why
     const request = requests.get(id)
     const ids = request?.ids ?? failed.get(id)?.ids
     if (!ids) return
@@ -100,10 +108,8 @@ export function createOpeningSymbols(
     connected(error?: string) {
       listed = true
       failure = error
-      // 当时失败的行情源都断开了，旧提示就不成立了，让出快捷入口；断连的提示等 restored 清
-      const open = openSourceIds(prefs().connections)
-      for (const [id, { sources }] of failed)
-        if (!offline.has(id) && !sources.some((source) => open.includes(source))) finish(id)
+      // 行情源换过，旧提示就不成立了，让出快捷入口；断连的提示等 restored 清
+      for (const [id, { sources }] of failed) if (!offline.has(id) && stale(sources)) finish(id)
       advance()
     },
     /** 服务恢复、列表读到了：清掉断连时留下的错误，不重新选品种。 */

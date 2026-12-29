@@ -141,8 +141,11 @@ export function followConnections(controller: ConsoleController, deps: Connectio
   const stopLink = serviceLink.subscribe(() => {
     const state = serviceLink.state()
     if ('message' in state) controller.openingConnectionStatus(textOf(state.message))
-    else if (state.status === 'up' && wasConnected && controller.store.state.prefs.connections.length)
-      controller.openingConnectionStatus()
+    else if (state.status === 'up' && wasConnected) {
+      // 只有行情通道断过、健康检查一直正常时，不会重读列表，断连提示在这里清
+      controller.openingConnectionRestored()
+      if (controller.store.state.prefs.connections.length) controller.openingConnectionStatus()
+    }
   })
   if (typeof window !== 'undefined') window.addEventListener('focus', onFocus)
   onService()
