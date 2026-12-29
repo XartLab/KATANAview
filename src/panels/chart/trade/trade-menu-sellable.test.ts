@@ -113,6 +113,16 @@ describe('平仓也是卖出', () => {
     expect((await note.mock.calls[0]![1]).message).toContain('下一个交易日')
   })
 
+  it('品种目录里没有它：平仓也不发，写原因', async () => {
+    vi.mocked(sources.knownInstrument).mockReturnValue(undefined)
+    const { entry, close, note, request } = heldSetup({ today: false, pendingSell: false })
+    expect(entry.disabled).toBe(true)
+    expect(entry.hint).toContain('品种目录')
+    request()
+    expect(close).not.toHaveBeenCalled()
+    expect((await note.mock.calls[0]![1]).message).toContain('品种目录')
+  })
+
   it('隔夜的能平；被挂单占满也能平：网关会先撤挂单再卖', () => {
     for (const pendingSell of [false, true]) {
       const { entry, close, request } = heldSetup({ today: false, pendingSell })

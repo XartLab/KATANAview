@@ -66,7 +66,7 @@ export function requestPositionAction(
     const message = t`A 股股票不能卖空，没有反手`
     return void noteResult(ctx.instance.id, Promise.resolve({ ok: false, code: 'position', message }))
   }
-  // 平仓也是卖出：持仓全是今天买的，发出去也只会被拒
+  // 平仓也是卖出：持仓全是今天买的、或算不出能卖几股时不发
   const locked = action === 'close' ? closeRejection(host, accountId, instrument) : null
   if (locked) return void noteResult(ctx.instance.id, Promise.resolve(locked))
   if (action === 'reverse' && held.length > 1) {
