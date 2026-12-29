@@ -176,15 +176,6 @@
     translate: 0 0;
   }
 }
-@media (prefers-reduced-motion: reduce) {
-  .kc-op *,
-  .kc-dt-row:has(.kc-op),
-  .kc-ot-dialog,
-  .kc-ot-dialog * {
-    animation: none !important;
-    transition: none !important;
-  }
-}
 .kc-ot-select svg {
   color: var(--ink-300);
 }

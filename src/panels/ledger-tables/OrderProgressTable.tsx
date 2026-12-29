@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useMemo, useState, type ComponentProps } from 'react'
-import { MotionPreference } from '@katana-ui/react'
 import { t } from '@lingui/core/macro'
 import { DataTable } from '../kit/table/DataTable'
 import { parseSort, sortHeads } from '../kit/table/data-table-model'
@@ -124,32 +123,30 @@ export function OrderProgressTable(props: Props) {
     if (!result.ok) setNotice(result.message)
   }
   return (
-    <MotionPreference value="system">
-      <DataTable
-        {...props}
-        columns={enhanced}
-        rows={tree?.shown ?? values}
-        presorted={!!tree}
-        rowTree={
-          tree
-            ? (row) => ({
-                level: tree.levels.get(row.id) ?? 1,
-                expanded: groups.has(row.id) ? open.has(row.id) : undefined,
-              })
-            : undefined
-        }
-        onOpen={openRow}
-        foot={
-          notice ? (
-            <>
-              <span role="status">{notice}</span>
-              {props.foot}
-            </>
-          ) : (
-            props.foot
-          )
-        }
-      />
-    </MotionPreference>
+    <DataTable
+      {...props}
+      columns={enhanced}
+      rows={tree?.shown ?? values}
+      presorted={!!tree}
+      rowTree={
+        tree
+          ? (row) => ({
+              level: tree.levels.get(row.id) ?? 1,
+              expanded: groups.has(row.id) ? open.has(row.id) : undefined,
+            })
+          : undefined
+      }
+      onOpen={openRow}
+      foot={
+        notice ? (
+          <>
+            <span role="status">{notice}</span>
+            {props.foot}
+          </>
+        ) : (
+          props.foot
+        )
+      }
+    />
   )
 }

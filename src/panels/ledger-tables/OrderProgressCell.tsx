@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { MotionPreference, Progress } from '@katana-ui/react'
+import { Progress } from '@katana-ui/react'
 import { formatQty, parseDec, type InstrumentSpec } from '@katanaview/ledger'
 import { t } from '@lingui/core/macro'
 import { ChevronRight } from 'lucide-react'
@@ -103,48 +103,46 @@ export function OrderProgressCell(
     </>
   )
   return (
-    <MotionPreference value="system">
-      <div className={`kc-op is-${mode}`} data-order={node.order.id} data-scope={node.scope} title={text}>
-        {disclosure && (
-          <button
-            type="button"
-            className="kc-op-toggle"
-            aria-expanded={disclosure.expanded}
-            aria-label={
-              disclosure.expanded
-                ? t`收起 ${code} 的 ${disclosure.count} 笔子单`
-                : t`展开 ${code} 的 ${disclosure.count} 笔子单`
-            }
-            onClick={(event) => {
-              event.stopPropagation()
-              disclosure.toggle()
-            }}
-            onDoubleClick={(event) => event.stopPropagation()}
-          >
-            <ChevronRight size={13} aria-hidden="true" />
-            {disclosure.count}
-          </button>
-        )}
-        {onTrace ? (
-          <button
-            type="button"
-            className="kc-op-read"
-            aria-label={t`追踪 ${code} ${text}`}
-            onClick={(event) => {
-              event.stopPropagation()
-              onTrace()
-            }}
-            onDoubleClick={(event) => event.stopPropagation()}
-          >
-            {meter}
-          </button>
-        ) : (
-          <div className="kc-op-read">{meter}</div>
-        )}
-        {summary && node.children.length > 0 && (
-          <span className="kc-op-count">{t`共 ${node.children.length} 笔子单`}</span>
-        )}
-      </div>
-    </MotionPreference>
+    <div className={`kc-op is-${mode}`} data-order={node.order.id} data-scope={node.scope} title={text}>
+      {disclosure && (
+        <button
+          type="button"
+          className="kc-op-toggle"
+          aria-expanded={disclosure.expanded}
+          aria-label={
+            disclosure.expanded
+              ? t`收起 ${code} 的 ${disclosure.count} 笔子单`
+              : t`展开 ${code} 的 ${disclosure.count} 笔子单`
+          }
+          onClick={(event) => {
+            event.stopPropagation()
+            disclosure.toggle()
+          }}
+          onDoubleClick={(event) => event.stopPropagation()}
+        >
+          <ChevronRight size={13} aria-hidden="true" />
+          {disclosure.count}
+        </button>
+      )}
+      {onTrace ? (
+        <button
+          type="button"
+          className="kc-op-read"
+          aria-label={t`追踪 ${code} ${text}`}
+          onClick={(event) => {
+            event.stopPropagation()
+            onTrace()
+          }}
+          onDoubleClick={(event) => event.stopPropagation()}
+        >
+          {meter}
+        </button>
+      ) : (
+        <div className="kc-op-read">{meter}</div>
+      )}
+      {summary && node.children.length > 0 && (
+        <span className="kc-op-count">{t`共 ${node.children.length} 笔子单`}</span>
+      )}
+    </div>
   )
 }
