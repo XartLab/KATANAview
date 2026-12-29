@@ -17,6 +17,12 @@ const sell = (qty: string, price: string | null = '10') => ({ side: 'sell' as co
 const ruleOf = (verdict: ReturnType<typeof checkAshareOrder>) => (verdict.ok ? 'ok' : verdict.rule)
 
 describe('A 股下单规则', () => {
+  it('挂卖占用改变零头，今日买入只限制可卖上限', () => {
+    const context = { ...main, held: '350', sellable: '50' }
+    expect(ruleOf(checkAshareOrder(sell('150'), context))).toBe('ashare.t1')
+    expect(ruleOf(checkAshareOrder(sell('50'), context))).toBe('ok')
+    expect(ruleOf(checkAshareOrder(sell('50'), { ...context, reserved: '50', sellable: '300' }))).toBe('ashare.lot')
+  })
   it('合规的买单与卖单放行', () => {
     expect(checkAshareOrder(buy('100'), main)).toEqual({ ok: true })
     expect(checkAshareOrder(buy('300', '11'), main)).toEqual({ ok: true })

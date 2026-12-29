@@ -218,9 +218,12 @@ export function createQmtVenue(options: QmtVenueOptions): Venue {
       if (!limits) return no('venue', LIMITS_LOADING(instrument))
       const position = session.positions().get(instrument)
       const held = position?.volume ?? 0
-      const sellable = Math.max(0, (position?.canUse ?? 0) - reservedSells(account, instrument))
+      const reserved = reservedSells(account, instrument)
+      const sellable = Math.max(0, (position?.canUse ?? 0) - reserved)
       const context = ashareContextOf({ ref: instrument, now: now(), limits, held, sellable })
-      return context ? { ok: true, context } : no('unknown', NO_RULES(instrument))
+      return context
+        ? { ok: true, context: { ...context, reserved: String(reserved) } }
+        : no('unknown', NO_RULES(instrument))
     },
     now: () => now(),
     configure: () => {},

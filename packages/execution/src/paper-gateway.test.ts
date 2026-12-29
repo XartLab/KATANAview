@@ -456,6 +456,41 @@ describe('挂单数没有写死的上限', () => {
 })
 
 describe('模拟盘的只减仓挂单', () => {
+  it.each([true, false])('第二腿改价失败后保留原来两腿，已入场=%s', async (filled) => {
+    let changes = 0
+    const env = await setup((venue) => ({
+      ...venue,
+      amend(id, patch) {
+        if (++changes === 2) return { ok: false, code: 'venue', message: { id: 'test.reject', message: '拒绝' } }
+        return venue.amend(id, patch)
+      },
+    }))
+    const account = env.open('crypto')
+    const entry = env.gateway.place(buy(account, PERP, '2', '100'), 'ui')
+    if (!entry.ok) throw new Error(why(entry))
+    if (filled) env.print(PERP, 100)
+    const change = (takeProfit: string, stopLoss: string) =>
+      filled
+        ? env.gateway.setProtection(account, PERP, { takeProfit, stopLoss }, 'ui')
+        : env.gateway.setBrackets(entry.id!, { takeProfit, stopLoss }, 'ui')
+    expect(change('110', '90').ok).toBe(true)
+    expect(change('112', '92').ok).toBe(false)
+    expect(
+      env
+        .orders()
+        .filter((o) => o.side === 'sell')
+        .map((o) => o.price ?? o.stopPrice)
+        .sort((a, b) => Number(b) - Number(a)),
+    ).toEqual(['110', '90'])
+    if (!filled) env.print(PERP, 100)
+    env.print(PERP, 111)
+    expect(
+      env
+        .trades()
+        .filter((t) => t.side === 'sell')
+        .map((t) => t.qty),
+    ).toEqual(['2'])
+  })
   it('部分成交后撤入场单，每条附件只缩一次，改止损沿用原单并保留互撤', async () => {
     const resized: string[] = []
     const env = await setup(
@@ -801,6 +836,44 @@ describe('带着止盈止损平仓', () => {
 })
 
 describe('A 股模拟盘', () => {
+  it.each([
+    ['50', false],
+    ['100', true],
+    ['300', true],
+  ] as const)('350 股已挂零头后再卖 %s 股', async (qty, ok) => {
+    const env = await setup()
+    const id = env.open('ashare')
+    const entry = env.gateway.place(buy(id, STOCK, '400', '10'), 'ui')
+    if (!entry.ok) throw new Error(why(entry))
+    env.batch(STOCK, [{ price: 10, amount: 350 }])
+    expect(env.gateway.cancel(entry.id!, 'ui').ok).toBe(true)
+    env.nextDay()
+    const first = env.gateway.place(sell(id, STOCK, '50', '10.5'), 'ui')
+    if (!first.ok) throw new Error(why(first))
+    expect(env.gateway.amend(first.id!, { qty: '150' }, 'ui').ok).toBe(true)
+    expect(env.gateway.amend(first.id!, { qty: '50' }, 'ui').ok).toBe(true)
+    expect(env.gateway.place(sell(id, STOCK, qty, '10.5'), 'ui').ok).toBe(ok)
+  })
+
+  it('部分成交留下的 50 股仍属于原卖单', async () => {
+    const env = await setup()
+    const id = env.open('ashare')
+    expect(env.gateway.place(buy(id, STOCK, '200'), 'ui').ok).toBe(true)
+    env.print(STOCK, 10)
+    env.nextDay()
+    expect(env.gateway.place(sell(id, STOCK, '100', '10.5'), 'ui').ok).toBe(true)
+    env.batch(STOCK, [{ price: 10.5, amount: 50 }])
+    expect(env.orders().find((o) => o.side === 'sell')).toMatchObject({ state: 'partial', filledQty: '50' })
+    expect(env.gateway.place(sell(id, STOCK, '50', '10.5'), 'ui').ok).toBe(false)
+  })
+
+  it('不能把主板买单从 100 改成 49 股', async () => {
+    const env = await setup()
+    const entry = env.gateway.place(buy(env.open('ashare'), STOCK, '100', '10'), 'ui')
+    if (!entry.ok) throw new Error(why(entry))
+    expect(env.gateway.amend(entry.id!, { qty: '49' }, 'ui').ok).toBe(false)
+    expect(env.orders()[0].qty).toBe('100')
+  })
   it('市价买 100 股：下一笔行情成交，佣金有 5 元下限、过户费另记；当天卖被 T+1 拒，次日能卖，卖出收印花税', async () => {
     const env = await setup()
     const id = env.open('ashare')

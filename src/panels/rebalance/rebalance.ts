@@ -19,8 +19,10 @@ import {
   type Money,
   type Side,
   floorLot,
+  liveSellBalance,
 } from '@katanaview/ledger'
 import type { TargetPortfolio } from '../kit/order/targets'
+import { splitLots } from './split-lots'
 import { buildBook } from '../ledger-tables/position-book'
 
 // 再平衡台（RebalanceDesk，#337）的纯逻辑：目标组合 vs 当前组合，差多少、怎么下。
@@ -188,6 +190,8 @@ export type RebalanceRow = {
   delta: string | null
   trade: RebalanceTrade | null
   noTrade: NoTrade | null
+  /** 整行没有合规子单时，在行上保留无法分配的目标量。 */
+  unallocated?: string
   /** 交易之后（Projected + 交易）的权重与对目标的剩余漂移。 */
   afterWeight: number | null
   afterDrift: number | null
@@ -245,11 +249,12 @@ export function splitQty(
   min?: Dec,
   holdings?: readonly Dec[],
 ): { shares: Dec[]; rest: Dec } {
+  if (min) return splitLots(total, weights, step.toNumber(), min.toNumber(), holdings)
   const sum = weights.reduce((acc, weight) => acc.plus(weight), ZERO)
   if (sum.lte(0) || total.lte(0)) return { shares: weights.map(() => ZERO), rest: total }
   const allowed = (want: Dec, index: number) => {
     const cap = caps[index]
-    return floorLot(cap !== null && want.gt(cap) ? cap : want, step, min, holdings?.[index])
+    return floorLot(cap !== null && want.gt(cap) ? cap : want, step)
   }
   const shares = weights.map((weight, index) => allowed(total.times(weight).div(sum), index))
   let rest = total.minus(shares.reduce((acc, share) => acc.plus(share), ZERO))
@@ -257,9 +262,7 @@ export function splitQty(
   // 先按权重顺序各补一个单位，再把剩余量给能接下的账户。
   for (const index of order) {
     if (rest.lt(step)) break
-    const next = shares[index].isZero() ? (min ?? step) : step
-    if (rest.lt(next)) continue
-    const share = allowed(shares[index].plus(next), index)
+    const share = allowed(shares[index].plus(step), index)
     rest = rest.minus(share.minus(shares[index]))
     shares[index] = share
   }
@@ -268,7 +271,7 @@ export function splitQty(
     const want = shares[index].plus(rest)
     const cap = caps[index]
     // 只有步长、没有交易所规则时，清仓保留台账里的零头。
-    const share = min ? allowed(want, index) : cap !== null && want.gt(cap) ? cap : want
+    const share = cap !== null && want.gt(cap) ? cap : want
     rest = want.minus(share)
     shares[index] = share
   }
@@ -448,6 +451,7 @@ export function buildRebalance({ book, target, rules, threshold }: RebalanceInpu
     if (qty.lte(0))
       return {
         ...base0,
+        ...(min ? { unallocated: canon(raw) } : {}),
         noTrade: capped ? 'noAvail' : 'lessThanLot',
       }
 
@@ -456,9 +460,14 @@ export function buildRebalance({ book, target, rules, threshold }: RebalanceInpu
     const byAccount = new Map<string, { held: Dec; room: Dec }>()
     for (const leaf of mine) {
       const entry = byAccount.get(leaf.account.id) ?? { held: ZERO, room: ZERO }
+      const held = dec(leaf.qty).abs()
+      const balance = splitSell ? liveSellBalance(held, scoped.liveOrders, leaf.account.id, instrument) : held
+      const room = splitSell
+        ? dec(leaf.avail).minus(held.minus(balance))
+        : dec(leaf.avail).plus(D.minimum(dec(leaf.inflight), ZERO))
       byAccount.set(leaf.account.id, {
-        held: entry.held.plus(dec(leaf.qty).abs()),
-        room: entry.room.plus(D.maximum(dec(leaf.avail).plus(D.minimum(dec(leaf.inflight), ZERO)), ZERO)),
+        held: entry.held.plus(balance),
+        room: entry.room.plus(D.maximum(room, ZERO)),
       })
     }
     let ids = [...byAccount.keys()]
@@ -472,7 +481,7 @@ export function buildRebalance({ book, target, rules, threshold }: RebalanceInpu
     const split = splitQty(qty, weights, caps, step, min, holdings)
     if (splitSell) {
       qty = qty.minus(split.rest)
-      if (qty.isZero()) return { ...base0, noTrade: capped ? 'noAvail' : 'lessThanLot' }
+      if (qty.isZero()) return { ...base0, unallocated: canon(raw), noTrade: capped ? 'noAvail' : 'lessThanLot' }
     }
     const rounded = lot !== null && !capped && qty.lt(raw)
     const allocations = ids.flatMap((id, index): TradeAllocation[] => {
@@ -489,7 +498,7 @@ export function buildRebalance({ book, target, rules, threshold }: RebalanceInpu
           ]
         : []
     })
-    const rest = splitSell ? ZERO : split.rest
+    const rest = min ? raw.minus(qty).plus(splitSell ? ZERO : split.rest) : split.rest
 
     const priceLimit = rules.priceLimit(instrument)
     const limitHit: 'up' | 'down' | null =
@@ -560,7 +569,7 @@ export function buildRebalance({ book, target, rules, threshold }: RebalanceInpu
       withinCount: rows.filter((row) => row.within && row.inTarget).length,
       skipped: rows.filter((row) => row.state !== 'ok').length,
       untargeted: rows.filter((row) => row.state === 'ok' && !row.inTarget && dec(row.actual).gt(0)).length,
-      unallocatedRows: traded.filter((row) => dec(row.trade!.unallocated).gt(0)).length,
+      unallocatedRows: rows.filter((row) => dec(row.trade?.unallocated ?? row.unallocated ?? '0').gt(0)).length,
     },
   }
 }

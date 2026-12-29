@@ -445,6 +445,7 @@ export type AshareContext = {
   localOrders?: boolean
   /** 账户在这个品种上的持仓与可用数量（T+1 下当天买入的不在可用里；已经挂着的卖单占的量也扣掉）。 */
   held: string
+  reserved?: string
   sellable: string
 }
 
@@ -526,6 +527,8 @@ export type Venue = {
     orderId: string,
     patch: { qty?: string; price?: string; stopPrice?: string; triggerPxType?: TriggerPxType },
   ) => VenueResult & { update?: VenueUpdate }
+  /** 本地撮合场所可以一起提交两条已有保护腿的修改。 */
+  amendTogether?: (changes: Parameters<Venue['amend']>[], amend: Venue['amend']) => ReturnType<Venue['amend']>
   cancel: (orderId: string, why?: string) => (VenueResult & { update?: VenueUpdate }) | null
   /** 场所是否认得这张委托（刷新页面后上一段留在台账里的挂单它不认得）。 */
   knows: (orderId: string) => boolean

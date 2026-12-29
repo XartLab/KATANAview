@@ -9,7 +9,7 @@
 //   - 申报数量：买入要是 min 起、按 step 递增（主板 100 股整数倍；科创板 200 股起、1 股递增）；卖出余额不足一手时一次性全部卖出可以不满足。
 //   - 价格：限价在当天涨停价与跌停价之间（含），并是最小变动价位的整数倍。
 //   - T+1：当天买入的当天不能卖，卖出不能超过可用数量。
-import { canon, dec, isMultiple, floorLot } from '@katanaview/ledger'
+import { canon, dec, isMultiple, floorLot, sellBalance } from '@katanaview/ledger'
 import type { AshareContext, Message } from './types.ts'
 
 export type AshareVerdict = { ok: true } | { ok: false; message: Message; rule: string }
@@ -17,7 +17,14 @@ export type AshareVerdict = { ok: true } | { ok: false; message: Message; rule: 
 const refuse = (rule: string, message: Message): AshareVerdict => ({ ok: false, message, rule })
 
 export function checkAshareOrder(
-  order: { side: 'buy' | 'sell'; type: string; qty: string; price: string | null },
+  order: {
+    side: 'buy' | 'sell'
+    type: string
+    qty: string
+    price: string | null
+    filled?: string
+    unchangedQty?: boolean
+  },
   context: AshareContext,
 ): AshareVerdict {
   const { phase } = context
@@ -54,6 +61,8 @@ export function checkAshareOrder(
   const qty = dec(order.qty)
   const { lot } = context
   const held = dec(context.held)
+  const filled = dec(order.filled ?? '0')
+  const balance = order.side === 'sell' ? sellBalance(held, dec(context.reserved ?? '0')).plus(filled) : undefined
   if (!qty.isInteger() || qty.lte(0))
     return refuse(
       'ashare.lot',
@@ -72,7 +81,7 @@ export function checkAshareOrder(
         values: { qty: order.qty, max: lot.max },
       },
     )
-  if (!qty.eq(floorLot(qty, dec(String(lot.step)), dec(String(lot.min)), order.side === 'sell' ? held : undefined)))
+  if (!order.unchangedQty && !qty.eq(floorLot(qty, dec(String(lot.step)), dec(String(lot.min)), balance)))
     return refuse(
       'ashare.lot',
       order.side === 'buy'
@@ -118,7 +127,7 @@ export function checkAshareOrder(
         values: { price: order.price ?? '', limit: context.limits.down },
       },
     )
-  if (order.side === 'sell' && context.settlement === 'T+1' && qty.gt(context.sellable))
+  if (order.side === 'sell' && context.settlement === 'T+1' && qty.minus(filled).gt(context.sellable))
     return refuse(
       'ashare.t1',
       /*i18n*/ {

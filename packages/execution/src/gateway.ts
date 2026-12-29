@@ -1879,7 +1879,7 @@ export function createGateway(deps: GatewayDeps) {
     const qty = normalize(request.qty)
     if (qty === null || !parseDec(qty)!.gt(0))
       return reject('invalid', /*i18n*/ { id: 'execution.invalid.badQty', message: 'qty 要是大于 0 的十进制字符串' })
-    if (!isMultiple(parseDec(qty)!, parseDec(spec.qtyStep)!))
+    if (account.paper?.market !== 'ashare' && !isMultiple(parseDec(qty)!, parseDec(spec.qtyStep)!))
       return reject(
         'invalid',
         /*i18n*/ {
@@ -3903,7 +3903,11 @@ export function createGateway(deps: GatewayDeps) {
     }
     if (patch.qty !== undefined) {
       const qty = normalize(patch.qty)
-      if (qty === null || !parseDec(qty)!.gt(0) || !isMultiple(parseDec(qty)!, parseDec(spec.qtyStep)!))
+      if (
+        qty === null ||
+        !parseDec(qty)!.gt(0) ||
+        (account.paper?.market !== 'ashare' && !isMultiple(parseDec(qty)!, parseDec(spec.qtyStep)!))
+      )
         return reject(
           'invalid',
           /*i18n*/ { id: 'execution.invalid.badQtyStep', message: 'qty 要是大于 0、符合数量步长的十进制字符串' },
@@ -3937,6 +3941,29 @@ export function createGateway(deps: GatewayDeps) {
     }
     if (Object.keys(clean).length === 0)
       return reject('invalid', /*i18n*/ { id: 'execution.invalid.nothingToAmend', message: '没有要改的' })
+    if (target.ashare) {
+      const situation = target.ashare(account, spec.ref, (order.tif ?? 'GTC') as Tif, new Set([order.id]))
+      if (!situation.ok) return reject(situation.code, situation.message)
+      if (situation.context) {
+        const verdict = checkAshareOrder(
+          {
+            side: order.side,
+            type: order.type,
+            qty: clean.qty ?? order.qty,
+            filled: order.filledQty,
+            unchangedQty: !clean.qty || clean.qty === order.qty,
+            price: clean.price ?? order.price,
+          },
+          situation.context,
+        )
+        if (!verdict.ok)
+          return reject(
+            verdict.rule === 'ashare.t1' ? 'position' : verdict.rule === 'ashare.session' ? 'venue' : 'invalid',
+            verdict.message,
+            verdict.rule,
+          )
+      }
+    }
     if (lockEngaged()) {
       const gated = lockGate(
         classifyAmend(
@@ -5126,6 +5153,7 @@ export function createGateway(deps: GatewayDeps) {
       )
       if (gated) return gated
     }
+    const changes: Parameters<Venue['amend']>[] = []
     for (const leg of legs) {
       const value = input[leg.key]
       const old = existing(leg.type)
@@ -5145,6 +5173,16 @@ export function createGateway(deps: GatewayDeps) {
             : { triggerPxType: trigger ?? ('last' as const) }),
         }
         if (Object.keys(patch).length === 0) continue
+        if (
+          target.amendTogether &&
+          existing('limit') &&
+          existing('stop') &&
+          input.takeProfit !== null &&
+          input.stopLoss !== null
+        ) {
+          changes.push([old.id, patch])
+          continue
+        }
         const amended = target.amend(old.id, patch)
         if (!amended.ok) return reject(amended.code, amended.message)
         if (amended.update) persist(amended.update)
@@ -5176,6 +5214,11 @@ export function createGateway(deps: GatewayDeps) {
         input.watchMode,
       )
       if (!made.ok) return made
+    }
+    if (changes.length) {
+      const result = target.amendTogether!(changes, target.amend)
+      if (!result.ok) return reject(result.code, result.message)
+      if (result.update) persist(result.update)
     }
     bump()
     return { ok: true }
@@ -5373,6 +5416,7 @@ export function createGateway(deps: GatewayDeps) {
       return { ok: true, id: entry.id, ids: [...added.values()] }
     }
 
+    const changes: Parameters<Venue['amend']>[] = []
     for (const key of ['takeProfit', 'stopLoss'] as const) {
       const value = input[key]
       const old = existing(key)
@@ -5403,6 +5447,16 @@ export function createGateway(deps: GatewayDeps) {
         if (Object.keys(patch).length === 0) continue
         if (mode === 'held' && old.exchangeOrderId?.startsWith(HELD_PREFIX)) {
           write({ type: 'order.update', updates: [{ id: old.id, patch }] })
+          continue
+        }
+        if (
+          target.amendTogether &&
+          existing('takeProfit') &&
+          existing('stopLoss') &&
+          input.takeProfit !== null &&
+          input.stopLoss !== null
+        ) {
+          changes.push([old.id, patch])
           continue
         }
         const amended = target.amend(old.id, patch)
@@ -5439,6 +5493,11 @@ export function createGateway(deps: GatewayDeps) {
       }
     }
     // 代管的腿：入场单已经有成交的，新挂的这就按成交量发出去
+    if (changes.length) {
+      const result = target.amendTogether!(changes, target.amend)
+      if (!result.ok) return reject(result.code, result.message)
+      if (result.update) persistNow(result.update)
+    }
     if (mode === 'held') syncHeldLegs(entry.id)
     bump()
     log.info(

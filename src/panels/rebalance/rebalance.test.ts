@@ -243,7 +243,7 @@ describe('整手、可卖、涨跌停、费率', () => {
     expect(rules.lot(PERP)).toBeNull()
     const input = book({ positions: [position('a1', S3, '10')] })
     const row = rowOf(run(input, portfolio('qty', [[S3, '312']], ['a1']), { lot: rules.lot }, 0), S3)
-    expect(row.trade).toMatchObject({ side: 'buy', qty: '300', rounded: true, lot: '100' })
+    expect(row.trade).toMatchObject({ side: 'buy', qty: '300', rounded: true, lot: '100', unallocated: '2' })
 
     const star = '688981.XSHG'
     const starBook = book({
@@ -254,14 +254,41 @@ describe('整手、可卖、涨跌停、费率', () => {
     const adjust = (qty: string) => rowOf(run(starBook, portfolio('qty', [[star, qty]], ['a1']), rules, 0), star)
     // 科创板买入差额只有 150 股时不出单，达到 200 股后可以逐股增加。持仓不足 200 股可以一次卖完。
     expect(adjust('300')).toMatchObject({ trade: null, noTrade: 'lessThanLot' })
+    expect(adjust('300').unallocated).toBe('150')
     expect(adjust('351').trade).toMatchObject({ side: 'buy', qty: '201' })
     expect(adjust('0').trade).toMatchObject({ side: 'sell', qty: '150' })
 
     const both = { ...starBook, positions: [position('a1', star, '300'), position('a2', star, '300')] }
     const buy = rowOf(run(both, portfolio('qty', [[star, '900']]), rules, 0), star)
     expect(buy.trade?.allocations.map((part) => part.qty)).toEqual(['300'])
+    const reserved = {
+      ...starBook,
+      specs: new Map([[S3, spec(S3, 'stock', 'CNY', '100')]]),
+      prices: new Map([[S3, '10']]),
+      positions: [position('a1', S3, '350')],
+      liveOrders: [order('a1', S3, 'sell', '50')],
+    }
+    const sale = rowOf(run(reserved, portfolio('qty', [[S3, '150']]), rules, 0), S3).trade
+    expect(sale).toMatchObject({ qty: '100', unallocated: '50' })
     const locked = { ...both, sellable: () => ({ available: '150', t1Locked: '150', reserved: '0' }) }
+    for (const [ref, a, b, target, expected, rest] of [
+      [S3, '110', '110', '120', ['100'], '0'],
+      [S3, '110', '110', '0', ['110', '110'], '0'],
+      [S3, '110', '110', '140', ['10', '10'], '60'],
+      [star, '300', '200', '100', ['200', '200'], '0'],
+      [star, '300', '300', '1001', ['201', '200'], '0'],
+    ] as const) {
+      const input = book({
+        specs: new Map([[ref, spec(ref, 'stock', 'CNY', '1')]]),
+        prices: new Map([[ref, '10']]),
+        positions: [position('a1', ref, a), position('a2', ref, b)],
+      })
+      const trade = rowOf(run(input, portfolio('qty', [[ref, target]]), rules, 0), ref).trade
+      expect.soft(trade?.allocations.map((part) => part.qty)).toEqual(expected)
+      expect.soft(trade?.unallocated).toBe(rest)
+    }
     expect(rowOf(run(locked, portfolio('qty', [[star, '0']]), rules, 0), star).trade).toBeNull()
+    expect(rowOf(run(locked, portfolio('qty', [[star, '0']]), rules, 0), star).unallocated).toBe('600')
   })
 
   it('涨跌停价按昨收与板块幅度算：主板 10%、创业板 / 科创板 20%、北交所 30%、ST 在 2026-07-06 前 5%；没有昨收不算（#461）', () => {
@@ -561,6 +588,62 @@ describe('与仓位簿一致（同一个聚合器）', () => {
 
 describe('splitQty', () => {
   const d = (value: string) => new D(value)
+  it.each([
+    [100, [110, 110], 100, 100, [100, 0]],
+    [300, [600, 400], 100, 100, [200, 100]],
+    [400, [150, 150, 300], 200, 1, [150, 0, 250]],
+    [400, [300, 200], 200, 1, [200, 200]],
+    [100, [151, 149], 100, 100, [51, 49]],
+    [401, [300, 300], 200, 1, [201, 200]],
+  ] as const)('按合规数量最大化 %i 股，持仓 %j', (total, held, min, step, expected) => {
+    const caps = held.map((v) => new D(v))
+    expect(splitQty(new D(total), caps, caps, new D(step), new D(min), caps).shares.map((v) => v.toNumber())).toEqual(
+      expected,
+    )
+  })
+
+  it('随机小账户逐户合规，总量不超目标且与穷举最优解一致', () => {
+    let seed = 3506
+    const random = (n: number) => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0
+      return seed % n
+    }
+    for (let trial = 0; trial < 300; trial++) {
+      const step = trial % 2 ? 5 : 1,
+        min = 5,
+        total = random(30) + 1
+      const held = Array.from({ length: 1 + random(4) }, () => 1 + random(15))
+      const sell = trial % 3 !== 0
+      const caps = held.map((h) => (sell ? random(h + 1) : total))
+      const legal = (i: number, q: number) =>
+        q === 0 ||
+        (q <= caps[i] &&
+          ((q >= min && (q - min) % step === 0) ||
+            (sell && (q === held[i] || (step === min && q % step === held[i] % step)))))
+      const best = (i: number, left: number): number => {
+        if (i === held.length) return 0
+        let max = 0
+        for (let q = 0; q <= left; q++) if (legal(i, q)) max = Math.max(max, q + best(i + 1, left - q))
+        return max
+      }
+      const amounts = held.map((v) => new D(v))
+      const { shares, rest } = splitQty(
+        new D(total),
+        sell ? caps.map((v) => new D(v)) : amounts,
+        caps.map((v) => (sell ? new D(v) : null)),
+        new D(step),
+        new D(min),
+        sell ? amounts : undefined,
+      )
+      const sum = shares.reduce((s, q, i) => {
+        expect(legal(i, q.toNumber())).toBe(true)
+        return s + q.toNumber()
+      }, 0)
+      expect(sum).toBeLessThanOrEqual(total)
+      expect(rest.toNumber()).toBe(total - sum)
+      expect(sum).toBe(best(0, total))
+    }
+  })
   it('总量不变；每份不超过上限；零头补给还有余量的账户', () => {
     const { shares, rest } = splitQty(d('250'), [d('600'), d('400')], [d('100'), null], d('100'))
     expect(shares.map((share) => share.toFixed())).toEqual(['100', '150'])

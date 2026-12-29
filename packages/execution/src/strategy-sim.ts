@@ -830,9 +830,8 @@ export function simulateStrategy(
     const clip = (order: EngineOrder, qty: Dec, price: Dec): Dec => {
       if (!ashare || order.side !== 'buy') return qty
       const paid = (limit ? D.min(price, num(limit.up)) : price).toNumber()
-      // 已经部分成交的委托，起点按整张单算。
-      const affordableTotal = order.filled.plus(num(affordable(cash) / paid))
-      const most = D.max(ZERO, floorLot(affordableTotal, rules.qtyStep, lotMin).minus(order.filled))
+      // 起报量只约束新单，同一张单部分成交后按步长续撮合。
+      const most = floorLot(num(affordable(cash) / paid), rules.qtyStep, order.filled.isZero() ? lotMin : rules.qtyStep)
       if (most.gte(qty)) return qty
       order.qty = order.filled.plus(most)
       skipped.push({ bar: index, reason: 'no-cash' })

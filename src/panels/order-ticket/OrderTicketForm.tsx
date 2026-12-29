@@ -20,6 +20,7 @@ import {
   type OrderType,
   type Side,
   type TriggerPxType,
+  liveSellBalance,
 } from '@katanaview/ledger'
 import { currentReplay, subscribeReplay } from '../../connections/sources/replay'
 import type { OrderRequest, Tif } from '../../execution/client'
@@ -66,7 +67,7 @@ import {
 } from '../kit/order/order-ticket-qty'
 import type { TradingState } from '../kit/order/use-trading'
 import type { PanelContext } from '../kit/types'
-import { instrumentCode, readSpecs, readSummaries } from '../ledger-tables/ledger-view'
+import { instrumentCode, readSpecs, readLiveOrders, readSummaries } from '../ledger-tables/ledger-view'
 import { estimateLiquidation, liquidationText } from '../ledger-tables/position-risk'
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import { useMarginAccount } from '../ledger-tables/use-margin-account'
@@ -221,7 +222,12 @@ export function OrderTicketForm({
   const baseName = spec?.base ?? (specs.get(instrument)?.kind === 'stock' ? t`股` : t`币`)
 
   const [position = null, ...others] = heldBooks(host.execution, account.id, instrument)
+  const orders = useLedgerRead(readLiveOrders)
   const held = position ? dec(position.qty) : null
+  const balance =
+    held?.gt(0) && specs.get(instrument)?.kind === 'stock'
+      ? liveSellBalance(held, orders, account.id, instrument)
+      : held
   const pnl = position?.unrealized ? dec(position.unrealized.amount) : null
 
   const neutralPrice = resolvePriceFromLast('price', prices, byTicks, last, tick)
@@ -252,7 +258,7 @@ export function OrderTicketForm({
     minQty: spec?.minQty,
     qtyPlaces,
     leverage: setting?.leverage ?? null,
-    held,
+    held: balance,
     otherBookCount: others.length,
     typed,
     closeTyped,
@@ -332,7 +338,7 @@ export function OrderTicketForm({
     seenUnit.current = savedUnit
     dispatch({ type: 'setCloseTyped', value: clearQty(closeEntry) })
   })
-  const closeBase = held ? held.abs() : null
+  const closeBase = balance ? balance.abs() : null
   const closeQty = parseDec(closeTyped.trim())
   const closeContracts = closeQty ? toContracts(closeQty, closeUnit, neutral) : closeRefill ? dec('0') : closeBase
   const pct = closing
