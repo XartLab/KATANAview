@@ -22,12 +22,9 @@ import { DialogMenuContent } from '../../ui/DialogMenuContent'
 import { iconButtonClass } from '../../ui/IconButton'
 import { AgentsPane } from '../agents/AgentsPane'
 import { ConnectionList } from './ConnectionList'
-import { AshareRoutingPane } from './AshareRoutingPane'
-import { DatasetSourcesPane } from './DatasetSourcesPane'
-import { SourcesTransferPane } from './SourcesTransferPane'
 
 // 「连接」窗（#380，#1455 重做）：打开就是连接列表（ConnectionList），没有页签。
-// 「数据来源」（A 股每种数据用哪个源、数据集来源、配置包导入导出）和「Agent」（邀请 Agent、连上来的列表）用的人少，
+// 「Agent」（邀请 Agent、连上来的列表）用的人少，
 // 收在标题栏的菜单里，点进去是同一个窗里的一页，左上角返回（2026-12-30 用户定：第一眼不铺开）。
 // 本机服务与行情通道的状态不在这里，在顶栏右上角的状态弹出层里（LocalServiceStatus）。
 
@@ -38,7 +35,6 @@ const TITLES: Record<Page, MessageDescriptor> = {
   'add-account': msg`添加交易账户`,
   'add-market': msg`添加行情数据`,
   connections: msg`连接`,
-  sources: msg`数据来源`,
   agent: msg`Agent`,
 }
 
@@ -50,7 +46,6 @@ export function ConnectionsDialog({
   page,
   connection,
   add,
-  connections,
   agent,
   onAgent,
   controller,
@@ -63,7 +58,6 @@ export function ConnectionsDialog({
   connection?: string
   /** 给了就直接打开「添加」表单（provider 预选提供方）。 */
   add?: AddRequest
-  connections: readonly string[]
   agent: AgentPref
   onAgent: (next: AgentPref) => void
   controller: ConsoleController
@@ -87,7 +81,6 @@ export function ConnectionsDialog({
           initial={page ?? 'connections'}
           connection={connection}
           add={add}
-          connections={connections}
           agent={agent}
           onAgent={onAgent}
           controller={controller}
@@ -101,7 +94,7 @@ export function ConnectionsDialog({
 
 /** 要添加、但没指定哪一家（或那一家不用填表）时，先到选提供方那一页：说了要行情、或那家只有行情的去行情那页，别的去账户那页。 */
 function firstPage(initial: ConnectionsPage, add: AddRequest | undefined): Page {
-  if (!add || add.paperMarket || (add.provider && needsForm(add.provider))) return initial
+  if (!add || add.paperMarket || add.provider === 'ashare' || (add.provider && needsForm(add.provider))) return initial
   return add.market || (add.provider && !isTradingProvider(add.provider)) ? 'add-market' : 'add-account'
 }
 
@@ -110,7 +103,6 @@ function ConnectionsBody({
   initial,
   connection,
   add,
-  connections,
   agent,
   onAgent,
   controller,
@@ -120,7 +112,6 @@ function ConnectionsBody({
   initial: ConnectionsPage
   connection: string | undefined
   add?: AddRequest
-  connections: readonly string[]
   agent: AgentPref
   onAgent: (next: AgentPref) => void
   controller: ConsoleController
@@ -155,7 +146,6 @@ function ConnectionsBody({
               <MoreHorizontal />
             </DropdownMenuTrigger>
             <DialogMenuContent align="end">
-              <DropdownMenuItem onSelect={() => setCurrent('sources')}>{i18n._(TITLES.sources)}</DropdownMenuItem>
               <DropdownMenuItem onSelect={() => setCurrent('agent')}>{i18n._(TITLES.agent)}</DropdownMenuItem>
             </DialogMenuContent>
           </DropdownMenu>
@@ -171,16 +161,8 @@ function ConnectionsBody({
           add={add}
           picking={current === 'add-account' ? 'account' : current === 'add-market' ? 'market' : null}
           onPicking={(kind) => setCurrent(kind === null ? 'connections' : `add-${kind}`)}
-          onSources={() => setCurrent('sources')}
           onClose={onClose}
         />
-      )}
-      {current === 'sources' && (
-        <div className="kc-conn-scroll kc-conn-sources">
-          <AshareRoutingPane />
-          <DatasetSourcesPane controller={controller} connections={connections} />
-          <SourcesTransferPane controller={controller} />
-        </div>
       )}
       {current === 'agent' && (
         <div className="kc-conn-scroll">

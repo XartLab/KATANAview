@@ -32,7 +32,7 @@ describe('buildAccountNames', () => {
 
   it('自动起的默认名按当前语言翻（不用创建时写死的那句）', () => {
     const connection = { ...okx('c1', 'OKX 模拟盘'), autoName: true as const }
-    expect(buildAccountNames([connection], [{ id: 'c1', uid: '1' }]).get('okx:1:demo')).toBe('OKX 模拟盘')
+    expect(buildAccountNames([connection], [{ id: 'c1', uid: '1' }]).get('okx:1:demo')).toBe('OKX 模拟')
   })
 })
 

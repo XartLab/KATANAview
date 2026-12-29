@@ -7,8 +7,8 @@ import type { ConsoleController } from '../../workspace/store'
 import { useLocalService } from './LocalServiceStatus'
 import { probeClient, useCustomSources } from './use-custom-sources'
 
-// 连接窗里「按配置接的数据源」一节（#3015，TSP X17）：一次导出多份成一个 ZIP（不含密钥），导入 ZIP 时逐份预览、只新建。
-// 配置与 token 在本机服务那边，没连上服务就没有这一节（同「自定义 API…」）。
+// 「设置 › 数据源」里「按配置接的数据源」一节（#3015，TSP X17）：一次导出多份成一个 ZIP（不含密钥），导入 ZIP 时逐份预览、只新建。
+// 配置与 token 在本机服务那边，没连上服务写一行字。
 // 导出与导入两块按需载入：读写 YAML 的库只在点开时才下载，不进首屏（首屏预算见 scripts/first-screen-budget.json）。
 
 const SourcesExport = lazy(() => import('./SourcesExport').then((module) => ({ default: module.SourcesExport })))
@@ -19,12 +19,18 @@ type Mode = 'export' | 'import' | null
 export function SourcesTransferPane({ controller }: { controller: ConsoleController }) {
   const { t } = useLingui()
   const service = useLocalService()
-  // 直接打开「数据来源」页时连接表不在，清单在这里取。
+  // 设置窗里没有连接表，清单在这里取。
   const { summaries } = useCustomSources(controller)
   const [mode, setMode] = useState<Mode>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const client = probeClient(service.status === 'connected')
-  if (!client || summaries === null) return null
+  if (!client || summaries === null)
+    return (
+      <section className="kc-src-section" aria-label={t`按配置接的数据源`}>
+        <h4>{t`按配置接的数据源`}</h4>
+        <p className="k-help">{t`连上本机服务以后才能导出、导入。`}</p>
+      </section>
+    )
   const sources = [...summaries].sort((a, b) => a.name.localeCompare(b.name, 'zh-CN') || a.id.localeCompare(b.id))
   const open = (next: Mode) => {
     setNotice(null)
@@ -56,7 +62,7 @@ export function SourcesTransferPane({ controller }: { controller: ConsoleControl
       {mode === null && (
         <p className="k-help">
           {sources.length === 0
-            ? t`还没有按配置接的数据源：在「连接 › 添加连接 › 自定义 API…」里加，或导入别人分享的配置包。`
+            ? t`还没有按配置接的数据源：在「连接 › 行情数据 › 添加 › 其他 › 自定义 API」里加，或导入别人分享的配置包。`
             : t`一次勾几份导出成一个 ZIP，token 与凭据样的参数都去掉；导入时逐份预览，只新建，不覆盖已有的。`}
         </p>
       )}

@@ -8,7 +8,8 @@ import { expect } from './app'
 
 export const AGENT = 'claude-code'
 
-const connectionDialog = (page: Page) => page.getByRole('dialog', { name: '连接管理' })
+// 「连接」窗：标题跟着页走（连接、添加交易账户、Agent…），所以按类名认，不按名字。
+export const connectionDialog = (page: Page) => page.locator('.kc-conn')
 export const pendingEntry = (page: Page) => page.getByRole('button', { name: /^待确认 \d+$/ })
 export const pendingDialog = (page: Page) => page.getByRole('dialog', { name: '待确认' })
 export const orderRows = (page: Page) =>
@@ -19,8 +20,15 @@ export async function openConnections(page: Page, section: '连接' | 'Agent') {
   await page.getByRole('button', { name: /个连接/ }).click()
   await page.getByRole('button', { name: '管理连接…' }).click()
   const dialog = connectionDialog(page)
-  await dialog.getByRole('navigation', { name: '连接分类' }).getByRole('button', { name: section }).click()
+  await expect(dialog.getByRole('region', { name: '交易账户' })).toBeVisible()
+  if (section === 'Agent') await showAgents(dialog)
   return dialog
+}
+
+/** 从连接列表翻到 Agent 那一页（右上角「更多」里）。 */
+export async function showAgents(dialog: Locator) {
+  await dialog.getByRole('button', { name: '更多', exact: true }).click()
+  await dialog.page().getByRole('menuitem', { name: 'Agent' }).click()
 }
 
 export async function closeConnections(page: Page) {
@@ -81,26 +89,34 @@ export async function issueAndConnect(page: Page) {
 export async function openPaperAccountAndGrant(page: Page) {
   const connections = await openConnections(page, '连接')
   await openCryptoPaper(connections)
-  await connections.getByRole('navigation', { name: '连接分类' }).getByRole('button', { name: 'Agent' }).click()
+  await showAgents(connections)
   await expandPermissions(connections)
   await setLevel(connections, '读交易数据', '允许')
   await setLevel(connections, '提交订单', '先问')
   await closeConnections(page)
 }
 
-/** 连接窗里「添加连接 → 模拟盘账户」，停在开户表单上。 */
+/** 连接窗里「交易账户 › 添加 → 本机模拟」，停在开户表单上；返回那张表。 */
 export async function openPaperForm(connections: Locator) {
-  await connections.getByRole('button', { name: '添加连接', exact: true }).click()
-  await connections.getByRole('button', { name: '模拟盘账户', exact: true }).click()
+  await connections.getByRole('button', { name: '添加交易账户' }).click()
+  await connections.getByRole('button', { name: '本机模拟', exact: true }).click()
+  return connections.page().getByRole('region', { name: '模拟盘', exact: true })
+}
+
+/** 「行情数据 › 添加 → 其他 → 模拟行情」：点一下就连上，回到列表。 */
+export async function addSimFeed(connections: Locator) {
+  await connections.getByRole('button', { name: '添加行情数据' }).click()
+  await connections.getByText('其他', { exact: true }).click()
+  await connections.getByRole('button', { name: '模拟行情', exact: true }).click()
+  await expect(connections.getByRole('listitem', { name: '模拟行情', exact: true })).toBeVisible()
 }
 
 export async function openCryptoPaper(connections: Locator, cash?: string) {
-  await openPaperForm(connections)
-  const paper = connections.getByRole('region', { name: '模拟盘' })
-  await paper.getByRole('textbox', { name: '模拟盘账户名' }).fill('练习')
+  const paper = await openPaperForm(connections)
+  await paper.getByRole('textbox', { name: '模拟账户名' }).fill('练习')
   await paper.getByRole('button', { name: '加密', exact: true }).click()
   if (cash !== undefined) await paper.getByRole('textbox', { name: '初始资金' }).fill(cash)
-  await paper.getByRole('button', { name: '开模拟盘账户' }).click()
+  await paper.getByRole('button', { name: '开户', exact: true }).click()
   await expect(connections.getByRole('listitem', { name: '练习', exact: true })).toBeVisible()
 }
 

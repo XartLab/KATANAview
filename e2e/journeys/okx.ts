@@ -13,7 +13,7 @@ import { readHandoff, type Handoff } from '../../packages/service/src/handoff.ts
 import { APP_ORIGIN } from '../local-service-support'
 import { openApp, runCommand } from '../enter-app'
 import { addPanel, chart } from './app'
-import { closeConnections, openConnections } from './agent-kit'
+import { addSimFeed, closeConnections, openConnections } from './agent-kit'
 
 export type OkxRig = {
   fake: FakeOkx
@@ -120,21 +120,18 @@ export const test = base.extend<{ rig: OkxRig; engineUrl: string; recordTrades: 
 export { expect, FAKE_CREDENTIALS, openApp, runCommand }
 export type { Page }
 
-/** 账户页签 › 空态「连接交易账户」› OKX 模拟盘卡片 › 填假密钥 › 连接。连上以后连接窗自己关掉。 */
+/** 账户页签 › 空态「连接交易账户」› OKX › 填假密钥 › 绑定。连上以后连接窗自己关掉。 */
 export async function connectOkx(page: Page) {
   await page.getByRole('tab', { name: /^账户/ }).click()
   await page.getByRole('region', { name: /^账户/ }).getByRole('button', { name: '连接交易账户' }).click()
-  const dialog = page.getByRole('dialog', { name: '连接' })
-  await dialog.getByRole('button', { name: 'OKX 实盘', exact: true }).click()
-  const form = dialog.getByRole('form', { name: '添加连接' })
-  const demo = form.getByRole('group', { name: '环境' }).getByRole('button', { name: '模拟盘', exact: true })
-  await demo.click()
-  await expect(demo).toHaveAttribute('aria-pressed', 'true')
+  await page.locator('.kc-conn').getByRole('button', { name: 'OKX', exact: true }).click()
+  const form = page.getByRole('dialog', { name: '绑定 OKX 账户' }).getByRole('form')
+  await form.getByRole('checkbox', { name: '这是模拟账户的 Key' }).click()
   await form.getByLabel('API Key', { exact: true }).fill(FAKE_CREDENTIALS.apiKey)
   await form.getByLabel('Secret', { exact: true }).fill(FAKE_CREDENTIALS.apiSecret)
   await form.getByLabel('Passphrase', { exact: true }).fill(FAKE_CREDENTIALS.passphrase)
-  await form.getByRole('button', { name: '连接', exact: true }).click()
-  await expect(dialog).toHaveCount(0, { timeout: 20_000 })
+  await form.getByRole('button', { name: '绑定', exact: true }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 20_000 })
   await page.getByRole('button', { name: '关掉这条提示' }).click()
 }
 
@@ -167,14 +164,12 @@ export async function openDefaultPerp(page: Page) {
 }
 
 /**
- * 要模拟行情（SIM1USDT.P）的流程：它不再是首屏的一键连接，走连接窗 › 添加 › 模拟行情卡片，再在图表里搜品种选上。
+ * 要模拟行情（SIM1USDT.P）的流程：它不再是首屏的一键连接，走连接窗 › 行情数据 › 添加 › 其他 › 模拟行情，再在图表里搜品种选上。
  * OKX 公开行情照旧连着，两个数据源并存。
  */
 export async function connectSim(page: Page) {
   const connections = await openConnections(page, '连接')
-  await connections.getByRole('button', { name: '添加连接', exact: true }).click()
-  await connections.getByRole('button', { name: '模拟行情', exact: true }).click()
-  await expect(connections.getByRole('listitem', { name: '模拟行情', exact: true })).toBeVisible()
+  await addSimFeed(connections)
   await closeConnections(page)
   await chart(page)
     .getByRole('button', { name: /^品种：|^选择品种$/ })

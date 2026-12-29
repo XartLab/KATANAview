@@ -68,7 +68,7 @@ export function PaperAccountForm({
       <label htmlFor={`${id}-name`}>{t`账户名`}</label>
       <TextInput
         id={`${id}-name`}
-        aria-label={t`模拟盘账户名`}
+        aria-label={t`模拟账户名`}
         value={name}
         onChange={(event) => setName(event.target.value)}
       />

@@ -2089,7 +2089,7 @@ msgid "改单"
 msgstr "Amended"
 
 #: src/panels/ledger-tables/NoAccounts.tsx
-msgid "改开模拟盘账户"
+msgid "改开本机模拟账户"
 msgstr ""
 
 #: src/panels/ledger-tables/ProtectDialog.tsx
@@ -2544,8 +2544,8 @@ msgid "没有"
 msgstr "None"
 
 #: src/panels/ledger-tables/NoAccounts.tsx
-msgid "没有交易所账户也能试：连「策略引擎」，用本机模拟撮合，只读公开行情，不用密钥。"
-msgstr "No exchange account needed to try it: connect the strategy engine with local simulated matching. It only reads public market data and needs no keys."
+msgid "没有交易所账户也能试：在本机模拟成交，不用密钥。"
+msgstr ""
 
 #: src/panels/ledger-tables/position-close.ts
 #: src/panels/ledger-tables/position-protect.ts

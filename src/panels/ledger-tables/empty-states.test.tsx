@@ -310,8 +310,8 @@ describe('台账面板的空态：有账户但没有数据', () => {
 })
 
 describe('下单面板的空态：没有能下单的账户（#1667）', () => {
-  const primary = /<button(?![^>]*disabled=)[^>]*k-btn pri[^>]*>开模拟盘账户<\/button>/
-  it('服务装配了模拟盘场所：「开模拟盘账户」是主按钮、可点；「开始回放」是次按钮', async () => {
+  const primary = /<button(?![^>]*disabled=)[^>]*k-btn pri[^>]*>开本机模拟账户<\/button>/
+  it('服务装配了模拟盘场所：「开本机模拟账户」是主按钮、可点；「开始回放」是次按钮', async () => {
     const html = await mount(
       'orderTicket',
       (ctx) => <OrderTicketBody ctx={ctx} />,
@@ -366,7 +366,7 @@ describe('账户面板空态的本机模拟引导（#3324）', () => {
     expect(failed).toContain('策略引擎没有起来')
     expect(failed).toContain('uta not found')
     expect(failed).toContain('重新启动')
-    expect(failed).toContain('改开模拟盘账户')
+    expect(failed).toContain('改开本机模拟账户')
     expect(failed).not.toContain('还没有连接交易账户')
     await answer({ link: 'starting', stage: 'node' })
     expect(await withEngine(true)).toContain('正在连接交易所')

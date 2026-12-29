@@ -9,7 +9,6 @@ import {
   defaultAutoConnect,
   defaultName,
   hasAccount,
-  isOkxPublic,
   needsSecrets,
   needsSecretsFor,
   newConnection,
@@ -75,7 +74,7 @@ export function ConnectionForm({
   controller: ConsoleController
   /** 存好了：新连接的 id 和服务给的提醒（比如密钥带交易权限）。 */
   onDone: (id: string, warnings: string[]) => void
-  /** 引擎起不了时的另一条路：改开模拟盘账户，不用引擎。 */
+  /** 引擎起不了时的另一条路：改开本机模拟账户，不用引擎。 */
   onPaper?: () => void
   /** 改设置时的「测试连接」和上一次的结果。 */
   test?: TestResult | null
@@ -120,9 +119,7 @@ export function ConnectionForm({
             .join(','),
         }
       : undefined
-  // OKX 公开行情没有账户，不画密钥输入框：填了也没地方存。
-  const publicOnly = editing !== null && isOkxPublic(editing)
-  const fields = publicOnly ? [] : bit ? bitKeys(bit.bitApi) : info.fields
+  const fields = bit ? bitKeys(bit.bitApi) : info.fields
   // 服务端连接列表中的普通字段最多 200 字符（connection.ts 的 decodeFields）。
   const tooLong = bit && bit.symbols.length > 200
   const unchanged = !bit || (bitApi === savedApi && bit.symbols === (editing?.fields.symbols ?? ''))

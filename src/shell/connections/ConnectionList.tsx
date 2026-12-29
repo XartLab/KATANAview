@@ -2,7 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import { Plus } from 'lucide-react'
 import { useSelector } from '@tanstack/react-store'
-import { useEffect, useEffectEvent, useState, useSyncExternalStore } from 'react'
+import { type ComponentProps, useEffect, useEffectEvent, useState, useSyncExternalStore } from 'react'
 import {
   connectionName,
   customSourceOf,
@@ -33,6 +33,7 @@ import { customSourcesClient } from '../../connections/sources/custom-sources'
 import { CUSTOM_PROBE_PATH, sourceProbeClient } from '../../connections/sources/source-probe'
 import { sourceShortName } from '../../connections/connect/connection-view'
 import { useServiceSources } from '../../connections/sources/data-sources'
+import { dataHealthClient } from '../../connections/sources/data-health'
 import { connectDetected, detectedStore, requestDetected, type Detected } from '../../connections/sources/detected'
 import { localService } from '../../connections/service/local-service'
 import { SERVICE_PREFIX } from '../../connections/sources/service-sources'
@@ -40,6 +41,7 @@ import { sourceHealth, testSource } from '../../connections/sources/source-healt
 import { callTdxLocal } from '../../connections/sources/tdx-local'
 import { useTdxLocal } from '../../connections/sources/use-tdx-local'
 import { Button } from '../../ui/Button'
+import { DropdownMenuItem } from '@katana-ui/react'
 import type { ConsoleController } from '../../workspace/store'
 import { AccountSummary } from '../AccountSummary'
 import { announceConnected } from './connected-notice'
@@ -69,7 +71,6 @@ export function ConnectionList({
   add,
   picking,
   onPicking,
-  onSources,
   onClose,
 }: {
   controller: ConsoleController
@@ -80,8 +81,6 @@ export function ConnectionList({
   /** 正在选提供方（这个窗的「添加」那一页），选的是哪一块；null 是在看列表。 */
   picking: PickKind | null
   onPicking: (picking: PickKind | null) => void
-  /** 打开「数据来源」那一页（每种数据用哪家）。 */
-  onSources: () => void
   /** 从空态入口（add 打开的）连上以后关掉连接窗，回到原面板。 */
   onClose: () => void
 }) {
@@ -103,6 +102,18 @@ export function ConnectionList({
   useEffect(() => {
     if (picking !== null && service.status === 'connected') void requestDetected(localService.endpoint())
   }, [picking, service.status])
+  // A 股数据更新到哪天：本机仓库里日 K 最新的一天；仓库是空的、问不到就是 null，那一行只写「已连接」。
+  const [ashareDay, setAshareDay] = useState<string | null>(null)
+  useEffect(() => {
+    if (service.status !== 'connected') return
+    let current = true
+    void dataHealthClient.coverage({}).then((health) => {
+      if (current) setAshareDay(health && health.warehouse !== 'none' ? health.market.latest : null)
+    })
+    return () => {
+      current = false
+    }
+  }, [service.status])
   const [connected, setConnected] = useState<string | null>(null)
   const [joined, setJoined] = useState<string | null>(null)
   // 从空态入口（账户面板、下单面板的「连接交易账户」）来的：连上就关窗回原面板，用提示告诉人；自己在列表里点「添加」的留在列表里。
@@ -174,6 +185,13 @@ export function ConnectionList({
     succeed(providerName(item.provider))
     void server.refresh()
     void tdx.refresh()
+  }
+  // 「用本机通达信」：先问服务在这台电脑上找没找到，找到就直接连，没找到才让人填文件夹。
+  const linkLocalTdx = async () => {
+    await requestDetected(localService.endpoint())
+    const item = detectedStore.get().detected?.find((each) => each.provider === 'tdx-local')
+    if (item) return connectFound(item)
+    startBinding('tdx-local')
   }
   // 免密钥的卡片：点一下就连上。这个提供方已经有一行的就把那行连上，不再加一行重复的。
   const connectKeyless = (provider: string) => {
@@ -474,7 +492,7 @@ export function ConnectionList({
       </div>
     )
 
-  const row = (connection: Connection, nested: boolean) => {
+  const channelsOf = (connection: Connection) => {
     const info = infos.find((item) => item.id === connection.provider) ?? null
     const failure = sources.find((item) => item.id === sourceIdOf(connection))?.failure
     const row =
@@ -494,6 +512,16 @@ export function ConnectionList({
       custom: customContext(connection, summaries),
       local: tdx.state,
     })
+    return { row, channels }
+  }
+  const row = (
+    connection: Connection,
+    nested: boolean,
+    own: Partial<
+      Pick<ComponentProps<typeof ConnectionRow>, 'connectedText' | 'fixed' | 'menu' | 'extra' | 'onToggle'>
+    > = {},
+  ) => {
+    const { row, channels } = channelsOf(connection)
     const warnings = [...new Set([...(row?.warnings ?? []), ...(saved[connection.id] ?? [])])]
     const customId = customSourceOf(connection)
     const showSummary =
@@ -535,11 +563,35 @@ export function ConnectionList({
         onTest={() => void runTest(connection)}
         onSettings={() => setEditing(connection.id)}
         onDelete={() => remove(connection)}
+        {...own}
       />
     )
   }
 
-  const { trading, market } = splitConnections(connections)
+  const { trading, market, ashare, tdx: localTdx } = splitConnections(connections)
+  // A 股只有一行（2026-12-30 用户定）：默认就在；老的数据目录里没有这条连接，也照样摆着，点「连接」就有。
+  const ashareRow = () => {
+    const base = ashare ?? { ...newConnection({ id: 'ashare-public', provider: 'ashare' }), on: false }
+    const local = localTdx ? channelsOf(localTdx).channels.market : null
+    return row(base, false, {
+      connectedText: ashareDay === null ? undefined : t`更新到 ${ashareDay.slice(5)}`,
+      fixed: true,
+      ...(ashare ? {} : { onToggle: () => connectKeyless('ashare') }),
+      menu: localTdx ? (
+        <>
+          <DropdownMenuItem onSelect={() => setEditing(localTdx.id)}>{t`本机通达信设置…`}</DropdownMenuItem>
+          <DropdownMenuItem
+            onSelect={() => void remove(localTdx).then(setNotice)}
+          >{t`不用本机通达信`}</DropdownMenuItem>
+        </>
+      ) : (
+        <DropdownMenuItem onSelect={() => void linkLocalTdx()}>{t`用本机通达信`}</DropdownMenuItem>
+      ),
+      extra: local?.status.kind === 'error' && (
+        <p className="kc-okx-note is-error" role="alert">{t`本机通达信：${local.detail || local.text}`}</p>
+      ),
+    })
+  }
   return (
     <section className="kc-conn-list" aria-label={t`连接列表`}>
       <div className="kc-conn-scroll">
@@ -599,19 +651,15 @@ export function ConnectionList({
         <section className="kc-conn-block" aria-label={t`行情数据`}>
           <header>
             <h3>{t`行情数据`}</h3>
-            <Button size="sm" variant="ghost" onClick={onSources}>
-              {t`每种数据用哪家`}
-            </Button>
             <Button size="sm" onClick={() => startAdding('market')} aria-label={t`添加行情数据`}>
               <Plus aria-hidden="true" />
               {t`添加`}
             </Button>
           </header>
-          {market.length === 0 ? (
-            <p className="kc-conn-none">{t`还没有行情，点「添加」选一家`}</p>
-          ) : (
-            <ul className="kc-conn-rows">{market.map((item) => row(item, false))}</ul>
-          )}
+          <ul className="kc-conn-rows">
+            {market.map((item) => row(item, false))}
+            {ashareRow()}
+          </ul>
         </section>
       </div>
       {addWindow}

@@ -9,7 +9,7 @@ import { TextInput } from '../../ui/TextInput'
 import { PAPER, ProviderMark } from './ProviderMark'
 
 // 「添加」这一页：交易账户和行情数据各有一页，只列这一块能用的（2026-12-30 用户定）。一格一家，大图标在上、名字在下，不写副标题。
-// 最上面是「在这台电脑上找到了」（QMT、通达信），点一下就带着路径往下走；没找到就没有这一组。「其他」平时收着，搜索时照样找得到。
+// 最上面是「在这台电脑上找到了」（QMT），点一下就带着路径往下走；没找到就没有这一组。A 股数据默认就在列表里，不在这儿加。「其他」平时收着，搜索时照样找得到。
 
 /** 添加的是哪一块。 */
 export type PickKind = 'account' | 'market'
@@ -17,9 +17,11 @@ export type PickKind = 'account' | 'market'
 const ACCOUNT = ['okx', 'qmt', PAPER] as const
 const MARKET = {
   crypto: [OKX_PUBLIC_ID, 'binance'],
-  ashare: ['ashare', 'tdx-local', CUSTOM_PROVIDER],
   us: ['alpaca', 'bit'],
 } as const
+
+// 都归「A 股数据」那一行管。
+const ASHARE = new Set(['ashare', 'tdx-local'])
 
 export function ProviderPicker({
   kind,
@@ -45,7 +47,7 @@ export function ProviderPicker({
   const [query, setQuery] = useState('')
   const account = kind === 'account'
   // OKX 在行情这一块是它自带的行情，不是账户：换成那条固定连接的 id。
-  const known = providers.filter((item) => isTradingProvider(item.id) === account)
+  const known = providers.filter((item) => isTradingProvider(item.id) === account && !ASHARE.has(item.id))
   const all: ProviderChoice[] = account
     ? [...known, { id: PAPER, name: t`本机模拟` }]
     : [{ id: OKX_PUBLIC_ID, name: 'OKX' }, ...known, ...(custom ? [{ id: CUSTOM_PROVIDER, name: t`自定义 API` }] : [])]
@@ -58,13 +60,12 @@ export function ProviderPicker({
         [{ title: null, items: of(ACCOUNT) }]
       : [
           { title: t`加密`, items: of(MARKET.crypto) },
-          { title: t`A 股行情`, items: of(MARKET.ashare) },
           { title: t`美股`, items: of(MARKET.us) },
         ]
   ).filter((group) => group.items.length > 0)
   const listed = new Set<string>(account ? ACCOUNT : Object.values(MARKET).flat())
   const rest = shown.filter((item) => !listed.has(item.id))
-  const here = word === '' ? found.filter((item) => isTradingProvider(item.provider) === account) : []
+  const here = account ? found.filter((item) => isTradingProvider(item.provider)) : []
   const nameOf = (id: string) => providers.find((item) => item.id === id)?.name ?? id
   const tiles = (items: readonly ProviderChoice[]) => (
     <div className="kc-conn-tiles">

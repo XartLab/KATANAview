@@ -405,7 +405,7 @@ OKX 数据源上加**只读**的模拟盘账户：余额、持仓、委托、成
 | 账户 | `account` 能力 | 已连接 | 没填密钥、保险箱用不了、被 OKX 拒绝：灰「未配置」并写原因；断线重连中：黄；读取出错：红 |
 | 能否下单 | `trading` 能力 | 这一版不会绿 | 账户只读：灰；账户连着但读到认不得的持仓模式：黄并写原因；账户断了：黄 |
 
-没填密钥时 `account` 是 `not_configured`（原因「还没填 OKX 模拟盘密钥」），行情不受影响；本机服务没连上或服务里没装 OKX 数据源时三盏都是灰的并说明哪一种。
+没填密钥时 `account` 是 `not_configured`（原因「还没填 OKX 的 Key」），行情不受影响；本机服务没连上或服务里没装 OKX 数据源时三盏都是灰的并说明哪一种。
 
 **线路**：`account.watch`（订阅，需要 `account` 能力，参数严格只有 `source`）先推 `snapshot`，之后推增量，断线时 `status` 报 `live: false`；能力不 `ok` 时回 `unsupported` 并带原因。
 前端 `createRemoteSource` 在 `account` 能力 `ok` 时才给数据源一个 `account` 通道；`ServiceSources.account(id)` 同此。事件里没有任何凭据。

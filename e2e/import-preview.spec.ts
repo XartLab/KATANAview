@@ -2,7 +2,7 @@
 import { expect, test } from '@playwright/test'
 import { FIXED_TIME, openPanel } from './support'
 
-// 导入配置前的预览（#2377）：连接窗里「添加」→「自定义 API…」→ 选一个 .yaml 文件 → 先出预览（会登记什么、要不要 token、id 状态），
+// 导入配置前的预览（#2377）：连接窗里「行情数据 › 添加」→「自定义 API」→ 选一个 .yaml 文件 → 先出预览（会登记什么、要不要 token、id 状态），
 // 文本框这时还是空的；id 撞了内置的 → 换一个 id 再预览 → 载入，文本框里的配置换成了新 id。只走到载入，不保存（保存是已有的流程）。
 
 const CONFIG = `id: ashare
@@ -32,10 +32,11 @@ test('选文件先预览：内置 id 撞了，换 id 再预览，载入后文本
   await page.goto('/agents.html?connections&page=connections&service')
   await page.waitForFunction(() => window.agentsHarness !== undefined)
   const dialog = page.getByRole('dialog')
-  await dialog.getByRole('button', { name: '添加连接', exact: true }).click()
-  await dialog.getByRole('button', { name: '自定义 API…' }).click()
+  await dialog.getByRole('button', { name: '添加行情数据' }).click()
+  await dialog.getByText('其他', { exact: true }).click()
+  await dialog.getByRole('button', { name: '自定义 API', exact: true }).click()
 
-  const editor = dialog.getByRole('region', { name: '添加自定义数据源' })
+  const editor = page.getByRole('region', { name: '添加自定义数据源' })
   await editor.locator('input[type=file]').setInputFiles({
     name: 'mine.yaml',
     mimeType: 'text/yaml',

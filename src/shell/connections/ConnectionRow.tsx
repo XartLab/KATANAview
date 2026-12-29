@@ -46,6 +46,10 @@ export function ConnectionRow({
   test,
   testing,
   summary,
+  connectedText,
+  fixed = false,
+  menu,
+  extra,
   onToggle,
   onRestart,
   onAutoConnect,
@@ -65,6 +69,14 @@ export function ConnectionRow({
   uid?: string | undefined
   /** 账户权益（美元），连上了才有。 */
   equity?: string | undefined
+  /** 连着的时候状态写什么（A 股数据写更新到哪天）；不给写「已连接」。 */
+  connectedText?: string | undefined
+  /** 自带的一行（A 股数据）：不能删，也没有要填的。 */
+  fixed?: boolean
+  /** 这一行菜单里自己的几项。 */
+  menu?: ReactNode
+  /** 这一行下面要说的话。 */
+  extra?: ReactNode
   test: TestResult | null
   testing: boolean
   /** 连上的账户概览，画在「详情」里。 */
@@ -104,7 +116,7 @@ export function ConnectionRow({
     if (!connection.on && !local) return { tone: 'off', text: t`已断开` }
     switch (status.kind) {
       case 'connected':
-        return { tone: 'ok', text: t`已连接` }
+        return { tone: 'ok', text: connectedText ?? t`已连接` }
       case 'idle':
       case 'manual':
         return { tone: 'off', text: t`已断开` }
@@ -172,6 +184,7 @@ export function ConnectionRow({
             <DropdownMenuItem onSelect={() => setShowSummary(!showSummary)}>
               {showSummary ? t`收起详情` : t`详情`}
             </DropdownMenuItem>
+            {menu}
             {!isOkxPublic(connection) && (needsForm(connection.provider) || connection.provider === CUSTOM_API) && (
               <DropdownMenuItem onSelect={onSettings}>{t`设置…`}</DropdownMenuItem>
             )}
@@ -186,15 +199,19 @@ export function ConnectionRow({
                 {t`启动时自动连接`}
               </DropdownMenuCheckboxItem>
             )}
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              onSelect={() => {
-                setDeleteError(null)
-                setConfirming(true)
-              }}
-            >
-              {nested ? t`解绑账户…` : t`删除…`}
-            </DropdownMenuItem>
+            {!fixed && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onSelect={() => {
+                    setDeleteError(null)
+                    setConfirming(true)
+                  }}
+                >
+                  {nested ? t`解绑账户…` : t`删除…`}
+                </DropdownMenuItem>
+              </>
+            )}
           </DialogMenuContent>
         </DropdownMenu>
       </div>
@@ -249,6 +266,7 @@ export function ConnectionRow({
           )}
         </div>
       ))}
+      {extra}
       {warnings.map((warning) => (
         <p className="kc-okx-note is-warn" key={warning}>
           {warning}

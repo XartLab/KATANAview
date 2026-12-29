@@ -1,4 +1,4 @@
 project: app
 kind: Changed
-body: '**Connections now fit one readable table, and failures say what to do next.** Live, paper, and public feeds are labelled apart, paper accounts sit in the same list, and data sources have their own tab. If the strategy engine does not start, the window and the account panel show the reason with buttons to restart it, change its settings, or open a paper account instead. ([#1455](https://github.com/XartLab/KATANAview/issues/1455))'
+body: '**The Connections window separates trading accounts from market data.** Accounts are grouped by exchange, and prices keep flowing whether or not an account is linked. Paste an OKX API key block and it fills in by itself, QMT on this computer is found for you, and China A-share data is one ready-to-use row. If something does not connect, the row says why and offers the next step. ([#1455](https://github.com/XartLab/KATANAview/issues/1455))'
 time: 2026-12-30T00:45:00+08:00

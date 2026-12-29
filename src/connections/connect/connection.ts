@@ -117,8 +117,7 @@ const PROVIDERS: readonly ProviderInfo[] = [
     ],
     envs: ['demo', 'live'],
     account: true,
-    help: () =>
-      t`实盘或模拟交易（Demo Trading）的 API，环境要和密钥对得上；权限选「读取」，要下单再加「交易」，不要给提现；密钥只存在本机。`,
+    help: () => t`实盘或模拟交易（Demo Trading）的 API，环境要和密钥对得上；权限选「读取」，要下单再加「交易」。`,
   },
   { id: 'binance', fields: [], envs: ['live'] },
   // QMT：填 qmtcli 命令，本机服务经它读资金、持仓、委托、成交，也经它下单与撤单。
@@ -188,7 +187,7 @@ const PROVIDERS: readonly ProviderInfo[] = [
           ['config', t`按 engine.toml（可能是实盘）`],
           ['sandbox', t`本机模拟撮合（不连账户）`],
         ],
-        note: () => t`按 engine.toml：以文件里写的为准，可能是实盘。本机模拟撮合：只用公开行情，不用密钥。`,
+        note: () => t`按 engine.toml：以文件里写的为准，可能是实盘。本机模拟撮合：只读行情，不用密钥。`,
       },
       {
         key: 'folder',
@@ -284,15 +283,28 @@ export type ConnectionGroup = { provider: string; accounts: Connection[] }
 
 /**
  * 连接窗的两块（2026-12-30 用户定：交易接口和行情接口分开）：trading 按提供方归组，一家可以有几个账户；market 只看价格，一条一行。
+ * A 股只有一行（同日第六轮）：公开数据和本机通达信不分开给人选，ashare、tdx 单独交出来由那一行一起管。
  * 只是呈现上的分法，存的还是一条条连接。
  */
 export function splitConnections(connections: readonly Connection[]): {
   trading: ConnectionGroup[]
   market: Connection[]
+  ashare: Connection | null
+  tdx: Connection | null
 } {
+  let ashare: Connection | null = null
+  let tdx: Connection | null = null
   const trading: ConnectionGroup[] = []
   const market: Connection[] = []
   for (const item of connections) {
+    if (item.provider === 'ashare') {
+      ashare ??= item
+      continue
+    }
+    if (isLocalPathConnection(item)) {
+      tdx ??= item
+      continue
+    }
     if (!isTradingProvider(item.provider) || isOkxPublic(item)) {
       market.push(item)
       continue
@@ -301,7 +313,7 @@ export function splitConnections(connections: readonly Connection[]): {
     if (group) group.accounts.push(item)
     else trading.push({ provider: item.provider, accounts: [item] })
   }
-  return { trading, market }
+  return { trading, market, ashare, tdx }
 }
 
 const PROVIDER_ID = /^[a-z][a-z0-9-]{0,31}$/
@@ -323,7 +335,7 @@ export function providerName(provider: string): string {
     case 'alpaca':
       return 'Alpaca'
     case 'ashare':
-      return t`A 股公开数据`
+      return t`A 股数据`
     case 'tdx-local':
       return t`本地通达信`
     case 'engine':

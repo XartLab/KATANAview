@@ -52,7 +52,7 @@ export function NoAccounts({ ctx }: { ctx: PanelContext }) {
         </>
       }
     >
-      {trial && <p>{t`没有交易所账户也能试：连「策略引擎」，用本机模拟撮合，只读公开行情，不用密钥。`}</p>}
+      {trial && <p>{t`没有交易所账户也能试：在本机模拟成交，不用密钥。`}</p>}
       <ConnectSuggestion provider="qmt" ctx={ctx} />
     </PanelState>
   )
@@ -86,7 +86,7 @@ function EngineNotRunning({ ctx, engine }: { ctx: PanelContext; engine: EnginePr
           <Button
             onClick={() => ctx.openDialog({ type: 'connections', page: 'connections', add: { paperMarket: 'ashare' } })}
           >
-            {t`改开模拟盘账户`}
+            {t`改开本机模拟账户`}
           </Button>
         </>
       }

@@ -3,7 +3,7 @@ import { I18nProvider } from '@lingui/react'
 import type { Account } from '@katanaview/ledger'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, expect, it } from 'vite-plus/test'
-import { newConnection, newPublicConnection } from '../../connections/connect/connection'
+import { bitKeys, newConnection } from '../../connections/connect/connection'
 import { activateLocale, i18n } from '../../i18n/i18n'
 import { createConsoleController } from '../../workspace/store'
 import { ConnectionForm, type FormMode } from './ConnectionForm'
@@ -19,24 +19,30 @@ const form = (mode: FormMode) =>
         providers={[]}
         controller={controller()}
         vault={{ state: 'ready' }}
-        onCancel={() => {}}
         onDone={() => {}}
-        onAddAccount={() => {}}
       />
     </I18nProvider>,
   )
 
-it('OKX 公开行情的设置不给填密钥，引到新建带密钥的连接；带密钥的 OKX 照常能换密钥', () => {
-  const open = form({ kind: 'edit', connection: newPublicConnection('okx')! })
-  expect(open).not.toContain('type="password"')
-  expect(open).toContain('新建带密钥的连接')
-  expect(open).toContain('公开')
+it('OKX 绑定：三个密钥框、粘贴自动填、只说一句 Key 存在哪；改设置时密钥先收着', () => {
+  const adding = form({ kind: 'add', provider: 'okx' })
+  expect(adding.match(/type="password"/g)).toHaveLength(3)
+  expect(adding).toContain('粘贴自动填')
+  expect(adding).toContain('Key 只存在这台电脑')
+  expect(adding).toContain('这是模拟账户的 Key')
+  expect(adding).not.toContain('提现')
   const keyed = form({ kind: 'edit', connection: newConnection({ id: 'c1', provider: 'okx' }) })
-  expect(keyed.match(/type="password"/g)).toHaveLength(3)
-  expect(keyed).not.toContain('新建带密钥的连接')
+  expect(keyed).not.toContain('type="password"')
+  expect(keyed).toContain('更换密钥')
 })
 
-it('BIT 添加默认显示证券三项密钥及明文跟踪列表，编辑 UTA 只显示两项密钥', () => {
+it('在这台电脑上找到的 QMT：命令已经填好，还是要人自己说登录的是不是模拟账户', () => {
+  const found = form({ kind: 'add', provider: 'qmt', prefill: { command: 'C:/tools/qmtcli.exe' } })
+  expect(found).toContain('value="C:/tools/qmtcli.exe"')
+  expect(found).toContain('登录的是模拟账户')
+})
+
+it('BIT 添加默认显示证券三项密钥及明文跟踪列表，编辑 UTA 密钥先收着、只有两项', () => {
   const adding = form({ kind: 'add', provider: 'bit' })
   expect(adding).toContain('App Key')
   expect(adding).toContain('App Secret')
@@ -46,9 +52,9 @@ it('BIT 添加默认显示证券三项密钥及明文跟踪列表，编辑 UTA �
   expect(adding).toContain('不可下单')
   const connection = newConnection({ id: 'c1', provider: 'bit', fields: { bitApi: 'uta', symbols: 'MSFT.US' } })
   const editing = form({ kind: 'edit', connection })
-  expect(editing).toContain('Access Key')
-  expect(editing).toContain('Secret Key')
-  expect(editing.match(/type="password"/g)).toHaveLength(2)
+  expect(editing).toContain('更换密钥')
+  expect(editing).not.toContain('type="password"')
+  expect(bitKeys('uta').map((field) => field.label())).toEqual(['Access Key', 'Secret Key'])
   expect(editing).not.toContain('Access Token')
   expect(editing).toContain('value="MSFT.US"')
   expect(editing).toContain('Alpaca')
