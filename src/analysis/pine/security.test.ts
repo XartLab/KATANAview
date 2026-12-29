@@ -84,12 +84,19 @@ describe('request.security 的取数', () => {
     expect((await market.load('ETHUSDT', 5, range))?.length).toBe(5)
   })
 
-  it('取满上限还缺前段：要齐全的（回测）算取不到，画指标的照给', async () => {
+  it('取满上限还缺前段：要齐全的（回测）明说没算，画指标的照给', async () => {
     const full = hourly(MAX_SERIES_BARS).map((bar) => ({ ...bar, time: bar.time + 100 * HOUR }))
     const market = pineMarket('k', 'BTCUSDT.BINANCE', () => source(async () => full, T0 + 30_000 * HOUR))
     const range = { from: T0, until: T0 + 30_000 * HOUR, bars: 30_000 }
     expect((await market.load('ETHUSDT', 3600, range))?.length).toBe(MAX_SERIES_BARS)
-    expect(await market.load('ETHUSDT', 3600, { ...range, complete: true })).toBeNull()
+    await expect(market.load('ETHUSDT', 3600, { ...range, complete: true })).rejects.toThrow('truncated')
+    // 脚本写没写 ignore_invalid_symbol，整次都明说没算。
+    const run = vi.fn(async (series: PineSeries[]) => ({
+      ok: true as const,
+      result: { requests: series.length > 0 ? [] : [{ symbol: 'ETHUSDT', interval: 3600 }] } as never,
+    }))
+    const got = await runWithSeries(run, market, { ...range, complete: true })
+    expect(got.outcome.ok).toBe(false)
   })
 
   it('图上最后一根之后收盘的不给（回测、回放用历史段时不看后面的）', async () => {

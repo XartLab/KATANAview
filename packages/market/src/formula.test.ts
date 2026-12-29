@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Bar, Datafeed } from '@katanaview/chart/datafeed'
-import { describe, expect, it } from 'vite-plus/test'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import { parseSymbolQuery } from './query'
 import { emptyFilter, parseSymbolRef } from './catalog'
 import {
@@ -143,6 +143,56 @@ describe('formula division by zero', () => {
   })
 })
 
+describe('formula live bar that cannot be computed right after history', () => {
+  // 照图表的接法（attachDatafeed）：先订阅、再取历史。
+  const setup = () => {
+    const listeners = new Map<string, (bar: Bar) => void>()
+    const history = new Map([
+      ['A.SIM', [bar(1, 10)]],
+      ['B.SIM', [bar(1, 2)]],
+    ])
+    const feed = formulaFeed((leg) => ({
+      getBars: async () => history.get(leg)!,
+      subscribeBars: (_request, onBar) => {
+        listeners.set(leg, onBar)
+        return () => {}
+      },
+    }))
+    const symbol = 'A@SIM/B@SIM.FORMULA'
+    const reset = vi.fn()
+    const got: number[] = []
+    feed.subscribeBars({ symbol, interval: 'D' }, (next) => got.push(next.close), undefined, reset)
+    const load = () => feed.getBars({ symbol, interval: 'D', limit: 10, signal: new AbortController().signal })
+    const push = (leg: string, close: number) => listeners.get(leg)!(bar(1, close))
+    return { history, load, push, reset, got }
+  }
+
+  it('asks for a reset once when the first live update divides by zero', async () => {
+    const { history, load, push, reset, got } = setup()
+    expect((await load()).map((item) => item.close)).toEqual([5])
+    push('B.SIM', 0)
+    push('A.SIM', 10)
+    expect(reset).toHaveBeenCalledTimes(1)
+    expect(got).toEqual([])
+
+    // 重取后历史里没有这一根了，再推不会又要重取。
+    history.set('B.SIM', [bar(1, 0)])
+    expect(await load()).toEqual([])
+    push('B.SIM', 0)
+    expect(reset).toHaveBeenCalledTimes(1)
+  })
+
+  it('also resets when the zero arrived while history was still loading, without looping', async () => {
+    const { load, push, reset } = setup()
+    push('B.SIM', 0)
+    await load()
+    expect(reset).toHaveBeenCalledTimes(1)
+    // 历史接口还没跟上实时价时，重取回来同一根不再要第二次。
+    await load()
+    expect(reset).toHaveBeenCalledTimes(1)
+  })
+})
+
 describe('formula reconnect', () => {
   it('keeps every unpaired bar while one leg replays its backlog first', () => {
     const listeners: ((bar: Bar) => void)[] = []
@@ -213,6 +263,11 @@ describe('formula search', () => {
     expect(parseSymbolQuery('BTC-USDT-SWAP * 100')).toMatchObject({ native: null, text: 'BTC-USDT-SWAP * 100' })
     expect(parseSymbolQuery('BTC-USDT-SWAP - ETH-USDT-SWAP').text).toBe('BTC-USDT-SWAP - ETH-USDT-SWAP')
     expect(parseSymbolQuery('BTC-USDT-SWAP okx')).toMatchObject({ native: 'BTC-USDT-SWAP', text: '' })
+  })
+
+  it('reads a plus or minus glued to the next word as an operator', () => {
+    for (const text of ['BTC-USDT-SWAP +100', 'BTC-USDT-SWAP +ETH-USDT-SWAP', 'BTC-USDT-SWAP -ETH-USDT-SWAP'])
+      expect(parseSymbolQuery(text)).toMatchObject({ native: null, text })
   })
 
   it('reads a pair followed by an operator as a formula', () => {

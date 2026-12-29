@@ -27923,6 +27923,11 @@ msgstr "Script editor"
 msgid "脚本读了其他品种，看变量还不支持"
 msgstr ""
 
+#. placeholder {0}: error.symbol
+#: src/analysis/pine/security.ts
+msgid "脚本读的 {0} 超过一次能取的 {MAX_SERIES_BARS} 根，图上这段缺前面一截，这次没有算。换短一点的区间或大一点的周期。"
+msgstr ""
+
 #: src/analysis/pine/security.ts
 msgid "脚本读的其他品种和周期超过 {MAX_SERIES} 个，这次没有算。"
 msgstr ""

@@ -170,6 +170,10 @@ export function formulaFeed(feedFor: (legRef: string) => Datafeed): Datafeed {
     if (!formula) throw new Error(`not a formula ref: ${ref}`)
     return formula
   }
+  // 图表先订阅、后取历史（attachDatafeed）：取到最新一段时把末根各腿的值交给已有的订阅，它才知道图上有这一根。
+  type Loaded = { time: number; legs: ReadonlyMap<string, Bar> }
+  const subscribers = new Map<string, Set<(loaded: Loaded) => void>>()
+  const key = (request: { symbol: string; interval: string }) => `${request.symbol}|${request.interval}`
   return {
     async getBars(request) {
       const formula = read(request.symbol)
@@ -188,10 +192,21 @@ export function formulaFeed(feedFor: (legRef: string) => Datafeed): Datafeed {
           ),
         )
         const joined = formulaBars(formula, new Map(history))
-        if (joined.length > 0 || attempt >= legs.length || history.some(([, bars]) => bars.length === 0)) return joined
-        const reached = Math.min(...history.map(([, bars]) => bars.at(-1)!.time))
-        if (end !== undefined && reached >= end) return joined
-        end = reached
+        const reached = Math.min(...history.map(([, bars]) => bars.at(-1)?.time ?? -Infinity))
+        const done =
+          joined.length > 0 || attempt >= legs.length || reached === -Infinity || (end !== undefined && reached >= end)
+        if (!done) {
+          end = reached
+          continue
+        }
+        if (request.end === undefined) {
+          const time = joined.at(-1)?.time
+          if (time !== undefined) {
+            const at = history.map(([leg, bars]) => [leg, bars.find((item) => item.time === time)!] as const)
+            for (const sync of subscribers.get(key(request)) ?? []) sync({ time, legs: new Map(at) })
+          }
+        }
+        return joined
       }
     },
     subscribeBars(request, onBar, onStatus, onResetCacheNeeded) {
@@ -201,6 +216,28 @@ export function formulaFeed(feedFor: (legRef: string) => Datafeed): Datafeed {
       const down = new Set<string>()
       // 已经发出去、还没走完的那根的时间：它后来算不出了（分母走到 0），让图重取，不留旧值。
       let shown: number | null = null
+      let loaded: Loaded | undefined
+      let asked: number | null = null
+      // 图上那根现在算不出了就让图重取。另一条腿还没推这一根时拿历史里的值试：这样仍算不出才是真的算不出，不是没到齐。
+      // 同一根只要一次：历史接口还没跟上实时价时，重取回来还是它。
+      const drop = () => {
+        if (shown === null || asked === shown) return
+        const time = shown
+        const known = (leg: string) =>
+          seen.get(leg)?.get(time) ?? (loaded?.time === time ? loaded.legs.get(leg) : undefined)
+        if (!formulaLegs(formula).every(known) || formulaBar(formula, known)) return
+        asked = time
+        shown = null
+        onResetCacheNeeded?.()
+      }
+      const sync = (next: Loaded) => {
+        loaded = next
+        if (shown !== null && next.time < shown) return
+        shown = next.time
+        drop()
+      }
+      const own = subscribers.get(key(request)) ?? new Set()
+      subscribers.set(key(request), own.add(sync))
       const stop = [...seen].map(([symbol, own]) =>
         feedFor(symbol).subscribeBars(
           { ...request, symbol },
@@ -208,12 +245,10 @@ export function formulaFeed(feedFor: (legRef: string) => Datafeed): Datafeed {
             own.set(bar.time, bar)
             const joined = formulaBar(formula, (leg) => seen.get(leg)?.get(bar.time))
             if (!joined) {
-              if (shown === bar.time) {
-                shown = null
-                onResetCacheNeeded?.()
-              }
+              if (shown === bar.time) drop()
               return
             }
+            asked = null
             shown = bar.time
             for (const held of seen.values()) for (const time of held.keys()) if (time < bar.time) held.delete(time)
             onBar(joined)
@@ -226,7 +261,10 @@ export function formulaFeed(feedFor: (legRef: string) => Datafeed): Datafeed {
           onResetCacheNeeded,
         ),
       )
-      return () => stop.forEach((unsubscribe) => unsubscribe())
+      return () => {
+        own.delete(sync)
+        stop.forEach((unsubscribe) => unsubscribe())
+      }
     },
   }
 }
