@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import { canon, dec, type Account, type Order, type Trade } from '@katanaview/ledger'
+import { canon, dec, type Account, type Order, type Side, type Trade } from '@katanaview/ledger'
 import type { Instrument } from '@katanaview/market/instruments'
+import { now as clockNow } from '../../connections/clock'
 import { knownInstrument } from '../../connections/sources/data-sources'
 import { useMemo } from 'react'
 import type { PanelHost } from '../kit/host'
@@ -63,7 +64,7 @@ const sellableFrom = (
   instrument: string,
   fills: readonly Trade[],
   liveOrders: readonly Order[],
-  now = Date.now(),
+  now = clockNow(),
 ): Sellable | null =>
   ashareSellableOf({
     account,
@@ -75,10 +76,28 @@ const sellableFrom = (
   })
 
 /** 点下去那一刻读（快捷键、菜单用）。 */
-export function ashareSellableNow(host: PanelHost, accountId: string, instrument: string): Sellable | null {
+export function ashareSellableNow(
+  host: Pick<PanelHost, 'ledger'>,
+  accountId: string,
+  instrument: string,
+  now?: number,
+): Sellable | null {
   const account = readAccounts(host.ledger).find((item) => item.id === accountId)
   if (!isAsharePaper(account)) return null
-  return sellableFrom(account, instrument, readFills(host.ledger), readLiveOrders(host.ledger))
+  return sellableFrom(account, instrument, readFills(host.ledger), readLiveOrders(host.ledger), now)
+}
+
+/**
+ * 卖单发出去之前再问一次：一股都卖不了时返回要显示的拒绝，能卖、买单、别的账户是 null。
+ * 菜单、确认框开着的时候可卖数会变（另一张卖单占满了），所以点下去和确认下单各问一次，不用摆出来那一刻的结果。
+ */
+export function sellRejection(
+  host: Pick<PanelHost, 'ledger'>,
+  order: { account: string; instrument: string; side: Side },
+  now?: number,
+): { ok: false; code: 'position'; message: string } | null {
+  const blocked = order.side === 'sell' ? ashareSellableNow(host, order.account, order.instrument, now)?.blocked : null
+  return blocked ? { ok: false, code: 'position', message: noSellableNote(blocked) } : null
 }
 
 const noFills = (): Trade[] => []

@@ -24,7 +24,7 @@ import { confirmThen, notionalOf } from '../../kit/order/confirm-rule'
 import { priceAtTicks, ticksFrom } from '../../kit/order/order-ticket-offset'
 import { requestPositionAction } from '../../kit/order/position-action'
 import { noteResult } from '../../kit/order/trade-note'
-import { ashareSellableNow, noSellableNote } from '../../ledger-tables/ashare-sellable'
+import { ashareSellableNow, noSellableNote, sellRejection } from '../../ledger-tables/ashare-sellable'
 import { triggerName } from '../../kit/alerts/trigger-names'
 import { priceLabel } from '../copy-price'
 import { isLive, parseTradeLine, priceText } from './trade-overlay'
@@ -100,6 +100,9 @@ export function tradeOrderEntries(
     disabled: rescaled || scope === null || price === null || (side === 'sell' && noSell !== null),
     onSelect: () => {
       if (!scope || price === null || rescaled) return
+      const rejected = () => sellRejection(host, { account: scope.accountId, instrument: scope.instrument, side })
+      const now = rejected()
+      if (now) return void noteResult(ctx.instance.id, Promise.resolve(now))
       const code = instrumentCode(scope.instrument)
       const name = side === 'buy' ? t`买入` : t`卖出`
       const kind = type === 'limit' ? t`限价` : t`止损`
@@ -107,7 +110,13 @@ export function tradeOrderEntries(
         side,
         title: t`确认${name} ${code}`,
         lines: [t`${name} ${code} · ${kind} ${amount}${where}`],
-        run: () => void noteResult(ctx.instance.id, placeAt(host.execution, scope, side, type, qty, price)),
+        run: () => {
+          const late = rejected()
+          void noteResult(
+            ctx.instance.id,
+            late ? Promise.resolve(late) : placeAt(host.execution, scope, side, type, qty, price),
+          )
+        },
       })
     },
   }))

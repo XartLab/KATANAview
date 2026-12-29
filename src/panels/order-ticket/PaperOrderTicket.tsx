@@ -43,7 +43,7 @@ import { applyMarginChange } from './margin-change'
 import { OrderEditCard } from './OrderEditCard'
 import { FeeTiers, LiquidationAfter } from './LiquidationAfter'
 import { paperRequest } from './paper-draft'
-import { useAshareSellable } from '../ledger-tables/ashare-sellable'
+import { sellRejection, useAshareSellable } from '../ledger-tables/ashare-sellable'
 import { ashareTicketLabels, paperTicketLabels } from './paper-ticket-labels'
 import { paperMarginAvailable, paperSpotFunds } from './ticket-actions'
 import { useMarginSetting } from './use-margin-read'
@@ -175,6 +175,7 @@ export function PaperOrderTicket({
     }
   }, [])
   const fail = (text: string) => setMessage({ text, bad: true })
+  const noOpenTime = t`查不到下一次开盘的时间，次日开盘单先不能下`
   // KatanaUI 0.8.0 只受控价格。沿用票据自身的开仓 / 限价切换，保留数量、杠杆和保护草稿。
   const receivePrice = useEffectEvent((quote: TicketPrice) => {
     if (quote.accountId !== account.id || quote.instrument !== instrument || blocked) return
@@ -229,6 +230,12 @@ export function PaperOrderTicket({
     if (!active.current) return
     // 预检、确认框等着的时候行情断了：不凭旧价发出去
     if (lockedNow.current) return fail(lockedNow.current)
+    // 同上，可卖数也可能在这期间被别的卖单占满；次日开盘单按开盘那一刻算
+    const clock = clockNow()
+    const at = sellMoment(request.tif === 'at_open' ? 'at_open' : 'now', clock, ashare?.auction('open', clock) ?? null)
+    if (at === null) return fail(noOpenTime)
+    const rejected = sellRejection(host, request, at)
+    if (rejected) return fail(rejected.message)
     setBusy(true)
     try {
       const result = await execution.place(request)
@@ -427,12 +434,7 @@ export function PaperOrderTicket({
           defaultQty={rememberedQty(instrument) ?? spec.minQty ?? step}
           busy={busy || !!pending}
           locked={
-            blocked ??
-            (!trading.connected
-              ? t`未连接本机服务，不能下单。`
-              : sellAt === null
-                ? t`查不到下一次开盘的时间，次日开盘单先不能下`
-                : noPrice)
+            blocked ?? (!trading.connected ? t`未连接本机服务，不能下单。` : sellAt === null ? noOpenTime : noPrice)
           }
           onSubmit={(request, notional) => void submitAuction(request, notional)}
         />

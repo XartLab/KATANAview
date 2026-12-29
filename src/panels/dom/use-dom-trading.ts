@@ -12,7 +12,7 @@ import { typeName } from '../kit/order/order-ticket-model'
 import { pickTradeAccount, tradableAccounts } from '../kit/order/trade-accounts'
 import { noteResult } from '../kit/order/trade-note'
 import type { PanelContext } from '../kit/types'
-import { ashareSellableNow, noSellableNote } from '../ledger-tables/ashare-sellable'
+import { sellRejection } from '../ledger-tables/ashare-sellable'
 import { instrumentCode, readAccounts, readLiveOrders } from '../ledger-tables/ledger-view'
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import type { DomAction, DomOrderMark } from './dom-orders'
@@ -93,14 +93,16 @@ export function useDomTrading(
   const note = (message: string) => void noteResult(chart, Promise.resolve({ ok: false, code: 'invalid', message }))
 
   const send = async (request: OrderRequest) => {
+    const late = sellRejection(host, request)
+    if (late) return note(late.message)
     const result = await host.execution.place(request)
     if (result.ok) rememberQty(symbol, request.qty)
     else void noteResult(chart, Promise.resolve(result))
   }
   const submit = async (request: OrderRequest, side: Side, lines: string[]) => {
     // A 股不能卖空：点价和市价卖出都在预检之前拦下（买入、撤单、改价不走这里）
-    const noSell = side === 'sell' ? ashareSellableNow(host, request.account, symbol)?.blocked : null
-    if (noSell) return note(noSellableNote(noSell))
+    const rejected = sellRejection(host, request)
+    if (rejected) return note(rejected.message)
     const checked = await host.execution.check(request)
     if (!checked.ok) return note(checked.message)
     const price = request.type === 'limit' ? request.price : request.type === 'market' ? last : request.stopPrice

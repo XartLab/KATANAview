@@ -14,7 +14,7 @@ import { useResolvedSymbol } from '../../kit/symbol/resolve-symbol'
 import { useTopOfBook } from '../../kit/symbol/use-top-of-book'
 import { useLastClose } from '../hud/last-close'
 import { set } from '../shared'
-import { ashareSellableNow, noSellableNote, useAshareSellable } from '../../ledger-tables/ashare-sellable'
+import { sellRejection, useAshareSellable } from '../../ledger-tables/ashare-sellable'
 import { placeMarket, tradeQty } from './trade-actions'
 import type { TradeBarProps, TradeSide } from './trade-bar/trade-bar-contract'
 import { useTradeScope } from './use-trade-scope'
@@ -47,12 +47,9 @@ export function useTradeBar(ctx: PanelContext): TradeBarProps | null {
   const go = (side: TradeSide) => {
     if (busy || !scope || blocked !== undefined) return
     // A 股不能卖空：快捷键到这里时卖出块可能根本没摆出来
-    const noSell = side === 'sell' ? ashareSellableNow(host, scope.accountId, scope.instrument)?.blocked : null
-    if (noSell)
-      return void noteResult(
-        ctx.instance.id,
-        Promise.resolve({ ok: false, code: 'position', message: noSellableNote(noSell) }),
-      )
+    const rejected = () => sellRejection(host, { account: scope.accountId, instrument: scope.instrument, side })
+    const now = rejected()
+    if (now) return void noteResult(ctx.instance.id, Promise.resolve(now))
     const code = instrumentCode(scope.instrument)
     const name = side === 'buy' ? t`买入` : t`卖出`
     confirmThen(host, ctx, notionalOf(qty, trading.last), {
@@ -63,6 +60,8 @@ export function useTradeBar(ctx: PanelContext): TradeBarProps | null {
         ...(trading.account ? [trading.account.name] : []),
       ],
       run: () => {
+        const late = rejected()
+        if (late) return void noteResult(ctx.instance.id, Promise.resolve(late))
         setBusy(true)
         void noteResult(ctx.instance.id, placeMarket(host.execution, scope, side, qty)).finally(() => setBusy(false))
       },
