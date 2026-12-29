@@ -44,6 +44,9 @@ it('现货限价单改量只加回自己冻结的余额，条件单不重复加�
   const stop = env.place({ side: 'sell', type: 'stop', stopPrice: '90', qty: '0.2' })
   expect(env.gateway.amend(limit, { qty: '0.81' }, 'ui')).toMatchObject({ ok: false, code: 'position' })
   expect(env.gateway.amend(limit, { qty: '0.8' }, 'ui').ok).toBe(true)
+  // 限价单改到 0.8 还没确认：先按 0.8 占着，确认没改成才放
+  expect(env.gateway.amend(stop, { qty: '0.21' }, 'ui')).toMatchObject({ ok: false, code: 'position' })
+  env.report({ orders: [], fills: [], amendRejected: limit })
   expect(env.gateway.amend(stop, { qty: '0.41' }, 'ui')).toMatchObject({ ok: false, code: 'position' })
   expect(env.gateway.amend(stop, { qty: '0.4' }, 'ui').ok).toBe(true)
   env.report({ orders: [], fills: [], amendRejected: stop })
@@ -78,6 +81,44 @@ it('接入前就有 0.4 币：平仓被拒、一个没卖，原来 1 币的止�
   env.end(stop, 'canceled')
   env.end(env.sent.at(-1)!.id, 'rejected')
   expect(env.hung()).toMatchObject([{ stopPrice: '90', qty: '1' }])
+})
+
+// OKX 的可用余额带着比步长更细的尾数。带最小量的规格以前不取整，平仓和挂回都被自己的规则拒掉，持仓没了保护。
+it.each(['filled', 'rejected'] as const)(
+  '余额只解冻一半还带尾数：平仓量先取整，平仓 %s 后剩下的有止损',
+  async (end) => {
+    vi.useFakeTimers({ now: T0 })
+    const world: World = { port: createMemoryPort(), counter: 0, now: T0 }
+    const env = await boot(world, { qtyStep: '0.00000001', minQty: '0.00001' })
+    env.end(env.place({ side: 'buy' }), 'filled')
+    env.snapshot('1')
+    const stop = env.place({ side: 'sell', type: 'stop', stopPrice: '90', qty: '1' })
+    const closed = env.gateway.sellSpot(env.account(), SPOT, 'ui', '1', [stop])
+    if (!closed.ok) throw new Error(why(closed))
+    env.snapshot('0.50000000001')
+    env.end(stop, 'canceled')
+    vi.advanceTimersByTime(11_000)
+    vi.useRealTimers()
+    expect(env.sent.at(-1)).toMatchObject({ id: closed.id, type: 'market', side: 'sell', qty: '0.5' })
+    env.end(closed.id!, end)
+    expect(env.hung()).toMatchObject([{ stopPrice: '90', qty: '0.5' }])
+  },
+)
+
+it('改大数量还没确认：另一张卖单按改大后的占用算，确认或拒绝以后按实际的算', async () => {
+  const env = await boot()
+  env.end(env.place({ side: 'buy' }), 'filled')
+  env.snapshot('1')
+  const a = env.place({ side: 'sell', type: 'stop', stopPrice: '90', qty: '0.2' })
+  const second = (qty: string) =>
+    env.gateway.place(
+      { account: env.account(), instrument: SPOT, side: 'sell', type: 'stop', stopPrice: '91', qty },
+      'ui',
+    )
+  expect(env.gateway.amend(a, { qty: '0.9' }, 'ui')).toMatchObject({ ok: true })
+  expect(second('0.8')).toMatchObject({ ok: false, code: 'position' })
+  env.report({ orders: [], fills: [], amendRejected: a })
+  expect(second('0.8')).toMatchObject({ ok: true })
 })
 
 /** 买 1 个、挂好止损、点了平仓，止损已经撤掉。 */

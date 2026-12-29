@@ -49,7 +49,7 @@ export type VenueExitsDeps = {
   ordersOf: (accountId?: string) => Order[]
   isLive: (order: Order) => boolean
   /** 按数量步长向下取整。 */
-  floor: (qty: Dec, instrument: string) => Dec
+  floor: (qty: Dec, instrument: string, accountId: string) => Dec
   /** 按数量步长取整后的净持仓。 */
   heldOf: (accountId: string, instrument: string) => Dec
   /** 台账说没有仓位了，交易所那边也对得上。 */
@@ -397,7 +397,7 @@ export function createVenueExits(deps: VenueExitsDeps) {
     if (!account || !target || !held.gt(0)) return give('撤单的时候仓位已经没有了，不用再平', 'canceled')
     const available = availableOf(account, task.instrument)
     if (available?.lt(held) && !task.expired) return
-    const qty = available === null ? held : deps.floor(D.min(held, available), task.instrument)
+    const qty = available === null ? held : deps.floor(D.min(held, available), task.instrument, task.accountId)
     if (!qty.gt(0)) return give('卖单撤掉以后余额一直没有解冻，没有平仓')
     if (qty.lt(held)) patch(close.id, { lostStop: `余额没有全部解冻，只卖了 ${canon(qty)}` })
     if (task.timer) clearTimeout(task.timer)
@@ -537,7 +537,9 @@ export function createVenueExits(deps: VenueExitsDeps) {
     // 先给止损预留实际有效量，仍按撤单的逆序恢复。
     let available = room
     for (const group of [...back].sort((a, b) => Number(b.some(isStop)) - Number(a.some(isStop)))) {
-      const qty = D.min(available, allocation.get(group)!)
+      const wanted = allocation.get(group)!
+      // 原量能全挂回就照原量；剩得不够时余额可能带零头，先取整，不然交易所不收
+      const qty = available.gte(wanted) ? wanted : deps.floor(available, close.instrument, close.accountId)
       allocation.set(group, qty)
       available = available.minus(qty)
     }

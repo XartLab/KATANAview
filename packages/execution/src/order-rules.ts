@@ -45,6 +45,8 @@ type Inventory = {
   ordersOf: (accountId: string) => Order[]
   netQty: (accountId: string, instrument: string) => string
   isLiveOrder: (order: Order) => boolean
+  /** 改单发出去还没确认时要改成的数量。 */
+  amendedQty: (id: string) => string | undefined
 }
 
 function changed(price: string | null, original: string | null) {
@@ -58,7 +60,14 @@ function pass<T, Op extends 'submit' | 'amend' | 'bracket' | 'restore'>(value: T
 
 export type OrderRules = ReturnType<typeof createOrderRules>
 
-export function createOrderRules({ ordersOf, netQty, isLiveOrder, reduceRoom, specOf }: Inventory) {
+export function createOrderRules({ ordersOf, netQty, isLiveOrder, reduceRoom, specOf, amendedQty }: Inventory) {
+  // 改单没确认前不知道场所按新的还是旧的算，占用取大的那个
+  const reserving = (orders: Order[]) =>
+    orders.map((order) => {
+      const next = amendedQty(order.id)
+      return next !== undefined && dec(next).gt(order.qty) ? { ...order, qty: next } : order
+    })
+
   function spotReserved(
     accountId: string,
     base: string,
@@ -67,7 +76,7 @@ export function createOrderRules({ ordersOf, netQty, isLiveOrder, reduceRoom, sp
     exempt?: ReadonlySet<string>,
   ) {
     return sellReservation(
-      booked,
+      reserving(booked),
       accountId,
       (ref) => {
         const spec = specOf(ref)
@@ -179,7 +188,8 @@ export function createOrderRules({ ordersOf, netQty, isLiveOrder, reduceRoom, sp
     const resting = confirmed
       ? ZERO
       : (spot?.qty ??
-        sellReservation(booked, account.id, instrument, (item) => isLiveOrder(item) && !exempt?.has(item.id)).qty)
+        sellReservation(reserving(booked), account.id, instrument, (item) => isLiveOrder(item) && !exempt?.has(item.id))
+          .qty)
     if (remaining.gt(sellBalance(held, resting))) return rejectSale(instrument, held, resting)
     if (coin && spot) {
       const total = dec(coin.cash ?? coin.equity)

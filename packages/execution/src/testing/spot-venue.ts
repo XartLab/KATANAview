@@ -25,7 +25,11 @@ const SPEC: InstrumentInput = {
 export const T0 = Date.UTC(2026, 11, 18, 2)
 const IDENTITY = { provider: 'okx', ref: 'okx:1:demo', env: 'demo', name: 'OKX 1', currency: 'USDT' } as const
 export type World = { port: LedgerPort; counter: number; now: number }
-export async function boot(world: World = { port: createMemoryPort(), counter: 0, now: T0 }) {
+export async function boot(
+  world: World = { port: createMemoryPort(), counter: 0, now: T0 },
+  limits: Pick<InstrumentInput, 'minQty' | 'qtyStep'> = { qtyStep: '0' },
+) {
+  const spec = { ...SPEC, ...limits }
   const sent: VenueOrderIn[] = []
   let online = true
   let listener: ((update: VenueUpdate) => void) | null = null
@@ -64,7 +68,7 @@ export async function boot(world: World = { port: createMemoryPort(), counter: 0
     ledger,
     storage: { getItem: () => null, setItem: () => {} },
     replay: createFakeReplayPort().port,
-    specFor: (ref) => (ref === SPOT ? SPEC : ref === 'C1BTC' ? { ...SPEC, ref, quote: 'BTC' } : null),
+    specFor: (ref) => (ref === SPOT ? spec : ref === 'C1BTC' ? { ...spec, ref, quote: 'BTC' } : null),
     wallNow: () => world.now,
     riskPollMs: 0,
     venues: [() => venue],

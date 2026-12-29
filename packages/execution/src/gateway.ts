@@ -8,7 +8,8 @@ import {
   canon,
   D,
   dec,
-  floorLot,
+  allowsExactClose,
+  floorQuantity,
   isMultiple,
   normalize,
   paperFeeItems,
@@ -959,6 +960,11 @@ export function createGateway(deps: GatewayDeps) {
   const isLiveOrder = (order: Pick<Order, 'state'>) => order.state === 'working' || order.state === 'partial'
   // 发单的 settled 可能迟于第一次改单。只认改单拒绝、括号回执或台账已确认的目标值。
   const amending = new Map<string, Amendment | 'bracket'>()
+  /** 还没确认的改单要改成的数量。 */
+  const amendedQty = (id: string) => {
+    const patch = amending.get(id)
+    return patch === undefined || patch === 'bracket' ? undefined : patch.qty
+  }
   const amendPending = () =>
     reject('venue', /*i18n*/ { id: 'execution.venue.amendPending', message: '上一次修改还没确认' })
   function reconcileAmendments() {
@@ -1183,7 +1189,7 @@ export function createGateway(deps: GatewayDeps) {
       .derive()
       .positions(accountId)
       .find((row) => row.instrument === instrument && row.leg === 'net')?.qty ?? '0'
-  const rules = createOrderRules({ ordersOf, netQty, isLiveOrder, reduceRoom, specOf: storedSpec })
+  const rules = createOrderRules({ ordersOf, netQty, isLiveOrder, reduceRoom, specOf: storedSpec, amendedQty })
 
   // ---- 风控（决策记录 0021） ----
 
@@ -3128,7 +3134,7 @@ export function createGateway(deps: GatewayDeps) {
     ordersOf,
     isLive: isLiveOrder,
     floor: floorToStep,
-    heldOf: (accountId, instrument) => floorToStep(dec(netQty(accountId, instrument)), instrument),
+    heldOf: (accountId, instrument) => floorToStep(dec(netQty(accountId, instrument)), instrument, accountId),
     isFlat: (accountId, instrument, since) => {
       const account = accountOf(accountId)
       return account !== undefined && isFlat(account, instrument, since)
@@ -4342,12 +4348,15 @@ export function createGateway(deps: GatewayDeps) {
    * 平仓数量向下取整到品种的数量步长（#407 跟进）：现货买入扣币种手续费后，持仓是 0.00099899001 这种比步长更细的数，
    * 原样发出去交易所会拒「不是步长的整数倍」。步长是 0（不校验）的品种不动；不足一个步长的零头平不了，当作没有仓位。
    */
-  function floorToStep(qty: Dec, instrument: string): Dec {
+  function floorToStep(qty: Dec, instrument: string, accountId: string): Dec {
     const spec = ensureSpec(instrument)
-    if (spec?.minQty !== undefined) return qty
+    const account = accountOf(accountId)
+    // 带最小量的规格：模拟盘、回放收得下带零头的全平，交易所收不下，照样要取整
+    const exact = account?.paper?.market === 'ashare' || (account && allowsExactClose(account, 'sell', true, false))
+    if (spec?.minQty !== undefined && exact) return qty
     const step = dec(spec?.qtyStep ?? '0')
     if (!step.gt(0)) return qty
-    const floored = floorLot(qty.abs(), step)
+    const floored = floorQuantity(qty.abs(), step, spec?.minQty === undefined ? step : dec(spec.minQty))
     return qty.isNegative() ? floored.negated() : floored
   }
 
@@ -4390,7 +4399,7 @@ export function createGateway(deps: GatewayDeps) {
     if (!account) return reject('account', /*i18n*/ { id: 'execution.account.notFound', message: '没有这个账户' })
     if (seen ? seen.length > 1 || seen.some((row) => row.leg !== 'net') : account.positionMode === 'hedge')
       return closeLegs(account, instrument, reverse, seen)
-    const held = floorToStep(dec(seen ? (seen[0]?.qty ?? '0') : netQty(accountId, instrument)), instrument)
+    const held = floorToStep(dec(seen ? (seen[0]?.qty ?? '0') : netQty(accountId, instrument)), instrument, accountId)
     if (!reverse && remote(account)) {
       const stopped = exits.stay(accountId, instrument)
       if (held.isZero()) {
@@ -4693,7 +4702,7 @@ export function createGateway(deps: GatewayDeps) {
             ? [{ leg: row.leg, qty: row.qty }]
             : [],
         )
-    ).filter((row) => !floorToStep(dec(row.qty), instrument).isZero())
+    ).filter((row) => !floorToStep(dec(row.qty), instrument, account.id).isZero())
     if (held.length === 0)
       return reject(
         'position',
@@ -4712,7 +4721,7 @@ export function createGateway(deps: GatewayDeps) {
     const steps = held.map((row): PlanStep => ({
       kind: 'close',
       run: () => {
-        const qty = floorToStep(dec(row.qty), instrument)
+        const qty = floorToStep(dec(row.qty), instrument, account.id)
         const leg = row.leg === 'net' ? null : row.leg
         const side: Side = (leg === null ? qty.gt(0) : leg === 'long') ? 'sell' : 'buy'
         const sent = sendClose(

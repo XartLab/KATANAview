@@ -45,6 +45,7 @@ const rules = createOrderRules({
   ordersOf: () => [],
   netQty: () => main.held,
   isLiveOrder: () => true,
+  amendedQty: () => undefined,
 })
 const situation = (context: AshareContext) => ({
   account,

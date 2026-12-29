@@ -20,6 +20,9 @@ const markets: Market[] = [
   { ref: 'BTC-USDT-SWAP.OKX', kind: 'linear', min: 10, step: 5, band: 1 },
   { ref: 'BTC-USDT-SWAP.OKX', kind: 'linear', min: 10, step: 5, band: 1, hedge: true },
 ]
+// ORDER_SHARD=2/4：起始状态和随机序列各取第 2 份，几个进程合起来跑满一遍（scripts/check-orders.mjs）。
+const [shard, shards] = (process.env.ORDER_SHARD ?? '1/1').split('/').map(Number)
+const mine = (index: number) => index % shards! === shard! - 1
 const seeds = markets.flatMap((m) =>
   [0, 50, 100, 150, 200, 350].flatMap((long) =>
     (m.kind === 'stock' ? [...new Set([0, Math.min(long, 50), Math.min(long, 100)])] : [0]).map((today) => ({
@@ -670,7 +673,7 @@ test(
         l.dispose()
       }
     }
-    for (const s of seeds) {
+    for (const s of seeds.filter((_, index) => mine(index))) {
       const full = s.long === 150 && !s.today
       const representative = full && s.ref === markets[0].ref
       await enumerate(s, [], deep || representative ? 3 : full ? 2 : 1)
@@ -711,6 +714,7 @@ test(
       | Pick<fc.RunDetails<unknown[]>, 'seed' | 'counterexamplePath' | 'numShrinks' | 'errorInstance'>
       | undefined
     for (let i = 0; i < runs; i++) {
+      if (!mine(i)) continue
       const trial = await fc.check(property, { numRuns: 1, seed: 3490 + i, endOnFailure: !!result })
       if (trial.failed && !result) result = trial
     }
