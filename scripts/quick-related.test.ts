@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vite-plus/test'
 import {
   QUICK_TEST_FILE_BUDGET,
   argChars,
   brokenListing,
+  byName,
   QUICK_SLOW_SECONDS,
   chunkArgs,
   dropSlow,
@@ -260,5 +262,31 @@ describe('test:quick 的慢测试', () => {
     expect(entries.length).toBeGreaterThan(0)
     expect(entries.filter(([file]) => !existsSync(file)).map(([file]) => file)).toEqual([])
     expect(entries.filter(([, seconds]) => seconds < QUICK_SLOW_SECONDS).map(([file]) => file)).toEqual([])
+  })
+})
+
+describe('test:quick 扫仓库的测试（#3541）', () => {
+  const listed: string[] = JSON.parse(readFileSync('scripts/quick-repo-tests.json', 'utf8')).tests
+
+  it('清单里的文件都在', () => {
+    expect(listed.filter((file) => !existsSync(file))).toEqual([])
+  })
+
+  it('读目录或 git ls-files、又不建临时目录的测试都登记了', () => {
+    const tracked = execFileSync('git', ['ls-files', '-z', '--', 'src', 'scripts', 'packages'], {
+      encoding: 'utf8',
+      maxBuffer: 64 * 1024 * 1024,
+    }).split('\0')
+    const scanners = tracked.filter((file) => {
+      if (!/\.test\.tsx?$/.test(file) || !existsSync(file)) return false
+      const source = readFileSync(file, 'utf8')
+      return /\b(?:readdirSync|globSync)\(|'ls-files'/.test(source) && !/mkdtemp|tmpdir|tempDir/.test(source)
+    })
+    expect(scanners.filter((file) => !listed.includes(file))).toEqual([])
+  })
+
+  it('有改动就跑，不占预算', () => {
+    const plan = planRun({ related: {}, testFiles: [], budget: 1, always: listed })
+    expect(plan.files).toEqual([...listed].sort(byName))
   })
 })

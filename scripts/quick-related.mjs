@@ -132,10 +132,11 @@ export const parseRemotes = (text) =>
 
 // 相关单测跑哪些：预算内的相关测试，加上改动的测试文件本身（改了测试却不跑它，等于没查）。
 // broken：改动的测试文件在列举里没认出它自己（列举坏了，#2294）；untested：没有任何单测引到的改动文件（汇总要写出来）。
-export const planRun = ({ related, testFiles, budget, slow = new Set() }) => {
+// always：不论改了什么都跑的测试（扫仓库的那些），不占预算。
+export const planRun = ({ related, testFiles, budget, slow = new Set(), always = [] }) => {
   const { perFile, dropped } = dropSlow(related, slow)
   const pick = pickQuickTests(perFile, budget)
-  const files = [...new Set([...pick.files, ...testFiles])].sort(byName)
+  const files = [...new Set([...pick.files, ...testFiles, ...always])].sort(byName)
   return {
     ...pick,
     files,

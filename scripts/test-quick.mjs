@@ -29,6 +29,9 @@ const slowTests = slowIncluded(process.env)
   ? new Set()
   : new Set(Object.keys(JSON.parse(readFileSync('scripts/quick-slow-tests.json', 'utf8')).tests))
 
+// 扫仓库的测试不在 import 图上，有改动就全跑（清单：scripts/quick-repo-tests.json，#3541）。
+const repoTests = JSON.parse(readFileSync('scripts/quick-repo-tests.json', 'utf8')).tests
+
 const CODE = /\.(?:[cm]?[jt]sx?|json)$/
 const TESTED = /^(?:src|packages\/[^/]+\/(?:src|scripts|ds)|scripts)\/.*\.(?:[cm]?[jt]sx?)$/
 
@@ -144,13 +147,13 @@ step('结构检查（ls-lint、依赖方向、组件文件、排版、外形）'
 // 静态扫浏览器测试，零点几秒：新写的测试不许再有固定等待、一次性读、按位置定位（旧账只许减）。
 step('浏览器测试写法（固定等待、一次性读、按位置定位）', ['lint:browser-practice'])
 
-if (tested.length === 0) skip('相关单测', '没有代码文件改动')
+if (touched.length === 0) skip('相关单测', '没有改动')
 else {
   const t = Date.now()
-  const listing = listRelated(tested)
+  const listing = tested.length ? listRelated(tested) : { related: {}, testFiles: [] }
   if (!listing) fail('相关单测（列举）', '列不出相关测试，不知道该跑什么')
   else {
-    const plan = planRun({ ...listing, budget, slow: slowTests })
+    const plan = planRun({ ...listing, budget, slow: slowTests, always: repoTests })
     const missing = required.filter((file) => !listing.testFiles.includes(file) || !plan.files.includes(file))
     if (missing.length) fail('ADR 关联单测', '没有进入执行清单 ' + missing.join('、'))
     // 自检：改动的测试文件要认出它自己，认不出就是列举坏了（#2294 的路径写法就是这样），不许当「没有相关测试」放过。
