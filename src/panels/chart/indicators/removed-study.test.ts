@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { studyDef } from '@katanaview/chart'
 import { describe, expect, it } from 'vite-plus/test'
-import type { Layer } from '../../../workspace/model'
+import type { Layer } from '../../kit/types'
 import { layerDef, layerInputs, pendingNote, studySpecs } from './studies'
 
 // 指标库升级时上游删掉了 rma：以前存下的图层还在，图照常打开，图例和参数窗说清楚它没了。
