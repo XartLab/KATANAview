@@ -49,7 +49,8 @@ export type OkxTradeSession = {
 export type OkxVenueOptions = {
   lookup: VenueLookup
   /** 账户通道现在的交易会话；账户没连上是 null。 */
-  session: () => OkxTradeSession | null
+  /** 这个账户的交易会话；没有是 null（不许退到别的账户的会话）。不给 identity 只问「有没有连着的」。 */
+  session: (identity?: { uid: string; env: string }) => OkxTradeSession | null
   /** 能力或状态变了通知（账户管理器的 watch）：重连以后据此核实待核实的单。 */
   watch: (listener: () => void) => () => void
   /** 品种目录（ref → 面值、步长）；读到之前是 null，下单被拒并说明。 */
@@ -155,7 +156,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
   function usable(account: Account): { ok: true; session: OkxTradeSession } | Fail {
     const identity = identityOf(account)
     if (!identity) return no('venue', NOT_OKX)
-    const session = options.session()
+    const session = options.session(identity)
     if (!session || session.uid !== identity.uid || session.env !== identity.env) return no('venue', OFFLINE)
     if (!session.permissions.includes('trade')) return no('venue', NO_PERMISSION)
     return { ok: true, session }

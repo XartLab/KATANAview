@@ -29579,16 +29579,12 @@ msgid "service.okx.tradingDown"
 msgstr "Account connection lost, so orders cannot be placed"
 
 #: src/connections/connect/connection-state.ts
-msgid "账户通道一次只接一个连接"
-msgstr "The account channel serves one connection at a time"
-
-#: src/connections/connect/connection-state.ts
 msgid "账户通道已被其他连接占用。"
 msgstr "The account channel is in use by another connection."
 
 #: src/connections/connect/connection-state.ts
-msgid "账户通道现在被「{holder}」占着：一次只接一个连接，先连上的先得。它断开后才轮到这个连接。"
-msgstr "The account channel is held by \"{holder}\": only one connection at a time, first connected wins. This one gets it after that connection disconnects."
+msgid "账户通道没有接上"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
@@ -31239,6 +31235,11 @@ msgstr "This Alpaca account already has an active market data stream elsewhere (
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.cidReused"
 msgstr "This cid was already used for a different request"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/live.ts
+msgid "service.okx.duplicateAccount"
+msgstr ""
 
 #: src/shell/connections/sources-transfer-texts.ts
 msgid "这个 ZIP 不是数据源配置包"

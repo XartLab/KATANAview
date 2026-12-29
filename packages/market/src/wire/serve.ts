@@ -479,10 +479,11 @@ const STREAMS: { [Op in OpName as (typeof OPS)[Op]['kind'] extends 'stream' ? Op
       (live, message) => ctx.status(live, message),
     )
   },
-  'account.watch': (ctx) =>
+  'account.watch': (ctx, params) =>
     method(ctx.source.account, 'account').subscribe(
       (event) => ctx.data(event),
       (live, message) => ctx.status(live, message),
+      params.connection,
     ),
 }
 

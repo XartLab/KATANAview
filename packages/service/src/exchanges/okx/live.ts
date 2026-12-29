@@ -16,7 +16,16 @@ import {
 } from '../../sources.ts'
 import { createOkxConnectionAdmin } from './account/admin.ts'
 import type { MetaByRef } from './account/ledger-sink.ts'
-import { createOkxAccountManager, type OkxAccountManager } from './account/manager.ts'
+import { createMultiAccount } from '../multi-account.ts'
+import { createLimiter } from '../limiter.ts'
+import { createConnectionStore, vaultNameOf } from './account/credentials.ts'
+import {
+  ConfigureError,
+  createOkxAccountManager,
+  MAX_WANTED,
+  WANTED_ID,
+  type OkxAccountManager,
+} from './account/manager.ts'
 import { createOkxPrivateRest } from './account/rest.ts'
 import { createOkxPrivateStream } from './account/stream.ts'
 import { createOkxTradeRest } from './trade/rest.ts'
@@ -100,28 +109,73 @@ export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources
     })
     return loading
   }
-  const account = options.vault
-    ? createOkxAccountManager({
-        vault: options.vault,
-        metas: loadMetas,
-        sideLookupTimeoutMs: options.account?.sideLookupTimeoutMs,
-        now: options.account?.now,
-        makeRest: (credentials, env) =>
-          createOkxPrivateRest({
-            credentials,
-            env,
-            baseUrl: options.account?.baseUrl,
-            network: options.network,
-          }),
-        makeTrade: (credentials, env) =>
-          createOkxTradeRest({
-            credentials,
-            env,
-            baseUrl: options.account?.baseUrl,
-            network: options.network,
-          }),
-        makeStream: (credentials, env) =>
-          createOkxPrivateStream({ credentials, env, wsUrl: options.account?.wsUrl, network: options.network }),
+  // 同时连几个账户：一个连接一份管理器（multi-account.ts）。品种目录和行情的限频器全体共用一份。
+  // 限频（https://www.okx.com/docs-v5/en/ 「Rate Limits」与「WebSocket · Connect」，2026-12-30 读）：私有 REST 按 User ID 算
+  // （各账户各有各的额度，同一个账户绑两次已经拦下）；公开 REST 按 IP；WebSocket 建连每秒 3 次、按 IP，所以私有流的建连在这里排队。
+  // okx-api 断线后自己重连不经过这条队（被拒了它会再试）。
+  const connects = createLimiter({ capacity: 3, windowMs: 1000 })
+  const makeManager = (vault: SecretVault) =>
+    createOkxAccountManager({
+      vault,
+      metas: loadMetas,
+      sideLookupTimeoutMs: options.account?.sideLookupTimeoutMs,
+      now: options.account?.now,
+      makeRest: (credentials, env) =>
+        createOkxPrivateRest({
+          credentials,
+          env,
+          baseUrl: options.account?.baseUrl,
+          network: options.network,
+        }),
+      makeTrade: (credentials, env) =>
+        createOkxTradeRest({
+          credentials,
+          env,
+          baseUrl: options.account?.baseUrl,
+          network: options.network,
+        }),
+      makeStream: (credentials, env) => {
+        const stream = createOkxPrivateStream({
+          credentials,
+          env,
+          wsUrl: options.account?.wsUrl,
+          network: options.network,
+        })
+        let closed = false
+        return {
+          onLink: (listener) => stream.onLink(listener),
+          start: (handler) =>
+            void connects.acquire(1).then(() => {
+              if (!closed) stream.start(handler)
+            }),
+          close: () => {
+            closed = true
+            stream.close()
+          },
+        }
+      },
+    })
+  const { vault } = options
+  const account: OkxAccountManager | null = vault
+    ? createMultiAccount({
+        vault,
+        vaultName: vaultNameOf,
+        storedIds: () =>
+          createConnectionStore(vault)
+            .list()
+            .map((item) => item.id),
+        make: makeManager,
+        acceptsPending: (id, pending) => WANTED_ID.test(id) && pending < MAX_WANTED,
+        uidOf: (verdict) => (verdict.ok ? verdict.uid : undefined),
+        envOf: (record) => record.env,
+        duplicate: (other) => {
+          const reason = /*i18n*/ {
+            id: 'service.okx.duplicateAccount',
+            message: '这个 OKX 账户（同一个 uid、同一个环境）已经用连接「{other}」绑过了，不能再绑一次',
+            values: { other },
+          }
+          return { error: new ConfigureError('other', reason), reason }
+        },
       })
     : null
   // 下单要同步查换算（张数 ↔ 基础币）：目录读到了就缓存在这里，没读到时每次下单触发重读
@@ -134,7 +188,7 @@ export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources
         )
         return createOkxVenue({
           lookup,
-          session: () => account.tradeSession(),
+          session: (identity) => account.tradeSession(identity),
           watch: (listener) => account.watch(listener),
           metas: () => {
             if (loadedMetas === null)

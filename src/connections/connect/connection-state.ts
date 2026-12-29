@@ -395,10 +395,8 @@ export function describeConnection(connection: Connection, context: ConnectionCo
       trading: channel({ kind: 'verifying' }),
     }
   if (server && !server.active) {
-    const holder = context.holderName
-    const reason = holder
-      ? t`账户通道现在被「${holder}」占着：一次只接一个连接，先连上的先得。它断开后才轮到这个连接。`
-      : (server.reason ?? t`账户通道一次只接一个连接`)
+    // 几个账户同时连着时，没通的、或和别的连接绑了同一个账户的那一行，照服务给它自己的原因写
+    const reason = server.reason ?? t`账户通道没有接上`
     return {
       market: channel(market),
       account: channel({ kind: 'unavailable', reason }),

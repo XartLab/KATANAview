@@ -200,22 +200,20 @@ describe('连接的状态机', () => {
     expect(bad.account.detail).toBe('读不出来')
   })
 
-  it('账户通道接在别的连接上：这个连接的账户与下单不借用数据源的能力声明，写明被哪个连接占着', () => {
+  it('这个连接的账户通道没接上：账户与下单不借用数据源的能力声明，照服务给它的原因写', () => {
     const server = {
       id: 'c1',
       stored: 'ok' as const,
       active: false,
       connected: true,
-      heldBy: 'c0',
       link: 'idle',
-      reason: '账户通道接在另一个连接上',
+      reason: '这个 OKX 账户已经用连接「c0」绑过了',
       warnings: [],
     }
-    const channels = describeConnection(on(), context({ server, holderName: 'OKX 主账户' }))
+    const channels = describeConnection(on(), context({ server }))
     expect(kinds(channels)).toEqual(['connected', 'unavailable', 'unavailable'])
     expect(channels.account.led).toBe('off')
-    expect(channels.account.detail).toContain('OKX 主账户')
-    expect(channels.account.detail).toContain('占着')
+    expect(channels.account.detail).toContain('已经用连接「c0」绑过了')
   })
 
   it('界面说要连、服务还没收到：账户与下单是「正在连接」，不画绿灯也不画不可用', () => {

@@ -45,6 +45,7 @@ import {
   type FillRound,
   type MetaByRef,
 } from './ledger-sink.ts'
+import type { AccountIdentity } from '../../multi-account.ts'
 import {
   OkxApiError,
   failureField,
@@ -66,7 +67,8 @@ import type {
 } from '@katanaview/execution'
 
 // OKX 账户的接入管理（#405，只读）：把保险箱里的模拟盘密钥、REST、私有 WebSocket 接成一个「账户数据源」。
-// 密钥按连接存（#1456）：每个连接一个保险箱名 conn-<id>，增删改验都带连接 id；账户通道一次只接一个连接（多账户并行接入是以后的事）。
+// 密钥按连接存（#1456）：每个连接一个保险箱名 conn-<id>，增删改验都带连接 id；一份管理器的账户通道一次只接一个连接。
+// 同时连几个账户在外面做（../../multi-account.ts）：一个连接一份管理器，每份只看得见自己那一把密钥。
 // 接哪个由用户点的「连接」「断开」定（#1484）：服务按先后记着用户连上的模拟盘连接（wanted，只在内存里，界面在服务连上时按偏好重新告诉它），
 // 先连上的那个接账户通道，断开或删掉以后才轮到下一个；存密钥不等于连接，保险箱里的密钥断开时原样留着。
 // 模拟盘和实盘连接都能连；账户通道一次接一个，环境跟着它接的那个连接走。
@@ -246,6 +248,13 @@ export type ConnectionStatus = {
   warnings: Message[]
 }
 
+export type OkxTradeSession = {
+  uid: string
+  env: ConnectionEnv
+  permissions: readonly string[]
+  rest: OkxTradeRest
+}
+
 export type OkxAccountManager = {
   /** account / trading 两个能力的现状，适配器放进数据源声明。 */
   capabilities(): { account: Capability; trading: Capability }
@@ -253,7 +262,7 @@ export type OkxAccountManager = {
   watch(listener: () => void): () => void
   feed: AccountFeed
   /** 账户通道连着时的交易会话（OKX 场所下单用，#407）：哪个账户、密钥有什么权限、写接口；没连着是 null。 */
-  tradeSession(): { uid: string; env: ConnectionEnv; permissions: readonly string[]; rest: OkxTradeRest } | null
+  tradeSession(identity?: AccountIdentity): OkxTradeSession | null
   /** 接上台账的回报入口（交易模块造好以后调；账户通道已经连着就马上补一次快照）。只接一次。 */
   attachLedger(sink: ExchangeLedgerSink): void
   status(): AccountStatus
@@ -318,6 +327,10 @@ const BUFFER_LIMIT = 2000
 const HEARD_LIMIT = 5000
 /** 读不到品种目录时，等着写进台账的推送最多留多少条；超了整份作废，标成没连上，等目录读到了重新对账。 */
 const REPORT_LIMIT = 5000
+
+/** 密钥还没存就先记下「要连」的连接：id 的形状和最多记几个。 */
+export const WANTED_ID = /^[a-z][a-z0-9-]{0,31}$/
+export const MAX_WANTED = 64
 
 export const NOT_CONNECTABLE: Message = /*i18n*/ {
   id: 'service.okx.notConnectable',
@@ -1363,8 +1376,6 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
 
   /** 用户连上的连接，先连的在前（只在内存里）；密钥还没存的连接也先记着（见 connect）。 */
   let wanted: string[] = []
-  const WANTED_ID = /^[a-z][a-z0-9-]{0,31}$/
-  const MAX_WANTED = 64
 
   /** 连上的连接里最早的那个；没有是 null。 */
   const pickActive = (): string | null => {

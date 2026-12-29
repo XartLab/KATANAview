@@ -29579,16 +29579,12 @@ msgid "service.okx.tradingDown"
 msgstr "账户连接断开，不能下单"
 
 #: src/connections/connect/connection-state.ts
-msgid "账户通道一次只接一个连接"
-msgstr "账户通道一次只接一个连接"
-
-#: src/connections/connect/connection-state.ts
 msgid "账户通道已被其他连接占用。"
 msgstr "账户通道已被其他连接占用。"
 
 #: src/connections/connect/connection-state.ts
-msgid "账户通道现在被「{holder}」占着：一次只接一个连接，先连上的先得。它断开后才轮到这个连接。"
-msgstr "账户通道现在被「{holder}」占着：一次只接一个连接，先连上的先得。它断开后才轮到这个连接。"
+msgid "账户通道没有接上"
+msgstr "账户通道没有接上"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
@@ -31239,6 +31235,11 @@ msgstr "这个 Alpaca 账号已经在别处连着行情流了（每个账号只�
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.cidReused"
 msgstr "这个 cid 已经用于另一个请求"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/live.ts
+msgid "service.okx.duplicateAccount"
+msgstr "这个 OKX 账户（同一个 uid、同一个环境）已经用连接「{other}」绑过了，不能再绑一次"
 
 #: src/shell/connections/sources-transfer-texts.ts
 msgid "这个 ZIP 不是数据源配置包"

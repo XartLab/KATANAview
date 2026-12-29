@@ -392,7 +392,7 @@ export const OPS = {
     kind: 'stream',
     capability: 'account',
     roles: ['ui'],
-    params: z.object({ source: text(64) }).strict(),
+    params: z.object({ source: text(64), connection: text(64).optional() }).strict(),
   },
 } as const satisfies Record<string, OpDef>
 
