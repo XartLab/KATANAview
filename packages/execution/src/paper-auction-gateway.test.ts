@@ -789,3 +789,15 @@ describe('A 股股票不能卖空', () => {
     expect(sell('100').ok).toBe(true)
   })
 })
+
+describe('加密现货不能卖空，合约能', () => {
+  it('没有持仓：现货卖单被拒，永续开空照收', async () => {
+    const env = await setup(cn('2026-12-22T10:00:00'))
+    const account = env.open('crypto')
+    for (const ref of [COIN, PERP]) env.print(ref, 10, cn('2026-12-22T10:00:01'))
+    const sell = (instrument: string) =>
+      env.gateway.place({ account, instrument, side: 'sell', type: 'market', qty: '1' }, 'ui')
+    expect(sell(COIN)).toMatchObject({ ok: false, code: 'position' })
+    expect(sell(PERP).ok).toBe(true)
+  })
+})

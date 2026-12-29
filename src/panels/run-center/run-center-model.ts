@@ -183,6 +183,12 @@ export function instanceNotes(
   }
 }
 
+export type PlanLevels = NonNullable<EngineStrategy['planLevels']>
+
+/** 计划持仓的止损、止盈价：引擎挂在 strategies 里同一个实例号的那一行上（k-atana#4132），不在实例行。 */
+export const planLevelsOf = (snapshot: EngineSnapshot, id: string): PlanLevels | undefined =>
+  snapshot.strategies.find((row) => row.strategyId === id)?.planLevels
+
 /** 只看一个实例：计划、订单、成交、仓位按 strategy_id（引擎里就是实例号）筛；null 是全部。 */
 export function scopedTo(snapshot: EngineSnapshot, id: string | null): EngineSnapshot {
   if (id === null) return snapshot

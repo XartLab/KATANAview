@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: A-share market phase tables now show each leading stock’s name as of the end of that phase, even after a later rename.
+time: 2026-12-29T14:58:59.1470735+08:00

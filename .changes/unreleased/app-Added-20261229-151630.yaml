@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Edit a position's stop and take-profit prices in the run center.** Engines that report planned prices let you change them or remove the take-profit order. Loosening protection requires confirmation and an unlocked trade lock."
+time: 2026-12-29T15:16:30.000000+08:00

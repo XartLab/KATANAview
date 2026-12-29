@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "When nothing can be sold, the chart sell tile and the order ticket sell button now stay in place, greyed out with the reason, instead of disappearing"
+time: 2026-12-28T21:00:00+08:00
