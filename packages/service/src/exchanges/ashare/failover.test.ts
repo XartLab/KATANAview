@@ -159,7 +159,7 @@ describe('订阅换源', () => {
     const push = (source: string, value: string) => sinks.get(source)!.data(() => got.push(value))
     const at = (next: number) => {
       time = next
-      for (const timer of [...timers]) {
+      for (const timer of timers) {
         if (!timers.has(timer) || timer.due > time) continue
         timer.due = time + timer.ms
         timer.run()
