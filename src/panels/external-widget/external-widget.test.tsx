@@ -29,6 +29,201 @@ import { externalWidgetSpec } from './spec'
  * tutorials/iframe/build-page/widget-integration 完整代码里的 feedMode、locale。
  */
 const DOCUMENTED: Record<string, readonly string[]> = {
+  'advanced-chart': [
+    'container_id',
+    'symbol',
+    'interval',
+    'timezone',
+    'theme',
+    'style',
+    'locale',
+    'allow_symbol_change',
+    'backgroundColor',
+    'gridColor',
+    'autosize',
+    'width',
+    'height',
+    'hide_volume',
+    'whitelabel',
+    'range',
+    'hide_top_toolbar',
+    'hide_side_toolbar',
+    'hide_legend',
+    'save_image',
+    'watchlist',
+    'editablewatchlist',
+    'studies',
+    'extended_hours',
+    'details',
+    'hotlist',
+    'hideideasbutton',
+    'widgetbar_width',
+    'withdateranges',
+    'customer',
+    'venue',
+    'symbology',
+    'show_popup_button',
+    'popup_height',
+    'popup_width',
+    'studies_overrides',
+    'overrides',
+    'enabled_features',
+    'disabled_features',
+    'publish_source',
+    'whotrades',
+    'referral_id',
+    'no_referral_id',
+    'fundamental',
+    'percentage',
+    'padding',
+    'greyText',
+    'horztouchdrag',
+    'verttouchdrag',
+    'support_host',
+    'compareSymbols',
+    'chartAriaLabel',
+  ],
+  'symbol-overview': [
+    'symbols',
+    'dateRanges',
+    'locale',
+    'chartOnly',
+    'colorTheme',
+    'isTransparent',
+    'showVolume',
+    'showMA',
+    'hideDateRanges',
+    'hideMarketStatus',
+    'hideSymbolLogo',
+    'scalePosition',
+    'scaleMode',
+    'fontFamily',
+    'noTimeScale',
+    'height',
+    'width',
+    'backgroundColor',
+    'gridLineColor',
+    'fontColor',
+    'fontSize',
+    'widgetFontColor',
+    'chartType',
+    'color',
+    'colorGrowing',
+    'colorFalling',
+    'lineColor',
+    'lineColorGrowing',
+    'lineColorFalling',
+    'topColor',
+    'bottomColor',
+    'upColor',
+    'downColor',
+    'borderUpColor',
+    'borderDownColor',
+    'wickUpColor',
+    'wickDownColor',
+    'volumeUpColor',
+    'volumeDownColor',
+    'lineType',
+    'lineWidth',
+    'valuesTracking',
+    'changeMode',
+    'dateFormat',
+    'timeHoursFormat',
+    'maLineColor',
+    'maLineWidth',
+    'maLength',
+    'compareSymbol',
+    'headerFontSize',
+    'chartAriaLabel',
+  ],
+  'market-overview': [
+    'belowLineFillColorFalling',
+    'belowLineFillColorGrowing',
+    'belowLineFillColorFallingBottom',
+    'belowLineFillColorGrowingBottom',
+    'changeDownColor',
+    'changeNeutralColor',
+    'changeUpColor',
+    'chartAriaLabel',
+    'colorTheme',
+    'customer',
+    'disableLastFallingFlash',
+    'disableLastGrowingFlash',
+    'gridLineColor',
+    'height',
+    'hideAbsoluteChange',
+    'indexNameBold',
+    'dateRange',
+    'dateRangeOptions',
+    'isTransparent',
+    'largeChartUrl',
+    'lastColor',
+    'lastFallingFlashColor',
+    'lastGrowingFlashColor',
+    'locale',
+    'onlyDescription',
+    'paintLastWithChangeColors',
+    'plotLineColorFalling',
+    'plotLineColorGrowing',
+    'scaleFontColor',
+    'showChart',
+    'showSymbolLogo',
+    'showFloatingTooltip',
+    'symbolActiveColor',
+    'symbolDescriptionColor',
+    'symbolSeparatorColor',
+    'symbolShortNameColor',
+    'tabActiveColor',
+    'tabInactiveColor',
+    'tabs',
+    'tabSliderColor',
+    'tickerColorFalling',
+    'tickerColorGrowing',
+    'valueBold',
+    'valueTitleMarked',
+    'width',
+  ],
+  'market-quotes': [
+    'colorTheme',
+    'customer',
+    'height',
+    'isTransparent',
+    'largeChartUrl',
+    'locale',
+    'showSymbolLogo',
+    'symbolsGroups',
+    'width',
+    'backgroundColor',
+    'symbolLinkCapturing',
+  ],
+  hotlists: [
+    'belowLineFillColorFalling',
+    'belowLineFillColorGrowing',
+    'belowLineFillColorFallingBottom',
+    'belowLineFillColorGrowingBottom',
+    'colorTheme',
+    'customer',
+    'exchange',
+    'gridLineColor',
+    'height',
+    'dateRange',
+    'isTransparent',
+    'largeChartUrl',
+    'locale',
+    'plotLineColorFalling',
+    'plotLineColorGrowing',
+    'scaleFontColor',
+    'showChart',
+    'showSymbolLogo',
+    'showFloatingTooltip',
+    'symbolActiveColor',
+    'symbolDescriptionColor',
+    'symbolSeparatorColor',
+    'symbolShortNameColor',
+    'tickerColorFalling',
+    'tickerColorGrowing',
+    'width',
+  ],
   'stock-heatmap': [
     'dataSource',
     'exchanges',
@@ -213,8 +408,8 @@ const render = (settings: Record<string, string>, failed?: boolean) =>
   )
 
 describe('外部小组件的配置', () => {
-  it('内置 13 种，每种的加载脚本都在 TradingView 的 external-embedding 下', () => {
-    expect(WIDGET_IDS).toHaveLength(13)
+  it('内置 18 种，每种的加载脚本都在 TradingView 的 external-embedding 下', () => {
+    expect(WIDGET_IDS).toHaveLength(18)
     for (const id of WIDGET_IDS)
       expect(scriptUrl(id)).toMatch(/^https:\/\/s3\.tradingview\.com\/external-embedding\/embed-widget-[a-z-]+\.js$/)
   })
@@ -224,13 +419,15 @@ describe('外部小组件的配置', () => {
     const documented = DOCUMENTED[script(id)]
     expect(documented, `${script(id)} 没有登记参数`).toBeDefined()
     for (const key of Object.keys(config)) expect(documented, `${id} 的 ${key}`).toContain(key)
-    expect(config).toMatchObject({ locale: 'zh_CN', colorTheme: 'dark' })
+    // 高级图表的配色参数叫 theme。
+    expect(config).toMatchObject({ locale: 'zh_CN', [id === 'advancedChart' ? 'theme' : 'colorTheme']: 'dark' })
   })
 
-  it('品种类的四种带 TradingView 代码，其余不带；没填代码用 TradingView 的默认', () => {
+  it('品种类的六种带 TradingView 代码，其余不带；没填代码用 TradingView 的默认', () => {
     for (const id of WIDGET_IDS) {
       const config = widgetConfig(input(id))
-      if (needsSymbol(id)) expect(config.symbol).toBe('NYSE:IBM')
+      if (id === 'symbolOverview') expect(config.symbols).toEqual([['NYSE:IBM', 'NYSE:IBM|1D']])
+      else if (needsSymbol(id)) expect(config.symbol).toBe('NYSE:IBM')
       else expect(config).not.toHaveProperty('symbol')
     }
     expect(widgetConfig({ ...input('technicalAnalysis'), symbol: '  ' }).symbol).toBe('NASDAQ:AAPL')
@@ -247,6 +444,15 @@ describe('外部小组件的配置', () => {
     expect(widgetConfig(input('cryptoScreener'))).toMatchObject({ screener_type: 'crypto_mkt', market: 'crypto' })
     expect(widgetConfig(input('topStories'))).toMatchObject({ feedMode: 'all_symbols' })
     expect(widgetConfig(input('technicalAnalysis'))).toMatchObject({ interval: '15m', showIntervalTabs: true })
+  })
+
+  it('高级图表带画线工具栏、能换品种', () => {
+    expect(widgetConfig(input('advancedChart'))).toMatchObject({
+      symbol: 'NYSE:IBM',
+      hide_side_toolbar: false,
+      allow_symbol_change: true,
+      backgroundColor: '#141311',
+    })
   })
 
   it('颜色取 token：外汇两种用面板底色，其余透明', () => {
@@ -276,7 +482,10 @@ describe('外部小组件的配置', () => {
     expect(widgetTheme(undefined)).toBe('dark')
     expect(widgetTheme('no-such-theme')).toBe('dark')
     for (const id of WIDGET_IDS)
-      expect(widgetConfig({ ...input(id), theme: 'graphite' }).colorTheme, id).toBe(widgetTheme('graphite'))
+      expect(
+        widgetConfig({ ...input(id), theme: 'graphite' })[id === 'advancedChart' ? 'theme' : 'colorTheme'],
+        id,
+      ).toBe(widgetTheme('graphite'))
   })
 
   it('筛选器的市场跟着工作区', () => {
@@ -297,7 +506,7 @@ describe('外部小组件面板', () => {
   })
 
   it.each(WIDGET_IDS)('%s：面板头一定带来源文字，连得上连不上都在', (widget) => {
-    expect(sourceText()).toBe('TradingView 数据 · 只做参考')
+    expect(sourceText()).toBe('TradingView 数据 · 只做参考，不含持仓和下单')
     const ok = render({ widget })
     expect(ok).toContain('TradingView 数据 · 只做参考')
     expect(ok).toContain(`data-widget="${widget}"`)

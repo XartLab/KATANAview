@@ -16,8 +16,8 @@ msgid "TradingView 代码"
 msgstr "TradingView symbol"
 
 #: src/panels/external-widget/external-widget-model.ts
-msgid "TradingView 数据 · 只做参考"
-msgstr "TradingView data · For reference only"
+msgid "TradingView 数据 · 只做参考，不含持仓和下单"
+msgstr ""
 
 #: src/panels/external-widget/external-widget-model.ts
 msgid "公司简介"
@@ -35,9 +35,9 @@ msgstr "Crypto heatmap"
 msgid "品种信息"
 msgstr "Instrument info"
 
-#: src/panels/external-widget/spec.tsx
-msgid "品种信息、公司简介、基本面、技术分析用；写成「交易所:代码」"
-msgstr "Used by Instrument info, Company profile, Fundamentals and Technical analysis; write it as EXCHANGE:SYMBOL"
+#: src/panels/external-widget/external-widget-model.ts
+msgid "品种走势"
+msgstr ""
 
 #: src/panels/external-widget/external-widget-model.ts
 msgid "基本面"
@@ -68,6 +68,10 @@ msgid "小组件"
 msgstr "Widget"
 
 #: src/panels/external-widget/external-widget-model.ts
+msgid "市场总览"
+msgstr ""
+
+#: src/panels/external-widget/external-widget-model.ts
 msgid "技术分析"
 msgstr "Technical analysis"
 
@@ -80,6 +84,10 @@ msgid "显示"
 msgstr "Show"
 
 #: src/panels/external-widget/external-widget-model.ts
+msgid "涨跌榜"
+msgstr ""
+
+#: src/panels/external-widget/external-widget-model.ts
 msgid "筛选器"
 msgstr "Screener"
 
@@ -90,6 +98,10 @@ msgstr "Economic calendar"
 #: src/panels/external-widget/external-widget-model.ts
 msgid "股票热力图"
 msgstr "Stock heatmap"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "行情表"
+msgstr ""
 
 #: src/panels/external-widget/spec.tsx
 msgid "设置"
@@ -106,3 +118,11 @@ msgstr "Can't reach TradingView"
 #: src/panels/external-widget/ExternalWidgetBody.tsx
 msgid "重试"
 msgstr "Retry"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "高级图表"
+msgstr ""
+
+#: src/panels/external-widget/spec.tsx
+msgid "高级图表、品种走势、品种信息、公司简介、基本面、技术分析用；写成「交易所:代码」"
+msgstr ""

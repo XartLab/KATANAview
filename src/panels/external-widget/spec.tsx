@@ -29,7 +29,7 @@ const fields = (): FieldSpec[] => [
     default: DEFAULT_TV_SYMBOL,
     maxLength: 64,
     placeholder: DEFAULT_TV_SYMBOL,
-    hint: t`品种信息、公司简介、基本面、技术分析用；写成「交易所:代码」`,
+    hint: t`高级图表、品种走势、品种信息、公司简介、基本面、技术分析用；写成「交易所:代码」`,
   },
 ]
 

@@ -16,8 +16,8 @@ msgid "TradingView 代码"
 msgstr "TradingView 代码"
 
 #: src/panels/external-widget/external-widget-model.ts
-msgid "TradingView 数据 · 只做参考"
-msgstr "TradingView 数据 · 只做参考"
+msgid "TradingView 数据 · 只做参考，不含持仓和下单"
+msgstr "TradingView 数据 · 只做参考，不含持仓和下单"
 
 #: src/panels/external-widget/external-widget-model.ts
 msgid "公司简介"
@@ -35,9 +35,9 @@ msgstr "加密热力图"
 msgid "品种信息"
 msgstr "品种信息"
 
-#: src/panels/external-widget/spec.tsx
-msgid "品种信息、公司简介、基本面、技术分析用；写成「交易所:代码」"
-msgstr "品种信息、公司简介、基本面、技术分析用；写成「交易所:代码」"
+#: src/panels/external-widget/external-widget-model.ts
+msgid "品种走势"
+msgstr "品种走势"
 
 #: src/panels/external-widget/external-widget-model.ts
 msgid "基本面"
@@ -68,6 +68,10 @@ msgid "小组件"
 msgstr "小组件"
 
 #: src/panels/external-widget/external-widget-model.ts
+msgid "市场总览"
+msgstr "市场总览"
+
+#: src/panels/external-widget/external-widget-model.ts
 msgid "技术分析"
 msgstr "技术分析"
 
@@ -80,6 +84,10 @@ msgid "显示"
 msgstr "显示"
 
 #: src/panels/external-widget/external-widget-model.ts
+msgid "涨跌榜"
+msgstr "涨跌榜"
+
+#: src/panels/external-widget/external-widget-model.ts
 msgid "筛选器"
 msgstr "筛选器"
 
@@ -90,6 +98,10 @@ msgstr "经济日历"
 #: src/panels/external-widget/external-widget-model.ts
 msgid "股票热力图"
 msgstr "股票热力图"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "行情表"
+msgstr "行情表"
 
 #: src/panels/external-widget/spec.tsx
 msgid "设置"
@@ -106,3 +118,11 @@ msgstr "连不上 TradingView"
 #: src/panels/external-widget/ExternalWidgetBody.tsx
 msgid "重试"
 msgstr "重试"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "高级图表"
+msgstr "高级图表"
+
+#: src/panels/external-widget/spec.tsx
+msgid "高级图表、品种走势、品种信息、公司简介、基本面、技术分析用；写成「交易所:代码」"
+msgstr "高级图表、品种走势、品种信息、公司简介、基本面、技术分析用；写成「交易所:代码」"

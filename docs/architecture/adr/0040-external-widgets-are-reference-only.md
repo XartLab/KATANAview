@@ -68,3 +68,12 @@ TSP 的看板能嵌任意网址（`frontend/src/components/dashboard/ExternalLin
    载入 10 秒（看板格子统一的超时，`tile-status.ts`）还没完给提示与重试；已知拒嵌的预设（上交所，2026-12-06 读到 frame-ancestors）直接给出路，不放 iframe。
 6. **CSP。** 本记录写的时候查了页面（`index.html`）、网页版（`packages/service/src/site.ts`）、桌面壳（`packages/desktop/src/main.ts`）：三处都没有 CSP，
    frame-src 不设就是全放，所以不用「为这格放宽到 https:」。以后加 CSP，管框架的指令要收 `https:`（同一个测试查）；给应用加 CSP 要连本机服务的部件页一起想，另开票。
+
+### 2026-12-29：加高级图表等 5 种（待用户确认）
+
+用户 2026-12-29：「TradingView 那边好多功能和很多能力你也没有直接拿过来用啊，这样我们就可以减少开发了呀」。据此内置小组件加到 18 种：
+高级图表、品种走势、市场总览、行情表、涨跌榜，改第 6 条里「高级图表不嵌」一项。这跟 2026-11-14「不嵌 TradingView 小组件，做自己的」
+（decisions.md，#1884）相反，用户还没有单独确认过这一点；不认就撤掉这一条和这 5 种。
+
+其余不变：只在「外部小组件」面板里，数据是 TradingView 的，不含持仓和下单，不替换主图，不进联动、告警、策略与下单，用户不打开就不向
+TradingView 发请求。面板头的来源行链到 TradingView 官网。
