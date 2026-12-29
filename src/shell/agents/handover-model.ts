@@ -35,7 +35,7 @@ export function toReading<T>(slot: Slot<T>, budgetUp: boolean): Reading<T> | nul
 }
 
 import type { Handover, HandoverGroup, HandoverTarget } from '../../panels/kit/today-view'
-export type { Handover, HandoverGroup, HandoverRow, HandoverTarget } from '../../panels/kit/today-view'
+export type { Handover, HandoverGroup, HandoverTarget } from '../../panels/kit/today-view'
 
 /** 一个账户在台账里最新的一个数；dayStart 是当日的起点净值（最近一条日切快照），没有就不给当日盈亏。 */
 export type HandoverAccount = {

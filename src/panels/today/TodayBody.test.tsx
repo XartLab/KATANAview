@@ -9,7 +9,7 @@ import { engine } from '../../connections/service/engine'
 import { PanelHostContext, type PanelHost } from '../kit/host'
 import { TodayTasksContext } from '../kit/today-view'
 import type { PanelContext } from '../kit/types'
-import { TodayContext } from '../ledger-tables/TodayContext'
+import { TodayContext } from '../ledger-tables/today-readings'
 import { todayWindow } from '../ledger-tables/today-model'
 import { TodayBody } from './TodayBody'
 

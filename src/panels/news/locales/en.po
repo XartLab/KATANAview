@@ -82,7 +82,7 @@ msgstr "Cards"
 
 #: src/panels/news/TodayNews.tsx
 msgid "原文"
-msgstr ""
+msgstr "Source"
 
 #: src/panels/news/use-news-feed.ts
 msgid "取数失败，服务没有说原因"

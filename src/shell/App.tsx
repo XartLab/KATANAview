@@ -72,6 +72,7 @@ import { ResetLayoutDialog } from './workspace/ResetLayoutDialog'
 import { maximizeKeyApplies } from './workspace/maximize-key'
 import { removeWorkspaceFromMine } from './workspace/my-stuff'
 import { PendingQueue } from './agents/PendingQueue'
+import { TodayScope } from './agents/TodayScope'
 // 快速搜索与 ShellDialogs（里面有品种搜索、改周期）不按需加载：在图上直接打字会弹出它们，晚一拍前几个字就漏了
 import { ShellDialogs } from './ShellDialogs'
 import { QuickSearch } from './menus/QuickSearch'
@@ -115,7 +116,6 @@ const openWindow = (id?: string) =>
 // 申请窗口锁时顶栏和路由先后更新，工作区与回调没变时不重画旧画布。
 import { peekOpenPending } from './connections/entry-request'
 const WorkspaceCanvas = memo(Canvas)
-const TodayProvider = lazy(() => import('./agents/TodayProvider'))
 
 export function App({ controller, workspaceId }: { controller: ConsoleController; workspaceId: string }) {
   const { t } = useLingui()
@@ -126,6 +126,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   // 「恢复默认布局」要确认的那个工作区（#2278）；null 是没在问。
   const [resetId, setResetId] = useState<string | null>(null)
   const [pendingOpen, setPendingOpen] = useState(peekOpenPending)
+  const openPending = useCallback(() => setPendingOpen(true), [])
   useDerivativesWatch(controller)
   usePendingExpiry(controller)
   const replay = useReplay()
@@ -427,8 +428,12 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   const hasToday = workspace.layout.panes.some((p) =>
     p.widgets.some((w) => w.kind === 'today' || w.config.settings.todayView),
   )
-  const canvas = (hiddenPanes: readonly string[] = []) => {
-    const content = (
+  const canvas = (hiddenPanes: readonly string[] = []) => (
+    <TodayScope
+      today={
+        hasToday ? { workspaceId: workspace.id, connections: connectionSummary.rows, controller, openPending } : null
+      }
+    >
       <WorkspaceCanvas
         workspace={workspace}
         controller={controller}
@@ -439,22 +444,8 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         rememberScene={rememberScene}
         tradingDesk={tradingDesk}
       />
-    )
-    return hasToday ? (
-      <Suspense fallback={null}>
-        <TodayProvider
-          key={workspace.id}
-          connections={connectionSummary.rows}
-          controller={controller}
-          openPending={() => setPendingOpen(true)}
-        >
-          {content}
-        </TodayProvider>
-      </Suspense>
-    ) : (
-      content
-    )
-  }
+    </TodayScope>
+  )
 
   const view = (
     <div className="console-mode kc-app kc-dock-board">

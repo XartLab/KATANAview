@@ -55,12 +55,13 @@ test('J01 第一次打开：交易首屏看行情、切换订单簿、恢复布�
     await expect(ticket.getByText('SIM2USDT.P', { exact: true })).toBeVisible()
   })
 
-  await test.step('3. 新建 › 从模板新建：监控、交易排在最前（按任务命名）。', async () => {
+  await test.step('3. 新建 › 从模板新建：今天、监控、交易排在最前（按任务命名）。', async () => {
     await page.getByRole('button', { name: '新建', exact: true }).click()
     await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
     const items = page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem')
-    await expect(items.nth(0)).toHaveText('监控')
-    await expect(items.nth(1)).toHaveText('交易')
+    await expect(items.nth(0)).toHaveText('今天')
+    await expect(items.nth(1)).toHaveText('监控')
+    await expect(items.nth(2)).toHaveText('交易')
     await expect(items.filter({ hasText: /^A 股复盘$/ })).toHaveCount(1)
     await expect(items.filter({ hasText: /^A 股盘面$/ })).toHaveCount(0)
     await page.keyboard.press('Escape')

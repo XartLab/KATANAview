@@ -12,7 +12,7 @@ import { createStore } from '@tanstack/react-store'
 import { I18nProvider } from '@lingui/react'
 import { i18n, activateLocale } from '/src/i18n/i18n.ts'
 import { PanelHostContext } from '/src/panels/kit/host.ts'
-import TodayProvider from '/src/shell/agents/TodayProvider.tsx'
+import { TodayScope } from '/src/shell/agents/TodayScope.tsx'
 import { TodayBody } from '/src/panels/today/TodayBody.tsx'
 import { TodayNews } from '/src/panels/news/TodayNews.tsx'
 import { PositionsBody } from '/src/panels/positions/PositionsBody.tsx'
@@ -40,9 +40,9 @@ window.provider = {source:'test',spec:{refresh:{kind:'manual'}},query:async (_,p
  return {source:{},rows:params.cursor?[story]:Array.from({length:200},(_,i)=>({...story,time:now-i,key:String(i),symbols:'OTHER',title:'其他',nextCursor:i===199?'older':null}))}
 }}
 const root = createRoot(document.getElementById('root'))
-window.connect = connected => {
+window.connect = (connected, today = true) => {
  window.connected = connected
- root.render(h(I18nProvider,{i18n},h(PanelHostContext,{value:controller},h(TodayProvider,{controller,connections:[]},
+ root.render(h(I18nProvider,{i18n},h(PanelHostContext,{value:controller},h(TodayScope,{today:today?{workspaceId:'w',controller,connections:[],openPending:()=>{}}:null},
  h('input'),h('output',null,String(connected)),h(TodayBody,{ctx}),h(TodayNews,{ctx}),h('div',{style:{height:400}},h(PositionsBody,{ctx})))))
  )
 }
@@ -76,7 +76,7 @@ beforeAll(async () => {
           const name = id.split('/').at(-1)!
           if (
             Object.hasOwn(inputs, name) &&
-            /\/(TodayContext|TodayProvider|use-news-feed|use-handover|PositionsBody)\.tsx?$/.test(importer ?? '')
+            /\/(use-today|TodayProvider|use-news-feed|use-handover|PositionsBody)\.tsx?$/.test(importer ?? '')
           )
             return '\0today-' + name + '.js'
         },
@@ -186,6 +186,22 @@ it(
         await expect(page.locator('output')).toHaveText(String(connected))
         await expect(input).toHaveValue('未保存的剧本')
       }
+    }),
+  60000,
+)
+it(
+  '加上、去掉「今天」面板不重建画布，没保存的输入还在',
+  () =>
+    check(async (page) => {
+      const input = page.locator('#root input').first()
+      await expect(page.locator('.kc-pb-row').first()).toBeVisible()
+      await input.fill('未保存的限额')
+      await page.evaluate('window.connect(true, false)')
+      await expect(page.getByText('正在读取台账').first()).toBeVisible()
+      await expect(input).toHaveValue('未保存的限额')
+      await page.evaluate('window.connect(true, true)')
+      await expect(page.locator('.kc-pb-row').first()).toBeVisible()
+      await expect(input).toHaveValue('未保存的限额')
     }),
   60000,
 )

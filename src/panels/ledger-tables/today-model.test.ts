@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { expect, it } from 'vite-plus/test'
-import { utcClock, type JournalRow } from '@katanaview/ledger'
-import { todaySeries, todayWindow, priceReaction } from './today-model'
+import { beforeAll, expect, it } from 'vite-plus/test'
+import { utcClock, type BookLeaf, type JournalRow, type PositionRow } from '@katanaview/ledger'
+import { activateLocale } from '../../i18n/i18n'
+import { UNKNOWN_OWNER } from './attribution'
+import { todaySeries, todayView, todayWindow, priceReaction } from './today-model'
 import { stopDistance } from './position-book'
 
+beforeAll(() => activateLocale('zh-CN'))
 const now = Date.UTC(2026, 11, 29, 12)
 const start = now - 12 * 3600000
 const row = (
@@ -71,4 +74,31 @@ it('离止损优先用标记价，停价或没有止损时不报距离', () => {
   expect(stopDistance(row)).toBeCloseTo(2)
   expect(stopDistance({ ...row, stoppedAt: 1 })).toBeUndefined()
   expect(stopDistance({ ...row, stopLoss: null })).toBeUndefined()
+})
+it('持仓归开仓批次的策略：别的策略刚挂了没成交的单也不改名，混合批次不冒充某一个', () => {
+  const view = (lots: string[], selected: string) =>
+    todayView(
+      {
+        accounts: [],
+        owners: new Map(),
+        orders: [],
+        intentStrategy: new Map(),
+        funding: [],
+        trades: [],
+        rows: [],
+        owner: (id) => (id === '?' ? UNKNOWN_OWNER : { kind: 'strategy', name: id }),
+      },
+      todayWindow(now, utcClock),
+      [{ accountId: 'a', instrument: 'BTC', leg: 'net', lots: lots.map((id) => ({ id })) }] as unknown as PositionRow[],
+      [{ id: 'l', account: { id: 'a' }, instrument: 'BTC', leg: 'net', held: true, strategy: '乙' }] as BookLeaf[],
+      new Map(),
+      [],
+      'strategy',
+      selected,
+    )
+  expect(view(['甲'], 'strategy:甲').held.map((l) => l.strategy)).toEqual(['甲'])
+  expect(view(['甲'], 'strategy:乙').held).toEqual([])
+  expect(view(['甲'], '').held.map((l) => l.strategy)).toEqual(['甲'])
+  expect(view(['甲', '乙'], '').held.map((l) => l.strategy)).toEqual(['未归属'])
+  expect(view(['甲', '乙'], 'strategy:甲')).toMatchObject({ held: [], ambiguous: true })
 })

@@ -1,26 +1,27 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useState, useEffect, type ReactNode } from 'react'
+import { memo, useState, useEffect, useLayoutEffect } from 'react'
 import { useLingui } from '@lingui/react/macro'
 import type { ConsoleController } from '../../workspace/store'
-import { useTodayReadings, TodayContext } from '../../panels/ledger-tables/TodayContext'
-import { TodayTasksContext } from '../../panels/kit/today-view'
+import { useTodayReadings } from '../../panels/ledger-tables/use-today'
 import { useNewsFeed } from '../../panels/news/use-news-feed'
 import { feedParamsOf, filtersOf } from '../../panels/news/news-model'
 import { useServiceConnection } from '../connections/LocalServiceStatus'
 import { useHandover } from './use-handover'
 import type { ConnectionSummary } from '../../connections/connect/connection-summary'
 import { todayTasks } from './today-tasks'
+import type { TodayValue } from './TodayScope'
 const params = feedParamsOf(filtersOf({}), null)
 
-export default function TodayProvider({
+// 只算读数，算完交给 TodayScope；自己不包着画布，挂上、卸下都不会重建面板。
+function Readings({
   controller,
   connections,
-  children,
+  publish,
   openPending,
 }: {
   controller: ConsoleController
   connections: ConnectionSummary['rows']
-  children: ReactNode
+  publish: (today: TodayValue | null) => void
   openPending: () => void
 }) {
   const connected = useServiceConnection().status === 'connected'
@@ -53,11 +54,14 @@ export default function TodayProvider({
     readings.leaves,
     controller.store.state.prefs.connections,
   )
-  return (
-    <TodayContext value={{ ...readings, feed: feed.status === 'ready' ? { ...feed, incomplete } : feed }}>
-      <TodayTasksContext value={{ handover: result.handover, ready: result.ready, items, connected, openPending }}>
-        {children}
-      </TodayTasksContext>
-    </TodayContext>
+  useLayoutEffect(() =>
+    publish({
+      readings: { ...readings, feed: feed.status === 'ready' ? { ...feed, incomplete } : feed },
+      tasks: { handover: result.handover, ready: result.ready, items, connected, openPending },
+    }),
   )
+  useLayoutEffect(() => () => publish(null), [publish])
+  return null
 }
+// TodayScope 收到读数会重画：参数没变就别跟着再算一遍，不然停不下来
+export const TodayProvider = memo(Readings)

@@ -1038,7 +1038,7 @@ msgstr "台账是旧格式"
 msgid "台账是旧格式，只读"
 msgstr "台账是旧格式，只读"
 
-#: src/panels/ledger-tables/TodayContext.tsx
+#: src/panels/ledger-tables/use-today.ts
 msgid "台账暂时不可用，无法核对成交和持仓"
 msgstr "台账暂时不可用，无法核对成交和持仓"
 
@@ -2408,7 +2408,7 @@ msgstr "正在向服务读保证金"
 msgid "正在核对会撤哪几张挂单…"
 msgstr "正在核对会撤哪几张挂单…"
 
-#: src/panels/ledger-tables/TodayContext.tsx
+#: src/panels/ledger-tables/use-today.ts
 msgid "正在读取台账"
 msgstr "正在读取台账"
 

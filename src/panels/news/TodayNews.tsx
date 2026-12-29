@@ -6,7 +6,8 @@ import { useNewsLabels } from './NewsBody'
 import type { PanelContext } from '../kit/types'
 import { formatTime } from '../../time/format'
 import { priceReaction } from '../ledger-tables/today-model'
-import { useToday, TodayEmpty } from '../ledger-tables/TodayContext'
+import { TodayEmpty } from '../ledger-tables/TodayEmpty'
+import { useToday } from '../ledger-tables/use-today'
 import { itemOf } from './news-model'
 
 export function TodayNews({ ctx }: { ctx: PanelContext }) {

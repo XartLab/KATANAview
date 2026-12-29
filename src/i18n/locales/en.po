@@ -8265,7 +8265,7 @@ msgstr "Left the pool today"
 
 #: src/workspace/templates/templates.ts
 msgid "今日委托"
-msgstr ""
+msgstr "Today's orders"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
@@ -8281,7 +8281,7 @@ msgstr "Opening orders filled today, plus opening orders still resting"
 
 #: src/workspace/templates/templates.ts
 msgid "今日成交"
-msgstr ""
+msgstr "Today's fills"
 
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "今日新入"

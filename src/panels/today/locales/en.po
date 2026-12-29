@@ -35,7 +35,7 @@ msgstr ""
 
 #: src/panels/today/TodayBody.tsx
 msgid "最大回撤"
-msgstr ""
+msgstr "Max drawdown"
 
 #: src/panels/today/TodayBody.tsx
 msgid "圆点为平仓，短刻度为开仓，橙色为消息"
@@ -51,7 +51,7 @@ msgstr "Net closed PnL"
 
 #: src/panels/today/TodayBody.tsx
 msgid "平仓"
-msgstr ""
+msgstr "Close"
 
 #. placeholder {0}: amount(close.change)
 #: src/panels/today/TodayBody.tsx
@@ -60,7 +60,7 @@ msgstr ""
 
 #: src/panels/today/TodayBody.tsx
 msgid "开仓"
-msgstr ""
+msgstr "Opened"
 
 #: src/panels/today/TodayBody.tsx
 msgid "引擎未接，策略状态未知"
@@ -72,11 +72,11 @@ msgstr ""
 
 #: src/panels/today/TodayBody.tsx
 msgid "成交"
-msgstr ""
+msgstr "Fills"
 
 #: src/panels/today/TodayBody.tsx
 msgid "手续费"
-msgstr ""
+msgstr "Fee"
 
 #: src/panels/today/TodayBody.tsx
 msgid "无法拆仓"
@@ -96,11 +96,11 @@ msgstr ""
 
 #: src/panels/today/TodayBody.tsx
 msgid "未平"
-msgstr ""
+msgstr "Open"
 
 #: src/panels/today/TodayBody.tsx
 msgid "未平仓"
-msgstr ""
+msgstr "Open trades"
 
 #: src/panels/today/TodayBody.tsx
 msgid "未按策略记账"
@@ -132,11 +132,11 @@ msgstr ""
 
 #: src/panels/today/TodayBody.tsx
 msgid "空仓"
-msgstr ""
+msgstr "Flat"
 
 #: src/panels/today/TodayBody.tsx
 msgid "笔"
-msgstr ""
+msgstr "trades"
 
 #: src/panels/today/TodayBody.tsx
 msgid "缺净额"
@@ -156,12 +156,12 @@ msgstr ""
 
 #: src/panels/today/TodayBody.tsx
 msgid "胜率"
-msgstr ""
+msgstr "Win rate"
 
 #: src/panels/today/TodayBody.tsx
 msgid "资金费"
-msgstr ""
+msgstr "Funding"
 
 #: src/panels/today/TodayBody.tsx
 msgid "较昨日"
-msgstr ""
+msgstr "vs. yesterday"

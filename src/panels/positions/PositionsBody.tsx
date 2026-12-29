@@ -15,7 +15,7 @@ import type { MenuEntry, PanelContext } from '../kit/types'
 import { LedgerFrame, NoAccountsHint } from '../ledger-tables/LedgerFrame'
 import { blankEntries } from '../ledger-tables/ledger-tools'
 import { sign } from '../ledger-tables/ledger-view'
-import { useToday } from '../ledger-tables/TodayContext'
+import { useToday } from '../ledger-tables/use-today'
 import { textOptions } from '../../i18n/text'
 import {
   BOOK_VIEWS,

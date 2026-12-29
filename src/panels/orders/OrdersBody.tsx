@@ -9,7 +9,7 @@ import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { LedgerFrame, NoAccountsHint } from '../ledger-tables/LedgerFrame'
 import { blankEntries } from '../ledger-tables/ledger-tools'
-import { useToday } from '../ledger-tables/TodayContext'
+import { useToday } from '../ledger-tables/use-today'
 import { scopeKey } from '../ledger-tables/today-model'
 import type { Account, Intent, Order } from '@katanaview/ledger'
 import {

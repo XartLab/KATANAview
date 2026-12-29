@@ -3,8 +3,10 @@ import { signedBars } from '@katana-ui/react/blocks'
 import { snappy } from '@katana-ui/react/motion'
 import { motion } from 'motion/react'
 import { useLingui } from '@lingui/react/macro'
+import { openJournal } from '../kit/today-view'
 import type { PanelContext } from '../kit/types'
-import { sourceName, TodayEmpty, useToday } from '../ledger-tables/TodayContext'
+import { TodayEmpty } from '../ledger-tables/TodayEmpty'
+import { sourceName, useToday } from '../ledger-tables/use-today'
 import { todayAmount } from '../ledger-tables/today-model'
 import { RollingText } from '../../ui/RollingText'
 
@@ -13,7 +15,7 @@ export function TodayAttribution({ ctx }: { ctx: PanelContext }) {
   const { groups, selected, labels, dim, host, issue, style } = useToday(ctx)
   const change = (dimension: string, key = '') =>
     ctx.dispatch({ type: 'set', key: 'todayFocus', value: `${dimension}|${key}` })
-  const source = () => host.showPanel('journal')
+  const closes = () => openJournal(host, 'trips')
   return (
     <div className="kc-today kc-today-bars" style={style}>
       <div className="kc-today-actions">
@@ -29,10 +31,14 @@ export function TodayAttribution({ ctx }: { ctx: PanelContext }) {
           </button>
         ))}
         {selected && <button onClick={() => change(dim)}>{t`取消筛选`}</button>}
-        <button onClick={source}>{t`查看平仓单`}</button>
+        <button onClick={closes}>{t`查看平仓单`}</button>
       </div>
       {issue || !groups.length ? (
-        <TodayEmpty reason={issue ?? t`今天还没有平仓记录，无法按平仓单归因`} label={t`查看成交`} action={source} />
+        <TodayEmpty
+          reason={issue ?? t`今天还没有平仓记录，无法按平仓单归因`}
+          label={t`查看成交`}
+          action={() => openJournal(host, 'executions')}
+        />
       ) : (
         groups.map((g) => {
           const title = `${sourceName(g.source)} · ${g.currency}${g.estimated ? t` · 估算` : ''}`
@@ -42,7 +48,7 @@ export function TodayAttribution({ ctx }: { ctx: PanelContext }) {
                 key={g.id}
                 reason={t`${title} 缺开仓成本或费用币种不一致，无法算净额`}
                 label={t`核对日志`}
-                action={source}
+                action={closes}
               />
             )
           // AttributionBars 会按绝对值重排亏损。这里保留日志净额降序，让同一行跟随新名次。

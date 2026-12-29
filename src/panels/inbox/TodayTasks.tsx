@@ -6,7 +6,7 @@ import { snappy } from '@katana-ui/react/motion'
 import { TodayTasksContext, openTodayTask } from '../kit/today-view'
 import type { PanelContext } from '../kit/types'
 import { usePanelHost } from '../kit/host'
-import { todayStyle } from '../ledger-tables/TodayContext'
+import { todayStyle } from '../ledger-tables/use-today'
 
 export function TodayTasks({ ctx }: { ctx: PanelContext }) {
   const tasks = useContext(TodayTasksContext)

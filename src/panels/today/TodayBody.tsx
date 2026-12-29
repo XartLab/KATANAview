@@ -10,8 +10,8 @@ import { engine, describeEngine } from '../../connections/service/engine'
 import { formatTime, formatHourMinute } from '../../time/format'
 import { RollingText } from '../../ui/RollingText'
 import type { PanelContext } from '../kit/types'
-import { TodayTasksContext, openTodayTask } from '../kit/today-view'
-import { sourceName, useToday } from '../ledger-tables/TodayContext'
+import { TodayTasksContext, openJournal, openTodayTask } from '../kit/today-view'
+import { sourceName, useToday } from '../ledger-tables/use-today'
 import { atTime, todayAmount as amount } from '../ledger-tables/today-model'
 
 export function TodayBody({ ctx }: { ctx: PanelContext }) {
@@ -25,7 +25,8 @@ export function TodayBody({ ctx }: { ctx: PanelContext }) {
   const active = series.find((s) => s.id === currency) ?? series[0]
   const fills = active?.fills ?? []
   const held = active?.held ?? []
-  const open = () => host.showPanel('journal')
+  const open = () => openJournal(host, 'trips')
+  const openFills = () => openJournal(host, 'executions')
   const closeById = new Map(active?.net ? active.points.map((p) => [p.id, p]) : [])
   const connect = () => ctx.openDialog({ type: 'connections' })
   const offline =
@@ -141,7 +142,7 @@ export function TodayBody({ ctx }: { ctx: PanelContext }) {
             <button onClick={() => host.showPanel('accounts')}>
               {t`资金费`} {selected && dim === 'strategy' ? t`未按策略记账` : money(active?.funding)}
             </button>
-            <button onClick={open}>
+            <button onClick={openFills}>
               {t`成交`} {roll(fills.length, fills.length.toLocaleString())} {t`笔`}
             </button>
             <button onClick={open}>

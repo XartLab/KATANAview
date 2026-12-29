@@ -217,9 +217,8 @@ export function todayView(
   selected: string,
 ) {
   const labels = new Map<string, string>()
-  const key = (instrument: string, id: string) => {
-    const owner = data.owner(id),
-      k = scopeKey(dim, instrument, ownerKey(owner))
+  const key = (instrument: string, id: string, owner = data.owner(id)) => {
+    const k = scopeKey(dim, instrument, ownerKey(owner))
     labels.set(k, dim === 'strategy' ? (owner.kind === 'unknown' ? t`未归属` : ownerText(owner)) : k || t`未知交易所`)
     return k
   }
@@ -236,19 +235,24 @@ export function todayView(
     (r) => window.includes(r.time) && (!selected || key(r.instrument, r.id) === selected),
   )
   const ambiguous: BookLeaf[] = []
-  const held = leaves.filter((l) => {
-    if (!l.held) return false
-    if (!selected) return true
-    if (dim !== 'strategy') return scopeKey(dim, l.instrument, '') === selected
+  // 仓位归谁只看剩下的批次是谁开的：最近一张策略委托可能还没成交，不能拿来当归属
+  const ownerOf = (l: BookLeaf): Owner | null => {
     const lots = positions.find(
       (p) => p.accountId === l.account.id && p.instrument === l.instrument && p.leg === l.leg && p.mode === l.mode,
     )?.lots
-    const keys = new Set(lots?.map((lot) => key(l.instrument, lot.id)))
-    if (keys.size !== 1 || keys.has('unknown')) {
-      ambiguous.push(l)
-      return false
+    const owners = new Map(lots?.map((lot) => [ownerKey(data.owner(lot.id)), data.owner(lot.id)]))
+    const [only] = owners.values()
+    return owners.size === 1 && only!.kind !== 'unknown' ? only! : null
+  }
+  const held = leaves.flatMap((l) => {
+    if (!l.held) return []
+    const owner = ownerOf(l)
+    if (selected && dim !== 'strategy' && scopeKey(dim, l.instrument, '') !== selected) return []
+    if (selected && dim === 'strategy') {
+      if (!owner) ambiguous.push(l)
+      if (!owner || key(l.instrument, l.id, owner) !== selected) return []
     }
-    return keys.has(selected)
+    return [{ ...l, strategy: owner ? ownerText(owner) : t`未归属` }]
   })
   const funding = data.funding.filter(
     (f) =>
