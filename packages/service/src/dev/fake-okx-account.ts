@@ -69,6 +69,7 @@ export type FakeAccount = {
       tradeId: string
       px: string
       sz: string
+      /** 设置过对手价且实际留簿的委托后续成交默认 M，其他默认 T。可显式覆盖以测试错标。 */
       execType?: 'T' | 'M'
       /** 推送里的手续费，不给是 -0.1。 */
       pushFee?: string
@@ -86,7 +87,7 @@ export type FakeAccount = {
    * 默认不推（连上之前放，连上以后读全量读到）。
    */
   seedHolding(options?: PushOptions): void
-  /** 假 OKX 的最新价（市价单、跨价限价单按它成交），默认 60000。 */
+  /** 假 OKX 的最新价（市价单、未设对手价时的跨价限价单按它成交），默认 60000。 */
   lastPrice: string
   /** 只给这个品种的普通限价类新单设对手价，不模拟深度。清除后照旧按最新价。 */
   setMatchingQuote(instId: string, quote: { bid: number; ask: number } | null): void
@@ -188,6 +189,8 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
   let fillsNow: (() => number) | null = null
   let lastPrice = '60000'
   const matchingQuotes = new Map<string, { bid: number; ask: number }>()
+  // 记录实际留簿的委托对象。测试直接放单即使复用委托号，也不会继承之前的留簿记录。
+  const restingOrders = new WeakSet<OkxOrderRaw>()
   // 必须保留原推送，之后委托可能又成交；推送的手续费也可能和 REST 不一样。
   const fillFrames = new Map<string, OkxOrderRaw | null>()
   const writes: { path: string; body: unknown }[] = []
@@ -617,6 +620,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
     if (marketable && ordType !== 'post_only') execute(placed, matchPx, sz)
     else if (ordType === 'post_only' && marketable) api.cancel(ordId)
     else if (ordType === 'ioc' || ordType === 'fok') api.cancel(ordId)
+    else if (quote && Number.isFinite(Number(px)) && Number(px) > 0) restingOrders.add(placed)
     return success({ ordId, clOrdId })
   }
 
@@ -885,6 +889,8 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
         uTime: stamp,
       }
       orders.set(ordId, updated)
+      const wasResting = restingOrders.has(order)
+      if (wasResting && isOpen(updated)) restingOrders.add(updated)
       const record: OkxFillRaw = {
         instId: order.instId,
         tradeId: input.tradeId,
@@ -895,7 +901,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
         fillPx: input.px,
         fillSz: input.sz,
         side: order.side,
-        execType: input.execType ?? 'T',
+        execType: input.execType ?? (wasResting ? 'M' : 'T'),
         feeCcy: 'USDT',
         fee: '-0.1',
         ts: stamp,

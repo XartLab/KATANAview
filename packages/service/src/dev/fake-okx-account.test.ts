@@ -93,6 +93,39 @@ describe('假 OKX 按品种设对手价（#843）', () => {
     expect(await submit({ px: '100' })).toMatchObject({ state: 'filled', avgPx: '90' })
   })
 
+  for (const side of ['buy', 'sell'] as const) {
+    for (const ordType of ['limit', 'post_only'] as const) {
+      it(`${side} ${ordType} 实际留簿后，先后两次成交都按提供流动性记`, async () => {
+        const { account, submit } = await open()
+        account.setMatchingQuote(instId, { bid: 99, ask: 101 })
+        const order = await submit({ px: '100', sz: '2', ordType, side })
+        expect(order.state).toBe('live')
+        expect(account.allFills()).toHaveLength(0)
+        // 之后对手价变动，不能拿成交时的盘口倒推此前是否已挂入。
+        account.setMatchingQuote(instId, side === 'buy' ? { bid: 98, ask: 100 } : { bid: 100, ask: 102 })
+        for (const tradeId of ['F1', 'F2']) {
+          const fill = account.fill(order.ordId, { tradeId, px: '100', sz: '1' })
+          expect(fill).toMatchObject({ ordId: order.ordId, tradeId, side, execType: 'M' })
+        }
+      })
+    }
+  }
+
+  it('旧单、未设盘口的品种和手工同号放单不继承留簿记录，显式错标只覆盖单次成交', async () => {
+    const { account, submit } = await open()
+    const older = await submit({ px: '100', ordType: 'post_only' })
+    account.setMatchingQuote(instId, { bid: 99, ask: 101 })
+    const other = await submit({ px: '100', instId: 'ETH-USDT-SWAP' })
+    const { ordId } = await submit({ px: '100', sz: '3' })
+    const part = { px: '100', sz: '1' }
+    expect(account.fill(older.ordId, { ...part, tradeId: 'Old' }).execType).toBe('T')
+    expect(account.fill(other.ordId, { ...part, tradeId: 'Other' }).execType).toBe('T')
+    expect(account.fill(ordId, { ...part, tradeId: 'Wrong', execType: 'T' }).execType).toBe('T')
+    expect(account.fill(ordId, { ...part, tradeId: 'Next' }).execType).toBe('M')
+    account.placeOrder({ instId, ordId, px: '100', ordType: 'post_only' })
+    expect(account.fill(ordId, { ...part, tradeId: 'Reused' }).execType).toBe('T')
+  })
+
   it('拒绝空品种、非法和交叉盘口，传入对象之后改变也不能覆盖已设的价格', async () => {
     const { account, submit } = await open()
     const quote = { bid: 99, ask: 101 }
@@ -125,17 +158,18 @@ describe('假 OKX 重推原始成交帧（#843）', () => {
     })
     try {
       await until(() => connected, '私有频道订阅')
+      account.setMatchingQuote(instId, { bid: 58990, ask: 59010 })
       const { ordId } = await submit({ px: '59000', sz: '2' })
       account.fill(ordId, {
         tradeId: 'F1',
         px: '59000',
         sz: '1',
-        execType: 'M',
         pushFee: '-0.2',
         rest: { fee: '-0.3' },
       })
       account.fill(ordId, { tradeId: 'F2', px: '58999', sz: '1' })
       await until(() => frames.length === 2, '两笔成交')
+      expect(frames.map((row) => row.execType)).toEqual(['M', 'M'])
       const read = async () => ({
         order: await rest.order({ instId, ordId }),
         position: account.positionSize(instId),
