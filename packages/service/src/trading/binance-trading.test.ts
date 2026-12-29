@@ -451,6 +451,44 @@ describe('断线与对账', () => {
     await rig.send('order.cancel', { order: order!.id })
     await stateIs(rig, order!.id, 'canceled')
   })
+
+  it.each([
+    ['现货', 'spot'],
+    ['合约', 'perp'],
+  ] as const)('别的电脑上用 KATANA 下的%s单：不在这份台账里，也撤得掉', async (_name, product) => {
+    const rig = await start()
+    const book = rig.fake.accounts[0]!
+    book.place(product, {
+      symbol: 'BTCUSDT',
+      side: 'BUY',
+      type: 'LIMIT',
+      quantity: '0.01',
+      price: '50000',
+      timeInForce: 'GTC',
+      newClientOrderId: 'kothermachine00000000000000000001',
+    })
+    await until(() => rig.orders().length === 1, '进台账')
+    await rig.send('order.cancel', { order: rig.orders()[0]!.id })
+    await until(() => book.orders[0]!.status === 'CANCELED', '币安上撤了')
+    await stateIs(rig, rig.orders()[0]!.id, 'canceled')
+  })
+
+  it('改过价的止损触发成限价单以后，撤的是触发出来的那张', async () => {
+    const rig = await start()
+    const placed = await rig.place({ type: 'stop_limit', side: 'buy', stopPrice: '65000', price: '64000' })
+    const book = rig.fake.accounts[0]!
+    await until(() => book.algos.length === 1, '条件单挂上')
+    await rig.send('order.amend', { order: placed.id, patch: { stopPrice: '66000' } })
+    await until(() => rig.order(placed.id)?.stopPrice === '66000', '改了')
+    rig.fake.setPrice('BTCUSDT', 66_100)
+    await until(
+      () => Boolean(rig.order(placed.id)?.exchangeOrderId?.match(/\d$/)) && book.orders.length === 1,
+      '触发了',
+    )
+    await rig.send('order.cancel', { order: placed.id })
+    await stateIs(rig, placed.id, 'canceled')
+    expect(book.orders[0]!.status).toBe('CANCELED')
+  })
 })
 
 describe('几个账户、几种账户', () => {

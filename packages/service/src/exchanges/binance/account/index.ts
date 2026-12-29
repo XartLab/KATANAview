@@ -48,16 +48,17 @@ export function createBinanceAccounts(options: {
   const agent: Agent | undefined = options.endpoints ? undefined : network?.agent
   const fetcher = options.endpoints ? undefined : network?.fetch
 
+  const capacityOf = (product: BinanceProduct) => Math.floor(DEFAULT_WEIGHT_LIMIT[product] * WEIGHT_HEADROOM)
   // 权重按 IP 和基址算：同一个环境的几个账户共用一份限频器和一份规则
   const environment = (env: ExchangeEnv) => {
     const endpoints = endpointsOf(env)
     const connected = new Set<string>()
     const limiter = (product: BinanceProduct) =>
       createLimiter({
-        capacity: Math.floor(DEFAULT_WEIGHT_LIMIT[product] * WEIGHT_HEADROOM),
+        capacity: capacityOf(product),
         windowMs: 60_000,
-        // 急停是所有账户一起停，每个账户各留一份
-        reserve: () => connected.size * CLEAR_WEIGHT[product],
+        // 急停是所有账户一起停，每个账户各留一份；最多留一半，不然账户多了历史补不动
+        reserve: () => Math.min(connected.size * CLEAR_WEIGHT[product], capacityOf(product) / 2),
       })
     const limiters = { spot: limiter('spot'), perp: limiter('perp') }
     const rules = createRulesBook(
