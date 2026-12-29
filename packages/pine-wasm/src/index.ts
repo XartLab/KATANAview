@@ -207,6 +207,9 @@ export type PineStop = {
   line: number
   bar_index: number
   time: number
+  /** 停在用户函数里时是它的名字（带括号），顶层是 null。 */
+  function: string | null
+  watches: PineWatch[]
   groups: {
     group: 'local' | 'global' | 'persistent'
     variables: { name: string; value: string | null; type: string }[]
@@ -214,7 +217,7 @@ export type PineStop = {
 }
 
 export type PineInspectResult =
-  | { ok: true; stop: PineStop | null }
+  | { ok: true; stop: PineStop | null; requests: PineSeriesKey[] }
   | { ok: false; diagnostics?: PineDiagnostic[]; error?: string }
 
 export type PineVisual = {
@@ -249,7 +252,18 @@ export type PineResult =
   | PineVisual
   | { ok: false; diagnostics?: PineDiagnostic[]; error?: string; requests?: PineSeriesKey[] }
 
-export type PineBreakpoint = { line: number; bar: number }
+export type PineBreakpoint = {
+  line: number
+  bar: number
+  /** 停下以后依次再走：into 进函数、over 跨过、out 跳出。 */
+  steps?: readonly PineStep[]
+  /** 停下时要算的表达式（只读，改不了脚本里的变量）。 */
+  watches?: readonly string[]
+}
+
+export type PineStep = 'into' | 'over' | 'out'
+
+export type PineWatch = { expression: string; value?: string; error?: string }
 
 export type PineRun = {
   source: string
@@ -429,8 +443,8 @@ type Exports = {
     series: number,
     seriesLen: number,
     profile: number,
-    breakLine: number,
-    breakBar: number,
+    inspect: number,
+    inspectLen: number,
   ) => number
 }
 
@@ -477,6 +491,8 @@ export async function loadPine(wasm: BufferSource, now: () => number = () => per
     const inputsPointer = put(inputsBytes)
     const seriesBytes = encoder.encode(JSON.stringify(series))
     const seriesPointer = put(seriesBytes)
+    const inspectBytes = encoder.encode(breakpoint ? JSON.stringify(breakpoint) : '')
+    const inspectPointer = put(inspectBytes)
     // f64 要 8 字节对齐：多要 8 个字节，从对齐的位置开始放。
     const values = bars instanceof Float64Array ? bars.length : bars.length * FIELDS
     const barsLen = values * 8 + 8
@@ -500,8 +516,8 @@ export async function loadPine(wasm: BufferSource, now: () => number = () => per
         seriesPointer,
         seriesBytes.length,
         profile ? 1 : 0,
-        breakpoint?.line ?? 0,
-        breakpoint?.bar ?? 0,
+        inspectPointer,
+        inspectBytes.length,
       )
       return take(result)
     } finally {
@@ -509,6 +525,7 @@ export async function loadPine(wasm: BufferSource, now: () => number = () => per
       api.pine_free(tickerPointer, tickerBytes.length)
       api.pine_free(inputsPointer, inputsBytes.length)
       api.pine_free(seriesPointer, seriesBytes.length)
+      api.pine_free(inspectPointer, inspectBytes.length)
       api.pine_free(barsPointer, barsLen)
     }
   }

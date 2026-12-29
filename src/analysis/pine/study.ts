@@ -4,6 +4,7 @@ import type {
   PineDiagnostic,
   PineInput,
   PineProfile,
+  PineBreakpoint,
   PineStop,
   PineStrategy,
   PineVisual,
@@ -303,17 +304,20 @@ const scriptRequest = (source: string, ticker: string, bars: readonly Bar[]) => 
   inputs: {},
 })
 
-/** 按默认参数跑到第 bar 根第 line 行，交回那时的变量；走不到是 null。 */
+/** 按默认参数跑到第 bar 根第 line 行，再走 steps 那几步，交回那时的变量与监视值；走不到是 null。 */
 export async function debugPine(
   source: string,
   ticker: string,
   bars: readonly Bar[],
-  breakpoint: { line: number; bar: number },
+  breakpoint: PineBreakpoint,
 ): Promise<{ ok: true; stop: PineStop | null } | { ok: false; error: string }> {
   const outcome = await inspectPine({ ...scriptRequest(source, ticker, bars), breakpoint })
   if (!outcome.ok) return outcome
   const { inspected } = outcome
-  return inspected.ok ? { ok: true, stop: inspected.stop } : { ok: false, error: resultError(inspected) }
+  if (!inspected.ok) return { ok: false, error: resultError(inspected) }
+  // 看变量还没给脚本取其他品种的数据：按缺数据算出来的值不能给人看。
+  if (inspected.requests.length > 0) return { ok: false, error: t`脚本读了其他品种，看变量还不支持` }
+  return { ok: true, stop: inspected.stop }
 }
 
 /** 在给定的 K 线上按默认参数跑一遍脚本，记每行的执行次数与耗时占比（编辑器的性能分析）。 */

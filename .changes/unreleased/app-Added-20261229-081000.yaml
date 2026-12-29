@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Step through a Pine script.** While inspecting variables in the script editor you can step into, over and out of functions, and add watch expressions that are evaluated wherever the script is paused."
+time: 2026-12-29T08:10:00Z

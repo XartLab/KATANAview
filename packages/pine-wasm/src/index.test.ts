@@ -109,9 +109,46 @@ describe('Pine 引擎（wasm）', () => {
     expect(variables.find((v) => v.name === 'count')?.value).toBe('4')
 
     // 超出最后一根：走不到。
-    expect(pine.inspect(request(source), { line: 6, bar: BARS.length })).toEqual({ ok: true, stop: null })
+    expect(pine.inspect(request(source), { line: 6, bar: BARS.length })).toEqual({ ok: true, stop: null, requests: [] })
     const comment = pine.inspect(request(source), { line: 1, bar: 0 })
     expect(comment.ok).toBe(false)
+  })
+
+  it('停下后能单步进函数、跨过、跳出，监视表达式按停下的地方算，写错的报原因', async () => {
+    const pine = await loadPine(wasm)
+    const source = [
+      '//@version=6',
+      'indicator("s")',
+      'twice(x) =>',
+      '    y = x * 2',
+      '    y',
+      'a = twice(close)',
+      'b = a + 1',
+      'plot(b)',
+    ].join('\n')
+    const at = (steps: ('into' | 'over' | 'out')[], watches: string[] = []) => {
+      const result = pine.inspect(request(source), { line: 6, bar: 2, steps, watches })
+      if (!result.ok || !result.stop) throw new Error(JSON.stringify(result))
+      return result.stop
+    }
+    expect(at([])).toMatchObject({ line: 6, bar_index: 2, function: null })
+    expect(at(['into'])).toMatchObject({ line: 4, function: 'twice()' })
+    expect(at(['into', 'out'])).toMatchObject({ line: 7, function: null })
+    expect(at(['over'])).toMatchObject({ line: 7, function: null })
+    // 走过脚本末尾就到下一根。
+    expect(at(['over', 'over', 'over'])).toMatchObject({ line: 6, bar_index: 3 })
+
+    const watched = at(['over'], ['a / close', 'close > 0', 'nope + 1', 'a ='])
+    expect(watched.watches[0]).toEqual({ expression: 'a / close', value: '2' })
+    expect(watched.watches[1]).toEqual({ expression: 'close > 0', value: 'true' })
+    expect(watched.watches[2].error).toBeTruthy()
+    expect(watched.watches[3].error).toBeTruthy()
+    // 最后一根走到头：没有下一处可停。
+    expect(pine.inspect(request(source), { line: 8, bar: BARS.length - 1, steps: ['over'] })).toEqual({
+      ok: true,
+      stop: null,
+      requests: [],
+    })
   })
 
   it('性能分析逐行记执行次数与耗时占比；不要求时不带', async () => {

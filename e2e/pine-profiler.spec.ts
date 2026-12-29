@@ -25,5 +25,13 @@ test('Pine 脚本点性能分析，列出逐行占比与次数', async ({ page, 
   const title = await variables.locator('div').first().textContent()
   await variables.getByRole('button', { name: '上一根' }).click()
   await expect(variables.locator('div').first()).not.toHaveText(title ?? '')
+  // 监视表达式：回车添加，跟着停下的地方重算；单步走到下一句。
+  const watch = variables.getByRole('textbox', { name: '监视表达式' })
+  await watch.fill('total >= 0')
+  await watch.press('Enter')
+  await expect(variables).toContainText('total >= 0 = true')
+  await variables.getByRole('button', { name: '单步' }).click()
+  await expect(variables).toContainText(/第 [56] 行执行前/)
+  await expect(variables).toContainText('total >= 0 = true')
   await page.screenshot({ path: test.info().outputPath('profile.png') })
 })

@@ -31,8 +31,8 @@ use pine::syntax::token::Limits;
 /// bars：每根 6 个 f64（开盘时间 ms、开、高、低、收、量）；interval_ms 是一根的时长；inputs_json 是 `{输入 id: 值}`，没给的用脚本里的默认。
 /// series_json 是宿主取来的其他品种（series.rs）；脚本要了而没给的列在返回的 `requests` 里，这一遍它们按没有数据算。
 /// profile 为真时用上游的性能分析器记每行的次数与耗时，结果多一个 profile。
-/// breakpoint 是 (行号, 第几根)：停在那里交回变量（{ok, stop}，走不到时 stop 是 null），不出画面。
-pub fn run_json(source: &str, ticker: &str, bars: &[f64], interval_ms: f64, tick: f64, inputs_json: &str, series_json: &str, profile: bool, breakpoint: Option<(usize, usize)>) -> String {
+/// inspect 是 `debug::Inspect` 的 JSON（空串是不调试）：停在那一行、走完步子后交回变量与监视值（{ok, stop}，走不到时 stop 是 null），不出画面。
+pub fn run_json(source: &str, ticker: &str, bars: &[f64], interval_ms: f64, tick: f64, inputs_json: &str, series_json: &str, profile: bool, inspect: &str) -> String {
     let klines: Vec<Kline> = bars
         .chunks_exact(6)
         .map(|b| Kline {
@@ -76,7 +76,10 @@ pub fn run_json(source: &str, ticker: &str, bars: &[f64], interval_ms: f64, tick
     let (provider, requests) = series::provider(series_json, ticker);
     // 区域表要在 program 交给 Session 之前建。
     let table = profile.then(|| Arc::new(RegionTable::build(&program)));
-    let debugger = match breakpoint.map(|(line, bar)| debug::breakpoint(&program, line, bar)).transpose() {
+    let parsed = (!inspect.is_empty())
+        .then(|| serde_json::from_str::<debug::Inspect>(inspect).map_err(|error| error.to_string()))
+        .transpose();
+    let debugger = match parsed.and_then(|request| request.map(|request| debug::debugger(&program, &request)).transpose()) {
         Ok(debugger) => debugger,
         Err(error) => return serde_json::json!({ "ok": false, "error": error }).to_string(),
     };
@@ -153,14 +156,14 @@ pub unsafe extern "C" fn pine_run(
     series: *const u8,
     series_len: usize,
     profile: u32,
-    break_line: u32,
-    break_bar: u32,
+    inspect: *const u8,
+    inspect_len: usize,
 ) -> *const u8 {
     let text = |pointer: *const u8, len: usize| {
         String::from_utf8_lossy(unsafe { std::slice::from_raw_parts(pointer, len) }).into_owned()
     };
     let data = unsafe { std::slice::from_raw_parts(bars, values) };
-    let json = run_json(&text(src, src_len), &text(ticker, ticker_len), data, interval_ms, tick, &text(inputs, inputs_len), &text(series, series_len), profile != 0, (break_line > 0).then_some((break_line as usize, break_bar as usize)));
+    let json = run_json(&text(src, src_len), &text(ticker, ticker_len), data, interval_ms, tick, &text(inputs, inputs_len), &text(series, series_len), profile != 0, &text(inspect, inspect_len));
     let mut out = Vec::with_capacity(json.len() + 4);
     out.extend_from_slice(&(json.len() as u32).to_le_bytes());
     out.extend_from_slice(json.as_bytes());

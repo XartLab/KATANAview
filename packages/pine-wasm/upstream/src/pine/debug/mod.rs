@@ -38,7 +38,7 @@ pub use breakpoints::{
 };
 pub use commands::DebugCommand;
 pub use commands::Resume;
-pub use expression::parse as parse_expression;
+pub use expression::{DebugExpression, parse as parse_expression};
 pub use frames::{FrameInfo, FrameKind, timeframe_label};
 pub use inspect::{Group, PAGE_LIMIT, ValueRef, Variable, VariableGroup, Watched};
 pub use runtime::{BarBreak, BarContext, DebugRuntime, StopReason};

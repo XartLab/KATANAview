@@ -27911,6 +27911,10 @@ msgstr "The script returned no backtest result"
 msgid "panel.editor.title"
 msgstr "Script editor"
 
+#: src/analysis/pine/study.ts
+msgid "脚本读了其他品种，看变量还不支持"
+msgstr ""
+
 #: src/analysis/script/library.ts
 msgid "脚本超过 {MAX_SCRIPT_CHARS} 字，请缩短后再保存"
 msgstr "Script exceeds {MAX_SCRIPT_CHARS} characters. Shorten it to save."

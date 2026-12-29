@@ -59,6 +59,10 @@ msgstr "删除"
 msgid "删除文件？图上已有的图层会保留。"
 msgstr "删除文件？图上已有的图层会保留。"
 
+#: src/panels/editor/pine-insights.tsx
+msgid "单步"
+msgstr "单步"
+
 #: src/panels/editor/EditorBody.tsx
 msgid "取消"
 msgstr "取消"
@@ -103,6 +107,10 @@ msgstr "已保存"
 #: src/panels/editor/EditorBody.tsx
 msgid "已删除 {0}"
 msgstr "已删除 {0}"
+
+#: src/panels/editor/pine-insights.tsx
+msgid "往后没有可停的地方了"
+msgstr "往后没有可停的地方了"
 
 #: src/panels/editor/pine-insights.tsx
 msgid "性能分析"
@@ -179,12 +187,24 @@ msgid "没有联动的图表"
 msgstr "没有联动的图表"
 
 #: src/panels/editor/pine-insights.tsx
+msgid "监视表达式"
+msgstr "监视表达式"
+
+#: src/panels/editor/pine-insights.tsx
+msgid "监视表达式，回车添加"
+msgstr "监视表达式，回车添加"
+
+#: src/panels/editor/pine-insights.tsx
 msgid "看这一行的变量"
 msgstr "看这一行的变量"
 
 #: src/panels/editor/EditorBody.tsx
 msgid "确认删除"
 msgstr "确认删除"
+
+#: src/panels/editor/pine-insights.tsx
+msgid "移除"
+msgstr "移除"
 
 #: src/panels/editor/EditorBody.tsx
 msgid "立即保存"
@@ -203,11 +223,10 @@ msgstr "第 {0} 行 · {1}% · {2} 次"
 msgid "第 {0} 行：{1}"
 msgstr "第 {0} 行：{1}"
 
-#. placeholder {0}: stopped.line
-#. placeholder {1}: formatDateTime(stopped.bars[stopped.bar].time)
+#. placeholder {0}: formatDateTime(time)
 #: src/panels/editor/pine-insights.tsx
-msgid "第 {0} 行执行前 · {1} 这根"
-msgstr "第 {0} 行执行前 · {1} 这根"
+msgid "第 {line} 行执行前 · {0} 这根"
+msgstr "第 {line} 行执行前 · {0} 这根"
 
 #: src/panels/editor/EditorBody.tsx
 msgid "策略"
@@ -239,6 +258,14 @@ msgstr "草稿"
 #: src/panels/editor/EditorBody.tsx
 msgid "请先修正脚本"
 msgstr "请先修正脚本"
+
+#: src/panels/editor/pine-insights.tsx
+msgid "跨过"
+msgstr "跨过"
+
+#: src/panels/editor/pine-insights.tsx
+msgid "跳出函数"
+msgstr "跳出函数"
 
 #: src/panels/editor/EditorBody.tsx
 msgid "跳转到定义"
