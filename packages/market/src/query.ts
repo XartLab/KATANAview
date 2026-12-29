@@ -181,6 +181,8 @@ export function parseSymbolQuery(input: string): ParsedQuery {
     if (token.kind === 'class') push(parsed.classes, token.value)
     if (token.kind === 'view') push(parsed.views, token.value)
   }
+  // 币对只在整句就是它时才算数：「ETH/BTC * 100」是公式，不能按 ETH/BTC 现货截掉后半句。
+  if (rest.length > 1) parsed.pair = null
   parsed.text = rest.join(' ')
   return parsed
 }

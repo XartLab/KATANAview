@@ -10,7 +10,7 @@ import { sourceShortName } from '../connect/connection-view'
 import { currentReplay, subscribeReplay, type Replay } from './replay'
 import { serviceSources } from './service-sources'
 import { sourceHealth } from './source-health'
-import { activeSources, liveSourceFor, sourceFor, type DataSource } from './sources'
+import { activeSources, liveSourceFor, sourceFor, sourceParts, type DataSource } from './sources'
 
 // 主线程上的数据源与品种目录（React 用）。数据源清单本身在 sources.ts，画图 Worker 也读它。
 
@@ -227,7 +227,7 @@ export function lookupInstrument(state: DirectoryState, ref: string, source: str
 
 /** 这个数据源的品种目录没取到时的那一条（原因在里面），取到了是 undefined。 */
 export const directoryFailure = (state: DirectoryState, source: string): DirectoryFailure | undefined =>
-  state.failures.find((item) => item.source === source)
+  state.failures.find((item) => sourceParts(source).includes(item.source))
 
 /**
  * 面板的「换品种」动作用：认不得这个品种时给原因，其余返回 null。认不得是交易所不认识（代码不是「代码.场所」），

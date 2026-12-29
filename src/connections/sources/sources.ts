@@ -101,6 +101,10 @@ export function liveSourceFor(ref: string, connections: readonly string[]): Data
 // 公式品种（@katanaview/market/formula）的数据源：各条腿的数据源拼成一个，id 里带着它们（spread:service:a|service:b），
 // 主线程与画图 Worker 按同一个 id 各拼各的。只有 K 线；不进连接窗，品种目录里也没有它（品种由各条腿现拼，见 data-sources.ts）。
 const FORMULA_PREFIX = 'formula:'
+
+/** 一个数据源 id 底下实际取数的那几个（公式品种的数据源是拼起来的）。 */
+export const sourceParts = (id: string): string[] =>
+  id.startsWith(FORMULA_PREFIX) ? id.slice(FORMULA_PREFIX.length).split('|') : [id]
 const formulas = new Map<string, { parts: DataSource[]; source: DataSource }>()
 
 function formulaSource(found: (DataSource | null)[]): DataSource | null {

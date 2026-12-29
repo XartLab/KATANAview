@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { parseSymbolQuery } from './query'
 import { emptyFilter, parseSymbolRef } from './catalog'
 import {
+  formulaBar,
   formulaBars,
   formulaFeed,
   formulaLegs,
@@ -135,6 +136,13 @@ describe('formula feed', () => {
   })
 })
 
+describe('formula division by zero', () => {
+  it('drops the bar when an inner step divides by zero', () => {
+    const formula = parseFormulaRef('1/(A@SIM/0).FORMULA')!
+    expect(formulaBar(formula, () => bar(1, 10))).toBeNull()
+  })
+})
+
 describe('formula reconnect', () => {
   it('keeps every unpaired bar while one leg replays its backlog first', () => {
     const listeners: ((bar: Bar) => void)[] = []
@@ -192,6 +200,22 @@ describe('formula search', () => {
     for (const text of ['stocks BTC/ETH', 'us BTC/ETH']) {
       expect(search(text, all)).toEqual(['BTC@ARCX/ETH@ARCX.FORMULA'])
     }
+  })
+
+  it('keeps a fully written code over the same-product preference', () => {
+    const perp = instrument('BTCUSDT-PERP.BINANCE', 'BTC', 'perp')
+    expect(search('BTCUSDT.P - BTCUSDT', [perp, ...instruments])).toEqual([
+      'BTCUSDT-PERP@BINANCE - BTCUSDT@BINANCE.FORMULA',
+    ])
+  })
+
+  it('reads a pair followed by an operator as a formula', () => {
+    expect(parseSymbolQuery('ETH/BTC * 100').pair).toBeNull()
+    expect(parseSymbolQuery('ETH/BTC').pair).toEqual({ base: 'ETH', quote: 'BTC' })
+  })
+
+  it('refuses a constant that would be written with an exponent', () => {
+    expect(search('BTC * 1000000000000000000000')).toEqual([])
   })
 
   it('gives nothing when a word is not an exact code', () => {

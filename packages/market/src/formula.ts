@@ -52,6 +52,19 @@ function parse(text: string, word: (token: string) => Formula | null): Formula |
   return formula && at === tokens.length ? formula : null
 }
 
+/** 单个品种代码最长多少字。公式品种带着每条腿，上限另算（MAX_FORMULA_LENGTH）。 */
+export const MAX_SYMBOL_LENGTH = 32
+
+/** 这个品种代码能不能进存档、过跨窗口联动。 */
+export const symbolFits = (symbol: string): boolean =>
+  symbol.length >= 1 && symbol.length <= (parseFormulaRef(symbol) ? MAX_FORMULA_LENGTH : MAX_SYMBOL_LENGTH)
+
+/** 常数：写出来带指数的（1e+21）读不回来，不认。 */
+const constant = (token: string): Formula | null => {
+  const num = Number(token)
+  return Number.isFinite(num) && !String(num).includes('e') ? { num } : null
+}
+
 /** 公式里用到的品种 id，按出现顺序、不重复。 */
 export function formulaLegs(formula: Formula): string[] {
   if ('leg' in formula) return [formula.leg]
@@ -96,8 +109,7 @@ export function parseFormulaRef(ref: string): Formula | null {
   const formula = parse(ref.slice(0, -SUFFIX.length), (token) => {
     const match = /^([^@]+)@([^@]+)$/.exec(token)
     if (match) return match[2] === FORMULA_VENUE ? null : { leg: `${match[1]}.${match[2]}` }
-    const num = Number(token)
-    return Number.isFinite(num) ? { num } : null
+    return constant(token)
   })
   return validFormula(formula) ? formula : null
 }
@@ -117,7 +129,8 @@ function evaluate(formula: Formula, value: (leg: string) => number): number {
   if (formula.op === '+') return left + right
   if (formula.op === '-') return left - right
   if (formula.op === '*') return left * right
-  if (formula.op === '/') return left / right
+  // 中间一步除以 0 也算不出：不能让 1/(x/0) 变成 0。
+  if (formula.op === '/') return right === 0 ? Number.NaN : left / right
   return left ** right
 }
 
@@ -241,11 +254,14 @@ export function searchFormula(
   const formula = parse(query.text.trim(), (token) => {
     const wanted = token.toUpperCase()
     const searched = { ...parseSymbolQuery(token), venues, products, quote, classes, views }
-    const found = searchInstruments(instruments, quotes, searched, filter)
+    const matches = searchInstruments(instruments, quotes, searched, filter)
       .flatMap((row) => row.instruments.map((item) => item.instrument))
       .filter((item) => [item.code, item.symbol, item.base].some((name) => name.toUpperCase() === wanted))
       // 只写资产名时加密现货优先：BTC、ETH 也是两只美股 ETF 的代码，写 BTC/ETH 要的是币。同档保持搜索结果的顺序。
       .sort((a, b) => legRank(a) - legRank(b))
+    // 写全了代码的（BTCUSDT、BTCUSDT.P）就要那一个，不让同场所同产品的偏好换掉；只写资产名（BTC）的才按偏好挑。
+    const exact = matches.filter((item) => item.code.toUpperCase() === wanted && item.base.toUpperCase() !== wanted)
+    const found = exact.length > 0 ? exact : matches
     const leg =
       found.find((item) => item.venue === first?.venue && item.product === first?.product) ??
       found.find((item) => item.venue === first?.venue) ??
@@ -254,8 +270,7 @@ export function searchFormula(
       first ??= leg
       return { leg: leg.ref }
     }
-    const num = Number(token)
-    return Number.isFinite(num) ? { num } : null
+    return constant(token)
   })
   // A/A 恒等于 1，不出这一行。
   if (!validFormula(formula) || !first) return []
