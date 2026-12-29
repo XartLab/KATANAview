@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { KeyboardEvent } from 'react'
 import type { ChartApi } from '@katanaview/chart'
+import { t } from '@lingui/core/macro'
 import { currentReplay } from '../../../connections/sources/replay'
 import { matchHotkey } from '../../../hotkeys/match'
 import { askAgent } from '../../kit/ask-agent'
@@ -202,12 +203,33 @@ export function handleChartKeyDown(event: KeyboardEvent, deps: ChartKeyDownDeps)
       if (ctx.history.undo) run(() => ctx.dispatch({ type: 'undo' }))
       return
     // 图上交易的热键（#1732 F8）：这张图在回放交易里才拦；不在时这几个字母照旧开品种搜索（同上面表没命中的兜底）
+    case 'chart.trade.stopLoss':
+    case 'chart.trade.takeProfit':
+    case 'chart.trade.breakeven':
     case 'chart.trade.close':
     case 'chart.trade.reverse':
     case 'chart.trade.cancelAll':
     case 'chart.trade.cancelLimits':
     case 'chart.trade.cancelStops': {
       const scope = tradeScopeNow(host, ctx)
+      if (
+        action === 'chart.trade.stopLoss' ||
+        action === 'chart.trade.takeProfit' ||
+        action === 'chart.trade.breakeven'
+      )
+        return run(() => {
+          if (
+            !scope ||
+            !host.execution
+              .positions(scope.accountId)
+              .some((row) => row.instrument === scope.instrument && Number(row.qty) !== 0)
+          )
+            return void noteResult(
+              ctx.instance.id,
+              Promise.resolve({ ok: false, code: 'position', message: t`当前品种没有持仓，无法设置保护` }),
+            )
+          ctx.openPanelDialog('protect', { ...scope, preset: action.split('.').at(-1) })
+        })
       if (!scope) {
         if (/^[a-zA-Z]$/.test(event.key) && !event.altKey && !event.ctrlKey && !event.metaKey)
           run(() => ctx.openDialog({ type: 'instruments', query: event.key.toUpperCase() }))

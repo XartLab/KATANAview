@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { type LedgerData } from '../data.ts'
 import { normalize, parseDec } from '../num.ts'
-import { PROTECTION_WATCH_MODES, type ExitMark, type ProtectionWatchMode } from '../legs.ts'
+import { validAutoStop, PROTECTION_WATCH_MODES, type ExitMark, type ProtectionWatchMode } from '../legs.ts'
 import {
   INTENT_BYS,
   TERMINAL_ORDER_STATES,
@@ -25,9 +25,19 @@ export function exitOf(value: unknown): ExitMark | undefined {
   if (mark.watchMode !== undefined && !PROTECTION_WATCH_MODES.includes(mark.watchMode as ProtectionWatchMode)) {
     return undefined
   }
-  return mark.watchMode === undefined
-    ? { leg: mark.leg, protection: mark.protection }
-    : { leg: mark.leg, protection: mark.protection, watchMode: mark.watchMode }
+  if (mark.auto !== undefined && (mark.leg !== 'stopLoss' || !validAutoStop(mark.auto))) return undefined
+  const origin = mark.trailFrom
+  if (origin !== undefined && (!parseDec(origin?.price)?.gt(0) || !parseDec(origin?.stop)?.gt(0))) return undefined
+  return {
+    ...(origin ? { trailFrom: { price: origin.price, stop: origin.stop } } : {}),
+    ...(mark.watching === true ? { watching: true } : {}),
+    ...(typeof mark.fault === 'string' ? { fault: mark.fault } : {}),
+    leg: mark.leg,
+    protection: mark.protection,
+    ...(mark.watchMode ? { watchMode: mark.watchMode } : {}),
+    ...(mark.auto ? { auto: mark.auto } : {}),
+    ...(mark.breakevenDone === true ? { breakevenDone: true } : {}),
+  }
 }
 
 /** 不是强平单的标记是 undefined。 */

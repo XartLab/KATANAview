@@ -970,7 +970,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 |---|---|---|---|---|---|---|
 | 1 | Account manager | 账户管理：订单、持仓、余额页 | 有 | 本机假 OKX 模拟盘的「账户」里可切换仓位、当前委托、全部委托、成交、资产。市价买入 0.01 BTC 后见一笔成交、两笔挂单，资产页可用 10,000 USDT。未接真实账户。 | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
 | 2 | Order ticket | 下单票：市价、限价、止损、止损限价 | 有 | 本机假 OKX 模拟盘点通市价、限价及「高级」的两种计划委托。在 61,000 触发后可选市价，也可填委托价 60,010。市价单走到模拟成交，其余核对到票据，未向交易所发单。 | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
-| 3 | Trailing stop | 移动止损单 | 没有 | 见[功能表](../product/features.md)「移动止损」 | [#843] | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
+| 3 | Trailing stop | 移动止损单 | 部分 | 见[功能表](../product/features.md)「移动止损」 | [#843] | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
 | 4 | Order brackets | 止盈止损括号单 | 部分 | 见[功能表](../product/features.md)「下单时带止盈止损」 | — | https://www.tradingview.com/support/solutions/43000754951-order-brackets/ |
 | 5 | Buy/Sell buttons beside the legend | 图例旁的买卖按钮 | 有 | 本机加密模拟盘，图例下有卖、数量、买。点「买」后盘口显示多 0.00001，均价 87,917.9。图上快捷下单用本机模拟或回放账户，未连实盘。 | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
 | 6 | Orders and positions on chart | 图上订单线、持仓线、盈亏 | 有 | 本机假 OKX 模拟成交后点「定位图外交易线」，能看到多 0.01、浮盈 +0.10 USDT、止盈与止损各 0.01。交易所账户只核读数，未测实盘。 | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |

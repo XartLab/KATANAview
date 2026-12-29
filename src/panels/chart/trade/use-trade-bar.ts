@@ -19,6 +19,7 @@ import { noSellableNote, sellRejection, useSpotSellable } from '../../ledger-tab
 import { placeMarket, tradeQty } from './trade-actions'
 import type { TradeBarProps, TradeSide } from './trade-bar/trade-bar-contract'
 import { useTradeScope } from './use-trade-scope'
+import { useInstanceFocus } from '../../kit/order/instance-focus'
 
 // 块上的价跟价格轴、图例是同一种写法（图表自己的 formatAxisPrice：按品种精度、不带千分位）；
 // 图还没读数（拿不到图的精度）时按回放价自己的小数位写。
@@ -28,6 +29,7 @@ const tradePrice = (last: string, precision: number | undefined) =>
 export function useTradeBar(ctx: PanelContext): TradeBarProps | null {
   const { t } = useLingui()
   const { host, trading, scope } = useTradeScope(ctx)
+  const managed = useInstanceFocus(host, ctx) !== undefined
   const note = useTradeNote(ctx.instance.id)
   const sellable = useSpotSellable(scope?.accountId, scope?.instrument)
   const close = useLastClose(ctx.instance.id)
@@ -102,6 +104,12 @@ export function useTradeBar(ctx: PanelContext): TradeBarProps | null {
     sellBlocked: sellable?.blocked ? noSellableNote(sellable.blocked) : undefined,
     locked: trading.locked,
     note: note?.text ?? null,
+    clickTrading: managed
+      ? undefined
+      : {
+          checked: ctx.settings.chartClickTrading === true,
+          onChange: (checked) => set(ctx, 'chartClickTrading', checked),
+        },
     onTrade: go,
   }
 }

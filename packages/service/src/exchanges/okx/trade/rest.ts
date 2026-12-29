@@ -66,7 +66,7 @@ export type OkxAttachAlgo = {
   tpOrdPx?: '-1'
   tpTriggerPxType?: OkxTriggerPxType
   slTriggerPx?: string
-  slOrdPx?: '-1'
+  slOrdPx?: string
   slTriggerPxType?: OkxTriggerPxType
 }
 
@@ -104,7 +104,7 @@ export type OkxAlgoParams = {
   ordType: 'trigger'
   sz: string
   triggerPx: string
-  triggerPxType: OkxTriggerPxType
+  triggerPxType?: OkxTriggerPxType
   orderPx: string
   reduceOnly?: boolean
   tgtCcy?: 'base_ccy' | 'quote_ccy'
@@ -112,15 +112,25 @@ export type OkxAlgoParams = {
 
 /**
  * 单独挂的止盈止损：POST /api/v5/trade/order-algo，ordType 'oco'（One-cancels-the-other order，两边二选一）、'conditional'（One-way stop order，
- * 只有一边）；tpOrdPx、slOrdPx 是 '-1' 触发后市价（OKX API v5 文档 Place algo order 一节，2026-12-26 读）。只用在现货把撤掉的挂回。
+ * 只有一边）；tpOrdPx、slOrdPx 是 '-1' 触发后市价（OKX API v5 文档 Place algo order 一节，2026-12-26 读）。现货按基础币下单，永续净仓只减仓。
  */
-export type OkxTpSlParams = Pick<OkxAlgoParams, 'instId' | 'algoClOrdId' | 'tag' | 'side' | 'sz' | 'tgtCcy'> &
-  Omit<OkxAttachAlgo, 'attachAlgoClOrdId'> & { tdMode: 'cash'; ordType: 'oco' | 'conditional' }
+export type OkxTpSlParams = Pick<OkxAlgoParams, 'instId' | 'algoClOrdId' | 'tag' | 'side' | 'sz'> &
+  Omit<OkxAttachAlgo, 'attachAlgoClOrdId'> & { ordType: 'oco' | 'conditional' } & (
+    | { tdMode: 'cash'; tgtCcy: 'base_ccy' }
+    | { tdMode: 'isolated' | 'cross'; reduceOnly: true }
+  )
 
 export type OkxAlgoAck = { algoId: string; algoClOrdId: string }
 
 /** 按 algoClOrdId 查到的条件单（GET /trade/order-algo，对账用；state 取值 live、pause、partially_effective、effective、canceled、order_failed、partially_failed，来自 okx-api 的 AlgoOrderState）。 */
 export type OkxAlgoRaw = {
+  sz?: string
+  triggerPx?: string
+  orderPx?: string
+  tpTriggerPx?: string
+  slTriggerPx?: string
+  tpTriggerPxType?: string
+  slTriggerPxType?: string
   algoId: string
   algoClOrdId: string
   state: string
@@ -164,13 +174,15 @@ export type OkxTradeRest = {
   /** 下条件单（止损、止损限价）。 */
   submitAlgo(params: OkxAlgoParams | OkxTpSlParams): Promise<TradeOutcome<OkxAlgoAck>>
   /** 改条件单的触发价、委托价（POST /trade/amend-algos；对 trigger 单是否可用待核对）。 */
-  amendAlgo(params: {
-    instId: string
-    algoClOrdId: string
-    newTriggerPx?: string
-    newOrdPx?: string
-    newSz?: string
-  }): Promise<TradeOutcome<OkxAlgoAck>>
+  amendAlgo(
+    params: Omit<OkxAmendAttachAlgo, 'attachAlgoId' | 'attachAlgoClOrdId'> & {
+      instId: string
+      algoClOrdId: string
+      newTriggerPx?: string
+      newOrdPx?: string
+      newSz?: string
+    },
+  ): Promise<TradeOutcome<OkxAlgoAck>>
   /**
    * 按 algoClOrdId 查条件单；查不到是 null。对账用。
    * options.timeoutMs 只管这一次查询（不给就是通用的 DEFAULT_TIMEOUT_MS）；okx-api 的客户端不能按单次请求改超时，所以另用一个只超时不同的客户端发。

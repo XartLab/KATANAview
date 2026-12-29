@@ -37,6 +37,7 @@ export type TicketDraft = {
   stopPrice: string
   takeProfit: string
   stopLoss: string
+  autoStop?: import('@katanaview/ledger').AutoStop
   /** 止盈、止损的触发价看哪种价；不给是最新价（请求里不带）。 */
   takeProfitTrigger?: TriggerPxType
   stopLossTrigger?: TriggerPxType
@@ -75,6 +76,7 @@ export function ticketRequest(account: string, instrument: string, draft: Ticket
     ...(needsStop(draft.type) ? { stopPrice: draft.stopPrice.trim() } : {}),
     ...(blank(draft.takeProfit) || !exitsAllowed(draft.type) ? {} : { takeProfit: draft.takeProfit.trim() }),
     ...(blank(draft.stopLoss) || !exitsAllowed(draft.type) ? {} : { stopLoss: draft.stopLoss.trim() }),
+    ...(draft.autoStop && exitsAllowed(draft.type) ? { autoStop: draft.autoStop } : {}),
     ...(blank(draft.takeProfit) ||
     !exitsAllowed(draft.type) ||
     !draft.takeProfitTrigger ||

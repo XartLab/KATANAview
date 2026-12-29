@@ -11,14 +11,16 @@ export type TickerQuote = { last: string | null; bid: string | null; ask: string
 export type TickerQuotes = {
   watch(instId: string): void
   get(instId: string): TickerQuote | null
+  onPrice(listener: (instId: string) => void): () => void
   close(): void
 }
 
 const price = (value: unknown): string | null =>
-  typeof value === 'string' && value !== '' && Number(value) > 0 ? value : null
+  typeof value === 'string' && value !== '' && Number(value) > 0 && Number.isFinite(Number(value)) ? value : null
 
 export function createTickerQuotes(stream: OkxStream, now: () => number = () => Date.now()): TickerQuotes {
   const quotes = new Map<string, TickerQuote>()
+  const listeners = new Set<(instId: string) => void>()
   const stops = new Map<string, () => void>()
   const unlink = stream.onLink((state) => {
     if (state === 'down') quotes.clear()
@@ -35,13 +37,20 @@ export function createTickerQuotes(stream: OkxStream, now: () => number = () => 
             const bid = price(item.bidPx)
             const ask = price(item.askPx)
             if (last === null && (bid === null || ask === null)) continue
+            const changed = last !== null && last !== quotes.get(instId)?.last
             quotes.set(instId, { last, bid, ask, time: now() })
+            if (changed) for (const listener of listeners) listener(instId)
           }
         }),
       )
     },
     get: (instId) => quotes.get(instId) ?? null,
+    onPrice(listener) {
+      listeners.add(listener)
+      return () => void listeners.delete(listener)
+    },
     close() {
+      listeners.clear()
       unlink()
       for (const stop of stops.values()) stop()
       stops.clear()

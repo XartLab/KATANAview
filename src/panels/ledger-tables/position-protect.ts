@@ -1,6 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import { D, dec, parseDec, type Account, type ExitLegName } from '@katanaview/ledger'
+import {
+  bracketEntryOf,
+  D,
+  dec,
+  exitLegOf,
+  parseDec,
+  type Account,
+  type ExitLegName,
+  type ExitMark,
+  type Order,
+} from '@katanaview/ledger'
 import type { CloseLeg } from './position-book'
 import type { LiveReplay } from './position-close'
 
@@ -9,13 +19,17 @@ import type { LiveReplay } from './position-close'
 // 「设为开仓价」是 ATAS 的 Breakeven（help.atas.net chart-trader-for-classical-markets，2026-11-10 读自 #1732 调研第 37 行），这里只改价格框，仍要确认。
 // 下单只经执行客户端发给服务里的网关（setProtection：方向、数量、在最新价哪一边都由网关判）。
 
-export type ProtectRequest = { accountId: string; instrument: string }
+export type ProtectRequest = { accountId: string; instrument: string; preset?: string }
 
 export function asProtectRequest(value: unknown): ProtectRequest | null {
   if (typeof value !== 'object' || value === null) return null
-  const item = value as { accountId?: unknown; instrument?: unknown }
+  const item = value as { accountId?: unknown; instrument?: unknown; preset?: unknown }
   return typeof item.accountId === 'string' && typeof item.instrument === 'string'
-    ? { accountId: item.accountId, instrument: item.instrument }
+    ? {
+        accountId: item.accountId,
+        instrument: item.instrument,
+        ...(typeof item.preset === 'string' ? { preset: item.preset } : {}),
+      }
     : null
 }
 
@@ -46,6 +60,7 @@ export function protectAvailability(
     case 'import':
       return { ok: false, why: t`手工 / 导入账户只记成交，没有场所挂止盈止损` }
     case 'sim':
+      if (account.external?.provider === 'okx' && live.tradable?.(account)) return { ok: true, why: '' }
       return { ok: false, why: t`交易所不支持给已有持仓单独加止盈止损，要随开仓单一起带` }
     // 本机服务的模拟盘（#1108）：保护单跟平仓一样经网关，以前落到 default 被当成实盘
     case 'paper':
@@ -55,6 +70,28 @@ export function protectAvailability(
     default:
       return { ok: false, why: t`实盘账户的下单还没接` }
   }
+}
+
+/**
+ * 保护框要接着改的那条止损腿的标记（自动规则、观察模式）。给了 entry 只看那张挂单的附件；看仓位时跳过还没成交的入场单带的附件，
+ * 它们不管这个仓位（同台账 exitPricesOf 的判法）；仓位自己的保护单优先于随单附件。
+ */
+export function stopExitOf(
+  orders: readonly Order[],
+  request: ProtectRequest,
+  qty: string,
+  entry?: string,
+): ExitMark | undefined {
+  const live = (order: Order) => order.state === 'working' || order.state === 'partial'
+  const own = orders.filter((o) => o.accountId === request.accountId && o.instrument === request.instrument && live(o))
+  const waiting = new Set(own.filter((o) => dec(o.filledQty).isZero()).map((o) => o.id))
+  const legs = own.filter((o) => {
+    if (exitLegOf(o)?.leg !== 'stopLoss') return false
+    const parent = bracketEntryOf(o)
+    if (entry) return parent === entry
+    return o.side === (dec(qty).gt(0) ? 'sell' : 'buy') && !(parent && waiting.has(parent))
+  })
+  return (legs.find((o) => o.exit?.protection) ?? legs[0])?.exit
 }
 
 /** 对话框里一边的状态：开没开、价格框里的字。 */

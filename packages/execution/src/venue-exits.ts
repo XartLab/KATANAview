@@ -21,6 +21,7 @@ import {
   type LedgerResult,
   type Logger,
   type MarginMode,
+  type Message,
   type Order,
   type Side,
   type Trade,
@@ -52,6 +53,8 @@ export type VenueExitsDeps = {
   floor: (qty: Dec, instrument: string, accountId: string) => Dec
   /** 按数量步长取整后的净持仓。 */
   heldOf: (accountId: string, instrument: string) => Dec
+  /** 换档期间不收残单；换完补收一次（旧止损可能正好在路上触发，仓位已经没了）。 */
+  sweep: () => void
   /** 台账说没有仓位了，交易所那边也对得上。 */
   isFlat: (accountId: string, instrument: string, since: number) => boolean
   release: (
@@ -154,20 +157,30 @@ export function createVenueExits(deps: VenueExitsDeps) {
     ids: readonly string[],
     qty: string,
     { oco, marginMode }: Pick<VenueOrderIn, 'oco' | 'marginMode'> = {},
-  ): boolean {
+  ): GatewayResult {
     const order = orderOf(ids[0] ?? '')
     const account = order ? deps.accountOf(order.accountId) : undefined
     const target = account ? deps.venueFor(account) : undefined
-    if (!order || !account || !target) return false
+    if (!order || !account || !target)
+      return reject(
+        'venue',
+        /*i18n*/ { id: 'execution.plan.sendFailed', message: '无法发送保护单或平仓单，请核对委托记录' },
+      )
     const spec = deps.ensureSpec(order.instrument)
     if (!spec) {
       for (const id of ids) drop(id, '不认得品种')
-      return false
+      return reject(
+        'venue',
+        /*i18n*/ { id: 'execution.plan.sendFailed', message: '无法发送保护单或平仓单，请核对委托记录' },
+      )
     }
     const tif = TIFS.find((value) => value === (order.tif ?? 'GTC'))
     if (!tif) {
       for (const id of ids) drop(id, '场所不支持原有效期，未恢复')
-      return false
+      return reject(
+        'venue',
+        /*i18n*/ { id: 'execution.plan.sendFailed', message: '无法发送保护单或平仓单，请核对委托记录' },
+      )
     }
     const checked = deps.rules.submit(
       when,
@@ -184,7 +197,10 @@ export function createVenueExits(deps: VenueExitsDeps) {
     )
     if (!checked.ok) {
       for (const id of ids) drop(id, messageText(checked.message))
-      return false
+      return reject(
+        'venue',
+        /*i18n*/ { id: 'execution.plan.sendFailed', message: '无法发送保护单或平仓单，请核对委托记录' },
+      )
     }
     if (order.qty !== qty) patch(order.id, { qty })
     for (const id of ids) staged.delete(id)
@@ -207,7 +223,7 @@ export function createVenueExits(deps: VenueExitsDeps) {
     )
     if (!sent.ok) for (const id of ids) drop(id, `场所拒绝：${messageText(sent.message)}`)
     else if (!sent.pending) deps.inflight?.after([...ids])
-    return sent.ok
+    return sent.ok ? { ...sent, id: order.id, ids: [...ids] } : sent
   }
 
   // ---- 开始 ----
@@ -546,7 +562,7 @@ export function createVenueExits(deps: VenueExitsDeps) {
     for (const group of back.reverse()) {
       const qty = allocation.get(group)!
       if (qty.lte(0) && dec(close.filledQty).gt(0) && !group.some(isStop)) continue
-      if (!qty.gt(0) || !hangBack(account, target, group, canon(qty))) {
+      if (!qty.gt(0) || !hangBack(account, target, group, canon(qty)).ok) {
         lost = [lost, '部分完成，未恢复原卖单 ' + group.map((o) => o.id).join('、')].filter(Boolean).join('。')
         patch(close.id, { lostStop: lost })
         log.error('execution', lost)
@@ -558,7 +574,7 @@ export function createVenueExits(deps: VenueExitsDeps) {
   }
 
   /** 按原样挂回：同一项里的止盈止损还是一项（二选一），单独的一张还是单独的一张。 */
-  function hangBack(account: Account, target: Venue, group: readonly Order[], qty: string) {
+  function hangBack(account: Account, target: Venue, group: readonly Order[], qty: string): GatewayResult {
     // 交易所按第一张的客户端号认这一项，有止盈是止盈那张（跟随单挂的一样）
     const legs = [...group].sort((a, b) => Number(isStop(a)) - Number(isStop(b)))
     const native = legs.length > 1 || (legs[0]!.exchangeOrderId ?? '').startsWith('bracket:')
@@ -588,28 +604,184 @@ export function createVenueExits(deps: VenueExitsDeps) {
         }
       }),
     )
-    if (!ids) return false
-    if (native)
-      write({
+    if (!ids) return reject('ledger', /*i18n*/ { id: 'execution.plan.restoreFailed', message: '原单未能重新登记' })
+    const sent = sendGroup(ids, qty, native)
+    if (sent.ok)
+      log.warn('execution', `原来的委托 ${group.map((order) => order.id).join('、')} 挂回：${ids.join('、')}`)
+    return sent
+  }
+
+  /** 两条腿共用领头单的客户端号，撤单和查单都按这组号找。 */
+  function sendGroup(ids: string[], qty: string, native: boolean): GatewayResult {
+    if (native) {
+      const linked = write({
         type: 'order.update',
         updates: ids.map((id) => ({ id, patch: { exchangeOrderId: `bracket:${ids[0]}:oco` } })),
       })
-    const part = (index: number) => {
-      const old = legs[index]!
-      const trigger = old.triggerPxType ? { triggerPxType: old.triggerPxType } : {}
-      return isStop(old)
-        ? { stopLoss: { id: ids[index]!, stopPrice: old.stopPrice!, ...trigger } }
-        : { takeProfit: { id: ids[index]!, price: old.price!, ...trigger } }
+      if (!linked.ok) {
+        for (const id of ids) drop(id, messageText(linked.message))
+        return reject('ledger', linked.message)
+      }
     }
-    const sent = send(
-      exitLegOf(legs[0]!) ? 'protection' : 'place',
-      ids,
-      qty,
-      native ? { oco: Object.assign({}, ...legs.map((_, index) => part(index))) } : {},
-    )
-    if (sent)
-      log.warn('execution', `没有卖掉，原来的卖单 ${group.map((order) => order.id).join('、')} 挂回：${ids.join('、')}`)
-    return sent
+    const legs = ids.map((id) => orderOf(id)!)
+    const oco: NonNullable<VenueOrderIn['oco']> = {}
+    if (native)
+      for (const leg of legs) {
+        const trigger = leg.triggerPxType ? { triggerPxType: leg.triggerPxType } : {}
+        if (isStop(leg)) oco.stopLoss = { id: leg.id, stopPrice: leg.stopPrice!, ...trigger }
+        else oco.takeProfit = { id: leg.id, price: leg.price!, ...trigger }
+      }
+    return send(exitLegOf(legs[0]!) ? 'protection' : 'place', ids, qty, native ? { oco } : {})
+  }
+
+  /**
+   * 换档先挂新的，场所确认挂上了才撤旧的：中途断线、重启、被拒，仓位上始终有止损。
+   * 两套同时挂着时加起来比仓位大没关系，都是只减仓，触发时按仓位截断。每次只发一组，等回执再推进。
+   */
+  type Replacement = {
+    next?: (update: VenueUpdate) => void
+    resolve: (result: GatewayResult) => void
+    timer?: ReturnType<typeof setTimeout>
+  }
+  const replacements = new Map<string, Replacement>()
+  const completions = new WeakMap<GatewayResult, Promise<GatewayResult>>()
+  /** 场所上一起撤的是一项：同一张算法单的两条腿撤一次就都没了；网关代管的止盈、止损是两张独立的单，各撤各的。 */
+  function venueUnits(orders: readonly Order[]): Order[][] {
+    const units = new Map<string, Order[]>()
+    for (const order of orders) {
+      const key = order.exchangeOrderId?.startsWith('bracket:') ? order.exchangeOrderId : order.id
+      units.set(key, [...(units.get(key) ?? []), order])
+    }
+    return [...units.values()]
+  }
+  function replace(
+    account: Account,
+    target: Venue,
+    instrument: string,
+    previous: readonly Order[],
+    adds: (() => GatewayResult)[],
+    /** 还能照原计划往下换。 */
+    valid: () => boolean,
+  ): GatewayResult {
+    const key = `${account.id}|${instrument}`
+    const old = venueUnits(previous)
+    const added: Order[][] = []
+    let dropping = false
+    let failure: Message | undefined
+    let result: GatewayResult = { ok: true, pending: true }
+    let resolve!: (result: GatewayResult) => void
+    const promise = new Promise<GatewayResult>((done) => {
+      resolve = done
+    })
+    const job: Replacement = { resolve }
+    completions.set(result, promise)
+    replacements.set(key, job)
+    function finishPlan(unknown: string[] = []) {
+      if (job.timer) clearTimeout(job.timer)
+      replacements.delete(key)
+      deps.sweep()
+      if (!failure) {
+        result = { ok: true }
+        resolve(result)
+        return
+      }
+      const live = [...old, ...added]
+        .flat()
+        .filter((o) => isLive(orderOf(o.id)!))
+        .map((o) => o.id)
+      const message = /*i18n*/ {
+        id: 'execution.levels.partial',
+        message: '没换完：{why}。现在挂着的保护单：{live}。待核实：{unknown}',
+        values: { why: failure, live: live.join(', ') || '—', unknown: unknown.join(', ') || '—' },
+      }
+      result = { ...reject('venue', message), partial: { live, unknown, unrestored: [] } }
+      resolve(result)
+      log.error('execution', messageText(message))
+    }
+    function waitFor(ids: string[], cancel: boolean, done: () => void, refused: (why: Message) => void) {
+      const outstanding = new Set(ids)
+      const uncertain = () => {
+        failure = /*i18n*/ { id: 'execution.levels.unknown', message: '场所未确认，已停止换档' }
+        finishPlan([...outstanding])
+      }
+      job.timer = setTimeout(() => deps.transaction(uncertain), STEP_WAIT_MS)
+      ;(job.timer as { unref?: () => void }).unref?.()
+      job.next = (update) => {
+        const failedCancel = cancel && update.cancelFailed?.find((item) => outstanding.has(item.orderId))
+        if (failedCancel) {
+          if (!failedCancel.live) return uncertain()
+          clearTimeout(job.timer)
+          return refused(
+            /*i18n*/ {
+              id: 'execution.levels.cancelFailed',
+              message: '撤单失败：{why}',
+              values: { why: failedCancel.why },
+            },
+          )
+        }
+        for (const id of (cancel ? update.cancelConfirmed : update.settled) ?? []) outstanding.delete(id)
+        if (outstanding.size) return
+        clearTimeout(job.timer)
+        const rows = ids.map(orderOf)
+        if (cancel && !rows.every((row) => row?.state === 'canceled' && dec(row.filledQty).isZero())) return uncertain()
+        if (!cancel && !rows.every((row) => row && isLive(row))) {
+          if (!rows.every((row) => row?.state === 'rejected')) return uncertain()
+          return refused(/*i18n*/ { id: 'execution.levels.rejected', message: '场所拒绝了保护单' })
+        }
+        done()
+      }
+    }
+    function advancePlan() {
+      if (!failure && !valid())
+        failure = /*i18n*/ { id: 'execution.levels.changed', message: '换档期间仓位或交易权限已变，请核对保护单' }
+      const fail = (why: Message) => {
+        const again = failure !== undefined
+        failure = why
+        if (again) finishPlan()
+        else advancePlan()
+      }
+      if (!failure && adds.length) {
+        const sent = adds.shift()!()
+        if (!sent.ok) return fail(sent.message)
+        const ids = sent.ids ?? [sent.id!]
+        const done = () => {
+          added.push(ids.map((id) => orderOf(id)!))
+          advancePlan()
+        }
+        if (sent.pending) waitFor(ids, false, done, fail)
+        else done()
+        return
+      }
+      // 换不下去：旧的一张都还没撤，就把这次新挂的撤掉；已经撤过旧的，新旧都留着
+      const unit = failure ? (dropping ? undefined : added.at(-1)) : old[0]
+      if (!unit) return finishPlan()
+      const done = () => {
+        if (failure) added.pop()
+        else {
+          old.shift()
+          dropping = true
+        }
+        advancePlan()
+      }
+      waitFor(
+        unit.map((o) => o.id),
+        true,
+        done,
+        fail,
+      )
+      const sent = deps.release(
+        target,
+        [unit[0]!],
+        () => {},
+        () => ({ ok: true }),
+      )
+      if (!sent.ok) {
+        clearTimeout(job.timer)
+        fail(sent.message)
+      }
+    }
+    advancePlan()
+    return result
   }
 
   // ---- 推进 ----
@@ -644,6 +816,15 @@ export function createVenueExits(deps: VenueExitsDeps) {
   }
 
   return {
+    replace,
+    completion: (result: GatewayResult) => completions.get(result),
+    replacing: (accountId: string, instrument: string) => replacements.has(`${accountId}|${instrument}`),
+    submitGroup(account: Account, target: Venue, rows: Parameters<typeof stage>[2]): GatewayResult {
+      const ids = stage(account, target, rows)
+      if (!ids) return reject('ledger', /*i18n*/ { id: 'execution.plan.stageFailed', message: '保护单未能登记' })
+      // 只有一边也走止盈止损单：OKX 的计划单不收只减仓（51205，2026-12-29 模拟盘实测）
+      return sendGroup(ids, rows[0]!.qty, true)
+    },
     busy,
     reverse,
     stay,
@@ -660,7 +841,8 @@ export function createVenueExits(deps: VenueExitsDeps) {
       return { ok: true, id }
     },
     /** 撤单的结果：没撤成的记下原因；交易所确认撤掉的记到要它让出币的那张平仓单上。 */
-    note(update: Pick<VenueUpdate, 'cancelFailed' | 'cancelConfirmed'>) {
+    note(update: Partial<VenueUpdate>) {
+      for (const job of replacements.values()) job.next?.({ fills: [], orders: [], ...update })
       for (const { orderId, ...why } of update.cancelFailed ?? []) failed.set(orderId, why)
       const gone = new Set(update.cancelConfirmed)
       if (gone.size === 0) return
@@ -672,6 +854,11 @@ export function createVenueExits(deps: VenueExitsDeps) {
     },
     dispose() {
       for (const task of tasks.values()) if (task.timer) clearTimeout(task.timer)
+      for (const job of replacements.values()) {
+        if (job.timer) clearTimeout(job.timer)
+        job.resolve(reject('unknown', /*i18n*/ { id: 'execution.levels.stopped', message: '换档中断，请核对保护单' }))
+      }
+      replacements.clear()
       tasks.clear()
     },
   }

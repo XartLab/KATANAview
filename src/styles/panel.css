@@ -5794,6 +5794,45 @@ button.kc-object-name:hover {
 .kc-pb-protect-ticks {
   white-space: nowrap;
 }
+.kc-auto-stop {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.kc-auto-row {
+  display: grid;
+  grid-template-columns: minmax(84px, auto) minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+}
+.kc-auto-row > .k-ck {
+  min-height: 28px;
+}
+.kc-auto-cell {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+.kc-auto-label,
+.kc-auto-note {
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-auto-stalled {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--signal-amber);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-auto-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 .kc-pb-close {
   display: inline-flex;
   align-items: center;

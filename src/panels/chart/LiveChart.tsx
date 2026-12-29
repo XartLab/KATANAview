@@ -32,6 +32,7 @@ import { effectiveChartType, timeframeLabel, type PriceGrid } from './shared'
 import { pinLeftEdge, rememberLeftEdge, takeLeftEdge } from './timeframe/go-to'
 import { TradeOverlay } from './trade/TradeOverlay'
 import { TradePlus } from './trade/TradePlus'
+import { ChartClickTrading } from './trade/ChartClickTrading'
 import type { ChartStatus } from './trade/trade-feed'
 import {
   chartOptions,
@@ -73,6 +74,7 @@ export function LiveChart({
   onCompareStatus,
   onPanes,
   armed,
+  clickPlot,
   onToolDone,
 }: {
   ctx: PanelContext
@@ -96,6 +98,7 @@ export function LiveChart({
   onPanes: (panes: readonly PaneInfo[]) => void
   /** 绘图栏拿着的工具（null 是没拿）。 */
   armed: ArmedDrawing | null
+  clickPlot: HTMLElement | null
   /** 画完一个，工具自己放下了。 */
   onToolDone: () => void
 }) {
@@ -361,6 +364,9 @@ export function LiveChart({
       {readyConnect === connect && <StrategyOverlays api={api} ctx={ctx} symbol={symbol} grid={grid} />}
       <StrategyFills api={api} ctx={ctx} replay={replay} />
       <TradePlus api={api} ctx={ctx} />
+      {api && clickPlot && readyConnect === connect && (
+        <ChartClickTrading api={api} ctx={ctx} plot={clickPlot} grid={grid} />
+      )}
     </>
   )
 }
