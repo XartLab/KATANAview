@@ -2,6 +2,7 @@
 import { beforeAll, expect, it } from 'vite-plus/test'
 import { utcClock, type BookLeaf, type JournalRow, type PositionRow } from '@katanaview/ledger'
 import { activateLocale } from '../../i18n/i18n'
+import type { NewsRow } from '../kit/news/news-data'
 import { UNKNOWN_OWNER } from './attribution'
 import { todaySeries, todayView, todayWindow, priceReaction } from './today-model'
 import { stopDistance } from './position-book'
@@ -76,7 +77,7 @@ it('离止损优先用标记价，停价或没有止损时不报距离', () => {
   expect(stopDistance({ ...row, stopLoss: null })).toBeUndefined()
 })
 it('持仓归开仓批次的策略：别的策略刚挂了没成交的单也不改名，混合批次不冒充某一个', () => {
-  const view = (lots: string[], selected: string) =>
+  const view = (lots: string[], selected: string, news: NewsRow[] = []) =>
     todayView(
       {
         accounts: [],
@@ -92,7 +93,7 @@ it('持仓归开仓批次的策略：别的策略刚挂了没成交的单也不�
       [{ accountId: 'a', instrument: 'BTC', leg: 'net', lots: lots.map((id) => ({ id })) }] as unknown as PositionRow[],
       [{ id: 'l', account: { id: 'a' }, instrument: 'BTC', leg: 'net', held: true, strategy: '乙' }] as BookLeaf[],
       new Map(),
-      [],
+      news,
       'strategy',
       selected,
     )
@@ -101,4 +102,9 @@ it('持仓归开仓批次的策略：别的策略刚挂了没成交的单也不�
   expect(view(['甲'], '').held.map((l) => l.strategy)).toEqual(['甲'])
   expect(view(['甲', '乙'], '').held.map((l) => l.strategy)).toEqual(['未归属'])
   expect(view(['甲', '乙'], 'strategy:甲')).toMatchObject({ held: [], ambiguous: true })
+  const story = (key: string, time: number, symbol: string) => ({ key, time, symbols: [symbol] }) as NewsRow
+  // 自己持仓的消息在前，后来的无关消息在后
+  expect(
+    view(['甲'], '', [story('旧', now - 2, 'BTC'), story('新', now - 1, 'ETH')]).stories.map((r) => r.key),
+  ).toEqual(['旧', '新'])
 })

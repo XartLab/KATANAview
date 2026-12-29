@@ -270,7 +270,7 @@ export function todayView(
   )
   const stories = news
     .filter((r) => window.includes(r.time) && (!selected || relevant(r)))
-    .sort((a, b) => b.time - a.time)
+    .sort((a, b) => Number(relevant(b)) - Number(relevant(a)) || b.time - a.time)
   return {
     groups,
     series: summaries(data, series, specs, held, ambiguous, fills, funding),

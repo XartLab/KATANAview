@@ -95,6 +95,9 @@ import { ashareProviderSet, type AshareProvider, type AshareProviderSet } from '
 import { withPinyin } from '../pinyin.ts'
 import type { SourceAdapter } from '../sources.ts'
 
+// 模拟新闻默认不提供：和用户装的新闻包是同一个数据集，开着会盖掉真新闻。只有演示时设 KATANA_SIM_NEWS=1。
+const simNewsOn = () => process.env.KATANA_SIM_NEWS === '1'
+
 export const SIM_SOURCE_ID = 'sim'
 
 /** 数据集取不到的原因（线上的原因码，见 wire/protocol）。 */
@@ -151,7 +154,7 @@ export function simSourceInfo({ barsOnly = false }: { barsOnly?: boolean } = {})
     capabilities,
     datasets: [
       ...simDatasetSpecs(),
-      simNewsSpec,
+      ...(simNewsOn() ? [simNewsSpec] : []),
       ...simCnPoolSpecs(),
       ...simCnBoardSpecs(),
       ...simCnSnapshotSpecs(),
@@ -293,7 +296,7 @@ export function simAdapter({
           const { code, text } = fault.reason
           throw new WireError('source_error', textOf(text), { code, text })
         }
-        if (dataset === simNewsSpec.id) return querySimNews(clock.now(), params)
+        if (simNewsOn() && dataset === simNewsSpec.id) return querySimNews(clock.now(), params)
         // 板块盘中轮动（cn-board-intraday.ts）：模拟源直接造每分钟的板块快照，走同一份派生算法。
         if (isSimCnBoardIntraday(dataset)) return querySimCnBoardIntraday(clock, dataset, params)
         // 临近涨停（cn-near-limit.ts）：几条写死的路。

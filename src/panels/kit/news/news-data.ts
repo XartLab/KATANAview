@@ -93,7 +93,7 @@ export function newsMarketOf(symbol: string): NewsMarket | null {
   if (venue === undefined) return null
   if (venue === 'XSHG' || venue === 'XSHE' || venue === 'BJSE') return 'cn'
   if (venue === 'XNAS' || venue === 'XNYS' || venue === 'ARCX' || venue === 'XASE' || venue === 'BATS') return 'us'
-  if (venue === 'BINANCE' || venue === 'SIM') return 'crypto'
+  if (venue === 'BINANCE') return 'crypto'
   return null
 }
 

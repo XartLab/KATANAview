@@ -88,7 +88,10 @@ export function limitRows(view: AccountRiskView, account: Account): LimitRow[] {
               ? t`已越限 · 已提示`
               : t`已越限`
         else stateText = limit.action === 'notify' ? t`已超限 · 仅提示` : t`已超限 · 会加仓的单被拒`
-      } else if (level === 'near') stateText = t`接近`
+      } else if (lockedBy)
+        // 读数回落了，锁还在：照锁写，不写「正常」
+        stateText = t`已触发 ${hhmm(view.lock!.since)} · ${view.lock!.mode === 'lock' ? t`已锁定` : t`只许减仓`}`
+      else if (level === 'near') stateText = t`接近`
       else stateText = t`正常`
       const pending = view.pending.find((item) => item.key === key) ?? null
       return {
