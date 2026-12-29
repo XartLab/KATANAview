@@ -188,13 +188,6 @@ export function ConnectionList({
     void server.refresh()
     void tdx.refresh()
   }
-  // 「用本机通达信」：先问服务在这台电脑上找没找到，找到就直接连，没找到才让人填文件夹。
-  const linkLocalTdx = async () => {
-    await requestDetected(localService.endpoint())
-    const item = detectedStore.get().detected?.find((each) => each.provider === 'tdx-local')
-    if (item) return connectFound(item)
-    startBinding('tdx-local')
-  }
   // 免密钥的卡片：点一下就连上。这个提供方已经有一行的就把那行连上，不再加一行重复的。
   const connectKeyless = (provider: string) => {
     if (PUBLIC_PICKS[provider] !== undefined) return connectPublic(PUBLIC_PICKS[provider])
@@ -585,7 +578,7 @@ export function ConnectionList({
           <DropdownMenuItem onSelect={() => setDroppingTdx(true)}>{t`不用本机通达信`}</DropdownMenuItem>
         </>
       ) : (
-        <DropdownMenuItem onSelect={() => void linkLocalTdx()}>{t`用本机通达信`}</DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => startBinding('tdx-local')}>{t`指定本机通达信…`}</DropdownMenuItem>
       ),
       extra: (
         <>
