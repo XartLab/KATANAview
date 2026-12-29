@@ -863,7 +863,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 12 | Order Flags: Reduce-Only | 只减仓（热键切换/临时激活 C） | 部分 | 网关有 reduceOnly（出场单恒为只减仓，gateway.ts）；下单面板没有开关 | [#843] | [KB-tpcrypto]; [KB-thk] |
 | 13 | Order Flags: Post-Only | 只做 maker | 有 | post_only 作 TIF 可选 | — | [KB-tpcrypto]; [KB-thk] |
 | 14 | Order Flags: Close On Trigger | 触发即平 | 没有 | 没有 | [#843] | [KB-tpcrypto] |
-| 15 | Stop Price Mode (Last / Mark / Index) | 触发价来源（加密条件单） | 没有 | 触发价来源（最新 / 标记 / 指数）没有 | [#843] | [KB-tpcrypto] |
+| 15 | Stop Price Mode (Last / Mark / Index) | 触发价来源（加密条件单） | 部分 | 见[功能表](../product/features.md)「止盈止损触发价类型」：看交易所支持哪几种 | [#843] | [KB-tpcrypto] |
 | 16 | Margin mode (Cross / Isolated) | 保证金模式（热键 Change margin mode） | 有 | 保证金模式切换（order-ticket/LeverageDialog.tsx、margin-change.ts） | — | [KB-tpcrypto]; [KB-thk] |
 | 17 | Leverage control | 杠杆 | 有 | 杠杆（LeverageDialog.tsx） | — | [KB-tpcrypto] |
 | 18 | Volume currency / Percent mode | 数量单位（基础/计价货币、账户百分比） | 有 | 数量单位与 0–100% 滑块（QtyBlock.tsx） | — | [KB-tpcrypto]; [KB-domtp] |
@@ -878,7 +878,7 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 27 | Close | 平仓（可同时撤单） | 有 | 图上持仓线 ✕、盘口「平仓」、仓位簿 | — | [KB-tpclass] |
 | 28 | PnL display (money / percent / ticks / hidden) | 盈亏显示切换（点击循环） | 有 | 图上持仓线的盈亏有「金额 / 跳数 / 百分比 / 隐藏」四个选项（百分比 = 价差 ÷ 开仓均价，空头取反）；点仓位标签依次循环（#1732）；证据 e2e/chart-position-settings.spec.ts | [#844] | [KB-tpclass] |
 | 29 | Flat / Position Size / Entry | 持仓与均价 | 有 | 盘口交易条与图上账户条写持仓、均价（DomTradeBar.tsx、ChartAccountStrip.tsx） | — | [KB-tpclass] |
-| 30 | Breakeven button | 保本按钮 | 有 | 右键图上仓位线、仓位簿行「保本（止损移到开仓价）」，保护框里止损旁「设为开仓价」；只是手动一次，不是自动保本（#1732）；证据 e2e/chart-cancel-breakeven.spec.ts、e2e/position-protect.spec.ts | [#845] | [KB-tpclass] |
+| 30 | Breakeven button | 保本按钮 | 部分 | 见[功能表](../product/features.md)「手动保本」 | [#845] | [KB-tpclass] |
 | 31 | Route / T+ Limit / Order Flags (connector) | 路由等（美股路由） | 没有 | 建议不做：美股路由 | [#171] | [KB-tpclass] |
 | 32 | Pending orders; Chase and Pullback settings | 追价与回撤设置（7.0.9 交易面板） | 没有 | 没有 | [#844] | [CL-709] |
 | 33 | Trading from Chart toggle | 图上交易开关（按住 Space 临时启用；T 开面板） | 部分 | 图头买卖条（ChartTradeBar.tsx）随账户出现；没有按住 Space 临时开、T 键 | [#842] | [KB-tpclass]; [KB-tpcrypto] |
@@ -893,13 +893,13 @@ KB "Drawing objects" 文件夹 33 篇 = 1 篇管理 + 32 篇对象文章；其�
 | 42 | Trading Settings: Orders (Visibility / Offset / colors) | 图上订单显示 | 部分 | 委托线有；仓位线有设置（7.43），委托线的显示与颜色设置没有 | [#841] | [KB-tradeset] |
 | 43 | Trading Settings: Position (Visibility / Offset / colors / PnL colors) | 图上持仓显示 | 有 | 设置 › 交易：仓位线（显示 / 隐藏 / 开着交易面板时显示）、仓位标签偏移（像素）、仓位线颜色、标签底色、盈利色、亏损色（留空跟主题；名字块的字色按底色自动取可读的，不单设 Text Color）（#1732）；证据 e2e/chart-position-settings.spec.ts | [#841] | [KB-tradeset] |
 | 44 | Unified trading panel settings | 交易面板设置统一（Chart / SmartDOM / Heatmap 共用，8.0.15） | 部分 | 一键交易全局共用一个开关；图、盘口、热力图没有统一的交易面板设置 | [#842] | [CL-15] |
-| 45 | SL/TP: Simple mode | 简单出场（TIF；SL/TP 以 ticks / % / price） | 部分 | 括号单的止盈止损按价格（Gateway 请求里的 takeProfit、stopLoss），入场成交后才生效；下单面板「出场」里各一个开关按价格填（回放账户）；没有 ticks、百分比 | [#845] | [KB-sltp]; [KB-aes] |
-| 46 | SL/TP: Multi-Level mode | 多级出场（Volume Type Absolute / Percentage；Exit Levels） | 没有 | 只有一级止盈止损 | [#845] | [KB-sltp] |
-| 47 | SL/TP: Breakeven (+ Offset) | 保本移损（需 SL；仅 Simple） | 没有 | 只有手动保本（7.30） | [#845] | [KB-sltp] |
-| 48 | SL/TP: Trailing Stop / Trailing Step | 移动止损（需 SL；仅 Simple） | 没有 | 下单面板没有移动止损（运行中心外部引擎的移动止损不算） | [#845] | [KB-sltp] |
+| 45 | SL/TP: Simple mode | 简单出场（TIF；SL/TP 以 ticks / % / price） | 部分 | 见[功能表](../product/features.md)「下单时带止盈止损」：止盈止损各一档 | [#845] | [KB-sltp]; [KB-aes] |
+| 46 | SL/TP: Multi-Level mode | 多级出场（Volume Type Absolute / Percentage；Exit Levels） | 部分 | 见[功能表](../product/features.md)「分档止盈止损」：只在本机加密模拟盘，最多 4 档 | [#845] | [KB-sltp] |
+| 47 | SL/TP: Breakeven (+ Offset) | 保本移损（需 SL；仅 Simple） | 没有 | 见[功能表](../product/features.md)「自动保本」：在做：#845 | [#845] | [KB-sltp] |
+| 48 | SL/TP: Trailing Stop / Trailing Step | 移动止损（需 SL；仅 Simple） | 没有 | 见[功能表](../product/features.md)「移动止损」：只认得、能撤 OKX 上已有的，不能下；在做：#845 | [#845] | [KB-sltp] |
 | 49 | SL/TP: Watch Mode | 观察模式（手动改保护单后进入） | 没有 | 没有 | [#845] | [KB-sltp]; [KB-aes] |
 | 50 | Set Stop-Loss / Set Take-Profit / Set Breakeven | 手动设损/盈/保本（热键 F / J / H） | 部分 | 保护框能设止盈止损、设为开仓价；没有 F / J / H 热键 | [#845] | [KB-sltp]; [KB-thk] |
-| 51 | SL/TP templates | 出场模板（Simple 与 Multi-level，激活即重发，8.0.14） | 没有 | 应用没有出场模板（KatanaUI OrderTicket 有出场模板件，应用未接） | [#845] | [KB-sltp]; [CL-14] |
+| 51 | SL/TP templates | 出场模板（Simple 与 Multi-level，激活即重发，8.0.14） | 部分 | 见[功能表](../product/features.md)「出场模板」：模板里没有多档、保本、移动止损 | [#845] | [KB-sltp]; [CL-14] |
 | 52 | SL/TP error actions (Restart / Re-place Orders / Disable) | 出错处理 | 没有 | 没有 | [#845] | [KB-sltp]; [KB-aes] |
 | 53 | Automatic Protective Orders (pre-entry SL/TP) | 开仓前保护单（Chart Trader 直接配 SL/TP，8.0.12） | 部分 | 下单请求可带止盈止损，随入场单一起提交（回放场所）；持仓后能从图上持仓线往外拖出止盈止损；开仓前在图上预先配置没有 | [#845] | [CL-12]; [ATAS-8012] |
 | 54 | Auto Cancel | 随仓撤单（平仓/反手时自动撤单，7.0.9） | 部分 | 平仓、反手时 Gateway 先撤这个品种的挂单；做成选项没有 | [#845] | [CL-709] |

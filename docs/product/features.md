@@ -1,0 +1,25 @@
+# 功能表：我们有没有这个功能
+
+一个功能一行，这里是唯一的答案。[对照表](../parity/README.md)里归到某个功能的行，状态跟着这里走，不手改。
+
+**人只写**：功能、界面上的字、代码、参照、限制。**脚本算**：状态、点过它的测试。合进 main 后工作流自己更新，不在 PR 上拦人；想先看用 `pnpm features`，写回用 `pnpm features --fix`。
+
+- 界面上的字：跟界面一字不差，多个用「；」隔开。改了字，状态会自己掉下来。
+- 状态：**有**（界面上有，浏览器测试用到过）、**部分**（同上，但有限制）、**有，没点过**（界面上有，没有浏览器测试用到）、**没接界面**（只有代码）、**没有**。
+- 参照：`文件 小节#编号`，小节取最细一级，如 `atas-x 7#51`、`tradingview 8.5#3`。一行只归一个功能。
+- 限制：只在哪里能用、还差哪些；没有写 `—`。
+
+找「写着没有、其实已经有」的行：`pnpm features --suspects`。
+
+| 功能 | 状态 | 界面上的字 | 代码 | 点过它的测试 | 参照 | 限制 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 下单时带止盈止损 | 部分 | 止盈止损 | `src/panels/order-ticket/ExitFields.tsx` | `e2e/journeys/j06-plan-and-order.spec.ts` | tradingview 8.5#4；atas-x 7#45 | 止盈止损各一档 |
+| 按百分比设止盈止损 | 有，没点过 | 按 % 设止盈止损 | `src/panels/order-ticket/ExitFields.tsx` | — | — | — |
+| 出场模板 | 有，没点过 | 出场策略模板；存为模板 | `src/panels/order-ticket/exit-templates.ts` | — | atas-x 7#51 | 模板里没有多档、保本、移动止损 |
+| 分档止盈止损 | 部分 | 保护仓位；添加档位 | `src/panels/ledger-tables/ProtectDialog.tsx` | `e2e/journeys/j06-plan-and-order.spec.ts` | atas-x 7#46 | 只在本机加密模拟盘，最多 4 档 |
+| 手动保本 | 有，没点过 | 保本（止损移到开仓价） | `src/panels/chart/trade/trade-menu.ts` | — | atas-x 7#30 | — |
+| 自动保本 | 没有 | — | — | — | atas-x 7#47 | 在做：#845 |
+| 移动止损 | 没接界面 | — | `packages/service/src/exchanges/okx/trade/direct.ts` | — | atas-x 7#48；tradingview 8.5#3 | 只认得、能撤 OKX 上已有的，不能下；在做：#845 |
+| 止盈止损触发价类型 | 有，没点过 | 触发价类型 | `src/panels/order-ticket/ExitFields.tsx` | — | atas-x 7#15 | 看交易所支持哪几种 |
+| 算法拆单 | 没接界面 | — | `packages/service/src/exchanges/okx/trade/direct.ts` | — | qmt 9#A01；qmt 9#A02；qmt 9#A04；qmt 9#A06；institutional 4#D08；institutional 4#D13 | 能撤 OKX 上已有的冰山、TWAP、追单，不能下；k-atana 引擎有 TWAP；在做：#2445 |
+| 篮子单 | 没有 | — | — | — | — | #2445 |

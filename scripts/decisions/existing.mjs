@@ -102,6 +102,21 @@ export function lookup(words, ui, code) {
   })
 }
 
+/** 功能表里写了的先答：状态、限制、代码在哪。 */
+function known(words, cwd) {
+  const table = join(cwd, 'docs/product/features.md')
+  if (!existsSync(table)) return []
+  const names = [...new Set(words.flatMap(spellings))].map((name) => name.toLowerCase())
+  return readFileSync(table, 'utf8')
+    .split('\n')
+    .flatMap((line) => {
+      const [, name, state, ui, code, , , limit] = line.split(/(?<!\\)\|/).map((cell) => cell.trim())
+      if (!code || name === '功能' || name.startsWith('---')) return []
+      if (!names.some((word) => `${name} ${ui} ${limit}`.toLowerCase().includes(word))) return []
+      return [`- 功能表「${name}」：${state}${limit === '—' ? '' : `（${limit}）`}${code === '—' ? '' : ` ${code}`}`]
+    })
+}
+
 const clip = (text) => (text.length > 26 ? `${text.slice(0, 26)}…` : text)
 
 export function existing(text, cwd = '.', also = process.env.KV_ALSO_REPOS) {
@@ -137,7 +152,7 @@ export function existing(text, cwd = '.', also = process.env.KV_ALSO_REPOS) {
   // 引擎等兄弟仓库只在本机指定时才查，找不到不影响开工。
   for (const root of also?.split(';').filter(existsSync) ?? []) code.push(...grep(root, `${root}: `, '.'))
   const found = lookup(words, ui, code)
-  const lines = []
+  const lines = known(words, cwd)
   const missing = []
   for (const { term, shown, files } of found) {
     const seen = new Set()

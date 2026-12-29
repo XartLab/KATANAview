@@ -61,6 +61,7 @@
     "data:check": "node --no-warnings --experimental-strip-types packages/service/src/data-check/cli.ts",
     "schema:data": "node --experimental-strip-types scripts/data-schema.mjs",
     "contract:mcp": "node scripts/mcp-contract.mjs",
+    "features": "node scripts/features.mjs",
     "parity:fix": "python3 scripts/parity/fix.py .",
     "parity:check": "python3 scripts/parity/verify.py .",
     "parity:check:counts": "python3 scripts/parity/verify.py . --counts",
