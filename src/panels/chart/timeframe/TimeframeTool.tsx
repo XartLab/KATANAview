@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import type { PanelContext } from '../../kit/types'
-import { timeframeLabel } from '../shared'
+import { checkedIntervalKey, timeframeLabel } from '../shared'
 import { TimeframePopover } from './TimeframePopover'
-import { currentInterval, intervalKey } from '../../kit/chart-interval'
+import { intervalKey } from '../../kit/chart-interval'
 import { favoriteIntervals } from './timeframes'
 
 // 工具条上的周期下拉：点开是周期面板（弹层外壳和图例上的周期共用，见 TimeframePopover）。
@@ -12,7 +12,7 @@ import { favoriteIntervals } from './timeframes'
 
 export function TimeframeTool({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
-  const current = intervalKey(currentInterval(ctx.settings))
+  const current = checkedIntervalKey(ctx.settings)
   const listed =
     ctx.settings.chartType !== 'orderFlow' &&
     favoriteIntervals(ctx.settings.favoriteTimeframes).some((item) => intervalKey(item) === current)

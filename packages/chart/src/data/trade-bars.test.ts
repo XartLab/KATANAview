@@ -68,6 +68,9 @@ const RULES: TradeBarRule[] = [
   { type: 'lineBreak', lines: 3, ms: 20_000 },
   { type: 'kagi', ticks: 6 },
   { type: 'pointFigure', ticks: 4, reversal: 3 },
+  { type: 'renko', ticks: 1, percent: 0.2 },
+  { type: 'kagi', ticks: 1, percent: 0.2 },
+  { type: 'pointFigure', ticks: 1, reversal: 3, percent: 0.2 },
 ]
 
 describe('逐笔建柱：收柱规则', () => {
@@ -150,6 +153,23 @@ describe('逐笔建柱：收柱规则', () => {
     ])
     expect(bars.map((bar) => bar.volume)).toEqual([3, 3, 1, 0, 1])
     expect(priceVolumeRows(bars[3].priceVolumes!)).toEqual([])
+  })
+
+  it('按价格百分比定格子：每个 UTC 日用当天第一笔换算，盖过 ticks，换日重算', () => {
+    const day = (start: number, at: number) => prints([start, start * 1.25, start * 1.35], at)
+    const bars = build({ type: 'renko', ticks: 1, percent: 10 }, [...day(100, 0), ...day(1000, DAY)])
+    const bricks = bars.filter((bar) => bar.open !== bar.close).map((bar) => [bar.open, bar.close])
+    expect(bricks).toEqual([
+      [100, 110],
+      [110, 120],
+      [120, 130],
+      [1000, 1100],
+      [1100, 1200],
+      [1200, 1300],
+    ])
+    // 百分比小到不足一个最小价位时按一个最小价位。
+    const tiny = build({ type: 'renko', ticks: 50, percent: 0.001 }, prints([100, 101, 102]))
+    expect(tiny.slice(0, 2).map((bar) => bar.close - bar.open)).toEqual([1, 1])
   })
 
   it('Reversal：往一边走出 Probe 之后回撤 Value 收，两个方向都算', () => {
