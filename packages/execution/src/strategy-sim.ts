@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { dec, D, ZERO, type Dec, type Side } from '@katanaview/ledger'
+import { availableToSell, dec, D, ZERO, type Dec, type Side, floorLot } from '@katanaview/ledger'
 import { barMatcher, type BarPrint, type EngineFill, type EngineOrder, type MatchRules } from './matching.ts'
 import { at } from './at.ts'
 import { barEnds, fundingMeter, type FundingResult, type FundingSettings } from './funding.ts'
@@ -217,19 +217,6 @@ type Open = {
 
 const num = (value: number): Dec => dec(String(value))
 
-const floorTo = (value: number, step: Dec): Dec => {
-  const amount = num(value)
-  return step.isZero() ? amount : amount.div(step).integerValue(D.ROUND_FLOOR).times(step)
-}
-
-/** 按 A 股申报单位取整：不到 min 是 0，超过 min 的部分按 step 向下取整，再削到 max。 */
-const lotFloor = (value: number, lot: AshareSettings['lot']): Dec => {
-  if (value < lot.min) return ZERO
-  const amount = num(value).minus(lot.min)
-  const rounded = amount.div(lot.step).integerValue(D.ROUND_FLOOR).times(lot.step).plus(lot.min)
-  return lot.max !== undefined && rounded.gt(lot.max) ? num(lot.max) : rounded
-}
-
 /** 止损止盈线：均价 ×（1 + 有符号的百分比 ÷ 100），按最小价位四舍五入（X1）；不知道最小价位（"0"）不取整。 */
 export function exitLine(price: number, signedPercent: number, tick: Dec): number {
   const raw = num(price)
@@ -253,12 +240,12 @@ export function simulateStrategy(
     limitTouchFills: false,
   }
   const slip = rules.tickSize.times(settings.slippageTicks)
-  const lotStep = dec(settings.qtyStep)
+  const lotMin = ashare ? num(ashare.lot.min) : rules.qtyStep
   const rate = settings.commissionPercent / 100
   const costs = { commission: 0, stamp: 0, transfer: 0, slippage: 0 }
   const blocks: StrategyResult['blocks'] = []
-  /** 当天（日序号）此前几根里买入成交的数量，T+1 用。 */
-  const bought = new Map<number, number>()
+  // K 线按交易日递增，只累计当天的买入成交。
+  let boughtToday = ZERO
   const trades: StrategyTrade[] = []
   const fills: StrategyFill[] = []
   const equity: number[] = []
@@ -425,7 +412,7 @@ export function simulateStrategy(
             : settings.qtyType === 'cash'
               ? settings.qtyValue / close
               : affordable((equityLeft() * settings.qtyValue) / 100) / close)
-        const qty = ashare ? lotFloor(want, ashare.lot) : floorTo(want, lotStep)
+        const qty = floorLot(num(Math.min(want, ashare?.lot.max ?? Infinity)), rules.qtyStep, lotMin)
         if (qty.lte(0)) {
           skipped.push({ bar: index, reason: 'zero-qty' })
           continue
@@ -476,7 +463,7 @@ export function simulateStrategy(
     costs.commission += fees.commission
     costs.stamp += fees.stamp
     costs.transfer += fees.transfer
-    if (ashare && buy) bought.set(dayOf(bar), (bought.get(dayOf(bar)) ?? 0) + amount)
+    if (ashare?.settlement === 'T+1' && buy) boughtToday = boughtToday.plus(qty)
     cash += buy ? -amount * price - commission : amount * price - commission
     position = buy ? position.plus(qty) : position.minus(qty)
     fills.push({
@@ -747,6 +734,7 @@ export function simulateStrategy(
     }
     const downOpen = ashare !== undefined && limit !== null && raw.open <= limit.down
     const day = dayOf(index)
+    if (!boughtToday.isZero() && index > 0 && day !== dayOf(index - 1)) boughtToday = ZERO
     let flagged = false
     const block = (reason: ExitDeferral) => {
       if (!flagged) blocks.push({ bar: index, reason })
@@ -800,7 +788,7 @@ export function simulateStrategy(
     /** 开始撮合一批委托时算一次额度。late 是这一根中途才挂上的：前一批还在成交，能平多少看当时手上的。 */
     const roomOf = (late: boolean) => {
       // S10、S11：出场卖单这一根能卖多少。
-      let sellable = ashare?.settlement === 'T+1' ? position.minus(num(bought.get(day) ?? 0)) : null
+      let sellable = ashare?.settlement === 'T+1' ? availableToSell(position, boughtToday, ashare.settlement) : null
       /** 保护单与平仓单这一根合起来最多卖掉手上的（止损和止盈不会都成交）。 */
       const before = position.abs()
       let closed = ZERO
@@ -842,7 +830,9 @@ export function simulateStrategy(
     const clip = (order: EngineOrder, qty: Dec, price: Dec): Dec => {
       if (!ashare || order.side !== 'buy') return qty
       const paid = (limit ? D.min(price, num(limit.up)) : price).toNumber()
-      const most = D.max(ZERO, floorTo(affordable(cash) / paid, rules.qtyStep))
+      // 已经部分成交的委托，起点按整张单算。
+      const affordableTotal = order.filled.plus(num(affordable(cash) / paid))
+      const most = D.max(ZERO, floorLot(affordableTotal, rules.qtyStep, lotMin).minus(order.filled))
       if (most.gte(qty)) return qty
       order.qty = order.filled.plus(most)
       skipped.push({ bar: index, reason: 'no-cash' })
@@ -980,7 +970,7 @@ export function simulateStrategy(
         const tradeId = activeTrade
         const long = holding.trade.side === 'long'
         let qty = holding.entered.minus(holding.exited)
-        if (ashare?.settlement === 'T+1' && long) qty = D.min(qty, position.minus(num(bought.get(day) ?? 0)))
+        if (ashare && long) qty = D.min(qty, availableToSell(position, boughtToday, ashare.settlement))
         pending = pending.filter((item) => item.role !== 'exit' || item.trade !== tradeId)
         stopEntries(tradeId)
         const sealed = ashare !== undefined && limit !== null && long && raw.close <= limit.down

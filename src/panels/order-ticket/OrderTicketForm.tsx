@@ -249,6 +249,7 @@ export function OrderTicketForm({
     faceValue,
     contractIsRequestUnit,
     qtyStep,
+    minQty: spec?.minQty,
     qtyPlaces,
     leverage: setting?.leverage ?? null,
     held,
@@ -342,7 +343,7 @@ export function OrderTicketForm({
   const setPct = (value: number) => {
     if (closing) {
       if (!closeBase) return
-      const contracts = floorToStep(closeBase.times(value).div(100), qtyStep)
+      const contracts = floorToStep(closeBase.times(value).div(100), qtyStep, spec?.minQty, closeBase)
       const shown = fromContracts(contracts, closeUnit, neutral)
       if (shown) setCloseTyped(unitText(shown, closeUnit, neutral, qtyStep, 'nearest'))
       return

@@ -60,6 +60,7 @@ export interface TicketLegContext {
   readonly faceValue: string | null
   readonly contractIsRequestUnit: boolean
   readonly qtyStep: string
+  readonly minQty?: string
   readonly qtyPlaces: number | null
   readonly leverage: number | null
   readonly held: Dec | null
@@ -130,6 +131,8 @@ export function computeTicketLeg(ctx: TicketLegContext, side: Side): TicketLeg {
   const takeProfit = withExits ? exitPrice('takeProfit') : ''
   const stopLoss = withExits ? exitPrice('stopLoss') : ''
   const basis: QtyBasis = {
+    minQty: ctx.minQty,
+    sellHolding: side === 'sell' && ctx.held?.gt(0) ? ctx.held : undefined,
     contractSize: ctx.contractSize,
     faceValue: ctx.faceValue,
     margin: ctx.margin,

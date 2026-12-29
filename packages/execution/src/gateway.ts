@@ -57,6 +57,7 @@ import {
   type LiquidationLevel,
   PROTECTION_WATCH_MODES,
   type ProtectionWatchMode,
+  floorLot,
 } from '@katanaview/ledger'
 import { checkEngineOrder, type EngineBlock, type EngineCall } from './engine-intake.ts'
 import { limitUpBlock, type LimitUpApproval } from './limit-up-intake.ts'
@@ -4217,7 +4218,7 @@ export function createGateway(deps: GatewayDeps) {
   function floorToStep(qty: Dec, instrument: string): Dec {
     const step = dec(ensureSpec(instrument)?.qtyStep ?? '0')
     if (!step.gt(0)) return qty
-    const floored = qty.abs().div(step).integerValue(D.ROUND_DOWN).times(step)
+    const floored = floorLot(qty.abs(), step)
     return qty.isNegative() ? floored.negated() : floored
   }
 

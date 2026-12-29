@@ -9,10 +9,10 @@ import {
   checkPaperRates,
   D,
   dec,
-  qtyFromAmount,
   slipPrice,
   type Dec,
   type PaperRates,
+  floorLot,
 } from '@katanaview/ledger'
 import golden from './paper-orders.golden.json'
 import { auctionOutcome, PAPER_MAX_DEFERRALS } from './paper-orders.ts'
@@ -42,7 +42,7 @@ describe('金样例：TSP paper.py', () => {
 
   it('按金额折股数：金额 ÷ 参考价，向下取整到 100 股（qty_from_amount）', () => {
     for (const row of golden.amounts)
-      expect(qtyFromAmount(dec(row.amount), dec(row.ref), LOT).toFixed(), `${row.amount} / ${row.ref}`).toBe(row.qty)
+      expect(floorLot(dec(row.amount).div(row.ref), LOT).toFixed(), `${row.amount} / ${row.ref}`).toBe(row.qty)
   })
 
   it('买入资金预检：数量 × 参考价 ×（1 + 滑点）+ 佣金 ≤ 现金（create_order）', () => {
@@ -247,7 +247,7 @@ describe('性质：集合竞价单', () => {
     fc.assert(
       fc.property(fc.integer({ min: 0, max: 10_000_000 }), fc.integer({ min: 1, max: 500_000 }), (yuan, refCents) => {
         const ref = dec((refCents / 100).toFixed(2))
-        const qty = qtyFromAmount(dec(String(yuan)), ref, LOT)
+        const qty = floorLot(dec(String(yuan)).div(ref), LOT)
         expect(qty.mod(LOT).isZero()).toBe(true)
         expect(qty.times(ref).lte(yuan)).toBe(true)
         // 再多一手就超

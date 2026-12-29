@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { D, ZERO, type Dec, type OrderType, type Side } from '@katanaview/ledger'
+import { D, ZERO, type Dec, type OrderType, type Side, floorLot } from '@katanaview/ledger'
 import { at } from './at.ts'
 
 // 回放撮合的规则（纯函数，决策记录 0016）：有逐笔的区间用回放到的真实逐笔成交撮合，不按 K 线的开高低收猜；
@@ -106,9 +106,6 @@ export function roleOf(
   return beyond || (quote !== null && limit.eq(quote)) ? 'taker' : 'maker'
 }
 
-const floorToStep = (value: Dec, step: Dec): Dec =>
-  step.isZero() ? value : value.div(step).integerValue(D.ROUND_FLOOR).times(step)
-
 /** 一笔成交或一个 K 线路径点的量。模拟账户共用行情，各自消费；回放只有一个账户。 */
 export class MarketVolume {
   #accounts?: Map<string, Dec>
@@ -124,7 +121,7 @@ export class MarketVolume {
    */
   take(want: Dec, step: Dec, account = '', execute?: ((qty: Dec) => Dec) | 'preview'): Dec {
     const left = this.#accounts?.get(account) ?? this.#left
-    const qty = floorToStep(left !== null && left.lt(want) ? left : want, step)
+    const qty = floorLot(left !== null && left.lt(want) ? left : want, step)
     if (qty.lte(0)) return ZERO
     if (execute === 'preview') return qty
     const filled = execute ? execute(qty) : qty

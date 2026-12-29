@@ -6,6 +6,11 @@ import { canon, D, dec, ZERO, type Dec } from './num.ts'
 
 export type Settlement = 'T+0' | 'T+1'
 
+/** 扣挂单前能卖多少。当天买入的部分在 T+1 下要等到下个交易日。 */
+export function availableToSell(held: Dec, boughtToday: Dec, settlement: Settlement): Dec {
+  return settlement === 'T+1' && !boughtToday.isZero() ? held.minus(boughtToday) : held
+}
+
 /** 一笔记账用的成交：tradeDate 是它所属的交易日（'YYYY-MM-DD'）；空字符串是期初持仓（没有买入日，算早于任何一天）。 */
 export type LotFill = { side: 'buy' | 'sell'; qty: string; tradeDate: string }
 
@@ -51,10 +56,8 @@ export function sellableBreakdown(input: SellableInput): SellableBreakdown {
     }
   }
   const held = lots.reduce((sum, lot) => sum.plus(lot.qty), ZERO)
-  const available =
-    input.settlement === 'T+0'
-      ? held
-      : lots.filter((lot) => lot.date < input.today).reduce((sum, lot) => sum.plus(lot.qty), ZERO)
+  const boughtToday = lots.reduce((sum, lot) => (lot.date >= input.today ? sum.plus(lot.qty) : sum), ZERO)
+  const available = availableToSell(held, boughtToday, input.settlement)
   const reserved = input.pendingSells.reduce((sum, qty) => sum.plus(dec(qty)), ZERO)
   return {
     held: canon(held),

@@ -9,7 +9,7 @@
 //   - 申报数量：买入要是 min 起、按 step 递增（主板 100 股整数倍；科创板 200 股起、1 股递增）；卖出余额不足一手时一次性全部卖出可以不满足。
 //   - 价格：限价在当天涨停价与跌停价之间（含），并是最小变动价位的整数倍。
 //   - T+1：当天买入的当天不能卖，卖出不能超过可用数量。
-import { canon, dec, isMultiple } from '@katanaview/ledger'
+import { canon, dec, isMultiple, floorLot } from '@katanaview/ledger'
 import type { AshareContext, Message } from './types.ts'
 
 export type AshareVerdict = { ok: true } | { ok: false; message: Message; rule: string }
@@ -72,10 +72,7 @@ export function checkAshareOrder(
         values: { qty: order.qty, max: lot.max },
       },
     )
-  const regular = qty.gte(lot.min) && isMultiple(qty.minus(lot.min), dec(String(lot.step)))
-  // 卖出：账户在这个品种上的余额不足一个申报单位时，一次性全部卖出
-  const clearing = order.side === 'sell' && qty.eq(held) && held.lt(lot.min)
-  if (!regular && !clearing)
+  if (!qty.eq(floorLot(qty, dec(String(lot.step)), dec(String(lot.min)), order.side === 'sell' ? held : undefined)))
     return refuse(
       'ashare.lot',
       order.side === 'buy'

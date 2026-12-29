@@ -236,14 +236,32 @@ describe('整手、可卖、涨跌停、费率', () => {
       ['688981.XSHG', stockOf('688981.XSHG', 'star')],
     ])
     const rules = tradeRules(SPECS, (ref) => directory.get(ref), Date.parse('2026-10-21T10:00:00+08:00'))
-    expect(rules.lot(S3)).toBe('100')
-    expect(rules.lot('688981.XSHG')).toBe('1')
+    expect(rules.lot(S3)).toEqual({ min: '100', step: '100' })
+    expect(rules.lot('688981.XSHG')).toEqual({ min: '200', step: '1' })
     // 品种目录里没有、交易所没有规则的照旧取台账规格
-    expect(rules.lot(S1)).toBe('100')
+    expect(rules.lot(S1)).toEqual({ step: '100' })
     expect(rules.lot(PERP)).toBeNull()
     const input = book({ positions: [position('a1', S3, '10')] })
     const row = rowOf(run(input, portfolio('qty', [[S3, '312']], ['a1']), { lot: rules.lot }, 0), S3)
     expect(row.trade).toMatchObject({ side: 'buy', qty: '300', rounded: true, lot: '100' })
+
+    const star = '688981.XSHG'
+    const starBook = book({
+      specs: new Map([[star, spec(star, 'stock', 'CNY', '1')]]),
+      prices: new Map([[star, '10']]),
+      positions: [position('a1', star, '150')],
+    })
+    const adjust = (qty: string) => rowOf(run(starBook, portfolio('qty', [[star, qty]], ['a1']), rules, 0), star)
+    // 科创板买入差额只有 150 股时不出单，达到 200 股后可以逐股增加。持仓不足 200 股可以一次卖完。
+    expect(adjust('300')).toMatchObject({ trade: null, noTrade: 'lessThanLot' })
+    expect(adjust('351').trade).toMatchObject({ side: 'buy', qty: '201' })
+    expect(adjust('0').trade).toMatchObject({ side: 'sell', qty: '150' })
+
+    const both = { ...starBook, positions: [position('a1', star, '300'), position('a2', star, '300')] }
+    const buy = rowOf(run(both, portfolio('qty', [[star, '900']]), rules, 0), star)
+    expect(buy.trade?.allocations.map((part) => part.qty)).toEqual(['300'])
+    const locked = { ...both, sellable: () => ({ available: '150', t1Locked: '150', reserved: '0' }) }
+    expect(rowOf(run(locked, portfolio('qty', [[star, '0']]), rules, 0), star).trade).toBeNull()
   })
 
   it('涨跌停价按昨收与板块幅度算：主板 10%、创业板 / 科创板 20%、北交所 30%、ST 在 2026-07-06 前 5%；没有昨收不算（#461）', () => {
