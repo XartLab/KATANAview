@@ -14,7 +14,11 @@ import {
 } from './board-changes.ts'
 import { createBoardMembers } from './board-members.ts'
 import type { BoardSnapshot } from '@katanaview/market/cn-board-intraday'
-import { createBoardIntradayStore } from './board-intraday.ts'
+import { createBoardIntradayStore, withBoardIntraday } from './board-intraday.ts'
+import type { ServiceClock } from '@katanaview/market/wire/clock'
+import type { SourceAdapter } from '../../sources.ts'
+import { createProvider } from '../http.ts'
+import { createSinaFlow } from './sina-flow.ts'
 import { boardRanksOf, RANK_MINUTES, topBoards } from './board-ranks.ts'
 import { createSeriesStore, type SeriesStore } from './day-series.ts'
 import { beijingDate } from './periods.ts'
@@ -483,8 +487,6 @@ describe('成分取得慢（新浪一页隔 5 秒）：先给已取到的，后�
     const seen = {
       asked: [] as string[],
       background: [] as boolean[],
-      /** 这次取成分快结束时算不算后台：看表返回以后接着翻的页走这个标记。 */
-      late: [] as boolean[],
       changesLate: [] as boolean[],
       running: 0,
       most: 0,
@@ -512,7 +514,6 @@ describe('成分取得慢（新浪一页隔 5 秒）：先给已取到的，后�
         seen.background.push(isBackground())
         seen.most = Math.max(seen.most, ++seen.running)
         await new Promise((resolve) => setTimeout(resolve, SLOW))
-        seen.late.push(isBackground())
         seen.running--
         return members(code === 'b0' ? ['a', 'b', 'c'] : ['none'])
       },
@@ -554,7 +555,7 @@ describe('成分取得慢（新浪一页隔 5 秒）：先给已取到的，后�
     expect(seen.changesLate).toEqual([false])
   })
 
-  it('取到一部分：先给这部分并写明还差几个；一次只问一个板块，只有第一秒内算前台；取齐后不再重取，换了交易日才重取', async () => {
+  it('取到一部分：先给这部分并写明还差几个；一次只问一个板块、按后台排；取齐后不再重取，换了交易日才重取', async () => {
     const { source, seen } = slow()
     await ask(() => source.query(), 1000)
     await vi.advanceTimersByTimeAsync(SLOW)
@@ -569,9 +570,7 @@ describe('成分取得慢（新浪一页隔 5 秒）：先给已取到的，后�
     expect(full?.table?.source.incomplete).not.toContain('成分')
     expect(seen.asked).toEqual(['b0', 'b1', 'b2', 'b3'])
     expect(seen.most).toBe(1)
-    // b0 在看表返回前就开取了，整个按前台发完；后面三个是返回后才开取的，整个算后台。
-    expect(seen.background).toEqual([false, true, true, true])
-    expect(seen.late).toEqual([false, true, true, true])
+    expect(seen.background).toEqual([true, true, true, true])
 
     // 二十分钟后（成分缓存、30 秒的表缓存都过期了）：名单按天记着，不重取。
     await vi.advanceTimersByTimeAsync(20 * 60_000)
@@ -711,37 +710,6 @@ describe('名单按它自己的交易日认（#3484 审查）', () => {
   })
 })
 
-describe('取成分的优先级开取时定（#3484 二审）', () => {
-  beforeEach(() => {
-    vi.useFakeTimers()
-    vi.setSystemTime(beijing('2026-12-29T10:00:00'))
-  })
-  afterEach(() => {
-    vi.useRealTimers()
-  })
-
-  it('看表返回前就开取的板块，后面的页仍按前台发；返回以后才开取的整个算后台', async () => {
-    const first = Array.from({ length: 100 }, (_, index) => `sh${600001 + index}`)
-    const sina = sinaMembers(
-      (board, _asked, page) => (page === 1 && board === 'gn_hwqc' ? first : ['sh600101']),
-      () => 6000,
-    )
-    const source = createBoardChanges({
-      now: () => Date.now(),
-      changes: () => flows([]),
-      boards: async () => ['gn_hwqc', 'gn_5Ggn'].map((code) => ({ code, name: code, changePercent: 1 })),
-      members: (code, options) => sina.members.members(code, options),
-    })
-    await answer(() => source.query(), 1000)
-    await vi.advanceTimersByTimeAsync(20_000)
-    expect(sina.requests).toEqual([
-      { board: 'gn_hwqc', page: 1, background: false },
-      { board: 'gn_hwqc', page: 2, background: false },
-      { board: 'gn_5Ggn', page: 1, background: true },
-    ])
-  })
-})
-
 describe('翻页时名单在动（#3484 审查）', () => {
   beforeEach(() => {
     vi.useFakeTimers()
@@ -826,5 +794,80 @@ describe('翻页时名单在动（#3484 审查）', () => {
     expect(pendingGap(later.table!)).not.toBeNull()
     expect(await kept(store, '2026-12-29', 'gn_hwqc')).toBeNull()
     expect(sina.requests).toHaveLength(4)
+  })
+})
+
+describe('板块异动取成分不挤掉分钟采样（#3484 三审）', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(beijing('2026-12-29T10:00:45'))
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  const codes = Array.from({ length: 20 }, (_, index) => `gn_b${index}`)
+  /** 新浪：150 毫秒回；板块资金流向 20 个板块，成分一页最多 100 只，这个板块 301 只。 */
+  const sinaFetch = async (url: string | URL | Request) => {
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    const query = new URL(url as string).searchParams
+    const from = 100 * (Number(query.get('page')) - 1)
+    const list = query.get('node')
+      ? Array.from({ length: Math.min(100, 301 - from) }, (_, index) => ({ symbol: `sh${600001 + from + index}` }))
+      : codes.map((category, index) => ({ category, name: category, avg_changeratio: String((10 - index) / 1000) }))
+    return new Response(JSON.stringify(list))
+  }
+
+  it('10:00:45 起采样、10:01:41 看表、只差一个四页的板块：概念与行业 10:00–10:04 每分钟都存上', async () => {
+    const provider = createProvider({
+      name: '新浪财经',
+      gapMs: 5000,
+      jitterMs: 1000,
+      random: () => 0.5,
+      fetch: sinaFetch,
+    })
+    const moneyFlow = createSinaFlow(provider)
+    const members = createBoardMembers(provider)
+    const store = createBoardIntradayStore({})
+    const rosters = createSeriesStore({})
+    const stored = { dataset: 'cn.boardMembers', asOf: Date.now(), availableAt: Date.now() }
+    const table: DatasetTable = { ...stored, source: { provider: 'sina', fallback: false }, rows: [] }
+    for (const code of codes.slice(1))
+      await rosters.put('2026-12-29', `cn.boardMembers.${code}`, { fetchedAt: Date.now(), table })
+    const clock: ServiceClock = {
+      now: () => Date.now(),
+      every: (ms, run) => {
+        const timer = setInterval(run, ms)
+        return () => clearInterval(timer)
+      },
+    }
+    const adapter: SourceAdapter = {
+      info: () => ({ datasets: [{ id: 'cn.fundFlow' }] }) as never,
+      open: () => ({ query: (_dataset, params) => moneyFlow.fundFlow(params.type as 'concept' | 'industry') }),
+    }
+    withBoardIntraday(adapter, { store }).open(clock)
+    const source = createBoardChanges({
+      now: () => Date.now(),
+      changes: () => flows([]),
+      boards: async () =>
+        (await moneyFlow.fundFlow('concept')).rows.map((row) => ({
+          code: String(row.code),
+          name: String(row.name),
+          changePercent: row.changePercent as number,
+        })),
+      members: (code, options) => members.members(code, options),
+      ranks: boardRanksOf((date, type) => store.load(date, type)),
+      rosters,
+    })
+    await vi.advanceTimersByTimeAsync(56_000)
+    const first = await answer(() => source.query(), 2000)
+    expect((first.error as { reason?: unknown }).reason).toMatchObject({ code: 'preparing', progress: { done: 19 } })
+    await vi.advanceTimersByTimeAsync(beijing('2026-12-29T10:04:58') - Date.now())
+    for (const type of ['concept', 'industry'] as const) {
+      const minutes = (await store.load('2026-12-29', type)).map((snapshot) =>
+        new Date(snapshot.time + 8 * 3_600_000).toISOString().slice(11, 16),
+      )
+      expect(minutes, type).toEqual(['10:00', '10:01', '10:02', '10:03', '10:04'])
+    }
   })
 })
