@@ -142,6 +142,8 @@ export type FakeAccount = {
   algoSize(attachAlgoClOrdId: string): string | null
   /** 交易所侧撤掉一张条件单（不是我们撤的）：推 orders-algo（#1702）；随单挂的止盈止损（OCO 一整项）也一样。 */
   cancelAlgo(algoClOrdId: string): void
+  /** 只发触发通知，子单等测试调用 triggerAlgo（algoPush: false）时才产生。 */
+  pushAlgo(key: string, extra: { state: 'effective'; actualSide: 'tp' | 'sl' }): void
   /** 交易所侧的算法单触发后没下成（order_failed）：推 orders-algo，不下触发单。 */
   failAlgo(algoClOrdId: string): void
   /** 让发到这个地址的请求之后都被拒（写请求回 50011 限流，读请求回 50001），什么都不做；false 恢复。 */
@@ -799,6 +801,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
   }
 
   const api: FakeAccount = {
+    pushAlgo,
     get credentials() {
       return credentials
     },
