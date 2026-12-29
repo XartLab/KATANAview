@@ -24,7 +24,7 @@ const ISOLATED = [
   // 图表面板里 vi.mock 的六个留在隔离项目（其中四个放进 shared 直接红，settings-adjust 跟着前面文件的顺序红；mock 与全局 document 的状态留给后面的文件），
   // 其余不隔离：隔离时每个文件重导一遍图表栈，25 个文件 56 s，不隔离 15 s（2026-12-20 实测）。
   'src/panels/chart/copy-price.test.ts',
-  'src/panels/chart/desk-colors.test.ts',
+  'src/panels/kit/market/follow-palette.test.ts',
   'src/panels/chart/settings-adjust.test.tsx',
   'src/panels/chart/hud/ChartStats.test.tsx',
   'src/panels/chart/trade/ChartTradeBar.test.tsx',

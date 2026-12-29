@@ -75,7 +75,7 @@ import {
   updateLayer,
 } from '../panels/kit/config'
 import { clampDockWidth, nextSettingsTarget, settingsObjects } from '../panels/kit/settings/settings-model'
-import { DESK_CHART_COLORS } from '../panels/chart/desk-colors'
+import { DESK_CHART_COLORS } from '../panels/kit/market/follow-palette'
 import { applyTemplateAction, configForNewPanel, emptyBook } from '../panels/kit/settings/templates'
 import { MAX_CUSTOM_INTERVALS, MAX_QUICK_SEARCH_RECENTS, type Prefs } from '../panels/kit/host'
 import { createExecutionClient, type ExecutionClient, type RiskResult } from '../execution/client'

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { followPalette } from '../desk-colors'
+import { followPalette } from '../../kit/market/follow-palette'
 import { msg } from '@lingui/core/macro'
 import { productName } from '@katanaview/market/catalog'
 import { type Instrument } from '@katanaview/market/instruments'

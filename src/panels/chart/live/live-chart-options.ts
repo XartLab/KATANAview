@@ -37,7 +37,7 @@ import {
   tpoOptions,
   type PriceGrid,
 } from '../shared'
-import { followPalette } from '../desk-colors'
+import { followPalette } from '../../kit/market/follow-palette'
 import { isDaily } from '../timeframe/go-to-date'
 import type { ChartStatus } from '../trade/trade-feed'
 import { isNativeSeries } from './live-chart-queries'

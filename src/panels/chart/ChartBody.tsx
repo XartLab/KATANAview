@@ -69,7 +69,7 @@ import type { ChartStatus } from './trade/trade-feed'
 import { fillOrdersAt, orderTicketEntry, tradeLineEntries, tradeOrderEntries } from './trade/trade-menu'
 import { usePublishObjects } from './use-publish-objects'
 import { useSmallChart } from './use-small-chart'
-import { followPalette } from './desk-colors'
+import { followPalette } from '../kit/market/follow-palette'
 
 export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
