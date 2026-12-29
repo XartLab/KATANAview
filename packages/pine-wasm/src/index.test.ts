@@ -703,6 +703,25 @@ plot(total)`
     expect(values(source, chart).requests).toEqual([{ symbol: 'ETHUSDT', interval: 900 }])
   })
 
+  it('security_lower_tf：别的品种没取到要报错；跨过图上收盘的那根不算进来', () => {
+    const source = script('array.sum(request.security_lower_tf("ETHUSDT", "3", close))')
+    const five = Array.from({ length: 4 }, (_, i) => bar(T0 + i * 5 * MINUTE, 100))
+    const run = (bars: PineSeriesBar[] | null) =>
+      engine.run({
+        source,
+        bars: five,
+        intervalMs: 5 * MINUTE,
+        ticker: 'BTCUSDT',
+        tick: 0.1,
+        series: [{ symbol: 'ETHUSDT', interval: 180, bars }],
+      })
+    expect(run(null).ok).toBe(false)
+    const got = run(Array.from({ length: 8 }, (_, k) => closing(bar(T0 + k * 3 * MINUTE, 10 + k), 3 * MINUTE)))
+    if (!got.ok) throw new Error(JSON.stringify(got))
+    // 00:03 那根到 00:06 才收盘，不在 00:00–00:05 里。
+    expect(got.plots[0]!.values[0]).toBe(10)
+  })
+
   it('取不到的品种报错；脚本写了 ignore_invalid_symbol 的跳过', () => {
     const series = [{ symbol: 'NOPE', interval: 3600, bars: null }]
     const run = (call: string) =>
