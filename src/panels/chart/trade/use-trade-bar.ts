@@ -14,7 +14,7 @@ import { useResolvedSymbol } from '../../kit/symbol/resolve-symbol'
 import { useTopOfBook } from '../../kit/symbol/use-top-of-book'
 import { useLastClose } from '../hud/last-close'
 import { set } from '../shared'
-import { sellRejection, useSpotSellable } from '../../ledger-tables/spot-sellable'
+import { noSellableNote, sellRejection, useSpotSellable } from '../../ledger-tables/spot-sellable'
 import { placeMarket, tradeQty } from './trade-actions'
 import type { TradeBarProps, TradeSide } from './trade-bar/trade-bar-contract'
 import { useTradeScope } from './use-trade-scope'
@@ -46,7 +46,7 @@ export function useTradeBar(ctx: PanelContext): TradeBarProps | null {
       : undefined
   const go = (side: TradeSide) => {
     if (busy || !scope) return
-    // 不能开空的品种：快捷键到这里时卖出块可能根本没摆出来，图上还没有价格时也要写明原因
+    // 不能开空的品种：卖出块灰着也拦不住快捷键，图上还没有价格时也要写明原因
     const rejected = () => sellRejection(host, { account: scope.accountId, instrument: scope.instrument, side })
     const now = rejected()
     if (now) return void noteResult(ctx.instance.id, Promise.resolve(now))
@@ -91,7 +91,7 @@ export function useTradeBar(ctx: PanelContext): TradeBarProps | null {
       onChange: (value) => set(ctx, 'orderQty', value),
     },
     blocked,
-    noSell: sellable?.qty === '0',
+    sellBlocked: sellable?.blocked ? noSellableNote(sellable.blocked) : undefined,
     locked: trading.locked,
     note: note?.text ?? null,
     onTrade: go,

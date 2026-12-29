@@ -22,7 +22,8 @@ const renderToStaticMarkup = (node: ReactNode) => renderMarkup(<I18nProvider i18
 
 vi.mock('./use-trade-scope', () => ({ useTradeScope: vi.fn() }))
 vi.mock('./trade-menu', () => ({ noteHiddenSell: vi.fn() }))
-vi.mock('../../ledger-tables/spot-sellable', () => ({
+vi.mock('../../ledger-tables/spot-sellable', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../ledger-tables/spot-sellable')>()),
   useSpotSellable: vi.fn(() => null),
   sellRejection: vi.fn(() => null),
 }))
@@ -60,12 +61,18 @@ describe('图例下面的快捷买卖（照 TradingView 2026-12 版）', () => {
     expect(html).not.toContain('<input')
   })
 
-  it('A 股一股都卖不了时不摆卖出块（不能卖空）', () => {
+  it.each([
+    ['none', '不能卖空'],
+    ['t1', '下一个交易日'],
+    ['reserved', '先撤单'],
+  ] as const)('一股都卖不了（%s）时卖出块照样摆着，灰掉并写原因', (blocked, reason) => {
     scopeWith('20')
-    vi.mocked(useSpotSellable).mockReturnValueOnce({ qty: '0', blocked: 'none', t1: false })
+    vi.mocked(useSpotSellable).mockReturnValueOnce({ qty: '0', blocked, t1: false })
     const html = renderToStaticMarkup(<ChartTradeBar ctx={ctx} />)
-    expect(html).not.toContain('is-sell')
-    expect(html).toContain('is-buy')
+    const sell = html.match(/<button[^>]*is-sell[^>]*>/)?.[0]
+    expect(sell).toContain('disabled=""')
+    expect(sell).toMatch(new RegExp(`aria-label="[^"]*${reason}`))
+    expect(html.match(/<button[^>]*is-buy[^>]*>/)?.[0]).not.toContain('disabled')
   })
 
   it('图上还没有价格时卖出（按钮、快捷键同一条路）：卖不了先写明原因，不下单', async () => {

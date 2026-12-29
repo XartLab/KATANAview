@@ -44,7 +44,8 @@ import { applyMarginChange } from './margin-change'
 import { OrderEditCard } from './OrderEditCard'
 import { FeeTiers, LiquidationAfter } from './LiquidationAfter'
 import { paperRequest } from './paper-draft'
-import { sellRejection, useSpotSellable } from '../ledger-tables/spot-sellable'
+import { noSellableNote, sellRejection, useSpotSellable } from '../ledger-tables/spot-sellable'
+import { BlockedSell } from './BlockedSell'
 import { paperTicketLabels, spotTicketLabels } from './paper-ticket-labels'
 import { paperMarginAvailable, paperSpotFunds } from './ticket-actions'
 import { useMarginSetting } from './use-margin-read'
@@ -122,10 +123,10 @@ export function PaperOrderTicket({
           : t`今天的收盘集合竞价已经过了或今天不开市：用次日开盘单`
   const auctionTif = ashare && timing !== 'now' && !(timing === 'at_close' && closeBlocked) ? timing : null
   const auctionAt = ashare && auctionTif ? ashare.auction(auctionTif === 'at_open' ? 'open' : 'close', now) : null
-  // 现货、股票不能卖空（合约能）：卖出侧只写现在能卖多少，一点都卖不了时不摆卖出钮（desk-ticket.css 认 data-no-sell）。
+  // 现货、股票不能卖空（合约能）：卖出侧只写现在能卖多少，一点都卖不了时卖出钮灰着写原因。
   const sellAt = sellMoment(auctionTif ?? 'now', now, auctionAt)
   const sellable = useSpotSellable(account.id, sellAt === null ? null : instrument, sellAt ?? undefined)
-  const noSell = sellable?.qty === '0'
+  const noSell = sellable?.blocked ?? null
   const ticketLabels =
     sellable === null
       ? labels
@@ -350,7 +351,7 @@ export function PaperOrderTicket({
       className="kc-ot kc-paper-ticket"
       data-fees-open={feesOpen || undefined}
       data-sellable={sellable?.qty}
-      data-no-sell={noSell || undefined}
+      data-no-sell={noSell ? true : undefined}
     >
       <header className="kc-ot-top">
         <span className="kc-ot-symbol">{code}</span>
@@ -522,6 +523,7 @@ export function PaperOrderTicket({
             onSubmit={(draft) => void submit(draft)}
           />
         )}
+        {noSell && <BlockedSell root={chart.root} label={labels.sell} reason={noSellableNote(noSell)} />}
         {closeLater && !locked && (
           <p role="status" className="kc-ot-fees" data-slot="ticket-close-later">
             {t`行情断开着：平仓单现在就收，恢复后按第一笔行情成交；上面的金额按停住的价估。`}
