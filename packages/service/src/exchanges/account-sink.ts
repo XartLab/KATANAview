@@ -8,6 +8,7 @@ import type {
   VenueIncrement,
   VenueSnapshot,
 } from '@katanaview/execution'
+import type { DirectExchange } from '@katanaview/ledger'
 import type { ExchangeDirect } from './direct.ts'
 
 /** 交易模块给账户管理器的接口：写入是同步的，调用方不等结果（台账没准备好时由交易模块排队）。 */
@@ -34,6 +35,8 @@ export type ExchangeLedgerSink = {
 }
 
 export type ReportSource = {
+  /** 哪家交易所：账户号（<provider>:<uid>:<env>）开头是它的才归这里答，别家的账户绝不应答。 */
+  readonly provider: DirectExchange
   /** 台账这边要动手（下单、关服务……）之前叫：手里还排着的回报当场全部交出来，不许等下一轮。返回交出来东西没有。 */
   handOver(): boolean
   /** 有回报没写进台账：过一会儿把挂单、仓位和成交重新报一份。 */
@@ -44,7 +47,14 @@ export type ReportSource = {
   ready(ref?: string): boolean
 }
 
-export type FillsState = { checkedTo: number | null; baselined: boolean; unread: boolean; booked: string[] }
+export type FillsState = {
+  checkedTo: number | null
+  baselined: boolean
+  unread: boolean
+  booked: string[]
+  /** 台账里这个账户下过单的品种，live 是还挂着单的。有的交易所历史委托和成交只能一个品种一个品种地问，靠它知道问谁。 */
+  instruments: { live: string[]; all: string[] }
+}
 
 /** 数字写成不带指数的十进制字符串（台账只认普通十进制写法）。 */
 export function decimalOf(value: number): string {

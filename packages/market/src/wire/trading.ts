@@ -140,7 +140,7 @@ export type EstopOrder = {
   /** 撤掉的这张普通单跟仓位方向相反、没标只减仓：多半是拿来止盈的，撤了要让人知道。 */
   closing?: true
 }
-/** 急停时没能从 OKX 读到的：普通挂单、哪一类计划单（orders-algo-pending 的 ordType）、仓位。 */
+/** 急停时没能从交易所读到的：普通挂单、哪一类计划单（orders-algo-pending 的 ordType）、仓位。 */
 export type ExchangeUnreadPart =
   | 'orders'
   | 'conditional,oco'
@@ -151,6 +151,10 @@ export type ExchangeUnreadPart =
   | 'twap'
   | 'chase'
   | 'positions'
+  /** 币安：现货和合约分两边挂，合约的条件单又是另一份。 */
+  | 'spot_orders'
+  | 'perp_orders'
+  | 'perp_algos'
 export type EstopPosition = {
   account: string
   instrument: string

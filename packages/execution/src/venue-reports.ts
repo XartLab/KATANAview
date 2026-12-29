@@ -941,7 +941,10 @@ export function createVenueReports(deps: VenueReportsDeps) {
   function fillsState(identity: ExchangeIdentity, keys: readonly string[] = []) {
     const account = findAccount(identity)
     if (!account) return null
+    const orders = ordersOf(account.id)
+    const names = (list: readonly Order[]) => [...new Set(list.map((order) => order.instrument))]
     return {
+      instruments: { live: names(orders.filter((order) => !terminal(order.state))), all: names(orders) },
       checkedTo: account.venue?.checkedTo ?? null,
       baselined: account.venue?.baselined === true,
       unread: isUnread(auditsOf(account.id)[0]),

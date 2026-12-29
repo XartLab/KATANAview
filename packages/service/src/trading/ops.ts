@@ -598,7 +598,7 @@ export function createTrading(options: TradingOptions): Trading {
   const lost = new Set<string>()
   function lose(identity: ExchangeIdentity) {
     lost.add(refOf(identity))
-    if (isDirectExchange(identity.provider)) for (const source of sources) source.reread()
+    for (const source of sourcesOf(identity.ref)) source.reread()
   }
   const refOf = (identity: ExchangeIdentity) => `${identity.provider}:${identity.ref}`
   function writeQueued() {
@@ -940,18 +940,21 @@ export function createTrading(options: TradingOptions): Trading {
   const directOf = (account: Account | undefined): ExchangeDirect | null => {
     return isDirectExchange(account?.external?.provider) ? directByRef(account!.external!.ref) : null
   }
+  /** 管这个账户的来源：只认同一家交易所的，uid 碰巧一样的别家账户也不会串。 */
+  const sourcesOf = (ref: string) => [...sources].filter((source) => ref.startsWith(`${source.provider}:`))
   const directByRef = (ref: string): ExchangeDirect | null => {
-    for (const source of sources) {
+    for (const source of sourcesOf(ref)) {
       const found = source.direct(ref)
       if (found) return found
     }
     return null
   }
   /** 正常下单的路通着：账户通道连着、品种目录读到了。 */
-  /** 问的是某个 OKX 账户时只看它自己那条路：别的账户断着不挡它。 */
+  /** 只看这个账户自己那条路：别的账户、别家交易所断着不挡它。 */
   const exchangeReady = (account: Account | undefined) => {
     const ref = isDirectExchange(account?.external?.provider) ? account!.external!.ref : undefined
-    return [...sources].every((source) => source.ready(ref))
+    const owners = ref === undefined ? [] : sourcesOf(ref)
+    return owners.length > 0 && owners.every((source) => source.ready(ref))
   }
   /** 发给交易所、还没回话的单，等它们有结果：一次急停总共最多等 IN_FLIGHT_MS。返回这一次等没等过。 */
   function inFlight(account: string): () => Promise<boolean> {

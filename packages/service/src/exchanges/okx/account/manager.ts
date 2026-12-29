@@ -1576,6 +1576,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       if (ledgerSink || closed) return
       ledgerSink = sink
       sink.addSource({
+        provider: 'okx',
         handOver,
         reread: () => reread?.(),
         ready: () => link === 'live' && trade !== null && directory !== null,

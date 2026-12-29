@@ -14,6 +14,7 @@ import {
 } from '@katanaview/market/wire/account'
 import type { Message, Text } from '@katanaview/market/wire/message'
 import type { Capability } from '@katanaview/market/wire/protocol'
+import type { DirectExchange } from '@katanaview/ledger'
 import type { SecretVault } from '../secrets/vault.ts'
 import type { ExchangeLedgerSink, ReportSource } from './account-sink.ts'
 
@@ -54,6 +55,8 @@ export type ManagedAccount<Session extends AccountIdentity, Row extends AccountR
 }
 
 export type MultiAccountOptions<M, Rec, Verdict> = {
+  /** 哪家交易所的账户。 */
+  provider: DirectExchange
   vault: SecretVault
   /** 连接 id 在保险箱里的名字。 */
   vaultName(id: string): string
@@ -298,6 +301,7 @@ export function createMultiAccount<
     return row === undefined ? undefined : sources.get(row.id)
   }
   const combined: ReportSource = {
+    provider: options.provider,
     handOver() {
       let handed = false
       // 每一个都要交，不能短路

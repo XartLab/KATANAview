@@ -160,6 +160,7 @@ export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources
   const { vault } = options
   const account: OkxAccountManager | null = vault
     ? createMultiAccount({
+        provider: 'okx',
         vault,
         vaultName: vaultNameOf,
         storedIds: () =>

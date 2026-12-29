@@ -276,6 +276,9 @@ function Steps({
     twap: t`时间加权委托`,
     chase: t`追逐限价委托`,
     positions: t`仓位`,
+    spot_orders: t`现货挂单`,
+    perp_orders: t`合约挂单`,
+    perp_algos: t`合约条件单`,
   }
   const unread = (result.exchangeUnread ?? []).map((part) => partNames[part]).join(t`、`)
   const parts = [
