@@ -19,3 +19,27 @@ it.each(['gn_hwqc', 'new_blhy', 'gn_5Ggn'])('板块代码 %s 直接拿去问上�
   expect(boards).not.toHaveBeenCalled()
   expect(asked[0]).toContain(code)
 })
+
+it('翻页时同一只出现在两页（名单在动，漏掉了别的）：表带「没取齐」的记号；缓存里这份可以用 fresh 绕开重取', async () => {
+  const hundred = Array.from({ length: 100 }, (_, index) => `sh${600001 + index}`)
+  let moving = true
+  let requests = 0
+  const provider = {
+    request: async (url: string, parse: (body: Uint8Array) => unknown) => {
+      requests++
+      const page = new URL(url).searchParams.get('page')
+      const symbols = page === '1' ? hundred : moving ? ['sh600100'] : ['sh600101']
+      return parse(new TextEncoder().encode(JSON.stringify(symbols.map((symbol) => ({ symbol })))))
+    },
+  } as unknown as Provider
+  const source = createBoardMembers(provider)
+  const first = await source.members('gn_hwqc')
+  expect(first.rows).toHaveLength(100)
+  expect(first.source.incomplete).toContain('翻页')
+  moving = false
+  await expect(source.members('gn_hwqc')).resolves.toBe(first)
+  const again = await source.members('gn_hwqc', { fresh: true })
+  expect(again.rows).toHaveLength(101)
+  expect(again.source.incomplete).toBeUndefined()
+  expect(requests).toBe(4)
+})
