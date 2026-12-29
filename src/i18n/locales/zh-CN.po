@@ -2602,7 +2602,7 @@ msgstr "{source} 不提供{capability}"
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/router.ts
 msgid "service.ashare.route.basis"
-msgstr "{source} 的价格口径跟图上已有的对不上，不换"
+msgstr "{source} 的价格口径跟图上已有的对不上（或没法核对），不换"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -27990,7 +27990,7 @@ msgstr "腾讯，取不到时新浪"
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/index.ts
 msgid "service.ashare.upstream.bars"
-msgstr "腾讯，取不到时东方财富"
+msgstr "腾讯，取不到时新浪、东方财富"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/index.ts
