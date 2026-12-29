@@ -12,6 +12,7 @@ import {
   type DayClose,
   type FillIn,
   type NavFill,
+  navPeriod,
   type NavInput,
   type NavPoint,
   type NavSeries,
@@ -174,6 +175,24 @@ export const navSeries = (input: NavModelInput): NavSeries => buildDailyNav(navI
 export const navSettled = (input: NavModelInput): NavSeries => buildDailyNav({ ...navInput(input), provisional: null })
 export const navWithLast = (series: NavSeries, input: NavModelInput): NavSeries =>
   withProvisional(series, navInput(input))
+
+/** 图上选中的一段（点的下标，左闭右开；0 是账户起点）的盈亏与期末仓位。 */
+export const navPeriodOf = (series: NavSeries, input: NavModelInput, [from, to]: readonly [number, number]) =>
+  navPeriod(series, navInput(input), from, to - 1)
+
+/**
+ * 记住的窗口换到现在的点数：右端原来贴着最新点的，来了新的定版日跟着走（宽度不变，跟图件自己的窗口同一条规则）；
+ * 没选过、或者拉满了，是全部。
+ */
+export function navWindow(picked: { window: readonly [number, number]; total: number } | null, total: number) {
+  if (!picked) return { window: [0, total] as const, whole: true }
+  const { window } = picked
+  const shift = window[1] >= picked.total ? Math.max(0, total - picked.total) : 0
+  const whole = window[0] === 0 && window[1] >= picked.total
+  return whole
+    ? { window: [0, total] as const, whole }
+    : { window: [window[0] + shift, Math.min(total, window[1] + shift)] as const, whole }
+}
 
 /** 净值这一块要的状态：日收盘取到了没有（品种的、基准的）、算出来的序列。回放与模拟盘各有一个钩子产出它。 */
 export type NavState = {

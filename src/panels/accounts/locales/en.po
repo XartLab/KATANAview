@@ -7,14 +7,24 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
+#: src/panels/accounts/funds-columns.tsx
+msgid "、"
+msgstr ", "
+
 #: src/panels/accounts/EnginePnlNote.tsx
 msgctxt "清单分隔符"
 msgid "、"
 msgstr ", "
 
 #: src/panels/accounts/fill-check.ts
+#: src/panels/accounts/funds-columns.tsx
 msgid "；"
 msgstr "; "
+
+#. placeholder {0}: accounts.length
+#: src/panels/accounts/FundsView.tsx
+msgid "{0, plural, other {# 个账户}}，算进 {counted} 个"
+msgstr ""
 
 #. placeholder {0}: row.missingPrices
 #: src/panels/accounts/accounts-columns.tsx
@@ -61,6 +71,11 @@ msgstr "{0} to {1} was never checked, there were too many fills to read on the f
 msgid "{0} 新价格"
 msgstr "New price for {0}"
 
+#. placeholder {0}: row.children
+#: src/panels/accounts/funds-columns.tsx
+msgid "{0} 种"
+msgstr ""
+
 #. placeholder {0}: formatMonthDayMinute(run.from)
 #. placeholder {1}: formatMonthDayMinute(run.to)
 #: src/panels/accounts/fill-check.ts
@@ -96,6 +111,10 @@ msgstr "Near liquidation: {count}"
 msgid "{count} 张委托"
 msgstr "Orders: {count}"
 
+#: src/panels/accounts/FundsView.tsx
+msgid "{counted, plural, other {# 个账户}}"
+msgstr ""
+
 #: src/panels/accounts/AccountPanel.tsx
 msgid "{stopped}：行情断了，权益、浮动盈亏、强平价还是那时的"
 msgstr "{stopped}: quotes are disconnected, so equity, unrealized P&L and liquidation prices are from that moment"
@@ -129,6 +148,15 @@ msgstr "UTA only queries held, tracked, and open-order instruments; order histor
 msgid "UTA 股票 API 不提供独立逐笔成交"
 msgstr "UTA equities API does not provide separate trade fills"
 
+#. placeholder {0}: row.availableGap.join(t`、`)
+#: src/panels/accounts/funds-columns.tsx
+msgid "不含 {0}：没报可用，或没有汇率"
+msgstr ""
+
+#: src/panels/accounts/funds-columns.tsx
+msgid "不用保证金"
+msgstr ""
+
 #: src/panels/accounts/account-labels.ts
 msgid "买"
 msgstr "Buy"
@@ -138,8 +166,13 @@ msgid "买入"
 msgstr "Buy"
 
 #: src/panels/accounts/FillCheckDialog.tsx
+#: src/panels/accounts/FundsView.tsx
 msgid "交易所"
 msgstr "Exchange"
+
+#: src/panels/accounts/funds-columns.tsx
+msgid "交易所 · 账户 · 币种"
+msgstr ""
 
 #: src/panels/accounts/AccountPanel.tsx
 #: src/panels/accounts/accounts-columns.tsx
@@ -169,6 +202,7 @@ msgstr "Today's fills"
 #: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/AccountPanel.tsx
 #: src/panels/accounts/accounts-columns.tsx
+#: src/panels/accounts/AccountsBody.tsx
 msgid "仓位"
 msgstr "Positions"
 
@@ -207,6 +241,10 @@ msgstr "Margin / leverage"
 msgid "保证金估算"
 msgstr "Estimated margin"
 
+#: src/panels/accounts/funds-columns.tsx
+msgid "保证金余量"
+msgstr "Margin buffer"
+
 #: src/panels/accounts/account-labels.ts
 msgid "保证金占用率"
 msgstr "Margin utilization"
@@ -214,6 +252,10 @@ msgstr "Margin utilization"
 #: src/panels/accounts/AccountPositionsTable.tsx
 msgid "保证金率"
 msgstr "Margin ratio"
+
+#: src/panels/accounts/funds-columns.tsx
+msgid "停住"
+msgstr ""
 
 #: src/panels/accounts/AccountPanel.tsx
 msgid "全部委托"
@@ -227,9 +269,22 @@ msgstr "Cancel all"
 msgid "全部订单"
 msgstr "All orders"
 
+#: src/panels/accounts/accounts-columns.tsx
+#: src/panels/accounts/AccountsBody.tsx
+msgid "全部账户"
+msgstr "All accounts"
+
+#: src/panels/accounts/AccountsBody.tsx
+msgid "全部账户看什么"
+msgstr ""
+
 #: src/panels/accounts/FillCheckDialog.tsx
 msgid "关闭"
 msgstr "Close"
+
+#: src/panels/accounts/FundsView.tsx
+msgid "冻结"
+msgstr "Freeze"
 
 #: src/panels/accounts/AccountsBody.tsx
 msgid "切换账户"
@@ -243,6 +298,10 @@ msgstr "Sell"
 msgid "卖出"
 msgstr "Sell"
 
+#: src/panels/accounts/funds-columns.tsx
+msgid "占比"
+msgstr "Share"
+
 #: src/panels/accounts/accounts-columns.tsx
 msgid "占用保证金"
 msgstr "Margin used"
@@ -255,6 +314,14 @@ msgstr "Used margin (incl. orders)"
 msgid "危险"
 msgstr "Danger"
 
+#: src/panels/accounts/funds-columns.tsx
+msgid "原币可用"
+msgstr ""
+
+#: src/panels/accounts/funds-columns.tsx
+msgid "原币权益"
+msgstr ""
+
 #: src/panels/accounts/position-action.ts
 msgid "原持仓批次已变化，请返回仓位行重新操作"
 msgstr "Original position lot has changed; return to the position row and try again"
@@ -262,6 +329,10 @@ msgstr "Original position lot has changed; return to the position row and try ag
 #: src/panels/accounts/fill-check.ts
 msgid "双向持仓模式的成交不核对，持仓以交易所为准"
 msgstr "fills are not checked in hedge mode; positions are as the exchange reports them"
+
+#: src/panels/accounts/funds-columns.tsx
+msgid "取下面最紧的那个账户"
+msgstr ""
 
 #: src/panels/accounts/OldFeesNote.tsx
 msgid "只影响之后的成交，现货费率不变，已经记下的不重算"
@@ -274,12 +345,21 @@ msgstr "Only connected exchange accounts have this: the ledger cannot work it ou
 
 #: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/accounts-columns.tsx
+#: src/panels/accounts/FundsView.tsx
 msgid "可用"
 msgstr "Free"
 
 #: src/panels/accounts/CashEquity.tsx
 msgid "可用（扣挂单）"
 msgstr "Available (after open orders)"
+
+#: src/panels/accounts/funds-columns.tsx
+msgid "可用折合"
+msgstr ""
+
+#: src/panels/accounts/FundsView.tsx
+msgid "可用折合（{currency}）"
+msgstr ""
 
 #: src/panels/accounts/FillCheckDialog.tsx
 msgid "台账"
@@ -295,8 +375,13 @@ msgid "各币种余额"
 msgstr "Balances by currency"
 
 #: src/panels/accounts/account-labels.ts
+#: src/panels/accounts/funds-columns.tsx
 msgid "合计"
 msgstr "Total"
+
+#: src/panels/accounts/FundsView.tsx
+msgid "合计权益"
+msgstr ""
 
 #: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/AccountPanel.tsx
@@ -345,6 +430,10 @@ msgstr "Safe"
 msgid "对冲账户的分腿还不能单独平"
 msgstr "Hedged legs cannot be closed separately yet"
 
+#: src/panels/accounts/FundsView.tsx
+msgid "导出 CSV"
+msgstr "Export CSV"
+
 #: src/panels/accounts/fill-check.ts
 msgid "少记 {amount}"
 msgstr "{amount} short"
@@ -363,6 +452,7 @@ msgid "差多少"
 msgstr "Difference"
 
 #: src/panels/accounts/AccountPanel.tsx
+#: src/panels/accounts/funds-columns.tsx
 msgid "已到强平线"
 msgstr "At liquidation"
 
@@ -392,6 +482,7 @@ msgid "已过期"
 msgstr "Expired"
 
 #: src/panels/accounts/accounts-columns.tsx
+#: src/panels/accounts/FundsView.tsx
 msgid "币种"
 msgstr "Currency"
 
@@ -519,11 +610,27 @@ msgstr "The account or tab has changed. Return to open orders and try again."
 msgid "所选账户暂不可用，请切换账户"
 msgstr "The selected account is unavailable. Switch accounts to continue."
 
+#: src/panels/accounts/funds-columns.tsx
+msgid "手工记账"
+msgstr ""
+
 #: src/panels/accounts/AccountPanel.tsx
 #: src/panels/accounts/accounts-columns.tsx
 #: src/panels/accounts/fill-check.ts
 msgid "手续费"
 msgstr "Fee"
+
+#: src/panels/accounts/funds-columns.tsx
+msgid "折合"
+msgstr ""
+
+#: src/panels/accounts/FundsView.tsx
+msgid "折合（{currency}）"
+msgstr ""
+
+#: src/panels/accounts/funds-columns.tsx
+msgid "押着的钱跌到维持保证金就强平；余量是离那条线还有多少，100% 是没占用"
+msgstr ""
 
 #: src/panels/accounts/AccountPanel.tsx
 msgid "持仓 / 可用"
@@ -600,6 +707,15 @@ msgstr "Amend price of {0} {1}"
 msgid "改成 OKX 永续费率：挂单 {maker}、吃单 {taker}"
 msgstr "Switch to OKX perp rates: maker {maker}, taker {taker}"
 
+#. placeholder {0}: formatTimeOrDateTime(at, undefined, zone)
+#: src/panels/accounts/FundsView.tsx
+msgid "数字停在 {0}"
+msgstr ""
+
+#: src/panels/accounts/FundsView.tsx
+msgid "数字的时刻"
+msgstr ""
+
 #: src/panels/accounts/accounts-columns.tsx
 msgid "数据可能过期"
 msgstr "Data may be stale"
@@ -646,6 +762,10 @@ msgstr "Updated {time}; data may be stale"
 msgid "更新时间（UTC）"
 msgstr "Updated time (UTC)"
 
+#: src/panels/accounts/funds-columns.tsx
+msgid "有仓位没有行情"
+msgstr ""
+
 #: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/CashEquity.tsx
 msgid "未实现盈亏"
@@ -659,7 +779,16 @@ msgstr "Unknown"
 msgid "未设保护"
 msgstr "Unprotected"
 
+#: src/panels/accounts/funds-columns.tsx
+msgid "本机回放"
+msgstr ""
+
+#: src/panels/accounts/funds-columns.tsx
+msgid "本机模拟盘"
+msgstr ""
+
 #: src/panels/accounts/AccountsBody.tsx
+#: src/panels/accounts/FundsView.tsx
 msgid "权益"
 msgstr "Equity"
 
@@ -709,9 +838,21 @@ msgstr "TP/SL · 1 level"
 msgid "永续现在按现货费率收：{now}。"
 msgstr "Perps are charged at the spot rate: {now}."
 
+#: src/panels/accounts/funds-columns.tsx
+msgid "没报"
+msgstr ""
+
+#: src/panels/accounts/funds-columns.tsx
+msgid "没报保证金率"
+msgstr ""
+
 #: src/panels/accounts/fill-check.ts
 msgid "没有"
 msgstr "None"
+
+#: src/panels/accounts/funds-columns.tsx
+msgid "没有合约仓位"
+msgstr ""
 
 #: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/BitOrders.tsx
@@ -726,10 +867,18 @@ msgstr "No executions"
 msgid "没有持仓"
 msgstr "No positions"
 
+#: src/panels/accounts/funds-columns.tsx
+msgid "没有汇率，没折合"
+msgstr ""
+
 #. placeholder {0}: run.gaps.map(gapText).join(i18n._(msg`；`))
 #: src/panels/accounts/fill-check.ts
 msgid "没核全：{0}"
 msgstr "Not fully checked: {0}"
+
+#: src/panels/accounts/funds-columns.tsx
+msgid "没记过资金"
+msgstr ""
 
 #: src/panels/accounts/accounts-columns.tsx
 msgid "浮动盈亏"
@@ -765,6 +914,10 @@ msgstr "Cash"
 #: src/panels/accounts/CashEquity.tsx
 msgid "现金账户权益"
 msgstr "Cash account equity"
+
+#: src/panels/accounts/FundsView.tsx
+msgid "看哪一组账户"
+msgstr ""
 
 #: src/panels/accounts/FillCheckLine.tsx
 msgid "看差异"
@@ -836,6 +989,10 @@ msgstr "Open orders for this instrument have changed; verify active orders and t
 msgid "该委托已不在当前账户的挂单中"
 msgstr "This order is no longer open on this account."
 
+#: src/panels/accounts/FundsView.tsx
+msgid "说明"
+msgstr "Description"
+
 #: src/panels/accounts/AccountsBody.tsx
 msgid "请选择要查看的账户"
 msgstr "Select an account to view."
@@ -845,8 +1002,13 @@ msgid "警告"
 msgstr "Warning"
 
 #: src/panels/accounts/accounts-columns.tsx
+#: src/panels/accounts/FundsView.tsx
 msgid "账户"
 msgstr "Account"
+
+#: src/panels/accounts/FundsView.tsx
+msgid "账户保证金余量（%）"
+msgstr ""
 
 #: src/panels/accounts/AccountPanel.tsx
 msgid "账户成交"
@@ -877,8 +1039,13 @@ msgstr "Buying power"
 
 #: src/panels/accounts/AccountPanel.tsx
 #: src/panels/accounts/accounts-columns.tsx
+#: src/panels/accounts/AccountsBody.tsx
 msgid "资产"
 msgstr "Assets"
+
+#: src/panels/accounts/FundsView.tsx
+msgid "资金表"
+msgstr ""
 
 #: src/panels/accounts/AccountPanel.tsx
 msgid "近 24 小时委托"
@@ -887,6 +1054,14 @@ msgstr "Last 24h orders"
 #: src/panels/accounts/account-labels.ts
 msgid "近 48 个周期权益"
 msgstr "Equity over the last 48 periods"
+
+#: src/panels/accounts/funds-columns.tsx
+msgid "还在读"
+msgstr ""
+
+#: src/panels/accounts/funds-columns.tsx
+msgid "还没报过权益"
+msgstr ""
 
 #: src/panels/accounts/AccountPanel.tsx
 msgid "还没有成交"
@@ -912,6 +1087,11 @@ msgstr "Partially filled"
 #: src/panels/accounts/FillCheckLine.tsx
 msgid "重连核对"
 msgstr "Reconnect check"
+
+#: src/panels/accounts/AccountPanel.tsx
+#: src/panels/accounts/FundsView.tsx
+msgid "钱在哪"
+msgstr ""
 
 #: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/BitOrders.tsx

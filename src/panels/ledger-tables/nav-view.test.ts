@@ -15,6 +15,7 @@ import {
   roundsModel,
   settleKey,
   tradingDayOf,
+  navWindow,
 } from './nav-view'
 
 const DAY = 86_400_000
@@ -384,5 +385,16 @@ describe('净值分两步算', () => {
     )
     expect(split.points.at(-1)).toMatchObject({ settled: false })
     expect(split.points.at(-1)!.nav!.toFixed()).toBe('1300')
+  })
+})
+
+describe('图上选的一段换到现在的点数', () => {
+  it('没选或拉满是全部，来了新的定版日也还是全部', () => {
+    expect(navWindow(null, 5)).toEqual({ window: [0, 5], whole: true })
+    expect(navWindow({ window: [0, 5], total: 5 }, 6)).toEqual({ window: [0, 6], whole: true })
+  })
+  it('右端贴着最新点的跟着走，宽度不变；没贴着的停在原来的日子', () => {
+    expect(navWindow({ window: [2, 5], total: 5 }, 6)).toEqual({ window: [3, 6], whole: false })
+    expect(navWindow({ window: [1, 4], total: 5 }, 6)).toEqual({ window: [1, 4], whole: false })
   })
 })

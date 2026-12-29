@@ -1,0 +1,4 @@
+project: market
+kind: Added
+body: "**Profit and loss for any stretch of the net asset value chart.** On the journal's 净值 page (also inside the account panel), drag the ends of the strip under the chart to pick a period: opening and closing net value, the change between them split into realised, floating and fees, and the positions held at the end of the period with the time they are as of. An end with no closing price says so instead of borrowing another day's value, and an account without a daily history says why. ([#3528](https://github.com/XartLab/KATANAview/issues/3528))"
+time: 2026-12-30T03:15:00+08:00
