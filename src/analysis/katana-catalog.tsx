@@ -33,6 +33,7 @@ import {
   filterRows,
   matchRows,
   RULE_TONES,
+  missingOf,
   tableData,
   type CellPick,
   type TableData,
@@ -298,6 +299,7 @@ const TableApi = {
       ...tableProps,
       // #2661：联动组当前的品种那一行标一道强调色，跟点过、键盘停着的行分开（点了没换成功时不误导）。
       current: DynamicStringSchema.optional().describe('绑 /symbol，标出当前行'),
+      showMissing: z.boolean().optional().describe('表上写明缺什么'),
     })
     .strict(),
 } satisfies ComponentApi
@@ -1039,6 +1041,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
       const pick = useMemo(() => pickOf(i18n), [i18n])
       const link = props.link
       const data = tableOf(props, useRelated(), useBoardFocus())
+      const missing = props.showMissing ? missingOf(props.rows) : null
       const zone = datasetZone(display, data.exchangeZone)
       return (
         // rows 绑的函数还没回来（query 在取数）：500ms 后才出骨架，出过的表格到了从模糊揭示；写了列的先画真表头，骨架只占行区；
@@ -1049,6 +1052,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
           fetching={env.fetching}
           onRetry={env.retry}
         >
+          {missing ? <p className="kc-an-table-reason">{missing}</p> : null}
           <DataTable
             columns={props.columns ?? autoColumns(data.fields ?? [])}
             sections={daySections(data.rows, props.groupBy, zone)}

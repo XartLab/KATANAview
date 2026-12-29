@@ -116,6 +116,13 @@ describe('日序列存档', () => {
     expect((await run.store.get(THU, 'cn.boardChanges'))?.table.source.incomplete).toBeUndefined()
   })
 
+  it('板块异动的成分还在取时看表：这张半张的表不存成那天的存档', async () => {
+    const run = setup(`${THU}T16:00:00`)
+    run.state.partial = '还差 3 个板块的成分在取，下一次刷新补上'
+    await run.source.query!('cn.boardChanges', {}, signal)
+    expect(await run.store.get(THU, 'cn.boardChanges')).toBeNull()
+  })
+
   it('同一天取两次：后取的覆盖先取的，取数时间是较新的那个；不到 10 分钟不重写', async () => {
     const run = setup(`${THU}T15:05:00`)
     await run.tick()

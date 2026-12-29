@@ -1119,8 +1119,10 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     now: options.now,
     changes: () => changes.query(undefined),
     boards: conceptBoards,
-    members: (code) => members.members(code),
+    members: (code, how) => members.members(code, how),
     ...(boardIntraday ? { ranks: boardRanksOf((date, type) => boardIntraday.load(date, type)) } : {}),
+    rosters: options.daySeries,
+    log: options.log,
   })
   const info = ashareInfo()
   // 上游的限频按 IP 算，整个连接器共用一套请求口；没有回放能力，数据源对象不依赖传进来的时钟。

@@ -254,9 +254,12 @@ export function withBoardIntraday(adapter: SourceAdapter, options: BoardIntraday
         if (rows.length > 0) await store.append(today, type, { time: floorMinute(now), capturedAt: now, rows })
       }
 
-      async function capture(type: CnBoardType, today: string) {
+      async function capture(type: CnBoardType, today: string, now: number) {
         const table = await runInBackground(() => query(CN_FUND_FLOW.id, { type }, new AbortController().signal))
-        const minute = floorMinute(table.asOf)
+        // 起采那一分钟的数，晚到几秒仍算那一分钟：两类先后取、要排队等请求间隔，回来时可能过了整分，照回来的时间记这一分钟就空了。
+        // 晚过一个采样周期的已经是新数，按它自己的时间记。
+        const late = clock.now() - now > MINUTE
+        const minute = floorMinute(late ? table.asOf : Math.min(table.asOf, now))
         if (beijingDate(minute) !== today || !inSession(minute)) return
         const stored = await store.load(today, type)
         if (stored.some((snapshot) => snapshot.time === minute)) return
@@ -279,7 +282,7 @@ export function withBoardIntraday(adapter: SourceAdapter, options: BoardIntraday
         }
         for (const type of CN_BOARD_TYPES) {
           try {
-            await (early ? captureBase(type, today, now) : capture(type, today))
+            await (early ? captureBase(type, today, now) : capture(type, today, now))
           } catch (error) {
             const message = error instanceof Error ? error.message : String(error)
             lastError.set(type, message)

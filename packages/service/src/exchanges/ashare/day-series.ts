@@ -18,7 +18,7 @@
 
 import { CN_HOT_STOCKS } from '@katanaview/market/wire/cn/attention'
 import { CN_BOARD_CHANGES } from '@katanaview/market/wire/cn/board-changes'
-import { retryableGap } from './board-changes.ts'
+import { pendingGap, retryableGap } from './board-changes.ts'
 import { readFile, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { gunzipSync, gzipSync } from 'node:zlib'
@@ -95,7 +95,13 @@ export const SERIES: readonly SeriesSpec[] = [
           '情绪总分还没算出来（全市场行情还在取）',
   },
   // 每日复盘（#2423）：板块异动时间线。上游只给当天，不存就丢。
-  { key: 'cn.boardChanges', dataset: CN_BOARD_CHANGES.id, params: (date) => ({ date }), retry: retryableGap },
+  {
+    key: 'cn.boardChanges',
+    dataset: CN_BOARD_CHANGES.id,
+    params: (date) => ({ date }),
+    incomplete: pendingGap,
+    retry: retryableGap,
+  },
   // 复盘页的人气榜（#2423 整页换日）：上游只给当前小时榜。
   { key: 'cn.hot.popularity', dataset: CN_HOT_STOCKS.id, params: () => ({ list: 'popularity' }) },
   { key: 'cn.hot.soaring', dataset: CN_HOT_STOCKS.id, params: () => ({ list: 'soaring' }) },
