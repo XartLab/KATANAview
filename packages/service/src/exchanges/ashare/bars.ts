@@ -217,11 +217,11 @@ export function createBars(options: BarsOptions): AshareBars {
         book.ok(provider, now())
         if (provider === order[0]) return { bars, provider, fallback: false }
         // 首选停用着、这次没问它时没有当次的原因。
-        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 备源的口径说明，同失败原因直接给人看，不进界面的翻译
         return {
           bars,
           provider,
           fallback: true,
+          // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 备源的口径说明，同失败原因直接给人看，不进界面的翻译
           cause: first === undefined ? '刚才连着没取到，先停用' : message(first),
         }
       } catch (error) {

@@ -26,6 +26,7 @@ import { customFinancialProviders } from '../exchanges/custom/ashare-financials.
 import { createAshareRoutingAdmin } from '../exchanges/ashare/routing-admin.ts'
 import { ashareProviderSet, type AshareProvider, type AshareProviderSet } from '../exchanges/ashare/routing.ts'
 import { createTdxLocalAdmin } from '../exchanges/tdx-local/admin.ts'
+import { createDetector } from '../exchanges/tdx-local/detect.ts'
 import { createTdxLocal } from '../exchanges/tdx-local/index.ts'
 import { createSettings as createTdxSettings } from '../exchanges/tdx-local/settings.ts'
 import type { AshareRouter } from '../exchanges/ashare/router.ts'
@@ -389,6 +390,8 @@ async function main() {
   const tdxLocal = createTdxLocal({
     stored: tdxSettings.path,
     log: (message, error) => console.error(`[tdx-local] ${message}`, error ?? ''),
+    // 在后台找，下面的 refresh 不等它。
+    detect: createDetector({ log: (message, error) => console.error(`[tdx-local] ${message}`, error ?? '') }),
   })
   await tdxSettings.load()
   await tdxLocal.refresh()

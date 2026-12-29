@@ -168,6 +168,9 @@ export type BasisLedger<B extends PricePoint> = {
   ): Promise<Basis>
   /** 图上最新一根是什么时候的；没给过是 null。 */
   latest(chart: string): number | null
+  /** 图上现在这几根是哪家给的；没给过是 null。 */
+  source(chart: string): string | null
+  forget(chart: string): void
   keep(chart: string, source: string, bars: readonly B[]): void
 }
 
@@ -184,6 +187,8 @@ export function createBasisLedger<B extends PricePoint>(): BasisLedger<B> {
       return slow === null ? 'unknown' : slow ? 'same' : 'different'
     },
     latest: (chart) => shown.get(chart)?.bars.at(-1)?.time ?? null,
+    source: (chart) => shown.get(chart)?.source ?? null,
+    forget: (chart) => void shown.delete(chart),
     keep(chart, source, bars) {
       if (bars.length === 0) return
       const before = shown.get(chart)
