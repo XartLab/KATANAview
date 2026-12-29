@@ -43,6 +43,7 @@ async function run(source: Source, failAt?: number, resend = true) {
         },
         rules: {
           market: () => 'crypto',
+          settled: () => null,
           sealed: () => null,
           ashare: () => {
             throw new Error('没有 A 股')

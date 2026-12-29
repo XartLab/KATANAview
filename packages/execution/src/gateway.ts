@@ -593,7 +593,19 @@ export function createGateway(deps: GatewayDeps) {
     void write({ type: 'order.update', updates: [{ id, patch }] })
   const triggers = {
     triggered: (id: string) => ledger.orderById(id)?.triggered === true,
-    trigger: (id: string) => void write({ type: 'order.update', updates: [{ id, patch: { triggered: true } }] }),
+    trigger: (id: string, triggered: boolean, triggeredDay?: string) =>
+      void write({
+        type: 'order.update',
+        updates: [
+          {
+            id,
+            // 放回没触发时，吃单还是挂单也重新定
+            patch: triggered
+              ? { triggered, ...(triggeredDay === undefined ? {} : { triggeredDay }) }
+              : { triggered, crossing: null },
+          },
+        ],
+      }),
   }
   // 强平（#3260）：只有本机撮合的两个场所（模拟盘、回放）拿得到这个钩子，交易所账户没有入口能走到；下单前预估的副本也不给。
   // 线在哪、到没到都读风险快照那一份计算（marginInput → accountMargin），这里不另算

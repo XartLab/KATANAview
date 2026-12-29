@@ -69,6 +69,7 @@ describe('Agent 接口：交易', () => {
           ashare: () => {
             throw new Error('unexpected A-share')
           },
+          settled: () => null,
           sealed: () => null,
         },
       },
