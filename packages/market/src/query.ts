@@ -136,8 +136,8 @@ function nativeId(word: string): string | null {
   return `${base}-${quote}${product}`.toUpperCase()
 }
 
-/** 单独的运算符，或带乘除乘方、括号的字。连着写的减号是代码的一部分（BRK-B）。 */
-const OPERATOR = /^[-+]$|[*/^()]/
+/** 打头的减号，或带加、乘除乘方、括号的字。夹在字中间的减号是代码的一部分（BRK-B）。 */
+const OPERATOR = /^-|[+*/^()]/
 
 export function parseSymbolQuery(input: string): ParsedQuery {
   const parsed: ParsedQuery = {

@@ -170,6 +170,9 @@ export function formulaFeed(feedFor: (legRef: string) => Datafeed): Datafeed {
     if (!formula) throw new Error(`not a formula ref: ${ref}`)
     return formula
   }
+  // 最近一次取最新一段时，末根各腿的值：订阅接手后第一下实时更新就算不出时，靠它知道图上有这一根。
+  const latest = new Map<string, { time: number; legs: ReadonlyMap<string, Bar> }>()
+  const key = (request: { symbol: string; interval: string }) => `${request.symbol}|${request.interval}`
   return {
     async getBars(request) {
       const formula = read(request.symbol)
@@ -188,10 +191,22 @@ export function formulaFeed(feedFor: (legRef: string) => Datafeed): Datafeed {
           ),
         )
         const joined = formulaBars(formula, new Map(history))
-        if (joined.length > 0 || attempt >= legs.length || history.some(([, bars]) => bars.length === 0)) return joined
-        const reached = Math.min(...history.map(([, bars]) => bars.at(-1)!.time))
-        if (end !== undefined && reached >= end) return joined
-        end = reached
+        const reached = Math.min(...history.map(([, bars]) => bars.at(-1)?.time ?? -Infinity))
+        const done =
+          joined.length > 0 || attempt >= legs.length || reached === -Infinity || (end !== undefined && reached >= end)
+        if (!done) {
+          end = reached
+          continue
+        }
+        if (request.end === undefined) {
+          const time = joined.at(-1)?.time
+          if (time === undefined) latest.delete(key(request))
+          else {
+            const at = history.map(([leg, bars]) => [leg, bars.find((item) => item.time === time)!] as const)
+            latest.set(key(request), { time, legs: new Map(at) })
+          }
+        }
+        return joined
       }
     },
     subscribeBars(request, onBar, onStatus, onResetCacheNeeded) {
@@ -200,7 +215,8 @@ export function formulaFeed(feedFor: (legRef: string) => Datafeed): Datafeed {
       const seen = new Map(formulaLegs(formula).map((leg) => [leg, new Map<number, Bar>()]))
       const down = new Set<string>()
       // 已经发出去、还没走完的那根的时间：它后来算不出了（分母走到 0），让图重取，不留旧值。
-      let shown: number | null = null
+      const loaded = latest.get(key(request))
+      let shown: number | null = loaded?.time ?? null
       const stop = [...seen].map(([symbol, own]) =>
         feedFor(symbol).subscribeBars(
           { ...request, symbol },
@@ -208,7 +224,10 @@ export function formulaFeed(feedFor: (legRef: string) => Datafeed): Datafeed {
             own.set(bar.time, bar)
             const joined = formulaBar(formula, (leg) => seen.get(leg)?.get(bar.time))
             if (!joined) {
-              if (shown === bar.time) {
+              // 另一条腿还没推这一根时拿历史里的值试：这样仍算不出才是真的算不出，不是没到齐。
+              const known = (leg: string) =>
+                seen.get(leg)?.get(bar.time) ?? (loaded?.time === bar.time ? loaded.legs.get(leg) : undefined)
+              if (shown === bar.time && formulaLegs(formula).every(known) && !formulaBar(formula, known)) {
                 shown = null
                 onResetCacheNeeded?.()
               }
