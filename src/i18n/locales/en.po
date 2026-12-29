@@ -2213,6 +2213,10 @@ msgstr ""
 msgid "{name} 的问题"
 msgstr "Problems in {name}"
 
+#: src/connections/connect/connection-summary.ts
+msgid "{name} 行情"
+msgstr ""
+
 #: src/analysis/script/definition.ts
 msgid "{name} 要是最多 {max} 项的清单，每项是一个对象"
 msgstr "{name} must be a list of at most {max} items, each an object"

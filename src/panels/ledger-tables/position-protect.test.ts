@@ -34,6 +34,18 @@ describe('protectAvailability', () => {
   })
 })
 
+describe('交易所账户的 protectAvailability', () => {
+  const of = (provider: string) => ({ ...account('sim'), external: { provider } }) as unknown as Account
+  it('OKX 不能单独挂，币安连着就能挂，没连上说没连上', () => {
+    expect(protectAvailability([leg], of('okx'), { accountId: null, tradable: () => true }).why).toContain(
+      '交易所不支持',
+    )
+    expect(protectAvailability([leg], of('binance'), { accountId: null, tradable: () => true }).ok).toBe(true)
+    const off = protectAvailability([leg], of('binance'), { accountId: null, tradable: () => false })
+    expect(off.why).toContain('没连上')
+  })
+})
+
 describe('protectionChange', () => {
   const current = { takeProfit: '110', stopLoss: null }
   it('只给改过的一边；取消勾选是 null', () => {

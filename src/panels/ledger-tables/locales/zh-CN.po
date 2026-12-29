@@ -2444,6 +2444,7 @@ msgid "模拟盘到强平线会自动强平，这个品种没有标记价，按�
 msgstr "模拟盘到强平线会自动强平，这个品种没有标记价，按最新价判断"
 
 #: src/panels/ledger-tables/position-close.ts
+#: src/panels/ledger-tables/position-protect.ts
 msgid "模拟盘账户没连上，现在不能下单"
 msgstr "模拟盘账户没连上，现在不能下单"
 
