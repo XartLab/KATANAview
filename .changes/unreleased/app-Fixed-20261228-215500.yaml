@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**Post-only orders no longer show a misleading fill warning.** If a buy or sell limit crosses the current price, the order ticket asks you to check the price without predicting the outcome.'
+time: 2026-12-28T21:55:00.335895935-08:00

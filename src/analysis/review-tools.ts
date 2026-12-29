@@ -2,6 +2,7 @@
 import { t } from '@lingui/core/macro'
 import { CAP_EDGES, PREV_EDGES } from '@katanaview/market/cn-earnings'
 import type { AnalysisDefinition } from './definition'
+import { emotionLabels } from './emotion-levels'
 
 // 每日复盘的内置工具（#2423）：热点概览（分时加板块异动旗）、赚钱效应、强弱对比、短线情绪、市场环境、前三概念。
 // 说明里写「待定」的数另开了票：板块异动的阈值 #2426，赚钱效应与短线情绪的分档、强弱分的映射 #2427；「市场真实热度」的口径 #2423。界面文案不写票号。
@@ -315,6 +316,7 @@ const SCORES = [
 // 五、市场环境（TSP E01/E02/E04/E06/E08）：综合分与六个维度分可切换的折线，加情绪档位的状态带；涨停数柱；六阶段与梯队五项指标和历史分位。
 // 情绪分只有存下过的日子有（存档开始以前是空，不补）。
 export const cnReviewRegime = (): AnalysisDefinition => {
+  const levels = emotionLabels()
   const regime = query('cn.regime', WINDOW)
   return {
     title: t`市场环境`,
@@ -366,11 +368,11 @@ export const cnReviewRegime = (): AnalysisDefinition => {
           field: 'emotionLabel',
           label: t`情绪档位`,
           states: [
-            { value: 'strong', label: t`强势`, color: 1 },
-            { value: 'warm', label: t`偏强`, color: 2 },
-            { value: 'neutral', label: t`震荡`, color: 3 },
-            { value: 'cold', label: t`偏弱`, color: 4 },
-            { value: 'frozen', label: t`弱势`, color: 5 },
+            { value: 'strong', label: levels.strong, color: 1 },
+            { value: 'warm', label: levels.warm, color: 2 },
+            { value: 'neutral', label: levels.neutral, color: 3 },
+            { value: 'cold', label: levels.cold, color: 4 },
+            { value: 'frozen', label: levels.frozen, color: 5 },
           ],
         },
       },
