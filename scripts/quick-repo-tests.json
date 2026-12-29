@@ -5,6 +5,7 @@
     "packages/service/src/exchanges/okx/account/no-orders.test.ts",
     "packages/service/src/exchanges/okx/no-secrets.test.ts",
     "scripts/chart-no-cjk.test.ts",
+    "scripts/check-workspace-contracts.test.ts",
     "scripts/ci-routing.test.ts",
     "scripts/codemod/market-subpaths.test.ts",
     "scripts/copy-guard.test.ts",
