@@ -339,7 +339,19 @@ export const SIM_VENUE: Venue = {
   products: ['spot', 'perp'],
 }
 
-const VENUE_INDEX = new Map([...VENUES, SIM_VENUE].map((venue) => [venue.id, venue]))
+/** 比值图（spread.ts）的场所：不是交易所，品种由两条腿现拼，目录里没有，下不了单。同 SIM，不进交易所列表。 */
+export const SPREAD_VENUE = 'SPREAD'
+const SPREAD: Venue = {
+  id: SPREAD_VENUE,
+  word: 'spread',
+  timeZone: 'UTC',
+  name: /*i18n*/ { id: 'market.venue.spread.name', message: '比值' },
+  mark: /*i18n*/ { id: 'market.venue.spread.mark', message: '比' },
+  classes: [],
+  products: [],
+}
+
+const VENUE_INDEX = new Map([...VENUES, SIM_VENUE, SPREAD].map((venue) => [venue.id, venue]))
 
 /**
  * 运行时场所：数据源声明了、内置表里没有的场所（用户在「连接」里登记的，决策记录 0044「用户源」）。
@@ -498,10 +510,12 @@ export const PERP_SUFFIX = '-PERP'
 export function parseSymbolRef(ref: string): SymbolRef {
   const dot = ref.lastIndexOf('.')
   if (dot <= 0) return { code: ref, venue: null }
-  const raw = ref.slice(0, dot)
+  // 比值的代码是两条腿「代码@场所」，显示时去掉场所。
+  const venue = ref.slice(dot + 1)
+  const raw = venue === SPREAD_VENUE ? ref.slice(0, dot).replace(/@[^/]+/g, '') : ref.slice(0, dot)
   return {
-    code: raw.endsWith(PERP_SUFFIX) ? `${raw.slice(0, -PERP_SUFFIX.length)}.P` : raw,
-    venue: venueById(ref.slice(dot + 1)) ?? null,
+    code: raw.replace(new RegExp(`${PERP_SUFFIX}(?=/|$)`, 'g'), '.P'),
+    venue: venueById(venue) ?? null,
   }
 }
 

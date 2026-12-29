@@ -23163,6 +23163,11 @@ msgstr "EPS surprise"
 msgid "每股收益预期"
 msgstr "EPS estimate"
 
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.venue.spread.mark"
+msgstr ""
+
 #: src/analysis/adapters/TurnoverForecastView.tsx
 msgid "比上一交易日"
 msgstr "vs previous day"
@@ -23191,6 +23196,11 @@ msgstr "Slippage"
 #: src/shell/menus/SymbolSearch.tsx
 msgid "比值"
 msgstr "Ratio"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.venue.spread.name"
+msgstr ""
 
 #: src/analysis/board-quadrant-tool.ts
 msgid "比大盘 = 板块指数的涨跌幅减全部板块的平均；概念不含昨日涨停这类不是题材的，行业是申万二级。这张图说的是现在强弱往哪边转，不是明天涨跌：拿 2024-05 到 2026-12 的真实板块日线算过，四个角第二天比大盘都差不到 0.1%。"

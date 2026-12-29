@@ -23163,6 +23163,11 @@ msgstr "每股收益超预期"
 msgid "每股收益预期"
 msgstr "每股收益预期"
 
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.venue.spread.mark"
+msgstr "比"
+
 #: src/analysis/adapters/TurnoverForecastView.tsx
 msgid "比上一交易日"
 msgstr "比上一交易日"
@@ -23190,6 +23195,11 @@ msgstr "比例滑点"
 
 #: src/shell/menus/SymbolSearch.tsx
 msgid "比值"
+msgstr "比值"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.venue.spread.name"
 msgstr "比值"
 
 #: src/analysis/board-quadrant-tool.ts

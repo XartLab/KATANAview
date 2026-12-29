@@ -5,7 +5,7 @@ import { useSelector } from '@tanstack/react-store'
 import { Info, Settings2, StickyNote } from 'lucide-react'
 import type { CSSProperties } from 'react'
 import type { FeedStatus, PaneInfo } from '@katanaview/chart'
-import { parseSymbolRef } from '@katanaview/market/catalog'
+import { parseSymbolRef, SPREAD_VENUE } from '@katanaview/market/catalog'
 import { tradesRoundTheClock, type Instrument } from '@katanaview/market/instruments'
 import type { MarketStatus } from '@katanaview/market/market-status'
 import { translateText } from '../../../i18n/translate-message'
@@ -251,7 +251,8 @@ export function ChartLegend({
                 <i>
                   <Trans>量</Trans>
                 </i>
-                {bar.volume}
+                {/* 比值没有成交量，不写 0 */}
+                {instrument?.venue === SPREAD_VENUE ? '—' : bar.volume}
               </span>
             )}
           </LegendValues>

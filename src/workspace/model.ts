@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { parseSpreadRef } from '@katanaview/market/spread'
 import { decodeReplaySave, type ReplaySave } from '../connections/sources/replay'
 import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog'
 import { isBoard } from '../panels/kit/whiteboard-model'
@@ -1503,6 +1504,12 @@ function changeWidgetSymbol(widget: PanelInstance, symbol: string | null): Panel
 /** 联动组（ATAS 颜色组）：同一工作区同组面板共用品种。 */
 /** 存档里品种代码最长多少字：超过的整份工作区读不回来，写入口都按它挡。 */
 export const MAX_SYMBOL_LENGTH = 32
+/** 比值图的品种（两条腿加后缀）比单个品种长一倍多；取工作区说明（workspace-spec.ts）与线协议品种名的同一个上限。 */
+const MAX_SPREAD_LENGTH = 64
+
+/** 这个品种代码的长度能不能进存档。 */
+export const symbolFits = (symbol: string): boolean =>
+  symbol.length >= 1 && symbol.length <= (parseSpreadRef(symbol) ? MAX_SPREAD_LENGTH : MAX_SYMBOL_LENGTH)
 
 export function setWidgetSymbol(state: WorkspaceState, widgetId: string, symbol: string | null): WorkspaceState {
   const found = findWidget(state, widgetId)
@@ -1692,8 +1699,7 @@ function isInstance(value: unknown): value is PanelInstance {
     validId(widget.id) &&
     isPanelKind(widget.kind) &&
     (widget.title === undefined || (typeof widget.title === 'string' && validName(widget.title))) &&
-    (widget.symbol === null ||
-      (typeof widget.symbol === 'string' && widget.symbol.length >= 1 && widget.symbol.length <= MAX_SYMBOL_LENGTH)) &&
+    (widget.symbol === null || (typeof widget.symbol === 'string' && symbolFits(widget.symbol))) &&
     (widget.group === null || LINK_GROUPS.includes(widget.group as LinkGroup)) &&
     // 栏宽是界面偏好：只查是正的有限数，读时由 DockLayout 夹到当前范围。按范围校验会让旧存档（#1832 前最小 240）
     // 里一个拖窄过的面板整份判坏、工作区进「存档需恢复」。
@@ -1710,10 +1716,8 @@ function isInstance(value: unknown): value is PanelInstance {
 function isDrawingStore(value: unknown): boolean {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false
   return (
-    Object.entries(value).every(
-      ([symbol, list]) =>
-        symbol.length >= 1 && symbol.length <= MAX_SYMBOL_LENGTH && Array.isArray(list) && list.length > 0,
-    ) && JSON.stringify(value).length <= MAX_DRAWINGS_BYTES
+    Object.entries(value).every(([symbol, list]) => symbolFits(symbol) && Array.isArray(list) && list.length > 0) &&
+    JSON.stringify(value).length <= MAX_DRAWINGS_BYTES
   )
 }
 

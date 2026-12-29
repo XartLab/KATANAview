@@ -40,6 +40,8 @@ import {
   type SymbolFilter,
 } from '@katanaview/market/catalog'
 import { parseSymbolQuery, queryChips } from '@katanaview/market/query'
+import { searchSpread } from '@katanaview/market/spread'
+import { SPREAD_VENUE } from '@katanaview/market/catalog'
 import { searchAsset, searchInstruments, type AssetRow, type InstrumentRow } from '@katanaview/market/instruments'
 import { Badges } from '../../ui/Badges'
 import { AssetIcon, rowName } from '../../ui/AssetIcon'
@@ -209,7 +211,9 @@ export function SymbolSearch({
     const instruments = favoritesOnly
       ? directory.instruments.filter((instrument) => favorites.includes(searchAsset(instrument)))
       : directory.instruments
-    return searchInstruments(instruments, directory.quotes, parsed, scope, undefined, 'markets')
+    const found = searchInstruments(instruments, directory.quotes, parsed, scope, undefined, 'markets')
+    // 目录里没有的比值（SPY/GLD、BTCUSDT/ETHUSDT）给一行现拼的比值品种；收藏视图只列收藏过的。
+    return found.length > 0 || favoritesOnly ? found : searchSpread(instruments, directory.quotes, parsed, scope)
   }, [directory, parsed, filter, shown, favoritesOnly, favorites, cn])
   const rows = useSearchQuotes(matches, dialog && directory ? directory.sources : [])
   const activeRow: AssetRow | undefined = rows[Math.min(active, rows.length - 1)]
@@ -481,7 +485,9 @@ export function SymbolSearch({
           <section className="kc-ss-assets" aria-label={t`资产`}>
             <div className="kc-ss-col-head">
               <b>{t`资产`}</b>
-              {parsed.ratio && rows.length === 0 && <span className="kc-ss-chip">{t`比值`}</span>}
+              {parsed.ratio && (rows.length === 0 || rows[0].instruments[0].instrument.venue === SPREAD_VENUE) && (
+                <span className="kc-ss-chip">{t`比值`}</span>
+              )}
               {chips.map((chip, index) => (
                 <span className="kc-ss-chip" key={index}>
                   {translateText(chip)}
