@@ -2809,6 +2809,10 @@ msgstr "All accounts"
 msgid "全部隐藏"
 msgstr "Hide all"
 
+#: src/panels/chart/indicators/use-backtest-bars.ts
+msgid "公式品种不能回测，换成其中一个品种。"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-bundled.ts
 msgid "study.pine-moving-average-ribbon.description"

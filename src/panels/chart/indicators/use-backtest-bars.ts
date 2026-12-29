@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Adjust, Bar, ChartApi } from '@katanaview/chart'
+import { parseFormulaRef } from '@katanaview/market/formula'
 import { t } from '@lingui/core/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useState } from 'react'
@@ -156,5 +157,7 @@ export function useBacktestBars(
   useEffect(() => (failed ? serviceLink.subscribe(() => setAttempt((count) => count + 1)) : undefined), [failed])
 
   const current = loaded !== null && loaded.key === key ? loaded : null
+  // 公式品种是拼出来的价，不是能下单的品种：不回测，写明原因（不然一直显示在取）。
+  if (parseFormulaRef(symbol)) return { slot, data: null, error: t`公式品种不能回测，换成其中一个品种。` }
   return { slot, data: current?.data ?? null, error: current?.error ?? null }
 }
