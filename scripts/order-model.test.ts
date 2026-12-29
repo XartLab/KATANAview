@@ -1,0 +1,465 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { test, expect } from 'vite-plus/test'
+import fc from 'fast-check'
+import type { GatewayResult, OrderRequest } from '@katanaview/execution'
+import type { Order } from '@katanaview/ledger'
+import { paperRequest } from '../src/panels/order-ticket/paper-draft.ts'
+import { verdict, type Market, type Offer } from '../packages/execution/src/testing/order-book-model.ts'
+import { guard, lab, type Lab, type Seed } from './order-lab.ts'
+
+const markets: Market[] = [
+  { ref: '600519.XSHG', kind: 'stock', min: 100, step: 100, band: 1 },
+  { ref: '300059.XSHE', kind: 'stock', min: 100, step: 100, band: 2 },
+  { ref: '688001.XSHG', kind: 'stock', min: 200, step: 1, band: 2 },
+  { ref: '920992.BJSE', kind: 'stock', min: 100, step: 1, band: 3 },
+  { ref: 'BTC-USDT.OKX', kind: 'spot', min: 10, step: 5, band: 1 },
+  { ref: 'BTC-USDT-SWAP.OKX', kind: 'linear', min: 10, step: 5, band: 1 },
+  { ref: 'BTC-USDT-SWAP.OKX', kind: 'linear', min: 10, step: 5, band: 1, hedge: true },
+]
+const seeds = markets.flatMap((m) =>
+  [0, 50, 100, 150, 200, 350].flatMap((long) =>
+    (m.kind === 'stock' ? [...new Set([0, Math.min(long, 50), Math.min(long, 100)])] : [0]).map((today) => ({
+      ...m,
+      long,
+      today,
+      short: m.hedge ? 100 : 0,
+    })),
+  ),
+)
+const deep = process.env.npm_lifecycle_event === 'check:orders' || process.env.ORDER_DEEP === '1'
+const runs = Number(process.env.ORDER_RUNS ?? (deep ? 500 : 40))
+
+type Action = (
+  | { op: '挂'; offer: Offer; pair?: boolean }
+  | { op: '改价' | '改量' | '改触发'; id: string; value: number }
+  | { op: '撤' | '半成' | '全成'; id: string }
+  | { op: '保护' | '附件'; id?: string; tp: number | null; sl: number | null }
+  | { op: '平仓' | '反手' | '跨日' }
+) & { fail?: number }
+const label = (a: Action) =>
+  [
+    a.op,
+    'id' in a ? a.id : '',
+    'offer' in a
+      ? JSON.stringify(a.offer) + (a.pair ? ' 带11/9' : '')
+      : 'value' in a
+        ? a.value
+        : 'tp' in a
+          ? `${a.tp}/${a.sl}`
+          : '',
+    a.fail ? `场所拒第${a.fail}笔` : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+const num = (v?: number | null) => (v == null ? null : String(v))
+function request(s: Seed, l: Lab, o: Offer): OrderRequest {
+  return {
+    account: l.account,
+    instrument: s.ref,
+    side: o.side,
+    qty: String(o.qty),
+    type: o.stop === undefined ? 'limit' : 'stop_limit',
+    price: num(o.price),
+    stopPrice: num(o.stop),
+    reduceOnly: o.reduce,
+  }
+}
+function choices(s: Seed, l: Lab, wide: boolean): Action[] {
+  const a: Action[] = []
+  const { long, short, today } = l.book
+  const live = l.orders(),
+    plain = live.filter((o) => !guard(o)),
+    exits = live.filter(guard)
+  const prices = [9 - s.band, 10 - s.band, 10, 10 + s.band, 11 + s.band]
+  const quantities = s.kind === 'stock' ? [50, 100, 150, 200, 350] : [1, 5, 10, 11, 50, 100]
+  const q = s.min
+  if (live.length < 3) {
+    if (!live.length && !s.hedge) a.push({ op: '挂', offer: { side: 'buy', qty: q, price: 10 }, pair: true })
+    for (const side of ['buy', 'sell'] as const) {
+      const add = (qty: number, price = 10, stop?: number, reduce?: boolean, fail?: number) =>
+        a.push({ op: '挂', offer: { side, qty, price, stop, reduce }, fail })
+      add(q)
+      if (side === 'buy') {
+        add(q, 10, 10 + s.band)
+        add(q, 10, undefined, undefined, 1)
+      }
+      if (s.kind !== 'stock' && (side === 'sell' || s.hedge)) add(q, 10, undefined, true)
+      if (!wide && side === 'sell' && s.kind === 'stock' && long % 100 === 50) add(50)
+      if (wide) {
+        for (const n of quantities) if (n !== q) add(n)
+        for (const p of prices) {
+          if (p !== 10) add(q, p)
+          if (side !== 'buy' || p !== 10 + s.band) add(q, 10, p)
+        }
+        if (s.kind !== 'stock')
+          for (const n of [q, 100, 350]) if (side !== 'sell' || n !== q) add(n, 10, undefined, true)
+      }
+    }
+  }
+  for (const o of live) {
+    const id = o.id
+    for (const op of ['全成', '半成'] as const) if (op !== '半成' || +o.qty - +o.filledQty >= 2) a.push({ op, id })
+    if (guard(o)) continue
+    a.push({ op: '撤', id })
+    if (o.type === 'market') continue
+    for (const value of prices) {
+      if (o.price !== null && value !== +o.price) a.push({ op: '改价', id, value })
+      if (o.stopPrice !== null && value !== +o.stopPrice) a.push({ op: '改触发', id, value })
+    }
+    for (const value of wide ? quantities : [q * 2, s.kind === 'stock' ? 50 : 5])
+      if (value !== +o.qty && value > +o.filledQty) a.push({ op: '改量', id, value })
+  }
+  const protect = (o?: Order) => {
+    const id = o?.id,
+      op = o ? '附件' : '保护',
+      direction = (o ? o.side === 'buy' : long > 0) ? 1 : -1
+    const existing = exits.filter((e) => (o ? e.parentId === id : e.exit?.protection))
+    const base = Number(o?.price ?? l.last),
+      step = existing.length ? 0.5 : 1
+    const tp = Number((base + step * direction).toFixed(2)),
+      sl = Number((base - step * direction).toFixed(2))
+    const add = (t: number | null, b: number | null, fail?: number) => {
+      if (live.length - existing.length + Number(!!t) + Number(!!b) <= 3) a.push({ op, id, tp: t, sl: b, fail })
+    }
+    add(tp, null)
+    add(null, sl)
+    add(tp, sl)
+    add(tp, sl, 2)
+    if (existing.length) {
+      add(null, null)
+      add(null, sl, 1)
+      add(tp, null, 1)
+    }
+    if (wide)
+      for (const p of prices) {
+        if ((p - base) * direction > 0) add(p, null)
+        if ((p - base) * direction < 0) add(null, p)
+      }
+  }
+  for (const o of plain) if (o.price !== null && !o.reduceOnly && (o.side === 'buy' || s.kind === 'linear')) protect(o)
+  if (long || short) {
+    if (!s.hedge && !exits.some((o) => !o.exit?.protection)) protect()
+    if (!s.hedge || live.length + Number(!!long) + Number(!!short) <= 3) a.push({ op: '平仓' }, { op: '平仓', fail: 1 })
+    a.push({ op: '反手' })
+  }
+  if (today || live.length) a.push({ op: '跨日' })
+  return [...new Map(a.map((x) => [label(x), x])).values()]
+}
+function execute(s: Seed, l: Lab, a: Action) {
+  const { gateway: g, account } = l
+  return l.run(
+    a.fail ?? 0,
+    (): GatewayResult => {
+      switch (a.op) {
+        case '挂':
+          return g.place({ ...request(s, l, a.offer), ...(a.pair ? { takeProfit: '11', stopLoss: '9' } : {}) }, 'ui')
+        case '改价':
+          return g.amend(a.id, { price: String(a.value) }, 'ui')
+        case '改量':
+          return g.amend(a.id, { qty: String(a.value) }, 'ui')
+        case '改触发':
+          return g.amend(a.id, { stopPrice: String(a.value) }, 'ui')
+        case '撤':
+          return g.cancel(a.id, 'ui')
+        case '保护':
+          return g.setProtection(account, s.ref, { takeProfit: num(a.tp), stopLoss: num(a.sl) }, 'ui')
+        case '附件':
+          return g.setBrackets(a.id!, { takeProfit: num(a.tp), stopLoss: num(a.sl) }, 'ui')
+        case '平仓':
+          return g.close(account, s.ref, 'ui')
+        case '反手':
+          return g.reverse(account, s.ref, 'ui')
+        case '跨日':
+          l.next()
+          break
+        case '全成':
+        case '半成': {
+          const o = l.ledger.orderById(a.id)!
+          const left = +o.qty - +o.filledQty
+          const side = o.side === 'sell' ? 'buy' : 'sell'
+          const price = Number((Number(o.price ?? o.stopPrice ?? 10) + (o.side === 'buy' ? -0.01 : 0.01)).toFixed(2))
+          if (o.stopPrice !== null && +o.stopPrice !== price) l.print(+o.stopPrice, 0, side)
+          l.print(price, a.op === '半成' ? Math.floor(left / 2) : left, side)
+        }
+      }
+      return { ok: true }
+    },
+    a.op === '平仓',
+  )
+}
+function snapshot(l: Lab) {
+  const { orders, trades, cashflows, accounts, instruments, batches, intents } = l.data
+  return {
+    ledger: JSON.stringify([orders, trades, cashflows, accounts, instruments].map((x) => [...x.values()])),
+    audit: JSON.stringify([[...intents.values()], [...batches.values()]]),
+    venue: JSON.stringify(l.venue()),
+    protection: JSON.stringify(l.orders().filter(guard)),
+  }
+}
+const counts = new Map<string, number>()
+const hits = new Map<string, { n: number; text: string }>()
+function count(key: string) {
+  counts.set(key, (counts.get(key) ?? 0) + 1)
+}
+async function replay(s: Seed, path: Action[]) {
+  const l = await lab(s)
+  for (const a of path) {
+    execute(s, l, a)
+    l.settle()
+  }
+  return l
+}
+async function check(s: Seed, l: Lab, path: Action[], a: Action) {
+  const before = snapshot(l),
+    rows = l.rows(),
+    { long, short, today } = l.book
+  const errors: string[] = []
+  function fail(key: string, detail: string) {
+    const text = `${s.ref}${s.hedge ? ' 双向' : ''} 多${s.long} 空${s.short} 今${s.today} | ${[...path, a].map(label).join(' → ')} | ${detail}`
+    const group = `${key} ${s.kind}${s.hedge ? '-hedge' : ''} ${a.op}`
+    if ((hits.get(group)?.n ?? Infinity) > path.length) hits.set(group, { n: path.length, text })
+    errors.push(`${key} ${text}`)
+  }
+  count(a.op)
+  count(s.ref)
+  count(`深度${path.length + 1}`)
+  count(`持仓${long}今日${today}`)
+  let expected: string | null = null,
+    direct: boolean | undefined,
+    panel: boolean | undefined
+  if (a.op === '挂') {
+    expected = verdict(s, l.book, rows, a.offer)
+    const { price, qty, side, reduce, stop } = a.offer
+    if (!stop && !a.fail) {
+      const context = {
+        account: l.account,
+        instrument: s.ref,
+        tickSize: '0.01',
+        qtyStep: String(s.step),
+        contractSize: '1',
+        ...(s.kind === 'stock' ? { min: String(s.min), balance: l.panelBalance() } : {}),
+      }
+      const cost = qty * (price ?? 10)
+      const draft = {
+        side,
+        type: 'limit' as const,
+        contracts: qty,
+        price,
+        reduceOnly: !!reduce,
+        ...(a.pair ? { takeProfit: 11, stopLoss: 9 } : {}),
+        triggerPrice: 'last' as const,
+        leverage: 1,
+        sizing: {
+          contracts: qty,
+          baseQuantity: qty,
+          notional: cost,
+          margin: cost,
+          openFee: 0,
+          closeFee: 0,
+          cost,
+          breakeven: price ?? 10,
+        },
+      }
+      panel = typeof paperRequest(draft, context) !== 'string'
+    }
+  } else if ('value' in a) {
+    const old = rows.find((r) => r.id === a.id)!
+    const final = { ...old, [a.op === '改量' ? 'qty' : a.op === '改价' ? 'price' : 'stop']: a.value }
+    expected = verdict(s, l.book, rows, final, old)
+    // 已成交部分无法直接重挂。买单总量与未成交量的手数口径不同。
+    if ((!old.filled || (old.side === 'sell' && a.op === '改量')) && !rows.some((o) => o.parent === old.id)) {
+      const twin = await replay(s, path)
+      try {
+        if (!twin.gateway.cancel(old.id, 'ui').ok) throw Error('P2 cancel')
+        direct = twin.gateway.place(request(s, twin, { ...final, qty: final.qty - old.filled }), 'ui').ok
+      } finally {
+        twin.dispose()
+      }
+    }
+  } else if (a.op === '平仓' && today) expected = 'T+1'
+  else if (a.op === '反手' && (s.kind !== 'linear' || s.hedge)) expected = '不可反手'
+  let outcome
+  try {
+    outcome = execute(s, l, a)
+  } catch (error) {
+    fail('P1 异常', String(error))
+    return { errors, terminal: true }
+  }
+  const { result, injected } = outcome
+  const trades = l.settle()
+  if (injected) {
+    count('场所拒单')
+    expected = '场所拒单'
+  }
+  const actual = result.ok ? '收' : result.message.id
+  const after = snapshot(l)
+  count('P1')
+  if (result.ok !== (expected === null))
+    fail(`P1 ${expected ?? '应收'} ${actual}`, `规则 ${expected ?? '收'}，网关 ${actual}`)
+  if (direct !== undefined) {
+    count('P2')
+    if (direct !== result.ok) fail(`P2 ${actual}`, `直挂 ${direct}，改单 ${actual}`)
+  }
+  if (!result.ok) {
+    count('P3拒绝')
+    for (const k of ['ledger', 'audit', 'venue'] as const)
+      if (before[k] !== after[k]) fail(`P3 ${k}`, `拒绝 ${actual} 后 ${k} 改变，场所 ${before.venue} → ${after.venue}`)
+    if (before.protection !== '[]' && (a.op === '保护' || a.op === '附件')) {
+      count('P5')
+      if (before.protection !== after.protection)
+        fail('P5', `拒绝 ${actual} 后原保护改变 ${before.venue} → ${after.venue}`)
+    }
+  }
+  count('P3在场')
+  const venue = l
+    .venue()
+    .map((r) => JSON.stringify(r.slice(0, 6)))
+    .sort()
+  const ledger = l
+    .orders()
+    .map((o) => JSON.stringify([o.id, o.state, o.qty, o.filledQty, String(o.price), String(o.stopPrice)]))
+    .sort()
+  if (ledger.join() !== venue.join()) fail('P3在场', `台账 ${ledger} 场所 ${venue}`)
+  let available = long - today,
+    cover = short
+  for (const t of trades) {
+    const order = l.ledger.orderById(t.orderId ?? '')
+    count('成交' + order?.state)
+    const sale = t.side === 'sell'
+    if ((order?.reduceOnly || (sale && s.kind !== 'linear')) && +t.qty > (sale ? available : cover))
+      fail('P4超减', `可减 ${sale ? available : cover}，成交 ${t.qty}`)
+    const n = +t.qty
+    const closed = Math.min(n, sale ? available : cover)
+    if (sale) {
+      available -= closed
+      cover += n - closed
+    } else {
+      cover -= closed
+      if (s.kind !== 'stock') available += n - closed
+    }
+  }
+  if (s.kind !== 'linear' && l.book.short > 0) fail('P4超卖', JSON.stringify(l.book))
+  if (a.op === '平仓' && !a.fail && !today && !rows.length) {
+    count('P4平仓')
+    const pending = l
+      .orders()
+      .filter((o) => o.type === 'market')
+      .reduce((n, o) => n + Number(o.qty), 0)
+    if (!result.ok || pending !== long + short) fail('P4平仓', `应平 ${long + short}，挂出 ${pending}，${actual}`)
+  }
+  if (panel !== undefined) {
+    count('P6')
+    if (panel !== result.ok) fail(`P6 ${actual}`, `草稿 ${panel}，网关 ${actual}`)
+  }
+  return {
+    errors,
+    terminal: false,
+    expand: a.op === '跨日' || a.op === '半成' || a.op === '全成' || before.venue !== after.venue || trades.length > 0,
+  }
+}
+
+async function enumerate(s: Seed, path: Action[], limit: number) {
+  const base = await replay(s, path)
+  const actions = choices(s, base, false)
+  if (!path.length)
+    for (const probe of choices(s, base, true)) {
+      if (actions.some((x) => label(x) === label(probe))) continue
+      const branch = await lab(s)
+      try {
+        await check(s, branch, path, probe)
+      } finally {
+        branch.dispose()
+      }
+    }
+  base.dispose()
+  for (const a of actions) {
+    const l = await replay(s, path)
+    let expand = false
+    try {
+      const step = await check(s, l, path, a)
+      if (step.terminal) continue
+      expand = !!step.expand
+    } finally {
+      l.dispose()
+    }
+    if (expand && path.length + 1 < limit) await enumerate(s, [...path, a], limit)
+  }
+}
+
+test(
+  deep ? 'deep order model' : 'quick order model',
+  async () => {
+    expect(Number.isSafeInteger(runs) && runs > 0, 'ORDER_RUNS').toBe(true)
+    for (const s of seeds) {
+      const full = s.long === 150 && !s.today
+      const representative = full && s.ref === markets[0].ref
+      await enumerate(s, [], deep || representative ? 3 : full ? 2 : 1)
+    }
+    const commands = fc.commands(
+      [
+        fc.nat().map((index) => {
+          let description = String(index)
+          return {
+            check: (model: { terminal: boolean }) => !model.terminal,
+            async run(model: { path: Action[]; seed: Seed; terminal: boolean; errors: string[] }, l: Lab) {
+              const actions = choices(model.seed, l, true)
+              const a = actions[index % actions.length]
+              description = label(a)
+              const step = await check(model.seed, l, model.path, a)
+              model.path.push(a)
+              model.errors.push(...step.errors)
+              model.terminal = step.terminal
+            },
+            toString: () => description,
+          }
+        }),
+      ],
+      { maxCommands: 12, size: 'max' },
+    )
+    const property = fc.asyncProperty(fc.constantFrom(...seeds), commands, async (seed, cmds) => {
+      const real = await lab(seed)
+      const model = { path: [] as Action[], seed, terminal: false, errors: [] as string[] }
+      try {
+        await fc.asyncModelRun(() => ({ model, real }), cmds)
+      } finally {
+        real.dispose()
+      }
+      count('随机长度' + model.path.length)
+      if (model.errors.length) throw Error(model.errors.join('\n'))
+    })
+    let result:
+      | Pick<fc.RunDetails<unknown[]>, 'seed' | 'counterexamplePath' | 'numShrinks' | 'errorInstance'>
+      | undefined
+    for (let i = 0; i < runs; i++) {
+      const trial = await fc.check(property, { numRuns: 1, seed: 3490 + i, endOnFailure: !!result })
+      if (trial.failed && !result) result = trial
+    }
+    console.log('覆盖', JSON.stringify(Object.fromEntries(counts)))
+    for (const [key, v] of hits) console.log('反例', key, v.text)
+    if (result) console.log('缩减', result.seed, result.counterexamplePath, result.numShrinks, result.errorInstance)
+    for (const k of [
+      '深度3',
+      '改量',
+      '改价',
+      '改触发',
+      '撤',
+      '跨日',
+      '反手',
+      '保护',
+      '附件',
+      'P1',
+      'P2',
+      'P3在场',
+      'P3拒绝',
+      'P4平仓',
+      'P5',
+      'P6',
+      '成交partial',
+      '成交filled',
+      '场所拒单',
+    ])
+      expect(counts.get(k), k).toBeGreaterThan(0)
+    expect(!!result || hits.size > 0, '发现订单反例，见覆盖输出').toBe(false)
+  },
+  deep ? 600000 : 30000,
+)
