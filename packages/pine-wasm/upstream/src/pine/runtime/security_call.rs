@@ -375,7 +375,7 @@ impl Session {
         let span = match (self.first_bar_time, self.last_bar_time) {
             (Some(start_ms), Some(last)) if self.bar_seconds > 0.0 => Some(ChartSpan {
                 start_ms,
-                end_ms: last + (self.bar_seconds * 1000.0).round() as i64,
+                end_ms: time::bucket::bar_close(last, self.bar_seconds),
                 spacing_ms: (self.bar_seconds * 1000.0).round() as i64,
             }),
             _ => None,
@@ -645,7 +645,7 @@ impl Session {
         developing.push(bar.clone());
         let developing = fold_one(&developing, request.interval);
         let end = time::bucket::end(start, request.interval);
-        let closes_bucket = bar.open_time + (seconds * 1000.0).round() as i64 >= end;
+        let closes_bucket = time::bucket::bar_close(bar.open_time, seconds) >= end;
 
         let result;
         if closes_bucket && confirmed {
@@ -670,17 +670,6 @@ impl Session {
     }
 
     /// 本地改动（KATANAview）：状态按调用点、品种、周期分开存。循环里同一调用点换着品种请求时，各算各的。
-    /// 本地改动（KATANAview）：图上这根什么时候收盘。月线按月历（引擎把一个月记作 30 天，直接相加会让
-    /// 二月读到三月头几天）；开盘时间可能是交易所当地零点（UTC 前一天下午），先加一天定出是哪个月。
-    fn chart_close(&self, open_time: i64) -> i64 {
-        const MONTH: f64 = 30.0 * 86_400.0;
-        if self.bar_seconds > 0.0 && self.bar_seconds % MONTH == 0.0 {
-            crate::pine::time::bucket::end(open_time + 86_400_000, self.bar_seconds)
-        } else {
-            open_time + (self.bar_seconds * 1000.0).round() as i64
-        }
-    }
-
     fn request_key(&self, site: usize, context: &RuntimeContext, request: &SecurityRequest) -> usize {
         use std::hash::{Hash, Hasher};
         let mut hasher = std::collections::hash_map::DefaultHasher::new();
@@ -706,7 +695,7 @@ impl Session {
         }
         let mut fresh = false;
         if context.flags.is_confirmed {
-            let chart_close = self.chart_close(bar.open_time);
+            let chart_close = time::bucket::bar_close(bar.open_time, self.bar_seconds);
             while state.completed_candles < candles.len() {
                 let candle = &candles[state.completed_candles];
                 // 本地改动（KATANAview）：按宿主给的收盘时刻判断，不按「开盘时间所在那一格的结束」。
@@ -779,7 +768,7 @@ impl Session {
             self.working.securities.insert(key, state);
             return Ok(result);
         }
-        let end = self.chart_close(bar.open_time);
+        let end = time::bucket::bar_close(bar.open_time, self.bar_seconds);
         let mut low = 0usize;
         let mut high = candles.len();
         while low < high {
