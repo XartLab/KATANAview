@@ -200,7 +200,7 @@ export type ReplayVenueDeps = {
 
 type ReplayVenue = Venue & {
   command: <T>(run: () => T) => T | Extract<GatewayResult, { ok: false }>
-  take: (account: Account, instrument: string, want: Dec, step: Dec) => Dec
+  take: (account: Account, instrument: string, want: Dec) => Dec
   /** 现在这一段回放对应的账户绑定串；没在回放是 null。 */
   bindRef: () => string | null
   /** 撮合这个账户的这个品种用的行情现在怎么样；null 是跟得上（或没在收）。 */
@@ -1405,10 +1405,12 @@ export function createReplayVenue({
     ...common,
     stopped: () => stopped,
     command: (run) => batch(run, true),
-    take(account, instrument, want, step) {
+    take(account, instrument, want) {
       const session = sessionOf(account)
       const point = session === null ? null : tapeOf(session, instrument, account.id)?.current
-      return point?.volume.take(want, step, paper ? account.id : '') ?? ZERO
+      const rules = rulesFor(account.id, instrument)
+      // 强平和普通单用同一份撮合步长：各用各的，部分成交留下的零头强平永远清不掉
+      return (rules && point?.volume.take(want, rules.qtyStep, paper ? account.id : '')) ?? ZERO
     },
     limitRole,
     reduceOnly: true,

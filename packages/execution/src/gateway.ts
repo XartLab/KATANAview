@@ -767,7 +767,7 @@ export function createGateway(deps: GatewayDeps) {
       const { row } = target
       const spec = ensureSpec(row.ref)!
       const want = D.min(target.qty, dec(row.qty).abs())
-      const taken = localVenue(account)!.take(account, row.ref, want, dec(spec.qtyStep))
+      const taken = localVenue(account)!.take(account, row.ref, want)
       if (pending && taken.isZero()) return acted
       if (pending || taken.lt(want)) {
         const rest = waiting?.filter((item) => item.instrument !== row.ref) ?? []
