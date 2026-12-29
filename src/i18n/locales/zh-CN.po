@@ -18384,6 +18384,10 @@ msgstr "挂单先撤了，撤的工夫仓位变了，没有发平仓单；照新
 msgid "指定"
 msgstr "指定"
 
+#: src/shell/connections/ConnectionList.tsx
+msgid "指定本机通达信…"
+msgstr "指定本机通达信…"
+
 #: src/analysis/adapters/EmotionRadarView.tsx
 #: src/analysis/ashare-tools.ts
 #: src/analysis/board.ts
@@ -25925,10 +25929,6 @@ msgstr "用数据集的字段拼分析页。启用的出现在「+ 新面板」�
 #: src/shell/connections/ConnectionList.tsx
 msgid "用本机模拟试跑"
 msgstr "用本机模拟试跑"
-
-#: src/shell/connections/ConnectionList.tsx
-msgid "用本机通达信"
-msgstr "用本机通达信"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/manager.ts

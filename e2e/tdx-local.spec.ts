@@ -158,7 +158,7 @@ test('「A 股数据」的菜单里用本机通达信：填错看到原因、填
   }
 
   // A 股只有「A 股数据」一行（2026-12-30 用户定），本机通达信从它的菜单里接；这台机器上没找到默认文件夹，就让人填。
-  await menu('用本机通达信')
+  await menu('指定本机通达信…')
   // 读本机文件夹：有路径框，没有密钥框也没有环境；路径没填「连接」是灰的。
   await expect(form(page).getByLabel('vipdoc 路径')).toBeVisible()
   await expect(form(page).getByLabel('API Key', { exact: true })).toHaveCount(0)
