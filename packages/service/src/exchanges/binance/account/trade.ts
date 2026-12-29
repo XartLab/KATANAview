@@ -226,11 +226,28 @@ export function createBinanceTrade(options: {
     if (product === 'perp' && order.exchangeId) return rejected('已经触发了，改不了')
     // 换单以后已成交的那部分就跟丢了
     if (Number(order.filledQty) > 0) return rejected('已经成交了一部分，币安不能原地改：撤掉重下')
+    let standing: Partial<PlaceOrder> = {}
+    if (product === 'perp') {
+      // 在哪条腿上、是不是只减仓以币安现在挂着的那张为准：台账的委托里不记腿
+      const now = await algoOf(order)
+      if (now.kind !== 'ok') return now
+      if (now.data?.algoStatus !== 'NEW') {
+        options.reread()
+        return rejected('这张条件单已经不在了（触发了或撤了），改不了')
+      }
+      const { positionSide, reduceOnly } = now.data
+      standing = {
+        posSide: positionSide === 'LONG' ? 'long' : positionSide === 'SHORT' ? 'short' : null,
+        reduceOnly: reduceOnly === true,
+      }
+    }
     const old = ids.current(order.clientId)
     const turn = ids.next(order.clientId)
-    const revised = { ...order, ...next }
+    const revised = { ...order, ...standing, ...next }
     /** 平仓方向的：多挂一张也平不过头。 */
-    const closes = order.posSide ? (order.posSide === 'long') === (order.side === 'sell') : order.reduceOnly === true
+    const closes = revised.posSide
+      ? (revised.posSide === 'long') === (order.side === 'sell')
+      : revised.reduceOnly === true
     const uncertain = () => {
       turn.done()
       options.reread()

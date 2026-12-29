@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 币安的账户与下单装配（#3579）：驱动、规则、限频器，加上行情那边现成的最新价和标记价，交给各家共用的 exchange-accounts.ts。
 import type { Agent } from 'node:http'
+import type { Message } from '@katanaview/market/wire/message'
 import type { VenueQuote } from '@katanaview/execution/venues'
 import type { Quote24h } from '@katanaview/market/instruments'
 import type { Network } from '../../../network/network.ts'
@@ -21,6 +22,11 @@ import type { BinanceTrade } from './trade.ts'
 
 export type BinanceAccounts = ExchangeAccounts<BinanceTrade>
 
+const SPOT_EXITS: Message = /*i18n*/ {
+  id: 'service.binance.trade.spotExits',
+  message:
+    '币安现货不能随单带止盈止损，也不能同时挂一对：手续费从买到的币里扣，按成交量挂的卖单会不够卖。买到以后单独挂一张止损或止盈',
+}
 const LABEL = /*i18n*/ { id: 'service.binance.name', message: '币安' }
 
 export function createBinanceAccounts(options: {
@@ -92,6 +98,7 @@ export function createBinanceAccounts(options: {
       rules: (instrument) => environmentOf('demo').rules.now(instrument),
       mark: prices,
       quote: prices.quote,
+      noLinkedExits: (instrument) => (parseRef(instrument)?.product === 'spot' ? SPOT_EXITS : null),
       tifs: ['GTC', 'IOC', 'FOK', 'post_only'],
       triggerPxTypes: ['last', 'mark'],
     },

@@ -3209,6 +3209,8 @@ export function createGateway(deps: GatewayDeps) {
     if (now === null) return reject('ended', /*i18n*/ { id: 'execution.ended.replayEnded', message: '回放已经结束' })
     const entry = prepared.checked
     const wantsLegs = withBracket && (takeProfit !== null || stopLoss !== null)
+    const unlinked = wantsLegs ? target.noLinkedExits?.(entry.instrument) : null
+    if (unlinked) return reject('venue', unlinked)
     const mode = wantsLegs ? legModeOf(target, null) : null
     if (wantsLegs && mode === null)
       return reject(
@@ -5508,7 +5510,8 @@ export function createGateway(deps: GatewayDeps) {
         },
       )
       if (!result.ok) return result
-      if (hasSibling && target.unsupportedOcoLink) return reject('invalid', target.unsupportedOcoLink)
+      const unlinked = hasSibling ? (target.unsupportedOcoLink ?? target.noLinkedExits?.(instrument)) : null
+      if (unlinked) return reject('invalid', unlinked)
       hasSibling = true
       // 预检时还没有第一腿的单号，执行时再把第二腿接到同一组。
       const entryId = cryptoPaper ? attached[0]?.parentId : null
@@ -5571,6 +5574,8 @@ export function createGateway(deps: GatewayDeps) {
       const leg = legsOfEntry(entry).find((item) => isLiveOrder(item) && legKeyOf(item) === key)
       if (leg) input[key] = key === 'takeProfit' ? leg.price : leg.stopPrice
     }
+    const unlinked = target.noLinkedExits?.(entry.instrument)
+    if (unlinked) return reject('venue', unlinked)
     const mode = legModeOf(target, entry)
     if (mode === null)
       return reject(

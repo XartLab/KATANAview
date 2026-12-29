@@ -1,0 +1,390 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// 币安账户（#3579）从网关走到假币安再回到台账：下、改、撤、止盈止损、没回话、断线、几个账户、急停。
+import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { PERP, SPOT, start, stop } from '../dev/binance-trading-rig.ts'
+import { until } from '../dev/okx-rig.ts'
+
+afterEach(stop)
+
+type Rig = Awaited<ReturnType<typeof start>>
+const pathsOf = (rig: Rig) => rig.fake.writes.map((item) => `${item.method} ${item.path}`)
+const stateIs = (rig: Rig, id: string | undefined, state: string) =>
+  until(() => rig.order(id)?.state === state, `委托变成 ${state}`).catch((error: unknown) => {
+    throw new Error(`现在是 ${rig.order(id)?.state} ${rig.order(id)?.comment}，拒过 ${JSON.stringify(rig.refusals)}`, {
+      cause: error,
+    })
+  })
+/** 台账一收下就是「挂着」，这时假币安可能还没收到：等它真的在交易所那边挂上。 */
+const resting = (rig: Rig, id: string | undefined) =>
+  until(() => Boolean(rig.order(id)?.exchangeOrderId) && rig.order(id)?.state === 'working', '在交易所挂上')
+const positionOf = (rig: Rig, index = 0) => rig.fake.accounts[index]!.positions.get('BTCUSDT:BOTH')?.amt ?? 0
+
+describe('下单、撤单', () => {
+  it('市价单成交后进台账，带手续费', async () => {
+    const rig = await start()
+    const placed = await rig.place({ type: 'market', qty: '0.01' })
+    expect(placed.ok).toBe(true)
+    await stateIs(rig, placed.id, 'filled')
+    expect(positionOf(rig)).toBe(0.01)
+    expect(rig.order(placed.id)).toMatchObject({ filledQty: '0.01', avgPrice: '60000' })
+    await until(() => rig.trades().length === 1, '成交进台账')
+  })
+
+  it('限价单挂上、撤掉', async () => {
+    const rig = await start()
+    const placed = await rig.place({ price: '50000' })
+    await stateIs(rig, placed.id, 'working')
+    await until(() => Boolean(rig.order(placed.id)?.exchangeOrderId?.startsWith('BTCUSDT-PERP/')), '有交易所委托号')
+    await rig.send('order.cancel', { order: placed.id })
+    await stateIs(rig, placed.id, 'canceled')
+    expect(rig.fake.accounts[0]!.orders.map((item) => item.status)).toEqual(['CANCELED'])
+  })
+
+  it('币安拒了：委托记成被拒，写着原因', async () => {
+    const rig = await start()
+    const placed = await rig.place({ price: '70000', tif: 'post_only' })
+    await stateIs(rig, placed.id, 'rejected')
+    expect(rig.order(placed.id)?.comment).toContain('-5022')
+  })
+
+  it('现货买、卖，数量不合步长的不发出去', async () => {
+    const rig = await start()
+    const bought = await rig.place({ instrument: SPOT, type: 'market', qty: '0.01' })
+    await stateIs(rig, bought.id, 'filled')
+    expect((await rig.place({ instrument: SPOT, price: '50000', qty: '0.0105' })).code).toBe('invalid')
+    const sold = await rig.place({ instrument: SPOT, type: 'market', side: 'sell', qty: '0.005' })
+    await stateIs(rig, sold.id, 'filled')
+    expect(pathsOf(rig)).toEqual(['POST /api/v3/order', 'POST /api/v3/order'])
+  })
+})
+
+describe('改单', () => {
+  it('合约限价单原地改', async () => {
+    const rig = await start()
+    const placed = await rig.place({ price: '50000' })
+    await resting(rig, placed.id)
+    await rig.send('order.amend', { order: placed.id, patch: { price: '51000', qty: '0.02' } })
+    await until(() => rig.fake.accounts[0]!.orders[0]!.price === 51_000, '假币安改了')
+    await until(() => rig.order(placed.id)?.price === '51000' && rig.order(placed.id)?.qty === '0.02', '台账改了')
+    expect(rig.fake.accounts[0]!.orders).toHaveLength(1)
+  })
+
+  it('现货限价单换一张新的，台账里还是那一张，换完能撤', async () => {
+    const rig = await start()
+    const placed = await rig.place({ instrument: SPOT, price: '50000' })
+    await stateIs(rig, placed.id, 'working')
+    for (const price of ['51000', '52000']) {
+      await rig.send('order.amend', { order: placed.id, patch: { price } })
+      await until(() => rig.order(placed.id)?.price === price, `台账改成 ${price}`)
+    }
+    const { orders } = rig.fake.accounts[0]!
+    expect(orders.map((item) => [item.status, item.price])).toEqual([
+      ['CANCELED', 50_000],
+      ['CANCELED', 51_000],
+      ['NEW', 52_000],
+    ])
+    expect(rig.orders()).toHaveLength(1)
+    expect(rig.order(placed.id)?.state).toBe('working')
+    await rig.send('order.cancel', { order: placed.id })
+    await stateIs(rig, placed.id, 'canceled')
+    expect(orders[2]!.status).toBe('CANCELED')
+  })
+
+  it('换出来的单断线重连以后还认得', async () => {
+    const rig = await start()
+    const placed = await rig.place({ instrument: SPOT, price: '50000' })
+    await stateIs(rig, placed.id, 'working')
+    await rig.send('order.amend', { order: placed.id, patch: { price: '51000' } })
+    await until(() => rig.order(placed.id)?.price === '51000', '改了')
+    rig.fake.accounts[0]!.dropStreams()
+    await until(() => rig.accountOf(0)?.venue?.link === 'disconnected', '断了')
+    rig.fake.setPrice('BTCUSDT', 50_500)
+    await stateIs(rig, placed.id, 'filled')
+    expect(rig.orders()).toHaveLength(1)
+  })
+
+  it('旧的撤了、新的没挂上：台账说清这张没了', async () => {
+    const rig = await start()
+    const placed = await rig.place({ instrument: SPOT, price: '50000', qty: '0.1' })
+    await stateIs(rig, placed.id, 'working')
+    // 改成买不起的数量：旧单撤成了，新单被拒
+    await rig.send('order.amend', { order: placed.id, patch: { qty: '5' } })
+    await stateIs(rig, placed.id, 'canceled')
+    expect(rig.order(placed.id)?.comment).toContain('这张单没有了')
+  })
+
+  it('平仓方向的止损先挂新的再撤旧的，保护不断', async () => {
+    const rig = await start()
+    await stateIs(rig, (await rig.place({ type: 'market' })).id, 'filled')
+    const placed = await rig.place({ type: 'stop', side: 'sell', stopPrice: '55000', reduceOnly: true })
+    await stateIs(rig, placed.id, 'working')
+    await until(() => rig.fake.accounts[0]!.algos.length === 1, '条件单挂上')
+    await rig.send('order.amend', { order: placed.id, patch: { stopPrice: '56000' } })
+    await until(() => rig.order(placed.id)?.stopPrice === '56000', '台账改了')
+    expect(rig.fake.accounts[0]!.algos.map((item) => [item.status, item.trigger])).toEqual([
+      ['CANCELED', 55_000],
+      ['NEW', 56_000],
+    ])
+    expect(pathsOf(rig).slice(-2)).toEqual(['POST /fapi/v1/algoOrder', 'DELETE /fapi/v1/algoOrder'])
+    expect(rig.order(placed.id)?.state).toBe('working')
+  })
+
+  it('会开仓的止损先撤旧的，两张不会同时在', async () => {
+    const rig = await start()
+    const placed = await rig.place({ type: 'stop', side: 'buy', stopPrice: '65000' })
+    await stateIs(rig, placed.id, 'working')
+    await until(() => rig.fake.accounts[0]!.algos.length === 1, '条件单挂上')
+    await rig.send('order.amend', { order: placed.id, patch: { stopPrice: '66000' } })
+    await until(() => rig.order(placed.id)?.stopPrice === '66000', '台账改了')
+    expect(pathsOf(rig).slice(-2)).toEqual(['DELETE /fapi/v1/algoOrder', 'POST /fapi/v1/algoOrder'])
+  })
+})
+
+describe('止损、止盈止损', () => {
+  it('止损触发以后，成交记在止损那张上，不是一张外部委托', async () => {
+    const rig = await start()
+    await stateIs(rig, (await rig.place({ type: 'market' })).id, 'filled')
+    const placed = await rig.place({ type: 'stop', side: 'sell', stopPrice: '55000', reduceOnly: true })
+    await until(() => rig.fake.accounts[0]!.algos.length === 1, '条件单挂上')
+    rig.fake.setPrice('BTCUSDT', 54_900)
+    await stateIs(rig, placed.id, 'filled')
+    expect(positionOf(rig)).toBe(0)
+    expect(rig.orders()).toHaveLength(2)
+    expect(rig.orders().filter((item) => item.by === 'external')).toEqual([])
+  })
+
+  it('持仓上挂止盈止损，止盈成交后止损自动撤', async () => {
+    const rig = await start()
+    await stateIs(rig, (await rig.place({ type: 'market' })).id, 'filled')
+    await until(() => rig.trades().length === 1, '持仓进台账')
+    const set = await rig.send('protection.set', {
+      account: rig.accountOf(0)!.id,
+      instrument: PERP,
+      takeProfit: '65000',
+      stopLoss: '55000',
+    })
+    expect(JSON.stringify(set)).toContain('"ok":true')
+    const book = rig.fake.accounts[0]!
+    await until(() => book.algos.length + book.orders.length === 3, '两张都挂上')
+    rig.fake.setPrice('BTCUSDT', 65_100)
+    await until(() => positionOf(rig) === 0, '止盈平掉')
+    await until(() => book.algos.every((item) => item.status !== 'NEW'), '止损撤了')
+    expect(book.orders.filter((item) => item.status === 'NEW')).toEqual([])
+  })
+
+  it('现货不能带止盈止损：下单前就说清，不会买到以后才发现没护上', async () => {
+    const rig = await start()
+    const placed = await rig.place({ instrument: SPOT, price: '59000', stopLoss: '55000' })
+    expect(placed.ok).toBe(false)
+    expect(JSON.stringify(placed.message)).toContain('spotExits')
+    expect(rig.fake.writes).toHaveLength(0)
+  })
+
+  it('入场单带止盈止损：入场成交以后才挂', async () => {
+    const rig = await start()
+    const placed = await rig.place({ price: '59000', takeProfit: '65000', stopLoss: '55000' })
+    expect(placed.ok).toBe(true)
+    await stateIs(rig, placed.id, 'working')
+    const book = rig.fake.accounts[0]!
+    expect(book.algos).toHaveLength(0)
+    rig.fake.setPrice('BTCUSDT', 58_900)
+    await until(() => book.algos.length === 1 && book.orders.length === 2, '止盈止损挂上')
+    rig.fake.setPrice('BTCUSDT', 54_000)
+    await until(() => positionOf(rig) === 0, '止损平掉')
+    await until(() => book.orders.every((item) => item.status !== 'NEW'), '止盈撤了')
+  })
+})
+
+describe('没有回话', () => {
+  it('其实下成了：查到以后照实记，不重下', async () => {
+    const rig = await start()
+    rig.fake.accounts[0]!.mute(true)
+    rig.fake.fault('POST', '/fapi/v1/order', 'lose')
+    const placed = await rig.place({ price: '50000' })
+    await until(() => Boolean(rig.order(placed.id)?.exchangeOrderId), '核实到了')
+    expect(rig.order(placed.id)?.state).toBe('working')
+    expect(rig.fake.accounts[0]!.orders).toHaveLength(1)
+  })
+
+  it('其实没下成：核实以后记成未送达', async () => {
+    const rig = await start()
+    rig.fake.fault('POST', '/fapi/v1/order', 'refuse')
+    const placed = await rig.place({ price: '50000' })
+    await stateIs(rig, placed.id, 'rejected')
+    expect(rig.order(placed.id)?.comment).toContain('未送达')
+    expect(rig.fake.accounts[0]!.orders).toHaveLength(0)
+  })
+
+  it('改单没回话、其实换成了：重新读一遍以后还能撤到新的那张', async () => {
+    const rig = await start()
+    const placed = await rig.place({ instrument: SPOT, price: '50000' })
+    await stateIs(rig, placed.id, 'working')
+    rig.fake.fault('POST', '/api/v3/order/cancelReplace', 'lose')
+    await rig.send('order.amend', { order: placed.id, patch: { price: '51000' } })
+    await until(() => rig.fake.accounts[0]!.orders.length === 2, '换了')
+    await until(() => rig.order(placed.id)?.price === '51000', '台账跟上')
+    await rig.send('order.cancel', { order: placed.id })
+    await stateIs(rig, placed.id, 'canceled')
+    expect(rig.fake.accounts[0]!.orders.map((item) => item.status)).toEqual(['CANCELED', 'CANCELED'])
+  })
+})
+
+describe('断线与对账', () => {
+  it('断开期间的成交、撤单、条件单触发，连回来都补上', async () => {
+    const rig = await start()
+    await stateIs(rig, (await rig.place({ type: 'market', qty: '0.02' })).id, 'filled')
+    const limit = await rig.place({ price: '50000' })
+    const stopped = await rig.place({ type: 'stop', side: 'sell', stopPrice: '55000', reduceOnly: true })
+    const dropped = await rig.place({ type: 'stop', side: 'sell', stopPrice: '40000', reduceOnly: true })
+    const book = rig.fake.accounts[0]!
+    await until(() => book.algos.length === 2 && book.orders.length === 2, '都挂上')
+    await stateIs(rig, limit.id, 'working')
+
+    rig.fake.refuseStreams(true)
+    book.dropStreams()
+    await until(() => rig.accountOf(0)?.venue?.link === 'disconnected', '断了')
+    book.cancel('perp', book.orders[1]!.clientId)
+    book.cancelAlgo(book.algos[1]!.clientAlgoId)
+    rig.fake.setPrice('BTCUSDT', 54_900)
+    rig.fake.refuseStreams(false)
+
+    await stateIs(rig, limit.id, 'canceled')
+    await stateIs(rig, stopped.id, 'filled')
+    await stateIs(rig, dropped.id, 'canceled')
+    await until(() => rig.accountOf(0)?.venue?.link === 'connected', '连回来')
+    expect(positionOf(rig)).toBe(0.01)
+    expect(rig.orders()).toHaveLength(4)
+  })
+
+  it('推送漏了的成交，重连以后补，不重复', async () => {
+    const rig = await start()
+    const placed = await rig.place({ price: '50000', qty: '0.03' })
+    await resting(rig, placed.id)
+    const book = rig.fake.accounts[0]!
+    const { clientId } = book.orders[0]!
+    book.fill(clientId, 0.01)
+    await until(() => rig.order(placed.id)?.filledQty === '0.01', '第一笔')
+    book.mute(true)
+    book.fill(clientId, 0.01)
+    book.mute(false)
+    book.dropStreams()
+    await until(() => rig.order(placed.id)?.filledQty === '0.02', '补上第二笔')
+    book.fill(clientId, 0.01)
+    await stateIs(rig, placed.id, 'filled')
+    expect(book.fills).toHaveLength(3)
+  })
+
+  it('在币安自己的界面上下的单也看得到，标成外部', async () => {
+    const rig = await start()
+    rig.fake.accounts[0]!.place('perp', {
+      symbol: 'ETHUSDT',
+      side: 'BUY',
+      type: 'LIMIT',
+      quantity: '1',
+      price: '2000',
+      timeInForce: 'GTC',
+    })
+    await until(() => rig.orders().length === 1, '进台账')
+    const [order] = rig.orders()
+    expect(order).toMatchObject({ by: 'external', instrument: 'ETHUSDT-PERP.BINANCE', state: 'working' })
+    await rig.send('order.cancel', { order: order!.id })
+    await stateIs(rig, order!.id, 'canceled')
+  })
+})
+
+describe('几个账户、几种账户', () => {
+  it('两个币安账户同时连，单只到选中的那个', async () => {
+    const rig = await start({ connect: 2 })
+    const first = await rig.place({ type: 'market' }, 0)
+    const second = await rig.place({ price: '50000' }, 1)
+    await stateIs(rig, first.id, 'filled')
+    await stateIs(rig, second.id, 'working')
+    expect(rig.fake.writes.map((item) => item.account)).toEqual([0, 1])
+    expect([positionOf(rig, 0), positionOf(rig, 1)]).toEqual([0.01, 0])
+    // 断掉第一个，第二个不受影响，第一个也不会改走第二个
+    const account = rig.accountOf(0)!
+    rig.accounts.manager.disconnect('b0')
+    await until(() => rig.accountOf(0)?.venue?.link === 'disconnected', '第一个断开')
+    const refused = await rig.send('order.place', {
+      request: { account: account.id, instrument: PERP, side: 'buy', type: 'market', qty: '0.01' },
+    })
+    expect(refused.ok).toBe(false)
+    expect(rig.fake.writes).toHaveLength(2)
+    await rig.send('order.cancel', { order: second.id })
+    await stateIs(rig, second.id, 'canceled')
+  })
+
+  it('同一个账户不能绑第二次', async () => {
+    const rig = await start()
+    const { key } = rig.fake.accounts[0]!
+    const again = await rig.accounts.admin.put('b9', { provider: 'binance', env: 'demo', ...key })
+    expect(again.status).toBe(422)
+  })
+
+  it('双向持仓：每张单指明腿、不带 reduceOnly，改止损还在原来那条腿上', async () => {
+    const rig = await start({ setup: (fake) => void (fake.accounts[0]!.settings.dual = true) })
+    await stateIs(rig, (await rig.place({ type: 'market' })).id, 'filled')
+    expect(rig.fake.writes[0]!.params).toMatchObject({ side: 'BUY', positionSide: 'LONG' })
+    const book = rig.fake.accounts[0]!
+    const { trade } = rig.accounts.manager.tradeSession()!
+    const stopLoss = {
+      instrument: PERP,
+      clientId: 'kstoploss0001',
+      exchangeId: null,
+      stop: true,
+      side: 'sell' as const,
+      type: 'stop' as const,
+      qty: '0.01',
+      price: null,
+      stopPrice: '55000',
+      reduceOnly: true,
+    }
+    expect((await trade.place({ ...stopLoss, posSide: 'long' })).kind).toBe('ok')
+    // 台账里没有记腿，改的时候不带 posSide
+    const next = { qty: '0.01', price: null, stopPrice: '56000' }
+    expect((await trade.amend({ ...stopLoss, filledQty: '0' }, next)).kind).toBe('ok')
+    expect(book.algos.map((item) => [item.status, item.positionSide, item.trigger])).toEqual([
+      ['CANCELED', 'LONG', 55_000],
+      ['NEW', 'LONG', 56_000],
+    ])
+    expect(rig.fake.writes.every((item) => item.params.reduceOnly === undefined)).toBe(true)
+    // 触发以后就改不了，也不会多挂一张
+    rig.fake.setPrice('BTCUSDT', 55_900)
+    expect((await trade.amend({ ...stopLoss, filledQty: '0' }, next)).kind).toBe('rejected')
+    expect(book.algos).toHaveLength(2)
+  })
+
+  it('平仓按钮：一键平掉', async () => {
+    const rig = await start()
+    await stateIs(rig, (await rig.place({ type: 'market' })).id, 'filled')
+    await until(() => rig.trades().length === 1, '持仓进台账')
+    const closed = await rig.send('position.close', { account: rig.accountOf(0)!.id, instrument: PERP })
+    expect(closed).toMatchObject({ ok: true })
+    await until(() => positionOf(rig) === 0, '平掉')
+    expect(rig.fake.writes.at(-1)!.params).toMatchObject({ side: 'SELL', reduceOnly: 'true' })
+  })
+
+  it('没有合约权限的密钥：现货照样能用', async () => {
+    const rig = await start({ setup: (fake) => void (fake.accounts[0]!.settings.perpAllowed = false) })
+    const bought = await rig.place({ instrument: SPOT, type: 'market' })
+    await stateIs(rig, bought.id, 'filled')
+  })
+})
+
+describe('急停', () => {
+  it('撤掉现货、合约、条件单三处的挂单，留下平仓方向的止损', async () => {
+    const rig = await start()
+    await stateIs(rig, (await rig.place({ type: 'market' })).id, 'filled')
+    await rig.place({ price: '50000' })
+    await rig.place({ instrument: SPOT, price: '50000' })
+    await rig.place({ type: 'stop', side: 'buy', stopPrice: '65000' })
+    await rig.place({ type: 'stop', side: 'sell', stopPrice: '55000', reduceOnly: true })
+    const book = rig.fake.accounts[0]!
+    await until(() => book.algos.length === 2 && book.orders.length === 3, '都挂上')
+    const result = await rig.send('risk.estop', {})
+    expect(result.ok).toBe(true)
+    await until(() => book.orders.every((item) => item.status !== 'NEW'), '普通挂单都撤了')
+    await until(() => book.algos.filter((item) => item.status === 'NEW').length === 1, '条件单只剩一张')
+    expect(book.algos.find((item) => item.status === 'NEW')).toMatchObject({ side: 'SELL', trigger: 55_000 })
+  })
+})

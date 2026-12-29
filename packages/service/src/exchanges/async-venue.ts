@@ -100,6 +100,8 @@ export type AsyncVenueOptions = {
   /** 算市价单风险用的价：合约是标记价，现货是最新价。 */
   mark?: MarkSource
   quote?: (instrument: string) => VenueQuote | null
+  /** 哪些品种不能随单带止盈止损、不能同时挂一对（types.ts 的 Venue.noLinkedExits）。 */
+  noLinkedExits?: Venue['noLinkedExits']
   tifs: NonNullable<Venue['tifs']>
   triggerPxTypes: NonNullable<Venue['triggerPxTypes']>
   now?: () => number
@@ -413,6 +415,7 @@ export function createAsyncVenue(options: AsyncVenueOptions): Venue {
     tifs: options.tifs,
     triggerPxTypes: options.triggerPxTypes,
     brackets: 'emulate',
+    ...(options.noLinkedExits ? { noLinkedExits: options.noLinkedExits } : {}),
     reduceOnly: true,
     check: (account) => {
       const checked = usable(account)
@@ -461,7 +464,8 @@ export function createAsyncVenue(options: AsyncVenueOptions): Venue {
       if (!checked.ok) return checked
       const sized = checkSize(order)
       if (!sized.ok) return sized
-      if (order.bracket || order.oco || order.link === 'oco')
+      // 仓位上的一对止盈止损（link 是 oco）各是一张只减仓单：一张把仓位平掉，另一张由网关撤（sweepClosedExits）
+      if (order.bracket || order.oco)
         return no(
           'invalid',
           /*i18n*/ {
