@@ -61,9 +61,10 @@ export function chartOptions(
   zone: DisplayZone = 'local',
   limitBoard = false,
   adjusted = false,
+  element?: Element,
 ): DeepPartial<ChartOptions> {
-  const up = token('--pnl-up', '#5bd36b')
-  const down = token('--pnl-down', '#ff5a5a')
+  const up = token('--pnl-up', '#5bd36b', element)
+  const down = token('--pnl-down', '#ff5a5a', element)
   const upBody = pick(settings.upBody, up)
   const downBody = pick(settings.downBody, down)
   const lastPrice = lastPriceShown(settings)

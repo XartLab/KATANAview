@@ -3282,6 +3282,10 @@ msgid "进行中"
 msgstr "进行中"
 
 #: src/panels/kit/symbol/SymbolState.tsx
+msgid "连上后直接打开上证指数。"
+msgstr "连上后直接打开上证指数。"
+
+#: src/panels/kit/symbol/SymbolState.tsx
 msgid "连上后直接打开成交最活跃的永续（BTC）。"
 msgstr "连上后直接打开成交最活跃的永续（BTC）。"
 

@@ -24,6 +24,7 @@ import { plotAttr } from '../kit/symbol/hover-guard'
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { adjustBlocked, adjustSetting, effectiveAdjust, rescaledNow } from './appearance/adjust-mode'
+import { chartUpDown } from './appearance/css-token'
 import { priceScaleSide } from './appearance/price-scale'
 import { chartAskText, volumeUnitOf } from './chart-ask'
 import { useDerivativesFeed } from './derivatives-feed'
@@ -134,6 +135,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
     }
   }, [menuPricePending, instance.id])
   const resolved = useResolvedSymbol(instance.symbol, instance.id)
+  const updown = useSelector(host.store, (state) => chartUpDown(instance.symbol, state.prefs.appearance.updownChoice))
   const ready = resolved.state === 'ready' ? resolved : null
   const grid = ready?.instrument ?? null
   const [legendStore] = useState(createLegendStore)
@@ -258,6 +260,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
       <div
         ref={chromeRef}
         className={`kc-chart${settings.showDataWindow === true ? ' has-data-window' : ''}`}
+        data-updown={updown}
         data-chrome={settings.chrome === 'full' || settings.chrome === 'bare' ? settings.chrome : 'auto'}
         onKeyDown={onKeyDown}
       >

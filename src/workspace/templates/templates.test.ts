@@ -425,6 +425,7 @@ describe('模板缩略图（#2279）', () => {
     const widgets = layout.panes.flatMap((pane) => pane.widgets)
     expect(widgets.every((widget) => widget.group === 'A')).toBe(true)
     const charts = widgets.filter((widget) => widget.kind === 'chart')
+    expect(charts.map((widget) => widget.symbol)).toEqual(['000001.XSHG', '000001.XSHG'])
     expect(charts.map((widget) => widget.config.settings.timeframe)).toEqual(['M1', 'D'])
     // 「个股分时」要进分时模式，点日线换日它才跟着定位。
     expect(charts.map((widget) => isIntradayMode(widget.config.settings))).toEqual([true, false])
