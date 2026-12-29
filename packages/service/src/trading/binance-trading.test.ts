@@ -561,6 +561,29 @@ describe('几个账户、几种账户', () => {
 })
 
 describe('急停', () => {
+  it('现货币种很多、断线重连正在补历史时按下去：不等历史读完就撤', async () => {
+    // 每个币读成交和委托历史各 20：连一次 3600，断了再连又要 3600，我们一分钟只用 4800
+    const rig = await start({
+      setup: (fake) => Array.from({ length: 90 }, (_, n) => `C${n}`).forEach((base) => fake.list(base)),
+    })
+    const placed = await rig.place({ price: '50000' })
+    await stateIs(rig, placed.id, 'working')
+    const spot = await rig.place({ instrument: SPOT, price: '50000' })
+    await stateIs(rig, spot.id, 'working')
+    const history = () => rig.fake.requests.filter((item) => item.path.endsWith('/myTrades')).length
+    const before = history()
+    rig.fake.accounts[0]!.dropStreams()
+    await until(() => history() > before, '重连后又在读历史')
+    await new Promise((resolve) => setTimeout(resolve, 500))
+    expect(history()).toBeLessThan(before * 2)
+    const at = Date.now()
+    await rig.send('risk.estop', {})
+    const { orders } = rig.fake.accounts[0]!
+    await until(() => orders.every((item) => item.status === 'CANCELED'), '两张都撤了')
+    expect(orders).toHaveLength(2)
+    expect(Date.now() - at).toBeLessThan(5000)
+  })
+
   it('撤掉现货、合约、条件单三处的挂单，留下平仓方向的止损', async () => {
     const rig = await start()
     await stateIs(rig, (await rig.place({ type: 'market' })).id, 'filled')

@@ -744,8 +744,9 @@ export async function startFakeBinanceAccounts(options: { port?: number; keys?: 
   const faults: { method: string; path: string; kind: Fault }[] = []
   const held: (() => void)[] = []
 
+  const bases = [...BASES]
   const symbolsOf = (product: Product) =>
-    BASES.map((base) => ({
+    bases.map((base) => ({
       symbol: `${base}USDT`,
       baseAsset: base,
       quoteAsset: 'USDT',
@@ -862,6 +863,12 @@ export async function startFakeBinanceAccounts(options: { port?: number; keys?: 
       for (const run of held.splice(0)) run()
     },
     refuseStreams: (on: boolean) => void (refusing = on),
+    /** 多上一个币，每个账户都拿着一个。 */
+    list(base: string) {
+      bases.push(base)
+      prices.set(`${base}USDT`, 1)
+      for (const account of accounts) account.spot.set(base, { free: 1, locked: 0 })
+    },
     setPrice(symbol: string, price: number) {
       prices.set(symbol, price)
       for (const account of accounts) account.onPrice(symbol)

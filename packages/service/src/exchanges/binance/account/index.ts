@@ -15,6 +15,7 @@ import type { BinanceTuning } from '../market.ts'
 import type { Quotes } from '../quotes.ts'
 import { createRestClient } from '../rest.ts'
 import { parseRef, type BinanceProduct } from '../symbols.ts'
+import { CLEAR_WEIGHT } from './direct.ts'
 import { createBinanceDriver } from './driver.ts'
 import { ACCOUNT_ENDPOINTS, type AccountEndpoints } from './endpoints.ts'
 import { createRulesBook } from './rules.ts'
@@ -50,8 +51,14 @@ export function createBinanceAccounts(options: {
   // 权重按 IP 和基址算：同一个环境的几个账户共用一份限频器和一份规则
   const environment = (env: ExchangeEnv) => {
     const endpoints = endpointsOf(env)
+    const connected = new Set<string>()
     const limiter = (product: BinanceProduct) =>
-      createLimiter({ capacity: Math.floor(DEFAULT_WEIGHT_LIMIT[product] * WEIGHT_HEADROOM), windowMs: 60_000 })
+      createLimiter({
+        capacity: Math.floor(DEFAULT_WEIGHT_LIMIT[product] * WEIGHT_HEADROOM),
+        windowMs: 60_000,
+        // 急停是所有账户一起停，每个账户各留一份
+        reserve: () => connected.size * CLEAR_WEIGHT[product],
+      })
     const limiters = { spot: limiter('spot'), perp: limiter('perp') }
     const rules = createRulesBook(
       (product) =>
@@ -62,7 +69,7 @@ export function createBinanceAccounts(options: {
         ),
       (message, error) => log(`${message} ${error instanceof Error ? error.message : ''}`),
     )
-    return { endpoints, limiters, rules }
+    return { endpoints, limiters, rules, connected }
   }
   const made = new Map<ExchangeEnv, ReturnType<typeof environment>>()
   const environmentOf = (env: ExchangeEnv) => {
@@ -81,17 +88,21 @@ export function createBinanceAccounts(options: {
       { key: 'apiKey', label: 'API Key' },
       { key: 'apiSecret', label: 'Secret Key' },
     ],
-    makeDriver: (record) =>
-      createBinanceDriver({
+    makeDriver: (record) => {
+      const { connected, ...shared } = environmentOf(record.env)
+      // 还没连过的账户没有 uid，合记一份
+      connected.add(record.uid ?? '')
+      return createBinanceDriver({
         record,
         exchange: LABEL,
-        ...environmentOf(record.env),
+        ...shared,
         fetch: fetcher,
         agent,
         tuning: options.tuning,
         now: options.now,
         log,
-      }),
+      })
+    },
     venue: {
       noteName: 'Binance',
       // 场所只接模拟环境（async-venue.ts），规则也用它的

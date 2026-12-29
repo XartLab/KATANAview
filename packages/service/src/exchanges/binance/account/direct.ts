@@ -33,6 +33,15 @@ const legOf = (positionSide: string) =>
   positionSide === 'LONG' ? ('long' as const) : positionSide === 'SHORT' ? ('short' as const) : ('net' as const)
 const priceOf = (...values: (string | undefined)[]) => values.find((value) => Number(value) > 0) ?? null
 
+/**
+ * 一个账户急停、平仓时最多要读掉的权重：挂单和仓位先读一遍、再核对三轮（direct-engine.ts 的 ROUNDS），共四遍。
+ * 限频器把它留给前台，正在补历史时按下去也马上读得到。
+ */
+export const CLEAR_WEIGHT: Record<BinanceProduct, number> = {
+  spot: WEIGHT.spotAccount + 4 * WEIGHT.spotOpenOrders,
+  perp: 4 * (2 * WEIGHT.perpOpenOrders + WEIGHT.perpPositions + WEIGHT.perpSymbolConfig),
+}
+
 export function createBinanceDirect(options: {
   uid: string
   exchange: Text
