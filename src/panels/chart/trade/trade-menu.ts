@@ -24,7 +24,7 @@ import { confirmThen, notionalOf } from '../../kit/order/confirm-rule'
 import { priceAtTicks, ticksFrom } from '../../kit/order/order-ticket-offset'
 import { requestPositionAction } from '../../ledger-tables/position-action'
 import { noteResult } from '../../kit/order/trade-note'
-import { ashareSellableNow, closeRejection, noSellableNote, sellRejection } from '../../ledger-tables/ashare-sellable'
+import { ashareSellableNow, closeBlocked, noSellableNote, sellRejection } from '../../ledger-tables/ashare-sellable'
 import { triggerName } from '../../kit/alerts/trigger-names'
 import { priceLabel } from '../copy-price'
 import { isLive, parseTradeLine, priceText } from './trade-overlay'
@@ -286,17 +286,18 @@ export function tradeLineEntries(host: PanelHost, ctx: PanelContext, hit: string
   const protection = orders.filter(
     (order) => order.instrument === scope.instrument && isLive(order) && exitLegOf(order)?.protection === true,
   )
-  const locked = closeRejection(host, scope.accountId, scope.instrument)
+  const sellable = ashareSellableNow(host, scope.accountId, scope.instrument)
+  const locked = closeBlocked(sellable)
   return [
     {
       type: 'item',
       label: t`平仓`,
-      hint: locked?.message,
+      hint: locked ?? undefined,
       disabled: locked !== null,
       onSelect: () => requestPositionAction(host, ctx, scope, 'close'),
     },
     // A 股股票不能卖空，没有反手
-    ...(ashareSellableNow(host, scope.accountId, scope.instrument) === null
+    ...(sellable === null
       ? [
           {
             type: 'item' as const,

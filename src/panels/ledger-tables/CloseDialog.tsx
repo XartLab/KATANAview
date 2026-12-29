@@ -11,7 +11,7 @@ import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { TextInput } from '../../ui/TextInput'
 import { usePanelHost } from '../kit/host'
 import type { PanelDialogProps } from '../kit/types'
-import { closeRejection } from './ashare-sellable'
+import { ashareSellableNow, fullCloseBlocked } from './ashare-sellable'
 import { FormMessage } from './FormMessage'
 import { instrumentCode, readAccounts, readSummaries } from './ledger-view'
 import { useInstrumentPlaces, useLedgerRead } from './use-ledger'
@@ -139,16 +139,18 @@ function CloseConfirm({
     if (blocked) return
     const error = beforeConfirm?.()
     if (error) return setMessage({ text: error, bad: true })
-    // 部分平仓在 runPartial 里按普通卖单查
+    // 部分平仓由网关预检判（runPartial）
     const locked =
-      single && !reverse && !partial ? closeRejection(host, single.leg.accountId, single.leg.instrument) : null
-    if (locked) return setMessage({ text: locked.message, bad: true })
+      single && !reverse && !partial
+        ? fullCloseBlocked(ashareSellableNow(host, single.leg.accountId, single.leg.instrument))
+        : null
+    if (locked) return setMessage({ text: locked, bad: true })
     setBusy(true)
     try {
       const result = single?.spot
         ? await sale.sell()
         : single && partial
-          ? await runPartial(host, single, qty)
+          ? await runPartial(host.execution, single, qty)
           : (await runClose(host.execution, request.action, plans)).result
       const again = askedAgain(
         plans.map((plan) => plan.leg),

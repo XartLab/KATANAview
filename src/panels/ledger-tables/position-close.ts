@@ -1,11 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { CloseAsk, CloseBook, CloseOrder } from '@katanaview/market/wire/trading'
-import type { ExecutionClient, ExecutionResult, FlattenResult } from '../../execution/client'
+import type { ExecutionClient, ExecutionResult, FlattenResult, OrderRequest } from '../../execution/client'
 import { msg, plural, t } from '@lingui/core/macro'
 import type { MessageDescriptor } from '@lingui/core'
 import { canon, dec, formatAvgPrice, formatQty, isPerpRef, type Account, type Side } from '@katanaview/ledger'
-import type { PanelHost } from '../kit/host'
-import { sellRejection } from './ashare-sellable'
 import type { CloseLeg } from './position-book'
 
 // 仓位簿的平仓、反手、全平（#349 第 1 个 PR）的纯逻辑：一行（或选中的几行）底下的仓位，各自能不能平、怎么平。
@@ -272,21 +270,13 @@ export function partialError(held: string, text: string): string | null {
 
 /**
  * 部分平仓：下一张反向市价单，数量是填的那部分；不撤挂单（和 TradingView 的 Partial close 一样只减仓）。
- * 不撤挂单，所以按普通卖单查可卖数：A 股被挂单占满时先撤单才能卖（全平会先撤，不走这里）。
+ * 先经网关预检：能减多少（T+1、别的卖单占用、自己的止损不占）只有网关算得准，被拒就不发。
  */
-export async function runPartial(
-  host: Pick<PanelHost, 'execution' | 'ledger'>,
-  plan: PlannedLeg,
-  qty: string,
-): Promise<ExecutionResult> {
-  const { execution } = host
-  const { accountId, instrument } = plan.leg
-  const rejected = sellRejection(host, { account: accountId, instrument, side: plan.side })
-  if (rejected) return rejected
+export async function runPartial(execution: ExecutionClient, plan: PlannedLeg, qty: string): Promise<ExecutionResult> {
   // 从那一份里减：保证金模式跟着它走，不看账户里存的
   if (plan.leg.mode)
     return execution.close(plan.leg.accountId, plan.leg.instrument, booksOf([plan.leg], canon(dec(qty))))
-  return execution.place({
+  const request: OrderRequest = {
     account: plan.leg.accountId,
     instrument: plan.leg.instrument,
     side: plan.side,
@@ -296,5 +286,7 @@ export async function runPartial(
     // 订单备注写进订单（数据），不随界面语言变：仍是中文字面量。
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是写下去的数据，不翻
     comment: '部分平仓',
-  })
+  }
+  const checked = await execution.check(request)
+  return checked.ok ? execution.place(request) : checked
 }

@@ -2,7 +2,7 @@
 import type { Order, Trade } from '@katanaview/ledger'
 import type { Instrument } from '@katanaview/market/instruments'
 import { describe, expect, it } from 'vite-plus/test'
-import { ashareSellableOf, closeBlocked, noSellableNote } from './ashare-sellable'
+import { ashareSellableOf, closeBlocked, fullCloseBlocked, noSellableNote } from './ashare-sellable'
 
 const STOCK = '605990.XSHG'
 const NOW = Date.parse('2026-10-08T10:30:00+08:00')
@@ -49,15 +49,18 @@ describe('A 股模拟盘现在能卖几股', () => {
     expect(ashareSellableOf({ ...input, fills: [buy('300', NOW - 10 * DAY)] })).toMatchObject(unknown)
   })
 
-  it('全平卖的是整个持仓：有一股是今天买的就平不了，被挂单占住的能平', () => {
+  it('全平卖的是整个持仓：有一股是今天买的就平不了，但入口留着给部分平仓；被挂单占住的能平', () => {
     const old = buy('100', NOW - 10 * DAY)
     const today = buy('100', NOW)
-    expect(closeBlocked(sellable([old]))).toBeNull()
-    expect(closeBlocked(sellable([old], [sell('100')]))).toBeNull()
-    expect(closeBlocked(sellable([old, today]))).toContain('全平')
-    expect(closeBlocked(sellable([old, today], [sell('100')]))).toContain('全平')
+    for (const free of [sellable([old]), sellable([old], [sell('100')]), null]) {
+      expect(closeBlocked(free)).toBeNull()
+      expect(fullCloseBlocked(free)).toBeNull()
+    }
+    for (const mixed of [sellable([old, today]), sellable([old, today], [sell('100')])]) {
+      expect(closeBlocked(mixed)).toBeNull()
+      expect(fullCloseBlocked(mixed)).toContain('部分平仓')
+    }
     expect(closeBlocked(sellable([today]))).toContain('下一个交易日')
-    expect(closeBlocked(null)).toBeNull()
   })
 
   it('按要成交的那一刻算：今天买的收盘卖不了，次日开盘能卖，挂着的卖单照样占', () => {

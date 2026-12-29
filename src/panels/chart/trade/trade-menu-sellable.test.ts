@@ -31,12 +31,13 @@ afterEach(() => vi.restoreAllMocks())
 function setup(confirmAbove: string) {
   const account = { id: 'a1', name: '模拟', source: 'paper', paper: { market: 'ashare' } }
   const bought = { accountId: 'a1', instrument: STOCK, side: 'buy', qty: '100', time: Date.now() - 30 * 86_400_000 }
+  const trades = [bought]
   const orders: object[] = []
   const queryAll = (request: { kind: string }) =>
     request.kind === 'accounts'
       ? [account]
       : request.kind === 'trades'
-        ? [bought]
+        ? trades
         : request.kind === 'orders'
           ? orders
           : []
@@ -58,7 +59,7 @@ function setup(confirmAbove: string) {
   )
   if (sell?.type !== 'item') throw new Error('菜单里没有卖出')
   const fillUp = () => orders.push({ accountId: 'a1', instrument: STOCK, side: 'sell', qty: '100', filledQty: '0' })
-  return { sell, place, dialogs, note, fillUp, host, ctx, bought }
+  return { sell, place, dialogs, note, fillUp, host, ctx, bought, trades }
 }
 
 describe('右键菜单打开以后可卖归零', () => {
@@ -90,7 +91,7 @@ describe('右键菜单打开以后可卖归零', () => {
 
 /** 持仓 100 股：today 是今天买的（T+1 全锁），否则是隔夜的；pendingSell 时被一张挂着的卖单占满。 */
 function heldSetup({ today, pendingSell }: { today: boolean; pendingSell: boolean }) {
-  const { host, ctx, note, bought, fillUp } = setup('')
+  const { host, ctx, note, bought, fillUp, dialogs, trades } = setup('')
   if (today) bought.time = Date.now()
   if (pendingSell) fillUp()
   const close = vi.fn(async () => ({ ok: true }))
@@ -101,7 +102,7 @@ function heldSetup({ today, pendingSell }: { today: boolean; pendingSell: boolea
   )
   if (entry?.type !== 'item') throw new Error('持仓线菜单里没有平仓')
   const request = () => requestPositionAction(host, ctx, { accountId: 'a1', instrument: STOCK }, 'close')
-  return { entry, close, note, request }
+  return { entry, close, note, request, dialogs, trades, bought }
 }
 
 describe('平仓也是卖出', () => {
@@ -124,18 +125,26 @@ describe('平仓也是卖出', () => {
     expect((await note.mock.calls[0]![1]).message).toContain('品种目录')
   })
 
-  it('部分平仓不撤挂单：被占满时不下单，写先撤单；没占住照常下', async () => {
+  it('部分平仓以网关预检为准：拒了不下单，放行就下，界面自己不算占用', async () => {
     const plan = { leg: { accountId: 'a1', instrument: STOCK, leg: 'net', qty: '100' }, side: 'sell' } as never
-    const full = setup('')
-    full.fillUp()
-    expect(await runPartial(full.host, plan, '50')).toMatchObject({
-      ok: false,
-      message: expect.stringContaining('撤单'),
-    })
-    expect(full.place).not.toHaveBeenCalled()
-    const free = setup('')
-    await runPartial(free.host, plan, '50')
-    expect(free.place).toHaveBeenCalledOnce()
+    for (const ok of [false, true]) {
+      const { host, place, fillUp } = setup('')
+      fillUp() // 占满的可能是仓位自己的止损，网关不算它
+      const check = vi.fn(async () => (ok ? { ok } : { ok, code: 'position', message: '网关拒' }))
+      Object.assign(host.execution, { check })
+      expect((await runPartial(host.execution, plan, '50')).ok).toBe(ok)
+      expect(check).toHaveBeenCalledWith(expect.objectContaining({ side: 'sell', qty: '50', reduceOnly: true }))
+      expect(place).toHaveBeenCalledTimes(ok ? 1 : 0)
+    }
+  })
+
+  it('隔夜的和今天买的都有：入口能点，打开平仓框选部分平仓，不直接全平', () => {
+    const { entry, close, request, dialogs, trades, bought } = heldSetup({ today: false, pendingSell: false })
+    trades.push({ ...bought, time: Date.now() })
+    expect(entry.disabled).toBe(false)
+    request()
+    expect(close).not.toHaveBeenCalled()
+    expect(dialogs).toHaveLength(1)
   })
 
   it('隔夜的能平；被挂单占满也能平：网关会先撤挂单再卖', () => {

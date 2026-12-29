@@ -233,18 +233,18 @@ describe('交给服务里的网关', () => {
     env.fake.feed(BTC, [rawPrint(START + 10, 100, 9)])
     await env.settle()
     const orders = () => env.ledger.query({ kind: 'orders', account: id }) as Order[]
-    return { execution: env.client, ledger: env.ledger, settle: env.settle, id, orders }
+    return { execution: env.client, settle: env.settle, id, orders }
   }
 
   it('部分平仓保留挂单，按只减仓交给网关，剩余可平不足不会反手', async () => {
-    const { execution, ledger, id, orders, settle } = await setup()
+    const { execution, id, orders, settle } = await setup()
     const plan = planLeg(leg(id, '3'), 'close', new Map([[id, account(id, 'replay')]]), { accountId: id })
     expect(
       (await execution.place({ account: id, instrument: BTC, side: 'sell', type: 'limit', qty: '2', price: '120' })).ok,
     ).toBe(true)
     // 仓位 3，其他挂单已占用 2。输入的 2 小于总持仓，但不再有足够的可平量。
-    expect(await runPartial({ execution, ledger }, plan, '2')).toMatchObject({ ok: false, code: 'position' })
-    expect((await runPartial({ execution, ledger }, plan, '1')).ok).toBe(true)
+    expect(await runPartial(execution, plan, '2')).toMatchObject({ ok: false, code: 'position' })
+    expect((await runPartial(execution, plan, '1')).ok).toBe(true)
     await settle()
     expect(orders().slice(1)).toMatchObject([
       { accountId: id, instrument: BTC, side: 'sell', type: 'limit', qty: '2', state: 'working' },

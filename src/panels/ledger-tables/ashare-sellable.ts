@@ -89,36 +89,29 @@ export function ashareSellableNow(
 
 /**
  * 卖单发出去之前再问一次：一股都卖不了时返回要显示的拒绝，能卖、买单、别的账户是 null。
+ * 只减仓的单不在这里判：它不跟仓位自己的止损抢额度，占多少只有网关算得准。
  * 菜单、确认框开着的时候可卖数会变（另一张卖单占满了），所以点下去和确认下单各问一次，不用摆出来那一刻的结果。
  */
 export function sellRejection(
   host: Pick<PanelHost, 'ledger'>,
-  order: { account: string; instrument: string; side: Side },
+  order: { account: string; instrument: string; side: Side; reduceOnly?: boolean },
   now?: number,
 ): { ok: false; code: 'position'; message: string } | null {
-  const blocked = order.side === 'sell' ? ashareSellableNow(host, order.account, order.instrument, now)?.blocked : null
+  if (order.side !== 'sell' || order.reduceOnly) return null
+  const blocked = ashareSellableNow(host, order.account, order.instrument, now)?.blocked
   return blocked ? { ok: false, code: 'position', message: noSellableNote(blocked) } : null
 }
 
 /**
- * 全平为什么不能发；能发是 null。全平卖的是整个持仓：有一股是今天买的就平不了；被挂单占住的能平，网关会先撤掉挂单再卖。
+ * 平仓入口为什么灰着；能点是 null。被挂单占住的不灰：全平会先撤挂单，部分平仓不跟仓位自己的止损抢额度，都由网关判。
  */
-export const closeBlocked = (sellable: Sellable | null): string | null => {
-  if (!sellable) return null
-  const { blocked, t1 } = sellable
-  if (blocked && blocked !== 'reserved') return noSellableNote(blocked)
-  return t1 ? t`持仓里有今天买的，下一个交易日才能全平（A 股 T+1）；以前买的可以单独卖出` : null
-}
+export const closeBlocked = (sellable: Sellable | null): string | null =>
+  sellable?.blocked && sellable.blocked !== 'reserved' ? noSellableNote(sellable.blocked) : null
 
-/** 平仓发出去之前问一次（点下去、确认下单各一次）。 */
-export function closeRejection(
-  host: Pick<PanelHost, 'ledger'>,
-  account: string,
-  instrument: string,
-): { ok: false; code: 'position'; message: string } | null {
-  const message = closeBlocked(ashareSellableNow(host, account, instrument))
-  return message === null ? null : { ok: false, code: 'position', message }
-}
+/** 全平为什么不能发；能发是 null。全平卖的是整个持仓，有一股是今天买的就平不了，这时还能部分平仓。 */
+export const fullCloseBlocked = (sellable: Sellable | null): string | null =>
+  closeBlocked(sellable) ??
+  (sellable?.t1 ? t`持仓里有今天买的，下一个交易日才能全平（A 股 T+1）；以前买的可以部分平仓` : null)
 
 const noFills = (): Trade[] => []
 const noOrders = (): Order[] => []
