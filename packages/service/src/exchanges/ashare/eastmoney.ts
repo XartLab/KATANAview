@@ -10,7 +10,7 @@
 import type { Bar } from '@katanaview/market/datafeed'
 import { decodeJson, malformed, UpstreamError, type Provider } from '../http.ts'
 import { dailyBarTime, minuteBarTime, type Period } from './periods.ts'
-import { eastmoneySecid, volumeScale, type AshareSymbol } from './symbols.ts'
+import { eastmoneySecid, type AshareSymbol } from './symbols.ts'
 
 export const EASTMONEY_KLINE_URL = 'https://push2his.eastmoney.com/api/qt/stock/kline/get'
 export const EASTMONEY_HEADERS = { Referer: 'https://quote.eastmoney.com/' }
@@ -22,6 +22,9 @@ const KLT: Record<string, number> = { day: 101, week: 102, month: 103 }
 
 const kltOf = (period: Period) => (period.kind === 'daily' ? KLT[period.unit] : period.minutes)
 
+/** 量的单位都是手，科创板也是（腾讯的科创板才是股）：2026-12-30 实拉 688981 当日 271294，腾讯同一天 27129445。 */
+const LOT = 100
+
 /** K 线响应 → 柱。data 为 null 是「没有数据」（空数组），rc 不是 0、行认不出是格式变了。 */
 export function parseKlines(payload: unknown, symbol: AshareSymbol, period: Period): Bar[] {
   const body = payload as { rc?: unknown; data?: { klines?: unknown } | null } | null
@@ -32,7 +35,6 @@ export function parseKlines(payload: unknown, symbol: AshareSymbol, period: Peri
   const lines = body.data.klines
   // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
   if (!Array.isArray(lines)) throw malformed('东方财富 K 线')
-  const scale = volumeScale(symbol)
   return lines.map((line) => {
     const cells = typeof line === 'string' ? line.split(',') : []
     const values = cells.slice(1, 6).map(Number)
@@ -50,7 +52,7 @@ export function parseKlines(payload: unknown, symbol: AshareSymbol, period: Peri
           : Number.NaN
     // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
     if (Number.isNaN(time)) throw malformed('东方财富 K 线')
-    return { time, open, high, low, close, volume: volume * scale }
+    return { time, open, high, low, close, volume: volume * LOT }
   })
 }
 

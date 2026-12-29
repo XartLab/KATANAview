@@ -98,6 +98,8 @@ export function parseMinutes(payload: unknown, symbol: AshareSymbol, minutes: nu
 }
 
 export type TencentQuote = Quote24h & {
+  /** 腾讯每条都给昨收（没有就是格式变了，parseQuotes 抛）。 */
+  prevClose: number
   /** 交易所口径的涨停价、跌停价（没有涨跌幅限制的是 null）。 */
   limitUp: number | null
   limitDown: number | null
@@ -309,10 +311,10 @@ export type Tencent = {
   minutes(symbol: AshareSymbol, minutes: number, count: number, signal?: AbortSignal): Promise<Bar[]>
   /** 最近几个交易日的分时（新的在前，盘中的当天在第一项）。 */
   days(symbol: AshareSymbol, signal?: AbortSignal): Promise<TencentDays>
-  /** 一批品种的行情快照（调用方分批，每批不超过 QUOTE_BATCH）。 */
-  quotes(symbols: readonly AshareSymbol[], signal?: AbortSignal): Promise<Map<string, TencentQuote>>
+  /** 一批品种的行情快照（调用方分批，每批不超过 QUOTE_BATCH）；timeoutMs 不给是请求口的默认。 */
+  quotes(symbols: readonly AshareSymbol[], signal?: AbortSignal, timeoutMs?: number): Promise<Map<string, TencentQuote>>
   /** 一批品种的五档（同一个行情快照接口，调用方分批，每批不超过 QUOTE_BATCH）。 */
-  depth(symbols: readonly AshareSymbol[], signal?: AbortSignal): Promise<Map<string, TencentDepth>>
+  depth(symbols: readonly AshareSymbol[], signal?: AbortSignal, timeoutMs?: number): Promise<Map<string, TencentDepth>>
 }
 
 export type TencentUrls = { kline: readonly string[]; quote: string }
@@ -381,14 +383,16 @@ export function createTencent(
       if (got instanceof Error) throw got
       return got
     },
-    quotes: (symbols, signal) =>
+    quotes: (symbols, signal, timeoutMs) =>
       provider.request(urls.quote + symbols.map(tencentSymbol).join(','), (body) => parseQuotes(decodeGbk(body)), {
         signal,
+        timeoutMs,
         headers: TENCENT_HEADERS,
       }),
-    depth: (symbols, signal) =>
+    depth: (symbols, signal, timeoutMs) =>
       provider.request(urls.quote + symbols.map(tencentSymbol).join(','), (body) => parseDepth(decodeGbk(body)), {
         signal,
+        timeoutMs,
         headers: TENCENT_HEADERS,
       }),
   }

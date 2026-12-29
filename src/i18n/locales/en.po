@@ -1636,10 +1636,50 @@ msgstr "{date} big rebounds: rise from low to close ≥ the board's price limit"
 msgid "{date} 大面：最高到收盘回撤 ≥ 该板涨跌幅"
 msgstr "{date} big drops: fall from high to close ≥ the board's price limit"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/day-bars.ts
+msgid "service.ashare.history.write"
+msgstr ""
+
 #: src/analysis/adapters/RpsHoverCard.tsx
 #: src/analysis/index-catalog.tsx
 msgid "{date} 的分时取不到"
 msgstr "Intraday data unavailable for {date}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/day-check.ts
+msgid "service.ashare.history.check.prices"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/day-check.ts
+msgid "service.ashare.history.check.empty"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/day-check.ts
+msgid "service.ashare.history.check.duplicate"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/day-check.ts
+msgid "service.ashare.history.check.rows"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/day-bars.ts
+msgid "service.ashare.history.absent"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/day-bars.ts
+msgid "service.ashare.history.fetch"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/day-bars.ts
+msgid "service.ashare.history.unpublished"
+msgstr ""
 
 #. placeholder {0}: vane.count
 #: src/analysis/adapters/AuctionRecapCard.tsx
@@ -2445,6 +2485,16 @@ msgid "service.binance.depthRealign"
 msgstr "{reason}; fetching a fresh order book snapshot"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.down.never"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.down.since"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.margin.notPerpNoMargin"
 msgstr "{ref} is not a USDT-margined perpetual contract and has no margin"
@@ -2588,6 +2638,11 @@ msgstr "{source} does not provide {capability}"
 #: packages/service/src/exchanges/ashare/routing.ts
 msgid "service.ashare.route.undeclared"
 msgstr "{source} does not provide {capability}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.route.basis"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -7384,6 +7439,11 @@ msgstr "Tokyo"
 #: src/analysis/news-source.ts
 msgid "东方财富"
 msgstr "Eastmoney"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/index.ts
+msgid "service.ashare.upstream.eastmoney"
+msgstr ""
 
 #: src/analysis/web-page.ts
 msgid "东方财富 · 个股公告"
@@ -21291,6 +21351,11 @@ msgid "本机已有，内容相同"
 msgstr "Already here, same content"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/day-bars.ts
+msgid "service.ashare.history.lake"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.failure.clockSkew"
 msgstr "This machine's clock does not match OKX (the request timestamp has expired). Correct the system time and try again. {detail}"
@@ -28061,6 +28126,11 @@ msgstr "The script failed to run"
 #: packages/service/src/exchanges/ashare/index.ts
 msgid "service.ashare.upstream.tencent"
 msgstr "Tencent"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/index.ts
+msgid "service.ashare.upstream.quotes"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/index.ts

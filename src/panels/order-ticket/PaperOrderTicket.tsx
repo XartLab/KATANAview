@@ -239,6 +239,7 @@ export function PaperOrderTicket({
     for (const [key, value] of [
       ['account', ''],
       ['accountList', false],
+      ['allAccounts', false],
       ['orderHistory', true],
       ['accountTab', 'orders'],
     ] as const) {
