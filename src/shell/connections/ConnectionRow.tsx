@@ -38,7 +38,6 @@ type State = { tone: 'ok' | 'warn' | 'danger' | 'off'; text: string }
 export function ConnectionRow({
   connection,
   nested = false,
-  waiting = false,
   channels,
   warnings,
   uid,
@@ -48,6 +47,7 @@ export function ConnectionRow({
   summary,
   connectedText,
   fixed = false,
+  placeholder = false,
   menu,
   extra,
   onToggle,
@@ -60,8 +60,6 @@ export function ConnectionRow({
   connection: Connection
   /** 是交易所下面的一个账户。 */
   nested?: boolean
-  /** 账户通道在别的账户手里（一次只接一个），等它断开。 */
-  waiting?: boolean
   channels: ConnectionChannels
   /** 服务给的提醒（比如密钥带提现权限）。 */
   warnings: readonly string[]
@@ -73,6 +71,8 @@ export function ConnectionRow({
   connectedText?: string | undefined
   /** 自带的一行（A 股数据）：不能删，也没有要填的。 */
   fixed?: boolean
+  /** 列表里还没有这条连接的占位行：改这条连接的菜单项（设置、自动连接）不摆。 */
+  placeholder?: boolean
   /** 这一行菜单里自己的几项。 */
   menu?: ReactNode
   /** 这一行下面要说的话。 */
@@ -129,7 +129,7 @@ export function ConnectionRow({
           ? { tone: 'danger', text: t`连不上` }
           : { tone: 'warn', text: t`还没填好` }
       case 'unavailable':
-        return waiting ? { tone: 'off', text: t`排队中` } : { tone: 'danger', text: t`连不上` }
+        return { tone: 'danger', text: t`连不上` }
       case 'error':
         return { tone: 'danger', text: t`连不上` }
     }
@@ -148,7 +148,11 @@ export function ConnectionRow({
   // 「详情」里逐项写行情、账户、能否下单；跟这条连接无关的（只有行情的没有账户）不写。
   const facts = CHANNELS.filter((id) => {
     const { status: each } = channels[id]
-    return !(each.kind === 'unavailable' && each.na) && (id === 'market' || nested || process)
+    // BIT 美股那一行摆在行情里，账户状态也要写。
+    return (
+      !(each.kind === 'unavailable' && each.na) &&
+      (id === 'market' || nested || process || (id === 'account' && connection.provider === 'bit'))
+    )
   })
 
   return (
@@ -191,7 +195,7 @@ export function ConnectionRow({
             <DropdownMenuItem disabled={testing} onSelect={onTest}>
               {t`测试连接`}
             </DropdownMenuItem>
-            {!local && (
+            {!local && !placeholder && (
               <DropdownMenuCheckboxItem
                 checked={connection.autoConnect}
                 onCheckedChange={(next) => onAutoConnect(next === true)}

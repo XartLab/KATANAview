@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import '../../i18n/test-locale'
 import { describe, expect, it } from 'vite-plus/test'
-import { accountRefOf, buildAccountNames, connectionAccountName, setAccountNames } from './account-names'
+import {
+  accountRefOf,
+  buildAccountNames,
+  buildAccountOwners,
+  connectionAccountName,
+  setAccountNames,
+} from './account-names'
 import type { Connection } from './connection'
 
 // 交易所账户显示连接名（#1670）：连接的 uid 与账户 ref（提供方:uid:环境）对上就用连接的名字。
@@ -44,5 +50,20 @@ describe('setAccountNames', () => {
     expect(connectionAccountName('okx:1:demo')).toBe('B')
     setAccountNames(new Map())
     expect(connectionAccountName('okx:1:demo')).toBeUndefined()
+  })
+})
+
+describe('buildAccountOwners', () => {
+  it('五个账户、模拟实盘混着：账户号一一对到连接 id 和 uid；重复绑的那条不抢正在用的', () => {
+    const envs = ['demo', 'live', 'demo', 'live', 'demo'] as const
+    const connections = envs.map((env, index) => okx(`c${index + 1}`, `账户${index + 1}`, env))
+    const rows = envs.map((_, index) => ({ id: `c${index + 1}`, uid: `100${index}`, active: true }))
+    const owners = buildAccountOwners(
+      [okx('c0', '重复的', 'demo'), ...connections],
+      [{ id: 'c0', uid: '1000', active: false }, ...rows],
+    )
+    expect([...owners]).toEqual(
+      envs.map((env, index) => [`okx:100${index}:${env}`, { connection: `c${index + 1}`, uid: `100${index}`, env }]),
+    )
   })
 })

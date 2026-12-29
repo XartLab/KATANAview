@@ -11,19 +11,38 @@ import { connectionName, type Connection } from './connection'
 export const accountRefOf = (provider: string, uid: string, env: Connection['env']): string =>
   `${provider}:${uid}:${env}`
 
+/** 台账账户号背后是哪个连接、哪个交易所账户。 */
+export type AccountOwner = { connection: Connection['id']; uid: string; env: Connection['env'] }
+
+/**
+ * ref → 连接 id + uid + 环境：持仓、委托、成交、权益都挂在台账账户上，拿账户号在这里对到连接，不往每条记录里另存连接 id
+ * （连接可以删了重绑，uid 才是长期身份）。同一个账户填了两个连接时，接着账户通道的那个说了算，都没接着就是列表里靠前的。
+ */
+export function buildAccountOwners(
+  connections: readonly Pick<Connection, 'id' | 'provider' | 'env'>[],
+  rows: readonly { id: string; uid?: string; active?: boolean }[],
+): Map<string, AccountOwner> {
+  const owners = new Map<string, AccountOwner>()
+  const running = new Set<string>()
+  for (const { id, provider, env } of connections) {
+    const row = rows.find((item) => item.id === id)
+    if (row?.uid === undefined) continue
+    const ref = accountRefOf(provider, row.uid, env)
+    if (owners.has(ref) && (running.has(ref) || !row.active)) continue
+    owners.set(ref, { connection: id, uid: row.uid, env })
+    if (row.active) running.add(ref)
+  }
+  return owners
+}
+
 /** 每个连接显示成什么名字，按 ref 查。服务没报 uid 的连接不在里面。 */
 export function buildAccountNames(
   connections: readonly Pick<Connection, 'id' | 'name' | 'autoName' | 'provider' | 'env'>[],
-  rows: readonly { id: string; uid?: string }[],
+  rows: readonly { id: string; uid?: string; active?: boolean }[],
 ): Map<string, string> {
   const names = new Map<string, string>()
-  for (const connection of connections) {
-    const uid = rows.find((row) => row.id === connection.id)?.uid
-    if (uid === undefined) continue
-    const ref = accountRefOf(connection.provider, uid, connection.env)
-    // 同一个账户填了两个连接时，列表里靠前的那个说了算。
-    if (!names.has(ref)) names.set(ref, connectionName(connection))
-  }
+  for (const [ref, owner] of buildAccountOwners(connections, rows))
+    names.set(ref, connectionName(connections.find((item) => item.id === owner.connection)!))
   return names
 }
 

@@ -10922,6 +10922,10 @@ msgstr "Deleted {length, plural, one {# {label} record} other {# {label} records
 msgid "删除 {name}"
 msgstr "Delete {name}"
 
+#: src/shell/connections/ConnectionList.tsx
+msgid "删除 {tdxName}"
+msgstr ""
+
 #. placeholder {0}: row.name
 #: src/shell/workspace/MyStuff.tsx
 msgid "删除：{0}"
@@ -10943,6 +10947,10 @@ msgstr "Delete \"{name}\"? The saved API key is deleted too."
 #: src/shell/connections/ConnectionRow.tsx
 msgid "删除「{name}」？服务里保存的路径也会一起删掉，通达信的文件不会动。"
 msgstr "Delete \"{name}\"? The path saved in the service is removed too; the TDX files are not touched."
+
+#: src/shell/connections/ConnectionList.tsx
+msgid "删除「{tdxName}」？服务里保存的路径也会一起删掉，通达信的文件不会动。"
+msgstr ""
 
 #: src/shell/menus/AddMenu.tsx
 msgctxt "tooltip"
@@ -11980,6 +11988,7 @@ msgstr "Fetch status"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/shell/alerts/AlertDialog.tsx
+#: src/shell/connections/ConnectionList.tsx
 #: src/shell/connections/ConnectionRow.tsx
 #: src/shell/connections/CustomSourceEditor.tsx
 #: src/shell/connections/PaperAccountRows.tsx
@@ -12473,6 +12482,10 @@ msgstr "Only drafts can be edited"
 #: src/analysis/brief/book.ts
 msgid "只能改还没接受的条件"
 msgstr "Only unaccepted conditions can be edited"
+
+#: src/connections/connect/connection-state.ts
+msgid "只能看"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
@@ -14485,6 +14498,11 @@ msgstr "No archived day is close to this one: widen the tolerance or pick anothe
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.uidUnreadable"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.notConnectable"
 msgstr "This connection cannot connect now: live accounts are not open yet, or the saved key cannot be read"
 
@@ -14694,7 +14712,7 @@ msgstr "The key vault is unavailable: {reason}"
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.notActive"
-msgstr "The key is saved. The account channel is currently on another connection (only one at a time)"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/secrets/vault.ts
@@ -15344,6 +15362,11 @@ msgstr "Saved"
 #: src/shell/settings/NetworkSettingsPage.tsx
 msgid "已保存，不显示；留空不改，两项都清空再保存是删除"
 msgstr "Saved and not shown; leave empty to keep it, clear both fields and save to delete it"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/live.ts
+msgid "service.okx.uidUnconfirmed"
+msgstr ""
 
 #: src/shell/connections/CustomSourceEditor.tsx
 msgid "已保存一份（不再显示），填了就换掉"
@@ -18683,10 +18706,6 @@ msgstr "Layout"
 #: src/analysis/cycle-tools.ts
 msgid "排行区间"
 msgstr "Ranking period"
-
-#: src/shell/connections/ConnectionRow.tsx
-msgid "排队中"
-msgstr ""
 
 #: src/analysis/formula-tool.ts
 #: src/analysis/history-tools.ts
@@ -26366,6 +26385,7 @@ msgstr "A deterministic simulated market, not real quotes"
 msgid "确认作废 {0}？"
 msgstr "Revoke {0}?"
 
+#: src/shell/connections/ConnectionList.tsx
 #: src/shell/connections/ConnectionRow.tsx
 #: src/shell/settings/TradeArchiveSettings.tsx
 #: src/shell/settings/TranslationsSettingsPage.tsx
@@ -29563,6 +29583,10 @@ msgstr "Account, positions and orders are read-only; no order placement. Quotes 
 msgid "账户、授权、行情或交易连接已变化"
 msgstr "Account, permissions, market or trading connection changed"
 
+#: src/shell/alerts/external-order-text.ts
+msgid "账户「{name}」：{message}"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/helpers.ts
 msgid "ledger.account.sourceRejectsWrite"
@@ -29676,10 +29700,6 @@ msgstr "The account is not connected yet, so orders cannot be placed"
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.tradingDown"
 msgstr "Account connection lost, so orders cannot be placed"
-
-#: src/connections/connect/connection-state.ts
-msgid "账户通道已被其他连接占用。"
-msgstr "The account channel is in use by another connection."
 
 #: src/connections/connect/connection-state.ts
 msgid "账户通道没有接上"
@@ -32321,10 +32341,6 @@ msgstr "Connect your Agent"
 #: src/shell/connections/ConnectionList.tsx
 msgid "连接列表"
 msgstr "Connection list"
-
-#: src/connections/connect/connection-actions.ts
-msgid "连接太多了，最多 {MAX_CONNECTIONS} 个：先删掉不用的"
-msgstr "Too many connections (at most {MAX_CONNECTIONS}): delete some first"
 
 #: src/connections/connect/connection-registry.ts
 msgid "连接太多了：先删掉不用的"

@@ -216,6 +216,28 @@ describe('连接的状态机', () => {
     expect(channels.account.detail).toContain('已经用连接「c0」绑过了')
   })
 
+  it('几个账户同时在线：每一行按它自己的能力写，只读的那行写「只能看」，不借别的账户', () => {
+    const row = (trading: boolean) => ({
+      id: 'c1',
+      stored: 'ok' as const,
+      active: true,
+      connected: true,
+      link: 'live',
+      warnings: [],
+      capabilities: {
+        account: ok,
+        trading: trading
+          ? ok
+          : { ok: false, reason: { code: 'source_unsupported' as const, text: '密钥没有交易权限' } },
+      },
+    })
+    // 数据源合起来的声明是「能下单」
+    const readOnly = describeConnection(on(), context({ server: row(false) }))
+    expect(readOnly.trading.status.kind).not.toBe('connected')
+    expect(readOnly.trading.text).toBe('只能看')
+    expect(describeConnection(on(), context({ server: row(true) })).trading.text).toBe('可以下单')
+  })
+
   it('界面说要连、服务还没收到：账户与下单是「正在连接」，不画绿灯也不画不可用', () => {
     const channels = describeConnection(
       on(),

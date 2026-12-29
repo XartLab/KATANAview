@@ -10922,6 +10922,10 @@ msgstr "删除 {length} 条{label}"
 msgid "删除 {name}"
 msgstr "删除 {name}"
 
+#: src/shell/connections/ConnectionList.tsx
+msgid "删除 {tdxName}"
+msgstr "删除 {tdxName}"
+
 #. placeholder {0}: row.name
 #: src/shell/workspace/MyStuff.tsx
 msgid "删除：{0}"
@@ -10943,6 +10947,10 @@ msgstr "删除「{name}」？保存的密钥也会一起删掉。"
 #: src/shell/connections/ConnectionRow.tsx
 msgid "删除「{name}」？服务里保存的路径也会一起删掉，通达信的文件不会动。"
 msgstr "删除「{name}」？服务里保存的路径也会一起删掉，通达信的文件不会动。"
+
+#: src/shell/connections/ConnectionList.tsx
+msgid "删除「{tdxName}」？服务里保存的路径也会一起删掉，通达信的文件不会动。"
+msgstr "删除「{tdxName}」？服务里保存的路径也会一起删掉，通达信的文件不会动。"
 
 #: src/shell/menus/AddMenu.tsx
 msgctxt "tooltip"
@@ -11980,6 +11988,7 @@ msgstr "取数状况"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/shell/alerts/AlertDialog.tsx
+#: src/shell/connections/ConnectionList.tsx
 #: src/shell/connections/ConnectionRow.tsx
 #: src/shell/connections/CustomSourceEditor.tsx
 #: src/shell/connections/PaperAccountRows.tsx
@@ -12473,6 +12482,10 @@ msgstr "只能改草稿"
 #: src/analysis/brief/book.ts
 msgid "只能改还没接受的条件"
 msgstr "只能改还没接受的条件"
+
+#: src/connections/connect/connection-state.ts
+msgid "只能看"
+msgstr "只能看"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
@@ -14485,6 +14498,11 @@ msgstr "存档里没有跟这一天接近的交易日：把容差放宽，或换
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.uidUnreadable"
+msgstr "存的密钥读不出来"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.notConnectable"
 msgstr "存的密钥读不出来：点「设置」重新填一次 Key"
 
@@ -14694,7 +14712,7 @@ msgstr "密钥保险箱用不了：{reason}"
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.notActive"
-msgstr "密钥已存好，账户通道现在接着另一个连接（一次只接一个）"
+msgstr "密钥已存好，账户通道现在没有接这个连接"
 
 #. js-lingui-explicit-id
 #: packages/service/src/secrets/vault.ts
@@ -15344,6 +15362,11 @@ msgstr "已保存"
 #: src/shell/settings/NetworkSettingsPage.tsx
 msgid "已保存，不显示；留空不改，两项都清空再保存是删除"
 msgstr "已保存，不显示；留空不改，两项都清空再保存是删除"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/live.ts
+msgid "service.okx.uidUnconfirmed"
+msgstr "已保存。连接「{other}」绑的是哪个账户没能确认（{detail}），排除不了和这次是同一个账户"
 
 #: src/shell/connections/CustomSourceEditor.tsx
 msgid "已保存一份（不再显示），填了就换掉"
@@ -18683,10 +18706,6 @@ msgstr "排法"
 #: src/analysis/cycle-tools.ts
 msgid "排行区间"
 msgstr "排行区间"
-
-#: src/shell/connections/ConnectionRow.tsx
-msgid "排队中"
-msgstr "排队中"
 
 #: src/analysis/formula-tool.ts
 #: src/analysis/history-tools.ts
@@ -26366,6 +26385,7 @@ msgstr "确定性的模拟市场，不是真实行情"
 msgid "确认作废 {0}？"
 msgstr "确认作废 {0}？"
 
+#: src/shell/connections/ConnectionList.tsx
 #: src/shell/connections/ConnectionRow.tsx
 #: src/shell/settings/TradeArchiveSettings.tsx
 #: src/shell/settings/TranslationsSettingsPage.tsx
@@ -29563,6 +29583,10 @@ msgstr "账户、持仓和订单只读，不可下单。行情需另接数据源
 msgid "账户、授权、行情或交易连接已变化"
 msgstr "账户、授权、行情或交易连接已变化"
 
+#: src/shell/alerts/external-order-text.ts
+msgid "账户「{name}」：{message}"
+msgstr "账户「{name}」：{message}"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/helpers.ts
 msgid "ledger.account.sourceRejectsWrite"
@@ -29676,10 +29700,6 @@ msgstr "账户还没连上，不能下单"
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.tradingDown"
 msgstr "账户连接断开，不能下单"
-
-#: src/connections/connect/connection-state.ts
-msgid "账户通道已被其他连接占用。"
-msgstr "账户通道已被其他连接占用。"
 
 #: src/connections/connect/connection-state.ts
 msgid "账户通道没有接上"
@@ -32321,10 +32341,6 @@ msgstr "连接你的 Agent"
 #: src/shell/connections/ConnectionList.tsx
 msgid "连接列表"
 msgstr "连接列表"
-
-#: src/connections/connect/connection-actions.ts
-msgid "连接太多了，最多 {MAX_CONNECTIONS} 个：先删掉不用的"
-msgstr "连接太多了，最多 {MAX_CONNECTIONS} 个：先删掉不用的"
 
 #: src/connections/connect/connection-registry.ts
 msgid "连接太多了：先删掉不用的"
