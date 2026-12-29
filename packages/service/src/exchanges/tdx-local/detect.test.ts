@@ -7,7 +7,7 @@ import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { autoOrder } from '../ashare/routing.ts'
 import { createTdxLocalAdmin } from './admin.ts'
-import { createDetector, defaultRoots, isFresh } from './detect.ts'
+import { createDetector, createRecheck, defaultRoots, isFresh, SLOW_LIMIT } from './detect.ts'
 import { createTdxLocal } from './index.ts'
 import { createSettings } from './settings.ts'
 import { dayRecord, writeRecords } from './test-support.ts'
@@ -67,22 +67,43 @@ describe('认哪些', () => {
     expect((await detector(root)())?.path).toBe(inside)
   })
 
-  it('一个盘一直不回应：到点不等它，别的照找；它没回来之前不再问', async () => {
-    const hang = vi.fn(() => new Promise<never>(() => {}))
+  it('一个盘超时过一次：别的照找，之后它回来了也不再扫', async () => {
+    let release = () => {}
+    const hang = vi.fn(() => new Promise<[]>((resolve) => (release = () => resolve([]))))
     const find = createDetector({
       roots: () => ['hung', 'ok'],
       timeoutMs: 10,
       scan: (root) => (root === 'hung' ? hang() : Promise.resolve([{ path: 'ok', through: '2024-10-23' }])),
     })
     expect((await find())?.path).toBe('ok')
+    release()
+    await new Promise((resolve) => setTimeout(resolve, 0))
     expect((await find())?.path).toBe('ok')
     expect(hang).toHaveBeenCalledTimes(1)
   })
 
-  it('环境变量换掉默认的盘：空串是哪儿都不找', () => {
-    expect(defaultRoots({ KATANA_TDX_ROOTS: '' }, 'win32')).toEqual([])
-    expect(defaultRoots({}, 'win32')[0]).toBe('C:\\')
-    expect(defaultRoots({}, 'linux')).toEqual([])
+  it('盘一个接一个扫，不同时占几个读文件的线程', async () => {
+    let running = 0
+    let most = 0
+    const find = createDetector({
+      roots: () => ['a', 'b', 'c'],
+      scan: async () => {
+        most = Math.max(most, ++running)
+        await new Promise((resolve) => setTimeout(resolve, 1))
+        running--
+        return []
+      },
+    })
+    await find()
+    expect(most).toBe(1)
+  })
+
+  it('默认只看系统说是固定盘的；环境变量换掉清单，空串是哪儿都不找', async () => {
+    const ask = vi.fn(async () => 'C:\\\r\nD:\\\r\n\r\n')
+    expect(await defaultRoots({}, 'win32', ask)).toEqual(['C:\\', 'D:\\'])
+    expect(await defaultRoots({ KATANA_TDX_ROOTS: '' }, 'win32', ask)).toEqual([])
+    expect(await defaultRoots({}, 'linux', ask)).toEqual([])
+    expect(ask).toHaveBeenCalledTimes(1)
   })
 })
 
@@ -106,6 +127,73 @@ async function service(root: string, stored: string | null = null) {
     (await admin({ method } as IncomingMessage, '/tdx-local', 'ui'))!.body as Record<string, unknown>
   return { tdx, call, settings, data, tick: () => tick(), period: () => period }
 }
+
+describe('复查找到的那一个', () => {
+  const found = { path: 'D:/new_tdx/vipdoc', through: '2024-10-22' }
+
+  it('偶尔一次不回应照旧用着，连着几次才算没了；回应过就从头数', async () => {
+    let answer: 'hang' | 'ok' | 'gone' = 'hang'
+    const release: (() => void)[] = []
+    const recheck = createRecheck({
+      timeoutMs: 5,
+      check: () =>
+        answer === 'hang'
+          ? new Promise((resolve) => release.push(() => resolve(found)))
+          : Promise.resolve(answer === 'ok' ? found : null),
+    })
+    for (let at = 1; at < SLOW_LIMIT; at++) expect(await recheck(found)).toEqual(found)
+    // 前一次还没回来时不再问。
+    expect(release).toHaveLength(1)
+    release[0]!()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    for (let at = 1; at < SLOW_LIMIT; at++) expect(await recheck(found)).toEqual(found)
+    expect(await recheck(found)).toBeNull()
+  })
+
+  it('回应说不在了就立刻算没了', async () => {
+    expect(await createRecheck({ check: async () => null })(found)).toBeNull()
+  })
+
+  it('找到过以后重找只复查它，不再全盘扫', async () => {
+    const detect = vi.fn(async () => found)
+    let tick = () => {}
+    const recheck = vi.fn(async () => found)
+    const tdx = createTdxLocal({
+      stored: () => null,
+      detect,
+      recheck,
+      every: (_ms, run) => {
+        tick = run
+      },
+    })
+    await tdx.rescan()
+    await tdx.rescan()
+    tick()
+    await vi.waitFor(() => expect(recheck.mock.calls.length).toBeGreaterThan(2))
+    expect(detect).toHaveBeenCalledTimes(1)
+  })
+
+  it('自己找到的路径不出现在报错里；用户填的照旧带', async () => {
+    const root = await drive()
+    const vipdoc = await install(root, 'new_tdx', 20241022)
+    const ask = (stored: string | null) => {
+      const tdx = createTdxLocal({ stored: () => stored, detect: detector(root), now: () => NOW, every: () => {} })
+      return tdx.rescan().then(() =>
+        tdx.provider
+          .open({ now: () => NOW, every: () => () => {} })
+          .feed!.getBars({ symbol: '000002.XSHE', interval: 'D', limit: 5, signal: new AbortController().signal })
+          .then(
+            () => '',
+            (error: unknown) => (error as Error).message,
+          ),
+      )
+    }
+    const auto = await ask(null)
+    expect(auto).toContain('没有这个文件')
+    expect(auto).not.toContain('tdx-detect-')
+    expect(await ask(vipdoc)).toContain('tdx-detect-')
+  })
+})
 
 describe('没填路径时', () => {
   it('启动不等查找：查找卡着，现状照样立刻回来', async () => {

@@ -8608,6 +8608,10 @@ msgstr "更多"
 msgid "更多设置…"
 msgstr "更多设置…"
 
+#: src/panels/chart/parts/ChartBadges.tsx
+msgid "更早的 K 线来自本机离线数据（{from}）"
+msgstr "更早的 K 线来自本机离线数据（{from}）"
+
 #: src/panels/chart/history-edge.ts
 msgid "更早的可接本地通达信的 1、5 分钟文件（连接 › A 股数据源 › 分钟K）"
 msgstr "更早的可接本地通达信的 1、5 分钟文件（连接 › A 股数据源 › 分钟K）"
@@ -8734,6 +8738,14 @@ msgstr "本月"
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.maximum-levels.text.currentMonth"
 msgstr "本月"
+
+#: src/panels/chart/parts/ChartBadges.tsx
+msgid "本机离线数据（{from}）"
+msgstr "本机离线数据（{from}）"
+
+#: src/panels/chart/parts/ChartBadges.tsx
+msgid "本机离线数据（{from}），停在 {through}"
+msgstr "本机离线数据（{from}），停在 {through}"
 
 #: src/panels/chart/drawings/drawing-settings/InputsTab.tsx
 msgid "杠杆"

@@ -11,6 +11,8 @@ import { describe, expect, it, vi } from 'vite-plus/test'
 import { createDayBarsStore, lakeDirOf, type DayBarsStore } from './day-bars.ts'
 import { ashareAdapter, ashareInfo } from './index.ts'
 import { createLocalDays } from './local-days.ts'
+import { createBarStream } from '../../monitor/bar-stream.ts'
+import { loaderFor } from '../../research/universe.ts'
 import { createAshareRouter } from './router.ts'
 import { ashareProviderSet, autoOrder, createRoutingStore, type AshareProvider } from './routing.ts'
 
@@ -72,12 +74,34 @@ describe('本机日线', () => {
   })
 })
 
-const bar = (date: string): Bar => ({ time: day(date), open: 1, high: 1, low: 1, close: 1, volume: 1 })
-const HISTORY = ['2024-10-14', '2024-10-15'].map(bar)
+const bar = (date: string, close = 1): Bar => ({ time: day(date), open: 1, high: 1, low: 1, close, volume: 1 })
+/** 联网的只给最近两天，本机的往前多三天；两边对得上。 */
+const HISTORY = ['2024-10-14', '2024-10-15'].map((date) => bar(date))
+const LOCAL = ['2024-10-09', '2024-10-10', '2024-10-11', '2024-10-14', '2024-10-15'].map((date) => bar(date))
 
 /** 联网的公开数据和一个离线源；离线源的订阅故意报「在更新」，组合层要是拿它接订阅就露出来。 */
 function setup() {
-  const online = { down: false, push: (_bar: Bar) => {}, status: (_live: boolean, _message?: string) => {} }
+  let now = day('2024-10-16')
+  const ticks = new Set<() => void>()
+  const clock = {
+    now: () => now,
+    every: (_ms: number, tick: () => void) => {
+      ticks.add(tick)
+      return () => void ticks.delete(tick)
+    },
+  }
+  const advance = async (ms = 20_000) => {
+    now += ms
+    for (const tick of ticks) tick()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+  }
+  const online = {
+    down: false,
+    bars: HISTORY,
+    asked: 0,
+    push: (_bar: Bar) => {},
+    status: (_live: boolean, _message?: string) => {},
+  }
   const builtin: AshareProvider = {
     id: 'ashare',
     name: '公开数据',
@@ -85,8 +109,9 @@ function setup() {
     open: () => ({
       feed: {
         getBars: async () => {
+          online.asked++
           if (online.down) throw new WireError('source_error', '公开数据断了')
-          return HISTORY
+          return online.bars
         },
         subscribeBars: (_request, onBar, onStatus) => {
           online.push = onBar
@@ -96,7 +121,7 @@ function setup() {
       },
     }),
   }
-  const local = { fails: 0, subscribed: vi.fn() }
+  const local = { fails: 0, bars: LOCAL, subscribed: vi.fn() }
   const offline: AshareProvider = {
     id: 'offline',
     name: '离线源',
@@ -105,9 +130,9 @@ function setup() {
     offline: { through: () => '2024-10-15' },
     open: () => ({
       feed: {
-        getBars: async () => {
+        getBars: async ({ end = Infinity }) => {
           if (local.fails-- > 0) throw new WireError('not_found', '没有这只')
-          return HISTORY
+          return local.bars.filter((item) => item.time <= end)
         },
         subscribeBars: (_request, _onBar, onStatus) => {
           local.subscribed()
@@ -118,6 +143,7 @@ function setup() {
     }),
   }
   const log = vi.fn()
+  const routing = createRoutingStore({})
   const router = createAshareRouter({
     base: ashareInfo(),
     builtin,
@@ -125,25 +151,31 @@ function setup() {
       throw new WireError('not_found', 'none')
     },
     providers: ashareProviderSet([offline]),
-    store: createRoutingStore({}),
+    store: routing,
+    clock,
     log,
   })
-  const feed = router.open({ now: () => 0, every: () => () => {} }).feed!
+  const feed = router.open(clock).feed!
   const request = { symbol: REF, interval: 'D' }
-  const get = (extra: { end?: number } = {}) => feed.getBars({ ...request, limit: 500, signal, ...extra })
+  /** 提醒、扫描那样的取数：不带离线许可。 */
+  const get = (extra: { end?: number; offline?: () => void } = {}) =>
+    feed.getBars({ ...request, limit: 500, signal, ...extra })
+  const seen = vi.fn()
+  /** 看图的取数。 */
+  const view = (extra: { end?: number } = {}) => get({ ...extra, offline: seen })
   const watch = () => {
     const states: [boolean, string][] = []
     const bars: Bar[] = []
     const reset = vi.fn()
     const stop = feed.subscribeBars(
-      request,
+      { ...request, offline: true },
       (item) => bars.push(item),
       (live, message?: Text) => states.push([live, message === undefined ? '' : textOf(message)]),
       reset,
     )
     return { states, bars, reset, stop }
   }
-  return { online, local, offline, builtin, router, log, get, watch }
+  return { online, local, offline, builtin, router, routing, feed, clock, advance, log, get, view, seen, watch }
 }
 
 describe('接线', () => {
@@ -186,54 +218,135 @@ describe('离线数据在组合层', () => {
     ])
   })
 
-  it('公开数据断了，新打开的图用离线的历史', async () => {
-    const { online, get } = setup()
-    online.down = true
-    expect(await get()).toEqual(HISTORY)
-  })
-
-  it('开着的图保留图上的，不换成离线的；关掉再打开才用离线的', async () => {
-    const { online, get, watch } = setup()
-    await get()
-    const chart = watch()
+  it('公开数据断了：看图的给离线历史并说明停在哪天；提醒、扫描这类不带许可的照旧报错', async () => {
+    const { online, get, view, seen } = setup()
     online.down = true
     await expect(get()).rejects.toThrow('公开数据断了')
-    // 往回翻历史不受这条限制。
-    expect(await get({ end: day('2024-10-15') })).toEqual(HISTORY)
-    chart.stop()
+    expect(await view()).toEqual(LOCAL)
+    expect(seen).toHaveBeenLastCalledWith({ source: '离线源', through: '2024-10-15' })
+  })
+
+  it('日线提醒在联网全断时是过期，不是「轮询中」', async () => {
+    const { online, feed, clock } = setup()
+    online.down = true
+    const stream = createBarStream({
+      symbol: REF,
+      interval: 'D',
+      adjust: undefined,
+      step: 86_400_000,
+      feed,
+      now: clock.now,
+      from: () => null,
+      track: () => {},
+      onSure: () => {},
+      onPush: () => {},
+    })!
+    stream.start()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    online.status(false, '连不上')
+    expect(stream.stale(false)?.code).toBe('stale')
+    stream.close()
+  })
+
+  it('扫描在联网全断时报错，不拿离线的旧数出信号', async () => {
+    const { online, feed } = setup()
+    online.down = true
+    const load = loaderFor({ feed } as Parameters<typeof loaderFor>[0], { interval: 'D', asOf: null, limit: 500 })
+    await expect(load({ symbol: REF } as Parameters<typeof load>[0], signal)).rejects.toThrow('公开数据断了')
+  })
+
+  it('联网的在冷却里也仍然先问它：离线的永远排最后，它顶上也不算联网取到了', async () => {
+    const { online, view, get, router } = setup()
+    online.down = true
+    for (let at = 0; at < 3; at++) await view()
+    const state = router.routing.matrix().find((item) => item.id === 'bars.daily')!
+    expect(state.auto!.lastOkAt ?? null).toBeNull()
+    expect(state.lastFetch).toMatchObject({ source: 'ashare', ok: false })
+    online.down = false
+    const before = online.asked
     expect(await get()).toEqual(HISTORY)
+    expect(online.asked).toBe(before + 1)
+  })
+
+  it('图上是联网数据：往左只补对得上的更早历史，最新一段不被旧的换掉，账本不记离线的', async () => {
+    const { online, local, view, watch } = setup()
+    const chart = watch()
+    await view()
+    online.down = true
+    await expect(view()).rejects.toThrow('公开数据断了')
+    await expect(view({ end: day('2024-10-15') })).rejects.toThrow('公开数据断了')
+    expect(await view({ end: day('2024-10-14') - 1 })).toEqual(LOCAL.slice(0, 3))
+    // 复权基准对不上的不接。
+    local.bars = LOCAL.map((item) => ({ ...item, close: 2, open: 2, high: 2, low: 2 }))
+    await expect(view({ end: day('2024-10-14') - 1 })).rejects.toThrow('公开数据断了')
+    online.down = false
+    expect(await view()).toEqual(HISTORY)
+    chart.stop()
+  })
+
+  it('先看到离线历史的图：联网的口径不同也照样接得回来', async () => {
+    const { online, local, view, watch } = setup()
+    local.bars = LOCAL.map((item) => ({ ...item, close: 2, open: 2, high: 2, low: 2 }))
+    const chart = watch()
+    online.down = true
+    await view()
+    online.down = false
+    expect(await view()).toEqual(HISTORY)
+    chart.stop()
+  })
+
+  it('订阅没报过断开：联网一恢复也让图整段重取，重取前不接实时', async () => {
+    const { online, view, watch, advance } = setup()
+    const chart = watch()
+    online.down = true
+    await view()
+    await advance()
+    online.push(bar('2024-10-23'))
+    expect(chart.reset).not.toHaveBeenCalled()
+    online.down = false
+    expect(chart.bars).toHaveLength(0)
+    await advance()
+    expect(chart.reset).toHaveBeenCalledTimes(1)
+    await view()
+    online.push(bar('2024-10-23'))
+    expect(chart.bars).toHaveLength(1)
+    await advance()
+    expect(chart.reset).toHaveBeenCalledTimes(1)
+    chart.stop()
   })
 
   it('订阅不接离线源：报断开并写明数据停在哪天', async () => {
-    const { online, local, get, watch } = setup()
+    const { online, local, view, watch } = setup()
     online.down = true
-    await get()
     const chart = watch()
+    await view()
     online.status(false, '连不上')
-    expect(chart.states).toEqual([[false, expect.stringContaining('连不上')]])
-    expect(chart.states[0]![1]).toContain('本机离线数据，停在 2024-10-15')
+    expect(chart.states.at(-1)).toEqual([false, expect.stringContaining('连不上')])
+    expect(chart.states.at(-1)![1]).toContain('本机离线数据，停在 2024-10-15')
     expect(local.subscribed).not.toHaveBeenCalled()
+    chart.stop()
   })
 
-  it('接回实时时图上还是离线历史：让图重取一次', async () => {
-    const { online, get, watch } = setup()
+  it('离线数据翻到头说够不着，不当成没有更早的；用户自己选定它时照原样回空', async () => {
+    const { online, view, get, routing, router } = setup()
     online.down = true
-    await get()
-    const chart = watch()
-    online.status(false, '连不上')
-    online.status(true)
-    online.push(bar('2024-10-23'))
-    online.push(bar('2024-10-23'))
-    expect(chart.reset).toHaveBeenCalledTimes(1)
-    expect(chart.bars).toHaveLength(2)
+    await expect(view({ end: day('2024-10-01') })).rejects.toThrow()
+    await routing.set('bars.daily', 'offline')
+    // 看图的这一次照常记到「最近一次」。
+    expect(await view()).toEqual(LOCAL)
+    const row = router.routing.matrix().find((item) => item.id === 'bars.daily')!
+    expect(row.lastFetch).toMatchObject({ source: 'offline', ok: true })
+    // 自己选定的来源对提醒、扫描也给。
+    expect(await get()).toEqual(LOCAL)
+    expect(await get({ end: day('2024-10-01') })).toEqual([])
   })
 
   it('离线源这只给不出，不把它整个停用', async () => {
-    const { online, local, get, log } = setup()
+    const { online, local, view, log } = setup()
     online.down = true
     local.fails = 3
-    for (let at = 0; at < 3; at++) await expect(get()).rejects.toThrow('公开数据断了')
+    for (let at = 0; at < 3; at++) await expect(view()).rejects.toThrow('公开数据断了')
     expect(log.mock.calls.flat().join()).not.toContain('@offline')
-    expect(await get()).toEqual(HISTORY)
+    expect(await view()).toEqual(LOCAL)
   })
 })

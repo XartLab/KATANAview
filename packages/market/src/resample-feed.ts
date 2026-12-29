@@ -165,8 +165,9 @@ async function foldBars(feed: ServedFeed, plan: Plan, request: BarsRequest, page
     const bars = await feed.getBars({
       symbol,
       interval: base,
-      // 复权原样带给底周期：合出来的桶就是复权好的底柱合的。
+      // 复权原样带给底周期：合出来的桶就是复权好的底柱合的。离线许可也照带。
       ...(adjust === undefined ? {} : { adjust }),
+      ...(request.offline ? { offline: request.offline } : {}),
       ...(lower === undefined ? {} : { start: lower }),
       ...(cursor === undefined ? {} : { end: cursor }),
       limit: want,
@@ -229,7 +230,7 @@ function groupByBucket(bars: readonly Bar[], rule: BucketRule): Bar[] {
 function liveBars(
   feed: ServedFeed,
   plan: Plan,
-  { symbol, adjust }: BarsSubscription,
+  { symbol, adjust, offline }: BarsSubscription,
   onBar: (bar: Bar, backfill?: boolean) => void,
   onStatus?: ServedStatusListener,
   onResetCacheNeeded?: () => void,
@@ -302,7 +303,7 @@ function liveBars(
   }
 
   const unsubscribe = feed.subscribeBars(
-    { symbol, interval: base, ...withAdjust },
+    { symbol, interval: base, ...withAdjust, ...(offline ? { offline } : {}) },
     (bar, backfill) => {
       if (stopped) return
       if (ready) apply(bar, backfill)

@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 没填路径时自己找本机的通达信（#2499）：每个固定盘的根目录和 Program Files 下看一层，名字里带 tdx 或 zd_ 开头的文件夹当候选，不递归扫盘，只读。
+// 没填路径时自己找本机的通达信（#2499）：每个固定盘（网络盘、移动盘不看）的根目录和 Program Files 下看一层，名字里带 tdx 或 zd_ 开头的文件夹当候选，不递归扫盘，只读。
 // 找到的要真有数据且不旧才算：大盘指数和几只大票里最新的那根日线，离现在应有的最近交易日不超过 STALE_DAYS 个交易日。
-// 目录在但空着的不选。多个可用取数据最新的。一个盘卡住只丢这个盘：到点不等了，它没回来之前也不再问它。
+// 目录在但空着的不选。多个可用取数据最新的。一个盘超时过一次，这次服务期间不再扫它。盘一个接一个扫，读文件也是串行的。
 
+import { execFile } from 'node:child_process'
 import { readdir } from 'node:fs/promises'
 import { delimiter, join } from 'node:path'
 import { isTradingDay } from '@katanaview/market/rules'
@@ -28,15 +29,36 @@ const DAY = 86_400_000
 
 export type Found = { path: string; through: string }
 
+/** 问系统有哪些固定盘：GetDriveType 不碰盘上的内容，网络盘断着也立刻回。 */
+const FIXED_DRIVES =
+  "[IO.DriveInfo]::GetDrives() | Where-Object { $_.DriveType -eq 'Fixed' } | ForEach-Object { $_.Name }"
+
+const powershell = (): Promise<string> =>
+  new Promise((resolve, reject) => {
+    execFile(
+      'powershell.exe',
+      ['-NoProfile', '-NonInteractive', '-Command', FIXED_DRIVES],
+      { timeout: 10_000, windowsHide: true },
+      (error, stdout) => (error ? reject(error) : resolve(stdout)),
+    )
+  })
+
 /**
- * 默认看哪些盘：Windows 上 C 到 Z（没有的盘一问就回「不存在」）；别的系统没有通达信。
+ * 默认看哪些盘：Windows 上的固定盘；别的系统没有通达信。问不出来就抛，这次不找。
  * 环境变量 KATANA_TDX_ROOTS（路径分隔符隔开）换掉这份清单，空串是哪儿都不找：测试用，不碰真机目录。
  */
-export function defaultRoots(env: NodeJS.ProcessEnv = process.env, platform = process.platform): string[] {
+export async function defaultRoots(
+  env: NodeJS.ProcessEnv = process.env,
+  platform = process.platform,
+  ask: () => Promise<string> = powershell,
+): Promise<string[]> {
   const given = env.KATANA_TDX_ROOTS
   if (given !== undefined) return given.split(delimiter).filter((item) => item !== '')
   if (platform !== 'win32') return []
-  return Array.from({ length: 24 }, (_, at) => `${String.fromCharCode(67 + at)}:\\`)
+  return (await ask())
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => /^[A-Za-z]:\\$/.test(line))
 }
 
 /** vipdoc 里日线最新到哪天（YYYY-MM-DD）；那几只一只都读不出来是 null。 */
@@ -106,7 +128,7 @@ async function scanRoot(root: string, now: number): Promise<Found[]> {
 }
 
 export type DetectorOptions = {
-  roots?: () => readonly string[]
+  roots?: () => readonly string[] | Promise<readonly string[]>
   now?: () => number
   timeoutMs?: number
   log?: (message: string, error?: unknown) => void
@@ -118,7 +140,7 @@ export function createDetector(options: DetectorOptions = {}): () => Promise<Fou
   const roots = options.roots ?? (() => defaultRoots())
   const now = options.now ?? Date.now
   const scan = options.scan ?? scanRoot
-  /** 超时了还没回来的盘：回来之前不再问，免得占满读文件的线程。 */
+  /** 超时过的盘：这次服务期间不再扫，免得占满读文件的线程。 */
   const stuck = new Set<string>()
 
   function bounded(root: string): Promise<Found[]> {
@@ -136,7 +158,6 @@ export function createDetector(options: DetectorOptions = {}): () => Promise<Fou
         })
         .then((found) => {
           clearTimeout(timer)
-          stuck.delete(root)
           resolve(found)
         })
     })
@@ -144,8 +165,36 @@ export function createDetector(options: DetectorOptions = {}): () => Promise<Fou
 
   return async () => {
     let best: Found | null = null
-    for (const root of roots())
+    for (const root of await roots())
       for (const hit of await bounded(root)) if (!best || hit.through > best.through) best = hit
     return best
+  }
+}
+
+/** 复查原来那个最多连着超时几次还算在。 */
+export const SLOW_LIMIT = 3
+
+/**
+ * 复查已经找到的那一个（不重扫全盘）：不在了、旧了回 null；一时没回应照旧用着，连着 SLOW_LIMIT 次才算没了。
+ * 上一次还没回来就不再去问。
+ */
+export function createRecheck(options: { now?: () => number; timeoutMs?: number; check?: typeof usable } = {}) {
+  const now = options.now ?? Date.now
+  const check = options.check ?? usable
+  let pending = false
+  let slow = 0
+  return async (found: Found): Promise<Found | null> => {
+    const missed = () => (++slow < SLOW_LIMIT ? found : null)
+    if (pending) return missed()
+    pending = true
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => resolve(missed()), options.timeoutMs ?? DRIVE_TIMEOUT_MS)
+      void check(found.path, now()).then((still) => {
+        pending = false
+        clearTimeout(timer)
+        slow = 0
+        resolve(still)
+      })
+    })
   }
 }

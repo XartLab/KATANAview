@@ -2655,6 +2655,11 @@ msgid "service.ashare.route.basis"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.route.reach"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.venue.sourceNoVenue"
 msgstr "The {source} account has no venue yet"

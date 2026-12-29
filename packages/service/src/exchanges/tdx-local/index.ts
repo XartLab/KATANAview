@@ -16,9 +16,10 @@ import { WireError, type Reason } from '@katanaview/market/wire/protocol'
 import { type Message } from '@katanaview/market/wire/message'
 import { type ServedStatusListener } from '@katanaview/market/wire/source'
 import { beijingDate, isoDate } from '../ashare/periods.ts'
+import { withoutPaths } from '../ashare/day-bars.ts'
 import { capabilityOfInterval, type AshareProvider } from '../ashare/routing.ts'
 import { createBars, NATIVE_INTERVALS } from './bars.ts'
-import { lastDailyDate, usable, type Found } from './detect.ts'
+import { createRecheck, lastDailyDate, type Found } from './detect.ts'
 import { createDirectory } from './directory.ts'
 import { PathProblem, resolveVipdoc } from './vipdoc.ts'
 
@@ -47,6 +48,8 @@ export type TdxLocalOptions = {
   now?: () => number
   /** 没填路径时找本机的通达信（detect.ts 的 createDetector）；不给就不找。 */
   detect?: () => Promise<Found | null>
+  /** 复查找到的那一个（detect.ts 的 createRecheck）。 */
+  recheck?: (found: Found) => Promise<Found | null>
   /** 定时重找用的定时器（测试里换掉）。 */
   every?: (ms: number, tick: () => void) => void
 }
@@ -68,7 +71,7 @@ export function createTdxLocal(options: TdxLocalOptions): TdxLocal {
   let found: Found | null = null
   let scanning: Promise<void> | null = null
   let scanned = false
-  const clock = options.now ?? Date.now
+  const recheck = options.recheck ?? createRecheck({ now: options.now })
 
   const same = (a: TdxLocalStatus, b: TdxLocalStatus) =>
     a.state === b.state &&
@@ -76,9 +79,9 @@ export function createTdxLocal(options: TdxLocalOptions): TdxLocal {
     (a.state !== 'error' || (b.state === 'error' && a.reason.id === b.reason.id)) &&
     (a.state !== 'ready' || (b.state === 'ready' && a.origin === b.origin && a.through === b.through))
 
-  /** 在后台找，不让调用方等：某个盘卡住不能拖住启动和界面。 */
+  /** 在后台找，不让调用方等：某个盘卡住不能拖住启动和界面。已经找到的只复查（check），不重扫全盘。 */
   function scan(): Promise<void> {
-    if (!options.detect || options.stored() !== null) return Promise.resolve()
+    if (!options.detect || options.stored() !== null || found) return Promise.resolve()
     scanned = true
     scanning ??= options
       .detect()
@@ -99,9 +102,11 @@ export function createTdxLocal(options: TdxLocalOptions): TdxLocal {
       // 上次找到的还在、还不旧才继续用。
       const before = found
       if (before) {
-        const still = await usable(before.path, clock())
+        const still = await recheck(before)
         // 检查期间重找出了新结果的，以新结果为准。
         if (found === before) found = still
+        // 没了：下一次问现状时重扫全盘。
+        if (!found) scanned = false
       }
       next = found
         ? { state: 'ready', path: found.path, origin: 'auto', through: found.through }
@@ -151,7 +156,8 @@ export function createTdxLocal(options: TdxLocalOptions): TdxLocal {
       ((ms: number, tick: () => void) => {
         setInterval(tick, ms).unref()
       })
-    every(RESCAN_MS, () => void rescan())
+    // 找到了的只复查它，没找到才全盘找。
+    every(RESCAN_MS, () => void (found ? refresh() : rescan()))
   }
 
   // 目录与 K 线读的是存着的路径（不是检查过的）：路径刚恢复（U 盘插回来）时不用等下一次检查就能读；读不了的错带文件名与原因。
@@ -162,6 +168,18 @@ export function createTdxLocal(options: TdxLocalOptions): TdxLocal {
   const lastKey = (symbol: string, interval: string) => `${capabilityOfInterval(interval)}|${symbol}`
   const directory = createDirectory({ root, log: options.log, now: options.now })
   const bars = createBars({ root, pollMs: options.pollMs })
+
+  /** 路径是自己找到的时，错误里不带它：这些错会到没权限看设置的角色手里。填的路径照旧带，好照着改。 */
+  const hidden = (error: unknown): unknown => {
+    if (options.stored() !== null) return error
+    if (!(error instanceof WireError)) return new Error(withoutPaths(error))
+    const { reason } = error
+    return new WireError(
+      error.code,
+      withoutPaths(error.message),
+      reason && typeof reason.text === 'string' ? { ...reason, text: withoutPaths(reason.text) } : reason,
+    )
+  }
 
   const refuse = (interval: string) => new WireError('unsupported', `本地通达信不提供这个周期：${interval}`)
   const served = new Set(SERVED)
@@ -181,10 +199,13 @@ export function createTdxLocal(options: TdxLocalOptions): TdxLocal {
           return got
         } catch (error) {
           void refresh()
-          throw error
+          throw hidden(error)
         }
       },
-      subscribeBars: bars.subscribeBars,
+      subscribeBars: ((request, onBar, onStatus) =>
+        bars.subscribeBars(request, onBar, (live, message) =>
+          onStatus?.(live, typeof message === 'string' && options.stored() === null ? withoutPaths(message) : message),
+        )) satisfies typeof bars.subscribeBars,
     },
     { native: () => NATIVE_INTERVALS },
   )
@@ -235,7 +256,7 @@ export function createTdxLocal(options: TdxLocalOptions): TdxLocal {
           return await directory.get()
         } catch (error) {
           void refresh()
-          throw error
+          throw hidden(error)
         }
       },
     }),
