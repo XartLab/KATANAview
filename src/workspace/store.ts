@@ -2107,6 +2107,8 @@ export function createConsoleController(
       origin ? mine.reduce((state, workspace) => markAgentWrites(before, state, workspace.id, origin), after) : after
     if (message.type === 'symbol') {
       if (message.symbol !== null && unknownSymbol(message.symbol, openSourceIds(store.state.prefs.connections))) return
+      // 别的窗口选过或清空过：这边还在等的自动选品作废
+      if (message.group === 'A') for (const workspace of mine) opening.cancel(workspace.id)
       update((current) =>
         markReceived(
           current,
@@ -2998,6 +3000,7 @@ export function createConsoleController(
       opening.connected()
     },
     openingConnectionStatus: opening.connected,
+    openingConnectionRestored: opening.restored,
     /** 连接动作怎么送到服务：连上服务后由 connection-sync.ts 装上，断了就拿掉。 */
     setConnectionSender: (sender: ConnectionSender | null) => {
       connectionSender = sender

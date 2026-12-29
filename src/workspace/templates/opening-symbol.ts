@@ -16,6 +16,8 @@ export function createOpeningSymbols(
   type Request = { ids: string[]; recent: string[]; loading: boolean }
   const requests = new Map<string, Request>()
   const failed = new Map<string, readonly string[]>()
+  // 因为连不上本机服务才失败的：服务回来就不该再挡着首屏的快捷连接
+  const offline = new Set<string>()
   let listed = false
   let failure: string | undefined
   let stop: (() => void) | undefined
@@ -26,6 +28,7 @@ export function createOpeningSymbols(
     if (!ids) return
     if (error) failed.set(id, ids)
     else failed.delete(id)
+    offline.delete(id)
     requests.delete(id)
     show(ids, error ? { error } : undefined)
     if (!requests.size) {
@@ -71,8 +74,10 @@ export function createOpeningSymbols(
     if (!requests.size || !listed) return
     const connections = openSourceIds(prefs().connections)
     for (const [id, request] of requests) {
-      if (failure || !connections.length) finish(id, failure)
-      else if (serviceSources.listFailed()) finish(id, t`没取到行情源清单，请检查本机服务。`)
+      if (failure || !connections.length) {
+        finish(id, failure)
+        if (failure) offline.add(id)
+      } else if (serviceSources.listFailed()) finish(id, t`没取到行情源清单，请检查本机服务。`)
       else if (!serviceSources.received()) stop ??= serviceSources.subscribe(advance)
       else if (!request.loading) {
         request.loading = true
@@ -95,6 +100,10 @@ export function createOpeningSymbols(
       listed = true
       failure = error
       advance()
+    },
+    /** 服务恢复、列表读到了：清掉断连时留下的错误，不重新选品种。 */
+    restored() {
+      for (const id of offline) finish(id)
     },
     cancel: finish,
     retain(owned: ReadonlySet<string>) {

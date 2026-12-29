@@ -111,6 +111,7 @@ export function followConnections(controller: ConsoleController, deps: Connectio
     if (!alive || pending > 0) return
     if (listed.ok) {
       controller.receiveConnections(listed.connections)
+      controller.openingConnectionRestored()
       controller.setConnectionSender(send)
     } else {
       controller.openingConnectionStatus(listed.message)

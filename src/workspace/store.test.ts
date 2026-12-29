@@ -11,6 +11,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test'
 import { activateLocale } from '../i18n/i18n'
 import { connectTestAgent } from '../agent/test-agent'
 import { currentDirectory, loadDirectory } from '../connections/sources/data-sources'
+import { createWindowsEnv } from './windows-test-env'
 import { liveSourceFor } from '../connections/sources/sources'
 import type { Quote24h } from '@katanaview/market/instruments'
 import { createLedger, createMemoryPort } from '@katanaview/ledger'
@@ -4569,6 +4570,39 @@ describe('首屏默认工作区（交易布局）', () => {
     controller.panelAction(chart.id, { type: 'symbol', symbol: null })
     await pending
     expect(symbols(controller)).toEqual(Array(6).fill(null))
+  })
+
+  it('别的窗口选过又清空：这边迟到的目录不再填回默认品种', async () => {
+    const env = createWindowsEnv()
+    const w1 = env.openWindow()
+    const first = w1.controller.store.state.workspace.activeWorkspaceId
+    await w1.controller.claimWorkspace(first)
+    w1.controller.createWorkspace('ws-2')
+    await env.flush()
+    const w2 = env.openWindow()
+    await w2.controller.claimWorkspace('ws-2')
+    const other = w2.controller.addWidget('ws-2', 'p1', 'chart')!
+    w2.controller.panelAction(other, { type: 'group', group: 'A' })
+    for (const window of [w1, w2]) window.controller.receiveConnections(sim)
+    const source = liveSourceFor('SIM1USDT-PERP.SIM', ['service:sim'])!
+    const directory = await source.directory()
+    let arrive = () => {}
+    const late = new Promise<typeof directory>((resolve) => (arrive = () => resolve(directory)))
+    const spy = vi.spyOn(source, 'directory').mockReturnValue(late)
+    w1.controller.createWorkspaceFromTemplate('four', 'crypto-4-charts')
+    await w1.controller.claimWorkspace('four')
+    expect(spy).toHaveBeenCalled()
+    const four = () =>
+      w1.controller.store.state.workspace.workspaces
+        .find((item) => item.id === 'four')!
+        .layout.panes.flatMap((pane) => pane.widgets.filter((item) => item.group === 'A').map((item) => item.symbol))
+    w2.controller.panelAction(other, { type: 'symbol', symbol: 'SIM2USDT-PERP.SIM' })
+    expect(four()).toEqual(Array(4).fill('SIM2USDT-PERP.SIM'))
+    w2.controller.panelAction(other, { type: 'symbol', symbol: null })
+    arrive()
+    await late
+    await env.flush()
+    expect(four()).toEqual(Array(4).fill(null))
   })
 
   it('无默认连接时不补选，稍后手动连上也不追填；新建的四图仍按同组联动', async () => {
