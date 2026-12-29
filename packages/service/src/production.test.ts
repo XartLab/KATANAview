@@ -17,6 +17,18 @@ const given = vi.hoisted(() => ({
 }))
 /** before：替换存档文件之前先等它；entered：有写停在那里。 */
 const disk = vi.hoisted(() => ({ before: undefined as Promise<void> | undefined, entered: false }))
+/** 衍生品存档关不下来：close 先等它。 */
+const stuck = vi.hoisted(() => ({ derivatives: undefined as Promise<void> | undefined }))
+vi.mock('./exchanges/derivatives-store.ts', async (original) => {
+  const real = await original<typeof import('./exchanges/derivatives-store.ts')>()
+  return {
+    ...real,
+    createDerivativesStore: (...args: Parameters<typeof real.createDerivativesStore>) => {
+      const store = real.createDerivativesStore(...args)
+      return { ...store, close: async () => (await stuck.derivatives, await store.close()) }
+    },
+  }
+})
 vi.mock('./exchanges/ashare/replace-file.ts', async (original) => {
   const real = await original<typeof import('./exchanges/ashare/replace-file.ts')>()
   return {
@@ -158,6 +170,31 @@ describe('正式入口', () => {
       await next.close()
     } finally {
       run.open()
+      await run.rest()
+    }
+  })
+
+  it('衍生品存档关不下来：仓库照样先收好，写入锁当场放掉', async () => {
+    folder = await mkdtemp(join(tmpdir(), 'production-'))
+    vi.useFakeTimers({ toFake: ['Date'], now: NOON })
+    const run = await writing(folder)
+    let release = () => {}
+    stuck.derivatives = new Promise<void>((resolve) => (release = resolve))
+    try {
+      run.open()
+      run.production.sources.close()
+      const closing = run.production.flushDerivatives()
+      await vi.waitFor(async () => {
+        const next = await openWarehouse({ dir: join(folder!, 'warehouse') })
+        const taken = !next.readOnly
+        await next.close()
+        expect(taken).toBe(true)
+      })
+      release()
+      await closing
+    } finally {
+      release()
+      stuck.derivatives = undefined
       await run.rest()
     }
   })

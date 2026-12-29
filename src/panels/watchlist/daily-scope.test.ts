@@ -36,4 +36,14 @@ describe('补日 K 的范围', () => {
         locked: { reason, refs: ['600519.XSHG', '000001.XSHE'] },
       })
   })
+  it('几只问到的原因不一样：给最要人动手的那个，跟自选的排列顺序无关', () => {
+    const reasons: Record<string, string> = { '600519.XSHG': 'read_only', '000001.XSHE': 'no_hard_links' }
+    for (const refs of [
+      ['600519.XSHG', '000001.XSHE'],
+      ['000001.XSHE', '600519.XSHG'],
+    ])
+      expect(summarizeDaily(refs, (ref) => ({ state: 'unsupported', reason: reasons[ref]! })).locked.reason).toBe(
+        'no_hard_links',
+      )
+  })
 })

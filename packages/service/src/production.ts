@@ -391,7 +391,10 @@ export function createProductionSources({
           resolve()
         }, CLOSE_LIMIT_MS)
       })
-      const closed = derivatives.close().finally(() => history.close())
+      // 两边各收各的：一边关不下来，不耽误另一边落盘。
+      const closed = Promise.allSettled([derivatives.close(), history.close()]).then((results) => {
+        for (const result of results) if (result.status === 'rejected') log('关服务时有存档没收好', result.reason)
+      })
       await Promise.race([closed, late]).finally(() => clearTimeout(timer))
     },
     ...createSourceManagement(custom, tokens, venues, systemClock, dataDir),

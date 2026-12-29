@@ -17,7 +17,8 @@ export type DailySummary = {
   config: string[]
   locked: { reason: string; refs: string[] }
 }
-const LOCKED: ReadonlySet<string> = new Set(['read_only', 'no_hard_links', 'lock_failed'])
+/** 越靠后越要人动手：几只是在不同时候问的、原因不一样时，汇总给最靠后的那个。 */
+const LOCKED: readonly string[] = ['read_only', 'lock_failed', 'no_hard_links']
 
 /** 表下面的汇总：只数范围里的品种；齐了、在问、没问过的不数。 */
 export function summarizeDaily(refs: readonly string[], entryOf: (ref: string) => DailyEntry | null): DailySummary {
@@ -26,8 +27,8 @@ export function summarizeDaily(refs: readonly string[], entryOf: (ref: string) =
     if (!isDailyMarket(ref)) continue
     const { state, reason = '' } = entryOf(ref) ?? {}
     if (state === 'preparing') out.preparing.push(ref)
-    else if (state === 'unsupported' && LOCKED.has(reason)) {
-      out.locked.reason = reason
+    else if (state === 'unsupported' && LOCKED.includes(reason)) {
+      if (LOCKED.indexOf(reason) > LOCKED.indexOf(out.locked.reason)) out.locked.reason = reason
       out.locked.refs.push(ref)
     } else if (state === 'unsupported') out.config.push(ref)
     else if (state && state !== 'ready' && state !== 'checking') out.data.push(ref)
