@@ -8952,17 +8952,15 @@ msgid "偏好"
 msgstr "Preferences"
 
 #: src/analysis/adapters/AuctionScoreView.tsx
-#: src/analysis/adapters/EmotionRadarView.tsx
 #: src/analysis/cycle-tools.ts
+#: src/analysis/emotion-levels.ts
 #: src/analysis/regime-tools.ts
-#: src/analysis/review-tools.ts
 msgid "偏弱"
 msgstr "Weak"
 
-#: src/analysis/adapters/EmotionRadarView.tsx
 #: src/analysis/cycle-tools.ts
+#: src/analysis/emotion-levels.ts
 #: src/analysis/regime-tools.ts
-#: src/analysis/review-tools.ts
 msgid "偏强"
 msgstr "Firm"
 
@@ -16743,11 +16741,10 @@ msgstr "References row {0}"
 msgid "引的是整张表（{0} 行）"
 msgstr "References full table ({0} rows)"
 
-#: src/analysis/adapters/EmotionRadarView.tsx
 #: src/analysis/cycle-tools.ts
+#: src/analysis/emotion-levels.ts
 #: src/analysis/market-trend-tools.ts
 #: src/analysis/regime-tools.ts
-#: src/analysis/review-tools.ts
 msgid "弱势"
 msgstr "Very weak"
 
@@ -16784,11 +16781,10 @@ msgstr "Strong bullish"
 msgid "强偏空"
 msgstr "Strong bearish"
 
-#: src/analysis/adapters/EmotionRadarView.tsx
 #: src/analysis/cycle-tools.ts
+#: src/analysis/emotion-levels.ts
 #: src/analysis/market-trend-tools.ts
 #: src/analysis/regime-tools.ts
-#: src/analysis/review-tools.ts
 msgid "强势"
 msgstr "Strong"
 
@@ -23096,6 +23092,10 @@ msgstr "Daily digest"
 #: src/panels/catalog.ts
 msgid "panel.analysis-tool.cn-daily-digest.title"
 msgstr "Daily digest"
+
+#: src/analysis/sentiment-compare.ts
+msgid "每日汇总里没有前一个交易日 {before} 的存档"
+msgstr ""
 
 #: src/analysis/tools.ts
 msgid "每根收益"
@@ -30643,6 +30643,10 @@ msgstr "Back to trading desk"
 msgid "还不够画的天数"
 msgstr "Not enough days to draw"
 
+#: src/analysis/sentiment-compare.ts
+msgid "还不知道情绪分是哪一天的"
+msgstr ""
+
 #: src/shell/settings/VoiceSettings.tsx
 msgid "还不能出声"
 msgstr "Can't speak yet"
@@ -30828,6 +30832,10 @@ msgstr "Nothing is sealed yet"
 
 #: src/analysis/fin-brief/notes.ts
 msgid "还没有已公布的报告"
+msgstr ""
+
+#: src/analysis/sentiment-compare.ts
+msgid "还没有当天的市场情绪"
 msgstr ""
 
 #: src/shell/settings/PacksSettingsPage.tsx
@@ -32736,6 +32744,10 @@ msgstr "Suspended that day, no trades"
 msgid "那天没有 {key} 这一行"
 msgstr "No row for {key} on that date"
 
+#: src/analysis/sentiment-compare.ts
+msgid "那天的存档里没有这一项"
+msgstr ""
+
 #: src/analysis/adapters/DailyDigestView.tsx
 msgid "那天的涨停原因里找不到带这个题材的票"
 msgstr "No stock with this theme in that day's limit-up reasons"
@@ -33272,8 +33284,8 @@ msgstr "Watch out"
 msgid "service.alpaca.note"
 msgstr "Requires Alpaca API keys (free or paper account works). Defaults to IEX (~2.5% of volume; subscribe to SIP for full-market data); top-of-book quote only (no depth); trades have no aggressor side; history is split-adjusted; no replay or order execution"
 
-#: src/analysis/adapters/EmotionRadarView.tsx
 #: src/analysis/cycle-tools.ts
+#: src/analysis/emotion-levels.ts
 #: src/analysis/regime-tools.ts
 #: src/analysis/review-tools.ts
 msgid "震荡"

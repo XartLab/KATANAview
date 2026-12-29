@@ -34,6 +34,7 @@ async function setup() {
         ashare: () => {
           throw new Error('unexpected A-share')
         },
+        settled: () => null,
         sealed: () => null,
       },
     },

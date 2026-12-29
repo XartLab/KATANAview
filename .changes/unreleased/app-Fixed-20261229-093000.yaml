@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: Pine scripts on charts with market breaks no longer fail in request.security or treat an unfinished higher-timeframe bar as closed.
+time: 2026-12-29T09:30:00Z

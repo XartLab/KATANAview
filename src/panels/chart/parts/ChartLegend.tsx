@@ -33,7 +33,7 @@ import { compareRow, indicatorRow, legendRowActions } from '../indicators/indica
 import { layerDef } from '../indicators/studies'
 import type { LegendValues as LegendReadout } from '../LiveChart'
 import { LegendInterval } from '../timeframe/LegendInterval'
-import { ChartTradeBar } from '../trade/ChartTradeBar'
+import { ChartTradeBar, ChartTradeNote } from '../trade/ChartTradeBar'
 
 /** 绘图栏上的组：正式构建不列还画不了的工具（#722）。 */
 const RAIL_GROUPS = visibleTools(import.meta.env.PROD)
@@ -282,7 +282,7 @@ export function ChartLegend({
           </button>
         </span>
       </div>
-      {!folded && items.tradeButtons && <ChartTradeBar ctx={ctx} />}
+      {!folded && items.tradeButtons ? <ChartTradeBar ctx={ctx} /> : <ChartTradeNote ctx={ctx} />}
       {!folded &&
         instance.config.layers
           .filter((layer) => isCompare(layer) && !(live && paneIds.has(layer.id)))

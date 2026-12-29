@@ -2079,10 +2079,6 @@ msgstr "更换代码…"
 msgid "有 {count} 段成交没有存，最近一段是 {from} 到 {to}"
 msgstr "有 {count} 段成交没有存，最近一段是 {from} 到 {to}"
 
-#: src/panels/kit/order/position-action.ts
-msgid "有全仓、逐仓几份仓位，反手一次只能反一份，请到仓位表里选"
-msgstr "有全仓、逐仓几份仓位，反手一次只能反一份，请到仓位表里选"
-
 #: src/panels/kit/order/targets.ts
 msgid "有账户不在台账里"
 msgstr "有账户不在台账里"

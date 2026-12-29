@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { now } from '../clock'
 
 // 数据源上真实请求的结果（#1457）：服务报「能力可用」不等于请求能成，比如币安在被限制的地区每个请求都回 451，能力声明却是好的。
-// 请求失败时在这里记下原因，连接的行情灯据此变成「出错」；同一个源下一次请求成功就清掉。
+// 请求成功清掉该源的失败；实时行情恢复只说明网络已通，不能证明权限、限频等问题已解决。
 // 之前的做法：品种目录取失败只记进品种搜索窗自己的 failures，连接卡片仍写「已连接」。
 // 不碰 React 与 DOM，每个线程一份（只有主线程报）。
 
@@ -22,10 +23,11 @@ const RATE = /\b(429|418)\b|限频|封了/
 const AUTH = /\b(401|403)\b|密钥|签名|权限|api.?key|unauthori[sz]ed/i
 const NETWORK = /连不上|超时|断开|timeout|disconnected|network|ECONN\w*|ENOTFOUND|ETIMEDOUT|fetch failed/i
 
-/** 把一个请求错误归类。WireError 带 reason.code 时先看它；其余看文字（服务把交易所的 HTTP 状态写在文字里）。 */
+/** 地区、限频和权限错误优先；网络错误还要看链路的 code 和服务的 reason.code。 */
 export function classifyFailure(error: unknown): SourceFailure {
   const text = error instanceof Error ? error.message : String(error)
-  const reason = (error as { reason?: { code?: string } } | null)?.reason
+  const wire = error as { code?: string; reason?: { code?: string } } | null
+  const reason = wire?.reason?.code
   const category: FailureCategory =
     REGION.test(text) || WAF_403(text)
       ? 'region'
@@ -33,7 +35,7 @@ export function classifyFailure(error: unknown): SourceFailure {
         ? 'rate_limit'
         : AUTH.test(text)
           ? 'auth'
-          : reason?.code === 'disconnected' || reason?.code === 'timeout' || NETWORK.test(text)
+          : wire?.code === 'disconnected' || reason === 'disconnected' || reason === 'timeout' || NETWORK.test(text)
             ? 'network'
             : 'other'
   return { category, text }
@@ -42,25 +44,30 @@ export function classifyFailure(error: unknown): SourceFailure {
 export type SourceHealth = {
   get(sourceId: string): SourceFailure | undefined
   fail(sourceId: string, error: unknown): void
-  ok(sourceId: string): void
+  ok(sourceId: string, frameAt?: number): void
   subscribe(listener: () => void): () => void
 }
 
-export function createSourceHealth(): SourceHealth {
-  const failures = new Map<string, SourceFailure>()
+export function createSourceHealth(clock: () => number = now): SourceHealth {
+  const failures = new Map<string, { failure: SourceFailure; at: number }>()
   const listeners = new Set<() => void>()
   const notify = () => {
     for (const listener of listeners) listener()
   }
   return {
-    get: (sourceId) => failures.get(sourceId),
+    get: (sourceId) => failures.get(sourceId)?.failure,
     fail(sourceId, error) {
       const next = classifyFailure(error)
-      const before = failures.get(sourceId)
-      failures.set(sourceId, next)
+      const before = failures.get(sourceId)?.failure
+      failures.set(sourceId, { failure: next, at: clock() })
       if (before?.category !== next.category || before.text !== next.text) notify()
     },
-    ok(sourceId) {
+    ok(sourceId, frameAt) {
+      // Worker 的报告可能带着断网前的最后一帧（#2338）。
+      if (frameAt !== undefined) {
+        const record = failures.get(sourceId)
+        if (record?.failure.category !== 'network' || frameAt < record.at) return
+      }
       if (failures.delete(sourceId)) notify()
     },
     subscribe(listener) {

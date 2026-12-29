@@ -6,7 +6,9 @@
  * already-triggered stop orders (buy stop <= last, sell stop >= last) before
  * submission so traders are warned when a resting order will execute immediately.
  */
+import { t } from '@lingui/core/macro'
 import { parseDec, type OrderType, type Side } from '@katanaview/ledger'
+import type { Tif } from '../../execution/client'
 import type { TopOfBook } from '../kit/order/order-ticket-offset'
 
 /** Reason why a non-market order would execute or trigger immediately. */
@@ -70,4 +72,18 @@ export function detectImmediateExecution(input: ImmediateExecutionInput): Immedi
     orderPrice: stopPx.toFixed(),
     referencePrice: refPx.toFixed(),
   }
+}
+
+/** 只按面板当前账户可用的有效期解释穿价。只做 Maker 时不预判场所的处理结果。 */
+export function immediateWarningText(
+  warn: ImmediateExecutionWarning,
+  tif: Tif,
+  sideLabel: string,
+  priceText: (price: string) => string,
+): string {
+  if (warn.reason === 'stop_already_triggered')
+    return t`${sideLabel}触发价 ${priceText(warn.orderPrice)} 已满足触发条件（最新 ${priceText(warn.referencePrice)}），提交后将立即触发`
+  if (tif === 'post_only')
+    return t`${sideLabel}限价 ${priceText(warn.orderPrice)} 已穿价（参考 ${priceText(warn.referencePrice)}）。只做 Maker 的订单不能主动成交，请核对价格。`
+  return t`${sideLabel}限价 ${priceText(warn.orderPrice)} 已穿价（参考 ${priceText(warn.referencePrice)}），提交后将立即成交`
 }

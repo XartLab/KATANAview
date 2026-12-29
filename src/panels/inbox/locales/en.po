@@ -65,6 +65,10 @@ msgstr "Copy Markdown"
 msgid "复制稿的 Markdown"
 msgstr "Copy brief Markdown"
 
+#: src/panels/inbox/InboxBody.tsx
+msgid "导出"
+msgstr ""
+
 #: src/panels/inbox/BriefBlock.tsx
 msgid "已接受"
 msgstr "Accepted"
@@ -153,6 +157,10 @@ msgstr "Conditions to verify"
 #: src/panels/inbox/InboxBody.tsx
 msgid "读不到本机服务。列表停在 {0}"
 msgstr "Cannot reach local service. List paused at {0}"
+
+#: src/panels/inbox/InboxBody.tsx
+msgid "返回列表"
+msgstr ""
 
 #: src/panels/inbox/InboxBody.tsx
 msgid "还没有新消息"

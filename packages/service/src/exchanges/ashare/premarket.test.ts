@@ -516,7 +516,7 @@ describe('集合竞价 cn.auction', () => {
     expect(amounts).toHaveLength(3)
   })
 
-  it('最后一份是竞价结果；lateAmount 是它比 09:20 那份多出的金额；没存过的日子写原因，不补', async () => {
+  it('最后一份是竞价结果；按 09:20 后增加的匹配股数计价；没存过的日子写原因，不补', async () => {
     const archive = createArchive({})
     const now = beijing(`${day}T10:00:00`)
     const auction = createAuction({ archive, now: () => now })
@@ -524,9 +524,14 @@ describe('集合竞价 cn.auction', () => {
       reason: { code: 'source_unsupported' },
       message: expect.stringContaining('没有存 2026-10-22 的竞价快照'),
     })
-    await archive.write(day, 'cn.auction.0918', snapshot('18', 1e7))
-    await archive.write(day, 'cn.auction.0920', snapshot('20', 3e7))
-    await archive.write(day, 'cn.auction.0925', snapshot('25', 8e7))
+    const base = snapshot('20', 0)
+    const final = snapshot('25', 150000)
+    base.rows[0]!.matched = 60
+    final.rows[0]!.matched = 100
+    base.rows[1]!.matched = 10
+    final.rows[1]!.matched = 10
+    await archive.write(day, 'cn.auction.0920', base)
+    await archive.write(day, 'cn.auction.0925', final)
     const table = await auction.query(undefined)
     expect(table.asOf).toBe(beijing(`${day}T09:25:30`))
     expect(table.rows).toHaveLength(2)
@@ -536,22 +541,22 @@ describe('集合竞价 cn.auction', () => {
       board: 'main',
       price: 1500,
       changePercent: 2.5,
-      amount: 8e7,
+      amount: 150000,
       volume: 100,
-      lateAmount: 5e7,
+      lateAmount: 60000,
       // 没接上题材、昨日涨停池、规则与日线：这几列是 null，不写 0、不写 none。
       themes: null,
       prevStreak: null,
       limit: null,
-      trail: JSON.stringify([null, null, null, 2.5, null, 2.5, null, null, null, null, 2.5]),
-      trailAmount: JSON.stringify([null, null, null, 1e7, null, 3e7, null, null, null, null, 8e7]),
+      trail: JSON.stringify([null, null, null, null, null, 2.5, null, null, null, null, 2.5]),
+      trailAmount: JSON.stringify([null, null, null, null, null, null, null, null, null, null, 150000]),
       fromOpen: null,
       dayChange: null,
       nextChange: null,
       dayNote: null,
       nextNote: null,
     })
-    // 另一只两份里金额一样：没有新增（0），不是 null。
+    // 另一只两份里匹配股数一样：没有新增（0），不是 null。
     expect(table.rows[1].lateAmount).toBe(0)
     // 只有 09:20 之前的快照：没有「之后」可比，lateAmount 是 null。
     const early = createArchive({})

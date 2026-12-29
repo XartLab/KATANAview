@@ -74,3 +74,8 @@ export function paperTicketLabels(): OrderTicketLabels {
     stepDown: t`价格减一档`,
   } satisfies Required<OrderTicketLabels>
 }
+
+/** A 股模拟盘：股票不能卖空，没有「开多 / 开空」；卖出侧写现在能卖几股（数字写在标签里，见 replay-trading.css）。 */
+export function ashareTicketLabels(labels: OrderTicketLabels, sellable: string): OrderTicketLabels {
+  return { ...labels, maxOpen: { buy: t`可买`, sell: t`可卖 ${sellable} 股` } }
+}

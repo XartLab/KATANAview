@@ -365,6 +365,10 @@ msgstr "└ 平仓成交 {0}"
 msgid "└ 开仓批次 {0}"
 msgstr "└ 开仓批次 {0}"
 
+#: src/panels/ledger-tables/position-action.ts
+msgid "A 股股票不能卖空，没有反手"
+msgstr "A 股股票不能卖空，没有反手"
+
 #: src/panels/ledger-tables/trades-ask.ts
 msgid "Agent 补录"
 msgstr "Agent 补录"
@@ -555,6 +559,10 @@ msgstr "仅提示 · 拦不住下单"
 #: src/panels/ledger-tables/loss-limits-model.ts
 msgid "仅通知"
 msgstr "仅通知"
+
+#: src/panels/ledger-tables/ashare-sellable.ts
+msgid "今天买的股下一个交易日才能卖（A 股 T+1）"
+msgstr "今天买的股下一个交易日才能卖（A 股 T+1）"
 
 #: src/panels/ledger-tables/LotRemindersDialog.tsx
 msgid "今天到期"
@@ -1114,6 +1122,10 @@ msgstr "品种×账户"
 #: src/panels/ledger-tables/NavBenchmark.tsx
 msgid "品种的数据源没连接，取不到日收盘，净值没法定版。"
 msgstr "品种的数据源没连接，取不到日收盘，净值没法定版。"
+
+#: src/panels/ledger-tables/ashare-sellable.ts
+msgid "品种目录里没有它，算不出能卖几股"
+msgstr "品种目录里没有它，算不出能卖几股"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "品种类型"
@@ -1822,6 +1834,14 @@ msgctxt "tooltip"
 msgid "持仓期间的行情还没取到或取不到：不估"
 msgstr "持仓期间的行情还没取到或取不到：不估"
 
+#: src/panels/ledger-tables/ashare-sellable.ts
+msgid "持仓都被挂着的卖单占住了：先撤单再卖"
+msgstr "持仓都被挂着的卖单占住了：先撤单再卖"
+
+#: src/panels/ledger-tables/ashare-sellable.ts
+msgid "持仓里有今天买的，下一个交易日才能全平（A 股 T+1）；以前买的可以部分平仓"
+msgstr "持仓里有今天买的，下一个交易日才能全平（A 股 T+1）；以前买的可以部分平仓"
+
 #: src/panels/ledger-tables/round-columns.ts
 msgid "持有"
 msgstr "持有"
@@ -2183,6 +2203,10 @@ msgstr "明日起可卖"
 msgid "有仓位还没有最新价，强平价算不出；行情到了就有"
 msgstr "有仓位还没有最新价，强平价算不出；行情到了就有"
 
+#: src/panels/ledger-tables/position-action.ts
+msgid "有全仓、逐仓几份仓位，反手一次只能反一份，请到仓位表里选"
+msgstr "有全仓、逐仓几份仓位，反手一次只能反一份，请到仓位表里选"
+
 #: src/panels/ledger-tables/NavNotes.tsx
 msgid "有持仓却还没有任何收盘价的日子，净值不估、曲线断开"
 msgstr "有持仓却还没有任何收盘价的日子，净值不估、曲线断开"
@@ -2442,6 +2466,10 @@ msgstr "没有最新价、没算进去的：{0}。"
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "没有判定记录"
 msgstr "没有判定记录"
+
+#: src/panels/ledger-tables/ashare-sellable.ts
+msgid "没有可卖的股：A 股不能卖空"
+msgstr "没有可卖的股：A 股不能卖空"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgctxt "tooltip"

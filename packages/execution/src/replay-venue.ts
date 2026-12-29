@@ -177,7 +177,8 @@ export type ReplayVenueDeps = {
   /** 页面标记：账户绑定的回放必须带它。 */
   token: string
   triggered: (id: string) => boolean
-  trigger: (id: string) => void
+  /** triggeredDay 见 Order.triggeredDay。 */
+  trigger: (id: string, triggered: boolean, triggeredDay?: string) => void
   /** 收下一张单：它排队的号（回放）、是吃单还是挂着，存进台账，接回来时照旧。 */
   onAccepted?: (orderId: string, patch: { queue?: number; crossing?: boolean }) => void
   /**
@@ -586,7 +587,9 @@ export function createReplayVenue({
     const meta = paper.lookup.account(slot.accountId)?.paper
     if (!meta) return
     const net = netFor(slot.accountId, slot.instrument, live, balances)
-    if (net !== null && exitOnly(slot) && !capTo(slot, paperRoom(live, net)(slot.order), print.time, touched)) return
+    const settled = slot.order.side === 'sell' ? settledFor(slot.accountId, slot.instrument, print.time, fills) : null
+    const left = paperRoom(live, net, settled?.qty ?? null)(slot.order)
+    if (((net !== null && exitOnly(slot)) || settled !== null) && !capTo(slot, left, print.time, touched)) return
     const rates = { ...meta, slippageBps: meta.slippageBps ?? '0' }
     const outcome = auctionOutcome(
       { side: slot.order.side, qty: remaining(slot.order), deferrals: auction.deferrals },
@@ -676,14 +679,28 @@ export function createReplayVenue({
   const yielding = (all: Slot[]): Slot[] =>
     all.some((slot) => slot.flips) ? all.filter((slot) => slot.flips || !exitOnly(slot)) : all
 
+  /**
+   * A 股模拟盘这一刻能卖的数量（T+1）与是哪个交易日；没有这条限制是 null。台账要等整批撮合完才记，
+   * 所以把这一批已经成交的（fills）接在台账成交后面一起算。
+   */
+  function settledFor(accountId: string, instrument: string, time: number, fills: readonly VenueFill[]) {
+    if (paper?.lookup.account(accountId)?.paper?.market !== 'ashare') return null
+    const batch = fills.filter((fill) => fill.accountId === accountId && fill.instrument === instrument)
+    const settled = paper.rules.settled(instrument, time, [...paper.lookup.fills(accountId, instrument), ...batch])
+    return settled && { qty: dec(settled.qty), day: settled.day }
+  }
+  const settledLeft = (mine: Slot[], settled: Dec, newlyFilled: (order: EngineOrder) => Dec): Dec =>
+    mine.reduce((left, { order }) => (order.side === 'sell' ? left.minus(newlyFilled(order)) : left), settled)
+
   // 非永续按批入账，撮合时还要计入同批前面已成交的数量。
-  function paperRoom(mine: Slot[], net: Dec) {
+  function paperRoom(mine: Slot[], net: Dec | null, settled: Dec | null) {
     const before = new Map(mine.map(({ order }) => [order.id, order.filled]))
     const newlyFilled = (order: EngineOrder) => order.filled.minus(before.get(order.id) ?? order.filled)
     return (order: EngineOrder): Dec => {
       const slot = slots.get(order.id)!
       let cap = room(order)
-      if (!exitOnly(slot)) return cap
+      if (settled !== null && order.side === 'sell') cap = D.min(cap, settledLeft(mine, settled, newlyFilled))
+      if (net === null || !exitOnly(slot)) return cap
       let held = net
       for (const item of mine) {
         const change = newlyFilled(item.order)
@@ -910,17 +927,33 @@ export function createReplayVenue({
         if (mine.length === 0) continue
         // 同一笔行情的集合竞价可能已经把仓位平光。
         const net = watched ? null : netFor(accountId, instrument, every, balances)
+        // 预估只问这张单成交以后怎样，不受今天能不能卖影响
+        const settled =
+          raw.only === undefined && mine.some((slot) => slot.order.side === 'sell')
+            ? settledFor(accountId, instrument, print.time, fills)
+            : null
+        // A 股的触发只管当天：换了交易日，没卖完的按这时的价重新判断（#3490）
+        const sells = settled === null ? [] : mine.filter((slot) => slot.order.side === 'sell')
+        // 吃单还是挂单也按重新触发那一刻的盘口定，不沿用昨天的
+        for (const { order } of sells)
+          if (order.triggered && paper?.lookup.order(order.id)?.triggeredDay !== settled?.day) {
+            order.triggered = false
+            order.role = undefined
+          }
         const hits = noting(mine, touched, (recorded) =>
           matchPrint(
             mine.map((slot) => slot.order),
             print,
             rules,
-            watched ? perpRoom : net === null ? room : paperRoom(mine, net),
+            watched ? perpRoom : paperRoom(mine, net, settled?.qty ?? null),
             watched ? (fill) => record(fill, fills, recorded, liquidation) : undefined,
             paper ? accountId : '',
           ),
         )
         for (const hit of hits) record(hit, fills, touched)
+        for (const slot of sells)
+          if (slot.order.triggered && isLive(slot) && !paper?.lookup.order(slot.order.id)?.triggeredDay)
+            trigger(slot.order.id, true, settled?.day)
         if (net !== null) {
           balances.set(accountId, netAfter(hits, net))
           for (const hit of hits) {
@@ -1092,7 +1125,7 @@ export function createReplayVenue({
             mine.map((slot) => slot.order),
             bar,
             rules,
-            net === null ? room : paperRoom(mine, net),
+            paperRoom(mine, net, null),
             rivals,
             undefined,
             legs,
@@ -1325,7 +1358,7 @@ export function createReplayVenue({
           return triggered(this.id)
         },
         set triggered(value: boolean) {
-          if (value) trigger(this.id)
+          trigger(this.id, value)
         },
         ...(order.triggerPxType === 'mark' ? { triggerOn: 'mark' as const } : {}),
         activeFrom: saved?.activeFrom ?? time,
