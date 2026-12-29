@@ -5,12 +5,13 @@
 .kc-ot-metrics {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   min-width: 0;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 .kc-op {
+  --op-toggle-width: 36px;
   width: 100%;
   line-height: 1.25;
   color: inherit;
@@ -50,13 +51,13 @@
 }
 .kc-op button:active,
 .kc-ot-select:active {
-  background: var(--bg-500);
+  background: var(--bg-300);
   transition: none;
 }
 .kc-op .kc-op-toggle {
-  gap: 1px;
+  gap: 2px;
   padding-inline: 2px 4px;
-  min-width: 36px;
+  min-width: var(--op-toggle-width);
   flex-shrink: 0;
   justify-content: center;
 }
@@ -68,7 +69,7 @@
   transform: rotate(90deg);
 }
 .kc-op.is-row .kc-op-read:only-child {
-  padding-inline-start: 43px;
+  padding-inline-start: calc(var(--op-toggle-width) + 6px);
 }
 .kc-op-percent {
   display: inline-flex;
@@ -98,9 +99,10 @@
   color: var(--k-status-warn-foreground);
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-op.is-summary .kc-op-percent {
-  font-size: 20px;
+  font-size: var(--text-title-size);
   min-width: 5ch;
   letter-spacing: -0.02em;
 }
@@ -127,7 +129,7 @@
   max-width: 48px;
 }
 .kc-ot-progress {
-  padding: 10px 0 12px;
+  padding: 8px 0 12px;
   border-block: var(--hairline);
 }
 .kc-ot-metrics {
