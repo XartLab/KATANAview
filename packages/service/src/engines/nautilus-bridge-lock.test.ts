@@ -2,7 +2,8 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
+import { WebSocket } from 'ws'
 import { type EngineView } from '@katanaview/market/wire/engine'
 import { until } from '../dev/binance-test-support.ts'
 import { bridgeFrame, startFakeEngine, type FakeEngine } from '../dev/fake-engine.ts'
@@ -66,7 +67,7 @@ describe('回撤到线', () => {
   it('引擎报到线：叫停一次（撤加仓单）；之后的帧、人恢复以后都不再叫；解锁后再到线重新叫', async () => {
     const { latest } = await setup()
     fake.push(frameWith('running', true))
-    await until(() => fake.instances[0]!.state === 'paused')
+    await until(() => latest().snapshot?.instances[0]?.state === 'paused')
     expect(pauses()).toEqual([expect.objectContaining({ id: 'trend-btc', reason: BREACH_REASON })])
 
     fake.push(frameWith('paused', true))
@@ -77,6 +78,31 @@ describe('回撤到线', () => {
     fake.push(frameWith('running', false))
     fake.push(frameWith('running', true))
     await until(() => pauses().length === 2)
+  })
+
+  it.each(['回执先到', '快照先到'])('暂停回执和快照同批到达（%s），解锁再到线仍立即叫停（#3504）', async (order) => {
+    const listeners = vi.spyOn(WebSocket.prototype, 'on')
+    const { latest } = await setup()
+    const client = listeners.mock.contexts.find(
+      (ws): ws is WebSocket => ws instanceof WebSocket && ws.url === new URL(fake.url).href,
+    )!
+    listeners.mockRestore()
+    fake.ack.mode = 'silent'
+    fake.push(frameWith('running', true))
+    await until(() => pauses().length === 1)
+
+    // 忙时 ws 在一次读取中同步交付多帧，中间没有机会执行 Promise 回调。
+    const receive = (frame: unknown) => client.emit('message', Buffer.from(JSON.stringify(frame)), false)
+    const ack = { v: 2, type: 'ack', cmd: 'instance.pause', id: 'trend-btc', ok: true }
+    if (order === '回执先到') receive(ack)
+    receive(frameWith('paused', true))
+    receive(frameWith('running', true))
+    receive(frameWith('running', false))
+    expect(latest().snapshot?.instances[0]?.drawdown?.tripped).toBe(false)
+    if (order === '快照先到') receive(ack)
+    receive(frameWith('running', true))
+    await until(() => pauses().length === 2)
+    expect(pauses()[1]).toMatchObject({ id: 'trend-btc', reason: BREACH_REASON })
   })
 
   it('没到线的不叫', async () => {

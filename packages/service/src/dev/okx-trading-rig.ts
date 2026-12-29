@@ -124,6 +124,34 @@ export async function start(options: { hedge?: boolean; acctLv?: string; sideLoo
   }
 }
 
+/** 两条连接没有先后保证。等指定算法单的触发边交给台账，并排在这笔写入之后读一次，再放行委托。 */
+export async function triggerAlgoFirst(
+  t: { okx: FakeOkx; trading: Trading },
+  id: string,
+  side: 'tp' | 'sl',
+  options?: { fill?: boolean; fillPx?: string; orderSz?: string },
+) {
+  const release = t.okx.holdOrders()
+  const reports = t.trading.reports
+  const update = reports.update
+  let written = false
+  reports.update = (identity, data) => {
+    update(identity, data)
+    if (data.algos?.some((item) => item.clientId === id && item.state === 'triggered' && item.side === side))
+      void reports.fillsState(identity).then((state) => {
+        written = state !== null
+      })
+  }
+  try {
+    const exchangeId = t.okx.account.triggerAlgo(id, side, options)
+    await until(() => written, `台账收到 ${id} 的 actualSide=${side}`)
+    return exchangeId
+  } finally {
+    reports.update = update
+    release()
+  }
+}
+
 export const posts = (okx: FakeOkx, path: string) => okx.account.writes().filter((item) => item.path === path)
 /** 下单、撤单是发出就返回的（结果以后才回来）：等假 OKX 真的收到第 n 个请求。 */
 export const received = (okx: FakeOkx, path: string, n = 1) =>

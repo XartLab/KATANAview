@@ -77,8 +77,8 @@ export type FakeOkx = {
   refuseConnections(count: number): void
   /** 私有账户（#405）：验签、账户数据、推送。 */
   account: FakeAccount
-  /** 暂存委托频道的推送；返回的函数按原顺序放行，REST 与撮合照常。 */
-  holdOrders(): () => void
+  /** 暂存指定频道的推送；返回的函数按原顺序放行，REST 与撮合照常。 */
+  holdOrders(channel?: 'orders' | 'orders-algo'): () => void
   /** WebSocket 登录请求的结果：登录成功 / 被拒的次数在 account.counts；这里是收到过多少条 login。 */
   logins(): number
   /** 接下来 times 次打到 path 的 REST 请求回 OKX 的错误体。 */
@@ -317,10 +317,11 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
       send(socket, { arg: privateArg(channel), data })
     }
   }
-  let heldOrders: unknown[][] | null = null
+  const heldOrders = new Map<PrivateChannel, unknown[][]>()
   const account = createFakeAccount({
     push(channel, data) {
-      if (channel === 'orders' && heldOrders) heldOrders.push(data)
+      const queue = heldOrders.get(channel)
+      if (queue) queue.push(data)
       else pushPrivate(channel, data)
     },
   })
@@ -419,14 +420,14 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
     subscriptions,
     sockets: () => sockets.size,
     account: account.api,
-    holdOrders() {
-      if (heldOrders) throw new Error('委托推送已暂停')
+    holdOrders(channel = 'orders') {
+      if (heldOrders.has(channel)) throw new Error(`${channel} 推送已暂停`)
       const queue: unknown[][] = []
-      heldOrders = queue
+      heldOrders.set(channel, queue)
       return () => {
-        if (heldOrders !== queue) return
-        heldOrders = null
-        for (const data of queue) pushPrivate('orders', data)
+        if (heldOrders.get(channel) !== queue) return
+        heldOrders.delete(channel)
+        for (const data of queue) pushPrivate(channel, data)
       }
     },
     logins: () => logins,

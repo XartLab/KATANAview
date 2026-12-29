@@ -478,11 +478,15 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
     timeoutMs = stopTimeoutMs,
     /** 超时以后回执才到时办什么（启动和改限额用）。 */
     onLate?: (result: CommandResult) => void,
+    /** 同批的下一帧可能马上到，必须在交还给 WebSocket 之前更新暂停状态。 */
+    onSettled?: (result: CommandResult) => void,
   ): Promise<CommandResult> => {
     if (!socket.isOpen() || !socket.send(JSON.stringify(command))) {
       // 没发出去：手里的快照都是之前的，不能拿来证明这一次停了
       if (command.type === 'stop') settledAtFrame = frames
-      return Promise.resolve({ ok: false, message: `not connected to the engine; the ${label} was not sent` })
+      const failure = { ok: false, message: `not connected to the engine; the ${label} was not sent` } as const
+      onSettled?.(failure)
+      return Promise.resolve(failure)
     }
     // 解锁的回执不带 id（回撤锁也是），只能按指令名对。
     const key =
@@ -498,6 +502,7 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
             settledAtFrame = frames
             heldStop = null
           }
+          onSettled?.(result)
           resolve(result)
         },
       }
@@ -541,19 +546,24 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
   const gapsOf = (id: string): EngineLimitGap[] => records.gaps(id, instanceNow(id))
 
   /** 替人暂停的进度：pending 是还在等的那一条，按 id 合用；有结果以后到 at + wait 才再叫。 */
-  type Hold = { pending: Promise<CommandResult> | null; at: number; wait: number }
+  type Hold = { pending: Promise<CommandResult> | null; at: number; wait: number; stopped: boolean; breach: boolean }
   const holds = new Map<string, Hold>()
   /** 限额比要求的松：叫引擎暂停。 */
   const hold = (id: string, reason: string): Promise<CommandResult> => {
     const before = holds.get(id)
     if (before?.pending) return before.pending
-    const pending = send({ type: 'instance.pause', id, reason }, 'pause')
-    const mine: Hold = { pending, at: 0, wait: 0 }
+    const mine: Hold = { pending: null, at: 0, wait: 0, stopped: false, breach: reason === BREACH_REASON }
     holds.set(id, mine)
-    void pending.then((result) => {
-      Object.assign(mine, { pending: null, at: now(), wait: result.ok ? PAUSE_SETTLE_MS : PAUSE_RETRY_MS })
+    const finish = (result: CommandResult) => {
+      mine.pending = null
+      mine.at = now()
+      mine.wait = result.ok ? PAUSE_SETTLE_MS : PAUSE_RETRY_MS
+      if (mine.stopped) holds.delete(id)
+      else if (result.ok && mine.breach) breached.add(id)
       if (!result.ok) options.log?.(`could not pause instance ${id} without its limits: ${result.message}`)
-    })
+    }
+    const pending = send({ type: 'instance.pause', id, reason }, 'pause', stopTimeoutMs, undefined, finish)
+    if (!mine.wait) mine.pending = pending // 没发出去时 finish 已同步记下退避时间
     return pending
   }
   /** 刚收紧过限额的实例：引擎报的还可能是改之前的帧，等一会儿再比。 */
@@ -569,10 +579,14 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
       const { id, state } = instance
       const before = holds.get(id)
       const tripped = instance.drawdown?.tripped === true
-      if (!tripped) breached.delete(id)
+      if (!tripped) {
+        breached.delete(id)
+        if (before) before.breach = false // 旧回执不能把解开的锁再记回来
+      }
       if (state !== 'running' && state !== 'entries_stopped' && state !== 'unknown') {
         if (tripped) breached.add(id) // 已经停着
-        if (!before?.pending) holds.delete(id) // 停住了就算了结，之后再跑起来马上再叫
+        if (before?.pending) before.stopped = true
+        else holds.delete(id) // 停住了就算了结，之后再跑起来马上再叫
         continue
       }
       const unreadable = records.unreadable() !== null
@@ -588,9 +602,7 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
           ? `instance ${id} hit its drawdown line; pausing it`
           : `instance ${id} runs without the limits it was started with; pausing it`,
       )
-      void hold(id, breach ? BREACH_REASON : unreadable ? UNREADABLE_REASON : LIMITS_REASON).then((result) => {
-        if (breach && result.ok) breached.add(id)
-      })
+      void hold(id, breach ? BREACH_REASON : unreadable ? UNREADABLE_REASON : LIMITS_REASON)
     }
   }
 

@@ -111,7 +111,6 @@ export type FakeAccount = {
    * 没带 sz 的随单算法单，数量是父单到现在为止的成交量（假 OKX 按「按成交量挂」建模，真 OKX 待模拟盘核对）。
    * options.fill 为 false：触发出来的单挂着不成交（测试自己用 api.cancel 撤掉就是零成交结束）；
    * options.actualSide 为 false：交易所根本没有 actualSide，推送里不带、GET /trade/order-algo 也不返回；
-   * options.ordersFirst 为真：先推触发出来的委托与成交（orders 频道），再推 orders-algo（真 OKX 两条连接的先后没有保证，#2341）；
    * options.algoPush 为 false：只不推 orders-algo（触发出来的委托与成交照推；GET /trade/order-algo 仍返回 actualSide），模拟那条连接的推送丢了；
    * options.push 为 false：什么都不推（模拟断线期间触发，重连后只能从 REST 快照里认）；
    * options.fillPx：成交价不取触发价；options.orderSz：触发出来的委托写的数量不是持仓数量（现货市价买的 sz 是计价币数量）。
@@ -123,7 +122,6 @@ export type FakeAccount = {
     options?: {
       fill?: boolean
       actualSide?: boolean
-      ordersFirst?: boolean
       push?: boolean
       algoPush?: boolean
       fillPx?: string
@@ -1015,11 +1013,8 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
       const push = options?.push !== false
       algos.set(id, { ...algo, state: 'effective', ...(withSide ? { actualSide: leg as string } : {}) })
       // 同一项里带 tp 与 sl 的（OCO）推 actualSide（触发的是哪一边）；只带一边的条件单没有这个字段
-      const announce = () => {
-        if (push && options?.algoPush !== false)
-          pushAlgo(id, withSide ? { actualSide: leg as string, actualSz: sz, actualPx: triggerPx ?? '' } : {})
-      }
-      if (!options?.ordersFirst) announce()
+      if (push && options?.algoPush !== false)
+        pushAlgo(id, withSide ? { actualSide: leg as string, actualSz: sz, actualPx: triggerPx ?? '' } : {})
       // 触发后是一张市价单（没有 clOrdId，带 algoClOrdId），成交把持仓平掉；成交价取触发价（没有触发价的条件单取最新价）
       const ordId = `FO${(tradeSeq += 1)}`
       const placed = api.placeOrder(
@@ -1047,7 +1042,6 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
           sz,
           push,
         )
-      if (options?.ordersFirst) announce()
       return ordId
     },
     algoQueries: () => algoQueries,
