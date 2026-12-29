@@ -105,7 +105,7 @@ function setup() {
   const builtin: AshareProvider = {
     id: 'ashare',
     name: '公开数据',
-    provides: ['bars.daily', 'adjustFactors'],
+    provides: ['bars.daily', 'bars.minute', 'adjustFactors'],
     open: () => ({
       factors: async () => [],
       feed: {
@@ -369,6 +369,44 @@ describe('离线数据在组合层', () => {
     const got = await weekly()
     expect(got.map((item) => item.time)).toEqual([day('2024-10-14')])
     await expect(weekly({ end: got[0]!.time - 1 })).rejects.toThrow('各家来源都没取到')
+  })
+
+  it('周末断线：停在最后一根柱的时间，不是最后一次收到推送的时间；日线写日期，分钟线写到几点几分', async () => {
+    // 2024-10-18 是周五，周日上午还在轮询，推来的仍是周五那根。
+    const friday = Date.parse('2024-10-18T14:55:00+08:00')
+    for (const [interval, last, text] of [
+      ['D', bar('2024-10-18'), '10-18'],
+      ['M5', { ...bar('2024-10-18'), time: friday }, '10-18 14:55'],
+    ] as const) {
+      const { online, feed, advance } = setup()
+      online.bars = [{ ...last, time: last.time - 86_400_000 }, last]
+      const states: string[] = []
+      const watching = { symbol: REF, interval, offline: true as const }
+      const stop = feed.subscribeBars(
+        watching,
+        () => {},
+        (_live, message?: Text) => states.push(textOf(message ?? '')),
+      )
+      await feed.getBars({ symbol: REF, interval, limit: 500, signal, offline: () => {} })
+      await advance(Date.parse('2024-10-20T10:00:00+08:00') - day('2024-10-16'))
+      // 只有历史、还没推过，和周日又推了一遍周五那根，写的都是周五。
+      for (const again of [false, true]) {
+        if (again) online.push(last)
+        online.status(false, '连不上')
+        expect(states.at(-1)).toBe(`行情断了，数据停在 ${text}，会自动重试`)
+      }
+      stop()
+    }
+  })
+
+  it('断线前推来了新柱：停在新推的那根', async () => {
+    const { online, view, watch } = setup()
+    const chart = watch()
+    await view()
+    online.push(bar('2024-10-16'))
+    online.status(false, '连不上')
+    expect(chart.states.at(-1)).toEqual([false, '行情断了，数据停在 10-16，会自动重试'])
+    chart.stop()
   })
 
   it('订阅不接离线源：报断开', async () => {
