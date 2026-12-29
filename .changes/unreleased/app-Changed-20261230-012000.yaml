@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "Closing KATANA while a strategy engine it started is running now asks first. Strategies may still be trading after the app closes, so check the engine and your positions; stop orders already resting at the exchange stay."
+time: 2026-12-30T01:20:00+08:00

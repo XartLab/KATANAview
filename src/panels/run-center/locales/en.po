@@ -1416,14 +1416,14 @@ msgstr "Total cost"
 msgid "关"
 msgstr "Off"
 
-#: src/panels/run-center/EngineProcessControl.tsx
-msgid "关掉后策略不再运行、不再管仓位；已经挂在交易所的止损仍在。"
-msgstr "Strategies stop running and no longer manage positions. Stops already resting on the exchange stay."
-
 #: src/panels/run-center/BacktestRuns.tsx
 #: src/panels/run-center/EngineProcessControl.tsx
 msgid "关闭"
 msgstr "Close"
+
+#: src/panels/run-center/EngineProcessControl.tsx
+msgid "关闭后请核对工作进程是否已退出，策略可能仍在交易。已经挂在交易所的止损仍在。"
+msgstr ""
 
 #: src/panels/run-center/EngineProcessControl.tsx
 msgid "关闭引擎进程"
@@ -2857,6 +2857,10 @@ msgstr "The drawdown lines in the workspace katana.toml cannot be read. Fix the 
 msgid "工作区 katana.toml 里的回撤线读不出来。改正文件，或在运行页的回撤闸下面重新保存。"
 msgstr "The drawdown lines in the workspace katana.toml cannot be read. Fix the file, or save them again below the drawdown gate on the run page."
 
+#: src/panels/run-center/EngineProcessControl.tsx
+msgid "工作进程仍在运行"
+msgstr ""
+
 #: src/panels/run-center/RunLog.tsx
 msgid "工具"
 msgstr "Tool"
@@ -3309,6 +3313,10 @@ msgstr "Raw engine records"
 msgid "引擎只有一个账户"
 msgstr "The engine has only one account"
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "引擎告警"
+msgstr ""
+
 #. placeholder {0}: paramLabel(key, property)
 #: src/panels/run-center/run-center-model.ts
 msgid "引擎多了参数「{0}」，默认 {value}，回测没有算它"
@@ -3487,6 +3495,10 @@ msgstr "Not among the engine's instruments"
 msgid "引擎的策略清单里没有 {0}。更新 k-atana 到带这个策略的版本并重启引擎，再回来点「启动」。"
 msgstr "The engine's strategy list does not include {0}. Update k-atana to a version that has it, restart the engine, then click Start again."
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "引擎看护提醒"
+msgstr ""
+
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "引擎眼下没有这条回撤线：确认后删掉启动时的要求，立刻生效。"
 msgstr "The engine does not have this drawdown stop now: confirming drops the requirement set at start, effective immediately."
@@ -3503,6 +3515,10 @@ msgstr "Engine order"
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "引擎说得出的时间里 {0} 能开仓"
 msgstr "Could open {0} of the time the engine reported on"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "引擎通知"
+msgstr ""
 
 #: src/panels/run-center/InstancesView.tsx
 msgid "引擎里没有实例"
@@ -3741,6 +3757,7 @@ msgstr "Resume"
 msgid "成 {0}"
 msgstr "Filled {0}"
 
+#: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/strategy/activity.ts
 #: src/panels/run-center/strategy/analysis.ts
@@ -4862,6 +4879,10 @@ msgstr "Stop sent, waiting for the venue to confirm"
 msgid "止损市价单"
 msgstr "stop-market order"
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "止损触发"
+msgstr ""
+
 #: src/panels/run-center/strategy/activity.ts
 msgid "止损限价单"
 msgstr "stop-limit order"
@@ -5510,6 +5531,10 @@ msgstr "State: {stateText}"
 #: src/panels/run-center/run-center-model.ts
 msgid "状态不明"
 msgstr "Unknown"
+
+#: src/panels/run-center/EngineProcessControl.tsx
+msgid "状态不明，请核对"
+msgstr ""
 
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "现在"

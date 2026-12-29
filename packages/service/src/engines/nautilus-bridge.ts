@@ -47,6 +47,7 @@ import {
   type EngineSetParamsResult,
   type EngineStopResult,
   type EngineSnapshot,
+  engineFresh,
   type EngineView,
   shownInstanceState,
 } from '@katanaview/market/wire/engine'
@@ -214,6 +215,7 @@ export type MovableEngineBridge = EngineBridge & {
   moveTo(url: string | null): void
   /** 眼下是不是连着配的地址上的引擎：连着就不能挪走，急停和交易锁只到桥连着的那一台。 */
   attached(): boolean
+  fresh(): boolean
 }
 
 const checkLocal = (url: string) => {
@@ -1028,6 +1030,7 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
   return {
     baseUrl,
     attached: () => url === baseUrl && view.link === 'connected',
+    fresh: () => engineFresh(view, now()),
     moveTo(next) {
       const target = next ?? baseUrl
       if (target === url) return

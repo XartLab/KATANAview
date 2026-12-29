@@ -891,11 +891,12 @@ export function attachFieldError(field: string, text: string): string {
   return paramErrorText(text)
 }
 
-export type EngineProcessPhase = 'off' | 'starting' | 'running' | 'restarting' | 'failed'
+export type EngineProcessPhase = 'off' | 'starting' | 'running' | 'restarting' | 'failed' | 'worker' | 'unknown'
 
 /** 引擎进程这一行怎么写：连接没连着就是关着；连着的以服务看护层的 link 为准，还没问到算启动中。 */
 export function engineProcessPhase(on: boolean, row: { link: string } | null): EngineProcessPhase {
-  if (!on) return 'off'
+  if (row?.link === 'worker' || row?.link === 'unknown') return row.link
+  if (!on) return row?.link === 'stopped' || row?.link === 'idle' ? 'off' : 'unknown'
   return row?.link === 'running' || row?.link === 'failed' || row?.link === 'restarting' ? row.link : 'starting'
 }
 

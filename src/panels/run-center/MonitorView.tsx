@@ -61,6 +61,11 @@ function useTitles() {
     'alert.watching': t`提醒恢复监控`,
     'alert.health': t`监控告警`,
     'estop.done': t`急停已执行`,
+    'engine.fill': t`成交`,
+    'engine.stop': t`止损触发`,
+    'engine.restart': t`引擎看护提醒`,
+    'engine.alert': t`引擎告警`,
+    'engine.report': t`引擎通知`,
     'channel.failed': t`通知渠道发送失败`,
   }
   return (code: string) => titles[code] ?? code
