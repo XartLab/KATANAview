@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { floorSell, oddLot as oddUnits } from './lot-core.ts'
 import { sellReservation } from './sell-reservation.ts'
 import { D, ZERO, type Dec } from './num.ts'
 import type { Order } from './types.ts'
@@ -14,8 +15,16 @@ export function liveSellBalance(held: Dec, orders: readonly Order[], accountId: 
 
 /** 可一次带走的零头。逐股递增的板块只有余额低于起报量时才有例外。 */
 export function oddLot(balance: Dec, step: Dec, min: Dec): Dec {
-  if (balance.lt(min)) return balance
-  return min.eq(step) ? balance.mod(step) : ZERO
+  if (!balance.gt(0) || !step.gt(0)) return ZERO
+  if (!min.gt(0)) min = step
+  const scale = Math.max(balance.dp()!, step.dp()!, min.dp()!)
+  return new D(oddUnits(units(balance, scale), units(step, scale), units(min, scale))).shiftedBy(-scale)
+}
+
+function units(value: Dec, scale: number) {
+  const n = value.shiftedBy(scale)
+  if (!n.isInteger() || n.isNegative() || n.gt(Number.MAX_SAFE_INTEGER)) throw new RangeError('数量超出安全整数范围')
+  return n.toNumber()
 }
 
 /**
@@ -25,10 +34,24 @@ export function oddLot(balance: Dec, step: Dec, min: Dec): Dec {
  */
 export function floorLot(want: Dec, step: Dec, min = step, sellHolding?: Dec): Dec {
   if (step.isZero()) return want
-  const whole = want.lt(min) ? ZERO : want.minus(min).dividedToIntegerBy(step).times(step).plus(min)
-  if (!sellHolding?.gt(0)) return whole
-  if (want.eq(sellHolding) || (want.lt(min) && want.gte(sellHolding))) return sellHolding
-  const odd = oddLot(sellHolding, step, min)
-  if (!min.eq(step) || odd.isZero() || want.lt(odd)) return whole
-  return D.max(whole, want.minus(odd).dividedToIntegerBy(step).times(step).plus(odd))
+  if (!want.gt(0)) return ZERO
+  if (!min.gt(0)) min = step
+  const balance = sellHolding?.gt(0) ? sellHolding : ZERO
+  const scale = Math.max(step.dp()!, min.dp()!, balance.dp()!)
+  const result = floorSell(
+    units(want.dp(scale, D.ROUND_DOWN), scale),
+    units(step, scale),
+    units(min, scale),
+    units(balance, scale),
+  )
+  return new D(result).shiftedBy(-scale)
+}
+
+export function validQuantity(qty: Dec, step: Dec, min: Dec, balance?: Dec) {
+  if (!qty.isFinite() || !qty.gt(0)) return false
+  if (qty.eq(balance ?? ZERO)) return true
+  if (qty.lt(min)) return false
+  if (step.isZero()) return true
+  const scale = Math.max(step.dp()!, min.dp()!)
+  return qty.shiftedBy(scale).lte(Number.MAX_SAFE_INTEGER) && qty.eq(floorLot(qty, step, min))
 }

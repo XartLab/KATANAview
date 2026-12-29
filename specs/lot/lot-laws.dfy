@@ -1,4 +1,4 @@
-include "../src/lot.dfy"
+include "lot.dfy"
 // 合规的卖出数量：深交所 3.3.8 与科创板投教。k 是手数。
 ghost predicate Legal(q: int, step: int, min: int, b: int)
   requires step > 0 && min > 0 && b >= 0

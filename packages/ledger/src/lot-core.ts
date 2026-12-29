@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-only
 // 数量一律是最小单位的整数；step、min 来自品种规格
 //@ requires step > 0 && min > 0 && balance >= 0
 //@ ensures \result >= 0 && \result <= balance
@@ -16,7 +17,7 @@ export function floorSell(want: number, step: number, min: number, balance: numb
   if (balance === 0) return whole
   if (want === balance || (want < min && want >= balance)) return balance
   const odd = oddLot(balance, step, min)
-  if (min !== step || odd === 0 || want < odd) return whole
+  if (odd === 0 || want < odd) return whole
   const withOdd = Math.floor((want - odd) / step) * step + odd
   return withOdd > whole ? withOdd : whole
 }
