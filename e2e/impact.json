@@ -1,8 +1,5 @@
 {
   "*smoke*": [
-    "e2e/ashare-bull-history.spec.ts",
-    "e2e/wecom-bot-channel.spec.ts",
-    "e2e/email-channel.spec.ts",
     "e2e/agent-datasets.spec.ts",
     "e2e/agent-market.spec.ts",
     "e2e/agent-paper-cycle.spec.ts",
@@ -12,6 +9,8 @@
     "e2e/ashare-ai-financials.spec.ts",
     "e2e/ashare-auction-score.spec.ts",
     "e2e/ashare-board.spec.ts",
+    "e2e/ashare-bull-history.spec.ts",
+    "e2e/ashare-cycle.spec.ts",
     "e2e/ashare-daily-review.spec.ts",
     "e2e/ashare-day-series.spec.ts",
     "e2e/ashare-financials.spec.ts",
@@ -44,6 +43,7 @@
     "e2e/data-health.spec.ts",
     "e2e/data-status.spec.ts",
     "e2e/editor-save.spec.ts",
+    "e2e/email-channel.spec.ts",
     "e2e/estop-over-modal.spec.ts",
     "e2e/feed-health.spec.ts",
     "e2e/gate.spec.ts",
@@ -98,7 +98,8 @@
     "e2e/user-pages.spec.ts",
     "e2e/voice-broadcast.spec.ts",
     "e2e/watchlist-minicharts.spec.ts",
-    "e2e/web-page-tile.spec.ts"
+    "e2e/web-page-tile.spec.ts",
+    "e2e/wecom-bot-channel.spec.ts"
   ],
   "src/analysis/**/*ull*istory*": ["e2e/ashare-bull-history.spec.ts"],
   "src/analysis/adapters/BullPathChart.tsx": ["e2e/ashare-bull-history.spec.ts"],

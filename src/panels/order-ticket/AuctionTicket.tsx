@@ -6,7 +6,7 @@ import { canon, dec, formatMoneyAmount, formatPrice, type Dec, type PaperMeta, t
 import type { OrderRequest } from '../../execution/client'
 import { Button } from '../../ui/Button'
 import { Segmented } from '../../ui/Segmented'
-import { noSellableNote, type Sellable } from '../ledger-tables/ashare-sellable'
+import { noSellableNote, type Sellable } from '../ledger-tables/spot-sellable'
 import {
   auctionRequest,
   estimateAuction,

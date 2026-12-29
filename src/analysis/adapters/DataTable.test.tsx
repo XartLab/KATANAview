@@ -265,3 +265,19 @@ describe('预览关掉后空格开哪一只', () => {
     expect(stillListed(null, table, symbolOf)).toBeNull()
   })
 })
+
+describe('按数据隐藏空列', () => {
+  it('标了 hideEmpty 的列整列没有数就不出，有一行有数就照出；没有行时表头照出', () => {
+    const state: TableColumn = { key: 'state', label: '大盘', format: 'text', hideEmpty: true }
+    const show = (list: Record<string, unknown>[]) =>
+      render(<DataTable columns={[...columns, state]} sections={[{ key: 's', rows: list }]} containerWidth={4000} />)
+    expect(show(rows.map((row) => ({ ...row, state: null })))).not.toContain('大盘')
+    expect(
+      show([
+        { ...rows[0]!, state: null },
+        { ...rows[0]!, state: 'weak' },
+      ]),
+    ).toContain('大盘')
+    expect(show([])).toContain('大盘')
+  })
+})

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { followPalette } from '../kit/market/follow-palette'
 import { useLingui } from '@lingui/react/macro'
 import { pricePrecision } from '@katanaview/market/rules'
 import { useContext, useState } from 'react'
@@ -92,6 +93,7 @@ function DeltaLadder({
     covered: true,
   })
   const grouping = resolveGrouping(tick, price, Number(settings.grouping))
+  const colors = followPalette(settings)
   const view = (element: HTMLElement): BookDeltaView => ({
     liveOnly,
     shared: settings.deltaScope === 'shared',
@@ -102,7 +104,7 @@ function DeltaLadder({
     depth: historyDepth(price, grouping.tick * grouping.step),
     decimals: priceDecimals(tick, precision, grouping.step),
     lastDecimals: Math.max(priceDecimals(tick, precision, grouping.step), 2),
-    palette: readBookDeltaPalette(element, String(settings.deltaUpColor ?? ''), String(settings.deltaDownColor ?? '')),
+    palette: readBookDeltaPalette(element, String(colors.deltaUpColor ?? ''), String(colors.deltaDownColor ?? '')),
     font: canvasFont(element, 13, 'sans'),
     nowLabel: t`现在`,
   })

@@ -2,7 +2,8 @@
 import type { Order, Trade } from '@katanaview/ledger'
 import type { Instrument } from '@katanaview/market/instruments'
 import { describe, expect, it } from 'vite-plus/test'
-import { ashareSellableOf, closeBlocked, fullCloseBlocked, noSellableNote } from './ashare-sellable'
+import { canShort } from '../kit/order/can-short'
+import { closeBlocked, fullCloseBlocked, noSellableNote, spotSellableOf } from './spot-sellable'
 
 const STOCK = '605990.XSHG'
 const NOW = Date.parse('2026-10-08T10:30:00+08:00')
@@ -16,7 +17,7 @@ const sell = (qty: string) =>
   ({ accountId: 'a1', instrument: STOCK, side: 'sell', qty, filledQty: '0' }) as unknown as Order
 
 const sellable = (fills: Trade[], liveOrders: Order[] = [], now = NOW) =>
-  ashareSellableOf({ account, instrument: STOCK, fills, liveOrders, instrumentOf, now })
+  spotSellableOf({ account, instrument: STOCK, fills, liveOrders, instrumentOf, now })
 
 describe('A 股模拟盘现在能卖几股', () => {
   const none = { qty: '0', blocked: 'none' }
@@ -45,8 +46,8 @@ describe('A 股模拟盘现在能卖几股', () => {
   it('品种目录认不得时一股都不给卖：今天买的锁了多少算不出', () => {
     const input = { account, instrument: STOCK, liveOrders: [], now: NOW, instrumentOf: () => undefined }
     const unknown = { qty: '0', blocked: 'unknown' }
-    expect(ashareSellableOf({ ...input, fills: [buy('100', NOW)] })).toMatchObject(unknown)
-    expect(ashareSellableOf({ ...input, fills: [buy('300', NOW - 10 * DAY)] })).toMatchObject(unknown)
+    expect(spotSellableOf({ ...input, fills: [buy('100', NOW)] })).toMatchObject(unknown)
+    expect(spotSellableOf({ ...input, fills: [buy('300', NOW - 10 * DAY)] })).toMatchObject(unknown)
   })
 
   it('全平卖的是整个持仓：有一股是今天买的就平不了，但入口留着给部分平仓；被挂单占住的能平', () => {
@@ -79,11 +80,31 @@ describe('A 股模拟盘现在能卖几股', () => {
     expect(noSellableNote('unknown')).toContain('品种目录')
   })
 
-  it('别的账户不设限', () => {
-    const crypto = { id: 'a1', source: 'paper', paper: { market: 'crypto' } } as never
+  it('加密现货同样不能卖空，能卖的是持仓减挂着的卖单', () => {
+    const coin = { id: 'a1', source: 'paper', paper: { market: 'crypto' } } as never
+    const spot = () => ({ product: 'spot' }) as unknown as Instrument
+    const input = { account: coin, instrument: STOCK, fills: [], instrumentOf: spot, now: NOW }
+    expect(spotSellableOf({ ...input, liveOrders: [], held: null })).toMatchObject({ qty: '0', blocked: 'none' })
+    expect(spotSellableOf({ ...input, liveOrders: [sell('0.4')], held: '1' })).toMatchObject({
+      qty: '0.6',
+      blocked: null,
+    })
+    // 现货挂了整仓止损或限价卖单
+    expect(spotSellableOf({ ...input, liveOrders: [sell('1')], held: '1' })).toMatchObject({
+      qty: '0',
+      blocked: 'reserved',
+    })
+  })
+
+  it('能开空的不设限：合约、规格写了能做空的现货（借币）；别的账户也不设限', () => {
+    expect(canShort('crypto', undefined, { product: 'perp' })).toBe(true)
+    expect(canShort('crypto', { allowShort: true }, { product: 'spot' })).toBe(true)
+    expect(canShort('crypto', { allowShort: false }, undefined)).toBe(false)
+    expect(canShort('ashare', undefined, undefined)).toBe(false)
+    const sim = { id: 'a1', source: 'sim' } as never
     expect(
-      ashareSellableOf({
-        account: crypto,
+      spotSellableOf({
+        account: sim,
         instrument: STOCK,
         fills: [],
         liveOrders: [],

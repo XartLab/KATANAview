@@ -131,6 +131,7 @@ type CommandResult = EngineStopResult & {
   instance?: string
   message?: string
   loosens?: string[]
+  outcome?: string
   unanswered?: true
 }
 
@@ -868,9 +869,10 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
         if (type === 'ack') {
           const ack = engineAckSchema.safeParse(frame)
           if (ack.success) {
-            // 改上限的回执带回引擎的话（待生效、放宽要确认），处理例外单的带回放开了什么；别的指令成功时不带。
+            // 改上限、计划价的回执带回引擎的话（待生效、放宽要确认），处理例外单的带回放开了什么；别的指令成功时不带。
             const limits = ack.data.cmd.startsWith('instance.limits') || ack.data.cmd === 'account.set_drawdown_gate'
-            const spoken = limits || ack.data.cmd === 'exception.resolve'
+            const levels = ack.data.cmd === 'instance.set_plan_levels'
+            const spoken = limits || levels || ack.data.cmd === 'exception.resolve'
             settle(
               ack.data.ok
                 ? {
@@ -881,7 +883,8 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
                 : {
                     ok: false,
                     message: ack.data.message ?? 'the engine gave no reason',
-                    ...(limits && ack.data.loosens ? { loosens: ack.data.loosens } : {}),
+                    ...((limits || levels) && ack.data.loosens ? { loosens: ack.data.loosens } : {}),
+                    ...(levels && ack.data.outcome ? { outcome: ack.data.outcome } : {}),
                   },
               ack.data.id == null ? ack.data.cmd : `${ack.data.cmd}|${ack.data.id}`,
             )
@@ -1345,6 +1348,38 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
         }, attachTimeoutMs)
         previewWaiting.push(item)
       })
+    },
+    setPlanLevels(id, { stop, takeProfit, confirmed }) {
+      const type = 'instance.set_plan_levels'
+      const key = `${type}|${id}`
+      // 上一条还没回执时不发下一条：两条的回执分不开。
+      if (lateAnswers.has(key) || waiting.some((item) => item.key === key))
+        return Promise.resolve({ ok: false, message: 'another price change is still waiting for the engine' })
+      // 交易锁锁着只许收紧。哪样算放宽由引擎判：不带 confirmed 发过去，放宽的它一个字不改。
+      const locked = orders?.locked() === true
+      return send(
+        {
+          type,
+          id,
+          ...(stop === undefined ? {} : { stop }),
+          ...(takeProfit === undefined ? {} : { take_profit: takeProfit }),
+          ...(confirmed && !locked ? { confirmed: true } : {}),
+        },
+        'price change',
+        // 引擎要等场所回报才回执（节点线程 3 秒加场所 5 秒，k-atana#4132），比别的指令等得久。
+        options.stopTimeoutMs ?? 10_000,
+        () => {},
+      ).then(({ instance: _instance, ...result }) =>
+        locked && !result.ok && result.loosens
+          ? {
+              ok: false as const,
+              error: 'trading_locked' as const,
+              message: 'trading is locked; unlock before loosening the stop or take-profit',
+              // 引擎说没说「什么都没改」照带。
+              ...(result.outcome ? { outcome: result.outcome } : {}),
+            }
+          : result,
+      )
     },
     setLimits(id, { values, confirmed, expected, reason }) {
       const trimmed = stopReason(reason)

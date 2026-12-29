@@ -32,7 +32,7 @@ const BEIJING = 8 * 3_600_000
 /** 默认回补、算的时候读多少个交易日：RPS 250 要 250 天的涨幅，再多一天算前一天的 RPS（新入池 / 出池），再留几天余量。更早的历史由用户触发往前补（#2499 第 4 步）。 */
 export const KEEP_DAYS = 260
 /** 包 17 点前后发布（directory.ts）；17:30 之后才找当天的。 */
-const PUBLISH_AFTER = 17 * 60 + 30
+export const PUBLISH_AFTER = 17 * 60 + 30
 /** 失败后再试的间隔：同 daily.ts 的 RETRY_MS。 */
 const RETRY_MS = 30 * MINUTE
 /** 这么多天以前的日子 404 就当休市。 */

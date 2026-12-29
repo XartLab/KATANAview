@@ -70,6 +70,7 @@ import type { ChartStatus } from './trade/trade-feed'
 import { fillOrdersAt, orderTicketEntry, tradeLineEntries, tradeOrderEntries } from './trade/trade-menu'
 import { usePublishObjects } from './use-publish-objects'
 import { useSmallChart } from './use-small-chart'
+import { followPalette } from '../kit/market/follow-palette'
 
 export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
@@ -162,7 +163,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const layers = instance.config.layers
   const hideIndicators = settings.hideIndicators === true
   const theme = useThemeRevision()
-  const canvasInk = plotRoot ? darkCanvasInk(plotRoot.ownerDocument, settings.background) : undefined
+  const canvasInk = plotRoot ? darkCanvasInk(plotRoot.ownerDocument, followPalette(settings).background) : undefined
   const pineMarket = usePineMarket(instance.id, instance.symbol)
   const studies = useMemo(
     () => (hideIndicators ? [] : studySpecs(layers, pineMarket)),

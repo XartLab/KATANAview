@@ -37,10 +37,7 @@ export const cnAbnormalEdge = (): AnalysisDefinition => ({
           format: 'percent',
           signed: false,
           pin: true,
-          rules: [
-            { gte: 1, tone: 'down', fill: true },
-            { lt: 0.7, tone: 'muted' },
-          ],
+          rules: [{ lt: 0.7, tone: 'muted' }],
         },
         { key: 'nextMove', label: t`下一收盘触发`, format: 'percent' },
         { key: 'nextDate', label: t`触发交易日` },

@@ -69,6 +69,8 @@ export type RequestInit = {
   /** 不写是 GET；POST 时 body 是正文（自定义数据源，#450）。 */
   method?: 'GET' | 'POST'
   body?: string
+  /** 这一次等多久（毫秒）；不写是请求口自己的。给明知慢的大页用（theme-membership.ts），不放宽同一个口上别的请求。 */
+  timeoutMs?: number
 }
 
 export type Provider = {
@@ -220,7 +222,7 @@ export function createProvider(options: ProviderOptions): Provider {
   }
 
   async function transfer(url: string, init: RequestInit, allowMissing: boolean): Promise<Uint8Array | null> {
-    const timeout = AbortSignal.timeout(timeoutMs)
+    const timeout = AbortSignal.timeout(init.timeoutMs ?? timeoutMs)
     const signal = init.signal ? AbortSignal.any([init.signal, timeout]) : timeout
     let response: Response
     try {

@@ -876,6 +876,12 @@ describe('板块异动取成分不挤掉分钟采样（#3484 三审、四审）'
   }
 
   const all = ['10:00', '10:01', '10:02', '10:03', '10:04', '10:05']
+
+  it('上一分钟末打开板块表，下一分钟仍存下新的概念快照', async () => {
+    const { minutes } = await session('10:00:05', '10:00:57', [])
+    expect(minutes.concept).toEqual(all)
+  })
+
   const missingBoards: [string, number[]][] = [
     ['只差一个 99 只的', [99]],
     ['只差一个 101 只的', [101]],
