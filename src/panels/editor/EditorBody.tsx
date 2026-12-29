@@ -24,6 +24,7 @@ import { applyFile, checkPine, registerScriptDraft } from '../kit/run-script'
 import type { PanelContext } from '../kit/types'
 import { CodeEditor } from './CodeEditor'
 import { diagnosticRange, lineColumn } from './editor-model'
+import { usePineInsights } from './pine-insights'
 import '../../styles/editor.css'
 
 function readDraft(key: string) {
@@ -372,6 +373,20 @@ function Document({
     setNote('')
     view.current?.focus()
   }
+  const insights = usePineInsights({
+    text,
+    latest,
+    chart,
+    setNote,
+    cursorLine: () => {
+      const state = view.current?.state
+      return state ? state.doc.lineAt(state.selection.main.head).number : 1
+    },
+    selectLine: (line) => {
+      const found = view.current?.state.doc.line(line)
+      if (found) select(found.from, found.to)
+    },
+  })
   async function run() {
     if (!(await save()) || latest.current !== text) return
     let name = file.name
@@ -395,6 +410,7 @@ function Document({
         <Button size="sm" variant="primary" onClick={() => void run()}>
           {t({ message: '运行', context: 'run script' })}
         </Button>
+        {file.language && insights.buttons}
         <IconButton
           label={t`立即保存`}
           onClick={async () => {
@@ -500,6 +516,7 @@ function Document({
         {note && note !== error && <div>{note}</div>}
         {error && <div className="kc-editor-bad">{error}</div>}
         {file.language && !fresh && <span>{t`检查中…`}</span>}
+        {file.language && insights.results}
         {problems.map((item, i) => (
           <button
             key={i}

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { PineResult, PineSymbol, SessionStatsResult } from '@katanaview/pine-wasm'
+import type { PineInspectResult, PineResult, PineSymbol, SessionStatsResult } from '@katanaview/pine-wasm'
 import { attachWorkerLogging } from '../../logging/global'
-import type { FromPine, ToPineRun, ToPineStats, ToPineSymbol } from './protocol'
+import type { FromPine, ToPineInspect, ToPineRun, ToPineStats, ToPineSymbol } from './protocol'
 
 // 主线程这一头的 Pine Worker（#2151）：第一次用到时建；引擎开始算以后超过 RUN_TIMEOUT 没交回，就整个结束这个 Worker，
 // 在等的请求都按超时失败，下次用到时重建。引擎自己也有一道超时（上游的 Limits.deadline_seconds），这是兜底。
@@ -13,8 +13,10 @@ export type PineRunResult = { ok: true; result: PineResult } | { ok: false; erro
 export type PineStatsResult = { ok: true; stats: SessionStatsResult } | { ok: false; error: string }
 export type PineSymbolResult = { ok: true; symbol: PineSymbol } | { ok: false; error: string }
 
+export type PineInspected = { ok: true; inspected: PineInspectResult } | { ok: false; error: string }
+
 type Pending = {
-  resolve: (result: PineRunResult | PineSymbolResult | PineStatsResult) => void
+  resolve: (result: PineRunResult | PineSymbolResult | PineStatsResult | PineInspected) => void
   timer: ReturnType<typeof setTimeout> | null
 }
 
@@ -22,7 +24,7 @@ let worker: Worker | null = null
 let next = 1
 const pending = new Map<number, Pending>()
 
-function settle(id: number, result: PineRunResult | PineSymbolResult | PineStatsResult) {
+function settle(id: number, result: PineRunResult | PineSymbolResult | PineStatsResult | PineInspected) {
   const item = pending.get(id)
   if (!item) return
   if (item.timer) clearTimeout(item.timer)
@@ -45,6 +47,7 @@ function ensureWorker(): Worker {
       if (item) item.timer = setTimeout(() => kill(`timeout: ran over ${PINE_RUN_TIMEOUT} ms`), PINE_RUN_TIMEOUT)
     } else if (data.type === 'result') settle(data.id, { ok: true, result: data.result })
     else if (data.type === 'symbol') settle(data.id, { ok: true, symbol: data.symbol })
+    else if (data.type === 'inspect') settle(data.id, { ok: true, inspected: data.inspected })
     else if (data.type === 'stats') settle(data.id, { ok: true, stats: data.stats })
     else settle(data.id, { ok: false, error: data.error })
   }
@@ -81,5 +84,15 @@ export function pineSessionStats(request: ToPineStats['request']): Promise<PineS
   return new Promise((resolve) => {
     pending.set(id, { resolve: resolve as Pending['resolve'], timer: null })
     ensureWorker().postMessage(message, [request.bars.buffer])
+  })
+}
+
+/** 停在某一根的某一行看变量；bars 随消息转移。 */
+export function inspectPine(request: Omit<ToPineInspect, 'type' | 'id'>): Promise<PineInspected> {
+  const id = next++
+  const message: ToPineInspect = { type: 'inspect', id, ...request }
+  return new Promise((resolve) => {
+    pending.set(id, { resolve: resolve as Pending['resolve'], timer: null })
+    ensureWorker().postMessage(message, [message.bars.buffer])
   })
 }

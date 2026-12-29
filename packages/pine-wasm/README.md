@@ -29,7 +29,12 @@ Pine Script v6 引擎，编成 WebAssembly。传脚本和 K 线，回诊断或�
 对着上游升级时重做这几处，别的保持原样：
 
 - `upstream/src/pine/debug/expression.rs`：`CALL_SITE_BASE` 原来是 `1 << 40`（`usize`），32 位的 wasm 上溢出编不过，改成按指针宽度取 40 或 30。
+- `request.security` 读其他品种时按宿主给的收盘时刻（`Kline.close_time`）判断一根收没收盘（`runtime/security_call.rs` 的 `serve_foreign`）。上游按开盘时间所在日历格子的结束判断，不在 UTC 零点开的日线会提前一段时间被看到。
+- `request.security_lower_tf` 同周期读别的品种时用那个品种的 K 线（`security_call.rs`）：上游拿图上这根顶。
+- 一根的收盘时刻，月线按月历（`time/bucket.rs` 的 `bar_close`，`security_call.rs`、`time_close` 都走它）：一个月记作 30 天直接相加，二月会读到三月头几天，三月合不出当季的值。
+- `request.security` 读其他品种时按（品种, 周期）分开缓存（`security_call.rs` 的 `request_key` 与 `serve_intrabars`）：循环里换品种不共用一份。
 - 保证金与亏光（#3254 的 Pine 一路，规则与出处见 `docs/architecture/adr/0066-pine-margin-and-ruin.md`）：`upstream/src/pine/strategy/broker.rs` 加了入场资金检查、Margin call 强平、权益到 0 就停；`strategy/mod.rs` 的设置加 `margin_long`、`margin_short`，报告加 `ruin`、`rejected`；`compiler/mod.rs` 读这两个参数，并把 `strategy()` 的 12 个设置参数一起在编译期算（字面量、常量、`math.*`、`input.*` 默认值），算不出的给 PINE7010 警告；`check/ignored_features.rs` 去掉「没有保证金模型」的提醒。`strategy.margin_liquidation_price` 还没接。
+- `upstream/src/pine/debug/mod.rs`：`Resume`、`DebugControl`、`DebugOptions`、`Debugger`、`Stop`、`StopView`、`DebugExpression` 原来只在测试里导出，改成一直导出，给 `src/debug.rs` 用。
 - 时钟：`upstream/` 里用 `std::time::Instant`、`SystemTime` 的文件（超时、性能分析、`timenow`）改成 `crate::clock`（`src/clock.rs`，我们写的）。原生目标还是 `std` 的；`wasm32-unknown-unknown` 上由宿主给（`katana.now_ms`、`katana.epoch_ms`）。
 - `ta.*` 的具名参数按 [Pine v6 形参名](https://www.tradingview.com/pine-script-reference/v6/#fun_ta.cmo) 绑定（`builtins/ta/call.rs`、`runtime/call_routes.rs`）。`ta.cmo(series=close, length=2)` 与 `ta.cmo(close, 2)` 等价。首个输入序列兼容 `series` 和 `source`，`ta.stoch` 的 `high`、`low` 也接受 `peak`、`valley`。
 - [MACD 的三个长度](https://www.tradingview.com/pine-script-reference/v6/#fun_ta.macd) 都要求 `simple int`。`check/type_checker.rs` 依据[迁移指南](https://www.tradingview.com/pine-script-docs/migration-guides/to-pine-version-6/#mutable-variables-are-always-series)按声明追踪重赋值。未重赋值的 `var int n = 2` 保留初值的限定符，能传给 MACD 和自定义 `simple int` 参数。初值是序列或有重赋值时，编译器拒绝该参数。自定义函数转传时若无法静态判别，运行时在 MACD 长度发生变化时停止并报告参数名。
@@ -58,7 +63,10 @@ const result = pine.run({ source, bars, intervalMs: 300_000, ticker: 'BTCUSDT', 
 plot（逐根的值与颜色，`offset` 不套：往后挪出最后一根的部分画到未来，由宿主挪）、水平线、标记（plotshape / plotchar，只给出现的那几根）、填充、背景色、柱色、蜡烛，
 线、标签、框、表格、箭头、折线、线填充只交个数（`unrendered`，宿主还没画它们），以及策略的成交数与期末权益。
 颜色一律 `#rrggbbaa`。一根 K 线的时长固定用 `intervalMs`，不按相邻两根的间隔推。
-`request.security`、实时增量、调试器还没接出来（#2151）。
+实时增量还没接出来（#2151）。
+`request.security` 本品种的高周期由引擎从 `bars` 合；其他品种的数据引擎不取：返回的 `requests` 列出要的（品种, 一根的秒数），宿主取了放进 `run` 的 `series` 再跑一遍。本品种的更细周期没有接。
+`inspect(request, { line, bar })` 在第 bar 根第 line 行执行前停下，交回那时的局部、全局、持久变量（`src/debug.rs`）。上游的 `DebugSession` 靠另开线程等人操作，wasm 没有线程，这里每次从头跑到断点；单步、监视表达式、条件断点的界面还没做。
+`run` 传 `profile: true` 时多交回性能分析：跑了几根、总耗时、逐行的执行次数与耗时占比（上游的性能分析器）。
 `pine.bundled()` 给出自带的 20 个指标脚本（用到名字、说明）；`BUNDLED_SOURCES` 同步给出它们的源码（不用等 wasm，单测对过两边一致）。
 
 ## 构建

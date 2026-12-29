@@ -16677,6 +16677,10 @@ msgstr "引擎没在时限内答复，可能已经改了。"
 msgid "引擎没在运行"
 msgstr "引擎没在运行"
 
+#: src/analysis/pine/study.ts
+msgid "引擎没有交回性能数据"
+msgstr "引擎没有交回性能数据"
+
 #: src/connections/service/engine.ts
 msgid "引擎没有说原因"
 msgstr "引擎没有说原因"
@@ -27903,6 +27907,14 @@ msgstr "脚本没有交回回测结果"
 #: src/panels/catalog.ts
 msgid "panel.editor.title"
 msgstr "脚本编辑器"
+
+#: src/analysis/pine/study.ts
+msgid "脚本读了其他品种，看变量还不支持"
+msgstr "脚本读了其他品种，看变量还不支持"
+
+#: src/analysis/pine/security.ts
+msgid "脚本读的其他品种和周期超过 {MAX_SERIES} 个，这次没有算。"
+msgstr "脚本读的其他品种和周期超过 {MAX_SERIES} 个，这次没有算。"
 
 #: src/analysis/script/library.ts
 msgid "脚本超过 {MAX_SCRIPT_CHARS} 字，请缩短后再保存"
