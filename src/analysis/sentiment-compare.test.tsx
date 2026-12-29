@@ -5,12 +5,11 @@ import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale, i18n } from '../i18n/i18n'
 import { SentimentView } from './adapters/SentimentView'
 import { ashareTools } from './ashare-tools'
-import { EMOTION_LEVELS, emotionLevelIndex, emotionLevelNames, levelTextExpression } from './emotion-levels'
+import { EMOTION_LEVELS, emotionLevelIndex } from './emotion-levels'
 import { sentimentCompare } from './sentiment-compare'
-import { runTransform } from './vega/run-transform'
+import { EMOTION_DIMENSIONS, EmotionRadarView } from './adapters/EmotionRadarView'
 
 // 情绪温度的今昨四项与档名（#3115）：今列取 cn.sentiment 分数那天（盘中也有），昨列取每日汇总的前一个交易日（按日期认，不按位置），缺了写「—」带原因；
-// 同一个 emotionLabel 在件上、报头条与情绪表（levelText 表达式）是同一个名字。
 
 beforeAll(() => activateLocale('zh-CN'))
 
@@ -54,6 +53,14 @@ describe('情绪温度的今昨四项', () => {
     expect(cell(html, 'sealRate', 'yesterday')).toBe('80.0%')
   })
 
+  it('回放日没有总分时仍显示当日与中秋休市前的四项', () => {
+    const stats = sentimentCompare(live('2026-09-28', 12), digest(row('2026-09-24', 7), row('2026-09-28', 99)))
+    const html = render({ score: null, level: null, lack: { kind: 'past', detail: '缺少快照' }, ...stats })
+    expect(html).toContain('往日没有')
+    expect(cell(html, 'limitUp', 'today')).toBe('12')
+    expect(cell(html, 'limitUp', 'yesterday')).toBe('7')
+  })
+
   it('盘中：每日汇总只到昨天、没有今天的行，今列照样有数', () => {
     const { today, yesterday } = sentimentCompare(
       live('2026-09-14', 52),
@@ -80,14 +87,14 @@ describe('情绪温度的今昨四项', () => {
     expect(failed.yesterday.limitUp).toEqual({ value: null, reason: '服务没连上' })
   })
 
-  it('市场宽度的情绪温度：今列与分数同一张 cn.sentiment，昨列取每日汇总，交易日都跟看板的 /tradeDate 走', () => {
-    const tool = ashareTools.find((item) => item.id === 'cn-market-breadth')!
+  it('全景与情绪的今列跟分数同源，昨列取每日汇总，两列都跟回放日走', () => {
+    const tool = ashareTools.find((item) => item.id === 'cn-desk-pulse')!
     const gauge = tool.definition.components.find((item) => item.component === 'Sentiment')!
     const sentiment = {
       '@call': 'query',
       args: { dataset: 'cn.sentiment', params: { date: { '@path': '/tradeDate' } } },
     }
-    expect(gauge.sentiment).toEqual(sentiment)
+    expect(gauge.rows).toEqual(sentiment)
     expect(gauge.score).toMatchObject({ args: { table: sentiment, column: 'emotionScore' } })
     expect(gauge.digest).toEqual({
       '@call': 'query',
@@ -98,23 +105,21 @@ describe('情绪温度的今昨四项', () => {
 })
 
 describe('一个分数只有一套档名', () => {
-  it('件头上的档名、色带下的五个名字与报头条 / 情绪表的 levelText 是同一个字', async () => {
-    const expression = levelTextExpression((text) => JSON.stringify(text))
-    // 报头条与情绪表的档名是 transform 现算的（ashare-tools.ts 的 levelText）：照真的变换跑一遍。
-    const table = await runTransform(
-      EMOTION_LEVELS.map((key) => ({ emotionLabel: key })),
-      [{ calculate: expression, as: 'levelText' }],
-    )
-    const levelText = ({ emotionLabel }: { emotionLabel: string }) =>
-      String(table.rows.find((item) => item.emotionLabel === emotionLabel)?.levelText)
-    const names = emotionLevelNames()
+  it('温度件按来源档位显示，与默认雷达同名，即使分数落在另一档', () => {
+    const names = ['弱势', '偏弱', '震荡', '偏强', '强势']
     for (const [index, key] of EMOTION_LEVELS.entries()) {
       const html = render({ score: 50, level: emotionLevelIndex(key, 50) })
-      expect(html).toContain(`--kc-sentiment-level:&quot;${levelText({ emotionLabel: key })}&quot;`)
+      const values = Object.fromEntries(EMOTION_DIMENSIONS.map((dim) => [dim, [20, 35, 50, 60, 80][index]!]))
+      const radar = renderToStaticMarkup(
+        <I18nProvider i18n={i18n}>
+          <EmotionRadarView values={values} tuning="" />
+        </I18nProvider>,
+      )
+      expect(radar).toContain(`>${names[index]}<`)
+      expect(html).toContain(`--kc-sentiment-level:&quot;${names[index]}&quot;`)
       expect(html).toContain(`data-level="${index}"`)
       for (const name of names) expect(html).toContain(`<span>${name}</span>`)
     }
-    expect(names).toEqual(['弱势', '偏弱', '震荡', '偏强', '强势'])
   })
 
   it('没给 emotionLabel 时按出厂切点从分数算（30 / 45 / 55 / 70），不按件自带的每档 20 分', () => {

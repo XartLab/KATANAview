@@ -55,6 +55,13 @@ describe('FreshnessIndicator', () => {
     expect(html).toContain('6 分钟前')
   })
 
+  it('上游本来就没有的那一路不算停更：别的照常写，全是这种就不出徽标', () => {
+    const absent = source({ name: '席位', periodMs: null, lastSuccessAt: null, lastErrorAt: NOW, absent: true })
+    expect(render([source(), absent])).toContain('class="k-led ok sm"')
+    expect(render([absent])).toBe('')
+    expect(render([{ ...absent, absent: false }])).toContain('data-freshness="stalled"')
+  })
+
   it('收盘数据（只取一次、或 A 股不在盘中）：不亮灯，写「收盘数据」不写几秒前', () => {
     const once = render([source({ periodMs: null })])
     expect(once).toContain('data-freshness="closed"')

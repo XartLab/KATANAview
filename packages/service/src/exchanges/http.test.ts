@@ -76,6 +76,110 @@ describe('一家上游的请求口', () => {
     expect(await pausedText()).toContain('暂停到 07:11:39（UTC）')
   })
 
+  it('限速快照（#3002）：排着的个数、最早一个等了多久、预计还要多久，发完回到空闲；最近一分钟发出与被限', async () => {
+    let clock = 1_000_000
+    const gates: (() => void)[] = []
+    const provider = createProvider({
+      name: '东方财富',
+      gapMs: 1000,
+      now: () => clock,
+      sleep: async (ms) => {
+        clock += ms
+      },
+      // 回应由测试放行：第一个在途时，后面的都在排队
+      fetch: () => new Promise<Response>((resolve) => gates.push(() => resolve(new Response('{"ok":1}')))),
+    })
+    expect(provider.rate()).toMatchObject({ rpm: 60, queued: 0, etaMs: 0, oldestWaitMs: null, cooling: null })
+    const all = ['a', 'b', 'c', 'd'].map((path) => provider.request(path, json))
+    await Promise.resolve()
+    await expect.poll(() => gates.length).toBe(1)
+    clock += 300
+    const busy = provider.rate()
+    expect(busy.inflight).toBe(1)
+    expect(busy.queued).toBe(3)
+    expect(busy.oldestWaitMs).toBe(300)
+    // 在途的按现在回来算：之后三个各隔 1 秒
+    expect(busy.etaMs).toBe(3000)
+    for (let sent = 1; sent <= 4; sent += 1) {
+      await expect.poll(() => gates.length).toBe(sent)
+      gates[sent - 1]()
+    }
+    await Promise.all(all)
+    const idle = provider.rate()
+    expect(idle).toMatchObject({ queued: 0, inflight: 0, etaMs: 0, oldestWaitMs: null })
+    expect(idle.minute).toEqual({ sent: 4, limited: 3, rejected: 0, remaining: 56 })
+    clock += 60_000
+    expect(provider.rate().minute).toEqual({ sent: 0, limited: 0, rejected: 0, remaining: 60 })
+  })
+
+  it('限速快照：冷却按出错原因分（429、403、超时、连不上、别的），写剩几秒；冷却中被拒的计数', async () => {
+    const cooled = async (respond: () => Promise<Response>) => {
+      let clock = 0
+      const provider = createProvider({ name: 'x', gapMs: 0, coolMs: 60_000, now: () => clock, fetch: respond })
+      for (const path of ['a', 'b', 'c']) await provider.request(path, json).catch(() => {})
+      await provider.request('d', json).catch(() => {})
+      clock += 20_000
+      return provider.rate()
+    }
+    const r429 = await cooled(async () => new Response('', { status: 429 }))
+    expect(r429.cooling).toEqual({ remainingMs: 40_000, cause: 'rate_limited', reason: '上游回了 429', failures: 3 })
+    expect(r429.minute).toMatchObject({ sent: 3, rejected: 1 })
+    expect((await cooled(async () => new Response('', { status: 403 }))).cooling?.cause).toBe('refused')
+    expect((await cooled(async () => new Response('', { status: 502 }))).cooling?.cause).toBe('upstream')
+    const offline = await cooled(async () => {
+      throw new TypeError('fetch failed', { cause: Object.assign(new Error('x'), { code: 'ECONNREFUSED' }) })
+    })
+    expect(offline.cooling).toMatchObject({ cause: 'network', reason: '连不上（对方拒绝连接）' })
+  })
+
+  it('限速快照：排队时被取消的出队，不留在计数里', async () => {
+    let clock = 0
+    const provider = createProvider({
+      name: 'x',
+      gapMs: 1000,
+      now: () => clock,
+      sleep: (_ms, signal) =>
+        new Promise((_resolve, reject) => signal?.addEventListener('abort', () => reject(signal.reason))),
+      fetch: async () => new Response('{"ok":1}'),
+    })
+    await provider.request('a', json)
+    const stop = new AbortController()
+    const waiting = provider.request('b', json, { signal: stop.signal })
+    await expect.poll(() => provider.rate().queued).toBe(1)
+    stop.abort(new Error('不要了'))
+    await expect(waiting).rejects.toThrow('不要了')
+    expect(provider.rate().queued).toBe(0)
+    expect(provider.rate().minute.limited).toBe(1)
+  })
+
+  it('限速快照：排在前一个请求后面、还没轮到就被取消的，立刻出队，不等前一个回来（#3003 评审）', async () => {
+    let clock = 0
+    const gates: (() => void)[] = []
+    const provider = createProvider({
+      name: 'x',
+      gapMs: 1000,
+      now: () => clock,
+      sleep: async (ms) => {
+        clock += ms
+      },
+      fetch: () => new Promise<Response>((resolve) => gates.push(() => resolve(new Response('{"ok":1}')))),
+    })
+    const first = provider.request('a', json)
+    await expect.poll(() => gates.length).toBe(1)
+    const stop = new AbortController()
+    const behind = provider.request('b', json, { signal: stop.signal })
+    expect(provider.rate().queued).toBe(1)
+    stop.abort(new Error('不要了'))
+    // 前一个还在途：被取消的那个已经不算排队，也不算预计等待
+    expect(provider.rate()).toMatchObject({ queued: 0, inflight: 1, oldestWaitMs: null, etaMs: 0 })
+    gates[0]()
+    await first
+    await expect(behind).rejects.toThrow('不要了')
+    // 轮到它时不发、也不记被限
+    expect(gates).toHaveLength(1)
+    expect(provider.rate().minute).toMatchObject({ sent: 1, limited: 0 })
+  })
+
   it('格式认不出也算失败（参与熔断），原因写清楚', async () => {
     const { provider } = rig()
     await expect(

@@ -7,10 +7,11 @@ import { useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode } fr
 import type { HotkeyId } from '../../../hotkeys/hotkey-table'
 import { Tooltip } from '../../../ui/Tooltip'
 import { orderedTools } from '../config'
+import { SymbolYieldedContext, useShowsSymbolBlock } from '../link-main'
 import { MenuEntries } from './MenuEntries'
 import { usePanelMenu } from './panel-menu-context'
 import { watchToolbar, type ToolbarWatch } from './toolbar-watch'
-import { SEP_WIDTH, fitTools, overflowEntries, separatorIds } from './toolbar-fit'
+import { MORE_WIDTH, SEP_WIDTH, fitTools, overflowEntries, separatorIds } from './toolbar-fit'
 import { useToolbarCompact } from './toolbar-compact'
 import type { MenuEntry, PanelContext, ToolSpec } from '../types'
 
@@ -22,13 +23,23 @@ import type { MenuEntry, PanelContext, ToolSpec } from '../types'
 // 工具按用途分组（ToolSpec.cluster），组间只留白、不画竖线（同日定）。隐藏 / 排序来自面板配置，可在设置的「工具条」页改，在工具条上右键也能打开。
 
 const FALLBACK_WIDTH = 28
+/** 左右两组之间的间距（`.k-toolbar` 的 gap，@katana-ui/react 的 --space-2 = 8）。 */
+const GROUP_GAP = 8
 
 export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
   // 面板自己的 ⋮ 菜单，跟格子标题右键是同一个（panels/panel-menu.tsx，由格子外壳算好递进来）。
   const panelEntries = usePanelMenu()
-  const visible = orderedTools(ctx.spec.tools ?? [], ctx.instance.config.toolbar)
-    .filter((entry) => !entry.hidden && entry.tool.available?.(ctx) !== false)
+  // 联动组里品种框只在主面板画（link-main.ts）：别的格子的标题栏不放它。
+  const showsSymbol = useShowsSymbolBlock(ctx.instance)
+  const allTools = orderedTools(ctx.spec.tools ?? [], ctx.instance.config.toolbar)
+  const symbolYielded =
+    !showsSymbol &&
+    allTools.some((entry) => !entry.hidden && entry.tool.id === 'symbol' && entry.tool.available?.(ctx) !== false)
+  const visible = allTools
+    .filter(
+      (entry) => !entry.hidden && entry.tool.available?.(ctx) !== false && (showsSymbol || entry.tool.id !== 'symbol'),
+    )
     .map((entry) => entry.tool)
   const left = visible.filter((tool) => tool.side === 'left')
   const right = visible.filter((tool) => tool.side === 'right')
@@ -70,6 +81,15 @@ export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
       }
       // 面板说这一格很小（toolbar-compact.ts）：当作一点宽度都没有，工具全收进「»」。
       const next = fitTools(all, width, compact ? 0 : element.clientWidth)
+      // 工具全摆出来要多宽（给格子头部判断「页签加工具放不放得下一行」用，#2357）：只跟工具有关，不跟现在收起了哪几个、容器多宽有关，
+      // 所以格子头部在一行与两行之间切换时这个数不变，不会来回跳。等于 fitTools 里「一个都不收」所需的宽，再加左右两组之间的间距。
+      // 面板说这一格很小（compact）时工具本来就全收进「»」，只算留下的（keep）加「»」一格：不为收起来的工具多占一行。
+      // compact 只跟面板主体的尺寸有关，同样不随头部排成几行来回变。
+      const shown = compact ? all.filter((tool) => !next.has(tool.id)) : all
+      const natural = String(
+        Math.ceil(shown.reduce((sum, tool) => sum + width(tool), 0) + MORE_WIDTH * (compact ? 2 : 1) + GROUP_GAP),
+      )
+      if (element.dataset.natural !== natural) element.dataset.natural = natural
       const key = [...next].sort().join(',')
       setFoldedKey((current) => (current === key ? current : key))
     }
@@ -117,10 +137,12 @@ export function PanelToolbar({ ctx }: { ctx: PanelContext }) {
     if (!(event.target as Element).matches('.kc-toolbar, .kc-toolbar-group, .kc-tool-slot')) event.stopPropagation()
   }
   return (
-    <Toolbar ref={ref} className="kc-toolbar" label={t`面板工具条`} onContextMenu={onContextMenu}>
-      {group(left, 'left')}
-      {group(right, 'right')}
-    </Toolbar>
+    <SymbolYieldedContext.Provider value={symbolYielded}>
+      <Toolbar ref={ref} className="kc-toolbar" label={t`面板工具条`} onContextMenu={onContextMenu}>
+        {group(left, 'left')}
+        {group(right, 'right')}
+      </Toolbar>
+    </SymbolYieldedContext.Provider>
   )
 }
 

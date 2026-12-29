@@ -31,7 +31,7 @@
     html ::-webkit-scrollbar-thumb,
     html::-webkit-scrollbar-thumb {
       border: 3px solid transparent;
-      border-radius: 8px;
+      border-radius: var(--radius-overlay);
       background: color-mix(in srgb, var(--ink-100) calc(24% * var(--kc-scroll-opacity)), transparent) content-box;
     }
 

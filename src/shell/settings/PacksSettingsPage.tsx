@@ -11,6 +11,7 @@ import {
 import { log } from '../../logging/log'
 import { Button } from '../../ui/Button'
 import { TextInput } from '../../ui/TextInput'
+import { Toggle } from '../../ui/Toggle'
 import { PackDetail } from './PackDetail'
 import { joinList } from './packs-model'
 import type { SettingsPageProps } from './settings-types'
@@ -29,6 +30,8 @@ export function PacksSettingsPage({ controller, show }: SettingsPageProps) {
   const [spec, setSpec] = useState('')
   const [install, setInstall] = useState<Install>({ kind: 'idle' })
   const [notice, setNotice] = useState('')
+  // 正在启停的包：等服务回话时开关先灰着，免得连点两次。
+  const [switching, setSwitching] = useState<string | null>(null)
   // 装到一半（权限还在等人答复）关掉设置页就当取消，不让服务白等十分钟（#2087 审阅 3）。
   const latest = useRef(install)
   useEffect(() => {
@@ -97,6 +100,15 @@ export function PacksSettingsPage({ controller, show }: SettingsPageProps) {
     setNotice(result.ok ? t`已卸载 ${entry.id}` : result.message || t`没卸载成：连不上本机服务`)
   }
 
+  const toggle = async (entry: PackEntry, enabled: boolean) => {
+    setNotice('')
+    setSwitching(entry.id)
+    const result = await packsClient.setEnabled(entry.id, enabled)
+    setSwitching(null)
+    log.info('packs', `${enabled ? '启用' : '停用'}扩展${result.ok ? '' : '失败'}：${entry.id}`)
+    if (!result.ok) setNotice(result.message || t`没改成：连不上本机服务`)
+  }
+
   if (pack)
     return (
       <div className="kc-settings-rows">
@@ -114,13 +126,30 @@ export function PacksSettingsPage({ controller, show }: SettingsPageProps) {
     <div className="kc-settings-rows kc-packs">
       <ul className="kc-packs-list" aria-label={t`已装的扩展`}>
         {view.packs.map((entry) => (
-          <li key={entry.id}>
+          <li key={entry.id} className="kc-packs-item">
+            {/* 权限变了待确认的先走「查看并确认」，开关灰着。 */}
+            <Toggle
+              checked={entry.state === 'active'}
+              disabled={switching !== null || entry.needsConfirmation !== null}
+              label={t`启用 ${entry.id}`}
+              onChange={(enabled) => void toggle(entry, enabled)}
+            />
             <button type="button" className="kc-packs-row" onClick={() => setSelected(entry.id)}>
               <span className="kc-packs-name">{entry.id}</span>
               <span className="kc-packs-version">{entry.version ?? ''}</span>
               <span className="kc-packs-badge">{entry.builtin ? t`内置` : t`已安装`}</span>
-              {entry.state === 'failed' && <span className="kc-packs-badge is-bad">{t`装载失败`}</span>}
+              {entry.state === 'disabled' && <span className="kc-packs-badge">{t`已停用`}</span>}
+              {entry.state === 'failed' && (
+                <span className="kc-packs-badge is-bad">
+                  {entry.needsConfirmation ? t`权限变了，待确认` : t`装载失败，已停用`}
+                </span>
+              )}
             </button>
+            {entry.state === 'failed' && entry.error && !entry.needsConfirmation && (
+              <p className="kc-packs-error kc-packs-reason" title={entry.error}>
+                {entry.error.split('\n')[0]}
+              </p>
+            )}
           </li>
         ))}
         {view.packs.length === 0 && <li className="kc-packs-note">{t`还没有扩展包`}</li>}

@@ -56,6 +56,10 @@ ls:
     unreleased:
       .yaml: regex:^(app|chart|market)-(Added|Changed|Removed|Fixed)-[0-9]+-[0-9]+$
 
+  # SSoT 生成的解释文件按 VDM 模块名落盘（模块名是下划线），工具按这个名字读，不能改名。
+  docs/architecture/quant/explain/contract:
+    .json: snake_case
+
   # ---- 以下为改造前已有的规则（保持不变，只许收紧） ----
   src:
     .dir: kebab-case
@@ -89,6 +93,10 @@ ls:
     .ts: kebab-case
     .*.ts: kebab-case
   packages/attention/src:
+    .dir: kebab-case
+    .ts: kebab-case
+    .*.ts: kebab-case
+  packages/options/src:
     .dir: kebab-case
     .ts: kebab-case
     .*.ts: kebab-case
@@ -142,6 +150,10 @@ ignore:
   # 本机历史数据层（Rust，#2499）：Cargo 的清单文件名由工具定；Rust 的源文件名用下划线
   - packages/data-engine/Cargo.toml
   - packages/data-engine/Cargo.lock
+  - packages/orderflow-wasm/upstream
+  - packages/book-wasm/upstream
+  - packages/replay-engine/Cargo.toml
+  - packages/replay-engine/Cargo.lock
   # Agentskills 技能的上游出处记录，文件名由技能库定（大写 SOURCE.json），不改名
   - '.claude/skills/*/SOURCE.json'
   # Agentskills 同步的补丁：路径照搬受管文件的原路径，文件名由 agentskills_sync.py 定

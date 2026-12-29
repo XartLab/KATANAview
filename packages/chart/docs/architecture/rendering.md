@@ -90,7 +90,8 @@
 - **现价线**（主层）：颜色是 `colors.lastPrice`，`null` 时跟最新一根的涨跌色（`lastPriceColor`）；线型 `lastPrice.lineStyle`，线宽 1px。
   给了颜色之后价格轴上的现价标签也用它做底（线与标签原来就是同一个颜色），涨跌换色时的 200ms 交叉淡化也就没有了（颜色不再变）。
   现价标签关着（`lastPrice.label` 是 `off` / `line`）而 `lastPrice.name` 有值时，现价那一行只画一块写名字的标签（`render/price-labels.ts` 的 `lastNameLabel`，颜色与位置同现价标签），价格轴按名字放宽（`measureAxis`）。
-- **十字线标签**（上层，`render/overlay-layer.ts`）：价格轴（含左轴）与时间轴上的标签用 `colors.crosshairAxisLabel` / `crosshairAxisLabelText`，`null` 时跟 `crosshairLabel` / `crosshairLabelText`。
+- **十字线标签**（上层，`render/overlay-layer.ts`）：价格轴（含左轴）与时间轴上的标签用 `colors.crosshairAxisLabel` / `crosshairAxisLabelText`，`null` 时跟 `crosshairLabel` / `crosshairLabelText`。底色半透明的先叠到图底上压成不透明；`crosshairAxisLabelText` 留空时，主题字色在最终底色上不到 4.5:1 就换黑或白（`canvas.ts` 的 `crosshairAxisColors`，画的时候算）。
+- **其余标签框**（指标表悬停框、说明牌、极值标注、按钮、宿主的浮框）：主题的 `crosshairLabel` / `crosshairLabelText` 只在 `canvas.ts` 里读，画框走 `paintLabelBox`（不透明底加现选字色），框外用主题标签字色的东西走 `themeInk`。
   后一对还给极值标注的底与字、动量箭头、表格里的字用，所以十字线标签的颜色单开两项，不然改了十字线标签这些也跟着变。
 
 ## 默认外观（照 OpenMarket）
@@ -163,6 +164,12 @@
 - 拖行排序（照 ATAS，`primitives/table-rows.ts`，上层）：在行名上按住拖，被拖的那一行跟着指针走（限在这一格里），底下那一行的数
   盖一层背景色 85%，行名照画、描 2px 框（`colors.line`）；要落下的位置画一条 2px 的线（往下拖在目标行下沿，往上拖在上沿）。
   拖过别的行就把这一行挪到那一行的位置，其余依次让位；松手生效，拖回原处或按 Esc 不改。
+
+## 成交箭头的自动留白
+
+参考 [TradingView Lightweight Charts 的标记自动缩放](https://tradingview.github.io/lightweight-charts/docs/api/interfaces/SeriesMarkersOptions)（2026-12-24 查阅）。
+`setFillMarkers` 的买入箭头从该根最低价、卖出箭头从最高价往外叠。自动贴合按可见 K 线和买卖方向分别取最大叠高。每层间距 4、箭头高 11，有文字时再加间距 1 和行高 14。最外边再留 4，单位是 CSS 像素。
+同根同侧最多按三层预留（[#719](https://github.com/XartLab/KATANAview/issues/719)），绘制和命中仍逐笔处理。价格轴倒置后留白随价格翻转。下沿有标记、导航按钮可显示时，再留出它覆盖当前窗格的高度。悬停和常显用同一高度，移入图表不会引起价格跳动。窗格过矮、更多层或为价格线标签额外避让时，外侧标记仍可能超出。
 
 ## 主图标注（指标的 marks）
 

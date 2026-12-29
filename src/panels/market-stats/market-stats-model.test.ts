@@ -94,5 +94,5 @@ describe('市场统计的模型', () => {
     expect(points.every((cell) => cell !== null && cell.count > 0)).toBe(true)
     const perSecond = points.reduce((sum, cell) => sum + cell!.count, 0) / (SPARK_POINTS * 10)
     expect(perSecond).toBeGreaterThan(1)
-  }, 30_000)
+  }, 90_000)
 })

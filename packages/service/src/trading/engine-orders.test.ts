@@ -22,7 +22,7 @@ afterEach(() => {
 
 const CALL = { role: 'ui' as const, signal: new AbortController().signal }
 
-async function setup() {
+async function setup(from = T0 - 55_000) {
   const clock = createManualClock(T0)
   const scope = createScope([simAdapter()], clock, (s) =>
     createTrading({ scope: s, path: ':memory:', replayVenues: ['sim'], testing: true }),
@@ -36,7 +36,7 @@ async function setup() {
     speed: 1,
     playing: false,
     wall: T0 + 86_400_000,
-    time: T0 - 55_000,
+    time: from,
   })
   const opened = (await trading.host.request(
     'account.replay.open',
@@ -69,7 +69,7 @@ async function setup() {
     expect(reply.type).toBe('order.reject')
     return reply as Extract<EngineOrderReply, { type: 'order.reject' }>
   }
-  return { accountId, orders: trading.engineOrders, instance, submit, reject }
+  return { accountId, scope, orders: trading.engineOrders, instance, submit, reject }
 }
 
 describe('引擎下单进网关', () => {
@@ -81,8 +81,43 @@ describe('引擎下单进网关', () => {
 
   it('市价单拿不到最新价时算不出名义价值：拒，不放行', async () => {
     const { orders, instance, submit, reject } = await setup()
-    const reply = reject(orders.handle(submit({ order_type: 'market', price: undefined }), instance()))
+    // 这个品种还没有人看，没有价
+    const market = submit({ instrument: 'SIM2USDT-PERP.SIM', order_type: 'market', price: undefined })
+    const reply = reject(orders.handle(market, instance()))
     expect(reply.check).toBe('max_order_notional')
+  })
+
+  it('页面已经播到后面、撮合还没跟上：引擎的单当场拒，跟上了才收', async () => {
+    const { orders, scope, instance, submit, reject } = await setup(T0 - 3_600_000)
+    scope.replays.seen(1, T0 - 30_000)
+    expect(reject(orders.handle(submit(), instance())).check).toBe('venue')
+    await expect.poll(() => scope.replays.matching.settled()).toBe(true)
+    expect(orders.handle(submit(), instance())).toMatchObject({ type: 'order.ack' })
+  })
+
+  it('界面动回放账户的命令等撮合跟上才执行；锁交易不等', async () => {
+    const { accountId, scope } = await setup()
+    const { host } = trading!
+    const { matching } = scope.replays
+    let caughtUp = false
+    matching.join(1, { caughtUp: () => caughtUp, failed: () => false })
+    let done = false
+    const placed = host.request(
+      'order.place',
+      {
+        cid: 'buy',
+        request: { account: accountId, instrument: SIM1, side: 'buy', type: 'limit', price: '1', qty: '1' },
+      },
+      CALL,
+    )
+    void placed.then(() => (done = true))
+    expect(await host.request('lock.set', { cid: 'lock', locked: true }, CALL)).toMatchObject({ ok: true })
+    expect(await host.request('lock.set', { cid: 'open', locked: false }, CALL)).toBeDefined()
+    expect(done).toBe(false)
+    caughtUp = true
+    matching.poke()
+    await placed
+    expect(done).toBe(true)
   })
 
   it('服务不认得这个实例：拒，check 是 instance', async () => {
@@ -106,6 +141,18 @@ describe('引擎下单进网关', () => {
   it('风控暂停的实例只许减仓：开仓被拒，check 是 instance_state', async () => {
     const { orders, instance, submit, reject } = await setup()
     expect(reject(orders.handle(submit(), instance({ state: 'risk_paused' }))).check).toBe('instance_state')
+  })
+
+  it('引擎还没报账户：加仓被拒、写明为什么；撤单照放', async () => {
+    const { orders, instance, submit, reject } = await setup()
+    const blind = instance({ state: 'no_account' })
+    const reply = reject(orders.handle(submit(), blind))
+    expect(reply.check).toBe('instance_state')
+    expect(reply.reason).toBe('引擎还没报账户，先不放行加仓')
+    const resting = submit({ client_order_id: 'rest', price: '1' })
+    expect(orders.handle(resting, instance()).type).toBe('order.ack')
+    const cancel = { v: 2, type: 'order.cancel', instance_id: 'trend-btc', client_order_id: 'rest' } as const
+    expect(orders.handle(cancel, blind).type).toBe('order.ack')
   })
 
   it('交易锁上时开仓被拒，check 是 lock', async () => {

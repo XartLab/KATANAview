@@ -8,6 +8,7 @@ import { Button } from '../../ui/Button'
 import { bytesText } from '../connections/history-cache-view'
 import { useServiceLink } from '../connections/LocalServiceStatus'
 import type { SettingsPageProps } from './settings-types'
+import { TradeArchiveSettings } from './TradeArchiveSettings'
 
 // 「设置 › 回放」：本机服务存的历史（本地数据仓库，决策记录 0045，取代 0033 的块缓存）。K 线按品种存在本机服务的数据目录里，
 // 图表与回放先读它、只向交易所要缺的部分，断网也能看已存的。这一页看占了多少、清空。仓库不自动淘汰，所以没有上限可设。
@@ -43,7 +44,6 @@ export function ReplaySettingsPage({ show }: SettingsPageProps) {
       (failure: unknown) => setError(failure instanceof Error ? failure.message : ''),
     )
 
-  if (!show('cache')) return null
   const persistent = status?.persistent ?? false
   const used = bytesText(status?.usedBytes ?? 0)
   const note = !up
@@ -57,41 +57,46 @@ export function ReplaySettingsPage({ show }: SettingsPageProps) {
           : t`已用 ${used}`
   return (
     <div className="kc-settings-rows">
-      <div className="kc-alert-row">
-        <span className="kc-alert-label">
-          {t`本地历史数据`}
-          <small>{t`图表与回放取过的 K 线存在本机，下次先读本地、只向交易所要缺的部分，断网也能看；不会自动删除`}</small>
-          <small role="status">{note}</small>
-        </span>
-        <span className="kc-alert-actions">
+      {show('cache') && (
+        <>
+          <div className="kc-alert-row">
+            <span className="kc-alert-label">
+              {t`本地历史数据`}
+              <small>{t`图表与回放取过的 K 线存在本机，下次先读本地、只向交易所要缺的部分，断网也能看；K 线不会自动删除，逐笔按下面的天数与上限删旧的`}</small>
+              <small role="status">{note}</small>
+            </span>
+            <span className="kc-alert-actions">
+              {confirming && (
+                <Button size="sm" onClick={() => setConfirming(false)}>
+                  {t`取消`}
+                </Button>
+              )}
+              <Button
+                size="sm"
+                variant="danger"
+                disabled={!up || !persistent}
+                aria-label={confirming ? t`确认清空本地历史` : t`清空本地历史`}
+                onClick={() => {
+                  if (!confirming) {
+                    setConfirming(true)
+                    return
+                  }
+                  setConfirming(false)
+                  void clear()
+                }}
+              >
+                {confirming ? t`确认清空` : t`清空本地历史`}
+              </Button>
+            </span>
+          </div>
           {confirming && (
-            <Button size="sm" onClick={() => setConfirming(false)}>
-              {t`取消`}
-            </Button>
+            <p className="kc-okx-note is-error" role="alert">
+              {t`会删掉本机存的全部历史，不能恢复；之后再看要重新向交易所下载。再点一次「确认清空」才会执行。`}
+            </p>
           )}
-          <Button
-            size="sm"
-            variant="danger"
-            disabled={!up || !persistent}
-            aria-label={confirming ? t`确认清空本地历史` : t`清空本地历史`}
-            onClick={() => {
-              if (!confirming) {
-                setConfirming(true)
-                return
-              }
-              setConfirming(false)
-              void clear()
-            }}
-          >
-            {confirming ? t`确认清空` : t`清空本地历史`}
-          </Button>
-        </span>
-      </div>
-      {confirming && (
-        <p className="kc-okx-note is-error" role="alert">
-          {t`会删掉本机存的全部历史，不能恢复；之后再看要重新向交易所下载。再点一次「确认清空」才会执行。`}
-        </p>
+        </>
       )}
+      {show('trades') && <TradeArchiveSettings up={up} />}
     </div>
   )
 }

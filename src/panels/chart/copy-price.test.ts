@@ -51,7 +51,10 @@ describe('往剪贴板写图片（截图的「复制图片」）', () => {
 
   it('写成功：剪贴板里是一项 image/png', async () => {
     class FakeItem {
-      constructor(readonly items: Record<string, Blob>) {}
+      readonly items: Record<string, Blob>
+      constructor(items: Record<string, Blob>) {
+        this.items = items
+      }
     }
     vi.stubGlobal('ClipboardItem', FakeItem)
     const written: unknown[] = []

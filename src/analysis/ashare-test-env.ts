@@ -7,27 +7,36 @@ import {
   isSimCnDragonTiger,
   isSimCnHistory,
   isSimCnIntraday,
+  isSimCnMarketStats,
   isSimCnPool,
   isSimCnPremarket,
+  isSimCnReview,
   isSimCnSnapshot,
+  isSimCnSignals,
   querySimCnAttention,
   querySimCnBoards,
   querySimCnChanges,
   querySimCnDragonTiger,
   querySimCnHistory,
   querySimCnIntraday,
+  querySimCnMarketStats,
   querySimCnPool,
   querySimCnPremarket,
+  querySimCnReview,
   querySimCnSnapshot,
+  querySimCnSignals,
   simCnAttentionSpecs,
   simCnBoardSpecs,
   simCnChangesSpecs,
   simCnDragonTigerSpecs,
   simCnHistorySpecs,
   simCnIntradaySpecs,
+  simCnMarketStatsSpecs,
   simCnPoolSpecs,
   simCnPremarketSpecs,
+  simCnReviewSpecs,
   simCnSnapshotSpecs,
+  simCnSignalSpecs,
 } from '@katanaview/market/sim'
 import { MessageProcessor } from '@a2ui/web_core/processing'
 import { DataContext } from '@a2ui/web_core/v0_9'
@@ -53,6 +62,9 @@ const SPECS = [
   ...simCnAttentionSpecs(),
   ...simCnIntradaySpecs(),
   ...simCnHistorySpecs(),
+  ...simCnReviewSpecs(),
+  ...simCnMarketStatsSpecs(),
+  ...simCnSignalSpecs(),
 ]
 
 const querySim = (dataset: string, params: Record<string, unknown>) =>
@@ -74,14 +86,22 @@ const querySim = (dataset: string, params: Record<string, unknown>) =>
                   ? querySimCnIntraday(clock, dataset, params)
                   : isSimCnHistory(dataset)
                     ? querySimCnHistory(clock, dataset, params)
-                    : Promise.reject(new Error(`no dataset ${dataset}`))
+                    : isSimCnReview(dataset)
+                      ? querySimCnReview(clock, dataset, params)
+                      : isSimCnMarketStats(dataset)
+                        ? querySimCnMarketStats(clock, dataset, params)
+                        : isSimCnSignals(dataset)
+                          ? querySimCnSignals(clock, dataset, params)
+                          : Promise.reject(new Error(`no dataset ${dataset}`))
 
 export const env: AnalysisEnv = {
   source: () => null,
   link: () => {},
   dataset: (id) => {
     const spec = SPECS.find((item) => item.id === id)
-    return spec ? { source: 'service:sim', spec, query: (dataset, params) => querySim(dataset, params) } : null
+    return spec
+      ? { source: 'service:sim', clock: 'live', spec, query: (dataset, params) => querySim(dataset, params) }
+      : null
   },
 }
 

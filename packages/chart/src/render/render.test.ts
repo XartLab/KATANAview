@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { writeText } from './canvas'
 import { describe, expect, it } from 'vite-plus/test'
 import { PriceScale } from '../model/price-scale'
 import { builtinPrimitives } from '../primitives/builtins'
@@ -53,7 +54,7 @@ const bars: Bar[] = [
 ]
 
 function frame(patch: DeepPartial<ChartOptions> = {}, now = 2 * MIN + 15_000): Frame {
-  const options = mergeOptions(DEFAULT_OPTIONS, { intervalMs: MIN, timeZone: 'utc', ...patch })
+  const options = mergeOptions(DEFAULT_OPTIONS, { intervalMs: MIN, timeZone: 'utc', snapText: false, ...patch })
   const time = new TimeScale(options.timeScale)
   time.setWidth(400)
   time.setCount(bars.length)
@@ -459,6 +460,205 @@ describe('基线图的基准价', () => {
   })
 })
 
+describe('一字板（开高低收同价，A 股涨停、跌停封死）', () => {
+  const DAY = 86_400_000
+  const WEEK = 7 * DAY
+  const NEUTRAL = DEFAULT_OPTIONS.colors.prevClose
+  const bar = (time: number, close: number, extra: Partial<Bar> = {}): Bar => ({
+    time,
+    open: close,
+    high: close,
+    low: close,
+    close,
+    volume: 10,
+    ...extra,
+  })
+  const normal = (time: number, close: number): Bar => ({
+    time,
+    open: close - 0.2,
+    high: close + 0.3,
+    low: close - 0.4,
+    close,
+    volume: 10,
+  })
+  const draw = (series: Bar[], patch: DeepPartial<ChartOptions> = {}, spacing = 8, dpr = 1) => {
+    const base = frame({ maxima: 'off', limitBoard: true, ...patch })
+    base.time.setCount(series.length)
+    base.time.barSpacing = spacing
+    base.price.autoFit(
+      Math.min(...series.map((b) => b.low)) - 1,
+      Math.max(...series.map((b) => b.high)) + 1,
+      series[0].close,
+    )
+    const view = { ...base, bars: series, layout: { ...base.layout, dpr } }
+    const { ctx, calls } = recorder()
+    drawMain(ctx, view)
+    return { calls, view }
+  }
+  /** 第 index 根的一字横条（实体或简化画法里的那一笔）：高度 ≤ 9 的矩形，中心在这根的收盘价上。 */
+  const bodyOf = (calls: Call[], view: Frame, index: number) => {
+    const y = view.price.yOf(view.bars[index].close) * view.layout.dpr
+    return calls.find(
+      (call) =>
+        (call.op === 'rect' || call.op === 'roundRect') &&
+        (call.args[1] as number) <= y + 1 &&
+        (call.args[1] as number) + (call.args[3] as number) >= y - 1 &&
+        (call.args[3] as number) <= 9,
+    )
+  }
+  const labelFill = (calls: Call[]) => calls.filter((call) => call.op === 'fill' && call.args.length === 0).at(-1)!.fill
+  const UP = DEFAULT_OPTIONS.colors.up
+  const DOWN = DEFAULT_OPTIONS.colors.down
+
+  /** 上一根（日线）或上一个交易日最后一根（分钟线）收 prev，下一根（今天）一字 at：实体与现价标签的颜色。 */
+  const colorOf = (prev: number, at: number, patch: DeepPartial<ChartOptions> = { intervalMs: DAY }) => {
+    const intraday = patch.intervalMs === MIN
+    const { calls, view } = draw([normal(intraday ? DAY - MIN : 0, prev), bar(intraday ? DAY + MIN : DAY, at)], patch)
+    const body = bodyOf(calls, view, 1)?.fill
+    expect(labelFill(calls), `${prev}→${at} 现价标签跟实体同色`).toBe(body)
+    return body
+  }
+
+  it('日线：昨收 10，一字 11 是涨停涨色、9 是跌停跌色；蜡烛与现价标签同色', () => {
+    expect(colorOf(10, 11)).toBe(UP)
+    expect(colorOf(10, 9)).toBe(DOWN)
+  })
+
+  it('分钟线：昨收 10，今天连续两根分钟线都是 9，两根都跌色，现价标签也是（不跟上一根分钟比）', () => {
+    const series = [normal(DAY - MIN, 10), bar(DAY + MIN, 9), bar(DAY + 2 * MIN, 9)]
+    const { calls, view } = draw(series, { intervalMs: MIN })
+    expect(bodyOf(calls, view, 1)?.fill).toBe(DOWN)
+    expect(bodyOf(calls, view, 2)?.fill).toBe(DOWN)
+    expect(labelFill(calls)).toBe(DOWN)
+    expect(colorOf(10, 11, { intervalMs: MIN })).toBe(UP)
+  })
+
+  it('除权日：前收 20 每股送 1 股、参考价 10、一字 11：不在 20 的涨跌停价上，中性色，绝不画成跌（日线、分钟线都是）', () => {
+    expect(colorOf(20, 11)).toBe(NEUTRAL)
+    expect(colorOf(20, 11, { intervalMs: MIN })).toBe(NEUTRAL)
+  })
+
+  it('低价股、复权后只剩几分钱：一分钱就跨过两边的容差，方向仍以收盘比昨收为准，跌停不会画成涨', () => {
+    expect(colorOf(0.09, 0.08)).toBe(DOWN)
+    expect(colorOf(0.09, 0.1)).toBe(UP)
+    expect(colorOf(0.1, 0.09, { intervalMs: DAY, limitTolerance: 0.02 })).toBe(DOWN)
+    expect(colorOf(0.1, 0.11, { intervalMs: DAY, limitTolerance: 0.02 })).toBe(UP)
+    expect(colorOf(0.09, 0.09)).toBe(NEUTRAL)
+  })
+
+  it('各档涨跌幅：ST 5%、创业板与科创板 20%、北交所 30%，四舍五入到分', () => {
+    expect(colorOf(10, 10.5)).toBe(UP)
+    expect(colorOf(10, 9.5)).toBe(DOWN)
+    expect(colorOf(10, 12)).toBe(UP)
+    expect(colorOf(10, 8)).toBe(DOWN)
+    expect(colorOf(10, 13)).toBe(UP)
+    expect(colorOf(10, 7)).toBe(DOWN)
+    // 10.36 的 10% 是 11.396，到分是 11.40；
+    expect(colorOf(10.36, 11.4)).toBe(UP)
+    expect(colorOf(10.36, 9.32)).toBe(DOWN)
+  })
+
+  it('一字但没到板（普通的一字价）：中性色', () => {
+    expect(colorOf(10, 10.3)).toBe(NEUTRAL)
+    expect(colorOf(10, 10)).toBe(NEUTRAL)
+    expect(colorOf(10, 11.5)).toBe(NEUTRAL)
+  })
+
+  it('容差：不复权差 1 分算到板、差 2 分不算；前后复权（limitTolerance 0.02）差 2 分也算', () => {
+    expect(colorOf(10, 11.01)).toBe(UP)
+    expect(colorOf(10, 11.02)).toBe(NEUTRAL)
+    expect(colorOf(10, 11.02, { intervalMs: DAY, limitTolerance: 0.02 })).toBe(UP)
+    expect(colorOf(10, 8.98, { intervalMs: DAY, limitTolerance: 0.02 })).toBe(DOWN)
+    expect(colorOf(10, 11.03, { intervalMs: DAY, limitTolerance: 0.02 })).toBe(NEUTRAL)
+  })
+
+  it('周线、月线：不判涨跌停，收盘跟上一根的收盘比（涨色、跌色、相等中性）', () => {
+    expect(colorOf(10, 10.3, { intervalMs: WEEK })).toBe(UP)
+    expect(colorOf(10, 9.7, { intervalMs: WEEK })).toBe(DOWN)
+    expect(colorOf(10, 10, { intervalMs: WEEK })).toBe(NEUTRAL)
+    const month = draw([normal(0, 100), bar(31 * DAY, 105)], { intervalMs: null, dayBars: true })
+    expect(bodyOf(month.calls, month.view, 1)?.fill).toBe(UP)
+  })
+
+  it('没有上一根收盘（新股首日、第一根）：中性色，不猜涨跌；现价标签同色', () => {
+    for (const patch of [{ intervalMs: DAY }, { intervalMs: MIN }, { intervalMs: WEEK }]) {
+      const { calls, view } = draw([bar(DAY, 9)], patch)
+      expect(bodyOf(calls, view, 0)?.fill, JSON.stringify(patch)).toBe(NEUTRAL)
+      expect(labelFill(calls), JSON.stringify(patch)).toBe(NEUTRAL)
+    }
+  })
+
+  it('缩小后的简化画法（柱距 2 和 1.5）：一字跌停仍是跌色、涨停仍是涨色，至少 3 个 CSS 像素高', () => {
+    for (const spacing of [2, 1.5]) {
+      for (const [at, color] of [
+        [95, DOWN],
+        [105, UP],
+      ] as const) {
+        const { calls, view } = draw([normal(0, 100), bar(DAY, at)], { intervalMs: DAY }, spacing)
+        const body = bodyOf(calls, view, 1)
+        expect(body?.fill, `${spacing} ${at}`).toBe(
+          color === UP ? DEFAULT_OPTIONS.colors.upWick : DEFAULT_OPTIONS.colors.downWick,
+        )
+        expect(body?.args[3] as number).toBeGreaterThanOrEqual(3)
+      }
+    }
+  })
+
+  it('别的市场（不开 limitBoard，加密等）：一字线颜色、高度、现价线画法跟改之前一样', () => {
+    // 前一根收 92，下一根开高低收都是 91。原来的规则：开收比，开收相同算涨；实体 1 个 CSS 像素高；现价线一整条、画在 K 线后面。
+    for (const spacing of [8, 2]) {
+      const series = [normal(0, 92), bar(DAY, 91)]
+      const { calls, view } = draw(series, { intervalMs: DAY, limitBoard: false }, spacing)
+      const y = Math.round(view.price.yOf(91)) + 0.5
+      const body = bodyOf(calls, view, 1)!
+      expect(body.fill, `${spacing}`).toBe(spacing === 8 ? UP : DEFAULT_OPTIONS.colors.upWick)
+      expect(body.args[3], `${spacing} 高`).toBe(1)
+      expect(labelFill(calls)).toBe(UP)
+      const line = calls.filter((call) => call.op === 'lineTo' && call.args[1] === y)
+      expect(line, `${spacing} 现价线`).toHaveLength(1)
+      expect(line[0].args[0]).toBe(400)
+      // 现价线在 K 线之后画。
+      expect(calls.indexOf(line[0])).toBeGreaterThan(calls.indexOf(body))
+    }
+  })
+
+  it('至少 3 个 CSS 像素高：dpr 1 是 3，dpr 2 是 6，跟别的实体同宽', () => {
+    for (const [dpr, height] of [
+      [1, 3],
+      [2, 6],
+    ] as const) {
+      const { calls, view } = draw([normal(0, 100), bar(DAY, 105)], { intervalMs: DAY }, 8, dpr)
+      expect(bodyOf(calls, view, 1)?.args[3]).toBe(height)
+    }
+  })
+
+  it('最后一根正好在现价线上：现价线先画、K 线后画，并且线在一字左右断开', () => {
+    const { calls, view } = draw([normal(0, 100), bar(DAY, 105)], { intervalMs: DAY })
+    const y = Math.round(view.price.yOf(105)) + 0.5
+    const segments = calls
+      .map((call, index) => ({ call, index }))
+      .filter(({ call }) => call.op === 'lineTo' && call.args[1] === y)
+    expect(segments).toHaveLength(2)
+    const x = view.time.xOf(1)
+    const [left, right] = segments.map(({ call }) => call.args[0] as number)
+    expect(left).toBeLessThan(x - 2)
+    const moves = calls
+      .filter((call) => call.op === 'moveTo' && call.args[1] === y)
+      .map((call) => call.args[0] as number)
+    expect(moves[0]).toBe(0)
+    expect(moves[1]).toBeGreaterThan(x + 2)
+    expect(right).toBe(400)
+    const body = bodyOf(calls, view, 1)!
+    expect(calls.findIndex((call) => call === body)).toBeGreaterThan(segments[1].index)
+  })
+
+  it('最后一根不是一字：现价线整条不断', () => {
+    const { calls, view } = draw([bar(0, 100), normal(DAY, 105)], { intervalMs: DAY })
+    const y = Math.round(view.price.yOf(105)) + 0.5
+    expect(calls.filter((call) => call.op === 'lineTo' && call.args[1] === y)).toHaveLength(1)
+  })
+})
+
 describe('现价线的颜色与线型', () => {
   const draw = (patch: Partial<ChartOptions> = {}, colors: Partial<ChartOptions['colors']> = {}) => {
     const { ctx, calls } = recorder()
@@ -499,8 +699,8 @@ describe('现价线的颜色与线型', () => {
     // 最新一根跌了，也还是这个颜色。
     const falling = frame({ maxima: 'off' })
     const down: Bar = { time: 2 * MIN, open: 100, high: 101, low: 90, close: 92, volume: 1 }
-    expect(lastPriceColor(falling.options, down)).toBe(DEFAULT_OPTIONS.colors.down)
-    expect(lastPriceColor(mergeOptions(falling.options, { colors: { lastPrice: '#336699' } }), down)).toBe('#336699')
+    expect(lastPriceColor(falling.options, [down])).toBe(DEFAULT_OPTIONS.colors.down)
+    expect(lastPriceColor(mergeOptions(falling.options, { colors: { lastPrice: '#336699' } }), [down])).toBe('#336699')
   })
 
   it('lineStyle：实线没有间隔，虚线 2 + 3，点线 1 + 2；线宽不变', () => {
@@ -1194,6 +1394,21 @@ describe('加上的序列', () => {
     expect(moves[1].args[1]).toBeCloseTo(base.price.yOf(104))
   })
 
+  it.each(['candles', 'bars'] as const)(
+    'A 股主图上叠加别的品种（%s）：缺柱、一字都照平常画，不套一字板规则',
+    (type) => {
+      const own = (limitBoard: boolean) => {
+        const { ctx, calls } = recorder()
+        const base = frame({ maxima: 'off', intervalMs: MIN, limitBoard })
+        const flat = { index: 2, bar: { time: 2 * MIN, open: 91, high: 91, low: 91, close: 91, volume: 1 } }
+        drawAddedSeries(ctx, base, [series({ type, points: [point(1, 92), flat] }, base)])
+        return calls
+      }
+      expect(own(true)).toEqual(own(false))
+      expect(own(true).length).toBeGreaterThan(0)
+    },
+  )
+
   it('叠加轴上的序列按它自己的价格轴算 y', () => {
     const { ctx, calls } = recorder()
     const base = frame({ maxima: 'off' })
@@ -1524,8 +1739,8 @@ describe('图表设置（一）：背景淡入、着色方式、美国线', () =
     const opts = (candleDirection: 'openClose' | 'prevClose') => mergeOptions(DEFAULT_OPTIONS, { candleDirection })
     const last: Bar = { time: 2, open: 90, high: 101, low: 89, close: 100, volume: 1 }
     const previous: Bar = { time: 1, open: 95, high: 120, low: 90, close: 110, volume: 1 }
-    expect(lastPriceColor(opts('openClose'), last, previous)).toBe(DEFAULT_OPTIONS.colors.up)
-    expect(lastPriceColor(opts('prevClose'), last, previous)).toBe(DEFAULT_OPTIONS.colors.down)
+    expect(lastPriceColor(opts('openClose'), [previous, last])).toBe(DEFAULT_OPTIONS.colors.up)
+    expect(lastPriceColor(opts('prevClose'), [previous, last])).toBe(DEFAULT_OPTIONS.colors.down)
   })
 
   it('美国线：开盘、收盘短横各自能关（主序列）', () => {
@@ -1571,5 +1786,29 @@ describe('图表设置（一）：背景淡入、着色方式、美国线', () =
       })
       expect(tweaked, type).toEqual(plain)
     }
+  })
+})
+
+describe('文字对齐整像素', () => {
+  it('右对齐、居中的字换成左对齐、起点取整；关了原样画', () => {
+    const seen: [number, CanvasTextAlign][] = []
+    const ctx = {
+      textAlign: 'right' as CanvasTextAlign,
+      measureText: () => ({ width: 10.3 }),
+      fillText(_text: string, x: number) {
+        seen.push([x, ctx.textAlign])
+      },
+    }
+    const target = ctx as unknown as CanvasRenderingContext2D
+    writeText(target, '1', 100, 0, true)
+    ctx.textAlign = 'center'
+    writeText(target, '1', 100, 0, true)
+    writeText(target, '1', 100, 0, false)
+    expect(seen).toEqual([
+      [90, 'left'],
+      [95, 'left'],
+      [100, 'center'],
+    ])
+    expect(ctx.textAlign).toBe('center')
   })
 })

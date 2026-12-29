@@ -38,7 +38,7 @@ const JournalBody = lazyBody(() => import('./JournalBody'), 'JournalBody')
 // 夏普的年化天数在设置窗的「统计」页。补录、导入、待确认、整库导出 / 导入 / 重置的对话框跟四张表共用（ledger-tables）。
 
 const fields: FieldSpec[] = [
-  { key: 'page', label: msg`页`, tab: 'view', type: 'enum', default: 'stats', options: PAGES },
+  { key: 'page', label: msg`页`, tab: 'view', type: 'enum', default: 'trips', options: PAGES },
   {
     key: 'period',
     label: msg`时段`,
@@ -55,6 +55,7 @@ const fields: FieldSpec[] = [
   { key: 'playbook', label: msg`剧本`, tab: 'view', type: 'text', default: '', maxLength: 80 },
   { key: 'fills', label: msg`成交精度`, tab: 'view', type: 'enum', default: 'real', options: FILLS_OPTIONS },
   { key: 'currency', label: msg`统计的币种`, tab: 'view', type: 'text', default: '', maxLength: 16 },
+  { key: 'focus', label: msg`落到哪一笔`, tab: 'view', type: 'text', default: '', maxLength: 512 },
   { key: 'trip', label: msg`打开的交易`, tab: 'view', type: 'text', default: '', maxLength: 512 },
   { key: 'sortTrips', label: msg`交易表排序`, tab: 'view', type: 'text', default: TRIPS_SORT, maxLength: 40 },
   {

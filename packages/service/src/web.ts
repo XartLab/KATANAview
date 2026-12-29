@@ -22,6 +22,7 @@ import { defaultDataDir } from './data-dir.ts'
 import { createVaultFromInit } from './secrets/vault.ts'
 import { createService } from './server.ts'
 import { createSite, LAUNCH_PATH } from './site.ts'
+import { parseJsonUnknown } from './safe-json.ts'
 
 export const DEFAULT_WEB_PORT = 7731
 
@@ -81,7 +82,7 @@ const runtimeFile = (dataDir: string, port: number) => join(dataDir, `web-${port
 /** 向已经开着的实例要一个新的登录链接：凭它写在运行文件里的 token。要不到（不是我们的实例、文件没了）回 null。 */
 export async function requestLaunchUrl(dataDir: string, port: number, fetchImpl: typeof fetch = fetch) {
   try {
-    const { token } = JSON.parse(readFileSync(runtimeFile(dataDir, port), 'utf8')) as { token: string }
+    const { token } = parseJsonUnknown(readFileSync(runtimeFile(dataDir, port), 'utf8')) as { token: string }
     const origin = `http://127.0.0.1:${port}`
     const response = await fetchImpl(`${origin}${LAUNCH_PATH}`, {
       method: 'POST',
@@ -124,12 +125,14 @@ export async function runWeb(options: WebOptions): Promise<void> {
     refresh,
     chat,
     inbox,
+    cnWatch,
     tasks,
     pageCalls,
     mcp,
     monitor,
     widgets,
     closeMonitor,
+    closePipeline,
     packs,
     backup,
     closePacks,
@@ -155,9 +158,11 @@ export async function runWeb(options: WebOptions): Promise<void> {
     refresh,
     chat,
     inbox,
+    cnWatch,
     tasks,
     pageCalls,
     mcp,
+    closePipeline,
     monitor,
     widgets,
     packs,

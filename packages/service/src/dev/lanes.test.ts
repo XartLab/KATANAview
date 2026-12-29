@@ -71,6 +71,31 @@ async function newLane(port: number, now: number) {
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 const minuteOf = (time: number) => Math.floor(time / MINUTE) * MINUTE
 
+describe('盘中分钟序列在车道里（#2374 复审）', () => {
+  it('按车道自己的钟采样；这条车道的回放钟只读，不补采、看不到后来的行', async () => {
+    const at = (clock: string) => Date.parse(`2026-10-22T${clock}+08:00`)
+    const { lanes, port } = await start()
+    const lane = await newLane(port, at('10:00:05'))
+    const scope = lanes.scope(lane.lane)!
+    const rows = async (clock: typeof scope.clock) => {
+      const source = scope.resolve('sim', clock)!
+      const table = await source.query!('cn.intradaySeries', {}, new AbortController().signal)
+      return table.rows.map((row) => row.clock)
+    }
+    scope.resolve('sim', scope.clock)
+    await expect.poll(() => rows(scope.clock).catch(() => [])).toEqual(['10:00'])
+    await control(port, 'POST', `/__test/lanes/${lane.lane}/clock`, { now: at('10:01:05') })
+    await expect.poll(() => rows(scope.clock)).toEqual(['10:00', '10:01'])
+
+    let now = at('10:00:30')
+    const replay = { now: () => now, every: () => () => {} }
+    expect(await rows(replay)).toEqual(['10:00'])
+    now = at('10:05:05')
+    expect(await rows(replay)).toEqual(['10:00', '10:01'])
+    expect(await rows(scope.clock)).toEqual(['10:00', '10:01'])
+  })
+})
+
 describe('控制接口的关卡', () => {
   it('只认管理 token：没有、错的、运行的 token 都 401；带 Origin 或 Host 不对 403；没有这条车道 404', async () => {
     const { port } = await start()
@@ -117,6 +142,7 @@ describe('只给 K 线的车道（#970）', () => {
     expect(source.feed?.subscribeDepth).toBeUndefined()
     expect(source.feed?.getTrades).toBeUndefined()
     expect((await control(port, 'POST', '/__test/lanes', { barsOnly: 'yes' })).status).toBe(400)
+    expect((await control(port, 'POST', '/__test/lanes', { fullMarket: 'yes' })).status).toBe(400)
   })
 })
 

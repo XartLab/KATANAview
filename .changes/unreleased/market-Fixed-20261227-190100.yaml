@@ -1,0 +1,4 @@
+project: market
+kind: Fixed
+body: '**OKX short positions in one-way mode are read as shorts**, and a paper limit order pays the taker fee only for what fills the moment it is placed or amended; whatever is left waits at its limit price and pays the maker fee. ([#3255](https://github.com/XartLab/KATANAview/issues/3255))'
+time: 2026-12-27T19:01:00+08:00

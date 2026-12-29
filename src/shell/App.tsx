@@ -16,13 +16,19 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { useSelector } from '@tanstack/react-store'
 import { useDerivativesWatch } from './connections/derivatives-watch'
 import { X } from 'lucide-react'
-import { memo, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
+import { Suspense, lazy, memo, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useReplay } from '../connections/sources/data-sources'
 import type { HotkeyId } from '../hotkeys/hotkey-table'
 import { Tooltip } from '../ui/Tooltip'
 import { tabLabels, useWorkspaceStrip } from './workspace/workspace-strip'
-import { matchHotkey } from '../hotkeys/match'
-import { focusedPanelOwnsTyping, openSymbolDetails, wizardKey, wizardTarget } from './settings/keyboard-wizard'
+import { isTextEntry, matchHotkey } from '../hotkeys/match'
+import {
+  alertChartTarget,
+  focusedPanelOwnsTyping,
+  openSymbolDetails,
+  wizardKey,
+  wizardTarget,
+} from './settings/keyboard-wizard'
 import { agentReady, askAgent, focusAgentInput, isAskAgentKey } from '../panels/kit/ask-agent'
 import { MARKET_SCOPES } from '../panels/catalog'
 import { usePackCatalog } from '../panels/pack-catalog'
@@ -39,23 +45,23 @@ import { MAX_WORKSPACES, type ConsoleWorkspace } from '../workspace/model'
 import type { ConsoleController } from '../workspace/store'
 import { isTradingDesk } from '../workspace/templates/trading-desk'
 import { DockSync } from './workspace/DockSync'
-import { DockBook } from './workspace/DockBook'
+import { DockBook } from '../workspace/pane/DockBook'
 import { TradeDesk } from './TradeDesk'
 import { activeOpener, FocusReturnContext } from '../ui/focus-return'
 import { AddMenu } from './menus/AddMenu'
-import { WorkspaceManagerDialog } from './workspace/WorkspaceManagerDialog'
 import { WorkspaceQuickMenu } from './menus/WorkspaceQuickMenu'
 import { AlertToasts } from './alerts/AlertToasts'
 import { openPanel } from './workspace/pane-full-notice'
 import { LayoutMenu } from './menus/LayoutMenu'
 import { ReplayResultDialog } from '../panels/replay-trading/ReplayResultDialog'
-import { SaveTemplateDialog } from './workspace/SaveTemplateDialog'
-import { TemplateLibraryDialog } from './workspace/TemplateLibraryDialog'
+import { StockPreview } from '../panels/symbol-details/StockPreview'
+import { CompareBar } from './workspace/CompareBar'
+import { CompareDialog } from './workspace/CompareDialog'
+import { ReplayOrderDialog } from './ReplayOrderDialog'
 import { replayZoneOf } from '../panels/replay-trading/replay-zone'
-import { ShellDialogs } from './ShellDialogs'
 import { SkipLink } from './SkipLink'
-import { WorkspaceTour } from './workspace/WorkspaceTour'
 import { InspectContextMenu } from './menus/InspectContextMenu'
+import { DayBoardButton } from './menus/DayBoardButton'
 import { PinnedTools } from './menus/PinnedTools'
 import { LocalServiceStatus } from './connections/LocalServiceStatus'
 import { PreferredVenues } from '../connections/connect/connection-capabilities'
@@ -66,12 +72,31 @@ import { ResetLayoutDialog } from './workspace/ResetLayoutDialog'
 import { maximizeKeyApplies } from './workspace/maximize-key'
 import { removeWorkspaceFromMine } from './workspace/my-stuff'
 import { PendingQueue } from './agents/PendingQueue'
+// 快速搜索与 ShellDialogs（里面有品种搜索、改周期）不按需加载：在图上直接打字会弹出它们，晚一拍前几个字就漏了
+import { ShellDialogs } from './ShellDialogs'
 import { QuickSearch } from './menus/QuickSearch'
+import { RunCenterButton } from './menus/RunCenterButton'
 import { TrialBar } from './TrialBar'
+import { CnWatchListSync } from './CnWatchListSync'
 import { WatchlistSubscriptions } from './WatchlistSubscriptions'
 import { DerivativesWatchNotice } from './connections/DerivativesWatchNotice'
+
+const WorkspaceManagerDialog = lazy(() =>
+  import('./workspace/WorkspaceManagerDialog').then((module) => ({ default: module.WorkspaceManagerDialog })),
+)
+const TemplateLibraryDialog = lazy(() =>
+  import('./workspace/TemplateLibraryDialog').then((module) => ({ default: module.TemplateLibraryDialog })),
+)
+const SaveTemplateDialog = lazy(() =>
+  import('./workspace/SaveTemplateDialog').then((module) => ({ default: module.SaveTemplateDialog })),
+)
+const WorkspaceTour = lazy(() =>
+  import('./workspace/WorkspaceTour').then((module) => ({ default: module.WorkspaceTour })),
+)
 import { usePendingExpiry } from './agents/use-pending-expiry'
 import { SoundToggle } from './SoundToggle'
+import { fitTopbar } from './fit-topbar'
+import { GlobalEstop } from './GlobalEstop'
 import { TradeLockToggle } from './TradeLockToggle'
 
 const NO_TEMPLATES: readonly MyWorkspaceTemplate[] = []
@@ -108,6 +133,8 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   const myTemplates = useSelector(controller.store, (current) => current.prefs.workspaceTemplates ?? NO_TEMPLATES)
   // 模板库（#2723）开着没有；收藏与最近用过在个人偏好里。
   const [libraryOpen, setLibraryOpen] = useState(false)
+  // 命令搜索「多股对比…」的输入框（#3005）。
+  const [compareOpen, setCompareOpen] = useState(false)
   const templateFavorites = useSelector(controller.store, (current) => current.prefs.templateFavorites ?? NO_IDS)
   const templateRecents = useSelector(controller.store, (current) => current.prefs.templateRecents ?? NO_RECENTS)
   const [dialog, setDialog] = useState<ShellDialog | null>(null)
@@ -183,6 +210,31 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         event.preventDefault()
         askAgent(controller, showDialog, null)
         return
+      }
+      // Alt+A 在现价添加提醒：焦点在图里时图自己办过了（preventDefault）；刚打开页面、没点过图时落到这里，对当前这张图生效。
+      // 输入框、对话框、菜单里不抢键。
+      if (
+        !event.defaultPrevented &&
+        workspace &&
+        dialog === null &&
+        !quickSearch &&
+        !quickMenu &&
+        !managerOpen &&
+        matchHotkey(event, ['chart']) === 'chart.addAlert' &&
+        !isTextEntry(event.target) &&
+        !(event.target as Element | null)?.closest?.('[role="dialog"],[role="menu"]')
+      ) {
+        const chart = alertChartTarget(workspace)
+        if (chart?.symbol) {
+          event.preventDefault()
+          const { id, symbol } = chart
+          // 图表那一包是懒加载的：用到才取，现价从图上最后一根读
+          void import('../panels/chart/LiveChart').then(({ chartLastPrice }) => {
+            const price = chartLastPrice(id)
+            showDialog({ type: 'alert', symbol, ...(price != null ? { price } : {}) })
+          })
+          return
+        }
       }
       // 布局的撤销、重做（#2278）：焦点不在图表、输入框、菜单、对话框里时，撤的是当前工作区的布局（见 layout-keys.ts）。
       const layoutStep = layoutKeyStep(event)
@@ -315,7 +367,8 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
     return () => window.removeEventListener('keydown', onKeyDown)
   })
 
-  const catalog = usePackCatalog(MENU_CATALOG)
+  const userPages = useSelector(controller.store, (state) => state.prefs.userPages)
+  const catalog = usePackCatalog(MENU_CATALOG, userPages)
   // 面板目录要的工作区现状（已开、能不能拖，#2280）：画布写、顶栏「+」的目录读。
   const [catalogHost] = useState(createCatalogHostStore)
   // 在新窗口打开某个工作区：先把存档写下去，新窗口才读得到；写不下去就在本窗口切过去。
@@ -368,14 +421,14 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   }
   const panelCount = workspace.layout.panes.reduce((sum, pane) => sum + pane.widgets.length, 0)
   const tradingDesk = isTradingDesk(workspace)
-  const canvas = (hiddenPane: string | null) => (
+  const canvas = (hiddenPanes: readonly string[] = []) => (
     <WorkspaceCanvas
       workspace={workspace}
       controller={controller}
       openDialog={showDialog}
       onOpenWorkspace={openWorkspace}
       catalogHost={catalogHost}
-      hiddenPane={hiddenPane}
+      hiddenPanes={hiddenPanes}
       rememberScene={rememberScene}
       tradingDesk={tradingDesk}
     />
@@ -384,7 +437,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   const view = (
     <div className="console-mode kc-app kc-dock-board">
       <SkipLink />
-      <header className="kc-topbar">
+      <header className="kc-topbar" ref={fitTopbar}>
         <h1 className="kc-visually-hidden">KATANA Console</h1>
         <MainMenu
           controller={controller}
@@ -560,6 +613,8 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
             opener={quickOpener}
           />
         </nav>
+        <DayBoardButton controller={controller} workspaceId={workspaceId} onGo={go} />
+        <RunCenterButton controller={controller} workspaceId={workspaceId} onGo={go} />
         <PinnedTools
           pinned={workspace.pinned}
           onOpen={(kind) => void openPanel(controller, workspaceId, focusedPane, kind)}
@@ -575,16 +630,22 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         <SoundToggle controller={controller} onSettings={() => showDialog({ type: 'settings', page: 'sound' })} />
         <PendingQueue controller={controller} />
         <TradeLockToggle controller={controller} />
+        <GlobalEstop
+          controller={controller}
+          onOpen={(kind) => void openPanel(controller, workspaceId, focusedPane, kind)}
+        />
       </header>
       <TrialBar controller={controller} />
       <WatchlistSubscriptions controller={controller} workspace={workspace} />
+      <CnWatchListSync controller={controller} />
       <DerivativesWatchNotice />
+      <CompareBar workspace={workspace} controller={controller} />
       {tradingDesk ? (
         <TradeDesk key={workspace.id} workspace={workspace} controller={controller}>
           {canvas}
         </TradeDesk>
       ) : (
-        canvas(null)
+        canvas()
       )}
       <InspectContextMenu
         controller={controller}
@@ -592,6 +653,8 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
       />
       <FocusReturnContext.Provider value={() => dialogOpener.current}>
         <ShellDialogs dialog={dialog} controller={controller} onClose={() => setDialog(null)} onOpen={showDialog} />
+        {/* 个股预览（#2985）：单例浮层，任何列表经 PanelHost.stockPreview 请求打开。 */}
+        <StockPreview openDialog={showDialog} />
         {/* 从命令搜索打开的窗口沿用打开命令搜索时记下的入口（不改记成命令搜索的输入框，它马上就拆了）。 */}
         {searchState !== 'closed' && (
           <QuickSearch
@@ -602,47 +665,57 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
             workspace={workspace}
             openDialog={setDialog}
             onResetLayout={setResetId}
+            onCompare={() => setCompareOpen(true)}
           />
         )}
       </FocusReturnContext.Provider>
+      {compareOpen && (
+        <CompareDialog onCompare={(symbols) => controller.openCompare(symbols)} onClose={() => setCompareOpen(false)} />
+      )}
       <FocusReturnContext.Provider value={() => managerOpener.current}>
         {managerSession > 0 && (
-          <WorkspaceManagerDialog
-            key={managerSession}
-            open={managerOpen}
-            onOpenChange={setManagerOpen}
-            controller={controller}
-            workspaceId={workspaceId}
-            workspaces={state.workspaces}
-            archiveStatus={archiveStatus}
-            onCreate={createTab}
-            onLoad={go}
-          />
+          <Suspense fallback={null}>
+            <WorkspaceManagerDialog
+              key={managerSession}
+              open={managerOpen}
+              onOpenChange={setManagerOpen}
+              controller={controller}
+              workspaceId={workspaceId}
+              workspaces={state.workspaces}
+              archiveStatus={archiveStatus}
+              onCreate={createTab}
+              onLoad={go}
+            />
+          </Suspense>
         )}
       </FocusReturnContext.Provider>
       {libraryOpen && (
-        <TemplateLibraryDialog
-          market={workspace.market}
-          myTemplates={myTemplates}
-          favorites={templateFavorites}
-          recents={templateRecents}
-          onToggleFavorite={(templateId) => controller.toggleTemplateFavorite(templateId)}
-          onRemoveMine={(templateId) => controller.removeWorkspaceTemplate(templateId)}
-          onPick={(templateId) => {
-            const id = controller.createWorkspaceFromTemplate(`ws-${crypto.randomUUID()}`, templateId)
-            if (!id) return
-            setLibraryOpen(false)
-            go(id)
-          }}
-          onClose={() => setLibraryOpen(false)}
-        />
+        <Suspense fallback={null}>
+          <TemplateLibraryDialog
+            market={workspace.market}
+            myTemplates={myTemplates}
+            favorites={templateFavorites}
+            recents={templateRecents}
+            onToggleFavorite={(templateId) => controller.toggleTemplateFavorite(templateId)}
+            onRemoveMine={(templateId) => controller.removeWorkspaceTemplate(templateId)}
+            onPick={(templateId) => {
+              const id = controller.createWorkspaceFromTemplate(`ws-${crypto.randomUUID()}`, templateId)
+              if (!id) return
+              setLibraryOpen(false)
+              go(id)
+            }}
+            onClose={() => setLibraryOpen(false)}
+          />
+        </Suspense>
       )}
       {templateOf && (
-        <SaveTemplateDialog
-          initialName={nameOf(templateOf)}
-          onSave={(name) => controller.saveWorkspaceTemplate(templateOf.id, name)}
-          onClose={() => setTemplateOf(null)}
-        />
+        <Suspense fallback={null}>
+          <SaveTemplateDialog
+            initialName={nameOf(templateOf)}
+            onSave={(name) => controller.saveWorkspaceTemplate(templateOf.id, name)}
+            onClose={() => setTemplateOf(null)}
+          />
+        </Suspense>
       )}
       <CloseConfirmDialog request={closing.pending} onCancel={closing.cancel} onConfirm={closing.confirm} />
       <ResetLayoutDialog
@@ -654,6 +727,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         }}
       />
       <AlertToasts controller={controller} />
+      <ReplayOrderDialog controller={controller} />
       <ReplayResultDialog
         execution={controller.execution}
         ledger={controller.ledger}
@@ -661,19 +735,21 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         zoneFor={(instrument) => replayZoneOf(state.workspaces, replay?.owner ?? null, instrument)}
       />
       {(tourAgain !== null || !tourSeen) && (
-        <WorkspaceTour
-          key={tourAgain?.session ?? 0}
-          store={controller.store}
-          takeFocus={tourAgain !== null}
-          onClose={() => {
-            controller.setWorkspaceTourSeen(true)
-            setTourAgain(null)
-          }}
-          // 进卡片之前没有焦点、或那个元素不在了：从菜单打开的回到主菜单按钮（「帮助」二级菜单里那一项已经跟着菜单拆了），首次自己弹出来的回到工作区。
-          returnFocus={() =>
-            tourAgain ? document.querySelector<HTMLElement>('.kc-menu-trigger') : document.getElementById(MAIN_ID)
-          }
-        />
+        <Suspense fallback={null}>
+          <WorkspaceTour
+            key={tourAgain?.session ?? 0}
+            store={controller.store}
+            takeFocus={tourAgain !== null}
+            onClose={() => {
+              controller.setWorkspaceTourSeen(true)
+              setTourAgain(null)
+            }}
+            // 进卡片之前没有焦点、或那个元素不在了：从菜单打开的回到主菜单按钮（「帮助」二级菜单里那一项已经跟着菜单拆了），首次自己弹出来的回到工作区。
+            returnFocus={() =>
+              tourAgain ? document.querySelector<HTMLElement>('.kc-menu-trigger') : document.getElementById(MAIN_ID)
+            }
+          />
+        </Suspense>
       )}
     </div>
   )

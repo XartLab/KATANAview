@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useThemeRevision } from '../../styles/appearance'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@katana-ui/react'
 import { pricePrecision } from '@katanaview/market/rules'
 import { plural, t } from '@lingui/core/macro'
@@ -60,6 +61,8 @@ const hint = (key: SortKey, symbols: UnitSymbols): string => {
 }
 
 export function AllPricesBody({ ctx }: { ctx: PanelContext }) {
+  // 行高、列宽跟全局文字大小走：改了要重渲染。
+  useThemeRevision()
   useLingui()
   const resolved = useResolvedSymbol(ctx.instance.symbol)
   if (resolved.state !== 'ready')
@@ -109,7 +112,19 @@ function statusText(label: string, status: AllPricesStatus, zone: DisplayZone): 
     empty: t({ message: '没有成交', context: '句中' }),
     error: t`没取到`,
   }[status.state]
-  return `${label} · ${span} · ${tail}`
+  // 存着的逐笔盖不满这一段时写出来：数是从哪一刻起的、还在不在补、中间缺没缺。
+  const missing: string[] = []
+  if (status.since !== null) {
+    const since = formatMonthDayMinute(status.since, zone)
+    missing.push(status.filling ? t`只有 ${since} 起的，还在往回补` : t`只有 ${since} 起的，再早的没有存`)
+  }
+  if (status.gaps > 0)
+    missing.push(
+      status.filling && status.since === null
+        ? t`${plural(status.gaps, { other: '中间缺 # 段，正在补' })}`
+        : t`${plural(status.gaps, { other: '中间缺 # 段' })}`,
+    )
+  return [label, span, tail, ...missing].join(' · ')
 }
 
 function AllPricesTable({
@@ -140,6 +155,9 @@ function AllPricesTable({
     end: null,
     live: false,
     rows: 0,
+    since: null,
+    filling: false,
+    gaps: 0,
   })
   const [attempt, setAttempt] = useState(0)
   const handle = useRef<PaintHandle | null>(null)

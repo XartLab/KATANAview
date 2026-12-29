@@ -24,20 +24,22 @@ const trade = (patch: Partial<BacktestTrade>): BacktestTrade => ({
 })
 
 describe('出场原因汇总', () => {
-  it('按原因数笔数、赢的笔数与净盈亏；未平单列；没有原因字段的（Pine）算信号', () => {
+  it('分开统计信号、未知出场原因和未平交易的笔数、胜场和盈亏', () => {
     const summary = exitSummary([
       trade({ exitReason: 'stop-loss', pnl: -50 }),
       trade({ exitReason: 'stop-loss', pnl: -30 }),
       trade({ exitReason: 'take-profit', pnl: 80 }),
       trade({ exitReason: 'max-hold', pnl: 12 }),
+      trade({ exitReason: 'signal', pnl: -3 }),
       trade({ pnl: 5 }),
       trade({ open: true, exitBar: null, exitPrice: null, pnl: -7 }),
     ])
     expect(summary.rows).toEqual([
-      { id: 'signal', trades: 1, wins: 1, pnl: 5 },
+      { id: 'signal', trades: 1, wins: 0, pnl: -3 },
       { id: 'stop-loss', trades: 2, wins: 0, pnl: -80 },
       { id: 'take-profit', trades: 1, wins: 1, pnl: 80 },
       { id: 'max-hold', trades: 1, wins: 1, pnl: 12 },
+      { id: 'unknown', trades: 1, wins: 1, pnl: 5 },
       { id: 'open', trades: 1, wins: 0, pnl: -7 },
     ])
   })
@@ -58,16 +60,12 @@ describe('出场原因汇总', () => {
 })
 
 describe('面板设置 → 离场规则', () => {
-  it('0 是关、滑点 -1 是按脚本；持有天数取整', () => {
-    expect(exitOptions({})).toEqual({
-      exits: { stopLossPercent: null, takeProfitPercent: null, maxHoldDays: null },
-      slippageTicks: null,
+  it('0 是关；持有天数取整', () => {
+    expect(exitOptions({})).toEqual({ stopLossPercent: null, takeProfitPercent: null, maxHoldDays: null })
+    expect(exitOptions({ stopLoss: 5, takeProfit: 0, maxHold: 3.4 })).toEqual({
+      stopLossPercent: 5,
+      takeProfitPercent: null,
+      maxHoldDays: 3,
     })
-    expect(exitOptions({ stopLoss: 5, takeProfit: 0, maxHold: 3.4, slippage: 2 })).toEqual({
-      exits: { stopLossPercent: 5, takeProfitPercent: null, maxHoldDays: 3 },
-      slippageTicks: 2,
-    })
-    expect(exitOptions({ slippage: 0 }).slippageTicks).toBe(0)
-    expect(exitOptions({ slippage: -1 }).slippageTicks).toBeNull()
   })
 })

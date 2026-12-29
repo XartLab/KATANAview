@@ -106,6 +106,10 @@ msgstr "Agent 交的区间总结"
 msgid "Agent 交的稿"
 msgstr "Agent 交的稿"
 
+#: src/panels/alice-session/FinBriefCard.tsx
+msgid "Agent 交的财务分析稿"
+msgstr "Agent 交的财务分析稿"
+
 #: src/panels/alice-session/AliceSessionBody.tsx
 msgid "Agent 在整理上下文…"
 msgstr "Agent 在整理上下文…"
@@ -133,6 +137,10 @@ msgstr "Agent 给的指标脚本"
 #: src/panels/alice-session/ChatTurn.tsx
 msgid "AI 生成，仅供参考，不构成投资建议"
 msgstr "AI 生成，仅供参考，不构成投资建议"
+
+#: src/panels/alice-session/FinBriefCard.tsx
+msgid "AI 财务分析 · {where}"
+msgstr "AI 财务分析 · {where}"
 
 #: src/panels/alice-session/SessionHistory.tsx
 msgid "上一轮出错了"
@@ -395,6 +403,10 @@ msgstr "已存进我的脚本"
 msgid "已接受"
 msgstr "已接受"
 
+#: src/panels/alice-session/FinBriefCard.tsx
+msgid "已收进「AI 财务分析」· {where}"
+msgstr "已收进「AI 财务分析」· {where}"
+
 #: src/panels/alice-session/ToolCard.tsx
 msgid "已放到工作区"
 msgstr "已放到工作区"
@@ -462,6 +474,10 @@ msgstr "搜标题和内容"
 msgid "收起"
 msgstr "收起"
 
+#: src/panels/alice-session/FinBriefCard.tsx
+msgid "收进财务分析"
+msgstr "收进财务分析"
+
 #. placeholder {0}: row.title
 #: src/panels/alice-session/SessionHistory.tsx
 msgid "改名：{0}"
@@ -523,9 +539,20 @@ msgstr "昨天 · {date} {weekday}"
 msgid "显示 {0} 句，{1} 句没显示。草稿不生效，到看板那一格里接受、改或退回。"
 msgstr "显示 {0} 句，{1} 句没显示。草稿不生效，到看板那一格里接受、改或退回。"
 
+#. placeholder {0}: countShown(placed)
+#. placeholder {1}: placed.gaps.length
+#. placeholder {2}: placed.hidden.length
+#: src/panels/alice-session/FinBriefCard.tsx
+msgid "显示 {0} 句，{1} 句缺数，{2} 句没显示。草稿不生效，到个股详情或「财务分析」的「AI 财务分析」里接受或退回。"
+msgstr "显示 {0} 句，{1} 句缺数，{2} 句没显示。草稿不生效，到个股详情或「财务分析」的「AI 财务分析」里接受或退回。"
+
 #: src/panels/alice-session/RangeBriefCard.tsx
 msgid "显示 {shown} 句，{hidden} 句没显示。总结在 K 线「区间事件」栏的顶部，只能复制，不存、不生效。"
 msgstr "显示 {shown} 句，{hidden} 句没显示。总结在 K 线「区间事件」栏的顶部，只能复制，不存、不生效。"
+
+#: src/panels/alice-session/ScriptCard.tsx
+msgid "更新图上的"
+msgstr "更新图上的"
 
 #. placeholder {0}: snapshot.elsewhere
 #: src/panels/alice-session/AliceSessionBody.tsx
@@ -606,6 +633,10 @@ msgstr "没能打开研究白板"
 msgid "清空搜索"
 msgstr "清空搜索"
 
+#: src/panels/alice-session/FinBriefCard.tsx
+msgid "点「收进财务分析」才作为草稿收下；不点就只留在对话里。"
+msgstr "点「收进财务分析」才作为草稿收下；不点就只留在对话里。"
+
 #: src/panels/alice-session/BriefCard.tsx
 msgid "点「放进看板」才作为草稿落进那一格；不点就只留在对话里。"
 msgstr "点「放进看板」才作为草稿落进那一格；不点就只留在对话里。"
@@ -669,6 +700,10 @@ msgstr "认不出的记录"
 #: src/panels/alice-session/ToolStep.tsx
 msgid "调用 <0>{toolName}</0>"
 msgstr "调用 <0>{toolName}</0>"
+
+#: src/panels/alice-session/FinBriefCard.tsx
+msgid "财务分析稿认不出"
+msgstr "财务分析稿认不出"
 
 #: src/panels/alice-session/SessionHistory.tsx
 msgid "还没有会话"

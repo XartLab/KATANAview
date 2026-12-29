@@ -7,7 +7,7 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: en\n"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartOverlays.tsx
 msgid " · 常驻"
 msgstr " · Sticky"
 
@@ -15,12 +15,16 @@ msgstr " · Sticky"
 msgid "—（还没到）"
 msgstr "— (not yet)"
 
+#: src/panels/chart/replay/replay-coverage.ts
+msgid "、"
+msgstr ", "
+
 #: src/panels/chart/indicators/studies.ts
 #: src/panels/chart/timeframe/go-to.ts
 msgid "；"
 msgstr "; "
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartOverlays.tsx
 msgid "· Esc 取消"
 msgstr "· Esc to cancel"
 
@@ -80,16 +84,6 @@ msgstr "{0, plural, one {Delete # indicator} other {Delete # indicators}}"
 msgid "{0, plural, other {已添加「{1}」# 个指标}}"
 msgstr "{0, plural, one {Added # indicator from {1}} other {Added # indicators from {1}}}"
 
-#. placeholder {0}: check.definition.inputs.length
-#: src/panels/chart/indicators/MyScripts.tsx
-msgid "{0} 个参数"
-msgstr "{0} inputs"
-
-#. placeholder {0}: check.definition.outputs.length
-#: src/panels/chart/indicators/MyScripts.tsx
-msgid "{0} 个输出"
-msgstr "{0} outputs"
-
 #. placeholder {0}: decimals[1]
 #: src/panels/chart/drawings/drawing-settings/InputsTab.tsx
 msgid "{0} 位小数"
@@ -113,7 +107,7 @@ msgid "{0} 条"
 msgstr "{0, plural, one {# item} other {# items}}"
 
 #. placeholder {0}: timeframeLabel(ctx)
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartOverlays.tsx
 msgid "{0} 没建出来"
 msgstr "{0} bars could not be built"
 
@@ -146,7 +140,7 @@ msgid "{0} 至 {1}"
 msgstr "{0} – {1}"
 
 #. placeholder {0}: labelOf(CHART_TYPES, chartType)
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartBadges.tsx
 msgid "{0} 要逐笔成交，下一步做；先按蜡烛画"
 msgstr "{0} needs tick data, which is coming next; drawn as candles for now"
 
@@ -244,13 +238,25 @@ msgstr "{count, plural, one {This range has too many bars for the panel; only th
 msgid "{dates} · {0} 条"
 msgstr "{dates} · {0, plural, one {# item} other {# items}}"
 
+#: src/panels/chart/intraday/intraday-runner.ts
+msgid "{day} 休市"
+msgstr "{day}: market closed"
+
+#: src/panels/chart/intraday/intraday-runner.ts
+msgid "{day} 停牌"
+msgstr "{day}: suspended"
+
+#: src/panels/chart/intraday/intraday-runner.ts
+msgid "{day} 没有分钟线"
+msgstr "{day}: no minute bars"
+
+#: src/panels/chart/intraday/intraday-runner.ts
+msgid "{day} 缺分钟线"
+msgstr "{day}: minute bars missing"
+
 #: src/panels/chart/intraday/IntradayBar.tsx
 msgid "{days}日"
 msgstr "{days}D"
-
-#: src/panels/chart/intraday/intraday-runner.ts
-msgid "{goalText} 没有分钟线"
-msgstr "No 1-minute bars for {goalText}"
 
 #: src/panels/chart/intraday/intraday-runner.ts
 msgid "{goalText} 的分钟线取不到"
@@ -270,12 +276,12 @@ msgid "{hiddenCount} 句没显示"
 msgstr "{hiddenCount} sentences not shown"
 
 #: src/panels/chart/trade/trade-menu.ts
-msgid "{label} {qty}{where} 止损"
-msgstr "{label} {qty}{where} stop"
+msgid "{label} {amount}{where} 止损"
+msgstr "{label} {amount}{where} stop"
 
 #: src/panels/chart/trade/trade-menu.ts
-msgid "{label} {qty}{where} 限价"
-msgstr "{label} {qty}{where} limit"
+msgid "{label} {amount}{where} 限价"
+msgstr "{label} {amount}{where} limit"
 
 #: src/panels/chart/timeframe/LegendInterval.tsx
 msgid "{label}，改时间框架"
@@ -288,6 +294,11 @@ msgstr "{left, plural, one {# trade left} other {# trades left}}"
 #: src/panels/chart/trade/trade-feed.ts
 msgid "{left, plural, other {还差 # 跳}}"
 msgstr "{left, plural, one {# tick left} other {# ticks left}}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cluster-search.text.row"
+msgstr "{low} – {high} · {trades} trades"
 
 #: src/panels/chart/hud/volume-24h.ts
 msgid "{minutes}分 成交量"
@@ -309,12 +320,13 @@ msgid "study.limit-board.text.downs"
 msgstr "{n} limit-downs"
 
 #: src/panels/chart/trade/trade-menu.ts
-msgid "{name} {code} · {kind} {qty}{where}"
-msgstr "{name} {code} · {kind} {qty}{where}"
+msgid "{name} {code} · {kind} {amount}{where}"
+msgstr "{name} {code} · {kind} {amount}{where}"
 
+#. placeholder {0}: qtyText(qty, scope.instrument)
 #: src/panels/chart/trade/use-trade-bar.ts
-msgid "{name} {code} · 市价 {qty}"
-msgstr "{name} {code} · Market {qty}"
+msgid "{name} {code} · 市价 {0}"
+msgstr "{name} {code} · Market {0}"
 
 #: src/panels/chart/drawings/drawing-settings/VisibilityTab.tsx
 msgid "{name}：从"
@@ -372,6 +384,10 @@ msgstr "No bars between {span}"
 msgid "{span} 在图上最早一根之前：{0}"
 msgstr "{span} is before the earliest bar on the chart: {0}"
 
+#: src/panels/chart/replay/replay-coverage.ts
+msgid "{start} 到 {end}"
+msgstr "{start} to {end}"
+
 #: src/panels/chart/chart-ask.ts
 msgid "{start} 开（{tag}）"
 msgstr "{start} open ({tag})"
@@ -386,12 +402,12 @@ msgid "{title}（{note}）"
 msgstr "{title} ({note})"
 
 #. placeholder {0}: timeframeLabel(ctx)
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartBadges.tsx
 msgid "{trades}要逐笔，只到日线（{0} 的柱跨天）；先按 K 线算"
 msgstr "{trades} needs tick data and only works up to daily bars (bars of {0} span several days); calculated on candles for now"
 
 #. placeholder {0}: timeframeLabel(ctx)
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartBadges.tsx
 msgid "{trades}要逐笔，只到日线（{0} 的柱跨天）；先按蜡烛画"
 msgstr "{trades} needs tick data and only works up to daily bars (bars of {0} span several days); drawn as candles for now"
 
@@ -733,21 +749,6 @@ msgid "study.cvd.title"
 msgstr "CVD"
 
 #. js-lingui-explicit-id
-#: src/panels/chart/indicators/indicators.ts
-msgid "study.cvd-pro-multi.title"
-msgstr "CVD pro (multi) / Multi Market Powers"
-
-#. js-lingui-explicit-id
-#: src/panels/chart/indicators/indicators.ts
-msgid "study.cvd-pro.title"
-msgstr "CVD pro / Market Power"
-
-#. js-lingui-explicit-id
-#: src/panels/chart/indicators/indicators.ts
-msgid "study.heat-cvd.title"
-msgstr "CVD (heatmap)"
-
-#. js-lingui-explicit-id
 #: src/panels/chart/drawings/drawings.ts
 msgid "drawing.cvd-correlation.title"
 msgstr "CVD correlation"
@@ -865,11 +866,6 @@ msgstr "ER length"
 msgid "study.pivots.input.type.option.fibonacci"
 msgstr "Fibonacci"
 
-#. js-lingui-explicit-id
-#: src/panels/chart/indicators/indicators.ts
-msgid "study.fvg.title"
-msgstr "FVG · Fair Value Gap"
-
 #: src/panels/chart/shared.ts
 msgid "HLC 面积"
 msgstr "HLC area"
@@ -917,14 +913,14 @@ msgstr "Bars"
 msgid "study.delta.input.barsDirection"
 msgstr "Bar direction"
 
+#. placeholder {0}: error instanceof Error ? error.message : String(error)
+#: src/panels/chart/indicators/use-backtest-bars.ts
+msgid "K 线没取到：{0}"
+msgstr "Could not load bars: {0}"
+
 #: src/panels/chart/appearance/style-appearance.ts
 msgid "K 线着色方式"
 msgstr "Candle coloring mode"
-
-#. js-lingui-explicit-id
-#: src/panels/chart/indicators/indicators.ts
-msgid "study.bar-statistics.title"
-msgstr "Bar Statistics"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -1006,15 +1002,6 @@ msgstr "Market Profile"
 msgid "study.pine-chaikin-money-flow.summary"
 msgstr "Buying and selling pressure over N bars, -1 to +1."
 
-#. js-lingui-explicit-id
-#: src/panels/chart/indicators/indicators.ts
-msgid "study.heat-ohlc-plus.title"
-msgstr "OHLC Plus"
-
-#: src/panels/chart/indicators/IndicatorDialog.tsx
-msgid "OpenMarket 构建 · ATAS 自定义指标"
-msgstr "OpenMarket Build · ATAS custom indicators"
-
 #: src/panels/chart/timeframe/RangeBar.tsx
 msgctxt "tooltip"
 msgid "Order Flow 一笔一根，没有周期可换"
@@ -1064,6 +1051,10 @@ msgstr "PDL line style"
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.daily-lines.input.pdlColor"
 msgstr "PDL color"
+
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "Pine 指标只在页面里算，页面关了没人看着，先不能加提醒"
+msgstr "Pine indicators only run in the page, so nothing would watch them once it is closed"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings/drawings.ts
@@ -1196,11 +1187,6 @@ msgid "study.t3.title"
 msgstr "T3"
 
 #. js-lingui-explicit-id
-#: src/panels/chart/indicators/indicators.ts
-msgid "study.td-sequential.title"
-msgstr "TD Sequential"
-
-#. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.pivots.input.type.option.traditional"
 msgstr "Traditional"
@@ -1230,11 +1216,6 @@ msgid "study.vwap-twap.title"
 msgstr "VWAP/TWAP"
 
 #. js-lingui-explicit-id
-#: src/panels/chart/indicators/indicators.ts
-msgid "study.heat-vwap.title"
-msgstr "VWAP (heatmap)"
-
-#. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.pivots.input.type.option.woodie"
 msgstr "Woodie"
@@ -1243,11 +1224,6 @@ msgstr "Woodie"
 #: src/panels/chart/drawings/drawings.ts
 msgid "drawing.xabcd-pattern.title"
 msgstr "XABCD pattern"
-
-#. js-lingui-explicit-id
-#: src/panels/chart/indicators/indicators.ts
-msgid "study.zigzag-pro.title"
-msgstr "ZigZag pro"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings/drawings.ts
@@ -1277,6 +1253,11 @@ msgstr "Ichimoku Kinko Hyo draws a conversion and a base line and a cloud betwee
 msgctxt "tooltip"
 msgid "一笔一根，柱很多：只取最近这么久的逐笔，之后实时接着来"
 msgstr "One bar per trade, so there are many bars: only the trades from this recent period are loaded, then it continues live"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cluster-search.input.ratio"
+msgstr "One side at least N times the other (0 = off)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-titles.ts
@@ -1363,6 +1344,11 @@ msgstr "Upper wick"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cluster-search.input.where.option.upperWick"
+msgstr "Upper wick"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.maximum-levels.input.period.option.lastMonth"
 msgstr "Last month"
 
@@ -1375,6 +1361,11 @@ msgstr "Last month"
 #: src/panels/chart/drawings/drawing-settings/SpeedFanStyleRows.tsx
 msgid "上标签"
 msgstr "Upper label"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.trend-candles.text.up"
+msgstr "Up · {n} bars"
 
 #: src/panels/chart/spec.tsx
 msgid "上涨实体"
@@ -1493,7 +1484,7 @@ msgstr "Order ticket draft: {0} {1} @ {2} (drag it to change the price)"
 #. placeholder {1}: draft.price
 #: src/panels/chart/trade/order-layer/TicketDraftPill.tsx
 msgid "下单面板的草稿：市价参考 {0} @ {1}（可拖出止盈止损）"
-msgstr ""
+msgstr "Order ticket draft: market ref {0} @ {1} (drag to add TP/SL)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -1515,6 +1506,11 @@ msgstr "Lower wick"
 msgid "study.bars-pattern.input.location.option.lower"
 msgstr "Lower wick"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cluster-search.input.where.option.lowerWick"
+msgstr "Lower wick"
+
 #: src/panels/chart/drawings/drawing-settings/GannBoxStyleRows.tsx
 #: src/panels/chart/drawings/drawing-settings/SpeedFanStyleRows.tsx
 msgid "下标签"
@@ -1533,6 +1529,11 @@ msgstr "Move pane down"
 #: src/panels/chart/drawings/drawings.ts
 msgid "drawing.marker-arrow-down.title"
 msgstr "Arrow down marker"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.trend-candles.text.down"
+msgstr "Down · {n} bars"
 
 #: src/panels/chart/spec.tsx
 msgid "下跌实体"
@@ -1646,6 +1647,11 @@ msgstr "Never reset"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cvd-pro-multi.input.session.option.none"
+msgstr "Never reset"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.cvd.input.session.option.none"
 msgstr "Never reset"
 
@@ -1684,6 +1690,10 @@ msgstr "Any"
 msgid "不限"
 msgstr "Any"
 
+#: src/panels/chart/alerts/alert-menu.ts
+msgid "两个点落在同一根 K 线上，这条线没有价格"
+msgstr "Both points fall on the same bar, so the line has no price"
+
 #: src/panels/chart/shared.ts
 msgid "两者"
 msgstr "Both"
@@ -1705,6 +1715,11 @@ msgstr "Middle"
 #: src/panels/chart/indicators/pine-titles.ts
 msgid "study.median.title"
 msgstr "Median"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cvd-pro-multi.plot.medium"
+msgstr "Medium"
 
 #: src/panels/chart/spec.tsx
 msgid "中性"
@@ -1755,6 +1770,11 @@ msgstr "Buys"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.adaptive-big-trades.text.buy"
+msgstr "Aggressive buy {size}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.bars-volume-filter.input.type.option.ask"
 msgstr "Ask"
 
@@ -1762,6 +1782,11 @@ msgstr "Ask"
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.speed-of-tape.input.type.option.sells"
 msgstr "Sells"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.adaptive-big-trades.text.sell"
+msgstr "Aggressive sell {size}"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -1797,6 +1822,11 @@ msgid "主要"
 msgstr "Primary"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cvd-pro-multi.text.short"
+msgstr "Fewer than 1000 orders before this bar: size bounds not known yet"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts
 msgid "study.zigzag.title"
 msgstr "Zig Zag"
@@ -1810,16 +1840,19 @@ msgstr "Dark Cloud Cover - Bearish"
 msgid "也可以把文件拖到这里"
 msgstr "Or drop a file here"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartOverlays.tsx
 msgid "也可以直接在图上打字搜索。"
 msgstr "You can also type on the chart to search."
 
-#: src/panels/chart/indicators/PineStrategyOverlay.tsx
-#: src/panels/chart/indicators/StrategyOverlay.tsx
 #: src/panels/chart/trade/trade-overlay.ts
 #: src/panels/chart/trade/trade-qty.ts
 msgid "买"
 msgstr "Buy"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cluster-search.text.sides"
+msgstr "Buy {buy} · sell {sell} · delta {delta}"
 
 #: src/panels/chart/hud/status-line.ts
 msgid "买 / 卖按钮"
@@ -1854,9 +1887,10 @@ msgstr "Up/Down"
 msgid "study.volume-profile-visible.input.volume.option.upDown"
 msgstr "Up/Down"
 
-#: src/panels/chart/spec.tsx
-msgid "买卖标记"
-msgstr "Buy and sell markers"
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cluster-search.input.minDelta"
+msgstr "|Delta| at least (0 = off)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts
@@ -1865,17 +1899,64 @@ msgstr "Ask/Bid Volume Difference Bars"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.adaptive-big-trades.input.side.option.any"
+msgstr "Buys and sells"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cluster-search.input.side.option.buy"
+msgstr "Buyers"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cluster-search.input.buyColor"
+msgstr "Buyers lead"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.adaptive-big-trades.input.buyColor"
+msgstr "Buy color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.big-trades.input.buyColor"
 msgstr "Buy color"
+
+#: src/panels/chart/trade/order-layer/OrderLayer.tsx
+msgid "买止损"
+msgstr "Buy stop"
+
+#: src/panels/chart/trade/order-layer/OrderLayer.tsx
+msgid "买止损限价"
+msgstr "Buy stop-limit"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.vsa-wsd.plot.buy"
 msgstr "Buy dots"
 
+#: src/panels/chart/trade/order-layer/OrderLayer.tsx
+msgid "买限价"
+msgstr "Buy limit"
+
 #: src/panels/chart/spec.tsx
 msgid "事件"
 msgstr "Event"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.session-color.text.asia"
+msgstr "Asia"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.session-color.input.asiaStart"
+msgstr "Asia start (UTC)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.session-color.input.asiaEnd"
+msgstr "Asia end (UTC)"
 
 #: src/panels/chart/spec.tsx
 msgctxt "设置页签"
@@ -1896,9 +1977,17 @@ msgid "交易所 logo"
 msgstr "Exchange logo"
 
 #. placeholder {0}: translateText(ref.venue.name)
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartLegend.tsx
 msgid "交易所：{0}，换品种"
 msgstr "Exchange: {0}, change instrument"
+
+#: src/panels/chart/intraday/intraday-runner.ts
+msgid "交易所这天不开市"
+msgstr "The exchange is closed on this day"
+
+#: src/panels/chart/intraday/intraday-runner.ts
+msgid "交易所这天开市，这只的日线和分钟线都没有这一天"
+msgstr "The exchange was open, but this symbol has neither a daily nor a minute bar for this day"
 
 #: src/panels/chart/spec.tsx
 msgid "交易日"
@@ -1913,12 +2002,12 @@ msgid "交易时段"
 msgstr "Session"
 
 #: src/panels/chart/spec.tsx
-msgid "交易显示"
-msgstr "Trade display"
-
-#: src/panels/chart/spec.tsx
 msgid "交易面板"
 msgstr "Trading panel"
+
+#: src/panels/chart/trade/trade-menu.ts
+msgid "仅填入独立票据，不联动图上草稿"
+msgstr "Only the unlinked ticket will change. The chart draft stays as is."
 
 #: src/panels/chart/trade/trade-menu.ts
 msgid "仅本机模拟盘支持从图上打开下单面板"
@@ -1942,7 +2031,7 @@ msgstr "Today"
 msgid "study.maximum-levels.text.currentDay"
 msgstr "Today"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartOverlays.tsx
 msgid "今天还没有成交；有成交了柱会接着出来。"
 msgstr "There are no trades yet today; bars will appear once trades arrive."
 
@@ -1957,7 +2046,7 @@ msgstr "Start from the beginning"
 #. placeholder {0}: template.name
 #: src/panels/chart/replay/ReplayTemplatesDialog.tsx
 msgid "从头开始「{0}」"
-msgstr "Start “{0}” from the beginning"
+msgstr "Start \"{0}\" from the beginning"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -2108,11 +2197,6 @@ msgid "study.dynamic-levels.input.area"
 msgstr "Value area (%)"
 
 #. js-lingui-explicit-id
-#: src/panels/chart/indicators/indicators.ts
-msgid "study.heat-value-area.title"
-msgstr "Value Area"
-
-#. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.volume-profile-auto-anchored.input.extendValueArea"
 msgstr "Extend value area lines to the right"
@@ -2142,6 +2226,7 @@ msgstr "Spread volumes"
 msgid "study.spread-volumes.title"
 msgstr "Spread Volumes Indicator"
 
+#: src/panels/chart/alerts/watch-lines.ts
 #: src/panels/chart/drawings/drawing-settings/FibLabelRows.tsx
 #: src/panels/chart/drawings/drawing-settings/InputsTab.tsx
 #: src/panels/chart/drawings/drawing-settings/StyleRow.tsx
@@ -2164,11 +2249,6 @@ msgstr "Price offset"
 #: src/panels/chart/indicators/indicators.ts
 msgid "study.pmo.title"
 msgstr "Price Momentum Oscillator (PMO)"
-
-#. js-lingui-explicit-id
-#: src/panels/chart/indicators/indicators.ts
-msgid "study.heat-price-change.title"
-msgstr "Price Change"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -2284,8 +2364,8 @@ msgstr "Background of the price scale and the time scale; leave empty to follow 
 
 #: src/panels/chart/appearance/canvas-appearance.ts
 msgctxt "tooltip"
-msgid "价格轴、时间轴的线，也是面积图基线和表格格线的颜色；留空是 8% 的白"
-msgstr "The line of the price scale and the time scale, also the color of the area chart baseline and table grid lines; empty is 8% white"
+msgid "价格轴、时间轴的线，也是面积图基线和表格格线的颜色；留空是 8% 的主题正文色"
+msgstr "The line of the price scale and the time scale, also the color of the area chart baseline and table grid lines; empty is the theme's text color at 8%"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -2301,7 +2381,7 @@ msgctxt "tooltip"
 msgid "价格轴的范围只看主序列的 K 线，不把指标、比较品种和图上的其他东西算进去"
 msgstr "The price range only follows the main series candles; indicators, compared instruments and other objects on the chart are not counted"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartOverlays.tsx
 msgid "价格轴菜单"
 msgstr "Price scale menu"
 
@@ -2322,6 +2402,11 @@ msgstr "Price Volume Trend"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cluster-search.input.where.option.any"
+msgstr "Anywhere"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.delta-strength.input.negFilter.option.all"
 msgstr "Any"
 
@@ -2329,6 +2414,10 @@ msgstr "Any"
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.delta-strength.input.posFilter.option.all"
 msgstr "Any"
+
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "任意信号"
+msgstr "Any signal"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-titles.ts
@@ -2360,8 +2449,28 @@ msgstr "Session mode"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cvd-pro-multi.input.sessionStart"
+msgstr "Custom session start (UTC hour)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.cvd.input.session"
 msgstr "Session reset"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.session-color.text.london"
+msgstr "London"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.session-color.input.londonStart"
+msgstr "London start (standard UTC)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.session-color.input.londonEnd"
+msgstr "London end (standard UTC)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -2387,7 +2496,7 @@ msgstr "Offset"
 msgid "位置"
 msgstr "Position"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartLegend.tsx
 msgid "低"
 msgstr "Low"
 
@@ -2433,6 +2542,16 @@ msgstr "Use lower deviation"
 msgid "例如 7、45s、3h、2w、6M"
 msgstr "For example 7, 45s, 3h, 2w, 6M"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.supply-demand-zones.short"
+msgstr "Supply and demand"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/indicators.ts
+msgid "study.supply-demand-zones.title"
+msgstr "Supply and demand zones"
+
 #: src/panels/chart/drawings/drawing-text.ts
 msgid "便签内容"
 msgstr "Add text"
@@ -2461,6 +2580,14 @@ msgstr "Keep drawing"
 #: src/panels/chart/trade/trade-menu.ts
 msgid "保本（止损移到开仓价）"
 msgstr "Breakeven (move stop to entry price)"
+
+#: src/panels/chart/trade/PositionHover.tsx
+msgid "保证金"
+msgstr "Margin"
+
+#: src/panels/chart/trade/PositionHover.tsx
+msgid "保证金率"
+msgstr "Margin ratio"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -2799,6 +2926,11 @@ msgstr "Low"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cluster-search.input.where.option.low"
+msgstr "At the low"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.volume-profile-auto-anchored.input.anchor.option.lowestLow"
 msgstr "Lowest low"
 
@@ -2909,6 +3041,11 @@ msgstr "Max bar height (ticks)"
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.bars-pattern.input.maxHeight"
 msgstr "Max bar height (ticks) (value)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.adaptive-big-trades.input.maxSize"
+msgstr "Max bubble size"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -3026,6 +3163,11 @@ msgstr "Min bar height (ticks) (value)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.adaptive-big-trades.input.minSize"
+msgstr "Min bubble size"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.big-trades.input.minSize"
 msgstr "Min bubble size"
 
@@ -3068,6 +3210,11 @@ msgstr "Last price line style"
 #: src/panels/chart/appearance/style-appearance.ts
 msgid "最新价颜色"
 msgstr "Last price color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.adaptive-big-trades.text.rank"
+msgstr "Top {share} of {total} orders in the last {hours}h"
 
 #: src/panels/chart/timeframe/RangeBar.tsx
 msgid "最近 1 个月"
@@ -3163,6 +3310,11 @@ msgstr "High / Low"
 msgid "最高、最低的线和标签的颜色；留空最高用上涨色、最低用下跌色"
 msgstr "Color of the high and low lines and labels; when empty, the high uses the up color and the low uses the down color"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cluster-search.input.where.option.high"
+msgstr "At the high"
+
 #: src/panels/chart/drawings/drawing-settings/settings-labels.ts
 msgid "最高价"
 msgstr "High"
@@ -3210,11 +3362,11 @@ msgstr "Show levels"
 msgid "study.auto-fib-retracement.input.showLevels"
 msgstr "Show levels"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartLegend.tsx
 msgid "写笔记"
 msgstr "Write a note"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartLegend.tsx
 msgctxt "tooltip"
 msgid "写笔记"
 msgstr "Write a note"
@@ -3224,18 +3376,28 @@ msgstr "Write a note"
 msgid "study.net-volume.title"
 msgstr "Net Volume"
 
+#: src/panels/chart/indicators/strategy-overlay.ts
+msgid "净盈亏"
+msgstr "Net P&L"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cluster-search.input.rowTicks"
+msgstr "Ticks per row (0 = auto)"
+
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
 msgid "几个最小价位并成一档"
 msgstr "How many ticks make up one level"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartLegend.tsx
+#: src/panels/chart/parts/ChartOverlays.tsx
 msgctxt "状态"
 msgid "出错"
 msgstr "Error"
 
 #. placeholder {0}: status.message
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartLegend.tsx
 msgid "出错：{0}"
 msgstr "Error: {0}"
 
@@ -3341,7 +3503,7 @@ msgstr "Delete: {0}"
 #: src/panels/chart/indicators/IndicatorTemplatesDialog.tsx
 #: src/panels/chart/replay/ReplayTemplatesDialog.tsx
 msgid "删除「{0}」"
-msgstr "Delete “{0}”"
+msgstr "Delete \"{0}\""
 
 #: src/panels/chart/drawings/drawing-rail/DrawingRail.tsx
 msgid "删除全部指标"
@@ -3450,10 +3612,6 @@ msgstr "Step forward one bar (one replay step: {0}) {1}"
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.key-levels.input.showExtreme"
 msgstr "Prior highs and lows"
-
-#: src/panels/chart/indicators/MyScripts.tsx
-msgid "副图"
-msgstr "Own pane"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts
@@ -3659,10 +3817,6 @@ msgstr "Hex color"
 msgid "study.bars-pattern.input.direction.option.dodge"
 msgstr "Doji (close = open)"
 
-#: src/panels/chart/indicators/ExampleScripts.tsx
-msgid "十字星"
-msgstr "Doji"
-
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-titles.ts
 msgid "study.pattern-doji.title"
@@ -3775,8 +3929,6 @@ msgstr "Trade replay"
 msgid "study.absorption.input.dominance"
 msgstr "One-sided share (|Delta| / volume)"
 
-#: src/panels/chart/indicators/PineStrategyOverlay.tsx
-#: src/panels/chart/indicators/StrategyOverlay.tsx
 #: src/panels/chart/trade/trade-overlay.ts
 #: src/panels/chart/trade/trade-qty.ts
 msgid "卖"
@@ -3794,13 +3946,40 @@ msgstr "Sell"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cluster-search.input.side.option.sell"
+msgstr "Sellers"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cluster-search.input.sellColor"
+msgstr "Sellers lead"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.adaptive-big-trades.input.sellColor"
+msgstr "Sell color"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.big-trades.input.sellColor"
 msgstr "Sell color"
+
+#: src/panels/chart/trade/order-layer/OrderLayer.tsx
+msgid "卖止损"
+msgstr "Sell stop"
+
+#: src/panels/chart/trade/order-layer/OrderLayer.tsx
+msgid "卖止损限价"
+msgstr "Sell stop-limit"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.vsa-wsd.plot.sell"
 msgstr "Sell dots"
+
+#: src/panels/chart/trade/order-layer/OrderLayer.tsx
+msgid "卖限价"
+msgstr "Sell limit"
 
 #: src/panels/chart/shared.ts
 msgid "卡吉图"
@@ -3968,10 +4147,6 @@ msgstr "Absolute value"
 msgid "study.roc.title"
 msgstr "Rate of Change (ROC)"
 
-#: src/panels/chart/indicators/MyScripts.tsx
-msgid "叠主图"
-msgstr "Overlay"
-
 #: src/panels/chart/spec.tsx
 msgid "叠加"
 msgstr "Overlay"
@@ -4006,6 +4181,10 @@ msgstr "{rest} more not fetched (at most {RAIL_MAX_ROWS} are fetched); add an im
 msgid "另有 {rest} 项"
 msgstr "{rest} more"
 
+#: src/panels/chart/indicators/MyScripts.tsx
+msgid "只删文件，保留图层"
+msgstr "Delete file and keep layer"
+
 #: src/panels/chart/intraday/intraday-runner.ts
 msgid "只取到 {shown} 日：{why}"
 msgstr "Only {shown} days available: {why}"
@@ -4020,6 +4199,11 @@ msgstr "Daily bars only"
 msgid "study.volume-ratio.text.dailyOnly"
 msgstr "Daily bars only"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.session-color.text.intraday"
+msgstr "Intraday bars only"
+
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
 msgid "只影响画图落点的吸附，十字线不变"
@@ -4030,14 +4214,24 @@ msgstr "Only affects snapping of drawing points; the crosshair is unchanged"
 msgid "只按主图缩放"
 msgstr "Scale on main series only"
 
+#: src/panels/chart/alerts/alert-menu.ts
+msgid "只有按时间分的 K 线能加"
+msgstr "Time-based bars only"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.volume-profile-tpo.input.count"
 msgstr "Only the last periods (0 = all)"
 
-#: src/panels/chart/spec.tsx
-msgid "只看价格"
-msgstr "Price only"
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.adaptive-big-trades.input.side.option.buy"
+msgstr "Buys only"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.adaptive-big-trades.input.side.option.sell"
+msgstr "Sells only"
 
 #: src/panels/chart/indicators/IndicatorDialog.tsx
 msgid "只看收藏"
@@ -4178,6 +4372,11 @@ msgstr "Dock a readout column on the right: OHLC, change and volume of the bar u
 msgid "右侧留白"
 msgstr "Right margin"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.supply-demand-zones.input.right"
+msgstr "Bars to confirm"
+
 #: src/panels/chart/drawings/drawing-settings/GannBoxStyleRows.tsx
 #: src/panels/chart/drawings/drawing-settings/SpeedFanStyleRows.tsx
 msgid "右标签"
@@ -4224,6 +4423,14 @@ msgstr "Cumulative (buys and sells together)"
 #: src/panels/chart/shared.ts
 msgid "合并（同一毫秒同方向）"
 msgstr "Cumulative (same millisecond, same direction)"
+
+#: src/panels/chart/indicators/strategy-overlay.ts
+msgid "合并了 {count} 笔回测成交"
+msgstr "{count} backtest fills grouped"
+
+#: src/panels/chart/trade/trade-overlay.ts
+msgid "合并了 {count} 笔成交"
+msgstr "{count} fills grouped"
 
 #: src/panels/chart/appearance/price-scale.ts
 msgid "合并价格轴到右边"
@@ -4320,6 +4527,10 @@ msgstr "Up signal"
 msgid "向上延长"
 msgstr "Extend up"
 
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "向上的标记"
+msgstr "Up mark"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.gaps.input.upColor"
@@ -4343,6 +4554,10 @@ msgstr "Down signal"
 #: src/panels/chart/drawings/drawing-settings/RangeStyleRows.tsx
 msgid "向下延长"
 msgstr "Extend down"
+
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "向下的标记"
+msgstr "Down mark"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -4387,10 +4602,6 @@ msgstr "Extend line left"
 #: src/panels/chart/chart-labels.ts
 msgid "chart.nav.scrollLeft"
 msgstr "Scroll left"
-
-#: src/panels/chart/indicators/ExampleScripts.tsx
-msgid "吞没形态"
-msgstr "Engulfing"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-titles.ts
@@ -4544,12 +4755,12 @@ msgstr "The interval must be greater than 0"
 msgid "周线"
 msgstr "Weekly"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartLegend.tsx
 #: src/panels/chart/SymbolInfoDialog.tsx
 msgid "品种信息"
 msgstr "Instrument info"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartLegend.tsx
 msgctxt "tooltip"
 msgid "品种信息"
 msgstr "Instrument info"
@@ -4571,7 +4782,7 @@ msgstr "Instrument watermark"
 msgid "品种的数据源未连接，连上后显示品种信息。"
 msgstr "This instrument's data source is not connected. Connect it to see the instrument info."
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/chart-connect-hooks.ts
 msgid "品种目录没取到"
 msgstr "Instrument list could not be loaded"
 
@@ -4579,6 +4790,16 @@ msgstr "Instrument list could not be loaded"
 #: src/panels/chart/SymbolInfoDialog.tsx
 msgid "品种目录没有取到：{0}"
 msgstr "Could not load the instrument list: {0}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cluster-search.input.side"
+msgstr "Leading side"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/indicators.ts
+msgid "study.preset.big-money.description"
+msgstr "Where the big orders hit, and whether big and small orders are buying or selling"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-titles.ts
@@ -4693,6 +4914,11 @@ msgstr "Replay progress"
 msgid "回放速度"
 msgstr "Replay speed"
 
+#: src/panels/chart/indicators/strategy-overlay.ts
+#: src/panels/chart/replay/SingleTradeReplay.tsx
+msgid "回测成交"
+msgstr "Backtest fill"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.volume-spike.input.length"
@@ -4752,16 +4978,6 @@ msgctxt "tooltip"
 msgid "图上买卖条中间的数量框改的就是它；留 0 用品种的默认数量"
 msgstr "The quantity box in the middle of the buy/sell bar on the chart edits this; leave 0 to use the instrument default"
 
-#. js-lingui-explicit-id
-#: src/panels/chart/indicators/indicators.ts
-msgid "study.depth-of-market.title"
-msgstr "Depth Of Market"
-
-#. js-lingui-explicit-id
-#: src/panels/chart/indicators/indicators.ts
-msgid "study.volume-on-chart.title"
-msgstr "Volume On The Chart"
-
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
 msgid "图上画不画仓位线（连同它的标签条与 ⇅、✕）。止盈止损、挂单线不受这一项管。"
@@ -4788,7 +5004,7 @@ msgstr "Shows buy and sell buttons directly on the chart (the strip under the le
 
 #: src/panels/chart/trade/use-trade-bar.ts
 msgid "图上还没有价格"
-msgstr ""
+msgstr "No price data on chart yet"
 
 #: src/panels/chart/indicators/IndicatorTemplatesDialog.tsx
 msgid "图上还没有指标"
@@ -4854,7 +5070,7 @@ msgstr "Image"
 msgid "图片太大，这个面板的画图存档装不下"
 msgstr "The image is too large for this panel's drawing storage"
 
-#: src/panels/chart/LiveChart.tsx
+#: src/panels/chart/live/live-chart-export.ts
 msgid "图片已复制到剪贴板"
 msgstr "Image copied to clipboard"
 
@@ -4866,7 +5082,7 @@ msgstr "Image file"
 msgid "图片没复制：写剪贴板出错了，请用「下载图片」"
 msgstr "Image not copied: writing to the clipboard failed, use Download image"
 
-#: src/panels/chart/LiveChart.tsx
+#: src/panels/chart/live/live-chart-export.ts
 msgid "图片没复制：截图生成失败"
 msgstr "Image not copied: the snapshot could not be created"
 
@@ -4890,7 +5106,7 @@ msgstr "The image is larger than 2MB"
 msgid "图表"
 msgstr "Chart"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartOverlays.tsx
 msgid "图表不显示任何价格"
 msgstr "The chart shows no prices"
 
@@ -4934,16 +5150,25 @@ msgctxt "tooltip"
 msgid "图表类型选「美国线」时竖线与开收短横的粗细"
 msgstr "Thickness of the vertical line and the open/close ticks when the chart type is Bars"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/indicators/IndicatorDialog.tsx
+#: src/panels/chart/spec.tsx
+msgid "图表脚本回测"
+msgstr "Chart script backtest"
+
+#: src/panels/chart/spec.tsx
+msgid "图表脚本回测…"
+msgstr "Chart script backtest…"
+
+#: src/panels/chart/parts/ChartOverlays.tsx
 msgid "图表菜单"
 msgstr "Chart menu"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartLegend.tsx
 #: src/panels/chart/spec.tsx
 msgid "图表设置"
 msgstr "Chart settings"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartLegend.tsx
 msgctxt "tooltip"
 msgid "图表设置"
 msgstr "Chart settings"
@@ -5010,9 +5235,19 @@ msgctxt "tooltip"
 msgid "在图上按住左键，光标下方出现一个浮动数据窗：十字线那一根的时间、开高低收、涨跌、量和各指标的值，松开就收"
 msgstr "Hold the left mouse button on the chart to show a floating data window under the cursor with the time, open, high, low, close, change, volume and indicator values of the crosshair bar; release to hide it"
 
-#: src/panels/chart/indicators/IndicatorDialog.tsx
-msgid "在对话里让 Agent 写一个指标，点脚本卡上的「存为我的脚本」，就会出现在这里。"
-msgstr "Ask the Agent in the conversation to write an indicator and click Save as my script on the script card; it will appear here."
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
+msgid "在实心箭头旁显示方向和数量。悬停可看成交价。"
+msgstr "Show direction and quantity beside solid arrows. Hover for the fill price."
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cluster-search.input.where"
+msgstr "Where in the bar"
+
+#: src/panels/chart/context-menu.ts
+msgid "在标记的价加提醒…"
+msgstr "Add alert at the mark price…"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
@@ -5033,6 +5268,11 @@ msgstr "Floor→ceiling"
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.limit-board.text.verdictFloorToCeiling"
 msgstr "Floor to ceiling: hit limit down, closed limit up · board {n}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.adaptive-big-trades.text.fill"
+msgstr "Average {price} · {fills} fills · {time} UTC"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts
@@ -5064,18 +5304,10 @@ msgstr "MA {n}"
 msgid "study.preset.tdx-common.description"
 msgstr "Moving averages, MACD, KDJ, Bollinger Bands, volume"
 
-#: src/panels/chart/indicators/ExampleScripts.tsx
-msgid "均线交叉"
-msgstr "Moving average crossover"
-
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-titles.ts
 msgid "study.ma-cross.title"
 msgstr "MA Cross"
-
-#: src/panels/chart/indicators/ExampleScripts.tsx
-msgid "均线交叉（策略）"
-msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -5266,6 +5498,11 @@ msgstr "Note"
 msgid "复制"
 msgstr "Copy"
 
+#. placeholder {0}: saved.name
+#: src/panels/chart/indicators/MyScripts.tsx
+msgid "复制：{0}"
+msgstr "Duplicate {0}"
+
 #: src/panels/chart/context-menu.ts
 msgid "复制价格"
 msgstr "Copy price"
@@ -5300,7 +5537,6 @@ msgid "复权：后复权。点一下关"
 msgstr "Adjustment: backward adjusted. Click to turn off"
 
 #: src/panels/chart/indicators/holding-strip.ts
-#: src/panels/chart/indicators/strategy-overlay.ts
 #: src/panels/chart/trade/order-layer/ticket-drag.ts
 msgid "多"
 msgstr "Long"
@@ -5311,6 +5547,16 @@ msgid "多 {0}"
 msgstr "Long {0}"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cvd-pro-multi.input.smallBelow"
+msgstr "Small below this size (0 = auto)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cvd-pro-multi.input.largeFrom"
+msgstr "Large from this size (0 = auto)"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/drawings/drawings.ts
 msgid "drawing.long-position.title"
 msgstr "Long position"
@@ -5319,6 +5565,14 @@ msgstr "Long position"
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.chandelier-exit.plot.long"
 msgstr "Long exit"
+
+#: src/panels/chart/spec.tsx
+msgid "多股对比成员"
+msgstr "Multi-stock compare member"
+
+#: src/panels/chart/spec.tsx
+msgid "多股对比的哪一对"
+msgstr "Multi-stock pair"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts
@@ -5334,6 +5588,16 @@ msgstr "Big Trades"
 #: src/panels/chart/indicators/indicators.ts
 msgid "study.big-trades.title"
 msgstr "Big Trades"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cvd-pro-multi.plot.large"
+msgstr "Large"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cvd-pro-multi.input.largePercent"
+msgstr "Large: the top (%)"
 
 #: src/panels/chart/spec.tsx
 msgid "大单起点（量）"
@@ -5351,6 +5615,16 @@ msgstr "Circle padding beyond text"
 #: src/panels/chart/timeframe/CustomIntervalDialog.tsx
 msgid "大小"
 msgstr "Size"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cvd-pro-multi.short"
+msgstr "CVD by size"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/indicators.ts
+msgid "study.cvd-pro-multi.title"
+msgstr "CVD by order size"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
@@ -5445,7 +5719,7 @@ msgstr "Apply"
 #. placeholder {0}: template.name
 #: src/panels/chart/indicators/IndicatorTemplatesDialog.tsx
 msgid "套用「{0}」"
-msgstr "Apply “{0}”"
+msgstr "Apply \"{0}\""
 
 #: src/panels/chart/drawings/drawing-settings/PositionStyleRows.tsx
 #: src/panels/chart/drawings/drawing-settings/StyleRow.tsx
@@ -5542,18 +5816,24 @@ msgstr "Quarter"
 msgid "完成"
 msgstr "Done"
 
-#: src/panels/chart/indicators/MyScripts.tsx
-msgid "定义不合规，加到图上后图例写原因"
-msgstr "Invalid definition; the legend says why once it's on a chart"
-
+#. placeholder {0}: syncState.outside
 #: src/panels/chart/trade/order-layer/OrderLayer.tsx
-msgid "定位图外交易线（{outside}）"
-msgstr ""
+msgid "定位图外交易线（{0}）"
+msgstr "Find off-chart trade lines ({0})"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.bars-pattern.input.location.option.body"
 msgstr "Body"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cluster-search.input.where.option.body"
+msgstr "Body"
+
+#: src/panels/chart/hud/book-heat.ts
+msgid "实时挂单 · 越亮量越大"
+msgstr "Live depth · Brighter means more size"
 
 #: src/panels/chart/appearance/axis-values.ts
 msgid "实时订单簿的最优买价（Bid）、卖价（Ask）：值是价格轴上的标签，线形图是横线，都不选就是隐藏；没有订单簿（数据源没提供、断线）时不画"
@@ -5628,9 +5908,10 @@ msgstr "Object tree"
 msgid "对象树…"
 msgstr "Object tree…"
 
-#: src/panels/chart/context-menu.ts
-msgid "对这个条件挂告警…"
-msgstr "Set alert on this condition…"
+#. placeholder {0}: saved.name
+#: src/panels/chart/indicators/MyScripts.tsx
+msgid "导出：{0}"
+msgstr "Export {0}"
 
 #: src/panels/chart/context-menu.ts
 msgid "导出图表数据"
@@ -5653,6 +5934,26 @@ msgstr "Ray"
 #: src/panels/chart/drawings/drawing-settings/settings-labels.ts
 msgid "小"
 msgstr "Small"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cvd-pro-multi.plot.small"
+msgstr "Small"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cvd-pro-multi.text.bounds"
+msgstr "small < {small}, large ≥ {large}; above 0 = net buying"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cvd-pro-multi.text.restarted"
+msgstr "small < {small}, large ≥ {large}; above 0 = net buying; counted from {since} UTC"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cvd-pro-multi.input.smallPercent"
+msgstr "Small: the bottom (%)"
 
 #: src/panels/chart/spec.tsx
 msgid "小单画成点"
@@ -5713,6 +6014,11 @@ msgstr "Left"
 msgid "drawing.marker-price-left.title"
 msgstr "Left price label"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.supply-demand-zones.input.left"
+msgstr "Bars on the left"
+
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
 msgid "左侧绘图栏和底部区间条。自动：这一格小时收起；都收起：一直不画。收起后从标题栏的「绘制对象」进画线工具。"
@@ -5751,7 +6057,7 @@ msgstr "Left"
 msgid "study.volume-profile-tpo.input.placement.option.left"
 msgstr "Left (start)"
 
-#. placeholder {0}: saved.name
+#. placeholder {0}: files.deleted.saved.name
 #: src/panels/chart/indicators/IndicatorDialog.tsx
 msgid "已删除 {0}"
 msgstr "Deleted {0}"
@@ -5768,7 +6074,7 @@ msgstr "Saved"
 
 #: src/panels/chart/replay/ReplayTemplatesDialog.tsx
 msgid "已存为「{trimmed}」"
-msgstr "Saved as “{trimmed}”"
+msgstr "Saved as \"{trimmed}\""
 
 #: src/panels/chart/hud/chart-summary.ts
 msgid "已是最新一根"
@@ -5784,7 +6090,7 @@ msgstr "Paused"
 
 #: src/panels/chart/replay/ReplayTemplatesDialog.tsx
 msgid "已替换「{trimmed}」"
-msgstr "Replaced “{trimmed}”"
+msgstr "Replaced \"{trimmed}\""
 
 #: src/panels/chart/appearance/TemplateNameDialog.tsx
 msgid "已有叫「{trimmed}」的模板。"
@@ -5792,7 +6098,6 @@ msgstr "A template named \"{trimmed}\" already exists."
 
 #. placeholder {0}: i18n._(exampleName(example.id))
 #. placeholder {0}: indicatorDef(ref)?.name ?? ref
-#. placeholder {0}: saved.name
 #: src/panels/chart/indicators/IndicatorDialog.tsx
 msgid "已添加 {0}"
 msgstr "Added {0}"
@@ -5844,37 +6149,7 @@ msgstr "Sell {qty} at market (trading locked: reduce-only)"
 
 #: src/panels/chart/trade/order-layer/TicketDraftPill.tsx
 msgid "市价参考"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: src/panels/chart/indicators/indicators.ts
-msgid "study.heat-market-pressure.title"
-msgstr "Market Pressure"
-
-#. js-lingui-explicit-id
-#: src/panels/chart/indicators/indicators.ts
-msgid "indicator.category.book.title"
-msgstr "Market depth"
-
-#. js-lingui-explicit-id
-#: src/panels/chart/indicators/indicators.ts
-msgid "study.dom-levels.title"
-msgstr "DOM levels"
-
-#. js-lingui-explicit-id
-#: src/panels/chart/indicators/indicators.ts
-msgid "study.dom-power.title"
-msgstr "DOM Power"
-
-#. js-lingui-explicit-id
-#: src/panels/chart/indicators/indicators.ts
-msgid "study.preset.book-pressure.title"
-msgstr "Order book pressure"
-
-#. js-lingui-explicit-id
-#: src/panels/chart/indicators/indicators.ts
-msgid "study.dom-strength.title"
-msgstr "DOM Strength"
+msgstr "Market ref"
 
 #: src/panels/chart/hud/ChartStats.tsx
 #: src/panels/chart/spec.tsx
@@ -6065,12 +6340,17 @@ msgstr "Pitchfork style"
 msgid "平   {0}   @ {1}"
 msgstr "Exit   {0}   @ {1}"
 
-#: src/panels/chart/indicators/PineStrategyOverlay.tsx
-#: src/panels/chart/indicators/StrategyOverlay.tsx
+#: src/panels/chart/alerts/watch-lines.ts
+#: src/panels/chart/indicators/strategy-overlay.ts
 #: src/panels/chart/replay/SingleTradeReplay.tsx
 #: src/panels/chart/trade/trade-menu.ts
 msgid "平仓"
 msgstr "Close"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.volume-heat-hours.text.zero"
+msgstr "Average hourly volume is zero"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-titles.ts
@@ -6115,6 +6395,7 @@ msgstr "Average high-low (ticks)"
 msgid "平均高低跳数"
 msgstr "Average high-low ticks"
 
+#: src/panels/chart/indicators/strategy-overlay.ts
 #: src/panels/chart/trade/trade-overlay.ts
 msgid "平多"
 msgstr "Close long"
@@ -6202,6 +6483,7 @@ msgstr "Smoothing length"
 msgid "平移"
 msgstr "Scroll"
 
+#: src/panels/chart/indicators/strategy-overlay.ts
 #: src/panels/chart/trade/trade-overlay.ts
 msgid "平空"
 msgstr "Close short"
@@ -6213,6 +6495,10 @@ msgstr "Close short {closedText}"
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings/drawings.ts
 msgid "drawing.channel.title"
+msgstr "Parallel channel"
+
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "平行通道"
 msgstr "Parallel channel"
 
 #. js-lingui-explicit-id
@@ -6278,7 +6564,7 @@ msgstr "Extended line"
 msgid "延长线"
 msgstr "Extend line"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartLegend.tsx
 msgid "开"
 msgstr "O"
 
@@ -6301,10 +6587,16 @@ msgstr "Open {0} · close {1} · high {2} · low {3} · {4, plural, one {# tradi
 msgid "开 {open} 高 {high} 低 {low} 收 {close} 量 {amount}"
 msgstr "O {open} H {high} L {low} C {close} Vol {amount}"
 
+#: src/panels/chart/indicators/strategy-overlay.ts
+msgid "开仓"
+msgstr "Opened"
+
 #: src/panels/chart/drawings/drawing-settings/settings-labels.ts
 msgid "开仓/平仓盈亏"
 msgstr "Open/closed P&L"
 
+#: src/panels/chart/alerts/watch-lines.ts
+#: src/panels/chart/indicators/strategy-overlay.ts
 #: src/panels/chart/replay/SingleTradeReplay.tsx
 #: src/panels/chart/trade/trade-overlay.ts
 msgid "开多"
@@ -6323,14 +6615,6 @@ msgstr "Start (hour)"
 #: src/panels/chart/hud/status-line.ts
 msgid "开市状态"
 msgstr "Market status"
-
-#: src/panels/chart/spec.tsx
-msgid "开平连线"
-msgstr "Entry and exit lines"
-
-#: src/panels/chart/indicators/ExampleScripts.tsx
-msgid "开收几乎相等，标在高点上方；开收相等的蜻蜓、墓碑十字也会同时被锤子线、射击之星标出"
-msgstr "Open and close almost equal; marked above the high. A dragonfly or gravestone doji is also marked by Hammer / Shooting Star"
 
 #: src/panels/chart/drawings/drawing-settings/settings-labels.ts
 msgid "开收柱"
@@ -6362,6 +6646,8 @@ msgstr "Opening auction"
 msgid "开着交易面板时显示"
 msgstr "Show when the trading panel is on"
 
+#: src/panels/chart/alerts/watch-lines.ts
+#: src/panels/chart/indicators/strategy-overlay.ts
 #: src/panels/chart/replay/SingleTradeReplay.tsx
 #: src/panels/chart/trade/trade-overlay.ts
 msgid "开空"
@@ -6415,6 +6701,30 @@ msgstr "Strong: always snap to OHLC"
 #: src/panels/chart/indicators/indicators.ts
 msgid "study.liquidations.title"
 msgstr "Liquidations"
+
+#: src/panels/chart/trade/PositionHover.tsx
+msgid "强平价"
+msgstr "Liquidation price"
+
+#: src/panels/chart/trade/trade-overlay.ts
+msgid "强平多"
+msgstr "Liq. long"
+
+#: src/panels/chart/trade/trade-overlay.ts
+msgid "强平多 {closedText}"
+msgstr "Liq. long {closedText}"
+
+#: src/panels/chart/trade/trade-overlay.ts
+msgid "强平空"
+msgstr "Liq. short"
+
+#: src/panels/chart/trade/trade-overlay.ts
+msgid "强平空 {closedText}"
+msgstr "Liq. short {closedText}"
+
+#: src/panels/chart/trade/PositionHover.tsx
+msgid "强平距离"
+msgstr "Distance to liquidation"
 
 #: src/panels/chart/news/news-marks.ts
 #: src/panels/chart/news/NewsMarks.tsx
@@ -6480,10 +6790,6 @@ msgstr "Cyclic lines"
 msgid "微"
 msgstr "Micro"
 
-#: src/panels/chart/indicators/ExampleScripts.tsx
-msgid "快 EMA 上穿慢 EMA 进多、下穿平仓；加到图上出策略报告"
-msgstr ""
-
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-bundled.ts
 msgid "study.pine-macd.description"
@@ -6523,6 +6829,16 @@ msgstr "Fast length"
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.stochastic-dinapoli.plot.fast"
 msgstr "Fast"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.trend-candles.plot.fast"
+msgstr "Fast EMA"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.trend-candles.input.fast"
+msgstr "Fast EMA"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -6630,6 +6946,16 @@ msgstr "Slow"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.trend-candles.plot.slow"
+msgstr "Slow EMA"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.trend-candles.input.slow"
+msgstr "Slow EMA"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.kama.input.slow"
 msgstr "Slow length"
 
@@ -6647,6 +6973,10 @@ msgstr "KD Slow"
 #: src/panels/chart/indicators/indicators.ts
 msgid "study.kd-slow.title"
 msgstr "KD - Slow"
+
+#: src/panels/chart/trade/trade-overlay.ts
+msgid "成交"
+msgstr "Fills"
 
 #: src/panels/chart/spec.tsx
 msgctxt "Order Flow"
@@ -6673,11 +7003,6 @@ msgstr "Executions"
 #: src/panels/chart/shared.ts
 msgid "成交笔数"
 msgstr "Trade count"
-
-#: src/panels/chart/spec.tsx
-msgctxt "tooltip"
-msgid "成交箭头旁写「数量 @ 价」。关了「成交标记」就没有箭头，也没有标签。"
-msgstr "Write \"quantity @ price\" beside fill arrows. With Fill markers off there are no arrows, so no labels."
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -6745,6 +7070,16 @@ msgstr "Volume"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cluster-search.text.volumeOnly"
+msgstr "Volume {volume}"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cluster-search.text.volume"
+msgstr "Volume {volume} · top {share} in the last {hours}h"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.exhaustion.input.mode.option.volume"
 msgstr "Volume (both ends)"
 
@@ -6809,6 +7144,11 @@ msgstr "Volume Delta"
 msgid "study.volume-spike.title"
 msgstr "Volume spike detector"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cluster-search.input.topPercent"
+msgstr "Volume in the top (%, 0 = off)"
+
 #: src/panels/chart/shared.ts
 msgid "成交量柱"
 msgstr "Volume bars"
@@ -6823,14 +7163,19 @@ msgctxt "tooltip"
 msgid "成交量柱里跌的那根；留空用下跌实体的颜色压 28% 透明，给了就按这个颜色（不透明）画"
 msgstr "Down volume bars; leave empty to use the down body color at 28% transparency, or give a color to draw them in it (opaque)"
 
-#. js-lingui-explicit-id
-#: src/panels/chart/indicators/indicators.ts
-msgid "study.volume-bubbles.title"
-msgstr "Volume Bubbles"
-
 #: src/panels/chart/shared.ts
 msgid "成交量热力"
 msgstr "Volume heatmap"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cluster-search.input.maxVolume"
+msgstr "Volume at most (0 = no limit)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cluster-search.input.minVolume"
+msgstr "Volume at least (0 = off)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -6895,18 +7240,20 @@ msgstr "Gestures & smileys"
 msgid "手数"
 msgstr "Lots"
 
-#: src/panels/chart/indicators/ExampleScripts.tsx
-msgid "打板 · 涨停次日"
-msgstr ""
-
-#: src/panels/chart/indicators/ExampleScripts.tsx
-msgid "打板 · 涨停次日（策略）"
-msgstr ""
-
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.maximum-levels.input.type"
 msgstr "Find the largest by"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cluster-search.short"
+msgstr "Cluster Search"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/indicators.ts
+msgid "study.cluster-search.title"
+msgstr "Cluster Search (find big prints)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts
@@ -6999,10 +7346,6 @@ msgstr "Drag"
 msgid "持仓中"
 msgstr "Open position"
 
-#: src/panels/chart/spec.tsx
-msgid "持仓区间"
-msgstr "Holding periods"
-
 #: src/panels/chart/hud/header-quote.ts
 msgid "持仓量"
 msgstr "Open interest"
@@ -7017,15 +7360,9 @@ msgstr "Open interest"
 msgid "study.open-interest.title"
 msgstr "Open Interest"
 
-#. js-lingui-explicit-id
-#: src/panels/chart/indicators/indicators.ts
-msgid "study.oi-analyzer.title"
-msgstr "OI Analyzer"
-
-#. js-lingui-explicit-id
-#: src/panels/chart/indicators/indicators.ts
-msgid "study.preset.book-pressure.description"
-msgstr "How resting-order walls and DOM strength change"
+#: src/panels/chart/hud/book-heat.ts
+msgid "挂单 · 越亮量越大"
+msgstr "Depth · Brighter means more size"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-bundled.ts
@@ -7064,6 +7401,14 @@ msgstr "Indicators and financials"
 msgctxt "tooltip"
 msgid "指标图例行底下垫一层半透明的图表底色，压在 K 线上也读得清"
 msgstr "Puts a semi-transparent layer of the chart background under indicator legend rows so they stay readable over candles"
+
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "指标库里没有这个指标了"
+msgstr "This indicator is no longer in the library"
+
+#: src/panels/chart/indicators/studies.ts
+msgid "指标库里没有这个指标了，可以从图上移除"
+msgstr "This indicator is no longer in the library. You can remove it from the chart."
 
 #: src/panels/chart/indicators/IndicatorTemplatesDialog.tsx
 #: src/panels/chart/spec.tsx
@@ -7119,7 +7464,12 @@ msgstr "Measure by"
 msgid "study.bars-volume-filter.input.type"
 msgstr "Filter by"
 
-#: src/panels/chart/ChartBody.tsx
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cvd-pro-multi.input.session"
+msgstr "Session reset"
+
+#: src/panels/chart/parts/ChartOverlays.tsx
 msgid "按住拖一个框放大"
 msgstr "Press and drag a box to zoom in"
 
@@ -7192,7 +7542,7 @@ msgstr "Amp"
 msgid "study.amplitude.title"
 msgstr "Amplitude"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartOverlays.tsx
 msgid "换个周期试试。"
 msgstr "Try another timeframe."
 
@@ -7208,7 +7558,7 @@ msgstr "Keep left edge when changing interval"
 msgid "描述"
 msgstr "Description"
 
-#: src/panels/chart/trade/order-layer/OrderLayer.tsx
+#: src/panels/chart/trade/order-layer/use-order-drag.ts
 msgid "提交中…"
 msgstr "Sending…"
 
@@ -7273,6 +7623,7 @@ msgstr "Cancel all sell orders"
 msgid "撤全部挂单"
 msgstr "Cancel all orders"
 
+#: src/panels/chart/indicators/IndicatorDialog.tsx
 #: src/panels/chart/spec.tsx
 msgid "撤销"
 msgstr "Undo"
@@ -7291,7 +7642,7 @@ msgctxt "tooltip"
 msgid "播放"
 msgstr "Play"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartLegend.tsx
 msgid "收"
 msgstr "C"
 
@@ -7335,10 +7686,6 @@ msgstr "Close vs open"
 msgctxt "tooltip"
 msgid "收盘比开盘：收盘不低于开盘算涨；收盘比上一根收盘：收盘不低于上一根的收盘算涨。蜡烛、美国线、高低柱、成交量柱都按它着色（空心蜡烛本来就按上一根收盘）"
 msgstr "Close vs open: a bar is up when the close is not below the open; Close vs previous close: a bar is up when the close is not below the previous close. Candles, bars, high-low columns and volume bars are all colored by it (hollow candles already use the previous close)"
-
-#: src/panels/chart/indicators/ExampleScripts.tsx
-msgid "收盘突破前 20 根最高价进多、跌破前 10 根最低价离场"
-msgstr ""
 
 #: src/panels/chart/symbol-info.ts
 msgid "收盘集合竞价"
@@ -7404,9 +7751,9 @@ msgstr "Favorite drawing tools"
 msgid "收起绘图栏"
 msgstr "Collapse drawing bar"
 
-#. placeholder {0}: edit.title
-#. placeholder {1}: edit.from
-#. placeholder {2}: edit.price
+#. placeholder {0}: syncState.edit.title
+#. placeholder {1}: syncState.edit.from
+#. placeholder {2}: syncState.edit.price
 #: src/panels/chart/trade/order-layer/OrderLayer.tsx
 msgid "改单待确认：{0} {1} → {2}（点线上的 ✓ 确认、⟲ 放回）"
 msgstr "Price change pending: {0} {1} → {2} (✓ on the line confirms, ⟲ reverts)"
@@ -7420,7 +7767,7 @@ msgstr "Rename: {0}"
 msgid "改周期"
 msgstr "Change interval"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartOverlays.tsx
 msgid "改回时间柱"
 msgstr "Back to time bars"
 
@@ -7473,8 +7820,16 @@ msgid "数据从 {first} 起。全程有逐笔，回放交易按逐笔撮合。"
 msgstr "Data starts at {first}. Trades are available throughout, so replay trading fills against real trades."
 
 #: src/panels/chart/replay/replay-coverage.ts
-msgid "数据从 {first} 起。逐笔从 {trades} 起；更早的起点只有 K 线：图照常回放，回放交易按 {finest} K 线估算。"
-msgstr "Data starts at {first}. Trades start at {trades}; earlier starts only have bars: the chart replays as usual and replay trading estimates fills from {finest} bars."
+msgid "数据从 {first} 起。本机还没存下这个品种的逐笔，回放交易按 {finest} K 线估算；想按逐笔撮合，在「设置 › 回放 › 逐笔成交存档」里看补到哪了，没有它就加上。"
+msgstr "Data starts at {first}. This symbol's trades are not stored on this computer yet, so replay trading estimates fills from {finest} bars. To fill from trades, see how far they have been filled in under \"Settings › Replay › Trade archive\", or add the symbol there."
+
+#: src/panels/chart/replay/replay-coverage.ts
+msgid "数据从 {first} 起。能撮合的逐笔从 {trades} 起；更早的起点图照常回放，回放交易按 {finest} K 线估算。"
+msgstr "Data starts at {first}. Trades that orders can fill against start at {trades}. Earlier starts still replay the chart, and replay trading estimates fills from {finest} bars."
+
+#: src/panels/chart/replay/replay-coverage.ts
+msgid "数据从 {first} 起。能撮合的逐笔只有 {spans}；别的起点图照常回放，回放交易按 {finest} K 线估算。"
+msgstr "Data starts {first}. Trades for fills cover only {spans}. From any other start the chart replays as usual and replay trading is estimated from {finest} bars."
 
 #: src/panels/chart/symbol-info.ts
 msgid "数据源"
@@ -7501,7 +7856,7 @@ msgctxt "tooltip"
 msgid "数据源没给成交方向时，按成交价贴近买一还是卖一来推断，平价沿用上一笔。推断的方向不是交易所给的；默认关"
 msgstr "When the source gives no trade side, infer it from whether the price is at the bid or the ask, reusing the previous side at equal price. Inferred sides are not the exchange's. Off by default"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/chart-connect-hooks.ts
 #: src/panels/chart/replay/replay-session.ts
 msgid "数据源没连接"
 msgstr "The data source is not connected"
@@ -7529,7 +7884,7 @@ msgstr "Qty"
 #: src/panels/chart/trade/trade-bar/TradeQty.tsx
 msgctxt "tooltip"
 msgid "数量：点一下改，滚轮或 ↑ ↓ 加减一格；留空用品种的默认数量"
-msgstr "Quantity: click to edit, wheel or ↑ ↓ to step; leave empty for the symbol’s default"
+msgstr "Quantity: click to edit, wheel or ↑ ↓ to step; leave empty for the symbol's default"
 
 #: src/panels/chart/drawings/drawing-settings/InputsTab.tsx
 msgid "数量精度"
@@ -7553,9 +7908,14 @@ msgid "study.key-levels.input.showRound"
 msgstr "Round numbers"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.volume-heat-hours.short"
+msgstr "Volume heat hours"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts
-msgid "study.round-numbers.title"
-msgstr "Round Numbers"
+msgid "study.volume-heat-hours.title"
+msgstr "Volume heat hours"
 
 #: src/panels/chart/shared.ts
 msgid "整行"
@@ -7748,6 +8108,11 @@ msgstr "New panel"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.adaptive-big-trades.input.side"
+msgstr "Side"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.bars-pattern.input.direction"
 msgstr "Direction"
 
@@ -7756,7 +8121,7 @@ msgctxt "新闻方向"
 msgid "方向"
 msgstr "Direction"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartBadges.tsx
 msgid "方向含推断"
 msgstr "Direction includes inference"
 
@@ -7816,7 +8181,7 @@ msgstr "None"
 msgid "无"
 msgstr "None"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/chart-connect-hooks.ts
 msgid "无此品种"
 msgstr "Unknown instrument"
 
@@ -7920,7 +8285,7 @@ msgstr "Date format"
 msgid "drawing.date-range.title"
 msgstr "Date range"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartLegend.tsx
 msgid "日涨跌"
 msgstr "Day change"
 
@@ -7928,14 +8293,14 @@ msgstr "Day change"
 msgid "日线"
 msgstr "Daily"
 
+#: src/panels/chart/intraday/intraday-runner.ts
+msgid "日线上这天有成交，数据源的分钟线缺这一天"
+msgstr "The daily bar shows trading, but the data source has no minute bars for this day"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts
 msgid "study.daily-lines.title"
 msgstr "Daily Lines"
-
-#: src/panels/chart/indicators/ExampleScripts.tsx
-msgid "日线收盘封涨停，次日开盘买、第三天开盘卖；A 股日线用"
-msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-titles.ts
@@ -7984,9 +8349,14 @@ msgid "时段分隔线"
 msgstr "Session breaks"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.session-color.short"
+msgstr "Session map"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts
 msgid "study.session-color.title"
-msgstr "Session Color"
+msgstr "Session map"
 
 #: src/panels/chart/hud/data-window.ts
 #: src/panels/chart/shared.ts
@@ -8080,7 +8450,7 @@ msgctxt "tooltip"
 msgid "时间轴上方，有新闻的交易日画一个圆，数字是当天条数，点开右侧事件栏。回放中不显示；只有 A 股、美股和币安的品种有新闻。"
 msgstr "A circle above the time axis marks each trading day with news; the number is that day's count, and clicking opens the event column. Hidden during replay; only A-share, US and Binance symbols have news."
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartOverlays.tsx
 msgid "时间轴菜单"
 msgstr "Time scale menu"
 
@@ -8228,7 +8598,7 @@ msgstr "More settings…"
 msgid "更早的可接本地通达信的 1、5 分钟文件（连接 › A 股数据源 › 分钟K）"
 msgstr "Earlier: use local TDX 1/5-minute files (Connections › China A-share data sources › Minute bars)"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartBadges.tsx
 msgid "更早的这次没取到（{historyError}），再往回拖可以重试"
 msgstr "Earlier bars didn't load this time ({historyError}); drag back again to retry"
 
@@ -8275,7 +8645,7 @@ msgstr "Moon Phases"
 msgid "月线"
 msgstr "Monthly"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartOverlays.tsx
 msgid "有图表数据后可绘制"
 msgstr "Available once chart data is loaded"
 
@@ -8317,8 +8687,8 @@ msgstr "Unknown"
 msgid "未连接本机服务"
 msgstr "Not connected to the local service"
 
-#: src/panels/chart/ChartBody.tsx
 #: src/panels/chart/object-rows.ts
+#: src/panels/chart/parts/ChartLegend.tsx
 msgid "未选品种"
 msgstr "No instrument"
 
@@ -8335,6 +8705,11 @@ msgstr "This week"
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.maximum-levels.text.currentWeek"
 msgstr "This week"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.volume-heat-hours.text.missing"
+msgstr "Incomplete hourly volume"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -8508,10 +8883,6 @@ msgid "极微"
 msgstr "Nano"
 
 #: src/panels/chart/indicators/IndicatorDialog.tsx
-msgid "构建"
-msgstr "Build"
-
-#: src/panels/chart/indicators/IndicatorDialog.tsx
 msgctxt "tooltip"
 msgid "构建"
 msgstr "Build"
@@ -8626,6 +8997,11 @@ msgid "study.pine-williams-fractals.summary"
 msgstr "Marks swing highs and lows confirmed by the bars on each side."
 
 #. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.adaptive-big-trades.input.topPercent"
+msgstr "Mark the largest (%)"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/drawings/drawings.ts
 msgid "drawing.ruler.title"
 msgstr "Ruler"
@@ -8638,6 +9014,11 @@ msgstr "Callout"
 #: src/panels/chart/drawings/drawing-text.ts
 msgid "标注内容"
 msgstr "Callout"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.volume-heat-hours.input.threshold"
+msgstr "Label from (×)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -8709,6 +9090,10 @@ msgstr "Label border"
 msgid "标签边框颜色"
 msgstr "Label border color"
 
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "标记"
+msgstr "Mark"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings/drawings.ts
 msgid "drawing.group.markers.title"
@@ -8718,6 +9103,10 @@ msgstr "Markers"
 #: src/panels/chart/indicators/indicators.ts
 msgid "indicator.placement.marker.title"
 msgstr "Marker"
+
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "标记「{text}」"
+msgstr "Mark \"{text}\""
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -8861,7 +9250,7 @@ msgstr "Ghost feed"
 
 #: src/panels/chart/trade/use-trade-bar.ts
 msgid "模拟盘下单"
-msgstr ""
+msgstr "Paper order"
 
 #: src/panels/chart/appearance/TemplatesMenu.tsx
 #: src/panels/chart/context-menu.ts
@@ -8924,6 +9313,11 @@ msgctxt "止盈止损腿"
 msgid "止损"
 msgstr "Stop loss"
 
+#. placeholder {0}: MARKS[alert.condition] ?? ''
+#: src/panels/chart/trade/alert-lines.ts
+msgid "止损 {0}"
+msgstr "Stop loss {0}"
+
 #: src/panels/chart/drawings/drawing-settings/InputsTab.tsx
 msgid "止损价格"
 msgstr "Stop price"
@@ -8971,6 +9365,11 @@ msgstr "The end date or time is not valid"
 #: src/panels/chart/trade/trade-overlay.ts
 msgid "止盈"
 msgstr "Take profit"
+
+#. placeholder {0}: MARKS[alert.condition] ?? ''
+#: src/panels/chart/trade/alert-lines.ts
+msgid "止盈 {0}"
+msgstr "Take profit {0}"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
@@ -9040,15 +9439,15 @@ msgstr "Positive delta"
 msgid "study.delta-strength.input.posFilter"
 msgstr "Bar direction for positive Delta"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartLegend.tsx
 msgid "正在加载…"
 msgstr "Loading…"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartBadges.tsx
 msgid "正在加载行情…"
 msgstr "Loading quotes…"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/chart-connect-hooks.ts
 msgid "正在取品种目录…"
 msgstr "Fetching the instrument directory…"
 
@@ -9056,12 +9455,16 @@ msgstr "Fetching the instrument directory…"
 msgid "正在取新闻…"
 msgstr "Loading news…"
 
+#: src/panels/chart/intraday/intraday-runner.ts
+msgid "正在查是停牌还是缺数"
+msgstr ""
+
 #. placeholder {0}: Math.floor(status.building * 100)
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartBadges.tsx
 msgid "正在用逐笔建今天的柱 · {0}%"
 msgstr "Building today's bars from trades · {0}%"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartBadges.tsx
 msgid "正在用逐笔补更早的柱…"
 msgstr "Backfilling earlier bars from trades…"
 
@@ -9078,7 +9481,7 @@ msgstr "Loading earlier days of 1-minute bars…"
 msgid "正在补历史…"
 msgstr "Backfilling history…"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartBadges.tsx
 msgid "正在补更早的 K 线…"
 msgstr "Backfilling earlier candles…"
 
@@ -9121,6 +9524,11 @@ msgstr "Each session (UTC day)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cvd-pro-multi.input.session.option.default"
+msgstr "Each session (UTC day)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.cvd.input.session.option.default"
 msgstr "Each session (UTC day)"
 
@@ -9153,6 +9561,11 @@ msgstr "Daily"
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.dynamic-levels.input.period.option.month"
 msgstr "Monthly"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cluster-search.input.onlyLargest"
+msgstr "Only the largest in each bar"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -9228,6 +9641,11 @@ msgstr "Bars to compare"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.adaptive-big-trades.input.labels"
+msgstr "Show size in bubbles"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.big-trades.input.labels"
 msgstr "Show volume in bubbles"
 
@@ -9253,6 +9671,7 @@ msgstr "Horizontal ray"
 msgid "drawing.horizontal-line.title"
 msgstr "Horizontal line"
 
+#: src/panels/chart/alerts/watch-lines.ts
 #: src/panels/chart/drawings/drawing-settings/GannStyleRows.tsx
 msgid "水平线"
 msgstr "Horizontal line"
@@ -9315,10 +9734,6 @@ msgstr "No chart data"
 msgid "没有挂单"
 msgstr "No working orders"
 
-#: src/panels/chart/news/use-news-marks.ts
-msgid "没有新闻数据源，不显示新闻标记"
-msgstr "No news data source, so no news marks"
-
 #: src/panels/chart/news/NewsRail.tsx
 msgid "没有新闻数据源：装新闻包并起新闻服务"
 msgstr "No news data source: install the news pack and start the news service"
@@ -9372,16 +9787,9 @@ msgid "浮动数据窗"
 msgstr "Floating data window"
 
 #: src/panels/chart/indicators/holding-strip.ts
+#: src/panels/chart/indicators/strategy-overlay.ts
 msgid "浮动盈亏"
 msgstr "Unrealized P&L"
-
-#: src/panels/chart/indicators/ExampleScripts.tsx
-msgid "海龟突破"
-msgstr "Turtle breakout"
-
-#: src/panels/chart/indicators/ExampleScripts.tsx
-msgid "海龟突破（策略）"
-msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -9422,9 +9830,9 @@ msgctxt "tooltip"
 msgid "涨停线、跌停线和价格轴标签的颜色；留空涨停用涨色、跌停用跌色"
 msgstr "Color of the limit-up and limit-down lines and their price scale labels; leave empty to use the up color for limit-up and the down color for limit-down"
 
-#: src/panels/chart/ChartBody.tsx
 #: src/panels/chart/drawings/drawing-settings/VolumeProfileInputRows.tsx
 #: src/panels/chart/hud/data-window.ts
+#: src/panels/chart/parts/ChartLegend.tsx
 msgid "涨跌"
 msgstr "Change"
 
@@ -9459,10 +9867,14 @@ msgstr "Shade by visible bars only"
 #: src/panels/chart/drawings/ColorPanel.tsx
 #: src/panels/chart/indicators/ExampleScripts.tsx
 #: src/panels/chart/indicators/IndicatorDialog.tsx
-#: src/panels/chart/indicators/MyScripts.tsx
 #: src/panels/chart/timeframe/CustomIntervalDialog.tsx
 msgid "添加"
 msgstr "Add"
+
+#. placeholder {0}: saved.name
+#: src/panels/chart/indicators/MyScripts.tsx
+msgid "添加：{0}"
+msgstr "Add {0}"
 
 #: src/panels/chart/indicators/IndicatorDialog.tsx
 msgid "添加到图表回测，不会下单"
@@ -9599,15 +10011,33 @@ msgstr "Dotted"
 msgid "点线"
 msgstr "Dotted"
 
-#. js-lingui-explicit-id
-#: src/panels/chart/indicators/indicators.ts
-msgid "indicator.category.heat.title"
-msgstr "Heatmap"
+#: src/panels/chart/hud/book-heat.ts
+msgid "热力 · 仅历史挂单"
+msgstr "Depth · Historical only"
 
-#. js-lingui-explicit-id
-#: src/panels/chart/indicators/indicators.ts
-msgid "indicator.placement.heat.title"
-msgstr "Heat layer"
+#: src/panels/chart/hud/book-heat.ts
+msgid "热力 · 后复权时暂停"
+msgstr "Depth · Paused on backward-adjusted prices"
+
+#: src/panels/chart/hud/book-heat.ts
+msgid "热力 · 回放中暂停"
+msgstr "Depth · Paused in replay"
+
+#: src/panels/chart/hud/book-heat.ts
+msgid "热力 · 数据源不提供盘口"
+msgstr "Depth · Unavailable from this feed"
+
+#: src/panels/chart/hud/book-heat.ts
+msgid "热力 · 暂无挂单"
+msgstr "Depth · No resting orders"
+
+#: src/panels/chart/hud/book-heat.ts
+msgid "热力 · 盘口已断开"
+msgstr "Depth · Disconnected"
+
+#: src/panels/chart/hud/book-heat.ts
+msgid "热力 · 等待订单簿"
+msgstr "Depth · Waiting for book"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-titles.ts
@@ -9646,6 +10076,15 @@ msgctxt "tooltip"
 msgid "现价线的线型；上面的「商品代码」选了「线形图」才看得到"
 msgstr "Line style of the price line; only visible when Symbol above includes Line"
 
+#: src/panels/chart/replay/replay-coverage.ts
+msgid "现在"
+msgstr "Now"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.adaptive-big-trades.text.least"
+msgstr "Counts as big from {size}"
+
 #: src/panels/chart/drawings/drawing-settings/InputsTab.tsx
 msgid "现金"
 msgstr "Cash"
@@ -9660,7 +10099,7 @@ msgid "study.pine-cci.description"
 msgstr "Measures how far the typical price is from its moving average in units of the mean deviation. Readings beyond +100 or -100 mark an unusually strong move."
 
 #. placeholder {0}: frameTag(base)
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartBadges.tsx
 msgid "由 {0} 合成"
 msgstr "Built from {0}"
 
@@ -9818,15 +10257,9 @@ msgstr "Brush"
 msgid "drawing.section.brush.title"
 msgstr "Brush"
 
-#: src/panels/chart/appearance/canvas-appearance.ts
-msgctxt "tooltip"
-msgid "留空是白色。分隔线在主图与副图（指标）之间，图上没有副图时看不到"
-msgstr "Empty is white. The separator lies between the main chart and sub-panes (indicators) and is not visible when the chart has no sub-pane"
-
-#: src/panels/chart/appearance/canvas-appearance.ts
-msgctxt "tooltip"
-msgid "留空是白色。网格画纵横、只画横线还是只画竖线，在「样式」页的「网格」里选；选了「无」就看不到"
-msgstr "Empty is white. Whether the grid is horizontal and vertical, horizontal only or vertical only is chosen under Grid on the Style page; not visible when None is selected"
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "画线"
+msgstr "Drawing"
 
 #: src/panels/chart/shared.ts
 msgctxt "tooltip"
@@ -9837,6 +10270,16 @@ msgstr "Leave empty to use the theme buyer / seller color (Bid / Ask in order fl
 msgctxt "tooltip"
 msgid "留空用主题的正文色"
 msgstr "Leave empty to use the theme text color"
+
+#: src/panels/chart/appearance/canvas-appearance.ts
+msgctxt "tooltip"
+msgid "留空用主题的正文色。分隔线在主图与副图（指标）之间，图上没有副图时看不到"
+msgstr "Empty uses the theme's text color. The separator lies between the main chart and sub-panes (indicators) and is not visible when the chart has no sub-pane"
+
+#: src/panels/chart/appearance/canvas-appearance.ts
+msgctxt "tooltip"
+msgid "留空用主题的正文色。网格画纵横、只画横线还是只画竖线，在「样式」页的「网格」里选；选了「无」就看不到"
+msgstr "Empty uses the theme's text color. Whether the grid is horizontal and vertical, horizontal only or vertical only is chosen under Grid on the Style page; not visible when None is selected"
 
 #: src/panels/chart/shared.ts
 msgctxt "tooltip"
@@ -9957,10 +10400,6 @@ msgstr "Kicking - Bullish"
 msgid "study.pattern-engulfing-bullish.title"
 msgstr "Engulfing - Bullish"
 
-#: src/panels/chart/indicators/ExampleScripts.tsx
-msgid "看涨吞没标在低点下方，看跌吞没标在高点上方；不看前面的趋势"
-msgstr "Bullish engulfing is marked below the low, bearish above the high; the prior trend is not checked"
-
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-titles.ts
 msgid "study.pattern-harami-cross-bullish.title"
@@ -10025,6 +10464,10 @@ msgstr "Abandoned Baby - Bearish"
 #: src/panels/chart/indicators/pine-titles.ts
 msgid "study.tsi.title"
 msgstr "True Strength Index"
+
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "矩形"
+msgstr "Rectangle"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings/drawings.ts
@@ -10201,7 +10644,6 @@ msgid "移除"
 msgstr "Remove"
 
 #: src/panels/chart/indicators/holding-strip.ts
-#: src/panels/chart/indicators/strategy-overlay.ts
 #: src/panels/chart/trade/order-layer/ticket-drag.ts
 msgid "空"
 msgstr "Short"
@@ -10224,11 +10666,6 @@ msgstr "Short exit"
 #: src/panels/chart/shared.ts
 msgid "空心蜡烛"
 msgstr "Hollow candles"
-
-#. js-lingui-explicit-id
-#: src/panels/chart/indicators/indicators.ts
-msgid "study.breakout-retest.title"
-msgstr "Breakout and Retest Signals"
 
 #: src/panels/chart/spec.tsx
 msgid "窗格内边距"
@@ -10316,7 +10753,12 @@ msgstr "Trade count proportion"
 msgid "笔数热力"
 msgstr "Trade count heatmap"
 
-#: src/panels/chart/ChartBody.tsx
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cluster-search.input.minTrades"
+msgstr "Trades at least (0 = off)"
+
+#: src/panels/chart/parts/ChartLegend.tsx
 msgid "笔记"
 msgstr "Note"
 
@@ -10371,6 +10813,11 @@ msgid "第二足迹 · 配色"
 msgstr "Second footprint · Colors"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.supply-demand-zones.text.waiting"
+msgstr "Waiting for a confirmed swing"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-titles.ts
 msgid "study.rci.title"
 msgstr "Rank Correlation Index (RCI)"
@@ -10379,14 +10826,9 @@ msgstr "Rank Correlation Index (RCI)"
 msgid "策略"
 msgstr "Strategy"
 
-#: src/panels/chart/indicators/IndicatorDialog.tsx
 #: src/panels/chart/spec.tsx
 msgid "策略回测"
 msgstr "Strategy backtest"
-
-#: src/panels/chart/spec.tsx
-msgid "策略回测…"
-msgstr "Strategy backtest…"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts
@@ -10496,6 +10938,21 @@ msgid "纵横"
 msgstr "Horizontal and vertical"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.session-color.text.ny"
+msgstr "New York"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.session-color.input.nyStart"
+msgstr "New York start (standard UTC)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.session-color.input.nyEnd"
+msgstr "New York end (standard UTC)"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts
 msgid "study.adl.title"
 msgstr "ADL · Accumulation/Distribution Line"
@@ -10589,6 +11046,10 @@ msgstr "Line width"
 #: src/panels/chart/drawings/WidthPopover.tsx
 msgid "线宽"
 msgstr "Line width"
+
+#: src/panels/chart/alerts/alert-menu.ts
+msgid "线已经走到头，向右延长再加"
+msgstr "The line has ended; extend it to the right first"
 
 #: src/panels/chart/appearance/axis-values.ts
 #: src/panels/chart/appearance/style-appearance.ts
@@ -10729,6 +11190,10 @@ msgstr "Drawing edit bar"
 msgid "绘图设置…"
 msgstr "Drawing settings…"
 
+#: src/panels/chart/alerts/alert-menu.ts
+msgid "给「{name}」加提醒…"
+msgstr "Add alert on \"{name}\"…"
+
 #: src/panels/chart/replay/ReplayTemplatesDialog.tsx
 msgid "给模板起个名字"
 msgstr "Give the template a name"
@@ -10757,6 +11222,11 @@ msgstr "Stats position"
 msgid "继续（{0}）"
 msgstr "Resume ({0})"
 
+#. placeholder {0}: saved.name
+#: src/panels/chart/indicators/MyScripts.tsx
+msgid "编辑：{0}"
+msgstr "Edit {0}"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/chart-labels.ts
 msgid "chart.nav.zoomOut"
@@ -10778,7 +11248,7 @@ msgstr "Zoom: the wheel zooms the time axis. Pan: the wheel pans sideways; hold 
 
 #: src/panels/chart/trade/order-layer/OrderLayer.tsx
 msgid "缩放价格轴以显示全部交易线，双击价格轴恢复自动缩放"
-msgstr ""
+msgstr "Scale price axis to show all order lines; double-click price axis to restore auto-scale"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
@@ -10799,6 +11269,15 @@ msgstr "Gaps"
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.key-levels.input.showGap"
 msgstr "Gaps"
+
+#: src/panels/chart/indicators/strategy-overlay.ts
+msgid "缺少盈亏"
+msgstr "P&L unavailable"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.volume-heat-hours.text.history"
+msgstr "Need 24 complete hours of volume"
 
 #: src/panels/chart/drawings/drawing-settings/SpeedFanStyleRows.tsx
 #: src/panels/chart/spec.tsx
@@ -10954,11 +11433,6 @@ msgid "study.delta.input.divergence"
 msgstr "Paint divergence bars orange"
 
 #. js-lingui-explicit-id
-#: src/panels/chart/indicators/indicators.ts
-msgid "study.on-balance-oi.title"
-msgstr "On Balance Open Interest"
-
-#. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-bundled.ts
 msgid "study.pine-obv.title"
 msgstr "OBV (Pine)"
@@ -10968,9 +11442,9 @@ msgstr "OBV (Pine)"
 msgid "study.obv.title"
 msgstr "OBV · On Balance Volume"
 
-#: src/panels/chart/indicators/IndicatorDialog.tsx
-msgid "脚本编辑器"
-msgstr "Script editor"
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "脚本有错"
+msgstr "The script has errors"
 
 #: src/panels/chart/drawings/drawing-settings/settings-labels.ts
 #: src/panels/chart/indicators/studies.ts
@@ -11100,6 +11574,11 @@ msgid "study.initial-balance.input.sessionStart"
 msgstr "Custom session start (UTC hour)"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cvd-pro-multi.input.session.option.custom"
+msgstr "Custom session start"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-bundled.ts
 msgid "study.pine-vwap.description"
 msgstr "The average price weighted by volume since the start of the day, with bands a multiple of the volume-weighted standard deviation away. Traders use it as the fair price of the session. It needs volume."
@@ -11117,6 +11596,11 @@ msgstr "Adaptive RSI Moving Average"
 #: src/panels/chart/indicators/indicators.ts
 msgid "study.ama.title"
 msgstr "Adaptive Moving Average"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.adaptive-big-trades.short"
+msgstr "Adaptive Big Trades"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts
@@ -11191,9 +11675,10 @@ msgstr "Draft · {0}"
 msgid "草稿 · {title}"
 msgstr "Draft · {title}"
 
+#. placeholder {0}: exitUndo.draftText
 #: src/panels/chart/trade/order-layer/OrderLayer.tsx
-msgid "草稿：{draftText}（点草稿上的 ✓ 才挂单、⟲ 放弃）"
-msgstr "Draft: {draftText} (click ✓ on the draft to place it, ⟲ to discard)"
+msgid "草稿：{0}（点草稿上的 ✓ 才挂单、⟲ 放弃）"
+msgstr "Draft: {0} (click ✓ on the draft to place it, ⟲ to discard)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/drawings/drawings.ts
@@ -11379,7 +11864,7 @@ msgstr "Row layout"
 msgid "study.volume-profile-visible.input.layout"
 msgstr "Row layout"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartOverlays.tsx
 msgid "行情没取到"
 msgstr "Quotes could not be loaded"
 
@@ -11465,10 +11950,6 @@ msgstr "Exhaustion"
 msgid "被后来的操作取代了"
 msgstr "Superseded by a later action"
 
-#: src/panels/chart/indicators/studies.ts
-msgid "要 L2 订单簿，下一步做"
-msgstr "Needs an L2 order book, which is coming next"
-
 #. placeholder {0}: list(missing.map(needName))
 #: src/panels/chart/indicators/IndicatorDialog.tsx
 msgid "要{0}，当前数据源没有"
@@ -11478,10 +11959,6 @@ msgstr "Needs {0}; the current data source doesn't have it"
 #: src/panels/chart/indicators/IndicatorDialog.tsx
 msgid "要{0}，还没有连接数据源"
 msgstr "Needs {0}; no data source is connected"
-
-#: src/panels/chart/indicators/studies.ts
-msgid "要{need}数据，下一步做"
-msgstr "Needs {need} data, which is coming next"
 
 #: src/panels/chart/trade/trade-actions.ts
 msgid "要低于入场价"
@@ -11494,10 +11971,6 @@ msgstr "Must be below last"
 #: src/panels/chart/replay/replay-session.ts
 msgid "要早于最新一根 K 线"
 msgstr "Must be earlier than the latest candle"
-
-#: src/panels/chart/indicators/studies.ts
-msgid "要逐笔成交，下一步做"
-msgstr "Needs tick data, which is coming next"
 
 #: src/panels/chart/trade/trade-actions.ts
 msgid "要高于入场价"
@@ -11545,11 +12018,6 @@ msgstr "Calculate by"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts
-msgid "study.order-block.title"
-msgstr "Order Block"
-
-#. js-lingui-explicit-id
-#: src/panels/chart/indicators/indicators.ts
 msgid "indicator.category.orderflow.title"
 msgstr "Order flow"
 
@@ -11558,14 +12026,9 @@ msgstr "Order flow"
 msgid "indicator.placement.flow.title"
 msgstr "Order flow"
 
-#. js-lingui-explicit-id
-#: src/panels/chart/indicators/indicators.ts
-msgid "study.order-flow.title"
-msgstr "Order Flow Indicator"
-
 #: src/panels/chart/indicators/IndicatorDialog.tsx
-msgid "订单流组合（要逐笔或 L2）"
-msgstr "Order flow sets (need tick data or L2)"
+msgid "订单流组合（要逐笔）"
+msgstr "Order-flow sets (need tick data)"
 
 #: src/panels/chart/spec.tsx
 msgid "订单簿热力"
@@ -11606,6 +12069,11 @@ msgstr "Comment"
 #: src/panels/chart/drawings/DrawingImageDialog.tsx
 msgid "请先选一张图片"
 msgstr "Choose an image first"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.volume-heat-hours.text.short"
+msgstr "Use bars shorter than 1 hour"
 
 #: src/panels/chart/timeframe/range-prompt.ts
 msgid "请总结 {symbol} 在 {from} 到 {to} 这段区间里的新闻事件，区间涨跌 {change}（图上 K 线算的，首根开盘到末根收盘）。"
@@ -11859,6 +12327,16 @@ msgid "study.supertrend.title"
 msgstr "Supertrend"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.trend-candles.short"
+msgstr "Trend candles"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/indicators.ts
+msgid "study.trend-candles.title"
+msgstr "Trend candles"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-bundled.ts
 msgid "study.pine-adx-dmi.summary"
 msgstr "Trend strength (ADX) with the +DI and -DI direction lines."
@@ -11873,6 +12351,7 @@ msgstr "Trend Strength Index"
 msgid "drawing.trend-line.title"
 msgstr "Trend line"
 
+#: src/panels/chart/alerts/watch-lines.ts
 #: src/panels/chart/drawings/drawing-settings/StyleRow.tsx
 msgid "趋势线"
 msgstr "Trend line"
@@ -11933,9 +12412,19 @@ msgid "study.pine-money-flow-index.description"
 msgstr "Like RSI but built from the typical price times volume. Above 80 is overbought and below 20 oversold; a new price extreme that MFI does not confirm is a divergence. It needs volume."
 
 #. js-lingui-explicit-id
-#: src/panels/chart/indicators/indicators.ts
-msgid "study.preset.big-money.description"
-msgstr "Follow large players entering and leaving, and the pace of trading"
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.adaptive-big-trades.input.hours"
+msgstr "Compare with the last (hours)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cluster-search.input.hours"
+msgstr "Compare with the last (hours)"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cvd-pro-multi.input.hours"
+msgstr "Compare with the last (hours)"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
@@ -12123,21 +12612,16 @@ msgid "还没有用过指标。"
 msgstr "No indicators used yet."
 
 #: src/panels/chart/indicators/IndicatorDialog.tsx
-msgctxt "tooltip"
-msgid "还没有脚本"
-msgstr "No scripts yet"
+msgid "还没有脚本，拖入 .pine 文件或粘贴代码"
+msgstr "Drop .pine files here or paste code."
 
-#: src/panels/chart/indicators/studies.ts
-msgid "还没有计算实现"
-msgstr "Not implemented yet"
-
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartOverlays.tsx
 msgid "还画不了"
 msgstr "Cannot be drawn yet"
 
 #: src/panels/chart/replay/ReplayBar.tsx
-msgid "这一刻没有逐笔：现在开回放交易会按 K 线估算。"
-msgstr "There are no ticks at this moment: replay trading started now will be estimated from candles."
+msgid "这一刻没有能用来撮合的逐笔：现在开回放交易会按 K 线估算。"
+msgstr "There are no trades to fill against at this moment: replay trading started now estimates fills from bars."
 
 #: src/panels/chart/news/NewsRail.tsx
 msgid "这一天没有新闻"
@@ -12158,7 +12642,8 @@ msgstr "How much the close of this bar rose or fell against the close of the las
 msgid "这一簇的新闻：{0} 项 · {total} 条"
 msgstr "News in this group: {0} entries · {total, plural, one {# item} other {# items}}"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartLegend.tsx
+#: src/panels/chart/parts/ChartOverlays.tsx
 msgid "这个周期没有数据"
 msgstr "No data for this timeframe"
 
@@ -12171,10 +12656,30 @@ msgstr "No price limits for this symbol"
 msgid "这个品种的代码、交易所、最小变动价位、交易时段与数据源。"
 msgstr "This instrument's symbol, exchange, min tick, sessions and data source."
 
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "这个指标从图上第一根累加，起点不同数就不同，没法设固定的提醒"
+msgstr "This indicator accumulates from the first loaded bar, so its value depends on the start and cannot be alerted on"
+
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "这个指标每来一根整条重画，收盘时的值不作数"
+msgstr "This indicator redraws on every bar, so its closing values do not stand"
+
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "这个指标没有能判断的线"
+msgstr "This indicator has no line to check"
+
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "这个指标用到只有图上才有的数据，本机服务算不出同一个数"
+msgstr "This indicator uses data only the chart has; the local service cannot compute the same value"
+
+#: src/panels/chart/alerts/watch-lines.ts
+msgid "这个指标要逐笔成交才算得出，本机服务还不能替它看着"
+msgstr "This indicator needs tick trades, which the local service cannot watch yet"
+
 #. placeholder {0}: coverage!.finest
 #: src/panels/chart/replay/ReplayDateDialog.tsx
-msgid "这个起点没有逐笔：回放交易会按 {0} K 线估算。"
-msgstr "There are no ticks at this start: replay trading will be estimated from {0} candles."
+msgid "这个起点没有能用来撮合的逐笔：回放交易会按 {0} K 线估算。"
+msgstr "There are no trades to fill against at this start: replay trading estimates fills from {0} bars."
 
 #: src/panels/chart/ObjectTreeDialog.tsx
 msgid "这张图上的数据源、指标和绘图。"
@@ -12204,13 +12709,26 @@ msgstr "this chart builds its bars from trades and cannot load earlier ones"
 msgid "这根柱存不成模板：起点要早于最新一根 K 线，数据源也要连着。"
 msgstr "This bar can't be saved as a template: the start must be before the latest bar, and the data source must be connected."
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cvd-pro-multi.text.missing"
+msgstr "No single-order sizes for this bar"
+
 #: src/panels/chart/news/NewsRail.tsx
 msgid "这段区间没有新闻"
 msgstr "No news in this range"
 
+#: src/panels/chart/indicators/use-backtest-bars.ts
+msgid "这段时间没有 K 线，换一段区间再回测。"
+msgstr "There are no bars in this range. Pick another one."
+
 #: src/panels/chart/news/use-news-marks.ts
 msgid "这种柱型不显示新闻标记"
 msgstr "News marks are not shown for this bar type"
+
+#: src/panels/chart/alerts/alert-menu.ts
+msgid "这种画线在一根 K 线上没有唯一的价格，不能加提醒"
+msgstr "This drawing has no single price on a bar, so it can't have an alert"
 
 #: src/panels/chart/drawings/drawing-settings/TextTab.tsx
 msgid "这种绘图没有文字选项。"
@@ -12313,14 +12831,9 @@ msgstr "Choose an image to place at the centre of the chart."
 msgid "选最早有逐笔的时刻"
 msgstr "Choose the earliest moment with ticks"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartOverlays.tsx
 msgid "选择一个品种开始看图"
 msgstr "Select an instrument to start charting"
-
-#: src/panels/chart/spec.tsx
-msgctxt "tooltip"
-msgid "选择交易记录在主图上的显示方式。挂单、仓位和止盈止损线单独设置。"
-msgstr "Choose how to show past trades on the main chart. Pending orders, positions and protective orders have separate controls."
 
 #: src/panels/chart/replay/ReplayDateDialog.tsx
 msgid "选择回放起点"
@@ -12354,7 +12867,6 @@ msgid "drawing.hint.variable-length"
 msgstr "Click each point · double-click to finish"
 
 #: src/panels/chart/drawings/drawing-settings/VisibilityTab.tsx
-#: src/panels/chart/indicators/studies.ts
 msgid "逐笔"
 msgstr "Ticks"
 
@@ -12362,11 +12874,6 @@ msgstr "Ticks"
 #: src/panels/chart/indicators/indicators.ts
 msgid "indicator.requires.tape"
 msgstr "Tick data"
-
-#. js-lingui-explicit-id
-#: src/panels/chart/indicators/indicators.ts
-msgid "study.tape-patterns.title"
-msgstr "Tape Patterns"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/indicators.ts
@@ -12405,6 +12912,11 @@ msgstr "Hide all"
 #: src/panels/chart/spec.tsx
 msgid "都显示"
 msgstr "Show all"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.cluster-search.input.side.option.any"
+msgstr "Either"
 
 #: src/panels/chart/spec.tsx
 msgid "配色"
@@ -12448,8 +12960,8 @@ msgstr "Reset chart view"
 msgid "重置时间坐标"
 msgstr "Reset time scale"
 
-#: src/panels/chart/ChartBody.tsx
 #: src/panels/chart/news/NewsRail.tsx
+#: src/panels/chart/parts/ChartOverlays.tsx
 #: src/panels/chart/replay/SingleTradeReplay.tsx
 msgid "重试"
 msgstr "Retry"
@@ -12462,7 +12974,7 @@ msgstr "Choose start again"
 msgid "重选起点：点图上一根 K 线"
 msgstr "Choose start again: click a candle on the chart"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartLegend.tsx
 msgid "量"
 msgstr "Vol"
 
@@ -12597,10 +13109,6 @@ msgstr "Anchor"
 msgid "study.pattern-hammer.title"
 msgstr "Hammer - Bullish"
 
-#: src/panels/chart/indicators/ExampleScripts.tsx
-msgid "锤子线 · 射击之星"
-msgstr "Hammer · Shooting Star"
-
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-titles.ts
 msgid "study.pattern-tweezer-bottom.title"
@@ -12729,10 +13237,6 @@ msgstr "Length 2"
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.ma-multiple.input.length3"
 msgstr "Length 3"
-
-#: src/panels/chart/indicators/ExampleScripts.tsx
-msgid "长影线、小实体，且前几根是下跌（锤子线）或上涨（射击之星）"
-msgstr "Long shadow, small body, after a decline (hammer) or a rise (shooting star)"
 
 #: src/panels/chart/shared.ts
 #: src/panels/chart/spec.tsx
@@ -12970,6 +13474,11 @@ msgid "需{need}"
 msgstr "Needs {need}"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/indicators/study-input-labels.ts
+msgid "study.trend-candles.text.middle"
+msgstr "Between · {n} bars"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-titles.ts
 msgid "study.chop-zone.title"
 msgstr "Chop Zone"
@@ -13083,7 +13592,7 @@ msgstr "No bars before the first day, so no previous close: the price axis fits 
 msgid "study.limit-board.text.first"
 msgstr "Limit up"
 
-#: src/panels/chart/ChartBody.tsx
+#: src/panels/chart/parts/ChartLegend.tsx
 msgid "高"
 msgstr "H"
 

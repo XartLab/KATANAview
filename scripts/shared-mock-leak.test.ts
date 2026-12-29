@@ -7,7 +7,7 @@ import { describe, expect, it } from 'vite-plus/test'
 // 单测的 shared 项目不隔离（vite.config.ts 的 isolate: false），同一 worker 里的文件共用模块缓存。
 // 在那里 vi.mock 掉全局的数据源清单（connections/service-sources 的 serviceSources），先跑的那个文件 import 进来的
 // connections/sources.ts 会一直读 mock 那一份；同一 worker 后面的文件 serviceSources.set 了，datasetProvider 也读不到，
-// 「没有连接提供数据集」、providedSpecs 拿不到来源（#2658：my-templates.test.ts 排在 tile-source / builtin-tools 之前时必红）。
+// 「没有连接提供数据集」（#2658：my-templates.test.ts 排在 builtin-tools 之前时必红）。
 // 要 mock 它的文件得在 isolated 项目里（ISOLATED 列着的文件或目录），shared 里的直接 serviceSources.set 一份、跑完清掉。
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url))

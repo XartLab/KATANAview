@@ -4,6 +4,7 @@
 import { useLingui } from '@lingui/react/macro'
 import { useEffect, useEffectEvent, useState } from 'react'
 import { formatAxisPrice } from '@katanaview/chart'
+import { qtyText } from '../../kit/order/order-qty'
 import { appQtyStep } from '../../../execution/replay-hints'
 import type { PanelContext } from '../../kit/types'
 import { confirmThen, notionalOf } from '../../kit/order/confirm-rule'
@@ -48,7 +49,10 @@ export function useTradeBar(ctx: PanelContext): TradeBarProps | null {
     confirmThen(host, ctx, notionalOf(qty, trading.last), {
       side,
       title: t`确认${name} ${code}`,
-      lines: [t`${name} ${code} · 市价 ${qty}`, ...(trading.account ? [trading.account.name] : [])],
+      lines: [
+        t`${name} ${code} · 市价 ${qtyText(qty, scope.instrument)}`,
+        ...(trading.account ? [trading.account.name] : []),
+      ],
       run: () => {
         setBusy(true)
         void noteResult(ctx.instance.id, placeMarket(host.execution, scope, side, qty)).finally(() => setBusy(false))
@@ -74,6 +78,7 @@ export function useTradeBar(ctx: PanelContext): TradeBarProps | null {
         typeof ctx.settings.orderQty === 'number' && ctx.settings.orderQty > 0 ? String(ctx.settings.orderQty) : '',
       fallback: tradeQty(0, scope.instrument),
       least: appQtyStep(scope.instrument),
+      describe: (value) => qtyText(value, scope.instrument),
       onChange: (value) => set(ctx, 'orderQty', value),
     },
     blocked,

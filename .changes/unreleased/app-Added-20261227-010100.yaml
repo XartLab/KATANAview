@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Compare backtests side by side.** Save a backtest, change the parameters or the script, and overlay up to three equity curves with their return, drawdown, trades, costs and period. Different periods or costs are marked'
+time: 2026-12-27T01:01:00+08:00

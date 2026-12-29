@@ -87,15 +87,45 @@ export type IntradayPick =
   /** 图上一根柱也没有。 */
   | { kind: 'empty' }
 
-/** 从切好的交易日里挑 target 那天（null 是最后一天）往前的 n 天；target 比最后一天晚的按最后一天。 */
-export function pickDays(days: readonly TradingDay[], n: number, target: string | null): IntradayPick {
+/**
+ * 从切好的交易日里挑 target 那天（null 是最后一天）往前的 n 天；target 比最后一天晚的按最后一天。
+ * exact（多股对比里跟着别的股票点的那天）：要的就是那一天，没有就是 missing，不拿最后一天顶。
+ */
+export function pickDays(days: readonly TradingDay[], n: number, target: string | null, exact = false): IntradayPick {
   if (days.length === 0) return { kind: 'empty' }
   const last = days[days.length - 1]
-  const goal = target === null || target > last.date ? last.date : target
+  const goal = target === null || (!exact && target > last.date) ? last.date : target
   if (goal < days[0].date) return { kind: 'before', target: goal, first: days[0].date }
   const end = days.findIndex((day) => day.date === goal)
   if (end < 0) return { kind: 'missing', target: goal }
   return { kind: 'ok', days: days.slice(Math.max(0, end - n + 1), end + 1) }
+}
+
+/**
+ * 这只股票那天有没有成交，以它自己的日线为据（A 股日线停牌那天没有柱，同 agent-market.ts 的「停牌日」）：
+ * true 有日线；false 前后都有日柱、独缺这一天；null 日线没盖到那天（停更和停牌分不出来），说不清。
+ */
+export function tradedOn(dailyDates: readonly string[], date: string): boolean | null {
+  if (dailyDates.includes(date)) return true
+  return dailyDates.some((day) => day < date) && dailyDates.some((day) => day > date) ? false : null
+}
+
+/**
+ * 「那天没有柱」（pickDays 的 missing）是为什么：交易所那天本来就休市是 closed；开市而日线也没有这一天是停牌（suspended）；
+ * 日线有成交、分钟线却没有是数据源缺数（gap）；没有交易所日历的（加密货币）、查不到日线的说不清（unknown）。
+ * 多股对比（复盘吧 Z97，#3005）里点日 K 一根、同页所有分时换到那天，停牌的那只要写「停牌」、不画线；
+ * TSP 的分时遇到没数据只写「暂无数据」（frontend/src/components/EChartsIntraday.tsx，提交 2fcd397，MIT），不分原因。
+ */
+export function missingDayReason(
+  date: string,
+  calendar: string | undefined,
+  hasRules: boolean,
+  traded: boolean | null,
+): 'suspended' | 'gap' | 'closed' | 'unknown' {
+  if (!hasRules) return 'unknown'
+  if (!isTradingDay(date, calendar)) return 'closed'
+  if (traded === null) return 'unknown'
+  return traded ? 'gap' : 'suspended'
 }
 
 /** 某一天的昨收：它前一根柱（前一个交易日的最后一根，A 股是收盘集合竞价那一分钟）的收盘价；图上没有更早的柱是 null。 */

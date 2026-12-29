@@ -16,7 +16,9 @@ test('拨时钟喂涨停、炸板、回封：收件箱依次出现三条，每�
   // 收件箱存在本机服务里：把页面里的「找服务」交给收件箱（桌面壳那条路），指向这条车道。
   await page.addInitScript(() => {
     const discover = () => (window as unknown as { katanaDiscover: () => Promise<unknown> }).katanaDiscover()
-    Object.assign(window, { katanaDesktop: { service: discover, onServiceChanged: () => () => {} } })
+    Object.assign(window, {
+      katanaDesktop: { service: discover, onServiceChanged: () => () => {}, setAppearance: () => {} },
+    })
   })
   await openPanel(page, { kind: 'inbox', symbol: null, width: 720, height: 640, time: beijing('10:00') })
   const list = page.getByRole('list', { name: '收件箱' })

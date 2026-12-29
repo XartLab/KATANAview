@@ -2,7 +2,7 @@
 import type { ChartApi } from '@katanaview/chart'
 import { chart, setConfirmAbove } from './app'
 import { closeConnections, openConnections, openCryptoPaper } from './agent-kit'
-import { addPanelInDepthCell, connectOkx, expect, openApp, pickBtcPerp, test } from './okx'
+import { addPanelInDepthCell, connectOkx, connectSim, expect, openApp, openDefaultPerp, pickBtcPerp, test } from './okx'
 
 // J06 计划并下一笔带止损止盈的单（docs/product/journeys.md）：参考 TradingView 右侧下单面板加 ATAS。
 // 整个应用连一个真的服务进程（KATANA_OKX=fake、带数据目录）和测试进程里的假 OKX：服务里的模拟行情给第一屏，假 OKX 给 BTCUSDT 永续与账户。
@@ -16,19 +16,18 @@ test('J06 计划并下一笔带止损止盈的单', async ({ page, rig }) => {
   // 照 OKX 下单区（2026-12-18）：买入 / 卖出两颗按钮并排，按钮名就是方向与数量
   const buy = ticket.getByRole('button', { name: /^买入 0\.01 BTC/ })
 
-  await test.step('1. 连上模拟行情和本机假 OKX。', async () => {
+  await test.step('1. OKX 公开行情自动连着，再连上本机假 OKX。', async () => {
     await openApp(page)
-    await page.getByRole('button', { name: '连接模拟行情' }).click()
-    await expect(chart(page).getByRole('button', { name: /^品种：/ })).toBeVisible({ timeout: 20_000 })
+    await openDefaultPerp(page)
     await connectOkx(page)
-    // 连接窗里每个连接的三盏灯分开写：行情、账户、能否下单。模拟行情只有行情，OKX 模拟盘三盏都亮。
+    // 连接窗里每个连接的三盏灯分开写：行情、账户、能否下单。OKX 公开行情（自动连着）只有行情，OKX 模拟盘三盏都亮。
     await page.getByRole('button', { name: /个连接/ }).click()
     await page.getByRole('button', { name: '管理连接…' }).click()
     const okx = page.getByRole('listitem', { name: 'OKX 模拟盘', exact: true })
     await expect(okx.getByRole('img', { name: '行情：已连接' })).toBeVisible()
     await expect(okx.getByRole('img', { name: '账户：已连接' })).toBeVisible()
     await expect(okx.getByRole('img', { name: '能否下单：可以下单' })).toBeVisible()
-    const sim = page.getByRole('listitem', { name: 'sim 公开行情', exact: true })
+    const sim = page.getByRole('listitem', { name: 'OKX 公开行情', exact: true })
     await expect(sim.getByRole('img', { name: '行情：已连接' })).toBeVisible()
     await expect(sim.getByRole('img', { name: '账户：不可用' })).toBeVisible()
     await expect(sim.getByRole('img', { name: '能否下单：不可用' })).toBeVisible()
@@ -164,8 +163,10 @@ test('J06 计划并下一笔带止损止盈的单', async ({ page, rig }) => {
 })
 
 test('J06 交易首屏在本机模拟盘挂限价单并从账户撤单', async ({ page, rig: _rig }) => {
+  // 从连接到撤单、平仓一路走完：本机 15 到 20 秒，4 核的 CI 机器 23 到 30 秒，默认的 30 秒不够，取最长的三倍。下面几条同理。
+  test.setTimeout(90_000)
   await openApp(page, '/', { firstScreen: true })
-  await chart(page).getByRole('button', { name: '连接模拟行情' }).click()
+  await connectSim(page)
   await expect(chart(page).getByRole('group', { name: 'SIM1USDT.P 图表' })).toContainText(/最新一根.*现价/)
   const connections = await openConnections(page, '连接')
   await connections.getByRole('button', { name: '添加', exact: true }).click()
@@ -193,7 +194,6 @@ test('J06 交易首屏在本机模拟盘挂限价单并从账户撤单', async (
   await connections.getByRole('group', { name: '选一个提供方' }).getByRole('button', { name: '取消' }).click()
   await openCryptoPaper(connections)
   await closeConnections(page)
-  await page.getByRole('tab', { name: '下单', exact: true }).click()
   const ticket = page.getByRole('region', { name: /^下单(?:面板|（窗格)/ })
   const orderTicket = ticket.locator('[data-slot="order-ticket"]')
   const amount = orderTicket.getByRole('textbox', { name: '按数量', exact: true })
@@ -250,20 +250,19 @@ test('J06 交易首屏在本机模拟盘挂限价单并从账户撤单', async (
   await page.getByRole('button', { name: '新建', exact: true }).click()
   await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
   await page.getByRole('menuitem', { name: '交易', exact: true }).click()
-  await page.getByRole('tab', { name: '下单', exact: true }).click()
   await expect(orderTicket.getByRole('tab', { name: '限价', exact: true })).toHaveAttribute('aria-selected', 'true')
   await expect(ticket).toContainText('SIM1USDT.P')
   await expect(account.getByRole('tab', { name: /^仓位/ })).toHaveText(/仓位\s*1/)
 })
 
 test('J06 模拟盘从图表右键将市价票据切到指定限价，只生成草稿', async ({ page, rig: _rig }) => {
+  test.setTimeout(90_000)
   await openApp(page, '/', { firstScreen: true })
   const plot = chart(page)
-  await plot.getByRole('button', { name: '连接模拟行情' }).click()
+  await connectSim(page)
   await expect(plot.getByRole('group', { name: 'SIM1USDT.P 图表' })).toContainText(/最新一根.*现价/)
   await openCryptoPaper(await openConnections(page, '连接'))
   await closeConnections(page)
-  await page.getByRole('tab', { name: '下单', exact: true }).click()
   const ticket = page.getByRole('region', { name: /^下单(?:面板|（窗格)/ })
   await expect(ticket).toContainText('练习')
   const form = ticket.locator('[data-slot="order-ticket"]')
@@ -315,7 +314,6 @@ test('J06 模拟盘从图表右键将市价票据切到指定限价，只生成�
 
 test('J06 窄账户栏用滚轮横移，能看全风险管理再返回仓位', async ({ page, rig: _rig }) => {
   await openApp(page, '/', { firstScreen: true })
-  await page.getByRole('tab', { name: '下单', exact: true }).click()
   await page
     .getByRole('region', { name: /^下单(?:面板|（窗格)/ })
     .getByRole('button', { name: '开模拟盘账户' })
@@ -326,17 +324,18 @@ test('J06 窄账户栏用滚轮横移，能看全风险管理再返回仓位', a
   await expect(tabs).toHaveAttribute('data-more-right', '')
   await tabs.hover()
   await page.mouse.wheel(0, 300)
-  await expect(tabs.getByRole('tab', { name: '风险管理' })).toBeInViewport({ ratio: 1 })
+  // 滚到头时末个页签可能差不到 1px（亚像素取整），看得全即可。
+  await expect(tabs.getByRole('tab', { name: '风险管理' })).toBeInViewport({ ratio: 0.99 })
   await expect(tabs).toHaveAttribute('data-more-left', '')
   await page.mouse.wheel(0, -300)
   await expect(tabs.getByRole('tab', { name: /^仓位/ })).toBeInViewport({ ratio: 1 })
 })
 
 test('J06 手动交易从下单面板开模拟盘，查看委托，减仓，设置保护并全部平仓', async ({ page, rig: _rig }) => {
+  test.setTimeout(90_000)
   await openApp(page, '/', { firstScreen: true })
-  await chart(page).getByRole('button', { name: '连接模拟行情' }).click()
+  await connectSim(page)
   await expect(chart(page).getByRole('group', { name: 'SIM1USDT.P 图表' })).toContainText(/最新一根.*现价/)
-  await page.getByRole('tab', { name: '下单', exact: true }).click()
   const ticket = page.getByRole('region', { name: /^下单(?:面板|（窗格)/ })
   const orderTicket = ticket.locator('[data-slot="order-ticket"]')
   const amount = orderTicket.getByRole('textbox', { name: '按数量', exact: true })
@@ -414,10 +413,10 @@ test('J06 手动交易从下单面板开模拟盘，查看委托，减仓，设�
 })
 
 test('J06 模拟成交后分档设置退出，共用止损，修改第二档并平仓', async ({ page, rig: _rig }) => {
+  test.setTimeout(90_000)
   await openApp(page, '/', { firstScreen: true })
-  await chart(page).getByRole('button', { name: '连接模拟行情' }).click()
+  await connectSim(page)
   await expect(chart(page).getByRole('group', { name: 'SIM1USDT.P 图表' })).toContainText(/最新一根.*现价/)
-  await page.getByRole('tab', { name: '下单', exact: true }).click()
   const ticket = page.getByRole('region', { name: /^下单(?:面板|（窗格)/ })
   const orderTicket = ticket.locator('[data-slot="order-ticket"]')
   const amount = orderTicket.getByRole('textbox', { name: '按数量', exact: true })

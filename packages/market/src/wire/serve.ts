@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Adjust, Bar, Liquidation, Trade } from '@katanaview/chart/datafeed'
+import type { Adjust, Bar, Liquidation, OrderEvent, Trade } from '@katanaview/chart/datafeed'
 import { tradeColumnChunks } from './trade-columns.ts'
+import { encodeRecordedBars } from './recorded-bars.ts'
+import type { TradeArchiveInput, TradeArchiveStatus } from './trade-archive.ts'
 import { compressKindOf, type CompressKind } from './compress.ts'
 import type { ReplayRegistry, ServiceClock } from './clock.ts'
 import {
   BARS_SINCE_MAX,
+  ORDERS_SINCE_MAX,
   CHUNK_BYTES,
   OPS,
   PROTOCOL_VERSION,
@@ -12,6 +15,7 @@ import {
   WireError,
   clientFrameSchema,
   hasCapability,
+  replaysDatasets,
   isOpName,
   opAllows,
   servesAdjusted,
@@ -29,6 +33,7 @@ import {
 import { textOf, type Text } from './message.ts'
 import type { ServedSource } from './source.ts'
 import {
+  ENGINE_CLAIM_OPS,
   ENGINE_INSTANCE_OPS,
   ENGINE_OPS,
   engineRoleAllows,
@@ -38,6 +43,7 @@ import {
   type EngineOpInput,
   type EngineOpName,
 } from './engine.ts'
+import { HISTORY_MAX_RANGE_MS } from './engine-history.ts'
 import {
   isTradingOp,
   roleAllows,
@@ -90,6 +96,8 @@ export type ChannelServerOptions = {
   trading?: TradingHost
   /** 外部引擎这一族 op 的处理（engine.ts，#409）；没有就回 unavailable。 */
   engine?: EngineHost
+  /** 因为环境里有测试记号而没接引擎时的变量名：给界面说清原因。 */
+  engineOff?: string
   /** 本机服务存的历史的管理（historyCache.*，决策记录 0045）；没有就回 unavailable。 */
   historyCache?: HistoryCacheControl
   /** 强平常驻订阅（derivatives.watch，#1995）：把要盯的永续品种换成这一批，回 { watching: 实际订上几个, requested: 列表里的永续几个 }；没有（比如非 main 范围的连接）就回 unavailable。 */
@@ -100,6 +108,11 @@ export type ChannelServerOptions = {
 export type HistoryCacheControl = {
   status(): Promise<HistoryCacheStatus>
   clear(): Promise<HistoryCacheStatus>
+  /** 逐笔存档（tradeArchive.*，#1786）；没有就回「没有在存」。 */
+  trades?: {
+    status(): Promise<TradeArchiveStatus>
+    set(input: TradeArchiveInput): Promise<TradeArchiveStatus>
+  }
 }
 
 export type ChannelLimits = {
@@ -164,6 +177,7 @@ const WHEN_CONGESTED: Partial<
   'quotes.subscribe': (entry) => (entry as [string, unknown])[0],
   'trades.subscribe': 'end',
   'liquidations.subscribe': 'end',
+  'orders.subscribe': 'end',
   'depth.subscribe': 'end',
   // 交易的流：台账记录一条不能丢，堵着就结束，客户端带 since 重订；状态只留最新的，事件按 seq 各留各的；风控读数按账户、账户行情按品种留最新的。
   'ledger.watch': 'end',
@@ -172,11 +186,21 @@ const WHEN_CONGESTED: Partial<
     return entry.kind === 'state' ? 'state' : `event:${entry.seq}`
   },
   'risk.watch': (item) => (item as { account: string }).account,
+  'margin.watch': (item) => (item as { account: string }).account,
   'account.quote.watch': (item) => (item as [string, unknown])[0],
+  // 打板的状态每次都是全量：只留最新。
+  'limitup.watch': () => 'state',
   // 账户事件是增量，丢一个状态就错了：堵着就结束通道，客户端重订拿新的快照。
   'account.watch': 'end',
   // 引擎的现状每一帧都是全量：只留最新。
   'engine.watch': () => 'view',
+}
+
+/** 引擎的运行记录；没有数据目录的服务不记。 */
+function engineHistory(host: EngineHost, { from, to }: EngineOpInput<'engine.history'>) {
+  if (!host.history) throw new WireError('unavailable', '这个服务没有数据目录，不记引擎的运行状态')
+  if (to < from || to - from > HISTORY_MAX_RANGE_MS) throw new WireError('invalid_request', '一次最多看 7 天的运行记录')
+  return host.history(from, to)
 }
 
 /** 数据源上的方法没有（能力声明说有，对象上却没有）：当作不支持，不当作内部错误。 */
@@ -207,6 +231,8 @@ function resumable<T extends Stamped>(
   subscribe: (on: (items: T[]) => void) => () => void,
   load: (since: Stamped) => Promise<T[]>,
   since: Stamped | undefined,
+  /** 补回来的这段不全（调用方已叫前端重来）时返回真：不发残缺的这段，只发排着的实时。 */
+  truncated?: (history: readonly T[]) => boolean,
 ): () => void {
   const emit = (items: readonly T[]) => {
     if (items.length > 0) ctx.data(items)
@@ -221,6 +247,12 @@ function resumable<T extends Stamped>(
     load(since).then(
       (history) => {
         if (closed) return
+        if (truncated?.(history)) {
+          const queued = backlog ?? []
+          backlog = null
+          emit(queued)
+          return
+        }
         // 找得到那一笔就从它后面起；找不到（数据源不记 id）就从下一毫秒起。
         const at = history.findIndex((item) => item.time === since.time && item.id === since.id)
         const fresh = at >= 0 ? history.slice(at + 1) : history.filter((item) => item.time > since.time)
@@ -302,10 +334,36 @@ const REQUESTS: { [Op in OpName as (typeof OPS)[Op]['kind'] extends 'request' ? 
     const feed = feedOf(source)
     return { trades: await method(feed.getTrades, 'getTrades').call(feed, { symbol, start, end, limit, signal }) }
   },
+  'tradeCoverage.get': async ({ source, signal }, { symbol, start, end }) => {
+    const feed = feedOf(source)
+    return {
+      one: await method(feed.getTradeCoverage, 'getTradeCoverage').call(feed, { symbol, start, end, signal }),
+    }
+  },
+  'tradeBars.get': async ({ source, signal }, { symbol, ms, tickSize, start, end }) => {
+    const feed = feedOf(source)
+    const found = await method(feed.getTradeBars, 'getTradeBars').call(feed, {
+      symbol,
+      ms,
+      tickSize,
+      start,
+      ...(end === undefined ? {} : { end }),
+      signal,
+    })
+    if (!found) return { one: null }
+    const { head, bars } = encodeRecordedBars(found, tickSize)
+    return { head, array: bars }
+  },
   'liquidations.get': async ({ source, signal }, { symbol, start, end, limit }) => {
     const feed = feedOf(source)
     return {
       array: await method(feed.getLiquidations, 'getLiquidations').call(feed, { symbol, start, end, limit, signal }),
+    }
+  },
+  'orders.get': async ({ source, signal }, { symbol, start, end, limit }) => {
+    const feed = feedOf(source)
+    return {
+      array: await method(feed.getOrderEvents, 'getOrderEvents').call(feed, { symbol, start, end, limit, signal }),
     }
   },
   'depth.history': async ({ source, signal }, params) => {
@@ -396,6 +454,22 @@ const STREAMS: { [Op in OpName as (typeof OPS)[Op]['kind'] extends 'stream' ? Op
       since,
     )
   },
+  'orders.subscribe': (ctx, { symbol, since }) => {
+    const feed = feedOf(ctx.source)
+    const subscribe = method(feed.subscribeOrderEvents, 'subscribeOrderEvents')
+    const getOrderEvents = method(feed.getOrderEvents, 'getOrderEvents')
+    // 逐笔委托是有状态的增量（#2638）：不能像成交那样跳过补不上的一段。断得比续传窗口久就不补，叫前端整日重建（reset 帧），从现在起只推实时。
+    const resume = since && since.time >= ctx.clock.now() - STREAM_SINCE_MS ? since : undefined
+    if (since && !resume) ctx.reset()
+    return resumable<OrderEvent>(
+      ctx,
+      (on) => subscribe.call(feed, { symbol }, on, (live, message) => ctx.status(live, message)),
+      (stamp) => getOrderEvents.call(feed, { symbol, start: stamp.time, limit: ORDERS_SINCE_MAX, signal: ctx.signal }),
+      resume,
+      // 取满上限：since 之后还有更早的没取到，同样叫前端重建。
+      (history) => (history.length >= ORDERS_SINCE_MAX ? (ctx.reset(), true) : false),
+    )
+  },
   'depth.subscribe': (ctx, { symbol }) => {
     const feed = feedOf(ctx.source)
     return method(feed.subscribeDepth, 'subscribeDepth').call(
@@ -422,6 +496,7 @@ const invalidRequest = (error: { issues: readonly { path: readonly PropertyKey[]
 
 export function createChannelServer(options: ChannelServerOptions): ChannelServer {
   const channels = new Map<string, Channel>()
+  const connection = {}
   let inFlight = 0
   let closed = false
   const limits: ChannelLimits = { ...DEFAULT_LIMITS, now: Date.now, ...options.limits }
@@ -542,7 +617,7 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
     let resumeAt: Since | undefined = trading || engine ? undefined : (params as { since?: Since }).since
     let startedAt = 0
     const resumePoint = (): Since | undefined =>
-      opName === 'trades.subscribe' || opName === 'liquidations.subscribe'
+      opName === 'trades.subscribe' || opName === 'liquidations.subscribe' || opName === 'orders.subscribe'
         ? (resumeAt ?? { time: startedAt, id: '' })
         : undefined
     const release = () => {
@@ -575,6 +650,8 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
       }
     }
     const status = (live: boolean, message?: Text) => {
+      // 行情断了：堵着时攒下、还没发出去的是断之前的旧价，断流通知之后再发会被当成现价，作废。
+      if (!live && opName === 'quotes.subscribe') held.clear()
       if (!channel.closed) frame({ type: 'status', id, live, ...(message === undefined ? {} : { message }) })
     }
     const reset = () => {
@@ -596,7 +673,7 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
           return
         }
         inFlight += 1
-        host.request(trading as TradingRequestOp, params, { role, signal: channel.abort.signal }).then(
+        host.request(trading as TradingRequestOp, params, { role, signal: channel.abort.signal, connection }).then(
           (result) => {
             inFlight -= 1
             if (channel.closed) return
@@ -613,38 +690,85 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
       }
       if (engine) {
         const host = options.engine
-        if (!host) throw new WireError('unavailable', '本机服务没有配外部引擎')
+        if (!host) {
+          const mark = options.engineOff
+          throw new WireError(
+            'unavailable',
+            mark
+              ? `本机服务没有接引擎：环境变量 ${mark} 表示在跑测试。要连就设 KATANA_ENGINE_URL，或去掉 ${mark}`
+              : '本机服务没有配外部引擎',
+          )
+        }
         // 参数已按 ENGINE_OPS[engine] 校验过；OpParams 只覆盖 OPS，引擎 op 的形状按 op 名取
         const input: unknown = params
         if (engine === 'engine.watch') {
           channel.stop = host.watch((view) => data([view]))
           return
         }
+        if (engine === 'engine.backtest') {
+          if (!host.backtest) throw new WireError('unavailable', '这个本机服务跑不了回测')
+          channel.stop = host.backtest(input as EngineOpInput<'engine.backtest'>, (outcome) => data([outcome]))
+          return
+        }
+        if (engine === 'engine.backtest.read') {
+          if (!host.backtestRead) throw new WireError('unavailable', '这个本机服务读不了回测记录')
+          const { run, grid } = input as EngineOpInput<'engine.backtest.read'>
+          channel.stop = host.backtestRead(run, (outcome) => data([outcome]), grid)
+          return
+        }
         inFlight += 1
         const run =
-          engine === 'engine.stop'
-            ? host.stop(stopReason((input as EngineOpInput<'engine.stop'>).reason))
-            : engine === 'engine.instance.confirmBudget'
-              ? host.confirmBudget((input as EngineOpInput<'engine.instance.confirmBudget'>).id)
-              : engine === 'engine.instance.setBudget'
-                ? host.setBudget(
-                    (input as EngineOpInput<'engine.instance.setBudget'>).id,
-                    (input as EngineOpInput<'engine.instance.setBudget'>).budget,
-                  )
-                : engine === 'engine.catalog'
-                  ? host.catalog()
-                  : engine === 'engine.instance.create'
-                    ? host.create(input as EngineOpInput<'engine.instance.create'>)
-                    : engine === 'engine.instance.setParams'
-                      ? host.setParams(
-                          (input as EngineOpInput<'engine.instance.setParams'>).id,
-                          (input as EngineOpInput<'engine.instance.setParams'>).params,
+          engine === 'engine.history'
+            ? engineHistory(host, input as EngineOpInput<'engine.history'>)
+            : engine === 'engine.stop'
+              ? host.stop(stopReason((input as EngineOpInput<'engine.stop'>).reason))
+              : engine === 'engine.exception.resolve'
+                ? host.resolve(input as EngineOpInput<'engine.exception.resolve'>)
+                : engine === 'engine.lock.release'
+                  ? host.release(input as EngineOpInput<'engine.lock.release'>)
+                  : engine === 'engine.drawdownGate.set'
+                    ? host.setDrawdownGate(input as EngineOpInput<'engine.drawdownGate.set'>)
+                    : engine === 'engine.instance.setLimits'
+                      ? host.setLimits(
+                          (input as EngineOpInput<'engine.instance.setLimits'>).id,
+                          input as EngineOpInput<'engine.instance.setLimits'>,
                         )
-                      : host.instance(
-                          ENGINE_INSTANCE_OPS[engine],
-                          (input as EngineOpInput<'engine.instance.pause'>).id,
-                          stopReason((input as EngineOpInput<'engine.instance.pause'>).reason),
-                        )
+                      : engine === 'engine.instance.confirmLimits'
+                        ? host.confirmLimits(
+                            (input as EngineOpInput<'engine.instance.confirmLimits'>).id,
+                            (input as EngineOpInput<'engine.instance.confirmLimits'>).fields,
+                            (input as EngineOpInput<'engine.instance.confirmLimits'>).expected,
+                          )
+                        : engine === 'engine.instance.cancelLimits'
+                          ? host.cancelLimits(
+                              (input as EngineOpInput<'engine.instance.cancelLimits'>).id,
+                              (input as EngineOpInput<'engine.instance.cancelLimits'>).fields,
+                            )
+                          : engine === 'engine.preview'
+                            ? host.preview(input as EngineOpInput<'engine.preview'>)
+                            : engine === 'engine.volumes'
+                              ? host.volumes()
+                              : engine === 'engine.catalog'
+                                ? host.catalog()
+                                : engine === 'engine.instance.create'
+                                  ? host.create(input as EngineOpInput<'engine.instance.create'>)
+                                  : engine === 'engine.instance.setParams'
+                                    ? host.setParams(
+                                        (input as EngineOpInput<'engine.instance.setParams'>).id,
+                                        (input as EngineOpInput<'engine.instance.setParams'>).params,
+                                      )
+                                    : engine === 'engine.instance.adoptPosition' ||
+                                        engine === 'engine.instance.leavePosition'
+                                      ? host.claim(
+                                          ENGINE_CLAIM_OPS[engine],
+                                          (input as EngineOpInput<typeof engine>).id,
+                                          (input as EngineOpInput<typeof engine>).positions,
+                                        )
+                                      : host.instance(
+                                          ENGINE_INSTANCE_OPS[engine],
+                                          (input as EngineOpInput<'engine.instance.pause'>).id,
+                                          stopReason((input as EngineOpInput<'engine.instance.pause'>).reason),
+                                        )
         run.then(
           (result) => {
             inFlight -= 1
@@ -673,10 +797,23 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
         end(id)
         return
       }
-      if (opName === 'historyCache.get' || opName === 'historyCache.clear') {
+      if (
+        opName === 'historyCache.get' ||
+        opName === 'historyCache.clear' ||
+        opName === 'tradeArchive.get' ||
+        opName === 'tradeArchive.set'
+      ) {
         const cache = options.historyCache
         if (!cache) throw new WireError('unavailable', '本机服务没有回放历史缓存')
-        const run = opName === 'historyCache.clear' ? cache.clear() : cache.status()
+        const none: TradeArchiveStatus = { available: false }
+        const run: Promise<HistoryCacheStatus | TradeArchiveStatus> =
+          opName === 'historyCache.clear'
+            ? cache.clear()
+            : opName === 'historyCache.get'
+              ? cache.status()
+              : opName === 'tradeArchive.get'
+                ? (cache.trades?.status() ?? Promise.resolve(none))
+                : (cache.trades?.set(params as OpParams<'tradeArchive.set'>) ?? Promise.resolve(none))
         inFlight += 1
         run.then(
           (result) => {
@@ -701,8 +838,16 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
         end(id)
         return
       }
+      if (opName === 'replay.seen') {
+        const { session, time } = params as OpParams<'replay.seen'>
+        options.replays.seen(session, time)
+        frame({ type: 'done', id })
+        end(id)
+        return
+      }
       if (opName === 'replay.end') {
-        options.replays.end((params as OpParams<'replay.end'>).session)
+        const { session, time } = params as OpParams<'replay.end'>
+        options.replays.end(session, time)
         frame({ type: 'done', id })
         end(id)
         return
@@ -722,6 +867,9 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
       if (params.replay !== undefined) {
         if (!hasCapability(info, 'replay'))
           throw new WireError('unsupported', `数据源 ${textOf(info.name)} 不能回放`, info.capabilities.replay?.reason)
+        // 行情能回放不等于表能回放：没声明的拒掉，不让回放对象上缺 query 落成「数据源没有 query」（PR #2642 评审）。
+        if (opName === 'query.get' && !replaysDatasets(info))
+          throw new WireError('unsupported', `数据源 ${textOf(info.name)} 回放里没有数据集`)
         const session = options.replays.clockFor(params.replay)
         if (!session) throw new WireError('not_found', `没有这一段回放：${params.replay}（先发 replay.set）`)
         clock = session

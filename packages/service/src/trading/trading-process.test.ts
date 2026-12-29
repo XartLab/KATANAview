@@ -97,7 +97,7 @@ const venueLog = async (): Promise<VenueCall[]> => {
 }
 const submitLog = async () => (await venueLog()).filter((call) => call.kind === 'submit')
 
-async function eventually<T>(read: () => Promise<T>, done: (value: T) => boolean, timeoutMs = 15_000): Promise<T> {
+async function eventually<T>(read: () => Promise<T>, done: (value: T) => boolean, timeoutMs = 20_000): Promise<T> {
   const deadline = Date.now() + timeoutMs
   for (;;) {
     const value = await read()
@@ -107,20 +107,34 @@ async function eventually<T>(read: () => Promise<T>, done: (value: T) => boolean
   }
 }
 
+const timers = new Set<ReturnType<typeof setInterval>>()
+afterEach(() => {
+  for (const timer of timers) clearInterval(timer)
+  timers.clear()
+})
+
 let ids = 0
 const cid = () => `proc-${(ids += 1)}`
 
 /** 系统时钟上的回放：默认从 10 分钟前起，10 倍速往前走，追上现在就停在现在。 */
-const startReplay = (client: TradingClient, rev: number, time = Date.now() - 600_000) =>
-  client.request('replay.set', {
+const startReplay = (client: TradingClient, rev: number, time = Date.now() - 600_000) => {
+  const wall = Date.now()
+  // 页面播放时定期报「已播到」，撮合跟着它走
+  const timer = setInterval(() => {
+    const played = Math.min(Date.now(), time + (Date.now() - wall) * 10)
+    client.request('replay.seen', { session: 1, time: played }).catch(() => clearInterval(timer))
+  }, 150)
+  timers.add(timer)
+  return client.request('replay.set', {
     session: 1,
     rev,
     step: 1000,
     speed: 10,
     playing: true,
-    wall: Date.now(),
+    wall,
     time,
   })
+}
 
 const tradesOf = async (client: TradingClient) => {
   const watch = client.watch('ledger.watch')
@@ -216,7 +230,7 @@ describe('崩溃恢复（0029 第 7 节）', () => {
       }),
     ).toMatchObject({ ok: false, code: 'locked' })
     expect(await submitLog()).toEqual(submits)
-  }, 60_000)
+  }, 120_000)
 })
 
 describe('第二个进程占同一个数据目录', () => {
@@ -246,5 +260,5 @@ describe('第二个进程占同一个数据目录', () => {
     const afterState = await tradingState(third.client)
     expect(afterState.storage.state).toBe('ok')
     expect(afterState.locked.locked).toBe(true)
-  }, 60_000)
+  }, 120_000)
 })

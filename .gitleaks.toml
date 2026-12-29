@@ -1,5 +1,5 @@
 # 密钥扫描配置（gitleaks 8.30.1，CI 门禁扫全历史，#769；8.24 不认 [[allowlists]]）。
-# 继承默认规则；只放行单测里编出来的假 OKX 密钥：路径是 *.test.ts 且值是下面这几种写法，两个条件同时满足才放行。
+# 继承默认规则；只放行下面列出的几种：路径和值两个条件同时满足才放行。
 # 要写 targetRules：gitleaks 8.30 的全局放行里 paths 是按文件整个跳过的，不看 condition（实测随机串在 *.test.ts 里也放过），
 # 挂到规则上才是逐条命中、两个条件都要满足。
 # 新加测试要假密钥时照这几种前缀起名（WRONG… / NEW… / LEAK-… / SECRETSECRET… / abcd-1234-…），别用像真的随机串。
@@ -33,3 +33,15 @@ condition = 'AND'
 targetRules = ['generic-api-key']
 paths = ['''^src/panels/chart/tool-icons/[A-Za-z]+\.tsx$''']
 regexes = ['''^[a-z]+(-[a-z]+)*-\d+$''']
+
+# 两把都和同目录的自签证书成对，只给本机测试服务用（假 SMTP 服务器 #3093、OKX 代理测试 #1606）。
+# 值认的是私钥第一行 base64 的末 24 位：换了钥匙，或把别的私钥放进这两个文件，照样会拦。
+[[allowlists]]
+description = '本机测试用的自签证书私钥，不是账户凭据'
+condition = 'AND'
+targetRules = ['private-key']
+paths = ['''^packages/service/src/dev/test-certs/(smtp-localhost|okx-proxy)-key\.pem$''']
+regexes = [
+  '''^-----BEGIN PRIVATE KEY-----\s+\S{40}AgEAAoIBAQCL/oKYItMAz8O7\s''',
+  '''^-----BEGIN PRIVATE KEY-----\s+\S{40}AgEAAoIBAQCOphYAgTm\+oX2m\s''',
+]

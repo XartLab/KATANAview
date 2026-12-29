@@ -3,6 +3,7 @@ import { msg } from '@lingui/core/macro'
 import { productName } from '@katanaview/market/catalog'
 import { type Instrument } from '@katanaview/market/instruments'
 import { translateText } from '../../../i18n/translate-message'
+import { cnName } from '../../kit/symbol/symbol-identity'
 import type { FieldSpec } from '../../kit/types'
 import { clamped } from '../appearance/canvas-appearance'
 
@@ -185,8 +186,11 @@ export const instrumentDescription = (instrument: Pick<Instrument, 'base' | 'quo
 export function legendTitle(
   mode: TitleMode,
   code: string,
-  instrument: Pick<Instrument, 'base' | 'quote' | 'product'> | null,
+  instrument: (Pick<Instrument, 'base' | 'quote' | 'product'> & Partial<Pick<Instrument, 'venue' | 'name'>>) | null,
 ): string {
+  // A 股：「广东鸿图 002101」（名字在前，窄了先截代码尾；全名在悬停提示里）。描述档只写名字。
+  const name = cnName(instrument)
+  if (name) return mode === 'description' ? name : `${name} ${code}`
   const description = instrumentDescription(instrument)
   if (mode === 'ticker' || description === null) return code
   return mode === 'description' ? description : `${code} · ${description}`
@@ -195,6 +199,7 @@ export function legendTitle(
 /** 指标图例行的底：图表底色（设置 › 画布的背景，留空用主题底色）压 opacity（0–1）的透明度；背景关着是 undefined。 */
 export const indicatorBackground = (settings: Record<string, unknown>, opacity: number | null): string | undefined => {
   if (opacity === null) return undefined
-  const base = typeof settings.background === 'string' && settings.background ? settings.background : 'var(--bg-100)'
+  const base =
+    typeof settings.background === 'string' && settings.background ? settings.background : 'var(--kc-surface)'
   return `color-mix(in srgb, ${base} ${Math.round(opacity * 100)}%, transparent)`
 }

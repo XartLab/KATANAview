@@ -87,7 +87,9 @@ describe('面板错误边界', () => {
     class FakeObserver {
       static last: FakeObserver
       pending = 0
-      constructor(readonly callback: () => void) {
+      readonly callback: () => void
+      constructor(callback: () => void) {
+        this.callback = callback
         FakeObserver.last = this
       }
       observe() {}

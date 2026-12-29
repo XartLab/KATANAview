@@ -2,6 +2,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { MarginEstimate, MarginSettingView } from '@katanaview/market/wire/trading'
 import type { ExecutionClient, OrderRequest } from '../../execution/client'
+import { useMarginAccount } from '../ledger-tables/use-margin-account'
 import { ticketKey } from './ticket-actions'
 import { onMarginChanged } from './margin-change'
 
@@ -20,7 +21,8 @@ export function useMarginSetting(
 ): { setting: MarginSettingView | null; reload: () => void } {
   const [read, setRead] = useState<{ key: string; setting: MarginSettingView | null }>({ key: '', setting: null })
   const [nonce, setNonce] = useState(0)
-  const key = JSON.stringify([account, instrument, connected])
+  // 断线时留着读到的设置（重连再读一次）：票据照样写得出是哪个杠杆，不退回读取中
+  const key = JSON.stringify([account, instrument])
   const fetchSetting = useEffectEvent(async () => {
     const asked = await execution.margin.setting(account, instrument)
     return asked.ok && 'setting' in asked ? asked.setting : null
@@ -48,7 +50,7 @@ export function useMarginSetting(
 }
 
 // 同一草稿来新价只标记要再读，不重排计时器。最多一笔在途，慢回包期间只留一次刷新。
-// 参考账户栏 marginReader。换草稿、清空或卸载后，即使再切回同一单，旧回包也不交付。
+// 换草稿、清空或卸载后，即使再切回同一单，旧回包也不交付。
 export function estimateReader(
   query: () => Promise<MarginEstimate | null>,
   receive: (key: string, value: MarginEstimate | null) => void,
@@ -100,11 +102,13 @@ export function useMarginEstimate(
   scope: { account: string; instrument: string },
 ): { estimate: MarginEstimate | null; availableBefore: string | null } {
   const [read, setRead] = useState<{ key: string; scope: string; value: MarginEstimate | null } | null>(null)
+  // 账户里任何一样变了（别的仓位的价、成交、余额），服务会推一份新快照：预估跟着重取
+  const snapshot = useMarginAccount(execution, setting ? scope.account : null)
   const scopeKey = ticketKey(scope.account, scope.instrument)
   const key = setting && request ? JSON.stringify([scopeKey, request, setting.mode, setting.leverage]) : null
   const fetchEstimate = useEffectEvent(async () => {
     if (!setting || !request) return null
-    const estimated = await execution.margin.estimate(request)
+    const estimated = await execution.margin.estimate(request, { mode: setting.mode, leverage: setting.leverage })
     return estimated.ok && 'estimate' in estimated ? estimated.estimate : null
   })
   const receive = useEffectEvent((asked: string, value: MarginEstimate | null) => {
@@ -121,7 +125,7 @@ export function useMarginEstimate(
   }, [])
   useEffect(() => {
     reader.current?.(key)
-  }, [key, last])
+  }, [key, last, snapshot])
   const estimate = read?.key === key ? read.value : null
   const funds = !request && setting && read?.scope === scopeKey ? read.value : estimate
   return { estimate, availableBefore: funds?.availableBefore ?? null }

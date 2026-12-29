@@ -6,7 +6,7 @@ import type { CustomSourceSummary } from '../../connections/sources/custom-sourc
 import {
   connectionName,
   customSourceOf,
-  needsSecrets,
+  needsSecretsFor,
   type Connection,
   openSourceIds,
   sourceIdOf,
@@ -17,7 +17,7 @@ import { summarizeConnections, type ConnectionSummary } from '../../connections/
 import { describeServiceStatus } from '../../connections/connect/connection-view'
 import { useDirectory, useServiceSources } from '../../connections/sources/data-sources'
 import type { ConsoleController } from '../../workspace/store'
-import { useLocalService, useServiceLink } from './LocalServiceStatus'
+import { useServiceConnection, useServiceLink } from './LocalServiceStatus'
 import { useAccountNamePublisher } from '../use-account-names'
 import { useCustomSources } from './use-custom-sources'
 import { useConnectionRows } from './use-connection-rows'
@@ -26,7 +26,7 @@ import { useOkxAccount, useServiceSourceInfos } from './use-okx-account'
 /** 顶栏药丸用的连接汇总（#1651）：每个连接的状态照连接列表里同一个状态机算，再按「启动时自动连接」的那些取最差的。 */
 export function useConnectionSummary(controller: ConsoleController): ConnectionSummary & { preferredVenues: string } {
   const connections = useSelector(controller.store, (state) => state.prefs.connections)
-  const service = useLocalService()
+  const service = useServiceConnection()
   const link = useServiceLink()
   const infos = useServiceSourceInfos()
   const sources = useServiceSources()
@@ -41,7 +41,7 @@ export function useConnectionSummary(controller: ConsoleController): ConnectionS
   const channels = new Map(
     connections.map((connection) => {
       const row =
-        needsSecrets(connection.provider) && server.rows
+        needsSecretsFor(connection) && server.rows
           ? (server.rows.rows.find((item) => item.id === connection.id) ?? null)
           : undefined
       const heldBy = row?.heldBy ? connections.find((item) => item.id === row.heldBy) : undefined

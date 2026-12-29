@@ -146,7 +146,7 @@ function FreshnessRows({ queries, zone }: { queries: readonly FetchFreshness[]; 
           [source.dataset ? datasetName(i18n, source.dataset, source.name) : source.name, source.source]
             .filter(Boolean)
             .join(' · '),
-          freshnessLabel(state),
+          source.absent ? t`没有这份数据` : freshnessLabel(state),
           source.periodMs === null ? t`只取一次` : t`每 ${Math.round(source.periodMs / 1000)} 秒`,
           source.lastSuccessAt === null ? '—' : formatDateTime(source.lastSuccessAt, zone),
           source.lastErrorAt === null || source.lastError === null

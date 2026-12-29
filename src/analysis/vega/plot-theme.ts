@@ -19,6 +19,12 @@ export type ReadToken = (name: string) => string
 
 const SERIES = [1, 2, 3, 4, 5, 6, 7].map((n) => `--series-${n}`)
 const SEQUENTIAL = [100, 200, 300, 400, 500, 600].map((n) => `--seq-${n}`)
+/**
+ * 不带涨跌意味的分类色（config.range.neutral，#2654 评审）：只取蓝、紫、青三档系列色。系列色里的 --series-1 橙（同强调色）、
+ * --series-3 绿、--series-7 玫红、--series-5 金挨着涨红跌绿的读数容易被读成涨跌（A 股涨红跌绿，国际约定反过来，两种约定下红绿都撞），
+ * 所以几条线只是「哪一条」、不是「涨还是跌」时（如站上 MA5 / MA20 / MA60 的占比），规格写 "scale": { "range": "neutral" }。最多分三类。
+ */
+const NEUTRAL_SERIES = [2, 4, 6].map((n) => `--series-${n}`)
 
 export function plotConfig(read: ReadToken, font: string, mono: string = font): Record<string, unknown> {
   const ink = read('--ink-200')
@@ -83,6 +89,7 @@ export function plotConfig(read: ReadToken, font: string, mono: string = font): 
       tone: [up, down, accent, muted],
       soft: [upSoft, downSoft, accentSoft, muted],
       category: SERIES.map(read),
+      neutral: NEUTRAL_SERIES.map(read),
       ramp: SEQUENTIAL.map(read),
       heatmap: SEQUENTIAL.map(read),
       diverging: [read('--div-neg'), read('--div-mid'), read('--div-pos')],

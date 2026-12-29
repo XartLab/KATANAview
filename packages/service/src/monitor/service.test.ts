@@ -1,12 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { maskAddresses } from '../alerts/email'
 import { listenHttp } from '../listen-http.ts'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { engineSnapshotSchema, type EngineView } from '@katanaview/market/wire/engine'
 import { type ServedSource } from '@katanaview/market/wire/source'
+import type { Bar } from '@katanaview/market/datafeed'
 import { type SourceInfo } from '@katanaview/market/wire/protocol'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { createMemoryVault } from '../dev/memory-vault.ts'
+import { startFakeSmtp, TEST_CERT, type FakeSmtp } from '../dev/fake-smtp.ts'
 import { bridgeFrame } from '../dev/fake-engine.ts'
 import { createInboxStore } from '../inbox/store.ts'
 import type { SourceScope } from '../sources.ts'
@@ -40,6 +46,8 @@ function rig() {
   // 服务包不引图表包：测试只关心成交的价与时间，按这个形状造。
   type Trade = { time: number; price: number; size: number; side: string }
   let trades: ((batch: Trade[]) => void) | null = null
+  let pushBar: ((bar: Bar) => void) | null = null
+  let history: Bar[] = []
   const source = {
     feed: {
       subscribeTrades: (_request: unknown, onTrades: (batch: Trade[]) => void) => {
@@ -47,6 +55,11 @@ function rig() {
         return () => {
           trades = null
         }
+      },
+      getBars: () => (history.length > 0 ? Promise.resolve([...history]) : Promise.reject(new Error('no bars'))),
+      subscribeBars: (_request: unknown, onBar: (bar: Bar) => void) => {
+        pushBar = onBar
+        return () => {}
       },
     },
   } as unknown as ServedSource
@@ -80,13 +93,18 @@ function rig() {
       infos = next
       for (const listener of listeners) listener()
     },
+    setBars: (bars: Bar[]) => (history = bars),
+    bar: (bar: Bar) => pushBar?.(bar),
     trade: (price: number) => trades?.([{ time: now, price, size: 1, side: 'buy' }]),
     engine: (frame: Record<string, unknown> = {}) =>
       engineListener?.({
         link: 'connected',
         url: 'ws://x',
-        snapshot: engineSnapshotSchema.parse(bridgeFrame(frame)),
-        budgets: {},
+        snapshot: engineSnapshotSchema.parse(
+          // 引擎里策略号就是实例号；样例帧用的是手工计划的名字
+          JSON.parse(JSON.stringify(bridgeFrame(frame)).replaceAll('Plan-demo', 'trend-btc')),
+        ),
+        records: {},
         receivedAt: now,
       }),
   }
@@ -95,6 +113,7 @@ function rig() {
 type Received = { path: string; body: Record<string, unknown> }
 const servers: Server[] = []
 const services: MonitorService[] = []
+const mailServers: FakeSmtp[] = []
 
 async function receiver(status = 200) {
   const received: Received[] = []
@@ -115,13 +134,18 @@ async function receiver(status = 200) {
   return { received, url: `http://127.0.0.1:${(server.address() as AddressInfo).port}` }
 }
 
-async function build(vault = createMemoryVault()) {
+async function build(vault = createMemoryVault(), dataDir?: string) {
   const fixture = rig()
   const inbox = createInboxStore()
   const service = createMonitorService({
     scope: fixture.scope,
     inbox,
     vault,
+    ...(dataDir ? { dataDir } : {}),
+    after: (ms, run) => {
+      const timer = setTimeout(run, Math.min(ms, 20))
+      return () => clearTimeout(timer)
+    },
     groupWaitMs: 20,
     sendOptions: { retries: 0, timeoutMs: 1000 },
   })
@@ -138,6 +162,7 @@ async function flush(service: MonitorService) {
 afterEach(async () => {
   for (const service of services.splice(0)) service.close()
   for (const server of servers.splice(0)) await new Promise((resolve) => server.close(resolve))
+  for (const server of mailServers.splice(0)) await server.close()
 })
 
 describe('服务端判定告警', () => {
@@ -413,5 +438,433 @@ describe('服务端判定告警', () => {
     expect(view.engine).toBeNull()
     expect(view.instances).toEqual([])
     expect(view.alerts.deliveries).toEqual([])
+  })
+})
+
+describe('邮件渠道（#3089）', () => {
+  const PASSWORD = 'auth-code-SECRET'
+  async function withMail(
+    security: 'ssl' | 'starttls' | 'none' = 'starttls',
+    dataDir?: string,
+    server: Parameters<typeof startFakeSmtp>[0] = {},
+  ) {
+    const fixture = rig()
+    const smtp = await startFakeSmtp({ security, password: PASSWORD, ...server })
+    mailServers.push(smtp)
+    const logs: string[] = []
+    const service = createMonitorService({
+      scope: fixture.scope,
+      inbox: createInboxStore(),
+      vault: createMemoryVault(),
+      ...(dataDir ? { dataDir } : {}),
+      groupWaitMs: 20,
+      sendOptions: { retries: 0, timeoutMs: 1000 },
+      emailOptions: { tls: { ca: TEST_CERT }, retries: 0, timeoutMs: 2000 },
+      log: (message, error) => logs.push(`${message} ${String(error)}`),
+    })
+    services.push(service)
+    const input = {
+      name: '我的邮箱',
+      host: 'localhost',
+      port: smtp.port,
+      security,
+      from: 'bot@example.test',
+      to: 'me@example.test；you@example.test',
+      username: 'bot@example.test',
+      password: PASSWORD,
+    }
+    /** 加一个渠道（服务先发测试邮件，假收件端会收到那一封）。 */
+    const add = async (patch: Partial<typeof input> = {}) => {
+      const added = await service.destinations.addEmailDestination({ ...input, ...patch })
+      if (!('id' in added)) throw new Error(JSON.stringify(added))
+      return added
+    }
+    return { ...fixture, service, smtp, logs, input, add }
+  }
+
+  it('添加：视图有服务器与收发件人，授权码只回「已设置」；alerts.json 里只有名字与预设', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'katana-mail-'))
+    const { service, input, add } = await withMail('starttls', dir)
+    const added = await add()
+    expect(added).toMatchObject({
+      preset: 'email',
+      host: `localhost:${input.port}`,
+      mail: { security: 'starttls', to: ['me@example.test', 'you@example.test'], passwordSet: true },
+    })
+    expect(JSON.stringify(service.view())).not.toContain(PASSWORD)
+    const stored = readFileSync(join(dir, 'alerts.json'), 'utf8')
+    expect(stored).not.toContain(PASSWORD)
+    expect(stored).not.toContain('localhost')
+    expect(stored).not.toContain('me@example.test')
+  })
+
+  it('测试发送：收件端收到测试邮件', async () => {
+    const { service, smtp, add } = await withMail('ssl')
+    const { id } = await add()
+    expect((await smtp.waitFor(1)).subject).toBe('[KATANA] 测试邮件：通知渠道连通性测试')
+    expect(await service.test(id)).toEqual({ ok: true, attempts: 1 })
+    expect((await smtp.waitFor(2)).subject).toBe('[KATANA] 测试邮件：通知渠道连通性测试')
+  })
+
+  it('授权码错：回认证失败的人话，不存渠道；返回值、视图、日志里都没有授权码', async () => {
+    const { service, input, logs } = await withMail('none')
+    const added = await service.destinations.addEmailDestination({ ...input, password: 'wrong-SECRET' })
+    expect(added).toEqual({ failed: expect.stringMatching(/^认证失败/) })
+    expect(service.view().alerts.destinations).toEqual([])
+    for (const text of [JSON.stringify(added), JSON.stringify(service.view()), logs.join('\n')])
+      expect(text).not.toContain('wrong-SECRET')
+  })
+
+  it('部分收件人被拒：算没通过，不存渠道，之后的告警不会发给收下的那个人', async () => {
+    const { service, smtp, input, trade, advance } = await withMail('none')
+    const added = await service.destinations.addEmailDestination({
+      ...input,
+      to: 'reject@example.test, me@example.test',
+    })
+    expect(added).toEqual({ failed: expect.stringContaining('部分收件人被拒') })
+    expect(service.view().alerts.destinations).toEqual([])
+    service.act({ type: 'create', symbol: SYMBOL, condition: 'above', price: 100 })
+    advance(1000)
+    trade(90)
+    trade(110)
+    await flush(service)
+    expect(smtp.received).toHaveLength(1) // 只有那封测试邮件
+  })
+
+  it('测试还没回来：渠道不在列表里、告警不走它；这时服务停了也不落盘', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'katana-mail-'))
+    let release = () => {}
+    const gate = new Promise<void>((resolve) => (release = resolve))
+    const { service, input, smtp, trade, advance } = await withMail('none', dir, { dataGate: gate })
+    const pending = service.destinations.addEmailDestination(input)
+    await smtp.waitFor(1)
+    expect(service.view().alerts.destinations).toEqual([])
+    service.act({ type: 'create', symbol: SYMBOL, condition: 'above', price: 100 })
+    advance(1000)
+    trade(90)
+    trade(110)
+    await wait(40)
+    expect(smtp.received).toHaveLength(1)
+    service.close()
+    release()
+    expect(await pending).toEqual({ error: 'closed' })
+    expect(readFileSync(join(dir, 'alerts.json'), 'utf8')).toContain('"destinations":[]')
+  })
+
+  it('渠道名用发件邮箱（界面的默认）：地址打码、重名加序号，失败原因、投递记录、事件流里没有完整地址', async () => {
+    const { service, smtp, add, trade, advance } = await withMail('none')
+    const first = await add({ name: 'bot@example.test' })
+    const second = await add({ name: 'bot@example.test' })
+    expect([first.name, second.name]).toEqual(['b***@example.test', 'b***@example.test 2'])
+    smtp.rejectPrefix = 'me'
+    service.act({ type: 'create', symbol: SYMBOL, condition: 'above', price: 100 })
+    advance(1000)
+    trade(90)
+    trade(110)
+    await flush(service)
+    // 渠道视图本身带着用户自己填的收发件人；别的部分都不该有。
+    const view = service.view()
+    const rest = { ...view, alerts: { ...view.alerts, destinations: [] } }
+    expect(JSON.stringify(rest)).toContain('部分收件人被拒')
+    expect(JSON.stringify(rest)).not.toMatch(/(bot|me|you)@example/)
+  })
+
+  it.each([
+    '!!!@example.test',
+    '+a@example.test',
+    '，，x@example.test',
+    'ops/@example.test',
+    'o"p:s@example.test',
+    '值班=o（二）@example.test',
+  ])('地址里带少见的符号也打码：%s', (address) => {
+    expect(maskAddresses(address)).toBe(`${address[0]}***@example.test`)
+    expect(maskAddresses(`bot@example.test，${address}`)).toBe(`b***@example.test，${address[0]}***@example.test`)
+  })
+
+  it('随机拼的地址：每个 @ 前最多露一个字，前面隔着符号时再加一个', () => {
+    const pick = (list: string, n: number) => list[n % list.length]
+    let seed = 7
+    const next = () => (seed = (seed * 48271) % 2147483647)
+    for (let round = 0; round < 4000; round += 1) {
+      const local = Array.from({ length: 2 + (next() % 6) }, () => pick('ab1!+/_-.=，；、。|', next())).join('')
+      const masked = maskAddresses(`bot@example.test${pick(',;，；、。/|', next())}${local}@example.test`)
+      expect(masked).toMatch(/^b\*{3}@(example\.test.)?[^*]\*{3}@example\.test$/)
+    }
+  })
+
+  it.each(['，', '；', '、', ',', ' ', '。', '/'])('渠道名里写了两个地址，用「%s」隔开：两个都打码', async (gap) => {
+    const { service, smtp, add, trade, advance } = await withMail('none')
+    const { name } = await add({ name: `bot@example.test${gap}bob@example.test` })
+    expect(name).toBe(`b***@example.test${gap}b***@example.test`)
+    smtp.rejectPrefix = 'me'
+    service.act({ type: 'create', symbol: SYMBOL, condition: 'above', price: 100 })
+    advance(1000)
+    trade(90)
+    trade(110)
+    await flush(service)
+    const view = service.view()
+    const rest = JSON.stringify({ ...view, alerts: { ...view.alerts, destinations: [] } })
+    expect(rest).toContain('部分收件人被拒')
+    expect(rest).not.toMatch(/(bot|bob|me|you)@example/)
+  })
+
+  it('价格告警推到邮件：上涨方向的行用涨色，跟页面同步来的涨跌约定换', async () => {
+    const { service, smtp, add, trade, advance } = await withMail('starttls')
+    await add()
+    service.setUpdown('cn')
+    service.act({ type: 'create', symbol: SYMBOL, condition: 'above', price: 100 })
+    advance(1000)
+    trade(90)
+    trade(110)
+    await flush(service)
+    const mail = await smtp.waitFor(2)
+    expect(mail.subject).toBe(`[KATANA] 提醒触发：${SYMBOL}`)
+    expect(mail.text).toContain('仅供参考')
+    expect(mail.html).toContain('color:#b3281f')
+    expect(mail.to).toEqual(['me@example.test', 'you@example.test'])
+  })
+
+  it('选了邮件的监控规则只发给它，Webhook 收不到；保险箱用不了就不存', async () => {
+    const { service, input, add, engine, smtp } = await withMail('none')
+    const hook = await receiver()
+    service.destinations.addDestination({ name: 'hook', url: hook.url, preset: 'json' })
+    const { id } = await add()
+    const strategy = (errors: string[]) => ({
+      strategies: [{ ...(bridgeFrame().strategies as Record<string, unknown>[])[0], errors }],
+    })
+    engine(strategy([]))
+    expect(
+      service.rules.addRule({
+        name: 'r',
+        target: 'instance:*',
+        metric: 'errors',
+        threshold: 1,
+        tier: 'action',
+        destinations: [id],
+      }),
+    ).toMatchObject({ destinations: [id] })
+    engine(strategy(['x']))
+    await flush(service)
+    expect((await smtp.waitFor(2)).subject).not.toContain('测试邮件')
+    // 规则之外的事件（实例报错本身）照旧发给所有渠道；这条规则的告警不进 Webhook。
+    expect(JSON.stringify(hook.received)).not.toContain('监控告警')
+    const broken = createMonitorService({
+      scope: rig().scope,
+      inbox: createInboxStore(),
+      vault: { ...createMemoryVault(), status: () => ({ state: 'unavailable' }) } as never,
+    })
+    services.push(broken)
+    expect(await broken.destinations.addEmailDestination(input)).toEqual({ error: 'vault_unavailable' })
+  })
+})
+
+describe('按 K 线判定的提醒（指标、画线、策略信号）', () => {
+  const MIN = 60_000
+  const bars = (closes: readonly number[]): Bar[] =>
+    closes.map((close, i) => ({ time: i * MIN, open: close, high: close, low: close, close, volume: 1 }))
+  const alert = (patch: object = {}) =>
+    ({
+      type: 'create',
+      symbol: SYMBOL,
+      condition: 'above',
+      price: 100,
+      upper: null,
+      window: null,
+      repeat: 'every',
+      watch: { interval: 'M1', timing: 'close', panel: 'p', left: { kind: 'price' }, label: '价格' },
+      ...patch,
+    }) as never
+
+  it('收盘才推，正文写清是哪条线、哪根；页面读得到触发在哪根', async () => {
+    const { service, setBars, bar, advance } = await build()
+    const hook = await receiver()
+    service.destinations.addDestination({ name: 'hook', url: hook.url, preset: 'json' })
+    // 钟在 1_000_000（第 16 根里）。
+    setBars(bars(Array.from({ length: 17 }, () => 90)))
+    expect(service.act(alert())).toMatchObject({ ok: true })
+    await service.settled()
+    expect(service.alertsView().faults).toEqual({})
+    bar({ ...bars([110])[0]!, time: 16 * MIN })
+    await flush(service)
+    expect(hook.received).toEqual([])
+    setBars(bars([...Array.from({ length: 16 }, () => 90), 110]))
+    advance(MIN)
+    await flush(service)
+    expect(hook.received).toHaveLength(1)
+    expect(String(hook.received[0]?.body.text)).toContain('BTCUSDT.OKX 价格 上穿 100（M1，收盘后） 提醒触发')
+    expect(service.alertsView().log[0]).toMatchObject({ watch: { bar: 16 * MIN, label: '价格', value: 110 } })
+    const id = service.alertsView().alerts[0]!.id
+    expect(service.ack(id)).toBe(true)
+  })
+
+  it('停机期间三条提醒都错过：重启后只推一条说明，再重启不再说', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'kv-watch-'))
+    try {
+      const first = await build(createMemoryVault(), dir)
+      first.setBars(bars(Array.from({ length: 17 }, () => 90)))
+      for (const price of [100, 101, 102]) first.service.act(alert({ price }))
+      await first.service.settled()
+      first.service.close()
+      for (const expected of [1, 0]) {
+        const again = await build(createMemoryVault(), dir)
+        const hook = await receiver()
+        again.service.destinations.addDestination({ name: 'hook', url: hook.url, preset: 'json' })
+        again.setBars(
+          bars([...Array.from({ length: 18 }, () => 90), 110, 90, 110, ...Array.from({ length: 20 }, () => 90)]),
+        )
+        // 起来的那一刻还没有 K 线，15 秒后重试。
+        again.advance(24 * MIN)
+        await flush(again.service)
+        await flush(again.service)
+        expect(hook.received).toHaveLength(expected)
+        if (expected === 1) {
+          expect(hook.received[0]?.body.code).toBe('alert.missed')
+          expect(String(hook.received[0]?.body.text)).toContain('3 条提醒一共发生过 6 次')
+          expect(again.service.ack(again.service.alertsView().alerts[0]!.id)).toBe(true)
+        }
+        expect(again.service.alertsView().log).toHaveLength(3)
+        again.service.close()
+      }
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('数据源没了：过一分钟只推一条，两条提醒合着说；一直不好不再推，好了再说一次', async () => {
+    const { service, setBars, setSources, advance } = await build()
+    const hook = await receiver()
+    service.destinations.addDestination({ name: 'hook', url: hook.url, preset: 'json' })
+    const all = bars(Array.from({ length: 200 }, () => 90))
+    setBars(all.slice(0, 17))
+    for (const price of [100, 101]) service.act(alert({ price }))
+    await service.settled()
+    const run = async (seconds: number) => {
+      for (let i = 0; i < seconds; i++) advance(1000)
+      await flush(service)
+    }
+    setSources([])
+    await run(50)
+    expect(hook.received).toEqual([])
+    await run(15)
+    expect(hook.received).toHaveLength(1)
+    expect(hook.received[0]!.body).toMatchObject({ code: 'alert.unwatched' })
+    expect(String(hook.received[0]!.body.text)).toContain('2 条提醒没在监控：没有连上的数据源')
+    await run(3600)
+    expect(hook.received).toHaveLength(1)
+    setBars(all.slice(0, Math.floor((1_000_000 + 3665_000) / MIN) + 1))
+    setSources([info])
+    await service.settled()
+    await run(5)
+    expect(hook.received).toHaveLength(2)
+    expect(hook.received[1]!.body).toMatchObject({ code: 'alert.watching' })
+    expect(service.view().events.filter((event) => event.resolvedAt === null)).toEqual([])
+  })
+
+  it('推送停了、定时取数还行：不列进「没在监控」、不推送，只写明靠定时取数', async () => {
+    const { service, setBars, advance } = await build()
+    const all = bars(Array.from({ length: 40 }, () => 90))
+    setBars(all.slice(0, 17))
+    service.act(alert())
+    await service.settled()
+    for (let i = 1; i <= 300; i++) {
+      setBars(all.slice(0, Math.floor((1_000_000 + i * 1000) / MIN) + 1))
+      advance(1000)
+      await service.settled()
+    }
+    const view = service.alertsView()
+    expect(view.unjudged).toEqual([])
+    expect(Object.values(view.faults)).toMatchObject([{ code: 'polling' }])
+    expect(service.view().events.filter((event) => event.code.startsWith('alert.'))).toEqual([])
+  })
+
+  it('脚本坏了马上说，不等；删了提醒就算处理掉', async () => {
+    const { service, setBars, advance } = await build()
+    setBars(bars(Array.from({ length: 17 }, () => 90)))
+    const left = { kind: 'script', layer: 's', source: '不是脚本', slots: 1, inputs: [], output: 0 }
+    service.act(alert({ watch: { interval: 'M1', timing: 'close', panel: 'p', left, label: '脚本' } }))
+    await service.settled()
+    for (let i = 0; i < 5; i++) advance(1000)
+    const open = () => service.view().events.filter((event) => event.resolvedAt === null)
+    expect(open()).toMatchObject([{ code: 'alert.unwatched', detail: expect.stringContaining('脚本跑不起来') }])
+    service.act({ type: 'delete', id: service.alertsView().alerts[0]!.id })
+    advance(1000)
+    expect(open()).toEqual([])
+  })
+
+  it('到期那一刻收的最后一根：先判完再到期', async () => {
+    const { service, setBars, advance } = await build()
+    setBars(bars(Array.from({ length: 17 }, () => 90)))
+    service.act(alert({ expiresAt: 17 * MIN }))
+    await service.settled()
+    setBars(bars([...Array.from({ length: 16 }, () => 90), 110]))
+    advance(17 * MIN - 1_000_000)
+    await service.settled()
+    expect(service.alertsView().alerts[0]!.status).toBe('active')
+    advance(3000)
+    await service.settled()
+    advance(1000)
+    const view = service.alertsView()
+    expect(view.log).toMatchObject([{ watch: { bar: 16 * MIN } }])
+    expect(view.alerts[0]!.status).toBe('expired')
+  })
+
+  it('均线往左平移两根的日线，收盘一分钟后到期：等后两根收了、判完才到期', async () => {
+    const { service, setBars, bar, advance } = await build()
+    const DAY = 86_400_000
+    const days = (closes: readonly number[]): Bar[] => bars(closes).map((item, i) => ({ ...item, time: i * DAY }))
+    const closes = [60, 60, 60, 60, 60, 100]
+    advance(95 * 3_600_000 - 1_000_000)
+    setBars(days(closes.slice(0, 4)))
+    const left = { kind: 'study', layer: 'm', study: 'sma', inputs: { length: 2, offset: -2 }, plot: 'sma' }
+    const watch = { interval: 'D', timing: 'close', panel: 'p', left, label: 'SMA 2' }
+    service.act(alert({ price: 70, expiresAt: 4 * DAY + MIN, watch }))
+    await service.settled()
+    for (let hour = 96; hour <= 144; hour++) {
+      setBars(days(closes.slice(0, Math.floor(hour / 24) + 1)))
+      advance(3_600_000)
+      await service.settled()
+      if (hour === 125) {
+        bar({ ...bars([60])[0]!, time: 5 * DAY })
+        const { alerts, faults } = service.alertsView()
+        expect(alerts[0]!.status).toBe('active')
+        expect(Object.values(faults)).toMatchObject([{ code: 'settling' }])
+      }
+    }
+    setBars(days([...closes, 100]))
+    for (let i = 0; i < 40; i++) {
+      advance(1000)
+      await service.settled()
+    }
+    const view = service.alertsView()
+    expect(view.log).toMatchObject([{ watch: { bar: 3 * DAY } }])
+    expect(view.alerts[0]!.status).toBe('expired')
+  })
+
+  it('断了 62 秒又好了：合成一条「断过 62 秒，已恢复」', async () => {
+    const { service, setBars, setSources, advance } = await build()
+    setBars(bars(Array.from({ length: 17 }, () => 90)))
+    service.act(alert())
+    await service.settled()
+    setSources([])
+    for (let i = 0; i < 62; i++) advance(1000)
+    setBars(bars(Array.from({ length: 18 }, () => 90)))
+    setSources([info])
+    await service.settled()
+    for (let i = 0; i < 6; i++) advance(1000)
+    const events = service.view().events.filter((event) => event.code.startsWith('alert.'))
+    expect(events).toMatchObject([
+      { code: 'alert.watching', detail: expect.stringMatching(/断过 6[12] 秒，已恢复/), resolvedAt: expect.anything() },
+    ])
+  })
+
+  it('K 线取不到：列进「没在监控」并写明原因；价格告警不受影响', async () => {
+    const { service } = await build()
+    service.act(alert())
+    service.act({ type: 'create', symbol: SYMBOL, condition: 'above', price: 1 } as never)
+    await service.settled()
+    const view = service.alertsView()
+    const watched = view.alerts.find((item) => item.watch)!
+    expect(view.unjudged).toEqual([watched.id])
+    expect(view.faults).toEqual({ [watched.id]: { code: 'history', detail: 'no bars', since: 1_000_000 } })
   })
 })

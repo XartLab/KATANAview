@@ -98,7 +98,7 @@ impl Session {
             return self.inline_call(name, arguments, site, range, context);
         }
         if ta::is_supported(name) {
-            return self.ta_table_call(name, arguments, site, context);
+            return self.ta_table_call(name, arguments, site, range, context);
         }
         if let Some(value) = self.extra_ta_call(name, arguments, site, range, context)? {
             return Ok(value);

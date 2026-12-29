@@ -13,12 +13,18 @@ import { generateToken } from '../access.ts'
 import { handoffPath, removeHandoff, writeHandoff } from '../handoff.ts'
 import { parseHostMessage } from '../protocol.ts'
 import { createSeriesStore, withDaySeries, type SeriesStore } from '../exchanges/ashare/day-series.ts'
-import { createBoardIntradayStore, withBoardIntraday } from '../exchanges/ashare/board-intraday.ts'
+import { createIntradayStore, withIntradaySeries } from '../exchanges/ashare/intraday-series.ts'
+import {
+  createBoardIntradayStore,
+  withBoardIntraday,
+  type BoardIntradayStore,
+} from '../exchanges/ashare/board-intraday.ts'
 import { withSealBook } from '../exchanges/ashare/seal-book.ts'
 import { ASHARE_SOURCE_ID, ashareAdapter, type AshareEndpoints } from '../exchanges/ashare/index.ts'
 import { createAshareProbeAdmin } from '../exchanges/ashare/probe-admin.ts'
+import { customFinancialProviders } from '../exchanges/custom/ashare-financials.ts'
 import { createAshareRoutingAdmin } from '../exchanges/ashare/routing-admin.ts'
-import { ashareProviderSet, type AshareProvider } from '../exchanges/ashare/routing.ts'
+import { ashareProviderSet, type AshareProvider, type AshareProviderSet } from '../exchanges/ashare/routing.ts'
 import { createTdxLocalAdmin } from '../exchanges/tdx-local/admin.ts'
 import { createTdxLocal } from '../exchanges/tdx-local/index.ts'
 import { createSettings as createTdxSettings } from '../exchanges/tdx-local/settings.ts'
@@ -30,7 +36,7 @@ import {
   type BinanceEndpoints,
   type BinanceTuning,
 } from '../exchanges/binance/index.ts'
-import { createServiceHistoryCache } from '../warehouse/service-cache.ts'
+import { createServiceHistoryCache, type ServiceHistoryCache } from '../warehouse/service-cache.ts'
 import { chatModelFromEnv } from '../chat/config.ts'
 import { createChatService } from '../chat/route.ts'
 import { createFileChatStore } from '../chat/session-store.ts'
@@ -52,6 +58,9 @@ import { composeChannels, createConnectionList } from '../connection-list.ts'
 import { firstAdmin, type ConnectionAdmin } from '../credential-admin.ts'
 import type { OkxAccountManager } from '../exchanges/okx/account/manager.ts'
 import { createLiveSources } from '../exchanges/okx/live.ts'
+import { okxSecretsFrom } from '../engines/engine-creds.ts'
+import { createConnectionStore } from '../exchanges/okx/account/credentials.ts'
+import type { SecretVault } from '../secrets/vault.ts'
 import { OKX_SOURCE_ID } from '../exchanges/okx/mapping.ts'
 import {
   adapterSet,
@@ -89,12 +98,13 @@ import { builtinPacksDir } from '../packs/builtin-dir.ts'
 import { mainOnlyPacks } from '../packs/route.ts'
 import { mainOnlyBackup } from '../backup/route.ts'
 import { createSecretsBackup } from '../backup/service.ts'
-import { createTrading, RELAX_RULES } from '../trading/ops.ts'
+import { createTrading } from '../trading/ops.ts'
 import { startFakeOkx, type FakeOkx } from './fake-okx.ts'
 import { createEngineConnections } from '../engines/engine-process.ts'
 import { createDefaultDetection } from '../detectors.ts'
 import { engineFromEnv } from '../engines/nautilus-bridge.ts'
 import { createLanes } from './lanes.ts'
+import { createCnWatchHub } from '../watch/cn-watch-route.ts'
 import { createDefaultPackRegistry } from '../packs/index.ts'
 import { createRunnerHost } from '../runners/host.ts'
 import { createWidgetsService } from '../widgets/route.ts'
@@ -128,7 +138,15 @@ function binanceFromEnv(
 ): SourceAdapter | null {
   const value = env.KATANA_BINANCE?.trim()
   if (value === 'off') return null
-  if (!value || value === 'real') return binanceAdapter({ historyCache, network, onReconnect })
+  if (!value || value === 'real') {
+    const until = Number(env.KATANA_BINANCE_PERP_BANNED_UNTIL)
+    return binanceAdapter({
+      historyCache,
+      network,
+      onReconnect,
+      perpBannedUntil: Number.isSafeInteger(until) ? until : undefined,
+    })
+  }
   const given = JSON.parse(value) as { endpoints: BinanceEndpoints; tuning?: BinanceTuning }
   return binanceAdapter({ endpoints: given.endpoints, tuning: given.tuning })
 }
@@ -141,25 +159,30 @@ function binanceFromEnv(
 function ashareFromEnv(
   env: NodeJS.ProcessEnv,
   dataDir: string | undefined,
-  historyCache: HistoryCache,
+  { cache: historyCache, writeLock: writer }: ServiceHistoryCache,
   extra: readonly AshareProvider[],
+  dynamic: AshareProviderSet,
   daySeries: SeriesStore,
+  boardIntraday: BoardIntradayStore,
   polling: PollingSettings,
 ): AshareRouter | null {
   const value = env.KATANA_ASHARE?.trim()
   if (value === 'off') return null
-  const providers = ashareProviderSet([simAshareProvider(mainAshareUniverse(env)), ...extra])
+  const providers = ashareProviderSet([simAshareProvider(mainAshareUniverse(env)), ...extra], dynamic)
   if (!value || value === 'real')
     return ashareAdapter({
       dataDir,
+      writer,
       historyCache,
       schedule: dataDir ? systemClock : undefined,
       providers,
+      tdxcliUrl: env.KATANA_TDXCLI_URL,
       daySeries,
+      boardIntraday,
       polling,
     })
   const given = JSON.parse(value) as { endpoints: AshareEndpoints }
-  return ashareAdapter({ endpoints: given.endpoints, providers, daySeries, polling })
+  return ashareAdapter({ endpoints: given.endpoints, providers, daySeries, boardIntraday, polling })
 }
 
 /**
@@ -255,6 +278,8 @@ async function main() {
   let fakeUrls: { url: string; wsUrl: string } | null = null
   const admins: Record<string, ConnectionAdmin | undefined> = {}
   let okxAccount: OkxAccountManager | null = null
+  // 起引擎进程前把连接里存的 OKX 密钥写进 k-atana 的约定文件（#3198 判据 2）；开发入口的保险箱在内存里，装了 OKX 才有。
+  let okxVault: SecretVault | null = null
   let okxVenue: VenueFactory | undefined
   let qmtNow: (() => number) | undefined
   if (okxMode === 'live' || okxMode === 'fake') {
@@ -271,7 +296,9 @@ async function main() {
     }
     // 账户（只读，#405）：没有系统钥匙串，开发入口的保险箱在内存里（服务一停就没了）；fake 时账户连假 OKX 的私有接口（FAKE_CREDENTIALS 是认的那一组）。
     const okx = createLiveSources({
-      ...(fakeUrls ? {} : { historyCache, onReconnect: () => history.reconnected('okx') }),
+      // 逐笔存档连假 OKX 要另外开（KATANA_OKX_TRADES=1，e2e/trade-archive.spec.ts）：假 OKX 的成交号和时间是测试自己造的。
+      ...(fakeUrls && process.env.KATANA_OKX_TRADES === '1' ? { trades: history.trades } : {}),
+      ...(fakeUrls ? {} : { historyCache, trades: history.trades, onReconnect: () => history.reconnected('okx') }),
       ...(fakeUrls
         ? {
             rest: { baseUrl: fakeUrls.url },
@@ -279,7 +306,7 @@ async function main() {
             account: { baseUrl: fakeUrls.url, wsUrl: fakeUrls.wsUrl },
           }
         : {}),
-      vault: createMemoryVault(),
+      vault: (okxVault = createMemoryVault()),
       network,
     })
     adapters.push(okx.adapter)
@@ -322,53 +349,21 @@ async function main() {
   // 币安（#325）：默认和正式入口一样连真币安，KATANA_BINANCE 改（见 binanceFromEnv）。
   const binance = binanceFromEnv(process.env, historyCache, network, () => history.reconnected('binance'))
   if (binance) adapters.push(binance)
-  // 本地通达信（#1616）：路径经 /tdx-local 填，给了 KATANA_DATA_DIR 才落盘；它是 A 股能力路由的候选，A 股没装配（KATANA_ASHARE=off）时没有。
-  const tdxSettings = createTdxSettings({
-    ...(dataDir ? { dataDir } : {}),
-    log: (message, error) => console.error(`[tdx-local] ${message}`, error ?? ''),
-  })
-  const tdxLocal = createTdxLocal({
-    stored: tdxSettings.path,
-    log: (message, error) => console.error(`[tdx-local] ${message}`, error ?? ''),
-  })
-  await tdxSettings.load()
-  await tdxLocal.refresh()
-  const daySeries = createSeriesStore({ dataDir })
-  const refresh = createRefreshStore({
-    ...(dataDir ? { file: join(dataDir, 'refresh-settings.json') } : {}),
-    log: (message, error) => console.error(`[refresh] ${message}`, error ?? ''),
-  })
-  const ashare = ashareFromEnv(process.env, dataDir, historyCache, [tdxLocal.provider], daySeries, pollingOf(refresh))
-  // 日序列存档（#2167）包在路由好的 A 股源外面：路由管理仍用 ashare.routing。
-  // 板块盘中快照（board-intraday.ts）包在外面，封板盘口（seal-book.ts）在最外面；模拟源自己造这几个数据集，不走它们。
-  if (ashare)
-    adapters.push(
-      withSealBook(
-        withBoardIntraday(withDaySeries(ashare, { store: daySeries }), {
-          store: createBoardIntradayStore(dataDir ? { dataDir } : {}),
-        }),
-        { depth: ashare.sealDepth },
-      ),
-    )
-  const macro = macroFromEnv(process.env)
-  if (macro) adapters.push(macro)
-  // 美股 Alpaca（#1995）：密钥经「连接」配，存内存保险箱；账户通道里它只管连上与断开。
-  const bit = createBitManager({ vault: createMemoryVault() })
-  const bitMarket = bitAdapter(bit)
-  adapters.push(bitMarket, ...referenceAdapters())
-  admins.bit = bit.admin
-  const alpaca = alpacaFromEnv(process.env, createMemoryVault(), () => history.reconnected(ALPACA_SOURCE_ID))
-  if (alpaca) {
-    adapters.push(alpaca.adapter)
-    admins.alpaca = alpaca.admin
-  }
+  // 按配置接的数据源（#450）：放在 A 股前面装配，接了 cn.financials 的连接是 A 股「财务报表」的候选（#3021）。只进主范围（测试车道各有自己的固定清单）；token 存在内存保险箱里，配置给了 KATANA_DATA_DIR 才落盘。
   // 主范围的配置源（#450）给了 KATANA_DATA_DIR 才落盘。车道的配置与密钥各自只存在内存里。
+
   // 数据源的 token、告警渠道的地址、导入与备份的密钥共用这一个内存保险箱：备份里的密钥一类要看到它们。
+
   const devVault = createMemoryVault()
   const tokens = createSourceTokens(devVault)
   const logSources = (message: string, error?: unknown) => console.error(`[data-sources] ${message}`, error ?? '')
-  const venues = createVenueRegistry({ dataDir, usedBy: (code) => custom.usingVenue(code), log: logSources })
+  const venues = createVenueRegistry({
+    dataDir,
+    usedBy: (code) => custom.usingVenue(code),
+    log: logSources,
+  })
   // 关闭某个数据源不释放内置标识。主范围和测试车道的导入预览、保存共用这份名单。
+
   const reserved = [
     SIM_SOURCE_ID,
     OKX_SOURCE_ID,
@@ -386,6 +381,63 @@ async function main() {
   })
   await venues.load()
   await custom.load()
+  // 本地通达信（#1616）：路径经 /tdx-local 填，给了 KATANA_DATA_DIR 才落盘；它是 A 股能力路由的候选，A 股没装配（KATANA_ASHARE=off）时没有。
+  const tdxSettings = createTdxSettings({
+    ...(dataDir ? { dataDir } : {}),
+    log: (message, error) => console.error(`[tdx-local] ${message}`, error ?? ''),
+  })
+  const tdxLocal = createTdxLocal({
+    stored: tdxSettings.path,
+    log: (message, error) => console.error(`[tdx-local] ${message}`, error ?? ''),
+  })
+  await tdxSettings.load()
+  await tdxLocal.refresh()
+  const daySeries = createSeriesStore({ dataDir, writer: history.writeLock })
+  const refresh = createRefreshStore({
+    ...(dataDir ? { file: join(dataDir, 'refresh-settings.json') } : {}),
+    log: (message, error) => console.error(`[refresh] ${message}`, error ?? ''),
+  })
+  // 板块盘中快照只开一份：外面的 withBoardIntraday 写，A 股连接器的板块异动读（board-ranks.ts）。
+  const boardIntraday = createBoardIntradayStore(dataDir ? { dataDir } : {})
+  const ashare = ashareFromEnv(
+    process.env,
+    dataDir,
+    history,
+    [tdxLocal.provider],
+    customFinancialProviders(custom),
+    daySeries,
+    boardIntraday,
+    pollingOf(refresh),
+  )
+  // 日序列存档（#2167）包在路由好的 A 股源外面：路由管理仍用 ashare.routing。
+  // 板块盘中快照（board-intraday.ts）包在外面，封板盘口（seal-book.ts）在最外面；模拟源自己造这几个数据集，不走它们。
+  if (ashare)
+    adapters.push(
+      withSealBook(
+        withBoardIntraday(
+          withIntradaySeries(withDaySeries(ashare, { store: daySeries }), {
+            store: createIntradayStore({ dataDir, writer: history.writeLock }),
+            live: systemClock,
+          }),
+          {
+            store: boardIntraday,
+          },
+        ),
+        { depth: ashare.sealDepth },
+      ),
+    )
+  const macro = macroFromEnv(process.env)
+  if (macro) adapters.push(macro)
+  // 美股 Alpaca（#1995）：密钥经「连接」配，存内存保险箱；账户通道里它只管连上与断开。
+  const bit = createBitManager({ vault: createMemoryVault() })
+  const bitMarket = bitAdapter(bit)
+  adapters.push(bitMarket, ...referenceAdapters())
+  admins.bit = bit.admin
+  const alpaca = alpacaFromEnv(process.env, createMemoryVault(), () => history.reconnected(ALPACA_SOURCE_ID))
+  if (alpaca) {
+    adapters.push(alpaca.adapter)
+    admins.alpaca = alpaca.admin
+  }
   const mainAdapters = adapterSet(adapters, custom)
   const adminToken = process.env.KATANA_TEST_ADMIN_TOKEN
   // 交易模块（决策记录 0029）：开发入口允许回放交易的数据源是模拟行情、币安、OKX（#394，装配了才有）；KATANA_DATA_DIR 给了才给运行的 token 开一份落盘的库
@@ -420,14 +472,19 @@ async function main() {
     : undefined
   // 外部引擎（#409）：连本机的引擎桥（KATANA_ENGINE_URL 改地址，off 不连）；测试车道共用这一个。
   // 「策略引擎」连接：服务替人起 k-atana 的引擎进程（engines/engine-process.ts）。
+  const { engine, engineOff } = engineFromEnv(
+    process.env,
+    (message, error) => console.error(message, error ?? ''),
+    dataDir,
+  )
   const engineProcess = createEngineConnections({
     dataDir,
+    bridge: engine,
     log: (message, error) => console.error(`[engine] ${message}`, error ?? ''),
+    // 装了 OKX 数据源才有密钥可给（开发入口的保险箱在内存里）。
+    ...(okxVault ? { okxSecrets: okxSecretsFrom(createConnectionStore(okxVault)) } : {}),
   })
-  const { engine } = engineFromEnv(process.env, (message, error) => console.error(message, error ?? ''), {
-    dataDir,
-    relax: RELAX_RULES,
-  })
+  if (engine) Object.assign(engine, { backtest: engineProcess.backtest, backtestRead: engineProcess.backtestRead })
   // 有测试车道时主范围由这里建，交给车道；没有就由 createMainHub 建（它自己接上引擎的下单口）。两处不能各建一份：交易库一个进程只让一份占着。
   // 测试入口（有管理 token）用夹具模型，不连网络；开发入口照环境变量配（没配就报不可用）。
   const chat = createChatService(adminToken ? { ok: true, model: fakeChatModel() } : chatModelFromEnv(process.env), {
@@ -451,22 +508,31 @@ async function main() {
   // 部件登记表服务于部件子域。测试行情运行器另按车道登记。
   const packRunners = createRunnerHost()
   const packRegistry = createDefaultPackRegistry({}, packRunners)
+  const laneMain = (): SourceScope => {
+    const scope = mainScopeWithOrders(createScope(mainAdapters, systemClock, mainTrading, engine), engine)
+    if (engineOff) scope.engineOff = engineOff
+    return scope
+  }
+  // A 股异动规则（#3038）：开发入口的主范围不跑异动源（同 #2236，主范围用墙钟拨不了时间），测试车道各起一份、登记在这里。
+  const cnWatch = createCnWatchHub()
   const lanes = adminToken
     ? createLanes({
         packs: packRegistry,
         adapters,
         reserved,
-        main: mainScopeWithOrders(createScope(mainAdapters, systemClock, mainTrading, engine), engine),
+        main: laneMain(),
+        engineOff,
         adminToken,
         trading: { replayVenues, paperVenues, decorateVenue },
         engine,
         inbox,
+        cnWatch,
         tasks: tasksService,
         pageCalls,
         mcp: mcpService,
       })
     : null
-  const hub = lanes ?? createMainHub(mainAdapters, mainTrading, engine)
+  const hub = lanes ?? createMainHub(mainAdapters, mainTrading, engine, engineOff)
   // 监控与告警（#1991 M1）：只有主范围有（测试车道各有手动时钟，用不着）；渠道地址存开发入口的内存保险箱。
   const mainScope = hub.scope(MAIN_PRINCIPAL)
   const monitorService = mainScope
@@ -484,6 +550,8 @@ async function main() {
         ...(Number(process.env.KATANA_ESCALATE_AFTER_MS) > 0
           ? { escalateAfterMs: Number(process.env.KATANA_ESCALATE_AFTER_MS) }
           : {}),
+        // 企业微信智能机器人（#3104）：开发入口可以把长连接指到本机假服务端（dev/fake-wecom-bot.ts）；正式入口（production.ts）不读它，只连官方地址。
+        ...(process.env.KATANA_WECOM_BOT_URL ? { wecomBot: { url: process.env.KATANA_WECOM_BOT_URL } } : {}),
         log: (message, error) => console.error(`[monitor] ${message}`, error ?? ''),
       })
     : null
@@ -496,6 +564,8 @@ async function main() {
   })
   await packAdmin.start()
   const service = createService({
+    // 浏览器测试的几十个页面共用这一个服务：正式的 16 个连接上限会把多出来的页面、刷新后的重连拒在门外，页面停在「行情通道已断开」。
+    tuning: { maxConnections: 256 },
     token,
     allowedOrigins,
     version: await packageVersion(),
@@ -541,11 +611,13 @@ async function main() {
     network,
     chat,
     inbox,
-    // 体检（#2859）问来源用主范围里已有的数据源（目录、cn.financials），每日存档读 ashare/archive（exchanges/ashare/archive.ts）
+    cnWatch, // 体检（#2859）问来源用主范围里已有的数据源（目录、cn.financials），每日存档读 ashare/archive（exchanges/ashare/archive.ts）
     dataStatus: withHealthSources(
       createMainDataStatus({
         warehouse: history.warehouse,
-        sourceOf: history.sourceOf,
+        sourceOf: history.sourceOf, // 「限速排队」（#3002）：同 production.ts
+        rate: () => [...(ashare?.rate() ?? []), ...custom.rate()],
+        ...(history.trades ? { trades: history.trades } : {}),
         ...(lanes ? { other: (principal) => lanes.dataStatusOf(principal) } : {}),
       }),
       {
@@ -578,6 +650,7 @@ async function main() {
     if (stopping) return
     stopping = true
     await service.close()
+    await history.close()
     await packRegistry.dispose()
     await packRunners.close()
     monitorService?.close()

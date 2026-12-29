@@ -30,7 +30,7 @@ k3s，每个任务一个新容器、用完即删，按排队数自动扩缩，�
 | ARC 的两个 chart | 0.14.2 | 2026-05-22 | 0.15.0 的提交是 2026-10-01，发布日期读不到，且chart 加测试的改动有 3500 多行，不选 |
 | runner 镜像 `ghcr.io/actions/actions-runner` | 2.337.0 | 2026-08-26 | 2.338.0 的提交是 2026-10-06，当时太新；**这个版本会过期**，见「已知风险」 |
 | dind 镜像 `docker` | 29.7.2-dind | 2026-08-05 | 与 runner 镜像里的 docker CLI 同一个版本（runner 2.337.0 的 Dockerfile 写 `DOCKER_VERSION=29.7.2`） |
-| Playwright 镜像 | `v1.56.1-noble` | — | 与 `ci.yml` 一致，截图基线跟着它 |
+| Playwright 镜像 | `v1.66.1-noble` | — | 与 `ci.yml` 一致，截图基线跟着它 |
 
 升级任何一个：改 `install.sh` 顶上的变量；runner / dind 镜像还要同步改 [`values.yaml`](../../scripts/ci-runner/arc/values.yaml)
 里的 `image`。升级 ARC 的 chart 要小心：ARC 的发布说明（actions-runner-controller 仓库的 `docs/gha-runner-scale-set-controller/README.md`）
@@ -193,7 +193,7 @@ scale set 的名字不是 `katana-arc` 时，先设仓库变量 `ARC_SCALE_SET`�
 |---|---|---|---|
 | `info` | 打印 runner 的系统信息 | 绿；`nproc`、`free -m` 与你给 WSL 的一致 | — |
 | `docker-hello` | `docker run hello-world`，并打印 docker 的存储驱动和 cgroup 版本 | 绿；存储驱动应是 `overlayfs` 或 `overlay2`，**不是 `vfs`** | `k3s kubectl -n arc-runners logs <pod> -c dind` |
-| `playwright-cli` | 拉 Playwright 镜像（计时），列出镜像里的浏览器，`npx playwright@1.56.1 --version` | 绿；记下「pull took … s」 | 同上；拉不动看「镜像加速」 |
+| `playwright-cli` | 拉 Playwright 镜像（计时），列出镜像里的浏览器，`npx playwright@1.66.1 --version` | 绿；记下「pull took … s」 | 同上；拉不动看「镜像加速」 |
 | `container-job` | `jobs.<id>.container` 任务（`ci.yml` 的浏览器测试就是这种）：checkout、装包、本地的 `npx playwright --version` | 绿 | job 日志的「Initialize containers」一步 |
 | `container-e2e` | 可选。同一个容器任务里跑一片真实 e2e | 全过 | 与同一提交在现有 runner 上跑同一片对比 |
 

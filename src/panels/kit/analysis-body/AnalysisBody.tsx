@@ -5,6 +5,7 @@ import { openSourceIds } from '../../../connections/connect/connection'
 import { useSelector } from '@tanstack/react-store'
 import { useLingui } from '@lingui/react/macro'
 import { lazy, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { replayFollows } from '../../../connections/sources/replay'
 import type { FetchSummary } from '../../../analysis/fetching'
 import type { AnalysisEnv } from '../../../analysis/functions'
 import { sourceTableDefinition } from '../../../analysis/cite-wiring'
@@ -34,7 +35,7 @@ import { TRADE_DATE } from './trade-date'
 import { renderProblem } from '../../../i18n/problem'
 import { watchlistName } from '../symbol/watchlist-name'
 import { RowSequenceContext } from '../../../analysis/adapters/row-sequence'
-import { useTableSequence } from './table-sequence'
+import { PREVIEW_TOOLS, useTableSequence } from './table-sequence'
 
 // 分析组件面板的主体（决策记录 0011）：一份内置工具或 Agent 给的工具，按面板的联动组品种、板块、交易日、自选列表、周期与根数现算。
 // 渲染 A2UI 的那一摊（约 78 KB gzip）按需加载：打开这个面板时才进来，不进首屏。
@@ -55,12 +56,18 @@ export function AnalysisBody({
   ctx,
   onFetch,
   compact,
+  watchRows,
+  pastDay = null,
 }: {
   ctx: PanelContext
   /** 在看板的格子里：缺数据源时只写一行原因，不给按钮（看板顶上的横幅给入口）。 */
   compact?: boolean
   /** 取数状况变了报一声（看板的格子用，#1801）；retry 跟加载超时的「重试」是同一个：整块重建、重新取。 */
   onFetch?: (summary: FetchSummary | null, retry: () => void) => void
+  /** 看板数一格里几只票跟选中的题材有关（#3124，analysis/theme-link.ts）；要稳定，换了整块重建。 */
+  watchRows?: AnalysisEnv['watchRows']
+  /** 看板看的是哪个往日（analysis/off-day.ts）；看最近一天是 null。 */
+  pastDay?: string | null
 }) {
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
@@ -108,7 +115,14 @@ export function AnalysisBody({
     [shown, market, lingui.locale],
   )
   // 表报给品种详情的上一只 / 下一只（#2843）：名字写工具名，跟格子标题一致。放在所有提前返回之前（hook 的次序不变）。
-  const sequence = useTableSequence(ctx.instance.id, ctx.instance.group, tool.name, ctx.instance.symbol)
+  // 个股预览（#2985）：接了的工具（PREVIEW_TOOLS，初版是行情明细）把宿主的预览浮层交给表。
+  const sequence = useTableSequence(
+    ctx.instance.id,
+    ctx.instance.group,
+    tool.name,
+    ctx.instance.symbol,
+    PREVIEW_TOOLS.has(String(ctx.settings.tool)) ? host.stockPreview : undefined,
+  )
   const list = resolveWatchlist(lists, ctx.settings.list)
   const symbols = useMemo(() => watchlistSymbols(list), [list])
   // /mine：自选与持仓的品种（重点资讯判「涉及自选、持仓」）。持仓是台账里数量不为 0 的仓位；只有绑了 /mine 的工具才读台账。
@@ -126,9 +140,11 @@ export function AnalysisBody({
   // 联动用最新的 dispatch（ctx 每次渲染都是新的）；在提交之后记下，不在渲染里写 ref。
   const dispatch = useRef(ctx.dispatch)
   const openDialog = useRef(ctx.openDialog)
+  const symbolNow = useRef(ctx.instance.symbol)
   useLayoutEffect(() => {
     dispatch.current = ctx.dispatch
     openDialog.current = ctx.openDialog
+    symbolNow.current = ctx.instance.symbol
   })
   const listId = list.id
   const listName = watchlistName(list)
@@ -140,12 +156,15 @@ export function AnalysisBody({
       // 品种是面板实例上的；板块、交易日是带同步的设置（spec.tsx），都走 dispatch：照常存档、进 Agent 日志；跟周期一样不进撤销（同组会分叉）。
       link: (channel, value) => {
         // 交易日只认 YYYY-MM-DD：别的写法（2026/10/29、带时刻的）写进去，工具条认不出、取数也会失败，不写。
-        if (channel === 'tradeDate' && !TRADE_DATE.test(value)) return
+        // 空串是「回到最近交易日」（同工具条上的清除，选股公式的「回到最近」用，#2733），照写。
+        if (channel === 'tradeDate' && value !== '' && !TRADE_DATE.test(value)) return
         dispatch.current(
           channel === 'symbol' ? { type: 'symbol', symbol: value } : { type: 'set', key: channel, value },
         )
       },
       dataset: (id) => datasetProvider(id, connections, choices),
+      watchRows,
+      pastDay,
       // 行菜单的加自选与新建提醒（#2486）：都走宿主的唯一入口（自选的 watchlistAction、提醒对话框），不另开旁路。
       rowActions: {
         addToWatchlist: {
@@ -155,6 +174,15 @@ export function AnalysisBody({
         newAlert: (symbol) => openDialog.current({ type: 'alert', symbol }),
       },
       retry: () => setAttempt((value) => value + 1),
+      // 在图上看某一段（#3043）：先换品种再 showRange，同「数据」面板的「在图上看」（data-status/show-on-chart.ts）；没进联动组时 showRange 回原因。
+      showRange: (symbol, from, to) => {
+        if (symbolNow.current !== symbol) {
+          const changed = dispatch.current({ type: 'symbol', symbol })
+          if (!changed.ok) return changed
+        }
+        const shown = dispatch.current({ type: 'showRange', symbol, from, to })
+        return shown.ok ? { ok: true } : shown
+      },
       // 来源角标的「打开原表」（#1069）：在这个面板旁边开一个只含这张表的分析组件面板，定义由我们生成、不经 Agent。
       openTable: (dataset, params) =>
         host.placePanel(ctx.instance.id, 'analysis', {
@@ -164,7 +192,7 @@ export function AnalysisBody({
         }),
     }),
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- service 不在 env 里读，只用来在服务的数据源列表到达时重建 env
-    [connections, choices, service, host, ctx.instance.id, listId, listName],
+    [connections, choices, service, host, ctx.instance.id, listId, listName, watchRows, pastDay],
   )
   const saveParams = (params: Record<string, unknown>) => {
     dispatch.current({ type: 'set', key: 'params', value: JSON.stringify(params) })
@@ -246,6 +274,17 @@ export function AnalysisBody({
       </PanelState>
     )
   }
+  // 全部图表的回放开着、这张表的来源不能回放：它只有实时的数，拿来当回放时刻的数就是看到了未来，所以回放期间不显示（产品盘点「时间光标」）。
+  const live = [...tool.datasets].find((id) => datasetProvider(id, connections, choices)?.clock === 'liveDuringReplay')
+  if (live) {
+    const name = datasetName(i18n, live, knownDataset(live)?.spec.name)
+    if (compact) return <TileLack tag={t`回放中`} text={t`「${name}」的来源不能回放`} />
+    return (
+      <PanelState title={t`回放中：「${name}」的来源不能回放`}>
+        <p>{t`这张表的来源只有实时的数，回放时刻看不到它当时的样子，所以回放期间不显示。退出回放就恢复。`}</p>
+      </PanelState>
+    )
+  }
   const needsFeed = keys.has('symbol') || keys.has('watchlist') || tool.feed
   if (needsFeed && !anyConnected(connections)) {
     return (
@@ -290,7 +329,8 @@ export function AnalysisBody({
     >
       <RowSequenceContext value={sequence}>
         <AnalysisSurface
-          key={replay?.session ?? ''}
+          // 全部图表的回放换了一段（开始、换起点、退出）：整块重建，表按新的时刻重取。单图回放只管那张图，看板不跟。
+          key={replayFollows(replay) ? replay.session : ''}
           definition={worded ?? tool.definition}
           env={env}
           data={data}

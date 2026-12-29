@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Button as ButtonBase, buttonVariants, cn } from '@katana-ui/react'
-import type { ButtonHTMLAttributes } from 'react'
+import type { ButtonHTMLAttributes, Ref } from 'react'
 
 // 组件卡 Controls · 按钮。里面是 @katana-ui/react 的 Button（Radix 底座，#1795）；外观照 OpenMarket action-btn，在包里。
 // 原来是 ui.css 里的 .k-btn 皮肤。.k-btn / pri / dan / lnk / sm 留作钩子（面板里有按它们调的规则，测试与深色主题按它们找按钮）。
@@ -19,7 +19,7 @@ export function Button({
   className,
   pending,
   ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & Look & { pending?: boolean }) {
+}: ButtonHTMLAttributes<HTMLButtonElement> & Look & { pending?: boolean; ref?: Ref<HTMLButtonElement> }) {
   return (
     <ButtonBase
       {...props}

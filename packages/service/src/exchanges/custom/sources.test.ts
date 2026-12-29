@@ -35,6 +35,29 @@ const fetch = (async () =>
     headers: { 'content-type': 'application/json' },
   })) as unknown as typeof globalThis.fetch
 
+describe('限速快照（#3002）', () => {
+  it('每个数据集一个请求口，rpm 是配置里的；取过一次记一次发出；删了连接就不在了', async () => {
+    const custom = createCustomSources({ reserved: ['ashare'], fetch })
+    expect(custom.rate()).toEqual([])
+    await custom.save(config('my-indices'))
+    const scope = createScope(adapterSet([], custom), clock)
+    expect(custom.rate()).toMatchObject([
+      {
+        id: 'my-indices:cn.indices',
+        source: 'my-indices',
+        upstream: 'Indices',
+        datasets: ['cn.indices'],
+        rpm: 6000,
+        queued: 0,
+      },
+    ])
+    await scope.resolve('my-indices', clock)!.query!('cn.indices', {}, signal)
+    expect(custom.rate()[0].minute.sent).toBe(1)
+    await custom.remove('my-indices')
+    expect(custom.rate()).toEqual([])
+  })
+})
+
 describe('按配置接的数据源进 hub', () => {
   it('存了就进清单、通知订阅的；能取表，来源写连接的 id；删了就不在了', async () => {
     const custom = createCustomSources({ reserved: ['ashare'], fetch })

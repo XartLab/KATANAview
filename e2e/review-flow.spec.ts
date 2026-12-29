@@ -61,7 +61,7 @@ async function useBuiltin(page: Page) {
     const discover = () => (window as unknown as { katanaDiscover: () => Promise<unknown> }).katanaDiscover()
     Object.assign(window, {
       harnessAgent: agent,
-      katanaDesktop: { service: discover, onServiceChanged: () => () => {} },
+      katanaDesktop: { service: discover, onServiceChanged: () => () => {}, setAppearance: () => {} },
     })
   }, BUILTIN)
 }
@@ -129,6 +129,11 @@ test('盘后线：任务写复盘报告，放进看板成草稿，接受后刷�
   test.setTimeout(180_000)
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
+  // React 开发版把无效的 HTML 嵌套报给控制台，不会触发 pageerror。
+  page.on('console', (message) => {
+    if (message.type() === 'error' && /cannot be a descendant of|cannot contain a nested/.test(message.text()))
+      errors.push(message.text())
+  })
   // 看板：复盘总结与明日验证两格，旁边是收件箱。稿存进真的 IndexedDB（测刷新后还在）。
   const board = JSON.stringify({
     tiles: [
@@ -151,7 +156,9 @@ test('盘后线：任务写复盘报告，放进看板成草稿，接受后刷�
     })
   await page.addInitScript(() => {
     const discover = () => (window as unknown as { katanaDiscover: () => Promise<unknown> }).katanaDiscover()
-    Object.assign(window, { katanaDesktop: { service: discover, onServiceChanged: () => () => {} } })
+    Object.assign(window, {
+      katanaDesktop: { service: discover, onServiceChanged: () => () => {}, setAppearance: () => {} },
+    })
   })
   await open(beijing('2026-11-12T15:20:00'))
   const tile = (name: string) => page.locator(`.kc-board-tile[aria-label="${name}"]`)

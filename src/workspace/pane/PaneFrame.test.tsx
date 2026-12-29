@@ -65,6 +65,14 @@ describe('面板标签', () => {
   it('自己改过名的照改的名字', () => {
     expect(widgetLabel({ ...widget('positions', null), title: '我的仓位' })).toBe('我的仓位')
   })
+  it('A 股的图表标签写「名字 代码」；别的市场、没有简称、别的面板不变', () => {
+    const stock = { venue: 'XSHE', name: '广东鸿图' }
+    expect(widgetLabel(widget('chart', '002101.XSHE'), stock)).toBe('广东鸿图 002101')
+    expect(tabLabel(widget('chart', '002101.XSHE'), stock)).toBe('广东鸿图 002101')
+    expect(widgetLabel(widget('chart', '002101.XSHE'))).toBe('002101')
+    expect(widgetLabel(widget('chart', 'SIM1USDT-PERP.SIM'), { venue: 'SIM', name: '模拟' })).toBe('SIM1USDT.P')
+    expect(widgetLabel(widget('dom', '002101.XSHE'), stock)).toBe('市场深度 002101')
+  })
 })
 
 describe('PaneFrame 的无障碍名字', () => {
@@ -107,11 +115,12 @@ const panel = (id: string, title?: string): PanelInstance => ({
   config: { settings: {}, columns: [], toolbar: { hidden: [], order: [] }, layers: [], template: null },
 })
 
-function tabbedPane(active: number, maximized = false) {
+function tabbedPane(active: number, maximized = false, toolbar?: ReactNode) {
   return renderToStaticMarkup(
     <PaneFrame
       widgets={[panel('a', '甲'), panel('b', '乙'), panel('c', '丙')]}
       activeWidgetIndex={active}
+      toolbar={toolbar}
       position={1}
       catalog={[]}
       focused={false}
@@ -137,6 +146,45 @@ describe('PaneFrame 的 Tab 条（#22）', () => {
     const header = html.match(/<header[^>]*>(.*?)<\/header>/s)?.[1] ?? ''
     expect(header).toContain('role="tablist"')
     expect(html.slice(html.indexOf('</header>'))).not.toContain('role="tablist"')
+  })
+
+  // #2357：页签加工具一行放得下就同一行，放不下才两行。服务端渲染与首帧按「放得下」画（一行），量过宽度以后才可能落到第二行
+  // （use-stacked-head.ts，两行的样子在 e2e/pane-tab-reorder.spec.ts 里量真实的位置）。
+  it('叠了几个面板：先按一行画，页签与工具条都在头部里', () => {
+    const html = tabbedPane(1, false, <div>工具条</div>)
+    const header = html.match(/<header[^>]*>(.*?)<\/header>/s)?.[1] ?? ''
+    expect(header).toContain('role="tablist"')
+    expect(header).toContain('工具条')
+    // 工具条的外框一直在（两行时靠样式换行，里面的按钮不重建、不丢焦点）；是不是两行看 is-stacked。
+    expect(html).not.toContain('is-stacked')
+  })
+
+  it('叠了几个面板但面板没有工具条：没有第二行', () => {
+    expect(tabbedPane(1)).not.toContain('kc-pane-toolrow')
+  })
+
+  it('一个面板：工具条在头部里，没有第二行', () => {
+    const html = withPanel(panel('a'), true)
+    expect(html.match(/<header[^>]*>(.*?)<\/header>/s)?.[1]).toContain('工具条')
+    expect(html).not.toContain('kc-pane-toolrow')
+  })
+
+  it('页签的位置与总数按格子里全部页签计（条上可能只画一部分）', () => {
+    const html = tabbedPane(1)
+    expect(
+      [...html.matchAll(/aria-posinset="(\d)" aria-setsize="(\d)"/g)].map((match) => [match[1], match[2]]),
+    ).toEqual([
+      ['1', '3'],
+      ['2', '3'],
+      ['3', '3'],
+    ])
+  })
+
+  it('每个页签带它在格子里的序号；量宽度的影子不进读屏、没有文字', () => {
+    const html = tabbedPane(1)
+    expect([...html.matchAll(/role="tab"[^>]*data-index="(\d)"/g)].map((match) => match[1])).toEqual(['0', '1', '2'])
+    expect(html).toContain('class="kc-widget-tabs-ghost" aria-hidden="true"')
+    expect(html.match(/data-text="[^"]*"/g)).toEqual(['data-text="甲"', 'data-text="乙"', 'data-text="丙"'])
   })
 
   it('头部没有常驻的「最大化」；最大化以后才出「还原」', () => {

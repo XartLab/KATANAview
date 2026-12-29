@@ -4,6 +4,9 @@
 //   POST /data-status/refetch         {schema, instrument, from, to}（毫秒，UTC 日边界）→ {result, dataset}：把这段与现有缺口相交的部分
 //                                     按序列原来的来源重取一遍，写进仓库并记进取数记录（refetchRange）；不改已存的值，不做版本（决策记录 0046 的边界不变）
 //   POST /data-status/daily/check    {items: [{instrument, source}]}（1–50 只）→ {warehouse, results: DailyStatus[]}：自选的近一年日 K 齐不齐（daily-prepare.ts）；只读
+//   GET  /data-status/rate           {at, limiters: LimiterSnapshot[]}（exchanges/rate-meter.ts）：各数据源请求口的限频快照——rpm、桶里几个、排队数、
+//                                     最早一个等了多久、预计还要多久、冷却（剩多久、原因）、最近一分钟发出 / 被限；只读，「限速排队」一列按它显示（#3002）
+//   POST /data-status/trades/before  {items: [{instrument, at}]}（1–50 个）→ {results}：逐笔存档里每个时刻之前 5 秒内最近一笔成交价（trade-price.ts）；只读
 //   POST /data-status/daily/prepare  同上，可带 retry: true（人点了重试，源回过空的段也重取）→ {warehouse, results}：缺的段按品种的来源取回来写进仓库，再看一遍；同一只同时只补一次
 // 重取只认现有缺口：请求的区间与缺口不相交回 409 no_gap，所以接口不能被用来反复重取已经取全的历史。
 // 过的关同别的接口：Host、Origin、Bearer token（access.ts）。
@@ -15,9 +18,12 @@ import { OHLCV_INTERVAL_NS } from '@katanaview/market/wire/standard/records'
 import { msToNs } from '@katanaview/market/wire/standard/fixed'
 import { refetchRange, type BackfillSource, type RefetchResult } from '../warehouse/backfill.ts'
 import { findGaps } from '../warehouse/gaps.ts'
+import type { TradeArchive } from '../warehouse/trade-archive.ts'
 import type { ListedSeries, Warehouse } from '../warehouse/warehouse.ts'
-import { datasetStatus, readDataStatus, type DatasetStatus } from './status.ts'
+import { datasetStatus, readDataStatus, warehouseState, type DatasetStatus } from './status.ts'
+import { parsePriorItems, priorTrades } from './trade-price.ts'
 import { checkDaily, parseDailyItems, parseDailyRetry, prepareDaily } from './daily-prepare.ts'
+import type { LimiterSnapshot } from '../exchanges/rate-meter.ts'
 
 export const DATA_STATUS_PATH = '/data-status'
 
@@ -29,6 +35,10 @@ export type DataStatusScope = {
   sourceOf(series: ListedSeries): BackfillSource | undefined
   /** 按来源 id 取数据源：自选补日 K 时品种还不在仓库里，没有序列可问（没给就是都不能补）。 */
   sourceById?(source: string): BackfillSource | undefined
+  /** 各数据源请求口的限频快照（#3002）；没给是没有登记的限频器（空表）。 */
+  rate?(): LimiterSnapshot[]
+  /** 逐笔成交存档：问「这一刻之前最近一笔成交价」用；没有数据目录是 undefined。 */
+  trades?: Pick<TradeArchive, 'trades'>
   now(): number
 }
 
@@ -136,7 +146,11 @@ export async function routeDataStatus(
       const now = scope?.now ?? Date.now
       if (!scope?.warehouse) return reply(200, { warehouse: 'none', at: now(), datasets: [] })
       const status = await readDataStatus(scope.warehouse, scope.now)
-      return reply(200, { warehouse: scope.warehouse.readOnly ? 'read-only' : 'ready', ...status })
+      return reply(200, { ...warehouseState(scope.warehouse), ...status })
+    }
+    if (pathname === `${DATA_STATUS_PATH}/rate`) {
+      if (request.method !== 'GET') return reply(405, { error: 'method_not_allowed' })
+      return reply(200, { at: (scope?.now ?? Date.now)(), limiters: scope?.rate?.() ?? [] })
     }
     if (pathname === `${DATA_STATUS_PATH}/refetch`) {
       if (request.method !== 'POST') return reply(405, { error: 'method_not_allowed' })
@@ -154,6 +168,14 @@ export async function routeDataStatus(
         ? reply(200, { result: done.result, dataset: done.dataset })
         : reply(done.status, { error: done.error })
     }
+    if (pathname === `${DATA_STATUS_PATH}/trades/before`) {
+      if (request.method !== 'POST') return reply(405, { error: 'method_not_allowed' })
+      // 请求体上限 16 KiB：50 个 × 每个约 200 字节，同 daily/check。
+      const items = parsePriorItems(await readJson(request, 16 * 1024))
+      if (!items) return reply(400, { error: 'invalid' })
+      if (!scope?.trades) return reply(200, { results: items.map((item) => ({ ...item, price: null, time: null })) })
+      return reply(200, { results: await priorTrades(scope.trades, items) })
+    }
     if (pathname === `${DATA_STATUS_PATH}/daily/check` || pathname === `${DATA_STATUS_PATH}/daily/prepare`) {
       if (request.method !== 'POST') return reply(405, { error: 'method_not_allowed' })
       // 请求体上限 16 KiB：50 只 × 每只最多约 200 字节（品种 128 + 来源 64 + 键名与引号）≈ 10 KiB，取整到 16 KiB（推导）
@@ -165,7 +187,7 @@ export async function routeDataStatus(
       const results = pathname.endsWith('/check')
         ? await checkDaily(daily, items)
         : await prepareDaily(daily, items, log, parseDailyRetry(body))
-      return reply(200, { warehouse: scope.warehouse.readOnly ? 'read-only' : 'ready', results })
+      return reply(200, { ...warehouseState(scope.warehouse), results })
     }
     return reply(404, { error: 'not_found' })
   } catch (error) {
@@ -178,8 +200,11 @@ export async function routeDataStatus(
 export function createMainDataStatus(options: {
   warehouse: Promise<Warehouse | null>
   sourceOf: (source: string) => BackfillSource | undefined
+  trades?: Pick<TradeArchive, 'trades'>
   /** 其余范围（测试车道）的仓库；正式运行没有。 */
   other?: (principal: Principal) => Promise<DataStatusScope | null>
+  /** 主范围的数据源请求口的限频快照（A 股公开数据、按配置接的源，#3002）。 */
+  rate?: () => LimiterSnapshot[]
   now?: () => number
 }): DataStatusService {
   const now = options.now ?? (() => Date.now())
@@ -190,6 +215,8 @@ export function createMainDataStatus(options: {
         warehouse: await options.warehouse,
         sourceOf: (series) => (series.source ? options.sourceOf(series.source) : undefined),
         sourceById: options.sourceOf,
+        ...(options.rate ? { rate: options.rate } : {}),
+        ...(options.trades ? { trades: options.trades } : {}),
         now,
       }
     },

@@ -85,22 +85,48 @@ export const COMPONENT_NAMES: readonly string[] = [
   'MarketPulse',
   'ThemeCards',
   'LimitTimeline',
+  'ScoreCycle',
   'Sentiment',
+  'EmotionRadar',
   'RpsBoard',
   'FearGreedBoard',
   'BoardRotation',
+  'MoneyShift',
+  'LadderReplay',
+  'BoardQuadrant',
+  'BoardMembers',
+  'NextSeal',
+  'AuctionHold',
+  'NearLimit',
+  'MarketHead',
+  'ThemeLanes',
+  'SealOutcome',
   'BoardStrength',
+  'FormulaScreen',
   'Financials',
   'LimitDesk',
   'TurnoverForecast',
   'SealBook',
+  'DeskFocus',
+  'PrevSealed',
+  'RecapHead',
   'EmotionCurves',
   'CnEvents',
   'DailyDigest',
   'CloseCompare',
   'KeyNews',
+  'BullHistory',
   'ReminderList',
   'ThemePool',
+  'AuctionDesk',
+  'AuctionScore',
+  'IntradaySignals',
+  'SpeedBoard',
+  'QuotesGrid',
+  'MinuteSignals',
+  // 指数页（#2661）
+  'Candles',
+  'Intraday',
 ]
 
 // 能取到东西的地址：http(s):// 或协议相对的 //host.tld（照 OpenAlgo 的 render_ui，2026-10-09 读自其源码）。
@@ -142,27 +168,54 @@ const DATA_PROPS: Readonly<Record<string, readonly string[]>> = {
   ThemeCards: ['rows'],
   LimitTimeline: ['rows'],
   Sentiment: ['score'],
+  Candles: ['rows'],
+  Intraday: ['rows'],
   BoardRotation: ['lines', 'rotation', 'rank'],
+  MoneyShift: ['flow'],
+  LadderReplay: ['ladder'],
+  BoardQuadrant: ['days'],
+  BoardMembers: ['rows'],
+  NextSeal: ['ladder'],
+  AuctionHold: ['queue'],
+  NearLimit: ['near'],
+  MarketHead: ['indices'],
+  ThemeLanes: ['reasons'],
+  SealOutcome: ['prev'],
   BoardStrength: ['boards'],
+  FormulaScreen: ['hits', 'counts'],
   Financials: ['table'],
   LimitDesk: ['limitUp'],
   TurnoverForecast: ['rows'],
   SealBook: ['rows'],
+  DeskFocus: ['themes'],
+  PrevSealed: ['prev'],
+  RecapHead: ['sentiment'],
   EmotionCurves: ['rows', 'members'],
   CnEvents: ['rows'],
   KeyNews: ['news'],
+  BullHistory: ['rows', 'path'],
   ReminderList: ['rows'],
   ThemePool: ['rows'],
+  AuctionDesk: ['rows'],
+  AuctionScore: ['auction', 'base'],
+  MinuteSignals: ['rows'],
+  ScoreCycle: ['rows'],
 }
 
-/** 写了才查的显示数据的属性：Sparkline 画成 KPI 瓦片（display: tile，#669）时的数与变化，写了就得来自平台函数。 */
+/** 写了才查的显示数据的属性：Sparkline 画成 KPI 瓦片（display: tile，#669）时的数与变化、Series 的事件旗（#2423），写了就得来自平台函数。 */
 const OPTIONAL_DATA_PROPS: Readonly<Record<string, readonly string[]>> = {
   Sparkline: ['value', 'change'],
-  BoardRotation: ['index'],
+  Series: ['events'],
+  BoardRotation: ['index', 'relay', 'members', 'limitUp'],
+  MoneyShift: ['members', 'stocks', 'limitUp'],
+  LadderReplay: ['broken', 'changes', 'reasons'],
+  BoardQuadrant: ['members'],
+  NextSeal: ['reasons', 'before', 'beforeReasons'],
+  AuctionHold: ['prev', 'ladder'],
   LimitDesk: ['broken', 'reasons', 'prevLimitUp'],
   TurnoverForecast: ['sentiment'],
   // 情绪温度的档位与今昨两张表（#3115）：今列、昨列与档名都从这里画，同 score 一样只许来自平台函数。
-  Sentiment: ['level', 'sentiment', 'digest'],
+  Sentiment: ['level', 'rows', 'digest'],
 }
 
 /**
@@ -343,6 +396,7 @@ const CN_NESTED_CALLS: Readonly<Record<string, readonly (readonly string[])[]>> 
 const CN_VALUE_MAPS: Readonly<Record<string, readonly string[]>> = {
   MarketPulse: ['counts', 'readings'],
   Sentiment: ['today', 'yesterday'],
+  EmotionRadar: ['dimensions'],
 }
 
 function checkCnPieces(item: AnalysisComponent): Problem[] {
@@ -589,7 +643,10 @@ export function boundCalls(definition: AnalysisDefinition): Set<string> {
   return calls
 }
 
-/** 定义里 query 取的数据集（写成字面量的那些）：面板按它看有没有连接提供（#442）。 */
+/** 件里的附带数据：没有数据源提供时件自己写缺什么，不挡住整格。板块强弱图与板块排行点中一个板块才看成分，没有成分照样画。 */
+const SIDE_DATA: Record<string, string> = { BoardQuadrant: 'members', BoardMembers: 'rows' }
+
+/** 定义里 query 取的、少了就没法显示的数据集（写成字面量的那些）：面板按它看有没有连接提供（#442）。 */
 export function boundDatasets(definition: AnalysisDefinition): Set<string> {
   const datasets = new Set<string>()
   const walk = (value: unknown) => {
@@ -600,7 +657,8 @@ export function boundDatasets(definition: AnalysisDefinition): Set<string> {
     if (!isObject(value)) return
     if (callName(value) === 'query' && isObject(value.args) && typeof value.args.dataset === 'string')
       datasets.add(value.args.dataset)
-    for (const key of Object.keys(value)) walk(value[key])
+    const side = typeof value.component === 'string' ? SIDE_DATA[value.component] : undefined
+    for (const key of Object.keys(value)) if (key !== side) walk(value[key])
   }
   walk(definition.components)
   return datasets

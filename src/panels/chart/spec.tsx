@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { ViewSwitcher } from '@katana-ui/react'
 import { msg, t } from '@lingui/core/macro'
 import { Trans } from '@lingui/react/macro'
 import { hotkeyKeys } from '../../hotkeys/match'
+import { COMPARE_LINK, COMPARE_PAIR, isComparePairId } from '../kit/compare-link'
 import {
   CalendarDays,
   Bell,
@@ -10,6 +10,7 @@ import {
   Copy,
   Download,
   Eye,
+  Flame,
   Grid3x3,
   LayoutGrid,
   Layers,
@@ -79,14 +80,14 @@ import { ReplayTool } from './replay/ReplayTool'
 import { TimeframeTool } from './timeframe/TimeframeTool'
 import {
   chooseInterval,
-  currentInterval,
   favoriteIntervals,
-  intervalKey,
   INTERVAL_KEY_PATTERN,
   parseInterval,
   shortLabel,
   validIntervalKey,
 } from './timeframe/timeframes'
+import { currentInterval, INTERVAL_DEFAULTS, intervalKey } from '../kit/chart-interval'
+import { BACKTEST_SETTING, BACKTEST_SETTING_LENGTH } from '../kit/order/backtest-setup'
 import { confirmAboveField, nativeBracketAttachField } from '../kit/order/confirm-rule'
 import { PNL_UNITS } from './trade/position-pnl'
 import { bidAskFields, highLowFields, studyLabelFields } from './appearance/axis-values'
@@ -100,6 +101,7 @@ import {
 import { statusLineFields } from './hud/status-line'
 import { timeAxisFields } from './appearance/time-axis'
 import { layerColor, layerDef, layerInputs } from './indicators/studies'
+import { pineStrategyLayers, strategyLayers } from './indicators/strategy-overlay'
 import { adjustBlocked } from './appearance/adjust-mode'
 import { COMPARE_INPUTS, COMPARE_REF, compareActions, compareColorToken, isCompare } from './appearance/compare'
 import { PRICE_SIDES, scaleEntries } from './appearance/price-scale'
@@ -181,7 +183,7 @@ const fields: FieldSpec[] = [
     label: msg`柱类型`,
     tab: 'interval',
     type: 'enum',
-    default: 'time',
+    default: INTERVAL_DEFAULTS.barType,
     options: BAR_TYPES,
     sync: 'interval',
   },
@@ -190,7 +192,7 @@ const fields: FieldSpec[] = [
     label: msg`时间框架`,
     tab: 'interval',
     type: 'enum',
-    default: 'M5',
+    default: INTERVAL_DEFAULTS.timeframe,
     // 取的时候才翻译：设置页每次渲染都读，换语言跟得上。
     get options() {
       return timeframes()
@@ -204,7 +206,7 @@ const fields: FieldSpec[] = [
     hint: msg({ message: '单位随柱类型：笔数、成交量或最小价位数', context: 'tooltip' }),
     tab: 'source',
     type: 'number',
-    default: 500,
+    default: INTERVAL_DEFAULTS.barSize,
     min: 1,
     max: 1_000_000,
     sync: 'interval',
@@ -219,7 +221,7 @@ const fields: FieldSpec[] = [
     hint: msg({ message: 'Reversal 柱：走出 Probe 后回撤多少个最小价位收柱', context: 'tooltip' }),
     tab: 'source',
     type: 'number',
-    default: 500,
+    default: INTERVAL_DEFAULTS.reversalValue,
     min: 1,
     max: 1_000_000,
     sync: 'interval',
@@ -231,7 +233,7 @@ const fields: FieldSpec[] = [
     hint: msg({ message: '新价线图表柱：取每根几分钟的时间柱的收盘价画线', context: 'tooltip' }),
     tab: 'source',
     type: 'number',
-    default: 5,
+    default: INTERVAL_DEFAULTS.lineBreakMinutes,
     min: 1,
     max: 1440,
     sync: 'interval',
@@ -246,7 +248,7 @@ const fields: FieldSpec[] = [
     hint: msg({ message: '点数图柱：价格反向走几格换一列，经典是 3 格', context: 'tooltip' }),
     tab: 'source',
     type: 'number',
-    default: 3,
+    default: INTERVAL_DEFAULTS.pnfReversal,
     min: 1,
     max: 1_000_000,
     sync: 'interval',
@@ -366,6 +368,16 @@ const fields: FieldSpec[] = [
       context: 'tooltip',
     }),
   },
+  // 图上策略的回测设置（kit/order/backtest-setup.ts，JSON）：回测面板改它，不进设置窗，也不进撤销。
+  {
+    key: BACKTEST_SETTING,
+    label: msg`策略回测`,
+    tab: 'layout',
+    type: 'text',
+    default: '',
+    maxLength: BACKTEST_SETTING_LENGTH,
+    noHistory: true,
+  },
   // 最大化的副图（图层 id，空是没有）：图上点按钮存在这里。tab 不在 tabs 里，不进设置窗；折叠存在图层上，先后就是图层的先后。
   { key: 'maximizedPane', label: msg`最大化的窗格`, tab: 'layout', type: 'text', default: '', maxLength: 64 },
 
@@ -429,6 +441,25 @@ const fields: FieldSpec[] = [
     default: '',
     maxLength: 10,
     sync: 'tradeDate',
+  },
+  // 多股对比的成员（复盘吧 Z97，#3005，kit/compare-link.ts）：同一页里的成员跨品种同步十字线时刻、可见时间范围与交易日。
+  // 由「多股对比」一键排出的图带上；设置页里不列（interval 页签不在 tabs 里），在多股对比条上开关时间同步。
+  {
+    key: COMPARE_LINK,
+    label: msg`多股对比成员`,
+    tab: 'interval',
+    type: 'bool',
+    default: false,
+  },
+  {
+    // 同一只股票那一对图的标记（kit/compare-link.ts），同上不在设置页里列。
+    key: COMPARE_PAIR,
+    label: msg`多股对比的哪一对`,
+    tab: 'interval',
+    type: 'enum',
+    default: '',
+    options: [['', msg`无`]],
+    accepts: isComparePairId,
   },
   {
     key: 'favoriteChartTypes',
@@ -1051,20 +1082,6 @@ const fields: FieldSpec[] = [
   { key: 'positionUp', label: msg`仓位盈利色`, tab: 'trading', type: 'color', default: '', tip: COLOR_HINT },
   { key: 'positionDown', label: msg`仓位亏损色`, tab: 'trading', type: 'color', default: '', tip: COLOR_HINT },
   {
-    key: 'strategyTradeView',
-    label: msg`交易显示`,
-    tab: 'trading',
-    type: 'enum',
-    default: 'price',
-    options: [
-      ['price', msg`只看价格`],
-      ['intervals', msg`持仓区间`],
-      ['links', msg`开平连线`],
-      ['markers', msg`买卖标记`],
-    ],
-    tip: msg({ message: '选择交易记录在主图上的显示方式。挂单、仓位和止盈止损线单独设置。', context: 'tooltip' }),
-  },
-  {
     key: 'showExecutions',
     label: msg`成交标记`,
     tab: 'trading',
@@ -1080,9 +1097,9 @@ const fields: FieldSpec[] = [
     label: msg`成交标签`,
     tab: 'trading',
     type: 'bool',
-    default: true,
+    default: false,
     tip: msg({
-      message: '成交箭头旁写「数量 @ 价」。关了「成交标记」就没有箭头，也没有标签。',
+      message: '在实心箭头旁显示方向和数量。悬停可看成交价。',
       context: 'tooltip',
     }),
   },
@@ -1321,23 +1338,6 @@ const chartTypeButtons = (ctx: PanelContext) => {
   )
 }
 
-function tradeViewOptions() {
-  return [
-    ['price', t`只看价格`],
-    ['intervals', t`持仓区间`],
-    ['links', t`开平连线`],
-    ['markers', t`买卖标记`],
-  ] as const
-}
-
-const tradeViewEntries = (ctx: PanelContext): MenuEntry[] =>
-  tradeViewOptions().map(([value, label]) => ({
-    type: 'item',
-    label,
-    checked: (ctx.settings.strategyTradeView ?? 'price') === value,
-    onSelect: () => ctx.dispatch({ type: 'set', key: 'strategyTradeView', value }),
-  }))
-
 const overlayEntries = (ctx: PanelContext): MenuEntry[] => [
   {
     type: 'item',
@@ -1494,13 +1494,31 @@ const tools: ToolSpec[] = [
     }),
   },
   {
+    id: 'heatmapLayer',
+    label: msg`订单簿热力`,
+    side: 'left',
+    cluster: 'analyze',
+    // 双图并排时不挤掉回放（J09）。热力随覆盖层收起，窄屏菜单保留同一个开关。
+    fold: 4,
+    render: (ctx) => (
+      <ToolButton
+        label={t`订单簿热力`}
+        hotkey="chart.heatmapLayer"
+        pressed={ctx.settings.heatmapLayer === true}
+        onClick={() => toggle(ctx, 'heatmapLayer')}
+      >
+        <Flame />
+      </ToolButton>
+    ),
+  },
+  {
     id: 'strategies',
     label: msg`策略`,
     side: 'left',
     cluster: 'analyze',
     fold: 2,
     render: (ctx) => (
-      <Tooltip label={t`策略回测`}>
+      <Tooltip label={t`图表脚本回测`}>
         <button
           type="button"
           className="k-tool kc-tool-text"
@@ -1512,25 +1530,9 @@ const tools: ToolSpec[] = [
     ),
     menu: (ctx) => ({
       type: 'item',
-      label: t`策略回测…`,
+      label: t`图表脚本回测…`,
       onSelect: () => ctx.openPanelDialog('indicators', 'strategies'),
     }),
-  },
-  {
-    id: 'tradeView',
-    label: msg`交易显示`,
-    side: 'left',
-    cluster: 'analyze',
-    fold: 3,
-    render: (ctx) => (
-      <ViewSwitcher
-        labels={{ trigger: t`交易显示` }}
-        views={tradeViewOptions().map(([key, label]) => ({ key, label }))}
-        value={String(ctx.settings.strategyTradeView ?? 'price')}
-        onValueChange={(value) => ctx.dispatch({ type: 'set', key: 'strategyTradeView', value })}
-      />
-    ),
-    menu: (ctx) => ({ type: 'submenu', label: t`交易显示`, entries: tradeViewEntries(ctx) }),
   },
   {
     id: 'indicatorTemplates',
@@ -1939,6 +1941,7 @@ export const chartSpec: PanelSpec = {
       : (indicatorDef(layer.ref)?.name ?? layerDef(layer)?.title ?? layer.ref),
   layerColor,
   indicatorLayers: (ref) => ref !== COMPARE_REF,
+  strategyLayer: (layer) => strategyLayers([layer]).length > 0 || pineStrategyLayers([layer]).length > 0,
   drawingTools: (id) => ALL_DRAWING_TOOLS.some((tool) => tool.id === id),
   layerInputs: (layer) => (layer.ref === COMPARE_REF ? COMPARE_INPUTS : layerInputs(layer)),
   fieldBlocked: (key, ctx) => (key === 'adjust' ? adjustBlocked(ctx.settings, ctx.instance.config.layers) : null),

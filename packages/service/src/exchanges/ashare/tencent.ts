@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 腾讯行情（免 Key，目前最稳的免费主源，#462 调研笔记第 0、1 节，2026-10-21 读；照事实自己写）：
-// - 日、周、月 K 线 /appstock/app/fqkline/get?param={sym},{day|week|month},{起},{止},{根数},{复权}：
+// - 日、周、月 K 线 /appstock/app/newfqkline/get?param={sym},{day|week|month},{起},{止},{根数},{复权}：
 //   行是 [日期, 开, 收, 高, 低, 量, …]（注意开收高低的顺序）；单次最多 640 根，超了回 param error，所以长区间分段拉（日 700 天、周 3650 天、月 18250 天一段）。
 //   这里只取不复权（复权空着）：腾讯的 qfq 是逐次减分红的等差口径，不能当比例复权用；复权由复权因子另算（#460）。
 // - 分钟 K 线 /appstock/app/kline/mkline?param={sym},{m1|m5|m15|m30|m60},,{根数}：只能取最近最多 320 根，没有起止，只有不复权。回溯就这么深，不补假柱。
@@ -19,6 +19,7 @@
 // - 北交所：K 线只回最新 1 根、分钟线为空（2026-09-20 实测），北交所的 K 线不走这里（东方财富，见 eastmoney.ts）。
 // - 量：K 线是手，科创板是股（symbols.ts 的 volumeScale）。K 线没有成交额。
 
+import type { AuctionLevels } from '@katanaview/market/cn-auction-queue'
 import type { Bar } from '@katanaview/market/datafeed'
 import type { Quote24h } from '@katanaview/market/instruments'
 import { decodeGbk, decodeJson, malformed, UpstreamError, type Provider } from '../http.ts'
@@ -100,9 +101,16 @@ export type TencentQuote = Quote24h & {
   /** 交易所口径的涨停价、跌停价（没有涨跌幅限制的是 null）。 */
   limitUp: number | null
   limitDown: number | null
+  /** 当天最高价；还没有成交的是 null。 */
+  high: number | null
   /** 行情时间（北京时间 YYYYMMDDHHMMSS）。 */
   stamp: string
+  /** 集合竞价要的几档，意思见市场包 cn-auction-queue.ts。 */
+  auction: AuctionLevels
   name: string
+  /** 今开、最高、最低（元；没有成交的是 null，#2689 盘中异动判炸板、翘板用）。字段位置 5、33、34（2026-12-05 对照腾讯快照的字段表）。 */
+  open: number | null
+  low: number | null
   /** 成交量（股）。 */
   volume: number | null
   /** 换手率（%）、量比；没有的是 null。 */
@@ -120,6 +128,16 @@ const optional = (value: string | undefined): number | null => {
   if (value === undefined || value.trim() === '') return null
   const parsed = Number(value)
   return Number.isFinite(parsed) ? parsed : null
+}
+
+/** 腾讯五档的量是手（科创板也是，见文件头），一手 100 股。 */
+const DEPTH_LOT = 100
+const lotsOf = (value: string | undefined) => (optional(value) ?? 0) * DEPTH_LOT
+
+/** 价：没有的上游写 0；没有涨跌幅限制的新股，涨跌停价写 -1（2026-12-25 实拉 301639、688815）。都是 null。 */
+const priceOf = (value: string | undefined): number | null => {
+  const parsed = optional(value)
+  return parsed !== null && parsed > 0 ? parsed : null
 }
 
 /** 行情快照的原文 → 每个品种一条（键是腾讯写法）；不认识的代码没有条目。字段数不够、关键数不是数字就是格式变了。 */
@@ -143,10 +161,26 @@ export function parseQuotes(text: string): Map<string, TencentQuote> {
       prevClose,
       changePercent: optional(fields[32]) ?? 0,
       quoteVolume: amount,
-      limitUp: optional(fields[47]) || null,
-      limitDown: optional(fields[48]) || null,
+      high: priceOf(fields[33]),
+      limitUp: priceOf(fields[47]),
+      limitDown: priceOf(fields[48]),
       stamp: fields[30],
+      // 停牌的认法同五档（见文件头，待核对）；9:30 前（含竞价）没成交是常态，按报价时刻不认。
+      ...(fields[30].slice(8, 12) >= '0930' && optional(fields[5]) === 0 && optional(fields[6]) === 0
+        ? { halted: true }
+        : {}),
+      auction: {
+        volume: scaled(optional(fields[6]), lots) ?? 0,
+        bid1: lotsOf(fields[10]),
+        bid1Price: optional(fields[9]) ?? 0,
+        bid2: lotsOf(fields[12]),
+        ask1: lotsOf(fields[20]),
+        ask1Price: optional(fields[19]) ?? 0,
+        ask2: lotsOf(fields[22]),
+      },
       name: fields[1],
+      open: optional(fields[5]) || null,
+      low: optional(fields[34]) || null,
       volume: scaled(optional(fields[36]), lots),
       turnoverRate: optional(fields[38]),
       volumeRatio: optional(fields[49]),
@@ -168,9 +202,6 @@ export type TencentDepth = {
   bids: { price: number; qty: number }[]
   asks: { price: number; qty: number }[]
 }
-
-/** 腾讯五档的量是手（科创板也是，见文件头），一手 100 股。 */
-const DEPTH_LOT = 100
 
 /** 行情快照的原文 → 每个品种的五档（键是腾讯写法）；同 parseQuotes 的格式检查。 */
 export function parseDepth(text: string): Map<string, TencentDepth> {
@@ -212,7 +243,8 @@ export function parseDepth(text: string): Map<string, TencentDepth> {
 export type TencentDay = {
   date: string
   prevClose: number | null
-  points: readonly { clock: string; price: number; cumAmount: number | null }[]
+  /** cumVolume 是到这一分钟的累计量（上游的单位：手，科创板是股；盘中分钟信号 minute-signals.ts 换成股用）。 */
+  points: readonly { clock: string; price: number; cumVolume?: number | null; cumAmount: number | null }[]
 }
 export type TencentDays = { name: string | null; days: readonly TencentDay[] }
 
@@ -246,11 +278,13 @@ export function parseDays(payload: unknown, symbol: AshareSymbol): TencentDays {
       if (clock > '1500') continue
       const price = Number(cells[1])
       const amount = cells.length >= 4 ? Number(cells[3]) : Number.NaN
+      const volume = Number(cells[2])
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
       if (!Number.isFinite(price)) throw malformed('腾讯分时')
       points.push({
         clock: `${clock.slice(0, 2)}:${clock.slice(2)}`,
         price,
+        cumVolume: Number.isFinite(volume) ? volume : null,
         cumAmount: Number.isFinite(amount) ? amount : null,
       })
     }
@@ -287,9 +321,9 @@ export function createTencent(
   provider: Provider,
   urls: TencentUrls = { kline: TENCENT_KLINE_HOSTS, quote: TENCENT_QUOTE_URL },
   now = Date.now,
+  /** 各入口冷却到什么时候；几条请求队问同一批入口时共用一份，一条被限流另一条也停。 */
+  coolingUntil = new Map<string, number>(),
 ): Tencent {
-  const coolingUntil = new Map<string, number>()
-
   /** 按顺序试入口；一个入口出错就冷却它、换下一个。全都不行时抛最后一个原因。 */
   async function kline<T>(
     path: string,
@@ -317,7 +351,7 @@ export function createTencent(
   return {
     daily: (symbol, unit, { from, to, count }, signal) =>
       kline(
-        '/appstock/app/fqkline/get',
+        '/appstock/app/newfqkline/get',
         `param=${tencentSymbol(symbol)},${unit},${from},${to},${Math.min(count, DAILY_MAX)},`,
         (payload) => parseDaily(payload, symbol, unit),
         signal,
@@ -329,13 +363,24 @@ export function createTencent(
         (payload) => parseMinutes(payload, symbol, minutes),
         signal,
       ),
-    days: (symbol, signal) =>
-      kline(
+    days: async (symbol, signal) => {
+      // 一只票的内容认不得，换入口也一样，不是入口坏了：不冷却入口、不记熔断，不连累排在后面的票。
+      const got = await kline(
         '/appstock/app/day/query',
         `code=${tencentSymbol(symbol)}`,
-        (payload) => parseDays(payload, symbol),
+        (payload) => {
+          try {
+            return parseDays(payload, symbol)
+          } catch (error) {
+            if (error instanceof UpstreamError && error.failure === 'format_changed') return error
+            throw error
+          }
+        },
         signal,
-      ),
+      )
+      if (got instanceof Error) throw got
+      return got
+    },
     quotes: (symbols, signal) =>
       provider.request(urls.quote + symbols.map(tencentSymbol).join(','), (body) => parseQuotes(decodeGbk(body)), {
         signal,

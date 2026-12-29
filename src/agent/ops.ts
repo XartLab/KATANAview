@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
+import { runPaperCycle, paperCycleSummary, watchPendingPaperCycle } from './paper-cycle'
 import { emptyFilter } from '@katanaview/market/catalog'
 import { searchInstruments } from '@katanaview/market/instruments'
 import { parseSymbolQuery } from '@katanaview/market/query'
@@ -30,6 +31,7 @@ import { EMPTY_BOARD, summarizeBoard } from '../panels/kit/whiteboard-model'
 import { isBuilt, panelName, specFor } from '../panels/registry'
 import type { FieldSpec } from '../panels/kit/types'
 import { agentTime } from '../time/format'
+import { marketBars, searchMarket } from './market'
 import { zoneOffsetMs } from '@katanaview/chart'
 import { findWidget } from '../workspace/model'
 import { isLayoutPreset, LAYOUT_PRESETS } from '../workspace/pane/split-tree'
@@ -116,6 +118,9 @@ export type OpContext = {
   visible: (workspaceId: string) => boolean
   /** 这个句柄建好时日志的最后一条编号：history() 只读这之后的（日志是整个页面共用的一份）。 */
   since: number
+  proposalId?: string
+  /** 等待人工确认期间已失效，恢复连接或权限不会使这份计划重新生效。 */
+  invalidated?: boolean
 }
 
 /**
@@ -149,6 +154,8 @@ export type WriteSpec<A extends unknown[], R> = {
   kind: 'write'
   hint?: string
   resource: Resource
+  requires?: readonly Resource[]
+  onQueued?: (ctx: OpContext, id: string) => void
   /** 这次调用碰到的工作区。 */
   target?: (controller: ConsoleController, ...args: A) => WriteTarget
   /**
@@ -395,6 +402,12 @@ const DATASETS_LOOKUP_HINT =
 const DATASETS_HEALTH_HINT =
   'Takes no arguments. For every dataset: data time (asOf), how many A-share trading days it is behind (weekends and exchange holidays do not count; null for non-A-share datasets), row count, source and refresh, or why it could not be read. Problems come first. Use it when data looks stale or missing, and say which day the data is from.'
 
+// 品种搜索与 K 线两个工具的说明（英文，给模型看；同上，自带助手与 MCP 共用，#3105）。
+const MARKET_SEARCH_HINT =
+  'Arguments: [text, options?]. Finds instruments in the directory of the open connections by code (600519, sh600519, 600519.SH, 600519.XSHG; Beijing 920/8/4 codes), name or pinyin initials, for example args ["gzmt"]. options: {limit} (default 8, at most 20). Each result: symbol (pass it to market_bars), code, name, venue, market, type (stock, index, etf, fund, future and so on) and the connection that serves it (null: no open connection). No results means no match among the open connections, not that the instrument does not exist.'
+const MARKET_BARS_HINT =
+  'Arguments: [symbol, options?]. Candlesticks of one instrument, stocks and indices alike, for example args ["600519", {"period":"1d","count":20}]. options: period 1m/5m/15m/30m/60m/1d/1w/1mo (default 1d); count (default 120, at most 500; truncated says when bars were left out); adjust none/forward/backward (A-shares default to forward; the result says which was used and why). Bars are oldest first; time is exchange local time (Beijing for A-shares). A-share daily bars also carry changePct and limit (up, down, or broken: touched limit-up but did not close there), judged on unadjusted prices; haltedDays lists suspended days, which have no bars. Name the connection and asOf when you answer, and never make up bars that are not in the result.'
+
 export const OPS = {
   /** 全部工作区、格子与面板（含完整设置、列、工具条、模板状态）。范围外的工作区整个不出现。 */
   describe: read(
@@ -591,6 +604,27 @@ export const OPS = {
     ),
     /** 每个数据集的健康（#2773，TSP H07）：数据时刻、落后几个 A 股交易日、行数、来源，取不到的原因。 */
     health: read('state', PLATFORM, ({ controller }) => datasetHealth(controller), DATASETS_HEALTH_HINT),
+  },
+  /**
+   * 品种搜索与 K 线（#3105，TSP O06 / H02）：读的是面板用的同一份品种目录与 K 线（agent/market.ts），结果成形在市场包的 agent-market.ts。
+   * 只读，资源归 state，平台内容；工具表由这张表生成，所以自带助手与 MCP 两边都有 market_search、market_bars（决策记录 0060）。
+   */
+  market: {
+    /** 按代码、名称、拼音搜品种：每条带品种 id、名称、场所、类型、取数的连接。 */
+    search: read(
+      'state',
+      PLATFORM,
+      ({ controller }, text: string, options?: { limit?: number }) => searchMarket(controller, text, options),
+      MARKET_SEARCH_HINT,
+    ),
+    /** 一只的 K 线：周期、根数、复权可选；A 股日线带涨跌幅与涨跌停标记、单列停牌日；结果头写连接、数据时刻、是否截断。 */
+    bars: read(
+      'state',
+      PLATFORM,
+      ({ controller }, symbol: string, options?: { period?: string; count?: number; adjust?: string }) =>
+        marketBars(controller, symbol, options),
+      MARKET_BARS_HINT,
+    ),
   },
 
   /** 这个 Agent 自己的操作记录（含被拒的、进待确认的）；日志面板里看得到所有 Agent 的。 */
@@ -1026,7 +1060,18 @@ export const OPS = {
     positions: read('tradeRead', PLATFORM, ({ controller }, account?: string) =>
       controller.execution.positions(account),
     ),
-    /** 提交一张待确认的订单（可带止盈 takeProfit、止损 stopLoss）；note 写理由，给人看。 */
+    requestPaperCycle: write<
+      [account: string, instrument: string, qty: string, price: string],
+      Promise<{ ok: boolean; message: string }>
+    >({
+      resource: 'orders',
+      hint: 'Arguments: [paper account ID, OKX USDT spot ref, quantity string, limit price string]. One approval for a single cycle: limit buy, cancel unfilled, market buy, reduce-only market sell. Never retry automatically.',
+      requires: ['tradeRead'],
+      queue: paperCycleSummary,
+      onQueued: watchPendingPaperCycle,
+      entry: () => ({ execution: true, action: { type: 'paper.cycle' } }),
+      run: runPaperCycle,
+    }),
     requestCancel: write<[account: string, order: string], Promise<{ ok: boolean; message?: string }>>({
       resource: 'orders',
       hint: 'Arguments: [account, orderId]. Request cancellation of one working paper order. Wait for human approval.',

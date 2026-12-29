@@ -5,6 +5,8 @@ import { knownInstrument } from '../connections/sources/data-sources'
 import { replaySourceFor } from '../connections/sources/sources'
 import { D, type InstrumentInput } from '@katanaview/ledger'
 import type { Instrument } from '@katanaview/market/instruments'
+import { isCnVenue } from '@katanaview/market/catalog'
+import { rulesFor } from '@katanaview/market/rules'
 
 // 界面在开回放账户、下单之前要知道的几样提示，都从前端这一侧已有的东西来（品种目录、回放状态）：品种规格、默认数量、这一段回放里这个品种会按什么撮合。
 // 它们只是表单上的提示；实际的撮合、规格以服务里的网关为准（回放场所在服务里，决策记录 0029）。
@@ -23,7 +25,8 @@ export function appFidelity(instrument: string): 'tick' | 'bar' | null {
   if (!replay) return null
   const history = historyOf(replay.session, instrument)
   if (!history) return 'tick'
-  return replayTradesGap([history], history.product, Math.floor(replayTime(replay, Date.now())), Date.now())
+  const now = Date.now()
+  return replayTradesGap([history], history.product, instrument, Math.floor(replayTime(replay, now)), now)
     ? 'bar'
     : 'tick'
 }
@@ -58,5 +61,9 @@ export function appQtyStep(ref: string): string | null {
 /** 默认下单数量（照 TradingView 帮助中心 Replay Trading：数量默认 1，外汇 1000，2026-10-11 读）。 */
 export const defaultQtyFor = (category: string): string => (category === 'forex' ? '1000' : '1')
 
-/** 品种的默认下单数量：品种目录里认得的看它的资产类别，认不得的按 1。 */
-export const appDefaultQty = (ref: string): string => defaultQtyFor(knownInstrument(ref)?.category ?? '')
+/** 品种的默认下单数量：沪深北的股票是一手（交易规则的最少申报数量），其余看资产类别，认不得的按 1。 */
+export function appDefaultQty(ref: string): string {
+  const found = knownInstrument(ref)
+  const lot = found?.category === 'stocks' && isCnVenue(found.venue) ? rulesFor(found, Date.now())?.lot.min : undefined
+  return lot ? decimal(lot) : defaultQtyFor(found?.category ?? '')
+}

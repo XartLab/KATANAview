@@ -104,6 +104,7 @@ describe('op 表', () => {
   const minimal: { [Op in OpName]: OpInput<Op> } = {
     'sources.watch': {},
     'replay.set': { session: 1, rev: 1, step: 1000, speed: 1, playing: false, wall: 0, time: 0 },
+    'replay.seen': { session: 1, time: 0 },
     'replay.end': { session: 1 },
     'directory.get': { source: 'sim' },
     'quotes.subscribe': { source: 'sim', refs: [SIM1] },
@@ -114,12 +115,18 @@ describe('op 表', () => {
     'trades.subscribe': { source: 'sim', symbol: SIM1 },
     'liquidations.get': { source: 'sim', symbol: SIM1, limit: 1 },
     'liquidations.subscribe': { source: 'sim', symbol: SIM1 },
+    'orders.get': { source: 'sim', symbol: SIM1, limit: 1 },
+    'orders.subscribe': { source: 'sim', symbol: SIM1 },
     'depth.subscribe': { source: 'sim', symbol: SIM1 },
     'depth.history': { source: 'sim', symbol: SIM1, start: 0, end: 0, step: 1000 },
     'volumeAtPrice.get': { source: 'sim', symbol: SIM1, start: 0, end: 0 },
     'account.watch': { source: 'sim' },
     'historyCache.get': {},
     'historyCache.clear': {},
+    'tradeArchive.get': {},
+    'tradeArchive.set': { instruments: ['BTCUSDT-PERP.OKX'], days: 30, capBytes: 2_000_000_000 },
+    'tradeCoverage.get': { source: 'okx', symbol: 'BTCUSDT-PERP.OKX', start: 0, end: 1 },
+    'tradeBars.get': { source: 'okx', symbol: 'BTCUSDT-PERP.OKX', ms: 300_000, tickSize: 0.1, start: 0 },
     'derivatives.watch': { symbols: [] },
   }
 
@@ -145,7 +152,13 @@ describe('op 表', () => {
   })
 
   it('本机存的历史的管理只给界面，Agent 调不了', () => {
-    for (const op of ['historyCache.get', 'historyCache.clear', 'derivatives.watch'] as const) {
+    for (const op of [
+      'historyCache.get',
+      'historyCache.clear',
+      'tradeArchive.get',
+      'tradeArchive.set',
+      'derivatives.watch',
+    ] as const) {
       expect(opAllows('ui', op), op).toBe(true)
       expect(opAllows('agent', op), op).toBe(false)
     }

@@ -8,14 +8,15 @@
 //
 // 可恢复：改 profile 与 pnpm 依赖是两处，中间进程被杀会留下半截。所以每次改动先写「意图」（intent.json：做什么、动手前依赖是什么样），
 // 做完提交再删；启动和下一次 add / remove 开头先按意图修复（回滚没提交的安装、把没做完的卸载做完），所以同名重试能恢复。
-import { execFile } from 'node:child_process'
 import { mkdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { parse, stringify } from 'yaml'
 import { z } from 'zod'
 import { parseInstallSpec } from './install-spec.ts'
 import { LIMITS } from './limits.ts'
+import { execPnpm } from './pnpm-exec.ts'
 import { PackError, type PackInspection, type PackPatch, type PackPermissions, type PackRegistry } from './types.ts'
+import { parseJsonUnknown, parseJsonWith } from '../safe-json.ts'
 
 export const PROFILE_NAME = 'default'
 
@@ -52,10 +53,11 @@ const patchSchema = z
 
 export const defaultRunner: CommandRunner = (command, args, cwd) =>
   new Promise((resolve, reject) => {
-    execFile(command, [...args], { cwd, timeout: LIMITS.pnpmTimeoutMs }, (error, _stdout, stderr) => {
-      if (error) reject(new PackError(`${command} ${args.join(' ')} 失败：${stderr.trim() || error.message}`))
-      else resolve()
-    })
+    execPnpm(args, { cwd, timeout: LIMITS.pnpmTimeoutMs }).then(
+      () => resolve(),
+      (error: Error & { stderr?: string }) =>
+        reject(new PackError(`${command} ${args.join(' ')} 失败：${error.stderr?.trim() || error.message}`)),
+    )
   })
 
 export type PackListing = { name: string; confirmed: PackPermissions; state: string }
@@ -78,7 +80,15 @@ export type PackManager = {
   dump(): Promise<string>
 }
 
-export function createPackManager(options: { root: string; registry: PackRegistry; run?: CommandRunner }): PackManager {
+export function createPackManager(options: {
+  root: string
+  registry: PackRegistry
+  run?: CommandRunner
+  /**
+   * 启动时跳过的包（#2783，人在设置里停用的）：给包目录，回真就不装载。停用记在哪、怎么列出来归管理口（admin.ts），这里只是不装。
+   */
+  skip?: (dir: string) => Promise<boolean>
+}): PackManager {
   const { root, registry } = options
   const run = options.run ?? defaultRunner
   const profilePath = join(root, 'profiles', `${PROFILE_NAME}.yaml`)
@@ -126,7 +136,7 @@ export function createPackManager(options: { root: string; registry: PackRegistr
     return parsed.data as PackPatch
   }
   async function dependencies(): Promise<Record<string, string>> {
-    const pkg = JSON.parse((await readOptional(join(root, 'package.json'))) ?? '{}') as {
+    const pkg = parseJsonUnknown((await readOptional(join(root, 'package.json'))) ?? '{}') as {
       dependencies?: Record<string, string>
     }
     return pkg.dependencies ?? {}
@@ -134,7 +144,7 @@ export function createPackManager(options: { root: string; registry: PackRegistr
   async function readIntent(): Promise<Intent | undefined> {
     const text = await readOptional(intentPath)
     if (text === undefined) return undefined
-    return intentSchema.parse(JSON.parse(text))
+    return parseJsonWith(text, intentSchema)
   }
   const writeIntent = (intent: Intent) => writeAtomic(intentPath, JSON.stringify(intent))
   const clearIntent = () => rm(intentPath, { force: true })
@@ -203,6 +213,7 @@ export function createPackManager(options: { root: string; registry: PackRegistr
       registry.setPatch(await readPatch())
       for (const entry of await readProfile()) {
         try {
+          if (await options.skip?.(dirOf(entry.name))) continue
           await registry.load(dirOf(entry.name), { confirmed: entry.confirmed })
         } catch (error) {
           failures.push({ name: entry.name, error: error instanceof Error ? error.message : String(error) })
