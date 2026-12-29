@@ -150,6 +150,7 @@ test('下拉里只列声明了这项能力的源：五档内置与模拟行情�
     'A 股公开数据',
     '模拟行情',
     '本地通达信（还没有填通达信的 vipdoc 路径）',
+    '本机日线（本机还没有存下日线）',
   ])
   await expect(page.getByRole('option', { name: /本地通达信/ })).toHaveAttribute('aria-disabled', 'true')
   await page.keyboard.press('Escape')

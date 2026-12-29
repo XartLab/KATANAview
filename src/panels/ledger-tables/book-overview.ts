@@ -68,6 +68,8 @@ export type AccountEquity = {
   why: EquityMissing | null
   /** 数字停在哪一刻：账户通道断开、行情停住；还在走是 null。 */
   stoppedAt: number | null
+  /** 为什么停：账户通道断开，还是行情停住（模拟、回放账户没有连接可断）；还在走是 null。 */
+  stoppedBy: 'link' | 'price' | null
 }
 
 /**
@@ -81,7 +83,13 @@ export function accountEquity(
   leaves: readonly BookLeaf[],
 ): AccountEquity {
   const head = { id: account.id, name: account.name }
-  const missing = (why: EquityMissing): AccountEquity => ({ ...head, amount: null, why, stoppedAt: null })
+  const missing = (why: EquityMissing): AccountEquity => ({
+    ...head,
+    amount: null,
+    why,
+    stoppedAt: null,
+    stoppedBy: null,
+  })
   if (account.venue || (account.external && account.source !== 'replay')) {
     const { venue } = account
     const report = venue?.bit ?? venue?.balances
@@ -100,6 +108,7 @@ export function accountEquity(
       amount,
       why: null,
       stoppedAt: venue!.link === 'disconnected' ? report.at : null,
+      stoppedBy: venue!.link === 'disconnected' ? 'link' : null,
     }
   }
   if (margin) {
@@ -110,6 +119,7 @@ export function accountEquity(
       amount: { currency: margin.currency, amount: margin.equity },
       why: null,
       stoppedAt: margin.priceStoppedAt,
+      stoppedBy: margin.priceStoppedAt === null ? null : 'price',
     }
   }
   if (!summary?.cashflows.some((flow) => flow.currency === account.currency)) return missing('noFunds')
@@ -119,7 +129,13 @@ export function accountEquity(
   // 余额只算账户币种：有别的币种的仓位、缺行情，都算不出整个账户的权益
   if (open.some((leaf) => leaf.openPnl === null || leaf.currency !== account.currency)) return missing('noPrice')
   const equity = open.reduce((sum, leaf) => sum.plus(dec(leaf.openPnl!)), dec(summary.balance))
-  return { ...head, amount: { currency: account.currency, amount: canon(equity) }, why: null, stoppedAt: null }
+  return {
+    ...head,
+    amount: { currency: account.currency, amount: canon(equity) },
+    why: null,
+    stoppedAt: null,
+    stoppedBy: null,
+  }
 }
 
 // ---- 折美元 ----

@@ -6,6 +6,7 @@ export type {
   DepthLevel,
   DepthUpdate,
   Liquidation,
+  OfflineData,
   Trade,
   TradesRequest,
 } from '@katanaview/chart/datafeed'

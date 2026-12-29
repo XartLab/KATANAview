@@ -13,9 +13,12 @@ const MASK = '••••'
 export function BookNotes({
   overview,
   privacy,
+  brief = false,
 }: {
   overview: Pick<BookOverview, 'currency' | 'accounts' | 'apart' | 'unpriced' | 'rates'>
   privacy: boolean
+  /** 只写不全、停住的，不写折算价（矮面板）。 */
+  brief?: boolean
 }) {
   const { t } = useLingui()
   const zone = useDisplayZone()
@@ -35,11 +38,14 @@ export function BookNotes({
   const missing = overview.accounts.filter((row) => row.why !== null)
   const stopped = overview.accounts.filter((row) => row.stoppedAt !== null)
   const warnings = [
-    ...stopped.map((row) => ({
-      key: `stop:${row.id}`,
-      text: t`${row.name} 断开了，数字停在 ${formatTimeOrDateTime(row.stoppedAt!, undefined, zone)}`,
-      title: formatDateTime(row.stoppedAt!, zone),
-    })),
+    ...stopped.map((row) => {
+      const at = formatTimeOrDateTime(row.stoppedAt!, undefined, zone)
+      return {
+        key: `stop:${row.id}`,
+        text: row.stoppedBy === 'price' ? t`${row.name} 的行情停在 ${at}` : t`${row.name} 断开了，数字停在 ${at}`,
+        title: formatDateTime(row.stoppedAt!, zone),
+      }
+    }),
     ...missing.map((row) => ({ key: `miss:${row.id}`, text: t`缺 ${row.name}：${why[row.why!]}`, title: undefined })),
     ...(overview.apart.equity.length > 0
       ? [
@@ -77,7 +83,8 @@ export function BookNotes({
         : rate.date
           ? t`欧洲央行 ${rate.date} 日参考价`
           : t`欧洲央行日参考价`
-  if (warnings.length === 0 && overview.rates.length === 0) return null
+  const rates = brief ? [] : overview.rates
+  if (warnings.length === 0 && rates.length === 0) return null
   return (
     <p className="kc-bo-notes">
       {warnings.map((row) => (
@@ -85,7 +92,7 @@ export function BookNotes({
           {row.text}
         </span>
       ))}
-      {overview.rates.map(({ currency: code, rate }) => (
+      {rates.map(({ currency: code, rate }) => (
         <span
           key={code}
         >{t`1 ${code} = ${formatAmount(rate.usd.decimalPlaces(4).toFixed())} ${currency}（${from(rate)}）`}</span>

@@ -108,6 +108,7 @@ const equity = (
   amount: amount === null ? null : { currency, amount },
   why: amount === null ? 'notReported' : null,
   stoppedAt,
+  stoppedBy: stoppedAt === null ? null : 'link',
 })
 const overview = (
   positions: PositionRow[],
@@ -272,7 +273,12 @@ describe('一个账户的权益', () => {
 
   it('断开的交易所账户用最后一次报的数，写停在几点', () => {
     const row = accountEquity(account('a', 'live', { venue: venue('disconnected', '900') }), undefined, undefined, [])
-    expect(row).toMatchObject({ amount: { currency: 'USD', amount: '900' }, stoppedAt: 77, why: null })
+    expect(row).toMatchObject({
+      amount: { currency: 'USD', amount: '900' },
+      stoppedAt: 77,
+      stoppedBy: 'link',
+      why: null,
+    })
     const live = accountEquity(account('a', 'live', { venue: venue('connected', '900') }), undefined, undefined, [])
     expect(live.stoppedAt).toBeNull()
   })
@@ -304,6 +310,7 @@ describe('一个账户的权益', () => {
     expect(accountEquity(account('a'), summary('100'), margin({ priceStoppedAt: 9 }), [])).toMatchObject({
       amount: { currency: 'USDT', amount: '120' },
       stoppedAt: 9,
+      stoppedBy: 'price',
     })
     expect(accountEquity(account('a'), summary('100'), undefined, []).why).toBe('reading')
     expect(accountEquity(account('a'), summary('100'), margin({ equity: null }), []).why).toBe('noPrice')

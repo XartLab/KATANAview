@@ -68,12 +68,25 @@ export function dayRowOf(row: PackageRow): DayRow | null {
   return [refOf(row), row.name, row.open, row.high, row.low, row.close, row.prevClose, row.volume, row.amount]
 }
 
+/** 一只票一天的日线：不复权，量是股。 */
+export type SymbolDay = {
+  date: string
+  open: number
+  high: number
+  low: number
+  close: number
+  volume: number
+  amount: number
+}
+
 export type DayBarsStore = {
   /** 已存的交易日，从早到晚。 */
   days(): Promise<string[]>
   read(date: string): Promise<DayFile | null>
   /** from 那天（含）以后存下的全部，从早到晚；一次读出来，不一天一天问。 */
   readFrom(from: string): Promise<DayFile[]>
+  /** 一只票存下的全部日线，从早到晚；湖里按代码过滤，不把整个市场读进内存。 */
+  readSymbol(ref: string): Promise<SymbolDay[]>
   /** 写一天（已有就整天替换）。一行都没有的不写：没有数就是没有这一天，不存空的。 */
   write(file: DayFile): Promise<void>
   /** 记着「这天没有包」的日子（休市）。日历里写着交易日的不算：那些以日历为准。 */
@@ -259,6 +272,38 @@ export function createDayBarsStore(options: {
         await new Promise((resolve) => setImmediate(resolve))
       }
       return files
+    },
+    async readSymbol(ref) {
+      if (!folder)
+        return [...memory.values()]
+          .sort((a, b) => a.date.localeCompare(b.date))
+          .flatMap((file) =>
+            file.rows
+              .filter((row) => row[0] === ref)
+              .map(([, , open, high, low, close, , volume, amount]) => ({
+                date: file.date,
+                open,
+                high,
+                low,
+                close,
+                volume,
+                amount,
+              })),
+          )
+      const lake = await lakeOf()
+      const columns = ['date', 'open', 'high', 'low', 'close', 'volume', 'amount']
+      const frame = await lake.scan('daily_raw', { symbols: [ref], columns })
+      const dates = textValues(frame.columns.date)
+      const of = (name: string) => frame.columns[name] as Float64Array
+      return Array.from({ length: frame.rows }, (_, at) => ({
+        date: dates[at]!,
+        open: of('open')[at]!,
+        high: of('high')[at]!,
+        low: of('low')[at]!,
+        close: of('close')[at]!,
+        volume: of('volume')[at]!,
+        amount: of('amount')[at]!,
+      })).sort((a, b) => a.date.localeCompare(b.date))
     },
     async write(file) {
       if (file.rows.length === 0) throw new Error(`${file.date} 一行都没有，不存空的一天`)
