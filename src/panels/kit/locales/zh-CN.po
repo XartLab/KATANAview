@@ -2360,6 +2360,10 @@ msgstr "每张佣金 {0}"
 msgid "每次"
 msgstr "每次"
 
+#: src/panels/kit/order/spread-blocked.ts
+msgid "比值品种只能看图，不能下单。"
+msgstr "比值品种只能看图，不能下单。"
+
 #: src/panels/kit/toolbar/ObjectTreeList.tsx
 msgid "比较的品种"
 msgstr "比较的品种"

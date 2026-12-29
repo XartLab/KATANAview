@@ -1040,10 +1040,6 @@ msgstr "止盈要在入场价盈利的一边、止损在亏损的一边。"
 msgid "止盈要高于入场价"
 msgstr "止盈要高于入场价"
 
-#: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "比值品种只能看图，不能下单。"
-msgstr "比值品种只能看图，不能下单。"
-
 #: src/panels/order-ticket/LiquidationAfter.tsx
 msgid "永续费率：挂单 {makerText} · 吃单 {takerText}"
 msgstr "永续费率：挂单 {makerText} · 吃单 {takerText}"

@@ -2360,6 +2360,10 @@ msgstr "Commission per contract {0}"
 msgid "每次"
 msgstr "Every time"
 
+#: src/panels/kit/order/spread-blocked.ts
+msgid "比值品种只能看图，不能下单。"
+msgstr ""
+
 #: src/panels/kit/toolbar/ObjectTreeList.tsx
 msgid "比较的品种"
 msgstr "Compared instruments"

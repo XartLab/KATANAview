@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { spreadBlocked } from '../../kit/order/spread-blocked'
 import { t } from '@lingui/core/macro'
 import { FILL_MARKER_HIT } from '@katanaview/chart'
 import { currentReplay, replayFollows } from '../../../connections/sources/replay'
@@ -72,6 +73,7 @@ export function tradeOrderEntries(
   const amount = qtyText(qty, scope?.instrument ?? ctx.instance.symbol ?? '')
   const where = price === null ? '' : ` @ ${priceLabel(price)}`
   const above = price !== null && last !== null && price > last
+  const spread = spreadBlocked(ctx.instance.symbol)
   const orders = (
     above
       ? [
@@ -86,10 +88,11 @@ export function tradeOrderEntries(
   return orders.map(([label, side, type]): MenuEntry => ({
     type: 'item',
     label: type === 'limit' ? t`${label} ${amount}${where} 限价` : t`${label} ${amount}${where} 止损`,
-    hint: rescaled ? rescaledHint() : scope ? (price === null ? t`指针不在价格上` : undefined) : noAccount(),
-    disabled: rescaled || scope === null || price === null,
+    hint:
+      spread ?? (rescaled ? rescaledHint() : scope ? (price === null ? t`指针不在价格上` : undefined) : noAccount()),
+    disabled: spread !== undefined || rescaled || scope === null || price === null,
     onSelect: () => {
-      if (!scope || price === null || rescaled) return
+      if (!scope || price === null || rescaled || spread !== undefined) return
       const code = instrumentCode(scope.instrument)
       const name = side === 'buy' ? t`买入` : t`卖出`
       const kind = type === 'limit' ? t`限价` : t`止损`
@@ -131,15 +134,17 @@ export function orderTicketEntry(
   const limit =
     scope && account?.source === 'paper' && valid !== null ? ticketPrice(host, scope.instrument, valid) : valid
   const group = ctx.instance.group
-  const hint = rescaled
-    ? rescaledHint()
-    : account && account.source !== 'paper'
-      ? t`仅本机模拟盘支持从图上打开下单面板`
-      : !scope || !account
-        ? noAccount()
-        : limit === null
-          ? t`指针不在价格上`
-          : undefined
+  const hint =
+    spreadBlocked(ctx.instance.symbol) ??
+    (rescaled
+      ? rescaledHint()
+      : account && account.source !== 'paper'
+        ? t`仅本机模拟盘支持从图上打开下单面板`
+        : !scope || !account
+          ? noAccount()
+          : limit === null
+            ? t`指针不在价格上`
+            : undefined)
   return {
     type: 'item',
     label: limit === null ? t`下单…` : t`在 ${priceLabel(limit)} 下单…`,

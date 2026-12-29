@@ -59,6 +59,14 @@ describe('图例下面的快捷买卖（照 TradingView 2026-12 版）', () => {
     expect(html).not.toContain('—')
   })
 
+  it('比值品种的买卖两块置灰并写原因', () => {
+    scopeWith('15.6')
+    const symbol = 'BTCUSDT@OKX/ETHUSDT@OKX.SPREAD'
+    const spread = { ...ctx, instance: { id: 'c1', symbol } } as unknown as PanelContext
+    const html = renderToStaticMarkup(<ChartTradeBar ctx={spread} />)
+    expect(html.match(/<button[^>]*aria-label="比值品种只能看图，不能下单。"[^>]*disabled=""/g)).toHaveLength(2)
+  })
+
   it('有盘口时照 TradingView：卖写买一、买写卖一', () => {
     scopeWith('107738.5')
     noteLastClose('c1', { latest: true, bar: { close: 107_738.5 } as never, precision: 1 })

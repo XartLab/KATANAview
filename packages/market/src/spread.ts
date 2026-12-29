@@ -91,7 +91,7 @@ export function spreadFeed(feedFor: (legRef: string) => Datafeed): Datafeed {
     },
     subscribeBars(request, onBar, onStatus, onResetCacheNeeded) {
       const legs = legsOf(request.symbol)
-      // 两条腿各自推。换根时一边先到，所以每条腿留最近两根，两边都有的时刻才出。
+      // 两条腿各自推，两边都有的时刻才出。断线补传是一条腿一批地回放，没配上对的根都要留着；配上一根就丢掉更早的。
       const seen: [Map<number, Bar>, Map<number, Bar>] = [new Map(), new Map()]
       const live = [true, true]
       const subscribe = (index: 0 | 1) =>
@@ -100,11 +100,12 @@ export function spreadFeed(feedFor: (legRef: string) => Datafeed): Datafeed {
           (bar) => {
             const own = seen[index]
             own.set(bar.time, bar)
-            if (own.size > 2) own.delete(Math.min(...own.keys()))
             const other = seen[index === 0 ? 1 : 0].get(bar.time)
             if (!other) return
             const joined = index === 0 ? ratioBar(bar, other) : ratioBar(other, bar)
-            if (joined) onBar(joined)
+            if (!joined) return
+            for (const half of seen) for (const time of half.keys()) if (time < bar.time) half.delete(time)
+            onBar(joined)
           },
           (ok, message) => {
             live[index] = ok
@@ -164,7 +165,9 @@ export function searchSpread(
   const leg = (word: string) => {
     const wanted = word.toUpperCase()
     const parsed = parseSymbolQuery(word)
-    const searched = { ...parsed, venues: query.venues, products: query.products, quote: query.quote }
+    // 用户写的市场、类别、场所、产品、计价币筛选对两条腿都算数。
+    const { venues, products, quote, classes, views } = query
+    const searched = { ...parsed, venues, products, quote, classes, views }
     return (
       searchInstruments(instruments, quotes, searched, filter)
         .flatMap((row) => row.instruments.map((item) => item.instrument))

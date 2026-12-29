@@ -86,6 +86,26 @@ describe('spread feed', () => {
   })
 })
 
+describe('spread reconnect', () => {
+  it('keeps every unpaired bar while one leg replays its backlog first', () => {
+    const listeners: ((bar: Bar) => void)[] = []
+    const feed: Datafeed = {
+      getBars: async () => [],
+      subscribeBars: (_request, onBar) => {
+        listeners.push(onBar)
+        return () => {}
+      },
+    }
+    const got: number[] = []
+    spreadFeed(() => feed).subscribeBars({ symbol: spreadRef(['A.SIM', 'B.SIM']), interval: 'D' }, (next) =>
+      got.push(next.time),
+    )
+    const times = [1, 2, 3, 4, 5]
+    for (const listener of listeners) for (const time of times) listener(bar(time, 10))
+    expect(got).toEqual(times.map((time) => bar(time, 10).time))
+  })
+})
+
 describe('spread search', () => {
   const instruments = [
     instrument('BTCUSDT.BINANCE', 'BTC'),
@@ -107,6 +127,20 @@ describe('spread search', () => {
     const etf = { ...instrument('BTC.ARCX', 'BTC'), code: 'BTC', symbol: 'BTC', category: 'stocks' as const }
     const rows = searchSpread([etf, ...instruments], quotes, parseSymbolQuery('BTC/ETH'), emptyFilter())
     expect(rows[0].instruments[0].instrument.ref).toBe(spreadRef(['BTCUSDT.BINANCE', 'ETHUSDT.BINANCE']))
+  })
+
+  it('applies the class and market typed before the ratio to both legs', () => {
+    const etf = (code: string) => ({
+      ...instrument(`${code}.ARCX`, code),
+      code,
+      symbol: code,
+      category: 'stocks' as const,
+    })
+    const all = [etf('BTC'), etf('ETH'), ...instruments]
+    for (const text of ['stocks BTC/ETH', 'us BTC/ETH']) {
+      const rows = searchSpread(all, quotes, parseSymbolQuery(text), emptyFilter())
+      expect(rows[0].instruments[0].instrument.ref).toBe(spreadRef(['BTC.ARCX', 'ETH.ARCX']))
+    }
   })
 
   it('gives nothing when a leg is not an exact code', () => {
