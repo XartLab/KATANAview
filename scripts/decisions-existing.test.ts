@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { execFileSync } from 'node:child_process'
 import { expect, test } from 'vite-plus/test'
 import { existing, lookup, messages, terms } from './decisions/existing.mjs'
 
@@ -47,8 +48,34 @@ test('路径里带 test 的正式代码也查得到', () => {
   expect(existing('useMonteCarlo')).toContain('src/panels/backtest/')
 })
 
+test('单独手查 OCO 能找到联动组', () => {
+  expect(existing('OCO')).toContain('OCO 联动组')
+})
+
+test.each(['--stdin', '--issue', '--start'])('%s 混合查询只回显手工未命中词', (source) => {
+  const ticket = '出场模板 未公开票词'
+  const preload = `import cp from 'node:child_process'
+    import { syncBuiltinESMExports } from 'node:module'
+    const exec = cp.execFileSync
+    cp.execFileSync = (cmd, args, opts) => {
+      if (cmd === 'gh') return JSON.stringify({ title: '${ticket}' })
+      if (cmd === 'git' && args.includes('--show-current')) return 'feat/845-test'
+      return exec(cmd, args, opts)
+    }
+    syncBuiltinESMExports()`
+  const args = source === '--issue' ? [source, '845'] : [source]
+  const out = execFileSync(
+    process.execPath,
+    ['--import', `data:text/javascript,${encodeURIComponent(preload)}`, 'scripts/decisions.mjs', '手查冷僻词', ...args],
+    { encoding: 'utf8', input: ticket },
+  )
+  expect(out).toContain('功能表「出场模板」')
+  expect(out).not.toContain('未公开票词')
+  expect(out).toContain('手查冷僻词')
+})
+
 test('票里来的文字只拿来匹配，没匹配上的字不印出来', () => {
-  const found = existing('出场模板 UnpublishedMarker 量子纠缠下单', '.', undefined, true)
+  const found = existing('出场模板 UnpublishedMarker 量子纠缠下单', '.', undefined, '')
   expect(found).toContain('功能表「出场模板」')
   expect(found).not.toMatch(/UnpublishedMarker|量子纠缠/)
 })

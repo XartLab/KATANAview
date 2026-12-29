@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { spawnSync } from 'node:child_process'
+import { resolve } from 'node:path'
 import { expect, test } from 'vite-plus/test'
-import { features, judge, parityRows, suspects } from './features.mjs'
+import { features, featureTags, judge, parityRows, suspects } from './features.mjs'
+import { initRepo, read, removeDir, tempDir, write } from './merge/repo-fixture.ts'
 
 const facts = {
   shown: new Map([
@@ -10,19 +13,56 @@ const facts = {
     ['别处的字', new Set(['src/other.ts'])],
   ]),
   files: new Set(['src/exit.ts']),
-  tests: [{ file: 'e2e/exit.spec.ts', text: "getByRole('button', { name: '出场模板' })" }],
+  tests: [{ file: 'e2e/exit.spec.ts', tags: new Set(['@feature:出场模板']) }],
 }
-const item = { ui: ['出场模板'], code: ['src/exit.ts'], limit: '—' }
+const item = { name: '出场模板', ui: ['出场模板'], code: ['src/exit.ts'], limit: '—' }
 
 test('状态全由脚本算：点过才算有，界面没有只算代码，都没有就是没有', () => {
   expect(judge(item, facts)).toMatchObject({ state: '有', proof: ['e2e/exit.spec.ts'] })
   expect(judge({ ...item, limit: '只在模拟盘' }, facts).state).toBe('部分')
-  expect(judge({ ...item, ui: ['出场模板', '存为模板'] }, facts).state).toBe('有，没点过')
+  expect(judge({ ...item, ui: ['出场模板', '存为模板'] }, facts).state).toBe('有')
   expect(judge({ ...item, ui: ['改过的字'] }, facts)).toMatchObject({ state: '没接界面', gone: ['改过的字'] })
   expect(judge({ ui: [], code: [], limit: '—' }, facts).state).toBe('没有')
   // 别的面板有同样的字不算；带空位的整句算
   expect(judge({ ...item, ui: ['别处的字'] }, facts).state).toBe('没接界面')
-  expect(judge({ ...item, ui: ['{label}触发价'] }, facts).state).toBe('有，没点过')
+  expect(judge({ ...item, name: '触发价', ui: ['{label}触发价'] }, facts).state).toBe('有，没点过')
+})
+
+test('标题、注释、近似标签和未标注操作都不能替代功能标签', () => {
+  const fake = "test('保存', { tag: '@feature:出场模板' }, async () => save())"
+  const text = `// ${fake}
+    /* ${fake} */
+    test('出场模板', { tag: '@feature:出场模板管理' }, async () => click('出场模板'))`
+  const tests = [{ file: 'a.spec.ts', tags: featureTags('a.spec.ts', text) }]
+  expect(judge(item, { ...facts, tests })).toMatchObject({ state: '有，没点过', proof: [] })
+})
+
+test('仅证据过期也要报错，按提示修复后通过，移除标注后再次报错', () => {
+  const cwd = tempDir('features')
+  const check = (...args: string[]) =>
+    spawnSync(process.execPath, [resolve('scripts/features.mjs'), ...args], { cwd, encoding: 'utf8' })
+  const path = 'docs/product/features.md'
+  const table =
+    '| 功能 | 状态 | 界面上的字 | 代码 | 点过它的测试 | 参照 | 限制 |\n| --- | --- | --- | --- | --- | --- | --- |\n| 出场模板 | 有 | 存为模板 | `src/exit.ts` | `e2e/old.spec.ts` | — | — |\n'
+  try {
+    initRepo(cwd, {
+      [path]: table,
+      'src/exit.ts': '',
+      'src/locales/zh-CN.po': '#: src/exit.ts\nmsgid "存为模板"\nmsgstr "存为模板"',
+      'e2e/new.spec.ts': "test('保存', { tag: ['@smoke', '@feature:出场模板'] }, async () => click('存为模板'))",
+    })
+    const stale = check()
+    expect(stale.status).toBe(1)
+    expect(stale.stdout + stale.stderr).toContain('pnpm features --fix')
+    expect(read(cwd, path)).toBe(table)
+    expect(check('--fix').status).toBe(0)
+    expect(read(cwd, path)).toContain('| 有 | 存为模板 | `src/exit.ts` | `e2e/new.spec.ts` |')
+    expect(check().status).toBe(0)
+    write(cwd, 'e2e/new.spec.ts', "test('保存', async () => click('存为模板'))")
+    expect(check().status).toBe(1)
+  } finally {
+    removeDir(cwd)
+  }
 })
 
 test('对照表各节各自编号：带上最细一级小节才不会认错行，重号的不认', () => {

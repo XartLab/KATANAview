@@ -127,9 +127,15 @@ function known(asked, words, cwd) {
 
 const clip = (text) => (text.length > 26 ? `${text.slice(0, 26)}…` : text)
 
-/** external：任务文字是票里来的，只拿来匹配，不把没匹配上的字印出来。 */
-export function existing(text, cwd = '.', also = process.env.KV_ALSO_REPOS, external = false) {
+/** 只有手工输入的词可以原样回显。票文和分支名只参与匹配。 */
+export function existing(text, cwd = '.', also = process.env.KV_ALSO_REPOS, manual = text) {
   const words = terms(text)
+  const typed = new Set(terms(manual))
+  const abbreviation = manual.trim()
+  if (/^[A-Z]{2,3}$/.test(abbreviation)) {
+    words.unshift(abbreviation)
+    typed.add(abbreviation)
+  }
   const answered = known(text, words, cwd)
   if (!words.length && !answered.length) return ''
   const ui = git(cwd, 'ls-files', '*/locales/zh-CN.po')
@@ -166,7 +172,11 @@ export function existing(text, cwd = '.', also = process.env.KV_ALSO_REPOS, exte
   const lines = answered.map(({ line }) => line)
   const missing = []
   for (const { term: asked, own, shown, files } of found) {
-    const term = external ? own : asked
+    const term =
+      asked
+        .split('、')
+        .filter((word) => typed.has(word))
+        .join('、') || own
     // 功能表已经答了的，不再用关键词说一遍「没有」
     const told = answered.some(({ row }) => asked.split('、').some((word) => row.includes(word.toLowerCase())))
     const seen = new Set()
@@ -176,7 +186,7 @@ export function existing(text, cwd = '.', also = process.env.KV_ALSO_REPOS, exte
     if (picks.length) lines.push(`- ${term}：界面上已有 ${screen}${rest.length ? `。代码另见 ${rest.join('、')}` : ''}`)
     else if (told) continue
     else if (rest.length) lines.push(`- ${term}：界面文字里没搜到，代码里有 ${rest.join('、')}`)
-    else if (!external) missing.push(term)
+    else if (term) missing.push(term)
   }
   if (!lines.length && !missing.length) return ''
   return [

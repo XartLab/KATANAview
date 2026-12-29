@@ -8,7 +8,7 @@ import { addPanelInDepthCell, connectOkx, expect, openApp, openDefaultPerp, test
 // 假 OKX 的 fill 只改委托与成交，不改它自己的持仓：成交后要用 setPosition 把交易所那边的持仓补上，后面的平仓才有仓位可平。
 // 假 OKX 只证明我们按这套格式发、按这套格式读，真 OKX 要本机用模拟盘密钥实测。
 
-test('J07 管仓与对账', async ({ page, rig }) => {
+test('J07 管仓与对账', { tag: '@feature:下单时带止盈止损' }, async ({ page, rig }) => {
   test.setTimeout(240_000)
   const ticket = page.getByRole('region', { name: /^下单面板/ })
   const confirm = page.getByRole('dialog', { name: '确认买入 BTCUSDT.P' })

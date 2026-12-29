@@ -3,10 +3,11 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { parseSync, Visitor } from 'vite-plus'
 import { messages } from './decisions/existing.mjs'
 
 // 功能表（docs/product/features.md）：一个功能一行，回答「我们有没有」。人只写功能名、界面上的字、代码、参照和限制，
-// 状态与证据由这里算，再写进 docs/parity 里归到它的行。合进 main 后工作流自己跑 --fix，不在 PR 上拦人。
+// 状态与证据由这里算，关联的对照行一起随 PR 审查。
 //   pnpm features            看算出来的和表里写的差在哪
 //   pnpm features --fix      写回去
 //   pnpm features --suspects 对照表写着「没有」、界面上却有同样的字：多半是做了没改表
@@ -49,17 +50,32 @@ export function parityRows(file, text) {
   return rows
 }
 
+// 只认 test 的选项，标题、注释和测试体里提到的功能都不算操作证据。
+export function featureTags(file, text) {
+  const tags = new Set()
+  if (!text.includes('@feature:')) return tags
+  const { program, errors } = parseSync(file, text)
+  if (errors.length) throw new Error(`${file}：${errors[0].message}`)
+  new Visitor({
+    CallExpression(node) {
+      if (node.callee.name !== 'test' || node.arguments.length !== 3) return
+      const options = node.arguments[1]
+      if (options.type !== 'ObjectExpression') return
+      const tag = options.properties.find((p) => !p.computed && (p.key?.name ?? p.key?.value) === 'tag')?.value
+      for (const value of tag?.elements ?? [tag]) if (value?.type === 'Literal') tags.add(value.value)
+    },
+  }).visit(program)
+  return tags
+}
+
 /** 有没有、点没点过：界面上的字还在不在，哪条浏览器测试用到了它，代码文件还在不在。 */
 export function judge(item, facts) {
   // 字要出自这个功能自己的代码：别的面板碰巧有同样的字不算
   const gone = item.ui.filter((text) => !item.code.some((path) => facts.shown.get(text)?.has(path)))
-  // 「{label}触发价类型」这类带空位的，测试里写的是填好的字，按固定的那截找
-  const fixed = (text) => text.split(/\{[^}]*\}/).sort((a, b) => b.length - a.length)[0]
-  const tests = item.ui.map((text) => facts.tests.find((test) => test.text.includes(fixed(text)))?.file)
-  const proof = [...new Set(tests.filter(Boolean))]
+  const proof = facts.tests.filter(({ tags }) => tags.has(`@feature:${item.name}`)).map(({ file }) => file)
   const onScreen = item.ui.length > 0 && !gone.length
   const state = onScreen
-    ? tests.every(Boolean)
+    ? proof.length
       ? item.limit === '—'
         ? '有'
         : '部分'
@@ -88,24 +104,25 @@ function load(root) {
     facts: {
       shown: from,
       files: new Set(ls()),
-      tests: ls('e2e/*.spec.ts', 'e2e/**/*.spec.ts').map((file) => ({ file, text: read(file) })),
+      tests: ls('e2e/*.spec.ts', 'e2e/**/*.spec.ts').map((file) => ({ file, tags: featureTags(file, read(file)) })),
     },
   }
 }
 
-/** pointers：连「我们这边」那格也写。正文要随 PR 审，main 上的工作流只重算状态。 */
-function sync(root, fix, pointers) {
+function sync(root, fix) {
   const { read, tables, facts } = load(root)
   const lines = read(TABLE).split('\n')
   const parity = new Map(tables.flatMap(({ file, text }) => [...parityRows(file, text)]))
   const edits = new Map(tables.map(({ file, text }) => [file, text.split('\n')]))
   const owner = new Map()
   const notes = []
+  const problems = []
   for (const item of features(lines.join('\n'))) {
     const { state, proof, gone } = judge(item, facts)
     const shownProof = proof.map((file) => `\`${file}\``).join('；') || '—'
-    if (state !== item.state || shownProof !== item.proof) notes.push(`「${item.name}」${item.state} → ${state}`)
-    for (const text of gone) notes.push(`「${item.name}」界面上已经没有「${text}」`)
+    if (state !== item.state) notes.push(`「${item.name}」${item.state} → ${state}`)
+    if (shownProof !== item.proof) notes.push(`「${item.name}」测试证据 ${item.proof} → ${shownProof}`)
+    for (const text of gone) problems.push(`「${item.name}」界面上已经没有「${text}」`)
     const parts = split(lines[item.index])
     parts[2] = ` ${state} `
     parts[5] = ` ${shownProof} `
@@ -113,7 +130,7 @@ function sync(root, fix, pointers) {
     for (const ref of item.refs) {
       const row = parity.get(ref)
       if (!row || owner.has(ref)) {
-        notes.push(
+        problems.push(
           `「${item.name}」的参照 ${ref} ${row ? `已经归了「${owner.get(ref)}」` : row === null ? '重号' : '找不到'}`,
         )
         continue
@@ -125,12 +142,15 @@ function sync(root, fix, pointers) {
       const target = edits.get(ref.split(' ')[0])
       const cols = split(target[row.index])
       cols[4] = ` ${PARITY_OF[state]} `
-      if (pointers) cols[5] = ` ${ours} `
+      cols[5] = ` ${ours} `
       target[row.index] = cols.join('|')
     }
   }
-  console.log(notes.join('\n') || '功能表和对照表一致')
-  if (!fix) return
+  if (problems.length)
+    throw new Error([...problems, `请核对 ${TABLE} 的界面文字、代码路径和参照，再运行 pnpm features --fix`].join('\n'))
+  if (!notes.length) return console.log('功能表和对照表一致')
+  console.log(notes.join('\n'))
+  if (!fix) throw new Error('请运行 pnpm features --fix，将功能表和关联对照行随 PR 提交。')
   writeFileSync(join(root, TABLE), lines.join('\n'))
   for (const { path, file } of tables) writeFileSync(join(root, path), edits.get(file).join('\n'))
 }
@@ -160,7 +180,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       for (const item of found)
         console.log(`${item.ref} | ${item.name.slice(0, 40)} | 界面上有「${item.text.slice(0, 30)}」${item.file}`)
       console.log(`\n写着「没有」的 ${rows.length} 行里，${found.length} 行界面上有同样的字`)
-    } else sync('.', process.argv.includes('--fix'), !process.argv.includes('--states'))
+    } else sync('.', process.argv.includes('--fix'))
   } catch (error) {
     console.error(error.message)
     process.exitCode = 1

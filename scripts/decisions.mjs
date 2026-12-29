@@ -76,7 +76,8 @@ async function main() {
     console.log('已检查代码归属与可静态判定的 ADR 边界，行为与交付仍需验证。')
     return
   }
-  const tasks = [...positionals, values.task]
+  const manual = [...positionals, values.task].filter(Boolean).join('\n')
+  const tasks = [manual]
   if (values.start) {
     const branch = git('-C', values.worktree ?? '.', 'branch', '--show-current').trim()
     const number = /^(?:agent|codex|feat|fix|chore|docs|test)\/(\d+)(?:-|$)/.exec(branch)?.[1]
@@ -116,7 +117,7 @@ async function main() {
     }
   }
   console.log(context(repo, tasks.join('\n'), related))
-  const have = existing(tasks.filter(Boolean).join('\n'), values.worktree, undefined, values.stdin)
+  const have = existing(tasks.filter(Boolean).join('\n'), values.worktree, undefined, manual)
   if (have) console.log(`\n${have}`)
 }
 
