@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { ScanSearch } from 'lucide-react'
@@ -90,7 +91,16 @@ export function InboxBody() {
       )}
       <div className="kc-inbox-bar">
         {sources.length > 0 && (
-          <Segmented size="sm" label={t`按来源筛选`} value={filter} options={filters} onValue={setFilter} />
+          <Segmented
+            size="sm"
+            label={t`按来源筛选`}
+            value={filter}
+            options={filters}
+            onValue={(source) => {
+              setFilter(source)
+              setChosen(null)
+            }}
+          />
         )}
         <span className="kc-inbox-unread">{t`未读 ${inbox.page.unreadCount}`}</span>
         <Button
@@ -105,7 +115,7 @@ export function InboxBody() {
         // 一行空态（#2355）：不放样本；来源（任务、告警、Agent 报告）在面板目录的说明里。
         <PanelState title={t`还没有新消息`} />
       ) : (
-        <div className="kc-inbox-main">
+        <div className="kc-inbox-main" data-reading={current?.id === chosen}>
           <ul className="kc-inbox-list" aria-label={t`收件箱`}>
             {inbox.entries.map((entry) => (
               <li key={entry.id}>
@@ -138,18 +148,25 @@ export function InboxBody() {
           {current && (
             <article className="kc-inbox-doc" aria-label={title(current)}>
               <header className="kc-inbox-doc-head">
+                <Button className="kc-inbox-back" size="sm" onClick={() => setChosen(null)}>
+                  {t`返回列表`}
+                </Button>
                 <span className="kc-inbox-doc-meta">
                   {formatDateTime(current.ts)} · {sourceLabel(current.source)}
                 </span>
-                <Button size="sm" onClick={() => void copyText(current.body)}>
-                  {t`复制 Markdown`}
-                </Button>
-                <Button
-                  size="sm"
-                  onClick={() => downloadMarkdown(current.body, `${entryTitle(current) || 'report'}.md`)}
-                >
-                  {t`下载 .md`}
-                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button size="sm">{t`导出`}</Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onSelect={() => void copyText(current.body)}>{t`复制 Markdown`}</DropdownMenuItem>
+                    <DropdownMenuItem
+                      onSelect={() => downloadMarkdown(current.body, `${entryTitle(current) || 'report'}.md`)}
+                    >
+                      {t`下载 .md`}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
                 {jumpSession(current, agent.connected) && (
                   <Button size="sm" onClick={() => jump(current)}>
                     {t`回到会话`}
