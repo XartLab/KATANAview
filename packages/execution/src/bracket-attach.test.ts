@@ -389,7 +389,8 @@ async function exchange(stub: Partial<Venue> = {}) {
     at: T0,
   })
   const [account] = ledger.queryAll({ kind: 'accounts' }) as Account[]
-  const emit = (orders: VenueOrderChange[]) => listener!({ fills: [], orders })
+  const emit = (orders: VenueOrderChange[], bracketSettled?: string) =>
+    listener!({ fills: [], orders, ...(bracketSettled ? { bracketSettled } : {}) })
   const fill = (id: string, filledQty: string) =>
     emit([change(id, { filledQty, state: filledQty === order(id).qty ? 'filled' : 'partial', avgPrice: '100' })])
   const place = (extra: Record<string, unknown> = {}) =>
@@ -475,6 +476,8 @@ describe('交易所：下单时就带了腿的入场单，改交易所侧那一�
       { entry: entryId, legs: { takeProfit: { id: tp, price: '110' }, stopLoss: { id: sl, stopPrice: '96' } } },
     ])
     expect(env.order(tp)).toMatchObject({ exchangeOrderId: `bracket:${entryId}`, parentId: entryId })
+    expect(env.gateway.setBrackets(entryId, { takeProfit: null }, 'ui')).toMatchObject({ ok: false, code: 'venue' })
+    env.emit([env.change(tp, { price: '110' }), env.change(sl, { stopPrice: '96' })], entryId)
     env.gateway.setBrackets(entryId, { takeProfit: null }, 'ui')
     expect(env.brackets[1]).toEqual({ entry: entryId, legs: { takeProfit: null } })
   })

@@ -4,6 +4,7 @@ import {
   canon,
   dec,
   exitLegOf,
+  liveSellBalance,
   type Account,
   type InstrumentSpec,
   type Order,
@@ -17,7 +18,7 @@ import { useMemo } from 'react'
 import { usePanelHost, type PanelHost } from '../kit/host'
 import { canShort } from '../kit/order/can-short'
 import { sellableOf, readFills } from './book-sellable'
-import { readAccounts, readLiveOrders, readSpecs } from './ledger-view'
+import { readAccounts, readReservationOrders, readSpecs } from './ledger-view'
 import { useLedgerRead } from './use-ledger'
 
 // 现货和股票不能卖空，衍生品能：下单入口（票据、图上买卖条与菜单、盘口）都按这一处判「能否开空」，不能开空的
@@ -51,22 +52,27 @@ export function spotSellableOf(input: {
   instrument: string
   spec?: Pick<InstrumentSpec, 'allowShort'> | undefined
   fills: readonly Trade[]
-  liveOrders: readonly Order[]
+  orders: readonly Order[]
+  include?: ((order: Order) => boolean) | undefined
   held?: string | null
   instrumentOf: (ref: string) => Instrument | undefined
   now: number
 }): Sellable | null {
-  const { account, instrument, spec, fills, liveOrders, instrumentOf, held, now } = input
+  const { account, instrument, spec, fills, orders, instrumentOf, held, now, include } = input
   if (!isSpotOnly(account, spec, instrumentOf(instrument))) return null
   if (account.paper?.market !== 'ashare') {
-    const left = liveOrders
-      .filter((order) => order.side === 'sell' && order.accountId === account.id && order.instrument === instrument)
-      .reduce((sum, order) => sum.minus(dec(order.qty).minus(dec(order.filledQty))), dec(held ?? '0'))
+    const left = liveSellBalance(dec(held ?? '0'), orders, account.id, instrument, include)
     if (left.gt(0)) return { qty: canon(left), blocked: null, t1: false }
     return { qty: '0', blocked: dec(held ?? '0').gt(0) ? 'reserved' : 'none', t1: false }
   }
   // 可卖从成交逐批算，不看 qty
-  const breakdown = sellableOf(fills, liveOrders, instrumentOf, now)({ accountId: account.id, instrument, qty: '0' })
+  const breakdown = sellableOf(
+    fills,
+    orders,
+    instrumentOf,
+    now,
+    include,
+  )({ accountId: account.id, instrument, qty: '0' })
   if (!breakdown) return { qty: '0', blocked: 'unknown', t1: false }
   const t1 = dec(breakdown.t1Locked).gt(0)
   if (dec(breakdown.sellable).gt(0)) return { qty: breakdown.sellable, blocked: null, t1 }
@@ -95,33 +101,43 @@ const sellableFrom = (
   instrument: string,
   spec: Pick<InstrumentSpec, 'allowShort'> | undefined,
   fills: readonly Trade[],
-  liveOrders: readonly Order[],
+  orders: readonly Order[],
   now = clockNow(),
+  include?: (order: Order) => boolean,
 ): Sellable | null =>
   spotSellableOf({
     account,
     instrument,
     spec,
     fills,
-    liveOrders,
+    orders,
+    include,
     instrumentOf: knownInstrument,
     held: host.execution.positions(account.id).find((row) => row.instrument === instrument)?.qty ?? null,
     now,
   })
 
-/** 点下去那一刻读（快捷键、菜单用）。counts 挑哪些挂单算占用，默认全算。 */
+/** 点下去那一刻读（快捷键、菜单用）。include 只筛活动占用，保留父单和历史成交。 */
 export function spotSellableNow(
   host: SellHost,
   accountId: string,
   instrument: string,
   now?: number,
-  counts: (order: Order) => boolean = () => true,
+  include?: (order: Order) => boolean,
 ): Sellable | null {
   const account = readAccounts(host.ledger).find((item) => item.id === accountId)
   const spec = readSpecs(host.ledger).get(instrument)
   if (!isSpotOnly(account, spec, knownInstrument(instrument))) return null
-  const liveOrders = readLiveOrders(host.ledger).filter(counts)
-  return sellableFrom(host, account, instrument, spec, readFills(host.ledger), liveOrders, now)
+  return sellableFrom(
+    host,
+    account,
+    instrument,
+    spec,
+    readFills(host.ledger),
+    readReservationOrders(host.ledger),
+    now,
+    include,
+  )
 }
 
 /**
@@ -154,7 +170,9 @@ export const fullCloseBlocked = (sellable: Sellable | null): string | null =>
  * 肯定占着额度的卖单：普通的限价、竞价单。止损和跟着仓位的止盈止损，部分平仓不跟它们抢（网关的 guardsOf），不算。
  */
 const holdsShares = (order: Order): boolean =>
-  (order.type === 'limit' || order.type === 'market') && exitLegOf(order) === null
+  (order.state === 'working' || order.state === 'partial') &&
+  (order.type === 'limit' || order.type === 'market') &&
+  exitLegOf(order) === null
 
 /** 平仓框点确认时再查一次。部分平仓不撤挂单，普通卖单占满时也拦；数量够不够由网关下单时判。 */
 export function closeConfirmBlocked(
@@ -181,11 +199,11 @@ export function useSpotSellable(
   const spec = useLedgerRead(readSpecs).get(instrument ?? '')
   const limited = isSpotOnly(account, spec, instrument ? knownInstrument(instrument) : undefined)
   const fills = useLedgerRead(limited ? readFills : noFills)
-  const liveOrders = useLedgerRead(limited ? readLiveOrders : noOrders)
+  const orders = useLedgerRead(limited ? readReservationOrders : noOrders)
   const own = useMemo(
     () => fills.filter((trade) => trade.accountId === accountId && trade.instrument === instrument),
     [fills, accountId, instrument],
   )
   if (!limited || !instrument) return null
-  return sellableFrom(host, account, instrument, spec, own, liveOrders, now)
+  return sellableFrom(host, account, instrument, spec, own, orders, now)
 }

@@ -6587,6 +6587,11 @@ msgid "上一周"
 msgstr "上一周"
 
 #. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.venue.amendPending"
+msgstr "上一次修改还没确认"
+
+#. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.reversing"
 msgstr "上一次反手还没有结果，等它办完再操作"

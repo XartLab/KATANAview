@@ -5,6 +5,7 @@ import { bracketEntryOf, exitLegOf } from '../legs.ts'
 import { qtyPlaces, tickPlaces } from '../format.ts'
 import { canon, dec, ZERO, type Dec } from '../num.ts'
 import { pnlCurrency, type Leg } from '../pairing.ts'
+import { sellReservation } from '../sell-reservation.ts'
 import type { Account, AccountSource, InstrumentSpec, Money, Order } from '../types.ts'
 import { lastPriceOf, type OwnQuote, type Prices, valuePosition, type ValuationOf } from './money.ts'
 import type { SellableBreakdown } from '../sellable.ts'
@@ -185,11 +186,16 @@ export type BookInput = {
 
 const sellableFields = (
   breakdown: Pick<SellableBreakdown, 'available' | 't1Locked' | 'reserved'> | null,
-  qty: string,
+  position: PositionRow,
+  orders: readonly Order[],
 ): Pick<BookLeaf, 'avail' | 't1Locked' | 'reserved'> =>
   breakdown
     ? { avail: breakdown.available, t1Locked: breakdown.t1Locked, reserved: breakdown.reserved }
-    : { avail: qty, t1Locked: '0', reserved: '0' }
+    : {
+        avail: position.qty,
+        t1Locked: '0',
+        reserved: canon(sellReservation(orders, position.accountId, position.instrument).qty),
+      }
 
 /** 市值（有符号）：数量 × 价 × 合约乘数；反向合约是基础币；价为 0 的反向合约算不出。再平衡台（#337）用它算 Projected 的市值。 */
 export function marketValue(qty: Dec, last: string, spec: InstrumentSpec): string | null {
@@ -266,7 +272,11 @@ export function bookLeaves(input: BookInput): BookLeaf[] {
       ...(position.mode ? { mode: position.mode } : {}),
       held: true,
       qty: position.qty,
-      ...sellableFields(input.sellable?.(position) ?? null, position.qty),
+      ...sellableFields(
+        input.sellable?.(position) ?? null,
+        position,
+        spec?.allowShort ? [] : (input.reservationOrders ?? input.liveOrders),
+      ),
       avgPrice: position.avgPrice,
       openPnl: pnl?.amount ?? null,
       mark,

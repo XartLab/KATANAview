@@ -19,7 +19,8 @@ import {
   type Money,
   type Side,
   floorLot,
-  liveSellBalance,
+  sellBalance,
+  sellReservation,
 } from '@katanaview/ledger'
 import type { TargetPortfolio } from '../kit/order/targets'
 import { splitLots } from './split-lots'
@@ -439,39 +440,35 @@ export function buildRebalance({ book, target, rules, threshold }: RebalanceInpu
     // 零股能否一次卖完要看每个账户的持仓，不能只看合计可卖量。
     const splitSell = side === 'sell' && min !== undefined
     let qty = exit || splitSell ? raw : floorLot(raw, step, min)
-    // 卖出不超可卖量；已挂的在途卖单已经占了一部分
-    let capped = false
-    if (side === 'sell') {
-      const room = D.maximum(draft.avail.plus(D.minimum(draft.inflight, ZERO)), ZERO)
-      if (qty.gt(room)) {
-        qty = exit || splitSell ? room : floorLot(room, step, min)
-        capped = true
-      }
+
+    // 按现有持仓分账户：卖按各账户可卖量，买按各账户持仓；范围里只有一个账户时全给它，多账户没人持有的新建仓待选
+    let sellable = ZERO
+    const mine = leaves.get(instrument) ?? []
+    const byAccount = new Map<string, { held: Dec; room: Dec }>()
+    for (const leaf of mine) {
+      const entry = byAccount.get(leaf.account.id) ?? { held: ZERO, room: ZERO }
+      const held = dec(leaf.qty).abs()
+      const reserved =
+        side === 'sell'
+          ? sellReservation(scoped.reservationOrders ?? scoped.liveOrders, leaf.account.id, instrument).qty
+          : ZERO
+      const balance = sellBalance(held, reserved)
+      const room = sellBalance(dec(leaf.avail), reserved)
+      sellable = sellable.plus(room)
+      byAccount.set(leaf.account.id, {
+        held: entry.held.plus(balance),
+        room: entry.room.plus(room),
+      })
     }
+    // 卖出不超可卖量；已挂的在途卖单已经占了一部分
+    const capped = side === 'sell' && qty.gt(sellable)
+    if (capped) qty = exit || splitSell ? sellable : floorLot(sellable, step, min)
     if (qty.lte(0))
       return {
         ...base0,
         ...(min ? { unallocated: canon(raw) } : {}),
         noTrade: capped ? 'noAvail' : 'lessThanLot',
       }
-
-    // 按现有持仓分账户：卖按各账户可卖量，买按各账户持仓；范围里只有一个账户时全给它，多账户没人持有的新建仓待选
-    const mine = leaves.get(instrument) ?? []
-    const byAccount = new Map<string, { held: Dec; room: Dec }>()
-    for (const leaf of mine) {
-      const entry = byAccount.get(leaf.account.id) ?? { held: ZERO, room: ZERO }
-      const held = dec(leaf.qty).abs()
-      const balance = splitSell
-        ? liveSellBalance(held, scoped.reservationOrders ?? scoped.liveOrders, leaf.account.id, instrument)
-        : held
-      const room = splitSell
-        ? dec(leaf.avail).minus(held.minus(balance))
-        : dec(leaf.avail).plus(D.minimum(dec(leaf.inflight), ZERO))
-      byAccount.set(leaf.account.id, {
-        held: entry.held.plus(balance),
-        room: entry.room.plus(D.maximum(room, ZERO)),
-      })
-    }
     let ids = [...byAccount.keys()]
     if (side === 'buy' && ids.every((id) => byAccount.get(id)!.held.isZero()) && target.accountIds.length === 1) {
       ids = [target.accountIds[0]]

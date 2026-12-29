@@ -896,9 +896,12 @@ describe('台账：不足一个数量步长的零头当作平了（#407 跟进�
     expect(row?.lots ?? []).toEqual([])
   })
 
-  it('交易所品种 qtyStep 是 0（不校验）：用 dustBelow（交易所最小可交易量）认零头，持仓归零显示（#1702）', async () => {
+  it.each([
+    { qtyStep: '0', dustBelow: '0.00000001' },
+    { qtyStep: '0.00000001', minQty: '0.00001' },
+  ])('交易所现货按步长隐藏尾差 %j', async (size) => {
     const { ledger, id } = await setup()
-    ledger.action({ type: 'instrument.upsert', spec: { ...SPOT, qtyStep: '0', dustBelow: '0.00000001' } }, 'ui')
+    ledger.action({ type: 'instrument.upsert', spec: { ...SPOT, ...size } }, 'ui')
     add(ledger, id, [fill(1, 'buy', '0.001', '0.00000100999', 'BTC'), fill(2, 'sell', '0.00099899', '0', 'USDT')])
     const row = ledger
       .derive()

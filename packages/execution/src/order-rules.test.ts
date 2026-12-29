@@ -143,8 +143,12 @@ describe('A 股下单规则', () => {
   it('只减量不重查原来挂的越界价，零股只改价不重查手数', () => {
     const old = { ...sell('300', '12'), id: '1', tif: 'DAY', filledQty: '0' }
     const scarce = situation({ ...main, sellable: '0' })
-    expect(rules.amend('amend', scarce, old, { price: '10' })).toMatchObject({ ok: false, rule: 'ashare.t1' })
-    expect(rules.amend('amend', situation(main), old, { qty: '200', price: '12.00' }).ok).toBe(true)
+    expect(rules.amend('amend', scarce, old, { price: '10' }).ok).toBe(true)
+    expect(rules.amend('amend', scarce, old, { qty: '200', price: '12.00' }).ok).toBe(true)
+    expect(rules.amend('amend', scarce, old, { qty: '400', price: '10' })).toMatchObject({
+      ok: false,
+      rule: 'ashare.t1',
+    })
     expect(rules.amend('amend', scarce, old, { qty: '200', price: '11.5' })).toMatchObject({
       ok: false,
       rule: 'ashare.limitUp',

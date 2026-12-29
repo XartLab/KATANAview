@@ -51,7 +51,7 @@ export function verdict(m: Market, book: Book, rows: Rest[], order: Offer, old?:
   const remaining = qty - (old?.filled ?? 0)
   if (qty <= 0 || remaining <= 0) return 'quantity'
   if (m.kind === 'stock' && price !== undefined && Math.abs(price - 10) > m.band) return 'price-band'
-  if (order.reduce || (sale && m.kind !== 'linear')) {
+  if ((order.reduce || (sale && m.kind !== 'linear')) && (!old || qty > old.qty)) {
     if (remaining > balance) return 'reserved'
     if (sale && m.kind === 'stock' && remaining > balance - book.today) return 'T+1'
   }

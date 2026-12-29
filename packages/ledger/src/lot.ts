@@ -9,8 +9,14 @@ export function sellBalance(held: Dec, reserved: Dec): Dec {
   return D.max(ZERO, held.minus(reserved))
 }
 
-export function liveSellBalance(held: Dec, orders: readonly Order[], accountId: string, instrument: string): Dec {
-  return sellBalance(held, sellReservation(orders, accountId, instrument).qty)
+export function liveSellBalance(
+  held: Dec,
+  orders: readonly Order[],
+  accountId: string,
+  instrument: string,
+  include?: (order: Order) => boolean,
+): Dec {
+  return sellBalance(held, sellReservation(orders, accountId, instrument, include).qty)
 }
 
 /** 可一次带走的零头。逐股递增的板块只有余额低于起报量时才有例外。 */

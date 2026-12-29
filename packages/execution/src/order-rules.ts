@@ -4,6 +4,7 @@ import {
   canon,
   dec,
   balanceExcludes,
+  sellBalance,
   sellReservation,
   isMultiple,
   validQuantity,
@@ -92,7 +93,7 @@ export function createOrderRules({ ordersOf, netQty, isLiveOrder, reduceRoom, sp
     const checkLimit = price !== null && (!old || changed(price, old.price) || total.gt(old.qty))
     const stopChanged = stopPrice !== null && (!old || changed(stopPrice, old.stopPrice))
     const remaining = old ? total.minus(old.filledQty) : total
-    const checkSale = !protection && side === 'sell' && (!old || total.gt(old.qty) || account.source === 'paper')
+    const checkSale = !protection && side === 'sell' && (!old || total.gt(old.qty))
     if (quantityChanged && account.paper?.market !== 'ashare' && when !== 'protection') {
       const step = dec(spec.qtyStep)
       const min = dec(spec.minQty ?? spec.qtyStep)
@@ -179,7 +180,7 @@ export function createOrderRules({ ordersOf, netQty, isLiveOrder, reduceRoom, sp
       ? ZERO
       : (spot?.qty ??
         sellReservation(booked, account.id, instrument, (item) => isLiveOrder(item) && !exempt?.has(item.id)).qty)
-    if (remaining.gt(held.minus(resting))) return rejectSale(instrument, held, resting)
+    if (remaining.gt(sellBalance(held, resting))) return rejectSale(instrument, held, resting)
     if (coin && spot) {
       const total = dec(coin.cash ?? coin.equity)
       if (remaining.gt(total.minus(spot.total))) return rejectSale(instrument, total, spot.total)

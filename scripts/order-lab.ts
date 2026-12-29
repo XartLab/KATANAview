@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createGateway, type GatewayResult, type RawPrint } from '@katanaview/execution'
-import * as ledgerApi from '@katanaview/ledger'
-import { createLedger, createMemoryPort, dec, type Dec, type Order, type InstrumentInput } from '@katanaview/ledger'
+import {
+  createLedger,
+  createMemoryPort,
+  dec,
+  liveSellBalance,
+  type Dec,
+  type Order,
+  type InstrumentInput,
+} from '@katanaview/ledger'
 import { createPaper } from '../packages/service/src/trading/paper.ts'
 import { loadSpecs, type ReplayScope } from '../packages/service/src/trading/venues.ts'
 import { ashareSpecFor } from '../packages/service/src/exchanges/qmt/spec.ts'
@@ -216,11 +223,9 @@ export async function lab(seed: Seed) {
     book,
     venue,
     settle,
+    clock,
     panelBalance() {
-      const api = ledgerApi as typeof ledgerApi & {
-        liveSellBalance?: (held: Dec, orders: Order[], id: string, ref: string) => Dec
-      }
-      return api.liveSellBalance?.(dec(String(book.long)), orders(), account, ref).toFixed()
+      return liveSellBalance(dec(String(book.long)), [...data.orders.values()], account, ref).toFixed()
     },
     get last() {
       return last

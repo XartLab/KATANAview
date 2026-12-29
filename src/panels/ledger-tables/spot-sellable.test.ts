@@ -16,8 +16,8 @@ const buy = (qty: string, time: number) =>
 const sell = (qty: string) =>
   ({ accountId: 'a1', instrument: STOCK, side: 'sell', state: 'working', qty, filledQty: '0' }) as unknown as Order
 
-const sellable = (fills: Trade[], liveOrders: Order[] = [], now = NOW) =>
-  spotSellableOf({ account, instrument: STOCK, fills, liveOrders, instrumentOf, now })
+const sellable = (fills: Trade[], orders: Order[] = [], now = NOW) =>
+  spotSellableOf({ account, instrument: STOCK, fills, orders, instrumentOf, now })
 
 describe('A 股模拟盘现在能卖几股', () => {
   const none = { qty: '0', blocked: 'none' }
@@ -44,7 +44,7 @@ describe('A 股模拟盘现在能卖几股', () => {
   })
 
   it('品种目录认不得时一股都不给卖：今天买的锁了多少算不出', () => {
-    const input = { account, instrument: STOCK, liveOrders: [], now: NOW, instrumentOf: () => undefined }
+    const input = { account, instrument: STOCK, orders: [], now: NOW, instrumentOf: () => undefined }
     const unknown = { qty: '0', blocked: 'unknown' }
     expect(spotSellableOf({ ...input, fills: [buy('100', NOW)] })).toMatchObject(unknown)
     expect(spotSellableOf({ ...input, fills: [buy('300', NOW - 10 * DAY)] })).toMatchObject(unknown)
@@ -84,13 +84,13 @@ describe('A 股模拟盘现在能卖几股', () => {
     const coin = { id: 'a1', source: 'paper', paper: { market: 'crypto' } } as never
     const spot = () => ({ product: 'spot' }) as unknown as Instrument
     const input = { account: coin, instrument: STOCK, fills: [], instrumentOf: spot, now: NOW }
-    expect(spotSellableOf({ ...input, liveOrders: [], held: null })).toMatchObject({ qty: '0', blocked: 'none' })
-    expect(spotSellableOf({ ...input, liveOrders: [sell('0.4')], held: '1' })).toMatchObject({
+    expect(spotSellableOf({ ...input, orders: [], held: null })).toMatchObject({ qty: '0', blocked: 'none' })
+    expect(spotSellableOf({ ...input, orders: [sell('0.4')], held: '1' })).toMatchObject({
       qty: '0.6',
       blocked: null,
     })
     // 现货挂了整仓止损或限价卖单
-    expect(spotSellableOf({ ...input, liveOrders: [sell('1')], held: '1' })).toMatchObject({
+    expect(spotSellableOf({ ...input, orders: [sell('1')], held: '1' })).toMatchObject({
       qty: '0',
       blocked: 'reserved',
     })
@@ -107,7 +107,7 @@ describe('A 股模拟盘现在能卖几股', () => {
         account: sim,
         instrument: STOCK,
         fills: [],
-        liveOrders: [],
+        orders: [],
         instrumentOf,
         now: NOW,
       }),

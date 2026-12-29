@@ -331,6 +331,9 @@ export type VenueUpdate = {
   tradesRecorded?: true
   unverified?: string[]
   settled?: string[]
+  /** 明确拒绝的改单和已确认结果的原生括号修改，均用入场单或独立单编号。 */
+  amendRejected?: string
+  bracketSettled?: string
   /** 撤单没成的原因：live 是查过了确实还挂着，不写是不知道还在不在、或者不是我们撤掉的。交易所说已经成交的不算，等它的回报。 */
   cancelFailed?: { orderId: string; why: string; live?: boolean }[]
   /** 我们发的撤单成了，又查过一次：交易所说这些单确实撤掉了，没有触发、一点没成交。 */

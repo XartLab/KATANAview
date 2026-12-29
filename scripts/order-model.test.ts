@@ -4,6 +4,8 @@ import fc from 'fast-check'
 import type { GatewayResult, OrderRequest } from '@katanaview/execution'
 import { dec, type Order } from '@katanaview/ledger'
 import { boot, SPOT } from '../packages/execution/src/testing/spot-venue.ts'
+import { spotSellableOf } from '../src/panels/ledger-tables/spot-sellable.ts'
+import type { Instrument } from '@katanaview/market/instruments'
 import { orderContracts } from '../src/panels/kit/order/order-ticket-qty.ts'
 import { paperRequest } from '../src/panels/order-ticket/paper-draft.ts'
 import { permittedSize, verdict, type Market, type Offer } from '../packages/execution/src/testing/order-book-model.ts'
@@ -133,7 +135,7 @@ test.each(['挂回改量', '跨对改量', '跨对新挂', '跨对平仓'])(`${m
           amend = place({ ...second, qty: qty(cap - 1) })
           check()
         }
-        for (const n of [cap, cap + 1]) {
+        for (const n of [cap + 1, cap]) {
           const result = gateway.amend(amend, { qty: qty(n) }, 'ui')
           // 场所异步确认，获准发送的新量在回报前就必须满足上限。
           if (result.ok) check(amend, n)
@@ -144,6 +146,123 @@ test.each(['挂回改量', '跨对改量', '跨对新挂', '跨对平仓'])(`${m
         gateway.dispose()
       }
     }
+})
+
+// 主线允许的操作单独验证，不能让改单与重新申报共用一个错误判据。
+test.each(['减量', '改价'])(`${mode} 主线对照 有整仓止损时%s、撤单、平仓`, async (action) => {
+  for (const m of markets.filter((m) => !m.hedge)) {
+    const l = await lab({ ...m, long: 3 * m.min, today: m.kind === 'stock' ? m.min : 0, short: 0 })
+    const { gateway: g, account } = l
+    try {
+      const sell = {
+        account,
+        instrument: m.ref,
+        side: 'sell',
+        type: 'limit',
+        price: '10.5',
+        qty: String(2 * m.min),
+      } as const
+      const placed = g.place(sell, 'ui')
+      if (!placed.ok) throw Error(JSON.stringify(placed))
+      expect(g.setProtection(account, m.ref, { stopLoss: '9.5' }, 'ui')).toMatchObject({ ok: true })
+      const patch = action === '减量' ? { qty: String(m.min) } : { price: '10.8' }
+      const result = g.amend(placed.id!, patch, 'ui')
+      expect(result.ok, `${m.ref} ${JSON.stringify(result)}`).toBe(true)
+      expect(g.cancel(placed.id!, 'ui')).toMatchObject({ ok: true })
+      if (m.kind === 'stock') l.next()
+      expect(g.close(account, m.ref, 'ui'), m.ref).toMatchObject({ ok: true })
+    } finally {
+      l.dispose()
+    }
+  }
+})
+
+test(`${mode} 主线对照 父单各成交阶段面板与网关双向一致`, async () => {
+  for (const m of markets.filter((m) => m.kind !== 'linear').reverse()) {
+    for (const filled of [0, m.min, 2 * m.min]) {
+      const l = await lab({ ...m, long: 3 * m.min, today: m.kind === 'stock' ? m.min : 0, short: 0 })
+      const { gateway: g, account, data } = l
+      try {
+        const base = { account, instrument: m.ref, type: 'limit', qty: String(2 * m.min) } as const
+        const buy = g.place({ ...base, side: 'buy', price: '9.8', stopLoss: '9' }, 'ui')
+        if (!buy.ok) throw Error(JSON.stringify(buy))
+        if (filled) l.print(9.7, filled, 'sell')
+        l.settle()
+        expect(Number(l.ledger.orderById(buy.id!)!.filledQty)).toBe(filled)
+        const panel = spotSellableOf({
+          account: data.accounts.get(account),
+          instrument: m.ref,
+          spec: data.instruments.get(m.ref),
+          held: String(l.book.long),
+          fills: [...data.trades.values()],
+          orders: [...data.orders.values()],
+          instrumentOf: () =>
+            ({
+              ref: m.ref,
+              venue: m.ref.split('.')[1],
+              category: 'stocks',
+              board: 'main',
+              product: 'spot',
+            }) as Instrument,
+          now: l.clock(),
+        })!
+        for (let n = m.min; n <= l.book.long + m.min; n += m.min) {
+          const result = g.place({ ...base, side: 'sell', price: '10.5', qty: String(n) }, 'ui')
+          expect(result.ok, `${m.ref} 父成交 ${filled} 面板 ${panel.qty} 卖 ${n}`).toBe(n <= Number(panel.qty))
+          if (result.ok) expect(g.cancel(result.id!, 'ui').ok).toBe(true)
+        }
+      } finally {
+        l.dispose()
+      }
+    }
+  }
+})
+
+test(`${mode} 主线对照 平仓失败按有效保护和剩仓取小`, async () => {
+  for (const bought of [4, 6, 10])
+    for (const extra of [0, 2])
+      for (const sold of [0, 1, 3]) {
+        if (bought + extra > 10) continue
+        const e = await boot()
+        const qty = (n: number) => String(n / 10)
+        try {
+          if (extra) e.end(e.place({ side: 'buy', qty: qty(extra) }), 'filled')
+          const id = e.place({ side: 'buy', type: 'limit', price: '100', stopLoss: '90' })
+          e.end(id, bought === 10 ? 'filled' : 'canceled', true, qty(bought))
+          e.snapshot(qty(bought + extra))
+          const stop = e.hung()[0]!
+          expect(e.gateway.close(e.account(), SPOT, 'ui')).toMatchObject({ ok: true })
+          e.end(stop.id, 'canceled')
+          expect(e.sent.at(-1)).toMatchObject({ type: 'market', qty: qty(bought + extra) })
+          e.end(e.sent.at(-1)!.id, sold ? 'canceled' : 'rejected', true, qty(sold))
+          expect(
+            e.hung().map((o) => o.qty),
+            `父成交 ${bought}/10 原仓 ${extra}/10 平 ${sold}/10`,
+          ).toEqual([qty(Math.min(bought, bought + extra - sold))])
+        } finally {
+          e.gateway.dispose()
+        }
+      }
+})
+
+test(`${mode} 主线对照 改单在途只挡同一单再次修改`, async () => {
+  const e = await boot()
+  try {
+    const buy = () => e.place({ side: 'buy', type: 'stop', stopPrice: '110' })
+    const id = buy()
+    const change = () => e.gateway.amend(id, { stopPrice: '115' }, 'ui')
+    expect(e.gateway.amend(id, { qty: '0.5' }, 'ui').ok).toBe(true)
+    e.report({ orders: [], fills: [], settled: [id] })
+    expect(change()).toMatchObject({ ok: false, message: { message: '上一次修改还没确认' } })
+    expect(e.gateway.amend(buy(), { qty: '0.5' }, 'ui').ok).toBe(true)
+    e.report({
+      orders: [{ orderId: id, state: 'working', qty: '0.5', filledQty: '0', avgPrice: null, endedAt: null }],
+      fills: [],
+    })
+    expect(change().ok).toBe(true)
+  } finally {
+    e.gateway.dispose()
+  }
 })
 
 type Action = (
@@ -404,10 +523,11 @@ async function check(s: Seed, l: Lab, path: Action[], a: Action) {
     const final = { ...old, [a.op === '改量' ? 'qty' : a.op === '改价' ? 'price' : 'stop']: a.value }
     expected = verdict(s, l.book, rows, final, old)
     // 已成交部分无法直接重挂。买单总量与未成交量的手数口径不同。
-    if ((!old.filled || (old.side === 'sell' && a.op === '改量')) && !rows.some((o) => o.parent === old.id)) {
+    if (final.qty > old.qty && (!old.filled || old.side === 'sell') && !rows.some((o) => o.parent === old.id)) {
       const twin = await replay(s, path)
       try {
         if (!twin.gateway.cancel(old.id, 'ui').ok) throw Error('P2 cancel')
+        // 重挂会重新占用可卖量，只有增量才必须与重新申报一致。
         direct = twin.gateway.place(request(s, twin, { ...final, qty: final.qty - old.filled }), 'ui').ok
       } finally {
         twin.dispose()

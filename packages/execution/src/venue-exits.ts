@@ -513,50 +513,43 @@ export function createVenueExits(deps: VenueExitsDeps) {
     }
     // 先记下处理过了再挂：同步回报会再进来
     patch(close.id, { freed: left, ...(lost === null ? {} : { lostStop: lost }) })
-    const wholeOf = (group: Order[]) =>
-      sellReservation(mine, close.accountId, close.instrument, (order) => group.includes(order)).qty
+    const allocation = new Map(
+      back.map((group) => [
+        group,
+        sellReservation(mine, close.accountId, close.instrument, (order) => group.includes(order)).qty,
+      ]),
+    )
     let room = deps
       .heldOf(close.accountId, close.instrument)
       .minus(sellReservation(mine, close.accountId, close.instrument, isLive).qty)
-    // 接入前就有的币不在台账净仓里，看交易所报的余额；余额可能还没扣掉刚卖出的，最多挂回撤掉的量减已卖的
+    // 余额可能还没扣掉刚卖出的。平仓量和撤单时释放的量都是原持仓的下界，不能只从保护量扣成交。
     const spec = deps.ensureSpec(close.instrument)
     const coin = account.venue?.balances?.items.find((item) => item.ccy === spec?.base)
     if (spec && coin) {
-      const freedQty = back.reduce((sum, group) => sum.plus(wholeOf(group)), ZERO).minus(close.filledQty)
+      const freedQty = [...allocation.values()].reduce((sum, qty) => sum.plus(qty), ZERO)
       const reserved = deps.rules.spotReserved(account.id, spec.base, mine, true)
       room = D.min(
         dec(coin.available).minus(reserved.qty),
         dec(coin.cash ?? coin.equity).minus(reserved.total),
-        freedQty,
+        D.max(room, D.max(freedQty, dec(close.qty)).minus(close.filledQty)),
       )
     }
-    // 一份币只够一项：先挂带止损的
-    // 已经平掉一部分时，先给止损预留剩余数量，仍按撤单的逆序恢复。
-    const allocation = new Map<Order[], Dec>()
-    if (dec(close.filledQty).gt(0)) {
-      let available = room
-      for (const group of [...back].sort((a, b) => Number(b.some(isStop)) - Number(a.some(isStop)))) {
-        const qty = D.min(available, dec(group[0]!.qty))
-        allocation.set(group, qty)
-        available = available.minus(qty)
-      }
+    // 先给止损预留实际有效量，仍按撤单的逆序恢复。
+    let available = room
+    for (const group of [...back].sort((a, b) => Number(b.some(isStop)) - Number(a.some(isStop)))) {
+      const qty = D.min(available, allocation.get(group)!)
+      allocation.set(group, qty)
+      available = available.minus(qty)
     }
     for (const group of back.reverse()) {
-      const whole = wholeOf(group)
-      const qty = allocation.get(group) ?? whole
+      const qty = allocation.get(group)!
       if (qty.lte(0) && dec(close.filledQty).gt(0) && !group.some(isStop)) continue
-      if (
-        !qty.gt(0) ||
-        qty.gt(room) ||
-        group.some((order) => !dec(order.qty).eq(whole)) ||
-        !hangBack(account, target, group, canon(qty))
-      ) {
+      if (!qty.gt(0) || !hangBack(account, target, group, canon(qty))) {
         lost = [lost, '部分完成，未恢复原卖单 ' + group.map((o) => o.id).join('、')].filter(Boolean).join('。')
         patch(close.id, { lostStop: lost })
         log.error('execution', lost)
         continue
       }
-      room = room.minus(qty)
     }
     if (left.length === 0) finish(task)
     else if (!task.timer) arm(task)

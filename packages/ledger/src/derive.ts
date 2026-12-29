@@ -66,11 +66,15 @@ export function createDerivation(data: LedgerData) {
   const tripCache = new Map<string, { key: string; value: Trip[] }>()
   const stats = { computed: 0 }
 
-  /** 小于它的数量交易所下不了单：数量步长；步长是 0（不校验，交易所品种）的用交易所的最小可交易量（dustBelow，#1702）。 */
-  const floorOf = (spec: InstrumentSpec): string =>
-    spec.minQty !== undefined ? '0' : dec(spec.qtyStep).gt(0) ? spec.qtyStep : (spec.dustBelow ?? '0')
+  /** 模拟和回放允许精确平掉逐笔余量。交易所现货仍按步长隐藏无法交易的尾差。 */
+  const floorOf = (spec: InstrumentSpec, account?: Account): string =>
+    spec.minQty !== undefined && (account?.source === 'paper' || account?.source === 'replay')
+      ? '0'
+      : dec(spec.qtyStep).gt(0)
+        ? spec.qtyStep
+        : (spec.dustBelow ?? spec.minQty ?? '0')
 
-  const specOf = (instrument: string): SpecIn | null => {
+  const specOf = (instrument: string, account?: Account): SpecIn | null => {
     const spec = data.instruments.get(instrument)
     return spec
       ? {
@@ -80,7 +84,7 @@ export function createDerivation(data: LedgerData) {
           tickSize: spec.tickSize,
           contractSize: spec.contractSize,
           allowShort: spec.allowShort,
-          dustBelow: floorOf(spec),
+          dustBelow: floorOf(spec, account),
         }
       : null
   }
@@ -93,7 +97,7 @@ export function createDerivation(data: LedgerData) {
 
   function group(account: Account, instrument: string): GroupResult | null {
     const key = groupKey(account.id, instrument)
-    const spec = specOf(instrument)
+    const spec = specOf(instrument, account)
     const ids = data.groups.get(key)
     if (!spec || !ids) return null
     const stamp = `${data.stamps.get(key) ?? 0}|${account.costMethod}|${account.positionMode}`
@@ -116,7 +120,7 @@ export function createDerivation(data: LedgerData) {
   /** 一个账户 × 品种分出的「一笔交易」（trips.ts），缓存键同配对。 */
   function groupTrips(account: Account, instrument: string): Trip[] {
     const key = groupKey(account.id, instrument)
-    const spec = specOf(instrument)
+    const spec = specOf(instrument, account)
     const ids = data.groups.get(key)
     if (!spec || !ids) return []
     const stamp = `${data.stamps.get(key) ?? 0}|${account.costMethod}|${account.positionMode}`
@@ -158,9 +162,9 @@ export function createDerivation(data: LedgerData) {
    * 只认现货（同 trips.ts）：合约、股票报多少就持有多少。目录里的最小下单量可能比成交场所的大（两处行情源、步长调过），
    * 当零头抹掉会显示空仓、标「与交易所不符」，对账还会每次再补一笔。
    */
-  const isDust = (instrument: string, qty: string): boolean => {
+  const isDust = (accountId: string, instrument: string, qty: string): boolean => {
     const spec = data.instruments.get(instrument)
-    const floor = dec(spec?.kind === 'spot' ? floorOf(spec) : '0')
+    const floor = dec(spec?.kind === 'spot' ? floorOf(spec, data.accounts.get(accountId)) : '0')
     const size = dec(qty).abs()
     return floor.gt(0) && size.gt(0) && size.lt(floor)
   }
@@ -170,7 +174,7 @@ export function createDerivation(data: LedgerData) {
       g.legs
         .filter((l) => l.result.position.lots.length > 0 || l.result.matches.length > 0)
         .map((l) => {
-          const flat = isDust(g.instrument, l.result.position.qty)
+          const flat = isDust(g.accountId, g.instrument, l.result.position.qty)
           return {
             accountId: g.accountId,
             instrument: g.instrument,
@@ -248,7 +252,7 @@ export function createDerivation(data: LedgerData) {
   /** 某品种的浮动盈亏，最新价来自调用方；没有最新价就是 null（不猜）。 */
   const unrealized = (accountId: string, instrument: string, last: string | null): Money | null => {
     const account = data.accounts.get(accountId)
-    const spec = specOf(instrument)
+    const spec = specOf(instrument, account)
     const result = account && spec ? group(account, instrument) : null
     if (!result || !spec) return null
     let total = ZERO

@@ -84,10 +84,11 @@ export async function boot(world: World = { port: createMemoryPort(), counter: 0
   snapshot()
   const account = () => (ledger.queryAll({ kind: 'accounts' }) as Account[])[0]!.id
   const orders = () => ledger.queryAll({ kind: 'orders' }) as Order[]
-  const end = (id: string, state: 'filled' | 'canceled' | 'rejected', confirmed = true) => {
+  const end = (id: string, state: 'filled' | 'canceled' | 'rejected', confirmed = true, partial = '0') => {
     world.now += 100
     const { qty, side, instrument } = orders().find((order) => order.id === id)!
-    const filled = state === 'filled'
+    const filledQty = state === 'filled' ? qty : partial
+    const filled = filledQty !== '0'
     listener!({
       fills: filled
         ? [
@@ -96,7 +97,7 @@ export async function boot(world: World = { port: createMemoryPort(), counter: 0
               accountId: account(),
               instrument,
               side,
-              qty,
+              qty: filledQty,
               price: '100',
               time: world.now,
               execId: id,
@@ -104,9 +105,7 @@ export async function boot(world: World = { port: createMemoryPort(), counter: 0
             },
           ]
         : [],
-      orders: [
-        { orderId: id, state, filledQty: filled ? qty : '0', avgPrice: filled ? '100' : null, endedAt: world.now },
-      ],
+      orders: [{ orderId: id, state, filledQty, avgPrice: filled ? '100' : null, endedAt: world.now }],
       ...(state === 'canceled' && confirmed ? { cancelConfirmed: [id] } : {}),
     } as unknown as VenueUpdate)
   }
@@ -117,5 +116,6 @@ export async function boot(world: World = { port: createMemoryPort(), counter: 0
   }
   const hung = () => orders().filter((order) => order.type === 'stop' && order.state === 'working')
   const setOnline = (next: boolean) => void (online = next)
-  return { gateway, ledger, sent, end, place, account, orders, hung, snapshot, setOnline }
+  const report = (update: VenueUpdate) => listener!(update)
+  return { gateway, ledger, sent, end, place, account, orders, hung, snapshot, setOnline, report }
 }

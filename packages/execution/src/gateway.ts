@@ -90,7 +90,7 @@ import {
   classifyProtection,
   type RiskChange,
 } from './classify.ts'
-import { createOrderRules, type Checked, type OrderFields } from './order-rules.ts'
+import { createOrderRules, type Amendment, type Checked, type OrderFields } from './order-rules.ts'
 import { createVenueReports, saved, type ReportedFill, type VenueReportsDeps } from './venue-reports.ts'
 import { spotFlatIsSure } from './fill-audit.ts'
 import { clientOrderIdOf } from './client-order-id.ts'
@@ -127,6 +127,7 @@ import {
   type ReplayPort,
   type Tif,
   type Venue,
+  type VenueResult,
   type VenueFactory,
   type VenueLookup,
   type VenueOrderChange,
@@ -956,6 +957,35 @@ export function createGateway(deps: GatewayDeps) {
   const orderOf = (id: unknown): Order | undefined =>
     typeof id === 'string' ? ordersOf().find((order) => order.id === id) : undefined
   const isLiveOrder = (order: Pick<Order, 'state'>) => order.state === 'working' || order.state === 'partial'
+  // 发单的 settled 可能迟于第一次改单。只认改单拒绝、括号回执或台账已确认的目标值。
+  const amending = new Map<string, Amendment | 'bracket'>()
+  const amendPending = () =>
+    reject('venue', /*i18n*/ { id: 'execution.venue.amendPending', message: '上一次修改还没确认' })
+  function reconcileAmendments() {
+    for (const [id, patch] of amending) {
+      const order = ledger.orderById(id)
+      if (
+        !order ||
+        !isLiveOrder(order) ||
+        (patch !== 'bracket' &&
+          (patch.qty === undefined || dec(patch.qty).eq(order.qty)) &&
+          (patch.price === undefined || (order.price !== null && dec(patch.price).eq(order.price))) &&
+          (patch.stopPrice === undefined || (order.stopPrice !== null && dec(patch.stopPrice).eq(order.stopPrice))) &&
+          (patch.triggerPxType === undefined || patch.triggerPxType === order.triggerPxType))
+      )
+        amending.delete(id)
+    }
+  }
+  function sendAmend(
+    target: Venue,
+    id: string,
+    patch: Checked<Amendment, 'amend'>,
+  ): VenueResult & { update?: VenueUpdate } {
+    if (amending.has(id)) return amendPending()
+    const result = target.amend(id, patch)
+    if (result.ok && result.pending) amending.set(id, patch)
+    return result
+  }
   // QMT（A 股）账户只认声明了 provider 为 qmt 的场所，别的账户只认没声明 provider 的（回放、OKX）：同一种来源（sim、live）下有不止一个交易所场所
   // 外部引擎的账户由引擎自己下单（它的单只经回报进台账），网关这边没有它的场所：人在面板上对它下单、改单、平仓一律没有场所可走
   // BIT 的账户同步只读，不能按 live 来源回落到其他交易所。
@@ -1050,6 +1080,7 @@ export function createGateway(deps: GatewayDeps) {
     followUp: (fills, first) => reportFollowUp(fills, first),
     updated: () => attempt('replace entry', settleReplacements),
     changed: () => {
+      reconcileAmendments()
       if (reportFollowUp()) followUps()
       attempt('notify', bump)
     },
@@ -2442,6 +2473,7 @@ export function createGateway(deps: GatewayDeps) {
       }
       if (!result.ok) log.error('execution', `场所的委托状态没能写进台账：${messageText(result.message)}`)
       else {
+        reconcileAmendments()
         for (const { id, patch } of updates) {
           if (patch.state !== 'canceled' && patch.state !== 'expired') continue
           const accountId = known.get(id)!.accountId
@@ -2449,6 +2481,9 @@ export function createGateway(deps: GatewayDeps) {
         }
       }
     }
+    if (update.amendRejected) amending.delete(update.amendRejected)
+    if (update.bracketSettled && amending.get(update.bracketSettled) === 'bracket')
+      amending.delete(update.bracketSettled)
     // 网关代管的括号单腿跟着入场单（或它自己）的成交走
     const entries = new Set<string>()
     for (const change of update.orders) {
@@ -2680,7 +2715,7 @@ export function createGateway(deps: GatewayDeps) {
       } else if (dec(leg.qty).lt(filled)) {
         const checked = rules.amend('protection', context, leg, { qty })
         if (!checked.ok) return
-        const grown = target.amend(leg.id, checked.value)
+        const grown = sendAmend(target, leg.id, checked.value)
         if (grown.ok && grown.update) persistNow(grown.update)
         else if (grown.ok && !grown.pending) write({ type: 'order.update', updates: [{ id: leg.id, patch: { qty } }] })
       }
@@ -2996,7 +3031,7 @@ export function createGateway(deps: GatewayDeps) {
           qty: canon(dec(order.filledQty).plus(cap)),
         })
         if (!checked.ok) continue
-        const result = target.amend(order.id, checked.value)
+        const result = sendAmend(target, order.id, checked.value)
         if (result.ok && result.update) persist(result.update)
       }
     }
@@ -3910,6 +3945,7 @@ export function createGateway(deps: GatewayDeps) {
     const order = orderOf(orderId)
     const halted = stoppedFor(order?.accountId)
     if (halted) return halted
+    if (amending.has(orderId)) return amendPending()
     // 挂着的入场单上的止盈止损改价走 setBrackets（交易所侧那一对、代管的腿都在那里接）
     const parent = order ? bracketParentOf(order) : null
     if (order && parent && by !== 'engine' && patch.qty === undefined) {
@@ -4012,7 +4048,7 @@ export function createGateway(deps: GatewayDeps) {
       protection ? undefined : exemptions(account, spec, clearing, reduced),
     )
     if (!checked.ok) return checked
-    if (reduced && !protection && !clearing) {
+    if (reduced && !protection && !clearing && clean.qty !== undefined && dec(clean.qty).gt(order.qty)) {
       const blocked = reduceOnlyBlock(
         {
           account,
@@ -4094,7 +4130,7 @@ export function createGateway(deps: GatewayDeps) {
       )
       if (short) return short
     }
-    const result = target.amend(orderId, checked.value)
+    const result = sendAmend(target, orderId, checked.value)
     if (!result.ok) return reject(result.code, result.message)
     if (result.update) persist(result.update)
     return { ok: true, id: orderId }
@@ -5154,7 +5190,7 @@ export function createGateway(deps: GatewayDeps) {
       kind: 'amend',
       id,
       run: (save) => {
-        const result = target.amend(id, change)
+        const result = sendAmend(target, id, change)
         if (result.ok && result.update) save(result.update)
         return result
       },
@@ -5634,6 +5670,7 @@ export function createGateway(deps: GatewayDeps) {
 
     const context = { account, target, spec }
     if (mode === 'native') {
+      if (amending.has(entry.id)) return amendPending()
       if (!target.amendBracket)
         return reject(
           'venue',
@@ -5673,6 +5710,7 @@ export function createGateway(deps: GatewayDeps) {
         failAdded(sent.message)
         return reject(sent.code, sent.message)
       }
+      if (sent.pending) amending.set(entry.id, 'bracket')
       if (sent.update) persistNow(sent.update)
       bump()
       return { ok: true, id: entry.id, ids: [...added.values()] }

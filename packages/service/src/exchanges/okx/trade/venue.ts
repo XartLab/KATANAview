@@ -734,6 +734,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
         const current = lookup.order(order.id)
         if (!current) return
         emit({
+          ...(outcome.kind === 'rejected' ? { amendRejected: order.id } : {}),
           orders: [
             {
               orderId: current.id,
@@ -826,7 +827,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
             sl ? changed(sl.id, { stopPrice: sl.stopPrice }) : null,
             ...removed.map((item) => changed(item.id, { state: 'canceled', endedAt: at })),
           ].filter((item): item is VenueOrderChange => item !== null)
-          return emit({ orders })
+          return emit({ orders, bracketSettled: entry.id })
         }
         const why =
           outcome.kind === 'rejected'
@@ -838,7 +839,10 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
           tp && lookup.order(tp.id)?.price === tp.price ? tp.id : null,
           sl && lookup.order(sl.id)?.stopPrice === sl.stopPrice ? sl.id : null,
         ].filter((id): id is string => id !== null)
-        emit({ orders: fresh.map((id) => rejection(lookup.order(id)!, why, at)) })
+        emit({
+          orders: fresh.map((id) => rejection(lookup.order(id)!, why, at)),
+          ...(outcome.kind === 'rejected' ? { bracketSettled: entry.id } : {}),
+        })
       })
       return { ok: true, pending: true }
     },

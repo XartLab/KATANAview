@@ -27,6 +27,7 @@ export function sellableOf(
   orders: readonly Order[],
   instrumentOf: (ref: string) => Instrument | undefined,
   now: number,
+  include?: (order: Order) => boolean,
 ): (...args: Parameters<NonNullable<BookInput['sellable']>>) => SellableBreakdown | null {
   const byPosition = new Map<string, Trade[]>()
   for (const trade of fills) {
@@ -53,7 +54,7 @@ export function sellableOf(
       time: trade.time,
       opening: trade.kind === 'opening',
     }))
-    const reserved = sellReservation(sells.get(key) ?? [], position.accountId, position.instrument).qty
+    const reserved = sellReservation(sells.get(key) ?? [], position.accountId, position.instrument, include).qty
     return sellableOfTrades(trades, canon(reserved), basis)
   }
 }
