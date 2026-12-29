@@ -139,6 +139,9 @@ jobs:
         with:
           name: data-engine-linux-x64
           path: packages/data-engine/native
+      # TrialBar、ToolCard 两个单测要开真浏览器量排版。
+      - if: ${{ github.event_name != 'pull_request' }}
+        run: bash scripts/ci/annotate.sh pnpm exec playwright install --with-deps --only-shell chromium
       - if: ${{ github.event_name != 'pull_request' }}
         run: bash scripts/ci/annotate.sh pnpm test
       - if: ${{ github.event_name != 'pull_request' }}
