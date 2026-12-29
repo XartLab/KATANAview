@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import { canon, dec, type Account, type Order, type Side, type Trade } from '@katanaview/ledger'
+import { dec, type Account, type Order, type Side, type Trade } from '@katanaview/ledger'
 import type { Instrument } from '@katanaview/market/instruments'
 import { now as clockNow } from '../../connections/clock'
 import { knownInstrument } from '../../connections/sources/data-sources'
@@ -41,8 +41,7 @@ export function ashareSellableOf(input: {
   // 可卖从成交逐批算，不看 qty
   const breakdown = sellableOf(fills, liveOrders, instrumentOf, now)({ accountId: account.id, instrument, qty: '0' })
   if (!breakdown) return { qty: '0', blocked: 'unknown' }
-  const free = dec(breakdown.available).minus(dec(breakdown.reserved))
-  if (free.gt(0)) return { qty: canon(free), blocked: null }
+  if (dec(breakdown.sellable).gt(0)) return { qty: breakdown.sellable, blocked: null }
   // 有隔日的股却卖不了，只能是挂单占的；没有隔日的，看是不是今天刚买
   const blocked = dec(breakdown.available).gt(0) ? 'reserved' : dec(breakdown.t1Locked).gt(0) ? 't1' : 'none'
   return { qty: '0', blocked }

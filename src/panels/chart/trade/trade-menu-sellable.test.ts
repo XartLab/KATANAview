@@ -8,6 +8,7 @@ import type { PanelHost } from '../../kit/host'
 import * as tradeNotes from '../../kit/order/trade-note'
 import type { PanelContext } from '../../kit/types'
 import { requestPositionAction } from '../../ledger-tables/position-action'
+import { runPartial } from '../../ledger-tables/position-close'
 import { tradeLineEntries, tradeOrderEntries } from './trade-menu'
 import { POSITION_LINE } from './trade-overlay'
 
@@ -121,6 +122,20 @@ describe('平仓也是卖出', () => {
     request()
     expect(close).not.toHaveBeenCalled()
     expect((await note.mock.calls[0]![1]).message).toContain('品种目录')
+  })
+
+  it('部分平仓不撤挂单：被占满时不下单，写先撤单；没占住照常下', async () => {
+    const plan = { leg: { accountId: 'a1', instrument: STOCK, leg: 'net', qty: '100' }, side: 'sell' } as never
+    const full = setup('')
+    full.fillUp()
+    expect(await runPartial(full.host, plan, '50')).toMatchObject({
+      ok: false,
+      message: expect.stringContaining('撤单'),
+    })
+    expect(full.place).not.toHaveBeenCalled()
+    const free = setup('')
+    await runPartial(free.host, plan, '50')
+    expect(free.place).toHaveBeenCalledOnce()
   })
 
   it('隔夜的能平；被挂单占满也能平：网关会先撤挂单再卖', () => {

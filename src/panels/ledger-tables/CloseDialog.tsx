@@ -139,14 +139,16 @@ function CloseConfirm({
     if (blocked) return
     const error = beforeConfirm?.()
     if (error) return setMessage({ text: error, bad: true })
-    const locked = single && !reverse ? closeRejection(host, single.leg.accountId, single.leg.instrument) : null
+    // 部分平仓在 runPartial 里按普通卖单查
+    const locked =
+      single && !reverse && !partial ? closeRejection(host, single.leg.accountId, single.leg.instrument) : null
     if (locked) return setMessage({ text: locked.message, bad: true })
     setBusy(true)
     try {
       const result = single?.spot
         ? await sale.sell()
         : single && partial
-          ? await runPartial(host.execution, single, qty)
+          ? await runPartial(host, single, qty)
           : (await runClose(host.execution, request.action, plans)).result
       const again = askedAgain(
         plans.map((plan) => plan.leg),

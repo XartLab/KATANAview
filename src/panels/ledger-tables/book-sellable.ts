@@ -1,5 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { canon, dec, sellableOfTrades, type BookInput, type Ledger, type Order, type Trade } from '@katanaview/ledger'
+import {
+  canon,
+  dec,
+  sellableOfTrades,
+  type BookInput,
+  type Ledger,
+  type Order,
+  type SellableBreakdown,
+  type Trade,
+} from '@katanaview/ledger'
 import { settlementBasis } from '@katanaview/market/rules'
 import { type Instrument } from '@katanaview/market/instruments'
 
@@ -18,7 +27,7 @@ export function sellableOf(
   liveOrders: readonly Order[],
   instrumentOf: (ref: string) => Instrument | undefined,
   now: number,
-): NonNullable<BookInput['sellable']> {
+): (...args: Parameters<NonNullable<BookInput['sellable']>>) => SellableBreakdown | null {
   const byPosition = new Map<string, Trade[]>()
   for (const trade of fills) {
     const key = trade.accountId + SEP + trade.instrument
