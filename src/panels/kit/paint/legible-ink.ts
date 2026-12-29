@@ -81,3 +81,10 @@ export function legibleInk(preferred: string, backdrops: readonly Rgb[]): string
   }
   return best ? css(best.color) : null
 }
+
+/** 画标签时选字色：preferred 在这块不透明的底上 ≥ 4.5:1 就用它，否则换纯黑或纯白里更清楚的；认不出的颜色原样给。 */
+export function inkOn(background: string, preferred: string): string {
+  const [bg, ink] = [parseColor(background), parseColor(preferred)]
+  if (!bg || (ink && contrast(ink, bg) >= AA)) return preferred
+  return css(opposite(bg))
+}

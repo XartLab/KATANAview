@@ -109,6 +109,8 @@ export type FreshSource = {
   readonly lastError: Problem | null
   readonly since: number | null
   readonly session: 'cn' | 'always'
+  /** 上游本来就没有（不支持、非交易日），不是取失败：不算停更（analysis/fetching.ts 的 absent）。 */
+  readonly absent?: boolean
 }
 
 /** 几路数据此刻的新鲜度，挑最不新鲜的那一路（没有数据是 null）。 */

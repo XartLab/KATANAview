@@ -300,6 +300,7 @@
   font-family: var(--font-sans);
   text-align: left;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-br-rank-name i {
   margin-right: var(--space-1);

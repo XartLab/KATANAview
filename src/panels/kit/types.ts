@@ -4,6 +4,7 @@ import type { ComponentType, ReactNode } from 'react'
 import type { ReplaySave } from '../../connections/sources/replay'
 import type { LinkGroup } from '../../ui/Led'
 import type { AlertCondition } from '@katanaview/alerts'
+import type { WatchOffer } from './alerts/watch-offer'
 import type { MarketScope, PanelKind } from '../catalog'
 import type { AccountChoice } from './order/position-accounts'
 import type { Text } from '../../i18n/text'
@@ -30,6 +31,8 @@ type FieldBase = {
   sync?: SyncChannel
   /** 改变作用范围时，一并还原只对上个范围有效的选择，作为同一次面板操作。 */
   resetOnChange?: readonly string[]
+  /** 被别的项的 `resetOnChange` 清掉时，填过的值换成它（撤销、模板、恢复默认带回来的旧值也算）；不给就删掉，回到默认。 */
+  resetTo?: string
   /** 这一项的改动不进撤销历史，撤销别的设置时也留眼下的值（浏览位置这类视图状态：帮助面板的文档与章节）。带 sync 的本来就不进。 */
   noHistory?: true
   /** 只在面板品种的数据源声明了这项能力时出现（例：复权，#460）；没有就不在设置页里画它，存着的值也不生效（由面板自己按能力取）。 */
@@ -118,7 +121,13 @@ export type Layer = {
   collapsed?: boolean
   params?: LayerParams
   script?: string
+  /** 我的脚本的文件身份。script 保留上次运行的快照。 */
+  scriptId?: string
+  before?: LayerVersion
 } & AgentMark
+
+/** 脚本图层改之前的样子：换脚本、改参数时留一份，回测面板拿它对照，也能切回去。 */
+export type LayerVersion = Pick<Layer, 'script' | 'params'>
 
 /**
  * 由 Agent 做的东西（#712）：面板、图层、分析工具的定义带上是哪个 Agent、什么时候做或最后改的。
@@ -164,6 +173,8 @@ export type PanelInstance = {
   config: PanelConfig
   /** 设置栏（停靠在面板右边）拖出来的宽度，像素；没拖过用默认（#352）。 */
   dockWidth?: number
+  /** 放进这个工作区的先后（越大越晚），联动组没有图表时按它选主面板（#2357 决定 1）。成套建出来的与旧存档里的没有这一项。 */
+  placed?: number
   /** 图上的绘图，按品种存（照 TradingView 布局里按品种存画图，#694）：换品种换成那个品种的，换回来还在。没画过没有这一项。 */
   drawings?: Record<string, readonly Drawing[]>
   /** 研究白板的场景：正式元素与待人接受的建议（kit/whiteboard-model.ts）。只有白板面板有。 */
@@ -204,8 +215,18 @@ export type PanelAction =
   | { type: 'showAllTools' }
   | { type: 'resetTab'; tab: string }
   /** params：只存与默认值不同的项（例：比较图层的品种）。 */
-  | { type: 'addLayer'; ref: string; params?: LayerParams; script?: string }
-  | { type: 'layer'; id: string; hidden?: boolean; collapsed?: boolean; remove?: boolean; params?: LayerParams }
+  | { type: 'addLayer'; ref: string; params?: LayerParams; script?: string; scriptId?: string }
+  /** script：换掉脚本，图层还是那一层；before: null 是不再留着改之前的那份。 */
+  | {
+      type: 'layer'
+      id: string
+      hidden?: boolean
+      collapsed?: boolean
+      remove?: boolean
+      params?: LayerParams
+      script?: string
+      before?: null
+    }
   /** 图层挪到第 to 位（从 0 数；超出夹到头 / 尾）：副图的先后就是图层的先后。 */
   | { type: 'moveLayer'; id: string; to: number }
   | { type: 'clearLayers' }
@@ -285,7 +306,7 @@ export type ShellDialog =
       type: 'connections'
       page?: ConnectionsPage
       connection?: string
-      add?: { provider?: string; paperMarket?: 'ashare' | 'crypto' }
+      add?: { provider?: string; paperMarket?: 'ashare' | 'crypto'; matching?: 'sandbox' }
     }
   /** 设置窗口（左栏分页 + 搜索）；page 是落在哪一页的 id（页表在 shell/settings-pages.ts），不给就是第一页；entry 是翻译页选中的文案 id（检查模式右键「编辑翻译…」）。 */
   | { type: 'settings'; page?: string; entry?: string }
@@ -295,14 +316,18 @@ export type ShellDialog =
       widgetId?: string
       symbol?: string | null
       query?: string
+      /** 搜索词是在图上敲完又敲了回车交过来的：结果出来后第一行的代码正好等于搜索词（6 位精确命中）才选中，不然留着让用户自己挑。 */
+      enter?: boolean
       mode?: 'switch' | 'compare' | 'watchlist'
       list?: string
       /** 键盘精灵（#2235）在没有任何能换品种的面板的工作区里开的：选中后开一张图表放这个品种。 */
       placeChart?: boolean
     }
   | { type: 'unbuilt'; name: string; reference: string }
-  /** 建价格告警（symbol、price、condition 是预填的，不给 price 用现价）；给了 id 是改那一条。 */
-  | { type: 'alert'; symbol?: string; price?: number; condition?: AlertCondition; id?: string }
+  /** 应用内帮助：不是弹窗，工作区直接打开帮助面板（地址写法见 panels/help/help-address.ts）。 */
+  | { type: 'help'; address: string }
+  /** 建提醒（symbol、price、condition 是预填的，不给 price 用现价）；给了 id 是改那一条；watch 是图上的指标、画线、策略信号（#1991）。 */
+  | { type: 'alert'; symbol?: string; price?: number; condition?: AlertCondition; id?: string; watch?: WatchOffer }
 
 /** 面板对话框拿到的属性：params 是 ctx.openPanelDialog(name, params) 传的，每个对话框自己认它要的形状。 */
 export type PanelDialogProps = { ctx: PanelContext; open: boolean; onClose: () => void; params?: unknown }
@@ -390,6 +415,8 @@ export type PanelSpec = {
   layerCopy?: { show: string; remove: string }
   /** 这个图层是不是指标：是的加的时候记进跨工作区的「最近使用的指标」（只有图表有指标）。 */
   indicatorLayers?: (ref: string) => boolean
+  /** 新增图层时是否同时打开它的回测报告。 */
+  strategyLayer?: (layer: Layer) => boolean
   /** 这类面板认得的绘图工具 id（面板动作 drawingTool 用它校验）；省略是没有绘图工具。 */
   drawingTools?: (id: string) => boolean
   /**

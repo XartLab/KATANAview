@@ -23,6 +23,17 @@ function stub(items: Item[], hold: readonly string[] = []) {
   const upstream = { items, fail: null as Error | null, asked: [] as string[], release: () => {} }
   const gate = new Promise<void>((resolve) => (upstream.release = resolve))
   const provider: Provider = {
+    rate: () => ({
+      rpm: null,
+      burst: 1,
+      tokens: 1,
+      queued: 0,
+      inflight: 0,
+      oldestWaitMs: null,
+      etaMs: 0,
+      cooling: null,
+      minute: { sent: 0, limited: 0, rejected: 0, remaining: null },
+    }),
     async request<T>(_url: string, parse: (body: Uint8Array) => T, init?: { body?: string }): Promise<T> {
       const form = new URLSearchParams(init?.body)
       const [first, last] = form.get('seDate')!.split('~')
@@ -239,6 +250,6 @@ describe('巨潮公告的取数', () => {
   it('重点资讯等不到第一页：报没取到，不当成没有公告', async () => {
     const { provider } = stub(minutes(40, NOW), ['12-04:1'])
     const cninfo = createCninfo(provider, { now: () => NOW, firstWaitMs: 10 })
-    await expect(cninfo.latest()).rejects.toMatchObject({ reason: { code: 'not_ready' } })
+    await expect(cninfo.latest()).rejects.toMatchObject({ reason: { code: 'preparing' } })
   })
 })

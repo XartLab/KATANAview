@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**See which limit-up stocks are more likely to seal again tomorrow.** The new "Likely to seal again" tool plots today''s sealed stocks by when they sealed and how large the queue is against the float. Drag the corner of the box to see how often stocks like these sealed again over the past year, what they gained or lost the next day and how often they fell 5% or more, and look back one day to check the estimates.'
+time: 2026-12-25T09:15:00.0000000+08:00

@@ -46,10 +46,6 @@ export type DepthOptions = {
 const same = (a: DepthUpdate, b: DepthUpdate) => JSON.stringify([a.bids, a.asks]) === JSON.stringify([b.bids, b.asks])
 
 export function createDepth(options: DepthOptions) {
-  const now = options.now ?? Date.now
-  const liveMs = options.liveMs ?? 5_000
-  const idleMs = options.idleMs ?? 300_000
-
   /** 一批 ref → 五档快照；不认识的代码、上游没给的没有条目。分批串行，一批失败整个抛出（调用方记原因）。 */
   async function batch(refs: readonly string[], signal?: AbortSignal): Promise<Map<string, SealQuote>> {
     const wanted = refs.flatMap((ref) => {
@@ -71,7 +67,17 @@ export function createDepth(options: DepthOptions) {
     return out
   }
 
-  function subscribe(
+  return { batch, subscribe: pollDepth(options, batch) }
+}
+
+export function pollDepth(
+  options: Omit<DepthOptions, 'tencent'>,
+  batch: (refs: readonly string[], signal: AbortSignal) => Promise<ReadonlyMap<string, SealQuote>>,
+) {
+  const now = options.now ?? Date.now
+  const liveMs = options.liveMs ?? 5_000
+  const idleMs = options.idleMs ?? 300_000
+  return function subscribe(
     request: { symbol: string },
     onDepth: (update: DepthUpdate) => void,
     onStatus?: ServedStatusListener,
@@ -79,22 +85,23 @@ export function createDepth(options: DepthOptions) {
     let stopped = false
     let timer: ReturnType<typeof setTimeout> | undefined
     let last: DepthUpdate | null = null
-    let live = false
+    // null 是还没有过结果：第一轮就取不到也要报一次断开。
+    let live: boolean | null = null
     const controller = new AbortController()
     async function round() {
       try {
         const quote = (await batch([request.symbol], controller.signal)).get(request.symbol)
         if (stopped) return
-        if (quote) {
-          const update: DepthUpdate = {
-            time: quote.time,
-            snapshot: true,
-            bids: quote.bids.map((level) => ({ price: level.price, amount: level.qty })),
-            asks: quote.asks.map((level) => ({ price: level.price, amount: level.qty })),
-          }
-          if (!last || !same(last, update)) onDepth(update)
-          last = update
+        // 上游回了但没有这只，也是没取到：不能报恢复。
+        if (!quote) throw new Error('腾讯没回这只的五档')
+        const update: DepthUpdate = {
+          time: quote.time,
+          snapshot: true,
+          bids: quote.bids.map((level) => ({ price: level.price, amount: level.qty })),
+          asks: quote.asks.map((level) => ({ price: level.price, amount: level.qty })),
         }
+        if (!last || !same(last, update)) onDepth(update)
+        last = update
         if (!live) {
           live = true
           onStatus?.(true)
@@ -102,9 +109,9 @@ export function createDepth(options: DepthOptions) {
       } catch (error) {
         if (stopped) return
         options.log?.('A 股五档这一轮没取到', error)
-        if (live) {
+        if (live !== false) {
           live = false
-          onStatus?.(false)
+          onStatus?.(false, error instanceof Error ? error.message : String(error))
         }
       }
       if (!stopped) timer = setTimeout(() => void round(), marketHours(now()) ? liveMs : idleMs)
@@ -116,6 +123,4 @@ export function createDepth(options: DepthOptions) {
       controller.abort()
     }
   }
-
-  return { batch, subscribe }
 }

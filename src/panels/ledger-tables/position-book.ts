@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { CloseOrder } from '@katanaview/market/wire/trading'
 import { categoryName, parseSymbolRef, type AssetClass } from '@katanaview/market/catalog'
 import { translateText } from '../../i18n/translate-message'
 import {
@@ -20,6 +21,8 @@ import {
 } from '@katanaview/ledger'
 import { i18n, type MessageDescriptor } from '@lingui/core'
 import { msg, plural, t } from '@lingui/core/macro'
+import { nearestRisk, earliest, positionRisk, type PositionRisk } from './position-risk'
+import type { MarginViews } from './use-margin-account'
 import type { SortSpec } from '../kit/table/data-table-model'
 
 // 仓位簿（PositionBook，#333）的显示逻辑：把叶行（src/portfolio/book-leaves.ts，从台账的持仓、在途委托、行情算出）按五种视角聚合成分组行。
@@ -62,11 +65,25 @@ export const NO_CLASS = msg`其他`
 // ---- 显示行：分组行与叶行 ----
 
 /** 要平的一条仓位：哪个账户、哪个品种、记账的腿，和现在的有符号数量。 */
-export type CloseLeg = { accountId: string; instrument: string; leg: Leg; qty: string }
+export type CloseLeg = {
+  accountId: string
+  instrument: string
+  leg: Leg
+  /** OKX 的永续：平的是全仓还是逐仓那一份。 */
+  mode?: 'cross' | 'isolated'
+  qty: string
+  /** qty 是张数（合约面值没读到）。 */
+  contracts?: true
+  /** 全平、反手会撤的挂单，服务照这一刻读的；还没问到是空的。 */
+  orders?: CloseOrder[]
+  /** 挂单没读全。 */
+  unread?: true
+}
 const closeLegOf = (leaf: BookLeaf): CloseLeg => ({
   accountId: leaf.account.id,
   instrument: leaf.instrument,
   leg: leaf.leg,
+  ...(leaf.mode ? { mode: leaf.mode } : {}),
   qty: leaf.qty,
 })
 
@@ -105,6 +122,10 @@ export type BookRow = {
   flightOrders: number
   avgPrice: string | null
   last: string | null
+  /** 浮动盈亏按哪个价算（有快照的账户是标记价）；分组行里几个价不一样是 null。 */
+  mark: string | null
+  /** 浮动盈亏的价停在哪一刻（分组行取最早的）；都在走是 null。 */
+  stoppedAt: number | null
   /** 价格写几位小数；不知道是 null。 */
   pricePlaces: number | null
   /** 数量写几位小数（品种的数量步长）；不知道是 null。 */
@@ -126,6 +147,8 @@ export type BookRow = {
   /** 止盈价、止损价：只有叶行读得到（分组行里几条腿的价不能合计）；没设是 null。 */
   takeProfit: string | null
   stopLoss: string | null
+  /** 强平价、保证金的读数：叶行是自己的；分组行是底下离强平最近的那份（几份时只写距离，别的列合计不了）。没有持仓是 null。 */
+  risk: PositionRisk | null
   /** 这一行底下持有的仓位（叶行一条或零条，分组行是下面所有持仓的腿）：平仓、反手、全平要平的就是它们。 */
   legs: CloseLeg[]
   /** 这一行的盈亏由哪几个（账户、品种）的成交算出来（叶行一个，分组行是底下所有叶行；已平完没有持仓的行也有）：点盈亏数字列出这些成交（#1992）。 */
@@ -200,7 +223,7 @@ function notionalOf(leaves: readonly BookLeaf[]): BookRow['notional'] {
 }
 
 /** 聚合：数量、市值、盈亏求和；均价按数量（绝对值）加权。同品种的叶行才有总量与均价。 */
-function aggregate(leaves: readonly BookLeaf[], sameInstrument: boolean) {
+function aggregate(leaves: readonly BookLeaf[], sameInstrument: boolean, riskOf: RiskOf) {
   const held = leaves.filter((leaf) => leaf.held)
   const pnl = sumOf(held.map((leaf) => moneyOf(leaf, leaf.openPnl)))
   const mv = sumOf(leaves.map((leaf) => moneyOf(leaf, leaf.mv)))
@@ -221,6 +244,7 @@ function aggregate(leaves: readonly BookLeaf[], sameInstrument: boolean) {
     canon(leaves.reduce((total, leaf) => total.plus(dec(pick(leaf))), ZERO))
   const lasts = [...new Set(leaves.flatMap((leaf) => (leaf.last === null ? [] : [leaf.last])))]
   const mixedLast = lasts.length > 1
+  const marks = [...new Set(leaves.flatMap((leaf) => (leaf.held ? [leaf.mark] : [])))]
   return {
     qty: sameInstrument ? sum((leaf) => leaf.qty) : null,
     avail: sameInstrument ? sum((leaf) => leaf.avail) : null,
@@ -230,6 +254,8 @@ function aggregate(leaves: readonly BookLeaf[], sameInstrument: boolean) {
     avgPrice,
     last: sameInstrument && !mixedLast ? (lasts[0] ?? null) : null,
     mixedLast: sameInstrument && mixedLast,
+    stoppedAt: earliest(leaves.map((leaf) => leaf.stoppedAt)),
+    mark: sameInstrument && marks.length === 1 ? marks[0]! : null,
     pricePlaces: sameInstrument ? (leaves[0]?.pricePlaces ?? null) : null,
     qtyPlaces: sameInstrument ? (leaves[0]?.qtyPlaces ?? null) : null,
     openPnl: pnl,
@@ -245,19 +271,27 @@ function aggregate(leaves: readonly BookLeaf[], sameInstrument: boolean) {
     fees: sumMoney(leaves.flatMap((leaf) => leaf.fees)),
     takeProfit: null,
     stopLoss: null,
+    risk: nearestRisk(held.map(riskOf)),
     legs: held.map(closeLegOf),
     sources: leaves.map((leaf) => ({ accountId: leaf.account.id, instrument: leaf.instrument })),
   }
 }
 
-function leafRow(leaf: BookLeaf, view: BookView, showCurrency: boolean): BookRow {
+/** 全仓 / 逐仓。 */
+export const modeName = (mode: 'cross' | 'isolated'): string => (mode === 'cross' ? t`全仓` : t`逐仓`)
+
+type RiskOf = (leaf: BookLeaf) => PositionRisk | null
+
+function leafRow(leaf: BookLeaf, view: BookView, showCurrency: boolean, riskOf: RiskOf): BookRow {
   const underSymbol = view === 'symbol' || view === 'symbolAccount'
   const underAccount = view === 'account'
   const own = {
     lead: underAccount ? null : leaf.account.code,
     leadHint: underAccount ? null : leaf.account.name,
     main: underSymbol ? leaf.account.name : codeOf(leaf.instrument),
-    note: underSymbol ? '' : venueName(leaf.instrument),
+    note: [underSymbol ? '' : venueName(leaf.instrument), leaf.mode ? modeName(leaf.mode) : '']
+      .filter((part) => part !== '')
+      .join(' · '),
   }
   const money = (amount: string | null) => (amount === null ? null : [{ currency: leaf.currency, amount }])
   return {
@@ -281,6 +315,8 @@ function leafRow(leaf: BookLeaf, view: BookView, showCurrency: boolean): BookRow
     flightOrders: leaf.flightOrders,
     avgPrice: leaf.avgPrice,
     last: leaf.last,
+    mark: leaf.mark,
+    stoppedAt: leaf.stoppedAt,
     mixedLast: false,
     pricePlaces: leaf.pricePlaces,
     qtyPlaces: leaf.qtyPlaces,
@@ -295,16 +331,23 @@ function leafRow(leaf: BookLeaf, view: BookView, showCurrency: boolean): BookRow
     fees: leaf.fees,
     takeProfit: leaf.takeProfit,
     stopLoss: leaf.stopLoss,
+    risk: riskOf(leaf),
     legs: leaf.held ? [closeLegOf(leaf)] : [],
     sources: [{ accountId: leaf.account.id, instrument: leaf.instrument }],
     order: `${underSymbol ? String(leaf.account.index).padStart(6, '0') : codeOf(leaf.instrument)}\u0000${leaf.id}`,
   }
 }
 
-function groupRow(view: BookView, key: string, leaves: readonly BookLeaf[], showCurrency: boolean): BookRow {
+function groupRow(
+  view: BookView,
+  key: string,
+  leaves: readonly BookLeaf[],
+  showCurrency: boolean,
+  riskOf: RiskOf,
+): BookRow {
   const first = leaves[0]
   const underSymbol = view === 'symbol' || view === 'symbolAccount'
-  const total = aggregate(leaves, underSymbol)
+  const total = aggregate(leaves, underSymbol, riskOf)
   const titles =
     view === 'account'
       ? {
@@ -358,7 +401,21 @@ function groupRow(view: BookView, key: string, leaves: readonly BookLeaf[], show
 }
 
 /** 台账 → 叶行 → 按视角聚合的树（还没排序、没展开）。 */
-export function buildBook(input: BookInput, view: BookView): BookTree {
+export function buildBook(input: BookInput, view: BookView, margins: MarginViews = new Map()): BookTree {
+  const accountOf = new Map(input.accounts.map((account) => [account.id, account]))
+  const riskOf: RiskOf = (leaf) =>
+    leaf.held
+      ? positionRisk({
+          account: accountOf.get(leaf.account.id),
+          instrument: leaf.instrument,
+          kind: input.specs.get(leaf.instrument)?.kind,
+          leg: leaf.leg,
+          mode: leaf.mode,
+          qty: leaf.qty,
+          pricePlaces: leaf.pricePlaces,
+          margin: margins.get(leaf.account.id),
+        })
+      : null
   const leaves = bookLeaves(input)
   const showCurrency = new Set(leaves.filter((leaf) => leaf.currency !== '').map((leaf) => leaf.currency)).size > 1
   const keyOf = (leaf: BookLeaf): string =>
@@ -372,8 +429,8 @@ export function buildBook(input: BookInput, view: BookView): BookTree {
   const buckets = new Map<string, BookLeaf[]>()
   for (const leaf of leaves) buckets.set(keyOf(leaf), [...(buckets.get(keyOf(leaf)) ?? []), leaf])
   const groups = [...buckets].map(([key, members]): BookGroup => {
-    const row = groupRow(view, key, members, showCurrency)
-    const children = members.map((leaf) => leafRow(leaf, view, showCurrency)).sort(byOrder)
+    const row = groupRow(view, key, members, showCurrency, riskOf)
+    const children = members.map((leaf) => leafRow(leaf, view, showCurrency, riskOf)).sort(byOrder)
     return { row, children }
   })
   groups.sort((a, b) => byOrder(a.row, b.row))
@@ -408,9 +465,9 @@ const byOrder = (a: { order: string }, b: { order: string }): number =>
  * 分组行只有同一个品种、现价只有一个、底下各条腿方向一致时才有（均价是加权的，多空对冲的净数量算不出有意义的百分比）；没有行情、没有持仓是 null。
  */
 export function openPnlPercent(row: BookRow): Dec | null {
-  if (row.holdings === 0 || row.qty === null || row.mixedLast) return null
+  if (row.holdings === 0 || row.qty === null) return null
   if (row.kind === 'group' && new Set(row.legs.map((leg) => dec(leg.qty).gt(0))).size > 1) return null
-  return priceMovePercent(row.qty, row.avgPrice, row.last)
+  return priceMovePercent(row.qty, row.avgPrice, row.mark)
 }
 
 /** 列头排序用的值：数值列给十进制字符串或数字，文字列给字，没有值给 undefined（排最后）。 */
@@ -427,6 +484,14 @@ export function sortValue(row: BookRow, column: string): string | number | undef
       return row.avgPrice ?? undefined
     case 'last':
       return row.last ?? undefined
+    case 'liquidation':
+      return row.holdings === 1 ? (row.risk?.liquidationPrice ?? undefined) : undefined
+    case 'liqDistance':
+      return row.risk?.percent ?? undefined
+    case 'margin':
+      return row.holdings === 1 ? (row.risk?.margin ?? undefined) : undefined
+    case 'marginRatio':
+      return row.holdings === 1 ? (row.risk?.ratio ?? undefined) : undefined
     case 'openPnl':
       return first(row.openPnl)
     case 'mv':

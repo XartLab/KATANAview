@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { tableData, tableRows } from './table-rows'
+import { matchRows, missingOf, tableData, tableRows } from './table-rows'
 
 const rows = [
   { symbol: 'A', change: 0.02 },
@@ -47,5 +47,25 @@ describe('表的钟点属于哪个时区', () => {
     expect(tableData(table('sim.movers')).exchangeZone).toBeNull()
     expect(tableData({ fields: [], rows: [] }).exchangeZone).toBeNull()
     expect(tableData([{ a: 1 }]).exchangeZone).toBeNull()
+  })
+})
+
+describe('按一个值筛行', () => {
+  it('没选不筛；选了只留相等的；行业被涨停池截到四个字的也算同一个，别的字段不放宽', () => {
+    const pool = [{ industry: '汽车零部' }, { industry: '汽车服务' }, { industry: '白酒Ⅱ' }]
+    expect(matchRows(pool, 'industry', '')).toHaveLength(3)
+    expect(matchRows(pool, 'industry', '汽车零部件')).toEqual([{ industry: '汽车零部' }])
+    expect(matchRows(pool, 'industry', '白酒Ⅱ')).toEqual([{ industry: '白酒Ⅱ' }])
+    expect(matchRows([{ name: '汽车零部' }], 'name', '汽车零部件')).toEqual([])
+  })
+})
+
+describe('表缺什么', () => {
+  it('query 结果的 source.incomplete 原样给；没缺、取不到、不是 query 结果的是 null', () => {
+    const table = (source: object) => ({ rows: [], fields: [], source })
+    expect(missingOf(table({ incomplete: '还差 3 个板块的成分在取' }))).toBe('还差 3 个板块的成分在取')
+    expect(missingOf(table({}))).toBeNull()
+    expect(missingOf(undefined)).toBeNull()
+    expect(missingOf([{ symbol: 'A' }])).toBeNull()
   })
 })

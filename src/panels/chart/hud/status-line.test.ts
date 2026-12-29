@@ -90,7 +90,7 @@ describe('设置 › 状态栏', () => {
 
   it('指标背景的底色：图表底色（画布设置的背景，留空用主题底色）压上不透明度', () => {
     expect(indicatorBackground({}, null)).toBeUndefined()
-    expect(indicatorBackground({}, 0.5)).toBe('color-mix(in srgb, var(--bg-100) 50%, transparent)')
+    expect(indicatorBackground({}, 0.5)).toBe('color-mix(in srgb, var(--kc-surface) 50%, transparent)')
     expect(indicatorBackground({ background: '#102030' }, 0.3)).toBe('color-mix(in srgb, #102030 30%, transparent)')
   })
 
@@ -104,6 +104,17 @@ describe('设置 › 状态栏', () => {
     expect(legendTitle('both', 'BTCUSDT.P', btc)).toBe('BTCUSDT.P · BTC / USDT 永续')
     expect(legendTitle('description', 'BTCUSDT.P', null)).toBe('BTCUSDT.P')
     expect(TITLE_MODES.map(([id]) => id)).toEqual(['ticker', 'description', 'both'])
+  })
+
+  it('A 股的图例标题写「名字 代码」（默认的只写代码那一档也是），别的市场不变', () => {
+    const stock = { base: '002101', quote: 'CNY', product: 'spot', venue: 'XSHE', name: '广东鸿图' } as const
+    expect(legendTitle('ticker', '002101', stock)).toBe('广东鸿图 002101')
+    expect(legendTitle('both', '002101', stock)).toBe('广东鸿图 002101')
+    expect(legendTitle('description', '002101', stock)).toBe('广东鸿图')
+    // 没有简称（指数、目录没带）：照旧只有代码。
+    expect(legendTitle('ticker', '000001', { ...stock, name: undefined })).toBe('000001')
+    // 港股有名字也不改。
+    expect(legendTitle('ticker', '00700', { ...stock, venue: 'XHKG', name: '腾讯控股' })).toBe('00700')
   })
 
   it('设置窗里有「状态栏」一页，每一项都在（页名、分组、项的名字）', () => {

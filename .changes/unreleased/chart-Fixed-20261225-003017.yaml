@@ -1,0 +1,4 @@
+project: chart
+kind: Fixed
+body: '**Keep trade fills in view.** Automatic scaling now leaves room for stacked buy and sell arrows and quantities, without changing manual zoom.'
+time: 2026-12-25T00:30:17.1025685+08:00

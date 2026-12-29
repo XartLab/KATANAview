@@ -38,6 +38,7 @@ jobs:
       ui: ${{ steps.scopes.outputs.ui }}
     if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}
     runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON(vars.RUNS_ON_LIGHT || vars.RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
         with:
@@ -75,8 +76,12 @@ jobs:
 
   gate:
     name: Structure, docs, unit tests, types, build
-    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
+    # A 股服务的单测要用数据引擎，由 native 编好传过来：自托管机上不要求装 Rust。native 红了这里照跑，下载那一步会红，不会被跳过。
+    needs: native
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
     runs-on: ${{ vars.CI_5070X_ENABLED == 'true' && (((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref, 'refs/heads/')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && 'ci-5070x-linux' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON(vars.RUNS_ON || '"ubuntu-latest"')) }}
+    # 每个 job 都限时：默认 6 小时，卡死一次就把 runner 占满。取最近成功运行里最长耗时的两倍以上（单测构建 13 分钟、分片 11 分钟）。
+    timeout-minutes: 30
     # 自托管 runner 出境只有 0.2-0.4 MB/s：从 npm 官方源装包会拖到超时（实测 4.4 MB 的 tarball 要 11.6 s，
     # 小的元数据请求能卡 20 s 以上），装包统一走 npmmirror（同样的包 0.46 s）。
     # pnpm 11 不读 npm_config_*，只读 pnpm_config_*（pnpm config get registry 实测）。
@@ -119,14 +124,23 @@ jobs:
       # 不开 setup-node 的 pnpm 缓存：那 183 MB 的 store 缓存在自托管 runner 上按 0.2 MB/s 拉，
       # 传到 17.5% 会连不上也不超时，卡到 job 超时为止。改从 npmmirror 装，实测更快。
       # 每一步失败时把输出的最后 40 行写成注释（scripts/ci/annotate.sh），在 PR 的检查结果里就能看到挂在哪。
+      - uses: actions/download-artifact@v8
+        with:
+          name: data-engine-linux-x64
+          path: packages/data-engine/native
       - run: bash scripts/ci/annotate.sh bash scripts/ci/pnpm-install.sh
         env:
           GIT_CONFIG_COUNT: 1
           GIT_CONFIG_KEY_0: url.https://x-access-token:${{ secrets.KATANAUI_TOKEN }}@github.com/XartLab/KatanaUI.insteadOf
           GIT_CONFIG_VALUE_0: https://github.com/XartLab/KatanaUI
+      # TrialBar、ToolCard 两个单测要开真浏览器量排版，PR 的快检也可能选中它们，所以装在测试之前。
+      # 系统依赖只在 GitHub 的机器上顺带装：自托管机不一定有 apt-get，按 docs/contributing/ci-runner.md 预装。
+      - run: bash scripts/ci/annotate.sh pnpm exec playwright install ${{ runner.environment == 'github-hosted' && '--with-deps' || '' }} --only-shell chromium
       # PR：只查改动（test:quick，约一分钟）；全量由合并机器人在合并结果上跑。推到 main：全量。
       - if: ${{ github.event_name == 'pull_request' }}
         run: bash scripts/ci/annotate.sh pnpm test:quick
+      # test:quick 只跑受改动影响的单测，只改工作流或 package.json 时选不到这条检查，所以单独跑。
+      - run: bash scripts/ci/annotate.sh node scripts/check-dependency-hygiene.mjs
       - if: ${{ github.event_name != 'pull_request' }}
         run: bash scripts/ci/annotate.sh pnpm test
       - if: ${{ github.event_name != 'pull_request' }}
@@ -142,14 +156,36 @@ jobs:
       - if: ${{ github.event_name != 'pull_request' }}
         run: bash scripts/ci/annotate.sh pnpm --filter @katanaview/desktop build
 
+  native:
+    name: Data engine (Linux)
+    # A 股看板等用例要用 Rust 写的数据引擎，产物不进仓库（#2501）。编一次给单测和所有浏览器分片用，按源码、构建参数和工具链版本缓存。
+    needs: dco
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: ./.github/actions/data-engine
+      - uses: actions/upload-artifact@v7
+        with:
+          name: data-engine-linux-x64
+          path: packages/data-engine/native/*.node
+          # 隔几天只重跑失败的分片时还要能下到它。
+          retention-days: 7
+          if-no-files-found: error
+
   # 浏览器测试固定分 4 片（Playwright 的 --shard，图表包与面板两套配置都按它分），分片数不随在线机器数变：池里有几个空闲 runner
   # 就并行几片，只有一个就依次跑。每片写一份 blob 报告，下面的 browser 任务合成一份。做法与本地怎么复现某一片见 docs/contributing/ci-runner.md。
   browser-shard:
     name: Browser tests shard ${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
     # PR 上只在改了界面时跑；dco 没跑出结果（输出为空）也照跑。推到 main 时 dco 是 skipped，靠 !cancelled() 照跑。
-    needs: dco
-    if: ${{ !cancelled() && (github.event_name != 'pull_request' || (!github.event.pull_request.draft && needs.dco.outputs.ui != 'false')) }}
+    needs: [dco, native]
+    if: ${{ !cancelled() && needs.native.result == 'success' && (github.event_name != 'pull_request' || (!github.event.pull_request.draft && needs.dco.outputs.ui != 'false')) }}
     runs-on: ${{ vars.CI_5070X_ENABLED == 'true' && (((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref, 'refs/heads/')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && 'ci-5070x-docker' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON(vars.RUNS_ON_DOCKER || vars.RUNS_ON || '"ubuntu-latest"')) }}
+    timeout-minutes: 30
     strategy:
       # 一片挂了其他片照跑完：一次看全所有失败，blob 报告才合得完整。
       fail-fast: false
@@ -161,7 +197,7 @@ jobs:
     # 截图基线在 Playwright 官方镜像里生成与比对：字体光栅化随系统库变，换台机器就会差几个百分点的像素。
     # 镜像版本跟 @playwright/test 的版本一致，升级时一起改（还有 update-screenshots.yml）。
     container:
-      image: mcr.microsoft.com/playwright:v1.56.1-noble
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -172,6 +208,10 @@ jobs:
           node-version: 22
       # 不开 setup-node 的 pnpm 缓存：那 183 MB 的 store 缓存在自托管 runner 上按 0.2 MB/s 拉，
       # 传到 17.5% 会连不上也不超时，卡到 job 超时为止。改从 npmmirror 装，实测更快。
+      - uses: actions/download-artifact@v8
+        with:
+          name: data-engine-linux-x64
+          path: packages/data-engine/native
       - run: bash scripts/ci/pnpm-install.sh
         env:
           GIT_CONFIG_COUNT: 1
@@ -182,6 +222,9 @@ jobs:
       - run: pnpm test:e2e --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
         env:
           E2E_DPR: ${{ github.event_name == 'pull_request' && '1' || '' }}
+          E2E_SHARD: ${{ matrix.shardIndex }}
+          # GitHub 的机器是 4 核，还要同时跑页面和服务：4 个并发时 J06、J09 成批超时。跟合并机器人的门禁一样用 2 个。
+          E2E_WORKERS: '2'
       # 容器里以 root 跑，留下的文件自托管 runner 删不掉，下次 checkout 会失败；放开权限让宿主清理。
       - if: always()
         run: chmod -R a+rwX "$GITHUB_WORKSPACE"
@@ -201,10 +244,12 @@ jobs:
   # 任何一片没过它就不过；合并 blob 报告也在这里。不在容器里跑，只装依赖、合报告，所以和 dco 一样读 RUNS_ON_LIGHT。
   browser:
     name: Browser tests
-    needs: browser-shard
-    # 分片整体被跳过（PR 没改界面、草稿）时汇总也跳过，不把 skipped 当成失败。
-    if: ${{ !cancelled() && needs.browser-shard.result != 'skipped' }}
+    needs: [dco, native, browser-shard]
+    # 该不该跑跟分片一个条件：PR 没改界面、草稿时跳过，不把 skipped 当成失败。
+    # 只少一条「native 成功」：引擎没编出来时分片全跳过，这里仍要跑并报红。
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || (!github.event.pull_request.draft && needs.dco.outputs.ui != 'false')) }}
     runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON(vars.RUNS_ON_LIGHT || vars.RUNS_ON_DOCKER || vars.RUNS_ON || '"ubuntu-latest"') }}
+    timeout-minutes: 20
     env:
       pnpm_config_registry: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'https://registry.npmjs.org' || ((vars.RUNS_ON_DOCKER || vars.RUNS_ON) && 'https://registry.npmmirror.com' || 'https://registry.npmjs.org') }}
       PLAYWRIGHT_HTML_OPEN: never
@@ -254,5 +299,9 @@ jobs:
       - name: Fail if any shard failed
         if: ${{ !cancelled() && needs.browser-shard.result != 'success' }}
         run: |
+          if [ '${{ needs.native.result }}' != success ]; then
+            echo '::error::数据引擎没编出来（结果：${{ needs.native.result }}），浏览器测试没有跑。看 Data engine (Linux) 的日志。'
+            exit 1
+          fi
           echo '::error::浏览器测试有分片没过（结果：${{ needs.browser-shard.result }}）。看各分片的注释，或下载 playwright-report。'
           exit 1

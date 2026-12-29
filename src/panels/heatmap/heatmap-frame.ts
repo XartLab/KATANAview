@@ -25,10 +25,9 @@ export class HeatmapReporter {
   private legendAt = -Infinity
   private legendTimer: ReturnType<typeof setTimeout> | null = null
 
-  constructor(
-    private readonly env: PainterEnv,
-    viewport: Viewport,
-  ) {
+  private readonly env: PainterEnv
+  constructor(env: PainterEnv, viewport: Viewport) {
+    this.env = env
     this.status = {
       ready: false,
       live: false,
@@ -36,6 +35,7 @@ export class HeatmapReporter {
       span: viewport.span,
       pxPerLevel: viewport.pxPerLevel,
       history: 'loading',
+      notice: null,
       gpuError: null,
       legend: null,
       summary: null,

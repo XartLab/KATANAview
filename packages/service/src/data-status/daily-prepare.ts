@@ -100,7 +100,11 @@ async function look(
       skipped: empty,
     }
   if (warehouse.readOnly)
-    return { status: { ...base, state: 'unsupported', days, reason: 'read_only' }, remaining, skipped: empty }
+    return {
+      status: { ...base, state: 'unsupported', days, reason: warehouse.lockProblem ?? 'read_only' },
+      remaining,
+      skipped: empty,
+    }
   const source = known ?? item.source
   if (!source || !scope.sourceById?.(source))
     return { status: { ...base, state: 'unsupported', days, reason: 'no_source' }, remaining, skipped: empty }

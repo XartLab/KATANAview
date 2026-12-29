@@ -11,10 +11,14 @@ const ROUTING_PATH = '/ashare/routing'
 
 export type RouteReason = { code: string; text: Text }
 export type RouteSource = { id: string; name: Text }
+/** 这项能力最近一次真取数（服务这次启动以来）：哪个源、什么时候、成没成，没成的原因（#3021）。 */
+export type RouteFetch =
+  | { source: string; at: number; ok: true }
+  | { source: string; at: number; ok: false; error: Text }
 
 /** 一项能力一行：候选（声明了且就绪）、置灰的候选（声明了没就绪，带原因）、生效的源、现在能不能用。 */
 export type RouteRow = {
-  /** 能力编号：directory、bars.daily、adjustFactors、quotes、bars.minute、depth5。 */
+  /** 能力编号：directory、bars.daily、adjustFactors、quotes、bars.minute、depth5、financials。 */
   id: string
   label: Text
   /** 默认源的编号与名字：内置没有这项能力时它不在候选里，「恢复默认」靠它。 */
@@ -22,10 +26,13 @@ export type RouteRow = {
   defaultName: Text
   effective: string
   effectiveName: Text
+  /** 生效源这项能力背后实际问的上游（内置的「A 股公开数据」写腾讯、东方财富 F10……）；服务不知道的没有。 */
+  effectiveUpstream?: Text
   usable: boolean
   reason?: RouteReason
   candidates: RouteSource[]
   pending: (RouteSource & { reason: RouteReason })[]
+  lastFetch?: RouteFetch
 }
 
 export type RoutingFailure = {
@@ -54,6 +61,13 @@ function parseSource(value: unknown): RouteSource | null {
   return name === null ? null : { id: value.id, name }
 }
 
+function parseFetch(value: unknown): RouteFetch | null {
+  if (!isRecord(value) || typeof value.source !== 'string' || typeof value.at !== 'number') return null
+  if (value.ok === true) return { source: value.source, at: value.at, ok: true }
+  const error = parseText(value.error)
+  return value.ok === false && error !== null ? { source: value.source, at: value.at, ok: false, error } : null
+}
+
 export function parseRow(value: unknown): RouteRow | null {
   if (!isRecord(value) || typeof value.id !== 'string' || typeof value.effective !== 'string') return null
   const label = parseText(value.label)
@@ -71,6 +85,10 @@ export function parseRow(value: unknown): RouteRow | null {
   if (candidates.some((item) => item === null) || pending.some((item) => item === null)) return null
   const reason = value.reason === undefined ? undefined : parseReason(value.reason)
   if (reason === null) return null
+  const upstream = value.effectiveUpstream === undefined ? undefined : parseText(value.effectiveUpstream)
+  if (upstream === null) return null
+  const lastFetch = value.lastFetch === undefined ? undefined : parseFetch(value.lastFetch)
+  if (lastFetch === null) return null
   return {
     id: value.id,
     label,
@@ -78,10 +96,12 @@ export function parseRow(value: unknown): RouteRow | null {
     defaultName,
     effective: value.effective,
     effectiveName,
+    ...(upstream === undefined ? {} : { effectiveUpstream: upstream }),
     usable: value.usable,
     ...(reason ? { reason } : {}),
     candidates: candidates as RouteSource[],
     pending: pending as RouteRow['pending'],
+    ...(lastFetch ? { lastFetch } : {}),
   }
 }
 

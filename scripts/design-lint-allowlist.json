@@ -1,0 +1,59 @@
+{
+  "$comment": "design-pipeline 静态样式检查的刻意例外（颜色选择器色盘、弹窗遮罩、第三方 IM 品牌色）。没对上任何一处时检查失败，避免过期条目堆积。",
+  "allow": [
+    {
+      "rule": "raw-color",
+      "file": "src/styles/panel.css",
+      "match": "linear-gradient(to top, #000, transparent), linear-gradient(to right, #fff, transparent)",
+      "reason": "HSV 颜色选择器明度/饱和度色盘渐变，必须固定黑白基色"
+    },
+    {
+      "rule": "raw-color",
+      "file": "src/styles/panel.css",
+      "match": "linear-gradient(to bottom, #f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00)",
+      "reason": "HSV 颜色选择器色相条全光谱渐变"
+    },
+    {
+      "rule": "raw-color",
+      "file": "src/styles/panel.css",
+      "match": "border: 2px solid #fff",
+      "reason": "颜色选择器指针白边，在任意用户选色上保持对比"
+    },
+    {
+      "rule": "raw-color",
+      "file": "src/styles/panel.css",
+      "match": "box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.5)",
+      "reason": "颜色选择器指针外圈暗色描边，与白边配对确保亮/暗色盘可见"
+    },
+    {
+      "rule": "raw-color",
+      "file": "src/styles/run-center.css",
+      "match": "background: #fff",
+      "reason": "第三方 IM 渠道图标（飞书/钉钉/Discord/Telegram）品牌徽标底色"
+    },
+    {
+      "rule": "raw-color",
+      "file": "src/styles/run-center.css",
+      "match": "background: #3296fa",
+      "reason": "钉钉官方品牌色（#3296fa）"
+    },
+    {
+      "rule": "raw-color",
+      "file": "src/styles/run-center.css",
+      "match": "background: #5865f2",
+      "reason": "Discord 官方品牌色（#5865f2）"
+    },
+    {
+      "rule": "raw-color",
+      "file": "src/styles/run-center.css",
+      "match": "background: #26a5e4",
+      "reason": "Telegram 官方品牌色（#26a5e4）"
+    },
+    {
+      "rule": "raw-color",
+      "file": "src/styles/run-center.css",
+      "match": "color: #fff",
+      "reason": "第三方 IM 品牌色块上的纯白图标前景（与高饱和品牌底色成对）"
+    }
+  ]
+}

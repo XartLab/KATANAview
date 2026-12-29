@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { DEFAULT_APPEARANCE } from '../../styles/appearance'
 import { describe, expect, it } from 'vite-plus/test'
 import type { Appearance } from '../../styles/appearance'
 import type { StoragePort } from '../model'
@@ -30,19 +31,19 @@ describe('外观跟着个人偏好走', () => {
     const stop = followAppearance(controller, root, media, (_root, appearance, os) => applied.push([appearance, os]))
     controller.setAppearance({ theme: 'console' })
     controller.setAppearance({ reduceTransparency: true, palette: null })
-    controller.setAppearance({ updown: 'cn' })
+    controller.setAppearance({ updownChoice: 'cn' })
     controller.setConnection('service:sim', true)
     createConsoleController(storage).setAppearance({ theme: 'graphite' })
     controller.receivePrefs()
     media.matches = true
     listener?.()
     expect(applied).toEqual([
-      [{ theme: 'graphite', updown: 'intl', reduceTransparency: false, palette: null }, false],
-      [{ theme: 'console', updown: 'intl', reduceTransparency: false, palette: null }, false],
-      [{ theme: 'console', updown: 'intl', reduceTransparency: true, palette: null }, false],
-      [{ theme: 'console', updown: 'cn', reduceTransparency: true, palette: null }, false],
-      [{ theme: 'graphite', updown: 'cn', reduceTransparency: true, palette: null }, false],
-      [{ theme: 'graphite', updown: 'cn', reduceTransparency: true, palette: null }, true],
+      [{ ...DEFAULT_APPEARANCE, theme: 'graphite', updownChoice: 'auto', reduceTransparency: false }, false],
+      [{ ...DEFAULT_APPEARANCE, theme: 'console', updownChoice: 'auto', reduceTransparency: false }, false],
+      [{ ...DEFAULT_APPEARANCE, theme: 'console', updownChoice: 'auto', reduceTransparency: true }, false],
+      [{ ...DEFAULT_APPEARANCE, theme: 'console', updownChoice: 'cn', reduceTransparency: true }, false],
+      [{ ...DEFAULT_APPEARANCE, theme: 'graphite', updownChoice: 'cn', reduceTransparency: true }, false],
+      [{ ...DEFAULT_APPEARANCE, theme: 'graphite', updownChoice: 'cn', reduceTransparency: true }, true],
     ])
     stop()
     controller.setAppearance({ theme: 'console' })
@@ -54,27 +55,38 @@ describe('外观跟着个人偏好走', () => {
     const storage = memory()
     storage.setItem(
       'katana.console.prefs.v1',
-      JSON.stringify({ appearance: { theme: 'neon', updown: 'jp', reduceTransparency: 'yes' } }),
+      JSON.stringify({ appearance: { theme: 'neon', updownChoice: 'jp', reduceTransparency: 'yes' } }),
     )
     expect(createConsoleController(storage).store.state.prefs.appearance).toEqual({
+      ...DEFAULT_APPEARANCE,
       theme: 'graphite',
-      updown: 'intl',
+      updownChoice: 'auto',
       reduceTransparency: false,
       palette: null,
     })
   })
 
-  it('涨跌颜色存进个人偏好，重开（新控制器读同一份存储）还在；老存档没有这一项就是绿涨红跌', () => {
+  it('涨跌颜色存进个人偏好，重开（新控制器读同一份存储）还在；老存档没有这一项就是跟市场', () => {
     const storage = memory()
-    createConsoleController(storage).setAppearance({ updown: 'cn' })
-    expect(createConsoleController(storage).store.state.prefs.appearance.updown).toBe('cn')
+    createConsoleController(storage).setAppearance({ updownChoice: 'cn' })
+    expect(createConsoleController(storage).store.state.prefs.appearance.updownChoice).toBe('cn')
     const old = memory()
     old.setItem('katana.console.prefs.v1', JSON.stringify({ appearance: { theme: 'graphite' } }))
     expect(createConsoleController(old).store.state.prefs.appearance).toEqual({
+      ...DEFAULT_APPEARANCE,
       theme: 'graphite',
-      updown: 'intl',
+      updownChoice: 'auto',
       reduceTransparency: false,
       palette: null,
     })
+  })
+  it('以前的存档不管选没选过都写着 intl：当没选过，cn 一定是选的，照用', () => {
+    const load = (updown: string) => {
+      const storage = memory()
+      storage.setItem('katana.console.prefs.v1', JSON.stringify({ appearance: { theme: 'graphite', updown } }))
+      return createConsoleController(storage).store.state.prefs.appearance.updownChoice
+    }
+    expect(load('intl')).toBe('auto')
+    expect(load('cn')).toBe('cn')
   })
 })

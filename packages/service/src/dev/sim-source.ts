@@ -8,6 +8,7 @@
 
 import { withAdjustment } from '@katanaview/market/adjust'
 import { withResample } from '@katanaview/market/resample-feed'
+import { CN_FINANCIALS } from '@katanaview/market/wire/cn/financials'
 import { textOf, type Text } from '@katanaview/market/wire/message'
 import {
   CAPABILITY_IDS,
@@ -25,21 +26,25 @@ import {
   isSimCnBoards,
   isSimCnDragonTiger,
   isSimCnHistory,
+  isSimCnReview,
   isSimCnAttention,
   isSimCnIntraday,
   isSimCnPremarket,
   isSimCnPool,
   isSimCnSnapshot,
+  isSimCnSignals,
   loadSimDirectory,
   querySimCnChanges,
   querySimCnBoards,
   querySimCnDragonTiger,
   querySimCnHistory,
+  querySimCnReview,
   querySimCnAttention,
   querySimCnIntraday,
   querySimCnPremarket,
   querySimCnPool,
   querySimCnSnapshot,
+  querySimCnSignals,
   querySimDataset,
   SIM_EPOCH,
   SIM_INSTRUMENTS,
@@ -48,27 +53,42 @@ import {
   simCnBoardSpecs,
   simCnDragonTigerSpecs,
   simCnHistorySpecs,
+  simCnReviewSpecs,
   simCnAttentionSpecs,
   simCnIntradaySpecs,
   simCnPremarketSpecs,
   simFactors,
   simCnPoolSpecs,
   simCnSnapshotSpecs,
+  simCnSignalSpecs,
   simDatasetSpecs,
   subscribeSimQuotes,
 } from '@katanaview/market/sim'
 import { isSimCnBoardIntraday, querySimCnBoardIntraday, simCnBoardIntradaySpecs } from '@katanaview/market/sim'
+import { isSimCnNearLimit, querySimCnNearLimit, simCnNearLimitSpecs } from '@katanaview/market/sim'
 import { isSimCnAdjustFactors, querySimCnAdjustFactors, simCnAdjustFactorSpecs } from '@katanaview/market/sim'
+import { isSimCnFormula, querySimCnFormula, simCnFormulaSpecs } from '@katanaview/market/sim'
 import { isSimCnFinancials, querySimCnFinancials, simCnFinancialsSpecs } from '@katanaview/market/sim'
+import { isSimCnMarketStats, querySimCnMarketStats, simCnMarketStatsSpecs } from '@katanaview/market/sim'
 import { isSimCnCycle, querySimCnCycle, simCnCycleSpecs } from './sim-ashare-cycle.ts'
 import { isSimCnDigest, querySimCnDigest, simCnDigestSpecs } from './sim-ashare-digest.ts'
 import { isSimCnKeyNews, querySimCnKeyNews, simCnKeyNewsSpecs } from './sim-ashare-key-news.ts'
 import { isSimCnEmotion, querySimCnEmotion, simCnEmotionSpecs, withSimEmotion } from './sim-ashare-emotion.ts'
+import { createSimBull, simBullSpecs } from './sim-ashare-bull.ts'
+import { isBullDataset } from '../exchanges/ashare/bull-history.ts'
 import { hasNativeEngine } from '@katanaview/data-engine'
 import { createAshareUniverse, type AshareUniverse } from './sim-ashare-universe.ts'
+import { minuteSignalSpecs } from '../exchanges/ashare/minute-signals.ts'
+import { SIM_MINUTE_ORIGIN, withSimMinuteSignals } from './sim-ashare-minute.ts'
 import { isSimCnTurnover, querySimCnTurnover, simCnTurnoverSpecs } from './sim-ashare-turnover.ts'
 import { isSimCnSeals, querySimCnSeals, simCnSealsSpecs } from './sim-ashare-seals.ts'
 import { isSimCnEvents, querySimCnEvents, simCnEventsSpecs } from './sim-ashare-events.ts'
+import {
+  isSimCnAuctionBase,
+  querySimCnAuctionBase,
+  querySimCnAuctionScored,
+  simCnAuctionBaseSpecs,
+} from '@katanaview/market/sim'
 import { ASHARE_VENUES } from '../exchanges/ashare/symbols.ts'
 import { ashareProviderSet, type AshareProvider, type AshareProviderSet } from '../exchanges/ashare/routing.ts'
 import { withPinyin } from '../pinyin.ts'
@@ -77,16 +97,30 @@ import type { SourceAdapter } from '../sources.ts'
 export const SIM_SOURCE_ID = 'sim'
 
 /** 数据集取不到的原因（线上的原因码，见 wire/protocol）。 */
-export type SimFault = { reason: { code: ReasonCode; text: Text } | null }
+export type SimFault = {
+  reason: { code: ReasonCode; text: Text } | null
+  /** 模拟 A 股的行情时刻停在这里（造旧报价）；不写照时钟走。 */
+  quoteTime?: number | null
+}
 
 /** 只给 K 线的数据源缺的这几项（逐笔、盘口、盘口历史，和由它们算出来的）；测试车道的 barsOnly 用（#970）。 */
-const BARS_ONLY_MISSING = ['trades', 'tradeQuotes', 'liquidations', 'depth', 'depthHistory', 'volumeAtPrice'] as const
+const BARS_ONLY_MISSING = [
+  'trades',
+  'tradeQuotes',
+  'liquidations',
+  'orders',
+  'depth',
+  'depthHistory',
+  'volumeAtPrice',
+] as const
 
 export function simSourceInfo({ barsOnly = false }: { barsOnly?: boolean } = {}): SourceInfo {
   const capabilities: SourceInfo['capabilities'] = {}
   // 复权（#460）：模拟深主板有一次除权除息（@katanaview/market/sim），因子跟着模拟市场走；别的品种因子是空表，复权了也不变。
   for (const id of CAPABILITY_IDS)
     capabilities[id] = id === 'bars' ? { ok: true, intervals: 'all', adjust: true } : { ok: true }
+  // 模拟行情没有单独的回放对象：回放时按这一段回放的时钟打开同一个数据源，表也按回放时刻出（池子只出已经发生的行）。
+  capabilities.query = { ok: true, replay: true }
   if (barsOnly)
     for (const id of BARS_ONLY_MISSING)
       capabilities[id] = {
@@ -119,10 +153,13 @@ export function simSourceInfo({ barsOnly = false }: { barsOnly?: boolean } = {})
       ...simCnPoolSpecs(),
       ...simCnBoardSpecs(),
       ...simCnSnapshotSpecs(),
+      ...simCnSignalSpecs(),
       ...simCnChangesSpecs(),
       ...simCnDragonTigerSpecs(),
       ...simCnPremarketSpecs(),
       ...simCnHistorySpecs(),
+      ...simCnReviewSpecs(),
+      ...simCnMarketStatsSpecs(),
       ...simCnCycleSpecs(),
       ...simCnDigestSpecs(),
       ...simCnEmotionSpecs(),
@@ -130,11 +167,16 @@ export function simSourceInfo({ barsOnly = false }: { barsOnly?: boolean } = {})
       ...simCnKeyNewsSpecs(),
       ...simCnIntradaySpecs(),
       ...simCnBoardIntradaySpecs(),
+      ...simCnNearLimitSpecs(),
       ...simCnAdjustFactorSpecs(),
+      ...simCnFormulaSpecs(),
       ...simCnFinancialsSpecs(),
       ...simCnTurnoverSpecs(),
       ...simCnSealsSpecs(),
       ...simCnEventsSpecs(),
+      ...simBullSpecs(),
+      ...simCnAuctionBaseSpecs(),
+      ...minuteSignalSpecs(SIM_MINUTE_ORIGIN),
     ],
   }
 }
@@ -195,9 +237,12 @@ export function simAdapter({
 } = {}): SourceAdapter {
   const info = simSourceInfo({ barsOnly })
   const source = universe
-  return {
+  // 历史牛股（sim-ashare-bull.ts）：模拟的日线存档与涨停原因存档，算法同真实源。
+  const bull = createSimBull(universe)
+  return withSimMinuteSignals(fault, {
     info: () => info,
     open: (clock) => ({
+      liquidationPrice: 'last',
       feed: (() => {
         const base = barsOnly ? barsOnlyFeed(resampled(clock)) : resampled(clock)
         return universe ? routedFeed(base, universe, clock) : base
@@ -213,7 +258,10 @@ export function simAdapter({
         for (const [ref, quote] of universe.dayQuotes(clock.now())) quotes.set(ref, quote)
         return { instruments, quotes }
       },
-      subscribeQuotes: (refs, onQuotes) => {
+      subscribeQuotes: (refs, push) => {
+        // 模拟行情也带时刻：A 股模拟撮合只认带时刻的报价
+        const onQuotes: typeof push = (quotes) =>
+          push(new Map([...quotes].map(([ref, quote]) => [ref, { quoteTime: clock.now(), ...quote }])))
         if (!universe) return subscribeSimQuotes(refs, onQuotes, clock)
         const own = refs.filter((ref) => universe.has(ref))
         const stopBase = subscribeSimQuotes(
@@ -222,17 +270,17 @@ export function simAdapter({
           clock,
         )
         if (!own.length) return stopBase
-        const push = () => {
+        const pushOwn = () => {
           const now = clock.now()
           const quotes = new Map<string, Quote24h>()
           for (const ref of own) {
             const quote = universe.quote(ref, now)
-            if (quote) quotes.set(ref, quote)
+            if (quote) quotes.set(ref, fault?.quoteTime ? { ...quote, quoteTime: fault.quoteTime } : quote)
           }
           if (quotes.size) onQuotes(quotes)
         }
-        push()
-        const stop = clock.every(3_000, push)
+        pushOwn()
+        const stop = clock.every(3_000, pushOwn)
         return () => {
           stop()
           stopBase()
@@ -245,15 +293,22 @@ export function simAdapter({
         }
         // 板块盘中轮动（cn-board-intraday.ts）：模拟源直接造每分钟的板块快照，走同一份派生算法。
         if (isSimCnBoardIntraday(dataset)) return querySimCnBoardIntraday(clock, dataset, params)
+        // 临近涨停（cn-near-limit.ts）：几条写死的路。
+        if (isSimCnNearLimit(dataset)) return querySimCnNearLimit(clock, params)
         if (isSimCnAdjustFactors(dataset)) return querySimCnAdjustFactors(clock, params)
+        // 选股公式库（cn-formulas.ts）：模拟日线跑同一份公式。
+        if (isSimCnFormula(dataset)) return querySimCnFormula(clock, dataset, params)
         // 财务报表（cn-financials.ts）：只给到服务时钟那天为止已经公告的版本。
         if (isSimCnFinancials(dataset)) return querySimCnFinancials(clock, dataset, params)
+        // 大盘指标与趋势强度（market 的 sim/cn-market-stats.ts）：读数用真实源同一个纯函数算。
+        if (isSimCnMarketStats(dataset)) return querySimCnMarketStats(clock, dataset, params)
         // 情绪周期阶段、主线、异动边缘（sim-ashare-cycle.ts）：计算与模拟全市场都在 Rust。
         if (isSimCnCycle(dataset)) return querySimCnCycle(clock, dataset, params)
         // 每日数据汇总与今昨对比（sim-ashare-digest.ts）：合成与比较在 Rust。
         if (isSimCnDigest(dataset)) return querySimCnDigest(clock, dataset, params)
         // 重点资讯（sim-ashare-key-news.ts）：模拟快讯与公告，归并在 Rust。
         if (isSimCnKeyNews(dataset)) return querySimCnKeyNews(clock, params, source)
+        if (isBullDataset(dataset)) return bull.query(clock, dataset, params)
         // 情绪曲线（sim-ashare-emotion.ts）：大面、大肉、压力高度与明细在 Rust 的模拟全市场上算。
         if (isSimCnEmotion(dataset)) return querySimCnEmotion(clock, params)
         if (dataset === 'cn.sentimentHistory' && hasNativeEngine())
@@ -262,8 +317,13 @@ export function simAdapter({
         if (isSimCnTurnover(dataset)) return querySimCnTurnover(clock, dataset, params)
         // 封板盘口（sim-ashare-seals.ts）：按脚本造五档，判定与记录在 Rust。
         if (isSimCnSeals(dataset)) return querySimCnSeals(clock, params)
+        // 盘中异动聚合与 5 分钟涨速：跟真实源同一份纯函数。
+        if (isSimCnSignals(dataset)) return querySimCnSignals(clock, dataset, params, source)
         // A 股事件日历（sim-ashare-events.ts）：确定性的事件，归一在 Rust。
         if (isSimCnEvents(dataset)) return querySimCnEvents(clock, dataset, params)
+        // 竞价基准与竞价榜（#2762，cn-auction-base.ts）：竞价榜在 cn-premarket.ts 那张后面拼上竞价评分要的一批票，基准跟它对得上。
+        if (isSimCnAuctionBase(dataset)) return querySimCnAuctionBase(clock, params)
+        if (dataset === 'cn.auction') return querySimCnAuctionScored(clock, params)
         return isSimCnPool(dataset)
           ? querySimCnPool(clock, dataset, params, source)
           : isSimCnChanges(dataset)
@@ -278,14 +338,16 @@ export function simAdapter({
                     ? querySimCnPremarket(clock, dataset, params)
                     : isSimCnHistory(dataset)
                       ? querySimCnHistory(clock, dataset, params)
-                      : isSimCnAttention(dataset)
-                        ? querySimCnAttention(clock, dataset, params, source)
-                        : isSimCnIntraday(dataset)
-                          ? querySimCnIntraday(clock, dataset, params, source)
-                          : querySimDataset(clock, dataset, params)
+                      : isSimCnReview(dataset)
+                        ? querySimCnReview(clock, dataset, params)
+                        : isSimCnAttention(dataset)
+                          ? querySimCnAttention(clock, dataset, params, source)
+                          : isSimCnIntraday(dataset)
+                            ? querySimCnIntraday(clock, dataset, params)
+                            : querySimDataset(clock, dataset, params)
       },
     }),
-  }
+  })
 }
 
 /** 模拟行情里没有的 A 股报 not_found（没有模拟全市场时，模拟的 A 股只有几只）。 */
@@ -313,6 +375,7 @@ export function simAshareProvider(
     name: info.name,
     // 「重新检测」（#2784）拿模拟的沪主板 605990 试（贵州茅台不在模拟市场里）；模拟行情在本机算，没有请求口限频。
     sample: '605990.XSHG',
+    exchangeTimed: true,
     provides: [
       'directory',
       'bars.daily',
@@ -320,6 +383,8 @@ export function simAshareProvider(
       'quotes',
       'adjustFactors',
       ...(hasCapability(info, 'depth') ? (['depth5'] as const) : []),
+      // 财务报表（#3021）：模拟源自己造 cn.financials（cn-financials.ts），浏览器测试用它认「选了模拟行情，财务就来自模拟行情」。
+      ...(info.datasets?.some((spec) => spec.id === CN_FINANCIALS.id) ? (['financials'] as const) : []),
     ],
     open: (clock) => {
       const source = adapter.open(clock)
@@ -344,6 +409,10 @@ export function simAshareProvider(
           }),
         subscribeQuotes: source.subscribeQuotes,
         factors: async (symbol) => (universe?.has(symbol) ? [] : simFactors(symbol)),
+        financials: async (params, signal) => {
+          if (!source.query) throw new WireError('unsupported', 'sim has no query')
+          return source.query(CN_FINANCIALS.id, params, signal)
+        },
       }
     },
   }

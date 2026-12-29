@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { matchHotkey, type HotkeyPlatform, type KeyEventLike } from '../../hotkeys/match'
-import { isTextEntry } from '../../panels/kit/ask-agent'
+import { isTextEntry, matchHotkey, type HotkeyPlatform, type KeyEventLike } from '../../hotkeys/match'
 
 // 布局撤销的键（#2278）：跟图表的撤销同一组键（Ctrl+Z / Ctrl+Y / Ctrl+Shift+Z），按焦点分。
 // - 焦点在图表里：一律留给图表，图表没有可撤的也不转给布局，免得一个键时撤图时撤布局。「图表里」是整个图表格子：

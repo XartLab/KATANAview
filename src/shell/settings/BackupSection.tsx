@@ -50,6 +50,8 @@ export function BackupSection({ context }: { context: Context }) {
   const workspaces = useSelector(context.controller.store, (state) => state.workspace.workspaces)
   const prefs = useSelector(context.controller.store, (state) => state.prefs)
   const alerts = useSelector(alertMirror.store, (state) => state.rev)
+  // 自己导入的提示音在本机的 IndexedDB 里，备份只带得走偏好里记的文件名。
+  const hasMySounds = Object.values(prefs.soundEvents).some((choice) => choice.file)
   const [focusCount, setFocusCount] = useState(0)
   useEffect(() => {
     const refresh = () => setFocusCount((count) => count + 1)
@@ -109,7 +111,12 @@ export function BackupSection({ context }: { context: Context }) {
       const name = backupFileName(formatFileStamp(now, zone))
       download(name, made.zip)
       const total = made.counts.reduce((sum, item) => sum + item.count, 0)
-      setMessage({ text: t`已生成 ${name}，${plural(total, { other: '# 项' })}`, bad: false })
+      const done = t`已生成 ${name}，${plural(total, { other: '# 项' })}`
+      const skipped = made.skippedPages.join(t`、`)
+      setMessage({
+        text: skipped ? t`${done}。网址里有密钥、没写进备份的自建页面：${skipped}` : done,
+        bad: false,
+      })
       setPassphrase('')
       log.info('workspace', `生成备份：${name}，${made.counts.map((item) => `${item.id} ${item.count}`).join('，')}`)
     } catch (error) {
@@ -138,6 +145,7 @@ export function BackupSection({ context }: { context: Context }) {
             key={id}
             label={categoryName(id)}
             value={valueOf(id)}
+            note={id === 'prefs' && hasMySounds ? t`不含自己导入的提示音文件` : undefined}
             checked={selected.has(id) && usable(id)}
             disabled={!usable(id)}
             onChange={(on) => toggle(id, on)}

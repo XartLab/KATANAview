@@ -75,10 +75,10 @@ const MAIN_RATIO: Readonly<Record<string, number>> = {
 }
 
 /** 涨停池、炸板池、跌停池与昨日涨停池里的票，按代码去重：同一只在几个池里只算一行，取最先出现的（涨停 > 炸板 > 跌停 > 昨日涨停）。 */
-function poolStocks(date: string, source?: SimAshareRows): DatasetRow[] {
+function poolStocks(date: string, now: number, source?: SimAshareRows): DatasetRow[] {
   const seen = new Map<string, DatasetRow>()
   for (const dataset of ['cn.limitUp', 'cn.broken', 'cn.limitDown', 'cn.prevLimitUp'])
-    for (const row of source ? source.poolRows(dataset, date) : simPoolRows(dataset, date))
+    for (const row of source ? source.poolRows(dataset, date, now) : simPoolRows(dataset, date, now))
       if (!seen.has(String(row.symbol))) seen.set(String(row.symbol), row)
   return [...seen.values()]
 }
@@ -86,9 +86,10 @@ function poolStocks(date: string, source?: SimAshareRows): DatasetRow[] {
 const codeOf = (symbol: unknown) => String(symbol).split('.')[0]!
 
 /** 个股资金流向：净流入一侧是主力净流入为正的、从多到少；净流出一侧是为负的、从多到少（最负的在最前）。 */
-function stockFlow(side: CnStockFlowSide, date: string, source?: SimAshareRows): DatasetRow[] {
-  const rows = poolStocks(date, source).flatMap((row) => {
+function stockFlow(side: CnStockFlowSide, date: string, now: number, source?: SimAshareRows): DatasetRow[] {
+  const rows = poolStocks(date, now, source).flatMap((row) => {
     // 模拟全市场里的票：主力净占比跟着涨跌走，再按代码错开一点（−6% 到 +6%）。
+
     const ratio = source
       ? round((row.changePercent as number) * 0.8 + ((Number(codeOf(row.symbol)) % 13) - 6))
       : MAIN_RATIO[codeOf(row.symbol)]
@@ -134,11 +135,11 @@ function conceptsOf(row: DatasetRow, reasons: ReadonlyMap<string, DatasetRow>): 
  * 人气榜（热度从高到低）与飙升榜（热度升幅从高到低）：涨停四池里的那几只，热度、升幅由代码的种子写死，
  * 名次变化是比上一期升了几名（降是负数）。
  */
-function hotStocks(list: CnHotList, date: string, source?: SimAshareRows): DatasetRow[] {
+function hotStocks(list: CnHotList, date: string, now: number, source?: SimAshareRows): DatasetRow[] {
   const rowsOf = source ? source.poolRows : simPoolRows
-  const limitUp = new Map(rowsOf('cn.limitUp', date).map((row) => [String(row.symbol), row]))
-  const reasons = new Map(rowsOf('cn.limitUpReasons', date).map((row) => [String(row.symbol), row]))
-  const rows = poolStocks(date, source).map((row) => {
+  const limitUp = new Map(rowsOf('cn.limitUp', date, now).map((row) => [String(row.symbol), row]))
+  const reasons = new Map(rowsOf('cn.limitUpReasons', date, now).map((row) => [String(row.symbol), row]))
+  const rows = poolStocks(date, now, source).map((row) => {
     const seed = Number(codeOf(row.symbol)) % 97
     // 人气：热度 = 基数 + 涨幅越大越热；飙升：升幅与种子有关，跟涨幅没有直接关系（飙升榜上的不一定是涨得最多的）。
     const popularity = Math.round(50_000 + Math.abs(row.changePercent as number) * 8_000 + seed * 300)
@@ -164,6 +165,7 @@ const NEWS: readonly {
   summary: string
   important: boolean
   codes: readonly string[]
+  subjects?: string
 }[] = [
   /* oxlint-disable katana-i18n/no-cjk-literal -- 快讯是行情数据（模拟源写中文），不是界面文案 */
   { at: [7, 30], title: '模拟快讯：隔夜外盘收盘，三大指数涨跌不一', summary: '', important: false, codes: [] },
@@ -188,6 +190,7 @@ const NEWS: readonly {
     summary: '模拟数据，不是真实的快讯正文。',
     important: true,
     codes: ['605990', '689990'],
+    subjects: '机器人',
   },
   // 重点资讯（#2712）的夹具：同一事件重发（只差标点）、换个说法再报一次、只靠关键字判重点的、涉及模拟深主板（e2e 加进自选）的。
   {
@@ -217,6 +220,7 @@ const NEWS: readonly {
     summary: '',
     important: false,
     codes: ['309790'],
+    subjects: '半导体',
   },
   {
     at: [13, 40],
@@ -276,6 +280,8 @@ function news(now: number): DatasetRow[] {
       summary: item.summary,
       important: item.important,
       symbols: symbols.map((instrument) => instrument.ref).join(','),
+      subjects: item.subjects ?? '',
+      sources: 'sim',
     })
   })
   return rows.sort((a, b) => (b.time as number) - (a.time as number))
@@ -319,10 +325,10 @@ export async function querySimCnAttention(
       rows = fundFlow(args.type!, date, source)
       break
     case 'cn.stockFlow':
-      rows = stockFlow(args.side ?? 'inflow', date, source)
+      rows = stockFlow(args.side ?? 'inflow', date, now, source)
       break
     case 'cn.hotStocks':
-      rows = hotStocks(args.list!, date, source)
+      rows = hotStocks(args.list!, date, now, source)
       break
     default:
       rows = news(now)

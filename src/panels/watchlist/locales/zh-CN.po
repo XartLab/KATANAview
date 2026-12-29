@@ -44,6 +44,11 @@ msgctxt "tooltip"
 msgid "{0, plural, other {合并了 # 个市场}}"
 msgstr "{0, plural, other {合并了 # 个市场}}"
 
+#. placeholder {0}: refs.length
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "{0, plural, other {多股对比 # 只}}"
+msgstr "{0, plural, other {多股对比 # 只}}"
+
 #. placeholder {0}: boards.length
 #: src/panels/watchlist/watchlist-filters.ts
 msgctxt "交易板块"
@@ -106,6 +111,14 @@ msgstr "{bells, plural, other {条提醒}}"
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "{count, plural, other {# 个品种}}"
 msgstr "{count, plural, other {# 个品种}}"
+
+#: src/panels/watchlist/MiniIntraday.tsx
+msgid "{day} 的分时"
+msgstr "{day} 的分时"
+
+#: src/panels/watchlist/MiniIntraday.tsx
+msgid "{day} 的分时：{lastChange}"
+msgstr "{day} 的分时：{lastChange}"
 
 #: src/panels/watchlist/HotListTable.tsx
 msgid "{n} 板"
@@ -174,6 +187,10 @@ msgstr "「全部」把所有列表的品种去重合在一起看。"
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "← → 换列 · ↑ ↓ 换行 · Esc 关"
 msgstr "← → 换列 · ↑ ↓ 换行 · Esc 关"
+
+#: src/panels/watchlist/MiniIntraday.tsx
+msgid "09:25 竞价"
+msgstr "09:25 竞价"
 
 #: src/panels/watchlist/spec.tsx
 msgid "24h 成交额"
@@ -297,6 +314,20 @@ msgctxt "tooltip"
 msgid "今天不在涨停池里"
 msgstr "今天不在涨停池里"
 
+#: src/panels/watchlist/MiniIntraday.tsx
+msgid "今天的分时"
+msgstr "今天的分时"
+
+#: src/panels/watchlist/MiniIntraday.tsx
+msgid "今天的分时：{lastChange}"
+msgstr "今天的分时：{lastChange}"
+
+#. placeholder {0}: session.day
+#: src/panels/watchlist/MiniIntraday.tsx
+msgctxt "tooltip"
+msgid "今天还没有分钟成交：停牌，或数据源还没给今天的分钟线（最近一天是 {0}）"
+msgstr "今天还没有分钟成交：停牌，或数据源还没给今天的分钟线（最近一天是 {0}）"
+
 #: src/panels/watchlist/ListsDialog.tsx
 msgctxt "tooltip"
 msgid "从 .txt 导入成一个新列表（交易所:代码，逗号分隔）"
@@ -351,6 +382,10 @@ msgstr "元 / 股"
 #: src/panels/watchlist/WatchlistListTool.tsx
 msgid "先切到一个列表"
 msgstr "先切到一个列表"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "先多选几只"
+msgstr "先多选几只"
 
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "先联动"
@@ -427,6 +462,33 @@ msgstr "净利同比"
 #: src/panels/watchlist/fin-columns.ts
 msgid "净利率"
 msgstr "净利率"
+
+#: src/panels/watchlist/chart-columns.ts
+msgctxt "自选小图列"
+msgid "分时"
+msgstr "分时"
+
+#: src/panels/watchlist/MiniIntraday.tsx
+msgctxt "tooltip"
+msgid "分时小图只画 A 股（横轴按 A 股的交易时段排）"
+msgstr "分时小图只画 A 股（横轴按 A 股的交易时段排）"
+
+#: src/panels/watchlist/chart-columns.ts
+msgid "分时左边留一窄栏画 09:25 集合竞价的开盘价"
+msgstr "分时左边留一窄栏画 09:25 集合竞价的开盘价"
+
+#: src/panels/watchlist/chart-columns.ts
+msgid "分时带竞价段"
+msgstr "分时带竞价段"
+
+#: src/panels/watchlist/chart-columns.ts
+msgid "分时纵轴"
+msgstr "分时纵轴"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "tooltip"
+msgid "分时纵轴：点一下在「自适应」与「涨跌停对称」之间换（涨跌停对称时上下沿是涨停价、跌停价）"
+msgstr "分时纵轴：点一下在「自适应」与「涨跌停对称」之间换（涨跌停对称时上下沿是涨停价、跌停价）"
 
 #: src/panels/watchlist/fin-columns.ts
 msgid "分母为负，不算"
@@ -564,6 +626,24 @@ msgstr "参考"
 msgid "双击改名"
 msgstr "双击改名"
 
+#. placeholder {0}: entry.error
+#: src/panels/watchlist/MiniIntraday.tsx
+msgctxt "tooltip"
+msgid "取不到分钟线：{0}"
+msgstr "取不到分钟线：{0}"
+
+#. placeholder {0}: entry.error
+#: src/panels/watchlist/MiniIntraday.tsx
+msgctxt "tooltip"
+msgid "取不到分钟线：{0}；最后一笔 {lastAt}"
+msgstr "取不到分钟线：{0}；最后一笔 {lastAt}"
+
+#. placeholder {0}: entry.error
+#: src/panels/watchlist/MiniDaily.tsx
+msgctxt "tooltip"
+msgid "取不到日 K：{0}"
+msgstr "取不到日 K：{0}"
+
 #: src/panels/watchlist/use-hot-data.ts
 msgid "取数失败，服务没有说原因"
 msgstr "取数失败，服务没有说原因"
@@ -596,6 +676,10 @@ msgstr "口径"
 #: src/panels/watchlist/ImportDialog.tsx
 msgid "只列前 {PREVIEW_ROWS} 项，确认时全部处理。"
 msgstr "只列前 {PREVIEW_ROWS} 项，确认时全部处理。"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "只取前 {MAX_COMPARE} 只"
+msgstr "只取前 {MAX_COMPARE} 只"
 
 #: src/panels/watchlist/fin-columns.ts
 msgid "只有 A 股股票有上市公司财报，这只不是 A 股"
@@ -648,6 +732,11 @@ msgstr "品种目录里还没有这只（数据源没连，或目录还没取到
 msgid "回到自选"
 msgstr "回到自选"
 
+#: src/panels/watchlist/chart-columns.ts
+msgctxt "自选列分组"
+msgid "图"
+msgstr "图"
+
 #: src/panels/watchlist/WatchlistBody.tsx
 msgid "在「{listName}」里搜索"
 msgstr "在「{listName}」里搜索"
@@ -681,6 +770,29 @@ msgstr "复制一份"
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "复制到列表"
 msgstr "复制到列表"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "多股对比"
+msgstr "多股对比"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgid "多股对比这一组"
+msgstr "多股对比这一组"
+
+#. placeholder {0}: locked.length
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "存不了 {0}（写入锁建不了）"
+msgstr "存不了 {0}（写入锁建不了）"
+
+#. placeholder {0}: locked.length
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "存不了 {0}（别的进程在写）"
+msgstr "存不了 {0}（别的进程在写）"
+
+#. placeholder {0}: locked.length
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "存不了 {0}（磁盘不支持硬链接）"
+msgstr "存不了 {0}（磁盘不支持硬链接）"
 
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "完成"
@@ -836,6 +948,14 @@ msgstr "平均涨跌"
 #: src/panels/watchlist/RangesDialog.tsx
 msgid "应用"
 msgstr "应用"
+
+#. placeholder {0}: formatPrice(bar.open, digits)
+#. placeholder {1}: formatPrice(bar.high, digits)
+#. placeholder {2}: formatPrice(bar.low, digits)
+#. placeholder {3}: formatPrice(bar.close, digits)
+#: src/panels/watchlist/MiniDaily.tsx
+msgid "开 {0} 高 {1} 低 {2} 收 {3}"
+msgstr "开 {0} 高 {1} 低 {2} 收 {3}"
 
 #: src/panels/watchlist/hot-lists.ts
 msgid "开盘价"
@@ -1021,9 +1141,24 @@ msgctxt "tooltip"
 msgid "数据源没给这个品种近一年的日 K（新股、长期停牌，或源不支持）"
 msgstr "数据源没给这个品种近一年的日 K（新股、长期停牌，或源不支持）"
 
+#: src/panels/watchlist/MiniIntraday.tsx
+msgctxt "tooltip"
+msgid "数据源没给这只品种的分钟线"
+msgstr "数据源没给这只品种的分钟线"
+
+#: src/panels/watchlist/MiniDaily.tsx
+msgctxt "tooltip"
+msgid "数据源没给这只品种的日 K"
+msgstr "数据源没给这只品种的日 K"
+
 #: src/panels/watchlist/HotListsDialog.tsx
 msgid "数据源还没给出交易所"
 msgstr "数据源还没给出交易所"
+
+#. placeholder {0}: codes(locked)
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "数据目录所在的磁盘不支持硬链接（如 exFAT），换到 NTFS、ext4、APFS 的磁盘才能存日 K：{0}"
+msgstr "数据目录所在的磁盘不支持硬链接（如 exFAT），换到 NTFS、ext4、APFS 的磁盘才能存日 K：{0}"
 
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "新列表的名字"
@@ -1058,6 +1193,25 @@ msgstr "旗标列表的名字跟着颜色，不能改"
 #: src/panels/watchlist/WatchlistListTool.tsx
 msgid "无颜色"
 msgstr "无颜色"
+
+#: src/panels/watchlist/chart-columns.ts
+msgctxt "自选小图列"
+msgid "日 K"
+msgstr "日 K"
+
+#: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "tooltip"
+msgid "日 K 小图：点一下在近 20 根与近 60 根之间换"
+msgstr "日 K 小图：点一下在近 20 根与近 60 根之间换"
+
+#: src/panels/watchlist/chart-columns.ts
+msgctxt "tooltip"
+msgid "日 K 小图画最近多少个交易日。列头点一下也能换"
+msgstr "日 K 小图画最近多少个交易日。列头点一下也能换"
+
+#: src/panels/watchlist/chart-columns.ts
+msgid "日 K 根数"
+msgstr "日 K 根数"
 
 #. placeholder {0}: codes(dailySum.data)
 #: src/panels/watchlist/WatchlistBody.tsx
@@ -1126,10 +1280,20 @@ msgstr "未接行情"
 msgid "未连接实时行情。"
 msgstr "未连接实时行情。"
 
+#. placeholder {0}: codes(locked)
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "本地仓库的写入锁建不了，现在补不了日 K，每隔一会儿自动再试，原因见本机服务的日志：{0}"
+msgstr "本地仓库的写入锁建不了，现在补不了日 K，每隔一会儿自动再试，原因见本机服务的日志：{0}"
+
 #: src/panels/watchlist/DailyStatusTag.tsx
 msgctxt "tooltip"
 msgid "本地仓库被别的进程占着，只能读不能写，补不了日 K"
 msgstr "本地仓库被别的进程占着，只能读不能写，补不了日 K"
+
+#. placeholder {0}: codes(locked)
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "本地仓库被别的进程占着，只能读不能写，补不了日 K：{0}"
+msgstr "本地仓库被别的进程占着，只能读不能写，补不了日 K：{0}"
 
 #: src/panels/watchlist/fin-columns.ts
 msgid "本期或去年同期的报告里没有这个数"
@@ -1224,6 +1388,10 @@ msgstr "没有匹配的品种"
 msgid "没有可显示的品种"
 msgstr "没有可显示的品种"
 
+#: src/panels/watchlist/MiniIntraday.tsx
+msgid "没有官方昨收，不画基准线"
+msgstr "没有官方昨收，不画基准线"
+
 #: src/panels/watchlist/WatchlistBody.tsx
 msgid "没有未分组的品种"
 msgstr "没有未分组的品种"
@@ -1259,6 +1427,12 @@ msgstr "没连数据源"
 msgid "没连数据源，价格都不显示。"
 msgstr "没连数据源，价格都不显示。"
 
+#: src/panels/watchlist/MiniDaily.tsx
+#: src/panels/watchlist/MiniIntraday.tsx
+msgctxt "tooltip"
+msgid "没连数据源：在「连接」里连一个能给这只品种行情的源"
+msgstr "没连数据源：在「连接」里连一个能给这只品种行情的源"
+
 #: src/panels/watchlist/hot-lists.ts
 msgid "沪"
 msgstr "沪"
@@ -1288,9 +1462,19 @@ msgstr "涨幅"
 msgid "涨幅榜"
 msgstr "涨幅榜"
 
+#: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "分时纵轴"
+msgid "涨跌停"
+msgstr "涨跌停"
+
 #: src/panels/watchlist/spec.tsx
 msgid "涨跌停价"
 msgstr "涨跌停价"
+
+#: src/panels/watchlist/chart-columns.ts
+msgctxt "分时纵轴"
+msgid "涨跌停对称"
+msgstr "涨跌停对称"
 
 #: src/panels/watchlist/hot-lists.ts
 #: src/panels/watchlist/HotListTable.tsx
@@ -1478,6 +1662,17 @@ msgstr "组里还没有行情"
 msgid "置顶"
 msgstr "置顶"
 
+#: src/panels/watchlist/chart-columns.ts
+#: src/panels/watchlist/WatchlistTable.tsx
+msgctxt "分时纵轴"
+msgid "自适应"
+msgstr "自适应"
+
+#: src/panels/watchlist/chart-columns.ts
+msgctxt "tooltip"
+msgid "自适应：按当天的最高最低铺满；涨跌停对称：以昨收为中线，上下沿是涨停价、跌停价，几只票的涨跌幅能直接比。列头点一下也能换"
+msgstr "自适应：按当天的最高最低铺满；涨跌停对称：以昨收为中线，上下沿是涨停价、跌停价，几只票的涨跌幅能直接比。列头点一下也能换"
+
 #. placeholder {0}: finColumns.length ? t`，${finKeys} 看财务格的出处` : ''
 #: src/panels/watchlist/WatchlistTable.tsx
 msgid "自选「{listName}」：上下键挑一行并在图上打开，Enter 打开，Delete 移除，{moveUpKeys} 或 {moveDownKeys} 上下挪，Shift/Ctrl 点选多行，右键或 {menuKeys} 打开菜单{0}"
@@ -1599,6 +1794,23 @@ msgstr "跳空上涨榜"
 msgid "跳空下跌榜"
 msgstr "跳空下跌榜"
 
+#: src/panels/watchlist/MiniDaily.tsx
+msgid "近 {candleCount} 根日 K"
+msgstr "近 {candleCount} 根日 K"
+
+#. placeholder {0}: formatChange(lastCandle.change)
+#: src/panels/watchlist/MiniDaily.tsx
+msgid "近 {candleCount} 根日 K：{0}"
+msgstr "近 {candleCount} 根日 K：{0}"
+
+#: src/panels/watchlist/chart-columns.ts
+msgid "近 20 根"
+msgstr "近 20 根"
+
+#: src/panels/watchlist/chart-columns.ts
+msgid "近 60 根"
+msgstr "近 60 根"
+
 #: src/panels/watchlist/DailyStatusTag.tsx
 msgctxt "tooltip"
 msgid "近一年的日 K 缺 {days} 个交易日"
@@ -1643,6 +1855,11 @@ msgstr "这一天之前还没有公告过的报告（新股，或数据源里没
 msgid "这一期的报告里没有这个数"
 msgstr "这一期的报告里没有这个数"
 
+#: src/panels/watchlist/mini-entry.ts
+msgctxt "tooltip"
+msgid "这不是当前数据：取数失败（{error}）；最后一笔 {when}"
+msgstr "这不是当前数据：取数失败（{error}）；最后一笔 {when}"
+
 #: src/panels/watchlist/WatchlistTable.tsx
 msgctxt "tooltip"
 msgid "这个品种没有 A 股快照数据"
@@ -1663,6 +1880,10 @@ msgstr "这个榜要的数据集 {0} 由「{1}」提供，在连接窗里打开�
 msgctxt "tooltip"
 msgid "这个面板正在显示"
 msgstr "这个面板正在显示"
+
+#: src/panels/watchlist/MiniIntraday.tsx
+msgid "这是最近一个交易日 {day} 的分时，开盘后换成新一天的"
+msgstr "这是最近一个交易日 {day} 的分时，开盘后换成新一天的"
 
 #: src/panels/watchlist/WatchlistBody.tsx
 msgid "连上行情后放入主要品种"
@@ -1702,6 +1923,11 @@ msgstr "选择导入文件"
 #: src/panels/watchlist/ImportDialog.tsx
 msgid "选文件…"
 msgstr "选文件…"
+
+#: src/panels/watchlist/MiniIntraday.tsx
+msgctxt "tooltip"
+msgid "那天没有交易时段里的分钟线"
+msgstr "那天没有交易时段里的分钟线"
 
 #: src/panels/watchlist/RangesDialog.tsx
 msgid "重置"

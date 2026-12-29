@@ -15,7 +15,19 @@ describe('给 Agent 看的分析工具说明', () => {
     const builtInOnly = [
       'RpsBoard',
       'FearGreedBoard',
+      'BoardRotation',
+      'MoneyShift',
+      'LadderReplay',
+      'BoardQuadrant',
+      'BoardMembers',
+      'NextSeal',
+      'AuctionHold',
+      'NearLimit',
+      'MarketHead',
+      'ThemeLanes',
+      'SealOutcome',
       'BoardStrength',
+      'FormulaScreen',
       'LimitDesk',
       'TurnoverForecast',
       'EmotionCurves',
@@ -23,8 +35,18 @@ describe('给 Agent 看的分析工具说明', () => {
       'DailyDigest',
       'CloseCompare',
       'KeyNews',
+      'BullHistory',
       'ReminderList',
       'ThemePool',
+      'DeskFocus',
+      'PrevSealed',
+      'RecapHead',
+      'AuctionDesk',
+      'AuctionScore',
+      'IntradaySignals',
+      'SpeedBoard',
+      'QuotesGrid',
+      'MinuteSignals',
     ]
     for (const name of COMPONENT_NAMES.filter((name) => !builtInOnly.includes(name)))
       expect(guide).toContain(`- ${name}：`)
@@ -66,6 +88,12 @@ describe('给 Agent 看的分析工具说明', () => {
   it('够短：每个新对话都附一次', () => {
     // 14400 → 14500（#2463）：表格多了 seats 列类型、FilterPills 多了 counts，各一句说明。
     // 14500 → 14550（#2470）：绑定键加了 @（@path、@call），说明与例子里共 29 处各多一个字，14493 → 14522。
-    expect(guide.length).toBeLessThan(14550)
+    // 14550 → 14600（#2958）：FilterPills 多了 labelField，实测 14558 字，说明已压到最短。
+    // 14600 → 15100：#2662（指数看板）与 #2667（技术评级）一起合入，各自在分支上量过 14850、14800 以内；合起来实测 15062 字。
+    // 15100 → 15250（#2423）：Series 加事件旗（events、eventFields）与面积（area）各一句说明，多 112 字。
+    // 15100 → 15450：#2643（市场环境主图 ScoreCycle）与 #2670（情绪雷达 EmotionRadar）各加一件，两边说明已压到最短，都合入后实测 15417 字。
+    // 上面说过「再加就拆」：A 股件与组件卡画法拆成按需加载的一节另开票做，拆完把这里降回去。
+    // 15450 → 15600：#2430 的事件旗（上面多的 112 字）与 #2644、#2673 这两件一起合入，实测 15544 字。
+    expect(guide.length).toBeLessThan(15600)
   })
 })

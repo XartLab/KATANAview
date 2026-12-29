@@ -47,7 +47,7 @@ async function grabPoint(panel: Locator) {
   const spot = await panel.locator('.kc-panel-header').evaluate((element) => {
     const rect = element.getBoundingClientRect()
     const controls = Array.from(
-      element.querySelectorAll('button,input,select,textarea,[role="button"],.kc-tool-slot'),
+      element.querySelectorAll('button,input,select,textarea,[role="button"],[role="tab"],.kc-tool-slot'),
     ).map((item) => item.getBoundingClientRect())
     const y = rect.top + rect.height / 2
     const row = controls.filter((c) => y >= c.top && y <= c.bottom && c.width > 0).sort((p, q) => p.left - q.left)
@@ -102,15 +102,16 @@ test('reorder-in-bar: 同一条标签条里拖：越过中线就换到那条缝�
   const bar = await boxOf(page.getByRole('tablist', { name: '格子内的面板' }))
   const last = await boxOf(tabsOf(page).nth(3))
 
-  // 第一个标签拖到最后一个标签的右半：插到末尾，线在最后一个标签的右边缘
+  // 第一个标签拖到最后一个标签的右半：插到末尾，线在最后一个标签的右边缘。
+  // 字宽随系统变，标签可能比标签条宽几像素；线不出标签条，所以取两者靠左的那个右边缘。
+  const end = Math.min(last.x + last.width, bar.x + bar.width)
   await dragTab(page, 0, last.x + last.width - 6, last.y + last.height / 2)
   await expect(line(page)).toBeVisible()
-  await expect
-    .poll(async () => Math.round((await boxOf(line(page))).x))
-    .toBeGreaterThanOrEqual(Math.round(last.x + last.width - 4))
+  await expect.poll(async () => Math.round((await boxOf(line(page))).x)).toBeGreaterThanOrEqual(Math.round(end - 4))
   const shown = await boxOf(line(page))
   expect(shown.height, '插入线跟标签条一样高').toBeGreaterThanOrEqual(bar.height - 1)
   expect(shown.width, '线 2px 粗').toBeLessThanOrEqual(3)
+  expect(shown.x + shown.width, '线不出标签条').toBeLessThanOrEqual(bar.x + bar.width + 1)
   await page.mouse.up()
   await expect(line(page)).toHaveCount(0)
   await expect(labelsOf(page)).toHaveText([b, c, d, a])
@@ -209,6 +210,100 @@ test('header-32: 格子的标题栏 32 高，内容区紧接在它下面（跟�
       Math.round((await boxOf(pane.locator('.kc-pane-content, .kc-pane-empty').first())).y - (await boxOf(pane)).y),
     )
     .toBeLessThanOrEqual(33)
+})
+
+test('head-rows: 页签加工具一行放得下就同一行，放不下才把工具落到第二行；再挤，页签收进「…N」，当前页签始终可见（#2357）', async ({
+  page,
+}) => {
+  const { order } = await defaultTabs(page)
+  const pane = panes(page).filter({ has: page.getByRole('tab', { name: '市场深度' }) })
+  const tools = pane.getByRole('toolbar', { name: '面板工具条' })
+  const tablist = pane.getByRole('tablist', { name: '格子内的面板' })
+  // 一行与两行之间切换时工具条会重新挂载，那一瞬间量不到：量不到当作 NaN，由 poll 等它回来。
+  const yOf = async (locator: Locator) => (await locator.boundingBox())?.y ?? Number.NaN
+  const tops = async () => ({ tabs: await yOf(tablist), tools: await yOf(tools) })
+
+  // 1600 宽时右下格放不下：工具条在页签下面那一行，四个页签的全名都看得见。
+  await expect.poll(async () => (await tops()).tools - (await tops()).tabs).toBeGreaterThan(20)
+  await expect(labelsOf(page)).toHaveText(order)
+  // 加宽到放得下：同一行，工具条在页签右边。
+  await page.setViewportSize({ width: 2300, height: 900 })
+  await expect.poll(async () => Math.abs((await tops()).tools - (await tops()).tabs)).toBeLessThan(4)
+  await expect
+    .poll(async () => (await boxOf(tools)).x - ((await boxOf(tablist)).x + (await boxOf(tablist)).width))
+    .toBeGreaterThanOrEqual(0)
+  // 同一行不收页签：末项要完整地在页签条里，不能被裁在滚动区外。
+  await expect(labelsOf(page)).toHaveText(order)
+  await expect.poll(() => tablist.evaluate((list) => list.scrollWidth - list.clientWidth)).toBeLessThanOrEqual(0)
+  // 回到窄的：又是两行。
+  await page.setViewportSize({ width: 1600, height: 900 })
+  await expect.poll(async () => (await tops()).tools - (await tops()).tabs).toBeGreaterThan(20)
+
+  // 把右栏拖窄：页签一行也放不下，后面的收进「…N」，N 是收起的个数；从里面选一个，它顶替到条上并选中。
+  const splitter = page.getByRole('separator', { name: '调整左右分割线' })
+  const grip = await boxOf(splitter)
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(1400, grip.y + 100, { steps: 10 })
+  await page.mouse.up()
+  const more = pane.getByRole('button', { name: /^更多页签（\d+）$/ })
+  await expect(more).toBeVisible()
+  const folded = Number((await more.getAttribute('aria-label'))!.match(/\d+/)![0])
+  await expect(more).toHaveText(`…${folded}`)
+  await expect(tabsOf(page)).toHaveCount(order.length - folded)
+  // 条上的页签都带全部页签里的位置与总数。
+  await expect(tabsOf(page).first()).toHaveAttribute('aria-setsize', '4')
+  await more.click()
+  const hiddenItem = page.getByRole('menuitem').last()
+  const picked = (await hiddenItem.textContent())!
+  await hiddenItem.click()
+  // 选中后「市场深度」可能反过来被收起，这一格改按「…N」按钮认。
+  const selected = panes(page)
+    .filter({ has: page.getByRole('button', { name: /^更多页签（\d+）$/ }) })
+    .getByRole('tab', { selected: true })
+  await expect(selected).toHaveAttribute('aria-label', picked)
+  await expect(selected).toHaveAttribute('aria-setsize', '4')
+
+  // 交易模板右上格（订单簿、交易、自选）与工具条同一行时，末项也完整在页签条里（#2365 审查：交易台曾另限页签条的宽）。
+  await page.setViewportSize({ width: 2300, height: 900 })
+  await page.getByRole('button', { name: '新建', exact: true }).click()
+  await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
+  await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: '交易', exact: true }).click()
+  const market = page.getByRole('main').getByRole('tablist', { name: '格子内的面板' }).filter({ hasText: '订单簿' })
+  await expect(market.getByRole('tab')).toHaveCount(3)
+  await expect.poll(() => market.evaluate((list) => list.scrollWidth - list.clientWidth)).toBeLessThanOrEqual(0)
+})
+
+test('head-rows-toolless: 没有工具条的格子（选中 tools 为空的面板）页签放不下也收进「…N」，当前页签始终可见（#2357 审查）', async ({
+  page,
+}) => {
+  await defaultTabs(page)
+  const pane = panes(page).filter({ has: page.getByRole('tab', { name: '市场深度' }) })
+  // 面板菜单把「对象树」（tools 为空）加进右下格：第 5 个页签；选中它，这一格没有工具条。
+  // （原来用「数据」，#2789 给它加了「页」的分段工具，不再是没有工具条的面板。）
+  // 右键点当前页签开面板菜单：四个页签铺满了标题栏，没有空白可点；点别的页签是先切过去、不出菜单。
+  await pane.getByRole('tab', { selected: true }).click({ button: 'right' })
+  await page.getByRole('menuitem', { name: '添加面板' }).click()
+  await page.getByRole('menuitem', { name: '对象树', exact: true }).click()
+  await expect(tabsOf(page)).toHaveCount(5)
+  await pane.getByRole('tab', { name: '对象树', exact: true }).click()
+  await expect(pane.getByRole('toolbar', { name: '面板工具条' })).toHaveCount(0)
+  // 拖窄右栏：一行里没有工具条，页签自己也放不下，收进「…N」；当前页签始终在条上。
+  const splitter = page.getByRole('separator', { name: '调整左右分割线' })
+  const grip = await boxOf(splitter)
+  await page.mouse.move(grip.x + grip.width / 2, grip.y + grip.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(1400, grip.y + 100, { steps: 10 })
+  await page.mouse.up()
+  // 这一格收得只剩当前页签，「市场深度」也进了「…」：往下按「…N」按钮认格子。
+  const more = page.getByRole('button', { name: /^更多页签（\d+）$/ })
+  const folding = panes(page).filter({ has: more })
+  await expect(more).toBeVisible()
+  const folded = Number((await more.getAttribute('aria-label'))!.match(/\d+/)![0])
+  await expect(more).toHaveText(`…${folded}`)
+  await expect(tabsOf(page)).toHaveCount(5 - folded)
+  await expect(folding.getByRole('tab', { selected: true })).toBeVisible()
+  await expect(folding.getByRole('tab', { selected: true })).toHaveAttribute('aria-setsize', '5')
 })
 
 test('merge-to-tabs: 面板菜单里让自选那格跟下边的品种详情合并：少一格，两个面板并成标签、自选在前并选中', async ({

@@ -31,7 +31,9 @@ import {
   CELL_CHANNELS,
   CELL_ITEMS,
   filterRows,
+  matchRows,
   RULE_TONES,
+  missingOf,
   tableData,
   type CellPick,
   type TableData,
@@ -43,6 +45,9 @@ import { rowsOf, type Row } from './tables'
 import { BadgeView } from './views/BadgeView'
 import { BarListView } from './views/BarListView'
 import { FeedView } from './views/FeedView'
+import { missingNewsNames } from './news-source'
+import { useBoardFocus, useRelated, type BoardFocus, type Related } from './adapters/board-focus'
+import { sameTheme } from '@katanaview/market/cn-themes'
 import { SeriesView } from './views/SeriesView'
 import { MarketHeat } from './adapters/MarketHeat'
 import { LadderBoard } from './adapters/LadderBoard'
@@ -55,7 +60,16 @@ import { MeterGauge, meterTone } from './adapters/MeterGauge'
 import { LcdFigure } from './adapters/LcdFigure'
 import { KpiTile } from './adapters/KpiTile'
 import { lightOf, StatusLight } from './adapters/StatusLight'
-import { attributionItems, calendarEvents, ladderLevels, ratingGroups, seriesRegimes, timelineEvents } from './pieces'
+import {
+  attributionItems,
+  calendarEvents,
+  ladderLevels,
+  ratingGroups,
+  ratingItems,
+  seriesEventPlaces,
+  seriesRegimes,
+  timelineEvents,
+} from './pieces'
 import { ReasonText } from '../ui/ReasonText'
 import { WaterfallView } from './views/WaterfallView'
 import { waterfallBars } from './waterfall'
@@ -78,6 +92,7 @@ import { TableLoading } from './views/TableLoading'
 import { DataTable, daySections } from './adapters/DataTable'
 import { TextView } from './views/TextView'
 import { createCnComponents } from './cn-catalog'
+import { createIndexComponents } from './index-catalog'
 
 // 分析组件的目录 katana（决策记录 0011）：渲染端只认这里的组件与函数。组件用我们的 UI 件画；
 // 不放图片、链接、网页、iframe，没有下单动作。同一份目录也生成给 Agent 看的说明（describe 是写给它的）。
@@ -218,7 +233,7 @@ const ColumnSchema = z
         '这一格怎么画：readout 读数（默认）；badge 徽标（颜色按 tones 查）；bar 进度条（0 到 max）；centerBar 以 0 为中线的正负条（看涨跌、净额）；A 股：streak 连板（板数或「3天2板」文字）、limitStatus 涨停状态（sealed、resealed、broken、limitDown、oneWord、auctionLimit）、board 板块标（值是代码）、seats 龙虎榜席位一排；spark 行里的迷你线（数字数组的 JSON 文字）；symbol 品种圆标加名称（值是名称）',
       ),
     tones: z
-      .record(z.enum(BADGE_TONES))
+      .record(z.string(), z.enum(BADGE_TONES))
       .optional()
       .describe('徽标：值 → 颜色（neutral、up、down、warn），没列的值是 neutral'),
     max: z.number().positive().optional().describe('进度条的满格，默认 1'),
@@ -279,7 +294,14 @@ const tableProps = {
 
 const TableApi = {
   name: 'Table',
-  schema: z.object(tableProps).strict(),
+  schema: z
+    .object({
+      ...tableProps,
+      // #2661：联动组当前的品种那一行标一道强调色，跟点过、键盘停着的行分开（点了没换成功时不误导）。
+      current: DynamicStringSchema.optional().describe('绑 /symbol，标出当前行'),
+      showMissing: z.boolean().optional().describe('表上写明缺什么'),
+    })
+    .strict(),
 } satisfies ComponentApi
 
 const GroupedListApi = {
@@ -318,7 +340,8 @@ const FilterPillsApi = {
         .optional()
         .describe('药丸：显示的字与写进去的值'),
       rows: DynamicValueSchema.optional().describe('从数据里取药丸：一列对象或 query 的结果，配 field'),
-      field: z.string().optional().describe('rows 的哪个字段：每个不同的值一个药丸，按出现次数从多到少'),
+      field: z.string().optional().describe('rows 的字段，每个值一个药丸'),
+      labelField: z.string().optional().describe('药丸上写的字段'),
       multiple: z.boolean().optional().describe('多选；默认单选，再点一下选中的就回到全部'),
       counts: DynamicValueSchema.optional().describe('药丸上的命中数：取第一行，键是 options 的 value'),
     })
@@ -466,6 +489,10 @@ const FeedApi = {
         .describe('类型的取值 → 显示的字，如 { "rocket_launch": "火箭发射" }；没列的原样写'),
       valueField: z.string().optional().describe('数值的字段'),
       detailField: z.string().optional().describe('第二行说明的字段（如涨停原因），灰字、一行'),
+      sourceField: z
+        .string()
+        .optional()
+        .describe('来源编号的字段（如快讯的 sources，几家用「,」连起来），写在名字后面'),
       format: format.optional().describe('数值的写法，默认 auto'),
       keyField: z.string().optional().describe('认一条的字段；不给按时刻加名字认（新来的短暂高亮）'),
       link: z.string().optional().describe('点一行联动的字段'),
@@ -488,13 +515,31 @@ const SeriesApi = {
             .object({
               field: z.string(),
               label: z.string(),
-              kind: z.enum(['line', 'bar']).optional().describe('默认 line'),
+              kind: z
+                .enum(['line', 'bar', 'area'])
+                .optional()
+                .describe('默认 line；area 是线加填到 0 线（或图底）的面积'),
             })
             .strict(),
         )
         .min(1)
         .max(6)
         .describe('同一个单位的几条；不同单位分开画，没有第二纵轴'),
+      events: DynamicValueSchema.optional().describe(
+        '事件旗的行（query 的结果，如板块异动）：每行落在横轴的一点上，图上方立旗、虚线连到线上；多了叠起来，悬停展开；要同时写 eventFields；有事件时不画 regimes',
+      ),
+      eventFields: z
+        .object({
+          xField: z.string().describe('事件的时间字段，跟横轴字段同一种单位'),
+          labelField: z.string().describe('旗上写的字'),
+          detailField: z.string().optional().describe('第二行字（如龙头股）'),
+          toneField: z.string().optional().describe('取值 up、down、mixed，决定旗边的颜色'),
+          link: z.string().optional().describe('点一面旗联动的字段'),
+          linkAs,
+        })
+        .strict()
+        .optional()
+        .describe('事件行各字段的写法'),
       format: format.optional().describe('纵轴数的写法'),
       regimes: z
         .object({
@@ -755,6 +800,7 @@ const RatingApi = {
         .min(1)
         .max(3)
         .describe('评级盘，各盘字段见子项'),
+      itemsField: field('每项明细，technicalRating 的 items').optional(),
     })
     .strict(),
 } satisfies ComponentApi
@@ -831,36 +877,61 @@ const strings = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : []
 
 /** 表格与分组列表的行：取数、筛、排、截。 */
-const tableOf = (props: {
-  rows?: unknown
-  filterField?: string
-  filterValues?: unknown
-  matchField?: string
-  matchValue?: unknown
-  matchEmpty?: unknown
-  sortBy?: string
-  descending?: boolean
-  absolute?: boolean
-  limit?: number
-}): TableData => {
+export const tableOf = (
+  props: {
+    rows?: unknown
+    filterField?: string
+    filterValues?: unknown
+    matchField?: string
+    matchValue?: unknown
+    matchEmpty?: unknown
+    sortBy?: string
+    descending?: boolean
+    absolute?: boolean
+    limit?: number
+  },
+  related?: Related,
+  focus?: BoardFocus | null,
+): TableData => {
   const data = tableData(props.rows, { sortBy: props.sortBy, descending: props.descending, absolute: props.absolute })
   const match = typeof props.matchValue === 'string' ? props.matchValue : ''
   const filtered = filterRows(data.rows, props.filterField, props.filterValues)
-  const rows = filtered.filter((row) => !props.matchField || !match || row[props.matchField] === match)
+  const matched = matchRows(filtered, props.matchField, match)
+  // 看板选中了题材：有关的先排到前面再截，不然截掉的正好是它们（#3124）。
+  const rows = related
+    ? frontOf(
+        related.first(matched, (row) => row),
+        focus ?? null,
+        props.limit,
+      )
+    : matched
   // 有行、被 matchValue 筛光了：说原因，不写「没有数据」（梯队按行业筛，选了概念板块就筛光）。
   if (rows.length === 0 && filtered.length > 0 && typeof props.matchEmpty === 'string' && props.matchEmpty)
     return { ...data, rows, reason: props.matchEmpty }
   return { ...data, rows: props.limit === undefined ? rows : rows.slice(0, props.limit) }
 }
 
+/** 一行一个题材的表：选中的那个排在 limit 后面、画不到时，换到最前面，其余次序不动。 */
+function frontOf(rows: readonly TableRow[], focus: BoardFocus | null, limit = Infinity): TableRow[] {
+  const at = focus?.name ? rows.findIndex((row) => sameTheme(plainText(row[focus.field]), focus.name)) : -1
+  return at >= limit ? [rows[at]!, ...rows.filter((_, index) => index !== at)] : [...rows]
+}
+
 /** 药丸从数据里取：field 的每个不同的值一个，按出现次数从多到少。 */
-function pillsFrom(rows: readonly TableRow[], field: string) {
+function pillsFrom(rows: readonly TableRow[], field: string, labelField?: string) {
   const counts = new Map<string, number>()
+  // labelField（#2958）：值存稳定的键（如营业部代码），药丸上写随数据变的名字；同一个值取第一次见到的名字。
+  const labels = new Map<string, string>()
   for (const row of rows) {
     const value = row[field]
-    if (typeof value === 'string' && value) counts.set(value, (counts.get(value) ?? 0) + 1)
+    if (typeof value !== 'string' || !value) continue
+    counts.set(value, (counts.get(value) ?? 0) + 1)
+    const label = labelField ? row[labelField] : undefined
+    if (!labels.has(value) && typeof label === 'string' && label) labels.set(value, label)
   }
-  return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([value]) => ({ label: value, value }))
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .map(([value]) => ({ label: labels.get(value) ?? value, value }))
 }
 
 /** 分布柱汇总那一行的默认：按颜色加起来。 */
@@ -907,6 +978,11 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
           return typeof value === 'string' && value ? value : undefined
         }
       : undefined
+  /** 联动组当前的那一行：link 字段等于 current（绑 /symbol）的行；没写 current 或没选品种时没有。 */
+  const currentRow = (field: string | undefined, current: unknown) => {
+    const value = typeof current === 'string' ? current : ''
+    return field && value ? (row: TableRow) => row[field] === value : undefined
+  }
   const linkLabel = (i18n: I18n, field: string | undefined, channel: LinkChannel = 'symbol') =>
     field ? (row: TableRow) => channelLabel(i18n, channel, plainText(row[field])) : undefined
   /** 列声明了 channel 的格子：点了写那个通道；读屏名跟着调用方的 i18n 走。 */
@@ -964,7 +1040,8 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
       const display = useDisplayZone()
       const pick = useMemo(() => pickOf(i18n), [i18n])
       const link = props.link
-      const data = tableOf(props)
+      const data = tableOf(props, useRelated(), useBoardFocus())
+      const missing = props.showMissing ? missingOf(props.rows) : null
       const zone = datasetZone(display, data.exchangeZone)
       return (
         // rows 绑的函数还没回来（query 在取数）：500ms 后才出骨架，出过的表格到了从模糊揭示；写了列的先画真表头，骨架只占行区；
@@ -975,6 +1052,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
           fetching={env.fetching}
           onRetry={env.retry}
         >
+          {missing ? <p className="kc-an-table-reason">{missing}</p> : null}
           <DataTable
             columns={props.columns ?? autoColumns(data.fields ?? [])}
             sections={daySections(data.rows, props.groupBy, zone)}
@@ -986,6 +1064,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
             onRow={linkTo(link, props.linkAs)}
             rowLabel={linkLabel(i18n, link, props.linkAs)}
             symbolOf={symbolOf(link, props.linkAs)}
+            opened={currentRow(link, props.current)}
             actions={env.rowActions}
             pick={pick}
           />
@@ -996,7 +1075,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
       const { i18n } = useLingui()
       const pick = useMemo(() => pickOf(i18n), [i18n])
       const link = props.link
-      const data = tableOf(props)
+      const data = tableOf(props, useRelated())
       return (
         <GroupedTable
           columns={props.columns ?? autoColumns(data.fields ?? [])}
@@ -1023,7 +1102,7 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
       <ChipGroup
         label={props.label}
         items={pillCounts(
-          props.options ?? (props.field ? pillsFrom(tableData(props.rows).rows, props.field) : []),
+          props.options ?? (props.field ? pillsFrom(tableData(props.rows).rows, props.field, props.labelField) : []),
           props.counts === undefined ? undefined : tableData(props.counts).rows[0],
         )}
         value={strings(props.value)}
@@ -1165,10 +1244,11 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
     createComponentImplementation(FeedApi, ({ props }) => {
       const { i18n } = useLingui()
       const data = tableData(props.rows, { sortBy: props.timeField, descending: true })
+      const rows = useRelated().first(data.rows, (row) => row)
       const link = props.link
       return (
         <FeedView
-          rows={props.limit === undefined ? data.rows : data.rows.slice(0, props.limit)}
+          rows={props.limit === undefined ? rows : rows.slice(0, props.limit)}
           fields={{
             time: props.timeField,
             name: props.nameField,
@@ -1176,7 +1256,12 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
             value: props.valueField,
             key: props.keyField,
             detail: props.detailField,
+            source: props.sourceField,
           }}
+          missing={missingNewsNames(
+            i18n,
+            (props.rows as { source?: { incomplete?: unknown } } | null)?.source?.incomplete,
+          )}
           format={props.format}
           typeLabels={props.map}
           reason={data.reason}
@@ -1193,6 +1278,12 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
       const data = tableData(props.rows)
       const zone = datasetZone(display, data.exchangeZone)
       const value = (cell: unknown) => (typeof cell === 'number' && Number.isFinite(cell) ? cell : null)
+      const eventData = props.events !== undefined && props.eventFields ? tableData(props.events) : null
+      const placed =
+        eventData && props.eventFields
+          ? seriesEventPlaces(data.rows, props.xField, eventData.rows, props.eventFields)
+          : null
+      const pick = linkTo(props.eventFields?.link, props.eventFields?.linkAs)
       return (
         <SeriesView
           label={props.label}
@@ -1206,6 +1297,18 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
             values: data.rows.map((row) => value(row[line.field])),
           }))}
           format={props.format}
+          cn={data.cn}
+          events={placed?.places.map((place) => ({
+            index: place.index,
+            label: place.label,
+            detail: place.detail,
+            tone: place.tone,
+            onPick:
+              pick && props.eventFields?.link && typeof place.row[props.eventFields.link] === 'string'
+                ? () => pick(place.row)
+                : undefined,
+          }))}
+          eventsOutside={placed?.outside}
           regimes={
             props.regimes && {
               ...seriesRegimes(data.rows, props.regimes),
@@ -1368,11 +1471,13 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
     }),
     createComponentImplementation(RatingApi, ({ props }) => {
       const data = tableData(props.rows)
-      const groups = ratingGroups(data.rows[0], props.groups)
-      return groups.length === 0 ? (
-        <p className="kc-an-table-reason">{data.reason ? <ReasonText reason={data.reason} /> : '—'}</p>
-      ) : (
-        <RatingDial groups={groups} />
+      // 没数时也挂着 RatingDial（只画空的那句）：换周期重取的那一下明细展开着的组不收起（#2665）。
+      return (
+        <RatingDial
+          groups={ratingGroups(data.rows[0], props.groups)}
+          items={ratingItems(data.rows[0], props.itemsField)}
+          empty={<p className="kc-an-table-reason">{data.reason ? <ReasonText reason={data.reason} /> : '—'}</p>}
+        />
       )
     }),
     // 渲染器在运行时把动作解析成函数，但它的类型只认 0.9 的动作写法，1.0 的推成了 never：这里按运行时的样子取。
@@ -1389,6 +1494,8 @@ export function createKatanaCatalog(env: AnalysisEnv): Catalog<ReactComponentImp
     }),
     // A 股的四个件（MarketPulse、ThemeCards、LimitTimeline、Sentiment，#2194）：登记与实现在 cn-catalog.tsx。
     ...createCnComponents(env),
+    // 指数页的两个件（Candles、Intraday，#2661）：登记与实现在 index-catalog.tsx。
+    ...createIndexComponents(env),
   ]
   return new Catalog(CATALOG_ID, '1.0', components, createFunctions(env))
 }

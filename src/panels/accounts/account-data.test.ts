@@ -5,7 +5,8 @@ import { createLedger, createMemoryPort, type BookInput, type LedgerAction } fro
 import { BTC_PERP, ETH_PERP, T0, trade, why } from '@katanaview/ledger/testing'
 import { readFills } from '../ledger-tables/book-sellable'
 import { readAccounts, readLiveOrders, readPositions, readSpecs, readSummaries } from '../ledger-tables/ledger-view'
-import { accountDetails, accountFills, marginAccountId, selectedAccount } from './account-data'
+import { accountDetails, accountFills, mergeFills, mergedFillCount, selectedAccount } from './account-data'
+import { marginAccountId } from '../ledger-tables/position-risk'
 import { cancelCurrentOrder } from './cancel-order'
 import { checkPosition, manageable } from './position-action'
 import type { PanelContext } from '../kit/types'
@@ -266,14 +267,23 @@ describe('账户面板的单账户投影', () => {
       currency: btc.currency,
       balance: '8000',
       equity: '8005',
+      marginFunds: '8000',
       crossMargin: '12',
       isolatedMargin: '0',
       reserved: '11',
       available: '7982',
+      collateral: '8005',
+      usage: '0.0029',
+      buffer: '0.9998',
+      reached: false,
       maintenance: '1',
       unrealized: '5',
       missingPrice: [],
       fundsKnown: true,
+      spotAvailable: '7982',
+      positions: [],
+      holdings: [],
+      priceStoppedAt: null,
     }
     expect(marginAccountId(btc, summary)).toBe(btc.id)
     expect(marginAccountId({ ...btc, source: 'live' }, summary)).toBeNull()
@@ -289,11 +299,42 @@ describe('账户面板的单账户投影', () => {
     expect(view.positions[0].margin).toBeNull()
     expect(accountDetails(input, btc, summary, { ...snapshot, accountId: 'other' }).estimated).toBe(false)
     expect(accountDetails(input, btc, summary, { ...snapshot, currency: 'CNY' }).estimated).toBe(false)
+    // 权益按市值算进现货，能当保证金的是另一个数：两个分开给
+    expect(view.marginFunds).toBeNull()
+    expect(accountDetails(input, btc, summary, { ...snapshot, equity: '8105', marginFunds: '5000' })).toMatchObject({
+      equity: { equity: 8105 },
+      marginFunds: '5000',
+    })
     const detail = accountDetails(input, btc, summary, {
       ...snapshot,
-      positions: [{ ref: BTC_PERP.ref, initialMargin: '12', liquidationPrice: null, leverage: 10 }],
+      positions: [
+        {
+          ref: BTC_PERP.ref,
+          qty: '1',
+          mark: '125',
+          markSource: 'last',
+          priceStoppedAt: null,
+          distancePercent: null,
+          distanceGap: null,
+          level: 'none',
+          mode: 'cross',
+          leverage: 10,
+          notional: '125',
+          initialMargin: '12',
+          maintenanceMargin: '0.5',
+          liquidationPrice: null,
+          liquidationReason: 'never',
+          marginRatio: '16010',
+          crossPeers: 0,
+        },
+      ],
     })
-    expect(detail.positions[0]).toMatchObject({ margin: 12, leverage: 10, liquidationPrice: null })
+    expect(detail.positions[0]).toMatchObject({
+      margin: 12,
+      leverage: 10,
+      liquidationPrice: null,
+      risk: { why: 'never', ratio: '16010', mode: 'cross' },
+    })
   })
 
   it('场所模拟与实盘只认同币种快照；冻结额不是保证金，不能把入金当可用', async () => {
@@ -333,5 +374,34 @@ describe('账户面板的单账户投影', () => {
     expect(liveWithoutVenue.estimated).toBe(false)
     const noSnapshot = accountDetails({ ...input, positions: [] }, { ...btc, source: 'live' }, summary)
     expect(noSnapshot.equity.unrealizedPnl).toBeNaN()
+  })
+})
+
+describe('mergeFills：账户成交页按委托合并', () => {
+  const fill = (id: string, orderId: string | null, qty: string, price: string, time: number) =>
+    ({
+      id,
+      instrument: 'X',
+      time,
+      symbol: 'X',
+      side: 'buy',
+      price,
+      quantity: qty,
+      fees: '',
+      feeItems: undefined,
+      pricing: null,
+      trade: { id, orderId, fees: [{ kind: 'commission', amount: '0.5', currency: 'USDT' }], pricing: null },
+    }) as unknown as Parameters<typeof mergeFills>[0][number]
+
+  it('一张 0.5 的市价单拆成 60 条碎成交：成交页签的数字是 1，不是 60；展开才有逐笔', () => {
+    const pieces = Array.from({ length: 60 }, (_, i) => fill(`f${i}`, 'o1', '0.0125', '100', 1000 + i))
+    const merged = mergeFills([...pieces, fill('solo', null, '1', '90', 5000)])
+    expect(merged).toHaveLength(2)
+    expect(mergedFillCount([...pieces, fill('solo', null, '1', '90', 5000)])).toBe(2)
+    const head = merged.find((group) => group.head.count === 60)!
+    expect(head.head.quantity).toBe('0.75')
+    expect(head.head.price).toBe('100')
+    expect(head.head.fees).toContain('30')
+    expect(head.children).toHaveLength(60)
   })
 })

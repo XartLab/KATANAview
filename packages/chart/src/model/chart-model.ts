@@ -14,7 +14,7 @@ import {
   type PaneInfo,
   type PaneLayout,
 } from './panes'
-import { PriceScale, type PriceScaleOptions } from './price-scale'
+import { PriceScale, type PriceScaleOptions, type ScaleMargins } from './price-scale'
 import { AddedSeries, DEFAULT_SERIES_OPTIONS, seriesPaneId, type AddedSeriesType, type SeriesOptions } from './series'
 import { TimeScale } from './time-scale'
 import { DEFAULT_OPTIONS, mergeOptions, type Bar, type ChartOptions, type DeepPartial, type ScaleSide } from './types'
@@ -57,7 +57,7 @@ export type PaneState = {
   series: boolean
   collapsed: boolean
 }
-export type Extent = { low: number; high: number }
+export type Extent = { low: number; high: number; margins?: ScaleMargins }
 /** 自动缩放时，别的东西（可画层）要求包进某一格价格范围的部分。 */
 export type ExtraExtent = (pane: string, from: number, to: number, range: Extent) => void
 
@@ -197,13 +197,21 @@ export class ChartModel {
     return result.added
   }
 
-  update(bar: Bar, kind?: UpdateKind): 'append' | 'update' | 'ignored' {
-    const result = updateBarsInPlace(this.raw, bar, kind)
+  update(bar: Bar, kind?: UpdateKind, back?: number): 'append' | 'update' | 'ignored' {
+    const result = updateBarsInPlace(this.raw, bar, kind, back)
     if (result === 'ignored') return 'ignored'
     this.rebuildDisplay()
     this.dataChanged()
     if (result === 'append') this.time.setCount(this.raw.length)
     return result
+  }
+
+  /** 拿掉最右边 count 根。 */
+  pop(count: number) {
+    this.raw = this.raw.slice(0, -count)
+    this.rebuildDisplay()
+    this.dataChanged()
+    this.time.setCount(this.raw.length)
   }
 
   /** 数据或图型变了：重算显示用的 K 线与精度。 */
@@ -663,7 +671,8 @@ export class ChartModel {
       for (const series of this.added)
         if (series.options.visible && seriesPaneId(series.options) === pane.id) seriesExtent(series, from, to, own)
       extra(pane.id, from, to, own)
-      if (Number.isFinite(own.low) && Number.isFinite(own.high)) pane.price.autoFit(own.low, own.high, own.low, how)
+      if (Number.isFinite(own.low) && Number.isFinite(own.high))
+        pane.price.autoFit(own.low, own.high, own.low, how, false, own.margins)
     }
     for (const pane of this.panes) {
       // 画成表格的格没有价格轴可言，不缩放。
@@ -678,7 +687,8 @@ export class ChartModel {
         }
       }
       extra(pane.id, from, to, own)
-      if (Number.isFinite(own.low) && Number.isFinite(own.high)) pane.price.autoFit(own.low, own.high, own.low, how)
+      if (Number.isFinite(own.low) && Number.isFinite(own.high))
+        pane.price.autoFit(own.low, own.high, own.low, how, false, own.margins)
     }
   }
 
@@ -693,7 +703,7 @@ export class ChartModel {
     if (!this.options.priceScale.lockRatio) {
       this.lockedRatio = null
       // 重载时可能只恢复了手动开关。没有范围先按可见 K 线贴合一次，保留手动状态。
-      scale.autoFit(range.low, range.high, base, how, !scale.isFitted)
+      scale.autoFit(range.low, range.high, base, how, !scale.isFitted, range.margins)
       return
     }
     // 主图收成细条（别的格最大化了）时量不出有意义的比例（高度只有细条那么高），先照常贴合，等展开了再记。
@@ -744,12 +754,15 @@ export class ChartModel {
       const format = state.def.overlay
         ? (value: number) => value.toFixed(digits)
         : (value: number) => formatValue(value, digits) + unit
+      const hud = state.spec.visible === false ? null : (output.hud?.[at] ?? null)
       return {
         id: state.spec.id,
         pane: this.studyOwnsPane(state) ? state.spec.id : 'main',
         missing:
           needsTrades(state.def, state.spec.inputs) && this.raw.length > 0 && !hasSides(this.raw) ? 'trades' : null,
-        hud: state.spec.visible === false ? null : (output.hud?.[at] ?? null),
+        hud: hud?.titleId
+          ? { ...hud, title: this.options.localization.labels?.(hud.titleId, hud.titleValues) ?? hud.title }
+          : hud,
         note:
           state.spec.visible === false
             ? null

@@ -12,6 +12,7 @@ import { globSync } from 'node:fs'
 import { sep } from 'node:path'
 import { inAppSpecs } from '../e2e/app-specs.ts'
 import { routeE2eArgs } from './e2e-route.mjs'
+import { prepareBrowserHost } from './playwright-winldd.mjs'
 
 // 没有用例的组不跑（#2135）：浏览器测试只剩冒烟集以后面板组一条用例都没有（图表包以后也可能没有），Playwright 遇到「没有用例」按失败退出，
 // 还白起一遍那一组的服务器。哪一组以后又有了 spec，自己就回来。
@@ -36,6 +37,7 @@ const suites = [
 ].filter((suite) => suite.args !== null && hasSpecs[suite.name])
 
 let failed = false
+prepareBrowserHost()
 for (const { name, command, args, env } of suites) {
   console.log(`\n== ${name}的浏览器测试：playwright test ${args.join(' ')}`.trimEnd())
   const { status, error } = spawnSync('pnpm', [...command, ...args], {

@@ -32,3 +32,7 @@ export function markTone(mark: TabMark | undefined): LedState | null {
   const top = TOPIC_ORDER.find((topic) => (mark?.[topic] ?? 0) > 0)
   return top ? TONE[top] : null
 }
+
+/** 几个页签的记号合成一份（收进「…N」的那些合起来点一盏灯，#2357）。 */
+export const mergeMarks = (marks: readonly TabMark[]): TabMark =>
+  Object.fromEntries(TOPIC_ORDER.map((topic) => [topic, marks.reduce((sum, mark) => sum + (mark[topic] ?? 0), 0)]))

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Order, QuoteContext, TradeContext } from 'longbridge'
+import { loadBitSdk } from './quotes.ts'
 import type { BitOrder, BitSnapshot } from './ledger.ts'
 
 // BIT 证券 OpenAPI 入门与行情约定（2026-12-22） https://securities.bit.com/docs/getting-started
@@ -19,6 +20,7 @@ export async function openSecurities(record: {
   passphrase: string
 }): Promise<BitSession> {
   const { Config, QuoteContext, TradeContext } = await import('longbridge')
+  await loadBitSdk() // 行情换算要用 SDK 的枚举表
   const config = Config.fromApikey(record.apiKey, record.apiSecret, record.passphrase, endpoints)
   const trade = TradeContext.new(config)
   const quote = QuoteContext.new(config)

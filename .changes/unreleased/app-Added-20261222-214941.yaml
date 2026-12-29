@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**A-share after-close pipeline.** After every A-share trading-day close (not before 15:35 Beijing time, and only once that day''s market-wide daily bars are in), the local service fetches the day''s bars, runs the daily-bar health checks, and recomputes an enriched table of 37 indicators per stock (moving averages, MACD, KDJ, RSI, Bollinger bands, volume ratio, momentum and more). Holidays are skipped, and days missed while the service was off are caught up at start for the last 30 days. The new Post-market page of the Data panel shows what it is doing, the last success, each run''s stages with progress and what was left out and why, with Run now and Rerun buttons.'
+time: 2026-12-22T21:49:41.744816839+08:00

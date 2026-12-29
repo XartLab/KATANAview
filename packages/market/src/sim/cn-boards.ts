@@ -12,8 +12,8 @@ import type { SimAshareRows } from './ashare-rows'
 // 和真实源同样的编号与字段（market wire/cn/boards.ts），前端的 A 股看板与浏览器测试拿它当夹具：
 // 概念、行业各三个模拟板块，涨跌幅随交易日变（同一天取两次逐项相等），领涨股是模拟 A 股的名字；涨跌分布是一个固定形状的整个市场（4760 只）。
 // 涨跌分布只算一次、所有数从它派生（#2204）：涨停、跌停两档取模拟涨停池、跌停池的只数（cn-pool-rows.ts，也就是状态条里涨停池的只数），
-// 上涨、平盘、下跌家数就是分布各档加起来，所以十一档合计等于三个家数合计、柱里的涨停跌停等于池子里的。真实源这两处是两个上游（三个综指的成分家数、
-// 涨跌分布接口），口径本来就不同，界面上写了（市场宽度底部的说明）；模拟源给的是一个自洽的市场，口径差由真实源的测试管。模拟快照（cn.snapshot）只有几只
+// 上涨、平盘、下跌家数就是分布各档加起来，所以十一档合计等于三个家数合计、柱里的涨停跌停等于池子里的。真实源的家数也是十一档加出来的（breadth.ts），
+// 只是上游的分布不含北交所，界面上写了（市场宽度底部的说明）。模拟快照（cn.snapshot）只有几只
 // 能点开的模拟品种，装不下 4760 只，分布按整个市场写，不从快照数。
 // 取不到的情形照真实源：板块随时能取；涨跌分布只有今天，过去的日子回 source_unsupported，没到的和 09:25 之前回 not_ready，
 // 今天不是交易日回 non_trading_day。
@@ -71,8 +71,9 @@ export function simBoardRows(type: CnBoardType, date: string): DatasetRow[] {
       marketCap: 1e12 * (index + 1),
       turnoverRate: 2.5,
       rising: 20 + index * 5,
-      falling: 10 + index,
+      members: 32 + index * 6,
       leader: leader?.name ?? LEADERS[index % LEADERS.length],
+      leaderSymbol: leader?.ref ?? null,
       leaderChangePercent: 10,
     }
   })
@@ -102,10 +103,10 @@ const BASE_FALLING = 2650
  */
 const daySwing = (date: string): number => ((Math.floor(Date.parse(`${date}T00:00:00Z`) / DAY) % 7) - 6) * 3
 
-/** 某一天的涨跌分布一行：各档家数与它们加出来的上涨 / 平盘 / 下跌。涨停、跌停取这一天模拟池子的只数。 */
-export function simBreadthRow(date: string): DatasetRow {
-  const limitUp = simPoolRows('cn.limitUp', date).length
-  const limitDown = simPoolRows('cn.limitDown', date).length
+/** 某一天的涨跌分布一行：各档家数与它们加出来的上涨 / 平盘 / 下跌。涨停、跌停取这一天模拟池子到 now 那一刻的只数（同涨停池）。 */
+export function simBreadthRow(date: string, now = Number.POSITIVE_INFINITY): DatasetRow {
+  const limitUp = simPoolRows('cn.limitUp', date, now).length
+  const limitDown = simPoolRows('cn.limitDown', date, now).length
   const swing = daySwing(date)
   const up0To3 = BASE_RISING - limitUp - SHAPE.upOver7 - SHAPE.up5To7 - SHAPE.up3To5 + swing
   const down0To3 = BASE_FALLING - limitDown - SHAPE.downOver7 - SHAPE.down5To7 - SHAPE.down3To5 - swing
@@ -152,8 +153,12 @@ export async function querySimCnBoards(
   const today = local.toISOString().slice(0, 10)
   const source = { provider: PROVIDER, fallback: false } as const
   if (definition === CN_BOARDS) {
+    // 写了 date 就是那一天的排名（真实源的往日读存档，#2430 审查：前三概念要能按交易日取）；不写是今天。
+
     const type = (parsed.data as { type: CnBoardType }).type
-    const boardRows = rows ? rows.boardRows(type, today) : simBoardRows(type, today)
+    const boardRows = rows
+      ? rows.boardRows(type, today)
+      : simBoardRows(type, (parsed.data as { date?: string }).date ?? today)
     return { dataset, asOf: now, availableAt: now, source, rows: boardRows }
   }
   const date = (parsed.data as { date?: string }).date ?? today
@@ -168,6 +173,6 @@ export async function querySimCnBoards(
     asOf,
     availableAt: asOf,
     source,
-    rows: [rows ? rows.breadthRow(date) : simBreadthRow(date)],
+    rows: [rows ? rows.breadthRow(date) : simBreadthRow(date, now)],
   }
 }

@@ -8,8 +8,12 @@ export type AshareEndpoints = {
   eastmoneyKline: string
   /** 东方财富 push2ex（涨停四池）的根地址。 */
   eastmoneyTopic: string
-  /** 东方财富 clist（板块列表）。 */
-  eastmoneyClist: string
+  /** 板块排行（tencent-boards.ts）。 */
+  tencentBoards: string
+  /** 一个板块的成分（tencent-boards.ts）。 */
+  tencentBoardMembers: string
+  /** 板块日线（board-days.ts）。 */
+  tencentBoardKline: string
   /** 东方财富 ulist.np（三个综指的涨跌家数）。 */
   eastmoneyUlist: string
   tdxPackage: string
@@ -25,6 +29,10 @@ export type AshareEndpoints = {
   thsHot: string
   /** 新浪资金流向的接口前缀（{前缀}.ssl_bkzj_bk）。 */
   sinaMoneyflow: string
+  /** 金十数据首页的最新快讯。 */
+  jin10News: string
+  /** 财联社电报。 */
+  clsNews: string
   /** 东方财富 7×24 快讯。 */
   eastmoneyNews: string
   /** 新浪行情（外盘、全球指数、国内期货主连）的接口前缀（{前缀}{代码,代码}）。 */

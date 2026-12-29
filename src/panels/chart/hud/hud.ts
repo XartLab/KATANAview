@@ -11,7 +11,9 @@ export function hudCards(
   anchor: HudAnchor,
 ): { id: string; hud: StudyHud }[] {
   return (studies ?? []).flatMap((item) =>
-    item.hud && item.hud.anchor === anchor && item.hud.tiles.length > 0 ? [{ id: item.id, hud: item.hud }] : [],
+    item.hud && item.hud.anchor === anchor && (item.hud.tiles.length || item.hud.title)
+      ? [{ id: item.id, hud: item.hud }]
+      : [],
   )
 }
 

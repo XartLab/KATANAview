@@ -154,10 +154,18 @@ export function engineReport(
     })
   }
   const net = new Map<string, ReportedPosition>()
+  // 引擎只列现有策略的品种规格：实例删了、仓还留着时，仓位行在而规格不在
+  const unsized = new Set<string>()
   for (const position of snapshot.positions) {
     const found = known.get(position.instrumentId)
     const qty = base(position.instrumentId, position.quantity)
-    if (!found || qty === null || position.positionSide === 'FLAT') continue
+    if (position.positionSide === 'FLAT') continue
+    if (!found || qty === null) {
+      const mapped = engineInstrument(position.instrumentId, null)
+      // 现货不对账，缺规格也不算不符
+      if (mapped && mapped.spec.kind !== 'spot') unsized.add(mapped.ref)
+      continue
+    }
     const signed = position.positionSide === 'SHORT' ? dec(qty).negated() : dec(qty)
     const prior = net.get(found.ref)
     net.set(found.ref, {
@@ -181,6 +189,7 @@ export function engineReport(
       orders,
       fills,
       positions: [...net.values()],
+      ...(unsized.size > 0 ? { unsized: [...unsized] } : {}),
       balances: balances.length > 0 ? { equityUsd: null, items: balances } : null,
       hedge: false,
       at,

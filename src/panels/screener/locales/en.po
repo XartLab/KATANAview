@@ -59,6 +59,10 @@ msgid "保存"
 msgstr "Save"
 
 #: src/panels/screener/ScreenerBody.tsx
+msgid "先多选几只"
+msgstr "Select several first"
+
+#: src/panels/screener/ScreenerBody.tsx
 msgid "全市场行情没取到"
 msgstr "Market tickers unavailable"
 
@@ -125,6 +129,10 @@ msgstr "Save as…"
 msgid "另存为筛选方案"
 msgstr "Save screen as"
 
+#: src/panels/screener/ScreenerBody.tsx
+msgid "只取前 {MAX_COMPARE} 只"
+msgstr "Only the first {MAX_COMPARE} are used"
+
 #: src/panels/screener/screener-model.ts
 msgid "品种"
 msgstr "Instrument"
@@ -136,6 +144,10 @@ msgstr "Turn on a connection that provides {SCREENER_DATASET} (Binance) in Conne
 #: src/panels/screener/screener-menus.ts
 msgid "复制"
 msgstr "Copy"
+
+#: src/panels/screener/ScreenerBody.tsx
+msgid "多股对比"
+msgstr "Multi-stock compare"
 
 #: src/panels/screener/ConditionDialog.tsx
 msgid "字段"

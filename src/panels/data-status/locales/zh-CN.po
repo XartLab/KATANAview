@@ -7,10 +7,55 @@ msgstr ""
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
 
+#: src/panels/data-status/RateLimitSection.tsx
+msgid " · 最近 60 秒还能发 {remaining} / {rpm} 次"
+msgstr " · 最近 60 秒还能发 {remaining} / {rpm} 次"
+
+#: src/panels/data-status/RateLimitSection.tsx
+msgid " · 冷却中拒掉 {rejected} 次"
+msgstr " · 冷却中拒掉 {rejected} 次"
+
 #. placeholder {0}: health.skipped
 #: src/panels/data-status/DataHealthBody.tsx
 msgid " · 另有 {0} 个别的序列不在体检范围"
 msgstr " · 另有 {0} 个别的序列不在体检范围"
+
+#. placeholder {0}: state.source
+#: src/panels/data-status/ClosePipelineBody.tsx
+msgid " · 数据源 {0}"
+msgstr " · 数据源 {0}"
+
+#. placeholder {0}: cell.seconds
+#: src/panels/data-status/RateLimitSection.tsx
+msgid " · 预计还要约 {0} 秒"
+msgstr " · 预计还要约 {0} 秒"
+
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "；"
+msgstr "；"
+
+#. placeholder {0}: note.samples.join('、')
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "：{0}"
+msgstr "：{0}"
+
+#. placeholder {0}: note.samples.join('、')
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "：{0} 等"
+msgstr "：{0} 等"
+
+#. placeholder {0}: note.detail
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "（{0}）"
+msgstr "（{0}）"
+
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "（{named} 等）"
+msgstr "（{named} 等）"
+
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "（{named}）"
+msgstr "（{named}）"
 
 #. placeholder {0}: issue.minute.first
 #. placeholder {1}: issue.minute.last ?? '—'
@@ -22,10 +67,30 @@ msgstr "（最早 {0}，最晚 {1}）"
 msgid "（有缺值，无法判定，按坏行算）"
 msgstr "（有缺值，无法判定，按坏行算）"
 
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "（被限：发出前等过限频）"
+msgstr "（被限：发出前等过限频）"
+
+#: src/panels/data-status/ClosePipelineBody.tsx
+msgid "（部分成功）"
+msgstr "（部分成功）"
+
+#. placeholder {0}: text.dataset(dataset.id)
+#. placeholder {1}: dataset.rows
+#: src/panels/data-status/ClosePipelineBody.tsx
+msgid "{0} {1} 行"
+msgstr "{0} {1} 行"
+
 #. placeholder {0}: text.kindName(kind)
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "{0} {value}，跳到这一组"
 msgstr "{0} {value}，跳到这一组"
+
+#. placeholder {0}: stage.counts.loaded ?? 0
+#. placeholder {1}: stage.counts.members
+#: src/panels/data-status/ClosePipelineBody.tsx
+msgid "{0} / {1} 只取到日线"
+msgstr "{0} / {1} 只取到日线"
 
 #. placeholder {0}: health.series
 #. placeholder {1}: formatTime(health.at)
@@ -50,6 +115,11 @@ msgstr "{0} 个交易日的日 K 与分钟 K 都过了判据：没有坏行、�
 msgid "{0} 个数据集，{1} 个缺口，{2} 个最近取数失败"
 msgstr "{0} 个数据集，{1} 个缺口，{2} 个最近取数失败"
 
+#. placeholder {0}: stage.counts.usable
+#: src/panels/data-status/ClosePipelineBody.tsx
+msgid "{0} 只可用"
+msgstr "{0} 只可用"
+
 #. placeholder {0}: table.coverage.days
 #: src/panels/data-status/CoverageSection.tsx
 msgid "{0} 天"
@@ -59,6 +129,17 @@ msgstr "{0} 天"
 #: src/panels/data-status/use-coverage-text.ts
 msgid "{0} 才公告，晚于截止 {due}"
 msgstr "{0} 才公告，晚于截止 {due}"
+
+#. placeholder {0}: cell.count
+#. placeholder {1}: cell.seconds
+#: src/panels/data-status/use-rate-text.ts
+msgid "{0} 条 · 约 {1} 秒"
+msgstr "{0} 条 · 约 {1} 秒"
+
+#. placeholder {0}: limiter.queued
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "{0} 条，最早一条已等 {waited} 秒"
+msgstr "{0} 条，最早一条已等 {waited} 秒"
 
 #. placeholder {0}: row.status.coverage.segments
 #: src/panels/data-status/DataStatusBody.tsx
@@ -75,10 +156,21 @@ msgstr "{0} 段来源回了空，缺口还在，下次再试"
 msgid "{0} 段确认没有数据（交易日历上没有交易），已记为覆盖"
 msgstr "{0} 段确认没有数据（交易日历上没有交易），已记为覆盖"
 
+#. placeholder {0}: run.date
+#: src/panels/data-status/ClosePipelineBody.tsx
+msgid "{0} 的各阶段"
+msgstr "{0} 的各阶段"
+
 #. placeholder {0}: check(first.check)
 #: src/panels/data-status/use-health-text.ts
 msgid "{0}，另有 {more} 条判据"
 msgstr "{0}，另有 {more} 条判据"
+
+#. placeholder {0}: text.stage(active.id)
+#. placeholder {0}: text.stage(stage.id)
+#: src/panels/data-status/ClosePipelineBody.tsx
+msgid "{0}的进度"
+msgstr "{0}的进度"
 
 #: src/panels/data-status/use-health-text.ts
 msgid "{actual} / {expected} 根，缺 {missing} 根"
@@ -87,6 +179,72 @@ msgstr "{actual} / {expected} 根，缺 {missing} 根"
 #: src/panels/data-status/use-coverage-text.ts
 msgid "{announceDate} 公告"
 msgstr "{announceDate} 公告"
+
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "{cause}，连续 {failures} 次失败"
+msgstr "{cause}，连续 {failures} 次失败"
+
+#. placeholder {0}: samples(value)
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "{count} 只不够 61 根日线（新股、长期停牌），长窗口的列（60 日均线、60 日动量等）是空的{0}"
+msgstr "{count} 只不够 61 根日线（新股、长期停牌），长窗口的列（60 日均线、60 日动量等）是空的{0}"
+
+#. placeholder {0}: detail(value)
+#. placeholder {1}: samples(value)
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "{count} 只取不到日线{0}{1}"
+msgstr "{count} 只取不到日线{0}{1}"
+
+#. placeholder {0}: samples(value)
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "{count} 只日线中间缺日：只用缺日之后的一段复权、算指标{0}"
+msgstr "{count} 只日线中间缺日：只用缺日之后的一段复权、算指标{0}"
+
+#. placeholder {0}: samples(value)
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "{count} 只那天没有日线（停牌或还没上市），不算{0}"
+msgstr "{count} 只那天没有日线（停牌或还没上市），不算{0}"
+
+#. placeholder {0}: checks(value.detail)
+#. placeholder {1}: samples(value)
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "{count} 只那天的日 K 不合判据（{0}），剔出不算{1}"
+msgstr "{count} 只那天的日 K 不合判据（{0}），剔出不算{1}"
+
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "{count} 只那天的日 K 都不合判据，没有可算的"
+msgstr "{count} 只那天的日 K 都不合判据，没有可算的"
+
+#: src/panels/data-status/ClosePipelineBody.tsx
+msgid "{date} 不能重跑：只能跑最近 30 天里收了盘的交易日"
+msgstr "{date} 不能重跑：只能跑最近 30 天里收了盘的交易日"
+
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "{minutes} 分 {seconds} 秒"
+msgstr "{minutes} 分 {seconds} 秒"
+
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "{seconds} 秒"
+msgstr "{seconds} 秒"
+
+#. placeholder {0}: cell.reason
+#: src/panels/data-status/RateQueueCell.tsx
+msgid "{upstream} 在冷却：{cause}，连续 {failures} 次失败（{0}）；冷却期间这个上游的请求直接失败"
+msgstr "{upstream} 在冷却：{cause}，连续 {failures} 次失败（{0}）；冷却期间这个上游的请求直接失败"
+
+#. placeholder {0}: cell.count
+#. placeholder {1}: cell.seconds
+#: src/panels/data-status/RateQueueCell.tsx
+msgid "{upstream}：排队 {0} 条，最早一条已等 {waited} 秒；预计还要约 {1} 秒（只算限频，不含上游回应的时间）"
+msgstr "{upstream}：排队 {0} 条，最早一条已等 {waited} 秒；预计还要约 {1} 秒（只算限频，不含上游回应的时间）"
+
+#: src/panels/data-status/RateQueueCell.tsx
+msgid "{upstream}：空闲，不限频"
+msgstr "{upstream}：空闲，不限频"
+
+#: src/panels/data-status/RateQueueCell.tsx
+msgid "{upstream}：空闲（每分钟最多 {rpm} 次）"
+msgstr "{upstream}：空闲（每分钟最多 {rpm} 次）"
 
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "「—」的原因"
@@ -128,6 +286,22 @@ msgstr "上市前"
 msgid "上次取数 {0}：{1}"
 msgstr "上次取数 {0}：{1}"
 
+#: src/panels/data-status/use-rate-text.ts
+msgid "上游报错"
+msgstr "上游报错"
+
+#: src/panels/data-status/use-rate-text.ts
+msgid "上游拒绝，可能被风控"
+msgstr "上游拒绝，可能被风控"
+
+#: src/panels/data-status/use-rate-text.ts
+msgid "上游限频"
+msgstr "上游限频"
+
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "不到 1 秒"
+msgstr "不到 1 秒"
+
 #: src/panels/data-status/CoverageSection.tsx
 msgid "不当 0"
 msgstr "不当 0"
@@ -152,6 +326,14 @@ msgstr "不算停更 {0}，跳到这一组"
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "不算坏数据"
 msgstr "不算坏数据"
+
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "不限频"
+msgstr "不限频"
+
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "与 {sharedCount} 个数据集共用这个上游的额度"
+msgstr "与 {sharedCount} 个数据集共用这个上游的额度"
 
 #: src/panels/data-status/CoverageSection.tsx
 msgid "个交易日，落后来源"
@@ -179,6 +361,11 @@ msgstr "从上市后第一期（{0}）查起，按公告日与法定截止日"
 msgid "从来源最早的一期（{0}）查起：上市日不知道，更早的该不该有不知道"
 msgstr "从来源最早的一期（{0}）查起：上市日不知道，更早的该不该有不知道"
 
+#: src/panels/data-status/DataHealthBody.tsx
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "仓库只读：写入锁建不了，每隔一会儿自动再试，原因见本机服务的日志"
+msgstr "仓库只读：写入锁建不了，每隔一会儿自动再试，原因见本机服务的日志"
+
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "仓库只读：别的进程持有写入锁"
 msgstr "仓库只读：别的进程持有写入锁"
@@ -186,6 +373,11 @@ msgstr "仓库只读：别的进程持有写入锁"
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "仓库只读：别的进程持有写入锁，只能看不能重取"
 msgstr "仓库只读：别的进程持有写入锁，只能看不能重取"
+
+#: src/panels/data-status/DataHealthBody.tsx
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "仓库只读：数据目录所在的磁盘不支持硬链接（如 exFAT），换到 NTFS、ext4、APFS 的磁盘才能存"
+msgstr "仓库只读：数据目录所在的磁盘不支持硬链接（如 exFAT），换到 NTFS、ext4、APFS 的磁盘才能存"
 
 #: src/panels/data-status/use-health-text.ts
 msgid "仓库只读（别的进程持有写入锁），取不了"
@@ -210,6 +402,10 @@ msgstr "仓库里还没有 A 股日 K"
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "仓库里还没有 A 股的日 K 或分钟 K"
 msgstr "仓库里还没有 A 股的日 K 或分钟 K"
+
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "令牌"
+msgstr "令牌"
 
 #: src/panels/data-status/spec.tsx
 msgid "体检"
@@ -295,6 +491,15 @@ msgstr "先联动：给「数据」和图表选同一个联动组（面板左上
 msgid "全市场日 K 最新"
 msgstr "全市场日 K 最新"
 
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "全市场日线存档还没存到这一天"
+msgstr "全市场日线存档还没存到这一天"
+
+#. placeholder {0}: value.detail
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "全市场日线存档还没存到这一天，最晚到 {0}"
+msgstr "全市场日线存档还没存到这一天，最晚到 {0}"
+
 #. placeholder {0}: text.kindName(group.kind)
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "全选「{0}」"
@@ -307,6 +512,10 @@ msgstr "全部 A 股序列"
 #: src/panels/data-status/CoverageSection.tsx
 msgid "全部列出"
 msgstr "全部列出"
+
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "共用"
+msgstr "共用"
 
 #. placeholder {0}: Math.min(PAGE_ROWS, group.issues.length - visible.length)
 #: src/panels/data-status/DataHealthBody.tsx
@@ -346,6 +555,20 @@ msgstr "最后一根是停牌行（零价，或零成交且开高低收相等）
 msgid "最后一根落后全市场最新（{0}，本机所有 A 股日 K 里最晚的一天）{1} 个交易日；按 A 股休市日历数，落后 1 个就算（口径同 TSP 的单标的覆盖）"
 msgstr "最后一根落后全市场最新（{0}，本机所有 A 股日 K 里最晚的一天）{1} 个交易日；按 A 股休市日历数，落后 1 个就算（口径同 TSP 的单标的覆盖）"
 
+#. placeholder {0}: last.date
+#. placeholder {1}: formatDateTime(last.endedAt)
+#: src/panels/data-status/ClosePipelineBody.tsx
+msgid "最后一次成功：{0} 的盘后，{1} 跑完"
+msgstr "最后一次成功：{0} 的盘后，{1} 跑完"
+
+#: src/panels/data-status/ClosePipelineBody.tsx
+msgid "最近 30 天的交易日都跑过了；下一个交易日收盘后再跑"
+msgstr "最近 30 天的交易日都跑过了；下一个交易日收盘后再跑"
+
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "最近一分钟"
+msgstr "最近一分钟"
+
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "最近一次取数"
 msgstr "最近一次取数"
@@ -372,6 +595,24 @@ msgstr "最高价缺失或非有限"
 msgid "写入时刻 {0}，早于这一天北京时间 15:30 的定版线（盘中快照）"
 msgstr "写入时刻 {0}，早于这一天北京时间 15:30 的定版线（盘中快照）"
 
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "冷却"
+msgstr "冷却"
+
+#. placeholder {0}: cell.seconds
+#: src/panels/data-status/use-rate-text.ts
+msgid "冷却 · 还 {0} 秒"
+msgstr "冷却 · 还 {0} 秒"
+
+#: src/panels/data-status/ClosePipelineBody.tsx
+msgid "准备中"
+msgstr "准备中"
+
+#. placeholder {0}: detail(value)
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "出错了{0}"
+msgstr "出错了{0}"
+
 #: src/panels/data-status/HealthIssueRow.tsx
 msgid "分钟"
 msgstr "分钟"
@@ -383,6 +624,11 @@ msgstr "分钟整日零成交，同日日 K 也没有成交"
 #: src/panels/data-status/use-health-text.ts
 msgid "分钟缺口"
 msgstr "分钟缺口"
+
+#. placeholder {0}: detail(value)
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "列不出那天的股票{0}"
+msgstr "列不出那天的股票{0}"
 
 #. placeholder {0}: table.missing.length - shownCount
 #: src/panels/data-status/CoverageSection.tsx
@@ -426,12 +672,20 @@ msgstr "原来的来源现在没连上，取不了"
 msgid "参照日"
 msgstr "参照日"
 
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "发出 {sent} 次 · 被限 {limited} 次"
+msgstr "发出 {sent} 次 · 被限 {limited} 次"
+
 #. placeholder {0}: result.failed
 #. placeholder {0}: value.reason
 #: src/panels/data-status/DataStatusBody.tsx
 #: src/panels/data-status/use-health-text.ts
 msgid "取不到：{0}"
 msgstr "取不到：{0}"
+
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "取数"
+msgstr "取数"
 
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "取数失败"
@@ -445,10 +699,6 @@ msgstr "另有 {0} 处停牌（一个品种一天算一处），单列在下面�
 #: src/panels/data-status/DatasetDetail.tsx
 msgid "另有 {hidden} 条没有列出。"
 msgstr "另有 {hidden} 条没有列出。"
-
-#: src/panels/data-status/DataStatusBody.tsx
-msgid "各数据源的限频器还没有对外的排队计数"
-msgstr "各数据源的限频器还没有对外的排队计数"
 
 #. placeholder {0}: lagCheck.state === 'checked' ? lagCheck.from : '—'
 #. placeholder {1}: coverage.reference
@@ -482,13 +732,31 @@ msgstr "在图上看"
 msgid "在已存的最后一段之后"
 msgstr "在已存的最后一段之后"
 
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "在跑"
+msgstr "在跑"
+
 #: src/panels/data-status/use-health-text.ts
 msgid "坏行"
 msgstr "坏行"
 
+#. placeholder {0}: stage.counts.rows
+#: src/panels/data-status/ClosePipelineBody.tsx
+msgid "增强表 {0} 行 × 37 列"
+msgstr "增强表 {0} 行 × 37 列"
+
 #: src/panels/data-status/CoverageSection.tsx
 msgid "增强表（每日存档）"
 msgstr "增强表（每日存档）"
+
+#. placeholder {0}: detail(value)
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "增强表写不进去{0}"
+msgstr "增强表写不进去{0}"
+
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "失败"
+msgstr "失败"
 
 #: src/panels/data-status/DatasetDetail.tsx
 msgid "夹在已存的两段中间"
@@ -519,9 +787,17 @@ msgstr "存档停更 {staleTables}，跳到这一组"
 msgid "存档表没有品种：联动的图表选了品种，才能在图上看那一天"
 msgstr "存档表没有品种：联动的图表选了品种，才能在图上看那一天"
 
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "完成"
+msgstr "完成"
+
 #: src/panels/data-status/use-health-text.ts
 msgid "已经不报了（别处重取过或数据已变），没去取"
 msgstr "已经不报了（别处重取过或数据已变），没去取"
+
+#: src/panels/data-status/ClosePipelineBody.tsx
+msgid "已经有一次在跑，跑完再点"
+msgstr "已经有一次在跑，跑完再点"
 
 #. placeholder {0}: selected.size
 #: src/panels/data-status/DataHealthBody.tsx
@@ -560,6 +836,10 @@ msgstr "成交量缺失、非有限或为负"
 msgid "成交额非有限或为负"
 msgstr "成交额非有限或为负"
 
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "成功"
+msgstr "成功"
+
 #: src/panels/data-status/use-coverage-text.ts
 msgid "截止 {due} 已过，来源没有这一期"
 msgstr "截止 {due} 已过，来源没有这一期"
@@ -571,6 +851,10 @@ msgstr "截止 {due}，还没到"
 #: src/panels/data-status/CoverageSection.tsx
 msgid "截止日：年报次年 4/30、半年报 8/31（《证券法》第七十九条）；一季报 4/30、三季报 10/31（交易所上市规则，沪市 5.2.2）"
 msgstr "截止日：年报次年 4/30、半年报 8/31（《证券法》第七十九条）；一季报 4/30、三季报 10/31（交易所上市规则，沪市 5.2.2）"
+
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "手动"
+msgstr "手动"
 
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "打开 A 股的图表或把品种加进自选，服务会把日 K 与分钟 K 存进本地仓库，之后就能体检。"
@@ -608,12 +892,21 @@ msgstr "按 A 股交易日历"
 msgid "按公告日：截止日已过（截止日当天还能公告，不算）、报告期末不早于上市日、来源里没有这一期已公开的版本，才算缺"
 msgstr "按公告日：截止日已过（截止日当天还能公告，不算）、报告期末不早于上市日、来源里没有这一期已公开的版本，才算缺"
 
+#: src/panels/data-status/ClosePipelineBody.tsx
+msgid "按最多 {history} 根日线算"
+msgstr "按最多 {history} 根日线算"
+
+#: src/panels/data-status/ClosePipelineBody.tsx
+msgid "按现在的数据把这一天再跑一遍，覆盖那天的增强表"
+msgstr "按现在的数据把这一天再跑一遍，覆盖那天的增强表"
+
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "按配置接的数据源的数据不进本地仓库，没有覆盖与缺口可算"
 msgstr "按配置接的数据源的数据不进本地仓库，没有覆盖与缺口可算"
 
 #: src/panels/data-status/DataHealthBody.tsx
 #: src/panels/data-status/HealthIssueRow.tsx
+#: src/panels/data-status/RateLimitSection.tsx
 msgid "排队"
 msgstr "排队"
 
@@ -633,6 +926,10 @@ msgstr "收盘前写入，可能是盘中的价格与半天的量"
 #: src/panels/data-status/use-health-text.ts
 msgid "收盘前写入的零成交行（停牌残留）"
 msgstr "收盘前写入的零成交行（停牌残留）"
+
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "收盘后自动"
+msgstr "收盘后自动"
 
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "收盘定版（北京时间 15:30）之前就写进仓库的日 K"
@@ -717,6 +1014,10 @@ msgstr "有这一期，但首次公告晚于截止日：逾期披露，不算缺
 #: src/panels/data-status/use-coverage-text.ts
 msgid "未到截止日"
 msgstr "未到截止日"
+
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "未开始"
+msgstr "未开始"
 
 #. placeholder {0}: row.how.format
 #: src/panels/data-status/DataStatusBody.tsx
@@ -853,6 +1154,10 @@ msgstr "查不了，见下面"
 msgid "查过的 {0} 期都齐。"
 msgstr "查过的 {0} 期都齐。"
 
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "校验"
+msgstr "校验"
+
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "正在体检"
 msgstr "正在体检"
@@ -875,6 +1180,24 @@ msgstr "正在查…"
 msgid "正在读数据状态"
 msgstr "正在读数据状态"
 
+#: src/panels/data-status/ClosePipelineBody.tsx
+msgid "正在读盘后管道"
+msgstr "正在读盘后管道"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "正在读限频快照"
+msgstr "正在读限频快照"
+
+#. placeholder {0}: running.date
+#. placeholder {1}: text.via(running.via)
+#: src/panels/data-status/ClosePipelineBody.tsx
+msgid "正在跑 {0} 的盘后 · {1}"
+msgstr "正在跑 {0} 的盘后 · {1}"
+
+#: src/panels/data-status/ClosePipelineBody.tsx
+msgid "正在跑…"
+msgstr "正在跑…"
+
 #: src/panels/data-status/CoverageSection.tsx
 msgid "正在问来源…"
 msgstr "正在问来源…"
@@ -882,6 +1205,18 @@ msgstr "正在问来源…"
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "正常"
 msgstr "正常"
+
+#: src/panels/data-status/ClosePipelineBody.tsx
+msgid "每个交易日收盘后（不早于 15:35、那天的全市场日线就绪后）自动跑一次；服务没开的日子开机补跑最近 30 天的。也可以点「现在跑」。"
+msgstr "每个交易日收盘后（不早于 15:35、那天的全市场日线就绪后）自动跑一次；服务没开的日子开机补跑最近 30 天的。也可以点「现在跑」。"
+
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "每分钟最多 {rpm} 次，逐个发出"
+msgstr "每分钟最多 {rpm} 次，逐个发出"
+
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "每只票算 37 列指标（均线、MACD、KDJ、RSI、布林、量比、动量……），存那天的一行"
+msgstr "每只票算 37 列指标（均线、MACD、KDJ、RSI、布林、量比、动量……），存那天的一行"
 
 #: src/panels/data-status/CoverageSection.tsx
 msgid "每日存档"
@@ -901,9 +1236,17 @@ msgstr "比的几样"
 msgid "没取成（{0}）"
 msgstr "没取成（{0}）"
 
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "没在冷却"
+msgstr "没在冷却"
+
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "没有 A 股序列"
 msgstr "没有 A 股序列"
+
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "没有 A 股数据源：连上 A 股公开数据（开发与测试时是模拟行情）才能跑"
+msgstr "没有 A 股数据源：连上 A 股公开数据（开发与测试时是模拟行情）才能跑"
 
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "没有取到新的数据"
@@ -920,6 +1263,10 @@ msgstr "没有取数记录（没试过，或记录丢了）"
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "没有已闭合的覆盖"
 msgstr "没有已闭合的覆盖"
+
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "没有排队"
+msgstr "没有排队"
 
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "没有本地仓库"
@@ -942,6 +1289,7 @@ msgstr "没有缺口"
 msgid "没有这一段的取数记录（所在分区最近一次取的是别的段：{0}）"
 msgstr "没有这一段的取数记录（所在分区最近一次取的是别的段：{0}）"
 
+#: src/panels/data-status/ClosePipelineBody.tsx
 #: src/panels/data-status/DataHealthBody.tsx
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "没有连上本机服务"
@@ -950,6 +1298,20 @@ msgstr "没有连上本机服务"
 #: src/panels/data-status/CoverageSection.tsx
 msgid "没查成"
 msgstr "没查成"
+
+#. placeholder {0}: dataset(value.dataset ?? '')
+#. placeholder {1}: detail(value)
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "没读到那天的{0}{1}"
+msgstr "没读到那天的{0}{1}"
+
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "没跑完服务就关了；点下面的「重跑」再跑一遍"
+msgstr "没跑完服务就关了；点下面的「重跑」再跑一遍"
+
+#: src/panels/data-status/ClosePipelineBody.tsx
+msgid "没跑起来（{error}）"
+msgstr "没跑起来（{error}）"
 
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "没进仓库"
@@ -967,6 +1329,14 @@ msgstr "没连上本机服务"
 #: src/panels/data-status/CoverageSection.tsx
 msgid "法定截止"
 msgstr "法定截止"
+
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "涨停原因"
+msgstr "涨停原因"
+
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "涨停池"
+msgstr "涨停池"
 
 #. placeholder {0}: group.issues.length
 #: src/panels/data-status/DataHealthBody.tsx
@@ -1015,6 +1385,10 @@ msgstr "源给的还是这样（重取 {0} 行）"
 msgid "源返回空（日历上该有数据，没记覆盖）"
 msgstr "源返回空（日历上该有数据，没记覆盖）"
 
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "炸板池"
+msgstr "炸板池"
+
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "状态"
 msgstr "状态"
@@ -1023,9 +1397,33 @@ msgstr "状态"
 msgid "状态：{name}"
 msgstr "状态：{name}"
 
+#: src/panels/data-status/ClosePipelineBody.tsx
+msgid "现在"
+msgstr "现在"
+
+#: src/panels/data-status/ClosePipelineBody.tsx
+msgid "现在没有能跑的交易日：最近一个交易日还没到 15:35"
+msgstr "现在没有能跑的交易日：最近一个交易日还没到 15:35"
+
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "现在能放行"
+msgstr "现在能放行"
+
+#: src/panels/data-status/ClosePipelineBody.tsx
+msgid "现在跑"
+msgstr "现在跑"
+
 #: src/panels/data-status/use-health-text.ts
 msgid "盘中快照残留"
 msgstr "盘中快照残留"
+
+#: src/panels/data-status/spec.tsx
+msgid "盘后"
+msgstr "盘后"
+
+#: src/panels/data-status/ClosePipelineBody.tsx
+msgid "盘后管道在本机服务里跑：用桌面版，或用 pnpm dev:all 起的界面与服务。"
+msgstr "盘后管道在本机服务里跑：用桌面版，或用 pnpm dev:all 起的界面与服务。"
 
 #: src/panels/data-status/use-outcome-text.ts
 msgid "确认无数据（交易日历上这段没有交易）"
@@ -1034,6 +1432,49 @@ msgstr "确认无数据（交易日历上这段没有交易）"
 #: src/panels/data-status/CoverageSection.tsx
 msgid "空"
 msgstr "空"
+
+#. placeholder {0}: running.stages.indexOf(active) + 1
+#. placeholder {1}: running.stages.length
+#. placeholder {2}: text.stage(active.id)
+#. placeholder {3}: active.done
+#. placeholder {4}: active.total
+#: src/panels/data-status/ClosePipelineBody.tsx
+msgid "第 {0} / {1} 步 {2}：{3} / {4} 只"
+msgstr "第 {0} / {1} 步 {2}：{3} / {4} 只"
+
+#. placeholder {0}: value.date
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "等 {0} 收盘：北京时间 15:35 之后跑（科创板、创业板盘后固定价 15:30 才停）"
+msgstr "等 {0} 收盘：北京时间 15:35 之后跑（科创板、创业板盘后固定价 15:30 才停）"
+
+#. placeholder {0}: value.date
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "等 {0} 的全市场日线"
+msgstr "等 {0} 的全市场日线"
+
+#. placeholder {0}: value.date
+#. placeholder {1}: value.detail
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "等 {0} 的全市场日线：{1}"
+msgstr "等 {0} 的全市场日线：{1}"
+
+#. placeholder {0}: value.date
+#. placeholder {1}: value.detail
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "等 {0} 的全市场日线：存档最晚到 {1}（盘后包 17 点前后发布）"
+msgstr "等 {0} 的全市场日线：存档最晚到 {1}（盘后包 17 点前后发布）"
+
+#. placeholder {0}: value.date
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "等 A 股数据源：连上之后跑 {0}"
+msgstr "等 A 股数据源：连上之后跑 {0}"
+
+#. placeholder {0}: value.date
+#. placeholder {1}: value.have
+#. placeholder {2}: value.need
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "等日线存档补齐：{0} 的日线到了，但到那天只存了 {1} 天，增强表最长要回看 {2} 天（首次安装时存档从新往旧补，约一小时）"
+msgstr "等日线存档补齐：{0} 的日线到了，但到那天只存了 {1} 天，增强表最长要回看 {2} 天（首次安装时存档从新往旧补，约一小时）"
 
 #. placeholder {0}: issue.name ?? '—'
 #: src/panels/data-status/CoverageSection.tsx
@@ -1116,6 +1557,14 @@ msgstr "落后天数按 A 股交易日数；来源回空写「来源没有」，
 msgid "补上 {0} 段、{1} 行"
 msgstr "补上 {0} 段、{1} 行"
 
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "补跑"
+msgstr "补跑"
+
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "补齐后重算"
+msgstr "补齐后重算"
+
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "表格数据集"
 msgstr "表格数据集"
@@ -1144,14 +1593,27 @@ msgstr "覆盖区间"
 msgid "请求失败：{reason}"
 msgstr "请求失败：{reason}"
 
+#: src/panels/data-status/ClosePipelineBody.tsx
+msgid "读不到本机服务"
+msgstr "读不到本机服务"
+
 #. placeholder {0}: formatDateTime(data.updatedAt)
 #. placeholder {0}: formatTime(coverage.at)
 #. placeholder {0}: formatTime(health.at)
+#: src/panels/data-status/ClosePipelineBody.tsx
 #: src/panels/data-status/CoverageSection.tsx
 #: src/panels/data-status/DataHealthBody.tsx
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "读不到本机服务。停在 {0}"
 msgstr "读不到本机服务。停在 {0}"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "读不到本机服务的限频快照，停在上一次读到的时候，不当成现在的数"
+msgstr "读不到本机服务的限频快照，停在上一次读到的时候，不当成现在的数"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "读不到本机服务的限频快照（没连上，或服务版本还没有这个接口）"
+msgstr "读不到本机服务的限频快照（没连上，或服务版本还没有这个接口）"
 
 #: src/panels/data-status/CoverageSection.tsx
 msgid "财务缺期"
@@ -1168,6 +1630,14 @@ msgstr "财务缺期 {0}：逾期 {1} · 未到截止 {2}，跳到这一组"
 msgid "财务缺期，跳到这一组"
 msgstr "财务缺期，跳到这一组"
 
+#: src/panels/data-status/use-rate-text.ts
+msgid "超时"
+msgstr "超时"
+
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "跌停池"
+msgstr "跌停池"
+
 #: src/panels/data-status/CoverageSection.tsx
 msgid "跟上了"
 msgstr "跟上了"
@@ -1181,9 +1651,21 @@ msgstr "跟上了参照日"
 msgid "跟上了来源（来源最新 {0}）"
 msgstr "跟上了来源（来源最新 {0}）"
 
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "跳过"
+msgstr "跳过"
+
+#: src/panels/data-status/ClosePipelineBody.tsx
+msgid "运行记录"
+msgstr "运行记录"
+
 #: src/panels/data-status/CoverageSection.tsx
 msgid "还没公告"
 msgstr "还没公告"
+
+#: src/panels/data-status/ClosePipelineBody.tsx
+msgid "还没有成功跑过"
+msgstr "还没有成功跑过"
 
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "还没有接数据源"
@@ -1192,6 +1674,10 @@ msgstr "还没有接数据源"
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "还没有日 K"
 msgstr "还没有日 K"
+
+#: src/panels/data-status/ClosePipelineBody.tsx
+msgid "还没有运行记录"
+msgstr "还没有运行记录"
 
 #: src/panels/data-status/use-health-text.ts
 msgid "这一天不是 A 股交易日（按交易所休市日历）"
@@ -1233,6 +1719,18 @@ msgstr "这个序列没有取数记录"
 msgid "这个序列没记来源，没法问"
 msgstr "这个序列没记来源，没法问"
 
+#: src/panels/data-status/RateQueueCell.tsx
+msgid "这个数据集的来源没有登记限频器，取数不排队"
+msgstr "这个数据集的来源没有登记限频器，取数不排队"
+
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "这个数据集的来源没有登记限频器，取数不排队。"
+msgstr "这个数据集的来源没有登记限频器，取数不排队。"
+
+#: src/panels/data-status/use-rate-text.ts
+msgid "连不上上游"
+msgstr "连不上上游"
+
 #: src/panels/data-status/use-coverage-text.ts
 msgid "退市整理期"
 msgstr "退市整理期"
@@ -1265,6 +1763,22 @@ msgstr "逾期 {0} · 未到截止 {1}"
 msgid "逾期披露"
 msgstr "逾期披露"
 
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "那天有行情的股票逐只取日线，顺带读那天的涨停池、炸板池、跌停池、涨停原因、龙虎榜"
+msgstr "那天有行情的股票逐只取日线，顺带读那天的涨停池、炸板池、跌停池、涨停原因、龙虎榜"
+
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "那天的日 K 跑「体检」的判据，坏行剔出不算"
+msgstr "那天的日 K 跑「体检」的判据，坏行剔出不算"
+
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "部分完成"
+msgstr "部分完成"
+
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "部分成功"
+msgstr "部分成功"
+
 #: src/panels/data-status/HealthIssueRow.tsx
 msgid "重取会按这个来源把这一天整天再取一遍，不手改值"
 msgstr "重取会按这个来源把这一天整天再取一遍，不手改值"
@@ -1286,13 +1800,30 @@ msgstr "重新取 {0}"
 msgid "重新取全部缺口"
 msgstr "重新取全部缺口"
 
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "重算增强表"
+msgstr "重算增强表"
+
+#. placeholder {0}: run.date
+#: src/panels/data-status/ClosePipelineBody.tsx
+msgid "重跑 {0}"
+msgstr "重跑 {0}"
+
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "限速"
+msgstr "限速"
+
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "限速排队"
 msgstr "限速排队"
 
 #: src/panels/data-status/DataStatusBody.tsx
-msgid "限速排队：{queueWhy}"
-msgstr "限速排队：{queueWhy}"
+msgid "限速排队：{rateUnavailable}"
+msgstr "限速排队：{rateUnavailable}"
+
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "限速排队：「—」是没在排队，或这个数据集的来源没有登记限频器（悬停看是哪一种）"
+msgstr "限速排队：「—」是没在排队，或这个数据集的来源没有登记限频器（悬停看是哪一种）"
 
 #: src/panels/data-status/use-health-text.ts
 msgid "零量平价：成交量 0，开高低收相等（数据源停牌日给昨收）"
@@ -1306,6 +1837,14 @@ msgstr "非停牌日开高低收存在零价或负价"
 msgid "页"
 msgstr "页"
 
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "预计等待只算限频，不含上游回应的时间。"
+msgstr "预计等待只算限频，不含上游回应的时间。"
+
+#: src/panels/data-status/RateLimitSection.tsx
+msgid "频率"
+msgstr "频率"
+
 #: src/panels/data-status/CoverageSection.tsx
 msgid "首次公告"
 msgstr "首次公告"
@@ -1313,3 +1852,7 @@ msgstr "首次公告"
 #: src/panels/data-status/use-coverage-text.ts
 msgid "齐"
 msgstr "齐"
+
+#: src/panels/data-status/use-pipeline-text.ts
+msgid "龙虎榜"
+msgstr "龙虎榜"

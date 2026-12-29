@@ -72,6 +72,10 @@ msgstr "下截断 %（Cut-off Lower）"
 msgid "不支持"
 msgstr "不支持"
 
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "不知道这个品种的交易日从几点开始，没法从开盘重建盘口"
+msgstr "不知道这个品种的交易日从几点开始，没法从开盘重建盘口"
+
 #: src/panels/heatmap/HeatmapLegend.tsx
 msgid "主动买"
 msgstr "主动买"
@@ -455,8 +459,8 @@ msgstr "挂单"
 
 #: src/panels/heatmap/spec.tsx
 msgctxt "tooltip"
-msgid "挂单：盘口各价位挂单量随时间的热度。成交量场：由 K 线估算的各价位成交量，每根 K 线一列，不是逐笔、不分主动买卖"
-msgstr "挂单：盘口各价位挂单量随时间的热度。成交量场：由 K 线估算的各价位成交量，每根 K 线一列，不是逐笔、不分主动买卖"
+msgid "挂单：盘口各价位挂单量随时间的热度。成交量场：由 K 线估算的各价位成交量，每根 K 线一列，不是逐笔、不分主动买卖。逐笔委托：由每笔加单、撤单、成交重建（A 股 L2）"
+msgstr "挂单：盘口各价位挂单量随时间的热度。成交量场：由 K 线估算的各价位成交量，每根 K 线一列，不是逐笔、不分主动买卖。逐笔委托：由每笔加单、撤单、成交重建（A 股 L2）"
 
 #: src/panels/heatmap/HeatmapLegend.tsx
 msgid "挂单流动性（历史）"
@@ -504,6 +508,10 @@ msgstr "有 {count} 根没画全；价位合并调粗些或用自动可画全"
 msgid "未命名"
 msgstr "未命名"
 
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "未就绪"
+msgstr "未就绪"
+
 #: src/panels/heatmap/spec.tsx
 msgid "模板"
 msgstr "模板"
@@ -517,6 +525,10 @@ msgstr "模板：{name}"
 msgctxt "tooltip"
 msgid "横贯热力区的虚线，价格轴上有同价的标签，标签前写着「最新」"
 msgstr "横贯热力区的虚线，价格轴上有同价的标签，标签前写着「最新」"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "正在从交易日开盘重建逐笔委托盘口"
+msgstr "正在从交易日开盘重建逐笔委托盘口"
 
 #: src/panels/heatmap/heatmap-summary.ts
 #: src/panels/heatmap/HeatmapBody.tsx
@@ -622,6 +634,10 @@ msgid "这个数据源不提供订单簿"
 msgstr "这个数据源不提供订单簿"
 
 #: src/panels/heatmap/HeatmapBody.tsx
+msgid "这个数据源不提供逐笔委托"
+msgstr "这个数据源不提供逐笔委托"
+
+#: src/panels/heatmap/HeatmapBody.tsx
 msgid "这个浏览器画不了热力图"
 msgstr "这个浏览器画不了热力图"
 
@@ -636,6 +652,27 @@ msgstr "这是订单簿挂单的热度，不是成交"
 #: src/panels/heatmap/HeatmapBody.tsx
 msgid "选择一个品种看它的订单簿热力"
 msgstr "选择一个品种看它的订单簿热力"
+
+#: src/panels/heatmap/spec.tsx
+msgid "逐笔委托"
+msgstr "逐笔委托"
+
+#. placeholder {0}: '{error}'
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "逐笔委托历史没取到：{0}。连接恢复后重取"
+msgstr "逐笔委托历史没取到：{0}。连接恢复后重取"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "逐笔委托模式要委托级的逐笔数据（A 股 L2）。在设置里把数据来源换回「盘口」。"
+msgstr "逐笔委托模式要委托级的逐笔数据（A 股 L2）。在设置里把数据来源换回「盘口」。"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "逐笔委托盘口不可用"
+msgstr "逐笔委托盘口不可用"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "逐笔委托续传有缺口，正在从交易日开盘重建盘口"
+msgstr "逐笔委托续传有缺口，正在从交易日开盘重建盘口"
 
 #: src/panels/heatmap/HeatmapLegend.tsx
 msgid "隐藏图例"

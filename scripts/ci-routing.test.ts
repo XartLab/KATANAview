@@ -269,3 +269,16 @@ describe('轻量 job 读 RUNS_ON_LIGHT', () => {
     expect(lines.length).toBe(Object.keys(expected).length)
   })
 })
+
+// 汇总跟分片同进退：PR 没改界面时两个都跳过；引擎没编出来时分片跳过、汇总照跑并报红（#3463）。
+describe('浏览器测试的汇总跟分片一个条件', () => {
+  const ci = workflows.find(({ name }) => name === 'ci.yml')!.text.replaceAll('\r\n', '\n')
+  const ifOf = (job: string) => ci.match(new RegExp(`\\n  ${job}:\\n[\\s\\S]*?\\n    if: (.*)`))?.[1]
+
+  it('只差「native 成功」这一条', () => {
+    const shard = ifOf('browser-shard')
+    expect(shard).toContain("needs.dco.outputs.ui != 'false'")
+    expect(shard).toContain("needs.native.result == 'success'")
+    expect(ifOf('browser')).toBe(shard!.replace(" && needs.native.result == 'success'", ''))
+  })
+})

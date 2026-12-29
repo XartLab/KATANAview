@@ -7,7 +7,7 @@
   flex: 0 0 var(--rail-compact-h);
   min-width: 0;
   padding: 0 var(--inset-x);
-  background: var(--bg-100);
+  background: var(--kc-surface);
 }
 /* 一格全屏（workspace/pane-fullscreen.ts，照 TradingView 的全屏钮）：页面是脚本请求的全屏时收起顶栏，屏幕上只剩工作区。
    F11 那种浏览器自己的全屏不匹配 :fullscreen，不受影响。 */
@@ -47,6 +47,7 @@
   max-width: 240px;
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-workspace-busy {
   flex: none;
@@ -93,7 +94,7 @@
   flex-direction: column;
   flex: 0 0 200px;
   padding: 6px 0 12px;
-  border-right: 1px solid rgba(255, 255, 255, 0.06);
+  border-right: 1px solid var(--alpha-white-5);
   overflow-y: auto;
 }
 .kc-settings-nav button {
@@ -105,14 +106,13 @@
   margin: 2px 6px;
   padding: 0 8px;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--ink-300);
   text-align: left;
   font: var(--text-data) var(--font-sans);
   font-weight: 400;
-  line-height: 1;
-  letter-spacing: -0.01em;
+  line-height: 1.35;
   cursor: pointer;
   transition:
     background-color 0.1s,
@@ -125,10 +125,10 @@
   white-space: nowrap;
 }
 .kc-settings-nav button:hover {
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--alpha-white-3);
 }
 .kc-settings-nav button[aria-current='true'] {
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--alpha-white-6);
   color: var(--ink-100);
   font-weight: 600;
 }
@@ -257,7 +257,7 @@
   width: 44px;
   height: 44px;
   border: 1px solid var(--signal-orange);
-  border-radius: 10px;
+  border-radius: var(--radius-overlay);
   color: var(--signal-orange);
   font: var(--text-display) var(--font-display);
   font-weight: 700;
@@ -289,7 +289,7 @@
   padding: 8px 12px;
   overflow: auto;
   border: 1px solid var(--line-100);
-  border-radius: 8px;
+  border-radius: var(--radius-overlay);
   color: var(--ink-200);
   font: var(--text-body) var(--font-sans);
 }
@@ -326,7 +326,7 @@
   height: 28px;
   padding: 0;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--ink-100);
   line-height: 1;
@@ -337,7 +337,7 @@
 }
 .kc-menu-trigger:hover,
 .kc-menu-trigger[aria-expanded='true'] {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
 }
 .kc-menu-trigger:active {
   transform: scale(0.92);
@@ -415,12 +415,13 @@
 }
 .kc-tab-shell:hover {
   color: var(--ink-200);
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--alpha-white-2);
 }
 .kc-tab-shell.active {
   color: var(--ink-100);
   background: var(--bg-300);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  /* 顶部内高光是「受光的上沿」，各主题都是白色（Paper 的 --plate 也是白高光）；浅底上它几乎看不见，不会变成一道暗线。 */
+  box-shadow: inset 0 1px 0 var(--alpha-white-10);
 }
 .kc-tab-shell[data-workspace-tab],
 .kc-tab-shell[data-workspace-tab] .kc-tab {
@@ -464,6 +465,7 @@
 .kc-tab-name {
   overflow: hidden;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-tab-close {
   display: grid;
@@ -473,7 +475,7 @@
   height: 20px;
   padding: 0;
   border: 0;
-  border-radius: 5px;
+  border-radius: var(--radius-inner);
   background: transparent;
   color: var(--ink-300);
 }
@@ -483,7 +485,7 @@
 }
 .kc-tab-close:hover:not(:disabled) {
   color: var(--ink-100);
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--alpha-white-5);
 }
 .kc-tab-rename {
   display: flex;
@@ -496,9 +498,9 @@
   min-width: 0;
   height: 24px;
   padding: 0 6px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 5px;
-  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--alpha-white-10);
+  border-radius: var(--radius-inner);
+  background: var(--alpha-white-3);
   font: var(--text-data) var(--font-sans);
   line-height: 1;
 }
@@ -510,7 +512,7 @@
   height: 28px;
   padding: 0;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--ink-300);
   transition:
@@ -519,7 +521,7 @@
 }
 .kc-tab-add:hover,
 .kc-tab-add[aria-expanded='true'] {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
   color: var(--ink-100);
 }
 /* 「.」快捷菜单的定位锚（#726）：零宽，紧贴在「+」前面，只给弹层找位置，不聚焦、不读屏。 */
@@ -548,7 +550,7 @@
   padding: 2px 4px;
 }
 .kc-layout-row + .kc-layout-row {
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 1px solid var(--alpha-white-5);
 }
 .kc-layout-count {
   flex: 0 0 18px;
@@ -561,13 +563,13 @@
   place-items: center;
   width: 28px;
   height: 28px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   color: var(--ink-300);
   cursor: pointer;
   outline: none;
 }
 .kc-layout-item[data-highlighted] {
-  background: rgba(255, 255, 255, 0.08);
+  background: var(--alpha-white-7);
   color: var(--ink-100);
 }
 .kc-layout-icon rect {
@@ -580,7 +582,7 @@
   position: fixed;
   /* 卡片是 z-50（下面 .kc-tour-pop）：框压在工作区上面、卡片下面，卡片盖住框的地方看得见卡片。 */
   z-index: 49;
-  border-radius: 4px;
+  border-radius: var(--radius-md);
   outline: 2px solid var(--signal-orange);
   outline-offset: 2px;
   pointer-events: none;
@@ -594,9 +596,7 @@
   border: 1px solid var(--alpha-white-6);
   border-radius: var(--radius-overlay);
   background: var(--bg-400);
-  box-shadow:
-    0 16px 48px rgba(0, 0, 0, 0.55),
-    0 2px 8px rgba(0, 0, 0, 0.3);
+  box-shadow: var(--shadow-overlay);
   color: var(--ink-200);
   font: var(--text-body) var(--font-sans);
   outline: 0;
@@ -636,7 +636,7 @@
   min-width: 0;
   padding-left: 8px;
   margin-left: 4px;
-  border-left: 1px solid rgba(255, 255, 255, 0.06);
+  border-left: 1px solid var(--alpha-white-5);
   overflow-x: auto;
 }
 /* 顶栏上的本机服务状态（决策记录 0020）：状态灯加一句话，平时是灰字，不抢眼；点一下打开连接窗。 */
@@ -673,7 +673,7 @@
   margin-left: 4px;
 }
 .kc-service-status:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
   color: var(--ink-100);
 }
 .kc-service-status:focus-visible {
@@ -705,7 +705,7 @@
 }
 .kc-trade-lock:hover,
 .kc-pending-queue:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
   color: var(--ink-100);
 }
 .kc-trade-lock.is-locked {
@@ -715,7 +715,7 @@
 .kc-trade-lock-engine {
   color: var(--signal-amber);
 }
-.kc-pending-queue {
+.kc-pending-queue[data-waiting='true'] {
   border-color: var(--signal-amber);
   color: var(--signal-amber);
 }
@@ -743,7 +743,7 @@
   gap: 12px;
   padding: 6px 8px;
   border: 1px solid var(--line-100);
-  border-radius: 7px;
+  border-radius: var(--radius-control);
 }
 .kc-pending-list li div {
   display: grid;
@@ -754,7 +754,33 @@
   line-height: 16px;
   font-variant-numeric: tabular-nums;
 }
+.kc-pending-list li[data-cycle] {
+  flex-direction: column;
+  align-items: stretch;
+}
+.kc-pending-list li[data-cycle] > span {
+  justify-content: flex-end;
+}
+.kc-proposal-expiry {
+  color: var(--ink-100);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.kc-cycle-steps {
+  margin: var(--space-2) 0;
+  line-height: 1.9;
+  white-space: pre-line;
+  font-variant-numeric: tabular-nums;
+}
+.kc-pending-list .kc-cycle-progress {
+  margin: 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+  font-variant-numeric: tabular-nums;
+}
 .kc-pending-list li small {
+  overflow-wrap: anywhere;
   color: var(--ink-300);
   font-size: var(--text-caption-size);
 }
@@ -778,7 +804,7 @@
   flex: none;
   padding: 2px 6px;
   border: 1px solid var(--line-200);
-  border-radius: 4px;
+  border-radius: var(--radius-md);
   color: var(--ink-200);
   font: var(--text-micro) var(--font-sans);
   line-height: 1.4;
@@ -799,8 +825,8 @@
   margin: 4px 0 0;
   padding: 6px 8px;
   overflow: auto;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.04);
+  border-radius: var(--radius-control);
+  background: var(--alpha-white-3);
   color: var(--ink-200);
   font: var(--text-caption) var(--font-mono);
   line-height: 1.45;
@@ -809,7 +835,12 @@
 }
 .kc-pending-list ul.is-done {
   margin-top: 12px;
-  opacity: 0.7;
+}
+.kc-pending-list .is-done small {
+  color: var(--ink-200);
+}
+.kc-pending-list .is-done [data-state='rejected'] small:last-child {
+  color: var(--signal-amber);
 }
 /* 顶栏右端的提示音开关：关着时图标换成静音、带一点琥珀色，一眼看得出。 */
 .kc-sound-toggle {
@@ -822,7 +853,7 @@
   margin-left: auto;
   padding: 0;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--ink-300);
   cursor: pointer;
@@ -831,7 +862,7 @@
     color 0.12s;
 }
 .kc-sound-toggle:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
   color: var(--ink-100);
 }
 .kc-sound-toggle.is-off {
@@ -850,7 +881,7 @@
   height: 28px;
   padding: 0 8px;
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--ink-200);
   font: var(--text-data) var(--font-sans);
@@ -859,8 +890,17 @@
     background-color 0.12s,
     color 0.12s;
 }
+.kc-day-board {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 4px;
+}
+.kc-day-board:disabled {
+  opacity: 0.45;
+}
 .kc-pinned-tool:hover {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
   color: var(--ink-100);
 }
 
@@ -1101,7 +1141,7 @@ html.is-pane-dragging * {
   gap: 4px;
   min-width: 0;
   padding: 0 var(--inset-x);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid var(--alpha-white-5);
   background: var(--bg-300);
   cursor: default;
 }
@@ -1160,21 +1200,115 @@ html.is-pane-dragging * {
 .kc-empty-choose {
   min-width: 150px;
 }
-/* 格子里叠了几个面板时的标签：排在头部最左、跟工具条同一行（#2138），不另占一行。最多占头部一半，剩下的给工具条（它按宽度把工具收进「»」）。 */
+/* 格子里叠了几个面板时的页签（#2357）：页签按自然宽度排、不缩，名字不会被截成一个字。页签加工具一行放得下就同一行（头部里，工具条紧跟页签），
+   放不下才分两行：头部换行（.kc-panel-header.is-stacked），第一行只有页签，工具条在第二行（.kc-pane-toolrow）。页签自己一行也放不下的由 PaneTabs 收进「…N」
+   （量宽度用 .kc-widget-tabs-ghost 里看不见的影子）。判断在 use-stacked-head.ts。 */
+.kc-pane-head {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  min-width: 0;
+}
+.kc-panel-header.is-tabbed {
+  flex: 0 0 32px;
+}
+.kc-pane-tabrow {
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  align-self: stretch;
+  min-width: 0;
+  margin-left: calc(-1 * var(--inset-x));
+}
+/* 没有工具条的一行（未实装面板、tools 为空的面板，#2357 审查）：页签条也占满这一行，PaneTabs 才量得出可用宽度，放不下时收进「…N」。 */
+.kc-pane-tabrow.is-toolless {
+  flex: 1 1 0;
+}
+/* 两行时第一行只有页签，页签条占满这一行；一行时只占页签自己的宽，右边是工具条。 */
+.kc-panel-header.is-stacked .kc-pane-tabrow {
+  flex: 1 1 0;
+}
 .kc-widget-tabs {
   display: flex;
   flex: 0 1 auto;
   align-self: stretch;
   min-width: 0;
-  max-width: 50%;
-  margin-left: calc(-1 * var(--inset-x));
   overflow: hidden;
+}
+.k-tool.kc-tool-more.kc-tabs-more {
+  position: relative;
+  flex: none;
+  width: auto;
+  min-width: 24px;
+  margin: 0 2px;
+  padding: 0 6px;
+  font: var(--text-data) var(--font-sans);
+}
+/* 当前页签的工具。一行时外框不占盒子，工具条跟页签一样直接排在头部里；两行时头部换行，它排到最后、独占第二行，
+   高度与标题栏一样（32，细线算在里面）。两行的标题栏要正好比一行高 32：图表收工具时按第二行的高补回去
+   （use-small-chart.ts），差 1px 就在分界上来回跳。所以两行是 64（含底边线），第一行的页签条让出那 1px。 */
+.kc-pane-toolrow {
+  display: contents;
+}
+.kc-panel-header.is-tabbed.is-stacked {
+  flex: 0 0 64px;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  height: 64px;
+  row-gap: 0;
+}
+.kc-panel-header.is-stacked .kc-pane-tabrow {
+  height: 31px;
+}
+.kc-panel-header.is-stacked .kc-pane-toolrow {
+  display: flex;
+  flex: 0 0 calc(100% + 2 * var(--inset-x));
+  align-items: center;
+  order: 1;
+  min-width: 0;
+  height: 32px;
+  margin: 0 calc(-1 * var(--inset-x));
+  padding: 0 var(--inset-x);
+  border-top: 1px solid color-mix(in srgb, var(--ink-100) 6%, transparent);
+}
+:root[data-theme='graphite'] .kc-panel-header.is-stacked .kc-pane-toolrow {
+  border-top-color: var(--glass-edge);
+}
+/* 收起页签的提醒灯压在「…N」右上角，不改按钮宽度（放得下几个页签按这个宽度算）。 */
+.kc-tabs-more .k-led {
+  position: absolute;
+  top: 6px;
+  right: 0;
+}
+/* 量宽度的影子：不占位、不可见、不可点；名字走 ::before，DOM 里没有文字。 */
+.kc-widget-tabs-ghost {
+  position: absolute;
+  top: 0;
+  left: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.kc-widget-tab-ghost {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+}
+.kc-widget-tab-ghost .kc-widget-tab-label::before {
+  content: attr(data-text);
+}
+.kc-widget-tab-ghost-dot {
+  display: block;
+  width: 8px;
+  height: 8px;
 }
 .kc-widget-tab {
   display: flex;
   align-items: center;
-  flex: 0 1 auto;
+  flex: 0 0 auto;
   min-width: 44px;
+  /* 160：沿用 #2138 的上限（没有新的实测）；默认的面板名最长「市场深度」「品种详情」，远不到，超长的自定义名字省略。 */
   max-width: 160px;
   border-right: 1px solid var(--line-100);
   color: var(--ink-300);
@@ -1183,9 +1317,8 @@ html.is-pane-dragging * {
 .kc-widget-tab:hover {
   color: var(--ink-100);
 }
-/* 当前标签不让位：别的标签缩到省略号，它写全。 */
+/* 当前标签：亮底、顶上一条橙线。 */
 .kc-widget-tab.active {
-  flex-shrink: 0;
   background: var(--bg-000);
   color: var(--ink-100);
   box-shadow: inset 0 2px 0 var(--line-200);
@@ -1223,7 +1356,7 @@ html.is-pane-dragging * {
   width: 18px;
   height: 20px;
   margin-right: 2px;
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--radius-sm);
   color: var(--ink-300);
   font-size: var(--text-body-size);
   line-height: 1;
@@ -1255,9 +1388,9 @@ html.is-pane-dragging * {
   gap: 2px;
   margin: 8px 12px;
   padding: 4px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--alpha-white-5);
+  border-radius: var(--radius-overlay);
+  background: color-mix(in srgb, var(--ink-100) 2%, transparent);
   min-height: 200px;
   overflow: auto;
 }
@@ -1268,7 +1401,7 @@ html.is-pane-dragging * {
   gap: 8px;
   min-height: 32px;
   padding: 0 8px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   font: var(--text-body) var(--font-sans);
   font-variant-numeric: tabular-nums;
   outline: 0;
@@ -1306,10 +1439,10 @@ html.is-pane-dragging * {
   letter-spacing: var(--text-micro-tracking);
 }
 .kc-manager-row:not(.is-head):hover {
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--alpha-white-3);
 }
 .kc-manager-row[aria-selected='true'] {
-  background: rgba(255, 255, 255, 0.07);
+  background: var(--alpha-white-6);
   color: var(--ink-100);
 }
 
@@ -1330,7 +1463,7 @@ html.is-pane-dragging * {
   display: flex;
   gap: 2px;
   margin: 8px 12px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  border-bottom: 1px solid var(--alpha-white-5);
 }
 .kc-mine-tab {
   height: 30px;
@@ -1360,9 +1493,9 @@ html.is-pane-dragging * {
   gap: 2px;
   margin: 8px 12px;
   padding: 4px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--alpha-white-5);
+  border-radius: var(--radius-overlay);
+  background: color-mix(in srgb, var(--ink-100) 2%, transparent);
 }
 .kc-mine-row {
   display: grid;
@@ -1371,7 +1504,7 @@ html.is-pane-dragging * {
   gap: 8px;
   min-height: 34px;
   padding: 0 4px 0 8px;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   font: var(--text-body) var(--font-sans);
   font-variant-numeric: tabular-nums;
 }
@@ -1384,10 +1517,10 @@ html.is-pane-dragging * {
 }
 .kc-mine-row:not(.is-head):hover,
 .kc-mine-row:not(.is-head):focus-within {
-  background: rgba(255, 255, 255, 0.04);
+  background: var(--alpha-white-3);
 }
 .kc-mine-row.is-current {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--alpha-white-5);
 }
 .kc-mine-name {
   display: flex;
@@ -1463,6 +1596,20 @@ html.is-pane-dragging * {
   align-items: center;
   gap: 8px;
 }
+/* 逐笔存档的说明比别的设置长：窄的时候右边的框换到下一行，不把字挤成一条。 */
+.kc-alert-row.kc-trade-row {
+  flex-wrap: wrap;
+  row-gap: 6px;
+  padding-block: 6px;
+}
+.kc-trade-row > .kc-alert-label,
+.kc-trade-row > .kc-okx-note {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.kc-trade-row > .kc-alert-label small {
+  overflow-wrap: anywhere;
+}
 /* 「设置 › 网络」的几个输入框：左边的说明长短不一，框要一样宽、对齐。 */
 .kc-alert-row.kc-net-field .k-in {
   flex: none;
@@ -1515,6 +1662,28 @@ html.is-pane-dragging * {
 .kc-packs-list > li + li {
   border-top: 1px solid var(--line-100);
 }
+/* 行首一个启停开关（#2783），行本身仍是进详情的按钮；装载失败的原因写在行下面一行。 */
+.kc-packs-item {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 8px;
+  padding-left: 4px;
+}
+.kc-packs-item > .kc-packs-row {
+  width: auto;
+  min-width: 0;
+}
+/* 装载失败的原因写在名字下面一行，跟名字左对齐（第二列）。 */
+.kc-packs-reason {
+  grid-column: 2;
+  overflow: hidden;
+  margin: 0 0 8px;
+  padding: 0 4px;
+  font: var(--text-caption) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .kc-packs-row {
   display: flex;
   align-items: center;
@@ -1522,7 +1691,7 @@ html.is-pane-dragging * {
   width: 100%;
   padding: 12px 4px;
   border: 0;
-  border-radius: var(--radius-sm, 6px);
+  border-radius: var(--radius-sm);
   background: transparent;
   color: var(--ink-100);
   font: var(--text-body) var(--font-sans);
@@ -1588,7 +1757,7 @@ html.is-pane-dragging * {
 .kc-packs-confirm {
   padding: 12px 16px;
   border: 1px solid var(--line-100);
-  border-radius: var(--radius-md, 8px);
+  border-radius: var(--radius-md);
   background: var(--bg-400);
 }
 .kc-packs-confirm h3,
@@ -1612,6 +1781,310 @@ html.is-pane-dragging * {
   display: flex;
   gap: 8px;
   padding-top: 8px;
+}
+/* 设置 › 自建页面：清单一行一张页；编辑器左表单右预览，中间一条细线。 */
+.kc-upage-page {
+  gap: var(--space-2);
+}
+.kc-upage-toolbar {
+  display: flex;
+  gap: var(--space-2);
+}
+.kc-upage-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.kc-upage-toolbar label:focus-within {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.kc-upage-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-upage-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  width: 100%;
+  height: 100%;
+  padding: var(--space-3);
+  border: 1px solid var(--line-100);
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 17px;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-hover) var(--ease-hover),
+    border-color var(--dur-hover) var(--ease-hover);
+}
+.kc-upage-card b {
+  color: var(--ink-100);
+  font: 600 var(--text-body) var(--font-sans);
+}
+.kc-upage-card:hover:not(:disabled) {
+  border-color: var(--line-200, var(--line-100));
+  background: var(--bg-400);
+}
+.kc-upage-card:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.kc-upage-list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.kc-upage-list > li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-1);
+}
+.kc-upage-list > li + li {
+  border-top: 1px solid var(--line-100);
+}
+.kc-upage-row-main {
+  display: flex;
+  flex: 1 1 160px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+}
+.kc-upage-row-name {
+  overflow: hidden;
+  max-width: 100%;
+  color: var(--ink-100);
+  font: 500 var(--text-body) var(--font-sans);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-upage-list > li.is-off .kc-upage-row-name {
+  color: var(--ink-300);
+}
+.kc-upage-row-meta {
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-upage-row-off {
+  flex-basis: 100%;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-upage-row-off.is-bad {
+  color: var(--signal-red);
+}
+.kc-upage-row-actions {
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
+}
+.kc-upage-editor {
+  display: grid;
+  grid-template-columns: minmax(300px, 380px) minmax(0, 1fr);
+  gap: 0;
+  min-height: 100%;
+}
+.kc-upage-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-1) var(--space-4) var(--space-4) 0;
+  border-right: 1px solid var(--line-100);
+}
+.kc-upage-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.kc-upage-field > legend,
+.kc-upage-label {
+  padding: 0;
+  color: var(--ink-200);
+  font: 500 var(--text-caption) var(--font-sans);
+}
+.kc-upage-field > legend {
+  margin-bottom: var(--space-2);
+}
+.kc-upage-inline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+.kc-upage-hint {
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 17px;
+}
+.kc-upage-error {
+  margin: 0;
+  color: var(--signal-red);
+  font: var(--text-caption) var(--font-sans);
+  line-height: 17px;
+}
+.kc-upage-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.kc-upage-chip {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  max-width: 100%;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--line-100);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-hover) var(--ease-hover),
+    border-color var(--dur-hover) var(--ease-hover);
+}
+.kc-upage-chip:hover {
+  background: var(--bg-400);
+}
+.kc-upage-chip[aria-pressed='true'] {
+  border-color: var(--accent-edge);
+  background: var(--bg-400);
+  color: var(--ink-100);
+}
+.kc-upage-chip:active {
+  transform: scale(0.97);
+}
+.kc-upage-chip-order {
+  color: var(--accent);
+  font: 600 var(--text-caption) var(--font-mono);
+}
+.kc-upage-chip-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-upage-chip-type {
+  color: var(--ink-300);
+  font-size: var(--text-caption-size);
+}
+.kc-upage-filter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--space-2);
+}
+.kc-upage-filter > .kc-upage-error {
+  grid-column: 1 / -1;
+}
+.kc-upage-filter .k-sel {
+  width: 100%;
+  min-width: 0;
+}
+.kc-upage-limit {
+  width: 120px;
+}
+.kc-upage-page .kc-packs-error {
+  margin: 0;
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-upage-filter-value {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: 112px;
+}
+.kc-upage-unit {
+  flex: none;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-mono);
+}
+.kc-upage-field > .k-btn.sm {
+  align-self: flex-start;
+}
+.kc-upage-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--line-100);
+}
+.kc-upage-preview {
+  /* 表单比窗口高：往下滚时预览停在顶上，改哪一项都看得见结果。 */
+  position: sticky;
+  top: 0;
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-1) 0 var(--space-4) var(--space-4);
+}
+/* 嵌入页没有内容高度可撑（iframe 默认只有 150px 高），按窗口高给一半。 */
+.kc-upage-preview > .kc-upage-panel {
+  height: 50vh;
+}
+.kc-upage-preview > header {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+.kc-upage-preview h4 {
+  margin: 0;
+  color: var(--ink-100);
+  font: 600 var(--text-body) var(--font-sans);
+}
+.kc-upage-state {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-3);
+  color: var(--ink-200);
+  font: var(--text-body) var(--font-sans);
+}
+.kc-upage-state p,
+.kc-upage-state ul {
+  margin: 0;
+}
+.kc-upage-state ul {
+  padding-left: var(--space-4);
+}
+@media (max-width: 960px) {
+  .kc-upage-editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kc-upage-form {
+    padding-right: 0;
+    border-right: 0;
+  }
+  .kc-upage-preview {
+    position: static;
+    padding-left: 0;
+    border-top: 1px solid var(--line-100);
+  }
+  .kc-upage-filter {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
 }
 /* 「设置 › 外观」页的行：照设置行（OpenMarket i-overlay-settings-row）——标题一行、灰色说明一行、控件靠右，行与行之间留白、画一条细线。 */
 .kc-appearance-row {
@@ -1661,18 +2134,22 @@ html.is-pane-dragging * {
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
-.kc-sound-tests {
-  display: flex;
+/* 窄窗里套装和事件行的控件换到下一行，不把字挤成一条、也不顶出窗外。 */
+.kc-sound-set,
+.kc-alert-row.kc-sound-event {
   flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
+  row-gap: 6px;
 }
-.kc-sound-group {
-  margin-left: 6px;
-  color: var(--ink-300);
-  font: var(--text-caption) var(--font-sans);
-  line-height: 1;
+.kc-sound-set .k-seg {
+  flex-wrap: wrap;
+  max-width: 100%;
+}
+.kc-alert-row.kc-sound-event {
+  padding-block: 4px;
+}
+.kc-sound-event > .kc-alert-label {
+  flex: 1 1 180px;
+  min-width: 0;
 }
 /* 「设置 › 行情刷新」（#2926）：间隔滑块带读数；一个开关带几个子开关的一节，子行缩进。 */
 .kc-refresh-slider {
@@ -1708,6 +2185,12 @@ html.is-pane-dragging * {
   padding-top: 8px;
   border-top: 1px solid var(--line-100);
 }
+.kc-sound-events-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
 .kc-sound-events-title {
   margin: 4px 0;
   color: var(--ink-300);
@@ -1716,8 +2199,19 @@ html.is-pane-dragging * {
 }
 .kc-sound-event-controls {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
   gap: 8px;
+  max-width: 100%;
+  margin-left: auto;
+}
+/* 单独换过声音的行：下拉里的字换成强调色。 */
+.kc-sound-event.is-own .k-sel {
+  color: var(--accent);
+}
+.kc-alert-label .kc-sound-error {
+  color: var(--signal-red);
 }
 .kc-alert-symbol {
   display: inline-flex;
@@ -1776,7 +2270,7 @@ html.is-pane-dragging * {
   margin: 0 4px;
   padding: 2px 6px;
   border: 1px solid var(--signal-amber);
-  border-radius: 8px;
+  border-radius: var(--radius-overlay);
   color: var(--signal-amber);
   font: var(--text-micro) var(--font-sans);
 }
@@ -1800,11 +2294,11 @@ html.is-pane-dragging * {
   gap: 12px;
   min-height: 40px;
   padding: 4px 12px;
-  border-radius: 8px;
+  border-radius: var(--radius-overlay);
   cursor: pointer;
 }
 .kc-qs-row[aria-selected='true'] {
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--alpha-white-4);
 }
 .kc-qs-row > svg.lucide {
   width: 16px;
@@ -1832,12 +2326,14 @@ html.is-pane-dragging * {
   font: var(--text-body) var(--font-sans);
   font-weight: 500;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-qs-main small {
   overflow: hidden;
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-qs-kind {
   color: var(--ink-300);
@@ -1853,7 +2349,7 @@ html.is-pane-dragging * {
   justify-items: center;
   align-items: start;
   padding-top: 18vh;
-  background: var(--bg-100);
+  background: var(--kc-surface);
   color: var(--ink-100);
   overflow: hidden;
 }
@@ -1926,7 +2422,7 @@ html.is-pane-dragging * {
 .kc-gate-command {
   align-self: flex-start;
   padding: var(--space-1) var(--space-2);
-  background: var(--bg-100);
+  background: var(--kc-surface);
   border: 1px solid var(--line-100);
   color: var(--ink-100);
   font: var(--text-data) var(--font-mono);
@@ -2017,8 +2513,8 @@ html.is-pane-dragging * {
   gap: 8px;
   padding: 8px 12px;
   border: 1px solid var(--line-100);
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.03);
+  border-radius: var(--radius-control);
+  background: var(--alpha-white-2);
   color: var(--ink-100);
   font: var(--text-data) var(--font-sans);
 }
@@ -2043,7 +2539,7 @@ html.is-pane-dragging * {
   flex: 1;
   min-height: 140px;
   border: 1px solid var(--line-100);
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   overflow: hidden;
 }
 .kc-tr-head {
@@ -2088,15 +2584,15 @@ html.is-pane-dragging * {
 .kc-tr-text {
   width: 100%;
   padding: 6px 8px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--alpha-white-7);
+  border-radius: var(--radius-control);
+  background: var(--alpha-white-3);
   color: var(--ink-100);
   font: var(--text-body) var(--font-sans);
   resize: vertical;
 }
 .kc-tr-text.err {
-  border-color: rgba(255, 90, 90, 0.55);
+  border-color: color-mix(in srgb, var(--signal-red) 55%, transparent);
 }
 .kc-tr-issue {
   min-height: 17px;
@@ -2471,6 +2967,7 @@ html.is-pane-dragging * {
   color: var(--k-content-primary-foreground);
   font-weight: 600;
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-tlib-row-hint {
   flex: 0 1 auto;
@@ -2479,6 +2976,7 @@ html.is-pane-dragging * {
   color: var(--k-status-warn-foreground);
   font: var(--text-caption) var(--font-sans);
   text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .kc-tlib-status {
   color: var(--k-content-tertiary-foreground);
@@ -2691,6 +3189,39 @@ html.is-pane-dragging * {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+}
+
+/* 多股对比条（#3005，shell/workspace/CompareBar.tsx）：画布上面一行，高度同试穿条（32px），中性底，不抢图的颜色。 */
+.kc-compare-bar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  min-height: 32px;
+  padding: 4px 12px;
+  border-bottom: 1px solid var(--line-100);
+  background: var(--bg-200);
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-compare-bar-title {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.kc-compare-bar-sync {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  color: var(--ink-200);
+}
+.kc-compare-bar-day {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--ink-200);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 /* 「设置 › 声音 › 语音播报」（#3048）：跟「按事件」一样的一节；行内提示贴着开关那一行；档的勾选一档一行、靠右对齐；
    试听那一行下面另起一行写「会念：…」，整句可折行，不截断（截断了就听不出读法）。 */

@@ -12,7 +12,7 @@ const signal = new AbortController().signal
 const source = simAshareProvider().open(clock)
 
 describe('模拟行情的 A 股提供方', () => {
-  it('声明六项能力；目录只留 A 股场所的品种，ref 是代码.场所', async () => {
+  it('声明七项能力（含财务报表，#3021）；目录只留 A 股场所的品种，ref 是代码.场所', async () => {
     expect(simAshareProvider().provides).toEqual([
       'directory',
       'bars.daily',
@@ -20,6 +20,7 @@ describe('模拟行情的 A 股提供方', () => {
       'quotes',
       'adjustFactors',
       'depth5',
+      'financials',
     ])
     const { instruments, quotes } = await source.directory!()
     expect(instruments.length).toBeGreaterThan(0)
@@ -27,6 +28,12 @@ describe('模拟行情的 A 股提供方', () => {
     expect(instruments.every((item) => item.ref === `${item.code}.${item.venue}`)).toBe(true)
     expect(instruments.map((item) => item.ref)).toContain('605990.XSHG')
     expect([...quotes.keys()].every((ref) => instruments.some((item) => item.ref === ref))).toBe(true)
+  })
+
+  it('财务报表经模拟源的 cn.financials 取（只给到服务时钟那天已公告的）', async () => {
+    const table = await source.financials!({ symbol: '605990.XSHG' }, signal)
+    expect(table.rows.length).toBeGreaterThan(0)
+    expect(table.rows.every((row) => row.symbol === '605990.XSHG')).toBe(true)
   })
 
   it('K 线、因子按 A 股的 ref（代码.场所）取，价格就是模拟市场里同一只的；没有的 A 股报 not_found', async () => {

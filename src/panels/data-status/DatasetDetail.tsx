@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { DistributionBars } from '@katana-ui/react/quant'
 import { useLingui } from '@lingui/react/macro'
-import type { CSSProperties } from 'react'
+import type { CSSProperties, ReactNode } from 'react'
 import type { DatasetStatus, GapStatus } from '../../connections/sources/data-status'
 import { formatDate, formatDateTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
@@ -25,6 +25,7 @@ export function DatasetDetail({
   canRefetch,
   notice,
   onRefetch,
+  limit,
 }: {
   dataset: DatasetStatus
   busy: boolean
@@ -32,6 +33,8 @@ export function DatasetDetail({
   canRefetch: boolean
   notice: string | null
   onRefetch: (span: { from: number; to: number }) => void
+  /** 「限速」一段（#3002，RateLimitSection），放在缺口与取数记录之间：排队与冷却解释「为什么慢」。 */
+  limit?: ReactNode
 }) {
   const { t } = useLingui()
   const outcomeText = useOutcomeText()
@@ -97,6 +100,7 @@ export function DatasetDetail({
           </>
         )}
       </section>
+      {limit}
       <section aria-label={t`最近取数记录`}>
         <h4 className="kc-data-title">{t`最近取数记录`}</h4>
         {dataset.outcomes.length === 0 ? (

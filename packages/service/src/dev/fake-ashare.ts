@@ -3,6 +3,7 @@
 // 只在 dev/ 里（依赖规则 no-sim-in-product：正式入口摸不到这里）。响应的形状照 #447、#462 调研笔记里的事实（真接口上待核对），数据是确定性的算出来的：
 // 价格是交易日序号的正弦，量是序号取模，没有任何真实行情。名称是 GBK 字节（腾讯行情、盘后包都是 GBK）。
 
+import { listenHttp } from '../listen-http.ts'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { zipSync } from 'fflate'
@@ -210,25 +211,38 @@ export function fakePools(path: string): Record<string, unknown>[] {
   return []
 }
 
-/** 东方财富板块列表（clist）：概念、行业各三个假板块，字段照 stock-sdk fetchBoardList 用到的那几个（f124 是更新时刻，Unix 秒）。 */
-export function fakeBoards(fs: string, updatedAt: number): Record<string, unknown>[] {
-  const board = (code: string, change: number, leader: string) => ({
-    f2: 1000 + change * 10,
-    f3: change,
-    f4: change * 10,
-    f8: 1.5,
-    f12: code,
-    f14: `Fake board ${code}`,
-    f20: 1_000_000_000_000,
-    f104: 30,
-    f105: 10,
-    f124: Math.floor(updatedAt / 1000),
-    f128: leader,
-    f136: 10,
+/** 腾讯板块排行（getRank）：概念、行业各三个假板块，字段照 2026-12-26 的真实响应（数都是文字，总市值是亿元，zgb 是上涨家数/成分数）；BK0004 是属性类，连接器要剔掉。 */
+export function fakeBoards(type: string): Record<string, unknown>[] {
+  const board = (code: string, change: number, leader: [string, string] | null, name = `Fake board ${code}`) => ({
+    code,
+    name,
+    zxj: (1000 + change * 10).toFixed(2),
+    zdf: change.toFixed(2),
+    zd: (change * 10).toFixed(2),
+    zsz: '10000.00',
+    hsl: '1.50',
+    zgb: '30/41',
+    lzg: leader ? { code: leader[0], name: leader[1], zdf: '10.00' } : { code: '', name: '', zdf: '' },
   })
-  return fs.includes('t:3')
-    ? [board('BK0001', 1.5, 'Fake 600519'), board('BK0002', 3.2, 'Fake 300750'), board('BK0003', -0.4, '-')]
-    : [board('BK0101', -1.2, 'Fake 688981'), board('BK0102', 0.8, 'Fake 600519'), board('BK0103', 2.1, 'Fake 920992')]
+  return type === 'gn'
+    ? [
+        board('pt02GN0002', 3.2, ['sz300750', 'Fake 300750']),
+        board('pt02GN0004', 2.4, ['sh600519', 'Fake 600519'], 'MSCI'),
+        board('pt02GN0001', 1.5, ['sh600519', 'Fake 600519']),
+        board('pt02GN0003', -0.4, null),
+      ]
+    : [
+        board('pt01800003', 2.1, ['bj920992', 'Fake 920992']),
+        board('pt01800002', 0.8, ['sh600519', 'Fake 600519']),
+        board('pt01800001', -1.2, ['sh688981', 'Fake 688981']),
+      ]
+}
+
+/** 腾讯板块的成分（getBoardRankList）：pt02GN0001 有两只，别的编号回空名单（真上游不认识的编号也这样）。 */
+export function fakeBoardMembers(code: string): Record<string, unknown>[] {
+  if (code !== 'pt02GN0001') return []
+  const member = (symbol: string, change: string) => ({ code: symbol, name: symbol, zdf: change, turnover: '316658' })
+  return [member('sh600519', '10.00'), member('sh688981', '-1.20')]
 }
 
 /** 东方财富涨跌分布（getTopicZDFenBu）：k ∈ [−11, 11] 的单键字典，数是写死的。 */
@@ -392,7 +406,8 @@ export type FakeAshare = {
       | 'eastmoney'
       | 'emtopic'
       | 'emdc'
-      | 'emclist'
+      | 'txboards'
+      | 'txboardk'
       | 'emulist'
       | 'tdx'
       | 'sina'
@@ -401,6 +416,8 @@ export type FakeAshare = {
       | 'sinamem'
       | 'thshot'
       | 'emnews'
+      | 'jin10'
+      | 'cls'
       | 'sinaq'
       | 'cffex'
       | 'cninfo',
@@ -568,6 +585,41 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
     }
   }
 
+  /** 金十快讯：headline 2 比东方财富早 1 分钟报；另有一条会员内容、一条英文版。形状照 2026-12-26 的真实响应（exchanges/ashare/jin10.ts）。 */
+  function jin10News(): string {
+    const item = (index: number, minutesAgo: number, channel: number[], data: Record<string, unknown>) => ({
+      id: `2026111200000${index}`,
+      time: new Date(now() + BEIJING - minutesAgo * 60_000).toISOString().slice(0, 19).replace('T', ' '),
+      type: 0,
+      important: 0,
+      channel,
+      data: { title: '', ...data },
+    })
+    const list = [
+      item(4, 2, [1], { content: '', lock: true }),
+      item(5, 3, [5], { content: 'English edition.' }),
+      item(2, 6, [1, 3], { content: '<b>Fake headline 2</b>' }),
+    ]
+    return `var newest = ${JSON.stringify(list)};`
+  }
+
+  /** 财联社电报：一条独有的（挂了股票与题材）、一条广告。签名不对照上游回 errno 10012。 */
+  function clsNews(query: URLSearchParams) {
+    const sign = query.get('sign')
+    if (sign !== 'd41556984a26bb242d388ce81c66a176') return { errno: '10012', msg: 'bad sign' }
+    const item = (id: number, minutesAgo: number, ad: number) => ({
+      id,
+      ctime: Math.floor((now() - minutesAgo * 60_000) / 1000),
+      title: `Fake telegraph ${id}`,
+      content: `Fake telegraph body ${id}.`,
+      level: 'B',
+      is_ad: ad,
+      subjects: [{ subject_name: 'Fake theme' }],
+      stock_list: [{ StockID: 'sh600519', name: 'Fake' }],
+    })
+    return { errno: 0, msg: '', data: { roll_data: [item(9, 10, 0), item(8, 11, 1)] } }
+  }
+
   function eastmoney(query: URLSearchParams) {
     const [market, code] = (query.get('secid') ?? '').split('.')
     const security = FAKE_SECURITIES.find(
@@ -597,6 +649,13 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
       const overseas = overseasQuote(symbol)
       if (overseas) {
         parts.push(Buffer.from(overseas))
+        continue
+      }
+      if (symbol.startsWith('pt')) {
+        // 板块的行情：连接器只读里面的时刻（第 30 个字段）。
+        const fields: string[] = Array.from({ length: 40 }, () => '')
+        fields[30] = `${lastDay(9 * 60 + 15).replaceAll('-', '')}150300`
+        parts.push(Buffer.from(`v_${symbol}="${fields.join('~')}";\n`))
         continue
       }
       const security = find(symbol)
@@ -889,9 +948,11 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
             daily('600519', moutai, 'Daily rise deviation above 7%', 8e7),
             daily('600519', moutai, 'Daily turnover rate above 20%', 8e7),
           ]
-        : name === 'RPT_BILLBOARD_DAILYDETAILSBUY' && filter.includes('"600519"')
+        : // 席位：按代码取一只（filter 带 "600519"），或不带代码取全天（#2663，全天只有这一只有席位）。
+          name === 'RPT_BILLBOARD_DAILYDETAILSBUY' && (filter.includes('"600519"') || !filter.includes('SECURITY_CODE'))
           ? [seat(1, 'Institutional seat', '0', 5e7, 1e6), seat(2, 'Sample branch A', '90001', 3e7, 2e6)]
-          : name === 'RPT_BILLBOARD_DAILYDETAILSSELL' && filter.includes('"600519"')
+          : name === 'RPT_BILLBOARD_DAILYDETAILSSELL' &&
+              (filter.includes('"600519"') || !filter.includes('SECURITY_CODE'))
             ? [seat(1, 'Sample branch B', '90002', 1e6, 4e7)]
             : []
     return { code: 0, message: 'ok', success: true, result: { pages: 1, count: data.length, data } }
@@ -933,6 +994,8 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
         ).replace(/[\u0080-￿]/g, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`),
       )
     if (upstream === 'thshot') return send(response, 200, fakeHotList(url.searchParams.get('list_type') ?? ''))
+    if (upstream === 'jin10') return send(response, 200, jin10News(), 'application/javascript')
+    if (upstream === 'cls') return send(response, 200, clsNews(url.searchParams))
     if (upstream === 'emnews') return send(response, 200, fastNews())
     if (upstream === 'sinaq') {
       if (url.pathname === '/sinaq/kline')
@@ -957,12 +1020,24 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
         rc: 0,
         data: { qdate: Number(lastDay(9 * 60 + 25).replaceAll('-', '')), fenbu: FAKE_FENBU },
       })
-    if (upstream === 'emclist') {
-      const all = fakeBoards(url.searchParams.get('fs') ?? '', now())
-      const page = Number(url.searchParams.get('pn') ?? 1)
-      const size = Number(url.searchParams.get('pz') ?? 100)
-      const diff = all.slice((page - 1) * size, page * size)
-      return send(response, 200, { rc: 0, data: diff.length ? { total: all.length, diff } : null })
+    if (upstream === 'txboardk') {
+      // 板块日线：到最近一个交易日为止，收盘每天按编号末位涨一点（末位大的涨得多）。
+      const [code, , , , count] = (url.searchParams.get('param') ?? '').split(',')
+      const end = lastDay(9 * 60 + 30)
+      const dates = tradingDays(iso(Date.parse(`${end}T00:00:00Z`) - (Number(count) * 2 + 40) * DAY), end)
+      const day = dates.slice(-Number(count)).map((date, index) => {
+        const close = (1000 * (1 + Number(code.at(-1)) / 1000) ** index).toFixed(2)
+        return [date, close, close, close, close, '0']
+      })
+      return send(response, 200, { code: 0, msg: '', data: { [code]: { day } } })
+    }
+    if (upstream === 'txboards') {
+      const all = url.pathname.endsWith('/getBoardRankList')
+        ? fakeBoardMembers(url.searchParams.get('board_code') ?? '')
+        : fakeBoards(url.searchParams.get('board_type') ?? '')
+      const offset = Number(url.searchParams.get('offset') ?? 0)
+      const rank_list = all.slice(offset, offset + Number(url.searchParams.get('count') ?? 200))
+      return send(response, 200, { code: 0, msg: 'ok', data: { rank_list, offset, total: all.length } })
     }
     if (upstream === 'emulist') return send(response, 200, { rc: 0, data: { total: 3, diff: FAKE_ULIST } })
     if (upstream === 'emtopic' && url.pathname === '/emtopic/getAllStockChanges')
@@ -1029,7 +1104,7 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
     }
     send(response, 404, {})
   })
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  await listenHttp(server)
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
   return {
     endpoints: {
@@ -1038,7 +1113,9 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
       eastmoneyKline: `${base}/eastmoney/api/qt/stock/kline/get`,
       eastmoneyTopic: `${base}/emtopic`,
       eastmoneyDatacenter: `${base}/emdc/api/data/v1/get`,
-      eastmoneyClist: `${base}/emclist/api/qt/clist/get`,
+      tencentBoards: `${base}/txboards/getRank`,
+      tencentBoardMembers: `${base}/txboards/getBoardRankList`,
+      tencentBoardKline: `${base}/txboardk/get`,
       eastmoneyUlist: `${base}/emulist/api/qt/ulist.np/get`,
       tdxPackage: `${base}/tdx/`,
       sinaFactor: `${base}/sina`,
@@ -1048,6 +1125,8 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
       sinaMoneyflow: `${base}/sinamf/MoneyFlow`,
       sinaMembers: `${base}/sinamem/getHQNodeData`,
       eastmoneyF10: `${base}/emf10/securities/api/data/v1/get`,
+      jin10News: `${base}/jin10/flash_newest.js`,
+      clsNews: `${base}/cls/v1/roll/get_roll_list`,
       eastmoneyNews: `${base}/emnews/comm/web/getFastNewsList`,
       sinaQuote: `${base}/sinaq/list=`,
       sinaFuturesKline: `${base}/sinaq/kline`,

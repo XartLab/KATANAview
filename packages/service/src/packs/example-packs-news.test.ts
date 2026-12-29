@@ -3,6 +3,7 @@
 // 夹具是 scripts/record-news-fixtures.mjs 在 newsnow 真服务（2233admin/newsnow 提交 eba18ff，node-server 构建）上录下的响应
 // （e2e/fixtures/news/before.json、after.json，文件头写着提交号与录制时间；标注是写进库的，不是模型的输出）。
 // 旧的单页夹具（06acca5）不再用：它没有 align、tags，契约已变。
+import { listenHttp } from '../listen-http.ts'
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
@@ -66,7 +67,7 @@ async function fakeService(status: number, body: unknown): Promise<{ url: string
     response.writeHead(status, { 'content-type': 'application/json' })
     response.end(JSON.stringify(body))
   })
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  await listenHttp(server)
   cleanup.push(() => server.close())
   return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, requests }
 }
@@ -74,7 +75,7 @@ async function fakeService(status: number, body: unknown): Promise<{ url: string
 /** 一台收了请求就不答的服务（测超时）。 */
 async function silentService(): Promise<string> {
   const server: Server = createServer(() => {})
-  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+  await listenHttp(server)
   cleanup.push(() => {
     server.closeAllConnections()
     server.close()
@@ -394,7 +395,7 @@ describe('新闻样板包的取数', () => {
     const { fetchFeed } = await load('runner/client.mjs')
     // 拿一个刚关掉的端口：fetch 对 1 这类端口直接报 bad port，不是连接被拒
     const closed = createServer()
-    await new Promise<void>((resolve) => closed.listen(0, '127.0.0.1', resolve))
+    await listenHttp(closed)
     const { port } = closed.address() as AddressInfo
     await new Promise<void>((resolve) => closed.close(() => resolve()))
     await expect(fetchFeed(`http://127.0.0.1:${port}`, {})).rejects.toThrow(
@@ -662,7 +663,7 @@ describe('新闻样板包的运行器', () => {
         )
       else response.end(JSON.stringify({ ...page, items: page.items.slice(0, 2) }))
     })
-    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    await listenHttp(server)
     cleanup.push(() => server.close())
     const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
     const result = await (

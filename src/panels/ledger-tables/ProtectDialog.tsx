@@ -2,7 +2,15 @@
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useMemo, useState } from 'react'
-import { dec, exitPricesOf, formatAvgPrice, formatQty, type ExitLegName, type Order } from '@katanaview/ledger'
+import {
+  dec,
+  exitPricesOf,
+  formatAvgPrice,
+  formatQty,
+  paperRatesFor,
+  type ExitLegName,
+  type Order,
+} from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
@@ -138,11 +146,13 @@ function ProtectForm({
     }
   }
 
+  // 开、平都按吃单费率估，不少算（同图上保护线的金额）
+  const rate = paper && spec ? paperRatesFor(paper, spec.kind, 'taker').commissionRate : '0'
   const row = (leg: ExitLegName, label: string) => {
     const value = draft[leg]
     const estimate =
       paper && spec && value.on && value.price.trim()
-        ? projectedExit({ qty: dec(qty).abs().toFixed() }, value.price, qty, avg, spec, paper.commissionRate)
+        ? projectedExit({ qty: dec(qty).abs().toFixed() }, value.price, qty, avg, spec, rate)
         : null
     const bad = 'error' in planned && planned.leg === leg
     return (
@@ -233,7 +243,7 @@ function ProtectForm({
             plan={plan}
             spec={spec}
             average={avg}
-            rate={paper.commissionRate}
+            rate={rate}
             last={last}
             disabled={busy || changed || !state.ok}
           />

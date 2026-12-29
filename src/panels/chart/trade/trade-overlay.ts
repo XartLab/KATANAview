@@ -150,8 +150,28 @@ const legTitle = (name: string, type: TriggerPxType | null | undefined) =>
 const sideName = (side: Side) => (side === 'buy' ? t`买` : t`卖`)
 const tone = (side: Side): LineTone => (side === 'buy' ? 'buy' : 'sell')
 
+// 引擎快照没有台账元数据，画只读线也不需要虚构建单时间或入账批次。
+export type LineOrder = Pick<
+  Order,
+  | 'id'
+  | 'accountId'
+  | 'instrument'
+  | 'type'
+  | 'side'
+  | 'state'
+  | 'qty'
+  | 'filledQty'
+  | 'price'
+  | 'stopPrice'
+  | 'avgPrice'
+  | 'triggerPxType'
+  | 'comment'
+  | 'parentId'
+  | 'exchangeOrderId'
+> & { createdAt?: number }
+
 /** 数量文字：部分成交时写「已成交/总量」；位数按数量步长（ledger/format.ts），步长不知道时最多 8 位去掉末尾的 0。 */
-const qtyText = (order: Order, qtyPlaces: number | null) =>
+const qtyText = (order: LineOrder, qtyPlaces: number | null) =>
   order.state === 'partial' && !dec(order.filledQty).isZero()
     ? `${formatQty(order.filledQty, qtyPlaces)}/${formatQty(order.qty, qtyPlaces)}`
     : formatQty(order.qty, qtyPlaces)
@@ -164,11 +184,11 @@ export const linePrice = (value: string | null): number | null => {
 }
 
 /** 模拟盘的 OCO 组首单 id 即组号，另一腿用 oco:<组首单号>。随入场单成交的两腿共用入场单号。 */
-function paperExits(orders: readonly Order[], instrument: string, byId: ReadonlyMap<string, Order>) {
+function paperExits(orders: readonly LineOrder[], instrument: string, byId: ReadonlyMap<string, LineOrder>) {
   const roots = new Map<string, string>()
   const created = new Map<string, number>()
   for (const order of orders) {
-    if (order.instrument !== instrument || !isLive(order)) continue
+    if (order.createdAt === undefined || order.instrument !== instrument || !isLive(order)) continue
     const parent = bracketEntryOf(order)
     const host = parent ? byId.get(parent) : undefined
     if (!exitLegOf(order)?.protection && (!parent || (host && isLive(host)))) continue
@@ -181,7 +201,7 @@ function paperExits(orders: readonly Order[], instrument: string, byId: Readonly
     const ordered = [...created].sort(([a, at], [b, bt]) => at - bt || a.localeCompare(b, 'en', { numeric: true }))
     ordered.forEach(([root], index) => levels.set(root, index + 1))
   }
-  return (order: Order) => {
+  return (order: LineOrder) => {
     const root = roots.get(order.id)
     return root ? { qty: orderRemaining(order), level: levels.get(root) } : undefined
   }
@@ -195,15 +215,15 @@ export function canPullPaper(lines: readonly TradeLineSpec[], heldQty: string): 
 }
 
 /** 仅用于估算。未成交时预览整单，成交后只算保护腿尚未退出的量，且不超过入场成交量。 */
-export function bracketProjection(parent: Order, remaining?: string): Order {
+export function bracketProjection<T extends LineOrder>(parent: T, remaining?: string): T {
   if (remaining === undefined || dec(parent.filledQty).isZero()) return parent
   const qty = dec(remaining).lt(dec(parent.filledQty)) ? remaining : parent.filledQty
   return { ...parent, price: parent.avgPrice ?? parent.price, qty }
 }
 
 /** 挂着的委托各画一条线（止损限价两条：触发价、限价）；出场单标「止盈」「止损」。 */
-export function orderLines(
-  orders: readonly Order[],
+export function orderLines<T extends LineOrder>(
+  orders: readonly T[],
   instrument: string,
   /** 止盈止损要成交的价上的盈亏文字（按设置的单位）；没给或算不出，标签里还是写数量。 */
   project?: (price: number, remaining?: string) => PnlText | null,
@@ -213,7 +233,7 @@ export function orderLines(
   /** 交易所账户（#1700）：持仓上的止盈止损交易所不让改价（OKX 要撤了重挂），只能点 ✕ 撤，不能拖；挂单上的腿经网关的 setBrackets 改，能拖。 */
   exchange = false,
   /** 挂单上能后挂止盈止损（场所没说不能，QMT 不能）；projectEntry 是腿成交在 price 上、按入场价 × 数量算的盈亏。 */
-  brackets?: { projectEntry?: (entry: Order, price: number) => PnlText | null },
+  brackets?: { projectEntry?: (entry: T, price: number) => PnlText | null },
   paperPosition = false,
 ): TradeLineSpec[] {
   const out: TradeLineSpec[] = []
@@ -408,10 +428,13 @@ export function fillRole(
   fillId: string,
   side: Side,
   trips: readonly Trip[],
+  /** 这一笔是强平掉的：写「强平多 / 强平空」，不写成自己平的。 */
+  liquidated = false,
 ): { text: string; effect: 'open' | 'add' | 'close' | 'reverse' | null } {
   const hits = trips.flatMap((trip) =>
     trip.steps.filter((step) => step.fillId === fillId).map((step) => ({ trip, step })),
   )
+  if (liquidated) return { text: side === 'sell' ? t`强平多` : t`强平空`, effect: 'close' }
   if (hits.length === 0) return { text: side === 'buy' ? t`买` : t`卖`, effect: null }
   if (hits.length > 1) {
     const opened = hits.find((hit) => hit.step.effect === 'open') ?? hits[hits.length - 1]
@@ -447,7 +470,15 @@ function focusLabel(trip: Trip, focus: TripFocusInput): { title: string; body: s
     dec('0'),
   )
   const closedText = formatQty(closed.toFixed(), focus.qtyPlaces)
-  const title = trip.direction === 'long' ? t`平多 ${closedText}` : t`平空 ${closedText}`
+  const liquidated = trip.flags.includes('liquidated')
+  const title =
+    trip.direction === 'long'
+      ? liquidated
+        ? t`强平多 ${closedText}`
+        : t`平多 ${closedText}`
+      : liquidated
+        ? t`强平空 ${closedText}`
+        : t`平空 ${closedText}`
   const money = `${formatSignedMoney(trip.net, trip.pnlCurrency)} ${trip.pnlCurrency}`
   const cost = focus.spec ? tripEntryCost(trip, focus.spec) : null
   return {
@@ -483,6 +514,8 @@ export function planTradeLinks(trips: readonly Trip[], instrument: string, focus
   })
 }
 
+const mergedFills = (count: number) => t`合并了 ${count} 笔成交`
+
 /**
  * 成交箭头：这个账户这个品种的成交，同一张委托的几笔成交并成一个箭头（一张市价单常常吃好几笔逐笔，一笔一个箭头会叠成一摞字）：
  * 画在第一笔成交的那根柱上，数量是几笔之和，价是按量加权的均价（小数位不超过几笔成交价里最长的那个，不凭空多出精度）。
@@ -490,14 +523,26 @@ export function planTradeLinks(trips: readonly Trip[], instrument: string, focus
  * 标签写作用和数量（「开多 1」「平空 0.5」，作用见 fillRole，trips 给这个账户这个品种的 Trip）；价与时间不写在标签里。
  */
 export function planFillMarkers(
-  trades: readonly Trade[],
+  trades: readonly Pick<
+    Trade,
+    'id' | 'instrument' | 'accountId' | 'orderId' | 'kind' | 'side' | 'price' | 'qty' | 'time' | 'pricing'
+  >[],
   instrument: string,
   qtyPlaces: number | null = null,
   /** 成交标签（TradingView 的 Execution labels）：false 只画箭头，不写字。 */
-  labels = true,
+  labels = false,
   trips: readonly Trip[] = [],
 ) {
-  type Group = { id: string; time: number; side: Side; qty: Dec; cost: Dec; places: number }
+  type Group = {
+    id: string
+    time: number
+    side: Side
+    qty: Dec
+    cost: Dec
+    places: number
+    count: number
+    liquidated: boolean
+  }
   const groups = new Map<string, Group>()
   for (const trade of trades) {
     if (trade.instrument !== instrument || trade.kind !== 'fill') continue
@@ -508,23 +553,37 @@ export function planFillMarkers(
     const group = groups.get(key)
     const places = price.decimalPlaces() ?? 0
     if (group) {
+      group.count++
       group.qty = group.qty.plus(qty)
       group.cost = group.cost.plus(price.times(qty))
       group.places = Math.max(group.places, places)
-    } else groups.set(key, { id: trade.id, time: trade.time, side: trade.side, qty, cost: price.times(qty), places })
+    } else
+      groups.set(key, {
+        id: trade.id,
+        time: trade.time,
+        side: trade.side,
+        qty,
+        cost: price.times(qty),
+        places,
+        liquidated: trade.pricing?.basis === 'liquidation',
+        count: 1,
+      })
   }
   return [...groups.values()].flatMap((group) => {
     if (!group.qty.gt(0)) return []
     const average = group.cost.div(group.qty).decimalPlaces(group.places, D.ROUND_HALF_EVEN)
+    const label = `${fillRole(group.id, group.side, trips, group.liquidated).text} ${formatQty(group.qty.toFixed(), qtyPlaces)}`
+    const detail = `${label} @ ${average.toFixed()}`
     return [
       {
         id: group.id,
         time: group.time,
         price: average.toNumber(),
         side: group.side,
-        text: labels
-          ? `${fillRole(group.id, group.side, trips).text} ${formatQty(group.qty.toFixed(), qtyPlaces)}`
-          : '',
+        text: labels ? label : '',
+        tooltip: `${t`成交`} · ${detail}`,
+        count: group.count,
+        compact: mergedFills,
       },
     ]
   })

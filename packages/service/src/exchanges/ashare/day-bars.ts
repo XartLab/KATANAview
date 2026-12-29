@@ -24,6 +24,7 @@ import { beijingDate, isoDate } from './periods.ts'
 import { closeOf } from './pools.ts'
 import { refOf, toInstrument } from './symbols.ts'
 import { parsePackage, TDX_PACKAGE_URL, type PackageRow } from './tdx-package.ts'
+import { parseJsonUnknown } from '../../safe-json.ts'
 
 const DAY = 86_400_000
 const MINUTE = 60_000
@@ -81,6 +82,9 @@ const LAKE_COLUMNS = [
 ]
 
 /** 湖里读出来的帧（先日期后代码）切成一天一份。 */
+/** 读多天时一段读几天。 */
+const READ_DAYS = 20
+
 function dayFilesOf(frame: LakeFrame): DayFile[] {
   const dates = textValues(frame.columns.date)
   const symbols = textValues(frame.columns.symbol)
@@ -156,7 +160,7 @@ export function createDayBarsStore(options: {
     if (loaded || !folder) return
     loaded = true
     try {
-      Object.assign(absent, JSON.parse(await readFile(missingFile(), 'utf8')))
+      Object.assign(absent, parseJsonUnknown(await readFile(missingFile(), 'utf8')))
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code !== 'ENOENT')
         options.log?.('A 股日线存档：missing.json 读不出来，当作没有', error)
@@ -184,7 +188,7 @@ export function createDayBarsStore(options: {
       const path = join(folder!, name)
       try {
         if (!have.has(date)) {
-          const parsed = JSON.parse(gunzipSync(await readFile(path)).toString('utf8')) as Partial<DayFile> | null
+          const parsed = parseJsonUnknown(gunzipSync(await readFile(path)).toString('utf8')) as Partial<DayFile> | null
           if (parsed?.date !== date || !Array.isArray(parsed.rows)) throw new Error('not a day-bars file')
           // 旧存档允许空的一天；湖里没有数就是没有这一天。
           // 修改时间在有的文件系统上带小数毫秒；湖里的时刻是整数毫秒。
@@ -228,7 +232,15 @@ export function createDayBarsStore(options: {
       if (!folder)
         return [...memory.values()].filter((file) => file.date >= from).sort((a, b) => a.date.localeCompare(b.date))
       const lake = await lakeOf()
-      return dayFilesOf(await lake.scan('daily_raw', { from, columns: LAKE_COLUMNS }))
+      // 整段一次读出来再拼成逐行要连着占半秒（5600 只 × 260 天）：按段读，段与段之间让出事件循环（#3465）。
+      const days = (await lake.days('daily_raw')).filter((day) => day >= from)
+      const files: DayFile[] = []
+      for (let at = 0; at < days.length; at += READ_DAYS) {
+        const to = days[Math.min(at + READ_DAYS, days.length) - 1]!
+        files.push(...dayFilesOf(await lake.scan('daily_raw', { from: days[at]!, to, columns: LAKE_COLUMNS })))
+        await new Promise((resolve) => setImmediate(resolve))
+      }
+      return files
     },
     async write(file) {
       if (file.rows.length === 0) throw new Error(`${file.date} 一行都没有，不存空的一天`)
@@ -293,8 +305,8 @@ export type DayBars = {
   start(clock: ServiceClock): () => void
   /** 补一轮（测试直接调）。 */
   sync(): Promise<void>
-  /** 最近 KEEP_DAYS 个交易日里存下的，从早到晚（更早的存着，这里不读）。 */
-  load(): Promise<DayFile[]>
+  /** 最近 KEEP_DAYS 个交易日里存下的，从早到晚（更早的存着，默认不读）；给了更早的 from 就从那天读起（不缓存）。 */
+  load(from?: string): Promise<DayFile[]>
 }
 
 export function createDayBars(options: DayBarsOptions): DayBars {
@@ -356,10 +368,11 @@ export function createDayBars(options: DayBarsOptions): DayBars {
       run()
       return clock.every(MINUTE, run)
     },
-    async load() {
-      const days = await store.days()
+    async load(since) {
       const latest = latestPackageDay(now())
       const from = wantedDays(latest).at(-1) ?? ''
+      if (since !== undefined && since < from) return store.readFrom(since)
+      const days = await store.days()
       const key = `${days.at(-1) ?? ''}/${days.length}`
       if (cache?.key !== key) {
         const files = store.readFrom(from)

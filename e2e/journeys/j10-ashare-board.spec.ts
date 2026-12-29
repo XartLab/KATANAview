@@ -71,7 +71,10 @@ const clippedText = (tile: Locator) =>
       const own = [...item.childNodes].some(
         (node) => node.nodeType === Node.TEXT_NODE && node.textContent!.trim() !== '',
       )
-      if (!own) continue
+      // 字宽测量用的隐藏文字也有矩形，只检查实际画出来的字。
+      if (!own || !item.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue
+      // 窄屏分布柱改用读屏文字，1px 的读屏框按设计裁掉，不参与视觉测量。
+      if (getComputedStyle(item).clipPath === 'inset(50%)') continue
       const rect = item.getBoundingClientRect()
       const shown = rect.width > 0 && rect.height > 0 && rect.bottom > body.top && rect.top < body.bottom
       if (!shown) continue
@@ -137,7 +140,8 @@ test('J10 A 股盘面', async ({ page, lane }) => {
     // 指数：顶上一条市场状态，上证指数有点位；市场宽度那一格的第二个页签是九只指数的表。
     const strip = tile(page, '市场状态')
     await expect(strip.getByText('上证指数', { exact: true })).toBeVisible({ timeout: 30_000 })
-    await expect(strip.locator('.kc-an-headline-value').first()).toHaveText(/\d,\d{3}\.\d{2}/)
+    await expect(strip.locator('.kc-mh-value').first()).toHaveText(/\d,\d{3}\.\d{2}/)
+    await expect(strip.locator('[data-cell="breadth"] .kc-mh-value')).toHaveText('1,950/160/2,650')
     // 涨跌分布：市场全景条里的涨平跌家数，十一档的柱，柱顶都是家数（#2194）。
     const breadth = tile(page, '市场宽度')
     await expect(breadth.locator('[data-slot="pulse-count"]').first()).toContainText(/上涨\s*1,950/)
@@ -154,10 +158,10 @@ test('J10 A 股盘面', async ({ page, lane }) => {
     // 榜单：涨幅榜与成交额榜都有行，涨幅榜在前、成交额榜第一名是模拟创业板。
     await expect(tile(page, '涨幅榜').locator('[data-row]').first()).toContainText('模拟')
     await expect(tile(page, '成交额榜').locator('[data-row]').first()).toContainText('模拟创业板')
-    // 每一格都有数：没有一格停在「未接到数据」「取数中」这种铭牌上；来源写在看板头上一次，是车道里的模拟行情。
+    // 每一格都有数：没有一格停在「未接到数据」「取数中」这种铭牌上；看板头与格底不写来源（#3124），在格头的 ⓘ 里。
     await expect(board(page).locator('.kc-board-idle')).toHaveCount(0)
     await expect(board(page).locator('.kc-board-lack')).toHaveCount(0)
-    await expect(board(page).locator('.kc-board-sources')).toHaveText(/^来源 · 模拟行情 · \d+ 秒刷新 · 非官方 API$/)
+    await expect(board(page)).not.toContainText('来源 ·')
     await expect(board(page)).not.toContainText(/USDT/)
     // 格子不裁（#2870）：市场宽度那一格先摆全景条，1600×900 下整条连数据时间都在格子里，涨跌家数的大字不被格底与来源行切掉；格头里没有件越界。
     await expect.poll(() => pulseFits(breadth)).toEqual({ counts: true, whole: true })
@@ -179,8 +183,12 @@ test('J10 A 股盘面', async ({ page, lane }) => {
     await page.setViewportSize({ width: 1000, height: 900 })
     await expect.poll(() => breadth.evaluate((el) => el.getBoundingClientRect().width)).toBeLessThan(270)
     await expect.poll(() => headOverflow(page)).toEqual([])
-    await expect(breadth.locator('.kc-fresh .kc-fresh-text')).toBeHidden()
-    await expect(breadth.locator('.kc-fresh .k-led')).toBeVisible()
+    const badge = breadth.locator('[data-slot="freshness-badge"]')
+    const reading = badge.locator('.k-fresh-text')
+    await expect(reading).toHaveCount(1)
+    await expect(reading).toBeHidden()
+    await expect(badge.locator('.k-led')).toBeVisible()
+    await expect(badge).toHaveAccessibleName(/.+点一下重新取数/)
     await expect.poll(() => pulseFits(breadth)).toMatchObject({ counts: true })
     // 840 宽时一格 210px（MIN_TILE_PX，原样排的最窄一档）。矮的视口（840×800，正文 213px）里，全景条连数据时间整个在首屏、
     // 分布柱的档名不落在滚动折线上（柱区缩短、收起小字读数）；高的视口（840×1400，正文约 440px）里全景条占满首屏，
@@ -201,6 +209,10 @@ test('J10 A 股盘面', async ({ page, lane }) => {
       .toBe(true)
     await expect.poll(() => pulseFits(breadth)).toEqual({ counts: true, whole: true })
     await page.setViewportSize({ width: 1600, height: 900 })
+    // 收盘以后（周末跑也是）格头不到 440px 只留灯，字收起来（board.css）；别的状态写全。
+    const closed = (await badge.getAttribute('data-freshness')) === 'closed'
+    await expect(reading).toBeVisible({ visible: !closed })
+    await expect(reading).not.toHaveText('')
   })
 
   await test.step('3. 点一只票，图表跳过去。', async () => {
@@ -209,12 +221,17 @@ test('J10 A 股盘面', async ({ page, lane }) => {
     await expect(page.locator('.kc-pane')).toHaveCount(2)
     await expect(page.getByText('选择一个品种开始看图')).toBeVisible()
     // 点梯队里的模拟沪主板：图表换到它（上交所 605990），日 K 是 A 股的。
-    await ladder.getByText('模拟沪主板').first().click()
+    // 点的是梯队表里那一行（不是上面「龙头」读数里的同名字：那段字点了不联动，读数先画出来时会点到它，CI 上红过一次）。
+    await ladder.getByRole('row', { name: '在联动组里换到 605990.XSHG' }).click()
     await expect(chart(page).getByRole('button', { name: /^品种：/ })).toContainText('605990')
     await expect(chart(page).getByRole('group', { name: '605990 图表' })).toContainText('2026-09-30')
     await expect(chart(page).getByRole('group', { name: '605990 图表' })).toContainText('周三')
     // 再点另一只（创业板的）：图表跟着再换一次，不是停在第一只上。
-    await ladder.getByText('模拟创业板').first().click()
+    await ladder
+      .getByRole('row')
+      .filter({ has: page.getByRole('gridcell', { name: '模拟创业板', exact: true }) })
+      .first()
+      .click()
     await expect(chart(page).getByRole('button', { name: /^品种：/ })).not.toContainText('605990')
     await expect(chart(page).getByRole('button', { name: /^品种：/ })).toContainText(/\b3\d{5}\b/)
   })
@@ -238,6 +255,6 @@ test.fixme('J10 第 4 步起：换交易日只换了涨停梯队与情绪，指�
     // 其余每一格也是那天的：涨跌分布的数据时间写着 9 月 29 日，顶上市场状态的涨平跌家数不再是 9 月 30 日的 1950 / 160 / 2650。
     await expect(tile(page, '市场宽度')).toContainText('2026-09-29')
     await expect(tile(page, '市场宽度')).not.toContainText('2026-09-30')
-    await expect(tile(page, '市场状态')).not.toContainText('1950 / 160 / 2650')
+    await expect(tile(page, '市场状态').locator('[data-cell="breadth"] .kc-mh-value')).not.toHaveText('1,950/160/2,650')
   })
 })

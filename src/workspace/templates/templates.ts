@@ -26,7 +26,7 @@ import { buildLayout, type LayoutSpec, type WorkspaceSpec } from '../workspace-s
 export type TemplateGroup = BoardGroup | 'crypto'
 
 /**
- * 「从模板新建」里的分组：A 股六组照复盘吧（analysis/board.ts 的 BOARD_GROUPS），交易所一组在后。
+ * 「从模板新建」里的分组：A 股先是我们自己的「全天看盘」（#3124），其后六组照复盘吧（analysis/board.ts 的 BOARD_GROUPS），交易所一组在后。
  * markets 是这一组对口的市场，跟面板目录的 markets 同一个意思（catalog.ts 的 availableIn），排序用。
  */
 export const TEMPLATE_GROUPS: readonly { id: TemplateGroup; name: () => string; markets?: readonly MarketScope[] }[] = [
@@ -68,16 +68,49 @@ const templateName = (id: string, boardName: string): string => (id === 'cn-over
 // 哪些看板带：要一路点到个股、又没有整屏宽报头的那几份（寻龙看盘、龙虎榜、选股分析）。带「市场状态」报头条的看板（涨停复盘、板块涨跌、
 // A 股复盘、短线盯盘……）先不带：报头是按整屏宽排的一行，挤到七成宽会折成两行、上一行被裁（2026-11-30 在 1760 宽下看到），等报头能自己换行再加。
 const WITH_DETAILS: ReadonlySet<string> = new Set(['cn-xunlong', 'cn-dragon-tiger-desk', 'cn-screen'])
+/**
+ * 龙虎榜看板下面再放两份工具（#2663）：龙虎榜 Top5 与席位透视，并排，同一联动组（交易日、品种一起跟）。
+ * 本该是看板里的两格（analysis/board.ts 的 cn-dragon-tiger-desk），那是枢纽文件、这一单不改，先在模板里放成两个分析面板。
+ * 看板占上面 55%：上榜个股六七行加报头约 330px，900 高的屏上下各留四百多像素（2026-12-05 在 1600×900 的浏览器里看的）。
+ */
+const BELOW_BOARD: Readonly<Record<string, readonly [string, string]>> = {
+  'cn-dragon-tiger-desk': ['cn-dragon-tiger-top', 'cn-dragon-tiger-seat-view'],
+}
+/**
+ * 带下方两份工具的看板，左右分得宽一点：76%。依据：上榜个股表要放名称、净买入与一排四个席位小块才看得到席位（点开是买卖前五），
+ * 2026-12-05 在 1600×900 的浏览器里量，七成宽时那一格约 660px、席位整列被收进「+N 列」；76% 时约 720px。
+ */
+const BELOW_BOARD_RATIO = 0.76
+// 联动组一开始就选好品种的看板（#2661）：「指数」的日 K 与分时要一只品种，新建时先放上证指数，不让三格一起写「先选一只」。
+const BOARD_SYMBOL: Readonly<Record<string, string>> = { 'cn-index': '000001.XSHG' }
 const board = (id: string): WorkspaceSpec => {
   const found = BUILT_IN_BOARDS.find((item) => item.id === id)
+  const below = BELOW_BOARD[id]
+  const main: LayoutSpec = below
+    ? {
+        split: 'column',
+        ratio: 0.55,
+        children: [
+          { panels: [{ kind: 'analysis', board: id, group: 'A' }] },
+          {
+            split: 'row',
+            ratio: 0.5,
+            children: [
+              { panels: [{ kind: 'analysis', tool: below[0], group: 'A' }] },
+              { panels: [{ kind: 'analysis', tool: below[1], group: 'A' }] },
+            ],
+          },
+        ],
+      }
+    : { panels: [{ kind: 'analysis', board: id, group: 'A' }] }
   if (WITH_DETAILS.has(id))
     return {
       name: found ? templateName(id, found.name) : undefined,
       layout: {
         split: 'row',
-        ratio: 0.7,
+        ratio: below ? BELOW_BOARD_RATIO : 0.7,
         children: [
-          { panels: [{ kind: 'analysis', board: id, group: 'A' }] },
+          main,
           {
             split: 'column',
             ratio: 0.5,
@@ -91,7 +124,9 @@ const board = (id: string): WorkspaceSpec => {
     }
   return {
     name: found ? templateName(id, found.name) : undefined,
-    layout: { panels: [{ kind: 'analysis', board: id, group: 'A' }] },
+    layout: {
+      panels: [{ kind: 'analysis', board: id, group: 'A', ...(BOARD_SYMBOL[id] ? { symbol: BOARD_SYMBOL[id] } : {}) }],
+    },
   }
 }
 
@@ -139,6 +174,77 @@ const watch = (): WorkspaceSpec => ({
         split: 'column',
         ratio: 0.62,
         children: [{ panels: [{ kind: 'chart', group: 'A' }] }, { panels: [{ kind: 'symbolDetails', group: 'A' }] }],
+      },
+    ],
+  },
+})
+
+// 每日复盘（#2423，复盘吧「复盘」页的做法：左边看全市场、右边看个股）：左边上面是热点概览（分时加板块异动旗），下面左是赚钱效应、强弱对比、短线情绪、
+// 市场环境四个页签，右上是今日盘面、前三概念、市场真实热度（未实装）三个页签，右下是人气股与板块成分（点热点概览里的板块，成分跟着换）；右边上下两张图表（分时、日线）看联动组 A 里的那只票。
+// 左边点一只票或一个板块，联动组 A 换成它，右边两张图跟着换；换交易日（/tradeDate）整页的数跟着换。图表的周期 M1、D 写在面板的初始设置里。
+const review = (): WorkspaceSpec => ({
+  name: t`每日复盘`,
+  layout: {
+    split: 'row',
+    ratio: 0.58,
+    children: [
+      {
+        split: 'column',
+        ratio: 0.5,
+        children: [
+          { panels: [{ kind: 'analysis', tool: 'cn-hot-overview', group: 'A' }] },
+          {
+            split: 'row',
+            ratio: 0.66,
+            children: [
+              {
+                panels: [
+                  { kind: 'analysis', tool: 'cn-earning-effect', group: 'A', title: t`赚钱效应` },
+                  { kind: 'analysis', tool: 'cn-strength', group: 'A', title: t`强弱对比` },
+                  { kind: 'analysis', tool: 'cn-short-term', group: 'A', title: t`短线情绪` },
+                  { kind: 'analysis', tool: 'cn-review-regime', group: 'A', title: t`市场环境` },
+                ],
+              },
+              {
+                split: 'column',
+                ratio: 0.45,
+                children: [
+                  {
+                    panels: [
+                      { kind: 'analysis', tool: 'cn-market-strip', group: 'A', title: t`今日盘面` },
+                      { kind: 'analysis', tool: 'cn-top-concepts', group: 'A', title: t`前三概念` },
+                      { kind: 'analysis', tool: 'cn-real-heat', group: 'A', title: t`市场真实热度` },
+                    ],
+                  },
+                  {
+                    panels: [
+                      { kind: 'analysis', tool: 'cn-popularity', group: 'A', title: t`人气股` },
+                      { kind: 'analysis', tool: 'cn-board-members', group: 'A', title: t`板块成分` },
+                    ],
+                  },
+                ],
+              },
+            ],
+          },
+        ],
+      },
+      {
+        split: 'column',
+        ratio: 0.5,
+        children: [
+          {
+            panels: [
+              {
+                kind: 'chart',
+                group: 'A',
+                // 分时预设的设置（intraday-preset.ts）：进了分时模式，点日线换日才跟着定位。
+                settings: { timeframe: 'M1', chartType: 'baseline', baselineAtPrevClose: true, axisCountdown: 'off' },
+                title: t`个股分时`,
+              },
+            ],
+          },
+          { panels: [{ kind: 'chart', group: 'A', settings: { timeframe: 'D' }, title: t`个股日线` }] },
+        ],
       },
     ],
   },
@@ -216,24 +322,26 @@ const monitor = (): WorkspaceSpec => ({
   layout: row(0.58, column(0.64, alone('runCenter'), account()), column(0.68, alone('inbox'), cell('chart'))),
 })
 
-// 策略运行（用户 2026-12-17 给的「实验室」截图）：左边运行中心（引擎里的策略列表），右上账户带交易日志与盈亏日历，右下系统日志。
-// 右下角放下单面板（用户 2026-12-17：「现在的组件连正常下单按钮都没有」）：手动下单与策略的单在同一屏看，它自成联动组 A，品种在它的标题栏里选。
-// 比例是体验值（同「监控」，没有实测）：策略列表 0.45（1600 宽下约 720 像素，放得下实例表的策略、状态、今日盈亏、成交、操作五列共 692 像素），右列上 0.58 给表格、
-// 下面给系统日志；下单面板占下面一行的 0.34，放得下买卖两块与数量框。
+// ARD 01、05。沿用交易台左侧主图和下方账户，给右侧实例操作留出约 480px（1360px × 0.36）。
 const strategyRun = (): WorkspaceSpec => ({
   name: t`策略运行`,
-  layout: row(0.45, alone('runCenter'), column(0.58, alone('accounts'), row(0.66, alone('logs'), cell('orderTicket')))),
+  layout: row(
+    0.64,
+    column(0.66, cell('chart'), { panels: [{ kind: 'accounts', group: 'A' }, { kind: 'logs' }] }),
+    cell('runCenter', 'orderTicket'),
+  ),
 })
 
 // 白板 dock-layout.ts 的 OpenMarket 布局（2026-12-23），品种由现有行情连接和联动组选取。
+// 右栏上盘口、下下单，下单时看得见报价（用户 2026-12-28：原来三个页签挤一栏「很不理想」）。
 const tradingDeskLayout = (): LayoutSpec =>
-  row(0.71, column(0.72, cell('chart'), account()), {
-    panels: [
-      { kind: 'orderBook', group: 'A' },
-      { kind: 'orderTicket', group: 'A', title: t`下单` },
-      { kind: 'watchlist', group: 'A' },
-    ],
-  })
+  row(
+    0.8,
+    column(0.72, cell('chart'), account()),
+    column(0.45, cell('orderBook', 'trades', 'watchlist'), {
+      panels: [{ kind: 'orderTicket', group: 'A', title: t`下单` }],
+    }),
+  )
 const wideDeskName = () => t`四格交易`
 
 // OpenMarket 期货页（2026-12-22 实测，#2983）：1108px 中盘口占 332px，左侧主图占 552/752。
@@ -315,7 +423,7 @@ export const WORKSPACE_TEMPLATES: readonly WorkspaceTemplate[] = [
     id: 'trading-desk',
     group: 'general',
     name: tradingName,
-    description: () => t`左上主图、左下账户，右侧切换订单簿、下单与自选`,
+    description: () => t`左上主图、左下账户，右上订单簿、逐笔交易与自选，右下下单`,
     spec: () => ({ name: tradingName(), layout: tradingDeskLayout() }),
   },
   {
@@ -339,18 +447,17 @@ export const WORKSPACE_TEMPLATES: readonly WorkspaceTemplate[] = [
     id: 'quant-research',
     group: 'general',
     name: () => t`量化研究`,
-    description: () => t`左侧图表与策略回测同屏，右侧切换运行中心和账户交易日志`,
+    description: () => t`图表与回测同屏，在脚本编辑器里研究策略，不挂载交易实例`,
     spec: () => ({
       name: t`量化研究`,
-      // 沿用盘口盯盘模板的主图区比例，窄屏保留整列供运行中心和账户轮换。
-      layout: row(0.7, column(0.58, cell('chart'), alone('backtest')), cell('runCenter', 'accounts')),
+      layout: row(0.7, column(0.58, cell('chart'), alone('backtest')), alone('editor')),
     }),
   },
   {
     id: 'strategy-run',
     group: 'general',
     name: () => t`策略运行`,
-    description: () => t`左边运行中心的策略列表，右上账户与交易日志，右下系统日志和下单面板`,
+    description: () => t`按策略实例联动图表、持仓、订单和成交，切换查看账户、日志和下单面板`,
     spec: strategyRun,
   },
   ...BUILT_IN_BOARDS.map((item): WorkspaceTemplate => ({
@@ -366,6 +473,15 @@ export const WORKSPACE_TEMPLATES: readonly WorkspaceTemplate[] = [
     name: () => t`个股盯盘`,
     description: () => t`自选候选列表、主图、品种详情在同一联动组：点一行，图与详情一起换`,
     spec: watch,
+  },
+  {
+    // 编号不能叫 cn-review：看板预设「盘前盘中盘后」（board.ts）已经占了这个编号（#2363），上面的 BUILT_IN_BOARDS.map 把它也登记成模板。
+    id: 'cn-daily-review',
+    group: 'after',
+    name: () => t`每日复盘`,
+    description: () =>
+      t`左边：热点概览、赚钱效应、强弱对比、短线情绪、市场环境、人气榜；右边：个股分时与日线。点左边的票或板块，右边跟着换，换交易日整页跟着换`,
+    spec: review,
   },
   {
     id: 'cn-compare',

@@ -3,7 +3,7 @@ import { I18nProvider } from '@lingui/react'
 import type { Account } from '@katanaview/ledger'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, expect, it } from 'vite-plus/test'
-import { newConnection } from '../../connections/connect/connection'
+import { newConnection, newPublicConnection } from '../../connections/connect/connection'
 import { activateLocale, i18n } from '../../i18n/i18n'
 import { createConsoleController } from '../../workspace/store'
 import { ConnectionForm, type FormMode } from './ConnectionForm'
@@ -21,9 +21,20 @@ const form = (mode: FormMode) =>
         vault={{ state: 'ready' }}
         onCancel={() => {}}
         onDone={() => {}}
+        onAddAccount={() => {}}
       />
     </I18nProvider>,
   )
+
+it('OKX 公开行情的设置不给填密钥，引到新建带密钥的连接；带密钥的 OKX 照常能换密钥', () => {
+  const open = form({ kind: 'edit', connection: newPublicConnection('okx')! })
+  expect(open).not.toContain('type="password"')
+  expect(open).toContain('新建带密钥的连接')
+  expect(open).toContain('公开')
+  const keyed = form({ kind: 'edit', connection: newConnection({ id: 'c1', provider: 'okx' }) })
+  expect(keyed.match(/type="password"/g)).toHaveLength(3)
+  expect(keyed).not.toContain('新建带密钥的连接')
+})
 
 it('BIT 添加默认显示证券三项密钥及明文跟踪列表，编辑 UTA 只显示两项密钥', () => {
   const adding = form({ kind: 'add', provider: 'bit' })

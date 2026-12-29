@@ -24,7 +24,11 @@ test('A 股市场里新建标签：首屏是全市场看板，没有盘口梯与
   lane = await lanes.create(EVENING)
   await page.addInitScript((endpoint) => {
     Object.assign(window, {
-      katanaDesktop: { service: () => Promise.resolve(endpoint), onServiceChanged: () => () => {} },
+      katanaDesktop: {
+        service: () => Promise.resolve(endpoint),
+        onServiceChanged: () => () => {},
+        setAppearance: () => {},
+      },
     })
   }, lane.endpoint)
   await page.clock.setFixedTime(EVENING)
@@ -47,7 +51,7 @@ test('A 股市场里新建标签：首屏是全市场看板，没有盘口梯与
     await expect(page.locator('.kc-pane').getByRole('heading', { name: absent, exact: true })).toHaveCount(0)
   await page.screenshot({ path: testInfo.outputPath('cn-first-screen.png') })
 
-  // 交易模板还在：右侧下单、自选和订单簿切换时，主图和账户保持可见。
+  // 交易模板还在：右下下单常驻，右上订单簿、自选切换时，主图和账户保持可见。
   await page.getByRole('button', { name: '新建', exact: true }).click()
   await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
   await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: '交易', exact: true }).click()
@@ -61,10 +65,10 @@ test('A 股市场里新建标签：首屏是全市场看板，没有盘口梯与
   await search.getByRole('textbox', { name: '搜索品种' }).fill('605990')
   await search.getByRole('row', { name: /605990/ }).click()
   await expect(main.getByRole('group', { name: '605990 图表' })).toContainText(/现价 \d/)
-  const orderTab = panels.getByRole('tab', { name: '下单', exact: true })
-  await orderTab.click()
   const ticket = main.getByRole('region', { name: /^下单（窗格/ })
-  await expect(ticket.getByRole('button', { name: '品种：605990.XSHG' })).toBeVisible()
+  // 跟组的下单面板头部只有联动组（#2357）：品种写在组按钮的名字里，也写在空态正文上。
+  await expect(ticket.getByRole('button', { name: '联动组 A · 605990' })).toBeVisible()
+  await expect(ticket.getByText('605990', { exact: true })).toBeVisible()
   await expect(ticket.getByRole('heading', { name: 'A 股暂不支持手动交易' })).toBeVisible()
   await expect(ticket.getByRole('button', { name: '选择品种' })).toBeVisible()
   await expect(ticket.getByRole('button', { name: '开始回放' })).toBeVisible()
@@ -75,7 +79,6 @@ test('A 股市场里新建标签：首屏是全市场看板，没有盘口梯与
     await expect(main.getByRole('group', { name: '605990 图表' })).toBeVisible()
   }
   await expect(main.getByRole('region', { name: /^账户/ })).toBeVisible()
-  await orderTab.click()
   await expect(ticket).toBeVisible()
   expect(errors).toEqual([])
 })

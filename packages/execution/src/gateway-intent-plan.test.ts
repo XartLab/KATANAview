@@ -118,7 +118,7 @@ describe('普通下单的事前计划（#2574）', () => {
     ])
   })
 
-  it('人工批准时记录助手身份与原始理由，自动生成的委托说明不算计划', async () => {
+  it('人工批准保留助手身份和委托说明，计划理由只取请求原备注', async () => {
     const { gateway, order, intents, orders } = await setup()
     const accept = (request: OrderRequest, note: string) => {
       const pending = gateway.submitPending(request, note, 'script:t')
@@ -129,7 +129,7 @@ describe('普通下单的事前计划（#2574）', () => {
     }
     const first = accept({ ...order, stopLoss: '95' }, '回踩')
     expect(first.comment).toBe('Agent 提交，人工确认：回踩')
-    expect(intents()).toMatchObject([
+    expect.soft(intents()).toMatchObject([
       {
         id: first.intentId,
         by: 'assistant_approved',
@@ -137,10 +137,10 @@ describe('普通下单的事前计划（#2574）', () => {
         agent: 'script:t',
         approvedBy: 'ui',
         approvedAt: T0,
-        plan: { reason: '回踩', entry: '100', stop: '95', initialRisk: '30' },
+        plan: { reason: '', entry: '100', stop: '95', initialRisk: '30' },
       },
     ])
-    const second = accept(order, '')
+    const second = accept(order, '回踩')
     expect(intents().find((intent) => intent.id === second.intentId)?.plan).toBeNull()
     const third = accept({ ...order, comment: '原备注' }, '提案说明')
     expect(intents().find((intent) => intent.id === third.intentId)?.plan?.reason).toBe('原备注')

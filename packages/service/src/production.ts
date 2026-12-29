@@ -10,12 +10,12 @@ import type { HistoryCacheControl } from '@katanaview/market/wire/serve'
 import { composeChannels, createConnectionList, type ConnectionListAdmin } from './connection-list.ts'
 import { firstAdmin, type ConnectionAdmin, type CredentialAdmin } from './credential-admin.ts'
 import { createSeriesStore, withDaySeries } from './exchanges/ashare/day-series.ts'
+import { createIntradayStore, withIntradaySeries } from './exchanges/ashare/intraday-series.ts'
 import { createBoardIntradayStore, withBoardIntraday } from './exchanges/ashare/board-intraday.ts'
 import { withSealBook } from './exchanges/ashare/seal-book.ts'
 import { ASHARE_SOURCE_ID, ashareAdapter } from './exchanges/ashare/index.ts'
-import { createAshareProbeAdmin, CUSTOM_PROBE_PATH } from './exchanges/ashare/probe-admin.ts'
-import { createAshareProbe } from './exchanges/ashare/probe.ts'
-import { customProbeTargets } from './exchanges/custom/probe-targets.ts'
+import { createAshareProbeAdmin } from './exchanges/ashare/probe-admin.ts'
+import { customFinancialProviders } from './exchanges/custom/ashare-financials.ts'
 import { createAshareRoutingAdmin, type AshareRoutingAdmin } from './exchanges/ashare/routing-admin.ts'
 import { ashareProviderSet } from './exchanges/ashare/routing.ts'
 import { createTdxLocalAdmin } from './exchanges/tdx-local/admin.ts'
@@ -23,10 +23,13 @@ import { createTdxLocal } from './exchanges/tdx-local/index.ts'
 import { createSettings as createTdxSettings } from './exchanges/tdx-local/settings.ts'
 import { BINANCE_SOURCE_ID, binanceAdapter } from './exchanges/binance/index.ts'
 import { createEngineConnections } from './engines/engine-process.ts'
+import { okxSecretsFrom } from './engines/engine-creds.ts'
+import { createConnectionStore } from './exchanges/okx/account/credentials.ts'
 import { createDefaultDetection } from './detectors.ts'
 import { engineFromEnv } from './engines/nautilus-bridge.ts'
 import { NASDAQ_SOURCE_ID, nasdaqAdapter } from './exchanges/nasdaq/index.ts'
-import { createDataSourceAdmin, createSourceTokens, type DataSourceAdmin } from './exchanges/custom/admin.ts'
+import { createSourceTokens, type DataSourceAdmin } from './exchanges/custom/admin.ts'
+import { createSourceManagement } from './exchanges/custom/management.ts'
 import { createCustomSources } from './exchanges/custom/sources.ts'
 import { createVenueRegistry } from './exchanges/custom/venues.ts'
 import { createLiveSources, type LiveSources } from './exchanges/okx/live.ts'
@@ -43,6 +46,7 @@ import { composeConnectionAdmin } from './connections-compose.ts'
 import { OKX_SOURCE_ID } from './exchanges/okx/mapping.ts'
 import { createDerivativesStore } from './exchanges/derivatives-store.ts'
 import { createServiceHistoryCache } from './warehouse/service-cache.ts'
+import { createClosePipelineService, type ClosePipelineService } from './close-pipeline/service.ts'
 import { chatModelFromEnv } from './chat/config.ts'
 import { createCredentialStore } from './chat/credentials.ts'
 import { createFileChatStore } from './chat/session-store.ts'
@@ -61,11 +65,13 @@ import { createWidgetsService, type WidgetsService } from './widgets/route.ts'
 import type { SecretVault } from './secrets/vault.ts'
 import { createRunnerHost, type RunnerHost } from './runners/host.ts'
 import { mergeAdapterSets, systemClock } from './sources.ts'
-import { createTrading, RELAX_RULES } from './trading/ops.ts'
+import { createTrading } from './trading/ops.ts'
 import { accountsOf } from './monitor/accounts.ts'
 import { mainOnly, type MonitorAdmin } from './monitor/route.ts'
 import { createMonitorService, type MonitorService } from './monitor/service.ts'
 import { createCnWatchService, type CnWatchService } from './watch/cn-watch.ts'
+import { createCnWatchHub, type CnWatchHub } from './watch/cn-watch-route.ts'
+import { createCnWatchStore } from './watch/cn-watch-store.ts'
 import { createPackAdmin } from './packs/admin.ts'
 import { builtinPacksDir } from './packs/builtin-dir.ts'
 import { mainOnlyPacks, type PacksAdmin } from './packs/route.ts'
@@ -84,13 +90,27 @@ export type ProductionOptions = {
    * 日序列存档的补报还会混进错误报告；测试用 false 关掉它，用 { now } 钉在盘中验证关掉确实管用。
    */
   cnWatch?: false | { now?: () => number }
+  /**
+   * 盘后管道（#2998）开机就起主范围的调度：补跑时同样会把 A 股数据源建起来、向外取数。默认开；false 只在页面第一次读它时才起
+   * （同 cnWatch：给 child.test.ts 一个跟钟点与网络无关的结果）。
+   */
+  closePipelineAtStart?: false
 }
+
+/**
+ * 关服务时最多等存档写多久：4 秒。桌面外壳发出 shutdown 5 秒后强杀（packages/desktop 的 KILL_AFTER_MS），给后面几步留 1 秒；
+ * 一次存档改名失败最多重试 0.75 秒（replace-file.ts 的 WAITS），正常远用不到。网页版没有外壳强杀，靠它不会一直挂着。
+ */
+const CLOSE_LIMIT_MS = 4_000
 
 /** 数据源，加上交给 createService 的几个管理口：历史缓存、密钥（交易所的和按配置接的数据源的 token）、按配置接的数据源（#450）。 */
 export type ProductionSources = {
   sources: LiveSources
   historyControl: HistoryCacheControl
-  /** 把衍生品存档还没落盘的写完（关服务时 sources.close 之后等它，最近两秒的强平才不丢）。 */
+  /**
+   * 把还没落盘的写完、放掉数据目录的写入锁：衍生品存档，再是历史缓存（逐笔、K 线仓库、A 股几份存档在途的写）。关服务时 sources.close
+   * 停了数据源之后等它，最近两秒的强平、最近几分钟的逐笔、正在写的那一分钟才不丢。最多等 CLOSE_LIMIT_MS。
+   */
   flushDerivatives: () => Promise<void>
   credentials: () => readonly CredentialAdmin[]
   connections: ConnectionAdmin | undefined
@@ -104,6 +124,8 @@ export type ProductionSources = {
   chat: ChatService
   /** 收件箱（#1915 第四刀）：存在数据目录的 inbox/ 下（没有数据目录只在内存里）；仓库回补的结果自动进来。 */
   inbox: InboxService
+  /** A 股异动规则（#3038）：规则存在数据目录的 cn-watch-rules.json，只有主范围有；挂在 /watch/cn/rules。 */
+  cnWatch: CnWatchHub
   /** 数据状态（#2377）：本地仓库的覆盖、缺口、最近取数与「重新取」。 */
   dataStatus: DataStatusService
   /** 无人值守任务（#1915 第五刀）：任务与运行记录存在数据目录的 tasks/ 下；服务关了就不跑。 */
@@ -122,6 +144,8 @@ export type ProductionSources = {
   packs: PacksAdmin
   /** 备份里的密钥（#2925）：口令信封导出导入，撤回用的旧值存在保险箱里。 */
   backup: BackupAdmin
+  /** 盘后管道（#2998）：记录与增强表存在数据目录的 ashare/close/ 下；主范围开机就起调度（补跑错过的日子）。服务关的时候由 createService 关。 */
+  closePipeline: ClosePipelineService
   /** 收尾（关掉判定与定时器）。 */
   closeMonitor(): void
   closePacks(): Promise<void>
@@ -135,6 +159,7 @@ export function createProductionSources({
   log,
   systemProxy,
   cnWatch: cnWatchOption,
+  closePipelineAtStart,
 }: ProductionOptions): ProductionSources {
   const network = createNetwork({
     ...(dataDir ? { directory: join(dataDir, 'network') } : {}),
@@ -193,22 +218,30 @@ export function createProductionSources({
     .then(() => tdxLocal.refresh())
     .catch((error: unknown) => log('tdx-local could not be read', error))
   // 日序列存档只开一份：A 股连接器读它（情绪走势里的涨跌分布），外面的 withDaySeries 写它。
-  const daySeries = createSeriesStore({ dataDir, log })
+  const daySeries = createSeriesStore({ dataDir, writer: history.writeLock, log })
+  // 板块盘中快照也只开一份：外面的 withBoardIntraday 每分钟写，A 股连接器的板块异动读它排每分钟的涨跌榜（board-ranks.ts）。
+  const boardIntraday = createBoardIntradayStore({ dataDir, log })
   const ashare = ashareAdapter({
     dataDir,
+    writer: history.writeLock,
     daySeries,
+    boardIntraday,
     historyCache,
     log,
     schedule: dataDir ? systemClock : undefined,
-    providers: ashareProviderSet([tdxLocal.provider]),
+    // 按配置接的数据源里接了 cn.financials 的，进「财务报表」的候选（#3021）。
+    providers: ashareProviderSet([tdxLocal.provider], customFinancialProviders(custom)),
+    tdxcliUrl: process.env.KATANA_TDXCLI_URL,
     polling: pollingOf(refresh),
   })
+  const external = engineFromEnv(process.env, log, dataDir)
   const sources = createLiveSources({
     custom: mergeAdapterSets(custom, runners.adapters),
     derivatives,
     vault,
     network,
     historyCache,
+    trades: history.trades,
     onReconnect: () => history.reconnected(OKX_SOURCE_ID),
     // A 股按交易日取的数据集每天存档（#447）：有数据目录才定时存，没有就只在内存里。
     adapters: [
@@ -218,13 +251,21 @@ export function createProductionSources({
         derivatives,
         onReconnect: () => history.reconnected(BINANCE_SOURCE_ID),
       }),
+      // 盘中分钟序列（#2367）包在日序列存档外面：交易时段每分钟存一行，cn.intradaySeries 从它读。
       // 板块盘中轮动的分钟快照（board-intraday.ts）包在外面：它只读 cn.fundFlow，不碰日序列存档。
       // 封板盘口（seal-book.ts）在最外面：只读涨跌停池与目录，五档跟着 ashare 的 depth5 路由。
       withSealBook(
-        withBoardIntraday(withDaySeries(ashare, { store: daySeries, log }), {
-          store: createBoardIntradayStore({ dataDir, log }),
-          log,
-        }),
+        withBoardIntraday(
+          withIntradaySeries(withDaySeries(ashare, { store: daySeries, log }), {
+            store: createIntradayStore({ dataDir, writer: history.writeLock }),
+            live: systemClock,
+            log,
+          }),
+          {
+            store: boardIntraday,
+            log,
+          },
+        ),
         { depth: ashare.sealDepth, log },
       ),
       nasdaqAdapter(),
@@ -239,7 +280,7 @@ export function createProductionSources({
       }),
     ],
     // 外部引擎（#409）：连本机的引擎桥（KATANA_ENGINE_URL 改地址，off 不连）；引擎没跑就一直按退避重连，不报错。
-    ...engineFromEnv(process.env, log, { dataDir, relax: RELAX_RULES }),
+    ...external,
     trading: dataDir
       ? (scope, venues) => {
           const made = createTrading({
@@ -258,7 +299,18 @@ export function createProductionSources({
       : undefined,
   })
   // 「策略引擎」连接（docs/user/engine.md）：服务替人起 k-atana 的引擎进程并看着，桥照旧由上面的 engineFromEnv 去连。
-  const engineProcess = createEngineConnections({ dataDir, log })
+  // 起进程前把连接里存的 OKX 密钥写进 k-atana 的约定文件（#3198 判据 2，engine-creds.ts），引擎不用环境变量。
+  const okxConnections = createConnectionStore(vault)
+  const engineProcess = createEngineConnections({
+    dataDir,
+    bridge: external.engine,
+    log,
+    okxSecrets: okxSecretsFrom(okxConnections),
+  })
+  if (external.engine) {
+    external.engine.backtest = engineProcess.backtest
+    external.engine.backtestRead = engineProcess.backtestRead
+  }
   const closeSources = sources.close
   sources.close = () => {
     bitMarket.dispose()
@@ -286,6 +338,9 @@ export function createProductionSources({
     sources: (principal) => sources.hub.scope(principal),
   })
   const mcp = createMcpService({ ...(dataDir ? { dataDir } : {}), pageCalls })
+  const closePipeline = createClosePipelineService({ hub: sources.hub, ...(dataDir ? { dataDir } : {}), log })
+  // 主范围开机就起调度：页面没开也按时跑、补跑错过的日子（别的范围第一次有人看时才起）。
+  if (closePipelineAtStart !== false) closePipeline.of(MAIN_PRINCIPAL)
   const mainScope = sources.hub.scope(MAIN_PRINCIPAL)
   const monitor: MonitorService | null = mainScope
     ? createMonitorService({
@@ -297,16 +352,25 @@ export function createProductionSources({
         log,
       })
     : null
-  // A 股异动事件源（#2236）：只有主范围有（车道在 dev/lanes.ts 里各自起一份）；没连 A 股数据源就一直空转。
+  // A 股异动事件源（#2236）与规则（#3038）：只有主范围有（车道在 dev/lanes.ts 里各自起一份）；没连 A 股数据源就一直空转。
+  // 需要处理的规则推到监控的通知渠道（同任务报告推送，#2774）。
+  const cnWatchHub = createCnWatchHub()
   const cnWatch: CnWatchService | null =
     mainScope && cnWatchOption !== false
       ? createCnWatchService({
           scope: mainScope,
           inbox: inbox.of(MAIN_PRINCIPAL),
+          store: createCnWatchStore({
+            ...(dataDir ? { file: join(dataDir, 'cn-watch-rules.json') } : {}),
+            now: Date.now,
+            log,
+          }),
+          channels: () => monitor?.reports ?? null,
           log,
           ...(cnWatchOption?.now ? { now: cnWatchOption.now } : {}),
         })
       : null
+  if (cnWatch) cnWatchHub.set(MAIN_PRINCIPAL, cnWatch)
   const packAdmin = createPackAdmin({
     ...(dataDir ? { root: join(dataDir, 'packs') } : {}),
     builtinDir: builtinPacksDir(),
@@ -319,8 +383,21 @@ export function createProductionSources({
   return {
     sources,
     historyControl,
-    flushDerivatives: () => derivatives.close(),
-    credentials: () => tokens.admins(custom),
+    flushDerivatives: async () => {
+      let timer: ReturnType<typeof setTimeout> | undefined
+      const late = new Promise<void>((resolve) => {
+        timer = setTimeout(() => {
+          log(`关服务时存档 ${CLOSE_LIMIT_MS / 1000} 秒还没写完，不再等`)
+          resolve()
+        }, CLOSE_LIMIT_MS)
+      })
+      // 两边各收各的：一边关不下来，不耽误另一边落盘。
+      const closed = Promise.allSettled([derivatives.close(), history.close()]).then((results) => {
+        for (const result of results) if (result.status === 'rejected') log('关服务时有存档没收好', result.reason)
+      })
+      await Promise.race([closed, late]).finally(() => clearTimeout(timer))
+    },
+    ...createSourceManagement(custom, tokens, venues, systemClock, dataDir),
     connections: composeConnectionAdmin({
       okx: sources.connections,
       qmt: createQmtConnectionAdmin(qmt, () => vault.status()),
@@ -347,30 +424,29 @@ export function createProductionSources({
       detect: createDefaultDetection(log, ['qmt', 'engine']).list,
       log,
     }),
-    dataSources: firstAdmin(
-      createDataSourceAdmin(custom, tokens, { venues }),
-      createAshareProbeAdmin(
-        createAshareProbe({
-          providers: customProbeTargets(custom, systemClock),
-          clock: systemClock,
-          ...(dataDir ? { dataDir } : {}),
-          file: join('data-sources', 'probe.json'),
-        }),
-        CUSTOM_PROBE_PATH,
-      ),
-    ),
     network,
     refresh,
     chat,
     inbox,
+    cnWatch: cnWatchHub,
     // 体检（#2859）问来源用主范围里已有的数据源（目录、cn.financials），每日存档读 ashare/archive（exchanges/ashare/archive.ts）
-    dataStatus: withHealthSources(createMainDataStatus({ warehouse: history.warehouse, sourceOf: history.sourceOf }), {
-      served: (id) => mainScope?.resolve(id, mainScope.clock),
-      ...(dataDir ? { archiveDir: join(dataDir, 'ashare', 'archive') } : {}),
-    }),
+    dataStatus: withHealthSources(
+      createMainDataStatus({
+        warehouse: history.warehouse,
+        sourceOf: history.sourceOf,
+        ...(history.trades ? { trades: history.trades } : {}),
+        // 「限速排队」（#3002）：A 股公开数据各上游的请求口、按配置接的源各数据集的请求口
+        rate: () => [...ashare.rate(), ...custom.rate()],
+      }),
+      {
+        served: (id) => mainScope?.resolve(id, mainScope.clock),
+        ...(dataDir ? { archiveDir: join(dataDir, 'ashare', 'archive') } : {}),
+      },
+    ),
     tasks,
     pageCalls,
     mcp,
+    closePipeline,
     monitor: { of: (principal) => (monitor ? mainOnly(monitor).of(principal) : null) },
     runners,
     widgets: createWidgetsService(packAdmin.registry),

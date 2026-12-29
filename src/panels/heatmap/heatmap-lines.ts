@@ -20,7 +20,10 @@ const GRID_ALPHA = 0.0025
 
 type Plot = { width: number; height: number }
 
-/** 时间网格：每个时间刻度（隔 every 个视图时间单位）一条一个物理像素宽的淡白竖线，画在热力上、线和气泡下。 */
+/**
+ * 时间网格：每个时间刻度（隔 every 个视图时间单位）一条一个物理像素宽的淡白竖线，画在热力上、线和气泡下。
+ * 白色不随界面主题换：它压在热力色板上（色板是数据配色，两端多是深色，见 palettes.ts），不压在面板底色上。
+ */
 export function gridRects(
   window: VisibleWindow,
   plot: Plot,

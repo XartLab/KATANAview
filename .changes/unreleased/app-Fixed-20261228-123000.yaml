@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: '**An open panel no longer restarts itself and drops what you typed.** A panel opened while its code was still loading could be rebuilt a moment later, clearing a half-filled strategy launch form. ([#3291](https://github.com/XartLab/KATANAview/pull/3291))'
+time: 2026-12-28T12:30:00+08:00
