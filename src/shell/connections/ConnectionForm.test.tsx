@@ -38,7 +38,6 @@ it('OKX 公开行情的设置不给填密钥，引到新建带密钥的连接；
 
 it('BIT 添加默认显示证券三项密钥及明文跟踪列表，编辑 UTA 只显示两项密钥', () => {
   const adding = form({ kind: 'add', provider: 'bit' })
-  expect(adding).toContain('BIT 美股')
   expect(adding).toContain('App Key')
   expect(adding).toContain('App Secret')
   expect(adding).toContain('Access Token')

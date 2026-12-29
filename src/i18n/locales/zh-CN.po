@@ -102,7 +102,6 @@ msgstr "，跳过重复 {skipped} 笔"
 #: src/connections/connect/connection-view.ts
 #: src/ledger/csv.ts
 #: src/shell/AccountSummary.tsx
-#: src/shell/connections/ConnectionRow.tsx
 #: src/shell/settings/BackupSection.tsx
 #: src/ui/MultiSelect.tsx
 #: src/workspace/follow/tab-attention.ts
@@ -1932,7 +1931,7 @@ msgstr "{MAX_MY_TOOL_NAME, plural, other {名字要 1 到 # 个字}}"
 msgid "{MAX_MY_TOOLS, plural, other {我的工具满了（最多 # 份），先删几份}}"
 msgstr "{MAX_MY_TOOLS, plural, other {我的工具满了（最多 # 份），先删几份}}"
 
-#: src/shell/connections/PaperAccountsPane.tsx
+#: src/shell/connections/PaperAccounts.tsx
 msgid "{min}–{max}"
 msgstr "{min}–{max}"
 
@@ -2195,9 +2194,29 @@ msgstr "{name}（未连接）"
 msgid "{name}（要填参数，还不支持）"
 msgstr "{name}（要填参数，还不支持）"
 
+#: src/shell/connections/ConnectionRow.tsx
+msgid "{name}不可用"
+msgstr "{name}不可用"
+
+#: src/shell/connections/ConnectionRow.tsx
+msgid "{name}出错"
+msgstr "{name}出错"
+
+#: src/shell/connections/ConnectionRow.tsx
+msgid "{name}可能过期"
+msgstr "{name}可能过期"
+
 #: src/shell/settings/ImportPreviewCard.tsx
 msgid "{name}同名的全部"
 msgstr "{name}同名的全部"
+
+#: src/shell/connections/ConnectionRow.tsx
+msgid "{name}已断开"
+msgstr "{name}已断开"
+
+#: src/shell/connections/ConnectionRow.tsx
+msgid "{name}已连接"
+msgstr "{name}已连接"
 
 #: src/analysis/key-news-catalog.tsx
 msgid "{name}快讯"
@@ -2206,6 +2225,14 @@ msgstr "{name}快讯"
 #: src/connections/service/engine.ts
 msgid "{name}是 {actual}，比要求的 {required} 松"
 msgstr "{name}是 {actual}，比要求的 {required} 松"
+
+#: src/shell/connections/ConnectionRow.tsx
+msgid "{name}未连接"
+msgstr "{name}未连接"
+
+#: src/shell/connections/ConnectionRow.tsx
+msgid "{name}未配置"
+msgstr "{name}未配置"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -2251,6 +2278,14 @@ msgstr "{name}要是不小于 1 的整数"
 #: src/execution/risk.ts
 msgid "execution.risk.notDecimal"
 msgstr "{name}要是十进制数"
+
+#: src/shell/connections/ConnectionRow.tsx
+msgid "{name}连接中"
+msgstr "{name}连接中"
+
+#: src/shell/connections/ConnectionRow.tsx
+msgid "{name}重连中"
+msgstr "{name}重连中"
 
 #. placeholder {0}: missed.length
 #: src/shell/alerts/alert-notify.ts
@@ -2739,7 +2774,6 @@ msgid "ledger.backup.badRecord"
 msgstr "{where} 里有不合法的记录（缺 id，或账户、批次对不上）"
 
 #: src/connections/sources/custom-sources.ts
-#: src/shell/connections/ConnectionRow.tsx
 msgid "{where}：{detail}"
 msgstr "{where}：{detail}"
 
@@ -3347,14 +3381,9 @@ msgid "「{0}」的令牌只显示这一次：关掉这扇窗或再发就看不�
 msgstr "「{0}」的令牌只显示这一次：关掉这扇窗或再发就看不到了。"
 
 #. placeholder {0}: account.name
-#: src/shell/connections/PaperAccountsPane.tsx
+#: src/shell/connections/PaperAccounts.tsx
 msgid "「{0}」的费率"
 msgstr "「{0}」的费率"
-
-#. placeholder {0}: account.name
-#: src/shell/connections/PaperAccountsPane.tsx
-msgid "「{0}」的费率已改：之后的成交按新费率记"
-msgstr "「{0}」的费率已改：之后的成交按新费率记"
 
 #: src/shell/settings/ConflictRow.tsx
 msgid "「{label}」怎么处理"
@@ -3993,7 +4022,7 @@ msgid "90 日"
 msgstr "90 日"
 
 #: src/analysis/tool-groups.ts
-#: src/shell/connections/PaperAccountsPane.tsx
+#: src/shell/connections/PaperAccounts.tsx
 msgid "A 股"
 msgstr "A 股"
 
@@ -6515,7 +6544,7 @@ msgstr "七项情绪成分各按近一年分位合成的恐贪读数，带档位
 msgid "万"
 msgstr "万"
 
-#: src/shell/connections/PaperAccountsPane.tsx
+#: src/shell/connections/PaperAccounts.tsx
 msgid "万分之"
 msgstr "万分之"
 
@@ -6907,6 +6936,7 @@ msgstr "下个月"
 msgid "下午"
 msgstr "下午"
 
+#: src/shell/connections/ConnectionRow.tsx
 #: src/workspace/templates/templates.ts
 msgid "下单"
 msgstr "下单"
@@ -7155,6 +7185,10 @@ msgstr "不生效的也画，颜色淡、不能拖"
 #: src/shell/settings/NetworkSettingsPage.tsx
 msgid "不用代理"
 msgstr "不用代理"
+
+#: src/shell/connections/ProviderCards.tsx
+msgid "不用密钥，A 股和加密都行"
+msgstr "不用密钥，A 股和加密都行"
 
 #: src/shell/connections/ProviderCards.tsx
 msgid "不用密钥，点一下就连"
@@ -8368,6 +8402,10 @@ msgstr "从模板新建"
 msgid "从模板新建…"
 msgstr "从模板新建…"
 
+#: src/connections/connect/connection.ts
+msgid "从源码跑的填 k-atana 文件夹；安装版不用填。同一环境有几个 OKX 账户时在这里选一个。"
+msgstr "从源码跑的填 k-atana 文件夹；安装版不用填。同一环境有几个 OKX 账户时在这里选一个。"
+
 #: src/shell/settings/MenuSettingsPage.tsx
 msgctxt "tooltip"
 msgid "从顶栏隐藏（仍固定着）"
@@ -8756,20 +8794,19 @@ msgstr "你在 {when} 停用"
 msgid "你拒绝了这次读取，模拟 Agent 不读自选列表了。"
 msgstr "你拒绝了这次读取，模拟 Agent 不读自选列表了。"
 
-#: src/shell/connections/PaperAccountsPane.tsx
-msgctxt "tooltip"
-msgid "佣金、每笔最低、印花税、过户费、比例滑点"
-msgstr "佣金、每笔最低、印花税、过户费、比例滑点"
-
 #. placeholder {0}: rates.commissionRate
 #. placeholder {1}: rates.commissionMin
 #. placeholder {2}: rates.stampRate
 #. placeholder {3}: rates.slippageBps
-#: src/shell/connections/PaperAccountsPane.tsx
+#: src/shell/connections/PaperAccounts.tsx
 msgid "佣金万 {0} · 最低 {1} {currency} · 印花税万 {2} · 滑点 {3} bp"
 msgstr "佣金万 {0} · 最低 {1} {currency} · 印花税万 {2} · 滑点 {3} bp"
 
-#: src/shell/connections/PaperAccountsPane.tsx
+#: src/shell/connections/PaperAccounts.tsx
+msgid "佣金万 2.5、最低 5 元，卖出收印花税"
+msgstr "佣金万 2.5、最低 5 元，卖出收印花税"
+
+#: src/shell/connections/PaperAccounts.tsx
 msgid "佣金率"
 msgstr "佣金率"
 
@@ -8844,7 +8881,7 @@ msgstr "保存并启用"
 msgid "service.qmt.unreadable"
 msgstr "保存的桥地址和 token 读不出来：删掉重新连接"
 
-#: src/shell/connections/PaperAccountsPane.tsx
+#: src/shell/connections/PaperAccounts.tsx
 msgid "保存费率"
 msgstr "保存费率"
 
@@ -9733,6 +9770,7 @@ msgstr "其中跌 5% 以上的占"
 #: src/analysis/adapters/LimitDeskView.tsx
 #: src/analysis/adapters/MarketHeat.tsx
 #: src/connections/agent/agent-permissions.ts
+#: src/shell/connections/ProviderCards.tsx
 msgid "其他"
 msgstr "其他"
 
@@ -10850,9 +10888,13 @@ msgstr "创建"
 msgid "创建提醒"
 msgstr "创建提醒"
 
-#: src/shell/connections/PaperAccountsPane.tsx
+#: src/shell/connections/PaperAccounts.tsx
 msgid "初始资金"
 msgstr "初始资金"
+
+#: src/shell/connections/PaperAccounts.tsx
+msgid "初始资金（{currency}）"
+msgstr "初始资金（{currency}）"
 
 #: src/workspace/backup/backup-sources.ts
 msgid "删不掉：它是最后一个工作区、已经不在了，或在另一个窗口里开着"
@@ -10899,6 +10941,7 @@ msgid "ledger.account.deleteUiOnly"
 msgstr "删账户只能在界面上做"
 
 #: src/analysis/adapters/AuctionRulesDialog.tsx
+#: src/shell/connections/ConnectionRow.tsx
 #: src/shell/settings/BuiltinCredentials.tsx
 msgid "删除"
 msgstr "删除"
@@ -10933,6 +10976,10 @@ msgstr "删除：{0}"
 #: src/shell/settings/PagesSettingsPage.tsx
 msgid "删除…"
 msgstr "删除…"
+
+#: src/shell/connections/ConnectionRow.tsx
+msgid "删除「{name}」？以后可以再加回来。"
+msgstr "删除「{name}」？以后可以再加回来。"
 
 #: src/shell/connections/ConnectionRow.tsx
 msgid "删除「{name}」？保存的密钥也会一起删掉。"
@@ -11239,7 +11286,7 @@ msgstr "加品种规格 {ref}"
 msgid "加图层 {ref}"
 msgstr "加图层 {ref}"
 
-#: src/shell/connections/PaperAccountsPane.tsx
+#: src/shell/connections/PaperAccounts.tsx
 #: src/shell/settings/BackupSection.tsx
 msgid "加密"
 msgstr "加密"
@@ -11687,7 +11734,7 @@ msgstr "占流通 {0}%"
 msgid "卡片"
 msgstr "卡片"
 
-#: src/shell/connections/PaperAccountsPane.tsx
+#: src/shell/connections/PaperAccounts.tsx
 msgid "印花税（卖出）"
 msgstr "印花税（卖出）"
 
@@ -11976,8 +12023,7 @@ msgstr "取数状况"
 #: src/shell/connections/ConnectionForm.tsx
 #: src/shell/connections/ConnectionRow.tsx
 #: src/shell/connections/CustomSourceEditor.tsx
-#: src/shell/connections/PaperAccountsPane.tsx
-#: src/shell/connections/ProviderCards.tsx
+#: src/shell/connections/PaperAccounts.tsx
 #: src/shell/connections/SourcesExport.tsx
 #: src/shell/settings/BuiltinCredentials.tsx
 #: src/shell/settings/HotkeySettingsPage.tsx
@@ -12285,6 +12331,10 @@ msgstr "只在 {0} 不稳"
 msgid "只导我改过的"
 msgstr "只导我改过的"
 
+#: src/shell/connections/ConnectionForm.tsx
+msgid "只想练手不用引擎：开一个模拟盘账户，马上能下单。"
+msgstr "只想练手不用引擎：开一个模拟盘账户，马上能下单。"
+
 #: src/analysis/fin-brief/request.ts
 msgid "只描述财务状况与依据，不写买入、卖出、仓位、目标价这类建议。"
 msgstr "只描述财务状况与依据，不写买入、卖出、仓位、目标价这类建议。"
@@ -12484,6 +12534,10 @@ msgstr "只许减仓"
 msgid "只读"
 msgstr "只读"
 
+#: src/connections/connect/connection.ts
+msgid "只读行情 · 填 API 密钥"
+msgstr "只读行情 · 填 API 密钥"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/qmt/manager.ts
 msgid "service.qmt.badTrading"
@@ -12495,6 +12549,8 @@ msgid "只验连通"
 msgstr "只验连通"
 
 #: src/connections/connect/connection-state.ts
+#: src/shell/connections/ConnectionRow.tsx
+#: src/shell/connections/PaperAccounts.tsx
 msgid "可以下单"
 msgstr "可以下单"
 
@@ -12861,6 +12917,7 @@ msgid "名称"
 msgstr "名称"
 
 #: src/shell/connections/ConnectionForm.tsx
+#: src/shell/connections/ConnectionList.tsx
 msgctxt "连接名称"
 msgid "名称"
 msgstr "名称"
@@ -13909,6 +13966,10 @@ msgstr "基金估值"
 msgid "填 API 密钥"
 msgstr "填 API 密钥"
 
+#: src/connections/connect/connection.ts
+msgid "填 qmtcli 命令"
+msgstr "填 qmtcli 命令"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/qmt/manager.ts
 msgid "service.qmt.badCommand"
@@ -13926,7 +13987,7 @@ msgstr "填充 {n} 的颜色"
 msgid "填好网址、离开输入框后预览。"
 msgstr "填好网址、离开输入框后预览。"
 
-#: src/shell/connections/PaperAccountsPane.tsx
+#: src/shell/connections/PaperAccounts.tsx
 msgid "填费率…"
 msgstr "填费率…"
 
@@ -14495,12 +14556,9 @@ msgstr "安装…"
 msgid "安装扩展"
 msgstr "安装扩展"
 
-#: src/connections/connect/connection.ts
-msgid "安装版直接连"
-msgstr "安装版直接连"
-
 #: src/analysis/adapters/AuctionRulesDialog.tsx
 #: src/analysis/adapters/FormulaPoolDialog.tsx
+#: src/shell/connections/ConnectionList.tsx
 #: src/shell/connections/SourcesImport.tsx
 #: src/shell/menus/SymbolSearch.tsx
 #: src/shell/settings/AppSettingsDialog.tsx
@@ -15621,6 +15679,10 @@ msgctxt "tooltip"
 msgid "已开在工作区里，点一下跳过去"
 msgstr "已开在工作区里，点一下跳过去"
 
+#: src/shell/connections/ConnectionList.tsx
+msgid "已开模拟盘账户「{name}」，在下单面板里选它就能用。"
+msgstr "已开模拟盘账户「{name}」，在下单面板里选它就能用。"
+
 #: src/shell/workspace/MyStuff.tsx
 msgid "已恢复「{name}」"
 msgstr "已恢复「{name}」"
@@ -15781,6 +15843,10 @@ msgstr "已有 id 为 {0} 的数据源，不会覆盖它；换个标识就能另
 msgid "已查到的公告里还没有需要提醒的"
 msgstr "已查到的公告里还没有需要提醒的"
 
+#: src/shell/connections/ProviderCards.tsx
+msgid "已添加"
+msgstr "已添加"
+
 #: src/panels/CatalogItems.tsx
 msgid "已添加此组件"
 msgstr "已添加此组件"
@@ -15909,6 +15975,11 @@ msgstr "已连"
 msgid "已连上"
 msgstr "已连上"
 
+#. placeholder {0}: connectionName(started)
+#: src/shell/connections/ConnectionList.tsx
+msgid "已连上 {0}"
+msgstr "已连上 {0}"
+
 #: src/shell/connections/ConnectionList.tsx
 msgid "已连上 {name}"
 msgstr "已连上 {name}"
@@ -15966,6 +16037,10 @@ msgstr "已选 {0} 份 · 没有要去掉的凭据"
 #: src/shell/settings/VoiceSettings.tsx
 msgid "已选的语音在这台电脑上没有（现在用自动）"
 msgstr "已选的语音在这台电脑上没有（现在用自动）"
+
+#: src/shell/connections/PaperAccounts.tsx
+msgid "已重置：资金回到 {cash}"
+msgstr "已重置：资金回到 {cash}"
 
 #: src/shell/settings/MenuSettingsPage.tsx
 msgid "已隐藏"
@@ -16093,6 +16168,7 @@ msgid "市值分档涨幅（总市值）"
 msgstr "市值分档涨幅（总市值）"
 
 #: src/shell/App.tsx
+#: src/shell/connections/PaperAccounts.tsx
 msgid "市场"
 msgstr "市场"
 
@@ -16550,7 +16626,7 @@ msgstr "开回放账户"
 msgid "开始日期"
 msgstr "开始日期"
 
-#: src/shell/connections/PaperAccountsPane.tsx
+#: src/shell/connections/PaperAccounts.tsx
 msgid "开户费率"
 msgstr "开户费率"
 
@@ -16579,7 +16655,8 @@ msgstr "开板 {opens} 次"
 msgid "开板次数"
 msgstr "开板次数"
 
-#: src/shell/connections/PaperAccountsPane.tsx
+#: src/shell/connections/ConnectionList.tsx
+#: src/shell/connections/PaperAccounts.tsx
 msgid "开模拟盘账户"
 msgstr "开模拟盘账户"
 
@@ -17674,14 +17751,6 @@ msgstr "手续费「{feeText}」不是数字"
 msgid "手续费币种"
 msgstr "手续费币种"
 
-#: src/shell/connections/PaperAccountsPane.tsx
-msgid "手续费按 A 股默认（佣金万 2.5、最低 5 元、卖出印花税），可在「填费率」里改。"
-msgstr "手续费按 A 股默认（佣金万 2.5、最低 5 元、卖出印花税），可在「填费率」里改。"
-
-#: src/shell/connections/PaperAccountsPane.tsx
-msgid "手续费按 OKX 普通用户费率（挂单 / 吃单）：现货 0.08% / 0.10%，永续 0.02% / 0.05%，可在「填费率」里改。"
-msgstr "手续费按 OKX 普通用户费率（挂单 / 吃单）：现货 0.08% / 0.10%，永续 0.02% / 0.05%，可在「填费率」里改。"
-
 #: src/shell/alerts/AlertToasts.tsx
 msgid "打不开图"
 msgstr "打不开图"
@@ -18201,7 +18270,7 @@ msgstr "持有天数要是不小于 1 的整数"
 #. placeholder {2}: rates.perpMaker
 #. placeholder {3}: rates.perpTaker
 #. placeholder {4}: rates.slippageBps
-#: src/shell/connections/PaperAccountsPane.tsx
+#: src/shell/connections/PaperAccounts.tsx
 msgid "挂单 / 吃单：现货万 {0} / 万 {1}，永续万 {2} / 万 {3} · 滑点 {4} bp"
 msgstr "挂单 / 吃单：现货万 {0} / 万 {1}，永续万 {2} / 万 {3} · 滑点 {4} bp"
 
@@ -18293,8 +18362,8 @@ msgid "按 {0}/6 项算"
 msgstr "按 {0}/6 项算"
 
 #: src/connections/connect/connection.ts
-msgid "按 engine.toml：自带引擎默认是 OKX 模拟盘；自己的 k-atana 以文件里写的为准，可能是实盘。本机模拟撮合：只用公开行情，不用密钥。"
-msgstr "按 engine.toml：自带引擎默认是 OKX 模拟盘；自己的 k-atana 以文件里写的为准，可能是实盘。本机模拟撮合：只用公开行情，不用密钥。"
+msgid "按 engine.toml：以文件里写的为准，可能是实盘。本机模拟撮合：只用公开行情，不用密钥。"
+msgstr "按 engine.toml：以文件里写的为准，可能是实盘。本机模拟撮合：只用公开行情，不用密钥。"
 
 #: src/connections/connect/connection.ts
 msgid "按 engine.toml（可能是实盘）"
@@ -18308,10 +18377,6 @@ msgstr "按 K 线估算"
 #: src/shell/connections/ConnectionForm.tsx
 msgid "按 QMT 里实际登录的账户选。这个选项改不了 QMT 实际登录的账户：登着实盘却选模拟盘，会下真单。"
 msgstr "按 QMT 里实际登录的账户选。这个选项改不了 QMT 实际登录的账户：登着实盘却选模拟盘，会下真单。"
-
-#: src/shell/connections/ProviderCards.tsx
-msgid "按 QMT 里实际登录的账户选。这个选项改不了 QMT 实际登录的账户：登着实盘却选模拟盘，会下真单。· {base}"
-msgstr "按 QMT 里实际登录的账户选。这个选项改不了 QMT 实际登录的账户：登着实盘却选模拟盘，会下真单。· {base}"
 
 #: src/shell/settings/HotkeySettingsPage.tsx
 msgid "按下新的组合键（Esc 取消，Backspace 清除）"
@@ -18713,6 +18778,10 @@ msgstr "接棒时跟，拿到现在"
 msgid "接着查。"
 msgstr "接着查。"
 
+#: src/shell/connections/ProviderCards.tsx
+msgid "接自己的交易账户"
+msgstr "接自己的交易账户"
+
 #: src/analysis/abnormal-edge-tool.ts
 msgid "接近度"
 msgstr "接近度"
@@ -19013,7 +19082,7 @@ msgstr "撤回 {0}"
 msgid "撤回这一批"
 msgstr "撤回这一批"
 
-#: src/shell/connections/PaperAccountsPane.tsx
+#: src/shell/connections/PaperAccounts.tsx
 msgctxt "tooltip"
 msgid "撤掉挂单，清空持仓与成交，资金回到初始"
 msgstr "撤掉挂单，清空持仓与成交，资金回到初始"
@@ -19314,7 +19383,7 @@ msgstr "收起"
 msgid "收起 {0} 的权限"
 msgstr "收起 {0} 的权限"
 
-#: src/shell/connections/PaperAccountsPane.tsx
+#: src/shell/connections/PaperAccounts.tsx
 msgid "收起，用默认费率"
 msgstr "收起，用默认费率"
 
@@ -19346,7 +19415,7 @@ msgstr "收阳：收盘 > 开盘"
 msgid "改为全部工作区"
 msgstr "改为全部工作区"
 
-#: src/shell/connections/PaperAccountsPane.tsx
+#: src/shell/connections/PaperAccounts.tsx
 msgid "改了只影响之后的成交：已经记下的成交、费用与净值不重算。"
 msgstr "改了只影响之后的成交：已经记下的成交、费用与净值不重算。"
 
@@ -19380,6 +19449,10 @@ msgstr "改图层 {id}"
 msgid "ledger.trade.wouldDuplicate"
 msgstr "改完会和另一笔成交重复"
 
+#: src/shell/connections/ConnectionForm.tsx
+msgid "改开模拟盘账户"
+msgstr "改开模拟盘账户"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.margin.liquidationCrossed"
@@ -19398,6 +19471,10 @@ msgstr "改自选与提醒"
 #: packages/ledger/src/actions/orders.ts
 msgid "ledger.order.updateByAdapter"
 msgstr "改订单只由适配器做（挂单的状态是场所的状态）"
+
+#: src/shell/connections/ConnectionRow.tsx
+msgid "改设置"
+msgstr "改设置"
 
 #: src/agent/ops.ts
 msgid "改账户 {account}"
@@ -19569,6 +19646,10 @@ msgstr "数据时点 {0}"
 #: src/analysis/cn-catalog.tsx
 msgid "数据时间 {0}"
 msgstr "数据时间 {0}"
+
+#: src/shell/connections/ConnectionsDialog.tsx
+msgid "数据来源"
+msgstr "数据来源"
 
 #: src/shell/connections/DatasetSourcesPane.tsx
 msgid "数据来源优先级"
@@ -21188,6 +21269,7 @@ msgid "本月"
 msgstr "本月"
 
 #: src/connections/connect/connection.ts
+#: src/shell/connections/ConnectionRow.tsx
 msgid "本机"
 msgstr "本机"
 
@@ -21252,10 +21334,6 @@ msgstr "本机服务不认这个访问口令"
 #: src/connections/connect/connection-view.ts
 msgid "本机服务停了，界面会自动重连。一直连不上，请重启 KATANA。"
 msgstr "本机服务停了，界面会自动重连。一直连不上，请重启 KATANA。"
-
-#: src/connections/connect/connection.ts
-msgid "本机服务启动策略引擎（安装版用自带的；从源码跑的要填 k-atana 文件夹），退出了会重启，断开或关掉 KATANA 时停掉。OKX 密钥从这里的 OKX 连接经管道交给它，不写文件；同一环境有多个连接时在「高级」里选一个。"
-msgstr "本机服务启动策略引擎（安装版用自带的；从源码跑的要填 k-atana 文件夹），退出了会重启，断开或关掉 KATANA 时停掉。OKX 密钥从这里的 OKX 连接经管道交给它，不写文件；同一环境有多个连接时在「高级」里选一个。"
 
 #. placeholder {0}: frame.protocol
 #: src/connections/service/service-link.ts
@@ -21425,6 +21503,7 @@ msgstr "本机服务没有配外部引擎"
 msgid "desktop.service.crashed.restartFailed"
 msgstr "本机服务没能重启：{reason}"
 
+#: src/shell/connections/PaperAccounts.tsx
 #: src/shell/settings/backup-texts.ts
 #: src/shell/settings/BackupSection.tsx
 #: src/workspace/backup/backup-sources.ts
@@ -22388,11 +22467,6 @@ msgstr "模拟"
 msgid "模拟"
 msgstr "模拟"
 
-#: src/shell/connections/PaperAccountsPane.tsx
-msgctxt "paper"
-msgid "模拟"
-msgstr "模拟"
-
 #: src/shell/agents/ChatAgents.tsx
 msgid "模拟 Agent"
 msgstr "模拟 Agent"
@@ -22421,10 +22495,6 @@ msgstr "模拟 EMA"
 #: packages/ledger/src/actions/account-dispatch.ts
 msgid "ledger.account.adapterCreates"
 msgstr "模拟、回放、实盘的账户只由适配器创建"
-
-#: src/shell/connections/ConnectionsDialog.tsx
-msgid "模拟交易"
-msgstr "模拟交易"
 
 #: src/connections/service/engine.ts
 msgid "模拟撮合（实时行情）"
@@ -22456,7 +22526,7 @@ msgid "ledger.source.paper"
 msgstr "模拟盘"
 
 #: src/connections/connect/connection.ts
-#: src/shell/connections/PaperAccountsPane.tsx
+#: src/shell/connections/PaperAccounts.tsx
 msgid "模拟盘"
 msgstr "模拟盘"
 
@@ -22479,7 +22549,7 @@ msgstr "模拟盘 {account}：撤销委托 {order}"
 msgid "ledger.account.reset"
 msgstr "模拟盘「{name}」已重置"
 
-#: src/shell/connections/PaperAccountsPane.tsx
+#: src/shell/connections/PaperAccounts.tsx
 msgid "模拟盘市场"
 msgstr "模拟盘市场"
 
@@ -22502,6 +22572,10 @@ msgstr "模拟盘持仓已变化或不存在，请重新查询"
 msgid "ledger.account.paperByAdapter"
 msgstr "模拟盘的设置只由适配器记在模拟盘账户上"
 
+#: src/shell/connections/ProviderCards.tsx
+msgid "模拟盘账户"
+msgstr "模拟盘账户"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/replay-venue.ts
 msgid "execution.paper.wrongMarketAshare"
@@ -22512,7 +22586,7 @@ msgstr "模拟盘账户「{name}」是 A 股账户，不能交易 {instrument}"
 msgid "execution.paper.wrongMarketCrypto"
 msgstr "模拟盘账户「{name}」是加密账户，不能交易 {instrument}"
 
-#: src/shell/connections/PaperAccountsPane.tsx
+#: src/shell/connections/PaperAccounts.tsx
 msgid "模拟盘账户名"
 msgstr "模拟盘账户名"
 
@@ -22812,6 +22886,10 @@ msgstr "正在取这一天的票…"
 msgid "execution.venue.replayDataLoading"
 msgstr "正在取这一段的成交数据，还不知道单能不能成交：取到了再下"
 
+#: src/shell/connections/ConnectionRow.tsx
+msgid "正在启动"
+msgstr "正在启动"
+
 #: src/connections/service/engine-process.ts
 msgid "正在启动网关"
 msgstr "正在启动网关"
@@ -22859,7 +22937,6 @@ msgstr "正在核对账户"
 msgid "正在检查…"
 msgstr "正在检查…"
 
-#: src/shell/connections/ConnectionRow.tsx
 #: src/shell/settings/NetworkSettingsPage.tsx
 msgid "正在测试…"
 msgstr "正在测试…"
@@ -22999,6 +23076,14 @@ msgstr "正在连接本机服务的行情通道…"
 msgid "正在逐份检查（还剩 {checking} 份）…"
 msgstr "正在逐份检查（还剩 {checking} 份）…"
 
+#: src/shell/connections/ConnectionRow.tsx
+msgid "正在重启"
+msgstr "正在重启"
+
+#: src/shell/connections/ConnectionRow.tsx
+msgid "正在重试…"
+msgstr "正在重试…"
+
 #: src/shell/connections/CustomSourceEditor.tsx
 msgid "正在问本机服务…"
 msgstr "正在问本机服务…"
@@ -23078,10 +23163,6 @@ msgstr "每一项的报价时刻是上游自己写的，各市场收盘时间不
 #: src/analysis/ashare-tools.ts
 msgid "每个情绪周期阶段出现几段、平均几天、最长几天，与逐段的起止；点一段交易日翻到那段的最后一天"
 msgstr "每个情绪周期阶段出现几段、平均几天、最长几天，与逐段的起止；点一段交易日翻到那段的最后一天"
-
-#: src/shell/connections/ConnectionList.tsx
-msgid "每个连接可以同时给行情和交易账户用。"
-msgstr "每个连接可以同时给行情和交易账户用。"
 
 #: src/analysis/ashare-tools.ts
 msgid "每个题材一条跑道，涨停个股按封板时刻排列：拖动时间回看当时哪个题材涨停最多、龙头是谁、之后有没有新增涨停；每条附最近 5 天的涨停只数"
@@ -23164,7 +23245,7 @@ msgstr "每次都触发"
 msgid "每种内置语言最多改 {MAX_OVERRIDES_PER_LOCALE, plural, other {# 条}}，有 {rejected, plural, other {# 条}}没存。改得多就「新建语言」，整套存起来没有这个上限。"
 msgstr "每种内置语言最多改 {MAX_OVERRIDES_PER_LOCALE, plural, other {# 条}}，有 {rejected, plural, other {# 条}}没存。改得多就「新建语言」，整套存起来没有这个上限。"
 
-#: src/shell/connections/PaperAccountsPane.tsx
+#: src/shell/connections/PaperAccounts.tsx
 msgid "每笔最低佣金"
 msgstr "每笔最低佣金"
 
@@ -23217,7 +23298,7 @@ msgstr "比例"
 msgid "比例条"
 msgstr "比例条"
 
-#: src/shell/connections/PaperAccountsPane.tsx
+#: src/shell/connections/PaperAccounts.tsx
 msgid "比例滑点"
 msgstr "比例滑点"
 
@@ -23342,11 +23423,11 @@ msgstr "水平线 {n} 的颜色"
 msgid "market.product.perp"
 msgstr "永续"
 
-#: src/shell/connections/PaperAccountsPane.tsx
+#: src/shell/connections/PaperAccounts.tsx
 msgid "永续吃单"
 msgstr "永续吃单"
 
-#: src/shell/connections/PaperAccountsPane.tsx
+#: src/shell/connections/PaperAccounts.tsx
 msgid "永续挂单"
 msgstr "永续挂单"
 
@@ -23528,7 +23609,7 @@ msgctxt "tooltip"
 msgid "没念完：语音引擎一直没回话"
 msgstr "没念完：语音引擎一直没回话"
 
-#: src/shell/connections/PaperAccountsPane.tsx
+#: src/shell/connections/PaperAccounts.tsx
 msgid "没成功"
 msgstr "没成功"
 
@@ -24178,10 +24259,9 @@ msgstr "没有进目录："
 msgid "没有连上"
 msgstr "没有连上"
 
-#: src/shell/connections/PaperAccountsPane.tsx
-msgctxt "tooltip"
-msgid "没有连上本机服务"
-msgstr "没有连上本机服务"
+#: src/shell/connections/PaperAccounts.tsx
+msgid "没有连上本机服务，开不了账户：请用桌面版打开 KATANA。"
+msgstr "没有连上本机服务，开不了账户：请用桌面版打开 KATANA。"
 
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "没有连上本机服务：扩展包装在服务里，要先连上它。"
@@ -24338,6 +24418,10 @@ msgstr "没读到 A 股数据源：{loadError}"
 #: src/shell/settings/AboutDocDialog.tsx
 msgid "没读到：刷新页面再试一次。"
 msgstr "没读到：刷新页面再试一次。"
+
+#: src/shell/connections/ConnectionRow.tsx
+msgid "没起来"
+msgstr "没起来"
 
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "没连上本机服务"
@@ -25012,7 +25096,6 @@ msgstr "深证成指"
 msgid "深证成指（%）"
 msgstr "深证成指（%）"
 
-#: src/shell/connections/ConnectionList.tsx
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "添加"
 msgstr "添加"
@@ -25056,6 +25139,11 @@ msgstr "添加连接"
 msgctxt "button"
 msgid "添加连接"
 msgstr "添加连接"
+
+#. placeholder {0}: label ?? providerName(pick)
+#: src/shell/connections/ConnectionList.tsx
+msgid "添加连接 · {0}"
+msgstr "添加连接 · {0}"
 
 #: src/panels/panel-menu.tsx
 msgid "添加面板"
@@ -25279,8 +25367,8 @@ msgid "炸过板、当时是否封住不明的 {0} 只"
 msgstr "炸过板、当时是否封住不明的 {0} 只"
 
 #: src/shell/connections/ConnectionList.tsx
-msgid "点「添加」，选一个提供方就能连。"
-msgstr "点「添加」，选一个提供方就能连。"
+msgid "点「添加连接」，选一个就能连。"
+msgstr "点「添加连接」，选一个就能连。"
 
 #: src/shell/connections/SourceProbePane.tsx
 msgid "点「重新检测」：本机服务把这个连接配置里的每个数据集真取一次（按配置的 rpm 排队），记下行数、耗时和错误原文。"
@@ -25289,10 +25377,6 @@ msgstr "点「重新检测」：本机服务把这个连接配置里的每个数
 #: src/ui/MarkCounter.tsx
 msgid "点一下到下一处，按住 Shift 点到上一处"
 msgstr "点一下到下一处，按住 Shift 点到上一处"
-
-#: src/shell/connections/ProviderCards.tsx
-msgid "点一下就连"
-msgstr "点一下就连"
 
 #: src/shell/Gate.tsx
 msgid "点一下水面，喂鱼"
@@ -25442,7 +25526,9 @@ msgstr "特征"
 #: src/analysis/cycle-tools.ts
 #: src/analysis/katana-catalog.tsx
 #: src/connections/connect/connection-view.ts
+#: src/shell/connections/ConnectionList.tsx
 #: src/shell/connections/ConnectionRow.tsx
+#: src/shell/connections/PaperAccounts.tsx
 #: src/shell/connections/SourceRow.tsx
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "状态"
@@ -25608,6 +25694,10 @@ msgstr "现货 {left} 个没动，要卖请逐个平"
 msgid "service.okx.scope"
 msgstr "现货 + 永续"
 
+#: src/shell/connections/PaperAccounts.tsx
+msgid "现货 0.08% / 0.10%，永续 0.02% / 0.05%（OKX 普通用户，挂单 / 吃单）"
+msgstr "现货 0.08% / 0.10%，永续 0.02% / 0.05%（OKX 普通用户，挂单 / 吃单）"
+
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.spotSkipped"
@@ -25618,11 +25708,11 @@ msgstr "现货不自动卖，没动；要卖请单独平它"
 msgid "service.binance.scope"
 msgstr "现货与 U 本位永续"
 
-#: src/shell/connections/PaperAccountsPane.tsx
+#: src/shell/connections/PaperAccounts.tsx
 msgid "现货吃单"
 msgstr "现货吃单"
 
-#: src/shell/connections/PaperAccountsPane.tsx
+#: src/shell/connections/PaperAccounts.tsx
 msgid "现货挂单"
 msgstr "现货挂单"
 
@@ -25682,10 +25772,6 @@ msgstr "用上面填的设置连一次 OKX 的公开时间接口，不用先保�
 msgid "用回放账户下"
 msgstr "用回放账户下"
 
-#: src/shell/connections/PaperAccountsPane.tsx
-msgid "用实时行情练手的账户，不用真钱。下单走同一套下单面板与图上交易；A 股按 T+1、涨跌停、最小 100 股，能下次日开盘单、今日收盘单。"
-msgstr "用实时行情练手的账户，不用真钱。下单走同一套下单面板与图上交易；A 股按 T+1、涨跌停、最小 100 股，能下次日开盘单、今日收盘单。"
-
 #: src/shell/settings/ConflictRow.tsx
 #: src/shell/settings/ImportPreviewCard.tsx
 msgid "用导入的"
@@ -25712,6 +25798,10 @@ msgstr "用数据集的字段拼分析页，边改边预览；可启停、导出
 msgid "用数据集的字段拼分析页。启用的出现在「+ 新面板」里。"
 msgstr "用数据集的字段拼分析页。启用的出现在「+ 新面板」里。"
 
+#: src/shell/connections/ConnectionList.tsx
+msgid "用本机模拟试跑"
+msgstr "用本机模拟试跑"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/manager.ts
 msgid "service.alpaca.iexNote"
@@ -25721,6 +25811,10 @@ msgstr "用的是 IEX 行情：只覆盖美国股票成交量的一小部分（�
 #: src/analysis/fin-brief/notes.ts
 msgid "用的是备用来源，口径差：{0}"
 msgstr "用的是备用来源，口径差：{0}"
+
+#: src/shell/connections/ConnectionForm.tsx
+msgid "用自己的 k-atana"
+msgstr "用自己的 k-atana"
 
 #: src/shell/settings/VoiceSettings.tsx
 msgid "用语音念提醒"
@@ -25810,6 +25904,10 @@ msgstr "留空沿用已存的"
 #: src/shell/connections/ConnectionForm.tsx
 msgid "登录 OKX，切到模拟交易（Demo Trading），在 API 管理里创建 API（菜单名以 OKX 页面为准，待核对）。"
 msgstr "登录 OKX，切到模拟交易（Demo Trading），在 API 管理里创建 API（菜单名以 OKX 页面为准，待核对）。"
+
+#: src/shell/connections/ProviderCards.tsx
+msgid "登着实盘却选模拟盘，会下真单"
+msgstr "登着实盘却选模拟盘，会下真单"
 
 #: src/shell/settings/PackDetail.tsx
 msgid "登记了什么"
@@ -26182,6 +26280,10 @@ msgstr "看盘"
 msgid "看盘：打开「盘前盘中盘后」"
 msgstr "看盘：打开「盘前盘中盘后」"
 
+#: src/shell/connections/ProviderCards.tsx
+msgid "看行情"
+msgstr "看行情"
+
 #: src/analysis/adapters/AttributionChart.tsx
 #: src/analysis/adapters/TimelineStrip.tsx
 msgid "看表"
@@ -26217,10 +26319,6 @@ msgstr "真封"
 #: src/connections/agent/alice-sim.ts
 msgid "真正的分析要连上本机的 OpenAlice。"
 msgstr "真正的分析要连上本机的 OpenAlice。"
-
-#: src/shell/connections/ProviderCards.tsx
-msgid "真钱账户 · {base}"
-msgstr "真钱账户 · {base}"
 
 #: src/workspace/pane/FloatingPane.tsx
 msgid "知道了"
@@ -26530,10 +26628,6 @@ msgstr "空白"
 #: src/workspace/pane/WorkspaceCanvas.tsx
 msgid "空白区域"
 msgstr "空白区域"
-
-#: src/shell/connections/PaperAccountsPane.tsx
-msgid "空着的项用默认（开好以后在账户那一行的「费率」里看得到、能改）。"
-msgstr "空着的项用默认（开好以后在账户那一行的「费率」里看得到、能改）。"
 
 #: src/workspace/pane/DockBook.tsx
 msgid "空间不足，请选择其他方向或页签"
@@ -27013,6 +27107,7 @@ msgstr "类似的日子"
 msgid "类别"
 msgstr "类别"
 
+#: src/shell/connections/ConnectionList.tsx
 #: src/shell/settings/NetworkSettingsPage.tsx
 #: src/shell/workspace/MyStuff.tsx
 msgid "类型"
@@ -27123,9 +27218,13 @@ msgctxt "tooltip"
 msgid "线往左平移了 {waits} 根，要等后面 {waits} 根也走完"
 msgstr "线往左平移了 {waits} 根，要等后面 {waits} 根也走完"
 
-#: src/shell/connections/PaperAccountsPane.tsx
+#: src/shell/connections/PaperAccounts.tsx
 msgid "练习"
 msgstr "练习"
+
+#: src/shell/connections/ProviderCards.tsx
+msgid "练手，不用真钱"
+msgstr "练手，不用真钱"
 
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "组"
@@ -28003,6 +28102,7 @@ msgctxt "tooltip"
 msgid "自动收起开着时，一条提示显示几秒（3–60）"
 msgstr "自动收起开着时，一条提示显示几秒（3–60）"
 
+#: src/shell/connections/ConnectionList.tsx
 #: src/shell/connections/ConnectionRow.tsx
 msgid "自动连接"
 msgstr "自动连接"
@@ -28018,6 +28118,7 @@ msgid "自定义"
 msgstr "自定义"
 
 #: src/connections/connect/connection.ts
+#: src/shell/connections/ConnectionList.tsx
 msgid "自定义 API"
 msgstr "自定义 API"
 
@@ -28607,7 +28708,7 @@ msgstr "要卖的数量要大于 0、不超过 {qty}"
 msgid "要同时满足的条件"
 msgstr "要同时满足的条件"
 
-#: src/shell/connections/PaperAccountsPane.tsx
+#: src/shell/connections/PaperAccounts.tsx
 msgid "要在 {min} 到 {max} 之间"
 msgstr "要在 {min} 到 {max} 之间"
 
@@ -29016,6 +29117,7 @@ msgstr "记录所属的账户不存在"
 msgid "许可全文"
 msgstr "许可全文"
 
+#: src/shell/connections/ConnectionRow.tsx
 #: src/shell/menus/QuickSearch.tsx
 #: src/shell/settings/AppSettingsDialog.tsx
 msgid "设置"
@@ -29031,8 +29133,10 @@ msgstr "设置 › {0}"
 msgid "panel.user-page.source"
 msgstr "设置 › 自建页面里拼的分析页"
 
+#. placeholder {0}: account.name
 #. placeholder {0}: connectionName(editing)
 #: src/shell/connections/ConnectionForm.tsx
+#: src/shell/connections/PaperAccounts.tsx
 msgid "设置 {0}"
 msgstr "设置 {0}"
 
@@ -29342,8 +29446,8 @@ msgid "读本机的行情文件，没有账户"
 msgstr "读本机的行情文件，没有账户"
 
 #: src/connections/connect/connection.ts
-msgid "读本机通达信的行情文件：只读，不会改里面的文件；通达信里要先做一次「盘后数据下载」才有数据，数据新不新取决于最近一次下载。路径由本机服务检查，不对会在这里说明原因。连上以后，到下面的「A 股数据源」里把品种目录、日K、分钟K 指过来才会用它。"
-msgstr "读本机通达信的行情文件：只读，不会改里面的文件；通达信里要先做一次「盘后数据下载」才有数据，数据新不新取决于最近一次下载。路径由本机服务检查，不对会在这里说明原因。连上以后，到下面的「A 股数据源」里把品种目录、日K、分钟K 指过来才会用它。"
+msgid "读本机通达信的行情文件：只读，不会改里面的文件；通达信里要先做一次「盘后数据下载」才有数据，数据新不新取决于最近一次下载。路径由本机服务检查，不对会在这里说明原因。连上以后，到「数据来源」页的「A 股数据源」里把品种目录、日K、分钟K 指过来才会用它。"
+msgstr "读本机通达信的行情文件：只读，不会改里面的文件；通达信里要先做一次「盘后数据下载」才有数据，数据新不新取决于最近一次下载。路径由本机服务检查，不对会在这里说明原因。连上以后，到「数据来源」页的「A 股数据源」里把品种目录、日K、分钟K 指过来才会用它。"
 
 #: src/connections/agent/agent-permissions.ts
 msgid "读界面状态"
@@ -29526,7 +29630,7 @@ msgstr "账户「{name}」绑定的那一段回放已经结束，不能再下单
 msgid "execution.risk.limit.grossExposure.description"
 msgstr "账户内各品种市值的绝对值之和（期货、永续按名义值），在途开仓单按最坏情况计入"
 
-#: src/shell/connections/PaperAccountsPane.tsx
+#: src/shell/connections/PaperAccounts.tsx
 msgid "账户名"
 msgstr "账户名"
 
@@ -29636,9 +29740,17 @@ msgstr "贴近箱顶"
 msgid "贸易"
 msgstr "贸易"
 
-#: src/shell/connections/PaperAccountsPane.tsx
+#: src/shell/connections/PaperAccounts.tsx
 msgid "费率"
 msgstr "费率"
+
+#: src/shell/connections/PaperAccounts.tsx
+msgid "费率与重置"
+msgstr "费率与重置"
+
+#: src/shell/connections/PaperAccounts.tsx
+msgid "费率已改：之后的成交按新费率记"
+msgstr "费率已改：之后的成交按新费率记"
 
 #: src/shell/menus/SymbolSearch.tsx
 msgid "资产"
@@ -29974,6 +30086,10 @@ msgstr "跌速"
 #: packages/service/src/exchanges/qmt/manager.ts
 msgid "service.qmt.cliSpawn"
 msgstr "跑不起 qmtcli：确认本机装了 qmtcli，命令或路径填得对"
+
+#: src/connections/connect/connection.ts
+msgid "跑策略用"
+msgstr "跑策略用"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -30402,7 +30518,7 @@ msgstr "边缘"
 msgid "过去一年同类 {0} 次，次日再涨停"
 msgstr "过去一年同类 {0} 次，次日再涨停"
 
-#: src/shell/connections/PaperAccountsPane.tsx
+#: src/shell/connections/PaperAccounts.tsx
 msgid "过户费"
 msgstr "过户费"
 
@@ -30417,6 +30533,7 @@ msgstr "运行"
 
 #: src/connections/service/engine.ts
 #: src/shell/agents/PendingQueueDialog.tsx
+#: src/shell/connections/ConnectionRow.tsx
 msgid "运行中"
 msgstr "运行中"
 
@@ -30663,6 +30780,10 @@ msgstr "近几日分时只有 {days} 天，暂不估算"
 msgid "近期成交"
 msgstr "近期成交"
 
+#: src/shell/connections/ConnectionList.tsx
+msgid "返回"
+msgstr "返回"
+
 #: src/shell/trade-review/TradeReview.tsx
 msgid "返回列表"
 msgstr "返回列表"
@@ -30884,8 +31005,8 @@ msgid "还没有扩展带配色；在「设置 › 扩展」里装带配色的�
 msgstr "还没有扩展带配色；在「设置 › 扩展」里装带配色的扩展后，这里就能选。"
 
 #: src/shell/connections/SourcesTransferPane.tsx
-msgid "还没有按配置接的数据源：在上面「添加 › 自定义 API…」加，或导入别人分享的配置包。"
-msgstr "还没有按配置接的数据源：在上面「添加 › 自定义 API…」加，或导入别人分享的配置包。"
+msgid "还没有按配置接的数据源：在「连接 › 添加连接 › 自定义 API…」里加，或导入别人分享的配置包。"
+msgstr "还没有按配置接的数据源：在「连接 › 添加连接 › 自定义 API…」里加，或导入别人分享的配置包。"
 
 #: src/shell/settings/TradeArchiveSettings.tsx
 msgid "还没有收到成交"
@@ -30902,10 +31023,6 @@ msgstr "还没有收藏的模板：点卡片名字右边的星收藏"
 #: src/analysis/adapters/ScoreCycleView.tsx
 msgid "还没有数"
 msgstr "还没有数"
-
-#: src/shell/connections/PaperAccountsPane.tsx
-msgid "还没有模拟盘账户。"
-msgstr "还没有模拟盘账户。"
 
 #: src/shell/connections/DatasetSourcesPane.tsx
 msgid "还没有能取的数据集：连上「A 股公开数据」或按配置接一个数据源以后，这里一行一个数据集。"
@@ -32916,6 +33033,10 @@ msgstr "重放当天走势"
 msgid "重新加载"
 msgstr "重新加载"
 
+#: src/shell/connections/ConnectionRow.tsx
+msgid "重新启动"
+msgstr "重新启动"
+
 #: src/shell/connections/LocalServiceStatus.tsx
 msgid "重新检查"
 msgstr "重新检查"
@@ -32949,7 +33070,7 @@ msgstr "重点资讯"
 msgid "panel.analysis-tool.cn-key-news.title"
 msgstr "重点资讯"
 
-#: src/shell/connections/PaperAccountsPane.tsx
+#: src/shell/connections/PaperAccounts.tsx
 msgid "重置"
 msgstr "重置"
 
@@ -32991,6 +33112,7 @@ msgstr "重要程度 {level}"
 
 #: src/analysis/adapters/MinuteSignalsView.tsx
 #: src/shell/connections/AshareRoutingPane.tsx
+#: src/shell/connections/ConnectionRow.tsx
 #: src/shell/Gate.tsx
 #: src/ui/loading-texts.ts
 msgid "重试"
@@ -34011,7 +34133,7 @@ msgstr "高级"
 msgid "高级：数据来源优先级"
 msgstr "高级：数据来源优先级"
 
-#: src/shell/connections/PaperAccountsPane.tsx
+#: src/shell/connections/PaperAccounts.tsx
 msgid "默认"
 msgstr "默认"
 

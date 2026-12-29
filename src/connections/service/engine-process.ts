@@ -20,6 +20,14 @@ export function engineStageText(stage: string | undefined): string | undefined {
   return undefined
 }
 
+export type EngineProcessPhase = 'off' | 'starting' | 'running' | 'restarting' | 'failed'
+
+/** 引擎进程这一行怎么写：连接没连着就是关着；连着的以服务看护层的 link 为准，还没问到算启动中。 */
+export function engineProcessPhase(on: boolean, row: { link: string } | null): EngineProcessPhase {
+  if (!on) return 'off'
+  return row?.link === 'running' || row?.link === 'failed' || row?.link === 'restarting' ? row.link : 'starting'
+}
+
 const PATH = '/connections'
 /** 30 秒内再问用上一次的结果（同 detected.ts 与服务端 DETECT_TTL_MS 的量级；起步值，待定）。 */
 export const ENGINE_PROCESS_TTL_MS = 30_000

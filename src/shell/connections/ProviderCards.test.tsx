@@ -11,7 +11,7 @@ beforeAll(() => activateLocale('zh-CN'))
 const cards = (id: string, name: string) =>
   renderToStaticMarkup(
     <I18nProvider i18n={i18n}>
-      <ProviderCards providers={[{ id, name }]} custom={false} onPick={() => {}} onCancel={() => {}} />
+      <ProviderCards providers={[{ id, name }]} custom={false} onPick={() => {}} />
     </I18nProvider>,
   )
 

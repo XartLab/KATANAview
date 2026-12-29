@@ -155,7 +155,7 @@ test('连接窗里添加「本地通达信」：填错看到原因、填对列�
   const tdxRow = dialog(page).getByRole('listitem', { name: '本地通达信', exact: true })
 
   // 添加先给提供方卡片（#1671）：本地通达信要填路径，点卡片进表单，不像别的免密钥提供方那样点一下就连。
-  await dialog(page).getByRole('button', { name: '添加', exact: true }).click()
+  await dialog(page).getByRole('button', { name: '添加连接', exact: true }).click()
   // 只在提供方卡片组里找：连接窗下方「检测」的源切换里也有一个叫「本地通达信」的按钮（#2784）。
   const tdxCard = dialog(page)
     .getByRole('group', { name: '选一个提供方', exact: true })
@@ -188,7 +188,7 @@ test('连接窗里添加「本地通达信」：填错看到原因、填对列�
   await expect(row.getByRole('img', { name: '行情：已连接' })).toBeVisible()
   expect(await state(handoff)).toEqual({ path: vipdoc, state: 'ready' })
   // 本机服务只有一份路径：已经有这个提供方的连接，不让再加第二个。
-  await dialog(page).getByRole('button', { name: '添加', exact: true }).click()
+  await dialog(page).getByRole('button', { name: '添加连接', exact: true }).click()
   await tdxCard.click()
   await expect(form(page).getByRole('alert')).toContainText('已经有一个本地通达信连接了')
   await expect(save).toBeDisabled()

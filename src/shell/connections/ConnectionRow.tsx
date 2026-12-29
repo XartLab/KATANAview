@@ -1,52 +1,67 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { venueById } from '@katanaview/market/catalog'
 import { useLingui } from '@lingui/react/macro'
-import { ChevronDown, FileCode2, FlaskConical, Settings, Trash2 } from 'lucide-react'
+import { ChevronDown, RefreshCw, Settings, Trash2 } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
 import {
   connectionEnvName,
+  connectionEnvTone,
   connectionName,
   CUSTOM_API,
   isLocalPathConnection,
   isProcessConnection,
-  providerName,
+  needsSecretsFor,
   type Connection,
 } from '../../connections/connect/connection'
 import { channelName } from '../../connections/connect/connection-list'
-import { CHANNELS, type ConnectionChannels, type Led as LedTone } from '../../connections/connect/connection-state'
+import { hasChannel, rowProblems } from '../../connections/connect/connection-next'
+import {
+  CHANNELS,
+  type Channel,
+  type ChannelId,
+  type ConnectionChannels,
+} from '../../connections/connect/connection-state'
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
 import { iconButtonClass } from '../../ui/IconButton'
 import { Led } from '../../ui/Led'
-import { VenueLogo } from '../../ui/VenueLogo'
+import { ProviderMark } from './ProviderMark'
 
-// 连接列表的一行（#1458）：提供方的标识、名称、环境牌（实盘 / 模拟盘）、三盏灯（行情 / 账户 / 能否下单）、启动时自动连接、操作（测试、设置、删除、连接 / 断开）。
-// 列和操作照 ATAS X 的连接管理器（help.atas.net，2026-10-30 读：类型、名称、状态、Auto-Connect、设置、删除、连接 / 断开）；「测试」是我们加的。
-// 错误和说明写在行内，不弹单独的对话框。实盘要密钥的连接灰着：开放条件写在行里，没有下单入口。
-
-const RANK: Record<LedTone, number> = { off: 0, ok: 1, on: 2, warn: 3, danger: 4 }
+// 连接表的一行（#1458，#1455 重做）：名称、环境牌、状态（行情 / 账户 / 下单三盏灯，没有的那条不画）、自动连接、测试 / 设置 / 删除、连接 / 断开。
+// 列、行高和操作的位置照 ATAS X 的 Connections 窗（help.atas.net 72000612212，2026-12-30 读）；「测试」是我们加的。
+// 正常的行只有一行高。有问题才在下面多一行：原因，后面跟着能点的下一步。没有下单入口。
 
 export type TestResult = { ok: boolean; text: string }
 
-function Mark({ provider }: { provider: string }) {
-  const venue = venueById(provider)
-  if (venue) return <VenueLogo venue={venue} size={28} />
-  return (
-    <span className="kc-venue-mark kc-conn-mark" aria-hidden="true">
-      {provider === 'sim' ? (
-        <FlaskConical />
-      ) : provider === CUSTOM_API ? (
-        <FileCode2 />
-      ) : (
-        providerName(provider).slice(0, 1)
-      )}
-    </span>
-  )
+/** 灯旁边的短词：表格一格放得下；全文在灯的读屏文字和悬停里。 */
+function useShortText() {
+  const { t } = useLingui()
+  return (connection: Connection, id: ChannelId, channel: Channel): string => {
+    const { status } = channel
+    if (isProcessConnection(connection) && status.kind === 'connected') return t`运行中`
+    const name = isProcessConnection(connection) ? '' : id === 'trading' ? t`下单` : channelName(id)
+    switch (status.kind) {
+      case 'idle':
+        return t`${name}未连接`
+      case 'manual':
+        return t`${name}已断开`
+      case 'unconfigured':
+        return t`${name}未配置`
+      case 'verifying':
+        return status.step ?? (isProcessConnection(connection) ? t`正在启动` : t`${name}连接中`)
+      case 'connected':
+        return status.stale ? t`${name}可能过期` : id === 'trading' ? t`可以下单` : t`${name}已连接`
+      case 'reconnecting':
+        return isProcessConnection(connection) ? t`正在重启` : t`${name}重连中`
+      case 'error':
+        return isProcessConnection(connection) ? t`没起来` : t`${name}出错`
+      case 'unavailable':
+        return t`${name}不可用`
+    }
+  }
 }
 
 export function ConnectionRow({
   connection,
-  providerLabel,
   channels,
   warnings,
   uid,
@@ -55,14 +70,13 @@ export function ConnectionRow({
   summary,
   form,
   onToggle,
+  onRestart,
   onAutoConnect,
   onTest,
   onSettings,
   onDelete,
 }: {
   connection: Connection
-  /** 提供方给人看的名字（服务报的数据源名，没有就是已知提供方的名字）。 */
-  providerLabel: string
   channels: ConnectionChannels
   /** 服务给的提醒（比如密钥带交易或提现权限）。 */
   warnings: readonly string[]
@@ -75,6 +89,8 @@ export function ConnectionRow({
   /** 设置表单，打开时放在这一行下面。 */
   form: ReactNode
   onToggle: () => void
+  /** 本机进程没起来：停掉再起一次。 */
+  onRestart: () => void
   onAutoConnect: (next: boolean) => void
   onTest: () => void
   onSettings: () => void
@@ -90,15 +106,12 @@ export function ConnectionRow({
   const local = isLocalPathConnection(connection)
   const name = connectionName(connection)
 
-  // 同一句话（实盘没开放这类三条通道一样的）只写一次。
-  const notes = new Map<string, { names: string[]; tone: LedTone }>()
-  for (const id of CHANNELS) {
-    const channel = channels[id]
-    if (channel.detail === '') continue
-    const before = notes.get(channel.detail)
-    const tone = before && RANK[before.tone] >= RANK[channel.led] ? before.tone : channel.led
-    notes.set(channel.detail, { names: [...(before?.names ?? []), channelName(id)], tone })
-  }
+  const short = useShortText()
+  const shown = CHANNELS.filter((id) => hasChannel(connection, id))
+  // 没连着的时候三条通道是同一句话：只写一次。
+  const off = !connection.on && !local
+  const problems = rowProblems(connection, channels)
+  const process = isProcessConnection(connection)
 
   const remove = async () => {
     setDeleting(true)
@@ -109,109 +122,118 @@ export function ConnectionRow({
   }
 
   return (
-    <li className={`kc-conn-row${connection.on ? ' is-on' : ''}`} aria-label={name}>
-      <div className="kc-conn-row-main">
-        <span className="kc-conn-row-id">
-          <Mark provider={connection.provider} />
-          <span className="kc-conn-row-name">
-            <b>{name}</b>
-            <small>
-              {providerLabel}
-              {!local && (
-                <>
-                  {' · '}
-                  <span
-                    className="kc-conn-env"
-                    data-env={
-                      connection.provider === 'sim' ||
-                      connection.provider === CUSTOM_API ||
-                      isProcessConnection(connection)
-                        ? 'sim'
-                        : connection.env
-                    }
-                  >
-                    {connectionEnvName(connection.provider, connection.env, connection.id)}
-                  </span>
-                  {uid !== undefined && <span className="kc-conn-uid">UID {uid}</span>}
-                </>
-              )}
-            </small>
-          </span>
+    <li className="kc-conn-row" aria-label={name} data-on={connection.on || local ? '' : undefined}>
+      <div className="kc-conn-cells">
+        <span className="kc-conn-name">
+          <ProviderMark provider={connection.provider} name={name} />
+          <b title={name}>{name}</b>
+          {uid !== undefined && <small className="kc-conn-uid">UID {uid}</small>}
+        </span>
+        <span className="kc-conn-env" data-env={local ? 'plain' : connectionEnvTone(connection)}>
+          {local ? t`本机` : connectionEnvName(connection.provider, connection.env, connection.id)}
         </span>
         <span className="kc-conn-lamps" role="group" aria-label={t`状态`}>
-          {CHANNELS.map((id) => (
-            <span className="kc-conn-lamp" key={id}>
+          {(off ? shown.slice(0, 1) : shown).map((id) => (
+            <span className="kc-conn-lamp" key={id} data-tone={channels[id].led} title={channels[id].text}>
               <Led state={channels[id].led} label={t`${channelName(id)}：${channels[id].text}`} />
-              <span>
-                <b>{channelName(id)}</b>
-                <small data-tone={channels[id].led}>{channels[id].text}</small>
-              </span>
+              <span aria-hidden="true">{off ? channels[id].text : short(connection, id, channels[id])}</span>
             </span>
           ))}
         </span>
-        <span className="kc-conn-row-auto">
+        <span className="kc-conn-auto">
           {!local && (
             <Checkbox checked={connection.autoConnect} onChange={onAutoConnect}>
-              {t`自动连接`}
+              <span className="kc-visually-hidden">{t`自动连接`}</span>
             </Checkbox>
           )}
         </span>
-        <span className="kc-conn-row-actions">
-          {confirming ? (
-            <>
-              <span className="kc-conn-confirm">
-                {local
-                  ? t`删除「${name}」？服务里保存的路径也会一起删掉，通达信的文件不会动。`
-                  : t`删除「${name}」？保存的密钥也会一起删掉。`}
-              </span>
-              <Button size="sm" variant="danger" disabled={deleting} onClick={() => void remove()}>
-                {t`确认删除`}
-              </Button>
-              <Button size="sm" disabled={deleting} onClick={() => setConfirming(false)}>
-                {t`取消`}
-              </Button>
-            </>
-          ) : (
-            <>
-              <Button size="sm" disabled={testing} onClick={onTest} aria-label={t`测试 ${name}`}>
-                {testing ? t`正在测试…` : t`测试`}
-              </Button>
-              <button type="button" className={iconButtonClass()} aria-label={t`设置 ${name}`} onClick={onSettings}>
-                <Settings />
-              </button>
-              <button
-                type="button"
-                className={iconButtonClass()}
-                aria-label={t`删除 ${name}`}
-                onClick={() => {
-                  setDeleteError(null)
-                  setConfirming(true)
-                }}
-              >
-                <Trash2 />
-              </button>
-              {!local && (
-                <Button
-                  size="sm"
-                  variant={connection.on ? undefined : 'primary'}
-                  onClick={onToggle}
-                  aria-label={connection.on ? t`断开 ${name}` : t`连接 ${name}`}
-                >
-                  {connection.on ? t`断开` : t({ message: '连接', context: '连接按钮' })}
-                </Button>
-              )}
-            </>
+        <span className="kc-conn-tools">
+          <button
+            type="button"
+            className={iconButtonClass()}
+            aria-label={t`测试 ${name}`}
+            title={t`测试`}
+            aria-busy={testing}
+            disabled={testing}
+            onClick={onTest}
+          >
+            <RefreshCw className={testing ? 'kc-probe-spin' : undefined} />
+          </button>
+          <button
+            type="button"
+            className={iconButtonClass()}
+            aria-label={t`设置 ${name}`}
+            title={t`设置`}
+            aria-expanded={form !== null}
+            onClick={onSettings}
+          >
+            <Settings />
+          </button>
+          <button
+            type="button"
+            className={iconButtonClass()}
+            aria-label={t`删除 ${name}`}
+            title={t`删除`}
+            onClick={() => {
+              setDeleteError(null)
+              setConfirming(true)
+            }}
+          >
+            <Trash2 />
+          </button>
+        </span>
+        <span className="kc-conn-switch">
+          {!local && (
+            <Button
+              size="sm"
+              variant={connection.on ? undefined : 'primary'}
+              onClick={onToggle}
+              aria-label={connection.on ? t`断开 ${name}` : t`连接 ${name}`}
+            >
+              {connection.on ? t`断开` : t({ message: '连接', context: '连接按钮' })}
+            </Button>
           )}
         </span>
       </div>
-      {[...notes].map(([detail, { names, tone }]) => {
-        const where = names.join(t`、`)
-        return (
-          <p className="kc-conn-note" key={detail} data-tone={tone}>
-            {t`${where}：${detail}`}
+      {confirming && (
+        <div className="kc-conn-line" role="group" aria-label={t`删除 ${name}`}>
+          <p className="kc-conn-confirm">
+            {local
+              ? t`删除「${name}」？服务里保存的路径也会一起删掉，通达信的文件不会动。`
+              : !needsSecretsFor(connection) && connection.provider !== CUSTOM_API
+                ? t`删除「${name}」？以后可以再加回来。`
+                : t`删除「${name}」？保存的密钥也会一起删掉。`}
           </p>
-        )
-      })}
+          <Button size="sm" variant="danger" disabled={deleting} onClick={() => void remove()}>
+            {t`确认删除`}
+          </Button>
+          <Button size="sm" disabled={deleting} onClick={() => setConfirming(false)}>
+            {t`取消`}
+          </Button>
+        </div>
+      )}
+      {problems.map((problem) => (
+        <div className="kc-conn-line" key={problem.text}>
+          <p className="kc-conn-note" data-tone={problem.tone}>
+            {problem.text}
+          </p>
+          {process && problem.tone === 'danger' && (
+            <Button size="sm" onClick={onRestart}>
+              {t`重新启动`}
+            </Button>
+          )}
+          {problem.next === 'settings' && form === null && (
+            <Button size="sm" onClick={onSettings}>
+              {t`改设置`}
+            </Button>
+          )}
+          {problem.next === 'retry' && !process && (
+            <Button size="sm" disabled={testing} onClick={onTest}>
+              {testing ? t`正在重试…` : t`重试`}
+            </Button>
+          )}
+        </div>
+      ))}
       {warnings.map((warning) => (
         <p className="kc-okx-note is-warn" key={warning}>
           {warning}

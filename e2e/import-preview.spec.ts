@@ -32,7 +32,7 @@ test('选文件先预览：内置 id 撞了，换 id 再预览，载入后文本
   await page.goto('/agents.html?connections&page=connections&service')
   await page.waitForFunction(() => window.agentsHarness !== undefined)
   const dialog = page.getByRole('dialog')
-  await dialog.getByRole('button', { name: '添加', exact: true }).click()
+  await dialog.getByRole('button', { name: '添加连接', exact: true }).click()
   await dialog.getByRole('button', { name: '自定义 API…' }).click()
 
   const editor = dialog.getByRole('region', { name: '添加自定义数据源' })

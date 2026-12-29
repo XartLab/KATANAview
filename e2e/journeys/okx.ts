@@ -172,7 +172,7 @@ export async function openDefaultPerp(page: Page) {
  */
 export async function connectSim(page: Page) {
   const connections = await openConnections(page, '连接')
-  await connections.getByRole('button', { name: '添加', exact: true }).click()
+  await connections.getByRole('button', { name: '添加连接', exact: true }).click()
   await connections.getByRole('button', { name: '模拟行情', exact: true }).click()
   await expect(connections.getByRole('listitem', { name: '模拟行情', exact: true })).toBeVisible()
   await closeConnections(page)

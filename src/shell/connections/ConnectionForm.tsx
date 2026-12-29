@@ -9,6 +9,7 @@ import {
   defaultAutoConnect,
   defaultName,
   connectionEnvName,
+  connectionEnvTone,
   isOkxPublic,
   needsSecrets,
   needsSecretsFor,
@@ -64,6 +65,7 @@ export function ConnectionForm({
   onDone,
   onCancel,
   onAddAccount,
+  onPaper,
 }: {
   mode: FormMode
   providers: readonly ProviderChoice[]
@@ -75,6 +77,8 @@ export function ConnectionForm({
   onCancel: () => void
   /** 公开行情那一条的设置里：要用账户就去新建一条带密钥的连接。 */
   onAddAccount?: () => void
+  /** 引擎起不了时的另一条路：改开模拟盘账户，不用引擎。 */
+  onPaper?: () => void
 }) {
   const { t } = useLingui()
   const vaultDownText = (reason: string) => t`密钥保险箱用不了，不能保存：${reason}`
@@ -144,6 +148,8 @@ export function ConnectionForm({
   )
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<FormError | null>(null)
+  // 改引擎的设置多半就是改文件夹：直接摊开。
+  const [advanced, setAdvanced] = useState(editing !== null && info.process === true)
   // 出错了：滚到错误旁边；错在哪个输入就把焦点给它（读屏也会读到 aria-invalid 与说明）。
   useEffect(() => {
     if (!error) return
@@ -247,6 +253,8 @@ export function ConnectionForm({
       const outcome = await saveConnection(createConnectionVault(endpoint), base, secrets, setBusy)
       if (!outcome.ok) {
         setError(explain(outcome))
+        // 没有自带引擎、文件夹不对：要填的框在折叠里，出错时直接摊开。
+        if (info.process) setAdvanced(true)
         return
       }
       warnings = outcome.warnings
@@ -352,7 +360,7 @@ export function ConnectionForm({
 
   return (
     <form
-      className="kc-conn-form"
+      className={`kc-conn-form${editing ? '' : ' is-page'}`}
       aria-label={editing ? t`设置 ${connectionName(editing)}` : t`添加连接`}
       autoComplete="off"
       onSubmit={(event) => {
@@ -368,7 +376,7 @@ export function ConnectionForm({
             <>
               <label htmlFor={`${formId}-env`}>{t`环境`}</label>
               <span id={`${formId}-env`} className="kc-conn-env-line">
-                <span className="kc-conn-env" data-env={provider === 'sim' || info.process ? 'sim' : env}>
+                <span className="kc-conn-env" data-env={connectionEnvTone(editing)}>
                   {connectionEnvName(provider, env, editing.id)}
                 </span>
               </span>
@@ -385,9 +393,7 @@ export function ConnectionForm({
             onValue={(value) => value && setEnvPick(value as ConnectionEnv)}
           />
         </>
-      ) : (
-        <b className="kc-conn-form-wide">{defaultName(provider, env, label)}</b>
-      )}
+      ) : null}
       {info.envRequired && !editing && (
         <p className="k-help kc-conn-form-wide">{t`按 QMT 里实际登录的账户选。这个选项改不了 QMT 实际登录的账户：登着实盘却选模拟盘，会下真单。`}</p>
       )}
@@ -514,8 +520,13 @@ export function ConnectionForm({
         </>
       )}
       {fields.some((field) => !field.required && !field.top) && (
-        <details className="kc-conn-guide kc-conn-form-wide">
-          <summary>{t`高级`}</summary>
+        <details
+          className="kc-conn-guide kc-conn-form-wide"
+          open={advanced}
+          onToggle={(event) => setAdvanced(event.currentTarget.open)}
+        >
+          <summary>{info.process ? t`用自己的 k-atana` : t`高级`}</summary>
+          {info.process && info.help && <p className="k-help">{info.help()}</p>}
           <div className="kc-conn-advanced">
             {fields
               .filter((field) => !field.required && !field.top)
@@ -545,7 +556,9 @@ export function ConnectionForm({
           )}
         </>
       )}
-      {!publicOnly && info.help && <p className="k-help kc-conn-help kc-conn-form-wide">{info.help()}</p>}
+      {!publicOnly && !info.process && info.help && (
+        <p className="k-help kc-conn-help kc-conn-form-wide">{info.help()}</p>
+      )}
       {duplicate && (
         <p className="kc-okx-note is-error kc-conn-form-wide" role="alert">
           {t`已经有一个本地通达信连接了：在它的「设置」里改路径就行。`}
@@ -576,6 +589,12 @@ export function ConnectionForm({
       )}
       {error && (error.field === null || error.field === 'network') && (
         <ErrorNote id={`${formId}-error`} error={error} wide />
+      )}
+      {error && info.process && onPaper && (
+        <div className="kc-conn-line kc-conn-form-wide">
+          <p className="kc-conn-note">{t`只想练手不用引擎：开一个模拟盘账户，马上能下单。`}</p>
+          <Button type="button" size="sm" onClick={onPaper}>{t`改开模拟盘账户`}</Button>
+        </div>
       )}
       <div className="kc-okx-actions kc-conn-form-wide">
         {bit && (

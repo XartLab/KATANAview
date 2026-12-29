@@ -109,6 +109,7 @@ const NO_TARGETS: readonly string[] = []
 export function WorkspaceTour({
   store,
   takeFocus,
+  paused = false,
   onClose,
   returnFocus,
 }: {
@@ -116,6 +117,8 @@ export function WorkspaceTour({
   store: ConsoleController['store']
   /** 一出来就把焦点放进卡片：从菜单打开的是 true，首次自己弹出来的是 false。 */
   takeFocus: boolean
+  /** 开着对话框：先让开，关了对话框接着刚才那一步，两样东西不同时抢注意力。 */
+  paused?: boolean
   /** 「跳过」「完成」或焦点在卡片里时按 Esc：外壳记成看过并卸下教程。 */
   onClose: () => void
   /** 进卡片之前拿着焦点的元素不在了，焦点回哪（菜单按钮、工作区）。 */
@@ -169,6 +172,7 @@ export function WorkspaceTour({
       onUnmount()
     }
   }, [])
+  if (paused) return null
   return (
     <>
       {ring && <div className="kc-tour-ring" aria-hidden="true" style={{ left, top, width, height }} />}

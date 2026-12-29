@@ -1647,6 +1647,10 @@ msgstr "Not reported by the engine"
 msgid "引擎没报强平价和保证金，到交易所看"
 msgstr "The engine does not report liquidation price or margin. Check them on the exchange."
 
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "引擎设置"
+msgstr ""
+
 #: src/panels/ledger-tables/trades-ask.ts
 msgid "张（每张 {contractSize} {base}）"
 msgstr "contracts ({contractSize} {base} each)"
@@ -2083,6 +2087,10 @@ msgstr ""
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "改单"
 msgstr "Amended"
+
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "改开模拟盘账户"
+msgstr ""
 
 #: src/panels/ledger-tables/ProtectDialog.tsx
 msgid "放弃"
@@ -2626,7 +2634,7 @@ msgstr "Clear all records in the ledger. Export first, or explicitly choose to d
 
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "滑点"
-msgstr ""
+msgstr "Slippage"
 
 #. placeholder {0}: basis ?? ''
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
@@ -2829,6 +2837,18 @@ msgctxt "下单来源"
 msgid "策略"
 msgstr "Strategy"
 
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "策略引擎已断开"
+msgstr ""
+
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "策略引擎正在启动…"
+msgstr ""
+
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "策略引擎没有起来"
+msgstr ""
+
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "类型"
 msgstr "Type"
@@ -2900,7 +2920,7 @@ msgstr "Gateway"
 
 #: src/panels/ledger-tables/OrderProgressCell.tsx
 msgid "股"
-msgstr ""
+msgstr "Shares"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "股票"
@@ -3243,6 +3263,10 @@ msgstr "Entry time"
 msgid "进度（已成 / 目标）"
 msgstr "Progress (filled / target)"
 
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "连接"
+msgstr "Connections"
+
 #: src/panels/ledger-tables/LedgerFrame.tsx
 #: src/panels/ledger-tables/NoAccounts.tsx
 msgid "连接交易账户"
@@ -3314,6 +3338,10 @@ msgstr "A partial close must be smaller than the position; for a full close, unc
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "部分成交"
 msgstr "Partially filled"
+
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "重新启动"
+msgstr ""
 
 #: src/panels/ledger-tables/ResetDialog.tsx
 msgid "重置"

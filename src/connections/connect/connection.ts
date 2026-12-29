@@ -136,6 +136,7 @@ const PROVIDERS: readonly ProviderInfo[] = [
     envs: ['demo', 'live'],
     envRequired: true,
     account: true,
+    hint: () => t`填 qmtcli 命令`,
     help: () =>
       t`在装 QMT 的这台电脑上装好 qmtcli，QMT 登录、策略桥跑起来（qmtcli doctor --accept 全绿），这里填命令（一般就是 qmtcli）。能看账户，也能下单（下单走执行网关）。`,
   },
@@ -151,6 +152,7 @@ const PROVIDERS: readonly ProviderInfo[] = [
     id: 'alpaca',
     fields: [apiKey, apiSecret],
     envs: ['demo'],
+    hint: () => t`只读行情 · 填 API 密钥`,
     help: () =>
       t`Alpaca 的 Key ID 与 Secret（模拟盘 paper 的密钥即可，免费账户就有）；只读行情，默认 IEX 数据源，不下单。密钥只存在本机。`,
   },
@@ -169,7 +171,7 @@ const PROVIDERS: readonly ProviderInfo[] = [
     localPath: true,
     hint: () => t`填 vipdoc 路径`,
     help: () =>
-      t`读本机通达信的行情文件：只读，不会改里面的文件；通达信里要先做一次「盘后数据下载」才有数据，数据新不新取决于最近一次下载。路径由本机服务检查，不对会在这里说明原因。连上以后，到下面的「A 股数据源」里把品种目录、日K、分钟K 指过来才会用它。`,
+      t`读本机通达信的行情文件：只读，不会改里面的文件；通达信里要先做一次「盘后数据下载」才有数据，数据新不新取决于最近一次下载。路径由本机服务检查，不对会在这里说明原因。连上以后，到「数据来源」页的「A 股数据源」里把品种目录、日K、分钟K 指过来才会用它。`,
   },
   // 策略引擎（k-atana 的 engine_node）：填 k-atana 文件夹，本机服务替人起 `python scripts/katana.py engine --config <toml>` 并看着它，
   // 运行中心经引擎桥连上它（docs/user/engine.md）。
@@ -186,8 +188,7 @@ const PROVIDERS: readonly ProviderInfo[] = [
           ['config', t`按 engine.toml（可能是实盘）`],
           ['sandbox', t`本机模拟撮合（不连账户）`],
         ],
-        note: () =>
-          t`按 engine.toml：自带引擎默认是 OKX 模拟盘；自己的 k-atana 以文件里写的为准，可能是实盘。本机模拟撮合：只用公开行情，不用密钥。`,
+        note: () => t`按 engine.toml：以文件里写的为准，可能是实盘。本机模拟撮合：只用公开行情，不用密钥。`,
       },
       {
         key: 'folder',
@@ -220,9 +221,8 @@ const PROVIDERS: readonly ProviderInfo[] = [
     ],
     envs: ['live'],
     process: true,
-    hint: () => t`安装版直接连`,
-    help: () =>
-      t`本机服务启动策略引擎（安装版用自带的；从源码跑的要填 k-atana 文件夹），退出了会重启，断开或关掉 KATANA 时停掉。OKX 密钥从这里的 OKX 连接经管道交给它，不写文件；同一环境有多个连接时在「高级」里选一个。`,
+    hint: () => t`跑策略用`,
+    help: () => t`从源码跑的填 k-atana 文件夹；安装版不用填。同一环境有几个 OKX 账户时在这里选一个。`,
   },
 ]
 
@@ -307,19 +307,28 @@ export function providerName(provider: string): string {
 
 export const envName = (env: ConnectionEnv) => (env === 'demo' ? t`模拟盘` : t`实盘`)
 
-/** 环境牌上的字：模拟行情是「模拟」，不是「实盘」（没有真钱的东西不挂实盘牌，#1649）；别的按环境。 */
-export const connectionEnvName = (provider: string, env: ConnectionEnv, id?: string): string =>
-  provider === 'okx' && id === OKX_PUBLIC_ID
-    ? t`公开`
-    : provider === 'bit'
-      ? t`只读`
-      : provider === 'sim'
-        ? t`模拟`
-        : provider === CUSTOM_API
-          ? t`数据`
-          : providerInfo(provider).process
-            ? t`本机`
-            : envName(env)
+/** 环境牌上的字：公开行情没有账户，写「公开」，不写「实盘」；模拟行情是「模拟」（没有真钱的东西不挂实盘牌，#1649）；别的按环境。 */
+export function connectionEnvName(provider: string, env: ConnectionEnv, id?: string): string {
+  if (provider === 'sim') return t`模拟`
+  if (provider === CUSTOM_API) return t`数据`
+  if (providerInfo(provider).process) return t`本机`
+  if (!needsSecretsFor({ provider, id: id ?? '' })) return t`公开`
+  // 填密钥但没有账户、不能下单的（BIT、Alpaca）：写只读，不叫模拟盘。
+  if (provider === 'bit' || !hasAccount(provider)) return t`只读`
+  return envName(env)
+}
+
+/** 环境牌的样子：live 是真钱账户（醒目），sim 是不碰真钱的账户，plain 没有账户、只写字。 */
+export const connectionEnvTone = ({
+  provider,
+  env,
+  id,
+}: Pick<Connection, 'provider' | 'env' | 'id'>): 'live' | 'sim' | 'plain' =>
+  !hasAccount(provider) || provider === 'bit' || !needsSecretsFor({ provider, id })
+    ? 'plain'
+    : env === 'live'
+      ? 'live'
+      : 'sim'
 
 /**
  * 新连接的默认名字：提供方 + 环境；免 key 的已知提供方（币安）写「公开行情」。

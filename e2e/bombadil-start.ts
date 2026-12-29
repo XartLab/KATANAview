@@ -24,14 +24,16 @@ try {
     await disconnect.first().click()
     await expect(disconnect).toHaveCount(remaining - 1)
   }
-  await dialog.getByRole('button', { name: '添加', exact: true }).click()
+  await dialog.getByRole('button', { name: '添加连接', exact: true }).click()
   await dialog.getByRole('button', { name: '模拟行情', exact: true }).click()
   await expect(dialog.getByRole('listitem', { name: '模拟行情', exact: true })).toBeVisible()
+  await dialog.getByRole('button', { name: '添加连接', exact: true }).click()
+  await dialog.getByRole('button', { name: '模拟盘账户', exact: true }).click()
   const paper = dialog.getByRole('region', { name: '模拟盘' })
   await paper.getByRole('textbox', { name: '模拟盘账户名' }).fill('练习')
   if (symbol.startsWith('SIM')) await paper.getByRole('button', { name: '加密', exact: true }).click()
   await paper.getByRole('button', { name: '开模拟盘账户' }).click()
-  await expect(paper.getByText('练习', { exact: true })).toBeVisible()
+  await expect(dialog.getByRole('listitem', { name: '练习', exact: true })).toBeVisible()
   await page.keyboard.press('Escape')
   await page
     .getByRole('button', { name: /^品种：|^选择品种$/ })

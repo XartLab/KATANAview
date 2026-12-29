@@ -1647,6 +1647,10 @@ msgstr "引擎没报"
 msgid "引擎没报强平价和保证金，到交易所看"
 msgstr "引擎没报强平价和保证金，到交易所看"
 
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "引擎设置"
+msgstr "引擎设置"
+
 #: src/panels/ledger-tables/trades-ask.ts
 msgid "张（每张 {contractSize} {base}）"
 msgstr "张（每张 {contractSize} {base}）"
@@ -2083,6 +2087,10 @@ msgstr "收起 {code} 的 {0} 笔子单"
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "改单"
 msgstr "改单"
+
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "改开模拟盘账户"
+msgstr "改开模拟盘账户"
 
 #: src/panels/ledger-tables/ProtectDialog.tsx
 msgid "放弃"
@@ -2829,6 +2837,18 @@ msgctxt "下单来源"
 msgid "策略"
 msgstr "策略"
 
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "策略引擎已断开"
+msgstr "策略引擎已断开"
+
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "策略引擎正在启动…"
+msgstr "策略引擎正在启动…"
+
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "策略引擎没有起来"
+msgstr "策略引擎没有起来"
+
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "类型"
 msgstr "类型"
@@ -3243,6 +3263,10 @@ msgstr "进场时间"
 msgid "进度（已成 / 目标）"
 msgstr "进度（已成 / 目标）"
 
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "连接"
+msgstr "连接"
+
 #: src/panels/ledger-tables/LedgerFrame.tsx
 #: src/panels/ledger-tables/NoAccounts.tsx
 msgid "连接交易账户"
@@ -3314,6 +3338,10 @@ msgstr "部分平仓的数量要小于仓位；全平请取消勾选"
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "部分成交"
 msgstr "部分成交"
+
+#: src/panels/ledger-tables/NoAccounts.tsx
+msgid "重新启动"
+msgstr "重新启动"
 
 #: src/panels/ledger-tables/ResetDialog.tsx
 msgid "重置"

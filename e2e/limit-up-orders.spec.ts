@@ -3,6 +3,7 @@ import { test as base, expect, type Page, type WebSocketRoute } from '@playwrigh
 import { laneClient, type Lane } from './lanes'
 import { APP_ORIGIN, SERVICE_URL } from './local-service-support'
 import { openApp } from './enter-app'
+import { openPaperForm } from './journeys/agent-kit'
 
 // 打板（#2453）：从全新的浏览器起，开一个 A 股模拟账户，在「打板」面板里设账户与总额、从示例改出一条规则、开着它选票，
 // 草稿写好后逐张看过再确认，委托进模拟账户；封着只排队，打开了才成交，到收盘没成交的撤掉，第二个交易日看溢价。
@@ -60,10 +61,12 @@ async function openLimitUp(page: Page) {
   await page.getByRole('button', { name: '管理连接…' }).click()
   const dialog = page.getByRole('dialog', { name: '连接管理' })
   await dialog.getByRole('navigation', { name: '连接分类' }).getByRole('button', { name: '连接' }).click()
+  await openPaperForm(dialog)
   const paper = dialog.getByRole('region', { name: '模拟盘' })
   await paper.getByRole('textbox', { name: '模拟盘账户名' }).fill('打板练习')
   await paper.getByRole('button', { name: '开模拟盘账户' }).click()
-  await expect(paper.getByText(/佣金万.*印花税万/)).toBeVisible()
+  await dialog.getByRole('button', { name: '设置 打板练习' }).click()
+  await expect(dialog.getByText(/佣金万.*印花税万/)).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()
 

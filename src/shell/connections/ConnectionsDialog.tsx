@@ -2,7 +2,7 @@
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@katana-ui/react'
 import { msg } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { Bot, Cable, X } from 'lucide-react'
+import { Bot, Cable, Database, X } from 'lucide-react'
 import { useState, type ComponentType } from 'react'
 import type { MessageDescriptor } from '@lingui/core'
 import type { AgentPref } from '../../connections/agent/agents'
@@ -10,19 +10,16 @@ import type { ConnectionsPage } from '../../panels/kit/types'
 import type { ConsoleController } from '../../workspace/store'
 import { iconButtonClass } from '../../ui/IconButton'
 import { AgentsPane } from '../agents/AgentsPane'
-import { PaperAccountsPane } from './PaperAccountsPane'
 import { ConnectionList } from './ConnectionList'
 import { AshareRoutingPane } from './AshareRoutingPane'
 import { DatasetSourcesPane } from './DatasetSourcesPane'
 import { SourcesTransferPane } from './SourcesTransferPane'
 
-// 「连接」窗（#380，#1458 换成连接列表）：左边两块导航（连接 · Agent），右边是那一块。
-// 「连接」是 ATAS X 连接管理器那样的列表：一行一个连接，添加、测试、设置、删除、连接 / 断开都在行内（ConnectionList）；
+// 「连接管理」窗（#380，#1455 重做）：顶上三页，连接 · 数据来源 · Agent。
+// 「连接」照 ATAS X 的 Connections 窗（help.atas.net 72000612212，2026-12-30 读）：整窗一张表，一行一个连接，底部「添加连接」（ConnectionList）；
+// 「数据来源」放只有接多个数据源的人才用得到的几块：配置包导入导出、A 股每种数据用哪个源、数据集来源；
 // Agent 是一句可复制的话加连上来的 Agent 列表（OpenMarket 的「连接智能体」）。
-// 窗里只有一张连接列表（#1649）：自定义数据源并进添加表单的提供方（「自定义 API…」），数据集来源折叠在列表下面（「高级：数据来源优先级」）。
-// 窗口标题是「连接管理」，不和左栏的「连接」、右边的小标题同名。
 // 本机服务与行情通道的状态不在这里，在顶栏右上角的状态弹出层里（LocalServiceStatus）。
-// 版式沿用设置窗（左栏 + 右面板），所以和设置、外观是同一套样子。读取日期 2026-10-18，参照见 connections/connection-view.ts。
 
 const PAGES: readonly {
   id: ConnectionsPage
@@ -30,6 +27,7 @@ const PAGES: readonly {
   icon: ComponentType<{ 'aria-hidden'?: boolean }>
 }[] = [
   { id: 'connections', name: msg`连接`, icon: Cable },
+  { id: 'sources', name: msg`数据来源`, icon: Database },
   { id: 'agent', name: msg`Agent`, icon: Bot },
 ]
 
@@ -60,8 +58,8 @@ export function ConnectionsDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="kc-settings kc-conn"
-        style={{ width: 'min(800px, calc(100vw - 24px))', height: 'min(580px, calc(100dvh - 24px))' }}
+        className="kc-conn"
+        style={{ width: 'min(920px, calc(100vw - 24px))', height: 'min(600px, calc(100dvh - 24px))' }}
       >
         <DialogDescription bare className="kc-visually-hidden">
           <Trans>管理连接（行情和交易账户）和连到界面的 Agent，改动即时生效。</Trans>
@@ -109,48 +107,42 @@ function ConnectionsBody({
   const [known] = useState<ReadonlySet<string>>(
     () => new Set(Object.keys(controller.store.state.prefs.agentPermissions.agents)),
   )
-  const found = PAGES.find((item) => item.id === current)
-  const paper = current === 'connections' ? add?.paperMarket : undefined
-  const title = paper ? t`模拟交易` : found ? i18n._(found.name) : ''
   return (
-    <div className="kc-settings-body">
-      <nav className="kc-settings-nav" aria-label={t`连接分类`}>
-        <DialogTitle bare className="kc-settings-owner">{t`连接管理`}</DialogTitle>
-        {PAGES.map(({ id, name, icon: Icon }) => (
-          <button
-            type="button"
-            key={id}
-            aria-current={id === current ? 'true' : undefined}
-            onClick={() => setCurrent(id)}
-          >
-            <Icon aria-hidden />
-            <span>{i18n._(name)}</span>
-          </button>
-        ))}
-      </nav>
-      <section className="kc-settings-panel" aria-label={title}>
-        <header className="k-dlg-head">
-          <h3 className="kc-conn-title">{title}</h3>
-          <DialogClose className={iconButtonClass()} aria-label={t`关闭连接`}>
-            <X />
-          </DialogClose>
-        </header>
-        <div className="kc-conn-content">
-          {paper && <PaperAccountsPane controller={controller} initialMarket={paper} onOpened={onClose} />}
-          {current === 'connections' && !paper && (
-            <>
-              <ConnectionList controller={controller} initialEditing={connection} add={add} onClose={onClose} />
-              <SourcesTransferPane controller={controller} />
-              <PaperAccountsPane controller={controller} />
-              <AshareRoutingPane />
-              <DatasetSourcesPane controller={controller} connections={connections} />
-            </>
-          )}
-          {current === 'agent' && (
-            <AgentsPane controller={controller} agent={agent} onAgent={onAgent} known={known} open={open} />
-          )}
+    <div className="kc-conn-body">
+      <header className="kc-conn-head">
+        <DialogTitle bare className="kc-conn-title">{t`连接管理`}</DialogTitle>
+        <nav className="kc-conn-tabs" aria-label={t`连接分类`}>
+          {PAGES.map(({ id, name, icon: Icon }) => (
+            <button
+              type="button"
+              key={id}
+              aria-current={id === current ? 'true' : undefined}
+              onClick={() => setCurrent(id)}
+            >
+              <Icon aria-hidden />
+              <span>{i18n._(name)}</span>
+            </button>
+          ))}
+        </nav>
+        <DialogClose className={iconButtonClass()} aria-label={t`关闭连接`}>
+          <X />
+        </DialogClose>
+      </header>
+      {current === 'connections' && (
+        <ConnectionList controller={controller} initialEditing={connection} add={add} onClose={onClose} />
+      )}
+      {current === 'sources' && (
+        <div className="kc-conn-scroll kc-conn-sources">
+          <SourcesTransferPane controller={controller} />
+          <AshareRoutingPane />
+          <DatasetSourcesPane controller={controller} connections={connections} />
         </div>
-      </section>
+      )}
+      {current === 'agent' && (
+        <div className="kc-conn-scroll">
+          <AgentsPane controller={controller} agent={agent} onAgent={onAgent} known={known} open={open} />
+        </div>
+      )}
     </div>
   )
 }

@@ -46,7 +46,7 @@ async function openConnections(page: Page, lane: Lane) {
     },
     { url: lane.endpoint.url, token: lane.endpoint.token },
   )
-  await page.goto('/agents.html?connections&page=connections&service')
+  await page.goto('/agents.html?connections&page=sources&service')
   await page.waitForFunction(() => window.agentsHarness !== undefined)
   return page.getByRole('table', { name: 'A 股数据源' })
 }

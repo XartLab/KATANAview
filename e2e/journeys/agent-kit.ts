@@ -88,12 +88,20 @@ export async function openPaperAccountAndGrant(page: Page) {
   await closeConnections(page)
 }
 
-export async function openCryptoPaper(connections: Locator) {
+/** 连接窗里「添加连接 → 模拟盘账户」，停在开户表单上。 */
+export async function openPaperForm(connections: Locator) {
+  await connections.getByRole('button', { name: '添加连接', exact: true }).click()
+  await connections.getByRole('button', { name: '模拟盘账户', exact: true }).click()
+}
+
+export async function openCryptoPaper(connections: Locator, cash?: string) {
+  await openPaperForm(connections)
   const paper = connections.getByRole('region', { name: '模拟盘' })
   await paper.getByRole('textbox', { name: '模拟盘账户名' }).fill('练习')
   await paper.getByRole('button', { name: '加密', exact: true }).click()
+  if (cash !== undefined) await paper.getByRole('textbox', { name: '初始资金' }).fill(cash)
   await paper.getByRole('button', { name: '开模拟盘账户' }).click()
-  await expect(paper.getByText('练习')).toBeVisible()
+  await expect(connections.getByRole('listitem', { name: '练习', exact: true })).toBeVisible()
 }
 
 /** Agent 提一笔市价单（经 MCP 的 execution_submit，账户是人开的「练习」）。 */
