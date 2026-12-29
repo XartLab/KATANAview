@@ -5,7 +5,7 @@
 //   冷门票本来就可能几分钟没成交，两家时刻一样旧就不换；这种比对一分钟最多一次，不多打请求。
 // - 换家前核对：同一天的昨收跟换之前给出去的不一样，这只票这一轮不给（宁可没有，不让涨跌幅跳）。
 // 新浪行情字段（hq.sinajs.cn/list=sh600519，GBK）：0 名称、1 今开、2 昨收、3 现价、8 量（股）、9 额（元）、10–19 买一到买五（量、价）、
-//   20–29 卖一到卖五（量、价）、30 日期、31 时刻。没有涨跌停价，界面回到规则表算（同腾讯给空时，见 quotes.ts）。
+//   20–29 卖一到卖五（量、价）、30 日期、31 时刻。没有涨跌停价：当天腾讯给过就接着用，没有时界面回到规则表算（同腾讯给空时，见 quotes.ts）。
 //   2026-12-30 与腾讯逐只核对过价、昨收、额、五档（主板、创业板、科创板、北交所、ETF、指数）。
 
 import { decodeGbk, malformed, type Provider } from '../http.ts'
@@ -87,19 +87,24 @@ export function createQuoteSources(options: {
   )
   /** 给出去过的昨收：品种 → 哪天、多少、哪家给的。 */
   const given = new Map<string, { date: string; prevClose: number; source: QuoteSourceId }>()
+  /** 腾讯给过的涨跌停价：新浪没有这两项，同一天的接着用（一天里不变），打板核对不至于没有涨停价。 */
+  const limits = new Map<string, Pick<BoardQuote, 'limitUp' | 'limitDown'> & { date: string }>()
   let comparedAt = -Infinity
 
   const askSina = (symbols: readonly AshareSymbol[], signal?: AbortSignal) =>
-    sina.request(
-      options.sinaUrl + symbols.map(tencentSymbol).join(','),
-      (body) => parseSinaQuotes(decodeGbk(body)),
-      { signal, headers: options.sinaHeaders, timeoutMs: PATIENCE_MS },
-    )
+    sina.request(options.sinaUrl + symbols.map(tencentSymbol).join(','), (body) => parseSinaQuotes(decodeGbk(body)), {
+      signal,
+      headers: options.sinaHeaders,
+      timeoutMs: PATIENCE_MS,
+    })
 
   const newest = (rows: ReadonlyMap<string, { stamp: string }>) =>
     [...rows.values()].reduce((latest, row) => Math.max(latest, stampTime(row.stamp)), -Infinity)
 
-  function verified<T extends { stamp: string; prevClose: number }>(source: QuoteSourceId, rows: ReadonlyMap<string, T>) {
+  function verified<T extends { stamp: string; prevClose: number }>(
+    source: QuoteSourceId,
+    rows: ReadonlyMap<string, T>,
+  ) {
     const out = new Map<string, T>()
     for (const [key, row] of rows) {
       const date = row.stamp.slice(0, 8)
@@ -156,8 +161,21 @@ export function createQuoteSources(options: {
     quotes: (symbols, signal) =>
       ask<BoardQuote>(
         {
-          tencent: () => tencent.quotes(symbols, signal, PATIENCE_MS),
-          sina: async () => new Map([...(await askSina(symbols, signal))].map(([key, row]) => [key, row.quote])),
+          tencent: async () => {
+            const rows = await tencent.quotes(symbols, signal, PATIENCE_MS)
+            for (const [key, { limitUp, limitDown, stamp }] of rows)
+              if (limitUp && limitDown) limits.set(key, { limitUp, limitDown, date: stamp.slice(0, 8) })
+            return rows
+          },
+          sina: async () =>
+            new Map(
+              [...(await askSina(symbols, signal))].map(([key, { quote }]) => {
+                const known = limits.get(key)
+                return known?.date === quote.stamp.slice(0, 8)
+                  ? [key, { ...quote, limitUp: known.limitUp, limitDown: known.limitDown }]
+                  : [key, quote]
+              }),
+            ),
         },
         signal,
       ),

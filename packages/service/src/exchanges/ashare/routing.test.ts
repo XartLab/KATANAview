@@ -203,7 +203,10 @@ describe('没手动选过的：自动换源', () => {
     expect(spare.calls).toEqual([])
     broken = true
     for (let i = 0; i < 3; i++) expect(await feed!.getBars(request)).toHaveLength(2)
-    expect(daily()).toMatchObject({ effective: 'spare', auto: { using: 'Source spare', why: 'switched', retryAt: 60_000 } })
+    expect(daily()).toMatchObject({
+      effective: 'spare',
+      auto: { using: 'Source spare', why: 'switched', retryAt: 60_000 },
+    })
     broken = false
     time = 60_000
     await feed!.getBars(request)

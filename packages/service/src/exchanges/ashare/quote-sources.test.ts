@@ -40,7 +40,12 @@ describe('自动换', () => {
   /** 北京时间 2026-12-29 10:00:00，盘中。 */
   const OPEN = Date.parse('2026-12-29T02:00:00Z')
   function setup() {
-    const state = { now: OPEN, tencentDown: false, tencentStamp: '20261229100000', sina: row('1532.000', '1528.000', '10:00:00') }
+    const state = {
+      now: OPEN,
+      tencentDown: false,
+      tencentStamp: '20261229100000',
+      sina: row('1532.000', '1528.000', '10:00:00'),
+    }
     const quote = (): BoardQuote => ({
       last: 1531,
       prevClose: 1528,

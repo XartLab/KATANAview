@@ -49,6 +49,64 @@ describe('K 线带实际来源', () => {
   })
 })
 
+describe('新浪作备用', () => {
+  const MINUTE = 60_000
+  const END = Date.parse('2026-11-13T03:00:00Z')
+  const minutes = (count: number) =>
+    Array.from({ length: count }, (_, i) => ({ ...bar, time: END - (count - 1 - i) * MINUTE }))
+  function three(sinaFails = false) {
+    const calls: string[] = []
+    const down = async () => {
+      throw new UpstreamError('腾讯行情：限流')
+    }
+    const bars = createBars({
+      tencent: { daily: down, minutes: down } as unknown as Tencent,
+      sina: {
+        recent: async (_symbol, _period, count) => {
+          calls.push('sina')
+          if (sinaFails) throw new UpstreamError('新浪 K 线：限流')
+          return minutes(count)
+        },
+      },
+      eastmoney: { klines: async () => (calls.push('eastmoney'), minutes(3000)) } as unknown as Eastmoney,
+      now: () => Date.parse('2026-11-13T08:00:00Z'),
+    })
+    return { bars, calls }
+  }
+  const signal = new AbortController().signal
+
+  it('腾讯断了先用新浪，不去碰限流最严的东方财富', async () => {
+    const { bars, calls } = three()
+    const got = await bars.getBarsSourced({ symbol: '600519.XSHG', interval: 'M1', limit: 300, signal })
+    expect(got.provider).toBe('sina')
+    expect(got.bars).toHaveLength(300)
+    expect(calls).toEqual(['sina'])
+  })
+
+  it('要的比新浪最早一根还早：不当成没有更早的，换东方财富', async () => {
+    const { bars, calls } = three()
+    const end = END - 2500 * MINUTE
+    const got = await bars.getBarsSourced({ symbol: '600519.XSHG', interval: 'M1', limit: 300, end, signal })
+    expect(got.provider).toBe('eastmoney')
+    expect(calls).toEqual(['sina', 'eastmoney'])
+    // 够不着不算它坏了
+    expect((await bars.getBarsFrom({ symbol: '000001.XSHE', interval: 'M1', limit: 5, signal })).provider).toBe('sina')
+  })
+
+  it('周线新浪没有：不问它', async () => {
+    const { bars, calls } = three()
+    await bars.getBarsSourced({ symbol: '600519.XSHG', interval: 'W', limit: 5, signal })
+    expect(calls).toEqual(['eastmoney'])
+  })
+
+  it('新浪也断了：东方财富接上', async () => {
+    const { bars, calls } = three(true)
+    const got = await bars.getBarsSourced({ symbol: '600519.XSHG', interval: 'M1', limit: 5, signal })
+    expect(got.provider).toBe('eastmoney')
+    expect(calls).toEqual(['sina', 'eastmoney'])
+  })
+})
+
 describe('腾讯断了换东方财富', () => {
   const DAY = 86_400_000
   const START = Date.parse('2026-11-02T00:00:00Z')
@@ -90,7 +148,9 @@ describe('腾讯断了换东方财富', () => {
     const { state, bars } = chart(0.97)
     await bars.getBars(ask)
     state.broken = true
-    await expect(bars.getBars(ask)).rejects.toThrow('腾讯行情：限流；备源也没取到：东方财富的价格口径跟图上已有的对不上')
+    await expect(bars.getBars(ask)).rejects.toThrow(
+      '腾讯行情：限流；备源也没取到：东方财富的价格口径跟图上已有的对不上',
+    )
     // 口径对不上不算它坏了
     expect(bars.using().source).toBe('tencent')
   })

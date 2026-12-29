@@ -152,15 +152,18 @@ const SHOWN_CHARTS = 200
 /** 重叠少于这么多根就再取一段来比：分钟柱的归属两家会有出入，一两根说明不了口径。 */
 const ENOUGH = 3
 
+/** same 对得上；different 对不上；unknown 没有重叠的可比。只有 same 才换。 */
+export type Basis = 'same' | 'different' | 'unknown'
+
 /** 一张图（品种 × 周期）最近给出去的柱、哪家给的；换一家来接之前拿它核对。 */
 export type BasisLedger<B extends PricePoint> = {
-  /** source 给的 bars 能不能接着用。overlap 按给的区间向同一家再取一段。停牌、刚上市的票一根能比的都没有：说不清就不换。 */
+  /** source 给的 bars 能不能接着用。overlap 按给的区间向同一家再取一段。图上至多一根（刚上市）时没有走完的柱可比，也就没有口径可错，算对得上。 */
   admits(
     chart: string,
     source: string,
     bars: readonly B[],
     overlap: (range: { start: number; end: number; limit: number }) => Promise<readonly B[]>,
-  ): Promise<boolean>
+  ): Promise<Basis>
   keep(chart: string, source: string, bars: readonly B[]): void
 }
 
@@ -169,11 +172,12 @@ export function createBasisLedger<B extends PricePoint>(): BasisLedger<B> {
   return {
     async admits(chart, source, bars, overlap) {
       const before = shown.get(chart)
-      if (!before || before.source === source || bars.length === 0) return true
+      if (!before || before.source === source || bars.length === 0 || before.bars.length < 2) return 'same'
       const quick = sameBasis(before.bars, bars, ENOUGH)
-      if (quick !== null) return quick
+      if (quick !== null) return quick ? 'same' : 'different'
       const range = { start: before.bars[0]!.time, end: before.bars.at(-1)!.time, limit: SHOWN_BARS }
-      return sameBasis(before.bars, await overlap(range)) === true
+      const slow = sameBasis(before.bars, await overlap(range))
+      return slow === null ? 'unknown' : slow ? 'same' : 'different'
     },
     keep(chart, source, bars) {
       if (bars.length === 0) return

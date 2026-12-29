@@ -104,26 +104,44 @@ describe('换源前的口径核对', () => {
     ledger.keep('x|D', 'a', bars([10, 11, 12, 13, 14]))
     const latest = [{ time: 5, close: 15, volume: 100 }]
     const overlap = vi.fn(async () => bars([10, 11, 12, 13, 14]))
-    expect(await ledger.admits('x|D', 'b', latest, overlap)).toBe(true)
+    expect(await ledger.admits('x|D', 'b', latest, overlap)).toBe('same')
     expect(overlap).toHaveBeenCalledWith({ start: 0, end: 4, limit: 64 })
-    expect(await ledger.admits('x|D', 'b', latest, async () => bars([1, 2, 3, 4, 5]))).toBe(false)
-    expect(await ledger.admits('x|D', 'b', latest, async () => [])).toBe(false)
-    expect(await ledger.admits('x|D', 'a', latest, async () => [])).toBe(true)
+    expect(await ledger.admits('x|D', 'b', latest, async () => bars([1, 2, 3, 4, 5]))).toBe('different')
+    expect(await ledger.admits('x|D', 'b', latest, async () => [])).toBe('unknown')
+    expect(await ledger.admits('x|D', 'a', latest, async () => [])).toBe('same')
+  })
+  it('刚上市、图上只有一根：没有走完的柱可比，照样能换', async () => {
+    const ledger = createBasisLedger()
+    ledger.keep('new|D', 'a', bars([10]))
+    expect(await ledger.admits('new|D', 'b', bars([10.1]), async () => [])).toBe('same')
   })
 })
 
 describe('订阅换源', () => {
-  function setup(options: { admit?: (source: string) => Promise<boolean>; sources?: string[] } = {}) {
+  function setup(
+    options: {
+      admit?: (source: string) => Promise<boolean>
+      sources?: string[]
+      book?: ReturnType<typeof createHealthBook>
+    } = {},
+  ) {
     let time = 0
-    let tick = () => {}
+    const timers = new Set<{ ms: number; due: number; run: () => void }>()
     const sinks = new Map<string, Sink>()
     const stops: string[] = []
     const got: string[] = []
     const status = vi.fn()
     const stop = subscribeWithFailover({
       order: () => options.sources ?? ['a', 'b'],
-      book: createHealthBook(),
-      clock: { now: () => time, every: (_ms, run) => ((tick = run), () => {}) },
+      book: options.book ?? createHealthBook(),
+      clock: {
+        now: () => time,
+        every: (ms, run) => {
+          const timer = { ms, due: time + ms, run }
+          timers.add(timer)
+          return () => void timers.delete(timer)
+        },
+      },
       open(source, sink) {
         sinks.set(source, sink)
         return () => void stops.push(source)
@@ -134,7 +152,11 @@ describe('订阅换源', () => {
     const push = (source: string, value: string) => sinks.get(source)!.data(() => got.push(value))
     const at = (next: number) => {
       time = next
-      tick()
+      for (const timer of [...timers]) {
+        if (!timers.has(timer) || timer.due > time) continue
+        timer.due = time + timer.ms
+        timer.run()
+      }
     }
     return { sinks, stops, got, status, stop, push, at }
   }
@@ -162,7 +184,7 @@ describe('订阅换源', () => {
     run.sinks.delete('a')
     run.at(COOL_MS - 1)
     expect(run.sinks.has('a')).toBe(false)
-    run.at(COOL_MS)
+    run.at(COOL_MS + 15_000)
     run.push('b', 'b2')
     expect(run.got).toEqual(['b1', 'b2'])
     run.push('a', 'a2')
@@ -190,6 +212,35 @@ describe('订阅换源', () => {
     await settle()
     expect(run.got).toEqual([])
     expect(run.status.mock.calls).toEqual([[false, 'a down']])
+  })
+
+  it('备用订上了一直不出声（没有这只品种）：到点放弃，接着试下一家，不会卡住', async () => {
+    const run = setup({ sources: ['a', 'b', 'c'] })
+    run.sinks.get('a')!.status(false, 'a down')
+    run.sinks.get('b')!.status(false)
+    expect(run.sinks.has('c')).toBe(false)
+    run.at(10_000)
+    expect(run.stops).toEqual(['b'])
+    run.push('c', 'c1')
+    await settle()
+    expect(run.got).toEqual(['c1'])
+    expect(run.status).not.toHaveBeenCalled()
+  })
+
+  it('备用都不出声：报断开，不冒充还在更新', () => {
+    const run = setup()
+    run.sinks.get('a')!.status(false, 'a down')
+    run.at(10_000)
+    expect(run.status.mock.calls).toEqual([[false, 'a down']])
+  })
+
+  it('一张图口径对不上只放弃这一次，不停用整家', async () => {
+    const book = createHealthBook()
+    const run = setup({ admit: async () => false, book })
+    run.sinks.get('a')!.status(false, 'a down')
+    run.push('b', 'b1')
+    await settle()
+    expect(book.of('b').downUntil).toBe(0)
   })
 
   it('不带原因的断开是少了几只，不换源；只有一家时断开照原样报', () => {

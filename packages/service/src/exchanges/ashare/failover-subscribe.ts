@@ -4,10 +4,12 @@
 
 import type { ServiceClock } from '@katanaview/market/wire/clock'
 import type { Text } from '@katanaview/market/wire/message'
-import { type HealthBook } from './failover.ts'
+import { COOL_MAX_MS, PATIENCE_MS, type HealthBook } from './failover.ts'
 
 /** 多久看一次前面那家能不能换回：比停用一次（60 秒）短，到点后不多等。 */
 const RETURN_CHECK_MS = 15_000
+/** 备用订上后最多等多久给出能用的数据：取一次加核对口径取一段，各等一份耐心。到点还没有就算它给不了。 */
+const JOIN_MS = 2 * PATIENCE_MS
 
 export type Sink = {
   /** 来了一份数据：deliver 把它交给订阅方。 */
@@ -16,7 +18,15 @@ export type Sink = {
   status(live: boolean, message?: Text): void
 }
 
-type Line = { source: string; stop: (() => void) | null; closed: boolean; pending: (() => void)[]; joining: boolean }
+type Line = {
+  source: string
+  stop: (() => void) | null
+  /** 备用的时限。 */
+  expiry: () => void
+  closed: boolean
+  pending: (() => void)[]
+  joining: boolean
+}
 
 export function subscribeWithFailover(options: {
   /** 现在能用的来源，按固定顺序。 */
@@ -35,12 +45,15 @@ export function subscribeWithFailover(options: {
   let active = null as Line | null
   let standby = null as Line | null
   let lost: { message?: Text } | null = null
+  /** 这个订阅上给不了的（口径对不上、一直不出声）到什么时候：只是这几只品种的事，不停用整家。 */
+  const refused = new Map<string, number>()
   let reported = false
   let stopped = false
 
   const close = (line: Line | null) => {
     if (!line || line.closed) return
     line.closed = true
+    line.expiry()
     line.stop?.()
     if (line === standby) standby = null
   }
@@ -52,9 +65,12 @@ export function subscribeWithFailover(options: {
 
   /** 订上一家。先登记角色再订：订的同时就可能来数据或报断开。 */
   function connect(source: string, role: 'active' | 'standby') {
-    const line: Line = { source, stop: null, closed: false, pending: [], joining: false }
+    const line: Line = { source, stop: null, expiry: () => {}, closed: false, pending: [], joining: false }
     if (role === 'active') active = line
-    else standby = line
+    else {
+      standby = line
+      line.expiry = clock.every(JOIN_MS, () => refuse(line))
+    }
     const stop = open(source, {
       data(deliver) {
         if (stopped || line.closed) return
@@ -84,6 +100,17 @@ export function subscribeWithFailover(options: {
     if (lost) next()
   }
 
+  /** 备用的这家在这个订阅上给不了：放一段时间不试它，别的订阅照用。 */
+  function refuse(line: Line) {
+    if (line !== standby) return
+    refused.set(line.source, clock.now() + COOL_MAX_MS)
+    close(line)
+    if (lost) next()
+  }
+
+  const usable = (source: string) =>
+    book.of(source).downUntil <= clock.now() && (refused.get(source) ?? 0) <= clock.now()
+
   function activeStatus(line: Line, live: boolean, message?: Text) {
     if (live) {
       book.ok(line.source, clock.now())
@@ -105,9 +132,8 @@ export function subscribeWithFailover(options: {
 
   /** 在用的断了：订下一家没停用的；没有就报断开。 */
   function next() {
-    const at = clock.now()
     for (const source of order()) {
-      if (source === active?.source || book.of(source).downUntil > at) continue
+      if (source === active?.source || !usable(source)) continue
       if (tryStandby(source)) return
     }
     report()
@@ -118,7 +144,7 @@ export function subscribeWithFailover(options: {
       connect(source, 'standby')
       return true
     } catch {
-      standby = null
+      close(standby)
       book.trip(source, clock.now())
       return false
     }
@@ -129,7 +155,8 @@ export function subscribeWithFailover(options: {
     line.joining = true
     const fine = admit ? await admit(line.source).catch(() => false) : true
     if (stopped || line !== standby) return
-    if (!fine) return drop(line)
+    if (!fine) return refuse(line)
+    line.expiry()
     const old = active
     active = line
     standby = null
@@ -159,9 +186,7 @@ export function subscribeWithFailover(options: {
           if (standby || !active) return
           if (lost) return next()
           const list = order()
-          const better = list
-            .slice(0, Math.max(0, list.indexOf(active.source)))
-            .find((source) => book.of(source).downUntil <= clock.now())
+          const better = list.slice(0, Math.max(0, list.indexOf(active.source))).find(usable)
           if (better) tryStandby(better)
         })
       : () => {}

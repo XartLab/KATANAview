@@ -147,7 +147,7 @@ class BasisMismatch extends WireError {
   constructor(source: Text) {
     const text: Message = /*i18n*/ {
       id: 'service.ashare.route.basis',
-      message: '{source} 的价格口径跟图上已有的对不上，不换',
+      message: '{source} 的价格口径跟图上已有的对不上（或没法核对），不换',
       values: { source },
     }
     super('source_error', textOf(text), { code: 'error', text })
@@ -192,11 +192,10 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
     const provider = order[keys.indexOf(outer.source!)]!
     const inner = provider.using?.(capability) ?? null
     const last = book.of(outer.source!).lastOkAt
-    if (outer.why === 'preferred' && inner)
+    // 只有内置这一家、或它正排第一在用：写它里面几家上游的情形。外层只记得「上次断过」，没人再问时会一直停在全断。
+    if (inner && (outer.why === 'preferred' || order.length === 1))
       return { using: inner.name, why: inner.choice.why, retryAt: inner.choice.retryAt, lastOkAt: last }
-    // 只有内置这一家、它里面几家都断了：什么时候再试以里面的为准，外层停用着也照样问它。
-    const retryAt = outer.why === 'all_down' && order.length === 1 && inner ? inner.choice.retryAt : outer.retryAt
-    return { using: provider.name, why: outer.why, retryAt, lastOkAt: last }
+    return { using: provider.name, why: outer.why, retryAt: outer.retryAt, lastOkAt: last }
   }
 
   // 每项能力最近一次真取数（设置页「最近一次」）：只在内存里，服务重启从空开始。
@@ -244,9 +243,11 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
     clock: ServiceClock,
     run: (provider: AshareProvider) => Promise<T>,
     signal?: AbortSignal,
+    /** 这一家给不给得了这次要的（周期）：给不了的不问，也不算它没取到。 */
+    serves: (provider: AshareProvider) => boolean = () => true,
   ): Promise<T> {
     const at = clock.now()
-    const order = orderOf(capability)
+    const order = orderOf(capability).filter(serves)
     if (order.length === 0) {
       const resolved = resolve(capability)
       try {
@@ -437,7 +438,10 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
         capability: AshareCapabilityId,
         attach: (provider: AshareProvider, sink: Sink) => () => void,
         onStatus: ServedStatusListener | undefined,
-        extra: { serves?: (provider: AshareProvider) => boolean; admit?: (source: AshareProvider) => Promise<boolean> } = {},
+        extra: {
+          serves?: (provider: AshareProvider) => boolean
+          admit?: (source: AshareProvider) => Promise<boolean>
+        } = {},
         recorded = true,
       ): (() => void) => {
         const open = (provider: AshareProvider, sink: Sink) => {
@@ -533,15 +537,16 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
               if (!gives(provider, request.interval)) throw unsupported(capability)
               const from = feedOf(provider, capability)
               const bars = await from.getBars(request)
-              const fine = await shown.admits(chartOf(request), provider.id, bars, (range) =>
+              const basis = await shown.admits(chartOf(request), provider.id, bars, (range) =>
                 from.getBars({ ...request, ...range }),
               )
               // 手动选定的照选的来：换源是用户自己决定的，不核对。
-              if (!fine && !manual(capability)) throw new BasisMismatch(provider.name)
+              if (basis !== 'same' && !manual(capability)) throw new BasisMismatch(provider.name)
               shown.keep(chartOf(request), provider.id, bars)
               return bars
             },
             request.signal,
+            (provider) => gives(provider, request.interval),
           )
         },
         subscribeBars: (request, onBar, onStatus, onReset) => {
@@ -562,7 +567,7 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
                 const from = feedOf(provider, capability)
                 const ask = (range: object) =>
                   from.getBars({ ...request, limit: 10, signal: AbortSignal.timeout(ADMIT_MS), ...range })
-                return shown.admits(chartOf(request), provider.id, await ask({}), ask)
+                return (await shown.admits(chartOf(request), provider.id, await ask({}), ask)) === 'same'
               },
             },
           )

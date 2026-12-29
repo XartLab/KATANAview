@@ -219,6 +219,7 @@ import { EASTMONEY_NEWS_URL } from './eastmoney-news.ts'
 import { JIN10_NEWS_URL } from './jin10.ts'
 import { createKeyNews, keyNewsSpec } from './key-news.ts'
 import { createTdxcli } from '../tdxcli/index.ts'
+import { createSinaBars, SINA_KLINE_URL } from './sina-bars.ts'
 import { createQuoteSources } from './quote-sources.ts'
 import { createQuotes } from './quotes.ts'
 import { createDepth } from './depth.ts'
@@ -242,6 +243,7 @@ export const ASHARE_ENDPOINTS: AshareEndpoints = {
   tencentKline: TENCENT_KLINE_HOSTS,
   tencentQuote: TENCENT_QUOTE_URL,
   eastmoneyKline: EASTMONEY_KLINE_URL,
+  sinaKline: SINA_KLINE_URL,
   eastmoneyTopic: EASTMONEY_TOPIC_URL,
   eastmoneyDatacenter: EASTMONEY_DATACENTER_URL,
   tencentBoards: TENCENT_BOARDS_URL,
@@ -583,7 +585,16 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     now: options.now,
     log: options.log,
   })
-  const bars = createBars({ tencent, eastmoney, now: options.now, polling: options.polling, log: options.log })
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
+  const sinaKlineProvider = createProvider({ ...common, name: '新浪 K 线', gapMs: 250, jitterMs: 100 })
+  const bars = createBars({
+    tencent,
+    sina: createSinaBars(sinaKlineProvider, endpoints.sinaKline, SINA_QUOTE_HEADERS),
+    eastmoney,
+    now: options.now,
+    polling: options.polling,
+    log: options.log,
+  })
   // 实时与五档：腾讯在前、新浪备用，自动换（quote-sources.ts）。新浪这条口跟外盘的（下面的 sinaQuoteProvider）分开：外盘要一个个排几十个，不能挡着换源。
   const quoteSources = createQuoteSources({
     tencent,
@@ -1223,8 +1234,8 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
 
     upstream: {
       directory: /*i18n*/ { id: 'service.ashare.upstream.tdx', message: '通达信盘后包' },
-      'bars.daily': /*i18n*/ { id: 'service.ashare.upstream.bars', message: '腾讯，取不到时东方财富' },
-      'bars.minute': /*i18n*/ { id: 'service.ashare.upstream.bars', message: '腾讯，取不到时东方财富' },
+      'bars.daily': /*i18n*/ { id: 'service.ashare.upstream.bars', message: '腾讯，取不到时新浪、东方财富' },
+      'bars.minute': /*i18n*/ { id: 'service.ashare.upstream.bars', message: '腾讯，取不到时新浪、东方财富' },
       quotes: /*i18n*/ { id: 'service.ashare.upstream.quotes', message: '腾讯，取不到时新浪' },
       adjustFactors: /*i18n*/ { id: 'service.ashare.upstream.sina', message: '新浪' },
       depth5: /*i18n*/ { id: 'service.ashare.upstream.quotes', message: '腾讯，取不到时新浪' },
@@ -1644,6 +1655,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       ],
     ],
     [eastmoneyQuote, '东方财富行情（push2）', [...viaBars, ...digests]],
+    [sinaKlineProvider, '新浪 K 线', [...viaBars, ...digests]],
     [eastmoneyCounts, '东方财富行情（push2delay）', [CN_BREADTH.id]],
     [
       eastmoneyTopic,
