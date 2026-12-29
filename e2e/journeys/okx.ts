@@ -160,7 +160,8 @@ export async function addPanelInDepthCell(page: Page, name: string) {
 
 /** 首次打开：OKX 公开行情自动连上，首屏自己选好 BTCUSDT 永续，不用点（不用密钥、不先连模拟行情）。 */
 export async function openDefaultPerp(page: Page) {
-  await expect(chart(page).getByRole('group', { name: 'BTCUSDT.P 图表' })).toBeVisible()
+  // 要等品种目录读回来，CI 上比 5 秒久
+  await expect(chart(page).getByRole('group', { name: 'BTCUSDT.P 图表' })).toBeVisible({ timeout: 30_000 })
 }
 
 /**
