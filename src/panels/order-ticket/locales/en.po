@@ -73,15 +73,21 @@ msgstr "{label} trigger price type"
 
 #. placeholder {0}: priceText(warn.orderPrice)
 #. placeholder {1}: priceText(warn.referencePrice)
-#: src/panels/order-ticket/OrderTicketForm.tsx
+#: src/panels/order-ticket/immediate-exec.ts
 msgid "{sideLabel}触发价 {0} 已满足触发条件（最新 {1}），提交后将立即触发"
 msgstr "{sideLabel} trigger price {0} is already met (last {1}); it will trigger as soon as you submit"
 
 #. placeholder {0}: priceText(warn.orderPrice)
 #. placeholder {1}: priceText(warn.referencePrice)
-#: src/panels/order-ticket/OrderTicketForm.tsx
+#: src/panels/order-ticket/immediate-exec.ts
 msgid "{sideLabel}限价 {0} 已穿价（参考 {1}），提交后将立即成交"
 msgstr "{sideLabel} limit price {0} crosses the market (reference {1}); it will fill as soon as you submit"
+
+#. placeholder {0}: priceText(warn.orderPrice)
+#. placeholder {1}: priceText(warn.referencePrice)
+#: src/panels/order-ticket/immediate-exec.ts
+msgid "{sideLabel}限价 {0} 已穿价（参考 {1}）。只做 Maker 的订单不能主动成交，请核对价格。"
+msgstr ""
 
 #: src/panels/order-ticket/AuctionTicket.tsx
 msgid "{sideName} · {tifName}"
