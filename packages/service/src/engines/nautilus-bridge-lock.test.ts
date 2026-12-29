@@ -56,9 +56,12 @@ const sentTypes = () => commands().map((command) => command.type)
 const LINE = { stop: '100', currency: 'USDT', peak_pnl: '0', pnl: '-130', tripped: true, reason: null }
 
 describe('回撤到线', () => {
+  /** 每一帧的 pnl 都不一样，好认出服务读到的是哪一帧。 */
+  let serial = 130
   const frameWith = (state: string, tripped: boolean) => {
+    serial += 1
     fake.instances[0]!.state = state as never
-    fake.instances[0]!.drawdown = { ...LINE, tripped }
+    fake.instances[0]!.drawdown = { ...LINE, pnl: String(-serial), tripped }
     return bridgeFrame({ instances: fake.instances })
   }
   const pauses = () => commands().filter((command) => command.type === 'instance.pause')
@@ -69,14 +72,38 @@ describe('回撤到线', () => {
     await until(() => fake.instances[0]!.state === 'paused')
     expect(pauses()).toEqual([expect.objectContaining({ id: 'trend-btc', reason: BREACH_REASON })])
 
-    fake.push(frameWith('paused', true))
-    fake.push(frameWith('running', true))
-    await until(() => latest().snapshot?.instances[0]?.state === 'running')
+    // 一帧一帧来：等服务读到这一帧再推下一帧（看不出是哪一帧就分不清等到的是不是旧的）
+    const seen = async (state: string, tripped: boolean) => {
+      fake.push(frameWith(state, tripped))
+      await until(() => {
+        const instance = latest().snapshot?.instances[0]
+        return instance?.state === state && instance.drawdown?.pnl === String(-serial)
+      })
+    }
+    await seen('paused', true)
+    await seen('running', true)
     expect(pauses()).toHaveLength(1)
 
-    fake.push(frameWith('running', false))
+    await seen('running', false)
     fake.push(frameWith('running', true))
     await until(() => pauses().length === 2)
+  })
+
+  it('叫停的回执还没到，引擎已经停过、解锁、又到线：回执到了以后照样再叫一次', async () => {
+    const { latest } = await setup()
+    fake.ack.mode = 'silent'
+    fake.push(frameWith('running', true))
+    await until(() => pauses().length === 1)
+    fake.push(frameWith('paused', true))
+    fake.push(frameWith('running', false))
+    fake.push(frameWith('running', true))
+    fake.send({ v: 2, type: 'ack', cmd: 'instance.pause', id: 'trend-btc', ok: true })
+    // 回执以后的帧才看得出：引擎一直在报
+    fake.push(frameWith('running', true))
+    const last = String(-serial)
+    await until(() => latest().snapshot?.instances[0]?.drawdown?.pnl === last)
+    fake.push(frameWith('running', true))
+    await until(() => pauses().length === 2, '没有再叫停', 3000)
   })
 
   it('没到线的不叫', async () => {

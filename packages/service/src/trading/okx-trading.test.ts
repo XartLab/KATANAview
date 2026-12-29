@@ -971,7 +971,15 @@ describe('保护单的结束与认腿（#2332 复审）', () => {
   it('推送里的 actualSide 先到：直接用，不发 order-algo 查询（#2341）', async () => {
     const t = await start()
     const { tp, sl, algo } = await placeProtected(t)
+    const marker = (await t.placeReady({ side: 'buy', type: 'stop', stopPrice: '70000', qty: '0.02' })).id!
+    await received(t.okx, '/api/v5/trade/order-algo')
+    // orders 与 orders-algo 走两条连接，谁先到没有保证：扣住 orders，等 orders-algo 到了再放。
+    // 触发本身在台账上看不出来，所以随后在同一条连接上撤另一张条件单：它的结果到了，前面那条就一定到了
+    const release = t.okx.holdOrders()
     t.okx.account.triggerAlgo(algo, 'tp', { fillPx: '58100' })
+    t.okx.account.cancelAlgo(clientOrderIdOf(marker))
+    await until(() => stateOf(t, marker) === 'canceled', 'orders-algo 已收到')
+    release()
     await until(() => stateOf(t, tp) === 'filled', '止盈成交')
     await until(() => stateOf(t, sl) === 'canceled', '对侧止损作废')
     expect(t.okx.account.algoQueries()).toEqual([])
