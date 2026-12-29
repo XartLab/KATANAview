@@ -797,42 +797,41 @@ describe('翻页时名单在动（#3484 审查）', () => {
   })
 })
 
-describe('板块异动取成分不挤掉分钟采样（#3484 三审）', () => {
+describe('板块异动取成分不挤掉分钟采样（#3484 三审、四审）', () => {
   beforeEach(() => {
     vi.useFakeTimers()
-    vi.setSystemTime(beijing('2026-12-29T10:00:45'))
   })
   afterEach(() => {
     vi.useRealTimers()
   })
 
   const codes = Array.from({ length: 20 }, (_, index) => `gn_b${index}`)
-  /** 新浪：150 毫秒回；板块资金流向 20 个板块，成分一页最多 100 只，这个板块 301 只。 */
-  const sinaFetch = async (url: string | URL | Request) => {
-    await new Promise((resolve) => setTimeout(resolve, 150))
-    const query = new URL(url as string).searchParams
-    const from = 100 * (Number(query.get('page')) - 1)
-    const list = query.get('node')
-      ? Array.from({ length: Math.min(100, 301 - from) }, (_, index) => ({ symbol: `sh${600001 + from + index}` }))
-      : codes.map((category, index) => ({ category, name: category, avg_changeratio: String((10 - index) / 1000) }))
-    return new Response(JSON.stringify(list))
-  }
 
-  it('10:00:45 起采样、10:01:41 看表、只差一个四页的板块：概念与行业 10:00–10:04 每分钟都存上', async () => {
-    const provider = createProvider({
-      name: '新浪财经',
-      gapMs: 5000,
-      jitterMs: 1000,
-      random: () => 0.5,
-      fetch: sinaFetch,
-    })
+  /**
+   * 盘中跑一遍：start 起开服务、每分钟采样，view 打开板块异动一次。missing 是没存下名单的那几个板块各有几只（排在 codes 前头），
+   * 其余当天名单已经存下。新浪 150 毫秒回，成分一页最多 100 只，两次请求隔 5.5 秒。
+   */
+  async function session(start: string, view: string, missing: number[]) {
+    vi.setSystemTime(beijing(`2026-12-29T${start}`))
+    const fetch = async (url: string | URL | Request) => {
+      await new Promise((resolve) => setTimeout(resolve, 150))
+      const query = new URL(url as string).searchParams
+      const node = query.get('node')
+      const from = 100 * (Number(query.get('page')) - 1)
+      const size = node ? missing[codes.indexOf(node)] : 0
+      const list = node
+        ? Array.from({ length: Math.min(100, size - from) }, (_, index) => ({ symbol: `sh${600001 + from + index}` }))
+        : codes.map((category, index) => ({ category, name: category, avg_changeratio: String((10 - index) / 1000) }))
+      return new Response(JSON.stringify(list))
+    }
+    const provider = createProvider({ name: '新浪财经', gapMs: 5000, jitterMs: 1000, random: () => 0.5, fetch })
     const moneyFlow = createSinaFlow(provider)
     const members = createBoardMembers(provider)
     const store = createBoardIntradayStore({})
     const rosters = createSeriesStore({})
     const stored = { dataset: 'cn.boardMembers', asOf: Date.now(), availableAt: Date.now() }
     const table: DatasetTable = { ...stored, source: { provider: 'sina', fallback: false }, rows: [] }
-    for (const code of codes.slice(1))
+    for (const code of codes.slice(missing.length))
       await rosters.put('2026-12-29', `cn.boardMembers.${code}`, { fetchedAt: Date.now(), table })
     const clock: ServiceClock = {
       now: () => Date.now(),
@@ -859,15 +858,47 @@ describe('板块异动取成分不挤掉分钟采样（#3484 三审）', () => {
       ranks: boardRanksOf((date, type) => store.load(date, type)),
       rosters,
     })
-    await vi.advanceTimersByTimeAsync(56_000)
-    const first = await answer(() => source.query(), 2000)
-    expect((first.error as { reason?: unknown }).reason).toMatchObject({ code: 'preparing', progress: { done: 19 } })
-    await vi.advanceTimersByTimeAsync(beijing('2026-12-29T10:04:58') - Date.now())
-    for (const type of ['concept', 'industry'] as const) {
-      const minutes = (await store.load('2026-12-29', type)).map((snapshot) =>
-        new Date(snapshot.time + 8 * 3_600_000).toISOString().slice(11, 16),
-      )
-      expect(minutes, type).toEqual(['10:00', '10:01', '10:02', '10:03', '10:04'])
+    const until = (clockTime: string) => vi.advanceTimersByTimeAsync(beijing(`2026-12-29T${clockTime}`) - Date.now())
+    await until(view)
+    await answer(() => source.query(), 2000)
+    // 二十个板块全冷时一页页取要十分钟左右
+    await until('10:16:00')
+
+    const minutes: Record<string, string[]> = {}
+    for (const type of ['concept', 'industry'] as const)
+      minutes[type] = (await store.load('2026-12-29', type))
+        .map((snapshot) => new Date(snapshot.time + 8 * 3_600_000).toISOString().slice(11, 16))
+        .filter((minute) => minute <= '10:05')
+    const sizes: (number | undefined)[] = []
+    for (const code of codes.slice(0, missing.length))
+      sizes.push((await rosters.get('2026-12-29', `cn.boardMembers.${code}`))?.table.rows.length)
+    return { minutes, sizes }
+  }
+
+  const all = ['10:00', '10:01', '10:02', '10:03', '10:04', '10:05']
+  const missingBoards: [string, number[]][] = [
+    ['只差一个 99 只的', [99]],
+    ['只差一个 101 只的', [101]],
+    ['只差一个 301 只的', [301]],
+    ['差三个各 301 只的', [301, 301, 301]],
+    ['二十个一份都没有', codes.map(() => 301)],
+  ]
+  // 服务在一分钟里的第几秒起的，决定之后每分钟第几秒采样
+  const cases = ['10:00:45', '10:00:52'].flatMap((start) =>
+    missingBoards.map(([label, missing]) => ({ start, label, missing })),
+  )
+
+  it.each(cases)('$start 起采样、$label、10:01:41–46 逐秒看表：两类每分钟都存上、名单取全', async (scene) => {
+    const lost: string[] = []
+    for (let second = 41; second <= 46; second++) {
+      vi.clearAllTimers()
+      const { minutes, sizes } = await session(scene.start, `10:01:${second}`, scene.missing)
+      for (const [type, stored] of Object.entries(minutes)) {
+        const gaps = all.filter((minute) => !stored.includes(minute))
+        if (gaps.length > 0) lost.push(`10:01:${second} ${type} 缺 ${gaps.join('、')}`)
+      }
+      expect(sizes, `10:01:${second} 的名单`).toEqual(scene.missing)
     }
+    expect(lost).toEqual([])
   })
 })

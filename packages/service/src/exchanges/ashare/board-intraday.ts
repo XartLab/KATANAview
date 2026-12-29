@@ -36,7 +36,6 @@ import { describeDataset, type DatasetRow } from '@katanaview/market/wire/datase
 import { WireError } from '@katanaview/market/wire/protocol'
 import type { ServedSource } from '@katanaview/market/wire/source'
 import type { ServiceClock } from '@katanaview/market/wire/clock'
-import { runInBackground } from '../../priority.ts'
 import type { SourceAdapter } from '../../sources.ts'
 import { beijingDate } from './periods.ts'
 
@@ -246,17 +245,19 @@ export function withBoardIntraday(adapter: SourceAdapter, options: BoardIntraday
       let prunedFor = ''
       let round: Promise<void> | null = null
 
+      // 采样不走后台：上游只给当前值，错过的那一分钟补不回来；回补、存档、取成分随时能补，让它们让着采样。
       /** 开盘前存一份当底：这时给的一定是上一个交易日的表。时间写取的那一分钟，读的时候凭它不在交易时段里认出来。 */
       async function captureBase(type: CnBoardType, today: string, now: number) {
         if ((await store.load(today, type)).length > 0) return
-        const table = await runInBackground(() => query(CN_FUND_FLOW.id, { type }, new AbortController().signal))
+        const table = await query(CN_FUND_FLOW.id, { type }, new AbortController().signal)
         const rows = readingsOf(table.rows)
         if (rows.length > 0) await store.append(today, type, { time: floorMinute(now), capturedAt: now, rows })
       }
 
-      async function capture(type: CnBoardType, today: string) {
-        const table = await runInBackground(() => query(CN_FUND_FLOW.id, { type }, new AbortController().signal))
-        const minute = floorMinute(table.asOf)
+      async function capture(type: CnBoardType, today: string, now: number) {
+        const table = await query(CN_FUND_FLOW.id, { type }, new AbortController().signal)
+        // 归到起采的那一分钟：两类先后取、各等一个请求间隔，后一个回来时可能已经过了整分，记到下一分钟这一分钟就空了。
+        const minute = floorMinute(Math.min(table.asOf, now))
         if (beijingDate(minute) !== today || !inSession(minute)) return
         const stored = await store.load(today, type)
         if (stored.some((snapshot) => snapshot.time === minute)) return
@@ -279,7 +280,7 @@ export function withBoardIntraday(adapter: SourceAdapter, options: BoardIntraday
         }
         for (const type of CN_BOARD_TYPES) {
           try {
-            await (early ? captureBase(type, today, now) : capture(type, today))
+            await (early ? captureBase(type, today, now) : capture(type, today, now))
           } catch (error) {
             const message = error instanceof Error ? error.message : String(error)
             lastError.set(type, message)

@@ -251,7 +251,7 @@ describe('一家上游的请求口', () => {
     expect(sent).toHaveLength(3)
   })
 
-  it('前台一页一页顺序翻（拿到上一页才发下一页）时，后台请求不插到两页中间：等前台排空后再安静一个 gapMs', async () => {
+  it('前台一页一页顺序翻（拿到上一页才发下一页）时，后台请求不插到两页中间：下一页在间隔里就排进来了', async () => {
     // 这里的 sleep 让出一轮事件循环再拨钟：真实的等待期间，翻页的调用方早就把下一页发出去了。
     let clock = 1_000_000
     const sent: string[] = []
@@ -298,5 +298,77 @@ describe('一家上游的请求口', () => {
     await expect(background).rejects.toThrow('停')
     await live
     expect(sent).toHaveLength(1)
+  })
+
+  /** sleep 停在原地等 wake：请求在两次之间的间隔上停住，用来在这时插进别的请求。 */
+  function paced() {
+    let clock = 1_000_000
+    const sent: [string, number][] = []
+    const sleeping: (() => void)[] = []
+    const provider = createProvider({
+      name: 'x',
+      gapMs: 1000,
+      now: () => clock,
+      random: () => 0,
+      sleep: (ms, signal) =>
+        new Promise<void>((resolve, reject) => {
+          const done = () => {
+            clock += ms
+            resolve()
+          }
+          // 被叫停的等待从队里拿掉：放行它不该拨钟
+          signal?.addEventListener(
+            'abort',
+            () => {
+              sleeping.splice(sleeping.indexOf(done), 1)
+              reject(signal.reason)
+            },
+            { once: true },
+          )
+          sleeping.push(done)
+        }),
+      fetch: async (input) => {
+        sent.push([typeof input === 'string' ? input : input instanceof URL ? input.href : input.url, clock])
+        return new Response('{"ok":1}')
+      },
+    })
+    const wake = () => sleeping.shift()!()
+    const waits = (count: number) => expect.poll(() => sleeping.length).toBe(count)
+    return { provider, sent, wake, waits }
+  }
+
+  it('后台请求已经在等间隔、这时来了前台请求：间隔到了发前台的，后台的再等下一个间隔', async () => {
+    const { provider, sent, wake, waits } = paced()
+    await runInBackground(() => provider.request('first', json))
+    const background = runInBackground(() => provider.request('bg', json))
+    await waits(1)
+    const live = provider.request('live', json)
+    wake()
+    await waits(1)
+    wake()
+    await Promise.all([live, background])
+    expect(sent).toEqual([
+      ['first', 1_000_000],
+      ['live', 1_001_000],
+      ['bg', 1_002_000],
+    ])
+  })
+
+  it('等间隔时排着的一个被取消：当场以取消的原因拒绝、不发它，剩下的照样等满间隔', async () => {
+    const { provider, sent, wake, waits } = paced()
+    await provider.request('first', json)
+    const stop = new AbortController()
+    const gone = provider.request('gone', json, { signal: stop.signal })
+    const kept = provider.request('kept', json)
+    await waits(1)
+    stop.abort(new Error('不要了'))
+    await expect(gone).rejects.toThrow('不要了')
+    await waits(1)
+    wake()
+    await kept
+    expect(sent).toEqual([
+      ['first', 1_000_000],
+      ['kept', 1_001_000],
+    ])
   })
 })
