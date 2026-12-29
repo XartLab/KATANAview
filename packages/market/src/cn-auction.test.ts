@@ -154,9 +154,9 @@ describe('竞价对照这张表', () => {
 
 describe('09:25 撮合之前上游的成交额一直是 0（#3182）', () => {
   const at = (hour: number, minute: number) => hour * 60 + minute
-  const snapshot = (minute: number, amount: number): AuctionSnapshot => ({
+  const snapshot = (minute: number, amount: number, matched: number | null = null): AuctionSnapshot => ({
     minute,
-    rows: [{ symbol: '600001.XSHG', name: 'A', board: 'main', last: 11, changePercent: 10, amount, volume: 1 }],
+    rows: [{ symbol: '600001.XSHG', name: 'A', board: 'main', last: 11, changePercent: 10, amount, matched }],
   })
   const rows = (snapshots: AuctionSnapshot[]) =>
     auctionRows({
@@ -167,7 +167,15 @@ describe('09:25 撮合之前上游的成交额一直是 0（#3182）', () => {
       returnsOf: () => ({ fromOpen: 1, dayChange: 1, nextChange: null, dayNote: null, nextNote: 'pending' }),
     })
 
-  it('09:20 那份金额是 0：「09:20 后新增」判不了，走势里撮合前的 0 是空格', () => {
+  it('撮合前成交额全为零，按 09:20 后增加的匹配股数乘竞价价算元', () => {
+    const base = snapshot(at(9, 20), 0, 1000)
+    const live = snapshot(at(9, 24), 0, 1200)
+    expect(rows([base, live])[0]!.lateAmount).toBe(2200)
+    const [final] = rows([base, live, snapshot(at(9, 25), 16500, 1500)])
+    expect(final).toMatchObject({ amount: 16500, lateAmount: 5500 })
+  })
+
+  it('旧存档没有匹配股数，新增金额留空，走势里撮合前的 0 是空格', () => {
     const [row] = rows([snapshot(at(9, 15), 0), snapshot(at(9, 20), 0), snapshot(at(9, 25), 5e7)])
     expect(row!.lateAmount).toBeNull()
     expect(JSON.parse(String(row!.trailAmount))).toEqual([

@@ -3,6 +3,7 @@
    颜色只走 token；按需加载。 */
 
 .kc-inbox {
+  container: kc-inbox / inline-size;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -76,10 +77,30 @@
 }
 .kc-inbox-doc-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
   margin-bottom: var(--space-2);
+}
+.kc-inbox-doc-head .kc-inbox-back {
+  display: none;
+}
+/* 列表占 34%，给一行时间和来源约 200px，双栏需要约 600px。 */
+@container kc-inbox (width < 600px) {
+  .kc-inbox-main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .kc-inbox-main[data-reading='false'] .kc-inbox-doc,
+  .kc-inbox-main[data-reading='true'] .kc-inbox-list {
+    display: none;
+  }
+  .kc-inbox-list {
+    border-right: 0;
+  }
+  .kc-inbox-doc-head .kc-inbox-back {
+    display: inline-flex;
+  }
 }
 .kc-inbox-files {
   margin-top: var(--space-3);

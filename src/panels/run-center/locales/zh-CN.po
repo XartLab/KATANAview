@@ -3114,6 +3114,10 @@ msgstr "平仓 {quantity}，成交价 {price}"
 msgid "平仓价"
 msgstr "平仓价"
 
+#: src/panels/run-center/Backtest.tsx
+msgid "平仓净盈亏"
+msgstr "平仓净盈亏"
+
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "平仓均价"
 msgstr "平仓均价"
@@ -3122,6 +3126,7 @@ msgstr "平仓均价"
 msgid "平仓方向的单"
 msgstr "平仓方向的单"
 
+#: src/panels/run-center/Backtest.tsx
 #: src/panels/run-center/LaunchBacktest.tsx
 msgid "平仓笔数"
 msgstr "平仓笔数"
@@ -3999,6 +4004,14 @@ msgstr "按成交额挑品种"
 msgid "按时间"
 msgstr "按时间"
 
+#: src/panels/run-center/Backtest.tsx
+msgid "按月（UTC）。平仓笔数和净盈亏只算当月平掉的交易，盈亏不含资金费。"
+msgstr "按月（UTC）。平仓笔数和净盈亏只算当月平掉的交易，盈亏不含资金费。"
+
+#: src/panels/run-center/Backtest.tsx
+msgid "按月结果"
+msgstr "按月结果"
+
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "按每根 K 线的收盘价计算动量并调整仓位"
 msgstr "按每根 K 线的收盘价计算动量并调整仓位"
@@ -4179,6 +4192,10 @@ msgstr "收件人"
 #: src/panels/run-center/WecomBotForm.tsx
 msgid "收提醒的会话"
 msgstr "收提醒的会话"
+
+#: src/panels/run-center/Backtest.tsx
+msgid "收益"
+msgstr "收益"
 
 #: src/panels/run-center/LaunchBacktest.tsx
 msgid "收益 {profit}"
@@ -4474,6 +4491,10 @@ msgstr "更早"
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "更晚"
 msgstr "更晚"
+
+#: src/panels/run-center/Backtest.tsx
+msgid "月份"
+msgstr "月份"
 
 #: src/panels/run-center/InstancesView.tsx
 msgid "有 {waitingUp} 个要处理，点这里排到前面"

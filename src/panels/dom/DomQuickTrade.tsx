@@ -5,7 +5,8 @@ import { dec, formatQty, parseDec } from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
 import { TextInput } from '../../ui/TextInput'
 import { usePanelHost } from '../kit/host'
-import { requestPositionAction } from '../kit/order/position-action'
+import { closeBlocked, noSellableNote, useAshareSellable } from '../ledger-tables/ashare-sellable'
+import { requestPositionAction } from '../ledger-tables/position-action'
 import type { PanelContext } from '../kit/types'
 import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
 import type { DomTrading } from './use-dom-trading'
@@ -31,6 +32,8 @@ export function DomQuickTrade({
   const host = usePanelHost()
   useSelector(host.execution.store, (state) => state.version)
   const places = useInstrumentPlaces()(symbol)
+  // A 股不能卖空：非 A 股账户是 null
+  const sellable = useAshareSellable(trading.account?.id, symbol)
   const { account, ready, placeable } = trading
   if (!account) return null
   const held =
@@ -67,24 +70,36 @@ export function DomQuickTrade({
         <Button className="kc-dom-mkt is-buy" disabled={!placeable} onClick={() => trading.market('buy')}>
           {t`市价买入 ${shown} ${base}`}
         </Button>
-        <Button className="kc-dom-mkt is-sell" disabled={!placeable} onClick={() => trading.market('sell')}>
+        <Button
+          className="kc-dom-mkt is-sell"
+          disabled={!placeable || sellable?.qty === '0'}
+          title={sellable?.blocked ? noSellableNote(sellable.blocked) : undefined}
+          onClick={() => trading.market('sell')}
+        >
           {t`市价卖出 ${shown} ${base}`}
         </Button>
       </div>
       <div className="kc-dom-quick-acts">
-        <Button size="sm" disabled={!ready || !held} onClick={() => requestPositionAction(host, ctx, scope, 'close')}>
+        <Button
+          size="sm"
+          disabled={!ready || !held || closeBlocked(sellable) !== null}
+          title={held ? (closeBlocked(sellable) ?? undefined) : undefined}
+          onClick={() => requestPositionAction(host, ctx, scope, 'close')}
+        >
           {t`平仓`}
         </Button>
         <Button size="sm" disabled={!ready || trading.marks.length === 0} onClick={trading.cancelAll}>
           {t`撤全部`}
         </Button>
-        <Button
-          size="sm"
-          disabled={!placeable || !held}
-          onClick={() => requestPositionAction(host, ctx, scope, 'reverse')}
-        >
-          {t`反手`}
-        </Button>
+        {sellable === null && (
+          <Button
+            size="sm"
+            disabled={!placeable || !held}
+            onClick={() => requestPositionAction(host, ctx, scope, 'reverse')}
+          >
+            {t`反手`}
+          </Button>
+        )}
       </div>
     </div>
   )
