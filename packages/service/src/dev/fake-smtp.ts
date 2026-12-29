@@ -74,6 +74,9 @@ export async function startFakeSmtp(
     key: TEST_KEY,
     cert: TEST_CERT,
     logger: false,
+    // 本机夹具无需反查客户端，也不模拟公网服务器的问候延迟。
+    disableReverseLookup: true,
+    greetingDelay: 0,
     // 不加密时也让登录（真服务器多半不让，这里只为测「不加密」这条路通不通）。
     allowInsecureAuth: true,
     authOptional: options.authOptional === true,

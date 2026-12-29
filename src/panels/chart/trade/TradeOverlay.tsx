@@ -9,6 +9,8 @@ import { useReplay } from '../../../connections/sources/data-sources'
 import { replayFollows } from '../../../connections/sources/replay'
 import { positionRisk } from '../../ledger-tables/position-risk'
 import { snapshotValuation } from '../../ledger-tables/snapshot-valuation'
+import { canShort } from '../../kit/order/can-short'
+import { knownInstrument } from '../../../connections/sources/data-sources'
 import { useMarginViews } from '../../ledger-tables/use-margin-account'
 import { PositionHover } from './PositionHover'
 import { readAccounts, readPositions, readSpecs, readSummaries } from '../../ledger-tables/ledger-view'
@@ -190,9 +192,12 @@ export function TradeOverlay({
     offset: Number.isFinite(offset) && offset > 0 ? offset : 0,
     clickable: true,
   }
-  // A 股股票不能卖空，持仓线上不摆反手钮
-  const reversible = (accountId: string | undefined) =>
-    accounts.find((item) => item.id === accountId)?.paper?.market !== 'ashare'
+  // 现货、股票不能卖空，持仓线上不摆反手钮
+  // 行情每动一下都走到这里：只看订阅到的账户与规格，不读成交算可卖
+  const reversible = (accountId: string | undefined) => {
+    const market = accounts.find((item) => item.id === accountId)?.paper?.market
+    return !market || canShort(market, instrumentSpec, knownInstrument(symbol))
+  }
   const options = {
     reverseButton: settings.reverseButton !== false && reversible(scope?.accountId),
     qtyPlaces: places.qty,

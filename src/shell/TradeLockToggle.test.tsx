@@ -102,6 +102,7 @@ describe('顶栏的交易锁', () => {
       history: () => new Promise(() => {}),
       setParams: async () => ({ ok: true }),
       preview: async () => ({ ok: false as const, message: 'no preview' }),
+      setPlanLevels: async () => ({ ok: true }),
       volumes: async () => ({ ok: false as const, message: 'no volumes' }),
       setLimits: async () => ({ ok: true }),
       confirmLimits: async () => ({ ok: true }),

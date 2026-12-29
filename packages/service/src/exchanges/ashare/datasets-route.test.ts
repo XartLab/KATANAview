@@ -89,6 +89,12 @@ const ARCHIVE_BASED = [
   'cn.regimeHistory',
   'cn.dailyDigest',
   'cn.closeCompare',
+  // 情绪周期、主线、日线梯队（#2969）：在 cycle-tables.test.ts 测。
+  'cn.marketPhase',
+  'cn.phaseSegments',
+  'cn.mainline',
+  'cn.mainlineLeaders',
+  'cn.limitLadder',
   // 大盘指标与趋势强度（#2654）：往日与走势要本机存档，取数在 market-trend.test.ts 测。
   'cn.marketStats',
   'cn.marketTrend',

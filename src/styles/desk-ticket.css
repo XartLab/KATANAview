@@ -126,7 +126,8 @@
       background: var(--bid);
     }
 
-    & [data-slot='ticket-submit'][data-side='sell'] {
+    & [data-slot='ticket-submit'][data-side='sell'],
+    & [data-slot='ticket-sell-blocked'] {
       background: var(--ask);
     }
   }

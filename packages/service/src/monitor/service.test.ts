@@ -4,12 +4,12 @@ import { listenHttp } from '../listen-http.ts'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createServer, type Server } from 'node:http'
-import type { AddressInfo } from 'node:net'
+import { Socket, type AddressInfo } from 'node:net'
 import { engineSnapshotSchema, type EngineView } from '@katanaview/market/wire/engine'
 import { type ServedSource } from '@katanaview/market/wire/source'
 import type { Bar } from '@katanaview/market/datafeed'
 import { type SourceInfo } from '@katanaview/market/wire/protocol'
-import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { createMemoryVault } from '../dev/memory-vault.ts'
 import { startFakeSmtp, TEST_CERT, type FakeSmtp } from '../dev/fake-smtp.ts'
@@ -443,6 +443,42 @@ describe('服务端判定告警', () => {
 
 describe('邮件渠道（#3089）', () => {
   const PASSWORD = 'auth-code-SECRET'
+  const groupWaitMs = 20
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.useRealTimers()
+  })
+
+  function controlMailClock(port: number) {
+    const realTimeout = globalThis.setTimeout
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+    // SMTP 问候的零延迟任务随真实 I/O 运行，发送期限和合并窗口只随测试推进。
+    const manualTimeout = globalThis.setTimeout
+    vi.spyOn(globalThis, 'setTimeout').mockImplementation((run, ms, ...args) =>
+      (ms ? manualTimeout : realTimeout)(run, ms, ...args),
+    )
+    // Node 的 socket 空闲计时绕过全局 setTimeout。只接管连到本例收件端的客户端。
+    const setIdle = Socket.prototype.setTimeout
+    const timers = new WeakMap<Socket, NodeJS.Timeout>()
+    vi.spyOn(Socket.prototype, 'setTimeout').mockImplementation(function (this: Socket, ms, callback) {
+      if (this.remotePort !== port) return setIdle.call(this, ms, callback)
+      clearTimeout(timers.get(this)) // STARTTLS 升级前会取消明文连接的计时。
+      if (callback) this.once('timeout', callback)
+      if (ms) {
+        const timer = setTimeout(() => this.emit('timeout'), ms)
+        timers.set(this, timer)
+        this.once('close', () => clearTimeout(timer))
+      }
+      return this
+    })
+  }
+
+  async function flushMail(service: MonitorService) {
+    vi.advanceTimersByTime(groupWaitMs)
+    await service.settled()
+  }
+
   async function withMail(
     security: 'ssl' | 'starttls' | 'none' = 'starttls',
     dataDir?: string,
@@ -451,13 +487,14 @@ describe('邮件渠道（#3089）', () => {
     const fixture = rig()
     const smtp = await startFakeSmtp({ security, password: PASSWORD, ...server })
     mailServers.push(smtp)
+    controlMailClock(smtp.port)
     const logs: string[] = []
     const service = createMonitorService({
       scope: fixture.scope,
       inbox: createInboxStore(),
       vault: createMemoryVault(),
       ...(dataDir ? { dataDir } : {}),
-      groupWaitMs: 20,
+      groupWaitMs,
       sendOptions: { retries: 0, timeoutMs: 1000 },
       emailOptions: { tls: { ca: TEST_CERT }, retries: 0, timeoutMs: 2000 },
       log: (message, error) => logs.push(`${message} ${String(error)}`),
@@ -465,7 +502,7 @@ describe('邮件渠道（#3089）', () => {
     services.push(service)
     const input = {
       name: '我的邮箱',
-      host: 'localhost',
+      host: '127.0.0.1',
       port: smtp.port,
       security,
       from: 'bot@example.test',
@@ -488,13 +525,14 @@ describe('邮件渠道（#3089）', () => {
     const added = await add()
     expect(added).toMatchObject({
       preset: 'email',
-      host: `localhost:${input.port}`,
+      host: `127.0.0.1:${input.port}`,
       mail: { security: 'starttls', to: ['me@example.test', 'you@example.test'], passwordSet: true },
     })
     expect(JSON.stringify(service.view())).not.toContain(PASSWORD)
     const stored = readFileSync(join(dir, 'alerts.json'), 'utf8')
     expect(stored).not.toContain(PASSWORD)
     expect(stored).not.toContain('localhost')
+    expect(stored).not.toContain(input.host)
     expect(stored).not.toContain('me@example.test')
   })
 
@@ -527,7 +565,7 @@ describe('邮件渠道（#3089）', () => {
     advance(1000)
     trade(90)
     trade(110)
-    await flush(service)
+    await flushMail(service)
     expect(smtp.received).toHaveLength(1) // 只有那封测试邮件
   })
 
@@ -543,7 +581,7 @@ describe('邮件渠道（#3089）', () => {
     advance(1000)
     trade(90)
     trade(110)
-    await wait(40)
+    await flushMail(service)
     expect(smtp.received).toHaveLength(1)
     service.close()
     release()
@@ -561,7 +599,7 @@ describe('邮件渠道（#3089）', () => {
     advance(1000)
     trade(90)
     trade(110)
-    await flush(service)
+    await flushMail(service)
     // 渠道视图本身带着用户自己填的收发件人；别的部分都不该有。
     const view = service.view()
     const rest = { ...view, alerts: { ...view.alerts, destinations: [] } }
@@ -601,7 +639,7 @@ describe('邮件渠道（#3089）', () => {
     advance(1000)
     trade(90)
     trade(110)
-    await flush(service)
+    await flushMail(service)
     const view = service.view()
     const rest = JSON.stringify({ ...view, alerts: { ...view.alerts, destinations: [] } })
     expect(rest).toContain('部分收件人被拒')
@@ -616,7 +654,7 @@ describe('邮件渠道（#3089）', () => {
     advance(1000)
     trade(90)
     trade(110)
-    await flush(service)
+    await flushMail(service)
     const mail = await smtp.waitFor(2)
     expect(mail.subject).toBe(`[KATANA] 提醒触发：${SYMBOL}`)
     expect(mail.text).toContain('仅供参考')
@@ -644,7 +682,7 @@ describe('邮件渠道（#3089）', () => {
       }),
     ).toMatchObject({ destinations: [id] })
     engine(strategy(['x']))
-    await flush(service)
+    await flushMail(service)
     expect((await smtp.waitFor(2)).subject).not.toContain('测试邮件')
     // 规则之外的事件（实例报错本身）照旧发给所有渠道；这条规则的告警不进 Webhook。
     expect(JSON.stringify(hook.received)).not.toContain('监控告警')

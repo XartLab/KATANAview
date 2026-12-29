@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { followPalette } from '../kit/market/follow-palette'
 import { snapY, textOrigin } from '../kit/paint/display'
 import { layoutColumns, type LaidColumn } from '../kit/table/column-layout'
 import { blend, legibleInk, opposite, parseColor, type Rgb } from '../kit/paint/legible-ink'
@@ -127,14 +128,15 @@ export function readPalette(element: Element, theme: string, s: Settings = {}): 
   const ramp = theme === 'ocean' ? undefined : BOOK_RAMPS[theme === 'marine' ? 'ocean' : theme]
   // 用户自选柱色优先。留空恢复主题五级热力。
   if (ramp) palette.bidRamp = palette.askRamp = ramp
-  if (s.bidBarColor) palette.bidRamp = [String(s.bidBarColor)]
-  if (s.askBarColor) palette.askRamp = [String(s.askBarColor)]
+  const colors = followPalette(s)
+  if (colors.bidBarColor) palette.bidRamp = [String(colors.bidBarColor)]
+  if (colors.askBarColor) palette.askRamp = [String(colors.askBarColor)]
   if (Number(s.barOpacity) >= 0) palette.barAlpha = Number(s.barOpacity) / 100
   if (s.textColor) palette.text = palette.price = String(s.textColor)
   if (s.headerColor) palette.muted = String(s.headerColor)
   if (s.backgroundColor) palette.background = String(s.backgroundColor)
-  if (s.buyAccent) palette.buys = String(s.buyAccent)
-  if (s.sellAccent) palette.sells = String(s.sellAccent)
+  if (colors.buyAccent) palette.buys = String(colors.buyAccent)
+  if (colors.sellAccent) palette.sells = String(colors.sellAccent)
   if (s.bidFill) palette.bidFill = String(s.bidFill)
   if (s.askFill) palette.askFill = String(s.askFill)
   if (s.middleColor) palette.middle = String(s.middleColor)

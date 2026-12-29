@@ -7,7 +7,7 @@ import { activateLocale } from '../../../i18n/i18n'
 import type { PanelHost } from '../../kit/host'
 import * as tradeNotes from '../../kit/order/trade-note'
 import type { PanelContext } from '../../kit/types'
-import { closeConfirmBlocked, noSellableNote } from '../../ledger-tables/ashare-sellable'
+import { closeConfirmBlocked, noSellableNote, sellRejection } from '../../ledger-tables/spot-sellable'
 import { requestPositionAction } from '../../ledger-tables/position-action'
 import { runPartial } from '../../ledger-tables/position-close'
 import { noteHiddenSell, tradeLineEntries, tradeOrderEntries } from './trade-menu'
@@ -159,6 +159,29 @@ describe('平仓也是卖出', () => {
     for (const partial of [true, false]) expect(closeConfirmBlocked(host, leg, partial)).toBeNull()
     vi.spyOn(sources, 'knownInstrument').mockReturnValue(undefined as never)
     for (const partial of [true, false]) expect(closeConfirmBlocked(host, leg, partial)).toBe(noSellableNote('unknown'))
+  })
+
+  it('加密现货同一套：没有持仓、挂满卖单时发出去之前拦；止损占满时部分平仓放行；合约不拦', () => {
+    const { host, fillUp, orders } = setup('')
+    const coin = 'BTCUSDT.OKX'
+    const product = (kind: string) =>
+      vi.spyOn(sources, 'knownInstrument').mockReturnValue({ ref: coin, product: kind } as unknown as Instrument)
+    const account = host.ledger.queryAll({ kind: 'accounts' })[0] as { paper: { market: string } }
+    account.paper.market = 'crypto'
+    const sell = { account: 'a1', instrument: coin, side: 'sell' as const }
+    const leg = { accountId: 'a1', instrument: coin }
+    product('spot')
+    expect(sellRejection(host, sell)?.message).toBe(noSellableNote('none'))
+    host.execution.positions = () => [{ instrument: coin, qty: '100' }] as never
+    expect(sellRejection(host, sell)).toBeNull()
+    fillUp()
+    Object.assign(orders[0]!, { instrument: coin })
+    expect(sellRejection(host, sell)?.message).toBe(noSellableNote('reserved'))
+    expect(closeConfirmBlocked(host, leg, true)).toBe(noSellableNote('reserved'))
+    Object.assign(orders[0]!, { type: 'stop', stopPrice: '9.5' })
+    expect(closeConfirmBlocked(host, leg, true)).toBeNull()
+    product('perp')
+    expect(sellRejection(host, sell)).toBeNull()
   })
 
   it('隔夜的和今天买的都有：入口能点，打开平仓框选部分平仓，不直接全平', () => {

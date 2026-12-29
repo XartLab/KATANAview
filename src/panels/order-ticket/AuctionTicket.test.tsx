@@ -4,7 +4,7 @@ import { I18nProvider } from '@lingui/react'
 import { dec, type PaperMeta } from '@katanaview/ledger'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vite-plus/test'
-import type { Sellable } from '../ledger-tables/ashare-sellable'
+import type { Sellable } from '../ledger-tables/spot-sellable'
 import { AuctionTicket } from './AuctionTicket'
 
 const paper = {
