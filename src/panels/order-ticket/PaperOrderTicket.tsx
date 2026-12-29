@@ -110,11 +110,6 @@ export function PaperOrderTicket({
   // 按哪天几点成交要跟着时钟走：越过 9:30、15:00 那一刻几秒内换成下一次（规则表算，同服务撮合用的 nextAuction）
   const now = useNow(5_000, clockNow)
   const phase = ashare?.phase(now) ?? null
-  // A 股不能卖空：卖出侧只写现在能卖几股，一股都卖不了时不摆卖出钮（desk-ticket.css 认 data-no-sell）
-  const sellable = useAshareSellable(account.id, instrument, now)?.qty ?? null
-  const noSell = sellable === '0'
-  const ticketLabels =
-    sellable === null ? labels : ashareTicketLabels(labels, new Intl.NumberFormat(i18n.locale).format(Number(sellable)))
   // 今日收盘单只在交易时段收（同网关的 A 股规则）：午休、收盘以后、不开市的日子选不了，悬停写为什么
   const closeBlocked =
     ashare === null
@@ -125,6 +120,18 @@ export function PaperOrderTicket({
           ? null
           : t`今天的收盘集合竞价已经过了或今天不开市：用次日开盘单`
   const auctionTif = ashare && timing !== 'now' && !(timing === 'at_close' && closeBlocked) ? timing : null
+  const auctionAt = ashare && auctionTif ? ashare.auction(auctionTif === 'at_open' ? 'open' : 'close', now) : null
+  // A 股不能卖空：卖出侧只写能卖几股，一股都卖不了时不摆卖出钮（desk-ticket.css 认 data-no-sell）。
+  // 次日开盘单按开盘那一刻算（今天买的那时能卖），同网关（replay-venue.ts 的 ashare 判据）
+  const sellable = useAshareSellable(account.id, instrument, auctionTif === 'at_open' ? (auctionAt?.at ?? now) : now)
+  const noSell = sellable?.qty === '0'
+  const ticketLabels =
+    sellable === null
+      ? labels
+      : ashareTicketLabels(
+          labels,
+          sellable.blocked === 'unknown' ? '—' : new Intl.NumberFormat(i18n.locale).format(Number(sellable.qty)),
+        )
   const freeCash = ashare ? parseDec(snapshot?.spotAvailable ?? '') : null
   const step = Number(spec.qtyStep) > 0 ? spec.qtyStep : (appQtyStep(instrument) ?? '0')
   const kind = margin ? 'linear' : 'spot'
@@ -333,7 +340,7 @@ export function PaperOrderTicket({
     <div
       className="kc-ot kc-paper-ticket"
       data-fees-open={feesOpen || undefined}
-      data-sellable={sellable ?? undefined}
+      data-sellable={sellable?.qty}
       data-no-sell={noSell || undefined}
     >
       <header className="kc-ot-top">
@@ -403,7 +410,7 @@ export function PaperOrderTicket({
           }
         />
       )}
-      {auctionTif && account.paper && (
+      {auctionTif && account.paper && sellable && (
         <AuctionTicket
           key={auctionTif}
           account={{ id: account.id, currency: account.currency, paper: account.paper }}
@@ -414,7 +421,8 @@ export function PaperOrderTicket({
           lot={{ min: Number(spec.minQty ?? step), step: Number(step) }}
           available={freeCash}
           held={held ? dec(held.qty) : dec('0')}
-          target={ashare!.auction(auctionTif === 'at_open' ? 'open' : 'close', now)}
+          sellable={sellable}
+          target={auctionAt}
           pricePlaces={places}
           defaultQty={rememberedQty(instrument) ?? spec.minQty ?? step}
           busy={busy || !!pending}

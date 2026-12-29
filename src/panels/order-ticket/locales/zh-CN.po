@@ -1310,6 +1310,11 @@ msgstr "这个本机服务没有装配可下单的账户：没有模拟盘，也
 msgid "这个账户是现货模式，不能下合约单：到 OKX「交易设置 › 账户模式」改成合约模式（单币种保证金）。"
 msgstr "这个账户是现货模式，不能下合约单：到 OKX「交易设置 › 账户模式」改成合约模式（单币种保证金）。"
 
+#. placeholder {0}: shares(issue.sellable)
+#: src/panels/order-ticket/AuctionTicket.tsx
+msgid "这张单最多能卖 {0} 股"
+msgstr "这张单最多能卖 {0} 股"
+
 #: src/panels/order-ticket/OrderEditCard.tsx
 msgid "这张单的止盈止损"
 msgstr "这张单的止盈止损"

@@ -405,7 +405,7 @@ msgstr "This fills in the price. Submit the order in the ticket."
 
 #: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "可买"
-msgstr "Max buy"
+msgstr ""
 
 #. placeholder {0}: formatQty(leg.canClose.times(dec(contractSize)).toFixed(), qtyPlaces)
 #: src/panels/order-ticket/OrderTicketForm.tsx
@@ -418,7 +418,7 @@ msgstr "Can sell"
 
 #: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "可卖 {sellable} 股"
-msgstr "Sellable {sellable} shares"
+msgstr ""
 
 #. placeholder {0}: formatQty(leg.canClose.times(dec(contractSize)).toFixed(), qtyPlaces)
 #: src/panels/order-ticket/OrderTicketForm.tsx
@@ -1309,6 +1309,11 @@ msgstr "This local service has no account type that can place orders: no paper t
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "这个账户是现货模式，不能下合约单：到 OKX「交易设置 › 账户模式」改成合约模式（单币种保证金）。"
 msgstr "This account is in spot mode and cannot place contract orders: in OKX, change Trading settings › Account mode to a contract mode (single-currency margin)."
+
+#. placeholder {0}: shares(issue.sellable)
+#: src/panels/order-ticket/AuctionTicket.tsx
+msgid "这张单最多能卖 {0} 股"
+msgstr ""
 
 #: src/panels/order-ticket/OrderEditCard.tsx
 msgid "这张单的止盈止损"

@@ -15,8 +15,8 @@ const buy = (qty: string, time: number) =>
 const sell = (qty: string) =>
   ({ accountId: 'a1', instrument: STOCK, side: 'sell', qty, filledQty: '0' }) as unknown as Order
 
-const sellable = (fills: Trade[], liveOrders: Order[] = [], held: string | null = null) =>
-  ashareSellableOf({ account, instrument: STOCK, fills, liveOrders, instrumentOf, held, now: NOW })
+const sellable = (fills: Trade[], liveOrders: Order[] = [], now = NOW) =>
+  ashareSellableOf({ account, instrument: STOCK, fills, liveOrders, instrumentOf, now })
 
 describe('A 股模拟盘现在能卖几股', () => {
   const none = { qty: '0', blocked: 'none' }
@@ -42,20 +42,27 @@ describe('A 股模拟盘现在能卖几股', () => {
     expect(sellable([buy('100', NOW - 10 * DAY), buy('100', NOW)], [sell('100')])).toEqual(reserved)
   })
 
-  it('品种目录认不得时按持仓减挂着的卖单', () => {
-    const input = { account, instrument: STOCK, fills: [], liveOrders: [sell('100')], now: NOW }
-    const unknown = () => undefined
-    expect(ashareSellableOf({ ...input, held: '300', instrumentOf: unknown })).toEqual(can('200'))
-    expect(ashareSellableOf({ ...input, held: '100', instrumentOf: unknown })).toEqual(reserved)
-    expect(ashareSellableOf({ ...input, held: null, instrumentOf: unknown })).toEqual(none)
+  it('品种目录认不得时一股都不给卖：今天买的锁了多少算不出', () => {
+    const input = { account, instrument: STOCK, liveOrders: [], now: NOW, instrumentOf: () => undefined }
+    const unknown = { qty: '0', blocked: 'unknown' }
+    expect(ashareSellableOf({ ...input, fills: [buy('100', NOW)] })).toEqual(unknown)
+    expect(ashareSellableOf({ ...input, fills: [buy('300', NOW - 10 * DAY)] })).toEqual(unknown)
   })
 
-  it('三种卖不了各说各的原因', () => {
+  it('按要成交的那一刻算：今天买的收盘卖不了，次日开盘能卖，挂着的卖单照样占', () => {
+    const open = Date.parse('2026-10-09T09:30:00+08:00')
+    expect(sellable([buy('100', NOW)], [], Date.parse('2026-10-08T15:00:00+08:00'))).toEqual(t1)
+    expect(sellable([buy('100', NOW)], [], open)).toEqual(can('100'))
+    expect(sellable([buy('100', NOW)], [sell('100')], open)).toEqual(reserved)
+  })
+
+  it('卖不了各说各的原因', () => {
     expect(noSellableNote('none')).toContain('不能卖空')
     expect(noSellableNote('none')).not.toContain('下一个交易日')
     expect(noSellableNote('t1')).toContain('下一个交易日')
     expect(noSellableNote('reserved')).toContain('撤单')
     expect(noSellableNote('reserved')).not.toContain('下一个交易日')
+    expect(noSellableNote('unknown')).toContain('品种目录')
   })
 
   it('别的账户不设限', () => {
@@ -67,7 +74,6 @@ describe('A 股模拟盘现在能卖几股', () => {
         fills: [],
         liveOrders: [],
         instrumentOf,
-        held: null,
         now: NOW,
       }),
     ).toBeNull()

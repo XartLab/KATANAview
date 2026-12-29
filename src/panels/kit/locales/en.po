@@ -330,7 +330,7 @@ msgstr "A-share categories"
 
 #: src/panels/kit/order/position-action.ts
 msgid "A 股股票不能卖空，没有反手"
-msgstr "A-share stocks can't be shorted, so there is no reverse"
+msgstr ""
 
 #: src/panels/kit/fin-ai/FinAiPanel.tsx
 msgid "AI 生成，仅供参考，不构成投资建议"

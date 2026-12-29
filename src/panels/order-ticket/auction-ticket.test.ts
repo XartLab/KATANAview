@@ -21,6 +21,7 @@ const base = {
   tick: dec('0.01'),
   available: dec('100000'),
   held: dec('0'),
+  sellable: dec('0'),
 }
 
 describe('集合竞价单的估算', () => {
@@ -52,7 +53,15 @@ describe('集合竞价单的估算', () => {
       kind: 'held',
       held: dec('200'),
     })
-    expect(estimateAuction({ ...base, side: 'sell', text: '50', held: dec('50') }).issue).toBeNull()
+    expect(
+      estimateAuction({ ...base, side: 'sell', text: '50', held: dec('50'), sellable: dec('50') }).issue,
+    ).toBeNull()
+  })
+
+  it('持仓够、能卖的不够：按能卖的拦（今天买的、挂单占的）', () => {
+    const sell = { ...base, side: 'sell' as const, held: dec('300'), sellable: dec('100') }
+    expect(estimateAuction({ ...sell, text: '200' }).issue).toEqual({ kind: 'sellable', sellable: dec('100') })
+    expect(estimateAuction({ ...sell, text: '100' }).issue).toBeNull()
   })
 
   it('卖出：印花税只在卖出收，到手 = 成交额 − 费用', () => {
