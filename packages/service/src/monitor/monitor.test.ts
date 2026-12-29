@@ -167,6 +167,19 @@ describe('monitor', () => {
     expect(up.events.some((event) => event.code === 'link.up')).toBe(true)
   })
 
+  it('断线后先手动断开（idle）再连上，原来那条断线也解除', () => {
+    const { monitor, setAccounts, advance } = rig()
+    setAccounts([{ id: 'qmt', link: 'live', connected: true }])
+    advance(1000)
+    setAccounts([{ id: 'qmt', link: 'down', connected: true }])
+    setAccounts([{ id: 'qmt', link: 'idle', connected: false }])
+    expect(monitor.snapshot().events.find((event) => event.code === 'link.down')?.resolvedAt).toBeNull()
+    setAccounts([{ id: 'qmt', link: 'live', connected: true }])
+    const { events } = monitor.snapshot()
+    expect(events.find((event) => event.code === 'link.down')?.resolvedAt).not.toBeNull()
+    expect(events.filter((event) => event.code === 'link.up')).toHaveLength(1)
+  })
+
   it('没连上的连接不算断线', () => {
     const { monitor, setAccounts } = rig()
     setAccounts([{ id: 'okx-demo', link: 'idle', connected: false }])

@@ -146,9 +146,13 @@ it(
   60000,
 )
 it(
-  '今天持仓右键保留查看和保护，不能平仓或反手',
+  '今天持仓的行尾和右键保留查看和保护，不能平仓或反手',
   () =>
     check(async (page) => {
+      // 行尾留保护，没有单仓和分组的平仓按钮
+      const actions = page.locator('.kc-pb-actions')
+      await expect(actions.getByRole('button', { name: /^保护仓位/ }).first()).toBeAttached()
+      await expect(actions.getByRole('button', { name: /平仓|平掉/ })).toHaveCount(0)
       await page.locator('.kc-pb-row.is-leaf').first().click({ button: 'right' })
       await expect(page.getByText('保护仓位…', { exact: true })).toBeVisible()
       await expect(page.getByText('在图上打开', { exact: true })).toBeVisible()

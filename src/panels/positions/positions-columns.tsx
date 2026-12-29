@@ -507,7 +507,10 @@ export const positionColumns: DataColumn<BookRow>[] = [
 
 const distance = (value: number | undefined | null) => (value == null ? DASH : `${value.toFixed(2)} %`)
 export const todayPositionColumns: DataColumn<BookRow>[] = [
-  ...positionColumns.filter((c) => !['liqDistance', 'liquidation', 'margin', 'marginRatio'].includes(c.id)),
+  ...positionColumns
+    .filter((c) => !['liqDistance', 'liquidation', 'margin', 'marginRatio'].includes(c.id))
+    // 这一屏不能平仓，复制和导出也不写「平仓」
+    .map((c) => (c.id === 'close' ? { ...c, text: () => '' } : c)),
   ...(['liquidation', 'margin', 'marginRatio'] as const).map((id): DataColumn<BookRow> => ({
     id,
     kind: 'number',

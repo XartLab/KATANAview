@@ -162,7 +162,8 @@ export function createMonitor(
           detail: `${name}${reason ? `: ${reason}` : ''}`,
           key,
         })
-    } else if (to === 'up' && from === 'down') {
+    } else if (to === 'up' && (from === 'down' || events.open(key))) {
+      // 断线后先停用（unknown）再连上，也算恢复：看有没有没解除的断线，不只看上一个状态。
       events.resolve(key)
       events.append({ tier: 'notice', code: 'link.up', subject: id, detail: name })
     }

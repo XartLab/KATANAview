@@ -8,7 +8,8 @@ import type { BookRow } from '../ledger-tables/position-book'
 
 export type CloseControls = {
   availability: (row: BookRow, action: CloseAction) => CloseAvailability
-  start: (row: BookRow, action: CloseAction) => void
+  /** 没给就不画平仓按钮（「今天」只读，#3527）。 */
+  start?: (row: BookRow, action: CloseAction) => void
   /** 保护仓位（#1732 F3）：这一行能不能挂止盈止损、点 ✎ 打开保护框。 */
   protectState: (row: BookRow) => ProtectAvailability
   protect: (row: BookRow) => void

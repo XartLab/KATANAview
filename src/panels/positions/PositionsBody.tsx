@@ -308,7 +308,7 @@ function PositionTable({
   const pnlFills = (row: BookRow) => ctx.openPanelDialog('pnl', { sources: row.sources, label: row.main })
   const closeControls: CloseControls = {
     availability: (row, action) => availability(plansFor([row], action), action),
-    start: (row, action) => beginClose([row], action),
+    start: today ? undefined : (row, action) => beginClose([row], action),
     protectState,
     protect: beginProtect,
     pnlFills,
