@@ -11,6 +11,7 @@
     "vite.config.ts",
     "vite.workbench.config.ts",
     "e2e",
+    "specs/ui",
     "playwright.config.ts",
     "scripts/service-handoff-plugin.ts",
     "scripts/service-handoff-plugin.test.ts",
