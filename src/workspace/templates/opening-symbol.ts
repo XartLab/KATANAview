@@ -15,18 +15,19 @@ export function createOpeningSymbols(
 ) {
   type Request = { ids: string[]; recent: string[]; loading: boolean }
   const requests = new Map<string, Request>()
-  const failed = new Map<string, readonly string[]>()
+  // sources：失败时开着的行情源；它们都断开了，这条失败就不成立了
+  const failed = new Map<string, { ids: readonly string[]; sources: readonly string[] }>()
   // 因为连不上本机服务才失败的：服务回来就不该再挡着首屏的快捷连接
   const offline = new Set<string>()
   let listed = false
   let failure: string | undefined
   let stop: (() => void) | undefined
 
-  function finish(id: string, error?: string) {
+  function finish(id: string, error?: string, sources: readonly string[] = []) {
     const request = requests.get(id)
-    const ids = request?.ids ?? failed.get(id)
+    const ids = request?.ids ?? failed.get(id)?.ids
     if (!ids) return
-    if (error) failed.set(id, ids)
+    if (error) failed.set(id, { ids, sources })
     else failed.delete(id)
     offline.delete(id)
     requests.delete(id)
@@ -65,7 +66,7 @@ export function createOpeningSymbols(
       }
     }
     if (requests.get(id) !== request) return
-    if (!best) return finish(id, reason)
+    if (!best) return finish(id, reason, connections)
     finish(id)
     if (openSourceIds(prefs().connections).includes(best.source)) apply(id, request.ids, best.ref)
   }
@@ -77,7 +78,7 @@ export function createOpeningSymbols(
       if (failure || !connections.length) {
         finish(id, failure)
         if (failure) offline.add(id)
-      } else if (serviceSources.listFailed()) finish(id, t`没取到行情源清单，请检查本机服务。`)
+      } else if (serviceSources.listFailed()) finish(id, t`没取到行情源清单，请检查本机服务。`, connections)
       else if (!serviceSources.received()) stop ??= serviceSources.subscribe(advance)
       else if (!request.loading) {
         request.loading = true
@@ -99,8 +100,10 @@ export function createOpeningSymbols(
     connected(error?: string) {
       listed = true
       failure = error
-      // 行情源都断开了，读目录失败的旧提示就不成立了，让出快捷连接；断连的提示等 restored 清
-      if (!openSourceIds(prefs().connections).length) for (const id of failed.keys()) if (!offline.has(id)) finish(id)
+      // 当时失败的行情源都断开了，旧提示就不成立了，让出快捷入口；断连的提示等 restored 清
+      const open = openSourceIds(prefs().connections)
+      for (const [id, { sources }] of failed)
+        if (!offline.has(id) && !sources.some((source) => open.includes(source))) finish(id)
       advance()
     },
     /** 服务恢复、列表读到了：清掉断连时留下的错误，不重新选品种。 */
