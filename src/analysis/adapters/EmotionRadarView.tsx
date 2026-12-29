@@ -6,7 +6,6 @@ import {
   normalizeThresholds,
   parseTuning,
   tunedScore,
-  type EmotionLevel,
   type EmotionTuning,
 } from '@katanaview/market/emotion-score'
 import { useLingui } from '@lingui/react/macro'
@@ -16,11 +15,12 @@ import { NumberInput } from '../../ui/NumberInput'
 import { StaleNote } from '../../ui/StaleNote'
 import type { Stale } from '../format'
 import type { MoodLack } from '../mood-lack'
+import { emotionLabels } from '../emotion-levels'
 import { useMoodLackWord } from './SentimentView'
 
 // 情绪雷达（#2670，TSP 对齐表 D06 / E02，复盘吧 Z02）：六个维度分画成雷达，中心写总分与档位；权重与档位线可在格子里调，存为该格的参数（/params），
 // 改了就按六个维度分实时重算（emotion-score.ts 的 tunedScore，出厂口径跟服务算的逐位一致）。画法照 tick-stock-panel 的 EmotionRadar（MIT），件是 KatanaUI 的 RadarChart。
-// 档名用报头那套（强势 / 偏强 / 震荡 / 偏弱 / 弱势，ashare-tools.ts 的 levelText），跟档位线一一对应。
+// 雷达与情绪温度共用档名，雷达的档位线可单独调整。
 
 /** 维度键，顺序就是雷达顶点顺序（TSP DIMENSION_ORDER）。 */
 export const EMOTION_DIMENSIONS = ['index', 'profit', 'money', 'speculation', 'resilience', 'mainline'] as const
@@ -75,13 +75,7 @@ export function EmotionRadarView({
     resilience: t`抗跌`,
     mainline: t`主线`,
   }
-  const levels: Record<EmotionLevel, string> = {
-    strong: t`强势`,
-    warm: t`偏强`,
-    neutral: t`震荡`,
-    cold: t`偏弱`,
-    frozen: t`弱势`,
-  }
+  const levels = emotionLabels()
   const save = (next: EmotionTuning) => onTuning?.(isFactoryTuning(next) ? '' : JSON.stringify(next))
   const setWeight = (key: Dimension, weight: number) =>
     save({ ...tuning, weights: { ...tuning.weights, [key]: weight } })

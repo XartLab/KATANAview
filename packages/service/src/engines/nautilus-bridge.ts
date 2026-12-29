@@ -541,7 +541,13 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
   const gapsOf = (id: string): EngineLimitGap[] => records.gaps(id, instanceNow(id))
 
   /** 替人暂停的进度：pending 是还在等的那一条，按 id 合用；有结果以后到 at + wait 才再叫。 */
-  type Hold = { pending: Promise<CommandResult> | null; at: number; wait: number }
+  type Hold = {
+    pending: Promise<CommandResult> | null
+    at: number
+    wait: number
+    /** 回执还没到，引擎的帧已经报停住了：成功的回执到了就了结，不再等。 */
+    stopped?: true
+  }
   const holds = new Map<string, Hold>()
   /** 限额比要求的松：叫引擎暂停。 */
   const hold = (id: string, reason: string): Promise<CommandResult> => {
@@ -552,6 +558,8 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
     holds.set(id, mine)
     void pending.then((result) => {
       Object.assign(mine, { pending: null, at: now(), wait: result.ok ? PAUSE_SETTLE_MS : PAUSE_RETRY_MS })
+      // 没等到回执的照旧等重试间隔：那条回执迟到时，别被当成新一次叫停的
+      if (result.ok && mine.stopped && holds.get(id) === mine) holds.delete(id)
       if (!result.ok) options.log?.(`could not pause instance ${id} without its limits: ${result.message}`)
     })
     return pending
@@ -572,7 +580,9 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
       if (!tripped) breached.delete(id)
       if (state !== 'running' && state !== 'entries_stopped' && state !== 'unknown') {
         if (tripped) breached.add(id) // 已经停着
-        if (!before?.pending) holds.delete(id) // 停住了就算了结，之后再跑起来马上再叫
+        // 停住了就算了结，之后再跑起来马上再叫
+        if (before?.pending) before.stopped = true
+        else holds.delete(id)
         continue
       }
       const unreadable = records.unreadable() !== null
@@ -588,8 +598,13 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
           ? `instance ${id} hit its drawdown line; pausing it`
           : `instance ${id} runs without the limits it was started with; pausing it`,
       )
-      void hold(id, breach ? BREACH_REASON : unreadable ? UNREADABLE_REASON : LIMITS_REASON).then((result) => {
-        if (breach && result.ok) breached.add(id)
+      // 发出去就记，没成再去掉：等回执到了才记，会盖掉等的时候已经解锁的那一次（#3504）。
+      // 没成但帧里报过停住了的不去掉：这一次已经停到了，人恢复以后不再叫
+      if (breach) breached.add(id)
+      const answered = hold(id, breach ? BREACH_REASON : unreadable ? UNREADABLE_REASON : LIMITS_REASON)
+      const sent = holds.get(id)
+      void answered.then((result) => {
+        if (breach && !result.ok && !sent?.stopped) breached.delete(id)
       })
     }
   }

@@ -469,3 +469,45 @@ describe('时段统计（手算的 K 线）', () => {
     expect(result.notes).toContain('no_gaps')
   })
 })
+
+// 停盘缺口（午休、隔夜、周末、长假）后的第一根仍按 intervalMs 算时长（#2151）。
+describe('停盘缺口后的一根时长', async () => {
+  const engine = await loadPine(wasm)
+  const HOUR = 3_600_000
+  const DAY = 24 * HOUR
+  const T0 = Date.UTC(2026, 0, 5)
+  const bar = (time: number, close: number): PineBar => [time, close, close, close, close, 1]
+  const values = (expression: string, bars: readonly PineBar[], intervalMs: number) => {
+    const source = `//@version=6\nindicator("s")\nplot(${expression})`
+    const result = engine.run({ source, bars, intervalMs, ticker: 'SIM', tick: 0.01 })
+    if (!result.ok) throw new Error(JSON.stringify(result))
+    return result.plots[0]!.values
+  }
+
+  it('日线图长假后取周线不报错', () => {
+    const bars = [0, 1, 2, 3, 4, 14, 15, 16].map((d) => bar(T0 + d * DAY, d))
+    expect(values('request.security(syminfo.tickerid, "W", close)', bars, DAY)).toEqual([
+      ...Array<null>(5).fill(null),
+      4,
+      4,
+      4,
+    ])
+  })
+
+  it('午休后的第一根不把没走完的 4 小时当成收盘了', () => {
+    // 15 分钟图：01:30–02:30 与 03:30–04:15，4 小时那根到 04:00 才收。
+    const bars = [1.5, 1.75, 2, 2.25, 2.5, 3.5, 3.75, 4, 4.25].map((hour, i) => bar(T0 + hour * HOUR, i))
+    expect(values('request.security(syminfo.tickerid, "240", close)', bars, HOUR / 4)).toEqual([
+      ...Array<null>(6).fill(null),
+      6,
+      6,
+      6,
+    ])
+  })
+
+  it('timeframe.period 和 time_close 不随缺口变', () => {
+    const bars = [bar(T0, 1), bar(T0 + HOUR, 2), bar(T0 + 20 * HOUR, 3)]
+    expect(values('timeframe.in_seconds(timeframe.period)', bars, HOUR)).toEqual([3600, 3600, 3600])
+    expect(values('time_close - time', bars, HOUR)).toEqual([HOUR, HOUR, HOUR])
+  })
+})

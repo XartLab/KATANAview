@@ -92,6 +92,7 @@ export async function setupPaper(
         ashare: () => {
           throw new Error('没有 A 股')
         },
+        settled: () => null,
         sealed: () => null,
       },
     },

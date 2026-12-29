@@ -43,6 +43,7 @@ async function paper() {
   const rules: PaperRules = {
     market: () => 'crypto',
     ashare: () => ({ ok: false, code: 'unknown', message: { id: 'test.no', message: '不是 A 股' } }),
+    settled: () => null,
     sealed: () => null,
   }
   const ledger = createLedger({

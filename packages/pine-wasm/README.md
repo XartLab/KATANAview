@@ -57,7 +57,8 @@ const result = pine.run({ source, bars, intervalMs: 300_000, ticker: 'BTCUSDT', 
 成功时交回：声明（标题、画在哪、precision、脚本类型）、输入参数表（`input.*`，`run` 的 `inputs` 按 id 传值）、
 plot（逐根的值与颜色，`offset` 不套：往后挪出最后一根的部分画到未来，由宿主挪）、水平线、标记（plotshape / plotchar，只给出现的那几根）、填充、背景色、柱色、蜡烛，
 线、标签、框、表格、箭头、折线、线填充只交个数（`unrendered`，宿主还没画它们），以及策略的成交数与期末权益。
-颜色一律 `#rrggbbaa`。`request.security`、实时增量、调试器还没接出来（#2151）。
+颜色一律 `#rrggbbaa`。一根 K 线的时长固定用 `intervalMs`，不按相邻两根的间隔推。
+`request.security`、实时增量、调试器还没接出来（#2151）。
 `pine.bundled()` 给出自带的 20 个指标脚本（用到名字、说明）；`BUNDLED_SOURCES` 同步给出它们的源码（不用等 wasm，单测对过两边一致）。
 
 ## 构建
