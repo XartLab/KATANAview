@@ -59,8 +59,9 @@ function setup(confirmAbove: string) {
     (entry) => entry.type === 'item' && entry.label.startsWith('卖出'),
   )
   if (sell?.type !== 'item') throw new Error('菜单里没有卖出')
-  const fillUp = () => orders.push({ accountId: 'a1', instrument: STOCK, side: 'sell', qty: '100', filledQty: '0' })
-  return { sell, place, dialogs, note, fillUp, host, ctx, bought, trades }
+  const fillUp = () =>
+    orders.push({ accountId: 'a1', instrument: STOCK, side: 'sell', type: 'limit', qty: '100', filledQty: '0' })
+  return { sell, place, dialogs, note, fillUp, host, ctx, bought, trades, orders }
 }
 
 describe('右键菜单打开以后可卖归零', () => {
@@ -148,11 +149,14 @@ describe('平仓也是卖出', () => {
     expect(place).not.toHaveBeenCalled()
   })
 
-  it('平仓框确认时目录里查不到了：全平、部分平仓都拦；占满时部分平仓交给网关', () => {
-    const { host, fillUp } = setup('')
+  it('平仓框确认：普通卖单占满时部分平仓拦、全平放行；止损占满时都放行；目录里查不到都拦', () => {
+    const { host, fillUp, orders } = setup('')
     const leg = { accountId: 'a1', instrument: STOCK }
     fillUp()
-    expect(closeConfirmBlocked(host, leg, true)).toBeNull()
+    expect(closeConfirmBlocked(host, leg, true)).toBe(noSellableNote('reserved'))
+    expect(closeConfirmBlocked(host, leg, false)).toBeNull()
+    Object.assign(orders[0]!, { type: 'stop', stopPrice: '9.5' })
+    for (const partial of [true, false]) expect(closeConfirmBlocked(host, leg, partial)).toBeNull()
     vi.spyOn(sources, 'knownInstrument').mockReturnValue(undefined as never)
     for (const partial of [true, false]) expect(closeConfirmBlocked(host, leg, partial)).toBe(noSellableNote('unknown'))
   })

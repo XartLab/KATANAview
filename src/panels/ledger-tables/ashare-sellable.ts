@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import { dec, type Account, type Order, type Side, type Trade } from '@katanaview/ledger'
+import { dec, exitLegOf, type Account, type Order, type Side, type Trade } from '@katanaview/ledger'
 import type { Instrument } from '@katanaview/market/instruments'
 import { now as clockNow } from '../../connections/clock'
 import { knownInstrument } from '../../connections/sources/data-sources'
@@ -75,16 +75,17 @@ const sellableFrom = (
     now,
   })
 
-/** 点下去那一刻读（快捷键、菜单用）。 */
+/** 点下去那一刻读（快捷键、菜单用）。counts 挑哪些挂单算占用，默认全算。 */
 export function ashareSellableNow(
   host: Pick<PanelHost, 'ledger'>,
   accountId: string,
   instrument: string,
   now?: number,
+  counts: (order: Order) => boolean = () => true,
 ): Sellable | null {
   const account = readAccounts(host.ledger).find((item) => item.id === accountId)
   if (!isAsharePaper(account)) return null
-  return sellableFrom(account, instrument, readFills(host.ledger), readLiveOrders(host.ledger), now)
+  return sellableFrom(account, instrument, readFills(host.ledger), readLiveOrders(host.ledger).filter(counts), now)
 }
 
 /**
@@ -113,14 +114,21 @@ export const fullCloseBlocked = (sellable: Sellable | null): string | null =>
   closeBlocked(sellable) ??
   (sellable?.t1 ? t`持仓里有今天买的，下一个交易日才能全平（A 股 T+1）；以前买的可以部分平仓` : null)
 
-/** 平仓框点确认时再查一次。部分平仓只拦一股都卖不了的（含目录里查不到），占用多少由网关下单时判。 */
+/**
+ * 肯定占着额度的卖单：普通的限价、竞价单。止损和跟着仓位的止盈止损，部分平仓不跟它们抢（网关的 guardsOf），不算。
+ */
+const holdsShares = (order: Order): boolean =>
+  (order.type === 'limit' || order.type === 'market') && exitLegOf(order) === null
+
+/** 平仓框点确认时再查一次。部分平仓不撤挂单，普通卖单占满时也拦；数量够不够由网关下单时判。 */
 export function closeConfirmBlocked(
   host: Pick<PanelHost, 'ledger'>,
   leg: { accountId: string; instrument: string },
   partial: boolean,
 ): string | null {
-  const sellable = ashareSellableNow(host, leg.accountId, leg.instrument)
-  return partial ? closeBlocked(sellable) : fullCloseBlocked(sellable)
+  if (!partial) return fullCloseBlocked(ashareSellableNow(host, leg.accountId, leg.instrument))
+  const blocked = ashareSellableNow(host, leg.accountId, leg.instrument, undefined, holdsShares)?.blocked
+  return blocked ? noSellableNote(blocked) : null
 }
 
 const noFills = (): Trade[] => []
