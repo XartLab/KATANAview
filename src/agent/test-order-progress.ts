@@ -42,7 +42,7 @@ export function orderProgressRecords(full: ReadonlySet<string>, now: number) {
     const count = full.has(k) ? 10 : 5
     const start = now - 600_000 + (k === 'perp' ? 1000 : 0)
     const accountId = k + '-sim'
-    const origin = 'adapter:offline-test'
+    const origin = 'import'
     const batchId = k + '-fixture'
     const common = { ...meta, accountId, instrument: ref, batchId, origin } as const
     const parentId = k + '-parent'
