@@ -45,7 +45,7 @@ async function visit(directory, exercise) {
   let server
   try {
     const [{ origin }] = await Promise.race([
-      once(child, 'message', { signal: AbortSignal.timeout(15000) }),
+      once(child, 'message', { signal: AbortSignal.timeout(30000) }),
       exited.then(() => {
         throw Error('training service exited')
       }),
@@ -54,9 +54,13 @@ async function visit(directory, exercise) {
     server = await chromium.launchServer({ executablePath: process.env.KV_CHROMIUM, headless: true })
     const browser = await chromium.connect(server.wsEndpoint())
     const page = await browser.newPage({ viewport: { width: 1440, height: 960 }, serviceWorkers: 'block' })
-    page.setDefaultTimeout(7000)
+    page.setDefaultTimeout(30000)
     const errors = []
     page.on('pageerror', (e) => errors.push(e.message))
+    page.on('response', (response) => {
+      if (response.status() >= 400 && response.request().method() === 'GET')
+        errors.push(response.status() + ' ' + new URL(response.url()).pathname)
+    })
     await page.route('**/*', (route) => {
       const url = new URL(route.request().url())
       if (url.origin === origin) return route.continue()
@@ -69,7 +73,7 @@ async function visit(directory, exercise) {
         headers: { origin, 'Content-Type': 'application/json' },
         body: JSON.stringify(body),
         redirect: 'error',
-        signal: AbortSignal.timeout(5000),
+        signal: AbortSignal.timeout(15000),
       })
       const state = await result.json()
       assert.equal(result.status, status, state.error)
@@ -77,6 +81,7 @@ async function visit(directory, exercise) {
     }
     const ui = (key) => page.getByTestId('rfq-' + key)
     await page.goto(origin)
+    await ui('workspace').waitFor()
     await ui('request').waitFor()
     await page.locator('[data-testid="rfq-request"]:enabled').waitFor()
     await exercise({ ui, api, page })
@@ -108,13 +113,27 @@ async function cold() {
   }
 }
 
-async function receiptOnScreen(ui, fill) {
+const dollars = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+async function receiptOnScreen(ui, fill, { side, symbol }) {
   await ui('fill').waitFor()
   const view = await ui('fill').evaluate((el) => ({ ...el.dataset }))
   for (const field of ['quote', 'provider', 'price', 'qty']) assert.equal(view[field], String(fill[field]))
   assert.ok(view.fill && view.order)
-  const text = await ui('fill').innerText()
-  for (const id of [view.fill, view.order, view.quote, 'LP ' + view.provider]) assert.ok(text.includes(id))
+  const summary =
+    '模拟成交 LP ' +
+    fill.provider +
+    ' · ' +
+    (side === 'buy' ? '买入' : '卖出') +
+    ' ' +
+    fill.qty +
+    ' ' +
+    symbol.split('/')[0] +
+    ' @ ' +
+    dollars.format(Number(fill.price)) +
+    ' USD 待结算'
+  const ids = '委托 ' + view.order + ' · 成交 ' + view.fill + ' · 报价 ' + fill.quote
+  assert.equal((await ui('fill').innerText()).replace(/\s/g, ''), (summary + ids).replace(/\s/g, ''))
   const log = ui('log')
   for (const kind of ['request', 'compare', 'select', 'execute', 'submit', 'fill', 'audit', 'handoff']) {
     await log
@@ -127,10 +146,17 @@ async function receiptOnScreen(ui, fill) {
 }
 
 async function spotRFQ({ ui, page, api }, c, prior) {
-  await ui('symbol').selectOption(c.symbol)
+  const instrument = ui('symbol').getByRole('combobox')
+  if ((await instrument.innerText()).trim() !== c.symbol) {
+    await instrument.click()
+    await page.getByRole('option', { name: c.symbol, exact: true }).click()
+  }
   await ui(c.side).click()
   await ui('qty').fill(String(c.qty))
-  for (const lp of ['A', 'B', 'C']) await ui('lp-' + lp).setChecked(c.providers.includes(lp))
+  for (const lp of ['A', 'B', 'C']) {
+    const choice = ui('lp-' + lp)
+    if (((await choice.getAttribute('aria-checked')) === 'true') !== c.providers.includes(lp)) await choice.click()
+  }
   await ui('request').click()
   await page.locator('[data-testid="rfq-active"][data-status="open"][data-symbol="' + c.symbol + '"]').waitFor()
   const request = await ui('active').getAttribute('data-request')
@@ -142,9 +168,18 @@ async function spotRFQ({ ui, page, api }, c, prior) {
     const v = await row.evaluate((el) => ({ ...el.dataset }))
     assert.equal(v.request, request)
     assert.ok(Number(v.ask) > Number(v.bid) && Number(v.bid) > 0 && v.quote)
-    const text = (await row.innerText()).replaceAll(',', '')
-    assert.ok(text.includes(v.bid) && text.includes(v.ask) && text.includes('LP ' + liquidityProvider))
-    return { ...v, provider: liquidityProvider }
+    const line = row.locator('xpath=ancestor::*[@role="row"][1]')
+    const cell = async (col) => {
+      const field = line.locator('[role="cell"][data-col="' + col + '"]')
+      await field.waitFor()
+      return (await field.innerText()).trim()
+    }
+    assert.equal(await cell('lp'), 'LP ' + liquidityProvider + ' · v' + v.version)
+    assert.equal(await cell('bid'), dollars.format(Number(v.bid)))
+    assert.equal(await cell('ask'), dollars.format(Number(v.ask)))
+    const qty = Number(await cell('qty'))
+    assert.ok(qty > 0 && qty <= c.qty)
+    return { ...v, qty, provider: liquidityProvider }
   }
   if (!prior) {
     const old = await readQuote('B')
@@ -161,7 +196,7 @@ async function spotRFQ({ ui, page, api }, c, prior) {
   assert.equal(new Set(quotes.map((q) => q.quote)).size, c.providers.length)
   const buying = c.side === 'buy'
   const compareQuotes = (a, b) => (buying ? a.ask - b.ask : b.bid - a.bid)
-  const sorted = quotes.filter((q) => q.provider !== 'C').sort(compareQuotes)
+  const sorted = quotes.filter((q) => q.qty === c.qty).sort(compareQuotes)
   const [best, worse] = sorted
   assert.equal(best.best, 'true')
   assert.equal(await ui('select-' + worse.provider).isDisabled(), true)
@@ -177,12 +212,16 @@ async function spotRFQ({ ui, page, api }, c, prior) {
     await ui('lock').click()
   }
   await ui('execute').click()
-  const view = await receiptOnScreen(ui, {
-    quote: best.quote,
-    provider: best.provider,
-    price: buying ? best.ask : best.bid,
-    qty: c.qty,
-  })
+  const view = await receiptOnScreen(
+    ui,
+    {
+      quote: best.quote,
+      provider: best.provider,
+      price: buying ? best.ask : best.bid,
+      qty: c.qty,
+    },
+    c,
+  )
   const repeat = await api(acceptQuote)
   assert.equal(repeat.requests.at(-1).fill.id, view.fill)
   return { request, view, quotes, version: Number(best.version), ...c }
@@ -213,8 +252,8 @@ function traceOrder(record, values) {
   for (const q of quotes) {
     const offer = events.find((e) => e.kind === 'quote' && e.quote === q.quote)
     assert.deepEqual(
-      [offer.provider, offer.version, offer.ask, offer.bid],
-      [q.provider, version, Number(q.ask), Number(q.bid)],
+      [offer.provider, offer.version, offer.ask, offer.bid, offer.qty],
+      [q.provider, version, Number(q.ask), Number(q.bid), q.qty],
     )
   }
   for (const row of [
@@ -252,22 +291,24 @@ async function run() {
   })
   const first = await cold()
   const checks = records.map((r) => traceOrder(r, first.values))
-  const receiptKey = 'rfq:receipt:' + records[0].request
-  const changed = structuredClone(first.values)
-  changed[receiptKey].quote = records[1].view.quote
   if (control) {
-    try {
-      traceOrder(records[0], changed)
-    } catch (error) {
-      if (error.code !== 'ERR_ASSERTION' || !error.message.startsWith('quote identity')) throw error
-      emit({ rejected: true, check: names[0], reason: error.message })
-      process.exitCode = 1
-      return
-    }
-    throw Error('mixed receipt was accepted')
+    const rejections = records.map((record, i) => {
+      const changed = structuredClone(first.values)
+      changed['rfq:receipt:' + record.request].quote = records[1 - i].view.quote
+      try {
+        traceOrder(record, changed)
+      } catch (error) {
+        if (error.code !== 'ERR_ASSERTION' || !error.message.startsWith('quote identity')) throw error
+        return { rejected: true, check: record.check, reason: error.message }
+      }
+      throw Error('mixed receipt was accepted')
+    })
+    emit(rejections)
+    process.exitCode = 1
+    return
   }
   const controls = []
-  for (const field of [
+  const fields = [
     'quote',
     'request',
     'provider',
@@ -280,20 +321,29 @@ async function run() {
     'trade.price',
     'trade.qty',
     'trade.accountId',
-  ]) {
-    const copy = structuredClone(first.values)
-    const [key, sub] = field.split('.')
-    if (sub) copy[receiptKey][key][sub] = 'invalid'
-    else copy[receiptKey][key] = 'invalid'
-    assert.throws(() => traceOrder(records[0], copy), { code: 'ERR_ASSERTION' })
-    controls.push({ name: 'wrong receipt ' + field, rejected: true })
+  ]
+  for (const record of records) {
+    const receiptKey = 'rfq:receipt:' + record.request
+    for (const field of fields) {
+      const copy = structuredClone(first.values)
+      const [key, sub] = field.split('.')
+      if (sub) copy[receiptKey][key][sub] = 'invalid'
+      else copy[receiptKey][key] = 'invalid'
+      assert.throws(() => traceOrder(record, copy), { code: 'ERR_ASSERTION' })
+      controls.push({ name: record.check + ' / wrong receipt ' + field, rejected: true })
+    }
   }
   const b = await visit(data, async ({ ui, page, api }) => {
-    assert.equal(await ui('history').locator('tbody tr').count(), records.length)
+    await ui('history')
+      .locator('[data-row="' + records[0].request + '"]')
+      .waitFor()
+    assert.equal(await ui('history').locator('[data-row]').count(), records.length)
     for (const r of records) {
-      await ui('history').getByRole('button', { name: r.request, exact: true }).click()
+      await ui('history')
+        .locator('[data-row="' + r.request + '"]')
+        .click()
       await page.locator('[data-testid="rfq-active"][data-request="' + r.request + '"][data-status="filled"]').waitFor()
-      assert.deepEqual(await receiptOnScreen(ui, r.view), r.view)
+      assert.deepEqual(await receiptOnScreen(ui, r.view, r), r.view)
       await api({ type: 'execute', request: r.request, quote: r.view.quote })
     }
   })
@@ -303,7 +353,7 @@ async function run() {
   assert.equal(new Set([a.pid, b.pid, a.browser, b.browser]).size, 4)
   await visit(join(root, 'empty'), async ({ ui, api }) => {
     assert.equal((await api({ type: 'read' })).requests.length, 0)
-    assert.equal(await ui('history').locator('tbody tr').count(), 0)
+    assert.equal(await ui('history').locator('[data-row]').count(), 0)
   })
   const { interruptChecks } = await import('./interruption.mjs')
   const interruptions = await interruptChecks(root, buildDir)

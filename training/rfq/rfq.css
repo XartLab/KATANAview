@@ -1,523 +1,62 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
+/* 工作台管面板边界、颜色和密度；这里只分配票据、报价和两张明细表占用的空间。 */
 .rfq-desk {
-  color-scheme: dark;
-  background: var(--bg-100);
-  color: var(--ink-200);
-  font: 13px/1.5 var(--font-sans);
-  font-variant-numeric: tabular-nums;
-  display: grid;
-  grid-template-rows: auto auto 1fr auto;
-  min-height: 100dvh;
-  gap: 8px;
-  padding: 0 10px;
-  accent-color: var(--accent);
-  & *,
-  & {
-    box-sizing: border-box;
-  }
-  & :focus-visible {
-    outline: 2px solid var(--focus-ring);
-    outline-offset: 1px;
-  }
-  & h1,
-  & h2,
-  & header,
-  & footer,
-  & .rfq-clock,
-  & .rfq-lp-label,
-  & .rfq-summary,
-  & header .rfq-warn {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    margin: 0;
-  }
-  & > * {
-    min-width: 0;
-  }
-  & h1,
-  & h2 {
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--ink-100);
-  }
-  & header {
-    flex-wrap: wrap;
-    padding: 10px 6px 2px;
-    gap: 12px;
-  }
-  & .rfq-brand {
-    font: italic 800 18px/1 var(--font-sans);
-    color: var(--ink-100);
-    letter-spacing: -0.7px;
-    padding-right: 14px;
-    border-right: 1px solid var(--line-200);
-    & span {
-      color: var(--accent);
-    }
-  }
-  & small,
-  & footer {
-    color: var(--ink-300);
-    font-size: 12px;
-    font-weight: 400;
-  }
-  & footer {
-    padding: 0 6px 8px;
-  }
-  & h2 {
-    min-height: 44px;
-    padding: 6px 16px;
-    background: var(--bg-300);
-    border-bottom: var(--hairline);
-    flex-wrap: wrap;
-  }
-  & h2 > svg {
-    color: var(--ink-300);
-  }
-  & p {
-    margin: auto;
-    text-align: center;
-    padding: 42px 0;
-    color: var(--ink-300);
-  }
-  & .rfq-spacer {
-    flex: 1;
-  }
-  & svg {
-    width: 15px;
-    height: 15px;
-    flex: none;
-    vertical-align: -0.2em;
-  }
-  & .rfq-buy,
-  & .rfq-status.filled {
-    color: var(--signal-green);
-  }
-  & .rfq-sell,
-  & [role='alert'] {
-    color: var(--signal-red);
-  }
-  & .rfq-warn,
-  & .rfq-status.pending,
-  & .rfq-status.expired {
-    color: var(--signal-amber);
-  }
-  & .rfq-status {
-    color: var(--ink-300);
-    font-size: 12px;
-    font-weight: 500;
-  }
-  & .rfq-status.open,
-  & .rfq-status.selected {
-    color: var(--signal-blue);
-  }
-  & .rfq-clock,
-  & header .rfq-warn {
-    font-size: 12px;
-    font-weight: 500;
-    gap: 5px;
-  }
-  & .rfq-clock {
-    min-width: 45px;
-  }
-  & button,
-  & select,
-  & input {
-    font: inherit;
-    color: inherit;
-    margin: 0;
-  }
-  & button,
-  & input[type='checkbox'],
-  & select {
-    cursor: pointer;
-  }
-  & button {
-    background: none;
-    border: 0;
-    padding: 0;
-  }
-  & button.k-btn {
-    padding: 0 11px;
-    min-height: 29px;
-    border: 1px solid var(--line-200);
-    border-radius: var(--radius-inner);
-    font-size: 12px;
-    font-weight: 500;
-    background: var(--bg-400);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    white-space: nowrap;
-    &:enabled:hover {
-      border-color: var(--ink-300);
-      filter: brightness(1.14);
-    }
-    &:disabled {
-      color: var(--ink-400);
-      background: var(--bg-300);
-      cursor: not-allowed;
-    }
-  }
-  & .k-btn.pri {
-    min-height: 36px;
-    font-size: 13px;
-    font-weight: 600;
-    padding: 0 20px;
-  }
-  & .k-btn.pri:enabled {
-    background: var(--accent);
-    color: var(--bg-000);
-    border-color: transparent;
+  container-type: inline-size;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  overflow: auto;
+  & > [data-slot='toolbar'] {
+    flex: 0 0 auto;
+    height: var(--rail-compact-h);
   }
   & .rfq-top,
   & .rfq-records {
     display: grid;
-    gap: 8px;
-    grid-template-columns: clamp(285px, 23vw, 350px) 1fr;
+    grid-template-columns: minmax(240px, 24%) minmax(0, 1fr);
+    gap: var(--space-4);
   }
-  & .rfq-records {
-    grid-template-columns: 1.18fr 1fr;
+  & .rfq-ticket {
+    gap: var(--space-2);
+    border-right: var(--hairline);
+    padding-right: var(--space-4);
   }
-  & .rfq-panel {
+  & .rfq-book,
+  & .rfq-records > section {
     min-width: 0;
-    display: flex;
-    flex-direction: column;
-    background: var(--bg-200);
-    border: var(--hairline);
-  }
-  & .rfq-fields {
-    padding: 14px 16px;
-    display: grid;
-    gap: 12px;
-    flex: 1;
-  }
-  & .rfq-lp-label,
-  & .rfq-ticket h2 {
-    justify-content: space-between;
-  }
-  & .rfq-ticket label,
-  & .rfq-lp-label {
-    color: var(--ink-300);
-    font-size: 12px;
-  }
-  & .rfq-size,
-  & .rfq-sides,
-  & .rfq-lps {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 6px;
-  }
-  & .rfq-size {
-    grid-template-columns: 1.6fr 1fr;
-  }
-  & .rfq-lps {
-    grid-template-columns: repeat(3, 1fr);
-    margin-top: -6px;
-  }
-  & .rfq-lps label,
-  & .rfq-size span,
-  & select {
-    display: flex;
-    background: var(--bg-100);
-    border: 1px solid var(--line-200);
-    border-radius: var(--radius-inner);
-    align-items: center;
-    min-height: 34px;
-    gap: 6px;
-    padding: 0 10px;
-  }
-  & .rfq-size span,
-  & select {
-    width: 100%;
-    margin-top: 5px;
-  }
-  & .rfq-size input,
-  & select {
-    font-size: 14px;
-    font-weight: 500;
-    color: var(--ink-100);
-  }
-  & .rfq-size span:focus-within {
-    border-color: var(--focus-ring);
-  }
-  & .rfq-size input {
-    width: 100%;
-    min-width: 0;
-    background: none;
-    border: none;
-    padding: 0;
-    outline: 0;
-  }
-  & .rfq-lps label {
-    justify-content: center;
-    cursor: pointer;
-    color: var(--ink-200);
-    padding: 0;
-  }
-  & .rfq-lps label:has(:checked) {
-    background: var(--bg-300);
-    color: var(--ink-100);
-  }
-  & .rfq-sides .k-btn {
-    min-height: 32px;
-    font-size: 13px;
-    color: var(--ink-300);
-  }
-  & .rfq-sides [aria-pressed='true'] {
-    background: color-mix(in srgb, currentColor 12%, transparent);
-    border-color: color-mix(in srgb, currentColor 60%, transparent);
-    &.rfq-buy {
-      color: var(--signal-green);
-    }
-    &.rfq-sell {
-      color: var(--signal-red);
-    }
-  }
-  & .rfq-overview {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 16px;
-    padding: 16px 20px;
-    & > div + div {
-      padding-left: 18px;
-      border-left: var(--hairline);
-    }
-    & strong {
-      display: block;
-      margin-top: 4px;
-      font-size: clamp(16px, 1.5vw, 22px);
-      font-weight: 600;
-      line-height: 1.2;
-      overflow-wrap: anywhere;
-    }
-  }
-  & .rfq-scroll {
-    overflow: auto;
-    scrollbar-width: thin;
-    scrollbar-color: var(--line-200) transparent;
-  }
-  &:has(> [role='alert']) {
-    grid-template-rows: auto auto auto 1fr auto;
-  }
-  & .rfq-filter {
-    color: var(--ink-200);
-    background: var(--bg-100);
-    border: 1px solid var(--line-200);
-    border-radius: var(--radius-inner);
-    padding: 3px 8px;
-    font-size: 12px;
-    font-weight: 400;
-    max-width: 50%;
-  }
-  & .rfq-records .rfq-scroll {
-    flex: 1;
-    contain: size;
-    min-height: 180px;
-  }
-  & table {
-    width: 100%;
-    border-collapse: collapse;
-    white-space: nowrap;
-    text-align: right;
-  }
-  & th,
-  & td {
-    padding: 7px 14px;
-    border-bottom: var(--hairline);
-  }
-  & td:first-child,
-  & th:first-child {
-    text-align: left;
-    padding-left: 18px;
-  }
-  & th {
-    position: sticky;
-    top: 0;
-    background: var(--bg-300);
-    color: var(--ink-300);
-    font-size: 12px;
-    font-weight: 400;
-  }
-  & .rfq-book td {
-    height: 48px;
-    font-size: 14px;
-    font-weight: 500;
-  }
-  & .rfq-book td:last-child {
-    width: 116px;
-    font-size: 12px;
-  }
-  & .rfq-book td small {
-    margin-left: 5px;
-  }
-  & tr[data-muted='true'] {
-    color: var(--ink-300);
-  }
-  & tr[data-best='true'] .k-btn:enabled,
-  & tr[data-picked='true'] .k-btn:disabled {
-    color: var(--accent);
-    border-color: var(--signal-orange-dim);
-    background: color-mix(in srgb, var(--accent) 10%, transparent);
-  }
-  & .rfq-book .k-btn.sm {
-    width: 84px;
-  }
-  & tr[data-picked='true'] {
-    box-shadow: inset 2px 0 var(--accent);
-    background: color-mix(in srgb, var(--accent) 8%, transparent);
-  }
-  & .rfq-records tr[data-request] {
-    cursor: pointer;
-  }
-  & .rfq-records tr[data-request]:hover {
-    background: var(--bg-400);
-  }
-  & .rfq-records td {
-    padding: 9px 12px;
-  }
-  & .rfq-records td button {
-    color: var(--ink-100);
-    font-family: var(--font-mono);
+    min-height: 0;
   }
   & .rfq-summary {
-    padding: 13px 18px;
     margin-top: auto;
-    min-height: 76px;
+    overflow-wrap: anywhere;
+  }
+  & .rfq-records {
     border-top: var(--hairline);
-    justify-content: space-between;
+    padding-top: var(--space-3);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    flex: 1 0 220px;
+    grid-template-rows: minmax(0, 1fr);
   }
-  & .rfq-receipt {
-    overflow-wrap: anywhere;
-    line-height: 1.8;
-  }
-  & .rfq-receipt > div {
-    color: var(--ink-300);
-    font: 12px/1.8 var(--font-mono);
-  }
-  & .rfq-event {
-    display: grid;
-    grid-template-columns: 64px 76px 1fr;
-    gap: 6px;
-    padding: 8px 14px;
-    border-bottom: var(--hairline);
-    align-items: baseline;
-  }
-  & .rfq-event b {
-    font-weight: 500;
-  }
-  & .rfq-event span {
-    color: var(--ink-300);
-    font: 12px/1.6 var(--font-mono);
-    overflow-wrap: anywhere;
-  }
-  & .rfq-event[data-kind='fill'] b {
-    color: var(--signal-green);
+  & .rfq-events {
+    overflow: auto;
+    flex: 1;
+    min-height: 0;
   }
 }
-@media (max-width: 1080px) {
-  .rfq-desk {
-    & .rfq-records {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    & th,
-    & td {
-      padding: 7px 10px;
-    }
-    & .rfq-overview {
-      padding: 14px;
-      gap: 10px;
-    }
-    & .rfq-overview > div + div {
-      padding-left: 10px;
-    }
+@container (width < 1030px) {
+  .rfq-desk .rfq-records {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: repeat(2, minmax(220px, 1fr));
+    flex-basis: 480px;
   }
 }
-@media (max-width: 900px) {
-  .rfq-desk {
-    & .rfq-top {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    & .rfq-fields {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      align-items: end;
-    }
-    & .rfq-lp-label {
-      display: none;
-    }
-    & .rfq-fields .pri {
-      grid-column: 1/-1;
-    }
+@container (width < 780px) {
+  .rfq-desk .rfq-top {
+    grid-template-columns: minmax(0, 1fr);
   }
-}
-@media (max-width: 620px) {
-  .rfq-desk {
-    padding: 0 5px;
-    & .rfq-book td,
-    & .rfq-records td,
-    & th,
-    & th:first-child {
-      padding: 6px 4px;
-      font-size: 12px;
-    }
-    & .rfq-book td small {
-      display: block;
-      margin-left: 0;
-    }
-    & .rfq-book .k-btn.sm {
-      width: auto;
-      min-width: 60px;
-      padding: 0 5px;
-    }
-    & .rfq-book td:last-child {
-      width: 1%;
-    }
-    & .rfq-book th {
-      white-space: normal;
-    }
-    & .rfq-event {
-      grid-template-columns: 52px 64px 1fr;
-      padding: 8px;
-      font-size: 12px;
-    }
-    & .rfq-receipt > div {
-      font-size: 11px;
-    }
-    & .rfq-fields {
-      grid-template-columns: minmax(0, 1fr);
-    }
-    & .rfq-lp-label {
-      display: flex;
-    }
-    & .rfq-overview {
-      grid-template-columns: 1fr 1fr;
-    }
-    & .rfq-overview > div:nth-child(3) {
-      border: 0;
-      padding: 0;
-    }
-    & .rfq-summary {
-      flex-wrap: wrap;
-    }
-    & h2,
-    & header {
-      gap: 7px;
-      padding: 8px 10px;
-    }
-    & .rfq-brand {
-      font-size: 15px;
-      padding-right: 7px;
-    }
-    & h1 {
-      font-size: 13px;
-    }
-    & header > small {
-      width: 35%;
-    }
-    & footer {
-      flex-wrap: wrap;
-    }
+  .rfq-desk .rfq-ticket {
+    border: none;
+    padding-right: 0;
   }
 }

@@ -316,7 +316,7 @@ BENCH_NODE_ENV=production pnpm bench:workspace --panels=1,4,12,12fp --dprs=1 --s
 
 ## 现货多方询价训练场
 
-[#2629](https://github.com/XartLab/KATANAview/issues/2629) 的隔离演练用 [独立训练入口](../../training/rfq/main.tsx)。它与正式工作区分开构建。先安装仓库锁定的依赖与 Playwright Chromium，使用带 node:sqlite 和 TypeScript 支持的 Node 24。从仓库根运行以下命令。
+[#2629](https://github.com/XartLab/KATANAview/issues/2629) 的[训练入口](../../training/rfq/main.tsx)复用 WorkspaceCanvas、工作区控制器、扩展面板槽和日志，仅在隔离构建注册。也可在[现有组件工作台](component-workbench.md)打开同一组件。先用 `pnpm install --frozen-lockfile` 装配依赖，保留锁定的 Katana UI 包的 prepare 步骤，否则缺少导出的 lib/blocks。安装 Playwright Chromium，使用带 node:sqlite 和 TypeScript 支持的 Node 24。从仓库根运行以下命令。
 
 ```sh
 node training/rfq/build.mjs
@@ -333,9 +333,15 @@ node training/rfq/acceptance.test.mjs
 DP_NEGATIVE_CONTROL=1 node training/rfq/acceptance.test.mjs
 ```
 
-如需选用已安装的 Chromium，设置 KV_CHROMIUM 为受信可执行文件的绝对路径。正常运行须退出 0。最后一条将不同询价的报价编号放入回执副本，须退出 1 并在标准输出提供被拒的具体用例和原因。异常退出或其他断言失败不算反向验证成功。
+如需选用已安装的 Chromium，设置 KV_CHROMIUM 为受信可执行文件的绝对路径。正常运行须退出 0。最后一条将两笔询价的报价编号分别串入对方的回执副本，须退出 1 并在标准输出提供被拒的具体用例和原因。异常退出或其他断言失败不算反向验证成功。
 
-- 正常运行从真实浏览器操作本机训练服务。应用只向同源训练端点发请求，服务复用回放账户、执行网关、成交台账和 SQLite 存储。卖方向的现货余额由同一回放网关预置，统计只计询价委托。独立冷读核对发送记录、成交回执、委托备注中的报价编号和待交收记录。
+- 正常运行从真实浏览器操作本机训练服务。按列读出 LP、版本、买价、卖价和数量。逐笔核对可见的方向、币种、成交价格、交接状态和三个编号。买卖各改变回执副本的 12 个字段，逐个检查必须被拒。应用只向同源训练端点发请求，服务复用回放账户、执行网关、成交台账和 SQLite 存储。卖方向的现货余额由同一回放网关预置，统计只计询价委托。独立冷读核对发送记录、成交回执、委托备注中的报价编号和待交收记录。
 - 关闭浏览器并强杀 Node 服务，再打开同一 SQLite 文件，用新服务和新浏览器回查两笔成交。冷读记录摘要、完整性、委托数必须一致，空目录应没有历史。SQLite 嵌入在服务进程中。
 - 分别在选好报价、确认但未派发、网关接单尚无回执、回执持久化尚未记账、记账完成五个时点强杀独立进程。无回执时保持待核实，有回执时由使用者核实。重复执行和重复核实均不得增加派发或成交。未知结果不允许自动补发。
 - 参考 [Talos 现货大宗询价示例](https://www.talos.com/insights/why-rfq-is-essential-in-institutional-crypto-markets) 和 [产品说明](https://www.talos.com/our-solutions/rfq-platform)。训练中的报价、数量上限、时限、只能选择最优价及确认方式均为本地约定。训练回执只交接为待结算。未连接真实做市商、公开市场或交收网络。
+
+### 交错与故障验收
+
+沿用项目 fast-check 和单写者队列。[模型测试](../../packages/service/src/dev/rfq/model.test.ts)固定种子 20261229。撤销、重报、锁定、过期四组各跑 12 个固定和 12 个生成样例。每批安排两次确认、一次相邻询价的错误引用、一次读取和一次竞争操作。按入队顺序检查允许的结果，重开原库再重试。共 96 批，480 次批内操作。单写者顺序检查没有模拟多个独立写库进程。
+
+[五个中断位置](../../training/rfq/interruption.mjs)从服务接口发起，核对持久化证据。浏览器另行验证正常路径换进程恢复。方法参考 Antithesis 插件的[操作面](https://github.com/antithesishq/antithesis-plugin/blob/b151cf06f36c3cea3de29b0c778f754d9e51f788/plugins/antithesis/skills/antithesis/references/workload/surface.md)与[断言](https://github.com/antithesishq/antithesis-plugin/blob/b151cf06f36c3cea3de29b0c778f754d9e51f788/plugins/antithesis/skills/antithesis/references/properties/assertions.md)。本地未使用云端运行器。

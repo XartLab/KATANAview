@@ -3,10 +3,11 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
+import fc from 'fast-check'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { createManualClock } from '../manual-clock.ts'
 import { parseJsonUnknown } from '../../safe-json.ts'
-import { createRfqDesk, type RfqDesk, type RfqOptions } from './model.ts'
+import { createRfqDesk, type RfqAction, type RfqDesk, type RfqEvent, type RfqOptions } from './model.ts'
 import { openRfqDesk } from './store.ts'
 
 const start = Date.UTC(2026, 11, 29)
@@ -246,5 +247,110 @@ describe('询价数据库重开', () => {
     damaged.prepare("UPDATE kv SET value=json_set(value,?,'1') WHERE key=?").run(field, 'rfq:receipt:' + target.request)
     damaged.close()
     expect(() => db.open()).toThrow('回执不一致')
+  })
+})
+
+// 借鉴 Antithesis 的可达性与不变量检查（2026-12-29），交错由本仓库 fast-check 驱动。
+// https://github.com/antithesishq/antithesis-plugin/blob/b151cf06f36c3cea3de29b0c778f754d9e51f788/plugins/antithesis/skills/antithesis/references/properties/assertions.md
+describe('同一询价双击确认与其他操作并发', () => {
+  const schedule = fc.record({
+    gateAt: fc.integer({ min: 0, max: 2 }),
+    foreignAt: fc.integer({ min: 0, max: 3 }),
+    readAt: fc.integer({ min: 0, max: 4 }),
+    foreign: fc.constantFrom('select', 'execute'),
+    remaining: fc.integer({ min: 1, max: 90_000 }), // 本地报价默认寿命，含截止前 1ms
+  })
+  // 双击的前、中、后三处插入竞争操作，再从四处插入相邻询价的报价。先穷举，再用等量随机样本变换时钟和读点。
+  type Schedule = typeof schedule extends fc.Arbitrary<infer S> ? S : never
+  const examples = Array.from({ length: 3 * 4 }, (_, i): [Schedule] => [
+    { gateAt: Math.floor(i / 4), foreignAt: i % 4, readAt: i % 5, foreign: i % 2 ? 'select' : 'execute', remaining: 1 },
+  ])
+  const chain = ['execute', 'submit', 'fill', 'audit', 'handoff']
+  function executionMatches(events: RfqEvent[], target: { request: string; quote: string }, filled: boolean) {
+    const writes = events.filter((e) => chain.includes(e.kind))
+    return (
+      writes.length === (filled ? chain.length : 0) &&
+      writes.every((e, i) => e.kind === chain[i] && e.request === target.request && e.quote === target.quote)
+    )
+  }
+
+  it.each([
+    ['cancel', 'cancelled'],
+    ['refresh', 'open'],
+    ['lock', 'selected'],
+    ['expire', 'expired'],
+  ] as const)('与 %s 竞争时按入队顺序生效，重开后保持同一结果', async (kind, blocked) => {
+    const reached = new Set<string>()
+    const outcomes = new Set<string>()
+    await fc.assert(
+      fc.asyncProperty(schedule, async ({ gateAt, foreignAt, readAt, foreign, remaining }) => {
+        const clock = createManualClock(start)
+        const db = database()
+        const desk = db.open({ now: clock.now })
+        const target = await quoteB(desk)
+        const neighbor = await quoteB(desk)
+        const selected = await desk.dispatch({ type: 'select', ...target })
+        clock.set(selected.requests[0].quotes[0].expiresAt - remaining)
+        const gate: RfqAction =
+          kind === 'lock'
+            ? { type: 'lock', locked: true }
+            : kind === 'expire'
+              ? { type: 'advance', ms: remaining }
+              : { type: kind, request: target.request }
+        const confirm = { type: 'execute', ...target } as const
+        const wrong = { type: foreign, request: target.request, quote: neighbor.quote }
+        const batch: RfqAction[] = [confirm, confirm]
+        batch.splice(gateAt, 0, gate)
+        batch.splice(foreignAt, 0, wrong)
+        batch.splice(readAt, 0, { type: 'read' })
+        const replies = await Promise.allSettled(batch.map((action) => desk.dispatch(action)))
+        // 同一写者按入队顺序处理，首次确认胜出后撤销、重报不得覆盖成交，重复确认只返回同一结果。
+        const filled = gateAt !== 0
+        const status = filled ? 'filled' : blocked
+        const gateAllowed = !filled || kind === 'lock' || kind === 'expire'
+        expect(replies.map((reply) => reply.status === 'fulfilled')).toEqual(
+          batch.map((action) => (action === confirm ? filled : action === gate ? gateAllowed : action !== wrong)),
+        )
+        const snapshot = replies[readAt]
+        if (snapshot.status === 'rejected') throw snapshot.reason
+        const decided = batch.slice(0, readAt).some((a) => a === gate || a === confirm)
+        expect(snapshot.value.requests[0].status).toBe(decided ? status : 'selected')
+        expect(executionMatches(snapshot.value.events, target, decided && filled)).toBe(true)
+        const final = desk.read()
+        expect(final.requests[0].status).toBe(status)
+        expect(final.requests[0].fill?.quote).toBe(filled ? target.quote : undefined)
+        expect(final.requests[1].status).toBe(kind === 'expire' ? 'expired' : 'open')
+        expect(final.requests[1].fill).toBeUndefined()
+        expect(final.locked).toBe(kind === 'lock')
+        expect(executionMatches(final.events, target, filled)).toBe(true)
+        if (filled) {
+          for (const [i, reply] of replies.entries()) {
+            if (batch[i] === confirm && reply.status === 'fulfilled')
+              expect(reply.value.requests[0].fill).toEqual(final.requests[0].fill)
+          }
+          // 仅损坏观测副本，确认检查能识别重复提交和相邻询价串单。
+          const submit = final.events.find((e) => e.kind === 'submit')!
+          const mixed = final.events.map((e) => (e === submit ? { ...e, quote: neighbor.quote } : e))
+          expect(executionMatches([...final.events, submit], target, true)).toBe(false)
+          expect(executionMatches(mixed, target, true)).toBe(false)
+        }
+        desk.close()
+        const stored = db.inspect()
+        for (const prefix of ['submit', 'receipt', 'handoff'])
+          expect([...stored.keys()].filter((k) => k.startsWith('rfq:' + prefix + ':'))).toHaveLength(filled ? 1 : 0)
+        const cold = db.open({ now: clock.now })
+        expect(cold.read()).toEqual(final)
+        if (filled) expect(await cold.dispatch(confirm)).toEqual(final)
+        else await expect(cold.dispatch(confirm)).rejects.toThrow()
+        expect(cold.read()).toEqual(final)
+        cold.close()
+        expect(db.inspect()).toEqual(stored)
+        reached.add(gateAt + '/' + foreignAt)
+        outcomes.add(final.requests[0].status)
+      }),
+      { seed: 20261229, examples, numRuns: examples.length * 2 },
+    )
+    expect(reached.size).toBe(examples.length)
+    expect(outcomes).toEqual(new Set(['filled', blocked]))
   })
 })

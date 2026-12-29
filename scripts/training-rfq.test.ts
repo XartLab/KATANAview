@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { RfqRequest } from '../packages/service/src/dev/rfq/model.ts'
-import { comparison, quantity } from '../training/rfq/comparison.ts'
+import { comparison, matchingRequests, quantity } from '../training/rfq/comparison.ts'
 
 const request: RfqRequest = {
   id: 'DEMO',
@@ -37,5 +37,31 @@ describe('现货多方询价的可见版本与择优', () => {
     expect(quantity('0.00000001')).toBe(1e-8)
     for (const invalid of ['0', '1.000000001', '', '-1', '1e5', '0x1', '0.00', '100.00000001'])
       expect(quantity(invalid)).toBeNull()
+  })
+
+  it('沿用工作台搜索，能以交易对、状态、委托号和成交号回查，排序留给 DataTable', () => {
+    const filled: RfqRequest = {
+      ...request,
+      id: 'RFQ-0002',
+      symbol: 'ETH/USD',
+      status: 'filled',
+      fill: {
+        id: 'fill-123',
+        order: 'order-01',
+        provider: 'A',
+        price: 102,
+        qty: 2,
+        quote: 'A2',
+        settlement: 'pending',
+        at: 1,
+      },
+    }
+    const rows = [request, filled]
+    const matches = (query: string) =>
+      matchingRequests(rows, query, (r) => (r.status === 'filled' ? '已成交' : '报价中'))
+    for (const key of ['ETH/USD', 'rfq-0002', 'fill-123', 'order-01', '已成交']) expect(matches(key)).toEqual([filled])
+    expect(matches('USD')).toEqual(rows)
+    expect(matches('   ')).toBe(rows)
+    expect(matches('never-matches')).toEqual([])
   })
 })

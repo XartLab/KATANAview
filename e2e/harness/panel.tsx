@@ -95,6 +95,7 @@ import { PanelMenuContext } from '../../src/panels/kit/toolbar/panel-menu-contex
 import { PanelToolbar } from '../../src/panels/kit/toolbar/PanelToolbar'
 import { panelMenuEntries } from '../../src/panels/panel-menu'
 import { createFlowClient, FlowContext, type FlowPort } from '../../src/panels/kit/paint/flow-client'
+import { lazyBody } from '../../src/panels/kit/lazy-body'
 import { createTicketPriceInbox } from '../../src/panels/kit/order/ticket-price'
 import { createLinkBus } from '../../src/panels/kit/link-bus'
 import { createStockPreview } from '../../src/panels/kit/symbol/stock-preview'
@@ -201,6 +202,7 @@ import { applyScreenAction, type Screen } from '../../src/panels/kit/screens'
 // 两个面板之间走宿主的 link 通道（跟应用同一份 createLinkBus），谁跟谁一组、开关开没开在这里定。
 
 const params = new URLSearchParams(location.search)
+const rfqStory = params.get('story') === 'rfq' ? lazyBody(() => import('./workbench/rfq-story'), 'RfqStoryBody') : null
 const kind = (params.get('kind') ?? 'smartTape') as PanelKind
 const symbol = params.get('symbol')
 // 图上的按钮跟着指针出没，截图会随指针在不在图上变：图表面板默认不挂，测按钮的用例自己在 settings 里打开（navButtons、paneButtons）。
@@ -210,7 +212,7 @@ const settings = {
 }
 const columns = JSON.parse(params.get('columns') ?? '[]') as ColumnState[]
 const layers = JSON.parse(params.get('layers') ?? '[]') as Layer[]
-const connected = params.get('connect') !== 'off'
+const connected = !rfqStory && params.get('connect') !== 'off'
 // connections=（JSON 数组）覆盖已连接的数据源（币安的用例连 service:binance）；运行中用 panelHarness.setConnection 开关，等于连接窗里的开关。
 // linked=off：服务连着（有车道、报数据源），但一个数据源都没连（首屏的样子，测「一键连接」）。
 const connections =
@@ -1121,7 +1123,7 @@ function Harness({ init }: { init: PanelInit }) {
     hasOtherPanes: false,
     closeAll: noop,
   })
-  const Body = spec.Body
+  const Body = init.kind === 'extensionWidget' && rfqStory ? rfqStory : spec.Body
   const Dialog = dialog ? spec.dialogs?.[dialog.name] : undefined
   const body = (
     <PanelBoundary resetKey={state}>

@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { setupI18n } from '@lingui/core'
+import { i18n } from '@lingui/core'
+import { textOf } from '../../src/i18n/text'
 
-// 训练场通过独立构建运行，不装载生产面板的语言包。用 Lingui 静态描述符保留可提取的中文源文。
+// 训练面板使用工作台的 Lingui 实例，保留源文，避免覆盖用户的语言设置。
 const labels = {
+  detail: /* i18n */ { id: 'training.rfq.detail', message: '明细' },
   filter: /* i18n */ { id: 'training.rfq.filter', message: '搜索编号、交易对或状态' },
   noneFound: /* i18n */ { id: 'training.rfq.noneFound', message: '没有匹配的询价' },
   buy: /* i18n */ { id: 'training.rfq.buy', message: '买入' },
@@ -86,11 +88,9 @@ const labels = {
   empty: /* i18n */ { id: 'training.rfq.empty', message: '发起询价后，在这里比较各家买卖价。' },
   loading: /* i18n */ { id: 'training.rfq.loading', message: '正在读取模拟状态…' },
   disclosure: /* i18n */ { id: 'training.rfq.disclosure', message: '仅供训练 · 模拟报价和成交均不进入实盘' },
-  readAt: /* i18n */ { id: 'training.rfq.readAt', message: '最近读取' },
 }
-const catalog = Object.fromEntries(Object.values(labels).map(({ id, message }) => [id, [message]]))
-const i18n = setupI18n({ locale: 'zh-CN', messages: { 'zh-CN': catalog } })
 
 export function text(key: keyof typeof labels) {
-  return i18n._(labels[key])
+  const message = labels[key]
+  return textOf(i18n.messages?.[message.id] === undefined ? message.message : message)
 }

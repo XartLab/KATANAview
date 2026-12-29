@@ -1,5 +1,9 @@
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "types": ["vite-plus/client"], "noUncheckedIndexedAccess": false },
-  "include": ["*.tsx", "*.ts"]
+  "compilerOptions": {
+    "types": ["vite-plus/client"],
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "noUncheckedIndexedAccess": false
+  },
+  "include": ["*.tsx", "*.ts", "../../src/**/*.d.ts"]
 }

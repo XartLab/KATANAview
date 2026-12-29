@@ -1,0 +1,16 @@
+{
+  "src/ui/Button.tsx": ["state.disabled", "form.submission"],
+  "src/ui/Checkbox.tsx": ["aria.control-semantics", "state.disabled"],
+  "src/ui/Select.tsx": ["selection.single", "keyboard.navigation"],
+  "src/ui/MultiSelect.tsx": ["selection.multiple"],
+  "src/ui/SearchSelect.tsx": ["data.filtering", "keyboard.navigation"],
+  "src/ui/NumberInput.tsx": ["form.validation", "state.disabled"],
+  "src/ui/Loading.tsx": ["state.loading"],
+  "src/workspace/pane/PanelBoundary.tsx": ["state.error"],
+  "src/ui/TextInput.tsx": ["aria.control-semantics", "state.disabled"],
+  "src/ui/Toggle.tsx": ["aria.control-semantics"],
+  "src/ui/ConsoleDialog.tsx": ["overlay.dialog", "focus.management"],
+  "src/panels/kit/PanelState.tsx": ["state.empty"],
+  "src/panels/kit/table/DataTable.tsx": ["data.grid", "data.sorting"],
+  "src/panels/kit/table/ListTable.tsx": ["aria.control-semantics"]
+}

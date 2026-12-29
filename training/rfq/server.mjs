@@ -20,7 +20,14 @@ const desk = openRfqDesk(data, {
     }
   },
 })
-const types = { html: 'text/html', js: 'text/javascript', css: 'text/css', svg: 'image/svg+xml', woff2: 'font/woff2' }
+const types = {
+  html: 'text/html',
+  js: 'text/javascript',
+  css: 'text/css',
+  svg: 'image/svg+xml',
+  woff: 'font/woff',
+  woff2: 'font/woff2',
+}
 let host
 const server = createServer(async (req, res) => {
   res.setHeader('Cache-Control', 'no-store')
@@ -32,7 +39,7 @@ const server = createServer(async (req, res) => {
   if (!host || req.headers.host !== host) return send(403, { error: 'Local training only' })
   if (req.method === 'GET') {
     const path = req.url === '/' ? 'index.html' : req.url.slice(1)
-    if (path !== 'index.html' && !/^assets\/[\w.-]+\.(js|css|woff2|svg)$/.test(path)) return send(404, {})
+    if (path !== 'index.html' && !/^assets\/[\w.-]+\.(js|css|woff2?|svg)$/.test(path)) return send(404, {})
     try {
       const file = await readFile(join(assets, path))
       res.writeHead(200, { 'Content-Type': types[path.split('.').at(-1)] })
