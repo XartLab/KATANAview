@@ -10,6 +10,8 @@ import type { DayRow } from './day-bars.ts'
  * 相邻交易日最大变化 0.36%（2026-04-28 5500 → 04-29 5480），隔 20 天最大 0.60%（2026-04-29 5480 → 06-01 5513）。
  */
 export const ROW_DROP_LIMIT = 0.02
+/** 开高低收对不上的票不超过这么多只就只略掉它们：一只坏票不该让全市场停在前一天。 */
+export const BAD_ROWS_MAX = 5
 /** 「临近」最多隔几个交易日。 */
 export const NEIGHBOR_DAYS = 20
 
@@ -22,36 +24,47 @@ function pricesAgree([, , open, high, low, close, , volume, amount]: DayRow): bo
   return low > 0 && Number.isFinite(high) && low <= Math.min(open, close) && high >= Math.max(open, close)
 }
 
-/** 过了返回 null，没过返回原因。neighbor 是湖里临近的一天，没有就不比股票数。 */
-export function checkDay(date: string, rows: readonly DayRow[], neighbor: Neighbor | null): Message | null {
+export type Checked = { problem: Message } | { problem: null; rows: DayRow[]; dropped: string[] }
+
+/** 没过返回原因；过了返回要写的行和略掉的代码。neighbor 是湖里临近的一天，没有就不比股票数。 */
+export function checkDay(date: string, rows: readonly DayRow[], neighbor: Neighbor | null): Checked {
+  const fail = (problem: Message): Checked => ({ problem })
   if (rows.length === 0)
-    return /*i18n*/ {
-      id: 'service.ashare.history.check.empty',
-      message: '{date} 的数据没过检查：一只股票都没有',
-      values: { date },
-    }
+    return fail(
+      /*i18n*/ {
+        id: 'service.ashare.history.check.empty',
+        message: '{date} 的数据没过检查：一只股票都没有',
+        values: { date },
+      },
+    )
   const seen = new Set<string>()
   for (const [symbol] of rows) {
     if (seen.has(symbol))
-      return /*i18n*/ {
-        id: 'service.ashare.history.check.duplicate',
-        message: '{date} 的数据没过检查：代码 {symbol} 重复',
-        values: { date, symbol },
-      }
+      return fail(
+        /*i18n*/ {
+          id: 'service.ashare.history.check.duplicate',
+          message: '{date} 的数据没过检查：代码 {symbol} 重复',
+          values: { date, symbol },
+        },
+      )
     seen.add(symbol)
   }
   const bad = rows.filter((row) => !pricesAgree(row))
-  if (bad.length > 0)
-    return /*i18n*/ {
-      id: 'service.ashare.history.check.prices',
-      message: '{date} 的数据没过检查：{count} 只的开高低收对不上（如 {symbol}）',
-      values: { date, count: bad.length, symbol: bad[0]![0] },
-    }
+  if (bad.length > BAD_ROWS_MAX || bad.length === rows.length)
+    return fail(
+      /*i18n*/ {
+        id: 'service.ashare.history.check.prices',
+        message: '{date} 的数据没过检查：{count} 只的开高低收对不上（如 {symbol}）',
+        values: { date, count: bad.length, symbol: bad[0]![0] },
+      },
+    )
   if (neighbor && rows.length < neighbor.rows * (1 - ROW_DROP_LIMIT))
-    return /*i18n*/ {
-      id: 'service.ashare.history.check.rows',
-      message: '{date} 的数据没过检查：只有 {rows} 只股票，{other} 有 {expected} 只',
-      values: { date, rows: rows.length, other: neighbor.date, expected: neighbor.rows },
-    }
-  return null
+    return fail(
+      /*i18n*/ {
+        id: 'service.ashare.history.check.rows',
+        message: '{date} 的数据没过检查：只有 {rows} 只股票，{other} 有 {expected} 只',
+        values: { date, rows: rows.length, other: neighbor.date, expected: neighbor.rows },
+      },
+    )
+  return { problem: null, rows: rows.filter(pricesAgree), dropped: bad.map(([symbol]) => symbol) }
 }

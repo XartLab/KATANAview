@@ -8,8 +8,10 @@
 //   不存原包。没给数据目录就只在内存里。旧的 ashare/day-bars/{日期}.json.gz 在头一次用到存档时导进湖，导完一个删一个（不留两套）。
 // - 昨收是交易所口径的（除权除息后的参考价），所以涨幅逐日用 收 ÷ 昨收 连乘，除权那天不会被当成大跌；这样算的是不含现金分红的价格涨幅，跟涨跌幅同口径。
 // - 写进湖之前过一遍检查（day-check.ts），没过就当没取到。
-// - 取不到：404 是那天没有包。三天前的日子 404 就当休市（节假日；2025 年以前的日历只排除周末，节假日会 404）记进 missing.json 不再问，
-//   近三天的 404 过 30 分钟再问（包 17 点才发）；别的失败过 30 分钟再试。没存到的日子就是没有，算的时候那天缺了就整只票不排名，不拿别的日子顶、不插值。
+// - 取不到：404 是那天没有包。休市日历（TRADING_CALENDARS.cn）覆盖 2015–2027 年（2027 是预排），这些年里本来就只取交易日，404 一律算失败：
+//   过 30 分钟再试、照算缺（上游改地址、停发、代理回 404 都不能当休市吞掉）。只有日历覆盖不到的年份只排除得了周末，三天前的日子 404 当休市记进
+//   missing.json 不再问。2026-12-30 实取 2025-12-01 起的包，交易日没有一天 404（当天的还没发布除外）。
+//   一轮里连着 3 天 404、上游不通或写不进湖，这一轮就停。没存到的日子就是没有，算的时候那天缺了就整只票不排名，不拿别的日子顶、不插值。
 // - 什么时候取：服务开着每分钟看一次，从最近一个已发布的交易日往回，把最近 KEEP_DAYS 个交易日里还没存的一个一个取（最新的先取），取完一个再取下一个。
 //   存下的不再按 KEEP_DAYS 清：湖里的历史只增不减，KEEP_DAYS 只是默认回补多少天、算的时候读多少天。
 
@@ -19,6 +21,7 @@ import { gunzipSync } from 'node:zlib'
 import { openLake, textValues, type Lake, type LakeFrame } from '@katanaview/data-engine'
 import type { Message } from '@katanaview/market/wire/message'
 import { isTradingDay } from '@katanaview/market/rules'
+import { TRADING_CALENDARS } from '@katanaview/market/rules-cn'
 import type { ServiceClock } from '@katanaview/market/wire/clock'
 import { runInBackground } from '../../priority.ts'
 import { UpstreamError, type Provider } from '../http.ts'
@@ -39,8 +42,19 @@ export const KEEP_DAYS = 260
 export const PUBLISH_AFTER = 17 * 60 + 30
 /** 失败后再试的间隔：同 daily.ts 的 RETRY_MS。 */
 const RETRY_MS = 30 * MINUTE
-/** 这么多天以前的日子 404 就当休市。 */
+/** 日历覆盖不到的年份里，这么多天以前的日子 404 就当休市。 */
 const HOLIDAY_AFTER_DAYS = 3
+/** 一轮里连着这么多天 404 就当上游不通。 */
+const ABSENT_STREAK = 3
+
+/** 这一年有没有休市表：有的话 isTradingDay 说了算，404 不能当休市。 */
+const inCalendar = (date: string) => TRADING_CALENDARS.cn![Number(date.slice(0, 4))] !== undefined
+
+/** 错误原文给界面看之前去掉本机路径（盘符、UNC、/ 开头的绝对路径）；日志里留全的。 */
+export function withoutPaths(error: unknown): string {
+  const text = error instanceof Error ? error.message : String(error)
+  return text.replace(/(?:(?<![A-Za-z])[A-Za-z]:[\\/]|\\\\|(?<![\w:/.])\/(?=[\w.]))[^'"\n]*/g, '…')
+}
 
 /** 一天里的一只票：[ref, 简称, 开, 高, 低, 收, 昨收, 量, 额]。 */
 export type DayRow = readonly [string, string, number, number, number, number, number, number, number]
@@ -62,7 +76,7 @@ export type DayBarsStore = {
   readFrom(from: string): Promise<DayFile[]>
   /** 写一天（已有就整天替换）。一行都没有的不写：没有数就是没有这一天，不存空的。 */
   write(file: DayFile): Promise<void>
-  /** 记着「这天没有包」的日子（休市）。 */
+  /** 记着「这天没有包」的日子（休市）。日历里写着交易日的不算：那些以日历为准。 */
   missing(): Promise<Record<string, string>>
   markMissing(date: string, reason: string): Promise<void>
 }
@@ -256,7 +270,10 @@ export function createDayBarsStore(options: {
     },
     async missing() {
       await loadMissing()
-      return absent
+      // 旧版本会把交易日的 404 记成休市：读的时候不算数。
+      return Object.fromEntries(
+        Object.entries(absent).filter(([date]) => !(inCalendar(date) && isTradingDay(date, 'cn'))),
+      )
     },
     async markMissing(date, reason) {
       await loadMissing()
@@ -322,7 +339,7 @@ export function createDayBars(options: DayBarsOptions): DayBars {
   const failures = new Map<string, { at: number; reason: Message }>()
   let current: string | null = null
   let lastOkAt: number | null = null
-  let upstreamDown = false
+  let stalled = false
   let running = false
   let cache: { key: string; files: Promise<DayFile[]> } | null = null
 
@@ -349,6 +366,7 @@ export function createDayBars(options: DayBarsOptions): DayBars {
     const absent = await store.missing()
     // 记着休市的日子不算相邻。
     const wanted = wantedDays(latest).filter((date) => absent[date] === undefined)
+    let absentStreak = 0
     for (const [at, date] of wanted.entries()) {
       if (have.has(date)) continue
       if ((failures.get(date)?.at ?? -Infinity) > now()) continue
@@ -357,39 +375,51 @@ export function createDayBars(options: DayBarsOptions): DayBars {
       try {
         const rows = await runInBackground(() => fetchDay(date))
         fetched = true
-        upstreamDown = false
         if (rows === null) {
           const old = Date.parse(`${today}T00:00:00Z`) - Date.parse(`${date}T00:00:00Z`) >= HOLIDAY_AFTER_DAYS * DAY
-          if (old)
+          if (old && !inCalendar(date))
             // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 记在 missing.json 里的原因，给人看，不进界面的翻译
             await store.markMissing(date, '通达信没有这一天的盘后包（404），当休市')
           else
             failed(
               date,
-              /*i18n*/ {
-                id: 'service.ashare.history.unpublished',
-                message: '{date} 的盘后包还没发布',
-                values: { date },
-              },
+              date === latest
+                ? /*i18n*/ {
+                    id: 'service.ashare.history.unpublished',
+                    message: '{date} 的盘后包还没发布',
+                    values: { date },
+                  }
+                : /*i18n*/ {
+                    id: 'service.ashare.history.absent',
+                    message: '{date} 的盘后包上游没有（404）',
+                    values: { date },
+                  },
             )
-          continue
+          if (++absentStreak < ABSENT_STREAK) continue
+          stalled = true
+          log?.(`A 股日线存档：连着 ${ABSENT_STREAK} 天 404（到 ${date}），这一轮停`)
+          break
         }
+        absentStreak = 0
         const stocks = rows.map(dayRowOf).filter((row): row is DayRow => row !== null)
-        const problem = checkDay(date, stocks, await neighborOf(wanted, at, have))
-        if (problem) {
-          failed(date, problem)
-          log?.(
-            `A 股日线存档：${date} 没过检查，没写，过 30 分钟再取（${problem.id} ${JSON.stringify(problem.values)}）`,
-          )
+        const checked = checkDay(date, stocks, await neighborOf(wanted, at, have))
+        if (checked.problem) {
+          stalled = false
+          failed(date, checked.problem)
+          const { id, values } = checked.problem
+          log?.(`A 股日线存档：${date} 没过检查，没写，过 30 分钟再取（${id} ${JSON.stringify(values)}）`)
           continue
         }
-        await store.write({ date, rows: stocks, source: options.source })
+        if (checked.dropped.length > 0)
+          log?.(`A 股日线存档：${date} 略掉开高低收对不上的 ${checked.dropped.join('、')}`)
+        await store.write({ date, rows: checked.rows, source: options.source })
         have.add(date)
+        stalled = false
         lastOkAt = now()
         cache = null
         log?.(`A 股日线存档：存下了 ${date}`)
       } catch (error) {
-        const values = { date, error: error instanceof Error ? error.message : String(error) }
+        const values = { date, error: withoutPaths(error) }
         failed(
           date,
           fetched
@@ -397,9 +427,10 @@ export function createDayBars(options: DayBarsOptions): DayBars {
             : /*i18n*/ { id: 'service.ashare.history.fetch', message: '{date} 的盘后包没取到：{error}', values },
         )
         log?.(`A 股日线存档：${date} 这次没取到，过 30 分钟再试`, error)
-        // 一天失败多半是上游整个在抖：这一轮不再往下问，免得每个日子都排满超时。
-        if (error instanceof UpstreamError) {
-          upstreamDown = true
+        // 上游失败多半是整个在抖：这一轮不再往下问，免得每个日子都排满超时。
+        // 拿到了却写不进湖（盘满之类）：再往下下载也写不进。
+        if (fetched || error instanceof UpstreamError) {
+          stalled = true
           break
         }
       } finally {
@@ -416,7 +447,8 @@ export function createDayBars(options: DayBarsOptions): DayBars {
     try {
       days = await store.days()
     } catch (error) {
-      const values = { error: error instanceof Error ? error.message : String(error) }
+      log?.('A 股日线存档：本机数据湖打不开', error)
+      const values = { error: withoutPaths(error) }
       unreadable = /*i18n*/ { id: 'service.ashare.history.lake', message: '本机数据湖打不开：{error}', values }
     }
     const absent = await store.missing()
@@ -429,7 +461,7 @@ export function createDayBars(options: DayBarsOptions): DayBars {
     return {
       state: unreadable
         ? 'down'
-        : dayBarsState({ missing, expected, failed: new Set(pending.map(([date]) => date)), upstreamDown }),
+        : dayBarsState({ missing, expected, failed: new Set(pending.map(([date]) => date)), stalled }),
       latest: days.at(-1) ?? null,
       expected,
       stored: wanted.length - missing.length,

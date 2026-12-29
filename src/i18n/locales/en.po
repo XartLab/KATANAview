@@ -1668,6 +1668,11 @@ msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/day-bars.ts
+msgid "service.ashare.history.absent"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/day-bars.ts
 msgid "service.ashare.history.fetch"
 msgstr ""
 

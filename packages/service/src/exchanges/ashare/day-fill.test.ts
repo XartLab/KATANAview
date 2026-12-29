@@ -10,9 +10,17 @@ import { generateToken, MAIN_PRINCIPAL } from '../../access.ts'
 import { createService } from '../../server.ts'
 import { goodHeaders, send } from '../../test-support.ts'
 import { UpstreamError } from '../http.ts'
-import { checkDay, NEIGHBOR_DAYS, ROW_DROP_LIMIT } from './day-check.ts'
+import { BAD_ROWS_MAX, checkDay, NEIGHBOR_DAYS, ROW_DROP_LIMIT } from './day-check.ts'
 import { dayBarsState } from './day-status.ts'
-import { createDayBars, createDayBarsStore, lakeDirOf, latestPackageDay, wantedDays, type DayRow } from './day-bars.ts'
+import {
+  createDayBars,
+  createDayBarsStore,
+  lakeDirOf,
+  latestPackageDay,
+  wantedDays,
+  withoutPaths,
+  type DayRow,
+} from './day-bars.ts'
 import { createAshareHistoryAdmin } from './history-admin.ts'
 import type { PackageRow } from './tdx-package.ts'
 
@@ -59,10 +67,9 @@ afterEach(async () => {
 })
 
 describe('一天的数进湖前的检查', () => {
-  const id = (rows: DayRow[], neighbor: number | null = null) =>
+  const check = (rows: DayRow[], neighbor: number | null = null) =>
     checkDay('2026-11-20', rows, neighbor === null ? null : { date: '2026-11-19', rows: neighbor })
-      ?.id.split('.')
-      .at(-1)
+  const id = (rows: DayRow[], neighbor: number | null = null) => check(rows, neighbor).problem?.id.split('.').at(-1)
 
   it('正常行与停牌行（开高低、量额是 0，收 = 昨收）都过', () => {
     expect(id([bar('600000.XSHG'), bar('600001.XSHG', { open: 0, high: 0, low: 0, volume: 0 })])).toBeUndefined()
@@ -80,6 +87,19 @@ describe('一天的数进湖前的检查', () => {
     ['没开盘却有成交', { open: 0, high: 0, low: 0, volume: 1 }],
   ])('%s：不过', (_, patch) => {
     expect(id([bar('600000.XSHG', patch)])).toBe('prices')
+  })
+
+  it(`价格不对的不超过 ${BAD_ROWS_MAX} 只：略掉它们、其余照写；多一只整天不过`, () => {
+    const spoiled = (count: number) => [
+      ...stocks(20),
+      ...Array.from({ length: count }, (_, i) => bar(`${i}.XSHE`, { low: 12 })),
+    ]
+    const few = check(spoiled(BAD_ROWS_MAX))
+    expect(few.problem === null && [few.rows.length, few.dropped]).toEqual([
+      20,
+      ['0.XSHE', '1.XSHE', '2.XSHE', '3.XSHE', '4.XSHE'],
+    ])
+    expect(id(spoiled(BAD_ROWS_MAX + 1))).toBe('prices')
   })
 
   it('代码重复、一只都没有：不过', () => {
@@ -170,7 +190,7 @@ describe('补缺', () => {
     expect(await store.days()).toEqual([DAYS[1], DAYS[0]])
   })
 
-  it('重启后只补还缺的日子（湖和休市记录都在盘上）', async () => {
+  it('重启后只补还缺的日子（湖在盘上；404 过的重启后再问）', async () => {
     folder = await mkdtemp(join(tmpdir(), 'fill-'))
     const open = () => createDayBarsStore({ dataDir: folder, now: () => NOW })
     const run = async (script: Record<string, PackageRow[] | null>) => {
@@ -186,7 +206,7 @@ describe('补缺', () => {
       }).sync()
       return asked
     }
-    // DAYS[5] 早于三天前：404 记成休市；DAYS[1] 那次没通，这一轮停下。
+    // DAYS[5] 是交易日：404 不记休市；DAYS[1] 那次没通，这一轮停下。
     await open().write({ date: DAYS[0]!, rows: stocks(3) })
     await open().write({ date: DAYS[2]!, rows: stocks(3) })
     expect(await run({})).toEqual([DAYS[1]])
@@ -194,15 +214,15 @@ describe('补缺', () => {
     expect(await run({ [DAYS[1]!]: full, [DAYS[3]!]: full, [DAYS[4]!]: full, [DAYS[5]!]: null })).toEqual(
       DAYS.slice(1, 7).filter((date) => date !== DAYS[2]),
     )
-    expect(await run({})).toEqual([DAYS[6]])
+    expect(await run({})).toEqual([DAYS[5]])
   })
 })
 
 describe('状态', () => {
-  const state = (missing: string[], failed: string[], upstreamDown = false) =>
-    dayBarsState({ missing, expected: 'b', failed: new Set(failed), upstreamDown })
+  const state = (missing: string[], failed: string[], stalled = false) =>
+    dayBarsState({ missing, expected: 'b', failed: new Set(failed), stalled })
 
-  it('不缺 ok；有能取的 filling；最新一天失败且没别的能取（或上游不通）down', () => {
+  it('不缺 ok；有能取的 filling；补缺停住、或最新一天失败且没别的能取 down', () => {
     expect(state([], [])).toBe('ok')
     expect(state(['b', 'a'], [])).toBe('filling')
     expect(state(['a'], ['a'])).toBe('filling')
@@ -210,7 +230,8 @@ describe('状态', () => {
     expect(state(['b'], ['b'])).toBe('down')
     expect(state(['b', 'a'], ['b', 'a'])).toBe('down')
     expect(state(['b', 'a'], ['b'], true)).toBe('down')
-    expect(state(['a'], ['a'], true)).toBe('filling')
+    expect(state(['a'], ['a'], true)).toBe('down')
+    expect(state([], [], true)).toBe('ok')
   })
 
   it('上游不通：down，带原因；取到一天就回到 filling', async () => {
@@ -220,7 +241,8 @@ describe('状态', () => {
       store: createDayBarsStore({}),
       now: () => now,
       fetchDay: async (date) => {
-        if (!up || date !== DAYS[0]) throw new UpstreamError('超时', 'timeout')
+        if (!up) throw new UpstreamError('超时', 'timeout')
+        if (date !== DAYS[0]) throw new Error('这天坏了')
         return packageRows(3)
       },
     })
@@ -240,11 +262,11 @@ describe('状态', () => {
     expect(await bars.status()).toMatchObject({ state: 'filling', latest: DAYS[0], stored: 1, lastOkAt: now })
   })
 
-  it('current 是正在取的那天；写不进湖记成写的原因', async () => {
+  it('current 是正在取的那天；写不进湖记成写的原因、这一轮停、down', async () => {
     const seen: (string | null)[] = []
-    const memory = await storeWith(DAYS.slice(1))
+    const memory = await storeWith(DAYS.slice(2))
     const bars = createDayBars({
-      store: { ...memory, write: async () => Promise.reject(new Error('盘满')) },
+      store: { ...memory, write: async () => Promise.reject(new Error('盘满 /data/lake')) },
       now: () => NOW,
       fetchDay: async () => {
         seen.push((await bars.status()).current)
@@ -254,30 +276,85 @@ describe('状态', () => {
     await bars.sync()
     expect(seen).toEqual([DAYS[0]])
     expect(await bars.status()).toMatchObject({
+      state: 'down',
       current: null,
-      lastError: { id: 'service.ashare.history.write', values: { error: '盘满' } },
+      lastError: { id: 'service.ashare.history.write', values: { error: '盘满 …' } },
     })
   })
 
-  it('休市日不算缺，应有日往前挪；近三天没发布的算缺', async () => {
-    const store = await storeWith(DAYS.slice(1))
+  it('日历里的交易日 404 一直算缺、不记休市；旧版记下的也不认', async () => {
+    const store = await storeWith(DAYS.filter((_, at) => at !== 0 && at !== 9))
+    await store.markMissing(DAYS[9]!, '旧版记的')
     const bars = createDayBars({ store, now: () => NOW, fetchDay: async () => null })
     await bars.sync()
+    expect(await store.missing()).toEqual({})
     expect(await bars.status()).toMatchObject({
       state: 'down',
       expected: DAYS[0],
       latest: DAYS[1],
-      lastError: { id: 'service.ashare.history.unpublished' },
+      wanted: 260,
+      missing: 2,
+      lastError: { id: 'service.ashare.history.absent', values: { date: DAYS[9] } },
     })
-    await store.markMissing(DAYS[0]!, '休市')
-    expect(await bars.status()).toMatchObject({
-      state: 'ok',
-      expected: DAYS[1],
-      wanted: 259,
-      stored: 259,
-      missing: 0,
-      lastError: null,
+  })
+
+  it('日历覆盖不到的年份：三天前的 404 记休市、不算缺', async () => {
+    // 2030-06-14 周五，北京 20:00。
+    const later = Date.parse('2030-06-14T12:00:00Z')
+    const days = wantedDays('2030-06-14')
+    const store = await storeWith(days.filter((_, at) => at !== 9))
+    const bars = createDayBars({ store, now: () => later, fetchDay: async () => null })
+    await bars.sync()
+    expect(Object.keys(await store.missing())).toEqual([days[9]])
+    expect(await bars.status()).toMatchObject({ state: 'ok', wanted: 259, missing: 0, lastError: null })
+  })
+
+  it('连着 3 天 404：这一轮停，状态 down', async () => {
+    const asked: string[] = []
+    const bars = createDayBars({
+      store: createDayBarsStore({}),
+      now: () => NOW,
+      fetchDay: async (date) => {
+        asked.push(date)
+        return null
+      },
     })
+    await bars.sync()
+    expect(asked).toEqual(DAYS.slice(0, 3))
+    expect(await bars.status()).toMatchObject({ state: 'down', missing: 260 })
+  })
+
+  it('中间取到一天，404 从头数', async () => {
+    const asked: string[] = []
+    await createDayBars({
+      store: createDayBarsStore({}),
+      now: () => NOW,
+      fetchDay: async (date) => {
+        asked.push(date)
+        return date === DAYS[2] ? packageRows(3) : null
+      },
+    }).sync()
+    expect(asked).toEqual(DAYS.slice(0, 6))
+  })
+
+  it('最新一天已存、更早的因上游不通取不到：down', async () => {
+    const bars = createDayBars({
+      store: await storeWith([DAYS[0]!]),
+      now: () => NOW,
+      fetchDay: async () => {
+        throw new UpstreamError('超时', 'timeout')
+      },
+    })
+    await bars.sync()
+    expect(await bars.status()).toMatchObject({ state: 'down', latest: DAYS[0], missing: 259 })
+  })
+
+  it('原因里不带本机路径，网址和日期留着', () => {
+    for (const path of ['C:\\Users\\a b\\lake\\x.parquet', 'D:/data/lake', '\\\\nas\\share\\x', '/home/a/lake/x'])
+      expect(withoutPaths(new Error(`ENOSPC: no space left, write '${path}'`))).toBe("ENOSPC: no space left, write '…'")
+    expect(withoutPaths('https://www.tdx.com.cn/a/b.zip 超时（2026/12/30）')).toBe(
+      'https://www.tdx.com.cn/a/b.zip 超时（2026/12/30）',
+    )
   })
 
   it('本机湖打不开：不抛，down 带原因，知道的照填', async () => {

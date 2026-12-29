@@ -1668,6 +1668,11 @@ msgstr "{date} 的数据没过检查：只有 {rows} 只股票，{other} 有 {ex
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/day-bars.ts
+msgid "service.ashare.history.absent"
+msgstr "{date} 的盘后包上游没有（404）"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/day-bars.ts
 msgid "service.ashare.history.fetch"
 msgstr "{date} 的盘后包没取到：{error}"
 

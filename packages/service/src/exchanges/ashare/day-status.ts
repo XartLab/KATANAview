@@ -25,19 +25,20 @@ export type DayBarsStatus = {
 }
 
 /**
- * 不缺是 ok。最新一天取失败了还没取到：别的缺口能取就是 filling；没有能取的，或上游整个连不上（别的日子也是空试），是 down。
- * 最新一天没失败过，缺着的就是在补。
+ * 不缺是 ok。缺着而补缺停住了（上游不通、写不进湖）是 down。
+ * 最新一天取失败了还没取到、又没有别的缺口能取，是 down；其余缺着的就是在补。
  */
 export function dayBarsState(input: {
   missing: readonly string[]
   expected: string
   /** 取失败了、在等重试的日子。 */
   failed: ReadonlySet<string>
-  /** 最近一次问上游没问通。 */
-  upstreamDown: boolean
+  /** 最近一轮因为上游不通或写不进湖停下了，之后还没有成功过。 */
+  stalled: boolean
 }): DayBarsState {
-  const { missing, expected, failed, upstreamDown } = input
+  const { missing, expected, failed, stalled } = input
   if (missing.length === 0) return 'ok'
+  if (stalled) return 'down'
   if (!missing.includes(expected) || !failed.has(expected)) return 'filling'
-  return !upstreamDown && missing.some((date) => !failed.has(date)) ? 'filling' : 'down'
+  return missing.some((date) => !failed.has(date)) ? 'filling' : 'down'
 }
