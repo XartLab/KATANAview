@@ -16689,6 +16689,10 @@ msgstr "The engine did not answer in time; the change may already be in place."
 msgid "引擎没在运行"
 msgstr "Engine is not running"
 
+#: src/analysis/pine/study.ts
+msgid "引擎没有交回性能数据"
+msgstr ""
+
 #: src/connections/service/engine.ts
 msgid "引擎没有说原因"
 msgstr "The engine gave no reason"
@@ -27915,6 +27919,14 @@ msgstr "The script returned no backtest result"
 #: src/panels/catalog.ts
 msgid "panel.editor.title"
 msgstr "Script editor"
+
+#: src/analysis/pine/study.ts
+msgid "脚本读了其他品种，看变量还不支持"
+msgstr ""
+
+#: src/analysis/pine/security.ts
+msgid "脚本读的其他品种和周期超过 {MAX_SERIES} 个，这次没有算。"
+msgstr ""
 
 #: src/analysis/script/library.ts
 msgid "脚本超过 {MAX_SCRIPT_CHARS} 字，请缩短后再保存"

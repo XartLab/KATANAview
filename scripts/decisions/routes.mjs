@@ -27,7 +27,14 @@ export const routes = [
     file: /^(?:AGENTS\.md|CLAUDE\.md|\.githooks\/|scripts\/|factory\/|docs\/(?:agents|contributing|architecture\/adr)\/|docs\/decisions\.md)/,
     ids: '0004',
     decisions: ['照《人月神话》改流程', '门禁改轻'],
-    docs: [guide('setup'), agents('task-prompts'), agents('specs'), agents('issue-tracker'), agents('triage-labels')],
+    docs: [
+      guide('simulation-testing'),
+      guide('setup'),
+      agents('task-prompts'),
+      agents('specs'),
+      agents('issue-tracker'),
+      agents('triage-labels'),
+    ],
     probe: '主线程核对原票、跨层结果和反例。快检超预算、重试、跳过和未验要分开记。本机门禁未过不合，工厂 PR 等人合。',
   },
   {

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { checkedIntervalKey } from '../shared'
 import { frameLabel } from '@katanaview/market/frames'
 import { translateText } from '../../../i18n/translate-message'
 import { describe, expect, it } from 'vite-plus/test'
@@ -19,6 +20,7 @@ import {
   favoriteIntervals,
   favoriteKeys,
   intervalLabel,
+  intervalSettings,
   parseInterval,
   presetsOf,
   sectionRows,
@@ -477,6 +479,13 @@ describe('favoriteTimeframes 字段', () => {
 })
 
 describe('选一个周期', () => {
+  it('选固定砖高清掉百分比；百分比生效时列表里不勾固定大小', () => {
+    const interval = { kind: 'renko', size: 6 } as const
+    expect(intervalSettings(interval)).toContainEqual(['boxPercent', 0])
+    expect(checkedIntervalKey({ barType: 'renko', barSize: 6, boxPercent: 1 })).toBeNull()
+    expect(checkedIntervalKey({ barType: 'renko', barSize: 6, boxPercent: 0 })).toBe('renko:6')
+  })
+
   const dispatchTo = (actions: PanelAction[]) =>
     ({
       settings: {},
@@ -513,6 +522,7 @@ describe('选一个周期', () => {
     expect(sets(pnf)).toEqual([
       ['barSize', 1000],
       ['pnfReversal', 3],
+      ['boxPercent', 0],
       ['barType', 'pnf'],
     ])
     const linebreak: PanelAction[] = []

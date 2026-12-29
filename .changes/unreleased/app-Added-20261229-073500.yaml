@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Pine profiler.** The script editor has a new profile button: it runs your Pine script on up to 5000 bars of the linked chart with default inputs and lists each line's share of the run time and how often it ran. Click a row to jump to that line."
+time: 2026-12-29T07:35:00Z
