@@ -703,6 +703,15 @@ describe('由日线推算涨停、炸板、跌停与连板（#2495）', () => {
     expect(d18.sealRate).toBeCloseTo((2 / 3) * 100, 9)
   })
 
+  it('只存了两天日线且两天都涨停，无法确定连板高度', () => {
+    const recent = buildMatrix(dates.slice(1, 3), [
+      { date: dates[1], rows: [bar('600001.XSHG', 11, 10)] },
+      { date: dates[2], rows: [bar('600001.XSHG', 12.1, 11)] },
+    ])
+    const recentStates = limitStates(recent, limitsOf, noLimitDays)
+    expect(limitStatsAt(recent, recentStates, 1)).toMatchObject({ limitUp: 1, maxStreak: null })
+  })
+
   it('晋级率与昨日涨停今日涨幅：昨天 1 板的两只，一只接上、一只炸板', () => {
     const d18 = limitStatsAt(matrix, states, 2)!
     expect(d18.promote1to2).toBeCloseTo(50, 9)
@@ -962,6 +971,24 @@ describe('情绪走势 cn.sentimentHistory', () => {
     const falling = 2400 + 1100 + 520 + 520 + 91
     const history = await source.query!('cn.sentimentHistory', { days: 3 }, signal)
     expect(history.rows.find((row) => row.date === '2026-11-19')).toMatchObject({ rising, unchanged: 50, falling })
+  })
+
+  it('今昨对比保留两天的涨停家数，连板起点未知时两天都缺高度并说明原因', async () => {
+    folder = await mkdtemp(join(tmpdir(), 'hist-'))
+    const store = createDayBarsStore({ dataDir: folder })
+    const ref = '600001.XSHG'
+    await store.write({ date: '2026-11-18', rows: [[ref, ref, 10, 11, 10, 11, 10, 1e6, 1e8]] })
+    await store.write({ date: '2026-11-19', rows: [[ref, ref, 11, 12.1, 11, 12.1, 11, 1e6, 1e8]] })
+    fake = await startFakeAshare({ now: () => NOW })
+    const source = ashareAdapter({ endpoints: fake.endpoints, now: () => NOW, dataDir: folder }).open(clock)
+    const { rows } = await source.query!('cn.closeCompare', { date: '2026-11-19' }, signal)
+    expect(rows.find((row) => row.key === 'limitUp')).toMatchObject({ today: 1, before: 1 })
+    expect(rows.find((row) => row.key === 'maxStreak')).toMatchObject({
+      today: null,
+      before: null,
+      delta: null,
+      missing: expect.stringMatching(/日线[^;]*连板高度/),
+    })
   })
 
   it('没有涨停四池存档、但有全市场日线的日子：涨停几列由日线推算，原因里写明是推算的', async () => {
