@@ -100,7 +100,8 @@ export function createBoardMembers(provider: Provider, options: BoardMembersOpti
   const cache = createTableCache(now)
   const ttl = () => (marketHours(now()) ? LIVE_TTL : IDLE_TTL)
 
-  const CODE = /^[a-z]{2,4}_[a-z0-9_]{2,40}$/
+  // 新浪的代码里有大写（5G 概念是 gn_5Ggn）。
+  const CODE = /^[a-z]{2,4}_[A-Za-z0-9_]{2,40}$/
 
   /**
    * 板块代码照用；别的当板块名，到新浪的板块清单里找（行业与概念各一张，同名的要用户给代码）。
