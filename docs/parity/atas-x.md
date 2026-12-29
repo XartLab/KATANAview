@@ -19,15 +19,15 @@ ATAS X 是订单流与盯盘这一侧的上限：它有的我们都要有，只�
 | 4. Drawing objects（绘图对象） | 69 | 47 | 10 | 12 | 0 | 0 |
 | 5. Smart DOM（智能盘口） | 76 | 37 | 15 | 24 | 0 | 0 |
 | 6. Smart Tape / Bid-Ask Tape / All Prices（成交带与全价位） | 47 | 40 | 6 | 1 | 0 | 0 |
-| 7. Trading（交易） | 99 | 30 | 30 | 38 | 0 | 1 |
+| 7. Trading（交易） | 99 | 32 | 34 | 32 | 0 | 1 |
 | 8. Market Replay; Statistics / Trading Journal（回放与交易统计） | 46 | 18 | 21 | 5 | 0 | 2 |
 | 9. Heatmap module（热力图模块） | 40 | 15 | 6 | 19 | 0 | 0 |
-| 10. Alerts（告警） | 24 | 10 | 3 | 11 | 0 | 0 |
+| 10. Alerts（告警） | 24 | 10 | 4 | 10 | 0 | 0 |
 | 11. Workspace / layouts / templates / linking / hotkeys / settings / instruments / screenshots / ATAS X shell | 62 | 21 | 20 | 21 | 0 | 0 |
 | 12. Connectors & data（连接器与数据） | 30 | 0 | 3 | 2 | 25 | 0 |
 | 13. New since 8.0.15（8.0.15 之后新增，截至 2026-10-09） | 4 | 0 | 0 | 0 | 4 | 0 |
 | 14. Unverified（未能核实的条目） | 17 | 2 | 5 | 6 | 4 | 0 |
-| **合计** | **1023** | **338** | **218** | **397** | **67** | **3** |
+| **合计** | **1023** | **340** | **223** | **390** | **67** | **3** |
 
 ## 1. Modules / widgets（模块与小组件）
 
