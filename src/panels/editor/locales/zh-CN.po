@@ -247,6 +247,10 @@ msgstr "脚本没跑成：{0}"
 msgid "脚本编辑器"
 msgstr "脚本编辑器"
 
+#: src/panels/editor/pine-insights.tsx
+msgid "脚本读了其他品种，这次没取它们的数据"
+msgstr "脚本读了其他品种，这次没取它们的数据"
+
 #: src/panels/editor/EditorBody.tsx
 msgid "脚本超过 {MAX_SCRIPT_CHARS} 字，请缩短后再保存"
 msgstr "脚本超过 {MAX_SCRIPT_CHARS} 字，请缩短后再保存"

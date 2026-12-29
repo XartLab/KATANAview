@@ -325,10 +325,12 @@ export async function profilePine(
   source: string,
   ticker: string,
   bars: readonly Bar[],
-): Promise<{ ok: true; profile: PineProfile } | { ok: false; error: string }> {
+): Promise<{ ok: true; profile: PineProfile; unfed: boolean } | { ok: false; error: string }> {
   const outcome = await runPine({ ...scriptRequest(source, ticker, bars), profile: true })
   if (!outcome.ok) return outcome
   const { result } = outcome
   if (!result.ok) return { ok: false, error: resultError(result) }
-  return result.profile ? { ok: true, profile: result.profile } : { ok: false, error: t`引擎没有交回性能数据` }
+  return result.profile
+    ? { ok: true, profile: result.profile, unfed: result.requests.length > 0 }
+    : { ok: false, error: t`引擎没有交回性能数据` }
 }

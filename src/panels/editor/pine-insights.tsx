@@ -17,8 +17,17 @@ import type { PanelInstance } from '../kit/types'
 /** 性能分析与调试取图上品种最近多少根（引擎的耗时是按这个根数量的，见 packages/pine-wasm/README.md）。 */
 const PINE_BARS = 5000
 
-/** line、bar 是断点，steps 是停下以后又走过的步子。 */
-type Debug = { source: string; bars: Bar[]; line: number; bar: number; steps: PineStep[]; stop: PineStop | null }
+/** symbol、frame、bars 是停下时的那份数据；line、bar 是断点，steps 是停下以后又走过的步子。 */
+type Debug = {
+  source: string
+  symbol: string
+  frame: string
+  bars: Bar[]
+  line: number
+  bar: number
+  steps: PineStep[]
+  stop: PineStop | null
+}
 
 /** 脚本编辑器里的性能分析与断点查看：都拿联动图表的品种和周期跑脚本，改了脚本旧结果就收起。 */
 export function usePineInsights({
@@ -39,7 +48,7 @@ export function usePineInsights({
   const { t } = useLingui()
   const host = usePanelHost()
   const connections = useSelector(host.store, (s) => openSourceIds(s.prefs.connections))
-  const [profile, setProfile] = useState<{ source: string; data: PineProfile } | null>(null)
+  const [profile, setProfile] = useState<{ source: string; data: PineProfile; unfed: boolean } | null>(null)
   const [debug, setDebug] = useState<Debug | null>(null)
   const [busy, setBusy] = useState(false)
   const [watches, setWatches] = useState<string[]>([])
@@ -58,7 +67,7 @@ export function usePineInsights({
   }
 
   /** 联动图表的品种与最近的 K 线；拿不到时写明原因，返回 null。 */
-  async function chartBars(): Promise<{ symbol: string; bars: Bar[] } | null> {
+  async function chartBars(): Promise<{ symbol: string; frame: string; bars: Bar[] } | null> {
     const fail = (note: string) => {
       setNote(note)
       return null
@@ -70,7 +79,7 @@ export function usePineInsights({
     if (!source) return fail(t`图表的数据源没有连接`)
     const signal = new AbortController().signal
     const bars = await source.feed().getBars({ symbol: chart.symbol, interval, limit: PINE_BARS, signal })
-    return bars.length > 0 ? { symbol: chart.symbol, bars } : fail(t`没有取到 K 线`)
+    return bars.length > 0 ? { symbol: chart.symbol, frame: interval, bars } : fail(t`没有取到 K 线`)
   }
 
   const analyze = () =>
@@ -80,11 +89,11 @@ export function usePineInsights({
       const outcome = await profilePine(text, data.symbol, data.bars)
       if (latest.current !== text) return
       if (!outcome.ok) return setNote(outcome.error)
-      setProfile({ source: text, data: outcome.profile })
+      setProfile({ source: text, data: outcome.profile, unfed: outcome.unfed })
     })
 
-  async function stopAt(symbol: string, to: Omit<Debug, 'source' | 'stop'>, watched: string[]) {
-    const { bars, line, bar, steps } = to
+  async function stopAt(to: Omit<Debug, 'source' | 'stop'>, watched: string[]) {
+    const { symbol, bars, line, bar, steps } = to
     const outcome = await debugPine(text, symbol, bars, { line, bar, steps, watches: watched })
     if (latest.current !== text) return
     if (!outcome.ok) return setNote(outcome.error)
@@ -95,13 +104,13 @@ export function usePineInsights({
     task(async () => {
       const line = cursorLine()
       const data = await chartBars()
-      if (data) await stopAt(data.symbol, { bars: data.bars, line, bar: data.bars.length - 1, steps: [] }, watches)
+      if (data) await stopAt({ ...data, line, bar: data.bars.length - 1, steps: [] }, watches)
     })
 
   /** 从现在停的地方出发：换一根、多走一步，或换了监视表达式原地重算。 */
   const move = (to: Partial<Pick<Debug, 'bar' | 'steps'>>, watched = watches) =>
     task(async () => {
-      if (debug && chart?.symbol) await stopAt(chart.symbol, { ...debug, ...to }, watched)
+      if (stopped) await stopAt({ ...stopped, ...to }, watched)
     })
 
   const watch = (next: string[]) => {
@@ -110,7 +119,11 @@ export function usePineInsights({
   }
 
   const measured = profile?.source === text ? profile.data : null
-  const stopped = debug?.source === text ? debug : null
+  // 图表换了品种或周期，停着的那份变量就是别的数据的了：收起，跟改了脚本一样。
+  const stopped =
+    debug?.source === text && debug.symbol === chart?.symbol && debug.frame === chartFrame(chart.config.settings)
+      ? debug
+      : null
   const at = stopped?.stop?.bar_index ?? stopped?.bar ?? 0
   const line = stopped?.stop?.line ?? stopped?.line ?? 0
   const time = stopped?.stop?.time ?? stopped?.bars[stopped.bar]?.time ?? 0
@@ -201,6 +214,7 @@ export function usePineInsights({
         {measured && (
           <section aria-label={t`性能分析结果`}>
             <div>{t`${measured.bars} 根 K 线，默认参数，总耗时 ${measured.total_ms.toFixed(1)} 毫秒`}</div>
+            {profile?.unfed && <div>{t`脚本读了其他品种，这次没取它们的数据`}</div>}
             {[...measured.lines]
               .sort((a, b) => b.share - a.share)
               .map((row) => (
