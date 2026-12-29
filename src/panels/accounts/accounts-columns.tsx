@@ -47,6 +47,8 @@ export const accountFields: FieldSpec[] = [
   { key: 'orderHistory', label: msg`全部订单`, tab: 'view', type: 'bool', default: false },
   { key: 'orderSort', label: msg`订单排序`, tab: 'view', type: 'text', default: 'time:desc', maxLength: 40 },
   { key: 'accountList', label: msg`账户表`, tab: 'view', type: 'bool', default: false },
+  // 开着时看全部账户的仓位簿，挑了某个账户就关
+  { key: 'allAccounts', label: msg`全部账户`, tab: 'view', type: 'bool', default: false },
   { key: 'equityExpanded', label: msg`展开账户权益`, tab: 'view', type: 'bool', default: false },
   {
     key: 'accountTab',
