@@ -41,7 +41,9 @@ function canStillRun(pid: number) {
     // 孤儿进程可能还没被回收。此时 kill(pid, 0) 成功，但 Z 已不能执行任何代码。
     try {
       const stat = readFileSync(`/proc/${pid}/stat`, 'utf8')
-      return stat.slice(stat.lastIndexOf(')') + 2).split(' ')[0] !== 'Z'
+      const [state, , , , , , flags] = stat.slice(stat.lastIndexOf(')') + 2).split(' ')
+      // 内核先关掉退出中的进程的管道，再把它变成 Z：close 可能落在这中间，PF_EXITING（0x4）已经说明它跑不了代码了
+      return state !== 'Z' && (Number(flags) & 0x4) === 0
     } catch (error) {
       if ((error as NodeJS.ErrnoException).code === 'ENOENT') return false
       throw error

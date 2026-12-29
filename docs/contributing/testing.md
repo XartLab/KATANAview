@@ -90,6 +90,12 @@ pnpm test:journeys                                   # 只跑 journeys/，跑完
 
 CI 怎么分片、怎么汇总报告见 [CI 的自托管 runner](ci-runner.md#浏览器测试固定分-4-片再汇总)。冒烟集一片就跑得完，分片数待基础设施的主人改（#2135 的 PR 里有建议）。
 
+## Bombadil 随机探索
+
+Linux 主机安装仓库依赖并启动 Docker 后，在根目录运行 `bash specs/ui/run.sh`。脚本用应用的测试构建，每个市场单独启动断网容器、工作台预览（5341）和模拟服务。Playwright 经界面连接模拟行情、开练习账户、选品种，刷新确认后，Bombadil 用全新浏览器接手。`specs/ui/properties.ts` 是三个市场共用的性质清单。
+
+只跑一个入口用 `bash specs/ui/run.sh 004998`（A 股）、`SIM1`（永续）或 `SIM3`（现货）。每个入口探索 200 秒。每晚自动跑，同仓 PR 在 Actions 里手动选分支运行。结果不挡合并。失败时下载 `bombadil` 产物，或在本机 `test-results/bombadil.*` 下找记录。用 `pnpm exec bombadil browser inspect 路径.bin` 查看，用 `bash specs/ui/run.sh SIM1 /绝对路径/SIM1.bin` 重新开户并重放。实时模拟行情和随机生成的账户标识可能使重放偏离原路径。
+
 ## 视觉回归（pixelgate 试点，只报告）
 
 2026-11-17 的试用例外（[decisions.md](../decisions.md)）：应用外壳的 5 张 DOM 截图（工作区首屏、主菜单、连接窗、设置窗、账户空态），用 pixelgate 比对，不含行情，不拦合并。

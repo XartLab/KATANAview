@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Formula symbols.** Type a formula such as `BTC/ETH`, `(SPY - QQQ)/GLD` or `BTCUSDT*100` in symbol search and pick the formula row to chart it. Supports + - * / ^, parentheses and constants over up to 10 instruments (put spaces around a minus). Candles are computed from each leg's K-lines and keep updating live; highs and lows are approximate, there is no volume, and formulas cannot be traded."
+time: 2026-12-29T07:15:00Z
