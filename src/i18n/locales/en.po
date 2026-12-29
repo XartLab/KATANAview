@@ -4680,6 +4680,11 @@ msgid "ledger.update.badFreed"
 msgstr "freed is a list of order IDs"
 
 #. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.venue.formula.mark"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/ledger/src/actions/provenance-reconcile.ts
 msgid "ledger.reconcile.badGaps"
 msgstr "gaps must give the reason and the number of fills; added must be a non-negative integer"
@@ -9516,6 +9521,11 @@ msgstr "A public market data connection stores no keys. To use an account, add a
 #: src/shell/menus/SymbolSearch.tsx
 msgid "公式"
 msgstr "Formula"
+
+#. js-lingui-explicit-id
+#: packages/market/src/catalog.ts
+msgid "market.venue.formula.name"
+msgstr ""
 
 #: src/shell/menus/SymbolSearch.tsx
 msgctxt "tooltip"
@@ -18903,8 +18913,8 @@ msgstr "Search workspaces"
 
 #: src/shell/menus/SymbolSearch.tsx
 msgctxt "tooltip"
-msgid "搜索已连接数据源里的品种，或输入比值；左边按交易所、计价货币、产品类型筛选。"
-msgstr "Search instruments in connected data sources, or type a ratio. Filter on the left by exchange, quote currency and product type."
+msgid "搜索已连接数据源里的品种，或输入公式（如 BTC/ETH）；左边按交易所、计价货币、产品类型筛选。"
+msgstr ""
 
 #: src/shell/settings/HotkeySettingsPage.tsx
 msgid "搜索快捷键"
@@ -23163,11 +23173,6 @@ msgstr "EPS surprise"
 msgid "每股收益预期"
 msgstr "EPS estimate"
 
-#. js-lingui-explicit-id
-#: packages/market/src/catalog.ts
-msgid "market.venue.spread.mark"
-msgstr ""
-
 #: src/analysis/adapters/TurnoverForecastView.tsx
 msgid "比上一交易日"
 msgstr "vs previous day"
@@ -23192,15 +23197,6 @@ msgstr "Segment bar"
 #: src/shell/connections/PaperAccountsPane.tsx
 msgid "比例滑点"
 msgstr "Slippage"
-
-#: src/shell/menus/SymbolSearch.tsx
-msgid "比值"
-msgstr "Ratio"
-
-#. js-lingui-explicit-id
-#: packages/market/src/catalog.ts
-msgid "market.venue.spread.name"
-msgstr ""
 
 #: src/analysis/board-quadrant-tool.ts
 msgid "比大盘 = 板块指数的涨跌幅减全部板块的平均；概念不含昨日涨停这类不是题材的，行业是申万二级。这张图说的是现在强弱往哪边转，不是明天涨跌：拿 2024-05 到 2026-12 的真实板块日线算过，四个角第二天比大盘都差不到 0.1%。"

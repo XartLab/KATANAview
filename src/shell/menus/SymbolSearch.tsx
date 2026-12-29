@@ -40,8 +40,8 @@ import {
   type SymbolFilter,
 } from '@katanaview/market/catalog'
 import { parseSymbolQuery, queryChips } from '@katanaview/market/query'
-import { searchSpread } from '@katanaview/market/spread'
-import { SPREAD_VENUE } from '@katanaview/market/catalog'
+import { searchFormula } from '@katanaview/market/formula'
+import { FORMULA_VENUE } from '@katanaview/market/catalog'
 import { searchAsset, searchInstruments, type AssetRow, type InstrumentRow } from '@katanaview/market/instruments'
 import { Badges } from '../../ui/Badges'
 import { AssetIcon, rowName } from '../../ui/AssetIcon'
@@ -212,9 +212,9 @@ export function SymbolSearch({
       ? directory.instruments.filter((instrument) => favorites.includes(searchAsset(instrument)))
       : directory.instruments
     const found = searchInstruments(instruments, directory.quotes, parsed, scope, undefined, 'markets')
-    // 目录里没有的比值（SPY/GLD、BTCUSDT/ETHUSDT）给一行现拼的比值品种；收藏视图只列收藏过的。
-    return found.length > 0 || favoritesOnly ? found : searchSpread(instruments, directory.quotes, parsed, scope)
-  }, [directory, parsed, filter, shown, favoritesOnly, favorites, cn])
+    // 目录里没有、写的是公式（BTC/ETH、SPY-QQQ）时给一行现拼的公式品种；收藏视图只列收藏过的。
+    return found.length > 0 || favoritesOnly ? found : searchFormula(instruments, directory.quotes, query, scope)
+  }, [directory, parsed, query, filter, shown, favoritesOnly, favorites, cn])
   const rows = useSearchQuotes(matches, dialog && directory ? directory.sources : [])
   const activeRow: AssetRow | undefined = rows[Math.min(active, rows.length - 1)]
   // 选中关窗后焦点回到被换品种的那张图上（接着敲下一个代码），不是回到打开搜索的那个按钮。
@@ -316,7 +316,7 @@ export function SymbolSearch({
         </DialogTitle>
         <DialogDescription bare className="kc-visually-hidden">
           {t({
-            message: '搜索已连接数据源里的品种，或输入比值；左边按交易所、计价货币、产品类型筛选。',
+            message: '搜索已连接数据源里的品种，或输入公式（如 BTC/ETH）；左边按交易所、计价货币、产品类型筛选。',
             context: 'tooltip',
           })}
         </DialogDescription>
@@ -485,8 +485,8 @@ export function SymbolSearch({
           <section className="kc-ss-assets" aria-label={t`资产`}>
             <div className="kc-ss-col-head">
               <b>{t`资产`}</b>
-              {parsed.ratio && (rows.length === 0 || rows[0].instruments[0].instrument.venue === SPREAD_VENUE) && (
-                <span className="kc-ss-chip">{t`比值`}</span>
+              {((parsed.ratio && rows.length === 0) || rows[0]?.instruments[0].instrument.venue === FORMULA_VENUE) && (
+                <span className="kc-ss-chip">{t`公式`}</span>
               )}
               {chips.map((chip, index) => (
                 <span className="kc-ss-chip" key={index}>

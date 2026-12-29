@@ -278,6 +278,10 @@ msgstr "全仓"
 msgid "全部 {0}"
 msgstr "全部 {0}"
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "公式品种只能看图，不能下单。"
+msgstr "公式品种只能看图，不能下单。"
+
 #: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "最优价"
 msgstr "最优价"
@@ -1039,10 +1043,6 @@ msgstr "止盈要在入场价盈利的一边、止损在亏损的一边。"
 #: src/panels/order-ticket/ticket-leg.ts
 msgid "止盈要高于入场价"
 msgstr "止盈要高于入场价"
-
-#: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "比值品种只能看图，不能下单。"
-msgstr "比值品种只能看图，不能下单。"
 
 #: src/panels/order-ticket/LiquidationAfter.tsx
 msgid "永续费率：挂单 {makerText} · 吃单 {takerText}"

@@ -7,7 +7,7 @@ import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import type { Account } from '@katanaview/ledger'
-import { SPREAD_VENUE } from '@katanaview/market/catalog'
+import { FORMULA_VENUE } from '@katanaview/market/catalog'
 import { nextAuction, sessionOf } from '@katanaview/market/rules'
 import { now as clockNow } from '../../connections/clock'
 import { useTradeQuote } from '../../connections/sources/trade-quote'
@@ -171,8 +171,8 @@ function ExchangeTicket({ ctx, trading, account, choices }: TicketRouteProps) {
   const paperMarket = paperMarketFor(instrument)
   const wrongMarket = account.source === 'paper' && account.paper?.market !== paperMarket
   const blocked =
-    instrument.venue === SPREAD_VENUE
-      ? t`比值品种只能看图，不能下单。`
+    instrument.venue === FORMULA_VENUE
+      ? t`公式品种只能看图，不能下单。`
       : wrongMarket
         ? paperMarket === null
           ? t`当前品种不支持本机模拟下单，仍可查看行情。`

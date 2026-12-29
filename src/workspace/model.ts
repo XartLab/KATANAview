@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { parseSpreadRef } from '@katanaview/market/spread'
+import { MAX_FORMULA_LENGTH, parseFormulaRef } from '@katanaview/market/formula'
 import { decodeReplaySave, type ReplaySave } from '../connections/sources/replay'
 import { isPanelKind, type MarketScope, type PanelKind } from '../panels/catalog'
 import { isBoard } from '../panels/kit/whiteboard-model'
@@ -1504,12 +1504,10 @@ function changeWidgetSymbol(widget: PanelInstance, symbol: string | null): Panel
 /** 联动组（ATAS 颜色组）：同一工作区同组面板共用品种。 */
 /** 存档里品种代码最长多少字：超过的整份工作区读不回来，写入口都按它挡。 */
 export const MAX_SYMBOL_LENGTH = 32
-/** 比值图的品种（两条腿加后缀）比单个品种长一倍多；取工作区说明（workspace-spec.ts）与线协议品种名的同一个上限。 */
-const MAX_SPREAD_LENGTH = 64
 
-/** 这个品种代码的长度能不能进存档。 */
+/** 这个品种代码的长度能不能进存档；公式品种带着每条腿，上限另算。 */
 export const symbolFits = (symbol: string): boolean =>
-  symbol.length >= 1 && symbol.length <= (parseSpreadRef(symbol) ? MAX_SPREAD_LENGTH : MAX_SYMBOL_LENGTH)
+  symbol.length >= 1 && symbol.length <= (parseFormulaRef(symbol) ? MAX_FORMULA_LENGTH : MAX_SYMBOL_LENGTH)
 
 export function setWidgetSymbol(state: WorkspaceState, widgetId: string, symbol: string | null): WorkspaceState {
   const found = findWidget(state, widgetId)

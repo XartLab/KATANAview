@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { type Instrument, type Quote24h } from '@katanaview/market/instruments'
-import { parseSpreadRef, spreadInstrument, spreadRef, type SpreadLegs } from '@katanaview/market/spread'
+import { formulaInstrument, formulaLegs, formulaRef, parseFormulaRef, type Formula } from '@katanaview/market/formula'
 import type { Upstream } from '@katanaview/market/wire/protocol'
 import { t } from '@lingui/core/macro'
 import { useEffect, useState, useSyncExternalStore } from 'react'
@@ -193,20 +193,21 @@ export function awaitDirectory(connections: readonly string[]): Promise<Director
 /** 现在拉到的品种目录里的这个品种（回放场所按它定合约规格与默认数量）；目录还没到、没有这个品种时是 undefined。 */
 export const knownInstrument = (ref: string): Instrument | undefined => directory.byRef.get(ref)
 
-// 比值的品种目录里没有，由两条腿现拼。同一份目录拼一次（面板拿它当依赖，对象不能每次换）。
-const spreads = new WeakMap<DirectoryState, Map<string, Instrument>>()
+// 公式品种目录里没有，由各条腿现拼。同一份目录拼一次（面板拿它当依赖，对象不能每次换）。
+const formulas = new WeakMap<DirectoryState, Map<string, Instrument>>()
 
-function lookupSpread(state: DirectoryState, legs: SpreadLegs): Instrument | 'missing' | null {
-  const [top, bottom] = legs.map((leg) => state.byRef.get(leg))
-  if (!top || !bottom) {
+function lookupFormula(state: DirectoryState, formula: Formula): Instrument | 'missing' | null {
+  const legs = formulaLegs(formula).map((leg) => state.byRef.get(leg))
+  const [first] = legs
+  if (!first || legs.includes(undefined)) {
     // 哪条腿不在目录里：目录全到齐、没有取失败的，才说是没有这个品种。
     return state.status === 'ready' && !state.refreshing && state.failures.length === 0 ? 'missing' : null
   }
-  const ref = spreadRef(legs)
-  let built = spreads.get(state)
-  if (!built) spreads.set(state, (built = new Map()))
+  const ref = formulaRef(formula)
+  let built = formulas.get(state)
+  if (!built) formulas.set(state, (built = new Map()))
   let instrument = built.get(ref)
-  if (!instrument) built.set(ref, (instrument = spreadInstrument(top, bottom, state.quotes)))
+  if (!instrument) built.set(ref, (instrument = formulaInstrument(formula, first, state.quotes)))
   return instrument
 }
 
@@ -215,8 +216,8 @@ function lookupSpread(state: DirectoryState, legs: SpreadLegs): Instrument | 'mi
  * 还不知道（目录没到、这个数据源没取到、拉的不是这个数据源）时返回 null。
  */
 export function lookupInstrument(state: DirectoryState, ref: string, source: string): Instrument | 'missing' | null {
-  const legs = parseSpreadRef(ref)
-  if (legs) return lookupSpread(state, legs)
+  const formula = parseFormulaRef(ref)
+  if (formula) return lookupFormula(state, formula)
   const instrument = state.byRef.get(ref)
   if (instrument) return instrument
   return state.status === 'ready' && state.sources.includes(source) && !directoryFailure(state, source)
