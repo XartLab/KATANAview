@@ -27,7 +27,7 @@ import {
   type Side,
   type Trade,
 } from '@katanaview/ledger'
-import { reject, type GatewayResult, type Venue, type VenueOrderIn, type VenueUpdate } from './types.ts'
+import { reject, TIFS, type GatewayResult, type Venue, type VenueOrderIn, type VenueUpdate } from './types.ts'
 import type { OrderRules } from './order-rules.ts'
 
 /** 现货等撤单和解冻、反手等旧单撤干净，最多各等这么久：等不到就不往下做，写明原因。 */
@@ -165,6 +165,11 @@ export function createVenueExits(deps: VenueExitsDeps) {
       for (const id of ids) drop(id, '不认得品种')
       return false
     }
+    const tif = TIFS.find((value) => value === (order.tif ?? 'GTC'))
+    if (!tif) {
+      for (const id of ids) drop(id, '场所不支持原有效期，未恢复')
+      return false
+    }
     const checked = deps.rules.submit(
       when,
       { target, account, spec },
@@ -176,7 +181,7 @@ export function createVenueExits(deps: VenueExitsDeps) {
         price: order.price,
         stopPrice: order.stopPrice,
       },
-      { tif: 'GTC', exempt: new Set(ids) },
+      { tif, exempt: new Set(ids) },
     )
     if (!checked.ok) {
       for (const id of ids) drop(id, messageText(checked.message))
@@ -192,7 +197,9 @@ export function createVenueExits(deps: VenueExitsDeps) {
         ...(order.triggerPxType ? { triggerPxType: order.triggerPxType } : {}),
         parentId: null,
         link: null,
-        tif: 'GTC',
+        tif,
+        ...(order.ocoGroupId ? { ocoGroupId: order.ocoGroupId } : {}),
+        ...(order.closeOnTrigger ? { closeOnTrigger: true } : {}),
         ...(order.reduceOnly ? { reduceOnly: true } : {}),
         ...(oco ? { oco } : {}),
         ...(marginMode ? { marginMode } : {}),
@@ -288,10 +295,12 @@ export function createVenueExits(deps: VenueExitsDeps) {
     })
     arm(task)
     for (const order of occupying) failed.delete(order.id)
+    const requested = new Set<string>()
     const released = deps.release(
       target,
       occupying,
       (order, result) => {
+        requested.add(order.id)
         if (!result.ok && isLive(orderOf(order.id) ?? order))
           failed.set(order.id, { why: messageText(result.message), live: true })
       },
@@ -302,12 +311,34 @@ export function createVenueExits(deps: VenueExitsDeps) {
     )
     if (!released.ok) {
       for (const { id } of freed)
-        if (!failed.has(id) && isLive(orderOf(id)!)) failed.set(id, { why: messageText(released.message), live: true })
+        if (!requested.has(id) && isLive(orderOf(id)!))
+          failed.set(id, { why: messageText(released.message), live: true })
       step()
     }
     deps.changed()
     const close = orderOf(closeId)
-    if (!released.ok) return released
+    if (!released.ok) {
+      const unknown = occupying
+        .filter((o) => requested.has(o.id) && !failed.has(o.id) && isLive(orderOf(o.id)!))
+        .map((o) => o.id)
+      const live = occupying.filter((o) => isLive(orderOf(o.id)!) && !unknown.includes(o.id)).map((o) => o.id)
+      const unrestored = occupying
+        .filter((o) => !isLive(orderOf(o.id)!) && orderOf(o.id)?.state === 'canceled')
+        .map((o) => o.id)
+      if (!unknown.length && !unrestored.length) return released
+      const message = /*i18n*/ {
+        id: 'execution.plan.partial',
+        message: '部分完成：{why}。仍在场：{live}。待核实：{unknown}。未恢复（含缺失保护或场所不支持还原）：{missing}',
+        values: {
+          why: released.message,
+          live: live.join(', ') || '—',
+          unknown: unknown.join(', ') || '—',
+          missing: unrestored.join(', ') || '—',
+        },
+      }
+      log.error('execution', messageText(message))
+      return { ...released, message, partial: { unknown, live, unrestored } }
+    }
     if (close?.state === 'rejected')
       return reject(
         'venue',
@@ -487,10 +518,20 @@ export function createVenueExits(deps: VenueExitsDeps) {
       .heldOf(close.accountId, close.instrument)
       .minus(sellReservation(mine, close.accountId, close.instrument, isLive).qty)
     // 一份币只够一项：先挂带止损的
+    // 已经平掉一部分时，先给止损预留剩余数量，仍按撤单的逆序恢复。
+    const allocation = new Map<Order[], Dec>()
+    if (dec(close.filledQty).gt(0)) {
+      let available = room
+      for (const group of [...back].sort((a, b) => Number(b.some(isStop)) - Number(a.some(isStop)))) {
+        const qty = D.min(available, dec(group[0]!.qty))
+        allocation.set(group, qty)
+        available = available.minus(qty)
+      }
+    }
     for (const group of back.reverse()) {
       const { qty: whole } = sellReservation(mine, close.accountId, close.instrument, (order) => group.includes(order))
-      const qty = dec(close.filledQty).gt(0) ? D.min(whole, room) : whole
-      if (room.lte(0) && dec(close.filledQty).gt(0)) continue
+      const qty = allocation.get(group) ?? whole
+      if (qty.lte(0) && dec(close.filledQty).gt(0) && !group.some(isStop)) continue
       if (
         !qty.gt(0) ||
         qty.gt(room) ||
@@ -530,6 +571,11 @@ export function createVenueExits(deps: VenueExitsDeps) {
           reduceOnly: true,
           freed: [{ id: old.id }],
           parentId: old.parentId,
+          by: old.by,
+          intentId: old.intentId,
+          tif: old.tif ?? 'GTC',
+          ocoGroupId: old.ocoGroupId,
+          closeOnTrigger: old.closeOnTrigger,
           exit: mark ?? { leg: keyOf(old), protection: true },
           comment: legComment(PROTECTION_TAG, keyOf(old)),
         }

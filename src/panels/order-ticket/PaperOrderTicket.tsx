@@ -281,12 +281,26 @@ export function PaperOrderTicket({
   }
   const submit = async (draft: OrderDraft) => {
     if (busy || pending || locked || account.source !== 'paper') return
+    const reducing = execution
+      .positions(account.id)
+      .find(
+        (row) =>
+          row.instrument === instrument &&
+          (row.leg === 'net'
+            ? (draft.side === 'sell') === dec(row.qty).gt(0)
+            : row.leg === (draft.side === 'sell' ? 'long' : 'short')),
+      )
     const request = paperRequest(draft, {
       account: account.id,
       instrument,
       contractSize: '1',
       qtyStep: step,
-      ...(ashare ? { min: spec.minQty ?? step, balance: sellableBalance.toFixed() } : {}),
+      ...(ashare
+        ? { min: spec.minQty ?? step, balance: sellableBalance.toFixed() }
+        : {
+            minQty: spec.minQty ?? step,
+            ...(reducing && (draft.reduceOnly || !spec.margin) ? { balance: dec(reducing.qty).abs().toFixed() } : {}),
+          }),
       tickSize: spec.tickSize,
     })
     if (typeof request === 'string') return fail(request)

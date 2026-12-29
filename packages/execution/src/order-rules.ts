@@ -4,6 +4,7 @@ import {
   dec,
   sellReservation,
   isMultiple,
+  validQuantity,
   ZERO,
   type Account,
   type Dec,
@@ -32,10 +33,11 @@ export type BracketChange = {
 }
 type Failure = Extract<GatewayResult, { ok: false }>
 type Context = { account: Account; target: Pick<Venue, 'validate' | 'ashare'>; spec: InstrumentSpec }
-type Existing = OrderFields & Pick<Order, 'id' | 'filledQty' | 'tif'>
-type Options = { tif: Tif; exempt?: ReadonlySet<string> | undefined; withBracket?: boolean }
+type Existing = OrderFields & Pick<Order, 'id' | 'filledQty' | 'tif' | 'reduceOnly'>
+type Options = { tif: Tif; exempt?: ReadonlySet<string> | undefined; withBracket?: boolean; reduceOnly?: boolean }
 type Submission = 'place' | 'protection' | 'level' | 'released' | 'reverse' | { confirmedSale: Dec }
 type Inventory = {
+  reduceRoom: (order: { accountId: string; instrument: string; side: Order['side'] }) => Dec | null
   ordersOf: (accountId: string) => Order[]
   netQty: (accountId: string, instrument: string) => string
   isLiveOrder: (order: Order) => boolean
@@ -52,11 +54,11 @@ function pass<T, Op extends 'submit' | 'amend' | 'bracket' | 'restore'>(value: T
 
 export type OrderRules = ReturnType<typeof createOrderRules>
 
-export function createOrderRules({ ordersOf, netQty, isLiveOrder }: Inventory) {
+export function createOrderRules({ ordersOf, netQty, isLiveOrder, reduceRoom }: Inventory) {
   function check(
     { target, account, spec }: Context,
     order: OrderFields,
-    { tif, exempt, withBracket }: Options,
+    { tif, exempt, withBracket, reduceOnly }: Options,
     when: Submission | 'amend',
     old?: Existing,
   ): Failure | null {
@@ -68,7 +70,24 @@ export function createOrderRules({ ordersOf, netQty, isLiveOrder }: Inventory) {
     const checkLimit = price !== null && (!old || changed(price, old.price) || total.gt(old.qty))
     const stopChanged = stopPrice !== null && (!old || changed(stopPrice, old.stopPrice))
     const remaining = old ? total.minus(old.filledQty) : total
-    const checkSale = !protection && side === 'sell' && (!old || total.gt(old.qty))
+    const checkSale = !protection && side === 'sell' && (!old || total.gt(old.qty) || account.source === 'paper')
+    if (quantityChanged && account.paper?.market !== 'ashare' && when !== 'protection') {
+      const step = dec(spec.qtyStep)
+      const min = dec(spec.minQty ?? spec.qtyStep)
+      const canClose =
+        (account.paper?.market === 'crypto' || account.source === 'replay') &&
+        (reduceOnly || (side === 'sell' && !spec.allowShort))
+      const balance = canClose ? (reduceRoom({ accountId: account.id, instrument, side }) ?? undefined) : undefined
+      if (!validQuantity(total, step, min, balance?.plus(old?.filledQty ?? 0)))
+        return reject(
+          'invalid',
+          /*i18n*/ {
+            id: 'execution.invalid.qtyStep',
+            message: 'qty {qty} 不符合最小量 {min} 和数量步长 {qtyStep}',
+            values: { qty, min: canon(min), qtyStep: spec.qtyStep },
+          },
+        )
+    }
     if (!protection) {
       // 现货平仓在撤单前已经问过场所，反手续单在开仓前已按实际成交量复核锁、风控和保证金。
       const own =
@@ -89,10 +108,7 @@ export function createOrderRules({ ordersOf, netQty, isLiveOrder }: Inventory) {
           },
         )
     } else {
-      if (
-        quantityChanged &&
-        (!total.gt(0) || ((when !== 'protection' || spec.kind !== 'stock') && !isMultiple(total, dec(spec.qtyStep))))
-      )
+      if (quantityChanged && !total.gt(0))
         return reject(
           'invalid',
           /*i18n*/ { id: 'execution.invalid.badQtyStep', message: 'qty 要是大于 0、符合数量步长的十进制字符串' },
@@ -170,7 +186,7 @@ export function createOrderRules({ ordersOf, netQty, isLiveOrder }: Inventory) {
     exempt?: Set<string>,
   ) {
     const tif = TIFS.find((value) => value === old.tif) ?? 'GTC'
-    const options = { tif, exempt: (exempt ?? new Set<string>()).add(old.id) }
+    const options = { tif, reduceOnly: old.reduceOnly === true, exempt: (exempt ?? new Set<string>()).add(old.id) }
     return check(context, { ...old, ...patch }, options, when, old) ?? pass(patch, 'amend')
   }
   function bracket(

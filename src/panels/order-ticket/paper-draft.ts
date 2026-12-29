@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { OrderDraft } from '@katana-ui/react/blocks'
-import { canon, D, dec, floorLot, isMultiple, parseDec, type Dec } from '@katanaview/ledger'
+import { canon, D, dec, validQuantity, floorLot, isMultiple, parseDec, type Dec } from '@katanaview/ledger'
 import { t } from '@lingui/core/macro'
 import type { OrderRequest } from '../../execution/client'
 import { ticketRequest } from '../kit/order/order-ticket-model'
@@ -11,6 +11,7 @@ type PaperContext = {
   /** 一张对应的基础币数，qtyStep 按基础币计。 */
   contractSize: string
   qtyStep: string
+  minQty?: string
   tickSize: string
   min?: string
   balance?: string
@@ -43,9 +44,17 @@ export function paperRequest(draft: OrderDraft, context: PaperContext): OrderReq
   const tick = measure(context.tickSize)
   if (!size?.gt(0) || !lot?.gte(0) || !tick?.gte(0)) return t`品种规格不完整`
   const value = dec(String(draft.contracts)).times(size)
+  const rounded = aligned(value, lot)
   const qty =
     context.min === undefined
-      ? aligned(value, lot)
+      ? validQuantity(
+          rounded ? dec(rounded) : value,
+          lot,
+          dec(context.minQty ?? context.qtyStep),
+          context.balance ? dec(context.balance) : undefined,
+        )
+        ? (rounded ?? canon(value))
+        : null
       : value.isInteger() &&
           value.gt(0) &&
           value.eq(

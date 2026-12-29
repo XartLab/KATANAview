@@ -1906,6 +1906,11 @@ msgstr "{led} 分"
 msgid "execution.invalid.legSide"
 msgstr "{leg}价要{direction}最新价 {last}"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.plan.legCanceled"
+msgstr "{leg}已撤销"
+
 #: src/analysis/fin-brief/request.ts
 msgid "{line}。"
 msgstr "{line}。"
@@ -5884,9 +5889,9 @@ msgid "service.qmt.cliBridge"
 msgstr "qmtcli 读不到账户：确认 QMT 已登录、策略桥在运行（qmtcli doctor --accept 全绿）"
 
 #. js-lingui-explicit-id
-#: packages/execution/src/gateway.ts
+#: packages/execution/src/order-rules.ts
 msgid "execution.invalid.qtyStep"
-msgstr "qty {qty} 不是数量步长 {qtyStep} 的整数倍"
+msgstr "qty {qty} 不符合最小量 {min} 和数量步长 {qtyStep}"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -6593,6 +6598,11 @@ msgstr "上一次反手还没有结果，等它办完再操作"
 #: src/shell/workspace/WorkspaceTourCard.tsx
 msgid "上一步"
 msgstr "上一步"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.plan.awaiting"
+msgstr "上一步的场所回报待核实，未继续执行"
 
 #: src/shell/settings/TranslationEditor.tsx
 msgid "上下文"
@@ -32765,6 +32775,12 @@ msgstr "部分个股没取到，数字偏少：{0}"
 #: src/analysis/adapters/MoneyShiftView.tsx
 msgid "部分分钟缺数据（留空，不补）：{0}"
 msgstr "部分分钟缺数据（留空，不补）：{0}"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+#: packages/execution/src/venue-exits.ts
+msgid "execution.plan.partial"
+msgstr "部分完成：{why}。仍在场：{live}。待核实：{unknown}。未恢复（含缺失保护或场所不支持还原）：{missing}"
 
 #: src/shell/settings/ConflictRow.tsx
 #: src/shell/settings/ImportPreviewCard.tsx

@@ -575,7 +575,14 @@ export function createGateway(deps: GatewayDeps) {
   const commissions = new Map<string, { rate: Dec; perUnit: Dec }>()
   const specOfVenue = (instrument: string) => {
     const spec = specCache.get(instrument)
-    return spec ? { tickSize: spec.tickSize, qtyStep: spec.qtyStep, longOnly: spec.allowShort === false } : null
+    return spec
+      ? {
+          tickSize: spec.tickSize,
+          qtyStep: spec.qtyStep,
+          minQty: spec.minQty,
+          longOnly: spec.allowShort === false,
+        }
+      : null
   }
   const transaction = deps.transaction ?? (<T>(run: () => T): T => run())
   // 挂着的只减仓单成交前复核：这个方向现在还能减多少（双向持仓看要平的那条腿，净持仓看净仓）
@@ -1002,14 +1009,21 @@ export function createGateway(deps: GatewayDeps) {
       if (!input) return null
       if (!result(write({ type: 'instrument.upsert', spec: input })).ok) return null
       spec = (ledger.queryAll({ kind: 'instruments' }) as InstrumentSpec[]).find((item) => item.ref === instrument)
-    } else if (spec.dustBelow === undefined) {
-      // 老库里存的规格没有 dustBelow（#1702 之前写的）：目录里有就补上，零头才认得出来
+    } else {
       const input = deps.specFor(instrument)
-      if (
+      if (input?.minQty !== undefined && (input.minQty !== spec.minQty || input.qtyStep !== spec.qtyStep)) {
+        if (
+          !result(write({ type: 'instrument.upsert', spec: { ...spec, minQty: input.minQty, qtyStep: input.qtyStep } }))
+            .ok
+        )
+          return null
+        spec = storedSpec(instrument)
+      } else if (
+        spec.dustBelow === undefined &&
         input?.dustBelow !== undefined &&
         result(write({ type: 'instrument.upsert', spec: { ...spec, dustBelow: input.dustBelow } })).ok
       )
-        spec = (ledger.queryAll({ kind: 'instruments' }) as InstrumentSpec[]).find((item) => item.ref === instrument)
+        spec = storedSpec(instrument)
     }
     if (spec) specCache.set(instrument, spec)
     return spec ?? null
@@ -1136,7 +1150,7 @@ export function createGateway(deps: GatewayDeps) {
       .derive()
       .positions(accountId)
       .find((row) => row.instrument === instrument && row.leg === 'net')?.qty ?? '0'
-  const rules = createOrderRules({ ordersOf, netQty, isLiveOrder })
+  const rules = createOrderRules({ ordersOf, netQty, isLiveOrder, reduceRoom })
 
   // ---- 风控（决策记录 0021） ----
 
@@ -1905,15 +1919,6 @@ export function createGateway(deps: GatewayDeps) {
     const qty = normalize(request.qty)
     if (qty === null || !parseDec(qty)!.gt(0))
       return reject('invalid', /*i18n*/ { id: 'execution.invalid.badQty', message: 'qty 要是大于 0 的十进制字符串' })
-    if (account.paper?.market !== 'ashare' && !isMultiple(parseDec(qty)!, parseDec(spec.qtyStep)!))
-      return reject(
-        'invalid',
-        /*i18n*/ {
-          id: 'execution.invalid.qtyStep',
-          message: 'qty {qty} 不是数量步长 {qtyStep} 的整数倍',
-          values: { qty, qtyStep: spec.qtyStep },
-        },
-      )
 
     const blank = (value: unknown) => value === undefined || value === null
     let price: string | null = null
@@ -2033,6 +2038,7 @@ export function createGateway(deps: GatewayDeps) {
       {
         tif,
         withBracket: Boolean(takeProfit || stopLoss),
+        reduceOnly: request.reduceOnly === true,
         exempt: exemptions(account, spec, clearing, request.reduceOnly === true),
       },
     )
@@ -2183,6 +2189,12 @@ export function createGateway(deps: GatewayDeps) {
       time: fill.time,
       execId,
       orderId: fill.orderId,
+      ...(account.positionMode === 'hedge'
+        ? {
+            positionSide:
+              (fill.side === 'buy') !== !!orderOf(fill.orderId)?.reduceOnly ? ('long' as const) : ('short' as const),
+          }
+        : {}),
       liquidity: fill.liquidity,
       fees,
       ...(fill.pricing ? { pricing: fill.pricing } : {}),
@@ -3288,7 +3300,7 @@ export function createGateway(deps: GatewayDeps) {
           type: 'order.update',
           updates: failed.map((id) => ({
             id,
-            patch: { state: 'rejected' as const, endedAt: now, comment: '场所拒绝：' + messageText(outcome.message) },
+            patch: { state: 'rejected' as const, endedAt: now, comment: messageText(outcome.message) },
           })),
         })
       deps.inflight?.after(ids.filter((id) => !pendingIds.includes(id)))
@@ -3300,7 +3312,7 @@ export function createGateway(deps: GatewayDeps) {
       'execution',
       `${account.name} ${entry.side === 'buy' ? '买' : '卖'} ${entry.qty} ${instrument}（${entry.type}${entry.price ? ` @${entry.price}` : ''}${entry.stopPrice ? ` 触发 ${entry.stopPrice}` : ''}）已提交${inputs.length > 1 ? '，带括号单' : ''}`,
     )
-    return { ok: true, id: at(ids, 0), ids }
+    return { ok: true, id: at(ids, 0), ids, ...(pendingIds.length ? { pending: true as const } : {}) }
   }
 
   type By = 'ui' | 'accepted'
@@ -3329,7 +3341,11 @@ export function createGateway(deps: GatewayDeps) {
    * 只减仓的单（下单面板「平仓」页签）：成交后会加仓或开出反向仓位就拒，平仓永远不会开出反方向。
    * 双向持仓账户按要平的那条腿判（卖平多、买平空），净持仓按净仓判；同向挂着的减仓单先占掉额度（同交易锁的判据）。
    */
-  function reduceOnlyBlock(prepared: Prepared, side: Side): GatewayResult | null {
+  function reduceOnlyBlock(
+    prepared: Pick<Prepared, 'account' | 'spec' | 'price' | 'stopPrice' | 'qty' | 'takeProfit' | 'stopLoss'>,
+    side: Side,
+    omit?: string,
+  ): GatewayResult | null {
     if (prepared.takeProfit !== null || prepared.stopLoss !== null)
       return reject('invalid', /*i18n*/ { id: 'execution.reduceOnly.noExits', message: '只减仓的单不能带止盈止损' })
     const { account, spec } = prepared
@@ -3349,7 +3365,7 @@ export function createGateway(deps: GatewayDeps) {
     const guards =
       prepared.price === null && prepared.stopPrice === null ? guardsOf(account.id, spec.ref).map(({ id }) => id) : []
     const others = ordersOf(account.id).filter(({ id }) => !guards.includes(id))
-    const resting = restingSameSideQty(others, account.id, spec.ref, side)
+    const resting = restingSameSideQty(others, account.id, spec.ref, side, omit)
     if (classifyPlace({ side, qty: dec(prepared.qty), withExits: false }, net, resting) === 'reduce') return null
     return reject(
       'position',
@@ -3908,11 +3924,7 @@ export function createGateway(deps: GatewayDeps) {
     }
     if (patch.qty !== undefined) {
       const qty = normalize(patch.qty)
-      if (
-        qty === null ||
-        !parseDec(qty)!.gt(0) ||
-        (account.paper?.market !== 'ashare' && !isMultiple(parseDec(qty)!, parseDec(spec.qtyStep)!))
-      )
+      if (qty === null || !parseDec(qty)!.gt(0))
         return reject(
           'invalid',
           /*i18n*/ { id: 'execution.invalid.badQtyStep', message: 'qty 要是大于 0、符合数量步长的十进制字符串' },
@@ -3957,6 +3969,22 @@ export function createGateway(deps: GatewayDeps) {
       protection ? undefined : exemptions(account, spec, clearing, reduced),
     )
     if (!checked.ok) return checked
+    if (reduced && !protection && !clearing) {
+      const blocked = reduceOnlyBlock(
+        {
+          account,
+          spec,
+          price: clean.price ?? order.price,
+          stopPrice: clean.stopPrice ?? order.stopPrice,
+          qty: canon(dec(clean.qty ?? order.qty).minus(order.filledQty)),
+          takeProfit: null,
+          stopLoss: null,
+        },
+        order.side,
+        order.id,
+      )
+      if (blocked) return blocked
+    }
     if (lockEngaged()) {
       const gated = lockGate(
         classifyAmend(
@@ -4236,7 +4264,9 @@ export function createGateway(deps: GatewayDeps) {
    * 原样发出去交易所会拒「不是步长的整数倍」。步长是 0（不校验）的品种不动；不足一个步长的零头平不了，当作没有仓位。
    */
   function floorToStep(qty: Dec, instrument: string): Dec {
-    const step = dec(ensureSpec(instrument)?.qtyStep ?? '0')
+    const spec = ensureSpec(instrument)
+    if (spec?.minQty !== undefined) return qty
+    const step = dec(spec?.qtyStep ?? '0')
     if (!step.gt(0)) return qty
     const floored = floorLot(qty.abs(), step)
     return qty.isNegative() ? floored.negated() : floored
@@ -4404,8 +4434,9 @@ export function createGateway(deps: GatewayDeps) {
       told: false,
       cleared: new Map(book?.cleared),
     }
+    const target = venueFor(account)
+    if (!target) return reject('venue', /*i18n*/ { id: 'execution.venue.accountNoVenue', message: '这个账户没有场所' })
     closing.set(`${account.id}|${instrument}`, mark)
-    const target = venueFor(account)!
     const plan = opts?.autoCancel !== false && !book?.hanging ? clearFlipping(account, mark, side) : []
     const sent = sendClose(
       account,
@@ -4618,6 +4649,11 @@ export function createGateway(deps: GatewayDeps) {
         return sent
       },
     }))
+    if (remote(account)) {
+      for (const step of steps) runPlan(target, [step])
+      if (!mark.closeIds.length) closing.delete(`${account.id}|${instrument}`)
+      return closedEach(held, results)
+    }
     const outcome = runPlan(target, steps)
     if (!outcome.ok || !mark.closeIds.length) closing.delete(`${account.id}|${instrument}`)
     return outcome.ok ? closedEach(held, results) : outcome
@@ -5096,7 +5132,13 @@ export function createGateway(deps: GatewayDeps) {
         const id = step.id ?? result.id
         if (result.pending && id) {
           pending.push(id)
-          if (independentAdds || step.kind === 'release' || step === steps.at(-1)) continue
+          if (
+            independentAdds ||
+            step.kind === 'release' ||
+            (step.kind === 'close' && steps.at(-1)?.kind === 'reverse') ||
+            step === steps.at(-1)
+          )
+            continue
           finish?.(false)
           return partialPlan(
             target,
@@ -5170,7 +5212,7 @@ export function createGateway(deps: GatewayDeps) {
           const o = orderOf(id)
           return o?.exit ? id + ' ' + EXIT_LEG_TEXT[o.exit.leg] : id
         })
-        .join('、') || '—'
+        .join(', ') || '—'
     const message = /*i18n*/ {
       id: 'execution.plan.partial',
       message: '部分完成：{why}。仍在场：{live}。待核实：{unknown}。未恢复（含缺失保护或场所不支持还原）：{missing}',
@@ -5598,7 +5640,9 @@ export function createGateway(deps: GatewayDeps) {
       if (value === undefined) continue
       if (value === null) {
         if (!old) continue
-        const why = EXIT_LEG_TEXT[key] + '已撤销'
+        const why = messageText(
+          /*i18n*/ { id: 'execution.plan.legCanceled', message: '{leg}已撤销', values: { leg: EXIT_LEG_TEXT[key] } },
+        )
         remove.push(
           mode === 'held'
             ? {

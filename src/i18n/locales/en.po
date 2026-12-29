@@ -1906,6 +1906,11 @@ msgstr "{led} min"
 msgid "execution.invalid.legSide"
 msgstr "The {leg} price must be {direction} the last price {last}"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.plan.legCanceled"
+msgstr ""
+
 #: src/analysis/fin-brief/request.ts
 msgid "{line}。"
 msgstr ""
@@ -5884,9 +5889,9 @@ msgid "service.qmt.cliBridge"
 msgstr "qmtcli cannot read the account: confirm QMT is logged in and the strategy bridge is running (qmtcli doctor --accept all green)"
 
 #. js-lingui-explicit-id
-#: packages/execution/src/gateway.ts
+#: packages/execution/src/order-rules.ts
 msgid "execution.invalid.qtyStep"
-msgstr "qty {qty} is not a multiple of the quantity step {qtyStep}"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -6593,6 +6598,11 @@ msgstr "The last reverse has not finished yet. Try again when it has."
 #: src/shell/workspace/WorkspaceTourCard.tsx
 msgid "上一步"
 msgstr "Back"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.plan.awaiting"
+msgstr ""
 
 #: src/shell/settings/TranslationEditor.tsx
 msgid "上下文"
@@ -32765,6 +32775,12 @@ msgstr "Some stocks are missing, so counts run low: {0}"
 #: src/analysis/adapters/MoneyShiftView.tsx
 msgid "部分分钟缺数据（留空，不补）：{0}"
 msgstr "Missing minutes (lines break, nothing filled in): {0}"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+#: packages/execution/src/venue-exits.ts
+msgid "execution.plan.partial"
+msgstr ""
 
 #: src/shell/settings/ConflictRow.tsx
 #: src/shell/settings/ImportPreviewCard.tsx

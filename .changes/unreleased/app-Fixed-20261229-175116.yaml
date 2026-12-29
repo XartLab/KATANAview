@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: Paper orders now respect instrument sizes, keep protection intact after failed changes, and close residual positions on the correct side.
+time: 2026-12-29T17:51:16.2532152+08:00

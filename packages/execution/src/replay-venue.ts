@@ -174,7 +174,9 @@ export type ReplayVenueDeps = {
   port: ReplayPort
   /** 品种的最小价位与数量步长（"0" 是不取整）；认不得的品种返回 null。 */
   /** longOnly：不能做空的品种，卖出最多卖到没有仓位。 */
-  specOf: (instrument: string) => { tickSize: string; qtyStep: string; longOnly?: boolean } | null
+  specOf: (
+    instrument: string,
+  ) => { tickSize: string; qtyStep: string; minQty?: string | undefined; longOnly?: boolean } | null
   /** 页面标记：账户绑定的回放必须带它。 */
   token: string
   triggered: (id: string) => boolean
@@ -278,7 +280,8 @@ export function createReplayVenue({
     const config = configs.get(accountId) ?? DEFAULT_VENUE_CONFIG
     return {
       tickSize: dec(spec.tickSize),
-      qtyStep: dec(spec.qtyStep),
+      // 目录的申报步长只限制委托；撮合量由逐笔成交量和剩余仓位约束，允许全平零头。
+      qtyStep: spec.minQty === undefined ? dec(spec.qtyStep) : ZERO,
       slippageTicks: config.slippageTicks,
       limitTouchFills: config.limitTouchFills,
     }
@@ -446,6 +449,10 @@ export function createReplayVenue({
   function reduceChecked(accountId: string, all: Slot[], balances: Map<string, Dec>, time: number, touched: Set<Slot>) {
     return all.filter((slot) => {
       if (!(slot.reduceOnly || slot.closeOnTrigger) || !reduceRoom) return true
+      if (paper?.lookup.account(accountId)?.positionMode === 'hedge') {
+        const room = reduceRoom({ accountId, instrument: slot.instrument, side: slot.order.side })
+        return room === null || capTo(slot, room, time, touched)
+      }
       const net = netFor(accountId, slot.instrument, [slot], balances)
       if (net === null) return true
       const left = slot.order.side === 'sell' ? net : net.negated()
@@ -724,6 +731,7 @@ export function createReplayVenue({
    * live 是全部挂着的单，不只是这一笔参与撮合的：这一笔先让开的止损，后面几笔也要用到它。
    */
   function netFor(accountId: string, instrument: string, live: Slot[], balances: Map<string, Dec>): Dec | null {
+    if (paper?.lookup.account(accountId)?.positionMode === 'hedge') return null
     const known = balances.get(accountId)
     if (known) return known
     if (!live.some(exitOnly)) return null

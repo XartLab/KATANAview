@@ -67,7 +67,8 @@ export function createDerivation(data: LedgerData) {
   const stats = { computed: 0 }
 
   /** 小于它的数量交易所下不了单：数量步长；步长是 0（不校验，交易所品种）的用交易所的最小可交易量（dustBelow，#1702）。 */
-  const floorOf = (spec: InstrumentSpec): string => (dec(spec.qtyStep).gt(0) ? spec.qtyStep : (spec.dustBelow ?? '0'))
+  const floorOf = (spec: InstrumentSpec): string =>
+    spec.minQty !== undefined ? '0' : dec(spec.qtyStep).gt(0) ? spec.qtyStep : (spec.dustBelow ?? '0')
 
   const specOf = (instrument: string): SpecIn | null => {
     const spec = data.instruments.get(instrument)
