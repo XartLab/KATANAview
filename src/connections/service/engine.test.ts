@@ -175,6 +175,14 @@ describe('createEngineStore', () => {
     expect(await refused.store.instance('resume', 'trend-eth')).toEqual({ ok: false, message: 'no' })
   })
 
+  it('前一次还在等回执、这次没发出去：直说没发，不说可能已经改了', async () => {
+    const busy = async () => ({ ok: false as const, message: 'not sent', busy: true })
+    const { store } = setup(undefined, { release: busy, resolve: busy })
+    const wait = { ok: false, message: expect.stringContaining('没有发出去') as string }
+    expect(await store.release({ lock: 'halt', id: null, token: 't1' })).toEqual(wait)
+    expect(await store.resolve({ id: 'ex-1', token: 'k1' })).toEqual(wait)
+  })
+
   it('服务没配引擎：停止不记成「未确认」', async () => {
     const transport = createMemoryTransport((io) => {
       const clock = { now: () => T0, every: () => () => {} }

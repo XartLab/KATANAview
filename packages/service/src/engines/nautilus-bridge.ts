@@ -133,6 +133,8 @@ type CommandResult = EngineStopResult & {
   loosens?: string[]
   outcome?: string
   unanswered?: true
+  /** 前一条同类指令还在等回执，这一条没有发出去：一定没做。 */
+  busy?: true
 }
 
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]'])
@@ -236,7 +238,7 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
   const records = createInstanceRecords({ storage: options.recordStorage, now, log: options.log })
   let view: EngineView = { link: 'connecting', url, snapshot: null, receivedAt: null, records: records.states(null) }
   // 等回执的：键是 `指令` 或 `指令|实例 id`（回执带同样的 cmd 和 id）。
-  let waiting: { key: string; resolve: (result: CommandResult) => void }[] = []
+  let waiting: { key: string; body: string; resolve: (result: CommandResult) => void }[] = []
   // 等 preview 回答的：按发出去的 id 对。
   let previewWaiting: { id: string; resolve: (result: EnginePreviewResult) => void }[] = []
   let previewCount = 0
@@ -477,10 +479,13 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
       command.id === undefined || command.type === 'lock.release' || command.type === 'exception.resolve'
         ? command.type
         : `${command.type}|${command.id}`
-    if (key !== 'stop' && waiting.some((item) => item.key === key))
+    const body = JSON.stringify({ ...command, reason: undefined })
+    const ahead = key === 'stop' ? undefined : waiting.find((item) => item.key === key)
+    if (ahead)
       return Promise.resolve({
         ok: false,
-        unanswered: true,
+        // 在等的就是同一个动作：可能已经做成。内容不同：这一条肯定没做
+        ...(ahead.body === body ? { unanswered: true as const } : { busy: true as const }),
         message: `another ${label} is still waiting for the engine; this request was not sent`,
       })
     if (!socket.isOpen() || !socket.send(JSON.stringify(command))) {
@@ -491,6 +496,7 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
     return new Promise<CommandResult>((resolve) => {
       const item = {
         key,
+        body,
         resolve: (result: CommandResult) => {
           clearTimeout(timer)
           if (key === 'stop') {
@@ -1124,14 +1130,14 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
           ...(trimmed ? { reason: trimmed } : {}),
         },
         'drawdown gate change',
-      ).then(({ unanswered, instance: _instance, ...result }) =>
+      ).then(({ unanswered, busy, instance: _instance, ...result }) =>
         locked && !result.ok && result.loosens
           ? {
               ok: false,
               error: 'trading_locked' as const,
               message: 'trading is locked; unlock before loosening or turning off the account drawdown gate',
             }
-          : { ...result, ...(unanswered ? { error: 'unanswered' as const } : {}) },
+          : { ...result, ...(unanswered ? { error: 'unanswered' as const } : busy ? { error: 'busy' as const } : {}) },
       )
     },
     claim(command, id, positions) {

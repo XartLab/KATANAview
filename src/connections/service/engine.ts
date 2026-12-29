@@ -121,6 +121,12 @@ const asStopResult = (body: unknown): EngineStopResult => {
 
 /** 指令发出去了，没等到引擎回执：不等于没做成。 */
 const notAnswered = (body: unknown) => (body as { unanswered?: unknown } | null)?.unanswered === true
+/** 前一次操作还在等回执，这一次服务没有发给引擎。 */
+const notSent = (body: unknown) => {
+  const value = body as { busy?: unknown; error?: unknown } | null
+  return value?.busy === true || value?.error === 'busy'
+}
+const stillBusy = () => ({ ok: false as const, message: t`上一次操作还在等引擎答复，这次没有发出去，请稍后再试。` })
 const maybeDone = () => ({
   ok: false as const,
   message: t`引擎没在时限内答复，可能已经改了，以上面显示的为准。`,
@@ -359,6 +365,7 @@ export function createEngineStore(link: Link, now: () => number = Date.now): Eng
         if (refused?.error === 'limits_missing') return { ok: false, message: limitsMissing(refused.missing) }
         if (refused?.error === 'limits_unreadable')
           return { ok: false, message: t`额度档案读不出来，不知道它启动时要求的限额。先修好或移走本机的额度档案再恢复` }
+        if (notSent(body)) return stillBusy()
         const result = asStopResult(body)
         return !result.ok && notAnswered(body) ? { ...result, unanswered: true } : result
       } catch (error) {
@@ -372,6 +379,7 @@ export function createEngineStore(link: Link, now: () => number = Date.now): Eng
         const value = body as { ok?: unknown; message?: unknown; loosens?: unknown; error?: unknown } | null
         // 同解锁：服务的拒绝是给日志看的英文，换成界面同一句话。
         if (value?.error === 'trading_locked') return { ok: false, message: t`先解开顶栏的交易锁` }
+        if (notSent(body)) return stillBusy()
         if (value?.error === 'unanswered')
           return { ok: false, error: 'unanswered', message: t`引擎没在时限内答复，可能已经改了。` }
         const ok = value?.ok === true
@@ -388,6 +396,7 @@ export function createEngineStore(link: Link, now: () => number = Date.now): Eng
         // 服务的兜底拒绝是给日志看的英文，换成界面同一句话。
         if ((body as { error?: unknown } | null)?.error === 'trading_locked')
           return { ok: false, message: t`先解开顶栏的交易锁` }
+        if (notSent(body)) return stillBusy()
         if (notAnswered(body)) return maybeDone()
         return asStopResult(body)
       } catch (error) {
@@ -399,6 +408,7 @@ export function createEngineStore(link: Link, now: () => number = Date.now): Eng
         const [body] = await request(link, 'engine.exception.resolve', input)
         if ((body as { error?: unknown } | null)?.error === 'trading_locked')
           return { ok: false, message: t`先解开顶栏的交易锁` }
+        if (notSent(body)) return stillBusy()
         if (notAnswered(body)) return maybeDone()
         const result = asStopResult(body)
         // 关掉后引擎说放开了什么，原样给界面。

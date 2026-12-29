@@ -6584,6 +6584,10 @@ msgstr "Previous week"
 msgid "service.trading.reversing"
 msgstr "The last reverse has not finished yet. Try again when it has."
 
+#: src/connections/service/engine.ts
+msgid "上一次操作还在等引擎答复，这次没有发出去，请稍后再试。"
+msgstr "The previous action is still waiting for the engine, so this one was not sent. Try again shortly."
+
 #: src/shell/workspace/WorkspaceTourCard.tsx
 msgid "上一步"
 msgstr "Back"
