@@ -361,6 +361,11 @@ msgstr "从上市后第一期（{0}）查起，按公告日与法定截止日"
 msgid "从来源最早的一期（{0}）查起：上市日不知道，更早的该不该有不知道"
 msgstr "从来源最早的一期（{0}）查起：上市日不知道，更早的该不该有不知道"
 
+#: src/panels/data-status/DataHealthBody.tsx
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "仓库只读：写入锁建不了，每隔一会儿自动再试，原因见本机服务的日志"
+msgstr "仓库只读：写入锁建不了，每隔一会儿自动再试，原因见本机服务的日志"
+
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "仓库只读：别的进程持有写入锁"
 msgstr "仓库只读：别的进程持有写入锁"
@@ -368,6 +373,11 @@ msgstr "仓库只读：别的进程持有写入锁"
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "仓库只读：别的进程持有写入锁，只能看不能重取"
 msgstr "仓库只读：别的进程持有写入锁，只能看不能重取"
+
+#: src/panels/data-status/DataHealthBody.tsx
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "仓库只读：数据目录所在的磁盘不支持硬链接（如 exFAT），换到 NTFS、ext4、APFS 的磁盘才能存"
+msgstr "仓库只读：数据目录所在的磁盘不支持硬链接（如 exFAT），换到 NTFS、ext4、APFS 的磁盘才能存"
 
 #: src/panels/data-status/use-health-text.ts
 msgid "仓库只读（别的进程持有写入锁），取不了"

@@ -10,6 +10,7 @@ import type { HistoryCacheControl } from '@katanaview/market/wire/serve'
 import { composeChannels, createConnectionList, type ConnectionListAdmin } from './connection-list.ts'
 import { firstAdmin, type ConnectionAdmin, type CredentialAdmin } from './credential-admin.ts'
 import { createSeriesStore, withDaySeries } from './exchanges/ashare/day-series.ts'
+import { createIntradayStore, withIntradaySeries } from './exchanges/ashare/intraday-series.ts'
 import { createBoardIntradayStore, withBoardIntraday } from './exchanges/ashare/board-intraday.ts'
 import { withSealBook } from './exchanges/ashare/seal-book.ts'
 import { ASHARE_SOURCE_ID, ashareAdapter } from './exchanges/ashare/index.ts'
@@ -96,11 +97,20 @@ export type ProductionOptions = {
   closePipelineAtStart?: false
 }
 
+/**
+ * 关服务时最多等存档写多久：4 秒。桌面外壳发出 shutdown 5 秒后强杀（packages/desktop 的 KILL_AFTER_MS），给后面几步留 1 秒；
+ * 一次存档改名失败最多重试 0.75 秒（replace-file.ts 的 WAITS），正常远用不到。网页版没有外壳强杀，靠它不会一直挂着。
+ */
+const CLOSE_LIMIT_MS = 4_000
+
 /** 数据源，加上交给 createService 的几个管理口：历史缓存、密钥（交易所的和按配置接的数据源的 token）、按配置接的数据源（#450）。 */
 export type ProductionSources = {
   sources: LiveSources
   historyControl: HistoryCacheControl
-  /** 把衍生品存档、逐笔存档还没落盘的写完（关服务时 sources.close 之后等它，最近两秒的强平、最近几分钟的逐笔才不丢）。 */
+  /**
+   * 把还没落盘的写完、放掉数据目录的写入锁：衍生品存档，再是历史缓存（逐笔、K 线仓库、A 股几份存档在途的写）。关服务时 sources.close
+   * 停了数据源之后等它，最近两秒的强平、最近几分钟的逐笔、正在写的那一分钟才不丢。最多等 CLOSE_LIMIT_MS。
+   */
   flushDerivatives: () => Promise<void>
   credentials: () => readonly CredentialAdmin[]
   connections: ConnectionAdmin | undefined
@@ -208,12 +218,12 @@ export function createProductionSources({
     .then(() => tdxLocal.refresh())
     .catch((error: unknown) => log('tdx-local could not be read', error))
   // 日序列存档只开一份：A 股连接器读它（情绪走势里的涨跌分布），外面的 withDaySeries 写它。
-  const daySeries = createSeriesStore({ dataDir, writer: history.writer, log })
+  const daySeries = createSeriesStore({ dataDir, writer: history.writeLock, log })
   // 板块盘中快照也只开一份：外面的 withBoardIntraday 每分钟写，A 股连接器的板块异动读它排每分钟的涨跌榜（board-ranks.ts）。
   const boardIntraday = createBoardIntradayStore({ dataDir, log })
   const ashare = ashareAdapter({
     dataDir,
-    writer: history.writer,
+    writer: history.writeLock,
     daySeries,
     boardIntraday,
     historyCache,
@@ -241,13 +251,21 @@ export function createProductionSources({
         derivatives,
         onReconnect: () => history.reconnected(BINANCE_SOURCE_ID),
       }),
+      // 盘中分钟序列（#2367）包在日序列存档外面：交易时段每分钟存一行，cn.intradaySeries 从它读。
       // 板块盘中轮动的分钟快照（board-intraday.ts）包在外面：它只读 cn.fundFlow，不碰日序列存档。
       // 封板盘口（seal-book.ts）在最外面：只读涨跌停池与目录，五档跟着 ashare 的 depth5 路由。
       withSealBook(
-        withBoardIntraday(withDaySeries(ashare, { store: daySeries, log }), {
-          store: boardIntraday,
-          log,
-        }),
+        withBoardIntraday(
+          withIntradaySeries(withDaySeries(ashare, { store: daySeries, log }), {
+            store: createIntradayStore({ dataDir, writer: history.writeLock }),
+            live: systemClock,
+            log,
+          }),
+          {
+            store: boardIntraday,
+            log,
+          },
+        ),
         { depth: ashare.sealDepth, log },
       ),
       nasdaqAdapter(),
@@ -366,7 +384,18 @@ export function createProductionSources({
     sources,
     historyControl,
     flushDerivatives: async () => {
-      await Promise.all([derivatives.close(), history.trades?.close()])
+      let timer: ReturnType<typeof setTimeout> | undefined
+      const late = new Promise<void>((resolve) => {
+        timer = setTimeout(() => {
+          log(`关服务时存档 ${CLOSE_LIMIT_MS / 1000} 秒还没写完，不再等`)
+          resolve()
+        }, CLOSE_LIMIT_MS)
+      })
+      // 两边各收各的：一边关不下来，不耽误另一边落盘。
+      const closed = Promise.allSettled([derivatives.close(), history.close()]).then((results) => {
+        for (const result of results) if (result.status === 'rejected') log('关服务时有存档没收好', result.reason)
+      })
+      await Promise.race([closed, late]).finally(() => clearTimeout(timer))
     },
     ...createSourceManagement(custom, tokens, venues, systemClock, dataDir),
     connections: composeConnectionAdmin({

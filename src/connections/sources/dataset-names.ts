@@ -60,6 +60,7 @@ const NAMES: Readonly<Record<string, MessageDescriptor>> = {
   'cn.marketStats': msg`大盘指标`,
   'cn.marketTrend': msg`趋势强度`,
   'cn.dailyBars': msg`日 K（按日期区间）`,
+  'cn.intradaySeries': msg`盘中走势`,
   'cn.marketPhase': msg`情绪周期`,
   'cn.mainline': msg`市场主线`,
   'cn.abnormalEdge': msg`异动边缘`,

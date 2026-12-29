@@ -236,7 +236,7 @@ describe('日序列存档', () => {
 
   it('只读的第二个进程：存的只留在自己内存里，不动数据目录', async () => {
     folder = await mkdtemp(join(tmpdir(), 'day-series-'))
-    const store = createSeriesStore({ dataDir: folder, writer: Promise.resolve(false) })
+    const store = createSeriesStore({ dataDir: folder, writer: { held: () => false, write: async () => undefined } })
     const table: DatasetTable = {
       dataset: 'cn.breadth',
       asOf: 1,

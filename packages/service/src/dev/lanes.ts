@@ -42,6 +42,7 @@ import type { createCnWatchHub } from '../watch/cn-watch-route.ts'
 import { createCnWatchStore } from '../watch/cn-watch-store.ts'
 import type { DatasetRow } from '@katanaview/market/wire/dataset'
 import { createSeriesStore, withDaySeries } from '../exchanges/ashare/day-series.ts'
+import { createIntradayStore, withIntradaySeries } from '../exchanges/ashare/intraday-series.ts'
 import { createAshareUniverse } from './sim-ashare-universe.ts'
 import { simAdapter, SIM_SOURCE_ID, type SimFault } from './sim-source.ts'
 import { createManualClock, type ManualClock } from './manual-clock.ts'
@@ -219,9 +220,12 @@ export function createLanes({
             adapter.info().id === SIM_SOURCE_ID
               ? // 模拟 A 股也走日序列存档（每条车道一份内存里的）：浏览器测试拨时钟存几天、再按日期取回，走的是真路径。
                 withOverrides(
-                  withDaySeries(
-                    simAdapter({ barsOnly, fault, universe: fullMarket ? createAshareUniverse() : undefined }),
-                    { store: createSeriesStore({}) },
+                  withIntradaySeries(
+                    withDaySeries(
+                      simAdapter({ barsOnly, fault, universe: fullMarket ? createAshareUniverse() : undefined }),
+                      { store: createSeriesStore({}) },
+                    ),
+                    { store: createIntradayStore({ now: () => clock.now() }), live: clock },
                   ),
                   overrides,
                 )

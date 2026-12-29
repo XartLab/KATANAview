@@ -19,8 +19,9 @@
   padding: 8px var(--inset-x);
   border-bottom: 1px solid var(--line-100);
 }
+/* 基准宽取自己的字宽：右边的提示放不下时换到下一行，不把这里挤成竖排。 */
 .kc-data-summary {
-  flex: 1;
+  flex: 1 1 auto;
   color: var(--ink-100);
 }
 .kc-data-stale {

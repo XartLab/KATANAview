@@ -2,6 +2,7 @@
 import { readdir, rm, type FileHandle } from 'node:fs/promises'
 import { join } from 'node:path'
 import { msToNs } from '@katanaview/market/wire/standard/fixed'
+import type { LockProblem } from '@katanaview/market/wire/trade-archive'
 import { INDEX_FRAME_LEN, INDEX_PATTERN, decodeIndex, encodeFileHead } from './dbn.ts'
 import { appendFrames, readAt, withFile, writeWhole } from './file.ts'
 import { dataDir, filePath, tmpDir, unsafeSegment } from './layout.ts'
@@ -57,6 +58,8 @@ type DayFile = { path: string; goodEnd: number; frames: Frame[] }
 
 export type TradesStore = {
   readonly readOnly: boolean
+  /** 只读是因为写入锁建不了（write-lock.ts）；没有就是别的进程占着。 */
+  readonly lockProblem?: LockProblem
   /** 有逐笔的品种。 */
   instruments(): Promise<string[]>
   /** 连续的段，按号升序；接得上的帧已经并在一起。 */
@@ -109,6 +112,7 @@ export function createTradesStore(options: {
   dir: string
   /** 现在能不能写：写入锁可能过一会儿才拿到（warehouse.ts 的接手）。 */
   readOnly: () => boolean
+  lockProblem?: () => LockProblem | undefined
   now: () => number
   log?: (message: string, error?: unknown) => void
 }): TradesStore {
@@ -260,6 +264,9 @@ export function createTradesStore(options: {
   return {
     get readOnly() {
       return readOnly()
+    },
+    get lockProblem() {
+      return options.lockProblem?.()
     },
     instruments,
     async runs(instrument) {

@@ -81,6 +81,8 @@ export const DATASET_TRUST = {
   'cn.shortTerm': { trust: 'platform', name: msg`短线情绪` },
   // 指数页（#2661）：日 K 是上游给的开高低收与成交量，同别的行情表。
   'cn.dailyBars': { trust: 'platform', name: msg`日 K` },
+  // 盘中分钟序列（#2367）：本机服务每分钟存的盘面读数（家数、涨停、情绪分、昨日涨停表现），都是行情算出来的数。
+  'cn.intradaySeries': { trust: 'platform', name: msg`盘中走势` },
   'cn.emotionStocks': { trust: 'platform', name: msg`情绪曲线明细` },
   'cn.dailyDigest': { trust: 'platform', name: msg`每日数据汇总` },
   // 大盘指标与趋势强度（#2654）：由全市场快照与本机日线存档算出来的数。

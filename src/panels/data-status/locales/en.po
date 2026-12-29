@@ -361,6 +361,11 @@ msgstr "Checked from the first period after listing ({0}), by announcement date 
 msgid "从来源最早的一期（{0}）查起：上市日不知道，更早的该不该有不知道"
 msgstr "Checked from the source's earliest period ({0}): the listing date is unknown, so earlier periods can't be judged"
 
+#: src/panels/data-status/DataHealthBody.tsx
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "仓库只读：写入锁建不了，每隔一会儿自动再试，原因见本机服务的日志"
+msgstr ""
+
 #: src/panels/data-status/DataStatusBody.tsx
 msgid "仓库只读：别的进程持有写入锁"
 msgstr "Warehouse is read-only: another process holds the write lock"
@@ -368,6 +373,11 @@ msgstr "Warehouse is read-only: another process holds the write lock"
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "仓库只读：别的进程持有写入锁，只能看不能重取"
 msgstr "Store is read-only: another process holds the write lock, so you can look but not re-fetch"
+
+#: src/panels/data-status/DataHealthBody.tsx
+#: src/panels/data-status/DataStatusBody.tsx
+msgid "仓库只读：数据目录所在的磁盘不支持硬链接（如 exFAT），换到 NTFS、ext4、APFS 的磁盘才能存"
+msgstr ""
 
 #: src/panels/data-status/use-health-text.ts
 msgid "仓库只读（别的进程持有写入锁），取不了"

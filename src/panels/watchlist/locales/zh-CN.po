@@ -779,6 +779,21 @@ msgstr "多股对比"
 msgid "多股对比这一组"
 msgstr "多股对比这一组"
 
+#. placeholder {0}: locked.length
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "存不了 {0}（写入锁建不了）"
+msgstr "存不了 {0}（写入锁建不了）"
+
+#. placeholder {0}: locked.length
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "存不了 {0}（别的进程在写）"
+msgstr "存不了 {0}（别的进程在写）"
+
+#. placeholder {0}: locked.length
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "存不了 {0}（磁盘不支持硬链接）"
+msgstr "存不了 {0}（磁盘不支持硬链接）"
+
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "完成"
 msgstr "完成"
@@ -1140,6 +1155,11 @@ msgstr "数据源没给这只品种的日 K"
 msgid "数据源还没给出交易所"
 msgstr "数据源还没给出交易所"
 
+#. placeholder {0}: codes(locked)
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "数据目录所在的磁盘不支持硬链接（如 exFAT），换到 NTFS、ext4、APFS 的磁盘才能存日 K：{0}"
+msgstr "数据目录所在的磁盘不支持硬链接（如 exFAT），换到 NTFS、ext4、APFS 的磁盘才能存日 K：{0}"
+
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "新列表的名字"
 msgstr "新列表的名字"
@@ -1260,10 +1280,20 @@ msgstr "未接行情"
 msgid "未连接实时行情。"
 msgstr "未连接实时行情。"
 
+#. placeholder {0}: codes(locked)
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "本地仓库的写入锁建不了，现在补不了日 K，每隔一会儿自动再试，原因见本机服务的日志：{0}"
+msgstr "本地仓库的写入锁建不了，现在补不了日 K，每隔一会儿自动再试，原因见本机服务的日志：{0}"
+
 #: src/panels/watchlist/DailyStatusTag.tsx
 msgctxt "tooltip"
 msgid "本地仓库被别的进程占着，只能读不能写，补不了日 K"
 msgstr "本地仓库被别的进程占着，只能读不能写，补不了日 K"
+
+#. placeholder {0}: codes(locked)
+#: src/panels/watchlist/WatchlistBody.tsx
+msgid "本地仓库被别的进程占着，只能读不能写，补不了日 K：{0}"
+msgstr "本地仓库被别的进程占着，只能读不能写，补不了日 K：{0}"
 
 #: src/panels/watchlist/fin-columns.ts
 msgid "本期或去年同期的报告里没有这个数"

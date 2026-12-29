@@ -13,6 +13,7 @@ import { generateToken } from '../access.ts'
 import { handoffPath, removeHandoff, writeHandoff } from '../handoff.ts'
 import { parseHostMessage } from '../protocol.ts'
 import { createSeriesStore, withDaySeries, type SeriesStore } from '../exchanges/ashare/day-series.ts'
+import { createIntradayStore, withIntradaySeries } from '../exchanges/ashare/intraday-series.ts'
 import {
   createBoardIntradayStore,
   withBoardIntraday,
@@ -158,7 +159,7 @@ function binanceFromEnv(
 function ashareFromEnv(
   env: NodeJS.ProcessEnv,
   dataDir: string | undefined,
-  { cache: historyCache, writer }: ServiceHistoryCache,
+  { cache: historyCache, writeLock: writer }: ServiceHistoryCache,
   extra: readonly AshareProvider[],
   dynamic: AshareProviderSet,
   daySeries: SeriesStore,
@@ -391,7 +392,7 @@ async function main() {
   })
   await tdxSettings.load()
   await tdxLocal.refresh()
-  const daySeries = createSeriesStore({ dataDir, writer: history.writer })
+  const daySeries = createSeriesStore({ dataDir, writer: history.writeLock })
   const refresh = createRefreshStore({
     ...(dataDir ? { file: join(dataDir, 'refresh-settings.json') } : {}),
     log: (message, error) => console.error(`[refresh] ${message}`, error ?? ''),
@@ -413,9 +414,15 @@ async function main() {
   if (ashare)
     adapters.push(
       withSealBook(
-        withBoardIntraday(withDaySeries(ashare, { store: daySeries }), {
-          store: boardIntraday,
-        }),
+        withBoardIntraday(
+          withIntradaySeries(withDaySeries(ashare, { store: daySeries }), {
+            store: createIntradayStore({ dataDir, writer: history.writeLock }),
+            live: systemClock,
+          }),
+          {
+            store: boardIntraday,
+          },
+        ),
         { depth: ashare.sealDepth },
       ),
     )
