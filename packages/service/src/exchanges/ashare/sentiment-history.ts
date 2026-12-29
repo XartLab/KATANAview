@@ -97,6 +97,8 @@ export function createSentimentHistory(options: SentimentHistoryOptions) {
         Object.assign(base, derived)
         // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 数的来历，给人看，不进界面的翻译
         missing.push('涨停几列由日线推算（没有涨停四池的存档）')
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
+        if (derived.maxStreak === null) missing.push('日线存档不足，无法确定连板高度')
       } else {
         // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 缺什么的原因，给人看，不进界面的翻译
         missing.push(`没有涨停四池的存档（${lost.join('、')}）`)

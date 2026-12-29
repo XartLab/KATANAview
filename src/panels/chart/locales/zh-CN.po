@@ -4206,6 +4206,11 @@ msgstr "只在日内周期显示"
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
+msgid "只对砖形图、卡吉图、点数图；0 表示按最小价位数"
+msgstr "只对砖形图、卡吉图、点数图；0 表示按最小价位数"
+
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
 msgid "只影响画图落点的吸附，十字线不变"
 msgstr "只影响画图落点的吸附，十字线不变"
 
@@ -5578,6 +5583,11 @@ msgstr "多股对比的哪一对"
 #: src/panels/chart/indicators/indicators.ts
 msgid "study.ma-multiple.title"
 msgstr "多重均线"
+
+#: src/panels/chart/spec.tsx
+msgctxt "tooltip"
+msgid "大于 0 时格子（反转量）按价格的百分比定，每个 UTC 日用当天第一笔成交价换算，盖过非时间柱大小"
+msgstr "大于 0 时格子（反转量）按价格的百分比定，每个 UTC 日用当天第一笔成交价换算，盖过非时间柱大小"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
@@ -9174,6 +9184,10 @@ msgstr "根数"
 #: src/panels/chart/timeframe/CustomIntervalDialog.tsx
 msgid "格子"
 msgstr "格子"
+
+#: src/panels/chart/spec.tsx
+msgid "格子按价格百分比"
+msgstr "格子按价格百分比"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
