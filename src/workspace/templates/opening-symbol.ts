@@ -100,8 +100,7 @@ export function createOpeningSymbols(
       listed = true
       failure = error
       // 行情源都断开了，读目录失败的旧提示就不成立了，让出快捷连接；断连的提示等 restored 清
-      if (!openSourceIds(prefs().connections).length)
-        for (const id of [...failed.keys()]) if (!offline.has(id)) finish(id)
+      if (!openSourceIds(prefs().connections).length) for (const id of failed.keys()) if (!offline.has(id)) finish(id)
       advance()
     },
     /** 服务恢复、列表读到了：清掉断连时留下的错误，不重新选品种。 */
