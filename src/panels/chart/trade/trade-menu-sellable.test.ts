@@ -10,7 +10,7 @@ import type { PanelContext } from '../../kit/types'
 import { closeConfirmBlocked, noSellableNote } from '../../ledger-tables/ashare-sellable'
 import { requestPositionAction } from '../../ledger-tables/position-action'
 import { runPartial } from '../../ledger-tables/position-close'
-import { tradeLineEntries, tradeOrderEntries } from './trade-menu'
+import { noteHiddenSell, tradeLineEntries, tradeOrderEntries } from './trade-menu'
 import { POSITION_LINE } from './trade-overlay'
 
 // 菜单、确认框开着的时候，另一张卖单把可卖的占满：旧菜单和旧确认框都不能再把卖单发出去（#3488）。
@@ -137,6 +137,20 @@ describe('平仓也是卖出', () => {
       expect(check).toHaveBeenCalledWith(expect.objectContaining({ side: 'sell', qty: '50', reduceOnly: true }))
       expect(place).toHaveBeenCalledTimes(ok ? 1 : 0)
     }
+  })
+
+  it('买卖条隐藏时按卖出快捷键：一股都卖不了写明原因，能卖、买入不写；都不下单', () => {
+    const { host, ctx, note, place, fillUp } = setup('')
+    let press!: (message: { type: 'quickTrade'; side: 'buy' | 'sell' }) => void
+    Object.assign(host, { link: { subscribe: (_: string, listener: typeof press) => ((press = listener), () => {}) } })
+    noteHiddenSell(host, ctx)
+    press({ type: 'quickTrade', side: 'sell' })
+    fillUp()
+    press({ type: 'quickTrade', side: 'buy' })
+    expect(note).not.toHaveBeenCalled()
+    press({ type: 'quickTrade', side: 'sell' })
+    expect(note).toHaveBeenCalledOnce()
+    expect(place).not.toHaveBeenCalled()
   })
 
   it('平仓框确认时目录里查不到了：全平、部分平仓都拦；占满时部分平仓交给网关', () => {

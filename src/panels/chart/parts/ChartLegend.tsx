@@ -281,7 +281,7 @@ export function ChartLegend({
           </button>
         </span>
       </div>
-      {!folded && items.tradeButtons ? <ChartTradeBar ctx={ctx} /> : <ChartTradeNote chart={instance.id} />}
+      {!folded && items.tradeButtons ? <ChartTradeBar ctx={ctx} /> : <ChartTradeNote ctx={ctx} />}
       {!folded &&
         instance.config.layers
           .filter((layer) => isCompare(layer) && !(live && paneIds.has(layer.id)))
