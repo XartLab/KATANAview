@@ -28,11 +28,10 @@ export function formatAvgPrice(value: string, places: number | null): string {
   return exact.toFormat(Math.max(places, exact.decimalPlaces() ?? 0))
 }
 
-/** 数量按数量步长的位数写，加千分位；不知道步长时同 formatAmount。 */
-export const formatQty = (value: string, places: number | null): string =>
-  places === null ? formatAmount(value) : new D(value).toFormat(places, D.ROUND_HALF_EVEN)
+/** 数量最多写到步长的位数，加千分位，末尾不补零（「0.1 BTC」不写成「0.10000 BTC」）；不知道步长时同 formatAmount。 */
+export const formatQty = (value: string, places: number | null): string => trimmed(value, places ?? 8).toFormat()
 
-/** 带正负号的数量（在途、再平衡的买卖量）：+0.020 / −4,571.1；用真正的减号。 */
+/** 带正负号的数量（在途、再平衡的买卖量）：+0.02 / −4,571.1；用真正的减号。 */
 export const signedQty = (value: string, places: number | null): string =>
   (value.startsWith('-') ? '−' : '+') + formatQty(value.replace('-', ''), places)
 
@@ -80,10 +79,9 @@ export const tickPlaces = (spec: InstrumentSpec | undefined): number | null => {
   return tick.gt(0) ? Math.max(0, tick.decimalPlaces() ?? 0) : null
 }
 
-/** 数量步长的小数位（"0.001" → 3，"100" → 0）；"0" 或没有规格是不知道（null）。
- * 加密品种也不补零：步长常有五六位，「0.1 BTC」写成「0.10000 BTC」只会更难读。 */
+/** 数量步长的小数位（"0.001" → 3，"100" → 0）；"0" 或没有规格是不知道（null）。 */
 export const qtyPlaces = (spec: InstrumentSpec | undefined): number | null => {
-  if (!spec || spec.kind === 'spot' || spec.kind === 'linear' || spec.kind === 'inverse') return null
+  if (!spec) return null
   const step = dec(spec.qtyStep)
   return step.gt(0) ? Math.max(0, step.decimalPlaces() ?? 0) : null
 }
