@@ -1,74 +1,51 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useLingui } from '@lingui/react/macro'
-import { ChevronDown, RefreshCw, Settings, Trash2 } from 'lucide-react'
-import { useId, useState, type ReactNode } from 'react'
 import {
-  connectionEnvName,
-  connectionEnvTone,
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@katana-ui/react'
+import { useLingui } from '@lingui/react/macro'
+import { MoreHorizontal } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
+import {
   connectionName,
   CUSTOM_API,
+  hasAccount,
   isLocalPathConnection,
   isProcessConnection,
+  needsForm,
   needsSecretsFor,
   type Connection,
 } from '../../connections/connect/connection'
-import { channelName } from '../../connections/connect/connection-list'
-import { hasChannel, rowProblems } from '../../connections/connect/connection-next'
-import {
-  CHANNELS,
-  type Channel,
-  type ChannelId,
-  type ConnectionChannels,
-} from '../../connections/connect/connection-state'
+import { missingComponent, rowProblems } from '../../connections/connect/connection-next'
+import type { ConnectionChannels } from '../../connections/connect/connection-state'
+import { DialogMenuContent } from '../../ui/DialogMenuContent'
 import { Button } from '../../ui/Button'
-import { Checkbox } from '../../ui/Checkbox'
 import { iconButtonClass } from '../../ui/IconButton'
-import { Led } from '../../ui/Led'
 import { ProviderMark } from './ProviderMark'
 
-// 连接表的一行（#1458，#1455 重做）：名称、环境牌、状态（行情 / 账户 / 下单三盏灯，没有的那条不画）、自动连接、测试 / 设置 / 删除、连接 / 断开。
-// 列、行高和操作的位置照 ATAS X 的 Connections 窗（help.atas.net 72000612212，2026-12-30 读）；「测试」是我们加的。
-// 正常的行只有一行高。有问题才在下面多一行：原因，后面跟着能点的下一步。没有下单入口。
+// 连接表的一行：图标、名字、一个状态词、一个主操作，别的都在行尾菜单里（2026-12-30 用户定：第一眼不铺开）。
+// 账户那几行缩进在它那家交易所下面：不再画图标，写账户名、模拟标记、权益。
+// 有问题才在下面多一行：原因，后面跟着能点的下一步。没有下单入口。
 
 export type TestResult = { ok: boolean; text: string }
 
-/** 灯旁边的短词：表格一格放得下；全文在灯的读屏文字和悬停里。 */
-function useShortText() {
-  const { t } = useLingui()
-  return (connection: Connection, id: ChannelId, channel: Channel): string => {
-    const { status } = channel
-    if (isProcessConnection(connection) && status.kind === 'connected') return t`运行中`
-    const name = isProcessConnection(connection) ? '' : id === 'trading' ? t`下单` : channelName(id)
-    switch (status.kind) {
-      case 'idle':
-        return t`${name}未连接`
-      case 'manual':
-        return t`${name}已断开`
-      case 'unconfigured':
-        return t`${name}未配置`
-      case 'verifying':
-        return status.step ?? (isProcessConnection(connection) ? t`正在启动` : t`${name}连接中`)
-      case 'connected':
-        return status.stale ? t`${name}可能过期` : id === 'trading' ? t`可以下单` : t`${name}已连接`
-      case 'reconnecting':
-        return isProcessConnection(connection) ? t`正在重启` : t`${name}重连中`
-      case 'error':
-        return isProcessConnection(connection) ? t`没起来` : t`${name}出错`
-      case 'unavailable':
-        return t`${name}不可用`
-    }
-  }
-}
+type State = { tone: 'ok' | 'warn' | 'danger' | 'off'; text: string }
 
 export function ConnectionRow({
   connection,
+  nested = false,
+  waiting = false,
   channels,
   warnings,
   uid,
+  equity,
   test,
   testing,
   summary,
-  form,
+  onBind,
   onToggle,
   onRestart,
   onAutoConnect,
@@ -77,17 +54,23 @@ export function ConnectionRow({
   onDelete,
 }: {
   connection: Connection
+  /** 是交易所下面的一个账户。 */
+  nested?: boolean
+  /** 账户通道在别的账户手里（一次只接一个），等它断开。 */
+  waiting?: boolean
   channels: ConnectionChannels
-  /** 服务给的提醒（比如密钥带交易或提现权限）。 */
+  /** 服务给的提醒（比如密钥带提现权限）。 */
   warnings: readonly string[]
   /** 密钥对应的交易所账户 UID（保存时验过的）；没有就不写。 */
   uid?: string | undefined
+  /** 账户权益（美元），连上了才有。 */
+  equity?: string | undefined
   test: TestResult | null
   testing: boolean
-  /** 连上的账户概览；没有就不给「账户概览」按钮。 */
+  /** 连上的账户概览；没有就不给「账户概览」这一项。 */
   summary: ReactNode
-  /** 设置表单，打开时放在这一行下面。 */
-  form: ReactNode
+  /** 这家能绑账户、还没绑：给了就显示「绑定账户」。 */
+  onBind?: (() => void) | undefined
   onToggle: () => void
   /** 本机进程没起来：停掉再起一次。 */
   onRestart: () => void
@@ -101,17 +84,44 @@ export function ConnectionRow({
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
   const [showSummary, setShowSummary] = useState(false)
-  const summaryId = useId()
-  // 读本机文件夹的连接（本地通达信）：没有环境，也没有连接 / 断开与自动连接（路径存着就是连着）。
+  // 读本机文件夹的连接（本地通达信）：没有连接 / 断开与自动连接（路径存着就是连着）。
   const local = isLocalPathConnection(connection)
-  const name = connectionName(connection)
-
-  const short = useShortText()
-  const shown = CHANNELS.filter((id) => hasChannel(connection, id))
-  // 没连着的时候三条通道是同一句话：只写一次。
-  const off = !connection.on && !local
-  const problems = rowProblems(connection, channels)
   const process = isProcessConnection(connection)
+  const provider = connectionName({ ...connection, autoName: true, env: 'live' })
+  // 账户行写用户起的名字，没起就写 UID；读屏名字带上交易所。
+  const title = !nested
+    ? connectionName(connection)
+    : connection.autoName
+      ? uid !== undefined
+        ? `UID ${uid}`
+        : t`账户`
+      : connection.name
+  const name = nested ? `${provider} ${title}` : title
+
+  const problems = rowProblems(connection, channels)
+  // 一个词说清这一行：账户行看账户那条通道（行情通着不等于账户连上了），别的看行情。
+  const lane = channels[nested ? 'account' : 'market']
+  const { status } = lane
+  const state = ((): State => {
+    if (!connection.on && !local) return { tone: 'off', text: t`已断开` }
+    switch (status.kind) {
+      case 'connected':
+        return { tone: 'ok', text: t`已连接` }
+      case 'idle':
+      case 'manual':
+        return { tone: 'off', text: t`已断开` }
+      case 'verifying':
+      case 'reconnecting':
+        return { tone: 'warn', text: t`连接中` }
+      case 'unconfigured':
+        // 账户存过密钥却用不了（读不出来、被拒）是出错，不是没填。
+        return nested && !lane.noCredentials ? { tone: 'danger', text: t`连不上` } : { tone: 'warn', text: t`还没填好` }
+      case 'unavailable':
+        return waiting ? { tone: 'off', text: t`排队中` } : { tone: 'danger', text: t`连不上` }
+      case 'error':
+        return { tone: 'danger', text: t`连不上` }
+    }
+  })()
 
   const remove = async () => {
     setDeleting(true)
@@ -120,92 +130,90 @@ export function ConnectionRow({
     setDeleting(false)
     if (message !== null) setDeleteError(message)
   }
+  const toggleText = connection.on ? t`断开` : t({ message: '连接', context: '连接按钮' })
+  // 主操作只有一个：断着的先连上；能绑账户的绑账户；有账户的断开。只有行情的连着就不摆按钮，断开在菜单里。
+  const main = local ? null : !connection.on ? 'toggle' : onBind ? 'bind' : nested || process ? 'toggle' : null
 
   return (
-    <li className="kc-conn-row" aria-label={name} data-on={connection.on || local ? '' : undefined}>
+    <li className={`kc-conn-row${nested ? ' is-account' : ''}`} aria-label={name}>
       <div className="kc-conn-cells">
+        {!nested && <ProviderMark provider={connection.provider} size={32} />}
         <span className="kc-conn-name">
-          <ProviderMark provider={connection.provider} name={name} />
-          <b title={name}>{name}</b>
-          {uid !== undefined && <small className="kc-conn-uid">UID {uid}</small>}
+          <b title={title}>{title}</b>
+          {nested && connection.env === 'demo' && <span className="kc-conn-demo">{t`模拟`}</span>}
         </span>
-        <span className="kc-conn-env" data-env={local ? 'plain' : connectionEnvTone(connection)}>
-          {local ? t`本机` : connectionEnvName(connection.provider, connection.env, connection.id)}
+        <span className="kc-conn-equity">{equity}</span>
+        <span className="kc-conn-state" data-tone={state.tone}>
+          {state.text}
         </span>
-        <span className="kc-conn-lamps" role="group" aria-label={t`状态`}>
-          {(off ? shown.slice(0, 1) : shown).map((id) => (
-            <span className="kc-conn-lamp" key={id} data-tone={channels[id].led} title={channels[id].text}>
-              <Led state={channels[id].led} label={t`${channelName(id)}：${channels[id].text}`} />
-              <span aria-hidden="true">{off ? channels[id].text : short(connection, id, channels[id])}</span>
-            </span>
-          ))}
-        </span>
-        <span className="kc-conn-auto">
-          {!local && (
-            <Checkbox checked={connection.autoConnect} onChange={onAutoConnect}>
-              <span className="kc-visually-hidden">{t`自动连接`}</span>
-            </Checkbox>
+        <span className="kc-conn-act">
+          {main === 'bind' && (
+            <Button size="sm" variant="primary" onClick={onBind} aria-label={t`绑定 ${title} 账户`}>
+              {t`绑定账户`}
+            </Button>
           )}
-        </span>
-        <span className="kc-conn-tools">
-          <button
-            type="button"
-            className={iconButtonClass()}
-            aria-label={t`测试 ${name}`}
-            title={t`测试`}
-            aria-busy={testing}
-            disabled={testing}
-            onClick={onTest}
-          >
-            <RefreshCw className={testing ? 'kc-probe-spin' : undefined} />
-          </button>
-          <button
-            type="button"
-            className={iconButtonClass()}
-            aria-label={t`设置 ${name}`}
-            title={t`设置`}
-            aria-expanded={form !== null}
-            onClick={onSettings}
-          >
-            <Settings />
-          </button>
-          <button
-            type="button"
-            className={iconButtonClass()}
-            aria-label={t`删除 ${name}`}
-            title={t`删除`}
-            onClick={() => {
-              setDeleteError(null)
-              setConfirming(true)
-            }}
-          >
-            <Trash2 />
-          </button>
-        </span>
-        <span className="kc-conn-switch">
-          {!local && (
+          {main === 'toggle' && (
             <Button
               size="sm"
               variant={connection.on ? undefined : 'primary'}
               onClick={onToggle}
               aria-label={connection.on ? t`断开 ${name}` : t`连接 ${name}`}
             >
-              {connection.on ? t`断开` : t({ message: '连接', context: '连接按钮' })}
+              {toggleText}
             </Button>
           )}
         </span>
+        <DropdownMenu>
+          <DropdownMenuTrigger className={iconButtonClass()} aria-label={t`${name} 的更多操作`} title={t`更多`}>
+            <MoreHorizontal />
+          </DropdownMenuTrigger>
+          <DialogMenuContent align="end">
+            {main !== 'toggle' && !local && <DropdownMenuItem onSelect={onToggle}>{toggleText}</DropdownMenuItem>}
+            {summary && (
+              <DropdownMenuItem onSelect={() => setShowSummary(!showSummary)}>
+                {showSummary ? t`收起账户概览` : t`账户概览`}
+              </DropdownMenuItem>
+            )}
+            {(nested || !hasAccount(connection.provider)) &&
+              (needsForm(connection.provider) || connection.provider === CUSTOM_API) && (
+                <DropdownMenuItem onSelect={onSettings}>{t`设置…`}</DropdownMenuItem>
+              )}
+            <DropdownMenuItem disabled={testing} onSelect={onTest}>
+              {t`测试连接`}
+            </DropdownMenuItem>
+            {!local && (
+              <DropdownMenuCheckboxItem
+                checked={connection.autoConnect}
+                onCheckedChange={(next) => onAutoConnect(next === true)}
+              >
+                {t`启动时自动连接`}
+              </DropdownMenuCheckboxItem>
+            )}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onSelect={() => {
+                setDeleteError(null)
+                setConfirming(true)
+              }}
+            >
+              {nested ? t`解绑账户…` : t`删除…`}
+            </DropdownMenuItem>
+          </DialogMenuContent>
+        </DropdownMenu>
       </div>
       {confirming && (
         <div className="kc-conn-line" role="group" aria-label={t`删除 ${name}`}>
           <p className="kc-conn-confirm">
             {local
               ? t`删除「${name}」？服务里保存的路径也会一起删掉，通达信的文件不会动。`
-              : !needsSecretsFor(connection) && connection.provider !== CUSTOM_API
-                ? t`删除「${name}」？以后可以再加回来。`
-                : t`删除「${name}」？保存的密钥也会一起删掉。`}
+              : nested
+                ? t`解绑「${name}」？这台电脑上存的密钥会删掉。`
+                : !needsSecretsFor(connection) && connection.provider !== CUSTOM_API
+                  ? t`删除「${name}」？以后可以再加回来。`
+                  : t`删除「${name}」？保存的密钥也会一起删掉。`}
           </p>
           <Button size="sm" variant="danger" disabled={deleting} onClick={() => void remove()}>
-            {t`确认删除`}
+            {nested ? t`解绑` : t`确认删除`}
           </Button>
           <Button size="sm" disabled={deleting} onClick={() => setConfirming(false)}>
             {t`取消`}
@@ -214,15 +222,25 @@ export function ConnectionRow({
       )}
       {problems.map((problem) => (
         <div className="kc-conn-line" key={problem.text}>
-          <p className="kc-conn-note" data-tone={problem.tone}>
-            {problem.text}
-          </p>
+          <div className="kc-conn-note" data-tone={problem.tone}>
+            {missingComponent(problem.text) ? (
+              <>
+                {t`少了一个组件，暂时连不上。`}
+                <details className="kc-conn-raw">
+                  <summary>{t`详情`}</summary>
+                  <code>{problem.text}</code>
+                </details>
+              </>
+            ) : (
+              problem.text
+            )}
+          </div>
           {process && problem.tone === 'danger' && (
             <Button size="sm" onClick={onRestart}>
               {t`重新启动`}
             </Button>
           )}
-          {problem.next === 'settings' && form === null && (
+          {problem.next === 'settings' && (
             <Button size="sm" onClick={onSettings}>
               {t`改设置`}
             </Button>
@@ -249,22 +267,7 @@ export function ConnectionRow({
           {deleteError}
         </p>
       )}
-      {summary && (
-        <>
-          <button
-            type="button"
-            className="kc-conn-more"
-            aria-expanded={showSummary}
-            aria-controls={summaryId}
-            onClick={() => setShowSummary(!showSummary)}
-          >
-            {t`账户概览`}
-            <ChevronDown className={showSummary ? 'is-open' : undefined} aria-hidden="true" />
-          </button>
-          {showSummary && <div id={summaryId}>{summary}</div>}
-        </>
-      )}
-      {form}
+      {summary && showSummary && <div>{summary}</div>}
     </li>
   )
 }

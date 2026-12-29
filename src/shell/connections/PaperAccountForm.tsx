@@ -19,17 +19,15 @@ import { PaperRateFields } from './PaperRateFields'
 
 const MARKETS = ['ashare', 'crypto'] as const
 
-/** 开一个模拟盘账户：市场、名字、本金都有默认值，点一下就能开。 */
+/** 开一个本机模拟账户：市场、名字、本金都有默认值，点一下就能开。 */
 export function PaperAccountForm({
   controller,
   initialMarket,
   onOpened,
-  onCancel,
 }: {
   controller: ConsoleController
   initialMarket?: PaperMarket | undefined
   onOpened: (id: string | undefined, name: string) => void
-  onCancel: () => void
 }) {
   const { t } = useLingui()
   const { execution } = controller
@@ -54,10 +52,9 @@ export function PaperAccountForm({
     )
   }
   return (
-    <section className="kc-conn-form is-page" aria-label={t`模拟盘`}>
+    <section className="kc-conn-bind" aria-label={t`模拟盘`}>
       <span>{t`市场`}</span>
       <Segmented
-        size="sm"
         value={market}
         label={t`模拟盘市场`}
         options={MARKETS.map((value) => [value, marketName(value)] as const)}
@@ -102,7 +99,7 @@ export function PaperAccountForm({
         </Button>
       </span>
       {rates !== null && (
-        <div className="kc-paper-rates kc-conn-form-wide" role="group" aria-label={t`开户费率`}>
+        <div className="kc-paper-rates" role="group" aria-label={t`开户费率`}>
           <PaperRateFields
             market={market}
             form={rates}
@@ -117,28 +114,24 @@ export function PaperAccountForm({
         </div>
       )}
       {note && (
-        <p className="kc-okx-note is-error kc-conn-form-wide" role="alert">
+        <p className="kc-okx-note is-error" role="alert">
           {note.text}
         </p>
       )}
       {!connected && (
-        <p className="kc-okx-note is-warn kc-conn-form-wide" role="status">
+        <p className="kc-okx-note is-warn" role="status">
           {t`没有连上本机服务，开不了账户：请用桌面版打开 KATANA。`}
         </p>
       )}
-      <div className="kc-okx-actions kc-conn-form-wide">
-        <Button
-          variant="primary"
-          size="sm"
-          disabled={busy || !connected || name.trim() === '' || !(Number(cash) > 0)}
-          onClick={open}
-        >
-          {t`开模拟盘账户`}
-        </Button>
-        <Button size="sm" disabled={busy} onClick={onCancel}>
-          {t`取消`}
-        </Button>
-      </div>
+      <Button
+        variant="primary"
+        className="kc-conn-bind-go"
+        pending={busy}
+        disabled={!busy && (!connected || name.trim() === '' || !(Number(cash) > 0))}
+        onClick={open}
+      >
+        {t`开户`}
+      </Button>
     </section>
   )
 }

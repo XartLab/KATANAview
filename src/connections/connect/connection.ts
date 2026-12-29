@@ -112,7 +112,7 @@ const PROVIDERS: readonly ProviderInfo[] = [
         label: () => 'Passphrase',
         required: true,
         secret: true,
-        placeholder: () => t`建 API 时自己设的口令（OKX 不显示）`,
+        placeholder: () => t`建 Key 时自己设的口令`,
       },
     ],
     envs: ['demo', 'live'],
@@ -276,6 +276,27 @@ export const isProcessConnection = (connection: Pick<Connection, 'provider'>): b
 export const isLocalPathConnection = (connection: Pick<Connection, 'provider'>): boolean =>
   providerInfo(connection.provider).localPath === true
 
+/**
+ * 连接表按提供方归组：能绑账户的一家一组，quotes 是它不用密钥的那条行情（只有 OKX 有），accounts 是绑了的账户；
+ * 别的（只有行情、本机进程、自定义 API）一条连接自成一组，只有 quotes。只是呈现上的归并，存的还是一条条连接。
+ */
+export type ConnectionGroup = { provider: string; quotes: Connection | null; accounts: Connection[] }
+
+export function groupConnections(connections: readonly Connection[]): ConnectionGroup[] {
+  const groups: ConnectionGroup[] = []
+  for (const item of connections) {
+    if (!hasAccount(item.provider)) {
+      groups.push({ provider: item.provider, quotes: item, accounts: [] })
+      continue
+    }
+    let group = groups.find((old) => old.provider === item.provider)
+    if (!group) groups.push((group = { provider: item.provider, quotes: null, accounts: [] }))
+    if (isOkxPublic(item)) group.quotes = item
+    else group.accounts.push(item)
+  }
+  return groups
+}
+
 const PROVIDER_ID = /^[a-z][a-z0-9-]{0,31}$/
 const CONNECTION_ID = /^[a-z][a-z0-9-]{0,31}$/
 export const MAX_CONNECTIONS = 50
@@ -293,7 +314,7 @@ export function providerName(provider: string): string {
     case 'bit':
       return t`BIT 美股`
     case 'alpaca':
-      return t`美股（Alpaca）`
+      return 'Alpaca'
     case 'tdx-local':
       return t`本地通达信`
     case 'engine':
@@ -330,30 +351,18 @@ export const connectionEnvTone = ({
       ? 'live'
       : 'sim'
 
-/**
- * 新连接的默认名字：提供方 + 环境；免 key 的已知提供方（币安）写「公开行情」。
- * 服务报的其他数据源的名字（模拟行情、A 股公开数据……）本身已经说明了它是什么，再拼「公开行情」会变成「Simulated market public market data」（#1649），直接用。
- */
+/** 新连接的默认名字：提供方的名字；模拟账户后面加「模拟」。label 是服务报的数据源名字。 */
 export function defaultName(provider: string, env: ConnectionEnv, label?: string): string {
   const name = label ?? providerName(provider)
-  // 读本机文件、本机进程的连接：没有「公开行情」「实盘」这些说法，名字就是提供方的名字。
-  if (provider === 'bit' || providerInfo(provider).localPath || providerInfo(provider).process) return name
-  if (!needsSecrets(provider)) {
-    if (label !== undefined && !PROVIDERS.some((item) => item.id === provider)) return name
-    return t({ message: `${name} 公开行情`, context: 'newdata' })
-  }
-  // 环境的名字写进整句里（不套 envName）：关掉「新建数据的名字」时整句回中文，不夹着界面的英文。
-  return env === 'demo'
-    ? t({ message: `${name} 模拟盘`, context: 'newdata' })
-    : t({ message: `${name} 实盘`, context: 'newdata' })
+  // 行情自带、真账户都只写提供方的名字；只有模拟账户在后面加「模拟」（2026-12-30 用户定：一家只有一个名字）。
+  if (env !== 'demo' || !hasAccount(provider) || provider === 'bit') return name
+  return t({ message: `${name} 模拟`, context: 'newdata' })
 }
 
 /** 界面上显示的连接名：自动起的默认名按当前语言翻，用户写的照写。 */
 export const connectionName = (connection: Pick<Connection, 'id' | 'name' | 'autoName' | 'provider' | 'env'>): string =>
   connection.autoName
-    ? isOkxPublic(connection)
-      ? t({ message: 'OKX 公开行情', context: 'newdata' })
-      : defaultName(connection.provider, connection.env)
+    ? defaultName(connection.provider, isOkxPublic(connection) ? 'live' : connection.env)
     : connection.name
 
 /**

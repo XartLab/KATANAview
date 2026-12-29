@@ -1,13 +1,24 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle } from '@katana-ui/react'
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DropdownMenu,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@katana-ui/react'
 import { msg } from '@lingui/core/macro'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { Bot, Cable, Database, X } from 'lucide-react'
-import { useState, type ComponentType } from 'react'
+import { ArrowLeft, MoreHorizontal, X } from 'lucide-react'
+import { useState } from 'react'
 import type { MessageDescriptor } from '@lingui/core'
 import type { AgentPref } from '../../connections/agent/agents'
 import type { ConnectionsPage } from '../../panels/kit/types'
 import type { ConsoleController } from '../../workspace/store'
+import { needsForm } from '../../connections/connect/connection'
+import { DialogMenuContent } from '../../ui/DialogMenuContent'
 import { iconButtonClass } from '../../ui/IconButton'
 import { AgentsPane } from '../agents/AgentsPane'
 import { ConnectionList } from './ConnectionList'
@@ -15,21 +26,20 @@ import { AshareRoutingPane } from './AshareRoutingPane'
 import { DatasetSourcesPane } from './DatasetSourcesPane'
 import { SourcesTransferPane } from './SourcesTransferPane'
 
-// 「连接管理」窗（#380，#1455 重做）：顶上三页，连接 · 数据来源 · Agent。
-// 「连接」照 ATAS X 的 Connections 窗（help.atas.net 72000612212，2026-12-30 读）：整窗一张表，一行一个连接，底部「添加连接」（ConnectionList）；
-// 「数据来源」放只有接多个数据源的人才用得到的几块：配置包导入导出、A 股每种数据用哪个源、数据集来源；
-// Agent 是一句可复制的话加连上来的 Agent 列表（OpenMarket 的「连接智能体」）。
+// 「连接」窗（#380，#1455 重做）：打开就是连接列表（ConnectionList），没有页签。
+// 「数据来源」（配置包导入导出、A 股每种数据用哪个源、数据集来源）和「Agent」（邀请 Agent、连上来的列表）用的人少，
+// 收在标题栏的菜单里，点进去是同一个窗里的一页，左上角返回（2026-12-30 用户定：第一眼不铺开）。
 // 本机服务与行情通道的状态不在这里，在顶栏右上角的状态弹出层里（LocalServiceStatus）。
 
-const PAGES: readonly {
-  id: ConnectionsPage
-  name: MessageDescriptor
-  icon: ComponentType<{ 'aria-hidden'?: boolean }>
-}[] = [
-  { id: 'connections', name: msg`连接`, icon: Cable },
-  { id: 'sources', name: msg`数据来源`, icon: Database },
-  { id: 'agent', name: msg`Agent`, icon: Bot },
-]
+/** 窗里的页：add 是「添加连接」，从列表进、返回列表。 */
+type Page = ConnectionsPage | 'add'
+
+const TITLES: Record<Page, MessageDescriptor> = {
+  add: msg`添加连接`,
+  connections: msg`连接`,
+  sources: msg`数据来源`,
+  agent: msg`Agent`,
+}
 
 export function ConnectionsDialog({
   open,
@@ -59,7 +69,13 @@ export function ConnectionsDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className="kc-conn"
-        style={{ width: 'min(920px, calc(100vw - 24px))', height: 'min(600px, calc(100dvh - 24px))' }}
+        overlayClassName="kc-conn-veil"
+        style={{ width: 'min(680px, calc(100vw - 24px))' }}
+        // 打开时焦点落在窗口自己身上，不落在第一个按钮上：鼠标点开的人看不到一个没来由的焦点框，键盘按 Tab 照样从头走。
+        onOpenAutoFocus={(event) => {
+          event.preventDefault()
+          document.querySelector<HTMLElement>('.kc-conn')?.focus()
+        }}
       >
         <DialogDescription bare className="kc-visually-hidden">
           <Trans>管理连接（行情和交易账户）和连到界面的 Agent，改动即时生效。</Trans>
@@ -103,33 +119,54 @@ function ConnectionsBody({
   onClose: () => void
 }) {
   const { t, i18n } = useLingui()
-  const [current, setCurrent] = useState(initial)
+  const [current, setCurrent] = useState<Page>(
+    // 「添加连接」没有指定哪一家（或那一家不用填表）时，先到选提供方那一页。
+    add && !add.paperMarket && !(add.provider && needsForm(add.provider)) ? 'add' : initial,
+  )
   const [known] = useState<ReadonlySet<string>>(
     () => new Set(Object.keys(controller.store.state.prefs.agentPermissions.agents)),
   )
   return (
     <div className="kc-conn-body">
       <header className="kc-conn-head">
-        <DialogTitle bare className="kc-conn-title">{t`连接管理`}</DialogTitle>
-        <nav className="kc-conn-tabs" aria-label={t`连接分类`}>
-          {PAGES.map(({ id, name, icon: Icon }) => (
-            <button
-              type="button"
-              key={id}
-              aria-current={id === current ? 'true' : undefined}
-              onClick={() => setCurrent(id)}
-            >
-              <Icon aria-hidden />
-              <span>{i18n._(name)}</span>
-            </button>
-          ))}
-        </nav>
+        {current !== 'connections' && (
+          <button
+            type="button"
+            className={iconButtonClass()}
+            aria-label={t`返回连接列表`}
+            title={t`返回连接列表`}
+            onClick={() => setCurrent('connections')}
+          >
+            <ArrowLeft />
+          </button>
+        )}
+        <DialogTitle bare className="kc-conn-title">
+          {i18n._(TITLES[current])}
+        </DialogTitle>
+        {current === 'connections' && (
+          <DropdownMenu>
+            <DropdownMenuTrigger className={iconButtonClass()} aria-label={t`更多`} title={t`更多`}>
+              <MoreHorizontal />
+            </DropdownMenuTrigger>
+            <DialogMenuContent align="end">
+              <DropdownMenuItem onSelect={() => setCurrent('sources')}>{i18n._(TITLES.sources)}</DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setCurrent('agent')}>{i18n._(TITLES.agent)}</DropdownMenuItem>
+            </DialogMenuContent>
+          </DropdownMenu>
+        )}
         <DialogClose className={iconButtonClass()} aria-label={t`关闭连接`}>
           <X />
         </DialogClose>
       </header>
-      {current === 'connections' && (
-        <ConnectionList controller={controller} initialEditing={connection} add={add} onClose={onClose} />
+      {(current === 'connections' || current === 'add') && (
+        <ConnectionList
+          controller={controller}
+          initialEditing={connection}
+          add={add}
+          picking={current === 'add'}
+          onPicking={(picking) => setCurrent(picking ? 'add' : 'connections')}
+          onClose={onClose}
+        />
       )}
       {current === 'sources' && (
         <div className="kc-conn-scroll kc-conn-sources">

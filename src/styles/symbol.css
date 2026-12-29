@@ -20,10 +20,19 @@
   border-radius: var(--radius-inner);
   box-shadow: 0 0 0 1px var(--alpha-white-5);
 }
+.kc-venue-logo.is-okx {
+  background: #000;
+  color: #fff;
+}
 .kc-venue-logo svg {
   display: block;
   width: 100%;
   height: 100%;
+}
+.kc-venue-logo.is-okx svg {
+  width: 60%;
+  height: 60%;
+  margin: 20%;
 }
 
 /* ── 完整搜索窗 ── */

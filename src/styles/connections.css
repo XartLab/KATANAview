@@ -2,60 +2,29 @@
 /* 「连接」窗与顶栏的本机服务弹出层（#380）：窗的骨架、连接表、添加页、Agent 一块、弹出层。颜色、字号、间距都取 token 与字号表（docs/design/typography.md），Console 与 Graphite 共用一份，
    Graphite 只在 graphite.css 里改玻璃与圆角。参照见 connections/connection-view.ts（读取日期 2026-10-18）。 */
 
-/* 窗：标题和三个页签一行，下面是那一页。「连接」页是整窗一张表加底栏，照 ATAS X 的 Connections 窗（help.atas.net 72000612212，2026-12-30 读）。 */
+/* 窗：标题一行，下面是连接列表加底栏；数据来源和 Agent 从标题栏的菜单进。 */
 .kc-conn-body {
   display: flex;
   flex: 1;
   flex-direction: column;
   min-height: 0;
-  height: 100%;
+  outline: none;
 }
 .kc-conn-head {
   display: flex;
   flex: none;
   align-items: center;
-  gap: var(--space-6);
+  gap: var(--space-1);
   height: 48px;
   padding: 0 var(--space-3) 0 var(--space-5);
   border-bottom: 1px solid var(--line-100);
 }
 .kc-conn-title {
+  flex: 1;
   margin: 0;
   color: var(--ink-100);
   font: var(--text-title) var(--font-sans);
   white-space: nowrap;
-}
-.kc-conn-tabs {
-  display: flex;
-  flex: 1;
-  align-self: stretch;
-  gap: var(--space-5);
-  min-width: 0;
-}
-.kc-conn-tabs button {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: 0;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  background: none;
-  color: var(--ink-300);
-  font: var(--text-body) var(--font-sans);
-  white-space: nowrap;
-  cursor: pointer;
-}
-.kc-conn-tabs button:hover {
-  color: var(--ink-100);
-}
-.kc-conn-tabs button[aria-current] {
-  border-bottom-color: var(--ink-100);
-  color: var(--ink-100);
-}
-.kc-conn-tabs svg {
-  flex: none;
-  width: 14px;
-  height: 14px;
 }
 .kc-conn-scroll {
   display: flex;
@@ -103,7 +72,6 @@
   list-style: none;
 }
 .kc-conn-card,
-.kc-conn-form,
 .kc-agent-row,
 .kc-chat-agent {
   border: 1px solid var(--alpha-white-7);
@@ -126,13 +94,31 @@
   gap: var(--space-3);
 }
 .kc-conn-mark {
-  width: 20px;
-  height: 20px;
-  font-size: var(--text-micro-size);
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: var(--radius-inner);
+  background: var(--alpha-white-7);
+  color: var(--ink-100);
 }
-.kc-conn-mark svg {
-  width: 13px;
-  height: 13px;
+.kc-conn-mark img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* 官网图标的底：QMT 是透明底蓝标，放白底；Alpaca 照它深色款，黄标放黑底。 */
+.kc-conn-mark[data-brand='qmt'],
+.kc-conn-mark[data-brand='alpaca'] {
+  background: #fff;
+}
+.kc-conn-mark:is([data-brand='qmt'], [data-brand='alpaca']) img {
+  width: 76%;
+  height: 76%;
+}
+.kc-conn-mark[data-brand='alpaca'] {
+  background: #0a0908;
 }
 .kc-conn-card-name {
   display: flex;
@@ -230,16 +216,20 @@
   text-align: center;
 }
 
-/* 连接表（#1458，#1455 重做）：一行一个连接，列对齐，正常的行一行高；有问题才在下面多一行原因和能点的下一步。 */
+/* 遮罩调淡：窗是玻璃（--glass-*），后面的行情要隐约透过来。叠在上面的窄窗再压一层很浅的，自己的底厚一些，两层玻璃不糊在一起。 */
+.k-dlg-backdrop.kc-conn-veil {
+  background: color-mix(in srgb, #000 24%, transparent);
+}
+:root[data-theme='graphite'] .kc-conn-window {
+  background: color-mix(in srgb, var(--bg-400) 88%, transparent);
+}
+
+/* 连接列表（#1455）：一家一行；绑了账户的一家是一组，头下面一个账户一行。有问题才在下面多一行原因和能点的下一步。 */
 .kc-conn-list {
   display: flex;
   flex: 1;
   flex-direction: column;
   min-height: 0;
-}
-.kc-conn-table {
-  border: 1px solid var(--line-100);
-  border-radius: var(--radius-overlay);
 }
 .kc-conn-rows {
   margin: 0;
@@ -248,80 +238,79 @@
 }
 .kc-conn-cells {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 56px 276px 56px 84px 56px;
+  grid-template-columns: 32px minmax(0, 1fr) auto 64px 80px 28px;
   gap: var(--space-3);
   align-items: center;
-  min-height: 40px;
-  padding: 0 var(--space-3);
+  min-height: 56px;
 }
-.kc-conn-thead {
-  min-height: 32px;
-  color: var(--ink-300);
-  font: var(--text-data) var(--font-sans);
-}
-.kc-conn-row {
+.kc-conn-rows > :is(.kc-conn-row, .kc-conn-group) + :is(.kc-conn-row:not(.is-account), .kc-conn-group) {
   border-top: 1px solid var(--line-100);
 }
 .kc-conn-row > :not(.kc-conn-cells) {
-  margin: 0 var(--space-3) var(--space-3) calc(var(--space-3) + 32px);
+  margin: 0 0 var(--space-3) calc(32px + var(--space-3));
 }
-.kc-conn-row:hover > .kc-conn-cells {
-  background: var(--alpha-white-2);
+.kc-conn-row.is-account > .kc-conn-cells {
+  grid-template-columns: minmax(0, 1fr) auto 64px 80px 28px;
+  min-height: 40px;
+  margin-left: calc(32px + var(--space-3));
+}
+.kc-conn-again {
+  margin: 0 0 var(--space-3) calc(32px + var(--space-2));
 }
 .kc-conn-name {
   display: flex;
-  align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2);
+  align-items: baseline;
   min-width: 0;
-}
-.kc-conn-name > :first-child {
-  flex: none;
 }
 .kc-conn-name b {
   overflow: hidden;
   color: var(--ink-100);
-  font: var(--text-body) var(--font-sans);
-  font-weight: 500;
+  font: var(--text-title) var(--font-sans);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.kc-conn-row:not([data-on]) .kc-conn-name b {
+.is-account .kc-conn-name b {
   color: var(--ink-200);
+  font: var(--text-body) var(--font-sans);
 }
 .kc-conn-name small {
-  flex: 0 1 auto;
-  overflow: hidden;
-  color: var(--ink-300);
-  font: var(--text-data) var(--font-sans);
-  font-variant-numeric: tabular-nums;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-/* 类型：只有真钱账户用醒目的底色；模拟盘描边；没有账户的只写字。 */
-.kc-conn-env {
-  justify-self: start;
   color: var(--ink-300);
   font: var(--text-data) var(--font-sans);
   white-space: nowrap;
 }
-.kc-conn-env[data-env='live'],
-.kc-conn-env[data-env='sim'] {
+.kc-conn-demo {
+  flex: none;
   padding: 0 var(--space-1);
   border-radius: var(--radius-sm);
-}
-.kc-conn-env[data-env='live'] {
-  background: color-mix(in srgb, var(--signal-amber) 18%, transparent);
-  color: var(--signal-amber);
-  font-weight: 600;
-}
-.kc-conn-env[data-env='sim'] {
-  box-shadow: inset 0 0 0 1px var(--alpha-white-7);
+  box-shadow: inset 0 0 0 1px var(--line-200);
   color: var(--ink-200);
+  font: var(--text-caption) var(--font-sans);
 }
-.kc-conn-env-line {
+.kc-conn-equity {
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.kc-conn-state {
+  color: var(--ink-300);
+  font: var(--text-data) var(--font-sans);
+  text-align: right;
+  white-space: nowrap;
+}
+.kc-conn-state[data-tone='ok'] {
+  color: var(--signal-green);
+}
+.kc-conn-state[data-tone='warn'] {
+  color: var(--signal-amber);
+}
+.kc-conn-state[data-tone='danger'] {
+  color: var(--signal-red);
+}
+.kc-conn-act {
   display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
+  justify-content: flex-end;
 }
 .kc-conn-raw summary {
   cursor: pointer;
@@ -331,39 +320,8 @@
   margin-top: var(--space-1);
   overflow-wrap: anywhere;
 }
-.kc-conn-form .kc-okx-note p {
+.kc-conn-bind .kc-okx-note p {
   margin: 0;
-}
-.kc-conn-lamps {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-.kc-conn-lamp {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  color: var(--ink-200);
-  font: var(--text-data) var(--font-sans);
-  white-space: nowrap;
-}
-.kc-conn-lamp:only-child {
-  grid-column: 1 / -1;
-}
-.kc-conn-lamp[data-tone='off'] {
-  color: var(--ink-300);
-}
-.kc-conn-lamp[data-tone='warn'] {
-  color: var(--signal-amber);
-}
-.kc-conn-lamp[data-tone='danger'] {
-  color: var(--signal-red);
-}
-.kc-conn-tools {
-  display: flex;
-  justify-content: flex-end;
-}
-.kc-conn-switch .k-btn {
-  width: 100%;
 }
 .kc-conn-line {
   display: flex;
@@ -404,62 +362,119 @@
   width: 14px;
   height: 14px;
 }
-.kc-conn-subhead {
+
+/* 盖在列表上的窄窗：选交易所、填 Key、改设置。样子照 OKX 的授权页：标志居中、标题、内容、一个整宽按钮。 */
+.kc-conn-window-bar {
   display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin-left: calc(-1 * var(--space-2));
+  flex: none;
+  padding: var(--space-2) var(--space-2) 0;
 }
-.kc-conn-subhead h3 {
+.kc-conn-window-bar > :last-child {
+  margin-left: auto;
+}
+.kc-conn-window-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 0;
+  padding: var(--space-2) var(--space-8) var(--space-6);
+  overflow: auto;
+}
+.kc-conn-logo {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  height: 48px;
+  color: var(--ink-100);
+}
+.kc-conn-window-title {
   margin: 0;
   color: var(--ink-100);
   font: var(--text-title) var(--font-sans);
+  font-size: calc(var(--text-title-size) * 4 / 3);
+  line-height: 28px;
+  text-align: center;
 }
-@media (max-width: 860px) {
-  .kc-conn-thead {
-    display: none;
-  }
-  .kc-conn-cells {
-    grid-template-columns: minmax(0, 1fr) auto auto;
-    gap: var(--space-2);
-    padding-block: var(--space-2);
-  }
-  .kc-conn-lamps {
-    grid-row: 2;
-    grid-column: 1 / -1;
-  }
-  .kc-conn-auto {
-    display: none;
-  }
-  .kc-conn-tools,
-  .kc-conn-switch {
-    grid-row: 3;
-  }
-  .kc-conn-tools {
-    grid-column: 1;
-    justify-content: flex-start;
-  }
-  .kc-conn-switch {
-    grid-column: 2 / -1;
-  }
+.kc-conn-bind {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
-.kc-conn-form {
-  display: grid;
-  grid-template-columns: 140px minmax(0, 1fr);
-  gap: var(--space-2) var(--space-3);
-  align-items: center;
-  padding: var(--space-3);
-}
-/* 添加页里的表单：整页都是它，不再套一层框；输入框不拉满整窗。 */
-.kc-conn-form.is-page {
-  max-width: 620px;
-  padding: 0;
-  border: 0;
-  background: none;
-}
-.kc-conn-form.is-page > :is(label, span:not([class])) {
+.kc-conn-bind > label,
+.kc-conn-bind > span:not([class]) {
+  margin-top: var(--space-1);
   color: var(--ink-200);
-  font: var(--text-data) var(--font-sans);
+  font: var(--text-body) var(--font-sans);
+}
+.kc-conn-bind .k-in {
+  width: 100%;
+  height: 36px;
+}
+.kc-conn-key {
+  position: relative;
+  display: block;
+}
+.kc-conn-key > button {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+}
+.kc-conn-key:has(button) .k-in {
+  padding-right: 36px;
+}
+/* 没勾的框在深色底上几乎看不见：边用次要文字的灰。 */
+.kc-conn-bind [role='checkbox'][data-state='unchecked'] {
+  border-color: var(--ink-300);
+}
+/* 勾上了画一个勾：包里默认是中间一个小方块，跟没勾分不清。 */
+.kc-conn-bind [role='checkbox'][data-state='checked'] > span {
+  width: 9px;
+  height: 9px;
+  clip-path: polygon(14% 44%, 0 58%, 38% 94%, 100% 22%, 86% 8%, 38% 66%);
+}
+.kc-conn-bind > .k-ck {
+  margin-top: var(--space-2);
+}
+.kc-conn-bind-lead {
+  margin: calc(-1 * var(--space-2)) 0 var(--space-2);
+  color: var(--ink-300);
+  font: var(--text-body) var(--font-sans);
+  text-align: center;
+}
+.kc-conn-bind .kc-conn-bind-go {
+  width: 100%;
+  height: 40px;
+  margin-top: var(--space-3);
+}
+.kc-conn-bind-link {
+  align-self: flex-start;
+}
+.kc-conn-bind-foot {
+  display: flex;
+  gap: var(--space-4);
+  align-items: center;
+  justify-content: center;
+}
+.kc-conn-bind-foot:empty {
+  display: none;
+}
+.kc-conn-bind-foot a,
+.kc-conn-extra summary {
+  color: var(--ink-300);
+  font: var(--text-body) var(--font-sans);
+}
+.kc-conn-extra summary {
+  cursor: pointer;
+  list-style: none;
+  text-align: center;
+}
+.kc-conn-extra summary:hover,
+.kc-conn-bind-foot a:hover {
+  color: var(--ink-100);
+}
+.kc-conn-extra .kc-conn-bind {
+  margin-top: var(--space-2);
 }
 .kc-paper-fee {
   display: flex;
@@ -472,102 +487,57 @@
 .kc-paper-reset {
   margin-right: auto;
 }
-.kc-conn-advanced {
-  display: grid;
-  grid-template-columns: 140px minmax(0, 1fr);
-  gap: var(--space-2) var(--space-3);
-  align-items: center;
-  margin-top: var(--space-2);
-}
-.kc-conn-form > label,
-.kc-conn-advanced > label {
-  color: var(--ink-200);
-  font: var(--text-data) var(--font-sans);
-}
-.kc-conn-paste {
-  min-height: 48px;
-  resize: vertical;
-}
-.kc-conn-form-wide {
-  grid-column: 1 / -1;
-}
-@media (max-width: 600px) {
-  .kc-conn-form,
-  .kc-conn-advanced {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-/* 添加连接的第一屏（#1671）：按要办的事分组，一组几张卡，三列对齐。 */
+/* 添加连接：搜索，下面按市场分组的图标方块。 */
 .kc-conn-pick {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-5);
 }
-.kc-conn-pick h4 {
+.kc-conn-pick h3 {
   margin: 0 0 var(--space-2);
   color: var(--ink-300);
   font: var(--text-data) var(--font-sans);
-  font-weight: 400;
 }
-.kc-conn-pick-cards {
+.kc-conn-tiles {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
   gap: var(--space-2);
 }
-.kc-conn-pick-card {
+.kc-conn-tile {
+  position: relative;
   display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
   align-items: center;
-  gap: var(--space-3);
-  min-height: 48px;
-  padding: var(--space-2) var(--space-3);
+  justify-content: center;
+  min-height: 104px;
+  padding: var(--space-3) var(--space-2);
   border: 1px solid var(--line-100);
   border-radius: var(--radius-overlay);
-  background: none;
-  color: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.kc-conn-pick-card:hover {
-  background: var(--alpha-white-5);
-}
-.kc-conn-pick-card > :first-child,
-.kc-conn-pick-card > svg {
-  flex: none;
-}
-.kc-conn-pick-card > span:nth-child(2) {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-}
-.kc-conn-pick-card > svg {
-  width: 14px;
-  height: 14px;
-  color: var(--ink-300);
-}
-.kc-conn-pick-card b {
+  background: var(--alpha-white-2);
   color: var(--ink-100);
   font: var(--text-body) var(--font-sans);
-  font-weight: 500;
-}
-.kc-conn-pick-card small {
-  color: var(--ink-300);
-  font: var(--text-data) var(--font-sans);
-}
-.kc-conn-help {
-  margin: 0;
-}
-.kc-conn-guide {
-  color: var(--ink-200);
-  font: var(--text-data) var(--font-sans);
-}
-.kc-conn-guide summary {
+  text-align: center;
   cursor: pointer;
+  transition:
+    background 0.14s,
+    border-color 0.14s;
 }
-.kc-conn-guide ol {
-  margin: var(--space-2) 0;
-  padding-left: var(--space-5);
+.kc-conn-tile:hover {
+  border-color: var(--line-200);
+  background: var(--alpha-white-7);
+}
+.kc-conn-tile:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+.kc-conn-tile-on {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  width: 14px;
+  height: 14px;
+  color: var(--signal-green);
 }
 
 .kc-bit-api,

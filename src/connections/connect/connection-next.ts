@@ -51,3 +51,6 @@ export function rowProblems(connection: Connection, channels: ConnectionChannels
   }
   return [...out.values()]
 }
+
+/** 本机少装了东西的原文（「uta not found: install uta or set KATANA_UTA」这类）不直接给人看：换成人话，原文留给详情。 */
+export const missingComponent = (text: string): boolean => /not found:.*install|ENOENT/i.test(text)

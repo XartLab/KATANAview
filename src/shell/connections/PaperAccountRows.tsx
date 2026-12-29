@@ -1,12 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { Settings } from 'lucide-react'
+import { MoreHorizontal } from 'lucide-react'
 import { useState } from 'react'
 import { formatMoneyAmount, type Account } from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
 import { iconButtonClass } from '../../ui/IconButton'
-import { Led } from '../../ui/Led'
 import type { ConsoleController } from '../../workspace/store'
 import { PAPER, ProviderMark } from './ProviderMark'
 import { rateForm, ratesFrom, type FormField, type RateForm } from './paper-rates-form'
@@ -42,44 +41,36 @@ export function PaperAccountRows({
       ? `${formatMoneyAmount(account.paper.initialCash, account.currency)} ${account.currency}`
       : ''
     return (
-      <li className="kc-conn-row" key={account.id} aria-label={account.name} data-on={connected ? '' : undefined}>
+      <li className="kc-conn-row" key={account.id} aria-label={account.name}>
         <div className="kc-conn-cells">
+          <ProviderMark provider={PAPER} size={32} />
           <span className="kc-conn-name">
-            <ProviderMark provider={PAPER} />
             <b title={account.name}>{account.name}</b>
             <small>
-              {marketName(account.paper?.market)} · {cash}
+              {t`本机模拟`} · {marketName(account.paper?.market)}
             </small>
           </span>
-          <span className="kc-conn-env" data-env="sim">
-            {t`模拟盘`}
+          <span className="kc-conn-equity">{cash}</span>
+          <span className="kc-conn-state" data-tone={connected ? 'ok' : 'off'}>
+            {connected ? t`已连接` : t`本机服务没连上`}
           </span>
-          <span className="kc-conn-lamps" role="group" aria-label={t`状态`}>
-            <span className="kc-conn-lamp" data-tone={connected ? 'ok' : 'off'}>
-              <Led state={connected ? 'ok' : 'off'} label={connected ? t`可以下单` : t`本机服务没连上`} />
-              <span aria-hidden="true">{connected ? t`可以下单` : t`本机服务没连上`}</span>
-            </span>
-          </span>
-          <span className="kc-conn-auto" />
-          <span className="kc-conn-tools">
-            <button
-              type="button"
-              className={iconButtonClass()}
-              aria-label={t`设置 ${account.name}`}
-              title={t`费率与重置`}
-              aria-expanded={expanded}
-              disabled={busy || !connected || !account.paper}
-              onClick={() => {
-                setNote(null)
-                setEditing(
-                  expanded || !account.paper ? null : { id: account.id, form: rateForm(account.paper), bad: null },
-                )
-              }}
-            >
-              <Settings />
-            </button>
-          </span>
-          <span className="kc-conn-switch" />
+          <span className="kc-conn-act" />
+          <button
+            type="button"
+            className={iconButtonClass()}
+            aria-label={t`设置 ${account.name}`}
+            title={t`费率与重置`}
+            aria-expanded={expanded}
+            disabled={busy || !connected || !account.paper}
+            onClick={() => {
+              setNote(null)
+              setEditing(
+                expanded || !account.paper ? null : { id: account.id, form: rateForm(account.paper), bad: null },
+              )
+            }}
+          >
+            <MoreHorizontal />
+          </button>
         </div>
         {expanded && editing && (
           <form
