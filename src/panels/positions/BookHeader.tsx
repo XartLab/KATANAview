@@ -2,12 +2,10 @@
 import { plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { formatAmount, formatMoneyAmount, type Dec, type Money } from '@katanaview/ledger'
+import { formatMoneyAmount, type Dec } from '@katanaview/ledger'
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { textOptions } from '../../i18n/text'
 import { translateText } from '../../i18n/translate-message'
-import { formatDateTime, formatTimeOrDateTime } from '../../time/format'
-import { useDisplayZone } from '../../time/use-display-zone'
 import { Segmented } from '../../ui/Segmented'
 import { useBoxWidth } from '../../ui/use-box-width'
 import { useShortPanel } from '../kit/use-short-panel'
@@ -18,8 +16,8 @@ import {
   type BookScope,
   type OverviewBy,
   type OverviewSegment,
-  type UsdRate,
 } from '../ledger-tables/book-overview'
+import { BookNotes } from '../ledger-tables/BookNotes'
 import '../../styles/book-header.css'
 
 // 仓位簿头部（#3528 T2–T4、T6）。照 Talos 的 Portfolio Management › Overview（公开演示视频 v2、v3）：
@@ -98,7 +96,15 @@ export function BookHeader({
       <i>{currency}</i>
     </span>
   )
-  const notes = <Notes overview={overview} privacy={privacy} />
+  // 矮面板表优先：头部只留一行，横条等面板够高再画
+  const notes = <BookNotes overview={overview} privacy={privacy} brief={short} />
+  const totals = (
+    <div className="kc-bo-totals">
+      {total(t`空头合计`, overview.short, 'short')}
+      {total(t`净仓`, overview.net, 'net')}
+      {total(t`多头合计`, overview.long, 'long')}
+    </div>
+  )
   const counted = overview.accounts.filter(
     ({ amount }) => amount !== null && !overview.apart.equity.some((item) => item.currency === amount.currency),
   ).length
@@ -130,121 +136,39 @@ export function BookHeader({
           </small>
         </span>
         {short && notes}
-        <span className="kc-bo-by">
-          <Segmented
-            size="sm"
-            label={t`横条怎么分`}
-            value={by}
-            options={[
-              ['instrument', t`按合约`],
-              ['base', t`按币`],
-            ]}
-            onValue={(value) => onBy(value as OverviewBy)}
-          />
-        </span>
+        {short && totals}
+        {!short && (
+          <span className="kc-bo-by">
+            <Segmented
+              size="sm"
+              label={t`横条怎么分`}
+              value={by}
+              options={[
+                ['instrument', t`按合约`],
+                ['base', t`按币`],
+              ]}
+              onValue={(value) => onBy(value as OverviewBy)}
+            />
+          </span>
+        )}
         {tail}
       </div>
       {!short && notes}
-      <div className="kc-bo-totals">
-        {total(t`空头合计`, overview.short, 'short')}
-        {total(t`净仓`, overview.net, 'net')}
-        {total(t`多头合计`, overview.long, 'long')}
-      </div>
-      {overview.segments.length > 0 && (
-        <Bars overview={overview} short={short} privacy={privacy} onPick={onPick} nameOf={nameOf} />
+      {!short && totals}
+      {!short && overview.segments.length > 0 && (
+        <Bars overview={overview} privacy={privacy} onPick={onPick} nameOf={nameOf} />
       )}
     </section>
   )
 }
 
-/** 数字为什么不全、停在几点、按什么价折：有才写。 */
-function Notes({ overview, privacy }: { overview: BookOverview; privacy: boolean }) {
-  const { t } = useLingui()
-  const zone = useDisplayZone()
-  const { currency } = overview
-  const why = {
-    reading: t`还在读`,
-    noPrice: t`有仓位没有行情`,
-    noFunds: t`没记过资金`,
-    notReported: t`还没报过权益`,
-  }
-  const list = (money: readonly Money[]) =>
-    money
-      .map((item) =>
-        privacy ? `${MASK} ${item.currency}` : `${formatMoneyAmount(item.amount, item.currency)} ${item.currency}`,
-      )
-      .join(t`、`)
-  const missing = overview.accounts.filter((row) => row.why !== null)
-  const stopped = overview.accounts.filter((row) => row.stoppedAt !== null)
-  const warnings = [
-    ...stopped.map((row) => ({
-      key: `stop:${row.id}`,
-      text: t`${row.name} 断开了，数字停在 ${formatTimeOrDateTime(row.stoppedAt!, undefined, zone)}`,
-      title: formatDateTime(row.stoppedAt!, zone),
-    })),
-    ...missing.map((row) => ({ key: `miss:${row.id}`, text: t`缺 ${row.name}：${why[row.why!]}`, title: undefined })),
-    ...(overview.apart.equity.length > 0
-      ? [
-          {
-            key: 'apart-equity',
-            text: t`另有权益 ${list(overview.apart.equity)}，没有汇率，没加进来`,
-            title: undefined,
-          },
-        ]
-      : []),
-    ...(overview.apart.positions.length > 0
-      ? [
-          {
-            key: 'apart-positions',
-            text: t`另有持仓 ${list(overview.apart.positions)}，没有汇率，没加进来`,
-            title: undefined,
-          },
-        ]
-      : []),
-    ...(overview.unpriced > 0
-      ? [
-          {
-            key: 'unpriced',
-            text: t`${plural(overview.unpriced, { other: '# 个持仓没有行情，没算进多空' })}`,
-            title: undefined,
-          },
-        ]
-      : []),
-  ]
-  const from = (rate: UsdRate) =>
-    rate.from === 'okx'
-      ? t`OKX 现价`
-      : rate.from === 'venue'
-        ? t`交易所折算`
-        : rate.date
-          ? t`欧洲央行 ${rate.date} 日参考价`
-          : t`欧洲央行日参考价`
-  if (warnings.length === 0 && overview.rates.length === 0) return null
-  return (
-    <p className="kc-bo-notes">
-      {warnings.map((row) => (
-        <span key={row.key} className="is-warn" role="status" title={row.title}>
-          {row.text}
-        </span>
-      ))}
-      {overview.rates.map(({ currency: code, rate }) => (
-        <span
-          key={code}
-        >{t`1 ${code} = ${formatAmount(rate.usd.decimalPlaces(4).toFixed())} ${currency}（${from(rate)}）`}</span>
-      ))}
-    </p>
-  )
-}
-
 function Bars({
   overview,
-  short,
   privacy,
   onPick,
   nameOf,
 }: {
   overview: BookOverview
-  short: boolean
   privacy: boolean
   onPick: (instrument: string) => void
   nameOf: (instrument: string) => string | undefined
@@ -303,7 +227,7 @@ function Bars({
                 onBlur={() => setActive(null)}
                 onClick={() => onPick(row.instrument)}
               >
-                {!short && roomy && (
+                {roomy && (
                   <>
                     <span>{name}</span>
                     <span>{privacy ? MASK : shortAmount(value)}</span>
@@ -314,19 +238,17 @@ function Bars({
           })}
         </div>
       ))}
-      {!short && (
-        <div className="kc-bo-axis" aria-hidden="true">
-          {axisTicks(min, max, Math.max(2, Math.floor(width / 90))).map((tick) => (
-            <span
-              key={tick}
-              className={`${tick === 0 ? 'is-zero' : ''}${at(tick) > 97 ? ' is-end' : ''}`}
-              style={{ left: `${at(tick)}%` }}
-            >
-              {privacy ? '' : tick === 0 ? '0' : shortAmount(tick)}
-            </span>
-          ))}
-        </div>
-      )}
+      <div className="kc-bo-axis" aria-hidden="true">
+        {axisTicks(min, max, Math.max(2, Math.floor(width / 90))).map((tick) => (
+          <span
+            key={tick}
+            className={`${tick === 0 ? 'is-zero' : ''}${at(tick) > 97 ? ' is-end' : ''}`}
+            style={{ left: `${at(tick)}%` }}
+          >
+            {privacy ? '' : tick === 0 ? '0' : shortAmount(tick)}
+          </span>
+        ))}
+      </div>
       <span className="kc-bo-zero" style={{ left: `${at(0)}%` }} aria-hidden="true" />
       {picked && (
         <div

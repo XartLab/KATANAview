@@ -5,7 +5,6 @@ import { createDetection, realProbes, type Detection } from './connection-detect
 import { engineDetector } from './engines/detect.ts'
 import { engineUrlFromEnv } from './engines/nautilus-bridge.ts'
 import { qmtDetector } from './exchanges/qmt/detect.ts'
-import { tdxLocalDetector } from './exchanges/tdx-local/detect.ts'
 
 /** available：这个服务装配了管理接口的提供方；没装配的探到了也连不上，不报。 */
 export function createDefaultDetection(
@@ -13,11 +12,7 @@ export function createDefaultDetection(
   available: readonly string[],
 ): Detection {
   const probes = realProbes()
-  const detectors = [
-    qmtDetector(probes),
-    tdxLocalDetector(probes),
-    engineDetector(probes, engineUrlFromEnv(process.env) ?? ENGINE_BRIDGE_URL),
-  ]
+  const detectors = [qmtDetector(probes), engineDetector(probes, engineUrlFromEnv(process.env) ?? ENGINE_BRIDGE_URL)]
   const detection = createDetection(
     detectors.filter((item) => available.includes(item.provider)),
     { log },

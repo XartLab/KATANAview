@@ -55,6 +55,12 @@ export function ChartBadges({
   const base = timeBars && nativeBars ? synthesisBase(String(settings.timeframe), nativeBars) : null
   if (base && status?.state === 'ready') notes.push(t`由 ${frameTag(base)} 合成`)
   if (status?.loadingHistory) notes.push(timeBars ? t`正在补更早的 K 线…` : t`正在用逐笔补更早的柱…`)
+  if (status?.offline) {
+    const { source: from, through, older } = status.offline
+    if (older) notes.push(t`更早的 K 线来自本机离线数据（${from}）`)
+    else if (through) notes.push(t`本机离线数据（${from}），停在 ${through}`)
+    else notes.push(t`本机离线数据（${from}）`)
+  }
   if (status?.history) notes.push(status.history)
   if (status?.recorded) notes.push(...recordedNotes(status.recorded))
   // A 股公开数据的分钟线往回翻到头（#3031）：写明是东方财富到哪天、更早的怎么补，两行一块，只在看得到最早那根时出，排在这一摞的最前面。

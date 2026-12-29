@@ -35,6 +35,7 @@ msgstr ", recovered {0}"
 msgid "，还没回到峰值"
 msgstr ", not yet recovered"
 
+#: src/panels/ledger-tables/BookNotes.tsx
 #: src/panels/ledger-tables/ledger-data.ts
 msgid "、"
 msgstr ", "
@@ -79,6 +80,11 @@ msgstr "{0, plural, one {# trading day} other {# trading days}} had no close (su
 #: src/panels/ledger-tables/LotRemindersDialog.tsx
 msgid "{0, plural, other {# 个批次}}"
 msgstr "{0, plural, one {# lot} other {# lots}}"
+
+#. placeholder {0}: overview.unpriced
+#: src/panels/ledger-tables/BookNotes.tsx
+msgid "{0, plural, other {# 个持仓没有行情，没算进多空}}"
+msgstr ""
 
 #. placeholder {0}: row.round.holdDays
 #: src/panels/ledger-tables/round-columns.ts
@@ -190,6 +196,16 @@ msgstr "{0} d · to {1}"
 #: src/panels/ledger-tables/position-close.ts
 msgid "{0} 张"
 msgstr "{0} contracts"
+
+#. placeholder {0}: row.name
+#: src/panels/ledger-tables/BookNotes.tsx
+msgid "{0} 断开了，数字停在 {at}"
+msgstr ""
+
+#. placeholder {0}: row.name
+#: src/panels/ledger-tables/BookNotes.tsx
+msgid "{0} 的行情停在 {at}"
+msgstr ""
 
 #. placeholder {0}: stats.wins
 #. placeholder {1}: stats.losses
@@ -369,6 +385,12 @@ msgstr "└ Closing fill {0}"
 msgid "└ 开仓批次 {0}"
 msgstr "└ Opening lot {0}"
 
+#. placeholder {0}: formatAmount(rate.usd.decimalPlaces(4).toFixed())
+#. placeholder {1}: from(rate)
+#: src/panels/ledger-tables/BookNotes.tsx
+msgid "1 {code} = {0} {currency}（{1}）"
+msgstr ""
+
 #: src/panels/ledger-tables/trades-ask.ts
 msgid "Agent 补录"
 msgstr "Added by Agent"
@@ -413,6 +435,10 @@ msgstr "BTC"
 msgctxt "tooltip"
 msgid "CSV，UTF-8 或 GBK"
 msgstr "CSV, UTF-8 or GBK"
+
+#: src/panels/ledger-tables/BookNotes.tsx
+msgid "OKX 现价"
+msgstr ""
 
 #: src/panels/ledger-tables/SpotSaleFields.tsx
 msgid "OKX 的挂单没读全，可能还有没列出来的卖单。"
@@ -531,6 +557,10 @@ msgstr "Trading is locked: closing and reducing positions still go through."
 #: src/panels/ledger-tables/position-protect.ts
 msgid "交易所不支持给已有持仓单独加止盈止损，要随开仓单一起带"
 msgstr "The exchange cannot add take profit or stop loss to an existing position; attach them to the entry order instead"
+
+#: src/panels/ledger-tables/BookNotes.tsx
+msgid "交易所折算"
+msgstr ""
 
 #: src/panels/ledger-tables/position-risk.ts
 msgid "交易所没返回"
@@ -1020,6 +1050,16 @@ msgstr "Cancel"
 #: src/panels/ledger-tables/RoundsTable.tsx
 msgid "另有 {0} 段平仓缺开仓数据（平的比持仓多），不算回合"
 msgstr "{0} more closing segments have no opening data (closed more than held) and are not counted"
+
+#. placeholder {0}: list(overview.apart.positions)
+#: src/panels/ledger-tables/BookNotes.tsx
+msgid "另有持仓 {0}，没有汇率，没加进来"
+msgstr ""
+
+#. placeholder {0}: list(overview.apart.equity)
+#: src/panels/ledger-tables/BookNotes.tsx
+msgid "另有权益 {0}，没有汇率，没加进来"
+msgstr ""
 
 #: src/panels/ledger-tables/loss-limits-model.ts
 msgid "只许减仓"
@@ -2284,6 +2324,10 @@ msgstr "Invalid time: use YYYY-MM-DD HH:MM:SS"
 msgid "明日起可卖"
 msgstr "Sellable from tomorrow"
 
+#: src/panels/ledger-tables/BookNotes.tsx
+msgid "有仓位没有行情"
+msgstr ""
+
 #: src/panels/ledger-tables/position-risk.ts
 msgid "有仓位还没有最新价，强平价算不出；行情到了就有"
 msgstr "A position has no last price yet. The liquidation price appears once quotes arrive."
@@ -2411,6 +2455,15 @@ msgstr "The demo account is not connected, so orders cannot be placed now"
 msgctxt "tooltip"
 msgid "模拟账户，不是实盘"
 msgstr "Simulated account, not live"
+
+#. placeholder {0}: rate.date
+#: src/panels/ledger-tables/BookNotes.tsx
+msgid "欧洲央行 {0} 日参考价"
+msgstr ""
+
+#: src/panels/ledger-tables/BookNotes.tsx
+msgid "欧洲央行日参考价"
+msgstr ""
 
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "止损"
@@ -2606,6 +2659,10 @@ msgstr "No arrival price recorded, slippage cannot be computed"
 #: src/panels/ledger-tables/position-risk.ts
 msgid "没记资金"
 msgstr "No funds recorded"
+
+#: src/panels/ledger-tables/BookNotes.tsx
+msgid "没记过资金"
+msgstr ""
 
 #: src/panels/ledger-tables/NavNotes.tsx
 msgid "没设初始资金：纵轴是累计净盈亏，没有收益率与基准"
@@ -2908,6 +2965,12 @@ msgstr "Liquidation starts when the margin ratio falls to 100%"
 msgid "编码"
 msgstr "Encoding"
 
+#. placeholder {0}: row.name
+#. placeholder {1}: why[row.why!]
+#: src/panels/ledger-tables/BookNotes.tsx
+msgid "缺 {0}：{1}"
+msgstr ""
+
 #: src/panels/ledger-tables/OrderProgressCell.tsx
 msgid "缺少母单记录"
 msgstr ""
@@ -3162,10 +3225,18 @@ msgstr "Recorded here: {0} {1} bought. Available on OKX: {most} {2}. How much to
 msgid "过户费"
 msgstr "Transfer fee"
 
+#: src/panels/ledger-tables/BookNotes.tsx
+msgid "还在读"
+msgstr ""
+
 #. placeholder {0}: trades.length - SHOWN
 #: src/panels/ledger-tables/PendingDialog.tsx
 msgid "还有 {0, plural, other {# 笔没列出}}。"
 msgstr "{0, plural, one {# more fill is} other {# more fills are}} not listed."
+
+#: src/panels/ledger-tables/BookNotes.tsx
+msgid "还没报过权益"
+msgstr ""
 
 #: src/panels/ledger-tables/RoundsTable.tsx
 msgid "还没有平仓：开仓以后平掉一部分或全部，就有回合。"
