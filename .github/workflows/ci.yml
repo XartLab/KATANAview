@@ -133,13 +133,14 @@ jobs:
           GIT_CONFIG_COUNT: 1
           GIT_CONFIG_KEY_0: url.https://x-access-token:${{ secrets.KATANAUI_TOKEN }}@github.com/XartLab/KatanaUI.insteadOf
           GIT_CONFIG_VALUE_0: https://github.com/XartLab/KatanaUI
+      # TrialBar、ToolCard 两个单测要开真浏览器量排版，PR 的快检也可能选中它们，所以装在测试之前。
+      # 系统依赖只在 GitHub 的机器上顺带装：自托管机不一定有 apt-get，按 docs/contributing/ci-runner.md 预装。
+      - run: bash scripts/ci/annotate.sh pnpm exec playwright install ${{ runner.environment == 'github-hosted' && '--with-deps' || '' }} --only-shell chromium
       # PR：只查改动（test:quick，约一分钟）；全量由合并机器人在合并结果上跑。推到 main：全量。
       - if: ${{ github.event_name == 'pull_request' }}
         run: bash scripts/ci/annotate.sh pnpm test:quick
       # test:quick 只跑受改动影响的单测，只改工作流或 package.json 时选不到这条检查，所以单独跑。
       - run: bash scripts/ci/annotate.sh node scripts/check-dependency-hygiene.mjs
-      # TrialBar、ToolCard 两个单测要开真浏览器量排版。
-      - run: bash scripts/ci/annotate.sh pnpm exec playwright install --with-deps --only-shell chromium
       - if: ${{ github.event_name != 'pull_request' }}
         run: bash scripts/ci/annotate.sh pnpm test
       - if: ${{ github.event_name != 'pull_request' }}
