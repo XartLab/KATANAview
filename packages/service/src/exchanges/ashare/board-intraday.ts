@@ -4,8 +4,8 @@
 // market 的 cn-board-intraday.ts）。做法同日序列存档（day-series.ts）与盘中分钟序列（#2374 的 intraday-series.ts）：
 // - 包在数据源适配器外面（withBoardIntraday）：不改 ashare/index.ts；源本身声明了这几个数据集（模拟源）就原样透传。
 // - 什么时候取：交易日（isTradingDay）北京时间 09:30–15:00 含两头、外加 15:01 那一轮（收盘那一分钟的表），每分钟一轮，概念、行业各问一次。
-//   依据：cn.fundFlow 的能力声明是 60 秒刷新、上游表盘中缓存 50 秒（sina-flow.ts 的 LIVE_TTL），再勤取到的也是同一张，推导。
-//   新浪限频按 IP（sina-flow.ts 文件头）：每分钟两次走它已有的串行请求口，跟看板上「资金流向」格子共用缓存；限频的余量没实测，待定（测量票 #2676）。
+//   依据：cn.fundFlow 的能力声明是 60 秒刷新。采样跳过已取回的表，免得上一分钟末看表留下的缓存挤掉这一分钟。
+//   新浪限频按 IP（sina-flow.ts 文件头）：每分钟两次走已有的串行请求口，跟看板共用在途请求；限频的余量没实测，待定（测量票 #2676）。
 // - 新旧：新浪几台机器的缓存不一样新，刚开盘十来分钟还会给上一个交易日的表（2026-12-25 实测）。存的时候照存，读的时候换成
 //   手上最新的一份（cn-board-intraday.ts 的 dropStale）；09:00 到 09:30 之间先存一份当底，认得出「还是昨天的」。
 // - 哪一分钟：表的 asOf 落到的那一分钟（不是定时器响的那一分钟）；不在今天的交易时段里的不存；同一分钟只存一份（先存的留着，读的时候按后存的去重）。
@@ -39,6 +39,7 @@ import type { ServiceClock } from '@katanaview/market/wire/clock'
 import { runInBackground } from '../../priority.ts'
 import type { SourceAdapter } from '../../sources.ts'
 import { beijingDate } from './periods.ts'
+import { withFreshTable } from './table-cache.ts'
 
 const MINUTE = 60_000
 const BEIJING = 8 * 3_600_000
@@ -255,7 +256,9 @@ export function withBoardIntraday(adapter: SourceAdapter, options: BoardIntraday
       }
 
       async function capture(type: CnBoardType, today: string, now: number) {
-        const table = await runInBackground(() => query(CN_FUND_FLOW.id, { type }, new AbortController().signal))
+        const table = await runInBackground(() =>
+          withFreshTable(() => query(CN_FUND_FLOW.id, { type }, new AbortController().signal)),
+        )
         // 起采那一分钟的数，晚到几秒仍算那一分钟：两类先后取、要排队等请求间隔，回来时可能过了整分，照回来的时间记这一分钟就空了。
         // 晚过一个采样周期的已经是新数，按它自己的时间记。
         const late = clock.now() - now > MINUTE
