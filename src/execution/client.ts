@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /* oxlint-disable katana-i18n/no-cjk-literal -- 命令被拒、没连上时的回执文字，和服务回的拒绝说明同一类（服务那边的原文也是中文、不随界面语言变），由调用处原样显示 */
-import { isExchangeAccount } from './exchange-account'
+import { isDirectExchange } from '@katanaview/ledger'
 import { createStore } from '@tanstack/react-store'
 import { request } from '@katanaview/market/wire/remote'
 import { WireError } from '@katanaview/market/wire/protocol'
@@ -715,7 +715,7 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
    */
   const closeWhat = (accountId: string, instrument: string, what: CloseWhat = {}) => {
     const account = accountOf(accountId)
-    if (!account?.external || !isExchangeAccount(account)) return {}
+    if (!account?.external || !isDirectExchange(account.external.provider)) return {}
     const seen = positions(accountId)
       .filter((row) => row.instrument === instrument && !dec(row.qty).isZero())
       .map((row) => ({ mode: row.mode ?? 'cross', leg: row.leg, seen: row.qty }))

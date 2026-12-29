@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { isExchangeAccount } from '../../execution/exchange-account'
+import { isDirectExchange } from '@katanaview/ledger'
 import type { CloseAsk, CloseBook, CloseOrder } from '@katanaview/market/wire/trading'
 import type { ExecutionClient, ExecutionResult, FlattenResult } from '../../execution/client'
 import { msg, plural, t } from '@lingui/core/macro'
@@ -97,7 +97,7 @@ export function planLeg(
   }
   if (leg.leg !== 'net' && !leg.mode) return { ...planned, route: 'blocked', reason: t`对冲账户的分腿还不能单独平` }
   if (held.isZero()) return { ...planned, route: 'blocked', reason: t`没有仓位` }
-  const spot = isExchangeAccount(account) && !isPerpRef(leg.instrument)
+  const spot = isDirectExchange(account?.external?.provider) && !isPerpRef(leg.instrument)
   if (spot && action === 'reverse') return { ...planned, spot, route: 'blocked', reason: t`现货不能反手` }
   return { ...planned, ...(spot ? { spot } : {}), ...routeOf(account, live) }
 }

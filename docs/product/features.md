@@ -14,7 +14,7 @@
 
 | 功能 | 状态 | 界面上的字 | 代码 | 点过它的测试 | 参照 | 限制 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 管理交易账户和行情连接 | 部分 | 交易账户；行情数据 | `src/shell/connections/ConnectionList.tsx` | `e2e/connect-from-empty.spec.ts` | — | 币安、Bybit、MT5 还不能绑账户 |
+| 管理交易账户和行情连接 | 部分 | 交易账户；行情数据 | `src/shell/connections/ConnectionList.tsx` | `e2e/connect-from-empty.spec.ts` | — | Bybit、MT5 还不能绑账户；币安、OKX 实盘账户只能看，下单只有模拟盘 |
 | 下单时带止盈止损 | 部分 | 止盈止损 | `src/panels/order-ticket/ExitFields.tsx` | `e2e/journeys/j06-plan-and-order.spec.ts`；`e2e/journeys/j07-manage-and-reconcile.spec.ts` | tradingview 8.5#4；atas-x 7#45 | 止盈止损各一档 |
 | 按百分比设止盈止损 | 有，没点过 | 按 % 设止盈止损 | `src/panels/order-ticket/ExitFields.tsx` | — | — | — |
 | 出场模板 | 有，没点过 | 出场策略模板 | `src/panels/order-ticket/ExitFields.tsx`；`src/panels/order-ticket/exit-templates.ts` | — | atas-x 7#51 | 模板里没有多档、保本、移动止损 |

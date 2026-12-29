@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { isExchangeAccount } from '../../execution/exchange-account'
+import { isDirectExchange } from '@katanaview/ledger'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@katana-ui/react'
 import { plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
@@ -87,7 +87,8 @@ export function useEstopAccounts(record: EstopRecord | null, execution: Executio
           .at(-1)
           ?.gaps?.some((gap) => gap.kind === 'unread')
       const accounts = (ledger.queryAll({ kind: 'accounts' }) as Account[]).filter(
-        (account) => isExchangeAccount(account) && (account.venue?.link !== 'connected' || unread(account.id)),
+        (account) =>
+          isDirectExchange(account?.external?.provider) && (account.venue?.link !== 'connected' || unread(account.id)),
       )
       live = {
         orders: ledger.queryAll({ kind: 'orders' }) as Order[],

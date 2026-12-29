@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { isExchangeAccount } from '../../execution/exchange-account'
+import { isDirectExchange } from '@katanaview/ledger'
 import { t } from '@lingui/core/macro'
 import { isPerpRef, type Account, type InstrumentSpec } from '@katanaview/ledger'
 import type { ExecutionResult, PositionView } from '../../execution/client'
@@ -87,7 +87,11 @@ export function requestPositionAction(
     leg: scope.leg ?? 'net',
     ...(mode ? { mode } : {}),
   })
-  if ((isExchangeAccount(account) && !isPerpRef(instrument)) || held.length > 1 || needsConfirm(host, notional))
+  if (
+    (isDirectExchange(account?.external?.provider) && !isPerpRef(instrument)) ||
+    held.length > 1 ||
+    needsConfirm(host, notional)
+  )
     return ask(held)
   void noteResult(ctx.instance.id, run())
 }
