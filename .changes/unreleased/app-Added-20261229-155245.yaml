@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: Manual and approved assistant orders keep the original trade plan and initial risk, even after a stop changes or a venue or risk check rejects the order.
+time: 2026-12-29T15:52:45.1387682+08:00
