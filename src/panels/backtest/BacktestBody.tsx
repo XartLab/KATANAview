@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { DataGrid, StrategyReport } from '@katana-ui/react/blocks'
 import { BrushStrip } from '@katana-ui/react/quant'
-import { PnlText } from '@katana-ui/react/quotes'
+import { KeyStats, PnlText } from '@katana-ui/react/quotes'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useCallback, useEffect, useMemo, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
@@ -73,7 +73,6 @@ import { ConstraintsReport } from './ConstraintsReport'
 import { CostBreakdown } from './CostBreakdown'
 import { CostHead } from './CostHead'
 import { FoldTag, type FoldId } from './FoldTag'
-import { KeyStats } from './KeyStats'
 import { OptimizeView } from './OptimizeView'
 import { TradingHours } from './TradingHours'
 import { ExitTrialView } from './ExitTrialView'
@@ -240,8 +239,8 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
   const [perYear, times] = [String(old.perYear), old.ratio.toPrecision(2)]
   const change =
     old.ratio > 1
-      ? t`算波动率时，回测按 K 线周期年化（这个周期是 √${perYear}），旧引擎固定用 √365。这个周期上旧引擎会把波动算小约 ${times} 倍，仓位比回测大，最多到杠杆上限`
-      : t`算波动率时，回测按 K 线周期年化，旧引擎固定用 √365。日线上两边一样，别的周期不一样`
+      ? t`旧引擎用 √365，本周期 √${perYear}，低估约 ${times} 倍，仓位偏大但封顶。`
+      : t`回测按周期年化，旧引擎固定 √365；日线一致，其他周期不同。`
   const title = reportTitle(run, (message) => i18n._(message))
   const paramsOf = (entry: StrategyRun) => {
     const on = charts.find((item) => item.id === entry.chartId)?.config.layers.find(({ id }) => id === entry.layerId)
@@ -474,7 +473,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
             <div className="kc-backtest-basis">
               <p>{t`${run.initialCapital} USDT · 只做多 · 回看 ${handoff.params.lookback} 根 · 波动窗口 ${handoff.params.vol_window} 根 · 目标波动率 ${percent(Number(handoff.params.vol_target))} · 杠杆上限 ${handoff.params.max_leverage} 倍`}</p>
               <p>{t`下一根开盘撮合，同向调仓按仓位差收费。费用见「成本口径」。`}</p>
-              <p>{t`规则跟引擎策略 ${handoff.strategyId}（版本 ${handoff.checked.version}）逐根对过仓位。启动时用引擎现在的版本，规则、策略说明或参数跟回测不同，会先列出来等你确认。`}</p>
+              <p>{t`已逐根对过引擎策略 ${handoff.strategyId}（版本 ${handoff.checked.version}），不同处启动前会列出确认。`}</p>
             </div>
           )}
           {report.status.kind === 'done' && report.constraints && (
@@ -831,9 +830,7 @@ function RunView({
     )
   }
   const unfilledNote = result.skipped.some((skip) => skip.reason === 'unfilled') && (
-    <p className="kc-backtest-note">
-      {t`有委托到最后一根也没成交完：回放撮合按 K 线的成交量估算成交，这个数据源的成交量是 0 或太小。`}
-    </p>
+    <p className="kc-backtest-note">{t`有委托到最后一根没成交完（成交量太小）。`}</p>
   )
   if (tab === 'performance') {
     const selected = focusedTrade(run, result.trades, focus)
@@ -983,20 +980,68 @@ function RunView({
         {ruinedAt !== undefined && (
           <p className="kc-cost-answer" data-ruined={ruined} role="alert">
             {result.ruined?.short
-              ? t`第 ${ruined + 1} 根（${formatDateTime(ruinedAt, zone).slice(0, 16)}）亏光强平，之后没再开仓。亏过本金的部分按 0 记。`
-              : t`第 ${ruined + 1} 根（${formatDateTime(ruinedAt, zone).slice(0, 16)}）亏光，按权益到 0 的价强平，之后没再开仓。`}
+              ? t`第 ${ruined + 1} 根（${formatDateTime(ruinedAt, zone).slice(0, 16)}）亏光强平，不再开仓；亏超本金按 0 记。`
+              : t`第 ${ruined + 1} 根（${formatDateTime(ruinedAt, zone).slice(0, 16)}）亏光强平，不再开仓。`}
           </p>
         )}
         <div className="kc-backtest-bar">{tabs}</div>
         <div className="kc-tester-overview">
           <KeyStats
-            stats={stats}
-            initialCapital={run.initialCapital}
-            sharpe={analysis.strategy.sharpe}
-            held={exposure(result)}
-            openCount={result.trades.length - stats.count}
-            drawdownOn={!!drawdown}
-            onDrawdown={worstPoint ? () => setRange(drawdown ? 'all' : 'drawdown') : undefined}
+            className="kc-backtest-stats"
+            title={t`关键指标`}
+            layout="inline"
+            items={[
+              {
+                id: 'net',
+                label: t({ message: '净利润', context: 'strategy tester' }),
+                value: <PnlText value={stats.netProfit}>{signed(stats.netProfit)}</PnlText>,
+                sub: (
+                  <PnlText value={stats.netProfit}>
+                    {percent(run.initialCapital > 0 ? stats.totalReturn : null)}
+                  </PnlText>
+                ),
+              },
+              {
+                id: 'winRate',
+                label: t`胜率`,
+                value: percent(stats.winRate),
+                sub: t`${stats.wins} 胜 / ${stats.losses} 负`,
+              },
+              {
+                id: 'profitFactor',
+                label: t`盈亏比`,
+                value: ratio(stats.profitFactor),
+              },
+              {
+                id: 'drawdown',
+                label: t`最大回撤`,
+                value: (
+                  <PnlText value={stats.maxDrawdown}>
+                    {percent(run.initialCapital > 0 ? stats.maxDrawdownPct : null)}
+                  </PnlText>
+                ),
+                sub: <PnlText value={stats.maxDrawdown}>{money(stats.maxDrawdown)}</PnlText>,
+                pressed: !!drawdown,
+                disabled: !worstPoint,
+                onPress: worstPoint ? () => setRange(drawdown ? 'all' : 'drawdown') : undefined,
+              },
+              {
+                id: 'sharpe',
+                label: t`夏普`,
+                value: ratio(analysis.strategy.sharpe),
+              },
+              {
+                id: 'trades',
+                label: t`笔数`,
+                value: stats.count,
+                sub: (
+                  <>
+                    {result.trades.length - stats.count > 0 && t`${result.trades.length - stats.count} 未平 · `}
+                    {t`持仓占比`} {percent(exposure(result))}
+                  </>
+                ),
+              },
+            ]}
           />
           <div className="kc-backtest-split" data-drawdown={drawdown ? 'on' : undefined}>
             <EquityCurve
@@ -1096,7 +1141,7 @@ function RunView({
                   ? undefined
                   : {
                       range: brushed ? { from: points[first]!.time, to: points[last]!.time } : null,
-                      label: t`权益图：点权益线跳到那笔交易，点回撤列出期间持仓，拖一段看区间`,
+                      label: t`权益图：点线跳交易，点回撤看持仓，拖看区间`,
                       onPick: (index, zone) => {
                         const at = points[start + index]
                         if (!at) return
@@ -1335,12 +1380,8 @@ function ClosedReport({
   const pnl = signed(openPnl)
   return (
     <>
-      <p className="kc-backtest-note">
-        {t`未平 ${open} 笔，浮动盈亏 ${pnl}。本页只按平仓计算；含浮盈浮亏的权益、年化和夏普在「权益与回撤」。`}
-      </p>
-      {missing > 0 && (
-        <p className="kc-backtest-note">{t`${missing} 笔缺少出场时间或价格，未计入本页，可在交易列表查看。`}</p>
-      )}
+      <p className="kc-backtest-note">{t`未平 ${open} 笔，浮动盈亏 ${pnl}；本页只算平仓。`}</p>
+      {missing > 0 && <p className="kc-backtest-note">{t`${missing} 笔缺出场时间/价格，未计入本页。`}</p>}
       <StrategyReport
         key={run.key}
         trades={trades}
@@ -1459,8 +1500,8 @@ function DailyMetricsNote({ analysis }: { analysis: Analysis }) {
   return (
     <p className="kc-backtest-note" data-daily-metrics="unavailable">
       {analysis.short
-        ? t`数据不到 2 天，年化收益、夏普和索提诺算出来没有意义，不写；拉长图上的历史再看。`
-        : t`这次回测没有日频收益，无法计算年化收益、夏普和索提诺。仍可查看区间收益与曲线。`}
+        ? t`数据不到 2 天，不算年化、夏普、索提诺；拉长历史再看。`
+        : t`没有日频收益，不算年化、夏普、索提诺；只看区间收益与曲线。`}
     </p>
   )
 }
@@ -1473,7 +1514,7 @@ function SampleNote({ analysis }: { analysis: Analysis }) {
   if (!sample.low || analysis.short) return null
   return (
     <p className="kc-backtest-note" data-sample="low">
-      {t`样本太少（${sample.trades} 笔交易、持仓 ${sample.heldDays} 天，低于 ${MIN_SAMPLE_TRADES} 笔或 ${MIN_SAMPLE_HELD_DAYS} 天）：净值大多数日子不动时标准差接近 0，夏普和索提诺会被放得很大，只供参考。`}
+      {t`样本太少（${sample.trades} 笔、持仓 ${sample.heldDays} 天，低于 ${MIN_SAMPLE_TRADES} 笔或 ${MIN_SAMPLE_HELD_DAYS} 天），夏普/索提诺被放大，仅供参考。`}
     </p>
   )
 }
@@ -1491,13 +1532,13 @@ function BenchmarkNote({ analysis }: { analysis: Analysis }) {
     return (
       <p className="kc-backtest-note" data-benchmark="error">
         {benchmark.error === 'coarse_cadence'
-          ? t`此周期没有对应的日频基准，无法对照沪深 300。其余读数不受影响。`
-          : t`沪深 300 对照没有出来（${benchmark.symbol}）：${benchmark.message ?? benchmark.error}。其余读数不受影响。`}
+          ? t`此周期没有日频基准，不对照沪深 300。`
+          : t`沪深 300 对照失败（${benchmark.symbol}）：${benchmark.message ?? benchmark.error}。`}
       </p>
     )
   return benchmark.mode === 'previous-close' ? (
     <p className="kc-backtest-note" data-benchmark="ok">
-      {t`沪深 300 对照：分钟线按上一个交易日的收盘对齐（不用当天的收盘，免得用到还没发生的价）。`}
+      {t`沪深 300 对照：分钟线按前一交易日收盘对齐。`}
     </p>
   ) : null
 }
@@ -1511,28 +1552,22 @@ function Basis({ analysis, riskFree }: { analysis: Analysis; riskFree: number })
       <summary>{t`口径`}</summary>
       {analysis.dailyMetrics ? (
         <>
-          <p>
-            {t`收益序列：每个交易日一个收益 r = 当天最后一根的权益 ÷ 前一天最后一根的权益 − 1（第一天对着初始资金），共 ${periods} 个交易日；日历按北京时间。`}
-          </p>
-          <p>
-            {t`无风险利率：${riskFree}%/年，折成每期 rf = (1 + ${riskFree}%)^(1/${perYear}) − 1。默认的 2% 不是 A 股的无风险利率，可以在上面改。`}
-          </p>
+          <p>{t`每天一个收益：当天末权益÷前一天末权益−1，共 ${periods} 个交易日（北京时间）。`}</p>
+          <p>{t`无风险利率 ${riskFree}%/年（rf 按此折算），可在上面改。`}</p>
           <p>
             {analysis.ashare
-              ? t`一年的期数 N = ${perYear}（按那一年的 A 股交易日历数；休市日来自交易所休市表）。`
-              : t`一年的期数 N = ${perYear}（全天候交易的品种取 365，其余取 252）。`}
+              ? t`一年期数 N = ${perYear}（按 A 股交易日历）。`
+              : t`一年期数 N = ${perYear}（全天候 365，其余 252）。`}
           </p>
-          <p>
-            {t`夏普 = (mean(r) − rf) ÷ std(r) × √N，std 是样本标准差（n − 1）。索提诺 = (mean(r) − rf) ÷ DD × √N，DD = √mean(min(0, r − rf)²)。年化收益 = (期末权益 ÷ 初始资金)^(N ÷ n) − 1。样本不到 2 个交易日、或波动为 0 时写「—」；样本很短时年化是外推，只供对照。`}
-          </p>
+          <p>{t`夏普、索提诺、年化按标准公式算；样本不足时显示「—」。`}</p>
         </>
       ) : analysis.short ? null : (
         <p>{t`这次回测没有日频收益，无法计算年化收益、夏普和索提诺。仍可查看区间收益与曲线。`}</p>
       )}
       <p>
         {analysis.ashare
-          ? t`买入持有：第一根开盘全仓买入、持有到最后一根收盘，不计费用、不取整手。沪深 300：第一个有值的收盘当起点。三列用同一套公式。`
-          : t`买入持有：第一根开盘全仓买入、持有到最后一根收盘，不计费用。两列用同一套公式。`}
+          ? t`买入持有：首根开盘买入、末根收盘卖出，不计费用。沪深 300 从首个收盘起算。`
+          : t`买入持有：首根开盘买入、末根收盘卖出，不计费用。`}
       </p>
     </details>
   )
@@ -1567,12 +1602,8 @@ function Symbols({ run, runs }: { run: StrategyRun; runs: readonly StrategyRun[]
         <p className="kc-backtest-note" data-symbols="waiting">{t`正在按成本重算：${names(waiting)}`}</p>
       )}
       {failed.length > 0 && <p className="kc-backtest-note" role="alert">{t`没算出来，不在表里：${names(failed)}`}</p>}
-      <p className="kc-backtest-note">
-        {t`每个品种按它自己的手续费、滑点和资金费算；净盈亏和收益率算到期末，含没平仓的浮动盈亏。`}
-      </p>
-      <p className="kc-backtest-note">
-        {t`同一个工作区里同一个策略（脚本标题相同）在各张图上的结果，一个品种一行；要比更多品种，在更多图上加同一个策略。`}
-      </p>
+      <p className="kc-backtest-note">{t`各品种按各自费用算；含未平仓浮盈到末根。`}</p>
+      <p className="kc-backtest-note">{t`同策略在各图的回测结果，一品种一行。`}</p>
     </>
   )
 }

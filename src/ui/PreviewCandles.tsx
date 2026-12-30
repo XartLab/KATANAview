@@ -3,7 +3,7 @@ import { candleShapes } from '@katana-ui/react/cn'
 import { useRef, useState, type PointerEvent } from 'react'
 import { useBoxWidth } from './use-box-width'
 
-// 个股预览的日 K（#2985）：最近几十根蜡烛（涨跌按收盘对开盘，色走 --pnl-up / --pnl-down，跟涨跌配色一起换），MA5 / MA10 / MA20 三条均线，
+// 个股预览的日 K（#2985）：最近几十根蜡烛（涨跌按收盘对开盘，色走 --pnl-up-area / --pnl-down-area，跟涨跌配色一起换），MA5 / MA10 / MA20 三条均线，
 // 底下四分之一是量柱；区间最高、最低价在那一根旁边标出来。悬停出竖线与读数（日期、开高低收、涨跌幅、量）。
 // 蜡烛的几何用 KatanaUI 的 candleShapes（cn 套件，MiniKCardGrid 用的同一份）；但 KatanaUI 的小 K 线件（MiniK）没有导出、也没有均线、量柱与悬停，
 // 所以整张图先放在应用适配层，应搬去 KatanaUI（见 #2985 的 PR「应搬到 KatanaUI 的件」）。

@@ -53,7 +53,7 @@ export function MenuSettingsPage({ controller, show }: SettingsPageProps) {
   }
   const empty = (
     <p className="kc-menu-empty" role="status">
-      {t`这个工作区还没有固定到顶栏的面板。在顶栏「新建」里打开面板目录，点面板右边的图钉固定，最多 6 个。`}
+      {t`还没有固定面板，点图钉固定（最多 6 个）`}
     </p>
   )
   // 两项设置（settings-pages.ts 登记的 order、badges）各一节：搜索只命中其中一项时只画那一节。
@@ -63,9 +63,7 @@ export function MenuSettingsPage({ controller, show }: SettingsPageProps) {
       {show('order') && (
         <section className="kc-menu-section" aria-label={t`顶栏菜单项`}>
           <h4>{t`顶栏菜单项`}</h4>
-          <p className="k-help">
-            {t`顶栏上固定的面板：拖动左边的手柄排序（键盘：空格拿起、方向键移动、空格放下），眼睛按钮显示或隐藏。改了就生效，所有工作区共用。`}
-          </p>
+          <p className="k-help">{t`拖动排序，点眼睛显示或隐藏`}</p>
           <div className="kc-menu-preview">
             <span className="kc-menu-preview-label">{t`预览：顶栏`}</span>
             <div className="kc-menu-preview-bar">
@@ -122,9 +120,7 @@ export function MenuSettingsPage({ controller, show }: SettingsPageProps) {
       {show('badges') && (
         <section className="kc-menu-section" aria-label={t`数字徽标`}>
           <h4>{t`数字徽标`}</h4>
-          <p className="k-help">
-            {t`收件箱数未读消息，提醒数未读的提醒，运行中心数今天的监控事件；最多写到 99+，0 和读不到时不画。「静音」时数字照写，颜色不抢眼。`}
-          </p>
+          <p className="k-help">{t`顶栏数字：未读数，最高 99+`}</p>
           {!show('order') &&
             (rows.length === 0 ? (
               empty

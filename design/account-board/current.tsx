@@ -31,7 +31,6 @@ import { BTC_PERP } from '@katanaview/ledger/testing'
 import { useLastClose } from '../../src/panels/chart/hud/last-close'
 import { katanaUIVersion } from './board-version'
 import { views, panels, pieceKey } from './pieces'
-import { BOOK_COLORS } from '../../src/panels/kit/market/book-defaults'
 import { waveExamples } from './wave'
 import { previewExamples } from './workspace-previews'
 import { DockDesk } from './DockDesk'
@@ -447,7 +446,7 @@ for (const id of views) {
                 ? id.slice(5)
                 : (panel?.kind ?? id),
           marketDesk && id === 'desk-chart'
-            ? { timeframe: 'H1', background: '#0f0f0f', upBody: BOOK_COLORS.ask, downBody: BOOK_COLORS.bid }
+            ? { timeframe: 'H1' }
             : id === 'watch-plan'
               ? { miniK: false, density: 'compact', layout: 'table', summary: false }
               : id === 'watchlist'

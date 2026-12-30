@@ -1180,7 +1180,7 @@
 .kc-ss-picked {
   grid-column: -2;
   display: inline-flex;
-  color: var(--signal-orange);
+  color: var(--accent);
 }
 .kc-ss-picked svg {
   width: 14px;
@@ -1739,7 +1739,7 @@
 }
 .kc-range-btn[aria-pressed='true'],
 .kc-range-btn[aria-pressed='true']:hover:not(:disabled) {
-  color: var(--signal-orange);
+  color: var(--accent);
 }
 .kc-range-sep {
   flex: none;
@@ -1795,7 +1795,7 @@
 }
 .kc-intraday-today {
   margin-left: 4px;
-  color: var(--signal-orange);
+  color: var(--accent);
 }
 /* 分时取不到那一天时的限制态（IntradayLimit）：盖住整个绘图区，后面摆着的别的时段不露出来。 */
 .kc-intraday-limit {

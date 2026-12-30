@@ -12,12 +12,12 @@ msgid "。"
 msgstr "。"
 
 #: src/panels/backtest/ProofView.tsx
-msgid "。优化那批的整段没算资金费，两段也都不算。"
-msgstr "。优化那批的整段没算资金费，两段也都不算。"
+msgid "。一段资金费缺失，两段都没算。"
+msgstr "。一段资金费缺失，两段都没算。"
 
 #: src/panels/backtest/ProofView.tsx
-msgid "。有一段的资金费算不了，所以两段都没算，挑参数那段会跟图上差一点。"
-msgstr "。有一段的资金费算不了，所以两段都没算，挑参数那段会跟图上差一点。"
+msgid "。优化那批的整段没算资金费，两段也都不算。"
+msgstr "。优化那批的整段没算资金费，两段也都不算。"
 
 #. placeholder {0}: frameText(timeframe)
 #. placeholder {1}: day(from)
@@ -34,8 +34,8 @@ msgstr "{0} · {1} 跳"
 
 #. placeholder {0}: textOf(resolved.source.name)
 #: src/panels/backtest/BacktestSetup.tsx
-msgid "{0} · {code} · {frame} · 只做多 · 回看 1 根 · 波动窗口 2 根 · 目标波动率 20% · 杠杆上限 1 倍"
-msgstr "{0} · {code} · {frame} · 只做多 · 回看 1 根 · 波动窗口 2 根 · 目标波动率 20% · 杠杆上限 1 倍"
+msgid "{0} · {code} · {frame} · 只做多 · 回看 1 根 · 窗口 2 根 · 目标波 20% · 杠杆 1 倍"
+msgstr "{0} · {code} · {frame} · 只做多 · 回看 1 根 · 窗口 2 根 · 目标波 20% · 杠杆 1 倍"
 
 #. placeholder {0}: run.initialCapital
 #. placeholder {1}: handoff.params.lookback
@@ -82,6 +82,11 @@ msgstr "{0} 分钟"
 msgid "{0} 太少"
 msgstr "{0} 太少"
 
+#. placeholder {0}: result.trades.length - stats.count
+#: src/panels/backtest/BacktestBody.tsx
+msgid "{0} 未平 · "
+msgstr "{0} 未平 · "
+
 #. placeholder {0}: run.times.length
 #. placeholder {1}: formatDate(end, zone)
 #: src/panels/backtest/TesterHeader.tsx
@@ -115,7 +120,7 @@ msgstr "{0} 组没跑成：{1}"
 
 #. placeholder {0}: stats.wins
 #. placeholder {1}: stats.losses
-#: src/panels/backtest/KeyStats.tsx
+#: src/panels/backtest/BacktestBody.tsx
 msgid "{0} 胜 / {1} 负"
 msgstr "{0} 胜 / {1} 负"
 
@@ -149,8 +154,8 @@ msgstr "{0} 跳 × {1}（买加卖减，涨跌停价封顶）"
 
 #. placeholder {0}: signed(value)
 #: src/panels/backtest/LuckView.tsx
-msgid "{0}：{below} 的模拟低于它，{equal} 等于，{above} 高于"
-msgstr "{0}：{below} 的模拟低于它，{equal} 等于，{above} 高于"
+msgid "{0}：低于 {below} · 等于 {equal} · 高于 {above}"
+msgstr "{0}：低于 {below} · 等于 {equal} · 高于 {above}"
 
 #. placeholder {0}: label(days)
 #: src/panels/backtest/BacktestSpanBar.tsx
@@ -182,18 +187,18 @@ msgstr "{0}不一样，收益不能直接比。"
 msgid "{count} 根"
 msgstr "{count} 根"
 
+#. placeholder {0}: measured.limit
+#: src/panels/backtest/OptimizeView.tsx
+msgid "{count} 组 · 约 {spent} · 最多 {0} 线程"
+msgstr "{count} 组 · 约 {spent} · 最多 {0} 线程"
+
 #: src/panels/backtest/OptimizeView.tsx
 msgid "{count} 组，一次最多 {MAX_COMBOS} 组"
 msgstr "{count} 组，一次最多 {MAX_COMBOS} 组"
 
-#. placeholder {0}: measured.limit
 #: src/panels/backtest/OptimizeView.tsx
-msgid "{count} 组，大约 {spent}，最多 {0} 个线程一起跑"
-msgstr "{count} 组，大约 {spent}，最多 {0} 个线程一起跑"
-
-#: src/panels/backtest/OptimizeView.tsx
-msgid "{count} 组，超过一次最多 {MAX_COMBOS} 组：把步长放大，或少勾一个参数。"
-msgstr "{count} 组，超过一次最多 {MAX_COMBOS} 组：把步长放大，或少勾一个参数。"
+msgid "{count} 组，超上限 {MAX_COMBOS}：放大步长或取消一个参数。"
+msgstr "{count} 组，超上限 {MAX_COMBOS}：放大步长或取消一个参数。"
 
 #. placeholder {0}: item.count
 #: src/panels/backtest/CostBreakdown.tsx
@@ -207,6 +212,12 @@ msgstr "{from} 到 {to}：{count} 笔"
 #: src/panels/backtest/BacktestSpanBar.tsx
 msgid "{from} 至 {to}"
 msgstr "{from} 至 {to}"
+
+#. placeholder {0}: around.count
+#. placeholder {1}: around.profitable
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "{goal}：邻近 {0} 组，{1} 赚钱，中位 {median}，最差 {worst}。"
+msgstr "{goal}：邻近 {0} 组，{1} 赚钱，中位 {median}，最差 {worst}。"
 
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "{heading} · 样本内"
@@ -229,8 +240,8 @@ msgid "{limitUp} 次"
 msgstr "{limitUp} 次"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "{missing} 笔缺少出场时间或价格，未计入本页，可在交易列表查看。"
-msgstr "{missing} 笔缺少出场时间或价格，未计入本页，可在交易列表查看。"
+msgid "{missing} 笔缺出场时间/价格，未计入本页。"
+msgstr "{missing} 笔缺出场时间/价格，未计入本页。"
 
 #: src/panels/backtest/OptimizeView.tsx
 msgid "{name} 从"
@@ -247,10 +258,6 @@ msgstr "{name} 步长"
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "{noCash} 次"
 msgstr "{noCash} 次"
-
-#: src/panels/backtest/KeyStats.tsx
-msgid "{openCount} 未平 · "
-msgstr "{openCount} 未平 · "
 
 #: src/panels/backtest/use-exit-labels.ts
 msgid "{reason} · 收盘"
@@ -330,8 +337,8 @@ msgid "Margin call 强平"
 msgstr "Margin call 强平"
 
 #: src/panels/backtest/ConstraintsReport.tsx
-msgid "Pine 策略在外部的 WASM 引擎里撮合，A 股的涨跌停、T+1、整手与印花税管不到：这份报告没有 A 股约束，成交按引擎自己的规则。"
-msgstr "Pine 策略在外部的 WASM 引擎里撮合，A 股的涨跌停、T+1、整手与印花税管不到：这份报告没有 A 股约束，成交按引擎自己的规则。"
+msgid "Pine 在外部引擎撮合，本报告无 A 股约束。"
+msgstr "Pine 在外部引擎撮合，本报告无 A 股约束。"
 
 #: src/panels/backtest/OptimizeView.tsx
 msgid "Pine 策略还不能优化参数：批量回测只跑脚本策略。"
@@ -359,12 +366,12 @@ msgid "T+1：当天买的当天不能卖"
 msgstr "T+1：当天买的当天不能卖"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "一年的期数 N = {perYear}（全天候交易的品种取 365，其余取 252）。"
-msgstr "一年的期数 N = {perYear}（全天候交易的品种取 365，其余取 252）。"
+msgid "一年期数 N = {perYear}（全天候 365，其余 252）。"
+msgstr "一年期数 N = {perYear}（全天候 365，其余 252）。"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "一年的期数 N = {perYear}（按那一年的 A 股交易日历数；休市日来自交易所休市表）。"
-msgstr "一年的期数 N = {perYear}（按那一年的 A 股交易日历数；休市日来自交易所休市表）。"
+msgid "一年期数 N = {perYear}（按 A 股交易日历）。"
+msgstr "一年期数 N = {perYear}（按 A 股交易日历）。"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "上一次"
@@ -383,11 +390,6 @@ msgstr "下一根开盘撮合，同向调仓按仓位差收费。费用见「成
 msgid "下面只是已经跑完的这些组，没跑到的可能更好。"
 msgstr "下面只是已经跑完的这些组，没跑到的可能更好。"
 
-#. placeholder {0}: bars.length
-#: src/panels/backtest/OptimizeResults.tsx
-msgid "下面用的是 {from} 至 {to} 的 {0} 根 K 线。"
-msgstr "下面用的是 {from} 至 {to} 的 {0} 根 K 线。"
-
 #: src/panels/backtest/BacktestSpanBar.tsx
 msgid "下面还是上一段的报告，新的这段算完就换。"
 msgstr "下面还是上一段的报告，新的这段算完就换。"
@@ -396,14 +398,13 @@ msgstr "下面还是上一段的报告，新的这段算完就换。"
 msgid "不同"
 msgstr "不同"
 
-#: src/panels/backtest/CostBreakdown.tsx
-msgctxt "tooltip"
-msgid "不扣手续费、滑点和资金费的盈亏，含未平仓的浮动盈亏"
-msgstr "不扣手续费、滑点和资金费的盈亏，含未平仓的浮动盈亏"
-
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "不收（ETF 与可转债免收）"
 msgstr "不收（ETF 与可转债免收）"
+
+#: src/panels/backtest/CostHead.tsx
+msgid "不收手续费、滑点，付完资金费亏 {afterFunding}。"
+msgstr "不收手续费、滑点，付完资金费亏 {afterFunding}。"
 
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "不查"
@@ -469,12 +470,12 @@ msgid "买入持有"
 msgstr "买入持有"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "买入持有：第一根开盘全仓买入、持有到最后一根收盘，不计费用、不取整手。沪深 300：第一个有值的收盘当起点。三列用同一套公式。"
-msgstr "买入持有：第一根开盘全仓买入、持有到最后一根收盘，不计费用、不取整手。沪深 300：第一个有值的收盘当起点。三列用同一套公式。"
+msgid "买入持有：首根开盘买入、末根收盘卖出，不计费用。"
+msgstr "买入持有：首根开盘买入、末根收盘卖出，不计费用。"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "买入持有：第一根开盘全仓买入、持有到最后一根收盘，不计费用。两列用同一套公式。"
-msgstr "买入持有：第一根开盘全仓买入、持有到最后一根收盘，不计费用。两列用同一套公式。"
+msgid "买入持有：首根开盘买入、末根收盘卖出，不计费用。沪深 300 从首个收盘起算。"
+msgstr "买入持有：首根开盘买入、末根收盘卖出，不计费用。沪深 300 从首个收盘起算。"
 
 #: src/panels/backtest/KeptCompare.tsx
 msgid "亏光"
@@ -538,8 +539,8 @@ msgid "交易笔数（已平加未平）"
 msgstr "交易笔数（已平加未平）"
 
 #: src/panels/backtest/TesterTrades.tsx
-msgid "仅列最近 10000 笔，共 {total} 笔，统计包含全部交易。"
-msgstr "仅列最近 10000 笔，共 {total} 笔，统计包含全部交易。"
+msgid "仅最近 10000 笔（共 {total}），统计含全部。"
+msgstr "仅最近 10000 笔（共 {total}），统计含全部。"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "仅已平仓"
@@ -597,19 +598,10 @@ msgstr "估算"
 msgid "估算 · 正在重算"
 msgstr "估算 · 正在重算"
 
-#. placeholder {0}: trial.untested
-#: src/panels/backtest/ExitTrialView.tsx
-msgid "估算：只用持仓期间每根 K 线的开高低，分批买卖按当时的持仓和均价算；同一根里止损止盈都碰到按先止损，但开盘价先于高低价，开盘已越过止盈或止损就按开盘价成交；没碰到的沿用实际离场；手续费、资金费同实际。未平仓 {0} 笔不测。"
-msgstr "估算：只用持仓期间每根 K 线的开高低，分批买卖按当时的持仓和均价算；同一根里止损止盈都碰到按先止损，但开盘价先于高低价，开盘已越过止盈或止损就按开盘价成交；没碰到的沿用实际离场；手续费、资金费同实际。未平仓 {0} 笔不测。"
-
 #: src/panels/backtest/CostHead.tsx
 msgctxt "tooltip"
-msgid "估算按原来的成交数量换成本。松手后带新成本重跑一遍，数量会跟着权益变，所以可能差一点。"
-msgstr "估算按原来的成交数量换成本。松手后带新成本重跑一遍，数量会跟着权益变，所以可能差一点。"
-
-#: src/panels/backtest/ConstraintsReport.tsx
-msgid "你在回测设置里关了「A 股约束」：这份报告按没有涨跌停、T+1、整手与印花税的成交算。"
-msgstr "你在回测设置里关了「A 股约束」：这份报告按没有涨跌停、T+1、整手与印花税的成交算。"
+msgid "估算用原成交量，松手重跑后可能不同。"
+msgstr "估算用原成交量，松手重跑后可能不同。"
 
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "佣金"
@@ -651,14 +643,15 @@ msgstr "全部"
 msgid "全部交易"
 msgstr "全部交易"
 
-#: src/panels/backtest/CostBreakdown.tsx
-msgctxt "tooltip"
-msgid "全部成交额平均下来的每边成本。每笔够不够付，按它自己的成本算。"
-msgstr "全部成交额平均下来的每边成本。每笔够不够付，按它自己的成本算。"
-
 #: src/panels/backtest/TradingHours.tsx
 msgid "全部时段"
 msgstr "全部时段"
+
+#. placeholder {0}: time(0)
+#. placeholder {1}: time(split - 1)
+#: src/panels/backtest/OptimizeView.tsx
+msgid "共 {total} 根：前 70% 样本内（{0}–{1}），后 30% 样本外。"
+msgstr "共 {total} 根：前 70% 样本内（{0}–{1}），后 30% 样本外。"
 
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "关"
@@ -671,7 +664,7 @@ msgctxt "exit rule off"
 msgid "关"
 msgstr "关"
 
-#: src/panels/backtest/KeyStats.tsx
+#: src/panels/backtest/BacktestBody.tsx
 msgid "关键指标"
 msgstr "关键指标"
 
@@ -707,7 +700,6 @@ msgstr "最大回升"
 #: src/panels/backtest/BeforeCompare.tsx
 #: src/panels/backtest/ExitTrialView.tsx
 #: src/panels/backtest/KeptCompare.tsx
-#: src/panels/backtest/KeyStats.tsx
 #: src/panels/backtest/LuckView.tsx
 #: src/panels/backtest/OptimizeResults.tsx
 #: src/panels/backtest/ProofView.tsx
@@ -761,6 +753,10 @@ msgstr "最好的一格周围"
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "最好的一组"
 msgstr "最好的一组"
+
+#: src/panels/backtest/BacktestSpanBar.tsx
+msgid "最早 K 线是 {from}，回测从此开始。"
+msgstr "最早 K 线是 {from}，回测从此开始。"
 
 #. placeholder {0}: deepest.drawdownText
 #. placeholder {1}: deep.peak === null ? t`初始资金` : windowLabel(start + deep.peak)
@@ -827,7 +823,7 @@ msgstr "净利"
 msgid "净利润"
 msgstr "净利润"
 
-#: src/panels/backtest/KeyStats.tsx
+#: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/TesterPerformance.tsx
 msgctxt "strategy tester"
 msgid "净利润"
@@ -939,10 +935,6 @@ msgstr "删掉存的 {0} {1}"
 msgid "别的止损止盈"
 msgstr "别的止损止盈"
 
-#: src/panels/backtest/ExitTrialView.tsx
-msgid "别的止损止盈（格内是相对实际离场的合计变化，点一格整页换成那一组）"
-msgstr "别的止损止盈（格内是相对实际离场的合计变化，点一格整页换成那一组）"
-
 #: src/panels/backtest/OptimizeView.tsx
 msgctxt "column"
 msgid "到"
@@ -1033,11 +1025,9 @@ msgstr "参数优化"
 msgid "参数优化进度"
 msgstr "参数优化进度"
 
-#. placeholder {0}: around.count
-#. placeholder {1}: around.profitable
-#: src/panels/backtest/OptimizeResults.tsx
-msgid "参数各差一档以内的 {0} 组里 {1} 组赚钱，{goal}的中位数 {median}，最差 {worst}。"
-msgstr "参数各差一档以内的 {0} 组里 {1} 组赚钱，{goal}的中位数 {median}，最差 {worst}。"
+#: src/panels/backtest/OptimizeView.tsx
+msgid "参数关系不检查，无效搭配也计入。"
+msgstr "参数关系不检查，无效搭配也计入。"
 
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "参数热力图（样本内）"
@@ -1098,13 +1088,21 @@ msgstr "只看赢"
 msgid "只能在 {0} 到 {1} 之间"
 msgstr "只能在 {0} 到 {1} 之间"
 
+#: src/panels/backtest/BacktestBody.tsx
+msgid "各品种按各自费用算；含未平仓浮盈到末根。"
+msgstr "各品种按各自费用算；含未平仓浮盈到末根。"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "各组平仓都不到 {MIN_SAMPLE_TRADES} 笔，不画热力图。"
+msgstr "各组平仓都不到 {MIN_SAMPLE_TRADES} 笔，不画热力图。"
+
 #: src/panels/backtest/TesterPerformance.tsx
 msgid "合并（等本金）"
 msgstr "合并（等本金）"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "同一个工作区里同一个策略（脚本标题相同）在各张图上的结果，一个品种一行；要比更多品种，在更多图上加同一个策略。"
-msgstr "同一个工作区里同一个策略（脚本标题相同）在各张图上的结果，一个品种一行；要比更多品种，在更多图上加同一个策略。"
+msgid "同策略在各图的回测结果，一品种一行。"
+msgstr "同策略在各图的回测结果，一品种一行。"
 
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "名次"
@@ -1170,10 +1168,6 @@ msgstr "周日"
 msgid "周期"
 msgstr "周期"
 
-#: src/panels/backtest/OptimizeResults.tsx
-msgid "周期、回测设置、无风险利率或计入的成本改过了，下面是按改之前算的。重新优化才对得上。"
-msgstr "周期、回测设置、无风险利率或计入的成本改过了，下面是按改之前算的。重新优化才对得上。"
-
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/KeptCompare.tsx
 msgid "品种"
@@ -1218,11 +1212,6 @@ msgstr "回测中修改"
 msgid "回测区间"
 msgstr "回测区间"
 
-#. placeholder {0}: blocker.need
-#: src/panels/backtest/LaunchBlockers.tsx
-msgid "回测区间太短，这组参数至少要 {0} 根。在下面把区间选长一点。"
-msgstr "回测区间太短，这组参数至少要 {0} 根。在下面把区间选长一点。"
-
 #: src/panels/backtest/BacktestBody.tsx
 msgid "回测参数"
 msgstr "回测参数"
@@ -1234,6 +1223,10 @@ msgstr "回测图表"
 #: src/panels/backtest/BacktestSpanBar.tsx
 msgid "回测多长"
 msgstr "回测多长"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "回测按周期年化，旧引擎固定 √365；日线一致，其他周期不同。"
+msgstr "回测按周期年化，旧引擎固定 √365；日线一致，其他周期不同。"
 
 #: src/panels/backtest/BacktestSetup.tsx
 msgid "回测时间序列动量"
@@ -1279,17 +1272,17 @@ msgstr "因子日期未知"
 msgid "固定"
 msgstr "固定"
 
+#: src/panels/backtest/LaunchBlockers.tsx
+msgid "图上是旧版或改过的动量脚本，引擎不认。"
+msgstr "图上是旧版或改过的动量脚本，引擎不认。"
+
 #: src/panels/backtest/OptimizeView.tsx
 msgid "图上正用着这组"
 msgstr "图上正用着这组"
 
 #: src/panels/backtest/OptimizeResults.tsx
-msgid "图上现在是 {chartBars} 根，新的没算进来，重新优化才有。"
-msgstr "图上现在是 {chartBars} 根，新的没算进来，重新优化才有。"
-
-#: src/panels/backtest/LaunchBlockers.tsx
-msgid "图上的动量策略是旧版本或改过的脚本，引擎不认。换掉以后能跟旧的比，也能切回去。"
-msgstr "图上的动量策略是旧版本或改过的脚本，引擎不认。换掉以后能跟旧的比，也能切回去。"
+msgid "图上现为 {chartBars} 根，新的未计入。"
+msgstr "图上现为 {chartBars} 根，新的未计入。"
 
 #: src/panels/backtest/KeptCompare.tsx
 msgid "图上这份"
@@ -1320,7 +1313,6 @@ msgid "均线交叉"
 msgstr "均线交叉"
 
 #: src/panels/backtest/BacktestBody.tsx
-#: src/panels/backtest/KeyStats.tsx
 #: src/panels/backtest/OptimizeResults.tsx
 #: src/panels/backtest/TesterPerformance.tsx
 #: src/panels/backtest/use-optimize-labels.ts
@@ -1332,8 +1324,8 @@ msgid "夏普 / 索提诺"
 msgstr "夏普 / 索提诺"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "夏普 = (mean(r) − rf) ÷ std(r) × √N，std 是样本标准差（n − 1）。索提诺 = (mean(r) − rf) ÷ DD × √N，DD = √mean(min(0, r − rf)²)。年化收益 = (期末权益 ÷ 初始资金)^(N ÷ n) − 1。样本不到 2 个交易日、或波动为 0 时写「—」；样本很短时年化是外推，只供对照。"
-msgstr "夏普 = (mean(r) − rf) ÷ std(r) × √N，std 是样本标准差（n − 1）。索提诺 = (mean(r) − rf) ÷ DD × √N，DD = √mean(min(0, r − rf)²)。年化收益 = (期末权益 ÷ 初始资金)^(N ÷ n) − 1。样本不到 2 个交易日、或波动为 0 时写「—」；样本很短时年化是外推，只供对照。"
+msgid "夏普、索提诺、年化按标准公式算；样本不足时显示「—」。"
+msgstr "夏普、索提诺、年化按标准公式算；样本不足时显示「—」。"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "夏普、索提诺样本"
@@ -1428,6 +1420,10 @@ msgstr "属性"
 msgid "差多少"
 msgstr "差多少"
 
+#: src/panels/backtest/ConstraintsReport.tsx
+msgid "已关「A 股约束」：无涨跌停、T+1、整手和印花税。"
+msgstr "已关「A 股约束」：无涨跌停、T+1、整手和印花税。"
+
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "已取消"
 msgstr "已取消"
@@ -1457,6 +1453,12 @@ msgstr "已平仓 · 按进场小时 · {0}"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "已平仓明细"
 msgstr "已平仓明细"
+
+#. placeholder {0}: handoff.strategyId
+#. placeholder {1}: handoff.checked.version
+#: src/panels/backtest/BacktestBody.tsx
+msgid "已逐根对过引擎策略 {0}（版本 {1}），不同处启动前会列出确认。"
+msgstr "已逐根对过引擎策略 {0}（版本 {1}），不同处启动前会列出确认。"
 
 #: src/panels/backtest/CostHead.tsx
 msgid "已重算"
@@ -1520,6 +1522,11 @@ msgstr "平均每笔"
 msgid "平均每笔（元）"
 msgstr "平均每笔（元）"
 
+#: src/panels/backtest/CostBreakdown.tsx
+msgctxt "tooltip"
+msgid "平均每边成本；每笔按各自成本算。"
+msgstr "平均每边成本；每笔按各自成本算。"
+
 #: src/panels/backtest/ExitTrialView.tsx
 #: src/panels/backtest/use-report-labels.ts
 msgid "平均盈利"
@@ -1555,12 +1562,8 @@ msgid "引擎只能跑 OKX 的 USDT 永续，图上不是。"
 msgstr "引擎只能跑 OKX 的 USDT 永续，图上不是。"
 
 #: src/panels/backtest/LaunchBlockers.tsx
-msgid "引擎没有止损、止盈和最长持有，带着它们回测的结果跟启动后对不上。"
-msgstr "引擎没有止损、止盈和最长持有，带着它们回测的结果跟启动后对不上。"
-
-#: src/panels/backtest/LaunchBlockers.tsx
-msgid "引擎跑不了图上这个周期：OKX 实时 K 线只有 1 到 30 分钟、1 到 12 小时和日线。换成"
-msgstr "引擎跑不了图上这个周期：OKX 实时 K 线只有 1 到 30 分钟、1 到 12 小时和日线。换成"
+msgid "引擎没有止损、止盈和最长持有，结果对不上。"
+msgstr "引擎没有止损、止盈和最长持有，结果对不上。"
 
 #: src/panels/backtest/TesterPerformance.tsx
 msgid "归一权益"
@@ -1685,13 +1688,14 @@ msgstr "手续费（每笔成交）"
 msgid "手续费不能超过 {MAX_COMMISSION_PERCENT}"
 msgstr "手续费不能超过 {MAX_COMMISSION_PERCENT}"
 
-#: src/panels/backtest/CostHead.tsx
-msgid "手续费和滑点一分不收，付完资金费也亏 {afterFunding}，费率再低也回不了本。"
-msgstr "手续费和滑点一分不收，付完资金费也亏 {afterFunding}，费率再低也回不了本。"
-
 #: src/panels/backtest/TesterHeader.tsx
 msgid "打开设置"
 msgstr "打开设置"
+
+#: src/panels/backtest/CostBreakdown.tsx
+msgctxt "tooltip"
+msgid "扣完各项，{bars} 根，{from}–{to}"
+msgstr "扣完各项，{bars} 根，{from}–{to}"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "报告页"
@@ -1701,15 +1705,15 @@ msgstr "报告页"
 msgid "报告页签"
 msgstr "报告页签"
 
-#: src/panels/backtest/KeyStats.tsx
+#: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/TesterPerformance.tsx
 msgid "持仓占比"
 msgstr "持仓占比"
 
 #: src/panels/backtest/LeverageText.tsx
 msgctxt "tooltip"
-msgid "持仓市值 ÷ 当时的权益，每根收盘算一次；平均只算拿着仓位的时候"
-msgstr "持仓市值 ÷ 当时的权益，每根收盘算一次；平均只算拿着仓位的时候"
+msgid "持仓市值÷当时权益，按收盘算"
+msgstr "持仓市值÷当时权益，按收盘算"
 
 #: src/panels/backtest/use-report-labels.ts
 msgid "持仓时长"
@@ -1847,10 +1851,6 @@ msgid "收益回撤比"
 msgstr "收益回撤比"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "收益序列：每个交易日一个收益 r = 当天最后一根的权益 ÷ 前一天最后一根的权益 − 1（第一天对着初始资金），共 {periods} 个交易日；日历按北京时间。"
-msgstr "收益序列：每个交易日一个收益 r = 当天最后一根的权益 ÷ 前一天最后一根的权益 − 1（第一天对着初始资金），共 {periods} 个交易日；日历按北京时间。"
-
-#: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/KeptCompare.tsx
 #: src/panels/backtest/OptimizeResults.tsx
 #: src/panels/backtest/ProofView.tsx
@@ -1880,12 +1880,8 @@ msgid "数据不到 2 天"
 msgstr "数据不到 2 天"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "数据不到 2 天，年化收益、夏普和索提诺算出来没有意义，不写；拉长图上的历史再看。"
-msgstr "数据不到 2 天，年化收益、夏普和索提诺算出来没有意义，不写；拉长图上的历史再看。"
-
-#: src/panels/backtest/BacktestSpanBar.tsx
-msgid "数据源里最早的 K 线是 {from}，更早的没有，回测从这里开始。"
-msgstr "数据源里最早的 K 线是 {from}，更早的没有，回测从这里开始。"
+msgid "数据不到 2 天，不算年化、夏普、索提诺；拉长历史再看。"
+msgstr "数据不到 2 天，不算年化、夏普、索提诺；拉长历史再看。"
 
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/TesterTrades.tsx
@@ -1900,6 +1896,15 @@ msgstr "整段 · 没算资金费"
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "整段 · 用回图上就是这个数"
 msgstr "整段 · 用回图上就是这个数"
+
+#: src/panels/backtest/OptimizeView.tsx
+msgid "整段没算资金费；图上历史够时会算上。"
+msgstr "整段没算资金费；图上历史够时会算上。"
+
+#. placeholder {0}: after.trades
+#: src/panels/backtest/ProofView.tsx
+msgid "新段只有 {0} 笔平仓，不到 {MIN_SAMPLE_TRADES} 笔，看不出好坏。"
+msgstr "新段只有 {0} 笔平仓，不到 {MIN_SAMPLE_TRADES} 笔，看不出好坏。"
 
 #: src/panels/backtest/ProofView.tsx
 msgid "新的一段"
@@ -1917,11 +1922,6 @@ msgstr "新的一段 {ruinAfter}。"
 #: src/panels/backtest/ProofView.tsx
 msgid "新的一段一笔都没平仓，看不出好坏。"
 msgstr "新的一段一笔都没平仓，看不出好坏。"
-
-#. placeholder {0}: after.trades
-#: src/panels/backtest/ProofView.tsx
-msgid "新的一段只有 {0} 笔平仓，不到 {MIN_SAMPLE_TRADES} 笔，看不出好坏。"
-msgstr "新的一段只有 {0} 笔平仓，不到 {MIN_SAMPLE_TRADES} 笔，看不出好坏。"
 
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/ExitTrialView.tsx
@@ -1949,16 +1949,20 @@ msgid "无风险利率"
 msgstr "无风险利率"
 
 #: src/panels/backtest/BacktestBody.tsx
+msgid "无风险利率 {riskFree}%/年（rf 按此折算），可在上面改。"
+msgstr "无风险利率 {riskFree}%/年（rf 按此折算），可在上面改。"
+
+#: src/panels/backtest/BacktestBody.tsx
 msgid "无风险利率 %/年"
 msgstr "无风险利率 %/年"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "无风险利率：{riskFree}%/年，折成每期 rf = (1 + {riskFree}%)^(1/{perYear}) − 1。默认的 2% 不是 A 股的无风险利率，可以在上面改。"
-msgstr "无风险利率：{riskFree}%/年，折成每期 rf = (1 + {riskFree}%)^(1/{perYear}) − 1。默认的 2% 不是 A 股的无风险利率，可以在上面改。"
-
-#: src/panels/backtest/BacktestBody.tsx
 msgid "日内周期可查看交易时段"
 msgstr "日内周期可查看交易时段"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "旧引擎用 √365，本周期 √{perYear}，低估约 {times} 倍，仓位偏大但封顶。"
+msgstr "旧引擎用 √365，本周期 √{perYear}，低估约 {times} 倍，仓位偏大但封顶。"
 
 #: src/panels/backtest/use-report-labels.ts
 msgid "时刻"
@@ -2023,8 +2027,8 @@ msgid "有 {0} 笔按最坏情况算"
 msgstr "有 {0} 笔按最坏情况算"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "有委托到最后一根也没成交完：回放撮合按 K 线的成交量估算成交，这个数据源的成交量是 0 或太小。"
-msgstr "有委托到最后一根也没成交完：回放撮合按 K 线的成交量估算成交，这个数据源的成交量是 0 或太小。"
+msgid "有委托到最后一根没成交完（成交量太小）。"
+msgstr "有委托到最后一根没成交完（成交量太小）。"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "有持仓的交易日数"
@@ -2033,14 +2037,6 @@ msgstr "有持仓的交易日数"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "有持仓的观测日数"
 msgstr "有持仓的观测日数"
-
-#: src/panels/backtest/OptimizeResults.tsx
-msgid "有的组样本外缺资金费历史，这批的样本外和整段都不算资金费。样本内照算，排名不受影响。"
-msgstr "有的组样本外缺资金费历史，这批的样本外和整段都不算资金费。样本内照算，排名不受影响。"
-
-#: src/panels/backtest/OptimizeResults.tsx
-msgid "有的组资金费历史不够长，这批全部不算资金费，互相才比得了。用回图上，历史够的那组会算上，数会差一点。"
-msgstr "有的组资金费历史不够长，这批全部不算资金费，互相才比得了。用回图上，历史够的那组会算上，数会差一点。"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "期末未恢复"
@@ -2057,8 +2053,8 @@ msgid "未平"
 msgstr "未平"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "未平 {open} 笔，浮动盈亏 {pnl}。本页只按平仓计算；含浮盈浮亏的权益、年化和夏普在「权益与回撤」。"
-msgstr "未平 {open} 笔，浮动盈亏 {pnl}。本页只按平仓计算；含浮盈浮亏的权益、年化和夏普在「权益与回撤」。"
+msgid "未平 {open} 笔，浮动盈亏 {pnl}；本页只算平仓。"
+msgstr "未平 {open} 笔，浮动盈亏 {pnl}；本页只算平仓。"
 
 #: src/panels/backtest/TesterTrades.tsx
 msgid "未平仓"
@@ -2068,6 +2064,11 @@ msgstr "未平仓"
 #: src/panels/backtest/TesterTrades.tsx
 msgid "未平盈亏"
 msgstr "未平盈亏"
+
+#: src/panels/backtest/CostBreakdown.tsx
+msgctxt "tooltip"
+msgid "未扣费用，含浮动盈亏"
+msgstr "未扣费用，含浮动盈亏"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "未连接"
@@ -2107,8 +2108,8 @@ msgid "权益"
 msgstr "权益"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "权益图：点权益线跳到那笔交易，点回撤列出期间持仓，拖一段看区间"
-msgstr "权益图：点权益线跳到那笔交易，点回撤列出期间持仓，拖一段看区间"
+msgid "权益图：点线跳交易，点回撤看持仓，拖看区间"
+msgstr "权益图：点线跳交易，点回撤看持仓，拖看区间"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "权益图显示区间"
@@ -2153,8 +2154,8 @@ msgstr "样本内{0}"
 
 #. placeholder {0}: row.inSample.trades
 #: src/panels/backtest/OptimizeResults.tsx
-msgid "样本内只有 {0} 笔平仓，不到 {MIN_SAMPLE_TRADES} 笔，这一组的好坏多半是碰巧。"
-msgstr "样本内只有 {0} 笔平仓，不到 {MIN_SAMPLE_TRADES} 笔，这一组的好坏多半是碰巧。"
+msgid "样本内仅 {0} 笔平仓（不到 {MIN_SAMPLE_TRADES}），好坏多半碰巧。"
+msgstr "样本内仅 {0} 笔平仓（不到 {MIN_SAMPLE_TRADES}），好坏多半碰巧。"
 
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "样本内回撤"
@@ -2184,22 +2185,18 @@ msgstr "样本内盈利因子"
 msgid "样本内笔数"
 msgstr "样本内笔数"
 
-#: src/panels/backtest/OptimizeResults.tsx
-msgid "样本内约 {inDays} 天、样本外约 {outDays} 天，不到 {MIN_SAMPLE_HELD_DAYS} 天的夏普容易大得离谱，别拿它当真。上面把回测区间选长一点再优化。"
-msgstr "样本内约 {inDays} 天、样本外约 {outDays} 天，不到 {MIN_SAMPLE_HELD_DAYS} 天的夏普容易大得离谱，别拿它当真。上面把回测区间选长一点再优化。"
-
 #. placeholder {0}: carried.inSample
 #. placeholder {1}: carried.both
 #. placeholder {2}: carried.unclear
 #: src/panels/backtest/OptimizeResults.tsx
-msgid "样本内赚钱的 {0} 组里，样本外也赚钱的有 {1} 组，笔数太少看不出的有 {2} 组。"
-msgstr "样本内赚钱的 {0} 组里，样本外也赚钱的有 {1} 组，笔数太少看不出的有 {2} 组。"
+msgid "样本内赚钱 {0} 组中，样本外也赚 {1} 组，{2} 组笔数不足。"
+msgstr "样本内赚钱 {0} 组中，样本外也赚 {1} 组，{2} 组笔数不足。"
 
 #. placeholder {0}: carried.inSample
 #. placeholder {1}: carried.both
 #: src/panels/backtest/OptimizeResults.tsx
-msgid "样本内赚钱的 {0} 组里，样本外也赚钱的有 {1} 组。"
-msgstr "样本内赚钱的 {0} 组里，样本外也赚钱的有 {1} 组。"
+msgid "样本内赚钱 {0} 组里，样本外也赚钱的有 {1} 组。"
+msgstr "样本内赚钱 {0} 组里，样本外也赚钱的有 {1} 组。"
 
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "样本外一笔都没平仓，看不出好坏。"
@@ -2207,12 +2204,12 @@ msgstr "样本外一笔都没平仓，看不出好坏。"
 
 #. placeholder {0}: row.outSample.trades
 #: src/panels/backtest/OptimizeResults.tsx
-msgid "样本外只有 {0} 笔平仓，不到 {MIN_SAMPLE_TRADES} 笔，看不出好坏。"
-msgstr "样本外只有 {0} 笔平仓，不到 {MIN_SAMPLE_TRADES} 笔，看不出好坏。"
+msgid "样本外仅 {0} 笔平仓（不到 {MIN_SAMPLE_TRADES}），看不出好坏。"
+msgstr "样本外仅 {0} 笔平仓（不到 {MIN_SAMPLE_TRADES}），看不出好坏。"
 
 #: src/panels/backtest/OptimizeResults.tsx
-msgid "样本外只用来核对，不能拿来排序：按它挑，它就不再是没见过的行情了。"
-msgstr "样本外只用来核对，不能拿来排序：按它挑，它就不再是没见过的行情了。"
+msgid "样本外只核对，不排序。"
+msgstr "样本外只核对，不排序。"
 
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "样本外回撤"
@@ -2229,8 +2226,12 @@ msgstr "样本外笔数"
 #. placeholder {0}: sample.trades
 #. placeholder {1}: sample.heldDays
 #: src/panels/backtest/BacktestBody.tsx
-msgid "样本太少（{0} 笔交易、持仓 {1} 天，低于 {MIN_SAMPLE_TRADES} 笔或 {MIN_SAMPLE_HELD_DAYS} 天）：净值大多数日子不动时标准差接近 0，夏普和索提诺会被放得很大，只供参考。"
-msgstr "样本太少（{0} 笔交易、持仓 {1} 天，低于 {MIN_SAMPLE_TRADES} 笔或 {MIN_SAMPLE_HELD_DAYS} 天）：净值大多数日子不动时标准差接近 0，夏普和索提诺会被放得很大，只供参考。"
+msgid "样本太少（{0} 笔、持仓 {1} 天，低于 {MIN_SAMPLE_TRADES} 笔或 {MIN_SAMPLE_HELD_DAYS} 天），夏普/索提诺被放大，仅供参考。"
+msgstr "样本太少（{0} 笔、持仓 {1} 天，低于 {MIN_SAMPLE_TRADES} 笔或 {MIN_SAMPLE_HELD_DAYS} 天），夏普/索提诺被放大，仅供参考。"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "样本约 {inDays}/{outDays} 天，低于 {MIN_SAMPLE_HELD_DAYS} 天门槛，夏普不可信；加长区间。"
+msgstr "样本约 {inDays}/{outDays} 天，低于 {MIN_SAMPLE_HELD_DAYS} 天门槛，夏普不可信；加长区间。"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "根数"
@@ -2260,13 +2261,6 @@ msgstr "模拟次数"
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "横轴"
 msgstr "横轴"
-
-#. placeholder {0}: shown.pool.length
-#. placeholder {1}: shown.trades
-#. placeholder {2}: shown.simulations
-#: src/panels/backtest/LuckView.tsx
-msgid "横轴：模拟结果从小到大排到第几成。有放回抽样，{0} 笔里每次抽 {1} 笔，共 {2} 次。结果有并列时，读数里低于、等于、高于分开算。"
-msgstr "横轴：模拟结果从小到大排到第几成。有放回抽样，{0} 笔里每次抽 {1} 笔，共 {2} 次。结果有并列时，读数里低于、等于、高于分开算。"
 
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "次数 / 金额"
@@ -2318,8 +2312,8 @@ msgid "止损平掉"
 msgstr "止损平掉"
 
 #: src/panels/backtest/ConstraintsReport.tsx
-msgid "止损止盈按持仓成本的百分比：盘中到线按线价，开盘就越过按开盘价（取更差的那个）；同一根两条线都到，止损先走。日线策略在收盘出信号、下一根开盘成交。"
-msgstr "止损止盈按持仓成本的百分比：盘中到线按线价，开盘就越过按开盘价（取更差的那个）；同一根两条线都到，止损先走。日线策略在收盘出信号、下一根开盘成交。"
+msgid "止损止盈按成本 %；同根触发先止损。"
+msgstr "止损止盈按成本 %；同根触发先止损。"
 
 #: src/panels/backtest/ExitTrialView.tsx
 msgid "止损止盈的单位"
@@ -2427,8 +2421,8 @@ msgid "正在重算"
 msgstr "正在重算"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "此周期没有对应的日频基准，无法对照沪深 300。其余读数不受影响。"
-msgstr "此周期没有对应的日频基准，无法对照沪深 300。其余读数不受影响。"
+msgid "此周期没有日频基准，不对照沪深 300。"
+msgstr "此周期没有日频基准，不对照沪深 300。"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "此周期没有日频指标"
@@ -2442,17 +2436,13 @@ msgstr "步长"
 msgid "步长要大于 0"
 msgstr "步长要大于 0"
 
-#: src/panels/backtest/OptimizeResults.tsx
-msgid "每一组的平仓笔数都不到 {MIN_SAMPLE_TRADES} 笔，热力图不画。"
-msgstr "每一组的平仓笔数都不到 {MIN_SAMPLE_TRADES} 笔，热力图不画。"
-
-#: src/panels/backtest/BacktestBody.tsx
-msgid "每个品种按它自己的手续费、滑点和资金费算；净盈亏和收益率算到期末，含没平仓的浮动盈亏。"
-msgstr "每个品种按它自己的手续费、滑点和资金费算；净盈亏和收益率算到期末，含没平仓的浮动盈亏。"
-
 #: src/panels/backtest/TesterCosts.tsx
 msgid "每单佣金"
 msgstr "每单佣金"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "每天一个收益：当天末权益÷前一天末权益−1，共 {periods} 个交易日（北京时间）。"
+msgstr "每天一个收益：当天末权益÷前一天末权益−1，共 {periods} 个交易日（北京时间）。"
 
 #: src/panels/backtest/use-report-labels.ts
 msgid "每平一笔记录一次累计净盈亏"
@@ -2469,15 +2459,6 @@ msgstr "每次模拟的笔数"
 #: src/panels/backtest/LuckView.tsx
 msgid "每次笔数"
 msgstr "每次笔数"
-
-#: src/panels/backtest/CostBreakdown.tsx
-msgctxt "tooltip"
-msgid "每次结算时的持仓 × 当时的价 × 费率，费率为正时多头付；数据来自 OKX"
-msgstr "每次结算时的持仓 × 当时的价 × 费率，费率为正时多头付；数据来自 OKX"
-
-#: src/panels/backtest/OptimizeView.tsx
-msgid "每种搭配都会跑，不检查参数之间的关系：比如快线比慢线还长的那些组也算在里面。"
-msgstr "每种搭配都会跑，不检查参数之间的关系：比如快线比慢线还长的那些组也算在里面。"
 
 #: src/panels/backtest/TesterPerformance.tsx
 msgid "每笔 / 平均盈亏比"
@@ -2503,29 +2484,25 @@ msgstr "每笔毛利的分布"
 
 #: src/panels/backtest/CostBreakdown.tsx
 msgctxt "tooltip"
-msgid "每笔的盈亏除以它的成交额，不扣手续费和滑点；格子近 0 处密、远处疏。未平仓的不在里面。"
-msgstr "每笔的盈亏除以它的成交额，不扣手续费和滑点；格子近 0 处密、远处疏。未平仓的不在里面。"
+msgid "每笔盈亏÷成交额，不扣费用；未平仓不计。"
+msgstr "每笔盈亏÷成交额，不扣费用；未平仓不计。"
 
 #: src/panels/backtest/ExitTrialView.tsx
 msgid "每笔金额"
 msgstr "每笔金额"
+
+#: src/panels/backtest/CostHead.tsx
+msgid "每边到 {point} 开始亏，现在差 {away}。"
+msgstr "每边到 {point} 开始亏，现在差 {away}。"
 
 #: src/panels/backtest/CostBreakdown.tsx
 msgid "每边成本（bp），拖动改手续费"
 msgstr "每边成本（bp），拖动改手续费"
 
 #: src/panels/backtest/CostHead.tsx
-msgid "每边成本涨到 {point} 才开始亏，现在还差 {away}。"
-msgstr "每边成本涨到 {point} 才开始亏，现在还差 {away}。"
-
-#: src/panels/backtest/CostHead.tsx
 msgctxt "tooltip"
-msgid "每边成本涨到这个数，重跑一遍盈亏正好是零。按成本全是手续费找；写「约」的，成交数量会随成本变，换成滑点会差一点。每边是一次买或一次卖，1bp 是万分之一。"
-msgstr "每边成本涨到这个数，重跑一遍盈亏正好是零。按成本全是手续费找；写「约」的，成交数量会随成本变，换成滑点会差一点。每边是一次买或一次卖，1bp 是万分之一。"
-
-#: src/panels/backtest/CostHead.tsx
-msgid "每边成本要低于 {point} 才不亏，现在多了 {away}。"
-msgstr "每边成本要低于 {point} 才不亏，现在多了 {away}。"
+msgid "每边成本到此数，盈亏为零。"
+msgstr "每边成本到此数，盈亏为零。"
 
 #: src/panels/backtest/CostHead.tsx
 msgid "每边手续费（bp）"
@@ -2543,6 +2520,10 @@ msgstr "每边毛利 bp"
 #: src/panels/backtest/CostHead.tsx
 msgid "每边滑点（跳）"
 msgstr "每边滑点（跳）"
+
+#: src/panels/backtest/CostHead.tsx
+msgid "每边超过 {point} 就亏，现在多 {away}。"
+msgstr "每边超过 {point} 就亏，现在多 {away}。"
 
 #. placeholder {0}: money(deferred.impact)
 #: src/panels/backtest/ConstraintsReport.tsx
@@ -2562,11 +2543,6 @@ msgstr "比哪几份"
 msgid "毛利"
 msgstr "毛利"
 
-#: src/panels/backtest/CostBreakdown.tsx
-msgctxt "tooltip"
-msgid "毛利减去上面几项，{bars} 根 K 线，{from} 至 {to}"
-msgstr "毛利减去上面几项，{bars} 根 K 线，{from} 至 {to}"
-
 #: src/panels/backtest/CostHead.tsx
 msgid "没有"
 msgstr "没有"
@@ -2583,6 +2559,10 @@ msgstr "没有亏损"
 msgid "没有匹配的策略"
 msgstr "没有匹配的策略"
 
+#: src/panels/backtest/OptimizeView.tsx
+msgid "没有可调数字参数，加在脚本 inputs 里。"
+msgstr "没有可调数字参数，加在脚本 inputs 里。"
+
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "没有回撤"
 msgstr "没有回撤"
@@ -2594,6 +2574,10 @@ msgstr "没有已平仓交易"
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "没有成交约束的记录"
 msgstr "没有成交约束的记录"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "没有日频收益，不算年化、夏普、索提诺；只看区间收益与曲线。"
+msgstr "没有日频收益，不算年化、夏普、索提诺；只看区间收益与曲线。"
 
 #: src/panels/backtest/LuckView.tsx
 msgid "没有权益数据。"
@@ -2614,8 +2598,8 @@ msgstr "没算出来，不在表里：{0}"
 
 #. placeholder {0}: signed(summary.actual.net)
 #: src/panels/backtest/ExitTrialView.tsx
-msgid "没设止损止盈：这 {count} 笔的净盈亏 {0}，跟报告的已平仓净盈亏一样。"
-msgstr "没设止损止盈：这 {count} 笔的净盈亏 {0}，跟报告的已平仓净盈亏一样。"
+msgid "没设止损止盈：{count} 笔净盈亏 {0}，与报告相同。"
+msgstr "没设止损止盈：{count} 笔净盈亏 {0}，与报告相同。"
 
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "没跑这一组"
@@ -2635,8 +2619,8 @@ msgid "沪深 300"
 msgstr "沪深 300"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "沪深 300 对照：分钟线按上一个交易日的收盘对齐（不用当天的收盘，免得用到还没发生的价）。"
-msgstr "沪深 300 对照：分钟线按上一个交易日的收盘对齐（不用当天的收盘，免得用到还没发生的价）。"
+msgid "沪深 300 对照：分钟线按前一交易日收盘对齐。"
+msgstr "沪深 300 对照：分钟线按前一交易日收盘对齐。"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "沪深 300 对照：这次回测没有带基准。"
@@ -2645,8 +2629,8 @@ msgstr "沪深 300 对照：这次回测没有带基准。"
 #. placeholder {0}: benchmark.symbol
 #. placeholder {1}: benchmark.message ?? benchmark.error
 #: src/panels/backtest/BacktestBody.tsx
-msgid "沪深 300 对照没有出来（{0}）：{1}。其余读数不受影响。"
-msgstr "沪深 300 对照没有出来（{0}）：{1}。其余读数不受影响。"
+msgid "沪深 300 对照失败（{0}）：{1}。"
+msgstr "沪深 300 对照失败（{0}）：{1}。"
 
 #: src/panels/backtest/ExitTrialView.tsx
 msgid "沿用实际"
@@ -2715,13 +2699,9 @@ msgstr "滑点让成交价变差"
 msgid "滑点须为 0 至 {MAX_SLIPPAGE_TICKS} 的整数"
 msgstr "滑点须为 0 至 {MAX_SLIPPAGE_TICKS} 的整数"
 
-#: src/panels/backtest/KeptCompare.tsx
-msgid "点「存下来比」留住这次结果，改完参数或脚本再跑，回这里并排看。"
-msgstr "点「存下来比」留住这次结果，改完参数或脚本再跑，回这里并排看。"
-
 #: src/panels/backtest/OptimizeResults.tsx
-msgid "点一行看那一组的完整报告。名次只看样本内，笔数太少的排在后面。"
-msgstr "点一行看那一组的完整报告。名次只看样本内，笔数太少的排在后面。"
+msgid "点行看报告；名次只看样本内。"
+msgstr "点行看报告；名次只看样本内。"
 
 #: src/panels/backtest/CostHead.tsx
 #: src/panels/backtest/OptimizeView.tsx
@@ -2732,12 +2712,15 @@ msgstr "现在"
 msgid "现金不够（少买）"
 msgstr "现金不够（少买）"
 
-#. placeholder {0}: time(0)
-#. placeholder {1}: time(split - 1)
-#. placeholder {2}: time(total - 1)
-#: src/panels/backtest/OptimizeView.tsx
-msgid "用图上这 {total} 根 K 线，按时间切两段：前 70%（{0} 至 {1}）是样本内，用来挑；后 30%（到 {2}）是样本外，只用来核对。"
-msgstr "用图上这 {total} 根 K 线，按时间切两段：前 70%（{0} 至 {1}）是样本内，用来挑；后 30%（到 {2}）是样本外，只用来核对。"
+#. placeholder {0}: bars.length
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "用 {from}–{to}，共 {0} 根。"
+msgstr "用 {from}–{to}，共 {0} 根。"
+
+#. placeholder {0}: trial.untested
+#: src/panels/backtest/ExitTrialView.tsx
+msgid "用持仓期间 K 线高低估算，未平仓 {0} 笔不测。"
+msgstr "用持仓期间 K 线高低估算，未平仓 {0} 笔不测。"
 
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "用时 {spent}"
@@ -2750,6 +2733,13 @@ msgstr "用这组参数"
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "申报单位"
 msgstr "申报单位"
+
+#. placeholder {0}: shown.pool.length
+#. placeholder {1}: shown.trades
+#. placeholder {2}: shown.simulations
+#: src/panels/backtest/LuckView.tsx
+msgid "百分位横轴；每次从 {0} 笔抽 {1} 笔，共 {2} 次。"
+msgstr "百分位横轴；每次从 {0} 笔抽 {1} 笔，共 {2} 次。"
 
 #: src/panels/backtest/OptimizeResults.tsx
 #: src/panels/backtest/use-report-labels.ts
@@ -2772,8 +2762,8 @@ msgstr "盈亏分布（笔数）"
 msgid "盈亏因子"
 msgstr "盈亏因子"
 
+#: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/ExitTrialView.tsx
-#: src/panels/backtest/KeyStats.tsx
 #: src/panels/backtest/TesterPerformance.tsx
 #: src/panels/backtest/use-report-labels.ts
 msgid "盈亏比"
@@ -2849,12 +2839,12 @@ msgid "空"
 msgstr "空"
 
 #: src/panels/backtest/OptimizeResults.tsx
-msgid "空格是样本内平仓不到 {MIN_SAMPLE_TRADES} 笔，或算不出这个目标的组。"
-msgstr "空格是样本内平仓不到 {MIN_SAMPLE_TRADES} 笔，或算不出这个目标的组。"
+msgid "空格：平仓不足 {MIN_SAMPLE_TRADES} 笔、无亏损/回撤或算不出。看下表。"
+msgstr "空格：平仓不足 {MIN_SAMPLE_TRADES} 笔、无亏损/回撤或算不出。看下表。"
 
 #: src/panels/backtest/OptimizeResults.tsx
-msgid "空格是样本内平仓不到 {MIN_SAMPLE_TRADES} 笔、算不出这个目标，或没有亏损、没有回撤（没有上限，画不出深浅）的组，这种看下面的表。"
-msgstr "空格是样本内平仓不到 {MIN_SAMPLE_TRADES} 笔、算不出这个目标，或没有亏损、没有回撤（没有上限，画不出深浅）的组，这种看下面的表。"
+msgid "空格：平仓不足 {MIN_SAMPLE_TRADES} 笔或算不出。看下表。"
+msgstr "空格：平仓不足 {MIN_SAMPLE_TRADES} 笔或算不出。看下表。"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "窗口"
@@ -2874,9 +2864,9 @@ msgstr "窗口终点"
 msgid "窗口起点"
 msgstr "窗口起点"
 
+#: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/ConstraintsReport.tsx
 #: src/panels/backtest/ExitTrialView.tsx
-#: src/panels/backtest/KeyStats.tsx
 #: src/panels/backtest/TesterHeader.tsx
 #: src/panels/backtest/TesterPerformance.tsx
 msgid "笔数"
@@ -2889,14 +2879,14 @@ msgstr "笔数 / 胜率"
 #. placeholder {0}: ruined + 1
 #. placeholder {1}: formatDateTime(ruinedAt, zone).slice(0, 16)
 #: src/panels/backtest/BacktestBody.tsx
-msgid "第 {0} 根（{1}）亏光，按权益到 0 的价强平，之后没再开仓。"
-msgstr "第 {0} 根（{1}）亏光，按权益到 0 的价强平，之后没再开仓。"
+msgid "第 {0} 根（{1}）亏光强平，不再开仓；亏超本金按 0 记。"
+msgstr "第 {0} 根（{1}）亏光强平，不再开仓；亏超本金按 0 记。"
 
 #. placeholder {0}: ruined + 1
 #. placeholder {1}: formatDateTime(ruinedAt, zone).slice(0, 16)
 #: src/panels/backtest/BacktestBody.tsx
-msgid "第 {0} 根（{1}）亏光强平，之后没再开仓。亏过本金的部分按 0 记。"
-msgstr "第 {0} 根（{1}）亏光强平，之后没再开仓。亏过本金的部分按 0 记。"
+msgid "第 {0} 根（{1}）亏光强平，不再开仓。"
+msgstr "第 {0} 根（{1}）亏光强平，不再开仓。"
 
 #. placeholder {0}: line.trade.id + 1
 #. placeholder {1}: signed(summary.curve.actual[index]!)
@@ -2956,14 +2946,6 @@ msgstr "策略设置"
 msgid "筛完没有交易可抽。"
 msgstr "筛完没有交易可抽。"
 
-#: src/panels/backtest/BacktestBody.tsx
-msgid "算波动率时，回测按 K 线周期年化，旧引擎固定用 √365。日线上两边一样，别的周期不一样"
-msgstr "算波动率时，回测按 K 线周期年化，旧引擎固定用 √365。日线上两边一样，别的周期不一样"
-
-#: src/panels/backtest/BacktestBody.tsx
-msgid "算波动率时，回测按 K 线周期年化（这个周期是 √{perYear}），旧引擎固定用 √365。这个周期上旧引擎会把波动算小约 {times} 倍，仓位比回测大，最多到杠杆上限"
-msgstr "算波动率时，回测按 K 线周期年化（这个周期是 √{perYear}），旧引擎固定用 √365。这个周期上旧引擎会把波动算小约 {times} 倍，仓位比回测大，最多到杠杆上限"
-
 #: src/panels/backtest/TesterHeader.tsx
 msgid "箭头"
 msgstr "箭头"
@@ -3020,6 +3002,11 @@ msgstr "线性"
 msgid "结果"
 msgstr "结果"
 
+#: src/panels/backtest/CostBreakdown.tsx
+msgctxt "tooltip"
+msgid "结算时按持仓×价×费率收，正费率多头付。"
+msgstr "结算时按持仓×价×费率收，正费率多头付。"
+
 #: src/panels/backtest/TesterCosts.tsx
 msgid "统一费率 %"
 msgstr "统一费率 %"
@@ -3043,7 +3030,6 @@ msgstr "缺少逐根保证金"
 
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/ExitTrialView.tsx
-#: src/panels/backtest/KeyStats.tsx
 #: src/panels/backtest/OptimizeResults.tsx
 #: src/panels/backtest/TesterHeader.tsx
 #: src/panels/backtest/TesterPerformance.tsx
@@ -3079,6 +3065,11 @@ msgstr "至"
 #: src/panels/backtest/OptimizeView.tsx
 msgid "至少勾一个参数。"
 msgstr "至少勾一个参数。"
+
+#. placeholder {0}: blocker.need
+#: src/panels/backtest/LaunchBlockers.tsx
+msgid "至少要 {0} 根 K 线，加长区间。"
+msgstr "至少要 {0} 根 K 线，加长区间。"
 
 #: src/panels/backtest/TesterHeader.tsx
 msgid "蒙特卡洛"
@@ -3117,12 +3108,6 @@ msgstr "要用本机服务的 OKX 行情，现在没连上。"
 msgid "规则与口径"
 msgstr "规则与口径"
 
-#. placeholder {0}: handoff.strategyId
-#. placeholder {1}: handoff.checked.version
-#: src/panels/backtest/BacktestBody.tsx
-msgid "规则跟引擎策略 {0}（版本 {1}）逐根对过仓位。启动时用引擎现在的版本，规则、策略说明或参数跟回测不同，会先列出来等你确认。"
-msgstr "规则跟引擎策略 {0}（版本 {1}）逐根对过仓位。启动时用引擎现在的版本，规则、策略说明或参数跟回测不同，会先列出来等你确认。"
-
 #: src/panels/backtest/TesterTrades.tsx
 msgid "触发价"
 msgstr "触发价"
@@ -3147,9 +3132,28 @@ msgstr "计算耗时"
 msgid "订单"
 msgstr "订单"
 
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "设置已改，下面是旧结果。重新优化才对得上。"
+msgstr "设置已改，下面是旧结果。重新优化才对得上。"
+
+#. placeholder {0}: finished.length
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "试了 {0} 组，最好那组多半碰巧。"
+msgstr "试了 {0} 组，最好那组多半碰巧。"
+
 #: src/panels/backtest/ExitTrialView.tsx
 msgid "试算"
 msgstr "试算"
+
+#. placeholder {0}: signed(diff)
+#: src/panels/backtest/ExitTrialView.tsx
+msgid "试算比实际好 {0}（{count} 笔）。"
+msgstr "试算比实际好 {0}（{count} 笔）。"
+
+#. placeholder {0}: signed(-diff)
+#: src/panels/backtest/ExitTrialView.tsx
+msgid "试算比实际差 {0}（{count} 笔）。"
+msgstr "试算比实际差 {0}（{count} 笔）。"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "请先切到图表标签，或将图表拆到旁边再回测"
@@ -3191,12 +3195,6 @@ msgstr "资金不够没成交的入场单"
 msgid "资金费"
 msgstr "资金费"
 
-#. placeholder {0}: formatDate(funding.from, zone)
-#. placeholder {1}: formatDate(funding.need, zone)
-#: src/panels/backtest/CostHead.tsx
-msgid "资金费历史从 {0} 才有，{1} 起的持仓补不上，净盈亏里没算资金费。"
-msgstr "资金费历史从 {0} 才有，{1} 起的持仓补不上，净盈亏里没算资金费。"
-
 #: src/panels/backtest/CostHead.tsx
 msgid "资金费历史没取到，净盈亏里没算资金费。"
 msgstr "资金费历史没取到，净盈亏里没算资金费。"
@@ -3204,6 +3202,12 @@ msgstr "资金费历史没取到，净盈亏里没算资金费。"
 #: src/panels/backtest/CostHead.tsx
 msgid "资金费历史缺了几期，净盈亏里没算资金费。"
 msgstr "资金费历史缺了几期，净盈亏里没算资金费。"
+
+#. placeholder {0}: formatDate(funding.from, zone)
+#. placeholder {1}: formatDate(funding.need, zone)
+#: src/panels/backtest/CostHead.tsx
+msgid "资金费自 {0} 才有，{1} 起的未计入盈亏。"
+msgstr "资金费自 {0} 才有，{1} 起的未计入盈亏。"
 
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "赚的"
@@ -3315,6 +3319,10 @@ msgstr "还原"
 msgid "还原成本"
 msgstr "还原成本"
 
+#: src/panels/backtest/KeptCompare.tsx
+msgid "还没有存的回测，点「存下来比」。"
+msgstr "还没有存的回测，点「存下来比」。"
+
 #: src/panels/backtest/LuckView.tsx
 msgid "还没有已平仓的交易可抽样。"
 msgstr "还没有已平仓的交易可抽样。"
@@ -3335,20 +3343,6 @@ msgstr "还没有能比的回测。"
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "还要大约 {left} · {0} 个线程"
 msgstr "还要大约 {left} · {0} 个线程"
-
-#. placeholder {0}: signed(summary.test.net)
-#. placeholder {1}: signed(summary.actual.net)
-#. placeholder {2}: signed(diff)
-#: src/panels/backtest/ExitTrialView.tsx
-msgid "这 {count} 笔上，试算净盈亏 {0}，实际 {1}，好 {2}。"
-msgstr "这 {count} 笔上，试算净盈亏 {0}，实际 {1}，好 {2}。"
-
-#. placeholder {0}: signed(summary.test.net)
-#. placeholder {1}: signed(summary.actual.net)
-#. placeholder {2}: signed(-diff)
-#: src/panels/backtest/ExitTrialView.tsx
-msgid "这 {count} 笔上，试算净盈亏 {0}，实际 {1}，差 {2}。"
-msgstr "这 {count} 笔上，试算净盈亏 {0}，实际 {1}，差 {2}。"
 
 #: src/panels/backtest/OptimizeResults.tsx
 msgid "这一格"
@@ -3374,13 +3368,13 @@ msgstr "这一组的策略菜单"
 msgid "这个参数只能是整数"
 msgstr "这个参数只能是整数"
 
+#: src/panels/backtest/LaunchBlockers.tsx
+msgid "这个周期不能跑（限 1–30 分钟、1–12 小时、日线）。换成"
+msgstr "这个周期不能跑（限 1–30 分钟、1–12 小时、日线）。换成"
+
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "这个品种不是 A 股（没有交易所规则表）：没有 A 股约束。"
 msgstr "这个品种不是 A 股（没有交易所规则表）：没有 A 股约束。"
-
-#: src/panels/backtest/OptimizeView.tsx
-msgid "这个策略没有能调的数字参数。在脚本声明的 inputs 里加整数或小数参数，这里就能选范围。"
-msgstr "这个策略没有能调的数字参数。在脚本声明的 inputs 里加整数或小数参数，这里就能选范围。"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "这份回测按什么成本算的"
@@ -3398,27 +3392,18 @@ msgstr "这份回测的记录不全，请重新回测再启动"
 msgid "这份策略还没跑过，跑完一次才能优化参数。"
 msgstr "这份策略还没跑过，跑完一次才能优化参数。"
 
-#: src/panels/backtest/OptimizeView.tsx
-msgid "这批的整段都没算资金费，用回图上历史够的话会算上，数会差一点。"
-msgstr "这批的整段都没算资金费，用回图上历史够的话会算上，数会差一点。"
-
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "这次"
 msgstr "这次"
 
+#. placeholder {0}: finished.length
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "这次 {0} 组，累计 {tried} 组，最好那组多半碰巧。"
+msgstr "这次 {0} 组，累计 {tried} 组，最好那组多半碰巧。"
+
 #: src/panels/backtest/BacktestBody.tsx
 msgid "这次回测没有日频收益，无法计算年化收益、夏普和索提诺。仍可查看区间收益与曲线。"
 msgstr "这次回测没有日频收益，无法计算年化收益、夏普和索提诺。仍可查看区间收益与曲线。"
-
-#. placeholder {0}: finished.length
-#: src/panels/backtest/OptimizeResults.tsx
-msgid "这次试了 {0} 组，打开窗口以来一共试了 {tried} 组。试得越多，最好的那组越可能是碰巧。"
-msgstr "这次试了 {0} 组，打开窗口以来一共试了 {tried} 组。试得越多，最好的那组越可能是碰巧。"
-
-#. placeholder {0}: finished.length
-#: src/panels/backtest/OptimizeResults.tsx
-msgid "这次试了 {0} 组。试得越多，最好的那组越可能是碰巧。"
-msgstr "这次试了 {0} 组。试得越多，最好的那组越可能是碰巧。"
 
 #. placeholder {0}: overlappingTrades(result.trades, from, to).length
 #: src/panels/backtest/BacktestBody.tsx
@@ -3430,8 +3415,8 @@ msgid "这段回撤里没有持仓。"
 msgstr "这段回撤里没有持仓。"
 
 #: src/panels/backtest/ProofView.tsx
-msgid "这段已经验过 {seen} 组参数，照它来挑就不算没见过的行情了。"
-msgstr "这段已经验过 {seen} 组参数，照它来挑就不算没见过的行情了。"
+msgid "这段已验 {seen} 组，再用它挑就不是样本外了。"
+msgstr "这段已验 {seen} 组，再用它挑就不是样本外了。"
 
 #: src/panels/backtest/proof-store.ts
 msgid "这段时间没有 K 线，换一段。"
@@ -3458,10 +3443,6 @@ msgstr "这段跟挑参数用过的 {0} 重叠，选它之前或之后的日期�
 msgctxt "tooltip"
 msgid "这种柱从逐笔成交建，取不到别的历史"
 msgstr "这种柱从逐笔成交建，取不到别的历史"
-
-#: src/panels/backtest/BacktestSpanBar.tsx
-msgid "这种柱从逐笔成交建，取不到更早的历史，只用了图上已有的 {count} 根。重开图表后这段会变，要比较结果请换成时间周期。"
-msgstr "这种柱从逐笔成交建，取不到更早的历史，只用了图上已有的 {count} 根。重开图表后这段会变，要比较结果请换成时间周期。"
 
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/ExitTrialView.tsx
@@ -3520,6 +3501,18 @@ msgstr "选择回测策略"
 #: src/panels/backtest/BacktestBody.tsx
 msgid "选择策略"
 msgstr "选择策略"
+
+#: src/panels/backtest/BacktestSpanBar.tsx
+msgid "逐笔成交建的柱只有图上 {count} 根，要可比请换时间周期。"
+msgstr "逐笔成交建的柱只有图上 {count} 根，要可比请换时间周期。"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "部分组样本外缺资金费史，本批样本外和整段不计。"
+msgstr "部分组样本外缺资金费史，本批样本外和整段不计。"
+
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "部分组缺资金费史，本批全段不计；与图上会差一点。"
+msgstr "部分组缺资金费史，本批全段不计；与图上会差一点。"
 
 #: src/panels/backtest/ExitTrialView.tsx
 msgid "都没碰到"

@@ -24,6 +24,10 @@ const value = (name: string, theme: string): string => {
   return ref ? value(ref[1]!, theme) : raw
 }
 
+/** 令牌表里写的引用，按生成的 CSS 写法：{status-ok} → var(--status-ok)。 */
+const reference = (name: string, theme: string) =>
+  tokens.find((token) => token.name === name)!.value[theme]!.replace(/^\{(.+)\}$/, 'var(--$1)')
+
 // WCAG 相对亮度与对比度。
 const luminance = (hex: string) => {
   const [r, g, b] = [1, 3, 5].map((i) => {
@@ -183,9 +187,9 @@ describe('红涨绿跌的 token（@katana-ui/tokens 的 tokens.css）', () => {
       ":root[data-theme='console'] [data-updown='cn']",
     ]) {
       const body = block(selector)
-      const consoleTheme = selector.includes("data-theme='console'")
-      expect(body).toContain(consoleTheme ? '--pnl-up: var(--signal-red);' : '--pnl-up: var(--status-danger);')
-      expect(body).toContain(consoleTheme ? '--pnl-down: var(--signal-green);' : '--pnl-down: var(--status-ok);')
+      const theme = selector.includes('console') ? 'console' : 'graphite'
+      expect(body).toContain(`--pnl-up: ${reference('pnl-down', theme)};`)
+      expect(body).toContain(`--pnl-down: ${reference('pnl-up', theme)};`)
     }
   })
 

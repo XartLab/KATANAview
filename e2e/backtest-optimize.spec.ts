@@ -57,21 +57,21 @@ test('backtest-optimize', async ({ page }) => {
   await setNumber(ranges, '慢线长度 从', '4')
   await setNumber(ranges, '慢线长度 到', '8')
   await setNumber(ranges, '慢线长度 步长', '2')
-  await expect(report.getByTestId('optimize-count')).toContainText(/9 组，大约 \d+ 秒/)
+  await expect(report.getByTestId('optimize-count')).toContainText(/9 组 · 约 \d+ 秒/)
   await expect(report.getByText('没算手续费 · 没算滑点 · 没算资金费')).toBeVisible()
 
   await report.getByRole('button', { name: '开始优化' }).click()
   await expect(report.getByRole('group', { name: '参数优化进度' })).toContainText('优化完成', { timeout: 60_000 })
   await expect(report.getByRole('group', { name: '参数优化进度' })).toContainText('9 / 9')
-  await expect(report.getByTestId('optimize-tried')).toContainText('这次试了 9 组')
-  await expect(report.getByTestId('optimize-around')).toContainText(/各差一档以内的 [3-8] 组里 \d 组赚钱/)
+  await expect(report.getByTestId('optimize-tried')).toContainText('试了 9 组')
+  await expect(report.getByTestId('optimize-around')).toContainText(/邻近 [3-8] 组，\d 赚钱/)
   const table = report.getByRole('grid', { name: '优化结果' })
   await expect(table.locator('[data-row]')).toHaveCount(9)
 
   // 模拟行情只有 500 根，均线取得很短，样本内才有 30 笔以上，热力图才画。
   // 样本外不给排序。
   await table.getByRole('button', { name: '样本外收益' }).click()
-  await expect(report.getByText('样本外只用来核对，不能拿来排序')).toBeVisible()
+  await expect(report.getByText('样本外只核对，不排序')).toBeVisible()
 
   // 热力图：点一格，上面换成那一组。
   const cells = report.locator('[data-slot="param-surface-cell"]')
@@ -82,21 +82,21 @@ test('backtest-optimize', async ({ page }) => {
   await expect(report.getByRole('region', { name: '最好的一组' })).toBeVisible()
 
   // 结果写明用的是哪段行情。计入手续费再跑：每一组都变差。
-  await expect(report.getByTestId('optimize-span')).toContainText('的 500 根 K 线')
+  await expect(report.getByTestId('optimize-span')).toContainText('共 500 根')
   const dearer = report.getByRole('region', { name: '最好的一组' }).getByRole('row').nth(1)
   const cheap = await dearer.innerText()
   await setNumber(report, '手续费，每笔成交额的百分比', '0.1')
   await expect(report.getByText('手续费每笔成交 0.1%')).toBeVisible()
-  await expect(report.getByText('下面是按改之前算的')).toBeVisible()
+  await expect(report.getByText('设置已改，下面是旧结果')).toBeVisible()
   await report.getByRole('button', { name: '开始优化' }).click()
-  await expect(report.getByTestId('optimize-tried')).toContainText('一共试了 18 组', { timeout: 60_000 })
-  await expect(report.getByText('下面是按改之前算的')).toBeHidden()
+  await expect(report.getByTestId('optimize-tried')).toContainText('累计 18 组', { timeout: 60_000 })
+  await expect(report.getByText('设置已改，下面是旧结果')).toBeHidden()
   await expect(dearer).not.toHaveText(cheap, { useInnerText: true })
   await table.locator('[data-row]').nth(3).click()
   await expect(report.getByText('手续费每笔成交 0.1% · 没算滑点 · 没算资金费')).toBeVisible()
   await expect(report.getByText('跟图上那份报告按同一套成本算')).toBeVisible()
   await expect(finalEquity(report)).toBeVisible({ timeout: 30_000 })
-  const previewNet = Number(await report.locator('[data-stat="net"] b').innerText())
+  const previewNet = Number(await report.locator('[data-key="net"] .k-keystats-value').innerText())
   await report.getByRole('button', { name: '这一组的策略菜单' }).click()
   await page.getByRole('menuitem', { name: '止损止盈试算' }).click()
   const actual = report
@@ -110,7 +110,7 @@ test('backtest-optimize', async ({ page }) => {
   await report.getByRole('button', { name: '看最好的一组' }).click()
   await setNumber(report, '手续费，每笔成交额的百分比', '0')
   await report.getByRole('button', { name: '开始优化' }).click()
-  await expect(report.getByTestId('optimize-tried')).toContainText('一共试了 27 组', { timeout: 60_000 })
+  await expect(report.getByTestId('optimize-tried')).toContainText('累计 27 组', { timeout: 60_000 })
   await expect(dearer).toHaveText(cheap, { useInnerText: true })
 
   // 点一行看完整报告，再用回图上。
@@ -137,7 +137,7 @@ test('backtest-optimize', async ({ page }) => {
   const charged = await finalEquity(report).innerText()
   await showOptimizer(report)
   await report.getByRole('button', { name: '开始优化' }).click()
-  await expect(report.getByTestId('optimize-tried')).toContainText('一共试了 36 组', { timeout: 60_000 })
+  await expect(report.getByTestId('optimize-tried')).toContainText('累计 36 组', { timeout: 60_000 })
   const same = table
     .locator('[data-row]')
     .filter({ has: page.locator('[data-col="p:fast"]').getByText(fast!, { exact: true }) })
@@ -245,7 +245,7 @@ test('backtest-optimize-cancel', async ({ page }) => {
   await setNumber(ranges, '慢线长度 从', '1')
   await setNumber(ranges, '慢线长度 到', '100')
   await setNumber(ranges, '慢线长度 步长', '1')
-  await expect(report.getByTestId('optimize-count')).toContainText('10000 组，超过一次最多 1000 组')
+  await expect(report.getByTestId('optimize-count')).toContainText('10000 组，超上限 1000')
   await expect(start).toBeDisabled()
   await setNumber(ranges, '慢线长度 到', '10')
   await start.click()

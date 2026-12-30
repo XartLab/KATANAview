@@ -66,7 +66,7 @@ export function PackDetail({
       {pack.needsConfirmation && pack.name !== null && (
         <div role="alert" className="kc-packs-error">
           <p>
-            {t`权限变了，待确认：这个扩展现在要的权限比你确认过的多，没有装载。新的网络域名：`}
+            {t`权限变了，未装载。新的网络域名：`}
             {pack.needsConfirmation.network.length ? joinList(pack.needsConfirmation.network) : t`无`}
             {t`；运行器命令：`}
             {pack.needsConfirmation.runner.length ? joinList(pack.needsConfirmation.runner) : t`无`}
@@ -98,7 +98,7 @@ export function PackDetail({
           {((pack.contributes.widgets ?? 0) > 0 ||
             (view.items.widgets ?? []).some((item) => item.pack === pack.id)) && (
             <p className="kc-packs-note" role="note">
-              {t`这个扩展带代码部件：它能读到的数据，浏览器无法完全阻止它传出去，装之前要信得过作者。`}
+              {t`含代码部件，装前请确认信任作者`}
             </p>
           )}
           <h3>{t`登记了什么`}</h3>

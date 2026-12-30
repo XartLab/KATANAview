@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { followPalette } from '../kit/market/follow-palette'
+import { followTheme } from '../kit/market/follow-theme'
 import { useLingui } from '@lingui/react/macro'
 import { pricePrecision } from '@katanaview/market/rules'
 import { useContext, useState } from 'react'
@@ -93,7 +93,7 @@ function DeltaLadder({
     covered: true,
   })
   const grouping = resolveGrouping(tick, price, Number(settings.grouping))
-  const colors = followPalette(settings)
+  const colors = followTheme(settings)
   const view = (element: HTMLElement): BookDeltaView => ({
     liveOnly,
     shared: settings.deltaScope === 'shared',

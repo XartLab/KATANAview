@@ -137,7 +137,7 @@ test('杠杆开得大：写明几倍，亏光的日子写出来，回撤停在 1
   const report = await openReport(page, 575, JSON.stringify(own))
   const details = await openCostDetails(report)
   await expect(details.getByTestId('leverage')).toHaveAttribute('data-borrowed', 'true')
-  await expect(report.locator('[data-ruined]')).toContainText('亏光，按权益到 0 的价强平，之后没再开仓')
+  await expect(report.locator('[data-ruined]')).toContainText('亏光强平，不再开仓')
   await expect(report.locator('[data-metric="finalEquity"]')).toContainText('-100.00%')
   await expect(report.locator('[data-metric="maxDrawdown"]')).toContainText('最大回撤率 -100.00%')
   await details.getByRole('button', { name: '已存对比 0', exact: true }).click()

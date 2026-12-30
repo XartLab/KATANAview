@@ -90,7 +90,7 @@ function CnWatchEntry() {
   return (
     <div className="kc-mon-group" role="group" aria-label={t`A 股异动规则`}>
       <h5>{t`A 股异动规则`}</h5>
-      <p className="kc-mon-empty">{t`涨停、炸板、板块涨跌、封单低于线时提醒；本机服务判定，页面关了照判。`}</p>
+      <p className="kc-mon-empty">{t`涨停/炸板/板块/封单触线提醒，页面关了也判。`}</p>
       <div>
         <Button size="sm" onClick={() => host.showPanel('cnWatchRules')}>
           {t`打开 A 股异动规则`}

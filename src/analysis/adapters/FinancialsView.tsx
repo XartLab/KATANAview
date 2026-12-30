@@ -2,6 +2,7 @@
 import { coreMetrics, type FinancialReport, type Metric } from '@katanaview/market/cn-financials'
 import type { DatasetRow } from '@katanaview/market/wire/dataset'
 import { useLingui } from '@lingui/react/macro'
+import { MetricCard } from '@katana-ui/react/quotes'
 import { use, useMemo, useState } from 'react'
 import type { Problem } from '../../i18n/problem'
 import { ReasonText } from '../../ui/ReasonText'
@@ -24,7 +25,6 @@ import {
   reasonText,
   scaleOf,
   STATEMENTS,
-  toneOf,
   toneOfShown,
   type Basis,
   type CompareLine,
@@ -152,17 +152,43 @@ function Loaded({
         {pit}
       </div>
       <ul className="kc-fin-cards" aria-label={t`核心指标`}>
-        {METRIC_CARDS.map((card) => (
-          <MetricCard
-            key={card.id}
-            id={card.id}
-            label={card.label()}
-            title={card.title()}
-            kind={card.kind}
-            toned={card.toned}
-            metric={metrics[card.id]}
-          />
-        ))}
+        {METRIC_CARDS.map((card) => {
+          const metric = metrics[card.id]
+          // 推算的口径（市场包 cn-financials.ts 的 coreMetrics），写给悬停看。
+          const derivedTitle =
+            card.id === 'eps'
+              ? t`上游没给，按 归母净利润 ÷ 总股本 推算`
+              : card.id === 'bps'
+                ? t`上游没给，按 归母所有者权益 ÷ 总股本 推算`
+                : card.id === 'roe'
+                  ? t`上游没给，按 归母净利润 ÷ 期末归母所有者权益 推算（摊薄，不年化）`
+                  : undefined
+          return (
+            <li key={card.id}>
+              <MetricCard
+                data-metric={card.id}
+                label={card.label()}
+                value={metric.value === null ? null : metricText(metric, card.kind, Boolean(card.toned))}
+                unit={
+                  metric.value === null
+                    ? undefined
+                    : card.kind === 'perShare'
+                      ? t`元`
+                      : card.kind === 'times'
+                        ? t`倍`
+                        : undefined
+                }
+                trendTone={card.toned ? 'signed' : undefined}
+                note={metric.derived ? <span title={derivedTitle}>{t`推算`}</span> : undefined}
+                labels={{
+                  spark: card.title(),
+                  labelTitle: card.title(),
+                  missingReason: metric.value === null ? reasonText(metric.reason) : undefined,
+                }}
+              />
+            </li>
+          )
+        })}
       </ul>
       <div className="kc-fin-bar">
         <Segmented
@@ -234,54 +260,6 @@ function metricText(metric: Metric, kind: 'ratio' | 'perShare' | 'times', signed
   if (kind === 'ratio') return percentText(metric.value, signed)
   if (kind === 'times') return numberText(metric.value, { divisor: 1, unit: '' })
   return numberText(metric.value, { divisor: 1, unit: '' }, { kind: 'perShare' })
-}
-
-function MetricCard({
-  id,
-  label,
-  title,
-  kind,
-  toned,
-  metric,
-}: {
-  id: string
-  label: string
-  title: string
-  kind: 'ratio' | 'perShare' | 'times'
-  toned?: boolean
-  metric: Metric
-}) {
-  const { t } = useLingui()
-  const tone = toned ? toneOf(metric.value) : null
-  const unit = metric.value === null ? null : kind === 'perShare' ? t`元` : kind === 'times' ? t`倍` : null
-  // 推算的口径（市场包 cn-financials.ts 的 coreMetrics），写给悬停看。
-  const derivedTitle =
-    id === 'eps'
-      ? t`上游没给，按 归母净利润 ÷ 总股本 推算`
-      : id === 'bps'
-        ? t`上游没给，按 归母所有者权益 ÷ 总股本 推算`
-        : id === 'roe'
-          ? t`上游没给，按 归母净利润 ÷ 期末归母所有者权益 推算（摊薄，不年化）`
-          : undefined
-  return (
-    <li className="kc-fin-card" data-metric={id}>
-      <span className="kc-fin-card-label" title={title}>
-        {label}
-        {metric.derived && (
-          <span className="kc-fin-card-note" title={derivedTitle}>
-            {t`推算`}
-          </span>
-        )}
-      </span>
-      <span
-        className={`kc-fin-card-value${tone ? ` is-${tone}` : ''}${metric.value === null ? ' is-missing' : ''}`}
-        title={metric.value === null ? reasonText(metric.reason) : undefined}
-      >
-        {metric.value === null ? `— ${reasonText(metric.reason)}` : metricText(metric, kind, Boolean(toned))}
-        {unit && <small>{unit}</small>}
-      </span>
-    </li>
-  )
 }
 
 function PeriodHead({ report }: { report: FinancialReport }) {

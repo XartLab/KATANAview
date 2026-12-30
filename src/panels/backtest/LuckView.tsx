@@ -140,11 +140,11 @@ export function LuckView({ result }: { result: BacktestResult }) {
                       const below = percentText(share.below)
                       const equal = percentText(share.equal)
                       const above = percentText(share.above)
-                      return t`${signed(value)}：${below} 的模拟低于它，${equal} 等于，${above} 高于`
+                      return t`${signed(value)}：低于 ${below} · 等于 ${equal} · 高于 ${above}`
                     }}
                   />
                   <p className="kc-backtest-note">
-                    {t`横轴：模拟结果从小到大排到第几成。有放回抽样，${shown.pool.length} 笔里每次抽 ${shown.trades} 笔，共 ${shown.simulations} 次。结果有并列时，读数里低于、等于、高于分开算。`}
+                    {t`百分位横轴；每次从 ${shown.pool.length} 笔抽 ${shown.trades} 笔，共 ${shown.simulations} 次。`}
                   </p>
                 </>
               )}

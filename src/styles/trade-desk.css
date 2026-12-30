@@ -133,7 +133,7 @@
 }
 
 .kc-panel.is-focused .kc-trade-tab-marker {
-  background: var(--signal-orange);
+  background: var(--accent);
 }
 
 .kc-trade-scene {

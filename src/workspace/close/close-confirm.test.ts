@@ -28,9 +28,9 @@ describe('面板有没有改动', () => {
   })
 
   it('改了设置、画了图算改过；设置写回默认值、画图删光不算', () => {
-    expect(panelHasChanges(chart({ config: { ...emptyConfig(), settings: { gridStyle: 'dashed' } } }))).toBe(true)
+    expect(panelHasChanges(chart({ config: { ...emptyConfig(), settings: { gridStyle: 'solid' } } }))).toBe(true)
     expect(panelHasChanges(chart({ drawings: { 'BTCUSDT.BINANCE': [{ id: 'd1' } as never] } }))).toBe(true)
-    expect(panelHasChanges(chart({ config: { ...emptyConfig(), settings: { gridStyle: 'solid' } } }))).toBe(false)
+    expect(panelHasChanges(chart({ config: { ...emptyConfig(), settings: { gridStyle: 'dotted' } } }))).toBe(false)
     expect(panelHasChanges(chart({ drawings: { 'BTCUSDT.BINANCE': [] } }))).toBe(false)
   })
 

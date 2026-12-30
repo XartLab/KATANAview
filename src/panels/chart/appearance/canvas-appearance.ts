@@ -30,7 +30,7 @@ export const LINE_STYLES = [
 
 /** 各项的默认值：字段的 default 与映射里的兜底都读这里，免得两处写岔。 */
 const DEFAULT = {
-  gridOpacity: 4.5,
+  gridOpacity: 100,
   crosshairOpacity: 40,
   crosshairWidth: 1,
   crosshairStyle: 'dashed',
@@ -49,7 +49,7 @@ const THEME_INK = msg({ message: '留空用主题的正文色', context: 'toolti
  * 横线步长是价格（0 按刻度自动），竖线步长是 K 线根数（0 按时间刻度自动）；只管主图，副图按刻度。
  */
 export const gridFields: FieldSpec[] = [
-  { key: 'gridStyle', label: msg`网格线型`, tab: 'style', type: 'enum', default: 'solid', options: LINE_STYLES },
+  { key: 'gridStyle', label: msg`网格线型`, tab: 'style', type: 'enum', default: 'dotted', options: LINE_STYLES },
   {
     key: 'gridStep',
     label: msg`网格横线步长`,
@@ -88,7 +88,7 @@ export const canvasFields: FieldSpec[] = [
     type: 'color',
     default: '',
     tip: msg({
-      message: '留空用主题的正文色。网格画纵横、只画横线还是只画竖线，在「样式」页的「网格」里选；选了「无」就看不到',
+      message: '留空用主题的网格色。网格画纵横、只画横线还是只画竖线，在「样式」页的「网格」里选；选了「无」就看不到',
       context: 'tooltip',
     }),
   },
@@ -247,8 +247,10 @@ export const canvasFields: FieldSpec[] = [
 
 /** 主题里读出来的值（调用方读 CSS 变量，这个文件不碰 DOM）。 */
 export type CanvasTheme = {
-  /** 十字线、水印、网格、分隔线、坐标轴线留空时的颜色：主题的正文色。 */
+  /** 十字线、水印、分隔线、坐标轴线留空时的颜色：主题的正文色。 */
   ink: string
+  /** 网格留空时的颜色：主题的 --chart-grid。 */
+  grid: string
   /** 字体族：主题的无衬线字体。 */
   fontFamily: string
 }
@@ -321,7 +323,7 @@ export function canvasOptions(settings: Record<string, unknown>, theme: CanvasTh
   return {
     colors: {
       grid: withOpacity(
-        colorOrNull(settings.gridColor) ?? theme.ink,
+        colorOrNull(settings.gridColor) ?? theme.grid,
         clamped(settings.gridOpacity, DEFAULT.gridOpacity, 0, 100),
       ),
       crosshair: withOpacity(
@@ -346,7 +348,7 @@ export function canvasOptions(settings: Record<string, unknown>, theme: CanvasTh
       width: Math.round(clamped(settings.crosshairWidth, DEFAULT.crosshairWidth, 1, 4)),
       style: LINE_STYLES.find(([id]) => id === settings.crosshairStyle)?.[0] ?? DEFAULT.crosshairStyle,
     },
-    gridStyle: LINE_STYLES.find(([id]) => id === settings.gridStyle)?.[0] ?? 'solid',
+    gridStyle: LINE_STYLES.find(([id]) => id === settings.gridStyle)?.[0] ?? 'dotted',
     gridStep: positiveOrNull(settings.gridStep),
     gridBars: positiveOrNull(settings.gridBars),
     axisBorders: settings.axisBorders !== false,

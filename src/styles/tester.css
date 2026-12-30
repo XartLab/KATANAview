@@ -142,7 +142,10 @@
   min-height: 205px;
   border-right: 1px solid var(--line-200);
 }
-.kc-tester-overview .kc-backtest-stats > [data-stat] {
+.kc-tester-overview .k-keystats-row {
+  display: contents;
+}
+.kc-tester-overview .k-keystats-item {
   display: grid;
   align-content: center;
   align-items: center;
@@ -152,12 +155,12 @@
   border-bottom: 1px solid var(--line-200);
   padding: 2px 8px 2px 2px;
 }
-.kc-tester-overview .kc-backtest-stats i {
-  grid-row: span 2;
+.kc-tester-overview .k-keystats-item dt {
   text-align: left;
 }
-.kc-tester-overview .kc-backtest-stats small {
-  grid-column: 2;
+.kc-tester-overview .k-keystats-item dd {
+  flex-direction: column;
+  align-items: flex-end;
 }
 .kc-tester-overview .kc-backtest-split {
   min-width: 0;

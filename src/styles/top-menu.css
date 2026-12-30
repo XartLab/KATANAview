@@ -1,31 +1,12 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-/* 顶栏菜单（#2784）：顶栏固定面板上的数字徽标、「设置 › 菜单」的可排序列表与顶栏预览。
-   颜色只读语义 token：徽标「显示」用状态色里的 info（不跟涨跌红绿混用），「静音」用中性色；动效只用 motion token。 */
+/* 顶栏菜单（#2784）：顶栏固定面板、「设置 › 菜单」的可排序列表与顶栏预览。
+   数字徽标是组件库 CountBadge（行内变体），这里不给它写样式。 */
 
 .kc-pinned-tool {
   position: relative;
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-}
-.kc-count-badge {
-  /* 全圆例外：数字角标，不可点 */
-  display: inline-grid;
-  place-items: center;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
-  border-radius: var(--radius-pill);
-  background: var(--k-status-info-foreground);
-  color: var(--k-surface-base-background);
-  font: var(--text-tag) var(--font-num);
-  font-variant-numeric: tabular-nums;
-  font-weight: 600;
-  line-height: 16px;
-}
-.kc-count-badge[data-mode='muted'] {
-  background: var(--k-status-neutral-background);
-  color: var(--k-content-secondary-foreground);
 }
 
 /* 设置 › 菜单 */

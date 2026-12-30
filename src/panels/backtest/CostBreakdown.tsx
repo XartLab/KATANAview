@@ -56,7 +56,7 @@ export function CostBreakdown({
     {
       id: 'gross',
       label: t`毛利`,
-      how: t({ message: '不扣手续费、滑点和资金费的盈亏，含未平仓的浮动盈亏', context: 'tooltip' }),
+      how: t({ message: '未扣费用，含浮动盈亏', context: 'tooltip' }),
       from: 0,
       to: view.gross,
     },
@@ -80,7 +80,7 @@ export function CostBreakdown({
           {
             id: 'funding',
             how: t({
-              message: '每次结算时的持仓 × 当时的价 × 费率，费率为正时多头付；数据来自 OKX',
+              message: '结算时按持仓×价×费率收，正费率多头付。',
               context: 'tooltip',
             }),
             label: t`资金费`,
@@ -91,7 +91,7 @@ export function CostBreakdown({
     {
       id: 'net',
       label: t`净盈亏`,
-      how: t({ message: `毛利减去上面几项，${bars} 根 K 线，${from} 至 ${to}`, context: 'tooltip' }),
+      how: t({ message: `扣完各项，${bars} 根，${from}–${to}`, context: 'tooltip' }),
       from: 0,
       to: view.net,
     },
@@ -108,7 +108,7 @@ export function CostBreakdown({
           <b>{closed.length > 0 ? t`${share} 的笔数不够付成本` : t`还没有平仓的交易`}</b>
           <span
             title={t({
-              message: '每笔的盈亏除以它的成交额，不扣手续费和滑点；格子近 0 处密、远处疏。未平仓的不在里面。',
+              message: '每笔盈亏÷成交额，不扣费用；未平仓不计。',
               context: 'tooltip',
             })}
           >
@@ -161,7 +161,7 @@ export function CostBreakdown({
           >
             <span
               title={t({
-                message: '全部成交额平均下来的每边成本。每笔够不够付，按它自己的成本算。',
+                message: '平均每边成本；每笔按各自成本算。',
                 context: 'tooltip',
               })}
               className={line > 0.7 ? 'is-left' : undefined}
