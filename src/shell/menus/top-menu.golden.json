@@ -73,13 +73,5 @@
       "next": ["b", "a", "c"],
       "order": ["b", "x", "a", "c"]
     }
-  ],
-  "badge": [
-    { "count": null, "text": null },
-    { "count": 0, "text": null },
-    { "count": 1, "text": "1" },
-    { "count": 99, "text": "99" },
-    { "count": 100, "text": "99+" },
-    { "count": 12345, "text": "99+" }
   ]
 }

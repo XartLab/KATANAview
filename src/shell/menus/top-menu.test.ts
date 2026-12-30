@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 顶栏菜单的纯函数（#2784）：照金样例（top-menu.golden.json）逐条核对显示顺序、排序、徽标的写法。
+// 顶栏菜单的纯函数（#2784）：照金样例（top-menu.golden.json）逐条核对显示顺序与排序。
 import { describe, expect, it } from 'vite-plus/test'
 import golden from './top-menu.golden.json'
 import {
-  badgeText,
   decodeTopMenu,
   reorderTopMenu,
   setTopMenuBadge,
@@ -26,11 +25,6 @@ describe('金样例：排序', () => {
     it(sample.name, () => {
       expect(reorderTopMenu(decodeTopMenu(sample.prefs), sample.next).order).toEqual(sample.order)
     })
-})
-
-describe('金样例：徽标的字', () => {
-  for (const sample of golden.badge)
-    it(`${String(sample.count)} → ${String(sample.text)}`, () => expect(badgeText(sample.count)).toBe(sample.text))
 })
 
 describe('改设置', () => {

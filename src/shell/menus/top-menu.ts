@@ -94,12 +94,3 @@ export function setTopMenuBadge(prefs: TopMenuPrefs, kind: string, mode: BadgeMo
   const { [kind]: _previous, ...rest } = prefs.badges
   return { ...prefs, badges: mode === 'off' ? rest : { ...rest, [kind]: mode } }
 }
-
-/** 徽标最多写到 99，再多写「99+」（TSP 与常见的系统托盘都这样，两位数宽度顶栏放得下）。 */
-export const BADGE_MAX = 99
-
-/** 徽标上写什么：取不到（null）或是 0 不画；超过上限写「99+」。 */
-export function badgeText(count: number | null): string | null {
-  if (count === null || !Number.isFinite(count) || count <= 0) return null
-  return count > BADGE_MAX ? `${BADGE_MAX}+` : String(Math.floor(count))
-}
