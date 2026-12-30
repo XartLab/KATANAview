@@ -47,7 +47,7 @@ export function domColumnHint(
       return t`▲ ▼ 失衡，↻ 补单，◆ 大成交，• 单薄成交，● 大单。`
     case 'orderCount':
     case 'mbo':
-      return t`需要逐笔委托数据。仅有聚合深度时无法显示。`
+      return t`逐笔委托重建。订单数为未结委托笔数，MBO 从右向左列出剩余量，优先显示队首。仅有聚合深度时为空。`
     case 'bids':
       return depth === 'cumulative'
         ? t({

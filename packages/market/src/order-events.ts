@@ -23,6 +23,13 @@ export class OrderEventBook {
   readonly bids = new Map<number, number>()
   readonly asks = new Map<number, number>()
   private readonly orders = new Map<string, Resting>()
+  // 最后一笔离场时明确删除该侧价位，避免小数加减后的尾差留下错误买一或卖一。
+  private readonly counts = { buy: new Map<number, number>(), sell: new Map<number, number>() }
+  /** Map 的插入顺序就是委托到达顺序；只复制仍有余量的委托，不暴露可写引用。 */
+  restingOrders() {
+    return Array.from(this.orders, ([id, order]) => ({ id, ...order }))
+  }
+
   private lastSeq = -Infinity
   private lastTime: number | null = null
 
@@ -35,6 +42,8 @@ export class OrderEventBook {
       this.lastSeq = event.seq
       this.lastTime = event.time
       if (event.kind === 'add') {
+        const counts = this.counts[event.side]
+        counts.set(event.price, (counts.get(event.price) ?? 0) + 1)
         this.orders.set(event.orderId, { side: event.side, price: event.price, remaining: event.amount })
         this.shift(event.side, event.price, event.amount, changed)
       } else if (event.kind === 'cancel') {
@@ -98,7 +107,13 @@ export class OrderEventBook {
     if (!order) return null
     const used = Math.min(amount, order.remaining)
     order.remaining -= used
-    if (order.remaining <= 0) this.orders.delete(orderId)
+    if (order.remaining <= 0) {
+      this.orders.delete(orderId)
+      const counts = this.counts[order.side]
+      const count = counts.get(order.price) ?? 0
+      if (count <= 1) counts.delete(order.price)
+      else counts.set(order.price, count - 1)
+    }
     this.shift(order.side, order.price, -used, changed)
     return true
   }
@@ -106,7 +121,7 @@ export class OrderEventBook {
   private shift(side: 'buy' | 'sell', price: number, delta: number, changed: Record<'buy' | 'sell', Set<number>>) {
     const book = side === 'buy' ? this.bids : this.asks
     const next = (book.get(price) ?? 0) + delta
-    if (next > 0) book.set(price, next)
+    if (next > 0 && this.counts[side].has(price)) book.set(price, next)
     else book.delete(price)
     changed[side].add(price)
   }
@@ -171,7 +186,7 @@ type BookHandlers = {
   /** 重建完：整本在 book.current 里；history 是开盘到现在的重放结果，queued 是重建期间到的实时事件。rebuild 为真是缺口后的重建。 */
   built(book: Replay, history: OrderBookStep, queued: OrderBookStep, rebuild: boolean): void
   /** 重建好之后的实时一批。 */
-  step(step: OrderBookStep): void
+  step(step: OrderBookStep, book: OrderEventBook): void
   /** 缺口后开始重建：旧盘口作废。 */
   cleared(): void
   status?: FeedStatusListener
@@ -185,7 +200,7 @@ type BookHandlers = {
  * - 续传有缺口（数据源叫重来，或这次订阅还没收到过事件就断线重连，线路没有续传点）：作废旧盘口，整日重取重建。
  * 只有重建好、上游也连着时报 live；其余时候报 live=false 并说原因，不把残缺的盘口显示成已连接。
  */
-function bookStream(
+export function bookStream(
   feed: OrderFeed,
   symbol: string,
   now: () => number,
@@ -253,7 +268,7 @@ function bookStream(
     (events) => {
       received = true
       if (phase === 'loading') backlog.push(...events)
-      else if (phase === 'ready' && openOf) handlers.step(replay(book, events, openOf))
+      else if (phase === 'ready' && openOf) handlers.step(replay(book, events, openOf), book.current)
     },
     (live, message) => {
       const recovered = live && upstream !== null && !upstream.live

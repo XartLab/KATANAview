@@ -6026,7 +6026,7 @@ msgstr "Expand {0}"
 msgid "chart.pane.expand"
 msgstr "Expand pane"
 
-#: src/panels/chart/drawings/drawing-rail/DrawingRail.tsx
+#: src/panels/chart/spec.tsx
 msgid "展开绘图栏"
 msgstr "Expand drawing bar"
 

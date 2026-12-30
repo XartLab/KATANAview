@@ -80,7 +80,7 @@ export function exitLegOf(order: Pick<Order, 'comment'> & Partial<Pick<Order, 'e
  * 认腿按委托号的前缀，不按备注（结束的腿备注会被写成撤单理由）。不是括号单的腿是 null。
  */
 export function bracketEntryOf(order: { exchangeOrderId: string | null; parentId?: string | null }): string | null {
-  const match = /^(bracket|held|emul):(.+)$/.exec(order.exchangeOrderId ?? '')
+  const match = /^(bracket|held|emul):(.+?)(?:#\d+)?$/.exec(order.exchangeOrderId ?? '')
   return match ? (order.parentId ?? match[2] ?? null) : null
 }
 

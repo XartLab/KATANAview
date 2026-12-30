@@ -144,6 +144,42 @@ describe('本地算 integrity', () => {
     )
   })
 
+  it('还依赖了 logos：跟着一起换，不留旧提交号', () => {
+    write(ui, 'packages/react/package.json', manifest('react', '0.4.0'))
+    write(ui, 'packages/logos/package.json', manifest('logos', '0.1.0'))
+    commitAll(ui, 'logos')
+    const from = run(ui, 'rev-parse', 'HEAD')
+    write(ui, 'packages/logos/package.json', manifest('logos', '0.2.0'))
+    commitAll(ui, 'logos 0.2.0')
+    const to = run(ui, 'rev-parse', 'HEAD')
+    const files = (commit: string, version: string): [string, string] => {
+      const integrity = archiveIntegrity(ui, commit)
+      const logos = `${TARBALL}/${commit}#path:packages/logos`
+      const lock = lockfile({ ref: commit, commit, integrity, version: '0.4.0', peer: '0.4.0' })
+      return [
+        appPackage(commit).replace(
+          '    "zod"',
+          `    "@katana-ui/logos": "${SPEC}#${commit}&path:packages/logos",\n    "zod"`,
+        ),
+        lock
+          .replace(
+            '      zod:\n',
+            `      '@katana-ui/logos':\n        specifier: ${SPEC}#${commit}&path:packages/logos\n        version: ${logos}\n      zod:\n`,
+          )
+          .replace(
+            '  zod@4.0.0:\n',
+            `  '@katana-ui/logos@${logos}':\n    resolution: {gitHosted: true, integrity: ${integrity}, path: packages/logos, tarball: ${TARBALL}/${commit}}\n    version: ${version}\n\n  zod@4.0.0:\n`,
+          ),
+      ]
+    }
+    const [pkg, lock] = files(from, '0.1.0')
+    write(root, 'package.json', pkg)
+    write(root, 'pnpm-workspace.yaml', workspace(from))
+    write(root, 'pnpm-lock.yaml', lock)
+    bump(options(to))
+    expect(snapshot()).toEqual([files(to, '0.2.0')[0], workspace(to), files(to, '0.2.0')[1]])
+  })
+
   it('给标签：package.json 与锁文件的 specifier 写标签，解析出的提交号写进锁文件与 allowBuilds', () => {
     bump(options('v0.4.0'))
     expect(readFileSync(join(root, 'package.json'), 'utf8')).toBe(appPackage('v0.4.0'))

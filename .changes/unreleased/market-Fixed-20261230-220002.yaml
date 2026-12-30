@@ -1,0 +1,4 @@
+project: market
+kind: Fixed
+body: "**Lost Binance requests no longer leave exits stuck.** A price change that never arrived can be tried again, and a leftover take profit or stop loss that failed to cancel is cancelled again until it is gone."
+time: 2026-12-30T22:00:02+08:00
