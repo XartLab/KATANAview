@@ -8559,9 +8559,6 @@ msgid "从文件导入"
 msgstr "从文件导入"
 
 #: src/shell/menus/AddMenu.tsx
-msgid "从模板新建"
-msgstr "从模板新建"
-
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "从模板新建…"
 msgstr "从模板新建…"
@@ -11191,14 +11188,7 @@ msgstr "删除「{name}」？服务里保存的路径也会一起删掉，通达
 msgid "删除「{tdxName}」？服务里保存的路径也会一起删掉，通达信的文件不会动。"
 msgstr "删除「{tdxName}」？服务里保存的路径也会一起删掉，通达信的文件不会动。"
 
-#: src/shell/menus/AddMenu.tsx
-msgctxt "tooltip"
-msgid "删除模板"
-msgstr "删除模板"
-
 #. placeholder {0}: entry.name
-#. placeholder {0}: template.name
-#: src/shell/menus/AddMenu.tsx
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "删除模板：{0}"
 msgstr "删除模板：{0}"
@@ -18020,7 +18010,6 @@ msgstr "我的个股"
 msgid "我的工具"
 msgstr "我的工具"
 
-#: src/shell/menus/AddMenu.tsx
 #: src/workspace/templates/template-library.ts
 msgid "我的模板"
 msgstr "我的模板"
@@ -21200,8 +21189,14 @@ msgstr "显示当前账户"
 
 #: src/shell/settings/settings-pages.ts
 #: src/shell/settings/TimeZoneSettingsPage.tsx
+#: src/shell/TradeDesk.tsx
 msgid "显示时区"
 msgstr "显示时区"
+
+#. placeholder {0}: zoneLabel(zone, now)
+#: src/shell/TradeDesk.tsx
+msgid "显示时区：{0}"
+msgstr "显示时区：{0}"
 
 #: src/shell/TradeDesk.tsx
 msgid "显示时钟与延迟"
@@ -25143,10 +25138,6 @@ msgstr "测试没通过：{reason}"
 #: src/shell/connections/ConnectionRow.tsx
 msgid "测试连接"
 msgstr "测试连接"
-
-#: src/shell/menus/AddMenu.tsx
-msgid "浏览全部模板…"
-msgstr "浏览全部模板…"
 
 #: src/workspace/script-storage.ts
 msgid "浏览器不支持安全保存，请先导出脚本"

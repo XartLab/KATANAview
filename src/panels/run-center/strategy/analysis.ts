@@ -5,7 +5,6 @@ import {
   arrivalOf,
   canon,
   dec,
-  exitLegOf,
   sumFees,
   traceOrder,
   type Fee,
@@ -15,7 +14,13 @@ import {
   type TraceFill,
   type TraceStep,
 } from '@katanaview/ledger'
-import { readTraceData, slippageBps, slippageTone, type TraceData } from '../../ledger-tables/order-trace-view'
+import {
+  readTraceData,
+  slippageBps,
+  slippageTone,
+  type TraceData,
+  validCostSource,
+} from '../../ledger-tables/order-trace-view'
 import { sideName } from '../run-center-model'
 import {
   fillKey,
@@ -175,37 +180,6 @@ export function strategyScope(
   }
   audit.sort((a, b) => (b.time ?? -1) - (a.time ?? -1))
   return { orders, fills, audit, costs, fees: sumFees([...costs.values()].flatMap((cost) => cost.fees)) }
-}
-
-// 到达价可能从母单继承。追踪数据包含所有账户，不能只核对最下面一张单。
-function validCostSource(order: Order, orders: ReadonlyMap<string, Order>, data: TraceData) {
-  const seen = new Set<string>()
-  let current: Order | undefined = order
-  while (current) {
-    if (
-      seen.has(current.id) ||
-      current.deletedAt !== null ||
-      current.accountId !== order.accountId ||
-      current.instrument !== order.instrument ||
-      current.side !== order.side
-    )
-      return false
-    seen.add(current.id)
-    if (current.intentId) {
-      const intent = data.intents.get(current.intentId)
-      if (
-        !intent ||
-        intent.deletedAt !== null ||
-        intent.accountId !== order.accountId ||
-        intent.instrument !== order.instrument
-      )
-        return false
-    }
-    if (!current.parentId) return true
-    if (exitLegOf(current)) return false
-    current = orders.get(current.parentId)
-  }
-  return false
 }
 
 /**

@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Today shows the result first.** Net profit and loss is the largest number, fills are counted per order, and the curve starts at your first fill instead of midnight. ([#3638](https://github.com/XartLab/KATANAview/issues/3638))"
+time: 2026-12-30T18:10:02+08:00

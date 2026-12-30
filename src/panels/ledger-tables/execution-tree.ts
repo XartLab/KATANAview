@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { dec, type Fee } from '@katanaview/ledger'
-import type { TradeTableRow } from '../ledger-tables/ledger-view'
+import type { TradeTableRow } from './ledger-view'
 
 // 「成交」页按委托合并：同一张委托的成交（一张市价单被撮合拆成几十笔碎成交）是一行，点开看逐笔。
 // 合并行仍是一条 TradeTableRow（数量相加、价格按数量加权、手续费相加、时间取最后一笔成交：委托成交完的那一刻，同「交易」页平仓委托与出场时间的口径），所以列和复制导出不用改。

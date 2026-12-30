@@ -3,6 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { openApp } from './enter-app'
 import { laneClient, type Lane } from './lanes'
 import { APP_ORIGIN, SERVICE_URL } from './local-service-support'
+import { newFromTemplate } from './new-from-template'
 
 // 看板里的 A 股表接上品种详情的上一只 / 下一只（#2843，对齐表 TSP W16）：整个应用连测试车道的模拟 A 股数据（2026-09-30 周三收盘后）。
 // 走用户的路：新建 › 从模板新建 › 寻龙看盘（左边看板，右边图表与品种详情，同在联动组 A）；点连板梯队（按板数分组的涨停表）的一行，
@@ -33,9 +34,7 @@ async function openBoard(page: Page) {
   await page.clock.setFixedTime(EVENING)
   await openApp(page)
   await page.getByRole('button', { name: '连接模拟行情' }).click()
-  await page.getByRole('button', { name: '新建', exact: true }).click()
-  await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
-  await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: '寻龙看盘' }).click()
+  await newFromTemplate(page, '寻龙看盘')
 }
 
 const tile = (page: Page, name: string) => page.locator(`.kc-board .kc-board-tile[aria-label="${name}"]`)

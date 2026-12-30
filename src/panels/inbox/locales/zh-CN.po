@@ -21,9 +21,39 @@ msgstr "（没有标题）"
 msgid "{0} 句没显示"
 msgstr "{0} 句没显示"
 
+#. placeholder {0}: Math.floor(minutes / 60)
+#. placeholder {1}: minutes % 60
+#: src/panels/inbox/inbox-view.ts
+msgid "{0} 小时 {1} 分钟"
+msgstr "{0} 小时 {1} 分钟"
+
+#. placeholder {0}: formatDateTime(to)
+#: src/panels/inbox/inbox-view.ts
+msgid "{0} 恢复"
+msgstr "{0} 恢复"
+
+#. placeholder {0}: formatDateTime(from)
+#. placeholder {1}: lasted(to - from)
+#: src/panels/inbox/inbox-view.ts
+msgid "{0} 断线，{1}后恢复"
+msgstr "{0} 断线，{1}后恢复"
+
+#. placeholder {0}: id.toUpperCase()
+#: src/panels/inbox/inbox-view.ts
+msgid "{0} 行情"
+msgstr "{0} 行情"
+
 #: src/panels/inbox/InboxBody.tsx
 msgid "{count} 处像买卖指令的措辞"
 msgstr "{count} 处像买卖指令的措辞"
+
+#: src/panels/inbox/inbox-view.ts
+msgid "{minutes} 分钟"
+msgstr "{minutes} 分钟"
+
+#: src/panels/inbox/inbox-view.ts
+msgid "{seconds} 秒"
+msgstr "{seconds} 秒"
 
 #: src/panels/inbox/BriefBlock.tsx
 msgid "<0/>：{why}"
@@ -40,6 +70,10 @@ msgstr "下载 .md"
 #: src/panels/inbox/BriefBlock.tsx
 msgid "下载稿的 .md"
 msgstr "下载稿的 .md"
+
+#: src/panels/inbox/inbox-view.ts
+msgid "交易引擎"
+msgstr "交易引擎"
 
 #: src/panels/inbox/inbox-view.ts
 msgid "价格告警"
@@ -111,6 +145,17 @@ msgstr "收件箱存在本机服务里：用桌面版，或用 pnpm dev:all 起�
 msgid "放进看板"
 msgstr "放进看板"
 
+#. placeholder {0}: row.outages.length
+#. placeholder {1}: linkName(row.subject)
+#: src/panels/inbox/InboxBody.tsx
+msgid "断线 {0} 次，都已恢复：{1}"
+msgstr "断线 {0} 次，都已恢复：{1}"
+
+#. placeholder {0}: linkName(row.subject)
+#: src/panels/inbox/InboxBody.tsx
+msgid "断线后已恢复：{0}"
+msgstr "断线后已恢复：{0}"
+
 #: src/panels/inbox/inbox-view.ts
 msgid "无人值守任务"
 msgstr "无人值守任务"
@@ -136,6 +181,11 @@ msgstr "本机服务"
 msgid "正在按引用取数…"
 msgstr "正在按引用取数…"
 
+#. placeholder {0}: linkName(downSubject(row.entry)!)
+#: src/panels/inbox/InboxBody.tsx
+msgid "正在断线：{0}"
+msgstr "正在断线：{0}"
+
 #: src/panels/inbox/TodayTasks.tsx
 msgid "正在核对待办"
 msgstr "正在核对待办"
@@ -156,6 +206,10 @@ msgstr "目前没有要处理的事"
 #: src/panels/inbox/BriefBlock.tsx
 msgid "稿 · {0}"
 msgstr "稿 · {0}"
+
+#: src/panels/inbox/inbox-view.ts
+msgid "策略 {id}"
+msgstr "策略 {id}"
 
 #: src/panels/inbox/BriefBlock.tsx
 msgid "草稿"

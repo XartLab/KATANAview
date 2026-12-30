@@ -2,6 +2,7 @@
 import type { Locator, Page } from '@playwright/test'
 import { chart, chartBar, expect, setTime, test } from './journeys/app'
 import { openApp } from './enter-app'
+import { newFromTemplate } from './new-from-template'
 
 // 浅色主题 Paper（#2734，复盘吧 Z18 的白色看盘模板）：从全新的浏览器起，连上模拟行情，开一份 A 股复盘看板；在「设置 › 外观」里切到 Paper，
 // 整个应用变浅（根节点 data-theme、页面底色的感知明度 OKLab L），看板格子里的正文字在它真实的底色上对比度不低于 4.5:1；切回 Graphite 回到深色。
@@ -154,9 +155,7 @@ test('浅色主题 Paper：设置里切过去整个应用变浅，看板格子�
   await page.getByRole('button', { name: '连接模拟行情' }).click()
   await expect(chartBar(page).getByRole('button', { name: /^品种：/ })).toBeVisible({ timeout: 20_000 })
   const tabs = page.getByRole('navigation', { name: '工作区' })
-  await tabs.getByRole('button', { name: '新建', exact: true }).click()
-  await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
-  await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: 'A 股复盘' }).click()
+  await newFromTemplate(page, 'A 股复盘')
   await expect(tile(page, '市场状态').getByText('上证指数')).toBeVisible({ timeout: 30_000 })
   await expect(tile(page, '涨幅榜').locator('[data-row]').first()).toContainText('模拟')
 
@@ -192,9 +191,7 @@ test('浅色主题 Paper：设置里切过去整个应用变浅，看板格子�
   // 四格交易的主图自带深底（#0f0f0f），浅色主题下图上的读数也要看得清。
   // 先回到第一页：新开的交易页带上当前页的品种，订单簿才有内容。
   await tabs.getByRole('link', { name: /^工作区 1/ }).click()
-  await tabs.getByRole('button', { name: '新建', exact: true }).click()
-  await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
-  await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: '交易', exact: true }).click()
+  await newFromTemplate(page, '交易')
   const plot = chart(page).locator('.kc-chart-plot')
   await expect(plot.getByRole('button', { name: '1h，改时间框架' })).toBeVisible({ timeout: 30_000 })
   await expect.poll(async () => (await lowContrastText(plot, [15, 15, 15])).checked).toBeGreaterThan(5)

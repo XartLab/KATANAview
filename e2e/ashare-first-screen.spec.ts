@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test'
 import { openApp } from './enter-app'
 import { laneClient, type Lane } from './lanes'
 import { APP_ORIGIN, SERVICE_URL } from './local-service-support'
+import { newFromTemplate } from './new-from-template'
 
 // A 股语境的新标签（#2236 第 3 步）：把一个工作区的市场设成 A 股，再「新建 › 新标签」，首屏是全市场看板，没有盘口梯、仓位、订单、账户；
 // 交易布局留作模板（新建 › 从模板新建 › 交易）。整个应用连测试车道的模拟 A 股数据。
@@ -52,9 +53,7 @@ test('A 股市场里新建标签：首屏是全市场看板，没有盘口梯与
   await page.screenshot({ path: testInfo.outputPath('cn-first-screen.png') })
 
   // 交易模板还在：右下下单常驻，右上订单簿、自选切换时，主图和账户保持可见。
-  await page.getByRole('button', { name: '新建', exact: true }).click()
-  await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
-  await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: '交易', exact: true }).click()
+  await newFromTemplate(page, '交易')
   const main = page.getByRole('main')
   const panels = main.getByRole('tablist', { name: '格子内的面板' })
   const chart = main.getByRole('region', { name: /^图表/ })

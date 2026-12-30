@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**The clock follows your computer.** Click the clock in the bottom bar to switch between local time, UTC and major cities. ([#3638](https://github.com/XartLab/KATANAview/issues/3638))"
+time: 2026-12-30T18:10:01+08:00

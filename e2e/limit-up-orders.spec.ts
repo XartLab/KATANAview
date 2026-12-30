@@ -4,6 +4,7 @@ import { laneClient, type Lane } from './lanes'
 import { APP_ORIGIN, SERVICE_URL } from './local-service-support'
 import { openApp } from './enter-app'
 import { connectionDialog, openPaperForm } from './journeys/agent-kit'
+import { newFromTemplate } from './new-from-template'
 
 // 打板（#2453）：从全新的浏览器起，开一个 A 股模拟账户，在「打板」面板里设账户与总额、从示例改出一条规则、开着它选票，
 // 草稿写好后逐张看过再确认，委托进模拟账户；封着只排队，打开了才成交，到收盘没成交的撤掉，第二个交易日看溢价。
@@ -68,9 +69,7 @@ async function openLimitUp(page: Page) {
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()
 
-  await page.getByRole('button', { name: '新建', exact: true }).click()
-  await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
-  await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: '交易', exact: true }).click()
+  await newFromTemplate(page, '交易')
   // 命令搜索里搜「打板」打开面板
   await page.keyboard.press('Control+k')
   const search = page.getByRole('dialog', { name: '命令搜索' })

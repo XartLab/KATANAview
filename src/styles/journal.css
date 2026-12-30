@@ -707,3 +707,11 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* 成交质量：合计在上，逐张委托的表占满剩下的高度 */
+.kc-quality {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}

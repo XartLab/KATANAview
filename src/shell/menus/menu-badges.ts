@@ -4,6 +4,7 @@ import { msg } from '@lingui/core/macro'
 import { useEffect, useState } from 'react'
 import { CHAT_IDLE_MS } from '../../connections/agent/chat-backend'
 import { inboxClient, SOURCE_ALERTS } from '../../connections/agent/inbox'
+import { settleOutages } from '../../connections/agent/inbox-outages'
 import { monitorClient } from '../../connections/service/monitor'
 import { sameDay } from '../../time/format'
 
@@ -40,11 +41,13 @@ export function useBadgeCounts(wanted: ReadonlySet<BadgeSource>): BadgeCounts {
     let stopped = false
     let timer: ReturnType<typeof setTimeout> | undefined
     const poll = async () => {
-      const [page, view] = await Promise.all([
-        inbox ? inboxClient.list({ limit: 1 }) : Promise.resolve(null),
+      const [read, view] = await Promise.all([
+        inbox ? inboxClient.list({ limit: 50 }) : Promise.resolve(null),
         monitor ? monitorClient.view() : Promise.resolve(null),
       ])
       if (stopped) return
+      // 恢复了的断线不算未读：不用打开收件箱，角标也会消下去
+      const page = read && settleOutages(read)
       const now = Date.now()
       setCounts({
         inbox: page ? page.unreadCount : null,

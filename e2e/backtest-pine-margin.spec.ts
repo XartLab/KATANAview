@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, openApp, test } from './journeys/okx'
+import { newFromTemplate } from './new-from-template'
 
 // Pine 策略的保证金与亏光（docs/architecture/adr/0066-pine-margin-and-ruin.md）：
 // 1. 不查保证金、仓位开到本金的 1000 倍：权益很快亏光，报告写第几根亏光、之后没再开仓，回撤停在 100%，交易列表的出场原因是「本金亏光」；
@@ -13,9 +14,7 @@ if strategy.position_size == 0
 test('backtest-pine-margin', async ({ page, rig: _rig }) => {
   test.setTimeout(180_000)
   await openApp(page)
-  await page.getByRole('button', { name: '新建', exact: true }).click()
-  await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
-  await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: '量化研究' }).click()
+  await newFromTemplate(page, '量化研究')
   const report = page.getByRole('region', { name: /^图表脚本回测/ })
   await report.getByRole('button', { name: /回测时间序列动量|并回测/ }).click()
   await expect(report.locator('[data-metric="finalEquity"]')).toBeVisible({ timeout: 60_000 })

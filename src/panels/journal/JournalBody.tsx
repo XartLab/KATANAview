@@ -27,6 +27,7 @@ import { annualDaysOf, filterOf, isPage, PAGES, pickStats, type JournalPage } fr
 import { textOptions } from '../../i18n/text'
 import { OrdersPage } from './OrdersPage'
 import { PlaybooksPage } from './PlaybooksPage'
+import { QualityPage } from './QualityPage'
 import { StatsPage } from './StatsPage'
 import { TripReviewPage } from './TripReviewPage'
 import { TripsPage } from './TripsPage'
@@ -412,6 +413,7 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
       <NavPage ctx={ctx} accounts={data.accounts} trades={data.trades} now={now} filteredAccount={filter.account} />
     )
   else if (page === 'orders') content = <OrdersPage ctx={ctx} orders={shownOrders} accounts={data.accounts} />
+  else if (page === 'quality') content = <QualityPage ctx={ctx} trades={shownTrades} accounts={data.accounts} />
   else content = <ExecutionsPage ctx={ctx} trades={shownTrades} accounts={data.accounts} act={act} />
 
   return (

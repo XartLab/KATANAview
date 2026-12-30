@@ -2,6 +2,7 @@
 import type { Page } from '@playwright/test'
 import { chart, chartBar, expect, openAndConnect, test } from './app'
 import { openApp } from '../enter-app'
+import { newFromTemplate } from '../new-from-template'
 
 // J01 第一次打开到看见行情（docs/product/journeys.md）：参考 OpenMarket、TradingView 一打开就有数据，ATAS 的连接窗口。
 // 默认交易布局走真实首屏，恢复布局、切自选与订单簿、从模板打开监控都经界面操作。
@@ -25,9 +26,7 @@ test('J01 已开启模拟行情时首次进入和从模板新建直接看到行�
   await expect(plot).toContainText(/最新一根.*现价 \d/, { timeout: 20_000 })
   const instrument = await plot.getAttribute('aria-label')
   for (const name of ['策略运行', '专业（盘口在右）']) {
-    await page.getByRole('button', { name: '新建', exact: true }).click()
-    await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
-    await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name, exact: true }).click()
+    await newFromTemplate(page, name)
     await expect(page.getByRole('navigation', { name: '工作区' }).getByRole('link', { name })).toBeVisible()
     await expect(plot).toHaveAttribute('aria-label', instrument!)
     await expect(plot).toContainText(/最新一根.*现价 \d/, { timeout: 20_000 })
@@ -85,15 +84,15 @@ test('J01 第一次打开：交易首屏看行情、切换订单簿、恢复布�
 
   await test.step('3. 新建 › 从模板新建：今天、监控、交易排在最前（按任务命名）。', async () => {
     await page.getByRole('button', { name: '新建', exact: true }).click()
-    await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
-    const items = page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem')
-    await expect(items.nth(0)).toHaveText('今天')
-    await expect(items.nth(1)).toHaveText('监控')
-    await expect(items.nth(2)).toHaveText('交易')
-    await expect(items.filter({ hasText: /^A 股复盘$/ })).toHaveCount(1)
-    await expect(items.filter({ hasText: /^A 股盘面$/ })).toHaveCount(0)
+    await page.getByRole('menuitem', { name: '从模板新建…' }).click()
+    const library = page.getByRole('dialog', { name: '模板库' })
+    const items = library.getByRole('list', { name: '模板' }).getByRole('listitem')
+    for (const [index, name] of ['今天', '监控', '交易'].entries())
+      await expect(items.nth(index).getByRole('button', { name, exact: true })).toBeVisible()
+    await expect(items.getByRole('button', { name: 'A 股复盘', exact: true })).toHaveCount(1)
+    await expect(items.getByRole('button', { name: 'A 股盘面', exact: true })).toHaveCount(0)
     await page.keyboard.press('Escape')
-    await page.keyboard.press('Escape')
+    await expect(library).toHaveCount(0)
   })
 
   await test.step('4. 关掉下单窗格，恢复默认布局后回到交易三格。', async () => {
@@ -113,9 +112,7 @@ test('J01 第一次打开：交易首屏看行情、切换订单簿、恢复布�
   })
 
   await test.step('4b. 四格交易保留左侧自选、中间主图、右侧下单，账户横跨底部。', async () => {
-    await page.getByRole('button', { name: '新建', exact: true }).click()
-    await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
-    await page.getByRole('menuitem', { name: '四格交易', exact: true }).click()
+    await newFromTemplate(page, '四格交易')
     await expect(watchlist).toBeVisible()
     await expect(plot).toBeVisible()
     await expect(accounts).toBeVisible()
@@ -163,9 +160,7 @@ test('J01 第一次打开：交易首屏看行情、切换订单簿、恢复布�
   })
 
   await test.step('5. 从模板新建监控，检查收件箱空态、引擎说明和急停入口。', async () => {
-    await page.getByRole('button', { name: '新建', exact: true }).click()
-    await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
-    await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: '监控', exact: true }).click()
+    await newFromTemplate(page, '监控')
     await expect(main.getByRole('region', { name: /^收件箱/ })).toContainText('还没有新消息')
     await expect(accounts).toBeVisible()
     const run = main.getByRole('region', { name: /^运行中心/ })

@@ -27,6 +27,7 @@ import { tradeColumns } from '../ledger-tables/trades-columns'
 import { tradeAskText } from '../ledger-tables/trades-ask'
 import { StrategyBar } from '../ledger-tables/StrategyBar'
 import { filterByOwner } from '../ledger-tables/attribution'
+import { mergeByOrder } from '../ledger-tables/execution-tree'
 
 // 交易表（目录「表格」组的「交易」，#237）：台账里已生效的成交，默认按时间倒序。点一行：同联动组的图表换到那个品种。
 // Agent 补录的成交先是待确认，不在这张表里；表上方有一条提示，点开逐批接受或拒绝（决策记录 0014）。
@@ -83,7 +84,11 @@ function TradeTable({
   const { t } = useLingui()
   const today = !!ctx.settings.todayView
   const places = useInstrumentPlaces()
-  const rows = useMemo(() => tradeRows(trades, accounts, places, owners), [trades, accounts, places, owners])
+  const rows = useMemo(() => {
+    const fills = tradeRows(trades, accounts, places, owners)
+    // 「今天」里一张委托一行：一张市价单会撮合成几十笔碎成交。逐笔在「追踪这笔单」和交易日志的成交页看
+    return today ? mergeByOrder(fills).map((group) => group.head) : fills
+  }, [trades, accounts, places, owners, today])
   const owner = !today && typeof ctx.settings.strategy === 'string' ? ctx.settings.strategy : ''
   const shown = useMemo(() => filterByOwner(rows, owner), [rows, owner])
   const open = (row: TradeTableRow) => {

@@ -10,6 +10,8 @@ import {
   type InboxEntry,
 } from '../../connections/agent/inbox'
 import { reportTitle } from '../../connections/agent/inbox-alice'
+import type { Outage } from '../../connections/agent/inbox-outages'
+import { formatDateTime } from '../../time/format'
 import type { AgentId } from '../../connections/agent/agents'
 
 // 收件箱格子里不碰 React 的事：来源的名字、列表上写的标题、「回到会话」回哪个会话、翻页的合并。
@@ -45,6 +47,34 @@ export function jumpSession(entry: InboxEntry, connected: AgentId | null): ChatS
   if (entry.source === SOURCE_OPENALICE && connected === 'builtin') return null
   return { wsId: workspaceId, sessionId }
 }
+
+/** 断线的是谁：engine 是交易引擎，source:okx 这类是数据源，instance:* 是策略实例。 */
+export function linkName(subject: string): string {
+  if (subject === 'engine') return t`交易引擎`
+  const [kind, id] = [subject.slice(0, subject.indexOf(':')), subject.slice(subject.indexOf(':') + 1)]
+  if (kind === 'source') return t`${id.toUpperCase()} 行情`
+  if (kind === 'instance') return t`策略 ${id}`
+  return subject
+}
+
+/** 断多久：不到一分钟写秒，不到一小时写分钟，再长写小时和分钟。 */
+function lasted(ms: number): string {
+  const seconds = Math.max(1, Math.round(ms / 1000))
+  if (seconds < 60) return t`${seconds} 秒`
+  const minutes = Math.round(seconds / 60)
+  if (minutes < 60) return t`${minutes} 分钟`
+  return t`${Math.floor(minutes / 60)} 小时 ${minutes % 60} 分钟`
+}
+
+/** 合成一行的断线点开后的正文：每次断在什么时候、断了多久。 */
+export const outageText = (outages: readonly Outage[]): string =>
+  outages
+    .map(({ from, to }) =>
+      from === null
+        ? `- ${t`${formatDateTime(to)} 恢复`}`
+        : `- ${t`${formatDateTime(from)} 断线，${lasted(to - from)}后恢复`}`,
+    )
+    .join('\n')
 
 /** 第一页（每次拉新的）接上已经往旧翻出来的那几页，同一条只留一份。 */
 export function mergePages(first: readonly InboxEntry[], older: readonly InboxEntry[]): InboxEntry[] {

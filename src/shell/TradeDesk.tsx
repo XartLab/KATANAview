@@ -11,6 +11,8 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
   DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
 } from '@katana-ui/react'
 import { buttonClass } from '../ui/Button'
@@ -30,6 +32,9 @@ import { animate, AnimatePresence, LayoutGroup, motion } from 'motion/react'
 import { AccountBadge } from '../panels/ledger-tables/AccountBadge'
 import { TradeRangeSlot } from '../panels/kit/trade-range-slot'
 import { useNow } from '../ui/use-now'
+import { formatTime } from '../time/format'
+import { useDisplayZone } from '../time/use-display-zone'
+import { COMMON_CITIES, zoneHint, zoneLabel, zoneOffsetLabel, type DisplayZone } from '../time/zone'
 import { openSourceIds } from '../connections/connect/connection'
 import { useLocalService } from './connections/LocalServiceStatus'
 import { selectedAccount } from '../panels/accounts/account-data'
@@ -43,13 +48,30 @@ import { foldedMarket, marketPair, tradeSides, visibleFolds, type TradeFolds } f
 import { LastExit, TradeReview, useTradeRows } from './trade-review/TradeReview'
 import '../styles/trade-desk.css'
 
-function DeskClock() {
+/** 时钟跟全局显示时区走，点它就能换（照 TradingView 图下角的时钟）。 */
+function DeskClock({ controller }: { controller: ConsoleController }) {
   const { t } = useLingui()
   const service = useLocalService()
   const now = useNow(1000)
+  const zone = useDisplayZone()
+  const zones = [...new Set<DisplayZone>(['local', 'utc', ...COMMON_CITIES.map(([city]) => city), zone])]
   return (
     <div className="kc-desk-time">
-      <time>UTC {new Date(now).toISOString().slice(11, 19)}</time>
+      <DropdownMenu modal={false}>
+        <DropdownMenuTrigger className="kc-desk-clock" title={t`显示时区：${zoneLabel(zone, now)}`}>
+          <time>{formatTime(now, false, zone)}</time>
+          <span>{zoneOffsetLabel(zone, now)}</span>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" aria-label={t`显示时区`}>
+          <DropdownMenuRadioGroup value={zone} onValueChange={(next) => controller.setDisplayZone(next as DisplayZone)}>
+            {zones.map((item) => (
+              <DropdownMenuRadioItem key={item} value={item}>
+                {item === 'local' || item === 'utc' ? zoneLabel(item, now) : zoneHint(item, now)}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
       <span title={t`本机服务`}>
         <Wifi size={14} />
         {service.status === 'connected' ? Math.round(service.latencyMs) + ' ms' : '—'}
@@ -278,7 +300,7 @@ export function TradeDesk({ workspace, controller, children }: Props) {
             </span>
           )}
           <div className="kc-desk-range" ref={setRangeSlot} hidden={!!review} />
-          {!flags.includes('hideClock') && <DeskClock />}
+          {!flags.includes('hideClock') && <DeskClock controller={controller} />}
           <TradeBarSettings flags={flags} save={(next) => controller.setTradeBar(workspace.id, next)} />
         </footer>
         <div ref={stage} className="kc-trade-stage">
