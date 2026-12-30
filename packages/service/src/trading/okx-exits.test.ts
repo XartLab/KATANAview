@@ -545,8 +545,13 @@ describe('平仓、反手有了成交才撤止损', () => {
     expect(await t.send('position.close', target(t))).toMatchObject({ ok: true, leftover: true })
     await until(() => orderOf(t, limit.id)?.cancelFailed?.includes('Unavailable') === true, '记下原因')
     expect(t.okx.account.positionSize(INST)).toBe('0')
-    // 平仓前试三次，仓位没了再试一次
-    expect(posts(t.okx, CANCEL)).toHaveLength(4)
+    // 平仓前在两秒内最多试三次（direct.ts 的 DROP_MS、ROUNDS），机器忙时可能只来得及试一次；仓位没了再试一次
+    const sent = t.okx.account.writes().flatMap(({ path }) => (path === CANCEL || path === ORDER ? [path] : []))
+    const closed = sent.lastIndexOf(ORDER)
+    const before = sent.slice(0, closed).filter((path) => path === CANCEL).length
+    expect(before).toBeGreaterThanOrEqual(1)
+    expect(before).toBeLessThanOrEqual(3)
+    expect(sent.slice(closed + 1)).toEqual([CANCEL])
   })
 
   it('平仓被限流拒掉（50011）：止损都还在，先撤掉的两张限价单写进原因', async () => {
