@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: 'On a live account with no confirmation threshold set (the default), orders from the order ticket and position reversals now ask for confirmation before they are sent.'
+time: 2026-12-30T14:00:00+08:00

@@ -293,6 +293,9 @@ function PositionTable({
           plans.map((plan) => plan.leg),
           action === 'reverse' ? 2 : 1,
         ),
+        action === 'reverse' && plans.some((plan) => accountMap.get(plan.leg.accountId)?.source === 'live')
+          ? 'live'
+          : undefined,
       )
     ) {
       void runClose(host.execution, action, plans).then(({ result, sent }) => {

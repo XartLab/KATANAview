@@ -23,9 +23,9 @@ describe('确认门槛', () => {
     expect(confirmNeeded('1000', null)).toBe(true)
   })
   it('读个人偏好里那一项：图、盘口、平仓都问同一个', () => {
-    expect(needsConfirm(hostWith(''), dec('999999'))).toBe(false)
-    expect(needsConfirm(hostWith('500'), dec('501'))).toBe(true)
-    expect(needsConfirm(hostWith('500'), dec('500'))).toBe(false)
+    expect(needsConfirm(hostWith(''), dec('999999'), undefined)).toBe(false)
+    expect(needsConfirm(hostWith('500'), dec('501'), undefined)).toBe(true)
+    expect(needsConfirm(hostWith('500'), dec('500'), undefined)).toBe(false)
   })
   it('实盘没设门槛时每张都确认，设了按门槛；模拟盘照旧', () => {
     for (const blank of ['', '0', 'abc']) expect(needsConfirm(hostWith(blank), dec('1'), 'live')).toBe(true)
@@ -59,7 +59,7 @@ describe('confirmThen', () => {
   it('门槛空着直接做，不开对话框', () => {
     const { calls, value } = request()
     const opened: string[] = []
-    confirmThen(hostWith(''), { openPanelDialog: (name) => opened.push(name) }, dec('99999999'), value)
+    confirmThen(hostWith(''), { openPanelDialog: (name) => opened.push(name) }, dec('99999999'), value, undefined)
     expect(calls).toEqual(['run'])
     expect(opened).toEqual([])
   })
@@ -67,10 +67,10 @@ describe('confirmThen', () => {
     const { calls, value } = request()
     const opened: string[] = []
     const ctx = { openPanelDialog: (name: string) => opened.push(name) }
-    confirmThen(hostWith('100'), ctx, dec('101'), value)
+    confirmThen(hostWith('100'), ctx, dec('101'), value, undefined)
     expect(opened).toEqual(['orderConfirm'])
     expect(calls).toEqual([])
-    confirmThen(hostWith('100'), ctx, dec('100'), value)
+    confirmThen(hostWith('100'), ctx, dec('100'), value, undefined)
     expect(calls).toEqual(['run'])
   })
 })

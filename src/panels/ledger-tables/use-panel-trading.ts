@@ -207,7 +207,7 @@ export function usePanelTrading(
     if (!first || !account) return
     const price = priceOfTicks(ticks, instrument.tickSize)
     const amount = selected.reduce((sum, mark) => sum.plus(String(mark.qty)), dec('0')).toFixed()
-    if (!needsConfirm(host, notionalOf(amount, price))) return changePrice(ids, ticks)
+    if (!needsConfirm(host, notionalOf(amount, price), undefined)) return changePrice(ids, ticks)
     setConfirming({
       move: { ids, ticks, account: account.id, symbol },
       side: first.side,

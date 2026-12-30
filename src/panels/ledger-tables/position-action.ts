@@ -90,7 +90,7 @@ export function requestPositionAction(
   if (
     (isDirectExchange(account?.external?.provider) && !isPerpRef(instrument)) ||
     held.length > 1 ||
-    needsConfirm(host, notional)
+    needsConfirm(host, notional, action === 'reverse' ? account?.source : undefined)
   )
     return ask(held)
   void noteResult(ctx.instance.id, run())

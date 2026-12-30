@@ -5,7 +5,8 @@ import type { PanelHost } from '../host'
 import type { FieldSpec, PanelContext } from '../types'
 
 // 下单要不要先确认，全应用只有这一条规则（用户 2026-12-18：「要直接交易，也少下错单」）：个人偏好里的「超过这个名义价值要确认」。
-// 空着 = 永远不确认（默认）；填了，名义价值超过它的单先弹确认框。图上下单与拖动、盘口点击与快捷交易、平仓反手、下单面板都按它，改的是同一个。
+// 空着 = 不确认（默认），只有一个例外：实盘账户的新单和反手一律先确认（#3625）。填了，名义价值超过它的单先弹确认框。
+// 图上下单与拖动、盘口点击与快捷交易、平仓反手、下单面板都按它，改的是同一个。
 
 /** 设置页里的那一项（全局偏好，不存进面板配置）。tab 是各面板自己放它的那一页。 */
 export const confirmAboveField = (tab: string): FieldSpec => ({
@@ -19,7 +20,7 @@ export const confirmAboveField = (tab: string): FieldSpec => ({
   pref: 'confirmAbove',
   tip: msg({
     message:
-      '按账户币种的名义价值（价 × 数量）。空着是直接下单；填 1000，超过 1000 的单先弹确认框。图、盘口、仓位表、下单面板共用这一项。',
+      '按账户币种的名义价值（价 × 数量）。空着是直接下单（实盘账户的新单和反手仍先确认）；填 1000，超过 1000 的单先弹确认框。图、盘口、仓位表、下单面板共用这一项。',
     context: 'tooltip',
   }),
 })
@@ -49,8 +50,15 @@ export function confirmNeeded(threshold: unknown, notional: Dec | null): boolean
   return notional === null || notional.gt(limit)
 }
 
-/** source 给下单账户的来源：实盘没设门槛时每张新单都弹；设了就按门槛。 */
-export function needsConfirm(host: Pick<PanelHost, 'store'>, notional: Dec | null, source?: AccountSource): boolean {
+/**
+ * source 给下单账户的来源：实盘没设门槛时每张新单都弹；设了就按门槛。
+ * 必填，免得新的下单入口漏传：平仓、只减仓、改单、止盈止损这些不加确认的，明写 undefined。
+ */
+export function needsConfirm(
+  host: Pick<PanelHost, 'store'>,
+  notional: Dec | null,
+  source: AccountSource | undefined,
+): boolean {
   const threshold = host.store.get().prefs.confirmAbove
   return (source === 'live' && !parseDec(String(threshold ?? '').trim())?.gt(0)) || confirmNeeded(threshold, notional)
 }
@@ -112,7 +120,7 @@ export function confirmThen(
   ctx: Pick<PanelContext, 'openPanelDialog'>,
   notional: Dec | null,
   request: ConfirmRequest,
-  source?: AccountSource,
+  source: AccountSource | undefined,
 ): void {
   if (!needsConfirm(host, notional, source)) return request.run()
   ctx.openPanelDialog('orderConfirm', request)

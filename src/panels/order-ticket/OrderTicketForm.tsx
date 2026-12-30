@@ -512,7 +512,7 @@ export function OrderTicketForm({
     if (!active.current) return
     if (!checked.ok) return dispatch({ type: 'setMessage', message: { text: checked.message, bad: true } })
     dispatch({ type: 'setMessage', message: null })
-    if (needsConfirm(host, leg.notional) || leg.immediateWarning) {
+    if (needsConfirm(host, leg.notional, reducing ? undefined : account.source) || leg.immediateWarning) {
       return dispatch({ type: 'setConfirming', confirming: { side, request: leg.request, lines: confirmLines(leg) } })
     }
     return send(side, leg.request)

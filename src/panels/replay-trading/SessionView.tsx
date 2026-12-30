@@ -113,7 +113,11 @@ export function SessionView({ ctx, trading, account }: { ctx: PanelContext; trad
   const confirmed = (action: 'close' | 'reverse') => {
     if (
       !position ||
-      !needsConfirm(host, positionNotional(host, account.id, meta.instrument, action === 'reverse' ? 2 : 1))
+      !needsConfirm(
+        host,
+        positionNotional(host, account.id, meta.instrument, action === 'reverse' ? 2 : 1),
+        action === 'reverse' ? account.source : undefined,
+      )
     )
       return run(
         action === 'close'

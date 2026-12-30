@@ -272,7 +272,7 @@ export function PaperOrderTicket({
       const checked = await execution.check(request)
       if (!active.current) return
       if (!checked.ok) return fail(checked.message)
-      if (needsConfirm(host, notional)) {
+      if (needsConfirm(host, notional, account.source)) {
         const value = formatMoneyAmount(notional.toFixed(), account.currency)
         setPending({
           request,
@@ -368,7 +368,7 @@ export function PaperOrderTicket({
         book,
         last: String(price),
       })
-      if (needsConfirm(host, notional) || immediate) {
+      if (needsConfirm(host, notional, account.source) || immediate) {
         const value = formatMoneyAmount(notional.toFixed(), account.currency)
         setPending({
           request,

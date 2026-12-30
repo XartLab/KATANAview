@@ -38,7 +38,7 @@ export function ConfirmOrder({
         if (!next) onClose()
       }}
       title={title}
-      description={description ?? t`名义价值超过设置里的确认门槛，确认后经执行网关下单。`}
+      description={description ?? t`核对后确认，经执行网关下单。`}
       width={400}
       className="kc-lt-dialog"
     >

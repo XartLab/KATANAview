@@ -361,7 +361,7 @@ export function TradeOverlay({
         spec.target.kind === 'order'
           ? remainingQty(idleOrders(host.ledger, symbol), orderAccount, spec.target.orderId)
           : null
-      return needsConfirm(host, notionalOf(rest, price))
+      return needsConfirm(host, notionalOf(rest, price), undefined)
     },
     moveOrder: (spec, price) => noted(moveLine(host.execution, actor(), spec, price)),
     setLeg: (leg, price) =>
@@ -410,7 +410,7 @@ export function TradeOverlay({
           lineId: POSITION_LINE,
           held: protectRow.qty,
           last,
-          confirm: needsConfirm(host, notionalOf(protectRow.qty, last ?? Number(protectRow.avgPrice))),
+          confirm: needsConfirm(host, notionalOf(protectRow.qty, last ?? Number(protectRow.avgPrice)), undefined),
         }
       : null
   const identity = JSON.stringify([
