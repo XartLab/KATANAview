@@ -309,12 +309,11 @@ export function createAllPricesPainter(env: PainterEnv, initial: unknown, initia
     if (!addTrades(tally, batch, view.tick, view.step, counted, range.end)) return
     changed()
     report({ state: 'ready', rows: tally.size })
-    if (snapshot?.tally === tally) {
-      snapshot.status = {
-        ...snapshot.status,
-        rows: tally.size,
-        end: lastTradeTime(batch, snapshot.status.end ?? counted, range.end),
-      }
+    const previousEnd = snapshot?.tally === tally ? (snapshot.status.end ?? counted) : counted
+    snapshot = {
+      key: snapshotKey(view),
+      tally,
+      status: { ...status, end: lastTradeTime(batch, previousEnd, range.end), live: false },
     }
   }
   // 断线重连上了：断着的那段由数据源的存档去补，不推过来；重新要一次，没补全的话接着每隔一会儿再要。

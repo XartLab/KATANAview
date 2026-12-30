@@ -59,7 +59,7 @@ for (const [market, symbol, other] of [
 
     fail = true
     await page.getByRole('button', { name: '时段：今天' }).click()
-    await page.getByRole('menuitem', { name: '昨天' }).click()
+    await page.getByRole('menuitemcheckbox', { name: '昨天', exact: true }).click()
     await expect(status).toContainText('汇总失败')
     await expect(status).toContainText('上次结果')
     await expect(status).toContainText('10-13 00:00')

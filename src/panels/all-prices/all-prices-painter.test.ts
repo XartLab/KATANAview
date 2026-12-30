@@ -255,6 +255,30 @@ describe('All Prices 的画家（Worker 里那一半）', () => {
     expect(empty.statuses().at(-1)).toMatchObject({ state: 'empty', rows: 0 })
   })
 
+  it('空汇总收到首次实时成交后，跨日刷新失败仍保留真实快照', async () => {
+    vi.setSystemTime(at('2026-10-08T23:59:59.500Z'))
+    const { painter, requests, statuses, prices, push } = setup()
+    requests[0].resolve([])
+    await settle()
+    expect(statuses().at(-1)).toMatchObject({ state: 'empty', rows: 0 })
+    const stamp = Date.now() + 1
+    push([trade('first', stamp, 100, 1, 'buy')])
+    expect(statuses().at(-1)).toMatchObject({ state: 'ready', rows: 1 })
+    expect(prices()).toEqual(['100'])
+    vi.advanceTimersByTime(1000)
+    requests[1].reject(new Error('刷新失败'))
+    await settle()
+    expect(statuses().at(-1)).toMatchObject({
+      state: 'stale',
+      rows: 1,
+      start: at('2026-10-08T00:00:00Z'),
+      end: stamp,
+      live: false,
+    })
+    expect(prices()).toEqual(['100'])
+    painter.dispose()
+  })
+
   it('跨日请求失败保留原汇总；冻结行与范围、禁导出，连续失败后重试成功才换新数据（#2543）', async () => {
     vi.setSystemTime(at('2026-10-08T23:59:59.500Z'))
     const { painter, requests, statuses, prices, push, reports } = setup()
