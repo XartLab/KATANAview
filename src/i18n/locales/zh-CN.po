@@ -9003,6 +9003,10 @@ msgstr "供应商"
 msgid "依据"
 msgstr "依据"
 
+#: src/shell/PanelRail.tsx
+msgid "侧边面板"
+msgstr "侧边面板"
+
 #: src/shell/alerts/AlertDialog.tsx
 #: src/shell/connections/ConnectionForm.tsx
 #: src/shell/connections/CustomSourceEditor.tsx

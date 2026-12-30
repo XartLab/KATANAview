@@ -47,6 +47,7 @@ import { isTradingDesk } from '../workspace/templates/trading-desk'
 import { DockSync } from './workspace/DockSync'
 import { DockBook } from '../workspace/pane/DockBook'
 import { TradeDesk } from './TradeDesk'
+import { PanelRail } from './PanelRail'
 import { activeOpener, FocusReturnContext } from '../ui/focus-return'
 import { AddMenu } from './menus/AddMenu'
 import { WorkspaceQuickMenu } from './menus/WorkspaceQuickMenu'
@@ -653,13 +654,16 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
       <CnWatchListSync controller={controller} />
       <DerivativesWatchNotice />
       <CompareBar workspace={workspace} controller={controller} />
-      {tradingDesk ? (
-        <TradeDesk key={workspace.id} workspace={workspace} controller={controller}>
-          {canvas}
-        </TradeDesk>
-      ) : (
-        canvas()
-      )}
+      <div className="kc-stage-row">
+        {tradingDesk ? (
+          <TradeDesk key={workspace.id} workspace={workspace} controller={controller}>
+            {canvas}
+          </TradeDesk>
+        ) : (
+          canvas()
+        )}
+        <PanelRail controller={controller} workspace={workspace} />
+      </div>
       <InspectContextMenu
         controller={controller}
         onEdit={(id) => showDialog({ type: 'settings', page: 'translations', entry: id })}

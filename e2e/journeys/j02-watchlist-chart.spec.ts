@@ -258,6 +258,11 @@ test('J02 自选与看图', async ({ page, lane: _lane }) => {
       await menu.getByRole('menuitem', { name: /^板块/ }).hover({ timeout: 2_000 })
     }).toPass({ timeout: 15_000 })
     await page.getByRole('menuitemcheckbox', { name: '创业板' }).click()
+    // 勾选不关菜单；收进「更多工具」时菜单会盖住下面的「清除筛选」，先关掉。
+    await expect(async () => {
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('menu')).toHaveCount(0, { timeout: 1_000 })
+    }).toPass({ timeout: 10_000 })
     await expect(rows.filter({ hasText: '309790' })).toBeVisible()
     await expect(rows.filter({ hasText: '605990' })).toHaveCount(0)
     await expect(watchlist.getByRole('status').filter({ hasText: /筛选隐藏了 \d+ 只/ })).toBeVisible()
