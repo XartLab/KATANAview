@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { readFileSync } from 'node:fs'
 import { I18nProvider } from '@lingui/react'
 import { renderToString } from 'react-dom/server'
 import { describe, expect, it } from 'vite-plus/test'
@@ -463,6 +464,23 @@ describe('外部小组件的配置', () => {
     )
     for (const id of ['screener', 'economicCalendar', 'topStories', 'symbolInfo', 'companyProfile'] as const)
       expect(widgetConfig(input(id)).isTransparent).toBe(true)
+  })
+
+  // 应用页面声明了深色，写 normal 会跟着变深色，浏览器就给透明的小组件垫白底（2026-12-30 实测）。
+  it('iframe 的 color-scheme 明确写 light，深色界面里不出白底', () => {
+    const css = readFileSync(new URL('../../styles/external-widget.css', import.meta.url), 'utf8')
+    expect(css.match(/\.kc-xwidget-host iframe \{[^}]*\}/)?.[0]).toMatch(/^ {2}color-scheme: light;$/m)
+  })
+
+  it('市场总览与行情表自己给品种名，不用 TradingView 默认那组（名字有俄文、韩文）', () => {
+    const tabs = widgetConfig(input('marketOverview')).tabs
+    const groups = widgetConfig(input('marketData')).symbolsGroups
+    expect(tabs).toContainEqual(
+      expect.objectContaining({ symbols: expect.arrayContaining([{ s: 'SSE:000001', d: '上证指数' }]) }),
+    )
+    expect(groups).toContainEqual(
+      expect.objectContaining({ symbols: expect.arrayContaining([{ name: 'SSE:000001', displayName: '上证指数' }]) }),
+    )
   })
 
   // 「功能不在就会失败」：把 widgetLocale 写死回 zh_CN，下面头一条立刻红。

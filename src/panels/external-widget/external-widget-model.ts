@@ -164,7 +164,7 @@ export type WidgetInput = {
 
 export type WidgetConfig = Record<
   string,
-  string | number | boolean | readonly string[] | readonly (readonly string[])[]
+  string | number | boolean | readonly string[] | readonly (readonly string[])[] | readonly Record<string, unknown>[]
 >
 
 /**
@@ -194,6 +194,42 @@ const HEATMAP = {
 } as const
 /** 外汇两种的货币：加载脚本默认配置表里 forex-heat-map 的那组（含人民币）。 */
 const CURRENCIES = ['EUR', 'USD', 'JPY', 'GBP', 'CHF', 'AUD', 'CAD', 'NZD', 'CNY'] as const
+
+/**
+ * 市场总览、行情表看哪些品种：[组名, [代码, 名字]]。自己给名字，因为 TradingView 默认那组的名字有俄文、韩文，不跟界面语言走。
+ * 参数名读自 embed-widget-market-overview.js 的 tabs、embed-widget-market-quotes.js 的 symbolsGroups（2026-12-30）。
+ */
+const marketGroups = (): [string, [string, string][]][] => [
+  [
+    t`指数`,
+    [
+      ['SSE:000001', t`上证指数`],
+      ['SZSE:399001', t`深证成指`],
+      ['INDEX:HSI', t`恒生指数`],
+      ['FOREXCOM:SPXUSD', t`标普 500`],
+      ['FOREXCOM:NSXUSD', t`纳斯达克 100`],
+      ['INDEX:NKY', t`日经 225`],
+    ],
+  ],
+  [
+    t`加密货币`,
+    [
+      ['BINANCE:BTCUSDT', t`比特币`],
+      ['BINANCE:ETHUSDT', t`以太坊`],
+      ['BINANCE:SOLUSDT', 'SOL'],
+      ['BINANCE:BNBUSDT', 'BNB'],
+    ],
+  ],
+  [
+    t`外汇与商品`,
+    [
+      ['FX_IDC:USDCNH', t`美元 / 离岸人民币`],
+      ['FX:EURUSD', t`欧元 / 美元`],
+      ['OANDA:XAUUSD', t`黄金`],
+      ['TVC:USOIL', t`原油`],
+    ],
+  ],
+]
 
 const tvSymbol = (symbol: string) => symbol.trim() || DEFAULT_TV_SYMBOL
 
@@ -228,9 +264,24 @@ export function widgetConfig({ widget, symbol, market, palette, locale, theme }:
         isTransparent: true,
       }
     case 'marketOverview':
+      return {
+        ...common,
+        ...FILL,
+        isTransparent: true,
+        tabs: marketGroups().map(([title, symbols]) => ({ title, symbols: symbols.map(([s, d]) => ({ s, d })) })),
+      }
     case 'marketData':
+      return {
+        ...common,
+        ...FILL,
+        isTransparent: true,
+        symbolsGroups: marketGroups().map(([name, symbols]) => ({
+          name,
+          symbols: symbols.map(([symbol, displayName]) => ({ name: symbol, displayName })),
+        })),
+      }
     case 'hotlists':
-      // 看哪些品种、哪个交易所用 TradingView 的内置默认。
+      // 看哪个交易所用 TradingView 的内置默认。
       return { ...common, ...FILL, isTransparent: true }
     case 'stockHeatmap':
       return {

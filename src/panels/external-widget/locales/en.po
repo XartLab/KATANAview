@@ -20,6 +20,14 @@ msgid "TradingView 数据 · 只做参考，不含持仓和下单"
 msgstr ""
 
 #: src/panels/external-widget/external-widget-model.ts
+msgid "上证指数"
+msgstr "SSE Composite"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "以太坊"
+msgstr ""
+
+#: src/panels/external-widget/external-widget-model.ts
 msgid "公司简介"
 msgstr "Company profile"
 
@@ -32,6 +40,14 @@ msgid "加密热力图"
 msgstr "Crypto heatmap"
 
 #: src/panels/external-widget/external-widget-model.ts
+msgid "加密货币"
+msgstr "Crypto"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "原油"
+msgstr ""
+
+#: src/panels/external-widget/external-widget-model.ts
 msgid "品种信息"
 msgstr "Instrument info"
 
@@ -42,6 +58,10 @@ msgstr ""
 #: src/panels/external-widget/external-widget-model.ts
 msgid "基本面"
 msgstr "Fundamentals"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "外汇与商品"
+msgstr ""
 
 #: src/panels/external-widget/external-widget-model.ts
 msgid "外汇交叉汇率"
@@ -72,28 +92,64 @@ msgid "市场总览"
 msgstr ""
 
 #: src/panels/external-widget/external-widget-model.ts
+msgid "恒生指数"
+msgstr ""
+
+#: src/panels/external-widget/external-widget-model.ts
 msgid "技术分析"
 msgstr "Technical analysis"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "指数"
+msgstr "Indices"
 
 #: src/panels/external-widget/spec.tsx
 msgid "数据来自 TradingView，只做参考"
 msgstr "Data from TradingView, for reference only"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "日经 225"
+msgstr ""
 
 #: src/panels/external-widget/spec.tsx
 msgid "显示"
 msgstr "Show"
 
 #: src/panels/external-widget/external-widget-model.ts
+msgid "标普 500"
+msgstr ""
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "欧元 / 美元"
+msgstr ""
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "比特币"
+msgstr ""
+
+#: src/panels/external-widget/external-widget-model.ts
 msgid "涨跌榜"
 msgstr ""
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "深证成指"
+msgstr "SZSE Component"
 
 #: src/panels/external-widget/external-widget-model.ts
 msgid "筛选器"
 msgstr "Screener"
 
 #: src/panels/external-widget/external-widget-model.ts
+msgid "纳斯达克 100"
+msgstr ""
+
+#: src/panels/external-widget/external-widget-model.ts
 msgid "经济日历"
 msgstr "Economic calendar"
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "美元 / 离岸人民币"
+msgstr ""
 
 #: src/panels/external-widget/external-widget-model.ts
 msgid "股票热力图"
@@ -125,4 +181,8 @@ msgstr ""
 
 #: src/panels/external-widget/spec.tsx
 msgid "高级图表、品种走势、品种信息、公司简介、基本面、技术分析用；写成「交易所:代码」"
+msgstr ""
+
+#: src/panels/external-widget/external-widget-model.ts
+msgid "黄金"
 msgstr ""
