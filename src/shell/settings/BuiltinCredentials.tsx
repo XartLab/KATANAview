@@ -313,7 +313,7 @@ export function BuiltinCredentials({
               {t`取消`}
             </Button>
           </div>
-          <p className="kc-cred-note">{t`key 只存进本机服务的保险箱：存了以后页面读不回来，列表里只看得到末四位。`}</p>
+          <p className="kc-cred-note">{t`key 存本机保险箱，只显示末四位`}</p>
         </form>
       )}
     </div>

@@ -45,7 +45,7 @@ export function AppSettingsDialog({
       title={t`设置`}
       plain
       description={t({
-        message: '修改整个应用的设置，改动即时生效；左栏选页，左栏顶上搜索所有页。',
+        message: '改动即时生效',
         context: 'tooltip',
       })}
       width={current?.wide ? 1100 : 760}

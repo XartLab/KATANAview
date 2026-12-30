@@ -96,7 +96,7 @@ export function TranslationsSettingsPage({ controller, show, entry }: SettingsPa
         return true
       } catch (error) {
         console.error('用户语言的译文没存下来', error)
-        setFailure(t`没存下来：浏览器的存储写不进去（空间满了或被禁用了）。改动还没生效，可以再试一次。`)
+        setFailure(t`没存下来：存储写不进去，请重试`)
         return false
       }
     }
@@ -165,13 +165,13 @@ export function TranslationsSettingsPage({ controller, show, entry }: SettingsPa
       )
     } catch (error) {
       console.error('新建的语言没存下来', error)
-      setPanel({ ...state, error: t`没建成：浏览器的存储写不进去（空间满了或被禁用了）。可以再试一次。` })
+      setPanel({ ...state, error: t`没建成：存储写不进去，请重试` })
       return
     }
     if (!result.ok) {
       setPanel({
         ...state,
-        error: result.reason === 'invalid' ? t`这不是语言标签，写成 fr、pt-BR、ja 这样（BCP 47）` : t`已经有这种语言了`,
+        error: result.reason === 'invalid' ? t`语言标签如 fr、pt-BR、ja` : t`已经有这种语言了`,
       })
       return
     }

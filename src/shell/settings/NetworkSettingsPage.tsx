@@ -105,8 +105,7 @@ function ProxyForm({
 
   const effectiveText = (effective: EffectiveProxy): string => {
     if (effective.source === 'direct') return t`直连`
-    if (effective.source === 'invalid')
-      return t`代理地址写得不对（环境变量或系统里的），请求会失败：检查它，或在这里选「自定义」`
+    if (effective.source === 'invalid') return t`代理地址不对，请求会失败，请检查或选自定义`
     const via = `${schemeLabel(effective.scheme)} ${effective.host}${effective.port === null ? '' : `:${effective.port}`}`
     if (effective.source === 'system') return t`系统代理 ${via}`
     if (effective.source === 'environment') return t`环境变量里的代理 ${via}`
@@ -155,9 +154,7 @@ function ProxyForm({
       <div className="kc-alert-row">
         <span className="kc-alert-label">
           {t`代理`}
-          <small>
-            {t`本机服务连交易所（OKX、币安）用的网络代理，行情与账户共用。跟随系统会读系统的代理设置（桌面版）或环境变量 HTTPS_PROXY`}
-          </small>
+          <small>{t`交易所连接代理（行情与账户共用）`}</small>
         </span>
         <Segmented label={t`代理`} value={draft.mode} options={modes} onValue={(mode) => pickMode(mode as ProxyMode)} />
       </div>
@@ -212,7 +209,7 @@ function ProxyForm({
                   : state.credentials === 'saved'
                     ? t`已保存，不显示；留空不改，两项都清空再保存是删除`
                     : state.credentials === 'unreadable'
-                      ? t`已保存的用户名和密码读不出来（主密钥换过或文件损坏），需要重新填写`
+                      ? t`用户名密码读不出，请重新填写`
                       : t`代理不要求验证就留空`}
               </small>
             </span>
@@ -251,9 +248,7 @@ function ProxyForm({
                   : tested.message}
           </small>
           {saveError !== null && <small role="alert">{saveError}</small>}
-          {!state.persistent && (
-            <small>{t`本机服务没有数据目录：这个设置只在这次运行里有效，重启就回到跟随系统`}</small>
-          )}
+          {!state.persistent && <small>{t`无数据目录，只在本次运行有效`}</small>}
         </span>
         <span className="kc-field-color">
           <Button size="sm" disabled={busy !== null || change === null} onClick={() => void test()}>
