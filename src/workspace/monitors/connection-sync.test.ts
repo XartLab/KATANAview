@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vite-plus/test'
+import { serviceLink } from '../../connections/sources/service-sources'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import { newConnection, type Connection } from '../../connections/connect/connection'
 import type { ConnectionRegistry } from '../../connections/connect/connection-registry'
 import type { LocalServiceState } from '../../connections/service/local-service'
@@ -16,7 +17,7 @@ const memory = (): StoragePort => {
 const endpoint = { url: 'http://127.0.0.1:1', token: 't' }
 const okx = (): Connection => ({ ...newConnection({ id: 'c1', provider: 'okx', env: 'demo' }), on: true })
 
-function rig(initial: Connection[], options: { throwOn?: boolean } = {}) {
+function rig(initial: Connection[], options: { throwOn?: boolean; service?: LocalServiceState } = {}) {
   let server = initial
   const calls: string[] = []
   const registry: ConnectionRegistry = {
@@ -38,7 +39,7 @@ function rig(initial: Connection[], options: { throwOn?: boolean } = {}) {
       return Promise.resolve({ ok: true, connections: server })
     },
   }
-  let state: LocalServiceState = { status: 'absent' }
+  let state: LocalServiceState = options.service ?? { status: 'absent' }
   const listeners = new Set<() => void>()
   const monitor = {
     get: () => state,
@@ -73,6 +74,45 @@ describe('连接列表跟本机服务对上', () => {
     await settle()
     expect(controller.store.state.prefs.connections.map((item) => [item.id, item.on])).toEqual([['c1', true]])
     stop()
+  })
+
+  it('首屏先报断连，服务回来读到空列表后清掉旧错误，让出快捷连接', async () => {
+    const { controller, connect, settle, stop } = rig([], {
+      service: { status: 'disconnected', message: 'offline', wasConnected: false },
+    })
+    const opening = () => [...(controller.store.state.openingSymbols?.values() ?? [])]
+    expect(opening()).toContainEqual({ error: 'offline' })
+    connect()
+    await settle()
+    expect(opening()).toEqual([])
+    stop()
+  })
+
+  it.each([
+    ['有连接', [okx()]],
+    ['连接列表是空的', []],
+  ])('只有行情通道断过又连上（%s）：断连提示清掉，之后新建的也不再报', async (_, rows) => {
+    let changed = () => {}
+    vi.spyOn(serviceLink, 'subscribe').mockImplementation((listener) => {
+      changed = listener
+      return () => {}
+    })
+    const link = vi.spyOn(serviceLink, 'state')
+    const { controller, connect, settle, stop } = rig(rows)
+    connect()
+    await settle()
+    link.mockReturnValue({ status: 'down', message: 'link down' } as never)
+    changed()
+    controller.createWorkspaceFromTemplate('four', 'crypto-4-charts')
+    const opening = () => [...(controller.store.state.openingSymbols?.values() ?? [])]
+    expect(opening()).toContainEqual({ error: 'link down' })
+    link.mockReturnValue({ status: 'up' } as never)
+    changed()
+    expect(opening()).not.toContainEqual({ error: 'link down' })
+    controller.createWorkspaceFromTemplate('later', 'crypto-4-charts')
+    expect(opening()).not.toContainEqual({ error: 'link down' })
+    stop()
+    vi.restoreAllMocks()
   })
 
   it('动作按点的先后发给服务，最后用服务的回答换掉界面里的；断了服务列表清空', async () => {
