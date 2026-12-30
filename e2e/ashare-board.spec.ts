@@ -632,6 +632,27 @@ test('从模板新建「选股分析」：三格都接上，历史牛股跟百�
 
 // 复盘总结的四段条（#2977，复盘吧 Z40）：盘后页「复盘总结」格顶上，没连 Agent 也在。上证分时切成开盘 / 上午 / 下午 / 尾盘四格，
 // 每格有段涨跌、形态词、成交占比；点「上午」展开这一段的分钟明细；切到「并排」三个指数各一行。
+test('刚点完换页就点格子的页签：页签不会被换页盖回去', async ({ page }) => {
+  test.setTimeout(120_000)
+  await openBoard(page, '盘前盘中盘后')
+  const after = pagesOf(page).getByRole('tab', { name: '盘后' })
+  await after.click()
+  const tab = withTab(page, '复盘总结').getByRole('tab', { name: '复盘总结' })
+  await expect(tab).toBeVisible({ timeout: 40_000 })
+  await expect(after).toHaveAttribute('aria-selected', 'true')
+  // 换页隔两帧才落下去：同一刻点两下，第二下就落在这两帧里。
+  await tab.evaluate((el) => {
+    const pages = [...document.querySelectorAll<HTMLElement>('.kc-board-pages [role="tab"]')]
+    pages.find((item) => item.getAttribute('aria-selected') === 'true')!.click()
+    ;(el as HTMLElement).click()
+  })
+  await page.evaluate(
+    () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 200)))),
+  )
+  await expect(tile(page, '复盘总结')).toBeVisible()
+  await expect(tab).toHaveAttribute('aria-selected', 'true')
+})
+
 test('复盘总结的四段条：四格各有涨跌、形态与成交占比，点一段看分钟明细，三个指数能并排', async ({ page }) => {
   test.setTimeout(180_000)
   const errors: string[] = []
