@@ -253,7 +253,7 @@ describe('OKX 原生算法父单', () => {
     const listener = vi.fn()
     venue.onPrice?.(listener)
     tick(instId)
-    expect(listener).toHaveBeenCalledWith(instrument, expect.objectContaining({ mark: null }))
+    expect(listener).toHaveBeenCalledWith(instrument, expect.objectContaining({ mark: null }), expect.any(Function))
     submit()
     expect(rest.submit).toHaveBeenCalledWith(
       expect.objectContaining({ ordType: 'limit', px: '50000', reduceOnly: true }),

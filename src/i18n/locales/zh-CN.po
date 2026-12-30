@@ -5653,15 +5653,6 @@ msgstr "OBV 新高"
 msgid "execution.invalid.badOcoGroupId"
 msgstr "ocoGroupId 要是不超过 64 字的非空字符串"
 
-#: src/shell/connections/ProviderCards.tsx
-msgid "OKX 公开行情"
-msgstr "OKX 公开行情"
-
-#: src/connections/connect/connection.ts
-msgctxt "newdata"
-msgid "OKX 公开行情"
-msgstr "OKX 公开行情"
-
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/trade/venue.ts
 msgid "service.okx.trade.noAmendSlice"

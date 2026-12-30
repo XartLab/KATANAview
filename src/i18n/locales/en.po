@@ -5653,15 +5653,6 @@ msgstr "OBV new high"
 msgid "execution.invalid.badOcoGroupId"
 msgstr "ocoGroupId must be a non-empty string of at most 64 characters"
 
-#: src/shell/connections/ProviderCards.tsx
-msgid "OKX 公开行情"
-msgstr "OKX public market data"
-
-#: src/connections/connect/connection.ts
-msgctxt "newdata"
-msgid "OKX 公开行情"
-msgstr "OKX public market data"
-
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/trade/venue.ts
 msgid "service.okx.trade.noAmendSlice"
