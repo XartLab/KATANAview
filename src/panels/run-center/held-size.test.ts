@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import type { EngineDirectory } from '../kit/engine-symbol'
+import { symbolRef, type EngineDirectory } from '../kit/engine-symbol'
 import { formatHeldSize, heldSize } from './held-size'
 
 const spec = (instrumentId: string, multiplier: string) => ({
@@ -41,6 +41,16 @@ describe('持仓单位按完整品种目录匹配', () => {
     [spot, { ref: spot, category: 'crypto', product: 'spot', base: 'ETH', quote: 'USDC' }],
     [equity, { ref: equity, category: 'stocks', product: 'spot', base: 'AAPL', quote: 'USD' }],
   ])
+
+  it('规范的 OKX 永续代码保持原样，原生写法才转换', () => {
+    const id = 'BTCUSDT-PERP.OKX'
+    const catalog: EngineDirectory = new Map([
+      [id, { ref: id, category: 'crypto', product: 'perp', base: 'BTC', quote: 'USDT' }],
+    ])
+    expect(symbolRef(id)).toBe(id)
+    expect(symbolRef('BTC-USDT-SWAP.OKX')).toBe(id)
+    expect(heldSize([spec(id, '0.01')], id, '2', catalog)).toEqual({ text: '0.02 BTC', hint: '2 张' })
+  })
 
   it('永续按乘数折一次，网关直连和已折出的数量都不再乘', () => {
     expect(heldSize([spec(perp, '0.01')], perp, '-12', directory)).toEqual({ text: '-0.12 BTC', hint: '-12 张' })

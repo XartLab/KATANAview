@@ -8,6 +8,7 @@
 
 import { D, type InstrumentInput } from '@katanaview/ledger'
 import type { RawPrint, ReplayFeedState, ReplayFidelity, ReplayPort } from '@katanaview/execution/venues'
+import { isCnVenue } from '@katanaview/market/catalog'
 import { frameMs } from '@katanaview/market/frames'
 import {
   followBars,
@@ -20,6 +21,7 @@ import { replayTradesGap, type SourceInfo } from '@katanaview/market/wire/protoc
 import { textOf } from '@katanaview/market/wire/message'
 import { type ReplayRegistry, type ServiceClock } from '@katanaview/market/wire/clock'
 import { type ServedFeed, type ServedSource } from '@katanaview/market/wire/source'
+import { ashareSpecFor } from '../exchanges/qmt/spec.ts'
 
 /** 交易模块需要范围里的哪几样（SourceScope 的子集；这里不引 sources.ts，免得循环）。 */
 /**
@@ -79,8 +81,9 @@ export const toRaw = (trade: TradeLike): RawPrint => ({
   ...(trade.before ? { bid: trade.before.bid, ask: trade.before.ask } : {}),
 })
 
-/** 品种规格里的种类对回产品类型（同 loadSpecs 的映射：只认永续与现货）。 */
-const productOfKind = (kind: string) => (kind === 'linear' ? 'perp' : kind === 'spot' ? 'spot' : null)
+/** 品种规格里的种类对回产品类型（目录里的股票也走现货行情）。 */
+const productOfKind = (kind: string) =>
+  kind === 'linear' ? 'perp' : kind === 'spot' || kind === 'stock' ? 'spot' : null
 
 /** 图表看的那一份：到回放时刻为止，正在走的那一根也只有到这一刻的样子。 */
 type ShownFeed = { feed: ServedFeed; now: () => number }
@@ -333,6 +336,13 @@ export async function loadSpecs(
     if (result.status === 'rejected') return onError?.(id, result.reason)
     for (const found of result.value?.instruments ?? []) {
       if (sourceOf(scope, [id], found.ref) !== id || (found.product !== 'perp' && found.product !== 'spot')) continue
+      // A 股的行情产品也是 spot。沿用网关的股票 / ETF 规格，整手与零股卖出由交易规则校验。
+      if (found.category === 'stocks' && found.product === 'spot' && isCnVenue(venueOf(found.ref))) {
+        const stock = ashareSpecFor(found.ref)
+        if (stock && stock.base === found.base && stock.quote === found.quote)
+          specs.set(found.ref, { ...stock, allowShort: false })
+        continue
+      }
       specs.set(found.ref, {
         ref: found.ref,
         kind: found.product === 'perp' ? 'linear' : 'spot',

@@ -226,5 +226,5 @@ export function strategyMarkets(now: number) {
     items: stocks.map((instrument, i) => ({ instrument, value: ['38', '20', '12', '17', '8'][i], locked: false })),
     updatedAt: now,
   })
-  return { push, tape, instances, target }
+  return { push, tape, instances, target, positions }
 }

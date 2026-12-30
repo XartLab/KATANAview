@@ -1078,7 +1078,23 @@ export function createGateway(deps: GatewayDeps) {
       spec = (ledger.queryAll({ kind: 'instruments' }) as InstrumentSpec[]).find((item) => item.ref === instrument)
     } else {
       const input = deps.specFor(instrument)
-      if (input?.minQty !== undefined && (input.minQty !== spec.minQty || input.qtyStep !== spec.qtyStep)) {
+      // 旧版模拟目录把沪深北证券存成现货。只在正式股票规格、币种和每股单位都能核实时纠正。
+      if (
+        spec.kind === 'spot' &&
+        input?.kind === 'stock' &&
+        input.ref === spec.ref &&
+        /^\d{6}\.(XSHG|XSHE|BJSE)$/.test(spec.ref) &&
+        spec.base === spec.ref.slice(0, 6) &&
+        input.base === spec.base &&
+        input.quote === 'CNY' &&
+        spec.quote === input.quote &&
+        spec.contractSize === '1' &&
+        input.contractSize === '1' &&
+        input.allowShort !== true
+      ) {
+        if (!result(write({ type: 'instrument.upsert', spec: input })).ok) return null
+        spec = storedSpec(instrument)
+      } else if (input?.minQty !== undefined && (input.minQty !== spec.minQty || input.qtyStep !== spec.qtyStep)) {
         if (
           !result(write({ type: 'instrument.upsert', spec: { ...spec, minQty: input.minQty, qtyStep: input.qtyStep } }))
             .ok

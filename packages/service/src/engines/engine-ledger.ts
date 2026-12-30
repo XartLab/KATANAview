@@ -10,9 +10,10 @@ import type {
   ReportedPosition,
   VenueSnapshot,
 } from '@katanaview/execution'
-import { canon, dec, type InstrumentInput, type OrderState, type OrderType } from '@katanaview/ledger'
+import { canon, dec, parseDec, type InstrumentInput, type OrderState, type OrderType } from '@katanaview/ledger'
 import { formatSymbolRef } from '@katanaview/market/catalog'
-import type { EngineSnapshot } from '@katanaview/market/wire/engine'
+import { engineQuantityUnit, nativeOkxSymbol, type EngineSnapshot } from '@katanaview/market/wire/engine'
+import { parseInstrumentId, isKnownVenue } from '@katanaview/market/wire/standard/venue'
 import { ashareSpecFor } from '../exchanges/qmt/spec.ts'
 
 /** 真钱的执行端；其余（sandbox、replay、okx-demo）记模拟。 */
@@ -42,24 +43,34 @@ const USD_LIKE = new Set(['USD', 'USDT', 'USDC'])
 
 const plain = (value: string): string => canon(dec(value))
 
+type DirectorySpec = (ref: string) => InstrumentInput | undefined
+
 /** Nautilus 的品种 id（BTC-USDT-SWAP.OKX、600519.XSHG）→ 我们的品种 id 与规格；认不得是 null。 */
 export function engineInstrument(
   instrumentId: string,
   tickSize: string | null,
+  directorySpec?: DirectorySpec,
 ): { ref: string; spec: InstrumentInput } | null {
-  const dot = instrumentId.lastIndexOf('.')
-  if (dot <= 0) return null
-  const symbol = instrumentId.slice(0, dot)
-  const venue = instrumentId.slice(dot + 1)
+  const parsed = parseInstrumentId(instrumentId)
+  if (!parsed) return null
+  const { venue } = parsed
   if (venue === 'XSHG' || venue === 'XSHE' || venue === 'BJSE') {
     const spec = ashareSpecFor(instrumentId)
     return spec ? { ref: instrumentId, spec } : null
   }
-  if (venue !== 'OKX') return null
-  const parts = symbol.split('-')
-  const perp = parts.length === 3 && parts[2] === 'SWAP'
-  if (!(perp || parts.length === 2)) return null
-  const [base, quote] = parts
+  // 规范品种号含场所。只有当前源登记的基础币现货和以基础币计量的线性合约能直接用快照乘数。
+  const registered = directorySpec?.(instrumentId)
+  if (registered) {
+    const { ref, kind, base, quote, contractSize } = registered
+    if (ref !== instrumentId || !base || !quote || contractSize !== '1') return null
+    if (kind !== 'spot' && !(kind === 'linear' && (quote === 'USDT' || quote === 'USDC'))) return null
+    return { ref, spec: registered }
+  }
+  const native = nativeOkxSymbol(instrumentId)
+  if (!native) return null
+  const { base, quote, perp } = native
+  // 反向合约乘出来是美元面值。缺少逐笔与挂单各自的换算价时不能作为线性合约写台账。
+  if (perp && quote !== 'USDT' && quote !== 'USDC') return null
   const ref = formatSymbolRef(`${base}${quote}`, 'OKX', perp ? 'perp' : 'spot')
   return {
     ref,
@@ -92,13 +103,22 @@ export function engineIdentity(snapshot: EngineSnapshot): ExchangeIdentity | nul
 export function engineReport(
   snapshot: EngineSnapshot,
   at: number,
+  directorySpec?: DirectorySpec,
 ): { identity: ExchangeIdentity; data: VenueSnapshot; specs: InstrumentInput[] } | null {
   const identity = engineIdentity(snapshot)
   if (!identity) return null
   const known = new Map<string, { ref: string; spec: InstrumentInput; multiplier: string }>()
-  for (const item of snapshot.instruments) {
-    const mapped = engineInstrument(item.instrumentId, item.priceIncrement)
-    if (mapped) known.set(item.instrumentId, { ...mapped, multiplier: item.multiplier })
+  const units = engineQuantityUnit(snapshot.engine)
+  const seen = new Set<string>()
+  for (const { instrumentId, priceIncrement, multiplier } of snapshot.instruments) {
+    if (seen.has(instrumentId)) {
+      known.delete(instrumentId)
+      continue
+    }
+    seen.add(instrumentId)
+    const mapped = engineInstrument(instrumentId, priceIncrement, directorySpec)
+    if (!mapped || units === 'unknown' || (units === 'native' && !parseDec(multiplier)?.gt(0))) continue
+    known.set(instrumentId, { ...mapped, multiplier: units === 'base' ? '1' : multiplier })
   }
   const base = (instrumentId: string, qty: string) => {
     const found = known.get(instrumentId)
@@ -112,7 +132,7 @@ export function engineReport(
     const filled = base(order.instrumentId, order.filledQty)
     if (!found || !state || qty === null || filled === null) continue
     const side = order.orderSide === 'BUY' ? 'buy' : 'sell'
-    const time = order.tsLast ?? at
+    const time = order.tsLast ?? order.submittedAt ?? at
     orders.push({
       exchangeOrderId: order.clientOrderId,
       clientId: null,
@@ -125,18 +145,34 @@ export function engineReport(
       price: order.price === null ? null : plain(order.price),
       filledQty: filled,
       avgPrice: order.avgPx === null ? null : plain(order.avgPx),
-      createdAt: time,
+      createdAt: order.submittedAt != null && order.submittedAt <= time ? order.submittedAt : time,
       updatedAt: time,
       external: false,
       strategy: true,
       note: order.strategyId,
     })
   }
+  const unsized = new Set<string>()
+  const defer = (id: string) => {
+    const mapped = engineInstrument(id, null, directorySpec)
+    if (mapped) {
+      if (mapped.spec.kind !== 'spot') unsized.add(mapped.ref)
+      return
+    }
+    const native = nativeOkxSymbol(id)
+    const parsed = parseInstrumentId(id)
+    if (native?.perp) unsized.add(formatSymbolRef(native.base + native.quote, 'OKX', 'perp'))
+    else if (parsed && isKnownVenue(parsed.venue)) unsized.add(id)
+  }
   const fills: ReportedFill[] = []
   for (const fill of snapshot.fills) {
     const found = known.get(fill.instrumentId)
     const qty = base(fill.instrumentId, fill.lastQty)
-    if (!found || qty === null) continue
+    if (!found || qty === null) {
+      // 即使目前已空仓，漏掉的平仓成交也不能再按持仓差额推断一次。
+      defer(fill.instrumentId)
+      continue
+    }
     fills.push({
       execId: fill.tradeId,
       exchangeOrderId: fill.clientOrderId,
@@ -155,15 +191,12 @@ export function engineReport(
   }
   const net = new Map<string, ReportedPosition>()
   // 引擎只列现有策略的品种规格：实例删了、仓还留着时，仓位行在而规格不在
-  const unsized = new Set<string>()
   for (const position of snapshot.positions) {
     const found = known.get(position.instrumentId)
     const qty = base(position.instrumentId, position.quantity)
     if (position.positionSide === 'FLAT') continue
     if (!found || qty === null) {
-      const mapped = engineInstrument(position.instrumentId, null)
-      // 现货不对账，缺规格也不算不符
-      if (mapped && mapped.spec.kind !== 'spot') unsized.add(mapped.ref)
+      defer(position.instrumentId)
       continue
     }
     const signed = position.positionSide === 'SHORT' ? dec(qty).negated() : dec(qty)
@@ -198,9 +231,26 @@ export function engineReport(
   }
 }
 
-/** 这一帧值不值得写台账：订单状态与成交变了才写（桥每 0.5 秒一帧，大多没变）。 */
-export function reportKey(snapshot: EngineSnapshot): string {
-  const orders = snapshot.orders.map((order) => `${order.clientOrderId}:${order.orderStatus}:${order.filledQty}`)
-  const last = snapshot.fills.at(-1)?.tradeId ?? ''
-  return `${snapshot.account.accountId}|${snapshot.fills.length}|${last}|${orders.join(',')}`
+/** 成交号只在品种内唯一，历史分页、实时快照与台账沿用同一口径。 */
+export const engineFillKey = (fill: EngineSnapshot['fills'][number]) =>
+  JSON.stringify([fill.instrumentId, fill.tradeId])
+
+/** 目录迟到或冲突解除时，要重新读取被截断的历史成交。 */
+export function reportScope(snapshot: EngineSnapshot): string {
+  const specs = snapshot.instruments.map((s) => JSON.stringify([s.instrumentId, s.multiplier, s.priceIncrement])).sort()
+  return JSON.stringify([snapshot.engine.node, snapshot.engine.exec, snapshot.account.accountId, specs])
+}
+
+/** 只改价、改量的回报也要交给台账。 */
+export function reportKey(snapshot: EngineSnapshot, scope = reportScope(snapshot)): string {
+  const orders = snapshot.orders.map((o) => [
+    o.instrumentId,
+    o.clientOrderId,
+    o.orderStatus,
+    o.quantity,
+    o.price,
+    o.filledQty,
+  ])
+  const last = snapshot.fills.at(-1)
+  return JSON.stringify([scope, snapshot.fillsTruncated, snapshot.fills.length, last && engineFillKey(last), orders])
 }

@@ -1526,6 +1526,13 @@ export type EngineLockStop = {
   running: string[]
 }
 
+/** 原生 OKX 编码和工作台的规范编码不能混读。BTCUSDT-PERP.OKX 已经是品种引用。 */
+export function nativeOkxSymbol(id: string) {
+  const match = /^([^-]+)-([^-]+)(-SWAP)?\.OKX$/.exec(id)
+  if (!match || match[2] === 'PERP') return null
+  return { base: match[1], quote: match[2], perp: !!match[3] }
+}
+
 /** 执行端决定数量口径。账户闸门只说明何时检查风险，同名账户可能属于别的执行端。 */
 export function engineQuantityUnit({ exec }: EngineSnapshot['engine']) {
   if (exec === 'gateway') return 'base'

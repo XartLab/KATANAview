@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { nativeOkxSymbol } from '@katanaview/market/wire/engine'
 import type { Instrument } from '@katanaview/market/instruments'
 import { boardOf } from '@katanaview/market/rules'
 import { formatSymbolRef, isCnVenue, parseSymbolRef } from '@katanaview/market/catalog'
 
 /** 引擎的品种号换成台账和界面用的品种引用。 */
-export const okxSymbol = /^([^-]+)-([^-]+)(-SWAP)?\.OKX$/
 export function symbolRef(id: string): string {
-  const match = okxSymbol.exec(id)
-  return match ? formatSymbolRef(match[1] + match[2], 'OKX', match[3] ? 'perp' : 'spot') : id
+  const match = nativeOkxSymbol(id)
+  return match ? formatSymbolRef(match.base + match.quote, 'OKX', match.perp ? 'perp' : 'spot') : id
 }
 
 export type EngineDirectory = ReadonlyMap<string, Pick<Instrument, 'ref' | 'category' | 'product' | 'base' | 'quote'>>
@@ -15,11 +15,11 @@ type Terms = { kind: 'spot' | 'stock' | 'linear' | 'inverse'; base: string; quot
 
 // 品种号按引擎协议转换。其它行情源用目录的完整品种号匹配，证券只认明确的股票分类或交易规则支持的代码段。
 export function engineTerms(id: string, directory?: EngineDirectory): Terms | null {
-  const match = okxSymbol.exec(id)
+  const match = nativeOkxSymbol(id)
   if (match) {
-    const [, base, quote, swap] = match
+    const { base, quote, perp } = match
     if (!base || !quote || !['USDT', 'USDC', 'USD'].includes(quote)) return null
-    return { kind: swap ? (quote === 'USD' ? 'inverse' : 'linear') : 'spot', base, quote }
+    return { kind: perp ? (quote === 'USD' ? 'inverse' : 'linear') : 'spot', base, quote }
   }
   const { venue, code } = parseSymbolRef(id)
   const item = directory?.get(id)

@@ -264,6 +264,31 @@ test.describe('多场所共用一套工作台', () => {
       await expect(stat('cost')).toContainText('177.00')
       await expect(analysis.locator('.kc-venue-bars button')).toHaveCount(3)
       await shot(page, 'cn-execution')
+      await test.step('从笔记本到 4K，成交分布、场所和耗时在首屏，筛选栏与图表不横向溢出', async () => {
+        for (const [width, height] of [
+          [1280, 720],
+          [1920, 1080],
+          [3840, 2160],
+          [1600, 1000],
+        ] as const) {
+          await page.setViewportSize({ width, height })
+          const charts = analysis.locator('.k-sunburst-plot, .k-dist-plot, .kc-venue-bars, .k-latency')
+          await expect(charts).toHaveCount(4)
+          for (const chart of await charts.all()) await expect(chart).toBeInViewport({ ratio: 1 })
+          await expect
+            .poll(
+              () =>
+                analysis
+                  .locator('.kc-analytics-nav, .k-stat-list, .kc-market-volume, .kc-venue-bars, .k-latency')
+                  .evaluateAll((items) =>
+                    items.filter((item) => item.scrollWidth > item.clientWidth + 1).map((item) => item.className),
+                  ),
+              { message: String(width) + ' × ' + height },
+            )
+            .toEqual([])
+          await shot(page, 'execution-' + width)
+        }
+      })
       const latency = analysis.locator('.kc-latency-heading')
       for (const [label, count] of [
         ['首笔', 25],
@@ -316,7 +341,8 @@ test.describe('多场所共用一套工作台', () => {
       const detail = analysis.locator('.kc-exec-detail')
       await expect(detail).toContainText('存档覆盖完整')
       await expect(detail).toContainText('合格逐笔 4 · 限价外 1')
-      await expect(detail).toContainText(/VWAP [\d.]+ · [\d.]+ CNY/)
+      // 两笔子单合格逐笔的均价比限价低半分，第二笔成交 1000 股。
+      await expect(detail).toContainText(/VWAP [\d.]+ · 5(?:\.0+)? CNY/)
       await expect(detail).toContainText('TWAP')
       await expect(detail).toContainText('缺有效前后盘口')
       await detail.locator('summary').filter({ hasText: '市场逐笔' }).click()
@@ -367,8 +393,33 @@ test.describe('多场所共用一套工作台', () => {
       expect(available + locked + reserved).toBe(held)
       expect(available).toBeGreaterThan(0)
       await expect(stocks).not.toContainText('USDT')
-      await expect(analysis.getByRole('table', { name: '合约 · USDT' })).toContainText('BTC')
-      await expect(analysis.getByRole('table', { name: '台账未列的引擎持仓' })).toContainText('SIM1USDT')
+      const contracts = analysis.getByRole('table', { name: '合约 · USDT' })
+      await expect(contracts.locator('tbody tr')).toHaveCount(3)
+      for (const [venue, quantity] of [
+        ['OKX', '3.49'],
+        ['Binance', '0.76'],
+        ['SIM1USDT', '0.45'],
+      ]) {
+        const row = contracts.getByRole('row').filter({ hasText: venue })
+        await expect(row.getByRole('cell').nth(2)).toHaveText(quantity)
+        await expect(row).toContainText('trend-sim')
+      }
+      // 引擎另报一笔没有合约乘数的持仓。只列原量，既不能丢也不能与台账重复计数。
+      const unposted = analysis.getByRole('table', { name: '台账未列的引擎持仓' })
+      await expect(unposted).toHaveCount(0)
+      market!.positions.push({
+        strategy_id: 'trend-sim',
+        instrument_id: 'SIM3USDT-PERP.SIM',
+        position_side: 'LONG',
+        quantity: '2',
+        avg_px_open: '120',
+        realized_pnl: '0',
+        unrealized_pnl: '0',
+        ts_opened: Date.now(),
+      })
+      await expect(unposted).toContainText('SIM3USDT-PERP.SIM')
+      await expect(unposted.locator('tbody tr')).toHaveCount(1)
+      await expect(contracts.locator('tbody tr')).toHaveCount(3)
       const gem = stocks.getByRole('row').filter({ hasText: '309790' })
       await expect(gem).toContainText('cn-core')
       await expect(gem).toContainText('cn-growth')
