@@ -40,6 +40,8 @@ export function createBinanceAccounts(options: {
   tuning?: BinanceTuning
   now?: () => number
   retryMs?: (failures: number) => number
+  /** 每分钟的请求权重；不给就按币安公布的。随机测试一秒做十几件事，放开它，不然测的是等额度。 */
+  weightLimit?: number
   log?: (message: string) => void
 }): BinanceAccounts {
   const { network } = options
@@ -48,7 +50,8 @@ export function createBinanceAccounts(options: {
   const agent: Agent | undefined = options.endpoints ? undefined : network?.agent
   const fetcher = options.endpoints ? undefined : network?.fetch
 
-  const capacityOf = (product: BinanceProduct) => Math.floor(DEFAULT_WEIGHT_LIMIT[product] * WEIGHT_HEADROOM)
+  const capacityOf = (product: BinanceProduct) =>
+    Math.floor((options.weightLimit ?? DEFAULT_WEIGHT_LIMIT[product]) * WEIGHT_HEADROOM)
   // 权重按 IP 和基址算：同一个环境的几个账户共用一份限频器和一份规则
   const environment = (env: ExchangeEnv) => {
     const endpoints = endpointsOf(env)

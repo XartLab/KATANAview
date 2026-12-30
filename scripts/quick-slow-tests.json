@@ -3,6 +3,7 @@
   "tests": {
     "packages/service/src/data-check/data-check.test.ts": 45.6,
     "packages/service/src/runners/misbehaving.test.ts": 35.4,
+    "packages/service/src/trading/exits.hegel.test.ts": 30,
     "packages/service/src/exchanges/ashare/pools.test.ts": 27.9,
     "packages/service/src/standalone.test.ts": 17,
     "packages/service/src/exchanges/ashare/premarket.test.ts": 17,

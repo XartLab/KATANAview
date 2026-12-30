@@ -1067,3 +1067,13 @@ describe('重连没读全成交：止损不撤（#1992）', () => {
     }
   })
 })
+
+// 随机测试（exits.hegel.test.ts，#3615）找到的
+it('带止盈止损的挂单在 OKX 网页上撤掉：台账里那两条腿跟着结束，不留着装作还有保护', async () => {
+  const t = await start()
+  const placed = await t.placeReady({ price: '59000', qty: '0.01', takeProfit: '65000', stopLoss: '58000' })
+  expect(placed.ok).toBe(true)
+  await until(() => t.okx.account.resting().orders.length === 1, '挂到交易所')
+  t.okx.account.cancel(t.okx.account.resting().orders[0]!.ordId)
+  await until(() => t.orders().every((item) => item.state === 'canceled'), '三张都结束')
+})

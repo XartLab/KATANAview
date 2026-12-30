@@ -362,6 +362,67 @@ describe('止损、止盈止损', () => {
     expect(JSON.stringify(set)).toContain('multiplePaperExits')
     expect(stops()).toEqual([54000])
   })
+
+  // 下面四条是随机测试（exits.hegel.test.ts，#3615）找到的，这里留最小的复现
+  it('去掉止损同时新设止盈：两件事都办成，不会只办一半', async () => {
+    const rig = await start()
+    await stateIs(rig, (await rig.place({ type: 'market', stopLoss: '54000' })).id, 'filled')
+    const book = rig.fake.accounts[0]!
+    await until(() => book.algos.length === 1, '止损挂上')
+    const target = { account: rig.accountOf(0)!.id, instrument: PERP }
+    expect(await rig.send('protection.set', { ...target, stopLoss: null, takeProfit: '66000' })).toMatchObject({
+      ok: true,
+    })
+    await until(() => book.algos[0]!.status === 'CANCELED', '止损撤了')
+    await until(() => book.orders.some((item) => item.status === 'NEW' && item.price === 66_000), '止盈挂上了')
+  })
+
+  const closeAll = (rig: Rig, seen: string) =>
+    rig.send('position.close', {
+      account: rig.accountOf(0)!.id,
+      instrument: PERP,
+      ref: rig.accountOf(0)!.external!.ref,
+      books: [{ mode: 'cross', leg: 'net', seen }],
+    })
+
+  it('急停以后点平仓：仓位没了，止盈止损也从交易所撤掉', async () => {
+    const rig = await start()
+    await stateIs(rig, (await rig.place({ type: 'market', takeProfit: '65000', stopLoss: '55000' })).id, 'filled')
+    const book = rig.fake.accounts[0]!
+    const hanging = () => [...book.algos, ...book.orders].filter((item) => item.status === 'NEW').length
+    await until(() => hanging() === 2, '止盈止损挂上')
+    await rig.send('risk.estop', {})
+    expect(await closeAll(rig, '0.01')).toMatchObject({ ok: true })
+    await until(() => positionOf(rig) === 0 && hanging() === 0, '仓位平了，保护也撤了')
+  })
+
+  it('给仓位设的止损和随单带的止损并存：去掉时不会只撤一张还说成功', async () => {
+    const rig = await start()
+    const book = rig.fake.accounts[0]!
+    const stops = () => book.algos.filter((item) => item.status === 'NEW').length
+    const target = { account: rig.accountOf(0)!.id, instrument: PERP }
+    await stateIs(rig, (await rig.place({ type: 'market', qty: '0.03' })).id, 'filled')
+    await until(() => positionOf(rig) === 0.03, '开仓')
+    expect(await rig.send('protection.set', { ...target, stopLoss: '54000' })).toMatchObject({ ok: true })
+    await stateIs(rig, (await rig.place({ type: 'market', stopLoss: '54000' })).id, 'filled')
+    await until(() => stops() === 2, '两张止损都挂着')
+    await rig.place({ type: 'market', side: 'sell', qty: '0.03', reduceOnly: true })
+    await until(() => positionOf(rig) === 0.01, '平掉三份')
+    const removed = await rig.send('protection.set', { ...target, stopLoss: null })
+    expect(removed.ok).toBe(false)
+    expect(JSON.stringify(removed)).toContain('multiplePaperExits')
+    expect(stops()).toBe(2)
+  })
+
+  it('平仓先撤反方向的限价单：不然它成交了会开出反向仓', async () => {
+    const rig = await start()
+    await stateIs(rig, (await rig.place({ type: 'market' })).id, 'filled')
+    await stateIs(rig, (await rig.place({ side: 'sell', price: '61000' })).id, 'working')
+    expect(await closeAll(rig, '0.01')).toMatchObject({ ok: true })
+    await until(() => positionOf(rig) === 0, '平掉')
+    rig.fake.setPrice('BTCUSDT', 61_100)
+    expect(positionOf(rig)).toBe(0)
+  })
 })
 
 describe('没有回话', () => {
