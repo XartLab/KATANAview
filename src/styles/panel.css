@@ -3794,6 +3794,23 @@ button.kc-object-name:hover {
   min-height: 0;
   background: var(--table-bg, var(--kc-surface));
 }
+.kc-dom-my-orders {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  white-space: nowrap;
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-300);
+  border-bottom: 1px solid var(--line-100);
+}
+.kc-dom-my-orders > * {
+  flex: none;
+}
 .kc-canvas-table-status {
   flex: none;
   padding: 4px 8px;

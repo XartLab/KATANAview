@@ -8,6 +8,18 @@ msgstr ""
 "Language: zh-CN\n"
 
 #: src/panels/dom/DomBody.tsx
+msgid " · 前方约 {count} 笔 / {qty}"
+msgstr " · 前方约 {count} 笔 / {qty}"
+
+#: src/panels/dom/DomBody.tsx
+msgid " · 前量未知"
+msgstr " · 前量未知"
+
+#: src/panels/dom/DomBody.tsx
+msgid " · 条件单"
+msgstr " · 条件单"
+
+#: src/panels/dom/DomBody.tsx
 msgid "{code} 市场深度"
 msgstr "{code} 市场深度"
 
@@ -138,6 +150,7 @@ msgid "主题"
 msgstr "主题"
 
 #: src/panels/dom/dom-summary.ts
+#: src/panels/dom/DomBody.tsx
 msgid "买"
 msgstr "买"
 
@@ -270,6 +283,10 @@ msgstr "停在这里：点一下回到中间"
 msgid "全部回到中间"
 msgstr "全部回到中间"
 
+#: src/panels/dom/DomBody.tsx
+msgid "关闭点价"
+msgstr "关闭点价"
+
 #: src/panels/dom/spec.tsx
 msgid "最优买价"
 msgstr "最优买价"
@@ -348,6 +365,7 @@ msgid "单档 = 每个价位自己挂了多少；累计 = 从买一、卖一往�
 msgstr "单档 = 每个价位自己挂了多少；累计 = 从买一、卖一往外一档档加起来，量条按累计长度画"
 
 #: src/panels/dom/dom-summary.ts
+#: src/panels/dom/DomBody.tsx
 msgid "卖"
 msgstr "卖"
 
@@ -435,6 +453,10 @@ msgstr "合并"
 msgid "名义金额"
 msgstr "名义金额"
 
+#: src/panels/dom/DomBody.tsx
+msgid "回中"
+msgstr "回中"
+
 #: src/panels/dom/dom-views.ts
 #: src/panels/dom/spec.tsx
 msgid "回到中间"
@@ -448,6 +470,10 @@ msgstr "回到中间：买一回到中间那一行"
 #: src/panels/dom/DomBody.tsx
 msgid "回到中间并跟随行情"
 msgstr "回到中间并跟随行情"
+
+#: src/panels/dom/DomBody.tsx
+msgid "回到盘口"
+msgstr "回到盘口"
 
 #: src/panels/dom/spec.tsx
 msgctxt "tooltip"
@@ -501,6 +527,14 @@ msgid "委托 {0} · 第 {1} 笔 · {2} × {3}"
 msgstr "委托 {0} · 第 {1} 笔 · {2} × {3}"
 
 #: src/panels/dom/DomBody.tsx
+msgid "定位挂单"
+msgstr "定位挂单"
+
+#: src/panels/dom/DomBody.tsx
+msgid "定位挂单 · 拖动改价，× 撤该档"
+msgstr "定位挂单 · 拖动改价，× 撤该档"
+
+#: src/panels/dom/DomBody.tsx
 msgctxt "tooltip"
 msgid "实时订单簿未连上"
 msgstr "实时订单簿未连上"
@@ -536,6 +570,10 @@ msgstr "市场深度菜单"
 #: src/panels/dom/DomBody.tsx
 msgid "市场深度要实时订单簿与逐笔成交。"
 msgstr "市场深度要实时订单簿与逐笔成交。"
+
+#: src/panels/dom/DomBody.tsx
+msgid "开启点价"
+msgstr "开启点价"
 
 #: src/panels/dom/DomBody.tsx
 msgctxt "tooltip"
@@ -752,6 +790,10 @@ msgstr "显示时段成交量"
 msgid "显示资金费率"
 msgstr "显示资金费率"
 
+#: src/panels/dom/DomBody.tsx
+msgid "暂无挂单"
+msgstr "暂无挂单"
+
 #: src/panels/dom/spec.tsx
 msgid "未命名"
 msgstr "未命名"
@@ -851,6 +893,7 @@ msgctxt "tooltip"
 msgid "滚过之后，买一离中间超过这么多行就自动回到中间；0 = 不自动"
 msgstr "滚过之后，买一离中间超过这么多行就自动回到中间；0 = 不自动"
 
+#: src/panels/dom/DomBody.tsx
 #: src/panels/dom/spec.tsx
 msgid "点击下单"
 msgstr "点击下单"

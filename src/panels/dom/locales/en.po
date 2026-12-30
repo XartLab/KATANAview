@@ -8,6 +8,18 @@ msgstr ""
 "Language: en\n"
 
 #: src/panels/dom/DomBody.tsx
+msgid " · 前方约 {count} 笔 / {qty}"
+msgstr " · Ahead ≈ {count} orders / {qty}"
+
+#: src/panels/dom/DomBody.tsx
+msgid " · 前量未知"
+msgstr " · Queue unknown"
+
+#: src/panels/dom/DomBody.tsx
+msgid " · 条件单"
+msgstr " · Conditional"
+
+#: src/panels/dom/DomBody.tsx
 msgid "{code} 市场深度"
 msgstr "{code} DOM"
 
@@ -138,6 +150,7 @@ msgid "主题"
 msgstr "Theme"
 
 #: src/panels/dom/dom-summary.ts
+#: src/panels/dom/DomBody.tsx
 msgid "买"
 msgstr "Buy"
 
@@ -270,6 +283,10 @@ msgstr "Stays here: click to re-center"
 msgid "全部回到中间"
 msgstr "Re-center all"
 
+#: src/panels/dom/DomBody.tsx
+msgid "关闭点价"
+msgstr "Disable clicks"
+
 #: src/panels/dom/spec.tsx
 msgid "最优买价"
 msgstr "Best bid"
@@ -348,6 +365,7 @@ msgid "单档 = 每个价位自己挂了多少；累计 = 从买一、卖一往�
 msgstr "Level = resting size at each price level; Cumulative = running sum outward from best bid/ask, with depth bars scaled to cumulative size"
 
 #: src/panels/dom/dom-summary.ts
+#: src/panels/dom/DomBody.tsx
 msgid "卖"
 msgstr "Sell"
 
@@ -435,6 +453,10 @@ msgstr "Aggregated"
 msgid "名义金额"
 msgstr "Notional value"
 
+#: src/panels/dom/DomBody.tsx
+msgid "回中"
+msgstr "Recenter"
+
 #: src/panels/dom/dom-views.ts
 #: src/panels/dom/spec.tsx
 msgid "回到中间"
@@ -448,6 +470,10 @@ msgstr "Re-center: puts the Bid on the middle row"
 #: src/panels/dom/DomBody.tsx
 msgid "回到中间并跟随行情"
 msgstr "Recenter and follow market"
+
+#: src/panels/dom/DomBody.tsx
+msgid "回到盘口"
+msgstr "Return to market"
 
 #: src/panels/dom/spec.tsx
 msgctxt "tooltip"
@@ -501,6 +527,14 @@ msgid "委托 {0} · 第 {1} 笔 · {2} × {3}"
 msgstr ""
 
 #: src/panels/dom/DomBody.tsx
+msgid "定位挂单"
+msgstr "Locate order"
+
+#: src/panels/dom/DomBody.tsx
+msgid "定位挂单 · 拖动改价，× 撤该档"
+msgstr "Locate order · Drag to reprice, × cancels the level"
+
+#: src/panels/dom/DomBody.tsx
 msgctxt "tooltip"
 msgid "实时订单簿未连上"
 msgstr "Live order book not connected"
@@ -536,6 +570,10 @@ msgstr "DOM menu"
 #: src/panels/dom/DomBody.tsx
 msgid "市场深度要实时订单簿与逐笔成交。"
 msgstr "The DOM needs a live order book and trades."
+
+#: src/panels/dom/DomBody.tsx
+msgid "开启点价"
+msgstr "Enable click trading"
 
 #: src/panels/dom/DomBody.tsx
 msgctxt "tooltip"
@@ -752,6 +790,10 @@ msgstr "Show session volume"
 msgid "显示资金费率"
 msgstr "Show funding rate"
 
+#: src/panels/dom/DomBody.tsx
+msgid "暂无挂单"
+msgstr "No working orders"
+
 #: src/panels/dom/spec.tsx
 msgid "未命名"
 msgstr "Untitled"
@@ -851,6 +893,7 @@ msgctxt "tooltip"
 msgid "滚过之后，买一离中间超过这么多行就自动回到中间；0 = 不自动"
 msgstr "After scrolling, re-centers automatically when the Bid is more than this many rows from the middle; 0 = never"
 
+#: src/panels/dom/DomBody.tsx
 #: src/panels/dom/spec.tsx
 msgid "点击下单"
 msgstr ""

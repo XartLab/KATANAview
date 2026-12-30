@@ -15,6 +15,7 @@ import { domColumns, domDensity, domTracks } from './dom-layout'
 import { columnLabel } from '../kit/table/label-text'
 import { resolveColumns } from '../kit/config'
 import { MenuEntries } from '../kit/toolbar/MenuEntries'
+import { ToolButton } from '../kit/toolbar/PanelToolbar'
 import { GroupingTool } from '../kit/toolbar/GroupingTool'
 import { priceDecimals, resolveGrouping } from '../kit/toolbar/grouping'
 import { BookVenues } from '../kit/market/book-venues'
@@ -38,6 +39,7 @@ import { useDomPosition } from './use-dom-position'
 import { domSummary } from './dom-summary'
 import {
   DOM_CENTER,
+  DOM_LOCATE,
   DOM_CLEAR_CHANGES,
   DOM_CLEAR_TRADES,
   DOM_PAINTER,
@@ -164,7 +166,7 @@ function DomLadder({
   const sim1 = !aggregate && symbol === 'SIM1USDT-PERP.SIM'
   const compact = settings.queueLayout === true && !aggregate && (sim1 || !!orderDay)
   const { tracks: columns, minWidth } = compact
-    ? queueTracks(settings)
+    ? queueTracks(settings, !!trading.account && (showTrade || trading.marks.length > 0))
     : domTracks(projected, settings, (price ?? 0).toFixed(precision))
   const theme = String(settings.theme)
   const pairTrades = settings.flowLayout === 'merged'
@@ -395,6 +397,44 @@ function DomLadder({
               <span className="kc-dom-pressure-label is-sell">
                 {pressure === null ? t`卖 —` : t`卖 ${100 - pressure}%`}
               </span>
+            </div>
+          )}
+          {compact && trading.account && (
+            <div className="kc-dom-my-orders">
+              <ToolButton
+                label={t`点击下单`}
+                pressed={showTrade}
+                onClick={() => ctx.dispatch({ type: 'set', key: 'tradeBar', value: !showTrade })}
+              >
+                {showTrade ? t`关闭点价` : t`开启点价`}
+              </ToolButton>
+              {trading.marks.length === 0 && <span>{t`暂无挂单`}</span>}
+              {trading.marks.map((mark) => {
+                const front = sim1 && !mark.stop ? status.ahead?.[mark.id] : undefined
+                const label = t`定位挂单`
+                const count = front?.count ?? 0
+                const qty = front ? Number(front.qty.toPrecision(5)) : 0
+                return (
+                  <ToolButton
+                    key={mark.id}
+                    label={label}
+                    title={showTrade ? t`定位挂单 · 拖动改价，× 撤该档` : label}
+                    onClick={() => paintHandle.current?.input({ type: 'command', name: DOM_LOCATE + mark.id })}
+                  >
+                    {mark.side === 'buy' ? t`买` : t`卖`} {mark.qty} @ {(mark.ticks * tick).toFixed(precision)}
+                    {mark.stop
+                      ? t` · 条件单`
+                      : front
+                        ? t` · 前方约 ${count} 笔 / ${qty}`
+                        : sim1
+                          ? t` · 前量未知`
+                          : null}
+                  </ToolButton>
+                )
+              })}
+              {trading.marks.length > 0 && (
+                <ToolButton label={t`回到盘口`} onClick={() => commands.current?.center()}>{t`回中`}</ToolButton>
+              )}
             </div>
           )}
           {hasL3 && (

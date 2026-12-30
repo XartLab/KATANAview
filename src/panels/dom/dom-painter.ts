@@ -108,6 +108,7 @@ export type DomSummary = { bid: [price: number, amount: number] | null; ask: [pr
  */
 export type DomStatus = {
   queueReady?: boolean
+  ahead?: Record<string, { count: number; qty: number }>
   orderNotice?: string | null
   centerPrice?: number
   alarm?: number
@@ -143,6 +144,7 @@ export const HOVER_READOUT_HEIGHT = 22
 /** 读屏摘要多久采一次（毫秒）。 */
 export const DOM_SUMMARY_MS = 1000
 
+export const DOM_LOCATE = 'locate-order:'
 export const DOM_CENTER = 'center'
 /** 清空主动买卖与最新成交（ATAS 的 Clear Current Trades）。 */
 export const DOM_CLEAR_TRADES = 'clear-trades'
@@ -250,11 +252,38 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
   let orders: OrderEventBook | null = null
   let queues: ReturnType<typeof groupOrders> | undefined
   let queueStep = 0
+  // 模拟账户不进行情簿。首次看到限价单时截取同价队列，只追踪当时排在前面的委托。
+  const positions = new Map<string, { mark: DomOrderMark; ids: Set<string> }>()
+  const updateAhead = () => {
+    const marks = view.trade?.orders.filter((mark) => !mark.stop) ?? []
+    if (!marks.length && !positions.size) return
+    const ahead: NonNullable<DomStatus['ahead']> = Object.create(null)
+    for (const id of positions.keys()) if (!marks.some((mark) => mark.id === id)) positions.delete(id)
+    for (const mark of marks) {
+      const index = (mark.side === 'buy' ? bidBucket : askBucket)(mark.ticks, view.step)
+      const level =
+        queues
+          ?.get(index)
+          ?.filter((order) => order.side === mark.side && Math.round(order.price / view.tick) === mark.ticks) ?? []
+      const old = positions.get(mark.id)
+      const reset = !old || old.mark.ticks !== mark.ticks || old.mark.side !== mark.side || old.mark.qty < mark.qty
+      if (reset && !level.length) {
+        positions.delete(mark.id)
+        continue
+      }
+      const front = reset ? level : level.filter((order) => old.ids.has(order.id))
+      positions.set(mark.id, { mark, ids: new Set(front.map((order) => order.id)) })
+      ahead[mark.id] = { count: front.length, qty: front.reduce((sum, order) => sum + order.remaining, 0) }
+    }
+    if (JSON.stringify(status.ahead) !== JSON.stringify(ahead)) report({ ahead })
+  }
   const onDepth = (update: DepthUpdate) => {
     queues = undefined
     if (disposed || (!update.snapshot && book.time === null)) return
     if (sim) {
       if (update.snapshot) {
+        positions.clear()
+        report({ ahead: undefined })
         orders = update.orderEvents ? new OrderEventBook() : null
         changes.clear()
       }
@@ -283,7 +312,8 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
     if (sim) {
       orders = null
       queues = undefined
-      report({ queueReady: false })
+      positions.clear()
+      report({ queueReady: false, ahead: undefined })
     }
     book = new OrderBook()
     now = 0
@@ -471,6 +501,10 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
     view(next) {
       const previous = view
       view = next as DomView
+      if (previous.trade?.account !== view.trade?.account) {
+        positions.clear()
+        report({ ahead: undefined })
+      }
       if (
         !view.trade?.interactive ||
         previous.trade?.account !== view.trade?.account ||
@@ -498,7 +532,18 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
           pending = null
           drag = null
         } else if (input.name === DOM_CENTER) centerCommand()
-        else if (input.name === DOM_CLEAR_TRADES) tally.clear()
+        else if (input.name.startsWith(DOM_LOCATE)) {
+          const id = input.name.slice(DOM_LOCATE.length)
+          const mark = view.trade?.orders.find((order) => order.id === id)
+          if (!mark) return
+          if (view.linkedTop !== undefined) env.report({ ...status, centerPrice: mark.ticks * view.tick })
+          else {
+            const index = (mark.side === 'buy' ? bidBucket : askBucket)(mark.ticks, view.step)
+            anchor = topForCenter(index, Math.floor(Math.ceil(size.height / rowHeight) / 2))
+            locked = true
+            wheel = 0
+          }
+        } else if (input.name === DOM_CLEAR_TRADES) tally.clear()
         else if (input.name === DOM_RESTORE_TRADES) tally.restore()
         else if (input.name === DOM_RESET_PROFILE) {
           tally.reset()
@@ -642,6 +687,7 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
         queueStep = view.step
         queues = groupOrders(orders, view.tick, view.step)
       }
+      if (sim && queues) updateAhead()
       drawDom(g, best === null ? [] : rows, columns, {
         queues,
         pointer: cursor,

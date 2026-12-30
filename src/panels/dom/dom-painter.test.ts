@@ -9,6 +9,7 @@ import type { PainterEnv } from '../kit/paint/paint-protocol'
 import { DOM_COLUMN_IDS, type DomPalette } from './dom-draw'
 import {
   DOM_CENTER,
+  DOM_LOCATE,
   DOM_UNFOLLOW,
   DOM_CLEAR_CHANGES,
   DOM_CLEAR_TRADES,
@@ -538,6 +539,21 @@ describe('点价下单：指针 → 动作（#1700）', () => {
     rig.painter.draw()
     return rig
   }
+  it('定位远端小额挂单不触发交易，回中恢复跟随', () => {
+    const rig = ready([{ ...mineOrder, ticks: 60, qty: 0.001 }])
+    try {
+      rig.painter.input({ type: 'command', name: DOM_LOCATE + mineOrder.id })
+      rig.painter.draw()
+      expect(rig.texts).toContain('0.001')
+      expect(rig.statuses.at(-1)?.follow).toBe(false)
+      rig.painter.input({ type: 'command', name: DOM_CENTER })
+      rig.painter.draw()
+      expect(rig.statuses.at(-1)?.follow).toBe(true)
+      expect(rig.statuses.some((s) => s.act)).toBe(false)
+    } finally {
+      rig.painter.dispose()
+    }
+  })
   const pointer = (rig: ReturnType<typeof ready>, phase: 'down' | 'move' | 'up', x: number, y: number, more = {}) =>
     rig.painter.input({ type: 'pointer', phase, x, y, ...more })
   it('右键买止损和 V 卖止损按触发价带保护，错侧不发，锁定不发', async () => {
@@ -784,6 +800,15 @@ it('SIM1 逐笔成交只扣队首一次，挂撤与成交分开，断开后不�
   const { painter, source, statuses, texts } = setup(
     {
       simOrders: true,
+      trade: {
+        account: 'demo',
+        interactive: false,
+        placeable: false,
+        orders: [
+          { id: 'mine', side: 'buy', ticks: 100, qty: 1, stop: false },
+          { id: 'conditional', side: 'buy', ticks: 100, qty: 1, stop: true },
+        ],
+      },
       columns: ['mbo', 'price', 'size', 'orderCount', 'combined'].map((id) => ({ id, visible: true, width: 100 })),
     },
     'SIM1USDT-PERP.SIM',
@@ -821,6 +846,7 @@ it('SIM1 逐笔成交只扣队首一次，挂撤与成交分开，断开后不�
       ],
     })
     painter.draw()
+    expect(statuses.at(-1)?.ahead).toEqual({ mine: { count: 2, qty: 8.75 } })
     expect(statuses.at(-1)?.hover?.lot?.remaining).toBe(0.75)
     expect(texts).toContain('8.75')
     expect(texts).toContain('1.25')
@@ -834,9 +860,13 @@ it('SIM1 逐笔成交只扣队首一次，挂撤与成交分开，断开后不�
     })
     painter.draw()
     expect(texts).toContain('−2.75')
+    source.depth({ time: 4, snapshot: false, bids: [{ price: 100, amount: 9 }], asks: [], orderEvents: [add(6, 3)] })
+    painter.draw()
+    expect(statuses.at(-1)?.ahead).toEqual({ mine: { count: 2, qty: 6 } })
     source.live(false)
     painter.draw()
     expect(statuses.at(-1)?.hover).toBeNull()
+    expect(statuses.at(-1)?.ahead).toBeUndefined()
     expect(texts).not.toContain('8.75')
   } finally {
     painter.dispose()

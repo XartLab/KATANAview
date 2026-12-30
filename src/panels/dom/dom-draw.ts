@@ -746,6 +746,10 @@ function drawMine(
   format: AmountFormat | undefined,
   trade: NonNullable<DrawOptions['trade']> | null,
 ) {
+  const quantity = (value: number) => {
+    const label = formatAmount(value, format)
+    return value > 0 && Number(label) === 0 ? String(Number(value.toPrecision(5))) : label
+  }
   const cell = row.mine ?? null
   const interactive = trade?.interactive !== false
   const body = Math.max(0, span - (interactive ? CANCEL_ZONE : 0))
@@ -756,17 +760,7 @@ function drawMine(
     g.lineWidth = 1
     g.strokeRect(x + 1.5, y + 1.5, span - 3, rowHeight - 3)
     g.setLineDash([])
-    barredText(
-      g,
-      formatAmount(trade.ghost.qty, format),
-      x + body / 2,
-      y + rowHeight / 2,
-      'center',
-      color,
-      font,
-      below,
-      null,
-    )
+    barredText(g, quantity(trade.ghost.qty), x + body / 2, y + rowHeight / 2, 'center', color, font, below, null)
   }
   if (cell === null) return
   const faded = trade !== null && cell.ids.every((id) => trade.dragging.has(id))
@@ -783,7 +777,7 @@ function drawMine(
     g.fillStyle = part.color
     g.fillRect(left + 1, y + 1, width - 1, rowHeight - 2)
     g.globalAlpha = faded ? 0.35 : 1
-    const label = `${cell.stop ? 'S ' : ''}${formatAmount(part.value, format)}`
+    const label = `${cell.stop ? 'S ' : ''}${quantity(part.value)}`
     barredText(
       g,
       label,
