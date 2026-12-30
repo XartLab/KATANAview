@@ -45,9 +45,14 @@ export const dropSlow = (perFile, slow) => {
 const testStem = (file) => basename(file).replace(/\.(?:test|spec)\.[cm]?[jt]sx?$/, '')
 const sourceStem = (file) => basename(file).replace(/\.[cm]?[jt]sx?$/, '')
 
+// 下单检查台：改动引得到它就跑，超预算也不削掉（会重复下单、丢止损的错靠它抓，#3585）。
+const ORDER_CHECKS = 'scripts/order-model.test.ts'
+
 // 枢纽文件的「近旁」测试：相关清单里与改动文件在同一目录的，加上同名测试（x.ts → x.test.ts，不论放在哪个目录）。
 export const nearTests = (file, related) =>
-  related.filter((test) => dirname(test) === dirname(file) || testStem(test) === sourceStem(file))
+  related.filter(
+    (test) => test === ORDER_CHECKS || dirname(test) === dirname(file) || testStem(test) === sourceStem(file),
+  )
 
 // perFile：改动文件 → 它各自的相关测试文件（相对仓库根、斜杠分隔）。
 // 返回 files（要跑的）、total（全部相关的，去重）、hubs（超预算的枢纽文件与它们被削到几个）、partial（是否削了）。
