@@ -41,6 +41,7 @@ const THEMES = [
 ] as const
 
 const fields: FieldSpec[] = [
+  { key: 'queueLayout', label: msg`MBO 排队视图`, tab: 'display', type: 'bool', default: false },
   {
     key: 'density',
     label: msg`行密度`,

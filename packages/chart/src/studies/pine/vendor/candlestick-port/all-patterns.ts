@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@6d6e7ec (v0.10.0), src/candlestick-port/all-patterns.ts; see ./LICENSE.
+// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@33efa6f (v0.30.0), src/candlestick-port/all-patterns.ts; see ./LICENSE.
 /**
  * Port of "_All Candlestick Patterns_.pine": every pattern in one indicator,
  * with the per-family enable toggles, the Pattern Type filter and the three
@@ -13,6 +13,8 @@
  * - patterns are evaluated and labelled in the composite's order;
  * - a bearish Kicking label also draws a neutral "Collection" label below the bar
  *   (the Pine source creates it inside the Kicking - Bearish block).
+ *
+ * Reference: Steve Nison, Japanese Candlestick Charting Techniques (1991).
  */
 import { indicator, alertcondition, plotshape, input, color } from 'oakscriptjs/script'
 import { candleProps, trendInputs } from './candle-props'
@@ -61,7 +63,7 @@ const FAMILY_DEFAULTS: ReadonlyArray<readonly [string, boolean]> = [
 ]
 
 /** Pattern names in the order the composite evaluates them (and creates their labels). */
-const PINE_ORDER: readonly string[] = [
+const PATTERN_ORDER: readonly string[] = [
   'On Neck - Bearish',
   'Rising Window - Bullish',
   'Falling Window - Bearish',
@@ -108,7 +110,7 @@ const PINE_ORDER: readonly string[] = [
   'Kicking - Bearish',
 ]
 
-const PATTERNS: readonly PatternDef[] = PINE_ORDER.map((name) => {
+const PATTERNS: readonly PatternDef[] = PATTERN_ORDER.map((name) => {
   const def = getPattern(name)
   if (!def) throw new Error(`candlestick-port: unknown pattern ${name}`)
   return def

@@ -3,6 +3,7 @@ import { chromium, expect, type Browser, type Page } from '@playwright/test'
 import { fileURLToPath } from 'node:url'
 import { createServer, type ViteDevServer } from 'vite'
 import { afterAll, beforeAll, it } from 'vite-plus/test'
+import { warmUp } from '../../ui/browser-test-support'
 
 // 和 TrialBar 一样用真实 DOM。只替换外部读数，保留工作区的 React 生命周期、分页和表格菜单。
 const fixture = `
@@ -102,6 +103,7 @@ beforeAll(async () => {
   await server.listen()
   origin = server.resolvedUrls!.local[0] + '__today_test'
   browser = await chromium.launch(process.platform === 'win32' ? { executablePath: chromium.executablePath() } : {})
+  await warmUp(browser, server, '/__today_test')
 }, 120000)
 afterAll(async () => {
   await browser?.close()

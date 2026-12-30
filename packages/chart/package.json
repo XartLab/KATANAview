@@ -67,7 +67,7 @@
   },
   "dependencies": {
     "@ixjb94/indicators": "^1.2.6",
-    "oakscriptjs": "^0.13.2"
+    "oakscriptjs": "^0.29.0"
   },
   "devDependencies": {
     "@arethetypeswrong/cli": "0.18.6",

@@ -32,6 +32,7 @@
 }
 /* 编辑布局时在格点上打点：点距是一列宽、一行高（BoardBody 写的 --board-col / --board-row），拖格子时看得见往哪一格落。 */
 .kc-board.is-edit .kc-board-grid {
+  user-select: none;
   background:
     radial-gradient(circle, var(--ink-300) 1px, transparent 1.5px) calc(var(--board-col) / -2)
       calc(var(--board-row) / -2) / var(--board-col) var(--board-row),
@@ -1345,7 +1346,7 @@
   flex-direction: column;
   min-height: 110px;
 }
-.kc-board-tile .kc-an-slot > :has(> .kc-an-buckets),
+.kc-board-tile .kc-an-slot > div:has(> .kc-an-buckets),
 .kc-board-tile .kc-an-slot > * > .kc-an-buckets {
   display: flex;
   flex: 1 1 0;
@@ -1374,4 +1375,112 @@
 }
 .kc-board :is(.kc-an-compare-head, .kc-an-compare-tally) {
   column-gap: var(--space-2);
+}
+/* 看板的表把所有行都挂着（表高等于行数乘行高，由格子滚）：一次两百行、六千个节点。
+   滚不到的行不算样式、不排版、不画，切页签、来数据时只算看得见的那十来行；行高是定的，跳过也不影响滚动条。 */
+.kc-board .k-grid:not(.is-auto) .k-grid-row {
+  content-visibility: auto;
+}
+
+/* 头一次在取：几行灰条从格头下面排起，不把「取数中」摆在一整格空白中间。 */
+.kc-board-loading {
+  position: absolute;
+  inset: 28px 0 0;
+  z-index: 1;
+  overflow: hidden;
+  padding: 8px 12px;
+  background: var(--kc-surface);
+}
+/* 名称放不下时收成省略号，不从字中间切断：单元格是 flex，里面直接是字时省略号不出，这种改成块（行高就是整行，照样居中）。 */
+.kc-board .k-grid-cell[data-type='text']:not(.is-end, :has(*)) {
+  display: block;
+}
+/* 最新涨停的题材筛选：几十个标签原来占满整格，看不到票。只留两行，别的在里面滚。 */
+.kc-board-tile-body .k-cntl-chips {
+  overflow: hidden auto;
+  flex-wrap: wrap;
+  width: 100%;
+  max-height: 44px;
+}
+/* 云图按自己的高决定画不画控件，所以高只能由格子定：由内容撑的话，画了变高、不画变矮，每帧来回跳。 */
+.kc-board-tile-body .kc-an-stack.is-column:has(> .kc-an-slot .kc-an-heat) {
+  flex: 1 1 0;
+}
+.kc-board-tile-body .kc-an-slot:has(.kc-an-heat) {
+  display: flex;
+  flex: 1 0 0;
+  flex-direction: column;
+  min-height: 120px;
+}
+.kc-board-tile-body .kc-an-heat {
+  flex: 1 1 0;
+}
+.kc-board-tile-body .kc-an-heat > .k-mheat {
+  flex: 1 1 0;
+}
+/* 云图在格子里铺满剩下的高，不再撑到 240px 被格底切掉；板块没有图标，小块不写孤零零一个字，悬停看全名。 */
+.kc-board-tile-body .k-mheat > .k-mheat-plot,
+.kc-board-tile-body .k-mheat .k-mheat-plot {
+  min-height: 0;
+}
+.kc-board-tile-body .k-mheat-logo,
+.kc-board-tile-body .k-mheat-cell[data-labelled='false'] > span {
+  display: none;
+}
+.kc-an-heat-more {
+  flex: none;
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+/* 只画了一部分时，它自带的「只数、上涨、下跌」数的是画出来的，不是全部：不出。块里名字也只写一遍（没有代码，代码位写的就是名字）。 */
+.kc-an-heat.is-top .k-mheat-summary,
+.kc-board-tile-body .k-mheat-name {
+  display: none;
+}
+/* 报头没有格头，说明的 ⓘ 浮在右上角：正文让出它的宽，不压住字。 */
+.kc-board:not(.is-edit) .kc-board-tile.is-masthead:not(.is-max) > .kc-board-tile-body {
+  padding-right: 20px;
+}
+/* 报头浮着的说明、窄格头：只留三角图标，字在悬停和点开里，不压住数、不把页签挤成一个字。 */
+.kc-board-tile.is-masthead:not(.is-max) .kc-board-info > span {
+  display: none;
+}
+@container board-head (width < 440px) {
+  .kc-board-info > span {
+    display: none;
+  }
+}
+/* 矮屏的报头放不下第三个题材：整行不出。 */
+@container masthead (height < 56px) {
+  .kc-rh-span > p:nth-of-type(n + 3) {
+    display: none;
+  }
+}
+/* 矮屏的报头：涨跌分布的档位写一行，不折成两行把柱子顶出去。 */
+@container masthead (max-height: 96px) {
+  .kc-board .k-dist-label .kc-an-bin {
+    display: inline-flex;
+    white-space: nowrap;
+  }
+  .kc-board .k-dist-label .kc-an-bin > span {
+    flex: none;
+  }
+  /* 一档只有 27px 宽，「-7~-5」跟隔壁连成一串：写起点，整段在悬停里。 */
+  .kc-board .k-dist-label .kc-an-bin:not(.is-fold) > span + span {
+    display: none;
+  }
+  .kc-board .k-dist-label {
+    display: flex;
+    justify-content: center;
+    overflow: visible;
+  }
+}
+/* 矮格子里异动的筛选只留一行，别的在里面滚：两行占满后一只票都看不到。 */
+@container board-tile (height < 170px) {
+  .kc-im .k-chips {
+    flex: none;
+    overflow: hidden auto;
+    max-height: 24px;
+  }
 }

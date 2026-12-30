@@ -76,6 +76,8 @@ async function pickMany(page: Page, trigger: string, names: string[]) {
 }
 
 test('A 股异动规则：建三条，拨到触发，规则行写已触发，收件箱有依据', async ({ page, lane }) => {
+  // 默认窗口加上右侧图标栏的 46px：收件箱窄于 600px 会收成单栏，这条测的是双栏。
+  await page.setViewportSize({ width: 1600 + 46, height: 900 })
   test.setTimeout(180_000)
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))

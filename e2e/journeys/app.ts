@@ -39,6 +39,9 @@ export { expect }
 
 /** 默认工作区里的第一张图表。 */
 export const chart = (page: Page) => page.locator('.kc-panel', { has: page.locator('.kc-chart-plot') }).first()
+/** 图表的工具条：单图时在顶栏里，多图时在格子头上。 */
+export const chartBar = (page: Page) =>
+  page.locator('.kc-lifted-tools, .kc-panel:has(.kc-chart-plot) .kc-panel-header').first()
 
 /**
  * 点图表工具条上的按钮；工具条窄了把它收进「更多工具」时，走真实路径：打开「更多工具」菜单，点里面同名的一项。
@@ -48,10 +51,11 @@ export const chart = (page: Page) => page.locator('.kc-panel', { has: page.locat
 export async function clickChartTool(page: Page, name: string | RegExp, done?: () => Promise<boolean>) {
   await expect(async () => {
     if (done && (await done())) return
-    const direct = chart(page).getByRole('button', { name })
+    const direct = chartBar(page).getByRole('button', { name })
     if (await direct.isVisible()) return await direct.click({ timeout: 2_000 })
     const menu = page.getByRole('menu', { name: '更多工具' })
-    if (!(await menu.isVisible())) await chart(page).getByRole('button', { name: '更多工具' }).click({ timeout: 2_000 })
+    if (!(await menu.isVisible()))
+      await chartBar(page).getByRole('button', { name: '更多工具' }).click({ timeout: 2_000 })
     await menu.getByRole('menuitem', { name }).click({ timeout: 2_000 })
   }).toPass({ timeout: 15_000 })
 }
@@ -96,7 +100,7 @@ export async function addPanelBelowDepth(page: Page, name: string) {
 export async function openAndConnect(page: Page) {
   await openApp(page)
   await page.getByRole('button', { name: '连接模拟行情' }).click()
-  await expect(chart(page).getByRole('button', { name: /^品种：/ })).toBeVisible({ timeout: 20_000 })
+  await expect(chartBar(page).getByRole('button', { name: /^品种：/ })).toBeVisible({ timeout: 20_000 })
 }
 
 /** 新工作区默认直接提交。要核对确认框的流程，先从面板设置里打开名义价值门槛。 */

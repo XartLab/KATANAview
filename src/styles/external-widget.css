@@ -40,4 +40,7 @@
 .kc-xwidget-host iframe {
   display: block;
   border: 0;
+  /* TradingView 的页面没声明 color-scheme，按浅色算；跟外面不一致时浏览器会给 iframe 垫不透明白底，透明的小组件就成了白底。
+     不能写 normal：应用页面声明了深色，normal 会跟着变深色。 */
+  color-scheme: light;
 }

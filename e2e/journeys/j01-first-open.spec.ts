@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Page } from '@playwright/test'
-import { chart, expect, openAndConnect, test } from './app'
+import { chart, chartBar, expect, openAndConnect, test } from './app'
 import { openApp } from '../enter-app'
+import { newFromTemplate } from '../new-from-template'
 
 // J01 第一次打开到看见行情（docs/product/journeys.md）：参考 OpenMarket、TradingView 一打开就有数据，ATAS 的连接窗口。
 // 默认交易布局走真实首屏，恢复布局、切自选与订单簿、从模板打开监控都经界面操作。
@@ -25,9 +26,7 @@ test('J01 已开启模拟行情时首次进入和从模板新建直接看到行�
   await expect(plot).toContainText(/最新一根.*现价 \d/, { timeout: 20_000 })
   const instrument = await plot.getAttribute('aria-label')
   for (const name of ['策略运行', '专业（盘口在右）']) {
-    await page.getByRole('button', { name: '新建', exact: true }).click()
-    await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
-    await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name, exact: true }).click()
+    await newFromTemplate(page, name)
     await expect(page.getByRole('navigation', { name: '工作区' }).getByRole('link', { name })).toBeVisible()
     await expect(plot).toHaveAttribute('aria-label', instrument!)
     await expect(plot).toContainText(/最新一根.*现价 \d/, { timeout: 20_000 })
@@ -65,7 +64,7 @@ test('J01 第一次打开：交易首屏看行情、切换订单簿、恢复布�
 
   await test.step('2. 连接模拟行情后，自选点行切换订单簿的品种，账户保持可见，下单跟随品种。', async () => {
     await chart(page).getByRole('button', { name: '连接模拟行情' }).click()
-    await expect(chart(page).getByRole('button', { name: /^品种：SIM1USDT-PERP\.SIM/ })).toBeVisible({
+    await expect(chartBar(page).getByRole('button', { name: /^品种：SIM1USDT-PERP\.SIM/ })).toBeVisible({
       timeout: 20_000,
     })
     await expect(chart(page).getByRole('group', { name: 'SIM1USDT.P 图表' })).toContainText(/最新一根.*现价 \d/)
@@ -74,7 +73,7 @@ test('J01 第一次打开：交易首屏看行情、切换订单簿、恢复布�
     await expect(row).toBeVisible({ timeout: 20_000 })
     expect(await watchlist.getByRole('row').count()).toBeGreaterThan(5)
     await row.click()
-    await expect(chart(page).getByRole('button', { name: /^品种：SIM2USDT-PERP\.SIM/ })).toBeVisible()
+    await expect(chartBar(page).getByRole('button', { name: /^品种：SIM2USDT-PERP\.SIM/ })).toBeVisible()
     await tabs.getByRole('tab', { name: /^订单簿/ }).click()
     await expect(main.getByRole('region', { name: /^订单簿 SIM2USDT\.P/ })).toBeVisible()
     await expect(plot.getByRole('group', { name: 'SIM2USDT.P 图表' })).toBeVisible()
@@ -85,15 +84,15 @@ test('J01 第一次打开：交易首屏看行情、切换订单簿、恢复布�
 
   await test.step('3. 新建 › 从模板新建：今天、监控、交易排在最前（按任务命名）。', async () => {
     await page.getByRole('button', { name: '新建', exact: true }).click()
-    await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
-    const items = page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem')
-    await expect(items.nth(0)).toHaveText('今天')
-    await expect(items.nth(1)).toHaveText('监控')
-    await expect(items.nth(2)).toHaveText('交易')
-    await expect(items.filter({ hasText: /^A 股复盘$/ })).toHaveCount(1)
-    await expect(items.filter({ hasText: /^A 股盘面$/ })).toHaveCount(0)
+    await page.getByRole('menuitem', { name: '从模板新建…' }).click()
+    const library = page.getByRole('dialog', { name: '模板库' })
+    const items = library.getByRole('list', { name: '模板' }).getByRole('listitem')
+    for (const [index, name] of ['今天', '监控', '交易'].entries())
+      await expect(items.nth(index).getByRole('button', { name, exact: true })).toBeVisible()
+    await expect(items.getByRole('button', { name: 'A 股复盘', exact: true })).toHaveCount(1)
+    await expect(items.getByRole('button', { name: 'A 股盘面', exact: true })).toHaveCount(0)
     await page.keyboard.press('Escape')
-    await page.keyboard.press('Escape')
+    await expect(library).toHaveCount(0)
   })
 
   await test.step('4. 关掉下单窗格，恢复默认布局后回到交易三格。', async () => {
@@ -113,9 +112,7 @@ test('J01 第一次打开：交易首屏看行情、切换订单簿、恢复布�
   })
 
   await test.step('4b. 四格交易保留左侧自选、中间主图、右侧下单，账户横跨底部。', async () => {
-    await page.getByRole('button', { name: '新建', exact: true }).click()
-    await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
-    await page.getByRole('menuitem', { name: '四格交易', exact: true }).click()
+    await newFromTemplate(page, '四格交易')
     await expect(watchlist).toBeVisible()
     await expect(plot).toBeVisible()
     await expect(accounts).toBeVisible()
@@ -157,15 +154,13 @@ test('J01 第一次打开：交易首屏看行情、切换订单簿、恢复布�
     await expect.poll(async () => (await ticket.boundingBox())?.width).toBeCloseTo(right!.width, 0)
     await tabs.getByRole('tab', { name: '自选', exact: true }).press('Delete')
     await expect(page.getByRole('button', { name: /^交易复盘/ })).toBeVisible()
-    await page.getByRole('button', { name: '自选', exact: true }).click()
+    await page.getByRole('button', { name: '自选', exact: true }).filter({ hasText: '自选' }).click()
     await expect(watchlist.getByRole('row').filter({ hasText: 'SIM2USDT' })).toBeVisible()
     await expect(plot).toBeVisible()
   })
 
   await test.step('5. 从模板新建监控，检查收件箱空态、引擎说明和急停入口。', async () => {
-    await page.getByRole('button', { name: '新建', exact: true }).click()
-    await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
-    await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: '监控', exact: true }).click()
+    await newFromTemplate(page, '监控')
     await expect(main.getByRole('region', { name: /^收件箱/ })).toContainText('还没有新消息')
     await expect(accounts).toBeVisible()
     const run = main.getByRole('region', { name: /^运行中心/ })
@@ -196,7 +191,7 @@ test('J01 已存交易布局重开后保留图表、自选、市场深度与账�
   const main = page.getByRole('main')
   await openApp(page)
   await chart(page).getByRole('button', { name: '连接模拟行情' }).click()
-  await expect(chart(page).getByRole('button', { name: /^品种：SIM1USDT-PERP\.SIM/ })).toBeVisible({
+  await expect(chartBar(page).getByRole('button', { name: /^品种：SIM1USDT-PERP\.SIM/ })).toBeVisible({
     timeout: 20_000,
   })
   const watchlist = main.getByRole('region', { name: /^自选/ })
@@ -208,7 +203,7 @@ test('J01 已存交易布局重开后保留图表、自选、市场深度与账�
 
 test('J01 新开的面板跟着联动组看同一个品种', async ({ page, lane: _lane }) => {
   await openAndConnect(page)
-  await expect(chart(page).getByRole('button', { name: /^品种：SIM1USDT-PERP\.SIM/ })).toBeVisible()
+  await expect(chartBar(page).getByRole('button', { name: /^品种：SIM1USDT-PERP\.SIM/ })).toBeVisible()
   // 从「新建 › 新面板」开一个磁带：不用再选品种、也不用再手动接联动组，直接是图表在看的那个品种。
   await page.getByRole('button', { name: '新建' }).click()
   await page.getByRole('menuitem', { name: '新面板' }).click()
@@ -312,7 +307,7 @@ test('J01 工作区教程不挡工作区：卡片外的 Esc 归工作区，模�
   await test.step('1. 教程开着、焦点在面板的设置栏里时按 Esc：设置栏关上（它看 defaultPrevented），教程还在第 1 步。', async () => {
     await openApp(page, '/', { tour: true })
     await expect(tour).toContainText('第 1 步，共 3 步')
-    await chart(page).getByRole('button', { name: '设置', exact: true }).click()
+    await chartBar(page).getByRole('button', { name: '设置', exact: true }).click()
     const dock = page.getByRole('complementary', { name: '设置' })
     await expect(dock).toBeVisible()
     await dock.getByRole('button').first().focus()
@@ -379,6 +374,17 @@ test('J01 工作区教程不挡工作区：卡片外的 Esc 归工作区，模�
   })
 })
 
+test('J01 切到交易复盘时，图表的工具条不留在顶栏，回到交易台再出现', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 900 })
+  await openApp(page, '/', { firstScreen: true })
+  const tools = page.locator('.kc-topbar-tools .kc-lifted-tools')
+  await expect(tools).toBeVisible()
+  await page.getByRole('button', { name: /^交易复盘/ }).click()
+  await expect(tools).toHaveCount(0)
+  await page.getByRole('button', { name: '交易台', exact: true }).click()
+  await expect(tools).toBeVisible()
+})
+
 test('J01 工作区教程在交易首屏上：三步的高亮框各套着它讲的那个元素，卡片贴在框下面', async ({ page, lane: _lane }) => {
   test.setTimeout(60_000)
   const tour = page.getByRole('dialog', { name: '工作区教程' })
@@ -400,7 +406,7 @@ test('J01 工作区教程在交易首屏上：三步的高亮框各套着它讲�
     await expect(page.getByRole('main').getByRole('region', { name: /^图表/ })).toBeVisible()
     await expect(tour).toContainText('第 1 步，共 3 步')
     await expect(tour.getByRole('heading', { name: '格子与页签' })).toBeVisible()
-    await expect.poll(() => ringFits('.kc-pane .kc-panel-header')).toBe(true)
+    await expect.poll(() => ringFits('.kc-pane .kc-panel-header.is-tabbed')).toBe(true)
     await expect.poll(() => cardHugsRing(page)).toBe(true)
     await expect(page.locator('.kc-pane').first().locator('.kc-chart-plot')).toBeVisible()
   })
@@ -465,7 +471,7 @@ test.describe('数据源只有 K 线', () => {
     await test.step('连上这个数据源，图表画出 K 线。', async () => {
       await openApp(page)
       await chart(page).getByRole('button', { name: '连接模拟行情' }).click()
-      await expect(chart(page).getByRole('button', { name: /^品种：SIM1USDT-PERP\.SIM/ })).toBeVisible({
+      await expect(chartBar(page).getByRole('button', { name: /^品种：SIM1USDT-PERP\.SIM/ })).toBeVisible({
         timeout: 20_000,
       })
       await expect(chart(page).getByRole('group', { name: 'SIM1USDT.P 图表' })).toContainText(/最新一根.*现价 \d/)

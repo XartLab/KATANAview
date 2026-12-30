@@ -8,6 +8,10 @@ const KEY_LABEL = 'katana-qmt-order-v1'
 
 /** 令牌有效期（毫秒）：签发后立刻发出，30 秒远大于局域网往返；桥最长认 60 秒（auth.py 的 MAX_TTL_MS）。 */
 export const TOKEN_TTL_MS = 30_000
+/** 桥容两边的钟差多少（auth.py 的 SKEW_MS）：过期以后这么久之内还认。 */
+const SKEW_MS = 5_000
+/** 一个下单命令发出去以后，桥最晚多久还可能收下它；再晚令牌就过期，桥不碰 QMT。 */
+export const LANDS_MS = TOKEN_TTL_MS + SKEW_MS
 
 export type SignedCommand =
   | { op: 'order'; code: string; side: 'buy' | 'sell'; qty: number; price: string; remark: string }

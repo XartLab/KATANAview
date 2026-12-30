@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: MIT
-// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@6d6e7ec (v0.10.0), src/standard/historical-volatility.ts; see ./LICENSE.
+// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@33efa6f (v0.30.0), src/standard/historical-volatility.ts; see ./LICENSE.
 /**
  * Historical Volatility (HV) Indicator
  *
  * Measures the annualized standard deviation of log returns.
  * HV = 100 * stdev(ln(close/close[1]), length) * sqrt(annual/per), annual = 365,
  * per = 1 on intraday and 1-day bars, 7 on longer bars (taken from the bar interval).
+ *
+ * Reference: common definition, no single author.
  */
 
 import { Series, ta, barInterval, type IndicatorResult, type InputConfig, type PlotConfig, type Bar } from 'oakscriptjs'
@@ -19,7 +21,7 @@ export const defaultInputs: HistoricalVolatilityInputs = {
   length: 10,
 }
 
-export const inputConfig: InputConfig[] = [{ id: 'length', type: 'int', title: 'Length', defval: 10, min: 1 }]
+export const inputConfig: InputConfig[] = [{ id: 'length', type: 'int', title: 'length', defval: 10, min: 1 }]
 
 export const plotConfig: PlotConfig[] = [{ id: 'plot0', title: 'HV', color: '#2962FF', lineWidth: 1 }]
 

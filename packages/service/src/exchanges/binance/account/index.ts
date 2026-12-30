@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 币安的账户与下单装配（#3579）：驱动、规则、限频器，加上行情那边现成的最新价和标记价，交给各家共用的 exchange-accounts.ts。
+import { BINANCE_RULES } from '../rules.ts'
 import type { Agent } from 'node:http'
 import type { Message } from '@katanaview/market/wire/message'
 import type { VenueQuote } from '@katanaview/execution/venues'
@@ -10,7 +11,7 @@ import type { MarkSource } from '../../async-venue.ts'
 import { createExchangeAccounts, type ExchangeAccounts } from '../../exchange-accounts.ts'
 import type { ExchangeEnv } from '../../account-manager.ts'
 import { createLimiter } from '../../limiter.ts'
-import { DEFAULT_WEIGHT_LIMIT, WEIGHT_HEADROOM, weights } from '../endpoints.ts'
+import { WEIGHT_HEADROOM, weights } from '../endpoints.ts'
 import type { BinanceTuning } from '../market.ts'
 import type { Quotes } from '../quotes.ts'
 import { createRestClient } from '../rest.ts'
@@ -18,7 +19,7 @@ import { parseRef, type BinanceProduct } from '../symbols.ts'
 import { CLEAR_WEIGHT } from './direct.ts'
 import { createBinanceDriver } from './driver.ts'
 import { ACCOUNT_ENDPOINTS, type AccountEndpoints } from './endpoints.ts'
-import { createRulesBook } from './rules.ts'
+import { createRulesBook, weightLimitOf } from './rules.ts'
 import type { BinanceTrade } from './trade.ts'
 
 export type BinanceAccounts = ExchangeAccounts<BinanceTrade>
@@ -48,11 +49,12 @@ export function createBinanceAccounts(options: {
   const agent: Agent | undefined = options.endpoints ? undefined : network?.agent
   const fetcher = options.endpoints ? undefined : network?.fetch
 
-  const capacityOf = (product: BinanceProduct) => Math.floor(DEFAULT_WEIGHT_LIMIT[product] * WEIGHT_HEADROOM)
   // 权重按 IP 和基址算：同一个环境的几个账户共用一份限频器和一份规则
   const environment = (env: ExchangeEnv) => {
     const endpoints = endpointsOf(env)
     const connected = new Set<string>()
+    const capacityOf = (product: BinanceProduct) =>
+      Math.floor(BINANCE_RULES[env].pools[product]!.limit * WEIGHT_HEADROOM)
     const limiter = (product: BinanceProduct) =>
       createLimiter({
         capacity: capacityOf(product),
@@ -62,12 +64,21 @@ export function createBinanceAccounts(options: {
       })
     const limiters = { spot: limiter('spot'), perp: limiter('perp') }
     const rules = createRulesBook(
-      (product) =>
-        createRestClient({ product, base: endpoints[product], fetch: fetcher, limiter: limiters[product] }).get(
-          product === 'spot' ? '/api/v3/exchangeInfo' : '/fapi/v1/exchangeInfo',
-          {},
-          weights.exchangeInfo(product),
-        ),
+      async (product) => {
+        const body = await createRestClient({
+          product,
+          base: endpoints[product],
+          fetch: fetcher,
+          limiter: limiters[product],
+        }).get(product === 'spot' ? '/api/v3/exchangeInfo' : '/fapi/v1/exchangeInfo', {}, weights.exchangeInfo(product))
+        // 表是写的时候读的；连上以后以它现给的为准
+        const now = weightLimitOf(body)
+        if (now !== null && now !== BINANCE_RULES[env].pools[product]!.limit) {
+          log(`${env} ${product} REQUEST_WEIGHT ${now}, table ${BINANCE_RULES[env].pools[product]!.limit}`)
+          limiters[product].setCapacity(Math.floor(now * WEIGHT_HEADROOM))
+        }
+        return body
+      },
       (message, error) => log(`${message} ${error instanceof Error ? error.message : ''}`),
     )
     return { endpoints, limiters, rules, connected }
@@ -89,7 +100,7 @@ export function createBinanceAccounts(options: {
       { key: 'apiKey', label: 'API Key' },
       { key: 'apiSecret', label: 'Secret Key' },
     ],
-    makeDriver: (record) => {
+    makeDriver: (record, onRateMismatch) => {
       const { connected, ...shared } = environmentOf(record.env)
       // 还没连过的账户没有 uid，合记一份
       connected.add(record.uid ?? '')
@@ -101,11 +112,13 @@ export function createBinanceAccounts(options: {
         agent,
         tuning: options.tuning,
         now: options.now,
+        onRateMismatch,
         log,
       })
     },
     venue: {
       noteName: 'Binance',
+      landsMs: Math.max(BINANCE_RULES.demo.landsMs, BINANCE_RULES.live.landsMs),
       // 场所只接模拟环境（async-venue.ts），规则也用它的
       rules: (instrument) => environmentOf('demo').rules.now(instrument),
       mark: prices,

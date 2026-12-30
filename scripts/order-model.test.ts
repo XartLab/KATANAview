@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { test, expect } from 'vite-plus/test'
+import { test, expect, vi } from 'vite-plus/test'
 import fc from 'fast-check'
-import type { GatewayResult, OrderRequest } from '@katanaview/execution'
-import { dec, type Order } from '@katanaview/ledger'
+import { clientOrderIdOf, createGateway, type GatewayResult, type OrderRequest } from '@katanaview/execution'
+import { createFakeReplayPort, createVenueSpy, rawPrint } from '@katanaview/execution/testing'
+import { createLedger, createMemoryPort, dec, DIRECT_EXCHANGES, type Order } from '@katanaview/ledger'
 import { boot, SPOT } from '../packages/execution/src/testing/spot-venue.ts'
 import { spotSellableOf } from '../src/panels/ledger-tables/spot-sellable.ts'
 import type { Instrument } from '@katanaview/market/instruments'
@@ -10,6 +11,7 @@ import { orderContracts } from '../src/panels/kit/order/order-ticket-qty.ts'
 import { paperRequest } from '../src/panels/order-ticket/paper-draft.ts'
 import { permittedSize, verdict, type Market, type Offer } from '../packages/execution/src/testing/order-book-model.ts'
 import { guard, lab, live, type Lab, type Seed } from './order-lab.ts'
+import { exchangeLab, SIDES, TIMEOUT_MS, type Fate } from './order-lab-exchange.ts'
 
 const markets: Market[] = [
   { ref: '600519.XSHG', kind: 'stock', min: 100, step: 100, band: 1 },
@@ -698,6 +700,9 @@ test(
   deep ? 'deep order model' : 'quick order model',
   async () => {
     expect(Number.isSafeInteger(runs) && runs > 0, 'ORDER_RUNS').toBe(true)
+    await checkSlices(markets[5]!)
+    for (const source of ['paper', 'replay'] as const) await checkVenueSlices(markets[5]!, source)
+    await checkVenueSlices(markets[4]!, 'bar')
     await checkAutoStops(markets[4]!)
     for (const market of markets.filter((m) => m.kind !== 'stock')) {
       const l = await lab({ ...market, long: 7, short: market.hedge ? 3 : 0, today: 0 })
@@ -789,4 +794,403 @@ test(
     expect(!!result || hits.size > 0, '发现订单反例，见覆盖输出').toBe(false)
   },
   deep ? 1800000 : 60000,
+)
+
+function checkParent(parent: Order, market: Market, reduceOnly: boolean, filled: number, state: Order['state']) {
+  expect(Number(parent.filledQty)).toBeLessThanOrEqual(Number(parent.qty))
+  expect(parent).toMatchObject({ state, qty: '30', filledQty: String(filled) })
+  expect(!!parent.reduceOnly).toBe(reduceOnly)
+  const piece = parent.slice?.piece
+  if (!piece) throw Error(`父单 ${parent.id} 没有挂出过一份`)
+  expect(Number(piece.qty)).toBeGreaterThanOrEqual(market.min)
+  expect(Number(piece.qty) % market.step).toBe(0)
+  expect(Number(piece.filledQty)).toBeLessThanOrEqual(Number(piece.qty))
+  const outstanding = piece.open ? Number(piece.qty) - Number(piece.filledQty) : 0
+  expect(filled + outstanding).toBeLessThanOrEqual(Number(parent.qty))
+  if (!live(parent)) expect(piece.open).toBe(false)
+}
+
+async function checkSlices(market: Market) {
+  for (const reduceOnly of [false, true])
+    for (const blocked of ['lock', 'risk', 'none'] as const)
+      for (const partial of [0, 5, 10])
+        for (const end of ['stop', 'estop', 'next'] as const) {
+          const l = await lab({ ...market, long: reduceOnly ? 40 : 0, today: 0, short: 0 })
+          try {
+            const g = l.gateway
+            const price = reduceOnly ? '11' : '9'
+            const order: OrderRequest = {
+              account: l.account,
+              instrument: market.ref,
+              side: reduceOnly ? 'sell' : 'buy',
+              type: 'limit',
+              qty: '30',
+              price,
+              reduceOnly,
+              slice: { kind: 'twap', szLimit: '11', pxLimit: price, timeInterval: '1', pxSpread: '1' },
+            }
+            if (blocked === 'lock') g.setLocked(true)
+            if (blocked === 'risk') {
+              // 一份 10 张在 200 以内，父单 30 张超过限额。
+              expect(
+                g.risk.action({
+                  type: 'limit.set',
+                  confirmed: true,
+                  limit: {
+                    kind: 'grossExposure',
+                    accountId: l.account,
+                    value: '200',
+                    action: 'reduceOnly',
+                    lossThreshold: null,
+                  },
+                }).ok,
+              ).toBe(true)
+              if (!reduceOnly) expect(g.check({ ...order, qty: '10', slice: undefined }).ok).toBe(true)
+            }
+            const result = g.place(order, 'ui')
+            if (blocked !== 'none' && !reduceOnly) {
+              expect(result).toMatchObject({ ok: false, code: blocked === 'lock' ? 'locked' : 'risk' })
+              expect(l.orders()).toEqual([])
+              continue
+            }
+            if (!result.ok || !result.id) throw Error(JSON.stringify(result))
+            const id = result.id
+            const parent = () => l.data.orders.get(id)!
+            expect(l.orders().map((o) => o.id)).toEqual([id])
+            expect(parent().state).toBe('working')
+            // 行情仍在限价外，首份按 5 张步长从 11 向下取到 10。
+            l.print(10, 100, 'unknown')
+            checkParent(parent(), market, reduceOnly, 0, 'working')
+            expect(parent().slice?.piece?.qty).toBe('10')
+            const cross = (amount: number) => l.print(reduceOnly ? 12 : 8, amount, reduceOnly ? 'buy' : 'sell')
+            if (partial) cross(partial)
+            checkParent(parent(), market, reduceOnly, partial, partial ? 'partial' : 'working')
+            expect(l.orders().map((o) => o.id)).toEqual([id])
+            if (blocked === 'none' && partial) {
+              expect(g.reverse(l.account, market.ref, 'ui')).toMatchObject({ ok: false, code: 'invalid' })
+              checkParent(parent(), market, reduceOnly, partial, 'partial')
+            }
+            expect(g.amend(id, { price: '10' }, 'ui').ok).toBe(false)
+            expect(g.amend(id, { qty: '20' }, 'ui').ok).toBe(false)
+            // 旧客户端即使夹带暂停或重设总量指令，也不能改变场所父单。
+            const pause = { sliceAction: 'pause', price }
+            const resize = { sliceAction: 'resize', qty: '20' }
+            expect(g.amend(id, pause, 'ui').ok).toBe(false)
+            expect(g.amend(id, resize, 'ui').ok).toBe(false)
+            if (end === 'stop') expect(g.cancel(id, 'ui').ok).toBe(true)
+            if (end === 'estop') {
+              g.setLocked(true)
+              // 锁住时全撤保留只减仓单，明确停止这张父单则直接撤。
+              const stopped = reduceOnly ? g.cancel(id, 'ui') : g.cancelAll(l.account, market.ref, 'ui')
+              expect(stopped.ok).toBe(true)
+              g.setLocked(false)
+            }
+            if (end !== 'next') checkParent(parent(), market, reduceOnly, partial, 'canceled')
+            // 模拟盘每笔推进 100 ms，跨过三个派单间隔，撤掉的父单也收到相同行情。
+            for (let i = 0; i < 32; i++) cross(100)
+            if (end === 'next') checkParent(parent(), market, reduceOnly, 30, 'filled')
+            else checkParent(parent(), market, reduceOnly, partial, 'canceled')
+            expect(l.orders()).toEqual([])
+            expect(l.data.orders.size).toBe(1)
+            l.settle()
+            const filled = end === 'next' ? 30 : partial
+            expect(l.book.long).toBe(reduceOnly ? 40 - filled : filled)
+          } finally {
+            l.dispose()
+          }
+        }
+}
+
+async function checkVenueSlices(market: Market, source: 'paper' | 'replay' | 'bar') {
+  const start = Date.UTC(2025, 2, 10, 2)
+  let serial = 0
+  const newId = () => `slice${++serial}`
+  const ledger = createLedger({ open: async () => createMemoryPort(), now: () => start + 11 * 60000, newId })
+  await ledger.ready
+  const replay = createFakeReplayPort()
+  const spy = createVenueSpy()
+  const gateway = createGateway({
+    ledger,
+    newId,
+    replay: replay.port,
+    paper: {
+      feed: {
+        now: () => replay.port.current()?.time ?? start,
+        tape: (ref, push, onState) => replay.port.tape(1, ref, push, (state) => onState?.(state === null), start),
+      },
+      rules: {
+        market: (ref) => (ref === market.ref ? 'crypto' : null),
+        ashare: () => {
+          throw Error('合约不应走 A 股规则')
+        },
+        settled: () => null,
+        sealed: () => null,
+      },
+    },
+    decorateVenue: spy.decorate,
+    storage: { getItem: () => null, setItem: () => {} },
+    riskPollMs: 0,
+    specFor: () => ({
+      ref: market.ref,
+      kind: source === 'bar' ? 'spot' : 'linear',
+      base: 'BTC',
+      quote: 'USDT',
+      tickSize: '0.01',
+      contractSize: '1',
+      minQty: String(market.min),
+      qtyStep: String(market.step),
+    }),
+  })
+  try {
+    if (source === 'bar') replay.barsOnly(market.ref)
+    replay.start(1, start)
+    const opened =
+      source === 'paper'
+        ? gateway.openPaperAccount({ name: '模拟', market: 'crypto', initialCash: '100000' })
+        : gateway.openReplayAccount({ name: '回放', currency: 'USDT', instrument: market.ref })
+    if (!opened.ok || !opened.id) throw Error(JSON.stringify(opened))
+    const order: OrderRequest = {
+      account: opened.id,
+      instrument: market.ref,
+      side: 'buy',
+      type: 'limit',
+      price: '10',
+      qty: '30',
+    }
+    if (source === 'bar') {
+      const placed = gateway.place(
+        {
+          ...order,
+          slice: { kind: 'twap', szLimit: '10', pxLimit: '10', timeInterval: '300', pxSpread: '0' },
+        },
+        'ui',
+      )
+      if (!placed.ok || !placed.id) throw Error(JSON.stringify(placed))
+      // 同一根穿价两次，间隔内再穿也不能借用下一期额度。
+      for (const minute of [0, 1, 5, 6, 10]) {
+        const time = start + minute * 60000
+        replay.feedBars(market.ref, [{ time, end: time + 60000, open: 10, high: 12, low: 9, close: 11, volume: 400 }])
+        const filled = (1 + Math.floor(minute / 5)) * 10
+        checkParent(ledger.orderById(placed.id)!, market, false, filled, filled === 30 ? 'filled' : 'partial')
+      }
+      return
+    }
+    const iceberg = { kind: 'smart_iceberg', szLimit: '10', lmtOrderNumber: '2', aggressiveness: 'radical' } as const
+    const feed = (ms: number, price: number, amount: number) =>
+      replay.feed(market.ref, [rawPrint(start + ms, price, amount)])
+    gateway.check(order)
+    feed(100, 11, 100)
+    expect(gateway.place({ ...order, slice: { ...iceberg, szLimit: '9' } }, 'ui').ok).toBe(false)
+    expect(gateway.place({ ...order, qty: '31', slice: iceberg }, 'ui').ok).toBe(false)
+    expect(spy.calls.submit).toEqual([])
+    const placed = gateway.place({ ...order, slice: { ...iceberg, pxLimit: '10' } }, 'ui')
+    if (!placed.ok || !placed.id) throw Error(JSON.stringify(placed))
+    const id = placed.id
+    const parent = () => ledger.orderById(id)!
+    feed(200, 11, 100)
+    checkParent(parent(), market, false, 0, 'working')
+    feed(300, 8, 5)
+    checkParent(parent(), market, false, 5, 'partial')
+    expect(gateway.cancel(id, 'ui').ok).toBe(true)
+    checkParent(parent(), market, false, 5, 'canceled')
+    feed(5000, 7, 100)
+    checkParent(parent(), market, false, 5, 'canceled')
+    expect(spy.calls.submit).toHaveLength(1)
+    expect(spy.calls.submit[0]).toMatchObject({ id, slice: { method: iceberg } })
+    expect(spy.calls.cancel).toEqual([id])
+  } finally {
+    gateway.dispose()
+    ledger.close()
+  }
+}
+
+// ---- 真交易所的场所：丢回执、回报迟到重复乱序、断线后补发（#3585、#3522） ----
+
+type Exchange = (typeof DIRECT_EXCHANGES)[number]
+type NetStep =
+  /** exits 有值就随单带止盈止损，值是止盈止损那两张路上的遭遇。 */
+  | { do: 'place'; type: 'limit' | 'market' | 'stop'; fate: Fate; exits?: Fate }
+  | { do: 'wait'; ms: number }
+  | { do: 'offline' }
+  | { do: 'online'; resend: boolean }
+  | { do: 'cancel'; which: number }
+  | { do: 'fill'; which: number }
+
+function netSteps(windowMs: number): fc.Arbitrary<NetStep[]> {
+  const orNull = (max: number) => fc.option(fc.integer({ min: 0, max }), { freq: 2 })
+  const fate = fc.record({
+    lands: orNull(windowMs - 1),
+    reply: orNull(200),
+    givesUp: fc.integer({ min: 1, max: TIMEOUT_MS }),
+    push: fc.integer({ min: 0, max: 3_000 }),
+    pushes: fc.integer({ min: 0, max: 3 }),
+  })
+  const place = fc.oneof<fc.Arbitrary<NetStep>[]>(
+    fc.record({
+      do: fc.constant('place' as const),
+      type: fc.constantFrom('limit' as const, 'market' as const, 'stop' as const),
+      fate,
+    }),
+    fc.record({
+      do: fc.constant('place' as const),
+      type: fc.constantFrom('limit' as const, 'market' as const),
+      fate,
+      exits: fate,
+    }),
+  )
+  const which = fc.nat({ max: 5 })
+  const step = fc.oneof<fc.WeightedArbitrary<NetStep>[]>(
+    { weight: 4, arbitrary: place },
+    {
+      weight: 4,
+      arbitrary: fc.record({ do: fc.constant('wait' as const), ms: fc.integer({ min: 1, max: windowMs }) }),
+    },
+    { weight: 1, arbitrary: fc.record({ do: fc.constant('offline' as const) }) },
+    { weight: 1, arbitrary: fc.record({ do: fc.constant('online' as const), resend: fc.boolean() }) },
+    { weight: 1, arbitrary: fc.record({ do: fc.constant('cancel' as const), which }) },
+    { weight: 1, arbitrary: fc.record({ do: fc.constant('fill' as const), which }) },
+  )
+  return fc.array(step, { minLength: 2, maxLength: 14, size: 'max' })
+}
+
+/**
+ * 四条性质：交易所里有的单，台账不记「未送达」；分不清的报待核实；同一个意图只发一次；最后台账和交易所对得上。
+ */
+async function playNet(provider: Exchange, steps: NetStep[], reached: (what: string) => void) {
+  vi.useFakeTimers({ now: Date.UTC(2026, 11, 30) })
+  let fate: Fate = { lands: 0, reply: 0, givesUp: 1, push: 0, pushes: 1 }
+  /** 入场单成交以后才发的止盈止损用这个。 */
+  let exits: Fate | null = null
+  const l = await exchangeLab(
+    provider,
+    () => {
+      const now = fate
+      if (exits) fate = exits
+      return now
+    },
+    reached,
+  )
+  const asked: string[] = []
+  const heldOf = (id: string) => l.book.find((item) => item.clientId === clientOrderIdOf(id))
+  const unverified = (id: string) => l.unverified().some((item) => item.orderId === id)
+  const check = () => {
+    for (const id of l.orders.keys()) {
+      const order = l.orders.get(id)
+      const missing = order?.comment?.includes('未送达') === true
+      expect(missing && heldOf(id), '交易所里有的单记成了未送达').toBeFalsy()
+      const lostAt = l.book.lost.get(clientOrderIdOf(id))
+      // 状态推到界面这边最多慢这么一会儿
+      if (order && live(order) && lostAt !== undefined && Date.now() - lostAt > 100 && !heldOf(id))
+        expect(unverified(id), '没有回话的单没有报待核实').toBe(true)
+    }
+  }
+  try {
+    await vi.advanceTimersByTimeAsync(50)
+    for (const step of steps) {
+      if (step.do === 'place') {
+        fate = step.fate
+        exits = step.exits ?? null
+        const placed = await l.place(step.type, step.exits !== undefined)
+        if (placed.ok) asked.push(placed.id!)
+        else expect(l.book.net.up, JSON.stringify(placed.message)).toBe(false)
+      } else if (step.do === 'wait') await vi.advanceTimersByTimeAsync(step.ms)
+      else if (step.do === 'offline') l.offline()
+      else if (step.do === 'online') l.online(step.resend)
+      else if (step.do === 'cancel') {
+        const id = asked[step.which]
+        if (id && unverified(id)) reached('待核实时撤单')
+        if (id) void l.cancel(id)
+      } else {
+        const held = l.book.orders[step.which]
+        if (held?.kind === 'order') l.book.end(held, 'filled')
+      }
+      await vi.advanceTimersByTimeAsync(1)
+      check()
+    }
+    // 连回来，等过所有时限
+    await vi.advanceTimersByTimeAsync(100)
+    l.online()
+    await vi.advanceTimersByTimeAsync(l.side.windowMs * 2 + 30_000)
+    // 这一份才报来的成交会再发出止盈止损，它们也要等过时限
+    l.online()
+    await vi.advanceTimersByTimeAsync(l.side.windowMs * 2 + 30_000)
+    check()
+    const legs = [...l.orders.values()].filter(guard)
+    const own = [...asked, ...legs.map((order) => order.id)].map(clientOrderIdOf)
+    expect(
+      [...l.book.sent.keys()].filter((id) => !own.includes(id)),
+      '发过的号都是用户下的，或随单带的止盈止损',
+    ).toEqual([])
+    // 自己发出去的止盈止损：台账写着挂着的，交易所里就要真有（没发的、随入场单一起的不在这里）
+    for (const order of legs)
+      if (live(order) && l.book.sent.has(clientOrderIdOf(order.id)))
+        expect(heldOf(order.id)?.state, `台账写着挂着的${order.type === 'limit' ? '止盈' : '止损'}`).toBe('working')
+    expect(
+      [...l.book.sent.values()].every((n) => n === 1),
+      '每张只发一次',
+    ).toBe(true)
+    expect(l.unverified(), '最后没有待核实的').toEqual([])
+    expect(asked.map((id) => ({ id, state: l.orders.get(id)?.state }))).toEqual(
+      asked.map((id) => ({ id, state: heldOf(id)?.state ?? 'rejected' })),
+    )
+  } finally {
+    l.close()
+    vi.useRealTimers()
+  }
+}
+
+// pnpm check:orders --replay okx 3585 <路径>：只重放那一个反例
+const [replayOn, replaySeed, replayPath] = (process.env.ORDER_REPLAY ?? '').split(' ')
+
+test.each(DIRECT_EXCHANGES)(
+  `${mode} order model %s 丢回执、迟到、重复、乱序、断线补发`,
+  async (provider) => {
+    if (replayOn && replayOn !== provider) return
+    const seen = new Map<string, number>()
+    const reached = (what: string) => void seen.set(what, (seen.get(what) ?? 0) + 1)
+    const { windowMs } = SIDES[provider]
+    // 最要紧的几种每次都先走到：连接一断就知道没回话、交易所压着时限才收下；旧推送排在成交后面；断线后补发
+    const lost = { lands: windowMs - 1, reply: null, givesUp: 5, push: 0, pushes: 0 }
+    const examples: [NetStep[]][] = [
+      ...(['limit', 'market', 'stop'] as const).map((type): [NetStep[]] => [[{ do: 'place', type, fate: lost }]]),
+      [
+        [
+          { do: 'place', type: 'limit', fate: { lands: 0, reply: 0, givesUp: 5, push: 500, pushes: 3 } },
+          { do: 'wait', ms: 600 },
+          { do: 'fill', which: 0 },
+          { do: 'wait', ms: 2_000 },
+          { do: 'offline' },
+          { do: 'online', resend: true },
+        ],
+      ],
+    ]
+    const property = fc.asyncProperty(netSteps(windowMs), (steps) => playNet(provider, steps, reached))
+    const result = await fc.check(property, {
+      examples,
+      ...(replayOn
+        ? { seed: Number(replaySeed), path: replayPath, endOnFailure: true }
+        : { seed: 3585 + shard!, numRuns: examples.length + Math.ceil((runs * 10) / shards!) }),
+    })
+    console.log('覆盖', provider, JSON.stringify(Object.fromEntries(seen)))
+    if (result.failed)
+      throw Error(
+        [
+          `重放：pnpm check:orders --replay ${provider} ${result.seed} ${result.counterexamplePath}`,
+          `步骤：${JSON.stringify(result.counterexample?.[0])}`,
+          String(result.errorInstance),
+        ].join('\n'),
+      )
+    if (replayOn) return
+    for (const what of [
+      '丢回执、收下了',
+      '丢回执、没收下',
+      '查过没有、随后才收下',
+      '重复推送',
+      '乱序推送',
+      '断线后补发',
+      '待核实时撤单',
+    ])
+      expect(seen.get(what), what).toBeGreaterThan(0)
+  },
+  deep ? 600_000 : 60_000,
 )

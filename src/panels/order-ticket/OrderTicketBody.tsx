@@ -7,7 +7,8 @@ import { formulaBlocked } from '../kit/order/formula-blocked'
 import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import type { Account } from '@katanaview/ledger'
+import { useState } from 'react'
+import type { Account, SliceMethod } from '@katanaview/ledger'
 import { nextAuction, sessionOf } from '@katanaview/market/rules'
 import { now as clockNow } from '../../connections/clock'
 import { useTradeQuote } from '../../connections/sources/trade-quote'
@@ -24,7 +25,7 @@ import { useTopOfBook } from '../kit/symbol/use-top-of-book'
 import type { PanelContext } from '../kit/types'
 import { formatDateTimeOrDash } from '../ledger-tables/journal-view'
 import { readAccounts } from '../ledger-tables/ledger-view'
-import { useLedgerRead } from '../ledger-tables/use-ledger'
+import { useAccountsSyncing, useLedgerRead } from '../ledger-tables/use-ledger'
 import { AshareTicketEmpty, openLimitUp } from './AshareTicketEmpty'
 import { tradeEntry } from './no-account'
 import { OrderTicketForm } from './OrderTicketForm'
@@ -68,7 +69,15 @@ export function OrderTicketBody({ ctx }: { ctx: PanelContext }) {
       />
     )
   }
-  return <ExchangeTicket ctx={ctx} trading={trading} account={account} choices={choices} />
+  return (
+    <ExchangeTicket
+      key={ticketKey(account.id, ctx.instance.symbol ?? '')}
+      ctx={ctx}
+      trading={trading}
+      account={account}
+      choices={choices}
+    />
+  )
 }
 
 function NoAccount({ ctx, trading }: { ctx: PanelContext; trading: TradingState }) {
@@ -76,11 +85,14 @@ function NoAccount({ ctx, trading }: { ctx: PanelContext; trading: TradingState 
   const host = usePanelHost()
   const venues = useSelector(host.execution.store, (state) => state.venues)
   const storage = useSelector(host.execution.store, (state) => state.storage.state)
+  const syncing = useAccountsSyncing()
   const entry = tradeEntry(trading.connected, venues, storage)
   const resolved = useResolvedSymbol(ctx.instance.symbol ?? null)
   const market =
     resolved.state === 'ready' ? paperMarketFor(resolved.instrument) : ctx.instance.symbol ? null : 'crypto'
   const paperMarket = market === 'crypto' ? market : null
+  // 账户还没读回来：不说「没有账户」，等读完再定
+  if (syncing && !trading.replaying) return <PanelState title={t`正在同步账户…`} />
   return (
     <PanelState
       title={trading.replaying ? t`还没有回放账户` : t`没有能下单的账户`}
@@ -134,10 +146,12 @@ interface TicketRouteProps {
 
 function ReplayTicket({ instrument, ...rest }: TicketRouteProps & { readonly instrument: string }) {
   const now = useNow(60_000, clockNow)
+  const [method, change] = useState<SliceMethod | null>(null)
   const resolved = useResolvedSymbol(instrument)
   return (
     <OrderTicketForm
       {...rest}
+      algorithm={{ method, change }}
       instrument={instrument}
       last={rest.trading.last}
       spec={resolved.state === 'ready' ? catalogTicketSpec(resolved.instrument, now) : undefined}
@@ -147,6 +161,7 @@ function ReplayTicket({ instrument, ...rest }: TicketRouteProps & { readonly ins
 
 function ExchangeTicket({ ctx, trading, account, choices }: TicketRouteProps) {
   const { t } = useLingui()
+  const [method, change] = useState<SliceMethod | null>(null)
   const symbol = ctx.instance.symbol
   const now = useNow(60_000, clockNow)
   const resolved = useResolvedSymbol(symbol)
@@ -194,9 +209,10 @@ function ExchangeTicket({ ctx, trading, account, choices }: TicketRouteProps) {
           phase: (at: number) => sessionOf(instrument, at)?.phase ?? null,
         }
       : null
-  if (account.source === 'paper')
+  if (account.source === 'paper' && !method)
     return (
       <PaperOrderTicket
+        onMethod={change}
         key={ticketKey(account.id, symbol)}
         ctx={ctx}
         trading={trading}
@@ -218,6 +234,18 @@ function ExchangeTicket({ ctx, trading, account, choices }: TicketRouteProps) {
     )
   return (
     <OrderTicketForm
+      algorithm={
+        account.source === 'paper' || account.external?.provider === 'okx'
+          ? {
+              method,
+              change,
+              noChase:
+                account.external?.provider === 'okx' &&
+                instrument.product !== 'future' &&
+                instrument.product !== 'perp',
+            }
+          : undefined
+      }
       key={ticketKey(account.id, symbol)}
       ctx={ctx}
       trading={trading}

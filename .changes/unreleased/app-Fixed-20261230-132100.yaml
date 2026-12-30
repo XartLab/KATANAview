@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "The order ticket keeps your limit or market choice when you switch away or reload, and no longer says there is no account while accounts are still loading."
+time: 2026-12-30T05:21:00Z

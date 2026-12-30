@@ -1,0 +1,5 @@
+project: app
+kind: Added
+body: |-
+    The external widget panel can now embed TradingView's Advanced Chart (with its drawing tools and indicators), Symbol Overview, Market Overview, Market Data and Hotlists. These show TradingView data for reference only and never include your positions or orders.
+time: 2026-12-29T14:40:00Z

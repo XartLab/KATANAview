@@ -136,7 +136,7 @@ export function MarketHeadView({ head, stale }: { head: MarketHead; stale?: Reac
           </span>
         ),
         today.length > 1 && (
-          <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
+          <svg className="kc-mh-trend" viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
             <path className="kc-mh-line" data-past="" d={linePath(past, 0, peak)} />
             <path className="kc-mh-line" d={linePath(today, 0, peak)} />
           </svg>

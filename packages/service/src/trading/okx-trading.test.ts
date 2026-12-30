@@ -11,7 +11,10 @@ import { BTC_PERP, posts, received, start, stop } from '../dev/okx-trading-rig.t
 // 假 OKX 只证明我们按这套格式发、按这套格式读；真 OKX 要本机用模拟盘密钥实测（没有测）。
 const INST = 'BTC-USDT-SWAP'
 
-afterEach(stop)
+afterEach(async () => {
+  vi.restoreAllMocks()
+  await stop()
+})
 
 it.each(['强平尾写', '提交'])('改佣金触发强平，%s 失败后回滚费率、撤单和成交，交易所仍可下单', async (fault) => {
   const t = await start()
@@ -93,6 +96,12 @@ it.each(['强平尾写', '提交'])('改佣金触发强平，%s 失败后回滚�
     clock.mockRestore()
   }
 })
+
+/** 过了 OKX 还可能收下请求的时限（venue.ts 的 LANDS_MS）；用完由 afterEach 还原。 */
+function landingOver() {
+  const now = performance.now.bind(performance)
+  vi.spyOn(performance, 'now').mockImplementation(() => now() + 61_000)
+}
 
 describe('OKX 模拟盘下单（A：场所骨架、限价市价、撤单改单、净持仓只减仓、锁与实盘）', () => {
   it('远离市价挂一张限价单：张数按面值换算（0.03 BTC = 3 张），带 clOrdId 与 tag；台账里只有这一张，状态是挂着；撤掉后变撤销', async () => {
@@ -281,8 +290,17 @@ describe('B：待核实与按 clOrdId 对账', () => {
     expect(sends()).toHaveLength(1)
   })
 
-  it('发出后没回话、交易所其实没收到：重连后查不到，标未送达（被拒），不重发', async () => {
+  it('发出后没回话、交易所其实没收到：时限内重连查不到仍是待核实，过了时限才标未送达（被拒），不重发', async () => {
     const { t, placed } = await dropped(false)
+    const asked = () =>
+      t.okx.requests.filter((item) => item.path === '/api/v5/trade/order' && item.method === 'GET').length
+    const before = asked()
+    t.okx.dropSockets()
+    await until(() => asked() > before, '重连后问过一次')
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    expect(t.orders().find((item) => item.id === placed.id)?.state).toBe('working')
+    expect(t.state()?.unverified.some((item) => item.orderId === placed.id)).toBe(true)
+    landingOver()
     t.okx.dropSockets()
     await until(() => t.orders().find((item) => item.id === placed.id)?.state === 'rejected', '未送达写进台账')
     expect(t.orders().find((item) => item.id === placed.id)!.comment).toContain('未送达')
@@ -343,7 +361,7 @@ describe('止盈止损是一对 OCO（语义照 OKX 的 TP/SL，官方文档没�
       '入场单与两张出场单都撤了',
     )
 
-    // 市价成交后的一对：撤止盈，止损一起撤；止盈止损是交易所里的同一项算法单（共用止盈那张的客户端号），所以只有一个撤算法单请求
+    // 市价成交后的一对是交易所里的同一项算法单：撤止损，把止盈按原样另挂一张，再撤旧的那项（共用止盈那张的客户端号）
     const filled = await t.send('order.place', {
       request: {
         account: t.accountId,
@@ -360,7 +378,7 @@ describe('止盈止损是一对 OCO（语义照 OKX 的 TP/SL，官方文档没�
     expect((await t.send('order.cancel', { order: sl2 })).ok).toBe(true)
     await until(
       () => [tp2, sl2].every((id) => t.orders().find((item) => item.id === id)?.state === 'canceled'),
-      '一对止盈止损一起变已撤',
+      '旧的一对撤了，要留的止盈另挂（#3600）',
     )
     expect(posts(t.okx, '/api/v5/trade/cancel-algos').map((item) => item.body)).toEqual([
       [{ instId: INST, algoClOrdId: clientOrderIdOf(tp2) }],
@@ -592,6 +610,30 @@ describe('急停不能让还有仓位的账户失去止损（#1991）', () => {
       stopFeed()
       write.mockRestore()
     }
+  })
+
+  it('账户推送断着、REST 还通时急停：算法父单也直接在 OKX 撤掉，不列进撤单失败', async () => {
+    const t = await start()
+    const slice = { kind: 'pullback', offsetMode: 'price', offset: '10' }
+    // 跟价要有买一：第一张单触发订 tickers，推一笔再下
+    let placed = await t.placeReady({ price: '50000', slice })
+    await until(() => t.okx.subscriptions.some((item) => item.channel === 'tickers'), '订了 tickers')
+    t.okx.push('tickers', INST, { data: [{ instId: INST, last: '50010', bidPx: '50000', askPx: '50020' }] })
+    for (let i = 0; i < 100 && !placed.ok; i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 25))
+      placed = await t.placeReady({ price: '50000', slice })
+    }
+    expect(placed.ok, JSON.stringify(placed)).toBe(true)
+    await until(() => !!t.records.orders.get(placed.id!)?.exchangeOrderId, '回撤单已挂上')
+    t.okx.refuseConnections(1000)
+    t.okx.dropSockets()
+    await until(() => t.manager.tradeSession() === null, '推送断开，网关撤不了')
+    const result = await estop(t)
+    expect(result.failed).toEqual([])
+    expect(result.canceled.map((row) => row.id)).toContain(placed.id)
+    const exchangeId = t.records.orders.get(placed.id!)!.exchangeOrderId!
+    const sent = t.okx.account.writes().filter((item) => item.path.includes('cancel'))
+    expect(JSON.stringify(sent)).toContain(exchangeId)
   })
 
   it('市价买入 0.02 带止盈 65000、止损 58000，成交后急停：两张是交易所的同一项，都留着，不发撤算法单', async () => {
@@ -1444,6 +1486,7 @@ describe('E：条件单（止损、止损限价，order-algo，#1702）', () => 
         () => (t.state()?.unverified ?? []).some((item) => item.orderId === placed.id),
         '发出后没回话的条件单标待核实',
       )
+      if (!processed) landingOver()
       t.okx.dropSockets()
       await until(() => !(t.state()?.unverified ?? []).some((item) => item.orderId === placed.id), '待核实清掉')
       const order = t.orders().find((item) => item.id === placed.id)!

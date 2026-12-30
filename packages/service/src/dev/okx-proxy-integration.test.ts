@@ -105,7 +105,7 @@ async function rig(expectedHost: string) {
 describe('真实 OKX 客户端经本地 CONNECT 代理（设置里选自定义）', () => {
   it('REST 经同一个代理', async () => {
     const { connects, network } = await rig('www.okx.com')
-    const rest = createOkxRest({ network, rateLimit: false })
+    const rest = createOkxRest({ network })
     expect((await rest.instruments('SPOT')).length).toBeGreaterThan(0)
     const account = createOkxPrivateRest({ credentials: FAKE_CREDENTIALS, env: 'demo', network })
     expect((await account.balance()).length).toBeGreaterThan(0)
@@ -197,6 +197,7 @@ describe('真实 OKX 客户端经本地 CONNECT 代理（设置里选自定义�
       expect(fake.account.counts.loginOk).toBe(2)
       expect(fake.subscriptions.map((item) => item.channel).sort()).toEqual([
         'account',
+        'algo-advance',
         'orders',
         'orders-algo',
         'positions',

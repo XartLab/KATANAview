@@ -41,7 +41,8 @@
    格子矮于 min-height 时 .kc-an 自己滚动。 */
 .kc-an-stack.is-column:has(.kc-as),
 .kc-an-slot:has(.kc-as),
-:has(> .kc-as) {
+.kc-an-slot > div:has(> .kc-as),
+.k-loading-content:has(> .kc-as) {
   display: flex;
   flex: 1 1 0;
   flex-direction: column;

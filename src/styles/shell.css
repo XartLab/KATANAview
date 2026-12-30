@@ -950,6 +950,17 @@
   min-height: 0;
   overflow: hidden;
 }
+/* 收起或移到浮窗的一边不占地方，另一边填满 */
+.kc-split-branch:has(> .kc-split-child[hidden]) {
+  display: block;
+  & > .kc-split-child[hidden],
+  & > .kc-splitter {
+    display: none;
+  }
+  & > .kc-split-child {
+    height: 100%;
+  }
+}
 .kc-split-row > .kc-split-child:first-child {
   grid-column: 1;
   grid-row: 1;
@@ -3280,4 +3291,38 @@ html.is-pane-dragging * {
 .kc-toast-voice:focus-visible {
   outline: 1px solid var(--line-200, currentColor);
   outline-offset: 2px;
+}
+
+/* 图表工具条搬进顶栏（照 TradingView 的单行顶栏）：占掉菜单和右侧按钮之间的全部宽度。 */
+.kc-topbar-tools {
+  display: flex;
+  flex: 1 1 0;
+  align-self: stretch;
+  align-items: center;
+  min-width: 0;
+}
+.kc-topbar > .kc-topbar-tools {
+  margin-bottom: 0;
+}
+.kc-topbar-tools:empty {
+  display: none;
+}
+.kc-app .kc-topbar .kc-lifted-tools {
+  flex: 1 1 auto;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+/* 工具条在顶栏时右侧按钮只留图标，给图表工具让位；文字仍在读屏名里，悬停有提示。 */
+.kc-topbar:has(.kc-lifted-tools) :is(.kc-pinned-tool-text, .kc-estop-caption) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.kc-topbar:has(.kc-lifted-tools) > .kc-workspaces {
+  flex: 0 1 auto;
 }

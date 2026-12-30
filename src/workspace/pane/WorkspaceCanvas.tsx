@@ -76,6 +76,8 @@ import type { ConsoleController } from '../store'
 export const MAIN_ID = 'kc-main'
 /** 主区比这窄（CSS 像素）时只显示聚焦的格子，上面换成格子标签页。 */
 export const NARROW_WIDTH = 768
+/** 主区至少这么宽才把图表工具条并进顶栏：工具条要 480（shell/fit-topbar.ts），右侧的工作区与状态按钮约 600。 */
+const LIFT_WIDTH = 1200
 const GAP = splitterTuning.gapPx
 const EMPTY_BOOK = emptyBook()
 const NO_MARKS: readonly string[] = []
@@ -307,6 +309,7 @@ export function WorkspaceCanvas({
   rememberScene,
   tradingDesk = false,
   embedded = false,
+  toolbarHost = null,
 }: {
   workspace: ConsoleWorkspace
   controller: ConsoleController
@@ -318,6 +321,8 @@ export function WorkspaceCanvas({
   hiddenPanes?: readonly PaneId[]
   rememberScene?: (id: string, ids: string) => { id: string; ids: string } | null
   tradingDesk?: boolean
+  /** 顶栏的工具条位置：工作区里只有一张图时，图的工具条画到这里。 */
+  toolbarHost?: HTMLElement | null
   /** 同页嵌入多个工作区时由宿主提供主区域和跳转目标。 */
   embedded?: boolean
 }) {
@@ -328,6 +333,7 @@ export function WorkspaceCanvas({
   // 关改过的面板先问一声（#750）；关闭其他、关闭所有只问一次。
   const closing = useCloseConfirm(controller)
   const [narrow, setNarrow] = useState(() => typeof window !== 'undefined' && window.innerWidth < NARROW_WIDTH)
+  const [wide, setWide] = useState(() => typeof window !== 'undefined' && window.innerWidth >= LIFT_WIDTH)
   const mainRef = useRef<HTMLElement>(null)
   const canvasRef = useRef<HTMLDivElement>(null)
   const [ownHost] = useState(createCatalogHostStore)
@@ -344,7 +350,10 @@ export function WorkspaceCanvas({
   useEffect(() => {
     const element = mainRef.current
     if (!element) return
-    const observer = new ResizeObserver(([entry]) => setNarrow(entry.contentRect.width < NARROW_WIDTH))
+    const observer = new ResizeObserver(([entry]) => {
+      setNarrow(entry.contentRect.width < NARROW_WIDTH)
+      setWide(entry.contentRect.width >= LIFT_WIDTH)
+    })
     observer.observe(element)
     return () => observer.disconnect()
   }, [])
@@ -365,6 +374,11 @@ export function WorkspaceCanvas({
       setFloating((prev) => [...prev.filter((id) => id !== paneId), ...(detached ? [paneId] : [])]),
     [],
   )
+  // 移到浮窗的格子不占主窗口的地方，其余的填满（照 ATAS）；全都移出去了就留着原位的说明和「停靠回工作区」。
+  const emptied = useMemo(() => {
+    const gone = [...hiddenKey.split(','), ...floatingKey.split(',')].filter(Boolean)
+    return layout.panes.every((pane) => gone.includes(pane.id)) ? hiddenKey.split(',').filter(Boolean) : gone
+  }, [layout.panes, hiddenKey, floatingKey])
   // 扩展登记的工具取到、卸载时，分析面板画不画品种框跟着变（hasSymbolBlock 读登记表），主面板要重算。
   const packTools = usePackTools()
   const linkMain = useMemo(
@@ -497,6 +511,21 @@ export function WorkspaceCanvas({
   })
   useEffect(() => () => hostStore.setState(() => null), [hostStore])
 
+  // 顶栏并成一行（照 TradingView）：只有一张图、这张图看得见且没浮出去时，它的工具条搬到顶栏。
+  // 多张图时各留各的头部；全屏时顶栏收起，工具条留在格子里。
+  const fullscreen = useFullscreen()
+  const charts = layout.panes.filter((pane) => pane.widgets[pane.activeWidgetIndex]?.kind === 'chart')
+  const chartPane = charts.length === 1 ? charts[0].id : null
+  const liftedPane =
+    chartPane !== null &&
+    wide &&
+    !fullscreen &&
+    !hiddenPanes.includes(chartPane) &&
+    !floating.includes(chartPane) &&
+    (visiblePaneId === null || visiblePaneId === chartPane)
+      ? chartPane
+      : null
+
   const renderPane = (id: string) => {
     const pane = layout.panes.find((item) => item.id === id)
     if (!pane) return null
@@ -574,6 +603,7 @@ export function WorkspaceCanvas({
       canOpen: workspaceCount < MAX_WORKSPACES,
       hasOtherPanes: layout.panes.length > 1,
       attention: tabMarks,
+      toolbarHost: id === liftedPane ? toolbarHost : null,
       trial: pane.widgets.some((item) => marked.includes(item.id)),
       actions,
     }
@@ -664,7 +694,7 @@ export function WorkspaceCanvas({
           <SplitBranch
             key={workspace.id}
             node={layout.tree}
-            hiddenPanes={visiblePaneId ? [] : hiddenPanes}
+            hiddenPanes={visiblePaneId ? [] : emptied}
             path={[]}
             onResize={(ratio, path) => controller.resizeWorkspace(workspace.id, ratio, path)}
             renderPane={renderPane}

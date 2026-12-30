@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useSelector } from '@tanstack/react-store'
 import { useLingui } from '@lingui/react/macro'
 import {
@@ -11,6 +11,8 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
   DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
 } from '@katana-ui/react'
 import { buttonClass } from '../ui/Button'
@@ -30,6 +32,10 @@ import { animate, AnimatePresence, LayoutGroup, motion } from 'motion/react'
 import { AccountBadge } from '../panels/ledger-tables/AccountBadge'
 import { TradeRangeSlot } from '../panels/kit/trade-range-slot'
 import { useNow } from '../ui/use-now'
+import { formatTime } from '../time/format'
+import { useDisplayZone } from '../time/use-display-zone'
+import { COMMON_CITIES, zoneHint, zoneLabel, zoneOffsetLabel, type DisplayZone } from '../time/zone'
+import { openSourceIds } from '../connections/connect/connection'
 import { useLocalService } from './connections/LocalServiceStatus'
 import { selectedAccount } from '../panels/accounts/account-data'
 import { tradableAccounts, pickTradeAccount } from '../panels/kit/order/trade-accounts'
@@ -42,13 +48,30 @@ import { foldedMarket, marketPair, tradeSides, visibleFolds, type TradeFolds } f
 import { LastExit, TradeReview, useTradeRows } from './trade-review/TradeReview'
 import '../styles/trade-desk.css'
 
-function DeskClock() {
+/** 时钟跟全局显示时区走，点它就能换（照 TradingView 图下角的时钟）。 */
+function DeskClock({ controller }: { controller: ConsoleController }) {
   const { t } = useLingui()
   const service = useLocalService()
   const now = useNow(1000)
+  const zone = useDisplayZone()
+  const zones = [...new Set<DisplayZone>(['local', 'utc', ...COMMON_CITIES.map(([city]) => city), zone])]
   return (
     <div className="kc-desk-time">
-      <time>UTC {new Date(now).toISOString().slice(11, 19)}</time>
+      <DropdownMenu modal={false}>
+        <DropdownMenuTrigger className="kc-desk-clock" title={t`显示时区：${zoneLabel(zone, now)}`}>
+          <time>{formatTime(now, false, zone)}</time>
+          <span>{zoneOffsetLabel(zone, now)}</span>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" aria-label={t`显示时区`}>
+          <DropdownMenuRadioGroup value={zone} onValueChange={(next) => controller.setDisplayZone(next as DisplayZone)}>
+            {zones.map((item) => (
+              <DropdownMenuRadioItem key={item} value={item}>
+                {item === 'local' || item === 'utc' ? zoneLabel(item, now) : zoneHint(item, now)}
+              </DropdownMenuRadioItem>
+            ))}
+          </DropdownMenuRadioGroup>
+        </DropdownMenuContent>
+      </DropdownMenu>
       <span title={t`本机服务`}>
         <Wifi size={14} />
         {service.status === 'connected' ? Math.round(service.latencyMs) + ' ms' : '—'}
@@ -60,7 +83,7 @@ function DeskClock() {
 type Props = {
   workspace: ConsoleWorkspace
   controller: ConsoleController
-  children: (hiddenPanes: readonly string[]) => ReactNode
+  children: (hiddenPanes: readonly string[], reviewing: boolean) => ReactNode
 }
 
 function TradeBarSettings({ flags, save }: { flags: readonly string[]; save: (flags: readonly string[]) => void }) {
@@ -151,6 +174,8 @@ export function TradeDesk({ workspace, controller, children }: Props) {
   const [collapsed, setCollapsed] = useState<TradeFolds>({ left: null, right: null })
   const account = useReviewAccount(controller, workspace)
   const flags = useSelector(controller.store, (state) => state.prefs.tradeBars?.[workspace.id]) ?? []
+  const connected = useSelector(controller.store, (s) => s.prefs.connections)
+  const connections = useMemo(() => openSourceIds(connected), [connected])
   const rows = useTradeRows(controller.ledger, account?.id ?? null)
   const pair = marketPair(workspace.layout)
   const [rangeSlot, setRangeSlot] = useState<HTMLDivElement | null>(null)
@@ -239,13 +264,17 @@ export function TradeDesk({ workspace, controller, children }: Props) {
               onValueChange={(value) => setReview(value === 'review' ? {} : null)}
             >
               <ToggleGroupItem value="trading">
-                <ChartCandlestick size={15} />
-                {t`交易台`}
+                <span className="kc-trade-switch">
+                  <ChartCandlestick size={15} />
+                  {t`交易台`}
+                </span>
               </ToggleGroupItem>
               <ToggleGroupItem value="review">
-                <BookOpen size={15} />
-                {t`交易复盘`}
-                {rows.length > 0 && <span className="kc-trade-count">{rows.length}</span>}
+                <span className="kc-trade-switch">
+                  <BookOpen size={15} />
+                  {t`交易复盘`}
+                  {rows.length > 0 && <span className="kc-trade-count">{rows.length}</span>}
+                </span>
               </ToggleGroupItem>
             </ToggleGroup>
           </div>
@@ -271,7 +300,7 @@ export function TradeDesk({ workspace, controller, children }: Props) {
             </span>
           )}
           <div className="kc-desk-range" ref={setRangeSlot} hidden={!!review} />
-          {!flags.includes('hideClock') && <DeskClock />}
+          {!flags.includes('hideClock') && <DeskClock controller={controller} />}
           <TradeBarSettings flags={flags} save={(next) => controller.setTradeBar(workspace.id, next)} />
         </footer>
         <div ref={stage} className="kc-trade-stage">
@@ -283,7 +312,7 @@ export function TradeDesk({ workspace, controller, children }: Props) {
             animate={{ opacity: review ? 0 : 1, x: review ? '-8%' : '0%' }}
           >
             <TradeRangeSlot value={singleChart && !flags.includes('localRange') ? rangeSlot : null}>
-              {children(hidden)}
+              {children(hidden, !!review)}
             </TradeRangeSlot>
           </motion.div>
           <div inert={!review}>
@@ -302,6 +331,7 @@ export function TradeDesk({ workspace, controller, children }: Props) {
                     ledger={controller.ledger}
                     rows={rows}
                     accountName={account?.name ?? null}
+                    connections={connections}
                     trip={review.account === account?.id ? review.trip : undefined}
                     onReturn={back}
                   />

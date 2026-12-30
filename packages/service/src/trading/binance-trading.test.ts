@@ -289,6 +289,27 @@ describe('止损、止盈止损', () => {
     expect(rig.fake.writes).toHaveLength(0)
   })
 
+  it('止损还在路上时入场单又成交：等它挂上再改数量，备注不说它不在了', async () => {
+    const rig = await start()
+    const placed = await rig.place({ price: '59000', qty: '0.03', stopLoss: '55000' })
+    await stateIs(rig, placed.id, 'working')
+    const book = rig.fake.accounts[0]!
+    await until(() => book.orders.length === 1, '入场单到了')
+    const entry = book.orders[0]!.clientId
+    rig.fake.fault('POST', '/fapi/v1/algoOrder', 'hold')
+    book.fill(entry, 0.01)
+    await until(() => rig.fake.held() === 1, '止损在路上')
+    book.fill(entry, 0.02)
+    await stateIs(rig, placed.id, 'filled')
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    rig.fake.release()
+    const stop = () => rig.orders().find((item) => item.type === 'stop')!
+    const standing = () => book.algos.filter((item) => item.status === 'NEW').map((item) => item.qty)
+    await until(() => standing().length === 1 && standing()[0] === 0.03, '止损跟到全部成交', 10_000)
+    await until(() => stop().qty === '0.03', '台账跟上')
+    expect(stop().comment ?? '').not.toContain('不在了')
+  }, 15_000)
+
   it('入场单带止盈止损：入场成交以后才挂', async () => {
     const rig = await start()
     const placed = await rig.place({ price: '59000', takeProfit: '65000', stopLoss: '55000' })
@@ -361,6 +382,67 @@ describe('止损、止盈止损', () => {
     })
     expect(JSON.stringify(set)).toContain('multiplePaperExits')
     expect(stops()).toEqual([54000])
+  })
+
+  // 下面四条是随机测试（exits.hegel.test.ts，#3615）找到的，这里留最小的复现
+  it('去掉止损同时新设止盈：两件事都办成，不会只办一半', async () => {
+    const rig = await start()
+    await stateIs(rig, (await rig.place({ type: 'market', stopLoss: '54000' })).id, 'filled')
+    const book = rig.fake.accounts[0]!
+    await until(() => book.algos.length === 1, '止损挂上')
+    const target = { account: rig.accountOf(0)!.id, instrument: PERP }
+    expect(await rig.send('protection.set', { ...target, stopLoss: null, takeProfit: '66000' })).toMatchObject({
+      ok: true,
+    })
+    await until(() => book.algos[0]!.status === 'CANCELED', '止损撤了')
+    await until(() => book.orders.some((item) => item.status === 'NEW' && item.price === 66_000), '止盈挂上了')
+  })
+
+  const closeAll = (rig: Rig, seen: string) =>
+    rig.send('position.close', {
+      account: rig.accountOf(0)!.id,
+      instrument: PERP,
+      ref: rig.accountOf(0)!.external!.ref,
+      books: [{ mode: 'cross', leg: 'net', seen }],
+    })
+
+  it('急停以后点平仓：仓位没了，止盈止损也从交易所撤掉', async () => {
+    const rig = await start()
+    await stateIs(rig, (await rig.place({ type: 'market', takeProfit: '65000', stopLoss: '55000' })).id, 'filled')
+    const book = rig.fake.accounts[0]!
+    const hanging = () => [...book.algos, ...book.orders].filter((item) => item.status === 'NEW').length
+    await until(() => hanging() === 2, '止盈止损挂上')
+    await rig.send('risk.estop', {})
+    expect(await closeAll(rig, '0.01')).toMatchObject({ ok: true })
+    await until(() => positionOf(rig) === 0 && hanging() === 0, '仓位平了，保护也撤了')
+  })
+
+  it('给仓位设的止损和随单带的止损并存：去掉时不会只撤一张还说成功', async () => {
+    const rig = await start()
+    const book = rig.fake.accounts[0]!
+    const stops = () => book.algos.filter((item) => item.status === 'NEW').length
+    const target = { account: rig.accountOf(0)!.id, instrument: PERP }
+    await stateIs(rig, (await rig.place({ type: 'market', qty: '0.03' })).id, 'filled')
+    await until(() => positionOf(rig) === 0.03, '开仓')
+    expect(await rig.send('protection.set', { ...target, stopLoss: '54000' })).toMatchObject({ ok: true })
+    await stateIs(rig, (await rig.place({ type: 'market', stopLoss: '54000' })).id, 'filled')
+    await until(() => stops() === 2, '两张止损都挂着')
+    await rig.place({ type: 'market', side: 'sell', qty: '0.03', reduceOnly: true })
+    await until(() => positionOf(rig) === 0.01, '平掉三份')
+    const removed = await rig.send('protection.set', { ...target, stopLoss: null })
+    expect(removed.ok).toBe(false)
+    expect(JSON.stringify(removed)).toContain('multiplePaperExits')
+    expect(stops()).toBe(2)
+  })
+
+  it('平仓先撤反方向的限价单：不然它成交了会开出反向仓', async () => {
+    const rig = await start()
+    await stateIs(rig, (await rig.place({ type: 'market' })).id, 'filled')
+    await stateIs(rig, (await rig.place({ side: 'sell', price: '61000' })).id, 'working')
+    expect(await closeAll(rig, '0.01')).toMatchObject({ ok: true })
+    await until(() => positionOf(rig) === 0, '平掉')
+    rig.fake.setPrice('BTCUSDT', 61_100)
+    expect(positionOf(rig)).toBe(0)
   })
 })
 
@@ -677,4 +759,127 @@ describe('急停', () => {
     await until(() => book.algos.filter((item) => item.status === 'NEW').length === 1, '条件单只剩一张')
     expect(book.algos.find((item) => item.status === 'NEW')).toMatchObject({ side: 'SELL', trigger: 55_000 })
   })
+})
+
+describe('止盈止损丢了一步，仓位照样有人管', () => {
+  const live = <T extends { status: string }>(items: T[]) => items.filter((item) => item.status === 'NEW')
+  const legOf = (rig: Rig, type: 'stop' | 'limit', state = 'working') =>
+    rig.orders().find((item) => item.type === type && item.side === 'sell' && item.state === state)
+
+  it.each([
+    ['止盈止损都带', { takeProfit: '65000', stopLoss: '55000' }],
+    ['只带止盈时后面的也有止盈', { takeProfit: '65000' }],
+  ])(
+    '入场单分笔成交，止盈先平掉一截，后面成交的仓位照样护着（#3618）：%s',
+    async (_name, exits) => {
+      const rig = await start()
+      const placed = await rig.place({ price: '59000', qty: '0.01', ...exits })
+      await resting(rig, placed.id)
+      const book = rig.fake.accounts[0]!
+      const entry = book.orders[0]!.clientId
+      book.fill(entry, 0.004)
+      await until(() => live(book.orders).some((item) => item.side === 'SELL'), '止盈挂上')
+      const take = book.orders.find((item) => item.side === 'SELL')!
+      book.fill(take.clientId, 0.004)
+      await until(() => live(book.algos).length === 0, '第一张止损撤掉')
+      await until(() => legOf(rig, 'limit')?.exchangeOrderId?.startsWith('held:') === true, '新的一对等着')
+      book.fill(entry, 0.006)
+      await stateIs(rig, placed.id, 'filled')
+      const stops = 'stopLoss' in exits ? [[55_000, 0.006]] : []
+      await until(() => live(book.algos).length === stops.length, '新仓位有止损')
+      await until(() => live(book.orders).length === 1, '新仓位有止盈')
+      expect(live(book.algos).map((item) => [Number(item.trigger), item.qty])).toEqual(stops)
+      expect(live(book.orders).map((item) => [item.price, item.qty])).toEqual([[65_000, 0.006]])
+      expect(positionOf(rig)).toBeCloseTo(0.006)
+    },
+    15_000,
+  )
+
+  it('止盈成交了一截，入场单又成交：止盈、止损剩下挂着的都等于仓位', async () => {
+    const rig = await start()
+    const placed = await rig.place({ price: '59000', qty: '0.01', takeProfit: '65000', stopLoss: '55000' })
+    await resting(rig, placed.id)
+    const book = rig.fake.accounts[0]!
+    const entry = book.orders[0]!.clientId
+    book.fill(entry, 0.004)
+    await until(() => live(book.orders).some((item) => item.side === 'SELL'), '止盈挂上')
+    book.fill(book.orders.find((item) => item.side === 'SELL')!.clientId, 0.002)
+    await until(() => Number(legOf(rig, 'limit', 'partial')?.filledQty) === 0.002, '止盈成交一截')
+    book.fill(entry, 0.003)
+    await until(() => Number(legOf(rig, 'limit', 'partial')?.qty) === 0.007, '止盈总量 = 已成交 0.002 + 仓位 0.005')
+    await until(() => live(book.algos).some((item) => item.qty === 0.005), '止损跟上仓位')
+    expect(positionOf(rig)).toBeCloseTo(0.005)
+  }, 15_000)
+
+  it('没回话的改单已经确认改成，接着又改了一次：前一次的核实不来搅后一次', async () => {
+    const rig = await start()
+    const placed = await rig.place({ price: '50000' })
+    await resting(rig, placed.id)
+    rig.fake.fault('PUT', '/fapi/v1/order', 'lose')
+    expect((await rig.send('order.amend', { order: placed.id, patch: { price: '51000' } })).ok).toBe(true)
+    await until(() => rig.order(placed.id)?.price === '51000', '第一次确认改成')
+    expect((await rig.send('order.amend', { order: placed.id, patch: { price: '52000' } })).ok).toBe(true)
+    await until(() => rig.order(placed.id)?.price === '52000', '第二次改单生效')
+    // 第一次的核实在第 1、3、7 秒，6 秒后还对不上就会说没改成
+    await new Promise((resolve) => setTimeout(resolve, 8_000))
+    expect(rig.order(placed.id)).toMatchObject({ price: '52000', state: 'working' })
+    expect(rig.order(placed.id)?.comment ?? '').not.toContain('没有改成')
+  }, 25_000)
+
+  it('止盈平掉以后入场单撤了：等着的那一对也收掉，不留单', async () => {
+    const rig = await start()
+    const placed = await rig.place({ price: '59000', qty: '0.01', takeProfit: '65000', stopLoss: '55000' })
+    await resting(rig, placed.id)
+    const book = rig.fake.accounts[0]!
+    book.fill(book.orders[0]!.clientId, 0.004)
+    await until(() => live(book.orders).some((item) => item.side === 'SELL'), '止盈挂上')
+    book.fill(book.orders.find((item) => item.side === 'SELL')!.clientId, 0.004)
+    await until(() => legOf(rig, 'stop')?.exchangeOrderId?.startsWith('held:') === true, '新的一对等着')
+    await rig.send('order.cancel', { order: placed.id })
+    await until(() => rig.orders().every((item) => ['filled', 'canceled'].includes(item.state)), '都结束了')
+    expect([...live(book.orders), ...live(book.algos)]).toEqual([])
+  }, 15_000)
+
+  it.each([
+    ['限价单', { price: '50000' }, '/fapi/v1/order', { price: '51000' }, { price: '52000' }],
+    ['丢了回话、其实改成了', { price: '50000' }, '/fapi/v1/order', { price: '51000' }, { price: '52000' }],
+  ])(
+    '改%s没回话：查明以后能再改（#3619）',
+    async (name, order, path, first, second) => {
+      const rig = await start()
+      const placed = await rig.place(order)
+      await resting(rig, placed.id)
+      const landed = name.includes('改成了')
+      rig.fake.fault('PUT', path, landed ? 'lose' : 'refuse')
+      expect((await rig.send('order.amend', { order: placed.id, patch: first })).ok).toBe(true)
+      // 还没查明：照旧拦着
+      expect(JSON.stringify(await rig.send('order.amend', { order: placed.id, patch: second }))).toContain(
+        'amendPending',
+      )
+      await until(
+        () =>
+          landed ? rig.order(placed.id)?.price === first.price : /没有改成/.test(rig.order(placed.id)?.comment ?? ''),
+        '查明了',
+        20_000,
+      )
+      expect((await rig.send('order.amend', { order: placed.id, patch: second })).ok).toBe(true)
+      await until(() => rig.fake.accounts[0]!.orders[0]!.price === 52_000, '再改成了')
+    },
+    30_000,
+  )
+
+  it('止盈成交后止损两次都没撤掉：台账不说已撤，接着撤到成（#3620）', async () => {
+    const rig = await start()
+    await stateIs(rig, (await rig.place({ type: 'market', takeProfit: '65000', stopLoss: '55000' })).id, 'filled')
+    const book = rig.fake.accounts[0]!
+    await until(() => live(book.algos).length === 1 && live(book.orders).length === 1, '止盈止损挂上')
+    const stop = legOf(rig, 'stop')!.id
+    for (let n = 0; n < 2; n += 1) rig.fake.fault('DELETE', '/fapi/v1/algoOrder', 'refuse')
+    rig.fake.setPrice('BTCUSDT', 65_100)
+    await until(() => positionOf(rig) === 0, '止盈平掉')
+    await new Promise((resolve) => setTimeout(resolve, 500))
+    expect([live(book.algos).length, rig.order(stop)?.state]).toEqual([1, 'working'])
+    await until(() => live(book.algos).length === 0, '后来撤掉了', 20_000)
+    await stateIs(rig, stop, 'canceled')
+  }, 30_000)
 })

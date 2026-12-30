@@ -62,7 +62,7 @@ async function exchange() {
 /** 起一份本机服务；同一个保险箱和台账文件起第二次就是「重启」。 */
 async function serve(vault: ReturnType<typeof createMemoryVault>, path = ':memory:') {
   live = createLiveSources({
-    rest: { baseUrl: fake!.url, rateLimit: false },
+    rest: { baseUrl: fake!.url },
     stream: { wsUrl: fake!.wsUrl, reconnectMs: 20, log: () => {} },
     account: { baseUrl: fake!.url, wsUrl: fake!.wsUrl },
     vault,
@@ -215,6 +215,22 @@ describe('同时连两个 OKX 账户', () => {
     again.manager.disconnect('c1')
     await until(() => again.row('c4').link === 'live', '轮到它')
   })
+
+  it('四个账户一起连：任何一秒里新建的私有连接不超过 OKX 按 IP 限的 3 条', async () => {
+    await exchange()
+    const more = ['c', 'd'].map((name) => ({ ...SECOND, apiKey: `FAKEKEY-${name}-0123456789` }))
+    more.forEach((credentials, at) => fake!.addAccount(credentials, `990012345${at}`))
+    const world = await serve(createMemoryVault())
+    const all = [FAKE_CREDENTIALS, SECOND, ...more]
+    for (const [at, credentials] of all.entries())
+      await world.manager.configure(`c${at}`, { provider: 'okx', env: 'demo', credentials })
+    all.forEach((_, at) => world.manager.connect(`c${at}`))
+    await until(() => all.every((_, at) => world.row(`c${at}`).link === 'live'), '四个都连上', 10_000)
+    const times = [...fake!.privateConnects].sort((a, b) => a - b)
+    // 一个账户两条：private 和 business。窗口取 900 毫秒，留出建连快慢的抖动
+    expect(times).toHaveLength(8)
+    for (const from of times) expect(times.filter((at) => at >= from && at < from + 900).length).toBeLessThanOrEqual(3)
+  }, 15_000)
 
   it('急停：两个账户的挂单都撤', async () => {
     const world = await two()

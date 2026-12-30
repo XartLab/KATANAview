@@ -241,17 +241,17 @@ importers:
         specifier: 5.3.1
         version: 5.3.1
       '@katana-ui/dots':
-        specifier: git+https://github.com/XartLab/KatanaUI.git#fe034fe332475774c3cc57b519bab5a192905ad0&path:packages/dots
-        version: https://codeload.github.com/XartLab/KatanaUI/tar.gz/fe034fe332475774c3cc57b519bab5a192905ad0#path:packages/dots(react@19.3.1)
+        specifier: git+https://github.com/XartLab/KatanaUI.git#0a7c496320d7f3825c9ec6474a6b4d33807aa7ec&path:packages/dots
+        version: https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/dots(react@19.3.1)
       '@katana-ui/logos':
-        specifier: git+https://github.com/XartLab/KatanaUI.git#fe034fe332475774c3cc57b519bab5a192905ad0&path:packages/logos
-        version: https://codeload.github.com/XartLab/KatanaUI/tar.gz/fe034fe332475774c3cc57b519bab5a192905ad0#path:packages/logos(react@19.3.1)
+        specifier: git+https://github.com/XartLab/KatanaUI.git#0a7c496320d7f3825c9ec6474a6b4d33807aa7ec&path:packages/logos
+        version: https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/logos(react@19.3.1)
       '@katana-ui/react':
-        specifier: git+https://github.com/XartLab/KatanaUI.git#fe034fe332475774c3cc57b519bab5a192905ad0&path:packages/react
-        version: https://codeload.github.com/XartLab/KatanaUI/tar.gz/fe034fe332475774c3cc57b519bab5a192905ad0#path:packages/react(@a2ui/react@0.17.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@3.25.76))(@a2ui/web_core@0.19.1)(@katana-ui/dots@https://codeload.github.com/XartLab/KatanaUI/tar.gz/fe034fe332475774c3cc57b519bab5a192905ad0#path:packages/dots(react@19.3.1))(@katana-ui/logos@https://codeload.github.com/XartLab/KatanaUI/tar.gz/fe034fe332475774c3cc57b519bab5a192905ad0#path:packages/logos(react@19.3.1))(@katana-ui/tokens@https://codeload.github.com/XartLab/KatanaUI/tar.gz/fe034fe332475774c3cc57b519bab5a192905ad0#path:packages/tokens)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(@types/three@0.188.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.188.0)(use-sync-external-store@1.7.0(react@19.3.1))(zod@3.25.76)
+        specifier: git+https://github.com/XartLab/KatanaUI.git#0a7c496320d7f3825c9ec6474a6b4d33807aa7ec&path:packages/react
+        version: https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/react(@a2ui/react@0.17.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@3.25.76))(@a2ui/web_core@0.19.1)(@katana-ui/dots@https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/dots(react@19.3.1))(@katana-ui/logos@https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/logos(react@19.3.1))(@katana-ui/tokens@https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/tokens)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(@types/three@0.188.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.188.0)(use-sync-external-store@1.7.0(react@19.3.1))(zod@3.25.76)
       '@katana-ui/tokens':
-        specifier: git+https://github.com/XartLab/KatanaUI.git#fe034fe332475774c3cc57b519bab5a192905ad0&path:packages/tokens
-        version: https://codeload.github.com/XartLab/KatanaUI/tar.gz/fe034fe332475774c3cc57b519bab5a192905ad0#path:packages/tokens
+        specifier: git+https://github.com/XartLab/KatanaUI.git#0a7c496320d7f3825c9ec6474a6b4d33807aa7ec&path:packages/tokens
+        version: https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/tokens
       '@katana/widget-sdk':
         specifier: workspace:*
         version: link:packages/widget-sdk
@@ -370,6 +370,9 @@ importers:
       '@antithesishq/bombadil':
         specifier: 0.9.0
         version: 0.9.0
+      '@hegeldev/hegel':
+        specifier: 0.6.11
+        version: 0.6.11
       '@lingui/cli':
         specifier: 6.13.0
         version: 6.13.0(supports-color@9.4.0)
@@ -476,8 +479,8 @@ importers:
         specifier: ^1.2.6
         version: 1.2.6
       oakscriptjs:
-        specifier: ^0.13.2
-        version: 0.13.2
+        specifier: ^0.29.0
+        version: 0.29.0
     devDependencies:
       '@arethetypeswrong/cli':
         specifier: 0.18.6
@@ -1121,6 +1124,40 @@ packages:
   '@fontsource/jetbrains-mono@5.3.1':
     resolution: {integrity: sha512-3OfoLKmS/+uhTMWUhJRlrzkw/1L0fFQ76nMa6KEa4XooF2vI1h8kFIf2G7LOt9GMiYnXWHBfFKwDjrpjqy/5bQ==}
 
+  '@hegeldev/hegel-darwin-arm64@0.6.11':
+    resolution: {integrity: sha512-eYUMTIUOyFU2IrxWqRKoseMLPF1QJsA7lDMg+V1iyTKOrg7lkc6Ww2BpY5IV5YZEz2z5OBPVID4x49m99rf6MA==}
+    engines: {node: '>=20.11.0'}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@hegeldev/hegel-linux-arm64@0.6.11':
+    resolution: {integrity: sha512-Alft9IDTzy4ZzU8vbZWKCLwbfOknT/ObuVLYBsizXy3UObvi8mEPquS8n+BPBEKsjMCrRaRtAd0zNYYEQoRwrg==}
+    engines: {node: '>=20.11.0'}
+    cpu: [arm64]
+    os: [linux]
+
+  '@hegeldev/hegel-linux-x64@0.6.11':
+    resolution: {integrity: sha512-siz9raoo4VKop+kKOl2RA9LqCEz7NcNzQ2+Uj6+YYROb5LvUxe3yvd6CfoA0jaDbJX93zSe7xMkXhBCOfr60YQ==}
+    engines: {node: '>=20.11.0'}
+    cpu: [x64]
+    os: [linux]
+
+  '@hegeldev/hegel-win32-arm64@0.6.11':
+    resolution: {integrity: sha512-PC0oTuwErld2SPDAXwUQ8n5Kpfp7Ww3hy9MTqY512DGMU8ixqXt4Uuh6VGH/atmFMMim2hel7pEO7TdP+ElBjQ==}
+    engines: {node: '>=20.11.0'}
+    cpu: [arm64]
+    os: [win32]
+
+  '@hegeldev/hegel-win32-x64@0.6.11':
+    resolution: {integrity: sha512-q6ObHKajlf1sw4Eq4XwNBnGT7JNdDfgEOF1vtE/zQW1Q7PXRnsfKYnhmSJi7ybUwWXoc6wPUw4k3ti0HR2R2JA==}
+    engines: {node: '>=20.11.0'}
+    cpu: [x64]
+    os: [win32]
+
+  '@hegeldev/hegel@0.6.11':
+    resolution: {integrity: sha512-dkVfq/b/rNxS+rwCegg+Ld74yKQXmzJF0bxOREL+xELxyrbMmQk+6QN8VcCgja8+OiccN+Te0sfyZ2o7/k4E4A==}
+    engines: {node: '>=20.11.0'}
+
   '@hono/node-server@2.1.8':
     resolution: {integrity: sha512-jdf7FHh6A1lzjpHHQUgxsg2GeER2vMetnAOfeActzcoli6jamlK+NAwL6Dsr5Fl3BS3tYUQzCdtZjU8Qxv7bEA==}
     engines: {node: '>=20'}
@@ -1171,8 +1208,8 @@ packages:
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
 
-  '@katana-ui/dots@https://codeload.github.com/XartLab/KatanaUI/tar.gz/fe034fe332475774c3cc57b519bab5a192905ad0#path:packages/dots':
-    resolution: {gitHosted: true, integrity: sha512-M3rpHiwFia1gvnF2gL+Cc9McqtbgtIafCRt6rGluvgV/awqbW30XlJApBm2SRpVv1PEj7g8PU9l/7tnPrFIcUw==, path: packages/dots, tarball: https://codeload.github.com/XartLab/KatanaUI/tar.gz/fe034fe332475774c3cc57b519bab5a192905ad0}
+  '@katana-ui/dots@https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/dots':
+    resolution: {gitHosted: true, integrity: sha512-MKp623Uhlgf4gU+13/kdfzf5JcC/huklEH3bkR+c0am3LFavfL9MuLqKPVX+t2BngPXicdq2LbWDtx2Z+Wfikg==, path: packages/dots, tarball: https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec}
     version: 0.8.0
     engines: {node: '>=22.13'}
     peerDependencies:
@@ -1181,8 +1218,8 @@ packages:
       react:
         optional: true
 
-  '@katana-ui/logos@https://codeload.github.com/XartLab/KatanaUI/tar.gz/fe034fe332475774c3cc57b519bab5a192905ad0#path:packages/logos':
-    resolution: {gitHosted: true, integrity: sha512-M3rpHiwFia1gvnF2gL+Cc9McqtbgtIafCRt6rGluvgV/awqbW30XlJApBm2SRpVv1PEj7g8PU9l/7tnPrFIcUw==, path: packages/logos, tarball: https://codeload.github.com/XartLab/KatanaUI/tar.gz/fe034fe332475774c3cc57b519bab5a192905ad0}
+  '@katana-ui/logos@https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/logos':
+    resolution: {gitHosted: true, integrity: sha512-MKp623Uhlgf4gU+13/kdfzf5JcC/huklEH3bkR+c0am3LFavfL9MuLqKPVX+t2BngPXicdq2LbWDtx2Z+Wfikg==, path: packages/logos, tarball: https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec}
     version: 0.8.0
     engines: {node: '>=22.13'}
     hasBin: true
@@ -1192,8 +1229,8 @@ packages:
       react:
         optional: true
 
-  '@katana-ui/react@https://codeload.github.com/XartLab/KatanaUI/tar.gz/fe034fe332475774c3cc57b519bab5a192905ad0#path:packages/react':
-    resolution: {gitHosted: true, integrity: sha512-M3rpHiwFia1gvnF2gL+Cc9McqtbgtIafCRt6rGluvgV/awqbW30XlJApBm2SRpVv1PEj7g8PU9l/7tnPrFIcUw==, path: packages/react, tarball: https://codeload.github.com/XartLab/KatanaUI/tar.gz/fe034fe332475774c3cc57b519bab5a192905ad0}
+  '@katana-ui/react@https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/react':
+    resolution: {gitHosted: true, integrity: sha512-MKp623Uhlgf4gU+13/kdfzf5JcC/huklEH3bkR+c0am3LFavfL9MuLqKPVX+t2BngPXicdq2LbWDtx2Z+Wfikg==, path: packages/react, tarball: https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec}
     version: 0.8.0
     engines: {node: '>=22.13'}
     peerDependencies:
@@ -1213,10 +1250,110 @@ packages:
       zod:
         optional: true
 
-  '@katana-ui/tokens@https://codeload.github.com/XartLab/KatanaUI/tar.gz/fe034fe332475774c3cc57b519bab5a192905ad0#path:packages/tokens':
-    resolution: {gitHosted: true, integrity: sha512-M3rpHiwFia1gvnF2gL+Cc9McqtbgtIafCRt6rGluvgV/awqbW30XlJApBm2SRpVv1PEj7g8PU9l/7tnPrFIcUw==, path: packages/tokens, tarball: https://codeload.github.com/XartLab/KatanaUI/tar.gz/fe034fe332475774c3cc57b519bab5a192905ad0}
+  '@katana-ui/tokens@https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/tokens':
+    resolution: {gitHosted: true, integrity: sha512-MKp623Uhlgf4gU+13/kdfzf5JcC/huklEH3bkR+c0am3LFavfL9MuLqKPVX+t2BngPXicdq2LbWDtx2Z+Wfikg==, path: packages/tokens, tarball: https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec}
     version: 0.8.0
     engines: {node: '>=22.13'}
+
+  '@koromix/koffi-android-arm64@3.6.0':
+    resolution: {integrity: sha512-sxg/IWZ9G51NRRxeuB7qt5uJyYqvYPpHvVI/z5kyqSvCXsS8oSzCQFaFt3GnyQYhooUO4x18oz+WGbHE8wO7pw==}
+    cpu: [arm64]
+    os: [android]
+
+  '@koromix/koffi-android-x64@3.6.0':
+    resolution: {integrity: sha512-pUrrqPb+6xH4EA32N0/ik5IcbynmcprOlbz2VmKIspx+/zk7ESDr1C5IVJZsi6BE8aLtD9HPPJf2UEDGMYLL8A==}
+    cpu: [x64]
+    os: [android]
+
+  '@koromix/koffi-darwin-arm64@3.6.0':
+    resolution: {integrity: sha512-rQoYjlAOAV+NlYF1iHQBu6ePoln07AFvRfANCAtpEhmRJ5lw5CMmS6+a/ppjBftxa2ABV++C54gY8z+ixwi59A==}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@koromix/koffi-darwin-x64@3.6.0':
+    resolution: {integrity: sha512-jWWSkxaYMSy7oDq+G1WP3PTyOEIG04g8op/fYZ4kSd6Wvr/SwJtqGYbaOzXRMDOjYsGOMvbddh2DZ62TBQKiOA==}
+    cpu: [x64]
+    os: [darwin]
+
+  '@koromix/koffi-freebsd-arm64@3.6.0':
+    resolution: {integrity: sha512-tj/Pu8gypQeYsqFaf/E/J4NzmOvfis4O4ac3dmlQkiONpUjzddfLXS6RCm+aehNn0fZrfqhjzbha/WJTxQaoNg==}
+    cpu: [arm64]
+    os: [freebsd]
+
+  '@koromix/koffi-freebsd-ia32@3.6.0':
+    resolution: {integrity: sha512-k18sgo/9X8JsHV5SXmtDXOwc/l6S5miXg3aO0KwwO5f49or/8rqTmC6Rc6BIPqs1gIgzB1koHIQdQNqFvLbjPQ==}
+    cpu: [ia32]
+    os: [freebsd]
+
+  '@koromix/koffi-freebsd-x64@3.6.0':
+    resolution: {integrity: sha512-kld6AblPok5c5M9izzCBlFmTpNL6MaYTSGzhp9RwwdJp/Sl6V2rETL+lKuKVzoL3T1GwIuWrEoklD6VskpB3YA==}
+    cpu: [x64]
+    os: [freebsd]
+
+  '@koromix/koffi-linux-arm64@3.6.0':
+    resolution: {integrity: sha512-WTYdQ8IGIdNMzzdgkMUr7nfoAq2ZQvW54VxdvWECkqwzZZEja4bTRxNLg364nHuI8GnC8bCWo4ncPB5Qh7Oxpg==}
+    cpu: [arm64]
+    os: [linux]
+
+  '@koromix/koffi-linux-arm@3.6.0':
+    resolution: {integrity: sha512-BV/vAPCfbAb2sDbv1YVhYT4s8HAaOV4bTRb59VatG/11m+MEgdtbnlAWvYbHzugp3NedGNOISeFvff4ScRYQ1Q==}
+    cpu: [arm]
+    os: [linux]
+
+  '@koromix/koffi-linux-ia32@3.6.0':
+    resolution: {integrity: sha512-Wvr3SEhMW6xlZ0cols75y0CU1q2fVq9OYuVQBZG2KNAbp2dIMRCAkx1KkwkvUwF5T2XUOEBRR1zfcCGtwLEe4A==}
+    cpu: [ia32]
+    os: [linux]
+
+  '@koromix/koffi-linux-loong64@3.6.0':
+    resolution: {integrity: sha512-YXY4I1c2zpvtEe5CPnzTG9aomcb89DB1GQyY2eg023CWt/R7l9oovd9ftaUeuHuyNvr5qUgOiCRb1H72K74kaA==}
+    cpu: [loong64]
+    os: [linux]
+
+  '@koromix/koffi-linux-ppc64@3.6.0':
+    resolution: {integrity: sha512-RshElh7l3cVrFDNwDWM70Qb69Ny9HO/TNirgXTSQGWMReLMUIdwB3mYQNeWOyAiGnj26/qofIdBIkKutPiWvcA==}
+    cpu: [ppc64]
+    os: [linux]
+
+  '@koromix/koffi-linux-riscv64@3.6.0':
+    resolution: {integrity: sha512-DGUyGQil0v53eUc5OsNNimlLAzqci74G57eapibRDr/ULMMNO2Chw4fnNpY5SrTqbpM5ln6llCSuYAm6Ku6pzA==}
+    cpu: [riscv64]
+    os: [linux]
+
+  '@koromix/koffi-linux-x64@3.6.0':
+    resolution: {integrity: sha512-7hgSpueYQkHnVwgYMZ7MfeO5V3L5XBOxDPPSuKzNd/aRs8I7swy+JIENwUl6Oy3XLDvgNvI86Y2I6A0NAKGQow==}
+    cpu: [x64]
+    os: [linux]
+
+  '@koromix/koffi-openbsd-arm64@3.6.0':
+    resolution: {integrity: sha512-Su8IzrHK1nS94eNhRbUfd1t8cCNIHc1uLKvOjEa32XnLD0VVMsebE6MqPxFmaQWBVVCy24HojUwjNac814tJPg==}
+    cpu: [arm64]
+    os: [openbsd]
+
+  '@koromix/koffi-openbsd-ia32@3.6.0':
+    resolution: {integrity: sha512-ShRI54X+HLt66gTDyAY+RJsMfSBoncnr4qh16xqrLRvzm2ROH+S1k8Tgn/8ywyO5IYsZ/PmMHthjIiWxv1NvDA==}
+    cpu: [ia32]
+    os: [openbsd]
+
+  '@koromix/koffi-openbsd-x64@3.6.0':
+    resolution: {integrity: sha512-sa9W40JJIdfNIhqm4EdEmlwflmnpriQGR3opoJWAepWnSX9LJlYplK3TF8lxLSm0EaFl/gkV80HA/QbarQkWMg==}
+    cpu: [x64]
+    os: [openbsd]
+
+  '@koromix/koffi-win32-arm64@3.6.0':
+    resolution: {integrity: sha512-qxvFnWrbC7Tg0LYwTWFEhUHZo/E+4zY6KksEqZInveByLymr9hl/05FAKYdMrGD2p345dLDJ0F/401oevJovcQ==}
+    cpu: [arm64]
+    os: [win32]
+
+  '@koromix/koffi-win32-ia32@3.6.0':
+    resolution: {integrity: sha512-vJvv+Y+wo4OUv+8JPVCKpJ5IFbsyS4SYta1vV0fYPGmMIsWe26na3aznPUJQQ5TpUhJHyJnaUvrKwEw7RrZkfQ==}
+    cpu: [ia32]
+    os: [win32]
+
+  '@koromix/koffi-win32-x64@3.6.0':
+    resolution: {integrity: sha512-7LKIaW2BZ28Iy/0WbN0jCZrrAfmJgZ60JNVYcmCPx/bChnZ7Md1ZDCgamhP0GvW70tVlU2yBw9LF3AT9Y7kDUw==}
+    cpu: [x64]
+    os: [win32]
 
   '@lezer/common@1.5.7':
     resolution: {integrity: sha512-3+3PN+M/3xSjrlQz8/wBPOl+JYGJ+G37ZszHfnhphFwj41qPUPxsz4WEic3ZyVpL23rX1qefaGqz0lA7jGUqwg==}
@@ -6128,6 +6265,9 @@ packages:
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
 
+  koffi@3.6.0:
+    resolution: {integrity: sha512-/XMdQTtOu0mpgdad0eqonOwQu5kQQHWvI3xJVdZWdFyMyMnW/GbkFNwJvnG+ClIOBeUUTv6kclONv5HmiJbEwg==}
+
   langium@3.3.1:
     resolution: {integrity: sha512-QJv/h939gDpvT+9SiLVlY7tZC3xB2qK57v0J04Sh9wpMb6MP1q8gB21L3WIo8T5P1MSMg3Ep14L7KkDCFG3y4w==}
     engines: {node: '>=16.0.0'}
@@ -6252,6 +6392,9 @@ packages:
 
   linkify-it@5.0.2:
     resolution: {integrity: sha512-ONTm2jCMAVZjgQa/Fy1kScXsuOoF5NPTsoFBdE1KVIZ2vAh/r9+Bqo+0jINCBYnavTPQZz38QzFTme79ENoN3Q==}
+
+  linkify-it@6.1.0:
+    resolution: {integrity: sha512-wJ/TwpSDTLepCrQoYWYIExIKg5Zchex2Nn5yk2mFnB+6PtdkHtyLx742md9csRjjOnGkKIS/RrbY7l8D6gT9Vw==}
 
   linkify-it@6.1.2:
     resolution: {integrity: sha512-cSnsAHdN6l53Dnq8OWZhivjOtShE/c39QDt891RYmA8KLN9Wt8szHE63V8Z7b2tTADnFnp5/i/Y07DHRzEUnTQ==}
@@ -6752,9 +6895,10 @@ packages:
     resolution: {integrity: sha512-nkc+3pIIhqHVQr085X9d2JzPzLyjzQS96zbruppqC9aZRm/x8xx6xhI98gHtsfELP2bE+loHq8ZaHFHhe+NauA==}
     engines: {node: ^16.14.0 || >=18.0.0}
 
-  oakscriptjs@0.13.2:
-    resolution: {integrity: sha512-CM9CiBLOLW7+ZFneydexgtG/ksG7WO2q34lIrjBGTCj1nZh0S8dO6fGhDGVYG3L4PT8vrfAjYGwbycY6uDOvrw==}
+  oakscriptjs@0.29.0:
+    resolution: {integrity: sha512-x9axAcg+/CodJIjVQKKFvNX4E4csEv+Lun3vcX9PkPvFdZHhaGBAEWcxiAEioYqocBz8kspuszkNP4qV+FlFAA==}
     engines: {node: '>=18.0.0'}
+    hasBin: true
     peerDependencies:
       lightweight-charts: ^5.0.0
     peerDependenciesMeta:
@@ -8894,6 +9038,31 @@ snapshots:
 
   '@fontsource/jetbrains-mono@5.3.1': {}
 
+  '@hegeldev/hegel-darwin-arm64@0.6.11':
+    optional: true
+
+  '@hegeldev/hegel-linux-arm64@0.6.11':
+    optional: true
+
+  '@hegeldev/hegel-linux-x64@0.6.11':
+    optional: true
+
+  '@hegeldev/hegel-win32-arm64@0.6.11':
+    optional: true
+
+  '@hegeldev/hegel-win32-x64@0.6.11':
+    optional: true
+
+  '@hegeldev/hegel@0.6.11':
+    dependencies:
+      koffi: 3.6.0
+    optionalDependencies:
+      '@hegeldev/hegel-darwin-arm64': 0.6.11
+      '@hegeldev/hegel-linux-arm64': 0.6.11
+      '@hegeldev/hegel-linux-x64': 0.6.11
+      '@hegeldev/hegel-win32-arm64': 0.6.11
+      '@hegeldev/hegel-win32-x64': 0.6.11
+
   '@hono/node-server@2.1.8(hono@4.13.19)':
     dependencies:
       hono: 4.13.19
@@ -8957,24 +9126,24 @@ snapshots:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.6.0
 
-  '@katana-ui/dots@https://codeload.github.com/XartLab/KatanaUI/tar.gz/fe034fe332475774c3cc57b519bab5a192905ad0#path:packages/dots(react@19.3.1)':
+  '@katana-ui/dots@https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/dots(react@19.3.1)':
     optionalDependencies:
       react: 19.3.1
 
-  '@katana-ui/logos@https://codeload.github.com/XartLab/KatanaUI/tar.gz/fe034fe332475774c3cc57b519bab5a192905ad0#path:packages/logos(react@19.3.1)':
+  '@katana-ui/logos@https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/logos(react@19.3.1)':
     dependencies:
       '@web3icons/core': 4.0.62
     optionalDependencies:
       react: 19.3.1
 
-  '@katana-ui/react@https://codeload.github.com/XartLab/KatanaUI/tar.gz/fe034fe332475774c3cc57b519bab5a192905ad0#path:packages/react(@a2ui/react@0.17.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@3.25.76))(@a2ui/web_core@0.19.1)(@katana-ui/dots@https://codeload.github.com/XartLab/KatanaUI/tar.gz/fe034fe332475774c3cc57b519bab5a192905ad0#path:packages/dots(react@19.3.1))(@katana-ui/logos@https://codeload.github.com/XartLab/KatanaUI/tar.gz/fe034fe332475774c3cc57b519bab5a192905ad0#path:packages/logos(react@19.3.1))(@katana-ui/tokens@https://codeload.github.com/XartLab/KatanaUI/tar.gz/fe034fe332475774c3cc57b519bab5a192905ad0#path:packages/tokens)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(@types/three@0.188.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.188.0)(use-sync-external-store@1.7.0(react@19.3.1))(zod@3.25.76)':
+  '@katana-ui/react@https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/react(@a2ui/react@0.17.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@3.25.76))(@a2ui/web_core@0.19.1)(@katana-ui/dots@https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/dots(react@19.3.1))(@katana-ui/logos@https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/logos(react@19.3.1))(@katana-ui/tokens@https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/tokens)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(@types/three@0.188.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.188.0)(use-sync-external-store@1.7.0(react@19.3.1))(zod@3.25.76)':
     dependencies:
       '@chenglou/pretext': 1.0.0
       '@dagrejs/dagre': 3.1.5
       '@internationalized/date': 3.12.4
-      '@katana-ui/dots': https://codeload.github.com/XartLab/KatanaUI/tar.gz/fe034fe332475774c3cc57b519bab5a192905ad0#path:packages/dots(react@19.3.1)
-      '@katana-ui/logos': https://codeload.github.com/XartLab/KatanaUI/tar.gz/fe034fe332475774c3cc57b519bab5a192905ad0#path:packages/logos(react@19.3.1)
-      '@katana-ui/tokens': https://codeload.github.com/XartLab/KatanaUI/tar.gz/fe034fe332475774c3cc57b519bab5a192905ad0#path:packages/tokens
+      '@katana-ui/dots': https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/dots(react@19.3.1)
+      '@katana-ui/logos': https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/logos(react@19.3.1)
+      '@katana-ui/tokens': https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/tokens
       '@lottiefiles/dotlottie-web': 0.83.2
       '@tanstack/react-table': 9.3.1(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-virtual': 3.14.34(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -9013,7 +9182,67 @@ snapshots:
       - use-sync-external-store
       - vue
 
-  '@katana-ui/tokens@https://codeload.github.com/XartLab/KatanaUI/tar.gz/fe034fe332475774c3cc57b519bab5a192905ad0#path:packages/tokens': {}
+  '@katana-ui/tokens@https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/tokens': {}
+
+  '@koromix/koffi-android-arm64@3.6.0':
+    optional: true
+
+  '@koromix/koffi-android-x64@3.6.0':
+    optional: true
+
+  '@koromix/koffi-darwin-arm64@3.6.0':
+    optional: true
+
+  '@koromix/koffi-darwin-x64@3.6.0':
+    optional: true
+
+  '@koromix/koffi-freebsd-arm64@3.6.0':
+    optional: true
+
+  '@koromix/koffi-freebsd-ia32@3.6.0':
+    optional: true
+
+  '@koromix/koffi-freebsd-x64@3.6.0':
+    optional: true
+
+  '@koromix/koffi-linux-arm64@3.6.0':
+    optional: true
+
+  '@koromix/koffi-linux-arm@3.6.0':
+    optional: true
+
+  '@koromix/koffi-linux-ia32@3.6.0':
+    optional: true
+
+  '@koromix/koffi-linux-loong64@3.6.0':
+    optional: true
+
+  '@koromix/koffi-linux-ppc64@3.6.0':
+    optional: true
+
+  '@koromix/koffi-linux-riscv64@3.6.0':
+    optional: true
+
+  '@koromix/koffi-linux-x64@3.6.0':
+    optional: true
+
+  '@koromix/koffi-openbsd-arm64@3.6.0':
+    optional: true
+
+  '@koromix/koffi-openbsd-ia32@3.6.0':
+    optional: true
+
+  '@koromix/koffi-openbsd-x64@3.6.0':
+    optional: true
+
+  '@koromix/koffi-win32-arm64@3.6.0':
+    optional: true
+
+  '@koromix/koffi-win32-ia32@3.6.0':
+    optional: true
+
+  '@koromix/koffi-win32-x64@3.6.0':
+    optional: true
 
   '@lezer/common@1.5.7': {}
 
@@ -13839,6 +14068,29 @@ snapshots:
       unbash: 6.0.6
       yaml: 2.9.1
 
+  koffi@3.6.0:
+    optionalDependencies:
+      '@koromix/koffi-android-arm64': 3.6.0
+      '@koromix/koffi-android-x64': 3.6.0
+      '@koromix/koffi-darwin-arm64': 3.6.0
+      '@koromix/koffi-darwin-x64': 3.6.0
+      '@koromix/koffi-freebsd-arm64': 3.6.0
+      '@koromix/koffi-freebsd-ia32': 3.6.0
+      '@koromix/koffi-freebsd-x64': 3.6.0
+      '@koromix/koffi-linux-arm': 3.6.0
+      '@koromix/koffi-linux-arm64': 3.6.0
+      '@koromix/koffi-linux-ia32': 3.6.0
+      '@koromix/koffi-linux-loong64': 3.6.0
+      '@koromix/koffi-linux-ppc64': 3.6.0
+      '@koromix/koffi-linux-riscv64': 3.6.0
+      '@koromix/koffi-linux-x64': 3.6.0
+      '@koromix/koffi-openbsd-arm64': 3.6.0
+      '@koromix/koffi-openbsd-ia32': 3.6.0
+      '@koromix/koffi-openbsd-x64': 3.6.0
+      '@koromix/koffi-win32-arm64': 3.6.0
+      '@koromix/koffi-win32-ia32': 3.6.0
+      '@koromix/koffi-win32-x64': 3.6.0
+
   langium@3.3.1:
     dependencies:
       chevrotain: 11.0.3
@@ -13928,6 +14180,10 @@ snapshots:
   linkify-it@5.0.2:
     dependencies:
       uc.micro: 2.1.0
+
+  linkify-it@6.1.0:
+    dependencies:
+      uc.micro: 3.0.0
 
   linkify-it@6.1.2:
     dependencies:
@@ -14063,7 +14319,7 @@ snapshots:
     dependencies:
       argparse: 3.0.4
       entities: 8.1.0
-      linkify-it: 6.1.2
+      linkify-it: 6.1.0
       mdurl: 2.1.0
       punycode.js: 2.3.1
       uc.micro: 3.0.0
@@ -14513,7 +14769,7 @@ snapshots:
       npm-package-arg: 11.0.3
       semver: 7.8.6
 
-  oakscriptjs@0.13.2: {}
+  oakscriptjs@0.29.0: {}
 
   object-assign@4.1.1: {}
 

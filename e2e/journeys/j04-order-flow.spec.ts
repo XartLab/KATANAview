@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Page } from '@playwright/test'
 import { openSettingsTab } from '../support'
-import { addPanelBelowDepth, chart, expect, openAndConnect, test } from './app'
+import { addPanelBelowDepth, chart, chartBar, expect, openAndConnect, test } from './app'
 
 // J04 订单流盯盘（docs/product/journeys.md）：参考 ATAS X、OpenMarket。从全新浏览器起，连上模拟行情，
 // 默认工作区只有图表（联动组 A）；经「新建 › 新面板」加市场深度、智能磁带、热力图并拖成独立的格子，
@@ -30,7 +30,7 @@ test('J04 订单流盯盘', async ({ page, lane: _lane }) => {
 
   await test.step('1. 连上模拟行情。', async () => {
     await openAndConnect(page)
-    await expect(chart(page).getByRole('button', { name: '品种：SIM1USDT-PERP.SIM' })).toBeVisible()
+    await expect(chartBar(page).getByRole('button', { name: '品种：SIM1USDT-PERP.SIM' })).toBeVisible()
   })
 
   await test.step('2. 同一个品种开出市场深度、成交带、热力图、足迹图，四块在同一个联动组。', async () => {
@@ -54,15 +54,15 @@ test('J04 订单流盯盘', async ({ page, lane: _lane }) => {
     await expect(heatmap('SIM1USDT.P')).toBeVisible()
 
     // 图表切成足迹（图型菜单里叫「成交量轨迹」）。
-    await chart(page).getByRole('button', { name: '图表类型：蜡烛' }).click()
+    await chartBar(page).getByRole('button', { name: '图表类型：蜡烛' }).click()
     await page.getByRole('menu').getByText('足迹图', { exact: false }).first().click()
-    await expect(chart(page).getByRole('button', { name: /^图表类型：足迹图/ })).toBeVisible()
+    await expect(chartBar(page).getByRole('button', { name: /^图表类型：足迹图/ })).toBeVisible()
 
     // 四块看的是同一个品种，工具条上的联动组都是 A。
-    await expect(chart(page).getByRole('button', { name: '品种：SIM1USDT-PERP.SIM' })).toBeVisible()
+    await expect(chartBar(page).getByRole('button', { name: '品种：SIM1USDT-PERP.SIM' })).toBeVisible()
     await expect(depth('SIM1USDT.P')).toBeVisible()
     await expect(tape('SIM1USDT.P')).toBeVisible()
-    for (const panel of [chart(page), depth('SIM1USDT.P'), tape('SIM1USDT.P'), heatmap('SIM1USDT.P')])
+    for (const panel of [chartBar(page), depth('SIM1USDT.P'), tape('SIM1USDT.P'), heatmap('SIM1USDT.P')])
       await expect(panel.getByRole('button', { name: '联动组 A' })).toBeVisible()
   })
 
@@ -72,7 +72,7 @@ test('J04 订单流盯盘', async ({ page, lane: _lane }) => {
     await expect(chart(page)).not.toContainText('这个周期没有数据')
     const withNumbers = await plot(page)
     await page.keyboard.press('Escape')
-    await chart(page).getByRole('button', { name: '设置', exact: true }).click()
+    await chartBar(page).getByRole('button', { name: '设置', exact: true }).click()
     await openSettingsTab(page, '足迹图')
     const imbalance = page.getByRole('switch', { name: '失衡高亮' })
     await expect(imbalance).toBeChecked()
@@ -87,11 +87,11 @@ test('J04 订单流盯盘', async ({ page, lane: _lane }) => {
 
   await test.step('4. 换品种，四块一起换。', async () => {
     await page.getByRole('region', { name: /^自选/ }).getByRole('row').filter({ hasText: 'SIM2USDT' }).click()
-    await expect(chart(page).getByRole('button', { name: '品种：SIM2USDT-PERP.SIM' })).toBeVisible()
+    await expect(chartBar(page).getByRole('button', { name: '品种：SIM2USDT-PERP.SIM' })).toBeVisible()
     await expect(depth('SIM2USDT.P')).toBeVisible()
     await expect(tape('SIM2USDT.P')).toBeVisible()
     await expect(heatmap('SIM2USDT.P')).toBeVisible()
-    await expect(chart(page).getByRole('button', { name: /^图表类型：足迹图/ })).toBeVisible()
+    await expect(chartBar(page).getByRole('button', { name: /^图表类型：足迹图/ })).toBeVisible()
   })
 
   await test.step('5. Smart Tape 顶上的速率与买方强弱写明统计口径，窗口跟着设置变（#1664）。', async () => {
@@ -120,7 +120,7 @@ test('J04 订单流盯盘', async ({ page, lane: _lane }) => {
     await expect(tape('SIM2USDT.P').getByRole('button', { name: '联动组 B' })).toBeVisible()
     await expect(tape('SIM2USDT.P').locator('.kc-group-letter')).toHaveText('B')
     await expect(depth('SIM2USDT.P').locator('.kc-group-letter')).toHaveText('A')
-    await expect(chart(page).locator('.kc-group-letter')).toHaveText('A')
+    await expect(chartBar(page).locator('.kc-group-letter')).toHaveText('A')
 
     // 记下每一次联动闪烁（CSS 动画开始）落在哪个面板上；点之前先等上一轮的闪烁退完，免得把旧的算进来。
     await page.evaluate(() => {
@@ -131,7 +131,8 @@ test('J04 订单流盯盘', async ({ page, lane: _lane }) => {
         (event) => {
           if (event.animationName !== 'kc-symbol-flash') return
           const panel = (event.target as HTMLElement).closest('.kc-panel')
-          flashed.push(panel?.getAttribute('aria-label') ?? '?')
+          // 图的品种框在顶栏里，不在格子里
+          flashed.push(panel?.getAttribute('aria-label') ?? '顶栏')
         },
         true,
       )
@@ -151,15 +152,15 @@ test('J04 订单流盯盘', async ({ page, lane: _lane }) => {
 
     await page.getByRole('region', { name: /^自选/ }).getByRole('row').filter({ hasText: 'SIM1USDT' }).click()
     await expect(depth('SIM1USDT.P')).toBeVisible()
-    await expect(chart(page).getByRole('button', { name: '品种：SIM1USDT-PERP.SIM' })).toBeVisible()
+    await expect(chartBar(page).getByRole('button', { name: '品种：SIM1USDT-PERP.SIM' })).toBeVisible()
     await expect(heatmap('SIM1USDT.P')).toBeVisible()
     // 成交带不在这一组：品种没动，也没闪。
     await expect(tape('SIM2USDT.P')).toBeVisible()
     const flashed = () => page.evaluate(() => (window as unknown as { flashed: string[] }).flashed)
     const names = await Promise.all(
-      [chart(page), depth('SIM1USDT.P'), heatmap('SIM1USDT.P')].map((panel) => panel.getAttribute('aria-label')),
+      [depth('SIM1USDT.P'), heatmap('SIM1USDT.P')].map((panel) => panel.getAttribute('aria-label')),
     )
-    await expect.poll(async () => [...(await flashed())].sort()).toEqual(names.map(String).sort())
+    await expect.poll(async () => [...(await flashed())].sort()).toEqual(['顶栏', ...names.map(String)].sort())
     expect((await flashed()).some((name) => name.startsWith('Smart Tape'))).toBe(false)
   })
 })

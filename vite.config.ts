@@ -23,6 +23,7 @@ const ISOLATED = [
   ].flatMap((dir) => [`${dir}/**/*.test.ts`, `${dir}/**/*.test.tsx`]),
   // 图表面板里 vi.mock 的测试留在隔离项目（其中四个放进 shared 直接红，settings-adjust 跟着前面文件的顺序红；mock 与全局 document 的状态留给后面的文件），
   // 其余不隔离：隔离时每个文件重导一遍图表栈，25 个文件 56 s，不隔离 15 s（2026-12-20 实测）。
+  'src/panels/order-ticket/TicketTypeMemory.test.tsx',
   'src/panels/chart/copy-price.test.ts',
   'src/panels/kit/market/follow-palette.test.ts',
   'src/panels/chart/settings-adjust.test.tsx',
@@ -257,7 +258,8 @@ export default defineConfig({
     // 国际化门禁（#382）：界面文案不许把中文直接写在代码里，见 scripts/lint/i18n-plugin.mjs。
     jsPlugins: ['./scripts/lint/i18n-plugin.mjs'],
     // design/ 是设计稿存档（组件卡预览、样机），不是产品代码，不进代码检查。
-    ignorePatterns: ['design/**'],
+    // pine/vendor 是原样搬来的上游源码（见那里的 README）：不按本仓库的规则查，改它只为能编译。
+    ignorePatterns: ['design/**', 'packages/chart/src/studies/pine/vendor/**'],
     rules: {
       // 我们的对象多是工厂函数返回的闭包（createChartView 之类），接口里用方法写法但方法不读 this；这条规则分不出来，报的全是这种。
       'typescript/unbound-method': 'off',

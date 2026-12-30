@@ -18,12 +18,17 @@ import { DEFAULT_THEME, isTheme, type Theme } from '../../styles/appearance'
 // - 值里文档与脚本都没写明的，标「待核对」。
 
 /** 面板头常驻的一行来源（决策记录 0040：常驻标来源）。 */
-export const sourceText = () => t`TradingView 数据 · 只做参考`
+export const sourceText = () => t`TradingView 数据 · 只做参考，不含持仓和下单`
 
 /** 加载脚本的地址前缀。脚本建的 iframe 指向 https://www.tradingview-widget.com/embed-widget/<id>/（加载脚本的 _iframeSrcBase）。 */
 export const SCRIPT_BASE = 'https://s3.tradingview.com/external-embedding/embed-widget-'
 
 export const WIDGET_IDS = [
+  'advancedChart',
+  'symbolOverview',
+  'marketOverview',
+  'marketData',
+  'hotlists',
   'stockHeatmap',
   'cryptoHeatmap',
   'etfHeatmap',
@@ -50,6 +55,16 @@ export const isWidgetId = (value: unknown): value is WidgetId =>
 /** 名字照 TradingView 小组件页的叫法（#727 的清单）。 */
 export function widgetName(id: WidgetId): string {
   switch (id) {
+    case 'advancedChart':
+      return t`高级图表`
+    case 'symbolOverview':
+      return t`品种走势`
+    case 'marketOverview':
+      return t`市场总览`
+    case 'marketData':
+      return t`行情表`
+    case 'hotlists':
+      return t`涨跌榜`
     case 'stockHeatmap':
       return t`股票热力图`
     case 'cryptoHeatmap':
@@ -81,6 +96,12 @@ export function widgetName(id: WidgetId): string {
 
 /** 每个小组件用哪个加载脚本（embed-widget-<名>.js 的「名」）。加密市场筛选器跟筛选器是同一个脚本，靠 screener_type 分。 */
 const SCRIPT: Record<WidgetId, string> = {
+  advancedChart: 'advanced-chart',
+  symbolOverview: 'symbol-overview',
+  marketOverview: 'market-overview',
+  // 小组件页叫 Market Data，加载脚本仍叫 market-quotes。
+  marketData: 'market-quotes',
+  hotlists: 'hotlists',
   stockHeatmap: 'stock-heatmap',
   cryptoHeatmap: 'crypto-coins-heatmap',
   etfHeatmap: 'etf-heatmap',
@@ -101,7 +122,12 @@ export const scriptUrl = (id: WidgetId): string => `${SCRIPT_BASE}${SCRIPT[id]}.
 
 /** 要不要一个 TradingView 代码（交易所:代码）。 */
 export const needsSymbol = (id: WidgetId): boolean =>
-  id === 'symbolInfo' || id === 'companyProfile' || id === 'fundamentals' || id === 'technicalAnalysis'
+  id === 'advancedChart' ||
+  id === 'symbolOverview' ||
+  id === 'symbolInfo' ||
+  id === 'companyProfile' ||
+  id === 'fundamentals' ||
+  id === 'technicalAnalysis'
 
 /**
  * 工作区的市场 → 筛选器的 market。forex、crypto 读自加载脚本（embed-widget-screener.js 按这两个值分 utm 名）；
@@ -136,7 +162,10 @@ export type WidgetInput = {
   theme: string | undefined
 }
 
-export type WidgetConfig = Record<string, string | number | boolean | readonly string[]>
+export type WidgetConfig = Record<
+  string,
+  string | number | boolean | readonly string[] | readonly (readonly string[])[] | readonly Record<string, unknown>[]
+>
 
 /**
  * 小组件的语言跟界面语言（#1298）：中文界面 zh_CN，英文界面 en（写法照 TradingView 文档页的 widget-locales 清单）；
@@ -166,6 +195,42 @@ const HEATMAP = {
 /** 外汇两种的货币：加载脚本默认配置表里 forex-heat-map 的那组（含人民币）。 */
 const CURRENCIES = ['EUR', 'USD', 'JPY', 'GBP', 'CHF', 'AUD', 'CAD', 'NZD', 'CNY'] as const
 
+/**
+ * 市场总览、行情表看哪些品种：[组名, [代码, 名字]]。自己给名字，因为 TradingView 默认那组的名字有俄文、韩文，不跟界面语言走。
+ * 参数名读自 embed-widget-market-overview.js 的 tabs、embed-widget-market-quotes.js 的 symbolsGroups（2026-12-30）。
+ */
+const marketGroups = (): [string, [string, string][]][] => [
+  [
+    t`指数`,
+    [
+      ['SSE:000001', t`上证指数`],
+      ['SZSE:399001', t`深证成指`],
+      ['INDEX:HSI', t`恒生指数`],
+      ['FOREXCOM:SPXUSD', t`标普 500`],
+      ['FOREXCOM:NSXUSD', t`纳斯达克 100`],
+      ['INDEX:NKY', t`日经 225`],
+    ],
+  ],
+  [
+    t`加密货币`,
+    [
+      ['BINANCE:BTCUSDT', t`比特币`],
+      ['BINANCE:ETHUSDT', t`以太坊`],
+      ['BINANCE:SOLUSDT', 'SOL'],
+      ['BINANCE:BNBUSDT', 'BNB'],
+    ],
+  ],
+  [
+    t`外汇与商品`,
+    [
+      ['FX_IDC:USDCNH', t`美元 / 离岸人民币`],
+      ['FX:EURUSD', t`欧元 / 美元`],
+      ['OANDA:XAUUSD', t`黄金`],
+      ['TVC:USOIL', t`原油`],
+    ],
+  ],
+]
+
 const tvSymbol = (symbol: string) => symbol.trim() || DEFAULT_TV_SYMBOL
 
 /** 小组件的 JSON 配置（写进 script 标签里的那一份）。 */
@@ -174,6 +239,50 @@ export function widgetConfig({ widget, symbol, market, palette, locale, theme }:
   /** 所有小组件都给的：语言、配色。 */
   const common = { locale: widgetLocale(locale), colorTheme: widgetTheme(theme) }
   switch (widget) {
+    case 'advancedChart':
+      // TradingView 网页版的整张图：画线工具栏、指标、周期、换品种都在小组件里。它用 theme 不用 colorTheme。
+      // 参数名读自 embed-widget-advanced-chart.js 的 propertiesToWorkWith（2026-12-29）；style '1' 是蜡烛。
+      return {
+        ...FILL,
+        ...background,
+        locale: common.locale,
+        theme: common.colorTheme,
+        symbol: tvSymbol(symbol),
+        interval: 'D',
+        style: '1',
+        allow_symbol_change: true,
+        hide_side_toolbar: false,
+        withdateranges: true,
+        save_image: true,
+      }
+    case 'symbolOverview':
+      // symbols 的写法照加载脚本的默认配置表：[["名字", "代码|周期"]]。
+      return {
+        ...common,
+        ...FILL,
+        symbols: [[tvSymbol(symbol), `${tvSymbol(symbol)}|1D`]],
+        isTransparent: true,
+      }
+    case 'marketOverview':
+      return {
+        ...common,
+        ...FILL,
+        isTransparent: true,
+        tabs: marketGroups().map(([title, symbols]) => ({ title, symbols: symbols.map(([s, d]) => ({ s, d })) })),
+      }
+    case 'marketData':
+      return {
+        ...common,
+        ...FILL,
+        isTransparent: true,
+        symbolsGroups: marketGroups().map(([name, symbols]) => ({
+          name,
+          symbols: symbols.map(([symbol, displayName]) => ({ name: symbol, displayName })),
+        })),
+      }
+    case 'hotlists':
+      // 看哪个交易所用 TradingView 的内置默认。
+      return { ...common, ...FILL, isTransparent: true }
     case 'stockHeatmap':
       return {
         ...common,

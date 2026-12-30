@@ -87,8 +87,13 @@ export type ExchangeDirect = {
   look(): Promise<DirectLook>
   /** 撤这几张，挂单列表里没有了才返回；撤不掉的试 ROUNDS 次、过 DROP_MS 也返回，再 look 一次就知道。 */
   drop(orders: readonly DirectPending[]): Promise<void>
-  /** 撤会开仓、加仓的单，留护着仓位的；inFlight：等还在路上的下单有结果，路上有过是 true。 */
-  clear(inFlight: () => Promise<boolean>): Promise<DirectClear>
+  /** 这几张里还挂着的；没读到的算还挂着。只读它们所在的那几类：全读一遍要问好几次，平一次仓就会超过限速（#3636）。 */
+  hanging(orders: readonly DirectPending[]): Promise<DirectPending[]>
+  /**
+   * 撤会开仓、加仓的单，留护着仓位的；inFlight：等还在路上的下单有结果，路上有过是 true。
+   * localAlgos：网关已经在撤的算法父单（委托号或客户端号），它和它派生的单不再重复撤。
+   */
+  clear(inFlight: () => Promise<boolean>, localAlgos?: ReadonlySet<string>): Promise<DirectClear>
   /** 只凭台账撤一张普通单（交易所读不到的时候）；撤成了是 null，没撤成是原因。 */
   cancel(order: { instrument: string; clientId: string; exchangeId: string | null }): Promise<Text | null>
   /** 现在的仓位；读不到是 null。 */

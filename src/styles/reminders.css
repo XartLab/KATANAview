@@ -22,7 +22,8 @@
   flex-direction: column;
   min-height: 0;
 }
-.kc-an-slot :has(> .kc-rm) {
+.kc-an-slot > div:has(> .kc-rm),
+.k-loading-content:has(> .kc-rm) {
   flex: 1 1 0;
   min-height: 0;
 }

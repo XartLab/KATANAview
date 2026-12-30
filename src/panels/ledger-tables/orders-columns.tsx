@@ -2,6 +2,7 @@
 import { i18n } from '@lingui/core'
 import { msg, t } from '@lingui/core/macro'
 import { formatAvgPrice } from '@katanaview/ledger'
+import { remainingText, SliceRemaining } from './SliceRemaining'
 import { formatDateTime } from '../../time/format'
 import type { DataColumn } from '../kit/table/DataTable'
 import { AccountBadge } from './AccountBadge'
@@ -37,9 +38,12 @@ export const plainOrderColumnSpecs: ColumnSpec[] = [
   { id: 'trigger', label: msg`触发价类型`, width: 100, visible: false },
   { id: 'avgPrice', label: msg`成交均价`, width: 120, align: 'right' },
   { id: 'qty', label: msg`数量`, width: 110, align: 'right' },
+  { id: 'remaining', label: msg`剩余时间`, width: 100, align: 'right', visible: false },
   { id: 'comment', label: msg`备注`, width: 160 },
-  { id: 'action', label: msg`操作`, width: 120 },
+  { id: 'action', label: msg`操作`, width: 196 },
 ]
+
+// 有算法委托时把进度和操作放在前面。订单面板仍优先采用用户保存的列布局。
 
 export const orderFields: FieldSpec[] = [
   { key: 'sort', label: msg`排序`, tab: 'view', type: 'text', default: 'time:desc', maxLength: 40 },
@@ -114,6 +118,12 @@ export const plainOrderColumns: DataColumn<OrderTableRow>[] = [
   },
   { id: 'qty', kind: 'number', text: (row) => orderQtyText(row), sort: (row) => row.qty },
   {
+    id: 'remaining',
+    text: (row) => remainingText(row),
+    render: (row) => (!row.ended && row.slice?.endsAt !== undefined ? <SliceRemaining row={row} /> : DASH),
+    sort: (row) => (row.ended ? undefined : row.slice?.endsAt),
+  },
+  {
     id: 'comment',
     // 引擎单的备注就是实例号，策略列已经写了，这里不重复
     text: (row) => (row.stalled ? t`撮合行情断了，恢复后再撮合` : commentText(row)),
@@ -121,11 +131,11 @@ export const plainOrderColumns: DataColumn<OrderTableRow>[] = [
   },
   {
     id: 'action',
-    text: (row) => (row.ended ? '' : t`撤单`),
+    text: (row) => (row.ended || row.sliceChild ? '' : row.slice ? t`停止` : t`撤单`),
     render: (row) => (
       <>
         <TraceOrderButton row={row} />
-        {row.ended ? null : <CancelOrderButton row={row} />}
+        {row.ended || row.sliceChild ? null : <CancelOrderButton row={row} />}
       </>
     ),
   },
@@ -143,6 +153,23 @@ export const orderColumnSpecs = besideInstrument(plainOrderColumnSpecs, {
   width: 438,
   align: 'right',
 })
+
+const priority = {
+  state: 76,
+  action: 196,
+  instrument: 102,
+  direction: 122,
+  qty: 438,
+  avgPrice: 96,
+  remaining: 78,
+}
+export const sliceColumnSpecs: ColumnSpec[] = [
+  ...Object.entries(priority).flatMap(([id, width]) =>
+    orderColumnSpecs.filter((column) => column.id === id).map((column) => ({ ...column, width, visible: true })),
+  ),
+  ...orderColumnSpecs.filter((column) => !Object.hasOwn(priority, column.id)),
+]
+
 export const orderColumns = besideInstrument(
   plainOrderColumns,
   plainOrderColumns.find((column) => column.id === 'qty')!,

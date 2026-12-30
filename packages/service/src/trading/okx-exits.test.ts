@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { clientOrderIdOf } from '@katanaview/execution'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { FAKE_CREDENTIALS } from '../dev/fake-okx-account.ts'
 import { until } from '../dev/okx-rig.ts'
+import { createOkxPrivateRest } from '../exchanges/okx/account/rest.ts'
+import { OKX_RULES } from '../exchanges/okx/rules.ts'
 import { BTC_PERP, posts, received, start, stop } from '../dev/okx-trading-rig.ts'
 
 // 平仓、反手与原有止损的先后（真实 OKX 场所 + 假 OKX 回报）：仓位还在就要有止损，也不能开出多余的反向仓。
@@ -52,7 +55,11 @@ async function spotLong(t: Rig) {
 const available = (t: Rig) =>
   [...t.records.accounts.values()][0].venue?.balances?.items.find((item) => item.ccy === 'BTC')?.available
 
-it('现货两条腿是交易所的同一张单：去掉止盈同时改止损，不会把整张撤掉', async () => {
+it.each([
+  ['只去掉止盈', { takeProfit: null }],
+  ['只去掉止损', { stopLoss: null }],
+  ['去掉止盈、同时改止损', { takeProfit: null, stopLoss: '49000' }],
+])('现货的止盈止损是同一张单，%s：不发单，说清原因，两边都还在', async (_name, change) => {
   const t = await start()
   const placed = await t.placeReady({
     instrument: SPOT,
@@ -65,10 +72,16 @@ it('现货两条腿是交易所的同一张单：去掉止盈同时改止损，�
   await until(() => t.trades().length === 1, '现货开仓成交')
   t.okx.account.setBalance('BTC', '0.01', { available: '0' })
   await until(() => available(t) === '0', '余额冻结写进台账')
-  await t.send('protection.set', { ...target(t, SPOT), takeProfit: null, stopLoss: '49000' })
+  const result = await t.send('protection.set', { ...target(t, SPOT), ...change })
+  expect(JSON.stringify(result)).toContain('spotPairOneSide')
   await quiet()
   expect(posts(t.okx, CANCEL_ALGO)).toEqual([])
-  expect(t.orders().find((row) => row.type === 'stop')).toMatchObject({ state: 'working' })
+  expect(posts(t.okx, '/api/v5/trade/amend-algos')).toEqual([])
+  expect(t.orders().filter((row) => row.state === 'working')).toHaveLength(2)
+  expect(await t.send('protection.set', { ...target(t, SPOT), takeProfit: null, stopLoss: null })).toMatchObject({
+    ok: true,
+  })
+  await until(() => t.orders().every((row) => row.state !== 'working'), '两边一起撤掉')
 })
 
 it('已有 OKX 多仓同时设止盈止损，交易所一张只减仓 OCO，台账两条腿', async () => {
@@ -488,8 +501,13 @@ describe('平仓、反手有了成交才撤止损', () => {
     const sl = await long(t)
     const ids = await crowd(t)
     const before = t.okx.account.writes().length
+    const asked = t.okx.requests.length
     expect((await t.send('position.close', target(t))).ok).toBe(true)
     await until(() => [sl, ...ids].every((id) => orderOf(t, id)?.state === 'canceled'), '残留的单都撤掉')
+    // OKX 每 2 秒只让查 20 次，7 类全查三遍就超了（#3636）
+    const looks = t.okx.requests.slice(asked).filter((item) => item.path === '/api/v5/trade/orders-algo-pending')
+    expect(looks.length).toBeGreaterThanOrEqual(14)
+    expect(looks.length).toBeLessThanOrEqual(18)
     const writes = t.okx.account.writes().slice(before)
     expect(writes.slice(0, 2).map((item) => item.path)).toEqual([CANCEL, CANCEL])
     expect(writes[2]).toMatchObject({
@@ -545,8 +563,13 @@ describe('平仓、反手有了成交才撤止损', () => {
     expect(await t.send('position.close', target(t))).toMatchObject({ ok: true, leftover: true })
     await until(() => orderOf(t, limit.id)?.cancelFailed?.includes('Unavailable') === true, '记下原因')
     expect(t.okx.account.positionSize(INST)).toBe('0')
-    // 平仓前试三次，仓位没了再试一次
-    expect(posts(t.okx, CANCEL)).toHaveLength(4)
+    // 平仓前在两秒内最多试三次（direct.ts 的 DROP_MS、ROUNDS），机器忙时可能只来得及试一次；仓位没了再试一次
+    const sent = t.okx.account.writes().flatMap(({ path }) => (path === CANCEL || path === ORDER ? [path] : []))
+    const closed = sent.lastIndexOf(ORDER)
+    const before = sent.slice(0, closed).filter((path) => path === CANCEL).length
+    expect(before).toBeGreaterThanOrEqual(1)
+    expect(before).toBeLessThanOrEqual(3)
+    expect(sent.slice(closed + 1)).toEqual([CANCEL])
   })
 
   it('平仓被限流拒掉（50011）：止损都还在，先撤掉的两张限价单写进原因', async () => {
@@ -793,6 +816,22 @@ describe('现货平仓：止损冻结着币', () => {
     // 成交入账以后才算得出还剩多少、要不要再挂
     await until(() => !t.orders().some((order) => order.freed && order.state === 'working'), '收尾')
     expect(posts(t.okx, ALGO)).toHaveLength(1)
+  })
+
+  it('查挂单的额度刚用光时平仓：等窗口过去照样能卖，不说「挂单刚变了」', async () => {
+    const t = await start()
+    await t.placeReady({ instrument: SPOT, type: 'market', qty: '0.02', stopLoss: '58000' })
+    await until(() => t.trades().length === 1, '现货开仓成交')
+    t.okx.account.setBalance('BTC', '0.02', { available: '0' })
+    await until(() => available(t) === '0', '余额冻结写进台账')
+    t.okx.account.intercept((path) => {
+      if (path === CANCEL_ALGO) t.okx.account.setBalance('BTC', '0.02')
+      return undefined
+    })
+    const { urgent } = createOkxPrivateRest({ credentials: FAKE_CREDENTIALS, env: 'demo', baseUrl: t.okx.url })
+    const { limit } = OKX_RULES.demo.pools['GET /api/v5/trade/orders-algo-pending']!
+    await Promise.allSettled(Array.from({ length: limit }, () => urgent.pendingAlgos('trigger')))
+    expect(await sellSpot(t)).toMatchObject({ ok: true })
   })
 
   it('只有止盈：挂回的还是只有止盈的一项', async () => {
@@ -1065,5 +1104,63 @@ describe('重连没读全成交：止损不撤（#1992）', () => {
       expect(t.okx.account.positionSize(INST)).toBe('0')
       await stop()
     }
+  })
+})
+
+// 随机测试（exits.hegel.test.ts，#3615）找到的
+it('带止盈止损的挂单在 OKX 网页上撤掉：台账里那两条腿跟着结束，不留着装作还有保护', async () => {
+  const t = await start()
+  const placed = await t.placeReady({ price: '59000', qty: '0.01', takeProfit: '65000', stopLoss: '58000' })
+  expect(placed.ok).toBe(true)
+  await until(() => t.okx.account.resting().orders.length === 1, '挂到交易所')
+  t.okx.account.cancel(t.okx.account.resting().orders[0]!.ordId)
+  await until(() => t.orders().every((item) => item.state === 'canceled'), '三张都结束')
+})
+
+describe('只撤一条腿，另一条要留着（#3600）', () => {
+  it.each([
+    ['止盈', 'takeProfit'],
+    ['止损', 'stopLoss'],
+  ] as const)('永续撤%s：先把另一边另挂好，再撤旧的那张', async (_name, dropped) => {
+    const t = await start()
+    const placed = await t.placeReady({ type: 'market', qty: '0.01', takeProfit: '65000', stopLoss: '58000' })
+    const [, tp, sl] = (placed as { ids?: string[] }).ids!
+    await until(() => t.trades().length === 1, '开仓成交')
+    const before = t.okx.requests.length
+    expect(await t.send('order.cancel', { order: dropped === 'takeProfit' ? tp : sl })).toMatchObject({ ok: true })
+    await until(
+      () => [tp, sl].every((id) => t.orders().find((row) => row.id === id)?.state === 'canceled'),
+      '旧的那张撤掉',
+    )
+    const live = t.orders().filter((row) => row.state === 'working')
+    expect(live).toHaveLength(1)
+    expect(live[0]).toMatchObject(
+      dropped === 'takeProfit' ? { type: 'stop', stopPrice: '58000' } : { type: 'limit', price: '65000' },
+    )
+    expect(live[0]!.qty).toBe('0.01')
+    const sent = t.okx.requests
+      .slice(before)
+      .filter((item) => item.method === 'POST')
+      .map((item) => item.path)
+    expect(sent.filter((path) => path === ALGO || path === CANCEL_ALGO)).toEqual([ALGO, CANCEL_ALGO])
+  })
+
+  it('现货撤止盈：不发单，说清原因，两边都还在；全撤照样能撤', async () => {
+    const t = await start()
+    const placed = await t.placeReady({
+      instrument: SPOT,
+      type: 'market',
+      qty: '0.01',
+      takeProfit: '65000',
+      stopLoss: '50000',
+    })
+    const [, tp] = (placed as { ids?: string[] }).ids!
+    await until(() => t.trades().length === 1, '现货开仓成交')
+    expect(JSON.stringify(await t.send('order.cancel', { order: tp }))).toContain('pairOneSide')
+    await quiet()
+    expect(posts(t.okx, CANCEL_ALGO)).toEqual([])
+    expect(t.orders().filter((row) => row.state === 'working')).toHaveLength(2)
+    expect(await t.send('order.cancelAll', { account: t.accountId })).toMatchObject({ ok: true })
+    await until(() => t.orders().every((row) => row.state !== 'working'), '两边一起撤掉')
   })
 })

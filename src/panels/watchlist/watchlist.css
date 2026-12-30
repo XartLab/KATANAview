@@ -76,12 +76,12 @@
     padding-inline: 2px;
   }
   /* 有第二行时笔记放在交易所名后，给合约的 .P 和现货标留出位置。 */
+  .kc-trade-desk .kc-wl-name > small {
+    padding-inline-end: 20px;
+  }
   .kc-trade-desk .kc-wl-name:has(> small) {
     position: relative;
     flex: 1;
-    & > small {
-      padding-inline-end: 20px;
-    }
     & .kc-wl-pair > span[draggable] {
       position: absolute;
       inset-inline-end: 0;
@@ -95,7 +95,7 @@
   .kc-trade-desk .kc-wl-row.is-opened {
     position: relative;
   }
-  .kc-trade-desk .kc-wl-grid:focus-visible .kc-wl-row.is-opened > :first-child {
+  .kc-trade-desk .kc-wl-grid:focus-visible .kc-wl-row.is-opened > [role='gridcell']:first-child {
     box-shadow: inset 2px 0 var(--opened-bar);
   }
   .kc-trade-desk .kc-wl-grid:not(:focus-visible) .kc-wl-opened-marker {

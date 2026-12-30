@@ -217,6 +217,21 @@ describe('工具条的提醒与全屏入口（2026-12-02 用户定，照 Trading
     return entry
   }
 
+  it('绘图栏收起时标题栏不勾选，点一次就展开，旧存档同时关闭两项也能恢复', () => {
+    for (const showDrawingRail of [true, false]) {
+      const events: unknown[] = []
+      const { ctx } = ctxWith({
+        settings: { showDrawingRail, railCollapsed: true },
+        dispatch: (event: unknown) => events.push(event),
+      })
+      const entry = item(tool('drawings').menu!(ctx))
+      expect(entry.checked).toBe(false)
+      entry.onSelect!()
+      expect(events).toContainEqual({ type: 'set', key: 'railCollapsed', value: false })
+      if (!showDrawingRail) expect(events).toContainEqual({ type: 'set', key: 'showDrawingRail', value: true })
+    }
+  })
+
   it('「提醒」排在指标之后、回放之前；开建提醒窗只带这张图的品种，价由窗自己按现价填（后复权的图上收盘不是真实价）', () => {
     const ids = chartSpec.tools!.map((entry) => entry.id)
     expect(ids.indexOf('alert')).toBeGreaterThan(ids.indexOf('indicators'))

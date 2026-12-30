@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import type { OkxPrivateRest } from '../account/rest.ts'
+import { OkxApiError, type OkxPrivateRest } from '../account/rest.ts'
 import type { OkxOrderRaw, OkxPendingAlgoRaw, OkxPositionRaw } from '../account/types.ts'
 import { createOkxDirect } from './direct.ts'
 import type { OkxTradeRest } from './rest.ts'
@@ -98,6 +98,10 @@ function exchange(start: { orders?: OkxOrderRaw[]; algos?: OkxPendingAlgoRaw[]; 
   let orders = start.orders ?? []
   let algos = start.algos ?? []
   const down = new Set<string>()
+  /** 各类被限速到什么时候（performance.now()）。 */
+  const limitedUntil = new Map<string, number>()
+  /** 撤普通单先被拒几次才收下；一直被拒写 Infinity。 */
+  const refuse = { left: 0, tries: 0 }
   /** 每类各读了几次。 */
   const reads: string[] = []
   const canceled: { id: string; at: number }[] = []
@@ -105,6 +109,8 @@ function exchange(start: { orders?: OkxOrderRaw[]; algos?: OkxPendingAlgoRaw[]; 
   const submitted: unknown[] = []
   const load = <T>(part: string, rows: () => T[]) => {
     reads.push(part)
+    if (performance.now() < (limitedUntil.get(part) ?? 0))
+      return Promise.reject(new OkxApiError('50011', 'Too Many Requests', 'rate'))
     return down.has(part) ? Promise.reject(new Error('503')) : Promise.resolve(rows())
   }
   const rest = {
@@ -122,6 +128,11 @@ function exchange(start: { orders?: OkxOrderRaw[]; algos?: OkxPendingAlgoRaw[]; 
       return Promise.resolve({ kind: 'ok' as const, data: {} })
     },
     cancel: ({ ordId }: { ordId: string }) => {
+      refuse.tries += 1
+      if (refuse.left > 0) {
+        refuse.left -= 1
+        return Promise.resolve({ kind: 'rejected' as const, code: '50001', message: 'Service temporarily unavailable' })
+      }
       orders = orders.filter((row) => row.ordId !== ordId)
       return done(ordId)
     },
@@ -137,6 +148,8 @@ function exchange(start: { orders?: OkxOrderRaw[]; algos?: OkxPendingAlgoRaw[]; 
   const direct = createOkxDirect({ uid: '1', known: true, rest, trade, metas: async () => new Map(), log: () => {} })
   return {
     down,
+    limitedUntil,
+    refuse,
     reads,
     canceled,
     amended,
@@ -168,7 +181,56 @@ it.each([
   ])
 })
 
+it('看挂单时某一类被限速满一个窗口：等到窗口过去读回来，不当成没有挂单', async () => {
+  const okx = exchange({ algos: [algo({ algoId: 'a1', slTriggerPx: '90' })] })
+  okx.limitedUntil.set('conditional,oco', performance.now() + 2_050)
+  const look = okx.direct.look()
+  await vi.advanceTimersByTimeAsync(3_000)
+  expect(await look).toMatchObject({ missed: [], orders: [{ id: 'a1' }] })
+})
+
+it('看挂单时断网：照旧两秒就放手，写明哪一类没读到', async () => {
+  const okx = exchange({})
+  okx.down.add('trigger')
+  const look = okx.direct.look()
+  await vi.advanceTimersByTimeAsync(2_000)
+  expect((await look).missed).toEqual(['trigger'])
+})
+
+// 端到端那条（okx-exits.test.ts）走真时钟，机器忙时两秒内可能只来得及试一次，次数在这里用假时钟管。
+it.each([
+  ['一直被拒：试三次就放手，不拖住平仓', Infinity, 3, []],
+  ['前两次被拒：第三次撤掉', 2, 3, ['o1']],
+  ['一次就撤掉：不多发', 0, 1, ['o1']],
+])('平仓前撤挂单 %s', async (_name, refused, tries, canceled) => {
+  const okx = exchange({ orders: [plain({ ordId: 'o1' })] })
+  const { orders } = await okx.direct.look()
+  expect(orders).toHaveLength(1)
+  okx.refuse.left = refused
+  const run = okx.direct.drop(orders)
+  // 产品给平仓前撤单的上限（direct.ts 的 DROP_MS）
+  await vi.advanceTimersByTimeAsync(2_000)
+  await run
+  expect(okx.refuse.tries).toBe(tries)
+  expect(okx.ids()).toEqual(canceled)
+})
+
 describe('急停把每一类计划单都读到', () => {
+  it('网关正在撤的本地算法和子单不再撤，外部算法照撤', async () => {
+    const okx = exchange({
+      orders: [plain({ ordId: 'child', algoId: 'local' })],
+      algos: [
+        algo({ algoId: 'local', ordType: 'twap' }),
+        algo({ algoId: 'second', ordType: 'chase', algoClOrdId: 'ours' }),
+        algo({ algoId: 'outside', ordType: 'smart_iceberg' }),
+      ],
+    })
+    const run = okx.direct.clear(async () => false, new Set(['local', 'ours']))
+    await vi.advanceTimersByTimeAsync(60_000)
+    await run
+    expect(okx.ids()).toEqual(['outside'])
+  })
+
   it('八类都问，conditional 和 oco 一次问', async () => {
     const okx = exchange({})
     expect((await okx.clear()).missed).toEqual([])

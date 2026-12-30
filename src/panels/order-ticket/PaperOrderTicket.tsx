@@ -2,6 +2,8 @@
 import { Popover, PopoverContent, PopoverTrigger } from '@katana-ui/react'
 import { ChartCandlestick } from 'lucide-react'
 import { iconButtonClass } from '../../ui/IconButton'
+import type { SliceMethod } from '@katanaview/ledger'
+import { SliceFields } from './SliceFields'
 import { OrderTicket, type OrderDraft } from '@katana-ui/react/blocks'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
@@ -23,6 +25,7 @@ import {
   oddLot,
   formatQty,
 } from '@katanaview/ledger'
+import { TicketTypeMemory } from './TicketTypeMemory'
 import type { SessionPhase } from '@katanaview/market/rules'
 import type { TicketPrice } from '../kit/order/ticket-price'
 import type { OrderRequest } from '../../execution/client'
@@ -59,6 +62,7 @@ import { useMarginSetting } from './use-margin-read'
 import { usePaperChart } from './use-paper-chart'
 
 type Props = {
+  onMethod: (method: SliceMethod | null) => void
   ctx: PanelContext
   account: Account
   choices: Account[]
@@ -81,6 +85,7 @@ type Props = {
 // design/account-board/PaperTicket.tsx 用的同一个 0.8.0 票据。工作台只接台账、联动与执行网关。
 // 切换账户或品种须由父组件换 key，预检回包不得提交到切换前的账户。
 export function PaperOrderTicket({
+  onMethod,
   ctx,
   account,
   choices,
@@ -193,7 +198,10 @@ export function PaperOrderTicket({
   const fail = (text: string) => setMessage({ text, bad: true })
   const noOpenTime = t`查不到下一次开盘的时间，次日开盘单先不能下`
   // KatanaUI 0.8.0 只受控价格。沿用票据自身的开仓 / 限价切换，保留数量、杠杆和保护草稿。
+  // 收到过图上点的价：这张票据就是限价单，不恢复上次的市价
+  const priced = useRef(false)
   const receivePrice = useEffectEvent((quote: TicketPrice) => {
+    priced.current = true
     if (quote.accountId !== account.id || quote.instrument !== instrument || blocked) return
     if (active.current && (pending || busy || chart.edit)) {
       fail(t`请先完成或放弃当前确认，再从图上选价`)
@@ -431,6 +439,9 @@ export function PaperOrderTicket({
           {t`开加密模拟盘账户`}
         </Button>
       )}
+      {crypto && !chart.edit && !pending && !busy && (
+        <SliceFields method={null} change={onMethod} step={step} tick={spec.tickSize} base={spec.base} last={last} />
+      )}
       {ashare && (
         <div className="kc-auction-timing">
           <Segmented
@@ -626,6 +637,7 @@ export function PaperOrderTicket({
             </div>,
             chart.stopRow,
           )}
+        {!(margin && !setting && !blocked) && <TicketTypeMemory panel={ctx.instance.id} priced={priced} />}
         {noSell && <BlockedSell root={chart.root} label={labels.sell} reason={noSellableNote(noSell)} />}
         {closeLater && !locked && (
           <p role="status" className="kc-ot-fees" data-slot="ticket-close-later">

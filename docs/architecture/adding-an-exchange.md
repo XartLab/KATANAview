@@ -28,12 +28,17 @@ QMT、BIT、Alpaca 不走这一套。
 | `direct.ts` | 急停用的全撤、平仓、查还剩什么 |
 | `driver.ts`、`index.ts` | 拼成 `AccountDriver`，交给 `createExchangeAccounts` |
 
+**先写规则表 `rules.ts`。** 限速、每个接口的权重、下单次数、建连次数、收单时限都写在这一张表里（`exchanges/rate-rules.ts` 的 `RulesByEnv`），模拟盘和实盘各一份，漏一份编译不过；限速的数字不手抄：在 `scripts/venue-rules.mjs` 加一个抓官方来源的函数，`pnpm rules:venues` 生成 `limits.generated.ts`，`--check` 比对官方变了没有；来源里没有的几条才手写，注释写出处和读的日期。真连接从表里取数，假交易所用 `createRateMeter` 照同一张表拒绝，请求了表里没有的接口就报错。改规则只改这张表。排队只用于平常的读；下单、撤单、急停的读只记账。交易所说超限、表里却还有余量时，把 `onRateMismatch` 接上，连接那一行会提示，表不会自己改。
+
+**没回话不等于没下成。** `createExchangeAccounts` 的 `venue.landsMs` 要写：一个下单请求发出去以后，这家最晚多久还可能收下它。照官方的请求有效期算，加上两边的钟允许差多少，注释写出处。没写编译不过，写短了随机检查会红。过了这个时限仍查不到才记「未送达」，判定在 `exchanges/unanswered.ts`，自己的代码里不要另写一份。
+
 ## 要登记的地方
 
 1. `packages/ledger/src/portfolio/venue-books.ts` 的 `DIRECT_EXCHANGES` 加 id。平仓确认、现货卖出、急停报告都认它。
 2. `production.ts` 和 `dev/run.ts`：行情适配器收 `account`，场所交给 `createTrading`，再接 `attachLedger`、`accountsOf`、连接管理、`channelOf`、`close`。
 3. 界面 `src/connections/connect/connection.ts` 的 `PROVIDERS` 写要填哪几项；有免密钥行情的加进 `PUBLIC_PICKS`，并让 `isPublicMarket` 分得清行情和账户。`ProviderPicker.tsx` 的 `ACCOUNT` 排个位置，`exchange-errors.ts` 写错误码的说法，`AlertToasts.tsx` 的 `EXCHANGE_SOURCES` 加数据源。
 4. `contracts/protected_paths.v1.txt` 已经管住 `exchanges/*/account/*`，放在别处的要自己加。
+5. `scripts/order-lab-exchange.ts` 的 `SIDES` 加一份会丢回话的假交易所，时限照官方文档另写一遍。没加编译不过；加了，下单检查台就自动连它一起查（`pnpm check:orders`）。
 
 ## 怎么算做完
 

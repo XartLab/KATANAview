@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: Round price-axis labels are now bold, like on TradingView.
+time: 2026-12-29T15:10:00Z

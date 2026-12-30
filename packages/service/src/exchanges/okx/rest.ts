@@ -2,6 +2,8 @@
 import { setTimeout as sleep } from 'node:timers/promises'
 import { RestClient } from 'okx-api'
 import { createLimiter, type Limiter } from '../limiter.ts'
+import { oursOf } from '../rate-rules.ts'
+import { OKX_RULES } from './rules.ts'
 import type { Network } from '../../network/network.ts'
 import type {
   OkxCandle,
@@ -42,8 +44,6 @@ export type OkxRest = {
 export type OkxRestOptions = {
   /** 连别处（开发 / 测试里的假 OKX）；不给就是 OKX 官方（www.okx.com）。 */
   baseUrl?: string
-  /** 按官方限频排队（exchanges/limiter.ts），默认开。测试里给 false。 */
-  rateLimit?: boolean
   /** 单次请求超时，毫秒。 */
   timeoutMs?: number
   /** 读模拟盘的公开数据（带 x-simulated-trading: 1）：模拟盘的合约规格与实盘不同（#3546）。 */
@@ -52,18 +52,21 @@ export type OkxRestOptions = {
   network?: Network
 }
 
-// 有限频的接口：窗口内最多几次（官方 candles 40 次 / 2 秒、history-candles 20 次 / 2 秒，留了余量；
-// history-trades 照 history-candles）。其余接口不排队。
+/** 官方额度（rules.ts）留了余量的。公开接口两个环境一样。 */
+const quota = (route: string) => {
+  const { limit, windowMs } = oursOf(OKX_RULES.live.pools[route]!)
+  return { capacity: limit, windowMs }
+}
+// 有限频的接口在这里排队，其余接口不排队。
 const LIMITS = {
-  candles: { capacity: 33, windowMs: 2000 },
-  'history-candles': { capacity: 18, windowMs: 2000 },
+  candles: quota('GET /api/v5/market/candles'),
+  'history-candles': quota('GET /api/v5/market/history-candles'),
   // 官方 20 次 / 2 秒。逐笔存档会连着几小时满速翻页（#1786），一口气放 18 次再停的话，两阵首尾被网络抖动挤进同一个 2 秒就超了
   // （2026-12-26 实测头几分钟撞了两次 50011）；换成匀着发：每 230 毫秒 2 次，任意 2 秒里约 18 次。
   'history-trades': { capacity: 2, windowMs: 230 },
-  // 资金费率历史、持仓量历史都是「10 次 / 2 秒，按 IP + 品种」（OKX API 文档 Get funding rate history、Get contract open interest history，
-  // 2026-11-15 读），留余量取 8；这里按整个接口排队，比按品种更保守。
-  'funding-history': { capacity: 8, windowMs: 2000 },
-  'oi-history': { capacity: 8, windowMs: 2000 },
+  // 资金费率历史、持仓量历史官方按 IP + 品种算；这里按整个接口排队，更保守。
+  'funding-history': quota('GET /api/v5/public/funding-rate-history'),
+  'oi-history': quota('GET /api/v5/rubik/stat/contracts/open-interest-history'),
 }
 type Limited = keyof typeof LIMITS
 
@@ -97,8 +100,7 @@ export function createOkxRest(options: OkxRestOptions = {}): OkxRest {
     },
   )
   const limiters = new Map<Limited, Limiter>()
-  if (options.rateLimit !== false)
-    for (const [key, limit] of Object.entries(LIMITS)) limiters.set(key as Limited, createLimiter(limit))
+  for (const [key, limit] of Object.entries(LIMITS)) limiters.set(key as Limited, createLimiter(limit))
 
   /**
    * 有限频的接口先在它的限频器里排队，再发出去。额度按 IP 算，同一个出口上别的程序也在用时照样会被挡：

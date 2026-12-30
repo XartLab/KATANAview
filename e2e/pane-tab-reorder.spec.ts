@@ -2,6 +2,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { APP_ORIGIN } from './local-service-support'
 import { openApp } from './enter-app'
+import { newFromTemplate } from './new-from-template'
 
 // 格子里面板标签的拖动重排（#1928）：同一条标签条里拖（落点亮一条插入线、松手按落点重排）、拖到别的格子的标签条（插到落点位置）、
 // Alt+← / Alt+→ 挪位、Esc 取消；面板标题栏高度是组件卡的 32。全程真实的鼠标与键盘；断言用户看到的：标签的顺序、插入线的位置、标题栏的实际高度。
@@ -192,7 +193,8 @@ test('alt-arrows: 焦点在标签上按 Alt+← / Alt+→ 把它挪一位，焦�
 test('header-32: 格子的标题栏 32 高，内容区紧接在它下面（跟组件卡一样）', async ({ page }) => {
   await openApp(page)
   await expect(page).toHaveURL(/#\/w\//)
-  const pane = panes(page).first()
+  // 单图时图那一格的头部在顶栏里，量别的格子
+  const pane = panes(page).nth(1)
   const header = pane.locator('.kc-panel-header')
   await expect(header).toBeVisible()
   await expect.poll(async () => Math.round((await boxOf(header)).height)).toBe(32)
@@ -266,9 +268,7 @@ test('head-rows: 页签加工具一行放得下就同一行，放不下才把工
 
   // 交易模板右上格（订单簿、交易、自选）与工具条同一行时，末项也完整在页签条里（#2365 审查：交易台曾另限页签条的宽）。
   await page.setViewportSize({ width: 2300, height: 900 })
-  await page.getByRole('button', { name: '新建', exact: true }).click()
-  await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
-  await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: '交易', exact: true }).click()
+  await newFromTemplate(page, '交易')
   const market = page.getByRole('main').getByRole('tablist', { name: '格子内的面板' }).filter({ hasText: '订单簿' })
   await expect(market.getByRole('tab')).toHaveCount(3)
   await expect.poll(() => market.evaluate((list) => list.scrollWidth - list.clientWidth)).toBeLessThanOrEqual(0)

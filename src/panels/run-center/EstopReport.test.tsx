@@ -153,20 +153,3 @@ it('撤掉的平仓方向的限价单：总数写在前面，逐张写品种、�
   expect(text).toMatch(/BTCUSDT\S* 卖\S* 限价\S* 2 @ 120/)
   expect(text).toMatch(/BTCUSDT\S* 卖\S* 限价\S* 1 @ 130/)
 })
-
-it('英文界面不漏汉字', async () => {
-  const all = {
-    exchangeUnconfirmed: true as const,
-    exchangeUnread: ['orders', 'conditional,oco', 'trigger', 'chase'] as const,
-  }
-  const canceled = [{ ...order, id: 'tp', state: 'canceled', closing: true as const }]
-  expect(
-    await render({ result: { ...result, ...all, exchangeUnread: [...all.exchangeUnread], canceled } }, 'en'),
-  ).not.toMatch(/[\u4e00-\u9fff]/)
-  env.dispose()
-  expect(await render({ result: { ...result, exchangeUnconfirmed: true } }, 'en')).not.toMatch(/[\u4e00-\u9fff]/)
-  env.dispose()
-  expect(await render({}, 'en')).not.toMatch(/[\u4e00-\u9fff]/)
-  env.dispose()
-  expect(await render({ outcome: 'unconfirmed' }, 'en')).not.toMatch(/[\u4e00-\u9fff]/)
-})

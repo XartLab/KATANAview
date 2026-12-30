@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { test as base } from '@playwright/test'
-import { chart, clickChartTool, expect, openAndConnect } from './journeys/app'
+import { chart, chartBar, clickChartTool, expect, openAndConnect } from './journeys/app'
 import { withAlertService, type SetTime } from './journeys/alert-service.mjs'
 import { APP_ORIGIN } from './local-service-support'
 import { FIXED_TIME } from './support'
@@ -38,7 +38,7 @@ test('右键 RSI 加提醒：收盘后判定，响了记下是哪根；改参数
   const mine = center.getByRole('grid', { name: '价格提醒' }).getByRole('row').filter({ hasText: 'SIM1USDT.P' })
 
   await openAndConnect(page)
-  await chart(page)
+  await chartBar(page)
     .getByRole('button', { name: /^指标( \d+)?$/ })
     .click()
   const picker = page.getByRole('dialog', { name: '指标' })

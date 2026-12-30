@@ -3,6 +3,7 @@ import { chromium, expect as expectPage, type Browser } from '@playwright/test'
 import { fileURLToPath } from 'node:url'
 import { createServer, type ViteDevServer } from 'vite'
 import { afterAll, beforeAll, expect, it } from 'vite-plus/test'
+import { warmUp } from '../../ui/browser-test-support'
 
 // 和 TrialBar 一样，在真实输入框上操作。由测试决定引擎何时回执。
 const fixture = `
@@ -50,6 +51,7 @@ beforeAll(async () => {
   })
   await server.listen()
   browser = await chromium.launch(process.platform === 'win32' ? { executablePath: chromium.executablePath() } : {})
+  await warmUp(browser, server, '/__levels__')
 }, 120_000)
 
 afterAll(async () => {

@@ -1,7 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { BookVenues } from '../kit/market/book-venues'
-import { QuickTrade } from '../ledger-tables/QuickTrade'
-import { TradeBar } from '../ledger-tables/TradeBar'
 import { usePanelTrading } from '../ledger-tables/use-panel-trading'
 import { useStopKey } from '../ledger-tables/use-stop-key'
 import { mineByIndex } from '../ledger-tables/click-orders'
@@ -23,6 +21,7 @@ import { resolveGrouping, priceDecimals } from '../kit/toolbar/grouping'
 import { formatAmount, type DomRow } from '../kit/market/dom-model'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
+import { BookTrade } from './BookTrade'
 import { BookSide } from './BookSide'
 import { useBook, type Source } from './use-book'
 
@@ -346,12 +345,7 @@ export function LiveBook({ ctx, resolved }: { ctx: PanelContext; resolved: Sourc
           </div>
         </div>
       )}
-      {enabled && (
-        <>
-          <TradeBar ctx={ctx} symbol={symbol} trading={trading} positionOnly={false} />
-          <QuickTrade ctx={ctx} symbol={symbol} trading={trading} base={instrument.base} />
-        </>
-      )}
+      {enabled && <BookTrade ctx={ctx} symbol={symbol} trading={trading} base={instrument.base} />}
     </div>
   )
 }

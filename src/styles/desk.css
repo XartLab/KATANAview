@@ -297,6 +297,7 @@
 .kc-rh-span {
   flex: 1.6 1 104px;
   min-width: 84px;
+  padding-block: 0;
 }
 .kc-rh-span > h4 {
   display: flex;
@@ -319,7 +320,12 @@
   gap: 4px;
   margin: 0;
   color: var(--ink-100);
-  line-height: 17px;
+  /* 报头正文 57px：一行标题加三个题材，四行都放得下。 */
+  line-height: 14px;
+}
+/* 图标也收到一行高，不把行撑到 16px。 */
+.kc-rh-span > p > svg {
+  height: 13px;
 }
 .kc-rh-span > p > span {
   overflow: hidden;

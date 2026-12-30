@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**Account times match the clock.** Orders and fills in the account panel use the time zone chosen in the bottom bar instead of always UTC. ([#3640](https://github.com/XartLab/KATANAview/issues/3640))"
+time: 2026-12-30T18:30:00+08:00

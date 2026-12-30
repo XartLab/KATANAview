@@ -2,12 +2,14 @@
 // 假的币安账户（HTTP + WebSocket，本地起）：现货与 U 本位合约两个钱包，会验签、会撮合、会推送。给测试和开发入口用，不连真币安。
 // 只模仿 exchanges/binance/account/ 用到的那一部分；字段名、错误码照各接口的文档（出处见那边的 rest.ts、stream.ts）。
 // 撮合很粗：价格由 setPrice 给，市价单按它全部成交，限价单、条件单碰到就全部成交；要部分成交用 fill。
+import { createRateMeter } from '../exchanges/rate-rules.ts'
+import { BINANCE_RULES } from '../exchanges/binance/rules.ts'
 import { createHmac, randomUUID } from 'node:crypto'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import type { AddressInfo, Socket } from 'node:net'
 import { WebSocketServer, type WebSocket } from 'ws'
 import type { AccountEndpoints } from '../exchanges/binance/account/endpoints.ts'
-import { listenHttp } from '../listen-http.ts'
+import { listenFake } from './listen-fake.ts'
 
 type Product = 'spot' | 'perp'
 type Params = Record<string, string | undefined>
@@ -728,6 +730,9 @@ function createAccount(index: number, key: FakeKey, prices: Map<string, number>,
   }
 }
 
+/** 它当模拟交易用。 */
+const RULES = BINANCE_RULES.demo
+
 export async function startFakeBinanceAccounts(options: { port?: number; keys?: readonly FakeKey[] } = {}) {
   const prices = new Map([
     ['BTCUSDT', 60_000],
@@ -762,15 +767,45 @@ export async function startFakeBinanceAccounts(options: { port?: number; keys?: 
       ],
     }))
 
+  const meter = createRateMeter(RULES)
+  /** 因为超限被拒的：池的名字，按先后。 */
+  const limited: string[] = []
+
   function answer(request: IncomingMessage, response: ServerResponse) {
     const url = new URL(request.url ?? '/', 'http://127.0.0.1')
     const path = url.pathname.replace(/^\/(spot|perp)(?=\/)/, '')
-    const reply = (status: number, body: unknown) => {
-      response.writeHead(status, { 'content-type': 'application/json' })
+    // 本机别的程序扫端口会来问根路径，不是我们的请求
+    if (!/^\/[fs]?api\//.test(path)) return void response.writeHead(404).end()
+    // 真规则：超了照真的币安一样拒绝；表里没有的接口直接报错，逼着先去查官方文档
+    const user = String(request.headers['x-mbx-apikey'] ?? '')
+    const verdict = meter.spend(`${request.method} ${path}`, { user })
+    const product = path.startsWith('/fapi/') ? 'perp' : 'spot'
+    const reply = (status: number, body: unknown, headers: Record<string, string> = {}) => {
+      response.writeHead(status, {
+        'content-type': 'application/json',
+        'x-mbx-used-weight-1m': String(meter.used(product, { user })),
+        ...headers,
+      })
       response.end(JSON.stringify(body))
     }
-    if (path === '/api/v3/exchangeInfo') return reply(200, { symbols: symbolsOf('spot') })
-    if (path === '/fapi/v1/exchangeInfo') return reply(200, { symbols: symbolsOf('perp') })
+    if (!verdict.ok) {
+      limited.push(verdict.pool)
+      // 下单次数用完是 -1015，权重用完是 -1003
+      const code = verdict.pool.includes('Orders') ? -1015 : -1003
+      return reply(
+        429,
+        { code, msg: 'Too many requests.' },
+        { 'retry-after': String(Math.ceil(verdict.waitMs / 1000)) },
+      )
+    }
+    const infoOf = (name: 'spot' | 'perp') => ({
+      symbols: symbolsOf(name),
+      rateLimits: [
+        { rateLimitType: 'REQUEST_WEIGHT', interval: 'MINUTE', intervalNum: 1, limit: RULES.pools[name]!.limit },
+      ],
+    })
+    if (path === '/api/v3/exchangeInfo') return reply(200, infoOf('spot'))
+    if (path === '/fapi/v1/exchangeInfo') return reply(200, infoOf('perp'))
     const account = accounts.find((item) => item.key.apiKey === request.headers['x-mbx-apikey'])
     if (!account) return reply(401, { code: -2015, msg: 'Invalid API-key, IP, or permissions for action.' })
     const query = url.search.slice(1)
@@ -841,7 +876,7 @@ export async function startFakeBinanceAccounts(options: { port?: number; keys?: 
     for (const client of sockets.clients) client.ping()
   }, 20_000)
   heartbeat.unref()
-  await listenHttp(server, options.port ?? 0)
+  await listenFake(server, options.port ?? 0)
   const base = `127.0.0.1:${(server.address() as AddressInfo).port}`
   const endpoints: AccountEndpoints = {
     spot: `http://${base}/spot`,
@@ -855,6 +890,7 @@ export async function startFakeBinanceAccounts(options: { port?: number; keys?: 
     /** 收到的写请求（下单、改单、撤单）。 */
     writes,
     requests,
+    limited,
     fault: (method: string, path: string, kind: Fault) => void faults.push({ method, path, kind }),
     /** 压着几个请求没办。 */
     held: () => held.length,

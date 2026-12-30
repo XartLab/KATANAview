@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vite-plus/test'
 import { bridgeFrame } from '../dev/fake-engine.ts'
 import { createEventLog, rankEvents } from './events.ts'
 import { createHealthRegistry, HEARTBEAT_STALE_MS, percentile, WINDOW_MS } from './health.ts'
-import { createMonitor, type AccountConnectionInfo } from './monitor.ts'
+import { LINK_GRACE_MS, createMonitor, type AccountConnectionInfo } from './monitor.ts'
 import { checkSync } from './sync.ts'
 
 /** 引擎里策略号就是实例号；样例帧用的是手工计划的名字，这里换成 trend-btc 这个实例。 */
@@ -158,6 +158,9 @@ describe('monitor', () => {
     expect(monitor.snapshot().components.find((item) => item.id === 'account:okx-demo')?.state).toBe('up')
     advance(1000)
     setAccounts([{ id: 'okx-demo', link: 'down', connected: true, reason: 'socket closed' }])
+    expect(monitor.snapshot().components[0]?.state).toBe('down')
+    advance(LINK_GRACE_MS)
+    monitor.refresh()
     const down = monitor.snapshot()
     expect(down.components[0]).toMatchObject({ state: 'down', reason: 'socket closed' })
     expect(down.events[0]).toMatchObject({ code: 'link.down', tier: 'action', needsAction: true, resolvedAt: null })
@@ -167,11 +170,33 @@ describe('monitor', () => {
     expect(up.events.some((event) => event.code === 'link.up')).toBe(true)
   })
 
+  it('短抖动不记：断不满 30 秒就恢复，断线和恢复两条都没有；重连途中的 connecting 不重新计时', () => {
+    const { monitor, setAccounts, advance } = rig()
+    const link = (value: string) => setAccounts([{ id: 'okx-demo', link: value, connected: true }])
+    for (let i = 0; i < 5; i++) {
+      link('live')
+      advance(1000)
+      link('down')
+      advance(LINK_GRACE_MS - 1)
+      monitor.refresh()
+    }
+    link('live')
+    expect(monitor.snapshot().events).toEqual([])
+    link('down')
+    advance(LINK_GRACE_MS / 2)
+    link('connecting')
+    advance(LINK_GRACE_MS / 2)
+    link('down')
+    expect(monitor.snapshot().events.map((event) => event.code)).toEqual(['link.down'])
+  })
+
   it('断线后先手动断开（idle）再连上，原来那条断线也解除', () => {
     const { monitor, setAccounts, advance } = rig()
     setAccounts([{ id: 'qmt', link: 'live', connected: true }])
     advance(1000)
     setAccounts([{ id: 'qmt', link: 'down', connected: true }])
+    advance(LINK_GRACE_MS)
+    monitor.refresh()
     setAccounts([{ id: 'qmt', link: 'idle', connected: false }])
     expect(monitor.snapshot().events.find((event) => event.code === 'link.down')?.resolvedAt).toBeNull()
     setAccounts([{ id: 'qmt', link: 'live', connected: true }])

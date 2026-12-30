@@ -4,7 +4,8 @@
 import { t } from '@lingui/core/macro'
 import type { AccountEquityLabels, OrdersTableLabels, PositionsTableLabels } from '@katana-ui/react/blocks'
 
-export function accountLabels() {
+/** zone：表头写的时区名（表里时间按它换算）。 */
+export function accountLabels(zone: string) {
   const EQUITY_LABELS: AccountEquityLabels = {
     region: t`账户权益`,
     equity: t`总权益`,
@@ -58,11 +59,15 @@ export function accountLabels() {
       quantity: t`数量`,
       filled: t`已成交`,
       status: t`状态`,
-      time: t`时间（UTC）`,
+      time: t`时间（${zone}）`,
       actions: t`操作`,
     },
     side: { buy: t`买`, sell: t`卖` },
-    type: { limit: t`限价`, market: t`市价`, conditional: t`条件` },
+    // 后两项是仓位的止盈止损单，account-data.ts 给
+    type: Object.assign(
+      { limit: t`限价`, market: t`市价`, conditional: t`条件` },
+      { takeProfit: t`止盈`, stopLoss: t`止损` },
+    ),
     status: { open: t`挂单`, partial: t`部分成交`, pending: t`待触发`, canceling: t`撤单中` },
     cancel: t`撤单`,
     cancelFor: (order) => t`撤单 ${order.symbol} ${order.id}`,

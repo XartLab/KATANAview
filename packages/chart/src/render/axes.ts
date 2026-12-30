@@ -27,6 +27,21 @@ export function steppedPrices(low: number, high: number, step: number | null): n
 }
 
 /**
+ * 价格轴上加粗的整数刻度：刻度步长 5 倍的整数倍（TradingView 网页版实测 2026-12-29：步长 4000 时 40000、60000、80000 加粗）。
+ * 步长按不在淡入淡出的刻度取；刻度不等距（换步长的当口、百分比坐标）时一个也不加粗。
+ */
+export function boldPrices(ticks: readonly FadedPriceTick[]): ReadonlySet<number> {
+  const prices = ticks
+    .filter((tick) => tick.alpha === 1)
+    .map((tick) => tick.price)
+    .sort((a, b) => a - b)
+  const step = prices.length > 1 ? prices[1] - prices[0] : 0
+  const near = (value: number) => Math.abs(value - Math.round(value)) < 1e-6
+  if (!(step > 0) || !prices.every((price) => near((price - prices[0]) / step))) return new Set()
+  return new Set(prices.filter((price) => near(price / (5 * step))))
+}
+
+/**
  * 网格。线型 options.gridStyle；main（主图那一格）上横线可以按 options.gridStep 的价格步长画、竖线按 options.gridBars 的 K 线根数画
  * （照 ATAS 的 Custom Step），副图一直按刻度。自定步长的线不淡入淡出。
  */
@@ -141,14 +156,18 @@ export function drawAxes(
   const text = tickText(layout, options.priceScale.side)
   ctx.textAlign = text.align
   const size = fontSize(options.font)
+  const normal = scaleFont(options.font, dpr)
   panes.forEach((pane, index) => {
+    const bold = boldPrices(priceTicks[index] ?? [])
     for (const tick of priceTicks[index] ?? []) {
       const y = pane.price.yOf(tick.price)
       if (y < 6 || y > pane.height - 6 || tickHidden(y, size, occupied[index] ?? [])) continue
       ctx.globalAlpha = tick.alpha
+      ctx.font = bold.has(tick.price) ? `bold ${normal}` : normal
       writeText(ctx, pane.format(tick.price), text.x, px(pane.top + y, dpr), frame.options.snapText)
     }
   })
+  ctx.font = normal
   ctx.textAlign = 'center'
   for (const tick of timeTicks) {
     const x = time.xOf(tick.index)

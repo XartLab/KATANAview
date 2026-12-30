@@ -21,6 +21,7 @@ import type { Message, Text } from '@katanaview/market/wire/message'
 import type { RejectCode } from '@katanaview/market/wire/trading'
 import type { TradeSession } from './account-manager.ts'
 import type { TradeOutcome } from './direct.ts'
+import { createUnanswered, exchangeIdOf, wasThere } from './unanswered.ts'
 
 /* oxlint-disable katana-i18n/no-cjk-literal -- 这个文件里的中文字面量是写进订单备注与日志的存档文字，不随界面语言变；给人看的消息都用描述符 */
 
@@ -60,6 +61,8 @@ export type FoundOrder = {
   filledQty: string
   avgPrice: string | null
   updatedAt: number
+  /** 它现在的数量与价格；改单没回话时靠它看改成了没有。给不出的不带。 */
+  terms?: { qty: string; price: string | null; stopPrice: string | null }
 }
 
 export type AmendOutcome =
@@ -92,6 +95,8 @@ export type AsyncVenueOptions = {
   label: Text
   /** 写进委托备注的交易所名：备注是存档文字，不随界面语言变。 */
   noteName: string
+  /** 发出去没回话的单，这家最晚多久还可能收下，毫秒（unanswered.ts）。 */
+  landsMs: number
   lookup: VenueLookup
   session: (identity?: { uid: string; env: string }) => TradeSession<TradePort> | null
   watch: (listener: () => void) => () => void
@@ -108,10 +113,15 @@ export type AsyncVenueOptions = {
   log?: (message: string) => void
 }
 
-/** 没有回话的隔这么久去核实；撤单收下了、查回来还挂着的隔这么久再查（同 okx/trade/venue.ts）。 */
-const VERIFY_SOON_MS = 3_000
+/** 撤单收下了、查回来还挂着的隔这么久再查（同 okx/trade/venue.ts）。 */
 const LOOK_AGAIN_MS = 300
 const LOOKS = 3
+/**
+ * 改单没回话，隔多久查一次改成了没有；每次翻倍，最多隔这么久。
+ * 起步值，待定（#3648）：第 1、3、7 秒各查一次，币安 6 秒内还可能收下（landsMs），第 7 秒那次就能下结论。
+ */
+const AMEND_ASK_MS = 1_000
+const AMEND_ASK_MAX_MS = 30_000
 
 const no = (code: RejectCode, message: Message): { ok: false; code: RejectCode; message: Message } => ({
   ok: false,
@@ -129,6 +139,7 @@ export function createAsyncVenue(options: AsyncVenueOptions): Venue {
   const now = options.now ?? (() => Date.now())
   const log = options.log ?? (() => {})
   const listeners = new Set<(update: VenueUpdate) => void>()
+  let closed = false
   const emit = (update: Partial<VenueUpdate>) => {
     for (const listener of listeners) listener({ fills: [], orders: [], ...update })
   }
@@ -223,7 +234,7 @@ export function createAsyncVenue(options: AsyncVenueOptions): Venue {
     instrument: order.instrument,
     // 别的程序下的单没有我们的号，只能按交易所的委托号
     clientId: order.by === 'external' ? '' : lookup.clientId(order.id),
-    exchangeId: order.exchangeOrderId && !order.exchangeOrderId.includes(':') ? order.exchangeOrderId : null,
+    exchangeId: exchangeIdOf(order),
     stop: isStop(order),
   })
 
@@ -248,17 +259,19 @@ export function createAsyncVenue(options: AsyncVenueOptions): Venue {
   }
 
   async function send(order: VenueOrderIn, trade: TradePort) {
-    const outcome = await trade.place({
-      ...order,
-      clientId: lookup.clientId(order.id),
-      exchangeId: null,
-      stop: isStop(order),
-    })
+    const outcome = await unanswered.sending(order.id, () =>
+      trade.place({
+        ...order,
+        clientId: lookup.clientId(order.id),
+        exchangeId: null,
+        stop: isStop(order),
+      }),
+    )
     if (outcome.kind === 'ok') return emit({ settled: [order.id] })
     if (outcome.kind === 'unknown') {
       log(`下单没有回话（${outcome.message}），${order.id} 标待核实`)
       emit({ unverified: [order.id] })
-      return verifySoon()
+      return unanswered.lost(order.id)
     }
     const booked = lookup.order(order.id)
     emit({
@@ -277,50 +290,31 @@ export function createAsyncVenue(options: AsyncVenueOptions): Venue {
 
   // ---- 核实没有回话的单 ----
 
-  let soon: ReturnType<typeof setTimeout> | null = null
-  function verifySoon() {
-    if (soon) return
-    soon = setTimeout(() => {
-      soon = null
-      // 没连上时不空转：连上以后 watch 会来核实
-      void verify().then((left) => {
-        if (left && options.session() !== null) verifySoon()
+  const unanswered = createUnanswered({
+    landsMs: options.landsMs,
+    pending: () =>
+      lookup.unverified().filter((order) => lookup.account(order.accountId)?.external?.provider === provider),
+    async ask(order) {
+      const account = lookup.account(order.accountId)
+      const checked = account ? usable(account) : null
+      if (!checked?.ok) return 'offline'
+      const outcome = await checked.trade.find(keyOf(order))
+      if (outcome.kind !== 'ok') return 'unknown'
+      if (outcome.data === null) return 'missing'
+      // 问的时候推送可能已经改过它：用现在的那份
+      emit({ orders: [found(lookup.order(order.id) ?? order, outcome.data)], settled: [order.id] })
+      return 'settled'
+    },
+    undelivered(order) {
+      const booked = lookup.order(order.id) ?? order
+      emit({
+        orders: wasThere(booked)
+          ? []
+          : [same(booked, { state: 'rejected', endedAt: now(), comment: `未送达：${noteName}里没有这张单` })],
+        settled: [order.id],
       })
-    }, VERIFY_SOON_MS)
-    soon.unref?.()
-  }
-  let verifying = false
-  /** 返回还有没有没核实完的。 */
-  async function verify(): Promise<boolean> {
-    if (verifying) return true
-    verifying = true
-    let left = false
-    try {
-      for (const order of lookup.unverified()) {
-        const account = lookup.account(order.accountId)
-        if (account?.external?.provider !== provider) continue
-        const checked = usable(account)
-        const outcome = checked.ok ? await checked.trade.find(keyOf(order)) : null
-        if (outcome?.kind !== 'ok') {
-          left = true
-          continue
-        }
-        // 问的时候推送可能已经改过它：用现在的那份
-        const booked = lookup.order(order.id) ?? order
-        emit({
-          orders: [
-            outcome.data
-              ? found(booked, outcome.data)
-              : same(booked, { state: 'rejected', endedAt: now(), comment: `未送达：${noteName}里没有这张单` }),
-          ],
-          settled: [order.id],
-        })
-      }
-    } finally {
-      verifying = false
-    }
-    return left
-  }
+    },
+  })
 
   /** 撤单，再查它现在怎样，以查回来的为准。 */
   async function cancel(order: Order, trade: TradePort) {
@@ -352,12 +346,18 @@ export function createAsyncVenue(options: AsyncVenueOptions): Venue {
     })
   }
 
+  /** 每张单改到第几次：后一次改单发出去，前一次就不用再查了。 */
+  const amendTurns = new Map<string, number>()
+
   async function amend(order: Order, trade: TradePort, patch: { qty?: string; price?: string; stopPrice?: string }) {
     const next = {
       qty: patch.qty ?? order.qty,
       price: patch.price ?? order.price,
       stopPrice: patch.stopPrice ?? order.stopPrice,
     }
+    const turn = (amendTurns.get(order.id) ?? 0) + 1
+    amendTurns.set(order.id, turn)
+    const sentAt = now()
     const outcome = await trade.amend(
       {
         ...order,
@@ -404,9 +404,59 @@ export function createAsyncVenue(options: AsyncVenueOptions): Venue {
         }),
       ],
     })
+    if (!rejected) await settleAmend(order, trade, next, sentAt + options.landsMs, turn)
   }
 
-  const stopWatching = options.watch(() => void verify())
+  /** 改单没有回话：查到改成了、没改成或这张单结束了为止。一直没个结果的话这张单就再也改不了（#3619）。 */
+  async function settleAmend(
+    order: Order,
+    trade: TradePort,
+    next: { qty: string; price: string | null; stopPrice: string | null },
+    /** 过了这一刻交易所不会再收下那次改单，还是旧价就是没改成。 */
+    deadline: number,
+    turn: number,
+  ) {
+    const equal = (a: string | null, b: string | null) => a === b || (a !== null && b !== null && dec(a).eq(b))
+    const reached = (terms: { qty: string; price: string | null; stopPrice: string | null }) =>
+      equal(terms.qty, next.qty) &&
+      (next.price === null || equal(terms.price, next.price)) &&
+      (next.stopPrice === null || equal(terms.stopPrice, next.stopPrice))
+    // 不用再查了：单结束了、推送已经写成新的、或者又改了一次
+    const over = (booked: Order | undefined): booked is undefined =>
+      closed || !booked || isEnded(booked) || reached(booked) || amendTurns.get(order.id) !== turn
+    for (let wait = AMEND_ASK_MS; !closed; wait = Math.min(wait * 2, AMEND_ASK_MAX_MS)) {
+      await new Promise((resolve) => {
+        const timer = setTimeout(resolve, wait)
+        ;(timer as { unref?: () => void }).unref?.()
+      })
+      const booked = lookup.order(order.id)
+      if (over(booked)) return
+      const askedAt = now()
+      const look = await trade.find(keyOf(booked))
+      const latest = lookup.order(order.id)
+      if (over(latest)) return
+      if (look.kind !== 'ok' || !look.data?.terms || !isOpen(look.data)) continue
+      const { terms } = look.data
+      if (reached(terms))
+        return emit({
+          orders: [
+            same(latest, {
+              qty: next.qty,
+              ...(next.price === null ? {} : { price: next.price }),
+              ...(next.stopPrice === null ? {} : { stopPrice: next.stopPrice }),
+            }),
+          ],
+        })
+      if (askedAt < deadline) continue
+      log(`${order.id} 改单没有回话，查过了，没有改成`)
+      return emit({
+        amendRejected: order.id,
+        orders: [same(latest, { comment: `改单没有回话，查过了，没有改成，可以再改` })],
+      })
+    }
+  }
+
+  const stopWatching = options.watch(unanswered.verify)
 
   return {
     id: provider,
@@ -513,8 +563,9 @@ export function createAsyncVenue(options: AsyncVenueOptions): Venue {
       return () => void listeners.delete(listener)
     },
     dispose() {
+      closed = true
       stopWatching()
-      if (soon) clearTimeout(soon)
+      unanswered.dispose()
       listeners.clear()
     },
   }

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Locator, Page } from '@playwright/test'
-import { chart, expect, setTime, test } from './journeys/app'
+import { chartBar, expect, setTime, test } from './journeys/app'
 import { openApp } from './enter-app'
 
 // 多股对比（复盘吧 Z97，#3005）：从自选多选 4 只一键排出一页，每只一对日 K + 分时（8 张图）；悬停一只的日 K，别的股票的日 K 十字线落在同一天；
@@ -57,7 +57,7 @@ test('多股对比：自选多选 4 只一键排出 8 张图，十字线跨品�
     await setTime(page, lane, AFTER_CLOSE)
     await openApp(page)
     await page.getByRole('button', { name: '连接模拟行情' }).click()
-    await expect(chart(page).getByRole('button', { name: /^品种：/ })).toBeVisible({ timeout: 20_000 })
+    await expect(chartBar(page).getByRole('button', { name: /^品种：/ })).toBeVisible({ timeout: 20_000 })
     for (const code of STOCKS) await expect(rows.filter({ hasText: code })).toBeVisible()
     // 排的先后是自选里显示的先后（多选的几行按表里的次序），不是点的先后。
     shown = (await rows.allTextContents()).flatMap((text) => STOCKS.filter((code) => text.includes(code)))
@@ -174,7 +174,7 @@ test('多股对比：命令搜索「多股对比…」手输两只代码，开�
   await setTime(page, lane, AFTER_CLOSE)
   await openApp(page)
   await page.getByRole('button', { name: '连接模拟行情' }).click()
-  await expect(chart(page).getByRole('button', { name: /^品种：/ })).toBeVisible({ timeout: 20_000 })
+  await expect(chartBar(page).getByRole('button', { name: /^品种：/ })).toBeVisible({ timeout: 20_000 })
   await page.keyboard.press('ControlOrMeta+k')
   await page.keyboard.type('多股对比')
   await page.getByRole('option', { name: /多股对比…/ }).click()

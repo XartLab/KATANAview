@@ -8,6 +8,7 @@ import type {
   InstrumentSpec,
   MarginMode,
   Order,
+  SliceMethod,
   OrderState,
   OrderType,
   SellableTrade,
@@ -23,6 +24,7 @@ import type { Amendment, BracketChange, Checked } from './order-rules.ts'
 
 /** 下单请求。数量、价格都是十进制字符串（同台账，决策记录 0014）。 */
 export type OrderRequest = {
+  slice?: SliceMethod | undefined
   account: string
   /** 可选：写了就必须是账户绑定的场所（回放账户只能是 replay），对不上就拒。 */
   venue?: string
@@ -122,7 +124,24 @@ export const reject = (code: RejectCode, message: Message, rule?: string): Extra
 // ---- 回放的数据来源 ----
 
 /** 回放到的一笔真实逐笔成交（形状取自图表包的 Trade，价格与数量是数据源给的数字）。 */
+export type MatchingBook = {
+  match: (
+    account: string,
+    limits: { id: string; side: 'buy' | 'sell'; price: number; qty: number; seq: number }[],
+    available: number,
+    fill: (id: string, qty: number) => number,
+  ) => void
+  sweep: (
+    account: string,
+    side: 'buy' | 'sell',
+    limit: number | null,
+    qty: number,
+    fill: (price: number, amount: number) => number,
+  ) => void
+}
+export type QueueOrders = () => Map<string, Parameters<MatchingBook['match']>[1]>
 export type RawPrint = {
+  mbo?: MatchingBook
   id: string
   time: number
   price: number
@@ -191,6 +210,7 @@ export type ReplayPort = {
     onPrints: (prints: RawPrint[], through?: number) => void,
     onState: (state: ReplayFeedState) => void,
     after: number,
+    resting?: QueueOrders,
   ) => () => void
   /** 同 tape，交的是已收盘的最细 K 线（按 K 线估算用）：收盘时刻在 (after, 当下的回放时刻] 之间的。 */
   bars: (
@@ -205,6 +225,7 @@ export type ReplayPort = {
 // ---- 场所 ----
 
 export type VenueOrderIn = {
+  slice?: NonNullable<Order['slice']>
   /** 台账里这张委托的 id。 */
   id: string
   accountId: string
@@ -299,6 +320,7 @@ export type VenueFill = {
 }
 
 export type VenueOrderChange = {
+  slice?: NonNullable<Order['slice']>
   orderId: string
   state: OrderState
   filledQty: string
@@ -385,11 +407,17 @@ export type VenueResult = { ok: true; pending?: true } | { ok: false; code: Reje
  * 撮合复用回放场所（matching.ts），回放的「段」在这里恒是 1，时间就是服务时钟。
  */
 export type PaperFeed = {
+  bookQuote?: (instrument: string, account: string) => { bid: number | null; ask: number | null } | undefined
   now: () => number
   /** 判强平用的价（judge-price.ts）；不给就不强平。 */
   judge?: JudgePrices
   /** 按批推，批内升序，从订阅那一刻起不重不漏；行情断开、恢复时 onState 说一声；返回取消订阅函数。 */
-  tape: (instrument: string, onPrints: (prints: RawPrint[]) => void, onState?: (up: boolean) => void) => () => void
+  tape: (
+    instrument: string,
+    onPrints: (prints: RawPrint[]) => void,
+    onState?: (up: boolean) => void,
+    resting?: QueueOrders,
+  ) => () => void
 }
 
 /**

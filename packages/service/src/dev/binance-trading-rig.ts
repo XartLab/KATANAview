@@ -37,7 +37,11 @@ export async function stop() {
 export type Reply = { ok: boolean; id?: string; code?: string; message?: unknown }
 
 export async function start(
-  options: { connect?: number; env?: 'demo' | 'live'; setup?: (fake: FakeBinanceAccounts) => void } = {},
+  options: {
+    connect?: number
+    env?: 'demo' | 'live'
+    setup?: (fake: FakeBinanceAccounts) => void
+  } = {},
 ) {
   const env = options.env ?? 'demo'
   /** 账户这边的钟比真的快这么多毫秒。 */

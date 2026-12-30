@@ -2935,7 +2935,7 @@ msgstr "{where}：closeOnTrigger 是 true 或 false"
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badTextFields"
-msgstr "{where}：comment、tif、exchangeOrderId 要是字符串"
+msgstr "{where}：comment、tif、exchangeOrderId、algoId 要是字符串"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/trades.ts
@@ -4907,6 +4907,11 @@ msgstr "K 当天上穿 D（9-3-3），且 D 在 30 以下的低位。"
 msgid "K 线交易"
 msgstr "K 线交易"
 
+#. placeholder {0}: current.error
+#: src/shell/trade-review/TradeChart.tsx
+msgid "K 线没取到：{0}"
+msgstr "K 线没取到：{0}"
+
 #: src/connections/connect/connection.ts
 msgid "k-atana 文件夹"
 msgstr "k-atana 文件夹"
@@ -5743,6 +5748,16 @@ msgstr "OBV 新高"
 msgid "execution.invalid.badOcoGroupId"
 msgstr "ocoGroupId 要是不超过 64 字的非空字符串"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.pairOneSide"
+msgstr "OKX 上这个止盈和止损是同一张单，撤一边会连另一边一起撤掉，所以没有撤。要都撤掉，请用「全部撤单」"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.noAmendSlice"
+msgstr "OKX 原生算法委托不能改单，请先撤单"
+
 #: src/connections/service/engine.ts
 msgid "OKX 实盘（真钱）"
 msgstr "OKX 实盘（真钱）"
@@ -5795,6 +5810,11 @@ msgstr "OKX 没有通过验证：{detail}"
 #: packages/service/src/exchanges/okx/liquidations.ts
 msgid "service.okx.noSpotLiquidations"
 msgstr "OKX 现货没有强平推送，只有永续有"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.spotPairOneSide"
+msgstr "OKX 现货的止盈和止损是同一张单，不能只去掉一边；请两边一起去掉，再重新设要留的那一边"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/trade/venue.ts
@@ -5865,6 +5885,11 @@ msgstr "OKX 账户连接断开，正在重连"
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.downReconcile"
 msgstr "OKX 账户连接断开，正在重连；恢复后会用 REST 对账"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.chaseProduct"
+msgstr "OKX 追单只支持永续和交割合约"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -8059,6 +8084,11 @@ msgstr "交易所的挂单没读全，可能还有没撤掉的，成交后会重
 msgid "交易所算的已实现盈亏（只对照，不采用）"
 msgstr "交易所算的已实现盈亏（只对照，不采用）"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/rate-rules.ts
+msgid "service.rate.mismatch"
+msgstr "交易所说请求太频繁，但按我们的规则表还没到上限（{route}）：规则可能变了，或者同一个网络、同一把 Key 上还有别的程序在用"
+
 #: src/shell/settings/backup-texts.ts
 msgid "交易所账户，不从文件导"
 msgstr "交易所账户，不从文件导"
@@ -8549,9 +8579,6 @@ msgid "从文件导入"
 msgstr "从文件导入"
 
 #: src/shell/menus/AddMenu.tsx
-msgid "从模板新建"
-msgstr "从模板新建"
-
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "从模板新建…"
 msgstr "从模板新建…"
@@ -8993,6 +9020,10 @@ msgstr "供应商"
 msgid "依据"
 msgstr "依据"
 
+#: src/shell/PanelRail.tsx
+msgid "侧边面板"
+msgstr "侧边面板"
+
 #: src/shell/alerts/AlertDialog.tsx
 #: src/shell/connections/ConnectionForm.tsx
 #: src/shell/connections/CustomSourceEditor.tsx
@@ -9227,6 +9258,11 @@ msgstr "停更"
 #: src/shell/alerts/AlertSettingsPage.tsx
 msgid "停止、已触发、已过期的不画"
 msgstr "停止、已触发、已过期的不画"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.algoPending"
+msgstr "停止请求已发送，父单状态待核实"
 
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/ReplayButton.tsx
@@ -10059,6 +10095,10 @@ msgstr "再涨停"
 msgid "再涨停 = 次日收盘仍封住涨停，按同花顺 {0} 到 {1} 的涨停池统计。盈亏按涨停价买入算，未扣手续费，实际打板多半比这差。两条色带是次日收盘的涨跌，从左到右：跌 5% 以上、跌或平、涨、涨 5% 以上。"
 msgstr "再涨停 = 次日收盘仍封住涨停，按同花顺 {0} 到 {1} 的涨停池统计。盈亏按涨停价买入算，未扣手续费，实际打板多半比这差。两条色带是次日收盘的涨跌，从左到右：跌 5% 以上、跌或平、涨、涨 5% 以上。"
 
+#: src/analysis/adapters/BoardQuadrantView.tsx
+msgid "再点一下看全部"
+msgstr "再点一下看全部"
+
 #: src/shell/connections/ConnectionList.tsx
 msgid "再绑一个"
 msgstr "再绑一个"
@@ -10201,6 +10241,11 @@ msgstr "最大单品种市值占总名义敞口的比例；仓位不止一个品
 #: src/analysis/tools.ts
 msgid "最大回撤"
 msgstr "最大回撤"
+
+#. placeholder {0}: items.length
+#: src/analysis/adapters/MarketHeat.tsx
+msgid "最大的 {fits} 个，共 {0} 个"
+msgstr "最大的 {fits} 个，共 {0} 个"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
@@ -11177,14 +11222,7 @@ msgstr "删除「{name}」？服务里保存的路径也会一起删掉，通达
 msgid "删除「{tdxName}」？服务里保存的路径也会一起删掉，通达信的文件不会动。"
 msgstr "删除「{tdxName}」？服务里保存的路径也会一起删掉，通达信的文件不会动。"
 
-#: src/shell/menus/AddMenu.tsx
-msgctxt "tooltip"
-msgid "删除模板"
-msgstr "删除模板"
-
 #. placeholder {0}: entry.name
-#. placeholder {0}: template.name
-#: src/shell/menus/AddMenu.tsx
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "删除模板：{0}"
 msgstr "删除模板：{0}"
@@ -12658,6 +12696,11 @@ msgstr "只有行情，没有账户"
 #: src/shell/settings/settings-pages.ts
 msgid "只画生效的提醒"
 msgstr "只画生效的提醒"
+
+#. placeholder {0}: names[quad]
+#: src/analysis/adapters/BoardQuadrantView.tsx
+msgid "只看{0}"
+msgstr "只看{0}"
 
 #: src/shell/connections/SourceProbePane.tsx
 msgid "只看最近 {LOG_PREVIEW} 条"
@@ -14740,6 +14783,11 @@ msgstr "委托回执异常"
 #: src/agent/paper-cycle.ts
 msgid "委托状态异常：{0}"
 msgstr "委托状态异常：{0}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.sliceLimit"
+msgstr "子单数量不能超过委托总量"
 
 #: src/ui/Cite.tsx
 msgid "字段"
@@ -18006,7 +18054,6 @@ msgstr "我的个股"
 msgid "我的工具"
 msgstr "我的工具"
 
-#: src/shell/menus/AddMenu.tsx
 #: src/workspace/templates/template-library.ts
 msgid "我的模板"
 msgstr "我的模板"
@@ -18517,6 +18564,11 @@ msgstr "拆到右侧"
 #: src/workspace/pane/DockBook.tsx
 msgid "拆到左侧"
 msgstr "拆到左侧"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions/orders.ts
+msgid "ledger.slice.invalid"
+msgstr "拆单状态无效"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "拆解"
@@ -21186,8 +21238,14 @@ msgstr "显示当前账户"
 
 #: src/shell/settings/settings-pages.ts
 #: src/shell/settings/TimeZoneSettingsPage.tsx
+#: src/shell/TradeDesk.tsx
 msgid "显示时区"
 msgstr "显示时区"
+
+#. placeholder {0}: zoneLabel(zone, now)
+#: src/shell/TradeDesk.tsx
+msgid "显示时区：{0}"
+msgstr "显示时区：{0}"
 
 #: src/shell/TradeDesk.tsx
 msgid "显示时钟与延迟"
@@ -22134,6 +22192,10 @@ msgstr "本次变更：新增 {0} 项，覆盖 {1} 项，跳过 {2} 项"
 msgctxt "tooltip"
 msgid "本次打开页面以来，这个 Agent 被拒绝的调用数"
 msgstr "本次打开页面以来，这个 Agent 被拒绝的调用数"
+
+#: src/shell/trade-review/TradeChart.tsx
+msgid "本笔价格图"
+msgstr "本笔价格图"
 
 #: src/shell/trade-review/TradeReview.tsx
 msgid "本笔成交"
@@ -23331,6 +23393,7 @@ msgid "正在取 {0, plural, other {# 只}}的分钟 K 并重放…"
 msgstr "正在取 {0, plural, other {# 只}}的分钟 K 并重放…"
 
 #: src/analysis/adapters/RpsHoverCard.tsx
+#: src/shell/trade-review/TradeChart.tsx
 msgid "正在取 K 线…"
 msgstr "正在取 K 线…"
 
@@ -24870,6 +24933,10 @@ msgstr "没有连接提供日 K"
 msgid "没有连接提供这只票的 K 线"
 msgstr "没有连接提供这只票的 K 线"
 
+#: src/shell/trade-review/TradeChart.tsx
+msgid "没有连着这个品种的行情，看不到价格图"
+msgstr "没有连着这个品种的行情，看不到价格图"
+
 #: src/analysis/brief/book.ts
 msgid "没有那天的数：{reason}"
 msgstr "没有那天的数：{reason}"
@@ -25120,10 +25187,6 @@ msgstr "测试没通过：{reason}"
 #: src/shell/connections/ConnectionRow.tsx
 msgid "测试连接"
 msgstr "测试连接"
-
-#: src/shell/menus/AddMenu.tsx
-msgid "浏览全部模板…"
-msgstr "浏览全部模板…"
 
 #: src/workspace/script-storage.ts
 msgid "浏览器不支持安全保存，请先导出脚本"
@@ -29121,6 +29184,10 @@ msgstr "行情没取到"
 msgid "service.alpaca.badFeed"
 msgstr "行情源只能是 iex 或 sip"
 
+#: src/shell/trade-review/TradeChart.tsx
+msgid "行情源没有这段时间的 K 线"
+msgstr "行情源没有这段时间的 K 线"
+
 #: src/shell/alerts/alert-notify.ts
 msgid "行情超过 90 秒没来，现在没在盯"
 msgstr "行情超过 90 秒没来，现在没在盯"
@@ -29618,6 +29685,10 @@ msgstr "订单所属的账户不存在"
 msgid "订单流 Worker"
 msgstr "订单流 Worker"
 
+#: src/workspace/templates/templates.ts
+msgid "订单流交易"
+msgstr "订单流交易"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.orderBook.title"
@@ -29947,6 +30018,11 @@ msgstr "请填止损和正距离，保本偏移须小于浮盈门槛"
 #: packages/service/src/exchanges/bit/manager.ts
 msgid "service.bit.invalid"
 msgstr "请检查 BIT 接口类型、完整凭据和美股代码"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.slice.invalid"
+msgstr "请检查算法参数、品种和数量步长。算法委托不能附带止盈止损或手动修改。"
 
 #: src/analysis/pine/session-stats.ts
 msgid "请求不对"
@@ -30655,6 +30731,10 @@ msgstr "足迹内容：成交笔数"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.footprint.volume.name"
 msgstr "足迹内容：成交量"
+
+#: src/workspace/templates/templates.ts
+msgid "足迹图、全高盘口和逐笔成交跟随同一品种，右下下单，左下查看账户与成交"
+msgstr "足迹图、全高盘口和逐笔成交跟随同一品种，右下下单，左下查看账户与成交"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -33840,6 +33920,7 @@ msgstr "重要程度 {level}"
 #: src/shell/connections/AshareRoutingPane.tsx
 #: src/shell/connections/ConnectionRow.tsx
 #: src/shell/Gate.tsx
+#: src/shell/trade-review/TradeChart.tsx
 #: src/ui/loading-texts.ts
 msgid "重试"
 msgstr "重试"

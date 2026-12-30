@@ -1,0 +1,4 @@
+project: market
+kind: Added
+body: '**Place TWAP, smart iceberg and chase orders from the order ticket.** OKX manages native orders. Paper trading and replay simulate execution, and the orders table shows parent progress, child fills and slippage.'
+time: 2026-12-29T20:05:00+08:00

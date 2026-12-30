@@ -9,6 +9,7 @@ import {
   type BookLeaf,
   utcClock,
   dec,
+  pairFills,
 } from '@katanaview/ledger'
 import { consecutiveLosses, dailyPnl, dayWindow, exposureOf, openingOrderIds, topShare } from './metrics.ts'
 
@@ -122,6 +123,79 @@ describe('dailyPnl：今日已平净盈亏 + 今日新开仓位的浮动', () =>
       window,
     })
     expect(result.total.toFixed()).toBe('0')
+  })
+})
+
+describe('dailyPnl：没平仓位的开仓手续费成交时就算（#3642）', () => {
+  type Fill = [id: string, side: 'buy' | 'sell', qty: string, price: string, hours: number, fee: string, ccy?: string]
+  /** 成交配对成日志行和仓位，跟台账走同一个 pairFills。 */
+  const daily = (fills: Fill[], last: string | null, method: 'fifo' | 'average' = 'fifo') => {
+    const { matches, position } = pairFills(
+      fills.map(([id, side, qty, price, hours, fee, currency = 'USDT'], seq) => ({
+        id,
+        seq,
+        side,
+        qty,
+        price,
+        time: DAY + hours * H,
+        kind: 'fill' as const,
+        fees: [{ kind: 'commission' as const, amount: fee, currency }],
+      })),
+      { ...PERP, allowShort: true },
+      method,
+    )
+    const own = { accountId: 'a', instrument: 'P', leg: 'net' as const }
+    const result = dailyPnl({
+      account,
+      rows: matches.map((match, index) => ({ ...match, ...own, key: String(index) }) as unknown as JournalRow),
+      positions: position.lots.length ? [{ ...own, ...position, realizedPnl: [], fees: [] }] : [],
+      specs,
+      prices: new Map(last === null ? [] : [['P', last]]),
+      window,
+    })
+    const { realized, floating, openFees, total } = result
+    return { realized: +realized, floating: +floating, openFees: +openFees, total: +total }
+  }
+  const open: Fill = ['b1', 'buy', '10', '100', 1, '4']
+
+  it('开仓、价格没动：今日就是 −手续费；没有行情也一样', () => {
+    expect(daily([open], '100')).toEqual({ realized: 0, floating: 0, openFees: 4, total: -4 })
+    expect(daily([open], null).total).toBe(-4)
+  })
+
+  it('分笔开仓：每一笔的手续费都算', () => {
+    expect(daily([open, ['b2', 'buy', '5', '102', 2, '2']], '102')).toMatchObject({ openFees: 6, total: 14 })
+  })
+
+  it.each(['fifo', 'average'] as const)('平掉四成再全平：平仓那一刻今日只多出平仓手续费，不重算（%s）', (method) => {
+    // 价格一直是 100，今日 = −(付过的手续费)
+    const part: Fill = ['s1', 'sell', '4', '100', 2, '1']
+    const rest: Fill = ['s2', 'sell', '6', '100', 3, '1.5']
+    expect(daily([open], '100', method).total).toBe(-4)
+    expect(daily([open, part], '100', method)).toEqual({ realized: -2.6, floating: 0, openFees: 2.4, total: -5 })
+    expect(daily([open, part, rest], '100', method)).toEqual({ realized: -6.5, floating: 0, openFees: 0, total: -6.5 })
+  })
+
+  it('反手：平仓、开仓各用自己那一份', () => {
+    expect(daily([open, ['s1', 'sell', '15', '100', 2, '6']], '100')).toEqual({
+      realized: -8,
+      floating: 0,
+      openFees: 2,
+      total: -10,
+    })
+  })
+
+  it('隔夜仓位：手续费跟浮动一样今天不计；今天平掉，跟以前一样整笔算在今天', () => {
+    const old: Fill = ['b0', 'buy', '10', '100', -3, '4']
+    expect(daily([old], '90')).toEqual({ realized: 0, floating: 0, openFees: 0, total: 0 })
+    expect(daily([old, ['b1', 'buy', '5', '100', 1, '2']], '100')).toMatchObject({ openFees: 2, total: -2 })
+    expect(daily([old, ['s1', 'sell', '10', '90', 1, '3']], '90').total).toBe(-107)
+  })
+
+  it('手续费用别的币付：没有汇率不换算，开着和平掉以后都不计', () => {
+    const bnb: Fill = ['b1', 'buy', '10', '100', 1, '0.01', 'BNB']
+    expect(daily([bnb], '100').total).toBe(0)
+    expect(daily([bnb, ['s1', 'sell', '10', '100', 2, '0.01', 'BNB']], '100').total).toBe(0)
   })
 })
 

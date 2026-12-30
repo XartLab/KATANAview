@@ -2,7 +2,7 @@
 import { useContext, useId, useState, useSyncExternalStore } from 'react'
 import { useLingui } from '@lingui/react/macro'
 import { useStatusFlash } from '@katana-ui/react'
-import { ZERO, type Dec } from '@katanaview/ledger'
+import { dec, ZERO, type Dec } from '@katanaview/ledger'
 import { engineFresh } from '@katanaview/market/wire/engine'
 import { motion } from 'motion/react'
 import { snappy } from '@katana-ui/react/motion'
@@ -49,7 +49,18 @@ export function TodayBody({ ctx }: { ctx: PanelContext }) {
   const focus = stories.find((r) => r.key === story)
   const flash = useStatusFlash(`${dim}|${selected}|${focus?.key ?? ''}`)
   const gradient = useId()
-  const x = (time: number) => (1000 * (time - start)) / Math.max(1, now - start)
+  // 横轴从今天第一笔成交画起（前面留一点空），不从零点：不然有交易的那段全挤在最右边
+  const first = fills[0]?.time
+  const from =
+    first === undefined
+      ? start
+      : Math.max(start, Math.min(first, focus?.time ?? first) - Math.max(60_000, (now - first) / 25))
+  const x = (time: number) => (1000 * (time - from)) / Math.max(1, now - from)
+  // 比第一笔还早的消息贴在左边缘；点那条消息，横轴会往前展开到它
+  const told = stories.filter((r) => r.time >= from)
+  // 一张委托会撮合成几十笔碎成交：笔数按委托算，读数也按委托合并
+  const orderOf = (f: (typeof fills)[number]) => (f.orderId ? `${f.accountId}|${f.orderId}` : f.id)
+  const orderCount = new Set(fills.map(orderOf)).size
   let low = 0,
     high = 0,
     drawdown = 0,
@@ -79,7 +90,7 @@ export function TodayBody({ ctx }: { ctx: PanelContext }) {
   }
   if (previous === 0) baseline += `M${left} ${y(0)}H1000`
   else plot += 'H1000'
-  const times = [...fills, ...stories].map((r) => r.time)
+  const times = [...fills, ...told].map((r) => r.time)
   const moving = (at: number) => {
     const nearest = times.reduce((a, b) => (Math.abs(b - at) < Math.abs(a - at) ? b : a), times[0] ?? at)
     setHover(Math.abs(x(nearest) - x(at)) <= 6 ? nearest : at)
@@ -109,11 +120,27 @@ export function TodayBody({ ctx }: { ctx: PanelContext }) {
       : held.length
         ? money(held.reduce((total, l) => total.plus(l.openPnl!), ZERO))
         : t`空仓`
-  const deals = fills.filter((f) => f.time === time)
+  const hit = new Map<string, typeof fills>()
+  for (const f of fills) if (f.time === time) hit.set(orderOf(f), [...(hit.get(orderOf(f)) ?? []), f])
+  const deals = [...hit.values()].map((parts) => {
+    const qty = parts.reduce((sum, f) => sum.plus(f.qty), ZERO)
+    const value = parts.reduce((sum, f) => sum.plus(dec(f.price).times(f.qty)), ZERO)
+    const changes = parts.flatMap((f) => closeById.get(f.id)?.change ?? [])
+    return {
+      ...parts[0]!,
+      qty: qty.toFixed(),
+      // 均价照成交价的小数位写
+      price: qty.isZero()
+        ? parts[0]!.price
+        : value.div(qty).toFixed(Math.max(...parts.map((f) => (f.price.split('.')[1] ?? '').length))),
+      closed: parts.some((f) => active?.closes.has(f.id)),
+      change: changes.length ? changes.reduce((sum, n) => sum + n, 0) : null,
+    }
+  })
   const message = stories.find((r) => r.time === time)
   return (
     <section className="kc-today kc-today-summary" style={style}>
-      <div className="kc-today-actions">
+      <div className="kc-today-actions kc-today-hero">
         {selected && <strong>{labels.get(selected) ?? selected}</strong>}
         {issue || !series.length ? (
           <button onClick={open}>
@@ -133,6 +160,8 @@ export function TodayBody({ ctx }: { ctx: PanelContext }) {
             )
           })
         )}
+      </div>
+      <div className="kc-today-actions kc-today-facts">
         {!issue && (
           <>
             <button onClick={() => host.showPanel('positions')}>
@@ -145,7 +174,7 @@ export function TodayBody({ ctx }: { ctx: PanelContext }) {
               {t`资金费`} {selected && dim === 'strategy' ? t`未按策略记账` : money(active?.funding)}
             </button>
             <button onClick={openFills}>
-              {t`成交`} {roll(fills.length, fills.length.toLocaleString())} {t`笔`}
+              {t`成交`} {roll(orderCount, orderCount.toLocaleString())} {t`笔委托`}
             </button>
             <button onClick={open}>
               {t`胜率`}{' '}
@@ -193,7 +222,6 @@ export function TodayBody({ ctx }: { ctx: PanelContext }) {
         )}
       </div>
       <div className="kc-today-plot">
-        <span className="kc-today-legend">{t`圆点为平仓，短刻度为开仓，橙色为消息`}</span>
         {points.length > 0 &&
           ticks.map((v) => (
             <span className="kc-today-axis kc-today-axis-y" key={v} style={{ top: `${y(v)}%` }}>
@@ -202,7 +230,7 @@ export function TodayBody({ ctx }: { ctx: PanelContext }) {
           ))}
         {[1, 2, 3].map((i) => (
           <span className="kc-today-axis kc-today-axis-x" key={i} style={{ left: `${25 * i}%` }}>
-            {formatHourMinute(start + ((now - start) * i) / 4)}
+            {(now - from < 20 * 60_000 ? formatTime : formatHourMinute)(from + ((now - from) * i) / 4)}
           </span>
         ))}
         <svg
@@ -213,7 +241,7 @@ export function TodayBody({ ctx }: { ctx: PanelContext }) {
           onPointerLeave={() => setHover(null)}
           onPointerMove={(e) => {
             const rect = e.currentTarget.getBoundingClientRect()
-            moving(start + ((now - start) * (e.clientX - rect.left)) / rect.width)
+            moving(from + ((now - from) * (e.clientX - rect.left)) / rect.width)
           }}
         >
           <defs>
@@ -262,7 +290,7 @@ export function TodayBody({ ctx }: { ctx: PanelContext }) {
             )
           })}
           {stories.map((r) => (
-            <rect key={r.key} x={x(r.time) - 2} width="4" height="9" y="88" fill="var(--signal-orange)" />
+            <rect key={r.key} x={Math.max(0, x(r.time) - 2)} width="4" height="9" y="88" fill="var(--signal-orange)" />
           ))}
           {focus && (
             <motion.path
@@ -284,18 +312,18 @@ export function TodayBody({ ctx }: { ctx: PanelContext }) {
         )}
       </div>
       <div className="kc-today-actions">
-        <span>{formatTime(start)}</span>
+        <span>{formatTime(from)}</span>
+        {hover === null && !focus && <span className="kc-today-legend">{t`圆点为平仓，短刻度为开仓，橙色为消息`}</span>}
         {(hover !== null || focus) && (
           <button onClick={open}>
             {`${formatTime(time)} · ${value === undefined ? missing : amount(value)} ${active?.currency ?? ''}`}
           </button>
         )}
         {deals.map((f) => {
-          const close = closeById.get(f.id)
           return (
             <button key={f.id} onClick={open}>
-              {f.instrument} · {close ? t`平仓 ${amount(close.change)}` : active?.closes.has(f.id) ? t`平仓` : t`开仓`}{' '}
-              · {f.price} × {f.qty}
+              {f.instrument} · {f.change !== null ? t`平仓 ${amount(f.change)}` : f.closed ? t`平仓` : t`开仓`} ·{' '}
+              {f.price} × {f.qty}
             </button>
           )
         })}

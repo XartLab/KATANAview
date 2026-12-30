@@ -3,6 +3,7 @@ import { chromium, expect as expectPage, type Browser } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { createServer, type ViteDevServer } from 'vite'
 import { afterAll, beforeAll, it } from 'vite-plus/test'
+import { warmUp } from '../../ui/browser-test-support'
 
 // 和 TrialBar 一样在浏览器里挂真实组件。只改变面板宽度，工作台窗口始终够宽。
 const fixture = `
@@ -53,6 +54,7 @@ beforeAll(async () => {
   })
   await server.listen()
   browser = await chromium.launch(process.platform === 'win32' ? { executablePath: chromium.executablePath() } : {})
+  await warmUp(browser, server, '/__inbox')
 }, 120_000)
 
 afterAll(async () => {

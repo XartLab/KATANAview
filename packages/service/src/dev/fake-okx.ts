@@ -6,7 +6,9 @@
 // 假在哪里要说清楚：它只实现适配器用到的那几个接口，分页、限条数、「近期接口只留最新一段」这些行为是按记忆里的 OKX 规则写的（待核对），
 // 所以它能证明「适配器按这套规则处理对了」，证明不了「OKX 真的是这套规则」，后者要本机连真行情验。
 
-import { listenHttp } from '../listen-http.ts'
+import { listenFake } from './listen-fake.ts'
+import { createRateMeter } from '../exchanges/rate-rules.ts'
+import { OKX_RULES } from '../exchanges/okx/rules.ts'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { WebSocket, WebSocketServer } from 'ws'
@@ -57,6 +59,10 @@ export type FakeOkx = {
   requests: FakeRequest[]
   /** 收到的订阅 / 退订（按到达顺序）。 */
   subscriptions: FakeSubscription[]
+  /** 登录过的那些连接（私有流）各是什么时候建的，毫秒。 */
+  privateConnects: number[]
+  /** 因为超限被拒的：池的名字，按先后。 */
+  limited: string[]
   /** 现在连着几条 WebSocket。 */
   sockets(): number
   /** 往订阅了这个主题的连接发一条推送，返回发给了几条连接。 */
@@ -145,21 +151,47 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
   const sockets = new Map<WebSocket, Set<string>>()
   /** 登录成功的连接（私有频道只推给它们）。 */
   const authed = new Set<WebSocket>()
+  const privateConnects: number[] = []
   let logins = 0
 
   const server: Server = createServer((req, res) => handle(req, res))
   let refusals = 0
+  // 真规则：超了照真的 OKX 一样拒绝（表里没有的接口直接报错，逼着先去查官方文档）
+  const meter = createRateMeter(OKX_RULES.demo)
+  const limited: string[] = []
+  function overLimit(req: IncomingMessage, path: string, query: Record<string, string>, sent: string): boolean {
+    let body: unknown
+    try {
+      body = sent ? JSON.parse(sent) : null
+    } catch {
+      body = null
+    }
+    const first = (Array.isArray(body) ? body[0] : body) as { instId?: string } | null
+    const verdict = meter.spend(`${req.method} ${path}`, {
+      user: String(req.headers['ok-access-key'] ?? ''),
+      instrument: query.instId ?? query.instType ?? first?.instId,
+      count: Array.isArray(body) ? body.length : 1,
+    })
+    if (!verdict.ok) limited.push(verdict.pool)
+    return !verdict.ok
+  }
   const wss = new WebSocketServer({
     server,
     verifyClient: (_info, done) => {
-      if (refusals <= 0) return done(true)
-      refusals -= 1
-      done(false, 503)
+      if (refusals > 0) {
+        refusals -= 1
+        return done(false, 503)
+      }
+      if (meter.spend('WS connect', { user: '' }).ok) return done(true)
+      limited.push('connects')
+      done(false, 429)
     },
   })
 
   function handle(req: IncomingMessage, res: ServerResponse) {
     const url = new URL(req.url ?? '/', 'http://fake')
+    // 本机别的程序扫端口会来问根路径，不是我们的请求；接口漏登记的仍在下面报错
+    if (!url.pathname.startsWith('/api/')) return void res.writeHead(404).end()
     const query = Object.fromEntries(url.searchParams)
     requests.push({ method: req.method ?? 'GET', path: url.pathname, query })
     res.setHeader('content-type', 'application/json')
@@ -174,11 +206,16 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
     req.on('data', (chunk: Buffer) => chunks.push(chunk))
     req.on('end', async () => {
       await heldPath
+      const sent = Buffer.concat(chunks).toString('utf8')
+      if (overLimit(req, url.pathname, query, sent)) {
+        res.statusCode = 429
+        return void res.end(failure())
+      }
       const privateReply = byKey(String(req.headers['ok-access-key'] ?? '')).rest(
         req.method ?? 'GET',
         req.url ?? '/',
         req.headers,
-        Buffer.concat(chunks).toString('utf8'),
+        sent,
       )
       if (privateReply) {
         // 没回话：掐断连接（客户端拿不到响应）
@@ -351,6 +388,7 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
 
   wss.on('connection', (socket) => {
     const topics = new Set<string>()
+    const connectedAt = performance.now()
     sockets.set(socket, topics)
     socket.on('close', () => {
       sockets.delete(socket)
@@ -377,6 +415,7 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
         const verdict = who.verifyLogin((message.args?.[0] ?? {}) as Parameters<typeof account.verifyLogin>[0])
         if (verdict.ok) {
           authed.add(socket)
+          privateConnects.push(connectedAt)
           owners.set(socket, who)
           who.api.counts.loginOk += 1
           send(socket, { event: 'login', code: '0', msg: '', connId: 'fake' })
@@ -429,7 +468,7 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
     })
   })
 
-  await listenHttp(server)
+  await listenFake(server)
   const port = (server.address() as AddressInfo).port
 
   return {
@@ -437,6 +476,8 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
     wsUrl: `ws://127.0.0.1:${port}`,
     requests,
     subscriptions,
+    privateConnects,
+    limited,
     sockets: () => sockets.size,
     account: account.api,
     addAccount(credentials, uid) {

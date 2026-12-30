@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { pacedAgent } from '../paced-agent.ts'
+import { OKX_RULES } from './rules.ts'
 import type { HistoryCache } from '@katanaview/market/history-cache'
 import { textOf } from '@katanaview/market/wire/message'
 import type { ConnectionAdmin } from '../../credential-admin.ts'
@@ -90,11 +92,18 @@ export type LiveSourcesOptions = {
 
 export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources {
   const rest = createOkxRest({ network: options.network, ...options.rest })
-  const stream = createOkxStream({ network: options.network, ...options.stream })
+  // 建连按 IP 限：行情（实盘、模拟盘）、各账户的私有流，第一次连和断线重连都从这一个口过
+  const { limit, windowMs } = OKX_RULES.live.pools.connects!
+  // 建连本来就慢、又少，只把窗口放长，不少给次数
+  const paced = createLimiter({ capacity: limit, windowMs: windowMs * 1.1 })
+  const agentFor = (local: boolean) => pacedAgent(paced, local ? undefined : options.network?.agent)
+  const marketAgent = agentFor(Boolean(options.stream?.wsUrl))
+  const accountAgent = agentFor(Boolean(options.account?.wsUrl))
+  const stream = createOkxStream({ network: options.network, agent: marketAgent, ...options.stream })
   // 账户盯价用的行情：模拟账户订模拟盘的，实盘账户订实盘的；连假 OKX 时两边是同一个端点
   const demoStream = options.stream?.wsUrl
     ? stream
-    : createOkxStream({ network: options.network, ...options.stream, demo: true })
+    : createOkxStream({ network: options.network, agent: marketAgent, ...options.stream, demo: true })
   const pricesOf = (source: OkxStream) => ({ mark: createMarkPrices(source), quotes: createTickerQuotes(source) })
   const livePrices = pricesOf(stream)
   const prices = {
@@ -134,9 +143,7 @@ export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources
   }
   // 同时连几个账户：一个连接一份管理器（multi-account.ts）。品种目录和行情的限频器全体共用一份。
   // 限频（https://www.okx.com/docs-v5/en/ 「Rate Limits」与「WebSocket · Connect」，2026-12-30 读）：私有 REST 按 User ID 算
-  // （各账户各有各的额度，同一个账户绑两次已经拦下）；公开 REST 按 IP；WebSocket 建连每秒 3 次、按 IP，所以私有流的建连在这里排队。
-  // okx-api 断线后自己重连不经过这条队（被拒了它会再试）。
-  const connects = createLimiter({ capacity: 3, windowMs: 1000 })
+  // （各账户各有各的额度，同一个账户绑两次已经拦下）；公开 REST 按 IP；WebSocket 建连每秒 3 次、按 IP。数字在 rules.ts。
   const makeManager = (vault: SecretVault, claim: (uid: string, env: string) => boolean) =>
     createOkxAccountManager({
       vault,
@@ -144,40 +151,30 @@ export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources
       metas: (env) => directories[env].load(),
       sideLookupTimeoutMs: options.account?.sideLookupTimeoutMs,
       now: options.account?.now,
-      makeRest: (credentials, env) =>
+      makeRest: (credentials, env, onRateMismatch) =>
         createOkxPrivateRest({
+          onRateMismatch,
           credentials,
           env,
           baseUrl: options.account?.baseUrl,
           network: options.network,
         }),
-      makeTrade: (credentials, env) =>
+      makeTrade: (credentials, env, onRateMismatch) =>
         createOkxTradeRest({
+          onRateMismatch,
           credentials,
           env,
           baseUrl: options.account?.baseUrl,
           network: options.network,
         }),
-      makeStream: (credentials, env) => {
-        const stream = createOkxPrivateStream({
+      makeStream: (credentials, env) =>
+        createOkxPrivateStream({
           credentials,
           env,
           wsUrl: options.account?.wsUrl,
+          agent: accountAgent,
           network: options.network,
-        })
-        let closed = false
-        return {
-          onLink: (listener) => stream.onLink(listener),
-          start: (handler) =>
-            void connects.acquire(1).then(() => {
-              if (!closed) stream.start(handler)
-            }),
-          close: () => {
-            closed = true
-            stream.close()
-          },
-        }
-      },
+        }),
     })
   const { vault } = options
   const account: OkxAccountManager | null = vault

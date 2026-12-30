@@ -81,6 +81,9 @@ export type ReportedPosition = {
 export type ReportedOrder = {
   exchangeOrderId: string
   clientId: string | null
+  /** 算法父单标识，普通子单仍以 exchangeOrderId 区分。 */
+  algoId?: string
+  algoClOrdId?: string
   instrument: string
   side: 'buy' | 'sell'
   type: OrderType
@@ -163,8 +166,9 @@ type UnreadMark = { from: number; fills: readonly string[] }
  */
 export type ReportedAlgo = {
   clientId: string
+  algoId?: string
   /** triggered：触发了（只记「触发的是哪一边」，不写台账）；canceled、rejected：整项结束了。 */
-  state: 'canceled' | 'rejected' | 'triggered'
+  state: 'canceled' | 'rejected' | 'triggered' | 'active'
   at: number
   note?: string
   /** 触发的是止盈（tp）还是止损（sl）：OKX 同一项里带 tp 与 sl 的算法单触发时才有（actualSide）。 */
@@ -264,6 +268,35 @@ export const terminal = (state: OrderState) => state !== 'working' && state !== 
 
 /** 状态的先后：挂着 < 部分成交 < 终态。交易所回报只许往后走（规格 specs/order-reports）。 */
 const stage = (state: OrderState) => (terminal(state) ? 2 : state === 'partial' ? 1 : 0)
+
+function nativeSlice(order: Order | undefined): order is Order & { slice: NonNullable<Order['slice']> } {
+  const kind = order?.slice?.method.kind
+  return kind === 'twap' || kind === 'smart_iceberg' || kind === 'chase'
+}
+
+/** 父单的累计从子单加出来。重连快照可能只覆盖最近几张，不能回退已核实的父单成交；终态先到时仍补记迟到的成交。 */
+function slicePatch(parent: Order, children: readonly Order[]) {
+  let filled = dec('0')
+  let value: Dec | null = dec('0')
+  let endedAt = 0
+  for (const child of children) {
+    const qty = dec(child.filledQty)
+    if (qty.isZero()) continue
+    filled = filled.plus(qty)
+    value = value && child.avgPrice ? value.plus(qty.times(child.avgPrice)) : null
+    endedAt = Math.max(endedAt, child.endedAt ?? child.createdAt)
+  }
+  if (filled.isZero() || filled.lt(parent.filledQty) || filled.gt(parent.qty)) return null
+  return {
+    filledQty: canon(filled),
+    avgPrice: value ? canon(value.div(filled)) : null,
+    ...(terminal(parent.state)
+      ? {}
+      : filled.eq(parent.qty)
+        ? { state: 'filled' as const, endedAt }
+        : { state: 'partial' as const }),
+  }
+}
 
 /** 括号单子单（出场腿，占位委托号 bracket:<入场单>）。 */
 const isBracketLeg = (order: Order) => exitLegOf(order) !== null && (order.exchangeOrderId ?? '').startsWith('bracket:')
@@ -495,24 +528,64 @@ export function createVenueReports(deps: VenueReportsDeps) {
 
   // ---- 委托 ----
 
-  function writeOrders(account: Account, reported: readonly ReportedOrder[]): { written: number; dropped: number } {
+  function writeOrders(account: Account, reported: readonly ReportedOrder[]) {
     const byExchange = new Map<string, Order>()
     // 我们下的单：clOrdId 是从台账委托号算出来的（client-order-id.ts），推送比下单的回执先到时也认得，不会记成两张
     const byClient = new Map<string, Order>()
     const all = ordersOf(account.id)
+    const slices = new Set<string>()
     for (const order of all) {
       if (order.exchangeOrderId) byExchange.set(order.exchangeOrderId, order)
       byClient.set(clientIdOf(order.id), order)
+      if (nativeSlice(order)) {
+        if (order.clientId) byClient.set(order.clientId, order)
+      }
     }
     const adds: LedgerAction[] = []
     const updates: { id: string; patch: Record<string, unknown> }[] = []
     let dropped = 0
-    for (const item of reported) {
+    // 同一批里可能有同号的几条，只取走得最远的那条，不然新单会记成两张
+    const latest = new Map<string, ReportedOrder>()
+    for (const [index, item] of reported.entries()) {
+      // 成对的止盈止损共用一个占位号，不是同一张单
+      if (PLACEHOLDER.test(item.exchangeOrderId)) {
+        latest.set(`${item.exchangeOrderId}#${index}`, item)
+        continue
+      }
+      const prior = latest.get(item.exchangeOrderId)
+      if (prior && (stage(item.state) < stage(prior.state) || dec(item.filledQty).lt(prior.filledQty))) continue
+      latest.set(item.exchangeOrderId, item)
+    }
+    for (const item of latest.values()) {
       if (!deps.ensureSpec(item.instrument)) {
         dropped += 1
         continue
       }
-      const claimed = byExchange.get(item.exchangeOrderId) ?? (item.clientId ? byClient.get(item.clientId) : undefined)
+      const found = byExchange.get(item.exchangeOrderId) ?? (item.clientId ? byClient.get(item.clientId) : undefined)
+      // OKX 的子单没有自己的客户端号时报的是父单的号：那是归属，不是父单本身
+      const claimed = nativeSlice(found) ? undefined : found
+      const algo =
+        (item.algoId ? byExchange.get(item.algoId) : undefined) ??
+        (item.algoClOrdId ? byClient.get(item.algoClOrdId) : undefined) ??
+        found
+      const parent = nativeSlice(algo) ? algo : undefined
+      if (parent) {
+        if (
+          parent.instrument !== item.instrument ||
+          parent.side !== item.side ||
+          (item.algoId && parent.exchangeOrderId && parent.exchangeOrderId !== item.algoId)
+        ) {
+          dropped += 1
+          continue
+        }
+        if (item.algoId && !parent.exchangeOrderId && !byExchange.has(item.algoId)) {
+          byExchange.set(item.algoId, parent)
+          if (!terminal(parent.state)) updates.push({ id: parent.id, patch: { exchangeOrderId: item.algoId } })
+        }
+        slices.add(parent.id)
+      }
+      const parentId = parent?.id ?? claimed?.parentId
+      if (parentId && claimed?.algoId) slices.add(parentId)
       // 止盈止损共用一个客户端号时：触发出来的单认到它真正对应的那张（actualSide，拿不到按成交价）
       let known: Order | undefined = claimed
       if (claimed && deps.nativeBracket && !byExchange.has(item.exchangeOrderId)) {
@@ -557,8 +630,10 @@ export function createVenueReports(deps: VenueReportsDeps) {
               createdAt: item.createdAt,
               endedAt: terminal(item.state) ? item.updatedAt : null,
               exchangeOrderId: item.exchangeOrderId,
-              ...(item.clientId ? { clientId: item.clientId } : {}),
-              ...(item.reduceOnly ? { reduceOnly: true } : {}),
+              ...(item.algoId ? { algoId: item.algoId } : {}),
+              ...(parent ? { parentId: parent.id } : {}),
+              ...(item.clientId && item.clientId !== item.algoClOrdId ? { clientId: item.clientId } : {}),
+              ...(item.reduceOnly || parent?.reduceOnly ? { reduceOnly: true } : {}),
               ...(item.external ? { by: 'external' as const } : item.strategy ? { by: 'strategy' as const } : {}),
               ...(item.note ? { comment: item.note } : {}),
             },
@@ -609,6 +684,11 @@ export function createVenueReports(deps: VenueReportsDeps) {
             dec(item.filledQty).gte(dec(leg.filledQty))
           )
             updates.push({ id: leg.id, patch: { qty: item.filledQty } })
+      // 入场单一手没成交就结束了（急停、平仓时直接撤的，或在交易所网页上撤的）：随单挂的止盈止损交易所不会再单独报，跟着收掉
+      if (deps.nativeBracket && terminal(item.state) && dec(item.filledQty).isZero())
+        for (const leg of all)
+          if (leg.exchangeOrderId === `bracket:${known.id}` && isBracketLeg(leg) && !terminal(leg.state))
+            updates.push({ id: leg.id, patch: { state: 'canceled', endedAt: item.updatedAt } })
     }
     let written = 0
     for (const add of adds) {
@@ -624,10 +704,43 @@ export function createVenueReports(deps: VenueReportsDeps) {
       if (result.ok) written += 1
       else log.warn('execution', `交易所的委托更新没写进台账：${messageText(result.message)}`)
     }
+    for (const id of slices) claimSlice(account, id)
     return { written, dropped }
   }
 
   // ---- 成交 ----
+
+  /** 把这张算法单的子单挂到父单名下，再按子单更新父单。子单可能比父单的回执先到，那时还没有 parentId。 */
+  function claimSlice(account: Account, id: string) {
+    const all = ordersOf(account.id)
+    const parent = all.find((order) => order.id === id)
+    if (!nativeSlice(parent)) return
+    const children = all.filter(
+      (order) =>
+        order.parentId === id ||
+        (!order.parentId &&
+          !order.slice &&
+          order.origin === 'adapter:okx' &&
+          !!order.algoId &&
+          order.algoId === parent.exchangeOrderId &&
+          order.instrument === parent.instrument &&
+          order.side === parent.side),
+    )
+    const patch = slicePatch(
+      parent,
+      children.filter((child) => child.algoId),
+    )
+    const updates = [
+      ...children.filter((child) => !child.parentId).map((child) => ({ id: child.id, patch: { parentId: id } })),
+      ...(patch ? [{ id, patch }] : []),
+    ]
+    if (!updates.length) return
+    const result = write({ type: 'order.update', updates } as LedgerAction)
+    if (!result.ok) throw new Error(messageText(result.message))
+  }
+
+  // REST 成交只给 ordId。先按成交号入账，普通委托回报给出父单后只补归属，不重记持仓。
+  const unclaimed = new Map<string, Map<string, Set<string>>>()
 
   function writeFills(
     account: Account,
@@ -638,9 +751,24 @@ export function createVenueReports(deps: VenueReportsDeps) {
     const clientIds = new Map<string, string>()
     const all = ordersOf(account.id)
     const byId = new Map(all.map((order) => [order.id, order]))
+    const pending = unclaimed.get(account.id) ?? new Map<string, Set<string>>()
+    const claim = (parent: Order, instrument: string, execId: string) => {
+      const trade = ledger.tradeByExec(account.id, instrument, execId)
+      if (!trade || trade.orderId || trade.instrument !== parent.instrument || trade.side !== parent.side) return
+      const result = write({ type: 'trade.update', id: trade.id, patch: { orderId: parent.id } })
+      if (!result.ok) log.warn('execution', `成交归属没写进台账：${messageText(result.message)}`)
+    }
     for (const order of all) {
       if (order.exchangeOrderId) orderIds.set(order.exchangeOrderId, order.id)
-      clientIds.set(clientIdOf(order.id), order.id)
+      // 算法父单自己没有成交：子单的委托还没到时先不归属，不能记到父单上
+      if (!nativeSlice(order)) clientIds.set(clientIdOf(order.id), order.id)
+    }
+    for (const [ordId, keys] of pending) {
+      const id = orderIds.get(ordId)
+      if (!id) continue
+      const parent = byId.get(id)
+      if (parent?.algoId) for (const key of keys) claim(parent, ...splitKey(key))
+      pending.delete(ordId)
     }
     // 止盈止损共用一个客户端号时，跟着委托回报的结论走（同一个交易所委托号只认一次）；成交先到就在这里认并记下
     const claimedBy = (item: ReportedFill): string | undefined => {
@@ -664,6 +792,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
         continue
       }
       const fee = item.fee && !parseDec(item.fee.amount)?.isZero() ? item.fee : null
+      const orderId = (item.exchangeOrderId ? orderIds.get(item.exchangeOrderId) : undefined) ?? claimedBy(item) ?? null
       const result = write({
         type: 'trade.add',
         account: account.id,
@@ -675,7 +804,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
             price: item.price,
             time: item.time,
             execId: item.execId,
-            orderId: (item.exchangeOrderId ? orderIds.get(item.exchangeOrderId) : undefined) ?? claimedBy(item) ?? null,
+            orderId,
             // 交易所的符号是付出为负；台账的符号是扣费为正、返佣为负
             fees: fee ? [{ kind: 'commission', amount: canon(dec(fee.amount).negated()), currency: fee.currency }] : [],
             liquidity: item.liquidity,
@@ -687,8 +816,32 @@ export function createVenueReports(deps: VenueReportsDeps) {
         dropped += 1
         if (result.message) rejected.set(auditKey(item), result.message)
         log.warn('execution', `交易所的成交没写进台账：${messageText(result.message)}`)
-      } else if ((result.added ?? 0) > 0) written += 1
+        continue
+      }
+      const added = (result.added ?? 0) > 0
+      if (added) written += 1
+      const parent = orderId ? byId.get(orderId) : undefined
+      if (parent?.algoId && !added) claim(parent, item.instrument, item.execId)
+      else if (
+        !orderId &&
+        item.exchangeOrderId &&
+        account.external?.provider === 'okx' &&
+        all.some(
+          (order) =>
+            nativeSlice(order) &&
+            order.instrument === item.instrument &&
+            order.side === item.side &&
+            (!order.endedAt || item.time <= order.endedAt) &&
+            item.time >= order.createdAt,
+        )
+      ) {
+        const keys = pending.get(item.exchangeOrderId) ?? new Set<string>()
+        keys.add(auditKey(item))
+        pending.set(item.exchangeOrderId, keys)
+      }
     }
+    if (pending.size) unclaimed.set(account.id, pending)
+    else unclaimed.delete(account.id)
     return { written, dropped, rejected }
   }
 
@@ -709,7 +862,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
 
   /**
    * 括号单的止盈止损是一对 OCO：一张成交了，另一张作废。交易所侧（OKX 的 attachAlgoOrds，tp 与 sl 在同一项里）触发后整项结束（待模拟盘核对），
-   * 这里把台账里对侧还挂着的子单也收掉，并交回给调用方去确认交易所那边也撤了（撤不到只记日志，以交易所的实际委托为准）。
+   * 这里把台账里对侧还挂着的子单也收掉（交易所自己成对的才先收），并交回给调用方去确认交易所那边也撤了（撤不到只记日志，以交易所的实际委托为准）。
    * 子单靠网关记的占位委托号成对（bracket:<入场单>、oco:<组首>）。
    */
   function closeSiblings(account: Account): Order[] {
@@ -728,6 +881,11 @@ export function createVenueReports(deps: VenueReportsDeps) {
       if (!group.some((order) => (native ? traded(order) : order.state === 'filled'))) continue
       const live = group.filter((order) => !terminal(order.state) && !(native && traded(order)))
       if (live.length === 0) continue
+      // 交易所没成对的，另一边还真挂着：撤成了由回报来记，这里先记「已撤」的话撤单丢了就没人管了（#3620）
+      if (!native) {
+        closed.push(...live)
+        continue
+      }
       const at = deps.now()
       const result = write({
         type: 'order.update',
@@ -1118,14 +1276,36 @@ export function createVenueReports(deps: VenueReportsDeps) {
     if (algos.length === 0) return
     const all = ordersOf(account.id)
     const byClient = new Map<string, Order>()
-    for (const order of all) byClient.set(clientIdOf(order.id), order)
+    const byAlgo = new Map<string, Order>()
+    for (const order of all) {
+      byClient.set(clientIdOf(order.id), order)
+      if (nativeSlice(order)) {
+        if (order.clientId) byClient.set(order.clientId, order)
+        if (order.exchangeOrderId) byAlgo.set(order.exchangeOrderId, order)
+      }
+    }
     for (const item of algos) {
       if (item.state === 'triggered') {
         // 只记我们自己的括号单的号（别人的算法单没有子单组，也就没有收尾时清它的时机）
         if (item.side && byClient.has(item.clientId)) sides.set(`${account.id}|${item.clientId}`, item.side)
         continue
       }
-      const known = byClient.get(item.clientId)
+      const known = (item.algoId && byAlgo.get(item.algoId)) || byClient.get(item.clientId)
+      if (nativeSlice(known)) {
+        if (terminal(known.state) || (item.algoId && known.exchangeOrderId && known.exchangeOrderId !== item.algoId))
+          continue
+        const claim = item.algoId && !known.exchangeOrderId ? { exchangeOrderId: item.algoId } : {}
+        if (item.state === 'active' && (!item.algoId || known.exchangeOrderId)) continue
+        const patch = item.state === 'active' ? claim : { ...claim, state: item.state, endedAt: item.at }
+        const result = write({ type: 'order.update', updates: [{ id: known.id, patch }] })
+        if (!result.ok) log.warn('execution', `算法委托回报没写进台账：${messageText(result.message)}`)
+        else if (item.algoId) {
+          byAlgo.set(item.algoId, known)
+          if (!known.exchangeOrderId) claimSlice(account, known.id)
+        }
+        continue
+      }
+      if (item.state === 'active') continue
       const ended = item.state
       if (known && deps.nativeBracket && isBracketLeg(known)) {
         const live = legsAround(known, all).filter((order) => !terminal(order.state) && dec(order.filledQty).isZero())
@@ -1244,6 +1424,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
   const cacheSize = () => ({ sides: sides.size, legClaims: legClaims.size })
 
   return {
+    claimSlice,
     link,
     startup,
     snapshot,
@@ -1258,4 +1439,4 @@ export function createVenueReports(deps: VenueReportsDeps) {
   }
 }
 
-export type VenueReports = ReturnType<typeof createVenueReports>
+export type VenueReports = Omit<ReturnType<typeof createVenueReports>, 'claimSlice'>

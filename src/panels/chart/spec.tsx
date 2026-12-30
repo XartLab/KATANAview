@@ -133,6 +133,17 @@ const OrderTraceDialog = lazyDialog(() => import('../ledger-tables/OrderTraceDia
 // 交互和右键照 TradingView / OpenMarket，外观照组件卡。逐项对照见对齐清单「第 1 项 · 图表」。
 // 没有行情连接时只显示空态，不画任何样本 K 线。
 
+const drawingRailVisible = (ctx: PanelContext) =>
+  ctx.settings.showDrawingRail === true && ctx.settings.railCollapsed !== true
+
+function toggleDrawingRail(ctx: PanelContext) {
+  if (ctx.settings.railCollapsed === true) {
+    toggle(ctx, 'railCollapsed')
+    if (ctx.settings.showDrawingRail === true) return
+  }
+  toggle(ctx, 'showDrawingRail')
+}
+
 /** 图上有几个指标（比较的品种不算）。 */
 const indicatorCount = (ctx: PanelContext) => ctx.instance.config.layers.filter((layer) => !isCompare(layer)).length
 
@@ -1511,18 +1522,18 @@ const tools: ToolSpec[] = [
     fold: 3,
     render: (ctx) => (
       <ToolButton
-        label={t`绘制对象`}
-        pressed={ctx.settings.showDrawingRail === true}
-        onClick={() => toggle(ctx, 'showDrawingRail')}
+        label={ctx.settings.railCollapsed === true ? t`展开绘图栏` : t`绘制对象`}
+        pressed={drawingRailVisible(ctx)}
+        onClick={() => toggleDrawingRail(ctx)}
       >
         <Pencil />
       </ToolButton>
     ),
     menu: (ctx) => ({
       type: 'item',
-      label: t`绘制对象`,
-      checked: ctx.settings.showDrawingRail === true,
-      onSelect: () => toggle(ctx, 'showDrawingRail'),
+      label: ctx.settings.railCollapsed === true ? t`展开绘图栏` : t`绘制对象`,
+      checked: drawingRailVisible(ctx),
+      onSelect: () => toggleDrawingRail(ctx),
     }),
   },
   {

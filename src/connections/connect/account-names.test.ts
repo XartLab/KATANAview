@@ -6,6 +6,7 @@ import {
   buildAccountNames,
   buildAccountOwners,
   connectionAccountName,
+  connectionChoices,
   setAccountNames,
 } from './account-names'
 import type { Connection } from './connection'
@@ -88,5 +89,19 @@ describe('buildAccountOwners', () => {
     expect([...owners]).toEqual(
       envs.map((env, index) => [`okx:100${index}:${env}`, { connection: `c${index + 1}`, uid: `100${index}`, env }]),
     )
+  })
+})
+
+describe('connectionChoices', () => {
+  it('同名的带 uid，有实盘有模拟的再写环境；不同名、还没报 uid 的只写名字', () => {
+    const rows = [
+      { id: 'c1', uid: '7700' },
+      { id: 'c2', uid: '8800' },
+      { id: 'c3', uid: '9900' },
+    ]
+    const names = (list: Connection[]) => connectionChoices(list, rows).map(([, name]) => name)
+    expect(names([okx('c1', 'OKX'), okx('c2', 'OKX'), okx('c3', '网格')])).toEqual(['OKX 7700', 'OKX 8800', '网格'])
+    expect(names([okx('c1', 'OKX'), okx('c2', 'OKX', 'live')])).toEqual(['OKX 7700 模拟', 'OKX 8800 实盘'])
+    expect(names([okx('c1', 'OKX'), okx('c4', 'OKX')])).toEqual(['OKX 7700', 'OKX'])
   })
 })
