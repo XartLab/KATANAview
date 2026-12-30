@@ -1,19 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 会丢回话、会迟到、会断线的假交易所（#3585）：真的网关、台账、场所，只有交易所那头是假的，不开端口。
+// 下单检查台的真交易所那一半（#3585、#3522）：真的网关、台账、OKX 与币安场所，只有交易所那头是假的，会丢回执、迟到、断线，不开端口。
+// 模拟盘撮合那一半在 order-lab.ts：它是同步的，没有网络，这些输入进不去。
 // 收单时限写在这里，照官方文档，不引用代码里申报的数：申报短了，检查就红。
 import type { DirectExchange, Order } from '@katanaview/ledger'
 import type { ReportedOrder } from '@katanaview/execution'
 import type { Venue, VenueLookup } from '@katanaview/execution/venues'
-import type { LedgerWatchItem } from '@katanaview/market/wire/trading'
-import { createAsyncVenue } from '../exchanges/async-venue.ts'
-import { createClientIds } from '../exchanges/binance/account/client-ids.ts'
-import { LANDS_MS } from '../exchanges/binance/account/rest.ts'
-import { createBinanceTrade } from '../exchanges/binance/account/trade.ts'
-import type { TradeOutcome } from '../exchanges/direct.ts'
-import type { OkxTradeRest } from '../exchanges/okx/trade/rest.ts'
-import { createOkxVenue } from '../exchanges/okx/trade/venue.ts'
-import { createScope, systemClock } from '../sources.ts'
-import { createTrading } from '../trading/ops.ts'
+import type { LedgerWatchItem, TradingWatchItem } from '@katanaview/market/wire/trading'
+import { createAsyncVenue } from '../packages/service/src/exchanges/async-venue.ts'
+import { createClientIds } from '../packages/service/src/exchanges/binance/account/client-ids.ts'
+import { LANDS_MS } from '../packages/service/src/exchanges/binance/account/rest.ts'
+import { createBinanceTrade } from '../packages/service/src/exchanges/binance/account/trade.ts'
+import type { TradeOutcome } from '../packages/service/src/exchanges/direct.ts'
+import type { OkxTradeRest } from '../packages/service/src/exchanges/okx/trade/rest.ts'
+import { createOkxVenue } from '../packages/service/src/exchanges/okx/trade/venue.ts'
+import { createScope, systemClock } from '../packages/service/src/sources.ts'
+import { createTrading } from '../packages/service/src/trading/ops.ts'
 
 export type Fate = {
   /** 发出多久以后交易所收下；null 是在路上丢了。超过时限的交易所不收。 */
@@ -50,9 +51,18 @@ const after = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve,
 const lostReply: TradeOutcome<never> = { kind: 'unknown', message: 'timeout' }
 
 /** 交易所那头：手上有哪些单、每个客户端号收到过几次下单请求。 */
-function createBook(windowMs: number, fate: () => Fate, changed: (order: Held) => void) {
+function createBook(
+  windowMs: number,
+  fate: () => Fate,
+  changed: (order: Held) => void,
+  reached: (what: string) => void,
+) {
   const orders: Held[] = []
   const sent = new Map<string, number>()
+  /** 没给回话的，和什么时候没给的。 */
+  const lost = new Map<string, number>()
+  /** 问过它、当时还没有的。 */
+  const missed = new Set<string>()
   const net = { up: true }
   const find = (match: (order: Held) => boolean) => orders.find(match) ?? null
   /** 一来一回：断着就没有回话。 */
@@ -66,13 +76,26 @@ function createBook(windowMs: number, fate: () => Fate, changed: (order: Held) =
   return {
     orders,
     sent,
+    lost,
     net,
     ask,
     find,
+    /** 按客户端号或委托号查。 */
+    look(kind: Kind, id: string | undefined) {
+      const held = find((item) => item.kind === kind && (item.clientId === id || String(item.id) === id))
+      if (!held && id) missed.add(id)
+      return held
+    },
     async submit(order: Sent): Promise<TradeOutcome<Held>> {
       const { lands, reply, givesUp, push, pushes } = fate()
       sent.set(order.clientId, (sent.get(order.clientId) ?? 0) + 1)
+      const lose = async (ms: number) => {
+        await after(ms)
+        lost.set(order.clientId, Date.now())
+        return lostReply
+      }
       const land = () => {
+        if (missed.has(order.clientId)) reached('查过没有、随后才收下')
         const held: Held = {
           ...order,
           price: order.price ?? null,
@@ -88,12 +111,12 @@ function createBook(windowMs: number, fate: () => Fate, changed: (order: Held) =
       }
       const accepted = lands !== null && lands < windowMs ? after(lands).then(land) : null
       if (accepted === null || reply === null || !net.up) {
-        await after(givesUp)
-        return lostReply
+        reached(accepted === null ? '丢回执、没收下' : '丢回执、收下了')
+        return lose(givesUp)
       }
       const held = await accepted
       await after(reply)
-      return net.up ? { kind: 'ok', data: held } : lostReply
+      return net.up ? { kind: 'ok', data: held } : lose(0)
     },
     end(order: Held, state: 'filled' | 'canceled') {
       if (order.state !== 'working') return false
@@ -155,7 +178,7 @@ const binance: Side = {
           : outcome
       }
       const outcome = await book.ask(() => {
-        const held = book.find((item) => item.clientId === clientId || item.id === Number(params.orderId))
+        const held = book.look(algo ? 'algo' : 'order', typeof params.orderId === 'string' ? params.orderId : clientId)
         if (held && method === 'DELETE') book.end(held, 'canceled')
         return held && (algo ? algoRaw(held) : orderRaw(held))
       })
@@ -199,9 +222,9 @@ const okx: Side = {
         algoClOrdId: held.clientId,
         state: held.state === 'canceled' ? 'canceled' : 'live',
       }) as never
-    const cancel = async (id: string | undefined) => {
+    const cancel = async (kind: Kind, id: string | undefined) => {
       const outcome = await book.ask(() => {
-        const held = book.find((item) => item.clientId === id || String(item.id) === id)
+        const held = book.look(kind, id)
         return held !== null && book.end(held, 'canceled')
       })
       return outcome.kind === 'ok' && !outcome.data ? rejected('51400') : (outcome as never)
@@ -222,17 +245,16 @@ const okx: Side = {
       },
       order: (params) =>
         book.ask(() => {
-          const id = 'clOrdId' in params ? params.clOrdId : params.ordId
-          const held = book.find((item) => item.kind === 'order' && (item.clientId === id || String(item.id) === id))
+          const held = book.look('order', 'clOrdId' in params ? params.clOrdId : params.ordId)
           return held && raw(held)
         }),
       algoOrder: ({ algoClOrdId }) =>
         book.ask(() => {
-          const held = book.find((item) => item.kind === 'algo' && item.clientId === algoClOrdId)
+          const held = book.look('algo', algoClOrdId)
           return held && algoRaw(held)
         }),
-      cancel: (params) => cancel('clOrdId' in params ? params.clOrdId : params.ordId),
-      cancelAlgo: ({ algoClOrdId, algoId }) => cancel(algoClOrdId ?? algoId),
+      cancel: (params) => cancel('order', 'clOrdId' in params ? params.clOrdId : params.ordId),
+      cancelAlgo: ({ algoClOrdId, algoId }) => cancel('algo', algoClOrdId ?? algoId),
     } as Partial<OkxTradeRest> as OkxTradeRest
     const meta = { instId: 'BTC-USDT-SWAP', ref: okx.instrument, product: 'perp' as const, base: 'BTC', quote: 'USDT' }
     return createOkxVenue({
@@ -248,7 +270,7 @@ const okx: Side = {
 /** 每家直连的交易所都要有一份：加一家没写，类型就不过。 */
 export const SIDES: Record<DirectExchange, Side> = { okx, binance }
 
-export async function startLossy(provider: DirectExchange, fate: () => Fate) {
+export async function exchangeLab(provider: DirectExchange, fate: () => Fate, reached: (what: string) => void) {
   const side = SIDES[provider]
   const identity = { provider, ref: `${provider}:1:demo`, env: 'demo' as const, name: provider, currency: 'USDT' }
   const watchers = new Set<() => void>()
@@ -286,19 +308,39 @@ export async function startLossy(provider: DirectExchange, fate: () => Fate) {
     filled().length === 0
       ? []
       : [{ instrument: side.instrument, qty: (filled().length * QTY).toFixed(2), avgPrice: '60000' }]
-  const book = createBook(side.windowMs, fate, (held) => {
-    // 条件单的推送不带普通委托，靠核实；结束了才推
-    if (held.kind === 'algo') return
-    const order = report(held)
-    const fills = held.state === 'filled' ? [fillOf(held)] : []
-    for (let n = 0; n < held.pushes; n += 1)
-      setTimeout(
-        () => {
-          if (book.net.up) trading.reports.update(identity, { orders: [order], fills, hedge: false })
-        },
-        held.push * (n + 1),
-      )
-  })
+  /** 推过或该推的，按发生先后：断线后补发用。 */
+  const history: {
+    held: Held
+    seq: number
+    update: { orders: ReportedOrder[]; fills: ReturnType<typeof fillOf>[] }
+  }[] = []
+  const newest = new Map<number, number>()
+  const deliver = ({ held, seq, update }: (typeof history)[number]) => {
+    const last = newest.get(held.id) ?? -1
+    if (seq === last) reached('重复推送')
+    else if (seq < last) reached('乱序推送')
+    newest.set(held.id, Math.max(seq, last))
+    trading.reports.update(identity, { ...update, hedge: false })
+  }
+  const book = createBook(
+    side.windowMs,
+    fate,
+    (held) => {
+      // 条件单的推送不带普通委托，靠核实
+      if (held.kind === 'algo') return
+      const update = { orders: [report(held)], fills: held.state === 'filled' ? [fillOf(held)] : [] }
+      const entry = { held, seq: history.length, update }
+      history.push(entry)
+      for (let n = 0; n < held.pushes; n += 1)
+        setTimeout(
+          () => {
+            if (book.net.up) deliver(entry)
+          },
+          held.push * (n + 1),
+        )
+    },
+    reached,
+  )
   const trading = createTrading({
     scope: createScope([], systemClock),
     path: ':memory:',
@@ -342,13 +384,17 @@ export async function startLossy(provider: DirectExchange, fate: () => Fate) {
       }
     },
   } as never)
-  let unverified: { orderId: string }[] = []
+  let unverified: readonly { orderId: string }[] = []
   trading.host.stream('trading.watch', {}, {
     ...call,
-    data: (body: unknown) => void (unverified = (body as { unverified?: typeof unverified }).unverified ?? unverified),
+    data: (body: unknown) => {
+      for (const item of body as TradingWatchItem[]) if (item.kind === 'state') ({ unverified } = item.state)
+    },
   } as never)
 
-  const online = () => {
+  /** resend：连上以后把以前的推送又补发一遍，旧的排在新的后面。 */
+  const online = (resend = false) => {
+    if (resend && !book.net.up && history.length > 0) reached('断线后补发')
     book.net.up = true
     trading.reports.link(identity, 'connected', false)
     trading.reports.snapshot(identity, {
@@ -360,6 +406,7 @@ export async function startLossy(provider: DirectExchange, fate: () => Fate) {
       at: Date.now(),
     })
     for (const on of watchers) on()
+    if (resend) for (const entry of history.toReversed()) deliver(entry)
   }
   online()
 

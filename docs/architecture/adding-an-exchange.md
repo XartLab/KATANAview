@@ -36,7 +36,7 @@ QMT、BIT、Alpaca 不走这一套。
 2. `production.ts` 和 `dev/run.ts`：行情适配器收 `account`，场所交给 `createTrading`，再接 `attachLedger`、`accountsOf`、连接管理、`channelOf`、`close`。
 3. 界面 `src/connections/connect/connection.ts` 的 `PROVIDERS` 写要填哪几项；有免密钥行情的加进 `PUBLIC_PICKS`，并让 `isPublicMarket` 分得清行情和账户。`ProviderPicker.tsx` 的 `ACCOUNT` 排个位置，`exchange-errors.ts` 写错误码的说法，`AlertToasts.tsx` 的 `EXCHANGE_SOURCES` 加数据源。
 4. `contracts/protected_paths.v1.txt` 已经管住 `exchanges/*/account/*`，放在别处的要自己加。
-5. `packages/service/src/dev/lossy-exchange.ts` 的 `SIDES` 加一份会丢回话的假交易所，时限照官方文档另写一遍。没加编译不过；加了就自动跑 `unanswered-orders.property.test.ts`。
+5. `scripts/order-lab-exchange.ts` 的 `SIDES` 加一份会丢回话的假交易所，时限照官方文档另写一遍。没加编译不过；加了，下单检查台就自动连它一起查（`pnpm check:orders`）。
 
 ## 怎么算做完
 
