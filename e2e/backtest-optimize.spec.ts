@@ -82,14 +82,14 @@ test('backtest-optimize', async ({ page }) => {
   await expect(report.getByRole('region', { name: '最好的一组' })).toBeVisible()
 
   // 结果写明用的是哪段行情。计入手续费再跑：每一组都变差。
-  await expect(report.getByTestId('optimize-span')).toContainText('的 500 根 K 线')
+  await expect(report.getByTestId('optimize-span')).toContainText('共 500 根')
   const dearer = report.getByRole('region', { name: '最好的一组' }).getByRole('row').nth(1)
   const cheap = await dearer.innerText()
   await setNumber(report, '手续费，每笔成交额的百分比', '0.1')
   await expect(report.getByText('手续费每笔成交 0.1%')).toBeVisible()
   await expect(report.getByText('设置已改，下面是旧结果')).toBeVisible()
   await report.getByRole('button', { name: '开始优化' }).click()
-  await expect(report.getByTestId('optimize-tried')).toContainText('一共试了 18 组', { timeout: 60_000 })
+  await expect(report.getByTestId('optimize-tried')).toContainText('累计 18 组', { timeout: 60_000 })
   await expect(report.getByText('设置已改，下面是旧结果')).toBeHidden()
   await expect(dearer).not.toHaveText(cheap, { useInnerText: true })
   await table.locator('[data-row]').nth(3).click()
@@ -110,7 +110,7 @@ test('backtest-optimize', async ({ page }) => {
   await report.getByRole('button', { name: '看最好的一组' }).click()
   await setNumber(report, '手续费，每笔成交额的百分比', '0')
   await report.getByRole('button', { name: '开始优化' }).click()
-  await expect(report.getByTestId('optimize-tried')).toContainText('一共试了 27 组', { timeout: 60_000 })
+  await expect(report.getByTestId('optimize-tried')).toContainText('累计 27 组', { timeout: 60_000 })
   await expect(dearer).toHaveText(cheap, { useInnerText: true })
 
   // 点一行看完整报告，再用回图上。
@@ -137,7 +137,7 @@ test('backtest-optimize', async ({ page }) => {
   const charged = await finalEquity(report).innerText()
   await showOptimizer(report)
   await report.getByRole('button', { name: '开始优化' }).click()
-  await expect(report.getByTestId('optimize-tried')).toContainText('一共试了 36 组', { timeout: 60_000 })
+  await expect(report.getByTestId('optimize-tried')).toContainText('累计 36 组', { timeout: 60_000 })
   const same = table
     .locator('[data-row]')
     .filter({ has: page.locator('[data-col="p:fast"]').getByText(fast!, { exact: true }) })

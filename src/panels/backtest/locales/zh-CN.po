@@ -3157,11 +3157,6 @@ msgstr "试算比实际好 {0}（{count} 笔）。"
 msgid "试算比实际差 {0}（{count} 笔）。"
 msgstr "试算比实际差 {0}（{count} 笔）。"
 
-#. placeholder {0}: finished.length
-#: src/panels/backtest/OptimizeResults.tsx
-msgid "试过 {0} 组（共 {tried} 组），最好那组多半碰巧。"
-msgstr "试过 {0} 组（共 {tried} 组），最好那组多半碰巧。"
-
 #: src/panels/backtest/BacktestBody.tsx
 msgid "请先切到图表标签，或将图表拆到旁边再回测"
 msgstr "请先切到图表标签，或将图表拆到旁边再回测"
@@ -3402,6 +3397,11 @@ msgstr "这份策略还没跑过，跑完一次才能优化参数。"
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "这次"
 msgstr "这次"
+
+#. placeholder {0}: finished.length
+#: src/panels/backtest/OptimizeResults.tsx
+msgid "这次 {0} 组，累计 {tried} 组，最好那组多半碰巧。"
+msgstr "这次 {0} 组，累计 {tried} 组，最好那组多半碰巧。"
 
 #: src/panels/backtest/BacktestBody.tsx
 msgid "这次回测没有日频收益，无法计算年化收益、夏普和索提诺。仍可查看区间收益与曲线。"

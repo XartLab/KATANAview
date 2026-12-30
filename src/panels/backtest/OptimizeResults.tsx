@@ -303,7 +303,7 @@ function Chosen({
       </p>
       <p className="kc-backtest-note" data-testid="optimize-tried">
         {tried > finished.length
-          ? t`试过 ${finished.length} 组（共 ${tried} 组），最好那组多半碰巧。`
+          ? t`这次 ${finished.length} 组，累计 ${tried} 组，最好那组多半碰巧。`
           : t`试了 ${finished.length} 组，最好那组多半碰巧。`}
         <br />
         {carried.inSample === 0
