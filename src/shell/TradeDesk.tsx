@@ -239,13 +239,17 @@ export function TradeDesk({ workspace, controller, children }: Props) {
               onValueChange={(value) => setReview(value === 'review' ? {} : null)}
             >
               <ToggleGroupItem value="trading">
-                <ChartCandlestick size={15} />
-                {t`交易台`}
+                <span className="kc-trade-switch">
+                  <ChartCandlestick size={15} />
+                  {t`交易台`}
+                </span>
               </ToggleGroupItem>
               <ToggleGroupItem value="review">
-                <BookOpen size={15} />
-                {t`交易复盘`}
-                {rows.length > 0 && <span className="kc-trade-count">{rows.length}</span>}
+                <span className="kc-trade-switch">
+                  <BookOpen size={15} />
+                  {t`交易复盘`}
+                  {rows.length > 0 && <span className="kc-trade-count">{rows.length}</span>}
+                </span>
               </ToggleGroupItem>
             </ToggleGroup>
           </div>

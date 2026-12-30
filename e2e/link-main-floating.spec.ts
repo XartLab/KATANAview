@@ -16,6 +16,8 @@ test('图表与市场深度都移到浮窗、主窗口最大化品种详情：�
     return opened
   }
   const chart = await float('chart')
+  // 浮窗跟主窗口同一种排版模式：没有 doctype 时图例的数字和标签错位
+  expect(await chart.evaluate(() => document.compatMode)).toBe('CSS1Compat')
   const dom = await float('dom')
   const boxes = (target: Page | Locator) => target.locator('[data-tool="symbol"]')
   await expect(boxes(chart)).toHaveCount(1)

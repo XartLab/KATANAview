@@ -193,7 +193,6 @@ export function TodayBody({ ctx }: { ctx: PanelContext }) {
         )}
       </div>
       <div className="kc-today-plot">
-        <span className="kc-today-legend">{t`圆点为平仓，短刻度为开仓，橙色为消息`}</span>
         {points.length > 0 &&
           ticks.map((v) => (
             <span className="kc-today-axis kc-today-axis-y" key={v} style={{ top: `${y(v)}%` }}>
@@ -285,6 +284,7 @@ export function TodayBody({ ctx }: { ctx: PanelContext }) {
       </div>
       <div className="kc-today-actions">
         <span>{formatTime(start)}</span>
+        {hover === null && !focus && <span className="kc-today-legend">{t`圆点为平仓，短刻度为开仓，橙色为消息`}</span>}
         {(hover !== null || focus) && (
           <button onClick={open}>
             {`${formatTime(time)} · ${value === undefined ? missing : amount(value)} ${active?.currency ?? ''}`}
