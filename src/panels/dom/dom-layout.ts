@@ -61,3 +61,17 @@ export function domTracks(columns: ColumnState[], settings: Settings, priceText:
   })
   return { tracks, minWidth: tracks.reduce((total, c) => total + c.width, 0) }
 }
+
+export function queueTracks(settings: Settings) {
+  const font = scaled(Number(settings.fontSize) || BOOK_TEXT.data)
+  const tracks = (
+    [
+      ['mbo', 7.5],
+      ['price', 5],
+      ['size', 3.5],
+      ['orderCount', 2.5],
+      ['combined', 6.5],
+    ] as const
+  ).map(([id, n]) => ({ id, visible: true, width: Math.ceil(n * font) }))
+  return { tracks, minWidth: tracks.reduce((sum, c) => sum + c.width, 0) }
+}

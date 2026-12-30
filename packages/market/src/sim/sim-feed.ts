@@ -2,6 +2,7 @@
 import type { Bar, Datafeed, DepthLevel, DepthSnapshot } from '@katanaview/chart/datafeed'
 import type { Instrument, Quote24h } from '../instruments'
 import { hasSessions } from './ashare'
+import { SimOrderQueue } from './live-orders'
 import { simDepth } from './depth'
 import { simLiquidations } from './liquidations'
 import { MINUTE, SIM_EPOCH, type SimInstrument } from './minute'
@@ -175,21 +176,35 @@ export function createSimFeed(clock: SimClock = realClock): Datafeed {
         if (events.length) onEvents(events)
       })
     },
-    subscribeDepth({ symbol }, onDepth, onStatus) {
+    subscribeDepth({ symbol, withOrders }, onDepth, onStatus) {
       const instrument = resolve(symbol)
       const first = clock.now()
       const book = simDepth(instrument, first)
       let bids = sideMap(book.bids)
       let asks = sideMap(book.asks)
       onStatus?.(true)
-      onDepth({ time: first, snapshot: true, ...book })
+      const orders = withOrders && instrument.ref === 'SIM1USDT-PERP.SIM' ? new SimOrderQueue() : null
+      let sent = Math.floor(first)
+      const snapshot = { time: first, snapshot: true, ...book }
+      onDepth(orders ? { ...snapshot, orderEvents: orders.depth(snapshot) } : snapshot)
       return clock.every(STREAM_TICK_MS, () => {
         const now = clock.now()
         const next = simDepth(instrument, now)
         const update = { time: now, snapshot: false, bids: diffSide(bids, next.bids), asks: diffSide(asks, next.asks) }
         bids = sideMap(next.bids)
         asks = sideMap(next.asks)
-        if (update.bids.length || update.asks.length) onDepth(update)
+        if (orders) {
+          const end = Math.floor(now)
+          if (end - sent > STREAM_CATCHUP_MS || end < sent) {
+            const reset = { time: now, snapshot: true, ...next }
+            onDepth({ ...reset, orderEvents: orders.depth(reset) })
+          } else {
+            const trades = simTrades(instrument, { start: sent + 1, end, now, limit: Infinity })
+            const orderEvents = orders.trades(trades).concat(orders.depth(update))
+            if (orderEvents.length || update.bids.length || update.asks.length) onDepth({ ...update, orderEvents })
+          }
+          sent = end
+        } else if (update.bids.length || update.asks.length) onDepth(update)
       })
     },
     async getDepthHistory({ symbol, start, end, step, group, depth = DEPTH_HISTORY_LEVELS, signal }) {

@@ -121,7 +121,7 @@ const book: DepthUpdate = {
 
 let clock = 0
 
-function setup(patch: Partial<DomView> = {}) {
+function setup(patch: Partial<DomView> = {}, symbol = 'X') {
   const { canvas, texts } = fakeCanvas()
   const source = fakeFeed()
   const statuses: DomStatus[] = []
@@ -130,7 +130,7 @@ function setup(patch: Partial<DomView> = {}) {
     canvas,
     feed: source.feed,
     now: () => clock,
-    symbol: 'X',
+    symbol,
     invalidate: () => {
       dirty += 1
     },
@@ -778,4 +778,67 @@ it('模拟深市逐笔从开盘重建后，画出订单数与队首余量，卸�
     painter.dispose()
   }
   expect(stop).toHaveBeenCalledOnce()
+})
+
+it('SIM1 逐笔成交只扣队首一次，挂撤与成交分开，断开后不沿用队列', () => {
+  const { painter, source, statuses, texts } = setup(
+    {
+      simOrders: true,
+      columns: ['mbo', 'price', 'size', 'orderCount', 'combined'].map((id) => ({ id, visible: true, width: 100 })),
+    },
+    'SIM1USDT-PERP.SIM',
+  )
+  try {
+    const add = (seq: number, amount: number) => ({
+      kind: 'add' as const,
+      side: 'buy' as const,
+      seq,
+      orderId: 'S' + seq,
+      id: 'S' + seq,
+      time: 1,
+      price: 100,
+      amount,
+    })
+    source.depth({
+      time: 1,
+      snapshot: true,
+      bids: [{ price: 100, amount: 10 }],
+      asks: [{ price: 101, amount: 8 }],
+      orderEvents: [add(1, 2), add(2, 8), { ...add(3, 8), side: 'sell', price: 101 }],
+    })
+    painter.draw()
+    painter.input({ type: 'pointer', phase: 'move', ctrl: true, x: 110, y: 51 })
+    painter.draw()
+    expect(statuses.at(-1)?.hover?.lot).toMatchObject({ price: 100, remaining: 2, priority: 1 })
+    source.trades([{ id: 'print', time: 2, amount: 1.25, side: 'sell', price: 100 }])
+    source.depth({
+      time: 2,
+      snapshot: false,
+      bids: [{ price: 100, amount: 8.75 }],
+      asks: [],
+      orderEvents: [
+        { kind: 'trade', seq: 4, id: 'T4', buyOrderId: 'S1', time: 2, amount: 1.25, side: 'sell', price: 100 },
+      ],
+    })
+    painter.draw()
+    expect(statuses.at(-1)?.hover?.lot?.remaining).toBe(0.75)
+    expect(texts).toContain('8.75')
+    expect(texts).toContain('1.25')
+    expect(texts).not.toContain('−1.25')
+    source.depth({
+      time: 3,
+      snapshot: false,
+      bids: [{ price: 100, amount: 6 }],
+      asks: [],
+      orderEvents: [{ ...add(5, 2.75), kind: 'cancel', orderId: 'S2' }],
+    })
+    painter.draw()
+    expect(texts).toContain('−2.75')
+    source.live(false)
+    painter.draw()
+    expect(statuses.at(-1)?.hover).toBeNull()
+    expect(texts).not.toContain('8.75')
+  } finally {
+    painter.dispose()
+  }
 })

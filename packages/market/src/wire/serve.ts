@@ -485,11 +485,11 @@ const STREAMS: { [Op in OpName as (typeof OPS)[Op]['kind'] extends 'stream' ? Op
       (history) => (history.length >= ORDERS_SINCE_MAX ? (ctx.reset(), true) : false),
     )
   },
-  'depth.subscribe': (ctx, { symbol }) => {
+  'depth.subscribe': (ctx, { symbol, withOrders }) => {
     const feed = feedOf(ctx.source)
     return method(feed.subscribeDepth, 'subscribeDepth').call(
       feed,
-      { symbol },
+      { symbol, ...(withOrders ? { withOrders: true } : {}) },
       (update) => ctx.data(update),
       (live, message) => ctx.status(live, message),
     )

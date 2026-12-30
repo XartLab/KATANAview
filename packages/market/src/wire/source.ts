@@ -55,7 +55,7 @@ export type ServedFeed = Pick<
     onStatus?: ServedStatusListener,
   ): () => void
   subscribeDepth?(
-    request: { symbol: string },
+    request: { symbol: string; withOrders?: boolean },
     onDepth: (update: DepthUpdate) => void,
     onStatus?: ServedStatusListener,
   ): () => void

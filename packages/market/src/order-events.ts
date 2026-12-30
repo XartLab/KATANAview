@@ -23,6 +23,8 @@ export class OrderEventBook {
   readonly bids = new Map<number, number>()
   readonly asks = new Map<number, number>()
   private readonly orders = new Map<string, Resting>()
+  // 最后一笔离场时明确删除该侧价位，避免小数加减后的尾差留下错误买一或卖一。
+  private readonly counts = { buy: new Map<number, number>(), sell: new Map<number, number>() }
   /** Map 的插入顺序就是委托到达顺序；只复制仍有余量的委托，不暴露可写引用。 */
   restingOrders() {
     return Array.from(this.orders, ([id, order]) => ({ id, ...order }))
@@ -40,6 +42,8 @@ export class OrderEventBook {
       this.lastSeq = event.seq
       this.lastTime = event.time
       if (event.kind === 'add') {
+        const counts = this.counts[event.side]
+        counts.set(event.price, (counts.get(event.price) ?? 0) + 1)
         this.orders.set(event.orderId, { side: event.side, price: event.price, remaining: event.amount })
         this.shift(event.side, event.price, event.amount, changed)
       } else if (event.kind === 'cancel') {
@@ -103,7 +107,13 @@ export class OrderEventBook {
     if (!order) return null
     const used = Math.min(amount, order.remaining)
     order.remaining -= used
-    if (order.remaining <= 0) this.orders.delete(orderId)
+    if (order.remaining <= 0) {
+      this.orders.delete(orderId)
+      const counts = this.counts[order.side]
+      const count = counts.get(order.price) ?? 0
+      if (count <= 1) counts.delete(order.price)
+      else counts.set(order.price, count - 1)
+    }
     this.shift(order.side, order.price, -used, changed)
     return true
   }
@@ -111,7 +121,7 @@ export class OrderEventBook {
   private shift(side: 'buy' | 'sell', price: number, delta: number, changed: Record<'buy' | 'sell', Set<number>>) {
     const book = side === 'buy' ? this.bids : this.asks
     const next = (book.get(price) ?? 0) + delta
-    if (next > 0) book.set(price, next)
+    if (next > 0 && this.counts[side].has(price)) book.set(price, next)
     else book.delete(price)
     changed[side].add(price)
   }

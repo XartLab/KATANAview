@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { OrderEvent } from '@katanaview/chart/datafeed'
 import type { DepthLevel, DepthUpdate, OrderBook, Quote, Trade } from '@katanaview/chart'
 import { askBucket, bidBucket, groupSide } from '../toolbar/grouping'
 
@@ -317,6 +318,32 @@ export class DepthChanges {
   readonly tick: number
   constructor(tick: number) {
     this.tick = tick
+  }
+
+  /** 有逐笔委托时直接按事件统计，成交不会再被推断成撤单。 */
+  recordOrders(events: readonly OrderEvent[]) {
+    for (const event of events) {
+      if (event.kind === 'trade') {
+        if (event.side === 'unknown') continue
+        const ticks = Math.round(event.price / this.tick)
+        let traded = this.trades.get(ticks)
+        if (!traded) this.trades.set(ticks, (traded = { buy: 0, sell: 0 }))
+        traded[event.side] += event.amount
+        continue
+      }
+      const ticks = Math.round(event.price / this.tick)
+      const into = this.changes(event.side === 'buy' ? 'bid' : 'ask')
+      let change = into.get(ticks)
+      if (!change) into.set(ticks, (change = { stack: 0, pull: 0, stackQuote: 0, pullQuote: 0, cancel: 0 }))
+      if (event.kind === 'add') {
+        change.stack += event.amount
+        change.stackQuote += event.amount * event.price
+      } else {
+        change.pull += event.amount
+        change.cancel += event.amount
+        change.pullQuote += event.amount * event.price
+      }
+    }
   }
 
   /** 在这条更新用到本上之前调。 */

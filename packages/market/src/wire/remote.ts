@@ -335,12 +335,12 @@ function remoteFeed(
     }
   }
   if (hasCapability(info, 'depth')) {
-    feed.subscribeDepth = ({ symbol }, onDepth, onStatus) =>
+    feed.subscribeDepth = ({ symbol, withOrders }, onDepth, onStatus) =>
       subscribe<'depth.subscribe', DepthUpdate>(
         link,
         translate,
         'depth.subscribe',
-        { ...base, symbol },
+        { ...base, symbol, ...(withOrders ? { withOrders: true } : {}) },
         { onData: (updates) => updates.forEach(onDepth), onStatus },
         (body) => [body as DepthUpdate],
       )

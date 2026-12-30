@@ -56,6 +56,7 @@ import { centerAllDoms, domMenu, domViews, type DomCommands } from './dom-views'
 // Change Scale / Increase、Decrease Scale）；档距是设置，Ctrl（Cmd）+滚轮在这里换档，不转给 Worker。
 
 import { tradingDayClockOf, type TradingDayClock } from '@katanaview/market/rules'
+import { queueTracks } from './dom-layout'
 import { ladderWindow, useLadderRange } from '../kit/market/use-ladder-range'
 export function DomBody({ ctx }: { ctx: PanelContext }) {
   // 行高、列宽跟全局文字大小走：改了要重渲染。
@@ -160,14 +161,19 @@ function DomLadder({
     ),
     settings,
   )
-  const { tracks: columns, minWidth } = domTracks(projected, settings, (price ?? 0).toFixed(precision))
+  const sim1 = !aggregate && symbol === 'SIM1USDT-PERP.SIM'
+  const compact = settings.queueLayout === true && !aggregate && (sim1 || !!orderDay)
+  const { tracks: columns, minWidth } = compact
+    ? queueTracks(settings)
+    : domTracks(projected, settings, (price ?? 0).toFixed(precision))
   const theme = String(settings.theme)
   const pairTrades = settings.flowLayout === 'merged'
   const runningDelta = settings.deltaMode === 'running'
   const hasL3 = columns.some((c) => c.id === 'orderCount' || c.id === 'mbo')
-  const byOrder = hasL3 && !aggregate && orderDay
+  const byOrder = hasL3 && !aggregate && !sim1 && orderDay
   const color = (value: unknown) => (typeof value === 'string' && value ? value : undefined)
   const view = (element: HTMLElement): DomView => ({
+    simOrders: sim1 && hasL3,
     ...(byOrder
       ? {
           ordersSource: {
@@ -393,9 +399,13 @@ function DomLadder({
           )}
           {hasL3 && (
             <div className="kc-canvas-table-status" role="status">
-              {byOrder
-                ? (status.orderNotice ?? t`逐笔委托重建 · 同价按委托先后显示`)
-                : t`当前行情未接入逐笔委托，订单数与 MBO 为空`}
+              {sim1
+                ? status.queueReady
+                  ? t`模拟队列 · 右侧优先 · Ctrl 悬停看委托`
+                  : t`等待 SIM1 逐笔委托快照`
+                : byOrder
+                  ? (status.orderNotice ?? t`逐笔委托重建 · 同价按委托先后显示`)
+                  : t`当前行情未接入逐笔委托，订单数与 MBO 为空`}
             </div>
           )}
           {status.signalTotal && <div className="kc-dom-stats">{status.signalTotal}</div>}
@@ -423,15 +433,23 @@ function DomLadder({
                       depth: settings.depth === 'cumulative' ? 'cumulative' : 'single',
                     })}
                   >
-                    {pairTrades && column.id === 'buys'
-                      ? t`买入 / 卖出`
-                      : runningDelta && column.id === 'delta'
-                        ? 'CVD'
-                        : settings.edgeAmounts && column.id === 'bids'
-                          ? t`买单`
-                          : settings.edgeAmounts && column.id === 'asks'
-                            ? t`卖单`
-                            : columnLabel(ctx.spec.columns, column.id)}
+                    {compact && column.id === 'orderCount'
+                      ? t`笔数`
+                      : compact && column.id === 'size'
+                        ? t`挂量`
+                        : compact && column.id === 'combined'
+                          ? t`挂撤 / 成交`
+                          : compact && column.id === 'mbo'
+                            ? 'MBO'
+                            : pairTrades && column.id === 'buys'
+                              ? t`买入 / 卖出`
+                              : runningDelta && column.id === 'delta'
+                                ? 'CVD'
+                                : settings.edgeAmounts && column.id === 'bids'
+                                  ? t`买单`
+                                  : settings.edgeAmounts && column.id === 'asks'
+                                    ? t`卖单`
+                                    : columnLabel(ctx.spec.columns, column.id)}
                     {column.id === 'price' && settings.edgeAmounts === true && !showTrade && (
                       <GroupingTool ctx={ctx} linkedStep={linked?.step} />
                     )}
@@ -449,7 +467,7 @@ function DomLadder({
                 ))}
               </div>
               <PaintSurface
-                key={byOrder ? 'orders' : 'depth'}
+                key={byOrder ? 'orders' : sim1 && hasL3 ? 'sim-queue' : 'depth'}
                 kind={DOM_PAINTER}
                 source={source}
                 symbol={symbol}

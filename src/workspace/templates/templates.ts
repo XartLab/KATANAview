@@ -475,13 +475,17 @@ export const WORKSPACE_TEMPLATES: readonly WorkspaceTemplate[] = [
     spec: () => ({
       name: t`订单流交易`,
       layout: row(
-        0.52,
+        0.49,
         column(
           0.72,
           { panels: [{ kind: 'chart', group: 'A', settings: { chartType: 'footprint', timeframe: 'M1' } }] },
           account(),
         ),
-        row(0.54, cell('dom'), column(0.43, cell('smartTape'), cell('orderTicket'))),
+        row(
+          0.55,
+          { panels: [{ kind: 'dom', group: 'A', settings: { queueLayout: true, grouping: 10 } }] },
+          column(0.43, cell('smartTape'), cell('orderTicket')),
+        ),
       ),
     }),
   },

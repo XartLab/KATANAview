@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { DepthUpdate, Trade } from '@katanaview/chart/datafeed'
-import { bookStream, type OrderEventBook, type OrderBookTexts } from '@katanaview/market/order-events'
+import { bookStream, OrderEventBook, type OrderBookTexts } from '@katanaview/market/order-events'
 import type { TradingDayClock } from '@katanaview/market/rules'
 import { OrderBook } from '@katanaview/chart'
 import { askBucket, bidBucket, groupSide } from '../kit/toolbar/grouping'
@@ -56,6 +56,7 @@ type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K>
 
 /** 主线程算好的画法参数：档位已按品种解析，颜色与字体已从 CSS 变量读出。 */
 export type DomView = {
+  simOrders?: boolean
   ordersSource?: { day: TradingDayClock; texts: OrderBookTexts }
   linkedTop?: number | undefined
   signalSettings?: Settings
@@ -106,6 +107,7 @@ export type DomSummary = { bid: [price: number, amount: number] | null; ask: [pr
  * 最近一个点价动作（点、撤、拖；seq 加一才是新的）。
  */
 export type DomStatus = {
+  queueReady?: boolean
   orderNotice?: string | null
   centerPrice?: number
   alarm?: number
@@ -127,6 +129,7 @@ export type DomStatus = {
 
 /** 悬停读数：percent 是距中间价的百分比；left / right 是价格列的左右边（读数贴在它旁边）；y 是读数的上边。 */
 export type DomHover = {
+  lot?: { id: string; priority: number; remaining: number; price: number; side: string }
   order?: { side: string; kind: string; price: string }
   percent: number
   left: number
@@ -230,7 +233,7 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
   let mine: ReadonlyMap<number, MineCell> = mineByIndex(view.trade?.orders ?? [], view.step)
   let hover: number | null = null
   /** 指针在梯子上的位置（CSS 像素，相对画布）；换算成哪一档在画的时候做，滚轮把别的档滚到指针下也跟得上。 */
-  let cursor: { x: number; y: number } | null = null
+  let cursor: { x: number; y: number; ctrl: boolean } | null = null
   let hoverKey = ''
   /** 在我们的挂单上按下、可能要拖：ids 是那一行的委托，from 是原来的档，to 是现在指着的档。 */
   let drag: { ids: string[]; from: number; to: number } | null = null
@@ -243,14 +246,26 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
     signals.reset()
     signalWake = Infinity
   }
+  const sim = view.simOrders && env.symbol === 'SIM1USDT-PERP.SIM'
   let orders: OrderEventBook | null = null
   let queues: ReturnType<typeof groupOrders> | undefined
   let queueStep = 0
   const onDepth = (update: DepthUpdate) => {
     queues = undefined
     if (disposed || (!update.snapshot && book.time === null)) return
+    if (sim) {
+      if (update.snapshot) {
+        orders = update.orderEvents ? new OrderEventBook() : null
+        changes.clear()
+      }
+      if (update.orderEvents && orders) {
+        orders.apply(update.orderEvents)
+        if (!update.snapshot) changes.recordOrders(update.orderEvents)
+      }
+      report({ queueReady: !!orders })
+    }
     if (view.signalSettings) signals.depth(book, update)
-    changes.record(book, update)
+    if (!sim || !orders) changes.record(book, update)
     book.apply(update)
     waitingSnapshot = false
     now = Math.max(now, update.time)
@@ -265,6 +280,11 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
     }
     // 断线后的增量没有基准，丢掉旧快照和停留其上的动作，等下一份整本。
     waitingSnapshot = true
+    if (sim) {
+      orders = null
+      queues = undefined
+      report({ queueReady: false })
+    }
     book = new OrderBook()
     now = 0
     clearActivity()
@@ -290,7 +310,7 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
     if (disposed || waitingSnapshot) return
     if (view.signalSettings) signals.trades(trades)
     tally.add(trades, { bid: book.bestBid(), ask: book.bestAsk() })
-    changes.trade(trades)
+    if (!sim || !orders) changes.trade(trades)
     for (const trade of trades) now = Math.max(now, trade.time)
     env.invalidate()
   }
@@ -332,7 +352,11 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
       },
     )
   } else {
-    const stopDepth = env.feed.subscribeDepth!({ symbol: env.symbol }, onDepth, depthStatus)
+    const stopDepth = env.feed.subscribeDepth!(
+      { symbol: env.symbol, ...(sim ? { withOrders: true } : {}) },
+      onDepth,
+      depthStatus,
+    )
     const stopTrades = env.feed.subscribeTrades!({ symbol: env.symbol }, onTrades, tradeStatus)
     stop = () => {
       stopDepth()
@@ -358,7 +382,8 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
     const previousColumn = cursor && hit(cursor.x, cursor.y)?.column
     const rowBefore = cursor ? grid.indexAt(cursor.y) : null
     if (input.phase === 'leave') cursor = null
-    else if (input.phase === 'move' || input.phase === 'down') cursor = { x: input.x, y: input.y }
+    else if (input.phase === 'move' || input.phase === 'down') cursor = { x: input.x, y: input.y, ctrl: !!input.ctrl }
+    if (previousColumn === 'mbo' || (cursor && hit(cursor.x, cursor.y)?.column === 'mbo')) env.invalidate()
     // 读数只跟着「指着哪一档」变：换了一档或进出梯子才重画，指针在同一档里挪不重画。
     if ((cursor ? grid.indexAt(cursor.y) : null) !== rowBefore) env.invalidate()
     if (!status.ready || !view.trade?.interactive) {
@@ -524,8 +549,8 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
       grid = domGrid(rowHeight, view.bestHeight ?? rowHeight, best === null ? -1 : top - best)
       const rows = domRows({
         totalColumn: view.columns.some((c) => c.id === 'total' && c.visible),
-        bids: book.bids,
-        asks: book.asks,
+        bids: orders?.bids ?? book.bids,
+        asks: orders?.asks ?? book.asks,
         tally,
         changes,
         tick: view.tick,
@@ -577,14 +602,6 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
           }
         }
       }
-      // 读数写在 DOM 里：换了一档（或读数、位置变了）才回报，不是每动一个像素回报一次。
-      const key = nextHover
-        ? `${nextHover.order?.side}|${nextHover.order?.kind}|${nextHover.order?.price}|${hoverRow}|${nextHover.percent}|${nextHover.left}|${nextHover.right}|${nextHover.y}`
-        : ''
-      if (key !== hoverKey) {
-        hoverKey = key
-        report({ hover: nextHover })
-      }
       const time = Math.max(now, env.now())
       const signalRows =
         view.signalSettings && best !== null
@@ -627,6 +644,10 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
       }
       drawDom(g, best === null ? [] : rows, columns, {
         queues,
+        pointer: cursor,
+        onLot: (order, priority) => {
+          if (nextHover && cursor?.ctrl) nextHover.lot = { ...order, priority }
+        },
         quoteOrders: view.units === 'usd',
         width: size.width,
         height: size.height,
@@ -654,6 +675,14 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
         },
         position: view.position ? { ...view.position, tick: view.tick, step: view.step } : null,
       })
+      // 读数写在 DOM 里：换了一档（或读数、位置变了）才回报，不是每动一个像素回报一次。
+      const key = nextHover
+        ? `${nextHover.lot?.id}|${nextHover.lot?.priority}|${nextHover.lot?.remaining}|${nextHover.order?.side}|${nextHover.order?.kind}|${nextHover.order?.price}|${hoverRow}|${nextHover.percent}|${nextHover.left}|${nextHover.right}|${nextHover.y}`
+        : ''
+      if (key !== hoverKey) {
+        hoverKey = key
+        report({ hover: nextHover })
+      }
     },
     dispose() {
       disposed = true

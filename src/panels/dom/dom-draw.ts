@@ -201,8 +201,11 @@ export function rampColor(ramp: readonly string[], t: number, alpha = 1): string
   return `rgba(${r}, ${g}, ${b}, ${alpha})`
 }
 
+type QueueOrder = { id: string; side: 'buy' | 'sell'; remaining: number; price: number }
 export type DrawOptions = {
-  queues?: ReadonlyMap<number, readonly { side: 'buy' | 'sell'; remaining: number; price: number }[]>
+  queues?: ReadonlyMap<number, readonly QueueOrder[]>
+  pointer?: { x: number; y: number } | null
+  onLot?: (order: QueueOrder, priority: number) => void
   quoteOrders?: boolean
   grid?: ReturnType<typeof domGrid>
   signalRows?: ReadonlyMap<number, DomSignalRow>
@@ -374,12 +377,22 @@ export function drawDom(
           }
           let right = x + span - 3
           g.font = font
+          let priority = 0
           for (const order of queue) {
+            priority++
             const amount = order.remaining * (options.quoteOrders ? order.price : 1)
-            const label = formatAmount(amount, amountFormat)
+            const label = amount < 0.01 ? String(Number(amount.toPrecision(2))) : formatAmount(amount, amountFormat)
             const w = g.measureText(label).width + 8
             if (right - w < x + 2) break
             g.fillStyle = order.side === 'buy' ? palette.buys : palette.sells
+            const pointer = options.pointer
+            const hot =
+              pointer && pointer.x >= right - w && pointer.x < right && pointer.y >= y && pointer.y < y + rowHeight
+            if (hot) options.onLot?.(order, priority)
+            const opacity = g.globalAlpha
+            g.globalAlpha = hot ? 0.58 : 0.19
+            g.fillRect(right - w, y + 2, w - 2, rowHeight - 4)
+            g.globalAlpha = opacity
             g.fillRect(right - w, y + rowHeight - 3, w - 2, 2)
             text(g, label, right - w / 2, mid, 'center', palette.text, font)
             right -= w
