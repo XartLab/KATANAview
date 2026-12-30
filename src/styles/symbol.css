@@ -1590,15 +1590,15 @@
 }
 /* 图下方的区间快捷键条（RangeBar）：照 TradingView 图下方那一排。它是容器：宽到放得下一排按钮时九个区间摆成按钮，
    再窄就收成一个下拉（触发器写最近点的区间），「转到」始终在。按条自己的宽度算，不看窗口，面板拖窄、数据窗口挤窄都跟着变。
-   容器查询量的是内容宽（条宽减两侧 6px 内边距）：一排按钮加「转到」实测要 346px（2026-10-10，Inter 11px），
-   阈值取 380px 留一成余量给字体差异；改按钮或字号时阈值跟着改。 */
+   容器查询量的是内容宽（条宽减两侧 6px 内边距）：一排按钮加「转到」实测约 410px（2026-12-29 云端无头 Chromium，13px 字：按钮排 335、转到 59、缝约 16），
+   阈值取 450px 留一成余量给字体差异；改按钮或字号时阈值跟着改。 */
 .kc-range-bar {
   container-type: inline-size;
   display: flex;
   align-items: center;
   gap: 2px;
   min-width: 0;
-  height: 26px;
+  height: 38px;
   padding: 0 6px;
   border-top: var(--hairline);
   background: var(--bg-300);
@@ -1618,7 +1618,7 @@
 .kc-range-select .k-sel {
   min-width: 0;
   max-width: 100%;
-  height: 20px;
+  height: 28px;
   gap: 4px;
   padding: 0 6px 0 8px;
   border: 0;
@@ -1646,7 +1646,7 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-@container (max-width: 380px) {
+@container (max-width: 450px) {
   .kc-range-presets {
     display: none;
   }
@@ -1654,9 +1654,8 @@
     display: flex;
   }
 }
-/* 有 ADJ 开关时（#460）一排要多约 39px：2026-10-26 在云端的无头 Chromium 里量，九个区间加「转到」加 ADJ 是 407px（同一台机器上不带 ADJ 是 366px，
-   比上面 346px 宽，字体不同），按 Inter 折算约 385px，阈值同样留一成余量取 425px。 */
-@container (max-width: 425px) {
+/* 有 ADJ 开关时（#460）一排要多约 40px（2026-10-26 量的差值 41px），阈值同样留一成余量取 495px。 */
+@container (max-width: 495px) {
   .kc-range-bar.has-adj .kc-range-presets {
     display: none;
   }
@@ -1669,13 +1668,13 @@
   flex: none;
   align-items: center;
   gap: 4px;
-  height: 20px;
+  height: 28px;
   padding: 0 8px;
   border: 0;
   border-radius: var(--radius-inner);
   background: transparent;
-  color: var(--ink-300);
-  font: var(--text-caption) var(--font-sans);
+  color: var(--ink-200);
+  font: var(--text-body) var(--font-sans);
   font-weight: 500;
   line-height: 1;
   cursor: pointer;
@@ -2045,4 +2044,15 @@
 .kc-ss-lists-btn svg {
   width: 14px;
   height: 14px;
+}
+
+/* 分时图的工具条借用区间条的样子，但多股对比的小图一屏排 8 张，高度和字号保持原来的 */
+.kc-range-bar.kc-intraday-bar {
+  height: 26px;
+}
+.kc-intraday-bar .kc-range-btn {
+  height: 20px;
+  font: var(--text-caption) var(--font-sans);
+  font-weight: 500;
+  line-height: 1;
 }
