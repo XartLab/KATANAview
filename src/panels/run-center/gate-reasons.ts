@@ -15,13 +15,9 @@ export function gateReasonHint(reason: string, settable: boolean): string | null
     case 'workspace':
       return t`启动引擎时用 KATANA_WORKSPACE 指向工作区。`
     case 'unset':
-      return settable
-        ? t`还没设线。在运行页的回撤闸下面设置。`
-        : t`线在 katana.toml 的 [risk.drawdown]，改完重启引擎。`
+      return settable ? t`还没设线。在运行页的回撤闸下面设置。` : t`线在 katana.toml 的 [risk.drawdown]，改完重启引擎。`
     case 'broken':
-      return settable
-        ? t`回撤线读不出来：改正文件或在下方重存。`
-        : t`回撤线读不出来，改正后重启引擎。`
+      return settable ? t`回撤线读不出来：改正文件或在下方重存。` : t`回撤线读不出来，改正后重启引擎。`
     default:
       return null
   }

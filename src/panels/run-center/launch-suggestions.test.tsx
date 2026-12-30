@@ -121,8 +121,7 @@ describe('1 分钟试跑', () => {
     expect(bar('1-DAY-LAST-EXTERNAL')).toContain('用 1 分钟 K 线试跑')
     expect(bar('1-DAY-LAST-EXTERNAL')).not.toContain('不是策略默认')
     const on = bar(TRIAL_BAR)
-    for (const text of ['试跑非默认', '下一根收盘买首笔', '之后每 7 天', '改回默认 K 线'])
-      expect(on).toContain(text)
+    for (const text of ['试跑非默认', '下一根收盘买首笔', '之后每 7 天', '改回默认 K 线']) expect(on).toContain(text)
     expect(bar(TRIAL_BAR, null)).toContain('按 1 分钟信号下单')
   })
 

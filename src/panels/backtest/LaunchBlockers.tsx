@@ -47,10 +47,7 @@ export function LaunchBlockers({ blockers, fixes }: { blockers: readonly LaunchB
       case 'hidden':
         return [t`策略图层藏起来了。`, button(t`显示图层`, fixes.show)]
       case 'exits':
-        return [
-          t`引擎没有止损、止盈和最长持有，结果对不上。`,
-          button(t`清掉离场规则`, fixes.clearExits),
-        ]
+        return [t`引擎没有止损、止盈和最长持有，结果对不上。`, button(t`清掉离场规则`, fixes.clearExits)]
       case 'failed':
         return [t`回测没跑成，先看下面写的原因。`]
       case 'running':

@@ -40,9 +40,7 @@ export function AccountLineNotes({
         <p className="kc-run-note-inline">{suggested ? t`建议值，可改：${own}` : t`回撤线 ${own}`}</p>
       )}
       {account.kind === 'on' && account.stopped ? (
-        <p className="kc-run-note-inline is-warn">
-          {t`总回撤线 ${stopAt}% 已到：停加仓，减仓/止损照常。`}
-        </p>
+        <p className="kc-run-note-inline is-warn">{t`总回撤线 ${stopAt}% 已到：停加仓，减仓/止损照常。`}</p>
       ) : account.kind === 'on' ? (
         <p className="kc-run-note-inline">
           {warnAt === null
@@ -52,9 +50,7 @@ export function AccountLineNotes({
       ) : account.kind === 'off' || account.kind === 'idle' ? (
         <div className="kc-run-note-inline is-warn">
           <p>
-            {account.kind === 'idle'
-              ? t`总回撤线 ${stopAt}% 未生效，引擎原因：`
-              : t`账户没有总回撤线。引擎给的原因：`}
+            {account.kind === 'idle' ? t`总回撤线 ${stopAt}% 未生效，引擎原因：` : t`账户没有总回撤线。引擎给的原因：`}
           </p>
           {account.reasons.map((reason) => {
             const hint = gateReasonHint(reason, gate?.enabled !== undefined)

@@ -31,9 +31,7 @@ export function RejectedOrders({ rejects, linkId }: { rejects: EngineOrderReject
       <h4 className="kc-run-title">
         {t`被拒的下单`} <span>{t`最近 ${rejects.length} 条`}</span>
       </h4>
-      {!linkId && (
-        <p className="kc-run-note-inline">{t`联动图表并开十字线同步，悬停看图上时刻。`}</p>
-      )}
+      {!linkId && <p className="kc-run-note-inline">{t`联动图表并开十字线同步，悬停看图上时刻。`}</p>}
       <ul className="kc-run-rejects" aria-label={t`被拒的下单`} onPointerLeave={() => point(null)}>
         {rejects.map((reject) => {
           const place = reject.instrumentId

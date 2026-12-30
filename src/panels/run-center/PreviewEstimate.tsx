@@ -76,9 +76,7 @@ export function PreviewEstimate({
       {estimate?.exceedsMaxNotional && (
         <p className="kc-run-note-inline is-warn">{t`超单笔上限会被拦：调高上限或调小金额。`}</p>
       )}
-      {minEquity != null && (
-        <p className="kc-run-note-inline is-warn">{t`权益至少要 ${minEquity} ${unit}。`}</p>
-      )}
+      {minEquity != null && <p className="kc-run-note-inline is-warn">{t`权益至少要 ${minEquity} ${unit}。`}</p>}
     </div>
   )
 }
@@ -89,15 +87,8 @@ export function RiskNote({ advice, unit }: { advice: RiskSuggestion | null; unit
   if (!advice) return <p className="kc-run-field-help">{t`正在按账户额度算建议值…`}</p>
   if (advice.value !== null) {
     const { cap, isDefault } = advice
-    if (isDefault)
-      return (
-        <p className="kc-run-field-help">{t`默认值：首笔在上限 ${cap} ${unit} 的 95% 内，可改。`}</p>
-      )
-    return (
-      <p className="kc-run-field-help">
-        {t`按上限 ${cap} ${unit} 的 95% 反推，可改；止损近时可能超限被拒。`}
-      </p>
-    )
+    if (isDefault) return <p className="kc-run-field-help">{t`默认值：首笔在上限 ${cap} ${unit} 的 95% 内，可改。`}</p>
+    return <p className="kc-run-field-help">{t`按上限 ${cap} ${unit} 的 95% 反推，可改；止损近时可能超限被拒。`}</p>
   }
   const { why, reason } = advice
   return (

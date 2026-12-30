@@ -538,9 +538,7 @@ function NoEngine({ store, off, raw }: { store: EngineStore; off: boolean; raw: 
   return (
     <PanelState tag="ENGINE" title={title} actions={!off && <Button onClick={() => store.retry()}>{t`重试`}</Button>}>
       <p>
-        <Trans>
-          引擎不在跑：在本机启动引擎节点（回放模式不连交易所）。
-        </Trans>
+        <Trans>引擎不在跑：在本机启动引擎节点（回放模式不连交易所）。</Trans>
       </p>
       {raw && (
         <details className="kc-run-details">

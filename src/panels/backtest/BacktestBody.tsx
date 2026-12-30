@@ -240,7 +240,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
   const [perYear, times] = [String(old.perYear), old.ratio.toPrecision(2)]
   const change =
     old.ratio > 1
-      ? t`旧引擎用 √365 年化，低估约 ${times} 倍，仓位偏大但封顶。`
+      ? t`旧引擎用 √365，本周期 √${perYear}，低估约 ${times} 倍，仓位偏大但封顶。`
       : t`回测按周期年化，旧引擎固定 √365；日线一致，其他周期不同。`
   const title = reportTitle(run, (message) => i18n._(message))
   const paramsOf = (entry: StrategyRun) => {
@@ -831,9 +831,7 @@ function RunView({
     )
   }
   const unfilledNote = result.skipped.some((skip) => skip.reason === 'unfilled') && (
-    <p className="kc-backtest-note">
-      {t`有委托到最后一根没成交完（成交量太小）。`}
-    </p>
+    <p className="kc-backtest-note">{t`有委托到最后一根没成交完（成交量太小）。`}</p>
   )
   if (tab === 'performance') {
     const selected = focusedTrade(run, result.trades, focus)
@@ -1335,12 +1333,8 @@ function ClosedReport({
   const pnl = signed(openPnl)
   return (
     <>
-      <p className="kc-backtest-note">
-        {t`未平 ${open} 笔，浮盈 ${pnl}；本页只算平仓。`}
-      </p>
-      {missing > 0 && (
-        <p className="kc-backtest-note">{t`${missing} 笔缺出场时间/价格，未计入本页。`}</p>
-      )}
+      <p className="kc-backtest-note">{t`未平 ${open} 笔，浮盈 ${pnl}；本页只算平仓。`}</p>
+      {missing > 0 && <p className="kc-backtest-note">{t`${missing} 笔缺出场时间/价格，未计入本页。`}</p>}
       <StrategyReport
         key={run.key}
         trades={trades}
@@ -1511,20 +1505,14 @@ function Basis({ analysis, riskFree }: { analysis: Analysis; riskFree: number })
       <summary>{t`口径`}</summary>
       {analysis.dailyMetrics ? (
         <>
-          <p>
-            {t`每天一个收益：当天末权益÷前一天末权益−1，共 ${periods} 个交易日（北京时间）。`}
-          </p>
-          <p>
-            {t`无风险利率 ${riskFree}%/年（rf 按此折算），可在上面改。`}
-          </p>
+          <p>{t`每天一个收益：当天末权益÷前一天末权益−1，共 ${periods} 个交易日（北京时间）。`}</p>
+          <p>{t`无风险利率 ${riskFree}%/年（rf 按此折算），可在上面改。`}</p>
           <p>
             {analysis.ashare
               ? t`一年期数 N = ${perYear}（按 A 股交易日历）。`
               : t`一年期数 N = ${perYear}（全天候 365，其余 252）。`}
           </p>
-          <p>
-            {t`夏普、索提诺、年化按标准公式算；样本不足时显示「—」。`}
-          </p>
+          <p>{t`夏普、索提诺、年化按标准公式算；样本不足时显示「—」。`}</p>
         </>
       ) : analysis.short ? null : (
         <p>{t`这次回测没有日频收益，无法计算年化收益、夏普和索提诺。仍可查看区间收益与曲线。`}</p>
@@ -1567,12 +1555,8 @@ function Symbols({ run, runs }: { run: StrategyRun; runs: readonly StrategyRun[]
         <p className="kc-backtest-note" data-symbols="waiting">{t`正在按成本重算：${names(waiting)}`}</p>
       )}
       {failed.length > 0 && <p className="kc-backtest-note" role="alert">{t`没算出来，不在表里：${names(failed)}`}</p>}
-      <p className="kc-backtest-note">
-        {t`各品种按各自费用算；含未平仓浮盈到末根。`}
-      </p>
-      <p className="kc-backtest-note">
-        {t`同策略在各图的回测结果，一品种一行。`}
-      </p>
+      <p className="kc-backtest-note">{t`各品种按各自费用算；含未平仓浮盈到末根。`}</p>
+      <p className="kc-backtest-note">{t`同策略在各图的回测结果，一品种一行。`}</p>
     </>
   )
 }

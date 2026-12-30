@@ -8,8 +8,7 @@ import { AI_KEY_ENV_NAME } from '@katanaview/market/wire/engine'
 export const AI_PARAMS: ReadonlySet<string> = new Set(['model_url', 'model', 'model_key_env', 'model_every_secs'])
 
 /** 变量名那一格下面常驻的说明。 */
-export const aiKeyNameHelp = (): string =>
-  t`留空或填 AI_MODEL_KEY[_后缀]，后缀≤32（大写/数字/下划线）。`
+export const aiKeyNameHelp = (): string => t`留空或填 AI_MODEL_KEY[_后缀]，后缀≤32（大写/数字/下划线）。`
 
 /** 这个变量名能不能发给引擎；能是 null。message 里不带输入的值。 */
 export function aiKeyNameError(name: string): string | null {
@@ -41,8 +40,7 @@ export function looksLikeSecret(value: string): boolean {
 export function refusedAiInput(key: string, value: string): { message: string; clear: boolean } | null {
   if (key === 'model_key_env') {
     if (AI_KEY_ENV_NAME.test(value)) return null
-    if (looksLikeSecret(value))
-      return { message: t`像密钥，没收下。只填变量名，如 AI_MODEL_KEY。`, clear: true }
+    if (looksLikeSecret(value)) return { message: t`像密钥，没收下。只填变量名，如 AI_MODEL_KEY。`, clear: true }
     return ENV_NAME.test(value) ? null : { message: aiKeyNameError(value) ?? '', clear: false }
   }
   if (key === 'model_url' && (/^[^/]*\/\/[^/]*@/.test(value) || value.includes('?')))

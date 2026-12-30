@@ -263,11 +263,7 @@ export function ConstraintsReport({ run, result }: { run: StrategyRun; result: B
       <section className="kc-bt-block kc-bt-rules-block" aria-label={t`规则与口径`}>
         <h3 className="kc-bt-heading">{t`规则与口径`}</h3>
         <ListTable label={t`成交约束`} rows={rules} rowId={(row) => row.id} columns={lineColumns(t`项`)} />
-        {!pine && (
-          <p className="kc-backtest-note">
-            {t`止损止盈按成本 %；同根触发先止损。`}
-          </p>
-        )}
+        {!pine && <p className="kc-backtest-note">{t`止损止盈按成本 %；同根触发先止损。`}</p>}
       </section>
     </div>
   )

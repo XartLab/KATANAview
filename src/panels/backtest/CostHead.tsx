@@ -59,8 +59,7 @@ export function CostHead({ lever }: { lever: CostLever }) {
         <span
           data-cost="break-even"
           title={t({
-            message:
-              '每边成本到此数，盈亏为零。',
+            message: '每边成本到此数，盈亏为零。',
             context: 'tooltip',
           })}
         >

@@ -203,8 +203,7 @@ function WalkForward({ report, times }: { report: Obj; times: (value: unknown) =
       </p>
       <p className="kc-run-strategy-summary">
         <Trans>
-          样本外：收益 {total} · 年化 {cagr} · 换手 {turnover} · 费用 {fees} · 回撤 {drawdown} · 夏普{' '}
-          {sharpe}
+          样本外：收益 {total} · 年化 {cagr} · 换手 {turnover} · 费用 {fees} · 回撤 {drawdown} · 夏普 {sharpe}
         </Trans>
       </p>
       <table className="kc-run-runs" aria-label={t`滚动样本外各段`}>

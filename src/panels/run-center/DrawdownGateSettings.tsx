@@ -37,13 +37,9 @@ export function SaveEffect({ gate }: { gate: Gate }) {
   return (
     <p className="kc-run-note-inline">
       {noLiveGate(gate) ? (
-        <Trans>
-          点保存才写入工作区。沙盒无实时回撤闸，同工作区实盘才生效。放宽要再确认，不解除已有停止单。
-        </Trans>
+        <Trans>点保存才写入工作区。沙盒无实时回撤闸，同工作区实盘才生效。放宽要再确认，不解除已有停止单。</Trans>
       ) : (
-        <Trans>
-          点保存才写入工作区，下次快照生效，不用重启。放宽要再确认，不解除已有停止单。
-        </Trans>
+        <Trans>点保存才写入工作区，下次快照生效，不用重启。放宽要再确认，不解除已有停止单。</Trans>
       )}
     </p>
   )

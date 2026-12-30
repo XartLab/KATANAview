@@ -158,8 +158,7 @@ export function parseExitDraft(
     const candidates = volumeCandidates(own, draft.volumeTop.picked)
     const count = draft.volumeTop.count.trim()
     const total = candidates.length
-    if (!COUNT.test(count) || Number(count) > total)
-      errors.volumeTop = t`填 1–${total} 的整数`
+    if (!COUNT.test(count) || Number(count) > total) errors.volumeTop = t`填 1–${total} 的整数`
     else values.volumeTop = `${count}:${candidates.join(',')}`
   }
   const rows = filled(draft.takeProfitSteps)

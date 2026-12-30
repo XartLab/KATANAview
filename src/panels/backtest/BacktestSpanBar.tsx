@@ -154,9 +154,7 @@ export function BacktestSpanBar({ run, chart }: { run: StrategyRun; chart: Panel
       )}
       {stale && <p className="kc-backtest-note">{t`下面还是上一段的报告，新的这段算完就换。`}</p>}
       {shown?.chart && (
-        <p className="kc-backtest-note">
-          {t`逐笔成交建的柱只有图上 ${count} 根，要可比请换时间周期。`}
-        </p>
+        <p className="kc-backtest-note">{t`逐笔成交建的柱只有图上 ${count} 根，要可比请换时间周期。`}</p>
       )}
       {shown?.capped && <p className="kc-backtest-note">{t`区间太长，只用了后面的 ${limit} 根。`}</p>}
       {shown && !shown.chart && !shown.capped && first - shown.from > lateBy(2, symbol, timeframe) && (

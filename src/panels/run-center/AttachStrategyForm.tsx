@@ -383,8 +383,7 @@ export function AttachStrategyForm({
   }
 
   const loaded = useEffectEvent((result: EngineCatalogResult) => {
-    if (!result.ok)
-      return setLoadError(t`读不到策略清单：${result.message}。确认引擎在跑，关窗重试。`)
+    if (!result.ok) return setLoadError(t`读不到策略清单：${result.message}。确认引擎在跑，关窗重试。`)
     setCatalog(result.catalog)
     if (research) prefill(result.catalog, research)
   })
@@ -643,9 +642,7 @@ export function AttachStrategyForm({
       footer={
         <>
           {linesSupported && !noLine && ownLine !== '' && (
-            <p className="kc-run-attach-summary">
-              {t`带回撤线 ${ownLine} ${ownUnit}：到线只减仓并暂停。`}
-            </p>
+            <p className="kc-run-attach-summary">{t`带回撤线 ${ownLine} ${ownUnit}：到线只减仓并暂停。`}</p>
           )}
           <Button onClick={() => onOpenChange(false)}>{t`取消`}</Button>
           {backtest?.running ? (
@@ -695,9 +692,7 @@ export function AttachStrategyForm({
         {catalog && entry && (
           <>
             {holder && (
-              <p className="kc-run-note-inline is-warn">
-                {t`停着的实例 ${holder} 还占这品种：删掉它或换品种。`}
-              </p>
+              <p className="kc-run-note-inline is-warn">{t`停着的实例 ${holder} 还占这品种：删掉它或换品种。`}</p>
             )}
             {!research &&
               entry.instrumentParam &&

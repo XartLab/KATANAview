@@ -106,11 +106,7 @@ export function EmailChannelForm({
     })
     if (!added.ok) {
       setBusy(false)
-      setFailure(
-        added.error === 'vault_unavailable'
-          ? t`保险箱不可用（仅桌面版），授权码存不下来。`
-          : added.error,
-      )
+      setFailure(added.error === 'vault_unavailable' ? t`保险箱不可用（仅桌面版），授权码存不下来。` : added.error)
       return
     }
     const verdict = added.value as { ok?: boolean; reason?: string; id?: string } | null

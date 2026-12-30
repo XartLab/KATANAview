@@ -172,11 +172,7 @@ export function Unattended({ snapshot, current }: { snapshot: EngineSnapshot; cu
   return (
     <section className="kc-run-left is-page" aria-label={t`没人管的仓位`}>
       <p className="kc-run-warn" role="status">
-        {count > 0 ? (
-          <Trans>{count} 个仓位无策略管，止损不再移动。</Trans>
-        ) : (
-          <Trans>有挂单没有在跑的策略管。</Trans>
-        )}
+        {count > 0 ? <Trans>{count} 个仓位无策略管，止损不再移动。</Trans> : <Trans>有挂单没有在跑的策略管。</Trans>}
       </p>
       {!current && (
         <p>

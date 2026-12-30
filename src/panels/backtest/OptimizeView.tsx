@@ -116,12 +116,7 @@ export function OptimizeView({
           : t`这份策略还没跑过，跑完一次才能优化参数。`}
       </p>
     )
-  if (inputs.length === 0)
-    return (
-      <p className="kc-backtest-note">
-        {t`没有可调数字参数，加在脚本 inputs 里。`}
-      </p>
-    )
+  if (inputs.length === 0) return <p className="kc-backtest-note">{t`没有可调数字参数，加在脚本 inputs 里。`}</p>
 
   const current = request.inputs
   const spent = costText(run)
@@ -187,9 +182,7 @@ export function OptimizeView({
         <p className="kc-backtest-note">
           {costText(job.dropped ? fundingLeftOut(job.run) : job.run).text}
           {t`。`}
-          {job.dropped
-            ? t`整段没算资金费；图上历史够时会算上。`
-            : t`跟图上那份报告按同一套成本算，用回图上数不变。`}
+          {job.dropped ? t`整段没算资金费；图上历史够时会算上。` : t`跟图上那份报告按同一套成本算，用回图上数不变。`}
         </p>
         <CostLine run={{ ...preview.run, costs: undefined }} />
         {report(preview.run)}
@@ -375,9 +368,7 @@ function Setup({
         <span data-testid="optimize-count">{status()}</span>
       </div>
       {Object.values(ranges).filter((range) => range.on).length > 1 && (
-        <p className="kc-backtest-note">
-          {t`参数关系不检查，无效搭配也计入。`}
-        </p>
+        <p className="kc-backtest-note">{t`参数关系不检查，无效搭配也计入。`}</p>
       )}
       {split >= 1 && (
         <p className="kc-backtest-note">

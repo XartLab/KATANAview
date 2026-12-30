@@ -233,9 +233,7 @@ function Chosen({
   ]
   const outside = outcome(row.outSample)
   const warnings = [
-    tooFew(row)
-      ? t`样本内仅 ${row.inSample.trades} 笔平仓（不到 ${MIN_SAMPLE_TRADES}），好坏多半碰巧。`
-      : null,
+    tooFew(row) ? t`样本内仅 ${row.inSample.trades} 笔平仓（不到 ${MIN_SAMPLE_TRADES}），好坏多半碰巧。` : null,
     outside === 'none' ? t`样本外一笔都没平仓，看不出好坏。` : null,
     outside === 'few' ? t`样本外仅 ${row.outSample.trades} 笔平仓（不到 ${MIN_SAMPLE_TRADES}），看不出好坏。` : null,
     outside === 'lost' && row.inSample.profit > 0
@@ -354,8 +352,7 @@ function Surface({
     [job, objective],
   )
   if (axes.length < 2) return <p className="kc-backtest-note">{t`两个参数一起调，这里会画出热力图。`}</p>
-  if (tooFew(top))
-    return <p className="kc-backtest-note">{t`各组平仓都不到 ${MIN_SAMPLE_TRADES} 笔，不画热力图。`}</p>
+  if (tooFew(top)) return <p className="kc-backtest-note">{t`各组平仓都不到 ${MIN_SAMPLE_TRADES} 笔，不画热力图。`}</p>
   const pick = (target: EventTarget) => {
     const cell = target instanceof Element ? target.closest<HTMLElement>('[data-slot="param-surface-cell"]') : null
     if (cell?.dataset.id) onPick(Number(cell.dataset.id))
@@ -478,9 +475,7 @@ function ResultTable({
   return (
     <>
       <p className="kc-backtest-note" role="status">
-        {refused
-          ? t`样本外只核对，不排序。`
-          : t`点行看报告；名次只看样本内。`}
+        {refused ? t`样本外只核对，不排序。` : t`点行看报告；名次只看样本内。`}
       </p>
       <DataGrid
         label={t`优化结果`}

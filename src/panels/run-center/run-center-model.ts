@@ -888,9 +888,7 @@ export function researchPrefill(catalog: EngineAttachCatalog, draft: StrategyRun
   if (versions.different.includes(entry.version) || !/^[0-9a-f]{12}$/.test(entry.version))
     differences.push(t`引擎（版本 ${entry.version}）的规则跟回测不同。${change}。`)
   else if (!versions.same.includes(entry.version))
-    differences.push(
-      t`认不出引擎 v${entry.version} 的规则，未与回测核对。差异：${change}。`,
-    )
+    differences.push(t`认不出引擎 v${entry.version} 的规则，未与回测核对。差异：${change}。`)
   if (entry.summary !== declared.summary)
     differences.push(t`策略说明变了：「${declared.summary}」→「${entry.summary}」`)
   for (const [key, before] of Object.entries(declared.params)) {
@@ -953,8 +951,7 @@ export function lockName(lock: string): string {
 
 /** 引擎不认识限额（预估、单笔与持仓上限）时的话：不能启动，也改不了限额。 */
 /** 启动指令发出去了、没等到引擎回话。 */
-export const createUnanswered = (): string =>
-  t`没等到回话，策略可能已启动。去运行中心核对，不对就停。`
+export const createUnanswered = (): string => t`没等到回话，策略可能已启动。去运行中心核对，不对就停。`
 
 export const engineTooOld = (): string => t`引擎版本太旧，不支持限额，请先升级`
 
@@ -981,10 +978,8 @@ export function limitsNotApplied(result: {
       ).join(' · ')
     : t`没有报限额`
   return result.paused
-    ? lost +
-        t`${id} 已挂上但限额没执行（${applied}），已暂停。核对前别恢复，别要就停删并升级。`
-    : lost +
-        t`${id} 已挂上但限额没执行（${applied}），暂停也失败：${message}。立刻在列表停掉它。`
+    ? lost + t`${id} 已挂上但限额没执行（${applied}），已暂停。核对前别恢复，别要就停删并升级。`
+    : lost + t`${id} 已挂上但限额没执行（${applied}），暂停也失败：${message}。立刻在列表停掉它。`
 }
 
 /** 要求的限额存不下，没有启动。 */
@@ -1037,8 +1032,7 @@ export const accountStopOf = (
 ): string | null => (gate && (gate.missing.length === 0 || gate.status === 'stopped') ? gate.stopPct : null)
 
 /** 到线会怎样。引擎只许减仓、撤加仓单；撤单那一步本机服务另外叫一次暂停兜着。 */
-export const drawdownHelp = (): string =>
-  t`填金额不是百分数。到线只许减仓、撤加仓单并暂停，解锁后还要点「恢复」。`
+export const drawdownHelp = (): string => t`填金额不是百分数。到线只许减仓、撤加仓单并暂停，解锁后还要点「恢复」。`
 
 /** 策略参数里的方向值写成人话；不认识的照原样。 */
 export function enumLabel(option: string): string {
@@ -1088,9 +1082,7 @@ export function noStopLines(instance: EngineInstance): { instrumentId: string; b
   return (instance.noStop ?? []).map(({ instrumentId, reason, byDesign }) => ({
     instrumentId,
     byDesign,
-    text: byDesign
-      ? t`${instrumentId}：本就不设场上止损，${reason}`
-      : t`${instrumentId}：无场上止损，${reason}`,
+    text: byDesign ? t`${instrumentId}：本就不设场上止损，${reason}` : t`${instrumentId}：无场上止损，${reason}`,
   }))
 }
 
@@ -1120,9 +1112,7 @@ export function exitStateLines(instance: EngineInstance, limits: EngineStrategy[
               ? null
               : t`${instrumentId}：开仓时间不明，算不出何时平`
       const taken =
-        takeProfitSupported !== false && total !== undefined
-          ? t`${instrumentId}：分批止盈 ${done}/${total} 档`
-          : null
+        takeProfitSupported !== false && total !== undefined ? t`${instrumentId}：分批止盈 ${done}/${total} 档` : null
       return [hold, taken].filter((line) => line !== null)
     }),
   ]

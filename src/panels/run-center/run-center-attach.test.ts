@@ -149,9 +149,7 @@ describe('研究移交必须和模拟执行端的目录逐项核对', () => {
     expect(of(SAME)).toEqual([])
     expect(of(OLD)).toEqual([`引擎（版本 ${OLD}）的规则跟回测不同。年化不同。`])
     expect(of('1.0.92')).toEqual(['引擎（版本 1.0.92）的规则跟回测不同。年化不同。'])
-    expect(of(UNKNOWN)).toEqual([
-      `认不出引擎 v${UNKNOWN} 的规则，未与回测核对。差异：年化不同。`,
-    ])
+    expect(of(UNKNOWN)).toEqual([`认不出引擎 v${UNKNOWN} 的规则，未与回测核对。差异：年化不同。`])
   })
   it('引擎改了策略说明或参数的含义：算差别，写明现在和核对时各是什么', () => {
     const changed = {

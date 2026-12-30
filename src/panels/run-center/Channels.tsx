@@ -373,9 +373,7 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
               <span>{t`签名密钥（可选）`}</span>
               <SecretInput value={secret} onValue={setSecret} placeholder={t`机器人开了签名校验才要填`} />
               <small>
-                {preset === 'feishu'
-                  ? t`选了「签名校验」才填，没选留空。`
-                  : t`选了「加签」才填 SEC 密钥，没选留空。`}
+                {preset === 'feishu' ? t`选了「签名校验」才填，没选留空。` : t`选了「加签」才填 SEC 密钥，没选留空。`}
               </small>
             </label>
           )}
