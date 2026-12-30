@@ -71,7 +71,7 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
       <div className="kc-data">
         {data.failed ? (
           <PanelState title={t`没有连上本机服务`}>
-            <p>{t`数据状态存在本机服务里：用桌面版，或用 pnpm dev:all 起的界面与服务。`}</p>
+            <p>{t`请用桌面版或本机服务运行`}</p>
           </PanelState>
         ) : (
           <PanelState title={t`正在读数据状态`} />
@@ -93,9 +93,7 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
             </>
           }
         >
-          {data.status.warehouse === 'none' && (
-            <p>{t`本机服务没有本地仓库（没给数据目录），所以没有可看的数据；按配置接的数据源也还没有。`}</p>
-          )}
+          {data.status.warehouse === 'none' && <p>{t`没有本地仓库，也没有数据源`}</p>}
         </PanelState>
       </div>
     )
@@ -138,7 +136,7 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
         ? t`读不到本机服务的限频快照（没连上，或服务版本还没有这个接口）`
         : t`正在读限频快照`
       : rate.failed
-        ? t`读不到本机服务的限频快照，停在上一次读到的时候，不当成现在的数`
+        ? t`限频数停在上次，未更新`
         : null
   const limiterOf = (row: Row) => (rate.status ? limiterFor(row, rate.status.limiters) : null)
   const queueText = (row: Row) => {
@@ -260,15 +258,13 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
             {t`读不到本机服务。停在 ${formatDateTime(data.updatedAt)}`}
           </span>
         )}
-        {data.status.warehouse === 'none' && (
-          <span className="kc-data-muted">{t`本机服务没有本地仓库（没给数据目录）`}</span>
-        )}
+        {data.status.warehouse === 'none' && <span className="kc-data-muted">{t`没有本地仓库`}</span>}
         {data.status.warehouse === 'read-only' && (
           <span className="kc-data-muted">
             {data.status.lockProblem === 'no_hard_links'
-              ? t`仓库只读：数据目录所在的磁盘不支持硬链接（如 exFAT），换到 NTFS、ext4、APFS 的磁盘才能存`
+              ? t`仓库只读：磁盘不支持硬链接，请换 NTFS、ext4 或 APFS`
               : data.status.lockProblem === 'lock_failed'
-                ? t`仓库只读：写入锁建不了，每隔一会儿自动再试，原因见本机服务的日志`
+                ? t`仓库只读：写入锁建不了，自动重试`
                 : t`仓库只读：别的进程持有写入锁`}
           </span>
         )}
@@ -313,11 +309,7 @@ export function DataStatusBody({ ctx }: { ctx: PanelContext }) {
       />
       <ul className="kc-data-notes kc-data-muted" aria-label={t`「—」的原因`}>
         {rows.some((row) => row.kind === 'declared') && <li>{t`没进仓库的行：${declaredWhy}`}</li>}
-        <li>
-          {rateUnavailable !== null
-            ? t`限速排队：${rateUnavailable}`
-            : t`限速排队：「—」是没在排队，或这个数据集的来源没有登记限频器（悬停看是哪一种）`}
-        </li>
+        <li>{rateUnavailable !== null ? t`限速排队：${rateUnavailable}` : t`限速排队：「—」表示没排队或未登记限频`}</li>
       </ul>
     </div>
   )

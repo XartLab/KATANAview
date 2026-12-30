@@ -144,7 +144,7 @@ export function DataHealthBody({ ctx }: { ctx: PanelContext }) {
       <div className="kc-data">
         {data.failed ? (
           <PanelState title={t`没有连上本机服务`}>
-            <p>{t`体检读的是本机服务里的本地仓库：用桌面版，或用 pnpm dev:all 起的界面与服务。`}</p>
+            <p>{t`请用桌面版或本机服务运行`}</p>
           </PanelState>
         ) : (
           <PanelState title={t`正在体检`} />
@@ -213,10 +213,10 @@ export function DataHealthBody({ ctx }: { ctx: PanelContext }) {
     kind === 'bad-row'
       ? t`日 K 的数不合判据：零价负价、高低价颠倒、缺值、不是交易日`
       : kind === 'snapshot'
-        ? t`收盘定版（北京时间 15:30）之前就写进仓库的日 K`
+        ? t`15:30 定版前写进仓库的日 K`
         : kind === 'minute-gap'
-          ? t`某个交易日的分钟线不到应有根数的 90%（今天按已开盘的分钟算）`
-          : t`停牌不算坏数据，单列在这里，不能重取`
+          ? t`分钟线不足应有根数的 90%`
+          : t`停牌不算坏行，不能重取`
 
   return (
     <div className="kc-data kc-health" aria-busy={data.running}>
@@ -242,9 +242,9 @@ export function DataHealthBody({ ctx }: { ctx: PanelContext }) {
         {readOnly && (
           <span className="kc-data-muted">
             {health.lockProblem === 'no_hard_links'
-              ? t`仓库只读：数据目录所在的磁盘不支持硬链接（如 exFAT），换到 NTFS、ext4、APFS 的磁盘才能存`
+              ? t`仓库只读：磁盘不支持硬链接，请换 NTFS、ext4 或 APFS`
               : health.lockProblem === 'lock_failed'
-                ? t`仓库只读：写入锁建不了，每隔一会儿自动再试，原因见本机服务的日志`
+                ? t`仓库只读：写入锁建不了，自动重试`
                 : t`仓库只读：别的进程持有写入锁，只能看不能重取`}
           </span>
         )}
@@ -259,7 +259,7 @@ export function DataHealthBody({ ctx }: { ctx: PanelContext }) {
       )}
       {health.series === 0 && !archived ? (
         <PanelState title={instrument ? t`这个品种没有可体检的数据` : t`仓库里还没有 A 股的日 K 或分钟 K`}>
-          <p>{t`打开 A 股的图表或把品种加进自选，服务会把日 K 与分钟 K 存进本地仓库，之后就能体检。`}</p>
+          <p>{t`打开 A 股图表或加自选，存好后可体检`}</p>
         </PanelState>
       ) : (
         <div className="kc-health-scroll">
@@ -267,7 +267,7 @@ export function DataHealthBody({ ctx }: { ctx: PanelContext }) {
             // 没有 K 线、只有每日存档（#3027 评审）：日 K 体检这块写一行空态，下面的覆盖与停更照样列存档表
             <p className="kc-coverage-note kc-data-muted">
               <strong>{instrument ? t`这个品种没有可体检的数据` : t`仓库里还没有 A 股的日 K 或分钟 K`}</strong>{' '}
-              {t`打开 A 股的图表或把品种加进自选，服务会把日 K 与分钟 K 存进本地仓库，之后就能体检。`}
+              {t`打开 A 股图表或加自选，存好后可体检`}
             </p>
           ) : (
             <>
@@ -290,7 +290,7 @@ export function DataHealthBody({ ctx }: { ctx: PanelContext }) {
                                 : 'danger'
                         }
                         progressLabel={t`批量重取的进度`}
-                        summary={t`好了 ${tally.fixed} · 源给的还是这样 ${tally.still} · 没取到 ${tally.missed} · 没取 ${tally.refused}`}
+                        summary={t`好 ${tally.fixed} · 未变 ${tally.still} · 没取到 ${tally.missed} · 没取 ${tally.refused}`}
                         actions={
                           batchRunning ? (
                             <Button size="sm" onClick={() => (stop.current = true)}>
@@ -339,7 +339,7 @@ export function DataHealthBody({ ctx }: { ctx: PanelContext }) {
                       <Button size="sm" onClick={() => setSelected(new Set())}>
                         {t`清除选择`}
                       </Button>
-                      <span className="kc-data-muted">{t`逐条按原来的来源把那一天整天再取一遍；取到的是什么就存什么，不手改值`}</span>
+                      <span className="kc-data-muted">{t`按原来源重取那一天`}</span>
                     </div>
                   )}
                 </div>
@@ -347,11 +347,9 @@ export function DataHealthBody({ ctx }: { ctx: PanelContext }) {
               {problems === 0 && (
                 <div className="kc-health-pass" role="status">
                   <strong>{t`体检全过`}</strong>
-                  <span>
-                    {t`${profile.tradingDays} 个交易日的日 K 与分钟 K 都过了判据：没有坏行、盘中快照残留与分钟缺口。`}
-                  </span>
+                  <span>{t`${profile.tradingDays} 个交易日日 K 与分钟 K 正常`}</span>
                   {profile.haltedDays > 0 && (
-                    <span className="kc-data-muted">{t`另有 ${profile.haltedDays} 处停牌（一个品种一天算一处），单列在下面，不算问题。`}</span>
+                    <span className="kc-data-muted">{t`另有 ${profile.haltedDays} 处停牌，单列在下面`}</span>
                   )}
                 </div>
               )}
@@ -415,8 +413,7 @@ export function DataHealthBody({ ctx }: { ctx: PanelContext }) {
                       {(visible.length < group.issues.length || hidden > 0) && (
                         <p className="kc-health-more kc-data-muted">
                           {t`显示了 ${visible.length} 条，共 ${group.total} 条。`}
-                          {hidden > 0 &&
-                            t`清单最多列 ${group.issues.length} 条，另有 ${hidden} 条没有列出：重取一些再体检，会列出后面的。`}
+                          {hidden > 0 && t`另有 ${hidden} 条未列出（最多 ${group.issues.length} 条）`}
                           {visible.length < group.issues.length && (
                             <Button
                               size="sm"
