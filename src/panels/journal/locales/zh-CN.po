@@ -158,7 +158,7 @@ msgstr "下一月"
 
 #. placeholder {0}: basisText(row)
 #. placeholder {1}: formatPrice(row.mid, row.places.price)
-#: src/panels/journal/quality-columns.tsx
+#: src/panels/journal/quality-columns.ts
 msgid "下单那一刻的{0} {1}。正数是买得更低或卖得更高"
 msgstr "下单那一刻的{0} {1}。正数是买得更低或卖得更高"
 
@@ -166,12 +166,12 @@ msgstr "下单那一刻的{0} {1}。正数是买得更低或卖得更高"
 msgid "下载"
 msgstr "下载"
 
-#: src/panels/journal/quality-columns.tsx
+#: src/panels/journal/quality-columns.ts
 #: src/panels/journal/trips-columns.tsx
 msgid "买"
 msgstr "买"
 
-#: src/panels/journal/quality-columns.tsx
+#: src/panels/journal/quality-columns.ts
 msgid "买一卖一的中间价"
 msgstr "买一卖一的中间价"
 
@@ -354,7 +354,7 @@ msgstr "最好一笔"
 msgid "最差一笔"
 msgstr "最差一笔"
 
-#: src/panels/journal/quality-columns.tsx
+#: src/panels/journal/quality-columns.ts
 msgid "最新价"
 msgstr "最新价"
 
@@ -482,7 +482,7 @@ msgstr "单笔净盈亏最小"
 msgid "单笔成交表排序"
 msgstr "单笔成交表排序"
 
-#: src/panels/journal/quality-columns.tsx
+#: src/panels/journal/quality-columns.ts
 #: src/panels/journal/trips-columns.tsx
 msgid "卖"
 msgstr "卖"
@@ -525,7 +525,7 @@ msgstr "台账里一共有 {total} 笔交易，被时段、账户、品种、来
 msgid "台账里没有这个品种的合约规格，算不了"
 msgstr "台账里没有这个品种的合约规格，算不了"
 
-#: src/panels/journal/quality-columns.tsx
+#: src/panels/journal/quality-columns.ts
 #: src/panels/journal/QualityPage.tsx
 msgid "吃单占比"
 msgstr "吃单占比"
@@ -572,7 +572,7 @@ msgstr "周汇总"
 
 #: src/panels/journal/JournalFilterBar.tsx
 #: src/panels/journal/NavPeriodSummary.tsx
-#: src/panels/journal/quality-columns.tsx
+#: src/panels/journal/quality-columns.ts
 #: src/panels/journal/spec.tsx
 #: src/panels/journal/TodayAttribution.tsx
 #: src/panels/journal/TripReviewPage.tsx
@@ -676,7 +676,7 @@ msgstr "完成"
 msgid "实时最新价"
 msgstr "实时最新价"
 
-#: src/panels/journal/quality-columns.tsx
+#: src/panels/journal/quality-columns.ts
 #: src/panels/journal/QualityPage.tsx
 msgid "实际费率"
 msgstr "实际费率"
@@ -842,11 +842,11 @@ msgid "成交"
 msgstr "成交"
 
 #. placeholder {0}: formatPrice(price, row.places.price)
-#: src/panels/journal/quality-columns.tsx
+#: src/panels/journal/quality-columns.ts
 msgid "成交前后 5 分钟的市场均价 {0}。正数是买得更低或卖得更高"
 msgstr "成交前后 5 分钟的市场均价 {0}。正数是买得更低或卖得更高"
 
-#: src/panels/journal/quality-columns.tsx
+#: src/panels/journal/quality-columns.ts
 msgid "成交均价"
 msgstr "成交均价"
 
@@ -901,7 +901,7 @@ msgstr "手续费"
 
 #. placeholder {0}: row.fee
 #. placeholder {1}: row.quote ?? ''
-#: src/panels/journal/quality-columns.tsx
+#: src/panels/journal/quality-columns.ts
 msgid "手续费 {0} {1}"
 msgstr "手续费 {0} {1}"
 
@@ -999,7 +999,7 @@ msgid "改名：{0}"
 msgstr "改名：{0}"
 
 #: src/panels/journal/NavPeriodSummary.tsx
-#: src/panels/journal/quality-columns.tsx
+#: src/panels/journal/quality-columns.ts
 msgid "数量"
 msgstr "数量"
 
@@ -1016,7 +1016,7 @@ msgstr "新错误类型，如：追高"
 msgid "新错误类型的名字"
 msgstr "新错误类型的名字"
 
-#: src/panels/journal/quality-columns.tsx
+#: src/panels/journal/quality-columns.ts
 #: src/panels/journal/TripReviewPage.tsx
 msgid "方向"
 msgstr "方向"
@@ -1061,7 +1061,7 @@ msgstr "日盈亏的平均 ÷ 样本标准差 × √{annualDays}，无风险利�
 msgid "时段"
 msgstr "时段"
 
-#: src/panels/journal/quality-columns.tsx
+#: src/panels/journal/quality-columns.ts
 msgid "时间"
 msgstr "时间"
 
@@ -1134,7 +1134,7 @@ msgstr "来源"
 msgid "来源没写"
 msgstr "来源没写"
 
-#: src/panels/journal/quality-columns.tsx
+#: src/panels/journal/quality-columns.ts
 msgid "来源没写是挂单还是吃单"
 msgstr "来源没写是挂单还是吃单"
 
@@ -1150,7 +1150,7 @@ msgstr "查看平仓单"
 msgid "查看成交"
 msgstr "查看成交"
 
-#: src/panels/journal/quality-columns.tsx
+#: src/panels/journal/quality-columns.ts
 msgid "标记价"
 msgstr "标记价"
 
@@ -1168,7 +1168,7 @@ msgstr "模拟盘 · 初始 {0} {1}"
 msgid "正在取行情…"
 msgstr "正在取行情…"
 
-#: src/panels/journal/quality-columns.tsx
+#: src/panels/journal/quality-columns.ts
 msgid "正在取这一段的行情"
 msgstr "正在取这一段的行情"
 
@@ -1188,12 +1188,12 @@ msgstr "每日"
 msgid "每日定版净值相对历史峰值的回撤率"
 msgstr "每日定版净值相对历史峰值的回撤率"
 
-#: src/panels/journal/quality-columns.tsx
+#: src/panels/journal/quality-columns.ts
 #: src/panels/journal/QualityPage.tsx
 msgid "比 VWAP"
 msgstr "比 VWAP"
 
-#: src/panels/journal/quality-columns.tsx
+#: src/panels/journal/quality-columns.ts
 #: src/panels/journal/QualityPage.tsx
 msgid "比中间价"
 msgstr "比中间价"
@@ -1253,7 +1253,7 @@ msgstr "没有订单记录"
 msgid "没有记录"
 msgstr "没有记录"
 
-#: src/panels/journal/quality-columns.tsx
+#: src/panels/journal/quality-columns.ts
 msgid "没有这一段的行情，比不了"
 msgstr "没有这一段的行情，比不了"
 
@@ -1273,11 +1273,11 @@ msgstr "没算进净盈亏；多空两边合在一起记"
 msgid "没记到下单那一刻的价"
 msgstr "没记到下单那一刻的价"
 
-#: src/panels/journal/quality-columns.tsx
+#: src/panels/journal/quality-columns.ts
 msgid "没记到下单那一刻的价，比不了"
 msgstr "没记到下单那一刻的价，比不了"
 
-#: src/panels/journal/quality-columns.tsx
+#: src/panels/journal/quality-columns.ts
 msgid "没记手续费，或不是用计价币付的"
 msgstr "没记手续费，或不是用计价币付的"
 
@@ -1516,7 +1516,7 @@ msgstr "谷底到恢复"
 
 #: src/panels/journal/AccountNav.tsx
 #: src/panels/journal/JournalFilterBar.tsx
-#: src/panels/journal/quality-columns.tsx
+#: src/panels/journal/quality-columns.ts
 #: src/panels/journal/spec.tsx
 #: src/panels/journal/TripReviewPage.tsx
 msgid "账户"

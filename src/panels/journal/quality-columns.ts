@@ -2,6 +2,7 @@
 import { formatPrice, formatQty } from '@katanaview/ledger'
 import { msg, t } from '@lingui/core/macro'
 import { formatDateTime } from '../../time/format'
+import type { DisplayZone } from '../../time/zone'
 import type { DataColumn } from '../kit/table/DataTable'
 import type { ColumnSpec } from '../kit/types'
 import { instrumentCode } from '../ledger-tables/ledger-view'
@@ -34,7 +35,10 @@ const basisText = (row: QualityRow) =>
   row.basis === 'last' ? t`最新价` : row.basis === 'mark' ? t`标记价` : t`买一卖一的中间价`
 
 /** vwap：undefined 是还在取，null 是取不到。 */
-export const qualityColumns = (vwap: (row: QualityRow) => string | null | undefined): DataColumn<QualityRow>[] => {
+export const qualityColumns = (
+  vwap: (row: QualityRow) => string | null | undefined,
+  zone: DisplayZone,
+): DataColumn<QualityRow>[] => {
   const edge = (
     id: string,
     bench: (row: QualityRow) => string | null | undefined,
@@ -87,7 +91,7 @@ export const qualityColumns = (vwap: (row: QualityRow) => string | null | undefi
       sort: (row) => takerShare(row) ?? undefined,
       title: (row) => (takerShare(row) === null ? t`来源没写是挂单还是吃单` : ''),
     },
-    { id: 'quality-time', text: (row) => formatDateTime(row.time), sort: (row) => row.time },
+    { id: 'quality-time', text: (row) => formatDateTime(row.time, zone), sort: (row) => row.time },
     { id: 'quality-account', text: (row) => row.account },
   ]
 }

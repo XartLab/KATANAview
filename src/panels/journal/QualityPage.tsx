@@ -6,6 +6,7 @@ import { useSelector } from '@tanstack/react-store'
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { openSourceIds } from '../../connections/connect/connection'
 import { liveSourceFor } from '../../connections/sources/sources'
+import { useDisplayZone } from '../../time/use-display-zone'
 import { StatStrip } from '../../ui/StatStrip'
 import { usePanelHost } from '../kit/host'
 import { DataTable } from '../kit/table/DataTable'
@@ -45,6 +46,7 @@ export function QualityPage({
 }) {
   const { t, i18n } = useLingui()
   const host = usePanelHost()
+  const zone = useDisplayZone()
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const places = useInstrumentPlaces()
   const owners = useLedgerRead(readOrderOwners)
@@ -114,7 +116,7 @@ export function QualityPage({
   const totals = useMemo(() => qualityTotals(rows, vwap), [rows, vwap])
   // 列里的字在取值时翻，换了语言要重建
   // oxlint-disable-next-line react/exhaustive-deps
-  const columns = useMemo(() => qualityColumns(vwap), [vwap, i18n.locale])
+  const columns = useMemo(() => qualityColumns(vwap, zone), [vwap, zone, i18n.locale])
   if (rows.length === 0) return <PanelState title={t`没有成交记录`} />
   const share = (covered: number, orders: number) =>
     covered === orders ? undefined : t`${orders} 张里 ${covered} 张算得出`
