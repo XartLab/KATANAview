@@ -380,7 +380,7 @@ export function BullHistoryView(props: BullHistoryViewProps) {
                 interactive
                 maxHeight={tableHeight}
                 onOpen={(item) => pick(item.row.symbol)}
-                isOpened={(item) => item.row.symbol === selected?.symbol}
+                rowState={{ isOpened: (item) => item.row.symbol === selected?.symbol }}
                 rowProps={(item) => ({ 'data-symbol': item.row.symbol })}
               />
             </DataGridHostProvider>

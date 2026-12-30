@@ -669,7 +669,7 @@ function VenueFilter({
         <ChevronDown className="kc-ss-chevron" />
       </PopoverTrigger>
       <PopoverContent
-        variant="menu"
+        appearance={{ variant: 'menu' }}
         side="bottom"
         align="start"
         sideOffset={4}

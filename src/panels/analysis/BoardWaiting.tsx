@@ -27,7 +27,7 @@ export function BoardWaiting({ tools }: { tools: readonly string[] }) {
               {item.name}
             </PopoverTrigger>
             <PopoverContent
-              variant="menu"
+              appearance={{ variant: 'menu' }}
               side="top"
               align="start"
               sideOffset={6}

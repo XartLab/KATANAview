@@ -70,7 +70,7 @@ export function LocalServiceStatus({
         )}
       </PopoverTrigger>
       <PopoverContent
-        variant="menu"
+        appearance={{ variant: 'menu' }}
         side="bottom"
         align="end"
         sideOffset={6}

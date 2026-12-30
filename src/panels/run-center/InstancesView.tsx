@@ -329,7 +329,7 @@ export function InstancesView({
               onExpandedChange={(id, next) => setOpen(next ? { id, kind: 'detail' } : null)}
               density="relaxed"
               restoreRow={selected}
-              isOpened={({ row }) => row.instance.id === selected}
+              rowState={{ isOpened: ({ row }) => row.instance.id === selected }}
               onOpen={({ row }) => {
                 const { id } = row.instance
                 const shown = open?.id === id && open.kind === 'detail'

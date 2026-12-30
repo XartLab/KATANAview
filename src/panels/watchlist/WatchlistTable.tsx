@@ -1600,7 +1600,7 @@ export function WatchlistTable({
         <PopoverContent
           id={finCardId}
           role="tooltip"
-          variant="bare"
+          appearance={{ variant: 'bare' }}
           className="k-mat-overlay kc-numcard-pop"
           side="bottom"
           align="end"

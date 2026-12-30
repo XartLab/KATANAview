@@ -75,7 +75,7 @@ export function DockSync({ controller, ws }: { controller: ConsoleController; ws
       </PopoverTrigger>
       {/* 触发器本身就在固定顶栏内，不能按被顶栏挡住的滚动内容处理。 */}
       <PopoverContent
-        variant="menu"
+        appearance={{ variant: 'menu' }}
         side="bottom"
         align="end"
         hideWhenDetached={false}

@@ -783,7 +783,7 @@ function RunView({
           rowId={tradeRowId}
           restoreRow={selected && tradeRowId(selected)}
           onOpen={detached ? undefined : (trade) => focusChartTrade(workspaceId, run, trade)}
-          isOpened={(trade) => trade === selected}
+          rowState={{ isOpened: (trade) => trade === selected }}
           columns={columns}
           layout={columns.map(({ id, label, width, align }) => ({ id, label, width, align, visible: true }))}
           timeZone={zone}

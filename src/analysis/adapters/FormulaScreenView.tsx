@@ -562,7 +562,7 @@ export function FormulaScreenView({
                 collapseColumns
                 ruled
                 onOpen={pick}
-                isOpened={(row) => row.symbol === selected}
+                rowState={{ isOpened: (row) => row.symbol === selected }}
                 rowProps={(row) => ({
                   'aria-label': t`联动到 ${row.name}`,
                   'data-symbol': row.symbol,

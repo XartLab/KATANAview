@@ -54,7 +54,7 @@ export function StockChipsCell({
         </PopoverTrigger>
         <PopoverContent
           data-updown={updown}
-          variant="bare"
+          appearance={{ variant: 'bare' }}
           align="start"
           className="kc-an-seat-pop k-mat-overlay"
           onClick={keep}
