@@ -6,6 +6,8 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { rawPrint } from '@katanaview/execution/testing'
 import { T0 } from '@katanaview/ledger/testing'
+import { newConnection, type Connection } from '../../connections/connect/connection'
+import { requestEngineProcess, resetEngineProcess } from '../../connections/service/engine-process'
 import { localService } from '../../connections/service/local-service'
 import { i18n } from '../../i18n/i18n'
 import { PERP, START, tradingEnv, type TradingEnv } from '../../execution/test-env'
@@ -49,6 +51,7 @@ async function mount(
   body: (ctx: PanelContext) => ReactElement,
   account: boolean,
   prepare?: (env: TradingEnv) => void | Promise<void>,
+  connections: readonly Connection[] = [],
 ) {
   const env = await tradingEnv({ now: () => Date.now() })
   envs.push(env)
@@ -56,7 +59,7 @@ async function mount(
   await prepare?.(env)
   if (account) await env.openReplay({ name: '回放A', initialCash: '10000' })
   const host = {
-    store: createStore({ prefs: { connections: [], targets: [] } as unknown as Prefs, workspace: { workspaces: [] } }),
+    store: createStore({ prefs: { connections, targets: [] } as unknown as Prefs, workspace: { workspaces: [] } }),
     ledger: env.ledger,
     execution: env.client,
     riskAction: env.client.risk.action,
@@ -307,8 +310,8 @@ describe('台账面板的空态：有账户但没有数据', () => {
 })
 
 describe('下单面板的空态：没有能下单的账户（#1667）', () => {
-  const primary = /<button(?![^>]*disabled=)[^>]*k-btn pri[^>]*>开模拟盘账户<\/button>/
-  it('服务装配了模拟盘场所：「开模拟盘账户」是主按钮、可点；「开始回放」是次按钮', async () => {
+  const primary = /<button(?![^>]*disabled=)[^>]*k-btn pri[^>]*>开本机模拟账户<\/button>/
+  it('服务装配了模拟盘场所：「开本机模拟账户」是主按钮、可点；「开始回放」是次按钮', async () => {
     const html = await mount(
       'orderTicket',
       (ctx) => <OrderTicketBody ctx={ctx} />,
@@ -345,5 +348,31 @@ describe('账户面板空态的本机模拟引导（#3324）', () => {
     expect(html).toContain('用本机模拟试跑')
     expect(html).toContain('不用密钥')
     expect(html).toContain('连接交易账户')
+  })
+
+  it('有引擎连接而它没在跑：写它的状态、原因和下一步，不说「还没有连接交易账户」', async () => {
+    vi.spyOn(localService, 'get').mockReturnValue({ status: 'connected', version: '1', latencyMs: 1 })
+    const engine = newConnection({ id: 'e1', provider: 'engine' })
+    const withEngine = (on: boolean) =>
+      mount('accounts', (ctx) => <AccountsBody ctx={ctx} />, false, undefined, [{ ...engine, on }])
+    const answer = async (row: object) => {
+      resetEngineProcess()
+      await requestEngineProcess({ url: 'http://x', token: 't' } as Parameters<typeof requestEngineProcess>[0], () =>
+        Promise.resolve(Response.json({ connections: [{ provider: 'engine', ...row }] })),
+      )
+    }
+    await answer({ link: 'failed', reason: 'uta not found' })
+    const failed = await withEngine(true)
+    expect(failed).toContain('策略引擎没有起来')
+    expect(failed).toContain('uta not found')
+    expect(failed).toContain('重新启动')
+    expect(failed).toContain('改开本机模拟账户')
+    expect(failed).not.toContain('还没有连接交易账户')
+    await answer({ link: 'starting', stage: 'node' })
+    expect(await withEngine(true)).toContain('正在连接交易所')
+    expect(await withEngine(false)).toContain('策略引擎已断开')
+    await answer({ link: 'running' })
+    expect(await withEngine(true)).toContain('还没有连接交易账户')
+    resetEngineProcess()
   })
 })

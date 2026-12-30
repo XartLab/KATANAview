@@ -46,6 +46,8 @@ export type OkxRestOptions = {
   rateLimit?: boolean
   /** 单次请求超时，毫秒。 */
   timeoutMs?: number
+  /** 读模拟盘的公开数据（带 x-simulated-trading: 1）：模拟盘的合约规格与实盘不同（#3546）。 */
+  demo?: boolean
   /** 出网代理（#1609）：连官方时 REST 经它的 agent（axios 的 httpsAgent，proxy: false 不再读环境变量，由它统一取）。 */
   network?: Network
 }
@@ -82,7 +84,10 @@ const isTooMany = (error: unknown) => (error as { code?: unknown } | null)?.code
 
 export function createOkxRest(options: OkxRestOptions = {}): OkxRest {
   const client = new RestClient(
-    options.baseUrl ? { baseUrl: options.baseUrl } : {},
+    {
+      ...(options.baseUrl ? { baseUrl: options.baseUrl } : {}),
+      demoTrading: options.demo === true,
+    },
     // 连本机假服务时不走代理（代理到不了 127.0.0.1）；连官方时经出口的 agent，axios 自己的环境变量代理关掉（okx-api@3.2.8 的
     // BaseRestClient 把第二个参数原样当 axios 配置，2026-11-06 读）：代理一律由 network 按「设置 > 环境变量 > 直连」取，不在 axios 里再取一遍。
     {

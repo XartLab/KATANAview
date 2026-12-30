@@ -80,6 +80,9 @@ export const SOURCE_NAMES: Record<AccountSource, MessageDescriptor> = {
   live: msg`实盘`,
   paper: msg({ message: '模拟', context: 'paper' }),
 }
+/** 确认框和下单条上写的账户：「实盘 · 主账户」。 */
+export const accountText = (account: Pick<Account, 'source' | 'name'>) =>
+  `${i18n._(SOURCE_NAMES[account.source])} · ${account.name}`
 export const SIDE_NAMES: Record<Side, MessageDescriptor> = { buy: msg`买入`, sell: msg`卖出` }
 /** 本机模拟盘强平掉的那一张、那一笔，各处都写它，不写成普通的买卖。 */
 const LIQUIDATION_SIDE_NAMES: Record<Side, MessageDescriptor> = { buy: msg`强平买入`, sell: msg`强平卖出` }
@@ -136,11 +139,11 @@ export const readTrades = (ledger: Ledger): Trade[] =>
  * 网关拒掉的意图（订单表里写成「已拒绝」的行，#1992）：先筛被拒的、再取最新的 TABLE_LIMIT 条。
  * 放行的意图（人工单、策略单都记）量大，不能先截断再筛，否则被拒的行会被挤出表。
  */
-export const readRejectedIntents = (ledger: Ledger): Intent[] =>
+export const allRejectedIntents = (ledger: Ledger): Intent[] =>
   (ledger.queryAll({ kind: 'intents' }) as Intent[])
     .filter((intent) => intent.verdict === 'rejected')
     .sort((a, b) => b.time - a.time)
-    .slice(0, TABLE_LIMIT)
+export const readRejectedIntents = (ledger: Ledger): Intent[] => allRejectedIntents(ledger).slice(0, TABLE_LIMIT)
 export const readOrders = (ledger: Ledger): Order[] =>
   read<Order>(ledger, { kind: 'orders', order: 'desc', limit: TABLE_LIMIT })
 /** 成交表要的「这笔成交的委托是谁下的」：最近 TABLE_LIMIT 张委托，按委托号查。 */

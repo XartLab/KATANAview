@@ -7,6 +7,7 @@ import type { PainterEnv } from '../kit/paint/paint-protocol'
 import { ALL_PRICES_COLUMN_IDS } from './all-prices-draw'
 import {
   ALL_PRICES_EXPORT,
+  ALL_PRICES_RETRY,
   createAllPricesPainter,
   type AllPricesExport,
   type AllPricesPaintView,
@@ -252,6 +253,100 @@ describe('All Prices 的画家（Worker 里那一半）', () => {
     empty.requests[0].resolve([])
     await settle()
     expect(empty.statuses().at(-1)).toMatchObject({ state: 'empty', rows: 0 })
+  })
+
+  it('空汇总收到首次实时成交后，跨日刷新失败仍保留真实快照', async () => {
+    vi.setSystemTime(at('2026-10-08T23:59:59.500Z'))
+    const { painter, requests, statuses, prices, push } = setup()
+    requests[0].resolve([])
+    await settle()
+    expect(statuses().at(-1)).toMatchObject({ state: 'empty', rows: 0 })
+    const stamp = Date.now() + 1
+    push([trade('first', stamp, 100, 1, 'buy')])
+    expect(statuses().at(-1)).toMatchObject({ state: 'ready', rows: 1 })
+    expect(prices()).toEqual(['100'])
+    vi.advanceTimersByTime(1000)
+    requests[1].reject(new Error('刷新失败'))
+    await settle()
+    expect(statuses().at(-1)).toMatchObject({
+      state: 'stale',
+      rows: 1,
+      start: at('2026-10-08T00:00:00Z'),
+      end: stamp,
+      live: false,
+    })
+    expect(prices()).toEqual(['100'])
+    painter.dispose()
+  })
+
+  it('跨日请求失败保留原汇总；冻结行与范围、禁导出，连续失败后重试成功才换新数据（#2543）', async () => {
+    vi.setSystemTime(at('2026-10-08T23:59:59.500Z'))
+    const { painter, requests, statuses, prices, push, reports } = setup()
+    const oldEnd = Date.now()
+    requests[0].resolve([{ price: 100, volume: 5, trades: 1, buyVolume: 5, sellVolume: 0 }])
+    await settle()
+    expect(prices()).toEqual(['100'])
+    vi.advanceTimersByTime(1000)
+    requests[1].reject(new Error('模拟源暂不可用'))
+    await settle()
+    expect(statuses().at(-1)).toMatchObject({
+      state: 'stale',
+      start: at('2026-10-08T00:00:00Z'),
+      end: oldEnd,
+      live: false,
+      rows: 1,
+      retrying: false,
+    })
+    push([trade('next-day', Date.now(), 111, 1, 'buy')])
+    expect(prices()).toEqual(['100'])
+    const reportCount = reports.length
+    painter.input({ type: 'command', name: ALL_PRICES_EXPORT })
+    expect(reports).toHaveLength(reportCount)
+
+    painter.input({ type: 'command', name: ALL_PRICES_RETRY })
+    painter.input({ type: 'command', name: ALL_PRICES_RETRY }) // 请求未完，再按不重复
+    expect(requests).toHaveLength(3)
+    expect(prices()).toEqual(['100'])
+    expect(statuses().at(-1)).toMatchObject({ state: 'stale', retrying: true, end: oldEnd })
+    requests[2].reject(new Error('还没恢复'))
+    await settle()
+    expect(prices()).toEqual(['100'])
+    expect(statuses().at(-1)).toMatchObject({ state: 'stale', retrying: false, end: oldEnd })
+    painter.input({ type: 'command', name: ALL_PRICES_RETRY })
+    requests[3].resolve([{ price: 110, volume: 3, trades: 1, buyVolume: 0, sellVolume: 3 }])
+    await settle()
+    expect(statuses().at(-1)).toMatchObject({
+      state: 'ready',
+      start: at('2026-10-09T00:00:00Z'),
+      live: true,
+      rows: 1,
+      message: undefined,
+    })
+    expect(prices()).toEqual(['110'])
+    painter.input({ type: 'command', name: ALL_PRICES_EXPORT })
+    expect(reports.at(-1)).toEqual({ type: 'csv', text: '价格,成交量,Delta\r\n110,3,-3\r\n' })
+    painter.dispose()
+  })
+
+  it.each(['grouping', 'custom', 'empty'] as const)('不把已失效的旧结果当作快照：%s', async (change) => {
+    const { painter, view, requests, prices, statuses } = setup()
+    requests[0].resolve([{ price: 100, volume: 1, trades: 1, buyVolume: 1, sellVolume: 0 }])
+    await settle()
+    if (change === 'grouping') painter.view({ ...view, step: 50 })
+    else if (change === 'custom')
+      painter.view({ ...view, period: 'custom', custom: { start: '2026-10-07', end: '2026-10-08' } })
+    else {
+      painter.view({ ...view, period: 'yesterday' })
+      requests[1].resolve([])
+      await settle()
+      expect(statuses().at(-1)).toMatchObject({ state: 'empty', rows: 0 })
+      painter.view({ ...view, period: 'today' })
+    }
+    requests.at(-1)!.reject(new Error('模拟源暂不可用'))
+    await settle()
+    expect(statuses().at(-1)).toMatchObject({ state: 'error', rows: 0 })
+    expect(prices()).toEqual([])
+    painter.dispose()
   })
 
   it('「今天」过了 UTC 0 点自动换到新的一天', async () => {

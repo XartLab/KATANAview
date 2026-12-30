@@ -4,7 +4,12 @@ import { I18nProvider } from '@lingui/react'
 import { renderToString } from 'react-dom/server'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import type { EngineState, EngineStore } from '../../connections/service/engine'
-import { requestEngineProcess, resetEngineProcess } from '../../connections/service/engine-process'
+import {
+  engineProcessPhase,
+  requestEngineProcess,
+  resetEngineProcess,
+  type EngineProcessPhase,
+} from '../../connections/service/engine-process'
 import { activateLocale, i18n } from '../../i18n/i18n'
 import { docHeadings } from '../../ui/Markdown'
 import { CATALOG_ITEMS } from '../catalog'
@@ -18,8 +23,6 @@ import { RunCenterBody } from './RunCenterBody'
 import {
   catalogRows,
   engineIdle,
-  engineProcessPhase,
-  type EngineProcessPhase,
   planRows,
   recentFills,
   recentInterventions,
@@ -290,7 +293,6 @@ describe('运行中心', () => {
   })
 
   it('引擎进程：关着给「启动引擎」，起不来给「重试」，在跑给「关闭引擎进程」（#3198 判据 5）', () => {
-    expect(engineProcessPhase(false, { link: 'running' })).toBe('off')
     expect(engineProcessPhase(true, null)).toBe('starting')
     expect(engineProcessPhase(true, { link: 'stopped' })).toBe('starting')
     const view = (phase: EngineProcessPhase) =>
@@ -299,11 +301,18 @@ describe('运行中心', () => {
           <EngineProcessView phase={phase} failure="" onStart={() => {}} onStop={() => {}} onRetry={() => {}} />
         </I18nProvider>,
       )
+    for (const link of ['running', 'worker', 'unknown']) {
+      const html = view(engineProcessPhase(false, { link }))
+      expect(html).not.toContain('进程已关')
+      expect(html).toContain(link === 'worker' ? '工作进程仍在运行' : '状态不明，请核对')
+    }
     expect(view('off')).toContain('启动引擎')
     expect(view('off')).not.toContain('关闭引擎进程')
     expect(view('failed')).toContain('重试')
     expect(view('running')).toContain('关闭引擎进程')
     expect(view('running')).not.toContain('启动引擎')
+    expect(view('unknown')).toContain('启动引擎')
+    expect(view('worker')).not.toContain('启动引擎')
   })
 
   it('引擎进程：启动中写走到哪一步，起不来写原因（#3198）', () => {

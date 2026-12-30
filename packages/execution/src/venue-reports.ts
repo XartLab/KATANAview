@@ -25,6 +25,7 @@ import {
   isMultiple,
   messageText,
   parseDec,
+  type DirectExchange,
   type Account,
   type AccountSource,
   type BitSnapshot,
@@ -59,7 +60,7 @@ import {
 
 /** 交易所账户的身份：provider 与 ref 一起认账户（external）。 */
 export type ExchangeIdentity = {
-  provider: 'okx' | 'qmt' | 'engine' | 'bit'
+  provider: DirectExchange | 'qmt' | 'engine' | 'bit'
   /** okx:<uid>:<demo|live>（决策记录 0006）；A 股 QMT 是 qmt:<资金账号>（#1697）；外部引擎是 engine:<引擎账户>:<demo|live>。 */
   ref: string
   env: 'demo' | 'live'
@@ -940,7 +941,17 @@ export function createVenueReports(deps: VenueReportsDeps) {
   function fillsState(identity: ExchangeIdentity, keys: readonly string[] = []) {
     const account = findAccount(identity)
     if (!account) return null
+    const orders = ordersOf(account.id)
+    const names = (list: readonly Order[]) => [...new Set(list.map((order) => order.instrument))]
     return {
+      instruments: {
+        live: names(orders.filter((order) => !terminal(order.state))),
+        all: names(orders),
+        // held: 是网关代管、还没发给交易所的
+        open: orders
+          .filter((order) => !terminal(order.state) && !order.exchangeOrderId?.startsWith('held:'))
+          .map((order) => ({ clientId: order.by === 'external' ? '' : clientIdOf(order.id), order })),
+      },
       checkedTo: account.venue?.checkedTo ?? null,
       baselined: account.venue?.baselined === true,
       unread: isUnread(auditsOf(account.id)[0]),

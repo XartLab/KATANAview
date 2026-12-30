@@ -5,7 +5,7 @@ import type { Account, Intent, Order, Trade } from '@katanaview/ledger'
 import type { LedgerWatchItem, TradingState, TradingWatchItem } from '@katanaview/market/wire/trading'
 import { MAIN_PRINCIPAL } from '../access.ts'
 import { FAKE_CREDENTIALS } from './fake-okx-account.ts'
-import { startFakeOkx, type FakeOkx } from './fake-okx.ts'
+import { startFakeOkx, type FakeOkx, type FakeOkxOptions } from './fake-okx.ts'
 import { createMemoryVault } from './memory-vault.ts'
 import { until } from './okx-rig.ts'
 import { createLiveSources, type LiveSources } from '../exchanges/okx/live.ts'
@@ -26,8 +26,13 @@ export async function stop() {
   fake = live = abort = null
 }
 
-export async function start(options: { hedge?: boolean; acctLv?: string; sideLookupTimeoutMs?: number } = {}) {
-  fake = await startFakeOkx()
+export async function start(
+  options: { hedge?: boolean; acctLv?: string; sideLookupTimeoutMs?: number } & Pick<
+    FakeOkxOptions,
+    'demoInstruments'
+  > = {},
+) {
+  fake = await startFakeOkx({ demoInstruments: options.demoInstruments })
   fake.account.setConfig({
     perm: 'read_only,trade',
     ...(options.hedge ? { posMode: 'long_short_mode' } : {}),

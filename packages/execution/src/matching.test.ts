@@ -63,6 +63,18 @@ function run(orders: EngineOrder[], prints: Print[], rules: MatchRules = RULES):
   return out
 }
 
+it('按标记价移动的止损不随缺少标记价的成交上移', () => {
+  const stop = order({ side: 'sell', type: 'stop', qty: 1, stop: 93 })
+  stop.triggerOn = 'mark'
+  const move = (row: EngineOrder, seen: Dec) => {
+    row.stop = seen.minus(5)
+  }
+  matchPrint([stop], print(101, 115, 1), RULES, remaining, undefined, '', move)
+  expect(canon(stop.stop!)).toBe('93')
+  matchPrint([stop], { ...print(102, 115, 1), mark: dec('110') }, RULES, remaining, undefined, '', move)
+  expect(canon(stop.stop!)).toBe('105')
+})
+
 describe('回放撮合：市价', () => {
   it('从提交之后的第一笔起，按每笔的成交价吃每笔的量；提交同一毫秒的不算', () => {
     const buy = order({ id: 'B', qty: 5 })

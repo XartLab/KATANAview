@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vite-plus/test'
+import { worktreeFiles } from './worktree-files.mjs'
 
 // 合并机器人按 contracts/protected_paths.v1.txt 分「要 AI 审」与「门禁过就合」。匹配写法照机器人那边（k-atana 的
 // scripts/validate/protected_paths.py）：以 / 结尾是目录，含 * 是整条路径的通配（* 跨 /），其余是一个文件。
@@ -11,9 +11,7 @@ const rules = readFileSync(resolve(root, 'contracts/protected_paths.v1.txt'), 'u
   .split('\n')
   .map((line) => line.trim())
   .filter((line) => line !== '' && !line.startsWith('#'))
-const files = execFileSync('git', ['ls-files'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
-  .split('\n')
-  .filter(Boolean)
+const files = worktreeFiles([], root)
 
 const matches = (rule: string, path: string) => {
   if (rule.includes('*'))
@@ -31,11 +29,14 @@ describe('受保护路径清单', () => {
     'bridges/qmt/katanaqmt/xt_adapter.py',
     'packages/service/src/exchanges/qmt/manager.ts',
     'packages/service/src/exchanges/okx/trade/rest.ts',
+    'packages/service/src/exchanges/binance/account/trade.ts',
+    'packages/service/src/exchanges/async-venue.ts',
+    'packages/service/src/exchanges/direct-engine.ts',
     'packages/execution/src/gateway.ts',
     'packages/ledger/src/ledger-store.ts',
     'packages/desktop/src/master-key.ts',
     'packages/service/src/backup/service.ts',
-    'src/panels/dom/use-dom-trading.ts',
+    'src/panels/ledger-tables/use-panel-trading.ts',
     'src/shell/connections/ConnectionForm.tsx',
     'src/workspace/store.ts',
     'src/shell/agents/PendingQueueDialog.tsx',

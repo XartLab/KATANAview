@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { canon, D, dec, exitLegOf, isMultiple, type Account, type Order } from '@katanaview/ledger'
+import { canon, D, dec, exitLegOf, isMultiple, parseDec, type Account, type Order } from '@katanaview/ledger'
 import type {
   Venue,
   VenueLookup,
@@ -8,7 +8,9 @@ import type {
   VenueResult,
   VenueUpdate,
 } from '@katanaview/execution/venues'
-import type { TickerQuote } from './ticker-quotes.ts'
+import type { MarkPrices } from './mark-price.ts'
+import type { TickerQuotes } from './ticker-quotes.ts'
+import type { ConnectionEnv } from '../account/credentials.ts'
 import { KATANA_ORDER_TAG } from '@katanaview/market/wire/account'
 import { type Message } from '@katanaview/market/wire/message'
 import type { OkxMeta } from '../mapping.ts'
@@ -21,8 +23,10 @@ import type {
   OkxPlaceParams,
   OkxTpSlParams,
   OkxTradeRest,
-  TradeOutcome,
 } from './rest.ts'
+import type { TradeOutcome } from '../../direct.ts'
+
+export type EnvPrices = { mark: Omit<MarkPrices, 'close'>; quotes: Omit<TickerQuotes, 'close'> }
 
 /* oxlint-disable katana-i18n/no-cjk-literal -- 这个文件里的中文字面量是写进订单备注与日志的存档文字，不随界面语言变；给用户看的话都是带 i18n 注释的 Message */
 // OKX 场所（#407，ADR 0029 与 docs/architecture/trading/gateway.md「订单是异步的」）：实现网关的 Venue 接口，只有网关调它。
@@ -49,20 +53,17 @@ export type OkxTradeSession = {
 export type OkxVenueOptions = {
   lookup: VenueLookup
   /** 账户通道现在的交易会话；账户没连上是 null。 */
-  session: () => OkxTradeSession | null
+  /** 这个账户的交易会话；没有是 null（不许退到别的账户的会话）。不给 identity 只问「有没有连着的」。 */
+  session: (identity?: { uid: string; env: string }) => OkxTradeSession | null
   /** 能力或状态变了通知（账户管理器的 watch）：重连以后据此核实待核实的单。 */
   watch: (listener: () => void) => () => void
   /** 品种目录（ref → 面值、步长）；读到之前是 null，下单被拒并说明。 */
-  metas: () => ReadonlyMap<string, OkxMeta> | null
-  /** 标记价（OKX 公开的 mark-price 通道，mark-price.ts）：watch 开始订，price 取最近一次；没有是 null，不猜。 */
-  mark?: {
-    watch: (instId: string) => void
-    price: (instId: string) => string | null
-    /** 最近一次推来的时刻（毫秒）。 */
-    at: (instId: string) => number | null
-  }
-  /** 最新成交价与买一卖一（tickers 通道，ticker-quotes.ts）：到达价用；不给就只有标记价。 */
-  quotes?: { watch: (instId: string) => void; get: (instId: string) => TickerQuote | null }
+  metas: (env: ConnectionEnv) => ReadonlyMap<string, OkxMeta> | null
+  /**
+   * 两个环境各自的标记价与最新价（公开通道，mark-price.ts、ticker-quotes.ts）。模拟盘和实盘是两个市场，价不一样
+   * （2026-12-29 实测 AAVE 永续差 0.8%）：每个账户只用自己那个环境的，两边可以同时连着。
+   */
+  prices?: Record<OkxTradeSession['env'], EnvPrices>
   now?: () => number
   log?: (message: string) => void
 }
@@ -85,7 +86,7 @@ const NO_METAS: Message = /*i18n*/ {
 
 const NO_OCO_LINK: Message = /*i18n*/ {
   id: 'service.okx.trade.noProtection',
-  message: 'OKX 账户现在不能给已有的持仓单独加止盈止损：下单时一起带上',
+  message: 'OKX 的两条保护腿要作为同一张算法单提交，不能把新腿接到已有委托上',
 }
 const SPOT_LAST_ONLY: Message = /*i18n*/ {
   id: 'service.okx.trade.spotTriggerLast',
@@ -94,6 +95,15 @@ const SPOT_LAST_ONLY: Message = /*i18n*/ {
 const NO_STOP_BRACKET: Message = /*i18n*/ {
   id: 'service.okx.trade.stopNoBracket',
   message: 'OKX 的条件单（止损、止损限价）不能同时带止盈止损：先下条件单，再单独设',
+}
+
+const INVALID_AMEND: Message = /*i18n*/ {
+  id: 'service.okx.trade.noAmendExit',
+  message: '这张 OKX 委托不支持修改这些字段',
+}
+const AMENDING: Message = /*i18n*/ {
+  id: 'service.okx.trade.amending',
+  message: '这张条件单的上一次修改还没核实，请稍后再改',
 }
 
 const NO_ATTACHED: Message = /*i18n*/ {
@@ -155,23 +165,25 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
   function usable(account: Account): { ok: true; session: OkxTradeSession } | Fail {
     const identity = identityOf(account)
     if (!identity) return no('venue', NOT_OKX)
-    const session = options.session()
+    const session = options.session(identity)
     if (!session || session.uid !== identity.uid || session.env !== identity.env) return no('venue', OFFLINE)
     if (!session.permissions.includes('trade')) return no('venue', NO_PERMISSION)
     return { ok: true, session }
   }
 
-  const metaOf = (ref: string): OkxMeta | null | 'loading' => {
-    const metas = options.metas()
+  /** 按账户所在的环境取规格：模拟盘与实盘的面值、步长不同（#3546）。 */
+  const metaOf = (account: Account, ref: string): OkxMeta | null | 'loading' => {
+    const metas = options.metas(identityOf(account)?.env === 'live' ? 'live' : 'demo')
     return metas === null ? 'loading' : (metas.get(ref) ?? null)
   }
 
   /** 台账的基础币数量 → OKX 的下单数量（永续是张，现货是基础币）；不是 lotSz 的整数倍、小于最小量、算不了就是错误说明。 */
   function sizeOf(
+    account: Account,
     ref: string,
     qty: string,
   ): { ok: true; sz: string; meta: OkxMeta } | { ok: false; code: 'invalid' | 'unknown' | 'venue'; message: Message } {
-    const meta = metaOf(ref)
+    const meta = metaOf(account, ref)
     if (meta === 'loading') return no('venue', NO_METAS)
     if (meta === null)
       return no(
@@ -222,6 +234,28 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
     exitLegOf(order) !== null && (order.exchangeOrderId ?? '').startsWith('bracket:')
   /** 单独下的条件单（止损、止损限价，#1702）：OKX 里是条件单（order-algo），不是普通委托；括号单的出场单另算（isAlgoChild）。 */
   const isStandaloneStop = (order: Pick<Order, 'type'>): boolean => order.type === 'stop' || order.type === 'stop_limit'
+  /**
+   * 永续净持仓上只减仓的止损：计划单不收只减仓（51205，2026-12-29 模拟盘实测），发成止盈止损单。
+   * 网关代管的腿（emul:）发单时带了只减仓，台账那一行没有这个标记，改价时也要认出来，不然会按计划单改错字段。
+   */
+  const isReducingStop = (
+    order: Pick<Order, 'type' | 'accountId'> & {
+      reduceOnly?: boolean | undefined
+      posSide?: unknown
+      exchangeOrderId?: string | null
+    },
+    meta: OkxMeta,
+  ): boolean => {
+    if (!isStandaloneStop(order) || meta.product !== 'perp' || order.posSide) return false
+    if (order.reduceOnly === true) return true
+    // 双向持仓的代管腿按方向腿发，是计划单
+    const account = lookup.account(order.accountId)
+    return (
+      !!order.exchangeOrderId?.startsWith('emul:') &&
+      account?.positionMode !== 'hedge' &&
+      account?.venue?.hedge !== true
+    )
+  }
   /** 同一张入场单挂出来的另一张止盈或止损（还没结束的）。 */
   const siblingsOf = (order: Order): Order[] =>
     lookup
@@ -233,6 +267,8 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
    */
   const pairClientId = (order: Order): string => {
     // 下单时写进台账的第一条腿就是当时的领头（有止盈是止盈）；后来用 amendBracket 加的那一边排在后面，号不变
+    const group = order.exchangeOrderId
+    if (group?.startsWith('bracket:') && group.endsWith(':oco')) return lookup.clientId(group.slice(8, -4))
     const legs = lookup.legsOf(order.id)
     return lookup.clientId((legs[0] ?? order).id)
   }
@@ -258,6 +294,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
     // 止盈止损放进同一项 attachAlgoOrds（tp+sl 一起），不带 sz：OKX 把它挂成一对 OCO、按实际成交量保护。
     // 单带 sz 会进「分批止盈」，数量被钉死在原委托量，部分成交后保护单比持仓大（#2332）。
     // 这一项只有一个 attachAlgoClOrdId，台账里止盈、止损两张子单共用它：取止盈那张的客户端号，没有止盈就取止损的（pairClientId）。
+
     const takeProfit = order.bracket?.takeProfit
     const stopLoss = order.bracket?.stopLoss
     const leader = takeProfit ?? stopLoss
@@ -301,24 +338,43 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
     }
   }
 
-  /** 现货把撤掉的止盈止损挂回：还是一项，两边都有就是 OCO。客户端号是这张单自己的（有止盈是止盈那张，见 pairClientId）。 */
+  /** 单独挂的保护单，两边都有就是 OCO。客户端号用领头单的。 */
   const tpSlParamsOf = (
     order: VenueOrderIn,
+    account: Account,
     { takeProfit, stopLoss }: NonNullable<VenueOrderIn['oco']>,
     sz: string,
     meta: OkxMeta,
-  ): OkxTpSlParams => ({
-    instId: meta.instId,
-    tdMode: 'cash',
-    algoClOrdId: lookup.clientId(order.id),
-    tag: KATANA_ORDER_TAG,
-    side: order.side,
-    ordType: takeProfit && stopLoss ? 'oco' : 'conditional',
-    sz,
-    tgtCcy: 'base_ccy',
-    ...(takeProfit ? { tpTriggerPx: takeProfit.price, tpOrdPx: '-1' as const } : {}),
-    ...(stopLoss ? { slTriggerPx: stopLoss.stopPrice, slOrdPx: '-1' as const } : {}),
-  })
+  ): OkxTpSlParams => {
+    const perp = meta.product === 'perp'
+    const mode =
+      order.marginMode ?? account.margin?.find((item) => item.instrument === order.instrument)?.mode ?? 'cross'
+    return {
+      instId: meta.instId,
+      ...(perp
+        ? { tdMode: mode, reduceOnly: true as const }
+        : { tdMode: 'cash' as const, tgtCcy: 'base_ccy' as const }),
+      algoClOrdId: lookup.clientId(order.id),
+      tag: KATANA_ORDER_TAG,
+      side: order.side,
+      ordType: takeProfit && stopLoss ? 'oco' : 'conditional',
+      sz,
+      ...(takeProfit
+        ? {
+            tpTriggerPx: takeProfit.price,
+            tpOrdPx: '-1' as const,
+            ...(perp ? { tpTriggerPxType: takeProfit.triggerPxType ?? 'last' } : {}),
+          }
+        : {}),
+      ...(stopLoss
+        ? {
+            slTriggerPx: stopLoss.stopPrice,
+            slOrdPx: '-1' as const,
+            ...(perp ? { slTriggerPxType: stopLoss.triggerPxType ?? 'last' } : {}),
+          }
+        : {}),
+    }
+  }
 
   /**
    * 现货市价触发的买单：OKX 只认按计价币（USDT）的数量，界面的基础币数量换成金额 sz = 数量 × 触发价（向下取到分，保守；
@@ -350,10 +406,22 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
    *   - 现货 trigger 市价卖：基础币数量，带不带 tgtCcy base_ccy 都通过；
    *   - 触发带限价（orderPx 是价格）：买卖都按基础币数量。
    */
-  function algoParamsOf(order: VenueOrderIn, account: Account, sz: string, meta: OkxMeta): OkxAlgoParams {
+  function algoParamsOf(
+    order: VenueOrderIn,
+    account: Account,
+    sz: string,
+    meta: OkxMeta,
+  ): OkxAlgoParams | OkxTpSlParams {
     const perp = meta.product === 'perp'
     const saved = (account.margin ?? []).find((item) => item.instrument === order.instrument)
     const market = order.type === 'stop'
+    if (isReducingStop(order, meta))
+      return {
+        ...tpSlParamsOf(order, account, {}, sz, meta),
+        slTriggerPx: order.stopPrice ?? '',
+        slTriggerPxType: order.triggerPxType ?? 'last',
+        slOrdPx: market ? '-1' : (order.price ?? ''),
+      }
     const quoteBuy = quoteBuyOf(order, meta)
     return {
       instId: meta.instId,
@@ -367,7 +435,6 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       triggerPx: order.stopPrice ?? '',
       triggerPxType: order.triggerPxType ?? 'last',
       orderPx: market ? '-1' : (order.price ?? ''),
-      ...(perp && order.reduceOnly && !order.posSide ? { reduceOnly: true } : {}),
       ...(quoteBuy && 'sz' in quoteBuy ? { tgtCcy: 'quote_ccy' as const } : {}),
       ...(!perp && market && order.side === 'sell' ? { tgtCcy: 'base_ccy' as const } : {}),
     }
@@ -425,7 +492,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
         const account = lookup.account(order.accountId)
         const checked = account ? usable(account) : null
         if (!account || !checked || !checked.ok) continue
-        const meta = metaOf(order.instrument)
+        const meta = metaOf(account, order.instrument)
         if (meta === 'loading' || meta === null) continue
         // 条件单在 OKX 里是算法单，按 algoClOrdId 查（GET /trade/order-algo），不在普通委托里（#1702）
         const found =
@@ -594,7 +661,207 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
     })
   }
 
-  const stopWatching = options.watch(() => void verify())
+  const live = (order: Order) => order.state === 'working' || order.state === 'partial'
+  // 一对止盈止损在 OKX 只有一张算法单。核实期间也占用它，不能让手动与自动改单交叠。
+  const amending = new Set<string>()
+  const checks = new Map<string, ReturnType<typeof setTimeout>>()
+  async function amendAlgo(
+    order: Order,
+    rest: OkxTradeRest,
+    request: Parameters<OkxTradeRest['amendAlgo']>[0],
+    patch: Parameters<Venue['amend']>[1],
+  ) {
+    const key = request.algoClOrdId
+    const finish = (why?: string, state = 'live', actual?: string, passing = false) => {
+      if (!amending.delete(key)) return
+      const current = lookup.order(order.id)
+      const orders: VenueOrderChange[] = []
+      if (current && live(current)) {
+        const change = algoState(current, state, now())
+        if (actual !== undefined) {
+          change.stopPrice = actual
+          if (current.exit)
+            change.exit = { ...current.exit, ...(patch.exit?.trailFrom ? { trailFrom: patch.exit.trailFrom } : {}) }
+        } else if (why) {
+          change.comment = why
+          // 限频是一时的，不停规则：下一笔价会再试
+          if (patch.automatic === true && current.exit && !passing) change.exit = { ...current.exit, fault: why }
+        } else {
+          if (patch.stopPrice !== undefined) change.stopPrice = patch.stopPrice
+          if (patch.price !== undefined) change.price = patch.price
+          if (patch.triggerPxType) change.triggerPxType = patch.triggerPxType
+          if (patch.exit) change.exit = patch.exit
+          if (patch.qty) change.qty = patch.qty
+        }
+        orders.push(change)
+        if (isAlgoChild(current) && (change.endedAt !== null || (!why && (patch.qty || patch.pairedProfit)))) {
+          for (const sibling of siblingsOf(current)) {
+            const other = algoState(sibling, state, change.endedAt ?? now())
+            if (!why && patch.qty) other.qty = patch.qty
+            if (!why && patch.pairedProfit?.id === sibling.id) {
+              other.price = patch.pairedProfit.price
+              other.triggerPxType = patch.pairedProfit.triggerPxType
+            }
+            orders.push(other)
+          }
+        }
+      }
+      emit({
+        orders,
+        ...(patch.automatic === true ? { amended: [order.id] } : {}),
+        // 没改成也是有了结论：网关那边的在途标记要放开，不然这张单再也改不了
+        ...(why || actual !== undefined ? { amendRejected: order.id } : {}),
+      })
+    }
+    const outcome = await rest.amendAlgo(request)
+    if (outcome.kind === 'ok') return finish()
+    if (outcome.kind === 'rejected')
+      return finish(
+        `OKX 拒绝改单：${outcome.message}（${outcome.code}）`,
+        'live',
+        undefined,
+        String(outcome.code) === '50011',
+      )
+
+    // 无回话不是拒单。只重查，不重发。缺字段时不能把旧的保护状态当成修改成功。
+    const check = async () => {
+      checks.delete(key)
+      if (!amending.has(key)) return
+      const current = lookup.order(order.id)
+      if (!current || !live(current)) return finish()
+      const account = lookup.account(order.accountId)
+      const checked = account && usable(account)
+      const found = checked?.ok ? await checked.session.rest.algoOrder({ algoClOrdId: key }) : null
+      if (!amending.has(key)) return
+      const raw = found?.kind === 'ok' ? found.data : null
+      if (found?.kind === 'ok' && found.data === null) return finish('OKX 里没有这张算法单，已标未送达', 'order_failed')
+      if (
+        raw &&
+        ['canceled', 'order_failed', 'partially_failed', 'effective', 'partially_effective'].includes(raw.state)
+      )
+        return finish(`OKX 条件单已经结束或触发（${raw.state}）`, raw.state)
+      if (raw && (raw.state === 'live' || raw.state === 'pause')) {
+        if (patch.automatic && patch.stopPrice) {
+          const actual = parseDec(request.newSlTriggerPx ? raw.slTriggerPx : raw.triggerPx)
+          if (actual?.gt(0) && !actual.eq(patch.stopPrice)) return finish(undefined, raw.state, canon(actual))
+        }
+        const fields = [
+          [request.newSlTriggerPx, raw.slTriggerPx],
+          [request.newTpTriggerPx, raw.tpTriggerPx],
+          [request.newTriggerPx, raw.triggerPx],
+          [request.newOrdPx, raw.orderPx],
+          // '-1' 是触发后市价，没有委托价可核实
+          [request.newSlOrdPx === '-1' ? undefined : request.newSlOrdPx, raw.slOrdPx],
+          [request.newSz, raw.sz],
+        ] as const
+        let missing = false
+        for (const [wanted, actual] of fields) {
+          if (wanted === undefined) continue
+          const value = parseDec(actual)
+          if (!value?.gt(0)) missing = true
+          else if (!value.eq(wanted)) return finish(`OKX 核实改单未生效：实际值 ${actual}，申请值 ${wanted}`)
+        }
+        if (patch.triggerPxType) {
+          const type = request.newSlTriggerPx ? raw.slTriggerPxType : raw.tpTriggerPxType
+          if (!type) missing = true
+          else if (type !== patch.triggerPxType) return finish(`OKX 核实触发价类型未生效：${type}`)
+        }
+        if (!missing) return finish()
+      }
+      const timer = setTimeout(() => void check(), VERIFY_SOON_MS)
+      timer.unref?.()
+      checks.set(key, timer)
+    }
+    await check()
+  }
+
+  /**
+   * 普通委托改单没有回话：不当成改好，也不重发，查它在 OKX 上的实际价格和数量写回台账，网关才放开这张单（#3563）。
+   * 请求可能晚到，还是旧值就隔一会儿再查两次；查不到就接着查，直到有结论。
+   */
+  async function settleAmend(orderId: string, patch: Parameters<Venue['amend']>[1], why: string): Promise<void> {
+    const order = lookup.order(orderId)
+    const account = order && lookup.account(order.accountId)
+    if (!order || !account || !live(order)) return
+    const key = lookup.clientId(orderId)
+    const checked = usable(account)
+    const meta = metaOf(account, order.instrument)
+    if (checked.ok && meta !== 'loading' && meta !== null) {
+      const qtyOf = (raw: OkxOrderRaw) =>
+        canon(dec(raw.sz).times(meta.product === 'spot' ? dec('1') : dec(String(meta.ctVal))))
+      const isOpen = (raw: OkxOrderRaw) => ['working', 'partial'].includes(STATE[raw.state] ?? 'canceled')
+      const unchanged = (raw: OkxOrderRaw) =>
+        isOpen(raw) &&
+        ((patch.price !== undefined && !dec(raw.px || '0').eq(patch.price)) ||
+          (patch.qty !== undefined && !dec(qtyOf(raw)).eq(patch.qty)))
+      const found = await lookAfter(
+        () => checked.session.rest.order({ instId: meta.instId, clOrdId: key }),
+        unchanged,
+        true,
+      )
+      const current = lookup.order(orderId)
+      if (!current || !live(current)) return
+      if (found.kind === 'ok' && found.data !== null) {
+        const raw = found.data
+        return emit({
+          amendRejected: orderId,
+          orders: [
+            {
+              ...realState(current, raw, meta),
+              ...(isOpen(raw) ? { qty: qtyOf(raw), ...(raw.px ? { price: canon(dec(raw.px)) } : {}) } : {}),
+              comment: `改单没有回话：${why}，已按 OKX 上的实际委托更新`,
+            },
+          ],
+        })
+      }
+    }
+    clearTimeout(checks.get(key))
+    const timer = setTimeout(() => {
+      checks.delete(key)
+      void settleAmend(orderId, patch, why)
+    }, VERIFY_SOON_MS)
+    timer.unref?.()
+    checks.set(key, timer)
+  }
+
+  // 行情按交易所代码推送，网关认品种 ref。只给这个场所订过的品种转发。
+  const instruments = new Map<string, string>()
+  const priceListeners = new Set<Parameters<NonNullable<Venue['onPrice']>>[0]>()
+  /** 账户自己那个环境的价；账户通道没连着就没有价，不拿另一个市场的顶替。 */
+  const pricesOf = (account: Account): EnvPrices | null => {
+    const identity = identityOf(account)
+    const session = identity && options.session(identity)
+    return session ? (options.prices?.[session.env] ?? null) : null
+  }
+  const unlinkPrices = [...new Set(Object.values(options.prices ?? {}))].flatMap((source) => {
+    const changed = (instId: string) => {
+      const instrument = instruments.get(instId)
+      if (!instrument || !priceListeners.size) return
+      const prices = { last: source.quotes.get(instId)?.last ?? null, mark: source.mark.price(instId) }
+      for (const listener of priceListeners) listener(instrument, prices, (account) => pricesOf(account) === source)
+    }
+    return [source.quotes.onPrice(changed), source.mark.onPrice(changed)]
+  })
+  // 目录没读到、账户没连着时先记下，等通知来了再订
+  const awaiting = new Map<string, { account: Account; instrument: string }>()
+  function watchPrice(account: Account, instrument: string) {
+    const key = `${account.id} ${instrument}`
+    const meta = metaOf(account, instrument)
+    const prices = pricesOf(account)
+    if (meta === 'loading' || (meta && !prices)) {
+      awaiting.set(key, { account, instrument })
+      return
+    }
+    awaiting.delete(key)
+    if (!meta) return
+    instruments.set(meta.instId, instrument)
+    prices?.mark.watch(meta.instId)
+    prices?.quotes.watch(meta.instId)
+  }
+  const stopWatching = options.watch(() => {
+    for (const { account, instrument } of awaiting.values()) watchPrice(account, instrument)
+    void verify()
+  })
 
   // ---- Venue ----
 
@@ -615,12 +882,13 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       const result = usable(account)
       if (!result.ok) return result
       if (amendment && !amendment.quantityChanged) return { ok: true }
-      const sized = sizeOf(order.instrument, order.qty)
+      const sized = sizeOf(account, order.instrument, order.qty)
       if (!sized.ok) return sized
       // 市价单没有自己的价，风险要按标记价算：还没收到就拒并说明（已经开始订了，稍后再试），不拿别的价顶
-      if (!amendment && order.type === 'market' && options.mark) {
-        options.mark.watch(sized.meta.instId)
-        if (options.mark.price(sized.meta.instId) === null)
+      const marks = pricesOf(account)?.mark
+      if (!amendment && order.type === 'market' && marks) {
+        marks.watch(sized.meta.instId)
+        if (marks.price(sized.meta.instId) === null)
           return no(
             'venue',
             /*i18n*/ {
@@ -632,16 +900,25 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       }
       return { ok: true }
     },
+    lot: (account, instrument) => {
+      const meta = metaOf(account, instrument)
+      if (meta === 'loading' || meta === null || meta.inverse || meta.lotSz === undefined) return null
+      const base = (size: number) =>
+        canon(meta.product === 'spot' ? dec(String(size)) : dec(String(size)).times(dec(String(meta.ctVal))))
+      return { qtyStep: base(meta.lotSz), minQty: base(meta.minSz ?? meta.lotSz) }
+    },
     now: () => now(),
     configure: () => {},
     unsupportedOcoLink: NO_OCO_LINK,
     submit: (order, account): VenueResult => {
       const checked = usable(account)
       if (!checked.ok) return checked
-      if (order.link === 'oco') return no('invalid', NO_OCO_LINK)
-      const sized = sizeOf(order.instrument, order.qty)
+      if (order.link === 'oco' && !order.oco) return no('invalid', NO_OCO_LINK)
+      const sized = sizeOf(account, order.instrument, order.qty)
       if (!sized.ok) return sized
       const picked = [
+        order.oco?.takeProfit?.triggerPxType,
+        order.oco?.stopLoss?.triggerPxType,
         order.bracket?.takeProfit?.triggerPxType,
         order.bracket?.stopLoss?.triggerPxType,
         order.triggerPxType,
@@ -649,7 +926,9 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       if (sized.meta.product !== 'perp' && picked.some((type) => type && type !== 'last'))
         return no('invalid', SPOT_LAST_ONLY)
       if (order.oco) {
-        void send(order, checked.session, tpSlParamsOf(order, order.oco, sized.sz, sized.meta))
+        if (order.posSide || (order.oco.takeProfit ?? order.oco.stopLoss)?.id !== order.id)
+          return no('invalid', NO_OCO_LINK)
+        void send(order, checked.session, tpSlParamsOf(order, account, order.oco, sized.sz, sized.meta))
         return { ok: true, pending: true }
       }
       if (isStandaloneStop(order)) {
@@ -665,6 +944,11 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       void send(order, checked.session, params)
       return { ok: true, pending: true }
     },
+    amending: (orderId) => {
+      const order = lookup.order(orderId)
+      const key = order && isAlgoChild(order) ? pairClientId(order) : lookup.clientId(orderId)
+      return amending.has(key) || cancellingAlgos.has(key)
+    },
     amend: (orderId, patch) => {
       const order = lookup.order(orderId)
       const account = order ? lookup.account(order.accountId) : undefined
@@ -672,81 +956,85 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
         return no('unknown', /*i18n*/ { id: 'service.okx.trade.noOrder', message: '没有这张订单' })
       const checked = usable(account)
       if (!checked.ok) return checked
-      if (isAlgoChild(order) || (patch.stopPrice !== undefined && !isStandaloneStop(order)))
-        return no(
-          'invalid',
-          /*i18n*/ {
-            id: 'service.okx.trade.noAmendExit',
-            message: 'OKX 账户现在不能改止盈止损：撤掉重挂',
-          },
-        )
-      const sized = patch.qty === undefined ? null : sizeOf(order.instrument, patch.qty)
+      const sized = patch.qty === undefined ? null : sizeOf(account, order.instrument, patch.qty)
       if (sized && !sized.ok) return sized
-      const meta = metaOf(order.instrument)
+      const meta = metaOf(account, order.instrument)
       if (meta === 'loading' || meta === null) return no('venue', NO_METAS)
       // 按金额下的单，改数量或触发价都要重算金额（跟首单同一个换算）
       const quoteBuy = isStandaloneStop(order)
         ? quoteBuyOf({ ...order, qty: patch.qty ?? order.qty, stopPrice: patch.stopPrice ?? order.stopPrice }, meta)
         : null
       if (quoteBuy && 'tooSmall' in quoteBuy) return no('invalid', quoteBuy.tooSmall)
-      // 条件单改触发价与委托价走 amend-algos（#1702）；普通委托走 amend-order
-      const request = isStandaloneStop(order)
-        ? {
-            instId: meta.instId,
-            algoClOrdId: lookup.clientId(order.id),
-            ...(quoteBuy ? { newSz: quoteBuy.sz } : sized ? { newSz: sized.sz } : {}),
-            ...(patch.stopPrice === undefined ? {} : { newTriggerPx: patch.stopPrice }),
-            ...(patch.price === undefined ? {} : { newOrdPx: patch.price }),
-          }
-        : {
-            instId: meta.instId,
-            clOrdId: lookup.clientId(order.id),
-            ...(sized ? { newSz: sized.sz } : {}),
-            ...(patch.price === undefined ? {} : { newPx: patch.price }),
-          }
-      const call =
-        'algoClOrdId' in request ? checked.session.rest.amendAlgo(request) : checked.session.rest.amend(request)
-      void call.then((outcome) => {
-        if (outcome.kind === 'ok') {
-          // 条件单改成了：OKX 没有推送（orders 频道只推普通委托），台账里的触发价、委托价、数量由这里改
-          const current = isStandaloneStop(order) ? lookup.order(order.id) : undefined
-          if (current)
-            emit({
-              orders: [
-                {
-                  orderId: current.id,
-                  state: current.state,
-                  filledQty: current.filledQty,
-                  avgPrice: current.avgPrice,
-                  endedAt: null,
-                  ...(patch.stopPrice === undefined ? {} : { stopPrice: patch.stopPrice }),
-                  ...(patch.price === undefined ? {} : { price: patch.price }),
-                  ...(patch.qty === undefined ? {} : { qty: patch.qty }),
-                },
-              ],
-            })
-          return
-        }
-        const why =
-          outcome.kind === 'rejected'
-            ? `OKX 拒绝改单：${outcome.message}（${outcome.code}）`
-            : `改单没有回话：${outcome.message}，以 OKX 的实际委托为准`
-        const current = lookup.order(order.id)
-        if (!current) return
-        emit({
-          ...(outcome.kind === 'rejected' ? { amendRejected: order.id } : {}),
-          orders: [
-            {
-              orderId: current.id,
-              state: current.state,
-              filledQty: current.filledQty,
-              avgPrice: current.avgPrice,
-              endedAt: null,
-              comment: why,
+      const leg = isAlgoChild(order) ? exitLegOf(order)?.leg : undefined
+      if (leg && !order.exchangeOrderId?.endsWith(':oco')) {
+        const entry = lookup.order(order.parentId ?? order.exchangeOrderId!.slice(8))
+        if (!entry || live(entry))
+          return no(
+            'invalid',
+            /*i18n*/ {
+              id: 'service.okx.trade.entryPending',
+              message: '入场单还没结束，请通过入场单修改止盈止损',
             },
-          ],
+          )
+      }
+      if (leg || isStandaloneStop(order)) {
+        if (meta.product !== 'perp' && patch.triggerPxType && patch.triggerPxType !== 'last')
+          return no('invalid', SPOT_LAST_ONLY)
+        const key = leg ? pairClientId(order) : lookup.clientId(order.id)
+        if (amending.has(key)) return no('venue', AMENDING)
+        const trigger = patch.triggerPxType ?? order.triggerPxType ?? 'last'
+        const price = patch.price ?? order.price
+        const stopPrice = patch.stopPrice ?? order.stopPrice
+        const changePrice =
+          patch.price !== undefined || patch.stopPrice !== undefined || !!patch.triggerPxType || !!patch.exit
+        const request: Parameters<OkxTradeRest['amendAlgo']>[0] = {
+          instId: meta.instId,
+          algoClOrdId: key,
+          ...(quoteBuy ? { newSz: quoteBuy.sz } : sized ? { newSz: sized.sz } : {}),
+        }
+        if (changePrice && leg === 'stopLoss' && stopPrice && patch.price === undefined) {
+          request.newSlTriggerPx = stopPrice
+          request.newSlOrdPx = '-1'
+          if (meta.product === 'perp') request.newSlTriggerPxType = trigger
+          if (patch.pairedProfit) {
+            request.newTpTriggerPx = patch.pairedProfit.price
+            request.newTpOrdPx = '-1'
+            if (meta.product === 'perp') request.newTpTriggerPxType = patch.pairedProfit.triggerPxType
+          }
+        } else if (changePrice && leg === 'takeProfit' && price && patch.stopPrice === undefined) {
+          request.newTpTriggerPx = price
+          request.newTpOrdPx = '-1'
+          if (meta.product === 'perp') request.newTpTriggerPxType = trigger
+        } else if (!leg && isReducingStop(order, meta)) {
+          if (changePrice && stopPrice) {
+            request.newSlTriggerPx = stopPrice
+            request.newSlOrdPx = order.type === 'stop' ? '-1' : (price ?? '')
+            request.newSlTriggerPxType = trigger
+          }
+        } else if (!leg && !patch.triggerPxType) {
+          if ((patch.stopPrice || patch.exit) && stopPrice) request.newTriggerPx = stopPrice
+          if (patch.price) request.newOrdPx = patch.price
+        } else if (changePrice) return no('invalid', INVALID_AMEND)
+        amending.add(key)
+        void amendAlgo(order, checked.session.rest, request, patch)
+        return { ok: true, pending: true }
+      }
+      if (patch.stopPrice !== undefined || patch.exit || patch.triggerPxType) return no('invalid', INVALID_AMEND)
+      void checked.session.rest
+        .amend({
+          instId: meta.instId,
+          clOrdId: lookup.clientId(order.id),
+          ...(sized ? { newSz: sized.sz } : {}),
+          ...(patch.price === undefined ? {} : { newPx: patch.price }),
         })
-      })
+        .then((outcome) => {
+          if (outcome.kind === 'ok') return
+          if (outcome.kind !== 'rejected') return settleAmend(order.id, patch, outcome.message)
+          const current = lookup.order(order.id)
+          if (!current || !live(current)) return
+          const comment = `OKX 拒绝改单：${outcome.message}（${outcome.code}）`
+          emit({ amendRejected: order.id, orders: [{ ...algoState(current, 'live', now()), comment }] })
+        })
       return { ok: true, pending: true }
     },
     amendBracket: (entryId, legs) => {
@@ -765,7 +1053,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
         )
       const checked = usable(account)
       if (!checked.ok) return checked
-      const meta = metaOf(entry.instrument)
+      const meta = metaOf(account, entry.instrument)
       if (meta === 'loading' || meta === null) return no('venue', NO_METAS)
       const leader = childrenOf(entry)[0] ?? lookup.legsOf(legs.takeProfit?.id ?? legs.stopLoss?.id ?? '')[0]
       if (!leader) return no('invalid', NO_ATTACHED)
@@ -774,8 +1062,10 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       const sl = legs.stopLoss
       if (!perp && [tp?.triggerPxType, sl?.triggerPxType].some((type) => type && type !== 'last'))
         return no('invalid', SPOT_LAST_ONLY)
+      const key = pairClientId(leader)
+      if (amending.has(key)) return no('venue', AMENDING)
       const attach: OkxAmendAttachAlgo = {
-        attachAlgoClOrdId: pairClientId(leader),
+        attachAlgoClOrdId: key,
         ...(tp === undefined
           ? {}
           : tp === null
@@ -806,7 +1096,9 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
         ...(tp === null ? childrenOf(entry).filter((item) => exitLegOf(item)?.leg === 'takeProfit') : []),
         ...(sl === null ? childrenOf(entry).filter((item) => exitLegOf(item)?.leg === 'stopLoss') : []),
       ]
+      amending.add(key)
       void checked.session.rest.amend(request).then((outcome) => {
+        amending.delete(key)
         const at = now()
         const changed = (id: string, patch: Partial<VenueOrderChange>): VenueOrderChange | null => {
           const current = lookup.order(id)
@@ -823,8 +1115,16 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
         }
         if (outcome.kind === 'ok') {
           const orders = [
-            tp ? changed(tp.id, { price: tp.price }) : null,
-            sl ? changed(sl.id, { stopPrice: sl.stopPrice }) : null,
+            tp
+              ? changed(tp.id, { price: tp.price, ...(perp ? { triggerPxType: tp.triggerPxType ?? 'last' } : {}) })
+              : null,
+            sl
+              ? changed(sl.id, {
+                  stopPrice: sl.stopPrice,
+                  ...(perp ? { triggerPxType: sl.triggerPxType ?? 'last' } : {}),
+                  ...(sl.exit ? { exit: sl.exit } : {}),
+                })
+              : null,
             ...removed.map((item) => changed(item.id, { state: 'canceled', endedAt: at })),
           ].filter((item): item is VenueOrderChange => item !== null)
           return emit({ orders, bracketSettled: entry.id })
@@ -834,11 +1134,8 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
             ? `OKX 拒绝改止盈止损：${outcome.message}（${outcome.code}）`
             : `改止盈止损没有回话：${outcome.message}，以 OKX 的实际委托为准`
         log(`${entry.id} ${why}`)
-        // 新加的那一边（台账里的价就是这次要的价）记被拒；原来就有的留着，以交易所为准
-        const fresh = [
-          tp && lookup.order(tp.id)?.price === tp.price ? tp.id : null,
-          sl && lookup.order(sl.id)?.stopPrice === sl.stopPrice ? sl.id : null,
-        ].filter((id): id is string => id !== null)
+        // 新加的那一边记被拒；原来就有的留着，以交易所为准
+        const fresh = [tp?.fresh ? tp.id : null, sl?.fresh ? sl.id : null].filter((id): id is string => id !== null)
         emit({
           orders: fresh.map((id) => rejection(lookup.order(id)!, why, at)),
           ...(outcome.kind === 'rejected' ? { bracketSettled: entry.id } : {}),
@@ -852,7 +1149,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       if (!order || !account) return null
       const checked = usable(account)
       if (!checked.ok) return checked
-      const meta = metaOf(order.instrument)
+      const meta = metaOf(account, order.instrument)
       if (meta === 'loading' || meta === null) return no('venue', NO_METAS)
       const { rest } = checked.session
       if (isStandaloneStop(order) && !isAlgoChild(order)) {
@@ -895,37 +1192,38 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       void cancelPlain(rest, order.id, { instId: meta.instId, ...ref }, meta)
       return { ok: true, pending: true }
     },
-    watch: (_account, instrument) => {
-      const meta = metaOf(instrument)
-      if (meta !== 'loading' && meta !== null) {
-        options.mark?.watch(meta.instId)
-        options.quotes?.watch(meta.instId)
-      }
-    },
+    watch: watchPrice,
     knows: (orderId) => lookup.order(orderId) !== undefined,
     // 交易所场所不接回放：没有「接回」这回事，台账里的挂单就是交易所的挂单（对账由场所回报写入口做）
     restore: () => ({ ok: true }),
     lastTime: () => null,
     // 到达价的快照（#1992）：最新成交价与买一卖一来自 tickers，标记价来自 mark-price，各带自己的收到时刻；谁也不冒充谁
-    quote: (_account, instrument) => {
-      const meta = metaOf(instrument)
+    quote: (account, instrument) => {
+      const meta = metaOf(account, instrument)
       if (meta === 'loading' || meta === null) return null
-      options.quotes?.watch(meta.instId)
-      options.mark?.watch(meta.instId)
-      const ticker = options.quotes?.get(meta.instId) ?? null
-      const mark = options.mark?.price(meta.instId) ?? null
-      const markAt = options.mark?.at(meta.instId) ?? null
+      instruments.set(meta.instId, instrument)
+      watchPrice(account, instrument)
+      const prices = pricesOf(account)
+      const ticker = prices?.quotes.get(meta.instId) ?? null
+      const mark = prices?.mark.price(meta.instId) ?? null
+      const markAt = prices?.mark.at(meta.instId) ?? null
       return {
         book: ticker?.bid && ticker.ask ? { bid: ticker.bid, ask: ticker.ask, time: ticker.time } : null,
         last: ticker?.last ? { price: ticker.last, time: ticker.time } : null,
         mark: mark !== null && markAt !== null ? { price: mark, time: markAt } : null,
       }
     },
-    lastPrice: (_account, instrument) => {
-      const meta = metaOf(instrument)
+    lastPrice: (account, instrument) => {
+      const meta = metaOf(account, instrument)
       if (meta === 'loading' || meta === null) return null
-      options.mark?.watch(meta.instId)
-      return options.mark?.price(meta.instId) ?? null
+      watchPrice(account, instrument)
+      const prices = pricesOf(account)
+      // 止盈止损默认按最新价触发，方向也按它判；标记价只在还没有最新价时顶上
+      return prices?.quotes.get(meta.instId)?.last ?? prices?.mark.price(meta.instId) ?? null
+    },
+    onPrice: (listener) => {
+      priceListeners.add(listener)
+      return () => void priceListeners.delete(listener)
     },
     onUpdate: (listener) => {
       listeners.add(listener)
@@ -935,6 +1233,11 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
     },
     dispose() {
       stopWatching()
+      for (const unlink of unlinkPrices) unlink()
+      priceListeners.clear()
+      amending.clear()
+      for (const timer of checks.values()) clearTimeout(timer)
+      checks.clear()
       if (soon) clearTimeout(soon)
       listeners.clear()
     },

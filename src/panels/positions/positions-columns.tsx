@@ -32,6 +32,7 @@ import {
 } from '../ledger-tables/position-risk'
 import { PnlFillsButton } from './PnlFillsButton'
 import { CloseButton } from './CloseButton'
+import { contractsHint } from '../ledger-tables/contract-lot'
 import {
   BOOK_VIEWS,
   DEFAULT_VIEW,
@@ -67,6 +68,13 @@ export const positionColumnSpecs: ColumnSpec[] = [
   { id: 'closedPnl', label: msg`已平盈亏`, width: 120, align: 'right', visible: false },
   { id: 'fees', label: msg`手续费`, width: 100, align: 'right', visible: false },
   { id: 'close', label: msg`操作`, width: 92 },
+]
+
+export const todayPositionSpecs: ColumnSpec[] = [
+  ...positionColumnSpecs.slice(0, 2),
+  { id: 'stopDistance', label: msg`离止损`, width: 90, align: 'right' },
+  { id: 'liqDistance', label: msg`离强平`, width: 90, align: 'right' },
+  ...positionColumnSpecs.slice(2).filter((c) => c.id !== 'liqDistance'),
 ]
 
 export const positionFields: FieldSpec[] = [
@@ -127,7 +135,8 @@ export function sizeText(row: BookRow): string {
   const side = sideOf(row.qty)
   const held = formatQty(dec(row.qty).abs().toFixed(), row.qtyPlaces)
   const sellable = sellableShort(row)
-  const size = sellable === null ? held : `${held} / ${formatQty(sellable, row.qtyPlaces)}`
+  const amount = sellable === null ? held : `${held} / ${formatQty(sellable, row.qtyPlaces)}`
+  const size = row.lot ? `${amount} ${row.lot.unit}` : amount
   if (side === null) return size
   const name = side === 'long' ? t`多` : t`空`
   return `${name} ${size}`
@@ -289,7 +298,10 @@ export const positionColumns: DataColumn<BookRow>[] = [
     text: sizeText,
     sort: (row) => sortValue(row, 'size'),
     tone: sizeTone,
-    title: sellableNote,
+    title: (row) =>
+      [row.qty !== null && row.lot ? contractsHint(row.qty, row.lot) : undefined, sellableNote(row)]
+        .filter((part) => part !== undefined)
+        .join(' · ') || undefined,
     // 小标放在数前面：这一列右对齐，数字要跟没有小标的行对齐（不变量：数字等宽、右对齐）
     render: (row) => {
       const note = sellableShort(row) === null ? null : row
@@ -508,5 +520,32 @@ export const positionColumns: DataColumn<BookRow>[] = [
     // 复制与导出只写文字；按钮由 CloseButton 画（行尾的 ✕）
     text: (row) => (row.legs.length > 0 ? t`平仓` : ''),
     render: (row) => <CloseButton row={row} />,
+  },
+]
+
+const distance = (value: number | undefined | null) => (value == null ? DASH : `${value.toFixed(2)} %`)
+export const todayPositionColumns: DataColumn<BookRow>[] = [
+  ...positionColumns
+    .filter((c) => !['liqDistance', 'liquidation', 'margin', 'marginRatio'].includes(c.id))
+    // 这一屏不能平仓，复制和导出也不写「平仓」
+    .map((c) => (c.id === 'close' ? { ...c, text: () => '' } : c)),
+  ...(['liquidation', 'margin', 'marginRatio'] as const).map((id): DataColumn<BookRow> => ({
+    id,
+    kind: 'number',
+    sort: (row) => sortValue(row, id),
+    text: (row) => {
+      const risk = riskOne(row)
+      if (!risk || risk.stoppedAt !== null) return DASH
+      if (id === 'liquidation') return risk.liquidationPrice === null ? DASH : liquidationText(risk)
+      if (id === 'marginRatio') return risk.ratio === null ? DASH : ratioText(risk)
+      return risk.margin === null ? DASH : [marginText(risk), leverageText(risk)].filter(Boolean).join(' ')
+    },
+  })),
+  { id: 'stopDistance', kind: 'number', text: (row) => distance(row.stopDistance), sort: (row) => row.stopDistance },
+  {
+    id: 'liqDistance',
+    kind: 'number',
+    text: (row) => distance(row.risk?.stoppedAt === null ? row.risk.percent : null),
+    sort: (row) => sortValue(row, 'liqDistance'),
   },
 ]

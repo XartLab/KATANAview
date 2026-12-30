@@ -25,10 +25,18 @@ export function addCustomConnection(controller: ConsoleController, id: string, n
 export function useCustomSources(controller: ConsoleController) {
   const service = useServiceConnection()
   const up = service.status === 'connected'
-  const summaries = useSyncExternalStore(customSourceStore.subscribe, customSourceStore.summaries)
+  const summaries = useSyncExternalStore(
+    customSourceStore.subscribe,
+    customSourceStore.summaries,
+    customSourceStore.summaries,
+  )
   // 试取结果变了要重画（灯跟着走）：值本身由 customSourceStore.probe 读。
-  useSyncExternalStore(customSourceStore.subscribe, customSourceStore.probes)
-  const version = useSyncExternalStore(customSourceStore.subscribe, customSourceStore.version)
+  useSyncExternalStore(customSourceStore.subscribe, customSourceStore.probes, customSourceStore.probes)
+  const version = useSyncExternalStore(
+    customSourceStore.subscribe,
+    customSourceStore.version,
+    customSourceStore.version,
+  )
   const connections = useSelector(controller.store, (state) => state.prefs.connections)
 
   useEffect(() => {

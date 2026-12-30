@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 币安的地址、路径、权重、周期对照。只读公开行情，不碰任何账户、下单、带签名的接口（代码里没有 Key，也没有签名）。
+// 币安的地址、路径、权重、周期对照。只有公开行情；账户与下单的地址在 account/endpoints.ts。
 //
 // 出处（2026-10-17 读取）：
 // - 现货 REST：binance/binance-spot-api-docs 的 rest-api.md（基址、exchangeInfo、depth、aggTrades、klines、ticker/24hr 的参数与权重、

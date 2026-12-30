@@ -69,6 +69,9 @@ import type { Silence } from '../alerts/router.ts'
 import { createScriptRunner } from '../research/script-runner.ts'
 import { createWatchNotices } from './watch-notices.ts'
 import { createWatchAlerts, isWatched, type AlertScripts, type WatchResult } from './watch-alerts.ts'
+import type { EngineConnections, EngineStop } from '../engines/engine-process.ts'
+import { engineDowntime } from './engine-downtime.ts'
+import { engineOutage } from './engine-outage.ts'
 import { createMonitor, type AccountConnectionInfo, type Monitor, type MonitorSnapshot } from './monitor.ts'
 
 export type MonitorServiceOptions = {
@@ -78,6 +81,8 @@ export type MonitorServiceOptions = {
   /** 存档放在 <dataDir>/alerts.json；不给只在内存。 */
   dataDir?: string
   accounts?: { list(): readonly AccountConnectionInfo[]; watch(listener: () => void): () => void }
+  /** 面板起的引擎（engines/engine-process.ts）。只有它起的引擎，成交、止损这些由面板推手机；接外部引擎时不推。 */
+  managedEngine?: Pick<EngineConnections, 'managed' | 'watch'>
   /** 测试里换成假的 fetch、短的超时。 */
   sendOptions?: SendOptions
   /** 邮件渠道的发送选项（测试里信任自签证书、缩短重试间隔）。 */
@@ -122,6 +127,8 @@ export type AlertsView = {
 }
 
 export type MonitorService = {
+  /** 面板退出时报告工作进程的核对结果。 */
+  engineClosing(closing: Promise<EngineStop>): Promise<void>
   view(): MonitorView
   alertsView(): AlertsView
   monitor: Monitor
@@ -209,6 +216,13 @@ const unwatched = (fault: WatchFault | null | undefined) => fault != null && fau
 
 const NO_SOURCE: Message = /*i18n*/ { id: 'service.alerts.noSource', message: '本机服务没有这个品种的行情源，没法判断' }
 
+/** stderr 要出这台机器到手机上：账户号、UUID 和长串（密钥、签名、令牌的形状）先抹掉。 */
+export const redactReason = (text: string): string =>
+  text.replace(
+    /(?<![\w-])\d{12,}(?![\w-])|\b[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}\b|(?<![A-Za-z0-9+_=-])(?=[A-Za-z0-9+_=-]*\d)[A-Za-z0-9+_=-]{24,}/gi,
+    '***',
+  )
+
 export function createMonitorService(options: MonitorServiceOptions): MonitorService {
   const { scope, inbox } = options
   const clock = scope.clock
@@ -245,6 +259,9 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
   const router: Router = createRouter({
     now: clock.now,
     after,
+    pushes: (event) =>
+      event.ref === 'panel' ||
+      (event.code.startsWith('engine.') && event.code !== 'engine.report' && options.managedEngine?.managed() === true),
     destinations: () => store.resolved(),
     silences: () => store.silences(),
     publish: (input) => {
@@ -270,6 +287,25 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
     ...(options.escalateAfterMs === undefined ? {} : { escalateAfterMs: options.escalateAfterMs }),
   })
   const stops: (() => void)[] = [events.subscribe((event) => router.handle(event))]
+  // 面板起的引擎没有看护进程，重启与放弃由面板自己记（引擎已经死了，发不出这条）。
+  if (options.managedEngine) {
+    const stillUp = () => options.managedEngine!.managed()
+    const outage = engineOutage(stillUp)
+    // 这两条是面板自己记的：这时 managed() 未必为真，路由按 ref 这个记号照样推
+    const tell = (notice: { subject: string; detail: string }) =>
+      events.append({ tier: 'notice', code: 'engine.restart', ...notice, ref: 'panel' })
+    const downtime = options.dataDir
+      ? engineDowntime({ file: `${options.dataDir}/engine-alive`, now: clock.now, tell, log, stillUp })
+      : undefined
+    stops.push(
+      options.managedEngine.watch((state) => {
+        const told = outage(state)
+        if (told) tell({ subject: told.subject, detail: redactReason(told.detail).slice(-300) })
+        downtime?.see(state)
+      }),
+      () => downtime?.stop(), // 走到这里是正常关
+    )
+  }
   // 存着的智能机器人渠道：开着的连上（#3104）。
   bots.sync()
   // 急停执行了（交易模块的 risk.estop）：记一条 notice——是人自己按的，进事件流与通知中心，不推手机。
@@ -280,7 +316,7 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
           tier: 'notice',
           code: 'estop.done',
           subject: 'trading',
-          detail: `canceled ${result.canceled.length}, cancel requested ${result.requested.length}, kept ${result.kept.length}, failed ${result.failed.length}, ${result.okxUnconfirmed ? 'could not confirm with OKX, ' : ''}open positions ${result.positions.length}`,
+          detail: `canceled ${result.canceled.length}, cancel requested ${result.requested.length}, kept ${result.kept.length}, failed ${result.failed.length}, ${result.exchangeUnconfirmed ? 'could not confirm with OKX, ' : ''}open positions ${result.positions.length}`,
           at: result.at,
         }),
       ),
@@ -877,6 +913,35 @@ export function createMonitorService(options: MonitorServiceOptions): MonitorSer
       )
     },
     telegramChats: (token) => findTelegramChats(token, options.sendOptions?.fetch),
+    // 退出前直接发（不走 10 秒合并窗口），最多等 3 秒。
+    async engineClosing(closing) {
+      // 桌面只给服务 5 秒（service-supervisor 的 KILL_AFTER_MS），留出原有的 3 秒投递时间。
+      let timer: NodeJS.Timeout | undefined
+      router.flush()
+      const result = await Promise.race([
+        closing,
+        new Promise<EngineStop>((done) => (timer = setTimeout(() => done('unknown'), 2000))),
+      ])
+      clearTimeout(timer)
+      // 停引擎的这两秒里又来的也别丢
+      router.flush()
+      router.sendNow({
+        id: 'engine.closing',
+        at: clock.now(),
+        tier: 'notice',
+        code: 'engine.report',
+        subject:
+          result === 'stopped' ? '引擎随面板停了' : result === 'worker' ? '工作进程仍在运行' : '状态不明，请核对',
+        detail:
+          result === 'stopped'
+            ? '策略不再运行，已挂在交易所的止损还在。'
+            : '面板正在关闭，策略可能仍在交易，请核对引擎和仓位。',
+        needsAction: false,
+        resolvedAt: null,
+      })
+      await Promise.race([router.settled(), new Promise((done) => (timer = setTimeout(done, 3000)))])
+      clearTimeout(timer)
+    },
     reports: {
       list: () => store.destinations(),
       updown: () => store.updown(),

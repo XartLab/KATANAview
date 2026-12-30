@@ -31,7 +31,7 @@ export function placeAt(
   execution: ExecutionClient,
   scope: TradeScope,
   side: Side,
-  type: Extract<OrderType, 'limit' | 'stop'>,
+  type: Extract<OrderType, 'limit' | 'stop'> | { stopLimit: string },
   qty: string,
   price: number,
 ): Promise<ExecutionResult> {
@@ -39,9 +39,12 @@ export function placeAt(
     account: scope.accountId,
     instrument: scope.instrument,
     side,
-    type,
     qty,
-    ...(type === 'limit' ? { price: priceText(price) } : { stopPrice: priceText(price) }),
+    ...(typeof type === 'object'
+      ? { type: 'stop_limit' as const, stopPrice: priceText(price), price: type.stopLimit }
+      : type === 'limit'
+        ? { type, price: priceText(price) }
+        : { type, stopPrice: priceText(price) }),
   })
 }
 

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { tradeRig } from '../ledger-tables/panel-trading-fixture'
 import type { Datafeed, DepthUpdate, Trade } from '@katanaview/chart'
 import { describe, expect, it, vi } from 'vite-plus/test'
 import type { PainterEnv } from '../kit/paint/paint-protocol'
@@ -532,6 +533,63 @@ describe('点价下单：指针 → 动作（#1700）', () => {
   }
   const pointer = (rig: ReturnType<typeof ready>, phase: 'down' | 'move' | 'up', x: number, y: number, more = {}) =>
     rig.painter.input({ type: 'pointer', phase, x, y, ...more })
+  it('右键买止损和 V 卖止损按触发价带保护，错侧不发，锁定不发', async () => {
+    const rig = ready(),
+      { trading, execution, base } = tradeRig(vi)
+    pointer(rig, 'down', 20, 10, { button: 'secondary' })
+    pointer(rig, 'up', 20, 10)
+    trading.act(lastAct(rig)!)
+    await Promise.resolve()
+    expect(execution.place).toHaveBeenCalledWith({
+      ...base,
+      type: 'stop',
+      side: 'buy',
+      stopPrice: '102',
+      stopLoss: '97',
+      takeProfit: '112',
+    })
+    const locked = tradeRig(vi, true)
+    locked.trading.act(lastAct(rig)!)
+    expect(locked.execution.check).not.toHaveBeenCalled()
+    pointer(rig, 'down', 20, 70, { button: 'secondary' })
+    pointer(rig, 'up', 20, 70)
+    trading.act(lastAct(rig)!)
+    expect(execution.check).toHaveBeenCalledOnce()
+    rig.painter.view({ ...view, columns, trade: { orders: [], interactive: true, placeable: true, forceStop: true } })
+    pointer(rig, 'move', 320, 70)
+    rig.painter.draw()
+    expect(rig.statuses.at(-1)?.hover?.order).toMatchObject({ side: 'sell', kind: 'stop' })
+    pointer(rig, 'down', 320, 70)
+    pointer(rig, 'up', 320, 70)
+    trading.act(lastAct(rig)!)
+    await Promise.resolve()
+    expect(execution.place).toHaveBeenCalledWith({
+      ...base,
+      type: 'stop',
+      side: 'sell',
+      stopPrice: '99',
+      stopLoss: '104',
+      takeProfit: '89',
+    })
+    rig.painter.dispose()
+  })
+  it('拖回原档不下单，挂单改撤只操作命中的单', () => {
+    const rig = ready(),
+      { trading, execution } = tradeRig(vi)
+    pointer(rig, 'down', 20, 70)
+    pointer(rig, 'move', 24, 70)
+    pointer(rig, 'up', 20, 70)
+    expect(lastAct(rig)).toBeNull()
+    pointer(rig, 'down', 500, 70)
+    pointer(rig, 'move', 500, 50)
+    pointer(rig, 'up', 500, 50)
+    trading.act(lastAct(rig)!)
+    expect(execution.amend).toHaveBeenCalledWith('a', { price: '100' })
+    pointer(rig, 'down', 500, 70, { button: 'secondary' })
+    trading.act(lastAct(rig)!)
+    expect(execution.cancel).toHaveBeenCalledWith('a')
+    rig.painter.dispose()
+  })
   const lastAct = (rig: ReturnType<typeof ready>) => rig.statuses.at(-1)?.act ?? null
 
   it('点一格（在同一档按下、松开）：回报「下单」，带点的价位、列与当时的买一卖一', () => {

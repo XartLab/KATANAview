@@ -37,6 +37,9 @@ import {
   type BinanceEndpoints,
   type BinanceTuning,
 } from '../exchanges/binance/index.ts'
+import { createBinanceAccounts, type BinanceAccounts } from '../exchanges/binance/account/index.ts'
+import type { Quotes } from '../exchanges/binance/quotes.ts'
+import type { AccountEndpoints } from '../exchanges/binance/account/endpoints.ts'
 import { createServiceHistoryCache, type ServiceHistoryCache } from '../warehouse/service-cache.ts'
 import { chatModelFromEnv } from '../chat/config.ts'
 import { createChatService } from '../chat/route.ts'
@@ -55,7 +58,7 @@ import { createCredentialStore } from '../chat/credentials.ts'
 import { fakeChatModel } from './fake-chat-model.ts'
 import { createService } from '../server.ts'
 import type { HistoryCache } from '@katanaview/market/history-cache'
-import { composeChannels, createConnectionList } from '../connection-list.ts'
+import { channelOf, composeChannels, createConnectionList } from '../connection-list.ts'
 import { firstAdmin, type ConnectionAdmin } from '../credential-admin.ts'
 import type { OkxAccountManager } from '../exchanges/okx/account/manager.ts'
 import { createLiveSources } from '../exchanges/okx/live.ts'
@@ -100,6 +103,7 @@ import { mainOnlyPacks } from '../packs/route.ts'
 import { mainOnlyBackup } from '../backup/route.ts'
 import { createSecretsBackup } from '../backup/service.ts'
 import { createTrading } from '../trading/ops.ts'
+import { BASES, startFakeBinanceAccounts } from './fake-binance-account.ts'
 import { startFakeOkx, type FakeOkx } from './fake-okx.ts'
 import { createEngineConnections } from '../engines/engine-process.ts'
 import { createDefaultDetection } from '../detectors.ts'
@@ -136,7 +140,8 @@ function binanceFromEnv(
   historyCache: HistoryCache,
   network: Network,
   onReconnect: () => void,
-): SourceAdapter | null {
+  account: BinanceAccounts['manager'],
+): ReturnType<typeof binanceAdapter> | null {
   const value = env.KATANA_BINANCE?.trim()
   if (value === 'off') return null
   if (!value || value === 'real') {
@@ -145,11 +150,47 @@ function binanceFromEnv(
       historyCache,
       network,
       onReconnect,
+      account,
       perpBannedUntil: Number.isSafeInteger(until) ? until : undefined,
     })
   }
   const given = JSON.parse(value) as { endpoints: BinanceEndpoints; tuning?: BinanceTuning }
-  return binanceAdapter({ endpoints: given.endpoints, tuning: given.tuning })
+  return binanceAdapter({ endpoints: given.endpoints, tuning: given.tuning, account })
+}
+
+/**
+ * 开发 / 测试入口里的币安账户（#3579）：默认和正式入口一样能填密钥，存内存保险箱，服务一停就没了。
+ * KATANA_BINANCE_ACCOUNT=fake 起一个本地假币安账户，两个环境都连它，认的密钥是 FAKE_BINANCE_KEYS，价格跟着公开行情走；
+ * 设成 JSON {endpoints} 则连这些地址（测试或脚本自己起假币安，好拨它的价格与委托）。
+ */
+async function binanceAccountsFromEnv(env: NodeJS.ProcessEnv, network: Network, quotes: Quotes['subscribe']) {
+  const value = env.KATANA_BINANCE_ACCOUNT?.trim()
+  const fake = value === 'fake' ? await startFakeBinanceAccounts() : null
+  const endpoints =
+    fake?.endpoints ?? (value ? (JSON.parse(value) as { endpoints: AccountEndpoints }).endpoints : undefined)
+  const accounts = createBinanceAccounts({
+    vault: createMemoryVault(),
+    network,
+    quotes,
+    ...(endpoints ? { endpoints } : {}),
+    log: (message) => console.error(`[binance-account] ${message}`),
+  })
+  const follow = () =>
+    fake &&
+    quotes(
+      BASES.map((base) => `${base}USDT-PERP.BINANCE`),
+      (updates) => {
+        for (const [ref, quote] of updates) fake.setPrice(ref.slice(0, ref.indexOf('-')), quote.last)
+      },
+    )
+  return {
+    accounts,
+    follow,
+    async close() {
+      accounts.close()
+      await fake?.close()
+    },
+  }
 }
 
 /**
@@ -348,8 +389,22 @@ async function main() {
     qmtNow = now
   }
   // 币安（#325）：默认和正式入口一样连真币安，KATANA_BINANCE 改（见 binanceFromEnv）。
-  const binance = binanceFromEnv(process.env, historyCache, network, () => history.reconnected('binance'))
-  if (binance) adapters.push(binance)
+  const binanceAccount = await binanceAccountsFromEnv(process.env, network, (...input) =>
+    binance ? binance.open(systemClock).subscribeQuotes!(...input) : () => {},
+  )
+  const binanceAccounts = binanceAccount.accounts
+  const binance = binanceFromEnv(
+    process.env,
+    historyCache,
+    network,
+    () => history.reconnected('binance'),
+    binanceAccounts.manager,
+  )
+  if (binance) {
+    adapters.push(binance)
+    admins.binance = binanceAccounts.admin
+    binanceAccount.follow()
+  }
   // 按配置接的数据源（#450）：放在 A 股前面装配，接了 cn.financials 的连接是 A 股「财务报表」的候选（#3021）。只进主范围（测试车道各有自己的固定清单）；token 存在内存保险箱里，配置给了 KATANA_DATA_DIR 才落盘。
   // 主范围的配置源（#450）给了 KATANA_DATA_DIR 才落盘。车道的配置与密钥各自只存在内存里。
 
@@ -457,10 +512,11 @@ async function main() {
           replayVenues,
           paperVenues,
           decorateVenue,
-          ...(okxVenue || qmt
+          ...(okxVenue || binance || qmt
             ? {
                 venues: [
                   ...(okxVenue ? [okxVenue] : []),
+                  ...(binance ? [binanceAccounts.venue] : []),
                   ...(qmt ? qmtVenueFactories(qmt, qmtNow ? { now: qmtNow } : {}) : []),
                 ],
               }
@@ -468,6 +524,7 @@ async function main() {
         })
         // 连上的交易所账户进台账（#1459）：账户管理器经交易模块的回报入口写
         okxAccount?.attachLedger(made.reports)
+        binanceAccounts.attachLedger(made.reports)
         qmt?.attachLedger(made.reports)
         bit.attachLedger(made.reports)
         return made
@@ -544,7 +601,8 @@ async function main() {
         inbox: inbox.of(MAIN_PRINCIPAL),
         vault: devVault,
         ...(dataDir ? { dataDir } : {}),
-        accounts: accountsOf(okxAccount, qmt),
+        accounts: accountsOf(okxAccount, binance ? binanceAccounts.manager : null, qmt),
+        managedEngine: engineProcess,
         // 同上：合并窗口也可缩短（正式默认 GROUP_WAIT_MS 10 秒）。
         ...(Number(process.env.KATANA_GROUP_WAIT_MS) > 0
           ? { groupWaitMs: Number(process.env.KATANA_GROUP_WAIT_MS) }
@@ -598,6 +656,7 @@ async function main() {
             okxAccount?.disconnect(id) ??
             null,
         },
+        channelOf(binanceAccounts),
         engineProcess.channel,
       ),
       // 探测在开发入口也开着（KATANA_DETECT=off 关，浏览器测试要确定的空态时用）。
@@ -606,7 +665,7 @@ async function main() {
         : {
             detect: createDefaultDetection(
               (message, error) => console.error(`[detect] ${message}`, error ?? ''),
-              [...Object.keys(admins).filter((id) => admins[id] !== undefined), 'engine'],
+              [...Object.keys(admins).filter((id) => admins[id] !== undefined), 'engine', 'tdx-local'],
             ).list,
           }),
       log: (message, error) => console.error(`[connection-list] ${message}`, error ?? ''),
@@ -660,6 +719,7 @@ async function main() {
     monitorService?.close()
     await packAdmin.close()
     tasksService.close()
+    await binanceAccount.close()
     await fakeOkx?.close()
     bitMarket.dispose()
     bit.close()

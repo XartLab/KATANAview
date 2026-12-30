@@ -2,6 +2,8 @@
 import type { ConnectionAction } from '../../connections/connect/connection-actions'
 import { createConnectionRegistry, type ConnectionRegistry } from '../../connections/connect/connection-registry'
 import { localService, type LocalServiceMonitor, type ServiceEndpoint } from '../../connections/service/local-service'
+import { serviceLink } from '../../connections/sources/service-sources'
+import { textOf } from '../../i18n/text'
 import { t } from '@lingui/core/macro'
 import '../../i18n/i18n'
 import { log } from '../../logging/log'
@@ -102,23 +104,34 @@ export function followConnections(controller: ConsoleController, deps: Connectio
     }
   }
 
+  /** 这次连上服务后读到过列表；读到的可以是空的。 */
+  let haveList = false
   const refresh = async () => {
     const endpoint = endpointOf()
     if (!endpoint || pending > 0) return
     const listed = await registryOf(endpoint).list()
     if (!alive || pending > 0) return
+    haveList = listed.ok
     if (listed.ok) {
       controller.receiveConnections(listed.connections)
+      controller.openingConnectionRestored()
       controller.setConnectionSender(send)
-    } else log.warn('connections.data', `读不到连接列表：${listed.message}`)
+    } else {
+      controller.openingConnectionStatus(listed.message)
+      log.warn('connections.data', `读不到连接列表：${listed.message}`)
+    }
     for (const listener of settled) listener()
   }
 
   let wasConnected = false
   const onService = () => {
-    const connected = monitor.get().status === 'connected'
+    const state = monitor.get()
+    const connected = state.status === 'connected'
+    if (state.status === 'absent') controller.openingConnectionStatus()
+    if (state.status === 'disconnected') controller.openingConnectionStatus(textOf(state.message))
     if (connected && !wasConnected) void refresh()
     if (!connected && wasConnected) {
+      haveList = false
       controller.setConnectionSender(null)
       controller.receiveConnections([])
     }
@@ -129,11 +142,21 @@ export function followConnections(controller: ConsoleController, deps: Connectio
     if (monitor.get().status === 'connected') void refresh()
   }
   const stopMonitor = monitor.subscribe(onService)
+  const stopLink = serviceLink.subscribe(() => {
+    const state = serviceLink.state()
+    if ('message' in state) controller.openingConnectionStatus(textOf(state.message))
+    else if (state.status === 'up' && haveList) {
+      // 只有行情通道断过、健康检查一直正常时，不会重读列表，断连提示在这里清；列表是空的也一样
+      controller.openingConnectionRestored()
+      controller.openingConnectionStatus()
+    }
+  })
   if (typeof window !== 'undefined') window.addEventListener('focus', onFocus)
   onService()
   return () => {
     alive = false
     stopMonitor()
+    stopLink()
     if (typeof window !== 'undefined') window.removeEventListener('focus', onFocus)
     controller.setConnectionSender(null)
   }

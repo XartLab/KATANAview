@@ -2,7 +2,7 @@
 import { createSimFeed, loadSimDirectory, SIM_EPOCH, SIM_VENUES, subscribeSimQuotes } from '@katanaview/market/sim'
 import { CAPABILITY_IDS, type CapabilityId, type SourceInfo } from '@katanaview/market/wire/protocol'
 import { createChannelServer } from '@katanaview/market/wire/serve'
-import { createMemoryTransport } from '@katanaview/market/wire/memory-link'
+import { createMemoryTransport, type MemoryTransport } from '@katanaview/market/wire/memory-link'
 import { createReplayRegistry, type ServiceClock } from '@katanaview/market/wire/clock'
 import { type Link } from '@katanaview/market/wire/link'
 import { type Role, type TradingHost } from '@katanaview/market/wire/trading'
@@ -53,7 +53,7 @@ export const simServed = (at: ServiceClock): ServedSource => ({
 export function simWire(
   clock: ServiceClock = systemTime,
   info: SourceInfo = simInfo(),
-): { link: Link; info: SourceInfo } {
+): { link: Link; info: SourceInfo; transport: MemoryTransport } {
   const replays = createReplayRegistry(clock)
   const transport = createMemoryTransport((io) =>
     createChannelServer({
@@ -66,7 +66,7 @@ export function simWire(
     }),
   )
   transport.connect()
-  return { link: transport.link, info }
+  return { link: transport.link, info, transport }
 }
 
 /**

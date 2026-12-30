@@ -90,6 +90,10 @@ msgstr "已退回"
 msgid "引用的文件"
 msgstr "引用的文件"
 
+#: src/panels/inbox/TodayTasks.tsx
+msgid "待办没有读全，请检查连接"
+msgstr "待办没有读全，请检查连接"
+
 #: src/panels/inbox/InboxBody.tsx
 msgid "按来源筛选"
 msgstr "按来源筛选"
@@ -132,6 +136,10 @@ msgstr "本机服务"
 msgid "正在按引用取数…"
 msgstr "正在按引用取数…"
 
+#: src/panels/inbox/TodayTasks.tsx
+msgid "正在核对待办"
+msgstr "正在核对待办"
+
 #: src/panels/inbox/InboxBody.tsx
 msgid "正在读收件箱"
 msgstr "正在读收件箱"
@@ -139,6 +147,10 @@ msgstr "正在读收件箱"
 #: src/panels/inbox/InboxBody.tsx
 msgid "没有连上本机服务"
 msgstr "没有连上本机服务"
+
+#: src/panels/inbox/TodayTasks.tsx
+msgid "目前没有要处理的事"
+msgstr "目前没有要处理的事"
 
 #. placeholder {0}: doc.tradeDate
 #: src/panels/inbox/BriefBlock.tsx

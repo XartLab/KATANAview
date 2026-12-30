@@ -32,6 +32,7 @@ import { effectiveChartType, timeframeLabel, type PriceGrid } from './shared'
 import { pinLeftEdge, rememberLeftEdge, takeLeftEdge } from './timeframe/go-to'
 import { TradeOverlay } from './trade/TradeOverlay'
 import { TradePlus } from './trade/TradePlus'
+import { ChartClickTrading } from './trade/ChartClickTrading'
 import type { ChartStatus } from './trade/trade-feed'
 import {
   chartOptions,
@@ -73,6 +74,7 @@ export function LiveChart({
   onCompareStatus,
   onPanes,
   armed,
+  clickPlot,
   onToolDone,
 }: {
   ctx: PanelContext
@@ -96,6 +98,7 @@ export function LiveChart({
   onPanes: (panes: readonly PaneInfo[]) => void
   /** 绘图栏拿着的工具（null 是没拿）。 */
   armed: ArmedDrawing | null
+  clickPlot: HTMLElement | null
   /** 画完一个，工具自己放下了。 */
   onToolDone: () => void
 }) {
@@ -118,7 +121,7 @@ export function LiveChart({
   useEffect(() => {
     const chart = createChart(
       host.current!,
-      chartOptions(ctx.settings, grid, replay, title, code, zone, limitBoard, adjusted),
+      chartOptions(ctx.settings, grid, replay, title, code, zone, limitBoard, adjusted, host.current!),
     )
     liveCharts.set(id, chart)
     setApi(chart)
@@ -136,7 +139,7 @@ export function LiveChart({
   const { i18n } = useLingui()
   useEffect(() => {
     if (!api) return
-    api.applyOptions(chartOptions(ctx.settings, grid, replay, title, code, zone, limitBoard, adjusted))
+    api.applyOptions(chartOptions(ctx.settings, grid, replay, title, code, zone, limitBoard, adjusted, host.current!))
     // 价格精度、时区这些设置会改读数怎么写，光标不动也要重读一遍，图例和数据窗口才不留着旧的写法。
     onLegend(readLegend(api, hovered.current, series.current))
   }, [api, ctx.settings, grid, replay, title, code, zone, limitBoard, adjusted, onLegend, themeRevision, i18n.locale])
@@ -362,6 +365,9 @@ export function LiveChart({
       {readyConnect === connect && <StrategyOverlays api={api} ctx={ctx} symbol={symbol} grid={grid} />}
       <StrategyFills api={api} ctx={ctx} replay={replay} />
       <TradePlus api={api} ctx={ctx} />
+      {api && clickPlot && readyConnect === connect && (
+        <ChartClickTrading api={api} ctx={ctx} plot={clickPlot} grid={grid} />
+      )}
     </>
   )
 }

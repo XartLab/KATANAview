@@ -23,6 +23,7 @@ import {
 } from '@katanaview/ledger'
 import type { OrderRequest, Tif } from '../../execution/client'
 import { textOf } from '../../i18n/text'
+import { resolveRule, type AutoRule } from '../ledger-tables/auto-rule'
 import { entryOf, feeOf, planOf, ticketRequest, type TicketDraft } from '../kit/order/order-ticket-model'
 import {
   exitPriceAt,
@@ -54,6 +55,7 @@ export interface TicketLegContext {
   readonly triggerTypes: readonly TriggerPxType[]
   readonly exitsOk: boolean
   readonly exitsOn: boolean
+  readonly autoStop?: AutoRule | undefined
   readonly closing: boolean
   readonly reducing: boolean
   readonly margin: boolean
@@ -158,10 +160,16 @@ export function computeTicketLeg(ctx: TicketLegContext, side: Side): TicketLeg {
           : (placed?.toFixed() ?? '')
   }
 
+  // 金额要按这一边的数量换成跳数
+  const rule =
+    withExits && ctx.autoStop
+      ? resolveRule(ctx.autoStop, parseDec(qty)?.times(ctx.contractSize).toFixed() ?? '', ctx.tick)
+      : undefined
   const draft: TicketDraft = {
     side,
     type: ctx.type,
     qty,
+    ...(rule ? { autoStop: rule } : {}),
     tif: ctx.tif,
     price,
     stopPrice,
@@ -172,7 +180,10 @@ export function computeTicketLeg(ctx: TicketLegContext, side: Side): TicketLeg {
     ocoGroupId: ctx.ocoGroupId ?? null,
     closeOnTrigger: ctx.closeOnTrigger === true,
   }
-  const made = ticketRequest(ctx.account.id, ctx.instrument, draft)
+  const made =
+    rule === null || (rule && stopLoss.trim() === '')
+      ? t`请检查止损价，和自动保本、移动止损填的数`
+      : ticketRequest(ctx.account.id, ctx.instrument, draft)
   const request = typeof made === 'string' || !ctx.reducing ? made : { ...made, reduceOnly: true }
   const quantity = parseDec(qty.trim())
   const notional = entry && quantity ? entry.times(quantity).times(dec(ctx.contractSize)) : null
@@ -213,12 +224,12 @@ export function computeTicketLeg(ctx: TicketLegContext, side: Side): TicketLeg {
       ? t`检查止盈止损价格或跳数`
       : plan.reward?.lte(0) === true
         ? side === 'buy'
-          ? t`止盈要高于入场价`
-          : t`止盈要低于入场价`
+          ? t`止盈会立刻触发，须高于入场价`
+          : t`止盈会立刻触发，须低于入场价`
         : plan.risk?.lte(0) === true
           ? side === 'buy'
-            ? t`止损要低于入场价`
-            : t`止损要高于入场价`
+            ? t`止损会立刻触发，须低于入场价`
+            : t`止损会立刻触发，须高于入场价`
           : null
 
   const short = ctx.reducing ? reduceBlock(canClose, quantity) : null

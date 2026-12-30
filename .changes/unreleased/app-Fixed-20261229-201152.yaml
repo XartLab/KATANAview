@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: Preserve the last successful All Prices summary with its original date and disable export until a failed refresh succeeds.
+time: 2026-12-29T20:11:52.696466577-08:00

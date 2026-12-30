@@ -10,7 +10,7 @@
 //   DELETE /connection-list/<id>         删这一行（密钥由界面先删：DELETE /connections/<id>）。回全部连接。
 //   GET    /connection-list/detected     探到了、还没配的提供方 {detected: [{provider, summary, fields}]}（决策记录 0062，connection-detect.ts）；只给 main，
 //                                        车道回空。只报不连。
-// 错误回答是 {error} 加状态码，说明文字由界面写：400 invalid、404 not_found、409 exists / too_many / not_connectable。
+// 错误回答是 {error} 加状态码，说明文字由界面写：400 invalid、404 not_found、409 exists / not_connectable。
 // 只给 ui 角色；每个调用方（main 与测试车道）各有一份列表，只有 main 落盘（数据目录的 connections.json，不给就只在内存），
 // 车道每份都是全新的。存档里的 on 启动时不信，按 autoConnect 与手动断开的记号重新算（同界面原来的做法）。
 // 占着账户通道的连接永远在列表里：保险箱里存着的 OKX 模拟盘连接列表里没有时（旧版本的浏览器列表丢了、文件丢了）补一行，不让它成为看不见的孤儿。
@@ -45,23 +45,44 @@ export type AccountChannel = {
   connect(id: string): unknown
   disconnect(id: string): unknown
 }
+/** 连接列表用的口：连哪家由列表说。 */
+export type ConnectionChannel = Omit<AccountChannel, 'connect' | 'disconnect'> & {
+  connect(id: string, provider: string): unknown
+  disconnect(id: string, provider: string): unknown
+}
+
+/** 一家交易所的账户管理器（exchanges/exchange-accounts.ts）在这里的样子。 */
+export const channelOf = (accounts: {
+  provider: string
+  manager: Pick<AccountChannel, 'connections'> & { connect(id: string): unknown; disconnect(id: string): unknown }
+}): AccountChannel => ({
+  providers: [accounts.provider],
+  connections: () => accounts.manager.connections(),
+  connect: (id) => accounts.manager.connect(id),
+  disconnect: (id) => accounts.manager.disconnect(id),
+})
 
 const DEFAULT_CHANNEL_PROVIDERS: readonly string[] = ['okx', 'qmt', 'alpaca', 'bit']
 
-/** 几个提供方的管理器合成一个口：连上 / 断开交给认得这个 id 的第一个（不认得的回 null）。 */
-export function composeChannels(...channels: readonly AccountChannel[]): AccountChannel {
+/**
+ * 几个提供方的管理器合成一个口：连上 / 断开只交给管这个提供方的那几个，里面认得这个 id 的第一个接（不认得的回 null）。
+ * 按提供方分是因为还没存密钥的 id 谁都肯先记下来，不分就会被别家的管理器占走。
+ */
+export function composeChannels(...channels: readonly AccountChannel[]): ConnectionChannel {
+  const forProvider = (provider: string) =>
+    channels.filter((item) => (item.providers ?? DEFAULT_CHANNEL_PROVIDERS).includes(provider))
   return {
     providers: channels.flatMap((item) => item.providers ?? DEFAULT_CHANNEL_PROVIDERS),
     connections: () => channels.flatMap((item) => item.connections()),
-    connect: (id) => {
-      for (const item of channels) {
+    connect: (id, provider) => {
+      for (const item of forProvider(provider)) {
         const done = item.connect(id)
         if (done !== null && done !== undefined) return done
       }
       return null
     },
-    disconnect: (id) => {
-      for (const item of channels) {
+    disconnect: (id, provider) => {
+      for (const item of forProvider(provider)) {
         const done = item.disconnect(id)
         if (done !== null && done !== undefined) return done
       }
@@ -81,13 +102,12 @@ export type ConnectionListAdmin = {
 export type ConnectionListOptions = {
   /** 给了就把 main 的列表存在 <dataDir>/connections.json；不给只在内存。 */
   dataDir?: string | undefined
-  channel?: AccountChannel | null
+  channel?: ConnectionChannel | null
   /** 探测（connection-detect.ts 的 Detection.list）；不给就没有探到的。 */
   detect?: () => Promise<readonly Detected[]>
   log?: (message: string, error?: unknown) => void
 }
 
-export const MAX_CONNECTIONS = 50
 const MAX_FIELDS = 8
 const NAME_MAX = 60
 const ID = /^[a-z][a-z0-9-]{0,31}$/
@@ -173,7 +193,13 @@ const defaultList = (): StoredConnection[] => [
 ]
 
 /** 补回的行的兜底名字（autoName：界面按当前语言另起）。 */
-const ADOPTED_NAMES: Record<string, string> = { qmt: 'QMT', alpaca: 'Alpaca', bit: 'BIT', engine: 'Strategy engine' }
+const ADOPTED_NAMES: Record<string, string> = {
+  qmt: 'QMT',
+  alpaca: 'Alpaca',
+  bit: 'BIT',
+  binance: 'Binance',
+  engine: 'Strategy engine',
+}
 
 const reply = (list: readonly StoredConnection[]): AdminReply => ({ status: 200, body: { connections: list } })
 const fail = (status: number, error: string): AdminReply => ({ status, body: { error } })
@@ -200,8 +226,8 @@ export function createConnectionList(options: ConnectionListOptions = {}): Conne
   const apply = (item: StoredConnection, on: boolean) => {
     // 只交给管这个提供方的那一侧；模拟盘和实盘都接。
     if (!channel || !handles(item.provider)) return
-    if (on) channel.connect(item.id)
-    else channel.disconnect(item.id)
+    if (on) channel.connect(item.id, item.provider)
+    else channel.disconnect(item.id, item.provider)
   }
 
   // main 的列表：文件有就读（读不懂的项丢掉，不迁移），没有文件是全新安装，给默认的并落盘。
@@ -236,7 +262,6 @@ export function createConnectionList(options: ConnectionListOptions = {}): Conne
       const manual = isRecord(entry) && entry.manual === true
       const item: StoredConnection = { ...decoded, on: false, manual }
       list.push({ ...item, on: startsConnected(item) })
-      if (list.length >= MAX_CONNECTIONS) break
     }
     for (const item of list) if (item.on) apply(item, true)
     return list
@@ -264,7 +289,7 @@ export function createConnectionList(options: ConnectionListOptions = {}): Conne
           row.env !== undefined &&
           !list.some((item) => item.id === row.id),
       )
-    if (missing.length === 0 || list.length >= MAX_CONNECTIONS) return list
+    if (missing.length === 0) return list
     const added: StoredConnection[] = missing.flatMap((row) =>
       ID.test(row.id)
         ? [
@@ -274,7 +299,7 @@ export function createConnectionList(options: ConnectionListOptions = {}): Conne
               autoName: true as const,
               provider: row.provider!,
               env: row.env!,
-              autoConnect: row.provider === 'okx' && row.env === 'demo',
+              autoConnect: (row.provider === 'okx' || row.provider === 'binance') && row.env === 'demo',
               fields: {},
               on: row.connected,
               manual: false,
@@ -282,7 +307,7 @@ export function createConnectionList(options: ConnectionListOptions = {}): Conne
           ]
         : [],
     )
-    const next = [...list, ...added].slice(0, MAX_CONNECTIONS)
+    const next = [...list, ...added]
     lists.set(principal, next)
     save(next)
     log(`补回 ${added.length} 个只在保险箱里的连接`)
@@ -317,7 +342,6 @@ export function createConnectionList(options: ConnectionListOptions = {}): Conne
           list.map((item) => (item.id === id ? updated : item)),
         )
       }
-      if (list.length >= MAX_CONNECTIONS) return fail(409, 'too_many')
       const added: StoredConnection = {
         ...decoded,
         autoConnect: decoded.autoConnect,

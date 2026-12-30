@@ -29,6 +29,7 @@ import { PERIODS, SORT_KEYS, nextSort, type PricePeriod, type SortKey, type Sort
 import {
   ALL_PRICES_EXPORT,
   ALL_PRICES_PAINTER,
+  ALL_PRICES_RETRY,
   type AllPricesExport,
   type AllPricesPaintView,
   type AllPricesStatus,
@@ -86,7 +87,7 @@ export function AllPricesBody({ ctx }: { ctx: PanelContext }) {
   }
   return (
     <AllPricesTable
-      key={symbol}
+      key={JSON.stringify([source.id, symbol])}
       ctx={ctx}
       source={source.id}
       symbol={symbol}
@@ -111,6 +112,7 @@ function statusText(label: string, status: AllPricesStatus, zone: DisplayZone): 
     ready: t`${plural(rows, { other: '# 档' })}`,
     empty: t({ message: '没有成交', context: '句中' }),
     error: t`没取到`,
+    stale: t`上次结果`,
   }[status.state]
   // 存着的逐笔盖不满这一段时写出来：数是从哪一刻起的、还在不在补、中间缺没缺。
   const missing: string[] = []
@@ -124,7 +126,7 @@ function statusText(label: string, status: AllPricesStatus, zone: DisplayZone): 
         ? t`${plural(status.gaps, { other: '中间缺 # 段，正在补' })}`
         : t`${plural(status.gaps, { other: '中间缺 # 段' })}`,
     )
-  return [label, span, tail, ...missing].join(' · ')
+  return [...(status.state === 'stale' ? [] : [label]), span, tail, ...missing].join(' · ')
 }
 
 function AllPricesTable({
@@ -159,7 +161,6 @@ function AllPricesTable({
     filling: false,
     gaps: 0,
   })
-  const [attempt, setAttempt] = useState(0)
   const handle = useRef<PaintHandle | null>(null)
   const appearance = tableAppearance(settings)
   const grouping = resolveGrouping(tick, price, Number(settings.grouping))
@@ -198,6 +199,7 @@ function AllPricesTable({
     const from = status.start === null ? '' : `-${formatFileStamp(status.start, zone)}`
     downloadText(message.text, `${symbol.replace(/[@/]/g, '_')}-all-prices-${period}${from}.csv`)
   }
+  const retry = () => handle.current?.input({ type: 'command', name: ALL_PRICES_RETRY })
   const sortBy = (key: SortKey) => {
     const next = nextSort(sort, key)
     ctx.dispatch({ type: 'set', key: 'sort', value: next.key })
@@ -238,8 +240,17 @@ function AllPricesTable({
           style={tableStyle(appearance)}
           onKeyDown={onKeyDown}
         >
-          <div className="kc-canvas-table-status" role="status">
-            {statusText(periodLabel, status, zone)}
+          <div className={`kc-canvas-table-status${status.state === 'stale' ? ' is-stale' : ''}`} role="status">
+            {status.state === 'stale' ? (
+              <>
+                <span>
+                  {status.retrying ? t`正在重新汇总` : t`汇总失败`} · {statusText(periodLabel, status, zone)}
+                </span>
+                <Button size="sm" onClick={retry} disabled={status.retrying}>{t`重试`}</Button>
+              </>
+            ) : (
+              statusText(periodLabel, status, zone)
+            )}
           </div>
           <div className="kc-canvas-table-head">
             {layout.map((column) => {
@@ -273,7 +284,6 @@ function AllPricesTable({
             })}
           </div>
           <PaintSurface
-            key={attempt}
             kind={ALL_PRICES_PAINTER}
             source={source}
             symbol={symbol}
@@ -303,11 +313,7 @@ function AllPricesTable({
               </PanelState>
             )}
             {status.state === 'error' && (
-              <PanelState
-                tag={t`出错`}
-                title={t`没取到汇总`}
-                actions={<Button onClick={() => setAttempt((value) => value + 1)}>{t`重试`}</Button>}
-              >
+              <PanelState tag={t`出错`} title={t`没取到汇总`} actions={<Button onClick={retry}>{t`重试`}</Button>}>
                 <p>{status.message}</p>
               </PanelState>
             )}

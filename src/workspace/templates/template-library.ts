@@ -59,6 +59,7 @@ export const FEATURED_COUNT = 6
 
 // 标签上的短名：照 #2723 实现决定第 2 条列的「盘前 / 盘中 / 盘后 / 题材 / 选股 / 工具 / 通用 / 交易所」。
 const GROUP_SHORT: Record<LibraryGroup, () => string> = {
+  trading: () => t({ message: '交易', context: '模板分组短名' }),
   general: () => t({ message: '通用', context: '模板分组短名' }),
   day: () => t({ message: '全天', context: '模板分组短名' }),
   pre: () => t({ message: '盘前', context: '模板分组短名' }),

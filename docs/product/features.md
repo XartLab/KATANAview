@@ -14,13 +14,15 @@
 
 | 功能 | 状态 | 界面上的字 | 代码 | 点过它的测试 | 参照 | 限制 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 下单时带止盈止损 | 部分 | 止盈止损 | `src/panels/order-ticket/ExitFields.tsx` | `e2e/journeys/j06-plan-and-order.spec.ts`；`e2e/journeys/j07-manage-and-reconcile.spec.ts` | tradingview 8.5#4；atas-x 7#45 | 止盈止损各一档 |
+| 管理交易账户和行情连接 | 部分 | 交易账户；行情数据 | `src/shell/connections/ConnectionList.tsx` | `e2e/connect-from-empty.spec.ts` | — | Bybit、MT5 还不能绑账户；币安、OKX 实盘账户只能看，下单只有模拟盘 |
+| 下单时带止盈止损 | 部分 | 止盈止损 | `src/panels/order-ticket/ExitFields.tsx` | `e2e/journeys/j06-plan-and-order.spec.ts`；`e2e/journeys/j07-manage-and-reconcile.spec.ts` | tradingview 8.5#4；atas-x 7#45 | 各一档。入口：下单面板。A 股：模拟账户可用，按整手、涨跌停和 T+1；QMT 实盘不能随单带。永续：OKX 随单附带。验证：`pnpm test:exits` |
 | 按百分比设止盈止损 | 有，没点过 | 按 % 设止盈止损 | `src/panels/order-ticket/ExitFields.tsx` | — | — | — |
-| 出场模板 | 有，没点过 | 出场策略模板 | `src/panels/order-ticket/ExitFields.tsx`；`src/panels/order-ticket/exit-templates.ts` | — | atas-x 7#51 | 模板里没有多档、保本、移动止损 |
-| 分档止盈止损 | 部分 | 保护仓位；添加档位 | `src/panels/ledger-tables/ProtectDialog.tsx` | `e2e/journeys/j06-plan-and-order.spec.ts` | atas-x 7#46 | 只在本机加密模拟盘，最多 4 档 |
+| 出场模板 | 有，没点过 | 出场策略模板 | `src/panels/order-ticket/ExitFields.tsx`；`src/panels/ledger-tables/exit-templates.ts` | — | atas-x 7#51 | 下单时只能套单档模板；多档模板在保护框里用。照 [ATAS 说明](https://help.atas.net/en/support/solutions/articles/72000636862)；ATAS 没写套用后要不要确认，我们点「确认」才重发 |
+| 分档止盈止损 | 部分 | 保护仓位；多级 | `src/panels/ledger-tables/ProtectDialog.tsx` | `e2e/journeys/j06-plan-and-order.spec.ts` | atas-x 7#46 | 本机加密模拟盘与 OKX 永续净持仓，最多 4 档。入口：持仓表「保护仓位」。照 [ATAS 说明](https://help.atas.net/en/support/solutions/articles/72000636862)；ATAS 没写换档先撤还是先挂，我们先挂新、确认后撤旧，免得中途没有止损。A 股不支持，会当场说明。验证：`pnpm test:exits` |
 | 手动保本 | 有，没点过 | 保本（止损移到开仓价） | `src/panels/chart/trade/trade-menu.ts` | — | atas-x 7#30 | — |
-| 自动保本 | 没有 | — | — | — | atas-x 7#47 | 在做：#845 |
-| 移动止损 | 没接界面 | — | `packages/service/src/exchanges/okx/trade/direct.ts` | — | atas-x 7#48；tradingview 8.5#3 | 只认得、能撤 OKX 上已有的，不能下；在做：#845 |
+| 自动保本 | 部分 | 自动保本 | `src/panels/ledger-tables/AutoStopFields.tsx` | `e2e/journeys/j06-plan-and-order.spec.ts` | atas-x 7#47 | 照 [ATAS 说明](https://help.atas.net/en/support/solutions/articles/72000636862)：到触发距离移到开仓均价加偏移，只移一次。入口：保护框、下单面板、模板。A 股：模拟账户可用；QMT 不支持。永续：OKX 由本机服务盯价改单，服务关了就不再移。验证：`pnpm test:exits` |
+| 移动止损 | 部分 | 移动止损 | `src/panels/ledger-tables/AutoStopFields.tsx` | `e2e/journeys/j06-plan-and-order.spec.ts` | atas-x 7#48；tradingview 8.5#3 | 照 [ATAS 说明](https://help.atas.net/en/support/solutions/articles/72000636862)：走满「移动」后，每走一步跟着移。ATAS 没写起点，我们从开仓均价算，已有浮盈才开的从现价算，不一次补到位。入口：保护框、下单面板、模板。A 股：模拟账户可用；QMT 不支持。永续：OKX 由本机服务盯价改单，服务关了就不再移。验证：`pnpm test:exits` |
+| 手动改保护单后暂停自动止损 | 有，没点过 | 观察模式：你手动改过止盈或止损，自动保本和移动止损先停着。 | `src/panels/ledger-tables/ProtectDialog.tsx` | — | — | 照 [ATAS 说明](https://help.atas.net/en/support/solutions/articles/72000636862)：手动改止盈或止损都停，点「重新启动」才继续。图上拖线、保护框改价、热键都算。A 股模拟账户与永续相同。验证：`pnpm test:exits` |
 | 止盈止损触发价类型 | 有，没点过 | {label}触发价类型 | `src/panels/order-ticket/ExitFields.tsx` | — | atas-x 7#15 | 看交易所支持哪几种 |
 | 算法拆单 | 没接界面 | — | `packages/service/src/exchanges/okx/trade/direct.ts` | — | qmt 9#A01；qmt 9#A02；qmt 9#A04；qmt 9#A06；institutional 4#D08；institutional 4#D13 | 能撤 OKX 上已有的冰山、TWAP、追单，不能下；k-atana 引擎有 TWAP；在做：#2445 |
 | 母子单进度 | 有，没点过 | 母单；执行进度 · 已成 / 目标 | `src/panels/ledger-tables/OrderProgressCell.tsx`；`src/panels/ledger-tables/orders-columns.tsx`；`src/panels/ledger-tables/OrderProgressTable.tsx`；`src/panels/ledger-tables/OrderTraceDialog.tsx` | — | — | `pnpm test:order-progress` 验证 A 股、Crypto 模拟台账。需有父号和目标量，未验证上游引擎回传。见 #1992 |

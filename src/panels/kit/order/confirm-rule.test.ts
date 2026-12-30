@@ -27,6 +27,11 @@ describe('确认门槛', () => {
     expect(needsConfirm(hostWith('500'), dec('501'))).toBe(true)
     expect(needsConfirm(hostWith('500'), dec('500'))).toBe(false)
   })
+  it('实盘没设门槛时每张都确认，设了按门槛；模拟盘照旧', () => {
+    for (const blank of ['', '0', 'abc']) expect(needsConfirm(hostWith(blank), dec('1'), 'live')).toBe(true)
+    expect(needsConfirm(hostWith('500'), dec('1'), 'live')).toBe(false)
+    expect(needsConfirm(hostWith(''), dec('1'), 'sim')).toBe(false)
+  })
 })
 
 describe('名义价值', () => {

@@ -144,7 +144,12 @@ function SplitBranch({
     )
 
   return (
-    <div ref={ref} className={`kc-split-branch kc-split-${node.axis}`} style={style}>
+    <div
+      ref={ref}
+      className={`kc-split-branch kc-split-${node.axis}`}
+      data-default-split={node.ratio === node.defaultRatio || undefined}
+      style={style}
+    >
       <div className="kc-split-child" hidden={hidden(node.children[0])}>
         {render(node.children[0], 0)}
       </div>

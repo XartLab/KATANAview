@@ -80,8 +80,17 @@ export function usePaperChart(
   const price = limit ?? ''
   const [fields, setFields] = useState<ReturnType<typeof readPaperFields>>(null)
   const [closing, setClosing] = useState(false)
+  const [stopRow, setStopRow] = useState<HTMLElement | null>(null)
   const refresh = useEffectEvent(() => {
     const next = root.current && readPaperFields(root.current, labels)
+    // OrderTicket 没有保护行插槽，沿用票据读数的挂载周期，把规则放在止损框和换算价之后。
+    setStopRow(
+      next?.exits
+        ? (root.current
+            ?.querySelector('[data-slot="ticket-stop-loss"]')
+            ?.closest<HTMLElement>('[data-slot="box-input"]')?.parentElement?.parentElement ?? null)
+        : null,
+    )
     setFields((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next))
     setClosing(root.current !== null && onCloseMarket(root.current))
   })
@@ -140,6 +149,8 @@ export function usePaperChart(
   return {
     root,
     fields,
+    stopRow,
+    entry,
     closing,
     price,
     conflict,

@@ -25,3 +25,6 @@ e2e/visual/pixelgate/baseline/*-win32/
 e2e/visual/pixelgate/baseline/*-darwin/
 # 自托管的品种徽标（pnpm logos:sync 下的，商标图归使用者，不进仓库）
 public/logos/
+
+# Local Designer Pipeline reference evidence
+.design-pipeline/

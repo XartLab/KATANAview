@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { describe, expect, it } from 'vite-plus/test'
+import { bookPress } from './book-trading'
+import { tradeRig } from '../ledger-tables/panel-trading-fixture'
+import { mineByIndex } from '../ledger-tables/click-orders'
+import { describe, expect, it, vi } from 'vite-plus/test'
 import { BookStream, bookFrame } from './book-model'
 import { heatColor, sizeStyle } from './heat-colors'
 
@@ -145,4 +148,45 @@ describe('订单簿可视窗口', () => {
     stream.disconnect()
     expect(bookFrame(stream, settings, 1, 2, 0)).toBeNull()
   })
+})
+it('买向下、卖向上归档，点价附保护，拖行不下单，只改撤本档', async () => {
+  const frame = bookFrame(sample(), { layout: 'vertical', mode: 'both' }, 5, 4, 0)!
+  const { trading, execution, base } = tradeRig(vi)
+  const point = { x: 10, y: 10 }
+  const click = (side: 'ask' | 'bid', ticks: number, stop: boolean) =>
+    bookPress(point, frame, side, ticks, stop, undefined).release(point, () => null)!
+  const action = click('ask', frame.asks.at(-1)!.index * 5, false)
+  trading.act(action)
+  await Promise.resolve()
+  expect(execution.place).toHaveBeenCalledWith({
+    ...base,
+    side: 'sell',
+    type: 'limit',
+    price: '105',
+    stopLoss: '110',
+    takeProfit: '95',
+  })
+  trading.act(click('bid', 100, true))
+  await Promise.resolve()
+  expect(execution.place).toHaveBeenCalledWith({
+    ...base,
+    side: 'sell',
+    type: 'stop',
+    stopPrice: '100',
+    stopLoss: '105',
+    takeProfit: '90',
+  })
+  const locked = tradeRig(vi, true)
+  locked.trading.act(action)
+  expect(locked.execution.check).not.toHaveBeenCalled()
+  const mine = mineByIndex(trading.marks, 5).get(19)!
+  expect(mine.buy).toBe(2)
+  const drag = bookPress(point, frame, 'bid', 95, false, mine.ids)
+  drag.move({ x: 16, y: 10 })
+  expect(drag.release(point, () => 95)).toBeNull()
+  trading.act(drag.release({ x: 10, y: 30 }, () => 90)!)
+  expect(execution.amend).toHaveBeenCalledWith('a', { price: '90' })
+  trading.act({ type: 'cancel', seq: 0, ids: mine.ids })
+  expect(execution.cancel).toHaveBeenCalledWith('a')
+  expect(execution.place).toHaveBeenCalledTimes(2)
 })

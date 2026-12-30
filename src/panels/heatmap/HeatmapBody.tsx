@@ -1,9 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { canTradeHeatmap } from './heatmap-view'
+import { QuickTrade } from '../ledger-tables/QuickTrade'
+import { TradeBar } from '../ledger-tables/TradeBar'
+import { usePanelTrading, type TradeInstrument } from '../ledger-tables/use-panel-trading'
+import { useStopKey } from '../ledger-tables/use-stop-key'
+import { heldBooks } from '../kit/order/held-books'
+import { usePanelHost } from '../kit/host'
 import { t } from '@lingui/core/macro'
 import { pricePrecision } from '@katanaview/market/rules'
 import { useLingui } from '@lingui/react'
 import { createStore } from '@tanstack/react-store'
-import { useEffect, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { tradingDayClockOf, type TradingDayClock } from '@katanaview/market/rules'
 import { FIELD_GROUPING_SHARE, GROUPING_SHARE, priceDecimals, resolveGrouping } from '../kit/toolbar/grouping'
@@ -145,6 +152,7 @@ export function HeatmapBody({ ctx }: { ctx: PanelContext }) {
       symbol={symbol}
       precision={pricePrecision(instrument)}
       unit={amountUnitOf(instrument)}
+      instrument={instrument}
       tick={instrument.tickSize}
       price={quote?.last ?? null}
       tradingDay={tradingDayClockOf(instrument, openedAt)}
@@ -158,6 +166,7 @@ function HeatmapPlot({
   symbol,
   precision,
   unit,
+  instrument,
   tick,
   price,
   tradingDay,
@@ -168,6 +177,7 @@ function HeatmapPlot({
   precision: number
   /** 挂单量与成交量的单位（基础币）；不知道是 null。 */
   unit: string | null
+  instrument: TradeInstrument
   tick: number
   price: number | null
   /** 品种的交易日起点（逐笔委托模式从当天开盘重建盘口）；交易所没有规则是 null。 */
@@ -192,7 +202,59 @@ function HeatmapPlot({
   const fieldStep = field && autoGrouping ? status.step : null
   const step = fieldStep ?? grouping.step
   const interval = String(settings.barInterval)
+  const host = usePanelHost()
+  const trading = usePanelTrading(ctx, symbol, instrument, price)
+  const book = canTradeHeatmap(settings)
+  const enabled = book && settings.heatmapTrading === true
+  const root = useRef<HTMLDivElement>(null)
+  const forceStop = useStopKey(enabled, root)
+  const lastAct = useRef(0),
+    cancelGesture = useRef<(() => void) | null>(null)
+  const account = trading.account?.id
   const view = (element: HTMLElement): HeatmapView => ({
+    ...(book
+      ? {
+          trade: {
+            enabled,
+            forceStop,
+            account,
+            precision,
+            buy: t`左键买入`,
+            sell: t`右键卖出`,
+            limit: t`限价`,
+            stop: t`止损`,
+            lines: [
+              ...trading.marks.map((m) => ({
+                id: m.id,
+                ticks: m.ticks,
+                side: m.side,
+                label: [
+                  m.side === 'buy' ? t`买入` : t`卖出`,
+                  m.leg === 'takeProfit' ? t`止盈` : m.stop || m.leg === 'stopLoss' ? t`止损` : t`限价`,
+                  m.qty,
+                ].join(' '),
+              })),
+              ...(account
+                ? heldBooks(host.execution, account, symbol).flatMap((row) =>
+                    row.avgPrice
+                      ? [
+                          {
+                            ticks: Number(row.avgPrice) / grouping.tick,
+                            side: Number(row.qty) > 0 ? ('buy' as const) : ('sell' as const),
+                            label: [
+                              Number(row.qty) > 0 ? t`多头` : t`空头`,
+                              t`持仓均价`,
+                              Math.abs(Number(row.qty)),
+                            ].join(' '),
+                          },
+                        ]
+                      : [],
+                  )
+                : []),
+            ],
+          },
+        }
+      : {}),
     source: field ? 'volumeField' : settings.source === 'orders' ? 'orders' : 'book',
     field: {
       grouping: autoGrouping ? null : grouping.step,
@@ -259,8 +321,10 @@ function HeatmapPlot({
 
   return (
     <div
+      ref={root}
       className="kc-heatmap"
       tabIndex={-1}
+      onPointerCancelCapture={() => cancelGesture.current?.()}
       onKeyDown={onKeyDown}
       data-following={status.following}
       data-span={status.span}
@@ -268,16 +332,25 @@ function HeatmapPlot({
     >
       <PaintSurface
         // 换数据来源要重新订阅：画家按创建时的来源取数，换了就重建。
-        key={settings.source === 'orders' ? 'orders' : 'book'}
+        key={String(settings.source)}
         kind={HEATMAP_PAINTER}
         source={source}
         symbol={symbol}
         view={view}
         wheel
         pointer
-        secondary={settings.mode === '3d'}
-        onStatus={(next) => setStatus(next as HeatmapStatus)}
+        secondary={enabled || settings.mode === '3d'}
+        onStatus={(next) => {
+          const state = next as HeatmapStatus
+          setStatus(state)
+          if (state.act && state.act.seq > lastAct.current) {
+            lastAct.current = state.act.seq
+            if (enabled) trading.act(state.act)
+          }
+        }}
         onHandle={(handle) => {
+          lastAct.current = 0
+          cancelGesture.current = handle ? () => handle.input({ type: 'command', name: 'cancel-gesture' }) : null
           if (handle)
             heatmapViews.set(instance.id, { live: () => handle.input({ type: 'command', name: HEATMAP_LIVE }) })
           else heatmapViews.delete(instance.id)
@@ -339,6 +412,12 @@ function HeatmapPlot({
         )}
         {field && status.ready && <FieldNotes status={status} />}
       </PaintSurface>
+      {enabled && (
+        <>
+          <TradeBar ctx={ctx} symbol={symbol} trading={trading} positionOnly={false} />
+          <QuickTrade ctx={ctx} symbol={symbol} trading={trading} base={instrument.base} />
+        </>
+      )}
     </div>
   )
 }

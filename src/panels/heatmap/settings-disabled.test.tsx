@@ -58,3 +58,10 @@ describe('热力图设置的灰掉', () => {
     expect(disabled(render('book', 'bubbles'), '填色（Fill）')).toBe(false)
   })
 })
+it('只有二维盘口能打开点击下单', () => {
+  const field = heatmapSpec.fields.find((f) => f.key === 'heatmapTrading')!
+  expect(field.default).toBe(false)
+  for (const source of ['orders', 'volumeField', 'book'])
+    for (const mode of ['2d', '3d'])
+      expect(field.disabledWhen?.({ source, mode })).toBe(source !== 'book' || mode !== '2d')
+})

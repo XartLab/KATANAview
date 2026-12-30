@@ -146,6 +146,7 @@ export function matchPrint(
   room: (order: EngineOrder) => Dec = remaining,
   execute?: (fill: EngineFill) => Dec,
   account = '',
+  moveStop?: (order: EngineOrder, seen: Dec, tick: Dec) => void,
 ): EngineFill[] {
   const fills: EngineFill[] = []
   const slip = rules.tickSize.times(rules.slippageTicks)
@@ -162,6 +163,8 @@ export function matchPrint(
     const seen = order.triggerOn === 'mark' && print.mark ? print.mark : print.price
     if (order.type === 'stop' || order.type === 'stop_limit') {
       if (!order.triggered) {
+        // 标记价缺失时不能用最新成交价推进自动规则。
+        if (order.triggerOn !== 'mark' || print.mark) moveStop?.(order, seen, rules.tickSize)
         if (!triggerReached(order, seen)) continue
         order.triggered = true
       }
@@ -281,6 +284,7 @@ function limitCrossed(side: Side, limit: Dec, from: Dec, to: Dec, touch: boolean
 }
 
 type BarHooks = {
+  moveStop?: ((order: EngineOrder, seen: Dec, tick: Dec) => void) | undefined
   /** 限价单分吃单、挂单（EngineOrder.role）；不给就都按挂单（B3，strategy-sim）。 */
   roles?: boolean
   room: (order: EngineOrder) => Dec
@@ -323,7 +327,7 @@ export function barMatcher(bar: BarPrint, rules: MatchRules, legs = barPath(bar)
   const step = (
     k: number,
     queue: readonly EngineOrder[],
-    { roles, room, onFill, before, clip, execute }: BarHooks,
+    { moveStop, roles, room, onFill, before, clip, execute }: BarHooks,
   ): void => {
     if (queue.length === 0) return
     const leg = at(legs, k)
@@ -342,9 +346,13 @@ export function barMatcher(bar: BarPrint, rules: MatchRules, legs = barPath(bar)
       let start = from
       let triggeredHere = false
       if (isStop(order) && !order.triggered) {
+        moveStop?.(order, from, rules.tickSize)
         const stop = order.stop!
         const hit = buy ? D.max(from, to).gte(stop) : D.min(from, to).lte(stop)
-        if (!hit) continue
+        if (!hit) {
+          moveStop?.(order, to, rules.tickSize)
+          continue
+        }
         const beyond = buy ? from.gte(stop) : from.lte(stop)
         start = beyond ? from : stop
         if (before && !before(start)) return
@@ -423,12 +431,14 @@ export function matchBar(
   rivals?: (order: EngineOrder) => readonly EngineOrder[],
   onFill?: (order: EngineOrder, qty: Dec) => void,
   legs = barPath(bar),
+  moveStop?: BarHooks['moveStop'],
 ): EngineFill[] {
   const fills: EngineFill[] = []
   const matcher = barMatcher(bar, rules, legs)
   const queue = matcher.queueOf(orders, rivals)
   matcher.legs.forEach((_, k) =>
     matcher.step(k, queue, {
+      moveStop,
       roles: true,
       room,
       onFill: (fill, order) => {

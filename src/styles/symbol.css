@@ -25,6 +25,11 @@
   width: 100%;
   height: 100%;
 }
+.kc-venue-logo.is-okx svg {
+  width: 60%;
+  height: 60%;
+  margin: 20%;
+}
 
 /* ── 完整搜索窗 ── */
 .kc-ss {

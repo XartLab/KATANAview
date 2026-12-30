@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type {
   Account,
+  AutoStop,
+  ExitMark,
   AccountSource,
   Dec,
+  InstrumentSpec,
   MarginMode,
   Order,
   OrderState,
@@ -37,6 +40,7 @@ export type OrderRequest = {
    */
   takeProfit?: string | null
   stopLoss?: string | null
+  autoStop?: AutoStop | undefined
   /** 止盈、止损的触发价看哪种价（场所有哪几种见 Venue.triggerPxTypes）；不给是最新价。 */
   takeProfitTrigger?: TriggerPxType | null
   stopLossTrigger?: TriggerPxType | null
@@ -307,6 +311,7 @@ export type VenueOrderChange = {
   price?: string | null
   stopPrice?: string | null
   triggerPxType?: TriggerPxType
+  exit?: ExitMark
   /** 交易所给的委托号（场所收到交易所的回执时带上）。 */
   exchangeOrderId?: string
   /** 改价以后重新排队的时刻（只有回放给，见 Order.activeFrom）。 */
@@ -331,7 +336,9 @@ export type VenueUpdate = {
   tradesRecorded?: true
   unverified?: string[]
   settled?: string[]
-  /** 明确拒绝的改单和已确认结果的原生括号修改，均用入场单或独立单编号。 */
+  /** 自动改单已确认或核实完毕。 */
+  amended?: string[]
+  /** 没改成（被拒，或核实后没生效）的改单和已确认结果的原生括号修改，均用入场单或独立单编号。 */
   amendRejected?: string
   bracketSettled?: string
   /** 撤单没成的原因：live 是查过了确实还挂着，不写是不知道还在不在、或者不是我们撤掉的。交易所说已经成交的不算，等它的回报。 */
@@ -529,6 +536,8 @@ export type Venue = {
     account: Account,
     amendment?: { quantityChanged: boolean },
   ) => { ok: true } | { ok: false; code: RejectCode; message: Message }
+  /** 这个账户自己的数量步长与最小量（基础币）：同一个品种，交易所的模拟盘与实盘可以不同（#3546）。不给或 null 就用台账里那份。 */
+  lot?: (account: Account, instrument: string) => Pick<InstrumentSpec, 'qtyStep' | 'minQty'> | null
   /**
    * A 股通道（#1697）：给下单前的 A 股规则判断要的情形。不给就不判（回放、OKX）。
    * 拿不到（涨跌停价还没取到、品种不认得）返回原因，网关拒单并说明，不猜。
@@ -545,7 +554,14 @@ export type Venue = {
   configure: (accountId: string, config: AccountVenueConfig) => void
   /** 场所不接受独立保护腿之间的二选一联动时，预检直接返回该原因。 */
   readonly unsupportedOcoLink?: Message
+  /**
+   * 这个品种不能随单带止盈止损、也不能同时挂一对：返回原因，能就是 null。
+   * 币安现货是这样：手续费从买到的币里扣，按成交量挂的卖单不够卖；一对各冻结一份余额，也挂不上第二张。
+   */
+  readonly noLinkedExits?: (instrument: string) => Message | null
   submit: (order: Checked<VenueOrderIn, 'submit'>, account: Account) => VenueResult
+  /** 这张算法单是否正在改价或核实回执（包括同组另一条腿）。 */
+  amending?: (orderId: string) => boolean
   amend: (orderId: string, patch: Checked<Amendment, 'amend'>) => VenueResult & { update?: VenueUpdate }
   /** 本机同步操作的撤销日志。结束前不接收撮合回报。 */
   beginPlan?: () => (commit: boolean) => void
@@ -565,7 +581,14 @@ export type Venue = {
   /** 判强平用的价（#3260），跟上面显示的不是一回事；没有就先不判。 */
   judgedPrice?: (account: Account, instrument: string) => { mark: string | null; markSource: MarkSource }
   /** 有品种的价变了（这一批成交已经报过以后才通知）；返回取消订阅函数。 */
-  onPrice?: (listener: (instrument: string) => void) => () => void
+  onPrice?: (
+    listener: (
+      instrument: string,
+      prices: { last: string | null; mark: string | null },
+      /** 这份价归哪些账户用（模拟盘和实盘各有各的价）；不给就是都归。 */
+      applies?: (account: Account) => boolean,
+    ) => void,
+  ) => () => void
   /**
    * 到达价用的行情快照（#1992）：每一种价各带自己的数据时间戳（收到的时刻，毫秒）；没有的是 null。
    * 与 lastPrice 分开：lastPrice 是风控与保证金估算用的参考价（交易所场所可以是标记价），到达价要如实说是哪一种价。

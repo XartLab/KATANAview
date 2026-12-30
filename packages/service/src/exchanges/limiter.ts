@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 按权重的限频器（交易所的 REQUEST_WEIGHT 一类）：滑动窗口里花掉的权重加上这次要花的不超过容量就放行，否则排队，窗口滑过去再放。
 // 排队先进先出（后来的轻请求不插队，免得重请求一直等）；后台请求（priority.ts 的 runInBackground 里发的，仓库回补）排在所有前台请求后面，
-// 前台、后台各自仍是先进先出。另外两样：
+// 前台、后台各自仍是先进先出；给了 reserve 的，这么多额度后台用不到，后台再多，前台来了也马上有得用。另外两样：
 // - observe：交易所在响应头里报的已用权重（币安的 X-MBX-USED-WEIGHT-1M）比自己记的大时，以它为准——限制按 IP 算，同一个 IP 上还有别的程序；
 // - pause：收到 429 / 418 后整个暂停到 Retry-After 指定的时刻，排队的都等着，不在被限的时候继续发。
 // 币安限频规则出处（2026-10-17 读自 binance-spot-api-docs 的 rest-api.md「IP Limits」）：限制按 IP 算；收到 429 必须退避；
@@ -14,6 +14,8 @@ export type LimiterOptions = {
   capacity: number
   /** 窗口长度，毫秒；币安的 REQUEST_WEIGHT 是 1 分钟。 */
   windowMs: number
+  /** 只留给前台的权重；不给就是不留。 */
+  reserve?: () => number
   now?: () => number
 }
 
@@ -62,7 +64,8 @@ export function createLimiter(options: LimiterOptions): Limiter {
       const head = waiting.find((waiter) => !waiter.background) ?? waiting[0]
       const current = used()
       // 窗口是空的就放行，哪怕这一次比容量还重：不然永远排不上。
-      if (current > 0 && current + head.weight > capacity) {
+      const room = capacity - (head.background ? (options.reserve?.() ?? 0) : 0)
+      if (current > 0 && current + head.weight > room) {
         const oldest = spent[0].at + options.windowMs
         return arm(Math.max(1, oldest - at))
       }
@@ -96,7 +99,8 @@ export function createLimiter(options: LimiterOptions): Limiter {
         }
         signal?.addEventListener('abort', onAbort, { once: true })
         waiting.push(waiter)
-        if (waiting.length === 1) pump()
+        // 前台的不等后台那次定时：后台排着时额度可能正是留给它的
+        if (waiting.length === 1 || !waiter.background) pump()
       })
     },
     observe(reported) {

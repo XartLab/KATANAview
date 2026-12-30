@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vite-plus/test'
+import { worktreeFiles } from '../worktree-files.mjs'
 import { E2E_LIMIT, selectE2e } from './e2e-impact.mjs'
 
 const byName = (a: string, b: string) => a.localeCompare(b)
@@ -105,9 +105,7 @@ describe('selectE2e', () => {
 
 describe('e2e/impact.json', () => {
   const table = JSON.parse(readFileSync('e2e/impact.json', 'utf8')) as Record<string, string[]>
-  const real = execFileSync('git', ['ls-files', '--', 'e2e'], { encoding: 'utf8' })
-    .split('\n')
-    .filter((f) => /^e2e\/.+\.spec\.ts$/.test(f))
+  const real = worktreeFiles(['e2e']).filter((f) => /^e2e\/.+\.spec\.ts$/.test(f))
 
   // 浏览器测试只剩冒烟集（2026-11-17 用户定，#2135）：表里不再按模块分，动了源码、包、测试夹具或构建配置就跑整个冒烟集。
   it('动了源码或包：跑整个冒烟集；只动文档不跑', () => {
