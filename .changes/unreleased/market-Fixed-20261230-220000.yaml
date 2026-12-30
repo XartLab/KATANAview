@@ -1,0 +1,4 @@
+project: market
+kind: Fixed
+body: "**Cancelling a take profit on OKX no longer removes the stop loss with it.** On perpetuals the other side is placed again before the old order is cancelled. On spot the two cannot be separated, so the cancel is refused and the reason is shown."
+time: 2026-12-30T22:00:00+08:00

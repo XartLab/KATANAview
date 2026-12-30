@@ -1,11 +1,23 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import * as hegel from '@hegeldev/hegel'
 import { exitLegOf, type Order, type Trade } from '@katanaview/ledger'
-import { it } from 'vite-plus/test'
+import { it, vi } from 'vite-plus/test'
 import * as binance from '../dev/binance-trading-rig.ts'
 import { exerciseExits, type Exits, type World } from '../dev/exits-machine.ts'
 import { until } from '../dev/okx-rig.ts'
 import * as okx from '../dev/okx-trading-rig.ts'
+
+// 没送到的改单要过这么久才敢说「没改成」：真的是 6 秒，几十例里等不起。
+vi.mock('../exchanges/binance/rules.ts', async (original) => {
+  const rules = await original<typeof import('../exchanges/binance/rules.ts')>()
+  return {
+    ...rules,
+    BINANCE_RULES: {
+      demo: { ...rules.BINANCE_RULES.demo, landsMs: 300 },
+      live: { ...rules.BINANCE_RULES.live, landsMs: 300 },
+    },
+  }
+})
 
 // 一手 0.01 BTC：假 OKX 的一张，假币安也过最小名义额。
 const LOT = 0.01
@@ -27,7 +39,6 @@ function booked(orders: readonly Order[], trades: readonly Trade[]) {
       return [
         {
           id: order.id,
-          group: order.exchangeOrderId ?? order.id,
           leg,
           price: Number(leg === 'stopLoss' ? order.stopPrice : order.price),
           qty: lots(Number(order.qty) - Number(order.filledQty)),
@@ -64,6 +75,35 @@ async function binanceWorld(): Promise<World> {
       }),
     protect: (change) => rig.send('protection.set', { ...target(), ...texts(change) }),
     cancel: (order) => rig.send('order.cancel', { order }),
+    async piecewise(side, qty, first, exits) {
+      const placed = await rig.place({
+        type: 'limit',
+        price: side === 'buy' ? '59900' : '60100',
+        ...entry(side, qty, exits),
+      })
+      if (!placed.ok) return placed
+      const known = new Set(book.orders)
+      const arrived = () => book.orders.at(-1)
+      await until(() => rig.order(placed.id)?.exchangeOrderId != null, '挂上')
+      const opened = arrived()!
+      known.add(opened)
+      book.fill(opened.clientId, Number(coins(first)))
+      if (exits.takeProfit !== undefined) {
+        await until(() => working().some((item) => item.reduceOnly && !known.has(item)), '止盈挂上')
+        const take = working().find((item) => item.reduceOnly && !known.has(item))!
+        book.fill(take.clientId, Number(coins(first)))
+        await until(() => rig.orders().some((item) => item.exchangeOrderId?.endsWith('#2')), '备好新的一对')
+      }
+      book.fill(opened.clientId, Number(coins(qty - first)))
+      return placed
+    },
+    amend(order, price, fault) {
+      if (fault) rig.fake.fault('PUT', '/fapi/v1/order', fault)
+      return rig.send('order.amend', { order, patch: { price: String(price) } })
+    },
+    dropCancels: () => {
+      for (let n = 0; n < 2; n += 1) rig.fake.fault('DELETE', '/fapi/v1/order', 'refuse')
+    },
     async reconnect() {
       rig.fake.refuseStreams(true)
       book.dropStreams()
@@ -115,7 +155,6 @@ async function okxWorld(): Promise<World> {
       }),
     protect: (change) => rig.send('protection.set', { ...target, ...texts(change) }),
     cancel: (order) => rig.send('order.cancel', { order }),
-    cancelTakesPair: true,
     async reconnect() {
       rig.manager.disconnect('c1')
       await until(() => ledgerAccount().venue?.link === 'disconnected', '断了')

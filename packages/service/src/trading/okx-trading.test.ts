@@ -361,7 +361,7 @@ describe('止盈止损是一对 OCO（语义照 OKX 的 TP/SL，官方文档没�
       '入场单与两张出场单都撤了',
     )
 
-    // 市价成交后的一对：撤止盈，止损一起撤；止盈止损是交易所里的同一项算法单（共用止盈那张的客户端号），所以只有一个撤算法单请求
+    // 市价成交后的一对是交易所里的同一项算法单：撤止损，把止盈按原样另挂一张，再撤旧的那项（共用止盈那张的客户端号）
     const filled = await t.send('order.place', {
       request: {
         account: t.accountId,
@@ -378,7 +378,7 @@ describe('止盈止损是一对 OCO（语义照 OKX 的 TP/SL，官方文档没�
     expect((await t.send('order.cancel', { order: sl2 })).ok).toBe(true)
     await until(
       () => [tp2, sl2].every((id) => t.orders().find((item) => item.id === id)?.state === 'canceled'),
-      '一对止盈止损一起变已撤',
+      '旧的一对撤了，要留的止盈另挂（#3600）',
     )
     expect(posts(t.okx, '/api/v5/trade/cancel-algos').map((item) => item.body)).toEqual([
       [{ instId: INST, algoClOrdId: clientOrderIdOf(tp2) }],
