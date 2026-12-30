@@ -2,6 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { Fragment, useEffect, useId, useState, type ClipboardEvent, type FormEvent } from 'react'
+import { connectionChoices } from '../../connections/connect/account-names'
 import { newConnectionId } from '../../connections/connect/connection-actions'
 import {
   bitKeys,
@@ -61,6 +62,7 @@ export function ConnectionForm({
   mode,
   providers,
   vault,
+  rows,
   controller,
   onDone,
   onPaper,
@@ -72,6 +74,8 @@ export function ConnectionForm({
   providers: readonly ProviderChoice[]
   /** 本机服务的保险箱现状；null 是没问到（没有服务）。 */
   vault: VaultState | null
+  /** 服务报的各连接的 uid，下拉里同名的账户靠它分清；没问到是空的。 */
+  rows: readonly { id: string; uid?: string }[]
   controller: ConsoleController
   /** 存好了：新连接的 id 和服务给的提醒（比如密钥带交易权限）。 */
   onDone: (id: string, warnings: string[]) => void
@@ -346,9 +350,10 @@ export function ConnectionForm({
           placeholder={t`只有一个时自动用它`}
           options={[
             ['', t`只有一个时自动用它`],
-            ...connections
-              .filter((item) => item.provider === field.pick && needsSecretsFor(item))
-              .map((item) => [item.id, connectionName(item)] as const),
+            ...connectionChoices(
+              connections.filter((item) => item.provider === field.pick && needsSecretsFor(item)),
+              rows,
+            ),
           ]}
           disabled={busy || cannotStore}
           onValue={(value) => setSecrets((typed) => ({ ...typed, [field.key]: value }))}
