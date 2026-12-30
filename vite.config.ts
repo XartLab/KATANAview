@@ -258,7 +258,8 @@ export default defineConfig({
     // 国际化门禁（#382）：界面文案不许把中文直接写在代码里，见 scripts/lint/i18n-plugin.mjs。
     jsPlugins: ['./scripts/lint/i18n-plugin.mjs'],
     // design/ 是设计稿存档（组件卡预览、样机），不是产品代码，不进代码检查。
-    ignorePatterns: ['design/**'],
+    // pine/vendor 是原样搬来的上游源码（见那里的 README）：不按本仓库的规则查，改它只为能编译。
+    ignorePatterns: ['design/**', 'packages/chart/src/studies/pine/vendor/**'],
     rules: {
       // 我们的对象多是工厂函数返回的闭包（createChartView 之类），接口里用方法写法但方法不读 this；这条规则分不出来，报的全是这种。
       'typescript/unbound-method': 'off',

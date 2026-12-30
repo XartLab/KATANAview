@@ -31,6 +31,7 @@ export const TSCONFIG_TARGETS = [
   ['chart', 'packages/chart/tsconfig.json'],
   ['market', 'packages/market/tsconfig.json'],
   ['service', 'packages/service/tsconfig.json'],
+  ['order-lab', 'scripts/tsconfig.json'],
   ['desktop', 'packages/desktop/tsconfig.json'],
 ]
 

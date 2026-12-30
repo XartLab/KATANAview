@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { rateMismatch } from '../../rate-rules.ts'
 import {
   applyAccountEvent,
   emptyAccountState,
@@ -39,6 +40,7 @@ import {
   identityOf,
   incrementOf,
   isHedge,
+  reportedAlgo,
   reportedBalances,
   reportedPositions,
   snapshotOf,
@@ -292,10 +294,11 @@ export type OkxAccountManager = {
 
 export type OkxAccountManagerOptions = {
   vault: SecretVault
-  makeRest(credentials: OkxCredentials, env: ConnectionEnv): OkxPrivateRest
+  /** onRateMismatch：交易所说超限、按规则表却还没到。 */
+  makeRest(credentials: OkxCredentials, env: ConnectionEnv, onRateMismatch?: (route: string) => void): OkxPrivateRest
   makeStream(credentials: OkxCredentials, env: ConnectionEnv): OkxPrivateStream
   /** 下单用的写接口（#407）；不给就是只读账户，trading 能力说明原因。 */
-  makeTrade?(credentials: OkxCredentials, env: ConnectionEnv): OkxTradeRest
+  makeTrade?(credentials: OkxCredentials, env: ConnectionEnv, onRateMismatch?: (route: string) => void): OkxTradeRest
   now?: () => number
   /** 读全量失败后第几次重试等多久，毫秒。 */
   retryMs?: (failures: number) => number
@@ -419,6 +422,11 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
   let reporting = false
   /** 现在这个环境的品种目录：读到一次就一直用；换到另一个环境的连接就重读（两边规格不同，#3546）。 */
   let directory: MetaByRef | null = null
+  let rateNote: Message | null = null
+  const noteRate = (route: string) => {
+    log(`OKX 说 ${route} 超限，按规则表（okx/rules.ts）还没到`)
+    rateNote = rateMismatch(route)
+  }
   let directoryFailures = 0
   /** 退避等着的时候叫醒它。 */
   let wake: () => void = () => {}
@@ -867,9 +875,10 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
   function startSession(credentials: OkxCredentials) {
     const id = ++generation
     const alive = () => id === generation && !closed
-    const rest = options.makeRest(credentials, activeEnv)
+    rateNote = null
+    const rest = options.makeRest(credentials, activeEnv, noteRate)
     const stream = options.makeStream(credentials, activeEnv)
-    trade = options.makeTrade?.(credentials, activeEnv) ?? null
+    trade = options.makeTrade?.(credentials, activeEnv, noteRate) ?? null
     reads = rest
     let loading = false
     let again = false
@@ -1110,38 +1119,14 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       clearTimeout(retry)
       wakeFills()
       stream.close()
+      rest.close?.()
     }
   }
 
-  /* oxlint-disable katana-i18n/no-cjk-literal -- 委托备注是存档文字，不随界面语言变 */
-  const algoNote = (state: string): string =>
-    state === 'canceled' ? '交易所侧已撤销' : `OKX 条件单触发后没有下成单（${state}）`
-  /* oxlint-enable katana-i18n/no-cjk-literal */
-
-  /** 条件单推送：结束了的（撤销、触发后下单失败）报给台账，等触发与已触发的不用管（成交走 orders 频道）。 */
   function reportAlgos(rows: readonly OkxAlgoPushRaw[]) {
     const config = state.config
     if (!ledgerSink || !config) return
-    const algos: ReportedAlgo[] = rows.flatMap((row): ReportedAlgo[] => {
-      if (!row.algoClOrdId) return []
-      const at = Number(row.uTime) || Date.now()
-      if (row.state === 'canceled' || row.state === 'order_failed' || row.state === 'partially_failed')
-        return [
-          {
-            clientId: row.algoClOrdId,
-            state: row.state === 'canceled' ? 'canceled' : 'rejected',
-            at,
-            note: algoNote(row.state),
-          },
-        ]
-      // 触发了、并说明触发的是止盈还是止损：括号单的止盈止损共用一个客户端号，台账靠它认触发出来的单是哪一张
-      if (
-        (row.state === 'effective' || row.state === 'partially_effective') &&
-        (row.actualSide === 'tp' || row.actualSide === 'sl')
-      )
-        return [{ clientId: row.algoClOrdId, state: 'triggered', at, side: row.actualSide }]
-      return []
-    })
+    const algos = rows.map(reportedAlgo).filter((item) => item !== null)
     if (algos.length === 0) return
     const hedge = isHedge(config)
     const identity = identityOf(config.uid, activeEnv)
@@ -1500,7 +1485,12 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
           }),
       config: active ? state.config : null,
       // 没有交易权限由这一行的交易能力写原因，这里不再说一遍
-      warnings: active && state.config?.permissions.includes('withdraw') ? [WITHDRAW_WARNING] : [],
+      warnings: active
+        ? [
+            ...(state.config?.permissions.includes('withdraw') ? [WITHDRAW_WARNING] : []),
+            ...(rateNote ? [rateNote] : []),
+          ]
+        : [],
     }
   }
 
@@ -1594,7 +1584,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
           return createOkxDirect({
             uid: wanted,
             known: uid !== undefined,
-            rest: reads,
+            rest: reads.urgent,
             trade,
             metas: () => options.metas!(activeEnv),
             log,

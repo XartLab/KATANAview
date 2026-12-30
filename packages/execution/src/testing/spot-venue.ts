@@ -27,7 +27,7 @@ const IDENTITY = { provider: 'okx', ref: 'okx:1:demo', env: 'demo', name: 'OKX 1
 export type World = { port: LedgerPort; counter: number; now: number }
 export async function boot(
   world: World = { port: createMemoryPort(), counter: 0, now: T0 },
-  limits: Pick<InstrumentInput, 'minQty' | 'qtyStep'> = { qtyStep: '0' },
+  { id = 'stub', ...limits }: { id?: string } & Pick<InstrumentInput, 'minQty' | 'qtyStep'> = {},
 ) {
   const spec = { ...SPEC, ...limits }
   const sent: VenueOrderIn[] = []
@@ -40,7 +40,7 @@ export async function boot(
   })
   await ledger.ready
   const venue = {
-    id: 'stub',
+    id,
     source: 'sim',
     nativeBracket: true,
     check: () =>

@@ -40,7 +40,6 @@ export async function start(
   options: {
     connect?: number
     env?: 'demo' | 'live'
-    weightLimit?: number
     setup?: (fake: FakeBinanceAccounts) => void
   } = {},
 ) {
@@ -67,7 +66,6 @@ export async function start(
     endpoints: fake.endpoints,
     tuning: TUNING,
     retryMs: () => 20,
-    ...(options.weightLimit ? { weightLimit: options.weightLimit } : {}),
     now: () => Date.now() + clock.ahead,
     log: () => {},
   })

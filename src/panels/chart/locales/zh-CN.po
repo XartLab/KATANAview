@@ -1117,6 +1117,11 @@ msgctxt "tooltip"
 msgid "Reversal 柱的 Value：走出 Probe 之后回撤多少个最小价位收柱"
 msgstr "Reversal 柱的 Value：走出 Probe 之后回撤多少个最小价位收柱"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/pine-titles.ts
+msgid "study.rob-booker-ziv-ghost-pivots.title"
+msgstr "Rob Booker Ziv 幽灵枢轴"
+
 #: src/panels/chart/hud/status-line.ts
 msgctxt "tooltip"
 msgid "RSI 14 收盘里的 14 和收盘"
@@ -6485,11 +6490,6 @@ msgstr "平滑异同移动平均线 MACD（Pine）"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-titles.ts
-msgid "study.rma.title"
-msgstr "平滑移动平均线 RMA"
-
-#. js-lingui-explicit-id
-#: src/panels/chart/indicators/pine-titles.ts
 msgid "study.smma.title"
 msgstr "平滑移动平均线 SMMA"
 
@@ -9923,6 +9923,11 @@ msgstr "涨跌停标记与连板"
 #: src/panels/chart/indicators/pine-titles.ts
 msgid "study.up-down-volume.title"
 msgstr "涨跌成交量 Up/Dn Vol"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/pine-titles.ts
+msgid "study.adr-bars.title"
+msgstr "涨跌比（按 K 线）"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts

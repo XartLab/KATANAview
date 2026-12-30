@@ -3,6 +3,7 @@ import { useSelector } from '@tanstack/react-store'
 import type { Account, AccountSnapshot } from '@katanaview/ledger'
 import { useEffect, useMemo, useState } from 'react'
 import { inboxClient, type InboxPage } from '../../connections/agent/inbox'
+import { settleOutages } from '../../connections/agent/inbox-outages'
 import { monitorClient, type MonitorView } from '../../connections/service/monitor'
 import type { ConsoleController } from '../../workspace/store'
 import { latestCheck, checkNeedsLook, checkVerdict } from '../../panels/accounts/fill-check'
@@ -52,7 +53,7 @@ export function useHandover(controller: ConsoleController, connected: boolean, n
     // 两个接口各读各的：一个慢，不拖着另一个的结果。读不到（null）是失败，不是「没有」。
     const pull = () => {
       void inboxClient.list({ limit: 50 }).then((page) => {
-        if (!stopped) setInbox(page ? { status: 'ok', value: page } : { status: 'failed' })
+        if (!stopped) setInbox(page ? { status: 'ok', value: settleOutages(page) } : { status: 'failed' })
       })
       // 服务说它没有监控（404）是「没有策略实例」，读到了空；读不到才是失败（monitor.ts 的 viewOrAbsent）。
       void monitorClient.viewOrAbsent().then((view) => {

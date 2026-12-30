@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import {
+  isSliceChild,
   bracketEntryOf,
   exitLegOf,
   type ExitLegName,
@@ -139,7 +140,9 @@ export const isLive = (order: Pick<Order, 'state'>) => LIVE_ORDER_STATES.include
  * 改成按状态查是省掉复制全部历史委托（PR #2109 审查）。
  */
 export const idleOrders = (ledger: Pick<Ledger, 'queryAll'>, instrument: string): Order[] =>
-  ledger.queryAll({ kind: 'orders', instrument, states: LIVE_ORDER_STATES }) as Order[]
+  (ledger.queryAll({ kind: 'orders', instrument, states: LIVE_ORDER_STATES }) as Order[]).filter(
+    (order) => !isSliceChild(order),
+  )
 
 /** 止盈、止损的名字（台账里的备注是写下去的数据，不随语言变；这里是显示用的）。 */
 export const exitLegName = (leg: 'takeProfit' | 'stopLoss') =>
@@ -167,6 +170,7 @@ export type LineOrder = Pick<
   | 'triggerPxType'
   | 'comment'
   | 'parentId'
+  | 'slice'
   | 'exchangeOrderId'
 > & { createdAt?: number }
 
@@ -256,7 +260,8 @@ export function orderLines<T extends LineOrder>(
     const paperExit = paperExitOf?.(order)
     const protection = exit?.protection === true || !!paperExit
     // 入场单：药丸上下给 TP / SL 把手（已经挂了的那一边不给），画在限价那条线上（止损单是触发价）
-    const attach = editable && brackets !== undefined && exit === null && parentId === null
+    const modifiable = editable && !order.slice
+    const attach = modifiable && brackets !== undefined && exit === null && parentId === null
     const one = (field: OrderField, name: string) => {
       const price = linePrice(field === 'price' ? order.price : order.stopPrice)
       if (price === null) return
@@ -286,7 +291,7 @@ export function orderLines<T extends LineOrder>(
         protection,
         ...(paperExit ? { paperExit } : {}),
         leg: exit?.leg ?? (parentId ? (order.type === 'limit' ? 'takeProfit' : 'stopLoss') : null),
-        draggable: editable && !(exchange && exit && !liveParent),
+        draggable: modifiable && !(exchange && exit && !liveParent),
         // 持仓上的止盈止损贴右，跟持仓标签条一列（从 TP / SL 把手拖出来的就落在这一列，不左右跳）；挂单与括号单靠左
         align: protection ? 'right' : 'left',
         chips: handles.map((key) => ({ key, interactive: false, draggable: true })),

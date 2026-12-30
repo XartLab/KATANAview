@@ -2935,7 +2935,7 @@ msgstr "{where}: closeOnTrigger must be true or false"
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badTextFields"
-msgstr "{where}: comment, tif and exchangeOrderId must be strings"
+msgstr "{where}: comment, tif, exchangeOrderId and algoId must be strings"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/trades.ts
@@ -4910,7 +4910,7 @@ msgstr "Chart trading"
 #. placeholder {0}: current.error
 #: src/shell/trade-review/TradeChart.tsx
 msgid "K 线没取到：{0}"
-msgstr ""
+msgstr "Could not load bars: {0}"
 
 #: src/connections/connect/connection.ts
 msgid "k-atana 文件夹"
@@ -5748,6 +5748,11 @@ msgstr "OBV new high"
 msgid "execution.invalid.badOcoGroupId"
 msgstr "ocoGroupId must be a non-empty string of at most 64 characters"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.noAmendSlice"
+msgstr ""
+
 #: src/connections/service/engine.ts
 msgid "OKX 实盘（真钱）"
 msgstr "OKX live (real money)"
@@ -5875,6 +5880,11 @@ msgstr "OKX account connection lost; reconnecting"
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.downReconcile"
 msgstr "OKX account connection lost; reconnecting, and it will be reconciled over REST once restored"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.chaseProduct"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -8069,6 +8079,11 @@ msgstr "Not all resting orders on the exchange could be read; some may remain an
 msgid "交易所算的已实现盈亏（只对照，不采用）"
 msgstr "Realized P&L reported by the exchange (for comparison only, not used)"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/rate-rules.ts
+msgid "service.rate.mismatch"
+msgstr ""
+
 #: src/shell/settings/backup-texts.ts
 msgid "交易所账户，不从文件导"
 msgstr "Exchange account, not imported from files"
@@ -8559,9 +8574,6 @@ msgid "从文件导入"
 msgstr "Import from file"
 
 #: src/shell/menus/AddMenu.tsx
-msgid "从模板新建"
-msgstr "New from template"
-
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "从模板新建…"
 msgstr "New from template…"
@@ -9003,6 +9015,10 @@ msgstr "Provider"
 msgid "依据"
 msgstr "Basis"
 
+#: src/shell/PanelRail.tsx
+msgid "侧边面板"
+msgstr "Side panels"
+
 #: src/shell/alerts/AlertDialog.tsx
 #: src/shell/connections/ConnectionForm.tsx
 #: src/shell/connections/CustomSourceEditor.tsx
@@ -9237,6 +9253,11 @@ msgstr "Stalled"
 #: src/shell/alerts/AlertSettingsPage.tsx
 msgid "停止、已触发、已过期的不画"
 msgstr "Stopped, triggered and expired alerts are not drawn"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.algoPending"
+msgstr ""
 
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/ReplayButton.tsx
@@ -11187,14 +11208,7 @@ msgstr "Delete \"{name}\"? The path saved in the service is removed too; the TDX
 msgid "删除「{tdxName}」？服务里保存的路径也会一起删掉，通达信的文件不会动。"
 msgstr ""
 
-#: src/shell/menus/AddMenu.tsx
-msgctxt "tooltip"
-msgid "删除模板"
-msgstr "Delete template"
-
 #. placeholder {0}: entry.name
-#. placeholder {0}: template.name
-#: src/shell/menus/AddMenu.tsx
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "删除模板：{0}"
 msgstr "Delete template: {0}"
@@ -14751,6 +14765,11 @@ msgstr "Unexpected order receipt"
 msgid "委托状态异常：{0}"
 msgstr "Unexpected order state: {0}"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.sliceLimit"
+msgstr ""
+
 #: src/ui/Cite.tsx
 msgid "字段"
 msgstr "Fields"
@@ -18016,7 +18035,6 @@ msgstr "My symbols"
 msgid "我的工具"
 msgstr "Custom tool"
 
-#: src/shell/menus/AddMenu.tsx
 #: src/workspace/templates/template-library.ts
 msgid "我的模板"
 msgstr "My templates"
@@ -18527,6 +18545,11 @@ msgstr "Split right"
 #: src/workspace/pane/DockBook.tsx
 msgid "拆到左侧"
 msgstr "Split left"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions/orders.ts
+msgid "ledger.slice.invalid"
+msgstr ""
 
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "拆解"
@@ -21196,8 +21219,14 @@ msgstr "Show current account"
 
 #: src/shell/settings/settings-pages.ts
 #: src/shell/settings/TimeZoneSettingsPage.tsx
+#: src/shell/TradeDesk.tsx
 msgid "显示时区"
 msgstr "Display time zone"
+
+#. placeholder {0}: zoneLabel(zone, now)
+#: src/shell/TradeDesk.tsx
+msgid "显示时区：{0}"
+msgstr ""
 
 #: src/shell/TradeDesk.tsx
 msgid "显示时钟与延迟"
@@ -25139,10 +25168,6 @@ msgstr "Test failed: {reason}"
 #: src/shell/connections/ConnectionRow.tsx
 msgid "测试连接"
 msgstr "Test connection"
-
-#: src/shell/menus/AddMenu.tsx
-msgid "浏览全部模板…"
-msgstr "Browse all templates…"
 
 #: src/workspace/script-storage.ts
 msgid "浏览器不支持安全保存，请先导出脚本"
@@ -29970,6 +29995,11 @@ msgstr ""
 #: packages/service/src/exchanges/bit/manager.ts
 msgid "service.bit.invalid"
 msgstr "Check the BIT API type, full credentials, and US stock symbol"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.slice.invalid"
+msgstr ""
 
 #: src/analysis/pine/session-stats.ts
 msgid "请求不对"

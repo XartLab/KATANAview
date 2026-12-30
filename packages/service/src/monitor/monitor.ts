@@ -33,6 +33,12 @@ import { belongsTo, checkSync, type InstanceSync } from './sync.ts'
 /** 刷新一遍状态的间隔：服务的墙钟每 5 秒看一次（桥帧新不新要靠它发现「没有回音」）；起步值，待定（#1996）。 */
 export const REFRESH_MS = 5000
 
+/**
+ * 连接断满这么久才记「断线」，之前就恢复的两条都不记（照 Grafana 告警规则的 pending period）。状态灯不等，断了马上变。
+ * 起步值：2026-12-30 本机两天的 OKX 行情断线 289 次，一半 3.5 秒内恢复，超过 30 秒的 2 次。
+ */
+export const LINK_GRACE_MS = 30_000
+
 /** 账户通道那一侧给的一条连接（okx 管理器的 ConnectionStatus 的子集）。 */
 export type AccountConnectionInfo = {
   id: string
@@ -176,6 +182,7 @@ export function createMonitor(
       events.append({ tier: 'notice', code: 'link.up', subject: id, detail: name })
     }
   }
+  const downSince = new Map<string, number>()
   const observeLink = (
     id: string,
     kind: 'connection' | 'engine',
@@ -191,7 +198,17 @@ export function createMonitor(
       ...(reason ? { reason } : {}),
       ...(dimensions ? { dimensions } : {}),
     })
-    if (moved) linkEvent(id, name, moved.from, moved.to, reason)
+    if (kind === 'engine') {
+      if (moved) linkEvent(id, name, moved.from, moved.to, reason)
+    } else if (state === 'down') {
+      // 重连途中会短暂变成 unknown（connecting），不重新计时；连上才清。
+      const since = downSince.get(id) ?? clock.now()
+      downSince.set(id, since)
+      if (clock.now() - since >= LINK_GRACE_MS) linkEvent(id, name, 'up', 'down', reason)
+    } else if (state === 'up') {
+      downSince.delete(id)
+      linkEvent(id, name, 'unknown', 'up')
+    }
     if (state === 'up') health.beat(id)
   }
 
@@ -227,7 +244,10 @@ export function createMonitor(
       observeLink(id, 'connection', account.id, state, account.reason ?? (state === 'down' ? account.link : undefined))
     }
     for (const component of health.snapshot())
-      if (component.kind === 'connection' && !seen.has(component.id)) health.forget(component.id)
+      if (component.kind === 'connection' && !seen.has(component.id)) {
+        health.forget(component.id)
+        downSince.delete(component.id)
+      }
   }
 
   // ---- 引擎 ----

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT
-// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@6d6e7ec (v0.10.0), src/candlestick-port/patterns/rising-three-methods-bullish.ts; see ./LICENSE.
+// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@33efa6f (v0.30.0), src/candlestick-port/patterns/rising-three-methods-bullish.ts; see ./LICENSE.
 /**
  * Port of "Rising Three Methods - Bullish.pine".
+ *
+ * Reference: Steve Nison, Japanese Candlestick Charting Techniques (1991).
  */
 import { close, open, high, low } from 'oakscriptjs/script'
 import type { PatternDef } from '../pattern-runner'
@@ -14,7 +16,7 @@ export const risingThreeMethodsBullish: PatternDef = {
   candles: 5,
   needsTrend: true,
   tooltip:
-    'Rising Three Methods\nRising Three Methods is a five-candle bullish pattern that signifies a continuation of an existing uptrend. The first candle is long and green, followed by three short red candles with bodies inside the range of the first candle. The last candle is also green and long and it closes above the close of the first candle. This decisive fifth strongly bullish candle hints that bears could not reverse the prior uptrend and that bulls have regained control of the market.',
+    'Rising Three Methods\nFive candles that continue a rise: a long green candle, three small candles drifting down inside its range, then a long green candle that closes above the first close.',
   // if C_UpTrend[4] and (C_LongBody[4] and C_WhiteBody[4])
   //   and (C_SmallBody[3] and C_BlackBody[3] and open[3]<high[4] and close[3]>low[4])
   //   and (C_SmallBody[2] and C_BlackBody[2] and open[2]<high[4] and close[2]>low[4])

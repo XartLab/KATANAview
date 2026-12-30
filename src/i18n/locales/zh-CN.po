@@ -2935,7 +2935,7 @@ msgstr "{where}：closeOnTrigger 是 true 或 false"
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badTextFields"
-msgstr "{where}：comment、tif、exchangeOrderId 要是字符串"
+msgstr "{where}：comment、tif、exchangeOrderId、algoId 要是字符串"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/trades.ts
@@ -5748,6 +5748,11 @@ msgstr "OBV 新高"
 msgid "execution.invalid.badOcoGroupId"
 msgstr "ocoGroupId 要是不超过 64 字的非空字符串"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.noAmendSlice"
+msgstr "OKX 原生算法委托不能改单，请先撤单"
+
 #: src/connections/service/engine.ts
 msgid "OKX 实盘（真钱）"
 msgstr "OKX 实盘（真钱）"
@@ -5875,6 +5880,11 @@ msgstr "OKX 账户连接断开，正在重连"
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.downReconcile"
 msgstr "OKX 账户连接断开，正在重连；恢复后会用 REST 对账"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.chaseProduct"
+msgstr "OKX 追单只支持永续和交割合约"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -8069,6 +8079,11 @@ msgstr "交易所的挂单没读全，可能还有没撤掉的，成交后会重
 msgid "交易所算的已实现盈亏（只对照，不采用）"
 msgstr "交易所算的已实现盈亏（只对照，不采用）"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/rate-rules.ts
+msgid "service.rate.mismatch"
+msgstr "交易所说请求太频繁，但按我们的规则表还没到上限（{route}）：规则可能变了，或者同一个网络、同一把 Key 上还有别的程序在用"
+
 #: src/shell/settings/backup-texts.ts
 msgid "交易所账户，不从文件导"
 msgstr "交易所账户，不从文件导"
@@ -8559,9 +8574,6 @@ msgid "从文件导入"
 msgstr "从文件导入"
 
 #: src/shell/menus/AddMenu.tsx
-msgid "从模板新建"
-msgstr "从模板新建"
-
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "从模板新建…"
 msgstr "从模板新建…"
@@ -9003,6 +9015,10 @@ msgstr "供应商"
 msgid "依据"
 msgstr "依据"
 
+#: src/shell/PanelRail.tsx
+msgid "侧边面板"
+msgstr "侧边面板"
+
 #: src/shell/alerts/AlertDialog.tsx
 #: src/shell/connections/ConnectionForm.tsx
 #: src/shell/connections/CustomSourceEditor.tsx
@@ -9237,6 +9253,11 @@ msgstr "停更"
 #: src/shell/alerts/AlertSettingsPage.tsx
 msgid "停止、已触发、已过期的不画"
 msgstr "停止、已触发、已过期的不画"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.algoPending"
+msgstr "停止请求已发送，父单状态待核实"
 
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/ReplayButton.tsx
@@ -11187,14 +11208,7 @@ msgstr "删除「{name}」？服务里保存的路径也会一起删掉，通达
 msgid "删除「{tdxName}」？服务里保存的路径也会一起删掉，通达信的文件不会动。"
 msgstr "删除「{tdxName}」？服务里保存的路径也会一起删掉，通达信的文件不会动。"
 
-#: src/shell/menus/AddMenu.tsx
-msgctxt "tooltip"
-msgid "删除模板"
-msgstr "删除模板"
-
 #. placeholder {0}: entry.name
-#. placeholder {0}: template.name
-#: src/shell/menus/AddMenu.tsx
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "删除模板：{0}"
 msgstr "删除模板：{0}"
@@ -14751,6 +14765,11 @@ msgstr "委托回执异常"
 msgid "委托状态异常：{0}"
 msgstr "委托状态异常：{0}"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.sliceLimit"
+msgstr "子单数量不能超过委托总量"
+
 #: src/ui/Cite.tsx
 msgid "字段"
 msgstr "字段"
@@ -18016,7 +18035,6 @@ msgstr "我的个股"
 msgid "我的工具"
 msgstr "我的工具"
 
-#: src/shell/menus/AddMenu.tsx
 #: src/workspace/templates/template-library.ts
 msgid "我的模板"
 msgstr "我的模板"
@@ -18527,6 +18545,11 @@ msgstr "拆到右侧"
 #: src/workspace/pane/DockBook.tsx
 msgid "拆到左侧"
 msgstr "拆到左侧"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions/orders.ts
+msgid "ledger.slice.invalid"
+msgstr "拆单状态无效"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "拆解"
@@ -21196,8 +21219,14 @@ msgstr "显示当前账户"
 
 #: src/shell/settings/settings-pages.ts
 #: src/shell/settings/TimeZoneSettingsPage.tsx
+#: src/shell/TradeDesk.tsx
 msgid "显示时区"
 msgstr "显示时区"
+
+#. placeholder {0}: zoneLabel(zone, now)
+#: src/shell/TradeDesk.tsx
+msgid "显示时区：{0}"
+msgstr "显示时区：{0}"
 
 #: src/shell/TradeDesk.tsx
 msgid "显示时钟与延迟"
@@ -25139,10 +25168,6 @@ msgstr "测试没通过：{reason}"
 #: src/shell/connections/ConnectionRow.tsx
 msgid "测试连接"
 msgstr "测试连接"
-
-#: src/shell/menus/AddMenu.tsx
-msgid "浏览全部模板…"
-msgstr "浏览全部模板…"
 
 #: src/workspace/script-storage.ts
 msgid "浏览器不支持安全保存，请先导出脚本"
@@ -29970,6 +29995,11 @@ msgstr "请填止损和正距离，保本偏移须小于浮盈门槛"
 #: packages/service/src/exchanges/bit/manager.ts
 msgid "service.bit.invalid"
 msgstr "请检查 BIT 接口类型、完整凭据和美股代码"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.slice.invalid"
+msgstr "请检查算法参数、品种和数量步长。算法委托不能附带止盈止损或手动修改。"
 
 #: src/analysis/pine/session-stats.ts
 msgid "请求不对"

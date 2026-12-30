@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Locator, Page } from '@playwright/test'
-import { chart, expect, setTime, test } from './app'
+import { chart, chartBar, expect, setTime, test } from './app'
 import { fillDateTime } from '../date-time-input'
 import { openApp } from '../enter-app'
+import { newFromTemplate } from '../new-from-template'
 
 // J10 A 股盘面（docs/product/journeys.md）：参考 TSP 看板。从全新的浏览器起，连上模拟行情（车道里的 cn.* 数据集，2026-09-30 周三 20:00 北京时间，
 // 交易日已收盘），新建一个 A 股工作区，一屏看全指数、涨跌分布、涨停梯队、板块、榜单；点梯队里一只票，同组的图表跳过去；换交易日，整屏一起换。
@@ -120,11 +121,9 @@ test('J10 A 股盘面', async ({ page, lane }) => {
     await setTime(page, lane, EVENING)
     await openApp(page)
     await page.getByRole('button', { name: '连接模拟行情' }).click()
-    await expect(chart(page).getByRole('button', { name: /^品种：/ })).toBeVisible({ timeout: 20_000 })
+    await expect(chartBar(page).getByRole('button', { name: /^品种：/ })).toBeVisible({ timeout: 20_000 })
     // 新建 › 从模板新建 › A 股复盘（#2355 前叫「A 股盘面」）：多出一个工作区，成了当前的；再在标签的右键菜单里把它的市场定成 A 股，标签上写着。
-    await tabs(page).getByRole('button', { name: '新建', exact: true }).click()
-    await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
-    await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: 'A 股复盘' }).click()
+    await newFromTemplate(page, 'A 股复盘')
     const link = tabs(page).getByRole('link', { name: /^A 股复盘/ })
     await expect(link).toHaveAttribute('aria-current', 'page')
     await link.click({ button: 'right' })
@@ -169,10 +168,12 @@ test('J10 A 股盘面', async ({ page, lane }) => {
     await expect.poll(() => headOverflow(page)).toEqual([])
   })
 
+  // 右侧图标栏占的宽度（src/styles/panel-rail.css）；下面的格宽按去掉它以后的主区算。
+  const RAIL = 46
   await test.step('2b. 面板窄了（格子约 300px、250px、210px）格头与格子里的字都不被裁。', async () => {
     // 1200 宽时一格 10 列 300px：市场宽度那一格首屏没有被切掉半行的字（全景条占满首屏，分布柱下面的合计收起，档名不出省略号），
     // 涨跌家数的大字整个在格子里。
-    await page.setViewportSize({ width: 1200, height: 900 })
+    await page.setViewportSize({ width: 1200 + RAIL, height: 900 })
     const breadth = tile(page, '市场宽度')
     await expect.poll(() => breadth.evaluate((el) => Math.round(el.getBoundingClientRect().width))).toBe(300)
     await expect.poll(() => clippedText(breadth)).toEqual([])
@@ -180,7 +181,7 @@ test('J10 A 股盘面', async ({ page, lane }) => {
     await expect.poll(() => headOverflow(page)).toEqual([])
     // 1000 宽时一格约 250px（还在原样排的一档，board-fit.ts 的 MIN_TILE_PX 是 210）：徽标只留灯、没选中的页签收成省略号，
     // 格头里每一样都在格头里；全景条的五个大数放不下一行就折行，照样整个落在格子里。
-    await page.setViewportSize({ width: 1000, height: 900 })
+    await page.setViewportSize({ width: 1000 + RAIL, height: 900 })
     await expect.poll(() => breadth.evaluate((el) => el.getBoundingClientRect().width)).toBeLessThan(270)
     await expect.poll(() => headOverflow(page)).toEqual([])
     const badge = breadth.locator('[data-slot="freshness-badge"]')
@@ -193,11 +194,11 @@ test('J10 A 股盘面', async ({ page, lane }) => {
     // 840 宽时一格 210px（MIN_TILE_PX，原样排的最窄一档）。矮的视口（840×800，正文 213px）里，全景条连数据时间整个在首屏、
     // 分布柱的档名不落在滚动折线上（柱区缩短、收起小字读数）；高的视口（840×1400，正文约 440px）里全景条占满首屏，
     // 数据时间贴着格底，首屏下半不空一大段（柱区伸长）。
-    await page.setViewportSize({ width: 840, height: 800 })
+    await page.setViewportSize({ width: 840 + RAIL, height: 800 })
     await expect.poll(() => breadth.evaluate((el) => Math.round(el.getBoundingClientRect().width))).toBe(210)
     await expect.poll(() => pulseFits(breadth)).toEqual({ counts: true, whole: true })
     await expect.poll(() => clippedText(breadth)).toEqual([])
-    await page.setViewportSize({ width: 840, height: 1400 })
+    await page.setViewportSize({ width: 840 + RAIL, height: 1400 })
     await expect
       .poll(() =>
         breadth.evaluate((el) => {
@@ -223,7 +224,7 @@ test('J10 A 股盘面', async ({ page, lane }) => {
     // 点梯队里的模拟沪主板：图表换到它（上交所 605990），日 K 是 A 股的。
     // 点的是梯队表里那一行（不是上面「龙头」读数里的同名字：那段字点了不联动，读数先画出来时会点到它，CI 上红过一次）。
     await ladder.getByRole('row', { name: '在联动组里换到 605990.XSHG' }).click()
-    await expect(chart(page).getByRole('button', { name: /^品种：/ })).toContainText('605990')
+    await expect(chartBar(page).getByRole('button', { name: /^品种：/ })).toContainText('605990')
     await expect(chart(page).getByRole('group', { name: '605990 图表' })).toContainText('2026-09-30')
     await expect(chart(page).getByRole('group', { name: '605990 图表' })).toContainText('周三')
     // 再点另一只（创业板的）：图表跟着再换一次，不是停在第一只上。
@@ -232,8 +233,8 @@ test('J10 A 股盘面', async ({ page, lane }) => {
       .filter({ has: page.getByRole('gridcell', { name: '模拟创业板', exact: true }) })
       .first()
       .click()
-    await expect(chart(page).getByRole('button', { name: /^品种：/ })).not.toContainText('605990')
-    await expect(chart(page).getByRole('button', { name: /^品种：/ })).toContainText(/\b3\d{5}\b/)
+    await expect(chartBar(page).getByRole('button', { name: /^品种：/ })).not.toContainText('605990')
+    await expect(chartBar(page).getByRole('button', { name: /^品种：/ })).toContainText(/\b3\d{5}\b/)
   })
 
   expect(errors).toEqual([])

@@ -19,6 +19,7 @@ import {
   type Dec,
   type OrderType,
   type Side,
+  type SliceMethod,
   type TriggerPxType,
   liveSellBalance,
 } from '@katanaview/ledger'
@@ -27,6 +28,8 @@ import type { OrderRequest, Tif } from '../../execution/client'
 import { appQtyStep } from '../../execution/replay-hints'
 import { textOf, textOptions } from '../../i18n/text'
 import { Checkbox } from '../../ui/Checkbox'
+import { SliceFields } from './SliceFields'
+import { methodNames, missingSliceField, oversizeSlice, slicePreview } from './slice-method'
 import { Segmented } from '../../ui/Segmented'
 import { usePanelHost } from '../kit/host'
 import { ConfirmOrder } from '../kit/order/ConfirmOrder'
@@ -96,6 +99,7 @@ import {
   computeFlippedFieldValue,
   computeTicketLeg,
   resolvePriceFromLast,
+  stopConfirmation,
   type TicketLeg,
   type TicketLegContext,
 } from './ticket-leg'
@@ -118,6 +122,7 @@ function spotAvailable(account: Account, summary: { balance: string } | undefine
 
 /** Props for OrderTicketForm. */
 export interface OrderTicketFormProps {
+  readonly algorithm?: { noChase?: boolean; method: SliceMethod | null; change: (method: SliceMethod | null) => void }
   readonly ctx: PanelContext
   readonly trading: TradingState
   readonly account: Account
@@ -136,6 +141,7 @@ export interface OrderTicketFormProps {
  * chart draft synchronization, and order submission through `host.execution`.
  */
 export function OrderTicketForm({
+  algorithm,
   ctx,
   trading,
   account,
@@ -197,17 +203,20 @@ export function OrderTicketForm({
   const { price: pricePlaces, qty: qtyPlaces } = places(instrument)
   const code = instrumentCode(instrument)
   const currency = account.currency
-  const type: OrderType = isOrderType(ctx.settings.type) ? ctx.settings.type : 'limit'
+  const method = algorithm?.method
+  const forceClose = method?.kind === 'close_chase'
+  const type: OrderType = method ? 'limit' : isOrderType(ctx.settings.type) ? ctx.settings.type : 'limit'
   const tick = spec?.tickSize ?? '0'
-  const exitsOk = exitsAllowed(type)
+  const exitsOk = !method && exitsAllowed(type)
   const margin = spec?.margin ?? MARGIN_KINDS.includes(specs.get(instrument)?.kind ?? 'spot')
   const layout = layoutOf(margin, account.positionMode)
-  const mode: TicketAction = layout === 'tabs' ? action : 'open'
+  const mode: TicketAction = forceClose ? 'close' : layout === 'tabs' ? action : 'open'
   const closing = mode === 'close'
   const reducing = closing || (layout === 'reduce' && reduceChecked)
   const faceValue = given?.faceValue ?? null
-  const riskQty = ctx.settings.riskQty === true
-  const unit = unitFor(ctx.settings.qtyUnit, margin, faceValue !== null, riskQty)
+  const riskQty = !method && ctx.settings.riskQty === true
+  // 拆单的每笔数量按币填，总数量也只按币，免得一处张一处币
+  const unit = method ? 'base' : unitFor(ctx.settings.qtyUnit, margin, faceValue !== null, riskQty)
   const { typed, refill: openRefill } = readQty(ctx.settings.qtyEntry, unit)
   const fallbackQty = defaultQty(instrument, given?.minQty)
   const closeUnit: QtyUnit = isMoneyUnit(unit) ? 'base' : unit
@@ -221,7 +230,7 @@ export function OrderTicketForm({
   const triggerTypes = host.execution.triggerTypesOf(account)
   const triggerOf = (key: 'takeProfit' | 'stopLoss'): TriggerPxType =>
     triggerTypes.includes(triggers[key]) ? triggers[key] : 'last'
-  const tif: Tif = tifs.includes(pickedTif) ? pickedTif : 'GTC'
+  const tif: Tif = !method && tifs.includes(pickedTif) ? pickedTif : 'GTC'
   const baseName = spec?.base ?? (specs.get(instrument)?.kind === 'stock' ? t`股` : t`币`)
 
   const [position = null, ...others] = heldBooks(host.execution, account.id, instrument)
@@ -237,6 +246,7 @@ export function OrderTicketForm({
   const stopPrice = resolvePriceFromLast('stopPrice', prices, byTicks, last, tick)
 
   const legContext: TicketLegContext = {
+    method,
     account,
     instrument,
     type,
@@ -271,9 +281,10 @@ export function OrderTicketForm({
     unit,
     closeUnit,
     byPercent,
-    ocoGroupId: ocoEnabled ? ocoGroupId : null,
-    closeOnTrigger,
+    ocoGroupId: !method && ocoEnabled ? ocoGroupId : null,
+    closeOnTrigger: !method && closeOnTrigger,
   }
+  const missing = method ? missingSliceField(method) : null
   const buy = computeTicketLeg(legContext, 'buy')
   const sell = computeTicketLeg(legContext, 'sell')
   const legs = { buy, sell }
@@ -281,14 +292,14 @@ export function OrderTicketForm({
   const scope = { account: account.id, instrument }
   const buyMargin = useMarginEstimate(
     host.execution,
-    typeof buy.request === 'string' || reducing ? null : buy.request,
+    typeof buy.request === 'string' || reducing || missing ? null : buy.request,
     last,
     setting,
     scope,
   )
   const sellMargin = useMarginEstimate(
     host.execution,
-    typeof sell.request === 'string' || reducing ? null : sell.request,
+    typeof sell.request === 'string' || reducing || missing ? null : sell.request,
     last,
     setting,
     scope,
@@ -306,7 +317,7 @@ export function OrderTicketForm({
   const coins = !margin && account.venue && spec?.base ? coinAvailable(account, spec.base) : null
   const neutral: QtyBasis = {
     ...buy.basis,
-    price: entryOf(type, { price: neutralPrice, stopPrice }, last)?.toFixed() ?? last,
+    price: method ? buy.basis.price : (entryOf(type, { price: neutralPrice, stopPrice }, last)?.toFixed() ?? last),
   }
   const maxOpen = (leg: TicketLeg) => contractsForPct(100, available, leg.basis, qtyStep)
 
@@ -413,17 +424,19 @@ export function OrderTicketForm({
 
   const sideName = (side: Side) => textOf(actionName(mode, side, layout === 'tabs'))
   const atOf = (leg: TicketLeg) =>
-    type === 'market'
-      ? book && (leg.side === 'buy' ? book.ask : book.bid)
-        ? t`市价 ≈ ${formatPrice(String(leg.side === 'buy' ? book.ask : book.bid), pricePlaces)}`
-        : t`市价`
-      : type === 'stop'
-        ? t`触发 ${filled(stopPrice)} 后市价`
-        : type === 'stop_limit'
-          ? t`触发 ${filled(stopPrice)} 限价 ${filled(leg.price)}`
-          : bbo
-            ? t`${textOf(PRICE_PICKS.find(([id]) => id === bbo)![1])} ${filled(leg.price)}`
-            : t`限价 ${filled(leg.price)}`
+    method
+      ? t`${methodNames()[method.kind]} · 参考 ${filled(leg.price)}`
+      : type === 'market'
+        ? book && (leg.side === 'buy' ? book.ask : book.bid)
+          ? t`市价 ≈ ${formatPrice(String(leg.side === 'buy' ? book.ask : book.bid), pricePlaces)}`
+          : t`市价`
+        : type === 'stop'
+          ? t`触发 ${filled(stopPrice)} 后市价`
+          : type === 'stop_limit'
+            ? t`触发 ${filled(stopPrice)} 限价 ${filled(leg.price)}`
+            : bbo
+              ? t`${textOf(PRICE_PICKS.find(([id]) => id === bbo)![1])} ${filled(leg.price)}`
+              : t`限价 ${filled(leg.price)}`
   const qtyLine = (leg: TicketLeg) =>
     leg.coins ? `${formatQty(leg.coins.toFixed(), qtyPlaces)} ${baseName}` : t`— ${baseName}`
   const summaryOf = (leg: TicketLeg, read: typeof buyMargin) => {
@@ -485,7 +498,9 @@ export function OrderTicketForm({
         type: 'setMessage',
         message: result.ok
           ? {
-              text: t`已提交：${sideName(side)} ${describeRequest(request)}`,
+              text: request.slice
+                ? t`已提交：${sideName(side)} ${methodNames()[request.slice.kind]} ${request.qty} ${baseName}`
+                : t`已提交：${sideName(side)} ${describeRequest(request)}`,
               bad: false,
               paused: replay?.playing === false ? replay : null,
             }
@@ -497,8 +512,11 @@ export function OrderTicketForm({
   }
   const submit = async (side: Side) => {
     const leg = legs[side]
+    if (missing) return dispatch({ type: 'setMessage', message: { text: missing, bad: true } })
     if (typeof leg.request === 'string')
       return dispatch({ type: 'setMessage', message: { text: leg.request, bad: true } })
+    const oversize = method ? oversizeSlice(method, leg.request.qty) : null
+    if (oversize) return dispatch({ type: 'setMessage', message: { text: oversize, bad: true } })
     if (leg.blockedBy) return dispatch({ type: 'setMessage', message: { text: leg.blockedBy, bad: true } })
     const gone = priceBlock(leg.request)
     if (gone) return dispatch({ type: 'setMessage', message: { text: gone, bad: true } })
@@ -512,7 +530,7 @@ export function OrderTicketForm({
     if (!active.current) return
     if (!checked.ok) return dispatch({ type: 'setMessage', message: { text: checked.message, bad: true } })
     dispatch({ type: 'setMessage', message: null })
-    if (needsConfirm(host, leg.notional) || leg.immediateWarning) {
+    if (leg.request.slice || needsConfirm(host, leg.notional) || leg.immediateWarning) {
       return dispatch({ type: 'setConfirming', confirming: { side, request: leg.request, lines: confirmLines(leg) } })
     }
     return send(side, leg.request)
@@ -521,13 +539,11 @@ export function OrderTicketForm({
     [
       `${sideName(leg.side)} ${code} · ${qtyLine(leg)} · ${atOf(leg)}`,
       account.name,
+      ...(method ? slicePreview(method) : []),
       leg.immediateWarning ? immediateWarningText(leg.immediateWarning, tif, sideName(leg.side), priceText) : '',
       reducing ? t`只减仓：不会开出反向仓位` : '',
       leg.request !== null && typeof leg.request !== 'string'
-        ? [
-            leg.request.takeProfit ? t`止盈 ${priceText(leg.request.takeProfit)}` : '',
-            leg.request.stopLoss ? t`止损 ${priceText(leg.request.stopLoss)}` : '',
-          ]
+        ? [leg.request.takeProfit ? t`止盈 ${priceText(leg.request.takeProfit)}` : '', stopConfirmation(leg, priceText)]
             .filter(Boolean)
             .join(' · ')
         : '',
@@ -556,7 +572,7 @@ export function OrderTicketForm({
   const draftPrice = market ? (last ?? '') : draftField === 'stopPrice' ? stopPrice : preview.price
   const validPrice = (value: string) => (parseDec(value.trim())?.gt(0) ? value.trim() : null)
   const draftShape =
-    !reducing && validPrice(draftPrice) && (!market || exitsOn)
+    !method && !reducing && validPrice(draftPrice) && (!market || exitsOn)
       ? {
           field: draftField,
           accountId: account.id,
@@ -655,7 +671,7 @@ export function OrderTicketForm({
               ctx.openDialog({ type: 'connections', page: 'connections', add: { paperMarket } })
             }
           />
-          {layout === 'tabs' && (
+          {!forceClose && layout === 'tabs' && (
             <div className="kc-ot-action">
               <Segmented
                 label={t`开仓或平仓`}
@@ -668,50 +684,68 @@ export function OrderTicketForm({
               />
             </div>
           )}
-          <div className="kc-ot-type">
-            <Segmented
-              size="sm"
-              label={t`订单类型`}
-              value={tabOf(type)}
-              options={[marketTab, limitTab, ['conditional', t`高级`]]}
-              onValue={(tab) => setType(tab === 'conditional' ? 'stop' : tab)}
+          {algorithm && (
+            <SliceFields
+              method={algorithm.method}
+              change={(next) => {
+                clearError()
+                algorithm.change(next)
+              }}
+              noChase={algorithm.noChase}
+              step={qtyStep}
+              tick={tick}
+              base={baseName}
+              last={last}
             />
-          </div>
-          <TicketFundsAndPriceSection
-            showFunds={ctx.settings.showFunds !== false}
-            closing={closing}
-            margin={margin}
-            coins={coins}
-            available={available}
-            currency={currency}
-            baseName={baseName}
-            contractSize={contractSize}
-            qtyPlaces={qtyPlaces}
-            buyCanClose={buy.canClose}
-            sellCanClose={sell.canClose}
-            buyMaxOpen={maxOpen(buy)}
-            sellMaxOpen={maxOpen(sell)}
-            type={type}
-            onType={setType}
-            last={last}
-            prices={prices}
-            byTicks={byTicks}
-            bbo={bbo}
-            book={book}
-            midpoint={midpoint}
-            showPricePicks={ctx.settings.showPricePicks !== false}
-            bboBuyPlaceholder={`${sideName('buy')} ${filled(buy.price)}`}
-            bboSellPlaceholder={`${sideName('sell')} ${filled(sell.price)}`}
-            stepOf={stepOf}
-            readout={readout}
-            onPrice={setPrice}
-            onFlip={flip}
-            onPick={pick}
-          />
+          )}
+          {!method && (
+            <>
+              <div className="kc-ot-type">
+                <Segmented
+                  size="sm"
+                  label={t`订单类型`}
+                  value={tabOf(type)}
+                  options={[marketTab, limitTab, ['conditional', t`高级`]]}
+                  onValue={(tab) => setType(tab === 'conditional' ? 'stop' : tab)}
+                />
+              </div>
+              <TicketFundsAndPriceSection
+                showFunds={ctx.settings.showFunds !== false}
+                closing={closing}
+                margin={margin}
+                coins={coins}
+                available={available}
+                currency={currency}
+                baseName={baseName}
+                contractSize={contractSize}
+                qtyPlaces={qtyPlaces}
+                buyCanClose={buy.canClose}
+                sellCanClose={sell.canClose}
+                buyMaxOpen={maxOpen(buy)}
+                sellMaxOpen={maxOpen(sell)}
+                type={type}
+                onType={setType}
+                last={last}
+                prices={prices}
+                byTicks={byTicks}
+                bbo={bbo}
+                book={book}
+                midpoint={midpoint}
+                showPricePicks={ctx.settings.showPricePicks !== false}
+                bboBuyPlaceholder={`${sideName('buy')} ${filled(buy.price)}`}
+                bboSellPlaceholder={`${sideName('sell')} ${filled(sell.price)}`}
+                stepOf={stepOf}
+                readout={readout}
+                onPrice={setPrice}
+                onFlip={flip}
+                onPick={pick}
+              />
+            </>
+          )}
           <QtyBlock
             unit={shownUnit}
             units={unitsOf(margin, faceValue !== null, riskQty && !closing)
-              .filter((id) => !closing || !isMoneyUnit(id))
+              .filter((id) => (method ? id === 'base' : !closing || !isMoneyUnit(id)))
               .map((id) => [id, unitName(id)] as const)}
             onUnit={changeUnit}
             typed={closing ? closeTyped : typed}
@@ -724,7 +758,7 @@ export function OrderTicketForm({
             onPct={setPct}
             pctLabel={closing ? t`占仓位的百分比` : t`占可用保证金的百分比`}
           />
-          {!reducing && (
+          {!method && !reducing && (
             <ExitFields
               on={exitsOn}
               onToggle={(on) => dispatch({ type: 'setExitsOn', on })}
@@ -755,7 +789,8 @@ export function OrderTicketForm({
               onSaveTemplate={handleSaveExitTemplate}
             />
           )}
-          {!reducing &&
+          {!method &&
+            !reducing &&
             ((exitsOn && exitsOk && (byTicks.takeProfit || byTicks.stopLoss)) || (type === 'limit' && bbo)) && (
               <div className="kc-ot-preview">
                 <span>{t`图上预览`}</span>
@@ -779,48 +814,56 @@ export function OrderTicketForm({
                 {t`只减仓（平仓固定）`}
               </Checkbox>
             )}
-            {layout === 'reduce' && (
+            {!forceClose && layout === 'reduce' && (
               <Checkbox checked={reduceChecked} onChange={(checked) => dispatch({ type: 'setReduceChecked', checked })}>
                 {t`只减仓`}
               </Checkbox>
             )}
-            {hasTif(type) && (
-              <TifRow options={tifs} value={tif} onValue={(next) => dispatch({ type: 'setPickedTif', tif: next })} />
-            )}
-            {showConditionalTif && (
-              <TifRow
-                options={conditionalTifs}
-                value={tif === 'DAY' ? 'DAY' : 'GTC'}
-                onValue={(next) => dispatch({ type: 'setPickedTif', tif: next })}
-              />
-            )}
-            {type !== 'market' && (
-              <Checkbox
-                checked={closeOnTrigger}
-                onChange={(checked) => dispatch({ type: 'setCloseOnTrigger', enabled: checked })}
-              >
-                {t`触发时撤销同品种挂单`}
-              </Checkbox>
-            )}
-            {type !== 'market' && (
-              <div className="kc-ot-oco">
-                <Checkbox
-                  checked={ocoEnabled}
-                  onChange={(checked) => dispatch({ type: 'setOcoEnabled', enabled: checked })}
-                >
-                  {t`OCO 联动组`}
-                </Checkbox>
-                {ocoEnabled && (
-                  <input
-                    type="text"
-                    className="kc-ot-oco-input"
-                    aria-label={t`OCO 联动组编号`}
-                    placeholder={t`组名（例如 oco-1）`}
-                    value={ocoGroupId}
-                    onChange={(event) => dispatch({ type: 'setOcoGroupId', groupId: event.target.value })}
+            {!method && (
+              <>
+                {hasTif(type) && (
+                  <TifRow
+                    options={tifs}
+                    value={tif}
+                    onValue={(next) => dispatch({ type: 'setPickedTif', tif: next })}
                   />
                 )}
-              </div>
+                {showConditionalTif && (
+                  <TifRow
+                    options={conditionalTifs}
+                    value={tif === 'DAY' ? 'DAY' : 'GTC'}
+                    onValue={(next) => dispatch({ type: 'setPickedTif', tif: next })}
+                  />
+                )}
+                {type !== 'market' && (
+                  <Checkbox
+                    checked={closeOnTrigger}
+                    onChange={(checked) => dispatch({ type: 'setCloseOnTrigger', enabled: checked })}
+                  >
+                    {t`触发时撤销同品种挂单`}
+                  </Checkbox>
+                )}
+                {type !== 'market' && (
+                  <div className="kc-ot-oco">
+                    <Checkbox
+                      checked={ocoEnabled}
+                      onChange={(checked) => dispatch({ type: 'setOcoEnabled', enabled: checked })}
+                    >
+                      {t`OCO 联动组`}
+                    </Checkbox>
+                    {ocoEnabled && (
+                      <input
+                        type="text"
+                        className="kc-ot-oco-input"
+                        aria-label={t`OCO 联动组编号`}
+                        placeholder={t`组名（例如 oco-1）`}
+                        value={ocoGroupId}
+                        onChange={(event) => dispatch({ type: 'setOcoGroupId', groupId: event.target.value })}
+                      />
+                    )}
+                  </div>
+                )}
+              </>
             )}
           </div>
           <TicketSubmitFooter

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { addPanel, chart, expect, openAndConnect, test } from './journeys/app'
+import { addPanel, chart, chartBar, expect, openAndConnect, test } from './journeys/app'
 
 // A 股在图上打字（周一开盘要用）：敲代码就能换票。整个应用连测试车道的模拟 A 股（004998 模拟深主板，深主板 0 开头 6 位）。
 // 1. 0 开头、第 5 位数字、超过 1440 的数字不是周期：无缝转成品种搜索，已敲的字原样带过去，不丢后面的键；
@@ -39,7 +39,7 @@ test('在图上敲 6 位代码：转成品种搜索，回车换过去，弹层�
   await expect(search.getByRole('row', { name: new RegExp(NAME) }).first()).toBeVisible()
   await page.keyboard.press('Enter')
   await expect(search).toHaveCount(0)
-  await expect(panel.getByRole('button', { name: /^品种：004998/ })).toBeVisible()
+  await expect(chartBar(page).getByRole('button', { name: /^品种：004998/ })).toBeVisible()
   await expect(panel.locator('.kc-legend-row.is-symbol')).toContainText(`${NAME} 004998`)
   await expect(plotArea).toBeFocused()
 })
@@ -75,14 +75,14 @@ test('第 5 位数字、超过 1440 的数转成品种搜索；1 到 4 位照旧
 test('悬停的快速换品种浮层：回车选中后关掉，Esc 也关，鼠标停着不重开', async ({ page, lane: _lane }) => {
   await openAndConnect(page)
   const panel = chart(page)
-  const block = panel.getByRole('button', { name: /^品种：/ })
+  const block = chartBar(page).getByRole('button', { name: /^品种：/ })
   const quick = page.getByRole('dialog', { name: '快速换品种' })
 
   await block.hover()
   await expect(quick).toBeVisible()
   await quick.getByRole('textbox', { name: '更换代码' }).fill('004998')
   await page.keyboard.press('Enter')
-  await expect(panel.getByRole('button', { name: /^品种：004998/ })).toBeVisible()
+  await expect(chartBar(page).getByRole('button', { name: /^品种：004998/ })).toBeVisible()
   await expect(quick).toHaveCount(0)
   // 鼠标一直停在品种块上：过一会儿浮层仍然不在。
   // browser-practice-allow fixed-wait: 要确认过一会儿浮层仍然没有回来，只能等过这段时间
@@ -117,7 +117,7 @@ test('A 股品种上的下单面板：有「去打板」，点了打开打板面
   await plotArea.click()
   await page.keyboard.type('004998')
   await page.keyboard.press('Enter')
-  await expect(chart(page).getByRole('button', { name: /^品种：004998/ })).toBeVisible()
+  await expect(chartBar(page).getByRole('button', { name: /^品种：004998/ })).toBeVisible()
   await addPanel(page, '下单面板')
   const ticket = page.getByRole('region', { name: /^下单面板/ })
   await expect(ticket.getByRole('heading', { name: 'A 股暂不支持手动交易' })).toBeVisible()
@@ -138,7 +138,7 @@ test('快敲：代码和回车一口气敲完，搜索框还没拿到焦点的�
   // 同一个任务里 6 个数字加回车：Enter 到的时候搜索框一定还没挂上来。
   await burst(page, ['0', '0', '4', '9', '9', '8', 'Enter'])
   await expect(page.getByRole('dialog', { name: '品种搜索' })).toHaveCount(0)
-  await expect(panel.getByRole('button', { name: /^品种：004998/ })).toBeVisible()
+  await expect(chartBar(page).getByRole('button', { name: /^品种：004998/ })).toBeVisible()
   await expect(panel.locator('.kc-legend-row.is-symbol')).toContainText(`${NAME} 004998`)
 })
 

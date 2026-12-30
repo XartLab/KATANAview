@@ -14,6 +14,7 @@ import { useLingui } from '@lingui/react/macro'
 import { FloatButton } from './FloatingPane'
 import { Minimize2, X } from 'lucide-react'
 import { useId, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
 import type { CatalogEntry, PanelKind } from '../../panels/catalog'
 import { MenuEntries } from '../../panels/kit/toolbar/MenuEntries'
 import { PanelMenuContext } from '../../panels/kit/toolbar/panel-menu-context'
@@ -139,6 +140,7 @@ export function PaneFrame({
   activeWidgetIndex,
   position,
   toolbar,
+  toolbarHost = null,
   showsOwnTitle = false,
   catalog,
   focused,
@@ -162,6 +164,8 @@ export function PaneFrame({
   /** 格子在工作区里的序号（从 1 起），让同名格子（两个空白区域、两张同品种图表）在读屏里分得开。 */
   position: number
   toolbar?: ReactNode
+  /** 顶栏里的工具条位置：给了就把工具条画到那里，格子不再占一行头部（照 TradingView 的单行顶栏）。 */
+  toolbarHost?: HTMLElement | null
   /** 工具条上已经写着认得出这个面板的标题（PanelSpec.showsOwnTitle）：头部不再写名字，只给读屏。 */
   showsOwnTitle?: boolean
   catalog: readonly CatalogEntry[]
@@ -347,6 +351,20 @@ export function PaneFrame({
   const onHeadDoubleClick = (event: MouseEvent<HTMLElement>) => {
     if (canMaximize && !isControl(event.target)) actions.onMaximize()
   }
+  const actionButtons = (
+    <>
+      {widget && <FloatButton />}
+      {/* 最大化不常驻（双击头部、面板菜单）；最大化以后要找得回去，才出「还原」。 */}
+      {maximized && (
+        <IconButton label={t`还原`} onClick={actions.onMaximize}>
+          <Minimize2 />
+        </IconButton>
+      )}
+      <IconButton label={t`关闭`} onClick={onHeaderClose} disabled={!canClose}>
+        <X />
+      </IconButton>
+    </>
+  )
   const header = (
     <PanelFrameHeader
       className={`kc-panel-header${tabbed ? ' is-tabbed' : ''}${stacked ? ' is-stacked' : ''}`}
@@ -370,20 +388,7 @@ export function PaneFrame({
           toolbar
         )
       }
-      actions={
-        <>
-          {widget && <FloatButton />}
-          {/* 最大化不常驻（双击头部、面板菜单）；最大化以后要找得回去，才出「还原」。 */}
-          {maximized && (
-            <IconButton label={t`还原`} onClick={actions.onMaximize}>
-              <Minimize2 />
-            </IconButton>
-          )}
-          <IconButton label={t`关闭`} onClick={onHeaderClose} disabled={!canClose}>
-            <X />
-          </IconButton>
-        </>
-      }
+      actions={actionButtons}
       onDoubleClick={tabbed ? undefined : onHeadDoubleClick}
     >
       {trial && <TrialMark />}
@@ -401,6 +406,21 @@ export function PaneFrame({
     header
   )
 
+  // 只有一个面板、有工具条时才能搬：叠了页签的格子要留着头部换页签。
+  const lifted = !!toolbarHost && !!toolbar && !tabbed
+  const trigger = (
+    <ContextMenuTrigger asChild>
+      {lifted ? (
+        <div className="kc-panel-header kc-lifted-tools">
+          {toolbar}
+          <div className="kc-pane-actions">{actionButtons}</div>
+        </div>
+      ) : (
+        head
+      )}
+    </ContextMenuTrigger>
+  )
+
   return (
     <PanelFrame
       className={`kc-panel kc-pane${focused ? ' is-focused' : ''}${widget ? '' : ' is-empty'}${trial ? ' is-trial' : ''}`}
@@ -410,7 +430,14 @@ export function PaneFrame({
     >
       <PanelMenuContext.Provider value={menu}>
         <ContextMenu>
-          <ContextMenuTrigger asChild>{head}</ContextMenuTrigger>
+          {lifted ? (
+            <>
+              <h2 className="kc-visually-hidden">{title}</h2>
+              {createPortal(trigger, toolbarHost)}
+            </>
+          ) : (
+            trigger
+          )}
           <ContextMenuContent aria-label={t`面板菜单`}>
             <MenuEntries entries={menu} />
           </ContextMenuContent>

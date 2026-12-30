@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@6d6e7ec (v0.10.0), src/candlestick-port/pattern-runner.ts; see ./LICENSE.
+// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@33efa6f (v0.30.0), src/candlestick-port/pattern-runner.ts; see ./LICENSE.
 /**
  * Generic runner that turns a PatternDef into the declarations one standard
  * candlestick .pine script makes: the trend input, the label-color input,
@@ -23,7 +23,7 @@ export interface PatternDef {
   candles: number
   /** Whether the original script declares the trend detection input. */
   needsTrend: boolean
-  /** Original tooltip text of the Pine script. */
+  /** Tooltip: the pattern name, then a short description of the pattern. */
   tooltip: string
   /** Detection condition: truthy (1) on the last bar of the pattern. */
   detect(c: CandleProps, t: TrendFlags): Series

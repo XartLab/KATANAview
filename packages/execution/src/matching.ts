@@ -44,6 +44,7 @@ export type Print = {
 
 /** 场所里一张在场的委托。filled、triggered 由撮合直接改。 */
 export type EngineOrder = {
+  sliceStep?: Dec
   id: string
   side: Side
   type: OrderType
@@ -147,6 +148,7 @@ export function matchPrint(
   execute?: (fill: EngineFill) => Dec,
   account = '',
   moveStop?: (order: EngineOrder, seen: Dec, tick: Dec) => void,
+  onFill?: (fill: EngineFill) => void,
 ): EngineFill[] {
   const fills: EngineFill[] = []
   const slip = rules.tickSize.times(rules.slippageTicks)
@@ -207,13 +209,16 @@ export function matchPrint(
       }
     }
 
-    const filled = print.volume.take(want, rules.qtyStep, account, (qty) => {
+    const filled = print.volume.take(want, order.sliceStep ?? rules.qtyStep, account, (qty) => {
       const fill = { orderId: order.id, printId: print.id, time: print.time, price, qty, liquidity }
       if (execute) return execute(fill)
       fills.push(fill)
       return qty
     })
-    if (filled.gt(0)) order.filled = order.filled.plus(filled)
+    if (filled.gt(0)) {
+      order.filled = order.filled.plus(filled)
+      if (!execute) onFill?.(fills[fills.length - 1]!)
+    }
   }
   return fills
 }
@@ -385,7 +390,7 @@ export function barMatcher(bar: BarPrint, rules: MatchRules, legs = barPath(bar)
       }
 
       let interrupted = false
-      const qty = leg.volume.take(cap.lt(left) ? cap : left, rules.qtyStep, '', (allowed) => {
+      const qty = leg.volume.take(cap.lt(left) ? cap : left, order.sliceStep ?? rules.qtyStep, '', (allowed) => {
         if (before && !before(point)) {
           interrupted = true
           return ZERO
@@ -429,7 +434,7 @@ export function matchBar(
   rules: MatchRules,
   room: (order: EngineOrder) => Dec = remaining,
   rivals?: (order: EngineOrder) => readonly EngineOrder[],
-  onFill?: (order: EngineOrder, qty: Dec) => void,
+  onFill?: (fill: EngineFill) => void,
   legs = barPath(bar),
   moveStop?: BarHooks['moveStop'],
 ): EngineFill[] {
@@ -441,9 +446,9 @@ export function matchBar(
       moveStop,
       roles: true,
       room,
-      onFill: (fill, order) => {
+      onFill: (fill) => {
         fills.push(fill)
-        onFill?.(order, fill.qty)
+        onFill?.(fill)
       },
     }),
   )

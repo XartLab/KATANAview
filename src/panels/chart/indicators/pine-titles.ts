@@ -6,6 +6,9 @@ import { i18n } from '@lingui/core'
 // 图表包里 StudyDef.title 是同一个名字的英文原名（#1544 起包里不再有中文），feature-names.test.ts 对包里的默认名与 en.po 是否一致。
 export const PINE_TITLES: Readonly<Record<string, () => string>> = {
   adr: () => i18n._({ id: 'study.adr.title', message: '平均日波幅' }),
+  'adr-bars': () => i18n._({ id: 'study.adr-bars.title', message: '涨跌比（按 K 线）' }),
+  'rob-booker-ziv-ghost-pivots': () =>
+    i18n._({ id: 'study.rob-booker-ziv-ghost-pivots.title', message: 'Rob Booker Ziv 幽灵枢轴' }),
   alma: () => i18n._({ id: 'study.alma.title', message: '阿诺德·勒古移动平均线 ALMA' }),
   aroon: () => i18n._({ id: 'study.aroon.title', message: '阿隆指标 Aroon' }),
   'aroon-oscillator': () => i18n._({ id: 'study.aroon-oscillator.title', message: '阿隆震荡指标 Aroon Osc' }),
@@ -57,7 +60,6 @@ export const PINE_TITLES: Readonly<Record<string, () => string>> = {
   rvol: () => i18n._({ id: 'study.rvol.title', message: '相对波动率指数 RVol' }),
   'relative-volume-at-time': () =>
     i18n._({ id: 'study.relative-volume-at-time.title', message: '同期相对成交量 RelVol' }),
-  rma: () => i18n._({ id: 'study.rma.title', message: '平滑移动平均线 RMA' }),
   roc: () => i18n._({ id: 'study.roc.title', message: '变动率 ROC' }),
   rvi: () => i18n._({ id: 'study.rvi.title', message: '相对活力指数 RVI' }),
   'smi-ergodic': () => i18n._({ id: 'study.smi-ergodic.title', message: '遍历 SMI 指标 SMII' }),

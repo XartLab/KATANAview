@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Execution quality.** The trade journal has a new page: for every order, the effective fee rate, the taker share, and how the price compares with the mid when you ordered and with the market VWAP around the fill. ([#3638](https://github.com/XartLab/KATANAview/issues/3638))"
+time: 2026-12-30T18:10:00+08:00

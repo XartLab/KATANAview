@@ -203,7 +203,7 @@ importers:
     dependencies:
       '@a2ui/react':
         specifier: 0.17.3
-        version: 0.17.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.6)
+        version: 0.17.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@3.25.76)
       '@a2ui/web_core':
         specifier: 0.19.1
         version: 0.19.1
@@ -248,7 +248,7 @@ importers:
         version: https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/logos(react@19.3.1)
       '@katana-ui/react':
         specifier: git+https://github.com/XartLab/KatanaUI.git#0a7c496320d7f3825c9ec6474a6b4d33807aa7ec&path:packages/react
-        version: https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/react(@a2ui/react@0.17.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.6))(@a2ui/web_core@0.19.1)(@katana-ui/dots@https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/dots(react@19.3.1))(@katana-ui/logos@https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/logos(react@19.3.1))(@katana-ui/tokens@https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/tokens)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(@types/three@0.188.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.188.0)(use-sync-external-store@1.7.0(react@19.3.1))(zod@4.6.6)
+        version: https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/react(@a2ui/react@0.17.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@3.25.76))(@a2ui/web_core@0.19.1)(@katana-ui/dots@https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/dots(react@19.3.1))(@katana-ui/logos@https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/logos(react@19.3.1))(@katana-ui/tokens@https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/tokens)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(@types/three@0.188.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.188.0)(use-sync-external-store@1.7.0(react@19.3.1))(zod@3.25.76)
       '@katana-ui/tokens':
         specifier: git+https://github.com/XartLab/KatanaUI.git#0a7c496320d7f3825c9ec6474a6b4d33807aa7ec&path:packages/tokens
         version: https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/tokens
@@ -364,8 +364,8 @@ importers:
         specifier: 2.9.1
         version: 2.9.1
       zod:
-        specifier: 4.6.6
-        version: 4.6.6
+        specifier: 3.25.76
+        version: 3.25.76
     devDependencies:
       '@antithesishq/bombadil':
         specifier: 0.9.0
@@ -387,7 +387,7 @@ importers:
         version: 2.3.2
       '@modelcontextprotocol/sdk':
         specifier: 1.32.3
-        version: 1.32.3(@cfworker/json-schema@4.1.6)(supports-color@9.4.0)(zod@4.6.6)
+        version: 1.32.3(@cfworker/json-schema@4.1.6)(supports-color@9.4.0)(zod@3.25.76)
       '@playwright/test':
         specifier: 1.66.1
         version: 1.66.1
@@ -479,8 +479,8 @@ importers:
         specifier: ^1.2.6
         version: 1.2.6
       oakscriptjs:
-        specifier: ^0.13.2
-        version: 0.13.2
+        specifier: ^0.29.0
+        version: 0.29.0
     devDependencies:
       '@arethetypeswrong/cli':
         specifier: 0.18.6
@@ -572,7 +572,7 @@ importers:
         specifier: workspace:^
         version: link:../chart
       zod:
-        specifier: ^4.6.6
+        specifier: ^4.6.7
         version: 4.6.7
     devDependencies:
       '@arethetypeswrong/cli':
@@ -631,19 +631,19 @@ importers:
         version: link:../script
       '@modelcontextprotocol/sdk':
         specifier: 1.32.3
-        version: 1.32.3(@cfworker/json-schema@4.1.6)(supports-color@9.4.0)(zod@4.6.6)
+        version: 1.32.3(@cfworker/json-schema@4.1.6)(supports-color@9.4.0)(zod@4.6.7)
       '@tanstack/ai':
         specifier: 1.16.0
-        version: 1.16.0(@opentelemetry/api@1.10.0)(zod@4.6.6)
+        version: 1.16.0(@opentelemetry/api@1.10.0)(zod@4.6.7)
       '@tanstack/ai-anthropic':
         specifier: 1.4.2
-        version: 1.4.2(@tanstack/ai@1.16.0(@opentelemetry/api@1.10.0)(zod@4.6.6))(zod@4.6.6)
+        version: 1.4.2(@tanstack/ai@1.16.0(@opentelemetry/api@1.10.0)(zod@4.6.7))(zod@4.6.7)
       '@tanstack/ai-ollama':
         specifier: 1.2.1
-        version: 1.2.1(@tanstack/ai@1.16.0(@opentelemetry/api@1.10.0)(zod@4.6.6))
+        version: 1.2.1(@tanstack/ai@1.16.0(@opentelemetry/api@1.10.0)(zod@4.6.7))
       '@tanstack/ai-openai':
         specifier: 1.5.0
-        version: 1.5.0(@tanstack/ai@1.16.0(@opentelemetry/api@1.10.0)(zod@4.6.6))(undici@7.30.5)(ws@8.23.4)(zod@4.6.6)
+        version: 1.5.0(@tanstack/ai@1.16.0(@opentelemetry/api@1.10.0)(zod@4.6.7))(undici@7.30.5)(ws@8.23.4)(zod@4.6.7)
       cordis:
         specifier: 4.0.0-rc.16
         version: 4.0.0-rc.16
@@ -696,8 +696,8 @@ importers:
         specifier: 2.9.1
         version: 2.9.1
       zod:
-        specifier: 4.6.6
-        version: 4.6.6
+        specifier: 4.6.7
+        version: 4.6.7
     devDependencies:
       '@types/node':
         specifier: 22.20.8
@@ -729,8 +729,8 @@ importers:
         specifier: 8.0.1
         version: 8.0.1
       zod:
-        specifier: 4.6.6
-        version: 4.6.6
+        specifier: 4.6.7
+        version: 4.6.7
     devDependencies:
       '@types/react':
         specifier: 19.3.4
@@ -6892,9 +6892,10 @@ packages:
     resolution: {integrity: sha512-nkc+3pIIhqHVQr085X9d2JzPzLyjzQS96zbruppqC9aZRm/x8xx6xhI98gHtsfELP2bE+loHq8ZaHFHhe+NauA==}
     engines: {node: ^16.14.0 || >=18.0.0}
 
-  oakscriptjs@0.13.2:
-    resolution: {integrity: sha512-CM9CiBLOLW7+ZFneydexgtG/ksG7WO2q34lIrjBGTCj1nZh0S8dO6fGhDGVYG3L4PT8vrfAjYGwbycY6uDOvrw==}
+  oakscriptjs@0.29.0:
+    resolution: {integrity: sha512-x9axAcg+/CodJIjVQKKFvNX4E4csEv+Lun3vcX9PkPvFdZHhaGBAEWcxiAEioYqocBz8kspuszkNP4qV+FlFAA==}
     engines: {node: '>=18.0.0'}
+    hasBin: true
     peerDependencies:
       lightweight-charts: ^5.0.0
     peerDependenciesMeta:
@@ -8470,9 +8471,6 @@ packages:
   zod@3.25.76:
     resolution: {integrity: sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ==}
 
-  zod@4.6.6:
-    resolution: {integrity: sha512-4UmzQUF5fxvfcYHlbjBmejU+w+hbDnWFx4aS8kBx7nPBHcO2SqPbpAG8snbdg+Xse4pRefR98hgjFgIMCI/UhA==}
-
   zod@4.6.7:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
 
@@ -8520,7 +8518,7 @@ snapshots:
       dompurify: 3.5.2
       markdown-it: 14.3.3
 
-  '@a2ui/react@0.17.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.6)':
+  '@a2ui/react@0.17.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@3.25.76)':
     dependencies:
       '@a2ui/markdown-it': 0.2.7(@a2ui/web_core@0.19.1)
       '@a2ui/web_core': 0.19.1
@@ -8528,7 +8526,7 @@ snapshots:
       markdown-it: 14.3.3
       react: 19.3.1
       react-dom: 19.3.1(react@19.3.1)
-      zod: 4.6.6
+      zod: 3.25.76
 
   '@a2ui/web_core@0.19.1':
     dependencies:
@@ -8539,9 +8537,9 @@ snapshots:
       zod: 3.25.76
       zod-to-json-schema: 3.25.2(zod@3.25.76)
 
-  '@ag-ui/core@1.0.0(zod@4.6.6)':
+  '@ag-ui/core@1.0.0(zod@4.6.7)':
     optionalDependencies:
-      zod: 4.6.6
+      zod: 4.6.7
 
   '@agent-browser/cli-darwin-arm64@0.45.1':
     optional: true
@@ -8571,13 +8569,13 @@ snapshots:
       package-manager-detector: 1.9.0
       tinyexec: 1.3.1
 
-  '@anthropic-ai/sdk@0.135.0(zod@4.6.6)':
+  '@anthropic-ai/sdk@0.135.0(zod@4.6.7)':
     dependencies:
       '@opentelemetry/api': 1.10.0
       json-schema-to-ts: 3.1.1
       standardwebhooks: 1.1.1
     optionalDependencies:
-      zod: 4.6.6
+      zod: 4.6.7
 
   '@antithesishq/bombadil@0.9.0': {}
 
@@ -9135,7 +9133,7 @@ snapshots:
     optionalDependencies:
       react: 19.3.1
 
-  '@katana-ui/react@https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/react(@a2ui/react@0.17.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.6))(@a2ui/web_core@0.19.1)(@katana-ui/dots@https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/dots(react@19.3.1))(@katana-ui/logos@https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/logos(react@19.3.1))(@katana-ui/tokens@https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/tokens)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(@types/three@0.188.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.188.0)(use-sync-external-store@1.7.0(react@19.3.1))(zod@4.6.6)':
+  '@katana-ui/react@https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/react(@a2ui/react@0.17.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@3.25.76))(@a2ui/web_core@0.19.1)(@katana-ui/dots@https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/dots(react@19.3.1))(@katana-ui/logos@https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/logos(react@19.3.1))(@katana-ui/tokens@https://codeload.github.com/XartLab/KatanaUI/tar.gz/0a7c496320d7f3825c9ec6474a6b4d33807aa7ec#path:packages/tokens)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(@types/three@0.188.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(three@0.188.0)(use-sync-external-store@1.7.0(react@19.3.1))(zod@3.25.76)':
     dependencies:
       '@chenglou/pretext': 1.0.0
       '@dagrejs/dagre': 3.1.5
@@ -9167,9 +9165,9 @@ snapshots:
       skullet: 0.0.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       tailwindcss: 4.3.5
     optionalDependencies:
-      '@a2ui/react': 0.17.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@4.6.6)
+      '@a2ui/react': 0.17.3(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(zod@3.25.76)
       '@a2ui/web_core': 0.19.1
-      zod: 4.6.6
+      zod: 3.25.76
     transitivePeerDependencies:
       - '@types/react'
       - '@types/react-dom'
@@ -9430,7 +9428,7 @@ snapshots:
     dependencies:
       moo: 0.5.3
 
-  '@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.6)(supports-color@9.4.0)(zod@4.6.6)':
+  '@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.6)(supports-color@9.4.0)(zod@3.25.76)':
     dependencies:
       '@hono/node-server': 2.1.8(hono@4.13.28)
       ajv: 8.20.0
@@ -9447,8 +9445,32 @@ snapshots:
       json-schema-typed: 8.0.2
       pkce-challenge: 5.0.1
       raw-body: 3.0.2
-      zod: 4.6.6
-      zod-to-json-schema: 3.25.2(zod@4.6.6)
+      zod: 3.25.76
+      zod-to-json-schema: 3.25.2(zod@3.25.76)
+    optionalDependencies:
+      '@cfworker/json-schema': 4.1.6
+    transitivePeerDependencies:
+      - supports-color
+
+  '@modelcontextprotocol/sdk@1.32.3(@cfworker/json-schema@4.1.6)(supports-color@9.4.0)(zod@4.6.7)':
+    dependencies:
+      '@hono/node-server': 2.1.8(hono@4.13.28)
+      ajv: 8.20.0
+      ajv-formats: 3.0.1
+      content-type: 1.0.5
+      cors: 2.8.6
+      cross-spawn: 7.1.2
+      eventsource: 3.0.7
+      eventsource-parser: 3.1.1
+      express: 5.3.0(supports-color@9.4.0)
+      express-rate-limit: 8.7.4(express@5.3.0(supports-color@9.4.0))(supports-color@9.4.0)
+      hono: 4.13.28
+      jose: 6.3.1
+      json-schema-typed: 8.0.2
+      pkce-challenge: 5.0.1
+      raw-body: 3.0.2
+      zod: 4.6.7
+      zod-to-json-schema: 3.25.2(zod@4.6.7)
     optionalDependencies:
       '@cfworker/json-schema': 4.1.6
     transitivePeerDependencies:
@@ -11672,10 +11694,10 @@ snapshots:
       tailwindcss: 4.3.5
       vite: '@voidzero-dev/vite-plus-core@8.4.5000(@arethetypeswrong/core@0.18.5)(@types/node@22.20.8)(jiti@2.7.0)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1)'
 
-  '@tanstack/ai-anthropic@1.4.2(@tanstack/ai@1.16.0(@opentelemetry/api@1.10.0)(zod@4.6.6))(zod@4.6.6)':
+  '@tanstack/ai-anthropic@1.4.2(@tanstack/ai@1.16.0(@opentelemetry/api@1.10.0)(zod@4.6.7))(zod@4.6.7)':
     dependencies:
-      '@anthropic-ai/sdk': 0.135.0(zod@4.6.6)
-      '@tanstack/ai': 1.16.0(@opentelemetry/api@1.10.0)(zod@4.6.6)
+      '@anthropic-ai/sdk': 0.135.0(zod@4.6.7)
+      '@tanstack/ai': 1.16.0(@opentelemetry/api@1.10.0)(zod@4.6.7)
       '@tanstack/ai-utils': 1.2.0
     transitivePeerDependencies:
       - zod
@@ -11684,18 +11706,18 @@ snapshots:
     dependencies:
       '@tanstack/devtools-event-client': 0.4.4
 
-  '@tanstack/ai-ollama@1.2.1(@tanstack/ai@1.16.0(@opentelemetry/api@1.10.0)(zod@4.6.6))':
+  '@tanstack/ai-ollama@1.2.1(@tanstack/ai@1.16.0(@opentelemetry/api@1.10.0)(zod@4.6.7))':
     dependencies:
-      '@tanstack/ai': 1.16.0(@opentelemetry/api@1.10.0)(zod@4.6.6)
+      '@tanstack/ai': 1.16.0(@opentelemetry/api@1.10.0)(zod@4.6.7)
       '@tanstack/ai-utils': 1.2.0
       ollama: 0.6.4
 
-  '@tanstack/ai-openai@1.5.0(@tanstack/ai@1.16.0(@opentelemetry/api@1.10.0)(zod@4.6.6))(undici@7.30.5)(ws@8.23.4)(zod@4.6.6)':
+  '@tanstack/ai-openai@1.5.0(@tanstack/ai@1.16.0(@opentelemetry/api@1.10.0)(zod@4.6.7))(undici@7.30.5)(ws@8.23.4)(zod@4.6.7)':
     dependencies:
-      '@tanstack/ai': 1.16.0(@opentelemetry/api@1.10.0)(zod@4.6.6)
+      '@tanstack/ai': 1.16.0(@opentelemetry/api@1.10.0)(zod@4.6.7)
       '@tanstack/ai-utils': 1.2.0
-      '@tanstack/openai-base': 1.5.0(@tanstack/ai@1.16.0(@opentelemetry/api@1.10.0)(zod@4.6.6))(undici@7.30.5)(ws@8.23.4)(zod@4.6.6)
-      openai: 7.57.0(undici@7.30.5)(ws@8.23.4)(zod@4.6.6)
+      '@tanstack/openai-base': 1.5.0(@tanstack/ai@1.16.0(@opentelemetry/api@1.10.0)(zod@4.6.7))(undici@7.30.5)(ws@8.23.4)(zod@4.6.7)
+      openai: 7.57.0(undici@7.30.5)(ws@8.23.4)(zod@4.6.7)
     transitivePeerDependencies:
       - '@aws-sdk/credential-provider-node'
       - '@smithy/hash-node'
@@ -11707,9 +11729,9 @@ snapshots:
 
   '@tanstack/ai-utils@1.2.0': {}
 
-  '@tanstack/ai@1.16.0(@opentelemetry/api@1.10.0)(zod@4.6.6)':
+  '@tanstack/ai@1.16.0(@opentelemetry/api@1.10.0)(zod@4.6.7)':
     dependencies:
-      '@ag-ui/core': 1.0.0(zod@4.6.6)
+      '@ag-ui/core': 1.0.0(zod@4.6.7)
       '@cfworker/json-schema': 4.1.6
       '@standard-schema/spec': 1.1.0
       '@tanstack/ai-event-client': 1.2.0
@@ -11727,11 +11749,11 @@ snapshots:
 
   '@tanstack/hotkeys@0.24.0': {}
 
-  '@tanstack/openai-base@1.5.0(@tanstack/ai@1.16.0(@opentelemetry/api@1.10.0)(zod@4.6.6))(undici@7.30.5)(ws@8.23.4)(zod@4.6.6)':
+  '@tanstack/openai-base@1.5.0(@tanstack/ai@1.16.0(@opentelemetry/api@1.10.0)(zod@4.6.7))(undici@7.30.5)(ws@8.23.4)(zod@4.6.7)':
     dependencies:
-      '@tanstack/ai': 1.16.0(@opentelemetry/api@1.10.0)(zod@4.6.6)
+      '@tanstack/ai': 1.16.0(@opentelemetry/api@1.10.0)(zod@4.6.7)
       '@tanstack/ai-utils': 1.2.0
-      openai: 7.57.0(undici@7.30.5)(ws@8.23.4)(zod@4.6.6)
+      openai: 7.57.0(undici@7.30.5)(ws@8.23.4)(zod@4.6.7)
     transitivePeerDependencies:
       - '@aws-sdk/credential-provider-node'
       - '@smithy/hash-node'
@@ -14742,7 +14764,7 @@ snapshots:
       npm-package-arg: 11.0.3
       semver: 7.8.6
 
-  oakscriptjs@0.13.2: {}
+  oakscriptjs@0.29.0: {}
 
   object-assign@4.1.1: {}
 
@@ -14783,11 +14805,11 @@ snapshots:
 
   open-color@1.9.1: {}
 
-  openai@7.57.0(undici@7.30.5)(ws@8.23.4)(zod@4.6.6):
+  openai@7.57.0(undici@7.30.5)(ws@8.23.4)(zod@4.6.7):
     optionalDependencies:
       undici: 7.30.5
       ws: 8.23.4
-      zod: 4.6.6
+      zod: 4.6.7
 
   opencc-js@1.4.2: {}
 
@@ -16661,13 +16683,11 @@ snapshots:
     dependencies:
       zod: 3.25.76
 
-  zod-to-json-schema@3.25.2(zod@4.6.6):
+  zod-to-json-schema@3.25.2(zod@4.6.7):
     dependencies:
-      zod: 4.6.6
+      zod: 4.6.7
 
   zod@3.25.76: {}
-
-  zod@4.6.6: {}
 
   zod@4.6.7: {}
 

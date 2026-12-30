@@ -7,7 +7,8 @@ import { tradingAccountSpec } from '../packs/core-trading'
 import { emptyConfig, resolveSettings, setSetting } from '../kit/config'
 import { textOf } from '../../i18n/text'
 import type { MenuEntry, PanelAction, PanelContext, PanelSpec } from '../kit/types'
-import { orderColumns } from './orders-columns'
+import { orderColumns, orderColumnSpecs, sliceColumnSpecs } from './orders-columns'
+import { remainingText } from './SliceRemaining'
 import { ordersSpec } from '../orders/spec'
 import { positionColumns } from '../positions/positions-columns'
 import { positionsSpec } from '../positions/spec'
@@ -165,6 +166,13 @@ describe('交易表的工具条', () => {
 })
 
 describe('列里的文字（用固定的行）', () => {
+  it('有拆单时的委托表只是换列序和宽度，列一个不多一个不少', () => {
+    const ids = (specs: typeof sliceColumnSpecs) => new Set(specs.map((column) => column.id))
+    expect(ids(sliceColumnSpecs)).toEqual(ids(orderColumnSpecs))
+    expect(sliceColumnSpecs).toHaveLength(orderColumnSpecs.length)
+    for (const column of orderColumns) expect(ids(sliceColumnSpecs)).toContain(column.id)
+  })
+
   const account = {
     id: 'a1',
     name: '手工',
@@ -206,6 +214,43 @@ describe('列里的文字（用固定的行）', () => {
       const column = accountColumns.find((item) => item.id === id)!
       expect(column.title?.(hidden)).toBeUndefined()
     }
+  })
+
+  it('算法委托显示剩余时间，操作是停止；子单不能单独撤', () => {
+    const slice = {
+      method: { kind: 'chase' as const },
+      endsAt: 62500,
+    }
+    const rows = orderRows(
+      [
+        {
+          id: 'p',
+          accountId: 'a1',
+          instrument: 'X',
+          side: 'buy',
+          type: 'limit',
+          state: 'partial',
+          qty: '10',
+          filledQty: '4',
+          avgPrice: '100.1',
+          slice,
+        },
+      ] as never,
+      [account],
+      () => ({ price: 2, qty: 0 }),
+    )
+    expect(rows).toHaveLength(1)
+    const row = { ...rows[0], accountSource: 'paper' as const }
+    const cell = (id: string, values = row) => orderColumns.find((item) => item.id === id)!.text(values)
+    expect(cell('qty')).toBe('4 / 10')
+    expect(cell('avgPrice')).toBe('100.10')
+    expect(cell('action')).toBe('停止')
+    expect(remainingText(row, 1000)).toBe('00:01:02')
+    const missing = { ...row, slice: { method: slice.method } }
+    expect(cell('remaining', missing)).toBe(DASH)
+    expect(cell('action', { ...row, slice: undefined, sliceChild: true })).toBe('')
+    const [waiting] = markOrderRows(rows, { unverified: [{ orderId: 'p' }], stalled: [] })
+    expect(cell('state', { ...row, unverified: waiting.unverified })).toBe('待核实')
   })
 
   it('撮合行情断着的模拟盘挂单：状态与备注写明，恢复以后照旧', () => {

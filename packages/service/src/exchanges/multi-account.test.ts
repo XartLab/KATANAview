@@ -62,7 +62,7 @@ async function exchange() {
 /** 起一份本机服务；同一个保险箱和台账文件起第二次就是「重启」。 */
 async function serve(vault: ReturnType<typeof createMemoryVault>, path = ':memory:') {
   live = createLiveSources({
-    rest: { baseUrl: fake!.url, rateLimit: false },
+    rest: { baseUrl: fake!.url },
     stream: { wsUrl: fake!.wsUrl, reconnectMs: 20, log: () => {} },
     account: { baseUrl: fake!.url, wsUrl: fake!.wsUrl },
     vault,

@@ -6,6 +6,7 @@ import { createPrivateRest, signOf } from './rest.ts'
 const credentials = { apiKey: 'my-api-key', apiSecret: 'my-api-secret' }
 const rest = (answer: () => Response | Promise<Response>, seen: { url: string; init?: RequestInit }[] = []) =>
   createPrivateRest({
+    env: 'demo',
     base: 'https://demo-api.binance.com',
     credentials,
     limiter: createLimiter({ capacity: 1000, windowMs: 60_000 }),
@@ -54,6 +55,7 @@ describe('币安签名请求', () => {
       new Response('{"code":-1003,"msg":"too many"}', { status: 429, headers: { 'retry-after': '1' } })
     const limiter = createLimiter({ capacity: 1000, windowMs: 60_000 })
     const client = createPrivateRest({
+      env: 'demo',
       base: 'http://x',
       credentials,
       limiter,
@@ -72,22 +74,23 @@ describe('币安签名请求', () => {
   })
 
   it('读的把权重用满了：下单不等它', async () => {
-    const limiter = createLimiter({ capacity: 10, windowMs: 60_000 })
+    const limiter = createLimiter({ capacity: 20, windowMs: 60_000 })
     const client = createPrivateRest({
+      env: 'demo',
       base: 'http://x',
       credentials,
       limiter,
       fetch: (async () => json(200, {})) as typeof fetch,
     })
-    await client.call('GET', '/a', {}, 10)
-    void client.call('GET', '/b', {}, 10)
+    await client.call('GET', '/api/v3/account')
+    void client.call('GET', '/api/v3/account')
     expect((await client.trade('POST', '/api/v3/order')).kind).toBe('ok')
-    expect(limiter.state()).toMatchObject({ used: 11, queued: 1 })
+    expect(limiter.state()).toMatchObject({ used: 21, queued: 1 })
   })
 
   it('失败原因里不带密钥', async () => {
     const leak = () => json(400, { code: -1, msg: `bad ${credentials.apiKey} ${credentials.apiSecret}` })
     expect(JSON.stringify(await rest(leak).trade('POST', '/api/v3/order'))).not.toMatch(/my-api/)
-    await expect(rest(leak).call('GET', '/x')).rejects.toMatchObject({ raw: 'bad *** ***' })
+    await expect(rest(leak).call('GET', '/api/v3/account')).rejects.toMatchObject({ raw: 'bad *** ***' })
   })
 })

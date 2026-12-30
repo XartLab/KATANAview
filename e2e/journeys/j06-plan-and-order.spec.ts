@@ -3,6 +3,7 @@ import type { ChartApi } from '@katanaview/chart'
 import { chart, setConfirmAbove } from './app'
 import { closeConnections, openConnections, openCryptoPaper } from './agent-kit'
 import { addPanelInDepthCell, connectOkx, connectSim, expect, openApp, openDefaultPerp, pickBtcPerp, test } from './okx'
+import { newFromTemplate } from '../new-from-template'
 
 // J06 计划并下一笔带止损止盈的单（docs/product/journeys.md）：参考 TradingView 右侧下单面板加 ATAS。
 // 整个应用连一个真的服务进程（KATANA_OKX=fake、带数据目录）和测试进程里的假 OKX：服务里的模拟行情给第一屏，假 OKX 给 BTCUSDT 永续与账户。
@@ -62,7 +63,13 @@ test('J06 计划并下一笔带止损止盈的单', { tag: '@feature:下单时�
         const box = api.element.getBoundingClientRect()
         for (let x = Math.floor(box.width / 2); x > 0; x -= 8) {
           for (let y = 0; y < box.height; y += 3) {
-            if (api.hitAt(x, y) === 'trade:ticket:' + key && api.hitAt(x - 2, y + 2) === 'trade:ticket:' + key) {
+            // 图上方的图例是盖在画布上的 DOM：只认指针真能落到图上的点
+            const onChart = api.element.contains(document.elementFromPoint(box.left + x - 1, box.top + y + 1))
+            if (
+              onChart &&
+              api.hitAt(x, y) === 'trade:ticket:' + key &&
+              api.hitAt(x - 2, y + 2) === 'trade:ticket:' + key
+            ) {
               return { x: box.left + x - 1, y: box.top + y + 1 }
             }
           }
@@ -248,9 +255,7 @@ test('J06 交易首屏在本机模拟盘挂限价单并从账户撤单', async (
   await expect(orderTicket.getByRole('slider', { name: '占可用的比例' })).toBeEnabled()
   // 原件的百分比停靠点放在 aria-hidden 容器，读屏使用同一条滑杆。
   await expect(orderTicket.getByText('25%', { exact: true })).toBeEnabled()
-  await page.getByRole('button', { name: '新建', exact: true }).click()
-  await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
-  await page.getByRole('menuitem', { name: '交易', exact: true }).click()
+  await newFromTemplate(page, '交易')
   // 上次选的是市价，新开的下单面板沿用，不退回限价
   await expect(orderTicket.getByRole('tab', { name: '市价', exact: true })).toHaveAttribute('aria-selected', 'true')
   await expect(ticket).toContainText('SIM1USDT.P')

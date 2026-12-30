@@ -53,7 +53,7 @@ msgstr "已平净盈亏"
 msgid "平仓"
 msgstr "平仓"
 
-#. placeholder {0}: amount(close.change)
+#. placeholder {0}: amount(f.change)
 #: src/panels/today/TodayBody.tsx
 msgid "平仓 {0}"
 msgstr "平仓 {0}"
@@ -135,8 +135,8 @@ msgid "空仓"
 msgstr "空仓"
 
 #: src/panels/today/TodayBody.tsx
-msgid "笔"
-msgstr "笔"
+msgid "笔委托"
+msgstr "笔委托"
 
 #: src/panels/today/TodayBody.tsx
 msgid "缺净额"

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import type { TradeTableRow } from '../ledger-tables/ledger-view'
+import type { TradeTableRow } from './ledger-view'
 import { execTreeRows, mergeByOrder } from './execution-tree'
 
 const row = (

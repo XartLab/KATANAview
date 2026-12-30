@@ -36,7 +36,7 @@ async function start(prepare: (okx: FakeOkx) => void = () => {}, daysAgo = 0) {
   if (daysAgo > 0) okx.account.limitFills(now)
   prepare(okx)
   live = createLiveSources({
-    rest: { baseUrl: okx.url, rateLimit: false },
+    rest: { baseUrl: okx.url },
     stream: { wsUrl: okx.wsUrl, reconnectMs: 20, log: () => {} },
     account: { baseUrl: okx.url, wsUrl: okx.wsUrl, now },
     vault: createMemoryVault(),

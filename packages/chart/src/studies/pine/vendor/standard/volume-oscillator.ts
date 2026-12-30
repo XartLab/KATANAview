@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@6d6e7ec (v0.10.0), src/standard/volume-oscillator.ts; see ./LICENSE.
+// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@33efa6f (v0.30.0), src/standard/volume-oscillator.ts; see ./LICENSE.
 /**
  * Volume Oscillator (Percentage Volume Oscillator, PVO)
  *
@@ -9,6 +9,8 @@
  * The moving averages are EMA or SMA.
  *
  * Based on the standard "Volume Oscillator" indicator (Percentage Volume Oscillator).
+ *
+ * Reference: common definition, no single author.
  */
 
 import {

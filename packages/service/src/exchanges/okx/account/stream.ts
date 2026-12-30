@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { Agent } from 'node:http'
 import { WebsocketClient } from 'okx-api'
 import type { Network } from '../../../network/network.ts'
 import type { OkxLinkState } from '../types.ts'
@@ -35,9 +36,11 @@ export type OkxPrivateStreamOptions = {
   log?: (message: string) => void
   /** 出网代理（#1609）：连官方时 WebSocket 经它的 agent；代理设置变了，已连上的连接自己断开重连。 */
   network?: Network
+  /** 建连用的 agent（建连限速，paced-agent.ts）；给了就不用 network 的那个。 */
+  agent?: Agent
 }
 
-const CHANNELS = ['account', 'positions', 'orders', 'orders-algo'] as const
+const CHANNELS = ['account', 'positions', 'orders', 'orders-algo', 'algo-advance'] as const
 type Channel = (typeof CHANNELS)[number]
 
 type PrivateEvent = {
@@ -66,12 +69,13 @@ export function createOkxPrivateStream(options: OkxPrivateStreamOptions): OkxPri
   const { credentials } = options
   const log = options.log ?? ((message) => console.error(`[okx-account] ${message}`))
   const logger = createRedactingLogger(log, credentials)
+  const agent = options.agent ?? (options.wsUrl ? undefined : options.network?.agent)
   const client = new WebsocketClient(
     {
       accounts: [{ apiKey: credentials.apiKey, apiSecret: credentials.apiSecret, apiPass: credentials.passphrase }],
       demoTrading: options.env !== 'live',
       ...(options.wsUrl ? { wsUrl: options.wsUrl } : {}),
-      ...(!options.wsUrl && options.network ? { wsOptions: { agent: options.network.agent } } : {}),
+      ...(agent ? { wsOptions: { agent } } : {}),
       ...(options.reconnectMs === undefined ? {} : { reconnectTimeout: options.reconnectMs }),
       ...(options.pingMs === undefined ? {} : { pingInterval: options.pingMs }),
       ...(options.pongMs === undefined ? {} : { pongTimeout: options.pongMs }),
@@ -107,7 +111,7 @@ export function createOkxPrivateStream(options: OkxPrivateStreamOptions): OkxPri
     if (channel === 'account') on?.({ kind: 'balance', data: event.data as never })
     else if (channel === 'positions') on?.({ kind: 'positions', data: event.data as never })
     else if (channel === 'orders') on?.({ kind: 'orders', data: event.data as never })
-    else if (channel === 'orders-algo') on?.({ kind: 'algo', data: event.data as never })
+    else if (channel === 'orders-algo' || channel === 'algo-advance') on?.({ kind: 'algo', data: event.data as never })
   })
   client.on('response', (raw: unknown) => {
     const event = raw as PrivateEvent

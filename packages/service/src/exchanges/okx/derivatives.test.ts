@@ -39,7 +39,7 @@ afterEach(async () => {
 async function setup() {
   fake = await startFakeOkx()
   const store = createDerivativesStore(undefined)
-  const rest = createOkxRest({ baseUrl: fake.url, rateLimit: false })
+  const rest = createOkxRest({ baseUrl: fake.url })
   const query = createOkxDerivatives({
     rest,
     store,

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT
-// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@6d6e7ec (v0.10.0), src/candlestick-port/patterns/three-white-soldiers-bullish.ts; see ./LICENSE.
+// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@33efa6f (v0.30.0), src/candlestick-port/patterns/three-white-soldiers-bullish.ts; see ./LICENSE.
 /**
  * Port of "Three White Soldiers - Bullish.pine" (no trend detection input).
+ *
+ * Reference: Steve Nison, Japanese Candlestick Charting Techniques (1991).
  */
 import { close, open } from 'oakscriptjs/script'
 import type { PatternDef } from '../pattern-runner'
@@ -16,7 +18,7 @@ export const threeWhiteSoldiersBullish: PatternDef = {
   candles: 3,
   needsTrend: false,
   tooltip:
-    'Three White Soldiers\nThis bullish reversal pattern is made up of three long-bodied, green candles in immediate succession. Each one opens within the body before it and the close is near to the daily high.',
+    'Three White Soldiers\nAfter a fall, three long green candles in a row, each opening inside the previous body and closing near its high. A possible bullish reversal.',
   // C_3WSld_HaveNotUpShadow = C_Range * C_3WSld_ShadowPercent / 100 > C_UpShadow
   // if C_LongBody and C_LongBody[1] and C_LongBody[2]
   //   if C_WhiteBody and C_WhiteBody[1] and C_WhiteBody[2]

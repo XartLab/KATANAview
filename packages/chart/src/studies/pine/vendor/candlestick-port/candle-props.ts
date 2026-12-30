@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: MIT
-// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@6d6e7ec (v0.10.0), src/candlestick-port/candle-props.ts; see ./LICENSE.
+// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@33efa6f (v0.30.0), src/candlestick-port/candle-props.ts; see ./LICENSE.
 /**
  * Shared candle properties for the standard candlestick pattern indicators.
  * This is the C_* block that all 45 standard .pine scripts repeat verbatim,
  * ported once. Every function here must run inside executeScript().
+ *
+ * Reference: Steve Nison, Japanese Candlestick Charting Techniques (1991).
  */
 import { Series, ta, math, input, close, open, high, low } from 'oakscriptjs/script'
 

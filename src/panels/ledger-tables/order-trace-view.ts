@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Fee, FillSlippage, Intent, Ledger, Order, Trade } from '@katanaview/ledger'
-import { canon, dec, type InstrumentSpec } from '@katanaview/ledger'
+import { canon, dec, exitLegOf, type InstrumentSpec } from '@katanaview/ledger'
 import { readSpecs } from './ledger-view'
 
 // 订单追踪对话框读台账、把滑点与费用写成字：纯函数与读取，组件在 OrderTraceDialog.tsx。
@@ -19,6 +19,37 @@ export const readTraceData = (ledger: Ledger): TraceData => ({
   intents: new Map((ledger.queryAll({ kind: 'intents' }) as Intent[]).map((intent) => [intent.id, intent])),
   specs: readSpecs(ledger),
 })
+
+// 到达价可能从母单继承。追踪数据包含所有账户，不能只核对最下面一张单。
+export function validCostSource(order: Order, orders: ReadonlyMap<string, Order>, data: TraceData) {
+  const seen = new Set<string>()
+  let current: Order | undefined = order
+  while (current) {
+    if (
+      seen.has(current.id) ||
+      current.deletedAt !== null ||
+      current.accountId !== order.accountId ||
+      current.instrument !== order.instrument ||
+      current.side !== order.side
+    )
+      return false
+    seen.add(current.id)
+    if (current.intentId) {
+      const intent = data.intents.get(current.intentId)
+      if (
+        !intent ||
+        intent.deletedAt !== null ||
+        intent.accountId !== order.accountId ||
+        intent.instrument !== order.instrument
+      )
+        return false
+    }
+    if (!current.parentId) return true
+    if (exitLegOf(current)) return false
+    current = orders.get(current.parentId)
+  }
+  return false
+}
 
 /** 滑点的基点：带符号（正 = 对我们不利），保留一位小数；算不出是 null。 */
 export function slippageBps(slippage: FillSlippage): string | null {

@@ -40,7 +40,7 @@ function booked(orders: readonly Order[], trades: readonly Trade[]) {
 }
 
 async function binanceWorld(): Promise<World> {
-  const rig = await binance.start({ weightLimit: 1e6 })
+  const rig = await binance.start()
   const book = rig.fake.accounts[0]!
   const target = () => ({ account: rig.accountOf(0)!.id, instrument: binance.PERP })
   const entry = (side: string, qty: number, exits: Exits) => ({ side, qty: coins(qty), ...texts(exits) })

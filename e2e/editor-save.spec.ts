@@ -2,13 +2,12 @@
 import { expect, test, type Page } from '@playwright/test'
 import { openApp } from './enter-app'
 import { APP_ORIGIN } from './local-service-support'
+import { newFromTemplate } from './new-from-template'
 
 test.use({ baseURL: APP_ORIGIN })
 
 async function editor(page: Page) {
-  await page.getByRole('button', { name: '新建', exact: true }).click()
-  await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
-  await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: '量化研究' }).click()
+  await newFromTemplate(page, '量化研究')
   // 测试视口窄，只摆聚焦的那一格：从区域页签切到编辑器。
   await page.getByRole('navigation', { name: '工作区区域' }).getByRole('button', { name: '脚本编辑器' }).click()
   const input = page.getByRole('textbox', { name: 'Pine 脚本' })

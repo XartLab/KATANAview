@@ -72,7 +72,7 @@ export function pineInputs(config: readonly InputConfig[]): StudyInput[] {
         label,
         type: 'enum',
         default: item.defval,
-        options: item.options.map((option) => [option, option] as const),
+        options: item.options.map((option) => [String(option), String(option)] as const),
       })
   }
   return inputs

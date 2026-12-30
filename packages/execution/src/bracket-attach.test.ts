@@ -25,7 +25,7 @@ const SPEC: InstrumentInput = {
   quote: 'USDT',
   tickSize: '0.1',
   contractSize: '1',
-  qtyStep: '0',
+  qtyStep: '1',
 }
 const T0 = Date.UTC(2026, 11, 18, 2)
 
@@ -539,6 +539,20 @@ describe('交易所：触发价类型', () => {
 
 describe('交易所：挂单上加止盈止损，撤了重挂带随单的', () => {
   const all = { triggerPxTypes: ['last', 'mark', 'index'] as const }
+  it('TWAP 父单追加随单止损前拒绝，原单不撤也不重挂', async () => {
+    const env = await exchange({ id: 'okx' })
+    const slice = { kind: 'twap', szLimit: '1', pxLimit: '100', timeInterval: '60', pxSpread: '0' }
+    const placed = env.place({ qty: '10', slice })
+    if (!placed.ok) throw Error(why(placed))
+    const id = placed.id!
+    expect(env.gateway.cancel(id, 'ui', undefined, true)).toMatchObject({ ok: false, code: 'invalid' })
+    expect(env.gateway.setBrackets(id, { stopLoss: '95' }, 'ui').ok).toBe(false)
+    const result = env.gateway.setBrackets(id, { stopLoss: '95', nativeAttach: true }, 'ui')
+    expect(result.ok).toBe(false)
+    expect(env.canceled).toEqual([])
+    expect(env.sent).toHaveLength(1)
+    expect(env.order(id)).toMatchObject({ state: 'working', slice: { method: slice } })
+  })
 
   it('设置开着、入场单没成交：撤了，撤成了重挂一张带随单止盈止损的，腿不由网关代管', async () => {
     const env = await exchange(all)

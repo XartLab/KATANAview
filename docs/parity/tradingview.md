@@ -12,15 +12,15 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|
 | 1. Chart types（图表类型） | 27 | 17 | 10 | 0 | 0 | 0 |
-| 2. Built-in indicators（内置指标、形态、策略） | 367 | 186 | 22 | 77 | 82 | 0 |
+| 2. Built-in indicators（内置指标、形态、策略） | 367 | 188 | 22 | 76 | 81 | 0 |
 | 3. Drawing tools（画图工具） | 139 | 73 | 54 | 10 | 2 | 0 |
 | 4. Chart settings dialog（图表设置对话框） | 64 | 32 | 12 | 3 | 17 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 20 | 6 | 3 | 5 | 0 |
 | 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 58 | 15 | 12 | 5 | 1 |
 | 7. Other chart experience（其他） | 27 | 14 | 4 | 9 | 0 | 0 |
-| 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 64 | 30 | 21 | 9 | 4 | 0 |
+| 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 64 | 30 | 22 | 8 | 4 | 0 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 4 | 3 | 11 | 2 | 0 |
-| **合计** | **833** | **434** | **147** | **134** | **117** | **1** |
+| **合计** | **833** | **436** | **148** | **132** | **116** | **1** |
 
 ## 1. Chart types（图表类型）
 
@@ -63,7 +63,7 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 1 | Accumulation Distribution (ADL) | 累积/派发线（量价） | 有 | 图表 › 指标库「ADL 累积派发线」（registry.ts adl） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 2 | Advance/Decline Line | 涨跌线（市场宽度） | 等后端 | 要全市场涨跌家数（市场宽度数据） | [#936] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 3 | Advance/Decline Ratio | 涨跌比（市场宽度） | 等后端 | 要全市场涨跌家数（市场宽度数据） | [#936] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 4 | Advance/Decline Ratio (Bars) | 涨跌比（按K线）（市场宽度） | 等后端 | 要全市场涨跌家数（市场宽度数据） | [#936] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 4 | Advance/Decline Ratio (Bars) | 涨跌比（按K线）（市场宽度） | 有 | 搬自 lightweight-charts-indicators（id `adr-bars`）：按图上 K 线的阳线、阴线根数算 | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 5 | Arnaud Legoux Moving Average | ALMA 均线（均线） | 有 | 搬自 lightweight-charts-indicators（id `alma`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 6 | Aroon Indicator | 阿隆指标（趋势） | 有 | 搬自 lightweight-charts-indicators（id `aroon`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 7 | Aroon Oscillator | 阿隆振荡（趋势） | 有 | 搬自 lightweight-charts-indicators（id `aroon-oscillator`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
@@ -152,7 +152,7 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 90 | Rob Booker Intraday Pivot Points | Rob Booker 日内枢轴（作者系列） | 没有 | — | [#922] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 91 | Rob Booker Missed Pivot Points | Rob Booker 未触及枢轴（作者系列） | 没有 | — | [#922] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 92 | Rob Booker Reversal | Rob Booker 反转（作者系列） | 没有 | — | [#922] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 93 | Rob Booker Ziv Ghost Pivots | Rob Booker Ziv 幽灵枢轴（作者系列） | 没有 | — | [#922] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 93 | Rob Booker Ziv Ghost Pivots | Rob Booker Ziv 幽灵枢轴（作者系列） | 有 | 搬自 lightweight-charts-indicators（id `rob-booker-ziv-ghost-pivots`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 94 | RSI divergence indicator | RSI 背离（自动标背离） | 有 | 指标「RSI 背离」：RSI 副图，常规背离（默认开）与隐藏背离（默认关）的 Bull / Bear 标签画在主图那一根外侧；TradingView 画在 RSI 那一格（registry.ts rsi-divergence） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 95 | Seasonality | 季节性（按年叠加的走势（另见数据类型切换器里的 Seasonals）） | 没有 | — | [#910] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 96 | Simple Moving Average | 简单均线 SMA（均线） | 有 | 图表 › 指标库「SMA 均线」：长度、来源、位移、平滑（类型、长度、布林带倍数，同 CCI） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
@@ -994,8 +994,8 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 | 1 | Ticker tape / Ticker / Single ticker | 跑马灯、行情条 | 有 | 「面板 › 跑马灯」：取一个自选列表，写代码、最新价、24 小时涨跌；滚动（Ticker tape）或固定（Ticker，列表只放一个品种就是 Single ticker）；指针停上去停住，点品种联动 | [#707] | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
 | 2 | Stock heatmap / Crypto coins heatmap | 股票、加密市场热力图 | 部分 | 「外部小组件」面板嵌 TradingView 原件（股票、加密、ETF 热力图），只做参考、不联动（#727，决策记录 0040）；用我们自己数据的 A 股市场热图见 #466 | #466 | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
 | 3 | Forex cross rates / Forex heatmap | 外汇交叉汇率表与热力图 | 部分 | 「外部小组件」面板嵌 TradingView 原件，只做参考（#727）；我们自己没有外汇数据源 | #173 | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
-| 4 | Market overview / Market data / Crypto currency market | 市场概览、行情表、加密货币市场表 | 部分 | 「所有价格」与自选能看全市场；没有分 tab 的市场概览 | [#727] | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
-| 5 | Mini chart / Symbol overview | 迷你走势图 | 没有 | 自选没有迷你图列 | [#704] | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
+| 4 | Market overview / Market data / Crypto currency market | 市场概览、行情表、加密货币市场表 | 部分 | 「所有价格」与自选能看全市场；「外部小组件」面板嵌 TradingView 原件（市场总览、行情表、涨跌榜），只做参考 | [#727] | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
+| 5 | Mini chart / Symbol overview | 迷你走势图 | 部分 | 「外部小组件」面板嵌 TradingView 的品种走势，只做参考；自选没有迷你图列 | [#704] | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
 | 6 | Symbol info / Company profile / Fundamental data | 品种信息、公司简介、基本面 | 部分 | 「外部小组件」面板嵌 TradingView 原件，用自己的 TradingView 代码、不跟面板品种联动，只做参考（#727）；我们自己的要基本面数据 | #173 | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
 | 7 | Economic calendar | 经济日历 | 部分 | 研究组「经济日历」工具：按日分组的事件表，可按日期范围、国家、重要度筛；数据源是纳斯达克免 Key 日历；无 TradingView 的日历小组件样式；另有「外部小组件」面板嵌 TradingView 原件，只做参考（#727） | [#634] | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |
 | 8 | Technical analysis | 技术评级仪表 | 部分 | 「外部小组件」面板嵌 TradingView 原件，只做参考（#727）；自己算的见第 7 节「Technical indicators rating」 | [#910] | https://github.com/2233admin/react-ts-tradingview-widgets（TradingView 官方小组件的 React 封装，读 src/components 的清单，2026-10-22） |

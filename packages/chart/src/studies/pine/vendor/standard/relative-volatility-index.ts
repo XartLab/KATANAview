@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@6d6e7ec (v0.10.0), src/standard/relative-volatility-index.ts; see ./LICENSE.
+// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@33efa6f (v0.30.0), src/standard/relative-volatility-index.ts; see ./LICENSE.
 /**
  * Relative Volatility Index (RVI) Indicator
  *
@@ -7,6 +7,8 @@
  * RVI = upper / (upper + lower) * 100
  * where upper = EMA of stddev when price rises, lower = EMA of stddev when price falls.
  * Includes SMA smoothing (enabled by default). BB bands excluded (display=none).
+ *
+ * Reference: Donald Dorsey, Technical Analysis of Stocks & Commodities (1993).
  */
 
 import {
@@ -66,8 +68,7 @@ export const inputConfig: InputConfig[] = [
     min: 0.001,
     max: 50,
     group: 'Smoothing',
-    tooltip:
-      "Only applies when 'SMA + Bollinger Bands' is selected. Determines the distance between the SMA and the bands.",
+    tooltip: "Width of the bands around the SMA, in standard deviations (with 'SMA + Bollinger Bands' only).",
     display: 'none',
     step: 0.5,
     active: { input: 'maType', eq: 'SMA + Bollinger Bands' },
@@ -82,13 +83,13 @@ export const plotConfig: PlotConfig[] = [
 ]
 
 export const hlineConfig: HLineConfig[] = [
-  { id: 'hline_upper', price: 80, color: '#787B86', linestyle: 'solid', title: 'Upper Band' },
-  { id: 'hline_mid', price: 50, color: '#787B8680', linestyle: 'solid', title: 'Middle Band' },
-  { id: 'hline_lower', price: 20, color: '#787B86', linestyle: 'solid', title: 'Lower Band' },
+  { id: 'hline_upper', price: 80, color: '#787B86', linestyle: 'dashed', title: 'Upper Band' },
+  { id: 'hline_mid', price: 50, color: '#787B8680', linestyle: 'dashed', title: 'Middle Band' },
+  { id: 'hline_lower', price: 20, color: '#787B86', linestyle: 'dashed', title: 'Lower Band' },
 ]
 
 export const fillConfig: FillConfig[] = [
-  { id: 'fill_band', plot1: 'hline_upper', plot2: 'hline_lower', color: '#7E57C219' },
+  { id: 'fill_band', plot1: 'hline_upper', plot2: 'hline_lower', color: '#7E57C219', title: 'Background' },
 ]
 
 export const metadata = {

@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT
-// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@6d6e7ec (v0.10.0), src/candlestick-port/patterns/hammer-bullish.ts; see ./LICENSE.
+// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@33efa6f (v0.30.0), src/candlestick-port/patterns/hammer-bullish.ts; see ./LICENSE.
 /**
  * Port of "Hammer - Bullish.pine".
+ *
+ * Reference: Steve Nison, Japanese Candlestick Charting Techniques (1991).
  */
 import { hl2 } from 'oakscriptjs/script'
 import { C_FACTOR } from '../candle-props'
@@ -15,7 +17,7 @@ export const hammerBullish: PatternDef = {
   candles: 1,
   needsTrend: true,
   tooltip:
-    'Hammer\nHammer candlesticks form when a security moves lower after the open, but continues to rally into close above the intraday low. The candlestick that you are left with will look like a square attached to a long stick-like figure. This candlestick is called a Hammer if it happens to form during a decline.',
+    'Hammer\nIn a falling trend, a small body at the top of the range, a lower shadow at least twice the body and little or no upper shadow. A possible bullish reversal.',
   // if C_SmallBody and C_Body > 0 and C_BodyLo > hl2 and C_DnShadow >= C_Factor * C_Body and not C_HasUpShadow
   //   if C_DownTrend
   detect: (c, t) =>
