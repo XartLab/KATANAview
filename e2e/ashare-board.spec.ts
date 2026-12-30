@@ -165,7 +165,14 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
       const colorOf = (node: Locator) => node.evaluate((el) => getComputedStyle(el).color)
       const name = await colorOf(changes.locator('.k-move-name').first())
       await expect
-        .poll(async () => new Set([await colorOf(value('up')), await colorOf(value('down')), name]).size)
+        .poll(
+          async () =>
+            new Set([
+              await colorOf(value('up').locator('.k-move-main')),
+              await colorOf(value('down').locator('.k-move-main')),
+              name,
+            ]).size,
+        )
         .toBe(3)
       await expect.poll(() => clippedCells(cell)).toEqual([])
       await changes.getByRole('button', { name: '信号', exact: true }).click()
