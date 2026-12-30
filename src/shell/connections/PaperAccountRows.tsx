@@ -89,7 +89,7 @@ export function PaperAccountRows({
               bad={editing.bad}
               onForm={(form) => setEditing({ ...editing, form, bad: null })}
             />
-            <p className="kc-paper-rates-note">{t`改了只影响之后的成交：已经记下的成交、费用与净值不重算。`}</p>
+            <p className="kc-paper-rates-note">{t`只影响之后的成交，不重算已记的`}</p>
             {note && (
               <p className={`kc-okx-note ${note.bad ? 'is-error' : 'is-ok'}`} role="status">
                 {note.text}
@@ -130,8 +130,8 @@ function RateSummary({ rates, currency }: { rates: RateForm; currency: string })
   return (
     <span className="kc-paper-ratesum">
       {rates.perpTaker === undefined
-        ? t`佣金万 ${rates.commissionRate} · 最低 ${rates.commissionMin} ${currency} · 印花税万 ${rates.stampRate} · 滑点 ${rates.slippageBps} bp`
-        : t`挂单 / 吃单：现货万 ${rates.spotMaker} / 万 ${rates.spotTaker}，永续万 ${rates.perpMaker} / 万 ${rates.perpTaker} · 滑点 ${rates.slippageBps} bp`}
+        ? t`佣金万 ${rates.commissionRate}，最低 ${rates.commissionMin} ${currency}，印花万 ${rates.stampRate}，滑点 ${rates.slippageBps} bp`
+        : t`挂单/吃单 现货万 ${rates.spotMaker} / 万 ${rates.spotTaker}，永续万 ${rates.perpMaker} / 万 ${rates.perpTaker}，滑点 ${rates.slippageBps} bp`}
     </span>
   )
 }

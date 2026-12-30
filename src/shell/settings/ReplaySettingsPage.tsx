@@ -53,7 +53,7 @@ export function ReplaySettingsPage({ show }: SettingsPageProps) {
       : !status
         ? t`正在读…`
         : !persistent
-          ? t`本机服务没有数据目录，历史只放在内存里，重启就没了；清空不适用。`
+          ? t`无数据目录，历史重启就没了`
           : t`已用 ${used}`
   return (
     <div className="kc-settings-rows">
@@ -62,7 +62,7 @@ export function ReplaySettingsPage({ show }: SettingsPageProps) {
           <div className="kc-alert-row">
             <span className="kc-alert-label">
               {t`本地历史数据`}
-              <small>{t`图表与回放取过的 K 线存在本机，下次先读本地、只向交易所要缺的部分，断网也能看；K 线不会自动删除，逐笔按下面的天数与上限删旧的`}</small>
+              <small>{t`本地 K 线，断网也能看，不会自动删除`}</small>
               <small role="status">{note}</small>
             </span>
             <span className="kc-alert-actions">
@@ -91,7 +91,7 @@ export function ReplaySettingsPage({ show }: SettingsPageProps) {
           </div>
           {confirming && (
             <p className="kc-okx-note is-error" role="alert">
-              {t`会删掉本机存的全部历史，不能恢复；之后再看要重新向交易所下载。再点一次「确认清空」才会执行。`}
+              {t`删全部本地历史，不能恢复，再点确认清空`}
             </p>
           )}
         </>

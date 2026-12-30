@@ -103,7 +103,7 @@ export function VoiceSettings({ controller }: { controller: ConsoleController })
           <small>
             {prefs.on
               ? t({
-                  message: '价格提醒与 A 股异动来了用语音念出来；念着时来的合成一句「另有几条」',
+                  message: '提醒来了用语音念出来',
                   context: 'tooltip',
                 })
               : t({ message: '关着：提醒照常弹出与响提示音，只是不念', context: 'tooltip' })}
@@ -122,18 +122,14 @@ export function VoiceSettings({ controller }: { controller: ConsoleController })
       {!status.supported ? (
         <Alert tone="warn" role="note" className="kc-voice-note">
           <AlertTitle>{t`这个浏览器不能语音播报`}</AlertTitle>
-          <AlertDescription>
-            {t`它没有语音合成（speechSynthesis）。换用新版的 Chrome、Edge 或 Safari 打开 KATANA。`}
-          </AlertDescription>
+          <AlertDescription>{t`不支持语音：请用新版 Chrome、Edge 或 Safari`}</AlertDescription>
         </Alert>
       ) : (
         <>
           {prefs.on && !status.unlocked && (
             <Alert tone="warn" role="note" className="kc-voice-note">
               <AlertTitle>{t`还不能出声`}</AlertTitle>
-              <AlertDescription>
-                {t`浏览器要页面先被点过才让出声（自动播放限制）。在页面任意处点一下或按一个键就行；在那之前来的提醒不补念。`}
-              </AlertDescription>
+              <AlertDescription>{t`点一下页面才能出声`}</AlertDescription>
             </Alert>
           )}
           {prefs.on && muted && (
@@ -145,17 +141,13 @@ export function VoiceSettings({ controller }: { controller: ConsoleController })
           {status.voices.length === 0 && (
             <Alert tone="neutral" role="note" className="kc-voice-note">
               <AlertTitle>{t`还没有可用的语音`}</AlertTitle>
-              <AlertDescription>
-                {t`浏览器还没报来语音列表。一直是空的，说明系统里没装语音：Linux 要装 speech-dispatcher 一类的语音引擎；装好后重开浏览器。`}
-              </AlertDescription>
+              <AlertDescription>{t`没有可用语音，请安装语音引擎后重开浏览器`}</AlertDescription>
             </Alert>
           )}
           {noChinese && (
             <Alert tone="neutral" role="note" className="kc-voice-note">
               <AlertTitle>{t`没有中文语音`}</AlertTitle>
-              <AlertDescription>
-                {t`系统里没装中文语音，现在念英文句子。要念中文：Windows 在「设置 › 时间和语言 › 语音」添加中文语音，macOS 在「系统设置 › 辅助功能 › 朗读内容」下载中文语音；装好后重开浏览器。`}
-              </AlertDescription>
+              <AlertDescription>{t`没装中文语音：在系统设置里添加后重开浏览器`}</AlertDescription>
             </Alert>
           )}
         </>

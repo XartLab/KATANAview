@@ -56,7 +56,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         id: 'closeConfirm',
         title: msg`关闭面板前确认`,
         description: msg({
-          message: '关闭改过设置、加了指标或画了图的面板前先问一声；确认框里选了不再询问以后在这里重新打开',
+          message: '改过或画过图的面板先确认',
           context: 'tooltip',
         }),
       },
@@ -73,7 +73,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         id: 'theme',
         title: msg`主题`,
         description: msg({
-          message: 'Graphite 是冷灰中性暗色，菜单、对话框、顶栏用毛玻璃；Console 是原来的暖黑',
+          message: 'Graphite 冷灰暗色 · Console 暖黑',
           context: 'tooltip',
         }),
       },
@@ -81,7 +81,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         id: 'palette',
         title: msg`扩展配色`,
         description: msg({
-          message: '盖在当前主题上的一套颜色，来自已装的扩展；没有扩展带配色时这里选不了',
+          message: '来自已装扩展的配色',
           context: 'tooltip',
         }),
       },
@@ -89,8 +89,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         id: 'updown',
         title: msg`涨跌颜色`,
         description: msg({
-          message:
-            '跟市场（默认，A 股看板红涨绿跌、其余绿涨红跌），或者选定一种；选定后所有面板和图表一起换，买卖色跟着涨跌走，错误提示的红不变',
+          message: '跟市场（默认）或选定一种',
           context: 'tooltip',
         }),
       },
@@ -98,7 +97,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         id: 'language',
         title: msg`界面语言`,
         description: msg({
-          message: '跟随系统、简体中文或 English；跟随系统时按浏览器的语言，认不出的用中文',
+          message: '跟随系统、中文或 English',
           context: 'tooltip',
         }),
       },
@@ -106,7 +105,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         id: 'translateInterface',
         title: msg`翻译界面`,
         description: msg({
-          message: '菜单、按钮、标签照界面语言显示；关了这一类显示中文原文，其余照当前语言',
+          message: '菜单、按钮、标签跟随界面语言',
           context: 'tooltip',
         }),
       },
@@ -114,7 +113,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         id: 'translateTooltip',
         title: msg`翻译提示`,
         description: msg({
-          message: '悬停提示和说明文字照界面语言显示；关了这一类显示中文原文，其余照当前语言',
+          message: '提示文字跟随界面语言',
           context: 'tooltip',
         }),
       },
@@ -122,7 +121,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         id: 'translateNewData',
         title: msg`翻译新建数据的名字`,
         description: msg({
-          message: '默认的工作区名、连接名等新建时起的名字，按界面语言显示（没改过名的才跟着变）；关了显示中文',
+          message: '新建名称默认跟界面语言',
           context: 'tooltip',
         }),
       },
@@ -130,7 +129,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         id: 'agentReplyLanguage',
         title: msg`Agent 回复语言`,
         description: msg({
-          message: '跟随界面、中文或 English；告诉 Agent 回复你时用哪种语言，不改界面',
+          message: 'Agent 回复语言：跟随界面、中文或 English',
           context: 'tooltip',
         }),
       },
@@ -138,7 +137,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         id: 'inspect',
         title: msg`检查模式`,
         description: msg({
-          message: '做翻译用：开了以后界面语言里多一个「文案 id」，选它每段文字都显示成对应的文案 id',
+          message: '显示文案 id，方便核对',
           context: 'tooltip',
         }),
       },
@@ -146,7 +145,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         id: 'transparency',
         title: msg`减少透明度`,
         description: msg({
-          message: '毛玻璃变成实色；系统开了降低透明度时一直是实色，Console 本来就没有玻璃',
+          message: '关掉毛玻璃，显示实色',
           context: 'tooltip',
         }),
       },
@@ -192,8 +191,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         id: 'entries',
         title: msg`翻译条目`,
         description: msg({
-          message:
-            '按语言列出界面上的每条文案，看现在显示的是哪一层，改成自己的译文，立刻生效；导入导出 .po，新建语言，还原为内置',
+          message: '编辑译文，支持导入导出',
           context: 'tooltip',
         }),
       },
@@ -211,7 +209,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         id: 'zone',
         title: msg`显示时区`,
         description: msg({
-          message: '所有面板和图表显示时间用的时区，默认跟电脑一致；图表可以在自己的设置里单独选',
+          message: '面板与图表时区，默认跟电脑一致',
           context: 'tooltip',
         }),
       },
@@ -228,7 +226,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         id: 'order',
         title: msg`顶栏菜单项`,
         description: msg({
-          message: '顶栏上固定的面板：拖动或用键盘排序、显示或隐藏，上方实时预览顶栏；所有工作区共用',
+          message: '拖动排序，显示或隐藏',
           context: 'tooltip',
         }),
       },
@@ -236,7 +234,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         id: 'badges',
         title: msg`数字徽标`,
         description: msg({
-          message: '收件箱、提醒、运行中心可以在顶栏上带数字（未读、今天的监控事件），最多写到 99+，也能静音',
+          message: '顶栏显示未读数字，可静音',
           context: 'tooltip',
         }),
       },
@@ -253,7 +251,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         id: 'list',
         title: msg`快捷键`,
         description: msg({
-          message: '按分类列出全部快捷键，能改键、清除、恢复默认；跟别的动作撞键时不保存。改过的键所有工作区共用',
+          message: '全部快捷键，可改键或恢复默认',
           context: 'tooltip',
         }),
       },
@@ -278,7 +276,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         id: 'set',
         title: msg`套装`,
         description: msg({
-          message: '提示音用哪一套：木、金属、拇指琴、爵士夜、霓虹、经典，点一下换上并试听',
+          message: '选提示音，点一下试听',
           context: 'tooltip',
         }),
       },
@@ -287,7 +285,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         id: 'events',
         title: msg`按事件`,
         description: msg({
-          message: '提醒、订单（下单、成交、撤单、拒单等）、连接（数据源、本机服务、账户）：每个单独开关、试听、换声音',
+          message: '每类声音单独开关和试听',
           context: 'tooltip',
         }),
       },
@@ -295,7 +293,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         id: 'voice',
         title: msg`语音播报`,
         description: msg({
-          message: '价格提醒与 A 股异动用语音念出来：开关、语音、语速、音量、念哪几档、试听',
+          message: '提醒语音：开关、语速、音量、试听',
           context: 'tooltip',
         }),
       },
@@ -332,7 +330,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         id: 'toastMax',
         title: msg`最多同时显示`,
         description: msg({
-          message: '同时最多几条提示（1–10），再来新的最旧的一条先收起；提醒面板的触发记录不受影响',
+          message: '同时最多几条提示（1–10）',
           context: 'tooltip',
         }),
       },
@@ -359,8 +357,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         id: 'list',
         title: msg`通知渠道`,
         description: msg({
-          message:
-            '告警发到哪：飞书、企业微信、钉钉、Slack、Discord、Telegram、通用 JSON 地址或邮件（SMTP）；开着的渠道自动收到所有要处理的告警',
+          message: '选择告警发送渠道',
           context: 'tooltip',
         }),
       },
@@ -382,8 +379,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         id: 'ashare',
         title: msg`A 股数据源`,
         description: msg({
-          message:
-            '品种目录、日K、复权因子、实时行情、分钟K、五档盘口、财务报表各用哪个数据源；每项写现在用谁、最近一次取数成没成；选定的取不到写原因，不换源',
+          message: '每项数据选数据源',
           context: 'tooltip',
         }),
       },
@@ -391,7 +387,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         id: 'datasets',
         title: msg`数据集来源`,
         description: msg({
-          message: '同一个数据集有几个来源时用哪一个：自动用第一个能取的，选定了就只用它',
+          message: '选数据源：自动或指定一个',
           context: 'tooltip',
         }),
       },
@@ -419,7 +415,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         id: 'trades',
         title: msg`逐笔成交存档`,
         description: msg({
-          message: '一直录选中永续的逐笔成交：录哪些、留几天、最多占多少、补到了哪儿',
+          message: '录哪些、留几天、补到了哪儿',
           context: 'tooltip',
         }),
       },
@@ -443,18 +439,18 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
       {
         id: 'quote',
         title: msg`行情间隔`,
-        description: msg({ message: '盘中多久取一次 A 股实时行情，3 到 60 秒，默认 5 秒', context: 'tooltip' }),
+        description: msg({ message: '行情间隔（3–60 秒，默认 5 秒）', context: 'tooltip' }),
       },
       {
         id: 'bars',
         title: msg`分钟线间隔`,
-        description: msg({ message: '盘中多久取一次 A 股分钟线，3 到 60 秒，默认 10 秒', context: 'tooltip' }),
+        description: msg({ message: '分钟线间隔（3–60 秒，默认 10 秒）', context: 'tooltip' }),
       },
       {
         id: 'panels',
         title: msg`面板自动刷新`,
         description: msg({
-          message: '屏幕、自选热榜、新闻、品种详情、涨跌列：总开关与逐个开关，关了的面板只在打开时取一次',
+          message: '逐个开关，关了只在打开时取数据',
           context: 'tooltip',
         }),
       },
@@ -462,7 +458,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         id: 'compress',
         title: msg`传输压缩`,
         description: msg({
-          message: '分时与日 K 从本机服务发给页面时压缩，本机使用可以关',
+          message: '本地行情压缩，可关',
           context: 'tooltip',
         }),
       },
@@ -479,8 +475,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         id: 'proxy',
         title: msg`代理`,
         description: msg({
-          message:
-            '本机服务连交易所（OKX、币安）用的网络代理：跟随系统、不用代理或自定义（HTTP / SOCKS5、主机、端口、用户名、密码），能先测试再保存',
+          message: '连接交易所用的代理',
           context: 'tooltip',
         }),
       },
@@ -497,8 +492,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         id: 'list',
         title: msg`扩展`,
         description: msg({
-          message:
-            '已装的扩展包：版本、权限、登记了什么（工具、看板模板、数据集、配色、语言包、帮助）；装之前看权限，人确认才装，也能卸载',
+          message: '扩展的版本与权限，可卸载',
           context: 'tooltip',
         }),
       },
@@ -534,8 +528,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         id: 'backup',
         title: msg`备份`,
         description: msg({
-          message:
-            '按类别生成一个 ZIP：工作区、偏好、自选、告警、规则、任务、数据源、扩展清单、台账；密钥默认不带，带时要设口令',
+          message: '备份所选类别；带密钥时设口令',
           context: 'tooltip',
         }),
       },
@@ -543,7 +536,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         id: 'import',
         title: msg`导入`,
         description: msg({
-          message: '收备份包、工作区、数据源配置、台账备份；先列出本次变更，同名逐项选，确认后才写',
+          message: '导入备份，先预览再确认',
           context: 'tooltip',
         }),
       },
@@ -565,7 +558,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         id: 'version',
         title: msg`版本`,
         description: msg({
-          message: '应用的版本号与构建类型（开发或正式），可以复制下来贴进反馈',
+          message: '版本号与构建类型',
           context: 'tooltip',
         }),
       },
@@ -578,7 +571,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         id: 'update',
         title: msg`检查更新`,
         description: msg({
-          message: '查看 GitHub 上有没有新版和更新说明；只提示，不会自动下载或安装',
+          message: '检查新版，只提示不自动安装',
           context: 'tooltip',
         }),
       },
@@ -594,7 +587,7 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
         id: 'notices',
         title: msg`第三方声明`,
         description: msg({
-          message: '随应用分发的字体、图标和借用的开源代码，各自的出处与许可证',
+          message: '字体、图标与开源许可',
           context: 'tooltip',
         }),
       },

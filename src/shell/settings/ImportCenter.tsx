@@ -188,7 +188,7 @@ export function ImportCenter({ context, onImported }: { context: Context; onImpo
           </div>
           {phase.batch.revertFailed.length > 0 && (
             <p className="kc-bk-note is-bad" role="alert">
-              {t`没撤成 ${plural(phase.batch.revertFailed.length, { other: '# 项' })}：${phase.batch.revertFailed
+              {t`未撤 ${plural(phase.batch.revertFailed.length, { other: '# 项' })}：${phase.batch.revertFailed
                 .map((item) => item.label)
                 .join('、')}`}
             </p>

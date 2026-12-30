@@ -48,7 +48,7 @@ describe('录到的键能不能存', () => {
   })
 
   it('全局的键要带 Ctrl / ⌘ / Alt', () => {
-    expect(rejectHotkey('workspace.next', 'F7', {}, 'windows')).toMatch(/全局快捷键要带/)
+    expect(rejectHotkey('workspace.next', 'F7', {}, 'windows')).toMatch(/快捷键需带 Ctrl/)
     expect(rejectHotkey('workspace.next', 'Mod+F7', {}, 'windows')).toBeNull()
   })
 })
