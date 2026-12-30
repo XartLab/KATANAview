@@ -4910,7 +4910,7 @@ msgstr "Chart trading"
 #. placeholder {0}: current.error
 #: src/shell/trade-review/TradeChart.tsx
 msgid "K 线没取到：{0}"
-msgstr ""
+msgstr "Could not load bars: {0}"
 
 #: src/connections/connect/connection.ts
 msgid "k-atana 文件夹"
