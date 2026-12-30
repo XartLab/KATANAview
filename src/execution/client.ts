@@ -865,7 +865,7 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
     setMarginMode: (account: string, instrument: string, mode: 'cross' | 'isolated') =>
       command('margin.set', { change: { kind: 'mode', account, instrument, mode } }),
     openReplayAccount: (input: ReplayAccountInput) => command('account.replay.open', { input }),
-    /** 开模拟盘账户（#1108）。 */
+    /** 开本机模拟账户（#1108）。 */
     openPaperAccount: (input: PaperAccountInput) => command('account.paper.open', { input }),
     /** 重置模拟盘账户：挂单撤掉，持仓与成交清空，资金回初始。 */
     resetPaperAccount: (account: string) => command('account.paper.reset', { account }),

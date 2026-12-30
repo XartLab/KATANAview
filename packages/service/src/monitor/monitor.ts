@@ -49,6 +49,14 @@ export type MonitorInputs = {
   engine?: Pick<EngineHost, 'watch'>
 }
 
+/** 引擎提醒的种类归成几类标题。 */
+function noticeCode(kind: string, severity: string): string {
+  if (kind === 'engine.fill') return severity === 'alert' ? 'engine.stop' : 'engine.fill'
+  if (kind === 'engine.downtime_stop') return 'engine.stop'
+  if (kind === 'engine.engine_exited') return 'engine.restart'
+  return severity === 'alert' ? 'engine.alert' : 'engine.report'
+}
+
 export type InstanceRow = {
   id: string
   catalogId: string
@@ -225,6 +233,24 @@ export function createMonitor(
   let view: EngineView | null = null
   let lastFrameAt: number | null = null
   const errorsSeen = new Map<string, number>()
+  // 引擎提醒（k-atana#3881）：只转服务起来之后发生的，每条只转一次；重连时引擎会把旧的再带一遍。
+  const startedAt = clock.now()
+  const noticesSeen = new Set<string>()
+  const observeNotices = (snapshot: EngineSnapshot) => {
+    for (const notice of snapshot.engine.notices ?? []) {
+      if (notice.at < startedAt || noticesSeen.has(notice.id)) continue
+      noticesSeen.add(notice.id)
+      events.append({
+        // 只给面板看：手机由引擎的看护进程发（面板关着也要发），这里记 notice，路由不推，免得发两遍
+        tier: 'notice',
+        code: noticeCode(notice.kind, notice.severity),
+        subject: notice.title,
+        detail: notice.body.slice(0, 300),
+        ref: notice.id,
+        at: notice.at,
+      })
+    }
+  }
 
   const instanceKey = (id: string) => `instance:${id}`
 
@@ -250,6 +276,7 @@ export function createMonitor(
     const snapshot = view.snapshot
     if (!snapshot || !fresh) return
     health.beat('engine')
+    observeNotices(snapshot)
     firstFrameAt ??= view.receivedAt
     // 节点退出前的最后一帧（engine.state stopped 而没有 halted）把实例都报成停了，没人停它们：不记实例状态，
     // 引擎走了由断线那一条说。面板发停止的有 halted，照记。

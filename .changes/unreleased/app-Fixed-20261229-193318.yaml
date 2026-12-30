@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: Run Center invalidates stale confirmations and keeps the reason when switching to close and stop. Position units follow the execution engine and are preserved in history. Invalid quantities block the entire close list. After a command timeout, the workspace reconnects so you can retry without pausing a resumed strategy again for the same drawdown.
+time: 2026-12-29T19:33:18.8622883+08:00

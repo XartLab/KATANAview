@@ -73,8 +73,8 @@ export type ReportSource = {
   reread(): void
   /** 直接问交易所、直接撤单平仓的口子；ref 不是接着的这个账户是 null。连没连着都给。 */
   direct(ref: string): OkxDirect | null
-  /** 正常下单的路现在通不通：账户通道连着、品种目录也读到了。 */
-  ready(): boolean
+  /** 正常下单的路现在通不通：账户通道连着、品种目录也读到了。ref 是问哪个台账账户；不给就是问全部连着的。 */
+  ready(ref?: string): boolean
 }
 
 export type FillsState = { checkedTo: number | null; baselined: boolean; unread: boolean; booked: string[] }

@@ -405,7 +405,7 @@ OKX 数据源上加**只读**的模拟盘账户：余额、持仓、委托、成
 | 账户 | `account` 能力 | 已连接 | 没填密钥、保险箱用不了、被 OKX 拒绝：灰「未配置」并写原因；断线重连中：黄；读取出错：红 |
 | 能否下单 | `trading` 能力 | 这一版不会绿 | 账户只读：灰；账户连着但读到认不得的持仓模式：黄并写原因；账户断了：黄 |
 
-没填密钥时 `account` 是 `not_configured`（原因「还没填 OKX 模拟盘密钥」），行情不受影响；本机服务没连上或服务里没装 OKX 数据源时三盏都是灰的并说明哪一种。
+没填密钥时 `account` 是 `not_configured`（原因「还没填 OKX 的 Key」），行情不受影响；本机服务没连上或服务里没装 OKX 数据源时三盏都是灰的并说明哪一种。
 
 **线路**：`account.watch`（订阅，需要 `account` 能力，参数严格只有 `source`）先推 `snapshot`，之后推增量，断线时 `status` 报 `live: false`；能力不 `ok` 时回 `unsupported` 并带原因。
 前端 `createRemoteSource` 在 `account` 能力 `ok` 时才给数据源一个 `account` 通道；`ServiceSources.account(id)` 同此。事件里没有任何凭据。
@@ -420,6 +420,12 @@ OKX 数据源上加**只读**的模拟盘账户：余额、持仓、委托、成
 **连接列表在服务里（#1688，0037）**：连接对象（id、提供方、环境、名字、自动连接、`on`、手动断开、不保密的设置）存在服务，界面只读它、经它改；浏览器偏好里没有连接列表（存档结构直接换，不迁移）。HTTP `/connection-list`（`packages/service/src/connection-list.ts`，只给 `ui` 角色）：`GET` 全部；`PUT /<id>` 加或改（新连接默认断开，已有的只改名字与自动连接）；`POST /<id>/on {on}` 连上 / 断开（断开记手动；OKX 模拟盘同时连上 / 断开账户通道，先连先得）；`DELETE /<id>`；每个调用都回全部连接。`KATANA_DATA_DIR` 给了就落到 `connections.json`（原子写），没给只在内存；`on` 启动时不信存档，按自动连接与手动断开重算，并据此把账户通道接上。全新安装自带一行币安公开行情。每个调用方（main 与测试车道）各有一份，只有 main 落盘。保险箱里存着而列表里没有的 OKX 连接（旧版本留下的、文件丢了）列表时补一行，所以占着账户通道的连接永远在列表里、可断开可删除。界面一侧 `src/connections/connect/connection-registry.ts`（HTTP）与 `src/workspace/monitors/connection-sync.ts`（服务连上读一份；动作先在内存里改一份再按点的先后发给服务，发完用服务的回答整份换掉；服务没连上时列表是空的、`connectionAction` 直接说连不上服务：不在浏览器里另存一份）。
 
 **密钥怎么交给服务**：HTTP `/connections`（`credential-admin.ts`，每个连接一个保险箱名 `conn-<id>`：列、查、PUT 存（先向 OKX 验一次，验不过不存）、DELETE、POST `/connections/validate` 只验不存、POST `/connections/<id>/connect` 与 `/disconnect` 连上与断开账户通道（#1484：断开后不再用这个连接的密钥向交易所发请求，保险箱不动；存密钥本身不开通道；谁连着由连接列表的 `on` 驱动，见下一段，界面不再单独告诉它）；错误类见该文件头注释），**不走 WebSocket**——线上帧里没有放密钥的地方。过的关同别的接口（Host、Origin、Bearer），另外只给 `ui` 角色，`agent` 角色一律 403；PUT / DELETE 有 CORS 预检。
+
+**同时连几个账户**（`packages/service/src/exchanges/multi-account.ts`）：一个连接一份账户管理器实例，每份只看得见保险箱里自己那一把密钥，会话、重连、对账、错误互不影响；这一层按连接 id 管它们，各家通用。下单用的交易会话按 uid 加环境找，找不到就拒单，不用别的账户的。同一个交易所账户（同 uid、同环境）绑第二次，保存时拒收；保险箱里已经存重的，后连的那个不打开账户通道。`account.watch` 带 `connection` 只看那个连接；不带时，只连着一个就是它的整份，几个都连着时只给告警（余额、持仓不能相加冒充一个账户）。限频（https://www.okx.com/docs-v5/en/ ，2026-12-30 读）：私有 REST 按 User ID，公开 REST 按 IP，WebSocket 建连每秒 3 次按 IP，各账户的私有流建连在一处排队。
+
+**账户数据怎么对到连接**：持仓、委托、成交、权益都挂在台账账户上，账户号 `<provider>:<uid>:<env>` 带着 uid 和环境（委托、成交、由成交推出的持仓带 `accountId`，权益与余额在账户记录的 `venue` 里）；`account.watch` 的快照带 `config.uid` 与 `config.demo`。连接 id 只在一处对：`GET /connections` 的行给出 `id`、`uid`、`env`，前端的 `buildAccountOwners` 按账户号联表。不往台账的每条记录里存连接 id：连接可以删了重绑，uid 才是长期身份。外部下单告警带 `account`（账户号）。
+
+**没记 uid 的旧记录**：连上读到 uid 后补进保险箱的同一条记录，并重新查重（同一个账户归连接顺序靠前的那个，后面的关掉通道，在写台账之前）。保存新连接前，同环境的旧记录先向交易所确认一次 uid；确认不了照常保存，回答里带一句提醒。连接数和账户数没有上限；只有「密钥还没存就先记下要连」的 id 最多 64 个，防没验证过的 id 灌进来。
 
 | 方法 | 做什么 | 状态码 |
 |---|---|---|

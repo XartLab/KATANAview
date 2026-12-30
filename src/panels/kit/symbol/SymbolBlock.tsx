@@ -300,7 +300,7 @@ function QuickSymbolSearch({
           <PanelState
             title={t`没有可用的品种`}
             actions={
-              <Button size="sm" onClick={() => ctx.openDialog({ type: 'connections', add: {} })}>
+              <Button size="sm" onClick={() => ctx.openDialog({ type: 'connections', add: { market: true } })}>
                 {t({ message: '添加连接', context: 'button' })}
               </Button>
             }

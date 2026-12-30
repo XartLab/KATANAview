@@ -833,8 +833,8 @@ msgid "开始回放"
 msgstr "Start replay"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "开模拟盘账户"
-msgstr "Open a paper account"
+msgid "开本机模拟账户"
+msgstr ""
 
 #: src/panels/order-ticket/OrderTicketForm.tsx
 msgid "开止盈止损、填止损才能按风险金额算数量"
@@ -1259,6 +1259,10 @@ msgstr "Exit unit"
 #: src/panels/order-ticket/OrderEditCard.tsx
 msgid "止盈要在入场价盈利的一边、止损在亏损的一边。"
 msgstr "Take-profit must be on the profitable side of the entry price, stop-loss on the losing side."
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "正在连接行情…"
+msgstr ""
 
 #: src/panels/order-ticket/SliceFields.tsx
 msgid "每笔最少数量（{base}）"

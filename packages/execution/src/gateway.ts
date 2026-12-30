@@ -3295,7 +3295,7 @@ export function createGateway(deps: GatewayDeps) {
   for (const target of extraVenues) {
     if (target.id !== 'okx' || !target.onPrice) continue
     stopUpdates.push(
-      target.onPrice((instrument) => {
+      target.onPrice((instrument, _prices, applies) => {
         for (const order of ledger.queryAll({
           kind: 'orders',
           instrument,
@@ -3311,7 +3311,7 @@ export function createGateway(deps: GatewayDeps) {
           )
             continue
           const account = accountOf(order.accountId)
-          if (!account || venueFor(account) !== target) continue
+          if (!account || venueFor(account) !== target || applies?.(account) === false) continue
           const book = arrivalFor(target, account, instrument, target.now(account) ?? wallNow())
           const best = order.side === 'buy' ? book?.bid : book?.ask
           const spec = ensureSpec(instrument)
@@ -7376,16 +7376,17 @@ export function createGateway(deps: GatewayDeps) {
           if (!account || account.external?.provider !== 'okx' || venueFor(account) !== target) continue
           const ids = watched.get(order.instrument)
           if (ids) ids.push(order.id)
-          else {
-            watched.set(order.instrument, [order.id])
-            target.watch(account, order.instrument)
-          }
+          else watched.set(order.instrument, [order.id])
+          target.watch(account, order.instrument)
         }
       }
       const subscription = ledger.store.subscribe(refresh)
       stopUpdates.push(
-        target.onPrice((instrument, prices) => {
-          for (const id of watched.get(instrument) ?? []) followQuote(id, prices)
+        target.onPrice((instrument, prices, applies) => {
+          for (const id of watched.get(instrument) ?? []) {
+            const account = accountOf(orderOf(id)?.accountId ?? '')
+            if (account && (applies?.(account) ?? true)) followQuote(id, prices)
+          }
         }),
         () => subscription.unsubscribe(),
       )

@@ -10,7 +10,7 @@
 //   DELETE /connection-list/<id>         删这一行（密钥由界面先删：DELETE /connections/<id>）。回全部连接。
 //   GET    /connection-list/detected     探到了、还没配的提供方 {detected: [{provider, summary, fields}]}（决策记录 0062，connection-detect.ts）；只给 main，
 //                                        车道回空。只报不连。
-// 错误回答是 {error} 加状态码，说明文字由界面写：400 invalid、404 not_found、409 exists / too_many / not_connectable。
+// 错误回答是 {error} 加状态码，说明文字由界面写：400 invalid、404 not_found、409 exists / not_connectable。
 // 只给 ui 角色；每个调用方（main 与测试车道）各有一份列表，只有 main 落盘（数据目录的 connections.json，不给就只在内存），
 // 车道每份都是全新的。存档里的 on 启动时不信，按 autoConnect 与手动断开的记号重新算（同界面原来的做法）。
 // 占着账户通道的连接永远在列表里：保险箱里存着的 OKX 模拟盘连接列表里没有时（旧版本的浏览器列表丢了、文件丢了）补一行，不让它成为看不见的孤儿。
@@ -87,7 +87,6 @@ export type ConnectionListOptions = {
   log?: (message: string, error?: unknown) => void
 }
 
-export const MAX_CONNECTIONS = 50
 const MAX_FIELDS = 8
 const NAME_MAX = 60
 const ID = /^[a-z][a-z0-9-]{0,31}$/
@@ -236,7 +235,6 @@ export function createConnectionList(options: ConnectionListOptions = {}): Conne
       const manual = isRecord(entry) && entry.manual === true
       const item: StoredConnection = { ...decoded, on: false, manual }
       list.push({ ...item, on: startsConnected(item) })
-      if (list.length >= MAX_CONNECTIONS) break
     }
     for (const item of list) if (item.on) apply(item, true)
     return list
@@ -264,7 +262,7 @@ export function createConnectionList(options: ConnectionListOptions = {}): Conne
           row.env !== undefined &&
           !list.some((item) => item.id === row.id),
       )
-    if (missing.length === 0 || list.length >= MAX_CONNECTIONS) return list
+    if (missing.length === 0) return list
     const added: StoredConnection[] = missing.flatMap((row) =>
       ID.test(row.id)
         ? [
@@ -282,7 +280,7 @@ export function createConnectionList(options: ConnectionListOptions = {}): Conne
           ]
         : [],
     )
-    const next = [...list, ...added].slice(0, MAX_CONNECTIONS)
+    const next = [...list, ...added]
     lists.set(principal, next)
     save(next)
     log(`补回 ${added.length} 个只在保险箱里的连接`)
@@ -317,7 +315,6 @@ export function createConnectionList(options: ConnectionListOptions = {}): Conne
           list.map((item) => (item.id === id ? updated : item)),
         )
       }
-      if (list.length >= MAX_CONNECTIONS) return fail(409, 'too_many')
       const added: StoredConnection = {
         ...decoded,
         autoConnect: decoded.autoConnect,

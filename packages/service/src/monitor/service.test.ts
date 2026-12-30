@@ -166,6 +166,21 @@ afterEach(async () => {
 })
 
 describe('服务端判定告警', () => {
+  it.each([
+    ['worker', '工作进程仍在运行'],
+    ['unknown', '状态不明，请核对'],
+    ['stopped', '策略不再运行'],
+  ] as const)('关面板时按工作进程的核对结果推送：%s', async (result, expected) => {
+    const { service } = await build()
+    const hook = await receiver()
+    service.destinations.addDestination({ name: 'hook', url: hook.url, preset: 'json' })
+    await service.engineClosing(Promise.resolve(result))
+    expect(hook.received).toHaveLength(1)
+    const body = JSON.stringify(hook.received[0]?.body)
+    expect(body).toContain(expected)
+    if (result !== 'stopped') expect(body).not.toMatch(/引擎退出|策略不再运行|引擎随面板停了/)
+  })
+
   it('行情越线：没有任何前端，接收端收到含品种与原因的推送', async () => {
     const { service, trade, advance } = await build()
     const hook = await receiver()

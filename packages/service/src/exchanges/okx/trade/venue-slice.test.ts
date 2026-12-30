@@ -18,6 +18,8 @@ const iceberg = {
   triggerParams: [{ triggerAction: 'start', triggerStrategy: 'instant' }],
 }
 
+const silent = { watch: () => {}, price: () => null, at: () => null, get: () => null, onPrice: () => () => {} }
+
 function fixture<T extends { kind: string }>(method: T, spot = false) {
   const account = { id: 'a', external: { provider: 'okx', ref: 'okx:1:demo' } } as Account
   const order = {
@@ -85,12 +87,17 @@ function fixture<T extends { kind: string }>(method: T, spot = false) {
       reconnect = fn
       return () => {}
     },
-    quotes: {
-      watch: () => {},
-      get: () => null,
-      onPrice: (fn) => {
-        tick = fn
-        return () => {}
+    prices: {
+      live: { mark: silent, quotes: silent },
+      demo: {
+        mark: silent,
+        quotes: {
+          ...silent,
+          onPrice: (fn) => {
+            tick = fn
+            return () => {}
+          },
+        },
       },
     },
   })
