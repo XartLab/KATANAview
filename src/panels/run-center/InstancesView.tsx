@@ -1,15 +1,23 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { DataGrid, type GridColumn, type GridColumnLayout } from '@katana-ui/react/blocks'
 import { Trans, useLingui } from '@lingui/react/macro'
-import { ENGINE_STOP_REASON_MAX, type EngineInstanceRecord, type EngineSnapshot } from '@katanaview/market/wire/engine'
+import {
+  ENGINE_STOP_REASON_MAX,
+  type EngineInstance,
+  type EngineInstanceCommand,
+  type EngineInstanceRecord,
+  type EngineSnapshot,
+} from '@katanaview/market/wire/engine'
 import { type EngineOrderRejectRecord } from '@katanaview/market/wire/engine-orders'
-import { useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { EngineStore } from '../../connections/service/engine'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { TextInput } from '../../ui/TextInput'
 import { useEngineCurrent } from './AttentionList'
 import { useWidthOf } from '../kit/use-width-of'
+import { instrumentCode } from '../ledger-tables/ledger-view'
+import { heldSize, heldUnits, type HeldUnits } from './held-size'
 import { instanceAlerts } from './instance-alerts'
 import { InstanceCell, type InstanceCellId, type InstancePane } from './InstanceCell'
 import { InstanceDetail } from './InstanceDetail'
@@ -18,15 +26,17 @@ import { InstanceParamsForm } from './InstanceParamsForm'
 import { PlanLevelsDialog, type PlanLevelsDraft } from './PlanLevelsDialog'
 import { RejectedOrders } from './RejectedOrders'
 import {
+  canCloseStop,
+  closeStopOffer,
   instanceActionName,
   instanceCommandHint,
   instanceRows,
   instanceStatsDay,
-  isLiveExec,
   isRealMoney,
+  sideName,
   planLevelsOf,
   versionLabel,
-  type InstanceAction,
+  type CloseStopOffer,
   type InstanceRow,
 } from './run-center-model'
 import { StopLeftovers } from './StopLeftovers'
@@ -53,7 +63,57 @@ const rowText = (row: InstanceRow) =>
     ...row.instance.symbols,
   ].join(' · ')
 
-type Dialog = { command: InstanceAction; row: InstanceRow }
+type Target = { instance: EngineInstance; birth?: string; launch: string; createdAt: number | null }
+type Dialog = { command: EngineInstanceCommand; target: Target }
+type InvalidReason = 'missing' | 'account' | 'rebuilt'
+
+function lastCreation(snapshot: EngineSnapshot, id: string) {
+  let at: number | null = null
+  for (const row of snapshot.interventions ?? []) {
+    if (
+      row.instance === id &&
+      row.action === 'instance.create' &&
+      row.outcome === 'succeeded' &&
+      row.recordedAt !== null
+    ) {
+      at = Math.max(at ?? row.recordedAt, row.recordedAt)
+    }
+  }
+  return at
+}
+
+function commandTarget(instance: EngineInstance, snapshot: EngineSnapshot, record?: EngineInstanceRecord): Target {
+  return {
+    instance,
+    birth: record?.birth,
+    launch: JSON.stringify(record?.launch ?? null),
+    createdAt: lastCreation(snapshot, instance.id),
+  }
+}
+
+/** 用户在平仓确认框里看到的：哪些仓、方向、数量。 */
+const heldText = (instance: EngineInstance | undefined) =>
+  JSON.stringify((instance?.ownPositions ?? []).map((row) => [row.instrumentId, row.side, row.quantity]))
+
+function invalidTarget(
+  { instance, birth, launch, createdAt }: Target,
+  snapshot: EngineSnapshot | null | undefined,
+  next?: EngineInstanceRecord,
+): InvalidReason | null {
+  if (!snapshot) return 'missing'
+  const latest = snapshot.instances.find((item) => item.id === instance.id)
+  if (!latest) return 'missing'
+  if (latest.account !== instance.account) return 'account'
+  if (
+    birth !== next?.birth ||
+    createdAt !== lastCreation(snapshot, instance.id) ||
+    latest.catalogId !== instance.catalogId ||
+    (instance.state === 'stopped' && latest.state !== 'stopped') ||
+    launch !== JSON.stringify(next?.launch ?? null)
+  )
+    return 'rebuilt'
+  return null
+}
 
 export function InstancesView({
   snapshot,
@@ -65,6 +125,8 @@ export function InstancesView({
   selected,
   onSelect,
   linkId,
+  closeAsk = null,
+  onCloseAsked,
 }: {
   snapshot: EngineSnapshot
   store: EngineStore
@@ -80,6 +142,9 @@ export function InstancesView({
   locked: boolean
   /** 跟图表联动的频道（悬停拒单时图上对准那一刻）；没进联动组是 null。 */
   linkId: string | null
+  /** 「要处理」里点了「平仓并停止」的实例：在这里打开同一个确认框，打开后回调清掉。 */
+  closeAsk?: string | null
+  onCloseAsked?: () => void
 }) {
   const { t } = useLingui()
   // 要人处理的排最前，同类按离停手线的远近排（watch-model）；每行的「离停手还差多少」也从这里取。
@@ -95,10 +160,27 @@ export function InstancesView({
   const waitingUp = heldBack(watched, held)
   const day = instanceStatsDay(snapshot)
   const current = useEngineCurrent(store, now)
-  const live = isLiveExec(snapshot.engine.exec)
+  const realMoney = isRealMoney(snapshot.engine)
+  const live = realMoney === true
   const [open, setOpen] = useState<{ id: string; kind: InstancePane } | null>(null)
   const [dialog, setDialog] = useState<Dialog | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
+  // 由 props 推导的状态在渲染时调整：只在点了的那一下开框，之后每帧快照变了不重开。
+  const [asked, setAsked] = useState<string | null>(null)
+  if (closeAsk !== asked) {
+    setAsked(closeAsk)
+    const item = watched.find((entry) => idOf(entry) === closeAsk)
+    if (item) {
+      setNotice(null)
+      setDialog({
+        command: 'close_stop',
+        target: commandTarget(item.row.instance, snapshot, records[item.row.instance.id]),
+      })
+    }
+  }
+  useEffect(() => {
+    if (closeAsk !== null) onCloseAsked?.()
+  }, [closeAsk, onCloseAsked])
   // 改价框按点开时的现价起草：之后引擎自己挪了止损，没动过的那一项不会被发回去。
   const [editing, setEditing] = useState<PlanLevelsDraft | null>(null)
   // 待设置的实例直接展开限额表单
@@ -129,7 +211,7 @@ export function InstancesView({
         open={open?.id === id ? open.kind : null}
         onCommand={(command) => {
           setNotice(null)
-          setDialog({ command, row })
+          setDialog({ command, target: commandTarget(row.instance, snapshot, records[id]) })
         }}
         onEditLevels={() => {
           setNotice(null)
@@ -201,7 +283,7 @@ export function InstancesView({
           <InstanceLimitsForm
             key={id}
             instance={row.instance}
-            realMoney={isRealMoney(snapshot.engine)}
+            realMoney={realMoney}
             store={store}
             gaps={records[id]?.limitsMissing}
           />
@@ -289,17 +371,28 @@ export function InstancesView({
       )}
       <CommandDialog
         snapshot={snapshot}
+        store={store}
+        records={records}
         fresh={current}
         dialog={dialog}
         live={live}
         onClose={() => setDialog(null)}
+        onCloseStop={() => setDialog((open) => open && { ...open, command: 'close_stop' })}
         onSend={async (command, id, reason) => {
           setDialog(null)
           const result = await store.instance(command, id, reason)
           if (!result.ok) {
             const name = instanceActionName(command)
             const message = result.message
-            setNotice(t`${name} ${id} 没成功：${message}`)
+            if (result.unanswered && command !== 'close_stop')
+              return setNotice(t`${name} ${id} 没有回执，请在重连后核对实例状态。`)
+            setNotice(
+              command !== 'close_stop'
+                ? t`${name} ${id} 没成功：${message}`
+                : result.unanswered
+                  ? t`平仓并停止 ${id}：没收到引擎回执，不知道有没有开始平仓。看实例状态，并到交易所核对持仓。（${message}）`
+                  : t`平仓并停止 ${id} 没受理，什么都没改：${message}`,
+            )
           }
         }}
       />
@@ -309,36 +402,83 @@ export function InstancesView({
 
 function CommandDialog({
   snapshot,
+  store,
+  records,
   fresh,
   dialog,
   live,
   onClose,
+  onCloseStop,
   onSend,
 }: {
   snapshot: EngineSnapshot
+  store: EngineStore
+  records: Record<string, EngineInstanceRecord>
   /** 快照是不是眼下的。 */
   fresh: boolean
   dialog: Dialog | null
   live: boolean
   onClose: () => void
-  onSend: (command: InstanceAction, id: string, reason: string) => void
+  /** 停止框里点「平仓并停止」：换成确认框，列出要平什么。 */
+  onCloseStop: () => void
+  onSend: (command: EngineInstanceCommand, id: string, reason: string) => void
 }) {
   const { t } = useLingui()
   const cancel = useRef<HTMLButtonElement>(null)
   const [reason, setReason] = useState('')
   const [shown, setShown] = useState<Dialog | null>(null)
-  // 每次打开都从空的原因起步（上一次的不带过来）：由 props 推导的状态在渲染时调整。
+  const [expired, setExpired] = useState<InvalidReason | null>(null)
+  const [moved, setMoved] = useState(false)
+  const invalidated = useRef<Target | null>(null)
+  const target = dialog?.target
+  // 每次开框绑定一次身份；切到平仓步骤仍是同一次操作。
   if (dialog && dialog !== shown) {
     setShown(dialog)
-    setReason('')
+    if (target !== shown?.target) {
+      setReason('')
+      setExpired(null)
+      setMoved(false)
+    }
   }
+  useEffect(() => {
+    if (!target) return
+    // 逐帧检查，避免 React 合并更新时漏掉实例短暂消失的那一帧。
+    const check = () => {
+      const view = store.get().view
+      const issue = invalidTarget(target, view?.snapshot, view?.records[target.instance.id])
+      if (issue) {
+        invalidated.current = target
+        setExpired((previous) => previous ?? issue)
+      }
+    }
+    const unsubscribe = store.subscribe(check)
+    check()
+    return unsubscribe
+  }, [store, target])
   const current = dialog ?? shown
   if (!current) return null
-  const { command, row } = current
-  const id = row.instance.id
+  const { command } = current
+  const { instance } = current.target
+  const { id, account } = instance
   const name = instanceActionName(command)
-  const send = () => onSend(command, id, reason)
-  const account = row.instance.account
+  const issue = expired ?? invalidTarget(current.target, snapshot, records[id])
+  if (issue && !expired) setExpired(issue)
+  const instruments = heldUnits(snapshot)
+  // 要平哪些仓看眼下这一帧，不看点开时的那一行。
+  const latest = snapshot.instances.find((item) => item.id === id)
+  const offer = closeStopOffer(latest, fresh)
+  const closing = command === 'close_stop'
+  const blocked = !!issue || (closing && !canCloseStop(offer, latest?.closeUnfinished))
+  const send = () => {
+    if (!dialog || blocked || invalidated.current === dialog.target) return
+    const view = store.get().view
+    const changed = invalidTarget(dialog.target, view?.snapshot, view?.records[id])
+    if (changed) return setExpired(changed)
+    // 仓位变了而界面还没画出来：不发，等用户看到新的仓位再确认
+    const held = heldText(view?.snapshot?.instances.find((item) => item.id === id))
+    if (closing && held !== heldText(latest)) return setMoved(true)
+    onSend(command, id, reason)
+  }
   return (
     <ConsoleDialog
       open={dialog !== null}
@@ -351,46 +491,156 @@ function CommandDialog({
       footer={
         <>
           <Button ref={cancel} onClick={onClose}>{t`取消`}</Button>
-          <Button variant={command === 'resume' ? 'primary' : command === 'stop' ? 'danger' : undefined} onClick={send}>
+          {!issue && command === 'stop' && offer?.kind === 'ready' && (
+            <Button onClick={onCloseStop}>{t`平仓并停止…`}</Button>
+          )}
+          <Button
+            variant={command === 'resume' ? 'primary' : command === 'stop' || closing ? 'danger' : undefined}
+            disabled={blocked}
+            onClick={send}
+          >
             {name}
           </Button>
         </>
       }
     >
       <div className="kc-run-confirm">
-        <p>{instanceCommandHint(command, id)}</p>
-        {command === 'stop' && <StopLeftovers snapshot={snapshot} current={fresh} instanceId={id} />}
-        {command === 'resume' && (
-          <p className="kc-run-warn">
-            {live ? (
-              <Trans>实盘账户 {account} 恢复后将重新下单。</Trans>
-            ) : (
-              <Trans>账户 {account} 恢复后将重新下单。</Trans>
-            )}
+        {issue ? (
+          <p role="alert" className="kc-run-warn">
+            {issue === 'missing'
+              ? t`最新快照中已找不到此实例，请重新打开确认框。`
+              : issue === 'account'
+                ? t`实例账户已变更，请重新打开确认框。`
+                : t`实例启动记录已变更，请重新打开确认框。`}
           </p>
+        ) : (
+          <>
+            <p>{instanceCommandHint(command, id)}</p>
+            {command === 'stop' && (
+              <StopLeftovers snapshot={snapshot} current={fresh} instanceId={id} closable={offer?.kind === 'ready'} />
+            )}
+            {command === 'stop' && <CloseStopNote offer={offer} instruments={instruments} />}
+            {closing && moved && (
+              <p role="alert" className="kc-run-warn">{t`仓位刚变了，这次没有发出去。请核对下面的仓位再确认。`}</p>
+            )}
+            {closing &&
+              (offer?.kind === 'ready' ? (
+                <>
+                  <CloseStopPositions positions={offer.positions} instruments={instruments} />
+                  <p>{t`只平本实例名下的这些；手工开的仓和别的策略的仓位不动。`}</p>
+                  <p className="kc-run-warn">
+                    {live ? <Trans>实盘账户 {account}，确认后会真的平仓。</Trans> : <Trans>账户 {account}。</Trans>}
+                  </p>
+                </>
+              ) : offer?.kind === 'none' && !blocked ? (
+                <p>{t`引擎报告本实例名下已经没有仓位。确认后撤掉剩下的挂单并停止实例。`}</p>
+              ) : offer ? (
+                <CloseStopNote offer={offer} instruments={instruments} />
+              ) : (
+                <p className="kc-run-warn" role="alert">{t`实例状态已经变了，现在不能平仓并停止。`}</p>
+              ))}
+            {command === 'resume' && (
+              <p className="kc-run-warn">
+                {live ? (
+                  <Trans>实盘账户 {account} 恢复后将重新下单。</Trans>
+                ) : (
+                  <Trans>账户 {account} 恢复后将重新下单。</Trans>
+                )}
+              </p>
+            )}
+            {command === 'resume' && instance.drawdown?.tripped && (
+              <p className="kc-run-warn">{t`回撤线锁着：恢复后仍只许减仓，要加仓先解锁。`}</p>
+            )}
+            <label className="kc-run-reason">
+              <span>{t`原因（可不填）`}</span>
+              <TextInput
+                aria-label={t`原因`}
+                placeholder={t`例：核对仓位`}
+                value={reason}
+                maxLength={ENGINE_STOP_REASON_MAX}
+                autoComplete="off"
+                onChange={(event) => setReason(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                    event.preventDefault()
+                    // 平仓撤不回：只认点按钮。
+                    if (!closing) send()
+                  }
+                }}
+              />
+            </label>
+            <p className="kc-run-reason-hint">{t`写进引擎的干预日志；不填也能发。`}</p>
+          </>
         )}
-        {command === 'resume' && row.instance.drawdown?.tripped && (
-          <p className="kc-run-warn">{t`回撤线锁着：恢复后仍只许减仓，要加仓先解锁。`}</p>
-        )}
-        <label className="kc-run-reason">
-          <span>{t`原因（可不填）`}</span>
-          <TextInput
-            aria-label={t`原因`}
-            placeholder={t`例：核对仓位`}
-            value={reason}
-            maxLength={ENGINE_STOP_REASON_MAX}
-            autoComplete="off"
-            onChange={(event) => setReason(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-                event.preventDefault()
-                send()
-              }
-            }}
-          />
-        </label>
-        <p className="kc-run-reason-hint">{t`写进引擎的干预日志；不填也能发。`}</p>
       </div>
     </ConsoleDialog>
   )
+}
+
+/** 只折算当前帧 own_positions 里的剩余量。 */
+export function CloseStopPositions({
+  positions,
+  instruments,
+}: {
+  positions: NonNullable<EngineInstance['ownPositions']>
+  instruments: HeldUnits
+}) {
+  const { t } = useLingui()
+  return (
+    <ul className="kc-run-left-items" aria-label={t`要平的仓位`}>
+      {positions.map((position) => {
+        const code = instrumentCode(position.instrumentId)
+        const side = sideName(position.side)
+        const { text, hint } = heldSize(instruments, position.instrumentId, position.quantity)
+        return (
+          <li key={`${position.instrumentId}:${position.side}`} title={hint}>
+            {t`${code} ${side}：现在要平 ${text}`}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+/** 不给「平仓并停止」时说明原因；给的时候什么都不写。 */
+export function CloseStopNote({ offer, instruments }: { offer: CloseStopOffer; instruments: HeldUnits }) {
+  const { t } = useLingui()
+  if (!offer || offer.kind === 'ready') return null
+  if (offer.kind === 'unconfirmed') {
+    const rows = [
+      ...offer.unconfirmed.map((p) => ({ ...p, why: t`归属未确认` })),
+      // 待认领的数量带方向，空头为负。
+      ...offer.unclaimed.map((p) => ({
+        instrumentId: p.instrumentId,
+        side: p.quantity.startsWith('-') ? 'SHORT' : 'LONG',
+        quantity: p.quantity.replace(/^-/, ''),
+        why: t`等你认领`,
+      })),
+    ]
+    return (
+      <div role="alert">
+        <p className="kc-run-warn">{t`下面的仓位不会被自动平掉，所以现在不能「平仓并停止」。先认领或到交易所核对。`}</p>
+        <ul className="kc-run-left-items">
+          {rows.map((row) => {
+            const code = instrumentCode(row.instrumentId)
+            const side = sideName(row.side)
+            const { why } = row
+            const { text, hint } = heldSize(instruments, row.instrumentId, row.quantity)
+            return (
+              <li key={`${why}:${row.instrumentId}:${row.side}`} title={hint}>
+                {t`${why}：${code} ${side} ${text}`}
+              </li>
+            )
+          })}
+        </ul>
+      </div>
+    )
+  }
+  const text = {
+    invalid: t`平仓清单中有无效的数量、品种或方向，整张清单暂时不能确认。请等引擎更新仓位。`,
+    unsupported: t`引擎没有报告本实例要平哪些仓位，或报的读不懂（多半是旧版引擎），这里不给「平仓并停止」。要平现在的仓请到交易所操作。`,
+    stale: t`快照过期或读不到，不知道现在要平哪些仓位，「平仓并停止」暂时不能用。`,
+    none: t`引擎报告本实例名下没有要平的仓位。`,
+  }[offer.kind]
+  return <p className="kc-run-reason-hint">{text}</p>
 }

@@ -8608,17 +8608,17 @@ msgstr "More"
 msgid "更多设置…"
 msgstr "More settings…"
 
-#: src/panels/chart/parts/ChartBadges.tsx
-msgid "更早的 K 线来自本机离线数据（{from}）"
+#: src/panels/chart/parts/feed-notes.ts
+msgid "更早的 K 线是本机离线数据"
 msgstr ""
 
 #: src/panels/chart/history-edge.ts
 msgid "更早的可接本地通达信的 1、5 分钟文件（连接 › A 股数据源 › 分钟K）"
 msgstr "Earlier: use local TDX 1/5-minute files (Connections › China A-share data sources › Minute bars)"
 
-#: src/panels/chart/parts/ChartBadges.tsx
-msgid "更早的这次没取到（{historyError}），再往回拖可以重试"
-msgstr "Earlier bars didn't load this time ({historyError}); drag back again to retry"
+#: src/panels/chart/parts/feed-notes.ts
+msgid "更早的没取到，往回拖再试"
+msgstr ""
 
 #: src/panels/chart/appearance/TemplateNameDialog.tsx
 msgid "替换"
@@ -8739,12 +8739,13 @@ msgstr "This month"
 msgid "study.maximum-levels.text.currentMonth"
 msgstr "This month"
 
-#: src/panels/chart/parts/ChartBadges.tsx
-msgid "本机离线数据（{from}）"
+#: src/panels/chart/parts/feed-notes.ts
+msgid "本机离线数据"
 msgstr ""
 
-#: src/panels/chart/parts/ChartBadges.tsx
-msgid "本机离线数据（{from}），停在 {through}"
+#. placeholder {0}: offline.through
+#: src/panels/chart/parts/feed-notes.ts
+msgid "本机离线数据，停在 {0}"
 msgstr ""
 
 #: src/panels/chart/drawings/drawing-settings/InputsTab.tsx
@@ -11893,6 +11894,11 @@ msgstr "Row layout"
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.volume-profile-visible.input.layout"
 msgstr "Row layout"
+
+#. placeholder {0}: shortDate(offline.through)
+#: src/panels/chart/parts/feed-notes.ts
+msgid "行情断了，数据停在 {0}，会自动重试"
+msgstr ""
 
 #: src/panels/chart/parts/ChartOverlays.tsx
 msgid "行情没取到"

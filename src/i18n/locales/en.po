@@ -2484,21 +2484,6 @@ msgid "service.binance.depthRealign"
 msgstr "{reason}; fetching a fresh order book snapshot"
 
 #. js-lingui-explicit-id
-#: packages/service/src/exchanges/ashare/router.ts
-msgid "service.ashare.down.never"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: packages/service/src/exchanges/ashare/router.ts
-msgid "service.ashare.down.offline"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: packages/service/src/exchanges/ashare/router.ts
-msgid "service.ashare.down.since"
-msgstr ""
-
-#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.margin.notPerpNoMargin"
 msgstr "{ref} is not a USDT-margined perpetual contract and has no margin"
@@ -6662,6 +6647,10 @@ msgstr ""
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.reversing"
 msgstr "The last reverse has not finished yet. Try again when it has."
+
+#: src/connections/service/engine.ts
+msgid "上一次操作还在等引擎答复，这次没有发出去，请稍后再试。"
+msgstr "The previous action is still waiting for the engine, so this one was not sent. Try again shortly."
 
 #: src/shell/workspace/WorkspaceTourCard.tsx
 msgid "上一步"
@@ -12752,6 +12741,11 @@ msgstr "Bottom right"
 #: src/shell/menus/quick-search-model.ts
 msgid "右边"
 msgstr "Right"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.route.nothing"
+msgstr ""
 
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "各项都在中位附近"
@@ -28640,6 +28634,16 @@ msgstr ""
 #: src/connections/connect/connection-view.ts
 msgid "行情数据源要靠本机服务提供，现在没有找到它。请用桌面版打开 KATANA。"
 msgstr "The market data source comes from the local service, which was not found. Open KATANA in the desktop app."
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.down.never"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.down.since"
+msgstr ""
 
 #: src/analysis/ashare-tools.ts
 msgid "行情明细"
