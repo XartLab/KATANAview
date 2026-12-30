@@ -3,7 +3,7 @@
 // 只在 dev/ 里（依赖规则 no-sim-in-product：正式入口摸不到这里）。响应的形状照 #447、#462 调研笔记里的事实（真接口上待核对），数据是确定性的算出来的：
 // 价格是交易日序号的正弦，量是序号取模，没有任何真实行情。名称是 GBK 字节（腾讯行情、盘后包都是 GBK）。
 
-import { listenHttp } from '../listen-http.ts'
+import { listenFake } from './listen-fake.ts'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { zipSync } from 'fflate'
@@ -1133,7 +1133,7 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
     }
     send(response, 404, {})
   })
-  await listenHttp(server)
+  await listenFake(server)
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
   return {
     endpoints: {
@@ -1165,6 +1165,9 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
     },
     requests,
     fail: (upstream, status) => (status === null ? failing.delete(upstream) : failing.set(upstream, status)),
-    close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+    close: () => {
+      server.closeAllConnections()
+      return new Promise<void>((resolve) => server.close(() => resolve()))
+    },
   }
 }

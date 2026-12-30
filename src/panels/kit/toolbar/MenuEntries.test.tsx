@@ -2,6 +2,7 @@
 import { chromium, expect } from '@playwright/test'
 import { createServer } from 'vite'
 import { it } from 'vite-plus/test'
+import { warmUp } from '../../../ui/browser-test-support'
 
 // 暂停计时器，让图型菜单已卸载、回焦还在排队时，覆盖层先拿到焦点。
 const fixture = `
@@ -50,6 +51,7 @@ it('图型菜单退场时，已经打开的覆盖层菜单仍可选择，关闭�
       process.platform === 'win32' ? { executablePath: chromium.executablePath() } : {},
     )
     try {
+      await warmUp(browser, server, '/__menus__')
       const page = await browser.newPage()
       await page.clock.install({ time: 0 })
       await page.goto(`${server.resolvedUrls!.local[0]}__menus__`)
