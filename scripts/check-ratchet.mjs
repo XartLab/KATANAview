@@ -49,7 +49,8 @@ export function libraryComponents(repoRoot = root) {
   for (const file of readdirSync(dir, { recursive: true, encoding: 'utf8' })) {
     if (!file.endsWith('.d.ts')) continue
     const text = readFileSync(join(dir, file), 'utf8')
-    for (const [, name] of text.matchAll(/^export declare (?:function|const) ([A-Z][a-z][A-Za-z0-9]*)/gm)) names.add(name)
+    for (const [, name] of text.matchAll(/^export declare (?:function|const) ([A-Z][a-z][A-Za-z0-9]*)/gm))
+      names.add(name)
   }
   return names
 }
