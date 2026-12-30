@@ -103,6 +103,15 @@ export class SimOrderQueue {
     return this.events
   }
 
+  best(side: Side) {
+    let best: number | null = null
+    for (const [price, queue] of this.levels[side]) {
+      if (!queue.length || queue[0]!.own) continue
+      if (best === null || (side === 'buy' ? price > best : price < best)) best = price
+    }
+    return best
+  }
+
   get working() {
     return this.mine.size > 0
   }

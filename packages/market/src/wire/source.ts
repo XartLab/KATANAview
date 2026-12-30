@@ -49,6 +49,7 @@ export type ServedFeed = Pick<
 > & {
   /** 仅本机的模拟场所可消费队列，行情线路只读。 */
   paperBook?: {
+    quote: (account: string) => { bid: number | null; ask: number | null }
     symbol: string
     subscribe: (
       onTrade: (trade: Trade, match: MatchingBook) => void,

@@ -184,6 +184,10 @@ function accountBooks(clock: SimClock) {
   return {
     paperBook: {
       symbol,
+      quote(account: string) {
+        const { queue } = ensure(account)
+        return { bid: queue.best('buy'), ask: queue.best('sell') }
+      },
       subscribe(onTrade: (trade: Trade, match: MatchBook) => void, readOrders?: Resting) {
         if (execute) throw new Error('Duplicate paper tape')
         resting = readOrders

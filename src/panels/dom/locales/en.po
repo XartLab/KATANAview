@@ -85,7 +85,7 @@ msgstr "Not supported"
 
 #: src/panels/dom/DomBody.tsx
 msgid "不知道这个品种的交易日从几点开始，没法从开盘重建盘口"
-msgstr ""
+msgstr "This symbol's trading-day start is unknown, so the book cannot be rebuilt from the open"
 
 #: src/panels/dom/dom-signal-fields.ts
 msgid "两端成交量上限"
@@ -842,7 +842,7 @@ msgstr "Stop"
 
 #: src/panels/dom/DomBody.tsx
 msgid "正在从交易日开盘重建逐笔委托盘口"
-msgstr ""
+msgstr "Rebuilding the market-by-order book from the trading-day open"
 
 #: src/panels/dom/dom-summary.ts
 #: src/panels/dom/DomBody.tsx
@@ -962,7 +962,7 @@ msgstr "Window (seconds)"
 
 #: src/panels/dom/DomBody.tsx
 msgid "笔数"
-msgstr ""
+msgstr "Trades"
 
 #: src/panels/dom/DomBody.tsx
 msgid "等待 SIM1 逐笔委托快照"
@@ -1089,11 +1089,11 @@ msgstr "Pick an instrument to see its order book"
 #. placeholder {0}: '{error}'
 #: src/panels/dom/DomBody.tsx
 msgid "逐笔委托历史没取到：{0}。连接恢复后重取"
-msgstr ""
+msgstr "Could not load order events: {0}. Will reload when the connection is back"
 
 #: src/panels/dom/DomBody.tsx
 msgid "逐笔委托续传有缺口，正在从交易日开盘重建盘口"
-msgstr ""
+msgstr "Order events have a gap after reconnecting; rebuilding the book from the trading-day open"
 
 #: src/panels/dom/DomBody.tsx
 msgid "逐笔委托重建 · 同价按委托先后显示"

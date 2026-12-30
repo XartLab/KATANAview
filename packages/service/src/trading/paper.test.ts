@@ -268,7 +268,7 @@ describe('永续的标记价（#3255）：强平按它算', () => {
 })
 
 describe('最新价和盘口是不是现在的，只看成交逐笔（#3255）：真的行情接线接真的网关', () => {
-  const setupGateway = async (PERP = 'BTCUSDT-PERP.BINANCE') => {
+  const setupGateway = async (PERP = 'BTCUSDT-PERP.BINANCE', firstLimit = '120000', side: 'buy' | 'sell' = 'sell') => {
     const sim = PERP.endsWith('.SIM')
     const timers = new Set<() => void>()
     let now = NOW
@@ -349,7 +349,7 @@ describe('最新价和盘口是不是现在的，只看成交逐笔（#3255）�
     const order = (price: string) => ({
       account,
       instrument: PERP,
-      side: sim ? ('sell' as const) : ('buy' as const),
+      side: sim ? side : ('buy' as const),
       type: 'limit' as const,
       qty: '1',
       price,
@@ -386,7 +386,7 @@ describe('最新价和盘口是不是现在的，只看成交逐笔（#3255）�
       fills: () => ledger.queryAll({ kind: 'trades' }) as Fill[],
     }
     // 挂一张远单，把行情订上；最新价、标记价都是 95
-    env.resting = env.place(sim ? '120000' : '1')
+    env.resting = env.place(sim ? firstLimit : '1')
     if (sim) return env
     env.tradeLink(true)
     env.markLink(true)
@@ -394,6 +394,23 @@ describe('最新价和盘口是不是现在的，只看成交逐笔（#3255）�
     env.mark(95)
     return env
   }
+  it.each(['首卖', '改卖', '首买'])('SIM1 首笔逐笔前的%s按账户对手价吃单，不按限价成交', async (kind) => {
+    const symbol = 'SIM1USDT-PERP.SIM'
+    const buy = kind === '首买'
+    const env = await setupGateway(symbol, kind === '首卖' ? '10000' : '120000', buy ? 'buy' : 'sell')
+    try {
+      if (kind === '改卖') env.amend(env.resting, '10000')
+      const book = new OrderEventBook()
+      env.source!.feed!.subscribeDepth!({ symbol, withOrders: true, paperAccount: env.account }, (u) =>
+        book.apply(u.orderEvents!),
+      )()
+      const price = buy ? book.quote()!.ask : book.quote()!.bid
+      for (let i = 0; i < 30 && !env.fills().length; i++) env.step()
+      expect(env.fills()[0]).toMatchObject({ orderId: env.resting, liquidity: 'taker', price: String(price) })
+    } finally {
+      env.gateway.dispose()
+    }
+  })
   it('SIM1 模拟账户与盘口共用排队，改单重排、重新订阅、部分成交与撤单一致', async () => {
     const symbol = 'SIM1USDT-PERP.SIM'
     const env = await setupGateway(symbol)

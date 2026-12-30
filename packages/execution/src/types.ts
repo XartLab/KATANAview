@@ -407,6 +407,7 @@ export type VenueResult = { ok: true; pending?: true } | { ok: false; code: Reje
  * 撮合复用回放场所（matching.ts），回放的「段」在这里恒是 1，时间就是服务时钟。
  */
 export type PaperFeed = {
+  bookQuote?: (instrument: string, account: string) => { bid: number | null; ask: number | null } | undefined
   now: () => number
   /** 判强平用的价（judge-price.ts）；不给就不强平。 */
   judge?: JudgePrices

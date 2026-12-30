@@ -48,6 +48,7 @@ import {
   type QueueOrders,
   type ReplayFeedState,
   type ReplayFidelity,
+  type PaperFeed,
   type PaperRules,
   type ReplayPort,
   type Tif,
@@ -192,7 +193,7 @@ export type ReplayVenueDeps = {
    * 模拟盘（#1108）：同一套撮合接在实时行情上。没有「段」：账户来源是 paper，服务时钟就是时间；规则（A 股的 T+1、涨跌停、封板排队）由服务交进来。
    * 不给就是回放场所。
    */
-  paper?: { rules: PaperRules; lookup: VenueLookup; judge?: JudgePrices }
+  paper?: { rules: PaperRules; lookup: VenueLookup; judge?: JudgePrices; bookQuote?: PaperFeed['bookQuote'] }
   /** 只减仓的挂单撮合前问：这个方向现在最多还能减多少（台账里的仓位）；认不得的账户返回 null，放行。 */
   reduceRoom?: (order: { accountId: string; instrument: string; side: Side }) => Dec | null
   /** 模拟盘集合竞价单成交前问（#3044）：这个账户现在的可用资金（不算这张单自己占的）；不知道是 null，不查。 */
@@ -1347,6 +1348,12 @@ export function createReplayVenue({
     if (!current || fidelityOf(accountId) === 'bar' || port.barCopy) return 'maker'
     const tape = tapeOf(current.session, instrument, accountId)
     if (!tape || tape.down || tape.oldTrades) return 'maker'
+    const quote = paper?.bookQuote?.(instrument, accountId)
+    if (quote) {
+      const bid = quote.bid === null ? null : num(quote.bid)
+      const ask = quote.ask === null ? null : num(quote.ask)
+      return roleOf(side, limit, { bid, ask, last: null }) ?? 'maker'
+    }
     return roleOf(side, limit, { ...tape.book, last: tape.last }) ?? 'maker'
   }
 

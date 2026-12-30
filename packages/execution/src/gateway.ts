@@ -3294,7 +3294,7 @@ export function createGateway(deps: GatewayDeps) {
         specOf: specOfVenue,
         reduceRoom,
         onAccepted,
-        paper: { rules: deps.paper.rules, lookup, judge: deps.paper.feed.judge },
+        paper: { rules: deps.paper.rules, lookup, judge: deps.paper.feed.judge, bookQuote: deps.paper.feed.bookQuote },
         paperCash: ({ accountId, orderIds }) => {
           const account = accountOf(accountId)
           return account?.paper ? paperAvailable(account, orderIds) : null
