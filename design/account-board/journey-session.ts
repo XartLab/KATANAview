@@ -3,7 +3,6 @@ import { BTC_PERP, ETH_PERP } from '@katanaview/ledger/testing'
 import { createServiceLink } from '../../src/connections/service/service-link'
 import { newConnection } from '../../src/connections/connect/connection'
 import { createExecutionClient } from '../../src/execution/client'
-import { BOOK_COLORS } from '../../src/panels/kit/market/book-defaults'
 import {
   emptyWorkspaceState,
   isolatePane,
@@ -78,7 +77,7 @@ export async function openJourney(dock = false) {
         panes[kind],
         kind,
         kind === 'chart'
-          ? { timeframe: 'H1', background: '#0f0f0f', upBody: BOOK_COLORS.ask, downBody: BOOK_COLORS.bid }
+          ? { timeframe: 'H1' }
           : {},
       )
       if (!widget) throw new Error('无法载入交易面板 ' + kind)

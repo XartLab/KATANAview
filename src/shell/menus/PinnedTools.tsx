@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@katana-ui/react'
+import { CountBadge, ContextMenu, ContextMenuContent, ContextMenuItem, ContextMenuTrigger } from '@katana-ui/react'
 import { useLingui } from '@lingui/react/macro'
 import { panelName } from '../../panels/registry'
-import { CountBadge } from '../agents/CountBadge'
 import { MENU_BADGE_SOURCES, useBadgeCounts, type BadgeSource } from './menu-badges'
 import { visibleTopMenu, type TopMenuRow } from './top-menu'
 import { useTopMenu } from './top-menu-store'
@@ -52,7 +51,13 @@ export function PinnedTools({
         onClick={preview ? undefined : () => onOpen?.(row.kind)}
       >
         {name}
-        {badge && <CountBadge count={badge.count} mode={badge.mode} />}
+        {badge && (
+          <CountBadge
+            variant="inline"
+            count={badge.count ?? 0}
+            status={badge.mode === 'muted' ? 'neutral' : undefined}
+          />
+        )}
       </button>
     )
   }

@@ -403,7 +403,7 @@ export function TradeReview({ ledger, rows, accountName, connections, trip, onRe
               rowId={(item) => item.trip.id}
               onOpen={open}
               restoreRow={selected?.trip.id}
-              isOpened={(item) => item === row}
+              rowState={{ isOpened: (item) => item === row }}
               density="relaxed"
               collapseColumns={false}
               stretch
@@ -420,7 +420,7 @@ export function TradeReview({ ledger, rows, accountName, connections, trip, onRe
           layout={fillLayout()}
           rows={fills}
           rowId={(fill) => fill.fillId}
-          isOpened={(fill) => detail && fill.fillId === highlight}
+          rowState={{ isOpened: (fill) => detail && fill.fillId === highlight }}
           interactive={false}
           density="relaxed"
           collapseColumns={false}

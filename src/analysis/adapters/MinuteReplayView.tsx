@@ -492,7 +492,7 @@ export function MinuteReplayView(props: MinuteReplayProps) {
                     density={density}
                     collapseColumns
                     onOpen={props.onPick}
-                    isOpened={(row) => row.key === props.selected}
+                    rowState={{ isOpened: (row) => row.key === props.selected }}
                     rowProps={(row) => ({ title: basisSentence(done, row) })}
                     stretch
                     classNames={{ root: 'kc-an-grid kc-ms-grid kc-ms-triggers' }}

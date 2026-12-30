@@ -38,7 +38,7 @@ export function TileInfo({ name, note, queries }: { name: string; note: string; 
         {trouble === 'error' || trouble === 'fallback' ? <span>{warning[trouble]}</span> : null}
       </PopoverTrigger>
       <PopoverContent
-        variant="menu"
+        appearance={{ variant: 'menu' }}
         side="bottom"
         align="start"
         sideOffset={4}

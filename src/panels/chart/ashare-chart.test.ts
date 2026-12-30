@@ -48,7 +48,9 @@ if (location.hash === '#empty') {
   const setColors = choice => {
     const element = document.getElementById('root')
     element.style.setProperty('--pnl-up', choice === 'auto' ? '#ff0000' : '#00ff00')
+    element.style.setProperty('--pnl-up-area', choice === 'auto' ? '#ff0000' : '#00ff00')
     element.style.setProperty('--pnl-down', choice === 'auto' ? '#00ff00' : '#ff0000')
+    element.style.setProperty('--pnl-down-area', choice === 'auto' ? '#00ff00' : '#ff0000')
     applyAppearance(document.documentElement, { ...DEFAULT_APPEARANCE, updownChoice: choice }, false)
   }
   setColors('intl')

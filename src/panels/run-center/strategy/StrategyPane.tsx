@@ -57,7 +57,8 @@ function Grid<Row extends object>({
   empty,
   isOpened,
   ...props
-}: Pick<DataGridProps<Row>, 'label' | 'rows' | 'rowId' | 'onOpen' | 'isOpened' | 'restoreRow'> & {
+}: Pick<DataGridProps<Row>, 'label' | 'rows' | 'rowId' | 'onOpen' | 'restoreRow'> & {
+  isOpened?: (row: Row) => boolean
   columns: ListColumn<Row>[]
   empty: string
 }) {
@@ -68,7 +69,7 @@ function Grid<Row extends object>({
       {...props}
       columns={columns}
       layout={columns.map(({ id, width, label, align }) => ({ id, width, label, align, visible: true }))}
-      isOpened={isOpened}
+      rowState={{ isOpened: isOpened }}
       rowProps={(row) => ({ 'aria-current': isOpened?.(row) || undefined })}
       timeZone={zone}
       collapseColumns={false}

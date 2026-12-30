@@ -6,14 +6,14 @@ import { canvasFields, canvasOptions, withOpacity } from './canvas-appearance'
 import { chartSpec } from '../spec'
 
 const family = '"Inter Variable", "Inter", system-ui, sans-serif'
-const theme = { ink: '#ede6d6', fontFamily: family }
+const theme = { ink: '#ede6d6', grid: '#303030', fontFamily: family }
 const defaults = resolveSettings(chartSpec, {})
 
 describe('画布设置 → 引擎选项', () => {
   it('网格线型、横线步长、竖线间隔、坐标轴背景与边框', () => {
     const options = (settings: Record<string, unknown>) => canvasOptions({ ...defaults, ...settings }, theme, '')
     expect(options({ gridStyle: 'dotted' }).gridStyle).toBe('dotted')
-    expect(options({ gridStyle: 'wavy' }).gridStyle).toBe('solid')
+    expect(options({ gridStyle: 'wavy' }).gridStyle).toBe('dotted')
     // 0、负数、不是数：按刻度自动（null）。
     expect(options({ gridStep: 2.5, gridBars: 10 })).toMatchObject({ gridStep: 2.5, gridBars: 10 })
     expect(options({ gridStep: 0, gridBars: 0 })).toMatchObject({ gridStep: null, gridBars: null })
@@ -22,10 +22,10 @@ describe('画布设置 → 引擎选项', () => {
     expect(options({ axisBorders: false }).axisBorders).toBe(false)
   })
 
-  it('默认设置换成的选项，跟加这些设置之前图上画的一样（以前写死在 LiveChart 里的值）', () => {
+  it('默认设置换成的选项：网格是主题网格色的点线', () => {
     expect(canvasOptions(defaults, theme, 'SIM1, M5')).toEqual({
       colors: {
-        grid: 'rgba(237,230,214,0.045)',
+        grid: 'rgba(48,48,48,1)',
         crosshair: 'rgba(237,230,214,0.4)',
         crosshairAxisLabel: null,
         crosshairAxisLabelText: null,
@@ -36,7 +36,7 @@ describe('画布设置 → 引擎选项', () => {
         axisBackground: null,
       },
       crosshair: { width: 1, style: 'dashed' },
-      gridStyle: 'solid',
+      gridStyle: 'dotted',
       gridStep: null,
       gridBars: null,
       axisBorders: true,
@@ -63,17 +63,17 @@ describe('画布设置 → 引擎选项', () => {
     expect(options({ crosshairOpacity: 'abc' }).colors.crosshair).toBe('rgba(237,230,214,0.4)')
   })
 
-  it('网格：留空用主题正文色，默认 4.5% 透明度（Graphite 的正文色是白，就是以前写死的 rgba(255,255,255,0.045)）；颜色与透明度写进同一个颜色', () => {
+  it('网格：留空用主题网格色、默认不透明；颜色与透明度写进同一个颜色', () => {
     const grid = (settings: Record<string, unknown>) =>
       canvasOptions({ ...defaults, ...settings }, theme, '').colors.grid
-    expect(grid({})).toBe('rgba(237,230,214,0.045)')
-    expect(grid({ gridColor: '#336699' })).toBe('rgba(51,102,153,0.045)')
-    expect(grid({ gridOpacity: 20 })).toBe('rgba(237,230,214,0.2)')
+    expect(grid({})).toBe('rgba(48,48,48,1)')
+    expect(grid({ gridColor: '#336699' })).toBe('rgba(51,102,153,1)')
+    expect(grid({ gridOpacity: 20 })).toBe('rgba(48,48,48,0.2)')
     expect(grid({ gridColor: '#ff8000', gridOpacity: 12.5 })).toBe('rgba(255,128,0,0.125)')
     // 越界夹回 0–100，不是数就回到默认。
-    expect(grid({ gridOpacity: 300 })).toBe('rgba(237,230,214,1)')
-    expect(grid({ gridOpacity: -1 })).toBe('rgba(237,230,214,0)')
-    expect(grid({ gridOpacity: 'abc' })).toBe('rgba(237,230,214,0.045)')
+    expect(grid({ gridOpacity: 300 })).toBe('rgba(48,48,48,1)')
+    expect(grid({ gridOpacity: -1 })).toBe('rgba(48,48,48,0)')
+    expect(grid({ gridOpacity: 'abc' })).toBe('rgba(48,48,48,1)')
     // 网格的颜色不碰十字线、分隔线、坐标轴线。
     const { colors } = canvasOptions({ ...defaults, gridColor: '#336699', gridOpacity: 50 }, theme, '')
     expect(colors.crosshair).toBe('rgba(237,230,214,0.4)')
@@ -150,8 +150,7 @@ describe('画布设置页', () => {
     expect(new Set(keys).size).toBe(keys.length)
     for (const field of canvasFields)
       if (field.type === 'number') expect(field.default).toBeGreaterThanOrEqual(field.min ?? -Infinity)
-    // 网格透明度的默认 4.5% 不是整数，字段得允许半档的步进。
-    expect(canvasFields.find((field) => field.key === 'gridOpacity')).toMatchObject({ default: 4.5, step: 0.5 })
+    expect(canvasFields.find((field) => field.key === 'gridOpacity')).toMatchObject({ default: 100, step: 0.5 })
   })
 
   it('改设置存得进去（夹在范围里），非法的线型被拒', () => {

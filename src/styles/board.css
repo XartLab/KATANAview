@@ -9,7 +9,7 @@
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  background: var(--bg-000);
+  background: var(--bg-100);
 }
 /* 连续的台面（用户 2026-11-11「先重做总览层级」）：格子不再各是一个带圆角的盒子、中间隔着缝，而是一整块台面用细线分格。
    线是每格右边与下边外侧的 1px 投影，落在格子之间那条缝的位置上，所以每条分隔只有一条线，不占格子的地方。 */
@@ -84,8 +84,8 @@
 }
 .kc-board .react-grid-item.react-grid-placeholder {
   border-radius: 0;
-  background: var(--signal-orange);
-  box-shadow: inset 0 0 0 1px var(--signal-orange);
+  background: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
   opacity: 0.14;
 }
 .kc-board .react-grid-item.react-draggable-dragging,
@@ -93,7 +93,7 @@
   z-index: 3;
   background: var(--bg-200);
   box-shadow:
-    0 0 0 1px var(--signal-orange),
+    0 0 0 1px var(--accent),
     var(--shadow-overlay);
 }
 .kc-board:not(.is-edit) .react-resizable-handle {
@@ -130,7 +130,7 @@
   width: 2px;
   height: 10px;
   margin-right: 6px;
-  background: var(--signal-orange);
+  background: var(--accent);
   vertical-align: -1px;
 }
 /* 报头：不带格头（编辑布局时才出，好移除、换位），一排大号的数铺满一行；右上角只留 ⓘ（数据从哪来、没取到什么）。 */
@@ -149,7 +149,7 @@
   display: none;
 }
 .kc-board-tile.is-masthead {
-  background: var(--bg-000);
+  background: var(--bg-100);
 }
 .kc-board.is-edit .kc-board-tile-head {
   cursor: grab;
@@ -158,7 +158,7 @@
    （pixel.md：整数字号、不加字距、关抗锯齿；同 AttributionBars 的编号列）。 */
 .kc-board-tile-index {
   flex: none;
-  color: var(--signal-orange);
+  color: var(--accent);
   font: var(--text-tag-md) var(--font-dot);
   letter-spacing: 0;
   font-style: normal;

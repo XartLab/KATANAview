@@ -93,17 +93,22 @@
   padding: 0;
   list-style: none;
 }
-.kc-fin-card {
-  display: flex;
+.kc-fin-cards > li {
+  min-width: 0;
+}
+/* 九张卡画的是组件库 MetricCard（.k-metric），这里只把它的排法压回一格一行：名字在左、数在右，不描边，靠浅底分块。 */
+.kc-fin-cards .k-metric {
+  flex-direction: row;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-2);
-  min-width: 0;
+  height: 100%;
   padding: var(--space-1) var(--space-2);
+  border: 0;
   border-radius: var(--radius-inner);
   background: var(--bg-200);
 }
-.kc-fin-card-label {
+.kc-fin-cards .k-metric-title {
   display: inline-flex;
   align-items: baseline;
   gap: var(--space-1);
@@ -114,33 +119,28 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.kc-fin-card-value {
-  display: inline-flex;
+.kc-fin-cards .k-metric-value {
   flex: none;
-  align-items: baseline;
-  gap: var(--space-hair);
   font: var(--text-data) var(--font-num);
   font-size: var(--text-title-size);
-  font-variant-numeric: tabular-nums;
+  text-align: right;
   white-space: nowrap;
 }
-.kc-fin-card-value small {
+.kc-fin-cards .k-metric-value small {
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
 }
-.kc-fin-card-value.is-up {
-  color: var(--pnl-up);
-}
-.kc-fin-card-value.is-down {
-  color: var(--pnl-down);
-}
-.kc-fin-card-value.is-missing {
+.kc-fin-cards .k-metric-value.is-empty {
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
 }
 /* 上游没给、按报表推算的：名字后面一个小字「推算」，悬停说怎么推的。 */
-.kc-fin-card-note {
+.kc-fin-cards .k-metric-note {
   flex: none;
+  margin-left: 0;
+  padding: 0;
+  border-radius: 0;
+  background: none;
   color: var(--ink-300);
   font: var(--text-micro) var(--font-sans);
   letter-spacing: var(--text-micro-tracking);
@@ -151,9 +151,13 @@
   .kc-fin-cards {
     grid-template-columns: repeat(9, minmax(0, 1fr));
   }
-  .kc-fin-card {
+  .kc-fin-cards .k-metric {
     flex-direction: column;
+    align-items: flex-start;
     gap: 0;
+  }
+  .kc-fin-cards .k-metric-value {
+    text-align: left;
   }
 }
 @container (max-width: 330px) {

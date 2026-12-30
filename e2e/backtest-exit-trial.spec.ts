@@ -32,7 +32,7 @@ test('backtest-exit-trial', async ({ page }) => {
     peer: { kind: 'backtest', symbol: null },
   })
   const report = page.locator('#pane2')
-  const net = report.locator('[data-stat="net"] b')
+  const net = report.locator('[data-key="net"] .k-keystats-value')
   await expect(net).toBeVisible({ timeout: 60_000 })
   const total = Number(await net.innerText())
   const details = report.getByRole('button', { name: '运行详情' })

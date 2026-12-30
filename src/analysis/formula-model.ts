@@ -86,16 +86,6 @@ export function parseBars(value: unknown): FormulaBar[] {
   })
 }
 
-/** n 日简单均线，跟输入一样长；前 n − 1 根是 null（不够天数不画）。 */
-export function movingAverage(values: readonly number[], n: number): (number | null)[] {
-  let sum = 0
-  return values.map((value, at) => {
-    sum += value
-    if (at >= n) sum -= values[at - n]
-    return at >= n - 1 ? sum / n : null
-  })
-}
-
 /** 合并表与卡片的次序：hits 是命中条数（再按盯着的新命中、代码）；其余按那一列从大到小，没有数的排最后。 */
 export function sortFormulaRows(rows: readonly FormulaHitRow[], by: FormulaSort): FormulaHitRow[] {
   if (by === 'hits') return [...rows]
