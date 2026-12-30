@@ -32,6 +32,7 @@
 }
 /* 编辑布局时在格点上打点：点距是一列宽、一行高（BoardBody 写的 --board-col / --board-row），拖格子时看得见往哪一格落。 */
 .kc-board.is-edit .kc-board-grid {
+  user-select: none;
   background:
     radial-gradient(circle, var(--ink-300) 1px, transparent 1.5px) calc(var(--board-col) / -2)
       calc(var(--board-row) / -2) / var(--board-col) var(--board-row),
@@ -1345,7 +1346,7 @@
   flex-direction: column;
   min-height: 110px;
 }
-.kc-board-tile .kc-an-slot > :has(> .kc-an-buckets),
+.kc-board-tile .kc-an-slot > div:has(> .kc-an-buckets),
 .kc-board-tile .kc-an-slot > * > .kc-an-buckets {
   display: flex;
   flex: 1 1 0;
@@ -1374,4 +1375,9 @@
 }
 .kc-board :is(.kc-an-compare-head, .kc-an-compare-tally) {
   column-gap: var(--space-2);
+}
+/* 看板的表把所有行都挂着（表高等于行数乘行高，由格子滚）：一次两百行、六千个节点。
+   滚不到的行不算样式、不排版、不画，切页签、来数据时只算看得见的那十来行；行高是定的，跳过也不影响滚动条。 */
+.kc-board .k-grid:not(.is-auto) .k-grid-row {
+  content-visibility: auto;
 }

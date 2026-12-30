@@ -1746,16 +1746,7 @@ figure.kc-an-segbar {
     > .kc-an-slot > * > .kc-an-stack > .kc-an-slot > * > .kc-an-headline
   )
   > .kc-an-slot {
-  display: flex;
-}
-.kc-board-tile:not(.is-masthead)
-  .kc-an-stack.is-row:has(
-    > .kc-an-slot > * > .kc-an-readout,
-    > .kc-an-slot > * > .kc-an-stack > .kc-an-slot > * > .kc-an-headline
-  )
-  > .kc-an-slot
-  > * {
-  flex: 1 1 auto;
+  display: grid;
 }
 
 /* 情绪雷达（#2670）：头一行写口径（出厂 / 自定义）与「调口径」，下面是 KatanaUI 的 RadarChart，展开的口径面板在雷达下面。

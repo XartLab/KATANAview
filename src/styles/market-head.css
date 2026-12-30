@@ -42,7 +42,7 @@
       1.05fr
     ) minmax(0, 1.05fr) minmax(0, 1.05fr);
 }
-.kc-mh:has(> .kc-stale-note) [data-cell='amount'] > svg {
+.kc-mh:has(> .kc-stale-note) .kc-mh-trend {
   display: none;
 }
 .kc-mh > .kc-stale-note {
