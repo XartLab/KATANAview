@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { clientOrderIdOf } from '@katanaview/execution'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { FAKE_CREDENTIALS } from '../dev/fake-okx-account.ts'
 import { until } from '../dev/okx-rig.ts'
+import { createOkxPrivateRest } from '../exchanges/okx/account/rest.ts'
+import { OKX_RULES } from '../exchanges/okx/rules.ts'
 import { BTC_PERP, posts, received, start, stop } from '../dev/okx-trading-rig.ts'
 
 // 平仓、反手与原有止损的先后（真实 OKX 场所 + 假 OKX 回报）：仓位还在就要有止损，也不能开出多余的反向仓。
@@ -813,6 +816,22 @@ describe('现货平仓：止损冻结着币', () => {
     // 成交入账以后才算得出还剩多少、要不要再挂
     await until(() => !t.orders().some((order) => order.freed && order.state === 'working'), '收尾')
     expect(posts(t.okx, ALGO)).toHaveLength(1)
+  })
+
+  it('查挂单的额度刚用光时平仓：等窗口过去照样能卖，不说「挂单刚变了」', async () => {
+    const t = await start()
+    await t.placeReady({ instrument: SPOT, type: 'market', qty: '0.02', stopLoss: '58000' })
+    await until(() => t.trades().length === 1, '现货开仓成交')
+    t.okx.account.setBalance('BTC', '0.02', { available: '0' })
+    await until(() => available(t) === '0', '余额冻结写进台账')
+    t.okx.account.intercept((path) => {
+      if (path === CANCEL_ALGO) t.okx.account.setBalance('BTC', '0.02')
+      return undefined
+    })
+    const { urgent } = createOkxPrivateRest({ credentials: FAKE_CREDENTIALS, env: 'demo', baseUrl: t.okx.url })
+    const { limit } = OKX_RULES.demo.pools['GET /api/v5/trade/orders-algo-pending']!
+    await Promise.allSettled(Array.from({ length: limit }, () => urgent.pendingAlgos('trigger')))
+    expect(await sellSpot(t)).toMatchObject({ ok: true })
   })
 
   it('只有止盈：挂回的还是只有止盈的一项', async () => {

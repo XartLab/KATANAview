@@ -12,8 +12,11 @@ import { describe, expect, it } from 'vite-plus/test'
 // 构造 RestClient / WebsocketClient 时不传 apiKey 等字段，下面的检查守着这一点。
 
 const DIRECTORY = fileURLToPath(new URL('.', import.meta.url))
+// rules.ts、limits.generated.ts 不扫：它们是限速表，只列接口的名字，一个请求都不发
 const sources = readdirSync(DIRECTORY)
-  .filter((name) => name.endsWith('.ts') && !name.endsWith('.test.ts'))
+  .filter(
+    (name) => name.endsWith('.ts') && !name.endsWith('.test.ts') && !['rules.ts', 'limits.generated.ts'].includes(name),
+  )
   .map((name) => ({ name, text: readFileSync(join(DIRECTORY, name), 'utf8') }))
 
 // 去掉注释再扫（注释里解释「没有密钥」要提到这些词）。

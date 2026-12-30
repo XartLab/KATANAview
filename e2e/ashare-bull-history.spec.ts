@@ -4,6 +4,7 @@ import { fillDateTime } from './date-time-input'
 import { openApp } from './enter-app'
 import { laneClient, type Lane } from './lanes'
 import { APP_ORIGIN, SERVICE_URL } from './local-service-support'
+import { newFromTemplate } from './new-from-template'
 
 // 历史牛股（#2990，复盘吧 Z63 / Z102）：看板「选股分析」右上那一格的「历史牛股」页签。整个应用连测试车道的模拟 A 股（写死的几只，2026-09-30 周三 20:00）。
 // 走用户的路：新建 › 从模板新建 › 选股分析 › 点「历史牛股」页签；看得到排行与回看范围；点一行出走势小图（启动、见顶两个圈有大小）与同期对照；
@@ -33,9 +34,7 @@ async function openScreen(page: Page) {
   await page.clock.setFixedTime(EVENING)
   await openApp(page)
   await page.getByRole('button', { name: '连接模拟行情' }).click()
-  await page.getByRole('button', { name: '新建', exact: true }).click()
-  await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
-  await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: '选股分析' }).click()
+  await newFromTemplate(page, '选股分析')
   await page.getByRole('tab', { name: '历史牛股' }).click()
 }
 

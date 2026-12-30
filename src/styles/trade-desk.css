@@ -35,6 +35,23 @@
   font-family: var(--font-num-small);
   color: var(--ink-200);
 }
+.kc-desk-clock {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-1);
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+.kc-desk-clock:hover,
+.kc-desk-clock[data-state='open'] {
+  color: var(--ink-100);
+  background: var(--bg-300);
+}
 .kc-trade-scenes[data-top] {
   order: -1;
   border-top: none;
@@ -135,17 +152,6 @@
   left: 0;
   flex: none;
   background: var(--bg-100);
-}
-
-.kc-trade-desk .kc-split-row:has(> .kc-split-child[hidden]) {
-  display: block;
-  & > .kc-split-child[hidden],
-  & > .kc-splitter {
-    display: none;
-  }
-  & > .kc-split-child {
-    height: 100%;
-  }
 }
 
 @media (width < 768px) {

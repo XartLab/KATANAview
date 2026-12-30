@@ -9,6 +9,7 @@ import { reportAdviceCount } from '../../analysis/trade-advice'
 import { writeSession } from '../../connections/agent/agent-session'
 import { agentClient, hasInbox } from '../../connections/agent/agents'
 import { inboxClient, type InboxEntry } from '../../connections/agent/inbox'
+import { downSubject, foldOutages, type InboxRow } from '../../connections/agent/inbox-outages'
 import { aliceInboxSource } from '../../connections/agent/inbox-alice'
 import { formatDateTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
@@ -17,7 +18,7 @@ import { MarkCounter } from '../../ui/MarkCounter'
 import { Segmented } from '../../ui/Segmented'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
-import { entryTitle, jumpSession, sourceLabel } from './inbox-view'
+import { entryTitle, jumpSession, linkName, outageText, sourceLabel } from './inbox-view'
 import { copyText, downloadMarkdown } from '../kit/export-markdown'
 import { ReportText } from './ReportText'
 import { useInbox } from './use-inbox'
@@ -44,7 +45,9 @@ export function InboxBody() {
   const [filter, setFilter] = useState(ALL)
   const [chosen, setChosen] = useState<string | null>(null)
   const inbox = useInbox(filter === ALL ? null : filter)
-  const current = inbox.entries.find((entry) => entry.id === chosen) ?? inbox.entries[0] ?? null
+  const rows = useMemo(() => foldOutages(inbox.entries), [inbox.entries])
+  const shown = rows.find((row) => row.entry.id === chosen) ?? rows[0] ?? null
+  const current = shown?.entry ?? null
   const advice = useMemo(
     () => new Map(inbox.entries.map((entry) => [entry.id, reportAdviceCount(entry.body)])),
     [inbox.entries],
@@ -80,7 +83,14 @@ export function InboxBody() {
     if (shown.ok && shown.id)
       host.panelAction(shown.id, { type: 'set', key: 'session', value: writeSession(session, agent.connected) })
   }
-  const title = (entry: InboxEntry) => entryTitle(entry) || t`（没有标题）`
+  const title = (row: InboxRow) =>
+    row.kind === 'outages'
+      ? row.outages.length > 1
+        ? t`断线 ${row.outages.length} 次，都已恢复：${linkName(row.subject)}`
+        : t`断线后已恢复：${linkName(row.subject)}`
+      : downSubject(row.entry) !== null
+        ? t`正在断线：${linkName(downSubject(row.entry)!)}`
+        : entryTitle(row.entry) || t`（没有标题）`
 
   return (
     <div className="kc-inbox">
@@ -117,26 +127,29 @@ export function InboxBody() {
       ) : (
         <div className="kc-inbox-main" data-reading={current?.id === chosen}>
           <ul className="kc-inbox-list" aria-label={t`收件箱`}>
-            {inbox.entries.map((entry) => (
-              <li key={entry.id}>
-                <button
-                  type="button"
-                  className="kc-inbox-item"
-                  aria-current={entry.id === current?.id ? 'true' : undefined}
-                  data-unread={entry.readAt === null ? 'true' : undefined}
-                  onClick={() => open(entry)}
-                >
-                  <span className="kc-inbox-item-title">
-                    {entry.readAt === null && <span className="kc-inbox-dot" role="img" aria-label={t`未读`} />}
-                    {title(entry)}
-                  </span>
-                  <span className="kc-inbox-item-meta">
-                    {formatDateTime(entry.ts)} · {sourceLabel(entry.source)}
-                    <AdviceBadge count={advice.get(entry.id) ?? 0} />
-                  </span>
-                </button>
-              </li>
-            ))}
+            {rows.map((row) => {
+              const { entry } = row
+              return (
+                <li key={entry.id}>
+                  <button
+                    type="button"
+                    className="kc-inbox-item"
+                    aria-current={entry.id === current?.id ? 'true' : undefined}
+                    data-unread={entry.readAt === null ? 'true' : undefined}
+                    onClick={() => open(entry)}
+                  >
+                    <span className="kc-inbox-item-title">
+                      {entry.readAt === null && <span className="kc-inbox-dot" role="img" aria-label={t`未读`} />}
+                      {title(row)}
+                    </span>
+                    <span className="kc-inbox-item-meta">
+                      {formatDateTime(entry.ts)} · {sourceLabel(entry.source)}
+                      <AdviceBadge count={advice.get(entry.id) ?? 0} />
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
             {inbox.hasMore && (
               <li className="kc-inbox-more">
                 <Button size="sm" onClick={inbox.loadMore}>
@@ -146,7 +159,7 @@ export function InboxBody() {
             )}
           </ul>
           {current && (
-            <article className="kc-inbox-doc" aria-label={title(current)}>
+            <article className="kc-inbox-doc" aria-label={title(shown)}>
               <header className="kc-inbox-doc-head">
                 <Button className="kc-inbox-back" size="sm" onClick={() => setChosen(null)}>
                   {t`返回列表`}
@@ -180,7 +193,7 @@ export function InboxBody() {
                 summary={(count) => t`这份报告里有 ${count} 处像买卖指令的措辞`}
               />
               <ReportText
-                text={current.body}
+                text={shown.kind === 'outages' ? outageText(shown.outages) : current.body}
                 className="kc-inbox-body"
                 origin={`inbox:${current.id}`}
                 agent={sourceLabel(current.source)}

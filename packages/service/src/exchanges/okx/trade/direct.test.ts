@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test'
-import type { OkxPrivateRest } from '../account/rest.ts'
+import { OkxApiError, type OkxPrivateRest } from '../account/rest.ts'
 import type { OkxOrderRaw, OkxPendingAlgoRaw, OkxPositionRaw } from '../account/types.ts'
 import { createOkxDirect } from './direct.ts'
 import type { OkxTradeRest } from './rest.ts'
@@ -98,6 +98,8 @@ function exchange(start: { orders?: OkxOrderRaw[]; algos?: OkxPendingAlgoRaw[]; 
   let orders = start.orders ?? []
   let algos = start.algos ?? []
   const down = new Set<string>()
+  /** 各类被限速到什么时候（performance.now()）。 */
+  const limitedUntil = new Map<string, number>()
   /** 撤普通单先被拒几次才收下；一直被拒写 Infinity。 */
   const refuse = { left: 0, tries: 0 }
   /** 每类各读了几次。 */
@@ -107,6 +109,8 @@ function exchange(start: { orders?: OkxOrderRaw[]; algos?: OkxPendingAlgoRaw[]; 
   const submitted: unknown[] = []
   const load = <T>(part: string, rows: () => T[]) => {
     reads.push(part)
+    if (performance.now() < (limitedUntil.get(part) ?? 0))
+      return Promise.reject(new OkxApiError('50011', 'Too Many Requests', 'rate'))
     return down.has(part) ? Promise.reject(new Error('503')) : Promise.resolve(rows())
   }
   const rest = {
@@ -144,6 +148,7 @@ function exchange(start: { orders?: OkxOrderRaw[]; algos?: OkxPendingAlgoRaw[]; 
   const direct = createOkxDirect({ uid: '1', known: true, rest, trade, metas: async () => new Map(), log: () => {} })
   return {
     down,
+    limitedUntil,
     refuse,
     reads,
     canceled,
@@ -174,6 +179,22 @@ it.each([
   expect(submitted).toMatchObject([
     { instId: SWAP, side, sz: '2', ...(posSide === 'net' ? { reduceOnly: true } : { posSide }) },
   ])
+})
+
+it('看挂单时某一类被限速满一个窗口：等到窗口过去读回来，不当成没有挂单', async () => {
+  const okx = exchange({ algos: [algo({ algoId: 'a1', slTriggerPx: '90' })] })
+  okx.limitedUntil.set('conditional,oco', performance.now() + 2_050)
+  const look = okx.direct.look()
+  await vi.advanceTimersByTimeAsync(3_000)
+  expect(await look).toMatchObject({ missed: [], orders: [{ id: 'a1' }] })
+})
+
+it('看挂单时断网：照旧两秒就放手，写明哪一类没读到', async () => {
+  const okx = exchange({})
+  okx.down.add('trigger')
+  const look = okx.direct.look()
+  await vi.advanceTimersByTimeAsync(2_000)
+  expect((await look).missed).toEqual(['trigger'])
 })
 
 // 端到端那条（okx-exits.test.ts）走真时钟，机器忙时两秒内可能只来得及试一次，次数在这里用假时钟管。

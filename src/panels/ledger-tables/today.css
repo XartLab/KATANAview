@@ -208,3 +208,21 @@
 .kc-today-news .k-news-meta {
   white-space: nowrap;
 }
+/* 先看今天赚亏多少，其余的数退到第二行 */
+.kc-today-hero .kc-today-value {
+  font-size: calc(var(--text-title-size) * 1.75);
+  line-height: 1.2;
+}
+.kc-today-hero button[aria-pressed='false'] .kc-today-value {
+  font-size: var(--text-title-size);
+}
+.kc-today-hero button {
+  color: var(--ink-200);
+}
+.kc-today-facts {
+  color: var(--ink-200);
+}
+.kc-today-hero > *:last-child,
+.kc-today-facts > *:last-child {
+  margin-left: 0;
+}

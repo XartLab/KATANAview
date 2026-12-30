@@ -374,6 +374,11 @@ export function WorkspaceCanvas({
       setFloating((prev) => [...prev.filter((id) => id !== paneId), ...(detached ? [paneId] : [])]),
     [],
   )
+  // 移到浮窗的格子不占主窗口的地方，其余的填满（照 ATAS）；全都移出去了就留着原位的说明和「停靠回工作区」。
+  const emptied = useMemo(() => {
+    const gone = [...hiddenKey.split(','), ...floatingKey.split(',')].filter(Boolean)
+    return layout.panes.every((pane) => gone.includes(pane.id)) ? hiddenKey.split(',').filter(Boolean) : gone
+  }, [layout.panes, hiddenKey, floatingKey])
   // 扩展登记的工具取到、卸载时，分析面板画不画品种框跟着变（hasSymbolBlock 读登记表），主面板要重算。
   const packTools = usePackTools()
   const linkMain = useMemo(
@@ -689,7 +694,7 @@ export function WorkspaceCanvas({
           <SplitBranch
             key={workspace.id}
             node={layout.tree}
-            hiddenPanes={visiblePaneId ? [] : hiddenPanes}
+            hiddenPanes={visiblePaneId ? [] : emptied}
             path={[]}
             onResize={(ratio, path) => controller.resizeWorkspace(workspace.id, ratio, path)}
             renderPane={renderPane}

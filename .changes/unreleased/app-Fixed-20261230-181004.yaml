@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**No black hole when a panel floats.** The remaining panels fill the space and return to their sizes when you close the floating window. ([#3638](https://github.com/XartLab/KATANAview/issues/3638))"
+time: 2026-12-30T18:10:04+08:00

@@ -1,0 +1,4 @@
+project: market
+kind: Fixed
+body: '**Today''s profit and the daily loss limit now include the fees of positions still open.** Opening fees used to be counted only once the position was closed, so the limit could trigger late.'
+time: 2026-12-30T23:00:00+08:00

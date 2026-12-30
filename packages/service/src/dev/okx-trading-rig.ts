@@ -22,8 +22,11 @@ let abort: AbortController | null = null
 export async function stop() {
   abort?.abort()
   live?.close()
+  // 第一次连、断线重连都不许超过建连限速；接口超限的由各条测试自己看
+  const over = fake?.limited.filter((pool) => pool === 'connects').length ?? 0
   await fake?.close()
   fake = live = abort = null
+  if (over > 0) throw new Error(`OKX refused ${over} connects over the limit`)
 }
 
 export async function start(
@@ -39,7 +42,7 @@ export async function start(
     ...(options.acctLv ? { acctLv: options.acctLv } : {}),
   })
   live = createLiveSources({
-    rest: { baseUrl: fake.url, rateLimit: false },
+    rest: { baseUrl: fake.url },
     stream: { wsUrl: fake.wsUrl, reconnectMs: 20, log: () => {} },
     account: {
       baseUrl: fake.url,

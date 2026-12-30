@@ -25,7 +25,7 @@ afterEach(async () => {
 async function start(vault = createMemoryVault()) {
   fake = await startFakeOkx()
   live = createLiveSources({
-    rest: { baseUrl: fake.url, rateLimit: false },
+    rest: { baseUrl: fake.url },
     stream: { wsUrl: fake.wsUrl, reconnectMs: 20, log: () => {} },
     account: { baseUrl: fake.url, wsUrl: fake.wsUrl },
     vault,

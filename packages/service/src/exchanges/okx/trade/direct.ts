@@ -17,7 +17,7 @@ import type {
   TradeOutcome,
 } from '../../direct.ts'
 import type { MetaByRef } from '../account/ledger-sink.ts'
-import { OkxApiError, PENDING_PAGE, type OkxPrivateRest } from '../account/rest.ts'
+import { isRateLimited, OkxApiError, PENDING_PAGE, type OkxReads } from '../account/rest.ts'
 import type { OkxOrderRaw, OkxPendingAlgoRaw, OkxPositionRaw } from '../account/types.ts'
 import { baseAmount } from '../mapping.ts'
 import { algoRef, type OkxTradeRest } from './rest.ts'
@@ -136,7 +136,7 @@ export function createOkxDirect(options: {
   /** 这把密钥是不是这个账户的；不知道就先问交易所。 */
   uid: string
   known: boolean
-  rest: OkxPrivateRest
+  rest: OkxReads
   trade: OkxTradeRest
   metas: () => Promise<MetaByRef>
   log: (message: string) => void
@@ -144,9 +144,12 @@ export function createOkxDirect(options: {
   const { rest, trade, log } = options
   const now = () => performance.now()
 
-  /** 读到为止，最多 READ_MS；密钥被拒的不再试。 */
-  async function read<T>(run: () => Promise<T>, ms = READ_MS): Promise<T | null> {
-    const until = now() + ms
+  /**
+   * 读到为止，最多 READ_MS；密钥被拒的不再试。
+   * outlast：被限速拒了就再多等一个窗口（官方限速都按 2 秒算，BURST_MS），不然窗口刚过去就放弃，读不到当成没有。
+   */
+  async function read<T>(run: () => Promise<T>, ms = READ_MS, outlast = false): Promise<T | null> {
+    let until = now() + ms
     for (;;) {
       const left = until - now()
       if (left <= 0) return null
@@ -161,6 +164,10 @@ export function createOkxDirect(options: {
       if (got) {
         log(`直接读 OKX 失败：${got.error instanceof Error ? got.error.message : String(got.error)}`)
         if (got.error instanceof OkxApiError && got.error.kind === 'auth') return null
+        if (outlast && got.error instanceof OkxApiError && isRateLimited(got.error.code)) {
+          outlast = false
+          until += BURST_MS
+        }
       }
       await sleep(Math.min(RETRY_MS, Math.max(0, until - now())))
     }
@@ -539,7 +546,7 @@ export function createOkxDirect(options: {
     const parts: DirectPart[] = ['orders', ...ALGO_PARTS]
     if (!(await mine())) return { missed: parts, orders: [], positions: null }
     const [rows, held] = await Promise.all([
-      Promise.all(parts.map((part) => read(() => readPart(part), ATTEMPT_MS))),
+      Promise.all(parts.map((part) => read(() => readPart(part), ATTEMPT_MS, true))),
       read(readPositions),
     ])
     const found = await metas

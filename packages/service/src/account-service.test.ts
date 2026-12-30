@@ -44,7 +44,7 @@ async function start() {
     vi.spyOn(console, method).mockImplementation((...args: unknown[]) => void logged.push(args.map(String).join(' ')))
   fake = await startFakeOkx()
   live = createLiveSources({
-    rest: { baseUrl: fake.url, rateLimit: false },
+    rest: { baseUrl: fake.url },
     stream: { wsUrl: fake.wsUrl, reconnectMs: 20, log: () => {} },
     account: { baseUrl: fake.url, wsUrl: fake.wsUrl },
     vault: createMemoryVault(),
