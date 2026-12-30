@@ -84,6 +84,8 @@ const snapshotSchema = z.object({
   positions: z.array(bridgePositionSchema),
   orders: z.array(bridgeOrderSchema),
   trades: z.array(bridgeTradeSchema),
+  /** 桥收下了、QMT 还没做完的下单（委托备注）：不在 orders 里也不能当成没有。旧版的桥不带。 */
+  placing: z.array(z.string()).optional(),
 })
 export type BridgeSnapshot = z.infer<typeof snapshotSchema>
 

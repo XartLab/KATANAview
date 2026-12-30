@@ -8,7 +8,7 @@
 // 桥接法：每条下单与撤单带网关签的一次性令牌（token.ts，在管理器的会话视图里签）；qmtcli 接法：经 qmtcli buy|sell|cancel，备注作 user_order_id（幂等）。
 // QMT 没有改单：改价要撤单重下；只有限价单（桥发 FIX_PRICE）。
 
-import { canon, dec, sellReservation, sellBalance, type Account } from '@katanaview/ledger'
+import { canon, dec, sellReservation, sellBalance, type Account, type Order } from '@katanaview/ledger'
 import type {
   Venue,
   VenueFactory,
@@ -19,7 +19,9 @@ import type {
 } from '@katanaview/execution/venues'
 import type { Message } from '@katanaview/market/wire/message'
 import { codeOfRef } from './mapping.ts'
+import { createUnanswered, exchangeIdOf } from '../unanswered.ts'
 import { LOCKED, type QmtManager, type QmtPlaceIn, type QmtSessionView } from './manager.ts'
+import { LANDS_MS } from './token.ts'
 import { ashareContextOf, cancellableAt } from './rules.ts'
 
 export const QMT_VENUE_ID = 'qmt'
@@ -137,9 +139,74 @@ export function createQmtVenue(options: QmtVenueOptions): Venue {
     log(`QMT 下单没有回话（${outcome.why}），${order.id} 标待核实，按委托备注核实`)
     sentAt.set(order.id, at)
     emit({ unverified: [order.id] })
+    if (session.reread) {
+      asking.add(order.id)
+      unanswered.lost(order.id)
+    }
   }
 
   // ---- 对账：核实待核实的单 ----
+  const undelivered = (order: Order) => {
+    log(`QMT 里没有 ${order.id}（委托备注 ${lookup.clientId(order.id)}）：这张单没有送达，已标未送达，不会自动重发`)
+    emit({
+      orders: [rejection(order.id, '未送达：QMT 里没有这张单（发出后没有回话，核实时 QMT 说没有）', now())],
+      settled: [order.id],
+    })
+    sentAt.delete(order.id)
+  }
+  const claim = (order: Order, exchangeOrderId: string) => {
+    // 真实状态由场所回报（对账全量）写；这里只把「待核实」收掉并带上 QMT 的委托号
+    emit({
+      orders: [
+        {
+          orderId: order.id,
+          state: order.state,
+          filledQty: order.filledQty,
+          avgPrice: order.avgPrice,
+          endedAt: null,
+          exchangeOrderId,
+        },
+      ],
+      settled: [order.id],
+    })
+    sentAt.delete(order.id)
+  }
+  /** 模拟和实盘各有一个场所实例，各管各的单。 */
+  const mine = (account: Account) => account.external?.provider === 'qmt' && account.source === options.source
+  const bridgeOf = (order: Order) => {
+    const account = lookup.account(order.accountId)
+    const session = account && mine(account) ? manager.sessionOf(account.external!.ref) : null
+    return session?.reread ? session : null
+  }
+  /** 经桥发的、正在核实的单。 */
+  const asking = new Set<string>()
+  const unanswered = createUnanswered({
+    landsMs: LANDS_MS,
+    // 没连上的也算在内：让 ask 把它从 asking 里拿掉，连上以后 verify 再问
+    pending: () => lookup.unverified().filter((order) => asking.has(order.id)),
+    ask: async (order) => {
+      const session = bridgeOf(order)
+      if (!session?.xtConnected()) {
+        asking.delete(order.id)
+        return 'offline'
+      }
+      const read = await session.reread!()
+      const remark = lookup.clientId(order.id)
+      if (!read || read.placing?.includes(remark)) return 'unknown'
+      const found = read.orders.find((item) => item.remark === remark)
+      if (!found) return 'missing'
+      const current = lookup.unverified().find((item) => item.id === order.id)
+      if (current) claim(current, found.order_id)
+      return 'settled'
+    },
+    undelivered: (order) => {
+      asking.delete(order.id)
+      // 推送报过委托号的，QMT 有过它（全量只有当天的）
+      const id = exchangeIdOf(order)
+      if (id) claim(order, id)
+      else undelivered(order)
+    },
+  })
   let verifying = false
   function verify() {
     if (verifying) return
@@ -147,37 +214,19 @@ export function createQmtVenue(options: QmtVenueOptions): Venue {
     try {
       for (const order of lookup.unverified()) {
         const account = lookup.account(order.accountId)
-        if (!account || account.external?.provider !== 'qmt') continue
+        if (!account?.external || !mine(account)) continue
         const session = manager.sessionOf(account.external.ref)
         if (!session || !session.xtConnected()) continue
         const remark = lookup.clientId(order.id)
         if ((sentAt.get(order.id) ?? 0) > session.ordersAsOf()) continue
         const found = session.orders().find((item) => item.remark === remark)
-        const at = now()
-        if (!found) {
-          log(`QMT 里没有 ${order.id}（委托备注 ${remark}）：这张单没有送达，已标未送达，不会自动重发`)
-          emit({
-            orders: [rejection(order.id, '未送达：QMT 里没有这张单（发出后没有回话，核实时 QMT 说没有）', at)],
-            settled: [order.id],
-          })
-          sentAt.delete(order.id)
-          continue
+        if (found) claim(order, found.order_id)
+        else if (!session.reread) undelivered(order)
+        else if (!asking.has(order.id)) {
+          // 上次运行留下的、断线以后重连的：现在的委托表可能是断线前的，重新问
+          asking.add(order.id)
+          unanswered.verify()
         }
-        // 真实状态由场所回报（对账全量）写；这里只把「待核实」收掉并带上 QMT 的委托号
-        emit({
-          orders: [
-            {
-              orderId: order.id,
-              state: order.state,
-              filledQty: order.filledQty,
-              avgPrice: order.avgPrice,
-              endedAt: null,
-              exchangeOrderId: found.order_id,
-            },
-          ],
-          settled: [order.id],
-        })
-        sentAt.delete(order.id)
       }
     } finally {
       verifying = false
@@ -293,6 +342,7 @@ export function createQmtVenue(options: QmtVenueOptions): Venue {
     },
     dispose() {
       stopWatching()
+      unanswered.dispose()
       listeners.clear()
     },
   }

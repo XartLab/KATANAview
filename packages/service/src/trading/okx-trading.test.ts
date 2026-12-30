@@ -11,7 +11,10 @@ import { BTC_PERP, posts, received, start, stop } from '../dev/okx-trading-rig.t
 // 假 OKX 只证明我们按这套格式发、按这套格式读；真 OKX 要本机用模拟盘密钥实测（没有测）。
 const INST = 'BTC-USDT-SWAP'
 
-afterEach(stop)
+afterEach(async () => {
+  vi.restoreAllMocks()
+  await stop()
+})
 
 it.each(['强平尾写', '提交'])('改佣金触发强平，%s 失败后回滚费率、撤单和成交，交易所仍可下单', async (fault) => {
   const t = await start()
@@ -93,6 +96,12 @@ it.each(['强平尾写', '提交'])('改佣金触发强平，%s 失败后回滚�
     clock.mockRestore()
   }
 })
+
+/** 过了 OKX 还可能收下请求的时限（venue.ts 的 LANDS_MS）；用完由 afterEach 还原。 */
+function landingOver() {
+  const now = performance.now.bind(performance)
+  vi.spyOn(performance, 'now').mockImplementation(() => now() + 61_000)
+}
 
 describe('OKX 模拟盘下单（A：场所骨架、限价市价、撤单改单、净持仓只减仓、锁与实盘）', () => {
   it('远离市价挂一张限价单：张数按面值换算（0.03 BTC = 3 张），带 clOrdId 与 tag；台账里只有这一张，状态是挂着；撤掉后变撤销', async () => {
@@ -281,8 +290,17 @@ describe('B：待核实与按 clOrdId 对账', () => {
     expect(sends()).toHaveLength(1)
   })
 
-  it('发出后没回话、交易所其实没收到：重连后查不到，标未送达（被拒），不重发', async () => {
+  it('发出后没回话、交易所其实没收到：时限内重连查不到仍是待核实，过了时限才标未送达（被拒），不重发', async () => {
     const { t, placed } = await dropped(false)
+    const asked = () =>
+      t.okx.requests.filter((item) => item.path === '/api/v5/trade/order' && item.method === 'GET').length
+    const before = asked()
+    t.okx.dropSockets()
+    await until(() => asked() > before, '重连后问过一次')
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    expect(t.orders().find((item) => item.id === placed.id)?.state).toBe('working')
+    expect(t.state()?.unverified.some((item) => item.orderId === placed.id)).toBe(true)
+    landingOver()
     t.okx.dropSockets()
     await until(() => t.orders().find((item) => item.id === placed.id)?.state === 'rejected', '未送达写进台账')
     expect(t.orders().find((item) => item.id === placed.id)!.comment).toContain('未送达')
@@ -1444,6 +1462,7 @@ describe('E：条件单（止损、止损限价，order-algo，#1702）', () => 
         () => (t.state()?.unverified ?? []).some((item) => item.orderId === placed.id),
         '发出后没回话的条件单标待核实',
       )
+      if (!processed) landingOver()
       t.okx.dropSockets()
       await until(() => !(t.state()?.unverified ?? []).some((item) => item.orderId === placed.id), '待核实清掉')
       const order = t.orders().find((item) => item.id === placed.id)!

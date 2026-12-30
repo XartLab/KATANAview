@@ -169,7 +169,8 @@ export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources
         return {
           onLink: (listener) => stream.onLink(listener),
           start: (handler) =>
-            void connects.acquire(1).then(() => {
+            // 一条私有流是两条连接：private 和 business（条件单只在 business 上推）
+            void connects.acquire(2).then(() => {
               if (!closed) stream.start(handler)
             }),
           close: () => {

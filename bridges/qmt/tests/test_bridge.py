@@ -146,6 +146,19 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(core.handle({"op": "snapshot", "id": 5})["type"], "snapshot")
         self.assertEqual(core.handle({"op": "limits", "id": 6, "code": "600000.SH"})["limits"]["up"], "11")
 
+    def test_snapshot_names_orders_qmt_has_not_finished(self):
+        core, xt, clock = make()
+        seen = []
+
+        def slow(*args):
+            seen.append(core.handle({"op": "snapshot", "id": 6})["placing"])
+            return "1001"
+
+        xt.order = slow
+        core.handle(signed(clock, order_frame(remark="km-slow")))
+        self.assertEqual(seen, [["km-slow"]])
+        self.assertEqual(core.handle({"op": "snapshot", "id": 7})["placing"], [])
+
     def test_ping_answers_with_bridge_time(self):
         core, _, _ = make()
         self.assertEqual(core.handle({"op": "ping", "id": 9}), {"type": "pong", "id": 9, "time": 1_000_000})

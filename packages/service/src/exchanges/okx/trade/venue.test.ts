@@ -140,7 +140,7 @@ describe('OKX 独立保护单', () => {
       slOrdPx: '-1',
       slTriggerPxType: 'mark',
     })
-    expect(t.updates[0]?.settled).toEqual(['tp', 'sl'])
+    await vi.waitFor(() => expect(t.updates[0]?.settled).toEqual(['tp', 'sl']))
     t.algoOrder.mockResolvedValue(found('canceled'))
     t.venue.cancel('sl')
     await vi.waitFor(() => expect(t.updates[1]?.cancelConfirmed).toEqual(['sl', 'tp']))
