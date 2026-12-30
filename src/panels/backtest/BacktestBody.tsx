@@ -1507,7 +1507,6 @@ function Basis({ analysis, riskFree }: { analysis: Analysis; riskFree: number })
         <>
           <p>{t`每天一个收益：当天末权益÷前一天末权益−1，共 ${periods} 个交易日（北京时间）。`}</p>
           <p>{t`无风险利率 ${riskFree}%/年（rf 按此折算），可在上面改。`}</p>
-          <p>{t`年化按一年 ${perYear} 期。`}</p>
           <p>
             {analysis.ashare
               ? t`一年期数 N = ${perYear}（按 A 股交易日历）。`

@@ -1546,10 +1546,6 @@ msgid "年 / 月"
 msgstr "Year / Month"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "年化按一年 {perYear} 期。"
-msgstr ""
-
-#: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/use-report-labels.ts
 msgid "年化收益"
 msgstr "Annualized return"
