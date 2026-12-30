@@ -1075,16 +1075,16 @@ msgstr "Exit unit"
 msgid "止盈要在入场价盈利的一边、止损在亏损的一边。"
 msgstr "Take-profit must be on the profitable side of the entry price, stop-loss on the losing side."
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "正在连接行情…"
+msgstr ""
+
 #. placeholder {0}: trailing.distance
 #. placeholder {1}: unit[trailing.unit]
 #. placeholder {2}: trailing.step
 #. placeholder {3}: unit[trailing.unit]
 #: src/panels/order-ticket/PaperOrderTicket.tsx
 msgid "每走 {0}{1} 移 {2}{3}"
-msgstr ""
-
-#: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "正在连接行情…"
 msgstr ""
 
 #: src/panels/order-ticket/LiquidationAfter.tsx

@@ -1075,6 +1075,10 @@ msgstr "止盈止损的填法"
 msgid "止盈要在入场价盈利的一边、止损在亏损的一边。"
 msgstr "止盈要在入场价盈利的一边、止损在亏损的一边。"
 
+#: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "正在连接行情…"
+msgstr "正在连接行情…"
+
 #. placeholder {0}: trailing.distance
 #. placeholder {1}: unit[trailing.unit]
 #. placeholder {2}: trailing.step
@@ -1082,10 +1086,6 @@ msgstr "止盈要在入场价盈利的一边、止损在亏损的一边。"
 #: src/panels/order-ticket/PaperOrderTicket.tsx
 msgid "每走 {0}{1} 移 {2}{3}"
 msgstr "每走 {0}{1} 移 {2}{3}"
-
-#: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "正在连接行情…"
-msgstr "正在连接行情…"
 
 #: src/panels/order-ticket/LiquidationAfter.tsx
 msgid "永续费率：挂单 {makerText} · 吃单 {takerText}"

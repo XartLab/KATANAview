@@ -856,7 +856,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
     prices?.quotes.watch(meta.instId)
   }
   const stopWatching = options.watch(() => {
-    for (const { account, instrument } of [...awaiting.values()]) watchPrice(account, instrument)
+    for (const { account, instrument } of awaiting.values()) watchPrice(account, instrument)
     void verify()
   })
 
