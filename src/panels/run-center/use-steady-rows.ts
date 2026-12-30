@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type FocusEvent, type PointerEvent } from 'react'
 import { hoverProps } from '../../ui/hover-props'
 
 /** 离开后多久才重排（毫秒）：实测补滚动前后指针离开又回来隔约 60 毫秒，留几倍的余地。 */
@@ -55,9 +55,11 @@ export function useSteadyRows(box: HTMLElement | null, latest: { order: string[]
     }
   }, [box, holding])
   const handlers = {
-    ...hoverProps(hold, () => {
-      if (!box?.querySelector(':focus-visible')) release()
-    }),
+    // hold、release 读 ref，渲染时不能交出去：指针真到了才接上 hoverProps。
+    onPointerOver: (event: PointerEvent<HTMLElement>) =>
+      hoverProps(hold, () => {
+        if (!box?.querySelector(':focus-visible')) release()
+      }).onPointerOver(event),
     onFocus: (event: FocusEvent) => {
       if (event.target.matches(':focus-visible')) hold()
     },
