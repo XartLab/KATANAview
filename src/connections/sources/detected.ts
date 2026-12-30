@@ -5,6 +5,7 @@ import { newConnection, providerInfo, type Connection } from '../connect/connect
 import { newConnectionId, type ConnectionAction } from '../connect/connection-actions'
 import { createConnectionVault, saveConnection } from '../connect/connection-vault'
 import type { ServiceEndpoint } from '../service/local-service'
+import { callTdxLocal } from './tdx-local'
 
 // 就地建议（决策记录 0062 第 3 条、0063）：本机服务探到了、还没配的提供方（GET /connection-list/detected，packages/service/src/connection-detect.ts），
 // 在缺数据的那一格出一行「发现 QMT 账户 880001 · 连接」；点一下走表单同一条保存路径（交给服务验并存，再加进连接列表、连上）。
@@ -122,11 +123,26 @@ export async function connectDetected(
   // 环境要自己选的（QMT）不能一键连：不猜模拟还是实盘。
   if (providerInfo(item.provider).envRequired) return { ok: false, message: t`先在连接表单里选模拟还是实盘` }
   const connection = newConnection({ id: newConnectionId(), provider: item.provider })
+  if (providerInfo(item.provider).localPath) {
+    // 本地通达信：路径由服务检查并存着，不进保险箱。
+    const stored = await callTdxLocal(endpoint, 'PUT', item.fields.path ?? '', fetchImpl)
+    if (!stored.ok) return { ok: false, message: stored.message }
+    return join(connection, item.provider, act)
+  }
   const saved = await saveConnection(createConnectionVault(endpoint, fetchImpl), connection, item.fields)
   if (!saved.ok) return { ok: false, message: saved.message }
+  return join(connection, item.provider, act)
+}
+
+/** 存好以后：加进列表、连上，这一家不再算「找到了还没配」。 */
+function join(
+  connection: Connection,
+  provider: string,
+  act: (action: ConnectionAction) => { ok: boolean; message?: string },
+): { ok: true; id: string } | { ok: false; message: string } {
   const added = act({ type: 'add', connection })
   if (!added.ok) return { ok: false, message: added.message ?? t`没有连上` }
   act({ type: 'setOn', id: connection.id, on: true })
-  publish({ ...state, detected: (state.detected ?? []).filter((found) => found.provider !== item.provider) })
+  publish({ ...state, detected: (state.detected ?? []).filter((found) => found.provider !== provider) })
   return { ok: true, id: connection.id }
 }

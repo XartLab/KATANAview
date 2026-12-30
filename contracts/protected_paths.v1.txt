@@ -11,6 +11,15 @@ packages/service/src/account-service*
 packages/service/src/production.ts
 packages/service/src/exchanges/qmt/
 bridges/qmt/katanaqmt/
+packages/service/src/exchanges/multi-account.ts
+packages/service/src/exchanges/account-admin.ts
+packages/service/src/exchanges/account-manager.ts
+packages/service/src/exchanges/account-sink.ts
+packages/service/src/exchanges/async-venue.ts
+packages/service/src/exchanges/unanswered.ts
+packages/service/src/exchanges/direct-engine.ts
+packages/service/src/exchanges/exchange-accounts.ts
+packages/service/src/exchanges/exchange-error.ts
 packages/service/src/exchanges/okx/trade/
 packages/service/src/exchanges/okx/live.ts
 packages/service/src/exchanges/okx/mapping.ts
@@ -19,7 +28,7 @@ packages/market/src/wire/trading.ts
 src/panels/accounts/
 src/panels/chart/trade/
 src/panels/chart/parts/chart-keydown.ts
-src/panels/dom/use-dom-trading.ts
+src/panels/ledger-tables/use-panel-trading.ts
 src/panels/kit/order/
 src/panels/ledger-tables/position-close.ts
 src/panels/ledger-tables/use-spot-sale.ts
@@ -38,6 +47,7 @@ src/workspace/store.ts
 
 # 资金记账
 packages/ledger/src/actions/
+packages/ledger/src/auto-stop.ts
 packages/ledger/src/ledger-store.ts
 packages/ledger/src/derive.ts
 

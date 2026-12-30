@@ -21,13 +21,14 @@ import { WorkspaceTourCard } from './WorkspaceTourCard'
 // 从菜单打开的是用户要看，焦点放进卡片。卡片开着时 F6 在卡片和工作区之间来回（快捷键表 workspaceTour.focus）。
 // 关掉时焦点要是跟着卡片丢了，回到进卡片之前拿着焦点的元素；它不在了，回到 returnFocus 给的地方。
 
-/** 按顺序找第一个在页面上、有大小的元素。 */
+/** 按顺序找第一个在页面上、有大小的元素；一个选择器对上几个时取最靠上的（卡片贴在框下面，要有地方放）。 */
 function findTarget(selectors: readonly string[]): Element | null {
   for (const selector of selectors) {
-    const element = document.querySelector(selector)
-    if (!element) continue
-    const rect = element.getBoundingClientRect()
-    if (rect.width > 0 && rect.height > 0) return element
+    const [top] = [...document.querySelectorAll(selector)]
+      .map((element) => ({ element, rect: element.getBoundingClientRect() }))
+      .filter(({ rect }) => rect.width > 0 && rect.height > 0)
+      .sort((a, b) => a.rect.top - b.rect.top || a.rect.left - b.rect.left)
+    if (top) return top.element
   }
   return null
 }
@@ -109,6 +110,7 @@ const NO_TARGETS: readonly string[] = []
 export function WorkspaceTour({
   store,
   takeFocus,
+  paused = false,
   onClose,
   returnFocus,
 }: {
@@ -116,6 +118,8 @@ export function WorkspaceTour({
   store: ConsoleController['store']
   /** 一出来就把焦点放进卡片：从菜单打开的是 true，首次自己弹出来的是 false。 */
   takeFocus: boolean
+  /** 开着对话框：先让开，关了对话框接着刚才那一步，两样东西不同时抢注意力。 */
+  paused?: boolean
   /** 「跳过」「完成」或焦点在卡片里时按 Esc：外壳记成看过并卸下教程。 */
   onClose: () => void
   /** 进卡片之前拿着焦点的元素不在了，焦点回哪（菜单按钮、工作区）。 */
@@ -169,6 +173,7 @@ export function WorkspaceTour({
       onUnmount()
     }
   }, [])
+  if (paused) return null
   return (
     <>
       {ring && <div className="kc-tour-ring" aria-hidden="true" style={{ left, top, width, height }} />}

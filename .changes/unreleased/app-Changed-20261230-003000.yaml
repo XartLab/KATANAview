@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Larger drawing toolbar and range bar.** The drawing tools and the date-range buttons under the chart are bigger and easier to hit."
+time: 2026-12-30T00:30:00Z

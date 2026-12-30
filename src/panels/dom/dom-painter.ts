@@ -16,7 +16,15 @@ import {
   type FlowDisplay,
 } from './dom-draw'
 import type { DomPosition } from './dom-position'
-import { CANCEL_ZONE, mineByIndex, type DomAction, type DomOrderMark } from './dom-orders'
+import {
+  clickOrder,
+  clickStop,
+  moved,
+  CANCEL_ZONE,
+  mineByIndex,
+  type DomAction,
+  type DomOrderMark,
+} from '../ledger-tables/click-orders'
 import {
   DepthChanges,
   TradeTally,
@@ -75,7 +83,13 @@ export type DomView = {
   /** 滚过之后买一离中间超过几行就自动回中；0 不自动。 */
   autoCenter: number
   /** 点价下单（#1700）：有账户时带着我们自己的挂单（画在「我的挂单」列）；interactive 是能撤能拖（没连上时挂单照画、不能动）；placeable 是能点价下新单（交易锁锁着时是 false：撤单与改价照旧，由网关按风险变化放行或拒，#1702）；null 是没有账户，盘口只看。 */
-  trade?: { orders: readonly DomOrderMark[]; interactive: boolean; placeable: boolean } | null
+  trade?: {
+    account?: string
+    orders: readonly DomOrderMark[]
+    interactive: boolean
+    placeable: boolean
+    forceStop?: boolean
+  } | null
   /** 这个品种上的持仓（#1732 F8，价格列的标记与「盈亏」列）；没有是 null。 */
   position?: DomPosition | null
 }
@@ -107,7 +121,13 @@ export type DomStatus = {
 }
 
 /** 悬停读数：percent 是距中间价的百分比；left / right 是价格列的左右边（读数贴在它旁边）；y 是读数的上边。 */
-export type DomHover = { percent: number; left: number; right: number; y: number }
+export type DomHover = {
+  order?: { side: string; kind: string; price: string }
+  percent: number
+  left: number
+  right: number
+  y: number
+}
 
 /** 读数条的高度（CSS 像素，跟 panel.css 的 .kc-dom-hover 一致）：竖直方向跟指着的那一行居中。 */
 export const HOVER_READOUT_HEIGHT = 22
@@ -210,7 +230,7 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
   /** 在我们的挂单上按下、可能要拖：ids 是那一行的委托，from 是原来的档，to 是现在指着的档。 */
   let drag: { ids: string[]; from: number; to: number } | null = null
   /** 在别处按下、等松开时确认还在同一档才算点。 */
-  let pending: { index: number; column: DomColumnId } | null = null
+  let pending: { index: number; column: DomColumnId; x: number; y: number; stop: boolean } | null = null
   // 两条订阅可以各自掉线。先声明所有指针状态，再注册可能立即回调的订阅。
   const clearActivity = () => {
     tally.reset()
@@ -280,7 +300,7 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
   let seq = 0
   const emit = (act: DistributiveOmit<DomAction, 'seq'>) => {
     seq += 1
-    report({ act: { seq, ...act } as DomAction })
+    report({ act: { seq, ...(view.trade?.account ? { account: view.trade.account } : {}), ...act } as DomAction })
   }
   const hit = (x: number, y: number): { index: number; column: DomColumnId; x: number; width: number } | null => {
     if (y < 0 || x < 0 || x > size.width) return null
@@ -293,6 +313,7 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
     askTicks: book.bestAsk() === null ? null : Math.round(book.bestAsk()! / view.tick),
   })
   const pointer = (input: Extract<PaintInput, { type: 'pointer' }>) => {
+    const previousColumn = cursor && hit(cursor.x, cursor.y)?.column
     const rowBefore = cursor ? grid.indexAt(cursor.y) : null
     if (input.phase === 'leave') cursor = null
     else if (input.phase === 'move' || input.phase === 'down') cursor = { x: input.x, y: input.y }
@@ -319,17 +340,20 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
     }
     if (input.phase === 'move') {
       const next = at?.index ?? null
-      const changed = next !== hover
+      if (pending && moved(pending, input)) pending = null
+      const changed = next !== hover || previousColumn !== at?.column
       hover = next
       if (drag && at) drag.to = at.index
       if (changed || drag) env.invalidate()
       return
     }
     if (input.phase === 'down') {
+      pending = null
       if (!at) return
+      if (input.button === 'secondary' && at.column !== 'bids' && at.column !== 'asks' && at.column !== 'mine') return
       const cell = mine.get(at.index)
       // 中键或 Ctrl+点：撤这一档的全部挂单（有挂单才撤，没有的格子不当点价下单）
-      if (input.button === 'middle' || input.ctrl === true) {
+      if (input.button === 'middle' || input.ctrl === true || (input.button === 'secondary' && at.column === 'mine')) {
         if (cell) emit({ type: 'cancel', ids: cell.ids })
         return
       }
@@ -338,7 +362,14 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
         else drag = { ids: cell.ids, from: at.index, to: at.index }
         return
       }
-      if (view.trade.placeable) pending = { index: at.index, column: at.column }
+      if (view.trade.placeable)
+        pending = {
+          index: at.index,
+          column: at.column,
+          x: input.x,
+          y: input.y,
+          stop: input.button === 'secondary' || !!view.trade.forceStop,
+        }
       return
     }
     // up
@@ -351,8 +382,22 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
       if (at && done.to !== done.from) emit({ type: 'move', ids: done.ids, ticks: done.to * view.step })
       return
     }
-    if (click && at && at.index === click.index && at.column === click.column && view.trade.placeable)
-      emit({ type: 'place', ticks: click.index * view.step, column: click.column, ...touch() })
+    if (
+      click &&
+      at &&
+      !moved(click, input) &&
+      at.index === click.index &&
+      at.column === click.column &&
+      view.trade.placeable
+    ) {
+      const point = { ticks: click.index * view.step, column: click.column, ...touch() }
+      const chosen = click.stop ? clickStop(point) : null
+      emit({
+        type: 'place',
+        ...point,
+        ...(chosen ? { requireValidStop: true, chosen } : {}),
+      })
+    }
   }
 
   return {
@@ -361,6 +406,7 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
       view = next as DomView
       if (
         !view.trade?.interactive ||
+        previous.trade?.account !== view.trade?.account ||
         previous.step !== view.step ||
         previous.linkedTop !== view.linkedTop ||
         previous.rowHeight !== view.rowHeight
@@ -381,7 +427,10 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
     },
     input(input: PaintInput) {
       if (input.type === 'command') {
-        if (input.name === DOM_CENTER) centerCommand()
+        if (input.name === 'cancel-gesture') {
+          pending = null
+          drag = null
+        } else if (input.name === DOM_CENTER) centerCommand()
         else if (input.name === DOM_CLEAR_TRADES) tally.clear()
         else if (input.name === DOM_RESTORE_TRADES) tally.restore()
         else if (input.name === DOM_RESET_PROFILE) {
@@ -460,7 +509,25 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
           hoverRow = row.index
           const i = grid.indexAt(cursor.y)
           const centered = (grid.topOf(i) + grid.topOf(i + 1) - HOVER_READOUT_HEIGHT) / 2
+          const column = hit(cursor.x, cursor.y)?.column
+          const chosen =
+            view.trade?.placeable &&
+            column &&
+            DOM_ACTION_COLUMNS.includes(column) &&
+            !(view.pairTrades && column === 'buys') &&
+            !(column === 'mine' && mine.has(row.index))
+              ? (view.trade.forceStop ? clickStop : clickOrder)({ column, ticks: row.index * view.step, ...touch() })
+              : null
           nextHover = {
+            ...(chosen
+              ? {
+                  order: {
+                    side: chosen.side,
+                    kind: chosen.kind,
+                    price: row.price.toFixed(view.decimals),
+                  },
+                }
+              : {}),
             percent: Math.round(percent * 100) / 100,
             left: anchorColumn.x,
             right: anchorColumn.x + anchorColumn.width,
@@ -470,7 +537,7 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
       }
       // 读数写在 DOM 里：换了一档（或读数、位置变了）才回报，不是每动一个像素回报一次。
       const key = nextHover
-        ? `${hoverRow}|${nextHover.percent}|${nextHover.left}|${nextHover.right}|${nextHover.y}`
+        ? `${nextHover.order?.side}|${nextHover.order?.kind}|${nextHover.order?.price}|${hoverRow}|${nextHover.percent}|${nextHover.left}|${nextHover.right}|${nextHover.y}`
         : ''
       if (key !== hoverKey) {
         hoverKey = key

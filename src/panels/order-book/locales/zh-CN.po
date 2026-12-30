@@ -55,6 +55,10 @@ msgstr "MBO 队列"
 msgid "上下排列"
 msgstr "上下排列"
 
+#: src/panels/order-book/spec.tsx
+msgid "下单"
+msgstr "下单"
+
 #: src/panels/order-book/OrderBookBody.tsx
 msgid "不支持"
 msgstr "不支持"
@@ -408,6 +412,14 @@ msgctxt "depth changes"
 msgid "撤单"
 msgstr "撤单"
 
+#: src/panels/order-book/BookLine.tsx
+msgid "撤该档"
+msgstr "撤该档"
+
+#: src/panels/order-book/BookTrade.tsx
+msgid "收起"
+msgstr "收起"
+
 #: src/panels/order-book/spec.tsx
 msgid "数字缩写"
 msgstr "数字缩写"
@@ -479,6 +491,14 @@ msgstr "显示空价位"
 msgid "暂无数据"
 msgstr "暂无数据"
 
+#: src/panels/order-book/BookTrade.tsx
+msgid "更多"
+msgstr "更多"
+
+#: src/panels/order-book/BookTrade.tsx
+msgid "更多 · 带止盈止损"
+msgstr "更多 · 带止盈止损"
+
 #: src/panels/order-book/LiveBook.tsx
 msgid "未连接"
 msgstr "未连接"
@@ -547,6 +567,10 @@ msgstr "滚动到中间"
 #: src/panels/order-book/spec.tsx
 msgid "滚动后自动回中"
 msgstr "滚动后自动回中"
+
+#: src/panels/order-book/BookControls.tsx
+msgid "点击下单"
+msgstr "点击下单"
 
 #: src/panels/order-book/spec.tsx
 msgid "点击价位"

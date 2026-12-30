@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Fee } from '@katanaview/ledger'
+import type { Fee, Trip } from '@katanaview/ledger'
 import type { EngineFill, EngineOrder, EnginePosition } from '@katanaview/market/wire/engine'
 import type { CostFill } from './execution-cost'
 import type { TraceParams } from '../../ledger-tables/OrderTraceDialog'
@@ -41,6 +41,8 @@ export type StrategyInstance = {
   fillsTruncated?: boolean
   rawQuantitySymbols?: string[]
   quantityUnits?: ReadonlyMap<string, string>
+  /** 持仓数量的界面写法（见 ../held-size），键是 `品种|方向`。 */
+  positionSizes?: ReadonlyMap<string, { text: string; hint?: string }>
   /** 镜像品种的计价币与种类（数量已换成基础数量）：成交没链到台账时算成本用。 */
   costSpecs?: ReadonlyMap<string, { kind: 'spot' | 'linear' | 'inverse'; quote: string }>
   pricePlaces?: ReadonlyMap<string, number>
@@ -67,6 +69,7 @@ export type StrategyView = {
   scope: StrategyScope
   /** 成本分析的逐笔输入：整个实例的成交，不随订单筛选缩小。 */
   costFills: CostFill[]
+  costTrips: Trip[]
   /** 还在事后查下单前的成交价。 */
   costPending?: boolean
   order: OrderRef | null

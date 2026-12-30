@@ -1003,26 +1003,27 @@
   min-width: 0;
   min-height: 0;
 }
-/* 绘图栏照 OpenMarket tool-item：工具 32 方 · 圆角 8，悬停 5% 白，开着 7% 白（图标仍是橙色信号） */
+/* 绘图栏尺寸照 TradingView 网页版（2026-12-29 tradingview.com/chart 实测）：栏宽 52、一格高 38、格间不留缝；
+   短图上一格压到 32 再滚动。悬停 5% 白，开着 7% 白（图标仍是强调色信号） */
 .kc-drawing-rail {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  flex: 0 0 40px;
+  flex: 0 0 52px;
   padding: 4px 0;
   border-right: 1px solid var(--alpha-white-5);
   background: var(--bg-300);
   overflow-y: auto;
   scrollbar-width: none;
 }
-/* 组按钮外面套一格整栏宽的容器：展开箭头贴在容器右缘（按钮右边的 13px 条，盖住按钮右侧 9px，几乎不碰图标：图标 16px 居中，占 12–28px） */
+/* 组按钮外面套一格整栏宽的容器：展开箭头贴在容器右缘（按钮右边的 11px 条；图标 22px 居中，占 15–37px，不被盖住） */
 .kc-rail-group {
   position: relative;
   display: flex;
   justify-content: center;
   align-self: stretch;
-  flex: none;
+  flex: 0 1 38px;
+  min-height: 32px;
 }
 .kc-rail-expand {
   position: absolute;
@@ -1030,8 +1031,8 @@
   right: 0;
   display: grid;
   place-items: center;
-  width: 13px;
-  height: 32px;
+  width: 11px;
+  height: 100%;
   padding: 0;
   border: 0;
   border-radius: 0 8px 8px 0;
@@ -1076,9 +1077,10 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  flex: none;
+  width: 40px;
+  height: 38px;
+  min-height: 32px;
+  flex: 0 1 38px;
   padding: 0;
   border: 0;
   border-radius: var(--radius-overlay);
@@ -1099,9 +1101,13 @@
   color: var(--signal-orange);
   background: var(--alpha-white-6);
 }
+.kc-rail-group > .kc-rail-tool {
+  height: 100%;
+}
 .kc-rail-tool svg.lucide {
-  width: 16px;
-  height: 16px;
+  width: 22px;
+  height: 22px;
+  stroke-width: 1.25;
 }
 .kc-rail-tool[aria-expanded='true']::before {
   content: '';
@@ -2993,6 +2999,27 @@ button.kc-object-name:hover {
   cursor: crosshair;
   isolation: isolate;
 }
+.kc-ob-mine {
+  position: absolute;
+  inset-inline-end: 0;
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding-inline: var(--space-1);
+  color: var(--ink-100);
+  background: var(--ob-bg);
+}
+.kc-ob-mine button {
+  opacity: 0;
+}
+.kc-ob-row:hover .kc-ob-mine button,
+.kc-ob-mine:focus-within button {
+  opacity: 1;
+}
+.kc-ob-mine svg {
+  position: static;
+  opacity: 1;
+}
 .kc-ob-cols > span,
 .kc-ob-row > span {
   padding-inline: var(--space-1);
@@ -3773,6 +3800,20 @@ button.kc-object-name:hover {
   color: var(--ink-300);
   font: var(--text-data) var(--font-sans);
   font-variant-numeric: tabular-nums;
+}
+.kc-canvas-table-status.is-stale {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--signal-amber);
+}
+.kc-canvas-table-status.is-stale > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.kc-canvas-table-status.is-stale > button {
+  flex: none;
 }
 .kc-canvas-table-head {
   display: flex;
@@ -5267,6 +5308,15 @@ button.kc-object-name:hover {
   padding: 0 0 0 8px;
   border-bottom: 0;
 }
+/* 矮面板里读数只占一行，放不下横着滚：折成几行会把表挤没。 */
+.kc-lt-strip.is-short .k-stat-list {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.kc-lt-strip.is-short .k-stat {
+  flex: 1 0 auto;
+}
 .kc-lt-pending {
   justify-content: space-between;
   background: var(--bg-300);
@@ -5793,6 +5843,45 @@ button.kc-object-name:hover {
 }
 .kc-pb-protect-ticks {
   white-space: nowrap;
+}
+.kc-auto-stop {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.kc-auto-row {
+  display: grid;
+  grid-template-columns: minmax(84px, auto) minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+}
+.kc-auto-row > .k-ck {
+  min-height: 28px;
+}
+.kc-auto-cell {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+.kc-auto-label,
+.kc-auto-note {
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-auto-stalled {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--signal-amber);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-auto-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 .kc-pb-close {
   display: inline-flex;

@@ -4,6 +4,7 @@ import { categoryName, parseSymbolRef, type AssetClass } from '@katanaview/marke
 import { translateText } from '../../i18n/translate-message'
 import {
   canon,
+  sellBalance,
   D,
   dec,
   parseDec,
@@ -19,6 +20,7 @@ import {
   type Leg,
   type Money,
 } from '@katanaview/ledger'
+import type { ContractLot } from './contract-lot'
 import { i18n, type MessageDescriptor } from '@lingui/core'
 import { msg, plural, t } from '@lingui/core/macro'
 import { nearestRisk, earliest, positionRisk, type PositionRisk } from './position-risk'
@@ -79,7 +81,7 @@ export type CloseLeg = {
   /** 挂单没读全。 */
   unread?: true
 }
-const closeLegOf = (leaf: BookLeaf): CloseLeg => ({
+export const closeLegOf = (leaf: BookLeaf): CloseLeg => ({
   accountId: leaf.account.id,
   instrument: leaf.instrument,
   leg: leaf.leg,
@@ -130,6 +132,8 @@ export type BookRow = {
   pricePlaces: number | null
   /** 数量写几位小数（品种的数量步长）；不知道是 null。 */
   qtyPlaces: number | null
+  /** 按张成交的品种：数量后写单位、悬停写张数（见 contract-lot）。 */
+  lot?: ContractLot | null
   /** 同一品种的几行现价不一样（回放账户用回放那一刻的价，别的账户用实时价）：分组行不写一个现价。 */
   mixedLast: boolean
   openPnl: Money[] | null
@@ -147,6 +151,7 @@ export type BookRow = {
   /** 止盈价、止损价：只有叶行读得到（分组行里几条腿的价不能合计）；没设是 null。 */
   takeProfit: string | null
   stopLoss: string | null
+  stopDistance: number | undefined
   /** 强平价、保证金的读数：叶行是自己的；分组行是底下离强平最近的那份（几份时只写距离，别的列合计不了）。没有持仓是 null。 */
   risk: PositionRisk | null
   /** 这一行底下持有的仓位（叶行一条或零条，分组行是下面所有持仓的腿）：平仓、反手、全平要平的就是它们。 */
@@ -162,10 +167,7 @@ export type BookRow = {
 /** 现在还能再下卖单的量：T+1 可卖减去挂卖占用，不足记 0（台账包 sellableBreakdown 的 sellable）；非品种的分组行是 null。 */
 export function sellableNow(row: Pick<BookRow, 'avail' | 'reserved'>): string | null {
   if (row.avail === null) return null
-  const left = dec(row.avail)
-    .abs()
-    .minus(dec(row.reserved ?? '0'))
-  return canon(left.gt(0) ? left : ZERO)
+  return canon(sellBalance(dec(row.avail).abs(), dec(row.reserved ?? '0')))
 }
 
 export type BookTotals = {
@@ -190,6 +192,8 @@ export type BookTree = {
   totals: BookTotals
   /** 仓位所在的账户（按短码排）。 */
   accounts: BookAccount[]
+  /** 聚合用的叶行：头部的合计（book-overview.ts）用同一份，跟表对得上。 */
+  leaves: readonly BookLeaf[]
 }
 
 const sumOf = (values: readonly (Money | null)[]): Money[] | null => {
@@ -271,6 +275,10 @@ function aggregate(leaves: readonly BookLeaf[], sameInstrument: boolean, riskOf:
     fees: sumMoney(leaves.flatMap((leaf) => leaf.fees)),
     takeProfit: null,
     stopLoss: null,
+    stopDistance: held.reduce<number | undefined>((nearest, leaf) => {
+      const gap = stopDistance(leaf)
+      return gap !== undefined && (nearest === undefined || gap < nearest) ? gap : nearest
+    }, undefined),
     risk: nearestRisk(held.map(riskOf)),
     legs: held.map(closeLegOf),
     sources: leaves.map((leaf) => ({ accountId: leaf.account.id, instrument: leaf.instrument })),
@@ -280,7 +288,7 @@ function aggregate(leaves: readonly BookLeaf[], sameInstrument: boolean, riskOf:
 /** 全仓 / 逐仓。 */
 export const modeName = (mode: 'cross' | 'isolated'): string => (mode === 'cross' ? t`全仓` : t`逐仓`)
 
-type RiskOf = (leaf: BookLeaf) => PositionRisk | null
+export type RiskOf = (leaf: BookLeaf) => PositionRisk | null
 
 function leafRow(leaf: BookLeaf, view: BookView, showCurrency: boolean, riskOf: RiskOf): BookRow {
   const underSymbol = view === 'symbol' || view === 'symbolAccount'
@@ -331,6 +339,7 @@ function leafRow(leaf: BookLeaf, view: BookView, showCurrency: boolean, riskOf: 
     fees: leaf.fees,
     takeProfit: leaf.takeProfit,
     stopLoss: leaf.stopLoss,
+    stopDistance: stopDistance(leaf),
     risk: riskOf(leaf),
     legs: leaf.held ? [closeLegOf(leaf)] : [],
     sources: [{ accountId: leaf.account.id, instrument: leaf.instrument }],
@@ -401,7 +410,7 @@ function groupRow(
 }
 
 /** 台账 → 叶行 → 按视角聚合的树（还没排序、没展开）。 */
-export function buildBook(input: BookInput, view: BookView, margins: MarginViews = new Map()): BookTree {
+export function bookRisk(input: BookInput, margins: MarginViews): RiskOf {
   const accountOf = new Map(input.accounts.map((account) => [account.id, account]))
   const riskOf: RiskOf = (leaf) =>
     leaf.held
@@ -416,7 +425,18 @@ export function buildBook(input: BookInput, view: BookView, margins: MarginViews
           margin: margins.get(leaf.account.id),
         })
       : null
-  const leaves = bookLeaves(input)
+  return riskOf
+}
+export type LotOf = (instrument: string) => ContractLot | null
+export function buildBook(
+  input: BookInput & { lotOf?: LotOf },
+  view: BookView,
+  margins: MarginViews = new Map(),
+): BookTree {
+  return groupBook(bookLeaves(input), view, bookRisk(input, margins), input.lotOf)
+}
+
+export function groupBook(leaves: readonly BookLeaf[], view: BookView, riskOf: RiskOf, lotOf?: LotOf): BookTree {
   const showCurrency = new Set(leaves.filter((leaf) => leaf.currency !== '').map((leaf) => leaf.currency)).size > 1
   const keyOf = (leaf: BookLeaf): string =>
     view === 'account'
@@ -434,6 +454,8 @@ export function buildBook(input: BookInput, view: BookView, margins: MarginViews
     return { row, children }
   })
   groups.sort((a, b) => byOrder(a.row, b.row))
+  for (const row of groups.flatMap((group) => [group.row, ...group.children]))
+    if (row.instrument !== null) row.lot = lotOf?.(row.instrument) ?? null
 
   const held = leaves.filter((leaf) => leaf.held)
   const valued = leaves.filter((leaf) => leaf.mv !== null)
@@ -452,7 +474,7 @@ export function buildBook(input: BookInput, view: BookView, margins: MarginViews
   const accounts = [...new Map(leaves.map((leaf) => [leaf.account.id, leaf.account])).values()].sort(
     (a, b) => a.index - b.index,
   )
-  return { view, groups, totals, accounts }
+  return { view, groups, totals, accounts, leaves }
 }
 
 const byOrder = (a: { order: string }, b: { order: string }): number =>
@@ -468,6 +490,13 @@ export function openPnlPercent(row: BookRow): Dec | null {
   if (row.holdings === 0 || row.qty === null) return null
   if (row.kind === 'group' && new Set(row.legs.map((leg) => dec(leg.qty).gt(0))).size > 1) return null
   return priceMovePercent(row.qty, row.avgPrice, row.mark)
+}
+
+export function stopDistance(row: Pick<BookRow, 'mark' | 'last' | 'stoppedAt' | 'stopLoss'>) {
+  const price = row.mark ?? row.last
+  return row.stoppedAt === null && price && Number(price) > 0 && row.stopLoss !== null
+    ? Math.abs(Number(row.stopLoss) / Number(price) - 1) * 100
+    : undefined
 }
 
 /** 列头排序用的值：数值列给十进制字符串或数字，文字列给字，没有值给 undefined（排最后）。 */
@@ -486,6 +515,8 @@ export function sortValue(row: BookRow, column: string): string | number | undef
       return row.last ?? undefined
     case 'liquidation':
       return row.holdings === 1 ? (row.risk?.liquidationPrice ?? undefined) : undefined
+    case 'stopDistance':
+      return row.stopDistance
     case 'liqDistance':
       return row.risk?.percent ?? undefined
     case 'margin':

@@ -3,7 +3,7 @@
 - **先补测试再改行为。** 交付前 `pnpm test`、`pnpm typecheck`、`pnpm build` 都要过；动了界面、图表或启动与连接的路径再跑 `pnpm test:e2e`（只有冒烟集，见下），改了界面还要自己点一遍、贴截图。
 - **开发中用快门禁 `pnpm test:quick`**（`scripts/test-quick.mjs`，#1008）：取相对主干 main 的改动（含未提交与未跟踪；远端按地址认 `XartLab/KATANAview`，
   不认名字，#2294），只对改动文件跑 `vp check`，
-  跑结构与[决定检查](../agents/domain.md)。除 import 图上的相关单测，还按改动、直接依赖与业务流程补跑对端单测，例如改 A 股存档也查内置工具的交易日。删除或改名也按原路径匹配。指定测试若未被测试框架识别或未入执行清单，快检失败。关联测试通过仅说明覆盖到的条件成立，用户流程仍要核对未测环节和跳过的步骤。
+  跑结构与[决定检查](../agents/domain.md)。扫整个仓库的测试（读目录或 `git ls-files`，不在 import 图上）有改动就全跑，不占预算（#3541）；不用登记，按源码认（`scripts/quick-related.mjs` 的 `scansRepo`：测试自己或它引到的测试辅助模块里有列目录、列仓库文件的调用），慢测试清单里的除外。除 import 图上的相关单测，还按改动、直接依赖与业务流程补跑对端单测，例如改 A 股存档也查内置工具的交易日。删除或改名也按原路径匹配。指定测试若未被测试框架识别或未入执行清单，快检失败。关联测试通过仅说明覆盖到的条件成立，用户流程仍要核对未测环节和跳过的步骤。
   knip、文档链接、许可证、内部名、国际化、包打包留给[本机整批门禁](local-ci.md)。
   `TEST_QUICK_BASE=HEAD pnpm test:quick` 把基准换成 HEAD（只看还没提交的改动）。
   **相关单测有预算（#2232）**：先用 `scripts/list-related-tests.mjs`（vitest Node API，只列不跑）列出每个改动文件的相关测试；超过 `QUICK_TEST_FILE_BUDGET`（80，`scripts/quick-related.mjs`）个的枢纽文件
@@ -16,6 +16,17 @@
   列不出相关测试算失败（不再退回 `vitest related --passWithNoTests`）；基准找不到、git 出错直接停（不再退回只看未提交的改动）；
   没有单测引到的改动文件会点名列出。文件多时按命令行长度分批（Windows 经 `vp.cmd` 走 cmd.exe，上限 8191 字符）。
   Windows 上要用 `pnpm test:quick` 启动（直接 `node scripts/test-quick.mjs` 拿不到 pnpm 的路径，会直接退出说明）。
+- **单个功能的验收命令写在[功能表](../product/features.md)备注里**，按功能名查：`pnpm decisions "止盈止损"`。例：止盈止损
+  `pnpm test:exits`（A 股、永续两个市场的模拟盘）。
+- **止盈止损的随机测试**（[exits.hegel.test.ts](../../packages/service/src/trading/exits.hegel.test.ts)）：[Hegel](https://hegel.dev/typescript) 随机排「开、加、平、改、撤、断线、急停」，
+  跑在假币安、假 OKX、模拟盘上，每一步拿交易所上实际挂着的单跟用户要的比；动作和性质在 [exits-machine.ts](../../packages/service/src/dev/exits-machine.ts)。
+  红了会缩到最短的几步，照着写一条固定用例再修；反例记在本机 `.hegel/`，重跑先试它。每个场子 30 例，列在慢测试里，快门禁只在改到它自己时跑；
+  改止盈止损的大块时多跑一些：`EXITS_CASES=500 pnpm vp test run packages/service/src/trading/exits.hegel.test.ts`。
+  性质不许为了变绿放宽：要么是真问题，要么写明依据（哪段代码、哪条规则）。
+- **机器忙时也要稳**（#3624，不靠重试、不放长等待）：
+  - 单测里起开发服务器加真浏览器的，起好以后先用 [warmUp](../../src/ui/browser-test-support.ts) 打开一次：第一次编译算准备工作，在 `beforeAll` 里做完。
+  - 假 HTTP 服务器用 [listenFake](../../packages/service/src/dev/listen-fake.ts) 监听：不主动关空闲连接，测试卡住几秒也不会 `ECONNRESET`。
+  - 产品是「几秒内最多试 N 次」的，端到端只断言先后顺序和上限；正好 N 次在单元测试里用假时钟断言（例：`direct.test.ts` 的「平仓前撤挂单」）。
 - **单测的隔离**：`vite.config.ts` 的 `test.projects` 分两个 project。`shared` 不隔离（同一 worker 里的文件共用已求值的模块，全量约省三分之一时间），
   `isolated` 每个文件一个全新环境。依赖全局单例、`vi.mock` 状态或端口的测试放进 `ISOLATED` 列表；新测试若在 `shared` 里被别的文件带红，把它加进去，别靠放宽断言。
 - **结构检查**（`pnpm lint:structure`，`pnpm test` 会先跑）：命名、组件文件与组件同名、依赖方向。规则改动要单独提交、写明理由。

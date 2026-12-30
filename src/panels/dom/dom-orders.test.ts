@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import { clickOrder, mineByIndex, type DomOrderMark } from './dom-orders'
+import { clickOrder, clickStop, mineByIndex, type DomOrderMark } from '../ledger-tables/click-orders'
 
 const mark = (patch: Partial<DomOrderMark> & Pick<DomOrderMark, 'id' | 'side' | 'ticks'>): DomOrderMark => ({
   stop: false,
@@ -61,4 +61,13 @@ describe('我的挂单按档位归行', () => {
     expect(cells.get(21)).toEqual({ buy: 0, sell: 3, stop: true, ids: ['c'] })
     expect(cells.size).toBe(2)
   })
+})
+
+it('指定下止损：中间的列取挂得上的那一侧，买单列、卖单列照列', () => {
+  const at = (column: string, ticks: number) => clickStop({ column, ticks, bidTicks: 100, askTicks: 102 })
+  expect(at('price', 90)).toEqual({ side: 'sell', kind: 'stop' })
+  expect(at('sells', 110)).toEqual({ side: 'buy', kind: 'stop' })
+  expect(at('bids', 90)?.side).toBe('buy')
+  expect(at('asks', 110)?.side).toBe('sell')
+  expect(clickStop({ column: 'price', ticks: 90, bidTicks: null, askTicks: 102 })).toBeNull()
 })

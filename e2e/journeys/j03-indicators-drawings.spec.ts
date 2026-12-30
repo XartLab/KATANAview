@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Page } from '@playwright/test'
-import { chart, clickChartTool, expect, openAndConnect, test } from './app'
+import { chart, chartBar, clickChartTool, expect, openAndConnect, test } from './app'
 
 // J03 指标、绘图，下次还在（docs/product/journeys.md）：参考 TradingView。连上模拟行情，加两个指标、改一个的参数，
 // 画趋势线和斐波那契回撤，存成图表模板，刷新页面后都还在。断言的都是用户看到的：图例里的指标与参数、对象树里的绘图、
@@ -52,7 +52,7 @@ async function plotClick(page: Page, x: number, y: number) {
 /** 从指标窗搜一个指标，回车加到图上。 */
 async function addIndicator(page: Page, query: string) {
   // 加过指标后按钮上带个数（「指标 1」）。
-  await chart(page)
+  await chartBar(page)
     .getByRole('button', { name: /^指标( \d+)?$/ })
     .click()
   const dialog = page.getByRole('dialog', { name: '指标' })
@@ -88,7 +88,7 @@ test('J03 指标、绘图，下次还在', async ({ page, lane: _lane }) => {
     await expect(legend('EMA 20')).toHaveCount(1)
     await addIndicator(page, 'RSI')
     await expect(legend('RSI 14')).toHaveCount(1)
-    await expect(chart(page).getByRole('button', { name: '指标 2' })).toBeVisible()
+    await expect(chartBar(page).getByRole('button', { name: '指标 2' })).toBeVisible()
     const before = await plot(page)
     await clickChartTool(page, /^设置(?:…|$)/)
     await page.locator('.kc-dock-object.is-menu').click()
@@ -130,7 +130,7 @@ test('J03 指标、绘图，下次还在', async ({ page, lane: _lane }) => {
   })
   await test.step('5. 刷新页面以后，指标、画图、模板都还在。', async () => {
     await page.reload()
-    await expect(chart(page).getByRole('button', { name: /^品种：SIM1USDT-PERP\.SIM/ })).toBeVisible({
+    await expect(chartBar(page).getByRole('button', { name: /^品种：SIM1USDT-PERP\.SIM/ })).toBeVisible({
       timeout: 20_000,
     })
     await expect(legend('EMA 50')).toHaveCount(1)
@@ -139,7 +139,7 @@ test('J03 指标、绘图，下次还在', async ({ page, lane: _lane }) => {
     expect(await objectTree(page)).toContain('斐波那契回撤')
     // 图表格收窄后工具条会把「图表模板」收进「更多工具」，走用户实际看到的一条路。
     await page.setViewportSize({ width: 900, height: 900 })
-    await chart(page).getByRole('button', { name: '更多工具' }).click()
+    await chartBar(page).getByRole('button', { name: '更多工具' }).click()
     const more = page.getByRole('menu', { name: '更多工具' })
     await more.getByRole('menuitem', { name: /^图表模板/ }).hover()
     await expect(page.getByRole('menuitemcheckbox', { name: /J03 模板/ })).toBeChecked()

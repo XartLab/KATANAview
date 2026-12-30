@@ -17,7 +17,15 @@ import {
   strategyReview,
   type PriorTradeAnswer,
 } from './analysis'
-import { engineKey, fillSelection, instanceKey, orderSelection, selectionFor, type Selection } from './selection'
+import {
+  engineKey,
+  fillSelection,
+  instanceCostTrips,
+  instanceKey,
+  orderSelection,
+  selectionFor,
+  type Selection,
+} from './selection'
 import type { StrategyInstance, StrategyView } from './types'
 
 // 页签切换会卸载面板。只按宿主和窗格记选择，行情与台账始终从新快照解析。
@@ -61,6 +69,7 @@ export function useInstanceView(ctx: PanelContext, source: EngineView | null, no
     () => strategyReview({ selected, symbol, order, fill }, data),
     [data, selected, symbol, order, fill],
   )
+  const costTrips = useMemo(() => instanceCostTrips(data, selected), [data, selected])
   const baseCosts = useMemo(() => costFillsOf(selected, data), [data, selected])
   // 引擎策略的成交没有到达价：事后问服务存的逐笔成交。问过的不再问；服务读不到就保持缺基准，手续费部分照常。
   const [prior, setPrior] = useState<ReadonlyMap<string, PriorTradeAnswer>>(new Map())
@@ -107,6 +116,7 @@ export function useInstanceView(ctx: PanelContext, source: EngineView | null, no
     selected,
     scope,
     costFills,
+    costTrips,
     costPending,
     symbol,
     order,

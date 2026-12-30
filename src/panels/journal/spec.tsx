@@ -29,6 +29,8 @@ import { BENCHMARKS, ROUND_SORT } from '../ledger-tables/nav-view'
 import { roundColumnSpecs } from '../ledger-tables/round-columns'
 import { messageText, PERIODS } from '@katanaview/ledger'
 import { lazyBody } from '../kit/lazy-body'
+import { todayField, regularTools } from '../kit/today-view'
+const Attribution = lazyBody(() => import('./TodayAttribution'), 'TodayAttribution')
 
 const JournalBody = lazyBody(() => import('./JournalBody'), 'JournalBody')
 
@@ -38,6 +40,8 @@ const JournalBody = lazyBody(() => import('./JournalBody'), 'JournalBody')
 // 夏普的年化天数在设置窗的「统计」页。补录、导入、待确认、整库导出 / 导入 / 重置的对话框跟四张表共用（ledger-tables）。
 
 const fields: FieldSpec[] = [
+  todayField,
+  { key: 'todayFocus', label: msg`今天的筛选`, tab: 'today', type: 'text', default: '' },
   { key: 'page', label: msg`页`, tab: 'view', type: 'enum', default: 'trips', options: PAGES },
   {
     key: 'period',
@@ -118,8 +122,16 @@ export const journalSpec: PanelSpec = {
     ...executionsColumnSpecs,
     ...roundColumnSpecs,
   ],
-  tools: [groupTool, pendingTool, addExecutionTool, importCsvTool, exportTradesTool, dataTool, tableSettingsTool],
-  Body: JournalBody,
+  tools: regularTools([
+    groupTool,
+    pendingTool,
+    addExecutionTool,
+    importCsvTool,
+    exportTradesTool,
+    dataTool,
+    tableSettingsTool,
+  ]),
+  Body: ({ ctx }) => (ctx.settings.todayView ? <Attribution ctx={ctx} /> : <JournalBody ctx={ctx} />),
   dialogs: { ...LEDGER_DIALOGS, exportTrades: ExportDialog },
   // 台账不需要连接；有没有成交由主体自己写空态。
   status: () => 'ready',

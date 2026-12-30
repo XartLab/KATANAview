@@ -269,6 +269,34 @@ describe('桥的帧', () => {
     )
   })
 
+  it('实例行的 close_unfinished 只在 true 时带出来；没带、false、读不懂都当没有', () => {
+    const row = {
+      id: 'trend-btc',
+      catalog_id: 'trend_donchian',
+      catalog_version: '1.0.0',
+      account: 'OKX-001',
+      symbols: ['BTC-USDT-SWAP.OKX'],
+      params: {},
+      state: 'running',
+    }
+    const parse = (patch: object) =>
+      engineSnapshotSchema.parse({
+        v: 2,
+        type: 'snapshot',
+        engine: { node: 'katana-engine', exec: 'okx-demo', venue: 'OKX', state: 'running', ts: START },
+        account: { account_id: null, balances: [] },
+        strategies: [],
+        orders: [],
+        fills: [],
+        positions: [],
+        instances: [{ ...row, ...patch }],
+      }).instances[0]!
+    expect(parse({ close_unfinished: true }).closeUnfinished).toBe(true)
+    for (const patch of [{}, { close_unfinished: false }, { close_unfinished: 'yes' }])
+      expect(parse(patch)).not.toHaveProperty('closeUnfinished')
+    expect(parse({ close_unfinished: 'yes' }).id).toBe('trend-btc')
+  })
+
   it('AI 最近的回答照读；没有这个键、或形状不对就没有列表，帧照收', () => {
     const answers = (ai_answers?: unknown) =>
       engineSnapshotSchema.parse({
@@ -658,18 +686,18 @@ describe('没挂保护止损的品种', () => {
 })
 
 describe('实例的 op', () => {
-  it('八个 op 只给 ui；每个都是 request', () => {
+  it('九个 op 只给 ui；每个都是 request', () => {
     const ops = Object.keys({ ...ENGINE_INSTANCE_OPS, ...ENGINE_CLAIM_OPS }).concat(
       'engine.instance.setParams',
     ) as (keyof typeof ENGINE_OPS)[]
-    expect(ops).toHaveLength(8)
+    expect(ops).toHaveLength(9)
     for (const op of ops) {
       expect(ENGINE_OPS[op].kind).toBe('request')
       expect(ENGINE_OPS[op].roles).toEqual(['ui'])
     }
     const { frames, open } = setup('agent', { watch: () => () => {}, stop: async () => ({ ok: true }), ...noInstance })
     for (const [index, op] of ops.entries()) open(`a${index}`, op, { id: 'i-1', params: {} })
-    expect(frames.map((frame) => frame.type === 'error' && frame.code)).toEqual(Array(8).fill('forbidden'))
+    expect(frames.map((frame) => frame.type === 'error' && frame.code)).toEqual(Array(9).fill('forbidden'))
   })
 
   it('pause / stopEntries / resume / stop：原因去空白，指令名对得上；参数 .strict()', async () => {
@@ -1197,6 +1225,76 @@ describe('实例上限与启动预估的帧', () => {
     expect(params.safeParse({ ...base, values: { maxNotional: '10' } }).success).toBe(true)
     for (const values of [{}, { maxNotional: '0' }, { max_daily_loss: '1' }])
       expect(params.safeParse({ ...base, values }).success).toBe(false)
+  })
+})
+
+describe('平仓并停止（k-atana#3764）', () => {
+  const row = {
+    id: 'trend-btc',
+    catalog_id: 'trend_donchian',
+    catalog_version: '1.0.0',
+    account: 'OKX-001',
+    symbols: ['BTC-USDT-SWAP.OKX'],
+    params: {},
+    state: 'entries_stopped',
+  }
+  const parse = (extra: Record<string, unknown>) =>
+    engineSnapshotSchema.parse({
+      v: 2,
+      type: 'snapshot',
+      engine: { node: 'n', exec: 'sandbox', venue: 'OKX', state: 'running', ts: 1 },
+      account: { account_id: null, balances: [] },
+      strategies: [],
+      instances: [{ ...row, ...extra }],
+      orders: [],
+      fills: [],
+      positions: [],
+    }).instances[0]!
+
+  it.each(['', ' ', 'abc', '-1', 'Infinity', '1e309', '0x10'])('数量 %j 无效时整张平仓清单不可用', (quantity) => {
+    const row = { instrument_id: 'BTC-USDT-SWAP.OKX', side: 'LONG', quantity: '1E-2' }
+    const bad = { ...row, quantity }
+    const mixed = parse({ own_positions: [row, bad] })
+    expect(mixed.ownPositions).toBeUndefined()
+    expect(mixed.invalidClosePositions).toBe(true)
+    const unconfirmed = parse({ own_positions: [row], unconfirmed_positions: [bad] })
+    expect(unconfirmed.ownPositions).toBeUndefined()
+    expect(unconfirmed.invalidClosePositions).toBe(true)
+  })
+
+  it('清单接受零和引擎的十进制指数写法', () => {
+    const row = { instrument_id: 'BTC-USDT-SWAP.OKX', side: 'LONG', quantity: '1E-2' }
+    expect(parse({ own_positions: [row, { ...row, quantity: '0' }] }).ownPositions?.map((p) => p.quantity)).toEqual([
+      '0.01',
+      '0',
+    ])
+  })
+
+  it('own_positions 原样带出；没带、有一行读不懂都当没带', () => {
+    const own = { instrument_id: 'BTC-USDT-SWAP.OKX', side: 'LONG', quantity: '2E-2' }
+    expect(parse({ own_positions: [own] }).ownPositions).toEqual([
+      { instrumentId: 'BTC-USDT-SWAP.OKX', side: 'LONG', quantity: '0.02' },
+    ])
+    expect(parse({ own_positions: [] }).ownPositions).toEqual([])
+    expect(parse({}).ownPositions).toBeUndefined()
+    expect(parse({ own_positions: [own, { instrument_id: 'x' }] }).ownPositions).toBeUndefined()
+    expect(parse({ own_positions: [{ ...own, side: 'FLAT' }] }).ownPositions).toBeUndefined()
+  })
+
+  it('unconfirmed_positions 单独带出；读不懂时连 own_positions 也不认', () => {
+    const row = { instrument_id: 'BTC-USDT-SWAP.OKX', side: 'SHORT', quantity: '1' }
+    expect(parse({ own_positions: [], unconfirmed_positions: [row] })).toMatchObject({
+      ownPositions: [],
+      unconfirmedPositions: [{ instrumentId: 'BTC-USDT-SWAP.OKX', side: 'SHORT', quantity: '1' }],
+    })
+    expect(parse({ own_positions: [], unconfirmed_positions: [] })).not.toHaveProperty('unconfirmedPositions')
+    expect(parse({ own_positions: [row], unconfirmed_positions: [{ side: 'LONG' }] }).ownPositions).toBeUndefined()
+  })
+
+  it('指令名与回执', () => {
+    expect(ENGINE_INSTANCE_OPS['engine.instance.closeStop']).toBe('close_stop')
+    const ack = { v: 2, type: 'ack', cmd: 'instance.close_stop', id: 'trend-btc', ok: false, message: '读不到持仓' }
+    expect(engineAckSchema.parse(ack)).toMatchObject({ ok: false, message: '读不到持仓' })
   })
 })
 

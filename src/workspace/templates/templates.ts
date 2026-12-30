@@ -23,13 +23,14 @@ import { buildLayout, type LayoutSpec, type WorkspaceSpec } from '../workspace-s
 // 交易所 · 加密货币一组（#2279）照 OKX 网页版「我的工作区 › 布局模板」（BTC/USDT 现货，未登录，2026-11-23 实操）：
 // 标准、专业（左 / 右）、K 线交易、多图。它的期权布局没有收：目录里还没有期权 T 型报价面板，模板里不放「未实装」格。
 
-export type TemplateGroup = BoardGroup | 'crypto'
+export type TemplateGroup = BoardGroup | 'crypto' | 'trading'
 
 /**
  * 「从模板新建」里的分组：A 股先是我们自己的「全天看盘」（#3124），其后六组照复盘吧（analysis/board.ts 的 BOARD_GROUPS），交易所一组在后。
  * markets 是这一组对口的市场，跟面板目录的 markets 同一个意思（catalog.ts 的 availableIn），排序用。
  */
 export const TEMPLATE_GROUPS: readonly { id: TemplateGroup; name: () => string; markets?: readonly MarketScope[] }[] = [
+  { id: 'trading', name: () => t`交易` },
   // 「通用」组（#2236 的交易布局）不限市场，其余复盘吧分组只对口 A 股。
   ...BOARD_GROUPS.map((group) => (group.id === 'general' ? group : { ...group, markets: ['cn'] as const })),
   { id: 'crypto', name: () => t`交易所 · 加密货币`, markets: ['crypto'] },
@@ -237,6 +238,7 @@ const review = (): WorkspaceSpec => ({
               {
                 kind: 'chart',
                 group: 'A',
+                symbol: '000001.XSHG',
                 // 分时预设的设置（intraday-preset.ts）：进了分时模式，点日线换日才跟着定位。
                 settings: { timeframe: 'M1', chartType: 'baseline', baselineAtPrevClose: true, axisCountdown: 'off' },
                 title: t`个股分时`,
@@ -288,7 +290,7 @@ export function withFirstScreen(
   }
 }
 
-// 交易所模板的格子：面板都进联动组 A（换一处品种，整个工作区跟着换），品种空着，连上数据源后由图表空态的一键按钮选（同首屏默认工作区）。
+// 交易所模板在 A 组联动。新建时由控制器按已开启的行情源选品种，恢复布局时保留模板原值。
 const cell = (...kinds: PanelKind[]): LayoutSpec => ({ panels: kinds.map((kind) => ({ kind, group: 'A' as const })) })
 const row = (ratio: number, first: LayoutSpec, second: LayoutSpec): LayoutSpec => ({
   split: 'row',
@@ -345,7 +347,7 @@ const tradingDeskLayout = (): LayoutSpec =>
 const wideDeskName = () => t`四格交易`
 
 // OpenMarket 期货页（2026-12-22 实测，#2983）：1108px 中盘口占 332px，左侧主图占 552/752。
-// 盘口贯穿全高，切换底部账户页签不挤压报价梯。沿用 A 组联动，不预填品种。
+// 盘口贯穿全高，切换底部账户页签不挤压报价梯。沿用 A 组联动。
 const orderFlowName = () => t`盘口盯盘`
 
 const CRYPTO_TEMPLATES: readonly WorkspaceTemplate[] = [
@@ -410,7 +412,39 @@ export function tradingDeskTree(
   return specTree(wideDeskLayout(), () => ids[index++])
 }
 
+// #3527：仓位簿和成交、委托表各占一行，沿用工作台页签和表内滚动。
+function today(): WorkspaceSpec {
+  const view = (kind: PanelKind, title: string) => ({ kind, title, group: 'A' as const, settings: { todayView: true } })
+  return {
+    name: t`今天`,
+    layout: column(
+      0.31,
+      cell('today'),
+      column(
+        0.36,
+        row(
+          0.31,
+          { panels: [view('inbox', t`要我处理的`)] },
+          row(0.44, { panels: [view('journal', t`谁赚谁亏`)] }, { panels: [view('news', t`今天的消息`)] }),
+        ),
+        column(
+          0.5,
+          { panels: [{ ...view('positions', t`持仓与风险`), settings: { todayView: true, view: 'symbolAccount' } }] },
+          { panels: [view('trades', t`今日成交`), view('orders', t`今日委托`)] },
+        ),
+      ),
+    ),
+  }
+}
+
 export const WORKSPACE_TEMPLATES: readonly WorkspaceTemplate[] = [
+  {
+    id: 'today',
+    group: 'trading',
+    name: () => t`今天`,
+    description: () => t`看今天的盈亏、成交、持仓风险、相关消息和待办`,
+    spec: today,
+  },
   // 「通用」组按任务排：监控在前，交易其次（#2355）。
   {
     id: 'monitor',

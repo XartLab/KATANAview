@@ -30,12 +30,19 @@ export type OkxMeta = {
   minSz?: number
   /** 最小价位（tickSz）有几位小数。 */
   priceDecimals?: number
+  tickSize?: number
 }
+
+/**
+ * 张数和面值都是有限位小数，乘出来的二进制尾差（3 × 0.1 = 0.30000000000000004）要去掉：
+ * 台账按交易所的步长核对数量，带尾差的合法成交会被整笔拒掉。15 位有效数字是双精度保得住的十进制位数。
+ */
+export const exactAmount = (value: number) => Number(value.toPrecision(15))
 
 /** 数量换成基础币：sz 是 OKX 给的数量（现货基础币、永续张数），price 是那一笔 / 那一档的价格。 */
 export function baseAmount(meta: OkxMeta, sz: number, price: number): number {
   if (meta.product === 'spot') return sz
-  return meta.inverse ? (price > 0 ? (sz * meta.ctVal) / price : 0) : sz * meta.ctVal
+  return meta.inverse ? (price > 0 ? (sz * meta.ctVal) / price : 0) : exactAmount(sz * meta.ctVal)
 }
 
 const clean = (value: number) => Number(value.toPrecision(12))
@@ -114,6 +121,7 @@ export function toInstrument(raw: OkxInstrument): { instrument: Instrument; meta
       ...(lot === null ? {} : { lotSz: lot }),
       ...(min === null ? {} : { minSz: min }),
       priceDecimals: decimals(raw.tickSz),
+      tickSize,
     },
   }
 }

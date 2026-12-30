@@ -65,7 +65,10 @@ export type HostMessage = InitMessage | ShutdownMessage | SystemProxyMessage
 /** 服务监听成功后告诉主进程用哪个端口。 */
 export type ReadyMessage = { type: 'ready'; port: number }
 
-export type ServiceMessage = ReadyMessage
+/** 面板起的引擎现在跑不跑：外壳关最后一个窗口前要先问（关了引擎跟着停）。 */
+export type EngineRunningMessage = { type: 'engine'; running: boolean }
+
+export type ServiceMessage = ReadyMessage | EngineRunningMessage
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null
 
@@ -126,7 +129,10 @@ export function parseHostMessage(data: unknown): HostMessage | null {
 }
 
 export function parseServiceMessage(data: unknown): ServiceMessage | null {
-  if (!isRecord(data) || data.type !== 'ready') return null
+  if (!isRecord(data)) return null
+  if (data.type === 'engine')
+    return typeof data.running === 'boolean' ? { type: 'engine', running: data.running } : null
+  if (data.type !== 'ready') return null
   const { port } = data
   if (typeof port !== 'number' || !Number.isInteger(port) || port < 1 || port > 65_535) return null
   return { type: 'ready', port }

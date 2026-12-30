@@ -3,6 +3,7 @@ import { useLingui } from '@lingui/react/macro'
 import { ExternalLink, Minimize2 } from 'lucide-react'
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
+import { addAppWindow } from '../../hotkeys/app-windows'
 import { installWorkspaceScroll } from '../../styles/workspace-scroll'
 import { Button } from '../../ui/Button'
 import { IconButton } from '../../ui/IconButton'
@@ -23,6 +24,10 @@ export function FloatButton() {
 // 浮窗只接管既有 DOM。没有第二个工作区、行情客户端或执行网关，来回移动不卸载订单草稿。
 function mountWindow(child: Window, host: HTMLElement, home: HTMLElement) {
   const doc = child.document
+  // 空白窗口没有 doctype，会按怪异模式排版：行高算法跟主窗口不同，图例的数字和标签对不齐。先写一个再挂样式。
+  doc.open()
+  doc.write('<!doctype html><html><head></head><body></body></html>')
+  doc.close()
   const source = home.ownerDocument
   const syncStyles = () => {
     const title = doc.title
@@ -108,11 +113,13 @@ export function FloatingPane({
     const close = () => popup.close()
     const disconnect = mountWindow(popup, host, parent)
     const stopScroll = installWorkspaceScroll(popup.document)
+    const forget = addAppWindow(popup)
     popup.addEventListener('pagehide', dock, { once: true })
     window.addEventListener('pagehide', close)
     return () => {
       popup.removeEventListener('pagehide', dock)
       window.removeEventListener('pagehide', close)
+      forget()
       stopScroll()
       disconnect()
       parent.append(host)

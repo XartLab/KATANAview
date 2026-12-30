@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: MIT
-// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@6d6e7ec (v0.10.0), src/standard/mcginley-dynamic.ts; see ./LICENSE.
+// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@33efa6f (v0.30.0), src/standard/mcginley-dynamic.ts; see ./LICENSE.
 /**
  * McGinley Dynamic Indicator
  *
  * An adaptive moving average that adjusts to market speed: it starts from the EMA of the source and then
  * follows MD = MD[1] + (src - MD[1]) / (length * (src / MD[1])^4).
+ *
+ * Reference: John McGinley.
  */
 
 import { getSourceSeries, ta, type IndicatorResult, type InputConfig, type PlotConfig, type Bar } from 'oakscriptjs'
@@ -17,7 +19,7 @@ export const defaultInputs: McGinleyDynamicInputs = {
   length: 14,
 }
 
-export const inputConfig: InputConfig[] = [{ id: 'length', type: 'int', title: 'Length', defval: 14, min: 1 }]
+export const inputConfig: InputConfig[] = [{ id: 'length', type: 'int', title: 'length', defval: 14, min: 1 }]
 
 export const plotConfig: PlotConfig[] = [{ id: 'plot0', title: 'McGinley Dynamic', color: '#2962FF', lineWidth: 1 }]
 

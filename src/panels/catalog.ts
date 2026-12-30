@@ -1453,6 +1453,11 @@ export const CATALOG: readonly CatalogEntry[] = [
         () => i18n._({ id: 'panel.replayTrading.reference', message: 'KATANA 量化 · TradingView Replay Trading' }),
       ),
       ours(
+        'today',
+        () => i18n._({ id: 'panel.today.title', message: '今天怎么样' }),
+        () => i18n._({ id: 'panel.today.reference', message: 'KATANA 量化 · 当日交易概览' }),
+      ),
+      ours(
         'riskBoard',
         () => i18n._({ id: 'panel.riskBoard.title', message: '风险看板' }),
         () => i18n._({ id: 'panel.riskBoard.reference', message: 'KATANA 量化 · 设计卡 RiskBoard' }),

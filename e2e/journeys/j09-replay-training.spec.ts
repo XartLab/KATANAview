@@ -2,7 +2,7 @@
 import type { Page } from '@playwright/test'
 import { FIXED_TIME } from '../support'
 import { fillDateTime } from '../date-time-input'
-import { addPanel, chart, expect, openAndConnect, setConfirmAbove, setTime, test } from './app'
+import { addPanel, chart, chartBar, expect, openAndConnect, setConfirmAbove, setTime, test } from './app'
 
 // J09 回放与训练（docs/product/journeys.md，产品稿场景 7）：参考 ATAS 回放、TradingView Bar Replay 与 Replay Trading。
 // 从全新浏览器起，连上模拟行情，克隆一张图留作实时图；在另一张图上开回放、跳到前一天，开回放账户、在下单面板下单，
@@ -21,10 +21,10 @@ test('J09 回放与训练', async ({ page, lane }) => {
   await test.step('1. 开回放，跳到历史某一天', async () => {
     await openAndConnect(page)
     // 克隆一张图留作实时图（同一格子里多一个标签，回放只开在第一张上）。
-    await chart(page).locator('.kc-pane-actions').click({ button: 'right' })
+    await chartBar(page).locator('.kc-pane-actions').click({ button: 'right' })
     await page.getByRole('menu', { name: '面板菜单' }).getByRole('menuitem', { name: '克隆面板' }).click()
     await expect(charts(page)).toHaveCount(2)
-    await chart(page).getByRole('button', { name: '回放', exact: true }).click()
+    await chartBar(page).getByRole('button', { name: '回放', exact: true }).click()
     await expect(replayBar(page)).toBeVisible()
     await replayBar(page).getByRole('button', { name: '选择日期…' }).click()
     const dialog = page.getByRole('dialog', { name: '选择回放起点' })

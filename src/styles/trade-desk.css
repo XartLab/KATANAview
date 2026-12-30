@@ -16,7 +16,7 @@
   align-items: center;
   /* OpenMarket 底栏（用户标注 1，2026-12-23），保留原区间控件。 */
   order: 1;
-  min-height: 36px;
+  min-height: 38px;
   gap: var(--space-2);
   padding-inline: var(--space-2);
   white-space: nowrap;
@@ -60,7 +60,7 @@
   border: 0;
 }
 /* 三个常用区间、完整下拉与日期入口在中等宽度同时显示。 */
-@container (260px <= width <= 380px) {
+@container (260px <= width <= 450px) {
   .kc-desk-range .kc-range-presets {
     display: flex;
   }
@@ -69,10 +69,16 @@
   }
 }
 
+.kc-trade-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
 .kc-trade-count {
   padding-inline: var(--space-1);
   border-radius: var(--radius-inner);
   background: var(--bg-300);
+  color: var(--ink-100);
   font-variant-numeric: tabular-nums;
 }
 

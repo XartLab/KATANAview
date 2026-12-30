@@ -140,6 +140,11 @@ export type FakeAccount = {
   positionSize(instId: string, posSide?: 'long' | 'short' | 'net'): string
   /** 随单算法单现在的数量（张）：带 sz 的是那个 sz，没带的是父单已成交量；不存在是 null。 */
   algoSize(attachAlgoClOrdId: string): string | null
+  /** 现在单独挂着的算法单（sz 是张数）和普通挂单。 */
+  resting(): {
+    algos: { side: 'buy' | 'sell'; sz: string; tpTriggerPx?: string; slTriggerPx?: string; reduceOnly: boolean }[]
+    orders: OkxOrderRaw[]
+  }
   /** 交易所侧撤掉一张条件单（不是我们撤的）：推 orders-algo（#1702）；随单挂的止盈止损（OCO 一整项）也一样。 */
   cancelAlgo(algoClOrdId: string): void
   /** 只发触发通知，子单等测试调用 triggerAlgo（algoPush: false）时才产生。 */
@@ -157,6 +162,8 @@ export type FakeAccount = {
 }
 
 export type FakeAccountHooks = {
+  /** 永续的下单步长（张）；不给是 1 张。 */
+  lotOf?: (instId: string) => number
   /** 往登录过的、订阅了这个频道的 WebSocket 连接推一条。 */
   push(channel: PrivateChannel, data: unknown[]): void
 }
@@ -173,6 +180,10 @@ const same = (a: string, b: string) => {
 const DAY_MS = 24 * 3600_000
 
 export function createFakeAccount(hooks: FakeAccountHooks) {
+  const wholeLots = (instId: string, sz: string) => {
+    const lots = Number(sz) / (hooks.lotOf?.(instId) ?? 1)
+    return Math.abs(lots - Math.round(lots)) < 1e-9
+  }
   let credentials = FAKE_CREDENTIALS
   let environment: 'demo' | 'live' = 'demo'
   let clockSkewMs = 0
@@ -300,6 +311,14 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
   const isOpen = (order: OkxOrderRaw) => order.state === 'live' || order.state === 'partially_filled'
   const typeOf = (instId: string) => (instId.endsWith('-SWAP') ? 'SWAP' : 'SPOT')
 
+  /** 单独挂着的算法单；随单挂的要等父单结束了才是单独一张。 */
+  const armedAlgos = () =>
+    [...algos.values()].filter((algo) => {
+      const parent = orders.get(algo.parent)
+      const armed = algo.triggerPx || algo.tpTriggerPx || algo.slTriggerPx
+      return algo.state === 'live' && armed && Number(algoSz(algo)) > 0 && !(parent && isOpen(parent))
+    })
+
   /** 不是私有路径返回 null（交给公开行情的路由）。 */
   function rest(
     method: string,
@@ -384,7 +403,10 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
                   algoClOrdId: found.algoClOrdId,
                   instId: found.instId,
                   state: found.state,
-                  ordType: found.algoId === undefined ? 'oco' : 'trigger',
+                  ordType: found.triggerPx ? 'trigger' : found.tpTriggerPx && found.slTriggerPx ? 'oco' : 'conditional',
+                  slTriggerPx: found.slTriggerPx,
+                  tpTriggerPx: found.tpTriggerPx,
+                  sz: found.sz,
                   triggerPx: found.triggerPx,
                   ordPx: found.orderPx,
                   ...(found.actualSide ? { actualSide: found.actualSide } : {}),
@@ -414,13 +436,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
           )
         case '/api/v5/trade/orders-algo-pending': {
           const types = (query.ordType ?? '').split(',')
-          const waiting = [...algos.values()]
-            // 随单挂的：父单结束了才是单独一张
-            .filter((algo) => {
-              const parent = orders.get(algo.parent)
-              const armed = algo.triggerPx || algo.tpTriggerPx || algo.slTriggerPx
-              return algo.state === 'live' && armed && Number(algoSz(algo)) > 0 && !(parent && isOpen(parent))
-            })
+          const waiting = armedAlgos()
             .map((algo) => ({
               algoId: algoIdOf(algo),
               algoClOrdId: algo.algoClOrdId,
@@ -565,7 +581,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
     // 现货模式（acctLv 1）的账户下合约单：OKX 回 51010（用户模拟盘实测，2026-11-07）
     if (instId.endsWith('-SWAP') && config.acctLv === '1')
       return failure('51010', "You can't complete this request under your current account mode", { clOrdId })
-    if (instId.endsWith('-SWAP') && !Number.isInteger(Number(sz)))
+    if (instId.endsWith('-SWAP') && !wholeLots(instId, sz))
       return failure('51121', 'Order quantity must be a multiple of the lot size', { clOrdId })
     if (hedgeMode() ? posSide !== 'long' && posSide !== 'short' : posSide !== undefined && posSide !== 'net')
       return failure('51000', 'Parameter posSide error', { clOrdId })
@@ -635,6 +651,8 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
     const posSide = typeof raw.posSide === 'string' ? raw.posSide : undefined
     const fail = (code: string, msg: string) => failure(code, msg, { algoId: '', algoClOrdId })
     const tpSl = raw.ordType === 'oco' || raw.ordType === 'conditional'
+    // 计划单不收只减仓（2026-12-29 OKX 模拟盘实测 XAU-USDT-SWAP）
+    if (raw.ordType === 'trigger' && raw.reduceOnly === true) return fail('51205', 'Reduce Only is not available.')
     const sides = [raw.tpTriggerPx, raw.slTriggerPx].filter((px) => Number(px) > 0).length
     if (
       !instId ||
@@ -646,11 +664,11 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
     if (!tpSl && !(Number(raw.triggerPx) > 0)) return fail('51000', 'Parameter error')
     if (!/^[A-Za-z][A-Za-z0-9]{0,31}$/.test(algoClOrdId)) return fail('51000', 'Invalid algoClOrdId')
     if (algos.has(algoClOrdId)) return fail('51016', 'Duplicated client order ID')
-    const orderPx = tpSl ? '-1' : String(raw.orderPx ?? '')
+    const orderPx = String((tpSl ? (raw.slOrdPx ?? raw.tpOrdPx) : raw.orderPx) ?? '')
     if (orderPx !== '-1' && !(Number(orderPx) > 0)) return fail('51000', 'Parameter orderPx error')
     if (instId.endsWith('-SWAP') && config.acctLv === '1')
       return fail('51010', "You can't complete this request under your current account mode")
-    if (instId.endsWith('-SWAP') && !Number.isInteger(Number(sz)))
+    if (instId.endsWith('-SWAP') && !wholeLots(instId, sz))
       return fail('51121', 'Order quantity must be a multiple of the lot size')
     if (hedgeMode() ? posSide !== 'long' && posSide !== 'short' : posSide !== undefined && posSide !== 'net')
       return fail('51000', 'Parameter posSide error')
@@ -710,20 +728,25 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
           algoClOrdId?: string
           algoId?: string
           newSz?: string
+          newSlTriggerPx?: string
+          newTpTriggerPx?: string
           newTriggerPx?: string
           newOrdPx?: string
         }
         const key = raw.algoClOrdId ?? [...algos.values()].find((item) => item.algoId === raw.algoId)?.algoClOrdId ?? ''
         const algo = algos.get(key)
-        if (!algo || algo.algoId === undefined || algo.state !== 'live')
+        if (!algo || algo.state !== 'live')
           return failure('51000', 'Algo order does not exist', { algoId: raw.algoId ?? '', algoClOrdId: key })
         algos.set(key, {
           ...algo,
-          ...(raw.newSz ? { sz: raw.newSz } : {}),
+          // 改过量的不再跟着父单的成交量走
+          ...(raw.newSz ? { sz: raw.newSz, followsFill: false } : {}),
+          ...(raw.newSlTriggerPx ? { slTriggerPx: raw.newSlTriggerPx } : {}),
+          ...(raw.newTpTriggerPx ? { tpTriggerPx: raw.newTpTriggerPx } : {}),
           ...(raw.newTriggerPx ? { triggerPx: raw.newTriggerPx } : {}),
           ...(raw.newOrdPx ? { orderPx: raw.newOrdPx } : {}),
         })
-        return success({ algoId: algo.algoId, algoClOrdId: key })
+        return success({ algoId: algoIdOf(algo), algoClOrdId: key })
       }
       case '/api/v5/trade/order':
         return place(parsed as Record<string, unknown>)
@@ -994,6 +1017,10 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
     positionSize(instId, posSide = 'net') {
       return String(held(instId, posSide))
     },
+    resting: () => ({
+      algos: armedAlgos().map((algo) => ({ ...algo, sz: algoSz(algo), reduceOnly: algo.reduceOnly === true })),
+      orders: [...orders.values()].filter(isOpen),
+    }),
     algoSize(id) {
       const algo = algos.get(id)
       return algo ? algoSz(algo) : null

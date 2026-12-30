@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Adjust, Bar, Liquidation, OrderEvent, Trade } from '@katanaview/chart/datafeed'
+import type { Adjust, Bar, Liquidation, OfflineData, OrderEvent, Trade } from '@katanaview/chart/datafeed'
 import { tradeColumnChunks } from './trade-columns.ts'
 import { encodeRecordedBars } from './recorded-bars.ts'
 import type { TradeArchiveInput, TradeArchiveStatus } from './trade-archive.ts'
@@ -149,6 +149,8 @@ type Channel = {
 type Context = {
   id: string
   signal: AbortSignal
+  /** 这条连接的角色。 */
+  role: Role
   /** 这个通道用的时钟：墙钟，或带 replay 时的那一段回放。 */
   clock: ServiceClock
   source: ServedSource
@@ -327,9 +329,21 @@ const REQUESTS: { [Op in OpName as (typeof OPS)[Op]['kind'] extends 'request' ? 
     const directory = await method(source.directory, 'directory')()
     return { one: { instruments: directory.instruments, quotes: [...directory.quotes] } }
   },
-  'bars.get': async ({ source, info, signal }, { symbol, interval, start, end, limit, adjust }) => ({
-    array: await feedOf(source).getBars({ symbol, interval, start, end, limit, signal, ...adjusted(info, adjust) }),
-  }),
+  'bars.get': async ({ source, info, signal, role }, { symbol, interval, start, end, limit, adjust, offline }) => {
+    let found: OfflineData | undefined
+    const array = await feedOf(source).getBars({
+      symbol,
+      interval,
+      start,
+      end,
+      limit,
+      signal,
+      ...adjusted(info, adjust),
+      // 离线历史只给界面看图：agent 角色（MCP 工具）带了也不算。
+      ...(offline === 'allow' && role === 'ui' ? { offline: (data: OfflineData) => void (found = data) } : {}),
+    })
+    return found ? { head: { offline: found }, array } : { array }
+  },
   'trades.get': async ({ source, signal }, { symbol, start, end, limit }) => {
     const feed = feedOf(source)
     return { trades: await method(feed.getTrades, 'getTrades').call(feed, { symbol, start, end, limit, signal }) }
@@ -401,16 +415,17 @@ const STREAMS: { [Op in OpName as (typeof OPS)[Op]['kind'] extends 'stream' ? Op
       (quotes) => ctx.data([...quotes]),
       (live, message) => ctx.status(live, message),
     ),
-  'bars.subscribe': (ctx, { symbol, interval, since, adjust }) => {
+  'bars.subscribe': (ctx, { symbol, interval, since, adjust, offline }) => {
     const feed = feedOf(ctx.source)
     const mode = adjusted(ctx.info, adjust)
     return resumableBars(
       ctx,
       (on) =>
         feed.subscribeBars(
-          { symbol, interval, ...mode },
+          { symbol, interval, ...mode, ...(offline === 'allow' && ctx.role === 'ui' ? { offline: true } : {}) },
           (bar) => on([bar]),
           (live, message) => ctx.status(live, message),
+          () => ctx.reset(),
         ),
       () => feed.getBars({ symbol, interval, start: since, limit: BARS_SINCE_MAX, signal: ctx.signal, ...mode }),
       since,
@@ -479,10 +494,11 @@ const STREAMS: { [Op in OpName as (typeof OPS)[Op]['kind'] extends 'stream' ? Op
       (live, message) => ctx.status(live, message),
     )
   },
-  'account.watch': (ctx) =>
+  'account.watch': (ctx, params) =>
     method(ctx.source.account, 'account').subscribe(
       (event) => ctx.data(event),
       (live, message) => ctx.status(live, message),
+      params.connection,
     ),
 }
 
@@ -884,6 +900,7 @@ export function createChannelServer(options: ChannelServerOptions): ChannelServe
       startedAt = Math.floor(clock.now())
       const ctx: Context = {
         id,
+        role,
         signal: channel.abort.signal,
         clock,
         source,

@@ -10,7 +10,9 @@ import { Segmented } from '../../../ui/Segmented'
 import { StatStrip, type StatItem } from '../../../ui/StatStrip'
 import { instrumentCode } from '../../ledger-tables/ledger-view'
 import {
+  COST_DIMENSIONS,
   costConclusion,
+  costTraceId,
   costReport,
   groupCosts,
   groupOrders,
@@ -25,7 +27,6 @@ import {
 import { fillKey } from './selection'
 import type { BoardFill, StrategyView } from './types'
 
-const DIMENSIONS: Dimension[] = ['venue', 'side', 'size', 'hour']
 const dash = '—'
 
 const grouped = (value: Dec, places: number) => value.toFormat(places)
@@ -36,7 +37,8 @@ const money = (value: string) => {
   const text = number.toPrecision(4).replace(/(\.\d*?[1-9])0+$/, '$1')
   return (text.split('.')[1]?.length ?? 0) < 2 ? number.toFixed(2) : text
 }
-const bps = (value: string) => {
+const bps = (value: string | null) => {
+  if (value === null) return dash
   const number = dec(value)
   return `${number.gt(0) ? '+' : ''}${grouped(number, 1)}`
 }
@@ -45,14 +47,25 @@ const feeList = (fees: readonly Fee[]) =>
     .filter((fee) => !dec(fee.amount).isZero())
     .map((fee) => `${money(fee.amount)} ${fee.currency}`)
     .join(' · ')
-const tone = (value: string) => (dec(value).gt(0) ? 'danger' : dec(value).lt(0) ? 'ok' : undefined)
+const tone = (value: string | null) =>
+  value === null ? undefined : dec(value).gt(0) ? 'danger' : dec(value).lt(0) ? 'ok' : undefined
 
 /** 从已平仓的毛盈亏里取这个计价币的。没有就是 null，不拿别的币种顶替。 */
 export type GrossByCurrency = ReadonlyMap<string, Dec>
 
+type CostPath = {
+  section?: string
+  dimensions: Dimension[]
+  drill?: { group: string; order?: string }
+}
+
+const sectionId = (section: CostSection) => `${section.basis}:${section.currency}`
+
 // 「成交与成本」：先给一句成本结论和分组，点进去看订单和成交；逐笔成交表在旁边一键切过去。
 export function CostPane({ view, gross, fills }: { view: StrategyView; gross: GrossByCurrency; fills: ReactNode }) {
   const { t } = useLingui()
+  // 切到成交明细再回来时，保留原批次。实例切换由上层的实例 key 隔离。
+  const [path, setPath] = useState<CostPath>({ dimensions: ['venue', 'side', 'size'] })
   const [mode, setMode] = useState<'cost' | 'fills'>('cost')
   return (
     <>
@@ -68,12 +81,28 @@ export function CostPane({ view, gross, fills }: { view: StrategyView; gross: Gr
           onValue={(next) => next && setMode(next as 'cost' | 'fills')}
         />
       </div>
-      {mode === 'cost' ? <CostView view={view} gross={gross} openFills={() => setMode('fills')} /> : fills}
+      {mode === 'cost' ? (
+        <CostView path={path} navigate={setPath} view={view} gross={gross} openFills={() => setMode('fills')} />
+      ) : (
+        fills
+      )}
     </>
   )
 }
 
-function CostView({ view, gross, openFills }: { view: StrategyView; gross: GrossByCurrency; openFills: () => void }) {
+export function CostView({
+  view,
+  gross,
+  openFills,
+  path,
+  navigate,
+}: {
+  view: StrategyView
+  gross: GrossByCurrency
+  openFills: () => void
+  path: CostPath
+  navigate: (path: CostPath) => void
+}) {
   const { t } = useLingui()
   const zone = useDisplayZone()
   const timeZone = zone === 'local' ? localZoneName() : zone === 'utc' ? 'UTC' : zone
@@ -82,22 +111,20 @@ function CostView({ view, gross, openFills }: { view: StrategyView; gross: Gross
     () => costReport(costFills, { truncated: !!selected?.fillsTruncated }),
     [costFills, selected?.fillsTruncated],
   )
-  const [sectionKey, setSectionKey] = useState<string | null>(null)
-  const [dimensions, setDimensions] = useState<Dimension[]>(['venue', 'side', 'size'])
-  const [drill, setDrill] = useState<{ group: string | null; order: string | null }>({ group: null, order: null })
-  const sectionId = (section: CostSection) => `${section.basis}:${section.currency}`
-  // 一笔滑点都算不出时，退到只算手续费的那几节，同样能分批、点进去。
-  const feeMode = report.sections.length === 0
-  const sections = feeMode ? report.feeSections : report.sections
-  const section = sections.find((item) => sectionId(item) === sectionKey) ?? sections[0]
+  const { dimensions, drill } = path
+  // 缺基准的订单也能单独下钻。不能把这部分手续费再加进有滑点的汇总。
+  const sections = useMemo(() => [...report.sections, ...report.feeSections], [report])
+  const section = sections.find((item) => sectionId(item) === path.section) ?? sections[0]
+  const feeMode = section?.basis === 'none'
+  const current = section && sectionId(section) === path.section ? drill : null
   const hourOf = useMemo(() => hourIn(timeZone), [timeZone])
   const groups = useMemo(
     () => (section ? groupCosts(section.rows, dimensions, hourOf) : []),
     [section, dimensions, hourOf],
   )
-  const group = groups.find((item) => item.key === drill.group)
+  const group = groups.find((item) => item.key === current?.group)
   const orders = useMemo(() => (group ? groupOrders(group) : []), [group])
-  const order = orders.find((item) => item.key === drill.order)
+  const order = orders.find((item) => item.key === current?.order)
   const fills = useMemo(() => new Map(selected?.fills.map((fill) => [fillKey(fill), fill])), [selected?.fills])
 
   const basisName: Record<CostBasis, string> = {
@@ -109,6 +136,7 @@ function CostView({ view, gross, openFills }: { view: StrategyView; gross: Gross
   const basisText = (basis: CostBasis | 'none') => (basis === 'none' ? t`只算手续费` : basisName[basis])
   const dimensionName: Record<Dimension, string> = {
     venue: t`场所`,
+    instrument: t`品种`,
     side: t`方向`,
     size: t`订单大小`,
     hour: t`时段`,
@@ -116,6 +144,8 @@ function CostView({ view, gross, openFills }: { view: StrategyView; gross: Gross
   const sizeName = (code: string, currency: string) => {
     const unit = currency
     switch (code) {
+      case 'none':
+        return `${t`订单大小`} ${dash}`
       case '<1k':
         return t`订单 <1千 ${unit}`
       case '1k-10k':
@@ -128,7 +158,8 @@ function CostView({ view, gross, openFills }: { view: StrategyView; gross: Gross
   }
   const labelOf = (labels: CostGroup['labels'], currency: string) => {
     const parts: string[] = []
-    if (labels.venue) parts.push(labels.venue)
+    if (labels.instrument) parts.push(labels.instrument)
+    else if (labels.venue) parts.push(labels.venue)
     if (labels.side) parts.push(labels.side === 'buy' ? t`买单` : t`卖单`)
     if (labels.size) parts.push(sizeName(labels.size, currency))
     if (labels.hour) parts.push(labels.hour === 'none' ? t`时间未知` : t`${labels.hour} 点`)
@@ -137,7 +168,8 @@ function CostView({ view, gross, openFills }: { view: StrategyView; gross: Gross
   const sentence = (labels: CostGroup['labels'], currency: string) => {
     const parts: string[] = []
     const side = labels.side === 'buy' ? t`买单` : labels.side === 'sell' ? t`卖单` : ''
-    if (labels.venue || side) parts.push(`${labels.venue ?? ''}${labels.venue && side ? ' ' : ''}${side}`)
+    const market = labels.instrument ?? labels.venue
+    if (market || side) parts.push([market, side].filter(Boolean).join(' '))
     if (labels.size) parts.push(sizeName(labels.size, currency))
     if (labels.hour) parts.push(labels.hour === 'none' ? t`时间未知` : t`${labels.hour} 点`)
     return parts.join(t`、`) || t`全部成交`
@@ -199,7 +231,7 @@ function CostView({ view, gross, openFills }: { view: StrategyView; gross: Gross
     {
       id: 'bps',
       label: t`合基点`,
-      value: dec(stats.notional).isZero() ? dash : bps(stats.costBps),
+      value: bps(stats.costBps),
       hint: feeMode ? t`只含手续费` : t`滑点 ${bps(stats.bps)}`,
       tone: !feeMode && tone(stats.costBps) === 'danger' ? 'danger' : 'neutral',
     },
@@ -216,11 +248,17 @@ function CostView({ view, gross, openFills }: { view: StrategyView; gross: Gross
     },
   ]
 
+  const open = (group?: string, order?: string) => {
+    const id = sectionId(section)
+    navigate({ dimensions, section: id, drill: group ? { group, order } : undefined })
+  }
   const toggleDimension = (dimension: Dimension) => {
-    setDimensions((current) =>
-      current.includes(dimension) ? current.filter((item) => item !== dimension) : [...current, dimension],
-    )
-    setDrill({ group: null, order: null })
+    navigate({
+      section: sectionId(section),
+      dimensions: dimensions.includes(dimension)
+        ? dimensions.filter((item) => item !== dimension)
+        : [...dimensions, dimension],
+    })
   }
 
   return (
@@ -249,10 +287,7 @@ function CostView({ view, gross, openFills }: { view: StrategyView; gross: Gross
               size="sm"
               variant="ghost"
               aria-pressed={item === section}
-              onClick={() => {
-                setSectionKey(sectionId(item))
-                setDrill({ group: null, order: null })
-              }}
+              onClick={() => navigate({ dimensions, section: sectionId(item) })}
             >
               {`${basisText(item.basis)} · ${item.currency} · ${item.stats.count}`}
             </Button>
@@ -271,7 +306,7 @@ function CostView({ view, gross, openFills }: { view: StrategyView; gross: Gross
         <>
           <div className="kc-cost-chips" role="group" aria-label={t`分组方式`}>
             <span className="kc-cost-note">{t`按`}</span>
-            {DIMENSIONS.map((dimension) => (
+            {COST_DIMENSIONS.map((dimension) => (
               <Button
                 key={dimension}
                 size="sm"
@@ -291,7 +326,7 @@ function CostView({ view, gross, openFills }: { view: StrategyView; gross: Gross
               title: labelOf(item.labels, currency),
               tag: item.enough ? undefined : t`样本少`,
               stats: item.stats,
-              open: () => setDrill({ group: item.key, order: null }),
+              open: () => open(item.key),
             }))}
           />
         </>
@@ -299,11 +334,7 @@ function CostView({ view, gross, openFills }: { view: StrategyView; gross: Gross
 
       {group && !order && (
         <>
-          <Crumb
-            back={() => setDrill({ group: null, order: null })}
-            backLabel={t`全部批次`}
-            title={labelOf(group.labels, currency)}
-          />
+          <Crumb back={() => open()} backLabel={t`全部批次`} title={labelOf(group.labels, currency)} />
           <CostRows
             label={t`这一批的订单`}
             head={[t`订单`, t`笔数`, t`基点`, t`花费`]}
@@ -311,7 +342,7 @@ function CostView({ view, gross, openFills }: { view: StrategyView; gross: Gross
               key: item.key,
               title: orderTitle(item, fills),
               stats: item.stats,
-              open: () => setDrill({ group: group.key, order: item.key }),
+              open: () => open(group.key, item.key),
             }))}
           />
         </>
@@ -323,7 +354,7 @@ function CostView({ view, gross, openFills }: { view: StrategyView; gross: Gross
           fills={fills}
           view={view}
           title={orderTitle(order, fills)}
-          back={() => setDrill({ group: group.key, order: null })}
+          back={() => open(group.key)}
           backLabel={labelOf(group.labels, currency)}
           basis={section.basis}
           basisName={basisText(section.basis)}
@@ -410,6 +441,7 @@ function OrderDetail({
   const [first] = order.rows
   const bench = first.fill.bench
   const board = fills.get(first.fill.key)
+  const orderId = costTraceId(order)
   const rows = [...order.rows].sort((a, b) => (a.fill.time ?? 0) - (b.fill.time ?? 0))
   const age = first.ageMs
   const ageText =
@@ -474,11 +506,20 @@ function OrderDetail({
           )
         })}
       </div>
-      {board && (
-        <Button size="sm" onClick={() => view.pickOrder(board)}>
-          {t`在图上看这张订单`}
-        </Button>
-      )}
+      <div className="kc-cost-chips">
+        {board && (
+          <Button size="sm" onClick={() => view.pickOrder(board)}>
+            {t`在图上看这张订单`}
+          </Button>
+        )}
+        {orderId ? (
+          <Button size="sm" onClick={() => view.trace({ orderId })}>
+            {t`查看订单追踪`}
+          </Button>
+        ) : (
+          <span className="kc-cost-note">{t`缺少对应台账记录`}</span>
+        )}
+      </div>
     </div>
   )
 }

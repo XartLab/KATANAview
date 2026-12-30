@@ -12,15 +12,15 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 节 | 行数 | 有 | 部分 | 没有 | 等后端 | 不做 |
 |---|---|---|---|---|---|---|
 | 1. Chart types（图表类型） | 27 | 17 | 10 | 0 | 0 | 0 |
-| 2. Built-in indicators（内置指标、形态、策略） | 367 | 186 | 22 | 77 | 82 | 0 |
+| 2. Built-in indicators（内置指标、形态、策略） | 367 | 188 | 22 | 76 | 81 | 0 |
 | 3. Drawing tools（画图工具） | 139 | 73 | 54 | 10 | 2 | 0 |
 | 4. Chart settings dialog（图表设置对话框） | 64 | 32 | 12 | 3 | 17 | 0 |
 | 5. Price scale & time scale（价格轴与时间轴） | 34 | 20 | 6 | 3 | 5 | 0 |
 | 6. Header / toolbars & chart features（顶部工具栏与图表交互） | 91 | 58 | 15 | 12 | 5 | 1 |
 | 7. Other chart experience（其他） | 27 | 14 | 4 | 9 | 0 | 0 |
-| 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 64 | 30 | 20 | 10 | 4 | 0 |
+| 8. Platform outside the chart（图表之外的平台：筛选器、自选、告警、布局、交易、策略测试、小组件） | 64 | 30 | 21 | 9 | 4 | 0 |
 | 未核实（有印象或有二手说法，没找到一手来源；审计时要实际打开 TradingView 核对） | 20 | 4 | 3 | 11 | 2 | 0 |
-| **合计** | **833** | **434** | **146** | **135** | **117** | **1** |
+| **合计** | **833** | **436** | **147** | **133** | **116** | **1** |
 
 ## 1. Chart types（图表类型）
 
@@ -63,7 +63,7 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 1 | Accumulation Distribution (ADL) | 累积/派发线（量价） | 有 | 图表 › 指标库「ADL 累积派发线」（registry.ts adl） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 2 | Advance/Decline Line | 涨跌线（市场宽度） | 等后端 | 要全市场涨跌家数（市场宽度数据） | [#936] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 3 | Advance/Decline Ratio | 涨跌比（市场宽度） | 等后端 | 要全市场涨跌家数（市场宽度数据） | [#936] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 4 | Advance/Decline Ratio (Bars) | 涨跌比（按K线）（市场宽度） | 等后端 | 要全市场涨跌家数（市场宽度数据） | [#936] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 4 | Advance/Decline Ratio (Bars) | 涨跌比（按K线）（市场宽度） | 有 | 搬自 lightweight-charts-indicators（id `adr-bars`）：按图上 K 线的阳线、阴线根数算 | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 5 | Arnaud Legoux Moving Average | ALMA 均线（均线） | 有 | 搬自 lightweight-charts-indicators（id `alma`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 6 | Aroon Indicator | 阿隆指标（趋势） | 有 | 搬自 lightweight-charts-indicators（id `aroon`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 7 | Aroon Oscillator | 阿隆振荡（趋势） | 有 | 搬自 lightweight-charts-indicators（id `aroon-oscillator`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
@@ -152,7 +152,7 @@ TradingView 网页版图表（Supercharts）的功能逐行对 KatanaConsole 的
 | 90 | Rob Booker Intraday Pivot Points | Rob Booker 日内枢轴（作者系列） | 没有 | — | [#922] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 91 | Rob Booker Missed Pivot Points | Rob Booker 未触及枢轴（作者系列） | 没有 | — | [#922] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 92 | Rob Booker Reversal | Rob Booker 反转（作者系列） | 没有 | — | [#922] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
-| 93 | Rob Booker Ziv Ghost Pivots | Rob Booker Ziv 幽灵枢轴（作者系列） | 没有 | — | [#922] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
+| 93 | Rob Booker Ziv Ghost Pivots | Rob Booker Ziv 幽灵枢轴（作者系列） | 有 | 搬自 lightweight-charts-indicators（id `rob-booker-ziv-ghost-pivots`） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 94 | RSI divergence indicator | RSI 背离（自动标背离） | 有 | 指标「RSI 背离」：RSI 副图，常规背离（默认开）与隐藏背离（默认关）的 Bull / Bear 标签画在主图那一根外侧；TradingView 画在 RSI 那一格（registry.ts rsi-divergence） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 95 | Seasonality | 季节性（按年叠加的走势（另见数据类型切换器里的 Seasonals）） | 没有 | — | [#910] | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
 | 96 | Simple Moving Average | 简单均线 SMA（均线） | 有 | 图表 › 指标库「SMA 均线」：长度、来源、位移、平滑（类型、长度、布林带倍数，同 CCI） | — | https://www.tradingview.com/support/folders/43000587405-built-in-indicators/ |
@@ -970,7 +970,7 @@ TradingView 网页版左侧工具栏的分组（帮助中心 "Drawing tools avai
 |---|---|---|---|---|---|---|
 | 1 | Account manager | 账户管理：订单、持仓、余额页 | 有 | 本机假 OKX 模拟盘的「账户」里可切换仓位、当前委托、全部委托、成交、资产。市价买入 0.01 BTC 后见一笔成交、两笔挂单，资产页可用 10,000 USDT。未接真实账户。 | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
 | 2 | Order ticket | 下单票：市价、限价、止损、止损限价 | 有 | 本机假 OKX 模拟盘点通市价、限价及「高级」的两种计划委托。在 61,000 触发后可选市价，也可填委托价 60,010。市价单走到模拟成交，其余核对到票据，未向交易所发单。 | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
-| 3 | Trailing stop | 移动止损单 | 没有 | 见[功能表](../product/features.md)「移动止损」 | [#843] | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
+| 3 | Trailing stop | 移动止损单 | 部分 | 见[功能表](../product/features.md)「移动止损」 | [#843] | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
 | 4 | Order brackets | 止盈止损括号单 | 部分 | 见[功能表](../product/features.md)「下单时带止盈止损」 | — | https://www.tradingview.com/support/solutions/43000754951-order-brackets/ |
 | 5 | Buy/Sell buttons beside the legend | 图例旁的买卖按钮 | 有 | 本机加密模拟盘，图例下有卖、数量、买。点「买」后盘口显示多 0.00001，均价 87,917.9。图上快捷下单用本机模拟或回放账户，未连实盘。 | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |
 | 6 | Orders and positions on chart | 图上订单线、持仓线、盈亏 | 有 | 本机假 OKX 模拟成交后点「定位图外交易线」，能看到多 0.01、浮盈 +0.10 USDT、止盈与止损各 0.01。交易所账户只核读数，未测实盘。 | — | https://www.tradingview.com/charting-library-docs/latest/trading_terminal/ |

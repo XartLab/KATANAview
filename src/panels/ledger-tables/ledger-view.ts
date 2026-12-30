@@ -28,6 +28,7 @@ import {
   TERMINAL_ORDER_STATES,
   bracketEntryOf,
   exitLegOf,
+  type ExitLegName,
   type TriggerPxType,
   type Account,
   type AccountSource,
@@ -80,6 +81,9 @@ export const SOURCE_NAMES: Record<AccountSource, MessageDescriptor> = {
   live: msg`实盘`,
   paper: msg({ message: '模拟', context: 'paper' }),
 }
+/** 确认框和下单条上写的账户：「实盘 · 主账户」。 */
+export const accountText = (account: Pick<Account, 'source' | 'name'>) =>
+  `${i18n._(SOURCE_NAMES[account.source])} · ${account.name}`
 export const SIDE_NAMES: Record<Side, MessageDescriptor> = { buy: msg`买入`, sell: msg`卖出` }
 /** 本机模拟盘强平掉的那一张、那一笔，各处都写它，不写成普通的买卖。 */
 const LIQUIDATION_SIDE_NAMES: Record<Side, MessageDescriptor> = { buy: msg`强平买入`, sell: msg`强平卖出` }
@@ -88,10 +92,14 @@ export const isLiquidation = (row: Pick<Trade, 'pricing'>): boolean => row.prici
 export const tradeSideText = (row: Pick<Trade, 'side' | 'pricing'>): string =>
   i18n._((isLiquidation(row) ? LIQUIDATION_SIDE_NAMES : SIDE_NAMES)[row.side])
 /** 一张委托的方向和类型：「买入限价」，强平的写「强平卖出」。 */
-export const orderKindText = (order: Pick<Order, 'side' | 'type'> & { liquidation?: unknown }): string =>
+/** 仓位的止盈止损单写「卖出止盈」，不写「卖出限价」：跟自己挂的限价单要分得开。 */
+const EXIT_KIND_NAMES: Record<ExitLegName, MessageDescriptor> = { takeProfit: msg`止盈`, stopLoss: msg`止损` }
+export const orderKindText = (
+  order: Pick<Order, 'side' | 'type'> & { liquidation?: unknown; exit?: { leg: ExitLegName } | null },
+): string =>
   order.liquidation
     ? i18n._(LIQUIDATION_SIDE_NAMES[order.side])
-    : `${i18n._(SIDE_NAMES[order.side])}${i18n._(ORDER_TYPE_NAMES[order.type])}`
+    : `${i18n._(SIDE_NAMES[order.side])}${i18n._(order.exit ? EXIT_KIND_NAMES[order.exit.leg] : ORDER_TYPE_NAMES[order.type])}`
 export const ORDER_TYPE_NAMES: Record<OrderType, MessageDescriptor> = {
   market: msg`市价`,
   limit: msg`限价`,
@@ -136,16 +144,18 @@ export const readTrades = (ledger: Ledger): Trade[] =>
  * 网关拒掉的意图（订单表里写成「已拒绝」的行，#1992）：先筛被拒的、再取最新的 TABLE_LIMIT 条。
  * 放行的意图（人工单、策略单都记）量大，不能先截断再筛，否则被拒的行会被挤出表。
  */
-export const readRejectedIntents = (ledger: Ledger): Intent[] =>
+export const allRejectedIntents = (ledger: Ledger): Intent[] =>
   (ledger.queryAll({ kind: 'intents' }) as Intent[])
     .filter((intent) => intent.verdict === 'rejected')
     .sort((a, b) => b.time - a.time)
-    .slice(0, TABLE_LIMIT)
+export const readRejectedIntents = (ledger: Ledger): Intent[] => allRejectedIntents(ledger).slice(0, TABLE_LIMIT)
 export const readOrders = (ledger: Ledger): Order[] =>
   read<Order>(ledger, { kind: 'orders', order: 'desc', limit: TABLE_LIMIT })
 /** 成交表要的「这笔成交的委托是谁下的」：最近 TABLE_LIMIT 张委托，按委托号查。 */
 export const readOrderOwners = (ledger: Ledger): Map<string, Owner> =>
   ownersByOrder(readOrders(ledger), readIntentStrategies(ledger))
+/** 挂卖占用还需要已结束的父单和已卖出部分仓位的历史腿。 */
+export const readReservationOrders = (ledger: Ledger): Order[] => ledger.queryAll({ kind: 'orders' }) as Order[]
 /** 还在场上的委托（挂单、部分成交），已生效批次里的；不设上限：在途要全。 */
 export const readLiveOrders = (ledger: Ledger): Order[] =>
   ledger.queryAll({ kind: 'orders', states: LIVE_ORDER_STATES }) as Order[]
@@ -402,6 +412,8 @@ export type OrderTableRow = {
   stalled: boolean
   side: Side
   type: OrderType
+  /** 仓位的止盈止损单是哪一边；普通单是 null。 */
+  exit?: { leg: ExitLegName } | null
   time: number
   price: string | null
   stopPrice: string | null
@@ -490,6 +502,7 @@ export function orderRows(
     stalled: false,
     side: order.side,
     type: order.type,
+    exit: exitLegOf(order),
     time: order.createdAt,
     price: order.price,
     stopPrice: order.stopPrice,

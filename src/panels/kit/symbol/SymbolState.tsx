@@ -5,12 +5,17 @@ import { textOf } from '../../../i18n/text'
 import { openSourceIds } from '../../../connections/connect/connection'
 import { useSelector } from '@tanstack/react-store'
 import { loadDirectory, useServiceSources } from '../../../connections/sources/data-sources'
-import { defaultTarget, quickConnectSource, type DefaultTarget } from '../../../connections/connect/quick-connect'
+import {
+  chartSources,
+  defaultTarget,
+  hasChartSource,
+  quickConnectSource,
+  type DefaultTarget,
+} from '../../../connections/connect/quick-connect'
 import type { DataSource } from '../../../connections/sources/source-types'
 import { Button } from '../../../ui/Button'
 import { usePanelHost } from '../host'
 import { PanelState } from '../PanelState'
-import { useAnyConnected } from '../market/use-connected'
 import type { ResolvedSymbol } from './resolve-symbol'
 import type { PanelContext } from '../types'
 
@@ -18,24 +23,24 @@ import type { PanelContext } from '../types'
 // 没选品种时的标题（idle），没连接时这个面板不显示什么（offline）。
 
 /** 已经连着的数据源里，默认该打开哪个品种（BTC 永续等，见 quick-connect.ts）：给了数据源才去取；取不到是 null。 */
-function useDefaultTarget(candidates: readonly DataSource[]): DefaultTarget | null {
-  const key = candidates.map((source) => source.id).join(',')
-  const [found, setFound] = useState<{ key: string; target: DefaultTarget } | null>(null)
-  const stable = useMemo(() => candidates, [key]) // eslint-disable-line react-hooks/exhaustive-deps
+function useDefaultTarget(candidates: readonly DataSource[], ashare: boolean): DefaultTarget | null {
+  const [found, setFound] = useState<{ candidates: readonly DataSource[]; target: DefaultTarget } | null>(null)
   useEffect(() => {
     let live = true
     void (async () => {
-      for (const source of stable) {
-        const target = await defaultTarget(source)
-        if (target) return live ? setFound({ key, target }) : undefined
+      for (const source of candidates) {
+        const target = await defaultTarget(source, ashare)
+        if (!live) return
+        if (target) return setFound({ candidates, target })
       }
+      if (live) setFound(null)
     })()
     return () => {
       live = false
     }
-  }, [stable, key])
-  // 数据源变了，上一次取到的品种就不算数
-  return found?.key === key ? found.target : null
+  }, [candidates, ashare])
+  // 同一连接重开时目录可能已变，只展示本次查询的结果。
+  return found?.candidates === candidates ? found.target : null
 }
 
 export function SymbolState({
@@ -57,7 +62,7 @@ export function SymbolState({
   idleTag?: string | null
   /** 没连接时这个面板不显示什么，例：「逐笔成交带不显示任何成交」。 */
   offline: string
-  /** 没选品种、也没有任何数据源连着时，空态里放「连接 XX」的一键按钮（只有图表要，别的面板还是先去连接窗）。 */
+  /** 没选品种、也没有适用的行情源连着时，图表空态里放「连接 XX」的一键按钮。 */
   quickConnect?: boolean
 }) {
   const { t } = useLingui()
@@ -66,22 +71,23 @@ export function SymbolState({
   const tag = idleTag === undefined ? t`未激活` : idleTag
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const sources = useServiceSources()
-  const connected = useAnyConnected()
-  const quick = quickConnect && resolved.state === 'idle' ? quickConnectSource(sources, connections) : null
+  const ashare = ctx.market === 'cn'
+  const connected = hasChartSource(connections, !!quickConnect && resolved.state === 'idle' && ashare)
+  const opening = useSelector(host.store, (state) => state.openingSymbols?.get(ctx.instance.id))
+  const quick = quickConnect && resolved.state === 'idle' ? quickConnectSource(sources, connections, ashare) : null
   const [notice, setNotice] = useState<string | null>(null)
-  // 数据源已经连着、图上还没有品种：直接给「打开 BTC 永续」，第一次打开不用先去翻品种目录。
-  const target = useDefaultTarget(
-    quickConnect && resolved.state === 'idle' && connected
-      ? sources
-          .filter((source) => !source.replay && connections.includes(source.id))
-          .sort((a, b) => Number(b.id === 'service:okx') - Number(a.id === 'service:okx'))
-      : [],
+  // 已连接的空图按工作区市场推荐品种。
+  const suggest = quickConnect && resolved.state === 'idle' && connected && !opening
+  const candidates = useMemo(
+    () => (suggest ? chartSources(sources, connections, ashare, ctx.instance.id) : []),
+    [suggest, sources, connections, ashare, ctx.instance.id],
   )
+  const target = useDefaultTarget(candidates, ashare)
   const connect = (source: DataSource) => {
     host.setConnection(source.id, true)
     // 连上就把图表（连同它的联动组）带到这个数据源的第一个品种，一次点击就有图；这段时间里用户自己选了品种就不覆盖。
     setNotice(null)
-    void defaultTarget(source).then((found) => {
+    void defaultTarget(source, ashare).then((found) => {
       const symbol = found?.ref ?? null
       const current = host.store
         .get()
@@ -90,13 +96,22 @@ export function SymbolState({
       if (symbol && (current?.symbol ?? null) === null) ctx.dispatch({ type: 'symbol', symbol })
       else if (!symbol)
         setNotice(
-          t`已连上，但没取到它的品种目录（网络不通或要走代理）。点「选择品种」重试，或到「全部连接…」看这个连接的状态。`,
+          ashare
+            ? t`已连上，但未找到上证指数。请点「选择品种」查看可用品种。`
+            : t`已连上，但没取到它的品种目录（网络不通或要走代理）。点「选择品种」重试，或到「全部连接…」看这个连接的状态。`,
         )
     })
   }
   const choose = <Button onClick={() => ctx.openDialog({ type: 'instruments' })}>{t`选择品种`}</Button>
   switch (resolved.state) {
     case 'idle':
+      if (opening === 'pending') return <PanelState title={t`正在连接行情…`} />
+      if (opening)
+        return (
+          <PanelState title={idle} actions={choose}>
+            <p>{opening.error}</p>
+          </PanelState>
+        )
       if (quick)
         return (
           <PanelState
@@ -112,10 +127,13 @@ export function SymbolState({
               </>
             }
           >
-            <p>{notice ?? t`连上后直接打开成交最活跃的永续（BTC）。`}</p>
+            <p>
+              {notice ??
+                (ashare ? t`如果行情源提供上证指数，连上后会直接打开。` : t`连上后直接打开成交最活跃的永续（BTC）。`)}
+            </p>
           </PanelState>
         )
-      // 没有数据源连着：只写一句状态，不放按钮（首屏的主按钮只有图表里那一个）。没得一键连的图表留一个文字链接，免得无路可走。
+      // 没有适用的行情源时，图表保留连接入口，其他面板只显示状态。
       if (!connected)
         return (
           <PanelState

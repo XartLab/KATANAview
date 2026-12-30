@@ -62,11 +62,11 @@ describe('连接的状态机', () => {
     expect(channels.account.detail).toBe('还没填 Key')
   })
 
-  it('OKX 公开行情：行情灯照常看数据源，账户和下单写「公开行情，没有账户」，不报缺密钥', () => {
+  it('OKX 公开行情：行情灯照常看数据源，账户和下单写「只有行情，没有账户」，不报缺密钥', () => {
     const connection = { ...newConnection({ id: 'okx-public', provider: 'okx', env: 'live' }), on: true }
     const channels = describeConnection(connection, context({ info: info({}, { id: 'okx' }) }))
     expect(kinds(channels)).toEqual(['connected', 'unavailable', 'unavailable'])
-    expect(channels.account.detail).toBe('公开行情，没有账户')
+    expect(channels.account.detail).toBe('只有行情，没有账户')
   })
 
   it('OKX 公开行情连不上：行情灯是红的，写原因，也写下一步（检查网络或代理、再测试），不只是一句 ECONNREFUSED', () => {
@@ -200,22 +200,42 @@ describe('连接的状态机', () => {
     expect(bad.account.detail).toBe('读不出来')
   })
 
-  it('账户通道接在别的连接上：这个连接的账户与下单不借用数据源的能力声明，写明被哪个连接占着', () => {
+  it('这个连接的账户通道没接上：账户与下单不借用数据源的能力声明，照服务给它的原因写', () => {
     const server = {
       id: 'c1',
       stored: 'ok' as const,
       active: false,
       connected: true,
-      heldBy: 'c0',
       link: 'idle',
-      reason: '账户通道接在另一个连接上',
+      reason: '这个 OKX 账户已经用连接「c0」绑过了',
       warnings: [],
     }
-    const channels = describeConnection(on(), context({ server, holderName: 'OKX 主账户' }))
+    const channels = describeConnection(on(), context({ server }))
     expect(kinds(channels)).toEqual(['connected', 'unavailable', 'unavailable'])
     expect(channels.account.led).toBe('off')
-    expect(channels.account.detail).toContain('OKX 主账户')
-    expect(channels.account.detail).toContain('占着')
+    expect(channels.account.detail).toContain('已经用连接「c0」绑过了')
+  })
+
+  it('几个账户同时在线：每一行按它自己的能力写，只读的那行写「只能看」，不借别的账户', () => {
+    const row = (trading: boolean) => ({
+      id: 'c1',
+      stored: 'ok' as const,
+      active: true,
+      connected: true,
+      link: 'live',
+      warnings: [],
+      capabilities: {
+        account: ok,
+        trading: trading
+          ? ok
+          : { ok: false, reason: { code: 'source_unsupported' as const, text: '密钥没有交易权限' } },
+      },
+    })
+    // 数据源合起来的声明是「能下单」
+    const readOnly = describeConnection(on(), context({ server: row(false) }))
+    expect(readOnly.trading.status.kind).not.toBe('connected')
+    expect(readOnly.trading.text).toBe('只能看')
+    expect(describeConnection(on(), context({ server: row(true) })).trading.text).toBe('可以下单')
   })
 
   it('界面说要连、服务还没收到：账户与下单是「正在连接」，不画绿灯也不画不可用', () => {

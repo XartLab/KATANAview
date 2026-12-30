@@ -208,6 +208,30 @@ describe('A 股成交约束', () => {
     ashare: ashare(count, patch),
   })
 
+  it.each([
+    [2000, 11, 1000, 0, 2000, false],
+    [2000, 10, 100, 190, 2290, false],
+    [2000, 10, 100, 190, 2290, true],
+    [3000, 10, 100, 200, 3300, false],
+    [3000, 10, 1000, 200, 3400, false],
+  ] as const)(
+    '科创板资金 %i，开盘 %i，成交量 %i，成交 %i 股，权益 %i，同日续单 %s',
+    (initialCapital, open, volume, qty, equity, sameDay) => {
+      const series = day([10, open, open === 11 ? 12 : 11, 12])
+      series[1] = { ...series[1], volume }
+      if (sameDay) series[2] = { ...series[2], time: DAY + 60_000 }
+      const result = simulateStrategy(series, [entry(0, 1, 0, 200), { bar: 2, kind: 'closeAll' }], {
+        ...settings(4, { lot: { min: 200, step: 1 }, days: sameDay ? [0, 1, 1, 2] : [0, 1, 2, 3] }),
+        initialCapital,
+      })
+      const bought = series.map((_, bar) =>
+        result.fills.filter((f) => f.bar === bar && f.side === 'buy').reduce((sum, f) => sum + f.qty, 0),
+      )
+      expect(bought).toEqual([0, Math.min(qty, volume), Math.max(0, qty - volume), 0])
+      expect(result.trades.reduce((sum, t) => sum + t.quantity, 0)).toBe(qty)
+      expect(result.equity.at(-1)).toBe(equity)
+    },
+  )
   it('S9：开盘在涨停价上，进场买单撤掉，不拖到以后的日子', () => {
     const limits = [null, { up: 11, down: 9 }, { up: 12, down: 10 }, { up: 13, down: 11 }]
     const result = simulateStrategy(day([10, 11, 11.5, 11.8]), [entry(0, 1)], settings(4, { limits }))

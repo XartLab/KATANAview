@@ -3,7 +3,7 @@
 // 只在 dev/ 里（依赖规则 no-sim-in-product：正式入口摸不到这里）。响应的形状照 #447、#462 调研笔记里的事实（真接口上待核对），数据是确定性的算出来的：
 // 价格是交易日序号的正弦，量是序号取模，没有任何真实行情。名称是 GBK 字节（腾讯行情、盘后包都是 GBK）。
 
-import { listenHttp } from '../listen-http.ts'
+import { listenFake } from './listen-fake.ts'
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { zipSync } from 'fflate'
@@ -419,6 +419,7 @@ export type FakeAshare = {
       | 'jin10'
       | 'cls'
       | 'sinaq'
+      | 'sina-kline'
       | 'cffex'
       | 'cninfo',
     status: number | null,
@@ -618,6 +619,33 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
       stock_list: [{ StockID: 'sh600519', name: 'Fake' }],
     })
     return { errno: 0, msg: '', data: { roll_data: [item(9, 10, 0), item(8, 11, 1)] } }
+  }
+
+  /** 新浪的 K 线：量是股，没有的代码回 null，只给最近 datalen 根。 */
+  function sinaBars(query: URLSearchParams) {
+    const security = find(query.get('symbol') ?? '')
+    if (!security) return null
+    const scale = Number(query.get('scale'))
+    const count = Number(query.get('datalen'))
+    if (scale === 240)
+      return dailyRows(security, 'day', '', '', count).map((row) => ({
+        day: row.date,
+        open: String(row.open),
+        high: String(row.high),
+        low: String(row.low),
+        close: String(row.close),
+        volume: String(Number(row.volume) * 100),
+      }))
+    return minuteRows(security, scale)
+      .slice(-count)
+      .map((row) => ({
+        day: `${row.local}:00`,
+        open: String(row.close),
+        high: String(row.close),
+        low: String(row.close),
+        close: String(row.close),
+        volume: String(Number(row.volume) * 100),
+      }))
   }
 
   function eastmoney(query: URLSearchParams) {
@@ -1013,6 +1041,7 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
       request.on('end', () => send(response, 200, cninfoPage(new URLSearchParams(text))))
       return
     }
+    if (upstream === 'sina-kline') return send(response, 200, sinaBars(url.searchParams))
     if (upstream === 'eastmoney') return send(response, 200, eastmoney(url.searchParams))
     if (upstream === 'emtopic' && url.pathname === '/emtopic/getTopicZDFenBu')
       // 照上游：只有最近一个交易日的，qdate 写那一天（09:25 之前还是上一个交易日的）。
@@ -1104,13 +1133,14 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
     }
     send(response, 404, {})
   })
-  await listenHttp(server)
+  await listenFake(server)
   const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`
   return {
     endpoints: {
       tencentKline: [`${base}/tencent`],
       tencentQuote: `${base}/qt/q=`,
       eastmoneyKline: `${base}/eastmoney/api/qt/stock/kline/get`,
+      sinaKline: `${base}/sina-kline`,
       eastmoneyTopic: `${base}/emtopic`,
       eastmoneyDatacenter: `${base}/emdc/api/data/v1/get`,
       tencentBoards: `${base}/txboards/getRank`,
@@ -1135,6 +1165,9 @@ export async function startFakeAshare(options: FakeAshareOptions = {}): Promise<
     },
     requests,
     fail: (upstream, status) => (status === null ? failing.delete(upstream) : failing.set(upstream, status)),
-    close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+    close: () => {
+      server.closeAllConnections()
+      return new Promise<void>((resolve) => server.close(() => resolve()))
+    },
   }
 }

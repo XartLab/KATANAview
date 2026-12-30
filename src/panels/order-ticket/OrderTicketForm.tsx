@@ -20,6 +20,7 @@ import {
   type OrderType,
   type Side,
   type TriggerPxType,
+  liveSellBalance,
 } from '@katanaview/ledger'
 import { currentReplay, subscribeReplay } from '../../connections/sources/replay'
 import type { OrderRequest, Tif } from '../../execution/client'
@@ -66,13 +67,15 @@ import {
 } from '../kit/order/order-ticket-qty'
 import type { TradingState } from '../kit/order/use-trading'
 import type { PanelContext } from '../kit/types'
-import { instrumentCode, readSpecs, readSummaries } from '../ledger-tables/ledger-view'
+import { instrumentCode, readSpecs, readReservationOrders, readSummaries } from '../ledger-tables/ledger-view'
 import { estimateLiquidation, liquidationText } from '../ledger-tables/position-risk'
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import { useMarginAccount } from '../ledger-tables/use-margin-account'
 import { coinAvailable } from './coin-available'
 import { ExitFields } from './ExitFields'
-import { loadExitTemplates, saveExitTemplate, type ExitStrategyTemplate } from './exit-templates'
+import { AutoStopFields } from '../ledger-tables/AutoStopFields'
+import { isAutoRule } from '../ledger-tables/auto-rule'
+import { loadExitTemplates, saveExitTemplate, type ExitStrategyTemplate } from '../ledger-tables/exit-templates'
 import { immediateWarningText } from './immediate-exec'
 import { LeverageDialog } from './LeverageDialog'
 import { OrderEditCard } from './OrderEditCard'
@@ -186,7 +189,7 @@ export function OrderTicketForm({
   } = state
 
   const [exitTemplates, setExitTemplates] = useState<readonly ExitStrategyTemplate[]>(() => loadExitTemplates())
-  const confirmAbove = useSelector(host.store, (s) => s.prefs.confirmAbove)
+
   const nativeBracketAttach = useSelector(host.store, (s) => s.prefs.nativeBracketAttach)
   const replayNow = useSyncExternalStore(subscribeReplay, currentReplay)
 
@@ -222,7 +225,12 @@ export function OrderTicketForm({
   const baseName = spec?.base ?? (specs.get(instrument)?.kind === 'stock' ? t`股` : t`币`)
 
   const [position = null, ...others] = heldBooks(host.execution, account.id, instrument)
+  const orders = useLedgerRead(readReservationOrders)
   const held = position ? dec(position.qty) : null
+  const balance =
+    held?.gt(0) && specs.get(instrument)?.kind === 'stock'
+      ? liveSellBalance(held, orders, account.id, instrument)
+      : held
   const pnl = position?.unrealized ? dec(position.unrealized.amount) : null
 
   const neutralPrice = resolvePriceFromLast('price', prices, byTicks, last, tick)
@@ -243,6 +251,7 @@ export function OrderTicketForm({
     triggerTypes,
     exitsOk,
     exitsOn,
+    autoStop: state.autoStop,
     closing,
     reducing,
     margin,
@@ -250,9 +259,10 @@ export function OrderTicketForm({
     faceValue,
     contractIsRequestUnit,
     qtyStep,
+    minQty: spec?.minQty,
     qtyPlaces,
     leverage: setting?.leverage ?? null,
-    held,
+    held: balance,
     otherBookCount: others.length,
     typed,
     closeTyped,
@@ -332,7 +342,7 @@ export function OrderTicketForm({
     seenUnit.current = savedUnit
     dispatch({ type: 'setCloseTyped', value: clearQty(closeEntry) })
   })
-  const closeBase = held ? held.abs() : null
+  const closeBase = balance ? balance.abs() : null
   const closeQty = parseDec(closeTyped.trim())
   const closeContracts = closeQty ? toContracts(closeQty, closeUnit, neutral) : closeRefill ? dec('0') : closeBase
   const pct = closing
@@ -343,7 +353,8 @@ export function OrderTicketForm({
   const setPct = (value: number) => {
     if (closing) {
       if (!closeBase) return
-      const contracts = floorToStep(closeBase.times(value).div(100), qtyStep)
+      if (value === 100) return setCloseTyped('')
+      const contracts = floorToStep(closeBase.times(value).div(100), qtyStep, spec?.minQty)
       const shown = fromContracts(contracts, closeUnit, neutral)
       if (shown) setCloseTyped(unitText(shown, closeUnit, neutral, qtyStep, 'nearest'))
       return
@@ -501,7 +512,7 @@ export function OrderTicketForm({
     if (!active.current) return
     if (!checked.ok) return dispatch({ type: 'setMessage', message: { text: checked.message, bad: true } })
     dispatch({ type: 'setMessage', message: null })
-    if (needsConfirm(host, leg.notional)) {
+    if (needsConfirm(host, leg.notional) || leg.immediateWarning) {
       return dispatch({ type: 'setConfirming', confirming: { side, request: leg.request, lines: confirmLines(leg) } })
     }
     return send(side, leg.request)
@@ -510,6 +521,7 @@ export function OrderTicketForm({
     [
       `${sideName(leg.side)} ${code} · ${qtyLine(leg)} · ${atOf(leg)}`,
       account.name,
+      leg.immediateWarning ? immediateWarningText(leg.immediateWarning, tif, sideName(leg.side), priceText) : '',
       reducing ? t`只减仓：不会开出反向仓位` : '',
       leg.request !== null && typeof leg.request !== 'string'
         ? [
@@ -567,6 +579,7 @@ export function OrderTicketForm({
     for (const [key, value] of [
       ['account', account.id],
       ['accountList', false],
+      ['allAccounts', false],
       ['orderHistory', true],
       ['accountTab', 'orders'],
     ] as const) {
@@ -585,7 +598,9 @@ export function OrderTicketForm({
     const sl = prices.stopLoss.trim()
     if (tp === '' && sl === '') return
     const mode = byPercent ? 'percent' : 'ticks'
-    const label = byPercent ? `Custom +${tp || '0'}%/-${sl || '0'}%` : `Custom +${tp || '0'}/-${sl || '0'}t`
+    if (state.autoStop && (!sl || !isAutoRule(state.autoStop)))
+      return dispatch({ type: 'setMessage', message: { bad: true, text: t`请检查止损价、移动距离和保本偏移` } })
+    const label = byPercent ? t`自定 +${tp || '0'}%/-${sl || '0'}%` : t`自定 +${tp || '0'}/-${sl || '0'} 跳`
     setExitTemplates(
       saveExitTemplate({
         id: `custom-${Date.now()}`,
@@ -593,6 +608,7 @@ export function OrderTicketForm({
         mode,
         takeProfit: tp,
         stopLoss: sl,
+        autoStop: state.autoStop,
         watchMode,
         autoCancel: true,
       }),
@@ -715,11 +731,26 @@ export function OrderTicketForm({
               disabled={exitDisabled}
               takeProfit={exitField('takeProfit')}
               stopLoss={exitField('stopLoss')}
+              automation={
+                <AutoStopFields
+                  value={state.autoStop}
+                  tick={tick}
+                  qty={
+                    typeof preview.request === 'string' ? '' : dec(preview.request.qty).times(contractSize).toFixed()
+                  }
+                  stop={draftLook?.stopLoss ?? ''}
+                  cost={draftPrice}
+                  long={preview.side === 'buy'}
+                  last={null}
+                  enabled={!!prices.stopLoss.trim()}
+                  change={(value) => dispatch({ type: 'autoStop', value })}
+                />
+              }
               percentMode={byPercent}
               onTogglePercentMode={() => dispatch({ type: 'toggleExitPercent' })}
               watchMode={watchMode}
               onWatchMode={(nextMode) => dispatch({ type: 'setWatchMode', mode: nextMode })}
-              templates={exitTemplates}
+              templates={exitTemplates.filter((x) => !x.levels)}
               onApplyTemplate={(template) => dispatch({ type: 'applyExitTemplate', template })}
               onSaveTemplate={handleSaveExitTemplate}
             />
@@ -856,7 +887,7 @@ export function OrderTicketForm({
           side={confirming.side}
           title={t`确认${sideName(confirming.side)} ${code}`}
           lines={[...confirming.lines]}
-          description={t`名义价值超过设置里的确认门槛（${confirmAbove} ${currency}），确认后经执行网关下单。`}
+          description={t`请核对价格和数量，确认后经执行网关下单。`}
           confirmLabel={sideName(confirming.side)}
           onClose={() => dispatch({ type: 'setConfirming', confirming: null })}
           onConfirm={() => {

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg } from '@lingui/core/macro'
-import { dec, parseDec, type Dec, type Side } from '@katanaview/ledger'
+import { dec, parseDec, type AccountSource, type Dec, type Side } from '@katanaview/ledger'
 import type { PanelHost } from '../host'
 import type { FieldSpec, PanelContext } from '../types'
 
@@ -49,8 +49,11 @@ export function confirmNeeded(threshold: unknown, notional: Dec | null): boolean
   return notional === null || notional.gt(limit)
 }
 
-export const needsConfirm = (host: Pick<PanelHost, 'store'>, notional: Dec | null): boolean =>
-  confirmNeeded(host.store.get().prefs.confirmAbove, notional)
+/** source 给下单账户的来源：实盘没设门槛时每张新单都弹；设了就按门槛。 */
+export function needsConfirm(host: Pick<PanelHost, 'store'>, notional: Dec | null, source?: AccountSource): boolean {
+  const threshold = host.store.get().prefs.confirmAbove
+  return (source === 'live' && !parseDec(String(threshold ?? '').trim())?.gt(0)) || confirmNeeded(threshold, notional)
+}
 
 /** 数量 × 价；任一缺了是 null（不猜）。 */
 export function notionalOf(qty: string | null | undefined, price: string | number | null | undefined): Dec | null {
@@ -109,7 +112,8 @@ export function confirmThen(
   ctx: Pick<PanelContext, 'openPanelDialog'>,
   notional: Dec | null,
   request: ConfirmRequest,
+  source?: AccountSource,
 ): void {
-  if (!needsConfirm(host, notional)) return request.run()
+  if (!needsConfirm(host, notional, source)) return request.run()
   ctx.openPanelDialog('orderConfirm', request)
 }

@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**A-share charts now match the up and down colours of A-share panels.** Automatic colours show gains in red and losses in green, while explicit colour choices still apply. Daily Review opens with intraday and daily charts of the SSE Composite. Empty A-share charts offer to connect to a public Shanghai feed and open the index even when another market is already connected."
+time: 2026-12-29T12:54:00+08:00

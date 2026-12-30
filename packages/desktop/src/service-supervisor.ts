@@ -34,6 +34,8 @@ export function startService(input: {
   init: InitMessage
   /** 就绪之后意外退出时调用（我们请它退的不算）。 */
   onExit: (code: number) => void
+  /** 面板起的引擎跑起来、停下了。 */
+  onEngine?: (running: boolean) => void
   readyTimeoutMs?: number
   killAfterMs?: number
 }): ServiceHandle {
@@ -60,9 +62,10 @@ export function startService(input: {
   const message = new Promise<number>((resolve, reject) => {
     child.on('message', (data) => {
       const parsed = parseServiceMessage(data)
-      // 就绪之后收到什么都不再处理（现在服务没有别的消息）；就绪前收到认不得的，启动失败。
-      if (parsed) resolve(parsed.port)
-      else reject(new Error('本机服务发来认不得的消息'))
+      // 就绪前收到认不得的，启动失败。
+      if (!parsed) reject(new Error('本机服务发来认不得的消息'))
+      else if (parsed.type === 'engine') input.onEngine?.(parsed.running)
+      else resolve(parsed.port)
     })
   })
 

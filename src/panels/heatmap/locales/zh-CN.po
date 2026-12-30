@@ -101,6 +101,10 @@ msgstr "买一（绿）、卖一（红）两条阶梯线，价格轴上的标签
 msgid "买一卖一（Best Bid/Ask）"
 msgstr "买一卖一（Best Bid/Ask）"
 
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "买入"
+msgstr "买入"
+
 #: src/panels/heatmap/spec.tsx
 msgid "买卖分开（Asks / Bids）"
 msgstr "买卖分开（Asks / Bids）"
@@ -274,6 +278,10 @@ msgstr "单色系 · 青"
 msgid "卖一"
 msgstr "卖一"
 
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "卖出"
+msgstr "卖出"
+
 #: src/panels/heatmap/HeatmapLegend.tsx
 msgid "卖挂单"
 msgstr "卖挂单"
@@ -319,6 +327,10 @@ msgctxt "tooltip"
 msgid "右边两个圆：小的是画出来的气泡里的中位数，大的是最大的一个，按同一比例缩小。"
 msgstr "右边两个圆：小的是画出来的气泡里的中位数，大的是最大的一个，按同一比例缩小。"
 
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "右键卖出"
+msgstr "右键卖出"
+
 #: src/panels/heatmap/LiveTool.tsx
 #: src/panels/heatmap/spec.tsx
 msgid "回到实时"
@@ -347,6 +359,10 @@ msgctxt "tooltip"
 msgid "多久的成交合成一个气泡：每 1.0 是画面上 10 像素宽的时间，缩放时跟着变"
 msgstr "多久的成交合成一个气泡：每 1.0 是画面上 10 像素宽的时间，缩放时跟着变"
 
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "多头"
+msgstr "多头"
+
 #: src/panels/heatmap/spec.tsx
 msgid "大小（Size）"
 msgstr "大小（Size）"
@@ -373,6 +389,10 @@ msgstr "实时订单簿未连接"
 msgctxt "tooltip"
 msgid "展开图例"
 msgstr "展开图例"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "左键买入"
+msgstr "左键买入"
 
 #: src/panels/heatmap/spec.tsx
 msgid "市场深度条（Depth of Market）"
@@ -447,6 +467,10 @@ msgstr "成交量按 Delta 着色"
 #: src/panels/heatmap/spec.tsx
 msgid "成交量显示（Volume mode）"
 msgstr "成交量显示（Volume mode）"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "持仓均价"
+msgstr "持仓均价"
 
 #: src/panels/heatmap/HeatmapLegend.tsx
 msgid "挂单"
@@ -527,6 +551,14 @@ msgid "横贯热力区的虚线，价格轴上有同价的标签，标签前写�
 msgstr "横贯热力区的虚线，价格轴上有同价的标签，标签前写着「最新」"
 
 #: src/panels/heatmap/HeatmapBody.tsx
+msgid "止损"
+msgstr "止损"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "止盈"
+msgstr "止盈"
+
+#: src/panels/heatmap/HeatmapBody.tsx
 msgid "正在从交易日开盘重建逐笔委托盘口"
 msgstr "正在从交易日开盘重建逐笔委托盘口"
 
@@ -556,6 +588,10 @@ msgstr "滚动剖面：最近若干根（设置里的「剖面根数」）逐格
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双击回到实时"
 msgstr "滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双击回到实时"
+
+#: src/panels/heatmap/spec.tsx
+msgid "点击下单"
+msgstr "点击下单"
 
 #: src/panels/heatmap/spec.tsx
 msgctxt "设置页签"
@@ -598,6 +634,10 @@ msgstr "视图"
 #: src/panels/heatmap/spec.tsx
 msgid "视图（View）"
 msgstr "视图（View）"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "空头"
+msgstr "空头"
 
 #: src/panels/heatmap/spec.tsx
 msgid "笔数（Ticks）"
@@ -673,6 +713,10 @@ msgstr "逐笔委托盘口不可用"
 #: src/panels/heatmap/HeatmapBody.tsx
 msgid "逐笔委托续传有缺口，正在从交易日开盘重建盘口"
 msgstr "逐笔委托续传有缺口，正在从交易日开盘重建盘口"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "限价"
+msgstr "限价"
 
 #: src/panels/heatmap/HeatmapLegend.tsx
 msgid "隐藏图例"

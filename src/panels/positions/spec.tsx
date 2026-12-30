@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg } from '@lingui/core/macro'
 import { lazyBody, lazyDialog } from '../kit/lazy-body'
+import { todayField, regularTools } from '../kit/today-view'
+const Positions = lazyBody(() => import('./PositionsBody'), 'PositionsBody')
 import { groupTool } from '../kit/toolbar/common-tools'
 import { anyOf } from '../kit/attention'
 import type { PanelSpec } from '../kit/types'
@@ -14,10 +16,10 @@ export const positionsSpec: PanelSpec = {
   kind: 'positions',
   settingsTitle: msg`表格`,
   tabs: [['trading', msg({ message: '交易', context: '设置页签' })]],
-  fields: positionFields,
+  fields: [...positionFields, todayField],
   columns: positionColumnSpecs,
-  tools: [groupTool, addExecutionTool, importCsvTool, tableSettingsTool],
-  Body: lazyBody(() => import('./PositionsBody'), 'PositionsBody'),
+  tools: regularTools([groupTool, addExecutionTool, importCsvTool, tableSettingsTool]),
+  Body: Positions,
   dialogs: {
     ...LEDGER_DIALOGS,
     close: lazyDialog(() => import('../ledger-tables/CloseDialog'), 'CloseDialog'),

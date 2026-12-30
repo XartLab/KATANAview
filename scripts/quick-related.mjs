@@ -2,7 +2,7 @@
 // `pnpm test:quick` 的「相关单测预算」（#2232）的纯逻辑：不碰文件系统与子进程，方便单测。
 // 为什么要预算：`vitest related` 沿 import 图找测试，碰到经 `export *` 总出口导出的文件（例：packages/market/src/wire/dataset.ts）
 // 就退化成几乎全量（2026-11-21 在 47107e3 上实测：340 个文件、494 s），快检查一分钟跑不完就是 bug（用户 2026-11-18 定）。
-import { basename, dirname } from 'node:path'
+import { basename, dirname, posix } from 'node:path'
 
 // 依据：实测推导。2 核机器上（2026-12-20）相关单测去掉慢测试后 140 个文件约 75 s，约 0.55 s / 文件；
 // 一分钟减去 vp check 与结构检查的 8–14 s，剩 46–52 s，约 80–90 个文件，取 80。
@@ -45,9 +45,14 @@ export const dropSlow = (perFile, slow) => {
 const testStem = (file) => basename(file).replace(/\.(?:test|spec)\.[cm]?[jt]sx?$/, '')
 const sourceStem = (file) => basename(file).replace(/\.[cm]?[jt]sx?$/, '')
 
+// 下单检查台：改动引得到它就跑，超预算也不削掉（会重复下单、丢止损的错靠它抓，#3585）。
+const ORDER_CHECKS = 'scripts/order-model.test.ts'
+
 // 枢纽文件的「近旁」测试：相关清单里与改动文件在同一目录的，加上同名测试（x.ts → x.test.ts，不论放在哪个目录）。
 export const nearTests = (file, related) =>
-  related.filter((test) => dirname(test) === dirname(file) || testStem(test) === sourceStem(file))
+  related.filter(
+    (test) => test === ORDER_CHECKS || dirname(test) === dirname(file) || testStem(test) === sourceStem(file),
+  )
 
 // perFile：改动文件 → 它各自的相关测试文件（相对仓库根、斜杠分隔）。
 // 返回 files（要跑的）、total（全部相关的，去重）、hubs（超预算的枢纽文件与它们被削到几个）、partial（是否削了）。
@@ -130,12 +135,39 @@ export const parseRemotes = (text) =>
     .filter(Boolean)
     .map(([, name, url]) => ({ name, url }))
 
+// 扫仓库的测试不靠 import 连到被改的文件，vitest related 挑不到（#3541）。按源码认，不维护清单：
+// 测试自己，或它（层层）引到的测试辅助模块（scripts/ 下的、文件名是 test-* / *test-support 的）里有列目录、列仓库文件的调用。
+// 建临时目录的测试也算：同一个文件里常常既建临时目录又扫源码（packages/service/src/site.test.ts）。
+// 经产品模块间接扫的不认（沿产品模块追下去，1609 个测试会认出 770 个），那种仍靠 import 图。
+const SCAN = /\b(?:readdirSync|readdir|opendirSync|globSync|worktreeFiles)\s*\(|'ls-files'|import\.meta\.glob/
+const TEST_HELPER = /^scripts\/|(?:^|\/)test-[^/]*$|test-support/
+const IMPORTED = /(?:from|import\()\s*'(\.[^']+)'/g
+const SUFFIXES = ['', '.ts', '.tsx', '.mjs', '.js', '/index.ts']
+
+// read：文件路径（相对仓库根、斜杠分隔）→ 源码；没有这个文件返回 null。
+export const scansRepo = (file, read, seen = new Set([file])) => {
+  const source = read(file)
+  if (source === null) return false
+  if (SCAN.test(source)) return true
+  return [...source.matchAll(IMPORTED)].some(([, spec]) => {
+    const base = posix.join(posix.dirname(file), spec)
+    const target = SUFFIXES.map((suffix) => base + suffix).find((path) => read(path) !== null)
+    if (!target || seen.has(target) || !TEST_HELPER.test(target)) return false
+    seen.add(target)
+    return scansRepo(target, read, seen)
+  })
+}
+
 // 相关单测跑哪些：预算内的相关测试，加上改动的测试文件本身（改了测试却不跑它，等于没查）。
 // broken：改动的测试文件在列举里没认出它自己（列举坏了，#2294）；untested：没有任何单测引到的改动文件（汇总要写出来）。
-export const planRun = ({ related, testFiles, budget, slow = new Set() }) => {
+// always：不论改了什么都跑的测试（扫仓库的那些），不占预算。
+export const planRun = ({ related, testFiles, budget, slow = new Set(), always = [] }) => {
   const { perFile, dropped } = dropSlow(related, slow)
-  const pick = pickQuickTests(perFile, budget)
-  const files = [...new Set([...pick.files, ...testFiles])].sort(byName)
+  // 清单里的反正要跑，先从相关测试里拿掉，免得占掉预算、让别的相关测试落选。
+  const listed = new Set(always)
+  const budgeted = Object.entries(perFile).map(([file, tests]) => [file, tests.filter((test) => !listed.has(test))])
+  const pick = pickQuickTests(Object.fromEntries(budgeted), budget)
+  const files = [...new Set([...pick.files, ...testFiles, ...always])].sort(byName)
   return {
     ...pick,
     files,

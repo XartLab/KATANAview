@@ -7,7 +7,7 @@
 
 import { join } from 'node:path'
 import type { HistoryCacheControl } from '@katanaview/market/wire/serve'
-import { composeChannels, createConnectionList, type ConnectionListAdmin } from './connection-list.ts'
+import { channelOf, composeChannels, createConnectionList, type ConnectionListAdmin } from './connection-list.ts'
 import { firstAdmin, type ConnectionAdmin, type CredentialAdmin } from './credential-admin.ts'
 import { createSeriesStore, withDaySeries } from './exchanges/ashare/day-series.ts'
 import { createIntradayStore, withIntradaySeries } from './exchanges/ashare/intraday-series.ts'
@@ -16,12 +16,15 @@ import { withSealBook } from './exchanges/ashare/seal-book.ts'
 import { ASHARE_SOURCE_ID, ashareAdapter } from './exchanges/ashare/index.ts'
 import { createAshareProbeAdmin } from './exchanges/ashare/probe-admin.ts'
 import { customFinancialProviders } from './exchanges/custom/ashare-financials.ts'
+import { createAshareHistoryAdmin } from './exchanges/ashare/history-admin.ts'
 import { createAshareRoutingAdmin, type AshareRoutingAdmin } from './exchanges/ashare/routing-admin.ts'
 import { ashareProviderSet } from './exchanges/ashare/routing.ts'
 import { createTdxLocalAdmin } from './exchanges/tdx-local/admin.ts'
+import { createDetector } from './exchanges/tdx-local/detect.ts'
 import { createTdxLocal } from './exchanges/tdx-local/index.ts'
 import { createSettings as createTdxSettings } from './exchanges/tdx-local/settings.ts'
 import { BINANCE_SOURCE_ID, binanceAdapter } from './exchanges/binance/index.ts'
+import { createBinanceAccounts } from './exchanges/binance/account/index.ts'
 import { createEngineConnections } from './engines/engine-process.ts'
 import { okxSecretsFrom } from './engines/engine-creds.ts'
 import { createConnectionStore } from './exchanges/okx/account/credentials.ts'
@@ -147,7 +150,9 @@ export type ProductionSources = {
   /** 盘后管道（#2998）：记录与增强表存在数据目录的 ashare/close/ 下；主范围开机就起调度（补跑错过的日子）。服务关的时候由 createService 关。 */
   closePipeline: ClosePipelineService
   /** 收尾（关掉判定与定时器）。 */
-  closeMonitor(): void
+  closeMonitor(): Promise<void>
+  /** 面板起的引擎跑起来、停下时告诉订阅者。 */
+  watchEngine(listener: (running: boolean) => void): void
   closePacks(): Promise<void>
   /** A 股数据源的管理接口：能力路由（#1614）与本地通达信的路径（#1616）。 */
   ashareRouting: AshareRoutingAdmin
@@ -212,7 +217,7 @@ export function createProductionSources({
   // A 股：内置的公开数据加能力路由（#1614）；路由存在数据目录的 ashare/routing.json。
   // 本地通达信（#1616）是路由里的一个候选：路径存在数据目录的 tdx-local.json，读完检查一次（路径还在不在、能不能读），再进能力声明。
   const tdxSettings = createTdxSettings({ dataDir, log })
-  const tdxLocal = createTdxLocal({ stored: tdxSettings.path, log })
+  const tdxLocal = createTdxLocal({ stored: tdxSettings.path, log, detect: createDetector({ log }) })
   tdxSettings
     .load()
     .then(() => tdxLocal.refresh())
@@ -234,6 +239,20 @@ export function createProductionSources({
     tdxcliUrl: process.env.KATANA_TDXCLI_URL,
     polling: pollingOf(refresh),
   })
+  // 币安账户（#3579）：密钥存保险箱（名字 binance-<id>），场所交给网关；价格用公开行情那边的
+  const binanceAccounts = createBinanceAccounts({
+    vault,
+    network,
+    quotes: (...input) => binance.open(systemClock).subscribeQuotes!(...input),
+    log,
+  })
+  const binance = binanceAdapter({
+    historyCache,
+    network,
+    derivatives,
+    account: binanceAccounts.manager,
+    onReconnect: () => history.reconnected(BINANCE_SOURCE_ID),
+  })
   const external = engineFromEnv(process.env, log, dataDir)
   const sources = createLiveSources({
     custom: mergeAdapterSets(custom, runners.adapters),
@@ -245,12 +264,7 @@ export function createProductionSources({
     onReconnect: () => history.reconnected(OKX_SOURCE_ID),
     // A 股按交易日取的数据集每天存档（#447）：有数据目录才定时存，没有就只在内存里。
     adapters: [
-      binanceAdapter({
-        historyCache,
-        network,
-        derivatives,
-        onReconnect: () => history.reconnected(BINANCE_SOURCE_ID),
-      }),
+      binance,
       // 盘中分钟序列（#2367）包在日序列存档外面：交易时段每分钟存一行，cn.intradaySeries 从它读。
       // 板块盘中轮动的分钟快照（board-intraday.ts）包在外面：它只读 cn.fundFlow，不碰日序列存档。
       // 封板盘口（seal-book.ts）在最外面：只读涨跌停池与目录，五档跟着 ashare 的 depth5 路由。
@@ -285,13 +299,14 @@ export function createProductionSources({
       ? (scope, venues) => {
           const made = createTrading({
             scope,
-            venues: [...venues, ...qmtVenueFactories(qmt)],
+            venues: [...venues, binanceAccounts.venue, ...qmtVenueFactories(qmt)],
             path: join(dataDir, 'trading.sqlite'),
             replayVenues: [BINANCE_SOURCE_ID, OKX_SOURCE_ID],
             // 模拟盘（#1108）：币安、OKX 的逐笔与 A 股腾讯行情
             paperVenues: [BINANCE_SOURCE_ID, OKX_SOURCE_ID, ASHARE_SOURCE_ID],
             log,
           })
+          binanceAccounts.attachLedger(made.reports)
           qmt.attachLedger(made.reports)
           bit.attachLedger(made.reports)
           return made
@@ -312,11 +327,18 @@ export function createProductionSources({
     external.engine.backtestRead = engineProcess.backtestRead
   }
   const closeSources = sources.close
+  let farewell: Promise<void> | undefined
   sources.close = () => {
+    const notify = engineProcess.running()
     bitMarket.dispose()
     bit.close()
+    binanceAccounts.close()
     qmt.close()
-    engineProcess.close().catch((error: unknown) => log('engine process could not be stopped', error))
+    const closing = engineProcess.close().catch((error: unknown) => {
+      log('engine process could not be stopped', error)
+      return 'unknown' as const
+    })
+    if (notify) farewell = monitor?.engineClosing(closing)
     runners.close().catch((error: unknown) => log('runners could not be closed', error))
     closeSources()
   }
@@ -348,7 +370,8 @@ export function createProductionSources({
         inbox: inbox.of(MAIN_PRINCIPAL),
         vault,
         ...(dataDir ? { dataDir } : {}),
-        accounts: accountsOf(account, qmt),
+        accounts: accountsOf(account, binanceAccounts.manager, qmt),
+        managedEngine: engineProcess,
         log,
       })
     : null
@@ -400,6 +423,7 @@ export function createProductionSources({
     ...createSourceManagement(custom, tokens, venues, systemClock, dataDir),
     connections: composeConnectionAdmin({
       okx: sources.connections,
+      binance: binanceAccounts.admin,
       qmt: createQmtConnectionAdmin(qmt, () => vault.status()),
       bit: bit.admin,
       alpaca: createAlpacaConnectionAdmin(alpaca, () => vault.status()),
@@ -419,9 +443,10 @@ export function createProductionSources({
           disconnect: (id) =>
             qmt.disconnect(id) ?? alpaca.disconnect(id) ?? bit.disconnect(id) ?? account?.disconnect(id) ?? null,
         },
+        channelOf(binanceAccounts),
         engineProcess.channel,
       ),
-      detect: createDefaultDetection(log, ['qmt', 'engine']).list,
+      detect: createDefaultDetection(log, ['qmt', 'engine', 'tdx-local']).list,
       log,
     }),
     network,
@@ -450,7 +475,11 @@ export function createProductionSources({
     monitor: { of: (principal) => (monitor ? mainOnly(monitor).of(principal) : null) },
     runners,
     widgets: createWidgetsService(packAdmin.registry),
-    closeMonitor: () => {
+    watchEngine: (listener) => {
+      engineProcess.watch(() => listener(engineProcess.live()))
+    },
+    closeMonitor: async () => {
+      await farewell
       cnWatch?.close()
       monitor?.close()
     },
@@ -459,6 +488,7 @@ export function createProductionSources({
     closePacks: () => packAdmin.close(),
     ashareRouting: firstAdmin(
       createAshareRoutingAdmin(ashare.routing),
+      createAshareHistoryAdmin(ashare.history),
       createTdxLocalAdmin(tdxLocal, tdxSettings),
       createAshareProbeAdmin(ashare.probe),
     ),

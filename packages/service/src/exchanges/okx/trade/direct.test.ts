@@ -98,10 +98,13 @@ function exchange(start: { orders?: OkxOrderRaw[]; algos?: OkxPendingAlgoRaw[]; 
   let orders = start.orders ?? []
   let algos = start.algos ?? []
   const down = new Set<string>()
+  /** 撤普通单先被拒几次才收下；一直被拒写 Infinity。 */
+  const refuse = { left: 0, tries: 0 }
   /** 每类各读了几次。 */
   const reads: string[] = []
   const canceled: { id: string; at: number }[] = []
   const amended: unknown[] = []
+  const submitted: unknown[] = []
   const load = <T>(part: string, rows: () => T[]) => {
     reads.push(part)
     return down.has(part) ? Promise.reject(new Error('503')) : Promise.resolve(rows())
@@ -116,7 +119,16 @@ function exchange(start: { orders?: OkxOrderRaw[]; algos?: OkxPendingAlgoRaw[]; 
     return Promise.resolve({ kind: 'ok' as const, data: {} })
   }
   const trade = {
+    submit: (request: unknown) => {
+      submitted.push(request)
+      return Promise.resolve({ kind: 'ok' as const, data: {} })
+    },
     cancel: ({ ordId }: { ordId: string }) => {
+      refuse.tries += 1
+      if (refuse.left > 0) {
+        refuse.left -= 1
+        return Promise.resolve({ kind: 'rejected' as const, code: '50001', message: 'Service temporarily unavailable' })
+      }
       orders = orders.filter((row) => row.ordId !== ordId)
       return done(ordId)
     },
@@ -132,9 +144,12 @@ function exchange(start: { orders?: OkxOrderRaw[]; algos?: OkxPendingAlgoRaw[]; 
   const direct = createOkxDirect({ uid: '1', known: true, rest, trade, metas: async () => new Map(), log: () => {} })
   return {
     down,
+    refuse,
     reads,
     canceled,
     amended,
+    direct,
+    submitted,
     ids: () => canceled.map(({ id }) => id).sort(),
     async clear() {
       const run = direct.clear(async () => false)
@@ -146,6 +161,38 @@ function exchange(start: { orders?: OkxOrderRaw[]; algos?: OkxPendingAlgoRaw[]; 
 
 beforeEach(() => void vi.useFakeTimers())
 afterEach(() => void vi.useRealTimers())
+
+it.each([
+  ['net', '2', 'sell'],
+  ['net', '-2', 'buy'],
+  ['long', '2', 'sell'],
+  ['short', '2', 'buy'],
+])('直接平仓只减仓：%s 持仓 %s 发 %s', async (posSide, qty, side) => {
+  const { direct, submitted } = exchange({ positions: [position(qty, { posSide })] })
+  const rows = await direct.positions()
+  await direct.close(rows![0]!)
+  expect(submitted).toMatchObject([
+    { instId: SWAP, side, sz: '2', ...(posSide === 'net' ? { reduceOnly: true } : { posSide }) },
+  ])
+})
+
+// 端到端那条（okx-exits.test.ts）走真时钟，机器忙时两秒内可能只来得及试一次，次数在这里用假时钟管。
+it.each([
+  ['一直被拒：试三次就放手，不拖住平仓', Infinity, 3, []],
+  ['前两次被拒：第三次撤掉', 2, 3, ['o1']],
+  ['一次就撤掉：不多发', 0, 1, ['o1']],
+])('平仓前撤挂单 %s', async (_name, refused, tries, canceled) => {
+  const okx = exchange({ orders: [plain({ ordId: 'o1' })] })
+  const { orders } = await okx.direct.look()
+  expect(orders).toHaveLength(1)
+  okx.refuse.left = refused
+  const run = okx.direct.drop(orders)
+  // 产品给平仓前撤单的上限（direct.ts 的 DROP_MS）
+  await vi.advanceTimersByTimeAsync(2_000)
+  await run
+  expect(okx.refuse.tries).toBe(tries)
+  expect(okx.ids()).toEqual(canceled)
+})
 
 describe('急停把每一类计划单都读到', () => {
   it('八类都问，conditional 和 oco 一次问', async () => {

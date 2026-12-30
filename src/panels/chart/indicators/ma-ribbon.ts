@@ -2,7 +2,7 @@
 import type { StudyDef, StudyOutput } from '@katanaview/chart'
 import { MA_CROSS_SCRIPT } from '../../../analysis/script/examples'
 import { withOpacity } from '../../../analysis/script/study'
-import { token } from '../appearance/css-token'
+import { chartColors, token } from '../appearance/css-token'
 
 export const maExample = JSON.stringify(MA_CROSS_SCRIPT)
 
@@ -55,10 +55,9 @@ export function ribbonOutput(output: StudyOutput, ink: string, up: string, down:
   }
 }
 
-export function withMaRibbon(def: StudyDef): StudyDef {
+export function withMaRibbon(def: StudyDef, element: Element | undefined): StudyDef {
   const ink = token('--ink-100', '#ede6d6')
-  const up = token('--pnl-up', '#5bd36b')
-  const down = token('--pnl-down', '#ff5a5a')
+  let colors: { up: string; down: string } | undefined
   let previous: StudyOutput | undefined
   let decorated: StudyOutput
   return {
@@ -67,7 +66,9 @@ export function withMaRibbon(def: StudyDef): StudyDef {
       const output = def.compute(bars, inputs, env)
       if (output !== previous) {
         previous = output
-        decorated = ribbonOutput(output, ink, up, down)
+        // 换品种时等图表挂上新的涨跌配色再取色。
+        colors ??= chartColors(element)
+        decorated = ribbonOutput(output, ink, colors.up, colors.down)
       }
       return decorated
     },

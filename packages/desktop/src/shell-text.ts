@@ -22,6 +22,11 @@ export const SHELL_ENGLISH: Readonly<Record<string, string>> = {
   'desktop.service.crashed.restart': 'Restart local service',
   'desktop.service.crashed.quit': 'Quit',
   'desktop.boot.failed': 'KATANA Console could not start',
+  'desktop.quit.engine.title': 'The strategy engine may still be running',
+  'desktop.quit.engine.detail':
+    'Closing KATANA requests engine shutdown. Strategies may still trade. Check the engine and your positions. Resting stop orders remain at the exchange.',
+  'desktop.quit.engine.close': 'Close anyway',
+  'desktop.quit.engine.keep': 'Keep running',
   'desktop.vault.keychainUnavailable':
     'The system keychain is unavailable, so keys cannot be saved (on Linux, install and unlock libsecret or kwallet, then restart)',
   'desktop.vault.plaintextOnly':

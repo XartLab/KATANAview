@@ -238,6 +238,11 @@ describe('东方财富 K 线', () => {
     ])
   })
 
+  it('科创板的量也是手（腾讯的才是股）', () => {
+    const payload = { rc: 0, data: { klines: ['2026-12-29,1,1,1,1,271294,0'] } }
+    expect(parseKlines(payload, { venue: 'XSHG', code: '688981' }, period)[0]!.volume).toBe(27_129_400)
+  })
+
   it('分钟线的日期带时刻（结束时刻）', () => {
     const payload = { rc: 0, data: { klines: ['2026-10-22 13:05,20,20,20,20,10,0'] } }
     expect(parseKlines(payload, { venue: 'BJSE', code: '920992' }, { kind: 'minute', minutes: 5 })).toEqual([

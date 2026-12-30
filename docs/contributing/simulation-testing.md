@@ -43,7 +43,9 @@
 5. 真交易所侧的止盈止损：`replaceLevels`、`syncLeg`、`sweepVenueExits`、`closeAtVenue`
 6. 回放交易：`openReplayAccount`、`resumeReplayAccount`、`finishReplayAccount`
 
-故障只有「场所拒单」。还缺：受理了但回执丢了、成交回报迟到、重复、乱序、断线后补发、保存失败、下单中途进程被杀。
+模拟盘那一半的故障只有「场所拒单」。真交易所那一半（`scripts/order-lab-exchange.ts`，OKX 与币安）2026-12-30 起有：回执丢了、回报迟到、重复、乱序、断线后补发。守四条：交易所里有的单不记「未送达」，分不清的报待核实，同一个意图只发一次，最后台账和交易所对得上。还缺：保存失败、下单中途进程被杀。
+
+失败会打印一行重放命令，照着跑就只重放那一个：`pnpm check:orders --replay okx 3586 0`。平时快档跟着相关改动跑（`pnpm test:quick`），全量是 `pnpm check:orders`。
 
 ## 做法
 

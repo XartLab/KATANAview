@@ -6,6 +6,8 @@ import type { TradingDayClock } from '@katanaview/market/rules'
 
 export const HEATMAP_PAINTER = 'heatmap'
 /** 命令：回到实时（工具条按钮）。 */
+export const canTradeHeatmap = (settings: Readonly<Record<string, unknown>>) =>
+  settings.mode === '2d' && settings.source === 'book'
 export const HEATMAP_LIVE = 'live'
 
 /** 数据源：挂单（盘口热力，默认）或成交量场（由 K 线估算的价位 × 时间 × 成交量，#2819）。 */
@@ -164,6 +166,7 @@ export type FieldNames = { poc: string; valueHigh: string; valueLow: string }
 
 /** 主线程算好的画法参数：档位已按品种解析，设置已解析成值，颜色与字体已从 CSS 变量读出。 */
 export type HeatmapView = {
+  trade?: import('./heatmap-orders').HeatTrade
   source: HeatmapSource
   /** 成交量场的参数；挂单模式不看。 */
   field: VolumeFieldParams
@@ -250,6 +253,7 @@ export const HEATMAP_LEGEND_MS = 500
 
 /** 回报给主线程。 */
 export type HeatmapStatus = {
+  act?: import('../ledger-tables/click-orders').DomAction
   /** 盘口（成交量场：K 线）到了没有。 */
   ready: boolean
   /** 实时订阅连着没有。 */

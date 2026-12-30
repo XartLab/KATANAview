@@ -54,21 +54,6 @@
   font-weight: 600;
   color: var(--ink-200);
 }
-.kc-ot-bar {
-  display: inline-block;
-  width: 72px;
-  height: 6px;
-  vertical-align: middle;
-  margin-right: 8px;
-  border-radius: 3px;
-  background: var(--bg-300);
-  overflow: hidden;
-}
-.kc-ot-bar > i {
-  display: block;
-  height: 100%;
-  background: var(--ink-200);
-}
 .kc-ot-link {
   background: none;
   border: 0;

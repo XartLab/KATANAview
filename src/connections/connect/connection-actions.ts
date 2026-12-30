@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import '../../i18n/i18n'
-import { MAX_CONNECTIONS, type BitOptions, type Connection } from './connection'
+import { type BitOptions, type Connection } from './connection'
 
 // 连接列表的唯一修改入口（#1458）：连接窗里的「添加、设置、连接 / 断开、删除」都变成这几个动作，经 controller.connectionAction 改偏好。
 // 纯函数，不碰 React：输入现有列表和动作，输出新列表或一句不能做的原因。
@@ -42,7 +42,6 @@ export function applyConnectionAction(connections: readonly Connection[], action
     case 'add': {
       const { connection } = action
       if (connections.some((item) => item.id === connection.id)) return fail(t`已经有这个连接了`)
-      if (connections.length >= MAX_CONNECTIONS) return fail(t`连接太多了，最多 ${MAX_CONNECTIONS} 个：先删掉不用的`)
       // 存好的行默认是断开的；要不要启动时连，看它自己勾没勾（实盘要密钥的不能勾：它连不上）。
       const added: Connection = {
         ...connection,

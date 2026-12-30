@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import type { Limit } from '../../execution/risk'
-import { countdown, currentText, isEstimate, limitText } from './loss-limits-model'
+import type { AccountRiskView, Limit } from '../../execution/risk'
+import { countdown, currentText, isEstimate, limitRows, limitText } from './loss-limits-model'
 
 const account = { currency: 'USDT' }
 const limit = (patch: Partial<Limit>): Limit => ({
@@ -14,6 +14,21 @@ const limit = (patch: Partial<Limit>): Limit => ({
 })
 
 describe('亏损限额的字', () => {
+  it('读数回落了但锁还在：写只许减仓，不写正常', () => {
+    const daily = limit({ value: '50' })
+    const view = (lock: AccountRiskView['lock']) =>
+      ({
+        limits: [daily],
+        lock,
+        pending: [],
+        evaluation: { statuses: [{ limit: daily, applicable: true, level: 'ok', current: '0' }] },
+      }) as unknown as AccountRiskView
+    const state = (lock: unknown) =>
+      limitRows(view(lock as AccountRiskView['lock']), { currency: 'USDT' } as never)[0].stateText
+    expect(state({ kind: 'dailyLoss', mode: 'reduceOnly', since: 0 })).toContain('只许减仓')
+    expect(state(null)).toBe('正常')
+  })
+
   it('限额：金额带币种和千分位，百分比带 %，笔数带「笔」，连亏阈值写上亏损阈值', () => {
     expect(limitText(limit({}), account)).toBe('1,000.00 USDT')
     expect(limitText(limit({ kind: 'topConcentration', value: '35.5' }), account)).toBe('35.5%')

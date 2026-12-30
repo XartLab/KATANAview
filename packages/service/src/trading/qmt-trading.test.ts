@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Account, Order, Trade } from '@katanaview/ledger'
 import type { LedgerWatchItem, TradingWatchItem } from '@katanaview/market/wire/trading'
-import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { MAIN_PRINCIPAL } from '../access.ts'
 import { startFakeQmtBridge, type FakeQmtBridge } from '../dev/fake-qmt-bridge.ts'
 import { createMemoryVault } from '../dev/memory-vault.ts'
@@ -24,6 +24,7 @@ let live: LiveSources | null = null
 let qmt: QmtManager | null = null
 let abort: AbortController | null = null
 afterEach(async () => {
+  vi.restoreAllMocks()
   clockAt = NOW
   abort?.abort()
   qmt?.close()
@@ -32,10 +33,17 @@ afterEach(async () => {
   bridge = live = qmt = abort = null
 })
 
-async function start(options: { lock?: boolean; seed?: boolean } = {}) {
+async function start(
+  options: { lock?: boolean; seed?: boolean | { volume: number; can_use: number; code?: string } } = {},
+) {
   bridge = await startFakeQmtBridge({})
-  bridge.setPrice('600000.SH', '10')
-  if (options.seed) bridge.seedPosition({ code: '600000.SH', volume: 500, can_use: 300, avg_price: '9.8' })
+  bridge.setPrice((typeof options.seed === 'object' && options.seed.code) || '600000.SH', '10')
+  if (options.seed)
+    bridge.seedPosition({
+      code: '600000.SH',
+      ...(options.seed === true ? { volume: 500, can_use: 300 } : options.seed),
+      avg_price: '9.8',
+    })
   const manager = createQmtManager({ vault: createMemoryVault(), now: () => clockAt })
   qmt = manager
   live = createLiveSources({
@@ -182,6 +190,30 @@ describe('QMT 通道（假桥）', () => {
     expect(t.orders()).toHaveLength(0)
   })
 
+  it('150 股挂卖 50，改单被拒后不能再向桥发送同一零头', async () => {
+    const t = await start({ seed: { volume: 150, can_use: 150 } })
+    const first = await t.placeReady({ side: 'sell', qty: '50', price: '10.5' })
+    expect(first.ok).toBe(true)
+    await until(() => !!t.orders()[0]?.exchangeOrderId, '桥已确认挂卖')
+    expect(t.bridge.accepted[0]).toMatchObject({ op: 'order', side: 'sell', qty: 50, price: '10.5' })
+    expect((await t.send('order.amend', { order: first.id, patch: { price: '10.6' } })).message?.id).toBe(
+      'service.qmt.noAmend',
+    )
+    expect((await t.place({ side: 'sell', qty: '50', price: '10.7' })).ok).toBe(false)
+    expect(t.bridge.commands).toHaveLength(1)
+  })
+
+  it('科创板 350 股挂卖 200，假桥只再收到一次卖清的 150 股', async () => {
+    const t = await start({ seed: { code: '688981.SH', volume: 350, can_use: 350 } })
+    const sale = { instrument: '688981.XSHG', side: 'sell', price: '10.5' }
+    expect((await t.placeReady({ ...sale, qty: '200' })).ok).toBe(true)
+    await until(() => !!t.orders()[0]?.exchangeOrderId, '桥已确认首单')
+    expect((await t.place({ ...sale, qty: '100' })).ok).toBe(false)
+    expect((await t.place({ ...sale, qty: '150' })).ok).toBe(true)
+    await until(() => t.bridge.accepted.length === 2, '桥已确认余单')
+    expect(t.bridge.accepted.map((order) => order.qty)).toEqual([200, 150])
+  })
+
   it('当天买入的当天不能卖：成交后持仓里可卖数量不增加（T+1），按持仓的可用数量拒', async () => {
     const t = await start({ seed: true })
     await t.placeReady({ price: '10' })
@@ -256,6 +288,57 @@ describe('QMT 通道（假桥）', () => {
     expect(t.trades()[0]).toMatchObject({ orderId: placed.id, qty: '100' })
     expect(t.orders()[0].state).toBe('filled')
   })
+
+  /** 往后拨过桥的令牌时效：桥这以后不会再收那张单。 */
+  const pastToken = () => {
+    const from = performance.now.bind(performance)
+    vi.spyOn(performance, 'now').mockImplementation(() => from() + 36_000)
+  }
+  /** 发一张没有回话的单，等重连后的全量读完。 */
+  async function unanswered(fate: 'lost' | 'held', downMs = 0) {
+    const t = await start()
+    await t.placeReady({ price: '9.4' })
+    await until(() => t.orders().some((order) => order.exchangeOrderId), '涨跌停价取好了')
+    t.bridge.nextOrder = fate
+    const placed = await t.place({ price: '9.5' })
+    expect(placed.ok).toBe(true)
+    await until(() => t.bridge.nextOrder === null || fate === 'lost', '发出去了')
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    t.bridge.refusing = downMs > 0
+    t.bridge.drop()
+    await until(() => t.account().venue?.link === 'disconnected', '断了')
+    if (downMs) await new Promise((resolve) => setTimeout(resolve, downMs))
+    t.bridge.refusing = false
+    await until(() => t.account().venue?.link === 'connected', '重连了', 15_000)
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    return { ...t, order: () => t.orders().find((item) => item.id === placed.id)! }
+  }
+
+  it('没有回话的单：QMT 还没做完时一直待核实，做完了认回来', async () => {
+    const t = await unanswered('held')
+    expect(t.order().state).not.toBe('rejected')
+    pastToken()
+    await new Promise((resolve) => setTimeout(resolve, 3_500))
+    expect(t.order().state).not.toBe('rejected')
+    t.bridge.release()
+    await until(() => Boolean(t.order().exchangeOrderId), '认回来')
+    expect(t.order().state).toBe('working')
+  }, 20_000)
+
+  it.each([
+    ['马上重连', 0],
+    ['断了几秒才重连', 4_000],
+  ])(
+    '没有回话、桥也没收到的单（%s）：过了令牌时效才记未送达',
+    async (_name, downMs) => {
+      const t = await unanswered('lost', downMs)
+      expect(t.order().state).not.toBe('rejected')
+      pastToken()
+      await until(() => t.order().state === 'rejected', '记未送达', 8_000)
+      expect(t.order().comment).toContain('未送达')
+    },
+    30_000,
+  )
 
   it('QMT 客户端掉线：账户标断开，下单被拒；恢复后重新对账', async () => {
     const t = await start()

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { HeatOrders } from './heatmap-orders'
 import { HeatGrid, OrderBook, heatLut, type DepthSnapshot, type Trade } from '@katanaview/chart'
 import { orderDerivedFeed } from '@katanaview/market/order-events'
 import { HeatmapLayer } from '@katanaview/chart/gpu'
@@ -96,6 +97,15 @@ function createBookPainter(env: PainterEnv, initial: HeatmapView, initialSize: P
   layer.setPalette(heatLut(paletteById(palette).stops))
 
   const book = new OrderBook()
+  const orders = new HeatOrders()
+  const touch = () => {
+    const bid = book.bestBid(),
+      ask = book.bestAsk()
+    return {
+      bidTicks: bid === null ? null : Math.round(bid / view.tick),
+      askTicks: ask === null ? null : Math.round(ask / view.tick),
+    }
+  }
   let live = new HeatGrid(LIVE_COLUMN_MS, LIVE_TILES)
   let history = new HeatGrid(HISTORY_COLUMN_MS, HISTORY_TILES)
   const trades = new TradeLog(TRADE_CAPACITY)
@@ -217,7 +227,16 @@ function createBookPainter(env: PainterEnv, initial: HeatmapView, initialSize: P
       const before = view
       view = next as HeatmapView
       // 换了 2D / 3D：手上没松开的拖动作废，不带到另一种模式里去。
-      if (view.mode !== before.mode) nav.dropDrags()
+      if (
+        view.mode !== before.mode ||
+        view.trade?.enabled !== before.trade?.enabled ||
+        view.trade?.account !== before.trade?.account ||
+        view.step !== before.step ||
+        view.tick !== before.tick
+      ) {
+        orders.reset()
+        nav.dropDrags()
+      }
       if (view.palette !== palette) {
         palette = view.palette
         layer.setPalette(heatLut(paletteById(palette).stops))
@@ -238,7 +257,20 @@ function createBookPainter(env: PainterEnv, initial: HeatmapView, initialSize: P
     input(input: PaintInput) {
       if (input.type === 'command') {
         if (input.name === HEATMAP_LIVE) nav.live()
-      } else nav.input(input, view.mode, plot)
+        if (input.name === 'cancel-gesture') {
+          orders.reset()
+          nav.dropDrags()
+        }
+      } else if (!(
+        input.type === 'pointer' &&
+        view.mode === '2d' &&
+        view.source === 'book' &&
+        view.trade?.enabled &&
+        orders.input(input, view.trade, touch(), (act) =>
+          report({ act: view.trade?.account ? { ...act, account: view.trade.account } : act }),
+        )
+      ))
+        nav.input(input, view.mode, plot)
       const { following, span, pxPerLevel } = nav.viewport
       report({ following, span, pxPerLevel })
       env.invalidate()
@@ -367,6 +399,14 @@ function createBookPainter(env: PainterEnv, initial: HeatmapView, initialSize: P
         cvd: view.cvd ? cvdOf(trades, window.left, window.right, msPerPx) : null,
         crosshair: nav.panning ? null : nav.crosshair,
       })
+      if (view.source === 'book' && view.trade)
+        orders.draw(
+          g,
+          { width: plot.width, height: plot.height, top: window.top, bottom: window.bottom, step: view.step },
+          view,
+          nav.panning ? null : nav.crosshair,
+          touch(),
+        )
     },
     dispose() {
       clearInterval(sampler)

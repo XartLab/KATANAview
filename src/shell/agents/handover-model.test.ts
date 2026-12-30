@@ -100,6 +100,13 @@ describe('交班清单（#2353）', () => {
     })
   })
 
+  it('对账差异指向账户核对，正常账户不产生待办', () => {
+    const result = buildHandover({ ...nothing, checks: [{ id: 'a', text: '模拟盘', detail: '缺一笔' }] })
+    expect(result.groups).toContainEqual(
+      expect.objectContaining({ id: 'checks', needsYou: true, target: { kind: 'panel', panel: 'accounts' } }),
+    )
+    expect(buildHandover({ ...nothing, checks: [] }).hasNews).toBe(false)
+  })
   it('待确认：条数加前 3 条的一句话，点它去待确认对话框', () => {
     const pending = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id, summary: `买入 ${id}` }))
     const { groups, hasNews } = buildHandover({ ...nothing, pending: ok(pending) })

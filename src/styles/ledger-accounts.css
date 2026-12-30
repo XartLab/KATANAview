@@ -253,3 +253,41 @@
   margin: 0;
   color: var(--ink-200);
 }
+/* 资金表（#3528）：头一行同仓位簿头部，下面是交易所 → 账户 → 币种 */
+.kc-fd {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.kc-fd-title {
+  margin: 0;
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-sans);
+}
+.kc-fd-row:is(.is-total, .is-venue) .kc-dt-cell {
+  color: var(--ink-100);
+}
+.kc-fd-row.is-currency .kc-dt-cell {
+  color: var(--ink-300);
+}
+/* 占比：数字左边一条细底，长短就是份额 */
+.kc-fd-share {
+  position: relative;
+  display: block;
+  width: 100%;
+  line-height: 1.5;
+  text-align: right;
+}
+.kc-fd-share i {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: var(--ink-300);
+}
+
+/* 止盈止损没护住整个仓位 */
+.k-pos button[data-action='tpsl'][data-short] {
+  border-color: var(--signal-amber);
+  color: var(--signal-amber);
+}

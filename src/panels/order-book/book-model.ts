@@ -112,6 +112,8 @@ export class BookStream {
 }
 
 export type BookFrame = {
+  bidTicks: number | null
+  askTicks: number | null
   asks: DomRow[]
   bids: DomRow[]
   last: Trade | undefined
@@ -238,6 +240,8 @@ export function bookFrame(
   const percentile = (p: number) => sizes[Math.ceil(p * sizes.length) - 1] ?? 0
   return {
     ...stream.price(bid, ask),
+    bidTicks: bid === null ? null : Math.round(bid / tick),
+    askTicks: ask === null ? null : Math.round(ask / tick),
     bestIndex: bids[0] ?? null,
     heat: heatRange(peak('p80', percentile(0.8)), peak('p99', percentile(0.99)), Number(settings.sensitivity ?? 33)),
     pullStack,

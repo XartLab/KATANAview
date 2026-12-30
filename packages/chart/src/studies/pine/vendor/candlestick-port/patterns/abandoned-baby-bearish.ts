@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT
-// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@6d6e7ec (v0.10.0), src/candlestick-port/patterns/abandoned-baby-bearish.ts; see ./LICENSE.
+// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@33efa6f (v0.30.0), src/candlestick-port/patterns/abandoned-baby-bearish.ts; see ./LICENSE.
 /**
  * Port of "Abandoned Baby - Bearish.pine".
+ *
+ * Reference: Steve Nison, Japanese Candlestick Charting Techniques (1991).
  */
 import { high, low } from 'oakscriptjs/script'
 import type { PatternDef } from '../pattern-runner'
@@ -14,7 +16,7 @@ export const abandonedBabyBearish: PatternDef = {
   candles: 3,
   needsTrend: true,
   tooltip:
-    'Abandoned Baby\nA bearish abandoned baby is a specific candlestick pattern that often signals a downward reversal trend in terms of security price. It is formed when a gap appears between the lowest price of a doji-like candle and the candlestick of the day before. The earlier candlestick is green, tall, and has small shadows. The doji candle is also tailed by a gap between its lowest price point and the highest price point of the candle that comes next, which is red, tall and also has small shadows. The doji candle shadows must completely gap either below or above the shadows of the first and third day in order to have the abandoned baby pattern effect.',
+    'Abandoned Baby\nAfter a rise, a long green candle, then a doji that gaps above it, then a red candle that gaps below the doji. The isolated doji marks a possible top.',
   // C_UpTrend[2] and C_WhiteBody[2] and C_IsDojiBody[1] and high[2] < low[1]
   // and C_BlackBody and low[1] > high
   detect: (c, t) =>

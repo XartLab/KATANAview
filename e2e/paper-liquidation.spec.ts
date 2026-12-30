@@ -162,8 +162,7 @@ test('到了强平线：全仓、逐仓、断线期间越过都真的强平，�
     await openApp(page, '/', { firstScreen: true })
     await openDefaultPerp(page)
     const paper = await openConnections(page, '连接')
-    await paper.getByRole('textbox', { name: '初始资金' }).fill('1000')
-    await openCryptoPaper(paper)
+    await openCryptoPaper(paper, '1000')
     await closeConnections(page)
 
     await test.step('逐仓：只亏这一份保证金，账户里剩下的钱还在', async () => {

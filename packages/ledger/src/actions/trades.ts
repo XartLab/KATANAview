@@ -108,13 +108,19 @@ export function parseTrade(
       message: '{where}：price 要是大于 0 的十进制字符串',
       values: { where },
     }
-  if (!isMultiple(parseDec(qty)!, parseDec(spec.qtyStep)!))
+  // 交易所成交按回报记账，当前申报规格可能与成交时不同。本机加密部分成交也可能小于申报单位。
+  const venue = account.source === 'sim' || account.source === 'live'
+  if (
+    !venue &&
+    !((account.paper?.market === 'crypto' || account.source === 'replay') && spec.minQty !== undefined) &&
+    !isMultiple(parseDec(qty)!, parseDec(spec.qtyStep)!)
+  )
     return /*i18n*/ {
       id: 'ledger.trade.qtyStep',
       message: '{where}：qty {qty} 不是数量步长 {qtyStep} 的整数倍',
       values: { where, qty, qtyStep: spec.qtyStep },
     }
-  if (!isMultiple(parseDec(price)!, parseDec(spec.tickSize)!))
+  if (!venue && !isMultiple(parseDec(price)!, parseDec(spec.tickSize)!))
     return /*i18n*/ {
       id: 'ledger.trade.tickSize',
       message: '{where}：price {price} 不是最小价位 {tickSize} 的整数倍',
@@ -234,6 +240,7 @@ export function specFrom(
   const tickSize = normalize(input.tickSize ?? '0')
   const contractSize = normalize(input.contractSize ?? '1')
   const qtyStep = normalize(input.qtyStep ?? '0')
+  const minQty = input.minQty === undefined ? undefined : normalize(input.minQty)
   const dustBelow = input.dustBelow === undefined ? undefined : normalize(input.dustBelow)
   if (tickSize === null || parseDec(tickSize)!.lt(0))
     return /*i18n*/ {
@@ -247,7 +254,12 @@ export function specFrom(
       message: '{where}：contractSize 要大于 0',
       values: { where },
     }
-  if (qtyStep === null || parseDec(qtyStep)!.lt(0))
+  if (
+    minQty === null ||
+    (minQty !== undefined && parseDec(minQty)!.lt(0)) ||
+    qtyStep === null ||
+    parseDec(qtyStep)!.lt(0)
+  )
     return /*i18n*/ {
       id: 'ledger.instrument.badQtyStep',
       message: '{where}：qtyStep 是不小于 0 的十进制字符串（0 是不校验）',
@@ -268,6 +280,7 @@ export function specFrom(
     tickSize,
     contractSize,
     qtyStep,
+    ...(minQty === undefined ? {} : { minQty }),
     ...(dustBelow === undefined ? {} : { dustBelow }),
     allowShort,
     rev: existing?.rev ?? 0,

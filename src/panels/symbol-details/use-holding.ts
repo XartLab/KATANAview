@@ -3,7 +3,7 @@ import { canon, dec, ZERO, type Ledger } from '@katanaview/ledger'
 import type { Instrument } from '@katanaview/market/instruments'
 import { useMemo } from 'react'
 import { readFills, sellableOf } from '../ledger-tables/book-sellable'
-import { readLiveOrders, readPositions } from '../ledger-tables/ledger-view'
+import { readReservationOrders, readPositions } from '../ledger-tables/ledger-view'
 import { useLedgerRead } from '../ledger-tables/use-ledger'
 
 // 个股预览信息条上的「持仓 / 可卖」（#2985，A 股 T+1）：台账里这只品种在各账户的多头持仓加起来，可卖与 T+1 锁定的部分由
@@ -22,7 +22,7 @@ export type Holding = {
 
 const readBundle = (ledger: Ledger) => ({
   positions: readPositions(ledger),
-  orders: readLiveOrders(ledger),
+  orders: readReservationOrders(ledger),
   fills: readFills(ledger),
 })
 
@@ -45,9 +45,7 @@ export function useHolding(instrument: Instrument, now: number): Holding | null 
       const breakdown = sellable(position)
       held = held.plus(dec(position.qty))
       // 交易所没有交收规则（不分 T+0、T+1）时可卖等于持仓。
-      // 可卖 = max(0, T+1 下能卖的 − 挂单占用)，同台账包 sellableBreakdown 的口径。
-      const can = breakdown ? dec(breakdown.available).minus(dec(breakdown.reserved)) : dec(position.qty)
-      free = free.plus(can.gt(0) ? can : ZERO)
+      free = free.plus(breakdown?.sellable ?? position.qty)
       locked = locked.plus(dec(breakdown?.t1Locked ?? '0'))
       reserved = reserved.plus(dec(breakdown?.reserved ?? '0'))
     }

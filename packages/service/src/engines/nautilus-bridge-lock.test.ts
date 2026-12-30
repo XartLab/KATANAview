@@ -35,7 +35,7 @@ afterEach(async () => {
   dir = undefined
 })
 
-async function setup(options: { path?: string; stopTimeoutMs?: number } = {}) {
+async function setup(options: { path?: string; stopTimeoutMs?: number; stopOnly?: boolean } = {}) {
   fake = await startFakeEngine()
   const clock = { now: 1_800_000_000_000 }
   const logged: string[] = []
@@ -48,7 +48,7 @@ async function setup(options: { path?: string; stopTimeoutMs?: number } = {}) {
   })
   const views: EngineView[] = []
   bridge.watch((view) => views.push(view))
-  fake.push(bridgeFrame())
+  fake.push(bridgeFrame(options.stopOnly ? { instances: [] } : {}))
   await until(() => views.at(-1)?.snapshot != null && views.at(-1)?.link === 'connected')
   return { views, clock, logged, latest: () => views.at(-1)! }
 }
@@ -98,6 +98,51 @@ describe('回撤到线', () => {
     await until(() => latest().snapshot?.instances[0]?.state === 'paused', '第二次暂停未生效')
   })
 
+  it('重连时换了一把新锁：没看到「没到线」的帧也再叫停一次；同一把锁换了 token 不再叫', async () => {
+    const { latest } = await setup()
+    const locked = (state: string, since: number, token: string) => {
+      const frame = frameWith(state, true)
+      const lock = { lock: 'drawdown', id: 'trend-btc', why: 'w', effect: 'e', since, token, releasable: true }
+      return { ...frame, engine: { ...(frame.engine as object), locks: [lock] } }
+    }
+    const seen = () => until(() => latest().snapshot?.instances[0]?.drawdown?.pnl === String(-serial))
+    fake.push(locked('running', 1_790_000_000_000, 'old'))
+    await until(() => fake.instances[0]!.state === 'paused')
+    fake.push(locked('running', 1_790_000_000_000, 'old'))
+    await seen()
+    const redial = async (since: number, token: string) => {
+      fake.push(locked('running', since, token))
+      fake.drop()
+      await until(() => latest().link === 'connecting')
+      await until(() => latest().link === 'connected')
+      fake.push(locked('running', since, token))
+      await seen()
+    }
+    await redial(1_790_000_000_000, 'same-lock-new-token')
+    expect(pauses()).toHaveLength(1)
+    await redial(1_790_000_060_000, 'new')
+    await until(() => pauses().length === 2)
+  })
+
+  it('B 暂停超时重连不重复暂停已恢复的 A', async () => {
+    const { clock, logged, latest } = await setup({ stopTimeoutMs: 200 })
+    fake.instances[1]!.state = 'running'
+    fake.push(frameWith('running', true))
+    await until(() => latest().snapshot?.instances[0]?.state === 'paused')
+    expect(await bridge!.instance('resume', 'trend-btc')).toEqual({ ok: true })
+    await until(() => latest().snapshot?.instances[0]?.state === 'running')
+    fake.ack.mode = 'silent'
+    fake.instances[1]!.drawdown = LINE
+    fake.push(frameWith('running', true))
+    await until(() => logged.some((line) => line.includes('acknowledgement')))
+    clock.now += 60_000
+    fake.ack.mode = 'ok'
+    fake.push(frameWith('running', true))
+    await until(() => latest().snapshot?.instances[1]?.state === 'paused')
+    expect(pauses().map(({ id }) => id)).toEqual(['trend-btc', 'trend-eth', 'trend-eth'])
+    expect(latest().snapshot?.instances[0]?.state).toBe('running')
+  })
+
   /**
    * 第一次叫停没等到回执、但引擎的帧报过已经停住。超时由 timedOut 拨：靠真的等，机器一卡
    * 超时就会抢在那一帧前面。假时钟下 until 不会走，所以这里用 setImmediate 轮询。
@@ -120,6 +165,9 @@ describe('回撤到线', () => {
     const timedOut = async () => {
       vi.advanceTimersByTime(300)
       await soon(() => logged.some((line) => line.includes('could not pause')))
+      await soon(() => latest().link === 'connecting')
+      vi.advanceTimersByTime(0)
+      await soon(() => latest().link === 'connected' && latest().snapshot != null)
     }
     fake.ack.mode = 'silent'
     fake.push(frameWith('running', true))
@@ -288,12 +336,16 @@ describe('交易锁', () => {
 
   it('引擎不回执：lockStop 记失败和原因（顶栏牌子写「引擎未确认停止」）；下一次锁上先清掉', async () => {
     const { latest } = await setup({ stopTimeoutMs: 100 })
+    const before = latest().snapshot
     fake.ack = { mode: 'silent' }
     await bridge!.tradeLocked()
     expect(latest().lockStop).toMatchObject({ ok: false, message: expect.any(String) })
+    await until(() => latest().snapshot != null && latest().snapshot !== before)
     fake.ack = { mode: 'ok' }
     await bridge!.tradeLocked()
     expect(latest().lockStop).toMatchObject({ ok: true })
+    const commands = fake.commands as { type: string }[]
+    expect(commands.map((row) => row.type)).toEqual(['instance.pause', 'stop', 'instance.pause', 'stop'])
   })
 
   it('回执 ok 不算停好：之后的快照里实例还在跑就不写停了，并列出是哪些；真停下的那一帧才算', async () => {
@@ -334,7 +386,7 @@ describe('交易锁', () => {
   })
 
   it('第一条超时、回执迟到：不算到第二条头上，第二条自己的失败留得住', async () => {
-    const { latest } = await setup({ stopTimeoutMs: 300 })
+    const { latest } = await setup({ stopTimeoutMs: 300, stopOnly: true })
     fake.ack = { mode: 'silent' }
     await bridge!.tradeLocked('e1')
     expect(latest().lockStop).toMatchObject({ estopId: 'e1', ok: false })
@@ -347,7 +399,7 @@ describe('交易锁', () => {
   })
 
   it('第二条也超时：等待时只来了第一条的成功，不当成第二条的；第二条的失败晚到也认得回来', async () => {
-    const { latest } = await setup({ stopTimeoutMs: 200 })
+    const { latest } = await setup({ stopTimeoutMs: 200, stopOnly: true })
     fake.ack = { mode: 'silent' }
     await bridge!.tradeLocked('e1')
     const second = bridge!.tradeLocked('e2')

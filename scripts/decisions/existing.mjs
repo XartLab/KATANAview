@@ -4,7 +4,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 // 开工前先答「我们是不是已经有了」。界面上的每一句话都在翻译目录里，还带着它在哪个文件，拿任务里的词去对最准；
-// 界面上没有的再查代码里的说法（多半是做了没接）。只给线索：词对上不等于能用，要点一次才算数。
+// 界面上没有的再查代码里的说法（多半是做了没接）。只给线索：词对上不等于能用，要实测才算数。
 
 // 同一件事几种叫法：票里照参照产品写，我们界面上写的是另一个词。
 const ALIASES = [
@@ -12,16 +12,20 @@ const ALIASES = [
   ['多档', '多级', '分档', '添加档位', '最多 4 档'],
   ['保本', '盈亏平衡', 'breakeven'],
   ['出场模板', '出场策略模板', '止盈止损模板'],
+  ['移动止损', '跟踪止损', '追踪止损', '自动止损', 'trailing stop'],
+  ['分档止盈止损', '多级止盈止损', '分批止盈', '止盈止损', '止盈', '止损'],
   ['拆单', '算法单', '算法拆单', 'twap', 'iceberg', '冰山'],
+  ['母子单进度', '母子单', '母单', '父单', '子单进度', '执行进度', '订单追踪', '拆单进度'],
   ['篮子单', '篮子', 'basket'],
   ['调仓', '再平衡', 'rebalance'],
   ['热键', '快捷键', 'hotkey'],
   ['告警', '警报'],
   ['滑点', '执行成本', '到达价'],
+  ['成交成本', '交易成本', '执行成本', '成本分组', '成本下钻', '成交与成本', '品种下钻'],
 ]
 // 哪张票里都有，对上了也说明不了什么。
 const COMMON =
-  /^(?:功能|界面|面板|用户|支持|增加|新增|修复|优化|接入|显示|设置|数据|页面|按钮|完成|目标|问题|模式|处理|实现|一个|我们|可以|现有|对齐|选择|这里|没有|已经|需要|使用|打开|关闭|当前|全部|自动|手动|观察|出错|交易|策略|品种|账户|订单|价格|数量|行情|图表)$/
+  /^(?:功能|界面|面板|用户|支持|增加|新增|修复|优化|接入|显示|设置|数据|页面|按钮|完成|目标|问题|模式|处理|实现|一个|我们|可以|现有|对齐|选择|这里|没有|已经|需要|使用|打开|关闭|当前|全部|自动|手动|观察|出错|交易|成交|成本|策略|品种|账户|订单|价格|数量|行情|图表)$/
 const SPLIT = /[^\p{Script=Han}A-Za-z0-9]+|[的和与或在把给让做加接按到再先要能]/u
 
 const git = (cwd, ...args) => {
@@ -41,6 +45,8 @@ const git = (cwd, ...args) => {
 /** 任务里值得查的词，先出现的在前。 */
 export function terms(text) {
   const words = text
+    // 「与」会拆掉页签名，直接搜 TCA 又会命中 FootprintCache 一类的代码。
+    .replace(/成交与成本|\bTCA\b/gi, ' 成交成本 ')
     .split(SPLIT)
     .filter((word) =>
       /\p{Script=Han}/u.test(word) ? word.length >= 2 && word.length <= 8 : /^[A-Za-z]{4,}$/.test(word),
@@ -132,7 +138,7 @@ export function existing(text, cwd = '.', also = process.env.KV_ALSO_REPOS, manu
   const words = terms(text)
   const typed = new Set(terms(manual))
   const abbreviation = manual.trim()
-  if (/^[A-Z]{2,3}$/.test(abbreviation)) {
+  if (!typed.size && /^[A-Z]{2,3}$/.test(abbreviation)) {
     words.unshift(abbreviation)
     typed.add(abbreviation)
   }
@@ -190,7 +196,7 @@ export function existing(text, cwd = '.', also = process.env.KV_ALSO_REPOS, manu
   }
   if (!lines.length && !missing.length) return ''
   return [
-    '已经有了吗 · 先到界面上点一次，能用就接着改，不重写。词对上不等于能用，对照表写「没有」也可能过期。',
+    '已经有了吗 · 先复跑已有脚本，能用就接着改，不重写。词对上不等于能用，对照表写「没有」也可能过期。',
     ...lines,
     ...(missing.length ? [`- 没查到：${missing.join('、')}。换个叫法再查：pnpm decisions "别的叫法"`] : []),
   ].join('\n')

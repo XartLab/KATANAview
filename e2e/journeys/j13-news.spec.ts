@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { connectionDialog, showAgents } from './agent-kit.ts'
 import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -6,7 +7,7 @@ import type { Page, TestInfo } from '@playwright/test'
 import { startFakeNewsnow, type FakeNewsnow } from '../../packages/service/src/dev/fake-newsnow.ts'
 import { laneClient } from '../lanes'
 import { SERVICE_URL } from '../local-service-support'
-import { chart, expect, openAndConnect, setTime, test } from './app'
+import { chartBar, expect, openAndConnect, setTime, test } from './app'
 
 // J13 新闻（#2189 A 块）：新闻包的运行器（真的进程，指向假新闻服务，回放在 newsnow eba18ff 上录下的响应，e2e/fixtures/news/）装进本机服务，
 // 新闻面板、K 线上的新闻标记与事件栏、日期范围的区间事件、让 Agent 总结。断言的都是用户看到的：行里的字、标签、栏头的条数、画布上点出来的栏。
@@ -298,7 +299,7 @@ test('J13 新闻', async ({ page, lane }, testInfo) => {
         .filter({ hasNotText: '新闻' })
         .first()
         .click()
-      await chart(page)
+      await chartBar(page)
         .getByRole('button', { name: /^品种：/ })
         .click()
       await page.keyboard.type('605990')
@@ -307,13 +308,13 @@ test('J13 新闻', async ({ page, lane }, testInfo) => {
         .getByRole('row', { name: /605990/ })
         .first()
         .click()
-      await expect(chart(page).getByRole('button', { name: /^品种：/ })).toContainText('605990')
+      await expect(chartBar(page).getByRole('button', { name: /^品种：/ })).toContainText('605990')
       // 收藏的时间框架里日线的按钮叫「D」（工具条下面区间条上的「1D」是区间，不是周期）。
-      await chart(page)
+      await chartBar(page)
         .getByRole('group', { name: '收藏的时间框架' })
         .getByRole('button', { name: 'D', exact: true })
         .click()
-      await expect(chart(page).getByRole('button', { name: '时间框架：D', exact: true })).toBeVisible()
+      await expect(chartBar(page).getByRole('button', { name: '时间框架：D', exact: true })).toBeVisible()
       await expect.poll(async () => (await barAt(page, '2026-11-24'))?.mark ?? null, { timeout: 30_000 }).not.toBeNull()
       const rangeBefore = await visibleRange(page)
       await openDay(page, testInfo, '2026-11-24')
@@ -370,8 +371,8 @@ test('J13 新闻', async ({ page, lane }, testInfo) => {
       // 模拟 Agent（连接窗里「对话面板的 Agent」）：话里 reply: 后面的全文原样当它的回复。
       await page.getByRole('button', { name: /个连接/ }).click()
       await page.getByRole('button', { name: '管理连接…' }).click()
-      const dialog = page.getByRole('dialog', { name: '连接管理' })
-      await dialog.getByRole('navigation', { name: '连接分类' }).getByRole('button', { name: 'Agent' }).click()
+      const dialog = connectionDialog(page)
+      await showAgents(dialog)
       await dialog
         .getByRole('list', { name: '对话面板的 Agent' })
         .getByRole('button', { name: '连接 模拟 Agent' })

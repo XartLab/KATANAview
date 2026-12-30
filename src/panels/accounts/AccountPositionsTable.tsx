@@ -45,6 +45,7 @@ export function AccountPositionsTable({
   protection,
   formatPrice: price,
   formatQuantity: quantity = (value) => String(Number(value.toFixed(8))),
+  quantityTitle,
   formatAmount: amount,
   hideTotals,
 }: {
@@ -52,10 +53,11 @@ export function AccountPositionsTable({
   labels: PositionsTableLabels
   onClose?: (position: AccountPosition) => void
   onSetTpsl?: (position: AccountPosition) => void
-  /** 每份仓位现在的保护（未设、仅止损、几档），写在它自己的按钮上。 */
-  protection: ReadonlyMap<string, string>
+  /** 每份仓位现在的保护（未设、仅止损、几档；short 是没护住整个仓位，用警示色），写在它自己的按钮上。 */
+  protection: ReadonlyMap<string, { text: string; short: boolean }>
   formatPrice: (value: number, position: AccountPosition) => string
   formatQuantity?: (value: number, position: AccountPosition) => string
+  quantityTitle?: (position: AccountPosition) => string | undefined
   formatAmount: (value: number) => string
   hideTotals: boolean
 }) {
@@ -105,6 +107,7 @@ export function AccountPositionsTable({
       type: 'custom',
       text: (row) => quantity(row.quantity, row),
       sort: (row) => row.quantity,
+      title: quantityTitle,
       cell: (row) => quantity(row.quantity, row),
     },
     {
@@ -201,10 +204,11 @@ export function AccountPositionsTable({
             <Button
               size="sm"
               data-action="tpsl"
-              aria-label={[labels.tpslFor(row), protection.get(row.id)].filter(Boolean).join(' · ')}
+              data-short={protection.get(row.id)?.short || undefined}
+              aria-label={[labels.tpslFor(row), protection.get(row.id)?.text].filter(Boolean).join(' · ')}
               onClick={() => onSetTpsl(row)}
             >
-              {protection.get(row.id) ?? labels.tpsl}
+              {protection.get(row.id)?.text ?? labels.tpsl}
             </Button>
           )}
         </span>
@@ -247,7 +251,8 @@ export function AccountPositionsTable({
         {positions.map((row) => (
           <div key={row.id} role="row" data-row={row.id} data-risk={row.risk.level} className="kc-pos-card">
             <div role="cell" className="kc-pos-card-head">
-              {text('symbol', row)} {text('side', row)} <span>{text('quantity', row)}</span>
+              {text('symbol', row)} {text('side', row)}{' '}
+              <span title={quantityTitle?.(row)}>{text('quantity', row)}</span>
               {text('actions', row)}
             </div>
             {CARD_FIELDS.map((id) => {

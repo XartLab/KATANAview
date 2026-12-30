@@ -161,12 +161,15 @@
 显式部分做得不错（`batchAction`、`relaxPhase`、`applyAlertAction`）。隐式问题集中在「订单的真实状态」被交易所、台账 `Order.state`、`inflight`、`unverifiedIds`、`ops.unverified`、引擎 `pushed` 各存一份，同步靠事件顺序。
 
 ### T1 QMT「待核实」订单在会话刚连上时被过早判成「未送达」
+状态：经桥的已修（2026-12-30，#3585）：不再拿断线前的委托表判，过了授权令牌的时效（`qmt/token.ts` 的 `LANDS_MS`）重新读全量，桥也说没有正在下的，才记「未送达」。经 qmtcli 的没改：它连的桥没有写明多久以后不收，仍是下一次读账户没有就记。下面是修之前的。
+
 位置：`qmt/manager.ts:214-229`、`qmt/venue.ts:149-190`、`venue-reports.ts:310`
 问题：发单超时标待核实，服务重启，桥连上 `onUp` 后 `link='live'` 立即 `notify()`，此时 `session.orders()` 还是空数组，`verify()` 找不到 → 写 `rejected`（未送达）。随后快照到达，该委托在 QMT 里其实存在，但 `writeOrders` 因 `terminal(known.state)` 直接 `continue`，成交仍挂在这张「已拒」单名下。
 没有的守卫/测试：`qmt-trading.test.ts` 全文无 unverified。
 代价：钱 + 数据（`reservedSells` 只数 live 单，A 股 T+1 可卖数量被高估，用户可能重下）；把握：8
 
 ### T2 终态吸收 + 成交仍落账：本地先判终态，后到的交易所回报被丢
+状态：前一半（没回话的单过早判「未送达」）已修（2026-12-30，#3585）：直连交易所统一由 `exchanges/unanswered.ts` 判，过了各家申报的收单时限仍查不到才算，下单检查台（`pnpm check:orders`）随机打乱着查。终态以后到的回报仍被丢，没有改。下面是修之前的。
 位置：`venue-reports.ts:310`、`:346-390`、`:412-437`
 问题：OKX 下单 REST 超时标待核实，重连后 verify 在请求落到 OKX 前返回「没有」→ 本地标 `rejected(未送达)`；稍后该单在 OKX 成交，订单推送被 `terminal` 吞掉而成交推送照写，已拒单名下有成交、`filledQty=0`、持仓却变了。括号单对侧 `filled` 时 `closeSiblings` 把兄弟单一律写 `canceled`，含已部分成交的，其后续 `partial/filled` 被吞。
 没有的守卫/测试：venue-reports.test.ts:338 只验「终态的委托不再改」，没有「本地推断终态后交易所又报成交」用例。
@@ -379,13 +382,13 @@
 代价：钱（挂单被改到错价、方向或类型变了），是交易所模拟盘账户和 QMT；把握：7
 
 ### W2 盘口点价下单的提交流程：check → 确认 / 直接发（无重入保护）
-位置：`src/panels/dom/use-dom-trading.ts:82-121`
+位置：`src/panels/ledger-tables/use-panel-trading.ts:82-121`
 问题：`submit` 是 async，`await host.execution.check(request)` 期间没有 in-flight 标记；oneTap=true 时每次点击都是独立 `send`，每次 `place` 生成新 cid（client.ts:387 `command` → `newCid()`），cid 只管断线重发。双击价格列发 click、click、dblclick：一键交易下就是两张单。
-没有的守卫/测试：use-dom-trading.ts 没有单测；e2e 只有顺序点击。
+没有的守卫/测试：use-panel-trading.ts 没有单测；e2e 只有顺序点击。
 代价：钱（一键交易下重复下单、数量悄悄变）；把握：7
 
 ### W3 盘口拖单改价是"预检 → 撤旧 → 下新"三步，非原子
-位置：`src/panels/dom/use-dom-trading.ts:123-160`（`move`）
+位置：`src/panels/ledger-tables/use-panel-trading.ts:123-160`（`move`）
 问题：撤成功、下失败（断线、场所拒、风控拒）时旧单已没、新单没下，只有一条 6 秒提示；重下请求（:140-150）不带原单的 `tif`、`reduceOnly` 和止盈止损子单。
 没有的守卫/测试：没有单测覆盖 `move` 的中途失败。
 代价：钱（A 股 QMT 一类场所上订单消失且没有补发）；把握：6
@@ -421,7 +424,7 @@
 代价：数据（布局、面板配置）；把握：8
 
 ### W9 交易账户选择：全局偏好 + 静默回退
-位置：`src/panels/kit/order/trade-accounts.ts:13`（`pickTradeAccount`）、`src/panels/dom/use-dom-trading.ts:62-65`
+位置：`src/panels/kit/order/trade-accounts.ts:13`（`pickTradeAccount`）、`src/panels/ledger-tables/use-panel-trading.ts:62-65`
 问题：偏好 `prefs.tradeAccount` 指向的账户断了或被归档，`pickTradeAccount` 悄悄退回第一个可用账户，盘口点价和下单面板随即换账户，没有提示；一键交易下没有确认框。
 没有的守卫/测试：没有"选中账户断开后回退"。
 代价：钱（下到另一个账户里，可能分别是 OKX 模拟盘和 QMT）；把握：6

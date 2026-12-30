@@ -7,6 +7,9 @@ import { PanelState } from '../kit/PanelState'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { LedgerFrame, NoAccountsHint } from '../ledger-tables/LedgerFrame'
 import { PendingNotice } from '../ledger-tables/PendingNotice'
+import { useToday } from '../ledger-tables/use-today'
+import type { Account, Trade, InstrumentSpec } from '@katanaview/ledger'
+import type { Owner } from '../ledger-tables/attribution'
 import { blankEntries } from '../ledger-tables/ledger-tools'
 import {
   TABLE_LIMIT,
@@ -37,13 +40,52 @@ const readBundle = (ledger: Parameters<typeof readAccounts>[0]) => ({
 })
 
 export function TradesBody({ ctx }: { ctx: PanelContext }) {
+  return ctx.settings.todayView ? <TodayTrades ctx={ctx} /> : <AllTrades ctx={ctx} />
+}
+
+function TodayTrades({ ctx }: { ctx: PanelContext }) {
+  const { data, fills } = useToday(ctx)
+  const specs = useLedgerRead(readSpecs)
+  return (
+    <TradeTable
+      ctx={ctx}
+      accounts={data.accounts}
+      trades={fills}
+      owners={data.owners}
+      specs={specs}
+      pendingTrades={0}
+    />
+  )
+}
+
+function AllTrades({ ctx }: { ctx: PanelContext }) {
+  const { pending, ...bundle } = useLedgerRead(readBundle)
+  return (
+    <TradeTable ctx={ctx} {...bundle} pendingTrades={pending.reduce((sum, entry) => sum + entry.trades.length, 0)} />
+  )
+}
+
+function TradeTable({
+  ctx,
+  accounts,
+  trades,
+  owners,
+  specs,
+  pendingTrades,
+}: {
+  ctx: PanelContext
+  accounts: readonly Account[]
+  trades: readonly Trade[]
+  owners: ReadonlyMap<string, Owner>
+  specs: ReadonlyMap<string, InstrumentSpec>
+  pendingTrades: number
+}) {
   const { t } = useLingui()
-  const { accounts, trades, pending, specs, owners } = useLedgerRead(readBundle)
+  const today = !!ctx.settings.todayView
   const places = useInstrumentPlaces()
   const rows = useMemo(() => tradeRows(trades, accounts, places, owners), [trades, accounts, places, owners])
-  const owner = typeof ctx.settings.strategy === 'string' ? ctx.settings.strategy : ''
+  const owner = !today && typeof ctx.settings.strategy === 'string' ? ctx.settings.strategy : ''
   const shown = useMemo(() => filterByOwner(rows, owner), [rows, owner])
-  const pendingTrades = pending.reduce((sum, entry) => sum + entry.trades.length, 0)
   const open = (row: TradeTableRow) => {
     if (row.instrument !== ctx.instance.symbol) ctx.dispatch({ type: 'symbol', symbol: row.instrument })
   }
@@ -67,18 +109,18 @@ export function TradesBody({ ctx }: { ctx: PanelContext }) {
     ctx.instance.group === null
       ? t`没联动：给交易表和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。`
       : null,
-    rows.length >= TABLE_LIMIT ? t`${plural(TABLE_LIMIT, { other: '只显示最新的 # 笔成交。' })}` : null,
+    !today && rows.length >= TABLE_LIMIT ? t`${plural(TABLE_LIMIT, { other: '只显示最新的 # 笔成交。' })}` : null,
   ].filter((line) => line !== null)
   return (
-    <LedgerFrame ctx={ctx} strip>
-      <PendingNotice ctx={ctx} count={pendingTrades} />
+    <LedgerFrame ctx={ctx} strip={!today}>
+      {!today && <PendingNotice ctx={ctx} count={pendingTrades} />}
       {accounts.length === 0 ? (
         <NoAccountsHint ctx={ctx} />
       ) : rows.length === 0 ? (
         <PanelState title={t`还没有成交`} />
       ) : (
         <>
-          <StrategyBar ctx={ctx} rows={rows} value={owner} />
+          {!today && <StrategyBar ctx={ctx} rows={rows} value={owner} />}
           <DataTable
             // 换筛选时整张表重挂：live 只把真新来的行当新行，切回「全部」时别的策略的行不该一起亮
             key={owner}

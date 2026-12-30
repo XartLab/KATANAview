@@ -753,7 +753,7 @@ describe('位数：价格、均价、数量带千分位，价格照品种精度�
         'symbol',
       )
     const [btc, eth] = stepped('0.001').filter((row) => row.kind === 'group')
-    expect([sizeText(btc), sizeText(eth), inflightText(btc)]).toEqual(['多 1,234.500', '多 0.037', '+0.500'])
+    expect([sizeText(btc), sizeText(eth), inflightText(btc)]).toEqual(['多 1,234.5', '多 0.037', '+0.5'])
     const [unknownBtc, unknownEth] = stepped('0').filter((row) => row.kind === 'group')
     expect([sizeText(unknownBtc), sizeText(unknownEth), inflightText(unknownBtc)]).toEqual([
       '多 1,234.5',

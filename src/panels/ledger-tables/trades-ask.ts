@@ -25,7 +25,7 @@ export function originName(origin: string): string {
 }
 
 /** 数量的单位：每个数量单位正好是 1 个基础币时写基础币；否则是合约张数，写成「张（每张 N 基础币）」；品种没登记是 null。 */
-function qtyUnit(spec: SpecUnits | undefined): string | null {
+export function qtyUnit(spec: SpecUnits | undefined): string | null {
   if (!spec) return null
   if (spec.contractSize === '1') return spec.base
   const { contractSize, base } = spec

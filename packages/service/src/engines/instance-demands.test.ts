@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { setTimeout as delay } from 'node:timers/promises'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
+import { WebSocket } from 'ws'
 import type { EngineCreateInput, EngineView } from '@katanaview/market/wire/engine'
 import type { EngineOrderGateway } from '@katanaview/market/wire/engine-orders'
 import type { LaunchRecord } from '@katanaview/market/wire/engine-launch'
@@ -164,6 +166,61 @@ describe('审查单里的四种', () => {
 })
 
 describe('记录跟着人改，别的时候一直管着', () => {
+  it('自动暂停回执丢失，重连后限额仍过松就再次叫停', async () => {
+    const { sol, latest } = await started()
+    fake.ack.mode = 'silent'
+    push(caps('900'))
+    await until(() => pauses() === 1)
+    await delay(600)
+    expect(sol()?.state).toBe('running')
+    fake.ack.mode = 'ok'
+    for (const elapsed of [600, 60_000]) {
+      ahead += elapsed
+      push(caps('900'))
+      await delay(150)
+      expect.soft(pauses()).toBe(2)
+      expect.soft(sol()?.state).toBe('paused')
+      expect.soft(latest().link).toBe('connected')
+    }
+  })
+
+  it('重连首帧的限额已恢复，不按旧帧补发暂停', async () => {
+    const { sol } = await started()
+    // 只在旧连接上报限额过松，假引擎重连时仍发启动时的快照。
+    const instances = fake.instances.map((item) => (item.id === ID ? { ...item, ...caps('900') } : item))
+    const loose = bridgeFrame({ interventions: undefined, instances })
+    fake.ack.mode = 'silent'
+    fake.send(loose)
+    await until(() => pauses() === 1)
+    await until(() => sol()?.ownLimits?.maxNotional === '500')
+    expect(sol()?.state).toBe('running')
+    expect(pauses()).toBe(1)
+  })
+
+  it('重连后旧连接才送达的成功回执不能盖掉第二次暂停的拒绝', async () => {
+    const { sol } = await started()
+    using terminate = vi.spyOn(WebSocket.prototype, 'terminate')
+    fake.ack.mode = 'silent'
+    push(caps('900'))
+    await until(() => pauses() === 1)
+    await delay(600)
+    ahead += 600
+    push(caps('900'))
+    await until(() => pauses() === 2)
+    const old = terminate.mock.contexts[0]
+    if (!(old instanceof WebSocket)) throw new Error('没有捕获到重连前的 WebSocket')
+    const ack = { v: 2, type: 'ack', cmd: 'instance.pause', id: ID }
+    expect(old.emit('message', Buffer.from(JSON.stringify({ ...ack, ok: true })), false)).toBe(true)
+    fake.send({ ...ack, ok: false, message: 'refused' })
+    push(caps('901'))
+    await until(() => sol()?.ownLimits?.maxNotional === '901')
+    fake.ack.mode = 'ok'
+    ahead += 600
+    push(caps('901'))
+    await until(() => sol()?.state === 'paused')
+    expect(pauses()).toBe(3)
+  })
+
   it('没要求的项明确记成 null；写在发启动指令之前', async () => {
     const { bridge, disk } = await setup()
     await bridge.catalog()
@@ -312,11 +369,13 @@ describe('记录跟着人改，别的时候一直管着', () => {
   })
 
   it('删掉后马上同名重建：不拿旧的那行核对', async () => {
-    const { bridge } = await setup()
+    const { bridge, latest } = await setup()
     expect(await bridge.create({ ...START, maxNotional: '900' })).toMatchObject({ ok: true })
+    const birth = latest().records[ID]?.birth
     await bridge.instance('stop', ID)
     await bridge.instance('remove', ID)
     expect(await bridge.create(START)).toMatchObject({ ok: true })
+    expect(latest().records[ID]?.birth).not.toBe(birth)
     expect(pauses()).toBe(0)
   })
 
@@ -402,16 +461,18 @@ describe('记录跟着人改，别的时候一直管着', () => {
     expect(demand(disk)).toEqual({ maxNotional: '500', maxPositionNotional: '2000', drawdownStop: '100' })
   })
 
-  it('改限额超时：晚到的回执算在它自己头上，这之前不许再改', async () => {
+  it('收紧限额超时：在途不重发，重连快照确认后落盘并能继续改', async () => {
     const { bridge, disk } = await started()
     fake.ack = { mode: 'silent' }
     const change = (maxNotional: string, confirmed: boolean) =>
       bridge.setLimits(ID, { values: { maxNotional }, confirmed })
-    expect(await change('400', false)).toMatchObject({ ok: false })
+    const first = change('400', false)
+    await until(() => types().at(-1) === 'instance.limits')
     expect(await change('900', true)).toMatchObject({ message: expect.stringContaining('still waiting') })
-    fake.send({ v: 2, type: 'ack', cmd: 'instance.limits', id: ID, ok: true })
-    await until(() => demand(disk)?.maxNotional === '400')
+    expect(await first).toMatchObject({ ok: false })
+    expect(demand(disk)?.maxNotional).toBe('500')
     push(caps('400'))
+    await until(() => demand(disk)?.maxNotional === '400')
     fake.ack = { mode: 'ok' }
     expect(await change('300', false)).toEqual({ ok: true })
     expect(demand(disk)?.maxNotional).toBe('300')
@@ -457,7 +518,9 @@ describe('记录跟着人改，别的时候一直管着', () => {
   it('改限额没等到回执，删掉同名重建：旧回执到了不动新的要求', async () => {
     const { bridge, disk, sol } = await started()
     fake.ack = { mode: 'silent' }
+    const before = sol()
     await bridge.setLimits(ID, { values: { maxNotional: '900' }, confirmed: true })
+    await until(() => !!sol() && sol() !== before)
     fake.ack = { mode: 'ok' }
     await bridge.instance('stop', ID)
     await until(() => sol()?.state === 'stopped')
@@ -469,6 +532,21 @@ describe('记录跟着人改，别的时候一直管着', () => {
     fake.send({ v: 2, type: 'ack', cmd: 'instance.limits', id: ID, ok: true })
     await new Promise((resolve) => setTimeout(resolve, 50))
     expect(demand(disk)?.maxNotional).toBe('300')
+  })
+
+  it('改另一项被拒：没等到回执的那一项还留着待核对', async () => {
+    const { bridge, disk, latest } = await started()
+    fake.ack = { mode: 'silent' }
+    const asked = bridge.setLimits(ID, { values: { maxNotional: '900' }, confirmed: true })
+    await until(() => types().at(-1) === 'instance.limits')
+    fake.drop()
+    await asked
+    await until(() => latest().link === 'connected' && latest().snapshot !== null)
+    const other = bridge.setLimits(ID, { values: { maxPositionNotional: '1' }, confirmed: false })
+    await until(() => types().at(-1) === 'instance.limits')
+    fake.send({ v: 2, type: 'ack', cmd: 'instance.limits', id: ID, ok: false, message: 'refused' })
+    expect(await other).toMatchObject({ ok: false })
+    expect(parseRecordData(disk.text!)?.demands?.[0]?.proposed).toEqual({ maxNotional: '900' })
   })
 
   it('撤销了的放宽不再算数：引擎报出那个数也要停', async () => {

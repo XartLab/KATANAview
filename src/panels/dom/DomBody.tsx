@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { PaintHandle } from '../kit/paint/paint-client'
+import { useStopKey } from '../ledger-tables/use-stop-key'
 import { useThemeRevision } from '../../styles/appearance'
 import { ContextMenu, ContextMenuContent, ContextMenuTrigger } from '@katana-ui/react'
 import { pricePrecision } from '@katanaview/market/rules'
@@ -27,11 +29,11 @@ import { layoutDomColumns, readPalette } from './dom-draw'
 import { domColumnHint } from './dom-hints'
 import { DomHoverReadout } from './DomHoverReadout'
 import { DomFunding } from './DomFunding'
-import { DomTradeBar } from './DomTradeBar'
+import { TradeBar } from '../ledger-tables/TradeBar'
 import { playBigLot } from '../kit/alerts/sound-events'
 import { DomFooter } from './DomFooter'
-import { DomQuickTrade } from './DomQuickTrade'
-import { useDomTrading, type DomInstrument } from './use-dom-trading'
+import { QuickTrade } from '../ledger-tables/QuickTrade'
+import { usePanelTrading, type TradeInstrument } from '../ledger-tables/use-panel-trading'
 import { useDomPosition } from './use-dom-position'
 import { domSummary } from './dom-summary'
 import {
@@ -116,13 +118,18 @@ function DomLadder({
   precision: number
   tick: number
   price: number | null
-  trade: DomInstrument
+  trade: TradeInstrument
 }) {
   useLingui()
   const { settings, instance } = ctx
   const [status, setStatus] = useState<DomStatus>({ ready: false, live: false, summary: null, act: null })
-  const showTrade = settings.tradeBar === true
-  const trading = useDomTrading(ctx, symbol, trade, price)
+  const aggregate = useContext(BookVenues) !== null
+  const showTrade = !aggregate && settings.tradeBar === true
+  const frame = useRef<HTMLDivElement>(null)
+  const forceStop = useStopKey(showTrade, frame)
+  const paintHandle = useRef<PaintHandle | null>(null)
+  const tradeMenu = useRef(false)
+  const trading = usePanelTrading(ctx, symbol, trade, price)
   const position = useDomPosition(symbol, trading.account)
   // 点价下单（#1700）：Worker 回报的动作带 seq，状态整个重发时按它去重
   const lastAct = useRef(0)
@@ -185,7 +192,13 @@ function DomLadder({
         : null,
     autoCenter: Math.max(0, Number(settings.autoCenter)),
     trade: trading.account
-      ? { orders: trading.marks, interactive: showTrade && trading.ready, placeable: showTrade && trading.placeable }
+      ? {
+          orders: trading.marks,
+          account: trading.account.id,
+          forceStop,
+          interactive: showTrade && trading.ready,
+          placeable: showTrade && trading.placeable,
+        }
       : null,
     position,
   })
@@ -216,7 +229,6 @@ function DomLadder({
   }
   // Ctrl（Cmd）+滚轮换档、再加 Shift 一次挪三档（ATAS 的 Change Scale / Large Scale Change）。在外框的捕获阶段拦下，
   // 不让它落到画布上翻档位，也不让浏览器缩放页面；React 的 onWheel 是被动监听，拦不住浏览器缩放，这里用原生监听。
-  const frame = useRef<HTMLDivElement>(null)
   const scroller = useRef<HTMLDivElement>(null)
   const synced = !!axisLink.range
   useLayoutEffect(() => {
@@ -271,7 +283,6 @@ function DomLadder({
     element.addEventListener('wheel', onWheel, { capture: true, passive: false })
     return () => element.removeEventListener('wheel', onWheel, { capture: true })
   }, [])
-  const aggregate = useContext(BookVenues) !== null
   const entries = domMenu(ctx, aggregate)
 
   const layout = layoutDomColumns(columns, 100)
@@ -300,14 +311,41 @@ function DomLadder({
           ref={frame}
           tabIndex={0}
           role="group"
-          aria-label={t`${code} 市场深度：${centerKey} 回到中间，${clearKey} 清空主动买卖，右键打开菜单`}
+          aria-label={t`${code} 市场深度：${centerKey} 回到中间，${clearKey} 清空主动买卖，按住 Shift 点右键打开菜单`}
 
           className="kc-dom"
           data-dom-theme={theme}
           style={{ backgroundColor: color(settings.backgroundColor), color: color(settings.textColor) }}
+          onPointerCancelCapture={() => paintHandle.current?.input({ type: 'command', name: 'cancel-gesture' })}
+          onPointerDownCapture={(event) => {
+            tradeMenu.current = false
+            if (!showTrade || event.button !== 2 || !(event.target instanceof HTMLCanvasElement)) return
+            const box = event.target.getBoundingClientRect(),
+              x = event.clientX - box.left
+            const col = layoutDomColumns(columns, box.width).find((c) => x >= c.x && x < c.x + c.width)?.id
+            tradeMenu.current = !event.shiftKey && (col === 'bids' || col === 'asks' || col === 'mine')
+            // PaintSurface 的 secondary 会吞掉整张画布的菜单，只转交易列。
+            if (tradeMenu.current) {
+              event.target.parentElement?.setPointerCapture(event.pointerId)
+              paintHandle.current?.input({
+                type: 'pointer',
+                phase: 'down',
+                x,
+                y: event.clientY - box.top,
+                button: 'secondary',
+              })
+            }
+          }}
+          onContextMenuCapture={(event) => {
+            if (tradeMenu.current) {
+              event.preventDefault()
+              event.stopPropagation()
+              tradeMenu.current = false
+            }
+          }}
           onKeyDown={onKeyDown}
         >
-          {!aggregate && <DomTradeBar ctx={ctx} symbol={symbol} trading={trading} positionOnly={!showTrade} />}
+          {!aggregate && <TradeBar ctx={ctx} symbol={symbol} trading={trading} positionOnly={!showTrade} />}
           {settings.showFunding !== false && <DomFunding source={source} symbol={symbol} now={now} />}
           {!settings.pressureLine && (
             <div
@@ -398,6 +436,8 @@ function DomLadder({
                 middle
                 onStatus={(next) => onStatus(next as DomStatus)}
                 onHandle={(handle) => {
+                  lastAct.current = 0
+                  paintHandle.current = handle
                   if (handle) {
                     const send = (name: string) => handle.input({ type: 'command', name })
                     commands.current = {
@@ -439,7 +479,7 @@ function DomLadder({
                 follow={status.follow !== false}
                 onLock={() => (status.follow === false ? commands.current?.center() : commands.current?.unfollow())}
               />
-              <DomQuickTrade ctx={ctx} symbol={symbol} base={trade.base} trading={trading} />
+              <QuickTrade ctx={ctx} symbol={symbol} base={trade.base} trading={trading} />
             </>
           )}
         </div>

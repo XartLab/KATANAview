@@ -3,7 +3,7 @@
 // 这里碰不到网关：下单、撤单、读台账由 ops.ts 交进来的几个函数做（依赖规则 service-trading-only-via-ops）。
 // 只有 confirm() 会下单，它只由 limitup.confirm 这一个 op 调；选票、定时、核对、重启都不下单。
 
-import { buyCashNeed, canon, D, dec, type Account, type Order } from '@katanaview/ledger'
+import { buyCashNeed, canon, D, dec, type Account, type Order, floorLot } from '@katanaview/ledger'
 import {
   limitUpChanges,
   limitUpPickAt,
@@ -371,8 +371,7 @@ export function createLimitUp(deps: LimitUpDeps) {
     const budget = dec(rule.ticketCash)
     // 限价单按限价成交，不加滑点（同网关的资金预检）
     const need = (qty: number) => buyCashNeed(new D(qty), new D(price), { ...account.paper!, slippageBps: '0' })
-    let qty = budget.div(price).decimalPlaces(0, D.ROUND_FLOOR).toNumber()
-    qty = qty < min ? 0 : min + Math.floor((qty - min) / step) * step
+    let qty = floorLot(budget.div(price), new D(step), new D(min)).toNumber()
     while (qty >= min && need(qty).need.gt(budget)) qty -= step
     if (qty < min) return null
     const cost = need(qty)

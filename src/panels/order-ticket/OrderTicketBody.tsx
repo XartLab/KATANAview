@@ -24,7 +24,7 @@ import { useTopOfBook } from '../kit/symbol/use-top-of-book'
 import type { PanelContext } from '../kit/types'
 import { formatDateTimeOrDash } from '../ledger-tables/journal-view'
 import { readAccounts } from '../ledger-tables/ledger-view'
-import { useLedgerRead } from '../ledger-tables/use-ledger'
+import { useAccountsSyncing, useLedgerRead } from '../ledger-tables/use-ledger'
 import { AshareTicketEmpty, openLimitUp } from './AshareTicketEmpty'
 import { tradeEntry } from './no-account'
 import { OrderTicketForm } from './OrderTicketForm'
@@ -76,11 +76,14 @@ function NoAccount({ ctx, trading }: { ctx: PanelContext; trading: TradingState 
   const host = usePanelHost()
   const venues = useSelector(host.execution.store, (state) => state.venues)
   const storage = useSelector(host.execution.store, (state) => state.storage.state)
+  const syncing = useAccountsSyncing()
   const entry = tradeEntry(trading.connected, venues, storage)
   const resolved = useResolvedSymbol(ctx.instance.symbol ?? null)
   const market =
     resolved.state === 'ready' ? paperMarketFor(resolved.instrument) : ctx.instance.symbol ? null : 'crypto'
   const paperMarket = market === 'crypto' ? market : null
+  // 账户还没读回来：不说「没有账户」，等读完再定
+  if (syncing && !trading.replaying) return <PanelState title={t`正在同步账户…`} />
   return (
     <PanelState
       title={trading.replaying ? t`还没有回放账户` : t`没有能下单的账户`}
@@ -98,7 +101,7 @@ function NoAccount({ ctx, trading }: { ctx: PanelContext; trading: TradingState 
                 })
               }
             >
-              {t`开模拟盘账户`}
+              {t`开本机模拟账户`}
             </Button>
           )}
           <Button
@@ -152,6 +155,8 @@ function ExchangeTicket({ ctx, trading, account, choices }: TicketRouteProps) {
   const resolved = useResolvedSymbol(symbol)
   const traded = useTradeQuote(symbol, resolved.state === 'ready' ? resolved.source : null)
   const book = useTopOfBook(resolved.state === 'ready' ? resolved.feed : null, symbol)
+  const opening = useSelector(usePanelHost().store, (state) => state.openingSymbols?.get(ctx.instance.id))
+  if (!symbol && opening === 'pending') return <PanelState title={t`正在连接行情…`} />
   if (!symbol || resolved.state !== 'ready')
     return (
       <PanelState
@@ -161,6 +166,7 @@ function ExchangeTicket({ ctx, trading, account, choices }: TicketRouteProps) {
         }
       >
         {symbol && <p>{t`${symbol} 的品种目录还没取到，或它的数据源没连接。`}</p>}
+        {!symbol && opening && opening !== 'pending' && <p>{opening.error}</p>}
       </PanelState>
     )
   const instrument = resolved.instrument

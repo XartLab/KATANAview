@@ -11,7 +11,7 @@
 import type { ExchangeIdentity } from '@katanaview/execution'
 import { type Message, type Text } from '@katanaview/market/wire/message'
 import { VaultError, type SecretVault } from '../../secrets/vault.ts'
-import type { ExchangeLedgerSink } from '../okx/account/ledger-sink.ts'
+import type { ExchangeLedgerSink } from '../account-sink.ts'
 import { BridgeRequestError, createBridgeClient, type BridgeClient, type BridgeState } from './client.ts'
 import {
   codeOfRef,
@@ -22,7 +22,7 @@ import {
   reportedOrder,
   snapshotOf,
 } from './mapping.ts'
-import type { BridgeEvent, BridgeLimits, BridgeOrder } from './protocol.ts'
+import type { BridgeEvent, BridgeLimits, BridgeOrder, BridgeSnapshot } from './protocol.ts'
 import {
   createQmtcliReader,
   createQmtcliTrader,
@@ -78,6 +78,8 @@ export type QmtSessionView = {
   readiness(): 'ok' | 'offline' | 'xt_offline' | 'locked'
   /** 账户通道连着（核实待核实的单的前提）。 */
   xtConnected(): boolean
+  /** 桥：重新读一次当天全量，读不到是 null。qmtcli 是 null：它按时间轮着读，看 ordersAsOf。 */
+  reread: (() => Promise<BridgeSnapshot | null>) | null
   /** 桥的当天全量（核实待核实的单用）是几点开始读的；桥是推送，永远是新的。 */
   ordersAsOf(): number
   place(order: QmtPlaceIn): Promise<QmtPlaceOutcome>
@@ -312,10 +314,10 @@ export function createQmtManager(options: QmtManagerOptions): QmtManager {
       }
     })
 
-  async function reconcile(session: Session) {
+  async function reconcile(session: Session): Promise<BridgeSnapshot | null> {
     try {
       const reply = await session.client.request({ op: 'snapshot' })
-      if (reply.type !== 'snapshot' || !session.identity) return
+      if (reply.type !== 'snapshot' || !session.identity) return null
       session.positions = new Map(
         reply.positions.map((item) => [refOfCode(item.code), { volume: item.volume, canUse: item.can_use }]),
       )
@@ -325,8 +327,10 @@ export function createQmtManager(options: QmtManagerOptions): QmtManager {
       for (const ref of new Set([...session.positions.keys(), ...reply.orders.map((o) => refOfCode(o.code))]))
         limitsOfBridge(session, ref)
       notify()
+      return reply
     } catch (error) {
       log(`QMT 读当天全量失败：${String(error)}`)
+      return null
     }
   }
 
@@ -604,6 +608,7 @@ export function createQmtManager(options: QmtManagerOptions): QmtManager {
               ? 'locked'
               : 'ok',
       xtConnected: () => session.link === 'live',
+      reread: () => reconcile(session),
       ordersAsOf: () => Number.MAX_SAFE_INTEGER,
       positions: () => session.positions,
       limitsOf: (target) => limitsOfBridge(session, target),
@@ -647,6 +652,7 @@ export function createQmtManager(options: QmtManagerOptions): QmtManager {
       id: session.id,
       readiness: () => (session.link === 'live' ? 'ok' : 'offline'),
       xtConnected: () => session.link === 'live',
+      reread: null,
       ordersAsOf: () => session.readAt,
       positions: () => session.positions,
       limitsOf: (target) => limitsOfCli(session, target),

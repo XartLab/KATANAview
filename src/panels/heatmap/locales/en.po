@@ -101,6 +101,10 @@ msgstr "Best bid (green) and best ask (red) step lines; the price-axis labels ar
 msgid "买一卖一（Best Bid/Ask）"
 msgstr "Best Bid/Ask"
 
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "买入"
+msgstr "Buy"
+
 #: src/panels/heatmap/spec.tsx
 msgid "买卖分开（Asks / Bids）"
 msgstr "Split (Asks / Bids)"
@@ -274,6 +278,10 @@ msgstr "Single hue · Teal"
 msgid "卖一"
 msgstr "Ask"
 
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "卖出"
+msgstr "Sell"
+
 #: src/panels/heatmap/HeatmapLegend.tsx
 msgid "卖挂单"
 msgstr "Resting asks"
@@ -319,6 +327,10 @@ msgctxt "tooltip"
 msgid "右边两个圆：小的是画出来的气泡里的中位数，大的是最大的一个，按同一比例缩小。"
 msgstr "The two circles on the right: the small one is the median of the bubbles drawn, the large one is the largest, scaled down by the same factor."
 
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "右键卖出"
+msgstr ""
+
 #: src/panels/heatmap/LiveTool.tsx
 #: src/panels/heatmap/spec.tsx
 msgid "回到实时"
@@ -347,6 +359,10 @@ msgctxt "tooltip"
 msgid "多久的成交合成一个气泡：每 1.0 是画面上 10 像素宽的时间，缩放时跟着变"
 msgstr "How much time of trades merges into one bubble: each 1.0 is 10 px of time on screen, and it changes with zoom"
 
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "多头"
+msgstr "Long"
+
 #: src/panels/heatmap/spec.tsx
 msgid "大小（Size）"
 msgstr "Size"
@@ -373,6 +389,10 @@ msgstr "Live order book not connected"
 msgctxt "tooltip"
 msgid "展开图例"
 msgstr "Expand legend"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "左键买入"
+msgstr ""
 
 #: src/panels/heatmap/spec.tsx
 msgid "市场深度条（Depth of Market）"
@@ -447,6 +467,10 @@ msgstr "Color volume by Delta"
 #: src/panels/heatmap/spec.tsx
 msgid "成交量显示（Volume mode）"
 msgstr "Volume mode"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "持仓均价"
+msgstr ""
 
 #: src/panels/heatmap/HeatmapLegend.tsx
 msgid "挂单"
@@ -527,6 +551,14 @@ msgid "横贯热力区的虚线，价格轴上有同价的标签，标签前写�
 msgstr "A dashed line across the heat area; the price axis has a label at the same price, prefixed with \"Latest\""
 
 #: src/panels/heatmap/HeatmapBody.tsx
+msgid "止损"
+msgstr "Stop"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "止盈"
+msgstr "Take profit"
+
+#: src/panels/heatmap/HeatmapBody.tsx
 msgid "正在从交易日开盘重建逐笔委托盘口"
 msgstr "Rebuilding the market-by-order book from the trading-day open"
 
@@ -556,6 +588,10 @@ msgstr "Rolling profile: the most recent bars (Profile bars in settings) added c
 #: src/panels/heatmap/heatmap-summary.ts
 msgid "滚轮缩放时间，价格轴上滚轮缩放价格，拖动平移，双击回到实时"
 msgstr "Wheel zooms time, wheel on the price axis zooms price, drag to pan, double-click to return to live"
+
+#: src/panels/heatmap/spec.tsx
+msgid "点击下单"
+msgstr ""
 
 #: src/panels/heatmap/spec.tsx
 msgctxt "设置页签"
@@ -598,6 +634,10 @@ msgstr "View"
 #: src/panels/heatmap/spec.tsx
 msgid "视图（View）"
 msgstr "View"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "空头"
+msgstr "Short"
 
 #: src/panels/heatmap/spec.tsx
 msgid "笔数（Ticks）"
@@ -673,6 +713,10 @@ msgstr "Market-by-order book unavailable"
 #: src/panels/heatmap/HeatmapBody.tsx
 msgid "逐笔委托续传有缺口，正在从交易日开盘重建盘口"
 msgstr "Order events have a gap after reconnecting; rebuilding the book from the trading-day open"
+
+#: src/panels/heatmap/HeatmapBody.tsx
+msgid "限价"
+msgstr "Limit"
 
 #: src/panels/heatmap/HeatmapLegend.tsx
 msgid "隐藏图例"

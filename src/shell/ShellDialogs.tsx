@@ -86,7 +86,6 @@ export function ShellDialogs({
         page={dialog?.type === 'connections' ? dialog.page : undefined}
         connection={dialog?.type === 'connections' ? dialog.connection : undefined}
         add={dialog?.type === 'connections' ? dialog.add : undefined}
-        connections={connections}
         agent={agent}
         onAgent={(next) => controller.setAgent(next)}
         controller={controller}
@@ -122,7 +121,7 @@ export function ShellDialogs({
           if (!openSourceIds(controller.store.state.prefs.connections).includes('service:ashare'))
             onOpen({ type: 'connections' })
         }}
-        onAddConnection={(provider) => onOpen({ type: 'connections', add: { provider } })}
+        onAddConnection={(provider) => onOpen({ type: 'connections', add: { provider, market: true } })}
         onFormula={() =>
           onOpen({
             type: 'unbuilt',

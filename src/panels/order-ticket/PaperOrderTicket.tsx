@@ -6,6 +6,11 @@ import { OrderTicket, type OrderDraft } from '@katana-ui/react/blocks'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useContext, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
+import { AutoStopFields } from '../ledger-tables/AutoStopFields'
+import { isAutoRule, resolveRule, type AutoRule } from '../ledger-tables/auto-rule'
+import { loadExitTemplates, saveExitTemplate } from '../ledger-tables/exit-templates'
+import { detectImmediateExecution, immediateWarningText } from './immediate-exec'
 import {
   dec,
   parseDec,
@@ -14,8 +19,11 @@ import {
   paperRatesFor,
   type Account,
   type Dec,
+  liveSellBalance,
+  oddLot,
   formatQty,
 } from '@katanaview/ledger'
+import { TicketTypeMemory } from './TicketTypeMemory'
 import type { SessionPhase } from '@katanaview/market/rules'
 import type { TicketPrice } from '../kit/order/ticket-price'
 import type { OrderRequest } from '../../execution/client'
@@ -31,7 +39,7 @@ import { describeRequest } from '../kit/order/order-ticket-model'
 import type { TopOfBook } from '../kit/order/order-ticket-offset'
 import type { TradingState } from '../kit/order/use-trading'
 import { FormMessage } from '../ledger-tables/FormMessage'
-import { instrumentCode, readSummaries } from '../ledger-tables/ledger-view'
+import { instrumentCode, readSummaries, readReservationOrders } from '../ledger-tables/ledger-view'
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import { useMarginAccount } from '../ledger-tables/use-margin-account'
 import { AccountModeTag } from './AccountModeTag'
@@ -94,7 +102,9 @@ export function PaperOrderTicket({
   const code = instrumentCode(instrument)
   const labels = paperTicketLabels()
   const { price: places } = useInstrumentPlaces()(instrument)
-  const confirmAbove = useSelector(host.store, (s) => s.prefs.confirmAbove)
+
+  const [auto, setAuto] = useState<AutoRule>()
+  const [templates, setTemplates] = useState(loadExitTemplates)
   useSelector(execution.store, (s) => s.version)
   useSelector(execution.store, (s) => s.quoteVersion)
   const summaries = useLedgerRead(readSummaries)
@@ -104,6 +114,8 @@ export function PaperOrderTicket({
   const snapshot = useMarginAccount(execution, blocked ? null : account.id)
   const balance = summaries.get(account.id)?.balance ?? null
   const held = execution.positions(account.id).find((row) => row.instrument === instrument && !dec(row.qty).isZero())
+  const orders = useLedgerRead(readReservationOrders)
+  const sellableBalance = liveSellBalance(dec(held?.qty ?? '0'), orders, account.id, instrument)
   const spot = crypto && !margin ? paperSpotFunds(balance, snapshot?.spotAvailable ?? null, !!held) : null
   const available = margin ? paperMarginAvailable(account, snapshot) : spot ? spot.available : balance
   // A 股模拟盘：成交时机（#3044）。即时是 KatanaUI 的票据；次日开盘、今日收盘是集合竞价单（AuctionTicket）
@@ -137,6 +149,8 @@ export function PaperOrderTicket({
         )
   const freeCash = ashare ? parseDec(snapshot?.spotAvailable ?? '') : null
   const step = Number(spec.qtyStep) > 0 ? spec.qtyStep : (appQtyStep(instrument) ?? '0')
+  // 票据先保留零股输入，申报时按方向检查整手和零头。
+  const odd = ashare && oddLot(sellableBalance, dec(step), dec(spec.minQty ?? step)).gt(0)
   const kind = margin ? 'linear' : 'spot'
   // 票据的两格（开、平）都按吃单费率算，不少算；挂单收多少写在下面的费率行
   const taker = account.paper ? paperRatesFor(account.paper, kind, 'taker').commissionRate : '0'
@@ -180,7 +194,10 @@ export function PaperOrderTicket({
   const fail = (text: string) => setMessage({ text, bad: true })
   const noOpenTime = t`查不到下一次开盘的时间，次日开盘单先不能下`
   // KatanaUI 0.8.0 只受控价格。沿用票据自身的开仓 / 限价切换，保留数量、杠杆和保护草稿。
+  // 收到过图上点的价：这张票据就是限价单，不恢复上次的市价
+  const priced = useRef(false)
   const receivePrice = useEffectEvent((quote: TicketPrice) => {
+    priced.current = true
     if (quote.accountId !== account.id || quote.instrument !== instrument || blocked) return
     if (active.current && (pending || busy || chart.edit)) {
       fail(t`请先完成或放弃当前确认，再从图上选价`)
@@ -222,6 +239,7 @@ export function PaperOrderTicket({
     for (const [key, value] of [
       ['account', ''],
       ['accountList', false],
+      ['allAccounts', false],
       ['orderHistory', true],
       ['accountTab', 'orders'],
     ] as const) {
@@ -278,31 +296,54 @@ export function PaperOrderTicket({
   }
   const submit = async (draft: OrderDraft) => {
     if (busy || pending || locked || account.source !== 'paper') return
+    const reducing = execution
+      .positions(account.id)
+      .find(
+        (row) =>
+          row.instrument === instrument &&
+          (row.leg === 'net'
+            ? (draft.side === 'sell') === dec(row.qty).gt(0)
+            : row.leg === (draft.side === 'sell' ? 'long' : 'short')),
+      )
     const request = paperRequest(draft, {
       account: account.id,
       instrument,
       contractSize: '1',
       qtyStep: step,
+      ...(ashare
+        ? { min: spec.minQty ?? step, balance: sellableBalance.toFixed() }
+        : {
+            minQty: spec.minQty ?? step,
+            ...(reducing && (draft.reduceOnly || !spec.margin) ? { balance: dec(reducing.qty).abs().toFixed() } : {}),
+          }),
       tickSize: spec.tickSize,
     })
     if (typeof request === 'string') return fail(request)
+    const root = chart.root.current
+    const exitsOn = !draft.reduceOnly && !!root?.querySelector('[role="switch"][aria-checked="true"]')
+    // 止盈止损关着时，规则那几行也收起来了，留着的旧值不算
+    if (auto && exitsOn) {
+      const rule = resolveRule(auto, request.qty, spec.tickSize)
+      if (!request.stopLoss || !rule) return fail(t`请先启用止盈止损，填写止损价和有效的移动或保本参数`)
+      request.autoStop = rule
+    }
     // 票据会把空值和无效输入略去。勾了保护时不允许悄悄发出一张裸单。
-    if (!draft.reduceOnly && chart.root.current?.querySelector('[role="switch"][aria-checked="true"]')) {
+    if (exitsOn && root) {
       if (!request.takeProfit && !request.stopLoss) return fail(t`填写止盈或止损价`)
       for (const [slot, value] of [
         ['ticket-take-profit', request.takeProfit],
         ['ticket-stop-loss', request.stopLoss],
       ] as const) {
-        const field = chart.root.current.querySelector<HTMLInputElement>(`input[data-slot="${slot}"]`)
+        const field = root.querySelector<HTMLInputElement>(`input[data-slot="${slot}"]`)
         if (field?.value.trim() && !value) return fail(t`检查止盈止损价格或跳数`)
       }
     }
     const buy = request.side === 'buy'
     const entry = dec(request.price ?? String((buy ? book?.ask : book?.bid) ?? price))
     if (request.takeProfit && (buy ? entry.gte(request.takeProfit) : entry.lte(request.takeProfit)))
-      return fail(buy ? t`止盈要高于入场价` : t`止盈要低于入场价`)
+      return fail(t`止盈会立刻成交，请核对方向和价格`)
     if (request.stopLoss && (buy ? entry.lte(request.stopLoss) : entry.gte(request.stopLoss)))
-      return fail(buy ? t`止损要低于入场价` : t`止损要高于入场价`)
+      return fail(t`止损会立刻触发，请核对方向和价格`)
     const notional = entry.times(request.qty)
     setMessage(null)
     setBusy(true)
@@ -323,7 +364,15 @@ export function PaperOrderTicket({
       const checked = await execution.check(request)
       if (!active.current) return
       if (!checked.ok) return fail(checked.message)
-      if (needsConfirm(host, notional)) {
+      const immediate = detectImmediateExecution({
+        type: draft.type,
+        side: draft.side,
+        price: request.price ?? '',
+        stopPrice: '',
+        book,
+        last: String(price),
+      })
+      if (needsConfirm(host, notional) || immediate) {
         const value = formatMoneyAmount(notional.toFixed(), account.currency)
         setPending({
           request,
@@ -331,6 +380,7 @@ export function PaperOrderTicket({
             account.name,
             code,
             describeRequest(request),
+            ...(immediate ? [immediateWarningText(immediate, 'GTC', buy ? t`买入` : t`卖出`, String)] : []),
             ...(draft.reduceOnly ? [t`只减仓：不会开出反向仓位`] : []),
             t`名义价值约 ${value} ${account.currency}（估算）`,
           ],
@@ -430,7 +480,7 @@ export function PaperOrderTicket({
           tickSize={spec.tickSize}
           lot={{ min: Number(spec.minQty ?? step), step: Number(step) }}
           available={freeCash}
-          held={held ? dec(held.qty) : dec('0')}
+          held={sellableBalance}
           sellable={sellable}
           target={auctionAt}
           pricePlaces={places}
@@ -463,8 +513,8 @@ export function PaperOrderTicket({
               base: spec.base,
               quote: account.currency,
               contractValue: 1,
-              lotSize: Number(step),
-              minSize: Number(spec.minQty ?? step),
+              lotSize: odd ? 1 : Number(step),
+              minSize: odd ? 1 : Number(spec.minQty ?? step),
               tickSize: Number(spec.tickSize),
               sizeUnit: spec.base,
             }}
@@ -523,6 +573,64 @@ export function PaperOrderTicket({
             onSubmit={(draft) => void submit(draft)}
           />
         )}
+        {chart.stopRow &&
+          createPortal(
+            <div className="kc-auto-slot">
+              <AutoStopFields
+                value={auto}
+                change={setAuto}
+                enabled={!!chart.fields?.stopLoss}
+                tick={spec.tickSize}
+                qty={chart.fields?.qty ?? ''}
+                stop={chart.fields?.stopLoss ?? ''}
+                cost={chart.entry ?? ''}
+                long={Number(chart.fields?.stopLoss) < Number(chart.entry)}
+                last={null}
+              />
+              <div className="kc-auto-tools">
+                <Select
+                  label={t`止损规则模板`}
+                  value={null}
+                  placeholder={t`套用止损规则…`}
+                  options={templates.filter((x) => x.autoStop && !x.levels).map((x) => [x.id, x.name] as const)}
+                  onValue={(id) => setAuto(templates.find((x) => x.id === id)?.autoStop)}
+                />
+                <Button
+                  size="sm"
+                  disabled={!isAutoRule(auto)}
+                  onClick={() => {
+                    if (!auto) return
+                    const unit = { ticks: t`跳`, percent: '%', money: ` ${account.currency}` }
+                    const { trailing, breakeven } = auto
+                    const name = [
+                      breakeven
+                        ? t`到 ${breakeven.after}${unit[breakeven.unit]} 保本 +${breakeven.offset}${unit[breakeven.unit]}`
+                        : '',
+                      trailing
+                        ? t`每走 ${trailing.distance}${unit[trailing.unit]} 移 ${trailing.step}${unit[trailing.unit]}`
+                        : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')
+                    setTemplates(
+                      saveExitTemplate({
+                        id: String(Date.now()),
+                        name,
+                        mode: 'ticks',
+                        takeProfit: '',
+                        stopLoss: '',
+                        watchMode: 'last',
+                        autoCancel: true,
+                        autoStop: auto,
+                      }),
+                    )
+                  }}
+                >{t`保存止损规则`}</Button>
+              </div>
+            </div>,
+            chart.stopRow,
+          )}
+        {!(margin && !setting && !blocked) && <TicketTypeMemory panel={ctx.instance.id} priced={priced} />}
         {noSell && <BlockedSell root={chart.root} label={labels.sell} reason={noSellableNote(noSell)} />}
         {closeLater && !locked && (
           <p role="status" className="kc-ot-fees" data-slot="ticket-close-later">
@@ -564,7 +672,7 @@ export function PaperOrderTicket({
           side={pending.request.side}
           title={t`确认${action} ${code}`}
           lines={pending.lines}
-          description={t`名义价值超过设置里的确认门槛（${confirmAbove} ${account.currency}），确认后经执行网关下单。`}
+          description={t`请核对价格和数量，确认后经执行网关下单。`}
           confirmLabel={action}
           onClose={() => setPending(null)}
           onConfirm={() => {

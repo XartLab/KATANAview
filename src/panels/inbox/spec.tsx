@@ -2,6 +2,8 @@
 import { msg } from '@lingui/core/macro'
 import type { PanelSpec } from '../kit/types'
 import { lazyBody } from '../kit/lazy-body'
+import { todayField } from '../kit/today-view'
+const Tasks = lazyBody(() => import('./TodayTasks'), 'TodayTasks')
 
 const InboxBody = lazyBody(() => import('./InboxBody'), 'InboxBody')
 
@@ -12,8 +14,8 @@ export const inboxSpec: PanelSpec = {
   kind: 'inbox',
   settingsTitle: msg`收件箱`,
   tabs: [],
-  fields: [],
+  fields: [todayField],
   tools: [],
-  Body: InboxBody,
+  Body: ({ ctx }) => (ctx.settings.todayView ? <Tasks ctx={ctx} /> : <InboxBody ctx={ctx} />),
   status: () => 'ready',
 }

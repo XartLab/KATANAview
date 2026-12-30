@@ -31,12 +31,16 @@ import { formatMoneyAmount, formatPrice, formatQty, type Account, type Ledger, t
 import { OrderBracketsButton } from './OrderBracketsButton'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
-import { levelSnapshot } from '../ledger-tables/position-levels'
+import { exitCover } from '../ledger-tables/position-levels'
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import { isLiquidation, pricingText, pricingTitle, tradeSideText } from '../ledger-tables/ledger-view'
 import { IntradayMark } from '../ledger-tables/IntradayMark'
 import { CashEquity } from './CashEquity'
 import { stoppedText } from '../ledger-tables/position-risk'
+import { openSourceIds } from '../../connections/connect/connection'
+import { useDirectory } from '../../connections/sources/data-sources'
+import { contractLot, contractsHint } from '../ledger-tables/contract-lot'
+import { FundsView } from './FundsView'
 import { AccountPositionsTable } from './AccountPositionsTable'
 import { AccountOrderHistory } from './AccountOrderHistory'
 import { accountLabels } from './account-labels'
@@ -47,6 +51,7 @@ import { LotReminderStrip } from '../ledger-tables/LotReminderStrip'
 import { bitOrders, mergeFills, type MergedFill, type accountDetails, type accountFills } from './account-data'
 import { sortHeads } from '../kit/table/data-table-model'
 import type { EngineMarks } from './engine-pnl'
+import { scopeOf } from '../ledger-tables/book-overview'
 import { OldFeesNote } from './OldFeesNote'
 import { EnginePnlNote } from './EnginePnlNote'
 
@@ -132,6 +137,9 @@ export function AccountPanel({
   const short = useTableDensity() === 'compact'
   const accountId = account.id
   const host = usePanelHost()
+  const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
+  const directory = useDirectory(connections)
+  const lotOf = (instrument: string) => contractLot(directory?.byRef.get(instrument))
   const canCancel = useSelector(
     host.execution.store,
     (state) => !bit && state.connected && host.execution.tradable(account),
@@ -260,23 +268,32 @@ export function AccountPanel({
       [showProtection, accountId],
     ),
   )
-  const protection = new Map<string, string>()
+  const protection = new Map<string, { text: string; short: boolean }>()
   if (showProtection) {
     for (const { id, closeLeg } of positions) {
       if (!closeLeg) continue
-      const { levels } = levelSnapshot(exits.get(closeLeg.instrument) ?? [], closeLeg, closeLeg.qty)
-      const count = levels.length
-      const status =
-        count === 0
+      const own = exits.get(closeLeg.instrument) ?? []
+      const { stopLoss, takeProfit, short, levels: count } = exitCover(own, closeLeg, closeLeg.qty)
+      const held = closeLeg.qty.replace(/^-/, '')
+      const text =
+        stopLoss === null && takeProfit === null
           ? t`未设保护`
-          : count > 1
-            ? t`保护 ${count} 档`
-            : !levels[0]!.stopLoss
-              ? t`仅止盈`
-              : !levels[0]!.takeProfit
-                ? t`仅止损`
-                : t`止盈止损 1 档`
-      protection.set(id, status)
+          : short
+            ? stopLoss === null
+              ? t`止盈只护住 ${takeProfit} / ${held}`
+              : takeProfit === null
+                ? t`止损只护住 ${stopLoss} / ${held}`
+                : stopLoss === takeProfit
+                  ? t`止盈止损只护住 ${stopLoss} / ${held}`
+                  : t`止损护住 ${stopLoss}、止盈 ${takeProfit} / ${held}`
+            : count > 1
+              ? t`保护 ${count} 档`
+              : stopLoss === null
+                ? t`仅止盈`
+                : takeProfit === null
+                  ? t`仅止损`
+                  : t`止盈止损 1 档`
+      protection.set(id, { text, short })
     }
   }
   if (!bit && account.external?.provider === 'bit')
@@ -414,7 +431,15 @@ export function AccountPanel({
               : labels.POSITIONS_LABELS
           }
           protection={protection}
-          formatQuantity={bit ? (value, row) => `${value} / ${holding.get(row.id)?.available ?? '—'}` : undefined}
+          formatQuantity={(value, row) => {
+            const held = bit ? `${value} / ${holding.get(row.id)?.available ?? '—'}` : String(Number(value.toFixed(8)))
+            const lot = lotOf(row.instrument)
+            return lot ? `${held} ${lot.unit}` : held
+          }}
+          quantityTitle={(row) => {
+            const lot = lotOf(row.instrument)
+            return lot ? contractsHint(String(row.quantity), lot) : undefined
+          }}
           formatAmount={amount}
           formatPrice={(value, p) =>
             Number.isFinite(value) ? formatPrice(String(value), p.pricePrecision ?? null) : '—'
@@ -499,6 +524,9 @@ export function AccountPanel({
       <TabsContent value="assets">
         {tab === 'assets' && stoppedNote}
         {tab === 'assets' && <div className={stopped ? 'kc-stopped' : undefined}>{readouts}</div>}
+        {tab === 'assets' && (
+          <FundsView ctx={ctx} only={scopeOf(account)} lead={<h4 className="kc-fd-title">{t`钱在哪`}</h4>} />
+        )}
       </TabsContent>
       {!bit && risk && <TabsContent value="risk">{tab === 'risk' && risk()}</TabsContent>}
     </Tabs>

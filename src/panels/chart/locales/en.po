@@ -275,14 +275,6 @@ msgstr "{head} · {days, plural, one {# day} other {# days}} · {total, plural, 
 msgid "{hiddenCount} 句没显示"
 msgstr "{hiddenCount} sentences not shown"
 
-#: src/panels/chart/trade/trade-menu.ts
-msgid "{label} {amount}{where} 止损"
-msgstr "{label} {amount}{where} stop"
-
-#: src/panels/chart/trade/trade-menu.ts
-msgid "{label} {amount}{where} 限价"
-msgstr "{label} {amount}{where} limit"
-
 #: src/panels/chart/timeframe/LegendInterval.tsx
 msgid "{label}，改时间框架"
 msgstr "{label}, change timeframe"
@@ -318,6 +310,10 @@ msgstr "{n} boards"
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.limit-board.text.downs"
 msgstr "{n} limit-downs"
+
+#: src/panels/chart/trade/trade-menu.ts
+msgid "{name} {amount}{where} {kind}"
+msgstr ""
 
 #: src/panels/chart/trade/trade-menu.ts
 msgid "{name} {code} · {kind} {amount}{where}"
@@ -1121,6 +1117,11 @@ msgctxt "tooltip"
 msgid "Reversal 柱的 Value：走出 Probe 之后回撤多少个最小价位收柱"
 msgstr "Reversal bar Value: how many ticks price must pull back after the Probe to close the bar"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/pine-titles.ts
+msgid "study.rob-booker-ziv-ghost-pivots.title"
+msgstr "Rob Booker - Ziv Ghost Pivots"
+
 #: src/panels/chart/hud/status-line.ts
 msgctxt "tooltip"
 msgid "RSI 14 收盘里的 14 和收盘"
@@ -1472,6 +1473,11 @@ msgstr "Lower deviation"
 #: src/panels/chart/trade/trade-menu.ts
 msgid "下单…"
 msgstr "Place order…"
+
+#. placeholder {0}: accountText(account)
+#: src/panels/chart/trade/use-trade-bar.ts
+msgid "下单到 {0}"
+msgstr ""
 
 #. placeholder {0}: draft.title
 #. placeholder {1}: draft.qty
@@ -1867,6 +1873,7 @@ msgstr "Bid"
 msgid "买一 / 卖一"
 msgstr "Bid / Ask"
 
+#: src/panels/chart/trade/ChartClickTrading.tsx
 #: src/panels/chart/trade/trade-menu.ts
 #: src/panels/chart/trade/use-trade-bar.ts
 msgid "买入"
@@ -3943,6 +3950,7 @@ msgstr "Sell"
 msgid "chart.line.ask"
 msgstr "Ask"
 
+#: src/panels/chart/trade/ChartClickTrading.tsx
 #: src/panels/chart/trade/trade-menu.ts
 #: src/panels/chart/trade/use-trade-bar.ts
 msgid "卖出"
@@ -4418,6 +4426,10 @@ msgstr "Right"
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.volume-profile-tpo.input.placement.option.right"
 msgstr "Right (end)"
+
+#: src/panels/chart/trade/ChartClickTrading.tsx
+msgid "右键"
+msgstr ""
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
@@ -4986,6 +4998,11 @@ msgstr "{count} on chart"
 msgctxt "tooltip"
 msgid "图上买卖条中间的数量框改的就是它；留 0 用品种的默认数量"
 msgstr "The quantity box in the middle of the buy/sell bar on the chart edits this; leave 0 to use the instrument default"
+
+#: src/panels/chart/spec.tsx
+#: src/panels/chart/trade/trade-bar/TradeBar.tsx
+msgid "图上点击下单"
+msgstr ""
 
 #: src/panels/chart/spec.tsx
 msgctxt "tooltip"
@@ -6071,6 +6088,14 @@ msgstr "Left"
 msgid "study.volume-profile-tpo.input.placement.option.left"
 msgstr "Left (start)"
 
+#: src/panels/chart/trade/ChartClickTrading.tsx
+msgid "左键"
+msgstr ""
+
+#: src/panels/chart/spec.tsx
+msgid "左键买、右键卖"
+msgstr ""
+
 #. placeholder {0}: files.deleted.saved.name
 #: src/panels/chart/indicators/IndicatorDialog.tsx
 msgid "已删除 {0}"
@@ -6465,11 +6490,6 @@ msgstr "MACD (Pine)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-titles.ts
-msgid "study.rma.title"
-msgstr "Smoothed Moving Average (RMA)"
-
-#. js-lingui-explicit-id
-#: src/panels/chart/indicators/pine-titles.ts
 msgid "study.smma.title"
 msgstr "Smoothed Moving Average"
 
@@ -6739,6 +6759,10 @@ msgstr "Liq. short {closedText}"
 #: src/panels/chart/trade/PositionHover.tsx
 msgid "强平距离"
 msgstr "Distance to liquidation"
+
+#: src/panels/chart/parts/chart-keydown.ts
+msgid "当前品种没有持仓，无法设置保护"
+msgstr ""
 
 #: src/panels/chart/news/news-marks.ts
 #: src/panels/chart/news/NewsMarks.tsx
@@ -8199,6 +8223,10 @@ msgstr "None"
 msgid "无此品种"
 msgstr "Unknown instrument"
 
+#: src/panels/chart/trade/trade-menu.ts
+msgid "无法确定止损限价"
+msgstr ""
+
 #: src/panels/chart/timeframe/RangeBar.tsx
 msgid "无除权"
 msgstr "no corporate actions"
@@ -8608,13 +8636,17 @@ msgstr "More"
 msgid "更多设置…"
 msgstr "More settings…"
 
+#: src/panels/chart/parts/feed-notes.ts
+msgid "更早的 K 线是本机离线数据"
+msgstr ""
+
 #: src/panels/chart/history-edge.ts
 msgid "更早的可接本地通达信的 1、5 分钟文件（连接 › A 股数据源 › 分钟K）"
 msgstr "Earlier: use local TDX 1/5-minute files (Connections › China A-share data sources › Minute bars)"
 
-#: src/panels/chart/parts/ChartBadges.tsx
-msgid "更早的这次没取到（{historyError}），再往回拖可以重试"
-msgstr "Earlier bars didn't load this time ({historyError}); drag back again to retry"
+#: src/panels/chart/parts/feed-notes.ts
+msgid "更早的没取到，往回拖再试"
+msgstr ""
 
 #: src/panels/chart/appearance/TemplateNameDialog.tsx
 msgid "替换"
@@ -8734,6 +8766,15 @@ msgstr "This month"
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.maximum-levels.text.currentMonth"
 msgstr "This month"
+
+#: src/panels/chart/parts/feed-notes.ts
+msgid "本机离线数据"
+msgstr ""
+
+#. placeholder {0}: offline.through
+#: src/panels/chart/parts/feed-notes.ts
+msgid "本机离线数据，停在 {0}"
+msgstr ""
 
 #: src/panels/chart/drawings/drawing-settings/InputsTab.tsx
 msgid "杠杆"
@@ -9266,10 +9307,6 @@ msgstr "Simulated"
 msgid "drawing.ghost-feed.title"
 msgstr "Ghost feed"
 
-#: src/panels/chart/trade/use-trade-bar.ts
-msgid "模拟盘下单"
-msgstr "Paper order"
-
 #: src/panels/chart/appearance/TemplatesMenu.tsx
 #: src/panels/chart/context-menu.ts
 msgid "模板"
@@ -9322,6 +9359,7 @@ msgstr "Sub-minuette"
 msgid "止"
 msgstr "To"
 
+#: src/panels/chart/spec.tsx
 #: src/panels/chart/trade/trade-menu.ts
 msgid "止损"
 msgstr "Stop"
@@ -9343,6 +9381,10 @@ msgstr "Stop price"
 #: src/panels/chart/drawings/drawing-settings/settings-labels.ts
 msgid "止损价格偏移"
 msgstr "Stop price offset"
+
+#: src/panels/chart/spec.tsx
+msgid "止损单类型"
+msgstr ""
 
 #: src/panels/chart/drawings/drawing-settings/InputsTab.tsx
 msgid "止损档"
@@ -9375,6 +9417,11 @@ msgstr "Stop ticks"
 #: src/panels/chart/drawings/drawing-settings/settings-labels.ts
 msgid "止损金额"
 msgstr "Stop amount"
+
+#: src/panels/chart/spec.tsx
+#: src/panels/chart/trade/trade-menu.ts
+msgid "止损限价"
+msgstr "Stop limit"
 
 #: src/panels/chart/timeframe/GoToDateDialog.tsx
 msgid "止的日期或时刻不对"
@@ -9878,6 +9925,11 @@ msgid "study.up-down-volume.title"
 msgstr "Up/Down Volume"
 
 #. js-lingui-explicit-id
+#: src/panels/chart/indicators/pine-titles.ts
+msgid "study.adr-bars.title"
+msgstr "Advance/Decline Ratio (Bars)"
+
+#. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.cluster-statistics.input.visibleProportion"
 msgstr "Shade by visible bars only"
@@ -9945,6 +9997,10 @@ msgstr "The top color when the background is a gradient"
 msgid "study.ulcer-index.title"
 msgstr "Ulcer Index (UI)"
 
+#: src/panels/chart/spec.tsx
+msgid "滑点"
+msgstr "Slippage"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.limit-board.text.broken"
@@ -9954,6 +10010,10 @@ msgstr "Broken"
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.limit-board.text.verdictBroken"
 msgstr "Broken: touched limit up, closed below"
+
+#: src/panels/chart/spec.tsx
+msgid "点击方式"
+msgstr ""
 
 #: src/panels/chart/replay/ReplayBar.tsx
 msgid "点图上一根 K 线作为起点"
@@ -11518,6 +11578,10 @@ msgstr "Auto scale"
 msgid "自动行高"
 msgstr "Auto row height"
 
+#: src/panels/chart/spec.tsx
+msgid "自动识别"
+msgstr "Auto-detect"
+
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-titles.ts
 msgid "study.auto-trend-detector.title"
@@ -11881,6 +11945,11 @@ msgstr "Row layout"
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.volume-profile-visible.input.layout"
 msgstr "Row layout"
+
+#. placeholder {0}: shortDate(offline.through)
+#: src/panels/chart/parts/feed-notes.ts
+msgid "行情断了，数据停在 {0}，会自动重试"
+msgstr ""
 
 #: src/panels/chart/parts/ChartOverlays.tsx
 msgid "行情没取到"
@@ -12457,6 +12526,10 @@ msgstr "Path"
 #: src/panels/chart/drawings/drawing-text.ts
 msgid "路标"
 msgstr "Signpost"
+
+#: src/panels/chart/spec.tsx
+msgid "跳"
+msgstr "ticks"
 
 #: src/panels/chart/replay/SingleTradeReplay.tsx
 msgid "跳到时刻"
@@ -13368,6 +13441,10 @@ msgstr "Aroon Oscillator"
 #: src/panels/chart/trade/trade-menu.ts
 msgid "限价"
 msgstr "Limit"
+
+#: src/panels/chart/trade/trade-menu.ts
+msgid "限价 {limit}"
+msgstr ""
 
 #: src/panels/chart/intraday/IntradayLimit.tsx
 msgctxt "状态"

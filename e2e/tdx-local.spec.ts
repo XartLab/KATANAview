@@ -106,8 +106,7 @@ test.afterEach(async () => {
   work = ''
 })
 
-const dialog = (page: Page) => page.getByRole('dialog')
-const form = (page: Page) => dialog(page).getByRole('form', { name: '添加连接' })
+const form = (page: Page) => page.getByRole('form', { name: '添加连接' })
 const bars = (page: Page) =>
   page.evaluate(
     () =>
@@ -127,7 +126,7 @@ const state = async (handoff: Handoff) =>
   }).then((reply) => reply.json())) as { path: string | null; state: string }
 const utc = (text: string) => Date.parse(`${text}Z`)
 
-test('连接窗里添加「本地通达信」：填错看到原因、填对列表多一行、连接后行情灯变绿、设置里读回路径、删除时服务里的路径一起删', async ({
+test('「A 股数据」的菜单里用本机通达信：填错看到原因、填对就用上、设置里读回路径、不用时服务里的路径一起删', async ({
   page,
 }) => {
   const errors: string[] = []
@@ -151,17 +150,15 @@ test('连接窗里添加「本地通达信」：填错看到原因、填对列�
   )
   await page.goto('/agents.html?connections&page=connections&service')
   await page.waitForFunction(() => window.agentsHarness !== undefined)
-  // 全新的本机服务自带一行币安公开行情（服务里的连接列表）：下面只看本地通达信那一行。
-  const tdxRow = dialog(page).getByRole('listitem', { name: '本地通达信', exact: true })
+  // 全新的本机服务自带三行行情：下面只看 A 股那一行。
+  const row = page.locator('.kc-conn').getByRole('listitem', { name: 'A 股数据', exact: true })
+  const menu = async (item: string) => {
+    await row.getByRole('button', { name: 'A 股数据 的更多操作' }).click()
+    await page.getByRole('menuitem', { name: item }).click()
+  }
 
-  // 添加先给提供方卡片（#1671）：本地通达信要填路径，点卡片进表单，不像别的免密钥提供方那样点一下就连。
-  await dialog(page).getByRole('button', { name: '添加', exact: true }).click()
-  // 只在提供方卡片组里找：连接窗下方「检测」的源切换里也有一个叫「本地通达信」的按钮（#2784）。
-  const tdxCard = dialog(page)
-    .getByRole('group', { name: '选一个提供方', exact: true })
-    .getByRole('button', { name: '本地通达信', exact: true })
-  await expect(tdxCard).toHaveAccessibleDescription('填 vipdoc 路径')
-  await tdxCard.click()
+  // A 股只有「A 股数据」一行（2026-12-30 用户定），本机通达信从它的菜单里接；这台机器上没找到默认文件夹，就让人填。
+  await menu('指定本机通达信…')
   // 读本机文件夹：有路径框，没有密钥框也没有环境；路径没填「连接」是灰的。
   await expect(form(page).getByLabel('vipdoc 路径')).toBeVisible()
   await expect(form(page).getByLabel('API Key', { exact: true })).toHaveCount(0)
@@ -176,42 +173,28 @@ test('连接窗里添加「本地通达信」：填错看到原因、填对列�
   await form(page).getByLabel('vipdoc 路径').fill(work)
   await save.click()
   await expect(form(page).getByRole('alert')).toContainText('不像是通达信的 vipdoc')
-  await expect(tdxRow).toHaveCount(0)
   expect(await state(handoff)).toEqual({ path: null, state: 'not_configured' })
 
   // 填对（通达信安装目录也行，服务往里走一层 vipdoc）：存好，列表多一行，添加即连接（同 main 上别的提供方），行情灯变绿。
   await form(page).getByLabel('vipdoc 路径').fill(join(work, 'tdx'))
   await save.click()
   await expect(form(page)).toHaveCount(0)
-  await expect(dialog(page).getByRole('status').filter({ hasText: '已连上 本地通达信' })).toBeVisible()
-  const row = tdxRow
-  await expect(row.getByRole('img', { name: '行情：已连接' })).toBeVisible()
-  expect(await state(handoff)).toEqual({ path: vipdoc, state: 'ready' })
-  // 本机服务只有一份路径：已经有这个提供方的连接，不让再加第二个。
-  await dialog(page).getByRole('button', { name: '添加', exact: true }).click()
-  await tdxCard.click()
-  await expect(form(page).getByRole('alert')).toContainText('已经有一个本地通达信连接了')
-  await expect(save).toBeDisabled()
-  await form(page).getByRole('button', { name: '取消' }).click()
-
-  // 连着的这一行：说明写的是读本机文件；测试读目录，通过。
-  await expect(row).toContainText('读本机的行情文件，没有账户')
-  await row.getByRole('button', { name: '测试 本地通达信' }).click()
-  await expect(row.getByRole('status').filter({ hasText: '测试通过' })).toBeVisible()
+  expect(await state(handoff)).toEqual({ path: vipdoc, state: 'ready', origin: 'user', through: '2024-10-15' })
+  // 还是一行，不多出一行「本地通达信」。
+  await expect(page.locator('.kc-conn').getByRole('listitem', { name: /通达信/ })).toHaveCount(0)
 
   // 设置：路径框里是服务现在的路径。
-  await row.getByRole('button', { name: '设置 本地通达信' }).click()
-  await expect(dialog(page).getByRole('form', { name: '设置 本地通达信' }).getByLabel('vipdoc 路径')).toHaveValue(
-    vipdoc,
-  )
-  await dialog(page).getByRole('form', { name: '设置 本地通达信' }).getByRole('button', { name: '取消' }).click()
+  await menu('本机通达信设置…')
+  await expect(page.getByRole('form').getByLabel('vipdoc 路径')).toHaveValue(vipdoc)
+  await page.getByRole('button', { name: '关闭', exact: true }).click()
+  await expect(page.getByRole('form')).toHaveCount(0)
 
-  // 删除：连接没了，服务里的路径也删了。
-  await row.getByRole('button', { name: '删除 本地通达信' }).click()
-  await expect(row).toContainText('通达信的文件不会动')
-  await row.getByRole('button', { name: '确认删除' }).click()
-  await expect(tdxRow).toHaveCount(0)
-  expect(await state(handoff)).toEqual({ path: null, state: 'not_configured' })
+  // 不用了：先问一句，确认前路径还在；确认后服务里的路径也删了。
+  await menu('不用本机通达信')
+  await expect(page.getByText('通达信的文件不会动')).toBeVisible()
+  expect((await state(handoff)).state).toBe('ready')
+  await page.getByRole('button', { name: '确认删除', exact: true }).click()
+  await expect.poll(() => state(handoff)).toEqual({ path: null, state: 'not_configured' })
   expect(errors).toEqual([])
 })
 
@@ -226,7 +209,7 @@ async function choose(page: Page, capability: string, option: string) {
 test('「A 股数据源」里把日K、分钟K 指到本地通达信：没填路径时它灰着写原因；指过来以后图读到文件里的 K 线，值是样本文件手算的', async ({
   page,
 }) => {
-  // 这一条开四个页面（连接窗加三张图），开发服务器上冷启动慢：给 90 秒。
+  // 这一条开四个页面（设置窗加三张图），开发服务器上冷启动慢：给 90 秒。
   test.setTimeout(90_000)
   const { handoff, vipdoc } = await startAll()
   const endpoint = { url: handoff.url, token: handoff.token }
@@ -239,7 +222,7 @@ test('「A 股数据源」里把日K、分钟K 指到本地通达信：没填路
       },
     })
   }, endpoint)
-  await page.goto('/agents.html?connections&page=connections&service')
+  await page.goto('/agents.html?settings=sources&service')
   await page.waitForFunction(() => window.agentsHarness !== undefined)
 
   // 没填路径：下拉里有本地通达信，但灰着，写明原因；选不上。
@@ -249,7 +232,7 @@ test('「A 股数据源」里把日K、分钟K 指到本地通达信：没填路
   await expect(grey).toHaveAttribute('aria-disabled', 'true')
   await page.keyboard.press('Escape')
 
-  // 配上路径（界面做的就是这一次 PUT），重开连接窗让下拉读到新状态。
+  // 配上路径（界面做的就是这一次 PUT），重开设置窗让下拉读到新状态。
   const put = await fetch(`${handoff.url}/tdx-local`, {
     method: 'PUT',
     headers: { Authorization: `Bearer ${handoff.token}`, Origin: PAGE_ORIGIN, 'Content-Type': 'application/json' },
