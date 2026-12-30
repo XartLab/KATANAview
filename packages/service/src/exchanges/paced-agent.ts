@@ -15,13 +15,19 @@ export function pacedAgent(limiter: Limiter, inner?: HttpAgent): HttpAgent {
   // ws 按协议挑默认端口，自己带着；这里只要别拦协议
   Object.defineProperty(agent, 'protocol', { value: undefined })
   agent.addRequest = (request, options) => {
-    void limiter.acquire(1).then(() => {
+    // 排队时就取消的，不占名额
+    const gone = new AbortController()
+    const quit = () => gone.abort()
+    request.once('close', quit)
+    const send = () => {
+      request.off('close', quit)
       if (request.destroyed) return
       const secureEndpoint = request.protocol === 'https:'
       const target = (secureEndpoint ? secure : plain) as HttpAgent & Accepts
       // 代理的 agent 不写明就去翻调用栈猜是不是 https，隔了一步异步就猜错
       target.addRequest(request, Object.assign(options, { secureEndpoint }))
-    })
+    }
+    limiter.acquire(1, gone.signal).then(send, () => {})
   }
   return agent
 }

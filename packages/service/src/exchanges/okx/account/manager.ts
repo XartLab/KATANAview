@@ -1118,6 +1118,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       clearTimeout(retry)
       wakeFills()
       stream.close()
+      rest.close?.()
     }
   }
 

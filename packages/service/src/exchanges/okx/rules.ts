@@ -4,6 +4,14 @@
 import type { RatePool, RulesByEnv, VenueRules } from '../rate-rules.ts'
 import { OKX_LIMITS } from './limits.generated.ts'
 
+/** 表里有的读接口；写一个表里没有的编译不过。 */
+export type OkxRead = keyof typeof OKX_LIMITS extends infer R ? (R extends `GET /api/v5/${infer P}` ? P : never) : never
+export type OkxWrite = keyof typeof OKX_LIMITS extends infer R
+  ? R extends `POST /api/v5/${infer P}`
+    ? P
+    : never
+  : never
+
 /** OKX 每个接口各有各的额度：池就叫接口的名字。 */
 const limits: Readonly<Record<string, RatePool>> = OKX_LIMITS
 const routes: Record<string, Record<string, number>> = {

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createRatePacer } from '../../rate-rules.ts'
 import { isRateLimited } from '../account/rest.ts'
-import { OKX_RULES } from '../rules.ts'
+import { OKX_RULES, type OkxRead, type OkxWrite } from '../rules.ts'
 import { redact, type OkxCredentials } from '../account/credentials.ts'
 import { RestClient } from 'okx-api'
 import { restClientArgs, sanitizeFailure, type OkxPrivateRestOptions } from '../account/rest.ts'
@@ -252,16 +252,19 @@ export function createOkxTradeRest(options: OkxPrivateRestOptions): OkxTradeRest
     },
     onMismatch: options.onRateMismatch,
   })
-  const count = <T>(route: string, params: { instId?: string }, call: () => Promise<T>) =>
-    pace(route, call, { urgent: true, instrument: params.instId })
+  const count = <T>(
+    route: `GET /api/v5/${OkxRead}` | `POST /api/v5/${OkxWrite}`,
+    params: { instId?: string },
+    call: () => Promise<T>,
+  ) => pace(route, call, { urgent: true, instrument: params.instId })
 
   const run = async <T extends { sCode?: string; sMsg?: string }>(
-    path: string,
+    path: OkxWrite,
     params: { instId?: string },
     call: () => Promise<T[]>,
   ): Promise<TradeOutcome<T>> => {
     try {
-      return judge(await count(`POST /api/v5/trade/${path}`, params, call))
+      return judge(await count(`POST /api/v5/${path}`, params, call))
     } catch (error) {
       return classify(error, credentials)
     }
@@ -270,25 +273,25 @@ export function createOkxTradeRest(options: OkxPrivateRestOptions): OkxTradeRest
   return {
     submit: (params) =>
       run(
-        'order',
+        'trade/order',
         params,
         () => client.submitOrder(params as never) as unknown as Promise<(OkxAck & { sCode: string; sMsg: string })[]>,
       ),
     cancel: (params) =>
       run(
-        'cancel-order',
+        'trade/cancel-order',
         params,
         () => client.cancelOrder(params as never) as unknown as Promise<(OkxAck & { sCode: string; sMsg: string })[]>,
       ),
     amend: (params) =>
       run(
-        'amend-order',
+        'trade/amend-order',
         params,
         () => client.amendOrder(params as never) as unknown as Promise<(OkxAck & { sCode: string; sMsg: string })[]>,
       ),
     cancelAlgo: (params) =>
       run(
-        'cancel-algos',
+        'trade/cancel-algos',
         params,
         () =>
           client.cancelAlgoOrder([params] as never) as unknown as Promise<
@@ -297,7 +300,7 @@ export function createOkxTradeRest(options: OkxPrivateRestOptions): OkxTradeRest
       ),
     submitAlgo: (params) =>
       run(
-        'order-algo',
+        'trade/order-algo',
         params,
         () =>
           client.placeAlgoOrder(params as never) as unknown as Promise<
@@ -306,7 +309,7 @@ export function createOkxTradeRest(options: OkxPrivateRestOptions): OkxTradeRest
       ),
     amendAlgo: (params) =>
       run(
-        'amend-algos',
+        'trade/amend-algos',
         params,
         () =>
           client.amendAlgoOrder(params as never) as unknown as Promise<

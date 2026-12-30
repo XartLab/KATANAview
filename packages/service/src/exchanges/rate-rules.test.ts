@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import fc from 'fast-check'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { startFakeBinanceAccounts } from '../dev/fake-binance-account.ts'
 import { BINANCE_RULES } from './binance/rules.ts'
@@ -50,6 +51,77 @@ describe('按规则表记账', () => {
     expect(wrong).toEqual(['order'])
     await expect(pace('order', refused, { urgent: true })).rejects.toThrow('429')
     expect(wrong).toEqual(['order'])
+  })
+})
+
+describe('随机跑：平常的读夹着急停的读，对着官方额度', () => {
+  type Send = { after: number; urgent: boolean; delay: number }
+  /** 假时钟跑一串请求；路上慢多少各不相同。返回平常的读被拒几次、误报几次。 */
+  async function play(sends: Send[], limit: number) {
+    const rules: VenueRules = {
+      landsMs: 1,
+      pools: { read: { limit, windowMs: 2_000, per: 'user' } },
+      routes: { read: { read: 1 } },
+    }
+    let clock = 0
+    const sleeping: { at: number; wake: () => void }[] = []
+    const arrivals: { at: number; urgent: boolean }[] = []
+    let wrong = 0
+    const pace = createRatePacer(rules, {
+      now: () => clock,
+      wait: (ms) => new Promise<void>((wake) => sleeping.push({ at: clock + ms, wake })),
+      isLimited: () => true,
+      onMismatch: () => (wrong += 1),
+    })
+    const settle = () => new Promise<void>((done) => setImmediate(done))
+    const wakeUntil = async (end: number) => {
+      for (;;) {
+        await settle()
+        const next = sleeping.sort((a, b) => a.at - b.at)[0]
+        if (!next || next.at > end) break
+        sleeping.shift()
+        clock = Math.max(clock, next.at)
+        next.wake()
+      }
+    }
+    for (const { after, urgent, delay } of sends) {
+      await wakeUntil(clock + after)
+      clock += after
+      void pace('read', async () => void arrivals.push({ at: clock + delay, urgent }), { urgent })
+    }
+    await wakeUntil(Infinity)
+    // 交易所按收到的先后算
+    const official = createRateMeter(rules, { now: () => clock })
+    let refused = 0
+    for (const { at, urgent } of arrivals.sort((a, b) => a.at - b.at)) {
+      clock = at
+      if (!official.spend('read', { user: '' }).ok && !urgent) refused += 1
+    }
+    return { refused, wrong, sent: arrivals.length }
+  }
+  const sendsOf = (maxDelay: number, urgent: fc.Arbitrary<boolean>) =>
+    fc.array(
+      fc.record({ after: fc.integer({ min: 0, max: 400 }), urgent, delay: fc.integer({ min: 0, max: maxDelay }) }),
+      {
+        minLength: 1,
+        maxLength: 60,
+      },
+    )
+
+  it('快慢差不超过 200 毫秒：平常的读一次都不会被拒，也不丢', async () => {
+    await fc.assert(
+      fc.asyncProperty(sendsOf(199, fc.constant(false)), fc.integer({ min: 5, max: 20 }), async (sends, limit) => {
+        expect(await play(sends, limit)).toEqual({ refused: 0, wrong: 0, sent: sends.length })
+      }),
+    )
+  })
+
+  it('急停的读占掉的额度也记账：后面平常的读让开', async () => {
+    // 第一批过了 2 秒、按我们放长的窗口还没过：这时急停读满官方上限，接着的平常读要等它过去
+    const burst = (after: number, count: number) =>
+      Array.from({ length: count }, (_, n) => ({ after: n === 0 ? after : 0, urgent: true, delay: 0 }))
+    const reads = Array.from({ length: 5 }, () => ({ after: 100, urgent: false, delay: 0 }))
+    expect((await play([...burst(0, 9), ...burst(2_050, 10), ...reads], 10)).refused).toBe(0)
   })
 })
 

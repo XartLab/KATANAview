@@ -5,6 +5,9 @@ import type { ExchangeEnv } from '../account-manager.ts'
 import type { RatePool, RulesByEnv, VenueRules } from '../rate-rules.ts'
 import { BINANCE_LIMITS, BINANCE_WEIGHTS } from './limits.generated.ts'
 
+/** 表里有的接口；请求一个表里没有的编译不过。 */
+export type BinanceRoute = keyof typeof BINANCE_WEIGHTS | 'GET /sapi/v1/account/apiRestrictions'
+
 const weights: Readonly<Record<string, number>> = {
   ...BINANCE_WEIGHTS,
   // CCXT 写 1，官方文档写 5（Account Information V3、Position Information V3，2026-12-30 读）
@@ -56,9 +59,7 @@ function rulesOf(env: ExchangeEnv): VenueRules {
 
 export const BINANCE_RULES: RulesByEnv = { demo: rulesOf('demo'), live: rulesOf('live') }
 
-/** 一个接口占多少 IP 权重（两个环境一样）；表里没有就报错。 */
-export function weightOf(route: string): number {
-  const row = BINANCE_RULES.live.routes[route]
-  if (!row) throw new Error(`rate rules: no entry for ${route}`)
-  return row[productOf(route)] ?? 0
+/** 一个接口占多少 IP 权重（两个环境一样）。 */
+export function weightOf(route: BinanceRoute): number {
+  return BINANCE_RULES.live.routes[route]![productOf(route)] ?? 0
 }

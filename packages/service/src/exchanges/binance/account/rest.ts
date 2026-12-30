@@ -6,7 +6,7 @@
 // 不用那个 SDK：它拿不到 listenKey 时不报错也不重试，回话的「拒了」和「不知道」也分不开，而下单靠的就是这个区别。
 import type { ExchangeEnv } from '../../account-manager.ts'
 import { createRateMeter } from '../../rate-rules.ts'
-import { BINANCE_RULES, weightOf } from '../rules.ts'
+import { BINANCE_RULES, weightOf, type BinanceRoute } from '../rules.ts'
 import { createHmac } from 'node:crypto'
 import { ExchangeError, type FailureCategory, type FailureField } from '../../exchange-error.ts'
 import type { TradeOutcome } from '../../direct.ts'
@@ -14,16 +14,18 @@ import type { Limiter } from '../../limiter.ts'
 
 export type BinanceCredentials = { apiKey: string; apiSecret: string }
 export type Params = Record<string, string | number | boolean | undefined>
-type Method = 'GET' | 'POST' | 'PUT' | 'DELETE'
+type CallOf<R> = R extends `${infer M} ${infer P}` ? [method: M, path: P, params?: Params] : never
+/** 只能请求规则表里有的接口。 */
+type Call = CallOf<BinanceRoute>
 
 export type PrivateRest = {
   /** 失败抛 ExchangeError。 */
-  call<T>(method: Method, path: string, params?: Params): Promise<T>
+  call<T>(...call: Call): Promise<T>
   /**
    * 下单、撤单、改单用：不抛，分清「拒了」和「不知道成没成」。不排队：排着的单过一会儿才发出去，价格和仓位都不是那时候的了。
    * 我们自己记的权重只用到上限的八成，下单撤单的权重是 0 到 4，用的是留出来的那两成。
    */
-  trade<T>(method: Method, path: string, params?: Params): Promise<TradeOutcome<T>>
+  trade<T>(...call: Call): Promise<TradeOutcome<T>>
 }
 
 export const TIMEOUT_MS = 10_000
@@ -101,20 +103,21 @@ export function createPrivateRest(options: {
     const raw = `被币安限频了，没有发出去，${Math.ceil(left / 1000)} 秒后再试`
     throw new BinancePrivateError('other', 'paused', raw, false, { raw })
   }
-  async function call<T>(method: Method, path: string, params: Params = {}): Promise<T> {
+  async function call<T>(...[method, path, params = {}]: Call): Promise<T> {
+    const route = `${method} ${path}` as BinanceRoute
     open()
-    await limiter.acquire(weightOf(`${method} ${path}`))
-    return send(method, path, params)
+    await limiter.acquire(weightOf(route))
+    return send(route, params)
   }
-  async function send<T>(method: Method, path: string, params: Params): Promise<T> {
+  async function send<T>(route: BinanceRoute, params: Params): Promise<T> {
+    const [method, path] = route.split(' ')
     const query = new URLSearchParams()
     for (const [key, value] of Object.entries(params)) if (value !== undefined) query.set(key, String(value))
     query.set('timestamp', String(now()))
     const payload = query.toString()
     // 下单次数只记账、不排队
-    const route = `${method} ${path}`
     const booked = limiter.state()
-    const room = orders.spend(route, { user: '' }).ok
+    const room = orders.spend(route, { user: '' }, true).ok
     let response: Response
     let text: string
     try {
@@ -157,11 +160,12 @@ export function createPrivateRest(options: {
 
   return {
     call,
-    async trade<T>(method: Method, path: string, params: Params = {}): Promise<TradeOutcome<T>> {
+    async trade<T>(...[method, path, params = {}]: Call): Promise<TradeOutcome<T>> {
+      const route = `${method} ${path}` as BinanceRoute
       try {
         open()
-        limiter.observe(limiter.state().used + weightOf(`${method} ${path}`))
-        return { kind: 'ok', data: await send<T>(method, path, params) }
+        limiter.observe(limiter.state().used + weightOf(route))
+        return { kind: 'ok', data: await send<T>(route, params) }
       } catch (error) {
         if (!(error instanceof BinancePrivateError)) return { kind: 'unknown', message: 'unexpected' }
         const message = error.raw ?? error.message

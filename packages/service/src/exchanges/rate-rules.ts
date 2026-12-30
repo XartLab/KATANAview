@@ -39,8 +39,10 @@ export type RateUse = {
 export type RateVerdict = { ok: true } | { ok: false; pool: string; limit: number; waitMs: number }
 
 /**
- * 我们自己按多少用：次数留一成，因为同一个 IP、同一把 Key 上可能还有别的程序在用；窗口也放长一成，因为我们按发出去的时刻算、
- * 交易所按收到的时刻算，前一批在路上慢一点、后一批快一点，就挤进同一个窗口（假 OKX 上实测撞到过）。
+ * 我们自己按多少用。
+ * 次数留一成：同一个 IP、同一把 Key 上可能还有别的程序在用。2026-12-26 连着几小时翻逐笔，每 2 秒约 18 次（官方 20）没有再超。
+ * 窗口放长一成：我们按发出去的时刻算、交易所按收到的时刻算，前一批在路上慢、后一批快，就挤进同一个窗口。放长多少，就容得下
+ * 多大的快慢差：一成是 2 秒的窗口容 200 毫秒，rate-rules.test.ts 随机跑着证明。真网络的快慢差待定，测量票 #3607。
  */
 export const oursOf = <T extends { limit: number; windowMs: number }>(pool: T): T => ({
   ...pool,
@@ -72,18 +74,23 @@ export function createRateMeter(
   }
 
   return {
-    /** 够就记上；不够一个池都不扣。 */
-    spend(route: string, use: RateUse): RateVerdict {
+    /** 够就记上；不够一个池都不扣，除非 force：反正要发，超了也记上，后面排队的才算得准。 */
+    spend(route: string, use: RateUse, force = false): RateVerdict {
       const wanted = costs(route, use)
+      const book = () => {
+        for (const { cost, rows } of wanted) if (cost > 0) rows.push({ at: now(), cost })
+      }
       for (const { name, cost, pool, rows, used } of wanted)
-        if (used + cost > pool.limit)
+        if (used + cost > pool.limit) {
+          if (force) book()
           return {
             ok: false,
             pool: name,
             limit: pool.limit,
             waitMs: rows.length ? rows[0]!.at + pool.windowMs - now() : 0,
           }
-      for (const { cost, rows } of wanted) if (cost > 0) rows.push({ at: now(), cost })
+        }
+      book()
       return { ok: true }
     },
     used: (pool: string, use: RateUse) => windowOf(pool, use).used,
@@ -96,9 +103,17 @@ export function createRateMeter(
  */
 export function createRatePacer(
   rules: VenueRules,
-  options: { isLimited: (error: unknown) => boolean; onMismatch?: (route: string) => void },
+  options: {
+    isLimited: (error: unknown) => boolean
+    onMismatch?: (route: string) => void
+    /** 断开了：还排着的不发了。 */
+    signal?: AbortSignal
+    now?: () => number
+    wait?: (ms: number, signal?: AbortSignal) => Promise<unknown>
+  },
 ) {
-  const meter = createRateMeter(rules, { poolOf: oursOf })
+  const meter = createRateMeter(rules, { poolOf: oursOf, now: options.now })
+  const wait = options.wait ?? ((ms: number, signal?: AbortSignal) => sleep(ms, undefined, { signal }))
   return async <T>(
     route: string,
     run: () => Promise<T>,
@@ -106,9 +121,9 @@ export function createRatePacer(
   ): Promise<T> => {
     // 一个 pacer 只管一把 Key，不用再分用户
     const use = { user: '', instrument }
-    let verdict = meter.spend(route, use)
+    let verdict = meter.spend(route, use, urgent)
     while (!verdict.ok && !urgent) {
-      await sleep(verdict.waitMs)
+      await wait(verdict.waitMs, options.signal)
       verdict = meter.spend(route, use)
     }
     try {
