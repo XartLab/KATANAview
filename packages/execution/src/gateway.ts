@@ -4599,7 +4599,7 @@ export function createGateway(deps: GatewayDeps) {
         'invalid',
         /*i18n*/ {
           id: 'execution.invalid.pairOneSide',
-          message: 'OKX 上这个止盈和止损是同一张单，撤一边会连另一边一起撤掉，所以没有撤。要都撤掉，请用「全撤」',
+          message: 'OKX 上这个止盈和止损是同一张单，撤一边会连另一边一起撤掉，所以没有撤。要都撤掉，请用「全部撤单」',
         },
       )
     const held = dec(netQty(account.id, instrument))
