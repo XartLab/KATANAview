@@ -5586,15 +5586,17 @@ export function createGateway(deps: GatewayDeps) {
     }
   }
 
-  function runPlan(target: Venue, steps: PlanStep[], persistUpdate = persist): GatewayResult {
+  function runPlan(target: Venue, steps: PlanStep[], persistUpdate = persist, apart = false): GatewayResult {
     if (!steps.length) return { ok: true }
     if (steps.length === 1) return steps[0]!.run(persistUpdate)
     const finish = target.beginPlan?.()
     const changes: VenueOrderChange[] = []
     const save = finish ? (update: VenueUpdate) => changes.push(...update.orders) : persistUpdate
     const pending: string[] = []
-    // 几张新挂、改价互不依赖：止盈、止损一起改时不等第一张的回报
-    const independent = steps.every((step) => step.kind === 'add' || step.kind === 'amend')
+    // 几张新挂、改价互不依赖：止盈、止损一起改时不等第一张的回报。
+    // 撤单和改价混着的，只有两条腿在交易所是各自一张单（apart）才不等：同一张单撤一条腿就是撤整张
+    const only = (...kinds: PlanStep['kind'][]) => steps.every((step) => kinds.includes(step.kind))
+    const independent = only('add', 'amend') || (apart && only('amend', 'cancel'))
     const done: { kind: PlanStep['kind']; id: string }[] = []
     let result: GatewayResult = { ok: true }
     try {
@@ -5762,13 +5764,21 @@ export function createGateway(deps: GatewayDeps) {
     const working = ordersOf(accountId).filter((order) => isLiveOrder(order) && order.instrument === instrument)
     const exits = working.filter((order) => protectsPosition(account, order))
     const coversPosition = (order: Order) => order.side === side && dec(order.qty).minus(order.filledQty).eq(held.abs())
+    // OKX、模拟盘、回放认得出随单保护（exits 里就有）；别的直连交易所里网关代管、已经发出去的随单保护就是一张普通委托，
+    // 同样改原来那张：另挂一张的话，旧价还在场上生效。held: 的还没发出去，bracket: 的由场所自己管，都不算。
+    const knowsLegs = account.source === 'paper' || account.source === 'replay' || account.external?.provider === 'okx'
+    const sentLegs = knowsLegs
+      ? []
+      : working.filter((order) => isBracketLeg(order) && !/^(held|bracket):/.test(order.exchangeOrderId ?? ''))
     // 部分成交的入场单还有活附件时，另挂一组保护会重复占用仓位。已结束但仅覆盖部分仓位的附件可逐单改或整体换档。
-    if (cryptoPaper || account.external?.provider === 'okx') {
+    if (cryptoPaper || account.external?.provider === 'okx' || !knowsLegs) {
       const partial = new Set(working.filter((order) => order.state === 'partial').map((order) => order.id))
       const pending = working.some((order) => order.parentId && partial.has(order.parentId) && isBracketLeg(order))
       const needsLevels =
         new Set(exits.map(protectionGroup)).size > 1 ||
-        exits.some((order) => !isProtection(order) && !coversPosition(order))
+        exits.some((order) => !isProtection(order) && !coversPosition(order)) ||
+        // 盖不住整个仓位的随单保护（加过仓）：另挂一张的话旧价照样生效
+        sentLegs.some((order) => !coversPosition(order))
       if (pending || (input.levels === undefined && needsLevels))
         return reject(
           'invalid',
@@ -5798,12 +5808,6 @@ export function createGateway(deps: GatewayDeps) {
     ]
     const live = exits.filter(isProtection)
     // 只原地修改覆盖全仓的随单保护。部分仓位各自的保护单仍按单号独立管理。
-    // OKX、模拟盘、回放认得出随单保护（exits 里就有）；别的直连交易所里网关代管、已经发出去的随单保护就是一张普通委托，
-    // 同样改原来那张：另挂一张的话，旧价还在场上生效。held: 的还没发出去，bracket: 的由场所自己管，都不算。
-    const knowsLegs = account.source === 'paper' || account.source === 'replay' || account.external?.provider === 'okx'
-    const sentLegs = knowsLegs
-      ? []
-      : working.filter((order) => isBracketLeg(order) && !/^(held|bracket):/.test(order.exchangeOrderId ?? ''))
     const attached = (knowsLegs ? exits.filter((order) => !isProtection(order)) : sentLegs).filter(coversPosition)
     const existing = (type: OrderType) =>
       live.find((order) => order.type === type) ?? attached.find((order) => order.type === type)
@@ -6046,7 +6050,7 @@ export function createGateway(deps: GatewayDeps) {
       })
     }
     if (pair) return submitGroup(account, target, group, input, autoMark(checked.get('stopLoss')))
-    const applied = runPlan(target, [...plan, ...remove])
+    const applied = runPlan(target, [...plan, ...remove], persist, !knowsLegs)
     if (!applied.ok) return applied
     bump()
     return applied
