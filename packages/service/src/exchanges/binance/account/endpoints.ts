@@ -28,21 +28,3 @@ export const ACCOUNT_ENDPOINTS: Readonly<Record<ExchangeEnv, AccountEndpoints>> 
     perpWs: 'wss://fstream.binance.com/private',
   },
 }
-
-/** 各接口的权重：现货读自 rest-api.md；合约的读自文档镜像，openAlgoOrders、allAlgoOrders 没读到，按同类的普通委托接口算（待核对）。 */
-export const WEIGHT = {
-  spotAccount: 20,
-  spotOpenOrders: 80,
-  spotAllOrders: 20,
-  spotTrades: 20,
-  spotOrder: 4,
-  spotPrices: 4,
-  perpAccount: 5,
-  perpPositions: 5,
-  perpSymbolConfig: 5,
-  perpAccountConfig: 5,
-  perpOpenOrders: 40,
-  perpAllOrders: 5,
-  perpTrades: 5,
-  perpIncome: 30,
-} as const

@@ -128,6 +128,8 @@ export function toOrder(raw: OkxOrderRaw): AccountOrder | null {
     id: raw.ordId,
     // 算法单触发出来的单没有 clOrdId，用算法单的客户端号认领到台账里的止盈止损子单上
     clientId: raw.clOrdId || raw.algoClOrdId || '',
+    ...(raw.algoId ? { algoId: raw.algoId } : {}),
+    ...(raw.algoClOrdId ? { algoClOrdId: raw.algoClOrdId } : {}),
     instId: raw.instId,
     ref: refFromInstId(raw.instId),
     side: raw.side,

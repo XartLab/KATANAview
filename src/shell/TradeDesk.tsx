@@ -83,7 +83,7 @@ function DeskClock({ controller }: { controller: ConsoleController }) {
 type Props = {
   workspace: ConsoleWorkspace
   controller: ConsoleController
-  children: (hiddenPanes: readonly string[]) => ReactNode
+  children: (hiddenPanes: readonly string[], reviewing: boolean) => ReactNode
 }
 
 function TradeBarSettings({ flags, save }: { flags: readonly string[]; save: (flags: readonly string[]) => void }) {
@@ -312,7 +312,7 @@ export function TradeDesk({ workspace, controller, children }: Props) {
             animate={{ opacity: review ? 0 : 1, x: review ? '-8%' : '0%' }}
           >
             <TradeRangeSlot value={singleChart && !flags.includes('localRange') ? rangeSlot : null}>
-              {children(hidden)}
+              {children(hidden, !!review)}
             </TradeRangeSlot>
           </motion.div>
           <div inert={!review}>

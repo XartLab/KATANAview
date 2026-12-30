@@ -482,7 +482,7 @@ export function createInlineOkx(clientOrderIdOf: (orderId: string) => string, { 
     let up: ((state: 'up' | 'down') => void) | null = null
     const manager = createOkxAccountManager({
       vault,
-      makeRest: () => rest,
+      makeRest: () => ({ ...rest, urgent: rest }),
       makeTrade: () => trade,
       makeStream: () => ({
         onLink: (on) => {

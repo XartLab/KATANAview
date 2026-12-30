@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { Agent } from 'node:http'
 import { WebsocketClient } from 'okx-api'
 import type { Network } from '../../network/network.ts'
 import type { OkxLinkState, OkxPush, OkxTopic } from './types.ts'
@@ -34,6 +35,8 @@ export type OkxStreamOptions = {
   log?: (message: string, detail?: unknown) => void
   /** 出网代理（#1609）：连官方时 WebSocket 经它的 agent；代理设置变了，已连上的连接自己断开重连。 */
   network?: Network
+  /** 建连用的 agent（建连限速，paced-agent.ts）；给了就不用 network 的那个。 */
+  agent?: Agent
 }
 
 /**
@@ -60,11 +63,12 @@ type DataEvent = {
 
 export function createOkxStream(options: OkxStreamOptions = {}): OkxStream {
   const log = options.log ?? ((message, detail) => console.error(`[okx] ${message}`, detail ?? ''))
+  const agent = options.agent ?? (options.wsUrl ? undefined : options.network?.agent)
   const client = new WebsocketClient(
     {
       demoTrading: options.demo === true,
       ...(options.wsUrl ? { wsUrl: options.wsUrl } : {}),
-      ...(!options.wsUrl && options.network ? { wsOptions: { agent: options.network.agent } } : {}),
+      ...(agent ? { wsOptions: { agent } } : {}),
       ...(options.reconnectMs === undefined ? {} : { reconnectTimeout: options.reconnectMs }),
       ...(options.pingMs === undefined ? {} : { pingInterval: options.pingMs }),
       ...(options.pongMs === undefined ? {} : { pongTimeout: options.pongMs }),

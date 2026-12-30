@@ -7,7 +7,8 @@ import { formulaBlocked } from '../kit/order/formula-blocked'
 import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import type { Account } from '@katanaview/ledger'
+import { useState } from 'react'
+import type { Account, SliceMethod } from '@katanaview/ledger'
 import { nextAuction, sessionOf } from '@katanaview/market/rules'
 import { now as clockNow } from '../../connections/clock'
 import { useTradeQuote } from '../../connections/sources/trade-quote'
@@ -68,7 +69,15 @@ export function OrderTicketBody({ ctx }: { ctx: PanelContext }) {
       />
     )
   }
-  return <ExchangeTicket ctx={ctx} trading={trading} account={account} choices={choices} />
+  return (
+    <ExchangeTicket
+      key={ticketKey(account.id, ctx.instance.symbol ?? '')}
+      ctx={ctx}
+      trading={trading}
+      account={account}
+      choices={choices}
+    />
+  )
 }
 
 function NoAccount({ ctx, trading }: { ctx: PanelContext; trading: TradingState }) {
@@ -137,10 +146,12 @@ interface TicketRouteProps {
 
 function ReplayTicket({ instrument, ...rest }: TicketRouteProps & { readonly instrument: string }) {
   const now = useNow(60_000, clockNow)
+  const [method, change] = useState<SliceMethod | null>(null)
   const resolved = useResolvedSymbol(instrument)
   return (
     <OrderTicketForm
       {...rest}
+      algorithm={{ method, change }}
       instrument={instrument}
       last={rest.trading.last}
       spec={resolved.state === 'ready' ? catalogTicketSpec(resolved.instrument, now) : undefined}
@@ -150,6 +161,7 @@ function ReplayTicket({ instrument, ...rest }: TicketRouteProps & { readonly ins
 
 function ExchangeTicket({ ctx, trading, account, choices }: TicketRouteProps) {
   const { t } = useLingui()
+  const [method, change] = useState<SliceMethod | null>(null)
   const symbol = ctx.instance.symbol
   const now = useNow(60_000, clockNow)
   const resolved = useResolvedSymbol(symbol)
@@ -197,9 +209,10 @@ function ExchangeTicket({ ctx, trading, account, choices }: TicketRouteProps) {
           phase: (at: number) => sessionOf(instrument, at)?.phase ?? null,
         }
       : null
-  if (account.source === 'paper')
+  if (account.source === 'paper' && !method)
     return (
       <PaperOrderTicket
+        onMethod={change}
         key={ticketKey(account.id, symbol)}
         ctx={ctx}
         trading={trading}
@@ -221,6 +234,18 @@ function ExchangeTicket({ ctx, trading, account, choices }: TicketRouteProps) {
     )
   return (
     <OrderTicketForm
+      algorithm={
+        account.source === 'paper' || account.external?.provider === 'okx'
+          ? {
+              method,
+              change,
+              noChase:
+                account.external?.provider === 'okx' &&
+                instrument.product !== 'future' &&
+                instrument.product !== 'perp',
+            }
+          : undefined
+      }
       key={ticketKey(account.id, symbol)}
       ctx={ctx}
       trading={trading}

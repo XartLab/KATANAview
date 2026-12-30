@@ -13,7 +13,7 @@ import {
 import { why } from '@katanaview/ledger/testing'
 import { createGateway, type GatewayDeps } from './gateway.ts'
 import { createFakeReplayPort } from './test-port.ts'
-import type { PaperFeed, PaperRules, RawPrint } from './types.ts'
+import type { OrderRequest, PaperFeed, PaperRules, RawPrint } from './types.ts'
 
 // 模拟盘（#1108）在网关里的行为：账户建在 paper 来源下，下单经同一条网关、锁与风控，撮合复用回放场所，成交写台账。
 // A 股规则的情形（涨停价 11、跌停价 9、T+1、时段）由测试自己交（真实的由服务按行情与规则表算，见 service/src/trading/paper.ts）。
@@ -1894,5 +1894,77 @@ describe('止盈止损验收', () => {
     expect(
       stock.protect({ positionQty: '200', expectedExits: [], levels: [{ qty: '100', stopLoss: '9.8' }] }),
     ).toMatchObject({ ok: false, message: { id: 'execution.levels.paperOnly' } })
+  })
+})
+
+// `pnpm test:slices` 的两市场验收：永续五种单型各走一遍，A 股按设计不提供。
+describe('拆单验收', () => {
+  const TWAP = { kind: 'twap', szLimit: '1', pxLimit: '102', timeInterval: '5', pxSpread: '0' } as const
+  const ICEBERG = { kind: 'smart_iceberg', szLimit: '1', lmtOrderNumber: '3', aggressiveness: 'radical' } as const
+  const CHASE = { kind: 'chase', chaseType: 'distance', chaseVal: '0' } as const
+  const PULLBACK = { kind: 'pullback', offsetMode: 'price', offset: '1' } as const
+  const CLOSE = { kind: 'close_chase', offsetMode: 'price', offset: '0' } as const
+
+  async function start(slice: NonNullable<OrderRequest['slice']>) {
+    const env = await setup(undefined, '1')
+    const id = env.open('crypto')
+    env.print(PERP, 100)
+    expect(env.gateway.place({ ...buy(id, PERP, '3', '102'), slice }, 'ui')).toMatchObject({ ok: true })
+    const parent = () => env.orders().find((order) => order.slice)!
+    const qty = () => Number(env.ledger.derive().positions(id)[0]?.qty ?? '0')
+    return { ...env, id, parent, qty }
+  }
+
+  it('永续 TWAP：到点才放下一片，均价按每片成交算，停止后不再成交', async () => {
+    const env = await start(TWAP)
+    const seen = [0]
+    for (let i = 0; i < 12 && env.qty() < 2; i += 1) {
+      env.print(PERP, i % 2 ? 99 : 101)
+      if (env.qty() !== seen.at(-1)) seen.push(env.qty())
+    }
+    expect(seen).toEqual([0, 1, 2])
+    expect(env.parent()).toMatchObject({ state: 'partial', filledQty: '2', qty: '3' })
+    const cost = env.trades().reduce((sum, fill) => sum + Number(fill.price) * Number(fill.qty), 0)
+    expect(Number(env.parent().avgPrice)).toBeCloseTo(cost / 2)
+    expect(env.gateway.cancel(env.parent().id, 'ui')).toMatchObject({ ok: true })
+    for (let i = 0; i < 6; i += 1) env.print(PERP, 95)
+    expect(env.parent()).toMatchObject({ state: 'canceled', filledQty: '2' })
+    expect(env.qty()).toBe(2)
+  })
+
+  it.each([
+    ['冰山', ICEBERG],
+    ['追单', CHASE],
+    ['回撤单', PULLBACK],
+  ] as const)('永续%s：全部成交后结束，总量不多不少', async (_, slice) => {
+    const env = await start(slice)
+    for (let i = 0; i < 20 && env.parent().state !== 'filled'; i += 1) env.print(PERP, i % 2 ? 97 - i : 100 - i)
+    expect(env.parent()).toMatchObject({ state: 'filled', filledQty: '3' })
+    expect(env.qty()).toBe(3)
+    for (let i = 0; i < 3; i += 1) env.print(PERP, 70)
+    expect(env.qty()).toBe(3)
+  })
+
+  it('永续用追单平仓：只减仓，平完为零，不反手', async () => {
+    const env = await setup(undefined, '1')
+    const id = env.open('crypto')
+    env.print(PERP, 100)
+    env.gateway.place(buy(id, PERP, '3'), 'ui')
+    env.print(PERP, 100)
+    const sell = { ...buy(id, PERP, '3', '100'), side: 'sell' as const, slice: CLOSE }
+    expect(env.gateway.place(sell, 'ui')).toMatchObject({ ok: false })
+    expect(env.gateway.place({ ...sell, reduceOnly: true }, 'ui')).toMatchObject({ ok: true })
+    for (let i = 0; i < 8; i += 1) env.print(PERP, 101 + i)
+    expect(Number(env.ledger.derive().positions(id)[0]?.qty ?? '0')).toBe(0)
+    expect(env.orders().filter((order) => ['working', 'partial'].includes(order.state))).toEqual([])
+  })
+
+  it('A 股：五种都拒绝，不留委托', async () => {
+    const env = await setup(undefined, '1')
+    const id = env.open('ashare')
+    env.print(STOCK, 10)
+    for (const slice of [TWAP, ICEBERG, CHASE, PULLBACK, CLOSE])
+      expect(env.gateway.place({ ...buy(id, STOCK, '300', '10'), slice }, 'ui')).toMatchObject({ ok: false })
+    expect(env.orders()).toEqual([])
   })
 })

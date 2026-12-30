@@ -23,7 +23,7 @@ QMT（迅投 QMT：券商版「QMT」、投研端、不带界面的 miniQMT，�
 | 6. 回测 | 11 | 0 | 4 | 7 | 0 | 0 |
 | 7. 模型交易 | 9 | 1 | 3 | 3 | 2 | 0 |
 | 8. 下单与委托类型 | 13 | 0 | 10 | 2 | 1 | 0 |
-| 9. 算法交易与拆单 | 10 | 0 | 0 | 10 | 0 | 0 |
+| 9. 算法交易与拆单 | 10 | 0 | 4 | 6 | 0 | 0 |
 | 10. 组合（篮子）交易 | 6 | 0 | 1 | 5 | 0 | 0 |
 | 11. 条件单、触价与定时 | 4 | 0 | 2 | 2 | 0 | 0 |
 | 12. 风控与账户 | 9 | 0 | 5 | 3 | 1 | 0 |
@@ -33,7 +33,7 @@ QMT（迅投 QMT：券商版「QMT」、投研端、不带界面的 miniQMT，�
 | 16. xtquant 与 miniQMT | 8 | 0 | 5 | 1 | 2 | 0 |
 | 17. 券商版与投研端、登录与通信 | 4 | 0 | 1 | 3 | 0 | 0 |
 | 18. 迁移与生态 | 2 | 0 | 0 | 2 | 0 | 0 |
-| **合计** | **161** | **6** | **62** | **75** | **18** | **0** |
+| **合计** | **161** | **6** | **66** | **71** | **18** | **0** |
 
 ## 1. 行情与看盘（行情界面、键盘精灵、分时与多股、自选板块、Level2）
 
@@ -177,12 +177,12 @@ QMT（迅投 QMT：券商版「QMT」、投研端、不带界面的 miniQMT，�
 
 | # | 原名 | 说明 | 状态 | 我们这边 | issue | 出处 |
 |---|---|---|---|---|---|---|
-| A01 | algo_passorder 拆单 | 按固定时间间隔和规则把目标数量拆成多次下单；用「交易面板 › 程序交易 › 函数交易」里设的参数；默认参数时等同 passorder | 没有 | 见[功能表](../product/features.md)「算法拆单」 | [#1642] | `inner/trading_function` § algo_passorder |
-| A02 | 拆单参数 | 最大下单次数、波动区间（单向、按比例或数值）、单笔超价、单笔基准量（卖五档量、买一量、目标量、目标剩余量、持仓量等）与比率、单笔最小最大量、有效时间（持续或区间）、未成委托处理、下撤单间隔、触价 | 没有 | 见[功能表](../product/features.md)「算法拆单」 | [#1642] | `inner/trading_function` § algo_passorder（userOrderParam） |
+| A01 | algo_passorder 拆单 | 按固定时间间隔和规则把目标数量拆成多次下单；用「交易面板 › 程序交易 › 函数交易」里设的参数；默认参数时等同 passorder | 部分 | 见[功能表](../product/features.md)「算法拆单」 | [#1642] | `inner/trading_function` § algo_passorder |
+| A02 | 拆单参数 | 最大下单次数、波动区间（单向、按比例或数值）、单笔超价、单笔基准量（卖五档量、买一量、目标量、目标剩余量、持仓量等）与比率、单笔最小最大量、有效时间（持续或区间）、未成委托处理、下撤单间隔、触价 | 部分 | 见[功能表](../product/features.md)「算法拆单」 | [#1642] | `inner/trading_function` § algo_passorder（userOrderParam） |
 | A03 | 普通 / 算法 / 随机量三种下单类型 | `OrderType`：0 普通、1 算法、2 随机量（随机化单笔量，防被识别） | 没有 | 没有 | [#1642] | `inner/trading_function` § algo_passorder |
-| A04 | 智能算法：VWAP、TWAP | `smart_algo_passorder`：主动或被动算法，`smartAlgoType` 选 VWAP、TWAP 等；起止时间默认 9:30 到 15:30；需要「智能算法」使用权限 | 没有 | 见[功能表](../product/features.md)「算法拆单」 | [#1642] | `inner/trading_function` § smart_algo_passorder；`inner/enum_constants` § OTP_VWAP、OTP_TWAP |
+| A04 | 智能算法：VWAP、TWAP | `smart_algo_passorder`：主动或被动算法，`smartAlgoType` 选 VWAP、TWAP 等；起止时间默认 9:30 到 15:30；需要「智能算法」使用权限 | 部分 | 见[功能表](../product/features.md)「算法拆单」 | [#1642] | `inner/trading_function` § smart_algo_passorder；`inner/enum_constants` § OTP_VWAP、OTP_TWAP |
 | A05 | 智能算法参数 | 量比（0 到 100%）、最小与最大委托金额、涨跌停控制、多账号总量比、目标价档位（冰山算法用）、投资备注；`get_smart_algo_param` 列出各算法的参数配置 | 没有 | 没有 | [#1642] | `inner/trading_function` § smart_algo_passorder、获取algoParam具体字段 |
-| A06 | 冰山与网格 | 知识库参数表提到「冰山算法」的目标价格、「网格算法」没有量比；两者的算法说明没有展开 | 没有 | 见[功能表](../product/features.md)「算法拆单」 | [#1642] | 待核对：`inner/trading_function` § smart_algo_passorder 只在参数说明里提到 |
+| A06 | 冰山与网格 | 知识库参数表提到「冰山算法」的目标价格、「网格算法」没有量比；两者的算法说明没有展开 | 部分 | 见[功能表](../product/features.md)「算法拆单」 | [#1642] | 待核对：`inner/trading_function` § smart_algo_passorder 只在参数说明里提到 |
 | A07 | 券商专属算法 | 下单类型枚举里有中信建投、中信证券、金纳、爵士、华创、华润、广发、回转算法、隔时交易、主动算法、智能算法等，由券商开通 | 没有 | 建议不做：各券商自家算法接口各异、要券商开通；先做自己的拆单（A01 到 A05） | [#171] | `inner/enum_constants` § 下单类型（OTP_ZXJT 到 OTP_GUANGFA） |
 | A08 | 任务控制 | 算法与组合单是「任务」：`cancel_task`、`pause_task`、`resume_task`；`get_trade_detail_data(..., 'TASK')` 列任务；`task_callback` 推任务状态变化 | 没有 | 没有「任务」这一级；运行中心的暂停与恢复是对策略实例的，不是对一张拆单的 | [#1642] | `inner/trading_function` § cancel_task、pause_task、resume_task；`inner/callback_function` § task_callback |
 | A09 | 触价单笔委托 | 下单类型 6、7：普通或算法交易的触价单笔委托；拆单参数里 `UseTrigger`、`TriggerType`、`TriggerPrice`（最新价大于或小于触发价才下） | 没有 | 没有；网关有止损、止损限价单（交易所式的触发），不是「到价后才开始拆」 | [#1642] | `inner/enum_constants` § 下单类型；`inner/trading_function` § algo_passorder |

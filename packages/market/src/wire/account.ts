@@ -68,6 +68,9 @@ export type AccountOrder = {
   id: string
   /** 客户端委托号（clOrdId），没有是空串。 */
   clientId: string
+  /** 算法单生成的普通委托还带有父单号，独立于子单自己的 clOrdId。 */
+  algoId?: string
+  algoClOrdId?: string
   instId: string
   ref: string | null
   side: 'buy' | 'sell'

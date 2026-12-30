@@ -3,7 +3,15 @@ import type { AccountFill, AccountOrder, AccountPosition } from '@katanaview/mar
 import { describe, expect, it } from 'vite-plus/test'
 import type { OkxMeta } from '../mapping.ts'
 import { toPosition } from './mapping.ts'
-import { reportedBalances, reportedFill, reportedOrder, reportedPositions } from './ledger-sink.ts'
+import { reportedAlgo, reportedBalances, reportedFill, reportedOrder, reportedPositions } from './ledger-sink.ts'
+
+it('算法单只带交易所号也能认领，实际下单量和未知状态不代表成交', () => {
+  const raw = { algoId: '42', instId: 'BTC-USDT', uTime: '100', actualSz: '2' }
+  expect(reportedAlgo({ ...raw, state: 'future' })).toBeNull()
+  expect(reportedAlgo({ ...raw, state: 'effective' })).toEqual({ clientId: '', algoId: '42', at: 100, state: 'active' })
+  expect(reportedAlgo({ ...raw, state: 'canceled' })).toMatchObject({ algoId: '42', state: 'canceled' })
+  expect(reportedAlgo({ ...raw, state: 'order_failed' })).toMatchObject({ algoId: '42', state: 'rejected' })
+})
 
 // 台账一律存基础币数量（与回放一致）：永续的张数用 mapping.ts 的 baseAmount 换算，不另写一套。
 const PERP = 'BTCUSDT-PERP.OKX'
@@ -70,6 +78,10 @@ describe('OKX 账户回报：数量换成基础币', () => {
     ).toMatchObject({ positions: [{ qty: '0.02', split: true }], unsized: [] })
     expect(reportedFill(fill(), metas)).toMatchObject({ qty: '0.03', price: '60000' })
     expect(reportedOrder(order(), metas)).toMatchObject({ qty: '0.03', filledQty: '0.01', price: '60000' })
+    expect(reportedOrder(order({ algoId: '42', algoClOrdId: 'parent' }), metas)).toMatchObject({
+      algoId: '42',
+      algoClOrdId: 'parent',
+    })
   })
 
   it('面值 0.1：几张都换成干净的小数，尾差不进台账（带尾差会被步长检查拒掉，整笔成交漏记）', () => {

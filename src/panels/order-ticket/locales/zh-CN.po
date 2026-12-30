@@ -11,6 +11,12 @@ msgstr ""
 msgid "— {baseName}"
 msgstr "— {baseName}"
 
+#. placeholder {0}: methodNames()[method.kind]
+#. placeholder {1}: filled(leg.price)
+#: src/panels/order-ticket/OrderTicketForm.tsx
+msgid "{0} · 参考 {1}"
+msgstr "{0} · 参考 {1}"
+
 #. placeholder {0}: labels.submitClose.buy
 #. placeholder {0}: labels.submitClose.sell
 #: src/panels/order-ticket/PaperOrderTicket.tsx
@@ -22,6 +28,13 @@ msgstr "{0} · 恢复后成交"
 #: src/panels/order-ticket/OrderTicketForm.tsx
 msgid "{0} {1}"
 msgstr "{0} {1}"
+
+#. placeholder {0}: trigger.timeframe ?? '—'
+#. placeholder {1}: trigger.triggerCond ? conditions()[trigger.triggerCond] : ''
+#. placeholder {2}: trigger.thold ?? '—'
+#: src/panels/order-ticket/slice-method.ts
+msgid "{0} 的 RSI（14）{1} {2} 时开始"
+msgstr "{0} 的 RSI（14）{1} {2} 时开始"
 
 #. placeholder {0}: shares(held)
 #: src/panels/order-ticket/AuctionTicket.tsx
@@ -71,6 +84,24 @@ msgstr "{label}触发价"
 msgid "{label}触发价类型"
 msgstr "{label}触发价类型"
 
+#. placeholder {0}: offsets()[method.offsetMode]
+#. placeholder {1}: method.offset
+#: src/panels/order-ticket/slice-method.ts
+msgid "{name} · 偏移{0} {1}"
+msgstr "{name} · 偏移{0} {1}"
+
+#. placeholder {0}: method.szLimit
+#. placeholder {1}: method.lmtOrderNumber
+#: src/panels/order-ticket/slice-method.ts
+msgid "{name} · 每笔至少 {0}，拆为 {1} 笔"
+msgstr "{name} · 每笔至少 {0}，拆为 {1} 笔"
+
+#. placeholder {0}: method.timeInterval
+#. placeholder {1}: method.szLimit
+#: src/panels/order-ticket/slice-method.ts
+msgid "{name} · 每隔 {0} 秒，平均每笔 {1}"
+msgstr "{name} · 每隔 {0} 秒，平均每笔 {1}"
+
 #. placeholder {0}: priceText(warn.orderPrice)
 #. placeholder {1}: priceText(warn.referencePrice)
 #: src/panels/order-ticket/immediate-exec.ts
@@ -119,6 +150,10 @@ msgstr "A 股暂不支持手动交易"
 msgid "DAY（当日有效）"
 msgstr "DAY（当日有效）"
 
+#: src/panels/order-ticket/SliceFields.tsx
+msgid "K 线周期"
+msgstr "K 线周期"
+
 #: src/panels/order-ticket/OrderTicketForm.tsx
 msgid "OCO 联动组"
 msgstr "OCO 联动组"
@@ -126,6 +161,14 @@ msgstr "OCO 联动组"
 #: src/panels/order-ticket/OrderTicketForm.tsx
 msgid "OCO 联动组编号"
 msgstr "OCO 联动组编号"
+
+#: src/panels/order-ticket/SliceFields.tsx
+msgid "RSI 指标"
+msgstr "RSI 指标"
+
+#: src/panels/order-ticket/SliceFields.tsx
+msgid "RSI（14）"
+msgstr "RSI（14）"
 
 #: src/panels/order-ticket/AuctionTicket.tsx
 msgid "一字涨停买不进：顺延到下一交易日开盘，最多 3 天，仍封板就过期"
@@ -146,6 +189,10 @@ msgstr "万 {0}"
 msgid "万 {0} · 最低 {1}"
 msgstr "万 {0} · 最低 {1}"
 
+#: src/panels/order-ticket/slice-method.ts
+msgid "上穿"
+msgstr "上穿"
+
 #: src/panels/order-ticket/spec.tsx
 msgid "下单"
 msgstr "下单"
@@ -159,9 +206,17 @@ msgstr "下单账户"
 msgid "下单面板"
 msgstr "下单面板"
 
+#: src/panels/order-ticket/slice-method.ts
+msgid "下穿"
+msgstr "下穿"
+
 #: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "不用模板"
 msgstr "不用模板"
+
+#: src/panels/order-ticket/SliceFields.tsx
+msgid "不设置"
+msgstr "不设置"
 
 #: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "不足最小下单量"
@@ -170,6 +225,10 @@ msgstr "不足最小下单量"
 #: src/panels/order-ticket/ticket-actions.ts
 msgid "中间价"
 msgstr "中间价"
+
+#: src/panels/order-ticket/slice-method.ts
+msgid "买一卖一排队"
+msgstr "买一卖一排队"
 
 #: src/panels/order-ticket/AuctionTicket.tsx
 #: src/panels/order-ticket/paper-ticket-labels.ts
@@ -222,6 +281,11 @@ msgstr "仓位"
 msgid "仓位创建器"
 msgstr "仓位创建器"
 
+#: src/panels/order-ticket/slice-method.ts
+#: src/panels/order-ticket/SliceFields.tsx
+msgid "价差"
+msgstr "价差"
+
 #: src/panels/order-ticket/paper-ticket-labels.ts
 #: src/panels/order-ticket/TicketFundsAndPriceSection.tsx
 msgid "价格"
@@ -240,13 +304,31 @@ msgstr "价格加一档"
 msgid "价格快选"
 msgstr "价格快选"
 
+#. placeholder {0}: method.pxVar
+#: src/panels/order-ticket/slice-method.ts
+msgid "价格浮动比例 {0}"
+msgstr "价格浮动比例 {0}"
+
+#. placeholder {0}: trigger.triggerPx ?? '—'
+#: src/panels/order-ticket/slice-method.ts
+msgid "价格达到 {0} 时开始"
+msgstr "价格达到 {0} 时开始"
+
 #: src/panels/order-ticket/paper-draft.ts
 msgid "价格须为正数且符合最小价位"
 msgstr "价格须为正数且符合最小价位"
 
+#: src/panels/order-ticket/slice-method.ts
+msgid "优先成交"
+msgstr "优先成交"
+
 #: src/panels/order-ticket/AuctionTicket.tsx
 msgid "估算"
 msgstr "估算"
+
+#: src/panels/order-ticket/slice-method.ts
+msgid "低于"
+msgstr "低于"
 
 #: src/panels/order-ticket/AuctionTicket.tsx
 msgid "佣金"
@@ -278,6 +360,28 @@ msgstr "保证金模式"
 msgid "保证金模式与杠杆"
 msgstr "保证金模式与杠杆"
 
+#. placeholder {0}: method.chaseVal ?? '0'
+#: src/panels/order-ticket/slice-method.ts
+msgid "偏移价差 {0}"
+msgstr "偏移价差 {0}"
+
+#: src/panels/order-ticket/SliceFields.tsx
+msgid "偏移方式"
+msgstr "偏移方式"
+
+#. placeholder {0}: method.chaseVal ?? '0'
+#: src/panels/order-ticket/slice-method.ts
+msgid "偏移比例 {0}"
+msgstr "偏移比例 {0}"
+
+#: src/panels/order-ticket/SliceFields.tsx
+msgid "偏移量"
+msgstr "偏移量"
+
+#: src/panels/order-ticket/SliceFields.tsx
+msgid "偏移量（默认 0）"
+msgstr "偏移量（默认 0）"
+
 #: src/panels/order-ticket/LeverageDialog.tsx
 #: src/panels/order-ticket/paper-ticket-labels.ts
 #: src/panels/order-ticket/TicketFormHeader.tsx
@@ -289,6 +393,10 @@ msgstr "全仓"
 msgid "全部 {0}"
 msgstr "全部 {0}"
 
+#: src/panels/order-ticket/slice-method.ts
+msgid "兼顾价格和速度"
+msgstr "兼顾价格和速度"
+
 #: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "最优价"
 msgstr "最优价"
@@ -296,6 +404,24 @@ msgstr "最优价"
 #: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "最低卖价"
 msgstr "最低卖价"
+
+#: src/panels/order-ticket/SliceFields.tsx
+msgid "最大追价"
+msgstr "最大追价"
+
+#: src/panels/order-ticket/SliceFields.tsx
+msgid "最大追价幅度"
+msgstr "最大追价幅度"
+
+#. placeholder {0}: method.maxChaseVal
+#: src/panels/order-ticket/slice-method.ts
+msgid "最大追价比例 {0}"
+msgstr "最大追价比例 {0}"
+
+#. placeholder {0}: method.maxChaseVal
+#: src/panels/order-ticket/slice-method.ts
+msgid "最大追价距离 {0}"
+msgstr "最大追价距离 {0}"
 
 #: src/panels/order-ticket/ticket-actions.ts
 msgctxt "price pick"
@@ -310,6 +436,10 @@ msgstr "最新价"
 #: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "最高买价"
 msgstr "最高买价"
+
+#: src/panels/order-ticket/slice-method.ts
+msgid "冰山"
+msgstr "冰山"
 
 #: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "出场模板"
@@ -355,6 +485,10 @@ msgstr "单位委托价值"
 #: src/panels/order-ticket/OrderTicketForm.tsx
 msgid "单位已换成 {0}，请重新填数量"
 msgstr "单位已换成 {0}，请重新填数量"
+
+#: src/panels/order-ticket/SliceFields.tsx
+msgid "单型"
+msgstr "单型"
 
 #: src/panels/order-ticket/AuctionTicket.tsx
 #: src/panels/order-ticket/paper-ticket-labels.ts
@@ -422,6 +556,10 @@ msgstr "只减仓（平仓固定）"
 #: src/panels/order-ticket/PaperOrderTicket.tsx
 msgid "只填入限价，仍需在票据中点下单。"
 msgstr "只填入限价，仍需在票据中点下单。"
+
+#: src/panels/order-ticket/SliceFields.tsx
+msgid "只挂单，跟随买一或卖一，不能手动改价。"
+msgstr "只挂单，跟随买一或卖一，不能手动改价。"
 
 #: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "可买"
@@ -515,6 +653,10 @@ msgstr "名义价值约 {value} {0}（按参考价估算）"
 msgid "含已有仓位和这张单的手续费，由服务按整个账户算；跟成交后仓位表里的强平价是同一个数"
 msgstr "含已有仓位和这张单的手续费，由服务按整个账户算；跟成交后仓位表里的强平价是同一个数"
 
+#: src/panels/order-ticket/SliceFields.tsx
+msgid "启动条件"
+msgstr "启动条件"
+
 #: src/panels/order-ticket/paper-draft.ts
 msgid "品种规格不完整"
 msgstr "品种规格不完整"
@@ -523,9 +665,17 @@ msgstr "品种规格不完整"
 msgid "品种还没就绪"
 msgstr "品种还没就绪"
 
+#: src/panels/order-ticket/slice-method.ts
+msgid "回撤单"
+msgstr "回撤单"
+
 #: src/panels/order-ticket/AccountModeTag.tsx
 msgid "回放账户：用历史行情撮合，不是实盘"
 msgstr "回放账户：用历史行情撮合，不是实盘"
+
+#: src/panels/order-ticket/SliceFields.tsx
+msgid "固定价差"
+msgstr "固定价差"
 
 #: src/panels/order-ticket/OrderTicketForm.tsx
 msgid "图上预览"
@@ -606,6 +756,13 @@ msgstr "已提交：{0}"
 msgid "已提交：{0} {1}"
 msgstr "已提交：{0} {1}"
 
+#. placeholder {0}: sideName(side)
+#. placeholder {1}: methodNames()[request.slice.kind]
+#. placeholder {2}: request.qty
+#: src/panels/order-ticket/OrderTicketForm.tsx
+msgid "已提交：{0} {1} {2} {baseName}"
+msgstr "已提交：{0} {1} {2} {baseName}"
+
 #: src/panels/order-ticket/OrderTicketForm.tsx
 msgid "币"
 msgstr "币"
@@ -630,6 +787,14 @@ msgstr "市价参考"
 msgctxt "ticket action"
 msgid "平仓"
 msgstr "平仓"
+
+#: src/panels/order-ticket/SliceFields.tsx
+msgid "平均每笔数量（{base}）"
+msgstr "平均每笔数量（{base}）"
+
+#: src/panels/order-ticket/slice-method.ts
+msgid "平均每笔数量不能大于总数量 {qty}"
+msgstr "平均每笔数量不能大于总数量 {qty}"
 
 #: src/panels/order-ticket/paper-ticket-labels.ts
 #: src/panels/order-ticket/ticket-actions.ts
@@ -697,6 +862,10 @@ msgstr "当前品种不支持本机模拟下单，仍可查看行情。"
 msgid "总占用"
 msgstr "总占用"
 
+#: src/panels/order-ticket/SliceFields.tsx
+msgid "成交偏好"
+msgstr "成交偏好"
+
 #: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "成交后均价"
 msgstr "成交后均价"
@@ -749,6 +918,10 @@ msgstr "持仓只有 {0} 股，卖不了这么多"
 #: src/panels/order-ticket/TicketSubmitFooter.tsx
 msgid "挂策略：到运行中心"
 msgstr "挂策略：到运行中心"
+
+#: src/panels/order-ticket/SliceFields.tsx
+msgid "指定价格"
+msgstr "指定价格"
 
 #: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "指数价格"
@@ -898,9 +1071,21 @@ msgstr "新开单的止盈和止损须分列入场价两侧"
 msgid "方向"
 msgstr "方向"
 
+#: src/panels/order-ticket/slice-method.ts
+msgid "时间加权（TWAP）"
+msgstr "时间加权（TWAP）"
+
 #: src/panels/order-ticket/spec.tsx
 msgid "显示"
 msgstr "显示"
+
+#: src/panels/order-ticket/SliceFields.tsx
+msgid "普通委托"
+msgstr "普通委托"
+
+#: src/panels/order-ticket/SliceFields.tsx
+msgid "更多"
+msgstr "更多"
 
 #: src/panels/order-ticket/ticket-leg.ts
 msgid "有全仓、逐仓几份仓位，到仓位表里选一份平"
@@ -993,8 +1178,8 @@ msgctxt "止盈止损腿"
 msgid "止损"
 msgstr "止损"
 
-#. placeholder {0}: priceText(leg.request.stopLoss)
-#: src/panels/order-ticket/OrderTicketForm.tsx
+#. placeholder {0}: priceText(request.stopLoss)
+#: src/panels/order-ticket/ticket-leg.ts
 msgid "止损 {0}"
 msgstr "止损 {0}"
 
@@ -1083,6 +1268,18 @@ msgstr "正在同步账户…"
 msgid "正在连接行情…"
 msgstr "正在连接行情…"
 
+#: src/panels/order-ticket/SliceFields.tsx
+msgid "每笔最少数量（{base}）"
+msgstr "每笔最少数量（{base}）"
+
+#: src/panels/order-ticket/slice-method.ts
+msgid "每笔最少数量乘以笔数不能大于总数量 {qty}"
+msgstr "每笔最少数量乘以笔数不能大于总数量 {qty}"
+
+#: src/panels/order-ticket/SliceFields.tsx
+msgid "每笔最少数量须为数量步长 {step} 的整数倍"
+msgstr "每笔最少数量须为数量步长 {step} 的整数倍"
+
 #. placeholder {0}: trailing.distance
 #. placeholder {1}: unit[trailing.unit]
 #. placeholder {2}: trailing.step
@@ -1090,6 +1287,14 @@ msgstr "正在连接行情…"
 #: src/panels/order-ticket/PaperOrderTicket.tsx
 msgid "每走 {0}{1} 移 {2}{3}"
 msgstr "每走 {0}{1} 移 {2}{3}"
+
+#: src/panels/order-ticket/SliceFields.tsx
+msgid "比例"
+msgstr "比例"
+
+#: src/panels/order-ticket/SliceFields.tsx
+msgid "比例（0.1 表示 10%）"
+msgstr "比例（0.1 表示 10%）"
 
 #: src/panels/order-ticket/LiquidationAfter.tsx
 msgid "永续费率：挂单 {makerText} · 吃单 {takerText}"
@@ -1115,6 +1320,23 @@ msgstr "没有空仓可平"
 msgid "没有能下单的账户"
 msgstr "没有能下单的账户"
 
+#: src/panels/order-ticket/SliceFields.tsx
+msgid "浮动价差"
+msgstr "浮动价差"
+
+#. placeholder {0}: method.pxSpread ?? '—'
+#: src/panels/order-ticket/slice-method.ts
+msgid "浮动价差 {0}"
+msgstr "浮动价差 {0}"
+
+#: src/panels/order-ticket/SliceFields.tsx
+msgid "浮动方式"
+msgstr "浮动方式"
+
+#: src/panels/order-ticket/SliceFields.tsx
+msgid "浮动比例（0.0001 至 0.01）"
+msgstr "浮动比例（0.0001 至 0.01）"
+
 #: src/panels/order-ticket/paper-ticket-labels.ts
 msgid "涨跌幅"
 msgstr "涨跌幅"
@@ -1122,6 +1344,14 @@ msgstr "涨跌幅"
 #: src/panels/order-ticket/LiquidationAfter.tsx
 msgid "现货费率：挂单 {makerText} · 吃单 {takerText}"
 msgstr "现货费率：挂单 {makerText} · 吃单 {takerText}"
+
+#: src/panels/order-ticket/slice-method.ts
+msgid "由本机服务跟随盘口改价，请保持服务运行。"
+msgstr "由本机服务跟随盘口改价，请保持服务运行。"
+
+#: src/panels/order-ticket/slice-method.ts
+msgid "百分比"
+msgstr "百分比"
 
 #: src/panels/order-ticket/ExitFields.tsx
 msgid "百分比 %"
@@ -1165,6 +1395,16 @@ msgstr "确认{0} {code}"
 msgid "确认{action} {code}"
 msgstr "确认{action} {code}"
 
+#. placeholder {0}: trailing.distance
+#: src/panels/order-ticket/ticket-leg.ts
+msgid "移动止损 {0} 跳"
+msgstr "移动止损 {0} 跳"
+
+#. placeholder {0}: trailing.distance
+#: src/panels/order-ticket/ticket-leg.ts
+msgid "移动止损 {0}%"
+msgstr "移动止损 {0}%"
+
 #: src/panels/order-ticket/paper-ticket-labels.ts
 #: src/panels/order-ticket/TicketSubmitFooter.tsx
 msgid "空"
@@ -1173,6 +1413,18 @@ msgstr "空"
 #: src/panels/order-ticket/ExitFields.tsx
 msgid "空着不设"
 msgstr "空着不设"
+
+#: src/panels/order-ticket/slice-method.ts
+msgid "穿越"
+msgstr "穿越"
+
+#: src/panels/order-ticket/SliceFields.tsx
+msgid "立即"
+msgstr "立即"
+
+#: src/panels/order-ticket/slice-method.ts
+msgid "立即开始"
+msgstr "立即开始"
 
 #: src/panels/order-ticket/AuctionTicket.tsx
 #: src/panels/order-ticket/OrderTicketBody.tsx
@@ -1239,6 +1491,7 @@ msgid "触发 {0} 限价 {1}"
 msgstr "触发 {0} 限价 {1}"
 
 #: src/panels/order-ticket/paper-ticket-labels.ts
+#: src/panels/order-ticket/SliceFields.tsx
 #: src/panels/order-ticket/TicketFundsAndPriceSection.tsx
 msgid "触发价"
 msgstr "触发价"
@@ -1311,6 +1564,46 @@ msgstr "请切换到 A 股模拟盘账户。"
 msgid "请切换到加密模拟盘账户。"
 msgstr "请切换到加密模拟盘账户。"
 
+#: src/panels/order-ticket/slice-method.ts
+msgid "请在「更多」中填写 RSI 阈值"
+msgstr "请在「更多」中填写 RSI 阈值"
+
+#: src/panels/order-ticket/slice-method.ts
+msgid "请在「更多」中填写最大追价幅度"
+msgstr "请在「更多」中填写最大追价幅度"
+
+#: src/panels/order-ticket/slice-method.ts
+msgid "请在「更多」中填写触发价"
+msgstr "请在「更多」中填写触发价"
+
+#: src/panels/order-ticket/slice-method.ts
+msgid "请填写下单间隔"
+msgstr "请填写下单间隔"
+
+#: src/panels/order-ticket/slice-method.ts
+msgid "请填写偏移量"
+msgstr "请填写偏移量"
+
+#: src/panels/order-ticket/slice-method.ts
+msgid "请填写平均每笔数量"
+msgstr "请填写平均每笔数量"
+
+#: src/panels/order-ticket/slice-method.ts
+msgid "请填写每笔最少数量"
+msgstr "请填写每笔最少数量"
+
+#: src/panels/order-ticket/slice-method.ts
+msgid "请填写浮动比例或价差"
+msgstr "请填写浮动比例或价差"
+
+#: src/panels/order-ticket/slice-method.ts
+msgid "请填写限价"
+msgstr "请填写限价"
+
+#: src/panels/order-ticket/slice-method.ts
+msgid "请填写限价单笔数"
+msgstr "请填写限价单笔数"
+
 #: src/panels/order-ticket/AuctionTicket.tsx
 msgid "请填数字"
 msgstr "请填数字"
@@ -1359,6 +1652,7 @@ msgid "跳"
 msgstr "跳"
 
 #: src/panels/order-ticket/ExitFields.tsx
+#: src/panels/order-ticket/slice-method.ts
 #: src/panels/order-ticket/TicketFundsAndPriceSection.tsx
 msgid "跳数"
 msgstr "跳数"
@@ -1400,6 +1694,22 @@ msgstr "这张单的止盈止损"
 msgid "连接交易账户"
 msgstr "连接交易账户"
 
+#: src/panels/order-ticket/slice-method.ts
+msgid "追单"
+msgstr "追单"
+
+#: src/panels/order-ticket/slice-method.ts
+msgid "追单 · 只挂单，跟随买一或卖一，不能手动改价"
+msgstr "追单 · 只挂单，跟随买一或卖一，不能手动改价"
+
+#: src/panels/order-ticket/SliceFields.tsx
+msgid "追单（仅期货和永续）"
+msgstr "追单（仅期货和永续）"
+
+#: src/panels/order-ticket/slice-method.ts
+msgid "追单平仓"
+msgstr "追单平仓"
+
 #: src/panels/order-ticket/AshareTicketEmpty.tsx
 #: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "选择品种"
@@ -1429,14 +1739,33 @@ msgstr "金额不够买一手：一手约 {0} {currency}"
 msgid "间距"
 msgstr "间距"
 
+#: src/panels/order-ticket/SliceFields.tsx
+msgid "间隔（秒）"
+msgstr "间隔（秒）"
+
+#: src/panels/order-ticket/SliceFields.tsx
+msgid "阈值（1 至 100）"
+msgstr "阈值（1 至 100）"
+
 #: src/panels/order-ticket/paper-ticket-labels.ts
+#: src/panels/order-ticket/SliceFields.tsx
 msgid "限价"
 msgstr "限价"
 
 #. placeholder {0}: filled(leg.price)
+#. placeholder {0}: method.pxLimit
 #: src/panels/order-ticket/OrderTicketForm.tsx
+#: src/panels/order-ticket/slice-method.ts
 msgid "限价 {0}"
 msgstr "限价 {0}"
+
+#: src/panels/order-ticket/SliceFields.tsx
+msgid "限价（选填）"
+msgstr "限价（选填）"
+
+#: src/panels/order-ticket/SliceFields.tsx
+msgid "限价单笔数"
+msgstr "限价单笔数"
 
 #: src/panels/order-ticket/LiquidationAfter.tsx
 #: src/panels/order-ticket/paper-ticket-labels.ts
@@ -1453,6 +1782,10 @@ msgstr "风险 {0}"
 #: src/panels/order-ticket/OrderTicketForm.tsx
 msgid "风险 {0} · 盈亏比 {1}R"
 msgstr "风险 {0} · 盈亏比 {1}R"
+
+#: src/panels/order-ticket/slice-method.ts
+msgid "高于"
+msgstr "高于"
 
 #: src/panels/order-ticket/OrderTicketForm.tsx
 msgid "高级"

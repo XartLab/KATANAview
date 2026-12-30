@@ -75,7 +75,9 @@ const LIVE: readonly OrderState[] = ['working', 'partial']
 type Book = { bid: Dec | null; ask: Dec | null; mark: Dec | null; oldMark: Dec | null }
 const NO_BOOK: Book = { bid: null, ask: null, mark: null, oldMark: null }
 
+import { simulation } from './slice.ts'
 type Slot = {
+  algo?: ReturnType<typeof simulation>
   order: EngineOrder
   accountId: string
   instrument: string
@@ -307,6 +309,7 @@ export function createReplayVenue({
     if (slot.auction) delete slot.auction.deferNote
     return {
       orderId: slot.order.id,
+      ...(slot.algo ? { slice: slot.algo.snapshot(isLive(slot)) } : {}),
       state: slot.state,
       filledQty: canon(slot.order.filled),
       avgPrice: slot.order.filled.gt(0) ? canon(slot.cost.div(slot.order.filled)) : null,
@@ -342,6 +345,7 @@ export function createReplayVenue({
   const room = (order: EngineOrder): Dec => {
     const slot = slots.get(order.id)
     const left = remaining(order)
+    if (slot?.algo) return D.min(left, slot.algo.room())
     if (!slot?.parentId || slot.link !== 'bracket') return left
     const available = pool(slot.parentId)
     return available.lt(left) ? available : left
@@ -520,6 +524,7 @@ export function createReplayVenue({
       if (slot.state === 'filled') slot.endedAt = hit.time
     }
     if (qty.gt(0)) {
+      slot.algo?.fill(qty)
       slot.cost = slot.cost.plus(result?.cost ?? hit.price.times(qty))
       slot.fills += 1
       fill.qty = canon(qty)
@@ -726,6 +731,7 @@ export function createReplayVenue({
     const newlyFilled = (order: EngineOrder) => order.filled.minus(before.get(order.id) ?? order.filled)
     return (order: EngineOrder): Dec => {
       const slot = slots.get(order.id)!
+      if (!isLive(slot)) return ZERO
       let cap = room(order)
       if (settled !== null && order.side === 'sell') cap = D.min(cap, settledLeft(mine, settled, newlyFilled))
       if (net === null || !exitOnly(slot)) return cap
@@ -817,6 +823,25 @@ export function createReplayVenue({
     if (to > (at?.[instrument] ?? 0)) matched.set(accountId, { ...at, [instrument]: to })
   }
   /** 撮合这几张单，记下哪几张在这里触发了、从吃单变成挂着：要写进台账，接回来不用再判一次。 */
+  function advanceOrders(
+    mine: Slot[],
+    touched: Set<Slot>,
+    time: number,
+    last: Dec,
+    bid: Dec | null = null,
+    ask: Dec | null = null,
+  ) {
+    if (!mine.some((s) => s.algo)) return mine
+    return mine.filter((slot) => {
+      if (!slot.algo) return true
+      const before = slot.algo.snapshot(true)
+      const status = slot.algo.advance(time, last, bid, ask)
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同 DAY 过期原因，委托存档备注不随界面语言变
+      if (status === 'cancel') end(slot, 'canceled', time, '达到最大追价距离')
+      if (status === 'cancel' || slot.algo.snapshot(true) !== before) touched.add(slot)
+      return status === 'live'
+    })
+  }
   function noting<T>(mine: Slot[], touched: Set<Slot>, match: (recorded: Set<Slot>) => T): T {
     const before = mine.map(({ order }) => [order.triggered, order.role === 'maker'] as const)
     // 永续在撮合内就扣量。和普通撮合一样，先回报触发和身份变化，再按成交顺序回报。
@@ -954,7 +979,14 @@ export function createReplayVenue({
             order.role = 'taker'
             touched.add(slot)
           }
-        const mine = reduceChecked(accountId, open, balances, print.time, touched)
+        const mine = advanceOrders(
+          reduceChecked(accountId, open, balances, print.time, touched),
+          touched,
+          print.time,
+          print.price,
+          print.bid,
+          print.ask,
+        )
         if (mine.length === 0) continue
         // 同一笔行情的集合竞价可能已经把仓位平光。
         const net = watched ? null : netFor(accountId, instrument, every, balances)
@@ -980,9 +1012,9 @@ export function createReplayVenue({
             watched ? (fill) => record(fill, fills, recorded, liquidation) : undefined,
             paper ? accountId : '',
             follow,
+            watched ? undefined : (fill) => record(fill, fills, recorded),
           ),
         )
-        for (const hit of hits) record(hit, fills, touched)
         for (const slot of sells)
           if (slot.order.triggered && isLive(slot) && !paper?.lookup.order(slot.order.id)?.triggeredDay)
             trigger(slot.order.id, true, settled?.day)
@@ -1059,7 +1091,12 @@ export function createReplayVenue({
     const touched = new Set<Slot>()
     const balances = new Map<string, Dec>()
     const every = expireDayOrders(live, bar.time, touched)
-    const mine = reduceChecked(accountId, yielding(every), balances, bar.time, touched)
+    const mine = advanceOrders(
+      reduceChecked(accountId, yielding(every), balances, bar.time, touched),
+      touched,
+      bar.time,
+      bar.open,
+    )
     const queue = matcher.queueOf(
       mine.map((slot) => slot.order),
       rivals,
@@ -1150,24 +1187,28 @@ export function createReplayVenue({
         const all = yielding(every)
         const rules = rulesFor(accountId, instrument)
         if (!rules) continue
-        const mine = reduceChecked(accountId, all, balances, bar.time, touched)
+        const mine = advanceOrders(
+          reduceChecked(accountId, all, balances, bar.time, touched),
+          touched,
+          bar.time,
+          bar.open,
+        )
         if (mine.length === 0) continue
         const net = netFor(accountId, instrument, every, balances)
-        const hits = noting(mine, touched, () =>
+        const hits = noting(mine, touched, (recorded) =>
           matchBar(
             mine.map((slot) => slot.order),
             bar,
             rules,
             paperRoom(mine, net, null),
             rivals,
-            undefined,
+            (fill) => record(fill, fills, recorded),
             legs,
             follow,
           ),
         )
         rounds.push({ accountId, live: every, net })
         if (net !== null) balances.set(accountId, netAfter(hits, net))
-        for (const hit of hits) record(hit, fills, touched)
       }
       settle(rounds, fills.slice(since), balances, bar.end - 1, touched)
     }
@@ -1416,6 +1457,11 @@ export function createReplayVenue({
       flips: order.flips === true,
       capped: false,
       auction: auctionOf(order.tif, order.instrument, saved?.auctionSince ?? time, saved?.deferrals ?? 0, time),
+    }
+    if (order.slice) {
+      const spec = specOf(order.instrument)!
+      slot.order.sliceStep = dec(spec.qtyStep)
+      slot.algo = simulation(order.slice, slot.order, slot.reduceOnly, dec(spec.qtyStep), dec(spec.tickSize))
     }
     slots.set(order.id, slot)
     return slot

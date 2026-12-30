@@ -30,6 +30,20 @@ afterEach(disposeEnvs)
 const tripsOf = (ledger: Parameters<typeof tradesOf>[0]) => ledger.queryAll({ kind: 'trips' }) as Trip[]
 
 describe('委托线', () => {
+  it('算法父单保留撤单，不给改价和止盈止损把手', async () => {
+    const { ledger, gateway, fake, account, settle } = await env()
+    fake.feed(PERP, [rawPrint(t(1), 100, 9)])
+    await settle()
+    await place(gateway, account, { side: 'buy', type: 'limit', qty: '2', price: '95' })
+    await settle()
+    const parent: Order = { ...ordersOf(ledger)[0], slice: { method: { kind: 'chase' } } }
+    expect(orderLines([parent], PERP, undefined, null, true, true, {})[0]).toMatchObject({
+      draggable: false,
+      chips: [],
+      interactive: true,
+    })
+  })
+
   it('挂着的限价单、止损单各一条线，止损限价两条（触发价、限价）；标签条写方向、类型与数量', async () => {
     const { ledger, gateway, fake, account, settle } = await env()
     fake.feed(PERP, [rawPrint(t(1), 100, 9)])

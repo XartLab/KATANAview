@@ -759,7 +759,7 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
         async () => {
           const checked = await check(request)
           if (!checked.ok) return checked
-          const canceled = await cancel(order)
+          const canceled = await command('order.cancel', { order, replacing: true })
           return canceled.ok ? sendPlace(request) : canceled
         },
       ),

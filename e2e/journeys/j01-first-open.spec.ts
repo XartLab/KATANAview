@@ -374,6 +374,17 @@ test('J01 工作区教程不挡工作区：卡片外的 Esc 归工作区，模�
   })
 })
 
+test('J01 切到交易复盘时，图表的工具条不留在顶栏，回到交易台再出现', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 900 })
+  await openApp(page, '/', { firstScreen: true })
+  const tools = page.locator('.kc-topbar-tools .kc-lifted-tools')
+  await expect(tools).toBeVisible()
+  await page.getByRole('button', { name: /^交易复盘/ }).click()
+  await expect(tools).toHaveCount(0)
+  await page.getByRole('button', { name: '交易台', exact: true }).click()
+  await expect(tools).toBeVisible()
+})
+
 test('J01 工作区教程在交易首屏上：三步的高亮框各套着它讲的那个元素，卡片贴在框下面', async ({ page, lane: _lane }) => {
   test.setTimeout(60_000)
   const tour = page.getByRole('dialog', { name: '工作区教程' })

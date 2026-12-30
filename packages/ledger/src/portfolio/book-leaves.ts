@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { splitPair } from '../at.ts'
 import type { PositionRow } from '../derive.ts'
-import { bracketEntryOf, exitLegOf } from '../legs.ts'
+import { bracketEntryOf, exitLegOf, type AutoStop } from '../legs.ts'
 import { qtyPlaces, tickPlaces } from '../format.ts'
 import { canon, dec, ZERO, type Dec } from '../num.ts'
 import { pnlCurrency, type Leg } from '../pairing.ts'
@@ -118,14 +118,12 @@ const pairKey = (accountId: string, instrument: string) => `${accountId}\u0000${
  * 持仓上的止盈价、止损价：这个账户这个品种、方向与持仓相反（多头卖、空头买）、还在场上的出场单（保护单、括号单的出场腿）。
  * 止盈是限价单取价，止损是止损单取触发价；同一边有保护单和括号单时取保护单（用户后设的）。读不到出场单是 null，不猜。
  */
-export function exitPricesOf(
-  orders: readonly Order[],
-  accountId: string,
-  instrument: string,
-  qty: string,
-): { takeProfit: string | null; stopLoss: string | null } {
+export function exitPricesOf(orders: readonly Order[], accountId: string, instrument: string, qty: string) {
   const side = dec(qty).gt(0) ? 'sell' : 'buy'
-  const found: { takeProfit: string | null; stopLoss: string | null } = { takeProfit: null, stopLoss: null }
+  const found: { takeProfit: string | null; stopLoss: string | null; autoStop?: AutoStop | undefined } = {
+    takeProfit: null,
+    stopLoss: null,
+  }
   const rank = { takeProfit: -1, stopLoss: -1 }
   for (const order of orders) {
     if (order.accountId !== accountId || order.instrument !== instrument || order.side !== side) continue
@@ -150,6 +148,7 @@ export function exitPricesOf(
     if (price === null || score <= rank[exit.leg]) continue
     rank[exit.leg] = score
     found[exit.leg] = price
+    if (exit.leg === 'stopLoss') found.autoStop = exit.auto
   }
   return found
 }
@@ -267,6 +266,12 @@ export function bookLeaves(input: BookInput): BookLeaf[] {
     const { spec, common } = head
     const known = input.valuation?.(position.accountId, position.instrument)
     const { mark, unrealized: pnl } = valuePosition(position, spec, known, common.last)
+    const { takeProfit, stopLoss } = exitPricesOf(
+      input.liveOrders,
+      position.accountId,
+      position.instrument,
+      position.qty,
+    )
     leaves.push({
       ...common,
       ...(position.mode ? { mode: position.mode } : {}),
@@ -285,7 +290,8 @@ export function bookLeaves(input: BookInput): BookLeaf[] {
       weight: null,
       closedPnl: position.realizedPnl,
       fees: position.fees,
-      ...exitPricesOf(input.liveOrders, position.accountId, position.instrument, position.qty),
+      takeProfit,
+      stopLoss,
     })
   }
   // 只有在途委托、还没有仓位的品种也要看得见：那是已接受的 Plan

@@ -152,10 +152,10 @@ export type OkxPendingAlgoRaw = {
   slTriggerPx?: string
 }
 
-/** orders-algo 频道推来的条件单状态（#1702；字段与 state 取值来自 okx-api 的类型，含义待核对）：我们认结束了的（canceled、order_failed）与触发了并说明哪一边的（effective、partially_effective 带 actualSide）。 */
+/** orders-algo 与 algo-advance 的状态推送。 */
 export type OkxAlgoPushRaw = {
   algoId: string
-  algoClOrdId: string
+  algoClOrdId?: string
   instId: string
   state: string
   uTime: string
