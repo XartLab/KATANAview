@@ -31,7 +31,9 @@ export function TicketTypeMemory({ priced }: { priced: RefObject<boolean> }) {
     const market = list?.querySelectorAll('button')[1]
     if (!list || !market) return
     const chosen = () => market.getAttribute('aria-selected') === 'true'
-    if (read() === 'market' && !priced.current && !chosen()) market.click()
+    // 带价来的也算选了限价：跟在已打开的票据上点价一样记下
+    if (priced.current) write('limit')
+    else if (read() === 'market' && !chosen()) market.click()
     const observer = new MutationObserver(() => write(chosen() ? 'market' : 'limit'))
     observer.observe(list, { subtree: true, attributes: true, attributeFilter: ['aria-selected'] })
     return () => observer.disconnect()

@@ -6,6 +6,7 @@ import {
   dec,
   exitLegOf,
   parseDec,
+  type Dec,
   type InstrumentSpec,
   type Order,
   floorLot,
@@ -79,7 +80,7 @@ export type ExitCover = {
 
 /**
  * 止盈、止损现在各护住仓位多少。跟 levelSnapshot 不同，入场单部分成交时，它带的止盈止损也算，按已成交的量算
- * （撮合就是这样卖的）；没成交的入场单带的不算。
+ * 再减掉同一张入场单的出场单已经卖掉的（跟撮合的 bracketRoom 同一个算法）；没成交的入场单带的不算。最多算到整个仓位。
  */
 export function exitCover(orders: readonly Order[], request: ProtectRequest, positionQty: string): ExitCover {
   const own = orders.filter((o) => o.accountId === request.accountId && o.instrument === request.instrument)
@@ -87,6 +88,18 @@ export function exitCover(orders: readonly Order[], request: ProtectRequest, pos
   const side = dec(positionQty).gt(0) ? 'sell' : 'buy'
   const sums = { stopLoss: dec('0'), takeProfit: dec('0') }
   const set = { stopLoss: false, takeProfit: false }
+  // 每张入场单还能卖多少，止盈、止损各自从这个数里扣
+  const rooms = new Map<string, Record<Leg, Dec>>()
+  const roomOf = (parent: Order) => {
+    const known = rooms.get(parent.id)
+    if (known) return known
+    const left = own
+      .filter((o) => bracketEntryOf(o) === parent.id)
+      .reduce((sum, o) => sum.minus(o.filledQty), dec(parent.filledQty))
+    const room = { stopLoss: left, takeProfit: left }
+    rooms.set(parent.id, room)
+    return room
+  }
   for (const o of own) {
     if (o.side !== side || (o.state !== 'working' && o.state !== 'partial')) continue
     const exit = exitLegOf(o)
@@ -94,15 +107,17 @@ export function exitCover(orders: readonly Order[], request: ProtectRequest, pos
     if (!exit?.protection && !parentId) continue
     const parent = parentId ? byId.get(parentId) : undefined
     if (parentId && !parent) continue
-    const size = parent && dec(parent.filledQty).lt(o.qty) ? dec(parent.filledQty) : dec(o.qty)
-    const left = size.minus(o.filledQty)
-    if (!left.gt(0)) continue
     const leg = exit?.leg ?? (o.type === 'limit' ? 'takeProfit' : 'stopLoss')
+    const room = parent && roomOf(parent)
+    const open = dec(o.qty).minus(o.filledQty)
+    const left = room?.[leg].lt(open) ? room[leg] : open
+    if (!left.gt(0)) continue
+    if (room) room[leg] = room[leg].minus(left)
     sums[leg] = sums[leg].plus(left)
     set[leg] = true
   }
   const held = dec(positionQty).abs()
-  const cover = (leg: Leg) => (set[leg] ? sums[leg].toFixed() : null)
+  const cover = (leg: Leg) => (set[leg] ? (sums[leg].gt(held) ? held : sums[leg]).toFixed() : null)
   const short = (['stopLoss', 'takeProfit'] as const).some((leg) => set[leg] && sums[leg].lt(held))
   return { stopLoss: cover('stopLoss'), takeProfit: cover('takeProfit'), short }
 }

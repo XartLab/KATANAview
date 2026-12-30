@@ -203,4 +203,15 @@ it('护住多少：加仓没跟上、多空、两边不一样、入场单只成�
   // 原有 1 已全额保护：合起来正好护住 1.5，不误报
   expect(cover([sl('1'), entry('0.5'), attached], '1.5')).toEqual({ stopLoss: '1.5', takeProfit: null, short: false })
   expect(cover([entry('0'), attached], '1').stopLoss).toBeNull()
+  // 带的止盈已经把成交的 0.5 卖掉：止损再触发也没有可卖的
+  const sold = tp('2', {
+    state: 'partial',
+    filledQty: '0.5',
+    exchangeOrderId: 'bracket:entry',
+    parentId: 'entry',
+    comment: legComment(BRACKET_TAG, 'takeProfit'),
+  })
+  expect(cover([entry('0.5'), attached, sold], '1')).toEqual({ stopLoss: null, takeProfit: null, short: false })
+  // 减仓以后止损单比仓位大：只算到整个仓位
+  expect(cover([tp('0.5'), sl('0.5'), sl('1.5')], '1.5')).toEqual({ stopLoss: '1.5', takeProfit: '0.5', short: true })
 })

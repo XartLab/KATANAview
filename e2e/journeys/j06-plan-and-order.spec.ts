@@ -315,6 +315,8 @@ test('J06 模拟盘从图表右键将市价票据切到指定限价，只生成�
   await expect(form.getByRole('tab', { name: '限价', exact: true })).toHaveAttribute('aria-selected', 'true')
   await expect(price).toBeVisible()
   await expect.poll(async () => Number((await price.inputValue()).replaceAll(',', ''))).toBe(reopened)
+  // 点价也算选了限价，下次打开不会又变回市价
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('katana.orderTicket.lastType'))).toBe('limit')
   await expect(account).toContainText('还没有订单')
 })
 
