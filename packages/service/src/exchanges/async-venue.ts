@@ -21,6 +21,7 @@ import type { Message, Text } from '@katanaview/market/wire/message'
 import type { RejectCode } from '@katanaview/market/wire/trading'
 import type { TradeSession } from './account-manager.ts'
 import type { TradeOutcome } from './direct.ts'
+import { createUnanswered, wasThere } from './unanswered.ts'
 
 /* oxlint-disable katana-i18n/no-cjk-literal -- 这个文件里的中文字面量是写进订单备注与日志的存档文字，不随界面语言变；给人看的消息都用描述符 */
 
@@ -92,6 +93,8 @@ export type AsyncVenueOptions = {
   label: Text
   /** 写进委托备注的交易所名：备注是存档文字，不随界面语言变。 */
   noteName: string
+  /** 发出去没回话的单，这家最晚多久还可能收下，毫秒（unanswered.ts）。 */
+  landsMs: number
   lookup: VenueLookup
   session: (identity?: { uid: string; env: string }) => TradeSession<TradePort> | null
   watch: (listener: () => void) => () => void
@@ -108,8 +111,7 @@ export type AsyncVenueOptions = {
   log?: (message: string) => void
 }
 
-/** 没有回话的隔这么久去核实；撤单收下了、查回来还挂着的隔这么久再查（同 okx/trade/venue.ts）。 */
-const VERIFY_SOON_MS = 3_000
+/** 撤单收下了、查回来还挂着的隔这么久再查（同 okx/trade/venue.ts）。 */
 const LOOK_AGAIN_MS = 300
 const LOOKS = 3
 
@@ -248,17 +250,19 @@ export function createAsyncVenue(options: AsyncVenueOptions): Venue {
   }
 
   async function send(order: VenueOrderIn, trade: TradePort) {
-    const outcome = await trade.place({
-      ...order,
-      clientId: lookup.clientId(order.id),
-      exchangeId: null,
-      stop: isStop(order),
-    })
+    const outcome = await unanswered.sending(order.id, () =>
+      trade.place({
+        ...order,
+        clientId: lookup.clientId(order.id),
+        exchangeId: null,
+        stop: isStop(order),
+      }),
+    )
     if (outcome.kind === 'ok') return emit({ settled: [order.id] })
     if (outcome.kind === 'unknown') {
       log(`下单没有回话（${outcome.message}），${order.id} 标待核实`)
       emit({ unverified: [order.id] })
-      return verifySoon()
+      return unanswered.lost(order.id)
     }
     const booked = lookup.order(order.id)
     emit({
@@ -277,50 +281,31 @@ export function createAsyncVenue(options: AsyncVenueOptions): Venue {
 
   // ---- 核实没有回话的单 ----
 
-  let soon: ReturnType<typeof setTimeout> | null = null
-  function verifySoon() {
-    if (soon) return
-    soon = setTimeout(() => {
-      soon = null
-      // 没连上时不空转：连上以后 watch 会来核实
-      void verify().then((left) => {
-        if (left && options.session() !== null) verifySoon()
+  const unanswered = createUnanswered({
+    landsMs: options.landsMs,
+    pending: () =>
+      lookup.unverified().filter((order) => lookup.account(order.accountId)?.external?.provider === provider),
+    async ask(order) {
+      const account = lookup.account(order.accountId)
+      const checked = account ? usable(account) : null
+      if (!checked?.ok) return 'offline'
+      const outcome = await checked.trade.find(keyOf(order))
+      if (outcome.kind !== 'ok') return 'unknown'
+      if (outcome.data === null) return 'missing'
+      // 问的时候推送可能已经改过它：用现在的那份
+      emit({ orders: [found(lookup.order(order.id) ?? order, outcome.data)], settled: [order.id] })
+      return 'settled'
+    },
+    undelivered(order) {
+      const booked = lookup.order(order.id) ?? order
+      emit({
+        orders: wasThere(booked)
+          ? []
+          : [same(booked, { state: 'rejected', endedAt: now(), comment: `未送达：${noteName}里没有这张单` })],
+        settled: [order.id],
       })
-    }, VERIFY_SOON_MS)
-    soon.unref?.()
-  }
-  let verifying = false
-  /** 返回还有没有没核实完的。 */
-  async function verify(): Promise<boolean> {
-    if (verifying) return true
-    verifying = true
-    let left = false
-    try {
-      for (const order of lookup.unverified()) {
-        const account = lookup.account(order.accountId)
-        if (account?.external?.provider !== provider) continue
-        const checked = usable(account)
-        const outcome = checked.ok ? await checked.trade.find(keyOf(order)) : null
-        if (outcome?.kind !== 'ok') {
-          left = true
-          continue
-        }
-        // 问的时候推送可能已经改过它：用现在的那份
-        const booked = lookup.order(order.id) ?? order
-        emit({
-          orders: [
-            outcome.data
-              ? found(booked, outcome.data)
-              : same(booked, { state: 'rejected', endedAt: now(), comment: `未送达：${noteName}里没有这张单` }),
-          ],
-          settled: [order.id],
-        })
-      }
-    } finally {
-      verifying = false
-    }
-    return left
-  }
+    },
+  })
 
   /** 撤单，再查它现在怎样，以查回来的为准。 */
   async function cancel(order: Order, trade: TradePort) {
@@ -406,7 +391,7 @@ export function createAsyncVenue(options: AsyncVenueOptions): Venue {
     })
   }
 
-  const stopWatching = options.watch(() => void verify())
+  const stopWatching = options.watch(unanswered.verify)
 
   return {
     id: provider,
@@ -514,7 +499,7 @@ export function createAsyncVenue(options: AsyncVenueOptions): Venue {
     },
     dispose() {
       stopWatching()
-      if (soon) clearTimeout(soon)
+      unanswered.dispose()
       listeners.clear()
     },
   }

@@ -167,6 +167,7 @@
 代价：钱 + 数据（`reservedSells` 只数 live 单，A 股 T+1 可卖数量被高估，用户可能重下）；把握：8
 
 ### T2 终态吸收 + 成交仍落账：本地先判终态，后到的交易所回报被丢
+状态：前一半（没回话的单过早判「未送达」）已修（2026-12-30，#3585）：直连交易所统一由 `exchanges/unanswered.ts` 判，过了各家申报的收单时限仍查不到才算，`unanswered-orders.property.test.ts` 随机打乱着查。终态以后到的回报仍被丢，没有改。下面是修之前的。
 位置：`venue-reports.ts:310`、`:346-390`、`:412-437`
 问题：OKX 下单 REST 超时标待核实，重连后 verify 在请求落到 OKX 前返回「没有」→ 本地标 `rejected(未送达)`；稍后该单在 OKX 成交，订单推送被 `terminal` 吞掉而成交推送照写，已拒单名下有成交、`filledQty=0`、持仓却变了。括号单对侧 `filled` 时 `closeSiblings` 把兄弟单一律写 `canceled`，含已部分成交的，其后续 `partial/filled` 被吞。
 没有的守卫/测试：venue-reports.test.ts:338 只验「终态的委托不再改」，没有「本地推断终态后交易所又报成交」用例。
