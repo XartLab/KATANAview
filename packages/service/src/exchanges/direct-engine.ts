@@ -291,6 +291,17 @@ export function createDirect(port: DirectPort): ExchangeDirect {
       positions,
     }
   }
+  async function hanging(orders: readonly DirectPending[]): Promise<DirectPending[]> {
+    if (orders.length === 0 || !(await mine())) return [...orders]
+    const found = new Map<DirectPart, Set<string> | null>()
+    await Promise.all(
+      [...new Set(orders.map((order) => order.part))].map(async (part) => {
+        const rows = await read(() => port.orders(part), ATTEMPT_MS)
+        found.set(part, rows && new Set(rows.map(({ key }) => key)))
+      }),
+    )
+    return orders.filter((order) => found.get(order.part)?.has(order.key) ?? true)
+  }
   let looking: Promise<unknown> | null = null
   let nextLook: Promise<DirectLook> | null = null
 
@@ -337,6 +348,7 @@ export function createDirect(port: DirectPort): ExchangeDirect {
         if (left.length > 0) await sleep(SETTLE_MS * 2)
       }
     },
+    hanging,
     clear,
     async cancel(order) {
       const outcome = (await mine()) ? await within(port.cancelKnown(order), CANCEL_MS) : null

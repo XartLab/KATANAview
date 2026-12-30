@@ -595,6 +595,17 @@ export function createOkxDirect(options: {
     looking = done
     return run
   }
+  async function hanging(orders: readonly DirectPending[]): Promise<DirectPending[]> {
+    if (orders.length === 0 || !(await mine())) return [...orders]
+    const found = new Map<DirectPart, Set<string> | null>()
+    await Promise.all(
+      [...new Set(orders.map((order) => order.part))].map(async (part) => {
+        const rows = await read(() => readPart(part), ATTEMPT_MS)
+        found.set(part, rows && new Set(rows.map(({ key }) => key)))
+      }),
+    )
+    return orders.filter((order) => found.get(order.part)?.has(order.key) ?? true)
+  }
   async function drop(orders: readonly DirectPending[]) {
     const until = now() + DROP_MS
     const asked = new Map<string, Asked>()
@@ -623,6 +634,7 @@ export function createOkxDirect(options: {
   const direct: ExchangeDirect = {
     look,
     drop,
+    hanging,
     clear,
     async cancel({ instrument, clientId, exchangeId }) {
       const instId = (await specs())?.get(instrument)?.instId ?? instIdOf(instrument)
