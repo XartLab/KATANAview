@@ -98,7 +98,7 @@ function NoAccount({ ctx, trading }: { ctx: PanelContext; trading: TradingState 
                 })
               }
             >
-              {t`开模拟盘账户`}
+              {t`开本机模拟账户`}
             </Button>
           )}
           <Button

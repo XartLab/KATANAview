@@ -5,7 +5,12 @@
 
 import { appendFile, mkdir, readdir, readFile, rm, stat } from 'node:fs/promises'
 import { join } from 'node:path'
-import { shownInstanceState, type EngineSnapshot, type EngineView } from '@katanaview/market/wire/engine'
+import {
+  shownInstanceState,
+  engineQuantityUnit,
+  type EngineSnapshot,
+  type EngineView,
+} from '@katanaview/market/wire/engine'
 import {
   conditionKey,
   isEvidence,
@@ -281,10 +286,22 @@ export function createEngineHistory(options: {
   /** 仓位、决定、报错变了才记；权益和盈亏一分钟一个数。 */
   const values = (snapshot: EngineSnapshot, name: string, at: number) => {
     const lines: Line[] = []
+    const unit = engineQuantityUnit(snapshot.engine)
     for (const { id } of snapshot.instances) {
       const legs = snapshot.positions
         .filter((row) => row.strategyId === id && Number(row.quantity) !== 0)
-        .map((row) => ({ instrumentId: row.instrumentId, side: row.positionSide, quantity: row.quantity }))
+        .map(({ instrumentId, positionSide, quantity }): HistoryLeg => ({
+          instrumentId,
+          side: positionSide,
+          quantity,
+          unit:
+            unit !== 'native'
+              ? unit
+              : {
+                  multiplier:
+                    snapshot.instruments.find((spec) => spec.instrumentId === instrumentId)?.multiplier ?? null,
+                },
+        }))
       const key = JSON.stringify(legs)
       if (legsSeen.get(id) !== key) {
         legsSeen.set(id, key)

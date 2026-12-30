@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**An unfinished close-and-stop stays visible.** If the last close did not finish, even across an engine restart, the instance and the attention list say so and offer close-and-stop again with the usual confirmation."
+time: 2026-12-28T01:00:00.000000+08:00

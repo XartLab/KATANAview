@@ -280,8 +280,12 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
   // 断开数据源：每一格写原因，不留旧数、不放样本。
   await page.getByRole('button', { name: /个连接/ }).click()
   await page.getByRole('button', { name: '管理连接…' }).click()
-  await page.getByRole('button', { name: '断开 sim 公开行情' }).click()
-  await page.keyboard.press('Escape')
+  const feeds = page.getByRole('region', { name: '行情数据', exact: true })
+  const sim = feeds.getByRole('listitem', { name: /^(sim|模拟行情)/ })
+  await sim.getByRole('button', { name: /的更多操作$/ }).click()
+  await page.getByRole('menuitem', { name: '断开', exact: true }).click()
+  await expect(sim).toContainText('已断开')
+  await page.getByRole('button', { name: '关闭连接' }).click()
   // 入口只在看板顶上给一次；各格只写一行原因，不放按钮、不写数据集编号，指数带的提示不被裁掉。
   await expect(board(page).locator('.kc-board-banner')).toContainText('未连接 A 股数据源')
   await expect(page.getByRole('button', { name: '连接…', exact: true })).toHaveCount(1)
