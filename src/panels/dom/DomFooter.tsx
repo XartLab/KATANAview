@@ -3,7 +3,7 @@ import { useLingui } from '@lingui/react/macro'
 import { Lock, LockOpen, X } from 'lucide-react'
 import { motion } from 'motion/react'
 import { IconButton } from '../../ui/IconButton'
-import type { DomTrading } from './use-dom-trading'
+import type { PanelTrading } from '../ledger-tables/use-panel-trading'
 
 // 盘口底栏（照 TradingView 新版盘口，用户 2026-12-17 的截图 02-dom）：× 撤全部买单、买量合计、锁、卖量合计、× 撤全部卖单。
 // 合计跟压力条同一个范围（画出来的那些档）。锁：锁着 = 跟着买一走；点开停在这一屏，再点回到中间、重新锁上
@@ -16,7 +16,7 @@ export function DomFooter({
   follow,
   onLock,
 }: {
-  trading: DomTrading
+  trading: PanelTrading
   bidTotal: string
   askTotal: string
   follow: boolean

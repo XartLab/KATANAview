@@ -379,13 +379,13 @@
 代价：钱（挂单被改到错价、方向或类型变了），是交易所模拟盘账户和 QMT；把握：7
 
 ### W2 盘口点价下单的提交流程：check → 确认 / 直接发（无重入保护）
-位置：`src/panels/dom/use-dom-trading.ts:82-121`
+位置：`src/panels/ledger-tables/use-panel-trading.ts:82-121`
 问题：`submit` 是 async，`await host.execution.check(request)` 期间没有 in-flight 标记；oneTap=true 时每次点击都是独立 `send`，每次 `place` 生成新 cid（client.ts:387 `command` → `newCid()`），cid 只管断线重发。双击价格列发 click、click、dblclick：一键交易下就是两张单。
-没有的守卫/测试：use-dom-trading.ts 没有单测；e2e 只有顺序点击。
+没有的守卫/测试：use-panel-trading.ts 没有单测；e2e 只有顺序点击。
 代价：钱（一键交易下重复下单、数量悄悄变）；把握：7
 
 ### W3 盘口拖单改价是"预检 → 撤旧 → 下新"三步，非原子
-位置：`src/panels/dom/use-dom-trading.ts:123-160`（`move`）
+位置：`src/panels/ledger-tables/use-panel-trading.ts:123-160`（`move`）
 问题：撤成功、下失败（断线、场所拒、风控拒）时旧单已没、新单没下，只有一条 6 秒提示；重下请求（:140-150）不带原单的 `tif`、`reduceOnly` 和止盈止损子单。
 没有的守卫/测试：没有单测覆盖 `move` 的中途失败。
 代价：钱（A 股 QMT 一类场所上订单消失且没有补发）；把握：6
@@ -421,7 +421,7 @@
 代价：数据（布局、面板配置）；把握：8
 
 ### W9 交易账户选择：全局偏好 + 静默回退
-位置：`src/panels/kit/order/trade-accounts.ts:13`（`pickTradeAccount`）、`src/panels/dom/use-dom-trading.ts:62-65`
+位置：`src/panels/kit/order/trade-accounts.ts:13`（`pickTradeAccount`）、`src/panels/ledger-tables/use-panel-trading.ts:62-65`
 问题：偏好 `prefs.tradeAccount` 指向的账户断了或被归档，`pickTradeAccount` 悄悄退回第一个可用账户，盘口点价和下单面板随即换账户，没有提示；一键交易下没有确认框。
 没有的守卫/测试：没有"选中账户断开后回退"。
 代价：钱（下到另一个账户里，可能分别是 OKX 模拟盘和 QMT）；把握：6

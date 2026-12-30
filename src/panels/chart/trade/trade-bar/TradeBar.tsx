@@ -2,6 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import { Tooltip } from '../../../../ui/Tooltip'
 import { Checkbox } from '../../../../ui/Checkbox'
+import { AccountBadge } from '../../../ledger-tables/AccountBadge'
 import { tradeSideLabel } from '../trade-qty'
 import type { TradeBarProps, TradeSide } from './trade-bar-contract'
 import { TradeQty } from './TradeQty'
@@ -12,6 +13,7 @@ import { TradeQty } from './TradeQty'
 
 export function TradeBar({
   label,
+  account,
   prices,
   qty: amount,
   blocked,
@@ -55,6 +57,11 @@ export function TradeBar({
       {tile('sell')}
       <TradeQty {...amount} />
       {tile('buy')}
+      {account && (
+        <span className="kc-trade-note" title={label}>
+          <AccountBadge source={account.source} stale={false} /> {account.name}
+        </span>
+      )}
       {clickTrading && <Checkbox {...clickTrading}>{t`图上点击下单`}</Checkbox>}
       {note && (
         <span className="kc-trade-note" role="status">

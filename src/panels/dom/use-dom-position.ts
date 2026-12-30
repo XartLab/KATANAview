@@ -7,7 +7,7 @@ import { bookTag, otherBooks } from '../kit/order/held-books'
 import type { DomPosition } from './dom-position'
 
 // 盘口上画哪条持仓（#1732 F8）：先看盘口选中的交易账户，它在这个品种上没有仓位时取第一个有仓位的账户（手工、导入、模拟盘都算；
-// 回放账户不算：盘口的行情是实时的，回放账户的仓位价是回放时刻的，同 use-dom-trading 的账户选法）。没有仓位、均价读不出是 null。
+// 回放账户不算：盘口的行情是实时的，回放账户的仓位价是回放时刻的，同 use-panel-trading 的账户选法）。没有仓位、均价读不出是 null。
 
 export function useDomPosition(symbol: string, account: Account | null): DomPosition | null {
   const accounts = useLedgerRead(readAccounts)

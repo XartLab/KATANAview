@@ -56,7 +56,7 @@ export function ChartTradeBarStory() {
         <div className="kc-wb-chart-legend">
           <div className="kc-legend" style={{ position: 'static' }}>
             <TradeBar
-              label="模拟盘下单"
+              label="下单到 模拟 · 演示"
               prices={prices}
               qty={{
                 stored: qty > 0 ? String(qty) : '',

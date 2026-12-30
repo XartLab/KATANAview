@@ -1,13 +1,30 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
 import { exitPnl } from '@katana-ui/react/blocks'
-import { bracketEntryOf, dec, exitLegOf, parseDec, type InstrumentSpec, type Order, floorLot } from '@katanaview/ledger'
+import {
+  bracketEntryOf,
+  dec,
+  exitLegOf,
+  parseDec,
+  type InstrumentSpec,
+  type Order,
+  floorLot,
+  type Account,
+} from '@katanaview/ledger'
 import { exitPriceAt, exitPriceAtPercent } from '../kit/order/order-ticket-offset'
 import type { ProtectDraft, ProtectRequest } from './position-protect'
 
 // TradingView Paper Trading 多级出场每档配对、至多 4 档，可共用止损价（2026-12-22 读）。
 // https://www.tradingview.com/support/solutions/43000772334-multiple-take-profit-and-stop-loss-levels/
 export const MAX_LEVELS = 4
+/** 能分档、能在图上从持仓线拖出止盈止损的仓位：本机加密模拟盘、OKX 永续净持仓（网关 replaceLevels 只收这两种）。 */
+export function canLevel(account: Account | undefined, spec: Pick<InstrumentSpec, 'kind'> | undefined): boolean {
+  if (!account || account.positionMode === 'hedge' || account.venue?.hedge) return false
+  if (account.source === 'paper')
+    return account.paper?.market === 'crypto' && account.positionMode === 'netting' && !account.venue?.bit
+  return account.external?.provider === 'okx' && spec?.kind === 'linear'
+}
+
 type Level = { qty: string; takeProfit: string; stopLoss: string }
 type Leg = 'takeProfit' | 'stopLoss'
 export type ExitUnit = 'price' | 'ticks' | 'percent'

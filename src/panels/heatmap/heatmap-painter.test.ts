@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { tradeRig } from '../ledger-tables/panel-trading-fixture'
 import type {
   Bar,
   BarsRequest,
@@ -178,6 +179,105 @@ function setup(view: HeatmapView = VIEW, ratio = 2) {
 }
 
 describe('热力图的画家（Worker 里那一半）', () => {
+  const trade = {
+    enabled: true,
+    account: 'paper',
+    lines: [],
+    precision: 0,
+    forceStop: false,
+    buy: '左键买入',
+    sell: '右键卖出',
+    limit: '限价',
+    stop: '止损',
+  }
+  it('按下的视图和报价定价，越过三像素再拖回不点价', async () => {
+    const { painter, statuses, book } = setup({ ...VIEW, trade })
+    book(99, 101)
+    vi.advanceTimersByTime(110)
+    painter.draw()
+    const point = (phase: 'down' | 'move' | 'up', x: number, y = 189) => painter.input({ type: 'pointer', phase, x, y })
+    point('move', 50)
+    painter.draw()
+    expect(texts.some((x) => x.includes('左键买入限价 100') && x.includes('右键卖出限价 100'))).toBe(true)
+    point('down', 50)
+    point('move', 54)
+    point('move', 50)
+    point('up', 50)
+    expect(statuses.at(-1)?.act).toBeUndefined()
+    point('down', 50)
+    book(80, 81)
+    vi.advanceTimersByTime(110)
+    painter.draw()
+    point('up', 53)
+    const action = statuses.at(-1)!.act!
+    expect(action).toMatchObject({ ticks: 100, bidTicks: 99, askTicks: 101 })
+    const { trading, execution, base } = tradeRig(vi)
+    trading.act(action)
+    await Promise.resolve()
+    expect(execution.place).toHaveBeenCalledWith({
+      ...base,
+      type: 'limit',
+      side: 'buy',
+      price: '100',
+      stopLoss: '95',
+      takeProfit: '110',
+    })
+    const locked = tradeRig(vi, true)
+    locked.trading.act(action)
+    expect(locked.execution.check).not.toHaveBeenCalled()
+    painter.dispose()
+  })
+  it('右键卖出，按 V 强制止损，取消或切模式后抬起不交易', () => {
+    const { painter, statuses, book } = setup({ ...VIEW, trade, step: 5 })
+    book(99, 101)
+    vi.advanceTimersByTime(110)
+    painter.draw()
+    const point = (phase: 'down' | 'up', y: number) =>
+      painter.input({ type: 'pointer', phase, x: 50, y, button: 'secondary' })
+    point('down', 181)
+    point('up', 181)
+    expect(statuses.at(-1)?.act).toMatchObject({ seq: 1, ticks: 101, chosen: { side: 'sell', kind: 'limit' } })
+    painter.view({ ...VIEW, step: 5, trade: { ...trade, forceStop: true } })
+    point('down', 181)
+    point('up', 181)
+    expect(statuses.at(-1)?.act).toMatchObject({ seq: 2, ticks: 101, chosen: { side: 'sell', kind: 'stop' } })
+    point('down', 181)
+    painter.input({ type: 'command', name: 'cancel-gesture' })
+    point('up', 181)
+    painter.draw()
+    point('down', 181)
+    painter.view({ ...VIEW, mode: '3d', trade })
+    point('up', 181)
+    expect(statuses.at(-1)?.act?.seq).toBe(2)
+    painter.dispose()
+  })
+  it('关闭仍画线，开启后松手改价、叉号撤单', () => {
+    const { trading, execution } = tradeRig(vi)
+    const state = { ...trade, lines: [{ id: 'a', side: 'buy' as const, label: '买入 限价 2', ticks: 99 }] }
+    const { painter, statuses, book, drawn } = setup({ ...VIEW, trade: { ...state, enabled: false } })
+    book(98, 100)
+    vi.advanceTimersByTime(110)
+    painter.draw()
+    expect(texts).toContain('买入 限价 2')
+    const point = (phase: 'down' | 'move' | 'up', x: number, y = 189) => painter.input({ type: 'pointer', phase, x, y })
+    point('down', 50)
+    point('up', 50)
+    expect(statuses.at(-1)?.act).toBeUndefined()
+    painter.view({ ...VIEW, trade: state })
+    painter.draw()
+    point('down', 50)
+    point('move', 50, 169)
+    expect(statuses.at(-1)?.act).toBeUndefined()
+    point('up', 50, 169)
+    trading.act(statuses.at(-1)!.act!)
+    expect(execution.amend).toHaveBeenCalledWith('a', { price: '100' })
+    const x = drawn.at(-1)!.width - 5
+    point('down', x)
+    point('up', x)
+    trading.act(statuses.at(-1)!.act!)
+    expect(execution.cancel).toHaveBeenCalledWith('a')
+    painter.dispose()
+  })
   beforeEach(() => {
     vi.useFakeTimers({ now: NOW })
     scenes.length = 0

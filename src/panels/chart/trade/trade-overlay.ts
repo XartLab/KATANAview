@@ -610,8 +610,8 @@ export type IdleTradeInput = {
   simulation?: string | null
   /** 能下单的交易所账户号（#1700）：它们的委托线能拖、能 ✕；别的账户只画。 */
   editable?: ReadonlySet<string>
-  /** 当前能设保护的模拟持仓。其他账户的保护单仍按交易所规则处理。 */
-  paperProtection?: { accountId: string; project: (price: number, remaining?: string) => PnlText | null }
+  /** 当前能从图上设保护的持仓（本机模拟盘、OKX 永续净持仓）。其他账户的保护单仍按交易所规则处理。 */
+  levelProtection?: { accountId: string; project: (price: number, remaining?: string) => PnlText | null }
   /** 设置「成交标记」「成交标签」。 */
   showFills: boolean
   labels: boolean
@@ -648,12 +648,12 @@ export function idleTradePlan(input: IdleTradeInput) {
       const orders = byAccount.get(account.id)
       if (!orders) continue
       const canEdit = editable.has(account.id)
-      const paper = canEdit && account.source === 'paper' && input.paperProtection?.accountId === account.id
+      const paper = canEdit && input.levelProtection?.accountId === account.id
       lines.push(
         ...orderLines(
           orders,
           input.instrument,
-          paper ? input.paperProtection?.project : undefined,
+          paper ? input.levelProtection?.project : undefined,
           input.qtyPlaces,
           canEdit,
           !paper,

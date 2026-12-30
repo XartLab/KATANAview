@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { exitField } from '../ledger-tables/panel-exits'
 import { BOOK_COLORS, BOOK_TEXT } from '../kit/market/book-defaults'
 import { msg } from '@lingui/core/macro'
 import { groupTool, symbolTool } from '../kit/toolbar/common-tools'
@@ -72,12 +73,14 @@ const katana = {
 }
 const book: Omit<PanelSpec, 'Body'> = {
   kind: 'orderBook',
+
   tabs: [
     ['display', msg`布局`],
     ['colors', msg`配色`],
     ['flow', msg`成交与交互`],
   ],
   fields: [
+    exitField('flow'),
     { key: 'linkPriceAxis', label: msg`链接价格轴`, tab: 'display', type: 'bool', default: false },
     {
       key: 'mode',
@@ -304,6 +307,7 @@ const book: Omit<PanelSpec, 'Body'> = {
       type: 'enum',
       default: 'mark',
       options: [
+        ['trade', msg`下单`],
         ['mark', msg`标记价位`],
         ['center', msg`居中查看`],
         ['none', msg`无操作`],
