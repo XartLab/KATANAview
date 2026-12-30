@@ -63,6 +63,35 @@ async function binanceWorld(): Promise<World> {
       }),
     protect: (change) => rig.send('protection.set', { ...target(), ...texts(change) }),
     cancel: (order) => rig.send('order.cancel', { order }),
+    async piecewise(side, qty, first, exits) {
+      const placed = await rig.place({
+        type: 'limit',
+        price: side === 'buy' ? '59900' : '60100',
+        ...entry(side, qty, exits),
+      })
+      if (!placed.ok) return placed
+      const known = new Set(book.orders)
+      const arrived = () => book.orders.at(-1)
+      await until(() => rig.order(placed.id)?.exchangeOrderId != null, '挂上')
+      const opened = arrived()!
+      known.add(opened)
+      book.fill(opened.clientId, Number(coins(first)))
+      if (exits.takeProfit !== undefined) {
+        await until(() => working().some((item) => item.reduceOnly && !known.has(item)), '止盈挂上')
+        const take = working().find((item) => item.reduceOnly && !known.has(item))!
+        book.fill(take.clientId, Number(coins(first)))
+        await until(() => rig.orders().some((item) => item.exchangeOrderId?.endsWith('#2')), '备好新的一对')
+      }
+      book.fill(opened.clientId, Number(coins(qty - first)))
+      return placed
+    },
+    amend(order, price, lost) {
+      if (lost) rig.fake.fault('PUT', '/fapi/v1/order', 'lose')
+      return rig.send('order.amend', { order, patch: { price: String(price) } })
+    },
+    dropCancels: () => {
+      for (let n = 0; n < 2; n += 1) rig.fake.fault('DELETE', '/fapi/v1/order', 'refuse')
+    },
     async reconnect() {
       rig.fake.refuseStreams(true)
       book.dropStreams()

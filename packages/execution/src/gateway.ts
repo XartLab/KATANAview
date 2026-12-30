@@ -219,9 +219,10 @@ const DIR_BELOW: Message = /*i18n*/ { id: 'execution.direction.below', message: 
 /** 网关代管的括号单腿（setBrackets）：held: 还在台账里等入场单成交，emul: 已经按成交量发给场所。 */
 const HELD_PREFIX = 'held:'
 const EMUL_PREFIX = 'emul:'
-/** 对侧成交后没撤掉的另一边隔多久再撤，每次翻倍，最多隔这么久。 */
-const SIBLING_AGAIN_MS = 2_000
-const SIBLING_MAX_MS = 60_000
+/** 该撤的止盈止损没撤掉，隔多久再撤：每次翻倍，最多隔这么久。 */
+const CANCEL_AGAIN_MS = 500
+const CANCEL_MAX_MS = 60_000
+const againIn = (tries: number) => Math.min(CANCEL_AGAIN_MS * 2 ** (tries - 1), CANCEL_MAX_MS)
 
 /** 全平里每一条（账户，品种）的结果。 */
 export type FlattenLeg = {
@@ -1195,7 +1196,7 @@ export function createGateway(deps: GatewayDeps) {
       }
       const at = Date.now()
       if (at < due.next) continue
-      due.next = at + Math.min(SIBLING_AGAIN_MS * 2 ** due.tries, SIBLING_MAX_MS)
+      due.next = at + againIn(due.tries + 1)
       due.tries += 1
       const done = attempt(`cancel ${id}`, () => {
         if (open) cancelOrder(order, due.why)
@@ -2670,7 +2671,11 @@ export function createGateway(deps: GatewayDeps) {
     for (const id of entries) syncHeldLegs(id)
     settleReplacements()
     exits.note(update)
-    for (const { orderId, why } of update.cancelFailed ?? []) if (sweeping.has(orderId)) markStuck(orderId, why)
+    for (const { orderId, why } of update.cancelFailed ?? []) {
+      if (!sweeping.has(orderId)) continue
+      markStuck(orderId, why)
+      sweepLater(orderId)
+    }
     // 异步场所：发出后没回话的标待核实；请求有了结果的清掉在途记录（先标待核实再清：同一批里核实完的不会留着）
     if (update.unverified && update.unverified.length > 0) deps.inflight?.unverified?.(update.unverified)
     if (update.settled && update.settled.length > 0) deps.inflight?.after(update.settled)
@@ -3023,6 +3028,21 @@ export function createGateway(deps: GatewayDeps) {
   const closing = new Map<string, Closing>()
   /** 因为仓位没了已经去撤的单：撤单要等回报，不重复发；撤不掉的下一次对账再试。 */
   const sweeping = new Set<string>()
+  /** 残留的单撤不掉：到 next 再撤，每次重新看仓位是不是真没了。 */
+  const sweepAgain = new Map<string, { tries: number; next: number }>()
+  function sweepLater(orderId: string) {
+    const tries = (sweepAgain.get(orderId)?.tries ?? 0) + 1
+    sweepAgain.set(orderId, { tries, next: Date.now() + againIn(tries) })
+  }
+  function retrySweeps() {
+    let due = false
+    for (const [id, again] of sweepAgain) {
+      const order = orderOf(id)
+      if (!order || !isLiveOrder(order)) sweepAgain.delete(id)
+      else if (again.next <= Date.now() && sweeping.delete(id)) due = true
+    }
+    if (due) sweepVenueExits()
+  }
   /**
    * 交易所账户的仓位没了以后收掉残留的单（回放与模拟盘由场所在成交那一刻收）。止盈止损不管仓位是怎么没的都收；
    * 别的挂单、引擎的腿、入场单还挂着的腿只在人点了平仓时收，别的时候归它们自己。
@@ -7637,6 +7657,7 @@ export function createGateway(deps: GatewayDeps) {
       guard.syncAll()
       sweepPending()
       if (siblingsDue.size > 0) cancelSiblings()
+      if (sweepAgain.size > 0) attempt('sweep exits again', retrySweeps)
       if (!followUpsDue) return
       followUps()
       attempt('notify', bump)
