@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { isDirectExchange } from '@katanaview/ledger'
 import { t } from '@lingui/core/macro'
 import { isPerpRef, type Account, type InstrumentSpec } from '@katanaview/ledger'
 import type { ExecutionResult, PositionView } from '../../execution/client'
@@ -82,11 +83,15 @@ export function requestPositionAction(
     return void noteResult(ctx.instance.id, Promise.resolve({ ok: false, code: 'position', message }))
   }
   // 现货要人定卖多少；几份仓位要让人看清平的是哪些
-  const okx = account?.external?.provider === 'okx'
   const notional = positionNotional(host, accountId, instrument, action === 'reverse' ? 2 : 1, {
     leg: scope.leg ?? 'net',
     ...(mode ? { mode } : {}),
   })
-  if ((okx && !isPerpRef(instrument)) || held.length > 1 || needsConfirm(host, notional)) return ask(held)
+  if (
+    (isDirectExchange(account?.external?.provider) && !isPerpRef(instrument)) ||
+    held.length > 1 ||
+    needsConfirm(host, notional)
+  )
+    return ask(held)
   void noteResult(ctx.instance.id, run())
 }

@@ -30,7 +30,7 @@ createRoot(document.getElementById('root')).render(h(I18nProvider, { i18n }, h(C
   controller,
   open: true,
   onOpenChange: () => {},
-  add: kind === 'rows' ? undefined : { provider: 'okx' },
+  add: kind === 'rows' ? undefined : kind === 'market' ? { provider: 'binance', market: true } : { provider: 'okx' },
   agent: controller.store.state.prefs.agent,
   onAgent: () => {},
 })))
@@ -93,6 +93,19 @@ it('添加窗关掉后去 Agent 页再返回，不再弹出', async () => {
     await page.getByRole('button', { name: '返回连接列表' }).click()
     await page.getByRole('region', { name: '连接列表' }).waitFor()
     await expectPage(adding).toHaveCount(0)
+  } finally {
+    await page.close()
+  }
+}, 120_000)
+
+it('从选品种来加币安行情：停在加行情的列表上，不要密钥', async () => {
+  const page = await browser.newPage()
+  try {
+    await expectPage(async () => {
+      await page.goto(`${origin}__connections_dialog_test__#market`)
+      await page.getByRole('dialog', { name: '添加行情数据' }).waitFor({ timeout: 30_000 })
+    }).toPass({ timeout: 100_000 })
+    await expectPage(page.getByLabel('API Key')).toHaveCount(0)
   } finally {
     await page.close()
   }

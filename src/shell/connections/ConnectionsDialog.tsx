@@ -17,7 +17,7 @@ import type { MessageDescriptor } from '@lingui/core'
 import type { AgentPref } from '../../connections/agent/agents'
 import type { ConnectionsPage, ShellDialog } from '../../panels/kit/types'
 import type { ConsoleController } from '../../workspace/store'
-import { isTradingProvider, needsForm } from '../../connections/connect/connection'
+import { isTradingProvider, formToOpen } from '../../connections/connect/connection'
 import { DialogMenuContent } from '../../ui/DialogMenuContent'
 import { iconButtonClass } from '../../ui/IconButton'
 import { AgentsPane } from '../agents/AgentsPane'
@@ -94,7 +94,7 @@ export function ConnectionsDialog({
 
 /** 要添加、但没指定哪一家（或那一家不用填表）时，先到选提供方那一页：说了要行情、或那家只有行情的去行情那页，别的去账户那页。 */
 function firstPage(initial: ConnectionsPage, add: AddRequest | undefined): Page {
-  if (!add || add.paperMarket || add.provider === 'ashare' || (add.provider && needsForm(add.provider))) return initial
+  if (!add || add.paperMarket || add.provider === 'ashare' || formToOpen(add) !== null) return initial
   return add.market || (add.provider && !isTradingProvider(add.provider)) ? 'add-market' : 'add-account'
 }
 

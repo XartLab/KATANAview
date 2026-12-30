@@ -3,6 +3,7 @@ import { redact, type OkxCredentials } from '../account/credentials.ts'
 import { RestClient } from 'okx-api'
 import { restClientArgs, sanitizeFailure, type OkxPrivateRestOptions } from '../account/rest.ts'
 import type { OkxOrderRaw } from '../account/types.ts'
+import type { TradeOutcome } from '../../direct.ts'
 
 /* oxlint-disable katana-i18n/no-cjk-literal -- 兜底的错误说明只进日志与订单备注，不给界面 */
 // OKX 的写接口只经这里出去（#407）：下单、撤单、改单、条件单（下、改、撤）以及按 clOrdId、algoClOrdId 查单（对账用）。调用的方法与端点
@@ -147,13 +148,6 @@ export type OkxAlgoRaw = {
 }
 
 export type OkxAck = { ordId: string; clOrdId: string }
-
-export type TradeOutcome<T> =
-  | { kind: 'ok'; data: T }
-  /** 交易所明确拒了：code 是 sCode（没有就是顶层 code），message 是它的原话（已脱敏）。 */
-  | { kind: 'rejected'; code: string; message: string }
-  /** 没有回话：不知道成没成。 */
-  | { kind: 'unknown'; message: string }
 
 export type OkxTradeRest = {
   submit(params: OkxPlaceParams): Promise<TradeOutcome<OkxAck>>

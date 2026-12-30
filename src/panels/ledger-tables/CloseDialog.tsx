@@ -18,6 +18,7 @@ import { useInstrumentPlaces, useLedgerRead } from './use-ledger'
 import { useMarginViews } from './use-margin-account'
 import { modeName } from './position-book'
 import { CloseOrders } from './CloseOrders'
+import { providerName } from '../../connections/connect/connection'
 import { SpotSaleFields } from './SpotSaleFields'
 import { useSpotSale } from './use-spot-sale'
 import {
@@ -259,7 +260,13 @@ function CloseConfirm({
           </p>
         )}
         {reverse && single && cancels(single)}
-        {single?.spot && <SpotSaleFields sale={sale} instrument={single.leg.instrument} />}
+        {single?.spot && (
+          <SpotSaleFields
+            sale={sale}
+            instrument={single.leg.instrument}
+            exchange={providerName(accountMap.get(single.leg.accountId)?.external?.provider ?? '')}
+          />
+        )}
         {single && !reverse && !single.spot && !single.leg.contracts && (
           <div className="kc-pb-partial">
             <Checkbox checked={partial} onChange={setPartial}>

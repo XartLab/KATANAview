@@ -6,9 +6,18 @@ import type { Account, VenuePosition } from '../types.ts'
 // OKX 同一个合约可以同时有全仓、逐仓两份（双向持仓还分多空腿），台账按净数记账，抵成零就看不见了。
 // 给人看、给人平的都用这里的逐份行：每份的身份是 品种 + 全仓/逐仓 + 方向腿，发平仓时原样带回去。
 
-/** 这个账户的永续按 OKX 报的一份一份列。 */
+/**
+ * 密钥直连的加密交易所：急停、平仓直接问交易所，永续按它报的一份一份列。加一家交易所在这里登记，
+ * 做法见 docs/architecture/adding-an-exchange.md。
+ */
+export const DIRECT_EXCHANGES = ['okx', 'binance'] as const
+export type DirectExchange = (typeof DIRECT_EXCHANGES)[number]
+export const isDirectExchange = (provider: string | undefined): provider is DirectExchange =>
+  (DIRECT_EXCHANGES as readonly (string | undefined)[]).includes(provider)
+
+/** 这个账户的永续按交易所报的一份一份列。 */
 export const listsBooks = (account: Account | undefined): boolean =>
-  account?.external?.provider === 'okx' && account.venue?.positions !== undefined
+  isDirectExchange(account?.external?.provider) && account.venue?.positions !== undefined
 
 export const isPerpRef = (instrument: string): boolean => instrument.includes('-PERP.')
 

@@ -53,6 +53,15 @@ describe('连接的保险箱调用', () => {
     expect(new Headers(init?.headers).get('Authorization')).toBe('Bearer tok')
   })
 
+  it.each(['service.okx.readOnlyNote', 'service.exchange.readOnlyNote'])(
+    '只能看的那句由行里说，不重复：%s',
+    async (id) => {
+      const answer = () => reply(200, { warnings: [{ id, message: '只能看，不能下单' }] })
+      const vault = createConnectionVault(endpoint, answer as unknown as typeof fetch)
+      expect(await vault.save(okx, secrets)).toEqual({ ok: true, warnings: [] })
+    },
+  )
+
   it('按提供方声明交字段：QMT 只有 command，不带 OKX 的三段密钥', async () => {
     const fetchImpl = vi.fn((_url: string, _init?: RequestInit) => reply(200, { warnings: [] }))
     const vault = createConnectionVault(endpoint, fetchImpl as unknown as typeof fetch)

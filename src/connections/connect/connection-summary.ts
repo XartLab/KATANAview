@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { plural, t } from '@lingui/core/macro'
 import '../../i18n/i18n'
-import { connectionName, type Connection } from './connection'
+import { connectionName, hasPublicMarket, isPublicMarket, type Connection } from './connection'
 import type { ConnectionChannels } from './connection-state'
 import type { ServiceStatusView, Tone } from './connection-view'
 
@@ -44,12 +44,12 @@ const TONE_OF: Record<ConnectionBucket, Tone> = {
 
 /**
  * 一个连接归哪一档：没连着是 off；连着时看行情通道，要密钥的连接再看账户通道（账户「不可用」是被别的连接占着或本来就没有，不算它的错）。
- * OKX 公开行情无需密钥。只有服务明确查无密钥才算仅行情，密钥损坏、订阅失败仍报错。
+ * 交易所的公开行情无需密钥。只有服务明确查无密钥才算仅行情，密钥损坏、订阅失败仍报错。
  */
 export function bucketOf(connection: Connection, channels: ConnectionChannels): ConnectionBucket {
   if (!connection.on) return 'off'
   const account = channels.account.status
-  const marketOnly = connection.provider === 'okx' && account.kind === 'unconfigured' && account.noCredentials
+  const marketOnly = hasPublicMarket(connection.provider) && account.kind === 'unconfigured' && account.noCredentials
   const list = [channels.market, channels.account].filter(
     (channel, index) => index === 0 || (!marketOnly && channel.status.kind !== 'unavailable'),
   )
@@ -83,6 +83,13 @@ export function summarizeConnections(
   service: ServiceStatusView,
 ): ConnectionSummary {
   const counts: Record<ConnectionBucket, number> = { error: 0, connecting: 0, connected: 0, marketOnly: 0, off: 0 }
+  // 一家的公开行情和真账户都只写提供方的名字；这里没有分组标题，重名时给行情那条注明
+  const names = connections.map(connectionName)
+  const nameOf = (connection: Connection) => {
+    const name = connectionName(connection)
+    const shared = names.filter((item) => item === name).length > 1
+    return shared && isPublicMarket(connection) ? t`${name} 行情` : name
+  }
   const rows = connections.flatMap((connection) => {
     const state = channels.get(connection.id)
     if (!state) return []
@@ -97,7 +104,7 @@ export function summarizeConnections(
     return [
       {
         id: connection.id,
-        name: connectionName(connection),
+        name: nameOf(connection),
         bucket,
         tone: TONE_OF[bucket],
         text: bucket === 'marketOnly' ? t`仅行情 · 账户未配置` : pick.text,

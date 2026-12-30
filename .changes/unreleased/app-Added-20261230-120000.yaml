@@ -1,4 +1,4 @@
 project: app
 kind: Added
-body: "**Several OKX accounts at once.** Each connected account now keeps its own private channel, orders go only to the account you pick, emergency stop covers all of them, and binding the same exchange account twice is refused."
-time: 2026-12-30T12:00:00Z
+body: '**Connect Binance accounts.** Bind one or more Binance spot and futures accounts to see balances, positions, orders and fills. Demo Trading accounts can also place, change and cancel orders, with stops and take profits on futures. Live accounts are view only. ([#3579](https://github.com/XartLab/KATANAview/issues/3579))'
+time: 2026-12-30T12:00:00+08:00

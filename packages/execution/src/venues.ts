@@ -19,6 +19,7 @@ export type {
   VenueFill,
   VenueOrderChange,
   VenueOrderIn,
+  VenueQuote,
   VenueResult,
   VenueRestoreIn,
   VenueUpdate,

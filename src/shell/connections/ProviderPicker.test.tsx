@@ -11,6 +11,7 @@ beforeAll(() => activateLocale('zh-CN'))
 
 const FOUND: Detected[] = [
   { provider: 'qmt', summary: '资金账号 880001', fields: { command: 'C:/tools/qmtcli.exe' } },
+  { provider: 'engine', summary: 'D:/ai-sig', fields: { path: 'D:/ai-sig' } },
   { provider: 'tdx-local', summary: 'C:/new_tdx/vipdoc', fields: { path: 'C:/new_tdx/vipdoc' } },
 ]
 const page = (kind: PickKind) =>
@@ -21,6 +22,7 @@ const page = (kind: PickKind) =>
         providers={providerChoices([
           { id: 'okx', name: 'OKX' },
           { id: 'binance', name: '币安' },
+          { id: 'engine', name: '策略引擎' },
           { id: 'ashare', name: 'A 股公开数据' },
           { id: 'tdx-local', name: '本地通达信' },
         ])}
@@ -44,6 +46,9 @@ it('添加交易账户：只列能下单的；这台电脑上找到的 QMT 摆�
   const html = page('account')
   expect(html).toContain('资金账号 880001')
   expect(html).toContain('本机模拟')
-  expect(html).not.toMatch(/币安|通达信|自定义 API/)
+  expect(html).toContain('币安')
+  expect(html).not.toMatch(/通达信|自定义 API/)
   expect(html.indexOf('在这台电脑上找到了')).toBeLessThan(html.indexOf('OKX'))
+  // 用户定：引擎不放在显眼处
+  expect(html.indexOf('D:/ai-sig')).toBeGreaterThan(html.indexOf('<details'))
 })

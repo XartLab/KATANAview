@@ -382,6 +382,6 @@ export function openItems(record: EstopRecord, accounts: readonly EstopAccount[]
   return (
     accounts.reduce((sum, item) => sum + item.unsettled, 0) +
     (engine === 'none' || engine === 'stopped' ? 0 : 1) +
-    (record.result?.okxUnconfirmed ? 1 : 0)
+    (record.result?.exchangeUnconfirmed ? 1 : 0)
   )
 }
