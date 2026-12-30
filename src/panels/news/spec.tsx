@@ -8,6 +8,8 @@ import type { FieldSpec, PanelSpec, ToolSpec } from '../kit/types'
 import { NewsCopyTool } from './NewsCopyTool'
 import { DEFAULT_CATEGORIES, KEYWORD_LIMITS } from './news-model'
 import { lazyBody } from '../kit/lazy-body'
+import { todayField, regularTools } from '../kit/today-view'
+const Stories = lazyBody(() => import('./TodayNews'), 'TodayNews')
 
 const NewsBody = lazyBody(() => import('./NewsBody'), 'NewsBody')
 
@@ -76,9 +78,9 @@ const tools: ToolSpec[] = [
 export const newsSpec: PanelSpec = {
   kind: 'news',
   tabs: [],
-  fields,
-  tools,
+  fields: [...fields, todayField],
+  tools: regularTools(tools),
   showsOwnTitle: false,
-  Body: NewsBody,
+  Body: ({ ctx }) => (ctx.settings.todayView ? <Stories ctx={ctx} /> : <NewsBody ctx={ctx} />),
   status: () => 'ready',
 }

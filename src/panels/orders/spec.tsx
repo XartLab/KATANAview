@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg } from '@lingui/core/macro'
 import { lazyBody } from '../kit/lazy-body'
+import { todayField, regularTools } from '../kit/today-view'
 import { groupTool } from '../kit/toolbar/common-tools'
 import { anyOf } from '../kit/attention'
 import type { PanelSpec } from '../kit/types'
@@ -14,9 +15,9 @@ export const ordersSpec: PanelSpec = {
   kind: 'orders',
   settingsTitle: msg`表格`,
   tabs: [],
-  fields: orderFields,
+  fields: [...orderFields, todayField],
   columns: orderColumnSpecs,
-  tools: [groupTool, addExecutionTool, importCsvTool, tableSettingsTool],
+  tools: regularTools([groupTool, addExecutionTool, importCsvTool, tableSettingsTool]),
   Body: lazyBody(() => import('./OrdersBody'), 'OrdersBody'),
   dialogs: LEDGER_DIALOGS,
   status: () => 'ready',
