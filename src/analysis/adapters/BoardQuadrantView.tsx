@@ -85,7 +85,7 @@ export function BoardQuadrantView(props: BoardQuadrantProps) {
   const [at, setAt] = useState<number | null>(null)
   const [hover, setHover] = useState<string | null>(null)
   /** 只看哪一角；再点一下看全部。 */
-  const [corner, setCorner] = useState<Quad | null>(null)
+  const [pickedCorner, setCorner] = useState<Quad | null>(null)
   const dragging = useRef(false)
   const last = dates.length - 1
   const first = Math.min(firstDay(look), Math.max(0, last))
@@ -133,6 +133,8 @@ export function BoardQuadrantView(props: BoardQuadrantProps) {
   // 指着的、点中的先挂名字，再按离中心多远挂，地方大多挂几个。
   const room = Math.min(28, Math.max(6, Math.floor((size.width * size.height) / 9000)))
   const wide = bodySize.width >= WIDE_MIN
+  // 宽屏右边有四张名单，没有角上的按钮：不筛，免得筛着又没处取消。
+  const corner = wide ? null : pickedCorner
   // 窄的时候四角写着只数，名字让开它们。
   const corners = wide
     ? []

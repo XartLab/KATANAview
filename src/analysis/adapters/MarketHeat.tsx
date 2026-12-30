@@ -14,6 +14,24 @@ type Choice = { label: string; field: string }
 
 const finite = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null)
 
+/**
+ * 每个「大小来自」各留自己最大的 count 块。换大小在 MarketHeatmap 里面，外面不知道选了哪个，
+ * 所以把几份的并集交给它；一块不在某个指标的前 count 里，那个指标就记 0，它不画 0 的块。
+ */
+export function largest(items: HeatmapItem[], sizes: readonly Choice[], count: number): HeatmapItem[] {
+  if (items.length <= count || sizes.length === 0) return items
+  const tops = sizes.map(({ field }) => ({
+    field,
+    top: new Set([...items].sort((a, b) => (b.size[field] ?? 0) - (a.size[field] ?? 0)).slice(0, count)),
+  }))
+  return items
+    .filter((item) => tops.some(({ top }) => top.has(item)))
+    .map((item) => ({
+      ...item,
+      size: Object.fromEntries(tops.map(({ field, top }) => [field, top.has(item) ? (item.size[field] ?? 0) : 0])),
+    }))
+}
+
 /** 一块写得下四个字的名称和涨跌要多大（px²，约 51 × 51）。 */
 const CELL_AREA = 2600
 /** 云图上面的两个下拉和下面的图例一共多高。 */
@@ -79,14 +97,10 @@ export function MarketHeat({
   if (rows.length === 0) return <p className="kc-an-table-reason">{reason ? <ReasonText reason={reason} /> : '—'}</p>
   const percent = (value: number) => formatValue(value / 100, 'percent').text
   // 看板小格里几百个板块挤成碎块，一个名字都写不下：只画最大的几十个，格子放大就画得多。
-  const main = sizes[0]?.field
   const fits = inBoard
     ? Math.max(FEWEST, Math.floor((room.width * (room.height - CHROME_H)) / CELL_AREA))
     : items.length
-  const drawn =
-    main !== undefined && items.length > fits
-      ? [...items].sort((a, b) => (b.size[main] ?? 0) - (a.size[main] ?? 0)).slice(0, fits)
-      : items
+  const drawn = largest(items, sizes, fits)
   const labels: MarketHeatmapLabels = {
     sizeBy: t`大小来自`,
     colorBy: t`颜色来自`,
@@ -103,7 +117,7 @@ export function MarketHeat({
     empty: t`没有数据`,
   }
   return (
-    <div className={`kc-an-heat${drawn.length < items.length ? ' is-top' : ''}`} ref={host}>
+    <div className={`kc-an-heat${fits < items.length ? ' is-top' : ''}`} ref={host}>
       {groups.length > 1 && (
         <Select
           label={t`分组`}
@@ -142,9 +156,7 @@ export function MarketHeat({
             : undefined
         }
       />
-      {drawn.length < items.length && (
-        <p className="kc-an-heat-more">{t`最大的 ${drawn.length} 个，共 ${items.length} 个`}</p>
-      )}
+      {fits < items.length && <p className="kc-an-heat-more">{t`最大的 ${fits} 个，共 ${items.length} 个`}</p>}
     </div>
   )
 }
