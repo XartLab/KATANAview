@@ -1,12 +1,45 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Datafeed, Trade, TradeCoverage } from '@katanaview/chart'
 import { canon, dec, parseDec, ZERO } from '@katanaview/ledger'
-import { loadTradeWindow } from '../../journal/trip-prices'
+import { loadTradeWindow } from '../../kit/trade-window'
 import type { CostFill } from './execution-cost'
 import { done, type ExecutionRow } from './execution-monitor'
 import { orderKey } from './selection'
 
-export type WindowSpec = { instrument: string; start: number; end: number; side: 'buy' | 'sell'; limit: string | null }
+type LimitChange = { time: number; limit: string }
+export type WindowSpec = {
+  instrument: string
+  start: number
+  end: number
+  side: 'buy' | 'sell'
+  limit: string | null
+  changes?: LimitChange[]
+}
+
+// 台账 orderSteps 按回报时刻记下旧值与新值。只接受能从最终限价完整倒推的记录。
+function limitsOf(order: ExecutionRow['order'], start: number, end: number) {
+  let limit = order.orderType === 'LIMIT' ? order.price : null
+  const events = order.amendments ?? []
+  if (order.amended && !events.length) return null
+  const changes: LimitChange[] = []
+  let until = end + 1
+  for (let i = events.length - 1; i >= 0; i--) {
+    const { time, note } = events[i]
+    if (!Number.isSafeInteger(time) || time <= start || time >= until || typeof note !== 'string') return null
+    until = time
+    let priced = false
+    for (const field of note.split(/;\s*/)) {
+      const match = /^(qty|price) (\S+) → (\S+)$/.exec(field)
+      if (!match || !parseDec(match[2])?.gt(0) || !parseDec(match[3])?.gt(0)) return null
+      if (match[1] === 'qty') continue
+      if (priced || !limit || !dec(limit).eq(match[3])) return null
+      priced = true
+      changes.push({ time, limit })
+      limit = match[2]
+    }
+  }
+  return changes.length ? { limit, changes: changes.reverse() } : { limit }
+}
 
 export function orderWindow(rows: readonly ExecutionRow[], selection: ExecutionRow, asOf?: number): WindowSpec | null {
   const parents = new Map(rows.flatMap((r) => r.children.map((c) => [c, r] as const)))
@@ -20,7 +53,7 @@ export function orderWindow(rows: readonly ExecutionRow[], selection: ExecutionR
     root = p
   }
   const o = root.order
-  if (o.parentClientId || o.parentLedgerId || o.amended || o.submittedAt == null) return null
+  if (o.parentClientId || o.parentLedgerId || o.submittedAt == null) return null
   const end = done(o) ? (o.endTime ?? o.tsLast) : (asOf ?? root.last)
   if (
     end === null ||
@@ -31,21 +64,22 @@ export function orderWindow(rows: readonly ExecutionRow[], selection: ExecutionR
   )
     return null
   if (o.orderType !== 'MARKET' && !(o.orderType === 'LIMIT' && parseDec(o.price)?.gt(0))) return null
+  const limits = limitsOf(o, o.submittedAt, end)
+  if (!limits) return null
   return {
     instrument: o.instrumentId,
     start: o.submittedAt,
     end,
     side: o.orderSide === 'BUY' ? 'buy' : 'sell',
-    limit: o.orderType === 'LIMIT' ? o.price : null,
+    ...limits,
   }
 }
 
 /** 逐笔是否满足母单限价，与档案是否完整是两件事。 */
 function observedPrints(w: WindowSpec, prints: readonly Trade[]) {
-  const limit = parseDec(w.limit)
   const seen = new Set<string>()
   let invalid = 0
-  const tape: { print: Trade; eligible: boolean }[] = []
+  const sorted: Trade[] = []
   for (const print of prints) {
     const { time, id, amount, price } = print
     if (time < w.start || time > w.end) continue
@@ -62,25 +96,42 @@ function observedPrints(w: WindowSpec, prints: readonly Trade[]) {
     }
     if (seen.has(id)) continue
     seen.add(id)
-    tape.push({ print, eligible: !limit || (w.side === 'buy' ? limit.gte(price) : limit.lte(price)) })
+    sorted.push(print)
   }
-  tape.sort((a, b) => a.print.time - b.print.time)
+  sorted.sort((a, b) => a.time - b.time)
+  const changes = w.changes ?? []
+  let i = 0,
+    limit = parseDec(w.limit),
+    ambiguous = 0
+  const tape = sorted.map((print) => {
+    while (i < changes.length && changes[i].time < print.time) limit = dec(changes[i++].limit)
+    const next = changes[i]
+    // 两种回报在同一毫秒，无法从本机存档判断它们的先后。
+    const tied = next?.time === print.time
+    if (tied) ambiguous++
+    const eligible = tied ? null : !limit || (w.side === 'buy' ? limit.gte(print.price) : limit.lte(print.price))
+    return { print, eligible, limit: limit?.toString() ?? null, until: next?.time ?? w.end }
+  })
   const trades = tape.filter((item) => item.eligible).map((item) => item.print)
-  return { tape, trades, count: trades.length, excluded: tape.length - trades.length, invalid }
+  return { tape, trades, count: trades.length, excluded: tape.length - trades.length - ambiguous, invalid, ambiguous }
 }
 
-function averages(w: WindowSpec, { trades, excluded }: ReturnType<typeof observedPrints>) {
-  if (!trades.length || w.end < w.start || (w.limit !== null && !parseDec(w.limit)?.gt(0))) return null
+function averages(w: WindowSpec, { tape, trades, excluded, ambiguous }: ReturnType<typeof observedPrints>) {
+  if (ambiguous || !trades.length || w.end < w.start || (w.limit !== null && !parseDec(w.limit)?.gt(0))) return null
   let value = ZERO,
     size = ZERO,
-    timed = ZERO
-  for (const [i, p] of trades.entries()) {
+    timed = ZERO,
+    duration = 0,
+    i = 0
+  for (const { print: p, eligible, until } of tape) {
+    if (!eligible) continue
     const px = dec(String(p.price))
     size = size.plus(p.amount)
     value = value.plus(px.times(p.amount))
-    timed = timed.plus(px.times((trades[i + 1]?.time ?? w.end) - p.time))
+    const span = Math.min(trades[++i]?.time ?? w.end, until) - p.time
+    duration += span
+    timed = timed.plus(px.times(span))
   }
-  const duration = w.end - trades[0].time
   return {
     count: trades.length,
     excluded,
@@ -102,6 +153,7 @@ export function intervalSnapshot(w: WindowSpec, prints: readonly Trade[], covera
     coverage.from <= w.start &&
     !coverage.lost &&
     coverage.gaps.length === 0 &&
+    !observed.ambiguous &&
     !observed.invalid
   return { ...observed, coverage, verified, bench: verified ? averages(w, observed) : null }
 }

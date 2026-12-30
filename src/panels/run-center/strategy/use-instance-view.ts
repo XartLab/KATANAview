@@ -38,7 +38,7 @@ const MAX_PRIOR_QUERIES = 200
 
 const NO_LEDGER = createStore<LedgerState>({ version: 0, status: 'unavailable', formatFound: null, exported: false })
 
-export function useInstanceView(ctx: PanelContext, source: EngineView | null, now: number) {
+export function useInstanceView(ctx: PanelContext, source: EngineView | null, now: number, compareCosts = false) {
   const { t, i18n } = useLingui()
   const host = useContext(PanelHostContext)
   const ledger = host?.ledger
@@ -73,16 +73,26 @@ export function useInstanceView(ctx: PanelContext, source: EngineView | null, no
   )
   const costTrips = useMemo(() => instanceCostTrips(data, selected), [data, selected])
   const baseCosts = useMemo(() => costFillsOf(selected, data), [data, selected])
+  const peers = useMemo(
+    () =>
+      compareCosts
+        ? instances.filter((x) => x !== selected).map((instance) => ({ instance, fills: costFillsOf(instance, data) }))
+        : [],
+    [compareCosts, instances, selected, data],
+  )
   // 引擎策略的成交没有到达价：事后问服务存的逐笔成交。问过的不再问；服务读不到就保持缺基准，手续费部分照常。
   const [prior, setPrior] = useState<ReadonlyMap<string, PriorTradeAnswer>>(new Map())
   const asked = useRef(new Set<string>())
-  const queries = useMemo(
-    () =>
-      priorTradeQueries(baseCosts)
-        .sort((a, b) => b.at - a.at)
-        .slice(0, MAX_PRIOR_QUERIES),
-    [baseCosts],
-  )
+  const queries = useMemo(() => {
+    // 订单号只在实例内唯一。先各自找首笔成交，再按品种和时刻合并同一条行情查询。
+    const recent = (a: { at: number }, b: { at: number }) => b.at - a.at
+    const selectedFirst = priorTradeQueries(baseCosts).sort(recent)
+    const other = peers.flatMap(({ fills }) => priorTradeQueries(fills)).sort(recent)
+    return [...new Map([...selectedFirst, ...other].map((q) => [priorTradeKey(q), q])).values()].slice(
+      0,
+      MAX_PRIOR_QUERIES,
+    )
+  }, [baseCosts, peers])
   const [failed, setFailed] = useState(false)
   useEffect(() => {
     const todo = queries.filter((query) => !asked.current.has(priorTradeKey(query)))
@@ -99,6 +109,12 @@ export function useInstanceView(ctx: PanelContext, source: EngineView | null, no
     })
   }, [queries])
   const costFills = useMemo(() => applyPriorTrades(baseCosts, prior), [baseCosts, prior])
+  const instanceCosts = useMemo(() => {
+    if (!compareCosts) return
+    const map = new Map(peers.map(({ instance, fills }) => [instance, applyPriorTrades(fills, prior)] as const))
+    if (selected) map.set(selected, costFills)
+    return map
+  }, [compareCosts, peers, prior, selected, costFills])
   const costPending = !failed && queries.some((query) => !prior.has(priorTradeKey(query)))
   usePublishInstanceFocus(ctx, focus)
 
@@ -121,6 +137,7 @@ export function useInstanceView(ctx: PanelContext, source: EngineView | null, no
     selected,
     scope,
     costFills,
+    instanceCosts,
     costTrips,
     costPending,
     symbol,

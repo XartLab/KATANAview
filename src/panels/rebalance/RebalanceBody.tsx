@@ -17,10 +17,10 @@ import { textOptions } from '../../i18n/text'
 import type { PanelContext } from '../kit/types'
 import { LedgerFrame, NoAccountsHint } from '../ledger-tables/LedgerFrame'
 import { blankEntries } from '../ledger-tables/ledger-tools'
-import type { RebalanceSummary } from './rebalance'
-import { useRebalance } from './use-rebalance'
+import type { RebalanceSummary } from '../ledger-tables/rebalance'
+import { useRebalance } from '../ledger-tables/use-rebalance'
 import { rebalanceColumns } from './rebalance-columns'
-import { barScale, deskRows, pct, driftText, type DeskRow, type DeskView } from './rebalance-rows'
+import { barScale, deskRows, pct, driftText, type DeskRow, type DeskView } from '../ledger-tables/rebalance-rows'
 
 // 再平衡台（RebalanceDesk，#337）：目标组合 vs 当前组合，差多少、怎么下。算法见 rebalance.ts，列见 rebalance-columns.tsx。
 // 点资产行：同联动组的图换到那个品种；点「n 项阈值内」：展开 / 折叠。这里没有执行按钮：交易清单只是草稿，

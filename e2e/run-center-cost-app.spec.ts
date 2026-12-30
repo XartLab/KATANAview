@@ -332,6 +332,25 @@ test.describe('多场所共用一套工作台', () => {
       await expect(attribution.getByRole('row').filter({ hasText: 'BTCUSDT-PERP.BINANCE' })).toContainText('USDT')
       await expect(attribution).not.toContainText('币种未知')
       await expect(legs.filter({ hasText: 'cn-growth' })).toContainText('CNY')
+      const daily = analysis.getByRole('table', { name: '今日执行损耗' })
+      const today = market!.instances.filter((x) => x.fills_today > 0)
+      if (!today.length) await expect(analysis).toContainText('今日暂无带时刻的成交')
+      for (const instance of today) {
+        const group = daily.getByRole('row').filter({ hasText: instance.id })
+        await expect(group).toContainText('成交前价')
+        await expect(group.getByRole('cell').nth(3)).toHaveText(String(instance.fills_today))
+      }
+      if (today.length) {
+        const target = today[0]
+        await daily
+          .getByRole('row')
+          .filter({ hasText: target.id })
+          .getByRole('button', { name: /成交明细/ })
+          .click()
+        await expect(fills.locator('tbody tr')).toHaveCount(target.fills_today)
+        await expect(analysis.getByRole('combobox', { name: '选择实例' })).toContainText(target.id)
+        await button('策略盈亏').click()
+      }
       await shot(page, 'cn-strategy-legs')
       await legs.filter({ hasText: 'cn-core' }).getByRole('button', { name: '689990.XSHG' }).click()
       await expect(analysis.getByRole('button', { name: /全部场所/ })).toContainText('689990.XSHG')

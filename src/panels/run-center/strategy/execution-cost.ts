@@ -234,6 +234,31 @@ export function costReport(fills: readonly CostFill[], options: { truncated?: bo
 
 // ---- 分组 ----
 
+// 日报按 UTC 日结算。各实例独立算订单与手续费，只有同计价币、同基准的损耗率才相互排序。
+export function dailyCosts<T>(instances: ReadonlyMap<T, readonly CostFill[]>, now: number) {
+  const start = Math.floor(now / 86_400_000) * 86_400_000
+  const rows: { instance: T; section: CostSection }[] = []
+  let untimed = 0
+  for (const [instance, fills] of instances) {
+    const today = fills.filter(({ time }) => {
+      if (time === null || !Number.isSafeInteger(time)) {
+        untimed++
+        return false
+      }
+      return time >= start && time <= now
+    })
+    const { sections, feeSections } = costReport(today)
+    for (const section of [...sections, ...feeSections]) rows.push({ instance, section })
+  }
+  rows.sort(
+    ({ section: a }, { section: b }) =>
+      a.currency.localeCompare(b.currency) ||
+      a.basis.localeCompare(b.basis) ||
+      compareRate(b.stats.costBps, a.stats.costBps),
+  )
+  return { period: [start, now + 1] as const, rows, untimed }
+}
+
 export type SizeBucket = 'none' | '<1k' | '1k-10k' | '10k-100k' | '>100k'
 export type HourBucket = '00-06' | '06-12' | '12-18' | '18-24' | 'none'
 

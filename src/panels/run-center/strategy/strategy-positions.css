@@ -1,4 +1,9 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
+.kc-daily-groups {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 32rem), 1fr));
+}
 .kc-strategy-positions {
   font-variant-numeric: tabular-nums;
 }

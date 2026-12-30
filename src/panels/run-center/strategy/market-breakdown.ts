@@ -3,19 +3,30 @@ import { isCnVenue, venueById } from '@katanaview/market/catalog'
 import { translateText } from '../../../i18n/translate-message'
 import { formatDateTime } from '../../../time/format'
 import { zoneOffsetLabel, type DisplayZone } from '../../../time/zone'
-import { dec, ZERO } from '@katanaview/ledger'
+import { dec, parseDec, ZERO } from '@katanaview/ledger'
 import type { BoardOrder } from './types'
 import { statsOf, type PricedFill, type CostFill } from './execution-cost'
 import { venueOf, type ExecutionRow } from './execution-monitor'
 
 export function turnover(rows: readonly PricedFill[]) {
-  return rows.reduce(
-    (sum, { fill }) =>
-      fill.spec && fill.spec.kind !== 'inverse'
-        ? sum.plus(dec(fill.qty).times(fill.spec.contractSize).times(fill.price))
-        : sum,
-    ZERO,
-  )
+  let total = ZERO
+  const currency = rows[0]?.fill.spec?.quote
+  for (const { fill } of rows) {
+    const { spec } = fill
+    if (!spec?.quote || spec.quote !== currency || spec.kind === 'inverse' || !parseDec(spec.contractSize)?.gt(0))
+      return null
+    total = total.plus(dec(fill.qty).times(spec.contractSize).times(fill.price))
+  }
+  return total
+}
+
+// 同一张图的所有分组共用一种单位，规格不全时保留可核实的成交笔数。
+export function volumeMetric(rows: readonly PricedFill[]) {
+  const countOnly = turnover(rows) === null
+  return {
+    countOnly,
+    value: (group: readonly PricedFill[]) => (countOnly ? group.length : turnover(group)!.toNumber()),
+  }
 }
 
 export function byKey<T>(rows: readonly T[], key: (r: T) => string) {
@@ -38,7 +49,12 @@ export function venueLabel(id: string, unknown: string) {
   return isCnVenue(id) ? translateText(venueById(id)?.name ?? id) : id || unknown
 }
 
-export function marketBreakdown(rows: readonly PricedFill[], unknown: string, venues: string[]) {
+export function marketBreakdown(
+  rows: readonly PricedFill[],
+  unknown: string,
+  venues: string[],
+  metric = volumeMetric(rows),
+) {
   const detail = (group: PricedFill[]) =>
     group[0]?.basis === 'none' ? undefined : dec(statsOf(group).bps).toFixed(2) + ' bp'
   return byKey(rows, (r) => venueOf(r.fill.instrument)).map(([venue, group]) => ({
@@ -50,13 +66,19 @@ export function marketBreakdown(rows: readonly PricedFill[], unknown: string, ve
       id: JSON.stringify([venue, symbol]),
       label: symbol,
       color: marketColor(venues.indexOf(venue)),
-      value: turnover(trades).toNumber(),
+      value: metric.value(trades),
       detail: detail(trades),
     })),
   }))
 }
 // 按绝对时间等距分段，标签跟随工作台时区。无成交的时段也占一格，避免压掉等待时间。
-export function volumeBins(rows: readonly PricedFill[], venues: string[], unknown: string, zone: DisplayZone = 'utc') {
+export function volumeBins(
+  rows: readonly PricedFill[],
+  venues: string[],
+  unknown: string,
+  zone: DisplayZone = 'utc',
+  metric = volumeMetric(rows),
+) {
   const dated = rows.filter((r) => r.fill.time !== null && Number.isFinite(r.fill.time))
   if (!dated.length) return []
   const min = dated.reduce((v, r) => Math.min(v, r.fill.time!), Infinity)
@@ -75,7 +97,7 @@ export function volumeBins(rows: readonly PricedFill[], venues: string[], unknow
     const parts = byKey(group, (r) => venueOf(r.fill.instrument)).map(([venue, items]) => ({
       label: venueLabel(venue, unknown),
       color: marketColor(venues.indexOf(venue)),
-      value: turnover(items).toNumber(),
+      value: metric.value(items),
     }))
     const time = step >= 86400000 ? stamp.slice(5, 10) : stamp.slice(11, step < 60000 ? 19 : 16)
     return {
@@ -84,7 +106,7 @@ export function volumeBins(rows: readonly PricedFill[], venues: string[], unknow
       end: at + step,
       label: i % Math.ceil(count / 5) === 0 ? time : '',
       title: [stamp + ' ' + zoneOffsetLabel(zone, at), ...parts.map((p) => p.label + ' ' + p.value)].join(' · '),
-      count: turnover(group).toNumber(),
+      count: metric.value(group),
       tone: 'accent' as const,
       segments: parts,
     }

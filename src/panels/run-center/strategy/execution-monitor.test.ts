@@ -5,7 +5,7 @@ import { costReport, type CostFill } from './execution-cost'
 import { executionIssues, executionRows, venueQuality } from './execution-monitor'
 import { costParts, leafKeys, orderWindow, printsInWindow, type WindowSpec } from './interval-cost'
 import { latencyDistribution } from './execution-latency'
-import { ordersInWindow, marketBreakdown, volumeBins } from './market-breakdown'
+import { ordersInWindow, marketBreakdown, turnover, volumeBins } from './market-breakdown'
 import type { BoardOrder } from './types'
 
 const instrument = 'BTCUSDT-PERP.OKX'
@@ -91,6 +91,42 @@ it('累计量冲突、循环父号和未分段的改价不算区间偏差', () =
     expect(orderWindow(rows, rows[0])).toBeNull()
   }
 })
+it('母单台账两次确认改价，子单逐笔按各段限价筛选，TWAP 不把旧价带进下一段', () => {
+  const history = [
+    { time: 22, note: 'qty 3 → 4; price 100 → 102' },
+    { time: 40, note: 'price 102 → 99' },
+  ]
+  const build = (amendments: typeof history) => {
+    const rows = executionRows(
+      [order('p', { amended: true, amendments, price: '99' }), order('c', { parentClientId: 'p', price: '98' })],
+      100,
+      null,
+    )
+    return orderWindow(rows, rows[1])
+  }
+  const spec = build(history)
+  expect(spec).toMatchObject({
+    limit: '100',
+    changes: [
+      { time: 22, limit: '102' },
+      { time: 40, limit: '99' },
+    ],
+  })
+  const prints = [print(14, 101), print(16, 100), print(34, 101), print(35, 103), print(41, 101), print(44, 99)]
+  expect(printsInWindow(spec!, prints.reverse())).toMatchObject({ count: 3, excluded: 3, vwap: '100', twap: '100' })
+  expect(printsInWindow(spec!, [...prints, print(22, 101)])).toBeNull()
+  expect(build([{ time: 35, note: 'qty 2 → 4' }])?.limit).toBe('99')
+  for (const broken of [
+    [{ time: 40, note: 'price 98 → 100' }],
+    [{ time: 9, note: 'price 98 → 99' }],
+    [{ time: 20, note: 'unknown' }],
+    [{ time: 20, note: 'price 0 → 99' }],
+    [history[0], { time: 35, note: 'price 101 → 99' }],
+    [history[0], { ...history[1], time: 22 }],
+  ])
+    expect(build(broken)).toBeNull()
+})
+
 it('停滞阈值只作用于未终结且有余量的订单，负耗时不进入分布', () => {
   const rows = executionRows(
     [
@@ -145,6 +181,17 @@ it('同币种成交分时保留空档，不用基准名义金额冒充成交额'
   const venues = ['OKX', 'BINANCE']
   expect(marketBreakdown(rows, '—', venues).map((n) => n.children[0].value)).toEqual([200, 200])
   expect(volumeBins(rows, venues, '—').map((n) => n.count)).toEqual([200, 0, 200])
+})
+
+it('同一组内有规格不明的成交，图表整组改用笔数，不把缺失的成交额显示成零', () => {
+  const rows = costReport([
+    { ...fill, bench: null },
+    { ...fill, key: 'missing', instrument: '000001.XSHE', spec: null, bench: null, time: 2020 },
+  ]).feeSections[0].rows
+  const venues = ['OKX', 'XSHE']
+  expect(turnover(rows)).toBeNull()
+  expect(marketBreakdown(rows, '—', venues).map((n) => n.children[0].value)).toEqual([1, 1])
+  expect(volumeBins(rows, venues, '—').map((b) => b.count)).toEqual([1, 0, 1])
 })
 
 it('刷选以成交或提交的时刻为准，保留母单，排除右端点及区间外的同组子单', () => {

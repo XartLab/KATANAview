@@ -6,7 +6,7 @@ import { formatPrice, formatQty, D, parseDec } from '@katanaview/ledger'
 import type { SortSpec } from '../kit/table/data-table-model'
 import type { TargetMode } from '../kit/order/targets'
 import type { ActionResult } from '../kit/types'
-import { DASH } from '../ledger-tables/ledger-view'
+import { DASH } from './ledger-view'
 import type { NoTrade, Rebalance, RebalanceRow, RebalanceTrade, RowState } from './rebalance'
 
 // 再平衡台的显示行（RebalanceDesk 卡）：资产行、「n 项阈值内」折叠行、现金行（永远在底）。

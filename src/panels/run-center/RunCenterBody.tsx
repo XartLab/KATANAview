@@ -128,6 +128,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
     ctx,
     state.code ? null : state.view,
     now,
+    hosted && analytics !== null,
   )
   const selected = view.selected?.id ?? null
   const analyzing = hosted && analytics !== null

@@ -24,7 +24,7 @@ import {
 } from '@katanaview/ledger'
 import type { TargetPortfolio } from '../kit/order/targets'
 import { splitLots } from './split-lots'
-import { buildBook } from '../ledger-tables/position-book'
+import { buildBook } from './position-book'
 
 // 再平衡台（RebalanceDesk，#337）的纯逻辑：目标组合 vs 当前组合，差多少、怎么下。
 // 规格读自 KATANAview 设计系统 components/RebalanceDesk/README.md 与 preview.html、product.md §3 §11（2026-10-16）。

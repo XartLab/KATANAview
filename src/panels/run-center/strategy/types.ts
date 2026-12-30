@@ -8,6 +8,7 @@ export type BoardOrder = EngineOrder & {
   ledgerId?: string
   parentLedgerId?: string
   amended?: boolean
+  amendments?: readonly { time: number; note: string }[]
   lastEvent?: string
   endTime?: number
 }
@@ -79,6 +80,7 @@ export type StrategyView = {
   scope: StrategyScope
   /** 成本分析的逐笔输入：整个实例的成交，不随订单筛选缩小。 */
   costFills: CostFill[]
+  instanceCosts?: ReadonlyMap<StrategyInstance, CostFill[]>
   costTrips: Trip[]
   /** 还在事后查下单前的成交价。 */
   costPending?: boolean

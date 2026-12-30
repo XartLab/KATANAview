@@ -11,3 +11,16 @@ export function useCostExclusions(skipped: CostReport['skipped']) {
     skipped.inverse > 0 && t`币本位合约不算金额 ${skipped.inverse}`,
   ].filter(Boolean)
 }
+
+export function useCostBasisLabels() {
+  const { t } = useLingui()
+  return {
+    mid: t`到达中价`,
+    before_fill: t`成交前价`,
+    last: t`最新价`,
+    mark: t`标记价`,
+    none: t`手续费`,
+    vwap: 'VWAP',
+    twap: 'TWAP',
+  }
+}

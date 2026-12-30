@@ -82,7 +82,7 @@ export function ExecutionFills({
                   <td title={fill.bench?.dataTime != null ? formatDateTime(fill.bench.dataTime, zone) : undefined}>
                     {measured ? benchPrice : '—'}
                   </td>
-                  <td>{fill.spec && fill.spec.kind !== 'inverse' ? turnover([r]).toFormat(2) : '—'}</td>
+                  <td>{turnover([r])?.toFormat(2) ?? '—'}</td>
                   <td>
                     {fee}
                     {r.otherFees.map((v) => ' + ' + v.amount + ' ' + v.currency).join('')}

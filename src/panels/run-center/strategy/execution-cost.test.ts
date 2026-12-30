@@ -5,6 +5,7 @@ import { expect, it } from 'vite-plus/test'
 import {
   costConclusion,
   costReport,
+  dailyCosts,
   costTraceId,
   groupCosts,
   groupOrders,
@@ -257,4 +258,49 @@ it('同一批次的委托只在每笔成交都能对应到同一台账委托时�
   expect(trace('O-A')).toBe('O-A')
   expect(trace('O-B')).toBeNull()
   expect(trace()).toBeNull()
+})
+
+it('按同一 UTC 日比较各策略的损耗，隔离同号订单、不同基准和没有基准的手续费', () => {
+  const day = Date.UTC(2026, 11, 1)
+  const now = day + 60_000
+  const first = fill({ time: day, price: '101' })
+  const second = fill({ time: now, price: '105' })
+  const reference = { price: '99', time: day, basis: 'before_fill', dataTime: day - 1 } as const
+  const groups = dailyCosts(
+    new Map([
+      [
+        'A',
+        [
+          first,
+          fill({ time: day - 1 }),
+          fill({ time: null }),
+          fill({ time: now + 1 }),
+          fill({ time: now, bench: reference }),
+        ],
+      ],
+      [
+        'B',
+        [
+          second,
+          fill({
+            time: now,
+            bench: null,
+            fees: [{ kind: 'commission', amount: '5', currency: 'CNY' }],
+            spec: { kind: 'stock', contractSize: '1', quote: 'CNY' },
+          }),
+        ],
+      ],
+    ]),
+    now,
+  )
+  expect(groups.period).toEqual([day, now + 1])
+  expect(groups.untimed).toBe(1)
+  expect(
+    groups.rows.map(({ instance, section: s }) => [instance, s.currency, s.basis, s.stats.count, s.stats.cost]),
+  ).toEqual([
+    ['B', 'CNY', 'none', 1, '5'],
+    ['A', 'USDT', 'before_fill', 1, '1'],
+    ['B', 'USDT', 'mid', 1, '5'],
+    ['A', 'USDT', 'mid', 1, '1'],
+  ])
 })

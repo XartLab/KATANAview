@@ -151,6 +151,11 @@ msgstr "{0} 张可能反向开仓或加仓"
 msgid "{0} 张没确认撤掉"
 msgstr "{0} 张没确认撤掉"
 
+#. placeholder {0}: instance.id
+#: src/panels/run-center/strategy/StrategyContributions.tsx
+msgid "{0} 成交明细"
+msgstr "{0} 成交明细"
+
 #. placeholder {0}: signed(move)
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "{0} 时，没有策略碰线"
@@ -1095,9 +1100,21 @@ msgstr "人点的推送不看静默期。"
 msgid "仅品种合计"
 msgstr "仅品种合计"
 
+#: src/panels/run-center/strategy/StrategyContributions.tsx
+msgid "仅部分"
+msgstr "仅部分"
+
 #: src/panels/run-center/InstanceCell.tsx
 msgid "今日"
 msgstr "今日"
+
+#: src/panels/run-center/strategy/StrategyContributions.tsx
+msgid "今日执行损耗"
+msgstr "今日执行损耗"
+
+#: src/panels/run-center/strategy/StrategyContributions.tsx
+msgid "今日暂无带时刻的成交"
+msgstr "今日暂无带时刻的成交"
 
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/strategy/StrategyContributions.tsx
@@ -1448,6 +1465,10 @@ msgstr "先到交易所处理：{todo}"
 msgid "先到交易所的网页或 App 看挂单和仓位，那里不经过本机服务。本机服务连上后，再看这几张表："
 msgstr "先到交易所的网页或 App 看挂单和仓位，那里不经过本机服务。本机服务连上后，再看这几张表："
 
+#: src/panels/run-center/strategy/IntervalDetail.tsx
+msgid "先后不明"
+msgstr "先后不明"
+
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "先回测"
 msgstr "先回测"
@@ -1647,7 +1668,7 @@ msgstr "最小值、四分位与最大值，右列为中位数"
 msgid "最少买 {min} 股，超过的部分每次加 {step} 股。"
 msgstr "最少买 {min} 股，超过的部分每次加 {step} 股。"
 
-#: src/panels/run-center/strategy/ExecutionAnalytics.tsx
+#: src/panels/run-center/strategy/use-cost-exclusions.ts
 msgid "最新价"
 msgstr "最新价"
 
@@ -1803,6 +1824,10 @@ msgid "出错记录 —"
 msgstr "出错记录 —"
 
 #: src/panels/run-center/strategy/ExecutionAnalytics.tsx
+msgid "分场所成交笔数"
+msgstr "分场所成交笔数"
+
+#: src/panels/run-center/strategy/ExecutionAnalytics.tsx
 msgid "分场所成交额"
 msgstr "分场所成交额"
 
@@ -1813,6 +1838,10 @@ msgstr "分批止盈"
 #: src/panels/run-center/exit-limits-model.ts
 msgid "分批止盈：{steps}"
 msgstr "分批止盈：{steps}"
+
+#: src/panels/run-center/strategy/ExecutionAnalytics.tsx
+msgid "分时成交笔数"
+msgstr "分时成交笔数"
 
 #: src/panels/run-center/strategy/ExecutionAnalytics.tsx
 msgid "分时成交额"
@@ -1900,7 +1929,7 @@ msgstr "到线后引擎只许减仓"
 msgid "到线后引擎只许减仓、撤掉未成交的加仓单，解锁后才能再加仓"
 msgstr "到线后引擎只许减仓、撤掉未成交的加仓单，解锁后才能再加仓"
 
-#: src/panels/run-center/strategy/ExecutionAnalytics.tsx
+#: src/panels/run-center/strategy/use-cost-exclusions.ts
 msgid "到达中价"
 msgstr "到达中价"
 
@@ -2469,8 +2498,12 @@ msgid "同品种还有不归这个实例的仓位，停止不会动它："
 msgstr "同品种还有不归这个实例的仓位，停止不会动它："
 
 #: src/panels/run-center/strategy/IntervalDetail.tsx
-msgid "同场所，正数多付，负数节省。只用限价范围内的逐笔，TWAP 从首笔合格成交起按持续时间加权。"
-msgstr "同场所，正数多付，负数节省。只用限价范围内的逐笔，TWAP 从首笔合格成交起按持续时间加权。"
+msgid "同场所，正数多付，负数节省。只用限价范围内的逐笔，TWAP 从每段首笔合格成交起按持续时间加权，不跨改价时刻。"
+msgstr "同场所，正数多付，负数节省。只用限价范围内的逐笔，TWAP 从每段首笔合格成交起按持续时间加权，不跨改价时刻。"
+
+#: src/panels/run-center/strategy/StrategyContributions.tsx
+msgid "同币种、同基准按损耗率排序"
+msgstr "同币种、同基准按损耗率排序"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "同步"
@@ -2878,6 +2911,10 @@ msgstr "均价"
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "均价 {0}"
 msgstr "均价 {0}"
+
+#: src/panels/run-center/strategy/StrategyContributions.tsx
+msgid "基准"
+msgstr "基准"
 
 #. placeholder {0}: basisText(section.basis)
 #: src/panels/run-center/strategy/CostPane.tsx
@@ -4313,7 +4350,7 @@ msgstr "成交了 {filled}，撤掉 {rest}"
 msgid "成交价"
 msgstr "成交价"
 
-#: src/panels/run-center/strategy/ExecutionAnalytics.tsx
+#: src/panels/run-center/strategy/use-cost-exclusions.ts
 msgid "成交前价"
 msgstr "成交前价"
 
@@ -4338,6 +4375,7 @@ msgstr "成交明细"
 #: src/panels/run-center/Backtest.tsx
 #: src/panels/run-center/BacktestGrids.tsx
 #: src/panels/run-center/BacktestRuns.tsx
+#: src/panels/run-center/strategy/StrategyContributions.tsx
 msgid "成交笔数"
 msgstr "成交笔数"
 
@@ -4412,6 +4450,8 @@ msgstr "手动"
 #: src/panels/run-center/strategy/ExecutionFills.tsx
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 #: src/panels/run-center/strategy/PortfolioAssets.tsx
+#: src/panels/run-center/strategy/StrategyContributions.tsx
+#: src/panels/run-center/strategy/use-cost-exclusions.ts
 msgid "手续费"
 msgstr "手续费"
 
@@ -4462,6 +4502,7 @@ msgstr "执行分析"
 
 #: src/panels/run-center/strategy/ExecutionAnalytics.tsx
 #: src/panels/run-center/strategy/ExecutionFills.tsx
+#: src/panels/run-center/strategy/StrategyContributions.tsx
 msgid "执行损耗"
 msgstr "执行损耗"
 
@@ -4632,6 +4673,10 @@ msgstr "按住确认"
 msgid "按最近 5 分钟计"
 msgstr "按最近 5 分钟计"
 
+#: src/panels/run-center/strategy/IntervalDetail.tsx
+msgid "按台账改价回报分段"
+msgstr "按台账改价回报分段"
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "按名称"
 msgstr "按名称"
@@ -4701,6 +4746,10 @@ msgstr "挑参数用的"
 #: src/panels/run-center/ExceptionFacts.tsx
 msgid "挡住开仓"
 msgstr "挡住开仓"
+
+#: src/panels/run-center/strategy/StrategyContributions.tsx
+msgid "损耗率"
+msgstr "损耗率"
 
 #: src/panels/run-center/Backtest.tsx
 #: src/panels/run-center/BacktestGrids.tsx
@@ -4961,6 +5010,10 @@ msgstr "改价 {id}：引擎已受理。"
 #: src/panels/run-center/PlanLevelsDialog.tsx
 msgid "改价 {id}：引擎已受理。{message}"
 msgstr "改价 {id}：引擎已受理。{message}"
+
+#: src/panels/run-center/strategy/IntervalDetail.tsx
+msgid "改价回报与市场成交在同一毫秒，无法确认限价先后"
+msgstr "改价回报与市场成交在同一毫秒，无法确认限价先后"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "改任务"
@@ -5547,6 +5600,11 @@ msgstr "查找中…"
 msgid "查看"
 msgstr "查看"
 
+#. placeholder {0}: instance.id
+#: src/panels/run-center/strategy/StrategyContributions.tsx
+msgid "查看 {0}"
+msgstr "查看 {0}"
+
 #: src/panels/run-center/strategy/StrategyContributions.tsx
 msgid "查看 {strategy}"
 msgstr "查看 {strategy}"
@@ -5577,7 +5635,7 @@ msgid "查看订单追踪"
 msgstr "查看订单追踪"
 
 #: src/panels/run-center/strategy/CostPane.tsx
-#: src/panels/run-center/strategy/ExecutionAnalytics.tsx
+#: src/panels/run-center/strategy/use-cost-exclusions.ts
 msgid "标记价"
 msgstr "标记价"
 
@@ -5970,6 +6028,7 @@ msgid "没有引擎的数据"
 msgstr "没有引擎的数据"
 
 #: src/panels/run-center/Backtest.tsx
+#: src/panels/run-center/strategy/ExecutionAnalytics.tsx
 msgid "没有成交"
 msgstr "没有成交"
 
@@ -6246,6 +6305,7 @@ msgstr "渠道设置…"
 
 #: src/panels/run-center/strategy/ExecutionAnalytics.tsx
 #: src/panels/run-center/strategy/ExecutionFills.tsx
+#: src/panels/run-center/strategy/StrategyContributions.tsx
 msgid "滑点"
 msgstr "滑点"
 
@@ -6925,6 +6985,10 @@ msgstr "缺基准价 {0}"
 msgid "缺少对应台账记录"
 msgstr "缺少对应台账记录"
 
+#: src/panels/run-center/strategy/StrategyContributions.tsx
+msgid "缺成交时刻，未计入 {untimed} 笔"
+msgstr "缺成交时刻，未计入 {untimed} 笔"
+
 #: src/panels/run-center/strategy/ExecutionAnalytics.tsx
 msgid "缺成交额"
 msgstr "缺成交额"
@@ -7415,6 +7479,7 @@ msgid "读不到运行记录：{error}"
 msgstr "读不到运行记录：{error}"
 
 #: src/panels/run-center/strategy/ExecutionAnalytics.tsx
+#: src/panels/run-center/strategy/StrategyContributions.tsx
 msgid "读取成交前价"
 msgstr "读取成交前价"
 

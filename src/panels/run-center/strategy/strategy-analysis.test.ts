@@ -336,6 +336,23 @@ it('直连持仓明细和总览都用基础数量，不标张数', () => {
   expect(quantityText(alpha, row.instrumentId, row.quantity)).toBe('1 BTC')
 })
 
+it('只从匹配的直连台账恢复改价记录，不混入别的策略的同号单', () => {
+  const data = ledger()
+  Object.assign(table(data, 'accounts')[0], { external: null, source: 'paper' })
+  const amended = { kind: 'amended', time: 18, note: 'price 100 → 101' }
+  Object.assign(table(data, 'orders')[0], {
+    clientId: 'C1',
+    price: '101',
+    events: [{ kind: 'sent', time: 15, note: '' }, amended, { kind: 'filled', time: 21, note: '' }],
+  })
+  const source = withMultiplier('gateway')
+  for (const i of source.snapshot!.instances) i.account = 'A'
+  for (const o of source.snapshot!.orders) Object.assign(o, { venueOrderId: 'O1', orderType: 'LIMIT', price: '101' })
+  const [alpha, beta] = engineInstances(source, data)
+  expect(alpha.orders[0]).toMatchObject({ submittedAt: 15, endTime: 21, amendments: [amended] })
+  expect(beta.orders[0].amendments).toBeUndefined()
+})
+
 it('直连网关以实际账户、实例、委托号和台账成交号为准，不再乘一次合约规格', () => {
   const data = ledger()
   const accounts = table(data, 'accounts')

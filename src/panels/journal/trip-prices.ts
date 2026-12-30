@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Bar, Datafeed, Trade } from '@katanaview/chart'
+import type { Bar, Datafeed } from '@katanaview/chart'
 import { frameMs } from '@katanaview/market/frames'
 import type { PricePoint } from '@katanaview/ledger'
+import { loadTradeWindow } from '../kit/trade-window'
 
 // 单笔页取行情（#578，决策记录 0027、0005）：这一笔持仓期间的价位，交给 ledger 的 tripExcursion 算 MAE / MFE。
 // 优先逐笔（高低价就是成交价，不偏宽）；这一笔开仓时数据源已经没有逐笔（超出回溯上限）、没有逐笔接口、逐笔拉不全或一笔都没有时，
@@ -21,9 +22,6 @@ export type TripPrices =
   | { kind: 'bars'; points: PricePoint[]; frame: string }
   | { kind: 'none'; reason: NoPrices; message?: string }
 
-/** 逐笔一页多少笔、最多拉几页；拉满了还没到头就当逐笔拉不全，退到 K 线。 */
-export const TICK_PAGE = 5000
-export const TICK_PAGES = 20
 /** K 线一次最多要多少根（选周期时保证落在这以内，不会被截掉前半段）。 */
 export const BAR_LIMIT = 1500
 const FRAMES = ['M1', 'M5', 'M15', 'H1', 'H4', 'D'] as const
@@ -45,34 +43,6 @@ export const barPoint = (bar: Bar, ms: number): PricePoint => ({
   low: String(bar.low),
   endTime: bar.time + ms,
 })
-
-export async function loadTradeWindow(
-  feed: Datafeed,
-  ref: string,
-  start: number,
-  end: number,
-  signal: AbortSignal,
-): Promise<Trade[] | null> {
-  if (!feed.getTrades) return null
-  const seen = new Set<string>()
-  const points: Trade[] = []
-  let until = end
-  for (let page = 0; page < TICK_PAGES; page++) {
-    const trades = await feed.getTrades({ symbol: ref, start, end: until, limit: TICK_PAGE, signal })
-    let fresh = 0
-    for (const trade of trades) {
-      if (seen.has(trade.id)) continue
-      seen.add(trade.id)
-      fresh++
-      points.push(trade)
-    }
-    if (trades.length < TICK_PAGE) return points
-    // 同一毫秒的可能被页尾截开：下一页从这一毫秒（含）往前取，靠 id 去重；一页里全是同一毫秒又没有新的，拉不下去了
-    if (fresh === 0) return null
-    until = trades[0].time
-  }
-  return null
-}
 
 async function loadBars(
   feed: Datafeed,

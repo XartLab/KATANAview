@@ -5,7 +5,7 @@ import { openSourceIds } from '../../connections/connect/connection'
 import { useDirectory, useLiveQuotes } from '../../connections/sources/data-sources'
 import { usePanelHost } from '../kit/host'
 import type { TargetPortfolio } from '../kit/order/targets'
-import { usePositionBookInput } from '../ledger-tables/use-book-input'
+import { usePositionBookInput } from './use-book-input'
 import { buildRebalance, specFromDirectory, tradeRules } from './rebalance'
 
 // 再平衡台和组合资产共用账户、行情、在途与目标权重口径。此处只读，编辑留在再平衡台。

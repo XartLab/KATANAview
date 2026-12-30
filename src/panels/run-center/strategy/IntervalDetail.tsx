@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useEffect, useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 import { useLingui } from '@lingui/react/macro'
 import { dec, sumFees } from '@katanaview/ledger'
 import { archivedTrades } from '../../../connections/sources/trade-prices'
@@ -32,16 +32,16 @@ type Data = {
 }
 function useWindow(source: DataSource | null, w: WindowSpec | null) {
   const key = JSON.stringify([source?.id, w])
-  const { start, end, instrument, side, limit } = w ?? {}
+  const currentWindow = useEffectEvent(() => w)
   const [result, setResult] = useState<Data>()
   const [retry, setRetry] = useState(0)
   useEffect(() => {
-    if (!instrument || start === undefined || end === undefined || !side || limit === undefined) return
+    const spec = currentWindow()
+    if (!spec) return
     const controller = new AbortController()
     const { signal } = controller
     const request = async (): Promise<Data> => {
-      const spec = { start, end, instrument, side, limit }
-      if (end - start > 7 * 86400000) return { key, snapshot: null, error: 'duration' }
+      if (spec.end - spec.start > 7 * 86400000) return { key, snapshot: null, error: 'duration' }
       const archive = await archivedTrades(spec, signal)
       signal.throwIfAborted()
       if (archive === 'limit') return { key, snapshot: null }
@@ -61,7 +61,7 @@ function useWindow(source: DataSource | null, w: WindowSpec | null) {
       },
     )
     return () => controller.abort()
-  }, [key, retry, source, instrument, start, end, side, limit])
+  }, [key, retry, source])
   return {
     result: result?.key === key ? result : null,
     reload: () => {
@@ -134,6 +134,7 @@ export function IntervalDetail({
     if (result.error === 'unsupported') return t`该数据源不提供历史逐笔`
     if (result.error === 'failed') return t`逐笔读取失败`
     if (!snapshot) return t`逐笔超出分页范围`
+    if (snapshot.ambiguous) return t`改价回报与市场成交在同一毫秒，无法确认限价先后`
     if (!snapshot.coverage) return t`覆盖未核实，仅显示已记录逐笔`
     if (!snapshot.verified) return t`逐笔覆盖不完整，仅显示已记录逐笔`
     if (!snapshot.tape.length) return t`区间内无市场成交`
@@ -161,6 +162,19 @@ export function IntervalDetail({
       {w && (
         <div className="kc-cost-note">
           {period(w.start, w.end)} · {w.limit ? (w.side === 'buy' ? '≤ ' : '≥ ') + w.limit : t`市价`}
+          {w.changes && (
+            <details>
+              <summary>
+                {t`按台账改价回报分段`} · {w.changes.length}
+              </summary>
+              {w.changes.map(({ time, limit }) => (
+                <div key={time}>
+                  {formatTime(time, true, zone)} · {w.side === 'buy' ? '≤ ' : '≥ '}
+                  {limit}
+                </div>
+              ))}
+            </details>
+          )}
         </div>
       )}
       {status && (
@@ -197,7 +211,7 @@ export function IntervalDetail({
       <FillDetails view={view} fills={fills} snapshot={snapshot} />
       <details className="kc-cost-note">
         <summary>{t`计价口径`}</summary>
-        {t`同场所，正数多付，负数节省。只用限价范围内的逐笔，TWAP 从首笔合格成交起按持续时间加权。`}
+        {t`同场所，正数多付，负数节省。只用限价范围内的逐笔，TWAP 从每段首笔合格成交起按持续时间加权，不跨改价时刻。`}
         {t`按成交编号、时间、价格匹配逐笔。等待和即刻冲击取到达、成交前后的中价变动，费用另计。`}
       </details>
     </div>
@@ -207,6 +221,7 @@ export function IntervalDetail({
 const PAGE_SIZE = 25
 function MarketTape({ snapshot, window: w }: { snapshot: Snapshot; window: WindowSpec }) {
   const { t } = useLingui()
+  const zone = useDisplayZone()
   const { tape, coverage, invalid } = snapshot
   const [page, setPage] = useState(0)
   const gaps = coverage?.gaps.length ? coverage.gaps : coverage?.lost ? [{ ...coverage.lost, lost: true }] : []
@@ -274,13 +289,22 @@ function MarketTape({ snapshot, window: w }: { snapshot: Snapshot; window: Windo
                 </tr>
               </thead>
               <tbody>
-                {tape.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE).map(({ print, eligible }) => (
+                {tape.slice(current * PAGE_SIZE, (current + 1) * PAGE_SIZE).map(({ print, eligible, limit }) => (
                   <tr key={print.id}>
-                    <td title={formatDateTime(print.time)}>{formatTime(print.time, true)}</td>
+                    <td title={formatDateTime(print.time, zone)}>{formatTime(print.time, true, zone)}</td>
                     <td>{print.price}</td>
                     <td>{print.amount}</td>
                     <td>{print.side === 'buy' ? t`买` : print.side === 'sell' ? t`卖` : '—'}</td>
-                    <td>{eligible ? t`合格` : t`限价外`}</td>
+                    <td>
+                      {eligible === null ? (
+                        t`先后不明`
+                      ) : (
+                        <>
+                          {w.changes && limit + ' · '}
+                          {eligible ? t`合格` : t`限价外`}
+                        </>
+                      )}
+                    </td>
                     <td>{print.id}</td>
                   </tr>
                 ))}

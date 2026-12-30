@@ -4,9 +4,18 @@ import { activateLocale } from '../../i18n/i18n'
 import { formatQty, signedQty } from '@katanaview/ledger'
 import { CATALOG_ITEMS } from '../catalog'
 import { isBuilt, specFor } from '../registry'
-import type { Rebalance, RebalanceRow, RebalanceTrade } from './rebalance'
+import type { Rebalance, RebalanceRow, RebalanceTrade } from '../ledger-tables/rebalance'
 import { rebalanceColumns, rebalanceColumnSpecs } from './rebalance-columns'
-import { CASH_ID, FOLD_ID, barScale, deskRows, driftText, sortRows, tradeText, type DeskView } from './rebalance-rows'
+import {
+  CASH_ID,
+  FOLD_ID,
+  barScale,
+  deskRows,
+  driftText,
+  sortRows,
+  tradeText,
+  type DeskView,
+} from '../ledger-tables/rebalance-rows'
 import { rebalanceSpec } from './spec'
 
 const trade = (extra: Partial<RebalanceTrade> = {}): RebalanceTrade => ({

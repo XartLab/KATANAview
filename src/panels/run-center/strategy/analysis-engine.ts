@@ -182,7 +182,7 @@ export function engineInstances(
         rejectedAt:
           events.find((e) => e.kind === 'rejected')?.time ??
           (source.state === 'rejected' ? (source.endedAt ?? undefined) : row.rejectedAt),
-        amended: events.some((e) => e.kind === 'amended'),
+        amendments: events.filter((e) => e.kind === 'amended'),
         endTime: source.endedAt ?? undefined,
         lastEvent: events.at(-1)?.note,
       }

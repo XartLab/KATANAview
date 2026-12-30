@@ -15,14 +15,22 @@ import { Segmented } from '../../../ui/Segmented'
 import { StatStrip } from '../../../ui/StatStrip'
 import { Button } from '../../../ui/Button'
 import { usePanelHost } from '../../kit/host'
-import { useCostExclusions } from './use-cost-exclusions'
+import { useCostBasisLabels, useCostExclusions } from './use-cost-exclusions'
 import { feeItemsText } from '../../ledger-tables/ledger-view'
 import { costReport, statsOf } from './execution-cost'
 import { executionIssues, executionRows, venueOf, venueQuality } from './execution-monitor'
 import { useDisplayZone } from '../../../time/use-display-zone'
 import { zoneOffsetLabel } from '../../../time/zone'
 import { formatDateTime, formatTime } from '../../../time/format'
-import { ordersInWindow, venueLabel, volumeBins, marketColor, marketBreakdown, turnover } from './market-breakdown'
+import {
+  ordersInWindow,
+  venueLabel,
+  volumeBins,
+  marketColor,
+  marketBreakdown,
+  turnover,
+  volumeMetric,
+} from './market-breakdown'
 import { orderKey } from './selection'
 import type { StrategyView } from './types'
 import { StrategyContributions } from './StrategyContributions'
@@ -113,6 +121,7 @@ export function ExecutionAnalytics({
   const { selected, costFills } = view
   const rows = executionRows(selected?.orders ?? [], view.now ?? 0, deadline)
   const report = useMemo(() => costReport(costFills), [costFills])
+  const basisLabels = useCostBasisLabels()
   const reasons = useCostExclusions(report.skipped)
   const sections = [...report.sections, ...report.feeSections]
   const key = (s: (typeof sections)[number]) => s.currency + ' / ' + s.basis
@@ -131,17 +140,18 @@ export function ExecutionAnalytics({
   const quality = venueQuality(scoped)
   const prices = during.filter((r) => visible(r.fill.instrument))
   const stats = statsOf(prices)
-  const amount =
-    prices.length && prices.every((r) => r.fill.spec && r.fill.spec.kind !== 'inverse') ? turnover(prices) : null
+  const amount = prices.length ? turnover(prices) : null
+  const volume = volumeMetric(section?.rows ?? [])
   const venues = Array.from(
     new Set([...rows.map((r) => r.venue), ...(section?.rows ?? []).map((p) => venueOf(p.fill.instrument))]),
   )
-  const chart = marketBreakdown(during, unknown, venues)
+  const chart = marketBreakdown(during, unknown, venues, volume)
   const bars = volumeBins(
     (section?.rows ?? []).filter((r) => visible(r.fill.instrument)),
     venues,
     unknown,
     zone,
+    volume,
   )
   const first = period ? bars.findIndex((b) => b.end > period[0] && b.start < period[1]) : -1
   const last = period ? bars.findLastIndex((b) => b.start < period[1]) : -1
@@ -247,18 +257,7 @@ export function ExecutionAnalytics({
                   change(null)
                 }}
               >
-                {s.currency} ·{' '}
-                {
-                  {
-                    mid: t`到达中价`,
-                    before_fill: t`成交前价`,
-                    last: t`最新价`,
-                    mark: t`标记价`,
-                    none: t`手续费`,
-                    vwap: 'VWAP',
-                    twap: 'TWAP',
-                  }[s.basis]
-                }
+                {s.currency} · {basisLabels[s.basis]}
               </Button>
             ))}
             {filter && (
@@ -316,7 +315,16 @@ export function ExecutionAnalytics({
       {page === 'assets' ? (
         <PortfolioAssets view={view} inspect={inspect} />
       ) : page === 'strategy' ? (
-        <StrategyContributions instances={view.instances ?? []} select={inspect} />
+        <StrategyContributions
+          view={view}
+          select={inspect}
+          openCosts={(id, source, range) => {
+            inspect(id)
+            setSection(key(source))
+            setPeriod(range)
+            setMetric(source.basis === 'none' ? 'fees' : 'cost')
+          }}
+        />
       ) : page === 'issues' ? (
         <ExecutionIssues
           issues={issues}
@@ -360,14 +368,16 @@ export function ExecutionAnalytics({
             <div className="kc-market-matrix kc-execution-overview">
               <section>
                 <strong>
-                  {t`分场所成交额`} · {section?.currency} · {zoneOffsetLabel(zone, bars[0]?.start ?? view.now)}
+                  {volume.countOnly ? t`分场所成交笔数` : t`分场所成交额`}
+                  {!volume.countOnly && section?.currency && ` · ${section.currency}`} ·{' '}
+                  {zoneOffsetLabel(zone, bars[0]?.start ?? view.now)}
                 </strong>
                 <div className="kc-market-volume">
                   <Sunburst
                     compact
                     nodes={chart}
                     label={t`场所 / 品种`}
-                    empty={t`缺成交额`}
+                    empty={volume.countOnly ? t`没有成交` : t`缺成交额`}
                     format={(v) => compact.format(v)}
                     selected={
                       filter ? JSON.stringify(filter.symbol ? [filter.venue, filter.symbol] : [filter.venue]) : null
@@ -383,7 +393,7 @@ export function ExecutionAnalytics({
                   <div className="kc-volume-bars">
                     <DistributionBars
                       bins={bars}
-                      label={t`分时成交额`}
+                      label={volume.countOnly ? t`分时成交笔数` : t`分时成交额`}
                       height="fill"
                       countPosition="axis"
                       brush={brush}
@@ -457,11 +467,7 @@ export function ExecutionAnalytics({
                               </Button>
                             </td>
                             <td>{q.orders}</td>
-                            <td>
-                              {deal.length && deal.every((r) => r.fill.spec && r.fill.spec.kind !== 'inverse')
-                                ? turnover(deal).toFormat(2)
-                                : '—'}
-                            </td>
+                            <td>{deal.length ? (turnover(deal)?.toFormat(2) ?? '—') : '—'}</td>
                             <td>{deal.length && section?.basis !== 'none' ? money(statsOf(deal).bps) + ' bp' : '—'}</td>
                             <td>{pct(q.fillRate)}</td>
                             <td>{pct(q.fullRate)}</td>

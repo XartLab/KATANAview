@@ -17,8 +17,8 @@ import {
   venueOf,
   type DeskRow,
   type DeskView,
-} from './rebalance-rows'
-import type { RebalanceRow } from './rebalance'
+} from '../ledger-tables/rebalance-rows'
+import type { RebalanceRow } from '../ledger-tables/rebalance'
 
 // 再平衡台的列（RebalanceDesk 卡）：代码·名称 · 双条 · Actual · In-flight · Projected · Target · New Delta · 漂移 · 交易清单。
 // 五个数必须同时可见（product.md §3）：Actual、In-flight、Projected = Actual + In-flight、Target、New Delta = Target − Projected。
