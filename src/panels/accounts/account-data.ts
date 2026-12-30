@@ -14,6 +14,7 @@ import {
   type AccountSummary,
   type BookInput,
   type Trade,
+  exitLegOf,
 } from '@katanaview/ledger'
 import { modeName, type CloseLeg } from '../ledger-tables/position-book'
 import { feeItemsText, feeText, feeTotalText, instrumentCode } from '../ledger-tables/ledger-view'
@@ -158,21 +159,26 @@ export function accountDetails(
       stoppedAt: p.stoppedAt,
     }
   })
-  const orders: (Order & { instrument: string; slice: boolean })[] = active.map((o) => ({
-    id: o.id,
-    slice: !!o.slice,
-    instrument: o.instrument,
-    symbol: instrumentCode(o.instrument),
-    side: o.side,
-    type: o.type === 'stop' || o.type === 'stop_limit' ? 'conditional' : o.type,
-    price: nullable(o.price),
-    triggerPrice: nullable(o.stopPrice),
-    quantity: Number(o.qty),
-    filled: Number(o.filledQty),
-    status: o.state === 'partial' ? 'partial' : o.stopPrice !== null ? 'pending' : 'open',
-    time: o.createdAt,
-    pricePrecision: input.pricePlaces?.(o.instrument) ?? undefined,
-  }))
+  const orders: (Order & { instrument: string; slice: boolean })[] = active.map((o) => {
+    const exit = exitLegOf(o)?.leg
+    // 仓位的止盈止损单写自己的名字（account-labels.ts 的 type 有这两项）。带委托价的止损限价单照旧写「条件」，要同时看两个价。
+    const named = exit && (o.price === null) !== (o.stopPrice === null) ? exit : null
+    return {
+      id: o.id,
+      slice: !!o.slice,
+      instrument: o.instrument,
+      symbol: instrumentCode(o.instrument),
+      side: o.side,
+      type: named ? (named as Order['type']) : o.type === 'stop' || o.type === 'stop_limit' ? 'conditional' : o.type,
+      price: nullable(named ? (o.price ?? o.stopPrice) : o.price),
+      triggerPrice: nullable(o.stopPrice),
+      quantity: Number(o.qty),
+      filled: Number(o.filledQty),
+      status: o.state === 'partial' ? 'partial' : o.stopPrice !== null ? 'pending' : 'open',
+      time: o.createdAt,
+      pricePrecision: input.pricePlaces?.(o.instrument) ?? undefined,
+    }
+  })
   // A 股模拟盘是现金账户（#3044，P12 的盘中估算）：换成现金账户的几项，跟账户条同一份
   const cash = account.source === 'paper' && account.paper?.market === 'ashare' && summary ? cashView() : null
   function cashView() {

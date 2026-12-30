@@ -160,7 +160,7 @@ describe('OKX 原生算法父单', () => {
   it.each([twap, iceberg, chase])('$kind 只发一次，参数和数量按交易所口径，保存算法号且禁止改单', async (method) => {
     const { submit, amend, rest, updates } = fixture(method)
     expect(submit().ok).toBe(true)
-    await Promise.resolve()
+    await vi.waitFor(() => expect(updates).toHaveLength(1))
     const { kind, ...fields } = method
     expect(rest.submitAlgo).toHaveBeenCalledTimes(1)
     expect(rest.submitAlgo.mock.calls[0]?.[0]).toEqual({
@@ -216,6 +216,49 @@ describe('OKX 原生算法父单', () => {
     expect(updates.at(-1)).toMatchObject({ orders: [{ exchangeOrderId: 'parent', state: 'working' }], settled: ['1'] })
     expect(rest.order).not.toHaveBeenCalled()
     expect(rest.submitAlgo).not.toHaveBeenCalled()
+  })
+
+  // 收单时限 60 秒（venue.ts 的 LANDS_MS）；3 秒问一次
+  describe.each([twap, { kind: 'pullback' }])('$kind 下单没有回话、交易所一直说没有', (method) => {
+    const lost = async (known: boolean) => {
+      vi.useFakeTimers()
+      const rig = fixture(method)
+      rig.rest.submitAlgo.mockResolvedValue({ kind: 'unknown', message: 'timeout' })
+      rig.rest.submit.mockResolvedValue({ kind: 'unknown', message: 'timeout' })
+      rig.rest.algoOrder.mockResolvedValue({ kind: 'ok', data: null })
+      rig.rest.order.mockResolvedValue({ kind: 'ok', data: null })
+      rig.submit()
+      if (known) rig.order.exchangeOrderId = 'parent'
+      const settled = () => rig.updates.filter((update) => update.settled)
+      await vi.advanceTimersByTimeAsync(59_000)
+      expect(settled()).toEqual([])
+      await vi.advanceTimersByTimeAsync(10_000)
+      return { ...rig, settled }
+    }
+
+    it('过了收单时限才记未送达，不重发', async () => {
+      const { venue, rest, settled } = await lost(false)
+      expect(settled()).toMatchObject([{ orders: [{ orderId: '1', state: 'rejected' }], settled: ['1'] }])
+      expect(rest.submitAlgo.mock.calls.length + rest.submit.mock.calls.length).toBe(1)
+      venue.dispose()
+    })
+
+    it('已经有过委托号的，过了时限也一直留着待核实', async () => {
+      const { venue, settled } = await lost(true)
+      expect(settled()).toEqual([])
+      venue.dispose()
+    })
+  })
+
+  it('下单受理了却没给算法号：过一会儿自己去查，补上算法号', async () => {
+    vi.useFakeTimers()
+    const { venue, submit, rest, updates } = fixture(twap)
+    rest.submitAlgo.mockResolvedValue({ kind: 'ok', data: { ...ack, algoId: '' } })
+    rest.algoOrder.mockResolvedValue({ kind: 'ok', data: { ...ack, instId, state: 'live' } })
+    submit()
+    await vi.advanceTimersByTimeAsync(4_000)
+    expect(updates.at(-1)).toMatchObject({ orders: [{ exchangeOrderId: 'parent' }], settled: ['1'] })
+    venue.dispose()
   })
 
   it('撤单受理后等父单明确撤销，不撤第一张子单', async () => {

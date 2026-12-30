@@ -4907,6 +4907,11 @@ msgstr "K 当天上穿 D（9-3-3），且 D 在 30 以下的低位。"
 msgid "K 线交易"
 msgstr "K 线交易"
 
+#. placeholder {0}: current.error
+#: src/shell/trade-review/TradeChart.tsx
+msgid "K 线没取到：{0}"
+msgstr "K 线没取到：{0}"
+
 #: src/connections/connect/connection.ts
 msgid "k-atana 文件夹"
 msgstr "k-atana 文件夹"
@@ -5800,6 +5805,11 @@ msgstr "OKX 没有通过验证：{detail}"
 #: packages/service/src/exchanges/okx/liquidations.ts
 msgid "service.okx.noSpotLiquidations"
 msgstr "OKX 现货没有强平推送，只有永续有"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.spotPairOneSide"
+msgstr "OKX 现货的止盈和止损是同一张单，不能只去掉一边；请两边一起去掉，再重新设要留的那一边"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/trade/venue.ts
@@ -22160,6 +22170,10 @@ msgctxt "tooltip"
 msgid "本次打开页面以来，这个 Agent 被拒绝的调用数"
 msgstr "本次打开页面以来，这个 Agent 被拒绝的调用数"
 
+#: src/shell/trade-review/TradeChart.tsx
+msgid "本笔价格图"
+msgstr "本笔价格图"
+
 #: src/shell/trade-review/TradeReview.tsx
 msgid "本笔成交"
 msgstr "本笔成交"
@@ -23356,6 +23370,7 @@ msgid "正在取 {0, plural, other {# 只}}的分钟 K 并重放…"
 msgstr "正在取 {0, plural, other {# 只}}的分钟 K 并重放…"
 
 #: src/analysis/adapters/RpsHoverCard.tsx
+#: src/shell/trade-review/TradeChart.tsx
 msgid "正在取 K 线…"
 msgstr "正在取 K 线…"
 
@@ -24894,6 +24909,10 @@ msgstr "没有连接提供日 K"
 #: src/analysis/adapters/RpsHoverCard.tsx
 msgid "没有连接提供这只票的 K 线"
 msgstr "没有连接提供这只票的 K 线"
+
+#: src/shell/trade-review/TradeChart.tsx
+msgid "没有连着这个品种的行情，看不到价格图"
+msgstr "没有连着这个品种的行情，看不到价格图"
 
 #: src/analysis/brief/book.ts
 msgid "没有那天的数：{reason}"
@@ -29145,6 +29164,10 @@ msgstr "行情没取到"
 #: packages/service/src/exchanges/alpaca/manager.ts
 msgid "service.alpaca.badFeed"
 msgstr "行情源只能是 iex 或 sip"
+
+#: src/shell/trade-review/TradeChart.tsx
+msgid "行情源没有这段时间的 K 线"
+msgstr "行情源没有这段时间的 K 线"
 
 #: src/shell/alerts/alert-notify.ts
 msgid "行情超过 90 秒没来，现在没在盯"
@@ -33870,6 +33893,7 @@ msgstr "重要程度 {level}"
 #: src/shell/connections/AshareRoutingPane.tsx
 #: src/shell/connections/ConnectionRow.tsx
 #: src/shell/Gate.tsx
+#: src/shell/trade-review/TradeChart.tsx
 #: src/ui/loading-texts.ts
 msgid "重试"
 msgstr "重试"

@@ -18,6 +18,10 @@
   Windows 上要用 `pnpm test:quick` 启动（直接 `node scripts/test-quick.mjs` 拿不到 pnpm 的路径，会直接退出说明）。
 - **单个功能的验收命令写在[功能表](../product/features.md)备注里**，按功能名查：`pnpm decisions "止盈止损"`。例：止盈止损
   `pnpm test:exits`（A 股、永续两个市场的模拟盘）。
+- **机器忙时也要稳**（#3624，不靠重试、不放长等待）：
+  - 单测里起开发服务器加真浏览器的，起好以后先用 [warmUp](../../src/ui/browser-test-support.ts) 打开一次：第一次编译算准备工作，在 `beforeAll` 里做完。
+  - 假 HTTP 服务器用 [listenFake](../../packages/service/src/dev/listen-fake.ts) 监听：不主动关空闲连接，测试卡住几秒也不会 `ECONNRESET`。
+  - 产品是「几秒内最多试 N 次」的，端到端只断言先后顺序和上限；正好 N 次在单元测试里用假时钟断言（例：`direct.test.ts` 的「平仓前撤挂单」）。
 - **单测的隔离**：`vite.config.ts` 的 `test.projects` 分两个 project。`shared` 不隔离（同一 worker 里的文件共用已求值的模块，全量约省三分之一时间），
   `isolated` 每个文件一个全新环境。依赖全局单例、`vi.mock` 状态或端口的测试放进 `ISOLATED` 列表；新测试若在 `shared` 里被别的文件带红，把它加进去，别靠放宽断言。
 - **结构检查**（`pnpm lint:structure`，`pnpm test` 会先跑）：命名、组件文件与组件同名、依赖方向。规则改动要单独提交、写明理由。

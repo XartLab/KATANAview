@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { test, expect } from 'vite-plus/test'
+import { test, expect, vi } from 'vite-plus/test'
 import fc from 'fast-check'
-import { createGateway, type GatewayResult, type OrderRequest } from '@katanaview/execution'
+import { clientOrderIdOf, createGateway, type GatewayResult, type OrderRequest } from '@katanaview/execution'
 import { createFakeReplayPort, createVenueSpy, rawPrint } from '@katanaview/execution/testing'
-import { createLedger, createMemoryPort, dec, type Order } from '@katanaview/ledger'
+import { createLedger, createMemoryPort, dec, DIRECT_EXCHANGES, type Order } from '@katanaview/ledger'
 import { boot, SPOT } from '../packages/execution/src/testing/spot-venue.ts'
 import { spotSellableOf } from '../src/panels/ledger-tables/spot-sellable.ts'
 import type { Instrument } from '@katanaview/market/instruments'
@@ -11,6 +11,7 @@ import { orderContracts } from '../src/panels/kit/order/order-ticket-qty.ts'
 import { paperRequest } from '../src/panels/order-ticket/paper-draft.ts'
 import { permittedSize, verdict, type Market, type Offer } from '../packages/execution/src/testing/order-book-model.ts'
 import { guard, lab, live, type Lab, type Seed } from './order-lab.ts'
+import { exchangeLab, SIDES, TIMEOUT_MS, type Fate } from './order-lab-exchange.ts'
 
 const markets: Market[] = [
   { ref: '600519.XSHG', kind: 'stock', min: 100, step: 100, band: 1 },
@@ -1002,3 +1003,194 @@ async function checkVenueSlices(market: Market, source: 'paper' | 'replay' | 'ba
     ledger.close()
   }
 }
+
+// ---- 真交易所的场所：丢回执、回报迟到重复乱序、断线后补发（#3585、#3522） ----
+
+type Exchange = (typeof DIRECT_EXCHANGES)[number]
+type NetStep =
+  /** exits 有值就随单带止盈止损，值是止盈止损那两张路上的遭遇。 */
+  | { do: 'place'; type: 'limit' | 'market' | 'stop'; fate: Fate; exits?: Fate }
+  | { do: 'wait'; ms: number }
+  | { do: 'offline' }
+  | { do: 'online'; resend: boolean }
+  | { do: 'cancel'; which: number }
+  | { do: 'fill'; which: number }
+
+function netSteps(windowMs: number): fc.Arbitrary<NetStep[]> {
+  const orNull = (max: number) => fc.option(fc.integer({ min: 0, max }), { freq: 2 })
+  const fate = fc.record({
+    lands: orNull(windowMs - 1),
+    reply: orNull(200),
+    givesUp: fc.integer({ min: 1, max: TIMEOUT_MS }),
+    push: fc.integer({ min: 0, max: 3_000 }),
+    pushes: fc.integer({ min: 0, max: 3 }),
+  })
+  const place = fc.oneof<fc.Arbitrary<NetStep>[]>(
+    fc.record({
+      do: fc.constant('place' as const),
+      type: fc.constantFrom('limit' as const, 'market' as const, 'stop' as const),
+      fate,
+    }),
+    fc.record({
+      do: fc.constant('place' as const),
+      type: fc.constantFrom('limit' as const, 'market' as const),
+      fate,
+      exits: fate,
+    }),
+  )
+  const which = fc.nat({ max: 5 })
+  const step = fc.oneof<fc.WeightedArbitrary<NetStep>[]>(
+    { weight: 4, arbitrary: place },
+    {
+      weight: 4,
+      arbitrary: fc.record({ do: fc.constant('wait' as const), ms: fc.integer({ min: 1, max: windowMs }) }),
+    },
+    { weight: 1, arbitrary: fc.record({ do: fc.constant('offline' as const) }) },
+    { weight: 1, arbitrary: fc.record({ do: fc.constant('online' as const), resend: fc.boolean() }) },
+    { weight: 1, arbitrary: fc.record({ do: fc.constant('cancel' as const), which }) },
+    { weight: 1, arbitrary: fc.record({ do: fc.constant('fill' as const), which }) },
+  )
+  return fc.array(step, { minLength: 2, maxLength: 14, size: 'max' })
+}
+
+/**
+ * 四条性质：交易所里有的单，台账不记「未送达」；分不清的报待核实；同一个意图只发一次；最后台账和交易所对得上。
+ */
+async function playNet(provider: Exchange, steps: NetStep[], reached: (what: string) => void) {
+  vi.useFakeTimers({ now: Date.UTC(2026, 11, 30) })
+  let fate: Fate = { lands: 0, reply: 0, givesUp: 1, push: 0, pushes: 1 }
+  /** 入场单成交以后才发的止盈止损用这个。 */
+  let exits: Fate | null = null
+  const l = await exchangeLab(
+    provider,
+    () => {
+      const now = fate
+      if (exits) fate = exits
+      return now
+    },
+    reached,
+  )
+  const asked: string[] = []
+  const heldOf = (id: string) => l.book.find((item) => item.clientId === clientOrderIdOf(id))
+  const unverified = (id: string) => l.unverified().some((item) => item.orderId === id)
+  const check = () => {
+    for (const id of l.orders.keys()) {
+      const order = l.orders.get(id)
+      const missing = order?.comment?.includes('未送达') === true
+      expect(missing && heldOf(id), '交易所里有的单记成了未送达').toBeFalsy()
+      const lostAt = l.book.lost.get(clientOrderIdOf(id))
+      // 状态推到界面这边最多慢这么一会儿
+      if (order && live(order) && lostAt !== undefined && Date.now() - lostAt > 100 && !heldOf(id))
+        expect(unverified(id), '没有回话的单没有报待核实').toBe(true)
+    }
+  }
+  try {
+    await vi.advanceTimersByTimeAsync(50)
+    for (const step of steps) {
+      if (step.do === 'place') {
+        fate = step.fate
+        exits = step.exits ?? null
+        const placed = await l.place(step.type, step.exits !== undefined)
+        if (placed.ok) asked.push(placed.id!)
+        else expect(l.book.net.up, JSON.stringify(placed.message)).toBe(false)
+      } else if (step.do === 'wait') await vi.advanceTimersByTimeAsync(step.ms)
+      else if (step.do === 'offline') l.offline()
+      else if (step.do === 'online') l.online(step.resend)
+      else if (step.do === 'cancel') {
+        const id = asked[step.which]
+        if (id && unverified(id)) reached('待核实时撤单')
+        if (id) void l.cancel(id)
+      } else {
+        const held = l.book.orders[step.which]
+        if (held?.kind === 'order') l.book.end(held, 'filled')
+      }
+      await vi.advanceTimersByTimeAsync(1)
+      check()
+    }
+    // 连回来，等过所有时限
+    await vi.advanceTimersByTimeAsync(100)
+    l.online()
+    await vi.advanceTimersByTimeAsync(l.side.windowMs * 2 + 30_000)
+    // 这一份才报来的成交会再发出止盈止损，它们也要等过时限
+    l.online()
+    await vi.advanceTimersByTimeAsync(l.side.windowMs * 2 + 30_000)
+    check()
+    const legs = [...l.orders.values()].filter(guard)
+    const own = [...asked, ...legs.map((order) => order.id)].map(clientOrderIdOf)
+    expect(
+      [...l.book.sent.keys()].filter((id) => !own.includes(id)),
+      '发过的号都是用户下的，或随单带的止盈止损',
+    ).toEqual([])
+    // 自己发出去的止盈止损：台账写着挂着的，交易所里就要真有（没发的、随入场单一起的不在这里）
+    for (const order of legs)
+      if (live(order) && l.book.sent.has(clientOrderIdOf(order.id)))
+        expect(heldOf(order.id)?.state, `台账写着挂着的${order.type === 'limit' ? '止盈' : '止损'}`).toBe('working')
+    expect(
+      [...l.book.sent.values()].every((n) => n === 1),
+      '每张只发一次',
+    ).toBe(true)
+    expect(l.unverified(), '最后没有待核实的').toEqual([])
+    expect(asked.map((id) => ({ id, state: l.orders.get(id)?.state }))).toEqual(
+      asked.map((id) => ({ id, state: heldOf(id)?.state ?? 'rejected' })),
+    )
+  } finally {
+    l.close()
+    vi.useRealTimers()
+  }
+}
+
+// pnpm check:orders --replay okx 3585 <路径>：只重放那一个反例
+const [replayOn, replaySeed, replayPath] = (process.env.ORDER_REPLAY ?? '').split(' ')
+
+test.each(DIRECT_EXCHANGES)(
+  `${mode} order model %s 丢回执、迟到、重复、乱序、断线补发`,
+  async (provider) => {
+    if (replayOn && replayOn !== provider) return
+    const seen = new Map<string, number>()
+    const reached = (what: string) => void seen.set(what, (seen.get(what) ?? 0) + 1)
+    const { windowMs } = SIDES[provider]
+    // 最要紧的几种每次都先走到：连接一断就知道没回话、交易所压着时限才收下；旧推送排在成交后面；断线后补发
+    const lost = { lands: windowMs - 1, reply: null, givesUp: 5, push: 0, pushes: 0 }
+    const examples: [NetStep[]][] = [
+      ...(['limit', 'market', 'stop'] as const).map((type): [NetStep[]] => [[{ do: 'place', type, fate: lost }]]),
+      [
+        [
+          { do: 'place', type: 'limit', fate: { lands: 0, reply: 0, givesUp: 5, push: 500, pushes: 3 } },
+          { do: 'wait', ms: 600 },
+          { do: 'fill', which: 0 },
+          { do: 'wait', ms: 2_000 },
+          { do: 'offline' },
+          { do: 'online', resend: true },
+        ],
+      ],
+    ]
+    const property = fc.asyncProperty(netSteps(windowMs), (steps) => playNet(provider, steps, reached))
+    const result = await fc.check(property, {
+      examples,
+      ...(replayOn
+        ? { seed: Number(replaySeed), path: replayPath, endOnFailure: true }
+        : { seed: 3585 + shard!, numRuns: examples.length + Math.ceil((runs * 10) / shards!) }),
+    })
+    console.log('覆盖', provider, JSON.stringify(Object.fromEntries(seen)))
+    if (result.failed)
+      throw Error(
+        [
+          `重放：pnpm check:orders --replay ${provider} ${result.seed} ${result.counterexamplePath}`,
+          `步骤：${JSON.stringify(result.counterexample?.[0])}`,
+          String(result.errorInstance),
+        ].join('\n'),
+      )
+    if (replayOn) return
+    for (const what of [
+      '丢回执、收下了',
+      '丢回执、没收下',
+      '查过没有、随后才收下',
+      '重复推送',
+      '乱序推送',
+      '断线后补发',
+      '待核实时撤单',
+    ])
+      expect(seen.get(what), what).toBeGreaterThan(0)
+  },
+  deep ? 600_000 : 60_000,
+)

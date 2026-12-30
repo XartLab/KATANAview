@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
 .kc-today {
   box-sizing: border-box;
   width: 100%;
@@ -189,15 +190,8 @@
   overflow: visible;
 }
 .kc-today-legend {
-  position: absolute;
-  right: 0;
-  top: 0;
-  z-index: 1;
-  pointer-events: none;
   font-size: var(--text-caption-size);
-  line-height: 1.2;
   color: var(--ink-300);
-  background: var(--kc-surface);
 }
 .kc-today-news {
   padding-inline: 8px;

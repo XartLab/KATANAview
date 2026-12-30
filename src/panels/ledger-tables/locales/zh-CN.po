@@ -1716,8 +1716,16 @@ msgid "市价"
 msgstr "市价"
 
 #: src/panels/ledger-tables/QuickTrade.tsx
+msgid "市价买"
+msgstr "市价买"
+
+#: src/panels/ledger-tables/QuickTrade.tsx
 msgid "市价买入 {shown} {base}"
 msgstr "市价买入 {shown} {base}"
+
+#: src/panels/ledger-tables/QuickTrade.tsx
+msgid "市价卖"
+msgstr "市价卖"
 
 #: src/panels/ledger-tables/QuickTrade.tsx
 msgid "市价卖出 {shown} {base}"
@@ -2676,6 +2684,7 @@ msgstr "止损会立刻触发，请核对方向和价格"
 msgid "止损限价"
 msgstr "止损限价"
 
+#: src/panels/ledger-tables/ledger-view.ts
 #: src/panels/ledger-tables/ProtectDialog.tsx
 #: src/panels/ledger-tables/ProtectionLevels.tsx
 msgid "止盈"

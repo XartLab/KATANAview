@@ -78,6 +78,10 @@ msgid "上月"
 msgstr "上月"
 
 #: src/panels/all-prices/AllPricesBody.tsx
+msgid "上次结果"
+msgstr "上次结果"
+
+#: src/panels/all-prices/AllPricesBody.tsx
 msgid "不支持"
 msgstr "不支持"
 
@@ -240,8 +244,16 @@ msgid "正在汇总这段时间的成交"
 msgstr "正在汇总这段时间的成交"
 
 #: src/panels/all-prices/AllPricesBody.tsx
+msgid "正在重新汇总"
+msgstr "正在重新汇总"
+
+#: src/panels/all-prices/AllPricesBody.tsx
 msgid "汇总中…"
 msgstr "汇总中…"
+
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "汇总失败"
+msgstr "汇总失败"
 
 #: src/panels/all-prices/AllPricesBody.tsx
 msgid "没取到"

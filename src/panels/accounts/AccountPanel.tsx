@@ -31,7 +31,7 @@ import { formatMoneyAmount, formatPrice, formatQty, type Account, type Ledger, t
 import { OrderBracketsButton } from './OrderBracketsButton'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
-import { levelSnapshot } from '../ledger-tables/position-levels'
+import { exitCover } from '../ledger-tables/position-levels'
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import { isLiquidation, pricingText, pricingTitle, tradeSideText } from '../ledger-tables/ledger-view'
 import { IntradayMark } from '../ledger-tables/IntradayMark'
@@ -268,23 +268,32 @@ export function AccountPanel({
       [showProtection, accountId],
     ),
   )
-  const protection = new Map<string, string>()
+  const protection = new Map<string, { text: string; short: boolean }>()
   if (showProtection) {
     for (const { id, closeLeg } of positions) {
       if (!closeLeg) continue
-      const { levels } = levelSnapshot(exits.get(closeLeg.instrument) ?? [], closeLeg, closeLeg.qty)
-      const count = levels.length
-      const status =
-        count === 0
+      const own = exits.get(closeLeg.instrument) ?? []
+      const { stopLoss, takeProfit, short, levels: count } = exitCover(own, closeLeg, closeLeg.qty)
+      const held = closeLeg.qty.replace(/^-/, '')
+      const text =
+        stopLoss === null && takeProfit === null
           ? t`未设保护`
-          : count > 1
-            ? t`保护 ${count} 档`
-            : !levels[0]!.stopLoss
-              ? t`仅止盈`
-              : !levels[0]!.takeProfit
-                ? t`仅止损`
-                : t`止盈止损 1 档`
-      protection.set(id, status)
+          : short
+            ? stopLoss === null
+              ? t`止盈只护住 ${takeProfit} / ${held}`
+              : takeProfit === null
+                ? t`止损只护住 ${stopLoss} / ${held}`
+                : stopLoss === takeProfit
+                  ? t`止盈止损只护住 ${stopLoss} / ${held}`
+                  : t`止损护住 ${stopLoss}、止盈 ${takeProfit} / ${held}`
+            : count > 1
+              ? t`保护 ${count} 档`
+              : stopLoss === null
+                ? t`仅止盈`
+                : takeProfit === null
+                  ? t`仅止损`
+                  : t`止盈止损 1 档`
+      protection.set(id, { text, short })
     }
   }
   if (!bit && account.external?.provider === 'bit')

@@ -152,7 +152,7 @@ test('J06 计划并下一笔带止损止盈的单', { tag: '@feature:下单时�
     await expect(rows).toHaveCount(3)
     await expect(rows.filter({ hasText: '买入市价' })).toContainText('已成交')
     await expect(rows.filter({ hasText: '卖出止损' })).toContainText('59,000.0')
-    await expect(rows.filter({ hasText: '卖出限价' })).toContainText('62,000.0')
+    await expect(rows.filter({ hasText: '卖出止盈' })).toContainText('62,000.0')
     // 图上画出持仓线和两条保护线
     await expect(chart(page).getByRole('list', { name: '图上的交易线' }).getByRole('listitem')).toHaveText([
       /^多 0\.01 /,
@@ -251,7 +251,8 @@ test('J06 交易首屏在本机模拟盘挂限价单并从账户撤单', async (
   await page.getByRole('button', { name: '新建', exact: true }).click()
   await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
   await page.getByRole('menuitem', { name: '交易', exact: true }).click()
-  await expect(orderTicket.getByRole('tab', { name: '限价', exact: true })).toHaveAttribute('aria-selected', 'true')
+  // 上次选的是市价，新开的下单面板沿用，不退回限价
+  await expect(orderTicket.getByRole('tab', { name: '市价', exact: true })).toHaveAttribute('aria-selected', 'true')
   await expect(ticket).toContainText('SIM1USDT.P')
   await expect(account.getByRole('tab', { name: /^仓位/ })).toHaveText(/仓位\s*1/)
 })
@@ -304,12 +305,18 @@ test('J06 模拟盘从图表右键将市价票据切到指定限价，只生成�
   await account.getByRole('tab', { name: '全部委托' }).click()
   await expect(account).toContainText('还没有订单')
 
+  // 上次选的是市价时也一样：图上点了价就是限价单，新窗格不能恢复成市价发出去。
+  await form.getByRole('tab', { name: '市价', exact: true }).click()
+  await expect(price).toHaveCount(0)
   // 关闭票据再选价，新窗格要接住挂载前送到的价格。
   await ticket.locator('.kc-panel-header').getByRole('button', { name: '关闭', exact: true }).click()
   await expect(ticket).toHaveCount(0)
   const reopened = await pickPrice()
+  await expect(form.getByRole('tab', { name: '限价', exact: true })).toHaveAttribute('aria-selected', 'true')
   await expect(price).toBeVisible()
   await expect.poll(async () => Number((await price.inputValue()).replaceAll(',', ''))).toBe(reopened)
+  // 点价也算选了限价，下次打开不会又变回市价
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('katana.orderTicket.lastType'))).toBe('limit')
   await expect(account).toContainText('还没有订单')
 })
 

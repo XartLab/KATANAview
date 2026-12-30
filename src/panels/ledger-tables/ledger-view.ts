@@ -29,6 +29,7 @@ import {
   TERMINAL_ORDER_STATES,
   bracketEntryOf,
   exitLegOf,
+  type ExitLegName,
   type TriggerPxType,
   type Account,
   type AccountSource,
@@ -92,10 +93,14 @@ export const isLiquidation = (row: Pick<Trade, 'pricing'>): boolean => row.prici
 export const tradeSideText = (row: Pick<Trade, 'side' | 'pricing'>): string =>
   i18n._((isLiquidation(row) ? LIQUIDATION_SIDE_NAMES : SIDE_NAMES)[row.side])
 /** 一张委托的方向和类型：「买入限价」，强平的写「强平卖出」。 */
-export const orderKindText = (order: Pick<Order, 'side' | 'type' | 'slice'> & { liquidation?: unknown }): string =>
+/** 仓位的止盈止损单写「卖出止盈」，不写「卖出限价」：跟自己挂的限价单要分得开。 */
+const EXIT_KIND_NAMES: Record<ExitLegName, MessageDescriptor> = { takeProfit: msg`止盈`, stopLoss: msg`止损` }
+export const orderKindText = (
+  order: Pick<Order, 'side' | 'type' | 'slice'> & { liquidation?: unknown; exit?: { leg: ExitLegName } | null },
+): string =>
   order.liquidation
     ? i18n._(LIQUIDATION_SIDE_NAMES[order.side])
-    : `${i18n._(SIDE_NAMES[order.side])}${i18n._(order.slice ? SLICE_NAMES[order.slice.method.kind] : ORDER_TYPE_NAMES[order.type])}`
+    : `${i18n._(SIDE_NAMES[order.side])}${i18n._(order.slice ? SLICE_NAMES[order.slice.method.kind] : order.exit ? EXIT_KIND_NAMES[order.exit.leg] : ORDER_TYPE_NAMES[order.type])}`
 const SLICE_NAMES: Record<NonNullable<Order['slice']>['method']['kind'], MessageDescriptor> = {
   twap: msg`时间加权均价`,
   smart_iceberg: msg`智能冰山`,
@@ -419,6 +424,8 @@ export type OrderTableRow = {
   stalled: boolean
   side: Side
   type: OrderType
+  /** 仓位的止盈止损单是哪一边；普通单是 null。 */
+  exit?: { leg: ExitLegName } | null
   time: number
   price: string | null
   stopPrice: string | null
@@ -510,6 +517,7 @@ export function orderRows(
     stalled: false,
     side: order.side,
     type: order.type,
+    exit: exitLegOf(order),
     time: order.createdAt,
     price: order.price,
     stopPrice: order.stopPrice,

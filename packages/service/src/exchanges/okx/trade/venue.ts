@@ -18,6 +18,8 @@ import { type Message } from '@katanaview/market/wire/message'
 import type { OkxMeta } from '../mapping.ts'
 import type { OkxOrderRaw } from '../account/types.ts'
 import type {
+  OkxAck,
+  OkxAlgoAck,
   OkxAlgoParams,
   OkxAlgoRaw,
   OkxAmendAttachAlgo,
@@ -28,6 +30,7 @@ import type {
   OkxTradeRest,
 } from './rest.ts'
 import type { TradeOutcome } from '../../direct.ts'
+import { createUnanswered, wasThere, type Answer } from '../../unanswered.ts'
 
 export type EnvPrices = { mark: Omit<MarkPrices, 'close'>; quotes: Omit<TickerQuotes, 'close'> }
 
@@ -156,7 +159,13 @@ const HINTS: Record<string, string> = {
   '51010': '账户模式不支持合约：到 OKX「交易设置 › 账户模式」改成合约模式（单币种保证金）（菜单名待核对）',
 }
 
-/** 没有回话的平仓、止损、市价单隔这么久核实一次。 */
+/**
+ * 没回话的单，OKX 最晚多久还可能收下（unanswered.ts）：请求的时间戳跟它的钟差 30 秒以内都收，超过才拒（50102）；
+ * 我们的钟最多能快 30 秒，合起来是发出后 60 秒。2026-12-30 读自 https://www.okx.com/docs-v5/en/ 的「REST Authentication」。
+ * 请求头 expTime 能把它缩短，但只管普通单的下单和改单，条件单没有。
+ */
+const LANDS_MS = 60_000
+/** 改止盈止损没有回话时，隔这么久核实一次；数字的依据同 unanswered.ts 的 ASK_MS。 */
 const VERIFY_SOON_MS = 3_000
 
 /** 撤单收下了、查回来却还挂着：隔这么久再查。 */
@@ -471,20 +480,24 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
   ) {
     const legs = order.bracket ?? order.oco
     const ids = [...new Set([order.id, legs?.takeProfit?.id, legs?.stopLoss?.id])].filter((id) => id !== undefined)
-    const outcome = await ('algoClOrdId' in params ? session.rest.submitAlgo(params) : session.rest.submit(params))
+    const outcome = await unanswered.sending<TradeOutcome<OkxAck | OkxAlgoAck>>(order.id, () =>
+      'algoClOrdId' in params ? session.rest.submitAlgo(params) : session.rest.submit(params),
+    )
     const at = now()
     if (outcome.kind === 'ok' && nativeMethod(order)) {
       const current = lookup.order(order.id)
       if (!current || current.endedAt != null) return
-      if (!('algoId' in outcome.data) || !outcome.data.algoId) return emit({ unverified: ids })
+      if (!('algoId' in outcome.data) || !outcome.data.algoId) {
+        emit({ unverified: ids })
+        return unanswered.lost(order.id)
+      }
       return emit({ orders: [parentChange(current, outcome.data.algoId)], settled: ids })
     }
     if (outcome.kind === 'ok') return emit({ settled: ids })
     if (outcome.kind === 'unknown') {
       log(`OKX 下单没有回话（${outcome.message}），${order.id} 标待核实，重连后按 clOrdId 核实`)
       emit({ unverified: [order.id] })
-      // 平仓、止损、市价单不能一直悬着（仓位可能没有止损）：不等重连，隔一会儿就去核实
-      if (order.type === 'market' || order.reduceOnly) verifySoon()
+      unanswered.lost(order.id)
       return
     }
     const why = `OKX 拒绝：${outcome.message}（${outcome.code}）${HINTS[outcome.code] ? `。${HINTS[outcome.code]}` : ''}`
@@ -497,79 +510,60 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
 
   // ---- 对账：核实待核实的单 ----
 
-  let soon: ReturnType<typeof setTimeout> | null = null
-  function verifySoon() {
-    if (soon || disposed) return
-    soon = setTimeout(() => {
-      soon = null
-      void verify().then(() => {
-        const urgent = lookup.unverified().some((order) => order.type === 'market' || order.reduceOnly)
-        // 没连上时不空转：连上以后 watch 会来核实
-        if (urgent && options.session() !== null) verifySoon()
-      })
-    }, VERIFY_SOON_MS)
-    ;(soon as { unref?: () => void }).unref?.()
-  }
-
-  let verifying = false
-  async function verify() {
-    if (verifying) return
-    const pending = lookup.unverified().filter((order) => !isAlgoChild(order) || isOcoLeader(order))
-    if (pending.length === 0) return
-    verifying = true
-    try {
-      for (const order of pending) {
+  const unanswered = createUnanswered({
+    landsMs: LANDS_MS,
+    pending: () =>
+      lookup.unverified().filter((order) => {
         const account = lookup.account(order.accountId)
-        const checked = account ? usable(account) : null
-        if (!account || !checked || !checked.ok) continue
-        const meta = metaOf(account, order.instrument)
-        if (meta === 'loading' || meta === null) {
-          if (meta === 'loading' && nativeMethod(order)) verifySoon()
-          continue
+        return account !== undefined && identityOf(account) !== null && (!isAlgoChild(order) || isOcoLeader(order))
+      }),
+    async ask(order) {
+      const account = lookup.account(order.accountId)
+      const checked = account ? usable(account) : null
+      if (!account || !checked?.ok) return 'offline'
+      const meta = metaOf(account, order.instrument)
+      if (meta === 'loading' || meta === null) return 'unknown'
+      if (nativeMethod(order)) return reconcileParent(checked.session.rest, order, meta, false)
+      // 条件单在 OKX 里是算法单，按 algoClOrdId 查（GET /trade/order-algo），不在普通委托里（#1702）
+      const found =
+        isStandaloneStop(order) || isOcoLeader(order)
+          ? await checked.session.rest.algoOrder({ algoClOrdId: lookup.clientId(order.id) })
+          : await checked.session.rest.order({ instId: meta.instId, clOrdId: lookup.clientId(order.id) })
+      if (found.kind !== 'ok') return 'unknown'
+      const booked = lookup.order(order.id) ?? order
+      // 算法单有过委托号或成交的，查不到也不结清：结清就会接着改价
+      if (found.data === null) return order.slice && wasThere(booked) ? 'unknown' : 'missing'
+      if ('algoId' in found.data) {
+        const { state } = found.data
+        const group = groupOf(booked)
+        emit({ orders: group.map((item) => algoState(item, state, now())), settled: group.map((item) => item.id) })
+      } else {
+        if (order.slice) {
+          if (!Object.hasOwn(STATE, found.data.state)) return 'unknown'
+          watchPrice(account, order.instrument)
         }
-        if (nativeMethod(order)) {
-          await reconcileParent(checked.session.rest, order, meta, false)
-          continue
-        }
-        // 条件单在 OKX 里是算法单，按 algoClOrdId 查（GET /trade/order-algo），不在普通委托里（#1702）
-        const found =
-          isStandaloneStop(order) || isOcoLeader(order)
-            ? await checked.session.rest.algoOrder({ algoClOrdId: lookup.clientId(order.id) })
-            : await checked.session.rest.order({ instId: meta.instId, clOrdId: lookup.clientId(order.id) })
-        // 还是没回话或被拒：留着待核实，下次状态变了再试
-        if (found.kind !== 'ok') continue
-        const at = now()
-        const group = [order, ...(isOcoLeader(order) ? siblingsOf(order) : childrenOf(order))]
-        const settled = group.map((item) => item.id)
-        if (found.data !== null && 'algoId' in found.data) {
-          const { state } = found.data
-          emit({ orders: group.map((item) => algoState(item, state, at)), settled })
-          continue
-        }
-        if (found.data === null) {
-          if (order.slice) continue
-          // 交易所说没有这张单：它没有送达（我们不重发）。标未送达并告警
-          log(
-            `OKX 里没有 ${order.id}（clOrdId ${lookup.clientId(order.id)}）：这张单没有送达，已标未送达，不会自动重发`,
-          )
-          emit({
-            orders: group.map((item) =>
-              rejection(item, '未送达：OKX 里没有这张单（发出后没有回话，核实时交易所说没有）', at),
-            ),
-            settled,
-          })
-        } else {
-          if (order.slice) {
-            if (!Object.hasOwn(STATE, found.data.state)) continue
-            watchPrice(account, order.instrument)
-          }
-          emit({ orders: [realState(order, found.data, meta)], settled })
-        }
+        const settled = groupOf(booked).map((item) => item.id)
+        emit({ orders: [realState(booked, found.data, meta)], settled })
       }
-    } finally {
-      verifying = false
-    }
-  }
+      return 'settled'
+    },
+    undelivered(order) {
+      const booked = lookup.order(order.id) ?? order
+      const group = groupOf(booked)
+      const settled = group.map((item) => item.id)
+      if (wasThere(booked)) return emit({ settled })
+      log(`OKX 里没有 ${order.id}（clOrdId ${lookup.clientId(order.id)}）：这张单没有送达，已标未送达，不会自动重发`)
+      const at = now()
+      emit({
+        orders: group.map((item) =>
+          rejection(item, '未送达：OKX 里没有这张单（发出后没有回话，核实时交易所说没有）', at),
+        ),
+        settled,
+      })
+    },
+  })
+  /** 跟着这张一起有结果的：括号单的子单、一对里的另一张。 */
+  const groupOf = (order: Order) => [order, ...(isOcoLeader(order) ? siblingsOf(order) : childrenOf(order))]
 
   /**
    * 核实出来的条件单状态：等触发（live、pause）与已触发（effective，触发后的那张单的成交与状态走 orders 频道、按 algoClOrdId 认领，这里不重复写）
@@ -628,9 +622,9 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
   }
 
   // 拆单的 ordIdList 是多张子单，不能按条件单那样取第一张代替父单。
-  async function reconcileParent(rest: OkxTradeRest, order: Order, meta: OkxMeta, cancel: boolean) {
+  async function reconcileParent(rest: OkxTradeRest, order: Order, meta: OkxMeta, cancel: boolean): Promise<Answer> {
     const client = lookup.clientId(order.id)
-    if (cancellingAlgos.has(client)) return
+    if (cancellingAlgos.has(client)) return 'unknown'
     if (cancel) cancellingAlgos.add(client)
     try {
       const ref = algoRef(order.exchangeOrderId, client)
@@ -642,15 +636,18 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
         sent?.kind === 'ok',
       )
       const current = lookup.order(order.id)
-      if (!current || current.endedAt != null || (!cancel && cancellingAlgos.has(client))) return
+      if (!current || current.endedAt != null) return 'settled'
+      if (!cancel && cancellingAlgos.has(client)) return 'unknown'
       const ids = [order.id]
-      const uncertain = (live = false, change?: VenueOrderChange) => {
+      const uncertain = (live = false, change?: VenueOrderChange): Answer => {
         const why = sent && sent.kind !== 'ok' ? failureText(sent) : '尚未核实算法委托的撤单结果'
         emit({
           orders: change ? [change] : [],
           unverified: ids,
           ...(cancel ? { cancelFailed: [{ orderId: order.id, why, live }] } : {}),
         })
+        // 有过算法号或成交的，查不到也不算没送达
+        return found.kind === 'ok' && found.data === null && !wasThere(current) ? 'missing' : 'unknown'
       }
       const row = found.kind === 'ok' ? found.data : null
       if (
@@ -677,6 +674,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
         settled: ids,
         ...(cancel && change.state === 'canceled' ? { cancelConfirmed: ids } : {}),
       })
+      return 'settled'
     } finally {
       if (cancel) cancellingAlgos.delete(client)
     }
@@ -698,6 +696,8 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       if (found.kind !== 'ok')
         return emit(outcome.kind === 'ok' ? { orders, cancelFailed: failed(false) } : { cancelFailed: failed(false) })
       if (found.data?.state === 'canceled' && outcome.kind !== 'rejected') return emit({ orders, cancelConfirmed: ids })
+      // 下单还没有结果的，查不到不等于没有：它可能随后才到，等核实的结论
+      if (found.data === null && ids.some(unanswered.mayStillLand)) return emit({ cancelFailed: failed(false) })
       if (found.data === null || found.data.state === 'canceled') return emit({ orders, cancelFailed: failed(false) })
       if (isOpen(found.data)) return emit({ cancelFailed: failed(true) })
       const [ordId] = found.data.ordIdList ?? []
@@ -976,7 +976,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
   }
   const stopWatching = options.watch(() => {
     for (const { account, instrument } of awaiting.values()) watchPrice(account, instrument)
-    void verify()
+    unanswered.verify()
   })
 
   // ---- Venue ----
@@ -1377,7 +1377,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       listeners.add(listener)
       if (listeners.size === 1)
         queueMicrotask(() => {
-          if (!disposed) void verify()
+          if (!disposed) unanswered.verify()
         })
       return () => {
         listeners.delete(listener)
@@ -1391,7 +1391,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       amending.clear()
       for (const timer of checks.values()) clearTimeout(timer)
       checks.clear()
-      if (soon) clearTimeout(soon)
+      unanswered.dispose()
       listeners.clear()
     },
   }

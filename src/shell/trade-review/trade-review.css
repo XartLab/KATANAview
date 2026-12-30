@@ -64,7 +64,7 @@
   flex-direction: column;
   /* 时间线按内容占高，多余空间给下方可滚动的逐笔成交。 */
   flex: 0 1 auto;
-  max-height: 50%;
+  max-height: 72%;
   gap: 20px;
   padding: 0 16px 16px;
   overflow: auto;
@@ -142,4 +142,27 @@
 
 .jr-fills [data-side='sell'] {
   color: var(--ask);
+}
+
+.jr-chart {
+  position: relative;
+  flex: none;
+  height: clamp(200px, 34vh, 380px);
+  border: 1px solid var(--line-100);
+}
+
+.jr-chart-view {
+  position: absolute;
+  inset: 0;
+}
+
+.jr-chart > p {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 0;
+  color: var(--ink-300);
 }

@@ -25,7 +25,7 @@ import { useTopOfBook } from '../kit/symbol/use-top-of-book'
 import type { PanelContext } from '../kit/types'
 import { formatDateTimeOrDash } from '../ledger-tables/journal-view'
 import { readAccounts } from '../ledger-tables/ledger-view'
-import { useLedgerRead } from '../ledger-tables/use-ledger'
+import { useAccountsSyncing, useLedgerRead } from '../ledger-tables/use-ledger'
 import { AshareTicketEmpty, openLimitUp } from './AshareTicketEmpty'
 import { tradeEntry } from './no-account'
 import { OrderTicketForm } from './OrderTicketForm'
@@ -85,11 +85,14 @@ function NoAccount({ ctx, trading }: { ctx: PanelContext; trading: TradingState 
   const host = usePanelHost()
   const venues = useSelector(host.execution.store, (state) => state.venues)
   const storage = useSelector(host.execution.store, (state) => state.storage.state)
+  const syncing = useAccountsSyncing()
   const entry = tradeEntry(trading.connected, venues, storage)
   const resolved = useResolvedSymbol(ctx.instance.symbol ?? null)
   const market =
     resolved.state === 'ready' ? paperMarketFor(resolved.instrument) : ctx.instance.symbol ? null : 'crypto'
   const paperMarket = market === 'crypto' ? market : null
+  // 账户还没读回来：不说「没有账户」，等读完再定
+  if (syncing && !trading.replaying) return <PanelState title={t`正在同步账户…`} />
   return (
     <PanelState
       title={trading.replaying ? t`还没有回放账户` : t`没有能下单的账户`}

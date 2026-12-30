@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: The Orders panel can export the full recorded order report for one account, including historical orders, child orders, and rejected intents outside the displayed rows.
+time: 2026-12-29T23:14:49.805886026-08:00

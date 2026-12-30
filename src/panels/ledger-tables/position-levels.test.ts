@@ -7,6 +7,7 @@ import { draftFrom } from './position-protect'
 import {
   distanceOf,
   fromPercent,
+  exitCover,
   levelSnapshot,
   percentage,
   planLevels,
@@ -161,4 +162,67 @@ it.each([
   expect(planLevels([switched], snapshot, spec, '110').error).toContain(name)
   // 取消勾选才是不要这一边
   expect(planLevels([{ ...row, text: undefined }], snapshot, spec, '110').error).toBeNull()
+})
+
+it('护住多少：加仓没跟上、多空、两边不一样、入场单只成交一部分，都按真会卖出的量算', () => {
+  const at = { accountId: 'a', instrument: BTC_PERP.ref, leg: 'net' as const, qty: '1' }
+  let next = 0
+  const order = (patch: Partial<Order>) =>
+    ({
+      ...at,
+      id: `o${++next}`,
+      side: 'sell',
+      type: 'limit',
+      state: 'working',
+      comment: '',
+      filledQty: '0',
+      exchangeOrderId: null,
+      ...patch,
+    }) as Order
+  const exit = (leg: 'takeProfit' | 'stopLoss', qty: string, patch: Partial<Order> = {}) =>
+    order({ qty, comment: legComment(PROTECTION_TAG, leg), ...patch })
+  const count = (orders: Order[], qty: string) => exitCover(orders, at, qty).levels
+  const cover = (orders: Order[], qty: string) => {
+    const { levels: _, ...rest } = exitCover(orders, at, qty)
+    return rest
+  }
+  const tp = (qty: string, patch?: Partial<Order>) => exit('takeProfit', qty, patch)
+  const sl = (qty: string, patch?: Partial<Order>) => exit('stopLoss', qty, patch)
+
+  expect(cover([], '1')).toEqual({ stopLoss: null, takeProfit: null, short: false })
+  expect(cover([tp('0.5'), sl('0.5')], '1')).toEqual({ stopLoss: '0.5', takeProfit: '0.5', short: true })
+  expect(cover([sl('0.5', { side: 'buy' })], '-1')).toEqual({ stopLoss: '0.5', takeProfit: null, short: true })
+  expect(cover([sl('0.4'), tp('0.2')], '1')).toEqual({ stopLoss: '0.4', takeProfit: '0.2', short: true })
+  expect(cover([sl('0.4'), sl('0.6')], '1')).toEqual({ stopLoss: '1', takeProfit: null, short: false })
+  expect(cover([sl('1', { state: 'partial', filledQty: '0.3' })], '1').stopLoss).toBe('0.7')
+
+  const entry = (filledQty: string) => order({ id: 'entry', side: 'buy', state: 'partial', qty: '2', filledQty })
+  const attached = sl('2', {
+    exchangeOrderId: 'bracket:entry',
+    parentId: 'entry',
+    comment: legComment(BRACKET_TAG, 'stopLoss'),
+  })
+  // 原有 1 没保护，加仓 2 先成交 0.5：止损只会卖出 0.5
+  expect(cover([entry('0.5'), attached], '1.5')).toEqual({ stopLoss: '0.5', takeProfit: null, short: true })
+  // 原有 1 已全额保护：合起来正好护住 1.5，不误报
+  expect(cover([sl('1'), entry('0.5'), attached], '1.5')).toEqual({ stopLoss: '1.5', takeProfit: null, short: false })
+  expect(cover([entry('0'), attached], '1').stopLoss).toBeNull()
+  // 带的止盈已经把成交的 0.5 卖掉：止损再触发也没有可卖的
+  const sold = tp('2', {
+    state: 'partial',
+    filledQty: '0.5',
+    exchangeOrderId: 'bracket:entry',
+    parentId: 'entry',
+    comment: legComment(BRACKET_TAG, 'takeProfit'),
+  })
+  expect(cover([entry('0.5'), attached, sold], '1')).toEqual({ stopLoss: null, takeProfit: null, short: false })
+  // 档数跟护住数量数的是同一批单：部分成交的入场单带的一组也算一档，卖完的不算
+  const pair = [tp('1', { id: 'root' }), sl('1', { exchangeOrderId: 'oco:root' })]
+  const second = [attached, { ...sold, filledQty: '0' }]
+  expect(count(pair, '1')).toBe(1)
+  expect(count([...pair, entry('0.5'), ...second], '1.5')).toBe(2)
+  expect(count([...pair, entry('0'), ...second], '1')).toBe(1)
+  expect(count([...pair, entry('0.5'), attached, sold], '1')).toBe(1)
+  // 减仓以后止损单比仓位大：只算到整个仓位
+  expect(cover([tp('0.5'), sl('0.5'), sl('1.5')], '1.5')).toEqual({ stopLoss: '1.5', takeProfit: '0.5', short: true })
 })

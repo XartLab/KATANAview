@@ -3,6 +3,7 @@ import { chromium, expect as expectPage, type Browser } from '@playwright/test'
 import { fileURLToPath } from 'node:url'
 import { createServer, type ViteDevServer } from 'vite'
 import { afterAll, beforeAll, expect, it } from 'vite-plus/test'
+import { warmUp } from '../../ui/browser-test-support'
 
 // Node tests have no DOM renderer: serve an in-memory fixture to the installed browser instead of mocking React hooks.
 const fixture = `
@@ -86,6 +87,7 @@ beforeAll(async () => {
   origin = server.resolvedUrls!.local[0]
   // Windows 上单独的 headless_shell 可能在创建进程时返回 EFTYPE。使用同版 Playwright 完整 Chromium 的无头模式。
   browser = await chromium.launch(process.platform === 'win32' ? { executablePath: chromium.executablePath() } : {})
+  await warmUp(browser, server, '/__tool_card_test__')
 }, 120_000)
 
 afterAll(async () => {

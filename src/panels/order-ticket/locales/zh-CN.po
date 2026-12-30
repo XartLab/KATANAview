@@ -1261,6 +1261,10 @@ msgid "止盈要在入场价盈利的一边、止损在亏损的一边。"
 msgstr "止盈要在入场价盈利的一边、止损在亏损的一边。"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "正在同步账户…"
+msgstr "正在同步账户…"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "正在连接行情…"
 msgstr "正在连接行情…"
 

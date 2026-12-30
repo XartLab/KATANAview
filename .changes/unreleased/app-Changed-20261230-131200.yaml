@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "Click trading in the order book keeps the book visible: the trade bar folds to one line until you open it."
+time: 2026-12-30T05:12:00Z

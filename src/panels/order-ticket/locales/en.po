@@ -1261,6 +1261,10 @@ msgid "止盈要在入场价盈利的一边、止损在亏损的一边。"
 msgstr "Take-profit must be on the profitable side of the entry price, stop-loss on the losing side."
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
+msgid "正在同步账户…"
+msgstr "Syncing accounts…"
+
+#: src/panels/order-ticket/OrderTicketBody.tsx
 msgid "正在连接行情…"
 msgstr ""
 
