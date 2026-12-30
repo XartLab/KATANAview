@@ -10,7 +10,18 @@ import { accountText, readAccounts } from './ledger-view'
 // 批量撤单的唯一入口（图上热键 E / Z / X、交易线右键菜单、快捷交易的撤全部与盘口两边的 ×，#3677）：
 // 撤到止损、让仓位失去保护时先确认；只撤普通挂单直接发。
 
-export type CancelFilter = { side?: 'buy' | 'sell'; kind?: 'limit' | 'stop' }
+/**
+ * 从交易所同步来的单：台账只记限价或市价，认不出它是不是止损限价、移动止损。网关下的单带意图号、止盈止损带 exit、
+ * 算法单的子单带父单号，那些类型是准的。
+ */
+const unknownType = (order: Order) =>
+  !!order.exchangeOrderId &&
+  !order.intentId &&
+  !order.exit &&
+  !order.parentId &&
+  (order.type === 'limit' || order.type === 'market')
+
+export type CancelFilter = { side?: 'buy' | 'sell'; kind?: 'limit' | 'stop'; orders?: string[] }
 
 /**
  * 撤掉这张会不会让仓位失去保护：止损腿和减仓方向的止损单算。止盈单、开仓的条件单不算；
@@ -36,7 +47,11 @@ export function cancelOrders(
   confirm: (request: ConfirmRequest) => void = (request) => ctx.openPanelDialog('orderConfirm', request),
 ): void {
   const { accountId, instrument } = scope
-  const send = () => void noteResult(ctx.instance.id, host.execution.cancelAll(accountId, instrument, filter))
+  const send = (orders?: string[]) =>
+    void noteResult(
+      ctx.instance.id,
+      host.execution.cancelAll(accountId, instrument, orders ? { ...filter, orders } : filter),
+    )
   // 锁着时网关本来就不撤保护单。
   if (host.execution.store.state.locked) return send()
   // 筛法同网关的 cancelAll。
@@ -50,16 +65,23 @@ export function cancelOrders(
   )
   const held = host.execution.positions(accountId).filter((row) => row.instrument === instrument)
   const stops = going.filter((order) => losesProtection(order, going, held)).length
-  if (stops === 0) return send()
+  // 认不出类型的按止损处理：先问。
+  const unknown = going.filter(unknownType).length
+  if (stops === 0 && unknown === 0) return send()
   const account = readAccounts(host.ledger).find((item) => item.id === accountId)
   const total = going.length
+  const counted =
+    stops > 0 ? t`${instrument} 撤 ${total} 张挂单，其中 ${stops} 张是止损` : t`${instrument} 撤 ${total} 张挂单`
+  const note = unknown > 0 ? [t`类型未知 ${unknown} 张（交易所同步来的单，可能是止损）`] : []
+  // 只撤框里数过的这几张：框开着时新挂的止损不能跟着撤掉
+  const listed = going.map((order) => order.id)
   const request: ConfirmRequest = {
     side: 'sell',
-    title: t`撤单会撤掉止损`,
+    title: stops > 0 ? t`撤单会撤掉止损` : t`撤单可能撤掉止损`,
     description: t`止损撤掉以后，仓位就没有这道保护了。`,
     confirmLabel: t`确认撤单`,
-    lines: [t`${instrument} 撤 ${total} 张挂单，其中 ${stops} 张是止损`, account ? accountText(account) : accountId],
-    run: send,
+    lines: [counted, ...note, account ? accountText(account) : accountId],
+    run: () => send(listed),
   }
   confirm(request)
 }

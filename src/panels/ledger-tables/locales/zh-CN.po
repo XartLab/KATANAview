@@ -310,6 +310,10 @@ msgid "{hours, plural, other {# 小时}} {minutes, plural, other {# 分}}"
 msgstr "{hours, plural, other {# 小时}} {minutes, plural, other {# 分}}"
 
 #: src/panels/ledger-tables/cancel-orders.ts
+msgid "{instrument} 撤 {total} 张挂单"
+msgstr "{instrument} 撤 {total} 张挂单"
+
+#: src/panels/ledger-tables/cancel-orders.ts
 msgid "{instrument} 撤 {total} 张挂单，其中 {stops} 张是止损"
 msgstr "{instrument} 撤 {total} 张挂单，其中 {stops} 张是止损"
 
@@ -2256,6 +2260,10 @@ msgstr "撤单"
 msgid "撤单会撤掉止损"
 msgstr "撤单会撤掉止损"
 
+#: src/panels/ledger-tables/cancel-orders.ts
+msgid "撤单可能撤掉止损"
+msgstr "撤单可能撤掉止损"
+
 #: src/panels/ledger-tables/CancelOrderButton.tsx
 msgctxt "tooltip"
 msgid "撤掉这张委托"
@@ -3220,6 +3228,10 @@ msgstr "简单"
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "类型"
 msgstr "类型"
+
+#: src/panels/ledger-tables/cancel-orders.ts
+msgid "类型未知 {unknown} 张（交易所同步来的单，可能是止损）"
+msgstr "类型未知 {unknown} 张（交易所同步来的单，可能是止损）"
 
 #. placeholder {0}: pnlNumber.gt(0) ? '+' : pnlNumber.lt(0) ? '−' : ''
 #. placeholder {1}: formatMoneyAmount(pnlNumber.abs().toFixed(), pnl.currency)

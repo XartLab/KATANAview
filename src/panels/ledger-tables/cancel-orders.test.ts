@@ -100,6 +100,41 @@ describe('图上批量撤单', () => {
     expect(live()).toEqual(after)
   })
 
+  it('框开着时新挂的止损不跟着撤：只撤框里数过的那几张', async () => {
+    const { host, ctx, opened, live, settle, gateway, account } = await setup()
+    press(host, ctx, 'x')
+    await gateway.place({ account, instrument: PERP, side: 'sell', type: 'stop', qty: '1', stopPrice: '85' })
+    await settle()
+    expect(live()).toEqual([85, 90, 94, 110])
+    opened[0]!.run()
+    await settle()
+    expect(live()).toEqual([85, 94, 110])
+  })
+
+  it('交易所同步来、认不出类型的单按止损处理：先问并注明类型未知', async () => {
+    const { host, ctx, opened, live, settle } = await setup()
+    const synced = {
+      id: 'ext',
+      instrument: PERP,
+      side: 'buy',
+      type: 'limit',
+      state: 'working',
+      filledQty: '0',
+      exchangeOrderId: '123',
+      by: 'external',
+    }
+    const ledger = { ...host.ledger, queryAll: ({ kind }: { kind: string }) => (kind === 'orders' ? [synced] : []) }
+    press({ ...host, ledger } as unknown as PanelHost, ctx, 'z')
+    await settle()
+    expect(opened).toHaveLength(1)
+    expect(opened[0]!.title).toBe('撤单可能撤掉止损')
+    expect(opened[0]!.lines.slice(0, 2)).toEqual([
+      `${PERP} 撤 1 张挂单`,
+      '类型未知 1 张（交易所同步来的单，可能是止损）',
+    ])
+    expect(live()).toEqual([90, 94, 110])
+  })
+
   it.each([
     ['按 Z', (host: PanelHost, ctx: PanelContext) => press(host, ctx, 'z'), [90]],
     ['菜单撤全部买单', (host: PanelHost, ctx: PanelContext) => menu(host, ctx, '撤全部买单'), [90, 110]],
