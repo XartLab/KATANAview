@@ -88,7 +88,7 @@ function Player({ ctx, api, focus, onClose }: Props) {
     const fills = frame.deferBar ? [] : frame.fills
     if (focus.runKey === 'journal') view.setFillMarkers(fills)
     else {
-      const colors = { up: token('--pnl-up', '#5bd36b'), down: token('--pnl-down', '#ff5a5a') }
+      const colors = { up: token('--pnl-up-area', '#69aa77'), down: token('--pnl-down-area', '#cf4e5c') }
       view.setSeriesMarkers(
         fills.map((fill) => {
           const entry = fill.id === 'entry'

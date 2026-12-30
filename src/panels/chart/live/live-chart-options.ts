@@ -49,7 +49,7 @@ const wheelMode = (value: unknown): WheelMode => (value === 'scroll' || value ==
 const pick = (value: unknown, fallback: string) => (typeof value === 'string' && value.trim() ? value : fallback)
 
 /**
- * 面板设置 → 引擎选项。涨跌色留空时用主题色（--pnl-up、--pnl-down，跟着「设置 › 外观 › 涨跌颜色」走）。title 是品种水印要写的字（品种与周期），
+ * 面板设置 → 引擎选项。涨跌色留空时用主题的面积涨跌色（--pnl-up-area、--pnl-down-area，蜡烛是面积；文字才用 --pnl-up，跟着「设置 › 外观 › 涨跌颜色」走）。title 是品种水印要写的字（品种与周期），
  * name 是价格轴上最新价那一行写的品种名（品种代码；设置 › 商品代码勾了「名称」才用；标签关着时图表包画一块只写名字的标签）。
  * zone 是时间轴与十字线用的时区（chartZoneOf 解析出来的）。
  */
@@ -64,8 +64,8 @@ export function chartOptions(
   adjusted = false,
 ): DeepPartial<ChartOptions> {
   const settings = followTheme(saved)
-  const up = token('--pnl-up', '#5bd36b')
-  const down = token('--pnl-down', '#ff5a5a')
+  const up = token('--pnl-up-area', '#69aa77')
+  const down = token('--pnl-down-area', '#cf4e5c')
   const upBody = pick(settings.upBody, up)
   const downBody = pick(settings.downBody, down)
   const lastPrice = lastPriceShown(settings)

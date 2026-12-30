@@ -189,7 +189,7 @@ test('浅色主题 Paper：设置里切过去整个应用变浅，看板格子�
   expect((await lowContrastText(board(page))).bad.join()).toContain('半透明组里的正文')
   await page.locator('#group-probe').evaluate((el) => el.remove())
 
-  // 四格交易的主图自带深底（#0f0f0f），浅色主题下图上的读数也要看得清。
+  // 四格交易模板存的是出厂深底（#0f0f0f），出厂值跟主题走：浅色主题下主图是白底，图上的读数也要看得清。
   // 先回到第一页：新开的交易页带上当前页的品种，订单簿才有内容。
   await tabs.getByRole('link', { name: /^工作区 1/ }).click()
   await tabs.getByRole('button', { name: '新建', exact: true }).click()
@@ -197,12 +197,12 @@ test('浅色主题 Paper：设置里切过去整个应用变浅，看板格子�
   await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: '交易', exact: true }).click()
   const plot = chart(page).locator('.kc-chart-plot')
   await expect(plot.getByRole('button', { name: '1h，改时间框架' })).toBeVisible({ timeout: 30_000 })
-  await expect.poll(async () => (await lowContrastText(plot, [15, 15, 15])).checked).toBeGreaterThan(5)
-  await expect.poll(async () => (await lowContrastText(plot, [15, 15, 15])).bad).toEqual([])
+  await expect.poll(async () => (await lowContrastText(plot, [255, 255, 255])).checked).toBeGreaterThan(5)
+  await expect.poll(async () => (await lowContrastText(plot, [255, 255, 255])).bad).toEqual([])
 
   // 订单簿没单独设底色：跟别的内容面同一个底，不是地面灰。
   const book = page.locator('.kc-order-book').first()
-  await expect(book).toHaveCSS('background-color', 'rgb(251, 250, 246)')
+  await expect(book).toHaveCSS('background-color', 'rgb(255, 255, 255)')
 
   // 设置 › 菜单的预览：小标题与空态字在浅色下也要看得清。
   await page.getByRole('button', { name: '打开菜单' }).click()
