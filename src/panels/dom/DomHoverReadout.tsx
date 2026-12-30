@@ -19,9 +19,11 @@ export function DomHoverReadout({ hover }: { hover: DomHover }) {
   }, [hover])
   return (
     <span ref={ref} className="kc-dom-hover" style={{ left: `${hover.right}px`, top: `${hover.y}px` }}>
-      {hover.order
-        ? `${hover.order.side === 'buy' ? t`买入` : t`卖出`}${hover.order.kind === 'stop' ? t`止损` : t`限价`} ${hover.order.price}`
-        : t`距中间价 ${formatDistance(hover.percent)}`}
+      {hover.lot
+        ? t`委托 ${hover.lot.id} · 第 ${hover.lot.priority} 笔 · ${hover.lot.price} × ${Number(hover.lot.remaining.toPrecision(5))}`
+        : hover.order
+          ? `${hover.order.side === 'buy' ? t`买入` : t`卖出`}${hover.order.kind === 'stop' ? t`止损` : t`限价`} ${hover.order.price}`
+          : t`距中间价 ${formatDistance(hover.percent)}`}
     </span>
   )
 }

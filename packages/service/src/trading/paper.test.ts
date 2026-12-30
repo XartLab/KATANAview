@@ -4,6 +4,8 @@ import { createGateway } from '@katanaview/execution'
 import { createLedger, createMemoryPort, type Trade as Fill } from '@katanaview/ledger'
 import type { Quote24h } from '@katanaview/market/instruments'
 import type { RawPrint } from '@katanaview/execution/venues'
+import { simAdapter } from '../dev/sim-source.ts'
+import { OrderEventBook } from '@katanaview/market/order-events'
 import { createPaper } from './paper.ts'
 import type { ReplayScope } from './venues.ts'
 
@@ -266,8 +268,9 @@ describe('永续的标记价（#3255）：强平按它算', () => {
 })
 
 describe('最新价和盘口是不是现在的，只看成交逐笔（#3255）：真的行情接线接真的网关', () => {
-  const PERP = 'BTCUSDT-PERP.BINANCE'
-  const setupGateway = async () => {
+  const setupGateway = async (PERP = 'BTCUSDT-PERP.BINANCE', firstLimit = '120000', side: 'buy' | 'sell' = 'sell') => {
+    const sim = PERP.endsWith('.SIM')
+    const timers = new Set<() => void>()
     let now = NOW
     let ids = 0
     let quotes: (batch: Map<string, Quote24h>) => void = () => {}
@@ -292,7 +295,19 @@ describe('最新价和盘口是不是现在的，只看成交逐笔（#3255）�
         },
       }),
     } as unknown as ReplayScope
-    const paper = createPaper(scope, ['binance'], () => true)
+    if (sim) {
+      const adapter = simAdapter()
+      scope.clock.every = (_, fn) => {
+        timers.add(fn)
+        return () => {
+          timers.delete(fn)
+        }
+      }
+      const source = adapter.open(scope.clock)
+      scope.resolve = () => source
+      scope.sources.list = () => [adapter.info()]
+    }
+    const paper = createPaper(scope, [sim ? 'sim' : 'binance'], () => true)
     const ledger = createLedger({
       open: () => Promise.resolve(createMemoryPort()),
       now: () => now,
@@ -326,7 +341,7 @@ describe('最新价和盘口是不是现在的，只看成交逐笔（#3255）�
     const opened = gateway.openPaperAccount({
       name: '模拟',
       market: 'crypto',
-      initialCash: '10000',
+      initialCash: sim ? '1000000' : '10000',
       slippageBps: '0',
     })
     if (!opened.ok) throw new Error(JSON.stringify(opened))
@@ -334,12 +349,19 @@ describe('最新价和盘口是不是现在的，只看成交逐笔（#3255）�
     const order = (price: string) => ({
       account,
       instrument: PERP,
-      side: 'buy' as const,
+      side: sim ? side : ('buy' as const),
       type: 'limit' as const,
       qty: '1',
       price,
     })
     const env = {
+      gateway,
+      account,
+      source: sim ? scope.resolve('sim', scope.clock) : null,
+      step: () => {
+        now += 100
+        for (const tick of timers) tick()
+      },
       resting: '',
       wait: (ms: number) => (now += ms),
       markLink: (up: boolean) => markLink(up),
@@ -364,13 +386,87 @@ describe('最新价和盘口是不是现在的，只看成交逐笔（#3255）�
       fills: () => ledger.queryAll({ kind: 'trades' }) as Fill[],
     }
     // 挂一张远单，把行情订上；最新价、标记价都是 95
-    env.resting = env.place('1')
+    env.resting = env.place(sim ? firstLimit : '1')
+    if (sim) return env
     env.tradeLink(true)
     env.markLink(true)
     env.trade(95)
     env.mark(95)
     return env
   }
+  it.each(['首卖', '改卖', '首买'])('SIM1 首笔逐笔前的%s按账户对手价吃单，不按限价成交', async (kind) => {
+    const symbol = 'SIM1USDT-PERP.SIM'
+    const buy = kind === '首买'
+    const env = await setupGateway(symbol, kind === '首卖' ? '10000' : '120000', buy ? 'buy' : 'sell')
+    try {
+      if (kind === '改卖') env.amend(env.resting, '10000')
+      const book = new OrderEventBook()
+      env.source!.feed!.subscribeDepth!({ symbol, withOrders: true, paperAccount: env.account }, (u) =>
+        book.apply(u.orderEvents!),
+      )()
+      const price = buy ? book.quote()!.ask : book.quote()!.bid
+      for (let i = 0; i < 30 && !env.fills().length; i++) env.step()
+      expect(env.fills()[0]).toMatchObject({ orderId: env.resting, liquidity: 'taker', price: String(price) })
+    } finally {
+      env.gateway.dispose()
+    }
+  })
+  it('SIM1 模拟账户与盘口共用排队，改单重排、重新订阅、部分成交与撤单一致', async () => {
+    const symbol = 'SIM1USDT-PERP.SIM'
+    const env = await setupGateway(symbol)
+    const subscribe = (book: OrderEventBook, account = env.account) =>
+      env.source!.feed!.subscribeDepth!({ symbol, withOrders: true, paperAccount: account }, (u) =>
+        book.apply(u.orderEvents!),
+      )
+    const book = new OrderEventBook()
+    let stop = subscribe(book)
+    try {
+      env.step()
+      const a = env.resting,
+        b = env.place('120000')
+      env.step()
+      const ids = (book: OrderEventBook) =>
+        book
+          .restingOrders()
+          .filter((o) => o.id.startsWith('P:'))
+          .map((o) => o.id.slice(2))
+      expect(ids(book)).toEqual([a, b])
+      env.amend(a, '120001')
+      env.step()
+      env.amend(a, '120000')
+      env.step()
+      expect(ids(book)).toEqual([b, a])
+      const other = new OrderEventBook()
+      subscribe(other, 'different')()
+      expect(ids(other)).toEqual([])
+      stop()
+      const fresh = new OrderEventBook()
+      stop = subscribe(fresh)
+      expect(ids(fresh)).toEqual([b, a])
+      expect(env.gateway.cancel(b, 'ui')).toMatchObject({ ok: true })
+      env.step()
+      expect(ids(fresh)).toEqual([a])
+      const price = String(fresh.quote()!.ask)
+      env.amend(a, price)
+      for (let i = 0; i < 200 && !env.fills().length; i++) env.step()
+      const fills = env.fills()
+      expect(fills[0]).toMatchObject({ orderId: a, price, liquidity: 'maker' })
+      expect(Number(fills[0]!.qty)).toBeLessThan(1)
+      expect(fresh.remaining('P:' + a)).toBeCloseTo(1 - fills.reduce((sum, row) => sum + Number(row.qty), 0), 10)
+      if (fresh.remaining('P:' + a) > 0) expect(env.gateway.cancel(a, 'ui')).toMatchObject({ ok: true })
+      const buy = env.gateway.place(
+        { account: env.account, instrument: symbol, type: 'market', side: 'buy', qty: '0.001' },
+        'ui',
+      )
+      if (!buy.ok) throw new Error(JSON.stringify(buy))
+      for (let i = 0; i < 30 && !env.fills().some((row) => row.orderId === buy.id); i++) env.step()
+      expect(env.fills().find((row) => row.orderId === buy.id)).toMatchObject({ liquidity: 'taker', qty: '0.001' })
+      expect(fresh.remaining('P:' + a)).toBe(0)
+    } finally {
+      stop()
+      env.gateway.dispose()
+    }
+  })
   type Env = Awaited<ReturnType<typeof setupGateway>>
 
   const cases: Record<string, (env: Env) => void> = {

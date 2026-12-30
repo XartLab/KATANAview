@@ -16,26 +16,27 @@
     padding: 4px 8px 4px 12px;
     background: var(--alpha-white-10);
     border-radius: var(--radius-overlay);
+  }
 
-    & > label {
-      color: var(--ink-300);
-    }
+  /* 价格、数量两行里的东西：页签面板里只有这两行有 label 和输入框，直接按结构认，不挂在 :has() 后面（挂了整页都要跟着重算）。 */
+  & [role='tabpanel'] > div > label {
+    color: var(--ink-300);
+  }
 
-    & > div {
-      min-width: 0;
-    }
+  & [role='tabpanel'] > div > div {
+    min-width: 0;
+  }
 
-    & [data-slot='box-input'] {
-      background: transparent;
-      padding-left: 4px;
-    }
+  & [role='tabpanel'] [data-slot='box-input'] {
+    background: transparent;
+    padding-left: 4px;
 
     & input {
       text-align: right;
       padding-right: 6px;
     }
 
-    & > div > button {
+    & ~ button {
       height: 30px;
       min-width: 0;
       padding: 0 8px;
@@ -83,12 +84,12 @@
       flex-flow: row wrap;
       justify-content: space-between;
       column-gap: 8px;
-      & > div {
-        display: contents;
-      }
-      & :is(dl, dt, dd, dd > *) {
-        font-size: var(--text-caption-size);
-      }
+    }
+    & [role='tabpanel'] > div > div:has(> dl) {
+      display: contents;
+    }
+    & [role='tabpanel'] :is(dl, dt, dd, dd > *) {
+      font-size: var(--text-caption-size);
     }
     & [data-slot='ticket-type'],
     & [data-slot='ticket-type'] button {

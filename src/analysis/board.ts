@@ -749,7 +749,7 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
             ['cn-board-quadrant', 'cn-theme-rotation', 'cn-board-rank-rotation', 'cn-board-rank'],
             'lead',
           ),
-          tile('after-lead', [14, 2, 26, 10], ['cn-theme-lanes', 'cn-next-seal'], 'lead'),
+          tile('after-lead', [14, 2, 26, 10], ['cn-theme-lanes', 'cn-next-seal', 'cn-market-breadth'], 'lead'),
           tile(
             'after-cycle',
             [0, 12, 14, 7],
@@ -765,7 +765,7 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
           tile(
             'after-ladder',
             [14, 12, 13, 12],
-            ['cn-ladder-replay', 'cn-ladder-groups', 'cn-seal-outcome', 'cn-limit-pools', 'cn-market-breadth'],
+            ['cn-ladder-replay', 'cn-ladder-groups', 'cn-seal-outcome', 'cn-limit-pools'],
             undefined,
             POOL('cn.limitDown'),
           ),

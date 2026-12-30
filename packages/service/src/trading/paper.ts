@@ -152,10 +152,12 @@ export function createPaper(
     }
   }
 
+  const books = new Map<string, (account: string) => { bid: number | null; ask: number | null }>()
   const feed: PaperFeed = {
+    bookQuote: (instrument, account) => books.get(instrument)?.(account),
     now: () => scope.clock.now(),
     judge,
-    tape: (instrument, onPrints, onState) => {
+    tape: (instrument, onPrints, onState, resting) => {
       const sourceId = sourceOf(scope, allowed, instrument)
       const source = sourceId ? scope.resolve(sourceId, scope.clock) : null
       if (!source) return () => {}
@@ -172,15 +174,27 @@ export function createPaper(
           instrument,
           source,
           marketTime,
-          (onTrades, onStatus) =>
-            source.feed!.subscribeTrades!(
+          (onTrades, onStatus) => {
+            const book = source.feed?.paperBook
+            if (book?.symbol === instrument) {
+              setDown(instrument, false)
+              onStatus(true)
+              const stop = book.subscribe((trade, mbo) => onTrades([{ ...toRaw(trade), mbo }]), resting)
+              books.set(instrument, book.quote)
+              return () => {
+                books.delete(instrument)
+                stop()
+              }
+            }
+            return source.feed!.subscribeTrades!(
               { symbol: instrument },
               (trades) => onTrades(trades.map(toRaw)),
               (up) => {
                 setDown(instrument, !up)
                 onStatus(up)
               },
-            ),
+            )
+          },
           onPrints,
           onState,
         )

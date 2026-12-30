@@ -880,7 +880,7 @@ export function createVenueReports(deps: VenueReportsDeps) {
 
   /**
    * 括号单的止盈止损是一对 OCO：一张成交了，另一张作废。交易所侧（OKX 的 attachAlgoOrds，tp 与 sl 在同一项里）触发后整项结束（待模拟盘核对），
-   * 这里把台账里对侧还挂着的子单也收掉，并交回给调用方去确认交易所那边也撤了（撤不到只记日志，以交易所的实际委托为准）。
+   * 这里把台账里对侧还挂着的子单也收掉（交易所自己成对的才先收），并交回给调用方去确认交易所那边也撤了（撤不到只记日志，以交易所的实际委托为准）。
    * 子单靠网关记的占位委托号成对（bracket:<入场单>、oco:<组首>）。
    */
   function closeSiblings(account: Account): Order[] {
@@ -899,6 +899,11 @@ export function createVenueReports(deps: VenueReportsDeps) {
       if (!group.some((order) => (native ? traded(order) : order.state === 'filled'))) continue
       const live = group.filter((order) => !terminal(order.state) && !(native && traded(order)))
       if (live.length === 0) continue
+      // 交易所没成对的，另一边还真挂着：撤成了由回报来记，这里先记「已撤」的话撤单丢了就没人管了（#3620）
+      if (!native) {
+        closed.push(...live)
+        continue
+      }
       const at = deps.now()
       const result = write({
         type: 'order.update',

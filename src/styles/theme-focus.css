@@ -458,7 +458,7 @@
 .kc-board.is-desk:not(.is-edit)
   .kc-board-tile:not(:hover, :focus-within, .is-max)
   .kc-board-ctls
-  > :not(.kc-board-max, [aria-expanded='true']) {
+  > .kc-board-ctl:not(.kc-board-max, [aria-expanded='true']) {
   display: none;
 }
 /* 数是新的、收盘了都只留一盏灯，延迟和停更才写字；点开照样有来源和时间。 */
@@ -533,13 +533,6 @@
   height: 100%;
   border: 0;
   border-radius: 0;
-}
-/* 滚一下就停在整张卡的上沿，标题不切半截。 */
-.is-desk .k-theme-cards {
-  scroll-snap-type: y proximity;
-}
-.is-desk .k-theme-cell {
-  scroll-snap-align: start;
 }
 .is-desk .k-theme-foot {
   display: none;

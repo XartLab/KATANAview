@@ -628,6 +628,18 @@ export function callInputKeys(definition: AnalysisDefinition): Set<string> {
   return keys
 }
 
+/** 没选品种就画不出来：绑了 /symbol，而且不只是拿来标出表里当前那一行（Table 的 current）。 */
+export function needsSymbol(definition: AnalysisDefinition): boolean {
+  const walk = (value: unknown): boolean => {
+    if (Array.isArray(value)) return value.some(walk)
+    if (!isObject(value)) return false
+    const path = pathOf(value)
+    if (path === '/symbol' || path?.startsWith('/symbol/')) return true
+    return Object.keys(value).some((key) => key !== 'current' && walk(value[key]))
+  }
+  return walk(definition.components)
+}
+
 /** 定义里用到的平台函数名：面板据此知道这份定义要不要行情（用了 quote、closes、stats 才要连接）。 */
 export function boundCalls(definition: AnalysisDefinition): Set<string> {
   const calls = new Set<string>()
