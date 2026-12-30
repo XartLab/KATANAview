@@ -46,6 +46,7 @@ import {
   type IndicatorDef,
   type IndicatorPreset,
 } from './indicators'
+import { pointerPick } from '../../../ui/hover-props'
 
 // 指标库照 OpenMarket 的浮层搜索：顶部收藏 / 构建、大搜索框、来源（内置 / 我的脚本）、分类小标签、发现 / 全部。
 // 一点就加，窗口不关；悬停行出现「+ 添加」，↑↓ + 回车也能加。没有槽位限制，所以不显示计数。
@@ -519,7 +520,7 @@ function IndicatorList({
               aria-selected={index === active}
               className="kc-ib-row"
               title={item.description}
-              onMouseEnter={() => onActive(index)}
+              {...pointerPick(() => onActive(index))}
               onClick={() => onAdd(item.ref)}
             >
               <button

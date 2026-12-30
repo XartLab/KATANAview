@@ -28,6 +28,7 @@ import { labelWidth } from './label-width'
 import '../../styles/board-rotation.css'
 import '../../styles/day-tape.css'
 import '../../styles/board-quadrant.css'
+import { hoverProps } from '../../ui/hover-props'
 
 // 「板块强弱图」（#3124）：往右是比大盘强，往上是还在变强；拖日期看板块怎么转，点一个看它走过的路和里面的票。
 // 搬自 XartLab/design-pipeline examples/a-share-board 的「盘后 · 板块轮动」，数换成每日板块涨幅。
@@ -159,8 +160,10 @@ export function BoardQuadrantView(props: BoardQuadrantProps) {
 
   const pick = (name: string) => props.onPick?.(name === picked ? '' : name)
   const point = (name: string) => ({
-    onPointerEnter: () => setHover(name),
-    onPointerLeave: () => setHover(null),
+    ...hoverProps<Element>(
+      () => setHover(name),
+      () => setHover(null),
+    ),
     onClick: () => pick(name),
   })
   const rows = Math.max(1, Math.floor((bodySize.height / QUADS.length - HEAD_H) / ITEM_H))
