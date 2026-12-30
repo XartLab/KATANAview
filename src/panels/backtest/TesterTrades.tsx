@@ -155,7 +155,7 @@ export function TesterTrades({
   ]
   return (
     <>
-      {rows.length < total && <p>{t`仅列最近 10000 笔，共 ${total} 笔，统计包含全部交易。`}</p>}
+      {rows.length < total && <p>{t`仅最近 10000 笔（共 ${total}），统计含全部。`}</p>}
       <SortedTable
         {...actions}
         name={t`已平仓`}

@@ -97,19 +97,19 @@ export function OptimizeResults({
     <>
       <Progress job={job} done={grid.length} onCancel={onCancel} />
       <p className="kc-backtest-note" data-testid="optimize-span">
-        {t`下面用的是 ${from} 至 ${to} 的 ${bars.length} 根 K 线。`}
-        {changed.bars && t`图上现在是 ${chartBars} 根，新的没算进来，重新优化才有。`}
+        {t`用 ${from}–${to}，共 ${bars.length} 根。`}
+        {changed.bars && t`图上现为 ${chartBars} 根，新的未计入。`}
       </p>
       {job.dropped && (
         <p className="kc-backtest-note" role="status" data-testid="optimize-funding">
           {job.dropped.from === 'start'
-            ? t`有的组资金费历史不够长，这批全部不算资金费，互相才比得了。用回图上，历史够的那组会算上，数会差一点。`
-            : t`有的组样本外缺资金费历史，这批的样本外和整段都不算资金费。样本内照算，排名不受影响。`}
+            ? t`部分组缺资金费史，本批全段不计；与图上会差一点。`
+            : t`部分组样本外缺资金费史，本批样本外和整段不计。`}
         </p>
       )}
       {changed.settings && !running && (
         <p className="kc-backtest-note" role="status">
-          {t`周期、回测设置、无风险利率或计入的成本改过了，下面是按改之前算的。重新优化才对得上。`}
+          {t`设置已改，下面是旧结果。重新优化才对得上。`}
         </p>
       )}
       {failed.length > 0 && <p className="kc-backtest-note">{t`${failed.length} 组没跑成：${failed[0]}`}</p>}
@@ -234,10 +234,10 @@ function Chosen({
   const outside = outcome(row.outSample)
   const warnings = [
     tooFew(row)
-      ? t`样本内只有 ${row.inSample.trades} 笔平仓，不到 ${MIN_SAMPLE_TRADES} 笔，这一组的好坏多半是碰巧。`
+      ? t`样本内仅 ${row.inSample.trades} 笔平仓（不到 ${MIN_SAMPLE_TRADES}），好坏多半碰巧。`
       : null,
     outside === 'none' ? t`样本外一笔都没平仓，看不出好坏。` : null,
-    outside === 'few' ? t`样本外只有 ${row.outSample.trades} 笔平仓，不到 ${MIN_SAMPLE_TRADES} 笔，看不出好坏。` : null,
+    outside === 'few' ? t`样本外仅 ${row.outSample.trades} 笔平仓（不到 ${MIN_SAMPLE_TRADES}），看不出好坏。` : null,
     outside === 'lost' && row.inSample.profit > 0
       ? t`换到样本外就不赚钱了（${percent(row.outSample.returnRate)}）。`
       : null,
@@ -295,24 +295,24 @@ function Chosen({
       />
       {shortSharpe && (
         <p className="kc-backtest-note">
-          {t`样本内约 ${inDays} 天、样本外约 ${outDays} 天，不到 ${MIN_SAMPLE_HELD_DAYS} 天的夏普容易大得离谱，别拿它当真。上面把回测区间选长一点再优化。`}
+          {t`样本约 ${inDays}/${outDays} 天，低于 ${MIN_SAMPLE_HELD_DAYS} 天门槛，夏普不可信；加长区间。`}
         </p>
       )}
       <p className="kc-backtest-note" data-testid="optimize-around">
         {around.count > 0
-          ? t`参数各差一档以内的 ${around.count} 组里 ${around.profitable} 组赚钱，${goal}的中位数 ${median}，最差 ${worst}。`
+          ? t`${goal}：邻近 ${around.count} 组，${around.profitable} 赚钱，中位 ${median}，最差 ${worst}。`
           : t`周围没有跑完的组可以比。`}
       </p>
       <p className="kc-backtest-note" data-testid="optimize-tried">
         {tried > finished.length
-          ? t`这次试了 ${finished.length} 组，打开窗口以来一共试了 ${tried} 组。试得越多，最好的那组越可能是碰巧。`
-          : t`这次试了 ${finished.length} 组。试得越多，最好的那组越可能是碰巧。`}
+          ? t`试过 ${finished.length} 组（共 ${tried} 组），最好那组多半碰巧。`
+          : t`试了 ${finished.length} 组，最好那组多半碰巧。`}
         <br />
         {carried.inSample === 0
           ? t`样本内没有一组赚钱。`
           : carried.unclear > 0
-            ? t`样本内赚钱的 ${carried.inSample} 组里，样本外也赚钱的有 ${carried.both} 组，笔数太少看不出的有 ${carried.unclear} 组。`
-            : t`样本内赚钱的 ${carried.inSample} 组里，样本外也赚钱的有 ${carried.both} 组。`}
+            ? t`样本内赚钱 ${carried.inSample} 组中，样本外也赚 ${carried.both} 组，${carried.unclear} 组笔数不足。`
+            : t`样本内赚钱 ${carried.inSample} 组里，样本外也赚钱的有 ${carried.both} 组。`}
       </p>
     </section>
   )
@@ -355,7 +355,7 @@ function Surface({
   )
   if (axes.length < 2) return <p className="kc-backtest-note">{t`两个参数一起调，这里会画出热力图。`}</p>
   if (tooFew(top))
-    return <p className="kc-backtest-note">{t`每一组的平仓笔数都不到 ${MIN_SAMPLE_TRADES} 笔，热力图不画。`}</p>
+    return <p className="kc-backtest-note">{t`各组平仓都不到 ${MIN_SAMPLE_TRADES} 笔，不画热力图。`}</p>
   const pick = (target: EventTarget) => {
     const cell = target instanceof Element ? target.closest<HTMLElement>('[data-slot="param-surface-cell"]') : null
     if (cell?.dataset.id) onPick(Number(cell.dataset.id))
@@ -409,8 +409,8 @@ function Surface({
       {points.some((point) => point.metrics.value === null) && (
         <p className="kc-backtest-note">
           {unbounded
-            ? t`空格是样本内平仓不到 ${MIN_SAMPLE_TRADES} 笔、算不出这个目标，或没有亏损、没有回撤（没有上限，画不出深浅）的组，这种看下面的表。`
-            : t`空格是样本内平仓不到 ${MIN_SAMPLE_TRADES} 笔，或算不出这个目标的组。`}
+            ? t`空格：平仓不足 ${MIN_SAMPLE_TRADES} 笔、无亏损/回撤或算不出。看下表。`
+            : t`空格：平仓不足 ${MIN_SAMPLE_TRADES} 笔或算不出。看下表。`}
         </p>
       )}
     </div>
@@ -479,8 +479,8 @@ function ResultTable({
     <>
       <p className="kc-backtest-note" role="status">
         {refused
-          ? t`样本外只用来核对，不能拿来排序：按它挑，它就不再是没见过的行情了。`
-          : t`点一行看那一组的完整报告。名次只看样本内，笔数太少的排在后面。`}
+          ? t`样本外只核对，不排序。`
+          : t`点行看报告；名次只看样本内。`}
       </p>
       <DataGrid
         label={t`优化结果`}

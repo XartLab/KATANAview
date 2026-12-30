@@ -34,12 +34,12 @@ export function LaunchBlockers({ blockers, fixes }: { blockers: readonly LaunchB
         return [t`要用本机服务的 OKX 行情，现在没连上。`, button(t`行情连接`, fixes.connect)]
       case 'timeframe':
         return [
-          t`引擎跑不了图上这个周期：OKX 实时 K 线只有 1 到 30 分钟、1 到 12 小时和日线。换成`,
+          t`这个周期不能跑（限 1–30 分钟、1–12 小时、日线）。换成`,
           ['M1', 'H1', 'D'].map((id) => button(textOf(frameLabel(id)), () => fixes.timeframe(id))),
         ]
       case 'script':
         return [
-          t`图上的动量策略是旧版本或改过的脚本，引擎不认。换掉以后能跟旧的比，也能切回去。`,
+          t`图上是旧版或改过的动量脚本，引擎不认。`,
           blocker.capital === null
             ? button(t`改用时间序列动量`, fixes.pickStrategy)
             : button(t`换成现在这版`, () => fixes.script(blocker.capital!)),
@@ -48,7 +48,7 @@ export function LaunchBlockers({ blockers, fixes }: { blockers: readonly LaunchB
         return [t`策略图层藏起来了。`, button(t`显示图层`, fixes.show)]
       case 'exits':
         return [
-          t`引擎没有止损、止盈和最长持有，带着它们回测的结果跟启动后对不上。`,
+          t`引擎没有止损、止盈和最长持有，结果对不上。`,
           button(t`清掉离场规则`, fixes.clearExits),
         ]
       case 'failed':
@@ -56,7 +56,7 @@ export function LaunchBlockers({ blockers, fixes }: { blockers: readonly LaunchB
       case 'running':
         return [t`回测还没算完，算完就能点。`]
       case 'bars':
-        return [t`回测区间太短，这组参数至少要 ${blocker.need} 根。在下面把区间选长一点。`]
+        return [t`至少要 ${blocker.need} 根 K 线，加长区间。`]
     }
   }
   return (

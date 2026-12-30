@@ -162,7 +162,7 @@ export function BacktestSetup({
           </div>
           <p className="kc-backtest-note">
             {ready
-              ? t`${textOf(resolved.source.name)} · ${code} · ${frame} · 只做多 · 回看 1 根 · 波动窗口 2 根 · 目标波动率 20% · 杠杆上限 1 倍`
+              ? t`${textOf(resolved.source.name)} · ${code} · ${frame} · 只做多 · 回看 1 根 · 窗口 2 根 · 目标波 20% · 杠杆 1 倍`
               : resolved.state === 'loading'
                 ? t`正在读取 OKX 品种目录…`
                 : t`请连接 OKX 行情并确认目录里有 ${symbol}。`}
