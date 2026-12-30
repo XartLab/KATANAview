@@ -40,8 +40,12 @@ const cases = [
   },
 ]
 
-async function checkReport({ market, key, instrument, qty, currency, avg, unit }: (typeof cases)[number]) {
+async function checkReport(
+  { market, key, instrument, qty, currency, avg, unit }: (typeof cases)[number],
+  contractSize?: string,
+) {
   const data = orderProgressRecords(new Set(), now)
+  if (contractSize) data.instruments.find((spec) => spec.ref === instrument)!.contractSize = contractSize
   const accountId = key + '-sim'
   const account = data.accounts.find((a) => a.id === accountId)!
   account.createdAt -= 100_000 // 让注册窗口默认选中此市场；另一市场仍在真实台账里作为污染反例。
@@ -161,6 +165,7 @@ async function checkReport({ market, key, instrument, qty, currency, avg, unit }
             parent: byId.get(child.id)!['母单编号'],
             qty: byId.get(child.id)!['委托数量'],
             currency: byId.get(child.id)!['价格币种'],
+            unit: byId.get(child.id)!['数量单位'],
           },
           {
             kind: 'report-isolation',
@@ -182,3 +187,6 @@ async function checkReport({ market, key, instrument, qty, currency, avg, unit }
 
 it('J07 · A 股 全量订单报告保留历史、母子单与拒绝意图', () => checkReport(cases[0]))
 it('J07 · Crypto 全量订单报告保留历史、母子单与拒绝意图', () => checkReport(cases[1]))
+
+it('J07 · Crypto 非一合约乘数保留原始张数及单位', () =>
+  checkReport({ ...cases[1], unit: '张（每张 0.01 BTC）' }, '0.01'))

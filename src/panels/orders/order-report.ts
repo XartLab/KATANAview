@@ -6,6 +6,7 @@ import type { Account, InstrumentSpec, Intent, Ledger, Order } from '@katanaview
 import { formatIso } from '../../time/format'
 import { intentOwner, orderOwner, ownerText } from '../ledger-tables/attribution'
 import { ORDER_STATE_NAMES, orderKindText, SOURCE_NAMES } from '../ledger-tables/ledger-view'
+import { qtyUnit } from '../ledger-tables/trades-ask'
 import { translateMessage } from '../../i18n/translate-message'
 
 type Entry = { kind: 'order'; order: Order; time: number } | { kind: 'rejected'; intent: Intent; time: number }
@@ -72,7 +73,7 @@ export function orderReportCsv({ account, entries, instruments, strategies }: Or
       const instrument = order?.instrument ?? intent!.instrument
       const owner = order ? orderOwner(order, strategies) : intentOwner(intent!)
       const spec = instruments.get(instrument)
-      const qtyUnit = spec?.kind === 'stock' ? t`股` : spec?.kind === 'spot' || spec?.kind === 'linear' ? spec.base : ''
+      const unit = spec?.kind === 'stock' ? t`股` : (qtyUnit(spec) ?? '')
       return [
         account.name,
         account.id,
@@ -90,7 +91,7 @@ export function orderReportCsv({ account, entries, instruments, strategies }: Or
         time(order?.endedAt ?? null),
         request.qty,
         order?.filledQty ?? '',
-        qtyUnit,
+        unit,
         request.price ?? '',
         request.stopPrice ?? '',
         order?.avgPrice ?? '',
