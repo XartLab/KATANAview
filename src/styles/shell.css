@@ -3315,7 +3315,7 @@ html.is-pane-dragging * {
   box-shadow: none;
 }
 /* 工具条在顶栏时右侧按钮只留图标，给图表工具让位；文字仍在读屏名里，悬停有提示。 */
-.kc-topbar:has(.kc-lifted-tools) :is(.kc-pinned-tool > span, .kc-estop-caption) {
+.kc-topbar:has(.kc-lifted-tools) :is(.kc-pinned-tool-text, .kc-estop-caption) {
   position: absolute;
   width: 1px;
   height: 1px;

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { TABLE_ROW_PX, useTableDensity, type TableDensity } from './density'
+import { useInBoardCell } from './board-cell'
 import { useRowEnter } from './use-row-enter'
+import { useTableRoom } from './use-table-room'
 import { revealRow, tableSymbols, useRowSequence } from './row-sequence'
 import { fitColumns, type NameShrink } from './fit-columns'
 import { cnLabelsFor } from './cn-labels'
@@ -615,6 +617,7 @@ export function DataTable({
   // 显示时区变了要重画时间（决策记录 0023）。
   const zone = datasetZone(useDisplayZone(), exchangeZone ?? null)
   const density = useTableDensity()
+  const inBoard = useInBoardCell()
   const gridHost: DataGridHost = { texts: useGridCountTexts() }
   // 只有一节的表按行数组的身份留着：排序、联动这类重画不把五千行再量一遍（#2689）。
   const source = sections.length === 1 ? sections[0]!.rows : sections
@@ -696,12 +699,24 @@ export function DataTable({
   }))
   // 看板的格子里一行一个板块时，点一行是选这个板块（再点取消），选中了把别的行变暗；表里没有选中的那个就不变暗（#3124）。
   const focus = useBoardFocus()
+  // 只有一节的长表在看板格子里收到格子剩下的高（use-table-room.ts）；几节叠着的（按板数、按日分组）照旧由格子滚。
+  const only = ordered.length === 1 ? ordered[0] : undefined
+  const fullHeight = Math.max(120, (only?.rows.length ?? 0) * TABLE_ROW_PX[density] + 40)
+  const room = useTableRoom(wrap, fullHeight, inBoard && !fill && only !== undefined)
+  /** 要找的行滚在外面、没挂着：先把表滚到它那儿，下一帧虚拟列表就把它挂上。几节叠着的表行都挂着，不用找。 */
+  const bringIn = (symbol: string) => {
+    const at = only?.rows.findIndex((row) => symbolOf?.(row) === symbol) ?? -1
+    const scroller = wrap.current?.querySelector<HTMLElement>('.k-grid-scroll')
+    if (at < 0 || !scroller) return
+    scroller.scrollTop = Math.max(0, (at + 1) * TABLE_ROW_PX[density] - scroller.clientHeight / 2)
+  }
   // 品种详情的上一只 / 下一只（#2843）：联动品种的表把此刻显示的顺序报上去（行已经排好、筛好，presorted；点表头排过的按排过的；节按屏幕从上到下）。
   // 当前品种那一行标成打开着的（DataGrid 的 isOpened：左边一道强调线，同自选）。
   const { current, touch, preview } = useRowSequence(
     onRow && symbolOf && !headOnly && !focus ? tableSymbols(ordered, symbolOf) : null,
     wrap,
     '.k-grid-row.is-opened',
+    bringIn,
   )
   // 个股预览（#2985，宿主接了才有）：行尾的预览钮、右键菜单、双击行、行上按空格；关掉后最后看的那一行滚进视野并拿到焦点。
   const rowOf = (symbol: string) =>
@@ -712,10 +727,19 @@ export function DataTable({
   const [returned, setReturned] = useState<string | null>(null)
   useEffect(() => {
     if (returned === null) return
+    const land = (row: HTMLElement) => {
+      revealRow(row)
+      row.closest<HTMLElement>('[tabindex]')?.focus({ preventScroll: true })
+    }
     const row = rowOf(returned)
-    if (!row) return
-    revealRow(row)
-    row.closest<HTMLElement>('[tabindex]')?.focus({ preventScroll: true })
+    if (row) return land(row)
+    bringIn(returned)
+    const frame = requestAnimationFrame(() => {
+      const late = rowOf(returned)
+      if (late) land(late)
+    })
+    return () => cancelAnimationFrame(frame)
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- 只在换了最后看的那只时滚一次；行情重画不把用户滚开的表拉回来
   }, [returned])
   const showPreview = (symbol: string) => preview?.open(symbol, rowOf(symbol), setReturned)
   // 双击：事件落在行上，往上找；键盘：焦点在表格容器上，键盘所在的行由 aria-activedescendant 指着（同 RpsBoardView 的定位）。
@@ -881,7 +905,9 @@ export function DataTable({
                   stretch={stretch}
                   fit={!fill}
                   density={density}
-                  {...(fill ? {} : { maxHeight: Math.max(120, rows.length * TABLE_ROW_PX[density] + 40) })}
+                  {...(fill
+                    ? {}
+                    : { maxHeight: only ? room : Math.max(120, rows.length * TABLE_ROW_PX[density] + 40) })}
                   hideHeader={visible.slice(0, s).some((before) => before.rows.length > 0)}
                   {...(onSortChange && !visible.slice(0, s).some((before) => before.rows.length > 0)
                     ? { sort: sort ?? null, onSortChange }
