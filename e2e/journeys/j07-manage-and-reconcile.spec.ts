@@ -68,7 +68,7 @@ test('J07 管仓与对账', { tag: '@feature:下单时带止盈止损' }, async 
     await expect(entry).toContainText('部分成交')
     await expect(entry).toContainText('0.04 / 0.1')
     // 随单挂的止盈止损保护的是已成交的 0.04，不是原委托量 0.1（#2332）
-    for (const name of ['卖出止损', '卖出限价']) {
+    for (const name of ['卖出止损', '卖出止盈']) {
       const protection = orderRows().filter({ hasText: name })
       await expect(protection).toContainText('0.04')
       await expect(protection).not.toContainText('0.1')
@@ -125,7 +125,7 @@ test('J07 管仓与对账', { tag: '@feature:下单时带止盈止损' }, async 
     await expect(orderRows().filter({ hasText: '买入限价' })).toContainText('已撤')
     expect(writes('/api/v5/trade/cancel-order')).toHaveLength(1)
     await expect(orderRows().filter({ hasText: '卖出止损' })).toContainText('挂单')
-    await expect(orderRows().filter({ hasText: '卖出限价' })).toContainText('挂单')
+    await expect(orderRows().filter({ hasText: '卖出止盈' })).toContainText('挂单')
     await account.getByRole('tab', { name: '全部委托' }).press('Alt+Enter')
     await page.getByRole('tab', { name: '仓位', exact: true }).click()
     await expect(
@@ -156,7 +156,7 @@ test('J07 管仓与对账', { tag: '@feature:下单时带止盈止损' }, async 
     await expect(orderRows().filter({ hasText: '卖出市价' })).toContainText('已成交')
     await expect(orderRows().filter({ hasText: '卖出市价' })).toContainText('平仓')
     await expect(orderRows().filter({ hasText: '卖出止损' })).toContainText('已撤')
-    await expect(orderRows().filter({ hasText: '卖出限价' })).toContainText('已撤')
+    await expect(orderRows().filter({ hasText: '卖出止盈' })).toContainText('已撤')
     await account.getByRole('tab', { name: '全部委托' }).press('Alt+Enter')
     await expect(tradeLines()).toHaveCount(0)
   })
