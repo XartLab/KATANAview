@@ -498,8 +498,13 @@ describe('平仓、反手有了成交才撤止损', () => {
     const sl = await long(t)
     const ids = await crowd(t)
     const before = t.okx.account.writes().length
+    const asked = t.okx.requests.length
     expect((await t.send('position.close', target(t))).ok).toBe(true)
     await until(() => [sl, ...ids].every((id) => orderOf(t, id)?.state === 'canceled'), '残留的单都撤掉')
+    // OKX 每 2 秒只让查 20 次，7 类全查三遍就超了（#3636）
+    const looks = t.okx.requests.slice(asked).filter((item) => item.path === '/api/v5/trade/orders-algo-pending')
+    expect(looks.length).toBeGreaterThanOrEqual(14)
+    expect(looks.length).toBeLessThanOrEqual(18)
     const writes = t.okx.account.writes().slice(before)
     expect(writes.slice(0, 2).map((item) => item.path)).toEqual([CANCEL, CANCEL])
     expect(writes[2]).toMatchObject({

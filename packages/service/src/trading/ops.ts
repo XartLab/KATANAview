@@ -1855,16 +1855,10 @@ export function createTrading(options: TradingOptions): Trading {
           if (closed || performance.now() >= until) return guards.length
           await pauseFor(TIDY_POLL_MS)
         }
-        const hanging = async () => {
-          const now = await direct.look()
-          return guards.filter(
-            (order) => now.missed.includes(order.part) || now.orders.some((item) => item.key === order.key),
-          )
-        }
-        const left = await hanging()
+        const left = await direct.hanging(guards)
         if (left.length === 0) return 0
         await direct.drop(left)
-        const still = await hanging()
+        const still = await direct.hanging(guards)
         bookAlgos(
           accountId,
           left.filter((order) => !still.includes(order)),
