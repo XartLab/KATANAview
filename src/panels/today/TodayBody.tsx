@@ -8,6 +8,7 @@ import { motion } from 'motion/react'
 import { snappy } from '@katana-ui/react/motion'
 import { engine, describeEngine } from '../../connections/service/engine'
 import { formatTime, formatHourMinute } from '../../time/format'
+import { useDisplayZone } from '../../time/use-display-zone'
 import { RollingText } from '../../ui/RollingText'
 import type { PanelContext } from '../kit/types'
 import { TodayTasksContext, openJournal, openTodayTask } from '../kit/today-view'
@@ -15,6 +16,7 @@ import { sourceName, useToday } from '../ledger-tables/use-today'
 import { atTime, todayAmount as amount } from '../ledger-tables/today-model'
 
 export function TodayBody({ ctx }: { ctx: PanelContext }) {
+  useDisplayZone()
   const { t } = useLingui()
   const { series, yesterday, labels, selected, dim, host, issue, stories, start, now, story, style } = useToday(ctx)
   const [currency, choose] = useState('')

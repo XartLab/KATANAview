@@ -5,11 +5,13 @@ import { NewsFeed } from '@katana-ui/react/blocks'
 import { useNewsLabels } from './NewsBody'
 import type { PanelContext } from '../kit/types'
 import { formatTime } from '../../time/format'
+import { useDisplayZone } from '../../time/use-display-zone'
 import { TodayEmpty } from '../ledger-tables/TodayEmpty'
 import { useToday } from '../ledger-tables/use-today'
 import { itemOf } from './news-model'
 
 export function TodayNews({ ctx }: { ctx: PanelContext }) {
+  useDisplayZone()
   const { t } = useLingui()
   const { stories, symbols, feed, host, selected, story, selectStory, style, now } = useToday(ctx)
   const labels = useNewsLabels()
