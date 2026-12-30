@@ -3,7 +3,7 @@ import type { ChartApi, SeriesMarker } from '@katanaview/chart'
 import { useLingui } from '@lingui/react/macro'
 import { useThemeRevision } from '../../../styles/appearance'
 import { reportState } from '../../kit/order/current-report'
-import { token } from '../appearance/css-token'
+import { chartColors, token } from '../appearance/css-token'
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
 import { subscribeScripts } from '../../../analysis/script/study'
 import { currentReplay, replayTime } from '../../../connections/sources/replay'
@@ -127,7 +127,7 @@ export function StrategyFills({ api, ctx, replay }: { api: ChartApi | null; ctx:
     if (!api || settings.hideIndicators || comparing) return
     let markers: SeriesMarker[] = []
     const rails: ProtectionRail[] = []
-    const colors = { up: token('--pnl-up', '#5bd36b'), down: token('--pnl-down', '#ff5a5a') }
+    const colors = chartColors(api.element)
     for (const item of runs) {
       if (item.chartId !== instance.id || item.status.kind !== 'done' || reportState(item, instance) !== 'current')
         continue

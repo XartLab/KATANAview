@@ -307,6 +307,10 @@ msgstr "In flight"
 msgid "均价"
 msgstr "Avg price"
 
+#: src/panels/positions/PositionsBody.tsx
+msgid "均价仓或混合仓无法按策略拆分，已排除"
+msgstr ""
+
 #: src/panels/positions/BookHeader.tsx
 #: src/panels/positions/positions-columns.tsx
 msgid "多"
@@ -374,6 +378,10 @@ msgstr "Liquidation price"
 #: src/panels/positions/positions-columns.tsx
 msgid "强平距离"
 msgstr "Distance to liquidation"
+
+#: src/panels/positions/PositionsBody.tsx
+msgid "当前范围没有持仓"
+msgstr ""
 
 #: src/panels/positions/BookHeader.tsx
 msgid "所有账户合计"
@@ -554,6 +562,14 @@ msgstr "View"
 #: src/panels/positions/PositionsBody.tsx
 msgid "视角 {view}"
 msgstr "View {view}"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "离强平"
+msgstr ""
+
+#: src/panels/positions/positions-columns.tsx
+msgid "离止损"
+msgstr ""
 
 #: src/panels/positions/BookHeader.tsx
 #: src/panels/positions/positions-columns.tsx

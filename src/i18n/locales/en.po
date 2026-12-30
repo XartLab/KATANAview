@@ -403,11 +403,21 @@ msgstr "{0} · {1}"
 msgid "{0} · 全天 {1} 根"
 msgstr "{0} · full day, {1} bars"
 
+#. placeholder {0}: a.name
+#: src/shell/agents/today-tasks.ts
+msgid "{0} · 持仓对不上"
+msgstr ""
+
 #. placeholder {0}: day.date
 #. placeholder {1}: day.rows.at(-1)?.clock ?? '—'
 #: src/analysis/adapters/MinuteSignalsView.tsx
 msgid "{0} · 算到 {1}"
 msgstr "{0} · up to {1}"
+
+#. placeholder {0}: a.name
+#: src/shell/agents/today-tasks.ts
+msgid "{0} · 账户断线"
+msgstr ""
 
 #. placeholder {0}: labels.feature[done.feature]
 #. placeholder {1}: labels.op[done.op]
@@ -758,6 +768,13 @@ msgstr "Correction for the {0} period announced on {1}; the corrected version ap
 #: src/shell/menus/SymbolSearch.tsx
 msgid "{0} 未连接"
 msgstr "{0} not connected"
+
+#. placeholder {0}: m.instrument
+#. placeholder {1}: m.ours
+#. placeholder {2}: m.theirs
+#: src/shell/agents/today-tasks.ts
+msgid "{0} 本地 {1}，交易所 {2}"
+msgstr ""
 
 #. placeholder {0}: countText(moves.total)
 #: src/analysis/adapters/IntradaySignalsView.tsx
@@ -2132,6 +2149,14 @@ msgstr "{name} · Equity {equity}"
 #: src/shell/agents/handover-model.ts
 msgid "{name} · 净值 {equity} · 当日 {day}"
 msgstr "{name} · Equity {equity} · Today {day}"
+
+#: src/shell/agents/today-tasks.ts
+msgid "{name} · 已恢复"
+msgstr ""
+
+#: src/shell/agents/today-tasks.ts
+msgid "{name} · 连接断开"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/evaluate.ts
@@ -5581,6 +5606,11 @@ msgstr "KATANA Quant · TradingView Replay Trading"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
+msgid "panel.today.reference"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
 msgid "panel.cnWatchRules.reference"
 msgstr "KATANA quant · server-side alerts on limit-ups, breaks, sectors and seals"
 
@@ -6946,6 +6976,7 @@ msgstr "SSE intraday with turnover per minute. Each sector change is flagged at 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/board-rotation-catalog.tsx
 #: src/analysis/emotion-curves-catalog.tsx
+#: src/connections/connect/quick-connect.ts
 msgid "上证指数"
 msgstr "SSE Composite"
 
@@ -7892,6 +7923,7 @@ msgstr "Swap"
 
 #: src/logging/log.ts
 #: src/workspace/backup/backup-entries.ts
+#: src/workspace/templates/templates.ts
 msgid "交易"
 msgstr "Trades"
 
@@ -7909,6 +7941,11 @@ msgstr "Trades"
 msgctxt "工作区模板名"
 msgid "交易"
 msgstr "Trading"
+
+#: src/workspace/templates/template-library.ts
+msgctxt "模板分组短名"
+msgid "交易"
+msgstr ""
 
 #: src/shell/TradeDesk.tsx
 msgid "交易台"
@@ -8167,6 +8204,7 @@ msgstr "Today"
 #: src/analysis/adapters/MinuteSignalsView.tsx
 #: src/analysis/adapters/ReminderListView.tsx
 #: src/analysis/ashare-tools.ts
+#: src/workspace/templates/templates.ts
 msgid "今天"
 msgstr "Today"
 
@@ -8240,6 +8278,11 @@ msgstr "Today's sealed stocks grouped by first seal time into half-hour slots, t
 msgid "今天平均"
 msgstr "average today"
 
+#. js-lingui-explicit-id
+#: src/panels/catalog.ts
+msgid "panel.today.title"
+msgstr ""
+
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "今天持平"
 msgstr "No change today"
@@ -8291,6 +8334,14 @@ msgstr "Within ±20% of the day's value"
 #: src/analysis/history-tools.ts
 msgid "今天的值 ±30%"
 msgstr "Within ±30% of the day's value"
+
+#: src/workspace/templates/templates.ts
+msgid "今天的消息"
+msgstr ""
+
+#: src/shell/agents/TodayProvider.tsx
+msgid "今天的消息未读全"
+msgstr ""
 
 #: src/analysis/ashare-tools.ts
 msgid "今天的环境综合分与五档、情绪周期阶段与天数、四个子分，以及同档、同阶段的日子之后怎么走"
@@ -8359,6 +8410,10 @@ msgstr "Today"
 msgid "今日出池"
 msgstr "Left the pool today"
 
+#: src/workspace/templates/templates.ts
+msgid "今日委托"
+msgstr "Today's orders"
+
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
 #: src/execution/risk.ts
@@ -8370,6 +8425,10 @@ msgstr "Realized net P&L today (after fees) plus the floating P&L of positions o
 #: src/execution/risk.ts
 msgid "execution.risk.limit.maxTrades.description"
 msgstr "Opening orders filled today, plus opening orders still resting"
+
+#: src/workspace/templates/templates.ts
+msgid "今日成交"
+msgstr "Today's fills"
 
 #: src/analysis/adapters/RpsBoardView.tsx
 msgid "今日新入"
@@ -8448,6 +8507,11 @@ msgstr "Close at current price"
 #: src/shell/ReplayOrderDialog.tsx
 msgid "仍按现在的行情挂"
 msgstr "Place on live market"
+
+#. js-lingui-explicit-id
+#: packages/desktop/src/main.ts
+msgid "desktop.quit.engine.close"
+msgstr "Close anyway"
 
 #: src/analysis/regime-tools.ts
 msgid "从"
@@ -9800,6 +9864,11 @@ msgstr "Close"
 msgctxt "tooltip"
 msgid "关闭"
 msgstr "Close"
+
+#. js-lingui-explicit-id
+#: packages/desktop/src/main.ts
+msgid "desktop.quit.engine.detail"
+msgstr "Closing KATANA requests engine shutdown. Strategies may still trade. Check the engine and your positions. Resting stop orders remain at the exchange."
 
 #. placeholder {0}: labels[index]
 #: src/shell/App.tsx
@@ -11947,6 +12016,10 @@ msgstr "Source"
 msgid "去掉 {0} 项"
 msgstr "{0} removed"
 
+#: src/shell/agents/today-tasks.ts
+msgid "去确认"
+msgstr ""
+
 #: src/shell/workspace/SavedViewOption.tsx
 msgid "去连接"
 msgstr "Connect"
@@ -12372,6 +12445,11 @@ msgstr "{0} more not shown; copy and export include all"
 #: src/analysis/adapters/FinancialsView.tsx
 msgid "另有 {0} 期已在表里、还没到生效日（公告当天不算）：最早 {1} 期，{2} 公告"
 msgstr "{0} more period(s) are in the table but not effective yet (the announcement day does not count): earliest {1}, announced {2}"
+
+#. placeholder {0}: inbox.more
+#: src/shell/agents/today-tasks.ts
+msgid "另有 {0} 条未读"
+msgstr ""
 
 #. placeholder {0}: data.dropped
 #: src/analysis/adapters/FinancialsView.tsx
@@ -13557,6 +13635,10 @@ msgstr "Drawdown limit reached, paused"
 #: src/connections/service/engine.ts
 msgid "回撤线"
 msgstr "Drawdown line"
+
+#: src/shell/agents/today-tasks.ts
+msgid "回撤超限，只许减仓"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
@@ -17403,6 +17485,7 @@ msgstr "On standby; connects when a data source needs it"
 
 #: src/shell/agents/handover-model.ts
 #: src/shell/agents/PendingQueueDialog.tsx
+#: src/shell/agents/today-tasks.ts
 msgid "待确认"
 msgstr "Pending"
 
@@ -17776,6 +17859,10 @@ msgstr "Trade ID"
 #: src/shell/trade-review/TradeReview.tsx
 msgid "成交后持仓"
 msgstr "Position after fill"
+
+#: src/shell/agents/handover-model.ts
+msgid "成交对账"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/account-dispatch.ts
@@ -18485,6 +18572,14 @@ msgstr "Open interest"
 msgid "持仓不符，请核对仓位"
 msgstr "Position mismatch. Review positions."
 
+#: src/workspace/templates/templates.ts
+msgid "持仓与风险"
+msgstr ""
+
+#: src/shell/agents/today-tasks.ts
+msgid "持仓对不上"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.levels.stale"
@@ -18494,6 +18589,10 @@ msgstr "The position or its exits changed. Refresh and try again."
 #: packages/alerts/src/book.ts
 msgid "alerts.lot.editInLot"
 msgstr "Edit lot reminders together from Set lot reminders… on the position"
+
+#: src/shell/agents/today-tasks.ts
+msgid "持仓无法更新"
+msgstr ""
 
 #: src/shell/trade-review/TradeReview.tsx
 msgid "持仓时长"
@@ -19363,6 +19462,7 @@ msgid "service.trading.rejected"
 msgstr "The operation was rejected"
 
 #: src/shell/agents/handover-model.ts
+#: src/shell/agents/today-tasks.ts
 msgid "收件箱"
 msgstr "Inbox"
 
@@ -21713,6 +21813,10 @@ msgstr "The local service's ticket reply was invalid"
 msgid "本机服务断了"
 msgstr "Local service disconnected"
 
+#: src/shell/agents/today-tasks.ts
+msgid "本机服务断线"
+msgstr ""
+
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"
 msgid "本机服务有没有连上，和它的版本"
@@ -22403,6 +22507,10 @@ msgctxt "tooltip"
 msgid "查看 GitHub 上有没有新版和更新说明；只提示，不会自动下载或安装"
 msgstr "See whether GitHub has a newer version and its release notes. Only notifies; nothing is downloaded or installed automatically"
 
+#: src/shell/agents/today-tasks.ts
+msgid "查看全部"
+msgstr ""
+
 #: src/shell/agents/PendingQueueDialog.tsx
 msgid "查看并处理…"
 msgstr "Review…"
@@ -22422,6 +22530,18 @@ msgstr "View timeline"
 #: src/shell/trade-review/TradeReview.tsx
 msgid "查看明细"
 msgstr "View details"
+
+#: src/shell/agents/today-tasks.ts
+msgid "查看记录"
+msgstr ""
+
+#: src/shell/agents/today-tasks.ts
+msgid "查看详情"
+msgstr ""
+
+#: src/shell/agents/today-tasks.ts
+msgid "查看限额"
+msgstr ""
 
 #: src/analysis/script/strategy-labels.ts
 msgid "柱状图由负转正进多、由正转负进空（12 / 26 / 9）"
@@ -22523,6 +22643,10 @@ msgstr "Days counted"
 #: src/analysis/adapters/NextSealView.tsx
 msgid "样本太少"
 msgstr "Too few cases"
+
+#: src/shell/agents/today-tasks.ts
+msgid "核对账户"
+msgstr ""
 
 #: src/analysis/board.ts
 msgid "核心指数表、日 K、点日 K 某天看那天的分时与几只指数的强弱对比，旁边是那天的涨跌家数与成交额"
@@ -22654,10 +22778,18 @@ msgstr "Check for updates"
 msgid "检查模式"
 msgstr "Inspect mode"
 
+#: src/shell/agents/today-tasks.ts
+msgid "检查策略"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/tdx-local/index.ts
 msgid "service.tdxLocal.checkFailed"
 msgstr "Checking this folder failed; details are in the service log"
+
+#: src/shell/agents/today-tasks.ts
+msgid "检查连接"
+msgstr ""
 
 #: src/shell/connections/SourceProbePane.tsx
 msgid "检测"
@@ -23333,6 +23465,10 @@ msgstr "Loading"
 #: src/analysis/near-limit-catalog.tsx
 msgid "正在读取，第一次要补齐今天的分钟线，约一分钟"
 msgstr "Loading. The first time fills in today's minutes and takes about a minute"
+
+#: src/shell/agents/TodayProvider.tsx
+msgid "正在读取消息"
+msgstr ""
 
 #: src/analysis/adapters/LadderReplayView.tsx
 msgid "正在读取逐笔的封、开时刻"
@@ -26531,6 +26667,10 @@ msgstr "Go to {0}"
 msgid "看 {0} 「{1}」的涨停个股"
 msgstr "Show {0} \"{1}\" limit-up stocks"
 
+#: src/workspace/templates/templates.ts
+msgid "看今天的盈亏、成交、持仓风险、相关消息和待办"
+msgstr ""
+
 #: src/analysis/adapters/BoardQuadrantView.tsx
 msgid "看几天的累计"
 msgstr "Days added up"
@@ -27260,8 +27400,14 @@ msgid "策略已添加，关掉一个窗格后可打开报告"
 msgstr "Strategy added. Close a pane to open the report."
 
 #: src/connections/connect/connection.ts
+#: src/shell/agents/today-tasks.ts
 msgid "策略引擎"
 msgstr "Strategy engine"
+
+#. js-lingui-explicit-id
+#: packages/desktop/src/main.ts
+msgid "desktop.quit.engine.title"
+msgstr "The strategy engine may still be running"
 
 #: src/connections/service/engine.ts
 msgid "策略报了 {errors} 个错误"
@@ -27300,6 +27446,10 @@ msgstr "Strategy runs"
 #: src/panels/catalog.ts
 msgid "panel.runCenter.keywords"
 msgstr "strategy runs, run strategy, attach strategy, start strategy, stop strategy, automated trading, live trading, paper trading"
+
+#: src/shell/agents/today-tasks.ts
+msgid "策略运行状态"
+msgstr ""
 
 #. placeholder {0}: shown.length
 #. placeholder {1}: props.stocks.length
@@ -27782,6 +27932,11 @@ msgstr "Stat days"
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "继续"
 msgstr "Continue"
+
+#. js-lingui-explicit-id
+#: packages/desktop/src/main.ts
+msgid "desktop.quit.engine.keep"
+msgstr "Keep running"
 
 #: src/analysis/cycle-tools.ts
 msgid "维度"
@@ -28818,6 +28973,10 @@ msgstr "Industry matrix"
 msgid "行情"
 msgstr "Market data"
 
+#: src/shell/agents/today-tasks.ts
+msgid "行情与账户更新"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/desktop/src/main.ts
 msgid "desktop.service.crashed.detail"
@@ -28840,6 +28999,10 @@ msgstr "Quote refresh settings could not be saved on this machine"
 #: src/connections/sources/service-sources.ts
 msgid "行情回放"
 msgstr "Market replay"
+
+#: src/shell/agents/today-tasks.ts
+msgid "行情或账户数据可能停更"
+msgstr ""
 
 #: src/shell/connections/ConnectionList.tsx
 msgid "行情数据"
@@ -29115,6 +29278,10 @@ msgstr "Needs hourly or daily bars"
 #: packages/service/src/trading/ops.ts
 msgid "service.trading.badPartial"
 msgstr "The size to close must be above 0 and at most the position"
+
+#: src/workspace/templates/templates.ts
+msgid "要我处理的"
+msgstr ""
 
 #: src/analysis/cn-pending.ts
 msgid "要接场内 ETF 行情与申赎：全市场快照这一版只收股票，要把 ETF 加进快照，申赎与跟踪指数还没有来源。"
@@ -29829,6 +29996,10 @@ msgstr "Read app state"
 msgid "读过外部内容：{names}"
 msgstr "Read external content: {names}"
 
+#: src/workspace/templates/templates.ts
+msgid "谁赚谁亏"
+msgstr ""
+
 #: src/analysis/adapters/EmotionRadarView.tsx
 msgid "调口径"
 msgstr "Adjust basis"
@@ -30010,6 +30181,14 @@ msgstr "Sum of the absolute market values of all instruments in the account (fut
 #: src/shell/connections/PaperAccountForm.tsx
 msgid "账户名"
 msgstr "Account name"
+
+#: src/shell/agents/today-tasks.ts
+msgid "账户和策略状态无法更新"
+msgstr ""
+
+#: src/shell/agents/today-tasks.ts
+msgid "账户对账"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/provenance-intent.ts

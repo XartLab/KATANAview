@@ -32,7 +32,7 @@ const sameList = (a: readonly string[], b: readonly string[]) => a.length === b.
 
 export function NewsBody({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
-  const zone = useDisplayZone()
+  const labels = useNewsLabels()
   const filters = filtersOf(ctx.settings)
   const linked = ctx.instance.symbol
   const data = useNewsFeed(feedParamsOf(filters, linked))
@@ -211,27 +211,7 @@ export function NewsBody({ ctx }: { ctx: PanelContext }) {
           ) : null
         }}
         labels={{
-          all: t`全部`,
-          feed: t`新闻`,
-          channels: t`频道`,
-          sources: t`来源`,
-          clearSources: t`清除来源`,
-          categories: t`分类`,
-          clearCategories: t`全部分类`,
-          search: t`搜索标题`,
-          layout: t`排法`,
-          layoutList: t`列表`,
-          layoutCard: t`卡片`,
-          pause: t`暂停`,
-          resume: t`继续`,
-          newItems: (n: number) => t`${n} 条新消息`,
-          ago: (seconds: number) => agoText(seconds, t),
-          absolute: (time: number) => formatDateTime(time, zone),
-          important: t`重要`,
-          facets: { group: t`过滤`, add: t`添加过滤`, reset: t`重置`, remove: t`移除`, none: t`无` },
-          empty: t`没有符合条件的新闻`,
-          sourceCount: (n: number) => t`${n} 源`,
-          alsoFrom: (names: readonly string[]) => t`另见：${names.join(', ')}`,
+          ...labels,
           end: {
             loadingMore: t`正在取更早的新闻…`,
             endReached: ready?.capped ? t`已载入 1 万条；更早的请加筛选` : t`到底了`,
@@ -241,6 +221,34 @@ export function NewsBody({ ctx }: { ctx: PanelContext }) {
       />
     </div>
   )
+}
+
+export function useNewsLabels() {
+  const { t } = useLingui()
+  const zone = useDisplayZone()
+  return {
+    all: t`全部`,
+    feed: t`新闻`,
+    channels: t`频道`,
+    sources: t`来源`,
+    clearSources: t`清除来源`,
+    categories: t`分类`,
+    clearCategories: t`全部分类`,
+    search: t`搜索标题`,
+    layout: t`排法`,
+    layoutList: t`列表`,
+    layoutCard: t`卡片`,
+    pause: t`暂停`,
+    resume: t`继续`,
+    newItems: (n: number) => t`${n} 条新消息`,
+    ago: (seconds: number) => agoText(seconds, t),
+    absolute: (time: number) => formatDateTime(time, zone),
+    important: t`重要`,
+    facets: { group: t`过滤`, add: t`添加过滤`, reset: t`重置`, remove: t`移除`, none: t`无` },
+    empty: t`没有符合条件的新闻`,
+    sourceCount: (n: number) => t`${n} 源`,
+    alsoFrom: (names: readonly string[]) => t`另见：${names.join(', ')}`,
+  }
 }
 
 /** 相对时间：几秒、几分钟、几小时、几天前。 */

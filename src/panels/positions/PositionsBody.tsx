@@ -14,9 +14,8 @@ import { PanelState } from '../kit/PanelState'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { LedgerFrame, NoAccountsHint } from '../ledger-tables/LedgerFrame'
 import { blankEntries } from '../ledger-tables/ledger-tools'
-import { readSummaries, sign } from '../ledger-tables/ledger-view'
-import { useLedgerRead } from '../ledger-tables/use-ledger'
-import { useMarginViews } from '../ledger-tables/use-margin-account'
+import { sign } from '../ledger-tables/ledger-view'
+import { useToday } from '../ledger-tables/use-today'
 import { textOptions } from '../../i18n/text'
 import {
   BOOK_VIEWS,
@@ -24,6 +23,8 @@ import {
   SIM_TAG_NAME,
   bookView,
   buildBook,
+  groupBook,
+  type BookTree,
   withPnlShare,
   groupIds,
   startsExpanded,
@@ -49,7 +50,7 @@ import {
 } from '../ledger-tables/position-close'
 import type { Account, InstrumentSpec } from '@katanaview/ledger'
 import { breakevenPrice, protectAvailability } from '../ledger-tables/position-protect'
-import { moneyText, positionColumns } from './positions-columns'
+import { moneyText, positionColumns, todayPositionColumns, todayPositionSpecs } from './positions-columns'
 import { lotAvailability } from '../ledger-tables/lot-reminders'
 import { useAlertBook } from '../../connections/service/use-alert-mirror'
 
@@ -60,6 +61,7 @@ import { useAlertBook } from '../../connections/service/use-alert-mirror'
 // 列因券商而异，汇总行给未实现 / 已实现盈亏；ATAS 的 Positions 页（help.atas.net，trading-from-main-window）那次没读到，聚合与展开待核对。
 
 const columnIds = positionColumns.map((column) => column.id)
+const todayColumnIds = todayPositionColumns.map((column) => column.id)
 
 function Foot({
   totals,
@@ -130,29 +132,93 @@ function Foot({
 /** OKX 的永续一份一行（全仓 / 逐仓会抵成零），所在的分组默认就展开。 */
 const listsBooks = (row: BookRow): boolean => row.legs.some((leg) => leg.mode)
 
-export function PositionsBody({
-  ctx,
-  lead,
-  tail,
-}: {
-  ctx: PanelContext
-  /** 账户面板的「全部账户」：切换账户放头部最前，「账户表」放最后；这时不再画单个账户的账户条。 */
+type Slots = {
+  /** 账户面板的「全部账户」：切换账户放头部最前，「账户表」放最后；这时不再画单个账户的净值条 */
   lead?: ReactNode
   tail?: ReactNode
-}) {
-  const { i18n, t } = useLingui()
-  const host = usePanelHost()
-  const { input, scope, scopes, by, overviewOf, directory } = useBookOverview(ctx.settings.scope, ctx.settings.splitBy)
-  // 回放账户开着还是结束了决定「平仓」能不能下单：订阅 Gateway 的版本，变了重算
-  useSelector(host.execution.store, (state) => state.version)
-  const replayId = host.execution.replayAccount()?.id ?? null
+}
+export function PositionsBody({ ctx, ...slots }: { ctx: PanelContext } & Slots) {
+  return ctx.settings.todayView ? <TodayPositions ctx={ctx} /> : <AllPositions ctx={ctx} {...slots} />
+}
+
+function TodayPositions({ ctx }: { ctx: PanelContext }) {
+  const { t } = useLingui()
+  const { held, riskOf, lotOf, data, ambiguous, issue } = useToday(ctx)
   const view = bookView(ctx.settings.view)
-  const summaries = useLedgerRead(readSummaries)
-  const margins = useMarginViews(host.execution, input.accounts, summaries)
+  const tree = useMemo(() => groupBook(held, view, riskOf, lotOf), [held, view, riskOf, lotOf])
+  if (issue || !held.length)
+    return <PanelState title={issue ?? (ambiguous ? t`均价仓或混合仓无法按策略拆分，已排除` : t`当前范围没有持仓`)} />
+  return (
+    <PositionTable
+      ctx={ctx}
+      tree={tree}
+      accounts={data.accounts}
+      stopped={stoppedText(earliest(held.map((l) => l.stoppedAt)))}
+    />
+  )
+}
+
+function AllPositions({ ctx, lead, tail }: { ctx: PanelContext } & Slots) {
+  const { input, scope, scopes, by, overviewOf, directory } = useBookOverview(ctx.settings.scope, ctx.settings.splitBy)
+  const view = bookView(ctx.settings.view)
+  const { margins } = input
   const stopped = stoppedText(earliest([...margins.values()].map((view) => view?.priceStoppedAt ?? null)))
   const tree = useMemo(() => buildBook(input, view, margins), [input, view, margins])
   const overview = useMemo(() => overviewOf(tree.leaves, margins), [overviewOf, tree, margins])
-  const scoped = input.accounts.filter((account) => scopeOf(account) === scope)
+  return (
+    <PositionTable
+      ctx={ctx}
+      tree={tree}
+      accounts={input.accounts}
+      scoped={input.accounts.filter((account) => scopeOf(account) === scope)}
+      stopped={stopped}
+      strip={lead === undefined}
+      header={
+        overview.accounts.length > 0 && (
+          <BookHeader
+            lead={lead}
+            tail={tail}
+            overview={overview}
+            scope={scope}
+            scopes={scopes}
+            onScope={(value) => ctx.dispatch({ type: 'set', key: 'scope', value })}
+            by={by}
+            onBy={(value) => ctx.dispatch({ type: 'set', key: 'splitBy', value })}
+            privacy={ctx.settings.privacy === true}
+            onPick={(symbol) => symbol !== ctx.instance.symbol && ctx.dispatch({ type: 'symbol', symbol })}
+            nameOf={(ref) => directory?.byRef.get(ref)?.name}
+          />
+        )
+      }
+    />
+  )
+}
+
+function PositionTable({
+  ctx,
+  tree,
+  accounts,
+  scoped = accounts,
+  stopped,
+  strip = false,
+  header,
+}: {
+  ctx: PanelContext
+  tree: BookTree
+  accounts: readonly Account[]
+  /** 头部选中的那些账户；没有头部就是全部 */
+  scoped?: readonly Account[]
+  stopped: string | null
+  strip?: boolean
+  header?: ReactNode
+}) {
+  const { i18n, t } = useLingui()
+  const host = usePanelHost()
+  const today = !!ctx.settings.todayView
+  const { view } = tree
+  // 回放账户开着还是结束了决定「平仓」能不能下单：订阅 Gateway 的版本，变了重算
+  useSelector(host.execution.store, (state) => state.version)
+  const replayId = host.execution.replayAccount()?.id ?? null
 
   // 展开状态只记用户点过的分组，换视角就清空（默认值跟着视角走）。由视角推导的状态在渲染时调整。
   const [picked, setPicked] = useState<{ view: string; open: ReadonlyMap<string, boolean> }>({
@@ -165,7 +231,7 @@ export function PositionsBody({
   const setExpanded = (ids: readonly string[], value: boolean) =>
     setPicked({ view, open: new Map([...open, ...ids.map((id) => [id, value] as const)]) })
 
-  const sort = parseSort(ctx.settings.sort, columnIds)
+  const sort = parseSort(ctx.settings.sort, today ? todayColumnIds : columnIds)
   const rows = useMemo(
     () => withPnlShare(visibleRows(tree, sort, isExpanded)),
     // oxlint-disable-next-line react/exhaustive-deps
@@ -181,7 +247,7 @@ export function PositionsBody({
     if (row.kind === 'group') setExpanded([row.id], !isExpanded(row))
   }
   // ---- 平仓、反手、全平（#349）：行尾的 ✕、右键菜单、分组行都从这里走 ----
-  const accountMap = useMemo(() => new Map(input.accounts.map((account) => [account.id, account])), [input.accounts])
+  const accountMap = useMemo(() => new Map(accounts.map((account) => [account.id, account])), [accounts])
   const live = { accountId: replayId, tradable: (account: Account) => host.execution.tradable(account) }
   const plansFor = (rows: readonly BookRow[], action: CloseAction) =>
     planClose(
@@ -284,7 +350,7 @@ export function PositionsBody({
   const pnlFills = (row: BookRow) => ctx.openPanelDialog('pnl', { sources: row.sources, label: row.main })
   const closeControls: CloseControls = {
     availability: (row, action) => availability(plansFor([row], action), action),
-    start: (row, action) => beginClose([row], action),
+    start: today ? undefined : (row, action) => beginClose([row], action),
     protectState,
     protect: beginProtect,
     pnlFills,
@@ -345,8 +411,8 @@ export function PositionsBody({
           ]
         : []),
       ...lotEntries(one),
-      entry('close', many ? t`${plural(legs.length, { other: '平仓 # 个仓位' })}` : t`平仓`),
-      ...(many ? [] : [entry('reverse', t`反手`)]),
+      ...(today ? [] : [entry('close', many ? t`${plural(legs.length, { other: '平仓 # 个仓位' })}` : t`平仓`)]),
+      ...(today || many ? [] : [entry('reverse', t`反手`)]),
     ]
   }
   const rowMenu = (picked: BookRow[]): MenuEntry[] => {
@@ -381,23 +447,9 @@ export function PositionsBody({
   }
 
   return (
-    <LedgerFrame ctx={ctx} strip={lead === undefined}>
-      {overview.accounts.length > 0 && (
-        <BookHeader
-          lead={lead}
-          tail={tail}
-          overview={overview}
-          scope={scope}
-          scopes={scopes}
-          onScope={(value) => ctx.dispatch({ type: 'set', key: 'scope', value })}
-          by={by}
-          onBy={(value) => ctx.dispatch({ type: 'set', key: 'splitBy', value })}
-          privacy={ctx.settings.privacy === true}
-          onPick={(symbol) => symbol !== ctx.instance.symbol && ctx.dispatch({ type: 'symbol', symbol })}
-          nameOf={(ref) => directory?.byRef.get(ref)?.name}
-        />
-      )}
-      {input.accounts.length === 0 ? (
+    <LedgerFrame ctx={ctx} strip={strip}>
+      {header}
+      {accounts.length === 0 ? (
         <NoAccountsHint ctx={ctx} />
       ) : tree.totals.rows === 0 && scoped.every((account) => account.venue != null) ? (
         // 只有交易所账户：仓位以交易所为准，不许手工补录（#1459 决定 5），不给补录按钮（#1689）。
@@ -451,7 +503,9 @@ export function PositionsBody({
           <CloseControlsContext.Provider value={closeControls}>
             <DataTable
               ctx={ctx}
-              columns={positionColumns}
+              columns={today ? todayPositionColumns : positionColumns}
+              columnSpecs={today ? todayPositionSpecs : undefined}
+              fixedLayout={today}
               rows={rows}
               rowId={(row) => row.id}
               label={t`仓位簿 · 按${viewName(view)}`}
@@ -466,7 +520,14 @@ export function PositionsBody({
               menuTail={foldEntries}
               panelMenu={() => blankEntries(ctx)}
               foot={
-                <Foot totals={tree.totals} view={viewName(view)} hint={ctx.instance.group === null} stopped={stopped} />
+                today ? undefined : (
+                  <Foot
+                    totals={tree.totals}
+                    view={viewName(view)}
+                    hint={ctx.instance.group === null}
+                    stopped={stopped}
+                  />
+                )
               }
             />
           </CloseControlsContext.Provider>

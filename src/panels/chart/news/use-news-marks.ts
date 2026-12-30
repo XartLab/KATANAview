@@ -9,7 +9,7 @@ import { filterParams, newsMarketOf } from '../../kit/news/news-data'
 import { useNewsProvider } from '../../kit/news/use-news-provider'
 import type { PanelContext } from '../../kit/types'
 import { useThemeRevision } from '../../../styles/appearance'
-import { token, tokenPx } from '../appearance/css-token'
+import { chartColors, token, tokenPx } from '../appearance/css-token'
 import {
   buildNewsMarks,
   impactOrder,
@@ -39,13 +39,12 @@ const RETRY_MS = 30_000
  * 取分类色：`--series-1` 到 `--series-8`，和「其他」的 `--series-other`；悬停牌里的涨跌数字取 `--pnl-up` / `--pnl-down`（跟「涨跌颜色」设置走），
  * 平用 `--ink-300`（同品种详情的平盘，symbol-details.css 的 .kc-sd-change.is-flat）。画布读不了 CSS 变量，这里取出值再传。
  */
-function readColors(): MarkColors {
+function readColors(element: Element): MarkColors {
   return {
     series: (index) => token(`--series-${index + 1}`, SERIES_FALLBACK[index % SERIES_FALLBACK.length]),
     other: token('--series-other', '#7a8190'),
     moves: {
-      up: token('--pnl-up', '#5bd36b'),
-      down: token('--pnl-down', '#ff5a5a'),
+      ...chartColors(element),
       flat: token('--ink-300', '#a0a0a0'),
     },
   }
@@ -153,7 +152,7 @@ export function useNewsMarks(
     const bars = chart.mainSeries().bars()
     const range = chart.visibleLogicalRange()
     cache.current = markCache(cache.current, loaded.days, bars, frame, zone)
-    const colors = readColors()
+    const colors = readColors(chart.element)
     const input = {
       days: loaded.days,
       bars,

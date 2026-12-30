@@ -5,12 +5,12 @@ import { useEffect, useMemo, useState } from 'react'
 import { inboxClient, type InboxPage } from '../../connections/agent/inbox'
 import { monitorClient, type MonitorView } from '../../connections/service/monitor'
 import type { ConsoleController } from '../../workspace/store'
+import { latestCheck, checkNeedsLook, checkVerdict } from '../../panels/accounts/fill-check'
 import {
   buildHandover,
   handoverAccounts,
   HANDOVER_BUDGET_MS,
   toReading,
-  type Handover,
   type Reading,
   type Slot,
 } from './handover-model'
@@ -26,17 +26,23 @@ import { usePendingItems } from './use-pending-items'
  */
 export const REFRESH_MS = 3000
 
-export function useHandover(
-  controller: ConsoleController,
-  connected: boolean,
-  now: number,
-): { handover: Handover; ready: boolean } {
+export function useHandover(controller: ConsoleController, connected: boolean, now: number, includeChecks = false) {
   const items = usePendingItems(controller)
   const ledgerVersion = useSelector(controller.ledger.store, (state) => state.version)
   const ledgerStatus = useSelector(controller.ledger.store, (state) => state.status)
   const [inbox, setInbox] = useState<Slot<InboxPage>>({ status: 'loading' })
   const [instances, setInstances] = useState<Slot<MonitorView['instances']>>({ status: 'loading' })
+  const [events, setEvents] = useState<MonitorView['events']>([])
   const [budgetUp, setBudgetUp] = useState(false)
+
+  const [wasConnected, setWasConnected] = useState(connected)
+  if (connected !== wasConnected) {
+    setWasConnected(connected)
+    setInbox({ status: 'loading' })
+    setInstances({ status: 'loading' })
+    setEvents([])
+    setBudgetUp(false)
+  }
 
   useEffect(() => {
     if (!connected) return
@@ -51,6 +57,7 @@ export function useHandover(
       // 服务说它没有监控（404）是「没有策略实例」，读到了空；读不到才是失败（monitor.ts 的 viewOrAbsent）。
       void monitorClient.viewOrAbsent().then((view) => {
         if (stopped) return
+        if (includeChecks) setEvents(view && view !== 'absent' ? view.events : [])
         if (view === 'absent') setInstances({ status: 'ok', value: [] })
         else setInstances(view ? { status: 'ok', value: view.instances } : { status: 'failed' })
       })
@@ -62,16 +69,23 @@ export function useHandover(
       clearTimeout(timer)
       clearTimeout(budget)
     }
-  }, [connected])
+  }, [connected, includeChecks])
 
-  const accounts = useMemo(() => {
+  const { accounts, checks } = useMemo(() => {
     // 版本是读的输入（台账是可变的 store）。
     // oxlint-disable-next-line typescript/no-meaningless-void-operator -- 声明对版本号的依赖，不是丢返回值
     void ledgerVersion
     const list = controller.ledger.queryAll({ kind: 'accounts' }) as Account[]
     const snapshots = controller.ledger.queryAll({ kind: 'accountSnapshots' }) as AccountSnapshot[]
-    return handoverAccounts(list, snapshots, now)
-  }, [controller, ledgerVersion, now])
+    const checks = includeChecks
+      ? list.flatMap((account) => {
+          if (account.archivedAt !== null) return []
+          const run = latestCheck(controller.ledger, account.id)
+          return run && checkNeedsLook(run) ? [{ id: account.id, text: account.name, detail: checkVerdict(run) }] : []
+        })
+      : undefined
+    return { accounts: handoverAccounts(list, snapshots, now), checks }
+  }, [controller, ledgerVersion, now, includeChecks])
 
   const pendingSlot: Slot<typeof items> =
     ledgerStatus === 'loading'
@@ -96,6 +110,8 @@ export function useHandover(
     instances:
       instancesReading?.state === 'ok' ? { state: 'ok', value: instancesReading.value } : (instancesReading ?? waiting),
     accounts,
+    checks,
+    today: includeChecks,
   })
-  return { handover, ready }
+  return { handover, ready, events, instances: instances.status === 'ok' ? instances.value : [] }
 }

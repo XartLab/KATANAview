@@ -150,7 +150,9 @@ export type ProductionSources = {
   /** 盘后管道（#2998）：记录与增强表存在数据目录的 ashare/close/ 下；主范围开机就起调度（补跑错过的日子）。服务关的时候由 createService 关。 */
   closePipeline: ClosePipelineService
   /** 收尾（关掉判定与定时器）。 */
-  closeMonitor(): void
+  closeMonitor(): Promise<void>
+  /** 面板起的引擎跑起来、停下时告诉订阅者。 */
+  watchEngine(listener: (running: boolean) => void): void
   closePacks(): Promise<void>
   /** A 股数据源的管理接口：能力路由（#1614）与本地通达信的路径（#1616）。 */
   ashareRouting: AshareRoutingAdmin
@@ -325,12 +327,18 @@ export function createProductionSources({
     external.engine.backtestRead = engineProcess.backtestRead
   }
   const closeSources = sources.close
+  let farewell: Promise<void> | undefined
   sources.close = () => {
+    const notify = engineProcess.running()
     bitMarket.dispose()
     bit.close()
     binanceAccounts.close()
     qmt.close()
-    engineProcess.close().catch((error: unknown) => log('engine process could not be stopped', error))
+    const closing = engineProcess.close().catch((error: unknown) => {
+      log('engine process could not be stopped', error)
+      return 'unknown' as const
+    })
+    if (notify) farewell = monitor?.engineClosing(closing)
     runners.close().catch((error: unknown) => log('runners could not be closed', error))
     closeSources()
   }
@@ -363,6 +371,7 @@ export function createProductionSources({
         vault,
         ...(dataDir ? { dataDir } : {}),
         accounts: accountsOf(account, binanceAccounts.manager, qmt),
+        managedEngine: engineProcess,
         log,
       })
     : null
@@ -466,7 +475,11 @@ export function createProductionSources({
     monitor: { of: (principal) => (monitor ? mainOnly(monitor).of(principal) : null) },
     runners,
     widgets: createWidgetsService(packAdmin.registry),
-    closeMonitor: () => {
+    watchEngine: (listener) => {
+      engineProcess.watch(() => listener(engineProcess.live()))
+    },
+    closeMonitor: async () => {
+      await farewell
       cnWatch?.close()
       monitor?.close()
     },
