@@ -63,12 +63,15 @@ export function TradeBar({
             t`无持仓`
           )}
         </span>
-        {!positionOnly && trading.choices.length > 1 && account && (
+        {!positionOnly && trading.choices.length > (account ? 1 : 0) && (
           <Select
             label={t`下单账户`}
-            value={account.id}
-            options={trading.choices.map((item) => [item.id, item.name] as const)}
-            onValue={trading.pickAccount}
+            value={account?.id ?? ''}
+            options={[
+              ...(account ? [] : [['', trading.waiting?.name ?? t`选择账户`] as const]),
+              ...trading.choices.map((item) => [item.id, item.name] as const),
+            ]}
+            onValue={(id) => id && trading.pickAccount(id)}
           />
         )}
         {!positionOnly && account && (
@@ -83,7 +86,7 @@ export function TradeBar({
       {!positionOnly && trading.reason !== null && (
         <p className="kc-dom-trade-hint" role="status">
           {trading.reason}
-          {!account && (
+          {!account && !trading.waiting && (
             <Button
               size="sm"
               variant="primary"

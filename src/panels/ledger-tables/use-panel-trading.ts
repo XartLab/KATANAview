@@ -10,7 +10,7 @@ import { usePanelHost } from '../kit/host'
 import { rememberQty } from '../kit/order/last-qty'
 import { defaultQty } from '../kit/order/order-qty'
 import { typeName } from '../kit/order/order-ticket-model'
-import { pickTradeAccount, tradableAccounts } from '../kit/order/trade-accounts'
+import { pickClickAccount, waitingAccount, tradableAccounts } from '../kit/order/trade-accounts'
 import { noteResult } from '../kit/order/trade-note'
 import type { PanelContext } from '../kit/types'
 import { sellRejection } from './spot-sellable'
@@ -34,6 +34,8 @@ export type TradeConfirm = { side: Side; title: string; lines: string[] } & (
 
 export type PanelTrading = {
   account: Account | null
+  /** 选中的账户断着：点击下单停住，不换成别的账户。 */
+  waiting: Account | null
   /** 能下单的账户（不含回放账户：盘口的行情是实时的，回放账户撮合的是回放时刻）。 */
   choices: Account[]
   /** 能不能动：有账户、连着本机服务。撤单、平仓、改价只要它（交易锁锁着时网关放行减仓与撤单，只拒加风险的，#1702）。 */
@@ -75,7 +77,8 @@ export function usePanelTrading(
   const connected = useSelector(host.execution.store, (state) => state.connected)
   const places = useInstrumentPlaces()(symbol)
   const choices = tradableAccounts(host, accounts).filter((item) => item.source !== 'replay')
-  const account = pickTradeAccount(choices, tradeAccount)
+  const account = pickClickAccount(choices, accounts, tradeAccount)
+  const waiting = waitingAccount(choices, accounts, tradeAccount)
   const [typed, setTyped] = useState<string | null>(null)
   const [confirming, setConfirming] = useState<TradeConfirm | null>(null)
   const fallbackQty = defaultQty(symbol, instrument.minQty)
@@ -84,13 +87,15 @@ export function usePanelTrading(
   const formula = formulaBlocked(symbol)
   const reason = formula
     ? formula
-    : !account
-      ? t`没有能下单的账户`
-      : !connected
-        ? t`未连接本机服务，不能下单`
-        : locked
-          ? t`交易已锁定，只许减仓：撤单、平仓照常，下新单要先在顶栏解锁。`
-          : null
+    : waiting
+      ? t`选中的账户「${waiting.name}」已断开，等它连上或换一个账户`
+      : !account
+        ? t`没有能下单的账户`
+        : !connected
+          ? t`未连接本机服务，不能下单`
+          : locked
+            ? t`交易已锁定，只许减仓：撤单、平仓照常，下新单要先在顶栏解锁。`
+            : null
   const ready = account !== null && connected
   const placeable = ready && !locked && !formula
   const marks = useMemo(
@@ -212,6 +217,7 @@ export function usePanelTrading(
   }
   return {
     account,
+    waiting,
     choices,
     ready,
     placeable,

@@ -5,7 +5,7 @@ import { useSelector } from '@tanstack/react-store'
 import { useReplay } from '../../../connections/sources/data-sources'
 import { replayFollows } from '../../../connections/sources/replay'
 import { usePanelHost, type PanelHost } from '../../kit/host'
-import { pickTradeAccount, tradableAccounts } from '../../kit/order/trade-accounts'
+import { pickClickAccount, tradableAccounts } from '../../kit/order/trade-accounts'
 import { readAccounts } from '../../ledger-tables/ledger-view'
 import { useLedgerRead } from '../../ledger-tables/use-ledger'
 import { useLastClose } from '../hud/last-close'
@@ -60,7 +60,7 @@ export const chartPickedAccount = (
   accounts: readonly Account[],
   picked: unknown,
   symbol: string | null,
-): Account | null => chartAccount(pickTradeAccount(tradableAccounts(host, accounts), picked), symbol)
+): Account | null => chartAccount(pickClickAccount(tradableAccounts(host, accounts), accounts, picked), symbol)
 
 /** 草稿只改票据，交易所模拟盘净仓可以在开仓前预览。 */
 export const draftAccountOf = (
@@ -89,7 +89,7 @@ export function useTradeScope(ctx: PanelContext): {
   const accounts = useLedgerRead(readAccounts)
   const tradeAccount = useSelector(host.store, (state) => state.prefs.tradeAccount)
   const close = useLastClose(ctx.instance.id)
-  const picked = pickTradeAccount(tradableAccounts(host, accounts), tradeAccount)
+  const picked = pickClickAccount(tradableAccounts(host, accounts), accounts, tradeAccount)
   const following = replayFollows(replay, ctx.instance.id)
   const scope = chartScopeOf({
     replayAccount: trading.account ?? undefined,

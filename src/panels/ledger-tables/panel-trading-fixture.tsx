@@ -12,8 +12,11 @@ export function tradeRig(
   confirmAbove = '',
   source = 'paper',
   symbol = 'okx:BTCUSDT.P',
+  /** 另有一个连着的实盘账户，而选中的这个断线了。 */
+  offline = false,
 ) {
   const account = { id: 'paper', name: 'paper', source, paper: { market: 'crypto' } }
+  const others = offline ? [{ id: 'live', name: 'live', source: 'live' }] : []
   const orders = [
     {
       id: 'a',
@@ -27,12 +30,13 @@ export function tradeRig(
       state: 'working',
     },
   ]
-  const query = ({ kind }: { kind: string }) => (kind === 'accounts' ? [account] : kind === 'orders' ? orders : [])
+  const query = ({ kind }: { kind: string }) =>
+    kind === 'accounts' ? [...others, account] : kind === 'orders' ? orders : []
   const ok = async () => ({ ok: true })
   const execution = {
     store: createStore({ version: 1, locked, connected: true }),
     positions: () => [],
-    tradable: () => true,
+    tradable: (item: { id: string }) => !offline || item.id !== account.id,
     canAmend: () => true,
     check: spies.fn(ok),
     place: spies.fn(ok),

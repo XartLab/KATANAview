@@ -152,7 +152,9 @@ export function BookLine({
         press.current = null
         if (!start || !trade || account.current !== trade.account || start.ticks !== row.index * trade.step) return
         const action = start.release({ x: e.clientX, y: e.clientY }, () => {
-          const target = document.elementFromPoint(e.clientX, e.clientY)?.closest<HTMLElement>('.kc-ob-row')
+          const target = e.currentTarget.ownerDocument
+            .elementFromPoint(e.clientX, e.clientY)
+            ?.closest<HTMLElement>('.kc-ob-row')
           if (!target || target.closest('.kc-order-book') !== e.currentTarget.closest('.kc-order-book')) return null
           return Number(target.dataset.ticks)
         })

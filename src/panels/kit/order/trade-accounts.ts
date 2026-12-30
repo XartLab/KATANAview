@@ -12,3 +12,20 @@ export const tradableAccounts = (host: Pick<PanelHost, 'execution'>, accounts: r
 
 export const pickTradeAccount = (choices: readonly Account[], picked: unknown): Account | null =>
   choices.find((item) => item.id === picked) ?? choices[0] ?? null
+
+/** 选过的账户还在、只是暂时不能下单（通道断了）；选的是回放、已归档或已删的不算。 */
+export const waitingAccount = (
+  choices: readonly Account[],
+  accounts: readonly Account[],
+  picked: unknown,
+): Account | null =>
+  choices.some((item) => item.id === picked)
+    ? null
+    : (accounts.find((item) => item.id === picked && !item.archivedAt && item.source !== 'replay') ?? null)
+
+/** 图上、盘口点一下就下单用的账户：选过的断了就等它，绝不自己换成别的账户（模拟断了会落到实盘）。 */
+export const pickClickAccount = (
+  choices: readonly Account[],
+  accounts: readonly Account[],
+  picked: unknown,
+): Account | null => (waitingAccount(choices, accounts, picked) ? null : pickTradeAccount(choices, picked))

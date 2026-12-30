@@ -3591,6 +3591,11 @@ msgstr "追踪时间线"
 msgid "选中"
 msgstr "选中"
 
+#. placeholder {0}: waiting.name
+#: src/panels/ledger-tables/use-panel-trading.ts
+msgid "选中的账户「{0}」已断开，等它连上或换一个账户"
+msgstr "选中的账户「{0}」已断开，等它连上或换一个账户"
+
 #: src/panels/ledger-tables/ImportDialog.tsx
 msgid "选择 CSV 文件"
 msgstr "选择 CSV 文件"
@@ -3606,6 +3611,10 @@ msgstr "选择整库备份文件"
 #: src/panels/ledger-tables/ImportDialog.tsx
 msgid "选择文件…"
 msgstr "选择文件…"
+
+#: src/panels/ledger-tables/TradeBar.tsx
+msgid "选择账户"
+msgstr "选择账户"
 
 #: src/panels/ledger-tables/RestoreDialog.tsx
 msgctxt "tooltip"
