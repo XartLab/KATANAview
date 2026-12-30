@@ -821,14 +821,17 @@ msgstr "查看 {0} 的原委托"
 msgid "止损"
 msgstr "止损"
 
-#. placeholder {0}: gap.qty
 #: src/panels/accounts/AccountPanel.tsx
-msgid "止损只护住 {0} / {held}"
-msgstr "止损只护住 {0} / {held}"
+msgid "止损只护住 {stopLoss} / {held}"
+msgstr "止损只护住 {stopLoss} / {held}"
 
 #: src/panels/accounts/BitOrders.tsx
 msgid "止损市价"
 msgstr "止损市价"
+
+#: src/panels/accounts/AccountPanel.tsx
+msgid "止损护住 {stopLoss}、止盈 {takeProfit} / {held}"
+msgstr "止损护住 {stopLoss}、止盈 {takeProfit} / {held}"
 
 #: src/panels/accounts/BitOrders.tsx
 msgid "止损限价"
@@ -838,10 +841,9 @@ msgstr "止损限价"
 msgid "止盈"
 msgstr "止盈"
 
-#. placeholder {0}: gap.qty
 #: src/panels/accounts/AccountPanel.tsx
-msgid "止盈只护住 {0} / {held}"
-msgstr "止盈只护住 {0} / {held}"
+msgid "止盈只护住 {takeProfit} / {held}"
+msgstr "止盈只护住 {takeProfit} / {held}"
 
 #: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/OrderBracketsButton.tsx
@@ -852,10 +854,9 @@ msgstr "止盈止损"
 msgid "止盈止损 1 档"
 msgstr "止盈止损 1 档"
 
-#. placeholder {0}: gap.qty
 #: src/panels/accounts/AccountPanel.tsx
-msgid "止盈止损只护住 {0} / {held}"
-msgstr "止盈止损只护住 {0} / {held}"
+msgid "止盈止损只护住 {stopLoss} / {held}"
+msgstr "止盈止损只护住 {stopLoss} / {held}"
 
 #: src/panels/accounts/OldFeesNote.tsx
 msgid "永续现在按现货费率收：{now}。"

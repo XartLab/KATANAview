@@ -69,19 +69,42 @@ export function levelSnapshot(
   return { levels: [...groups.values()], positionQty, expectedExits }
 }
 
-/** 止盈止损没护住整个仓位（加仓后数量没跟上）：哪一边、护住多少。都护住了、或那一边根本没设是 null。止损先说。 */
-export function guardGap(
-  levels: readonly Pick<Level, 'qty' | 'takeProfit' | 'stopLoss'>[],
-  positionQty: string,
-): { leg: Leg | 'both'; qty: string } | null {
+export type ExitCover = {
+  /** 各自护住多少；那一边根本没设是 null。 */
+  stopLoss: string | null
+  takeProfit: string | null
+  /** 设了的那一边有没护住整个仓位的（加仓后数量没跟上）。 */
+  short: boolean
+}
+
+/**
+ * 止盈、止损现在各护住仓位多少。跟 levelSnapshot 不同，入场单部分成交时，它带的止盈止损也算，按已成交的量算
+ * （撮合就是这样卖的）；没成交的入场单带的不算。
+ */
+export function exitCover(orders: readonly Order[], request: ProtectRequest, positionQty: string): ExitCover {
+  const own = orders.filter((o) => o.accountId === request.accountId && o.instrument === request.instrument)
+  const byId = new Map(own.map((o) => [o.id, o]))
+  const side = dec(positionQty).gt(0) ? 'sell' : 'buy'
+  const sums = { stopLoss: dec('0'), takeProfit: dec('0') }
+  const set = { stopLoss: false, takeProfit: false }
+  for (const o of own) {
+    if (o.side !== side || (o.state !== 'working' && o.state !== 'partial')) continue
+    const exit = exitLegOf(o)
+    const parentId = bracketEntryOf(o)
+    if (!exit?.protection && !parentId) continue
+    const parent = parentId ? byId.get(parentId) : undefined
+    if (parentId && !parent) continue
+    const size = parent && dec(parent.filledQty).lt(o.qty) ? dec(parent.filledQty) : dec(o.qty)
+    const left = size.minus(o.filledQty)
+    if (!left.gt(0)) continue
+    const leg = exit?.leg ?? (o.type === 'limit' ? 'takeProfit' : 'stopLoss')
+    sums[leg] = sums[leg].plus(left)
+    set[leg] = true
+  }
   const held = dec(positionQty).abs()
-  const short = (['stopLoss', 'takeProfit'] as const).flatMap((leg) => {
-    const own = levels.filter((level) => level[leg])
-    const qty = own.reduce((sum, level) => sum.plus(level.qty), dec('0'))
-    return own.length > 0 && qty.lt(held) ? [{ leg, qty: qty.toFixed() }] : []
-  })
-  if (short.length === 2 && short[0].qty === short[1].qty) return { leg: 'both', qty: short[0].qty }
-  return short[0] ?? null
+  const cover = (leg: Leg) => (set[leg] ? sums[leg].toFixed() : null)
+  const short = (['stopLoss', 'takeProfit'] as const).some((leg) => set[leg] && sums[leg].lt(held))
+  return { stopLoss: cover('stopLoss'), takeProfit: cover('takeProfit'), short }
 }
 
 /** 离均价的距离（跳数或百分比，往赚钱的方向为止盈的正、往亏钱的方向为止损的正）换成价；换不出是空串。 */

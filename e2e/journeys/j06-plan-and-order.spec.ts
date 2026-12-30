@@ -305,10 +305,14 @@ test('J06 模拟盘从图表右键将市价票据切到指定限价，只生成�
   await account.getByRole('tab', { name: '全部委托' }).click()
   await expect(account).toContainText('还没有订单')
 
+  // 上次选的是市价时也一样：图上点了价就是限价单，新窗格不能恢复成市价发出去。
+  await form.getByRole('tab', { name: '市价', exact: true }).click()
+  await expect(price).toHaveCount(0)
   // 关闭票据再选价，新窗格要接住挂载前送到的价格。
   await ticket.locator('.kc-panel-header').getByRole('button', { name: '关闭', exact: true }).click()
   await expect(ticket).toHaveCount(0)
   const reopened = await pickPrice()
+  await expect(form.getByRole('tab', { name: '限价', exact: true })).toHaveAttribute('aria-selected', 'true')
   await expect(price).toBeVisible()
   await expect.poll(async () => Number((await price.inputValue()).replaceAll(',', ''))).toBe(reopened)
   await expect(account).toContainText('还没有订单')
