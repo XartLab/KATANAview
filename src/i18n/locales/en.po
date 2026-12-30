@@ -5802,6 +5802,11 @@ msgid "service.okx.trade.spotTriggerLast"
 msgstr "OKX spot take-profit and stop-loss can only trigger on the last price; mark and index price are perpetual-only"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.noProtection"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/adapter.ts
 msgid "service.okx.noTradeQuotes"
 msgstr "OKX public trades do not carry the best bid and ask around each trade"
@@ -5845,16 +5850,6 @@ msgstr "OKX subscription error {code}: {detail}"
 #: packages/service/src/exchanges/okx/trade/venue.ts
 msgid "service.okx.trade.offline"
 msgstr "The OKX account is not connected, so it cannot place orders"
-
-#. js-lingui-explicit-id
-#: packages/service/src/exchanges/okx/trade/venue.ts
-msgid "service.okx.trade.noAmendExit"
-msgstr "OKX accounts cannot amend attached take-profit or stop-loss orders yet: cancel and place again"
-
-#. js-lingui-explicit-id
-#: packages/service/src/exchanges/okx/trade/venue.ts
-msgid "service.okx.trade.noProtection"
-msgstr "OKX accounts cannot add take-profit or stop-loss to an existing position yet: attach them when placing the order"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
@@ -9045,6 +9040,11 @@ msgid "保存费率"
 msgstr "Save fees"
 
 #. js-lingui-explicit-id
+#: packages/execution/src/venue-exits.ts
+msgid "execution.plan.stageFailed"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.levels.tooMuch"
 msgstr "Total exit size cannot exceed the open position"
@@ -9379,6 +9379,11 @@ msgstr "Entry price"
 #: src/shell/alerts/AlertToasts.tsx
 msgid "入场单已经成交，这张单还没到交易所。发出去以后这条提示会自己消失。"
 msgstr "The entry order has filled, but this order has not reached the exchange yet. This message goes away once it is sent."
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.entryPending"
+msgstr ""
 
 #: src/analysis/adapters/FormulaPoolDialog.tsx
 msgid "全不选"
@@ -10721,6 +10726,11 @@ msgstr "Analysis"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
+msgid "execution.levels.auto"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
 msgid "execution.levels.paperOnly"
 msgstr ""
 
@@ -11994,6 +12004,11 @@ msgstr "Resistance height (boards)"
 msgid "原值"
 msgstr "Value"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/venue-exits.ts
+msgid "execution.plan.restoreFailed"
+msgstr ""
+
 #: src/connections/connect/connection-view.ts
 msgid "原因"
 msgstr "Reason"
@@ -12106,6 +12121,11 @@ msgstr ""
 #: packages/service/src/exchanges/okx/account/mapping.ts
 msgid "service.okx.positionMode.longShort"
 msgstr "Long/short"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.auto.hedge"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -14102,6 +14122,16 @@ msgstr "Venue code"
 #: src/connections/sources/custom-sources.ts
 msgid "场所代码 {detail} 是内置的，换一个"
 msgstr "Exchange code {detail} is built-in; choose another"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/venue-exits.ts
+msgid "execution.levels.rejected"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/execution/src/venue-exits.ts
+msgid "execution.levels.unknown"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -18987,6 +19017,16 @@ msgstr "Turnover rate"
 msgid "换新令牌"
 msgstr "Rotate token"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/venue-exits.ts
+msgid "execution.levels.stopped"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/execution/src/venue-exits.ts
+msgid "execution.levels.changed"
+msgstr ""
+
 #: src/shell/workspace/CompareDialog.tsx
 msgid "排出"
 msgstr "Lay out"
@@ -19413,6 +19453,11 @@ msgstr "Cancel all stop orders"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.trade.cancelLimits.name"
 msgstr "Cancel all limit orders"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/venue-exits.ts
+msgid "execution.levels.cancelFailed"
+msgstr ""
 
 #: src/shell/settings/ImportBatchRow.tsx
 msgid "撤回"
@@ -20549,6 +20594,11 @@ msgstr "No issues"
 #: src/analysis/market-trend-tools.ts
 msgid "无快照存档，换手缺"
 msgstr "No snapshot stored; turnover missing"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/venue-exits.ts
+msgid "execution.plan.sendFailed"
+msgstr ""
 
 #: src/workspace/pane/DockBook.tsx
 msgid "无法并入，请腾出页签位置"
@@ -23229,6 +23279,11 @@ msgstr "The stop price rounds to 0; use a smaller stop loss %"
 msgid "execution.invalid.stopLossSide"
 msgstr "The stop-loss price must be {direction} the entry price {reference}"
 
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions/orders.ts
+msgid "ledger.update.badExit"
+msgstr ""
+
 #: src/analysis/tools.ts
 msgid "止损距离"
 msgstr "Stop distance"
@@ -23372,6 +23427,11 @@ msgstr "Looking for the local service"
 #: src/connections/service/local-service.ts
 msgid "正在找本机服务…"
 msgstr "Looking for the local service…"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.levels.busy"
+msgstr ""
 
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "正在撤掉…"
@@ -23682,6 +23742,11 @@ msgstr "Volatility per bar"
 #: src/analysis/adapters/AuctionHoldView.tsx
 msgid "每格：未撮合买单占流通盘的比例，每分钟一根"
 msgstr "Each cell: unmatched buys against float, one bar a minute"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.levels.empty"
+msgstr ""
 
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"
@@ -24077,6 +24142,11 @@ msgstr "Not finished: the speech engine never answered"
 #: src/shell/connections/use-paper-accounts.ts
 msgid "没成功"
 msgstr "Did not work"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/venue-exits.ts
+msgid "execution.levels.partial"
+msgstr ""
 
 #. placeholder {0}: phase.batch.revertFailed.length
 #. placeholder {1}: phase.batch.revertFailed .map((item) => item.label) .join('、')
@@ -28133,6 +28203,11 @@ msgstr "missing {0}"
 msgid "execution.levels.noLast"
 msgstr "Waiting for the last price to check the exit levels"
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.auto.noLast"
+msgstr ""
+
 #: src/analysis/adapters/AuctionDeskView.tsx
 msgid "缺开盘价"
 msgstr "No open price"
@@ -28598,6 +28673,11 @@ msgstr "Has no effect while auto-hide is off"
 msgctxt "tooltip"
 msgid "自动收起开着时，一条提示显示几秒（3–60）"
 msgstr "When auto-hide is on, how many seconds a notice stays (3–60)"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.auto.index"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/journal-filter.ts
@@ -29649,6 +29729,21 @@ msgstr "The account of the record does not exist"
 msgid "许可全文"
 msgstr "Full license"
 
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.chart.trade.breakeven.name"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.chart.trade.stopLoss.name"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/hotkeys/hotkey-table.ts
+msgid "hotkey.chart.trade.takeProfit.name"
+msgstr ""
+
 #: src/shell/menus/QuickSearch.tsx
 #: src/shell/settings/AppSettingsDialog.tsx
 msgid "设置"
@@ -29831,7 +29926,7 @@ msgstr "Return to the trading desk to select a trading account."
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.levels.invalid"
-msgstr "Submit one to four take-profit and stop-loss pairs on their own"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -29842,6 +29937,11 @@ msgstr "Edit both exit sizes together in the levels editor"
 #: packages/service/src/exchanges/tdx-local/vipdoc.ts
 msgid "service.tdxLocal.pathInvalid"
 msgstr "Enter the full path of the vipdoc folder (starting from the drive letter or /)"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.auto.invalid"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/bit/manager.ts
@@ -31967,6 +32067,11 @@ msgstr "This symbol has both cross and isolated positions, so it is unclear whic
 msgid "这个图层是 Agent {agent} 在 {when} 加的或最后改的，还没人核对过。看过它的参数与画出来的线、确认没问题再标；Agent 之后再改，会回到未核对。"
 msgstr "Agent {agent} added or last changed this layer at {when}, and nobody has checked it yet. Look over its parameters and the lines it draws, then mark it once you are satisfied. If the agent changes it again, it goes back to unchecked."
 
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.auto.unavailable"
+msgstr ""
+
 #: src/shell/settings/backup-texts.ts
 msgid "这个备份来自更新的版本（格式 {version}），请先升级"
 msgstr "This backup is from a newer version (format {version}); update first"
@@ -32385,6 +32490,11 @@ msgstr "None for this day"
 msgid "这天没有数据"
 msgstr "No data this day"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.noAmendExit"
+msgstr ""
+
 #: src/shell/ReplayOrderDialog.tsx
 msgid "这张单"
 msgstr "This order"
@@ -32417,6 +32527,11 @@ msgstr "This pending order has expired and can no longer be accepted"
 #: packages/execution/src/limit-up-intake.ts
 msgid "execution.limitUp.unconfirmed"
 msgstr "Limit-up order draft was not confirmed; order not placed"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.amending"
+msgstr ""
 
 #: src/analysis/tools.ts
 msgid "这张自建页面已经删了"

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+
 /**
  * Local persistence for reusable Exit Strategy (TP/SL) templates (ATAS #844).
  *
@@ -7,9 +8,18 @@
  * unit-tested without DOM globals.
  */
 import { PROTECTION_WATCH_MODES, type ProtectionWatchMode } from '@katanaview/ledger'
+import { isAutoRule, type AutoRule } from './auto-rule'
 
 /** Offset unit used by an exit strategy template. */
 export type ExitOffsetMode = 'ticks' | 'percent'
+
+export type LevelPreset = { percent: string; takeProfit: string; stopLoss: string }
+
+const isLevelPreset = (raw: unknown): raw is LevelPreset => {
+  if (typeof raw !== 'object' || raw === null) return false
+  const { percent, takeProfit, stopLoss } = raw as Record<string, unknown>
+  return [percent, takeProfit, stopLoss].every((x) => typeof x === 'string')
+}
 
 /** Persisted take-profit / stop-loss preset for the order ticket. */
 export interface ExitStrategyTemplate {
@@ -18,6 +28,9 @@ export interface ExitStrategyTemplate {
   readonly mode: ExitOffsetMode
   readonly takeProfit: string
   readonly stopLoss: string
+  readonly autoStop?: AutoRule | undefined
+  /** 多级：每档占仓位的百分比和离均价的距离（单位同 mode），空串是这档没有这一边。 */
+  readonly levels?: readonly LevelPreset[] | undefined
   readonly watchMode: ProtectionWatchMode
   readonly autoCancel: boolean
   readonly builtIn?: boolean
@@ -78,6 +91,9 @@ export function isValidExitTemplate(raw: unknown): raw is ExitStrategyTemplate {
     (candidate.mode === 'ticks' || candidate.mode === 'percent') &&
     typeof candidate.takeProfit === 'string' &&
     typeof candidate.stopLoss === 'string' &&
+    (candidate.autoStop === undefined || isAutoRule(candidate.autoStop)) &&
+    (candidate.levels === undefined ||
+      (Array.isArray(candidate.levels) && candidate.levels.length > 0 && candidate.levels.every(isLevelPreset))) &&
     typeof candidate.watchMode === 'string' &&
     PROTECTION_WATCH_MODES.includes(candidate.watchMode as ProtectionWatchMode) &&
     typeof candidate.autoCancel === 'boolean'
@@ -113,6 +129,8 @@ export function saveExitTemplate(
     mode: template.mode,
     takeProfit: template.takeProfit.trim(),
     stopLoss: template.stopLoss.trim(),
+    ...(template.autoStop ? { autoStop: template.autoStop } : {}),
+    ...(template.levels ? { levels: template.levels } : {}),
     watchMode: template.watchMode,
     autoCancel: template.autoCancel,
   }

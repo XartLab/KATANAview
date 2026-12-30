@@ -39,7 +39,7 @@ import type { ReplayScope } from '../../trading/venues.ts'
 import { createOkxAdapter, type OkxAdapter } from './adapter.ts'
 import { toInstrument, type OkxMeta } from './mapping.ts'
 import { createOkxRest, type OkxRestOptions } from './rest.ts'
-import { createOkxStream, type OkxStreamOptions } from './stream.ts'
+import { createOkxStream, type OkxStream, type OkxStreamOptions } from './stream.ts'
 import { createUtaMarket } from './uta-market.ts'
 
 // 正式运行用的 OKX 数据源：真的 okx-api 实现的 OkxRest / OkxStream 连 OKX 官方（不给地址就是 www.okx.com），公开行情，不需要密钥。
@@ -90,8 +90,16 @@ export type LiveSourcesOptions = {
 export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources {
   const rest = createOkxRest({ network: options.network, ...options.rest })
   const stream = createOkxStream({ network: options.network, ...options.stream })
-  const marks = createMarkPrices(stream)
-  const tickerQuotes = createTickerQuotes(stream)
+  // 账户盯价用的行情：模拟账户订模拟盘的，实盘账户订实盘的；连假 OKX 时两边是同一个端点
+  const demoStream = options.stream?.wsUrl
+    ? stream
+    : createOkxStream({ network: options.network, ...options.stream, demo: true })
+  const pricesOf = (source: OkxStream) => ({ mark: createMarkPrices(source), quotes: createTickerQuotes(source) })
+  const livePrices = pricesOf(stream)
+  const prices = {
+    live: livePrices,
+    demo: demoStream === stream ? livePrices : pricesOf(demoStream),
+  }
   // 台账回报换算数量要的品种目录（面值、是否反向）：读成功的缓存着，失败不留（下次再读）
   let metas: Promise<MetaByRef> | null = null
   const loadMetas = (): Promise<MetaByRef> => {
@@ -193,24 +201,29 @@ export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources
   let loadedMetas: MetaByRef | null = null
   const venue: VenueFactory | undefined = account
     ? (lookup) => {
-        void loadMetas().then(
-          (found) => (loadedMetas = found),
-          () => {},
-        )
+        const ready = new Set<() => void>()
+        const loaded = (found: MetaByRef) => {
+          if (loadedMetas) return
+          loadedMetas = found
+          for (const listener of ready) listener()
+        }
+        void loadMetas().then(loaded, () => {})
         return createOkxVenue({
           lookup,
           session: (identity) => account.tradeSession(identity),
-          watch: (listener) => account.watch(listener),
+          watch: (listener) => {
+            ready.add(listener)
+            const stop = account.watch(listener)
+            return () => {
+              ready.delete(listener)
+              stop()
+            }
+          },
           metas: () => {
-            if (loadedMetas === null)
-              void loadMetas().then(
-                (found) => (loadedMetas = found),
-                () => {},
-              )
+            if (loadedMetas === null) void loadMetas().then(loaded, () => {})
             return loadedMetas
           },
-          mark: marks,
-          quotes: tickerQuotes,
+          prices,
           log: (message) => console.error(`[okx-venue] ${message}`),
         })
       }
@@ -251,8 +264,11 @@ export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources
     venue,
     connections: account ? createOkxConnectionAdmin(account) : undefined,
     close: () => {
-      marks.close()
-      tickerQuotes.close()
+      for (const source of new Set([prices.live, prices.demo])) {
+        source.mark.close()
+        source.quotes.close()
+      }
+      if (demoStream !== stream) demoStream.close()
       adapter.close()
     },
   }

@@ -210,6 +210,7 @@ export type ExecutionClientDeps = {
 export type LegsInput = {
   takeProfit?: string | null
   stopLoss?: string | null
+  autoStop?: import('@katanaview/ledger').AutoStop | null
   takeProfitTrigger?: TriggerPxType
   stopLossTrigger?: TriggerPxType
 }

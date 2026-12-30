@@ -12,7 +12,7 @@ import type { ProtectionWatchMode, Side, TriggerPxType } from '@katanaview/ledge
 import type { Replay } from '../../connections/sources/replay'
 import type { OrderRequest, Tif } from '../../execution/client'
 import type { TicketDraft } from '../kit/order/order-ticket-model'
-import type { ExitStrategyTemplate } from './exit-templates'
+import type { ExitStrategyTemplate } from '../ledger-tables/exit-templates'
 import type { BboMode, TicketAction } from './ticket-actions'
 
 /** Price fields edited in the order ticket form. */
@@ -53,6 +53,7 @@ export interface TicketFormState {
   readonly ocoGroupId: string
   readonly closeOnTrigger: boolean
   readonly watchMode: ProtectionWatchMode
+  readonly autoStop?: ExitStrategyTemplate['autoStop']
   readonly bbo: BboMode | null
   readonly closeTyped: string
   readonly reduceChecked: boolean
@@ -87,6 +88,7 @@ export type TicketFormAction =
   | { readonly type: 'setPlacedDraft'; readonly draftKey: string | null }
   | { readonly type: 'toggleExitPercent' }
   | { readonly type: 'applyExitTemplate'; readonly template: ExitStrategyTemplate }
+  | { type: 'autoStop'; value: ExitStrategyTemplate['autoStop'] }
   | { readonly type: 'setOcoEnabled'; readonly enabled: boolean }
   | { readonly type: 'setOcoGroupId'; readonly groupId: string }
   | { readonly type: 'setCloseOnTrigger'; readonly enabled: boolean }
@@ -221,6 +223,8 @@ export function ticketFormReducer(state: TicketFormState, event: TicketFormActio
         prices: { ...state.prices, takeProfit: '', stopLoss: '' },
       }
     }
+    case 'autoStop':
+      return { ...state, autoStop: event.value, confirming: null }
     case 'applyExitTemplate': {
       const { template } = event
       const isTicks = template.mode === 'ticks'
@@ -235,6 +239,7 @@ export function ticketFormReducer(state: TicketFormState, event: TicketFormActio
           stopLoss: template.stopLoss,
         },
         watchMode: template.watchMode,
+        autoStop: template.autoStop,
       }
     }
     case 'setOcoEnabled':

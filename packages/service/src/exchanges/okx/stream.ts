@@ -23,6 +23,8 @@ export type OkxStream = {
 export type OkxStreamOptions = {
   /** 连别处（开发 / 测试里的假 OKX）；不给就是 OKX 官方端点（公有、business 由 okx-api 按通道挑）。 */
   wsUrl?: string
+  /** 连模拟盘的公开行情（okx-api 挑 wspap 端点）；给了 wsUrl 时不起作用。 */
+  demo?: boolean
   /** 断线后多久重连，毫秒（okx-api 默认 500）。 */
   reconnectMs?: number
   /** 心跳间隔、等 pong 的时间，毫秒（okx-api 默认 10000、2000）。 */
@@ -60,6 +62,7 @@ export function createOkxStream(options: OkxStreamOptions = {}): OkxStream {
   const log = options.log ?? ((message, detail) => console.error(`[okx] ${message}`, detail ?? ''))
   const client = new WebsocketClient(
     {
+      demoTrading: options.demo === true,
       ...(options.wsUrl ? { wsUrl: options.wsUrl } : {}),
       ...(!options.wsUrl && options.network ? { wsOptions: { agent: options.network.agent } } : {}),
       ...(options.reconnectMs === undefined ? {} : { reconnectTimeout: options.reconnectMs }),

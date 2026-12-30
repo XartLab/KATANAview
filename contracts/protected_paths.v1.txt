@@ -46,6 +46,7 @@ src/workspace/store.ts
 
 # 资金记账
 packages/ledger/src/actions/
+packages/ledger/src/auto-stop.ts
 packages/ledger/src/ledger-store.ts
 packages/ledger/src/derive.ts
 

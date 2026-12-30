@@ -2,15 +2,20 @@
 import { t } from '@lingui/core/macro'
 import { exitPnl } from '@katana-ui/react/blocks'
 import { bracketEntryOf, dec, exitLegOf, parseDec, type InstrumentSpec, type Order, floorLot } from '@katanaview/ledger'
+import { exitPriceAt, exitPriceAtPercent } from '../kit/order/order-ticket-offset'
 import type { ProtectDraft, ProtectRequest } from './position-protect'
 
 // TradingView Paper Trading 多级出场每档配对、至多 4 档，可共用止损价（2026-12-22 读）。
 // https://www.tradingview.com/support/solutions/43000772334-multiple-take-profit-and-stop-loss-levels/
 export const MAX_LEVELS = 4
 type Level = { qty: string; takeProfit: string; stopLoss: string }
-export type LevelDraft = Level & { percent?: string }
+type Leg = 'takeProfit' | 'stopLoss'
+export type ExitUnit = 'price' | 'ticks' | 'percent'
+/** text：按跳数或百分比填的原文，价格由它换出来；换单位就丢掉。 */
+export type LevelDraft = Level & { percent?: string | undefined; text?: Partial<Record<Leg, string>> | undefined }
 type ProtectionLevels = {
-  levels: Level[]
+  /** 只有一边的档不带另一边（ATAS X 每档的止损、止盈各自勾选）。 */
+  levels: { qty: string; takeProfit?: string; stopLoss?: string }[]
   positionQty: string
   expectedExits: { id: string; rev: number }[]
   // 分档一次替换整组，不能同时提交原单档字段。
@@ -24,7 +29,7 @@ export function levelSnapshot(
   orders: readonly Order[],
   request: ProtectRequest,
   positionQty: string,
-): ProtectionLevels {
+): Omit<ProtectionLevels, 'levels'> & { levels: Level[] } {
   const own = orders.filter((o) => o.accountId === request.accountId && o.instrument === request.instrument)
   const parents = new Set(
     own.filter((o) => o.state !== 'working' && o.state !== 'partial' && dec(o.filledQty).gt(0)).map((o) => o.id),
@@ -47,6 +52,28 @@ export function levelSnapshot(
   return { levels: [...groups.values()], positionQty, expectedExits }
 }
 
+/** 离均价的距离（跳数或百分比，往赚钱的方向为止盈的正、往亏钱的方向为止损的正）换成价；换不出是空串。 */
+export function priceFrom(leg: Leg, text: string, unit: ExitUnit, ref: string | null, long: boolean, tick: string) {
+  if (unit === 'price') return text
+  if (!ref || !text.trim()) return ''
+  const side = long ? 'buy' : 'sell'
+  return (unit === 'ticks' ? exitPriceAt : exitPriceAtPercent)(side, leg, ref, text, tick) ?? ''
+}
+
+export function distanceOf(leg: Leg, price: string, unit: ExitUnit, ref: string | null, long: boolean, tick: string) {
+  if (unit === 'price') return price
+  const [at, from, step] = [parseDec(price), parseDec(ref ?? ''), parseDec(tick)]
+  if (!at || !from?.gt(0) || !step?.gt(0)) return ''
+  const gap = at.minus(from).times(long === (leg === 'takeProfit') ? 1 : -1)
+  return unit === 'ticks'
+    ? gap.div(step).integerValue().toFixed()
+    : gap
+        .times(100)
+        .div(from)
+        .toFixed(4)
+        .replace(/\.?0+$/, '')
+}
+
 export function percentage(qty: string, total: string) {
   const value = parseDec(qty)
   return value && !dec(total).isZero()
@@ -66,6 +93,16 @@ export function fromPercent(text: string, total: string, step: string) {
   return aligned.gt(0) ? aligned.toFixed() : ''
 }
 
+/** 勾着却还没有价的一边：没填，或按跳数、百分比换不出价。 */
+export const legsWithoutPrice = (row: LevelDraft): Leg[] =>
+  (['stopLoss', 'takeProfit'] as const).filter((leg) => row.text?.[leg] !== undefined && !row[leg].trim())
+
+/** 换单位：框里的数按新单位重写；还没有价的一边留着勾、清空等重填。 */
+export const resetTexts = (row: LevelDraft): LevelDraft => {
+  const legs = legsWithoutPrice(row)
+  return { ...row, text: legs.length ? Object.fromEntries(legs.map((leg) => [leg, ''])) : undefined }
+}
+
 export function splitLevels(draft: ProtectDraft, total: string, step: string): LevelDraft[] {
   const qty = fromPercent('50', total, step)
   const stopLoss = draft.stopLoss.on ? draft.stopLoss.price : ''
@@ -75,14 +112,23 @@ export function splitLevels(draft: ProtectDraft, total: string, step: string): L
   ]
 }
 
-export function planLevels(rows: LevelDraft[], snapshot: ProtectionLevels, spec: InstrumentSpec, last: string | null) {
+export function planLevels(
+  rows: LevelDraft[],
+  snapshot: ReturnType<typeof levelSnapshot>,
+  spec: InstrumentSpec,
+  last: string | null,
+) {
   const total = dec(snapshot.positionQty)
   const long = total.gt(0)
   const used = rows.reduce((sum, r) => sum.plus(parseDec(r.qty) ?? 0), dec('0'))
   const remaining = total.abs().minus(used)
   const change: ProtectionLevels = {
     ...snapshot,
-    levels: rows.map(({ qty, takeProfit, stopLoss }) => ({ qty, takeProfit, stopLoss })),
+    levels: rows.map(({ qty, takeProfit, stopLoss }) => ({
+      qty,
+      ...(takeProfit.trim() ? { takeProfit } : {}),
+      ...(stopLoss.trim() ? { stopLoss } : {}),
+    })),
   }
   const validate = () => {
     if (!rows.length || rows.length > MAX_LEVELS) return t`分档保护需要 1 到 4 档`
@@ -95,10 +141,17 @@ export function planLevels(rows: LevelDraft[], snapshot: ProtectionLevels, spec:
         return t`第${n}档数量须为正数并符合最小数量步长`
       const tp = parseDec(row.takeProfit),
         sl = parseDec(row.stopLoss)
-      if (!tp?.gt(0) || !sl?.gt(0)) return t`第${n}档需要同时填写止盈价和止损价`
-      if (dec(spec.tickSize).gt(0) && (!tp.mod(spec.tickSize).isZero() || !sl.mod(spec.tickSize).isZero()))
+      // 只按有价的发会把另一边悄悄撤掉（#3548 审查）
+      const missing = legsWithoutPrice(row)[0]
+      if (missing)
+        return missing === 'stopLoss'
+          ? t`第${n}档勾了止损，还没填好价格；不要止损就取消勾选`
+          : t`第${n}档勾了止盈，还没填好价格；不要止盈就取消勾选`
+      if (!row.takeProfit.trim() && !row.stopLoss.trim()) return t`第${n}档至少填止盈或止损`
+      if ((row.takeProfit.trim() && !tp?.gt(0)) || (row.stopLoss.trim() && !sl?.gt(0))) return t`第${n}档的价格要是正数`
+      if (dec(spec.tickSize).gt(0) && [tp, sl].some((px) => px && !px.mod(spec.tickSize).isZero()))
         return t`第${n}档价格须符合最小价位`
-      if (long ? !tp.gt(last) || !sl.lt(last) : !tp.lt(last) || !sl.gt(last))
+      if ((tp && !(long ? tp.gt(last) : tp.lt(last))) || (sl && !(long ? sl.lt(last) : sl.gt(last))))
         return long ? t`第${n}档止盈须高于最新价，止损须低于最新价` : t`第${n}档止盈须低于最新价，止损须高于最新价`
     }
     return null
@@ -107,7 +160,9 @@ export function planLevels(rows: LevelDraft[], snapshot: ProtectionLevels, spec:
     rows.length === snapshot.levels.length &&
     rows.every((row, i) => {
       const previous = snapshot.levels[i]!
-      return (['qty', 'takeProfit', 'stopLoss'] as const).every((key) => parseDec(row[key])?.eq(previous[key]))
+      return (['qty', 'takeProfit', 'stopLoss'] as const).every(
+        (key) => row[key] === previous[key] || !!(previous[key] && parseDec(row[key])?.eq(previous[key])),
+      )
     })
   return { used: used.toFixed(), remaining: remaining.toFixed(), error: validate(), change, unchanged }
 }

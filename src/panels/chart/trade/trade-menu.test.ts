@@ -10,7 +10,7 @@ import type { PanelHost } from '../../kit/host'
 import type { MenuEntry, PanelContext } from '../../kit/types'
 import { placeMarket } from './trade-actions'
 import { publishInstanceFocus } from '../../kit/order/instance-focus'
-import { orderTicketEntry, tradeLineEntries, tradeOrderEntries, tradeScopeNow } from './trade-menu'
+import { orderTicketEntry, selectCursorOrder, tradeLineEntries, tradeOrderEntries, tradeScopeNow } from './trade-menu'
 import { orderLineId, POSITION_LINE } from './trade-overlay'
 import { ordersOf, PERP, t, tradeEnv, disposeEnvs } from './trade-test-env'
 
@@ -84,6 +84,35 @@ describe('图上的交易范围', () => {
 })
 
 describe('右键菜单里的买卖两项', () => {
+  it.each(['菜单', '点击'])('%s 的止损限价单保留触发价，买向上、卖向下，后复权禁用', async (entry) => {
+    const { ledger, host, ctx, settle } = await menuEnv()
+    const configured = { ...ctx, settings: { ...ctx.settings, chartStopType: 'stop_limit', chartSlippage: 3 } }
+    for (const rescaled of [true, false]) {
+      for (const price of [105, 95]) {
+        if (entry === '菜单') items(tradeOrderEntries(host, configured, price, 100, rescaled))[1].onSelect()
+        else
+          selectCursorOrder(
+            host,
+            configured,
+            { price: String(price), side: price > 100 ? 'buy' : 'sell', orderType: 'stop_limit' },
+            1,
+            rescaled,
+          )
+        await settle()
+      }
+      if (rescaled) expect(ordersOf(ledger)).toEqual([])
+    }
+    expect(ordersOf(ledger).map((o) => [o.side, o.type, o.stopPrice, o.price])).toEqual([
+      ['buy', 'stop_limit', '105', '108'],
+      ['sell', 'stop_limit', '95', '92'],
+    ])
+  })
+  it('止损限价单按限价估金额：触发价没过门槛、限价过了也要确认', async () => {
+    const { host, ctx, opened } = await menuEnv(true, '106')
+    const settings = { ...ctx.settings, orderQty: '1', chartStopType: 'stop_limit', chartSlippage: 3 }
+    selectCursorOrder(host, { ...ctx, settings }, { price: '105', side: 'buy', orderType: 'stop_limit' }, 1, false)
+    expect(opened.map((item) => item.name)).toEqual(['orderConfirm'])
+  })
   it('指针在现价下方：买入限价、卖出止损；选中后台账里多一张对应的委托', async () => {
     const { ledger, host, ctx, settle } = await menuEnv()
     const entries = tradeOrderEntries(host, ctx, 95, 100, false)
@@ -114,10 +143,13 @@ describe('右键菜单里的买卖两项', () => {
     expect(labelled(tradeOrderEntries(host, ctx, 100, null, false))).toEqual(['买入 1 @ 100 限价', '卖出 1 @ 100 止损'])
   })
 
-  it('菜单上的价格带千分位（跟复制价格、提醒同一个写法）；下单用的价格不走这个写法（上面几条的委托价是 95、105 原值）', async () => {
-    const { host, ctx } = await menuEnv()
+  it('菜单显示的千分位价格与实际委托都对齐最小价位，票据入口保留原价', async () => {
+    const { host, ctx, settle, ledger } = await menuEnv()
     const entries = tradeOrderEntries(host, ctx, 105560.6, 106000, false)
-    expect(labelled(entries)).toEqual(['买入 1 @ 105,560.6 限价', '卖出 1 @ 105,560.6 止损'])
+    expect(labelled(entries)[0]).toContain('105,561')
+    items(entries)[0].onSelect()
+    await settle()
+    expect(ordersOf(ledger)[0]).toMatchObject({ side: 'buy', type: 'limit', price: '105561' })
     expect(labelled([orderTicketEntry(host, ctx, 105560.6, false)])[0]).toBe('在 105,560.6 下单…')
   })
 

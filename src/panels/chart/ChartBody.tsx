@@ -69,6 +69,7 @@ import { useIntervalInput } from './timeframe/use-interval-input'
 import { clearFocusedTrip, useFocusedTrip } from './trade/focused-trip'
 import type { ChartStatus } from './trade/trade-feed'
 import { fillOrdersAt, orderTicketEntry, tradeLineEntries, tradeOrderEntries } from './trade/trade-menu'
+import { tradingPlot } from './trade/chart-click-input'
 import { usePublishObjects } from './use-publish-objects'
 import { useSmallChart } from './use-small-chart'
 import { followPalette } from '../kit/market/follow-palette'
@@ -357,6 +358,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
                     onCompareStatus={onCompareStatus}
                     onPanes={onPanes}
                     armed={armedDrawing}
+                    clickPlot={tradingPlot(plotRoot, reviewing, armed !== null, settings.cursor)}
                     onToolDone={toolDone}
                   />
                 )}

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: Stop loss and take profit now support trailing stops, breakeven, up to four exit levels and saved templates on paper, replay and OKX perpetual positions, and orders can be placed by clicking on the chart.
+time: 2026-12-29T19:03:00.2927437+08:00

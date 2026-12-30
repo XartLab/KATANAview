@@ -22,6 +22,11 @@ const code = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^
 const FORBIDDEN =
   /apiKey|apiSecret|apiPass|passphrase|OK-ACCESS|getPrivate|postPrivate|deletePrivate|demoTrading|submitOrder|placeOrder|cancelOrder|amendOrder|\/api\/v5\/(trade|account|asset)\b|\bbalance\b|\bapi[_-]?secret\b/i
 
+// 只放行这一处：stream.ts 用它挑模拟盘的公开行情端点（wspap），不登录、不带密钥。模拟账户盯价改止损要用模拟盘自己的价
+//（2026-12-29 实测 AAVE 永续两边差 0.8%）。别的文件、别的写法出现 demoTrading 照旧红。
+const DEMO_FEED = 'demoTrading: options.demo === true,'
+const allowed = (name: string, text: string) => (name === 'stream.ts' ? text.replace(DEMO_FEED, '') : text)
+
 const REST_METHODS = new Set([
   'getInstruments',
   'getTickers',
@@ -50,7 +55,7 @@ describe('OKX 接入没有密钥、账户、下单', () => {
   })
 
   it('源码里没有密钥、私有接口、交易相关的名字', () => {
-    for (const { name, text } of sources) expect(code(text), name).not.toMatch(FORBIDDEN)
+    for (const { name, text } of sources) expect(allowed(name, code(text)), name).not.toMatch(FORBIDDEN)
   })
 
   it('rest.ts 只调公开行情的方法', () => {

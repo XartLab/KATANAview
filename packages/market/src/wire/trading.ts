@@ -221,6 +221,18 @@ export const TIF_NAMES = ['GTC', 'DAY', 'IOC', 'FOK', 'post_only', 'at_open', 'a
 /** 保护单触发监控价模式（ATAS #843）：最新价、标记价、买卖一价。 */
 export const PROTECTION_WATCH_MODES = ['last', 'mark', 'bid_ask'] as const
 const watchMode = z.enum(PROTECTION_WATCH_MODES)
+const autoStop = z
+  .object({
+    trailing: z
+      .object({ unit: z.enum(['ticks', 'percent']), distance: decimal, step: decimal })
+      .strict()
+      .optional(),
+    breakeven: z
+      .object({ unit: z.enum(['ticks', 'percent']), after: decimal, offset: decimal })
+      .strict()
+      .optional(),
+  })
+  .strict()
 
 export const orderRequestSchema = z
   .object({
@@ -234,6 +246,7 @@ export const orderRequestSchema = z
     stopPrice: optionalDecimal,
     takeProfit: optionalDecimal,
     stopLoss: optionalDecimal,
+    autoStop: autoStop.optional(),
     takeProfitTrigger: triggerPxType.nullable().optional(),
     stopLossTrigger: triggerPxType.nullable().optional(),
     /** 有效期（#407）：账户绑的场所支持哪几种由网关校验；不给是 GTC。 */
@@ -437,12 +450,18 @@ export const TRADING_OPS = {
         instrument,
         takeProfit: optionalDecimal,
         stopLoss: optionalDecimal,
+        autoStop: autoStop.nullable().optional(),
         takeProfitTrigger: triggerPxType.optional(),
         stopLossTrigger: triggerPxType.optional(),
         watchMode: watchMode.optional(),
         // 对照 TradingView Paper Trading 分批退出（帮助 43000772334，2026-12-22）。每档是独立的一对。
         levels: z
-          .array(z.object({ qty: decimal, takeProfit: decimal, stopLoss: decimal }).strict())
+          .array(
+            z
+              .object({ qty: decimal, takeProfit: decimal.optional(), stopLoss: decimal.optional() })
+              .strict()
+              .refine((leg) => leg.takeProfit !== undefined || leg.stopLoss !== undefined),
+          )
           .min(1)
           .max(4)
           .optional(),
@@ -457,6 +476,7 @@ export const TRADING_OPS = {
             p.expectedExits !== undefined &&
             p.takeProfit === undefined &&
             p.stopLoss === undefined &&
+            p.autoStop === undefined &&
             p.takeProfitTrigger === undefined &&
             p.stopLossTrigger === undefined,
       ),
@@ -471,6 +491,7 @@ export const TRADING_OPS = {
         order: text(128),
         takeProfit: optionalDecimal,
         stopLoss: optionalDecimal,
+        autoStop: autoStop.nullable().optional(),
         takeProfitTrigger: triggerPxType.optional(),
         stopLossTrigger: triggerPxType.optional(),
         /** 「原生随单止盈止损」设置开着：交易所能随单挂、这张单没成交时撤了带随单止盈止损重挂。 */

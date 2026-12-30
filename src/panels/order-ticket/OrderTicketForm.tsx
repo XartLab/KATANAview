@@ -73,7 +73,9 @@ import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import { useMarginAccount } from '../ledger-tables/use-margin-account'
 import { coinAvailable } from './coin-available'
 import { ExitFields } from './ExitFields'
-import { loadExitTemplates, saveExitTemplate, type ExitStrategyTemplate } from './exit-templates'
+import { AutoStopFields } from '../ledger-tables/AutoStopFields'
+import { isAutoRule } from '../ledger-tables/auto-rule'
+import { loadExitTemplates, saveExitTemplate, type ExitStrategyTemplate } from '../ledger-tables/exit-templates'
 import { immediateWarningText } from './immediate-exec'
 import { LeverageDialog } from './LeverageDialog'
 import { OrderEditCard } from './OrderEditCard'
@@ -187,7 +189,7 @@ export function OrderTicketForm({
   } = state
 
   const [exitTemplates, setExitTemplates] = useState<readonly ExitStrategyTemplate[]>(() => loadExitTemplates())
-  const confirmAbove = useSelector(host.store, (s) => s.prefs.confirmAbove)
+
   const nativeBracketAttach = useSelector(host.store, (s) => s.prefs.nativeBracketAttach)
   const replayNow = useSyncExternalStore(subscribeReplay, currentReplay)
 
@@ -249,6 +251,7 @@ export function OrderTicketForm({
     triggerTypes,
     exitsOk,
     exitsOn,
+    autoStop: state.autoStop,
     closing,
     reducing,
     margin,
@@ -509,7 +512,7 @@ export function OrderTicketForm({
     if (!active.current) return
     if (!checked.ok) return dispatch({ type: 'setMessage', message: { text: checked.message, bad: true } })
     dispatch({ type: 'setMessage', message: null })
-    if (needsConfirm(host, leg.notional)) {
+    if (needsConfirm(host, leg.notional) || leg.immediateWarning) {
       return dispatch({ type: 'setConfirming', confirming: { side, request: leg.request, lines: confirmLines(leg) } })
     }
     return send(side, leg.request)
@@ -518,6 +521,7 @@ export function OrderTicketForm({
     [
       `${sideName(leg.side)} ${code} · ${qtyLine(leg)} · ${atOf(leg)}`,
       account.name,
+      leg.immediateWarning ? immediateWarningText(leg.immediateWarning, tif, sideName(leg.side), priceText) : '',
       reducing ? t`只减仓：不会开出反向仓位` : '',
       leg.request !== null && typeof leg.request !== 'string'
         ? [
@@ -594,7 +598,9 @@ export function OrderTicketForm({
     const sl = prices.stopLoss.trim()
     if (tp === '' && sl === '') return
     const mode = byPercent ? 'percent' : 'ticks'
-    const label = byPercent ? `Custom +${tp || '0'}%/-${sl || '0'}%` : `Custom +${tp || '0'}/-${sl || '0'}t`
+    if (state.autoStop && (!sl || !isAutoRule(state.autoStop)))
+      return dispatch({ type: 'setMessage', message: { bad: true, text: t`请检查止损价、移动距离和保本偏移` } })
+    const label = byPercent ? t`自定 +${tp || '0'}%/-${sl || '0'}%` : t`自定 +${tp || '0'}/-${sl || '0'} 跳`
     setExitTemplates(
       saveExitTemplate({
         id: `custom-${Date.now()}`,
@@ -602,6 +608,7 @@ export function OrderTicketForm({
         mode,
         takeProfit: tp,
         stopLoss: sl,
+        autoStop: state.autoStop,
         watchMode,
         autoCancel: true,
       }),
@@ -724,11 +731,26 @@ export function OrderTicketForm({
               disabled={exitDisabled}
               takeProfit={exitField('takeProfit')}
               stopLoss={exitField('stopLoss')}
+              automation={
+                <AutoStopFields
+                  value={state.autoStop}
+                  tick={tick}
+                  qty={
+                    typeof preview.request === 'string' ? '' : dec(preview.request.qty).times(contractSize).toFixed()
+                  }
+                  stop={draftLook?.stopLoss ?? ''}
+                  cost={draftPrice}
+                  long={preview.side === 'buy'}
+                  last={null}
+                  enabled={!!prices.stopLoss.trim()}
+                  change={(value) => dispatch({ type: 'autoStop', value })}
+                />
+              }
               percentMode={byPercent}
               onTogglePercentMode={() => dispatch({ type: 'toggleExitPercent' })}
               watchMode={watchMode}
               onWatchMode={(nextMode) => dispatch({ type: 'setWatchMode', mode: nextMode })}
-              templates={exitTemplates}
+              templates={exitTemplates.filter((x) => !x.levels)}
               onApplyTemplate={(template) => dispatch({ type: 'applyExitTemplate', template })}
               onSaveTemplate={handleSaveExitTemplate}
             />
@@ -865,7 +887,7 @@ export function OrderTicketForm({
           side={confirming.side}
           title={t`确认${sideName(confirming.side)} ${code}`}
           lines={[...confirming.lines]}
-          description={t`名义价值超过设置里的确认门槛（${confirmAbove} ${currency}），确认后经执行网关下单。`}
+          description={t`请核对价格和数量，确认后经执行网关下单。`}
           confirmLabel={sideName(confirming.side)}
           onClose={() => dispatch({ type: 'setConfirming', confirming: null })}
           onConfirm={() => {

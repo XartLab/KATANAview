@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale } from '../../i18n/i18n'
-import type { Account } from '@katanaview/ledger'
+import type { Account, Order } from '@katanaview/ledger'
 import {
   breakevenPrice,
   draftFrom,
   protectAvailability,
   protectionChange,
+  stopExitOf,
   ticksFromAvg,
   ticksText,
 } from './position-protect'
@@ -78,4 +79,23 @@ describe('ticks 与保本价', () => {
     expect(breakevenPrice('100.03', '-1', '0.1')).toBe('100')
     expect(breakevenPrice('100.03', '1', '0')).toBe('100.03')
   })
+})
+
+it('保护框接着改的规则只认管着这个仓位的止损，不认未成交入场单带的附件', () => {
+  const request = { accountId: 'a1', instrument: 'X' }
+  const auto = (after: string) => ({ breakeven: { unit: 'ticks' as const, after, offset: '0' } })
+  const order = (id: string, patch: object) =>
+    ({ ...request, id, side: 'sell', type: 'stop', state: 'working', filledQty: '0', comment: '', ...patch }) as Order
+  const attached = order('sl', {
+    parentId: 'entry',
+    exchangeOrderId: 'bracket:entry',
+    exit: { leg: 'stopLoss', protection: false, auto: auto('5') },
+  })
+  const waiting = order('entry', { side: 'buy', type: 'limit', exchangeOrderId: null })
+  expect(stopExitOf([waiting, attached], request, '1')).toBeUndefined()
+  expect(stopExitOf([waiting, attached], request, '1', 'entry')?.auto).toEqual(auto('5'))
+  expect(stopExitOf([{ ...waiting, state: 'filled', filledQty: '1' }, attached], request, '1')?.auto).toEqual(auto('5'))
+  const own = order('own', { exchangeOrderId: null, exit: { leg: 'stopLoss', protection: true, auto: auto('9') } })
+  expect(stopExitOf([waiting, attached, own], request, '1')?.auto).toEqual(auto('9'))
+  expect(stopExitOf([own], request, '-1')).toBeUndefined()
 })

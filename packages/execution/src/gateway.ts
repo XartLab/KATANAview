@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createStore } from '@tanstack/store'
 import {
+  advanceStop,
+  trailOrigin,
   type Clock,
+  type AutoStop,
+  type ExitMark,
+  validAutoStop,
   type InstrumentInput,
   type Ledger,
   type Prices,
@@ -531,6 +536,7 @@ type Prepared = {
   stopLoss: string | null
   takeProfitTrigger: TriggerPxType | null
   stopLossTrigger: TriggerPxType | null
+  autoStop?: AutoStop
   ocoGroupId: string | null
   closeOnTrigger: boolean
   comment: string
@@ -606,6 +612,22 @@ export function createGateway(deps: GatewayDeps) {
   const onAccepted = (id: string, patch: { queue?: number; crossing?: boolean }) =>
     void write({ type: 'order.update', updates: [{ id, patch }] })
   const triggers = {
+    moveStop(id: string, seen: Dec, tick: Dec, parentCost: Dec | null) {
+      const order = ledger.orderById(id)
+      if (!order?.exit?.auto || !order.stopPrice || order.triggered) return null
+      const avg = !parentCost ? heldRow(order.accountId, order.instrument)?.avgPrice : null
+      const patch = advanceStop(
+        order.exit,
+        order.side === 'sell',
+        dec(order.stopPrice),
+        seen,
+        tick,
+        parentCost ?? (avg ? dec(avg) : null),
+      )
+      if (!patch) return null
+      const saved = write({ type: 'order.update', updates: [{ id, patch }] })
+      return saved.ok ? dec(patch.stopPrice) : null
+    },
     triggered: (id: string) => ledger.orderById(id)?.triggered === true,
     trigger: (id: string, triggered: boolean, triggeredDay?: string) =>
       void write({
@@ -977,7 +999,8 @@ export function createGateway(deps: GatewayDeps) {
           (patch.qty === undefined || dec(patch.qty).eq(order.qty)) &&
           (patch.price === undefined || (order.price !== null && dec(patch.price).eq(order.price))) &&
           (patch.stopPrice === undefined || (order.stopPrice !== null && dec(patch.stopPrice).eq(order.stopPrice))) &&
-          (patch.triggerPxType === undefined || patch.triggerPxType === order.triggerPxType))
+          (patch.triggerPxType === undefined || // 台账不存 last：没写就是最新价
+            patch.triggerPxType === (order.triggerPxType ?? 'last')))
       )
         amending.delete(id)
     }
@@ -1089,6 +1112,7 @@ export function createGateway(deps: GatewayDeps) {
     changed: () => {
       reconcileAmendments()
       if (reportFollowUp()) followUps()
+      else if (adapter === 'okx') sweepVenueExits()
       attempt('notify', bump)
     },
     // OKX 把括号单的止盈止损挂成同一项算法单（共用一个客户端号，#2332）；QMT 的子单各是各的单
@@ -1883,6 +1907,46 @@ export function createGateway(deps: GatewayDeps) {
       )
     return value as TriggerPxType
   }
+  function autoAllowed(target: Venue, auto: unknown, stop: unknown, trigger: unknown, account: Account) {
+    if (auto === undefined || auto === null) return null
+    if (!validAutoStop(auto) || typeof stop !== 'string' || !stop.trim())
+      return reject(
+        'invalid',
+        /*i18n*/ { id: 'execution.auto.invalid', message: '请填止损和正距离，保本偏移须小于浮盈门槛' },
+      )
+    if (account.positionMode === 'hedge')
+      return reject('position', /*i18n*/ { id: 'execution.auto.hedge', message: '双向持仓不支持自动止损' })
+    if (target.source === 'paper' || target.source === 'replay') return null
+    if (trigger === 'index')
+      return reject(
+        'invalid',
+        /*i18n*/ { id: 'execution.auto.index', message: '自动止损只支持最新价或标记价，不能用指数价' },
+      )
+    if (account.external?.provider === 'okx' && target.onPrice) return null
+    return reject('venue', /*i18n*/ { id: 'execution.auto.unavailable', message: '这个场所不支持自动止损' })
+  }
+  /** trailFrom：给已有仓位开规则时的起点；挂单上的腿不给，等成交后按均价起算。 */
+  function autoPatch(old: Order, auto: AutoStop | null | undefined, trailFrom?: ExitMark['trailFrom']) {
+    if (!old.exit || old.exit.leg !== 'stopLoss' || auto === undefined) return {}
+    const { leg, protection, watchMode } = old.exit
+    const exit: ExitMark = {
+      leg,
+      protection,
+      ...(watchMode ? { watchMode } : {}),
+      ...(auto ? { auto } : {}),
+      ...(auto && trailFrom ? { trailFrom } : {}),
+    }
+    return { exit }
+  }
+  function saveAuto(order: Order, auto: AutoStop | null, trailFrom?: ExitMark['trailFrom']): GatewayResult {
+    const result = write({
+      type: 'order.update',
+      updates: [{ id: order.id, patch: autoPatch(order, auto, trailFrom) }],
+    })
+    const flight = moving.get(order.id)
+    if (result.ok && flight) flight.obsolete = true
+    return result.ok ? { ok: true, id: order.id } : reject('ledger', result.message)
+  }
 
   function exemptions(account: Account, spec: InstrumentSpec, clearing: boolean, reduceOnly: boolean) {
     if (clearing) return restingOn(account, spec.ref)
@@ -1992,6 +2056,8 @@ export function createGateway(deps: GatewayDeps) {
     let stopLoss: string | null = null
     let takeProfitTrigger: TriggerPxType | null = null
     let stopLossTrigger: TriggerPxType | null = null
+    const autoError = autoAllowed(target, request.autoStop, request.stopLoss, request.stopLossTrigger, account)
+    if (autoError) return autoError
     if (!blank(request.takeProfit) || !blank(request.stopLoss)) {
       const tpType = triggerOf(target, request.takeProfitTrigger, 'takeProfit')
       if (typeof tpType === 'object' && tpType !== null) return tpType
@@ -2141,6 +2207,7 @@ export function createGateway(deps: GatewayDeps) {
       stopLoss,
       takeProfitTrigger,
       stopLossTrigger,
+      ...(validAutoStop(request.autoStop) ? { autoStop: request.autoStop } : {}),
       ocoGroupId,
       closeOnTrigger,
       comment: typeof request.comment === 'string' ? request.comment : '',
@@ -2474,10 +2541,54 @@ export function createGateway(deps: GatewayDeps) {
     const updates = update.orders.flatMap((change) => {
       const order = known.get(change.orderId)
       if (!order || !isLiveOrder(order)) return []
-      return [{ id: order.id, patch: withCleared(change) }]
+      const patch = withCleared(change)
+      if (update.amended?.includes(order.id) && moving.get(order.id)?.obsolete) delete patch.exit
+      return [{ id: order.id, patch }]
     })
+    let recorded = true
     if (updates.length > 0) {
+      // 只在手动改价生效时暂停同组规则。自动回执和同时提交规则的改单不算。
+      for (const { id, patch } of updates) {
+        const old = known.get(id)!
+        if (
+          !old.exit ||
+          patch.exit ||
+          update.amended?.includes(id) ||
+          !(
+            (patch.price != null && patch.price !== old.price) ||
+            (patch.stopPrice != null && patch.stopPrice !== old.stopPrice)
+          )
+        )
+          continue
+        const stop = [...known.values()].find(
+          (item) =>
+            item.accountId === old.accountId &&
+            item.instrument === old.instrument &&
+            item.exit?.auto &&
+            isLiveOrder(item) &&
+            protectionGroup(item) === protectionGroup(old),
+        )
+        if (!stop?.exit || updates.some((item) => item.id === stop.id && item.patch.exit)) continue
+        const exit = { ...stop.exit, watching: true }
+        const row = updates.find((item) => item.id === stop.id)
+        if (row) row.patch.exit = exit
+        else
+          updates.push({
+            id: stop.id,
+            patch: withCleared({
+              orderId: stop.id,
+              state: stop.state,
+              filledQty: stop.filledQty,
+              avgPrice: stop.avgPrice,
+              endedAt: null,
+              exit,
+            }),
+          })
+        const flight = moving.get(stop.id)
+        if (flight) flight.obsolete = true
+      }
       const result = write({ type: 'order.update', updates })
+      recorded = result.ok
       // 触发、缩量也会影响后面的撮合：进度跟着一起写，接回来不会拿触发过的单再吃触发以前的行情
       const moved = new Set(updates.map(({ id }) => known.get(id)!.accountId))
       for (const accountId of moved) {
@@ -2546,6 +2657,13 @@ export function createGateway(deps: GatewayDeps) {
       if (account && venueFor(account)) guard.sync(account)
     }
     exits.step()
+    for (const id of update.settled ?? []) submitting.delete(id)
+    for (const id of update.amended ?? []) {
+      if (!recorded) continue
+      const flight = moving.get(id)
+      moving.delete(id)
+      if (flight?.latest) followQuote(id, flight.latest, flight.best)
+    }
     for (const [accountId, time] of changed) rejudge(accountId, time)
   }
 
@@ -2592,6 +2710,7 @@ export function createGateway(deps: GatewayDeps) {
     price: string,
     now: number,
     trigger: TriggerPxType | null = null,
+    auto?: AutoStop | null,
   ) => ({
     ...(trigger !== null ? { triggerPxType: trigger } : {}),
     side: (entry.side === 'buy' ? 'sell' : 'buy') as Side,
@@ -2602,7 +2721,7 @@ export function createGateway(deps: GatewayDeps) {
     stopPrice: key === 'stopLoss' ? price : null,
     state: 'working' as const,
     createdAt: now,
-    exit: { leg: key, protection: false },
+    exit: { leg: key, protection: false, ...(key === 'stopLoss' && auto ? { auto } : {}) },
     comment: legComment(BRACKET_TAG, key),
   })
   /** 双向持仓账户里括号单的腿作用在入场单开的那条腿上。 */
@@ -2713,7 +2832,8 @@ export function createGateway(deps: GatewayDeps) {
           deps.inflight?.unverified?.([leg.id])
           throw error
         }
-        if (!sent.ok || !sent.pending) deps.inflight?.after([leg.id])
+        if (sent.ok && sent.pending) submitting.add(leg.id)
+        else deps.inflight?.after([leg.id])
         if (!sent.ok)
           write({
             type: 'order.update',
@@ -2858,6 +2978,11 @@ export function createGateway(deps: GatewayDeps) {
       const since = Math.min(order.createdAt, parent?.createdAt ?? order.createdAt)
       if (!venueFor(account)?.check(account).ok || !isFlat(account, instrument, since)) continue
       if (!mayClear(account, instrument, since)) continue
+      if (
+        order.exchangeOrderId?.startsWith('bracket:') &&
+        ordersOf(accountId).some((other) => other.exchangeOrderId === order.exchangeOrderId && sweeping.has(other.id))
+      )
+        continue
       sweeping.add(order.id)
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 撤单理由写进订单备注，是存档文字，不随界面语言变
       const result = cancelOrder(order, '仓位已平，挂单撤销')
@@ -2986,15 +3111,38 @@ export function createGateway(deps: GatewayDeps) {
       )
       for (const key of closing.keys())
         if (splitPair(key, '|')[0] === account.id) instruments.add(splitPair(key, '|')[1])
-      for (const instrument of instruments)
+      for (const instrument of instruments) {
+        if (exits.replacing(account.id, instrument)) continue
         attempt(`leftover exits of ${account.id} ${instrument}`, () => sweepClosedExits(account.id, instrument))
+        if (
+          account.external?.provider === 'okx' &&
+          account.venue?.baselined &&
+          !account.venue.hedge &&
+          !account.venue.mismatch.some((row) => row.instrument === instrument) &&
+          !reports.split(account.id, instrument) &&
+          !dec(netQty(account.id, instrument)).isZero() &&
+          // 入场单报了成交、成交还没记全时，台账的仓位偏小，这时缩会少保护
+          ordersOf(account.id).every(
+            (order) =>
+              order.instrument !== instrument ||
+              !isLiveOrder(order) ||
+              !order.parentId ||
+              ((entry) => !entry || exits.booked(entry))(orderOf(order.parentId)),
+          )
+        )
+          attempt(`resize ${account.id} ${instrument}`, () => sweepProtection(account.id, instrument, new Map()))
+      }
     }
   }
 
   // 本机模拟盘与回放的随单止盈止损在入场成交后也保护净持仓。尚未成交的入场单仍独立管理。
   function protectsPosition(account: Account, order: Order) {
     if (isProtection(order)) return true
-    if ((account.source !== 'paper' && account.source !== 'replay') || !isBracketLeg(order) || !order.parentId)
+    if (
+      (account.source !== 'paper' && account.source !== 'replay' && account.external?.provider !== 'okx') ||
+      !isBracketLeg(order) ||
+      !order.parentId
+    )
       return false
     const parent = orderOf(order.parentId)
     return parent && !isLiveOrder(parent) && dec(parent.filledQty).gt(0)
@@ -3019,6 +3167,7 @@ export function createGateway(deps: GatewayDeps) {
   }
 
   /** 持仓上的保护单跟着持仓走：平了或反向了就撤；比持仓大的缩到持仓那么大（不然成交了会反向开仓）。 */
+  const resized = new Map<string, string>()
   function sweepProtection(accountId: string, instrument: string, remainingByEntry: ReadonlyMap<string, Dec>) {
     const account = accountOf(accountId)
     const target = account ? venueFor(account) : undefined
@@ -3028,7 +3177,13 @@ export function createGateway(deps: GatewayDeps) {
     )
     if (live.length === 0) return
     const held = dec(netQty(accountId, instrument))
+    const remoteGroups = remote(account) ? new Set<string>() : null
     for (const order of live) {
+      if (remoteGroups) {
+        const key = order.exchangeOrderId?.startsWith(EMUL_PREFIX) ? order.id : protectionGroup(order)
+        if (remoteGroups.has(key)) continue
+        remoteGroups.add(key)
+      }
       // 每张各自缩到不超过净仓（刚结束的入场单还要不超过它剩下的量），不替别的单让额度：加起来比仓位大没关系，触发时场所按当时的净仓截断
       const cap = D.min(held.abs(), remainingByEntry.get(protectionGroup(order)) ?? held.abs())
       if (cap.isZero() || (order.side === 'sell' ? held.lt(0) : held.gt(0))) {
@@ -3044,6 +3199,12 @@ export function createGateway(deps: GatewayDeps) {
           qty: canon(dec(order.filledQty).plus(cap)),
         })
         if (!checked.ok) continue
+        // 交易所拒过的同一个量不再反复发：单子比仓位大不会多平
+        if (remoteGroups) {
+          if (resized.get(order.id) === canon(cap)) continue
+          if (amending.has(order.id) || target.amending?.(order.id)) continue
+          resized.set(order.id, canon(cap))
+        }
         const result = sendAmend(target, order.id, checked.value)
         if (result.ok && result.update) persist(result.update)
       }
@@ -3059,6 +3220,7 @@ export function createGateway(deps: GatewayDeps) {
     ...(change.price !== undefined ? { price: change.price } : {}),
     ...(change.stopPrice !== undefined ? { stopPrice: change.stopPrice } : {}),
     ...(change.triggerPxType !== undefined ? { triggerPxType: change.triggerPxType } : {}),
+    ...(change.exit ? { exit: change.exit } : {}),
     ...(change.exchangeOrderId !== undefined ? { exchangeOrderId: change.exchangeOrderId } : {}),
     ...(change.deferred !== undefined ? { deferred: change.deferred } : {}),
     ...(change.activeFrom !== undefined ? { activeFrom: change.activeFrom } : {}),
@@ -3142,6 +3304,7 @@ export function createGateway(deps: GatewayDeps) {
     isLive: isLiveOrder,
     floor: floorToStep,
     heldOf: (accountId, instrument) => floorToStep(dec(netQty(accountId, instrument)), instrument, accountId),
+    sweep: () => sweepVenueExits(),
     isFlat: (accountId, instrument, since) => {
       const account = accountOf(accountId)
       return account !== undefined && isFlat(account, instrument, since)
@@ -3225,7 +3388,16 @@ export function createGateway(deps: GatewayDeps) {
       ] as const
     ).flatMap(([key, price]) =>
       wantsLegs && price !== null
-        ? [legRow(entry, key, price, now, key === 'takeProfit' ? takeProfitTrigger : stopLossTrigger)]
+        ? [
+            legRow(
+              entry,
+              key,
+              price,
+              now,
+              key === 'takeProfit' ? takeProfitTrigger : stopLossTrigger,
+              prepared.autoStop,
+            ),
+          ]
         : [],
     )
     const inputs = [{ ...entry, comment }, ...legs]
@@ -3359,6 +3531,7 @@ export function createGateway(deps: GatewayDeps) {
       return outcome
     }
     // 异步场所（交易所）的单还在路上：在途记录留着，等场所回话（VenueUpdate.settled）再清；交给原生括号的出场单跟着入场单走
+    if (nativeExits && pendingIds.length) for (const id of ids) submitting.add(id)
     deps.inflight?.after(ids.filter((id) => !pendingIds.includes(id)))
     log.info(
       'execution',
@@ -4014,6 +4187,8 @@ export function createGateway(deps: GatewayDeps) {
         )
       const type = triggerOf(target, patch.triggerPxType, 'triggerPxType')
       if (type !== null && typeof type === 'object') return type
+      const autoError = autoAllowed(target, order.exit?.auto, order.stopPrice, type, account)
+      if (autoError) return autoError
       clean.triggerPxType = type ?? 'last'
     }
     if (patch.qty !== undefined) {
@@ -4969,13 +5144,14 @@ export function createGateway(deps: GatewayDeps) {
 
   // ---- 保护单（持仓上的止盈止损） ----
 
-  type ProtectionLevel = { qty: string; takeProfit: string; stopLoss: string }
+  type ProtectionLevel = { qty: string; takeProfit?: string | undefined; stopLoss?: string | undefined }
   type ProtectionInput = {
     takeProfit?: string | null
     stopLoss?: string | null
     /** 止盈、止损触发价看哪种价：不给不动，给了（含 last）就设成它。 */
     takeProfitTrigger?: TriggerPxType | null
     stopLossTrigger?: TriggerPxType | null
+    autoStop?: AutoStop | null | undefined
     /**
      * 「原生随单止盈止损」设置开着（setBrackets 才看）：交易所能随单挂、这张入场单没成交也没挂过腿时，撤了它带 attachAlgoOrds 重挂，
      * 不由网关代管（代管有入场单成交到腿发出之间的一次往返没保护）。不给是不换，照旧代管。
@@ -4990,7 +5166,14 @@ export function createGateway(deps: GatewayDeps) {
   }
 
   function protectionGroup(order: Order) {
-    return order.parentId ?? (order.exchangeOrderId?.startsWith('oco:') ? order.exchangeOrderId.slice(4) : order.id)
+    return (
+      order.parentId ??
+      (order.exchangeOrderId?.startsWith('bracket:')
+        ? order.exchangeOrderId
+        : order.exchangeOrderId?.startsWith('oco:')
+          ? order.exchangeOrderId.slice(4)
+          : order.id)
+    )
   }
 
   /** 输入里给了的触发价类型（按腿）：null 是最新价；没给的腿不在里面。不合法或场所没有的类型拒。 */
@@ -5006,14 +5189,14 @@ export function createGateway(deps: GatewayDeps) {
     return out
   }
 
-  /** 一至四档是模拟盘票据的约定。先验证完整快照与每一档，再挂新单，所有新腿成功才撤旧单。 */
+  /** 先验证完整快照与每一档。模拟盘原子替换，交易所逐组等确认。 */
   function replaceLevels(
     account: Account,
     target: Venue,
     spec: InstrumentSpec,
     held: Dec,
     last: string,
-    exits: Order[],
+    previous: Order[],
     input: PositionProtection,
   ): GatewayResult {
     const { levels, expectedExits } = input
@@ -5027,12 +5210,14 @@ export function createGateway(deps: GatewayDeps) {
       input.takeProfitTrigger !== undefined ||
       input.stopLossTrigger !== undefined
     )
-      return reject('invalid', /*i18n*/ { id: 'execution.levels.invalid', message: '请单独提交一至四组成对的止盈止损' })
+      return reject('invalid', /*i18n*/ { id: 'execution.levels.invalid', message: '请单独提交一至四档止盈止损' })
     if (
       !parseDec(input.positionQty)?.eq(held) ||
       !Array.isArray(expectedExits) ||
-      expectedExits.length !== exits.length ||
-      !exits.every((order) => expectedExits.some((expected) => expected?.id === order.id && expected.rev === order.rev))
+      expectedExits.length !== previous.length ||
+      !previous.every((order) =>
+        expectedExits.some((expected) => expected?.id === order.id && expected.rev === order.rev),
+      )
     )
       return reject('position', /*i18n*/ { id: 'execution.levels.stale', message: '持仓或保护单已变化，请刷新后重试' })
 
@@ -5049,18 +5234,21 @@ export function createGateway(deps: GatewayDeps) {
       total = total.plus(qty)
       if (total.gt(held.abs()))
         return reject('position', /*i18n*/ { id: 'execution.levels.tooMuch', message: '保护总量不能超过当前持仓' })
-      const takeProfit = priceOf(level.takeProfit, 'takeProfit', spec)
-      if (typeof takeProfit !== 'string') return takeProfit
-      const stopLoss = priceOf(level.stopLoss, 'stopLoss', spec)
-      if (typeof stopLoss !== 'string') return stopLoss
+      if (level.takeProfit === undefined && level.stopLoss === undefined)
+        return reject('invalid', /*i18n*/ { id: 'execution.levels.empty', message: '每档至少填写止盈或止损' })
+      const takeProfit = level.takeProfit === undefined ? undefined : priceOf(level.takeProfit, 'takeProfit', spec)
+      if (takeProfit !== undefined && typeof takeProfit !== 'string') return takeProfit
+      const stopLoss = level.stopLoss === undefined ? undefined : priceOf(level.stopLoss, 'stopLoss', spec)
+      if (stopLoss !== undefined && typeof stopLoss !== 'string') return stopLoss
       const wrong =
-        wrongExitSide('takeProfit', long, takeProfit, last) ?? wrongExitSide('stopLoss', long, stopLoss, last)
+        (takeProfit && wrongExitSide('takeProfit', long, takeProfit, last)) ??
+        (stopLoss && wrongExitSide('stopLoss', long, stopLoss, last))
       if (wrong) return wrong
       checked.push({ qty: canon(qty), takeProfit, stopLoss })
     }
     // 锁住时逐个旧止损价比较覆盖量。只要任一价位的保护减弱，就不能用换档绕过交易锁。
     if (lockEngaged()) {
-      const stops = exits.filter((order) => order.type === 'stop' && order.stopPrice !== null)
+      const stops = previous.filter((order) => order.type === 'stop' && order.stopPrice !== null)
       for (const stop of stops) {
         const covers = (price: string) =>
           classifyProtection({ current: dec(stop.stopPrice!), next: dec(price) }, long) !== 'increase'
@@ -5072,7 +5260,7 @@ export function createGateway(deps: GatewayDeps) {
             .reduce((sum, old) => sum.plus(old.qty).minus(old.filledQty), dec('0')),
         )
         const after = checked
-          .filter((level) => covers(level.stopLoss))
+          .filter((level) => level.stopLoss && covers(level.stopLoss))
           .reduce((sum, level) => sum.plus(level.qty), dec('0'))
         if (after.lt(before)) {
           const locked = lockGate('increase')
@@ -5082,9 +5270,13 @@ export function createGateway(deps: GatewayDeps) {
     }
     const now = target.now(account)
     if (now === null) return reject('ended', /*i18n*/ { id: 'execution.ended.replayEnded', message: '回放已经结束' })
-    const plan: { key: ExitLegName; order: Checked<OrderFields, 'submit'> }[] = []
+    const groups: ProtectionRow[][] = []
     for (const level of checked) {
+      const group: ProtectionRow[] = []
+      groups.push(group)
       for (const key of ['takeProfit', 'stopLoss'] as const) {
+        const price = level[key]
+        if (price === undefined) continue
         const result = rules.submit(
           'level',
           { target, account, spec },
@@ -5093,36 +5285,81 @@ export function createGateway(deps: GatewayDeps) {
             side: long ? 'sell' : 'buy',
             type: legKind(key),
             qty: level.qty,
-            price: key === 'takeProfit' ? level[key] : null,
-            stopPrice: key === 'stopLoss' ? level[key] : null,
+            price: key === 'takeProfit' ? price : null,
+            stopPrice: key === 'stopLoss' ? price : null,
           },
         )
         if (!result.ok) return result
-        plan.push({ key, order: result.value })
+        group.push({ key, order: result.value })
       }
     }
+    if (account.external?.provider === 'okx') {
+      const locked = lockEngaged()
+      return exits.replace(
+        account,
+        target,
+        spec.ref,
+        previous,
+        groups.map((group) => () => submitGroup(account, target, group, input)),
+        () => held.eq(netQty(account.id, spec.ref)) && target.check(account).ok && lockEngaged() === locked,
+      )
+    }
     let root: string | undefined
-    const steps: PlanStep[] = plan.map(({ key, order }) => ({
-      kind: 'add',
-      run: () => {
-        const made = submitProtection(
-          target,
-          account,
-          now,
-          key,
-          order,
-          key === 'stopLoss' && root ? { link: 'oco', parentId: root } : null,
-          undefined,
-          input.watchMode,
-        )
-        if (made.ok) root = made.id
-        return made
-      },
-    }))
-    const result = runPlan(target, [...steps, ...exits.map((order) => cancelStep(order))])
+    const steps: PlanStep[] = groups.flatMap((group) =>
+      group.map(({ key, order }): PlanStep => ({
+        kind: 'add',
+        run: () => {
+          const made = submitProtection(
+            target,
+            account,
+            now,
+            key,
+            order,
+            key === 'stopLoss' && root && group.length === 2 ? { link: 'oco', parentId: root } : null,
+            undefined,
+            input.watchMode,
+          )
+          if (made.ok) root = key === 'takeProfit' ? made.id : undefined
+          return made
+        },
+      })),
+    )
+    const result = runPlan(target, [...steps, ...previous.map((order) => cancelStep(order))])
     if (!result.ok) return result
     bump()
     return { ok: true }
+  }
+
+  type ProtectionRow = { key: ExitLegName; order: Checked<OrderFields, 'submit'> }
+  function submitGroup(
+    account: Account,
+    target: Venue,
+    group: ProtectionRow[],
+    input: PositionProtection,
+    /** 止损腿上的自动规则。 */
+    rule: Partial<ExitMark> = {},
+  ) {
+    const result = exits.submitGroup(
+      account,
+      target,
+      group.map(({ key, order }) => {
+        const trigger = input[`${key}Trigger`] ?? (input.watchMode === 'mark' ? 'mark' : undefined)
+        return {
+          ...order,
+          reduceOnly: true,
+          ...(trigger ? { triggerPxType: trigger } : {}),
+          exit: {
+            ...(key === 'stopLoss' ? rule : {}),
+            leg: key,
+            protection: true,
+            ...(input.watchMode ? { watchMode: input.watchMode } : {}),
+          },
+          comment: legComment(PROTECTION_TAG, key),
+        }
+      }),
+    )
+    if (result.ok && result.pending) for (const id of result.ids ?? []) submitting.add(id)
+    return result
   }
 
   function submitProtection(
@@ -5134,6 +5371,7 @@ export function createGateway(deps: GatewayDeps) {
     group: { link: 'oco' | 'bracket'; parentId: string } | null,
     trigger?: TriggerPxType | null,
     watchMode?: ProtectionWatchMode,
+    rule: Partial<ExitMark> = {},
   ): GatewayResult {
     const accountId = account.id
     const effectiveTrigger =
@@ -5148,7 +5386,12 @@ export function createGateway(deps: GatewayDeps) {
           ...(effectiveTrigger ? { triggerPxType: effectiveTrigger } : {}),
           // 重启后靠它认出是保护单接着看，不记就只能撤掉，仓位没了止损
           reduceOnly: true,
-          exit: { leg: key, protection: group?.link !== 'bracket', ...(watchMode ? { watchMode } : {}) },
+          exit: {
+            ...(key === 'stopLoss' ? rule : {}),
+            leg: key,
+            protection: group?.link !== 'bracket',
+            ...(watchMode ? { watchMode } : {}),
+          },
           state: 'working',
           createdAt: now,
           ...(group?.link === 'bracket'
@@ -5180,7 +5423,8 @@ export function createGateway(deps: GatewayDeps) {
       },
       account,
     )
-    if (!sent.ok || !sent.pending) deps.inflight?.after([id])
+    if (sent.ok && sent.pending) submitting.add(id)
+    else deps.inflight?.after([id])
     if (!sent.ok) {
       // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
       const comment = `场所拒绝：${messageText(sent.message)}`
@@ -5327,19 +5571,27 @@ export function createGateway(deps: GatewayDeps) {
    * 止盈是限价单，止损是止损单；两张二选一（一张成交完另一张撤）。字符串是设置（已有的改价，没有的新建），null 是撤掉这一边，不给是不动。
    * 持仓平了、反向了，保护单自己撤（sweepProtection）。持仓后来变大，已有的保护单不跟着变大（待核对：TradingView 怎么处理）。
    */
+  const protectionBusy = exits.replacing
+  const replaceExits = exits.replace
   function setProtection(accountId: string, instrument: string, input: PositionProtection, by: By): GatewayResult {
     if (!allowedBy(by)) return actorResult()
     const halted = stoppedFor(accountId)
     if (halted) return halted
+    if (protectionBusy(accountId, instrument))
+      return reject('venue', /*i18n*/ { id: 'execution.levels.busy', message: '正在换档，请等场所确认' })
     const account = accountOf(accountId)
     if (!account) return reject('account', /*i18n*/ { id: 'execution.account.notFound', message: '没有这个账户' })
     const target = venueFor(account)
     const cryptoPaper = account.source === 'paper' && account.paper?.market === 'crypto'
     if (
       input.levels !== undefined &&
+      !(account.external?.provider === 'okx' && storedSpec(instrument)?.kind === 'linear') &&
       (!cryptoPaper || target !== paperVenue || deps.paper?.rules.market(instrument) !== 'crypto')
     )
-      return reject('venue', /*i18n*/ { id: 'execution.levels.paperOnly', message: '分档保护仅用于本机加密货币模拟盘' })
+      return reject(
+        'venue',
+        /*i18n*/ { id: 'execution.levels.paperOnly', message: '分档保护仅用于本机加密货币模拟盘和 OKX 永续净持仓' },
+      )
     if (!target) return reject('venue', /*i18n*/ { id: 'execution.venue.accountNoVenue', message: '这个账户没有场所' })
     const usable = target.check(account)
     if (!usable.ok) return reject(usable.code, usable.message)
@@ -5363,6 +5615,8 @@ export function createGateway(deps: GatewayDeps) {
         'invalid',
         /*i18n*/ { id: 'execution.invalid.badWatchMode', message: 'watchMode 是 last、mark 或 bid_ask' },
       )
+    if (input.levels !== undefined && input.autoStop !== undefined)
+      return reject('invalid', /*i18n*/ { id: 'execution.levels.auto', message: '分档不能同时设置自动止损' })
     const triggers = triggersOf(target, input)
     if (!(triggers instanceof Map)) return triggers
     const held = dec(netQty(accountId, instrument))
@@ -5382,7 +5636,7 @@ export function createGateway(deps: GatewayDeps) {
     const exits = working.filter((order) => protectsPosition(account, order))
     const coversPosition = (order: Order) => order.side === side && dec(order.qty).minus(order.filledQty).eq(held.abs())
     // 部分成交的入场单还有活附件时，另挂一组保护会重复占用仓位。已结束但仅覆盖部分仓位的附件可逐单改或整体换档。
-    if (cryptoPaper) {
+    if (cryptoPaper || account.external?.provider === 'okx') {
       const partial = new Set(working.filter((order) => order.state === 'partial').map((order) => order.id))
       const pending = working.some((order) => order.parentId && partial.has(order.parentId) && isBracketLeg(order))
       const needsLevels =
@@ -5417,18 +5671,41 @@ export function createGateway(deps: GatewayDeps) {
     ]
     const live = exits.filter(isProtection)
     // 只原地修改覆盖全仓的随单保护。部分仓位各自的保护单仍按单号独立管理。
-    // 直连交易所里网关代管、已经发出去的随单保护就是一张普通委托，同样改原来那张：另挂一张的话，旧价还在场上生效。
-    // held: 的还没发出去，bracket: 的由场所自己管，都不算。
-    const sentLegs =
-      account.source === 'paper'
-        ? []
-        : working.filter((order) => isBracketLeg(order) && !/^(held|bracket):/.test(order.exchangeOrderId ?? ''))
-    const attached = (account.source === 'paper' ? exits.filter((order) => !isProtection(order)) : sentLegs).filter(
-      coversPosition,
-    )
+    // OKX、模拟盘、回放认得出随单保护（exits 里就有）；别的直连交易所里网关代管、已经发出去的随单保护就是一张普通委托，
+    // 同样改原来那张：另挂一张的话，旧价还在场上生效。held: 的还没发出去，bracket: 的由场所自己管，都不算。
+    const knowsLegs = account.source === 'paper' || account.source === 'replay' || account.external?.provider === 'okx'
+    const sentLegs = knowsLegs
+      ? []
+      : working.filter((order) => isBracketLeg(order) && !/^(held|bracket):/.test(order.exchangeOrderId ?? ''))
+    const attached = (knowsLegs ? exits.filter((order) => !isProtection(order)) : sentLegs).filter(coversPosition)
     const existing = (type: OrderType) =>
       live.find((order) => order.type === type) ?? attached.find((order) => order.type === type)
-    // 先校验全部，再动手：设两边时第二边不合法，第一边也不留。
+    const oldStop = existing('stop')
+    const autoError = autoAllowed(
+      target,
+      input.autoStop === undefined && input.stopLossTrigger === 'index' ? oldStop?.exit?.auto : input.autoStop,
+      input.stopLoss === undefined ? oldStop?.stopPrice : input.stopLoss,
+      input.stopLossTrigger === undefined ? oldStop?.triggerPxType : input.stopLossTrigger,
+      account,
+    )
+    if (autoError) return autoError
+    if (oldStop && input.autoStop !== undefined && input.stopLoss === undefined)
+      input = { ...input, stopLoss: oldStop.stopPrice }
+    const average = heldRow(accountId, instrument)?.avgPrice
+    if (input.autoStop?.trailing && (last === null || !average))
+      return reject(
+        'invalid',
+        /*i18n*/ { id: 'execution.auto.noLast', message: '缺少最新价或开仓均价，移动止损不知道从哪算起' },
+      )
+    const originAt = (stop: string | null | undefined) =>
+      input.autoStop?.trailing && last && average && stop
+        ? trailOrigin(input.autoStop.trailing, { cost: average, last, tick: spec.tickSize, stop, long })
+        : undefined
+    const autoMark = (stop: string | null | undefined): Partial<ExitMark> => {
+      const trailFrom = originAt(stop)
+      return { ...(input.autoStop ? { auto: input.autoStop } : {}), ...(trailFrom ? { trailFrom } : {}) }
+    }
+    // 先校验全部，再动手。
     const checked = new Map<string, string>()
     for (const leg of legs) {
       const value = input[leg.key]
@@ -5475,6 +5752,75 @@ export function createGateway(deps: GatewayDeps) {
     const plan: PlanStep[] = []
     const remove: PlanStep[] = []
     let root = live[0] ? protectionGroup(live[0]) : undefined
+    const profit = existing('limit')
+    const shared =
+      account.external?.provider === 'okx' &&
+      profit &&
+      oldStop &&
+      profit.exchangeOrderId?.startsWith('bracket:') &&
+      profit.exchangeOrderId === oldStop.exchangeOrderId
+    if (shared && input.takeProfit === null && input.stopLoss === null) return cancelOrder(profit)
+    // OKX 的一张算法单不能事后加一边或去一边：按改完的样子重挂一张，挂上了再撤旧的
+    if (account.external?.provider === 'okx' && spec.kind === 'linear' && (profit || oldStop)) {
+      const want = {
+        takeProfit: input.takeProfit === null ? null : (checked.get('takeProfit') ?? profit?.price ?? null),
+        stopLoss: input.stopLoss === null ? null : (checked.get('stopLoss') ?? oldStop?.stopPrice ?? null),
+      }
+      const reshaped = !!want.takeProfit !== !!profit || !!want.stopLoss !== !!oldStop
+      if (reshaped && (want.takeProfit || want.stopLoss)) {
+        const rows: ProtectionRow[] = []
+        // 原来只护一部分仓位的，重挂还护那么多，不放大到全仓
+        const covered = profit ?? oldStop!
+        const qty = D.min(dec(covered.qty).minus(covered.filledQty), held.abs())
+        for (const { key, type } of legs) {
+          const price = want[key]
+          if (!price) continue
+          const result = rules.submit(
+            'level',
+            { account, target, spec },
+            {
+              instrument,
+              side,
+              type,
+              qty: canon(qty),
+              price: type === 'limit' ? price : null,
+              stopPrice: type === 'stop' ? price : null,
+            },
+          )
+          if (!result.ok) return result
+          rows.push({ key, order: result.value })
+        }
+        const next: PositionProtection = {
+          ...input,
+          takeProfitTrigger: triggers.has('takeProfit') ? triggers.get('takeProfit') : profit?.triggerPxType,
+          stopLossTrigger: triggers.has('stopLoss') ? triggers.get('stopLoss') : oldStop?.triggerPxType,
+        }
+        // 没动自动规则：起点、保本用没用过、是不是在观察，都带到新单上。
+        // 顺手改了止损价也算手动改过，进观察模式，不然下一笔价就把它推回去。
+        const movedByHand =
+          !!oldStop?.exit?.auto && !!want.stopLoss && !!oldStop.stopPrice && !dec(want.stopLoss).eq(oldStop.stopPrice)
+        const kept =
+          input.autoStop === undefined && oldStop?.exit
+            ? { ...oldStop.exit, ...(movedByHand ? { watching: true } : {}) }
+            : autoMark(want.stopLoss)
+        const locked = lockEngaged()
+        return replaceExits(
+          account,
+          target,
+          instrument,
+          [profit, oldStop].filter((order) => order !== undefined),
+          [() => submitGroup(account, target, rows, next, kept)],
+          () => held.eq(netQty(accountId, instrument)) && target.check(account).ok && lockEngaged() === locked,
+        )
+      }
+    }
+    // OKX 永续只设一边也走止盈止损单；现货只设一边照旧走计划单
+    const pair =
+      account.external?.provider === 'okx' &&
+      !exits.length &&
+      (checked.size === 2 || (checked.size === 1 && spec.kind === 'linear'))
+    let pairedProfit: { id: string; price: string; triggerPxType: TriggerPxType } | undefined
+    const group: ProtectionRow[] = []
     let hasSibling = !!root || sentLegs.length > 0
     for (const leg of legs) {
       const value = input[leg.key]
@@ -5489,14 +5835,40 @@ export function createGateway(deps: GatewayDeps) {
       if (price === undefined && !(old && trigger !== undefined)) continue
       if (old) {
         const patch = {
-          ...(price === undefined ? {} : leg.type === 'limit' ? { price } : { stopPrice: price }),
+          ...autoPatch(old, input.autoStop, originAt(price ?? old.stopPrice)),
+          ...(price === undefined || price === (leg.type === 'limit' ? old.price : old.stopPrice)
+            ? {}
+            : leg.type === 'limit'
+              ? { price }
+              : { stopPrice: price }),
           ...(trigger === undefined || (trigger ?? 'last') === (old.triggerPxType ?? 'last')
             ? {}
             : { triggerPxType: trigger ?? ('last' as const) }),
         }
         if (Object.keys(patch).length === 0) continue
-        const change = rules.amend('protection', { target, account, spec }, old, patch)
+        if (!pairedProfit && patch.exit && Object.keys(patch).length === 1) {
+          plan.push({ kind: 'amend', id: old.id, run: () => saveAuto(old, input.autoStop!, originAt(old.stopPrice)) })
+          continue
+        }
+        const change = rules.amend('protection', { target, account, spec }, old, {
+          ...patch,
+          ...(pairedProfit ? { pairedProfit } : {}),
+        })
         if (!change.ok) return change
+        if (
+          shared &&
+          old === profit &&
+          (input.autoStop !== undefined ||
+            (checked.has('stopLoss') && checked.get('stopLoss') !== oldStop.stopPrice) ||
+            (triggers.has('stopLoss') && (triggers.get('stopLoss') ?? 'last') !== (oldStop.triggerPxType ?? 'last')))
+        ) {
+          pairedProfit = {
+            id: old.id,
+            price: price ?? old.price!,
+            triggerPxType: trigger === undefined ? (old.triggerPxType ?? 'last') : (trigger ?? 'last'),
+          }
+          continue
+        }
         plan.push(amendStep(target, old.id, change.value))
         continue
       }
@@ -5518,6 +5890,10 @@ export function createGateway(deps: GatewayDeps) {
         },
       )
       if (!result.ok) return result
+      if (pair) {
+        group.push({ key: leg.key, order: result.value })
+        continue
+      }
       const unlinked = hasSibling ? (target.unsupportedOcoLink ?? target.noLinkedExits?.(instrument)) : null
       if (unlinked) return reject('invalid', unlinked)
       hasSibling = true
@@ -5535,16 +5911,18 @@ export function createGateway(deps: GatewayDeps) {
             entryId ? { link: 'bracket', parentId: entryId } : root ? { link: 'oco', parentId: root } : null,
             trigger,
             input.watchMode,
+            autoMark(price),
           )
           if (made.ok) root ??= made.id
           return made
         },
       })
     }
+    if (pair) return submitGroup(account, target, group, input, autoMark(checked.get('stopLoss')))
     const applied = runPlan(target, [...plan, ...remove])
     if (!applied.ok) return applied
     bump()
-    return { ok: true }
+    return applied
   }
 
   // ---- 括号单（挂着的入场单上的止盈止损） ----
@@ -5573,10 +5951,21 @@ export function createGateway(deps: GatewayDeps) {
     if (!target) return reject('venue', /*i18n*/ { id: 'execution.venue.accountNoVenue', message: '这个账户没有场所' })
     const usable = target.check(account)
     if (!usable.ok) return reject(usable.code, usable.message)
+    const currentStop = legsOfEntry(entry).find((item) => isLiveOrder(item) && legKeyOf(item) === 'stopLoss')
+    const autoError = autoAllowed(
+      target,
+      given.autoStop === undefined && given.stopLossTrigger === 'index' ? currentStop?.exit?.auto : given.autoStop,
+      given.stopLoss === undefined ? currentStop?.stopPrice : given.stopLoss,
+      given.stopLossTrigger === undefined ? currentStop?.triggerPxType : given.stopLossTrigger,
+      account,
+    )
+    if (autoError) return autoError
     const triggers = triggersOf(target, given)
     if (!(triggers instanceof Map)) return triggers
     // 只改触发价类型、没给价：价取现有那条腿的
     const input: ProtectionInput = { ...given }
+    if (given.autoStop !== undefined && currentStop && input.stopLoss === undefined)
+      input.stopLoss = currentStop.stopPrice
     for (const key of ['takeProfit', 'stopLoss'] as const) {
       if (input[key] !== undefined || !triggers.has(key)) continue
       const leg = legsOfEntry(entry).find((item) => isLiveOrder(item) && legKeyOf(item) === key)
@@ -5670,7 +6059,12 @@ export function createGateway(deps: GatewayDeps) {
       const wrote = write({
         type: 'order.add',
         account: account.id,
-        orders: [{ ...legRow(entry, key, price, now, triggers.get(key) ?? null), instrument: entry.instrument }],
+        orders: [
+          {
+            ...legRow(entry, key, price, now, triggers.get(key) ?? null, input.autoStop),
+            instrument: entry.instrument,
+          },
+        ],
       })
       if (!wrote.ok || !wrote.ids)
         return reject(
@@ -5707,6 +6101,15 @@ export function createGateway(deps: GatewayDeps) {
         )
       const tp = checked.get('takeProfit')
       const sl = checked.get('stopLoss')
+      if (
+        currentStop &&
+        input.autoStop !== undefined &&
+        sl === currentStop.stopPrice &&
+        input.takeProfit !== null &&
+        (tp === undefined || tp === existing('takeProfit')?.price) &&
+        ![...triggers].some(([key, type]) => (type ?? 'last') !== (existing(key)?.triggerPxType ?? 'last'))
+      )
+        return saveAuto(currentStop, input.autoStop)
       const change = rules.bracket('protection', context, entry, {
         ...(tp !== undefined
           ? { takeProfit: { price: tp } }
@@ -5732,7 +6135,11 @@ export function createGateway(deps: GatewayDeps) {
       const legs = change.bind((key) => {
         const id = added.get(key) ?? existing(key)!.id
         const type = triggers.has(key) ? triggers.get(key) : orderOf(id)?.triggerPxType
-        return type ? { id, triggerPxType: type } : { id }
+        return {
+          id,
+          ...(type ? { triggerPxType: type } : {}),
+          ...(added.has(key) ? { fresh: true } : autoPatch(existing(key)!, input.autoStop)),
+        }
       })
       const sent = target.amendBracket(entry.id, legs)
       if (!sent.ok) {
@@ -5774,6 +6181,7 @@ export function createGateway(deps: GatewayDeps) {
       const trigger = triggers.get(key)
       const changedTrigger = trigger !== undefined && (trigger ?? 'last') !== (old?.triggerPxType ?? 'last')
       const patch = {
+        ...(old ? autoPatch(old, input.autoStop) : {}),
         ...((key === 'takeProfit' ? old?.price : old?.stopPrice) === price
           ? {}
           : key === 'takeProfit'
@@ -5783,6 +6191,10 @@ export function createGateway(deps: GatewayDeps) {
       }
       if (old) {
         if (Object.keys(patch).length === 0) continue
+        if (patch.exit && Object.keys(patch).length === 1) {
+          plan.push({ kind: 'amend', id: old.id, run: () => saveAuto(old, input.autoStop!) })
+          continue
+        }
         const change = rules.amend('protection', { account, target, spec }, old, patch)
         if (!change.ok) return change
         if (mode === 'held' && old.exchangeOrderId?.startsWith(HELD_PREFIX)) {
@@ -5790,14 +6202,25 @@ export function createGateway(deps: GatewayDeps) {
             kind: 'amend',
             id: old.id,
             run: () => {
-              const saved = write({ type: 'order.update', updates: [{ id: old.id, patch }] })
+              const stop = existing('stopLoss')
+              const watching =
+                input.autoStop === undefined && stop?.exit?.auto && ('price' in patch || 'stopPrice' in patch)
+                  ? { id: stop.id, patch: { exit: { ...stop.exit, watching: true } } }
+                  : undefined
+              const saved = write({
+                type: 'order.update',
+                updates:
+                  watching && watching.id === old.id
+                    ? [{ id: old.id, patch: { ...patch, ...watching.patch } }]
+                    : [{ id: old.id, patch }, ...(watching ? [watching] : [])],
+              })
               return saved.ok ? { ok: true } : reject('ledger', saved.message)
             },
           })
         } else plan.push(amendStep(target, old.id, change.value))
         continue
       }
-      const row = legRow(entry, key, price, now, triggers.get(key) ?? null)
+      const row = legRow(entry, key, price, now, triggers.get(key) ?? null, input.autoStop)
       const change = rules.submit(
         'protection',
         { account, target, spec },
@@ -6756,6 +7179,114 @@ export function createGateway(deps: GatewayDeps) {
     }
   }
 
+  type Quote = { last: string | null; mark: string | null }
+  const submitting = new Set<string>()
+  /** best：等回报这段时间里对仓位最有利的价。越过保本、移动门槛又回落的，回报后照它补上。 */
+  const moving = new Map<string, { latest?: Quote; best?: Quote; obsolete: boolean }>()
+  function followQuote(id: string, quote: Quote, best: Quote = quote) {
+    const order = orderOf(id)
+    const flight = moving.get(id)
+    if (flight) {
+      const better = (old: string | null | undefined, now: string | null) =>
+        !old || !now ? (now ?? old ?? null) : canon(order?.side === 'buy' ? D.min(old, now) : D.max(old, now))
+      flight.latest = quote
+      flight.best = { last: better(flight.best?.last, quote.last), mark: better(flight.best?.mark, quote.mark) }
+      return
+    }
+    if (
+      !order?.exit?.auto ||
+      !isLiveOrder(order) ||
+      order.triggered ||
+      order.exchangeOrderId?.startsWith(HELD_PREFIX) ||
+      !order.stopPrice ||
+      order.exit.watching ||
+      order.exit.fault ||
+      submitting.has(id) ||
+      deps.isUnverified?.(id) ||
+      exits.isStaged(id) ||
+      order.triggerPxType === 'index'
+    )
+      return
+    const account = accountOf(order.accountId)
+    if (
+      !account ||
+      account.positionMode === 'hedge' ||
+      protectionBusy(account.id, order.instrument) ||
+      !protectsPosition(account, order)
+    )
+      return
+    const target = venueFor(account)
+    const pick = (from: Quote) => parseDec(order.triggerPxType === 'mark' ? from.mark : from.last)
+    const seen = pick(quote)
+    const peak = pick(best)
+    const spec = storedSpec(order.instrument)
+    if (!target || !spec || !seen?.gt(0) || !target.check(account).ok) return
+    const cost = parseDec(
+      (order.parentId && orderOf(order.parentId)?.avgPrice) || heldRow(account.id, order.instrument)?.avgPrice,
+    )
+    const { exit } = order
+    const long = order.side === 'sell'
+    const [from, tick] = [dec(order.stopPrice), dec(spec.tickSize)]
+    const at = (price: Dec, mark = exit) => advanceStop(mark, long, from, price, tick, cost)
+    /** 按最有利的价算出来的止损，现价还没碰到它才挂得上。 */
+    const placeable = (patch: ReturnType<typeof at>) =>
+      patch && (long ? seen.minus(patch.stopPrice) : dec(patch.stopPrice).minus(seen)).gte(tick) ? patch : null
+    const missed = () => {
+      if (!peak || peak.eq(seen)) return null
+      const both = placeable(at(peak))
+      if (both || !exit.auto?.breakeven || !exit.auto.trailing) return both
+      // 移动止损已经被现价越过时，保本那一档可能还挂得上
+      const alone = placeable(at(peak, { ...exit, auto: { breakeven: exit.auto.breakeven } }))
+      return alone && { ...alone, exit: { ...alone.exit, auto: exit.auto } }
+    }
+    const patch = missed() ?? at(seen)
+    if (!patch) return
+    if (dec(patch.stopPrice).eq(order.stopPrice)) {
+      write({ type: 'order.update', updates: [{ id, patch: { exit: patch.exit } }] })
+      return
+    }
+    if (amending.has(id) || target.amending?.(id)) return
+    const checked = rules.amend('protection', { target, account, spec }, order, { ...patch, automatic: true })
+    if (!checked.ok) return
+    moving.set(id, { obsolete: false })
+    const sent = sendAmend(target, id, checked.value)
+    if (sent.ok && sent.update) persist(sent.update)
+    if (!sent.ok || !sent.pending) moving.delete(id)
+    if (!sent.ok)
+      write({
+        type: 'order.update',
+        updates: [{ id, patch: { exit: { ...order.exit, fault: messageText(sent.message) } } }],
+      })
+  }
+  if (!deps.copy)
+    for (const target of extraVenues) {
+      if (target.source === 'paper' || target.source === 'replay' || !target.onPrice) continue
+      const watched = new Map<string, string[]>()
+      const refresh = () => {
+        watched.clear()
+        for (const order of ordersOf()) {
+          if (!isLiveOrder(order) || !validAutoStop(order.exit?.auto)) continue
+          const account = accountOf(order.accountId)
+          if (!account || account.external?.provider !== 'okx' || venueFor(account) !== target) continue
+          const ids = watched.get(order.instrument)
+          if (ids) ids.push(order.id)
+          else watched.set(order.instrument, [order.id])
+          target.watch(account, order.instrument)
+        }
+      }
+      const subscription = ledger.store.subscribe(refresh)
+      stopUpdates.push(
+        target.onPrice((instrument, prices, applies) => {
+          for (const id of watched.get(instrument) ?? []) {
+            const account = accountOf(orderOf(id)?.accountId ?? '')
+            if (account && (applies?.(account) ?? true)) followQuote(id, prices)
+          }
+        }),
+        () => subscription.unsubscribe(),
+      )
+      refresh()
+    }
+
   return {
     store,
     /** 锁的状态：Agent 与界面都读这个。 */
@@ -6867,6 +7398,7 @@ export function createGateway(deps: GatewayDeps) {
     finishReplayAccount: accountCommand(finishReplayAccount),
     deleteReplayRecord: accountCommand(deleteReplayRecord),
     setProtection: accountCommand(setProtection),
+    protectionCompletion: exits.completion,
     /** 挂着的入场单上挂、改、撤止盈止损（图上从委托药丸拖出 TP / SL，下单面板的改单卡）。 */
     setBrackets: orderCommand(setBrackets),
     /** 改杠杆、改保证金模式（决策记录 0026）：受交易锁和 actor 约束；Agent 走 submitPendingMargin。 */

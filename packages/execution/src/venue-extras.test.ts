@@ -39,13 +39,13 @@ async function setup(
   hedge = false,
   initial: Partial<VenueSnapshot> = {},
   clock = { now: T + 1000 },
+  world = { port: createMemoryPort(), counter: 0 },
 ) {
   const sent: VenueOrderIn[] = []
-  let counter = 0
   const ledger = createLedger({
-    open: () => Promise.resolve(createMemoryPort()),
+    open: () => Promise.resolve(world.port),
     now: () => clock.now + 3_600_000,
-    newId: () => `l${++counter}`,
+    newId: () => `l${++world.counter}`,
   })
   await ledger.ready
   const memory = new Map<string, string>()
@@ -109,6 +109,268 @@ describe('场所按交易所精确认', () => {
     expect(sent).toEqual([])
     expect(gateway.place(limit(binance), 'ui')).toMatchObject({ ok: true })
     expect(sent).toHaveLength(1)
+  })
+})
+
+describe('OKX 永续净仓的出场管理', () => {
+  const autoStop = { trailing: { unit: 'ticks', distance: '10', step: '5' } } as const
+  const protection = { stopLoss: '59000', autoStop }
+  const pair = { qty: '1', takeProfit: '63000', stopLoss: '58000' }
+
+  async function okx(world = { port: createMemoryPort(), counter: 0 }) {
+    const amendments: { id: string; patch: Parameters<Venue['amend']>[1] }[] = []
+    const canceled: string[] = []
+    const watched: string[] = []
+    let update!: Parameters<Venue['onUpdate']>[0]
+    const listeners = new Set<Parameters<NonNullable<Venue['onPrice']>>[0]>()
+    const t = await setup(
+      {
+        id: 'okx',
+        nativeBracket: true,
+        reduceOnly: true,
+        triggerPxTypes: ['last', 'mark'],
+        knows: () => true,
+        watch: (_, instrument) => void watched.push(instrument),
+        onPrice(listener) {
+          listeners.add(listener)
+          return () => void listeners.delete(listener)
+        },
+        onUpdate(listener) {
+          update = listener
+          return () => {}
+        },
+        amend(id, patch) {
+          amendments.push({ id, patch })
+          return { ok: true, pending: true }
+        },
+        cancel(id) {
+          canceled.push(id)
+          return { ok: true, pending: true }
+        },
+      },
+      false,
+      { positions: [{ instrument: PERP, qty: '2', avgPrice: '60000' }] },
+      undefined,
+      world,
+    )
+    function quote(last: string | null, mark: string | null = null, applies?: (account: Account) => boolean) {
+      for (const listener of listeners) listener(PERP, { last, mark }, applies)
+    }
+    function confirmAmend(index: number) {
+      const { id, patch } = amendments[index]!
+      update({
+        orders: [{ orderId: id, state: 'working', filledQty: '0', avgPrice: null, endedAt: null, ...patch }],
+        fills: [],
+        ...(patch.automatic ? { amended: [id] } : {}),
+      })
+    }
+    function report(ids: string[], state: 'working' | 'canceled' | 'rejected') {
+      update({
+        orders: ids.map((orderId) => ({
+          orderId,
+          state,
+          filledQty: '0',
+          avgPrice: null,
+          endedAt: state === 'working' ? null : T + 1000,
+        })),
+        fills: [],
+        settled: ids,
+        ...(state === 'canceled' ? { cancelConfirmed: ids } : {}),
+      })
+    }
+    const live = () => t.orders().filter((order) => order.state === 'working' && order.exit?.protection)
+    const stop = () => live().find((order) => order.exit?.leg === 'stopLoss')!
+    const protect = (input: Parameters<typeof t.gateway.setProtection>[2]) =>
+      t.gateway.setProtection(t.account, PERP, input, 'ui')
+    const levels = (rows: NonNullable<Parameters<typeof protect>[0]['levels']>) =>
+      protect({ levels: rows, positionQty: '2', expectedExits: live().map(({ id, rev }) => ({ id, rev })) })
+    return { ...t, world, amendments, canceled, watched, quote, confirmAmend, report, live, stop, protect, levels }
+  }
+
+  it('别的环境的价不动这个账户的止损：模拟盘和实盘同时连着，各用各的', async () => {
+    const t = await okx()
+    expect(t.protect(protection)).toMatchObject({ ok: true })
+    t.report([t.stop().id], 'working')
+    t.quote('60300', null, (item) => item.id !== t.account)
+    expect(t.amendments).toEqual([])
+    t.quote('60100', null, (item) => item.id === t.account)
+    expect(t.amendments).toMatchObject([{ patch: { stopPrice: '59050' } }])
+  })
+
+  it('改价在途只记最新行情，确认才写止损并重算下一次改价', async () => {
+    const t = await okx()
+    expect(t.protect(protection)).toMatchObject({ ok: true })
+    const { id, exit } = t.stop()
+    t.report([id], 'working')
+    t.quote('60100', '60500')
+    t.quote('60200')
+    t.quote('60300')
+    // 一跳 0.1，追踪距离十跳，默认看最新价。
+    expect(t.amendments).toMatchObject([{ id, patch: { stopPrice: '59050', exit: { auto: autoStop } } }])
+    expect(t.stop()).toMatchObject({ stopPrice: '59000', exit })
+    t.confirmAmend(0)
+    expect(t.stop().stopPrice).toBe('59050')
+    expect(t.amendments.map(({ patch }) => patch.stopPrice)).toEqual(['59050', '59150'])
+    t.confirmAmend(1)
+    expect(t.stop().stopPrice).toBe('59150')
+    t.quote('60300.4')
+    expect(t.amendments).toHaveLength(2)
+    t.quote('60301')
+    expect(t.amendments[2]).toMatchObject({ id, patch: { stopPrice: '59150.5' } })
+  })
+
+  it.each([
+    ['回落后还在保本价上方', '60100', ['59050', '60000']],
+    ['回落后已经跌破保本价：挂不上，不硬发', '59990', ['59050']],
+  ])('改价在途时越过保本又回落（%s）', async (_, back, sent) => {
+    const t = await okx()
+    const breakeven = { unit: 'ticks', after: '2000', offset: '0' } as const
+    t.protect({ stopLoss: '59000', autoStop: { ...autoStop, breakeven } })
+    t.report([t.stop().id], 'working')
+    t.quote('60100')
+    t.quote('60300')
+    t.quote(back)
+    t.confirmAmend(0)
+    expect(t.amendments.map(({ patch }) => patch.stopPrice)).toEqual(sent)
+  })
+
+  it.each([
+    ['止损', { takeProfit: null }],
+    ['止盈', { stopLoss: null }],
+  ] as const)('只护一部分仓位的那一档，撤掉一边后剩下的%s数量不变', async (_, change) => {
+    const t = await okx()
+    expect(t.levels([{ qty: '1', takeProfit: '63000', stopLoss: '59000' }])).toMatchObject({ ok: true })
+    const before = t.live().map((order) => order.id)
+    t.report(before, 'working')
+    expect(t.protect(change)).toMatchObject({ ok: true })
+    const added = t.orders().filter((order) => order.exit?.protection && !before.includes(order.id))
+    expect(added.map((order) => order.qty)).toEqual(['1'])
+  })
+
+  it('尚未挂出不改，关闭规则后旧回执只更新已确认价格', async () => {
+    const t = await okx()
+    t.protect(protection)
+    t.quote('60100')
+    expect(t.amendments).toEqual([])
+    t.report([t.stop().id], 'working')
+    t.quote('60100')
+    expect(t.protect({ autoStop: null })).toMatchObject({ ok: true })
+    t.confirmAmend(0)
+    expect(t.stop().stopPrice).toBe('59050')
+    expect(t.stop().exit).toEqual({ leg: 'stopLoss', protection: true })
+    t.quote('60500')
+    expect(t.amendments).toHaveLength(1)
+  })
+
+  it('重启重新订阅已有止损，标记价缺失时不拿最新价代替', async () => {
+    const first = await okx()
+    expect(first.protect({ ...protection, stopLossTrigger: 'mark' })).toMatchObject({ ok: true })
+    const { id } = first.stop()
+    first.report([id], 'working')
+    first.gateway.dispose()
+    await first.ledger.flush()
+    first.quote('60700', '60600')
+    expect(first.amendments).toEqual([])
+    const second = await okx(first.world)
+    expect(second.watched).toContain(PERP)
+    second.quote('60500', null)
+    expect(second.amendments).toEqual([])
+    second.quote('60500', '60100')
+    expect(second.amendments).toMatchObject([{ id, patch: { stopPrice: '59050' } }])
+  })
+
+  it('同品种已有净仓也不移动尚未成交的活入场附属止损', async () => {
+    const t = await okx()
+    expect(t.gateway.place(limit(t.account, protection), 'ui')).toMatchObject({ ok: true })
+    expect(t.sent[0]?.bracket?.stopLoss).toMatchObject({ stopPrice: '59000' })
+    t.report([t.sent[0]!.id], 'working')
+    t.quote('60100')
+    expect(t.amendments).toEqual([])
+    expect(t.orders().find((order) => order.exit?.leg === 'stopLoss')).toMatchObject({
+      stopPrice: '59000',
+      exit: { auto: autoStop },
+    })
+  })
+
+  it('手改止盈暂停同组止损，重交相同规则只恢复追踪，不改价也不发请求', async () => {
+    const t = await okx()
+    expect(t.protect({ ...protection, takeProfit: '63000' })).toMatchObject({ ok: true })
+    const profit = t.live().find((order) => order.exit?.leg === 'takeProfit')!
+    t.report([profit.id, t.stop().id], 'working')
+    expect(t.gateway.amend(profit.id, { price: '64000' }, 'ui')).toMatchObject({ ok: true })
+    expect(t.amendments).toMatchObject([{ id: profit.id, patch: { price: '64000' } }])
+    t.confirmAmend(0)
+    expect(t.stop().exit).toMatchObject({ auto: autoStop, watching: true })
+    t.quote('60100')
+    expect(t.amendments).toHaveLength(1)
+    const sent = t.sent.length
+    expect(t.protect(protection)).toMatchObject({ ok: true })
+    expect(t.stop().exit?.watching).toBeUndefined()
+    expect(t.stop().stopPrice).toBe('59000')
+    expect(t.live().find((order) => order.id === profit.id)?.price).toBe('64000')
+    expect(t.sent).toHaveLength(sent)
+    expect(t.canceled).toEqual([])
+    expect(t.amendments).toHaveLength(1)
+    t.quote('60200')
+    expect(t.amendments[1]).toMatchObject({ id: t.stop().id, patch: { stopPrice: '59100' } })
+  })
+
+  it('一档成对只发一张 OCO，另一档只挂止损，换档先挂新的再撤旧的', async () => {
+    const t = await okx()
+    expect(t.levels([pair, { qty: '1', stopLoss: '57000' }])).toMatchObject({ ok: true })
+    const oco = t.sent[0]!.oco!
+    expect(t.sent[0]).toMatchObject({
+      qty: '1',
+      side: 'sell',
+      reduceOnly: true,
+      oco: { takeProfit: { price: '63000' }, stopLoss: { stopPrice: '58000' } },
+    })
+    const ids = [oco.takeProfit!.id, oco.stopLoss!.id]
+    expect(new Set(ids).size).toBe(2)
+    t.report(ids, 'working')
+    expect(t.sent).toHaveLength(2)
+    const single = t.sent[1]!
+    expect(single).toMatchObject({ qty: '1', reduceOnly: true, stopPrice: '57000' })
+    t.report([single.id], 'working')
+    expect(
+      t
+        .live()
+        .map(({ id }) => id)
+        .sort(),
+    ).toEqual([...ids, single.id].sort())
+    expect(t.levels([{ qty: '2', takeProfit: '65000' }])).toMatchObject({ ok: true })
+    // 新的确认挂上以前，旧的一张都不撤
+    expect(t.sent[2]).toMatchObject({ qty: '2', price: '65000', reduceOnly: true })
+    expect(t.canceled).toEqual([])
+    t.report([t.sent[2]!.id], 'working')
+    expect(t.canceled).toHaveLength(1)
+    const first = t.canceled[0] === single.id ? [single.id] : ids
+    t.report(first, 'canceled')
+    expect(t.canceled).toHaveLength(2)
+    t.report(first === ids ? [single.id] : ids, 'canceled')
+    expect(t.live()).toMatchObject([{ qty: '2', price: '65000' }])
+  })
+
+  it('第二档被拒：撤掉已挂的新档，旧止损从头到尾没动', async () => {
+    const t = await okx()
+    expect(t.levels([{ qty: '2', stopLoss: '56000' }])).toMatchObject({ ok: true })
+    const old = t.sent[0]!.id
+    t.report([old], 'working')
+    expect(
+      t.levels([
+        { qty: '1', stopLoss: '58000' },
+        { qty: '1', takeProfit: '64000' },
+      ]),
+    ).toMatchObject({ ok: true })
+    const added = t.sent[1]!
+    expect(added).toMatchObject({ qty: '1', stopPrice: '58000' })
+    t.report([added.id], 'working')
+    expect(t.sent[2]).toMatchObject({ qty: '1', price: '64000' })
+    t.report([t.sent[2]!.id], 'rejected')
+    expect(t.canceled).toEqual([added.id])
+    t.report([added.id], 'canceled')
+    expect(t.sent).toHaveLength(3)
+    expect(t.live()).toMatchObject([{ id: old, qty: '2', stopPrice: '56000' }])
   })
 })
 
@@ -274,8 +536,13 @@ describe('只减仓与双向持仓的腿', () => {
     ] as const) {
       const env = await setup({}, false, { positions: [{ instrument: PERP, qty, avgPrice: '60000' }] })
       expect(env.gateway.setProtection(env.account, PERP, prices, 'ui')).toMatchObject({ ok: true })
-      expect(env.sent).toHaveLength(2)
-      for (const order of env.sent) expect(order).toMatchObject({ side, reduceOnly: true })
+      expect(env.sent).toMatchObject([
+        {
+          side,
+          reduceOnly: true,
+          oco: { takeProfit: { price: prices.takeProfit }, stopLoss: { stopPrice: prices.stopLoss } },
+        },
+      ])
     }
   })
 

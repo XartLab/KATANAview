@@ -2045,6 +2045,7 @@ export function createTrading(options: TradingOptions): Trading {
         {
           ...(p.takeProfit !== undefined ? { takeProfit: p.takeProfit } : {}),
           ...(p.stopLoss !== undefined ? { stopLoss: p.stopLoss } : {}),
+          ...(p.autoStop !== undefined ? { autoStop: p.autoStop } : {}),
           ...(p.takeProfitTrigger !== undefined ? { takeProfitTrigger: p.takeProfitTrigger } : {}),
           ...(p.stopLossTrigger !== undefined ? { stopLossTrigger: p.stopLossTrigger } : {}),
           ...(p.nativeAttach !== undefined ? { nativeAttach: p.nativeAttach } : {}),
@@ -2237,6 +2238,14 @@ export function createTrading(options: TradingOptions): Trading {
     }
     const handler = writes[op as WriteOp] as (p: unknown) => unknown
     const result = runWrite(op, rawParams as Params, () => refused ?? handler(rawParams))
+    if (op === 'protection.set' && gateway && result && typeof result === 'object') {
+      const completed = gateway.protectionCompletion(result as ReturnType<ExecutionGateway['setProtection']>)
+      if (completed) {
+        const final = await completed
+        store.intents.finish((rawParams as { cid: string }).cid, JSON.stringify(final))
+        return final
+      }
+    }
     if (op.startsWith('limitup.') && (result as { ok: boolean }).ok === false) limitUp?.reload()
     return result
   }
