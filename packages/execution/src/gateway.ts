@@ -225,6 +225,10 @@ const EMUL_PREFIX = 'emul:'
  */
 const CANCEL_AGAIN_MS = 500
 const CANCEL_MAX_MS = 60_000
+/** 账户连上时，除了持仓再订最近下过单的多少个品种。起步值，待定（#2011）。 */
+const WARM_RECENT = 20
+/** 台账停下来多久才去订。起步值，待定（#2011）：只要比一批成交入账的间隔长。 */
+const WARM_QUIET_MS = 500
 const againIn = (tries: number) => Math.min(CANCEL_AGAIN_MS * 2 ** (tries - 1), CANCEL_MAX_MS)
 
 /** 全平里每一条（账户，品种）的结果。 */
@@ -7602,6 +7606,48 @@ export function createGateway(deps: GatewayDeps) {
       )
       refresh()
     }
+
+  // 账户一连上就把它用得到的品种订好：第一张单下单那一刻才有到达价可记（#2627）。
+  // 持仓可能比「已连上」晚到，所以台账变了再看一遍；算持仓不便宜，断线补回来的成交一来几万笔，等台账停下来只算一次
+  if (!deps.copy) {
+    const warmed = new Map<string, Set<string>>()
+    const warm = () => {
+      for (const account of ledger.queryAll({ kind: 'accounts' }) as Account[]) {
+        const target = account.venue?.link === 'connected' && account.archivedAt === null ? venueFor(account) : null
+        if (!target) {
+          warmed.delete(account.id)
+          continue
+        }
+        const refs = heldRefs(account.id)
+        let done = warmed.get(account.id)
+        if (!done) {
+          warmed.set(account.id, (done = new Set()))
+          const recent = ordersOf()
+            .filter((order) => order.accountId === account.id)
+            .sort((a, b) => b.createdAt - a.createdAt)
+            .map((order) => order.instrument)
+          refs.push(...[...new Set(recent)].slice(0, WARM_RECENT))
+        }
+        for (const ref of refs) {
+          if (done.has(ref)) continue
+          done.add(ref)
+          target.watch(account, ref)
+        }
+      }
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const later = () => {
+      clearTimeout(timer)
+      timer = setTimeout(warm, WARM_QUIET_MS)
+      ;(timer as { unref?: () => void }).unref?.()
+    }
+    const subscription = ledger.store.subscribe(later)
+    stopUpdates.push(() => {
+      clearTimeout(timer)
+      subscription.unsubscribe()
+    })
+    warm()
+  }
 
   function checkRequest(request: OrderRequest): GatewayResult {
     const prepared = prepare(request)

@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Account, Order, Trade } from '@katanaview/ledger'
+import { mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import type { Account, Intent, Order, Trade } from '@katanaview/ledger'
 import type { LedgerWatchItem, TradingWatchItem } from '@katanaview/market/wire/trading'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { MAIN_PRINCIPAL } from '../access.ts'
@@ -8,6 +11,7 @@ import { createMemoryVault } from '../dev/memory-vault.ts'
 import { until } from '../dev/okx-rig.ts'
 import { createLiveSources, type LiveSources } from '../exchanges/okx/live.ts'
 import { createQmtManager, type QmtManager } from '../exchanges/qmt/manager.ts'
+import { createPublicQuotes } from '../exchanges/qmt/public-quotes.ts'
 import { qmtVenueFactories } from '../exchanges/qmt/venue.ts'
 import { createTrading, type Trading } from './ops.ts'
 
@@ -34,7 +38,7 @@ afterEach(async () => {
 })
 
 async function start(
-  options: { lock?: boolean; seed?: boolean | { volume: number; can_use: number; code?: string } } = {},
+  options: { lock?: boolean; seed?: boolean | { volume: number; can_use: number; code?: string }; path?: string } = {},
 ) {
   bridge = await startFakeQmtBridge({})
   bridge.setPrice((typeof options.seed === 'object' && options.seed.code) || '600000.SH', '10')
@@ -45,15 +49,27 @@ async function start(
       avg_price: '9.8',
     })
   const manager = createQmtManager({ vault: createMemoryVault(), now: () => clockAt })
+  /** 公开行情订了哪些品种；订上就推一次 9.8。 */
+  const watched: string[] = []
+  const quotes = createPublicQuotes(
+    () => ({
+      watchQuotes: (refs, onQuotes) => {
+        watched.push(...refs)
+        onQuotes(new Map(refs.map((ref) => [ref, { last: 9.8, changePercent: 0, quoteVolume: 0, quoteTime: clockAt }])))
+        return () => {}
+      },
+    }),
+    () => clockAt,
+  )
   qmt = manager
   live = createLiveSources({
     vault: createMemoryVault(),
     trading: (scope, venues) => {
       const made = createTrading({
         scope,
-        path: ':memory:',
+        path: options.path ?? ':memory:',
         replayVenues: ['okx'],
-        venues: [...venues, ...qmtVenueFactories(manager, { now: () => clockAt })],
+        venues: [...venues, ...qmtVenueFactories(manager, { now: () => clockAt, quotes })],
       })
       manager.attachLedger(made.reports)
       return made
@@ -65,6 +81,7 @@ async function start(
     accounts: new Map<string, Account>(),
     trades: new Map<string, Trade>(),
     orders: new Map<string, Order>(),
+    intents: new Map<string, Intent>(),
   }
   abort = new AbortController()
   const call = { role: 'ui' as const, signal: abort.signal, fail: () => {} }
@@ -119,7 +136,9 @@ async function start(
   }
   return {
     bridge,
+    trading,
     records,
+    watched,
     accountId,
     send,
     place,
@@ -163,6 +182,48 @@ describe('QMT 通道（假桥）', () => {
     await until(() => t.trades().length === 1, '成交写进台账')
     expect(t.trades()[0]).toMatchObject({ side: 'buy', qty: '100', price: '10', instrument: PF })
     expect(t.orders()[0]).toMatchObject({ state: 'filled', filledQty: '100' })
+  })
+
+  it('下单记到达价：公开行情的最新成交价和它的时刻（#2627）', async () => {
+    const t = await start()
+    const placed = await t.placeReady({})
+    expect(placed.ok).toBe(true)
+    await until(() => t.orders().some((order) => order.id === placed.id && order.intentId), '委托带意图')
+    const { intentId } = t.orders().find((order) => order.id === placed.id)!
+    await until(() => t.records.intents.has(intentId!), '意图推送')
+    expect(t.records.intents.get(intentId!)!.arrival).toMatchObject({
+      source: 'last',
+      last: '9.8',
+      bid: null,
+      mark: null,
+      dataTime: NOW,
+    })
+  })
+
+  it('账户连上就订好持仓的行情，不用等第一张单（#2627）', async () => {
+    const t = await start({ seed: true })
+    await until(() => t.watched.includes(PF), '订了持仓的行情')
+    expect(t.orders()).toHaveLength(0)
+  })
+
+  it('重开服务：没有持仓，也订好以前下过单的品种（#2627）', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'kv-qmt-'))
+    try {
+      const path = join(dir, 'trading.sqlite')
+      const first = await start({ path })
+      expect((await first.placeReady({})).ok).toBe(true)
+      abort?.abort()
+      first.trading.close()
+      qmt?.close()
+      live?.close()
+      await bridge?.close()
+      const again = await start({ path })
+      await until(() => again.watched.includes(PF), '订了以前下过单的品种')
+      expect(again.trades()).toHaveLength(0)
+      again.trading.close()
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 
   it('桥里已有的持仓首次同步时补齐进台账（仓位表读的是台账推出来的持仓）', async () => {

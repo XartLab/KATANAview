@@ -44,6 +44,7 @@ import { bitAdapter } from './exchanges/bit/market.ts'
 import { createAlpacaManager } from './exchanges/alpaca/manager.ts'
 import { createQmtConnectionAdmin } from './exchanges/qmt/admin.ts'
 import { createQmtManager } from './exchanges/qmt/manager.ts'
+import { createPublicQuotes, type PublicQuotes } from './exchanges/qmt/public-quotes.ts'
 import { qmtVenueFactories } from './exchanges/qmt/venue.ts'
 import { composeConnectionAdmin } from './connections-compose.ts'
 import { OKX_SOURCE_ID } from './exchanges/okx/mapping.ts'
@@ -209,6 +210,7 @@ export function createProductionSources({
     .catch((error: unknown) => log('data-sources could not be read', error))
   // A 股 QMT 通道（#1697）：连接（桥地址与 token）存保险箱，用户点连接才连；场所给交易模块，回报入台账
   const qmt = createQmtManager({ vault, log: (message) => log(message) })
+  const qmtQuotes: PublicQuotes[] = []
   // 美股 Alpaca 行情（#1995）：密钥存保险箱（名字 alpaca-<id>），没配置时数据源显示「未配置」，不出数据
   const bit = createBitManager({ vault })
   const bitMarket = bitAdapter(bit)
@@ -297,9 +299,11 @@ export function createProductionSources({
     ...external,
     trading: dataDir
       ? (scope, venues) => {
+          const quotes = createPublicQuotes(() => scope.resolve(ASHARE_SOURCE_ID, scope.clock))
+          qmtQuotes.push(quotes)
           const made = createTrading({
             scope,
-            venues: [...venues, binanceAccounts.venue, ...qmtVenueFactories(qmt)],
+            venues: [...venues, binanceAccounts.venue, ...qmtVenueFactories(qmt, { quotes })],
             path: join(dataDir, 'trading.sqlite'),
             replayVenues: [BINANCE_SOURCE_ID, OKX_SOURCE_ID],
             // 模拟盘（#1108）：币安、OKX 的逐笔与 A 股腾讯行情
@@ -333,6 +337,7 @@ export function createProductionSources({
     bitMarket.dispose()
     bit.close()
     binanceAccounts.close()
+    for (const quotes of qmtQuotes) quotes.close()
     qmt.close()
     const closing = engineProcess.close().catch((error: unknown) => {
       log('engine process could not be stopped', error)
