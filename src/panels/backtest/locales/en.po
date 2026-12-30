@@ -1962,7 +1962,7 @@ msgid "日内周期可查看交易时段"
 msgstr "Switch to intraday bars to see trading hours"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "旧引擎用 √365 年化，低估约 {times} 倍，仓位偏大但封顶。"
+msgid "旧引擎用 √365，本周期 √{perYear}，低估约 {times} 倍，仓位偏大但封顶。"
 msgstr ""
 
 #: src/panels/backtest/use-report-labels.ts
