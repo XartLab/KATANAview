@@ -1,8 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Bar, Datafeed, DepthLevel, DepthSnapshot } from '@katanaview/chart/datafeed'
+import type {
+  Bar,
+  Datafeed,
+  DepthLevel,
+  DepthSnapshot,
+  DepthUpdate,
+  OrderEvent,
+  Trade,
+} from '@katanaview/chart/datafeed'
 import type { Instrument, Quote24h } from '../instruments'
 import { hasSessions } from './ashare'
 import { SimOrderQueue } from './live-orders'
+import type { MatchingBook as MatchBook } from '../wire/source'
 import { simDepth } from './depth'
 import { simLiquidations } from './liquidations'
 import { MINUTE, SIM_EPOCH, type SimInstrument } from './minute'
@@ -82,8 +91,130 @@ function diffSide(before: Map<number, number>, after: readonly DepthLevel[]): De
 
 const sideMap = (levels: readonly DepthLevel[]) => new Map(levels.map((level) => [level.price, level.amount]))
 
-export function createSimFeed(clock: SimClock = realClock): Datafeed {
+// 盘口订阅只读。模拟场所和所有窗口共用同一时钟，每个模拟账户有独立的外部流动性副本。
+function accountBooks(clock: SimClock) {
+  const symbol = 'SIM1USDT-PERP.SIM'
+  const instrument = resolve(symbol)
+  type Listener = (update: DepthUpdate) => void
+  type Entry = { queue: SimOrderQueue; listeners: Set<Listener>; events: OrderEvent[] }
+  const books = new Map<string, Entry>()
+  let sent = 0
+  let previous: ReturnType<typeof simDepth>
+  let stop: (() => void) | undefined
+  type Resting = () => Map<string, Parameters<MatchBook['match']>[1]>
+  let resting: Resting | undefined
+  let execute: ((trade: Trade, match: MatchBook) => void) | undefined
+  const ensure = (account: string) => {
+    let entry = books.get(account)
+    if (!entry) {
+      entry = { queue: new SimOrderQueue(), listeners: new Set(), events: [] }
+      entry.queue.depth({ time: sent, snapshot: true, ...previous })
+      books.set(account, entry)
+    }
+    return entry
+  }
+  const prune = () => {
+    for (const [account, entry] of books) if (!entry.listeners.size && !entry.queue.working) books.delete(account)
+    if (!books.size && !execute) {
+      stop?.()
+      stop = undefined
+    }
+  }
+  const start = () => {
+    if (stop) return
+    sent = Math.floor(clock.now())
+    previous = simDepth(instrument, sent)
+    stop = clock.every(STREAM_TICK_MS, () => {
+      const now = Math.floor(clock.now())
+      if (now <= sent) return
+      const trades = simTrades(instrument, {
+        start: Math.max(sent + 1, now - STREAM_CATCHUP_MS),
+        end: now,
+        now,
+        limit: Infinity,
+      })
+      for (const trade of trades) {
+        const seen = new Set<string>()
+        execute?.(trade, {
+          sweep(account, side, limit, qty, fill) {
+            const { queue, events } = ensure(account)
+            events.push(...queue.sweep(side, limit, qty, trade.time, fill))
+          },
+          match(account, limits, available, fill) {
+            if (seen.has(account)) return
+            seen.add(account)
+            if (!limits.length && !books.has(account)) return
+            const { queue, events } = ensure(account)
+            events.push(...queue.sync(limits, trade.time), ...queue.trades([{ ...trade, amount: available }], fill))
+          },
+        })
+        for (const [account, { queue, events }] of books)
+          if (!seen.has(account)) {
+            if (queue.working) events.push(...queue.sync([], trade.time))
+            events.push(...queue.trades([trade], () => 0))
+          }
+      }
+      // 无逐笔的时段也提交挂撤与改价。读事务完成后的场所状态，回滚的委托不会入簿。
+      if (resting) {
+        const live = resting()
+        for (const account of live.keys()) ensure(account)
+        for (const [account, { queue, events }] of books) events.push(...queue.sync(live.get(account) ?? [], now))
+      }
+      sent = now
+      const next = simDepth(instrument, now)
+      const delta = {
+        time: now,
+        snapshot: false,
+        bids: diffSide(sideMap(previous.bids), next.bids),
+        asks: diffSide(sideMap(previous.asks), next.asks),
+      }
+      previous = next
+      for (const entry of books.values()) {
+        const events = entry.events
+        entry.events = []
+        events.push(...entry.queue.depth(delta))
+        if (events.length && entry.listeners.size) {
+          const update = entry.queue.update(now, events)
+          for (const listener of entry.listeners) listener(update)
+        }
+      }
+      prune()
+    })
+  }
   return {
+    paperBook: {
+      symbol,
+      subscribe(onTrade: (trade: Trade, match: MatchBook) => void, readOrders?: Resting) {
+        if (execute) throw new Error('Duplicate paper tape')
+        resting = readOrders
+        execute = onTrade
+        start()
+        return () => {
+          resting = undefined
+          execute = undefined
+          prune()
+        }
+      },
+    },
+    watch(account: string, onDepth: Listener) {
+      start()
+      const entry = ensure(account)
+      entry.listeners.add(onDepth)
+      onDepth(entry.queue.update(sent))
+      return () => {
+        entry.listeners.delete(onDepth)
+        prune()
+      }
+    },
+  }
+}
+
+export function createSimFeed(
+  clock: SimClock = realClock,
+): Datafeed & { paperBook: ReturnType<typeof accountBooks>['paperBook'] } {
+  const accounts = accountBooks(clock)
+  return {
+    paperBook: accounts.paperBook,
     async getBars({ symbol, interval, start, end, limit, signal }) {
       signal.throwIfAborted()
       return simBars(resolve(symbol), interval, { start, end, limit, now: clock.now() })
@@ -176,7 +307,11 @@ export function createSimFeed(clock: SimClock = realClock): Datafeed {
         if (events.length) onEvents(events)
       })
     },
-    subscribeDepth({ symbol, withOrders }, onDepth, onStatus) {
+    subscribeDepth({ symbol, withOrders, paperAccount }, onDepth, onStatus) {
+      if (withOrders && paperAccount && symbol === accounts.paperBook.symbol) {
+        onStatus?.(true)
+        return accounts.watch(paperAccount, onDepth)
+      }
       const instrument = resolve(symbol)
       const first = clock.now()
       const book = simDepth(instrument, first)

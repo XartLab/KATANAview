@@ -84,3 +84,80 @@ it('SIM1 连续行情跨价后，两侧逐档余量、成交量与源数据一�
   stopDepth()
   stopTrades()
 })
+
+it('同价外部单在先，先价后时，撤单、改价、加量重排和部分成交以回报为准', () => {
+  const queue = new SimOrderQueue()
+  const book = new OrderEventBook()
+  const depth = (amount: number) =>
+    book.apply(queue.depth({ time: 1, snapshot: false, bids: [{ price: 100, amount }], asks: [] }))
+  const order = (id: string, price: number, seq: number, qty = 2) => ({ id, price, seq, qty, side: 'buy' as const })
+  const fills: [string, number][] = []
+  const hit = (amount: number, cap = Infinity) =>
+    book.apply(
+      queue.trades([{ side: 'sell', price: 100, time: 2, amount, id: 'hit' }], (id, n) => {
+        const done = Math.min(n, cap)
+        fills.push([id, done])
+        return done
+      }),
+    )
+  depth(3)
+  const a = order('a', 100, 1),
+    b = order('b', 100, 2),
+    c = order('c', 101, 3)
+  book.apply(queue.sync([b, c, a], 1))
+  depth(4)
+  hit(5.5)
+  expect(fills).toEqual([
+    ['c', 2],
+    ['a', 0.5],
+  ])
+  expect(book.remaining('P:a')).toBe(1.5)
+  book.apply(queue.sync([order('a', 100, 1, 1), b], 3))
+  hit(0.5)
+  expect(fills.at(-1)).toEqual(['a', 0.5])
+  book.apply(queue.sync([order('a', 100, 4, 3), b], 4))
+  hit(1, 0.25)
+  expect(fills.at(-1)).toEqual(['b', 0.25])
+  expect(book.remaining('P:b')).toBe(1.75)
+  book.apply(queue.sync([order('a', 101, 5, 3)], 5))
+  expect(book.remaining('P:b')).toBe(0)
+  depth(0)
+  hit(1)
+  expect(fills.at(-1)).toEqual(['a', 1])
+  expect(book.remaining('P:a')).toBe(2)
+  const restored = new OrderEventBook()
+  restored.apply(queue.update(6).orderEvents!)
+  expect(restored.restingOrders()).toEqual(book.restingOrders())
+})
+
+it('主动买单按卖价从低往高扫，不穿限价，不与自己的卖单成交', () => {
+  const q = new SimOrderQueue()
+  const book = new OrderEventBook()
+  book.apply(
+    q.depth({
+      snapshot: true,
+      time: 1,
+      bids: [],
+      asks: [
+        { price: 102, amount: 4 },
+        { price: 101, amount: 2 },
+        { price: 103, amount: 5 },
+      ],
+    }),
+  )
+  book.apply(q.sync([{ id: 'mine', side: 'sell', price: 102, qty: 1, seq: 1 }], 1))
+  const fills: number[][] = []
+  const fill = (price: number, amount: number) => {
+    fills.push([price, amount])
+    return amount
+  }
+  book.apply(q.sweep('buy', 101, 3, 2, fill))
+  expect(fills).toEqual([[101, 2]])
+  book.apply(q.sweep('buy', null, 7, 3, fill))
+  expect(fills).toEqual([
+    [101, 2],
+    [102, 4],
+  ])
+  expect(book.remaining('P:mine')).toBe(1)
+  expect(book.asks.get(103)).toBe(5)
+})

@@ -390,7 +390,7 @@ export function drawDom(
               pointer && pointer.x >= right - w && pointer.x < right && pointer.y >= y && pointer.y < y + rowHeight
             if (hot) options.onLot?.(order, priority)
             const opacity = g.globalAlpha
-            g.globalAlpha = hot ? 0.58 : 0.19
+            g.globalAlpha = hot || order.id.startsWith('P:') ? 0.58 : 0.19
             g.fillRect(right - w, y + 2, w - 2, rowHeight - 4)
             g.globalAlpha = opacity
             g.fillRect(right - w, y + rowHeight - 3, w - 2, 2)

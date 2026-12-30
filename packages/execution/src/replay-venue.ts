@@ -45,6 +45,7 @@ import {
   type GatewayResult,
   type RawBar,
   type RawPrint,
+  type QueueOrders,
   type ReplayFeedState,
   type ReplayFidelity,
   type PaperRules,
@@ -1013,6 +1014,7 @@ export function createReplayVenue({
             paper ? accountId : '',
             follow,
             watched ? undefined : (fill) => record(fill, fills, recorded),
+            pick || raw.only ? undefined : raw.mbo,
           ),
         )
         for (const slot of sells)
@@ -1292,10 +1294,22 @@ export function createReplayVenue({
       (items: T[], to?: number) => {
         if (tapes.get(key) === entry) batch(() => match(session, instrument, account.id, items, to))
       }
+    const resting: QueueOrders = () => {
+      const accounts: ReturnType<QueueOrders> = new Map()
+      for (const [id, live] of liveByAccount(session, instrument, account.id)) {
+        const limits = live.flatMap(({ order }) => {
+          if (!order.limit || order.role !== 'maker' || (order.type === 'stop_limit' && !order.triggered)) return []
+          const qty = room(order).toNumber()
+          return qty > 0 ? [{ id: order.id, side: order.side, price: order.limit.toNumber(), qty, seq: order.seq }] : []
+        })
+        if (limits.length) accounts.set(id, limits)
+      }
+      return accounts
+    }
     entry.stop =
       fidelityOf(account.id) === 'bar'
         ? port.bars(session, instrument, receive(onBars), onState, after)
-        : port.tape(session, instrument, receive(onPrints), onState, after)
+        : port.tape(session, instrument, receive(onPrints), onState, after, paper ? resting : undefined)
     if (stopped) entry.stop()
   }
 
@@ -1607,8 +1621,10 @@ export function createReplayVenue({
         return reject('invalid', /*i18n*/ { id: 'execution.venue.noTriggerPrice', message: '这张订单没有触发价' })
       const extra: Partial<VenueOrderChange> = {}
       if (patch.exit) extra.exit = patch.exit
+      let reset = false
       if (patch.qty !== undefined) {
         const qty = dec(patch.qty)
+        if (paper && slot.instrument === 'SIM1USDT-PERP.SIM' && qty.gt(order.qty)) reset = true
         if (qty.lt(order.filled) || qty.lte(0))
           return reject(
             'invalid',
@@ -1617,16 +1633,16 @@ export function createReplayVenue({
         order.qty = qty
         extra.qty = canon(qty)
       }
-      let reset = false
       if (patch.triggerPxType !== undefined) {
         if (patch.triggerPxType === 'mark') order.triggerOn = 'mark'
         else delete order.triggerOn
         extra.triggerPxType = patch.triggerPxType
       }
       if (patch.price !== undefined) {
-        order.limit = dec(patch.price)
+        const price = dec(patch.price)
+        reset ||= !paper || slot.instrument !== 'SIM1USDT-PERP.SIM' || !order.limit?.eq(price)
+        order.limit = price
         extra.price = canon(order.limit)
-        reset = true
       }
       if (patch.stopPrice !== undefined) {
         order.stop = dec(patch.stopPrice)

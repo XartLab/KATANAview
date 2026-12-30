@@ -251,28 +251,22 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
   let orders: OrderEventBook | null = null
   let queues: ReturnType<typeof groupOrders> | undefined
   let queueStep = 0
-  // 模拟账户不进行情簿。首次看到限价单时截取同价队列，只追踪当时排在前面的委托。
-  const positions = new Map<string, { mark: DomOrderMark; ids: Set<string> }>()
+  // 只认撮合簿中的账户委托号。合档不改变同价 FIFO，尚未入簿的单不显示前量。
   const updateAhead = () => {
-    const marks = view.trade?.orders.filter((mark) => !mark.stop) ?? []
-    if (!marks.length && !positions.size) return
     const ahead: NonNullable<DomStatus['ahead']> = Object.create(null)
-    for (const id of positions.keys()) if (!marks.some((mark) => mark.id === id)) positions.delete(id)
-    for (const mark of marks) {
+    for (const mark of view.trade?.orders ?? []) {
       const index = (mark.side === 'buy' ? bidBucket : askBucket)(mark.ticks, view.step)
-      const level =
-        queues
-          ?.get(index)
-          ?.filter((order) => order.side === mark.side && Math.round(order.price / view.tick) === mark.ticks) ?? []
-      const old = positions.get(mark.id)
-      const reset = !old || old.mark.ticks !== mark.ticks || old.mark.side !== mark.side || old.mark.qty < mark.qty
-      if (reset && !level.length) {
-        positions.delete(mark.id)
-        continue
+      let count = 0,
+        qty = 0
+      for (const order of queues?.get(index) ?? []) {
+        if (order.side !== mark.side || Math.round(order.price / view.tick) !== mark.ticks) continue
+        if (order.id === 'P:' + mark.id) {
+          ahead[mark.id] = { count, qty }
+          break
+        }
+        count++
+        qty += order.remaining
       }
-      const front = reset ? level : level.filter((order) => old.ids.has(order.id))
-      positions.set(mark.id, { mark, ids: new Set(front.map((order) => order.id)) })
-      ahead[mark.id] = { count: front.length, qty: front.reduce((sum, order) => sum + order.remaining, 0) }
     }
     if (JSON.stringify(status.ahead) !== JSON.stringify(ahead)) report({ ahead })
   }
@@ -281,7 +275,6 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
     if (disposed || (!update.snapshot && book.time === null)) return
     if (sim) {
       if (update.snapshot) {
-        positions.clear()
         report({ ahead: undefined })
         orders = update.orderEvents ? new OrderEventBook() : null
         changes.clear()
@@ -311,7 +304,6 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
     if (sim) {
       orders = null
       queues = undefined
-      positions.clear()
       report({ queueReady: false, ahead: undefined })
     }
     book = new OrderBook()
@@ -382,7 +374,10 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
     )
   } else {
     const stopDepth = env.feed.subscribeDepth!(
-      { symbol: env.symbol, ...(sim ? { withOrders: true } : {}) },
+      {
+        symbol: env.symbol,
+        ...(sim ? { withOrders: true, ...(view.trade?.account ? { paperAccount: view.trade.account } : {}) } : {}),
+      },
       onDepth,
       depthStatus,
     )
@@ -501,7 +496,6 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
       const previous = view
       view = next as DomView
       if (previous.trade?.account !== view.trade?.account) {
-        positions.clear()
         report({ ahead: undefined })
       }
       if (

@@ -8,16 +8,16 @@ msgstr ""
 "Language: zh-CN\n"
 
 #: src/panels/dom/DomBody.tsx
-msgid " · 前方约 {count} 笔 / {qty}"
-msgstr " · 前方约 {count} 笔 / {qty}"
-
-#: src/panels/dom/DomBody.tsx
-msgid " · 前量未知"
-msgstr " · 前量未知"
+msgid " · 前方 {count} 笔 / {qty}"
+msgstr " · 前方 {count} 笔 / {qty}"
 
 #: src/panels/dom/DomBody.tsx
 msgid " · 条件单"
 msgstr " · 条件单"
+
+#: src/panels/dom/DomBody.tsx
+msgid " · 等待入簿"
+msgstr " · 等待入簿"
 
 #: src/panels/dom/DomBody.tsx
 msgid "{code} 市场深度"

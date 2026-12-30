@@ -827,9 +827,14 @@ it('SIM1 逐笔成交只扣队首一次，挂撤与成交分开，断开后不�
     source.depth({
       time: 1,
       snapshot: true,
-      bids: [{ price: 100, amount: 10 }],
+      bids: [{ price: 100, amount: 11 }],
       asks: [{ price: 101, amount: 8 }],
-      orderEvents: [add(1, 2), add(2, 8), { ...add(3, 8), side: 'sell', price: 101 }],
+      orderEvents: [
+        add(1, 2),
+        add(2, 8),
+        { ...add(2.5, 1), orderId: 'P:mine' },
+        { ...add(3, 8), side: 'sell', price: 101 },
+      ],
     })
     painter.draw()
     painter.input({ type: 'pointer', phase: 'move', ctrl: true, x: 110, y: 51 })
@@ -839,7 +844,7 @@ it('SIM1 逐笔成交只扣队首一次，挂撤与成交分开，断开后不�
     source.depth({
       time: 2,
       snapshot: false,
-      bids: [{ price: 100, amount: 8.75 }],
+      bids: [{ price: 100, amount: 9.75 }],
       asks: [],
       orderEvents: [
         { kind: 'trade', seq: 4, id: 'T4', buyOrderId: 'S1', time: 2, amount: 1.25, side: 'sell', price: 100 },
@@ -848,26 +853,26 @@ it('SIM1 逐笔成交只扣队首一次，挂撤与成交分开，断开后不�
     painter.draw()
     expect(statuses.at(-1)?.ahead).toEqual({ mine: { count: 2, qty: 8.75 } })
     expect(statuses.at(-1)?.hover?.lot?.remaining).toBe(0.75)
-    expect(texts).toContain('8.75')
+    expect(texts).toContain('9.75')
     expect(texts).toContain('1.25')
     expect(texts).not.toContain('−1.25')
     source.depth({
       time: 3,
       snapshot: false,
-      bids: [{ price: 100, amount: 6 }],
+      bids: [{ price: 100, amount: 7 }],
       asks: [],
       orderEvents: [{ ...add(5, 2.75), kind: 'cancel', orderId: 'S2' }],
     })
     painter.draw()
     expect(texts).toContain('−2.75')
-    source.depth({ time: 4, snapshot: false, bids: [{ price: 100, amount: 9 }], asks: [], orderEvents: [add(6, 3)] })
+    source.depth({ time: 4, snapshot: false, bids: [{ price: 100, amount: 10 }], asks: [], orderEvents: [add(6, 3)] })
     painter.draw()
     expect(statuses.at(-1)?.ahead).toEqual({ mine: { count: 2, qty: 6 } })
     source.live(false)
     painter.draw()
     expect(statuses.at(-1)?.hover).toBeNull()
     expect(statuses.at(-1)?.ahead).toBeUndefined()
-    expect(texts).not.toContain('8.75')
+    expect(texts).not.toContain('9.75')
   } finally {
     painter.dispose()
   }

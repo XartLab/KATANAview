@@ -243,7 +243,7 @@ export type Datafeed = {
    * 返回取消订阅函数。数据源没有盘口就不提供。
    */
   subscribeDepth?(
-    request: { symbol: string; withOrders?: boolean },
+    request: { symbol: string; withOrders?: boolean; paperAccount?: string },
     onDepth: (update: DepthUpdate) => void,
     onStatus?: FeedStatusListener,
   ): () => void

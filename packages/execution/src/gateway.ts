@@ -3286,8 +3286,8 @@ export function createGateway(deps: GatewayDeps) {
           current: () => ({ session: 1, time: deps.paper!.feed.now() }),
           subscribe: () => () => {},
           fidelity: () => 'tick',
-          tape: (_session, instrument, onPrints, onState) =>
-            deps.paper!.feed.tape(instrument, onPrints, (up) => onState(up ? null : { state: 'behind' })),
+          tape: (_session, instrument, onPrints, onState, _after, resting) =>
+            deps.paper!.feed.tape(instrument, onPrints, (up) => onState(up ? null : { state: 'behind' }), resting),
           bars: () => () => {},
         },
         token: 'paper',

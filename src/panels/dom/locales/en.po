@@ -8,16 +8,16 @@ msgstr ""
 "Language: en\n"
 
 #: src/panels/dom/DomBody.tsx
-msgid " · 前方约 {count} 笔 / {qty}"
-msgstr " · Ahead ≈ {count} orders / {qty}"
-
-#: src/panels/dom/DomBody.tsx
-msgid " · 前量未知"
-msgstr " · Queue unknown"
+msgid " · 前方 {count} 笔 / {qty}"
+msgstr " · Ahead {count} orders / {qty}"
 
 #: src/panels/dom/DomBody.tsx
 msgid " · 条件单"
 msgstr " · Conditional"
+
+#: src/panels/dom/DomBody.tsx
+msgid " · 等待入簿"
+msgstr " · Awaiting book entry"
 
 #: src/panels/dom/DomBody.tsx
 msgid "{code} 市场深度"

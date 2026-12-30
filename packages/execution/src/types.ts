@@ -124,7 +124,24 @@ export const reject = (code: RejectCode, message: Message, rule?: string): Extra
 // ---- 回放的数据来源 ----
 
 /** 回放到的一笔真实逐笔成交（形状取自图表包的 Trade，价格与数量是数据源给的数字）。 */
+export type MatchingBook = {
+  match: (
+    account: string,
+    limits: { id: string; side: 'buy' | 'sell'; price: number; qty: number; seq: number }[],
+    available: number,
+    fill: (id: string, qty: number) => number,
+  ) => void
+  sweep: (
+    account: string,
+    side: 'buy' | 'sell',
+    limit: number | null,
+    qty: number,
+    fill: (price: number, amount: number) => number,
+  ) => void
+}
+export type QueueOrders = () => Map<string, Parameters<MatchingBook['match']>[1]>
 export type RawPrint = {
+  mbo?: MatchingBook
   id: string
   time: number
   price: number
@@ -193,6 +210,7 @@ export type ReplayPort = {
     onPrints: (prints: RawPrint[], through?: number) => void,
     onState: (state: ReplayFeedState) => void,
     after: number,
+    resting?: QueueOrders,
   ) => () => void
   /** 同 tape，交的是已收盘的最细 K 线（按 K 线估算用）：收盘时刻在 (after, 当下的回放时刻] 之间的。 */
   bars: (
@@ -393,7 +411,12 @@ export type PaperFeed = {
   /** 判强平用的价（judge-price.ts）；不给就不强平。 */
   judge?: JudgePrices
   /** 按批推，批内升序，从订阅那一刻起不重不漏；行情断开、恢复时 onState 说一声；返回取消订阅函数。 */
-  tape: (instrument: string, onPrints: (prints: RawPrint[]) => void, onState?: (up: boolean) => void) => () => void
+  tape: (
+    instrument: string,
+    onPrints: (prints: RawPrint[]) => void,
+    onState?: (up: boolean) => void,
+    resting?: QueueOrders,
+  ) => () => void
 }
 
 /**

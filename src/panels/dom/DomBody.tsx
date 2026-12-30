@@ -413,7 +413,7 @@ function DomLadder({
                 const front = sim1 && !mark.stop ? status.ahead?.[mark.id] : undefined
                 const label = t`定位挂单`
                 const count = front?.count ?? 0
-                const qty = front ? Number(front.qty.toPrecision(5)) : 0
+                const qty = front ? Number(front.qty.toPrecision(12)) : 0
                 return (
                   <ToolButton
                     key={mark.id}
@@ -422,13 +422,7 @@ function DomLadder({
                     onClick={() => paintHandle.current?.input({ type: 'command', name: DOM_LOCATE + mark.id })}
                   >
                     {mark.side === 'buy' ? t`买` : t`卖`} {mark.qty} @ {(mark.ticks * tick).toFixed(precision)}
-                    {mark.stop
-                      ? t` · 条件单`
-                      : front
-                        ? t` · 前方约 ${count} 笔 / ${qty}`
-                        : sim1
-                          ? t` · 前量未知`
-                          : null}
+                    {mark.stop ? t` · 条件单` : front ? t` · 前方 ${count} 笔 / ${qty}` : sim1 ? t` · 等待入簿` : null}
                   </ToolButton>
                 )
               })}
@@ -507,7 +501,7 @@ function DomLadder({
                 ))}
               </div>
               <PaintSurface
-                key={byOrder ? 'orders' : sim1 && hasL3 ? 'sim-queue' : 'depth'}
+                key={byOrder ? 'orders' : sim1 && hasL3 ? 'sim-queue-' + (trading.account?.id ?? '') : 'depth'}
                 kind={DOM_PAINTER}
                 source={source}
                 symbol={symbol}
