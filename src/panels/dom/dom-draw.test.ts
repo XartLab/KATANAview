@@ -35,6 +35,7 @@ function recorder() {
     measureText(text: string) {
       return { width: text.length * 7 }
     },
+    strokeRect() {},
     strokeText() {},
     fillText(text: string, x: number, y: number, maxWidth?: number) {
       texts.push({
@@ -97,6 +98,20 @@ describe('DOM 画法', () => {
     400,
   )
   const base = { height: 40, rowHeight: 20, palette, sensitivity: 50, decimals: 0, font: '12px sans-serif' }
+
+  it('窄价格格只留仓位框，宽格同时标数量', () => {
+    for (const width of [80, 240]) {
+      const { g, texts } = recorder()
+      const cols = layoutDomColumns([{ id: 'price', visible: true, width }], width)
+      drawDom(g, [row(8735, { best: true })], cols, {
+        ...base,
+        width,
+        position: { qty: 0.001, avg: 87350, tick: 10, step: 1, size: 1, inverse: false, label: '多 0.001' },
+      })
+      expect(texts.some((t) => t.text === '87350')).toBe(true)
+      expect(texts.some((t) => t.text === '多 0.001')).toBe(width === 240)
+    }
+  })
 
   it('三列报价外对齐，压力线用同一份可见挂单的比例，买一价居中', () => {
     const narrow = layoutDomColumns(

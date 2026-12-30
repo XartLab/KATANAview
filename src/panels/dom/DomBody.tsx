@@ -15,6 +15,7 @@ import { domColumns, domDensity, domTracks } from './dom-layout'
 import { columnLabel } from '../kit/table/label-text'
 import { resolveColumns } from '../kit/config'
 import { MenuEntries } from '../kit/toolbar/MenuEntries'
+import { ToolButton } from '../kit/toolbar/PanelToolbar'
 import { GroupingTool } from '../kit/toolbar/GroupingTool'
 import { priceDecimals, resolveGrouping } from '../kit/toolbar/grouping'
 import { BookVenues } from '../kit/market/book-venues'
@@ -38,6 +39,7 @@ import { useDomPosition } from './use-dom-position'
 import { domSummary } from './dom-summary'
 import {
   DOM_CENTER,
+  DOM_LOCATE,
   DOM_CLEAR_CHANGES,
   DOM_CLEAR_TRADES,
   DOM_PAINTER,
@@ -55,6 +57,8 @@ import { centerAllDoms, domMenu, domViews, type DomCommands } from './dom-views'
 // 热键与右键菜单照 ATAS Smart DOM（Center / Center All / Clear Current Trades / Clear Depth Changes / Apply Auto Scale /
 // Change Scale / Increase、Decrease Scale）；档距是设置，Ctrl（Cmd）+滚轮在这里换档，不转给 Worker。
 
+import { tradingDayClockOf, type TradingDayClock } from '@katanaview/market/rules'
+import { queueTracks } from './dom-layout'
 import { ladderWindow, useLadderRange } from '../kit/market/use-ladder-range'
 export function DomBody({ ctx }: { ctx: PanelContext }) {
   // 行高、列宽跟全局文字大小走：改了要重渲染。
@@ -85,6 +89,7 @@ export function DomBody({ ctx }: { ctx: PanelContext }) {
       key={symbol}
       ctx={ctx}
       now={source.now}
+      orderDay={feed.getOrderEvents && feed.subscribeOrderEvents ? tradingDayClockOf(instrument, source.now()) : null}
       source={source.id}
       symbol={symbol}
       precision={pricePrecision(instrument)}
@@ -103,6 +108,7 @@ export function DomBody({ ctx }: { ctx: PanelContext }) {
 function DomLadder({
   ctx,
   now,
+  orderDay,
   source,
   symbol,
   precision,
@@ -113,6 +119,7 @@ function DomLadder({
   ctx: PanelContext
   /** 数据源的时钟（倒计时用）。 */
   now: () => number
+  orderDay: TradingDayClock | null
   source: string
   symbol: string
   precision: number
@@ -156,13 +163,32 @@ function DomLadder({
     ),
     settings,
   )
-  const { tracks: columns, minWidth } = domTracks(projected, settings, (price ?? 0).toFixed(precision))
+  const sim1 = !aggregate && symbol === 'SIM1USDT-PERP.SIM'
+  const compact = settings.queueLayout === true && !aggregate && (sim1 || !!orderDay)
+  const { tracks: columns, minWidth } = compact
+    ? queueTracks(settings, !!trading.account && (showTrade || trading.marks.length > 0))
+    : domTracks(projected, settings, (price ?? 0).toFixed(precision))
   const theme = String(settings.theme)
   const pairTrades = settings.flowLayout === 'merged'
   const runningDelta = settings.deltaMode === 'running'
   const hasL3 = columns.some((c) => c.id === 'orderCount' || c.id === 'mbo')
+  const byOrder = hasL3 && !aggregate && !sim1 && orderDay
   const color = (value: unknown) => (typeof value === 'string' && value ? value : undefined)
   const view = (element: HTMLElement): DomView => ({
+    simOrders: sim1 && hasL3,
+    ...(byOrder
+      ? {
+          ordersSource: {
+            day: byOrder,
+            texts: {
+              loading: t`正在从交易日开盘重建逐笔委托盘口`,
+              gap: t`逐笔委托续传有缺口，正在从交易日开盘重建盘口`,
+              failed: t`逐笔委托历史没取到：${'{error}'}。连接恢复后重取`,
+              noDay: t`不知道这个品种的交易日从几点开始，没法从开盘重建盘口`,
+            },
+          },
+        }
+      : {}),
     units: settings.units === 'usd' ? 'usd' : 'base',
     sensitivity: Number(settings.sensitivity),
     step: linked?.step ?? grouping.step,
@@ -373,8 +399,48 @@ function DomLadder({
               </span>
             </div>
           )}
+          {compact && trading.account && (
+            <div className="kc-dom-my-orders">
+              <ToolButton
+                label={t`点击下单`}
+                pressed={showTrade}
+                onClick={() => ctx.dispatch({ type: 'set', key: 'tradeBar', value: !showTrade })}
+              >
+                {showTrade ? t`关闭点价` : t`开启点价`}
+              </ToolButton>
+              {trading.marks.length === 0 && <span>{t`暂无挂单`}</span>}
+              {trading.marks.map((mark) => {
+                const front = sim1 && !mark.stop ? status.ahead?.[mark.id] : undefined
+                const label = t`定位挂单`
+                const count = front?.count ?? 0
+                const qty = front ? Number(front.qty.toPrecision(12)) : 0
+                return (
+                  <ToolButton
+                    key={mark.id}
+                    label={label}
+                    title={showTrade ? t`定位挂单 · 拖动改价，× 撤该档` : label}
+                    onClick={() => paintHandle.current?.input({ type: 'command', name: DOM_LOCATE + mark.id })}
+                  >
+                    {mark.side === 'buy' ? t`买` : t`卖`} {mark.qty} @ {(mark.ticks * tick).toFixed(precision)}
+                    {mark.stop ? t` · 条件单` : front ? t` · 前方 ${count} 笔 / ${qty}` : sim1 ? t` · 等待入簿` : null}
+                  </ToolButton>
+                )
+              })}
+              {trading.marks.length > 0 && (
+                <ToolButton label={t`回到盘口`} onClick={() => commands.current?.center()}>{t`回中`}</ToolButton>
+              )}
+            </div>
+          )}
           {hasL3 && (
-            <div className="kc-canvas-table-status" role="status">{t`当前行情未接入逐笔委托，订单数与 MBO 为空`}</div>
+            <div className="kc-canvas-table-status" role="status">
+              {sim1
+                ? status.queueReady
+                  ? t`模拟队列 · 右侧优先 · Ctrl 悬停看委托`
+                  : t`等待 SIM1 逐笔委托快照`
+                : byOrder
+                  ? (status.orderNotice ?? t`逐笔委托重建 · 同价按委托先后显示`)
+                  : t`当前行情未接入逐笔委托，订单数与 MBO 为空`}
+            </div>
           )}
           {status.signalTotal && <div className="kc-dom-stats">{status.signalTotal}</div>}
           <div
@@ -401,15 +467,23 @@ function DomLadder({
                       depth: settings.depth === 'cumulative' ? 'cumulative' : 'single',
                     })}
                   >
-                    {pairTrades && column.id === 'buys'
-                      ? t`买入 / 卖出`
-                      : runningDelta && column.id === 'delta'
-                        ? 'CVD'
-                        : settings.edgeAmounts && column.id === 'bids'
-                          ? t`买单`
-                          : settings.edgeAmounts && column.id === 'asks'
-                            ? t`卖单`
-                            : columnLabel(ctx.spec.columns, column.id)}
+                    {compact && column.id === 'orderCount'
+                      ? t`笔数`
+                      : compact && column.id === 'size'
+                        ? t`挂量`
+                        : compact && column.id === 'combined'
+                          ? t`挂撤 / 成交`
+                          : compact && column.id === 'mbo'
+                            ? 'MBO'
+                            : pairTrades && column.id === 'buys'
+                              ? t`买入 / 卖出`
+                              : runningDelta && column.id === 'delta'
+                                ? 'CVD'
+                                : settings.edgeAmounts && column.id === 'bids'
+                                  ? t`买单`
+                                  : settings.edgeAmounts && column.id === 'asks'
+                                    ? t`卖单`
+                                    : columnLabel(ctx.spec.columns, column.id)}
                     {column.id === 'price' && settings.edgeAmounts === true && !showTrade && (
                       <GroupingTool ctx={ctx} linkedStep={linked?.step} />
                     )}
@@ -427,6 +501,7 @@ function DomLadder({
                 ))}
               </div>
               <PaintSurface
+                key={byOrder ? 'orders' : sim1 && hasL3 ? 'sim-queue-' + (trading.account?.id ?? '') : 'depth'}
                 kind={DOM_PAINTER}
                 source={source}
                 symbol={symbol}

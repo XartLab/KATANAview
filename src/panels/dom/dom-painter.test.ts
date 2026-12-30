@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { SIM_INSTRUMENTS, createSimFeed } from '@katanaview/market/sim'
+import { tradingDayClockOf } from '@katanaview/market/rules'
+import { OrderEventBook } from '@katanaview/market/order-events'
 import { tradeRig } from '../ledger-tables/panel-trading-fixture'
 import type { Datafeed, DepthUpdate, Trade } from '@katanaview/chart'
 import { describe, expect, it, vi } from 'vite-plus/test'
@@ -6,12 +9,14 @@ import type { PainterEnv } from '../kit/paint/paint-protocol'
 import { DOM_COLUMN_IDS, type DomPalette } from './dom-draw'
 import {
   DOM_CENTER,
+  DOM_LOCATE,
   DOM_UNFOLLOW,
   DOM_CLEAR_CHANGES,
   DOM_CLEAR_TRADES,
   DOM_RESET_PROFILE,
   DOM_RESTORE_TRADES,
   createDomPainter,
+  groupOrders,
   type DomStatus,
   type DomView,
 } from './dom-painter'
@@ -19,6 +24,7 @@ import {
 /** 记下画了哪些字的假画布。 */
 function fakeCanvas() {
   const texts: string[] = []
+  const marks: { text: string; x: number }[] = []
   const g = {
     fillStyle: '',
     globalAlpha: 1,
@@ -28,15 +34,17 @@ function fakeCanvas() {
     setTransform() {},
     clearRect() {
       texts.length = 0
+      marks.length = 0
     },
     fillRect() {},
     measureText: (text: string) => ({ width: text.length * 7 }),
     strokeText() {},
-    fillText(text: string) {
+    fillText(text: string, x: number) {
+      marks.push({ text, x })
       texts.push(text)
     },
   }
-  return { canvas: { getContext: () => g } as unknown as OffscreenCanvas, texts }
+  return { canvas: { getContext: () => g } as unknown as OffscreenCanvas, texts, marks }
 }
 
 function fakeFeed() {
@@ -114,7 +122,7 @@ const book: DepthUpdate = {
 
 let clock = 0
 
-function setup(patch: Partial<DomView> = {}) {
+function setup(patch: Partial<DomView> = {}, symbol = 'X') {
   const { canvas, texts } = fakeCanvas()
   const source = fakeFeed()
   const statuses: DomStatus[] = []
@@ -123,7 +131,7 @@ function setup(patch: Partial<DomView> = {}) {
     canvas,
     feed: source.feed,
     now: () => clock,
-    symbol: 'X',
+    symbol,
     invalidate: () => {
       dirty += 1
     },
@@ -531,6 +539,21 @@ describe('点价下单：指针 → 动作（#1700）', () => {
     rig.painter.draw()
     return rig
   }
+  it('定位远端小额挂单不触发交易，回中恢复跟随', () => {
+    const rig = ready([{ ...mineOrder, ticks: 60, qty: 0.001 }])
+    try {
+      rig.painter.input({ type: 'command', name: DOM_LOCATE + mineOrder.id })
+      rig.painter.draw()
+      expect(rig.texts).toContain('0.001')
+      expect(rig.statuses.at(-1)?.follow).toBe(false)
+      rig.painter.input({ type: 'command', name: DOM_CENTER })
+      rig.painter.draw()
+      expect(rig.statuses.at(-1)?.follow).toBe(true)
+      expect(rig.statuses.some((s) => s.act)).toBe(false)
+    } finally {
+      rig.painter.dispose()
+    }
+  })
   const pointer = (rig: ReturnType<typeof ready>, phase: 'down' | 'move' | 'up', x: number, y: number, more = {}) =>
     rig.painter.input({ type: 'pointer', phase, x, y, ...more })
   it('右键买止损和 V 卖止损按触发价带保护，错侧不发，锁定不发', async () => {
@@ -699,4 +722,158 @@ describe('点价下单：指针 → 动作（#1700）', () => {
     pointer(rig, 'up', 100, 10)
     expect(lastAct(rig)?.seq).toBe(2)
   })
+})
+
+it('订单合档按报价、同价按先后，成交和撤单扣除余量', () => {
+  const book = new OrderEventBook()
+  const add = (seq: number, price: number, amount: number) => ({
+    kind: 'add' as const,
+    seq,
+    id: String(seq),
+    time: seq,
+    orderId: String(seq),
+    side: 'buy' as const,
+    price,
+    amount,
+  })
+  book.apply([add(1, 100, 7), add(2, 101, 5), add(3, 101, 8)])
+  expect(
+    groupOrders(book, 1, 10)
+      .get(10)
+      ?.map((o) => o.remaining),
+  ).toEqual([5, 8, 7])
+  book.apply([
+    { kind: 'trade', seq: 4, id: '4', time: 4, price: 101, side: 'sell', amount: 2, buyOrderId: '2' },
+    { ...add(5, 101, 8), kind: 'cancel', orderId: '3' },
+  ])
+  expect(
+    groupOrders(book, 1, 10)
+      .get(10)
+      ?.map((o) => o.remaining),
+  ).toEqual([3, 7])
+  expect(
+    groupOrders(book, 1, 1)
+      .get(101)
+      ?.map((o) => o.remaining),
+  ).toEqual([3])
+})
+
+it('模拟深市逐笔从开盘重建后，画出订单数与队首余量，卸载时停订', async () => {
+  const instrument = SIM_INSTRUMENTS.find((i) => i.ref.endsWith('.XSHE'))!
+  const now = () => Date.parse('2026-11-20T01:32:00Z')
+  const stop = vi.fn()
+  const feed = createSimFeed({ now, every: () => stop })
+  const { canvas, marks } = fakeCanvas()
+  const statuses: DomStatus[] = []
+  const env: PainterEnv = {
+    canvas,
+    feed,
+    now,
+    symbol: instrument.ref,
+    invalidate: () => {},
+    report: (s) => statuses.push(s as DomStatus),
+    gpu: { draw: () => false, error: () => null },
+  }
+  const settings: DomView = {
+    ...view,
+    tick: instrument.tickSize,
+    decimals: 2,
+    columns: ['orderCount', 'mbo'].map((id) => ({ id, visible: true, width: 150 })),
+    ordersSource: {
+      day: tradingDayClockOf(instrument, now())!,
+      texts: { loading: 'loading', gap: 'gap', failed: 'failed', noDay: 'noDay' },
+    },
+  }
+  const painter = createDomPainter(env, settings, { width: 600, height: 320, ratio: 1 })
+  try {
+    await vi.waitFor(() => expect(statuses.at(-1)?.ready).toBe(true))
+    painter.draw()
+    expect(marks.some((m) => m.x < 300 && Number(m.text) > 0)).toBe(true)
+    expect(marks.some((m) => m.x > 300 && m.text.length > 0)).toBe(true)
+  } finally {
+    painter.dispose()
+  }
+  expect(stop).toHaveBeenCalledOnce()
+})
+
+it('SIM1 逐笔成交只扣队首一次，挂撤与成交分开，断开后不沿用队列', () => {
+  const { painter, source, statuses, texts } = setup(
+    {
+      simOrders: true,
+      trade: {
+        account: 'demo',
+        interactive: false,
+        placeable: false,
+        orders: [
+          { id: 'mine', side: 'buy', ticks: 100, qty: 1, stop: false },
+          { id: 'conditional', side: 'buy', ticks: 100, qty: 1, stop: true },
+        ],
+      },
+      columns: ['mbo', 'price', 'size', 'orderCount', 'combined'].map((id) => ({ id, visible: true, width: 100 })),
+    },
+    'SIM1USDT-PERP.SIM',
+  )
+  try {
+    const add = (seq: number, amount: number) => ({
+      kind: 'add' as const,
+      side: 'buy' as const,
+      seq,
+      orderId: 'S' + seq,
+      id: 'S' + seq,
+      time: 1,
+      price: 100,
+      amount,
+    })
+    source.depth({
+      time: 1,
+      snapshot: true,
+      bids: [{ price: 100, amount: 11 }],
+      asks: [{ price: 101, amount: 8 }],
+      orderEvents: [
+        add(1, 2),
+        add(2, 8),
+        { ...add(2.5, 1), orderId: 'P:mine' },
+        { ...add(3, 8), side: 'sell', price: 101 },
+      ],
+    })
+    painter.draw()
+    painter.input({ type: 'pointer', phase: 'move', ctrl: true, x: 110, y: 51 })
+    painter.draw()
+    expect(statuses.at(-1)?.hover?.lot).toMatchObject({ price: 100, remaining: 2, priority: 1 })
+    source.trades([{ id: 'print', time: 2, amount: 1.25, side: 'sell', price: 100 }])
+    source.depth({
+      time: 2,
+      snapshot: false,
+      bids: [{ price: 100, amount: 9.75 }],
+      asks: [],
+      orderEvents: [
+        { kind: 'trade', seq: 4, id: 'T4', buyOrderId: 'S1', time: 2, amount: 1.25, side: 'sell', price: 100 },
+      ],
+    })
+    painter.draw()
+    expect(statuses.at(-1)?.ahead).toEqual({ mine: { count: 2, qty: 8.75 } })
+    expect(statuses.at(-1)?.hover?.lot?.remaining).toBe(0.75)
+    expect(texts).toContain('9.75')
+    expect(texts).toContain('1.25')
+    expect(texts).not.toContain('−1.25')
+    source.depth({
+      time: 3,
+      snapshot: false,
+      bids: [{ price: 100, amount: 7 }],
+      asks: [],
+      orderEvents: [{ ...add(5, 2.75), kind: 'cancel', orderId: 'S2' }],
+    })
+    painter.draw()
+    expect(texts).toContain('−2.75')
+    source.depth({ time: 4, snapshot: false, bids: [{ price: 100, amount: 10 }], asks: [], orderEvents: [add(6, 3)] })
+    painter.draw()
+    expect(statuses.at(-1)?.ahead).toEqual({ mine: { count: 2, qty: 6 } })
+    source.live(false)
+    painter.draw()
+    expect(statuses.at(-1)?.hover).toBeNull()
+    expect(statuses.at(-1)?.ahead).toBeUndefined()
+    expect(texts).not.toContain('9.75')
+  } finally {
+    painter.dispose()
+  }
 })

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { D, ZERO, type Dec, type OrderType, type Side, floorLot } from '@katanaview/ledger'
+import type { RawPrint } from './types.ts'
+import { D, ZERO, dec, type Dec, type OrderType, type Side, floorLot } from '@katanaview/ledger'
 import { at } from './at.ts'
 
 // 回放撮合的规则（纯函数，决策记录 0016）：有逐笔的区间用回放到的真实逐笔成交撮合，不按 K 线的开高低收猜；
@@ -111,6 +112,9 @@ export function roleOf(
 export class MarketVolume {
   #accounts?: Map<string, Dec>
   #left: Dec | null
+  available(account: string) {
+    return this.#accounts?.get(account) ?? this.#left
+  }
 
   constructor(amount: Dec | null) {
     this.#left = amount
@@ -121,7 +125,7 @@ export class MarketVolume {
    * 网关可能拒单或只平掉旧仓，按回调返回的实成量扣。preview 只查询，不消费。
    */
   take(want: Dec, step: Dec, account = '', execute?: ((qty: Dec) => Dec) | 'preview'): Dec {
-    const left = this.#accounts?.get(account) ?? this.#left
+    const left = this.available(account)
     const qty = floorLot(left !== null && left.lt(want) ? left : want, step)
     if (qty.lte(0)) return ZERO
     if (execute === 'preview') return qty
@@ -149,8 +153,23 @@ export function matchPrint(
   account = '',
   moveStop?: (order: EngineOrder, seen: Dec, tick: Dec) => void,
   onFill?: (fill: EngineFill) => void,
+  mbo?: RawPrint['mbo'],
 ): EngineFill[] {
   const fills: EngineFill[] = []
+  const makers = new Map<string, EngineOrder>()
+  const settle = (order: EngineOrder, price: Dec, liquidity: 'maker' | 'taker', want: Dec, volume = print.volume) => {
+    const filled = volume.take(want, order.sliceStep ?? rules.qtyStep, account, (qty) => {
+      const fill = { orderId: order.id, printId: print.id, time: print.time, price, qty, liquidity }
+      if (execute) return execute(fill)
+      fills.push(fill)
+      return qty
+    })
+    if (filled.gt(0)) {
+      order.filled = order.filled.plus(filled)
+      if (!execute) onFill?.(fills[fills.length - 1]!)
+    }
+    return filled
+  }
   const slip = rules.tickSize.times(rules.slippageTicks)
   for (const order of [...orders].sort((a, b) => a.seq - b.seq)) {
     if (print.time <= order.activeFrom) continue
@@ -185,10 +204,20 @@ export function matchPrint(
     if (!market && (order.role !== undefined || print.volume.take(want, ZERO, account, 'preview').gt(0))) {
       const l = limit!
       const role = order.role ?? roleOf(order.side, l, { bid: print.bid, ask: print.ask, last: print.price })
-      taking = role === 'taker' && !(buy ? print.price.gt(l) : print.price.lt(l))
+      taking = role === 'taker' && (!!mbo || !(buy ? print.price.gt(l) : print.price.lt(l)))
       order.role = 'maker'
     }
 
+    if (mbo) {
+      if (market || taking) {
+        mbo.sweep(account, order.side, limit?.toNumber() ?? null, want.toNumber(), (at, amount) => {
+          const size = D.min(remaining(order), room(order), dec(String(amount)))
+          return size.gt(0) ? settle(order, dec(String(at)), 'taker', size, new MarketVolume(size)).toNumber() : 0
+        })
+      }
+      if (!market && remaining(order).gt(0)) makers.set(order.id, order)
+      continue
+    }
     let price: Dec
     let liquidity: 'maker' | 'taker'
     if (market) {
@@ -208,17 +237,25 @@ export function matchPrint(
         liquidity = 'maker'
       }
     }
-
-    const filled = print.volume.take(want, order.sliceStep ?? rules.qtyStep, account, (qty) => {
-      const fill = { orderId: order.id, printId: print.id, time: print.time, price, qty, liquidity }
-      if (execute) return execute(fill)
-      fills.push(fill)
-      return qty
+    settle(order, price, liquidity, want)
+  }
+  if (mbo) {
+    const limits = [...makers.values()]
+      .map((order) => ({
+        id: order.id,
+        side: order.side,
+        price: order.limit!.toNumber(),
+        qty: D.min(room(order), remaining(order)).toNumber(),
+        seq: order.seq,
+      }))
+      .filter((order) => order.qty > 0)
+    const available = print.volume.available(account)?.toNumber() ?? 0
+    mbo.match(account, limits, available, (id, offer) => {
+      const order = makers.get(id)
+      if (!order) return 0
+      const want = D.min(dec(String(offer)), room(order), remaining(order))
+      return want.gt(0) ? settle(order, order.limit!, 'maker', want).toNumber() : 0
     })
-    if (filled.gt(0)) {
-      order.filled = order.filled.plus(filled)
-      if (!execute) onFill?.(fills[fills.length - 1]!)
-    }
   }
   return fills
 }

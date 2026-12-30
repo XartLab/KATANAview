@@ -3382,15 +3382,15 @@ export function createGateway(deps: GatewayDeps) {
           current: () => ({ session: 1, time: deps.paper!.feed.now() }),
           subscribe: () => () => {},
           fidelity: () => 'tick',
-          tape: (_session, instrument, onPrints, onState) =>
-            deps.paper!.feed.tape(instrument, onPrints, (up) => onState(up ? null : { state: 'behind' })),
+          tape: (_session, instrument, onPrints, onState, _after, resting) =>
+            deps.paper!.feed.tape(instrument, onPrints, (up) => onState(up ? null : { state: 'behind' }), resting),
           bars: () => () => {},
         },
         token: 'paper',
         specOf: specOfVenue,
         reduceRoom,
         onAccepted,
-        paper: { rules: deps.paper.rules, lookup, judge: deps.paper.feed.judge },
+        paper: { rules: deps.paper.rules, lookup, judge: deps.paper.feed.judge, bookQuote: deps.paper.feed.bookQuote },
         paperCash: ({ accountId, orderIds }) => {
           const account = accountOf(accountId)
           return account?.paper ? paperAvailable(account, orderIds) : null

@@ -365,7 +365,14 @@ export const OPS = {
   'depth.subscribe': {
     kind: 'stream',
     capability: 'depth',
-    params: z.object({ ...sourceShape, symbol: text(64) }).strict(),
+    params: z
+      .object({
+        ...sourceShape,
+        symbol: text(64),
+        withOrders: z.boolean().optional(),
+        paperAccount: text(128).optional(),
+      })
+      .strict(),
   },
   'depth.history': {
     kind: 'request',

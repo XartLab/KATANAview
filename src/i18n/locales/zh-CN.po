@@ -29671,6 +29671,10 @@ msgstr "订单所属的账户不存在"
 msgid "订单流 Worker"
 msgstr "订单流 Worker"
 
+#: src/workspace/templates/templates.ts
+msgid "订单流交易"
+msgstr "订单流交易"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.orderBook.title"
@@ -30713,6 +30717,10 @@ msgstr "足迹内容：成交笔数"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.footprint.volume.name"
 msgstr "足迹内容：成交量"
+
+#: src/workspace/templates/templates.ts
+msgid "足迹图、全高盘口和逐笔成交跟随同一品种，右下下单，左下查看账户与成交"
+msgstr "足迹图、全高盘口和逐笔成交跟随同一品种，右下下单，左下查看账户与成交"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
