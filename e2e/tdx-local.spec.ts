@@ -186,7 +186,7 @@ test('连接窗里添加「本地通达信」：填错看到原因、填对列�
   await expect(dialog(page).getByRole('status').filter({ hasText: '已连上 本地通达信' })).toBeVisible()
   const row = tdxRow
   await expect(row.getByRole('img', { name: '行情：已连接' })).toBeVisible()
-  expect(await state(handoff)).toEqual({ path: vipdoc, state: 'ready' })
+  expect(await state(handoff)).toEqual({ path: vipdoc, state: 'ready', origin: 'user', through: '2024-10-15' })
   // 本机服务只有一份路径：已经有这个提供方的连接，不让再加第二个。
   await dialog(page).getByRole('button', { name: '添加', exact: true }).click()
   await tdxCard.click()

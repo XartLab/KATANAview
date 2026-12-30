@@ -101,7 +101,7 @@ export function createOpeningSymbols(
       if (!group.some((item) => item.kind === 'chart') || group.some((item) => item.symbol)) return
       const ids = group.map((item) => item.id)
       const recent = prefs().recentSymbols
-      requests.set(workspace.id, { ids, recent: current ? [...recent, current] : recent, loading: false })
+      requests.set(workspace.id, { ids, recent: current ? [current, ...recent] : recent, loading: false })
       show(ids, 'pending')
       advance()
     },

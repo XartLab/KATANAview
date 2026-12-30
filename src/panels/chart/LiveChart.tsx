@@ -253,6 +253,7 @@ export function LiveChart({
             symbol: compare.symbol,
             interval: compare.interval,
             adjust: compare.adjust,
+            offline: 'allow',
             series: added,
             onStatus: (status) => {
               compareStatus.current(compare.id, status)

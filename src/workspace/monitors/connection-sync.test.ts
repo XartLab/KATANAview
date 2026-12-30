@@ -88,14 +88,17 @@ describe('连接列表跟本机服务对上', () => {
     stop()
   })
 
-  it('只有行情通道断过又连上：健康检查没断，断连提示也清掉', async () => {
+  it.each([
+    ['有连接', [okx()]],
+    ['连接列表是空的', []],
+  ])('只有行情通道断过又连上（%s）：断连提示清掉，之后新建的也不再报', async (_, rows) => {
     let changed = () => {}
     vi.spyOn(serviceLink, 'subscribe').mockImplementation((listener) => {
       changed = listener
       return () => {}
     })
     const link = vi.spyOn(serviceLink, 'state')
-    const { controller, connect, settle, stop } = rig([okx()])
+    const { controller, connect, settle, stop } = rig(rows)
     connect()
     await settle()
     link.mockReturnValue({ status: 'down', message: 'link down' } as never)
@@ -105,6 +108,8 @@ describe('连接列表跟本机服务对上', () => {
     expect(opening()).toContainEqual({ error: 'link down' })
     link.mockReturnValue({ status: 'up' } as never)
     changed()
+    expect(opening()).not.toContainEqual({ error: 'link down' })
+    controller.createWorkspaceFromTemplate('later', 'crypto-4-charts')
     expect(opening()).not.toContainEqual({ error: 'link down' })
     stop()
     vi.restoreAllMocks()

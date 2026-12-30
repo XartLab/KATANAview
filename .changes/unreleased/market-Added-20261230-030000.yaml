@@ -1,0 +1,4 @@
+project: market
+kind: Added
+body: '**The account panel can now show every account at once.** Pick “全部账户” to see combined equity, short, net and long exposure, and a segmented bar by coin or by contract above the position book. Live and simulated accounts are never added together, other currencies are converted before adding, and a disconnected account is named with the time its numbers stopped. ([#3528](https://github.com/XartLab/KATANAview/issues/3528))'
+time: 2026-12-30T03:00:00+08:00

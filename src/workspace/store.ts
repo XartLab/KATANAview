@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { parseSymbolRef } from '@katanaview/market/catalog'
 import { plural, t } from '@lingui/core/macro'
 import { textOf } from '../i18n/text'
 import { createStore } from '@tanstack/react-store'
@@ -2258,13 +2257,10 @@ export function createConsoleController(
     const current =
       (from && currentSymbol(source, from)) ??
       panes.flatMap((pane) => pane.widgets).find((item) => item.kind === 'chart' && item.symbol)?.symbol
-    // 自动选品只认加密目录：正在看股票、期货这类时直接带过去，不换成 BTC
-    const carried =
-      ['trading-desk', 'trading-desk-wide', 'quant-research', 'strategy-run'].includes(templateId) &&
-      current &&
-      !parseSymbolRef(current).venue?.classes.includes('crypto')
-        ? current
-        : undefined
+    // 正在看的直接带过去：换成最近手选的另一个，下单面板会对着别的品种
+    const carried = ['trading-desk', 'trading-desk-wide', 'quant-research', 'strategy-run'].includes(templateId)
+      ? current
+      : undefined
     const symbol = initialSymbol ?? carried
     if (created(addWorkspace(store.state.workspace, id), id) === null) return null
     buildWorkspace(

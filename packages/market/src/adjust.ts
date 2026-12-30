@@ -210,7 +210,7 @@ export function withAdjustment(feed: ServedFeed, options: AdjustOptions): Served
 function subscribeAdjusted(
   feed: ServedFeed,
   factorsOf: (symbol: string, signal: AbortSignal) => Promise<readonly AdjustFactor[]>,
-  request: { symbol: string; interval: string; adjust?: Adjust },
+  request: { symbol: string; interval: string; adjust?: Adjust; offline?: true },
   onBar: (bar: Bar, backfill?: boolean) => void,
   onStatus?: ServedStatusListener,
   onResetCacheNeeded?: () => void,
@@ -222,7 +222,7 @@ function subscribeAdjusted(
   const queue: [Bar, boolean | undefined][] = []
   const emit = (bar: Bar, backfill?: boolean) => onBar(adjustBars([bar], factors!, adjust)[0], backfill)
   const unsubscribe = feed.subscribeBars(
-    { symbol: request.symbol, interval: request.interval },
+    { symbol: request.symbol, interval: request.interval, ...(request.offline ? { offline: request.offline } : {}) },
     (bar, backfill) => {
       if (factors) emit(bar, backfill)
       else if (!failed) queue.push([bar, backfill])
