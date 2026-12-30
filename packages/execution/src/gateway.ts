@@ -1090,6 +1090,13 @@ export function createGateway(deps: GatewayDeps) {
     return spec ?? null
   }
 
+  /** 这个账户下单用的规格：台账那份是行情用的公开规格，场所说这个账户的步长、最小量不同就用场所的。 */
+  function specOn(account: Account | undefined, instrument: string): InstrumentSpec | null {
+    const spec = ensureSpec(instrument)
+    const own = spec && account ? venueFor(account)?.lot?.(account, instrument) : null
+    return spec && own ? { ...spec, ...own } : spec
+  }
+
   // 交易所账户的回报写入（#1459）：账户、委托、成交、持仓对齐只经这里写，占的是 adapter:okx 写入口，下单不走它
   const reportsDeps = (adapter: string): VenueReportsDeps => ({
     ledger,
@@ -2001,7 +2008,7 @@ export function createGateway(deps: GatewayDeps) {
 
     if (typeof request.instrument !== 'string' || request.instrument.length === 0 || request.instrument.length > 64)
       return reject('invalid', /*i18n*/ { id: 'execution.invalid.noInstrument', message: '缺品种' })
-    const spec = ensureSpec(request.instrument)
+    const spec = specOn(account, request.instrument)
     if (!spec)
       return reject(
         'unknown',
@@ -2779,7 +2786,7 @@ export function createGateway(deps: GatewayDeps) {
       return
     }
     const qty = canon(filled)
-    const spec = ensureSpec(entry.instrument)
+    const spec = specOn(account, entry.instrument)
     if (!spec) return
     const context = { target, account, spec }
     const syncLeg = (leg: Order) => {
@@ -3082,7 +3089,7 @@ export function createGateway(deps: GatewayDeps) {
             .filter((item) => item.instrument === instrument && item.side === side)
             .reduce((sum, item) => sum.minus(dec(item.qty)), known)
           reportRooms.set(key, left)
-          const spec = ensureSpec(instrument)
+          const spec = specOn(account, instrument)
           // 现货的手续费会扣掉一点币，不按成交量推
           if (spec && spec.kind !== 'spot' && left.gt(D.max(dec(spec.qtyStep), dec(spec.dustBelow ?? '0')))) continue
         }
@@ -3186,7 +3193,7 @@ export function createGateway(deps: GatewayDeps) {
       }
       const left = dec(order.qty).minus(dec(order.filledQty))
       if (left.gt(cap)) {
-        const spec = ensureSpec(instrument)
+        const spec = specOn(account, instrument)
         if (!spec) continue
         const checked = rules.amend('protection', { target, account, spec }, order, {
           qty: canon(dec(order.filledQty).plus(cap)),
@@ -3284,7 +3291,7 @@ export function createGateway(deps: GatewayDeps) {
   // 交易所账户的平仓、反手（要等回报的那几步）
   const exits = createVenueExits({
     rules,
-    ensureSpec,
+    specOn,
     ledger,
     write,
     transaction,
@@ -4167,7 +4174,7 @@ export function createGateway(deps: GatewayDeps) {
         'ended',
         /*i18n*/ { id: 'execution.ended.venueLostOrder', message: '场所里没有这张订单（上一次页面留下的），撤掉它' },
       )
-    const spec = ensureSpec(order.instrument)
+    const spec = specOn(account, order.instrument)
     if (!spec) return reject('unknown', /*i18n*/ { id: 'execution.unknown.instrumentShort', message: '不认得品种' })
     const clean: { qty?: string; price?: string; stopPrice?: string; triggerPxType?: TriggerPxType } = {}
     if (patch.triggerPxType !== undefined) {
@@ -4524,8 +4531,8 @@ export function createGateway(deps: GatewayDeps) {
    * 原样发出去交易所会拒「不是步长的整数倍」。步长是 0（不校验）的品种不动；不足一个步长的零头平不了，当作没有仓位。
    */
   function floorToStep(qty: Dec, instrument: string, accountId: string): Dec {
-    const spec = ensureSpec(instrument)
     const account = accountOf(accountId)
+    const spec = specOn(account, instrument)
     // 带最小量的规格：模拟盘、回放收得下带零头的全平，交易所收不下，照样要取整
     const exact = account?.paper?.market === 'ashare' || (account && allowsExactClose(account, 'sell', true, false))
     if (spec?.minQty !== undefined && exact) return qty
@@ -5594,7 +5601,7 @@ export function createGateway(deps: GatewayDeps) {
           message: '这个账户是双向持仓，已有持仓的止盈止损暂时设不了；可以随开仓单一起带',
         },
       )
-    const spec = storedSpec(instrument)
+    const spec = specOn(account, instrument)
     if (!spec)
       return reject(
         'unknown',

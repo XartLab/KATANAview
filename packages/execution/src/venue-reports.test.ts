@@ -28,11 +28,21 @@ import {
 
 const PERP = 'BTCUSDT-PERP.OKX'
 const ETH = 'ETHUSDT-PERP.OKX'
+const BCH = 'BCHUSDT-PERP.OKX'
 const SPECS: Record<string, InstrumentInput> = {
   [PERP]: { ref: PERP, kind: 'linear', base: 'BTC', quote: 'USDT', tickSize: '0.1', contractSize: '1', qtyStep: '0' },
   [ETH]: { ref: ETH, kind: 'linear', base: 'ETH', quote: 'USDT', tickSize: '0.01', contractSize: '1', qtyStep: '0' },
 }
 const SPOT = 'BTCUSDT.OKX'
+SPECS[BCH] = {
+  ref: BCH,
+  kind: 'linear',
+  base: 'BCH',
+  quote: 'USDT',
+  tickSize: '0.1',
+  contractSize: '1',
+  qtyStep: '0.01',
+}
 SPECS[SPOT] = { ref: SPOT, kind: 'spot', base: 'BTC', quote: 'USDT', tickSize: '0.1', contractSize: '1', qtyStep: '0' }
 const T = Date.UTC(2026, 10, 7, 12, 0, 0)
 const IDENTITY: ExchangeIdentity = {
@@ -106,6 +116,25 @@ const snapshot = (patch: Partial<VenueSnapshot> = {}): VenueSnapshot => ({
 })
 
 describe('planReconcile：对账补齐成交的生成', () => {
+  it('BCH 已成交的数量不受申报步长限制，重放后持仓等于净成交', async () => {
+    const { gateway, ledger, accounts, trades, orders } = await setup()
+    gateway.reports.snapshot(IDENTITY, snapshot())
+    const buy = fill({ instrument: BCH, exchangeOrderId: 'O-1', qty: '0.054', time: T })
+    const report = {
+      ...snapshot(),
+      orders: [order({ instrument: BCH, state: 'filled', qty: '0.054', filledQty: '0.054', avgPrice: '60000' })],
+      fills: [buy],
+    }
+    gateway.reports.update(IDENTITY, report)
+    expect(orders()).toMatchObject([{ state: 'filled' }])
+    expect(trades().map((trade) => trade.qty)).toEqual(['0.054'])
+    gateway.reports.update(IDENTITY, {
+      ...report,
+      fills: [buy, fill({ instrument: BCH, execId: 'F-2', side: 'sell', qty: '0.015', time: T + 1 })],
+    })
+    expect(ledger.derive().positions(accounts()[0]!.id)).toMatchObject([{ instrument: BCH, qty: '0.039' }])
+  })
+
   it('无差：不补', () => {
     expect(planReconcile({ qty: '1', avgPrice: '60000' }, { qty: '1', avgPrice: '60500' })).toBeNull()
     expect(planReconcile({ qty: '0', avgPrice: null }, null)).toBeNull()

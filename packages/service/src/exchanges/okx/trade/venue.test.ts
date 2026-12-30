@@ -2,6 +2,7 @@
 import type { Account, Order } from '@katanaview/ledger'
 import type { Venue, VenueOrderIn, VenueUpdate } from '@katanaview/execution/venues'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
+import type { ConnectionEnv } from '../account/credentials.ts'
 import type { OkxTradeRest } from './rest.ts'
 import { createOkxVenue, type OkxTradeSession } from './venue.ts'
 
@@ -22,7 +23,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-function setup(extra: Order[] = []) {
+function setup({ specs = ['demo'], extra = [] }: { specs?: readonly ConnectionEnv[]; extra?: Order[] } = {}) {
   const common = {
     accountId: account.id,
     instrument: ref,
@@ -71,8 +72,10 @@ function setup(extra: Order[] = []) {
       net: () => '0.1',
     },
     session: () => ({ uid: '42', env: 'demo', permissions: ['trade'], rest }),
-    metas: () =>
-      new Map([[ref, { instId, ref, product: 'perp', base: 'BTC', quote: 'USDT', ctVal: 0.01, inverse: false }]]),
+    metas: (env) =>
+      specs.includes(env)
+        ? new Map([[ref, { instId, ref, product: 'perp', base: 'BTC', quote: 'USDT', ctVal: 0.01, inverse: false }]])
+        : null,
     watch: () => () => {},
   })
   dispose.push(venue.dispose)
@@ -89,6 +92,12 @@ function setup(extra: Order[] = []) {
 const found = (state: string, slTriggerPx?: string) => ({
   kind: 'ok' as const,
   data: { ...ack.data, instId, state, ...(slTriggerPx ? { slTriggerPx } : {}) },
+})
+
+it('只读到实盘的规格时，模拟盘账户拒绝下单，不拿实盘的顶（#3546）', () => {
+  const order = { instrument: ref, side: 'buy', type: 'limit', qty: '0.1', price: '60000', tif: 'GTC' } as const
+  expect(setup({ specs: ['live'] }).venue.validate!(order, account)).toMatchObject({ ok: false, code: 'venue' })
+  expect(setup({ specs: ['demo'] }).venue.validate!(order, account)).toEqual({ ok: true })
 })
 
 describe('OKX 独立保护单', () => {
@@ -206,7 +215,7 @@ describe('OKX 独立保护单', () => {
       avgPrice: null,
       reduceOnly: true,
     } as Order
-    const t = setup([order])
+    const t = setup({ extra: [order] })
     t.amendAlgo.mockResolvedValue(timeout)
     const live = found('live', '58000')
     t.algoOrder.mockResolvedValue({ ...live, data: { ...live.data, ...(slOrdPx ? { slOrdPx } : {}) } })
@@ -247,7 +256,7 @@ describe('OKX 独立保护单', () => {
       triggerPxType: 'last',
       exit: { leg: 'stopLoss' },
     } as Order
-    const t = setup([entry, child])
+    const t = setup({ extra: [entry, child] })
     const stopLoss = { id: 'child', stopPrice: '58000', triggerPxType: 'mark' } as const
     expect(
       t.venue.amendBracket!('entry', { stopLoss } as unknown as Parameters<NonNullable<Venue['amendBracket']>>[1]).ok,
