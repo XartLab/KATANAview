@@ -148,8 +148,8 @@ describe('要处理', () => {
       ['b 回撤到线，只许减仓', 'b'],
       ['trend-btc 的计划报错 2 条：下单价不合精度', 'trend-btc'],
       ['manual 的计划报错 1 条：没有行情', null],
-      ['trend-btc 有 2 笔下单被网关拒，最近拦在最大仓位：超过最大仓位', 'trend-btc'],
-      ['面板发的「停止实例」失败 2 次，见干预记录', null],
+      ['trend-btc 有 2 笔下单被拒（最大仓位：超过最大仓位）', 'trend-btc'],
+      ['面板「停止实例」失败 2 次，见干预记录', null],
     ])
     expect(items.at(-1)!.at).toBe(2)
   })
@@ -375,7 +375,7 @@ describe('要处理太多时只收网关拒单', () => {
       byDesign: false,
     }))
     const html = text(snapshot({ instances: [instance({ id: 'n', noStop })] }), ['a', 'b'])
-    for (const { instrumentId } of noStop) expect(html).toContain(`n：${instrumentId}：没挂场上保护止损，原因甲`)
+    for (const { instrumentId } of noStop) expect(html).toContain(`n：${instrumentId}：无场上止损，原因甲`)
     expect(html).toContain('还有 2 项')
     for (const quiet of [instance({ noStop: [] }), instance({})])
       expect(attentionItems(snapshot({ instances: [quiet] }), {}, [])).toEqual([])
@@ -393,7 +393,7 @@ describe('要处理太多时只收网关拒单', () => {
       snapshot({ instances: [instance({ id: 'n', noStop }), instance({ id: 'x', state: 'error' })] }),
       [],
     )
-    expect(html.indexOf('x 出错了')).toBeLessThan(html.indexOf('本来就不设场上止损'))
+    expect(html.indexOf('x 出错了')).toBeLessThan(html.indexOf('本就不设场上止损'))
     expect(html).toContain('还有 2 项')
   })
 
@@ -717,7 +717,7 @@ describe('要处理里的例外单', () => {
     const stop = ticket({ kind: 'account_drawdown_stop', releases: '解除后高点不变', drawdown_pct: '16.00' })
     const out = html([stop])
     expect(out).toContain('账户回撤停止 · OKX')
-    expect(out).toContain('当前回撤 16.00% · 停止线 读不到 · 下一条停止线 读不到')
+    expect(out).toContain('回撤 16.00% · 停线 读不到 · 下一停线 读不到')
     expect(out).toContain('data-drawdown-stop')
     expect(buttons(out)).toContain('恢复')
     const missing = '现在解不了: 读不到当前回撤'

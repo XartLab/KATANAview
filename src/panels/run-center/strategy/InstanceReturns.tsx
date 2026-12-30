@@ -281,7 +281,7 @@ function CurveFilter({
       <EquityCurve
         points={curve.points}
         title={t`累计净盈亏与回撤`}
-        hint={t`只算已平仓的净盈亏，持仓期间的浮动盈亏引擎没按时间记。点一个点选它所在的那段回撤，或在图上拖一下框一段。`}
+        hint={t`只算已平仓；浮盈未按时间记。点选或框选一段。`}
         name={t`净盈亏 ${currency}`}
         axis={(value) => formatSignedMoney(dec(String(value)), currency)}
         label={t`已平仓累计净盈亏与回撤，可点选或框选一段`}
@@ -383,7 +383,7 @@ function TripJourneyView({
           </section>
         ))}
       </div>
-      <p className="kc-run-journey-missing">{t`当时的信号引擎没记：它只留最近一根 K 线的决定，不存每笔交易的`}</p>
+      <p className="kc-run-journey-missing">{t`当时信号未存，只留最近一根的决定。`}</p>
     </section>
   )
 }

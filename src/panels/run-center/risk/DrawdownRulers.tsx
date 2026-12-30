@@ -157,7 +157,7 @@ export function DrawdownRulers({
           {silent && <p className="kc-ruler-foot">{t`引擎版本旧，不支持回撤线：${silent}`}</p>}
           {movable && (
             <p className="kc-ruler-foot">
-              <Trans>碰线的涨跌幅按现在的净持仓算，所有持仓同一个幅度，不含手续费和资金费。</Trans>
+              <Trans>按当前净持仓算，不含费用。</Trans>
             </p>
           )}
         </div>

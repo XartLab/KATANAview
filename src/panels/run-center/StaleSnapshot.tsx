@@ -13,7 +13,7 @@ export function StaleSnapshot({ receivedAt }: { receivedAt: number | null }) {
   const at = receivedAt === null ? t`时间不明` : formatTime(receivedAt, false, zone)
   return (
     <p className="kc-run-stale" role="alert">
-      <Trans>引擎数据过期或连接断了。下面的状态、持仓、盈亏和计数是最后一次读到的（{at}），现在是什么样不确定。</Trans>
+      <Trans>数据过期/断开，下面是 {at} 读到的，现在情况不明。</Trans>
     </p>
   )
 }

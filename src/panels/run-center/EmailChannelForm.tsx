@@ -108,7 +108,7 @@ export function EmailChannelForm({
       setBusy(false)
       setFailure(
         added.error === 'vault_unavailable'
-          ? t`这台机器的保险箱用不了（只有桌面版能保存密钥），授权码存不下来`
+          ? t`保险箱不可用（仅桌面版），授权码存不下来。`
           : added.error,
       )
       return
@@ -120,7 +120,7 @@ export function EmailChannelForm({
       return
     }
     setBusy(false)
-    onSaved(t`已保存，测试邮件已发到 ${recipients.length} 个收件人，去收件箱看看（也看看垃圾邮件）`)
+    onSaved(t`已保存，测试邮件发到 ${recipients.length} 个收件人。`)
   }
 
   const presetOptions = [
@@ -193,7 +193,7 @@ export function EmailChannelForm({
           {security === 'ssl'
             ? t`连上就加密，常见端口 465。`
             : security === 'starttls'
-              ? t`先连上再升级加密，常见端口 587；服务器不支持就不发，不退回明文。`
+              ? t`先连再加密（常见 587），不支持不发。`
               : withoutLogin
                 ? t`邮件明文过网络：只给内网或本机的邮件服务器用。`
                 : t`授权码和邮件都明文过网络：只给内网或本机的邮件服务器用。`}
@@ -267,7 +267,7 @@ export function EmailChannelForm({
         </label>
       )}
       <p className="kc-mon-hint">
-        {t`邮件有纯文本和 HTML 两份；HTML 里的涨跌色跟「设置 › 外观」的涨跌颜色走`}
+        {t`含纯文本与 HTML 两份，涨跌色跟外观设置走`}
         {updown === 'cn' ? t`（现在是红涨绿跌）` : updown === 'intl' ? t`（现在是绿涨红跌）` : ''}
       </p>
       <div className="kc-mon-actions">

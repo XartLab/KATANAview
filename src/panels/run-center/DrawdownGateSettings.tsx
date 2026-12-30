@@ -25,7 +25,7 @@ function loosenText(field: string, gate: Gate, draft: Draft): string {
   if (field === 'warn_pct') return t`提醒线：${oldWarn}% → ${warn}%`
   if (field === 'stop_pct') return t`停止线：${oldStop}% → ${stop}%`
   if (field === 'enabled')
-    return draft.enabled ? t`开关：原来的配置读不出（程序不加仓），改成 ${warn}% / ${stop}%` : t`开关：开 → 关`
+    return draft.enabled ? t`开关已重置：原配置读不出，改成 ${warn}% / ${stop}%` : t`开关：开 → 关`
   return field
 }
 
@@ -38,12 +38,11 @@ export function SaveEffect({ gate }: { gate: Gate }) {
     <p className="kc-run-note-inline">
       {noLiveGate(gate) ? (
         <Trans>
-          点保存才写入引擎工作区的
-          katana.toml。沙盒没有实时回撤闸，用同一个工作区跑模拟盘或实盘时生效。放宽要再确认一次，且不解除已经开着的停止单。
+          点保存才写入工作区。沙盒无实时回撤闸，同工作区实盘才生效。放宽要再确认，不解除已有停止单。
         </Trans>
       ) : (
         <Trans>
-          点保存才写入引擎工作区，下一次账户快照起生效，不用重启。放宽要再确认一次，且不解除已经开着的停止单。
+          点保存才写入工作区，下次快照生效，不用重启。放宽要再确认，不解除已有停止单。
         </Trans>
       )}
     </p>
@@ -52,7 +51,7 @@ export function SaveEffect({ gate }: { gate: Gate }) {
 
 /** 保存回执后面接的话。引擎原话是「下一次账户快照起生效」，沙盒里不是这样，换成面板自己的说明。 */
 export function ReplyNote({ gate, message }: { gate: Gate; message?: string }) {
-  return noLiveGate(gate) ? <Trans>沙盒没有实时回撤闸，用同一个工作区跑模拟盘或实盘时生效。</Trans> : message
+  return noLiveGate(gate) ? <Trans>沙盒无实时回撤闸，同工作区实盘才生效。</Trans> : message
 }
 
 /** 账户回撤线的设置（k-atana#4097）。引擎不报 enabled 就改不了，这里什么都不画。算和判放宽都是引擎的事。 */

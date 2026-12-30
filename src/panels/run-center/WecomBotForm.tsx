@@ -108,7 +108,7 @@ export function WecomBotForm({
       setPhase('idle')
       setConnectError(
         !result.ok && result.error === 'bot_exists'
-          ? t`这个机器人已经加过了：一个机器人只能连一处，在上面的列表里管它`
+          ? t`已加过：一个机器人只能连一处，去列表里管。`
           : t`没连上：${result.ok ? t`服务没回草稿号` : result.error}`,
       )
       return
@@ -132,7 +132,7 @@ export function WecomBotForm({
         value
           ? String(value.reason ?? '')
           : !result.ok && result.error === 'vault_unavailable'
-            ? t`这台机器的保险箱用不了（只有桌面版能保存密钥），Secret 存不下来`
+            ? t`保险箱不可用（仅桌面版），Secret 存不下来。`
             : t`服务没收下：${result.ok ? '' : result.error}`,
       )
       return
@@ -160,7 +160,7 @@ export function WecomBotForm({
       }}
     >
       <p className="kc-mon-hint">
-        {t`企业微信管理后台 › 智能机器人：接收消息方式选「API 模式」并用「长连接」，复制 BotID 与 Secret。一个机器人只能连一处，这里连上后别处的连接会被挤下线。`}
+        {t`管理后台选「API 模式 + 长连接」抄 BotID/Secret。一个机器人只能连一处，会挤掉别处。`}
       </p>
       <label className="kc-mon-field">
         <span>{t`BotID`}</span>
@@ -211,7 +211,7 @@ export function WecomBotForm({
             {chats.length === 0 ? (
               <small className="kc-bot-wait">
                 {online
-                  ? t`还没有会话：在企业微信里给这个机器人发一句话，或把它拉进群里 @ 它一下，会话会出现在这里。`
+                  ? t`还没有会话：给机器人发消息，或拉进群 @ 它。`
                   : t`连上以后，给机器人发过话的单聊和群会出现在这里。`}
               </small>
             ) : (

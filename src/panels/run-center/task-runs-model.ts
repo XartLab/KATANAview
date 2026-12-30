@@ -47,7 +47,7 @@ export function stopText(run: Run): string | null {
     case 'maxTokens':
       return t`超过 token 上限（${run.caps.maxTokens}），已停下`
     case 'maxDuration':
-      return t`超过时长上限（${run.caps.maxDurationSec} 秒），已停下。页面没开着时工具没人执行，也会停在这里`
+      return t`超过 ${run.caps.maxDurationSec} 秒上限已停，页面关着也停。`
     case 'user':
       return t`你停下了这次运行`
     case 'noModel':
@@ -270,7 +270,7 @@ export function pushSummary(pushes: readonly PushRecord[]): string | null {
 }
 
 export function truncationText(cut: NonNullable<PushRecord['truncated']>): string {
-  return t`超过渠道上限（${cut.limit}）：正文共 ${cut.total} 字，只放了前 ${cut.kept} 字`
+  return t`超上限 ${cut.limit}：共 ${cut.total} 字，只发前 ${cut.kept} 字`
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
@@ -354,7 +354,7 @@ export function executorText(step: Pick<RunStep, 'executedBy' | 'sources'>): { s
     basis?.kind === 'page'
       ? t`按 ${formatDateTime(basis.syncedAt)} 页面同步的来源选择取数`
       : basis?.kind === 'default'
-        ? t`页面从没同步过来源选择，按服务默认（每个数据集第一个能供数的源）取数`
+        ? t`按服务默认来源取数`
         : ''
   return { short: t`服务`, full: why ? t`本机服务执行，${why}` : t`本机服务执行` }
 }

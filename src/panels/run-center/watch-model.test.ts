@@ -105,7 +105,7 @@ describe('盯着：要人处理的排最前', () => {
     const [item] = watchRows(instanceRows(snapshot), snapshot, {}, NOW)
     const alerts = instanceAlerts(item!, snapshot, undefined, NOW)
     expect(alerts.filter((alert) => /stop/.test(alert.key)).map((alert) => alert.full)).toEqual([
-      'BTC-USDT-SWAP.OKX：没挂场上保护止损，原因甲',
+      'BTC-USDT-SWAP.OKX：无场上止损，原因甲',
     ])
   })
 

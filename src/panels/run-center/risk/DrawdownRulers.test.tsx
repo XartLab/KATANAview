@@ -142,7 +142,7 @@ describe('离回撤线还有多远', () => {
     expect(html).toContain('怎么算的')
     expect(html).toContain('余量算不准：')
     expect(html).toContain('没有回撤线：bare')
-    expect(html).toContain('所有持仓同一个幅度')
+    expect(html).toContain('按当前净持仓算，不含费用')
   })
 
   it('展开状态记在本机：写进去再读出来，存储坏了当作收起', () => {

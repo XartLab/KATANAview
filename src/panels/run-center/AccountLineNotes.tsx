@@ -41,19 +41,19 @@ export function AccountLineNotes({
       )}
       {account.kind === 'on' && account.stopped ? (
         <p className="kc-run-note-inline is-warn">
-          {t`账户总回撤线（${stopAt}%）已经到了：引擎停止加仓，减仓和止损照常。`}
+          {t`总回撤线 ${stopAt}% 已到：停加仓，减仓/止损照常。`}
         </p>
       ) : account.kind === 'on' ? (
         <p className="kc-run-note-inline">
           {warnAt === null
-            ? t`账户总回撤线（总上限）：回撤 ${stopAt}% 停止加仓。实例的线是第二道。`
-            : t`账户总回撤线（总上限）：回撤 ${warnAt}% 警戒、${stopAt}% 停止加仓。实例的线是第二道。`}
+            ? t`总上限 ${stopAt}% 停加仓。实例线是第二道。`
+            : t`总回撤 ${warnAt}% 警戒、${stopAt}% 停加仓。`}
         </p>
       ) : account.kind === 'off' || account.kind === 'idle' ? (
         <div className="kc-run-note-inline is-warn">
           <p>
             {account.kind === 'idle'
-              ? t`账户配了总回撤线（回撤 ${stopAt}% 停止加仓），眼下没在起作用。引擎给的原因：`
+              ? t`总回撤线 ${stopAt}% 未生效，引擎原因：`
               : t`账户没有总回撤线。引擎给的原因：`}
           </p>
           {account.reasons.map((reason) => {
@@ -71,12 +71,12 @@ export function AccountLineNotes({
       )}
       {sum &&
         (total === null ? (
-          <p className="kc-run-note-inline is-warn">{t`别的实例也带着回撤线，但引擎给的数不够（币种不同或没报），算不出合计。`}</p>
+          <p className="kc-run-note-inline is-warn">{t`其他实例线币种不同/未报，算不出合计。`}</p>
         ) : (
           <p className={`kc-run-note-inline${over ? ' is-warn' : ''}`}>
             {totalShare === null
-              ? t`各实例回撤线合计 ${total} ${unit}，没有账户权益，算不出占比。`
-              : t`各实例回撤线合计 ${total} ${unit}，账户权益的 ${totalShare}%。`}
+              ? t`合计 ${total} ${unit}，无权益算不出占比。`
+              : t`合计 ${total} ${unit}，占权益 ${totalShare}%。`}
             {over && t`超过了账户总回撤线。`}
           </p>
         ))}

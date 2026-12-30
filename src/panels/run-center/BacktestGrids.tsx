@@ -39,7 +39,7 @@ export function GridList({ rows, onPick }: { rows: Obj[]; onPick: (grid: string)
   if (rows.length === 0)
     return (
       <p className="kc-run-note-inline">
-        <Trans>还没有参数扫描结果。在引擎里跑 katana backtest grid 后记在这里。</Trans>
+        <Trans>还没有扫描结果。</Trans>
       </p>
     )
   return (
@@ -105,7 +105,7 @@ export function GridDetail({ doc }: { doc: Obj }) {
     <>
       <p className="kc-run-strategy-summary">
         <Trans>
-          策略 {strategy}，{symbol}，{from} 到 {to}。吃单费率 {taker}，滑点 {slippage} 基点
+          策略 {strategy} · {symbol} · {from}–{to} · 吃单 {taker} · 滑点 {slippage} 基点
         </Trans>
       </p>
       <p className="kc-run-warn">
@@ -198,12 +198,12 @@ function WalkForward({ report, times }: { report: Obj; times: (value: unknown) =
     <>
       <p className="kc-run-strategy-summary">
         <Trans>
-          滚动样本外：训练 {train} 天、测试 {test} 天，{first} 到 {last}
+          滚动样本外：训练 {train} 天、测试 {test} 天（{first}–{last}）
         </Trans>
       </p>
       <p className="kc-run-strategy-summary">
         <Trans>
-          样本外合计：总收益 {total}，年化 {cagr}，换手 {turnover}，手续费+滑点 {fees}，最大回撤 {drawdown}，夏普{' '}
+          样本外：收益 {total} · 年化 {cagr} · 换手 {turnover} · 费用 {fees} · 回撤 {drawdown} · 夏普{' '}
           {sharpe}
         </Trans>
       </p>

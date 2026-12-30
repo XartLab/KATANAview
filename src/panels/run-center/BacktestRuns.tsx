@@ -112,16 +112,16 @@ export function ReadError({
   if (outcome.code === 'no_connection')
     return (
       <p className="kc-run-note-inline is-warn" role="alert">
-        <Trans>还没有填 k-atana 文件夹：先在账户里加「策略引擎」连接。</Trans>
+        <Trans>还没填 k-atana 文件夹，先在账户加「策略引擎」。</Trans>
       </p>
     )
   return (
     <div className="kc-run-note-inline is-warn" role="alert">
       <p>
         {outcome.code === 'unsupported' && grid ? (
-          <Trans>这个版本的 k-atana 还没有参数扫描记录命令，更新 k-atana 后再看。</Trans>
+          <Trans>此版 k-atana 无扫描记录，更新后看。</Trans>
         ) : outcome.code === 'unsupported' ? (
-          <Trans>这个版本的 k-atana 还没有回测记录命令，更新 k-atana 后再看。</Trans>
+          <Trans>此版 k-atana 无回测记录，更新后看。</Trans>
         ) : (
           <Trans>没读到回测记录：</Trans>
         )}
@@ -222,7 +222,7 @@ export function RunDetail({ doc }: { doc: Obj }) {
     <>
       <p className="kc-run-strategy-summary">
         <Trans>
-          策略 {name}，本金 {capital} {currency}，资金费合计 {funding} {currency}（正数是收到）
+          策略 {name} · 本金 {capital} {currency} · 资金费 {funding} {currency}（正为收）
         </Trans>
       </p>
       {params !== '' && <p className="kc-run-strategy-meta">{params}</p>}
@@ -238,11 +238,11 @@ export function RunDetail({ doc }: { doc: Obj }) {
           <p className="kc-run-strategy-meta">
             {contracts ? (
               <Trans>
-                最近 {shown} 笔（共 {total} 笔），时间是 UTC，数量单位是张，盈亏不含资金费
+                最近 {shown}/{total} 笔（UTC，单位张，不含资金费）
               </Trans>
             ) : (
               <Trans>
-                最近 {shown} 笔（共 {total} 笔），时间是 UTC，盈亏不含资金费
+                最近 {shown}/{total} 笔（UTC，不含资金费）
               </Trans>
             )}
           </p>

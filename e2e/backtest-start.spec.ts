@@ -513,7 +513,7 @@ for (const [name, frame, message] of [
   [
     'unknown-param',
     catalog('2.0.0', { ...PROPERTIES, lookback: { ...PROPERTIES.lookback, minimum: 5 } }),
-    /引擎里的策略（版本 2\.0\.0）不认回测用的参数，没有启动。回看天数（天）填 1，不能小于 5/,
+    /策略（v2\.0\.0）不认回测参数，未启动。回看天数（天）填 1，不能小于 5/,
   ],
 ] as const)
   test(`backtest-start：对不上的不启动，写原因和下一步（${name}）`, async ({ page, engine, rig: _rig }) => {
@@ -690,7 +690,7 @@ test('backtest-start：额度档案坏了，回撤线存不下就不启动，写
   const dialog = dialogOf(page)
   await setDrawdown(page)
   await dialog.getByRole('button', { name: '启动', exact: true }).click()
-  await expect(dialog.getByRole('alert')).toContainText('限额和回撤线存不下，策略没有启动')
+  await expect(dialog.getByRole('alert')).toContainText('限额/回撤线存不下，未启动')
   await shot(page, 'budget-unavailable')
   expect(creates(engine)).toEqual([])
 })

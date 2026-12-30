@@ -150,7 +150,7 @@ describe('研究移交必须和模拟执行端的目录逐项核对', () => {
     expect(of(OLD)).toEqual([`引擎（版本 ${OLD}）的规则跟回测不同。年化不同。`])
     expect(of('1.0.92')).toEqual(['引擎（版本 1.0.92）的规则跟回测不同。年化不同。'])
     expect(of(UNKNOWN)).toEqual([
-      `认不出引擎（版本 ${UNKNOWN}）用哪套规则，这份代码没跟回测核对过。可能不同的地方：年化不同。`,
+      `认不出引擎 v${UNKNOWN} 的规则，未与回测核对。差异：年化不同。`,
     ])
   })
   it('引擎改了策略说明或参数的含义：算差别，写明现在和核对时各是什么', () => {
@@ -164,8 +164,8 @@ describe('研究移交必须和模拟执行端的目录逐项核对', () => {
     }
     const checked = researchPrefill({ ...catalog, strategies: [changed] }, draft, 'sandbox')
     expect(checked.ok && checked.differences).toEqual([
-      '引擎改了策略说明，现在是「突破两次才进」，核对时是「突破就进」',
-      '参数 bar 的说明改了，现在是「周期 · 分」，核对时是「K 线」',
+      '策略说明变了：「突破就进」→「突破两次才进」',
+      '参数 bar 说明变了：「K 线」→「周期 · 分」',
     ])
   })
   it('引擎多了回测没算的参数：列出名字和默认值', () => {
@@ -190,11 +190,11 @@ describe('研究移交必须和模拟执行端的目录逐项核对', () => {
       return result.ok ? '' : result.message
     }
     expect(messageOf({ id: 'other' })).toMatch(/清单里没有 trend。更新 k-atana/)
-    expect(messageOf({ attachable: false, reason: '只挂 A 股' })).toMatch(/不能启动 trend：只挂 A 股。换到/)
+    expect(messageOf({ attachable: false, reason: '只挂 A 股' })).toMatch(/引擎不能启动 trend：只挂 A 股。换执行端/)
     const refused = messageOf({}, { params: { bar: 1, lookback: 2 } })
     expect(refused).toContain('K 线填 1，要是文字')
     expect(refused).toContain('lookback填 2，这个策略没有这项参数')
-    expect(refused).toContain('没有启动')
+    expect(refused).toContain('未启动')
   })
   it('执行端不是模拟、合约不符、清单里没有、参数不能传递均不代选', () => {
     for (const other of [{ strategyId: 'unknown' }, { instrumentId: INSTRUMENTS[1] }, { params: { unknown: true } }]) {

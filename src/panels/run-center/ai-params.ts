@@ -9,11 +9,11 @@ export const AI_PARAMS: ReadonlySet<string> = new Set(['model_url', 'model', 'mo
 
 /** 变量名那一格下面常驻的说明。 */
 export const aiKeyNameHelp = (): string =>
-  t`只能留空，或填 AI_MODEL_KEY、AI_MODEL_KEY_后缀（大写字母、数字、下划线，后缀最多 32 个）`
+  t`留空或填 AI_MODEL_KEY[_后缀]，后缀≤32（大写/数字/下划线）。`
 
 /** 这个变量名能不能发给引擎；能是 null。message 里不带输入的值。 */
 export function aiKeyNameError(name: string): string | null {
-  return AI_KEY_ENV_NAME.test(name) ? null : t`这个名字不能用：只能留空，或 AI_MODEL_KEY、AI_MODEL_KEY_后缀`
+  return AI_KEY_ENV_NAME.test(name) ? null : t`名字不能用：留空或 AI_MODEL_KEY[_后缀]。`
 }
 
 // 能当变量名打进格子里的写法；能不能用另看 aiKeyNameError（打到一半的名字要留得住）
@@ -42,7 +42,7 @@ export function refusedAiInput(key: string, value: string): { message: string; c
   if (key === 'model_key_env') {
     if (AI_KEY_ENV_NAME.test(value)) return null
     if (looksLikeSecret(value))
-      return { message: t`这像是密钥本身，没有收下。这里只填环境变量名，如 AI_MODEL_KEY`, clear: true }
+      return { message: t`像密钥，没收下。只填变量名，如 AI_MODEL_KEY。`, clear: true }
     return ENV_NAME.test(value) ? null : { message: aiKeyNameError(value) ?? '', clear: false }
   }
   if (key === 'model_url' && (/^[^/]*\/\/[^/]*@/.test(value) || value.includes('?')))

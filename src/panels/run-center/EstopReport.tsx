@@ -151,7 +151,7 @@ function Report({
           )}
         </p>
       )}
-      <p className="kc-estop-note">{t`清单来自本机台账。引擎自己挂的单、在别处下的单，以引擎和交易所为准。`}</p>
+      <p className="kc-estop-note">{t`清单来自本机台账；其余以引擎/交易所为准。`}</p>
       <EstopScope />
     </section>
   )
@@ -191,7 +191,7 @@ function Headline({ record, accounts }: { record: EstopRecord; accounts: readonl
   return (
     <p className="kc-estop-head" data-tone={bad ? 'bad' : 'ok'} role={bad ? 'alert' : 'status'}>
       {naked > 0 && <strong>{t`${naked} 个仓位没有止损`}</strong>}
-      {reversible > 0 && <strong>{t`留着的单里有 ${reversible} 张触发后可能反向开仓或加仓`}</strong>}
+      {reversible > 0 && <strong>{t`${reversible} 张留单可能反向开仓/加仓`}</strong>}
       <strong>{open > 0 ? t`急停已执行，还有 ${open} 项没确认` : t`急停已执行，该撤的单都撤了`}</strong>
       <span>
         {formatDateTime(record.result?.at ?? record.askedAt)}
@@ -251,7 +251,7 @@ function Steps({
   const running = receipt?.running.join(', ') ?? ''
   const engineReason = {
     unconfirmed: t`未确认`,
-    none: t`本机服务没接策略引擎，没有发停止请求。另外在跑的引擎要单独去停`,
+    none: t`服务未接引擎，没发停止请求；其他引擎单独停。`,
     waiting: t`已请求暂停实例并停引擎，未确认：还没收到引擎回执`,
     failed: (receipt?.message ?? '').startsWith('not connected')
       ? t`未确认停止：引擎没开或没连上，停止请求没送到`
@@ -261,7 +261,7 @@ function Steps({
     acked: t`未确认停止：引擎收到了停止请求，还没看到它停下`,
     stopped: receipt?.stoppedAt ? t`引擎已停，没有实例在交易，${formatTime(receipt.stoppedAt)}` : '',
   }[engine]
-  const engineText = engine !== 'stopped' && running ? t`${engineReason}。还在跑的实例：${running}` : engineReason
+  const engineText = engine !== 'stopped' && running ? t`${engineReason}。还在跑：${running}` : engineReason
   const count = (fate: OrderFate) =>
     accounts.reduce((sum, group) => sum + group.rows.filter((row) => row.fate === fate).length, 0)
   const closing = accounts.reduce(
@@ -325,7 +325,7 @@ function Steps({
       </Step>
       {closing > 0 && (
         <Step tone="warn" name={t`平仓方向的单`}>
-          {t`${plural(closing, { one: '撤掉的单里有 # 张和仓位方向相反、没勾只减仓：当止盈挂的话，现在没有了', other: '撤掉的单里有 # 张和仓位方向相反、没勾只减仓：当止盈挂的话，现在没有了' })}`}
+          {t`${plural(closing, { one: '撤掉的单中有 # 张反向未勾只减仓：当止盈挂的话已没了', other: '撤掉的单中有 # 张反向未勾只减仓：当止盈挂的话已没了' })}`}
         </Step>
       )}
       {result.exchangeUnconfirmed && (
@@ -361,7 +361,7 @@ function WhereToCheck({ onOpen }: { onOpen: Open }) {
   const { t } = useLingui()
   return (
     <div className="kc-estop-check" role="group" aria-label={t`去哪核查`}>
-      <p>{t`先到交易所的网页或 App 看挂单和仓位，那里不经过本机服务。本机服务连上后，再看这几张表：`}</p>
+      <p>{t`先去交易所看挂单和仓位（不经本机服务），连上后再看下表：`}</p>
       {onOpen ? (
         <p>
           <Button size="sm" onClick={() => onOpen('orders')}>{t`订单表`}</Button>
@@ -443,12 +443,12 @@ function OrderRow({ row }: { row: EstopRow }) {
         ? t`撤单已发给交易所，还没收到结果`
         : row.reverse
           ? order.side === 'sell'
-            ? t`没确认只减仓：照现在的仓位和挂单，成交后最多会开出 ${formatAmount(row.reverse)} 空仓。要不要撤由你定`
-            : t`没确认只减仓：照现在的仓位和挂单，成交后最多会开出 ${formatAmount(row.reverse)} 多仓。要不要撤由你定`
+            ? t`只减仓未确认：成交后最多开 ${formatAmount(row.reverse)} 空仓，撤否你定`
+            : t`只减仓未确认：成交后最多开 ${formatAmount(row.reverse)} 多仓，撤否你定`
           : row.fate === 'kept'
             ? row.reduceOnly
               ? t`只会减仓，急停不撤`
-              : t`可能护着仓位，急停不撤。没确认只减仓：仓位先平掉的话，成交后会反向开仓`
+              : t`可能护仓不撤；先平仓会反向开仓。`
             : row.fate === 'gone'
               ? t`急停时留着，后来结束了：${now}`
               : row.fate === 'rejected'

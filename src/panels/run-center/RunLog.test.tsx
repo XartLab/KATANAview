@@ -63,7 +63,7 @@ describe('运行记录：每一步谁执行的', () => {
     expect(out).toContain('本机服务执行，按 ')
     expect(out).toContain('页面同步的来源选择取数')
     expect(out).toContain('页面执行')
-    expect(out).toContain('页面从没同步过来源选择，按服务默认')
+    expect(out).toContain('按服务默认来源取数')
   })
 
   it('等页面的那一步：运行还在跑写「等页面打开 · 已等」与打开后会接着跑；运行结束了写没等到', () => {

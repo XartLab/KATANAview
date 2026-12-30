@@ -70,7 +70,7 @@ describe('停下以后还留着什么', () => {
     const out = html(<StopLeftovers snapshot={stopped} current instanceId="a" />)
     expect(out).toContain('不会平仓')
     expect(out).toContain('@ 55')
-    expect(out).toContain('没有策略再管')
+    expect(out).toContain('无策略管')
     expect(out).toContain('没成交的入场单')
     expect(out).toContain('不归这个实例')
     expect(out).not.toContain('没有任何保护')
@@ -87,7 +87,7 @@ describe('停下以后还留着什么', () => {
 
   it('模拟撮合：停掉引擎仓位会保留，不写成清掉（k-atana#3853）', () => {
     const out = html(<StopLeftovers snapshot={stopped} current instanceId="a" />)
-    expect(out).toContain('仓位会保留')
+    expect(out).toContain('停引擎仓位保留')
     expect(out).not.toContain('清掉')
   })
 
@@ -121,7 +121,7 @@ describe('停下以后还留着什么', () => {
       html(<StopLeftovers snapshot={empty} current={false} instanceId="a" />),
       html(<StopLeftovers snapshot={null} current={false} />),
     ])
-      expect(out).toContain('不知道停止后会留下什么')
+      expect(out).toContain('停止后果不明')
     expect(html(<StopLeftovers snapshot={stopped} current={false} instanceId="a" />)).toContain('最后一次读到的')
   })
 
@@ -144,7 +144,7 @@ describe('停下以后还留着什么', () => {
   it('常驻提示：实盘指向交易所，快照过期要说', () => {
     const real = snapshot({ positions: [position('EXTERNAL')] }, 'okx-demo')
     const out = html(<Unattended snapshot={real} current={false} />)
-    expect(out).toContain('1 个仓位没有在跑的策略管')
+    expect(out).toContain('1 个仓位无策略管')
     expect(out).toContain('交易所的网页')
     expect(out).toContain('快照过期')
   })

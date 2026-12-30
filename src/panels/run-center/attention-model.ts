@@ -185,7 +185,7 @@ export function attentionItems(
     const reason = mine[0].reason
     items.push({
       key: `reject:${id}`,
-      text: t`${id} 有 ${count} 笔下单被网关拒，最近拦在${check}：${reason}`,
+      text: t`${id} 有 ${count} 笔下单被拒（${check}：${reason}）`,
       at: mine[0].at,
       instanceId: locate(id),
     })
@@ -199,7 +199,7 @@ export function attentionItems(
     const source = interventionSourceName(mine[0].source)
     items.push({
       key: `intervention:${key}`,
-      text: t`${source}发的「${action}」失败 ${count} 次，见干预记录`,
+      text: t`${source}「${action}」失败 ${count} 次，见干预记录`,
       at: mine[0].recordedAt,
       instanceId: null,
     })

@@ -164,7 +164,7 @@ const connected = (snapshot: EngineSnapshot = SNAPSHOT): EngineState => ({
 describe('运行中心', () => {
   afterEach(() => resetEngineProcess())
   it('快照过期或断开：页头写明下面是最后一次读到的', () => {
-    const stale = '引擎数据过期或连接断了'
+    const stale = '数据过期/断开'
     expect(render(connected())).not.toContain(stale)
     const old = connected()
     expect(render({ ...old, view: { ...old.view!, receivedAt: NOW - 3_600_000 } })).toContain(stale)
@@ -204,7 +204,7 @@ describe('运行中心', () => {
   it('没有引擎：空态写怎么起引擎，不画假数据，头上不摆停止钮（#2355）', () => {
     const html = render({ view: null, message: '本机服务已断开', stop: { status: 'idle' } })
     expect(html).toContain('没有引擎的数据')
-    expect(html).toContain('katana.py engine')
+    expect(html).toContain('启动引擎节点')
     expect(html).not.toContain('kc-run-plan')
     expect(html).not.toContain('停止引擎')
   })
@@ -380,7 +380,7 @@ describe('运行中心', () => {
     })
     expect(html).toContain('引擎没在运行')
     expect(html).toMatch(/<button[^>]*>重试<\/button>/)
-    expect(html).toContain('katana.py engine')
+    expect(html).toContain('启动引擎节点')
     expect(html).toMatch(/<details[^>]*><summary>详情<\/summary><pre>cannot reach the engine: connect ECONNREFUSED/)
     // 灯旁的说明不带原始报错。
     expect(html).not.toMatch(/kc-run-detail">[^<]*ECONNREFUSED/)
@@ -433,7 +433,7 @@ describe('运行中心', () => {
 
   it('停止没确认：写「引擎未确认停止」和原因', () => {
     const html = render({ ...connected(), stop: { status: 'failed', at: NOW, message: '引擎桥没有连上' } })
-    expect(html).toContain('引擎未确认停止')
+    expect(html).toContain('未确认停止')
     expect(html).toContain('引擎桥没有连上')
   })
 

@@ -234,7 +234,7 @@ describe('启动预估', () => {
     })
     expect(html).toContain('数量低于最小下单量')
     expect(html).toContain('这个策略没有止损')
-    expect(html).toContain('超过单笔名义上限：这样启动，开仓单会被引擎拦下')
+    expect(html).toContain('超单笔上限会被拦')
     expect(html).not.toContain('止损价')
   })
 
@@ -247,19 +247,19 @@ describe('启动预估', () => {
     const html = render(<PreviewEstimate result={late} pending={false} onRetry={() => {}} />)
     expect(html).toContain('先不能启动：no preview')
     expect(html).toContain('重新预估')
-    expect(render(<PreviewEstimate result={none} pending={false} />)).toContain('按你能接受的单笔金额和总持仓自己填')
+    expect(render(<PreviewEstimate result={none} pending={false} />)).toContain('算不出第一笔开多大，无建议值，自己填')
   })
 
   it('挂上了但限额没生效：写明引擎报的是什么、停下没有', () => {
     const base = { id: 'Trend-sol', message: 'timeout' }
-    expect(limitsNotApplied({ ...base, paused: true, applied: null })).toContain('没有报限额）。已替你暂停它')
+    expect(limitsNotApplied({ ...base, paused: true, applied: null })).toContain('没有报限额），已暂停')
     expect(
       limitsNotApplied({
         ...base,
         paused: false,
         applied: { maxNotional: null, maxPositionNotional: '5', drawdownStop: null },
       }),
-    ).toContain('最大仓位（金额） 5 · 回撤线 没设），替你暂停也没成功：timeout。请马上')
+    ).toContain('回撤线 没设），暂停也失败：timeout。立刻在列表停掉它')
   })
 
   it('预估不了写原因', () => {
@@ -338,7 +338,7 @@ describe('出场设置', () => {
     expect(changedExits(closed, set, own)).toEqual({ volumeTop: null })
     const opened = { ...exitDraftOf(none), volumeTop: { on: true, count: '1', picked: [] } }
     expect(changedExits(opened, none, own)).toEqual({})
-    expect(exitSummary(set)).toEqual(['只在成交额前 1 名开新仓（候选 2 个）'])
+    expect(exitSummary(set)).toEqual(['成交额前 1 开新仓（共 2 个）'])
   })
 
   it('按成交额挑品种：默认没勾；只对 OKX 永续给，旧引擎直说', () => {
@@ -384,8 +384,8 @@ describe('出场设置', () => {
     const limits = { ...none, maxHoldMinutes: '240', takeProfitSteps: '0.05:0.5,0.1:0.5' }
     const live = status(instance({ consecutiveLosses: 2, holdings: hold(90 * 60_000) }), strategy({ limits }))
     expect(live).toContain('现在连亏 2 笔')
-    expect(live).toContain('还有 1 小时 30 分钟 到最长持仓时间')
-    expect(live).toContain('走过 1 档，共 2 档')
+    expect(live).toContain('离最长持仓还剩 1 小时 30 分钟')
+    expect(live).toContain('分批止盈 1/2 档')
     expect(status(instance({ holdings: hold(null) }), strategy({ limits }))).toContain('开仓时间不明')
     expect(status(instance({ holdings: hold(null) }), strategy({ limits: none }))).toContain('没设最长持仓时间')
     const old = status(instance(), strategy({ limits }))
@@ -405,14 +405,14 @@ describe('出场设置', () => {
   it('本来就不设的写法不同、不标黄；没有另一句「这个策略没有止损」', () => {
     const noStop = [{ instrumentId: 'BTC-USDT-SWAP.OKX', reason: '没设回撤线', byDesign: true }]
     const html = status(instance({ noStop }), strategy({ placesStop: false }))
-    expect(html).toContain('BTC-USDT-SWAP.OKX：这个策略本来就不设场上止损，没设回撤线')
+    expect(html).toContain('BTC-USDT-SWAP.OKX：本就不设场上止损，没设回撤线')
     expect(html).not.toContain('这个策略没有止损')
-    expect(html).not.toMatch(/is-warn">[^<]*本来就不设/)
+    expect(html).not.toMatch(/is-warn">[^<]*本就不设/)
   })
 
   it('没挂保护止损的品种照引擎原因写；空数组和旧引擎什么都不写', () => {
     const reason = '持仓里没有本策略委托号成交的数量'
-    const line = `BTC-USDT-SWAP.OKX：没挂场上保护止损，${reason}`
+    const line = `BTC-USDT-SWAP.OKX：无场上止损，${reason}`
     const row = instance({ noStop: [{ instrumentId: 'BTC-USDT-SWAP.OKX', reason, byDesign: false }] })
     expect(status(row, strategy())).toContain(line)
     for (const quiet of [instance({ noStop: [] }), instance()]) {
@@ -482,11 +482,11 @@ describe('启动时的回撤线', () => {
 
   it('写明建议值合多少、总线开没开', () => {
     expect(notes()).toContain('建议值，可改：1500 USDT，账户权益的 15%')
-    expect(notes()).toContain('10% 警戒、15% 停止加仓')
+    expect(notes()).toContain('10% 警戒、15% 停加仓')
     expect(notes({ gate: gate({ stopPct: null, missing: ['没配'] }) })).toContain('账户没有总回撤线')
-    expect(notes({ gate: gate({ status: 'unknown', missing: ['没权益'] }) })).toContain('眼下没在起作用')
+    expect(notes({ gate: gate({ status: 'unknown', missing: ['没权益'] }) })).toContain('未生效')
     const stopped = notes({ gate: gate({ status: 'stopped', missing: ['没权益'] }) })
-    expect(stopped).toContain('已经到了：引擎停止加仓')
+    expect(stopped).toContain('已到：停加仓')
     expect(stopped).not.toContain('账户没有总回撤线')
     expect(notes({ gate: gate({ missing: ['执行模式 replay 没有实时回撤闸'] }) })).not.toContain('katana.toml')
     expect(notes({ gate: undefined })).toContain('不能确认账户有没有总回撤线')
@@ -494,7 +494,7 @@ describe('启动时的回撤线', () => {
 
   it('合计超过账户总回撤线时提醒，不超过不提', () => {
     const html = notes({ instances: [carrying('1000')] })
-    expect(html).toContain('各实例回撤线合计 2500 USDT，账户权益的 25%')
+    expect(html).toContain('合计 2500 USDT，占权益 25%')
     expect(html).toContain('超过了账户总回撤线')
     expect(notes({ instances: [carrying('0')], line: '100' })).not.toContain('超过了账户总回撤线')
     expect(notes({ instances: [carrying('1000', 'USD')] })).toContain('算不出合计')

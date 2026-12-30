@@ -42,10 +42,10 @@ describe('账户回撤线设置', () => {
     const sandbox = { ...gate, missing: ['执行模式 sandbox 没有实时回撤闸'] }
     const message = '已写入, 下一次账户快照起生效'
     for (const out of [html(<SaveEffect gate={sandbox} />), html(<ReplyNote gate={sandbox} message={message} />)]) {
-      expect(out).toContain('沙盒没有实时回撤闸，用同一个工作区跑模拟盘或实盘时生效')
+      expect(out).toContain('沙盒无实时回撤闸，同工作区实盘才生效')
       expect(out).not.toContain('下一次账户快照')
     }
-    expect(html(<SaveEffect gate={gate} />)).toContain('下一次账户快照起生效')
+    expect(html(<SaveEffect gate={gate} />)).toContain('下次快照生效')
     expect(html(<ReplyNote gate={gate} message={message} />)).toContain(message)
   })
 
@@ -83,7 +83,7 @@ describe('账户回撤线设置', () => {
     )
     expect(gateReasonHint('别的原因', true)).toBeNull()
     expect(html(<DrawdownGate current gate={{ ...gate, missing: ['执行模式 replay 没有实时回撤闸'] }} />)).toContain(
-      '改线或改配置都不会让它起作用',
+      '改配置也没用',
     )
   })
 })

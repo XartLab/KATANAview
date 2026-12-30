@@ -417,7 +417,7 @@ describe('参数只读', () => {
     )
     expect(html).toContain('入场周期')
     expect(html).toContain('<dd>20</dd>')
-    expect(html).toContain('引擎还不支持运行中改参数')
+    expect(html).toContain('运行中不能改参数')
     expect(html).not.toContain('<input')
     expect(html).not.toContain('保存参数')
   })

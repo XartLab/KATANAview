@@ -29,8 +29,8 @@ export function BotStatus({ state, short = false }: { state: BotState; short?: b
       case 'auth':
         if (short) return t`凭证不对`
         return state.code === null
-          ? t`凭证不对：BotID 或 Secret 有误`
-          : t`凭证不对：BotID 或 Secret 有误（errcode ${state.code}）`
+          ? t`BotID/Secret 不对`
+          : t`BotID/Secret 不对（errcode ${state.code}）`
       case 'kicked':
         if (short) return t`被别处挤下线（不自动抢回）`
         return t`被别处的连接挤下线了：同一个机器人只能连一处，不会自动抢回`

@@ -9,9 +9,9 @@ export function SignalFileNote({ exec }: { exec: string }) {
   const folder = `<${t`实例号`}>.signals`
   return (
     <div className="kc-run-note-inline is-warn">
-      <p>{t`这版没有接收 TradingView webhook 的地址，只认本机收件目录里的信号文件。`}</p>
+      <p>{t`不支持 TradingView webhook，只认本机信号文件。`}</p>
       <p>
-        {t`启动后引擎在它的状态目录里建一个收件文件夹，把 *.json 文件放进去。文件夹名：`} <code>{folder}</code>
+        {t`把 *.json 放进收件文件夹。文件夹名：`} <code>{folder}</code>
       </p>
       {exec === 'sandbox' && (
         <p>
@@ -21,7 +21,7 @@ export function SignalFileNote({ exec }: { exec: string }) {
       <p>
         {t`一个文件一个信号，只能有这两个字段：`} <code>{EXAMPLE}</code>
       </p>
-      <p>{t`buy 买一份，sell 全部卖出。先用别的扩展名写好再改名；time 比现在早超过 60 秒的不执行。`}</p>
+      <p>{t`buy 买一份、sell 全卖；time 早超 60 秒不执行。先写别扩展名再改名。`}</p>
     </div>
   )
 }
