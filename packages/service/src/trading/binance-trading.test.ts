@@ -322,6 +322,46 @@ describe('止损、止盈止损', () => {
     await until(() => stops().length === 0, '止损撤了')
     expect(takes()).toEqual([66000])
   })
+
+  it.each([
+    ['随入场单带的', { takeProfit: '65000', stopLoss: '55000' }],
+    ['后来在仓位上设的', {}],
+  ])('%s止盈止损：两边一起去掉、去掉一边同时改另一边，都不漏撤', async (_name, exits) => {
+    const rig = await start()
+    const placed = await rig.place({ type: 'market', ...exits })
+    await stateIs(rig, placed.id, 'filled')
+    await until(() => rig.trades().length === 1, '持仓进台账')
+    const book = rig.fake.accounts[0]!
+    const stops = () => book.algos.filter((item) => item.status === 'NEW').map((item) => Number(item.trigger))
+    const takes = () => book.orders.filter((item) => item.status === 'NEW').map((item) => Number(item.price))
+    const set = (change: object) =>
+      rig.send('protection.set', { account: rig.accountOf(0)!.id, instrument: PERP, ...change })
+    if (!('stopLoss' in exits)) await set({ takeProfit: '65000', stopLoss: '55000' })
+    await until(() => stops().length === 1 && takes().length === 1, '止盈止损挂上')
+    expect(JSON.stringify(await set({ takeProfit: null, stopLoss: '54000' }))).toContain('"ok":true')
+    await until(() => stops().join() === '54000' && takes().length === 0, '止损改了，止盈撤了')
+    expect(JSON.stringify(await set({ takeProfit: '66000' }))).toContain('"ok":true')
+    await until(() => takes().join() === '66000', '止盈又挂上')
+    expect(JSON.stringify(await set({ takeProfit: null, stopLoss: null }))).toContain('"ok":true')
+    await until(() => stops().length + takes().length === 0, '两张都撤了')
+  })
+
+  it('加过仓、原来的止损盖不住整个仓位：不另挂一张，说明要逐单改', async () => {
+    const rig = await start()
+    await stateIs(rig, (await rig.place({ type: 'market', stopLoss: '54000' })).id, 'filled')
+    const book = rig.fake.accounts[0]!
+    const stops = () => book.algos.filter((item) => item.status === 'NEW').map((item) => Number(item.trigger))
+    await until(() => stops().length === 1, '止损挂上')
+    await stateIs(rig, (await rig.place({ type: 'market' })).id, 'filled')
+    await until(() => rig.trades().length === 2, '加仓进台账')
+    const set = await rig.send('protection.set', {
+      account: rig.accountOf(0)!.id,
+      instrument: PERP,
+      stopLoss: '53000',
+    })
+    expect(JSON.stringify(set)).toContain('multiplePaperExits')
+    expect(stops()).toEqual([54000])
+  })
 })
 
 describe('没有回话', () => {
