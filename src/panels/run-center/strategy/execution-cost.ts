@@ -9,6 +9,7 @@ import {
   type Fee,
   type InstrumentKind,
 } from '@katanaview/ledger'
+import { venueOf } from './execution-monitor'
 
 // 同类订单哪批更贵（#1992）。纯函数：输入是已核对过的逐笔成交，输出按基准类型和计价币分开的汇总与分组。
 // 口径：买 +1、卖 −1；滑点基点 = 方向 ×（成交价 − 基准价）÷ 基准价 × 10000，正数是多付；
@@ -235,8 +236,11 @@ export function costReport(fills: readonly CostFill[], options: { truncated?: bo
 // ---- 分组 ----
 
 // 日报按 UTC 日结算。各实例独立算订单与手续费，只有同计价币、同基准的损耗率才相互排序。
-export function dailyCosts<T>(instances: ReadonlyMap<T, readonly CostFill[]>, now: number) {
-  const start = Math.floor(now / 86_400_000) * 86_400_000
+export function dailyCosts<T>(instances: ReadonlyMap<T, readonly CostFill[]>, now: number, day?: number) {
+  const utcDay = (time: number) => Math.floor(time / 86_400_000) * 86_400_000
+  const start = utcDay(day ?? now)
+  const end = Math.min(start + 86_400_000, now + 1)
+  const days = new Set<number>()
   const rows: { instance: T; section: CostSection }[] = []
   let untimed = 0
   for (const [instance, fills] of instances) {
@@ -245,7 +249,9 @@ export function dailyCosts<T>(instances: ReadonlyMap<T, readonly CostFill[]>, no
         untimed++
         return false
       }
-      return time >= start && time <= now
+      if (time > now || time < 0 || time > 8_640_000_000_000_000) return false
+      days.add(utcDay(time))
+      return time >= start && time < end
     })
     const { sections, feeSections } = costReport(today)
     for (const section of [...sections, ...feeSections]) rows.push({ instance, section })
@@ -256,7 +262,47 @@ export function dailyCosts<T>(instances: ReadonlyMap<T, readonly CostFill[]>, no
       a.basis.localeCompare(b.basis) ||
       compareRate(b.stats.costBps, a.stats.costBps),
   )
-  return { period: [start, now + 1] as const, rows, untimed }
+  return {
+    period: [start, end] as const,
+    rows,
+    untimed,
+    days: [...days].filter((d) => d < utcDay(now)).sort((a, b) => b - a),
+  }
+}
+
+export type DailyDimension = 'venue' | 'instrument' | 'hour'
+type DailyRow<T> = { instance: T; section: CostSection }
+
+// 同一订单可能在多个实例重号。先在各实例里分组和去重，再按币种、基准合并金额。
+export function dailyBreakdown<T>(rows: DailyRow<T>[], period: readonly [number, number], dimension: DailyDimension) {
+  const buckets = new Map<string, { value: string; members: DailyRow<T>[] }>()
+  for (const { instance, section } of rows) {
+    const groups = groupCosts(section.rows, [dimension], (ms) => new Date(ms).getUTCHours())
+    for (const { labels, rows: fills, stats } of groups) {
+      const value = labels[dimension]!
+      const key = JSON.stringify([section.currency, section.basis, value])
+      const members = buckets.get(key)?.members ?? []
+      members.push({ instance, section: { ...section, rows: fills, stats } })
+      buckets.set(key, { value, members })
+    }
+  }
+  return [...buckets]
+    .map(([key, { value, members }]) => {
+      const { basis, currency } = members[0].section
+      // 日报与时段都按 UTC 分组，右端开区间和下钻使用同一边界。
+      const start = period[0] + hourStart(new Date(members[0].section.rows[0].fill.time!).getUTCHours()) * 3_600_000
+      const range = dimension === 'hour' ? ([start, Math.min(period[1], start + 6 * 3_600_000)] as const) : period
+      const stats = statsOf(members.flatMap((m) => m.section.rows))
+      stats.orders = members.reduce((n, m) => n + m.section.stats.orders, 0)
+      return { key, members, value, range, basis, currency, stats }
+    })
+    .sort(
+      (a, b) =>
+        a.currency.localeCompare(b.currency) ||
+        a.basis.localeCompare(b.basis) ||
+        compare(b.stats.cost, a.stats.cost) ||
+        a.value.localeCompare(b.value),
+    )
 }
 
 export type SizeBucket = 'none' | '<1k' | '1k-10k' | '10k-100k' | '>100k'
@@ -276,13 +322,12 @@ export function hourIn(timeZone: string): (ms: number) => number {
   return (ms) => Number(format.format(ms))
 }
 
+const hourStart = (hour: number) => Math.floor(hour / 6) * 6
 const hourBucket = (time: number | null, hourOf: (ms: number) => number): HourBucket => {
   if (time === null) return 'none'
-  const start = Math.floor(hourOf(time) / 6) * 6
+  const start = hourStart(hourOf(time))
   return `${String(start).padStart(2, '0')}-${String(start + 6).padStart(2, '0')}` as HourBucket
 }
-
-const venueOf = (instrument: string) => instrument.split('.').at(-1) ?? instrument
 
 export type CostGroup = {
   key: string

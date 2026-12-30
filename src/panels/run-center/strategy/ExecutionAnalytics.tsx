@@ -19,14 +19,14 @@ import { useCostBasisLabels, useCostExclusions } from './use-cost-exclusions'
 import { feeItemsText } from '../../ledger-tables/ledger-view'
 import { costReport } from './execution-cost'
 import { executionTotals, type ExecutionMetric } from './execution-insight'
-import { executionIssues, executionRows, venueOf, venueQuality } from './execution-monitor'
+import { executionIssueCounts, executionIssues, executionRows, venueOf, venueQuality } from './execution-monitor'
 import { useDisplayZone } from '../../../time/use-display-zone'
 import { zoneOffsetLabel } from '../../../time/zone'
 import { formatDateTime, formatTime } from '../../../time/format'
 import { venueLabel, volumeBins, marketColor, marketBreakdown, volumeMetric } from './market-breakdown'
 import { orderKey } from './selection'
 import type { StrategyView } from './types'
-import { StrategyContributions } from './StrategyContributions'
+import { StrategyContributions, type CostSlice } from './StrategyContributions'
 import { ExecutionIssues } from './ExecutionIssues'
 import { VenueResults } from './VenueResults'
 import { OrderJourney } from './OrderJourney'
@@ -115,6 +115,7 @@ function ExecutionBody({ view: source, pickInstance, controls, initialPage, moni
   const page = source.instances?.length ? requestedPage : 'assets'
   const [metric, setMetric] = useState('')
   const [sectionId, setSection] = useState('')
+  const [costSlice, setCostSlice] = useState<CostSlice>({ dimension: 'strategy' })
   const [threshold, setThreshold] = useState('')
   const deadline = threshold && Number(threshold) > 0 ? Number(threshold) * 1000 : null
   const { selected, costFills } = source
@@ -162,14 +163,15 @@ function ExecutionBody({ view: source, pickInstance, controls, initialPage, moni
     stalled: t`超过未更新时长`,
   }
   const issues = executionIssues(view.instances ?? [], view.now ?? 0, deadline)
+  const counts = executionIssueCounts(issues)
   const resetScope = () => {
     setMetric('')
     setSection('')
     setJourney(false)
   }
-  const inspect = (id: string, symbol?: string, window?: readonly [number, number]) => {
+  const inspect = (id: string, symbol?: string, window?: readonly [number, number], venue?: string) => {
     resetScope()
-    data.inspect(id, symbol, window)
+    data.inspect(id, symbol, window, venue)
     setPage('market')
   }
   const money = (n: string) => dec(n).toFormat(2)
@@ -277,14 +279,17 @@ function ExecutionBody({ view: source, pickInstance, controls, initialPage, moni
             setPage('issues')
           }}
         >
-          {t`异常订单`} · {issues.length}
+          {t`异常订单`} · {t`待处理`} {counts.active}
         </Button>
         {controls}
       </div>
+      {(page === 'market' || page === 'strategy') && view.failedPrices ? (
+        <Button size="sm" onClick={view.retryPrices}>{t`重试 ${view.failedPrices} 条失败的行情查询`}</Button>
+      ) : null}
       {(page === 'issues' || page === 'orders') && (
         <div className="kc-cost-chips">
           <strong>
-            {t`需核查的机器人`} · {new Set(issues.map((x) => x.instance.id)).size}
+            {t`需核查的机器人`} · {counts.robots}
           </strong>
           <label>
             {t`未更新秒数`}{' '}
@@ -304,9 +309,11 @@ function ExecutionBody({ view: source, pickInstance, controls, initialPage, moni
       ) : page === 'strategy' ? (
         <StrategyContributions
           view={view}
+          slice={costSlice}
+          onSlice={setCostSlice}
           select={inspect}
-          openCosts={(id, source, range) => {
-            inspect(id, undefined, range)
+          openCosts={(id, source, range, symbol, venue) => {
+            inspect(id, symbol, range, venue)
             setSection(key(source))
             setMetric(source.basis === 'none' ? 'fees' : 'cost')
           }}

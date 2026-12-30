@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Datafeed, Trade, TradeCoverage } from '@katanaview/chart'
-import { canon, dec, parseDec, ZERO } from '@katanaview/ledger'
+import { canon, dec, parseDec, ZERO, type Dec } from '@katanaview/ledger'
+import { parseSymbolRef } from '@katanaview/market/catalog'
+import { isTradingDay, localClock } from '@katanaview/market/rules'
 import { loadTradeWindow } from '../../kit/trade-window'
 import type { CostFill } from './execution-cost'
 import { done, type ExecutionRow } from './execution-monitor'
@@ -75,11 +77,29 @@ export function orderWindow(rows: readonly ExecutionRow[], selection: ExecutionR
   }
 }
 
+function sameBook(a: Trade['after'], b: Trade['after']) {
+  return a?.bid === b?.bid && a?.ask === b?.ask && a?.bidSize === b?.bidSize && a?.askSize === b?.askSize
+}
+
+function isEligible(side: WindowSpec['side'], limit: Dec | null, price: number | string) {
+  return !limit || (side === 'buy' ? limit.gte(price) : limit.lte(price))
+}
+
+function eligibleAt(w: Pick<WindowSpec, 'side' | 'limit' | 'changes'>, time: number, price: string) {
+  let limit = w.limit
+  for (const change of w.changes ?? []) {
+    if (change.time === time) return null
+    if (change.time > time) break
+    limit = change.limit
+  }
+  return isEligible(w.side, parseDec(limit), price)
+}
+
 /** 逐笔是否满足母单限价，与档案是否完整是两件事。 */
 function observedPrints(w: WindowSpec, prints: readonly Trade[]) {
-  const seen = new Set<string>()
+  const seen = new Map<string, Trade>()
+  const conflicts = new Set<string>()
   let invalid = 0
-  const sorted: Trade[] = []
   for (const print of prints) {
     const { time, id, amount, price } = print
     if (time < w.start || time > w.end) continue
@@ -94,10 +114,24 @@ function observedPrints(w: WindowSpec, prints: readonly Trade[]) {
       invalid++
       continue
     }
-    if (seen.has(id)) continue
-    seen.add(id)
-    sorted.push(print)
+    const prior = seen.get(id)
+    if (prior) {
+      if (
+        prior.time !== time ||
+        prior.price !== price ||
+        prior.amount !== amount ||
+        prior.side !== print.side ||
+        !sameBook(prior.before, print.before) ||
+        !sameBook(prior.after, print.after)
+      )
+        conflicts.add(id)
+      continue
+    }
+    seen.set(id, print)
   }
+  // 相同页边界可重复；同号不同值不能随便保留第一笔作为真实成交。
+  invalid += conflicts.size
+  const sorted = [...seen.values()].filter((p) => !conflicts.has(p.id))
   sorted.sort((a, b) => a.time - b.time)
   const changes = w.changes ?? []
   let i = 0,
@@ -109,7 +143,7 @@ function observedPrints(w: WindowSpec, prints: readonly Trade[]) {
     // 两种回报在同一毫秒，无法从本机存档判断它们的先后。
     const tied = next?.time === print.time
     if (tied) ambiguous++
-    const eligible = tied ? null : !limit || (w.side === 'buy' ? limit.gte(print.price) : limit.lte(print.price))
+    const eligible = tied ? null : isEligible(w.side, limit, print.price)
     return { print, eligible, limit: limit?.toString() ?? null, until: next?.time ?? w.end }
   })
   const trades = tape.filter((item) => item.eligible).map((item) => item.print)
@@ -155,7 +189,16 @@ export function intervalSnapshot(w: WindowSpec, prints: readonly Trade[], covera
     coverage.gaps.length === 0 &&
     !observed.ambiguous &&
     !observed.invalid
-  return { ...observed, coverage, verified, bench: verified ? averages(w, observed) : null }
+  const total = observed.tape.reduce((n, { print }) => n.plus(String(print.amount)), ZERO)
+  const eligible = observed.trades.reduce((n, print) => n.plus(String(print.amount)), ZERO)
+  return {
+    ...observed,
+    window: w,
+    coverage,
+    verified,
+    bench: verified ? averages(w, observed) : null,
+    volume: { total: canon(total), eligible: canon(eligible) },
+  }
 }
 
 /** 先查覆盖，以免读取中途刚补齐的档案误作本次逐笔已完整。覆盖接口不可用也保留实际成交。 */
@@ -276,4 +319,297 @@ export function intervalMismatch(w: WindowSpec, fills: readonly CostFill[], fill
   if (fills.some((f) => !f.spec?.quote || f.spec.kind === 'inverse' || !parseDec(f.spec.contractSize)?.gt(0)))
     return 'spec'
   return null
+}
+
+type Snapshot = ReturnType<typeof intervalSnapshot>
+
+type ParticipationIssue =
+  | 'coverage'
+  | 'quantity'
+  | 'empty'
+  | 'window'
+  | 'spec'
+  | 'identity'
+  | 'limit'
+  | 'ambiguous'
+  | 'noMarket'
+  | 'noEligible'
+  | 'exceeds'
+
+type Participation = {
+  issue: ParticipationIssue | null
+  own: string | null
+  totalPct: string | null
+  eligiblePct: string | null
+}
+
+// 同一母单可跨多张子单成交，不能用子单的多报补另一张的漏报。只核对所选分支的叶订单。
+function verifyOwners(
+  rows: readonly ExecutionRow[],
+  selected: ExecutionRow,
+  fills: readonly CostFill[],
+  w: WindowSpec,
+) {
+  const keys = leafKeys(rows, selected)
+  const leaves = new Map(rows.filter((row) => keys.has(row.key)).map((row) => [row.key, row]))
+  const seen = new Set<string>()
+  const tradeIds = new Set<string>()
+  const amounts = new Map<string, Dec>()
+  const childTerms = new Map<string, NonNullable<ReturnType<typeof limitsOf>>>()
+  for (const fill of fills) {
+    const leaf = leaves.get(fill.order)
+    if (
+      !leaf ||
+      leaf.children.length ||
+      !fill.key ||
+      seen.has(fill.key) ||
+      (fill.tradeId && tradeIds.has(fill.tradeId)) ||
+      (fill.ledgerOrderId && leaf.order.ledgerId && fill.ledgerOrderId !== leaf.order.ledgerId)
+    )
+      return 'identity'
+    const { submittedAt, endTime } = leaf.order
+    if ((submittedAt != null && fill.time! < submittedAt) || (endTime != null && fill.time! > endTime)) return 'window'
+    // 分母遵循母单限价，但自身回报还必须满足实际执行的子单条款。
+    const o = leaf.order
+    if (o.parentClientId || o.parentLedgerId) {
+      if (
+        o.instrumentId !== w.instrument ||
+        o.orderSide !== (w.side === 'buy' ? 'BUY' : 'SELL') ||
+        submittedAt == null ||
+        !Number.isSafeInteger(submittedAt)
+      )
+        return 'window'
+      let terms = childTerms.get(leaf.key)
+      if (!terms) {
+        if (o.orderType !== 'MARKET' && !(o.orderType === 'LIMIT' && parseDec(o.price)?.gt(0))) return 'limit'
+        const limits = limitsOf(o, submittedAt, endTime ?? w.end)
+        if (!limits) return 'ambiguous'
+        terms = limits
+        childTerms.set(leaf.key, terms)
+      }
+      const within = eligibleAt({ side: w.side, ...terms }, fill.time!, fill.price)
+      if (within === null) return 'ambiguous'
+      if (!within) return 'limit'
+    }
+    seen.add(fill.key)
+    if (fill.tradeId) tradeIds.add(fill.tradeId)
+    amounts.set(leaf.key, (amounts.get(leaf.key) ?? ZERO).plus(fill.qty))
+  }
+  for (const key of keys) {
+    const quantity = leaves.get(key)?.filled
+    if (quantity == null || !(amounts.get(key) ?? ZERO).eq(quantity)) return 'quantity'
+  }
+  return null
+}
+
+/**
+ * Talos 的执行期参与率以全市场成交量为分母，另列仅满足母单限价的口径。
+ * 本地只读同场所同品种。行情 Trade.amount 已按标的数量归一，台账 fill.qty 可能是合约张数。
+ * 镜像引擎在 costFillsOf 中已折成基础数量、contractSize 为 1，不能重复乘目录乘数。
+ */
+export function volumeParticipation(
+  snapshot: Snapshot,
+  fills: readonly CostFill[],
+  rows: readonly ExecutionRow[],
+  selected: ExecutionRow,
+  rawQuantity = false,
+): Participation {
+  const unavailable = (issue: ParticipationIssue, own: string | null = null): Participation => ({
+    issue,
+    own,
+    totalPct: null,
+    eligiblePct: null,
+  })
+  const w = snapshot.window
+  if (snapshot.ambiguous) return unavailable('ambiguous')
+  if (!snapshot.verified) return unavailable('coverage')
+  const mismatch = intervalMismatch(w, fills, selected.filled)
+  if (mismatch) return unavailable(mismatch)
+  const spec = fills[0].spec!
+  // 期货逐笔未声明张数还是标的量，反向合约面值为计价币。均不能直接除以市场基础量。
+  if (
+    rawQuantity ||
+    spec.kind === 'future' ||
+    fills.some(
+      ({ spec: s }) =>
+        !s || s.kind !== spec.kind || s.quote !== spec.quote || !dec(s.contractSize).eq(spec.contractSize),
+    )
+  ) {
+    return unavailable('spec')
+  }
+  const ownerIssue = verifyOwners(rows, selected, fills, w)
+  if (ownerIssue) return unavailable(ownerIssue)
+  let own = ZERO
+  for (const fill of fills) {
+    const eligible = eligibleAt(w, fill.time!, fill.price)
+    if (eligible === null) return unavailable('ambiguous')
+    if (!eligible) return unavailable('limit')
+    own = own.plus(dec(fill.qty).times(spec.contractSize))
+  }
+  const total = dec(snapshot.volume.total)
+  const eligible = dec(snapshot.volume.eligible)
+  if (!total.gt(0)) return unavailable('noMarket', canon(own))
+  if (!eligible.gt(0)) return unavailable('noEligible', canon(own))
+  if (own.gt(eligible) || own.gt(total)) return unavailable('exceeds', canon(own))
+  return {
+    issue: null,
+    own: canon(own),
+    totalPct: canon(own.times(100).div(total)),
+    eligiblePct: canon(own.times(100).div(eligible)),
+  }
+}
+
+function sessionIssue(instrument: string, time: number, target: number) {
+  const { venue } = parseSymbolRef(instrument)
+  if (!venue || !Number.isFinite(new Date(target).getTime())) return 'session'
+  const start = localClock(time, venue.timeZone)
+  const end = localClock(target, venue.timeZone)
+  if (start.date !== end.date) return 'day'
+  const rules = venue.rules
+  if (!rules) return venue.classes.includes('crypto') && venue.timeZone === 'UTC' ? null : 'session'
+  if (!isTradingDay(start.date, rules.calendar)) return 'closed'
+  const continuous = rules.sessions.some(
+    (span) => span.phase === 'continuous' && span.from <= start.clock && end.clock < span.to,
+  )
+  return continuous ? null : 'closed'
+}
+
+// 只补越过委托结束时刻的观察。查下一笔最多追加一分钟，不能用更晚的成交冒充指定毫秒的行情。
+export function markoutWindow(
+  snapshot: Snapshot,
+  fills: readonly CostFill[],
+  horizon: number | null,
+  asOf: number | undefined,
+): WindowSpec | null {
+  if (!snapshot.verified) return null
+  const { window: w, tape } = snapshot
+  const last = tape.at(-1)?.print.time ?? w.start
+  let start = Infinity,
+    end = w.end
+  for (const { time } of fills) {
+    if (time == null || time < w.start || time > w.end || (horizon == null && time < last)) continue
+    const until = horizon == null ? Math.min(w.end + 60_000, asOf ?? w.end) : time + horizon
+    if (!Number.isSafeInteger(until) || until <= w.end || (asOf != null && until > asOf)) continue
+    start = Math.min(start, time)
+    end = Math.max(end, until)
+  }
+  return end === w.end ? null : { instrument: w.instrument, side: w.side, limit: null, start, end }
+}
+
+export type MarkoutBook = {
+  instrument: string
+  time: number
+  quote: NonNullable<Trade['after']>
+}
+
+/** 只读同一行情源、同一品种、目标毫秒的最优一档。不可把独立模拟行情拼到持久存档上。 */
+export async function readMarkoutBook(
+  feed: Datafeed,
+  instrument: string,
+  time: number,
+  signal: AbortSignal,
+): Promise<MarkoutBook | null> {
+  if (!feed.getDepthHistory) return null
+  const books = await feed.getDepthHistory({
+    symbol: instrument,
+    start: time,
+    end: time,
+    step: 1,
+    depth: 1,
+    signal,
+  })
+  signal.throwIfAborted()
+  if (books.length !== 1 || books[0].time !== time) return null
+  const { bids, asks } = books[0]
+  if (bids.length !== 1 || asks.length !== 1) return null
+  const quote = { bid: bids[0].price, bidSize: bids[0].amount, ask: asks[0].price, askSize: asks[0].amount }
+  return quoteMid(quote) ? { instrument, time, quote } : null
+}
+
+function quoteMid(q: Trade['after']) {
+  return q && Number.isFinite(q.bidSize) && Number.isFinite(q.askSize) && q.bidSize > 0 && q.askSize > 0 ? mid(q) : null
+}
+
+type MarkoutIssue = 'fill' | 'coverage' | 'pending' | 'short' | 'book' | 'day' | 'closed' | 'session' | 'ambiguous'
+type Markout =
+  | { issue: MarkoutIssue }
+  | {
+      issue: null
+      at: number
+      elapsed: number
+      printId: string | null
+      tradePrice: string | null
+      tradeBp: string | null
+      mid: string | null
+      bp: string | null
+      depth: boolean
+    }
+
+// 市场逐笔按时间升序。只取严格晚于自己成交的下一毫秒，或手动指定的确切时刻。
+// 同毫秒多笔无法核实撮合顺序时不猜最后一笔，也不把未来逐笔回填到目标时刻。
+export function fillMarkout(
+  fill: CostFill,
+  snapshot: Snapshot,
+  horizon: number | null,
+  now?: number,
+  book?: MarkoutBook | null,
+): Markout {
+  const { window: w, tape } = snapshot
+  const time = fill.time
+  const price = parseDec(fill.price)
+  if (
+    time == null ||
+    !Number.isSafeInteger(time) ||
+    time < w.start ||
+    !Number.isFinite(new Date(time).getTime()) ||
+    fill.instrument !== w.instrument ||
+    fill.side !== w.side ||
+    !price?.gt(0) ||
+    !parseDec(fill.qty)?.gt(0)
+  ) {
+    return { issue: 'fill' }
+  }
+  if (horizon !== null && (!Number.isSafeInteger(horizon) || horizon <= 0 || !Number.isSafeInteger(time + horizon))) {
+    return { issue: 'short' }
+  }
+  const requested = horizon === null ? null : time + horizon
+  if (requested !== null && now != null && requested > now) return { issue: 'pending' }
+  if (time > w.end) return { issue: 'short' }
+  const from = requested ?? time + 1
+  let lo = 0,
+    hi = tape.length
+  while (lo < hi) {
+    const index = (lo + hi) >>> 1
+    if (tape[index].print.time < from) lo = index + 1
+    else hi = index
+  }
+  const candidate = tape[lo]?.print
+  const target = requested ?? candidate?.time
+  if (target === undefined) return { issue: snapshot.verified ? 'short' : 'coverage' }
+  if (now != null && target > now) return { issue: 'pending' }
+  const session = sessionIssue(w.instrument, time, target)
+  if (session) return { issue: session }
+  if (target > w.end) return { issue: 'short' }
+  if (!snapshot.verified) return { issue: 'coverage' }
+  const print = candidate?.time === target ? candidate : undefined
+  if (print && tape[lo + 1]?.print.time === target) return { issue: 'ambiguous' }
+  const after = quoteMid(print?.after)
+  const exact = book?.instrument === w.instrument && book.time === target ? quoteMid(book.quote) : null
+  if (!print && !exact) return { issue: 'book' }
+  const reference = after ?? exact
+  const movement = (market: Dec) => {
+    const move = fill.side === 'buy' ? market.minus(price) : price.minus(market)
+    return canon(move.times(10_000).div(price))
+  }
+  return {
+    issue: null,
+    at: target,
+    elapsed: target - time,
+    printId: print?.id ?? null,
+    tradePrice: print ? String(print.price) : null,
+    tradeBp: print ? movement(dec(String(print.price))) : null,
+    mid: reference ? canon(reference) : null,
+    bp: reference ? movement(reference) : null,
+    depth: !after && !!exact,
+  }
 }

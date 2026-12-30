@@ -60,6 +60,18 @@ export function OrderProgressTable(props: Props) {
       }),
     [nodes, rows],
   )
+  // 收列不能丢掉委托价、来源和异常证据；用户显式隐藏的列仍按自己的布局处理。
+  const specs = props.columnSpecs ?? ctx.spec.columns
+  const required = new Set<string>()
+  if (!props.fixedLayout) required.add('account')
+  if (values.some((row) => row.price !== null || row.stopPrice !== null)) required.add('price')
+  if (
+    values.some(
+      (row) => row.stalled || (row.comment && (row.owner.kind !== 'strategy' || row.owner.name !== row.comment)),
+    )
+  )
+    required.add('comment')
+  if (values.some((row) => row.owner.kind === 'strategy')) required.add('strategy')
   const enhanced = columns.map((column) =>
     column.id !== 'qty'
       ? column
@@ -125,6 +137,7 @@ export function OrderProgressTable(props: Props) {
   return (
     <DataTable
       {...props}
+      columnSpecs={specs?.map((spec) => (required.has(spec.id) ? { ...spec, keepVisible: true } : spec))}
       columns={enhanced}
       rows={tree?.shown ?? values}
       presorted={!!tree}

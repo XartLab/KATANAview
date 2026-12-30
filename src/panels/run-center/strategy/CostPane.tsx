@@ -264,6 +264,9 @@ export function CostView({
       </p>
       <StatStrip items={items} label={t`成本合计`} />
       {coverage}
+      {view.failedPrices ? (
+        <Button size="sm" onClick={view.retryPrices}>{t`重试 ${view.failedPrices} 条失败的行情查询`}</Button>
+      ) : null}
       {view.costPending && (
         <p className="kc-cost-note" data-part="pending" role="status">
           {t`正在查下单前的成交价…`}

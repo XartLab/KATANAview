@@ -3,7 +3,7 @@ import type { Trade } from '@katanaview/chart'
 import { expect, it } from 'vite-plus/test'
 import { costReport, type CostFill } from './execution-cost'
 import { costInsight } from './execution-insight'
-import { executionIssues, executionRows, venueQuality } from './execution-monitor'
+import { executionIssueCounts, executionIssues, executionRows, venueQuality } from './execution-monitor'
 import { costParts, leafKeys, orderWindow, printsInWindow, type WindowSpec } from './interval-cost'
 import { latencyDistribution } from './execution-latency'
 import { ordersInWindow, marketBreakdown, turnover, volumeBins } from './market-breakdown'
@@ -223,9 +223,9 @@ it('同一段成交的时刻跟随工作台，刷选上下界不随时区改变'
   expect(utc.label).toBe('00:00:00')
 })
 
-it('异常按待处理程度排序，确认拒单去重但保留网关未落单和跨品种同号的记录', () => {
+function issueInstance() {
   const refused = order('dup', { orderStatus: 'REJECTED', rejectedAt: 80, tsLast: 90 })
-  const item = {
+  return {
     id: 'cn',
     engine: 'sandbox',
     catalogId: 'test',
@@ -245,7 +245,15 @@ it('异常按待处理程度排序，确认拒单去重但保留网关未落单�
       time: 70,
     })),
   }
+}
+
+it('异常按待处理程度排序，确认拒单去重但保留网关未落单和跨品种同号的记录', () => {
+  const item = issueInstance()
+  const [refused] = item.orders
   const issues = executionIssues([item], 100, 30)
+  expect(executionIssueCounts(issues)).toEqual({ active: 2, history: 2, robots: 1 })
+  expect(issues.map((issue) => issue.waitMs)).toEqual([50, 50, null, null])
+  expect(executionIssueCounts(executionIssues([item], 100, null)).active).toBe(1)
   expect(issues.map((x) => [x.problem, x.time])).toEqual([
     ['cancel', 50],
     ['stalled', 50],
@@ -255,6 +263,37 @@ it('异常按待处理程度排序，确认拒单去重但保留网关未落单�
   expect(issues.at(-1)?.event?.clientOrderId).toBe('missing')
   const other = order('dup', { instrumentId: '605990.XSHG', orderStatus: 'FILLED', filledQty: '4' })
   expect(executionIssues([{ ...item, orders: [refused, other] }], 100, null).filter((x) => x.event)).toHaveLength(2)
+})
+
+it('同号单按账户、机器人和品种区分，重复快照只算一次。终态冲突和网关拒单不计待处理', () => {
+  const item = issueInstance()
+  const gate = item.audit[1]
+  const orders = [
+    order('a', { orderStatus: 'PENDING_CANCEL', tsLast: null }),
+    order('a', { instrumentId: '605990.XSHG', orderStatus: 'PENDING_CANCEL', tsLast: 110 }),
+    order('ended', { orderStatus: 'FILLED', filledQty: '3' }),
+    order('expired', { orderStatus: 'EXPIRED' }),
+    order('closed', { orderStatus: 'PENDING_CANCEL', endTime: 80 }),
+    order('unknown', { tsLast: null }),
+  ]
+  const robot = {
+    ...item,
+    orders,
+    audit: [
+      gate,
+      { ...gate },
+      { ...gate, id: 'reject:other', accountId: 'foreign' },
+      { ...gate, id: 'reject:elsewhere', instanceId: 'another' },
+    ],
+  }
+  const issues = executionIssues([robot, robot, { ...robot, account: 'other' }], 100, 30)
+  expect(executionIssueCounts(issues)).toEqual({ active: 4, history: 6, robots: 2 })
+  expect(new Set(issues.map((issue) => issue.key)).size).toBe(10)
+  expect(issues.every((issue) => issue.waitMs === null)).toBe(true)
+  expect(issues.slice(0, 4).every((issue) => issue.active && issue.problem === 'cancel')).toBe(true)
+  expect(issues.slice(4).every((issue) => !issue.active)).toBe(true)
+  expect(issues.find((issue) => issue.problem === 'conflict')?.row?.conflict).toBe('terminal')
+  expect(executionIssueCounts(issues.slice(4)).robots).toBe(0)
 })
 
 it('洞察和图表同一口径：保留负滑点和空时间档，未知时间不画不全的累计数', () => {

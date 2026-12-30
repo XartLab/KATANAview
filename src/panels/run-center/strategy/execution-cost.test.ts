@@ -6,6 +6,7 @@ import {
   costConclusion,
   costReport,
   dailyCosts,
+  dailyBreakdown,
   costTraceId,
   groupCosts,
   groupOrders,
@@ -260,6 +261,52 @@ it('同一批次的委托只在每笔成交都能对应到同一台账委托时�
   expect(trace()).toBeNull()
 })
 
+it('跨策略按场所、品种和 UTC 时段核对金额，重号订单分开，分批成交不重复算单', () => {
+  const start = Date.UTC(2026, 11, 1)
+  const late = start + 6 * 3_600_000
+  const stock = { kind: 'stock', quote: 'CNY', contractSize: '1' } as const
+  const trade = (instrument: string, price: string, time: number) =>
+    fill({ instrument, order: 'A', price, time, spec: stock })
+  const { rows, period } = dailyCosts(
+    new Map([
+      [
+        'long',
+        [
+          trade('605990.XSHG', '102', start),
+          trade('605990.XSHG', '103', start + 100),
+          fill({ time: start, price: '104' }),
+        ],
+      ],
+      [
+        'fast',
+        [
+          trade('605990.XSHG', '99', late),
+          { ...trade('309790.XSHE', '102', late), order: 'B' },
+          fill({ time: late, bench: null }),
+        ],
+      ],
+    ]),
+    late,
+  )
+  const groups = dailyBreakdown(rows, period, 'venue')
+  expect(groups.map((g) => [g.currency, g.basis, g.value, g.stats.count, g.stats.orders, g.stats.cost])).toEqual([
+    ['CNY', 'mid', 'XSHG', 3, 2, '4'],
+    ['CNY', 'mid', 'XSHE', 1, 1, '2'],
+    ['USDT', 'mid', 'OKX', 1, 1, '4'],
+    ['USDT', 'none', 'OKX', 1, 1, '0'],
+  ])
+  const symbol = dailyBreakdown(rows, period, 'instrument').find((g) => g.value === '605990.XSHG')!
+  expect(symbol.members.map((m) => [m.instance, m.section.stats.cost])).toEqual([
+    ['long', '5'],
+    ['fast', '-1'],
+  ])
+  const hours = dailyBreakdown(rows, period, 'hour').filter((g) => g.currency === 'CNY')
+  expect(hours.map((g) => [g.value, g.range, g.stats.count, g.stats.cost])).toEqual([
+    ['00-06', [start, late], 2, '5'],
+    ['06-12', [late, late + 1], 2, '1'],
+  ])
+})
+
 it('按同一 UTC 日比较各策略的损耗，隔离同号订单、不同基准和没有基准的手续费', () => {
   const day = Date.UTC(2026, 11, 1)
   const now = day + 60_000
@@ -293,6 +340,10 @@ it('按同一 UTC 日比较各策略的损耗，隔离同号订单、不同基�
     ]),
     now,
   )
+  expect(groups.days).toEqual([day - 86_400_000])
+  const yesterday = dailyCosts(new Map([['A', [fill({ time: day - 1 }), first, fill({ time: null })]]]), now, day - 1)
+  expect(yesterday.rows[0].section.stats.count).toBe(1)
+  expect(dailyBreakdown(yesterday.rows, yesterday.period, 'hour')[0].range).toEqual([day - 21_600_000, day])
   expect(groups.period).toEqual([day, now + 1])
   expect(groups.untimed).toBe(1)
   expect(

@@ -19,28 +19,32 @@ export function PortfolioWeights({
   target,
   accounts,
   result,
+  initialInstrument,
+  inspectReference,
 }: {
   target: TargetPortfolio
   accounts: readonly Account[]
   result: Rebalance
+  initialInstrument?: string
+  inspectReference: (id: string, instrument: string) => void
 }) {
   const { t } = useLingui()
-  const [picked, setPicked] = useState<string>()
+  const [picked, setPicked] = useState(initialInstrument)
   const [hidden, setHidden] = useState<Series[]>([])
-  const [matrix, setMatrix] = useState(false)
+  const [view, setView] = useState('detail')
   const selectedRow = useRef<HTMLTableRowElement>(null)
-  const inspecting = useRef(false)
+  const inspecting = useRef(!!initialInstrument)
   const inspect = (instrument: string) => {
     inspecting.current = true
     setPicked(instrument)
-    setMatrix(false)
+    setView('detail')
   }
   useLayoutEffect(() => {
-    if (matrix || !inspecting.current) return
+    if (view !== 'detail' || !inspecting.current) return
     inspecting.current = false
     selectedRow.current?.focus({ preventScroll: true })
     selectedRow.current?.scrollIntoView({ block: 'nearest' })
-  }, [matrix, picked])
+  }, [view, picked])
   const members = accounts.filter((account) => target.accountIds.includes(account.id))
   if (
     members.length !== target.accountIds.length ||
@@ -59,23 +63,28 @@ export function PortfolioWeights({
   const scale = barScale(chart, null)
   const current = rows.find((row) => row.instrument === picked)
   const visible = series.filter((key) => !hidden.includes(key))
+  const offline = members
+    .filter((a) => a.venue?.link === 'disconnected')
+    .map((a) => a.name)
+    .join(' / ')
   const names = members.map((a) => a.name).join(' / ')
   const base = summary.base === null ? null : formatMoneyAmount(summary.base, summary.currency)
   return (
     <section className="kc-asset-group kc-portfolio-weights">
       <div className="kc-cost-chips">
         <strong>{target.name}</strong>
-        {rows.length > 0 && (
+        {result.rows.length > 0 && (
           <Segmented
             size="sm"
             label={t`权重视图`}
-            value={matrix ? 'matrix' : 'detail'}
+            value={view}
             options={[
               ['detail', t`明细`],
               ['matrix', t`矩阵`],
+              ['drift', t`偏离归因`],
             ]}
             onValue={(value) => {
-              if (value) setMatrix(value === 'matrix')
+              if (value) setView(value)
             }}
           />
         )}
@@ -87,7 +96,8 @@ export function PortfolioWeights({
         <span title={t`范围内同币种、有行情的现货及股票持仓市值，不含现金`}>
           {base === null ? t`暂无估值基数` : t`基数 ${base}`}
         </span>
-        {summary.cashTarget !== null && !foreign && target.items.length > 0 && (
+        {offline && <span className="kc-gate-missing">{t`账户已断线，持仓及在途可能过期 · ${offline}`}</span>}
+        {view !== 'drift' && summary.cashTarget !== null && !foreign && target.items.length > 0 && (
           <span>
             {t`目标现金`} {pct(summary.cashTarget)}
           </span>
@@ -96,7 +106,7 @@ export function PortfolioWeights({
         {foreign && <span className="kc-gate-missing">{t`已排除不同币种的目标项`}</span>}
         {rows.some((row) => row.state !== 'ok') && <span className="kc-gate-missing">{t`不可估值项未计入基数`}</span>}
       </div>
-      {chart.length > 0 && (
+      {chart.length > 0 && view !== 'drift' && (
         <div role="group" aria-label={t`按品种比较权重`}>
           <div className="kc-cost-chips kc-portfolio-key">
             {series.map((key, index) => (
@@ -153,13 +163,21 @@ export function PortfolioWeights({
           </div>
         </div>
       )}
-      {rows.length > 0 && (
-        <div hidden={!matrix}>
-          <PortfolioMatrix target={target} rows={rows} picked={current?.instrument} inspect={inspect} />
+      {result.rows.length > 0 && (
+        <div hidden={view === 'detail'}>
+          <PortfolioMatrix
+            target={target}
+            rows={rows}
+            result={result}
+            drift={view === 'drift'}
+            picked={current?.instrument}
+            inspect={inspect}
+            inspectReference={inspectReference}
+          />
         </div>
       )}
       {rows.length > 0 && (
-        <div className="kc-exec-scroll" hidden={matrix}>
+        <div className="kc-exec-scroll" hidden={view !== 'detail'}>
           <table aria-label={t`组合权重对比`}>
             <thead>
               <tr>

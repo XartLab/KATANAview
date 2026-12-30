@@ -85,12 +85,14 @@ export function useExecutionData(
     change: (venue: string | null, symbol?: string) => selection({ venue: venue ?? undefined, symbol }),
     setPeriod: (value: readonly [number, number] | null) =>
       selection({ range: value ? { from: value[0], to: value[1] } : null }),
-    inspect: (id: string, symbol?: string, window?: readonly [number, number]) => {
+    inspect: (id: string, symbol?: string, window?: readonly [number, number], venue?: string) => {
       const instance = source.instances?.find((s) => s.id === id)
       if (!instance) return
       link.select({
         ...identity(instance),
-        ...(symbol ? market(symbol) : { venue: undefined, symbol: undefined }),
+        ...(symbol ? market(symbol) : { venue, symbol: undefined }),
+        order: undefined,
+        fill: undefined,
         brush: null,
         range: window ? { from: window[0], to: window[1] } : null,
       })

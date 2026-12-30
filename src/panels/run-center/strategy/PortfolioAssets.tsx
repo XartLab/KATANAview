@@ -39,11 +39,11 @@ export function PortfolioAssets({
   const directory = useDirectoryView().byRef
   const targets = useSelector(host.store, (s) => s.prefs.targets)
   const [chosen, setChosen] = useState(view.selected?.ledgerAccountId)
-  const [selectedTarget, setSelectedTarget] = useState<string>()
+  const [selectedTarget, setSelectedTarget] = useState<{ id: string; instrument?: string }>()
   const [openError, setOpenError] = useState<string>()
   const accountId = chosen ?? view.selected?.ledgerAccountId
   const portfolios = targets.filter((x) => accountId && x.accountIds.includes(accountId))
-  const target = portfolios.find((x) => x.id === selectedTarget) ?? portfolios[0] ?? null
+  const target = portfolios.find((x) => x.id === selectedTarget?.id) ?? portfolios[0] ?? null
   const { input, result } = useRebalance(target)
   const accounts = input.accounts.filter((a) => a.archivedAt === null)
   const account = accounts.find((a) => a.id === accountId)
@@ -100,7 +100,7 @@ export function PortfolioAssets({
             width={200}
             value={target.id}
             options={portfolios.map((x) => [x.id, x.name + ' · ' + x.currency])}
-            onValue={setSelectedTarget}
+            onValue={(id) => setSelectedTarget({ id })}
           />
         )}
         <Button size="sm" onClick={() => open('positions')}>{t`仓位簿`}</Button>
@@ -114,7 +114,14 @@ export function PortfolioAssets({
         )}
       </div>
       {account && target && result && (
-        <PortfolioWeights key={target.id} target={target} accounts={accounts} result={result} />
+        <PortfolioWeights
+          key={target.id}
+          target={target}
+          accounts={accounts}
+          result={result}
+          initialInstrument={selectedTarget?.id === target.id ? selectedTarget.instrument : undefined}
+          inspectReference={(id, instrument) => setSelectedTarget({ id, instrument })}
+        />
       )}
       {groups.map(([key, rows]) => {
         const { currency, notional } = rows[0]

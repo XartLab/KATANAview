@@ -32,7 +32,7 @@ export const plainOrderColumnSpecs: ColumnSpec[] = [
   { id: 'strategy', label: msg`策略`, width: 130 },
   { id: 'account', label: msg`账户`, width: 130 },
   { id: 'instrument', priority: 1, keepVisible: true, label: msg`品种`, width: 150 },
-  { id: 'direction', priority: 4, label: msg`方向`, width: 110 },
+  { id: 'direction', priority: 4, keepVisible: true, label: msg`方向`, width: 110 },
   { id: 'time', label: msg`时间`, width: 160 },
   { id: 'price', label: msg`价格（限价 / 触发价）`, width: 170, align: 'right' },
   { id: 'trigger', label: msg`触发价类型`, width: 100, visible: false },
@@ -150,6 +150,7 @@ function besideInstrument<T extends { id: string }>(columns: T[], quantity: T): 
 export const orderColumnSpecs = besideInstrument(plainOrderColumnSpecs, {
   id: 'qty',
   priority: 5,
+  keepVisible: true,
   label: msg`执行进度 · 已成 / 目标`,
   width: 438,
   align: 'right',

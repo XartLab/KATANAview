@@ -84,6 +84,8 @@ export type StrategyView = {
   costTrips: Trip[]
   /** 还在事后查下单前的成交价。 */
   costPending?: boolean
+  failedPrices?: number
+  retryPrices?: () => void
   order: OrderRef | null
   fill: BoardFill | undefined
   symbol: string | null

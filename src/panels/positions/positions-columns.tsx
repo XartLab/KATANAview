@@ -51,9 +51,9 @@ import {
 
 export const positionColumnSpecs: ColumnSpec[] = [
   { id: 'instrument', priority: 1, label: msg`代码 · 名称`, width: 230, fixed: true },
-  { id: 'size', priority: 2, label: msg`仓位 / 可卖`, width: 150, align: 'right' },
-  { id: 'inflight', label: msg`在途`, width: 80, align: 'right' },
-  { id: 'avgPrice', label: msg`均价`, width: 150, align: 'right' },
+  { id: 'size', keepVisible: true, priority: 2, label: msg`仓位 / 可卖`, width: 150, align: 'right' },
+  { id: 'inflight', keepVisible: true, label: msg`在途`, width: 80, align: 'right' },
+  { id: 'avgPrice', keepVisible: true, label: msg`均价`, width: 150, align: 'right' },
   { id: 'last', label: msg`现价`, width: 110, align: 'right' },
   { id: 'liquidation', label: msg`强平价`, width: 120, align: 'right' },
   { id: 'liqDistance', label: msg`强平距离`, width: 230, align: 'right' },

@@ -6764,6 +6764,10 @@ msgstr "上一步"
 msgid "execution.plan.awaiting"
 msgstr "上一步的场所回报待核实，未继续执行"
 
+#: src/shell/trade-review/TradeReview.tsx
+msgid "上一笔"
+msgstr "上一笔"
+
 #: src/shell/settings/TranslationEditor.tsx
 msgid "上下文"
 msgstr "上下文"
@@ -7044,6 +7048,10 @@ msgstr "下一步"
 #: src/analysis/cycle-tools.ts
 msgid "下一段"
 msgstr "下一段"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "下一笔"
+msgstr "下一笔"
 
 #: src/analysis/adapters/CnEventsView.tsx
 msgid "下个交易日"
@@ -31582,6 +31590,10 @@ msgstr "还原工作区「{workspace}」的最大化"
 msgid "还原当前格子"
 msgstr "还原当前格子"
 
+#: src/shell/trade-review/TradeReview.tsx
+msgid "还原时段"
+msgstr "还原时段"
+
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "还在往前查，一分钟更新一次：查到 {reached}，更早的（到 {from}）还不能确认有没有。"
 msgstr "还在往前查，一分钟更新一次：查到 {reached}，更早的（到 {from}）还不能确认有没有。"
@@ -33406,6 +33418,12 @@ msgstr "选了本机模拟撮合就不用填 engine.toml：清掉一个"
 #: packages/service/src/network/proxy-config.ts
 msgid "service.network.needCustom"
 msgstr "选了自定义就要填类型、主机和端口"
+
+#. placeholder {0}: visible.length
+#. placeholder {1}: fills.length
+#: src/shell/trade-review/TradeReview.tsx
+msgid "选区成交 · {0} / {1} 次"
+msgstr "选区成交 · {0} / {1} 次"
 
 #: src/shell/settings/PageEditor.tsx
 msgid "选好数据集后预览。"

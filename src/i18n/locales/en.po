@@ -6764,6 +6764,10 @@ msgstr "Back"
 msgid "execution.plan.awaiting"
 msgstr ""
 
+#: src/shell/trade-review/TradeReview.tsx
+msgid "上一笔"
+msgstr ""
+
 #: src/shell/settings/TranslationEditor.tsx
 msgid "上下文"
 msgstr "Context"
@@ -7044,6 +7048,10 @@ msgstr "Next"
 #: src/analysis/cycle-tools.ts
 msgid "下一段"
 msgstr "Next period"
+
+#: src/shell/trade-review/TradeReview.tsx
+msgid "下一笔"
+msgstr ""
 
 #: src/analysis/adapters/CnEventsView.tsx
 msgid "下个交易日"
@@ -31582,6 +31590,10 @@ msgstr "Restore the maximized pane in workspace \"{workspace}\""
 msgid "还原当前格子"
 msgstr "Restore current pane"
 
+#: src/shell/trade-review/TradeReview.tsx
+msgid "还原时段"
+msgstr ""
+
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "还在往前查，一分钟更新一次：查到 {reached}，更早的（到 {from}）还不能确认有没有。"
 msgstr "Still reading, updates every minute: back to {reached}. Anything earlier (to {from}) can't be confirmed yet."
@@ -33406,6 +33418,12 @@ msgstr "With local simulated matching, leave engine.toml empty: clear one of the
 #: packages/service/src/network/proxy-config.ts
 msgid "service.network.needCustom"
 msgstr "Custom needs a type, a host and a port"
+
+#. placeholder {0}: visible.length
+#. placeholder {1}: fills.length
+#: src/shell/trade-review/TradeReview.tsx
+msgid "选区成交 · {0} / {1} 次"
+msgstr ""
 
 #: src/shell/settings/PageEditor.tsx
 msgid "选好数据集后预览。"

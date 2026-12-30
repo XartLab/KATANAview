@@ -5,7 +5,7 @@ import { useLingui } from '@lingui/react/macro'
 import { createStore, useSelector } from '@tanstack/react-store'
 import { useContext, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
 import { useDirectoryView } from '../../../connections/sources/data-sources'
-import { createPriorTradeClient } from '../../../connections/sources/trade-prices'
+import { createPriorTradeClient, PRIOR_TRADE_BATCH } from '../../../connections/sources/trade-prices'
 import { PanelHostContext } from '../../kit/host'
 import { usePublishInstanceFocus } from '../../kit/order/instance-focus'
 import type { PanelContext } from '../../kit/types'
@@ -33,8 +33,6 @@ import type { StrategyInstance, StrategyView } from './types'
 const selections = new WeakMap<object, Map<string, Selection>>()
 
 const priorTrades = createPriorTradeClient()
-/** 一次页面最多事后查多少张订单（最近的先查）：每个只读 5 秒的一小段，但订单很多时不能一口气全问。 */
-const MAX_PRIOR_QUERIES = 200
 
 const NO_LEDGER = createStore<LedgerState>({ version: 0, status: 'unavailable', formatFound: null, exported: false })
 
@@ -82,24 +80,30 @@ export function useInstanceView(ctx: PanelContext, source: EngineView | null, no
   )
   // 引擎策略的成交没有到达价：事后问服务存的逐笔成交。问过的不再问；服务读不到就保持缺基准，手续费部分照常。
   const [prior, setPrior] = useState<ReadonlyMap<string, PriorTradeAnswer>>(new Map())
-  const asked = useRef(new Set<string>())
+  const loading = useRef(false)
+  const [failed, setFailed] = useState<ReadonlySet<string>>(new Set())
   const queries = useMemo(() => {
     // 订单号只在实例内唯一。先各自找首笔成交，再按品种和时刻合并同一条行情查询。
     const recent = (a: { at: number }, b: { at: number }) => b.at - a.at
     const selectedFirst = priorTradeQueries(baseCosts).sort(recent)
     const other = peers.flatMap(({ fills }) => priorTradeQueries(fills)).sort(recent)
-    return [...new Map([...selectedFirst, ...other].map((q) => [priorTradeKey(q), q])).values()].slice(
-      0,
-      MAX_PRIOR_QUERIES,
-    )
+    return [...new Map([...selectedFirst, ...other].map((q) => [priorTradeKey(q), q])).values()]
   }, [baseCosts, peers])
-  const [failed, setFailed] = useState(false)
+  // 成功的批次立即进入统计，失败的留到显式重试。心跳带来新快照时仍只派一批。
+  const pending = useMemo(
+    () => queries.filter((q) => !prior.has(priorTradeKey(q)) && !failed.has(priorTradeKey(q))),
+    [queries, prior, failed],
+  )
   useEffect(() => {
-    const todo = queries.filter((query) => !asked.current.has(priorTradeKey(query)))
-    if (!todo.length) return
-    for (const query of todo) asked.current.add(priorTradeKey(query))
-    void priorTrades(todo).then((results) => {
-      if (!results) return setFailed(true)
+    if (loading.current || !pending.length) return
+    const batch = pending.slice(0, PRIOR_TRADE_BATCH)
+    loading.current = true
+    void priorTrades(batch).then((results) => {
+      loading.current = false
+      if (!results) {
+        setFailed((current) => new Set([...current, ...batch.map(priorTradeKey)]))
+        return
+      }
       setPrior((current) => {
         const next = new Map(current)
         for (const { instrument, at, price, time } of results)
@@ -107,7 +111,7 @@ export function useInstanceView(ctx: PanelContext, source: EngineView | null, no
         return next
       })
     })
-  }, [queries])
+  }, [pending])
   const costFills = useMemo(() => applyPriorTrades(baseCosts, prior), [baseCosts, prior])
   const instanceCosts = useMemo(() => {
     if (!compareCosts) return
@@ -115,7 +119,7 @@ export function useInstanceView(ctx: PanelContext, source: EngineView | null, no
     if (selected) map.set(selected, costFills)
     return map
   }, [compareCosts, peers, prior, selected, costFills])
-  const costPending = !failed && queries.some((query) => !prior.has(priorTradeKey(query)))
+  const failedPrices = queries.filter((q) => failed.has(priorTradeKey(q))).length
   usePublishInstanceFocus(ctx, focus)
 
   // 仅在切换实例、品种或选中成交时联动。心跳不能把用户手动查看的图表再拉回来。
@@ -139,7 +143,9 @@ export function useInstanceView(ctx: PanelContext, source: EngineView | null, no
     costFills,
     instanceCosts,
     costTrips,
-    costPending,
+    costPending: pending.length > 0,
+    failedPrices,
+    retryPrices: () => setFailed(new Set()),
     symbol,
     order,
     fill,

@@ -20,6 +20,7 @@ export function parsePriorTradeReply(value: unknown): PriorTradeResult[] | null 
   return value.results.flatMap((item): PriorTradeResult[] => {
     if (!isRecord(item) || typeof item.instrument !== 'string' || typeof item.at !== 'number') return []
     const found = typeof item.price === 'string' && typeof item.time === 'number'
+    if (!found && (item.price !== null || item.time !== null)) return []
     return [
       {
         instrument: item.instrument,
@@ -38,18 +39,36 @@ export function createPriorTradeClient(
   fetchImpl: Fetch = (input, init) => fetch(input, init),
 ) {
   return async (items: readonly PriorTradeItem[]): Promise<PriorTradeResult[] | null> => {
-    const at = await endpoint()
+    const at = await endpoint().catch(() => null)
     if (!at) return null
     const out: PriorTradeResult[] = []
     for (let from = 0; from < items.length; from += PRIOR_TRADE_BATCH) {
       try {
+        const batch = items.slice(from, from + PRIOR_TRADE_BATCH)
         const res = await fetchImpl(`${at.url}/data-status/trades/before`, {
           method: 'POST',
           headers: { Authorization: `Bearer ${at.token}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ items: items.slice(from, from + PRIOR_TRADE_BATCH) }),
+          body: JSON.stringify({ items: batch }),
         })
         const reply = res.ok ? parsePriorTradeReply(await res.json().catch(() => null)) : null
-        if (!reply) return null
+        // 服务按请求顺序逐条回复。少一行、错品种或用到了未来的价格，都要能重新查询。
+        if (
+          !reply ||
+          reply.length !== batch.length ||
+          reply.some(
+            ({ instrument, at, price, time }, i) =>
+              instrument !== batch[i].instrument ||
+              at !== batch[i].at ||
+              (price !== null &&
+                (time === null ||
+                  !Number.isSafeInteger(time) ||
+                  time >= at ||
+                  time < at - 5000 ||
+                  !Number.isFinite(Number(price)) ||
+                  Number(price) <= 0)),
+          )
+        )
+          return null
         out.push(...reply)
       } catch {
         return null

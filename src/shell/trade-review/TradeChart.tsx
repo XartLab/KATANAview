@@ -7,6 +7,7 @@ import { sourceFor } from '../../connections/sources/sources'
 import { intlLocale } from '../../i18n/intl-locale'
 import { chartStyle, readChartTokens } from '../../analysis/views/chart-tokens'
 import { useThemeRevision } from '../../styles/appearance'
+import { barContaining } from '../../panels/chart/group-sync'
 import { reviewWindow } from './trade-chart-window'
 
 type Props = {
@@ -18,13 +19,13 @@ type Props = {
   fills: readonly FillMarker[]
   link: TradeLink | null
   connections: readonly string[]
-  /** 看的那一笔换了才重新取 K 线。 */
+  cursor?: { time: number; price: string }
   tradeId: string
 }
 type Loaded = { key: string; bars: readonly Bar[] | null; error?: string }
 
 /** 单笔复盘的价格图：这笔交易前后的 K 线，标出每次成交和开平仓连线。只读，不接实时行情。 */
-export function TradeChart({ symbol, from, to, precision, zone, fills, link, connections, tradeId }: Props) {
+export function TradeChart({ symbol, from, to, precision, zone, fills, link, connections, tradeId, cursor }: Props) {
   const { t } = useLingui()
   const host = useRef<HTMLDivElement>(null)
   const chart = useRef<ChartApi | null>(null)
@@ -33,7 +34,7 @@ export function TradeChart({ symbol, from, to, precision, zone, fills, link, con
   const [loaded, setLoaded] = useState<Loaded | null>(null)
   const source = sourceFor(symbol, connections)
   const { interval, intervalMs, start, end, limit } = reviewWindow(from, to)
-  const key = [source?.id, tradeId, interval, attempt].join(' ')
+  const key = [source?.id, symbol, tradeId, interval, start, end, limit, attempt].join(' ')
   const current = loaded?.key === key ? loaded : null
   const bars = current?.bars ?? null
 
@@ -51,7 +52,7 @@ export function TradeChart({ symbol, from, to, precision, zone, fills, link, con
           setLoaded({ key, bars: null, error: error instanceof Error ? error.message : String(error) })
       })
     return () => abort.abort()
-    // key 已经含了数据源、这笔交易和周期。
+    // 选区改变取数范围，逐笔定位只移动十字线。
     // oxlint-disable-next-line react/exhaustive-deps
   }, [key])
 
@@ -85,6 +86,16 @@ export function TradeChart({ symbol, from, to, precision, zone, fills, link, con
     chart.current?.setFillMarkers([...fills])
     chart.current?.setTradeLinks(link ? [link] : [])
   }, [bars, precision, zone, intervalMs, theme, fills, link])
+
+  const time = cursor?.time
+  const price = cursor?.price
+  useEffect(() => {
+    if (!bars?.length) return
+    const index = time === undefined ? -1 : barContaining(bars, time, intervalMs)
+    chart.current?.setCrosshair(
+      index < 0 ? null : { time: bars[index].time, price: Number.isFinite(Number(price)) ? Number(price) : null },
+    )
+  }, [bars, precision, zone, intervalMs, theme, time, price])
 
   const note = !source
     ? t`没有连着这个品种的行情，看不到价格图`

@@ -2,7 +2,20 @@
 import type { Datafeed, Trade, TradeCoverage } from '@katanaview/chart'
 import { expect, it } from 'vite-plus/test'
 import type { CostFill } from './execution-cost'
-import { costBreakdown, intervalMismatch, intervalSnapshot, readInterval, type WindowSpec } from './interval-cost'
+import { executionRows } from './execution-monitor'
+import type { BoardOrder } from './types'
+import {
+  costBreakdown,
+  intervalMismatch,
+  intervalSnapshot,
+  readInterval,
+  orderWindow,
+  volumeParticipation,
+  fillMarkout,
+  markoutWindow,
+  readMarkoutBook,
+  type WindowSpec,
+} from './interval-cost'
 
 const w: WindowSpec = { instrument: '600000.XSHG', start: 10, end: 50, side: 'buy', limit: '100' }
 const coverage: TradeCoverage = { from: 10, rest: 'complete', gaps: [] }
@@ -98,4 +111,255 @@ it('订单数量、合约、时段、方向和规格都可核对才允许计算�
   for (const patch of [{ time: 51 }, { time: null }, { side: 'sell' as const }, { instrument: '000001.XSHE' }])
     expect(intervalMismatch(w, [{ ...fill, ...patch }], '100')).toBe('window')
   expect(intervalMismatch(w, [{ ...fill, spec: null }], '100')).toBe('spec')
+})
+
+const baseOrder: BoardOrder = {
+  clientOrderId: 'p',
+  strategyId: 'A',
+  instrumentId: w.instrument,
+  orderSide: 'BUY',
+  venueOrderId: null,
+  orderType: 'LIMIT',
+  orderStatus: 'FILLED',
+  quantity: '100',
+  filledQty: '100',
+  price: '100',
+  avgPx: '100',
+  triggerPrice: null,
+  reduceOnly: false,
+  planId: null,
+  role: null,
+  tsLast: w.end,
+  submittedAt: w.start,
+  ackAt: w.start + 1,
+}
+const market = [tape[0], print, { ...tape[2], amount: 200 }]
+
+it('全市场量与母单限价内量分列，成交按标的数而非笔数或名义金额，等价成交不漏', () => {
+  const rows = executionRows([baseOrder], 100, null)
+  const own = { ...fill, order: rows[0].key }
+  const observed = intervalSnapshot(w, [...market, print], coverage)
+  expect(observed.volume).toEqual({ total: '400', eligible: '200' })
+  expect(volumeParticipation(observed, [own], rows, rows[0])).toEqual({
+    own: '100',
+    totalPct: '25',
+    eligiblePct: '50',
+    issue: null,
+  })
+  const sell = executionRows([{ ...baseOrder, orderSide: 'SELL' }], 100, null)
+  const sellWindow = orderWindow(sell, sell[0])!
+  const sold = intervalSnapshot(sellWindow, market, coverage)
+  expect(sold.volume).toEqual({ total: '400', eligible: '300' })
+  expect(volumeParticipation(sold, [{ ...own, side: 'sell' }], sell, sell[0])).toMatchObject({
+    totalPct: '25',
+    eligiblePct: '33.333333333333333333',
+  })
+})
+
+it('正向合约只折一次，原始数量、反向合约和不一致的规格不计算参与率', () => {
+  const instrument = 'BTCUSDT-PERP.OKX'
+  const rows = executionRows([{ ...baseOrder, instrumentId: instrument }], 100, null)
+  const own: CostFill = {
+    ...fill,
+    order: rows[0].key,
+    instrument,
+    spec: { kind: 'linear', contractSize: '0.01', quote: 'USDT' },
+  }
+  const snapshot = intervalSnapshot({ ...w, instrument }, market, coverage)
+  expect(volumeParticipation(snapshot, [own], rows, rows[0])).toMatchObject({
+    own: '1',
+    totalPct: '0.25',
+    eligiblePct: '0.5',
+  })
+  expect(volumeParticipation(snapshot, [own], rows, rows[0], true).issue).toBe('spec')
+  expect(
+    volumeParticipation(snapshot, [{ ...own, spec: { ...own.spec!, kind: 'inverse' } }], rows, rows[0]).issue,
+  ).toBe('spec')
+  const partial = { ...own, qty: '50' }
+  expect(
+    volumeParticipation(
+      snapshot,
+      [
+        partial,
+        {
+          ...partial,
+          tradeId: 'other',
+          key: 'other',
+          spec: { ...own.spec!, contractSize: '1' },
+        },
+      ],
+      rows,
+      rows[0],
+    ).issue,
+  ).toBe('spec')
+})
+
+it('只累加已核对的末级单，子单单独以母单执行期为基准，子单之间不能抵消缺报', () => {
+  const rows = executionRows(
+    [
+      baseOrder,
+      ...['40', '60'].map((qty, i) => ({
+        ...baseOrder,
+        clientOrderId: 'c' + i,
+        parentClientId: 'p',
+        quantity: qty,
+        filledQty: qty,
+      })),
+    ],
+    100,
+    null,
+  )
+  const children = rows.slice(1).map((row) => ({
+    ...fill,
+    order: row.key,
+    qty: row.filled!,
+    key: row.key,
+    tradeId: row.order.clientOrderId,
+  }))
+  const snapshot = intervalSnapshot(orderWindow(rows, rows[1])!, market, coverage)
+  expect(volumeParticipation(snapshot, children, rows, rows[0]).totalPct).toBe('25')
+  expect(volumeParticipation(snapshot, [children[0]], rows, rows[1]).totalPct).toBe('10')
+  expect(
+    volumeParticipation(
+      snapshot,
+      children.map((child) => ({ ...child, qty: '50' })),
+      rows,
+      rows[0],
+    ).issue,
+  ).toBe('quantity')
+  expect(volumeParticipation(snapshot, [{ ...fill, order: rows[0].key }], rows, rows[0]).issue).toBe('identity')
+  const stricter = executionRows(
+    rows.map(({ order }, i) => (i === 1 ? { ...order, price: '99' } : order)),
+    100,
+    null,
+  )
+  expect(volumeParticipation(snapshot, children, stricter, stricter[0]).issue).toBe('limit')
+  const repriced = executionRows(
+    rows.map(({ order }, i) =>
+      i === 1
+        ? {
+            ...order,
+            amended: true,
+            amendments: [{ time: 30, note: 'price 99 → 100' }],
+          }
+        : order,
+    ),
+    100,
+    null,
+  )
+  expect(volumeParticipation(snapshot, [children[0]], repriced, repriced[1]).issue).toBe('ambiguous')
+})
+
+it('按生效限价逐段筛量，改价同毫秒、冲突逐笔、缺口与超量均不报比例', () => {
+  const rows = executionRows(
+    [{ ...baseOrder, price: '104', amended: true, amendments: [{ time: 40, note: 'price 100 → 104' }] }],
+    100,
+    null,
+  )
+  const changed = orderWindow(rows, rows[0])!
+  const own = { ...fill, order: rows[0].key }
+  const result = (t: Trade[], f = own, proof: TradeCoverage | null = coverage) =>
+    volumeParticipation(intervalSnapshot(changed, t, proof), [f], rows, rows[0])
+  expect(result(market).eligiblePct).toBe('25')
+  expect(result(market, { ...own, time: 40 }).issue).toBe('ambiguous')
+  expect(result(market, { ...own, price: '101' }).issue).toBe('limit')
+  expect(result(market, { ...own, price: '101', time: 41 }).eligiblePct).toBe('25')
+  expect(result([...market, { ...print, time: 40, id: 'tied' }]).issue).toBe('ambiguous')
+  expect(result([...market, { ...print, amount: 10 }]).issue).toBe('coverage')
+  expect(result(market, own, null).totalPct).toBeNull()
+  expect(result(market, own, { ...coverage, gaps: [{ from: 21, to: 22, lost: true }] }).issue).toBe('coverage')
+  expect(result([{ ...print, amount: 99 }])).toMatchObject({ issue: 'exceeds', totalPct: null, eligiblePct: null })
+})
+
+const at = Date.parse('2026-09-02T10:15:00+08:00')
+const trade = { ...fill, time: at }
+const future = { ...print, id: 'later', time: at + 500, price: 101, after: quote(101) }
+function laterTape(
+  prints: Trade[] = [future],
+  side: WindowSpec['side'] = 'buy',
+  proof: TradeCoverage | null = { ...coverage, from: at },
+) {
+  return intervalSnapshot({ ...w, start: at, end: at + 1000, side }, prints, proof)
+}
+
+it('尾笔成交后继续查同源逐笔，早先已覆盖的观察不补查，不能拉到未来', () => {
+  const tape = laterTape()
+  const last = { ...trade, time: at + 1000 }
+  expect(markoutWindow(tape, [trade], null, at + 2000)).toBeNull()
+  expect(markoutWindow(tape, [last], 500, at + 1499)).toBeNull()
+  expect(markoutWindow(tape, [trade, last], null, at + 2000)).toMatchObject({
+    start: at + 1000,
+    end: at + 2000,
+    limit: null,
+  })
+  expect(markoutWindow(tape, [trade, last], 500, at + 2000)).toMatchObject({ start: at + 1000, end: at + 1500 })
+  expect(markoutWindow(tape, [last], null, at + 90_000)?.end).toBe(at + 61_000)
+  expect(markoutWindow(laterTape([], 'buy', null), [last], null, at + 2000)).toBeNull()
+})
+
+it('逐笔成交价与盘口中价单列，成交后报价不按原限价过滤，买卖方向相反', () => {
+  expect(fillMarkout(trade, laterTape(), 500)).toMatchObject({
+    issue: null,
+    elapsed: 500,
+    at: at + 500,
+    tradePrice: '101',
+    tradeBp: '100',
+    mid: '102',
+    bp: '200',
+  })
+  expect(fillMarkout({ ...trade, side: 'sell' }, laterTape([future], 'sell'), null)).toMatchObject({
+    issue: null,
+    elapsed: 500,
+    tradeBp: '-100',
+    bp: '-200',
+  })
+  const actual = laterTape([{ ...future, after: undefined }])
+  expect(fillMarkout(trade, actual, 500)).toMatchObject({ tradeBp: '100', bp: null, mid: null })
+  expect(fillMarkout(trade, actual, 499).issue).toBe('book')
+  expect(fillMarkout(trade, actual, 501).issue).toBe('book')
+  expect(fillMarkout(trade, actual, 500, at + 499).issue).toBe('pending')
+  expect(fillMarkout(trade, actual, 1001).issue).toBe('short')
+  expect(fillMarkout(trade, laterTape([future], 'buy', null), 500).issue).toBe('coverage')
+  expect(fillMarkout(trade, laterTape([future, { ...future, id: 'same' }]), null).issue).toBe('ambiguous')
+  expect(fillMarkout({ ...trade, instrument: '000001.XSHE' }, actual, 500).issue).toBe('fill')
+})
+
+it('午休、跨交易日、同一毫秒自身成交和没有后续窗口分开处理', () => {
+  expect(fillMarkout(trade, laterTape([{ ...future, time: at }]), null).issue).toBe('short')
+  expect(fillMarkout(trade, laterTape(), 3 * 3600000).issue).toBe('closed')
+  expect(fillMarkout(trade, laterTape(), 24 * 3600000).issue).toBe('day')
+})
+
+it('最优一档必须与目标品种和时刻匹配，空档、错时和穿价不作为中价', async () => {
+  const target = at + 500
+  const depth = { time: target, bids: [{ price: 97, amount: 1 }], asks: [{ price: 99, amount: 1 }] }
+  const feed: Datafeed = {
+    getDepthHistory: async ({ symbol, start, end, depth: levels }) => {
+      expect([symbol, start, end, levels]).toEqual([w.instrument, target, target, 1])
+      return [depth]
+    },
+    getBars: async () => [],
+    subscribeBars: () => () => {},
+  }
+  const signal = new AbortController().signal
+  const book = await readMarkoutBook(feed, w.instrument, target, signal)
+  expect(fillMarkout(trade, laterTape([]), 500, target, book)).toMatchObject({
+    issue: null,
+    depth: true,
+    bp: '-200',
+    mid: '98',
+    tradePrice: null,
+    tradeBp: null,
+  })
+  expect(fillMarkout(trade, laterTape([]), 500, target, { ...book!, instrument: '000001.XSHE' }).issue).toBe('book')
+  for (const patch of [{ time: target - 1 }, { asks: [] }, { asks: [{ price: 96, amount: 1 }] }]) {
+    expect(
+      await readMarkoutBook(
+        { ...feed, getDepthHistory: async () => [{ ...depth, ...patch }] },
+        w.instrument,
+        target,
+        signal,
+      ),
+    ).toBeNull()
+  }
 })

@@ -15,3 +15,50 @@
   max-inline-size: 15ch;
   white-space: normal;
 }
+
+.kc-exec-detail .kc-interval-participation .k-stat-strip {
+  padding: var(--space-1) 0;
+}
+.kc-exec-detail .kc-interval-participation .k-stat-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+  gap: var(--space-1);
+}
+.kc-exec-detail .kc-interval-participation .k-stat {
+  min-height: 0;
+  min-inline-size: 0;
+  padding: var(--space-1) var(--space-2);
+}
+.kc-exec-detail .kc-interval-participation .k-stat-value {
+  font: var(--text-data) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.kc-exec-detail .kc-interval-participation .k-stat-hint {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.kc-markout-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-block: var(--space-1);
+}
+.kc-markout-controls > span {
+  margin-inline-end: auto;
+  font-variant-numeric: tabular-nums;
+}
+.kc-markout-controls .k-in {
+  inline-size: 8ch;
+  text-align: end;
+}
+.kc-exec-detail [data-markout] {
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+}
+.kc-exec-detail [data-markout] > :first-child {
+  color: var(--k-content-secondary-foreground);
+  font: var(--text-caption) var(--font-sans);
+}

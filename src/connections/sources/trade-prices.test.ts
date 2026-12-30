@@ -34,6 +34,30 @@ it('连不上服务或服务回错都是 null，不抛', async () => {
   expect(await ok(items)).toEqual([{ instrument: 'A.OKX', at: 5, price: '2', time: 4 }])
 })
 
+it('完整读取 201 个查询，批次大小遵循服务协议，漏回、错品种或取到成交后的价格不入账', async () => {
+  const items = Array.from({ length: 201 }, (_, i) => ({ instrument: '605990.XSHG', at: 10000 + i }))
+  const batches: number[] = []
+  const endpoint = async () => ({ url: 'http://x', token: 't' }) as never
+  const client = createPriorTradeClient(endpoint, async (_, init) => {
+    const sent: typeof items = JSON.parse(String(init?.body)).items
+    batches.push(sent.length)
+    return Response.json({ results: sent.map((item) => ({ ...item, price: '3', time: item.at - 1 })) })
+  })
+  expect(await client(items)).toHaveLength(201)
+  expect(batches).toEqual([50, 50, 50, 50, 1])
+  const match = { ...items[0], price: '1', time: 9999 }
+  for (const results of [
+    [],
+    [match, match],
+    [{ ...match, instrument: '000001.XSHG' }],
+    [{ ...match, time: 10000 }],
+    [{ ...match, time: 4999 }],
+    [{ ...match, price: 'NaN' }],
+  ]) {
+    expect(await createPriorTradeClient(endpoint, async () => Response.json({ results }))(items.slice(0, 1))).toBeNull()
+  }
+})
+
 it('区间存档只提交品种和起止时间，空存档可回退，缺行和超限不当作完整覆盖', async () => {
   const endpoint = async () => ({ url: 'http://x', token: 't' }) as never
   const range = { instrument: '605990.XSHG', start: 100, end: 300 }

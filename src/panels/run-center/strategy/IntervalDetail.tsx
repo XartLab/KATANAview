@@ -7,6 +7,8 @@ import type { DataSource } from '../../../connections/sources/source-types'
 import { formatDate, formatDateTime, formatTime, sameDay } from '../../../time/format'
 import { useDisplayZone } from '../../../time/use-display-zone'
 import { Button } from '../../../ui/Button'
+import { StatStrip } from '../../../ui/StatStrip'
+import { TextInput } from '../../../ui/TextInput'
 import { feeItemsText, feeTotalText } from '../../ledger-tables/ledger-view'
 import { costReport, type CostFill } from './execution-cost'
 import {
@@ -16,6 +18,11 @@ import {
   leafKeys,
   costBreakdown,
   intervalMismatch,
+  volumeParticipation,
+  fillMarkout,
+  markoutWindow,
+  readMarkoutBook,
+  type MarkoutBook,
   type WindowSpec,
 } from './interval-cost'
 import { done, type ExecutionRow } from './execution-monitor'
@@ -30,8 +37,8 @@ type Data = {
   archived?: boolean
   error?: 'unsupported' | 'failed' | 'offline' | 'duration'
 }
-function useWindow(source: DataSource | null, w: WindowSpec | null) {
-  const key = JSON.stringify([source?.id, w])
+function useWindow(source: DataSource | null, w: WindowSpec | null, origin: 'auto' | 'archive' | 'feed' = 'auto') {
+  const key = JSON.stringify([source?.id, w, origin])
   const currentWindow = useEffectEvent(() => w)
   const [result, setResult] = useState<Data>()
   const [retry, setRetry] = useState(0)
@@ -42,11 +49,11 @@ function useWindow(source: DataSource | null, w: WindowSpec | null) {
     const { signal } = controller
     const request = async (): Promise<Data> => {
       if (spec.end - spec.start > 7 * 86400000) return { key, snapshot: null, error: 'duration' }
-      const archive = await archivedTrades(spec, signal)
+      const archive = origin === 'feed' ? null : await archivedTrades(spec, signal)
       signal.throwIfAborted()
       if (archive === 'limit') return { key, snapshot: null }
       if (archive) return { key, archived: true, snapshot: intervalSnapshot(spec, archive.trades, archive.coverage) }
-      if (!source) return { key, snapshot: null, error: 'offline' }
+      if (!source || origin === 'archive') return { key, snapshot: null, error: 'offline' }
       const feed = source.feed()
       if (!feed.getTrades) return { key, snapshot: null, error: 'unsupported' }
       const snapshot = await readInterval(feed, spec, signal)
@@ -61,7 +68,7 @@ function useWindow(source: DataSource | null, w: WindowSpec | null) {
       },
     )
     return () => controller.abort()
-  }, [key, retry, source])
+  }, [key, retry, source, origin])
   return {
     result: result?.key === key ? result : null,
     reload: () => {
@@ -98,6 +105,78 @@ function deviation(fills: CostFill[], basis: 'vwap' | 'twap', price: string | nu
     : '—'
 }
 
+const percent = (value: string | null) => (value === null ? '—' : dec(value).toFormat(2) + '%')
+
+function ParticipationSummary({
+  value,
+  snapshot,
+  unit,
+  child,
+}: {
+  value: ReturnType<typeof volumeParticipation>
+  snapshot: Snapshot
+  unit?: string
+  child: boolean
+}) {
+  const { t } = useLingui()
+  const reason = {
+    coverage: t`逐笔覆盖不完整`,
+    quantity: t`各张委托的成交量与回报不符`,
+    empty: t`尚未成交`,
+    window: t`成交与委托时段、品种或方向不符`,
+    spec: t`无法核对成交与市场的数量单位`,
+    identity: t`委托或成交编号冲突`,
+    limit: t`自身成交超出当时生效的限价`,
+    ambiguous: t`改价记录不全或与成交先后不明`,
+    noMarket: t`没有市场成交量`,
+    noEligible: t`限价内没有可核实的成交量`,
+    exceeds: t`自身成交量超过同期可成交量，请核对来源与单位`,
+  }
+  const total = snapshot.verified ? snapshot.volume.total : '—'
+  const eligible = snapshot.verified ? snapshot.volume.eligible : '—'
+  return (
+    <div className="kc-interval-participation">
+      <StatStrip
+        label={t`执行期成交参与率`}
+        items={[
+          {
+            id: 'interval-quantity',
+            label: child ? t`所选子单成交量` : t`本单成交量`,
+            value: value.own ?? '—',
+            hint: unit || t`标的数量`,
+          },
+          {
+            id: 'interval-participation',
+            label: t`成交参与率`,
+            value: percent(value.totalPct),
+            hint: (
+              <>
+                {t`市场量`} {total}
+              </>
+            ),
+          },
+          ...(snapshot.window.limit
+            ? [
+                {
+                  id: 'eligible-participation',
+                  label: t`限价内参与率`,
+                  value: percent(value.eligiblePct),
+                  hint: (
+                    <>
+                      {t`限价内量`} {eligible}
+                    </>
+                  ),
+                },
+              ]
+            : []),
+        ]}
+      />
+      {child && <div className="kc-cost-note">{t`按母单执行期与各段限价比较，仅计所选子单成交。`}</div>}
+      {value.issue && <div className="kc-cost-note">{reason[value.issue]}</div>}
+    </div>
+  )
+}
+
 export function IntervalDetail({
   rows,
   row,
@@ -120,6 +199,12 @@ export function IntervalDetail({
   const keys = leafKeys(rows, row)
   const fills = view.costFills.filter((f) => keys.has(f.order))
   const mismatch = w && intervalMismatch(w, fills, row.filled)
+  const participation =
+    snapshot &&
+    volumeParticipation(snapshot, fills, rows, row, view.selected?.rawQuantitySymbols?.includes(order.instrumentId))
+  const invalid =
+    !!mismatch ||
+    !!(participation?.issue && ['identity', 'quantity', 'limit', 'ambiguous', 'window'].includes(participation.issue))
   const reasons = {
     quantity: t`成交量与回报不符，暂不计算偏差`,
     empty: t`尚未成交，暂无偏差`,
@@ -192,27 +277,43 @@ export function IntervalDetail({
           {bench && (
             <>
               <div>
-                VWAP {format(bench.vwap)} · {mismatch ? '—' : deviation(fills, 'vwap', bench.vwap, w.start)}
+                VWAP {format(bench.vwap)} · {invalid ? '—' : deviation(fills, 'vwap', bench.vwap, w.start)}
               </div>
               <div>
                 TWAP {format(bench.twap)} ·{' '}
                 {bench.twap
-                  ? mismatch
+                  ? invalid
                     ? '—'
                     : deviation(fills, 'twap', bench.twap, bench.from)
                   : t`合格成交无持续时间`}
               </div>
             </>
           )}
+          {participation && (
+            <ParticipationSummary
+              value={participation}
+              snapshot={snapshot}
+              child={!!(order.parentClientId || order.parentLedgerId)}
+              unit={view.selected?.quantityUnits?.get(order.instrumentId)}
+            />
+          )}
           <MarketTape snapshot={snapshot} window={w} />
         </>
       )}
       {mismatch && mismatch !== 'empty' && <div className="kc-cost-note">{reasons[mismatch]}</div>}
-      <FillDetails view={view} fills={fills} snapshot={snapshot} />
+      <FillDetails
+        view={view}
+        fills={fills}
+        snapshot={snapshot}
+        source={source}
+        archived={!!result?.archived}
+        invalid={invalid}
+      />
       <details className="kc-cost-note">
         <summary>{t`计价口径`}</summary>
         {t`同场所，正数多付，负数节省。只用限价范围内的逐笔，TWAP 从每段首笔合格成交起按持续时间加权，不跨改价时刻。`}
         {t`按成交编号、时间、价格匹配逐笔。等待和即刻冲击取到达、成交前后的中价变动，费用另计。`}
+        {t`参与率只比同一场所和品种，按标的数量计。成交后表现以成交价为起点，正数有利，负数不利，未扣费用。查下一笔最多追加一分钟行情。`}
       </details>
     </div>
   )
@@ -317,16 +418,138 @@ function MarketTape({ snapshot, window: w }: { snapshot: Snapshot; window: Windo
   )
 }
 
+// 后续窗口独立核对，不能因未来缺档让原有 VWAP、TWAP 消失，也不混用存档与另一行情源。
+function useFollowup(
+  source: DataSource | null,
+  archived: boolean,
+  snapshot: Snapshot | null | undefined,
+  fills: CostFill[],
+  horizon: number | null,
+  now: number | undefined,
+  selected: CostFill | undefined,
+) {
+  const w = snapshot?.window
+  const [asOf, setAsOf] = useState(now)
+  const extra = snapshot ? markoutWindow(snapshot, fills, horizon, horizon === null ? asOf : now) : null
+  const request = useWindow(source, extra, archived ? 'archive' : 'feed')
+  const observedFor = (f: CostFill) =>
+    extra && f.time != null && f.time >= extra.start ? request.result?.snapshot : snapshot
+  const observed = selected && observedFor(selected)
+  // 只对当前成交查询一次历史最优档，避免对整个账本逐行发请求。
+  const point = selected && observed && fillMarkout(selected, observed, horizon, now)
+  const at =
+    !archived && selected && point
+      ? point.issue === null && point.mid === null
+        ? point.at
+        : point.issue === 'book' && horizon !== null && selected.time !== null
+          ? selected.time + horizon
+          : null
+      : null
+  const symbol = w?.instrument
+  const [reply, setReply] = useState<{ source: DataSource; observed: Snapshot; book: MarkoutBook }>()
+  useEffect(() => {
+    if (!source || !symbol || at == null || !observed) return
+    const controller = new AbortController()
+    const load = async () => readMarkoutBook(source.feed(), symbol, at, controller.signal)
+    void load().then(
+      (book) => {
+        if (book && !controller.signal.aborted) setReply({ source, observed, book })
+      },
+      () => {},
+    )
+    return () => controller.abort()
+  }, [source, symbol, at, observed])
+  const book =
+    reply &&
+    reply.observed === observed &&
+    reply.source === source &&
+    reply.book.instrument === symbol &&
+    reply.book.time === at
+      ? reply.book
+      : null
+  return {
+    observedFor,
+    book,
+    extra,
+    request,
+    refreshNext: () => {
+      setAsOf(now)
+      request.reload()
+    },
+  }
+}
+
+const signedBp = (value: string) => (dec(value).gt(0) ? '+' : '') + dec(value).toFormat(2) + ' bp'
+
+function MarkoutValue({ result, archived }: { result: ReturnType<typeof fillMarkout>; archived: boolean }) {
+  const { t } = useLingui()
+  const zone = useDisplayZone()
+  if (result.issue !== null) {
+    const reason = {
+      fill: t`无法核对成交`,
+      coverage: t`观察窗口覆盖不完整`,
+      pending: t`尚未到达观察时刻`,
+      short: t`后续窗口不足`,
+      book: t`该时刻无逐笔或盘口`,
+      day: t`跨交易日`,
+      closed: t`休市或跨交易时段`,
+      session: t`交易时段未核实`,
+      ambiguous: t`同毫秒多笔，先后不明`,
+    }
+    return <span className="kc-cost-note">{reason[result.issue]}</span>
+  }
+  return (
+    <>
+      <div title={formatDateTime(result.at, zone)}>
+        +{result.elapsed} ms · {formatTime(result.at, true, zone)}
+      </div>
+      {result.tradeBp !== null && (
+        <div title={result.printId ?? undefined}>
+          {archived ? t`存档逐笔` : t`行情逐笔`} {result.tradePrice} · {signedBp(result.tradeBp)}
+        </div>
+      )}
+      {result.bp !== null ? (
+        <div>
+          {result.depth ? t`历史盘口中价` : t`成交后中价`} {format(result.mid)} · {signedBp(result.bp)}
+        </div>
+      ) : (
+        <span className="kc-cost-note">{t`缺成交后盘口`}</span>
+      )}
+    </>
+  )
+}
+
 function FillDetails({
   view,
   fills,
   snapshot,
+  source,
+  archived,
+  invalid,
 }: {
   view: StrategyView
   fills: CostFill[]
   snapshot: Snapshot | null | undefined
+  source: DataSource | null
+  archived: boolean
+  invalid: boolean
 }) {
   const { t } = useLingui()
+  const [duration, setDuration] = useState('')
+  const [horizon, setHorizon] = useState<number | null>(null)
+  const ms = Number(duration)
+  const valid = /^\d+$/.test(duration) && Number.isSafeInteger(ms) && ms > 0
+  const selectedKey = view.fill ? fillKey(view.fill) : null
+  const selected = fills.length === 1 ? fills[0] : fills.find((f) => f.key === selectedKey)
+  const { observedFor, book, extra, request, refreshNext } = useFollowup(
+    source,
+    archived,
+    invalid ? null : snapshot,
+    fills,
+    horizon,
+    view.now,
+    selected,
+  )
   if (!fills.length) return <div className="kc-cost-note">{t`暂无成交明细`}</div>
   const board = new Map(view.selected?.fills.map((f) => [fillKey(f), f]))
   const { entries, matched, totals, currency } = costBreakdown(fills, snapshot?.trades ?? [])
@@ -350,12 +573,66 @@ function FillDetails({
         </div>
       )}
       {fees.length > 0 && <div className="kc-cost-note">{feeItemsText(fees)}</div>}
+      <div className="kc-markout-controls">
+        <span>
+          {t`成交后表现`} · {horizon === null ? t`下一笔` : '+' + horizon + ' ms'}
+        </span>
+        <TextInput
+          size="sm"
+          type="text"
+          inputMode="numeric"
+          aria-label={t`观察间隔（毫秒）`}
+          placeholder="ms"
+          value={duration}
+          onChange={(e) => setDuration(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && valid && snapshot?.verified && !invalid) {
+              setHorizon(ms)
+              request.reload()
+            }
+          }}
+        />
+        <Button
+          size="sm"
+          disabled={!valid || !snapshot?.verified || invalid}
+          onClick={() => {
+            setHorizon(ms)
+            request.reload()
+          }}
+        >{t`读取后续行情`}</Button>
+        {(horizon !== null || (snapshot?.verified && !invalid)) && (
+          <Button
+            size="sm"
+            onClick={() => {
+              setHorizon(null)
+              setDuration('')
+              refreshNext()
+            }}
+          >
+            {horizon === null ? t`刷新下一笔` : t`下一笔`}
+          </Button>
+        )}
+      </div>
+      {extra && !request.result?.snapshot && (
+        <div role="status" className="kc-cost-note">
+          {!request.result
+            ? t`正在读取后续行情`
+            : request.result.error === 'duration'
+              ? t`区间超过七天，无法读取完整逐笔`
+              : request.result.error === 'offline'
+                ? t`同一来源没有后续存档`
+                : request.result.error
+                  ? t`后续行情读取失败`
+                  : t`后续逐笔超出分页范围`}
+        </div>
+      )}
       <div className="kc-exec-scroll">
         <table aria-label={t`成交明细`}>
           <thead>
             <tr>
               <th>{t`成交编号`}</th>
               <th>{t`数量 × 价格`}</th>
+              <th>{t`成交后表现`}</th>
               <th>{t`费用`}</th>
               <th>{t`等待`}</th>
               <th>{t`冲击`}</th>
@@ -366,6 +643,7 @@ function FillDetails({
           </thead>
           <tbody>
             {entries.map(({ fill, parts }) => {
+              const observed = observedFor(fill)
               const target = board.get(fill.key)
               return (
                 <tr key={fill.key} data-selected={view.fill && fillKey(view.fill) === fill.key}>
@@ -381,6 +659,15 @@ function FillDetails({
                   </td>
                   <td>
                     {fill.qty} × {fill.price}
+                  </td>
+                  <td data-markout={fill.key}>
+                    {invalid ? (
+                      t`无法核对成交`
+                    ) : observed ? (
+                      <MarkoutValue archived={archived} result={fillMarkout(fill, observed, horizon, view.now, book)} />
+                    ) : (
+                      '—'
+                    )}
                   </td>
                   <td title={feeItemsText(fill.fees)}>{feeTotalText(fill.fees)}</td>
                   <td>{parts.wait ?? '—'}</td>

@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { Select } from '../../../ui/Select'
+import { Segmented } from '../../../ui/Segmented'
 import { useLingui } from '@lingui/react/macro'
 import { AttributionBars } from '@katana-ui/react/blocks'
 import { dec, parseDec, ZERO } from '@katanaview/ledger'
@@ -8,9 +10,9 @@ import { useDisplayZone } from '../../../time/use-display-zone'
 import { Button } from '../../../ui/Button'
 import { pnlTone, sideName } from '../run-center-model'
 import { strategyPositionRows } from './strategy-positions'
-import { byKey } from './market-breakdown'
+import { byKey, venueLabel } from './market-breakdown'
 import { feeItemsText } from '../../ledger-tables/ledger-view'
-import { dailyCosts, type CostSection } from './execution-cost'
+import { dailyBreakdown, dailyCosts, type DailyDimension, type CostSection } from './execution-cost'
 import { useCostBasisLabels } from './use-cost-exclusions'
 import type { StrategyInstance, StrategyView } from './types'
 
@@ -21,15 +23,27 @@ type ContributionProps = {
   select: (id: string, symbol?: string) => void
 }
 
+export type CostSlice = { dimension: DailyDimension | 'strategy'; group?: string; day?: number }
+
 type ComparisonProps = {
+  slice: CostSlice
+  onSlice: (next: CostSlice) => void
   view: StrategyView
-  openCosts: (id: string, section: CostSection, period: readonly [number, number]) => void
+  openCosts: (
+    id: string,
+    section: CostSection,
+    period: readonly [number, number],
+    symbol?: string,
+    venue?: string,
+  ) => void
 }
 
 // 只汇总引擎明确给出的日盈亏。同账号也保留实例编号，未知币种的行不并入合计。
 export function StrategyContributions({
   view,
   openCosts,
+  slice,
+  onSlice,
   select,
 }: ComparisonProps & Pick<ContributionProps, 'select'>) {
   const instances = view.instances ?? []
@@ -87,33 +101,132 @@ export function StrategyContributions({
           )
         })}
       </div>
-      <StrategyCosts view={view} openCosts={openCosts} />
+      <StrategyCosts view={view} openCosts={openCosts} slice={slice} onSlice={onSlice} />
       <StrategyPositions instances={instances} select={select} />
     </div>
   )
 }
 
-function StrategyCosts({ view, openCosts }: ComparisonProps) {
+function StrategyCosts({ view, openCosts, slice, onSlice }: ComparisonProps) {
   const { t } = useLingui()
   const labels = useCostBasisLabels()
+  const { dimension, group: drill, day } = slice
+  const setDrill = (group?: string) => onSlice({ ...slice, group })
   if (!view.instanceCosts || view.now === undefined) return null
-  const { rows, period, untimed } = dailyCosts(view.instanceCosts, view.now)
+  const { rows, period, untimed, days } = dailyCosts(view.instanceCosts, view.now, day)
+  const title = day === undefined ? t`今日执行损耗` : t`当日执行损耗`
+  const groups = dailyBreakdown(rows, period, dimension === 'strategy' ? 'venue' : dimension)
+  const active = groups.find((g) => g.key === drill)
+  const options = { strategy: t`策略实例`, venue: t`场所`, instrument: t`品种`, hour: t`时段` + ' · UTC' }
+  const name = (value: string) =>
+    dimension === 'instrument' ? value : dimension === 'hour' ? value + ' UTC' : venueLabel(value, t`未知场所`)
+  const grouped = dimension !== 'strategy' && !active
+  const shown = active?.members ?? rows
+  const basisName = ({ currency, basis }: Pick<CostSection, 'currency' | 'basis'>) =>
+    (currency || t`币种未知`) + ' · ' + labels[basis]
+  function metrics({ basis, stats, currency }: Pick<CostSection, 'basis' | 'stats' | 'currency'>, partial: boolean) {
+    const measured = basis !== 'none'
+    return (
+      <>
+        <td>{basisName({ currency, basis })}</td>
+        <td>
+          {stats.count} {partial && t`仅部分`}
+        </td>
+        <td>
+          {currency ? dec(stats.fee).toFormat(2) : '—'}
+          {stats.otherFees.length > 0 && ' + ' + feeItemsText(stats.otherFees)}
+        </td>
+        <td>{measured ? dec(stats.slippage).toFormat(2) : '—'}</td>
+        <td>{measured ? dec(stats.cost).toFormat(2) : '—'}</td>
+        <td>{measured && stats.costBps !== null ? dec(stats.costBps).toFormat(2) + ' bp' : '—'}</td>
+      </>
+    )
+  }
   return (
     <section className="kc-asset-group kc-strategy-positions">
       <div className="kc-cost-chips">
-        <strong>{t`今日执行损耗`} · UTC</strong>
-        <span>
-          {view.costPending ? t`读取成交前价` : rows.length ? t`同币种、同基准按损耗率排序` : t`今日暂无带时刻的成交`}
-        </span>
+        <strong>{title} · UTC</strong>
+        {(days.length > 0 || day !== undefined) && (
+          <Select
+            label={t`成交日（UTC）`}
+            value={day === undefined ? 'today' : String(day)}
+            options={[
+              ['today', t`今天`],
+              ...days.map((ms) => [String(ms), new Date(ms).toISOString().slice(0, 10)] as const),
+            ]}
+            onValue={(date) => onSlice({ dimension, day: date === 'today' ? undefined : Number(date) })}
+          />
+        )}
+        {rows.length > 0 && (
+          <Segmented
+            size="sm"
+            label={t`损耗分组`}
+            value={dimension}
+            options={Object.entries(options)}
+            onValue={(value) => {
+              if (value) {
+                onSlice({ dimension: value as keyof typeof options, day })
+              }
+            }}
+          />
+        )}
+        {view.costPending ? (
+          <span>{t`读取成交前价`}</span>
+        ) : (
+          !rows.length && <span>{day === undefined ? t`今日暂无带时刻的成交` : t`该日暂无带时刻的成交`}</span>
+        )}
         {untimed > 0 && <span>{t`缺成交时刻，未计入 ${untimed} 笔`}</span>}
+        {view.instances?.some((x) => x.fillsTruncated) && <span>{t`仅含已知成交`}</span>}
       </div>
+      {!active &&
+        byKey(groups, (g) => JSON.stringify([g.currency, g.basis])).map(([key, bucket]) => {
+          const top = bucket[0]
+          const same = rows.filter(({ section }) => section.currency === top.currency && section.basis === top.basis)
+          const total = same.reduce((n, { section }) => n.plus(section.stats.cost), ZERO)
+          const worst = same.reduce((a, b) => (dec(a.section.stats.cost).gte(b.section.stats.cost) ? a : b))
+          const group = dimension === 'strategy' ? 'venue' : dimension
+          return (
+            <div key={key} className="kc-cost-chips">
+              <strong>{basisName(top)}</strong>
+              <span>
+                {top.basis === 'none' ? t`仅手续费` : t`合计`} {top.currency ? total.toFormat(2) : '—'}
+              </span>
+              {top.currency && dec(top.stats.cost).gt(0) && (
+                <Button
+                  size="sm"
+                  onClick={() => {
+                    onSlice({ dimension: group, group: top.key, day })
+                  }}
+                >
+                  {options[group]} · {name(top.value)} {dec(top.stats.cost).toFormat(2)}
+                </Button>
+              )}
+              {top.currency && dec(worst.section.stats.cost).gt(0) && (
+                <Button size="sm" onClick={() => openCosts(worst.instance.id, worst.section, period)}>
+                  {t`损耗最高`} · {worst.instance.id} {dec(worst.section.stats.cost).toFormat(2)}
+                </Button>
+              )}
+            </div>
+          )
+        })}
+      {active && (
+        <div className="kc-cost-chips">
+          <Button size="sm" onClick={() => setDrill(undefined)}>{t`返回分组`}</Button>
+          <strong>
+            {name(active.value)} · {basisName(active)}
+          </strong>
+          <span>
+            {t`成交订单`} {active.stats.orders} · {t`成交笔数`} {active.stats.count}
+          </span>
+        </div>
+      )}
       {rows.length > 0 && (
         <div className="kc-exec-scroll">
-          <table aria-label={t`今日执行损耗`}>
+          <table aria-label={title}>
             <thead>
               <tr>
-                <th>{t`策略实例`}</th>
-                <th>{t`账户`}</th>
+                <th>{grouped ? options[dimension] : t`策略实例`}</th>
+                <th>{grouped ? t`成交订单` : t`账户`}</th>
                 <th>{t`基准`}</th>
                 <th>{t`成交笔数`}</th>
                 <th>{t`手续费`}</th>
@@ -123,39 +236,48 @@ function StrategyCosts({ view, openCosts }: ComparisonProps) {
               </tr>
             </thead>
             <tbody>
-              {rows.map(({ instance, section }) => {
-                const { basis, currency, stats } = section
-                const measured = basis !== 'none'
-                return (
-                  <tr key={JSON.stringify([instance.account, instance.id, currency, basis])}>
-                    <td>
-                      <Button
-                        size="sm"
-                        aria-label={
-                          t`${instance.id} 成交明细` + ' · ' + (currency || t`币种未知`) + ' · ' + labels[basis]
-                        }
-                        onClick={() => openCosts(instance.id, section, period)}
-                      >
-                        {t`查看 ${instance.id}`}
-                      </Button>
-                    </td>
-                    <td>{instance.account}</td>
-                    <td>
-                      {currency || t`币种未知`} · {labels[basis]}
-                    </td>
-                    <td>
-                      {stats.count} {instance.fillsTruncated && t`仅部分`}
-                    </td>
-                    <td>
-                      {dec(stats.fee).toFormat(2)}
-                      {stats.otherFees.length > 0 && ' + ' + feeItemsText(stats.otherFees)}
-                    </td>
-                    <td>{measured ? dec(stats.slippage).toFormat(2) : '—'}</td>
-                    <td>{measured ? dec(stats.cost).toFormat(2) : '—'}</td>
-                    <td>{measured && stats.costBps !== null ? dec(stats.costBps).toFormat(2) + ' bp' : '—'}</td>
-                  </tr>
-                )
-              })}
+              {grouped
+                ? groups.map((g) => (
+                    <tr key={g.key}>
+                      <td>
+                        <Button
+                          size="sm"
+                          aria-label={name(g.value) + ' · ' + basisName(g)}
+                          onClick={() => setDrill(g.key)}
+                        >
+                          {name(g.value)}
+                        </Button>
+                      </td>
+                      <td>{g.stats.orders}</td>
+                      {metrics(
+                        g,
+                        g.members.some((m) => !!m.instance.fillsTruncated),
+                      )}
+                    </tr>
+                  ))
+                : shown.map(({ instance, section }) => (
+                    <tr key={JSON.stringify([instance.account, instance.id, section.currency, section.basis])}>
+                      <td>
+                        <Button
+                          size="sm"
+                          aria-label={t`${instance.id} 成交明细` + ' · ' + basisName(section)}
+                          onClick={() =>
+                            openCosts(
+                              instance.id,
+                              section,
+                              active?.range ?? period,
+                              dimension === 'instrument' ? active?.value : undefined,
+                              dimension === 'venue' ? active?.value : undefined,
+                            )
+                          }
+                        >
+                          {t`查看 ${instance.id}`}
+                        </Button>
+                      </td>
+                      <td>{instance.account}</td>
+                      {metrics(section, !!instance.fillsTruncated)}
+                    </tr>
+                  ))}
             </tbody>
           </table>
         </div>
