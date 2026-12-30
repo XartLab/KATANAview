@@ -255,7 +255,14 @@ export function createBinanceTrade(options: {
                 : 'triggered'
         return {
           kind: 'ok',
-          data: { exchangeId: null, state, filledQty: '0', avgPrice: null, updatedAt: algo.updateTime },
+          data: {
+            exchangeId: null,
+            state,
+            filledQty: '0',
+            avgPrice: null,
+            updatedAt: algo.updateTime,
+            terms: { qty: algo.quantity, price: algo.price ?? null, stopPrice: algo.triggerPrice ?? null },
+          },
         }
       }
       params = { orderId: String(algo.actualOrderId) }
@@ -277,6 +284,7 @@ export function createBinanceTrade(options: {
         filledQty: raw.executedQty,
         avgPrice: filled && Number(avg) > 0 ? avg : null,
         updatedAt: raw.updateTime,
+        terms: { qty: raw.origQty, price: raw.price, stopPrice: raw.stopPrice ?? null },
       },
     }
   }

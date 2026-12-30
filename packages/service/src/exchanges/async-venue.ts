@@ -61,6 +61,8 @@ export type FoundOrder = {
   filledQty: string
   avgPrice: string | null
   updatedAt: number
+  /** 它现在的数量与价格；改单没回话时靠它看改成了没有。给不出的不带。 */
+  terms?: { qty: string; price: string | null; stopPrice: string | null }
 }
 
 export type AmendOutcome =
@@ -114,6 +116,9 @@ export type AsyncVenueOptions = {
 /** 撤单收下了、查回来还挂着的隔这么久再查（同 okx/trade/venue.ts）。 */
 const LOOK_AGAIN_MS = 300
 const LOOKS = 3
+/** 改单没回话，隔多久查一次改成了没有；每次翻倍，最多隔这么久。 */
+const AMEND_ASK_MS = 1_000
+const AMEND_ASK_MAX_MS = 30_000
 
 const no = (code: RejectCode, message: Message): { ok: false; code: RejectCode; message: Message } => ({
   ok: false,
@@ -131,6 +136,7 @@ export function createAsyncVenue(options: AsyncVenueOptions): Venue {
   const now = options.now ?? (() => Date.now())
   const log = options.log ?? (() => {})
   const listeners = new Set<(update: VenueUpdate) => void>()
+  let closed = false
   const emit = (update: Partial<VenueUpdate>) => {
     for (const listener of listeners) listener({ fills: [], orders: [], ...update })
   }
@@ -343,6 +349,7 @@ export function createAsyncVenue(options: AsyncVenueOptions): Venue {
       price: patch.price ?? order.price,
       stopPrice: patch.stopPrice ?? order.stopPrice,
     }
+    const sentAt = now()
     const outcome = await trade.amend(
       {
         ...order,
@@ -389,6 +396,52 @@ export function createAsyncVenue(options: AsyncVenueOptions): Venue {
         }),
       ],
     })
+    if (!rejected) await settleAmend(order, trade, next, sentAt + options.landsMs)
+  }
+
+  /** 改单没有回话：查到改成了、没改成或这张单结束了为止。一直没个结果的话这张单就再也改不了（#3619）。 */
+  async function settleAmend(
+    order: Order,
+    trade: TradePort,
+    next: { qty: string; price: string | null; stopPrice: string | null },
+    /** 过了这一刻交易所不会再收下那次改单，还是旧价就是没改成。 */
+    deadline: number,
+  ) {
+    const equal = (a: string | null, b: string | null) => a === b || (a !== null && b !== null && dec(a).eq(b))
+    for (let wait = AMEND_ASK_MS; !closed; wait = Math.min(wait * 2, AMEND_ASK_MAX_MS)) {
+      await new Promise((resolve) => {
+        const timer = setTimeout(resolve, wait)
+        ;(timer as { unref?: () => void }).unref?.()
+      })
+      const booked = lookup.order(order.id)
+      if (closed || !booked || isEnded(booked)) return
+      const askedAt = now()
+      const look = await trade.find(keyOf(booked))
+      const latest = lookup.order(order.id)
+      if (closed || !latest || isEnded(latest)) return
+      if (look.kind !== 'ok' || !look.data?.terms || !isOpen(look.data)) continue
+      const { terms } = look.data
+      if (
+        equal(terms.qty, next.qty) &&
+        (next.price === null || equal(terms.price, next.price)) &&
+        (next.stopPrice === null || equal(terms.stopPrice, next.stopPrice))
+      )
+        return emit({
+          orders: [
+            same(latest, {
+              qty: next.qty,
+              ...(next.price === null ? {} : { price: next.price }),
+              ...(next.stopPrice === null ? {} : { stopPrice: next.stopPrice }),
+            }),
+          ],
+        })
+      if (askedAt < deadline) continue
+      log(`${order.id} 改单没有回话，查过了，没有改成`)
+      return emit({
+        amendRejected: order.id,
+        orders: [same(latest, { comment: `改单没有回话，查过了，没有改成，可以再改` })],
+      })
+    }
   }
 
   const stopWatching = options.watch(unanswered.verify)
@@ -498,6 +551,7 @@ export function createAsyncVenue(options: AsyncVenueOptions): Venue {
       return () => void listeners.delete(listener)
     },
     dispose() {
+      closed = true
       stopWatching()
       unanswered.dispose()
       listeners.clear()

@@ -219,6 +219,9 @@ const DIR_BELOW: Message = /*i18n*/ { id: 'execution.direction.below', message: 
 /** 网关代管的括号单腿（setBrackets）：held: 还在台账里等入场单成交，emul: 已经按成交量发给场所。 */
 const HELD_PREFIX = 'held:'
 const EMUL_PREFIX = 'emul:'
+/** 对侧成交后没撤掉的另一边隔多久再撤，每次翻倍，最多隔这么久。 */
+const SIBLING_AGAIN_MS = 2_000
+const SIBLING_MAX_MS = 60_000
 
 /** 全平里每一条（账户，品种）的结果。 */
 export type FlattenLeg = {
@@ -1130,7 +1133,8 @@ export function createGateway(deps: GatewayDeps) {
     // OKX 把括号单的止盈止损挂成同一项算法单（共用一个客户端号，#2332）；QMT 的子单各是各的单
     nativeBracket: adapter === 'okx',
     siblingsClosed: (closed) => {
-      for (const order of closed) siblingsDue.set(order.id, order)
+      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
+      for (const order of closed) dueSibling(order, '对侧成交，随之撤销')
       cancelSiblings()
     },
   })
@@ -1139,7 +1143,10 @@ export function createGateway(deps: GatewayDeps) {
   // 下一条回报或下一秒（tick）从台账现在的样子重做，一直到做成。止损没发出去不能没人管。
   let followUpsDue = false
   const failedSteps = new Set<string>()
-  const siblingsDue = new Map<string, Order>()
+  const siblingsDue = new Map<string, { order: Order; why: string; tries: number; next: number }>()
+  const dueSibling = (order: Order, why: string) => {
+    if (!siblingsDue.has(order.id)) siblingsDue.set(order.id, { order, why, tries: 0, next: 0 })
+  }
   function attempt(what: string, run: () => void): boolean {
     try {
       run()
@@ -1158,7 +1165,12 @@ export function createGateway(deps: GatewayDeps) {
     // 交易所的回报直接写台账（不经 persist）：网关代管的括号单腿在这里跟上入场单的成交
     const parents = new Set(
       ordersOf()
-        .filter((order) => isLiveOrder(order) && isHeldLeg(order) && order.parentId)
+        .filter(
+          (order) =>
+            isHeldLeg(order) &&
+            order.parentId &&
+            (isLiveOrder(order) || (order.state === 'filled' && isLiveOrder(orderOf(order.parentId) ?? order))),
+        )
         .map((order) => order.parentId!),
     )
     for (const id of parents) attempt(`exit legs of ${id}`, () => syncHeldLegs(id))
@@ -1166,16 +1178,30 @@ export function createGateway(deps: GatewayDeps) {
     attempt('close or reverse', exits.step)
     cancelSiblings()
   }
-  /** 一对止盈止损里一边成交，让场所去撤交易所那边的另一边；没做成的留着再撤。 */
+  /**
+   * 一对止盈止损里一边成交，让场所去撤交易所那边的另一边。交易所自己成对的（台账已经收掉）撤一次就行；
+   * 别的要等交易所说撤了才算（#3620）：没撤成的隔一会儿再撤，一直到它结束。
+   */
   function cancelSiblings() {
-    for (const order of siblingsDue.values()) {
-      const account = accountOf(order.accountId)
+    for (const [id, due] of siblingsDue) {
+      const account = accountOf(due.order.accountId)
       const target = account ? venueFor(account) : undefined
-      const done = attempt(`cancel ${order.id}`, () => {
-        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
-        if (target && target.source !== 'replay') target.cancel(order.id, '对侧成交，随之撤销')
+      const order = orderOf(id)
+      const open = order !== undefined && isLiveOrder(order)
+      const paired = target?.nativeBracket === true && isBracketLeg(due.order)
+      if (!target || target.source === 'replay' || (!open && !paired)) {
+        siblingsDue.delete(id)
+        continue
+      }
+      const at = Date.now()
+      if (at < due.next) continue
+      due.next = at + Math.min(SIBLING_AGAIN_MS * 2 ** due.tries, SIBLING_MAX_MS)
+      due.tries += 1
+      const done = attempt(`cancel ${id}`, () => {
+        if (open) cancelOrder(order, due.why)
+        else target.cancel(id, due.why)
       })
-      if (done) siblingsDue.delete(order.id)
+      if (done && !open) siblingsDue.delete(id)
     }
   }
 
@@ -2725,8 +2751,16 @@ export function createGateway(deps: GatewayDeps) {
   const legKeyOf = (order: Order): ExitLegName =>
     exitLegOf(order)?.leg ?? (order.type === 'limit' ? 'takeProfit' : 'stopLoss')
   const isHeldLeg = (order: Order) => /^(held|emul):/.test(order.exchangeOrderId ?? '')
-  const legsOfEntry = (entry: Order): Order[] =>
+  /** 代管的腿是第几对：一对里一边成交了，入场单后面再成交的换新的一对护着（held:<入场单>#2）。 */
+  const roundOf = (order: Order) => Number(/^(?:held|emul):.+#(\d+)$/.exec(order.exchangeOrderId ?? '')?.[1] ?? 1)
+  const allLegsOf = (entry: Order): Order[] =>
     ordersOf(entry.accountId).filter((order) => order.parentId === entry.id && isBracketLeg(order))
+  /** 入场单现在用的那一对，不含前面用掉的。 */
+  const legsOfEntry = (entry: Order): Order[] => {
+    const all = allLegsOf(entry)
+    const round = Math.max(1, ...all.map(roundOf))
+    return all.filter((order) => roundOf(order) === round)
+  }
   const legKind = (key: ExitLegName) => (key === 'takeProfit' ? ('limit' as const) : ('stop' as const))
   /** 一条腿要写进台账的那一行：止盈是限价单、止损是止损（市价）单，方向与入场相反，GTC。 */
   const legRow = (
@@ -2791,19 +2825,46 @@ export function createGateway(deps: GatewayDeps) {
     if (!entry) return
     const legs = legsOfEntry(entry).filter(isHeldLeg)
     const live = legs.filter(isLiveOrder)
-    if (live.length === 0) return
+    const done = legs.find((leg) => leg.state === 'filled')
+    if (live.length === 0 && !(done && isLiveOrder(entry))) return
     const account = accountOf(entry.accountId)
     const target = account ? venueFor(account) : undefined
     if (!account || !target) return
     const now = target.now(account) ?? entry.createdAt
-    const done = legs.find((leg) => leg.state === 'filled')
+    /** 入场单成交了的，减去用掉的那几对已经平掉的。 */
+    const uncovered = () => allLegsOf(entry).reduce((left, leg) => left.minus(leg.filledQty), dec(entry.filledQty))
     if (done) {
+      // 入场单还会成交，或者已经多成交了一截：照原样换一对新的等着，不然后面的仓位没有止损（#3618）
+      if ((isLiveOrder(entry) && dec(entry.qty).gt(entry.filledQty)) || uncovered().gt(0)) {
+        const pair = [done, ...live]
+        const left = allLegsOf(entry).reduce((rest, leg) => rest.minus(leg.filledQty), dec(entry.qty))
+        const added = write({
+          type: 'order.add',
+          account: account.id,
+          orders: pair.map((leg) => ({
+            instrument: entry.instrument,
+            ...legRow(
+              { side: entry.side, qty: canon(left) },
+              legKeyOf(leg),
+              (leg.price ?? leg.stopPrice)!,
+              now,
+              leg.triggerPxType ?? null,
+            ),
+            ...(leg.exit ? { exit: leg.exit } : {}),
+            reduceOnly: true,
+            parentId: entry.id,
+            exchangeOrderId: `${HELD_PREFIX}${entry.id}#${roundOf(done) + 1}`,
+          })),
+        })
+        if (!added.ok) throw new Error(messageText(added.message))
+      }
       for (const leg of live)
         // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 撤单理由写进订单备注，是存档文字，不随界面语言变
         endLeg(leg, now, 'OCO：另一边已成交')
+      if (legsOfEntry(entry).some(isLiveOrder) && uncovered().gt(0)) syncHeldLegsNow(entryId)
       return
     }
-    const filled = dec(entry.filledQty)
+    const filled = uncovered()
     if (filled.isZero()) {
       if (!isLiveOrder(entry))
         // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 同上
@@ -2833,7 +2894,9 @@ export function createGateway(deps: GatewayDeps) {
         transaction(() => {
           const marked = write({
             type: 'order.update',
-            updates: [{ id: leg.id, patch: { qty, exchangeOrderId: `${EMUL_PREFIX}${entry.id}` } }],
+            updates: [
+              { id: leg.id, patch: { qty, exchangeOrderId: leg.exchangeOrderId!.replace(HELD_PREFIX, EMUL_PREFIX) } },
+            ],
           })
           if (!marked.ok) throw new Error(messageText(marked.message))
           deps.inflight?.before([{ id: leg.id, accountId: account.id, venue: target.id }])
@@ -2903,7 +2966,8 @@ export function createGateway(deps: GatewayDeps) {
   /** 收掉一条代管的腿：已经发出去的经场所撤，还在台账里等的直接记撤销。 */
   function endLeg(leg: Order, now: number, why: string) {
     if (leg.exchangeOrderId?.startsWith(EMUL_PREFIX)) {
-      cancelOrder(leg, why)
+      dueSibling(leg, why)
+      cancelSiblings()
       return
     }
     log.info('execution', `${leg.id} ${why}`)
@@ -3101,7 +3165,14 @@ export function createGateway(deps: GatewayDeps) {
       const seen = new Set<string>()
       for (const order of ledger.ordersView(account.id)) {
         if (order.type === 'market' && order.freed?.length) return true
-        if (!isLiveOrder(order)) continue
+        if (!isLiveOrder(order)) {
+          // 只有一条代管的腿、它成交了，入场单还挂着：要给后面的成交备好新的一条
+          if (order.state === 'filled' && order.parentId && isHeldLeg(order)) {
+            const entry = orderOf(order.parentId)
+            if (entry && isLiveOrder(entry)) return true
+          }
+          continue
+        }
         if (isHeldLeg(order)) return true
         if (!isProtection(order) && !isBracketLeg(order)) continue
         const { instrument, side } = order
@@ -6272,6 +6343,8 @@ export function createGateway(deps: GatewayDeps) {
     if (now === null) return reject('ended', /*i18n*/ { id: 'execution.ended.replayEnded', message: '回放已经结束' })
 
     const added = new Map<ExitLegName, string>()
+    const round = mode === 'held' ? Math.max(1, ...allLegsOf(entry).map(roundOf)) : 1
+    const turn = round > 1 ? `#${round}` : ''
     const add = (key: ExitLegName, price: string) => {
       const wrote = write({
         type: 'order.add',
@@ -6291,7 +6364,7 @@ export function createGateway(deps: GatewayDeps) {
       const id = at(wrote.ids, 0)
       write({
         type: 'order.update',
-        updates: [{ id, patch: { exchangeOrderId: legGroup(mode, entry.id), parentId: entry.id } }],
+        updates: [{ id, patch: { exchangeOrderId: `${legGroup(mode, entry.id)}${turn}`, parentId: entry.id } }],
       })
       added.set(key, id)
       return id
@@ -7563,6 +7636,7 @@ export function createGateway(deps: GatewayDeps) {
     tick() {
       guard.syncAll()
       sweepPending()
+      if (siblingsDue.size > 0) cancelSiblings()
       if (!followUpsDue) return
       followUps()
       attempt('notify', bump)

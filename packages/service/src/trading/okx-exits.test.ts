@@ -1114,7 +1114,10 @@ describe('只撤一条腿，另一条要留着（#3600）', () => {
       dropped === 'takeProfit' ? { type: 'stop', stopPrice: '58000' } : { type: 'limit', price: '65000' },
     )
     expect(live[0]!.qty).toBe('0.01')
-    const sent = t.okx.requests.slice(before).map((item) => item.path)
+    const sent = t.okx.requests
+      .slice(before)
+      .filter((item) => item.method === 'POST')
+      .map((item) => item.path)
     expect(sent.filter((path) => path === ALGO || path === CANCEL_ALGO)).toEqual([ALGO, CANCEL_ALGO])
   })
 
