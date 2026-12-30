@@ -1699,8 +1699,16 @@ msgid "市价"
 msgstr "Market"
 
 #: src/panels/ledger-tables/QuickTrade.tsx
+msgid "市价买"
+msgstr "Buy Mkt"
+
+#: src/panels/ledger-tables/QuickTrade.tsx
 msgid "市价买入 {shown} {base}"
 msgstr "Market buy {shown} {base}"
+
+#: src/panels/ledger-tables/QuickTrade.tsx
+msgid "市价卖"
+msgstr "Sell Mkt"
 
 #: src/panels/ledger-tables/QuickTrade.tsx
 msgid "市价卖出 {shown} {base}"
@@ -2651,6 +2659,7 @@ msgstr ""
 msgid "止损限价"
 msgstr "Stop limit"
 
+#: src/panels/ledger-tables/ledger-view.ts
 #: src/panels/ledger-tables/ProtectDialog.tsx
 #: src/panels/ledger-tables/ProtectionLevels.tsx
 msgid "止盈"

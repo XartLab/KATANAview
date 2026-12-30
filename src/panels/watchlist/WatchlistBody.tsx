@@ -7,6 +7,7 @@ import { useRef, useState, type KeyboardEvent } from 'react'
 import { useSearchDirectory } from '../../connections/sources/search-directory'
 import { anyConnected, useLiveQuotes } from '../../connections/sources/data-sources'
 import { sourceFor } from '../../connections/sources/sources'
+import { FillMainSymbols } from './FillMainSymbols'
 import { Button } from '../../ui/Button'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
@@ -228,7 +229,10 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
     )
   } else if (refs.length === 0 && !sectioned) {
     content = (
-      <PanelState title={t`「${listName}」还没有品种`}>
+      <PanelState
+        title={t`「${listName}」还没有品种`}
+        actions={<FillMainSymbols listId={list.id} connections={connections} />}
+      >
         <p>{t`在品种搜索里点一下加一个，可以连着加几个。`}</p>
       </PanelState>
     )

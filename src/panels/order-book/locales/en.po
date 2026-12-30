@@ -416,6 +416,10 @@ msgstr "Pulling"
 msgid "撤该档"
 msgstr ""
 
+#: src/panels/order-book/BookTrade.tsx
+msgid "收起"
+msgstr "Less"
+
 #: src/panels/order-book/spec.tsx
 msgid "数字缩写"
 msgstr "Abbreviate numbers"
@@ -486,6 +490,14 @@ msgstr "Show empty price levels"
 #: src/panels/order-book/LiveBook.tsx
 msgid "暂无数据"
 msgstr "No data yet"
+
+#: src/panels/order-book/BookTrade.tsx
+msgid "更多"
+msgstr "More"
+
+#: src/panels/order-book/BookTrade.tsx
+msgid "更多 · 带止盈止损"
+msgstr "More · with TP/SL"
 
 #: src/panels/order-book/LiveBook.tsx
 msgid "未连接"

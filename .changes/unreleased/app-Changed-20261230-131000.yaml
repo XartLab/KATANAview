@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "Multi-chart layouts open the new charts on your current symbol, and going back to fewer charts no longer leaves blank tabs behind."
+time: 2026-12-30T05:10:00Z

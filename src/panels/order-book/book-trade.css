@@ -1,0 +1,19 @@
+.kc-book-trade {
+  flex: none;
+  max-height: 60%;
+  overflow: auto;
+}
+
+.kc-book-trade .kc-dom-quick[data-short] {
+  flex-direction: row;
+  align-items: center;
+}
+
+.kc-book-trade .kc-dom-quick[data-short] .kc-dom-quick-go {
+  flex: 1;
+  min-width: 0;
+}
+
+.kc-book-trade .kc-dom-quick[data-short] .kc-dom-trade-input {
+  width: 64px;
+}

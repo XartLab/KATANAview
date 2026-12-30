@@ -12,7 +12,8 @@ import { useAccountsSyncing } from './use-ledger'
 
 /**
  * 账户面板的空态：就地建议 + 一个「连接交易账户」。补录、导入在工具条的「台账」菜单里，这里不放（用户 2026-12-17：「太啰嗦了」）。
- * 本机服务在、还没有引擎连接时多一条不用密钥的路（#3324）：直接打开「策略引擎」表单，成交方式已选本机模拟撮合。
+ * 本机服务在、还没有引擎连接时多一条不用密钥的路（#3324）：直接开一个本机模拟账户，不要策略引擎（安装包不带引擎，
+ * 走引擎那条路要先填文件夹，第一次用的人过不去）。
  * 有引擎连接而它没在跑：照实写它在启动、起不来（带原因）还是断开了，给下一步，不再说「还没有连接交易账户」。
  */
 export function NoAccounts({ ctx }: { ctx: PanelContext }) {
@@ -42,7 +43,7 @@ export function NoAccounts({ ctx }: { ctx: PanelContext }) {
                 ctx.openDialog({
                   type: 'connections',
                   page: 'connections',
-                  add: { provider: 'engine', matching: 'sandbox' },
+                  add: { paperMarket: 'crypto' },
                 })
               }
             >
