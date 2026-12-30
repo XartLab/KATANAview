@@ -306,7 +306,7 @@ export type OkxAccountManagerOptions = {
    */
   claim?(uid: string, env: ConnectionEnv): boolean
   /** 品种目录（ref → 面值等）：台账回报把张数换成基础币要用；读不到目录这一次就不报（不猜单位）。 */
-  metas?: () => Promise<MetaByRef>
+  metas?: (env: ConnectionEnv) => Promise<MetaByRef>
   /** 括号单认腿前查 order-algo 的那一次请求的超时（毫秒）；不给就是 SIDE_LOOKUP_TIMEOUT_MS。测试里缩短用，别的请求不受它影响。 */
   sideLookupTimeoutMs?: number
 }
@@ -418,16 +418,20 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
   }
   const reports: Report[] = []
   let reporting = false
-  /** 品种目录：读到一次就一直用（live.ts 也是读到就不再读）。 */
+  /** 现在这个环境的品种目录：读到一次就一直用；换到另一个环境的连接就重读（两边规格不同，#3546）。 */
   let directory: MetaByRef | null = null
   let directoryFailures = 0
   /** 退避等着的时候叫醒它。 */
   let wake: () => void = () => {}
   async function loadDirectory(): Promise<MetaByRef> {
-    directory = await options.metas!()
+    const env = activeEnv
+    const found = await options.metas!(env)
+    // 等的时候换了环境：这份不能用，调用方看 directory 还空着会再读
+    if (env !== activeEnv) return found
+    directory = found
     directoryFailures = 0
     wake()
-    return directory
+    return found
   }
   /** 现在能写的队头；通道断着时先不写。 */
   const headReport = (): Report | undefined => {
@@ -1394,7 +1398,10 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
     endSession()
     activeId = next
     const nextItem = next === null ? undefined : store.list().find((item) => item.id === next)
-    if (nextItem?.state === 'ok') activeEnv = nextItem.env
+    if (nextItem?.state === 'ok') {
+      if (nextItem.env !== activeEnv) directory = null
+      activeEnv = nextItem.env
+    }
     if (next === null) {
       const stored = store.list()
       const broken = stored.find((item) => item.state === 'unreadable')
@@ -1565,7 +1572,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
             known: uid !== undefined,
             rest: reads,
             trade,
-            metas: options.metas,
+            metas: () => options.metas!(activeEnv),
             log,
           })
         },

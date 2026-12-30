@@ -38,7 +38,8 @@ import type { Trading } from '../../trading/ops.ts'
 import type { ReplayScope } from '../../trading/venues.ts'
 import { createOkxAdapter, type OkxAdapter } from './adapter.ts'
 import { toInstrument, type OkxMeta } from './mapping.ts'
-import { createOkxRest, type OkxRestOptions } from './rest.ts'
+import type { ConnectionEnv } from './account/credentials.ts'
+import { createOkxRest, type OkxRest, type OkxRestOptions } from './rest.ts'
 import { createOkxStream, type OkxStream, type OkxStreamOptions } from './stream.ts'
 import { createUtaMarket } from './uta-market.ts'
 
@@ -100,23 +101,36 @@ export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources
     live: livePrices,
     demo: demoStream === stream ? livePrices : pricesOf(demoStream),
   }
-  // 台账回报换算数量要的品种目录（面值、是否反向）：读成功的缓存着，失败不留（下次再读）
-  let metas: Promise<MetaByRef> | null = null
-  const loadMetas = (): Promise<MetaByRef> => {
-    if (metas) return metas
-    const loading = Promise.all([rest.instruments('SPOT'), rest.instruments('SWAP')]).then((lists) => {
-      const byRef = new Map<string, OkxMeta>()
-      for (const raw of lists.flat()) {
-        const mapped = toInstrument(raw)
-        if (mapped && !byRef.has(mapped.meta.ref)) byRef.set(mapped.meta.ref, mapped.meta)
-      }
-      return byRef
-    })
-    metas = loading
-    loading.catch(() => {
-      if (metas === loading) metas = null
-    })
-    return loading
+  // 换算张数要的品种目录（面值、步长、是否反向），模拟盘与实盘的规格不同（#3546），各读各的、各缓存各的。
+  // 读成功的缓存着，失败不留（下次再读），也不拿另一边的顶。
+  const demoRest = createOkxRest({ network: options.network, ...options.rest, demo: true })
+  const metasOf = (source: OkxRest) => {
+    let reading: Promise<MetaByRef> | null = null
+    const cache = {
+      now: null as MetaByRef | null,
+      load(): Promise<MetaByRef> {
+        if (reading) return reading
+        const loading = Promise.all([source.instruments('SPOT'), source.instruments('SWAP')]).then((lists) => {
+          const byRef = new Map<string, OkxMeta>()
+          for (const raw of lists.flat()) {
+            const mapped = toInstrument(raw)
+            if (mapped && !byRef.has(mapped.meta.ref)) byRef.set(mapped.meta.ref, mapped.meta)
+          }
+          cache.now = byRef
+          return byRef
+        })
+        reading = loading
+        loading.catch(() => {
+          if (reading === loading) reading = null
+        })
+        return loading
+      },
+    }
+    return cache
+  }
+  const directories: Record<ConnectionEnv, ReturnType<typeof metasOf>> = {
+    live: metasOf(rest),
+    demo: metasOf(demoRest),
   }
   // 同时连几个账户：一个连接一份管理器（multi-account.ts）。品种目录和行情的限频器全体共用一份。
   // 限频（https://www.okx.com/docs-v5/en/ 「Rate Limits」与「WebSocket · Connect」，2026-12-30 读）：私有 REST 按 User ID 算
@@ -127,7 +141,7 @@ export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources
     createOkxAccountManager({
       vault,
       claim,
-      metas: loadMetas,
+      metas: (env) => directories[env].load(),
       sideLookupTimeoutMs: options.account?.sideLookupTimeoutMs,
       now: options.account?.now,
       makeRest: (credentials, env) =>
@@ -197,17 +211,21 @@ export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources
         },
       })
     : null
-  // 下单要同步查换算（张数 ↔ 基础币）：目录读到了就缓存在这里，没读到时每次下单触发重读
-  let loadedMetas: MetaByRef | null = null
   const venue: VenueFactory | undefined = account
     ? (lookup) => {
         const ready = new Set<() => void>()
-        const loaded = (found: MetaByRef) => {
-          if (loadedMetas) return
-          loadedMetas = found
-          for (const listener of ready) listener()
+        // 下单要同步查换算（张数 ↔ 基础币）：没读到时先开始读，读到了叫醒等着的
+        const metas = (env: ConnectionEnv) => {
+          const found = directories[env].now
+          if (!found)
+            void directories[env].load().then(
+              () => {
+                for (const listener of ready) listener()
+              },
+              () => {},
+            )
+          return found
         }
-        void loadMetas().then(loaded, () => {})
         return createOkxVenue({
           lookup,
           session: (identity) => account.tradeSession(identity),
@@ -219,10 +237,7 @@ export function createLiveSources(options: LiveSourcesOptions = {}): LiveSources
               stop()
             }
           },
-          metas: () => {
-            if (loadedMetas === null) void loadMetas().then(loaded, () => {})
-            return loadedMetas
-          },
+          metas,
           prices,
           log: (message) => console.error(`[okx-venue] ${message}`),
         })

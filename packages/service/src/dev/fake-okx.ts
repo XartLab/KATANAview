@@ -131,6 +131,8 @@ const failure = () => JSON.stringify({ code: '50011', msg: 'Too Many Requests', 
 export type FakeOkxOptions = {
   /** 24 小时行情；不给用 FAKE_TICKERS（别的测试用的那份）。体检的跨口径检查要行情与 K 线口径一致，自己给一份。 */
   tickers?: Readonly<Record<'SPOT' | 'SWAP', readonly OkxTicker[]>>
+  /** 模拟盘（请求带 x-simulated-trading: 1）的品种目录；不给与实盘同一份，null 是读不到（#3546）。 */
+  demoInstruments?: typeof FAKE_INSTRUMENTS | null
 }
 
 export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOkx> {
@@ -187,6 +189,13 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
         res.end(privateReply.text)
         return
       }
+      const demo = req.headers['x-simulated-trading'] === '1' && options.demoInstruments !== undefined
+      if (demo && url.pathname === '/api/v5/public/instruments')
+        return void res.end(
+          options.demoInstruments
+            ? ok(options.demoInstruments.filter((item) => item.instType === query.instType))
+            : failure(),
+        )
       res.end(route(url.pathname, query))
     })
   }
@@ -322,6 +331,7 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
   }
   let heldOrders: unknown[][] | null = null
   const account = createFakeAccount({
+    lotOf: (instId) => Number(options.demoInstruments?.find((item) => item.instId === instId)?.lotSz ?? 1),
     push(channel, data) {
       if (channel === 'orders' && heldOrders) heldOrders.push(data)
       else pushPrivate(channel, data, account)
