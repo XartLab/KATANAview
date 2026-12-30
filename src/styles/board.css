@@ -9,7 +9,7 @@
   flex-direction: column;
   height: 100%;
   min-height: 0;
-  background: var(--bg-000);
+  background: var(--bg-100);
 }
 /* 连续的台面（用户 2026-11-11「先重做总览层级」）：格子不再各是一个带圆角的盒子、中间隔着缝，而是一整块台面用细线分格。
    线是每格右边与下边外侧的 1px 投影，落在格子之间那条缝的位置上，所以每条分隔只有一条线，不占格子的地方。 */
@@ -149,7 +149,7 @@
   display: none;
 }
 .kc-board-tile.is-masthead {
-  background: var(--bg-000);
+  background: var(--bg-100);
 }
 .kc-board.is-edit .kc-board-tile-head {
   cursor: grab;
