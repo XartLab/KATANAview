@@ -4879,6 +4879,29 @@ describe('首屏默认工作区（交易布局）', () => {
     expect(controller.store.state.workspace.workspaces.find((item) => item.id === source)?.layout).toEqual(before)
   })
 
+  it.each(['trading-desk', 'trading-desk-wide', 'quant-research', 'strategy-run'])(
+    '正在看的和最近手选的不是同一个时，从 %s 新建带的是正在看的',
+    (template) => {
+      const controller = fresh()
+      const source = controller.activeWorkspace().id
+      controller.setWorkspaceLayout(source, {
+        layout: { panels: [{ kind: 'chart', symbol: 'SIM2USDT-PERP.SIM' }] },
+      })
+      controller.receiveConnections(sim)
+      controller.createWorkspace('other')
+      controller.setWorkspaceLayout('other', { layout: { panels: [{ kind: 'chart' }] } })
+      const chart = controller.activeWorkspace().layout.panes[0].widgets[0]
+      controller.panelAction(chart.id, { type: 'symbol', symbol: 'SIM1USDT-PERP.SIM' })
+      expect(controller.store.state.prefs.recentSymbols[0]).toBe('SIM1USDT-PERP.SIM')
+      controller.activateWorkspace(source)
+      const id = controller.createWorkspaceFromTemplate(`desk-${template}`, template)!
+      const made = controller.store.state.workspace.workspaces.find((item) => item.id === id)!
+      const group = made.layout.panes.flatMap((pane) => pane.widgets).filter((item) => item.group === 'A')
+      expect(group.length).toBeGreaterThan(0)
+      expect(group.every((item) => item.symbol === 'SIM2USDT-PERP.SIM')).toBe(true)
+    },
+  )
+
   it.each(['all', 'cn'] as const)('正在看 A 股（市场 %s）时从交易模板新建，图表和下单面板都带着那只股票', (market) => {
     const controller = fresh()
     const source = controller.activeWorkspace().id
