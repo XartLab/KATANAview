@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@6d6e7ec (v0.10.0), src/bar-time.ts; see ./LICENSE.
+// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@33efa6f (v0.30.0), src/bar-time.ts; see ./LICENSE.
 /**
  * Times of bars after the last bar (moved to oakscriptjs).
  *

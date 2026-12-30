@@ -7,19 +7,27 @@ const OPTIONAL =
   ':scope > .kc-workspaces > .kc-tab-add, :scope > button:not(.kc-menu-trigger, .kc-trade-lock, .kc-pending-queue), :scope > nav.kc-pinned-tools'
 /** 当前工作区标签至少露出这么宽才算看得见。 */
 const MIN_TAB = 72
+/** 图表工具条搬进顶栏时至少留这么宽：品种、周期、图型、指标要直接看得见。 */
+const MIN_TOOLS = 480
 
 function fits(bar: HTMLElement): boolean {
   // 量标签真正露出来的滚动区：外层 .kc-workspaces 还含着「+」按钮
   const strip = bar.querySelector<HTMLElement>(':scope > .kc-workspaces > .kc-workspace-strip')
   const tab = strip?.querySelector<HTMLElement>('.kc-tab-shell.active')
   if (strip && tab && strip.clientWidth < Math.min(tab.offsetWidth, MIN_TAB)) return false
+  const tools = bar.querySelector<HTMLElement>(':scope > .kc-topbar-tools:not(:empty)')
+  if (tools && tools.clientWidth < MIN_TOOLS) return false
   const stop = bar.querySelector<HTMLElement>(':scope > .kc-estop')
   return !stop || stop.getBoundingClientRect().right <= bar.getBoundingClientRect().right
 }
 
 function fit(bar: HTMLElement) {
-  const optional = [...bar.querySelectorAll<HTMLElement>(OPTIONAL)]
-  for (const item of optional) item.removeAttribute('data-fit-hidden')
+  // 图表工具条在顶栏时「+」和连接状态也留着：收起固定面板、看盘这些就够了
+  const lifted = !!bar.querySelector(':scope > .kc-topbar-tools:not(:empty)')
+  const optional = [...bar.querySelectorAll<HTMLElement>(OPTIONAL)].filter(
+    (item) => !lifted || !item.matches('.kc-tab-add, .kc-service-status'),
+  )
+  for (const item of bar.querySelectorAll<HTMLElement>(OPTIONAL)) item.removeAttribute('data-fit-hidden')
   while (optional.length && !fits(bar)) optional.pop()!.setAttribute('data-fit-hidden', '')
   // 还放不下（最窄屏又来了待确认）：待确认按钮只留图标，读屏仍读得到字
   bar.removeAttribute('data-fit-compact')

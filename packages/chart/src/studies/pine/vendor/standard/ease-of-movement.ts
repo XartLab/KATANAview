@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: MIT
-// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@6d6e7ec (v0.10.0), src/standard/ease-of-movement.ts; see ./LICENSE.
+// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@33efa6f (v0.30.0), src/standard/ease-of-movement.ts; see ./LICENSE.
 /**
  * Ease of Movement Indicator
  *
  * Relates price change to volume, showing how easily price moves.
  * EOM = SMA((high + low)/2 - (prev_high + prev_low)/2) * (high - low) / volume, length)
  * The divisor is used to normalize the volume.
+ *
+ * Reference: Richard W. Arms Jr..
  */
 
 import { Series, ta, type IndicatorResult, type InputConfig, type PlotConfig, type Bar } from 'oakscriptjs'
@@ -23,7 +25,7 @@ export const defaultInputs: EaseOfMovementInputs = {
 }
 
 export const inputConfig: InputConfig[] = [
-  { id: 'length', type: 'int', title: 'Length', defval: 14, min: 1 },
+  { id: 'length', type: 'int', title: 'length', defval: 14, min: 1 },
   { id: 'divisor', type: 'int', title: 'Divisor', defval: 10000, min: 1 },
 ]
 

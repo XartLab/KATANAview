@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: MIT
-// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@6d6e7ec (v0.10.0), src/candlestick-port/adapter.ts; see ./LICENSE.
+// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@33efa6f (v0.30.0), src/candlestick-port/adapter.ts; see ./LICENSE.
 /**
  * Adapter: fits the oakscriptjs candlestick port (PatternDef + patternScript)
- * to this repo's `calculate(bars, inputs): IndicatorResult` registry convention.
+ * to this repo's `calculate(bars, inputs, chart): IndicatorResult` registry convention.
  *
  * Each pattern runs through `executeScript(() => patternScript(def), bars, inputs)`, which returns the
  * IndicatorResult shape of this package (markers, bgColors, barColors); the result is passed through.
+ * `createRun` is the live run of the same script (oakscriptjs `createScriptRun`): an update resumes from the forming
+ * bar of the previous one and gives the result of `calculate` on the same bars (#23).
  */
-import { executeScript, type ScriptRunResult } from 'oakscriptjs/script'
+import { createScriptRun, executeScript, type AlertConditionConfig, type ScriptRunResult } from 'oakscriptjs/script'
+import type { ChartContext } from '../chart-context'
+import type { IndicatorRun } from '../live-run'
 import type { Bar, IndicatorResult, InputConfig, PlotConfig } from 'oakscriptjs'
 import type { BarColorData, BgColorData, MarkerData } from '../types'
 import { patternScript } from './pattern-runner'
@@ -32,7 +36,11 @@ export interface PortIndicator {
   inputConfig: InputConfig[]
   plotConfig: PlotConfig[]
   defaultInputs: Record<string, unknown>
-  calculate: (bars: Bar[], inputs?: Record<string, unknown>) => PortResult
+  /** The script's alertcondition() declarations; the result's `alerts` gives the bars on which each one is true. */
+  alertConditions: AlertConditionConfig[]
+  calculate: (bars: Bar[], inputs?: Record<string, unknown>, chart?: ChartContext) => PortResult
+  /** The live run of the script: each update calculates the bars from the forming bar of the previous one */
+  createRun: (inputs?: Record<string, unknown>, chart?: ChartContext) => IndicatorRun<PortResult>
 }
 
 /** Two synthetic bars are enough to harvest the declared inputs/plots/metadata. */
@@ -52,7 +60,20 @@ function buildIndicator(body: () => void, shortName: string): PortIndicator {
     inputConfig: probe.inputConfig as InputConfig[],
     plotConfig: probe.plotConfig as PlotConfig[],
     defaultInputs: probe.defaultInputs,
-    calculate: (bars, inputs = {}) => convert(executeScript(body, bars, inputs)),
+    alertConditions: probe.alertConfig,
+    calculate: (bars, inputs = {}, chart) => convert(executeScript(body, bars, inputs, chart)),
+    createRun: (inputs = {}, chart = {}) => {
+      const run = createScriptRun(body, inputs, chart)
+      return {
+        update(bars: Bar[], next?: ChartContext) {
+          const u = run.update(bars, next)
+          return Object.assign(convert(u), { from: u.from })
+        },
+        get fullRunReason() {
+          return run.fullRunReason
+        },
+      }
+    },
   }
 }
 

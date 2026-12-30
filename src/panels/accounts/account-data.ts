@@ -159,12 +159,13 @@ export function accountDetails(
       stoppedAt: p.stoppedAt,
     }
   })
-  const orders: (Order & { instrument: string })[] = active.map((o) => {
+  const orders: (Order & { instrument: string; slice: boolean })[] = active.map((o) => {
     const exit = exitLegOf(o)?.leg
     // 仓位的止盈止损单写自己的名字（account-labels.ts 的 type 有这两项）。带委托价的止损限价单照旧写「条件」，要同时看两个价。
     const named = exit && (o.price === null) !== (o.stopPrice === null) ? exit : null
     return {
       id: o.id,
+      slice: !!o.slice,
       instrument: o.instrument,
       symbol: instrumentCode(o.instrument),
       side: o.side,

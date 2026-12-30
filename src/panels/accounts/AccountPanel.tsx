@@ -458,6 +458,10 @@ export function AccountPanel({
         <TabsContent value="orders">
           <BitOrders rows={active} onOpen={openChart} />
         </TabsContent>
+      ) : orders.some((order) => order.slice) ? (
+        <TabsContent value="orders">
+          <AccountOrderHistory ctx={ctx} accountId={accountId} current />
+        </TabsContent>
       ) : (
         <TabsContent value="orders" {...rowActions(orders, openChart)}>
           {failure && (

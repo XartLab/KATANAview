@@ -46,6 +46,14 @@ describe('品种编号', () => {
 })
 
 describe('委托', () => {
+  it('子单自己的客户端号不覆盖算法父单的两个标识', () => {
+    expect(toOrder(order({ clOrdId: 'child', algoId: '42', algoClOrdId: 'parent' }))).toMatchObject({
+      clientId: 'child',
+      algoId: '42',
+      algoClOrdId: 'parent',
+    })
+  })
+
   it('tag 是我们的就不是外部单，别的（空、别人的）都是外部单', () => {
     expect(toOrder(order({ tag: KATANA_ORDER_TAG }))?.external).toBe(false)
     expect(toOrder(order({ tag: '' }))?.external).toBe(true)

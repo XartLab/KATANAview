@@ -19,6 +19,7 @@ import {
   type Dec,
   type OrderType,
   type Side,
+  type SliceMethod,
   type TriggerPxType,
 } from '@katanaview/ledger'
 import type { OrderRequest, Tif } from '../../execution/client'
@@ -36,11 +37,13 @@ import {
 } from '../kit/order/order-ticket-offset'
 import { orderContracts, type QtyBasis, type QtyUnit } from '../kit/order/order-ticket-qty'
 import { detectImmediateExecution, type ImmediateExecutionWarning } from './immediate-exec'
+import { slicePrice } from './slice-method'
 import { bboPrice, closable, reduceBlock, type BboMode } from './ticket-actions'
 import type { TicketPrices } from './use-ticket-form-state'
 
 /** Input parameters needed to evaluate one side (buy or sell) of the ticket. */
 export interface TicketLegContext {
+  readonly method?: SliceMethod | null
   readonly account: Account
   readonly instrument: string
   readonly type: OrderType
@@ -100,6 +103,16 @@ export interface TicketLeg {
   readonly immediateWarning: ImmediateExecutionWarning | null
 }
 
+export function stopConfirmation(leg: TicketLeg, priceText: (price: string) => string) {
+  const { request } = leg
+  if (typeof request === 'string' || !request.stopLoss) return ''
+  const trailing = request.autoStop?.trailing
+  const fixed = t`止损 ${priceText(request.stopLoss)}`
+  if (!trailing) return fixed
+  const moving = trailing.unit === 'percent' ? t`移动止损 ${trailing.distance}%` : t`移动止损 ${trailing.distance} 跳`
+  return `${fixed} · ${moving}`
+}
+
 /** Resolves entry/stop price from either direct price input or tick offset from `last`. */
 export function resolvePriceFromLast(
   key: 'price' | 'stopPrice',
@@ -115,7 +128,11 @@ export function resolvePriceFromLast(
 export function computeTicketLeg(ctx: TicketLegContext, side: Side): TicketLeg {
   const neutralPrice = resolvePriceFromLast('price', ctx.prices, ctx.byTicks, ctx.last, ctx.tick)
   const stopPrice = resolvePriceFromLast('stopPrice', ctx.prices, ctx.byTicks, ctx.last, ctx.tick)
-  const price = ctx.bbo && ctx.type === 'limit' ? (bboPrice(ctx.bbo, side, ctx.book) ?? '') : neutralPrice
+  const price = ctx.method
+    ? slicePrice(ctx.method, side, ctx.book, ctx.last)
+    : ctx.bbo && ctx.type === 'limit'
+      ? (bboPrice(ctx.bbo, side, ctx.book) ?? '')
+      : neutralPrice
   const entry = entryOf(ctx.type, { price, stopPrice }, ctx.last)
   const triggerOf = (key: 'takeProfit' | 'stopLoss'): TriggerPxType =>
     ctx.triggerTypes.includes(ctx.triggers[key]) ? ctx.triggers[key] : 'last'
@@ -142,7 +159,8 @@ export function computeTicketLeg(ctx: TicketLegContext, side: Side): TicketLeg {
     margin: ctx.margin,
     price: entry?.toFixed() ?? ctx.last,
     leverage: ctx.leverage,
-    stopLoss: withExits && stopLoss.trim() !== '' ? stopLoss : null,
+    // 移动止损从这个固定价起步，只会往有利方向走，风险按它算
+    stopLoss: stopLoss.trim() || null,
   }
   let qty: string
   if (ctx.refill) qty = ''
@@ -184,7 +202,14 @@ export function computeTicketLeg(ctx: TicketLegContext, side: Side): TicketLeg {
     rule === null || (rule && stopLoss.trim() === '')
       ? t`请检查止损价，和自动保本、移动止损填的数`
       : ticketRequest(ctx.account.id, ctx.instrument, draft)
-  const request = typeof made === 'string' || !ctx.reducing ? made : { ...made, reduceOnly: true }
+  const request =
+    typeof made === 'string'
+      ? made
+      : {
+          ...made,
+          ...(ctx.reducing ? { reduceOnly: true } : {}),
+          ...(ctx.method ? { slice: ctx.method, tif: 'GTC' as const } : {}),
+        }
   const quantity = parseDec(qty.trim())
   const notional = entry && quantity ? entry.times(quantity).times(dec(ctx.contractSize)) : null
   const rests =
@@ -211,7 +236,8 @@ export function computeTicketLeg(ctx: TicketLegContext, side: Side): TicketLeg {
     qty,
     contractSize: ctx.contractSize,
     takeProfit: takeProfit.trim() === '' ? null : takeProfit,
-    stopLoss: stopLoss.trim() === '' ? null : stopLoss,
+    // 移动止损从这个固定价起步，只会往有利方向走，风险按它算
+    stopLoss: stopLoss.trim() || null,
   })
   const missingExit = withExits && !ctx.prices.takeProfit.trim() && !ctx.prices.stopLoss.trim()
   const invalidExit =
@@ -252,14 +278,16 @@ export function computeTicketLeg(ctx: TicketLegContext, side: Side): TicketLeg {
     : wrong
 
   const coins = quantity ? quantity.times(dec(ctx.contractSize)) : null
-  const immediateWarning = detectImmediateExecution({
-    side,
-    type: ctx.type,
-    price,
-    stopPrice,
-    last: ctx.last,
-    book: ctx.book,
-  })
+  const immediateWarning = ctx.method
+    ? null
+    : detectImmediateExecution({
+        side,
+        type: ctx.type,
+        price,
+        stopPrice,
+        last: ctx.last,
+        book: ctx.book,
+      })
   return {
     side,
     price,

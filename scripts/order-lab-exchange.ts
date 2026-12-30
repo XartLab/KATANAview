@@ -248,9 +248,9 @@ const okx: Side = {
           const held = book.look('order', 'clOrdId' in params ? params.clOrdId : params.ordId)
           return held && raw(held)
         }),
-      algoOrder: ({ algoClOrdId }) =>
+      algoOrder: (params) =>
         book.ask(() => {
-          const held = book.look('algo', algoClOrdId)
+          const held = book.look('algo', 'algoClOrdId' in params ? params.algoClOrdId : params.algoId)
           return held && algoRaw(held)
         }),
       cancel: (params) => cancel('order', 'clOrdId' in params ? params.clOrdId : params.ordId),

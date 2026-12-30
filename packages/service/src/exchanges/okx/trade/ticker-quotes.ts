@@ -37,9 +37,8 @@ export function createTickerQuotes(stream: OkxStream, now: () => number = () => 
             const bid = price(item.bidPx)
             const ask = price(item.askPx)
             if (last === null && (bid === null || ask === null)) continue
-            const changed = last !== null && last !== quotes.get(instId)?.last
             quotes.set(instId, { last, bid, ask, time: now() })
-            if (changed) for (const listener of listeners) listener(instId)
+            for (const listener of listeners) listener(instId)
           }
         }),
       )
@@ -50,11 +49,11 @@ export function createTickerQuotes(stream: OkxStream, now: () => number = () => 
       return () => void listeners.delete(listener)
     },
     close() {
-      listeners.clear()
       unlink()
       for (const stop of stops.values()) stop()
       stops.clear()
       quotes.clear()
+      listeners.clear()
     },
   }
 }

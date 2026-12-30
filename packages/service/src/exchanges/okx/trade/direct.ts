@@ -17,10 +17,10 @@ import type {
   TradeOutcome,
 } from '../../direct.ts'
 import type { MetaByRef } from '../account/ledger-sink.ts'
-import { OkxApiError, PENDING_PAGE, type OkxReads } from '../account/rest.ts'
+import { isRateLimited, OkxApiError, PENDING_PAGE, type OkxReads } from '../account/rest.ts'
 import type { OkxOrderRaw, OkxPendingAlgoRaw, OkxPositionRaw } from '../account/types.ts'
 import { baseAmount } from '../mapping.ts'
-import type { OkxTradeRest } from './rest.ts'
+import { algoRef, type OkxTradeRest } from './rest.ts'
 
 /** 读交易所：一步最多试这么久，中间一次没回话或出错就重来。 */
 const READ_MS = 5_000
@@ -144,9 +144,12 @@ export function createOkxDirect(options: {
   const { rest, trade, log } = options
   const now = () => performance.now()
 
-  /** 读到为止，最多 READ_MS；密钥被拒的不再试。 */
-  async function read<T>(run: () => Promise<T>, ms = READ_MS): Promise<T | null> {
-    const until = now() + ms
+  /**
+   * 读到为止，最多 READ_MS；密钥被拒的不再试。
+   * outlast：被限速拒了就再多等一个窗口（官方限速都按 2 秒算，BURST_MS），不然窗口刚过去就放弃，读不到当成没有。
+   */
+  async function read<T>(run: () => Promise<T>, ms = READ_MS, outlast = false): Promise<T | null> {
+    let until = now() + ms
     for (;;) {
       const left = until - now()
       if (left <= 0) return null
@@ -161,6 +164,10 @@ export function createOkxDirect(options: {
       if (got) {
         log(`直接读 OKX 失败：${got.error instanceof Error ? got.error.message : String(got.error)}`)
         if (got.error instanceof OkxApiError && got.error.kind === 'auth') return null
+        if (outlast && got.error instanceof OkxApiError && isRateLimited(got.error.code)) {
+          outlast = false
+          until += BURST_MS
+        }
       }
       await sleep(Math.min(RETRY_MS, Math.max(0, until - now())))
     }
@@ -218,7 +225,7 @@ export function createOkxDirect(options: {
 
   const cancelOne = (order: Live): Promise<TradeOutcome<unknown>> =>
     order.algo
-      ? trade.cancelAlgo({ instId: order.raw.instId, algoId: (order.raw as OkxPendingAlgoRaw).algoId })
+      ? trade.cancelAlgo({ instId: order.raw.instId, ...algoRef(order.raw.algoId, order.raw.algoClOrdId ?? '') })
       : trade.cancel({ instId: order.raw.instId, ordId: (order.raw as OkxOrderRaw).ordId })
   type Asked = { order: Live; outcome: TradeOutcome<unknown> | { kind: 'rejected'; code: string; message: Text } }
   async function cancelAll(orders: readonly Live[], asked: Map<string, Asked>, ms = CANCEL_MS) {
@@ -414,7 +421,13 @@ export function createOkxDirect(options: {
     // 币币杠杆的不算：它的仓位不按张数、方向看币种
     (await rest.positions()).filter((row) => Number(row.pos) !== 0 && !isSpot(row))
 
-  async function clear(inFlight: () => Promise<boolean>): Promise<DirectClear> {
+  async function clear(inFlight: () => Promise<boolean>, localAlgos?: ReadonlySet<string>): Promise<DirectClear> {
+    // 网关已接管的父单和它派生的普通单一起排除，避免急停再撤一遍。
+    const managed = (raw: Live['raw']) =>
+      localAlgos &&
+      (('ordId' in raw && (localAlgos.has(raw.ordId) || localAlgos.has(raw.clOrdId))) ||
+        (raw.algoId && localAlgos.has(raw.algoId)) ||
+        (raw.algoClOrdId && localAlgos.has(raw.algoClOrdId)))
     const metas = specs()
     const asked = new Map<string, Asked>()
     let last: Read = { live: [], positions: null }
@@ -440,7 +453,7 @@ export function createOkxDirect(options: {
         return got
       }
       const list = async (part: 'orders' | (typeof ALGO_PARTS)[number], run: () => Promise<Live[]>) => {
-        const rows = (await load(part, run)) ?? []
+        const rows = ((await load(part, run)) ?? []).filter(({ raw }) => !managed(raw))
         // 哪一类先到先撤：开仓的普通单不用等别的几类，也不用等仓位
         const opening = rows.filter((order) => !order.stop && judge(order, rows, []) === 'open')
         drop(opening)
@@ -533,7 +546,7 @@ export function createOkxDirect(options: {
     const parts: DirectPart[] = ['orders', ...ALGO_PARTS]
     if (!(await mine())) return { missed: parts, orders: [], positions: null }
     const [rows, held] = await Promise.all([
-      Promise.all(parts.map((part) => read(() => readPart(part), ATTEMPT_MS))),
+      Promise.all(parts.map((part) => read(() => readPart(part), ATTEMPT_MS, true))),
       read(readPositions),
     ])
     const found = await metas

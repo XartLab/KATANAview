@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@6d6e7ec (v0.10.0), src/standard/bollinger-bars.ts; see ./LICENSE.
+// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@33efa6f (v0.30.0), src/standard/bollinger-bars.ts; see ./LICENSE.
 /**
  * Bollinger Bars Indicator
  *
@@ -10,6 +10,8 @@
  * PineScript reference:
  *   plotcandle(high, high, low, low, "Bollinger Bars Wicks", color=#0D349E, bordercolor=#0D349E, wickcolor=na)
  *   plotcandle(open, high, low, close, "Bollinger Bars Body", color=col, bordercolor=col, wickcolor=na)
+ *
+ * Reference: John Bollinger.
  */
 
 import { type IndicatorResult, type InputConfig, type PlotConfig, type Bar } from 'oakscriptjs'
@@ -49,6 +51,8 @@ export function calculate(
     low: b.low,
     close: b.low,
     color: '#0D349E',
+    // reference: wickcolor transparent on both series (the wick candles draw the high-low range as their body)
+    wickColor: 'rgba(0,0,0,0)',
     borderColor: '#0D349E',
   }))
 
@@ -62,6 +66,7 @@ export function calculate(
       low: b.low,
       close: b.close,
       color: col,
+      wickColor: 'rgba(0,0,0,0)',
       borderColor: col,
     }
   })

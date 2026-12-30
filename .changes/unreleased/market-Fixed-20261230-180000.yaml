@@ -1,0 +1,4 @@
+project: market
+kind: Fixed
+body: "**The inbox no longer fills up with brief disconnects.** A connection now has to stay down for 30 seconds before \"disconnected\" is recorded; shorter blips record neither the disconnect nor the recovery. The connection status light still changes at once."
+time: 2026-12-30T18:00:00+08:00

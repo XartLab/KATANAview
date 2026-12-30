@@ -2,6 +2,8 @@
 import { Popover, PopoverContent, PopoverTrigger } from '@katana-ui/react'
 import { ChartCandlestick } from 'lucide-react'
 import { iconButtonClass } from '../../ui/IconButton'
+import type { SliceMethod } from '@katanaview/ledger'
+import { SliceFields } from './SliceFields'
 import { OrderTicket, type OrderDraft } from '@katana-ui/react/blocks'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
@@ -60,6 +62,7 @@ import { useMarginSetting } from './use-margin-read'
 import { usePaperChart } from './use-paper-chart'
 
 type Props = {
+  onMethod: (method: SliceMethod | null) => void
   ctx: PanelContext
   account: Account
   choices: Account[]
@@ -82,6 +85,7 @@ type Props = {
 // design/account-board/PaperTicket.tsx 用的同一个 0.8.0 票据。工作台只接台账、联动与执行网关。
 // 切换账户或品种须由父组件换 key，预检回包不得提交到切换前的账户。
 export function PaperOrderTicket({
+  onMethod,
   ctx,
   account,
   choices,
@@ -434,6 +438,9 @@ export function PaperOrderTicket({
         >
           {t`开加密模拟盘账户`}
         </Button>
+      )}
+      {crypto && !chart.edit && !pending && !busy && (
+        <SliceFields method={null} change={onMethod} step={step} tick={spec.tickSize} base={spec.base} last={last} />
       )}
       {ashare && (
         <div className="kc-auction-timing">

@@ -1117,6 +1117,11 @@ msgctxt "tooltip"
 msgid "Reversal 柱的 Value：走出 Probe 之后回撤多少个最小价位收柱"
 msgstr "Reversal bar Value: how many ticks price must pull back after the Probe to close the bar"
 
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/pine-titles.ts
+msgid "study.rob-booker-ziv-ghost-pivots.title"
+msgstr "Rob Booker - Ziv Ghost Pivots"
+
 #: src/panels/chart/hud/status-line.ts
 msgctxt "tooltip"
 msgid "RSI 14 收盘里的 14 和收盘"
@@ -6485,11 +6490,6 @@ msgstr "MACD (Pine)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/pine-titles.ts
-msgid "study.rma.title"
-msgstr "Smoothed Moving Average (RMA)"
-
-#. js-lingui-explicit-id
-#: src/panels/chart/indicators/pine-titles.ts
 msgid "study.smma.title"
 msgstr "Smoothed Moving Average"
 
@@ -9923,6 +9923,11 @@ msgstr "Limit up / down marks and board streak"
 #: src/panels/chart/indicators/pine-titles.ts
 msgid "study.up-down-volume.title"
 msgstr "Up/Down Volume"
+
+#. js-lingui-explicit-id
+#: src/panels/chart/indicators/pine-titles.ts
+msgid "study.adr-bars.title"
+msgstr "Advance/Decline Ratio (Bars)"
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts

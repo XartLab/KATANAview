@@ -12,7 +12,7 @@ import { startFakeOkx, type FakeOkx } from '../../packages/service/src/dev/fake-
 import { readHandoff, type Handoff } from '../../packages/service/src/handoff.ts'
 import { APP_ORIGIN } from '../local-service-support'
 import { openApp, runCommand } from '../enter-app'
-import { addPanel, chart } from './app'
+import { addPanel, chart, chartBar } from './app'
 import { addSimFeed, closeConnections, openConnections } from './agent-kit'
 
 export type OkxRig = {
@@ -137,7 +137,7 @@ export async function connectOkx(page: Page) {
 
 /** 图表换成 OKX 的 BTCUSDT 永续（打字搜品种），联动组里的面板跟着换。 */
 export async function pickBtcPerp(page: Page) {
-  await chart(page)
+  await chartBar(page)
     .getByRole('button', { name: /^品种：/ })
     .click()
   await expect(page.getByRole('textbox', { name: '搜索品种' })).toBeFocused()
@@ -176,7 +176,7 @@ export async function connectSim(page: Page) {
   const connections = await openConnections(page, '连接')
   await addSimFeed(connections)
   await closeConnections(page)
-  await chart(page)
+  await chartBar(page)
     .getByRole('button', { name: /^品种：|^选择品种$/ })
     .first()
     .click()

@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: MIT
-// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@6d6e7ec (v0.10.0), src/standard/smi-ergodic-oscillator.ts; see ./LICENSE.
+// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@33efa6f (v0.30.0), src/standard/smi-ergodic-oscillator.ts; see ./LICENSE.
 /**
  * SMI Ergodic Oscillator
  *
  * The difference between SMI Ergodic and its signal line, displayed as a histogram.
  * Oscillator = SMI - Signal
+ *
+ * Reference: William Blau, Momentum, Direction, and Divergence (1995).
  */
 
 import { Series, ta, type IndicatorResult, type InputConfig, type PlotConfig, type Bar } from 'oakscriptjs'

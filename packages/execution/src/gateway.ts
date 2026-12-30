@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createStore } from '@tanstack/store'
+import { validSlice, followPrice, newSlice } from './slice.ts'
 import {
   advanceStop,
   trailOrigin,
@@ -45,6 +46,7 @@ import {
   type IntentVerdict,
   arrivalBook,
   type Order,
+  type SliceRun,
   type OrderType,
   type Side,
   type ReconcileRun,
@@ -54,6 +56,7 @@ import {
   TRIGGER_PX_TYPES,
   BRACKET_TAG,
   exitLegOf,
+  isSliceChild,
   legComment,
   PROTECTION_TAG,
   RESTART_LOST,
@@ -976,7 +979,9 @@ export function createGateway(deps: GatewayDeps) {
 
   const accountOf = (id: unknown): Account | undefined =>
     typeof id === 'string' ? (ledger.queryAll({ kind: 'accounts' }) as Account[]).find((a) => a.id === id) : undefined
-  const ordersOf = (accountId?: string): Order[] => ledger.queryAll({ kind: 'orders', account: accountId }) as Order[]
+  // 交易所算法单拆出来的子单由交易所管：父单已经占了全部额度，也只能停父单，这里一律不看子单。
+  const ordersOf = (accountId?: string): Order[] =>
+    (ledger.queryAll({ kind: 'orders', account: accountId }) as Order[]).filter((order) => !isSliceChild(order))
   const orderOf = (id: unknown): Order | undefined =>
     typeof id === 'string' ? ordersOf().find((order) => order.id === id) : undefined
   const isLiveOrder = (order: Pick<Order, 'state'>) => order.state === 'working' || order.state === 'partial'
@@ -1175,7 +1180,7 @@ export function createGateway(deps: GatewayDeps) {
   }
 
   // A 股 QMT 的回报占自己的写入口 adapter:qmt（#1697），记录的来源不会错标成 okx；两份回报按账户身份的 provider 分发
-  const okxReports = createVenueReports(reportsDeps('okx'))
+  const { claimSlice, ...okxReports } = createVenueReports(reportsDeps('okx'))
   const binanceReports = createVenueReports(reportsDeps('binance'))
   const qmtReports = createVenueReports(reportsDeps('qmt'))
   // 外部引擎（k-atana）的成交走同一条回报路，占自己的写入口 adapter:engine
@@ -2041,7 +2046,15 @@ export function createGateway(deps: GatewayDeps) {
     let price: string | null = null
     let stopPrice: string | null = null
     if (type === 'limit' || type === 'stop_limit') {
-      const checked = priceOf(request.price, 'price', spec)
+      let limit = request.price
+      const method = (request as OrderRequest).slice
+      if (target.id === 'okx' && (method?.kind === 'pullback' || method?.kind === 'close_chase')) {
+        const quote = arrivalFor(target, account, spec.ref, target.now(account) ?? wallNow())
+        const best = request.side === 'buy' ? quote?.bid : quote?.ask
+        if (!best || !parseDec(method.offset)?.gte(0) || !dec(spec.tickSize).gt(0)) return badSlice()
+        limit = canon(followPrice(method, request.side, dec(best), dec(spec.tickSize)))
+      }
+      const checked = priceOf(limit, 'price', spec)
       if (typeof checked !== 'string') return checked
       price = checked
     } else if (!blank(request.price))
@@ -2606,6 +2619,11 @@ export function createGateway(deps: GatewayDeps) {
       else {
         reconcileAmendments()
         for (const { id, patch } of updates) {
+          const before = known.get(id)!
+          if (patch.exchangeOrderId && before.slice && !before.exchangeOrderId) {
+            const account = accountOf(before.accountId)
+            if (account?.external?.provider === 'okx') claimSlice(account, id)
+          }
           if (patch.state !== 'canceled' && patch.state !== 'expired') continue
           const accountId = known.get(id)!.accountId
           if (!changed.has(accountId) && patch.endedAt != null) changed.set(accountId, patch.endedAt)
@@ -3226,6 +3244,7 @@ export function createGateway(deps: GatewayDeps) {
     ...(change.qty !== undefined ? { qty: change.qty } : {}),
     ...(change.price !== undefined ? { price: change.price } : {}),
     ...(change.stopPrice !== undefined ? { stopPrice: change.stopPrice } : {}),
+    ...(change.slice ? { slice: change.slice } : {}),
     ...(change.triggerPxType !== undefined ? { triggerPxType: change.triggerPxType } : {}),
     ...(change.exit ? { exit: change.exit } : {}),
     ...(change.exchangeOrderId !== undefined ? { exchangeOrderId: change.exchangeOrderId } : {}),
@@ -3286,6 +3305,37 @@ export function createGateway(deps: GatewayDeps) {
   const extraVenues = [...(deps.venues ?? []).map((make) => make(lookup)), ...(paperVenue ? [paperVenue] : [])]
   venues.push(...extraVenues)
   const stopUpdates = [decorated, ...extraVenues].map((item) => item.onUpdate(persist))
+  // ATAS TradingPanel，2026-12-29。跟随同侧最优报价，沿用改单的风控和场所确认。
+  for (const target of extraVenues) {
+    if (target.id !== 'okx' || !target.onPrice) continue
+    stopUpdates.push(
+      target.onPrice((instrument, _prices, applies) => {
+        for (const order of ledger.queryAll({
+          kind: 'orders',
+          instrument,
+          states: ['working', 'partial'],
+        }) as Order[]) {
+          const m = order.slice?.method
+          if (
+            (m?.kind !== 'pullback' && m?.kind !== 'close_chase') ||
+            order.instrument !== instrument ||
+            !isLiveOrder(order) ||
+            !order.exchangeOrderId ||
+            deps.isUnverified?.(order.id)
+          )
+            continue
+          const account = accountOf(order.accountId)
+          if (!account || venueFor(account) !== target || applies?.(account) === false) continue
+          const book = arrivalFor(target, account, instrument, target.now(account) ?? wallNow())
+          const best = order.side === 'buy' ? book?.bid : book?.ask
+          const spec = ensureSpec(instrument)
+          if (!best || !spec) continue
+          const price = canon(followPrice(m, order.side, dec(best), dec(spec.tickSize)))
+          if (price !== order.price) command(account.id, () => amend(order.id, { price }, 'ui', undefined, true))
+        }
+      }),
+    )
+  }
   const stopWithdrawals = ledger.onWithdrawal((accountId, save) =>
     command(accountId, () => {
       const result = save()
@@ -3297,6 +3347,7 @@ export function createGateway(deps: GatewayDeps) {
 
   // 交易所账户的平仓、反手（要等回报的那几步）
   const exits = createVenueExits({
+    canRebuild,
     rules,
     specOn,
     ledger,
@@ -3372,6 +3423,7 @@ export function createGateway(deps: GatewayDeps) {
     exit?: { leg: 'long' | 'short' | null; marginMode?: MarginMode | undefined },
     /** 反手（模拟盘、回放）：一张单平掉再反向开。 */
     flips = false,
+    slice?: SliceRun,
   ): GatewayResult {
     const { account, venue: target, takeProfit, stopLoss, takeProfitTrigger, stopLossTrigger, comment } = prepared
     const instrument = prepared.spec.ref
@@ -3422,6 +3474,7 @@ export function createGateway(deps: GatewayDeps) {
       type: 'order.add',
       account: account.id,
       orders: inputs.map((input, index) => ({
+        ...(index === 0 && slice ? { slice } : {}),
         instrument,
         side: input.side,
         type: input.type,
@@ -3475,6 +3528,7 @@ export function createGateway(deps: GatewayDeps) {
           id: at(ids, index),
           accountId: account.id,
           ...at(checked, index),
+          ...(index === 0 && slice ? { slice } : {}),
           ...('triggerPxType' in input ? { triggerPxType: input.triggerPxType } : {}),
           parentId: index === 0 ? null : at(ids, 0),
           link: index === 0 ? null : 'bracket',
@@ -3621,6 +3675,7 @@ export function createGateway(deps: GatewayDeps) {
   ): GatewayResult {
     const halted = stoppedFor(request?.account)
     if (halted) return halted
+    if (request?.slice && by !== 'ui') return actorResult()
     if (by === 'engine') return placeEngine(request, engine)
     if (!allowedBy(by)) return actorResult()
     // 人与被接受的 Agent 的单也记意图（#1992）：放行的挂在单上，被拦的也记，订单追踪才有「谁发起、为什么没下」
@@ -3762,6 +3817,46 @@ export function createGateway(deps: GatewayDeps) {
     return result
   }
 
+  const badSlice = () =>
+    reject(
+      'invalid',
+      /*i18n*/ {
+        id: 'execution.slice.invalid',
+        message: '请检查算法参数、品种和数量步长。算法委托不能附带止盈止损或手动修改。',
+      },
+    )
+
+  function canRebuild(order: Order) {
+    return !order.slice
+  }
+
+  function checkReverse(accountId: string, instrument: string) {
+    return checkRebuild(ordersOf(accountId).filter((o) => o.instrument === instrument && isLiveOrder(o)))
+  }
+
+  function checkRebuild(orders: readonly Order[]) {
+    return orders.every(canRebuild) ? null : badSlice()
+  }
+
+  function validateSlice(request: OrderRequest, prepared: Prepared) {
+    if (!request.slice) return null
+    return (prepared.venue.id === 'okx' ||
+      prepared.account.source === 'replay' ||
+      prepared.account.paper?.market === 'crypto') &&
+      !(prepared.venue.id === 'okx' && request.slice.kind === 'chase' && prepared.spec.kind === 'spot') &&
+      (request.slice.kind !== 'close_chase' || request.reduceOnly === true) &&
+      request.type === 'limit' &&
+      prepared.tif === 'GTC' &&
+      !prepared.takeProfit &&
+      !prepared.stopLoss &&
+      !prepared.ocoGroupId &&
+      !prepared.closeOnTrigger &&
+      !prepared.autoStop &&
+      validSlice(prepared.qty, request.slice, prepared.spec, prepared.price)
+      ? null
+      : badSlice()
+  }
+
   function placeChecked(request: OrderRequest, trace: HumanTrace): GatewayResult {
     const prepared = prepare(request)
     if (lockEngaged()) {
@@ -3772,6 +3867,8 @@ export function createGateway(deps: GatewayDeps) {
       if (gated) return gated
     }
     if (!('account' in prepared)) return prepared
+    const invalidSlice = validateSlice(request, prepared)
+    if (invalidSlice) return invalidSlice
     // 净持仓里方向与仓位相反、不超过仓位的条件单就是平仓用的：带上只减仓，仓位先没了再触发也不会反向开仓（#1991）
     const net = dec(netQty(prepared.account.id, prepared.spec.ref))
     const closing =
@@ -3824,6 +3921,15 @@ export function createGateway(deps: GatewayDeps) {
       deferred,
       intentId === null ? undefined : { by: trace.by, intentId, clientId: null },
       reduceOnly ? exitOf(prepared.account, request.instrument, request.side) : undefined,
+      false,
+      request.slice
+        ? newSlice(
+            request.slice,
+            prepared.qty,
+            prepared.spec.qtyStep,
+            prepared.venue.now(prepared.account) ?? wallNow(),
+          )
+        : undefined,
     )
     // 意图先记了「放行」，可场所同步拒了、没有生成委托：改成被拒并补原话，否则这条意图既没有单、订单表也看不到它
     if (!result.ok && intentId !== null)
@@ -4126,9 +4232,15 @@ export function createGateway(deps: GatewayDeps) {
 
   function amend(
     orderId: string,
-    patch: { qty?: string; price?: string; stopPrice?: string; triggerPxType?: TriggerPxType },
+    patch: {
+      qty?: string
+      price?: string
+      stopPrice?: string
+      triggerPxType?: TriggerPxType
+    },
     by: By | 'engine',
     engine?: EngineCall,
+    following = false,
   ): GatewayResult {
     if (by === 'engine') {
       const own = (() => {
@@ -4140,6 +4252,7 @@ export function createGateway(deps: GatewayDeps) {
     const order = orderOf(orderId)
     const halted = stoppedFor(order?.accountId)
     if (halted) return halted
+    if (order && !following && !canRebuild(order)) return badSlice()
     if (amending.has(orderId)) return amendPending()
     // 挂着的入场单上的止盈止损改价走 setBrackets（交易所侧那一对、代管的腿都在那里接）
     const parent = order ? bracketParentOf(order) : null
@@ -4333,12 +4446,13 @@ export function createGateway(deps: GatewayDeps) {
     return { ok: true, id: orderId }
   }
 
-  function cancel(orderId: string, by: By | 'engine', engine?: EngineCall): GatewayResult {
+  function cancel(orderId: string, by: By | 'engine', engine?: EngineCall, replacingOrder = false): GatewayResult {
     if (by !== 'engine' && !allowedBy(by)) return actorResult()
     const order = orderOf(orderId)
     const halted = stoppedFor(order?.accountId)
     if (halted) return halted
     if (!order) return reject('unknown', /*i18n*/ { id: 'execution.unknown.order', message: '没有这张订单' })
+    if (replacingOrder && !canRebuild(order)) return badSlice()
     if (by === 'engine') {
       const own = engineOwns(order, engine)
       if (own) return own
@@ -4588,6 +4702,10 @@ export function createGateway(deps: GatewayDeps) {
     }
     const account = accountOf(accountId)
     if (!account) return reject('account', /*i18n*/ { id: 'execution.account.notFound', message: '没有这个账户' })
+    if (reverse) {
+      const blocked = checkReverse(accountId, instrument)
+      if (blocked) return blocked
+    }
     if (seen ? seen.length > 1 || seen.some((row) => row.leg !== 'net') : account.positionMode === 'hedge')
       return closeLegs(account, instrument, reverse, seen)
     const held = floorToStep(dec(seen ? (seen[0]?.qty ?? '0') : netQty(accountId, instrument)), instrument, accountId)
@@ -4788,6 +4906,8 @@ export function createGateway(deps: GatewayDeps) {
       instrument,
       (item) => isLiveOrder(item) && (!ids || ids.includes(item.id)),
     ).orders
+    const blocked = checkRebuild(occupying)
+    if (blocked) return blocked
     const mark: Closing = {
       ids: ids ? new Set(ids) : restingOn(account, instrument),
       closeIds: [],
@@ -5958,6 +6078,7 @@ export function createGateway(deps: GatewayDeps) {
     const halted = stoppedFor(entry?.accountId)
     if (halted) return halted
     if (!entry) return reject('unknown', /*i18n*/ { id: 'execution.unknown.order', message: '没有这张订单' })
+    if (!canRebuild(entry)) return badSlice()
     if (!isLiveOrder(entry))
       return reject(
         'ended',
@@ -6527,6 +6648,7 @@ export function createGateway(deps: GatewayDeps) {
           : null
       return {
         id: order.id,
+        ...(order.slice ? { slice: order.slice } : {}),
         accountId: order.accountId,
         instrument: order.instrument,
         side: order.side,
@@ -7307,6 +7429,24 @@ export function createGateway(deps: GatewayDeps) {
       refresh()
     }
 
+  function checkRequest(request: OrderRequest): GatewayResult {
+    const prepared = prepare(request)
+    // 预检也按锁判（服务里的网关）：锁着时增加敞口的单预检就回 locked，不写任何东西
+    if (lockEngaged()) {
+      const gated = lockGate(
+        'account' in prepared ? placeExposure(prepared, request.side, prepared.qty, request.reduceOnly === true) : null,
+      )
+      if (gated) return gated
+    }
+    if (!('account' in prepared)) return prepared
+    return (
+      validateSlice(request, prepared) ??
+      (request.reduceOnly === true ? reduceOnlyBlock(prepared, request.side) : null) ??
+      riskBlock(prepared, request.side, prepared.qty, false) ??
+      (marginDeferred(prepared, request.side) ? null : marginBlockFor(prepared, request.side)) ?? { ok: true }
+    )
+  }
+
   return {
     store,
     /** 锁的状态：Agent 与界面都读这个。 */
@@ -7359,9 +7499,13 @@ export function createGateway(deps: GatewayDeps) {
       }),
     /** 待确认订单过期的清理（服务在读队列之前调）。 */
     sweepPending,
+    checkReverse,
     place: (...args: Parameters<typeof place>) => command(args[0]?.account, () => place(...args)),
     placeLimitUp,
-    amend: orderCommand(amend),
+    amend: orderCommand((id, patch: Parameters<typeof amend>[1], by: By | 'engine', engine?: EngineCall) =>
+      amend(id, patch, by, engine),
+    ),
+    checkRebuild,
     cancel: orderCommand(cancel),
     /** 引擎的委托号对应的台账委托号（只认该实例名下的），给服务回 ack、改单、撤单用。 */
     engineOrderId,
@@ -7477,20 +7621,7 @@ export function createGateway(deps: GatewayDeps) {
       watch: watchMargin,
     },
     /** 把请求校验一遍但不下单（界面做预检用）。 */
-    check: (request: OrderRequest): GatewayResult => {
-      const prepared = prepare(request)
-      // 预检也按锁判（服务里的网关）：锁着时增加敞口的单预检就回 locked，不写任何东西
-      if (lockEngaged()) {
-        const gated = lockGate('account' in prepared ? placeExposure(prepared, request.side) : null)
-        if (gated) return gated
-      }
-      if (!('account' in prepared)) return prepared
-      return (
-        (request.reduceOnly === true ? reduceOnlyBlock(prepared, request.side) : null) ??
-        riskBlock(prepared, request.side, prepared.qty, false) ??
-        (marginDeferred(prepared, request.side) ? null : marginBlockFor(prepared, request.side)) ?? { ok: true }
-      )
-    },
+    check: checkRequest,
     /** 风险限额（决策记录 0021）：读（面板）、改（只经这里，界面与 Agent 共用 controller.riskAction）、状态。 */
     risk: {
       view: (accountId: string, prices?: Prices): AccountRiskView | null => {

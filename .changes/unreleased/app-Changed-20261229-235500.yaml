@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**One-row top bar.** With a single chart in a wide window, the chart toolbar now sits in the top bar, so the chart gains a row of height."
+time: 2026-12-29T23:55:00Z

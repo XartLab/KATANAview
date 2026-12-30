@@ -1,0 +1,41 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 右侧图标栏，宽与按钮尺寸照 TradingView 网页版实测（2026-12-29：栏宽 46px、按钮 44px、图标 28px）。 */
+.kc-stage-row {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+.kc-panel-rail {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  align-items: center;
+  width: 46px;
+  padding-top: 2px;
+  border-left: 1px solid var(--line-100);
+  background: var(--bg-100);
+}
+
+.kc-panel-rail > button {
+  width: 44px;
+  height: 44px;
+}
+
+.kc-panel-rail > button > svg {
+  width: 22px;
+  height: 22px;
+}
+
+/* 开着的那个垫一块底色（TradingView 右栏的选中态）。 */
+.kc-app .kc-panel-rail > button[aria-pressed='true'] {
+  background: var(--line-100);
+  color: var(--ink-100);
+}
+
+@media (max-width: 767px) {
+  .kc-panel-rail {
+    display: none;
+  }
+}

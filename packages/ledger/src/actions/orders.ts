@@ -10,6 +10,7 @@ import {
   type Cashflow,
   type Changes,
   type Order,
+  isSliceRun,
   type OrderEvent,
   type OrderState,
   type TriggerPxType,
@@ -132,7 +133,17 @@ export function updateOrders(
     if (denied) return fail(denied)
     // 现货平仓单结束以后才处理当时撤掉的止盈止损：只许记这两项
     const aftermath = Object.keys(entry.patch).every((key) => key === 'freed' || key === 'lostStop')
-    if (TERMINAL_ORDER_STATES.includes(order.state) && !aftermath)
+    // OKX 算法频道的撤销可能先于普通频道的最后一笔成交。只补累计值，不重新开单。
+    const lateFill =
+      order.slice &&
+      account.external?.provider === 'okx' &&
+      Object.keys(entry.patch).every((k) => ['slice', 'avgPrice', 'filledQty', 'state'].includes(k)) &&
+      (entry.patch.state === undefined || entry.patch.state === order.state) &&
+      (entry.patch.filledQty === undefined ||
+        (typeof entry.patch.filledQty === 'string' && parseDec(entry.patch.filledQty)?.gte(order.filledQty)))
+    // 交易所的子单可能先结束，父单号后到：只许补一次归属。
+    const lateParent = order.algoId && !order.parentId && Object.keys(entry.patch).join() === 'parentId'
+    if (TERMINAL_ORDER_STATES.includes(order.state) && !aftermath && !lateFill && !lateParent)
       return fail(
         /*i18n*/ {
           id: 'ledger.order.alreadyEnded',
@@ -142,6 +153,11 @@ export function updateOrders(
       )
     const patch = entry.patch
     const next: Order = { ...order }
+    if (patch.slice !== undefined) {
+      if (!order.slice || !isSliceRun(patch.slice))
+        return fail(/*i18n*/ { id: 'ledger.slice.invalid', message: '拆单状态无效' })
+      next.slice = patch.slice
+    }
     if (patch.state !== undefined) {
       if (!['working', 'partial', 'filled', 'canceled', 'rejected', 'expired'].includes(patch.state as string))
         return fail(/*i18n*/ { id: 'ledger.update.badState', message: 'state 不合法' })

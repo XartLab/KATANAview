@@ -317,6 +317,64 @@ export type Trade = Meta & {
 }
 
 export type OrderType = 'market' | 'limit' | 'stop' | 'stop_limit'
+export type IcebergTrigger = {
+  triggerAction: 'start'
+  triggerStrategy: 'instant' | 'price' | 'rsi'
+  triggerPx?: string | undefined
+  triggerCond?: 'cross_up' | 'cross_down' | 'above' | 'below' | 'cross' | undefined
+  timeframe?: '3m' | '5m' | '15m' | '30m' | '1H' | '4H' | '1D' | undefined
+  thold?: string | undefined
+  timePeriod?: '14' | undefined
+}
+export type SliceMethod =
+  | {
+      kind: 'twap'
+      szLimit: string
+      pxLimit: string
+      timeInterval: string
+      pxSpread?: string | undefined
+      pxVar?: string | undefined
+    }
+  | {
+      kind: 'smart_iceberg'
+      szLimit: string
+      lmtOrderNumber: string
+      aggressiveness: 'radical' | 'mid' | 'conservative'
+      pxLimit?: string | undefined
+      triggerParams?: IcebergTrigger[] | undefined
+    }
+  | {
+      kind: 'chase'
+      chaseType?: 'distance' | 'ratio' | undefined
+      chaseVal?: string | undefined
+      maxChaseType?: 'distance' | 'ratio' | undefined
+      maxChaseVal?: string | undefined
+    }
+  | { kind: 'pullback' | 'close_chase'; offsetMode: 'ticks' | 'price' | 'percent'; offset: string }
+/** 本机模拟的算法单正挂着的这一片，重启时从这里接回。交易所的子单是台账里单独的委托，不在这里。 */
+export type SlicePiece = { no: number; qty: string; price: string; filledQty: string; open: boolean }
+export type SliceRun = {
+  piece?: SlicePiece
+  initialBest?: string
+  method: SliceMethod
+  endsAt?: number
+  startedAt?: number
+  triggered?: boolean
+  /** 交易所说受理了、却没给委托号：以后查不到也不能当没送达。跟着委托存档，重启后还认得。 */
+  accepted?: true
+}
+export function isSliceRun(value: unknown): value is SliceRun {
+  return (
+    !!value &&
+    typeof value === 'object' &&
+    'method' in value &&
+    !!value.method &&
+    typeof value.method === 'object' &&
+    'kind' in value.method &&
+    typeof value.method.kind === 'string' &&
+    ['twap', 'smart_iceberg', 'chase', 'pullback', 'close_chase'].includes(value.method.kind)
+  )
+}
 export type OrderState = 'working' | 'partial' | 'filled' | 'canceled' | 'rejected' | 'expired'
 export const TERMINAL_ORDER_STATES: readonly OrderState[] = ['filled', 'canceled', 'rejected', 'expired']
 /** 还没了结的委托状态：挂着、部分成交（查还挂着的单子用 query 的 states，#1275）。 */
@@ -348,6 +406,7 @@ export type LiquidationMark = {
 }
 
 export type Order = Meta & {
+  slice?: SliceRun
   id: string
   accountId: string
   instrument: string
@@ -399,6 +458,8 @@ export type Order = Meta & {
   crossing?: boolean
   endedAt: number | null
   exchangeOrderId: string | null
+  /** 交易所算法单拆出来的子单：它所属的算法单号。 */
+  algoId?: string
   comment: string
   /**
    * 谁决定下的这张单、指向哪条意图、发给交易所的客户端委托号（= 意图 id）。三个都是可选字段：旧来源（手工、导入、网关

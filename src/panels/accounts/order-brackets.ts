@@ -15,6 +15,7 @@ export function readBracketEntries(ledger: Ledger, accountId: string) {
     const price = order.price ?? order.stopPrice
     if (
       order.state !== 'working' ||
+      order.slice ||
       !dec(order.filledQty).isZero() ||
       order.type === 'market' ||
       !price ||
@@ -28,9 +29,11 @@ export function readBracketEntries(ledger: Ledger, accountId: string) {
     const legs = orders.filter(
       (o) => o.instrument === order.instrument && o.parentId === order.id && bracketEntryOf(o) === order.id,
     )
+    const stop = legs.find((o) => o.type === 'stop')
     const current = {
       takeProfit: legs.find((o) => o.type === 'limit')?.price ?? null,
-      stopLoss: legs.find((o) => o.type === 'stop')?.stopPrice ?? null,
+      stopLoss: stop?.stopPrice ?? null,
+      autoStop: stop?.exit?.auto,
     }
     return [
       {

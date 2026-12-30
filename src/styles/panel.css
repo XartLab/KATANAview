@@ -1003,26 +1003,27 @@
   min-width: 0;
   min-height: 0;
 }
-/* 绘图栏照 OpenMarket tool-item：工具 32 方 · 圆角 8，悬停 5% 白，开着 7% 白（图标仍是橙色信号） */
+/* 绘图栏尺寸照 TradingView 网页版（2026-12-29 tradingview.com/chart 实测）：栏宽 52、一格高 38、格间不留缝；
+   短图上一格压到 32 再滚动。悬停 5% 白，开着 7% 白（图标仍是强调色信号） */
 .kc-drawing-rail {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 2px;
-  flex: 0 0 40px;
+  flex: 0 0 52px;
   padding: 4px 0;
   border-right: 1px solid var(--alpha-white-5);
   background: var(--bg-300);
   overflow-y: auto;
   scrollbar-width: none;
 }
-/* 组按钮外面套一格整栏宽的容器：展开箭头贴在容器右缘（按钮右边的 13px 条，盖住按钮右侧 9px，几乎不碰图标：图标 16px 居中，占 12–28px） */
+/* 组按钮外面套一格整栏宽的容器：展开箭头贴在容器右缘（按钮右边的 11px 条；图标 22px 居中，占 15–37px，不被盖住） */
 .kc-rail-group {
   position: relative;
   display: flex;
   justify-content: center;
   align-self: stretch;
-  flex: none;
+  flex: 0 1 38px;
+  min-height: 32px;
 }
 .kc-rail-expand {
   position: absolute;
@@ -1030,8 +1031,8 @@
   right: 0;
   display: grid;
   place-items: center;
-  width: 13px;
-  height: 32px;
+  width: 11px;
+  height: 100%;
   padding: 0;
   border: 0;
   border-radius: 0 8px 8px 0;
@@ -1076,9 +1077,10 @@
   position: relative;
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  flex: none;
+  width: 40px;
+  height: 38px;
+  min-height: 32px;
+  flex: 0 1 38px;
   padding: 0;
   border: 0;
   border-radius: var(--radius-overlay);
@@ -1099,9 +1101,13 @@
   color: var(--signal-orange);
   background: var(--alpha-white-6);
 }
+.kc-rail-group > .kc-rail-tool {
+  height: 100%;
+}
 .kc-rail-tool svg.lucide {
-  width: 16px;
-  height: 16px;
+  width: 22px;
+  height: 22px;
+  stroke-width: 1.25;
 }
 .kc-rail-tool[aria-expanded='true']::before {
   content: '';

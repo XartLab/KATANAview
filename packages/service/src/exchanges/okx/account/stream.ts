@@ -40,7 +40,7 @@ export type OkxPrivateStreamOptions = {
   agent?: Agent
 }
 
-const CHANNELS = ['account', 'positions', 'orders', 'orders-algo'] as const
+const CHANNELS = ['account', 'positions', 'orders', 'orders-algo', 'algo-advance'] as const
 type Channel = (typeof CHANNELS)[number]
 
 type PrivateEvent = {
@@ -111,7 +111,7 @@ export function createOkxPrivateStream(options: OkxPrivateStreamOptions): OkxPri
     if (channel === 'account') on?.({ kind: 'balance', data: event.data as never })
     else if (channel === 'positions') on?.({ kind: 'positions', data: event.data as never })
     else if (channel === 'orders') on?.({ kind: 'orders', data: event.data as never })
-    else if (channel === 'orders-algo') on?.({ kind: 'algo', data: event.data as never })
+    else if (channel === 'orders-algo' || channel === 'algo-advance') on?.({ kind: 'algo', data: event.data as never })
   })
   client.on('response', (raw: unknown) => {
     const event = raw as PrivateEvent
