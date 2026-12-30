@@ -7,7 +7,7 @@ import { APP_ORIGIN } from './local-service-support'
 test.use({ baseURL: APP_ORIGIN, viewport: { width: 1600, height: 900 }, timezoneId: 'Asia/Shanghai' })
 
 test('底部时钟默认是电脑的时间，换成 UTC 刷新后还在', async ({ page }) => {
-  await openApp(page)
+  await openApp(page, '/', { firstScreen: true })
   const clock = page.locator('.kc-desk-clock')
   await expect(clock).toContainText('UTC+8')
   await clock.click()
