@@ -48,7 +48,7 @@ class BridgeCore:
         self._audit = audit
         self._clock = clock
         self._seq = 0
-        # 收下了、QMT 还没做完的下单（委托备注）；命令在线程里并发跑（server.py）
+        # 收下了、QMT 还没做完的下单（委托备注）；另一条连接这时可能在读全量
         self._placing: list[str] = []
 
     # ---- 连接 ----

@@ -42,6 +42,8 @@ export type FakeQmtBridge = {
   /** 下一张单：lost 是没到桥；held 是桥收下了、QMT 还没做完，到 release 才生成委托。两种都没有回话。 */
   nextOrder: 'lost' | 'held' | null
   release(): void
+  /** 不让连：断开以后一直连不上，直到改回 false。 */
+  refusing: boolean
   /** 断开所有连接（服务会重连）。 */
   drop(): void
   /** 模拟 QMT 客户端掉线 / 恢复：推 xt 事件，掉线期间下单回 xt_down。 */
@@ -269,6 +271,7 @@ export async function startFakeQmtBridge(
   }
 
   server.on('connection', (client) => {
+    if (fake.refusing) return client.terminate()
     let authed = false
     client.on('message', (raw: Buffer) => {
       let frame: Frame
@@ -306,6 +309,7 @@ export async function startFakeQmtBridge(
     accepted: [],
     xtConnected: true,
     nextOrder: null,
+    refusing: false,
     release() {
       for (const finish of placing.values()) finish()
     },

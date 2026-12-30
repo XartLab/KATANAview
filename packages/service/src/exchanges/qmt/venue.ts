@@ -171,16 +171,19 @@ export function createQmtVenue(options: QmtVenueOptions): Venue {
     })
     sentAt.delete(order.id)
   }
+  /** 模拟和实盘各有一个场所实例，各管各的单。 */
+  const mine = (account: Account) => account.external?.provider === 'qmt' && account.source === options.source
   const bridgeOf = (order: Order) => {
     const account = lookup.account(order.accountId)
-    const session = account?.external?.provider === 'qmt' ? manager.sessionOf(account.external.ref) : null
+    const session = account && mine(account) ? manager.sessionOf(account.external!.ref) : null
     return session?.reread ? session : null
   }
   /** 经桥发的、正在核实的单。 */
   const asking = new Set<string>()
   const unanswered = createUnanswered({
     landsMs: LANDS_MS,
-    pending: () => lookup.unverified().filter((order) => bridgeOf(order) !== null),
+    // 没连上的也算在内：让 ask 把它从 asking 里拿掉，连上以后 verify 再问
+    pending: () => lookup.unverified().filter((order) => asking.has(order.id)),
     ask: async (order) => {
       const session = bridgeOf(order)
       if (!session?.xtConnected()) {
@@ -211,7 +214,7 @@ export function createQmtVenue(options: QmtVenueOptions): Venue {
     try {
       for (const order of lookup.unverified()) {
         const account = lookup.account(order.accountId)
-        if (!account || account.external?.provider !== 'qmt') continue
+        if (!account?.external || !mine(account)) continue
         const session = manager.sessionOf(account.external.ref)
         if (!session || !session.xtConnected()) continue
         const remark = lookup.clientId(order.id)

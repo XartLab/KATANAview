@@ -295,7 +295,7 @@ describe('QMT 通道（假桥）', () => {
     vi.spyOn(performance, 'now').mockImplementation(() => from() + 36_000)
   }
   /** 发一张没有回话的单，等重连后的全量读完。 */
-  async function unanswered(fate: 'lost' | 'held') {
+  async function unanswered(fate: 'lost' | 'held', downMs = 0) {
     const t = await start()
     await t.placeReady({ price: '9.4' })
     await until(() => t.orders().some((order) => order.exchangeOrderId), '涨跌停价取好了')
@@ -304,9 +304,12 @@ describe('QMT 通道（假桥）', () => {
     expect(placed.ok).toBe(true)
     await until(() => t.bridge.nextOrder === null || fate === 'lost', '发出去了')
     await new Promise((resolve) => setTimeout(resolve, 100))
+    t.bridge.refusing = downMs > 0
     t.bridge.drop()
     await until(() => t.account().venue?.link === 'disconnected', '断了')
-    await until(() => t.account().venue?.link === 'connected', '重连了', 8_000)
+    if (downMs) await new Promise((resolve) => setTimeout(resolve, downMs))
+    t.bridge.refusing = false
+    await until(() => t.account().venue?.link === 'connected', '重连了', 15_000)
     await new Promise((resolve) => setTimeout(resolve, 300))
     return { ...t, order: () => t.orders().find((item) => item.id === placed.id)! }
   }
@@ -322,13 +325,20 @@ describe('QMT 通道（假桥）', () => {
     expect(t.order().state).toBe('working')
   }, 20_000)
 
-  it('没有回话、桥也没收到的单：过了令牌时效才记未送达', async () => {
-    const t = await unanswered('lost')
-    expect(t.order().state).not.toBe('rejected')
-    pastToken()
-    await until(() => t.order().state === 'rejected', '记未送达', 8_000)
-    expect(t.order().comment).toContain('未送达')
-  }, 20_000)
+  it.each([
+    ['马上重连', 0],
+    ['断了几秒才重连', 4_000],
+  ])(
+    '没有回话、桥也没收到的单（%s）：过了令牌时效才记未送达',
+    async (_name, downMs) => {
+      const t = await unanswered('lost', downMs)
+      expect(t.order().state).not.toBe('rejected')
+      pastToken()
+      await until(() => t.order().state === 'rejected', '记未送达', 8_000)
+      expect(t.order().comment).toContain('未送达')
+    },
+    30_000,
+  )
 
   it('QMT 客户端掉线：账户标断开，下单被拒；恢复后重新对账', async () => {
     const t = await start()
