@@ -422,7 +422,8 @@ export async function exchangeLab(provider: DirectExchange, fate: () => Fate, re
     book,
     orders,
     unverified: () => unverified,
-    place: (type: 'limit' | 'market' | 'stop') =>
+    /** exits 是随单带的止盈止损。 */
+    place: (type: 'limit' | 'market' | 'stop', exits = false) =>
       send('order.place', {
         request: {
           account,
@@ -430,6 +431,7 @@ export async function exchangeLab(provider: DirectExchange, fate: () => Fate, re
           side: 'buy',
           type,
           qty: String(QTY),
+          ...(exits ? { takeProfit: '80000', stopLoss: '40000' } : {}),
           ...(type === 'limit' ? { price: '50000' } : type === 'stop' ? { stopPrice: '70000' } : {}),
         },
       }),

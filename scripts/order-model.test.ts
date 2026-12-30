@@ -796,7 +796,8 @@ test(
 
 type Exchange = (typeof DIRECT_EXCHANGES)[number]
 type NetStep =
-  | { do: 'place'; type: 'limit' | 'market' | 'stop'; fate: Fate }
+  /** exits 有值就随单带止盈止损，值是止盈止损那两张路上的遭遇。 */
+  | { do: 'place'; type: 'limit' | 'market' | 'stop'; fate: Fate; exits?: Fate }
   | { do: 'wait'; ms: number }
   | { do: 'offline' }
   | { do: 'online'; resend: boolean }
@@ -805,17 +806,26 @@ type NetStep =
 
 function netSteps(windowMs: number): fc.Arbitrary<NetStep[]> {
   const orNull = (max: number) => fc.option(fc.integer({ min: 0, max }), { freq: 2 })
-  const place = fc.record({
-    do: fc.constant('place' as const),
-    type: fc.constantFrom('limit' as const, 'market' as const, 'stop' as const),
-    fate: fc.record({
-      lands: orNull(windowMs - 1),
-      reply: orNull(200),
-      givesUp: fc.integer({ min: 1, max: TIMEOUT_MS }),
-      push: fc.integer({ min: 0, max: 3_000 }),
-      pushes: fc.integer({ min: 0, max: 3 }),
-    }),
+  const fate = fc.record({
+    lands: orNull(windowMs - 1),
+    reply: orNull(200),
+    givesUp: fc.integer({ min: 1, max: TIMEOUT_MS }),
+    push: fc.integer({ min: 0, max: 3_000 }),
+    pushes: fc.integer({ min: 0, max: 3 }),
   })
+  const place = fc.oneof<fc.Arbitrary<NetStep>[]>(
+    fc.record({
+      do: fc.constant('place' as const),
+      type: fc.constantFrom('limit' as const, 'market' as const, 'stop' as const),
+      fate,
+    }),
+    fc.record({
+      do: fc.constant('place' as const),
+      type: fc.constantFrom('limit' as const, 'market' as const),
+      fate,
+      exits: fate,
+    }),
+  )
   const which = fc.nat({ max: 5 })
   const step = fc.oneof<fc.WeightedArbitrary<NetStep>[]>(
     { weight: 4, arbitrary: place },
@@ -837,12 +847,22 @@ function netSteps(windowMs: number): fc.Arbitrary<NetStep[]> {
 async function playNet(provider: Exchange, steps: NetStep[], reached: (what: string) => void) {
   vi.useFakeTimers({ now: Date.UTC(2026, 11, 30) })
   let fate: Fate = { lands: 0, reply: 0, givesUp: 1, push: 0, pushes: 1 }
-  const l = await exchangeLab(provider, () => fate, reached)
+  /** 入场单成交以后才发的止盈止损用这个。 */
+  let exits: Fate | null = null
+  const l = await exchangeLab(
+    provider,
+    () => {
+      const now = fate
+      if (exits) fate = exits
+      return now
+    },
+    reached,
+  )
   const asked: string[] = []
   const heldOf = (id: string) => l.book.find((item) => item.clientId === clientOrderIdOf(id))
   const unverified = (id: string) => l.unverified().some((item) => item.orderId === id)
   const check = () => {
-    for (const id of asked) {
+    for (const id of l.orders.keys()) {
       const order = l.orders.get(id)
       const missing = order?.comment?.includes('未送达') === true
       expect(missing && heldOf(id), '交易所里有的单记成了未送达').toBeFalsy()
@@ -857,7 +877,8 @@ async function playNet(provider: Exchange, steps: NetStep[], reached: (what: str
     for (const step of steps) {
       if (step.do === 'place') {
         fate = step.fate
-        const placed = await l.place(step.type)
+        exits = step.exits ?? null
+        const placed = await l.place(step.type, step.exits !== undefined)
         if (placed.ok) asked.push(placed.id!)
         else expect(l.book.net.up, JSON.stringify(placed.message)).toBe(false)
       } else if (step.do === 'wait') await vi.advanceTimersByTimeAsync(step.ms)
@@ -878,10 +899,20 @@ async function playNet(provider: Exchange, steps: NetStep[], reached: (what: str
     await vi.advanceTimersByTimeAsync(100)
     l.online()
     await vi.advanceTimersByTimeAsync(l.side.windowMs * 2 + 30_000)
+    // 这一份才报来的成交会再发出止盈止损，它们也要等过时限
     l.online()
-    await vi.advanceTimersByTimeAsync(1_000)
+    await vi.advanceTimersByTimeAsync(l.side.windowMs * 2 + 30_000)
     check()
-    expect([...l.book.sent.keys()].sort(), '发过的号就是用户下的那几张').toEqual(asked.map(clientOrderIdOf).sort())
+    const legs = [...l.orders.values()].filter(guard)
+    const own = [...asked, ...legs.map((order) => order.id)].map(clientOrderIdOf)
+    expect(
+      [...l.book.sent.keys()].filter((id) => !own.includes(id)),
+      '发过的号都是用户下的，或随单带的止盈止损',
+    ).toEqual([])
+    // 自己发出去的止盈止损：台账写着挂着的，交易所里就要真有（没发的、随入场单一起的不在这里）
+    for (const order of legs)
+      if (live(order) && l.book.sent.has(clientOrderIdOf(order.id)))
+        expect(heldOf(order.id)?.state, `台账写着挂着的${order.type === 'limit' ? '止盈' : '止损'}`).toBe('working')
     expect(
       [...l.book.sent.values()].every((n) => n === 1),
       '每张只发一次',

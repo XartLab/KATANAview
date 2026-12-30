@@ -21,7 +21,7 @@ import type { Message, Text } from '@katanaview/market/wire/message'
 import type { RejectCode } from '@katanaview/market/wire/trading'
 import type { TradeSession } from './account-manager.ts'
 import type { TradeOutcome } from './direct.ts'
-import { createUnanswered, wasThere } from './unanswered.ts'
+import { createUnanswered, exchangeIdOf, wasThere } from './unanswered.ts'
 
 /* oxlint-disable katana-i18n/no-cjk-literal -- 这个文件里的中文字面量是写进订单备注与日志的存档文字，不随界面语言变；给人看的消息都用描述符 */
 
@@ -225,7 +225,7 @@ export function createAsyncVenue(options: AsyncVenueOptions): Venue {
     instrument: order.instrument,
     // 别的程序下的单没有我们的号，只能按交易所的委托号
     clientId: order.by === 'external' ? '' : lookup.clientId(order.id),
-    exchangeId: order.exchangeOrderId && !order.exchangeOrderId.includes(':') ? order.exchangeOrderId : null,
+    exchangeId: exchangeIdOf(order),
     stop: isStop(order),
   })
 

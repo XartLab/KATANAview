@@ -10,8 +10,15 @@ const ASK_MS = 3_000
 /** settled 查到了、已经写好；missing 交易所说没有；unknown 没问到；offline 这个账户没连上，连上再问。 */
 export type Answer = 'settled' | 'missing' | 'unknown' | 'offline'
 
+/**
+ * 交易所给的委托号。止盈止损、一对单发出去之前台账先写的是占位的归属（`emul:`、`bracket:`、`oco:`、`held:` 加号），
+ * 都带冒号，不算。
+ */
+export const exchangeIdOf = (order: Pick<Order, 'exchangeOrderId'>): string | null =>
+  order.exchangeOrderId && !order.exchangeOrderId.includes(':') ? order.exchangeOrderId : null
 /** 推送已经报过它：交易所有过这张单，现在查不到也不能写没送达。 */
-export const wasThere = (order: Order): boolean => order.exchangeOrderId != null || Number(order.filledQty) > 0
+export const wasThere = (order: Pick<Order, 'exchangeOrderId' | 'filledQty'>): boolean =>
+  exchangeIdOf(order) !== null || Number(order.filledQty) > 0
 
 export type UnansweredOptions = {
   /**
@@ -45,6 +52,7 @@ export function createUnanswered(options: UnansweredOptions) {
     for (const { id } of pending) if (!since.has(id)) since.set(id, now())
     let left = false
     for (const order of pending) {
+      if (closed) return false
       const over = now() - since.get(order.id)! >= options.landsMs
       const answer = await options.ask(order)
       if (answer === 'settled' || answer === 'offline') continue

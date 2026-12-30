@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Order } from '@katanaview/ledger'
 import { afterEach, beforeEach, expect, it, vi } from 'vite-plus/test'
-import { createUnanswered, type Answer } from './unanswered.ts'
+import { createUnanswered, wasThere, type Answer } from './unanswered.ts'
 
 beforeEach(() => void vi.useFakeTimers())
 afterEach(() => void vi.useRealTimers())
@@ -41,4 +41,15 @@ it('账户没连上时不空转，连上再问', async () => {
   unanswered.verify()
   await vi.advanceTimersByTimeAsync(0)
   expect(ask).toHaveBeenCalledTimes(2)
+})
+
+it.each(['emul:o-1', 'bracket:o-1', 'bracket:o-1:oco', 'oco:o-1', 'held:o-1'])(
+  '台账自己写的占位 %s 不算交易所报过',
+  (exchangeOrderId) => {
+    expect(wasThere({ exchangeOrderId, filledQty: '0' })).toBe(false)
+  },
+)
+
+it.each(['BTCUSDT-PERP/123', '1234567890'])('交易所给的委托号 %s 算', (exchangeOrderId) => {
+  expect(wasThere({ exchangeOrderId, filledQty: '0' })).toBe(true)
 })
