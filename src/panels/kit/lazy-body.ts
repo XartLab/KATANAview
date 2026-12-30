@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { createElement, lazy, useState, type ComponentType } from 'react'
+import { createElement, lazy, Suspense, useState, type ComponentType } from 'react'
 import type { PanelContext, PanelDialogProps } from './types'
 
 type Body = ComponentType<{ ctx: PanelContext }>
@@ -50,4 +50,29 @@ export function lazyDialog<K extends string>(
   })
   // deferred：宿主等到第一次要打开才挂上它（lazy 组件一渲染就会取代码，不管 open）。
   return Object.assign(Dialog, { deferred: true as const })
+}
+
+/**
+ * 外壳浮层按需加载：第一次要打开（when）时才取代码并挂上，之后一直挂着，内部状态与退场动效照旧。
+ * 静态引用它们会进首屏（scripts/check-first-screen.mjs）。preload 给空闲时预取，第一次打开不用等。
+ */
+export function onDemand<P extends object>(load: () => Promise<ComponentType<P>>) {
+  let pending: Promise<{ default: ComponentType<P> }> | undefined
+  const resolve = () => {
+    pending ??= load()
+      .then((component) => ({ default: component }))
+      .catch((error: unknown) => {
+        pending = undefined
+        throw error
+      })
+    return pending
+  }
+  const Lazy = lazy(resolve) as unknown as ComponentType<P>
+  function OnDemand({ when, ...props }: P & { when: boolean }) {
+    const [seen, setSeen] = useState(false)
+    if (when && !seen) setSeen(true)
+    if (!seen && !when) return null
+    return createElement(Suspense, { fallback: null }, createElement(Lazy, props as unknown as P))
+  }
+  return Object.assign(OnDemand, { preload: () => resolve().catch(() => undefined) })
 }

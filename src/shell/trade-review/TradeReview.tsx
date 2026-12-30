@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // #3033，2026-12-23 从交易白板 #3030 提取。照 TripsPage、TripReviewPage 和 ADR 0027 读取当前账户。
-import { useMemo, useState } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import type { FillMarker, TradeLink } from '@katanaview/chart'
@@ -35,8 +35,10 @@ import { instrumentCode, isLiquidation, tradeSideText } from '../../panels/ledge
 import { formatDate, formatDateTime, formatTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { localZoneName } from '../../time/zone-core'
-import { TradeChart } from './TradeChart'
 import './trade-review.css'
+
+// 图表引擎按需加载，不进首屏。
+const TradeChart = lazy(() => import('./TradeChart').then((m) => ({ default: m.TradeChart })))
 
 function readRows(ledger: Ledger, account: string | null) {
   // 台账把空账户当作查询全部账户，交易台未选择账户时不能发出这种查询。
@@ -366,17 +368,19 @@ export function TradeReview({ ledger, rows, accountName, connections, trip, onRe
                   {t`平仓均价`} <Shared row={row} field="exit" /> {row.trip.notionalCurrency}
                 </span>
               </div>
-              <TradeChart
-                symbol={row.trip.instrument}
-                tradeId={row.trip.id}
-                from={row.trip.openTime}
-                to={row.trip.closeTime!}
-                precision={placesFor(row.spec).price ?? 2}
-                zone={zone}
-                fills={markers}
-                link={link}
-                connections={connections}
-              />
+              <Suspense fallback={null}>
+                <TradeChart
+                  symbol={row.trip.instrument}
+                  tradeId={row.trip.id}
+                  from={row.trip.openTime}
+                  to={row.trip.closeTime!}
+                  precision={placesFor(row.spec).price ?? 2}
+                  zone={zone}
+                  fills={markers}
+                  link={link}
+                  connections={connections}
+                />
+              </Suspense>
               <EventTimeline
                 label={t`本笔成交时间线`}
                 scope={`${t`成交时间线`} · ${formatDate(row.trip.openTime)}`}

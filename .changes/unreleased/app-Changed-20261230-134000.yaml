@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: Faster start: settings, connections, symbol search, quick search, alerts, stock preview and the trade chart now load when first needed instead of with the first screen.
+time: 2026-12-30T13:40:00Z

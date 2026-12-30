@@ -22,10 +22,7 @@ import { ConsoleDialog } from '../ui/ConsoleDialog'
 import type { ConsoleController } from '../workspace/store'
 import { activeWorkspace, findWidget } from '../workspace/model'
 import { specFor } from '../panels/registry'
-import { AlertDialog } from './alerts/AlertDialog'
-import { AppSettingsDialog } from './settings/AppSettingsDialog'
-import { ConnectionsDialog } from './connections/ConnectionsDialog'
-import { SymbolSearch } from './menus/SymbolSearch'
+import { AlertDialog, AppSettingsDialog, ConnectionsDialog, SymbolSearch } from './shell-overlays'
 import { placeWizardChart } from './settings/keyboard-wizard'
 
 // 外壳级对话框：连接、设置、关于、品种搜索、建告警、未实装入口。只显示真实连接到的数据；没连接时如实空着。
@@ -81,6 +78,7 @@ export function ShellDialogs({
   return (
     <>
       <ConnectionsDialog
+        when={dialog?.type === 'connections'}
         open={dialog?.type === 'connections'}
         onOpenChange={close}
         page={dialog?.type === 'connections' ? dialog.page : undefined}
@@ -91,6 +89,7 @@ export function ShellDialogs({
         controller={controller}
       />
       <SymbolSearch
+        when={instruments != null}
         dialog={instruments}
         directory={directory}
         market={searchMarket(instruments?.symbol, activeWorkspace(controller.store.state.workspace).market)}
@@ -148,6 +147,7 @@ export function ShellDialogs({
       />
       {dialog?.type === 'settings' && (
         <AppSettingsDialog
+          when
           key={`${dialog.page ?? ''}\n${dialog.entry ?? ''}`}
           controller={controller}
           initialPage={dialog.page}
@@ -155,7 +155,12 @@ export function ShellDialogs({
           onClose={onClose}
         />
       )}
-      <AlertDialog target={dialog?.type === 'alert' ? dialog : null} controller={controller} onClose={onClose} />
+      <AlertDialog
+        when={dialog?.type === 'alert'}
+        target={dialog?.type === 'alert' ? dialog : null}
+        controller={controller}
+        onClose={onClose}
+      />
       <ConsoleDialog
         open={dialog?.type === 'unbuilt'}
         onOpenChange={close}

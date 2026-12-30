@@ -55,9 +55,7 @@ import { AlertToasts } from './alerts/AlertToasts'
 import { openPanel } from './workspace/pane-full-notice'
 import { LayoutMenu } from './menus/LayoutMenu'
 import { ReplayResultDialog } from '../panels/replay-trading/ReplayResultDialog'
-import { StockPreview } from '../panels/symbol-details/StockPreview'
 import { CompareBar } from './workspace/CompareBar'
-import { CompareDialog } from './workspace/CompareDialog'
 import { ReplayOrderDialog } from './ReplayOrderDialog'
 import { replayZoneOf } from '../panels/replay-trading/replay-zone'
 import { SkipLink } from './SkipLink'
@@ -76,7 +74,8 @@ import { PendingQueue } from './agents/PendingQueue'
 import { TodayScope } from './agents/TodayScope'
 // 快速搜索与 ShellDialogs（里面有品种搜索、改周期）不按需加载：在图上直接打字会弹出它们，晚一拍前几个字就漏了
 import { ShellDialogs } from './ShellDialogs'
-import { QuickSearch } from './menus/QuickSearch'
+import { CompareDialog, preloadOverlaysWhenIdle, QuickSearch } from './shell-overlays'
+import { StockPreviewSlot } from './StockPreviewSlot'
 import { RunCenterButton } from './menus/RunCenterButton'
 import { TrialBar } from './TrialBar'
 import { CnWatchListSync } from './CnWatchListSync'
@@ -184,6 +183,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
     [navigate],
   )
 
+  useEffect(() => preloadOverlaysWhenIdle(), [])
   useEffect(() => {
     if (!workspace)
       void navigate({ to: '/w/$workspaceId', params: { workspaceId: state.activeWorkspaceId }, replace: true })
@@ -669,10 +669,11 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
       <FocusReturnContext.Provider value={() => dialogOpener.current}>
         <ShellDialogs dialog={dialog} controller={controller} onClose={() => setDialog(null)} onOpen={showDialog} />
         {/* 个股预览（#2985）：单例浮层，任何列表经 PanelHost.stockPreview 请求打开。 */}
-        <StockPreview openDialog={showDialog} />
+        <StockPreviewSlot openDialog={showDialog} />
         {/* 从命令搜索打开的窗口沿用打开命令搜索时记下的入口（不改记成命令搜索的输入框，它马上就拆了）。 */}
         {searchState !== 'closed' && (
           <QuickSearch
+            when
             open={quickSearch}
             onClose={() => setSearchState('closing')}
             onClosed={() => setSearchState((state) => (state === 'closing' ? 'closed' : state))}
@@ -685,7 +686,11 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         )}
       </FocusReturnContext.Provider>
       {compareOpen && (
-        <CompareDialog onCompare={(symbols) => controller.openCompare(symbols)} onClose={() => setCompareOpen(false)} />
+        <CompareDialog
+          when
+          onCompare={(symbols) => controller.openCompare(symbols)}
+          onClose={() => setCompareOpen(false)}
+        />
       )}
       <FocusReturnContext.Provider value={() => managerOpener.current}>
         {managerSession > 0 && (
