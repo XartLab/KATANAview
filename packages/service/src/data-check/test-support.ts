@@ -89,7 +89,7 @@ export async function startFakes(): Promise<Fakes> {
     ashare,
     env: {
       KATANA_BINANCE: JSON.stringify({ endpoints: binance.endpoints }),
-      KATANA_OKX: JSON.stringify({ rest: { baseUrl: okx.url, rateLimit: false }, stream: { wsUrl: okx.wsUrl } }),
+      KATANA_OKX: JSON.stringify({ rest: { baseUrl: okx.url }, stream: { wsUrl: okx.wsUrl } }),
       KATANA_ASHARE: JSON.stringify({ endpoints: ashare.endpoints }),
     },
     async close() {

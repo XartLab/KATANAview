@@ -1,13 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, openAndConnect, test } from './journeys/app'
+import { newFromTemplate } from './new-from-template'
 
 // Pine 性能分析与断点查看：拿联动图表的品种和周期跑脚本；性能分析逐行列耗时占比与次数，看变量停在光标行。
 
 test('Pine 脚本点性能分析，列出逐行占比与次数', async ({ page, lane: _lane }) => {
   await openAndConnect(page)
-  await page.getByRole('button', { name: '新建', exact: true }).click()
-  await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
-  await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: '量化研究' }).click()
+  await newFromTemplate(page, '量化研究')
   const editor = page.getByRole('textbox', { name: 'Pine 脚本' })
   await editor.fill(
     ['//@version=6', 'indicator("p")', 'total = 0.0', 'for i = 0 to 9', '    total += close', 'plot(total)'].join('\n'),

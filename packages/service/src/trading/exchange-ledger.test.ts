@@ -29,7 +29,7 @@ async function start() {
   fake = await startFakeOkx()
   fake.account.seedHolding()
   live = createLiveSources({
-    rest: { baseUrl: fake.url, rateLimit: false },
+    rest: { baseUrl: fake.url },
     stream: { wsUrl: fake.wsUrl, reconnectMs: 20, log: () => {} },
     account: { baseUrl: fake.url, wsUrl: fake.wsUrl },
     vault: createMemoryVault(),
@@ -144,7 +144,7 @@ describe('连上的 OKX 模拟盘账户进台账', () => {
   it('没有给回报入口的账户管理器（没开交易模块）照常工作，不报错', async () => {
     fake = await startFakeOkx()
     live = createLiveSources({
-      rest: { baseUrl: fake.url, rateLimit: false },
+      rest: { baseUrl: fake.url },
       stream: { wsUrl: fake.wsUrl, reconnectMs: 20, log: () => {} },
       account: { baseUrl: fake.url, wsUrl: fake.wsUrl },
       vault: createMemoryVault(),

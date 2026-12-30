@@ -707,3 +707,17 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* 成交页：明细 / 质量的切换在上，表占满剩下的高度 */
+.kc-jr-fills > :first-child {
+  align-self: flex-start;
+  flex: none;
+  margin: 0 12px 6px;
+}
+.kc-jr-fills,
+.kc-quality {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}

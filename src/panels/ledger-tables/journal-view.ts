@@ -34,6 +34,7 @@ export const PAGES = [
   ['playbooks', msg`剧本`],
   ['orders', msg`委托`],
   ['executions', msg`成交`],
+  ['quality', msg`成交质量`],
 ] as const
 export type JournalPage = (typeof PAGES)[number][0]
 export const isPage = (value: unknown): value is JournalPage => PAGES.some(([id]) => id === value)

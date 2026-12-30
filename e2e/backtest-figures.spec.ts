@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Locator, Page } from '@playwright/test'
 import { expect, openApp, test } from './journeys/okx'
+import { newFromTemplate } from './new-from-template'
 
 // 回测页「图先行」：1600×900 默认面板高度下，不滚动就能看到关键指标和完整的权益 + 回撤图；
 // 页头一行，「运行详情」里点「成本口径」才有全文；纵轴贴着线、不带 0；回撤是实心面积；
@@ -22,9 +23,7 @@ test('backtest-figures', async ({ page, rig: _rig }) => {
   test.setTimeout(180_000)
   await page.setViewportSize({ width: 1600, height: 900 })
   await openApp(page)
-  await page.getByRole('button', { name: '新建', exact: true }).click()
-  await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
-  await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: '量化研究' }).click()
+  await newFromTemplate(page, '量化研究')
   const report = page.getByRole('region', { name: /^图表脚本回测/ })
   await report.getByRole('button', { name: /回测时间序列动量|并回测/ }).click()
   await expect(report.locator('[data-cost="basis"]')).toHaveText('已重算', { timeout: 60_000 })

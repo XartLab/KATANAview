@@ -53,7 +53,7 @@ msgstr "Net closed PnL"
 msgid "平仓"
 msgstr "Close"
 
-#. placeholder {0}: amount(close.change)
+#. placeholder {0}: amount(f.change)
 #: src/panels/today/TodayBody.tsx
 msgid "平仓 {0}"
 msgstr ""
@@ -135,8 +135,8 @@ msgid "空仓"
 msgstr "Flat"
 
 #: src/panels/today/TodayBody.tsx
-msgid "笔"
-msgstr "trades"
+msgid "笔委托"
+msgstr ""
 
 #: src/panels/today/TodayBody.tsx
 msgid "缺净额"

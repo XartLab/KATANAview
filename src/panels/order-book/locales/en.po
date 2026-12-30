@@ -418,7 +418,7 @@ msgstr ""
 
 #: src/panels/order-book/BookTrade.tsx
 msgid "收起"
-msgstr ""
+msgstr "Less"
 
 #: src/panels/order-book/spec.tsx
 msgid "数字缩写"
@@ -493,7 +493,7 @@ msgstr "No data yet"
 
 #: src/panels/order-book/BookTrade.tsx
 msgid "更多"
-msgstr ""
+msgstr "More"
 
 #: src/panels/order-book/BookTrade.tsx
 msgid "更多 · 带止盈止损"

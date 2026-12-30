@@ -950,6 +950,17 @@
   min-height: 0;
   overflow: hidden;
 }
+/* 收起或移到浮窗的一边不占地方，另一边填满 */
+.kc-split-branch:has(> .kc-split-child[hidden]) {
+  display: block;
+  & > .kc-split-child[hidden],
+  & > .kc-splitter {
+    display: none;
+  }
+  & > .kc-split-child {
+    height: 100%;
+  }
+}
 .kc-split-row > .kc-split-child:first-child {
   grid-column: 1;
   grid-row: 1;

@@ -3,6 +3,7 @@ import type { Locator, Page } from '@playwright/test'
 import { chart, chartBar, expect, setTime, test } from './app'
 import { fillDateTime } from '../date-time-input'
 import { openApp } from '../enter-app'
+import { newFromTemplate } from '../new-from-template'
 
 // J10 A 股盘面（docs/product/journeys.md）：参考 TSP 看板。从全新的浏览器起，连上模拟行情（车道里的 cn.* 数据集，2026-09-30 周三 20:00 北京时间，
 // 交易日已收盘），新建一个 A 股工作区，一屏看全指数、涨跌分布、涨停梯队、板块、榜单；点梯队里一只票，同组的图表跳过去；换交易日，整屏一起换。
@@ -122,9 +123,7 @@ test('J10 A 股盘面', async ({ page, lane }) => {
     await page.getByRole('button', { name: '连接模拟行情' }).click()
     await expect(chartBar(page).getByRole('button', { name: /^品种：/ })).toBeVisible({ timeout: 20_000 })
     // 新建 › 从模板新建 › A 股复盘（#2355 前叫「A 股盘面」）：多出一个工作区，成了当前的；再在标签的右键菜单里把它的市场定成 A 股，标签上写着。
-    await tabs(page).getByRole('button', { name: '新建', exact: true }).click()
-    await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
-    await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: 'A 股复盘' }).click()
+    await newFromTemplate(page, 'A 股复盘')
     const link = tabs(page).getByRole('link', { name: /^A 股复盘/ })
     await expect(link).toHaveAttribute('aria-current', 'page')
     await link.click({ button: 'right' })

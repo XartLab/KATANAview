@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { QUALITY_SORT, qualityColumnSpecs } from './quality-columns'
 import { Download } from 'lucide-react'
 import { msg, t } from '@lingui/core/macro'
 import { groupTool } from '../kit/toolbar/common-tools'
@@ -73,6 +74,7 @@ const fields: FieldSpec[] = [
   { key: 'sortJournal', label: msg`日志表排序`, tab: 'view', type: 'text', default: JOURNAL_SORT, maxLength: 40 },
   { key: 'sortOrders', label: msg`订单表排序`, tab: 'view', type: 'text', default: ORDERS_SORT, maxLength: 40 },
   { key: 'sortExecutions', label: msg`成交表排序`, tab: 'view', type: 'text', default: EXECUTIONS_SORT, maxLength: 40 },
+  { key: 'sortQuality', label: msg`成交质量表排序`, tab: 'view', type: 'text', default: QUALITY_SORT, maxLength: 40 },
   { key: 'navAccount', label: msg`净值页的账户`, tab: 'view', type: 'text', default: '', maxLength: 80 },
   { key: 'navUnderwater', label: msg`水下回撤`, tab: 'view', type: 'bool', default: false },
   { key: 'benchmark', label: msg`净值的基准`, tab: 'view', type: 'enum', default: 'auto', options: BENCHMARKS },
@@ -120,6 +122,7 @@ export const journalSpec: PanelSpec = {
     ...journalColumnSpecs,
     ...ordersColumnSpecs,
     ...executionsColumnSpecs,
+    ...qualityColumnSpecs,
     ...roundColumnSpecs,
   ],
   tools: regularTools([

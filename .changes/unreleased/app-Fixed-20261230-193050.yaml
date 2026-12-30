@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**Collapsing the drawing bar leaves the chart clear.** Use the pencil in the chart header or its overflow menu to bring the tools back in one click."
+time: 2026-12-30T19:30:50+08:00

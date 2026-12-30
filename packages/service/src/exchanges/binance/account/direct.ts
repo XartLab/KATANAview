@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 急停、平仓直接问币安：怎么读、怎么撤、怎么发平仓单；撤哪些留哪些由 direct-engine.ts 判断。
+import { weightOf } from '../rules.ts'
 import { canon, dec } from '@katanaview/ledger'
 import type { DirectPart, DirectPosition, ExchangeDirect, TradeOutcome } from '../../direct.ts'
 import { createDirect, type Hanging } from '../../direct-engine.ts'
@@ -8,7 +9,6 @@ import type { Text } from '@katanaview/market/wire/message'
 import type { OrderRules } from '../../async-venue.ts'
 import { parseRef, type BinanceProduct } from '../symbols.ts'
 import type { ClientIds } from './client-ids.ts'
-import { WEIGHT } from './endpoints.ts'
 import {
   instIdOf,
   isConditional,
@@ -38,8 +38,13 @@ const priceOf = (...values: (string | undefined)[]) => values.find((value) => Nu
  * 限频器把它留给前台，正在补历史时按下去也马上读得到。
  */
 export const CLEAR_WEIGHT: Record<BinanceProduct, number> = {
-  spot: WEIGHT.spotAccount + 4 * WEIGHT.spotOpenOrders,
-  perp: 4 * (2 * WEIGHT.perpOpenOrders + WEIGHT.perpPositions + WEIGHT.perpSymbolConfig),
+  spot: weightOf('GET /api/v3/account') + 4 * weightOf('GET /api/v3/openOrders'),
+  perp:
+    4 *
+    (weightOf('GET /fapi/v1/openOrders') +
+      weightOf('GET /fapi/v1/openAlgoOrders') +
+      weightOf('GET /fapi/v3/positionRisk') +
+      weightOf('GET /fapi/v1/symbolConfig')),
 }
 
 export function createBinanceDirect(options: {
@@ -78,7 +83,7 @@ export function createBinanceDirect(options: {
 
   async function orders(part: DirectPart): Promise<Hanging[]> {
     if (part === 'spot_orders') {
-      const rows = await spot.call<SpotOrderRaw[]>('GET', '/api/v3/openOrders', {}, WEIGHT.spotOpenOrders)
+      const rows = await spot.call<SpotOrderRaw[]>('GET', '/api/v3/openOrders', {})
       return rows.map((raw) => {
         const stop = isConditional(raw.type)
         return {
@@ -97,7 +102,7 @@ export function createBinanceDirect(options: {
     }
     if (!options.hasPerp()) return []
     if (part === 'perp_orders') {
-      const rows = await perp.call<PerpOrderRaw[]>('GET', '/fapi/v1/openOrders', {}, WEIGHT.perpOpenOrders)
+      const rows = await perp.call<PerpOrderRaw[]>('GET', '/fapi/v1/openOrders', {})
       return rows.map((raw) => {
         const stop = isConditional(raw.origType ?? raw.type)
         return {
@@ -113,7 +118,7 @@ export function createBinanceDirect(options: {
         }
       })
     }
-    const rows = await perp.call<AlgoRaw[]>('GET', '/fapi/v1/openAlgoOrders', {}, WEIGHT.perpOpenOrders)
+    const rows = await perp.call<AlgoRaw[]>('GET', '/fapi/v1/openAlgoOrders', {})
     return rows.map((raw) => ({
       ...row('perp', part, { ...raw, id: `a${raw.algoId}`, clientId: raw.clientAlgoId }),
       type: 'stop',
@@ -140,7 +145,7 @@ export function createBinanceDirect(options: {
     const params = { symbol: symbolOf(instId), orderId: rawIdOf(id) }
     const outcome =
       productOf(instId) === 'spot'
-        ? await spot.trade<{ status: string }>('GET', '/api/v3/order', params, WEIGHT.spotOrder)
+        ? await spot.trade<{ status: string }>('GET', '/api/v3/order', params)
         : await perp.trade<{ status: string }>('GET', '/fapi/v1/order', params)
     return outcome.kind === 'ok' ? outcome.data.status : null
   }
@@ -152,19 +157,14 @@ export function createBinanceDirect(options: {
     cancel,
     log: options.log,
     async mine() {
-      const account = await spot.call<SpotAccountRaw>(
-        'GET',
-        '/api/v3/account',
-        { omitZeroBalances: true },
-        WEIGHT.spotAccount,
-      )
+      const account = await spot.call<SpotAccountRaw>('GET', '/api/v3/account', { omitZeroBalances: true })
       return String(account.uid) === options.uid
     },
     async positions(): Promise<DirectPosition[]> {
       if (!options.hasPerp()) return []
       const [rows, configs] = await Promise.all([
-        perp.call<PerpPositionRaw[]>('GET', '/fapi/v3/positionRisk', {}, WEIGHT.perpPositions),
-        perp.call<SymbolConfigRaw[]>('GET', '/fapi/v1/symbolConfig', {}, WEIGHT.perpSymbolConfig),
+        perp.call<PerpPositionRaw[]>('GET', '/fapi/v3/positionRisk', {}),
+        perp.call<SymbolConfigRaw[]>('GET', '/fapi/v1/symbolConfig', {}),
       ])
       const isolated = new Set(configs.filter((item) => item.marginType === 'ISOLATED').map((item) => item.symbol))
       return rows
@@ -225,12 +225,7 @@ export function createBinanceDirect(options: {
     async spot(instrument) {
       const rules = await options.rules(instrument)
       if (!rules) throw new Error(`no such instrument ${instrument}`)
-      const account = await spot.call<SpotAccountRaw>(
-        'GET',
-        '/api/v3/account',
-        { omitZeroBalances: true },
-        WEIGHT.spotAccount,
-      )
+      const account = await spot.call<SpotAccountRaw>('GET', '/api/v3/account', { omitZeroBalances: true })
       const held = account.balances.find((item) => item.asset === rules.base)
       const free = dec(held?.free ?? '0')
       return { ccy: rules.base, available: canon(free), total: canon(free.plus(held?.locked ?? '0')) }

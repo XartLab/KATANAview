@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Pick a template from the library.** New from template opens a searchable library with thumbnails instead of a long menu. ([#3638](https://github.com/XartLab/KATANAview/issues/3638))"
+time: 2026-12-30T18:10:05+08:00
