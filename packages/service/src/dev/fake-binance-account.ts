@@ -7,7 +7,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import type { AddressInfo, Socket } from 'node:net'
 import { WebSocketServer, type WebSocket } from 'ws'
 import type { AccountEndpoints } from '../exchanges/binance/account/endpoints.ts'
-import { listenHttp } from '../listen-http.ts'
+import { listenFake } from './listen-fake.ts'
 
 type Product = 'spot' | 'perp'
 type Params = Record<string, string | undefined>
@@ -841,7 +841,7 @@ export async function startFakeBinanceAccounts(options: { port?: number; keys?: 
     for (const client of sockets.clients) client.ping()
   }, 20_000)
   heartbeat.unref()
-  await listenHttp(server, options.port ?? 0)
+  await listenFake(server, options.port ?? 0)
   const base = `127.0.0.1:${(server.address() as AddressInfo).port}`
   const endpoints: AccountEndpoints = {
     spot: `http://${base}/spot`,

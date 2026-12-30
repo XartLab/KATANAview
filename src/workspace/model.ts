@@ -1331,12 +1331,30 @@ export function togglePaneMaximize(state: WorkspaceState, workspaceId: string, p
   )
 }
 
+/** 套预设时新图照着哪张图（联动组不跟：一起换品种就看不了几个品种了）：焦点格子里正看着的图，焦点不在图上就取第一张。 */
+function sourceChart(layout: WorkspaceLayout, first: PanelInstance | undefined): PanelInstance | undefined {
+  const pane = layout.panes.find((item) => item.id === layout.focusedPaneId)
+  const active = pane?.widgets[pane.activeWidgetIndex]
+  return active?.kind === 'chart' ? active : first
+}
+
+const chartLike = (chart: PanelInstance, source: PanelInstance | undefined): PanelInstance =>
+  source?.symbol ? { ...chart, symbol: source.symbol, config: source.config } : chart
+
+/** 这张图有没有自己的东西：改过名、画过线的一律算有。 */
+function isSpareChart(chart: PanelInstance, staying: readonly PanelInstance[]): boolean {
+  if (chart.title || Object.values(chart.drawings ?? {}).some((drawings) => drawings.length > 0)) return false
+  if (chart.symbol === null) return true
+  const config = JSON.stringify(chart.config)
+  return staying.some((other) => other.symbol === chart.symbol && JSON.stringify(other.config) === config)
+}
+
 /**
  * 套用多图排列预设（#706，预设见 split-tree.ts 的 LAYOUT_PRESETS）：图表所在的那块按预设重新分格，别的面板不动。
  * - 图表的那块：阅读顺序第一张图所在的窗格（工作区里没有图就用焦点窗格），整块换成预设的格子；
  * - 已有的图按阅读顺序（窗格的先后、同一格里标签的先后）一张一格填进去，原来只放着图的窗格（和空窗格）收掉；
- * - 格子比图多：多的格子放新的空图（没选品种，显示图表的空态，不放样本品种，决策记录 0009），由 newChart 造；
- * - 图比格子多：多出来的图不删，当标签放进最后一格；那块原来跟图同格的非图表面板也不删，当标签留在第一格；
+ * - 格子比图多：多的格子放新图，沿用当前图的品种和设置（当前图没选品种就是空图，不放样本品种，决策记录 0009），由 newChart 造；
+ * - 图比格子多：多出来的图当标签放进最后一格，只收掉空的和跟留下的图一模一样的；那块原来跟图同格的非图表面板也不删，当标签留在第一格；
  * - 非图表面板所在的其他窗格原样留着（只是拿走了里面的图）。
  * 格子 id：第一格沿用那块原来的窗格 id；第 i 格优先沿用第 i 张图原来那个要收掉的窗格 id（再套一次同一个预设时图不换窗格），
  * 不够的从 newPaneIds 里按顺序取。窗格或标签超过上限、newPaneIds 不够或不合法时原样返回（不套用，不丢东西）。
@@ -1380,9 +1398,18 @@ export function applyLayoutPreset(
       used.add(id)
       cellIds.push(id)
     }
-    const cells = cellIds.map((_, index) => [charts[index]?.widget ?? newChart()])
+    // 多的格子沿用当前这张图的品种和设置（照 TradingView），当前图还没选品种就仍是空图。画的线不跟过去。
+    const source = sourceChart(layout, charts[0]?.widget)
+    const cells = cellIds.map((_, index) => [charts[index]?.widget ?? chartLike(newChart(), source)])
     cells[0].push(...rest(anchor))
-    cells[count - 1].push(...charts.slice(count).map((item) => item.widget))
+    // 图变少时，没自己东西的图（空的，或跟留下的某张一模一样）收掉，不变成一排标签；撤销布局能找回来。
+    const staying = charts.slice(0, count).map((item) => item.widget)
+    cells[count - 1].push(
+      ...charts
+        .slice(count)
+        .map((item) => item.widget)
+        .filter((widget) => !isSpareChart(widget, staying)),
+    )
     if (cells.some((widgets) => widgets.length > MAX_WIDGETS_PER_PANE)) return layout
     const tree = createPresetTree(preset, cellIds)
     if (!tree) return layout

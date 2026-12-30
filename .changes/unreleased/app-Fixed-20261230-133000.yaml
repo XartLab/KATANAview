@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: The account picker in the strategy engine form opens again, and accounts with the same name show their UID.
+time: 2026-12-30T13:30:00.0000000+08:00

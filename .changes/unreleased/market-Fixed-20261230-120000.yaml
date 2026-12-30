@@ -1,0 +1,4 @@
+project: market
+kind: Fixed
+body: "**Several OKX accounts now connect within OKX's limit.** Each account opens two private connections but KATANA counted one, so three or more accounts connecting together could be refused. ([#3585](https://github.com/XartLab/KATANAview/issues/3585))"
+time: 2026-12-30T12:00:00+08:00

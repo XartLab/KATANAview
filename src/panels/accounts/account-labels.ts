@@ -62,7 +62,11 @@ export function accountLabels() {
       actions: t`操作`,
     },
     side: { buy: t`买`, sell: t`卖` },
-    type: { limit: t`限价`, market: t`市价`, conditional: t`条件` },
+    // 后两项是仓位的止盈止损单，account-data.ts 给
+    type: Object.assign(
+      { limit: t`限价`, market: t`市价`, conditional: t`条件` },
+      { takeProfit: t`止盈`, stopLoss: t`止损` },
+    ),
     status: { open: t`挂单`, partial: t`部分成交`, pending: t`待触发`, canceling: t`撤单中` },
     cancel: t`撤单`,
     cancelFor: (order) => t`撤单 ${order.symbol} ${order.id}`,

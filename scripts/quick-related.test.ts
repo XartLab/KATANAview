@@ -196,6 +196,13 @@ describe('test:quick 在两个平台上都要真查', () => {
   })
 })
 
+it('下单检查台超预算也不削掉，改动引不到它的不跑', () => {
+  const far = ['packages/a/x.test.ts', 'packages/b/y.test.ts', 'packages/c/z.test.ts']
+  const picked = (related: string[]) => pickQuickTests({ 'packages/service/src/trading/ops.ts': related }, 2).files
+  expect(picked([...far, 'scripts/order-model.test.ts'])).toEqual(['scripts/order-model.test.ts'])
+  expect(picked(far)).toEqual([])
+})
+
 describe('test:quick 的慢测试', () => {
   const slow = new Set([
     'packages/service/src/trading/trading-process.test.ts',

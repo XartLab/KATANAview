@@ -416,6 +416,10 @@ msgstr "撤单"
 msgid "撤该档"
 msgstr "撤该档"
 
+#: src/panels/order-book/BookTrade.tsx
+msgid "收起"
+msgstr "收起"
+
 #: src/panels/order-book/spec.tsx
 msgid "数字缩写"
 msgstr "数字缩写"
@@ -486,6 +490,14 @@ msgstr "显示空价位"
 #: src/panels/order-book/LiveBook.tsx
 msgid "暂无数据"
 msgstr "暂无数据"
+
+#: src/panels/order-book/BookTrade.tsx
+msgid "更多"
+msgstr "更多"
+
+#: src/panels/order-book/BookTrade.tsx
+msgid "更多 · 带止盈止损"
+msgstr "更多 · 带止盈止损"
 
 #: src/panels/order-book/LiveBook.tsx
 msgid "未连接"

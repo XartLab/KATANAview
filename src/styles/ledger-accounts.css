@@ -285,3 +285,9 @@
   height: 2px;
   background: var(--ink-300);
 }
+
+/* 止盈止损没护住整个仓位 */
+.k-pos button[data-action='tpsl'][data-short] {
+  border-color: var(--signal-amber);
+  color: var(--signal-amber);
+}

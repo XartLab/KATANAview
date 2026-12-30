@@ -65,6 +65,9 @@ export function createBinanceTrade(options: {
   const loosen = (base: string, clientId: string) =>
     void loose.set(base, new Set([...(loose.get(base) ?? []), clientId]))
 
+  /** 还没回话的条件单：改它要等它挂上，不然去查会当成不在了。 */
+  const placing = new Map<string, Promise<unknown>>()
+
   const target = (instrument: string) => parseRef(instrument)
   /**
    * 有委托号就按委托号：别的电脑上下的单，客户端号不是我们算得出来的。
@@ -147,7 +150,12 @@ export function createBinanceTrade(options: {
         : outcome
     }
     if (order.stop) {
-      const outcome = await placeAlgo(symbol, order, order.clientId)
+      const sent = placeAlgo(symbol, order, order.clientId)
+      placing.set(
+        order.clientId,
+        sent.catch(() => {}),
+      )
+      const outcome = await sent.finally(() => placing.delete(order.clientId))
       return outcome.kind === 'ok'
         ? { kind: 'ok', data: { exchangeId: orderIdOf(product, symbol, `a${outcome.data.algoId}`) } }
         : outcome
@@ -372,6 +380,7 @@ export function createBinanceTrade(options: {
 
   async function swapAlgo(symbol: string, order: Place, next: Next, swap: Swap): Promise<AmendOutcome> {
     // 在哪条腿上、是不是只减仓以币安现在挂着的那张为准：台账的委托里不记腿
+    await placing.get(order.clientId)
     const standing = await algoOf(order)
     if (standing.kind !== 'ok') return standing
     if (standing.data?.algoStatus !== 'NEW') {

@@ -289,6 +289,27 @@ describe('止损、止盈止损', () => {
     expect(rig.fake.writes).toHaveLength(0)
   })
 
+  it('止损还在路上时入场单又成交：等它挂上再改数量，备注不说它不在了', async () => {
+    const rig = await start()
+    const placed = await rig.place({ price: '59000', qty: '0.03', stopLoss: '55000' })
+    await stateIs(rig, placed.id, 'working')
+    const book = rig.fake.accounts[0]!
+    await until(() => book.orders.length === 1, '入场单到了')
+    const entry = book.orders[0]!.clientId
+    rig.fake.fault('POST', '/fapi/v1/algoOrder', 'hold')
+    book.fill(entry, 0.01)
+    await until(() => rig.fake.held() === 1, '止损在路上')
+    book.fill(entry, 0.02)
+    await stateIs(rig, placed.id, 'filled')
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    rig.fake.release()
+    const stop = () => rig.orders().find((item) => item.type === 'stop')!
+    const standing = () => book.algos.filter((item) => item.status === 'NEW').map((item) => item.qty)
+    await until(() => standing().length === 1 && standing()[0] === 0.03, '止损跟到全部成交', 10_000)
+    await until(() => stop().qty === '0.03', '台账跟上')
+    expect(stop().comment ?? '').not.toContain('不在了')
+  }, 15_000)
+
   it('入场单带止盈止损：入场成交以后才挂', async () => {
     const rig = await start()
     const placed = await rig.place({ price: '59000', takeProfit: '65000', stopLoss: '55000' })

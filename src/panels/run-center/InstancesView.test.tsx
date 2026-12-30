@@ -2,6 +2,7 @@
 import { chromium, expect as check, type Browser } from '@playwright/test'
 import { createServer, type ViteDevServer } from 'vite'
 import { afterAll, beforeAll, expect, it } from 'vite-plus/test'
+import { warmUp } from '../../ui/browser-test-support'
 
 // 只接本页的快照和指令收件箱。允许先换掉 store，再决定何时通知 React。
 const fixture = `
@@ -59,6 +60,7 @@ beforeAll(async () => {
   })
   await server.listen()
   browser = await chromium.launch(process.platform === 'win32' ? { executablePath: chromium.executablePath() } : {})
+  await warmUp(browser, server, '/__instances__')
 }, 120_000)
 afterAll(async () => {
   await browser?.close()

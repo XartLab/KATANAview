@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useSelector } from '@tanstack/react-store'
 import { useLingui } from '@lingui/react/macro'
 import {
@@ -30,6 +30,7 @@ import { animate, AnimatePresence, LayoutGroup, motion } from 'motion/react'
 import { AccountBadge } from '../panels/ledger-tables/AccountBadge'
 import { TradeRangeSlot } from '../panels/kit/trade-range-slot'
 import { useNow } from '../ui/use-now'
+import { openSourceIds } from '../connections/connect/connection'
 import { useLocalService } from './connections/LocalServiceStatus'
 import { selectedAccount } from '../panels/accounts/account-data'
 import { tradableAccounts, pickTradeAccount } from '../panels/kit/order/trade-accounts'
@@ -151,6 +152,8 @@ export function TradeDesk({ workspace, controller, children }: Props) {
   const [collapsed, setCollapsed] = useState<TradeFolds>({ left: null, right: null })
   const account = useReviewAccount(controller, workspace)
   const flags = useSelector(controller.store, (state) => state.prefs.tradeBars?.[workspace.id]) ?? []
+  const connected = useSelector(controller.store, (s) => s.prefs.connections)
+  const connections = useMemo(() => openSourceIds(connected), [connected])
   const rows = useTradeRows(controller.ledger, account?.id ?? null)
   const pair = marketPair(workspace.layout)
   const [rangeSlot, setRangeSlot] = useState<HTMLDivElement | null>(null)
@@ -239,13 +242,17 @@ export function TradeDesk({ workspace, controller, children }: Props) {
               onValueChange={(value) => setReview(value === 'review' ? {} : null)}
             >
               <ToggleGroupItem value="trading">
-                <ChartCandlestick size={15} />
-                {t`交易台`}
+                <span className="kc-trade-switch">
+                  <ChartCandlestick size={15} />
+                  {t`交易台`}
+                </span>
               </ToggleGroupItem>
               <ToggleGroupItem value="review">
-                <BookOpen size={15} />
-                {t`交易复盘`}
-                {rows.length > 0 && <span className="kc-trade-count">{rows.length}</span>}
+                <span className="kc-trade-switch">
+                  <BookOpen size={15} />
+                  {t`交易复盘`}
+                  {rows.length > 0 && <span className="kc-trade-count">{rows.length}</span>}
+                </span>
               </ToggleGroupItem>
             </ToggleGroup>
           </div>
@@ -302,6 +309,7 @@ export function TradeDesk({ workspace, controller, children }: Props) {
                     ledger={controller.ledger}
                     rows={rows}
                     accountName={account?.name ?? null}
+                    connections={connections}
                     trip={review.account === account?.id ? review.trip : undefined}
                     onReturn={back}
                   />

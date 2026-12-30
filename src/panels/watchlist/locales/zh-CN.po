@@ -1094,6 +1094,10 @@ msgstr "改名"
 msgid "改名：{listName}"
 msgstr "改名：{listName}"
 
+#: src/panels/watchlist/FillMainSymbols.tsx
+msgid "放入主要品种"
+msgstr "放入主要品种"
+
 #: src/panels/watchlist/RangesDialog.tsx
 msgid "数不对：要填数字，下限不能大于上限"
 msgstr "数不对：要填数字，下限不能大于上限"
@@ -1371,6 +1375,10 @@ msgstr "汇总方式：点一下换 Min、Max、Avg、Median"
 #: src/panels/watchlist/spec.tsx
 msgid "汇总行"
 msgstr "汇总行"
+
+#: src/panels/watchlist/FillMainSymbols.tsx
+msgid "没取到品种目录，稍后再试"
+msgstr "没取到品种目录，稍后再试"
 
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "没建成"

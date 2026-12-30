@@ -1,0 +1,4 @@
+project: market
+kind: Fixed
+body: "**An order that got no reply is no longer written off too early.** After a lost reply, OKX and Binance orders now stay \"to be verified\" until the exchange can no longer accept them (60 seconds for OKX, 6 for Binance). Before, KATANA could mark one as not delivered after 3 seconds and the exchange could still accept it, which invited placing it twice. The same fix covers QMT through the KATANA bridge, and a \"to be verified\" mark now clears as soon as the order is reported filled. ([#3585](https://github.com/XartLab/KATANAview/issues/3585))"
+time: 2026-12-30T07:00:00+08:00

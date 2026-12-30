@@ -50,14 +50,33 @@ export function buildAccountNames(
     env: owner.env,
     name: connectionName(connections.find((item) => item.id === owner.connection)!),
   }))
-  return new Map(
-    named.map(({ ref, uid, env, name }) => {
-      const same = named.filter((other) => other.ref !== ref && other.name === name)
-      if (same.length === 0) return [ref, name]
-      const mixed = same.some((other) => other.env !== env)
-      return [ref, mixed ? `${name} ${uid} ${env === 'live' ? t`实盘` : t`模拟`}` : `${name} ${uid}`]
-    }),
-  )
+  return new Map(named.map((item) => [item.ref, distinctName(item, named)]))
+}
+
+type Named = { ref: string; uid?: string; env: Connection['env']; name: string }
+
+/** 和别的账户同名就带上 uid；同名的里面有实盘有模拟的再写环境。 */
+function distinctName(item: Named, all: readonly Named[]): string {
+  const same = all.filter((other) => other.ref !== item.ref && other.name === item.name)
+  if (same.length === 0) return item.name
+  const parts = [item.name]
+  if (item.uid !== undefined) parts.push(item.uid)
+  if (same.some((other) => other.env !== item.env)) parts.push(item.env === 'live' ? t`实盘` : t`模拟`)
+  return parts.join(' ')
+}
+
+/** 下拉里列几个连接：[连接 id, 名字]，同名的分得清（#3586）。服务还没报 uid 的只写名字。 */
+export function connectionChoices(
+  connections: readonly Pick<Connection, 'id' | 'name' | 'autoName' | 'provider' | 'env'>[],
+  rows: readonly { id: string; uid?: string }[],
+): [id: string, name: string][] {
+  const named = connections.map((item) => ({
+    ref: item.id,
+    uid: rows.find((row) => row.id === item.id)?.uid,
+    env: item.env,
+    name: connectionName(item),
+  }))
+  return named.map((item) => [item.ref, distinctName(item, named)])
 }
 
 let names: ReadonlyMap<string, string> = new Map()

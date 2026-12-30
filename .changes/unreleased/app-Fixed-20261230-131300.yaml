@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "First run: an empty watchlist can be filled in one click, and the simulated-account button no longer needs a strategy engine."
+time: 2026-12-30T05:13:00Z

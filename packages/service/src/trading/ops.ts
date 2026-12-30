@@ -211,6 +211,7 @@ export function createTrading(options: TradingOptions): Trading {
     clearTimeout(reportTimer)
     reportTimer = undefined
     reportsUnseen = false
+    settleEnded()
     for (const watcher of ledgerWatchers) watcher()
     notify()
   }
@@ -695,6 +696,24 @@ export function createTrading(options: TradingOptions): Trading {
       .flatMap((account) => ledger.queryAll({ kind: 'orders', account: account.id }) as Order[])
       .filter((order) => (order.state === 'working' || order.state === 'partial') && paper.feedDown(order.instrument))
       .map((order) => order.id)
+
+  /** 没回话的单被推送或快照报成已结束了：不用再核实，在途记录一起清掉。 */
+  function settleEnded() {
+    if (unverifiedIds.size === 0 || store.status().state !== 'ok') return
+    const ended = [...unverifiedIds].filter((id) => {
+      const order = ledger.orderById(id)
+      return order !== undefined && order.state !== 'working' && order.state !== 'partial'
+    })
+    if (ended.length === 0) return
+    try {
+      store.inflight.end(ended)
+    } catch (error) {
+      // 下一次再清：不能连累这一次通知界面
+      return log('已结束的待核实记录没清掉', error)
+    }
+    for (const id of ended) unverifiedIds.delete(id)
+    refreshUnverified()
+  }
 
   /** 待核实的订单：还在台账里挂着的（成交了、撤了的不用再核实）。 */
   function refreshUnverified() {

@@ -40,7 +40,10 @@ export type ExchangeAccountsOptions<Push, Trade extends TradePort> = {
   /** 要填的密钥。 */
   secrets: readonly SecretField[]
   makeDriver(record: AccountRecord): AccountDriver<Push, Trade>
-  venue: Pick<AsyncVenueOptions, 'noteName' | 'rules' | 'mark' | 'quote' | 'tifs' | 'triggerPxTypes' | 'noLinkedExits'>
+  venue: Pick<
+    AsyncVenueOptions,
+    'noteName' | 'landsMs' | 'rules' | 'mark' | 'quote' | 'tifs' | 'triggerPxTypes' | 'noLinkedExits'
+  >
   now?: () => number
   retryMs?: (failures: number) => number
   log?: (message: string) => void

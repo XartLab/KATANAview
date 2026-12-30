@@ -216,6 +216,22 @@ describe('同时连两个 OKX 账户', () => {
     await until(() => again.row('c4').link === 'live', '轮到它')
   })
 
+  it('四个账户一起连：任何一秒里新建的私有连接不超过 OKX 按 IP 限的 3 条', async () => {
+    await exchange()
+    const more = ['c', 'd'].map((name) => ({ ...SECOND, apiKey: `FAKEKEY-${name}-0123456789` }))
+    more.forEach((credentials, at) => fake!.addAccount(credentials, `990012345${at}`))
+    const world = await serve(createMemoryVault())
+    const all = [FAKE_CREDENTIALS, SECOND, ...more]
+    for (const [at, credentials] of all.entries())
+      await world.manager.configure(`c${at}`, { provider: 'okx', env: 'demo', credentials })
+    all.forEach((_, at) => world.manager.connect(`c${at}`))
+    await until(() => all.every((_, at) => world.row(`c${at}`).link === 'live'), '四个都连上', 10_000)
+    const times = [...fake!.privateConnects].sort((a, b) => a - b)
+    // 一个账户两条：private 和 business。窗口取 900 毫秒，留出建连快慢的抖动
+    expect(times).toHaveLength(8)
+    for (const from of times) expect(times.filter((at) => at >= from && at < from + 900).length).toBeLessThanOrEqual(3)
+  }, 15_000)
+
   it('急停：两个账户的挂单都撤', async () => {
     const world = await two()
     // 各放一张没推送、台账还不知道的挂单：只有拿这个账户自己的密钥直接问交易所才撤得到

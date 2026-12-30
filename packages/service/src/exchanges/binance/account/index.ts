@@ -18,6 +18,7 @@ import { parseRef, type BinanceProduct } from '../symbols.ts'
 import { CLEAR_WEIGHT } from './direct.ts'
 import { createBinanceDriver } from './driver.ts'
 import { ACCOUNT_ENDPOINTS, type AccountEndpoints } from './endpoints.ts'
+import { LANDS_MS } from './rest.ts'
 import { createRulesBook } from './rules.ts'
 import type { BinanceTrade } from './trade.ts'
 
@@ -109,6 +110,7 @@ export function createBinanceAccounts(options: {
     },
     venue: {
       noteName: 'Binance',
+      landsMs: LANDS_MS,
       // 场所只接模拟环境（async-venue.ts），规则也用它的
       rules: (instrument) => environmentOf('demo').rules.now(instrument),
       mark: prices,

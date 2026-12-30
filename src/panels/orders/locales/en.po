@@ -11,18 +11,165 @@ msgstr ""
 msgid "{TABLE_LIMIT, plural, other {只显示最新的 # 个订单。}}"
 msgstr "{TABLE_LIMIT, plural, one {Showing only the latest # order.} other {Showing only the latest # orders.}}"
 
+#: src/panels/orders/OrderReportDialog.tsx
+msgid "一个账户一个文件；模拟与实盘不混合。"
+msgstr ""
+
+#: src/panels/orders/OrderReportDialog.tsx
+msgid "下载 CSV"
+msgstr ""
+
+#: src/panels/orders/order-report.ts
+msgid "价格币种"
+msgstr ""
+
+#: src/panels/orders/OrderReportDialog.tsx
+msgid "取消"
+msgstr ""
+
+#: src/panels/orders/order-report.ts
+msgid "台账已成数量"
+msgstr ""
+
+#: src/panels/orders/order-report.ts
+msgid "台账状态"
+msgstr ""
+
+#: src/panels/orders/order-report.ts
+msgid "品种"
+msgstr ""
+
+#: src/panels/orders/order-report.ts
+msgid "场所委托编号"
+msgstr ""
+
+#: src/panels/orders/order-report.ts
+msgid "备注"
+msgstr ""
+
+#: src/panels/orders/order-report.ts
+msgid "委托"
+msgstr ""
+
+#: src/panels/orders/order-report.ts
+msgid "委托数量"
+msgstr ""
+
+#: src/panels/orders/order-report.ts
+msgid "委托编号"
+msgstr ""
+
+#: src/panels/orders/spec.tsx
+msgid "导出所选账户的全部订单记录"
+msgstr ""
+
+#: src/panels/orders/OrderReportDialog.tsx
+msgid "导出本机已记入台账的记录，不向交易所补取历史；包含完整品种、母单编号及 UTC 时间；空值表示台账未记或不适用。"
+msgstr ""
+
+#: src/panels/orders/OrderReportDialog.tsx
+#: src/panels/orders/spec.tsx
+msgid "导出订单报告"
+msgstr ""
+
+#: src/panels/orders/spec.tsx
+msgid "导出订单报告…"
+msgstr ""
+
+#. placeholder {0}: report.entries.length
+#: src/panels/orders/OrderReportDialog.tsx
+msgid "将导出 {0} 行（包含母单、子单与被拒绝的意图）"
+msgstr ""
+
+#: src/panels/orders/order-report.ts
+msgid "意图编号"
+msgstr ""
+
+#: src/panels/orders/order-report.ts
+msgid "成交均价"
+msgstr ""
+
+#: src/panels/orders/order-report.ts
+msgid "拒绝意图"
+msgstr ""
+
+#: src/panels/orders/order-report.ts
+msgid "提交时间（UTC）"
+msgstr ""
+
+#: src/panels/orders/order-report.ts
+msgid "数量单位"
+msgstr ""
+
+#: src/panels/orders/order-report.ts
+msgid "方向"
+msgstr ""
+
+#: src/panels/orders/order-report.ts
+msgid "母单编号"
+msgstr ""
+
+#: src/panels/orders/order-report.ts
+msgid "策略"
+msgstr ""
+
+#: src/panels/orders/order-report.ts
+msgid "结束时间（UTC）"
+msgstr ""
+
+#: src/panels/orders/order-report.ts
+msgid "股"
+msgstr ""
+
 #: src/panels/orders/spec.tsx
 msgid "表格"
 msgstr "Table"
+
+#: src/panels/orders/order-report.ts
+msgid "触发价"
+msgstr ""
 
 #: src/panels/orders/OrdersBody.tsx
 msgid "订单表"
 msgstr "Orders table"
 
+#: src/panels/orders/order-report.ts
+msgid "记录类型"
+msgstr ""
+
+#: src/panels/orders/OrderReportDialog.tsx
+msgid "读取所选账户的全部台账委托和拒绝意图，不受订单表的筛选、折叠及显示条数影响。"
+msgstr ""
+
+#: src/panels/orders/order-report.ts
+#: src/panels/orders/OrderReportDialog.tsx
+msgid "账户"
+msgstr ""
+
+#: src/panels/orders/order-report.ts
+msgid "账户来源"
+msgstr ""
+
+#: src/panels/orders/order-report.ts
+msgid "账户编号"
+msgstr ""
+
 #: src/panels/orders/OrdersBody.tsx
 msgid "还没有订单"
 msgstr "No orders yet"
 
+#: src/panels/orders/OrderReportDialog.tsx
+msgid "还没有账户"
+msgstr ""
+
+#: src/panels/orders/OrderReportDialog.tsx
+msgid "这个账户没有订单记录"
+msgstr ""
+
 #: src/panels/orders/OrdersBody.tsx
 msgid "追踪这笔单…"
 msgstr "Trace this order…"
+
+#: src/panels/orders/order-report.ts
+msgid "限价"
+msgstr ""
