@@ -82,6 +82,11 @@ msgstr "{0} min"
 msgid "{0} 太少"
 msgstr "{0} too few"
 
+#. placeholder {0}: result.trades.length - stats.count
+#: src/panels/backtest/BacktestBody.tsx
+msgid "{0} 未平 · "
+msgstr ""
+
 #. placeholder {0}: run.times.length
 #. placeholder {1}: formatDate(end, zone)
 #: src/panels/backtest/TesterHeader.tsx
@@ -115,7 +120,7 @@ msgstr "{0} combinations failed: {1}"
 
 #. placeholder {0}: stats.wins
 #. placeholder {1}: stats.losses
-#: src/panels/backtest/KeyStats.tsx
+#: src/panels/backtest/BacktestBody.tsx
 msgid "{0} 胜 / {1} 负"
 msgstr "{0}W / {1}L"
 
@@ -247,10 +252,6 @@ msgstr "{name} step"
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "{noCash} 次"
 msgstr "{noCash}×"
-
-#: src/panels/backtest/KeyStats.tsx
-msgid "{openCount} 未平 · "
-msgstr "{openCount} open · "
 
 #: src/panels/backtest/use-exit-labels.ts
 msgid "{reason} · 收盘"
@@ -671,7 +672,7 @@ msgctxt "exit rule off"
 msgid "关"
 msgstr "Off"
 
-#: src/panels/backtest/KeyStats.tsx
+#: src/panels/backtest/BacktestBody.tsx
 msgid "关键指标"
 msgstr "Key stats"
 
@@ -707,7 +708,6 @@ msgstr "Max runup"
 #: src/panels/backtest/BeforeCompare.tsx
 #: src/panels/backtest/ExitTrialView.tsx
 #: src/panels/backtest/KeptCompare.tsx
-#: src/panels/backtest/KeyStats.tsx
 #: src/panels/backtest/LuckView.tsx
 #: src/panels/backtest/OptimizeResults.tsx
 #: src/panels/backtest/ProofView.tsx
@@ -827,7 +827,7 @@ msgstr "Net"
 msgid "净利润"
 msgstr "Net income"
 
-#: src/panels/backtest/KeyStats.tsx
+#: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/TesterPerformance.tsx
 msgctxt "strategy tester"
 msgid "净利润"
@@ -1320,7 +1320,6 @@ msgid "均线交叉"
 msgstr "Moving average crossover"
 
 #: src/panels/backtest/BacktestBody.tsx
-#: src/panels/backtest/KeyStats.tsx
 #: src/panels/backtest/OptimizeResults.tsx
 #: src/panels/backtest/TesterPerformance.tsx
 #: src/panels/backtest/use-optimize-labels.ts
@@ -1701,7 +1700,7 @@ msgstr "Report tabs"
 msgid "报告页签"
 msgstr "Report tabs"
 
-#: src/panels/backtest/KeyStats.tsx
+#: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/TesterPerformance.tsx
 msgid "持仓占比"
 msgstr "Exposure"
@@ -2772,8 +2771,8 @@ msgstr "P&L distribution (trades)"
 msgid "盈亏因子"
 msgstr "Profit factor"
 
+#: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/ExitTrialView.tsx
-#: src/panels/backtest/KeyStats.tsx
 #: src/panels/backtest/TesterPerformance.tsx
 #: src/panels/backtest/use-report-labels.ts
 msgid "盈亏比"
@@ -2874,9 +2873,9 @@ msgstr "Window end"
 msgid "窗口起点"
 msgstr "Window start"
 
+#: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/ConstraintsReport.tsx
 #: src/panels/backtest/ExitTrialView.tsx
-#: src/panels/backtest/KeyStats.tsx
 #: src/panels/backtest/TesterHeader.tsx
 #: src/panels/backtest/TesterPerformance.tsx
 msgid "笔数"
@@ -3043,7 +3042,6 @@ msgstr "No margin series"
 
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/ExitTrialView.tsx
-#: src/panels/backtest/KeyStats.tsx
 #: src/panels/backtest/OptimizeResults.tsx
 #: src/panels/backtest/TesterHeader.tsx
 #: src/panels/backtest/TesterPerformance.tsx
