@@ -40,6 +40,7 @@ export const VIEW_SHAPES: Readonly<Record<string, readonly DatasetShape[] | NotR
   Ladder: ['table'],
   Waterfall: ['table', 'series'],
   Series: ['series'],
+  AiInsightCard: ['series'],
   // Vega-Lite 子集（0039）：按编码画，表、序列、热力格都能画。
   Plot: ['table', 'series', 'matrix'],
   Feed: ['event'],

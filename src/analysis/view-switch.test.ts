@@ -161,7 +161,11 @@ describe('换画法的候选', () => {
 
   it('序列：序列图要有时间（或键）当横轴和一个数值', () => {
     const series = (fields: DatasetField[]) => viewCandidates(tableTool(), only(fields, 'series'))
-    expect(series([field('day', 'time', 'time'), field('score', 'value')])).toEqual(['Table', 'Series'])
+    expect(series([field('day', 'time', 'time'), field('score', 'value')])).toEqual([
+      'Table',
+      'Series',
+      'AiInsightCard',
+    ])
     expect(series([field('day', 'time', 'time')])).toEqual([])
   })
 
@@ -328,4 +332,23 @@ describe('存下来的画法', () => {
     expect(parseViews('不是 JSON')).toEqual({})
     expect(parseViews(undefined)).toEqual({})
   })
+})
+
+it('洞察由时序角色自动填列，保留原查询和联动通道，不接受手填数据', () => {
+  const table = tableTool({ link: 'code', linkAs: 'symbol' })
+  const data = only([field('date', 'time', 'time'), field('spread', 'percent')], 'series')
+  const result = applyView(table, 'AiInsightCard', data)
+  expect(component(result, 'root')).toMatchObject({
+    component: 'AiInsightCard',
+    xField: 'date',
+    valueField: 'spread',
+    format: 'percent',
+    link: 'code',
+    linkAs: 'symbol',
+    rows: component(table, 'root').rows,
+  })
+  expect(checkDefinition(result).ok).toBe(true)
+  expect(
+    checkDefinition({ ...result, components: [{ ...component(result, 'root'), rows: [{ date: 123, spread: 0 }] }] }).ok,
+  ).toBe(false)
 })

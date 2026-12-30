@@ -9250,6 +9250,10 @@ msgstr "Halts"
 msgid "停更"
 msgstr "Stalled"
 
+#: src/ui/use-insight-labels.ts
+msgid "停止"
+msgstr "Stop"
+
 #: src/shell/alerts/AlertSettingsPage.tsx
 msgid "停止、已触发、已过期的不画"
 msgstr "Stopped, triggered and expired alerts are not drawn"
@@ -10736,6 +10740,14 @@ msgstr "Intraday minutes"
 #: src/analysis/ashare-tools.ts
 msgid "分时涨跌"
 msgstr "Intraday change"
+
+#: src/ui/use-insight-labels.ts
+msgid "分析"
+msgstr "Analysis"
+
+#: src/ui/use-insight-labels.ts
+msgid "分析失败"
+msgstr "Analysis failed"
 
 #: src/shell/settings/packs-model.ts
 msgid "分析工具"
@@ -20079,6 +20091,10 @@ msgstr "Data time {0}"
 msgid "数据来源优先级"
 msgstr "Data source priority"
 
+#: src/analysis/view-switch.ts
+msgid "数据洞察"
+msgstr "Data insights"
+
 #: src/logging/log.ts
 #: src/shell/settings/settings-pages.ts
 #: src/workspace/backup/backup-entries.ts
@@ -21264,6 +21280,10 @@ msgstr "paused"
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "暂停"
 msgstr "Pause"
+
+#: src/ui/use-insight-labels.ts
+msgid "暂无可用读数"
+msgstr "No readings available"
 
 #: src/analysis/adapters/BoardRelayView.tsx
 #: src/analysis/adapters/BoardRotationView.tsx
@@ -23368,6 +23388,10 @@ msgstr "A take-profit or stop-loss order cannot carry its own take-profit or sto
 msgid "止跌"
 msgstr "Stabilized"
 
+#: src/ui/use-insight-labels.ts
+msgid "正在分析"
+msgstr "Analyzing"
+
 #. placeholder {0}: symbols.length
 #: src/analysis/adapters/MinuteReplayView.tsx
 msgid "正在取 {0, plural, other {# 只}}的分钟 K 并重放…"
@@ -24335,6 +24359,10 @@ msgstr "No layout change to undo"
 #: src/shell/settings/MenuSettingsPage.tsx
 msgid "没有可数的"
 msgstr "Nothing to count"
+
+#: src/analysis/views/InsightView.tsx
+msgid "没有可比较的变动"
+msgstr "No changes to compare"
 
 #. js-lingui-explicit-id
 #: packages/service/src/network/network.ts
@@ -26769,6 +26797,12 @@ msgstr "Change from open"
 #: src/analysis/adapters/minute-labels.ts
 msgid "相对昨收"
 msgstr "Change vs previous close"
+
+#. placeholder {0}: drivers[0].label
+#. placeholder {1}: drivers[0].value
+#: src/analysis/views/InsightView.tsx
+msgid "相邻两期变动最大的是 {0}，变化 {1}。"
+msgstr "The largest change between consecutive readings was {1} at {0}."
 
 #. placeholder {0}: lastHit.date
 #: src/analysis/adapters/FormulaScreenView.tsx
@@ -29991,6 +30025,10 @@ msgstr "Enter the full path of the vipdoc folder (starting from the drive letter
 msgid "execution.auto.invalid"
 msgstr ""
 
+#: src/analysis/views/InsightView.tsx
+msgid "请指定时间列和数值列"
+msgstr "Choose the time and value columns"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/bit/manager.ts
 msgid "service.bit.invalid"
@@ -30052,6 +30090,14 @@ msgstr "Make sure the local service is running, then click \"Recheck\"."
 #: src/analysis/fin-brief/request.ts
 msgid "请给 {who} 写一份 AI 财务分析，按 {0} 写，放进 KATANA。"
 msgstr ""
+
+#: src/analysis/katana-catalog.tsx
+msgid "请选择数据中的一个品种"
+msgstr "Select an instrument in this dataset"
+
+#: src/analysis/katana-catalog.tsx
+msgid "请选择数据中的一个板块"
+msgstr "Select a sector in this dataset"
 
 #: src/connections/connect/connection-state.ts
 msgid "请重新填写 BIT 密钥。"
@@ -31089,6 +31135,10 @@ msgstr "{0} more than previous trading day"
 #: src/analysis/adapters/FormulaScreenView.tsx
 msgid "较上一交易日少 {0} 只"
 msgstr "{0} fewer than previous trading day"
+
+#: src/analysis/views/InsightView.tsx
+msgid "较上期"
+msgstr "vs. previous period"
 
 #: src/analysis/adapters/AuctionScoreView.tsx
 msgid "较强信号"
@@ -33895,6 +33945,7 @@ msgstr "Importance {level}"
 #: src/shell/Gate.tsx
 #: src/shell/trade-review/TradeChart.tsx
 #: src/ui/loading-texts.ts
+#: src/ui/use-insight-labels.ts
 msgid "重试"
 msgstr "Retry"
 

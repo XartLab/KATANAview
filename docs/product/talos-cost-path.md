@@ -51,12 +51,33 @@
 
 [限价基准规则](https://www.talos.com/insights/execution-insights-through-transaction-cost-analysis-tca-benchmarks-and-slippage)的回归样例在 [execution-monitor.test.ts](../../src/panels/run-center/strategy/execution-monitor.test.ts)。限价买 100，等量市场成交 99、100、103，区间 VWAP 为 99.50。在 100 成交一单位多付 0.50，手续费另计。完整应用回归见 [run-center-cost-app.spec.ts](../../e2e/run-center-cost-app.spec.ts)。
 
+## 一个选择如何传到其它视图
+
+在分析面板放一张 `cn.indices` 表，再给 `AiInsightCard` 一个标题和 `cn.intraday` 查询。点上证指数或深证成指，同组的分时曲线和洞察卡一起换品种，表里仍能看到其它指数。点卡里的变动项会定位到对应的毫秒时点。其它组的面板保持原样。
+
+```json
+{
+  "id": "price-moves",
+  "component": "AiInsightCard",
+  "label": "分时价格",
+  "rows": { "@call": "query", "args": { "dataset": "cn.intraday" } }
+}
+```
+
+- 分析面板从表、列表和图的行里识别品种、板块或交易日。时间序列和洞察卡只补查询声明且调用方省略的参数。写明的品种、多品种列表和日期范围保留。不同品种的分时数据分开比较，缺失读数两边不计算涨跌。
+- 同一语义有多个候选列时，来源组件用 `link` 指定列名、`linkAs` 指定含义。写 `"link": ""` 可关闭自动联动。分析定义只能通过已注册的函数取数据，账户和订单号不会被写入品种通道。
+- 自定义面板用 KatanaUI 的 `useDataLink` 加入同一组。给每个数据源调用一次 `link.bind(rows)`，把 `visible()` 的结果交给视图，把 `onSelect` 交给选行事件。异名列只在数据源上声明一次。点回同一个品种会退出单笔成交，切换账户或策略同时清掉旧的区间。
+- 运行中心由每块执行面板独立持有联动组。按确认耗时拖选蜂群，明细、手续费、场所分布都用同一批回报。耗时含两端，成交时间窗左闭右开。数字来自当前可核实的回报，刷新后新到的回报也按条件参与。
+- 点成交额、成交订单、平均每单、手续费、滑点或执行损耗打开成交台账。对应的累计曲线使用相同的统计条件。成交额按成交价、成交数量与合约乘数计算。每个时点的平均每单为累计成交额除以截至该时点的去重订单数，同一订单分几次成交只计一单。
+- 参考 [UIArc 洞察卡](https://uiarc.dev/components/blocks/ai-insight-card) 的曲线与贡献列表，按场所、品种或订单定位。分支图和回放只连能核对归属的回报。组合矩阵可只看不同的权重。工作台在本地计算这些数值和摘要，无需把成交发给模型。
+
 ## 脚本验收
 
 | 命令 | 自动核对 |
 | --- | --- |
 | `pnpm test:execution-cost` | 按策略与币种拆分损耗，按限价和改价时刻计算基准。引擎用隔离的本机回报核对沪深北证券规格、跨场所同号成交、重连补历史和迟到的合约乘数 |
 | `pnpm test:order-progress` | 母子单进度、剩余量和台账追踪 |
+| `pnpm test:e2e e2e/ashare-tools.spec.ts -g "分析表、洞察" --workers=1` | 表格选行、指数分时查询、洞察变动与图表时间定位，验证联动组隔离 |
 | `pnpm test:e2e e2e/run-center-cost-app.spec.ts --workers=1` | 整个工作台使用[多市场模拟数据](../../e2e/journeys/strategy-markets.ts)。校验拖选、策略切换、异常订单、持仓与再平衡，检查从 1280 × 720 到 3840 × 2160 的首屏图表。设置环境变量 `E2E_DPR=1,1.25,1.75,2` 可同时覆盖四档缩放 |
 
 模拟账号和数据目录由测试进程创建。持仓核对用「可卖 + T+1 锁定 + 挂卖占用 = 持有」，跨交易日也要成立。成本以交易日内可核实的成交为准，策略日报按 UTC 单独分日。

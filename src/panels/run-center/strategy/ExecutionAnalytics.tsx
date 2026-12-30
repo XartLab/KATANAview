@@ -3,7 +3,7 @@ import { useMemo, useRef, useState, useEffect, type ReactNode } from 'react'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { dec } from '@katanaview/ledger'
-import { Sunburst, useDistributionBrush } from '@katana-ui/react/blocks'
+import { Sunburst, useDistributionBrush, createLinkHub, LinkGroupProvider } from '@katana-ui/react/blocks'
 import { GaugeBar } from '@katana-ui/react/quotes'
 import { DistributionBars } from '@katana-ui/react/quant'
 import { openSourceIds } from '../../../connections/connect/connection'
@@ -17,24 +17,20 @@ import { Button } from '../../../ui/Button'
 import { usePanelHost } from '../../kit/host'
 import { useCostBasisLabels, useCostExclusions } from './use-cost-exclusions'
 import { feeItemsText } from '../../ledger-tables/ledger-view'
-import { costReport, statsOf } from './execution-cost'
+import { costReport } from './execution-cost'
+import { executionTotals, type ExecutionMetric } from './execution-insight'
 import { executionIssues, executionRows, venueOf, venueQuality } from './execution-monitor'
 import { useDisplayZone } from '../../../time/use-display-zone'
 import { zoneOffsetLabel } from '../../../time/zone'
 import { formatDateTime, formatTime } from '../../../time/format'
-import {
-  ordersInWindow,
-  venueLabel,
-  volumeBins,
-  marketColor,
-  marketBreakdown,
-  turnover,
-  volumeMetric,
-} from './market-breakdown'
+import { venueLabel, volumeBins, marketColor, marketBreakdown, volumeMetric } from './market-breakdown'
 import { orderKey } from './selection'
 import type { StrategyView } from './types'
 import { StrategyContributions } from './StrategyContributions'
 import { ExecutionIssues } from './ExecutionIssues'
+import { VenueResults } from './VenueResults'
+import { OrderJourney } from './OrderJourney'
+import { useExecutionData } from './use-execution-data'
 import { ExecutionLatency } from './ExecutionLatency'
 import { ExecutionFills } from './ExecutionFills'
 import { PortfolioAssets } from './PortfolioAssets'
@@ -91,73 +87,66 @@ function MarketUptime({ source, symbol, label }: { source: DataSource | null; sy
 }
 
 // Talos Analytics p.13 的同屏阅读顺序。订单率按独立单和末级子单计，成交额只取同币种。
-export function ExecutionAnalytics({
-  view,
-  pickInstance,
-  controls,
-  initialPage,
-  monitor,
-}: {
+type AnalyticsProps = {
   monitor: (id: string) => void
   initialPage: string
   view: StrategyView
   pickInstance: (id: string, symbol?: string) => void
   controls: ReactNode
-}) {
+}
+export function ExecutionAnalytics(props: AnalyticsProps) {
+  const [hub] = useState(() => createLinkHub())
+  return (
+    <LinkGroupProvider hub={hub}>
+      <ExecutionBody {...props} />
+    </LinkGroupProvider>
+  )
+}
+
+function ExecutionBody({ view: source, pickInstance, controls, initialPage, monitor }: AnalyticsProps) {
+  const [journey, setJourney] = useState(false)
   const { t } = useLingui()
   const host = usePanelHost()
   const zone = useDisplayZone()
   const connections = useSelector(host.store, (s) => s.prefs.connections)
   const ids = openSourceIds(connections)
   useDirectory(ids)
-  const [filter, setFilter] = useState<{ venue: string; symbol?: string } | null>(null)
   const [requestedPage, setPage] = useState(initialPage)
-  const page = view.instances?.length ? requestedPage : 'assets'
-  const [period, setPeriod] = useState<readonly [number, number] | null>(null)
+  const page = source.instances?.length ? requestedPage : 'assets'
   const [metric, setMetric] = useState('')
   const [sectionId, setSection] = useState('')
   const [threshold, setThreshold] = useState('')
   const deadline = threshold && Number(threshold) > 0 ? Number(threshold) * 1000 : null
-  const { selected, costFills } = view
-  const rows = executionRows(selected?.orders ?? [], view.now ?? 0, deadline)
+  const { selected, costFills } = source
+  const rows = executionRows(selected?.orders ?? [], source.now ?? 0, deadline)
+  const data = useExecutionData(source, pickInstance, rows)
+  const { view, period, setPeriod, filter, change, latency } = data
   const report = useMemo(() => costReport(costFills), [costFills])
   const basisLabels = useCostBasisLabels()
   const reasons = useCostExclusions(report.skipped)
   const sections = [...report.sections, ...report.feeSections]
   const key = (s: (typeof sections)[number]) => s.currency + ' / ' + s.basis
   const unknown = t`未知场所`
-  const visible = (instrument: string) =>
-    !filter || (venueOf(instrument) === filter.venue && (!filter.symbol || filter.symbol === instrument))
   const section =
     sections.find((s) => key(s) === sectionId) ??
-    sections.find((s) => s.rows.some((p) => visible(p.fill.instrument))) ??
+    (filter ? sections.find((s) => data.prices(s.rows, ['range']).length) : undefined) ??
     sections[0]
-  const scoped = (period ? ordersInWindow(rows, costFills, period) : rows).filter((r) => visible(r.order.instrumentId))
-  const during = (section?.rows ?? []).filter(
-    (r) => !period || (r.fill.time !== null && r.fill.time >= period[0] && r.fill.time < period[1]),
-  )
+  const scoped = data.orders()
+  const during = data.prices(section?.rows ?? [], ['venue', 'symbol'])
   const leaves = scoped.filter((r) => !r.children.length)
   const quality = venueQuality(scoped)
-  const prices = during.filter((r) => visible(r.fill.instrument))
-  const stats = statsOf(prices)
-  const amount = prices.length ? turnover(prices) : null
+  const prices = data.prices(section?.rows ?? [])
+  const stats = executionTotals(prices)
   const volume = volumeMetric(section?.rows ?? [])
   const venues = Array.from(
     new Set([...rows.map((r) => r.venue), ...(section?.rows ?? []).map((p) => venueOf(p.fill.instrument))]),
   )
   const chart = marketBreakdown(during, unknown, venues, volume)
-  const bars = volumeBins(
-    (section?.rows ?? []).filter((r) => visible(r.fill.instrument)),
-    venues,
-    unknown,
-    zone,
-    volume,
-  )
+  const bars = volumeBins(data.prices(section?.rows ?? [], ['range']), venues, unknown, zone, volume)
   const first = period ? bars.findIndex((b) => b.end > period[0] && b.start < period[1]) : -1
   const last = period ? bars.findLastIndex((b) => b.start < period[1]) : -1
   const selectPeriod = (range: readonly [number, number] | null) => {
     setPeriod(range ? [bars[range[0]].start, bars[range[1] - 1].end] : null)
-    view.pickOrder(null)
   }
   const brush = useDistributionBrush(bars, first < 0 ? null : [first, last + 1], selectPeriod)
   const current = view.order ? scoped.find((r) => r.key === orderKey(view.order!)) : undefined
@@ -176,25 +165,19 @@ export function ExecutionAnalytics({
   const resetScope = () => {
     setMetric('')
     setSection('')
-    setFilter(null)
-    setPeriod(null)
+    setJourney(false)
   }
-  const inspect = (id: string, symbol?: string) => {
+  const inspect = (id: string, symbol?: string, window?: readonly [number, number]) => {
     resetScope()
-    pickInstance(id, symbol)
-    if (symbol) setFilter({ venue: venueOf(symbol), symbol })
+    data.inspect(id, symbol, window)
     setPage('market')
-  }
-  const change = (venue: string | null, symbol?: string) => {
-    setFilter(venue === null ? null : { venue, symbol })
-    view.pickOrder(null)
   }
   const money = (n: string) => dec(n).toFormat(2)
   const sectionPrices = section?.basis !== 'none' && prices.length > 0
   const items = [
-    { id: 'volume', label: t`成交额`, value: amount?.toFormat(2) ?? '—', hint: section?.currency ?? '—' },
+    { id: 'volume', label: t`成交额`, value: stats.volume?.toFormat(2) ?? '—', hint: section?.currency ?? '—' },
     { id: 'orders', label: t`成交订单`, value: String(stats.orders) },
-    { id: 'average', label: t`平均每单`, value: amount && stats.orders ? amount.div(stats.orders).toFormat(2) : '—' },
+    { id: 'average', label: t`平均每单`, value: stats.average?.toFormat(2) ?? '—' },
     { id: 'fees', label: t`手续费`, value: prices.length ? money(stats.fee) : '—', hint: section?.currency ?? '—' },
     {
       id: 'slippage',
@@ -208,8 +191,8 @@ export function ExecutionAnalytics({
       value: sectionPrices ? money(stats.cost) : '—',
       hint: sectionPrices && stats.costBps ? money(stats.costBps) + ' bp' : '—',
     },
-  ]
-  const detail = page === 'market' && prices.length ? items.find((x) => x.id === metric) : null
+  ] satisfies (ExecutionMetric & { hint?: string })[]
+  const detail = page === 'market' && prices.length ? items.find((x) => x.id === metric && x.value !== '—') : null
   return (
     <div className="kc-cost kc-analytics" data-view={detail ? 'fills' : page}>
       <div className="kc-cost-chips kc-analytics-nav">
@@ -243,7 +226,7 @@ export function ExecutionAnalytics({
               options={(view.instances ?? []).map((x) => [x.id, x.id])}
               onValue={(id) => {
                 resetScope()
-                pickInstance(id)
+                data.inspect(id)
               }}
             />
             {sections.map((s) => (
@@ -252,9 +235,8 @@ export function ExecutionAnalytics({
                 aria-pressed={s === section}
                 size="sm"
                 onClick={() => {
-                  setPeriod(null)
                   setSection(key(s))
-                  change(null)
+                  data.select({ venue: undefined, symbol: undefined, range: null, brush: null })
                 }}
               >
                 {s.currency} · {basisLabels[s.basis]}
@@ -263,6 +245,11 @@ export function ExecutionAnalytics({
             {filter && (
               <Button size="sm" onClick={() => change(null)}>
                 {t`全部场所`} / {filter.symbol ?? venueLabel(filter.venue, unknown)} ×
+              </Button>
+            )}
+            {latency.brush && (
+              <Button size="sm" onClick={() => latency.setBrush(null)}>
+                {t`耗时`} {Number(latency.brush.from.toFixed(2))} – {Number(latency.brush.to.toFixed(2))} ms ×
               </Button>
             )}
             {period && (
@@ -319,9 +306,8 @@ export function ExecutionAnalytics({
           view={view}
           select={inspect}
           openCosts={(id, source, range) => {
-            inspect(id)
+            inspect(id, undefined, range)
             setSection(key(source))
-            setPeriod(range)
             setMetric(source.basis === 'none' ? 'fees' : 'cost')
           }}
         />
@@ -341,12 +327,13 @@ export function ExecutionAnalytics({
         <StatStrip
           items={items.map((item) => ({
             ...item,
-            onSelect: prices.length
-              ? () => {
-                  setMetric(detail?.id === item.id ? '' : item.id)
-                  setPage('market')
-                }
-              : undefined,
+            onSelect:
+              prices.length && item.value !== '—'
+                ? () => {
+                    setMetric(detail?.id === item.id ? '' : item.id)
+                    setPage('market')
+                  }
+                : undefined,
           }))}
           label={t`执行分析`}
         />
@@ -355,9 +342,11 @@ export function ExecutionAnalytics({
         <ExecutionFills
           view={view}
           rows={prices}
-          metric={detail.label}
+          metric={detail}
+          select={data.select}
           back={() => setMetric('')}
           open={() => {
+            setJourney(false)
             setMetric('')
             setPage('orders')
           }}
@@ -374,7 +363,8 @@ export function ExecutionAnalytics({
                 </strong>
                 <div className="kc-market-volume">
                   <Sunburst
-                    compact
+                    variant="compact"
+                    labels="auto"
                     nodes={chart}
                     label={t`场所 / 品种`}
                     empty={volume.countOnly ? t`没有成交` : t`缺成交额`}
@@ -392,11 +382,9 @@ export function ExecutionAnalytics({
                   />
                   <div className="kc-volume-bars">
                     <DistributionBars
-                      bins={bars}
+                      bins={{ items: bars, brush, countPosition: 'axis' }}
                       label={volume.countOnly ? t`分时成交笔数` : t`分时成交额`}
                       height="fill"
-                      countPosition="axis"
-                      brush={brush}
                       formatCount={(n) => compact.format(n)}
                       empty={t`未记录成交时间`}
                     />
@@ -440,60 +428,26 @@ export function ExecutionAnalytics({
                 <strong
                   title={t`订单率按筛选范围内末级单统计。部分成交后撤单同时计入有成交和撤单。`}
                 >{t`子单与独立单结果`}</strong>
-                <div className="kc-exec-scroll">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>{t`场所`}</th>
-                        <th>{t`单数`}</th>
-                        <th>{t`成交额`}</th>
-                        <th>{t`滑点`}</th>
-                        <th>{t`有成交`}</th>
-                        <th>{t`全成`}</th>
-                        <th>{t`撤单率`}</th>
-                        <th>{t`拒单率`}</th>
-                        <th>P95</th>
-                        <th>{t`结果`}</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {quality.map((q) => {
-                        const deal = prices.filter((r) => venueOf(r.fill.instrument) === q.venue)
-                        return (
-                          <tr key={q.venue} data-selected={filter?.venue === q.venue}>
-                            <td>
-                              <Button size="sm" onClick={() => change(q.venue === filter?.venue ? null : q.venue)}>
-                                {venueLabel(q.venue, unknown)}
-                              </Button>
-                            </td>
-                            <td>{q.orders}</td>
-                            <td>{deal.length ? (turnover(deal)?.toFormat(2) ?? '—') : '—'}</td>
-                            <td>{deal.length && section?.basis !== 'none' ? money(statsOf(deal).bps) + ' bp' : '—'}</td>
-                            <td>{pct(q.fillRate)}</td>
-                            <td>{pct(q.fullRate)}</td>
-                            <td>{pct(q.cancelRate)}</td>
-                            <td>{pct(q.rejectRate)}</td>
-                            <td>{q.p95 === null ? '—' : q.p95 + ' ms'}</td>
-                            <td className="kc-outcome">
-                              <GaugeBar
-                                label={t`结果`}
-                                value={q.orders}
-                                segments={[
-                                  { tone: 'up', value: q.filled },
-                                  { tone: 'muted', value: q.canceled },
-                                  { tone: 'down', value: q.rejected },
-                                  { tone: 'accent', value: q.open },
-                                ]}
-                              />
-                            </td>
-                          </tr>
-                        )
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+                <VenueResults
+                  quality={quality}
+                  prices={prices}
+                  measured={section?.basis !== 'none'}
+                  venue={filter?.venue}
+                  onSelect={change}
+                />
               </section>
-              <ExecutionLatency rows={leaves} fills={costFills} onSelect={change} />
+              <ExecutionLatency
+                latency={latency}
+                rows={latency.brush ? data.orders(['brush']).filter((r) => !r.children.length) : leaves}
+                fills={costFills}
+                onSelect={change}
+                venues={venues}
+                onOrder={(row) => {
+                  view.pickOrder(row.order)
+                  setJourney(false)
+                  setPage('orders')
+                }}
+              />
             </div>
             <details className="kc-cost-note">
               <summary>{t`统计口径`}</summary>
@@ -514,7 +468,7 @@ export function ExecutionAnalytics({
         )
       )}
       {page === 'orders' && (
-        <div className="kc-market-matrix">
+        <div className="kc-market-matrix kc-order-matrix">
           <section>
             <strong>
               {t`父子单进度`} · {selected?.id}
@@ -558,9 +512,20 @@ export function ExecutionAnalytics({
               </table>
             </div>
           </section>
-          <section>
-            <strong>{t`订单执行偏差`}</strong>
-            {current ? (
+          <section className="kc-order-inspection">
+            <Segmented
+              size="sm"
+              label={t`订单详情`}
+              value={journey ? 'journey' : 'benchmark'}
+              options={[
+                ['benchmark', t`订单执行偏差`],
+                ['journey', t`执行路径`],
+              ]}
+              onValue={(id) => setJourney(id === 'journey')}
+            />
+            {current && journey ? (
+              <OrderJourney rows={rows} current={current} view={view} />
+            ) : current ? (
               <IntervalDetail
                 key={current.key}
                 rows={rows}

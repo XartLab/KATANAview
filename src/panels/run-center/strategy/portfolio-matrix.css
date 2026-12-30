@@ -1,0 +1,14 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+.kc-portfolio-matrix {
+  --k-comparison-inset: var(--space-2);
+  --k-comparison-row-size: 28px;
+  max-height: min(24rem, 42vh);
+  overflow: auto;
+}
+.kc-portfolio-matrix > .kc-cost-chips {
+  margin-block: var(--space-1);
+}
+.kc-portfolio-weights tr[data-selected='true']:focus {
+  outline: 1px solid var(--focus-ring);
+  outline-offset: -1px;
+}

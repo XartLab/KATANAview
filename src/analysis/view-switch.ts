@@ -25,6 +25,7 @@ const VIEW_NAMES: Readonly<Record<string, ReturnType<typeof msg>>> = {
   Treemap: msg`矩形树`,
   Attribution: msg`贡献条`,
   Series: msg`序列图`,
+  AiInsightCard: msg`数据洞察`,
   Feed: msg`消息流`,
   Timeline: msg`时间线`,
   // 下面几个现在不会进候选（绑不上），但原来的组件可能是它们：默认项要有名字。
@@ -87,6 +88,17 @@ type Binder = (roles: Roles, bind: Bind) => Row | null
 /** 数值列：第一个 value，没有就第一个 percent（issue #2225 第 3 条）。 */
 const numberOf = (roles: Roles): DatasetField | undefined => roles.values[0] ?? roles.percents[0]
 const formatOf = (field: DatasetField): Row => (field.role === 'percent' ? { format: 'percent' } : {})
+/** AI 定义和「切换视图」都从数据集的字段角色取坐标。 */
+export function insightAxes(fields: readonly DatasetField[], overrides: { xField?: string; valueField?: string } = {}) {
+  const roles = rolesOf(fields)
+  const value = overrides.valueField ? fields.find((f) => f.name === overrides.valueField) : numberOf(roles)
+  return {
+    xField: overrides.xField ?? roles.time?.name,
+    valueField: overrides.valueField ?? value?.name,
+    format: value?.role === 'percent' ? ('percent' as const) : undefined,
+  }
+}
+
 /** 矩形树「大小来自」最多给几项：目录里 sizes 的上限（katana-catalog 的 TreemapApi）。 */
 const TREEMAP_SIZES = 6
 
@@ -121,6 +133,12 @@ const BINDERS: Readonly<Record<string, Binder>> = {
           colors: [{ label: bind.label(roles.percents[0]), field: roles.percents[0].name }],
         }
       : null,
+  AiInsightCard: (roles, bind) => {
+    const value = numberOf(roles)
+    return roles.time && value
+      ? { label: bind.title, rows: bind.rows, xField: roles.time.name, valueField: value.name, ...formatOf(value) }
+      : null
+  },
   Series: (roles, bind) => {
     const x = roles.time ?? roles.key
     const value = numberOf(roles)
@@ -163,6 +181,8 @@ const CARRY: Readonly<Record<string, readonly string[]>> = {
   BarList: ['link', 'linkAs', 'sortBy', 'descending', 'limit'],
   // 矩形树的 limit 是色例两端，不是行数，不带；它不做排序。
   Treemap: ['link', 'linkAs'],
+  AiInsightCard: ['link', 'linkAs'],
+  Series: ['link', 'linkAs'],
   Feed: ['link', 'linkAs', 'limit'],
 }
 

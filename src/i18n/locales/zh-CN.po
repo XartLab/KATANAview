@@ -9250,6 +9250,10 @@ msgstr "停复牌"
 msgid "停更"
 msgstr "停更"
 
+#: src/ui/use-insight-labels.ts
+msgid "停止"
+msgstr "停止"
+
 #: src/shell/alerts/AlertSettingsPage.tsx
 msgid "停止、已触发、已过期的不画"
 msgstr "停止、已触发、已过期的不画"
@@ -10736,6 +10740,14 @@ msgstr "分时数据"
 #: src/analysis/ashare-tools.ts
 msgid "分时涨跌"
 msgstr "分时涨跌"
+
+#: src/ui/use-insight-labels.ts
+msgid "分析"
+msgstr "分析"
+
+#: src/ui/use-insight-labels.ts
+msgid "分析失败"
+msgstr "分析失败"
 
 #: src/shell/settings/packs-model.ts
 msgid "分析工具"
@@ -20079,6 +20091,10 @@ msgstr "数据时间 {0}"
 msgid "数据来源优先级"
 msgstr "数据来源优先级"
 
+#: src/analysis/view-switch.ts
+msgid "数据洞察"
+msgstr "数据洞察"
+
 #: src/logging/log.ts
 #: src/shell/settings/settings-pages.ts
 #: src/workspace/backup/backup-entries.ts
@@ -21264,6 +21280,10 @@ msgstr "暂停"
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "暂停"
 msgstr "暂停"
+
+#: src/ui/use-insight-labels.ts
+msgid "暂无可用读数"
+msgstr "暂无可用读数"
 
 #: src/analysis/adapters/BoardRelayView.tsx
 #: src/analysis/adapters/BoardRotationView.tsx
@@ -23368,6 +23388,10 @@ msgstr "止盈止损单上不能再挂止盈止损"
 msgid "止跌"
 msgstr "止跌"
 
+#: src/ui/use-insight-labels.ts
+msgid "正在分析"
+msgstr "正在分析"
+
 #. placeholder {0}: symbols.length
 #: src/analysis/adapters/MinuteReplayView.tsx
 msgid "正在取 {0, plural, other {# 只}}的分钟 K 并重放…"
@@ -24335,6 +24359,10 @@ msgstr "没有可撤销的布局改动"
 #: src/shell/settings/MenuSettingsPage.tsx
 msgid "没有可数的"
 msgstr "没有可数的"
+
+#: src/analysis/views/InsightView.tsx
+msgid "没有可比较的变动"
+msgstr "没有可比较的变动"
 
 #. js-lingui-explicit-id
 #: packages/service/src/network/network.ts
@@ -26769,6 +26797,12 @@ msgstr "相对开盘"
 #: src/analysis/adapters/minute-labels.ts
 msgid "相对昨收"
 msgstr "相对昨收"
+
+#. placeholder {0}: drivers[0].label
+#. placeholder {1}: drivers[0].value
+#: src/analysis/views/InsightView.tsx
+msgid "相邻两期变动最大的是 {0}，变化 {1}。"
+msgstr "相邻两期变动最大的是 {0}，变化 {1}。"
 
 #. placeholder {0}: lastHit.date
 #: src/analysis/adapters/FormulaScreenView.tsx
@@ -29991,6 +30025,10 @@ msgstr "请填 vipdoc 文件夹的完整路径（从盘符或 / 起）"
 msgid "execution.auto.invalid"
 msgstr "请填止损和正距离，保本偏移须小于浮盈门槛"
 
+#: src/analysis/views/InsightView.tsx
+msgid "请指定时间列和数值列"
+msgstr "请指定时间列和数值列"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/bit/manager.ts
 msgid "service.bit.invalid"
@@ -30052,6 +30090,14 @@ msgstr "请确认本机服务在运行，再点「重新检查」。"
 #: src/analysis/fin-brief/request.ts
 msgid "请给 {who} 写一份 AI 财务分析，按 {0} 写，放进 KATANA。"
 msgstr "请给 {who} 写一份 AI 财务分析，按 {0} 写，放进 KATANA。"
+
+#: src/analysis/katana-catalog.tsx
+msgid "请选择数据中的一个品种"
+msgstr "请选择数据中的一个品种"
+
+#: src/analysis/katana-catalog.tsx
+msgid "请选择数据中的一个板块"
+msgstr "请选择数据中的一个板块"
 
 #: src/connections/connect/connection-state.ts
 msgid "请重新填写 BIT 密钥。"
@@ -31089,6 +31135,10 @@ msgstr "较上一交易日多 {0} 只"
 #: src/analysis/adapters/FormulaScreenView.tsx
 msgid "较上一交易日少 {0} 只"
 msgstr "较上一交易日少 {0} 只"
+
+#: src/analysis/views/InsightView.tsx
+msgid "较上期"
+msgstr "较上期"
 
 #: src/analysis/adapters/AuctionScoreView.tsx
 msgid "较强信号"
@@ -33895,6 +33945,7 @@ msgstr "重要程度 {level}"
 #: src/shell/Gate.tsx
 #: src/shell/trade-review/TradeChart.tsx
 #: src/ui/loading-texts.ts
+#: src/ui/use-insight-labels.ts
 msgid "重试"
 msgstr "重试"
 

@@ -40,13 +40,21 @@ function latency(row: ExecutionRow, event: LatencyEvent, fills: readonly CostFil
   return event === 'first' ? first : last
 }
 
-export function latencyDistribution(rows: readonly ExecutionRow[], fills: readonly CostFill[], event: LatencyEvent) {
+// 保留场所空组和原订单对象。分位图与逐单图共用同一条有效性判断，不用耗时反查订单。
+export function latencyObservations(rows: readonly ExecutionRow[], fills: readonly CostFill[], event: LatencyEvent) {
   const trades = new Map(event === 'first' || event === 'final' ? byKey(fills, (f) => f.order) : [])
   return byKey(rows, (r) => r.venue).map(([id, orders]) => ({
     id,
     samples: orders.flatMap((row) => {
       const ms = latency(row, event, trades.get(row.key) ?? [])
-      return ms === null ? [] : [ms]
+      return ms === null ? [] : [{ row, ms }]
     }),
+  }))
+}
+
+export function latencyDistribution(rows: readonly ExecutionRow[], fills: readonly CostFill[], event: LatencyEvent) {
+  return latencyObservations(rows, fills, event).map(({ id, samples }) => ({
+    id,
+    samples: samples.map((entry) => entry.ms),
   }))
 }

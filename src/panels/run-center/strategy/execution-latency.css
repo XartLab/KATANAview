@@ -6,3 +6,42 @@
   flex-wrap: wrap;
   gap: var(--space-1) var(--space-2);
 }
+
+.kc-latency-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-inline-start: auto;
+}
+.kc-latency-controls .k-icon-btn[aria-pressed='true'] {
+  color: var(--k-status-info-foreground);
+  background: var(--k-status-info-background);
+}
+.kc-latency-controls .k-icon-btn svg {
+  width: var(--space-4);
+  height: var(--space-4);
+}
+.kc-latency-heading > span:first-child {
+  white-space: nowrap;
+}
+.kc-latency-heading small {
+  font-variant-numeric: tabular-nums;
+}
+.kc-latency-swarm {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  grid-row: 2 / -1;
+}
+.kc-latency-swarm > figure {
+  position: absolute;
+  inset: 0;
+}
+.kc-latency-swarm [data-slot='beeswarm'] {
+  cursor: pointer;
+}
+@container kc-execution (width < 75rem) {
+  .kc-latency-controls .k-seg button {
+    padding-inline: var(--space-1);
+  }
+}

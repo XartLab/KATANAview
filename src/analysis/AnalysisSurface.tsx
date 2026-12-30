@@ -7,6 +7,7 @@ import { msg } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import '../styles/analysis.css'
+import { AnalysisSelection, wireQueryLinks } from './row-link'
 import { wireCites } from './cite-wiring'
 import { checkDefinition, type AnalysisDefinition } from './definition'
 import { createFetchRegistry, type FetchRegistry, type FetchSummary } from './fetching'
@@ -106,6 +107,8 @@ export function AnalysisSurface({
   const written = useRef(new Map<string, string>())
   // 建 surface 时读一次宿主数据；之后变了由下面的 effect 写进数据模型，不重建 surface。
   const hostData = useEffectEvent(() => data)
+  const { symbol, sector, tradeDate } = data
+  const selected = useMemo(() => ({ symbol, sector, tradeDate }), [symbol, sector, tradeDate])
   const savedParams = useEffectEvent(() => params)
   const changed = useEffectEvent((next: Record<string, unknown>) => onParams?.(next))
 
@@ -136,7 +139,7 @@ export function AnalysisSurface({
       savedParams(),
     )
     // 来源角标（cite-wiring.ts）：值里的 field 调用写 /cite/<键>，先在数据模型里占好位置。
-    const wired = wireCites(definition.components)
+    const wired = wireCites(wireQueryLinks(definition.components, env.dataset))
     const cite = Object.fromEntries(wired.keys.map((key) => [key, null]))
     written.current = new Map(Object.entries(initial).map(([key, value]) => [key, JSON.stringify(value ?? null)]))
     try {
@@ -210,7 +213,9 @@ export function AnalysisSurface({
     <div className="kc-an">
       {current?.surface && (
         <div className="kc-an-view" hidden={mode === 'raw'}>
-          <A2uiSurface surface={current.surface} />
+          <AnalysisSelection value={selected}>
+            <A2uiSurface surface={current.surface} />
+          </AnalysisSelection>
         </div>
       )}
       {current?.surface && mode === 'raw' && (

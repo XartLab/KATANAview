@@ -2,6 +2,7 @@
 import type { Trade } from '@katanaview/chart'
 import { expect, it } from 'vite-plus/test'
 import { costReport, type CostFill } from './execution-cost'
+import { costInsight } from './execution-insight'
 import { executionIssues, executionRows, venueQuality } from './execution-monitor'
 import { costParts, leafKeys, orderWindow, printsInWindow, type WindowSpec } from './interval-cost'
 import { latencyDistribution } from './execution-latency'
@@ -254,4 +255,46 @@ it('异常按待处理程度排序，确认拒单去重但保留网关未落单�
   expect(issues.at(-1)?.event?.clientOrderId).toBe('missing')
   const other = order('dup', { instrumentId: '605990.XSHG', orderStatus: 'FILLED', filledQty: '4' })
   expect(executionIssues([{ ...item, orders: [refused, other] }], 100, null).filter((x) => x.event)).toHaveLength(2)
+})
+
+it('洞察和图表同一口径：保留负滑点和空时间档，未知时间不画不全的累计数', () => {
+  const other = { ...fill, key: 'b', instrument: 'BTCUSDT-PERP.BINANCE', time: 2020, side: 'sell' as const }
+  const rows = costReport([fill, other]).sections[0].rows
+  const data = costInsight(rows, 'cost', 'utc')
+  expect(data.points.map((x) => x.value)).toEqual([8.1, 8.1, 0.2])
+  expect(data.points.map((x) => x.empty)).toEqual([false, true, false])
+  expect(data.points.at(-1)?.reference).toEqual(0.2)
+  expect(data.total.cost).toBe('0.2')
+  expect(data.drivers('venue').map((d) => [d.key, d.amount.toFixed(), d.point])).toEqual([
+    ['OKX', '8.1', 0],
+    ['BINANCE', '-7.9', 2],
+  ])
+  const untimed = costInsight(costReport([fill, { ...other, time: null }]).sections[0].rows, 'fee', 'utc')
+  expect(untimed.points).toEqual([])
+  expect(untimed.total.fee).toBe('0.2')
+})
+
+it('同单跨档成交只数一张，金额和平均每单用成交价、合约乘数与当前分组', () => {
+  const base = { ...fill, spec: { ...fill.spec!, contractSize: '2' } }
+  const rows = costReport([
+    base,
+    { ...base, key: 'f2', price: '125', time: 1020 },
+    { ...base, key: 'f3', order: 'q', price: '150', time: 2020 },
+  ]).sections[0].rows
+  const orders = costInsight(rows, 'orders', 'utc')
+  const volume = costInsight(rows, 'volume', 'utc')
+  const average = costInsight(rows, 'average', 'utc')
+  expect(orders.points.map((p) => p.value)).toEqual([1, 1, 2])
+  expect(orders.points.map((p) => p.reference)).toEqual([undefined, undefined, undefined])
+  expect(volume.points.map((p) => p.value)).toEqual([400, 900, 1500])
+  expect(average.points.map((p) => p.value)).toEqual([400, 900, 750])
+  expect(average.total.average?.toFixed()).toBe('750')
+  expect(average.drivers('order').map((d) => [d.key, d.amount.toFixed()])).toEqual([
+    ['p', '900'],
+    ['q', '600'],
+  ])
+  const missing = rows.map((row) => ({ ...row, fill: { ...row.fill, spec: null } }))
+  expect(costInsight(missing, 'average', 'utc').points).toEqual([])
+  expect(costInsight(missing, 'volume', 'utc').drivers('venue')).toEqual([])
+  expect(costInsight(missing, 'orders', 'utc').total.orders).toBe(2)
 })

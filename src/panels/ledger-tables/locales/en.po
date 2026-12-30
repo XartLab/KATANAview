@@ -1511,7 +1511,7 @@ msgstr "Orders"
 
 #: src/panels/ledger-tables/OrderProgressCell.tsx
 msgid "子单"
-msgstr ""
+msgstr "Child order"
 
 #: src/panels/ledger-tables/ExitTemplates.tsx
 msgid "存为模板"

@@ -1,0 +1,14 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+.kc-venue-results {
+  min-width: 0;
+}
+.kc-venue-results .k-sortable-scroll table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+.kc-venue-results .k-sortable-scroll th[data-sorted] {
+  color: var(--k-status-info-foreground);
+}
+.kc-venue-results .k-sortable-scroll th [data-sort-key] {
+  min-height: var(--space-5);
+}

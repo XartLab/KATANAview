@@ -55,6 +55,7 @@ import {
   simCnHistorySpecs,
   simCnReviewSpecs,
   simCnAttentionSpecs,
+  simCnIndexRows,
   simCnIntradaySpecs,
   simCnPremarketSpecs,
   simFactors,
@@ -90,7 +91,7 @@ import {
   querySimCnAuctionScored,
   simCnAuctionBaseSpecs,
 } from '@katanaview/market/sim'
-import { ASHARE_VENUES } from '../exchanges/ashare/symbols.ts'
+import { ASHARE_VENUES, kindOf, parseRef, toInstrument } from '../exchanges/ashare/symbols.ts'
 import { ashareProviderSet, type AshareProvider, type AshareProviderSet } from '../exchanges/ashare/routing.ts'
 import { withPinyin } from '../pinyin.ts'
 import type { SourceAdapter } from '../sources.ts'
@@ -229,6 +230,19 @@ function routedFeed(
   }
 }
 
+/** 看板按 cn.indices 取数，宿主按目录校验联动品种。用同一批指数填目录和订阅，不加入模拟撮合品种。 */
+function indexSnapshot(now: number) {
+  return simCnIndexRows(now).flatMap(({ symbol, name, last, changePercent, amount }) =>
+    typeof symbol === 'string' &&
+    typeof name === 'string' &&
+    typeof last === 'number' &&
+    typeof changePercent === 'number' &&
+    typeof amount === 'number'
+      ? [{ ref: symbol, name, quote: { last, changePercent, quoteVolume: amount } }]
+      : [],
+  )
+}
+
 export function simAdapter({
   barsOnly = false,
   fault,
@@ -255,6 +269,13 @@ export function simAdapter({
       directory: async () => {
         // 模拟 A 股的简称也带拼音（和真实的 A 股目录一个生成法），浏览器测试靠它敲拼音首字母。
         const found = loadSimDirectory(clock)
+        for (const { ref, name, quote } of indexSnapshot(clock.now())) {
+          const symbol = parseRef(ref)
+          const instrument = symbol && toInstrument(symbol, name)
+          if (instrument?.category !== 'indices') continue
+          found.instruments.push(instrument)
+          found.quotes.set(ref, quote)
+        }
         if (!universe) return { ...found, instruments: found.instruments.map(withPinyin) }
         const own = universe.instruments()
         const refs = new Set(own.map((item) => item.ref))
@@ -267,20 +288,30 @@ export function simAdapter({
         // 模拟行情也带时刻：A 股模拟撮合只认带时刻的报价
         const onQuotes: typeof push = (quotes) =>
           push(new Map([...quotes].map(([ref, quote]) => [ref, { quoteTime: clock.now(), ...quote }])))
-        if (!universe) return subscribeSimQuotes(refs, onQuotes, clock)
-        const own = refs.filter((ref) => universe.has(ref))
+        const own = refs.filter((ref) => universe?.has(ref))
+        const indices = new Set(
+          refs.filter((ref) => {
+            const symbol = parseRef(ref)
+            return symbol && kindOf(symbol)?.category === 'indices' && !universe?.has(ref)
+          }),
+        )
         const stopBase = subscribeSimQuotes(
-          refs.filter((ref) => !universe.has(ref)),
+          refs.filter((ref) => !universe?.has(ref) && !indices.has(ref)),
           onQuotes,
           clock,
         )
-        if (!own.length) return stopBase
+        if (!own.length && !indices.size) return stopBase
         const pushOwn = () => {
           const now = clock.now()
           const quotes = new Map<string, Quote24h>()
           for (const ref of own) {
-            const quote = universe.quote(ref, now)
+            const quote = universe?.quote(ref, now)
             if (quote) quotes.set(ref, fault?.quoteTime ? { ...quote, quoteTime: fault.quoteTime } : quote)
+          }
+          if (indices.size) {
+            for (const { ref, quote } of indexSnapshot(now)) {
+              if (indices.has(ref)) quotes.set(ref, quote)
+            }
           }
           if (quotes.size) onQuotes(quotes)
         }

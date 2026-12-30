@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, it } from 'vite-plus/test'
 import type { CostFill } from './execution-cost'
-import { latencyDistribution, type LatencyEvent } from './execution-latency'
+import { latencyDistribution, latencyObservations, type LatencyEvent } from './execution-latency'
 import { executionRows } from './execution-monitor'
 import { fillKey, orderKey } from './selection'
 import type { BoardOrder } from './types'
@@ -90,4 +90,37 @@ it('历史截断、时间缺失或倒序、身份冲突及重复回报不推断�
     expect(samples(event, { ledgerId: 'x' }, [early, { ...late, ledgerOrderId: 'y' }])).toEqual([])
     expect(samples(event, {}, [early, early, early])).toEqual([])
   }
+})
+
+it('逐单图保留等耗时、跨场所同号订单的原始行，切换四个事件与分位图同源', () => {
+  const second = { ...order, instrumentId: '000001.XSHE' }
+  const reject = { ...order, clientOrderId: 'r', orderStatus: 'REJECTED', filledQty: '0', rejectedAt: 119 }
+  const rows = executionRows([order, second, reject], 1000, null)
+  const fills = [late, fill('a', '300', 145, second), early]
+  for (const event of ['ack', 'first', 'final', 'reject'] as const) {
+    const groups = latencyObservations(rows, fills, event)
+    expect(groups.map(({ id, samples }) => ({ id, samples: samples.map((point) => point.ms) }))).toEqual(
+      latencyDistribution(rows, fills, event),
+    )
+    const points = groups.flatMap((group) => group.samples)
+    if (event === 'reject') {
+      expect(points).toHaveLength(1)
+      expect(points[0].row).toBe(rows[2])
+      expect(points[0].ms).toBe(19)
+    } else {
+      expect(points).toHaveLength(2)
+      expect(points[0].row).toBe(rows[0])
+      expect(points[1].row).toBe(rows[1])
+      expect(points[0].row.key).not.toBe(points[1].row.key)
+    }
+  }
+})
+
+it('零耗时仍有独立点，身份冲突、重复成交与残缺成交不能生成伪点', () => {
+  const rows = executionRows([{ ...order, ackAt: 100 }], 1000, null)
+  expect(latencyObservations(rows, [], 'ack')[0].samples).toEqual([{ row: rows[0], ms: 0 }])
+  expect(latencyObservations(rows, [late], 'first')[0].samples).toEqual([])
+  expect(latencyObservations(rows, [early, early, early], 'final')[0].samples).toEqual([])
+  const conflict = executionRows([order, { ...order, ledgerId: 'other' }], 1000, null)
+  expect(latencyObservations(conflict, [], 'ack')[0].samples).toEqual([])
 })

@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useLingui } from '@lingui/react/macro'
 import { formatQty, formatMoneyAmount, type Account } from '@katanaview/ledger'
 import { Button } from '../../../ui/Button'
+import { Segmented } from '../../../ui/Segmented'
 import { accountClassOf, type TargetPortfolio } from '../../kit/order/targets'
 import type { Rebalance } from '../../ledger-tables/rebalance'
 import { barScale, codeOf, driftText, pct, sortRows, stateTag, venueOf } from '../../ledger-tables/rebalance-rows'
 import { marketColor } from './market-breakdown'
+import { PortfolioMatrix } from './PortfolioMatrix'
 import './portfolio-assets.css'
 
 const series = ['actualWeight', 'projectedWeight', 'targetWeight'] as const
@@ -25,6 +27,20 @@ export function PortfolioWeights({
   const { t } = useLingui()
   const [picked, setPicked] = useState<string>()
   const [hidden, setHidden] = useState<Series[]>([])
+  const [matrix, setMatrix] = useState(false)
+  const selectedRow = useRef<HTMLTableRowElement>(null)
+  const inspecting = useRef(false)
+  const inspect = (instrument: string) => {
+    inspecting.current = true
+    setPicked(instrument)
+    setMatrix(false)
+  }
+  useLayoutEffect(() => {
+    if (matrix || !inspecting.current) return
+    inspecting.current = false
+    selectedRow.current?.focus({ preventScroll: true })
+    selectedRow.current?.scrollIntoView({ block: 'nearest' })
+  }, [matrix, picked])
   const members = accounts.filter((account) => target.accountIds.includes(account.id))
   if (
     members.length !== target.accountIds.length ||
@@ -41,7 +57,7 @@ export function PortfolioWeights({
   // 柱组按目标原顺序排列，避免行情更新后指针下的品种跟着偏离排名跳动。
   const chart = rows.filter((row) => series.some((key) => row[key] !== null))
   const scale = barScale(chart, null)
-  const current = chart.find((row) => row.instrument === picked)
+  const current = rows.find((row) => row.instrument === picked)
   const visible = series.filter((key) => !hidden.includes(key))
   const names = members.map((a) => a.name).join(' / ')
   const base = summary.base === null ? null : formatMoneyAmount(summary.base, summary.currency)
@@ -49,6 +65,21 @@ export function PortfolioWeights({
     <section className="kc-asset-group kc-portfolio-weights">
       <div className="kc-cost-chips">
         <strong>{target.name}</strong>
+        {rows.length > 0 && (
+          <Segmented
+            size="sm"
+            label={t`权重视图`}
+            value={matrix ? 'matrix' : 'detail'}
+            options={[
+              ['detail', t`明细`],
+              ['matrix', t`矩阵`],
+            ]}
+            onValue={(value) => {
+              if (value) setMatrix(value === 'matrix')
+            }}
+          />
+        )}
+        {!chart.length && current && <Button size="sm" onClick={() => setPicked(undefined)}>{t`显示全部品种`}</Button>}
         <span>{target.mode === 'weights' ? t`按权重` : t`按数量`}</span>
         <span>
           {names} · {target.currency}
@@ -123,7 +154,12 @@ export function PortfolioWeights({
         </div>
       )}
       {rows.length > 0 && (
-        <div className="kc-exec-scroll">
+        <div hidden={!matrix}>
+          <PortfolioMatrix target={target} rows={rows} picked={current?.instrument} inspect={inspect} />
+        </div>
+      )}
+      {rows.length > 0 && (
+        <div className="kc-exec-scroll" hidden={matrix}>
           <table aria-label={t`组合权重对比`}>
             <thead>
               <tr>
@@ -145,7 +181,12 @@ export function PortfolioWeights({
                 const rawWeight = target.mode === 'weights' && row.targetItem !== null ? row.targetItem + '%' : null
                 const rawQty = target.mode === 'qty' ? row.targetItem : null
                 return (
-                  <tr key={row.instrument} data-selected={current?.instrument === row.instrument}>
+                  <tr
+                    key={row.instrument}
+                    data-selected={current?.instrument === row.instrument}
+                    ref={current?.instrument === row.instrument ? selectedRow : undefined}
+                    tabIndex={current?.instrument === row.instrument ? -1 : undefined}
+                  >
                     <td title={row.instrument}>
                       {codeOf(row.instrument)}{' '}
                       {tag && (

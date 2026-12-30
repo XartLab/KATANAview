@@ -1708,3 +1708,67 @@ test('ashare-tools-abnormal-edge', async ({ page }) => {
     await expect(page.locator('.kc-an-grid').getByText(header, { exact: true }).first()).toBeAttached()
   await expect(page.locator('.kc-an-errors')).toHaveCount(0)
 })
+
+async function openLinkedInsight(page: Page, peerGroup: string) {
+  const query = (dataset: string) => ({ '@call': 'query', args: { dataset } })
+  const definition = {
+    title: '指数分时',
+    components: [
+      { id: 'root', component: 'Column', children: ['indices', 'detail'] },
+      {
+        id: 'indices',
+        component: 'Table',
+        rows: query('cn.indices'),
+        columns: [
+          { key: 'symbol', label: '品种' },
+          { key: 'last', label: '最新价' },
+        ],
+      },
+      { id: 'detail', component: 'AiInsightCard', label: '指数分时', rows: query('cn.intraday') },
+    ],
+  }
+  await open(page, '', {
+    symbol: '000001.XSHG',
+    width: 825,
+    height: 920,
+    settings: { definition: JSON.stringify(definition) },
+    group: 'A',
+    peer: { kind: 'chart', symbol: '000001.XSHG', settings: {}, group: peerGroup },
+  })
+  const panel = page.locator('#pane')
+  const rows = dataRows(panel)
+  await expect(rows).toHaveCount(9)
+  const card = panel.locator('[data-slot="ai-insight-card"]')
+  const quote = card.locator('.k-insight-value b')
+  const figure = async () => Number((await quote.innerText()).replaceAll(',', ''))
+  await expect.poll(figure).toBeGreaterThan(3000)
+  await expect.poll(figure).toBeLessThan(5000)
+  return { panel, rows, card, figure }
+}
+test('分析表、洞察与图表自动联动，定义只给数据集和标题', async ({ page }) => {
+  const { panel, rows, card, figure } = await openLinkedInsight(page, 'A')
+  const path = card.locator('path[data-series=value]')
+  const before = await path.getAttribute('d')
+  await rows.filter({ hasText: '399001' }).click()
+  await expect(panel.locator('.k-grid-row.is-opened')).toContainText('399001')
+  await expect.poll(figure).toBeGreaterThan(9000)
+  await expect(path).not.toHaveAttribute('d', before!)
+  await expect(page.locator('#pane2').getByRole('group', { name: /399001 图表/ })).toBeVisible()
+  await expect(rows).toHaveCount(9)
+  await rows.filter({ hasText: '000001' }).click()
+  await expect.poll(figure).toBeLessThan(5000)
+  await expect(path).toHaveAttribute('d', before!)
+  await expect(card.locator('li button')).toHaveCount(3)
+  await card.locator('li button').first().click()
+  await expect(page.locator('#pane2').getByRole('group', { name: /000001 图表/ })).toBeVisible()
+  const focuses = await page.evaluate(() => window.panelHarness.actions.filter((a) => a.type === 'showRange'))
+  expect(focuses).toHaveLength(1)
+  expect(focuses[0]).toMatchObject({ symbol: '000001.XSHG', from: expect.any(Number), to: focuses[0].from })
+})
+
+test('分析表、洞察在本面板更新，保留别组当前品种', async ({ page }) => {
+  const { rows, figure } = await openLinkedInsight(page, 'B')
+  await rows.filter({ hasText: '399001' }).click()
+  await expect.poll(figure).toBeGreaterThan(9000)
+  await expect(page.locator('#pane2').getByRole('group', { name: /000001 图表/ })).toBeVisible()
+})
