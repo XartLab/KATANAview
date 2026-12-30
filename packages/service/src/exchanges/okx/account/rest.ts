@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { RestClient } from 'okx-api'
 import type { Network } from '../../../network/network.ts'
+import { createRatePacer } from '../../rate-rules.ts'
+import { OKX_RULES } from '../rules.ts'
 import { redact, type OkxCredentials } from './credentials.ts'
 import type {
   OkxAccountConfigRaw,
@@ -33,6 +35,8 @@ export type OkxPrivateRest = {
   recentOrders(type: 'SPOT' | 'SWAP', after?: string): Promise<OkxOrderRaw[]>
   /** 近期成交，最新的在前；after 是 billId，只要比它更早的。 */
   fills(query: { after?: string; limit: number }): Promise<OkxFillRaw[]>
+  /** 同一组读法，但只记账、不排队：急停用。 */
+  urgent?: OkxPrivateRest
 }
 
 export type OkxPrivateRestOptions = {
@@ -44,6 +48,8 @@ export type OkxPrivateRestOptions = {
   timeoutMs?: number
   /** 出网代理（#1609）；连官方时经它的 agent。 */
   network?: Network
+  /** OKX 说超限、按规则表却还没到（rules.ts 跟真规则对不上）。 */
+  onRateMismatch?: (route: string) => void
 }
 
 /** 失败的类别：auth 密钥被拒（无效、环境不符、口令错、签名错、IP 不在白名单、权限不够）；rate 被限频；other 其余（含网络）。 */
@@ -157,6 +163,9 @@ export function classifyRejection(code: string): OkxFailureCategory {
   }
 }
 
+/** 确实是「太快了」；50013 是 OKX 自己忙，不算。 */
+export const isRateLimited = (code: string) => code === '50011' || code === '50061'
+
 export function classifyFailure(code: string): OkxFailureKind {
   if (AUTH_CODES.has(code)) return 'auth'
   if (RATE_CODES.has(code)) return 'rate'
@@ -219,27 +228,30 @@ export function restClientArgs(options: OkxPrivateRestOptions): ConstructorParam
 export function createOkxPrivateRest(options: OkxPrivateRestOptions): OkxPrivateRest {
   const { credentials } = options
   const client = new RestClient(...restClientArgs(options))
-  const guard = <T>(run: () => Promise<T>): Promise<T> =>
-    run().catch((error: unknown) => Promise.reject(sanitizeFailure(error, credentials)))
-
-  return {
-    config: () => guard(() => client.getAccountConfiguration()) as Promise<OkxAccountConfigRaw[]>,
-    balance: () => guard(() => client.getBalance()) as Promise<OkxBalanceRaw[]>,
-    positions: () => guard(() => client.getPositions()) as Promise<OkxPositionRaw[]>,
-    // 不带 instType 就是所有产品类型的在途委托；okx-api 的类型把 instType 写成必填，这里按文档不传。
-    pendingOrders: (after) =>
-      guard(() => client.getOrderList((after === undefined ? {} : { after }) as never)) as Promise<OkxOrderRaw[]>,
-    pendingAlgos: (ordType, after) =>
-      guard(() =>
-        client.getAlgoOrderList({ ordType, ...(after === undefined ? {} : { after }) } as never),
-      ) as unknown as Promise<OkxPendingAlgoRaw[]>,
-    recentOrders: (type, after) =>
-      guard(() =>
-        client.getOrderHistory({ instType: type, limit: '100', ...(after === undefined ? {} : { after }) }),
-      ) as Promise<OkxOrderRaw[]>,
-    fills: ({ after, limit }) =>
-      guard(() => client.getFills({ limit: String(limit), ...(after === undefined ? {} : { after }) })) as Promise<
-        OkxFillRaw[]
-      >,
+  const pace = createRatePacer(OKX_RULES[options.env], {
+    isLimited: (error) => error instanceof OkxApiError && isRateLimited(error.code),
+    onMismatch: options.onRateMismatch,
+  })
+  const reads = (urgent: boolean): OkxPrivateRest => {
+    const get = <T>(path: string, run: () => Promise<unknown>): Promise<T> =>
+      pace(
+        `GET /api/v5/${path}`,
+        () => run().catch((error: unknown) => Promise.reject(sanitizeFailure(error, credentials))) as Promise<T>,
+        { urgent },
+      )
+    const older = (after?: string) => (after === undefined ? {} : { after })
+    return {
+      config: () => get('account/config', () => client.getAccountConfiguration()),
+      balance: () => get('account/balance', () => client.getBalance()),
+      positions: () => get('account/positions', () => client.getPositions()),
+      // 不带 instType 就是所有产品类型的在途委托；okx-api 的类型把 instType 写成必填，这里按文档不传。
+      pendingOrders: (after) => get('trade/orders-pending', () => client.getOrderList(older(after) as never)),
+      pendingAlgos: (ordType, after) =>
+        get('trade/orders-algo-pending', () => client.getAlgoOrderList({ ordType, ...older(after) } as never)),
+      recentOrders: (type, after) =>
+        get('trade/orders-history', () => client.getOrderHistory({ instType: type, limit: '100', ...older(after) })),
+      fills: ({ after, limit }) => get('trade/fills', () => client.getFills({ limit: String(limit), ...older(after) })),
+    }
   }
+  return { ...reads(false), urgent: reads(true) }
 }

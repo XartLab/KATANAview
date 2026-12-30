@@ -5,6 +5,7 @@
 //   合约：手续费流水（income，近 3 个月）里出现过的、有仓位的、推送里见过的、台账里下过单的；
 //   现货：没有这样的流水，问手上有余额的币和常见计价币配成的、推送里见过的、台账里下过单的。
 //   断开期间在别处买进又全部卖掉、台账里从来没有过的现货品种，币安没有办法查出来，这种补不到。
+import { BINANCE_RULES } from '../rules.ts'
 import type { AccountConfig, AccountFill, AccountOrder, AccountState } from '@katanaview/market/wire/account'
 import { isLiveOrder } from '@katanaview/market/wire/account'
 import type { ReportedAlgo } from '@katanaview/execution'
@@ -14,7 +15,6 @@ import { ExchangeError } from '../../exchange-error.ts'
 import { runInBackground } from '../../../priority.ts'
 import { parseRef, type BinanceProduct } from '../symbols.ts'
 import type { ClientIds } from './client-ids.ts'
-import { WEIGHT } from './endpoints.ts'
 import {
   balancesOf,
   fillOf,
@@ -37,7 +37,7 @@ import {
   type SpotTradeRaw,
   type SymbolConfigRaw,
 } from './mapping.ts'
-import { LANDS_MS, TIMEOUT_MS, type PrivateRest } from './rest.ts'
+import { TIMEOUT_MS, type PrivateRest } from './rest.ts'
 import type { SurplusOrder } from './trade.ts'
 
 const DAY = 86_400_000
@@ -54,7 +54,7 @@ const OTHERS_KEEP = 100
 const QUOTES = ['USDT', 'USDC', 'FDUSD', 'BTC', 'ETH', 'BNB']
 
 /** 下单从发出去到在币安查得到，最多隔这么久：请求的超时加上币安还会收它的时限。比这新的单查不到不算没了。 */
-const NEW_MS = TIMEOUT_MS + LANDS_MS
+const NEW_MS = TIMEOUT_MS + BINANCE_RULES.live.landsMs
 
 type Income = { symbol: string; time: number }
 type Named = { product: BinanceProduct; symbol: string }
@@ -77,12 +77,7 @@ export function createReader(options: {
   let hasPerp = true
 
   async function config(): Promise<AccountConfig> {
-    const account = await spot.call<SpotAccountRaw>(
-      'GET',
-      '/api/v3/account',
-      { omitZeroBalances: true },
-      WEIGHT.spotAccount,
-    )
+    const account = await spot.call<SpotAccountRaw>('GET', '/api/v3/account', { omitZeroBalances: true })
     if (typeof account.uid !== 'number') throw new ExchangeError('other', 'no_uid', 'account.uid')
     let dual = false
     let canTrade = account.canTrade === true
@@ -91,7 +86,6 @@ export function createReader(options: {
         'GET',
         '/fapi/v1/accountConfig',
         {},
-        WEIGHT.perpAccountConfig,
       )
       hasPerp = true
       dual = found.dualSidePosition === true
@@ -131,11 +125,11 @@ export function createReader(options: {
 
   async function funds(): Promise<Pick<AccountRead, 'equityUsd' | 'balances' | 'positions'>> {
     const [wallet, prices, margin, rows, configs] = await Promise.all([
-      spot.call<SpotAccountRaw>('GET', '/api/v3/account', { omitZeroBalances: true }, WEIGHT.spotAccount),
-      spot.call<{ symbol: string; price: string }[]>('GET', '/api/v3/ticker/price', {}, WEIGHT.spotPrices),
-      hasPerp ? perp.call<PerpAccountRaw>('GET', '/fapi/v3/account', {}, WEIGHT.perpAccount) : null,
-      hasPerp ? perp.call<PerpPositionRaw[]>('GET', '/fapi/v3/positionRisk', {}, WEIGHT.perpPositions) : [],
-      hasPerp ? perp.call<SymbolConfigRaw[]>('GET', '/fapi/v1/symbolConfig', {}, WEIGHT.perpSymbolConfig) : [],
+      spot.call<SpotAccountRaw>('GET', '/api/v3/account', { omitZeroBalances: true }),
+      spot.call<{ symbol: string; price: string }[]>('GET', '/api/v3/ticker/price', {}),
+      hasPerp ? perp.call<PerpAccountRaw>('GET', '/fapi/v3/account', {}) : null,
+      hasPerp ? perp.call<PerpPositionRaw[]>('GET', '/fapi/v3/positionRisk', {}) : [],
+      hasPerp ? perp.call<SymbolConfigRaw[]>('GET', '/fapi/v1/symbolConfig', {}) : [],
     ])
     return {
       ...balancesOf(wallet, margin, new Map(prices.map((item) => [item.symbol, Number(item.price)])), now()),
@@ -145,8 +139,7 @@ export function createReader(options: {
 
   // ---- 委托 ----
 
-  const algoHistory = (symbol: string) =>
-    perp.call<AlgoRaw[]>('GET', '/fapi/v1/allAlgoOrders', { symbol, limit: 500 }, WEIGHT.perpAllOrders)
+  const algoHistory = (symbol: string) => perp.call<AlgoRaw[]>('GET', '/fapi/v1/allAlgoOrders', { symbol, limit: 500 })
   /** 记下条件单触发出来的是哪张。 */
   function learn(rows: readonly AlgoRaw[]) {
     for (const row of rows)
@@ -183,14 +176,10 @@ export function createReader(options: {
   const history = (name: Named) => runInBackground(() => listed(pastOf(name)))
   async function pastOf({ product, symbol }: Named): Promise<Row[]> {
     if (product === 'spot')
-      return (
-        await spot.call<SpotOrderRaw[]>('GET', '/api/v3/allOrders', { symbol, limit: 500 }, WEIGHT.spotAllOrders)
-      ).map(fromSpot)
+      return (await spot.call<SpotOrderRaw[]>('GET', '/api/v3/allOrders', { symbol, limit: 500 })).map(fromSpot)
     if (!hasPerp) return []
     learn(await algoHistory(symbol))
-    return (
-      await perp.call<PerpOrderRaw[]>('GET', '/fapi/v1/allOrders', { symbol, limit: 500 }, WEIGHT.perpAllOrders)
-    ).map(fromPerp)
+    return (await perp.call<PerpOrderRaw[]>('GET', '/fapi/v1/allOrders', { symbol, limit: 500 })).map(fromPerp)
   }
 
   /** 问一张单；没有这张是 null。 */
@@ -222,9 +211,7 @@ export function createReader(options: {
     const params = id ? { symbol, orderId: rawIdOf(id) } : { symbol, origClientOrderId: ids.current(clientId) }
     const row =
       product === 'spot'
-        ? await ask(spot.call<SpotOrderRaw>('GET', '/api/v3/order', params, WEIGHT.spotOrder)).then(
-            (raw) => raw && fromSpot(raw),
-          )
+        ? await ask(spot.call<SpotOrderRaw>('GET', '/api/v3/order', params)).then((raw) => raw && fromSpot(raw))
         : await ask(perp.call<PerpOrderRaw>('GET', '/fapi/v1/order', params)).then((raw) => raw && fromPerp(raw))
     if (row) return { rows: [row], algos: [] }
     if (!id) return { rows: [], algos: [] }
@@ -250,9 +237,9 @@ export function createReader(options: {
   async function orders(known: KnownInstruments): Promise<Required<Pick<AccountRead, 'orders' | 'algos'>>> {
     const startedAt = now()
     const [spotOpen, perpOpen, algoOpen] = await Promise.all([
-      spot.call<SpotOrderRaw[]>('GET', '/api/v3/openOrders', {}, WEIGHT.spotOpenOrders),
-      hasPerp ? perp.call<PerpOrderRaw[]>('GET', '/fapi/v1/openOrders', {}, WEIGHT.perpOpenOrders) : [],
-      hasPerp ? perp.call<AlgoRaw[]>('GET', '/fapi/v1/openAlgoOrders', {}, WEIGHT.perpOpenOrders) : [],
+      spot.call<SpotOrderRaw[]>('GET', '/api/v3/openOrders', {}),
+      hasPerp ? perp.call<PerpOrderRaw[]>('GET', '/fapi/v1/openOrders', {}) : [],
+      hasPerp ? perp.call<AlgoRaw[]>('GET', '/fapi/v1/openAlgoOrders', {}) : [],
     ])
     learn(algoOpen)
     const live = known.live.map(parseRef).filter((item) => item !== null)
@@ -361,7 +348,7 @@ export function createReader(options: {
   type Trade = { product: BinanceProduct; raw: SpotTradeRaw | PerpTradeRaw; side: string; maker: boolean }
   async function perpTrades(symbol: string, from: number, until: number): Promise<Trade[]> {
     const rows = await trades<PerpTradeRaw>(
-      (params) => perp.call('GET', '/fapi/v1/userTrades', { symbol, ...params }, WEIGHT.perpTrades),
+      (params) => perp.call('GET', '/fapi/v1/userTrades', { symbol, ...params }),
       from,
       until,
       PERP_WINDOW_MS,
@@ -370,7 +357,7 @@ export function createReader(options: {
   }
   async function spotTrades(symbol: string, from: number, until: number): Promise<Trade[]> {
     const load = (params: Record<string, number>) =>
-      spot.call<SpotTradeRaw[]>('GET', '/api/v3/myTrades', { symbol, ...params }, WEIGHT.spotTrades)
+      spot.call<SpotTradeRaw[]>('GET', '/api/v3/myTrades', { symbol, ...params })
     // 不带时间是最近的 1000 笔：多半一次就够，不用一天一天地问
     const latest = await load({ limit: PAGE })
     const whole = latest.length < PAGE || latest.some((row) => row.time < from)
@@ -393,12 +380,12 @@ export function createReader(options: {
     if (hasPerp) {
       let start = from
       for (;;) {
-        const rows = await perp.call<Income[]>(
-          'GET',
-          '/fapi/v1/income',
-          { incomeType: 'COMMISSION', startTime: start, endTime: now(), limit: PAGE },
-          WEIGHT.perpIncome,
-        )
+        const rows = await perp.call<Income[]>('GET', '/fapi/v1/income', {
+          incomeType: 'COMMISSION',
+          startTime: start,
+          endTime: now(),
+          limit: PAGE,
+        })
         for (const row of rows) {
           const ref = refFrom('perp', row.symbol)
           if (ref) refs.add(ref)

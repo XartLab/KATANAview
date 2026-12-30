@@ -99,7 +99,7 @@ describe('OKX 的回放', () => {
     const adapters: { close(): void }[] = []
     const play = async () => {
       const adapter = createOkxAdapter({
-        rest: createOkxRest({ baseUrl: fake.url, rateLimit: false }),
+        rest: createOkxRest({ baseUrl: fake.url }),
         stream: createOkxStream({ wsUrl: fake.wsUrl, reconnectMs: 20, log: () => {} }),
         depthBackoff: () => 0,
         log: () => {},

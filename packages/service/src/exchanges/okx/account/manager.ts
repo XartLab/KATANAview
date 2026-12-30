@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { rateMismatch } from '../../rate-rules.ts'
 import {
   applyAccountEvent,
   emptyAccountState,
@@ -292,10 +293,11 @@ export type OkxAccountManager = {
 
 export type OkxAccountManagerOptions = {
   vault: SecretVault
-  makeRest(credentials: OkxCredentials, env: ConnectionEnv): OkxPrivateRest
+  /** onRateMismatch：交易所说超限、按规则表却还没到。 */
+  makeRest(credentials: OkxCredentials, env: ConnectionEnv, onRateMismatch?: (route: string) => void): OkxPrivateRest
   makeStream(credentials: OkxCredentials, env: ConnectionEnv): OkxPrivateStream
   /** 下单用的写接口（#407）；不给就是只读账户，trading 能力说明原因。 */
-  makeTrade?(credentials: OkxCredentials, env: ConnectionEnv): OkxTradeRest
+  makeTrade?(credentials: OkxCredentials, env: ConnectionEnv, onRateMismatch?: (route: string) => void): OkxTradeRest
   now?: () => number
   /** 读全量失败后第几次重试等多久，毫秒。 */
   retryMs?: (failures: number) => number
@@ -419,6 +421,11 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
   let reporting = false
   /** 现在这个环境的品种目录：读到一次就一直用；换到另一个环境的连接就重读（两边规格不同，#3546）。 */
   let directory: MetaByRef | null = null
+  let rateNote: Message | null = null
+  const noteRate = (route: string) => {
+    log(`OKX 说 ${route} 超限，按规则表（okx/rules.ts）还没到`)
+    rateNote = rateMismatch(route)
+  }
   let directoryFailures = 0
   /** 退避等着的时候叫醒它。 */
   let wake: () => void = () => {}
@@ -867,9 +874,10 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
   function startSession(credentials: OkxCredentials) {
     const id = ++generation
     const alive = () => id === generation && !closed
-    const rest = options.makeRest(credentials, activeEnv)
+    rateNote = null
+    const rest = options.makeRest(credentials, activeEnv, noteRate)
     const stream = options.makeStream(credentials, activeEnv)
-    trade = options.makeTrade?.(credentials, activeEnv) ?? null
+    trade = options.makeTrade?.(credentials, activeEnv, noteRate) ?? null
     reads = rest
     let loading = false
     let again = false
@@ -1500,7 +1508,12 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
           }),
       config: active ? state.config : null,
       // 没有交易权限由这一行的交易能力写原因，这里不再说一遍
-      warnings: active && state.config?.permissions.includes('withdraw') ? [WITHDRAW_WARNING] : [],
+      warnings: active
+        ? [
+            ...(state.config?.permissions.includes('withdraw') ? [WITHDRAW_WARNING] : []),
+            ...(rateNote ? [rateNote] : []),
+          ]
+        : [],
     }
   }
 
@@ -1594,7 +1607,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
           return createOkxDirect({
             uid: wanted,
             known: uid !== undefined,
-            rest: reads,
+            rest: reads.urgent ?? reads,
             trade,
             metas: () => options.metas!(activeEnv),
             log,

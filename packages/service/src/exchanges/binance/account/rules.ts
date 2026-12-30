@@ -41,6 +41,17 @@ function rulesOf(raw: SymbolRaw, product: BinanceProduct): BinanceRules {
   }
 }
 
+/** exchangeInfo 里现给的每分钟权重上限；没写是 null。 */
+export function weightLimitOf(body: unknown): number | null {
+  const { rateLimits = [] } = body as {
+    rateLimits?: { rateLimitType: string; interval: string; intervalNum: number; limit: number }[]
+  }
+  const found = rateLimits.find(
+    (row) => row.rateLimitType === 'REQUEST_WEIGHT' && row.interval === 'MINUTE' && row.intervalNum === 1,
+  )
+  return found?.limit ?? null
+}
+
 export function createRulesBook(
   load: (product: BinanceProduct) => Promise<unknown>,
   log: (message: string, error?: unknown) => void,
