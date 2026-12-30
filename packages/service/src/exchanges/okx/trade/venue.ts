@@ -148,7 +148,7 @@ const HINTS: Record<string, string> = {
  * 请求头 expTime 能把它缩短，但只管普通单的下单和改单，条件单没有。
  */
 const LANDS_MS = 60_000
-/** 改止盈止损没有回话时，隔这么久核实一次。 */
+/** 改止盈止损没有回话时，隔这么久核实一次；数字的依据同 unanswered.ts 的 ASK_MS。 */
 const VERIFY_SOON_MS = 3_000
 
 /** 撤单收下了、查回来却还挂着：隔这么久再查。 */
