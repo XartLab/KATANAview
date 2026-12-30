@@ -41,7 +41,7 @@ export function DayBoardButton({
       }}
     >
       <LayoutDashboard size={15} aria-hidden="true" />
-      <span>{t`看盘`}</span>
+      <span className="kc-pinned-tool-text">{t`看盘`}</span>
     </button>
   )
 }
