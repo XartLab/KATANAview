@@ -150,6 +150,7 @@ else skip('vp check', '没有代码文件改动')
 
 step('结构检查（ls-lint、依赖方向、组件文件、排版、外形）', ['lint:structure'])
 // 静态扫浏览器测试，零点几秒：新写的测试不许再有固定等待、一次性读、按位置定位（旧账只许减）。
+step('源码文件的许可声明', ['lint:license'])
 step('浏览器测试写法（固定等待、一次性读、按位置定位）', ['lint:browser-practice'])
 
 if (touched.length === 0) skip('相关单测', '没有改动')
