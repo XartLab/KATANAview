@@ -10,7 +10,7 @@ import type { PanelContext } from '../../kit/types'
 import { closeConfirmBlocked, noSellableNote, sellRejection } from '../../ledger-tables/spot-sellable'
 import { requestPositionAction } from '../../ledger-tables/position-action'
 import { runPartial } from '../../ledger-tables/position-close'
-import { noteHiddenSell, tradeLineEntries, tradeOrderEntries } from './trade-menu'
+import { noteHiddenSell, selectCursorOrder, tradeLineEntries, tradeOrderEntries } from './trade-menu'
 import { POSITION_LINE } from './trade-overlay'
 
 // 菜单、确认框开着的时候，另一张卖单把可卖的占满：旧菜单和旧确认框都不能再把卖单发出去（#3488）。
@@ -89,9 +89,10 @@ describe('右键菜单打开以后可卖归零', () => {
     expect((await note.mock.calls[0]![1]).message).toContain('撤单')
   })
 
-  it('确认框开着时占满：确认也不下单，写先撤单', async () => {
-    const { sell, place, dialogs, note, fillUp } = setup('1')
-    sell.onSelect?.()
+  it.each(['菜单', '点击'])('%s 确认框开着时占满：确认也不下单，写先撤单', async (entry) => {
+    const { sell, place, dialogs, note, fillUp, host, ctx } = setup('1')
+    if (entry === '菜单') sell.onSelect()
+    else selectCursorOrder(host, ctx, { side: 'sell', orderType: 'limit', price: '10.1' }, 0.01, false)
     expect(dialogs).toHaveLength(1)
     fillUp()
     dialogs[0]!.run()

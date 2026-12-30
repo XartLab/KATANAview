@@ -95,7 +95,7 @@ test('J06 计划并下一笔带止损止盈的单', { tag: '@feature:下单时�
       ticket.getByRole('status').filter({ hasText: /^计划（买入）：风险 [−-]10\.10 USDT · 盈亏比 1\.97R$/ }),
     ).toBeVisible()
     await expect(ticket.getByRole('button', { name: /^卖出 / })).toBeDisabled()
-    await expect(ticket).toContainText('止盈要低于入场价')
+    await expect(ticket).toContainText('止盈会立刻触发，须低于入场价')
   })
 
   await test.step('3. 超过门槛的单二次确认（面板设置，默认不确认）。', async () => {
@@ -401,6 +401,22 @@ test(
     await orderTicket.getByRole('switch', { name: '止盈止损', exact: true }).click()
     await orderTicket.getByRole('textbox', { name: '止盈价', exact: true }).fill('200000')
     await orderTicket.getByRole('textbox', { name: '止损价', exact: true }).fill('1000')
+    // 规则填了一半又关掉止盈止损：照样能开仓，不拿收起来的规则拦人
+    await orderTicket.getByRole('checkbox', { name: '自动保本', exact: true }).click()
+    await orderTicket.getByRole('switch', { name: '止盈止损', exact: true }).click()
+    await orderTicket.getByRole('button', { name: '开多', exact: true }).click()
+    await expect(account.getByRole('tab', { name: /^仓位/ })).toHaveText(/仓位\s*1/)
+    await expect(account.getByRole('tab', { name: /^当前委托/ })).toHaveText(/当前委托\s*0/)
+    await orderTicket.getByRole('button', { name: '平仓', exact: true }).click()
+    await amount.fill('0.02')
+    await orderTicket.getByRole('button', { name: '平多', exact: true }).click()
+    await expect(account.getByRole('tab', { name: /^仓位/ })).toHaveText(/仓位\s*0/)
+    await orderTicket.getByRole('button', { name: '开仓', exact: true }).click()
+    await amount.fill('0.02')
+    await orderTicket.getByRole('switch', { name: '止盈止损', exact: true }).click()
+    await orderTicket.getByRole('checkbox', { name: '自动保本', exact: true }).click()
+    await orderTicket.getByRole('textbox', { name: '止盈价', exact: true }).fill('200000')
+    await orderTicket.getByRole('textbox', { name: '止损价', exact: true }).fill('1000')
     await orderTicket.getByRole('button', { name: '开多', exact: true }).click()
     await expect(account.getByRole('tab', { name: /^仓位/ })).toHaveText(/仓位\s*1/)
     await expect(account.getByRole('tab', { name: /^当前委托/ })).toHaveText(/当前委托\s*2/)
@@ -422,7 +438,7 @@ test(
 
 test(
   'J06 模拟成交后分档设置退出，共用止损，修改第二档并平仓',
-  { tag: '@feature:分档止盈止损' },
+  { tag: ['@feature:分档止盈止损', '@feature:移动止损', '@feature:自动保本'] },
   async ({ page, rig: _rig }) => {
     test.setTimeout(90_000)
     await openApp(page, '/', { firstScreen: true })
@@ -448,13 +464,31 @@ test(
     await expect(open).toHaveText('未设保护')
     await open.click()
     const d = page.getByRole('dialog', { name: '保护仓位' })
-    await d.getByRole('button', { name: '添加档位' }).click()
     const field = (name: string) => d.getByRole('textbox', { name, exact: true })
     const submit = d.getByRole('button', { name: '确认', exact: true })
+    const auto = (name: string) => d.getByRole('checkbox', { name, exact: true })
+    // 止损带移动止损和自动保本：确认后再打开还在
+    await auto('止损').click()
+    await field('止损价').fill('1000')
+    await auto('移动止损').click()
+    await field('移动止损 · 每走').fill('4000')
+    await field('移动止损 · 移动').fill('2000')
+    await auto('自动保本').click()
+    await field('自动保本 · 触发').fill('5000')
+    await submit.click()
+    await expect(d).toHaveCount(0)
+    await account.getByRole('button', { name: /^(设置|修改)?.*止盈止损 SIM1USDT/ }).click()
+    await expect(auto('移动止损')).toBeChecked()
+    await expect(auto('自动保本')).toBeChecked()
+    await d.getByRole('group', { name: '出场方式' }).getByRole('button', { name: '多级', exact: true }).click()
     for (const n of [1, 2]) {
       await expect(field(`第${n}档数量`)).toHaveValue('0.01')
-      await field(`第${n}档止盈价`).fill(n === 1 ? '160000' : '200000')
-      await field(`第${n}档止损价`).fill('1000')
+      await d
+        .getByRole('group', { name: `第${n}档`, exact: true })
+        .getByRole('checkbox', { name: '止盈' })
+        .click()
+      await field(`第${n}档止盈`).fill(n === 1 ? '160000' : '200000')
+      await expect(field(`第${n}档止损`)).toHaveValue('1000')
     }
     await field('第2档数量').fill('0.02')
     await expect(d).toContainText('合计数量超过当前持仓')
@@ -469,13 +503,13 @@ test(
     await expect(lines).toContainText('止盈 #2 · 0.01')
     await open.click()
     await expect(submit).toBeDisabled()
-    await field('第2档止盈价').fill('210000')
+    await field('第2档止盈').fill('210000')
     await submit.click()
     await expect(d).toHaveCount(0)
     await expect(orders).toHaveText(/当前委托\s*4/)
     await open.click()
-    await expect(field('第1档止盈价')).toHaveValue('160000')
-    await expect(field('第2档止盈价')).toHaveValue('210000')
+    await expect(field('第1档止盈')).toHaveValue('160000')
+    await expect(field('第2档止盈')).toHaveValue('210000')
     await d.getByRole('button', { name: '放弃', exact: true }).click()
     await account.getByRole('button', { name: /^平仓 SIM1USDT/ }).click()
     await page

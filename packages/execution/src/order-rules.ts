@@ -30,9 +30,18 @@ import {
 declare const checked: unique symbol
 export type Checked<T, Op extends 'submit' | 'amend' | 'bracket' | 'restore'> = T & { readonly [checked]: Op }
 export type OrderFields = Pick<VenueOrderIn, 'instrument' | 'side' | 'type' | 'qty' | 'price' | 'stopPrice'>
-export type Amendment = Partial<Pick<VenueOrderIn, 'qty' | 'triggerPxType'>> & { price?: string; stopPrice?: string }
+export type Amendment = Partial<Pick<VenueOrderIn, 'qty' | 'triggerPxType'>> & {
+  /** 同一张算法单的止盈腿，随止损一起确认。 */
+  pairedProfit?: { id: string; price: string; triggerPxType: TriggerPxType }
+  automatic?: boolean
+  exit?: NonNullable<Order['exit']>
+  price?: string
+  stopPrice?: string
+}
 export type BracketChange = {
-  [K in keyof NonNullable<VenueOrderIn['bracket']>]?: NonNullable<VenueOrderIn['bracket']>[K] | null
+  [K in keyof NonNullable<VenueOrderIn['bracket']>]?:
+    | (NonNullable<VenueOrderIn['bracket']>[K] & { fresh?: boolean; exit?: NonNullable<Order['exit']> })
+    | null
 }
 type Failure = Extract<GatewayResult, { ok: false }>
 type Context = { account: Account; target: Pick<Venue, 'validate' | 'ashare'>; spec: InstrumentSpec }

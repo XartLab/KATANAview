@@ -2,7 +2,7 @@
 // 出场单的标记（持仓上的止盈止损、括号单里的出场腿）：Gateway 下单时写进委托的备注，图上认线（止盈、止损各画成什么）时读回来。
 // 写与读都在这一个文件里，备注的写法改了只改这里。
 
-import { D, dec, type Dec } from './num.ts'
+import { D, dec, parseDec, type Dec } from './num.ts'
 import type { Order } from './types.ts'
 
 /** 持仓上的保护单（setProtection 挂的）与括号单里的出场单，备注的前缀。 */
@@ -29,7 +29,38 @@ export type ProtectionWatchMode = 'last' | 'mark' | 'bid_ask'
 export const PROTECTION_WATCH_MODES: readonly ProtectionWatchMode[] = ['last', 'mark', 'bid_ask']
 
 /** 出场单的标记：哪一条腿、是不是持仓上的保护单（相对括号单），以及可选的触发监控价模式。 */
-export type ExitMark = { leg: ExitLegName; protection: boolean; watchMode?: ProtectionWatchMode }
+export type AutoStop = {
+  trailing?: { unit: 'ticks' | 'percent'; distance: string; step: string } | undefined
+  breakeven?: { unit: 'ticks' | 'percent'; after: string; offset: string } | undefined
+}
+export function validAutoStop(value: unknown): value is AutoStop {
+  if (!value || typeof value !== 'object') return false
+  const { trailing: t, breakeven: b } = value as AutoStop
+  function valid(unit: unknown, raw: unknown, zero = false) {
+    const n = typeof raw === 'string' ? parseDec(raw) : null
+    return !!n && (zero ? n.gte(0) : n.gt(0)) && (unit === 'ticks' ? n.isInteger() : unit === 'percent' && n.lt(100))
+  }
+  if (t !== undefined && (!valid(t?.unit, t?.distance) || !valid(t?.unit, t?.step))) return false
+  if (
+    b !== undefined &&
+    (!valid(b?.unit, b?.after) || !valid(b?.unit, b?.offset, true) || parseDec(b.offset)!.gte(b.after))
+  )
+    return false
+  return !!(t || b)
+}
+export type ExitMark = {
+  leg: ExitLegName
+  protection: boolean
+  watchMode?: ProtectionWatchMode
+  auto?: AutoStop
+  breakevenDone?: boolean
+  /** 移动止损的起点：开仓均价（开规则时已经走完的格子不算，起点往前挪）和当时的止损价。 */
+  trailFrom?: { price: string; stop: string }
+  /** 手动改过这组保护单，暂停自动规则并保留参数。 */
+  watching?: boolean
+  /** 自动改单被场所拒绝的原因。 */
+  fault?: string
+}
 
 /**
  * 这张委托是不是出场单：不是 null。只认下单时写的标记（Order.exit）。没有标记的旧单才看备注，而且只看网关自己下的

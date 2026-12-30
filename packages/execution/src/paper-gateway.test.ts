@@ -1748,3 +1748,151 @@ describe('A 股 T+1：今天买的股当天不触发止盈止损（#3490）', ()
     }
   })
 })
+
+// `pnpm test:exits` 跑这一组：两个市场走同一套步骤，数字都是手算的。
+describe('止盈止损验收', () => {
+  const MARKETS = [
+    { name: 'A 股', market: 'ashare', instrument: STOCK, qty: '200', open: 10, unit: 0.01 },
+    { name: '永续', market: 'crypto', instrument: PERP, qty: '2', open: 100, unit: 0.1 },
+  ] as const
+  type Market = (typeof MARKETS)[number]
+  const at = (m: Market, steps: number) => (m.open + steps * m.unit).toFixed(2)
+  const ticks = (m: Market, steps: number) => String(Math.round((steps * m.unit) / 0.01))
+
+  type Env = Pick<Awaited<ReturnType<typeof setup>>, 'orders' | 'ledger'>
+  const live = (env: Env) => env.orders().filter((order) => ['working', 'partial'].includes(order.state))
+  const net = (env: Env, id: string) => env.ledger.derive().positions(id)[0]?.qty ?? '0'
+
+  async function hold(m: Market, nextDay = true) {
+    const env = await setup()
+    const id = env.open(m.market)
+    env.print(m.instrument, m.open)
+    expect(env.gateway.place(buy(id, m.instrument, m.qty), 'ui').ok).toBe(true)
+    env.print(m.instrument, m.open)
+    expect(net(env, id)).toBe(m.qty)
+    if (nextDay) env.nextDay()
+    env.print(m.instrument, m.open)
+    const protect = (input: Parameters<typeof env.gateway.setProtection>[2]) =>
+      env.gateway.setProtection(id, m.instrument, input, 'ui')
+    const stop = () => env.orders().find((order) => order.type === 'stop' && order.state === 'working')
+    const print = (steps: number) => env.print(m.instrument, Number(at(m, steps)))
+    return { ...env, id, protect, stop, print }
+  }
+  const same = (actual: string | null | undefined, expected: string) => expect(Number(actual)).toBe(Number(expected))
+
+  describe.each(MARKETS)('$name', (m) => {
+    it('移动止损：每涨满一步上移一次，回落不下移，跌破卖光', async () => {
+      const env = await hold(m)
+      const autoStop = { trailing: { unit: 'ticks', distance: ticks(m, 20), step: ticks(m, 10) } } as const
+      expect(env.protect({ stopLoss: at(m, -20), autoStop })).toMatchObject({ ok: true })
+      env.print(9)
+      same(env.stop()?.stopPrice, at(m, -20))
+      env.print(30)
+      const moved = env.stop()!.stopPrice!
+      expect(Number(moved)).toBeGreaterThan(Number(at(m, -20)))
+      expect(Number(moved)).toBeLessThanOrEqual(Number(at(m, 10)))
+      env.print(15)
+      same(env.stop()?.stopPrice, moved)
+      env.print(-30)
+      expect(net(env, env.id)).toBe('0')
+      expect(live(env)).toEqual([])
+    })
+
+    it('自动保本：到触发距离移到开仓价加偏移，只移一次', async () => {
+      const env = await hold(m)
+      const autoStop = { breakeven: { unit: 'ticks', after: ticks(m, 10), offset: ticks(m, 1) } } as const
+      expect(env.protect({ stopLoss: at(m, -20), autoStop })).toMatchObject({ ok: true })
+      env.print(9)
+      same(env.stop()?.stopPrice, at(m, -20))
+      env.print(10)
+      same(env.stop()?.stopPrice, at(m, 1))
+      env.print(40)
+      same(env.stop()?.stopPrice, at(m, 1))
+    })
+
+    it.each(['stopLoss', 'takeProfit'] as const)('手动改 %s 以后自动规则停下，行情再走也不动', async (key) => {
+      const env = await hold(m)
+      const autoStop = { trailing: { unit: 'ticks', distance: ticks(m, 20), step: ticks(m, 10) } } as const
+      expect(env.protect({ takeProfit: at(m, 80), stopLoss: at(m, -20), autoStop })).toMatchObject({ ok: true })
+      expect(env.protect({ [key]: key === 'stopLoss' ? at(m, -25) : at(m, 90) })).toMatchObject({ ok: true })
+      const set = env.stop()!.stopPrice!
+      env.print(50)
+      same(env.stop()?.stopPrice, set)
+      expect(env.stop()?.exit?.watching).toBe(true)
+    })
+
+    it('止盈成交后止损一起撤，不会多卖', async () => {
+      const env = await hold(m)
+      expect(env.protect({ takeProfit: at(m, 20), stopLoss: at(m, -20) })).toMatchObject({ ok: true })
+      env.print(21)
+      env.print(-40)
+      expect(net(env, env.id)).toBe('0')
+      expect(live(env)).toEqual([])
+      expect(env.trades().filter((trade) => trade.side === 'sell')).toHaveLength(1)
+    })
+
+    it('止损写在现价上方当场拒绝，原来的保护不变', async () => {
+      const env = await hold(m)
+      expect(env.protect({ stopLoss: at(m, -20) })).toMatchObject({ ok: true })
+      expect(env.protect({ stopLoss: at(m, 20) }).ok).toBe(false)
+      same(env.stop()?.stopPrice, at(m, -20))
+    })
+  })
+
+  it('A 股 T+1：买入当天跌破不卖，第二天还在线下才卖', async () => {
+    const env = await hold(MARKETS[0], false)
+    expect(env.protect({ stopLoss: '9.8' })).toMatchObject({ ok: true })
+    env.print(-30)
+    expect(net(env, env.id)).toBe('200')
+    env.nextDay()
+    env.print(-30)
+    expect(net(env, env.id)).toBe('0')
+  })
+
+  it('A 股：跌停封死时止损卖不出去，打开才成交', async () => {
+    const env = await hold(MARKETS[0])
+    expect(env.protect({ stopLoss: '9.8' })).toMatchObject({ ok: true })
+    env.print(-100)
+    expect(net(env, env.id)).toBe('200')
+    env.print(-90)
+    expect(net(env, env.id)).toBe('0')
+  })
+
+  it('A 股：带止盈止损的买单不足一手、超过涨停价都拒绝，不留保护单', async () => {
+    const env = await setup()
+    const id = env.open('ashare')
+    env.print(STOCK, 10)
+    const exits = { takeProfit: '10.8', stopLoss: '9.2' }
+    expect(env.gateway.place({ ...buy(id, STOCK, '150', '10'), ...exits }, 'ui').ok).toBe(false)
+    expect(env.gateway.place({ ...buy(id, STOCK, '100', '11.01'), ...exits }, 'ui').ok).toBe(false)
+    expect(env.orders().filter((order) => order.state === 'working')).toEqual([])
+  })
+
+  it('永续：保护单都是只减仓，人先平掉一半，触发也只卖剩下的', async () => {
+    const env = await hold(MARKETS[1])
+    expect(env.protect({ stopLoss: '98' })).toMatchObject({ ok: true })
+    expect(env.gateway.place({ ...sell(env.id, PERP, '1'), reduceOnly: true }, 'ui').ok).toBe(true)
+    env.print(0)
+    expect(net(env, env.id)).toBe('1')
+    env.print(-30)
+    expect(net(env, env.id)).toBe('0')
+  })
+
+  it('分档：永续两档各卖各的；A 股分档当场说清只支持永续', async () => {
+    const env = await hold(MARKETS[1])
+    const levels = [
+      { qty: '1', takeProfit: '102', stopLoss: '98' },
+      { qty: '1', takeProfit: '104', stopLoss: '98' },
+    ]
+    expect(env.protect({ positionQty: '2', expectedExits: [], levels })).toMatchObject({ ok: true })
+    env.print(21)
+    expect(net(env, env.id)).toBe('1')
+    env.print(41)
+    expect(net(env, env.id)).toBe('0')
+    expect(live(env)).toEqual([])
+    const stock = await hold(MARKETS[0])
+    expect(
+      stock.protect({ positionQty: '200', expectedExits: [], levels: [{ qty: '100', stopLoss: '9.8' }] }),
+    ).toMatchObject({ ok: false, message: { id: 'execution.levels.paperOnly' } })
+  })
+})

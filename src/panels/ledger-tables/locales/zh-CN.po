@@ -343,6 +343,10 @@ msgstr "{name} · 滑点 {0} bp"
 msgid "{name}：{0}"
 msgstr "{name}：{0}"
 
+#: src/panels/ledger-tables/AutoStopFields.tsx
+msgid "{name}的单位"
+msgstr "{name}的单位"
+
 #. placeholder {0}: account.currency
 #: src/panels/ledger-tables/loss-limits-model.ts
 msgid "{otherCurrency, plural, other {# 项}}不是 {0}，没算（没有汇率）"
@@ -650,10 +654,17 @@ msgctxt "tooltip"
 msgid "代码.场所"
 msgstr "代码.场所"
 
+#. placeholder {0}: move.at
+#. placeholder {1}: move.stop
+#: src/panels/ledger-tables/AutoStopFields.tsx
+msgid "价到 {0}，止损移到 {1}。"
+msgstr "价到 {0}，止损移到 {1}。"
+
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 #: src/panels/ledger-tables/PendingDialog.tsx
 #: src/panels/ledger-tables/ProtectDialog.tsx
+#: src/panels/ledger-tables/ProtectionLevels.tsx
 #: src/panels/ledger-tables/trades-columns.tsx
 msgid "价格"
 msgstr "价格"
@@ -669,6 +680,10 @@ msgstr "价格停在 {time}"
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "价格和数量要写成十进制数，例：3262.8"
 msgstr "价格和数量要写成十进制数，例：3262.8"
+
+#: src/panels/ledger-tables/AutoStopFields.tsx
+msgid "价格每往有利方向走「每走」这么多，止损就跟着移「移动」这么多，可以移很多次。"
+msgstr "价格每往有利方向走「每走」这么多，止损就跟着移「移动」这么多，可以移很多次。"
 
 #: src/panels/ledger-tables/position-protect.ts
 msgid "价格要填正数"
@@ -719,6 +734,10 @@ msgstr "保护仓位"
 msgid "保证金余量"
 msgstr "保证金余量"
 
+#: src/panels/ledger-tables/AutoStopFields.tsx
+msgid "偏移"
+msgstr "偏移"
+
 #: src/panels/ledger-tables/LotRemindersDialog.tsx
 msgid "先勾上要设提醒的批次"
 msgstr "先勾上要设提醒的批次"
@@ -730,6 +749,10 @@ msgstr "先导出"
 #: src/panels/ledger-tables/ResetDialog.tsx
 msgid "先导出，再重置；或者明确选「放弃数据并重置」。"
 msgstr "先导出，再重置；或者明确选「放弃数据并重置」。"
+
+#: src/panels/ledger-tables/AutoStopFields.tsx
+msgid "先开止损，才能用自动保本和移动止损"
+msgstr "先开止损，才能用自动保本和移动止损"
 
 #. placeholder {0}: ask.orders.length
 #: src/panels/ledger-tables/SpotSaleFields.tsx
@@ -782,6 +805,10 @@ msgstr "全部成交"
 msgid "共 {0} 笔子单"
 msgstr "共 {0} 笔子单"
 
+#: src/panels/ledger-tables/ProtectDialog.tsx
+msgid "关掉自动"
+msgstr "关掉自动"
+
 #: src/panels/ledger-tables/OrderProgressCell.tsx
 msgid "关联或成交明细待核实"
 msgstr "关联或成交明细待核实"
@@ -809,8 +836,8 @@ msgid "最后一个定版点：{0} 收盘（{1}）。定版后只追加、不改
 msgstr "最后一个定版点：{0} 收盘（{1}）。定版后只追加、不改写，后来补记或删掉的成交记一条冲正"
 
 #: src/panels/ledger-tables/ProtectionLevels.tsx
-msgid "最多 4 档，同档止盈止损二选一成交。预估盈亏含开平手续费。"
-msgstr "最多 4 档，同档止盈止损二选一成交。预估盈亏含开平手续费。"
+msgid "最多 4 档，同档止盈止损二选一成交。"
+msgstr "最多 4 档，同档止盈止损二选一成交。"
 
 #: src/panels/ledger-tables/NavBenchmark.tsx
 msgid "最大回撤"
@@ -881,6 +908,10 @@ msgstr "净盈亏 ÷ 入场成本（开仓价 × 数量 + 开仓费）"
 msgid "出场均价"
 msgstr "出场均价"
 
+#: src/panels/ledger-tables/ProtectDialog.tsx
+msgid "出场方式"
+msgstr "出场方式"
+
 #: src/panels/ledger-tables/journal-columns.tsx
 msgid "出场时间"
 msgstr "出场时间"
@@ -900,6 +931,10 @@ msgstr "删除"
 #: src/panels/ledger-tables/LotRemindersDialog.tsx
 msgid "删除所选批次的提醒"
 msgstr "删除所选批次的提醒"
+
+#: src/panels/ledger-tables/ExitTemplates.tsx
+msgid "删除模板"
+msgstr "删除模板"
 
 #: src/panels/ledger-tables/ProtectionLevels.tsx
 msgid "删除第{n}档"
@@ -1322,6 +1357,10 @@ msgstr "填 {0}"
 msgid "填 {most}"
 msgstr "填 {most}"
 
+#: src/panels/ledger-tables/AutoStopFields.tsx
+msgid "填正数，保本的偏移要小于触发"
+msgstr "填正数，保本的偏移要小于触发"
+
 #: src/panels/ledger-tables/journal-columns.tsx
 #: src/panels/ledger-tables/NoteCell.tsx
 #: src/panels/ledger-tables/orders-columns.tsx
@@ -1354,6 +1393,14 @@ msgstr "外部下单：交易所里别处下的单"
 msgid "多"
 msgstr "多"
 
+#: src/panels/ledger-tables/ProtectDialog.tsx
+msgid "多级"
+msgstr "多级"
+
+#: src/panels/ledger-tables/ExitTemplates.tsx
+msgid "套用模板…"
+msgstr "套用模板…"
+
 #. placeholder {0}: bps.slice(1)
 #: src/panels/ledger-tables/OrderProgressCell.tsx
 msgid "好 {0} 基点"
@@ -1367,6 +1414,10 @@ msgstr "委托"
 #: src/panels/ledger-tables/OrderProgressCell.tsx
 msgid "子单"
 msgstr "子单"
+
+#: src/panels/ledger-tables/ExitTemplates.tsx
+msgid "存为模板"
+msgstr "存为模板"
 
 #: src/panels/ledger-tables/NavBenchmark.tsx
 msgid "定版"
@@ -1503,6 +1554,10 @@ msgstr "差 {0} 基点"
 #: src/panels/ledger-tables/LotRemindersDialog.tsx
 msgid "差 {0}{1}%"
 msgstr "差 {0}{1}%"
+
+#: src/panels/ledger-tables/AutoStopFields.tsx
+msgid "已保本。"
+msgstr "已保本。"
 
 #: src/panels/ledger-tables/AccountStrip.tsx
 #: src/panels/ledger-tables/position-risk.ts
@@ -2204,6 +2259,10 @@ msgstr "数量，不超过 {most}"
 msgid "数量，小于 {0}"
 msgstr "数量，小于 {0}"
 
+#: src/panels/ledger-tables/ProtectionLevels.tsx
+msgid "数量方式"
+msgstr "数量方式"
+
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "数量步长"
 msgstr "数量步长"
@@ -2395,6 +2454,10 @@ msgstr "本单"
 msgid "本品种持有"
 msgstr "本品种持有"
 
+#: src/panels/ledger-tables/AutoStopFields.tsx
+msgid "本机服务关掉后不再移动，止损单留在原价。"
+msgstr "本机服务关掉后不再移动，止损单留在原价。"
+
 #: src/panels/ledger-tables/position-close.ts
 #: src/panels/ledger-tables/position-protect.ts
 msgid "本机服务没装模拟盘场所，现在不能下单"
@@ -2492,23 +2555,29 @@ msgid "止损"
 msgstr "止损"
 
 #: src/panels/ledger-tables/ProtectDialog.tsx
+#: src/panels/ledger-tables/ProtectionLevels.tsx
 msgctxt "止盈止损腿"
 msgid "止损"
 msgstr "止损"
+
+#: src/panels/ledger-tables/ExitTemplates.tsx
+msgid "止损 {sl}{unit}"
+msgstr "止损 {sl}{unit}"
 
 #: src/panels/ledger-tables/LotRemindersDialog.tsx
 msgid "止损 %"
 msgstr "止损 %"
 
-#: src/panels/ledger-tables/ProtectionLevels.tsx
-msgid "止损价"
-msgstr "止损价"
+#: src/panels/ledger-tables/ProtectDialog.tsx
+msgid "止损会立刻触发，请核对方向和价格"
+msgstr "止损会立刻触发，请核对方向和价格"
 
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "止损限价"
 msgstr "止损限价"
 
 #: src/panels/ledger-tables/ProtectDialog.tsx
+#: src/panels/ledger-tables/ProtectionLevels.tsx
 msgid "止盈"
 msgstr "止盈"
 
@@ -2517,13 +2586,17 @@ msgctxt "持仓提醒"
 msgid "止盈"
 msgstr "止盈"
 
+#: src/panels/ledger-tables/ExitTemplates.tsx
+msgid "止盈 {tp}{unit}"
+msgstr "止盈 {tp}{unit}"
+
 #: src/panels/ledger-tables/LotRemindersDialog.tsx
 msgid "止盈 %"
 msgstr "止盈 %"
 
-#: src/panels/ledger-tables/ProtectionLevels.tsx
-msgid "止盈价"
-msgstr "止盈价"
+#: src/panels/ledger-tables/ProtectDialog.tsx
+msgid "止盈会立刻成交，请核对方向和价格"
+msgstr "止盈会立刻成交，请核对方向和价格"
 
 #: src/panels/ledger-tables/position-close.ts
 msgid "止盈止损"
@@ -2533,6 +2606,14 @@ msgstr "止盈止损"
 msgctxt "tooltip"
 msgid "止盈止损、止损单的触发价看哪种价；没有的写「—」"
 msgstr "止盈止损、止损单的触发价看哪种价；没有的写「—」"
+
+#: src/panels/ledger-tables/ExitTemplates.tsx
+msgid "止盈止损模板"
+msgstr "止盈止损模板"
+
+#: src/panels/ledger-tables/ProtectionLevels.tsx
+msgid "止盈止损的单位"
+msgstr "止盈止损的单位"
 
 #: src/panels/ledger-tables/ProtectDialog.tsx
 msgid "止盈止损随这张挂单成交生效。取消勾选可撤掉对应的止盈或止损。"
@@ -2595,6 +2676,10 @@ msgstr "每日定版净值"
 #: src/panels/ledger-tables/NavBenchmark.tsx
 msgid "每日定版净值与基准"
 msgstr "每日定版净值与基准"
+
+#: src/panels/ledger-tables/AutoStopFields.tsx
+msgid "每走"
+msgstr "每走"
 
 #: src/panels/ledger-tables/ProtectionLevels.tsx
 msgid "比例"
@@ -2711,7 +2796,10 @@ msgstr "浮动盈亏"
 msgid "浮动盈亏 {0} {1}"
 msgstr "浮动盈亏 {0} {1}"
 
-#: src/panels/ledger-tables/ProtectDialog.tsx
+#: src/panels/ledger-tables/AutoStopFields.tsx
+msgid "浮盈达到「触发」后，把止损移到开仓均价加「偏移」。只移一次。"
+msgstr "浮盈达到「触发」后，把止损移到开仓均价加「偏移」。只移一次。"
+
 #: src/panels/ledger-tables/ProtectionLevels.tsx
 msgid "添加档位"
 msgstr "添加档位"
@@ -2853,6 +2941,15 @@ msgstr "确认后，剩余 {0} 不受止盈止损保护。"
 msgid "确认后，用所列档位替换该仓位的现有止盈止损。剩余数量不设保护。"
 msgstr "确认后，用所列档位替换该仓位的现有止盈止损。剩余数量不设保护。"
 
+#: src/panels/ledger-tables/AutoStopFields.tsx
+msgid "移动"
+msgstr "移动"
+
+#: src/panels/ledger-tables/AutoStopFields.tsx
+#: src/panels/ledger-tables/ExitTemplates.tsx
+msgid "移动止损"
+msgstr "移动止损"
+
 #: src/panels/ledger-tables/CloseDialog.tsx
 #: src/panels/ledger-tables/journal-columns.tsx
 #: src/panels/ledger-tables/ProtectDialog.tsx
@@ -2886,6 +2983,14 @@ msgstr "第{n}档"
 msgid "第{n}档价格须符合最小价位"
 msgstr "第{n}档价格须符合最小价位"
 
+#: src/panels/ledger-tables/position-levels.ts
+msgid "第{n}档勾了止损，还没填好价格；不要止损就取消勾选"
+msgstr "第{n}档勾了止损，还没填好价格；不要止损就取消勾选"
+
+#: src/panels/ledger-tables/position-levels.ts
+msgid "第{n}档勾了止盈，还没填好价格；不要止盈就取消勾选"
+msgstr "第{n}档勾了止盈，还没填好价格；不要止盈就取消勾选"
+
 #: src/panels/ledger-tables/ProtectionLevels.tsx
 msgid "第{n}档数量"
 msgstr "第{n}档数量"
@@ -2907,8 +3012,12 @@ msgid "第{n}档比例"
 msgstr "第{n}档比例"
 
 #: src/panels/ledger-tables/position-levels.ts
-msgid "第{n}档需要同时填写止盈价和止损价"
-msgstr "第{n}档需要同时填写止盈价和止损价"
+msgid "第{n}档的价格要是正数"
+msgstr "第{n}档的价格要是正数"
+
+#: src/panels/ledger-tables/position-levels.ts
+msgid "第{n}档至少填止盈或止损"
+msgstr "第{n}档至少填止盈或止损"
 
 #: src/panels/ledger-tables/position-levels.ts
 msgid "等待最新价，暂不能确认分档保护"
@@ -2937,6 +3046,10 @@ msgstr "策略引擎正在启动…"
 #: src/panels/ledger-tables/NoAccounts.tsx
 msgid "策略引擎没有起来"
 msgstr "策略引擎没有起来"
+
+#: src/panels/ledger-tables/ProtectDialog.tsx
+msgid "简单"
+msgstr "简单"
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 msgid "类型"
@@ -3025,6 +3138,16 @@ msgstr "股票"
 msgid "自动"
 msgstr "自动"
 
+#: src/panels/ledger-tables/AutoStopFields.tsx
+#: src/panels/ledger-tables/ExitTemplates.tsx
+msgid "自动保本"
+msgstr "自动保本"
+
+#. placeholder {0}: stalled.fault
+#: src/panels/ledger-tables/ProtectDialog.tsx
+msgid "自动移动停了：{0}"
+msgstr "自动移动停了：{0}"
+
 #: src/panels/ledger-tables/ImportDialog.tsx
 msgid "自动识别"
 msgstr "自动识别"
@@ -3081,9 +3204,17 @@ msgstr "表格设置：列"
 msgid "要平的仓位"
 msgstr "要平的仓位"
 
+#: src/panels/ledger-tables/ProtectDialog.tsx
+msgid "观察模式：你手动改过止盈或止损，自动保本和移动止损先停着。"
+msgstr "观察模式：你手动改过止盈或止损，自动保本和移动止损先停着。"
+
 #: src/panels/ledger-tables/ImportSummary.tsx
 msgid "解析出"
 msgstr "解析出"
+
+#: src/panels/ledger-tables/AutoStopFields.tsx
+msgid "触发"
+msgstr "触发"
 
 #: src/panels/ledger-tables/orders-columns.tsx
 msgid "触发价类型"
@@ -3234,6 +3365,12 @@ msgstr "距离按最新价 {mark} 算（行情没给标记价）"
 #: src/panels/ledger-tables/position-risk.ts
 msgid "距离按标记价 {mark} 算"
 msgstr "距离按标记价 {mark} 算"
+
+#: src/panels/ledger-tables/AutoStopFields.tsx
+#: src/panels/ledger-tables/ExitTemplates.tsx
+#: src/panels/ledger-tables/ProtectionLevels.tsx
+msgid "跳"
+msgstr "跳"
 
 #. placeholder {0}: ask.booked
 #. placeholder {1}: ask.ccy
@@ -3439,6 +3576,7 @@ msgid "部分成交"
 msgstr "部分成交"
 
 #: src/panels/ledger-tables/NoAccounts.tsx
+#: src/panels/ledger-tables/ProtectDialog.tsx
 msgid "重新启动"
 msgstr "重新启动"
 
@@ -3454,6 +3592,10 @@ msgstr "重置台账"
 #: src/panels/ledger-tables/LedgerFrame.tsx
 msgid "重置台账…"
 msgstr "重置台账…"
+
+#: src/panels/ledger-tables/AutoStopFields.tsx
+msgid "金额"
+msgstr "金额"
 
 #: src/panels/ledger-tables/loss-limits-model.ts
 msgid "锁定"
@@ -3495,6 +3637,14 @@ msgstr "隐私模式开着：金额已隐藏，点一下显示"
 msgid "顺延"
 msgstr "顺延"
 
+#: src/panels/ledger-tables/ProtectionLevels.tsx
+msgid "预估盈亏不含手续费。"
+msgstr "预估盈亏不含手续费。"
+
 #: src/panels/ledger-tables/ProtectDialog.tsx
 msgid "预估盈亏含开平手续费"
 msgstr "预估盈亏含开平手续费"
+
+#: src/panels/ledger-tables/ProtectionLevels.tsx
+msgid "预估盈亏含开平手续费。"
+msgstr "预估盈亏含开平手续费。"

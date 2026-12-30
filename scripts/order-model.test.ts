@@ -652,10 +652,53 @@ async function enumerate(s: Seed, path: Action[], limit: number) {
   }
 }
 
+async function checkAutoStops(market: Market) {
+  for (const unit of ['ticks', 'percent'] as const)
+    for (const mode of ['保本', '追踪', '组合'] as const) {
+      const l = await lab({ ...market, long: 100, short: 0, today: 0 })
+      try {
+        const autoStop = {
+          ...(mode === '保本'
+            ? {}
+            : { trailing: { unit, distance: unit === 'ticks' ? '10' : '1', step: unit === 'ticks' ? '2' : '0.2' } }),
+          ...(mode === '追踪' ? {} : { breakeven: { unit: 'ticks' as const, after: '5', offset: '1' } }),
+        }
+        const apply = (price: string) =>
+          l.gateway.setProtection(l.account, market.ref, { stopLoss: price, takeProfit: '12', autoStop }, 'ui')
+        expect(apply('9.9')).toMatchObject({ ok: true })
+        let floor = 990,
+          done = false
+        for (const cents of [1001, 1004, 1006, 1005, 1016, 1014, 1017, 1024]) {
+          l.print(cents / 100, 100, 'unknown')
+          const candidate = 990 + Math.floor((cents - 1000) / 10) * 2
+          if (mode !== '保本' && candidate > floor) floor = candidate
+          if (!done && mode !== '追踪' && cents >= 1005) {
+            done = true
+            floor = Math.max(floor, 1001)
+          }
+          const sl = l.orders().find((o) => o.type === 'stop')!
+          expect(Number(sl.stopPrice)).toBe(floor / 100)
+          expect(!!sl.exit?.breakevenDone).toBe(done)
+          const before = [l.venue(), l.orders()]
+          const rejected = l.run(2, () =>
+            l.gateway.setProtection(l.account, market.ref, { takeProfit: '13', stopLoss: '9', autoStop: null }, 'ui'),
+          )
+          expect(rejected.injected).toBe(true)
+          expect(rejected.result.ok).toBe(false)
+          expect([l.venue(), l.orders()]).toEqual(before)
+        }
+        l.print(floor / 100, 100, 'unknown')
+        expect(l.settle().map((t) => t.qty)).toEqual(['100'])
+      } finally {
+        l.dispose()
+      }
+    }
+}
 test(
   deep ? 'deep order model' : 'quick order model',
   async () => {
     expect(Number.isSafeInteger(runs) && runs > 0, 'ORDER_RUNS').toBe(true)
+    await checkAutoStops(markets[4]!)
     for (const market of markets.filter((m) => m.kind !== 'stock')) {
       const l = await lab({ ...market, long: 7, short: market.hedge ? 3 : 0, today: 0 })
       try {

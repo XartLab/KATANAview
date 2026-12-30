@@ -473,7 +473,10 @@ describe('交易所：下单时就带了腿的入场单，改交易所侧那一�
     const result = env.gateway.setBrackets(entryId, { takeProfit: '110', stopLoss: '96' }, 'ui')
     const [tp] = result.ok ? result.ids! : []
     expect(env.brackets).toEqual([
-      { entry: entryId, legs: { takeProfit: { id: tp, price: '110' }, stopLoss: { id: sl, stopPrice: '96' } } },
+      {
+        entry: entryId,
+        legs: { takeProfit: { id: tp, price: '110', fresh: true }, stopLoss: { id: sl, stopPrice: '96' } },
+      },
     ])
     expect(env.order(tp)).toMatchObject({ exchangeOrderId: `bracket:${entryId}`, parentId: entryId })
     expect(env.gateway.setBrackets(entryId, { takeProfit: null }, 'ui')).toMatchObject({ ok: false, code: 'venue' })

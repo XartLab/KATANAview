@@ -126,6 +126,23 @@ describe('OKX 模拟盘下单（A：场所骨架、限价市价、撤单改单�
     })
   })
 
+  it.each([
+    [false, '50000'],
+    [true, '49000'],
+  ])('改单没有回话（交易所处理了：%s）：查到实际委托就放开，能接着改（#3563）', async (process, actual) => {
+    const t = await start()
+    const placed = await t.placeReady({ price: '50000' })
+    await until(() => t.orders().some((order) => order.exchangeOrderId?.startsWith('FO')), '委托号认领')
+    t.okx.account.dropNextResponse('/api/v5/trade/amend-order', { process })
+    expect((await t.send('order.amend', { order: placed.id, patch: { price: '49000' } })).ok).toBe(true)
+    await until(() => t.orders()[0].comment?.includes('改单没有回话') === true, '查到实际委托')
+    expect(t.orders()[0]).toMatchObject({ price: actual, state: 'working' })
+    expect((await t.send('order.amend', { order: placed.id, patch: { price: '48000' } })).ok).toBe(true)
+    await until(() => t.orders()[0].price === '48000', '第二次改单生效')
+    // 掐断前没处理的那次不计数；没有自动重发
+    expect(posts(t.okx, '/api/v5/trade/amend-order')).toHaveLength(process ? 2 : 1)
+  })
+
   it('改单：改价发 amend-order（按 clOrdId），推送回来台账里的价变了', async () => {
     const t = await start()
     const placed = await t.placeReady({ price: '50000' })
@@ -347,6 +364,25 @@ describe('止盈止损是一对 OCO（语义照 OKX 的 TP/SL，官方文档没�
     expect(posts(t.okx, '/api/v5/trade/cancel-algos').map((item) => item.body)).toEqual([
       [{ instId: INST, algoClOrdId: clientOrderIdOf(tp2) }],
     ])
+  })
+
+  it('入场已成交，改止损走共用的算法单号，只修改止损一侧', async () => {
+    const t = await start()
+    const placed = await t.placeReady({ type: 'market', qty: '0.02', takeProfit: '65000', stopLoss: '58000' })
+    const [, tp, sl] = (placed as { ids?: string[] }).ids!
+    await until(() => t.trades().length === 1, '开仓成交')
+    expect(await t.send('order.amend', { order: sl, patch: { stopPrice: '59000' } })).toMatchObject({ ok: true })
+    await until(() => t.orders().find((item) => item.id === sl)?.stopPrice === '59000', '确认止损改价')
+    expect(posts(t.okx, '/api/v5/trade/amend-algos').map((item) => item.body)).toEqual([
+      {
+        instId: INST,
+        algoClOrdId: clientOrderIdOf(tp),
+        newSlTriggerPx: '59000',
+        newSlOrdPx: '-1',
+        newSlTriggerPxType: 'last',
+      },
+    ])
+    expect(t.orders().find((item) => item.id === tp)?.price).toBe('65000')
   })
 
   it('一张触发成交：对侧的子单在台账里作废；交易所那项触发后自己结束了，不再发撤算法单的请求', async () => {
@@ -1551,9 +1587,9 @@ describe('挂着的入场单上后挂止盈止损（order.brackets）', () => {
     })
     expect(posts(t.okx, '/api/v5/trade/order-algo')[0].body).toMatchObject({
       side: 'sell',
-      ordType: 'trigger',
-      triggerPx: '48000',
-      orderPx: '-1',
+      ordType: 'conditional',
+      slTriggerPx: '48000',
+      slOrdPx: '-1',
       sz: '4',
       reduceOnly: true,
     })
@@ -1638,8 +1674,8 @@ describe('止盈止损的触发价类型（OKX attachAlgoOrds 的 tpTriggerPxTyp
     t.okx.account.setPosition({ posId: 'P-BTC-USDT-SWAP-net', instId: INST, pos: '4', avgPx: '50000' })
     await received(t.okx, '/api/v5/trade/order-algo')
     expect(posts(t.okx, '/api/v5/trade/order-algo')[0].body).toMatchObject({
-      triggerPx: '48000',
-      triggerPxType: 'mark',
+      slTriggerPx: '48000',
+      slTriggerPxType: 'mark',
     })
   })
 

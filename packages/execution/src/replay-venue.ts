@@ -180,6 +180,7 @@ export type ReplayVenueDeps = {
   /** 页面标记：账户绑定的回放必须带它。 */
   token: string
   triggered: (id: string) => boolean
+  moveStop?: (id: string, seen: Dec, tick: Dec, parentCost: Dec | null) => Dec | null
   /** triggeredDay 见 Order.triggeredDay。 */
   trigger: (id: string, triggered: boolean, triggeredDay?: string) => void
   /** 收下一张单：它排队的号（回放）、是吃单还是挂着，存进台账，接回来时照旧。 */
@@ -215,6 +216,7 @@ export function createReplayVenue({
   specOf,
   token,
   triggered,
+  moveStop,
   trigger,
   onAccepted,
   paper,
@@ -224,6 +226,14 @@ export function createReplayVenue({
 }: ReplayVenueDeps): ReplayVenue {
   let stopped: Message | null = null
   const slots = new Map<string, Slot>()
+  function follow(order: EngineOrder, seen: Dec, tick: Dec) {
+    if (!moveStop || order.type !== 'stop') return
+    const slot = slots.get(order.id)
+    const parent = slot?.link === 'bracket' && slot.parentId ? slots.get(slot.parentId) : null
+    const cost = parent?.cost.gt(0) && parent.order.filled.gt(0) ? parent.cost.div(parent.order.filled) : null
+    const next = moveStop(order.id, seen, tick, cost)
+    if (next) order.stop = next
+  }
   const configs = new Map<string, AccountVenueConfig>()
   const tapes = new Map<
     string,
@@ -244,7 +254,12 @@ export function createReplayVenue({
     }
   >()
   const listeners = new Set<(update: VenueUpdate) => void>()
-  const priceListeners = new Set<(instrument: string) => void>()
+  const priceListeners = new Set<(instrument: string, prices: { last: string | null; mark: string | null }) => void>()
+  function notifyPrice(instrument: string, tape: Tape) {
+    if (!priceListeners.size) return
+    const prices = { last: tape.last ? canon(tape.last) : null, mark: tape.book.mark ? canon(tape.book.mark) : null }
+    for (const listener of priceListeners) listener(instrument, prices)
+  }
   /** 每个回放账户每个品种已经撮合到哪一刻（含）：行情按它接着取，吃完才往前推（决策记录 0032）。 */
   const matched = new Map<string, Record<string, number>>()
   /** 每一段回放里场所最后见到的逐笔的时刻（暂停会话时记到账户上）。 */
@@ -873,7 +888,9 @@ export function createReplayVenue({
         const { order } = slot
         if (slot.session !== now.session || slot.instrument !== instrument || !isLive(slot)) continue
         if (order.triggerOn !== 'mark' || order.triggered || time <= order.activeFrom) continue
-        if (!triggerReached(order, mark) || perpRoom(order).lte(0)) continue
+        if (perpRoom(order).lte(0)) continue
+        follow(order, mark, dec(specOf(instrument)!.tickSize))
+        if (!triggerReached(order, mark)) continue
         order.triggered = true
       }
       forceOut(tape, instrument, '', now.time, () => {})
@@ -962,6 +979,7 @@ export function createReplayVenue({
             watched ? perpRoom : paperRoom(mine, net, settled?.qty ?? null),
             watched ? (fill) => record(fill, fills, recorded, liquidation) : undefined,
             paper ? accountId : '',
+            follow,
           ),
         )
         for (const hit of hits) record(hit, fills, touched)
@@ -1022,7 +1040,7 @@ export function createReplayVenue({
     expireThrough(session, owner, instrument, through, touched)
     flush(through ?? lastTrade)
     // 成交先进台账再说价变了：听的人这时算的是成交以后的账户
-    if (tape.last !== was.last || tape.book !== was.book) for (const listener of priceListeners) listener(instrument)
+    if (tape.last !== was.last || tape.book !== was.book) notifyPrice(instrument, tape)
   }
 
   /** 永续按同一根 K 线的撮合队列走，路径跨过强平线时先处理强平。 */
@@ -1077,6 +1095,7 @@ export function createReplayVenue({
         noting(mine, touched, (recorded) =>
           matcher.step(k, round, {
             roles: true,
+            moveStop: follow,
             room: perpRoom,
             execute: (fill) => record(fill, fills, recorded, liquidation),
             before: (point) => {
@@ -1143,6 +1162,7 @@ export function createReplayVenue({
             rivals,
             undefined,
             legs,
+            follow,
           ),
         )
         rounds.push({ accountId, live: every, net })
@@ -1154,7 +1174,7 @@ export function createReplayVenue({
     expireThrough(session, owner, instrument, through, touched)
     advance(owner, instrument, through ?? lastBar)
     if (touched.size > 0 || fills.length > 0) emit({ fills, orders: [...touched].map((slot) => changeOf(slot)) })
-    if (raws.length > 0) for (const listener of priceListeners) listener(instrument)
+    if (raws.length > 0) notifyPrice(instrument, tape)
   }
 
   const emit = (update: VenueUpdate) => {
@@ -1219,7 +1239,7 @@ export function createReplayVenue({
         // 模拟盘的行情断了还照旧撮合（没有新的成交价就不撮合），只把手上的价标成「停在那一刻」
         if (entry.down === (state !== null)) return
         entry.down = state !== null
-        for (const listener of priceListeners) listener(instrument)
+        notifyPrice(instrument, entry)
         return
       }
       if (JSON.stringify(entry.feed) === JSON.stringify(state)) return
@@ -1540,6 +1560,7 @@ export function createReplayVenue({
       if (patch.stopPrice !== undefined && order.type !== 'stop' && order.type !== 'stop_limit')
         return reject('invalid', /*i18n*/ { id: 'execution.venue.noTriggerPrice', message: '这张订单没有触发价' })
       const extra: Partial<VenueOrderChange> = {}
+      if (patch.exit) extra.exit = patch.exit
       if (patch.qty !== undefined) {
         const qty = dec(patch.qty)
         if (qty.lt(order.filled) || qty.lte(0))

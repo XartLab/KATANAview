@@ -22,6 +22,7 @@ export type TradeBarProps = {
   /** 块上的价：卖写买一、买写卖一，没有盘口写最新价；都没有是 null。 */
   prices: Record<TradeSide, string | null>
   qty: TradeQtyProps
+  clickTrading?: { checked: boolean; onChange: (checked: boolean) => void }
   /** 下不了单的原因（未连接、没有价）；块照样能聚焦，悬停写原因。 */
   blocked?: string
   /** 一股都卖不了（现货、股票不能卖空）时的原因：卖出块照样摆着，灰掉、悬停写它。 */

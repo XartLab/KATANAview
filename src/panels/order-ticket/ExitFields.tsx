@@ -5,7 +5,7 @@ import { PROTECTION_WATCH_MODES, type ProtectionWatchMode, type TriggerPxType } 
 import { Button } from '../../ui/Button'
 import { Checkbox } from '../../ui/Checkbox'
 import { Select } from '../../ui/Select'
-import type { ExitStrategyTemplate } from './exit-templates'
+import type { ExitStrategyTemplate } from '../ledger-tables/exit-templates'
 import { StepField } from './StepField'
 
 // 开仓页的「止盈止损」（照 OKX 网页下单区与 ATAS Exit Strategy #844）：
@@ -32,6 +32,7 @@ export interface ExitField {
 
 /** Props for ExitFields. */
 export interface ExitFieldsProps {
+  readonly automation?: React.ReactNode
   readonly on: boolean
   readonly onToggle: (on: boolean) => void
   /** 计划委托不带止盈止损（触发后再从图上仓位线拖），勾选灰着并写原因。 */
@@ -60,6 +61,7 @@ export function ExitFields({
   disabled,
   takeProfit,
   stopLoss,
+  automation,
   percentMode = false,
   onTogglePercentMode,
   watchMode = 'last',
@@ -137,6 +139,7 @@ export function ExitFields({
           )}
           {row(t`止盈`, takeProfit)}
           {row(t`止损`, stopLoss)}
+          {automation}
           {onWatchMode && (
             <div className="kc-ot-block">
               <span className="kc-ot-label">{t`监控价基准`}</span>

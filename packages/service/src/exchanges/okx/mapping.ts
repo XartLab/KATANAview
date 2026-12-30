@@ -30,6 +30,7 @@ export type OkxMeta = {
   minSz?: number
   /** 最小价位（tickSz）有几位小数。 */
   priceDecimals?: number
+  tickSize?: number
 }
 
 /**
@@ -120,6 +121,7 @@ export function toInstrument(raw: OkxInstrument): { instrument: Instrument; meta
       ...(lot === null ? {} : { lotSz: lot }),
       ...(min === null ? {} : { minSz: min }),
       priceDecimals: decimals(raw.tickSz),
+      tickSize,
     },
   }
 }

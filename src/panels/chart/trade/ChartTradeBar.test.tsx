@@ -58,7 +58,8 @@ describe('图例下面的快捷买卖（照 TradingView 2026-12 版）', () => {
     expect(html.indexOf('is-sell')).toBeLessThan(html.indexOf('kc-trade-qty-text'))
     expect(html.indexOf('kc-trade-qty-text')).toBeLessThan(html.indexOf('is-buy'))
     expect(html).toMatch(/<button[^>]*class="kc-trade-qty-text"[^>]*>1<\/button>/)
-    expect(html).not.toContain('<input')
+    expect(html).toContain('role="checkbox"')
+    expect(html).toContain('aria-checked="false"')
   })
 
   it.each([

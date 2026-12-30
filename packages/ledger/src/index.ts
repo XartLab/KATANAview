@@ -3,6 +3,7 @@
 // 浏览器里的存储（IndexedDB、BroadcastChannel）留在应用的 src/ledger 里，经 createLedger 的 open / channel 接进来。
 // test-data.ts 是测试用的样本成交，走 @katanaview/ledger/testing，产品代码不许引入。
 export * from './actions.ts'
+export * from './auto-stop.ts'
 export * from './backup.ts'
 export * from './daily-nav.ts'
 export * from './data.ts'

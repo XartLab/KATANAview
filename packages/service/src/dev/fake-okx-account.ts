@@ -384,7 +384,10 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
                   algoClOrdId: found.algoClOrdId,
                   instId: found.instId,
                   state: found.state,
-                  ordType: found.algoId === undefined ? 'oco' : 'trigger',
+                  ordType: found.triggerPx ? 'trigger' : found.tpTriggerPx && found.slTriggerPx ? 'oco' : 'conditional',
+                  slTriggerPx: found.slTriggerPx,
+                  tpTriggerPx: found.tpTriggerPx,
+                  sz: found.sz,
                   triggerPx: found.triggerPx,
                   ordPx: found.orderPx,
                   ...(found.actualSide ? { actualSide: found.actualSide } : {}),
@@ -635,6 +638,8 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
     const posSide = typeof raw.posSide === 'string' ? raw.posSide : undefined
     const fail = (code: string, msg: string) => failure(code, msg, { algoId: '', algoClOrdId })
     const tpSl = raw.ordType === 'oco' || raw.ordType === 'conditional'
+    // 计划单不收只减仓（2026-12-29 OKX 模拟盘实测 XAU-USDT-SWAP）
+    if (raw.ordType === 'trigger' && raw.reduceOnly === true) return fail('51205', 'Reduce Only is not available.')
     const sides = [raw.tpTriggerPx, raw.slTriggerPx].filter((px) => Number(px) > 0).length
     if (
       !instId ||
@@ -646,7 +651,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
     if (!tpSl && !(Number(raw.triggerPx) > 0)) return fail('51000', 'Parameter error')
     if (!/^[A-Za-z][A-Za-z0-9]{0,31}$/.test(algoClOrdId)) return fail('51000', 'Invalid algoClOrdId')
     if (algos.has(algoClOrdId)) return fail('51016', 'Duplicated client order ID')
-    const orderPx = tpSl ? '-1' : String(raw.orderPx ?? '')
+    const orderPx = String((tpSl ? (raw.slOrdPx ?? raw.tpOrdPx) : raw.orderPx) ?? '')
     if (orderPx !== '-1' && !(Number(orderPx) > 0)) return fail('51000', 'Parameter orderPx error')
     if (instId.endsWith('-SWAP') && config.acctLv === '1')
       return fail('51010', "You can't complete this request under your current account mode")
@@ -710,20 +715,24 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
           algoClOrdId?: string
           algoId?: string
           newSz?: string
+          newSlTriggerPx?: string
+          newTpTriggerPx?: string
           newTriggerPx?: string
           newOrdPx?: string
         }
         const key = raw.algoClOrdId ?? [...algos.values()].find((item) => item.algoId === raw.algoId)?.algoClOrdId ?? ''
         const algo = algos.get(key)
-        if (!algo || algo.algoId === undefined || algo.state !== 'live')
+        if (!algo || algo.state !== 'live')
           return failure('51000', 'Algo order does not exist', { algoId: raw.algoId ?? '', algoClOrdId: key })
         algos.set(key, {
           ...algo,
           ...(raw.newSz ? { sz: raw.newSz } : {}),
+          ...(raw.newSlTriggerPx ? { slTriggerPx: raw.newSlTriggerPx } : {}),
+          ...(raw.newTpTriggerPx ? { tpTriggerPx: raw.newTpTriggerPx } : {}),
           ...(raw.newTriggerPx ? { triggerPx: raw.newTriggerPx } : {}),
           ...(raw.newOrdPx ? { orderPx: raw.newOrdPx } : {}),
         })
-        return success({ algoId: algo.algoId, algoClOrdId: key })
+        return success({ algoId: algoIdOf(algo), algoClOrdId: key })
       }
       case '/api/v5/trade/order':
         return place(parsed as Record<string, unknown>)

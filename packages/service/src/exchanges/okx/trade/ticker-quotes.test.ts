@@ -56,6 +56,34 @@ describe('到达价的行情（tickers 与标记价，#1992）', () => {
     expect(quotes.get('X')?.last).toBe('3')
   })
 
+  it('最新价和标记价各自变化时通知，断线丢弃旧价，取消监听后不再通知', () => {
+    const rig = fakeStream()
+    const marks = createMarkPrices(rig.stream)
+    const quotes = createTickerQuotes(rig.stream)
+    const changes: (string | null)[][] = []
+    const record = (id: string) => changes.push([id, quotes.get(id)?.last ?? null, marks.price(id)])
+    const offMark = marks.onPrice(record)
+    const offLast = quotes.onPrice(record)
+    marks.watch('X')
+    quotes.watch('X')
+    rig.push('tickers', 'X', [{ last: '10' }, { last: '10', bidPx: '9' }])
+    rig.push('mark-price', 'X', [{ markPx: '11' }, { markPx: '12' }])
+    rig.link('down')
+    expect(marks.at('X')).toBeNull()
+    rig.link('up')
+    rig.push('tickers', 'X', [{ last: '10' }])
+    offMark()
+    offLast()
+    rig.push('mark-price', 'X', [{ markPx: '15' }])
+    rig.push('tickers', 'X', [{ last: '13' }])
+    expect(changes).toEqual([
+      ['X', '10', null],
+      ['X', '10', '11'],
+      ['X', '10', '12'],
+      ['X', '10', null],
+    ])
+  })
+
   it('标记价记收到的时刻，和最新成交价分开', () => {
     const rig = fakeStream()
     let clock = 100
