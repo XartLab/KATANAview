@@ -251,7 +251,8 @@ test('J06 交易首屏在本机模拟盘挂限价单并从账户撤单', async (
   await page.getByRole('button', { name: '新建', exact: true }).click()
   await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
   await page.getByRole('menuitem', { name: '交易', exact: true }).click()
-  await expect(orderTicket.getByRole('tab', { name: '限价', exact: true })).toHaveAttribute('aria-selected', 'true')
+  // 上次选的是市价，新开的下单面板沿用，不退回限价
+  await expect(orderTicket.getByRole('tab', { name: '市价', exact: true })).toHaveAttribute('aria-selected', 'true')
   await expect(ticket).toContainText('SIM1USDT.P')
   await expect(account.getByRole('tab', { name: /^仓位/ })).toHaveText(/仓位\s*1/)
 })

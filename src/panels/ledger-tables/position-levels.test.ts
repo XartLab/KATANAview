@@ -7,6 +7,7 @@ import { draftFrom } from './position-protect'
 import {
   distanceOf,
   fromPercent,
+  guardGap,
   levelSnapshot,
   percentage,
   planLevels,
@@ -161,4 +162,15 @@ it.each([
   expect(planLevels([switched], snapshot, spec, '110').error).toContain(name)
   // 取消勾选才是不要这一边
   expect(planLevels([{ ...row, text: undefined }], snapshot, spec, '110').error).toBeNull()
+})
+
+it('加仓后止盈止损没跟上：说出哪一边、护住多少；都护住或没设不说', () => {
+  const level = (qty: string, takeProfit: string, stopLoss: string) => ({ qty, takeProfit, stopLoss })
+  expect(guardGap([level('0.5', '120', '90')], '1')).toEqual({ leg: 'both', qty: '0.5' })
+  expect(guardGap([level('0.5', '120', '90')], '-1')).toEqual({ leg: 'both', qty: '0.5' })
+  expect(guardGap([level('0.4', '', '90'), level('1', '120', '')], '1')).toEqual({ leg: 'stopLoss', qty: '0.4' })
+  expect(guardGap([level('0.4', '120', '90'), level('0.6', '', '85')], '1')).toEqual({ leg: 'takeProfit', qty: '0.4' })
+  expect(guardGap([level('0.4', '120', '90'), level('0.6', '130', '85')], '1')).toBeNull()
+  expect(guardGap([level('1', '', '90')], '1')).toBeNull()
+  expect(guardGap([], '1')).toBeNull()
 })

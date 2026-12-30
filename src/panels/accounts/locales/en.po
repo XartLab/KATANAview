@@ -817,6 +817,15 @@ msgstr "View"
 msgid "查看 {0} 的原委托"
 msgstr "View the original {0} order"
 
+#: src/panels/accounts/account-labels.ts
+msgid "止损"
+msgstr "Stop"
+
+#. placeholder {0}: gap.qty
+#: src/panels/accounts/AccountPanel.tsx
+msgid "止损只护住 {0} / {held}"
+msgstr "SL covers only {0} / {held}"
+
 #: src/panels/accounts/BitOrders.tsx
 msgid "止损市价"
 msgstr "Stop market"
@@ -826,6 +835,15 @@ msgid "止损限价"
 msgstr "Stop limit"
 
 #: src/panels/accounts/account-labels.ts
+msgid "止盈"
+msgstr "Take profit"
+
+#. placeholder {0}: gap.qty
+#: src/panels/accounts/AccountPanel.tsx
+msgid "止盈只护住 {0} / {held}"
+msgstr "TP covers only {0} / {held}"
+
+#: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/OrderBracketsButton.tsx
 msgid "止盈止损"
 msgstr "TP/SL"
@@ -833,6 +851,11 @@ msgstr "TP/SL"
 #: src/panels/accounts/AccountPanel.tsx
 msgid "止盈止损 1 档"
 msgstr "TP/SL · 1 level"
+
+#. placeholder {0}: gap.qty
+#: src/panels/accounts/AccountPanel.tsx
+msgid "止盈止损只护住 {0} / {held}"
+msgstr "TP/SL covers only {0} / {held}"
 
 #: src/panels/accounts/OldFeesNote.tsx
 msgid "永续现在按现货费率收：{now}。"

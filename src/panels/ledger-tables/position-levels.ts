@@ -69,6 +69,21 @@ export function levelSnapshot(
   return { levels: [...groups.values()], positionQty, expectedExits }
 }
 
+/** 止盈止损没护住整个仓位（加仓后数量没跟上）：哪一边、护住多少。都护住了、或那一边根本没设是 null。止损先说。 */
+export function guardGap(
+  levels: readonly Pick<Level, 'qty' | 'takeProfit' | 'stopLoss'>[],
+  positionQty: string,
+): { leg: Leg | 'both'; qty: string } | null {
+  const held = dec(positionQty).abs()
+  const short = (['stopLoss', 'takeProfit'] as const).flatMap((leg) => {
+    const own = levels.filter((level) => level[leg])
+    const qty = own.reduce((sum, level) => sum.plus(level.qty), dec('0'))
+    return own.length > 0 && qty.lt(held) ? [{ leg, qty: qty.toFixed() }] : []
+  })
+  if (short.length === 2 && short[0].qty === short[1].qty) return { leg: 'both', qty: short[0].qty }
+  return short[0] ?? null
+}
+
 /** 离均价的距离（跳数或百分比，往赚钱的方向为止盈的正、往亏钱的方向为止损的正）换成价；换不出是空串。 */
 export function priceFrom(leg: Leg, text: string, unit: ExitUnit, ref: string | null, long: boolean, tick: string) {
   if (unit === 'price') return text

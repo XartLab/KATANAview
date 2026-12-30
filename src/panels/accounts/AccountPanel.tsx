@@ -31,7 +31,7 @@ import { formatMoneyAmount, formatPrice, formatQty, type Account, type Ledger, t
 import { OrderBracketsButton } from './OrderBracketsButton'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
-import { levelSnapshot } from '../ledger-tables/position-levels'
+import { guardGap, levelSnapshot } from '../ledger-tables/position-levels'
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import { isLiquidation, pricingText, pricingTitle, tradeSideText } from '../ledger-tables/ledger-view'
 import { IntradayMark } from '../ledger-tables/IntradayMark'
@@ -268,23 +268,31 @@ export function AccountPanel({
       [showProtection, accountId],
     ),
   )
-  const protection = new Map<string, string>()
+  const protection = new Map<string, { text: string; short: boolean }>()
   if (showProtection) {
     for (const { id, closeLeg } of positions) {
       if (!closeLeg) continue
       const { levels } = levelSnapshot(exits.get(closeLeg.instrument) ?? [], closeLeg, closeLeg.qty)
       const count = levels.length
+      const gap = guardGap(levels, closeLeg.qty)
+      const held = closeLeg.qty.replace(/^-/, '')
       const status =
-        count === 0
-          ? t`未设保护`
-          : count > 1
-            ? t`保护 ${count} 档`
-            : !levels[0]!.stopLoss
-              ? t`仅止盈`
-              : !levels[0]!.takeProfit
-                ? t`仅止损`
-                : t`止盈止损 1 档`
-      protection.set(id, status)
+        gap !== null
+          ? gap.leg === 'both'
+            ? t`止盈止损只护住 ${gap.qty} / ${held}`
+            : gap.leg === 'stopLoss'
+              ? t`止损只护住 ${gap.qty} / ${held}`
+              : t`止盈只护住 ${gap.qty} / ${held}`
+          : count === 0
+            ? t`未设保护`
+            : count > 1
+              ? t`保护 ${count} 档`
+              : !levels[0]!.stopLoss
+                ? t`仅止盈`
+                : !levels[0]!.takeProfit
+                  ? t`仅止损`
+                  : t`止盈止损 1 档`
+      protection.set(id, { text: status, short: gap !== null })
     }
   }
   if (!bit && account.external?.provider === 'bit')

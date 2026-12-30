@@ -23,6 +23,7 @@ import {
   oddLot,
   formatQty,
 } from '@katanaview/ledger'
+import { TicketTypeMemory } from './TicketTypeMemory'
 import type { SessionPhase } from '@katanaview/market/rules'
 import type { TicketPrice } from '../kit/order/ticket-price'
 import type { OrderRequest } from '../../execution/client'
@@ -626,6 +627,7 @@ export function PaperOrderTicket({
             </div>,
             chart.stopRow,
           )}
+        {!(margin && !setting && !blocked) && <TicketTypeMemory />}
         {noSell && <BlockedSell root={chart.root} label={labels.sell} reason={noSellableNote(noSell)} />}
         {closeLater && !locked && (
           <p role="status" className="kc-ot-fees" data-slot="ticket-close-later">
