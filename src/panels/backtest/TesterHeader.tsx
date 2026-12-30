@@ -4,12 +4,15 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuTrigger,
   MenuItemLabel,
 } from '@katana-ui/react'
 import { reportStats } from '@katanaview/market/backtest-stats'
 import { Eye, EyeOff, ChevronDown, Info, Settings2, Ellipsis } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { formatDate } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { IconButton, iconButtonClass } from '../../ui/IconButton'
@@ -18,7 +21,7 @@ import { percent } from '../kit/number-text'
 import type { StrategyRun } from '../kit/order/strategy-runs'
 import type { PanelInstance } from '../kit/types'
 import { usePanelHost } from '../kit/host'
-import { changeTesterView, useTesterView } from '../kit/order/tester-view'
+import { changeTesterView, useTesterView, type MarkerStyle } from '../kit/order/tester-view'
 import { Spark } from './TesterPerformance'
 
 export type ReportTool = 'exits' | 'monteCarlo' | 'monthly'
@@ -82,8 +85,6 @@ export function TesterHeader({
   const tools = useReportTools()
   const zone = useDisplayZone()
   const host = usePanelHost()
-  const [menu, setMenu] = useState<string | null>(null)
-  const [left, setLeft] = useState(0)
   const { markers = {} } = useTesterView(run.chartId)
   const current = markers[run.layerId] ?? { hidden: false, style: 'arrow' }
   const end = run.times.at(-1)
@@ -92,21 +93,8 @@ export function TesterHeader({
     changeTesterView(run.chartId, { comparing })
     return () => changeTesterView(run.chartId, { comparing: false, hover: undefined, projection: undefined })
   }, [run.chartId, comparing])
-  useEffect(() => {
-    if (!menu) return
-    const close = (e: PointerEvent) => {
-      if (!(e.target instanceof Element && e.target.closest('.kc-tester-menu,.kc-tester-more'))) setMenu(null)
-    }
-    document.addEventListener('pointerdown', close)
-    return () => document.removeEventListener('pointerdown', close)
-  }, [menu])
   return (
-    <div
-      className="kc-tester-head"
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') setMenu(null)
-      }}
-    >
+    <div className="kc-tester-head">
       <div className="kc-tester-tabs">
         {runs.map((item) => {
           const layer = charts.find((c) => c.id === item.chartId)?.config.layers.find((l) => l.id === item.layerId)
@@ -117,9 +105,15 @@ export function TesterHeader({
               : null
           return (
             <div key={item.key} data-active={run.key === item.key}>
-              <button type="button" aria-pressed={run.key === item.key} title={name} onClick={() => select(item.key)}>
+              <Button
+                variant="ghost"
+                className="h-auto"
+                aria-pressed={run.key === item.key}
+                title={name}
+                onClick={() => select(item.key)}
+              >
                 <strong>{name}</strong> <span>{percent(stats?.totalReturn ?? null)}</span>
-              </button>
+              </Button>
               <IconButton
                 label={layer?.hidden ? t`显示策略` : t`隐藏策略`}
                 onClick={() =>
@@ -128,77 +122,71 @@ export function TesterHeader({
               >
                 {layer?.hidden ? <EyeOff size={14} /> : <Eye size={14} />}
               </IconButton>
-              <span className="kc-tester-more">
-                <IconButton
-                  label={t`策略菜单`}
-                  aria-expanded={menu === item.key}
-                  onClick={(event) => {
-                    const head = event.currentTarget.closest('.kc-tester-head')!
-                    setLeft(
-                      Math.max(
-                        8,
-                        event.currentTarget.getBoundingClientRect().right - head.getBoundingClientRect().left - 145,
-                      ),
-                    )
-                    select(item.key)
-                    setMenu(menu === item.key ? null : item.key)
-                  }}
-                >
+              <DropdownMenu
+                modal={false}
+                onOpenChange={(open) => {
+                  if (open) select(item.key)
+                }}
+              >
+                <DropdownMenuTrigger className={iconButtonClass()} aria-label={t`策略菜单`}>
                   <Ellipsis size={14} />
-                </IconButton>
-              </span>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" sideOffset={4}>
+                  <DropdownMenuItem onSelect={settings}>
+                    <MenuItemLabel>{t`打开设置`}</MenuItemLabel>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={openCosts}>
+                    <MenuItemLabel>{t`本金与成本`}</MenuItemLabel>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onSelect={() => openTool('optimize')}>
+                    <MenuItemLabel>{t`参数优化`}</MenuItemLabel>
+                  </DropdownMenuItem>
+                  {tools.map(([tool, label]) => (
+                    <DropdownMenuItem key={tool} onSelect={() => openTool(tool)}>
+                      <MenuItemLabel>{label}</MenuItemLabel>
+                    </DropdownMenuItem>
+                  ))}
+                  <DropdownMenuItem
+                    onSelect={() =>
+                      changeTesterView(run.chartId, {
+                        markers: { ...markers, [run.layerId]: { ...current, hidden: !current.hidden } },
+                      })
+                    }
+                  >
+                    <MenuItemLabel>{current.hidden ? t`显示标记` : t`隐藏标记`}</MenuItemLabel>
+                  </DropdownMenuItem>
+                  <DropdownMenuLabel>{t`标记样式`}</DropdownMenuLabel>
+                  <DropdownMenuRadioGroup
+                    value={current.style}
+                    onValueChange={(style) =>
+                      changeTesterView(run.chartId, {
+                        markers: { ...markers, [run.layerId]: { ...current, style: style as MarkerStyle } },
+                      })
+                    }
+                  >
+                    {(
+                      [
+                        ['arrow', t`箭头`],
+                        ['bubble', t`圆点`],
+                        ['badge', t`方块`],
+                      ] as const
+                    ).map(([style, name]) => (
+                      <DropdownMenuRadioItem key={style} value={style}>
+                        <MenuItemLabel>{name}</MenuItemLabel>
+                      </DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                  <DropdownMenuItem
+                    onSelect={() => host.panelAction(run.chartId, { type: 'layer', id: run.layerId, remove: true })}
+                  >
+                    <MenuItemLabel>{t`从图表移除`}</MenuItemLabel>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           )
         })}
       </div>
-      {menu === run.key && (
-        <div className="kc-tester-menu" role="menu" style={{ left }} onClick={() => setMenu(null)}>
-          <button role="menuitem" type="button" onClick={settings}>{t`打开设置`}</button>
-          <button role="menuitem" type="button" onClick={openCosts}>{t`本金与成本`}</button>
-          <button role="menuitem" type="button" onClick={() => openTool('optimize')}>{t`参数优化`}</button>
-          {tools.map(([tool, label]) => (
-            <button key={tool} role="menuitem" type="button" onClick={() => openTool(tool)}>
-              {label}
-            </button>
-          ))}
-          <button
-            role="menuitem"
-            type="button"
-            onClick={() =>
-              changeTesterView(run.chartId, {
-                markers: { ...markers, [run.layerId]: { ...current, hidden: !current.hidden } },
-              })
-            }
-          >
-            {current.hidden ? t`显示标记` : t`隐藏标记`}
-          </button>
-          <small>{t`标记样式`}</small>
-          {(
-            [
-              ['arrow', t`箭头`],
-              ['bubble', t`圆点`],
-              ['badge', t`方块`],
-            ] as const
-          ).map(([style, name]) => (
-            <button
-              key={style}
-              role="menuitemradio"
-              aria-checked={style === current.style}
-              type="button"
-              onClick={() =>
-                changeTesterView(run.chartId, { markers: { ...markers, [run.layerId]: { ...current, style } } })
-              }
-            >
-              {name}
-            </button>
-          ))}
-          <button
-            role="menuitem"
-            type="button"
-            onClick={() => host.panelAction(run.chartId, { type: 'layer', id: run.layerId, remove: true })}
-          >{t`从图表移除`}</button>
-        </div>
-      )}
       <Button size="sm" disabled={!canCompare} aria-pressed={comparing} onClick={compare}>{t`对比`}</Button>
       <span>{end == null ? '—' : t`${run.times.length} 根 · 截至 ${formatDate(end, zone)}`}</span>
       <IconButton label={t`运行详情`} aria-expanded={details} onClick={toggleDetails}>

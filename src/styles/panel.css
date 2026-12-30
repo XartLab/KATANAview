@@ -2010,33 +2010,6 @@
   justify-content: center;
   flex-wrap: wrap;
 }
-.kc-ib-source {
-  display: inline-flex;
-  gap: 2px;
-  padding: 4px;
-  border: 1px solid var(--alpha-white-10);
-  border-radius: var(--radius-control);
-  background: color-mix(in srgb, var(--bg-300) 92%, transparent);
-}
-.kc-ib-source button {
-  height: 26px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: var(--radius-inner);
-  background: transparent;
-  color: var(--ink-300);
-  font: var(--text-data) var(--font-sans);
-  font-weight: 400;
-  line-height: 1;
-  cursor: pointer;
-  transition:
-    background-color 0.12s,
-    color 0.12s;
-}
-.kc-ib-source button[aria-pressed='true'] {
-  background: var(--alpha-white-8);
-  color: var(--ink-100);
-}
 .kc-ib-chips {
   display: flex;
   flex-wrap: wrap;

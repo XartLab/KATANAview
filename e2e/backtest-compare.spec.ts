@@ -43,7 +43,7 @@ test('优化里改了成本，用回图上净收益、回撤、笔数逐项相�
   test.setTimeout(150_000)
   const report = await openReport(page, 1240)
   await report.locator('[data-active="true"]').getByRole('button', { name: '策略菜单' }).click()
-  await report.getByRole('menuitem', { name: '参数优化' }).click()
+  await page.getByRole('menuitem', { name: '参数优化' }).click()
   await setNumber(report, '手续费，每笔成交额的百分比', '0.02')
   await setNumber(report, '滑点（最小价位的跳数）', '1')
   const ranges = report.getByRole('group', { name: '参数范围' })

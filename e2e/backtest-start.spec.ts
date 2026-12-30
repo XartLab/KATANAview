@@ -89,7 +89,7 @@ async function runBacktest(page: Page, frame?: string) {
 
 async function openOptimization(report: Locator) {
   await report.locator('.kc-tester-tabs [data-active="true"]').getByRole('button', { name: '策略菜单' }).click()
-  await report.getByRole('menuitem', { name: '参数优化' }).click()
+  await report.page().getByRole('menuitem', { name: '参数优化' }).click()
   await expect(report.getByRole('button', { name: '运行详情' })).toHaveAttribute('aria-expanded', 'false')
 }
 
