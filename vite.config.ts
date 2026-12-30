@@ -45,6 +45,9 @@ const ISOLATED = [
   'src/panels/watchlist/WatchlistBody.test.tsx',
   // 监控页 vi.mock 了 use-monitor 与 use-ledger：RunCenterBody.test 先在共用 worker 里加载了真模块时 mock 不生效（#3035 改了运行中心的引入后文件次序变了，两条红）。
   'src/panels/run-center/MonitorView.test.tsx',
+  // 两个确认框测试对 ConsoleDialog 的渲染方式不同，不能共享模块缓存。
+  'src/panels/run-center/run-center-instances.test.tsx',
+  'src/panels/run-center/attention.test.tsx',
   // Agent 的品种搜索与 K 线（#3105）vi.mock 了 service-sources 换成模拟行情的链路：gate.test 先在共用 worker 里加载了真模块时 mock 不生效（本机实测同跑两条红）。
   'src/agent/market.test.ts',
 ]

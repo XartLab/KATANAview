@@ -4,11 +4,13 @@ import { activateLocale } from '../../i18n/i18n'
 import {
   connectionEnvName,
   connectionName,
+  splitConnections,
   defaultAutoConnect,
   isOkxPublic,
   needsSecretsFor,
   OKX_PUBLIC_ID,
   newConnection,
+  newPublicConnection,
   openSourceIds,
   parseConnections,
   sourceIdOf,
@@ -65,13 +67,13 @@ describe('默认连接名：存标记，显示时再翻（#1506）', () => {
     const named = newConnection({ id: 'c2', provider: 'okx', env: 'demo', name: '我的 OKX' })
     expect(auto.autoName).toBe(true)
     expect(named.autoName).toBeUndefined()
-    expect(connectionName(auto)).toBe('OKX 模拟盘')
+    expect(connectionName(auto)).toBe('OKX 模拟')
     await activateLocale('en')
     try {
-      expect(connectionName(auto)).toBe('OKX Paper')
+      expect(connectionName(auto)).toBe('OKX 模拟')
       expect(connectionName(named)).toBe('我的 OKX')
       await activateLocale('en', {}, { interface: true, tooltip: true, newdata: false })
-      expect(connectionName(auto)).toBe('OKX 模拟盘')
+      expect(connectionName(auto)).toBe('OKX 模拟')
     } finally {
       await activateLocale('zh-CN')
     }
@@ -110,13 +112,13 @@ describe('OKX 公开行情（不填密钥）', () => {
     expect(openSourceIds([pub()])).toEqual(['service:okx'])
   })
 
-  it('名字和环境牌按当前语言写「公开行情」，不写成「实盘」', async () => {
-    expect(connectionName(pub())).toBe('OKX 公开行情')
+  it('名字就叫 OKX，环境牌不写成「实盘」', async () => {
+    expect(connectionName(pub())).toBe('OKX')
     expect(connectionEnvName('okx', 'live', OKX_PUBLIC_ID)).toBe('公开')
     expect(connectionEnvName('okx', 'live', 'c9')).toBe('实盘')
     await activateLocale('en')
     try {
-      expect(connectionName(pub())).toBe('OKX public market data')
+      expect(connectionName(pub())).toBe('OKX')
       expect(connectionEnvName('okx', 'live', OKX_PUBLIC_ID)).toBe('Public')
     } finally {
       await activateLocale('zh-CN')
@@ -168,5 +170,32 @@ describe('开着的数据源', () => {
 
   it('保险箱的名字符合服务的命名规则', () => {
     expect(vaultNameOf({ id: 'c0123456789ab' })).toMatch(/^[a-z][a-z0-9-]{0,47}$/)
+  })
+})
+
+describe('连接窗的两块', () => {
+  const at = (id: string, provider: string, env: 'demo' | 'live' = 'live') => newConnection({ id, provider, env })
+
+  it('能下单的归交易账户、按交易所归组，只看价格的归行情；OKX 自带的行情不算账户', () => {
+    const { trading, market, ashare, tdx } = splitConnections([
+      at('binance-public', 'binance'),
+      newPublicConnection('okx')!,
+      at('a', 'okx', 'demo'),
+      at('q', 'qmt'),
+      at('b', 'okx'),
+      at('bit', 'bit'),
+      at('al', 'alpaca'),
+      at('t', 'tdx-local'),
+      at('cn', 'ashare'),
+      at('e', 'engine'),
+    ])
+    expect(trading.map((group) => [group.provider, group.accounts.map((item) => item.id)])).toEqual([
+      ['okx', ['a', 'b']],
+      ['qmt', ['q']],
+      ['engine', ['e']],
+    ])
+    expect(market.map((item) => item.id)).toEqual(['binance-public', OKX_PUBLIC_ID, 'bit', 'al'])
+    // A 股两条来源合成一行，不在行情里各摆一行
+    expect([ashare?.id, tdx?.id]).toEqual(['cn', 't'])
   })
 })

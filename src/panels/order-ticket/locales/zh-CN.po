@@ -659,8 +659,8 @@ msgid "开始回放"
 msgstr "开始回放"
 
 #: src/panels/order-ticket/OrderTicketBody.tsx
-msgid "开模拟盘账户"
-msgstr "开模拟盘账户"
+msgid "开本机模拟账户"
+msgstr "开本机模拟账户"
 
 #: src/panels/order-ticket/OrderTicketForm.tsx
 msgid "开止盈止损、填止损才能按风险金额算数量"

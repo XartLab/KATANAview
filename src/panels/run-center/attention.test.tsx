@@ -420,8 +420,8 @@ describe('认不出来源的仓', () => {
   it('每个实例一组，列全部条目和两个选择，不抢焦点；空数组和不带这个键不画', () => {
     const html = render(shot, Date.now())
     expect(html).toContain('要处理 · 1 件')
-    expect(html).toContain('BTC-USDT-SWAP.OKX · 空 · 数量 0.50 · 均价 45720.1')
-    expect(html).toContain('ETH-USDT-SWAP.OKX · 多 · 数量 3 · 均价 2500')
+    expect(html).toContain('BTC-USDT-SWAP.OKX · 空 · 数量 0.50 张 · 均价 45720.1')
+    expect(html).toContain('ETH-USDT-SWAP.OKX · 多 · 数量 3 张 · 均价 2500')
     expect(html).toContain('是策略的，接管')
     expect(html).toContain('是我自己的，别动')
     expect(html.toLowerCase()).not.toContain('autofocus')
@@ -509,6 +509,7 @@ describe('认不出来源的仓', () => {
             seen={seen}
             latest={latest}
             current={current}
+            instruments={[]}
             onCancel={() => {}}
             onRenew={() => {}}
             onConfirm={() => {}}
@@ -732,5 +733,35 @@ describe('要处理里的例外单', () => {
     const locked = html([ticket({ kind: 'account_drawdown_stop' })], true)
     expect(locked).toMatch(/<button[^>]*disabled=""[^>]*>恢复<\/button>/)
     expect(locked).toContain('先解开顶栏的交易锁')
+  })
+})
+
+describe('上次平仓没平完', () => {
+  const own = [{ instrumentId: 'BTC-USDT-SWAP.OKX', side: 'LONG' as const, quantity: '3' }]
+  const render = (patch: Partial<EngineInstance>) =>
+    renderToString(
+      <I18nProvider i18n={i18n}>
+        <AttentionList
+          snapshot={snapshot({ instances: [instance(patch)] })}
+          store={{ subscribe: () => () => {}, get: () => ({ view: null }) } as unknown as EngineStore}
+          current
+          onSelect={() => {}}
+        />
+      </I18nProvider>,
+    ).replaceAll('<!-- -->', '')
+
+  it('进要处理且不折叠，带「平仓并停止…」；引擎不带这个字段时什么都没有', () => {
+    const out = render({ closeUnfinished: true, ownPositions: own })
+    expect(out).toContain('trend-btc 上次平仓没平完，请再点一次')
+    expect(out).toContain('平仓并停止…')
+    const items = attentionItems(snapshot({ instances: [instance({ closeUnfinished: true })] }), {}, [])
+    expect(bySeverity(items).severe.map((item) => item.key)).toContain('close:trend-btc')
+    expect(render({ ownPositions: own })).not.toContain('上次平仓没平完')
+  })
+
+  it('停了的实例只说事，不给按钮', () => {
+    const out = render({ closeUnfinished: true, state: 'stopped', ownPositions: own })
+    expect(out).toContain('上次平仓没平完')
+    expect(out).not.toContain('平仓并停止…')
   })
 })
