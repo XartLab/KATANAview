@@ -81,7 +81,11 @@ export function ChartClickTrading({ api, ctx, plot, grid }: Props) {
     const here = pointer.current?.clientX === event.clientX && pointer.current.clientY === event.clientY
     const price = (here ? crosshair.current : null) ?? api.coordinateToPrice(y - main.top, main.id)
     const order = price === null ? null : orders(price)?.[event.button === 0 ? 0 : 1]
-    return order ? () => selectCursorOrder(host, ctx, order, step, rescaledNow(host, ctx)) : null
+    if (!order) return null
+    return {
+      key: `${order.side}|${order.orderType}|${order.price}`,
+      run: () => selectCursorOrder(host, ctx, order, step, rescaledNow(host, ctx)),
+    }
   })
   useEffect(() => {
     if (!available) return

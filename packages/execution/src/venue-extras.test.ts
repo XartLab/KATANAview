@@ -185,6 +185,34 @@ describe('OKX 永续净仓的出场管理', () => {
     expect(t.amendments[2]).toMatchObject({ id, patch: { stopPrice: '59150.5' } })
   })
 
+  it.each([
+    ['回落后还在保本价上方', '60100', ['59050', '60000']],
+    ['回落后已经跌破保本价：挂不上，不硬发', '59990', ['59050']],
+  ])('改价在途时越过保本又回落（%s）', async (_, back, sent) => {
+    const t = await okx()
+    const breakeven = { unit: 'ticks', after: '2000', offset: '0' } as const
+    t.protect({ stopLoss: '59000', autoStop: { ...autoStop, breakeven } })
+    t.report([t.stop().id], 'working')
+    t.quote('60100')
+    t.quote('60300')
+    t.quote(back)
+    t.confirmAmend(0)
+    expect(t.amendments.map(({ patch }) => patch.stopPrice)).toEqual(sent)
+  })
+
+  it.each([
+    ['止损', { takeProfit: null }],
+    ['止盈', { stopLoss: null }],
+  ] as const)('只护一部分仓位的那一档，撤掉一边后剩下的%s数量不变', async (_, change) => {
+    const t = await okx()
+    expect(t.levels([{ qty: '1', takeProfit: '63000', stopLoss: '59000' }])).toMatchObject({ ok: true })
+    const before = t.live().map((order) => order.id)
+    t.report(before, 'working')
+    expect(t.protect(change)).toMatchObject({ ok: true })
+    const added = t.orders().filter((order) => order.exit?.protection && !before.includes(order.id))
+    expect(added.map((order) => order.qty)).toEqual(['1'])
+  })
+
   it('尚未挂出不改，关闭规则后旧回执只更新已确认价格', async () => {
     const t = await okx()
     t.protect(protection)

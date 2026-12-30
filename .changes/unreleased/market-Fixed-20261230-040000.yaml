@@ -1,0 +1,4 @@
+project: market
+kind: Fixed
+body: "**Positions stay visible in a small panel.** The totals header added to the position book pushed every row out of a short panel; it now folds to one line there, with the readings on one line too. A paper or replay account whose market data stopped is no longer described as disconnected. ([#3528](https://github.com/XartLab/KATANAview/issues/3528))"
+time: 2026-12-30T04:00:00+08:00

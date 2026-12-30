@@ -140,7 +140,8 @@ function tradeOrderEntry(
     if (now) return void noteResult(ctx.instance.id, Promise.resolve(now))
     const code = instrumentCode(scope.instrument)
     const command = type === 'stop_limit' ? { stopLimit: limit! } : type
-    confirmThen(host, ctx, notionalOf(qty, price), {
+    // 跟下单面板同一口径：止损限价单按限价估
+    confirmThen(host, ctx, notionalOf(qty, limit === null ? price : Number(limit)), {
       side,
       title: t`确认${name} ${code}`,
       lines: [t`${name} ${code} · ${kind} ${amount}${where}`, ...(limit ? [t`限价 ${limit}`] : [])],

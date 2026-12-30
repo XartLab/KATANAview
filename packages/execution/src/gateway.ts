@@ -2662,7 +2662,7 @@ export function createGateway(deps: GatewayDeps) {
       if (!recorded) continue
       const flight = moving.get(id)
       moving.delete(id)
-      if (flight?.latest) followQuote(id, flight.latest)
+      if (flight?.latest) followQuote(id, flight.latest, flight.best)
     }
     for (const [accountId, time] of changed) rejudge(accountId, time)
   }
@@ -5763,6 +5763,9 @@ export function createGateway(deps: GatewayDeps) {
       const reshaped = !!want.takeProfit !== !!profit || !!want.stopLoss !== !!oldStop
       if (reshaped && (want.takeProfit || want.stopLoss)) {
         const rows: ProtectionRow[] = []
+        // 原来只护一部分仓位的，重挂还护那么多，不放大到全仓
+        const covered = profit ?? oldStop!
+        const qty = D.min(dec(covered.qty).minus(covered.filledQty), held.abs())
         for (const { key, type } of legs) {
           const price = want[key]
           if (!price) continue
@@ -5773,7 +5776,7 @@ export function createGateway(deps: GatewayDeps) {
               instrument,
               side,
               type,
-              qty: canon(held.abs()),
+              qty: canon(qty),
               price: type === 'limit' ? price : null,
               stopPrice: type === 'stop' ? price : null,
             },
@@ -7169,14 +7172,18 @@ export function createGateway(deps: GatewayDeps) {
 
   type Quote = { last: string | null; mark: string | null }
   const submitting = new Set<string>()
-  const moving = new Map<string, { latest?: Quote; obsolete: boolean }>()
-  function followQuote(id: string, quote: Quote) {
+  /** best：等回报这段时间里对仓位最有利的价。越过保本、移动门槛又回落的，回报后照它补上。 */
+  const moving = new Map<string, { latest?: Quote; best?: Quote; obsolete: boolean }>()
+  function followQuote(id: string, quote: Quote, best: Quote = quote) {
+    const order = orderOf(id)
     const flight = moving.get(id)
     if (flight) {
+      const better = (old: string | null | undefined, now: string | null) =>
+        !old || !now ? (now ?? old ?? null) : canon(order?.side === 'buy' ? D.min(old, now) : D.max(old, now))
       flight.latest = quote
+      flight.best = { last: better(flight.best?.last, quote.last), mark: better(flight.best?.mark, quote.mark) }
       return
     }
-    const order = orderOf(id)
     if (
       !order?.exit?.auto ||
       !isLiveOrder(order) ||
@@ -7200,13 +7207,30 @@ export function createGateway(deps: GatewayDeps) {
     )
       return
     const target = venueFor(account)
-    const seen = parseDec(order.triggerPxType === 'mark' ? quote.mark : quote.last)
+    const pick = (from: Quote) => parseDec(order.triggerPxType === 'mark' ? from.mark : from.last)
+    const seen = pick(quote)
+    const peak = pick(best)
     const spec = storedSpec(order.instrument)
     if (!target || !spec || !seen?.gt(0) || !target.check(account).ok) return
     const cost = parseDec(
       (order.parentId && orderOf(order.parentId)?.avgPrice) || heldRow(account.id, order.instrument)?.avgPrice,
     )
-    const patch = advanceStop(order.exit, order.side === 'sell', dec(order.stopPrice), seen, dec(spec.tickSize), cost)
+    const { exit } = order
+    const long = order.side === 'sell'
+    const [from, tick] = [dec(order.stopPrice), dec(spec.tickSize)]
+    const at = (price: Dec, mark = exit) => advanceStop(mark, long, from, price, tick, cost)
+    /** 按最有利的价算出来的止损，现价还没碰到它才挂得上。 */
+    const placeable = (patch: ReturnType<typeof at>) =>
+      patch && (long ? seen.minus(patch.stopPrice) : dec(patch.stopPrice).minus(seen)).gte(tick) ? patch : null
+    const missed = () => {
+      if (!peak || peak.eq(seen)) return null
+      const both = placeable(at(peak))
+      if (both || !exit.auto?.breakeven || !exit.auto.trailing) return both
+      // 移动止损已经被现价越过时，保本那一档可能还挂得上
+      const alone = placeable(at(peak, { ...exit, auto: { breakeven: exit.auto.breakeven } }))
+      return alone && { ...alone, exit: { ...alone.exit, auto: exit.auto } }
+    }
+    const patch = missed() ?? at(seen)
     if (!patch) return
     if (dec(patch.stopPrice).eq(order.stopPrice)) {
       write({ type: 'order.update', updates: [{ id, patch: { exit: patch.exit } }] })
