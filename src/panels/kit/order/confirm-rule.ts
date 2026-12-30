@@ -102,6 +102,9 @@ export type ConfirmRequest = {
   side: Side
   title: string
   lines: string[]
+  /** 为什么要确认、主按钮的字；不给是下单确认的那一套（ConfirmOrder）。 */
+  description?: string
+  confirmLabel?: string
   run: () => void
   cancel?: () => void
 }

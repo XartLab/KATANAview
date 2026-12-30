@@ -27,6 +27,8 @@ export function OrderConfirmDialog({ params, onClose }: PanelDialogProps) {
       side={request.side}
       title={request.title}
       lines={request.lines}
+      description={request.description}
+      confirmLabel={request.confirmLabel}
       onConfirm={() => finish(true)}
       onClose={() => finish(false)}
     />

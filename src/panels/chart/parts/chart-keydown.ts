@@ -28,6 +28,7 @@ import { set, toggle } from '../shared'
 import type { ChartUiController } from '../state/chart-ui-store'
 import { chooseInterval, favoriteForDigit } from '../timeframe/timeframes'
 import { clearFocusedTrip } from '../trade/focused-trip'
+import { cancelOrders } from '../trade/cancel-orders'
 import { tradeScopeNow } from '../trade/trade-menu'
 import { stepPickedDay } from '../trade/use-trade-day-pick'
 import { addAlert, READOUT_KEYS } from './chart-connect-hooks'
@@ -240,7 +241,7 @@ export function handleChartKeyDown(event: KeyboardEvent, deps: ChartKeyDownDeps)
         if (action === 'chart.trade.reverse') return requestPositionAction(host, ctx, scope, 'reverse')
         const kind =
           action === 'chart.trade.cancelLimits' ? 'limit' : action === 'chart.trade.cancelStops' ? 'stop' : undefined
-        void noteResult(instance.id, host.execution.cancelAll(scope.accountId, scope.instrument, kind ? { kind } : {}))
+        cancelOrders(host, ctx, scope, kind ? { kind } : {})
       })
     }
     case 'chart.redo':
