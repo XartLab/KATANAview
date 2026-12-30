@@ -104,6 +104,7 @@ export function createCatalogs(
     if (locale === SOURCE_LOCALE) {
       source = messages
       sourceReady = true
+      apply() // 源语言目录进了合并结果，按 id 查（lookup、text）才查得到
     }
   }
   const loadSource = async () => {
@@ -262,10 +263,7 @@ export function createCatalogs(
     },
     version: () => version,
     lookup: async (idOrText, context) => {
-      if (!sourceReady) {
-        await loadSource()
-        apply()
-      }
+      await loadSource()
       const known = (id: string) => Object.hasOwn(merged.messages, id) || Object.hasOwn(source, id)
       const id = known(idOrText) ? idOrText : await messageId(idOrText, context)
       const translation = Object.hasOwn(merged.messages, id) ? merged.messages[id] : undefined
