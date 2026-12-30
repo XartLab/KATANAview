@@ -6,7 +6,7 @@
 // 相关单测有预算（#2232）：改动碰到经总出口导出的枢纽文件时 vitest related 会退化成全量（实测 494 s），
 // 所以先只列不跑，超过 QUICK_TEST_FILE_BUDGET 个测试文件的枢纽文件只跑它近旁的，汇总标「部分（超预算）」。
 import { spawnSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { catalog, inspect } from './decisions/catalog.mjs'
 import { affectedTests, context } from './decisions/context.mjs'
 import { working } from './decisions/guard.mjs'
@@ -18,8 +18,10 @@ import {
   planRun,
   pnpmCommand,
   readBudget,
+  scansRepo,
   slowIncluded,
 } from './quick-related.mjs'
+import { worktreeFiles } from './worktree-files.mjs'
 
 const STARTED = Date.now()
 // 一分钟是用户定的标准（2026-11-18：快检查一分钟跑不完就是 bug）；超了只在汇总里点名，不拦推送。
@@ -29,8 +31,11 @@ const slowTests = slowIncluded(process.env)
   ? new Set()
   : new Set(Object.keys(JSON.parse(readFileSync('scripts/quick-slow-tests.json', 'utf8')).tests))
 
-// 扫仓库的测试不在 import 图上，有改动就全跑（清单：scripts/quick-repo-tests.json，#3541）。
-const repoTests = JSON.parse(readFileSync('scripts/quick-repo-tests.json', 'utf8')).tests
+// 扫仓库的测试不在 import 图上，有改动就全跑（怎么认见 quick-related.mjs 的 scansRepo，#3541）；慢测试照上面的规则不算在内。
+const readSource = (file) => (existsSync(file) && statSync(file).isFile() ? readFileSync(file, 'utf8') : null)
+const repoTests = worktreeFiles(['src', 'scripts', 'packages']).filter(
+  (file) => /\.test\.tsx?$/.test(file) && !slowTests.has(file) && scansRepo(file, readSource),
+)
 
 const CODE = /\.(?:[cm]?[jt]sx?|json)$/
 const TESTED = /^(?:src|packages\/[^/]+\/(?:src|scripts|ds)|scripts)\/.*\.(?:[cm]?[jt]sx?)$/
