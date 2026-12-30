@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useInBoardCell } from './board-cell'
+import { useSize } from './use-size'
 import { MarketHeatmap, type HeatmapItem, type MarketHeatmapLabels } from '@katana-ui/react/quant'
 import { useLingui } from '@lingui/react/macro'
 import { useMemo, useState } from 'react'
@@ -11,6 +13,13 @@ import type { TableRow } from '../table-rows'
 type Choice = { label: string; field: string }
 
 const finite = (value: unknown): number | null => (typeof value === 'number' && Number.isFinite(value) ? value : null)
+
+/** 一块写得下四个字的名称和涨跌要多大（px²，约 51 × 51）。 */
+const CELL_AREA = 2600
+/** 云图上面的两个下拉和下面的图例一共多高。 */
+const CHROME_H = 100
+/** 再小的格子也至少画几块。 */
+const FEWEST = 12
 
 /**
  * Treemap 件的画法：KatanaUI 的 MarketHeatmap（大小、颜色、分组三个下拉与「放大到某个板块」都在它里面）。
@@ -42,6 +51,8 @@ export function MarketHeat({
 }) {
   const { t } = useLingui()
   const [group, setGroup] = useState(groups[0]?.field ?? '')
+  const [host, room] = useSize<HTMLDivElement>()
+  const inBoard = useInBoardCell()
   const { items, byCode } = useMemo(() => {
     const byCode = new Map<string, TableRow>()
     const items: HeatmapItem[] = rows.map((row, index) => {
@@ -51,13 +62,26 @@ export function MarketHeat({
       const size: Record<string, number> = {}
       for (const choice of sizes) size[choice.field] = finite(row[choice.field]) ?? 0
       const value: Record<string, number | null> = {}
-      for (const choice of colors) value[choice.field] = finite(row[choice.field])
+      for (const choice of colors) {
+        const share = finite(row[choice.field])
+        // 图例只认「数 + 单位」，按百分数给它，不然 3% 写成 0.03。
+        value[choice.field] = share === null ? null : share * 100
+      }
       return { code, name, group: group ? plainText(row[group]) || undefined : undefined, size, value }
     })
     return { items, byCode }
   }, [rows, nameField, sizes, colors, group])
   if (rows.length === 0) return <p className="kc-an-table-reason">{reason ? <ReasonText reason={reason} /> : '—'}</p>
-  const percent = (value: number) => formatValue(value, 'percent').text
+  const percent = (value: number) => formatValue(value / 100, 'percent').text
+  // 看板小格里几百个板块挤成碎块，一个名字都写不下：只画最大的几十个，格子放大就画得多。
+  const main = sizes[0]?.field
+  const fits = inBoard
+    ? Math.max(FEWEST, Math.floor((room.width * (room.height - CHROME_H)) / CELL_AREA))
+    : items.length
+  const drawn =
+    main !== undefined && items.length > fits
+      ? [...items].sort((a, b) => (b.size[main] ?? 0) - (a.size[main] ?? 0)).slice(0, fits)
+      : items
   const labels: MarketHeatmapLabels = {
     sizeBy: t`大小来自`,
     colorBy: t`颜色来自`,
@@ -74,7 +98,7 @@ export function MarketHeat({
     empty: t`没有数据`,
   }
   return (
-    <div className="kc-an-heat">
+    <div className={`kc-an-heat${drawn.length < items.length ? ' is-top' : ''}`} ref={host}>
       {groups.length > 1 && (
         <Select
           label={t`分组`}
@@ -84,7 +108,7 @@ export function MarketHeat({
         />
       )}
       <MarketHeatmap
-        items={items}
+        items={drawn}
         sizeBy={[
           ...sizes.map((item) => ({
             key: item.field,
@@ -93,7 +117,13 @@ export function MarketHeat({
           })),
           { key: '', label: t`一样大`, equal: true },
         ]}
-        colorBy={colors.map((item) => ({ key: item.field, label: item.label, format: percent, step: limit / 3 }))}
+        colorBy={colors.map((item) => ({
+          key: item.field,
+          label: item.label,
+          format: percent,
+          unit: '%',
+          step: (limit * 100) / 3,
+        }))}
         labels={labels}
         defaultSizeBy={sizes[0]?.field}
         defaultColorBy={colors[0]?.field}
@@ -107,6 +137,9 @@ export function MarketHeat({
             : undefined
         }
       />
+      {drawn.length < items.length && (
+        <p className="kc-an-heat-more">{t`最大的 ${drawn.length} 个，共 ${items.length} 个`}</p>
+      )}
     </div>
   )
 }

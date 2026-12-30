@@ -76,7 +76,8 @@
   display: flex;
   flex: 1;
   gap: var(--space-3);
-  min-height: 160px;
+  /* 格子矮时先收图，下面的日期条要一直拖得到。 */
+  min-height: 104px;
 }
 
 /* 图。 */
@@ -119,9 +120,16 @@
   stroke-opacity: 1;
   stroke-width: 2;
 }
-/* 点中了一个板块：别的点和路退下去。 */
-.kc-bq-chart[data-picked] :is(circle, polyline):not([data-on]) {
-  opacity: 0.35;
+/* 几百个点里先看挂了名字的，别的退成底。 */
+.kc-bq-chart circle:not([data-named], [data-on]) {
+  opacity: 0.4;
+}
+/* 点中了一个板块，或只看一角：别的点再退一档。 */
+.kc-bq-chart[data-picked] circle:not([data-on]) {
+  opacity: 0.25;
+}
+.kc-bq-chart circle[data-off] {
+  opacity: 0.08;
 }
 .kc-bq-name {
   position: absolute;
@@ -129,7 +137,7 @@
   padding: 0;
   border: 0;
   /* 底下有点时字也读得清。 */
-  background: color-mix(in srgb, var(--k-container-primary-background) 78%, transparent);
+  background: color-mix(in srgb, var(--k-container-primary-background) 90%, transparent);
   color: var(--ink-200);
   font: var(--text-caption) var(--font-sans);
   line-height: 16px;
@@ -153,7 +161,15 @@
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
   font-variant-numeric: tabular-nums;
-  pointer-events: none;
+  border: 0;
+  cursor: pointer;
+}
+.kc-bq-corner:hover,
+.kc-bq-corner[aria-pressed='true'] {
+  color: var(--ink-100);
+}
+.kc-bq-corner[aria-pressed='true'] {
+  box-shadow: inset 0 -1px 0 var(--bq);
 }
 .kc-bq-corner[data-quad='lead'] {
   top: 2px;

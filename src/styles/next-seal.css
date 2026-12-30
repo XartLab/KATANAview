@@ -134,7 +134,7 @@
   min-height: 212px;
 }
 .kc-ns-body[data-wide] {
-  min-height: 180px;
+  min-height: 160px;
   flex-direction: row;
   gap: var(--space-3);
 }
