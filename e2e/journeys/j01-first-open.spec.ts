@@ -156,13 +156,7 @@ test('J01 第一次打开：交易首屏看行情、切换订单簿、恢复布�
     await expect.poll(async () => (await plot.boundingBox())?.width).toBeCloseTo(center!.width, 0)
     await expect.poll(async () => (await ticket.boundingBox())?.width).toBeCloseTo(right!.width, 0)
     await tabs.getByRole('tab', { name: '自选', exact: true }).press('Delete')
-    // 复盘盖住图表时，图表的工具条不留在顶栏；回来还在。
-    const chartTools = page.locator('.kc-topbar-tools').getByRole('button', { name: '指标', exact: true })
-    await expect(chartTools).toBeVisible()
-    await page.getByRole('button', { name: /^交易复盘/ }).click()
-    await expect(chartTools).toHaveCount(0)
-    await page.getByRole('button', { name: '交易台', exact: true }).click()
-    await expect(chartTools).toBeVisible()
+    await expect(page.getByRole('button', { name: /^交易复盘/ })).toBeVisible()
     await page.getByRole('button', { name: '自选', exact: true }).filter({ hasText: '自选' }).click()
     await expect(watchlist.getByRole('row').filter({ hasText: 'SIM2USDT' })).toBeVisible()
     await expect(plot).toBeVisible()
@@ -383,6 +377,17 @@ test('J01 工作区教程不挡工作区：卡片外的 Esc 归工作区，模�
     await page.setViewportSize({ width: 1200, height: 800 })
     await expect.poll(atMiddle(1200, 800)).toBe(true)
   })
+})
+
+test('J01 切到交易复盘时，图表的工具条不留在顶栏，回到交易台再出现', async ({ page }) => {
+  await page.setViewportSize({ width: 1600, height: 900 })
+  await openApp(page, '/', { firstScreen: true })
+  const tools = page.locator('.kc-topbar-tools .kc-lifted-tools')
+  await expect(tools).toBeVisible()
+  await page.getByRole('button', { name: /^交易复盘/ }).click()
+  await expect(tools).toHaveCount(0)
+  await page.getByRole('button', { name: '交易台', exact: true }).click()
+  await expect(tools).toBeVisible()
 })
 
 test('J01 工作区教程在交易首屏上：三步的高亮框各套着它讲的那个元素，卡片贴在框下面', async ({ page, lane: _lane }) => {
