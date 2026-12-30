@@ -1096,7 +1096,7 @@ msgstr "Rename: {listName}"
 
 #: src/panels/watchlist/FillMainSymbols.tsx
 msgid "放入主要品种"
-msgstr "Add main symbols"
+msgstr ""
 
 #: src/panels/watchlist/RangesDialog.tsx
 msgid "数不对：要填数字，下限不能大于上限"
@@ -1378,7 +1378,7 @@ msgstr "Summary row"
 
 #: src/panels/watchlist/FillMainSymbols.tsx
 msgid "没取到品种目录，稍后再试"
-msgstr "Could not load the symbol list. Try again later"
+msgstr ""
 
 #: src/panels/watchlist/ListsDialog.tsx
 msgid "没建成"

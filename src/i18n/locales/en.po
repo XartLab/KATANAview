@@ -4910,7 +4910,7 @@ msgstr "Chart trading"
 #. placeholder {0}: current.error
 #: src/shell/trade-review/TradeChart.tsx
 msgid "K 线没取到：{0}"
-msgstr "Could not load bars: {0}"
+msgstr ""
 
 #: src/connections/connect/connection.ts
 msgid "k-atana 文件夹"
@@ -22142,7 +22142,7 @@ msgstr "Calls this Agent was denied since the page was opened"
 
 #: src/shell/trade-review/TradeChart.tsx
 msgid "本笔价格图"
-msgstr "Price chart for this trade"
+msgstr ""
 
 #: src/shell/trade-review/TradeReview.tsx
 msgid "本笔成交"
@@ -24882,7 +24882,7 @@ msgstr "No connection provides candles for this stock"
 
 #: src/shell/trade-review/TradeChart.tsx
 msgid "没有连着这个品种的行情，看不到价格图"
-msgstr "No connected data source carries this symbol, so there is no price chart"
+msgstr ""
 
 #: src/analysis/brief/book.ts
 msgid "没有那天的数：{reason}"
@@ -29137,7 +29137,7 @@ msgstr "Market data feed must be iex or sip"
 
 #: src/shell/trade-review/TradeChart.tsx
 msgid "行情源没有这段时间的 K 线"
-msgstr "The data source has no bars for this period"
+msgstr ""
 
 #: src/shell/alerts/alert-notify.ts
 msgid "行情超过 90 秒没来，现在没在盯"

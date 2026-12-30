@@ -1700,7 +1700,7 @@ msgstr "Market"
 
 #: src/panels/ledger-tables/QuickTrade.tsx
 msgid "市价买"
-msgstr "Buy Mkt"
+msgstr ""
 
 #: src/panels/ledger-tables/QuickTrade.tsx
 msgid "市价买入 {shown} {base}"
@@ -1708,7 +1708,7 @@ msgstr "Market buy {shown} {base}"
 
 #: src/panels/ledger-tables/QuickTrade.tsx
 msgid "市价卖"
-msgstr "Sell Mkt"
+msgstr ""
 
 #: src/panels/ledger-tables/QuickTrade.tsx
 msgid "市价卖出 {shown} {base}"
