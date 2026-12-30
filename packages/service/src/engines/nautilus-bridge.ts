@@ -47,6 +47,7 @@ import {
   type EngineSetParamsResult,
   type EngineStopResult,
   type EngineSnapshot,
+  engineFresh,
   type EngineView,
   shownInstanceState,
 } from '@katanaview/market/wire/engine'
@@ -217,6 +218,7 @@ export type MovableEngineBridge = EngineBridge & {
   processExited(): void
   /** 眼下是不是连着配的地址上的引擎：连着就不能挪走，急停和交易锁只到桥连着的那一台。 */
   attached(): boolean
+  fresh(): boolean
 }
 
 const checkLocal = (url: string) => {
@@ -585,6 +587,7 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
     return lock ? (lock.since ?? (lock.token || null)) : null
   }
   let engineScope: string | undefined
+  let closed = false
   /** 每一帧都拿实报的限额跟要求的比，松了又在跑的叫停；回撤到线的叫停一次；没停住的下一帧再叫。 */
   const holdLoose = (snapshot: EngineSnapshot) => {
     if (snapshot.account.accountId) {
@@ -1017,6 +1020,8 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
   return {
     baseUrl,
     attached: () => url === baseUrl && view.link === 'connected',
+    // 桥关了就不再听引擎：末帧再新也不能证明它还活着（退出应用时先关桥，引擎随后才退）
+    fresh: () => !closed && engineFresh(view, now()),
     processExited() {
       engineScope = undefined
     },
@@ -1392,6 +1397,7 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
       )
     },
     close() {
+      closed = true
       for (const timer of tightened.values()) clearTimeout(timer)
       unwatchFeed?.()
       socket.stop()

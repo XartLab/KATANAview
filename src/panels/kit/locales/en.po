@@ -1254,6 +1254,10 @@ msgstr "Large numbers as K / M: 12,345 → 12.3K"
 msgid "失败"
 msgstr "Failed"
 
+#: src/panels/kit/symbol/SymbolState.tsx
+msgid "如果行情源提供上证指数，连上后会直接打开。"
+msgstr ""
+
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "tooltip"
 msgid "委托全部成交时（含止盈）"
@@ -1537,6 +1541,10 @@ msgstr "Expired"
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "已连上 {found}"
 msgstr "Connected to {found}"
+
+#: src/panels/kit/symbol/SymbolState.tsx
+msgid "已连上，但未找到上证指数。请点「选择品种」查看可用品种。"
+msgstr ""
 
 #: src/panels/kit/symbol/SymbolState.tsx
 msgid "已连上，但没取到它的品种目录（网络不通或要走代理）。点「选择品种」重试，或到「全部连接…」看这个连接的状态。"

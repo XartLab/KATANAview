@@ -121,7 +121,7 @@ export function LiveChart({
   useEffect(() => {
     const chart = createChart(
       host.current!,
-      chartOptions(ctx.settings, grid, replay, title, code, zone, limitBoard, adjusted),
+      chartOptions(ctx.settings, grid, replay, title, code, zone, limitBoard, adjusted, host.current!),
     )
     liveCharts.set(id, chart)
     setApi(chart)
@@ -139,7 +139,7 @@ export function LiveChart({
   const { i18n } = useLingui()
   useEffect(() => {
     if (!api) return
-    api.applyOptions(chartOptions(ctx.settings, grid, replay, title, code, zone, limitBoard, adjusted))
+    api.applyOptions(chartOptions(ctx.settings, grid, replay, title, code, zone, limitBoard, adjusted, host.current!))
     // 价格精度、时区这些设置会改读数怎么写，光标不动也要重读一遍，图例和数据窗口才不留着旧的写法。
     onLegend(readLegend(api, hovered.current, series.current))
   }, [api, ctx.settings, grid, replay, title, code, zone, limitBoard, adjusted, onLegend, themeRevision, i18n.locale])

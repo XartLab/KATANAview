@@ -8,7 +8,7 @@ import { useThemeRevision } from '../../../styles/appearance'
 import { usePanelHost } from '../../kit/host'
 import { useResolvedSymbol } from '../../kit/symbol/resolve-symbol'
 import { colorOrNull } from '../appearance/canvas-appearance'
-import { token } from '../appearance/css-token'
+import { chartColors } from '../appearance/css-token'
 import type { ChartFeatureEnv } from '../feature-env'
 import { limitLevels, limitLinesShown, syncLimitLines, type LimitLines } from './limit-lines'
 
@@ -31,10 +31,8 @@ export function useLimitLines({ api, ctx, symbol, replay }: ChartFeatureEnv) {
   const signature = `${theme}|${symbol}|${instrument?.ref}|${prevClose}|${parts.value}|${parts.line}|${color}|${replay}`
   const sync = useEffectEvent((chart: ChartApi) => {
     const levels = replay ? null : limitLevels(instrument, prevClose, Date.now())
-    lines.current = syncLimitLines(lines.current, chart, levels, parts, {
-      up: color ?? token('--pnl-up', '#5bd36b'),
-      down: color ?? token('--pnl-down', '#ff5a5a'),
-    })
+    const colors = color ? { up: color, down: color } : chartColors(chart.element)
+    lines.current = syncLimitLines(lines.current, chart, levels, parts, colors)
   })
   useEffect(() => {
     if (api) sync(api)

@@ -6883,6 +6883,7 @@ msgstr "上证分时加每分钟成交额，板块异动在那一分钟立旗：
 #: src/analysis/ashare-tools.ts
 #: src/analysis/board-rotation-catalog.tsx
 #: src/analysis/emotion-curves-catalog.tsx
+#: src/connections/connect/quick-connect.ts
 msgid "上证指数"
 msgstr "上证指数"
 
@@ -8371,6 +8372,11 @@ msgstr "仍按现价平仓"
 msgid "仍按现在的行情挂"
 msgstr "仍按现在的行情挂"
 
+#. js-lingui-explicit-id
+#: packages/desktop/src/main.ts
+msgid "desktop.quit.engine.close"
+msgstr "仍然关闭"
+
 #: src/analysis/regime-tools.ts
 msgid "从"
 msgstr "从"
@@ -9727,6 +9733,11 @@ msgstr "关闭"
 msgctxt "tooltip"
 msgid "关闭"
 msgstr "关闭"
+
+#. js-lingui-explicit-id
+#: packages/desktop/src/main.ts
+msgid "desktop.quit.engine.detail"
+msgstr "关闭 KATANA 会请求引擎退出。策略可能仍在交易，请核对引擎和仓位。已经挂在交易所的止损单还在。"
 
 #. placeholder {0}: labels[index]
 #: src/shell/App.tsx
@@ -27131,6 +27142,11 @@ msgstr "策略已添加，关掉一个窗格后可打开报告"
 msgid "策略引擎"
 msgstr "策略引擎"
 
+#. js-lingui-explicit-id
+#: packages/desktop/src/main.ts
+msgid "desktop.quit.engine.title"
+msgstr "策略引擎可能还在跑"
+
 #: src/connections/service/engine.ts
 msgid "策略报了 {errors} 个错误"
 msgstr "策略报了 {errors} 个错误"
@@ -27650,6 +27666,11 @@ msgstr "统计天数"
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "继续"
 msgstr "继续"
+
+#. js-lingui-explicit-id
+#: packages/desktop/src/main.ts
+msgid "desktop.quit.engine.keep"
+msgstr "继续运行"
 
 #: src/analysis/cycle-tools.ts
 msgid "维度"
