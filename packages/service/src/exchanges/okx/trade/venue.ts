@@ -742,6 +742,8 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
           [request.newTpTriggerPx, raw.tpTriggerPx],
           [request.newTriggerPx, raw.triggerPx],
           [request.newOrdPx, raw.orderPx],
+          // '-1' 是触发后市价，没有委托价可核实
+          [request.newSlOrdPx === '-1' ? undefined : request.newSlOrdPx, raw.slOrdPx],
           [request.newSz, raw.sz],
         ] as const
         let missing = false
@@ -1087,8 +1089,16 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
         }
         if (outcome.kind === 'ok') {
           const orders = [
-            tp ? changed(tp.id, { price: tp.price }) : null,
-            sl ? changed(sl.id, { stopPrice: sl.stopPrice, ...(sl.exit ? { exit: sl.exit } : {}) }) : null,
+            tp
+              ? changed(tp.id, { price: tp.price, ...(perp ? { triggerPxType: tp.triggerPxType ?? 'last' } : {}) })
+              : null,
+            sl
+              ? changed(sl.id, {
+                  stopPrice: sl.stopPrice,
+                  ...(perp ? { triggerPxType: sl.triggerPxType ?? 'last' } : {}),
+                  ...(sl.exit ? { exit: sl.exit } : {}),
+                })
+              : null,
             ...removed.map((item) => changed(item.id, { state: 'canceled', endedAt: at })),
           ].filter((item): item is VenueOrderChange => item !== null)
           return emit({ orders, bracketSettled: entry.id })

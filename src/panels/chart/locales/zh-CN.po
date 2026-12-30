@@ -8636,13 +8636,17 @@ msgstr "更多"
 msgid "更多设置…"
 msgstr "更多设置…"
 
+#: src/panels/chart/parts/feed-notes.ts
+msgid "更早的 K 线是本机离线数据"
+msgstr "更早的 K 线是本机离线数据"
+
 #: src/panels/chart/history-edge.ts
 msgid "更早的可接本地通达信的 1、5 分钟文件（连接 › A 股数据源 › 分钟K）"
 msgstr "更早的可接本地通达信的 1、5 分钟文件（连接 › A 股数据源 › 分钟K）"
 
-#: src/panels/chart/parts/ChartBadges.tsx
-msgid "更早的这次没取到（{historyError}），再往回拖可以重试"
-msgstr "更早的这次没取到（{historyError}），再往回拖可以重试"
+#: src/panels/chart/parts/feed-notes.ts
+msgid "更早的没取到，往回拖再试"
+msgstr "更早的没取到，往回拖再试"
 
 #: src/panels/chart/appearance/TemplateNameDialog.tsx
 msgid "替换"
@@ -8762,6 +8766,15 @@ msgstr "本月"
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.maximum-levels.text.currentMonth"
 msgstr "本月"
+
+#: src/panels/chart/parts/feed-notes.ts
+msgid "本机离线数据"
+msgstr "本机离线数据"
+
+#. placeholder {0}: offline.through
+#: src/panels/chart/parts/feed-notes.ts
+msgid "本机离线数据，停在 {0}"
+msgstr "本机离线数据，停在 {0}"
 
 #: src/panels/chart/drawings/drawing-settings/InputsTab.tsx
 msgid "杠杆"
@@ -11927,6 +11940,11 @@ msgstr "行怎么分"
 #: src/panels/chart/indicators/study-input-labels.ts
 msgid "study.volume-profile-visible.input.layout"
 msgstr "行怎么分"
+
+#. placeholder {0}: shortDate(offline.through)
+#: src/panels/chart/parts/feed-notes.ts
+msgid "行情断了，数据停在 {0}，会自动重试"
+msgstr "行情断了，数据停在 {0}，会自动重试"
 
 #: src/panels/chart/parts/ChartOverlays.tsx
 msgid "行情没取到"

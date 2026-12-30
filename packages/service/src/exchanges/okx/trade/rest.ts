@@ -125,6 +125,8 @@ export type OkxAlgoAck = { algoId: string; algoClOrdId: string }
 /** 按 algoClOrdId 查到的条件单（GET /trade/order-algo，对账用；state 取值 live、pause、partially_effective、effective、canceled、order_failed、partially_failed，来自 okx-api 的 AlgoOrderState）。 */
 export type OkxAlgoRaw = {
   sz?: string
+  /** 止损触发后的委托价，'-1' 是市价。 */
+  slOrdPx?: string
   triggerPx?: string
   orderPx?: string
   tpTriggerPx?: string

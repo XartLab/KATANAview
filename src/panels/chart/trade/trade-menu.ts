@@ -141,10 +141,11 @@ function tradeOrderEntry(
     const code = instrumentCode(scope.instrument)
     const account = readAccounts(host.ledger).find((item) => item.id === scope.accountId)
     const command = type === 'stop_limit' ? { stopLimit: limit! } : type
+    // 跟下单面板同一口径：止损限价单按限价估
     confirmThen(
       host,
       ctx,
-      notionalOf(qty, price),
+      notionalOf(qty, limit === null ? price : Number(limit)),
       {
         side,
         title: t`确认${name} ${code}`,

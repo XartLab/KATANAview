@@ -5288,6 +5288,15 @@ button.kc-object-name:hover {
   padding: 0 0 0 8px;
   border-bottom: 0;
 }
+/* 矮面板里读数只占一行，放不下横着滚：折成几行会把表挤没。 */
+.kc-lt-strip.is-short .k-stat-list {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.kc-lt-strip.is-short .k-stat {
+  flex: 1 0 auto;
+}
 .kc-lt-pending {
   justify-content: space-between;
   background: var(--bg-300);
