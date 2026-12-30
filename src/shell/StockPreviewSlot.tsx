@@ -7,5 +7,6 @@ import { StockPreview } from './shell-overlays'
 /** 个股预览第一次被请求时才加载。 */
 export function StockPreviewSlot({ openDialog }: { openDialog: (dialog: ShellDialog) => void }) {
   const preview = usePanelHost().stockPreview
-  return <StockPreview when={useStockPreviewState(preview) !== null} openDialog={openDialog} />
+  const open = useStockPreviewState(preview) !== null
+  return <StockPreview when={open} onDismiss={() => preview.close()} openDialog={openDialog} />
 }

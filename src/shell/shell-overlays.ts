@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 外壳的浮层：打开时才用得到，不进首屏。空闲时预取一遍，第一次打开照样是即时的。
-import { onDemand } from '../panels/kit/lazy-body'
+import { onDemand } from '../panels/kit/on-demand'
 
 export const AlertDialog = onDemand(() => import('./alerts/AlertDialog').then((m) => m.AlertDialog))
 export const AppSettingsDialog = onDemand(() => import('./settings/AppSettingsDialog').then((m) => m.AppSettingsDialog))

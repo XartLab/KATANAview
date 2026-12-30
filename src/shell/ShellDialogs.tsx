@@ -80,6 +80,7 @@ export function ShellDialogs({
   return (
     <>
       <ConnectionsDialog
+        onDismiss={onClose}
         when={dialog?.type === 'connections'}
         open={dialog?.type === 'connections'}
         onOpenChange={close}
@@ -149,6 +150,7 @@ export function ShellDialogs({
       {dialog?.type === 'settings' && (
         <AppSettingsDialog
           when
+          onDismiss={onClose}
           key={`${dialog.page ?? ''}\n${dialog.entry ?? ''}`}
           controller={controller}
           initialPage={dialog.page}
@@ -157,6 +159,7 @@ export function ShellDialogs({
         />
       )}
       <AlertDialog
+        onDismiss={onClose}
         when={dialog?.type === 'alert'}
         target={dialog?.type === 'alert' ? dialog : null}
         controller={controller}

@@ -674,6 +674,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         {searchState !== 'closed' && (
           <QuickSearch
             when
+            onDismiss={() => setSearchState('closed')}
             open={quickSearch}
             onClose={() => setSearchState('closing')}
             onClosed={() => setSearchState((state) => (state === 'closing' ? 'closed' : state))}
@@ -688,6 +689,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
       {compareOpen && (
         <CompareDialog
           when
+          onDismiss={() => setCompareOpen(false)}
           onCompare={(symbols) => controller.openCompare(symbols)}
           onClose={() => setCompareOpen(false)}
         />
