@@ -57,7 +57,7 @@ test('backtest-optimize', async ({ page }) => {
   await setNumber(ranges, '慢线长度 从', '4')
   await setNumber(ranges, '慢线长度 到', '8')
   await setNumber(ranges, '慢线长度 步长', '2')
-  await expect(report.getByTestId('optimize-count')).toContainText(/9 组，大约 \d+ 秒/)
+  await expect(report.getByTestId('optimize-count')).toContainText(/9 组 · 约 \d+ 秒/)
   await expect(report.getByText('没算手续费 · 没算滑点 · 没算资金费')).toBeVisible()
 
   await report.getByRole('button', { name: '开始优化' }).click()
@@ -71,7 +71,7 @@ test('backtest-optimize', async ({ page }) => {
   // 模拟行情只有 500 根，均线取得很短，样本内才有 30 笔以上，热力图才画。
   // 样本外不给排序。
   await table.getByRole('button', { name: '样本外收益' }).click()
-  await expect(report.getByText('样本外只用来核对，不能拿来排序')).toBeVisible()
+  await expect(report.getByText('样本外只核对，不排序')).toBeVisible()
 
   // 热力图：点一格，上面换成那一组。
   const cells = report.locator('[data-slot="param-surface-cell"]')
@@ -87,10 +87,10 @@ test('backtest-optimize', async ({ page }) => {
   const cheap = await dearer.innerText()
   await setNumber(report, '手续费，每笔成交额的百分比', '0.1')
   await expect(report.getByText('手续费每笔成交 0.1%')).toBeVisible()
-  await expect(report.getByText('下面是按改之前算的')).toBeVisible()
+  await expect(report.getByText('设置已改，下面是旧结果')).toBeVisible()
   await report.getByRole('button', { name: '开始优化' }).click()
   await expect(report.getByTestId('optimize-tried')).toContainText('一共试了 18 组', { timeout: 60_000 })
-  await expect(report.getByText('下面是按改之前算的')).toBeHidden()
+  await expect(report.getByText('设置已改，下面是旧结果')).toBeHidden()
   await expect(dearer).not.toHaveText(cheap, { useInnerText: true })
   await table.locator('[data-row]').nth(3).click()
   await expect(report.getByText('手续费每笔成交 0.1% · 没算滑点 · 没算资金费')).toBeVisible()

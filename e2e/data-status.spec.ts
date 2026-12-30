@@ -39,7 +39,7 @@ test('预置一个缺口：缺口数 1、灯是黄的；点重新取，缺口数
   await expect(row.getByRole('img', { name: '状态：有缺口' })).toBeVisible()
   // 覆盖写的是 UTC 日；限速排队还没有压过请求：模拟行情没有限频器，写「—」，原因写在表下面（看得见，不只在鼠标悬停里）
   await expect(row.locator('[data-queue]')).toHaveAttribute('data-queue', 'none')
-  await expect(page.getByRole('list', { name: '「—」的原因' })).toContainText('限速排队：「—」是没在排队')
+  await expect(page.getByRole('list', { name: '「—」的原因' })).toContainText('限速排队：「—」表示没排队')
   await expect(row).toContainText('2026-10-01 ~ 2026-10-07')
 
   // 点开：缺口列表写出缺的日子与「没有取数记录」，分布条按月画

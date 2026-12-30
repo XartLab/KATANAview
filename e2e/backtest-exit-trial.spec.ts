@@ -75,7 +75,7 @@ test('backtest-exit-trial', async ({ page }) => {
   const mc = luck.locator('[data-trial=mc]')
   await expect(mc).toHaveAttribute('data-mc-pending', 'false')
   await mc.getByRole('img').hover()
-  await expect(mc.locator('[data-plot-read]')).toContainText(/% 的模拟低于它，.*% 等于，.*% 高于/)
+  await expect(mc.locator('[data-plot-read]')).toContainText(/低于 .*% · 等于 .*% · 高于 .*%/)
 
   // 记录每次可见的标题和曲线，避免只查重算完成后的最后一帧。
   const changes = await mc.evaluateHandle((panel) => {
