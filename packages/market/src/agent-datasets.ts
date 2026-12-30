@@ -113,6 +113,10 @@ export function pickDatasetCandidate(
   candidates: readonly DatasetCandidate[],
   chosen: string | undefined,
 ): DatasetCandidate | null {
+  if (!chosen && candidates[0]?.spec.id === 'news.feed') {
+    const live = candidates.find((item) => item.usable && item.source !== 'service:sim')
+    if (live) return live
+  }
   const found = candidates.find((item) => (chosen ? item.source === chosen : item.usable))
   return found?.usable ? found : null
 }

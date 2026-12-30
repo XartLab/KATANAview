@@ -387,9 +387,9 @@ describe('交易所 · 加密货币模板（#2279）', () => {
     const order = (market: MarketScope) => templateGroupsFor(market).map((group) => group.id)
     const ashare = BOARD_GROUPS.map((group) => group.id)
     const cnOnly = ashare.filter((id) => id !== 'general')
-    expect(order('crypto')).toEqual(['crypto', 'general', ...cnOnly])
-    expect(order('cn')).toEqual([...cnOnly, 'general', 'crypto'])
-    expect(order('all')).toEqual([...ashare, 'crypto'])
+    expect(order('crypto')).toEqual(['crypto', 'trading', 'general', ...cnOnly])
+    expect(order('cn')).toEqual([...cnOnly, 'trading', 'general', 'crypto'])
+    expect(order('all')).toEqual(['trading', ...ashare, 'crypto'])
   })
 })
 
