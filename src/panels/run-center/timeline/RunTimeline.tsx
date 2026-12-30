@@ -8,7 +8,8 @@ import {
 } from '@katanaview/market/wire/engine-history'
 import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
-import { useContext, useEffect, useState, type PointerEvent } from 'react'
+import { historicalSize } from '../held-size'
+import { Fragment, useContext, useEffect, useState, type PointerEvent, type ReactNode } from 'react'
 import { symbolRef } from '../../kit/engine-symbol'
 import type { EngineStore } from '../../../connections/service/engine'
 import { formatHourMinute, formatMonthDayMinute, formatTimeOrDateTime } from '../../../time/format'
@@ -440,7 +441,7 @@ function Readout({ band, at, loaded: { history } }: { band: Band; at: number; lo
   const decision = within(row?.decisions, since)
   const failure = within(row?.errors, since)
   const unknown = t`不知道`
-  const items: [string, string][] = [
+  const items: [string, ReactNode][] = [
     [t`状态`, readingText(reading)],
     [
       t`仓位`,
@@ -448,7 +449,16 @@ function Readout({ band, at, loaded: { history } }: { band: Band; at: number; lo
         ? unknown
         : legs.length === 0
           ? t`空仓`
-          : legs.map((leg) => `${leg.instrumentId} ${sideName(leg.side)} ${leg.quantity}`).join(t`、`),
+          : legs.map((leg, index) => {
+              const { text, hint } = historicalSize(leg)
+              return (
+                <Fragment key={`${leg.instrumentId} ${leg.side}`}>
+                  {index > 0 && t`、`}
+                  {`${leg.instrumentId} ${sideName(leg.side)} `}
+                  <span title={hint}>{text}</span>
+                </Fragment>
+              )
+            }),
     ],
     [
       t`账户权益`,

@@ -281,6 +281,10 @@ msgstr ""
 msgid "{code} 批次 {0}：止损 {1}，成本 {2}，现价 {3}，止盈 {4}"
 msgstr "{code} lot {0}: stop {1}, cost {2}, last {3}, target {4}"
 
+#: src/panels/ledger-tables/contract-lot.ts
+msgid "{contracts} 张"
+msgstr ""
+
 #: src/panels/ledger-tables/ledger-tools.tsx
 msgid "{count, plural, other {待确认的补录：# 笔}}"
 msgstr "{count, plural, one {Pending entry: # fill} other {Pending entries: # fills}}"

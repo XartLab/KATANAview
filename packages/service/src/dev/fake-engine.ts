@@ -40,6 +40,14 @@ export const INSTANCE_TRANSITIONS: Record<
     error: 'stopped',
     needs_setup: 'stopped',
   },
+  // 平仓并停止：受理后是 entries_stopped 加一句说明（k-atana 没有专门的状态），之后由 closeOut 走到 stopped 或留着。
+  close_stop: {
+    running: 'entries_stopped',
+    paused: 'entries_stopped',
+    entries_stopped: 'entries_stopped',
+    error: 'entries_stopped',
+    needs_setup: 'entries_stopped',
+  },
   // 删：只删停了的；删掉后实例从帧里消失（applyInstance 里特办）
   remove: { stopped: 'stopped', error: 'stopped' },
 }
@@ -177,6 +185,12 @@ export type FakeInstance = {
   holdings?: { instrument_id: string; max_hold_until: number | null; take_profit_done: number }[]
   no_stop?: { instrument_id: string; reason: string; by_design?: boolean }[]
   unclaimed?: { instrument_id: string; quantity: string; avg_price: string; account?: string; live?: boolean }[]
+  /** 「平仓并停止」会平掉的仓（k-atana#3764）；旧引擎不带。 */
+  own_positions?: { instrument_id: string; side: 'LONG' | 'SHORT'; quantity: string }[]
+  close_unfinished?: boolean
+  /** 有仓但归属没确认、不会自动平的。 */
+  unconfirmed_positions?: { instrument_id: string; side: 'LONG' | 'SHORT'; quantity: string }[]
+  note?: string
 }
 
 const NO_EXITS = {
@@ -230,10 +244,14 @@ export type FakeEngine = {
    * ack.mode 为 fail 时指令照样失败不改状态，silent 不回也不改，idle 回成功但状态没变。
    */
   instances: FakeInstance[]
+  /** 「平仓并停止」受理后怎么走（按实例 id，没写的是 closed）：平完停下 / 超时没平完。 */
+  closeOutcome: Record<string, 'closed' | 'unfinished'>
+  /** 受理到出结果隔多久（毫秒）。 */
+  closeDelayMs: number
   /** 引擎说哪一版桥协议：1 推没有 instances / params_schema 的 v1 帧、回执带 v:1（测未升级的引擎）；默认 2。 */
   protocol: 1 | 2
   /** 停止回执怎么回：ok、失败、或者不回（测超时）。 */
-  ack: { mode: 'ok' | 'fail' | 'silent' | 'idle'; message?: string }
+  ack: { mode: 'ok' | 'fail' | 'silent' | 'idle'; message?: string; dropInstanceAck?: boolean }
   /** 引擎认不认限额与预估：yes 认；ignored 回执说好、快照里却没记下（测核对）；old 不认识 preview、丢掉限额（25538f88 那样的旧引擎）。 */
   limits: 'yes' | 'ignored' | 'old'
   /** 引擎的全部成交历史（从旧到新）；fills 分页请求按它回答。 */
@@ -399,6 +417,7 @@ export async function startFakeEngine(): Promise<FakeEngine> {
   const server = new WebSocketServer({ host: '127.0.0.1', port: 0 })
   await new Promise<void>((resolve) => server.once('listening', () => resolve()))
   const clients = new Set<WebSocket>()
+  const timers = new Set<ReturnType<typeof setTimeout>>()
   let last: string | null = null
   let lastFrame: Frame | null = null
   const emit = (frame: Frame) => {
@@ -503,6 +522,8 @@ export async function startFakeEngine(): Promise<FakeEngine> {
     const instance = fake.instances.find((item) => item.id === id)
     if (!instance) return { ok: false, message: `unknown instance "${id}"` }
     const name = String(command.type).slice('instance.'.length)
+    // 照 k-atana：平仓途中对这个实例的别的指令一律不接。
+    if (closing.has(id)) return { ok: false, message: `实例 ${id} 正在平仓, 等它停下再操作` }
     if (name === 'adopt_position' || name === 'leave_position') {
       // 照 k-atana own_position.answer_position：带来的要和场上待认领的逐条一致。
       const current = instance.unclaimed ?? []
@@ -590,8 +611,22 @@ export async function startFakeEngine(): Promise<FakeEngine> {
       record('instance.set_params', id, undefined, { before: { params: before }, after: { params: instance.params } })
       return { ok: true }
     }
+    if (name === 'close_stop') {
+      const waiting = [...(instance.unclaimed ?? []), ...(instance.unconfirmed_positions ?? [])]
+      if (waiting.length > 0) {
+        const which = waiting.map((item) => item.instrument_id).join(', ')
+        return { ok: false, message: `实例 ${id} 有仓但归属未确认 (${which}), 不自动平; 认领或核对后再点` }
+      }
+    }
     const next = INSTANCE_TRANSITIONS[name as EngineInstanceCommand]?.[instance.state]
-    if (!next) return { ok: false, message: `cannot ${name} instance "${id}" while it is ${instance.state}` }
+    if (!next)
+      return {
+        ok: false,
+        message:
+          name === 'close_stop'
+            ? `实例 ${id} 现在是 ${instance.state}，不能平仓并停止`
+            : `cannot ${name} instance "${id}" while it is ${instance.state}`,
+      }
     const from = instance.state
     if (name === 'remove') {
       fake.instances = fake.instances.filter((item) => item !== instance)
@@ -599,8 +634,55 @@ export async function startFakeEngine(): Promise<FakeEngine> {
       return { ok: true }
     }
     instance.state = next
+    if (name === 'close_stop' || next === 'running' || next === 'stopped') instance.close_unfinished = false
+    if (name === 'close_stop') {
+      closing.add(id)
+      instance.note = '正在平仓, 平完并撤掉挂单后停止'
+    }
     record(command.type as string, id, command.reason, { before: { state: from }, after: { state: next } })
     return { ok: true }
+  }
+  const closing = new Set<string>()
+  /** 受理过的「平仓并停止」出结果：改实例、拿掉平掉的仓，补推一帧。 */
+  const closeOut = (id: string) => {
+    closing.delete(id)
+    const instance = fake.instances.find((item) => item.id === id)
+    // 中间整台停过、帧里换过实例的就不再动
+    if (!instance || instance.state !== 'entries_stopped' || !lastFrame) return
+    const outcome = fake.closeOutcome[id] ?? 'closed'
+    const positions = (lastFrame.positions ?? []) as { strategy_id: string; quantity: string }[]
+    if (outcome === 'closed') {
+      instance.state = 'stopped'
+      instance.own_positions = []
+      delete instance.note
+      const orders = (lastFrame.orders ?? []) as { strategy_id: string; order_status: string }[]
+      lastFrame = {
+        ...lastFrame,
+        positions: positions.filter((item) => item.strategy_id !== id),
+        orders: orders.filter((item) => item.strategy_id !== id || item.order_status === 'FILLED'),
+      }
+    } else {
+      // 样本：平掉一半，实例不停
+      const half = <T extends { quantity: string }>(item: T) => ({
+        ...item,
+        quantity: String(Number(item.quantity) / 2),
+      })
+      instance.own_positions = (instance.own_positions ?? []).map(half)
+      // 照 k-atana snapshot._finish_closing：同一句话进 note 和这个实例的策略 errors。
+      const left = instance.own_positions.map((item) => item.instrument_id).join(', ')
+      const reason = `实例 ${id} 60 秒内没平完 (剩 ${left}): 没有停实例, 只停开仓, 止损保留; 处理后再点一次「平仓并停止」`
+      instance.note = reason
+      instance.close_unfinished = true
+      const strategies = (lastFrame.strategies ?? []) as { strategy_id: string; errors: string[] }[]
+      lastFrame = {
+        ...lastFrame,
+        positions: positions.map((row) => (row.strategy_id === id ? half(row) : row)),
+        strategies: strategies.map((row) =>
+          row.strategy_id === id ? { ...row, errors: [...row.errors, reason] } : row,
+        ),
+      }
+    }
+    emit(lastFrame)
   }
   /** 解锁：照 k-atana snapshot._release 查锁在不在、能不能解、token 对不对；返回拒绝原因。 */
   const release = (command: Record<string, unknown>): string | null => {
@@ -642,6 +724,8 @@ export async function startFakeEngine(): Promise<FakeEngine> {
     interventions: [],
     instances: defaultInstances(),
     protocol: 2,
+    closeOutcome: {},
+    closeDelayMs: 1500,
     ack: { mode: 'ok' },
     limits: 'yes',
     orderReplies: [],
@@ -661,6 +745,7 @@ export async function startFakeEngine(): Promise<FakeEngine> {
     },
     close: () =>
       new Promise<void>((resolve) => {
+        for (const timer of timers) clearTimeout(timer)
         for (const client of clients) client.terminate()
         server.close(() => resolve())
       }),
@@ -773,23 +858,31 @@ export async function startFakeEngine(): Promise<FakeEngine> {
       if (fake.ack.mode === 'silent') return
       const ok = outcome ? outcome.ok : fake.ack.mode !== 'fail'
       const message = outcome?.message ?? fake.ack.message
-      client.send(
-        JSON.stringify({
-          v: fake.protocol,
-          type: 'ack',
-          cmd: isInstance ? command.type : 'stop',
-          ...(isInstance ? { id: command.id } : {}),
-          ok,
-          ...(message ? { message } : {}),
-          ...(outcome?.loosens ? { loosens: outcome.loosens } : {}),
-          ...(outcome?.outcome ? { outcome: outcome.outcome } : {}),
-        }),
-      )
+      if (!isInstance || !fake.ack.dropInstanceAck)
+        client.send(
+          JSON.stringify({
+            v: fake.protocol,
+            type: 'ack',
+            cmd: isInstance ? command.type : 'stop',
+            ...(isInstance ? { id: command.id } : {}),
+            ok,
+            ...(message ? { message } : {}),
+            ...(outcome?.loosens ? { loosens: outcome.loosens } : {}),
+            ...(outcome?.outcome ? { outcome: outcome.outcome } : {}),
+          }),
+        )
       // 照 k-atana snapshot.py：真停下以后的帧写 stopped（idle 是收到了却没停）
       if (command.type === 'stop' && fake.ack.mode === 'ok' && lastFrame)
         lastFrame = { ...lastFrame, engine: { ...(lastFrame.engine as Frame), state: 'stopped' } }
       // 回执之后的下一帧带上这条干预（真引擎每 0.5 秒推一帧，这里不定时推，收到停止就补推一帧）。
       if (lastFrame) emit(lastFrame)
+      if (command.type === 'instance.close_stop' && outcome?.ok) {
+        const timer = setTimeout(() => {
+          timers.delete(timer)
+          closeOut(String(command.id))
+        }, fake.closeDelayMs)
+        timers.add(timer)
+      }
     })
   })
   return fake

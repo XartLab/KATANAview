@@ -54,18 +54,30 @@ const render = (loaded: EngineHistory, timeline?: TimelineEvents) =>
 it('竖线那一刻：状态和为什么、仓位、权益、最近的决定', () => {
   const html = render(history(T + 60 * MIN))
   expect(html).toContain('运行中，不能开仓：指标还没热好')
-  expect(html).toContain('BTC-USDT-SWAP.OKX 多 2')
+  expect(html).toContain('2 原量（单位未知）')
+  expect(html).not.toContain('2 张')
   expect(html).toContain('10001.00 USDT')
   expect(html).toContain('下单被引擎拦下')
   expect(html).toContain('指标没热好 1 段 1 小时')
   expect(html).toContain('有记录的时间里 0% 能开仓')
 })
 
+it('离线回看按记录时的口径展示直连币数和合约张数', () => {
+  const data = history(T + 60 * MIN)
+  const leg = data.instances[0]!.positions[0]!.legs[0]!
+  leg.unit = { multiplier: '0.01' }
+  expect(render(data)).toContain('BTC-USDT-SWAP.OKX 多 <span title="2 张">0.02 BTC</span>')
+  leg.unit = 'base'
+  leg.quantity = '0.02'
+  expect(render(data)).toContain('0.02 BTC')
+  expect(render(data)).not.toContain('0.02 张')
+})
+
 it('记录断了以后，不拿断开前的仓位和权益当现在的', () => {
   const html = render(history(T + 30 * MIN))
   expect(html).toContain('没有记录（服务没在记）')
   expect(html).not.toContain('10001.00 USDT')
-  expect(html).not.toContain('BTC-USDT-SWAP.OKX 多 2')
+  expect(html).not.toContain('BTC-USDT-SWAP.OKX 多')
   expect(html).toContain('各实例合计不知道 30 分')
 })
 

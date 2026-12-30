@@ -37,6 +37,9 @@ import { isLiquidation, pricingText, pricingTitle, tradeSideText } from '../ledg
 import { IntradayMark } from '../ledger-tables/IntradayMark'
 import { CashEquity } from './CashEquity'
 import { stoppedText } from '../ledger-tables/position-risk'
+import { openSourceIds } from '../../connections/connect/connection'
+import { useDirectory } from '../../connections/sources/data-sources'
+import { contractLot, contractsHint } from '../ledger-tables/contract-lot'
 import { FundsView } from './FundsView'
 import { AccountPositionsTable } from './AccountPositionsTable'
 import { AccountOrderHistory } from './AccountOrderHistory'
@@ -134,6 +137,9 @@ export function AccountPanel({
   const short = useTableDensity() === 'compact'
   const accountId = account.id
   const host = usePanelHost()
+  const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
+  const directory = useDirectory(connections)
+  const lotOf = (instrument: string) => contractLot(directory?.byRef.get(instrument))
   const canCancel = useSelector(
     host.execution.store,
     (state) => !bit && state.connected && host.execution.tradable(account),
@@ -416,7 +422,15 @@ export function AccountPanel({
               : labels.POSITIONS_LABELS
           }
           protection={protection}
-          formatQuantity={bit ? (value, row) => `${value} / ${holding.get(row.id)?.available ?? '—'}` : undefined}
+          formatQuantity={(value, row) => {
+            const held = bit ? `${value} / ${holding.get(row.id)?.available ?? '—'}` : String(Number(value.toFixed(8)))
+            const lot = lotOf(row.instrument)
+            return lot ? `${held} ${lot.unit}` : held
+          }}
+          quantityTitle={(row) => {
+            const lot = lotOf(row.instrument)
+            return lot ? contractsHint(String(row.quantity), lot) : undefined
+          }}
           formatAmount={amount}
           formatPrice={(value, p) =>
             Number.isFinite(value) ? formatPrice(String(value), p.pricePrecision ?? null) : '—'

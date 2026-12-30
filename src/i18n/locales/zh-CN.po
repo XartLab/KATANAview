@@ -6656,6 +6656,10 @@ msgstr "上一次修改还没确认"
 msgid "service.trading.reversing"
 msgstr "上一次反手还没有结果，等它办完再操作"
 
+#: src/connections/service/engine.ts
+msgid "上一次操作还在等引擎答复，这次没有发出去，请稍后再试。"
+msgstr "上一次操作还在等引擎答复，这次没有发出去，请稍后再试。"
+
 #: src/shell/workspace/WorkspaceTourCard.tsx
 msgid "上一步"
 msgstr "上一步"
