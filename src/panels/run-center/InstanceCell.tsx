@@ -8,9 +8,12 @@ import { Button } from '../../ui/Button'
 import { Led } from '../../ui/Led'
 import { instrumentCode } from '../ledger-tables/ledger-view'
 import { heldElsewhere, heldPositions } from './attention-model'
+import { HeldSize } from './HeldSize'
+import { heldUnits } from './held-size'
 import { instanceAlerts, type InstanceAlert } from './instance-alerts'
 import { LaunchBacktest } from './LaunchBacktest'
 import {
+  closeStopOffer,
   planLevelsOf,
   type PlanLevels,
   instanceActionName,
@@ -156,9 +159,14 @@ function PositionCell({
       ) : (
         <>
           {held.map(({ position }) => (
-            <span key={`${position.instrumentId}:${position.positionSide}`} title={t`数量照引擎报的，没有折算`}>
+            <span key={`${position.instrumentId}:${position.positionSide}`}>
               {several && `${instrumentCode(position.instrumentId)} `}
-              {sideName(position.positionSide)} {position.quantity}
+              {sideName(position.positionSide)}{' '}
+              <HeldSize
+                instruments={heldUnits(snapshot)}
+                instrumentId={position.instrumentId}
+                quantity={position.quantity}
+              />
             </span>
           ))}
           <span className="kc-ins-sub" title={time === null ? undefined : t`按 ${time} 的价算的`}>
@@ -279,7 +287,7 @@ type ActionProps = {
   locked: boolean
   /** 这一行展开着哪一块。 */
   open: InstancePane | null
-  onCommand: (command: InstanceAction) => void
+  onCommand: (command: InstanceAction | 'close_stop') => void
   /** 打开改止损、止盈价的框。 */
   onEditLevels: () => void
   onToggle: (pane: InstancePane) => void
@@ -289,6 +297,8 @@ function ActionsCell({ row, locked, open, onCommand, onToggle }: { row: Instance
   const { t } = useLingui()
   const { id, state } = row.instance
   const commands = instanceActions(state)
+  // 上次没平完的实例多一个钮，进同一个确认框；停了的实例引擎不收这条指令，不给。
+  const closeAgain = row.instance.closeUnfinished && closeStopOffer(row.instance, true) !== null
   // 只停开仓时暂停和恢复同时在，恢复让到第二格。
   const slotOf = (command: InstanceAction) => (command === 'resume' && commands.includes('pause') ? 2 : SLOT[command])
   const panes: [InstancePane, string, string][] = [
@@ -323,6 +333,13 @@ function ActionsCell({ row, locked, open, onCommand, onToggle }: { row: Instance
             </span>
           )
         })}
+      {closeAgain && (
+        <span className="kc-ins-close-again">
+          <Button size="sm" aria-label={t`平仓并停止 ${id}`} onClick={() => onCommand('close_stop')}>
+            {t`平仓并停止…`}
+          </Button>
+        </span>
+      )}
       {panes.map(([pane, name, label], index) => (
         <span key={pane} style={{ gridColumn: 4 + index }}>
           <Button

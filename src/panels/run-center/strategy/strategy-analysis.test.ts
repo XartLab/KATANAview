@@ -266,6 +266,7 @@ it('镜像按引擎合约乘数换算基础数量，未知规格或未支持的�
   expect(averageText(alpha, alpha.fills[0].instrumentId, null)).toBe('—')
   expect(alpha.positions[0].quantity).toBe('0.1')
   expect(quantityText(alpha, alpha.positions[0].instrumentId, alpha.positions[0].quantity)).toBe('0.1 BTC')
+  expect(alpha.positionSizes?.get('BTCUSDT-PERP.OKX|LONG')).toEqual({ text: '0.1 BTC', hint: '1 张' })
   expect(instanceActivity(alpha).events.find((item) => item.fill)?.detail).toContain('0.1 BTC')
   const [raw] = engineInstances(view(), null)
   expect(raw).toMatchObject({ rawQuantitySymbols: ['BTCUSDT-PERP.OKX'] })
@@ -310,6 +311,31 @@ it('截断快照从同账户同实例同委托回补，不重复换算或收费�
   expect(ambiguous.fills[0].ledgerId).toBeUndefined()
 })
 
+it('同名账户经网关不改变模拟引擎的持仓单位', () => {
+  const source = withMultiplier()
+  source.accountGuards = { [account]: 'before' }
+  const [alpha] = engineInstances(source, null)
+  expect(alpha.positions[0].quantity).toBe('0.1')
+  expect(alpha.positionSizes?.get('BTCUSDT-PERP.OKX|LONG')).toEqual({ text: '0.1 BTC', hint: '1 张' })
+})
+
+it('执行端未知时即使有合约乘数也保留张数并说明', () => {
+  const [alpha] = engineInstances(withMultiplier('unknown'), null)
+  expect(alpha.positions[0].quantity).toBe('1')
+  expect(alpha.positionSizes?.get('BTCUSDT-PERP.OKX|LONG')).toMatchObject({
+    text: '1 张',
+    hint: expect.stringContaining('单位'),
+  })
+})
+
+it('直连持仓明细和总览都用基础数量，不标张数', () => {
+  const source = withMultiplier('gateway')
+  const [alpha] = engineInstances(source, null)
+  const row = alpha.positions[0]
+  expect(alpha.positionSizes?.get(`${row.instrumentId}|${row.positionSide}`)).toEqual({ text: '1 BTC' })
+  expect(quantityText(alpha, row.instrumentId, row.quantity)).toBe('1 BTC')
+})
+
 it('直连网关以实际账户、实例、委托号和台账成交号为准，不再乘一次合约规格', () => {
   const data = ledger()
   const accounts = table(data, 'accounts')
@@ -341,7 +367,7 @@ it('直连网关以实际账户、实例、委托号和台账成交号为准，�
   expect(read().orders[0].ledgerId).toBeUndefined()
 })
 
-it('同名模拟直连和镜像按账户闸门区分，直连无到达价不补算滑点，微小滑点保留原值', () => {
+it('同名直连和镜像按执行端区分，直连无到达价不补算滑点，微小滑点保留原值', () => {
   const data = ledger()
   const accounts = table(data, 'accounts')
   Object.assign(accounts[0], { name: account, source: 'paper', external: null })
@@ -354,7 +380,7 @@ it('同名模拟直连和镜像按账户闸门区分，直连无到达价不补�
   table(data, 'trades')[0].price = '100.0001'
   const intent = table(data, 'intents')[0]
   intent.arrival = null
-  source.accountGuards = { [account]: 'before' }
+  snapshot.engine.exec = 'gateway'
   const direct = engineInstances(source, data)[0]
   expect(direct.orders[0]).toMatchObject({ ledgerId: 'O1', quantity: '1' })
   expect(direct.fills[0].ledgerId).toBe('T1')
@@ -363,7 +389,7 @@ it('同名模拟直连和镜像按账户闸门区分，直连无到达价不补�
   expect(cost()?.rawBps).toBeUndefined()
   intent.arrival = { time: 14, bid: null, ask: null, last: '100', mark: null, dataTime: 14, source: 'last' }
   expect(cost()).toMatchObject({ bps: '+0.0', rawBps: '0.01', tone: 'down' })
-  source.accountGuards = { [account]: 'after' }
+  snapshot.engine.exec = 'sandbox'
   const mirrored = engineInstances(source, data)[0]
   expect(mirrored.orders[0]).toMatchObject({ ledgerId: undefined, quantity: '0.1' })
   expect(mirrored.fills[0].ledgerId).toBeUndefined()

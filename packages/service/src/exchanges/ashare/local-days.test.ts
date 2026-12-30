@@ -105,7 +105,7 @@ function setup() {
   const builtin: AshareProvider = {
     id: 'ashare',
     name: '公开数据',
-    provides: ['bars.daily', 'adjustFactors'],
+    provides: ['bars.daily', 'bars.minute', 'adjustFactors'],
     open: () => ({
       factors: async () => [],
       feed: {
@@ -132,7 +132,7 @@ function setup() {
     open: () => ({
       feed: {
         getBars: async ({ end = Infinity }) => {
-          if (local.fails-- > 0) throw new WireError('not_found', '没有这只')
+          if (local.fails-- > 0) throw new WireError('source_error', '没有这只')
           return local.bars.filter((item) => item.time <= end)
         },
         subscribeBars: (_request, _onBar, onStatus) => {
@@ -274,12 +274,12 @@ describe('离线数据在组合层', () => {
     const chart = watch()
     await view()
     online.down = true
-    await expect(view()).rejects.toThrow('公开数据断了')
-    await expect(view({ end: day('2024-10-15') })).rejects.toThrow('公开数据断了')
+    await expect(view()).rejects.toThrow('各家来源都没取到')
+    await expect(view({ end: day('2024-10-15') })).rejects.toThrow('各家来源都没取到')
     expect(await view({ end: day('2024-10-14') - 1 })).toEqual(LOCAL.slice(0, 3))
     // 复权基准对不上的不接。
     local.bars = LOCAL.map((item) => ({ ...item, close: 2, open: 2, high: 2, low: 2 }))
-    await expect(view({ end: day('2024-10-14') - 1 })).rejects.toThrow('公开数据断了')
+    await expect(view({ end: day('2024-10-14') - 1 })).rejects.toThrow('各家来源都没取到')
     online.down = false
     expect(await view()).toEqual(HISTORY)
     chart.stop()
@@ -368,19 +368,76 @@ describe('离线数据在组合层', () => {
     online.down = true
     const got = await weekly()
     expect(got.map((item) => item.time)).toEqual([day('2024-10-14')])
-    await expect(weekly({ end: got[0]!.time - 1 })).rejects.toThrow('公开数据断了')
+    await expect(weekly({ end: got[0]!.time - 1 })).rejects.toThrow('各家来源都没取到')
   })
 
-  it('订阅不接离线源：报断开并写明数据停在哪天', async () => {
+  it('周末断线：停在最后一根柱的时间，不是最后一次收到推送的时间；日线写日期，分钟线写到几点几分', async () => {
+    // 2024-10-18 是周五，周日上午还在轮询，推来的仍是周五那根。
+    const friday = Date.parse('2024-10-18T14:55:00+08:00')
+    for (const [interval, last, text] of [
+      ['D', bar('2024-10-18'), '10-18'],
+      ['M5', { ...bar('2024-10-18'), time: friday }, '10-18 14:55'],
+    ] as const) {
+      const { online, feed, advance } = setup()
+      online.bars = [{ ...last, time: last.time - 86_400_000 }, last]
+      const states: string[] = []
+      const watching = { symbol: REF, interval, offline: true as const }
+      const stop = feed.subscribeBars(
+        watching,
+        () => {},
+        (_live, message?: Text) => states.push(textOf(message ?? '')),
+      )
+      await feed.getBars({ symbol: REF, interval, limit: 500, signal, offline: () => {} })
+      await advance(Date.parse('2024-10-20T10:00:00+08:00') - day('2024-10-16'))
+      // 只有历史、还没推过，和周日又推了一遍周五那根，写的都是周五。
+      for (const again of [false, true]) {
+        if (again) online.push(last)
+        online.status(false, '连不上')
+        expect(states.at(-1)).toBe(`行情断了，数据停在 ${text}，会自动重试`)
+      }
+      stop()
+    }
+  })
+
+  it('断线前推来了新柱：停在新推的那根', async () => {
+    const { online, view, watch } = setup()
+    const chart = watch()
+    await view()
+    online.push(bar('2024-10-16'))
+    online.status(false, '连不上')
+    expect(chart.states.at(-1)).toEqual([false, '行情断了，数据停在 10-16，会自动重试'])
+    chart.stop()
+  })
+
+  it('订阅不接离线源：报断开', async () => {
     const { online, local, view, watch } = setup()
     online.down = true
     const chart = watch()
     await view()
     online.status(false, '连不上')
-    expect(chart.states.at(-1)).toEqual([false, expect.stringContaining('连不上')])
-    expect(chart.states.at(-1)![1]).toContain('本机离线数据，停在 2024-10-15')
+    // 图上只有一句，不写哪家为什么不行；原因在「最近一次取数」里。
+    expect(chart.states.at(-1)).toEqual([false, '行情断了，会自动重试'])
     expect(local.subscribed).not.toHaveBeenCalled()
     chart.stop()
+  })
+
+  it('看图的各家都没取到：只说一句、指去数据源页，完整原因留在最近一次取数里；别的请求照旧拿到原因', async () => {
+    const { online, local, view, get, router } = setup()
+    online.down = true
+    local.fails = Infinity
+    await expect(view()).rejects.toThrow(/^各家来源都没取到，原因见「设置 › 数据源」$/)
+    expect(router.routing.matrix().find((row) => row.id === 'bars.daily')!.lastFetch).toMatchObject({
+      ok: false,
+      error: '公开数据断了',
+    })
+    await expect(get()).rejects.toThrow('公开数据断了')
+  })
+
+  it('手动选定的那一家没取到：看图的拿到它的原话，不说成各家都没取到', async () => {
+    const { local, view, routing } = setup()
+    await routing.set('bars.daily', 'offline')
+    local.fails = Infinity
+    await expect(view()).rejects.toThrow('没有这只')
   })
 
   it('离线数据翻到头说够不着，不当成没有更早的；用户自己选定它时照原样回空', async () => {
@@ -401,7 +458,7 @@ describe('离线数据在组合层', () => {
     const { online, local, view, log } = setup()
     online.down = true
     local.fails = 3
-    for (let at = 0; at < 3; at++) await expect(view()).rejects.toThrow('公开数据断了')
+    for (let at = 0; at < 3; at++) await expect(view()).rejects.toThrow('各家来源都没取到')
     expect(log.mock.calls.flat().join()).not.toContain('@offline')
     expect(await view()).toEqual(LOCAL)
   })

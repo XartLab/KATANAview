@@ -91,7 +91,7 @@ export function isLooser(field: EngineLimitField, a: string | null, b: string | 
   return field === 'lossPauseMinutes' ? order < 0 : order > 0
 }
 
-/** 引擎已经照人确认过的放宽做了的项，要求换成新的数；没有变化就还是原来那条。 */
+/** 快照证实已经生效的改动才写入要求。 */
 export function acceptProposed(row: DemandRow, own: EngineOwnLimits | undefined): DemandRow {
   const done = ENGINE_LIMIT_FIELDS.filter((field) => {
     const wanted = row.proposed[field]

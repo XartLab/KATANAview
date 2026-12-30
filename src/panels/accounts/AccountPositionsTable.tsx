@@ -45,6 +45,7 @@ export function AccountPositionsTable({
   protection,
   formatPrice: price,
   formatQuantity: quantity = (value) => String(Number(value.toFixed(8))),
+  quantityTitle,
   formatAmount: amount,
   hideTotals,
 }: {
@@ -56,6 +57,7 @@ export function AccountPositionsTable({
   protection: ReadonlyMap<string, string>
   formatPrice: (value: number, position: AccountPosition) => string
   formatQuantity?: (value: number, position: AccountPosition) => string
+  quantityTitle?: (position: AccountPosition) => string | undefined
   formatAmount: (value: number) => string
   hideTotals: boolean
 }) {
@@ -105,6 +107,7 @@ export function AccountPositionsTable({
       type: 'custom',
       text: (row) => quantity(row.quantity, row),
       sort: (row) => row.quantity,
+      title: quantityTitle,
       cell: (row) => quantity(row.quantity, row),
     },
     {
@@ -247,7 +250,8 @@ export function AccountPositionsTable({
         {positions.map((row) => (
           <div key={row.id} role="row" data-row={row.id} data-risk={row.risk.level} className="kc-pos-card">
             <div role="cell" className="kc-pos-card-head">
-              {text('symbol', row)} {text('side', row)} <span>{text('quantity', row)}</span>
+              {text('symbol', row)} {text('side', row)}{' '}
+              <span title={quantityTitle?.(row)}>{text('quantity', row)}</span>
               {text('actions', row)}
             </div>
             {CARD_FIELDS.map((id) => {

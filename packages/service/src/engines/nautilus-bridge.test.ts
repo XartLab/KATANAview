@@ -212,6 +212,50 @@ describe('引擎桥的客户端', () => {
     expect(views.at(-1)?.snapshot?.instances[0]?.state).toBe('running')
   })
 
+  it.each(['close_stop', 'pause'] as const)('%s 丢回执后手动重试，同键在途不重发', async (command) => {
+    const views = await setup(200)
+    const id = 'trend-btc'
+    const current = () => views.at(-1)?.snapshot?.instances[0]
+    fake.instances[0]!.own_positions = [{ instrument_id: 'BTC-USDT-SWAP.OKX', side: 'LONG', quantity: '4' }]
+    fake.closeDelayMs = 0
+    fake.closeOutcome[id] = 'unfinished'
+    fake.push(bridgeFrame({ instances: fake.instances }))
+    await until(() => !!current())
+    fake.ack.dropInstanceAck = true
+    const send = () => bridge!.instance(command, id)
+    views.length = 0
+    const first = send()
+    await expect(send()).resolves.toMatchObject({ ok: false, unanswered: true })
+    await expect(first).resolves.toMatchObject({ ok: false, unanswered: true })
+    expect(fake.commands).toEqual([{ type: `instance.${command}`, id }])
+    fake.ack.dropInstanceAck = false
+    await until(() => views.some((v) => v.link === 'connecting') && views.at(-1)?.link === 'connected')
+    await until(() => (command === 'pause' ? current()?.state === 'paused' : current()?.closeUnfinished === true))
+    if (command === 'pause') {
+      expect(await bridge!.instance('resume', id)).toEqual({ ok: true })
+      await until(() => current()?.state === 'running')
+    } else {
+      expect(current()?.ownPositions?.[0]?.quantity).toBe('2')
+      fake.closeOutcome[id] = 'closed'
+    }
+    expect(await send()).toMatchObject({ ok: true })
+    await until(() => current()?.state === (command === 'pause' ? 'paused' : 'stopped'))
+  })
+
+  it('不同实例或不同指令可同时在途，各自只收自己的回执', async () => {
+    const views = await setup()
+    await until(() => views.at(-1)?.link === 'connected')
+    fake.ack = { mode: 'silent' }
+    const a = bridge!.instance('pause', 'a')
+    const b = bridge!.instance('pause', 'b')
+    const stop = bridge!.instance('stop', 'a')
+    await until(() => fake.commands.length === 3)
+    fake.send({ v: 2, type: 'ack', cmd: 'instance.stop', id: 'a', ok: true })
+    fake.send({ v: 2, type: 'ack', cmd: 'instance.pause', id: 'b', ok: true })
+    fake.send({ v: 2, type: 'ack', cmd: 'instance.pause', id: 'a', ok: false, message: 'declined' })
+    expect(await Promise.all([a, b, stop])).toEqual([{ ok: false, message: 'declined' }, { ok: true }, { ok: true }])
+  })
+
   it('实例指令：桥不回执就超时，桥不在就直接失败', async () => {
     const views = await setup(200)
     await until(() => views.at(-1)?.link === 'connected')
