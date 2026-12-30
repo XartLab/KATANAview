@@ -158,7 +158,7 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
       // 信号聚合（#2689）默认按信号优先级排：名称跟信号是主列，210px 里涨跌幅收进「+N 列」；时间流里照旧涨红跌绿带正负号。
       await changes.getByRole('button', { name: '时间流', exact: true }).click()
       const value = (direction: string) =>
-        changes.locator(`[data-slot="move-value"][data-direction="${direction}"]`).first()
+        changes.locator(`[data-slot="move-value"][data-direction="${direction}"] [data-slot="move-main"]`).first()
       await expect(value('up')).toHaveText(/^\+\d/)
       await expect(value('down')).toHaveText(/^[−-]\d/)
       // 涨红跌绿（A 股）：两种颜色都在、不一样，也不是名字的白字。

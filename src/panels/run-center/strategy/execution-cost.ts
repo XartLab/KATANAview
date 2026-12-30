@@ -24,7 +24,7 @@ export type SkipReason = 'no_benchmark' | 'not_stored' | 'no_spec' | 'inverse'
  * 基准的种类：到达价的三种，加一种事后查的：before_fill 是服务自己存的逐笔成交里，订单第一笔成交时刻之前最近的一笔成交价。
  * 引擎只给订单最后更新时间、没有提交时间，所以只能按成交时刻；它只反映盘口跨价，不含等待成本。
  */
-export type CostBasis = ArrivalBasis | 'before_fill' | 'vwap' | 'twap'
+export type CostBasis = ArrivalBasis | 'before_fill' | 'order_book' | 'vwap' | 'twap'
 
 /** 少于这么多笔不下结论。 */
 export const MIN_SAMPLE = 5
@@ -100,7 +100,7 @@ export type CostReport = {
 const compare = (a: string, b: string) => dec(a).comparedTo(b) ?? 0
 const compareRate = (a: string | null, b: string | null) =>
   a === null || b === null ? Number(a !== null) - Number(b !== null) : compare(a, b)
-const BASIS_ORDER: (CostBasis | 'none')[] = ['mid', 'last', 'mark', 'before_fill', 'vwap', 'twap', 'none']
+const BASIS_ORDER: (CostBasis | 'none')[] = ['mid', 'last', 'mark', 'before_fill', 'order_book', 'vwap', 'twap', 'none']
 const bpsOf = (amount: Dec, notional: Dec) =>
   notional.isZero() ? ZERO : amount.div(notional).times(10_000).decimalPlaces(4)
 

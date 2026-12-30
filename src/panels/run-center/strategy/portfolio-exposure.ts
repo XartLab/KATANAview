@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { bookLeaves, dec, ZERO, type BookInput, type BookLeaf, type InstrumentSpec } from '@katanaview/ledger'
-import { parseSymbolRef } from '@katanaview/market/catalog'
+import { CATEGORIES, parseSymbolRef } from '@katanaview/market/catalog'
 import { leafValue, scopeOf, type BookOverview, type BookScope } from '../../ledger-tables/book-overview'
 import { byKey } from './market-breakdown'
 
-export type ExposureBy = 'base' | 'market' | 'instrument'
+export type ExposureBy = 'base' | 'market' | 'instrument' | 'assetClass' | 'currency'
+
+export const exposureCategory = (id: string | null) => CATEGORIES.find(([key]) => key !== 'all' && key === id)
 
 // 仓位簿为保持账户短码会保留完整账户表。这里只取选中模式的在用账户和实际持仓，不把挂单或引擎重复报的仓位加进来。
 export function exposureLeaves(input: BookInput, scope: BookScope) {
@@ -26,16 +28,19 @@ export function portfolioExposure(
     const market = parseSymbolRef(leaf.instrument).venue?.id ?? ''
     // 股票同代码不一定是同一标的；币的现货和不同场所的合约按台账登记的基础币合并。
     const base = spec?.kind === 'stock' ? leaf.instrument : spec?.base || leaf.instrument
-    const name = by === 'market' ? market : by === 'base' ? base : leaf.instrument
-    const code = native?.currency ?? (spec?.kind === 'inverse' ? spec.quote : leaf.currency)
-    const rate = overview.currency === 'USD' && code !== 'USD' ? rates.get(code) : undefined
+    const assetClass = exposureCategory(leaf.assetClass)?.[0] ?? 'unclassified'
+    // 按折算前的计价币分组。反向合约用面值的计价币，缺行情时也不拿结算币或账户币替代。
+    const sourceCurrency = native?.currency ?? (spec?.kind === 'inverse' ? spec.quote : leaf.currency)
+    const name = { market, base, instrument: leaf.instrument, assetClass, currency: sourceCurrency }[by]
+    const rate = overview.currency === 'USD' && sourceCurrency !== 'USD' ? rates.get(sourceCurrency) : undefined
     // 折不了的整组以原币列出，既不丢掉可核对的金额，也不进入主币合计。
-    const apart = !!code && code !== overview.currency && !rate?.gt(0)
-    const currency = apart ? code : overview.currency
+    const apart = !!sourceCurrency && sourceCurrency !== overview.currency && !rate?.gt(0)
+    const currency = apart ? sourceCurrency : overview.currency
     const value = !native?.currency ? null : rate?.gt(0) ? dec(native.amount).times(rate) : dec(native.amount)
-    return { leaf, native, value, apart, currency, name, market }
+    return { leaf, native, value, apart, currency, name, market, assetClass, sourceCurrency }
   })
-  const buckets = byKey(legs, (leg) => JSON.stringify([by, leg.name, leg.currency]))
+  // 同一原币的折价到达或失效时，保留当前展开的币种。其他维度仍按可加总的单位分开。
+  const buckets = byKey(legs, (leg) => JSON.stringify([by, leg.name, by === 'currency' ? null : leg.currency]))
   const groups = buckets.map(([key, members]) => {
     const { name, currency, apart } = members[0]
     const priced = members.flatMap(({ value }) => (value === null ? [] : [value]))

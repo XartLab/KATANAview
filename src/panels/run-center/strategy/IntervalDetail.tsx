@@ -14,6 +14,7 @@ import { costReport, type CostFill } from './execution-cost'
 import {
   intervalSnapshot,
   orderWindow,
+  tradesSinceReport,
   readInterval,
   leafKeys,
   costBreakdown,
@@ -23,12 +24,14 @@ import {
   fillMarkout,
   markoutWindow,
   readMarkoutBook,
+  priceFromBook,
   type MarkoutBook,
   type WindowSpec,
 } from './interval-cost'
-import { done, type ExecutionRow } from './execution-monitor'
+import { type ExecutionRow } from './execution-monitor'
 import type { StrategyView } from './types'
 import { orderStatus } from './activity'
+import { useSubmissionBook, SubmissionBook } from './ExecutionBook'
 import { useCostBasisLabels } from './use-cost-exclusions'
 import { fillKey } from './selection'
 import './interval-detail.css'
@@ -40,9 +43,14 @@ type Data = {
   archived?: boolean
   error?: 'unsupported' | 'failed' | 'offline' | 'duration'
 }
-function useWindow(source: DataSource | null, w: WindowSpec | null, origin: 'auto' | 'archive' | 'feed' = 'auto') {
+function useWindow(
+  source: DataSource | null,
+  w: WindowSpec | null,
+  origin: 'auto' | 'archive' | 'feed' = 'auto',
+  now?: number,
+) {
   const key = JSON.stringify([source?.id, w, origin])
-  const currentWindow = useEffectEvent(() => w)
+  const currentWindow = useEffectEvent(() => (w?.follow && now != null && now > w.end ? { ...w, end: now } : w))
   const [result, setResult] = useState<Data>()
   const [retry, setRetry] = useState(0)
   useEffect(() => {
@@ -72,6 +80,12 @@ function useWindow(source: DataSource | null, w: WindowSpec | null, origin: 'aut
     )
     return () => controller.abort()
   }, [key, retry, source, origin])
+  // 仅在上一轮读完后续查当前在途单。保留上次的区间和逐笔，直到整次查询一起替换。
+  useEffect(() => {
+    if (!w?.follow || !result?.snapshot || result.key !== key) return
+    const timer = setTimeout(() => setRetry((n) => n + 1), 5000)
+    return () => clearTimeout(timer)
+  }, [w?.follow, result, key])
   return {
     result: result?.key === key ? result : null,
     reload: () => {
@@ -193,14 +207,24 @@ export function IntervalDetail({
 }) {
   const { t } = useLingui()
   const order = row.order
-  const [cutoff, setCutoff] = useState<number>()
-  const w = orderWindow(rows, row, cutoff)
+  const request = orderWindow(rows, row)
   const zone = useDisplayZone()
-  const { result, reload } = useWindow(source, w)
+  const { result, reload } = useWindow(source, request, 'auto', view.now)
   const snapshot = result?.snapshot
+  const w = snapshot?.window ?? request
+  const since = snapshot && tradesSinceReport(snapshot, row)
   const bench = snapshot?.bench
   const keys = leafKeys(rows, row)
-  const fills = view.costFills.filter((f) => keys.has(f.order))
+  // 本机存档不能拿另一条行情的盘口补齐。仅在相同数据源确认区间后回放此单提交时的价格。
+  const arrival = useSubmissionBook(
+    snapshot?.verified && !result?.archived ? source : null,
+    order.instrumentId,
+    order.submittedAt,
+  )
+  const fills = priceFromBook(
+    view.costFills.filter((f) => keys.has(f.order)),
+    arrival?.book,
+  )
   const mismatch = w && orderMismatch(w, rows, row, fills)
   const basisNames = useCostBasisLabels()
   const participation =
@@ -249,7 +273,26 @@ export function IntervalDetail({
         {t`最近回报`} {row.last ? formatDateTime(row.last, zone) : '—'} · {t`确认耗时`}{' '}
         {row.ack === null ? '—' : row.ack + ' ms'} {order.rejectReason ?? order.lastEvent}
       </div>
-      {!done(order) && w && <Button size="sm" onClick={() => setCutoff(view.now)}>{t`更新至当前`}</Button>}
+      {w?.follow && snapshot && (
+        <div className="kc-cost-note">
+          <time dateTime={new Date(w.end).toISOString()}>
+            {t`在途 · 更新至`} {formatTime(w.end, true, zone)}
+          </time>
+          {since && (
+            <>
+              {' '}
+              ·{' '}
+              {since.total === 0
+                ? t`上次回报后暂无市场成交`
+                : since.eligible === 0
+                  ? t`上次回报后，市场成交均超出限价`
+                  : w.limit
+                    ? t`上次回报后有 ${since.eligible} 笔市场成交符合限价，挂单仍有剩余`
+                    : t`上次回报后有 ${since.total} 笔市场成交`}
+            </>
+          )}
+        </div>
+      )}
       {w && (
         <div className="kc-cost-note">
           {period(w.start, w.end)} · {w.limit ? (w.side === 'buy' ? '≤ ' : '≥ ') + w.limit : t`市价`}
@@ -268,6 +311,7 @@ export function IntervalDetail({
           )}
         </div>
       )}
+      {arrival && <SubmissionBook response={arrival} />}
       {cost && (
         <div className="kc-interval-participation">
           <StatStrip
@@ -318,7 +362,7 @@ export function IntervalDetail({
           <div>
             {result?.archived ? t`本机存档` : t`行情源`} · {t`合格逐笔`} {snapshot.count} · {t`限价外`}{' '}
             {snapshot.excluded}
-            {snapshot.verified && <> · {t`存档覆盖完整`}</>}
+            {snapshot.verified && <> · {result?.archived ? t`存档覆盖完整` : t`逐笔覆盖完整`}</>}
           </div>
           {bench && (
             <>
@@ -359,6 +403,8 @@ export function IntervalDetail({
         <summary>{t`计价口径`}</summary>
         {t`同场所，正数多付，负数节省。只用限价范围内的逐笔，TWAP 从每段首笔合格成交起按持续时间加权，不跨改价时刻。`}
         {t`按成交编号、时间、价格匹配逐笔。等待和即刻冲击取到达、成交前后的中价变动，费用另计。`}
+        {arrival?.book &&
+          t`回放使用本单提交时刻的历史买一和卖一中价。已有到达价或成交前价时不覆盖，也不改写实例的日汇总。`}
         {t`参与率只比同一场所和品种，按标的数量计。成交后表现以成交价为起点，正数有利，负数不利，未扣费用。查下一笔最多追加一分钟行情。`}
       </details>
     </div>

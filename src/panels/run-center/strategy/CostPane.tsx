@@ -132,6 +132,7 @@ export function CostView({
     vwap: t`区间 VWAP`,
     twap: t`区间 TWAP`,
     mid: t`下单时中间价`,
+    order_book: t`下单时中价（回放）`,
     last: t`最新成交价`,
     mark: t`标记价`,
     before_fill: t`成交前最近的市价（事后查的）`,

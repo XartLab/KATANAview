@@ -77,6 +77,23 @@ export const todayPositionSpecs: ColumnSpec[] = [
   ...positionColumnSpecs.slice(2).filter((c) => c.id !== 'liqDistance'),
 ]
 
+/** 已成交和挂单并存时必须能同时核对均价、实际数量和在途差额。手动隐藏列仍由用户布局决定。 */
+export function positionSpecsFor(
+  rows: readonly Pick<BookRow, 'holdings' | 'inflight' | 'stopLoss' | 'takeProfit'>[],
+  today: boolean,
+) {
+  const required = new Set(['size'])
+  for (const row of rows) {
+    if (row.holdings > 0) required.add('avgPrice')
+    if (row.inflight != null && row.inflight !== '0') required.add('inflight')
+    if (row.stopLoss != null) required.add('stopLoss')
+    if (row.takeProfit != null) required.add('takeProfit')
+  }
+  return (today ? todayPositionSpecs : positionColumnSpecs).map((c) =>
+    required.has(c.id) ? { ...c, keepVisible: true } : c,
+  )
+}
+
 export const positionFields: FieldSpec[] = [
   { key: 'sort', label: msg`排序`, tab: 'view', type: 'text', default: '', maxLength: 40 },
   { key: 'view', label: msg`视角`, tab: 'view', type: 'enum', default: DEFAULT_VIEW, options: BOOK_VIEWS },

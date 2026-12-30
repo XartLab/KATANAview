@@ -37,6 +37,7 @@ import { useExecutionData } from './use-execution-data'
 import { ExecutionLatency } from './ExecutionLatency'
 import { ExecutionFills } from './ExecutionFills'
 import { PortfolioAssets } from './PortfolioAssets'
+import { executionList } from './interval-cost'
 import { IntervalDetail } from './IntervalDetail'
 
 const pct = (n: number) => n.toFixed(1) + '%'
@@ -137,6 +138,7 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
     (filter ? sections.find((s) => data.prices(s.rows, ['range']).length) : undefined) ??
     sections[0]
   const scoped = data.orders()
+  const orderList = page === 'orders' ? executionList(rows, scoped, costFills) : []
   const during = data.prices(section?.rows ?? [], ['venue', 'symbol'])
   const leaves = scoped.filter((r) => !r.children.length)
   const quality = venueQuality(scoped)
@@ -174,7 +176,7 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
     stalled: t`超过未更新时长`,
   }
   const issues = executionIssues(view.instances ?? [], view.now ?? 0, deadline)
-  const counts = executionIssueCounts(issues)
+  const counts = executionIssueCounts(issues, view.instances)
   const resetScope = () => {
     setMetric('')
     setSection('')
@@ -290,7 +292,7 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
             setPage('issues')
           }}
         >
-          {t`异常订单`} · {t`待处理`} {counts.active} · {t`已结束`} {counts.history} ·{' '}
+          {t`异常订单`} · {t`待处理`} {counts.active} {t`单`} / {counts.robots} {t`台`} · {t`已结束`} {counts.history} ·{' '}
           {deadline == null ? t`超时监测未启用` : t`未更新 ${threshold} 秒`}
         </Button>
         {controls}
@@ -300,7 +302,7 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
       ) : null}
       {(page === 'issues' || page === 'orders') && (
         <div className="kc-cost-chips">
-          <strong>
+          <strong title={t`运行告警和待处理订单按机器人合并，同一台只计一次`}>
             {t`需核查的机器人`} · {counts.robots}
           </strong>
           <label>
@@ -320,6 +322,7 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
         <PortfolioAssets view={view} inspect={inspect} />
       ) : page === 'strategy' ? (
         <StrategyContributions
+          monitor={monitor}
           view={view}
           slice={costSlice}
           onSlice={setCostSlice}
@@ -345,6 +348,7 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
               }}
             />
           )}
+          instances={view.instances ?? []}
           issues={issues}
           labels={problems}
           monitor={monitor}
@@ -509,23 +513,29 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
               <table aria-label={t`父子单进度`}>
                 <thead>
                   <tr>
-                    <th>{t`订单`}</th>
-                    <th>{t`品种`}</th>
+                    <th>{t`订单 / 品种`}</th>
                     <th>{t`已成 / 目标`}</th>
                     <th>{t`余量`}</th>
                     <th>{t`进度`}</th>
+                    <th>{t`成交均价`}</th>
+                    <th>{t`滑点`} · bp</th>
                     <th>{t`回报`}</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {scoped.map((r) => (
-                    <tr key={r.key} ref={r === current ? selectedOrder : null} data-selected={r === current}>
+                  {orderList.map(({ row: r, depth, cost }, i) => (
+                    <tr
+                      key={r.problem === 'conflict' ? JSON.stringify([r.key, i]) : r.key}
+                      ref={r === current ? selectedOrder : null}
+                      data-selected={r === current}
+                      data-child={depth > 0 || undefined}
+                    >
                       <td>
                         <Button size="sm" onClick={() => view.pickOrder(r.order)}>
                           {r.children.length ? t`母单` : ''} {r.order.clientOrderId}
                         </Button>
+                        <div className="kc-cost-note">{r.order.instrumentId}</div>
                       </td>
-                      <td>{r.order.instrumentId}</td>
                       <td>
                         {r.filled ?? '—'} / {r.order.quantity}
                       </td>
@@ -537,7 +547,24 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
                           <GaugeBar label={t`进度`} value={pct(r.percent)} share={r.percent / 100} />
                         )}
                       </td>
-                      <td>{r.problem ? problems[r.problem] : orderStatus(r.order.orderStatus)}</td>
+                      <td>
+                        {cost?.average ??
+                          (r.problem !== 'conflict' && !r.children.length ? r.order.avgPx : null) ??
+                          '—'}
+                      </td>
+                      <td>
+                        {cost ? (
+                          <>
+                            {dec(cost.stats.bps).toFormat(2)}
+                            <div className="kc-cost-note">{basisLabels[cost.basis]}</div>
+                          </>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
+                      <td title={r.order.rejectReason ?? r.order.lastEvent}>
+                        {r.problem ? problems[r.problem] : orderStatus(r.order.orderStatus)}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

@@ -247,6 +247,24 @@ export function createSimFeed(
       signal.throwIfAborted()
       return simTrades(resolve(symbol), { start, end, limit, now: clock.now() })
     },
+    // 与 simTrades 共用模拟起点和这条线路的时钟。可按需重建的覆盖范围与是否落盘无关。
+    async getTradeCoverage({ symbol, start, end, signal }) {
+      signal.throwIfAborted()
+      const now = Math.floor(clock.now())
+      if (
+        !simInstrumentByRef(symbol) ||
+        !Number.isSafeInteger(start) ||
+        !Number.isSafeInteger(end) ||
+        !Number.isSafeInteger(now) ||
+        now < SIM_EPOCH ||
+        start > end ||
+        end > now
+      )
+        return null
+      return start < SIM_EPOCH
+        ? { from: SIM_EPOCH, rest: 'end', gaps: [] }
+        : { from: start, rest: 'complete', gaps: [] }
+    },
     subscribeTrades({ symbol }, onTrades, onStatus) {
       const instrument = resolve(symbol)
       // 成交时间是整毫秒：每次推 (上次推到的时刻, 现在]，不重不漏。

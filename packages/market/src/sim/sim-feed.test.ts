@@ -151,6 +151,53 @@ describe('模拟数据源', () => {
     await expect(feed.getTrades!({ symbol: SIM1, limit: 10, signal: abort.signal })).rejects.toThrow()
   })
 
+  it('历史逐笔按模拟起点和当前时钟证明闭区间，不要求订阅或逐笔存档', async () => {
+    const { clock, advance, active } = manualClock(SIM_EPOCH + 1000)
+    const feed = createSimFeed(clock)
+    const coverage = (start: number, end: number) =>
+      feed.getTradeCoverage!({ symbol: SIM1, start, end, signal: signal() })
+    expect(feed.getTradeBars).toBeUndefined()
+    const now = clock.now()
+    expect(await coverage(SIM_EPOCH, now)).toEqual({ from: SIM_EPOCH, rest: 'complete', gaps: [] })
+    expect(await coverage(now, now)).toEqual({ from: now, rest: 'complete', gaps: [] })
+    expect(await coverage(SIM_EPOCH - 1, now)).toEqual({ from: SIM_EPOCH, rest: 'end', gaps: [] })
+    expect(await coverage(SIM_EPOCH - 2, SIM_EPOCH - 1)).toEqual({ from: SIM_EPOCH, rest: 'end', gaps: [] })
+    expect(await coverage(now, now + 1)).toBeNull()
+    advance(1)
+    expect(await coverage(now, now + 1)).toEqual({ from: now, rest: 'complete', gaps: [] })
+    const trades = await feed.getTrades!({
+      symbol: SIM1,
+      start: SIM_EPOCH,
+      end: now,
+      limit: Infinity,
+      signal: signal(),
+    })
+    expect(trades[0].time).toBe(SIM_EPOCH)
+    expect(trades.at(-1)?.time).toBe(now)
+    expect(active()).toBe(0)
+  })
+
+  it('逐笔覆盖不为非法时段、未知品种或未到模拟起点的时钟作证，取消直接中止', async () => {
+    const feed = createSimFeed(manualClock(START).clock)
+    const query = { symbol: SIM1, start: START - 10, end: START, signal: signal() }
+    for (const patch of [
+      { start: START + 1 },
+      { start: 1.1 },
+      { end: Number.NaN },
+      { start: -Infinity },
+      { symbol: 'BTCUSDT.BINANCE' },
+    ]) {
+      expect(await feed.getTradeCoverage!({ ...query, ...patch })).toBeNull()
+    }
+    const before = createSimFeed(manualClock(SIM_EPOCH - 1).clock)
+    expect(await before.getTradeCoverage!({ ...query, start: 0, end: SIM_EPOCH - 1 })).toBeNull()
+    const controller = new AbortController()
+    controller.abort()
+    await expect(feed.getTradeCoverage!({ ...query, signal: controller.signal })).rejects.toMatchObject({
+      name: 'AbortError',
+    })
+  })
+
   it('实时逐笔：订阅之后的成交按批推，接起来不重不漏；退订后停表', () => {
     const { clock, advance, active } = manualClock(START)
     const batches: Trade[][] = []

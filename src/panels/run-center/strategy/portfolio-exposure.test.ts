@@ -55,7 +55,13 @@ const specs = new Map([
   [INVERSE, spec(INVERSE, 'inverse', 'USD', '100')],
   [STOCK, spec(STOCK, 'stock', 'CNY')],
 ])
-function read(positions: PositionRow[], by: ExposureBy = 'base', usdt?: string, unpriced?: string) {
+function read(
+  positions: PositionRow[],
+  by: ExposureBy = 'base',
+  usdt?: string,
+  unpriced?: string,
+  options: { classOf?: BookInput['classOf']; usdCny?: number } = {},
+) {
   const input: BookInput = {
     accounts: [
       account('a', 'paper'),
@@ -69,10 +75,15 @@ function read(positions: PositionRow[], by: ExposureBy = 'base', usdt?: string, 
     liveOrders: [],
     specs,
     prices: new Map([...specs.keys()].filter((ref) => ref !== unpriced).map((ref) => [ref, '100'])),
-    classOf: () => null,
+    classOf: options.classOf ?? ((ref) => (ref === STOCK ? 'stocks' : specs.has(ref) ? 'crypto' : null)),
   }
   const leaves = exposureLeaves(input, 'sim')
-  const rates = usdRates({ currencies: ['USDT'], accounts: [], spot: new Map(usdt ? [['USDT', usdt]] : []) })
+  const rates = usdRates({
+    currencies: ['USDT', 'CNY'],
+    accounts: [],
+    spot: new Map(usdt ? [['USDT', usdt]] : []),
+    quotes: options.usdCny ? new Map([['USDCNY.FX', { last: options.usdCny }]]) : undefined,
+  })
   const overview = bookOverview({ leaves, specs, equities: [], rates, by: 'base' })
   return portfolioExposure(leaves, specs, overview, by)
 }
@@ -133,4 +144,68 @@ it('缺行情和无规格持仓仍可定位，未知敞口不显示为零', () =
   const partial = read([position('a', BTC, '3'), position('b', SPOT, '2')], 'base', undefined, BTC)
   expect(values(partial.totals)).toEqual(['200', '0', '200', '200'])
   expect(partial.groups[0].missing).toBe(1)
+})
+
+const mixedMarkets = [
+  position('a', SPOT, '2'),
+  position('b', BTC, '-1'),
+  position('b', INVERSE, '-1'),
+  position('a', STOCK, '3'),
+]
+
+it('按资产类别跨市场汇总，原计价币在折为美元后仍保留各自成分', () => {
+  const run = (by: ExposureBy) => read(mixedMarkets, by, '0.97', undefined, { usdCny: 5 })
+  const classes = run('assetClass')
+  expect(classes.groups.map((row) => row.name)).toEqual(['crypto', 'stocks'])
+  expect(values(classes.groups[0].totals)).toEqual(['194', '-197', '-3', '391'])
+  expect(classes.groups[0].accounts).toBe(2)
+  expect(values(classes.groups[1].totals)).toEqual(['60', '0', '60', '60'])
+  const currencies = run('currency')
+  expect(currencies.groups.map((row) => [row.name, row.currency])).toEqual([
+    ['USDT', 'USD'],
+    ['USD', 'USD'],
+    ['CNY', 'USD'],
+  ])
+  const [usdt, usd] = currencies.groups
+  expect(values(usdt.totals)).toEqual(['194', '-97', '97', '291'])
+  expect(usdt.members.map(({ market, sourceCurrency }) => [market, sourceCurrency])).toEqual([
+    ['BINANCE', 'USDT'],
+    ['OKX', 'USDT'],
+  ])
+  expect(usd.members[0].leaf.instrument).toBe(INVERSE)
+  expect(values(usd.totals)).toEqual(['0', '-100', '-100', '100'])
+  for (const result of [classes, currencies, run('instrument'), run('market'), run('base')]) {
+    expect(values(result.totals)).toEqual(['254', '-197', '57', '451'])
+    expect(result.included).toBe(4)
+  }
+})
+
+it('汇率缺失时同类资产按原币拆开，不用已折算的展示币重命名或重置选中的原币', () => {
+  const classes = read(mixedMarkets, 'assetClass')
+  expect(classes.groups.map(({ name, currency, apart }) => [name, currency, apart])).toEqual([
+    ['crypto', 'USD', false],
+    ['stocks', 'CNY', true],
+    ['crypto', 'USDT', true],
+  ])
+  expect(values(classes.groups[2].totals)).toEqual(['200', '-100', '100', '300'])
+  const missing = read(mixedMarkets, 'currency')
+  expect(values(missing.totals)).toEqual(['0', '-100', '-100', '100'])
+  expect(missing.included).toBe(1)
+  const restored = read(mixedMarkets, 'currency', '0.97')
+  const usdt = missing.groups.find((row) => row.name === 'USDT')!
+  expect(restored.groups.find((row) => row.key === usdt.key)).toMatchObject({ currency: 'USD', apart: false })
+  expect(restored.groups.find((row) => row.name === 'CNY')).toMatchObject({ currency: 'CNY', apart: true })
+  expect(values(restored.totals)).toEqual(['194', '-197', '-3', '391'])
+})
+
+it('目录缺失、未知分类或选项 all 均归入未分类，反向合约缺行情也不改用结算币', () => {
+  const unknown = read(mixedMarkets.slice(0, 3), 'assetClass', '0.97', undefined, {
+    classOf: (ref) => (ref === BTC ? 'all' : ref === SPOT ? null : 'unsupported'),
+  })
+  expect(unknown.groups).toHaveLength(1)
+  expect(unknown.groups[0].name).toBe('unclassified')
+  expect(values(unknown.groups[0].totals)).toEqual(['194', '-197', '-3', '391'])
+  const unpriced = read([position('b', INVERSE, '-1')], 'currency', undefined, INVERSE)
+  expect(unpriced.groups[0]).toMatchObject({ name: 'USD', totals: null, missing: 1 })
+  expect(unpriced.groups[0].members[0].leaf.currency).toBe('BTC')
 })

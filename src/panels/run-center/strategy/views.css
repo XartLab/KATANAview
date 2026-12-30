@@ -728,6 +728,10 @@ button.kc-cost-row:focus-visible {
   max-height: max(20rem, calc(100dvh - 21rem));
   scroll-padding-block-start: 2rem;
 }
+.kc-order-list tr[data-child] td:first-child {
+  padding-inline-start: var(--space-5);
+  box-shadow: inset 2px 0 var(--series-2);
+}
 .kc-analytics .kc-order-bar {
   min-width: 7.5rem;
 }

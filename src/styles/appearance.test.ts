@@ -54,23 +54,22 @@ describe('Graphite 的色板', () => {
     expect(missing).toEqual([])
   })
 
-  it('相邻层的 OKLCH 明度差 ΔL ≥ 0.03（底色接近纯黑时 WCAG 对比度被 0.05 的常数压住，不用它判层次）', () => {
-    const layers = ['bg-000', 'bg-100', 'bg-200', 'bg-300', 'bg-400']
-    for (const [i, layer] of layers.slice(1).entries()) {
-      const gap = oklabL(value(layer, 'graphite')) - oklabL(value(layers[i]!, 'graphite'))
-      expect(gap, `${layers[i]} → ${layer}`).toBeGreaterThanOrEqual(0.03)
-    }
+  // KatanaUI #574：工作区与面板同底，分隔层、工具栏、浮层各有自己的中性色。
+  it('Graphite 的工作区与面板同底，浮层高于工具栏，分隔层与面板有明度差', () => {
+    const level = (id: string) => oklabL(value(id, 'graphite'))
+    expect(level('bg-100')).toBe(level('bg-300'))
+    expect(level('bg-200') - level('bg-300')).toBeGreaterThanOrEqual(0.03)
+    expect(level('bg-400')).toBeGreaterThan(level('bg-200'))
+    expect(level('bg-000') - level('bg-300')).toBeGreaterThanOrEqual(0.03)
   })
-
-  it('底色是纯中性灰（R=G=B），而且不比 Codex 的起点组（#000 #0a0a0a #121212 #171717 #232323）更亮', () => {
-    const ceilings = ['#000000', '#0a0a0a', '#121212', '#171717', '#232323']
-    for (const [i, layer] of ['bg-000', 'bg-100', 'bg-200', 'bg-300', 'bg-400'].entries()) {
-      const hex = value(layer, 'graphite')
-      expect(hex.slice(1, 3) === hex.slice(3, 5) && hex.slice(3, 5) === hex.slice(5, 7), `${layer} 不是中性灰`).toBe(
-        true,
-      )
-      expect(oklabL(hex), layer).toBeLessThanOrEqual(oklabL(ceilings[i]!) + 1e-9)
-    }
+  it('Graphite 的五个中性底色跟工作台设计系统一致', () => {
+    expect(['bg-000', 'bg-100', 'bg-200', 'bg-300', 'bg-400'].map((id) => value(id, 'graphite'))).toEqual([
+      '#222222',
+      '#000000',
+      '#0f0f0f',
+      '#000000',
+      '#131313',
+    ])
   })
 
   it('文字层在面板主体（bg-300）上 ≥ 12 / 8 / 5：1，装饰层不到 4.5', () => {
@@ -184,8 +183,9 @@ describe('红涨绿跌的 token（@katana-ui/tokens 的 tokens.css）', () => {
       ":root[data-theme='console'] [data-updown='cn']",
     ]) {
       const body = block(selector)
-      expect(body).toContain('--pnl-up: var(--signal-red);')
-      expect(body).toContain('--pnl-down: var(--signal-green);')
+      const consoleTheme = selector.includes("data-theme='console'")
+      expect(body).toContain(consoleTheme ? '--pnl-up: var(--signal-red);' : '--pnl-up: var(--status-danger);')
+      expect(body).toContain(consoleTheme ? '--pnl-down: var(--signal-green);' : '--pnl-down: var(--status-ok);')
     }
   })
 

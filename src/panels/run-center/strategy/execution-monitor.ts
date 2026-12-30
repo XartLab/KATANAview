@@ -142,12 +142,16 @@ export type ExecutionIssue = {
   problem: NonNullable<ExecutionRow['problem']>
 }
 
-export function executionIssueCounts(issues: readonly ExecutionIssue[]) {
+export function executionIssueCounts(issues: readonly ExecutionIssue[], instances: readonly StrategyInstance[] = []) {
   const active = issues.filter((issue) => issue.active)
+  const robots = new Set(active.map((issue) => instanceKey(issue.instance)))
+  for (const instance of instances) {
+    if (instance.monitorReasons?.length) robots.add(instanceKey(instance))
+  }
   return {
     active: active.length,
     history: issues.length - active.length,
-    robots: new Set(active.map((issue) => instanceKey(issue.instance))).size,
+    robots: robots.size,
   }
 }
 

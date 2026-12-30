@@ -10,6 +10,7 @@ import {
   CHUNK_BYTES,
   STREAM_SINCE_MS,
   servesBars,
+  sourceInfoSchema,
   WireError,
   type OpInput,
   type OpName,
@@ -625,6 +626,26 @@ describe('能力声明', () => {
     expect(raw.data).toEqual([])
   })
 
+  it('逐笔覆盖独立于存档声明，保留存档的足迹柱能力和未声明时的行为', async () => {
+    const h = createHarness()
+    expect(h.remote().feed.getTradeCoverage).toBeUndefined()
+    expect(h.remote().feed.getTradeBars).toBeUndefined()
+    h.info.capabilities.trades = { ok: true, coverage: true }
+    const info = sourceInfoSchema.parse(h.info)
+    const remote = createRemoteSource(h.transport.link, info).feed!
+    expect(remote.getTradeBars).toBeUndefined()
+    const request = { symbol: SIM1, ...WINDOW, signal: signal() }
+    expect(await remote.getTradeCoverage!(request)).toEqual({ from: WINDOW.start, rest: 'complete', gaps: [] })
+    expect(await remote.getTradeCoverage!({ ...request, symbol: 'UNKNOWN' })).toBeNull()
+    expect(h.transport.frames.up.some((text) => text.includes('tradeCoverage.get'))).toBe(true)
+    expect(h.transport.frames.up.some((text) => text.includes('tradeBars.get'))).toBe(false)
+    h.info.capabilities.trades = { ok: true, archive: true }
+    expect(h.remote().feed.getTradeCoverage).toBeTypeOf('function')
+    expect(h.remote().feed.getTradeBars).toBeTypeOf('function')
+    h.info.capabilities.trades = { ok: false, coverage: true }
+    expect(h.remote().feed.getTradeCoverage).toBeUndefined()
+  })
+
   it('K 线能力在时，别的没声明的数据不影响取 K 线', async () => {
     const h = createHarness({ without: ['trades'] })
     const bars = await h.remote().feed.getBars({ symbol: SIM1, interval: 'M5', limit: 5, signal: signal() })
@@ -650,6 +671,22 @@ describe('回放', () => {
     wall: START,
     time: START - 3_600_000,
     ...over,
+  })
+
+  it('逐笔覆盖经线路按回放时刻核对，不拿墙钟为未来成交作证', async () => {
+    const h = createHarness()
+    h.info.capabilities.trades = { ok: true, coverage: true }
+    const replay = params()
+    await setReplay(h.transport.link, replay)
+    const feed = h.remote({ replay: replay.session }).feed
+    const request = { symbol: SIM1, start: replay.time - 1000, end: replay.time, signal: signal() }
+    const proof = { from: request.start, rest: 'complete', gaps: [] }
+    expect(await feed.getTradeCoverage!(request)).toEqual(proof)
+    const future = { ...request, end: request.end + 1 }
+    expect(await feed.getTradeCoverage!(future)).toBeNull()
+    expect(await h.remote().feed.getTradeCoverage!(future)).toEqual(proof)
+    await setReplay(h.transport.link, params({ rev: 2, time: future.end }))
+    expect(await feed.getTradeCoverage!(future)).toEqual(proof)
   })
 
   it('同步回放时钟以后，带 replay 的请求按回放时刻取数，和直连在那一刻的数据相等', async () => {

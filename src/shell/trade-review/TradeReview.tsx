@@ -398,10 +398,10 @@ export function TradeReview({ ledger, rows, accountName, connections, trip, onRe
                   label: fill.action + ' ' + fill.amount + ' @ ' + fill.value,
                   ref: fill.order,
                 }))}
-                selectedId={highlight}
                 onSelect={(event) => setHighlight(event.id)}
                 onBrush={{
                   scopeKey: row.trip.id,
+                  selectedId: highlight,
                   previous: t`上一笔`,
                   next: t`下一笔`,
                   reset: t`还原时段`,
@@ -438,8 +438,7 @@ export function TradeReview({ ledger, rows, accountName, connections, trip, onRe
           layout={fillLayout()}
           rows={visible}
           rowId={(fill) => fill.fillId}
-          rowState={{ isOpened: (fill) => detail && fill.fillId === highlight }}
-          revealRow={visible[focused]?.fillId}
+          rowState={{ isOpened: (fill) => detail && fill.fillId === highlight, revealRow: visible[focused]?.fillId }}
           interactive={detail}
           onOpen={detail ? (fill) => setHighlight(fill.fillId) : undefined}
           density="relaxed"

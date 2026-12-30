@@ -50,7 +50,7 @@ import {
 } from '../ledger-tables/position-close'
 import type { Account, InstrumentSpec } from '@katanaview/ledger'
 import { breakevenPrice, protectAvailability } from '../ledger-tables/position-protect'
-import { moneyText, positionColumns, todayPositionColumns, todayPositionSpecs } from './positions-columns'
+import { moneyText, positionColumns, positionSpecsFor, todayPositionColumns } from './positions-columns'
 import { lotAvailability } from '../ledger-tables/lot-reminders'
 import { useAlertBook } from '../../connections/service/use-alert-mirror'
 
@@ -238,6 +238,7 @@ function PositionTable({
     [tree, sort?.id, sort?.desc, open, view],
   )
 
+  const visibleSpecs = useMemo(() => positionSpecsFor(rows, today), [rows, today])
   const openChart = (row: BookRow) => {
     if (row.instrument !== null && row.instrument !== ctx.instance.symbol)
       ctx.dispatch({ type: 'symbol', symbol: row.instrument })
@@ -504,7 +505,7 @@ function PositionTable({
             <DataTable
               ctx={ctx}
               columns={today ? todayPositionColumns : positionColumns}
-              columnSpecs={today ? todayPositionSpecs : undefined}
+              columnSpecs={visibleSpecs}
               fixedLayout={today}
               rows={rows}
               rowId={(row) => row.id}

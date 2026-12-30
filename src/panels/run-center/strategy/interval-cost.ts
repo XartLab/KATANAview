@@ -16,6 +16,7 @@ export type WindowSpec = {
   side: 'buy' | 'sell'
   limit: string | null
   changes?: LimitChange[]
+  follow?: true
 }
 
 // 台账 orderSteps 按回报时刻记下旧值与新值。只接受能从最终限价完整倒推的记录。
@@ -56,7 +57,11 @@ export function orderWindow(rows: readonly ExecutionRow[], selection: ExecutionR
   }
   const o = root.order
   if (o.parentClientId || o.parentLedgerId || o.submittedAt == null) return null
-  const end = done(o) ? (o.endTime ?? o.tsLast) : asOf == null ? root.last : Math.max(root.last ?? 0, asOf)
+  const end = done(o)
+    ? (o.endTime ?? o.tsLast)
+    : asOf == null
+      ? (root.last ?? o.submittedAt)
+      : Math.max(root.last ?? 0, asOf)
   if (
     end === null ||
     !Number.isSafeInteger(end) ||
@@ -73,6 +78,7 @@ export function orderWindow(rows: readonly ExecutionRow[], selection: ExecutionR
     start: o.submittedAt,
     end,
     side: o.orderSide === 'BUY' ? 'buy' : 'sell',
+    ...(!done(o) && !done(selection.order) ? { follow: true as const } : {}),
     ...limits,
   }
 }
@@ -201,6 +207,33 @@ export function intervalSnapshot(w: WindowSpec, prints: readonly Trade[], covera
   }
 }
 
+/** 回报后市场发生了什么。只比较母单的有效限价，不据此推断本单的排队位置或应当成交的数量。 */
+export function tradesSinceReport(snapshot: ReturnType<typeof intervalSnapshot>, row: ExecutionRow) {
+  const { window: w, tape, verified } = snapshot
+  const after = row.last
+  if (
+    !w.follow ||
+    !verified ||
+    after === null ||
+    after < w.start ||
+    after >= w.end ||
+    row.order.parentClientId ||
+    row.order.parentLedgerId ||
+    row.order.instrumentId !== w.instrument ||
+    !parseDec(row.remaining)?.gt(0) ||
+    row.problem === 'cancel'
+  )
+    return null
+  let total = 0,
+    eligible = 0
+  for (const item of tape) {
+    if (item.print.time <= after) continue
+    total++
+    if (item.eligible) eligible++
+  }
+  return { total, eligible }
+}
+
 /** 先查覆盖，以免读取中途刚补齐的档案误作本次逐笔已完整。覆盖接口不可用也保留实际成交。 */
 export async function readInterval(feed: Datafeed, w: WindowSpec, signal: AbortSignal) {
   const { instrument: symbol, start, end } = w
@@ -256,7 +289,11 @@ function partOf(fill: CostFill, print: Trade | undefined): FillParts {
   const before = quoteMid(print.before),
     after = quoteMid(print.after)
   const arrival =
-    bench?.basis === 'mid' && bench.time <= print.time && parseDec(bench.price)?.gt(0) ? bench.price : null
+    (bench?.basis === 'mid' || bench?.basis === 'order_book') &&
+    bench.time <= print.time &&
+    parseDec(bench.price)?.gt(0)
+      ? bench.price
+      : null
   return {
     missing: !before || !after ? 'book' : !arrival ? 'arrival' : null,
     wait: before && arrival ? canon(before.minus(arrival).times(units)) : null,
@@ -438,6 +475,53 @@ export function orderCost(fills: readonly CostFill[]) {
   return { basis, currency, stats, average: weighted((f) => f.price), benchmark: weighted((f) => f.bench!.price) }
 }
 
+// 每组只读同一实例的原始成交；筛选只改变可见行，不能把一张母单的部分子单当成全单。
+export function executionList(rows: ExecutionRow[], shown: ExecutionRow[], fills: CostFill[]) {
+  const visible = new Set(shown)
+  const byOrder = new Map(rows.map((r) => [r.order, r]))
+  const byKey = Map.groupBy(fills, (f) => f.order)
+  const nested = new Set(rows.flatMap((r) => r.children))
+  const visited = new Set<ExecutionRow>()
+  const groups: {
+    priority: number
+    items: { row: ExecutionRow; depth: number; cost: ReturnType<typeof orderCost> }[]
+  }[] = []
+  const rank = (r: ExecutionRow) => (r.problem ? (done(r.order) ? 2 : 0) : done(r.order) ? 3 : 1)
+  // 冲突环没有根，最后仍须列出每条原始回报。
+  for (const root of [...rows.filter((r) => !nested.has(r.order)), ...rows]) {
+    if (visited.has(root)) continue
+    const nodes: { row: ExecutionRow; depth: number }[] = []
+    const todo = [{ row: root, depth: 0 }]
+    while (todo.length) {
+      const item = todo.pop()!
+      if (visited.has(item.row)) continue
+      visited.add(item.row)
+      nodes.push(item)
+      for (const child of item.row.children.toReversed()) {
+        const row = byOrder.get(child)
+        if (row) todo.push({ row, depth: item.depth + 1 })
+      }
+    }
+    const active = nodes.filter((x) => visible.has(x.row))
+    if (!active.length) continue
+    const family = nodes.map((x) => x.row)
+    const w = orderWindow(family, root)
+    const items = active.map(({ row, depth }) => {
+      let cost: ReturnType<typeof orderCost> = null
+      if (w && row.filled !== null && row.filled !== '0') {
+        const scope = row.children.length ? family : [row]
+        const trades = row.children.length
+          ? [...leafKeys(family, row)].flatMap((k) => byKey.get(k) ?? [])
+          : (byKey.get(row.key) ?? [])
+        if (!orderMismatch(w, scope, row, trades)) cost = orderCost(trades)
+      }
+      return { row, depth: Math.max(0, depth - active[0].depth), cost }
+    })
+    groups.push({ priority: Math.min(...items.map(({ row }) => rank(row))), items })
+  }
+  return groups.sort((a, b) => a.priority - b.priority).flatMap((g) => g.items)
+}
+
 /**
  * Talos 的执行期参与率以全市场成交量为分母，另列仅满足母单限价的口径。
  * 本地只读同场所同品种。行情 Trade.amount 已按标的数量归一，台账 fill.qty 可能是合约张数。
@@ -528,21 +612,56 @@ export async function readMarkoutBook(
   time: number,
   signal: AbortSignal,
 ): Promise<MarkoutBook | null> {
+  return readExecutionBook(feed, instrument, time, signal, 1)
+}
+export async function readExecutionBook(
+  feed: Datafeed,
+  instrument: string,
+  time: number,
+  signal: AbortSignal,
+  depth = 5,
+) {
   if (!feed.getDepthHistory) return null
   const books = await feed.getDepthHistory({
     symbol: instrument,
     start: time,
     end: time,
     step: 1,
-    depth: 1,
+    depth,
     signal,
   })
   signal.throwIfAborted()
   if (books.length !== 1 || books[0].time !== time) return null
   const { bids, asks } = books[0]
-  if (bids.length !== 1 || asks.length !== 1) return null
+  const valid = (levels: typeof bids, side: 1 | -1) =>
+    levels.length > 0 &&
+    levels.length <= depth &&
+    levels.every(
+      ({ price, amount }, i) =>
+        Number.isFinite(price) &&
+        price > 0 &&
+        Number.isFinite(amount) &&
+        amount > 0 &&
+        (i === 0 || side * (price - levels[i - 1].price) > 0),
+    )
+  if (!valid(bids, -1) || !valid(asks, 1)) return null
   const quote = { bid: bids[0].price, bidSize: bids[0].amount, ask: asks[0].price, askSize: asks[0].amount }
-  return quoteMid(quote) ? { instrument, time, quote } : null
+  const midPrice = quoteMid(quote)
+  return midPrice ? { instrument, time, quote, bids, asks, mid: canon(midPrice) } : null
+}
+
+export type ExecutionBook = NonNullable<Awaited<ReturnType<typeof readExecutionBook>>>
+
+// 下单时的历史盘口是独立比较口径。不可替换原始到达价，也不与同毫秒成交猜先后。
+export function priceFromBook(fills: CostFill[], book: ExecutionBook | null | undefined) {
+  if (
+    !book ||
+    !fills.length ||
+    fills.some((f) => f.bench || f.instrument !== book.instrument || f.time == null || f.time <= book.time)
+  )
+    return fills
+  const bench: CostFill['bench'] = { basis: 'order_book', price: book.mid, time: book.time, dataTime: book.time }
+  return fills.map((f) => ({ ...f, bench }))
 }
 
 function quoteMid(q: Trade['after']) {

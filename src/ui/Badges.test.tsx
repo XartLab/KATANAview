@@ -15,13 +15,18 @@ afterEach(async () => {
 describe('Badges 品种名后的徽标', () => {
   it('科创板：一个「科」，名字与悬停都是全称和幅度', () => {
     const html = render(<Badges instrument={{ board: 'star' }} />)
-    expect(html).toContain('role="img" aria-label="科创板：涨跌幅 20%" title="科创板：涨跌幅 20%">科</span>')
+    const badge = html.match(/<span[^>]+>科<\/span>/g)
+    expect(badge).toHaveLength(1)
+    for (const attribute of ['role="img"', 'aria-label="科创板：涨跌幅 20%"', 'title="科创板：涨跌幅 20%"'])
+      expect(badge![0]).toContain(attribute)
   })
 
   it('创业板 ST：创、ST 两个，ST 没有幅度只写全称', () => {
     const html = render(<Badges instrument={{ board: 'chinext', flags: ['st'] }} />)
     expect(html).toContain('aria-label="创业板：涨跌幅 20%"')
-    expect(html).toContain('title="风险警示">ST</span>')
+    const badge = html.match(/<span[^>]+>ST<\/span>/)?.[0]
+    expect(badge).toContain('title="风险警示"')
+    expect(badge).toContain('aria-label="风险警示"')
   })
 
   it('北交所写 30%', () => {

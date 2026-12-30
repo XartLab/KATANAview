@@ -241,11 +241,13 @@ function remoteFeed(
       (await request(link, 'trades.get', { ...base, symbol, start, end, limit: wireLimit(limit) }, signal)).flatMap(
         decodeTradeColumns,
       )
-    if (info.capabilities.trades?.archive) {
+    if (info.capabilities.trades?.archive || info.capabilities.trades?.coverage) {
       feed.getTradeCoverage = async ({ symbol, start, end, signal }) => {
         const [body] = await request(link, 'tradeCoverage.get', { ...base, symbol, start, end }, signal)
         return body as TradeCoverage | null
       }
+    }
+    if (info.capabilities.trades?.archive) {
       feed.getTradeBars = async ({ symbol, ms, tickSize, start, end, signal }) => {
         // 第一帧是表头（没有在存就是 null），之后是一根根的柱。
         const [head, ...bars] = (await request(

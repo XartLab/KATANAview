@@ -2,6 +2,7 @@
 // 运行中心和原生浏览器回归共用，所有记录都经假引擎和本机行情仓库。没有页面注入。
 import { bridgeFrame, defaultInstances, type FakeEngine } from '../../packages/service/src/dev/fake-engine.ts'
 import { isTradingDay, previousTradingDay, localClock } from '../../packages/market/src/rules.ts'
+import { simTrades } from '../../packages/market/src/sim/trades.ts'
 import { simInstrumentByRef, simQuote } from '../../packages/market/src/sim/sim-market.ts'
 import type { TradeRow } from '../../packages/service/src/warehouse/trade-frames.ts'
 
@@ -173,6 +174,23 @@ export function strategyMarkets(now: number) {
       symbols,
       fills_today: count,
       pnl_today: result.toFixed(2),
+      ...(cn
+        ? {
+            own_limits: {
+              max_notional: '50000',
+              max_position_notional: prefix === 'GR' ? '200000' : '850000',
+              drawdown_stop: prefix === 'GR' ? '200' : '2000',
+            },
+            drawdown: {
+              stop: prefix === 'GR' ? '200' : '2000',
+              currency,
+              peak_pnl: (result + (prefix === 'GR' ? 180 : 100)).toFixed(2),
+              pnl: result.toFixed(2),
+              tripped: false,
+              reason: null,
+            },
+          }
+        : {}),
     }
   }
   const plan = [0, 1, 0, 2, 1, 0, 0, 2, 1, 0, 0, 1, 0, 0, 1, 0, 2, 1, 0, 0, 2, 0, 1, 2, 0, 2, 1, 0, 1, 0]
@@ -206,6 +224,125 @@ export function strategyMarkets(now: number) {
     ...row,
     unrealized: String(((assigned.get(row.currency) ?? 0) + Math.round(Number(row.unrealized) * 100)) / 100),
   }))
+  // 独立于手工存档的场景。取模拟行情源本身的一笔成交，成交编号、前后盘口与盘口历史都来自同一时钟。
+  function includeBook() {
+    const ref = 'SIM2USDT-PERP.SIM'
+    const instrument = simInstrumentByRef(ref)!
+    const submittedAt = now - 30000
+    const tape = simTrades(instrument, { start: submittedAt, end: now - 1000, limit: 5000, now })
+    const tick =
+      tape.find(
+        (row) =>
+          row.side === 'buy' &&
+          row.time > submittedAt + 1000 &&
+          row.before &&
+          row.after &&
+          row.before.bid !== row.after.bid &&
+          row.amount > 0,
+      ) ??
+      tape.find(
+        (row) => row.side === 'buy' && row.time > submittedAt + 1000 && row.before && row.after && row.amount > 0,
+      )
+    if (!tick) throw Error('没有可比对的模拟盘口')
+    const { price, amount, time, id } = tick
+    const fee = '0.3'
+    const unrealized = Number(((last(ref, now) - price) * amount).toFixed(2))
+    const today = Math.floor(time / 86400000) === Math.floor(now / 86400000)
+    const strategy_id = 'book-sim'
+    const shared = {
+      strategy_id,
+      instrument_id: ref,
+      order_side: 'BUY',
+      venue_order_id: 'V-BOOK-1',
+      client_order_id: 'BOOK-1',
+    }
+    specs.push({
+      instrument_id: ref,
+      multiplier: '1',
+      price_increment: String(instrument.tickSize),
+      size_increment: String(instrument.qtyStep),
+    })
+    orders.push({
+      ...shared,
+      order_type: 'LIMIT',
+      order_status: 'FILLED',
+      quantity: String(amount),
+      filled_qty: String(amount),
+      avg_px: String(price),
+      price: String(price),
+      trigger_price: null,
+      reduce_only: false,
+      plan_id: null,
+      role: null,
+      ts_last: time,
+      ts_submitted: submittedAt,
+      ts_accepted: submittedAt + 16,
+    })
+    // 另一张买单仅确认，价格设为最小报价单位。检验没有新回报时，市场观察窗口能否自行向前。
+    orders.push({
+      ...shared,
+      venue_order_id: 'V-BOOK-2',
+      client_order_id: 'BOOK-2',
+      order_type: 'LIMIT',
+      order_status: 'ACCEPTED',
+      quantity: String(amount),
+      filled_qty: '0',
+      avg_px: null,
+      price: String(instrument.tickSize),
+      trigger_price: null,
+      reduce_only: false,
+      plan_id: null,
+      role: null,
+      ts_last: submittedAt + 25,
+      ts_submitted: submittedAt + 10,
+      ts_accepted: submittedAt + 25,
+    })
+    fills.push({
+      ...shared,
+      trade_id: id,
+      last_qty: String(amount),
+      last_px: String(price),
+      commission: fee,
+      commission_currency: 'USDT',
+      ts_event: time,
+    })
+    positions.push({
+      strategy_id,
+      instrument_id: ref,
+      position_side: 'LONG',
+      quantity: String(amount),
+      avg_px_open: String(price),
+      realized_pnl: '0',
+      unrealized_pnl: String(unrealized),
+      ts_opened: time,
+      price_ts: now,
+    })
+    const owned = assigned.get('USDT')! + Math.round(100 * unrealized)
+    assigned.set('USDT', owned)
+    pnl.find((row) => row.currency === 'USDT')!.unrealized = String(owned / 100)
+    instances.push(
+      {
+        ...defaultInstances()[0],
+        account,
+        symbols: [ref],
+        id: strategy_id,
+        pnl_today: today ? (unrealized - Number(fee)).toFixed(2) : '0',
+        fills_today: today ? 1 : 0,
+      },
+      {
+        ...defaultInstances()[0],
+        account,
+        symbols: [ref],
+        id: 'paused-sim',
+        pnl_today: '0',
+        fills_today: 0,
+        state: 'error',
+        note: '模拟策略数据中断',
+        drawdown: { stop: '200', currency: 'USDT', peak_pnl: '180', pnl: '0', tripped: false, reason: null },
+      },
+    )
+    return tick
+  }
   function push(engine: FakeEngine) {
     engine.instances = instances
     engine.push(
@@ -239,5 +376,5 @@ export function strategyMarkets(now: number) {
     items: stocks.map((instrument, i) => ({ instrument, value: ['38', '20', '12', '17', '8'][i], locked: false })),
     updatedAt: now,
   })
-  return { push, tape, instances, target, positions, pnl, unattributed, assigned }
+  return { push, includeBook, tape, orders, instances, target, positions, pnl, unattributed, assigned }
 }

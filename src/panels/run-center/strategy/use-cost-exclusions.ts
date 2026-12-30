@@ -16,6 +16,7 @@ export function useCostBasisLabels() {
   const { t } = useLingui()
   return {
     mid: t`到达中价`,
+    order_book: t`下单时中价（回放）`,
     before_fill: t`成交前价`,
     last: t`最新价`,
     mark: t`标记价`,

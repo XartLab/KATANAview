@@ -19,12 +19,12 @@ const run = (patch: Partial<ReconcileRun>): ReconcileRun =>
   }) as ReconcileRun
 const trade = {
   instrument: 'BTCUSDT-PERP.OKX',
-  side: 'buy',
+  side: 'buy' as const,
   qty: '0.03',
   price: '59000.05',
   time: AT - 1000,
   orderId: 'O-1',
-} as const
+}
 const missing: ReconcileDiff = {
   kind: 'missing',
   ourId: null,

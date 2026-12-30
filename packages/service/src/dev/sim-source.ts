@@ -126,6 +126,7 @@ export function simSourceInfo({ barsOnly = false }: { barsOnly?: boolean } = {})
     capabilities[id] = id === 'bars' ? { ok: true, intervals: 'all', adjust: true } : { ok: true }
   // 模拟行情没有单独的回放对象：回放时按这一段回放的时钟打开同一个数据源，表也按回放时刻出（池子只出已经发生的行）。
   capabilities.query = { ok: true, replay: true }
+  if (!barsOnly) capabilities.trades = { ok: true, coverage: true }
   if (barsOnly)
     for (const id of BARS_ONLY_MISSING)
       capabilities[id] = {

@@ -95,7 +95,7 @@ describe('盘中异动三件的画法', () => {
   it('时间流：类型写名字、按选的组筛、胶囊按类着色', () => {
     const feed = data([move('limit_up_seal', '封涨停板', 'limit'), move('rocket_launch', '火箭发射', 'up')])
     const html = signals({ feed, view: 'feed', kinds: ['limit'] })
-    expect(html).toMatch(/data-slot="move-type" data-tone="up">封涨停板</)
+    expect(html).toMatch(/data-slot="move-type" data-tone="up"[^>]*data-move-tone="up">封涨停板</)
     expect(html).not.toMatch(/data-slot="move-type"[^>]*>火箭发射</)
     expect(html).toContain('+10.00%')
   })

@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Fee, Trip } from '@katanaview/ledger'
-import type { EngineFill, EngineOrder, EnginePosition, EngineSnapshot } from '@katanaview/market/wire/engine'
+import type { RulerLine } from '../risk/drawdown-ruler'
+import type {
+  EngineInstance,
+  EngineFill,
+  EngineOrder,
+  EnginePosition,
+  EngineSnapshot,
+} from '@katanaview/market/wire/engine'
 import type { CostFill } from './execution-cost'
 import type { TraceParams } from '../../ledger-tables/OrderTraceDialog'
 
@@ -41,6 +48,12 @@ export type StrategyInstance = {
   account: string
   ledgerAccountId?: string
   state: string
+  /** 引擎当前明确报告的、可定位到本实例的运行异常。 */
+  monitorReasons?: readonly string[]
+  fillsToday?: number | null
+  limits?: EngineInstance['ownLimits']
+  drawdownLine?: RulerLine | null
+  drawdownGap?: import('../watch-model').StopGap
   symbols: string[]
   daily?: { value: string | null; currency: string | null }
   positions: EnginePosition[]

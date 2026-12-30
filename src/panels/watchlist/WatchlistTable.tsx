@@ -1615,11 +1615,9 @@ export function WatchlistTable({
           <SourcedNumberCard
             name={tip.name}
             value={tip.value}
-            details={{
-              rows: tip.rows,
-              notes: tip.notes,
-              footer: finAt?.keyboard ? t`← → 换列 · ↑ ↓ 换行 · Esc 关` : t`键盘：在行上按 ${finKeys}`,
-            }}
+            rows={tip.rows}
+            notes={tip.notes}
+            footer={finAt?.keyboard ? t`← → 换列 · ↑ ↓ 换行 · Esc 关` : t`键盘：在行上按 ${finKeys}`}
           />
         </PopoverContent>
       )}

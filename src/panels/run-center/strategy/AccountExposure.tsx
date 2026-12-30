@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react'
 import { useLingui } from '@lingui/react/macro'
 import { formatMoneyAmount, type BookLeaf, type Dec } from '@katanaview/ledger'
 import { textOptions } from '../../../i18n/text'
+import { translateText } from '../../../i18n/translate-message'
 import { Button } from '../../../ui/Button'
 import { Segmented } from '../../../ui/Segmented'
 import { StatStrip } from '../../../ui/StatStrip'
@@ -10,7 +11,7 @@ import { BOOK_SCOPES, type BookScope } from '../../ledger-tables/book-overview'
 import { BookNotes } from '../../ledger-tables/BookNotes'
 import { useBookOverview } from '../../ledger-tables/use-book-overview'
 import { venueLabel } from './market-breakdown'
-import { exposureLeaves, portfolioExposure, type ExposureBy } from './portfolio-exposure'
+import { exposureCategory, exposureLeaves, portfolioExposure, type ExposureBy } from './portfolio-exposure'
 
 // 与仓位簿共享账户范围、行情、权益及汇率。只在打开跨账户视图后订阅，穿透只切换本页所选账户。
 export function AccountExposure({
@@ -31,13 +32,27 @@ export function AccountExposure({
   const overview = overviewOf(leaves, input.margins)
   const { groups, included, totals } = portfolioExposure(leaves, input.specs, overview, by)
   const current = groups.find((row) => row.key === picked)
-  const label = (name: string) => (by === 'market' ? venueLabel(name, t`场所未知`) : name)
+  const dimension = {
+    base: t`标的`,
+    market: t`市场`,
+    instrument: t`品种`,
+    assetClass: t`资产类别`,
+    currency: t`原计价币`,
+  }[by]
+  const label = (name: string) => {
+    if (by === 'market') return venueLabel(name, t`场所未知`)
+    if (by === 'assetClass') {
+      const category = exposureCategory(name)
+      return category ? translateText(category[1]) : t`未分类`
+    }
+    return name || t`币种未知`
+  }
   const amount = (value: Dec | null | undefined, unit: string) =>
     value == null ? '—' : formatMoneyAmount(value.toFixed(), unit).replace('-', '−')
   const unit = overview.currency
   const count = included + '/' + leaves.length
   return (
-    <section className="kc-asset-group kc-account-exposure" data-exposure-scope={scope}>
+    <section className="kc-asset-group kc-account-exposure" data-exposure-scope={scope} data-exposure-by={by}>
       <div className="kc-cost-chips">
         {lead}
         <Segmented
@@ -59,6 +74,8 @@ export function AccountExposure({
             ['base', t`按标的`],
             ['market', t`按市场`],
             ['instrument', t`按品种`],
+            ['assetClass', t`按资产类别`],
+            ['currency', t`按计价币`],
           ]}
           onValue={(next) => {
             if (!next) return
@@ -92,9 +109,9 @@ export function AccountExposure({
           <table aria-label={t`跨账户敞口`}>
             <thead>
               <tr>
-                <th>{by === 'market' ? t`市场` : by === 'base' ? t`标的` : t`品种`}</th>
+                <th>{dimension}</th>
                 <th>{t`账户数`}</th>
-                <th>{t`计价`}</th>
+                <th>{by === 'currency' ? t`展示币` : t`计价`}</th>
                 <th title={t`多头金额减去空头金额绝对值`}>{t`净敞口`}</th>
                 <th title={t`每笔持仓金额的绝对值之和，合约按名义价值`}>{t`总敞口`}</th>
                 <th>{t`多头`}</th>
@@ -104,7 +121,13 @@ export function AccountExposure({
             </thead>
             <tbody>
               {groups.map(({ key, name, currency, apart, totals: sums, accounts, members, missing }) => (
-                <tr key={key} data-selected={current?.key === key} data-exposure-key={name} data-currency={currency}>
+                <tr
+                  key={key}
+                  data-selected={current?.key === key}
+                  data-exposure-key={name}
+                  data-currency={currency}
+                  data-exposure-apart={apart}
+                >
                   <td>
                     <Button
                       size="sm"
@@ -153,7 +176,7 @@ export function AccountExposure({
                 </tr>
               </thead>
               <tbody>
-                {current.members.map(({ leaf, native, value, market }) => {
+                {current.members.map(({ leaf, native, value, market, assetClass, sourceCurrency }) => {
                   const { account, instrument } = leaf
                   const issues = [
                     !input.specs.has(instrument) ? t`无规格` : !native && t`无行情`,
@@ -164,7 +187,13 @@ export function AccountExposure({
                     current.apart && t`未折算`,
                   ].filter(Boolean)
                   return (
-                    <tr key={leaf.id} data-exposure-account={account.id} data-exposure-instrument={instrument}>
+                    <tr
+                      key={leaf.id}
+                      data-exposure-account={account.id}
+                      data-exposure-instrument={instrument}
+                      data-asset-class={assetClass}
+                      data-source-currency={sourceCurrency}
+                    >
                       <td>
                         <Button
                           size="sm"

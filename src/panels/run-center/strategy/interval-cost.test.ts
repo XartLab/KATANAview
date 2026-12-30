@@ -12,10 +12,14 @@ import {
   intervalSnapshot,
   readInterval,
   orderWindow,
+  executionList,
+  tradesSinceReport,
   volumeParticipation,
   fillMarkout,
   markoutWindow,
   readMarkoutBook,
+  readExecutionBook,
+  priceFromBook,
   type WindowSpec,
 } from './interval-cost'
 
@@ -143,6 +147,17 @@ it('刷新后的在途观察窗口跟随新回报，结束后严格使用终态�
   expect(orderWindow(active, active[0], 65)?.end).toBe(65)
   const closed = executionRows([baseOrder], 100, null)
   expect(orderWindow(closed, closed[0], 65)?.end).toBe(50)
+  expect(orderWindow(closed, closed[0], 65)?.follow).toBeUndefined()
+  const current = orderWindow(active, active[0], 65)!
+  const late = [
+    { ...print, id: 'before', time: 50, price: 99 },
+    { ...print, id: 'next', time: 58, price: 99 },
+    { ...print, id: 'beyond', time: 62, price: 101 },
+  ]
+  expect(
+    tradesSinceReport(intervalSnapshot({ ...current, side: 'buy', limit: '100' }, late, coverage), active[0]),
+  ).toEqual({ total: 2, eligible: 1 })
+  expect(tradesSinceReport(intervalSnapshot(current, late, null), active[0])).toBeNull()
 })
 
 it('仅对可核实的同一委托按数量加权，费用同币相加，缺价或混用基准不报整单成本', () => {
@@ -248,6 +263,17 @@ it('只累加已核对的末级单，子单单独以母单执行期为基准，�
     key: row.key,
     tradeId: row.order.clientOrderId,
   }))
+  const entries = executionList(rows, rows, children)
+  expect(entries.map(({ row, depth }) => [row.order.clientOrderId, depth])).toEqual([
+    ['p', 0],
+    ['c0', 1],
+    ['c1', 1],
+  ])
+  expect(entries.map((x) => x.cost?.stats.slippage)).toEqual(['400', '160', '240'])
+  // 只筛一行仍沿原始亲缘核算，不把另一个子单的成交并到该子单。
+  expect(executionList(rows, [rows[0]], children)[0].cost?.stats.count).toBe(2)
+  expect(executionList(rows, [rows[1]], children)[0].cost?.stats.count).toBe(1)
+  expect(executionList(rows, rows, children.slice(1))[0].cost).toBeNull()
   const snapshot = intervalSnapshot(orderWindow(rows, rows[1])!, market, coverage)
   expect(volumeParticipation(snapshot, children, rows, rows[0]).totalPct).toBe('25')
   expect(volumeParticipation(snapshot, [children[0]], rows, rows[1]).totalPct).toBe('10')
@@ -394,4 +420,37 @@ it('最优一档必须与目标品种和时刻匹配，空档、错时和穿价�
       ),
     ).toBeNull()
   }
+})
+
+it('同一行情源回放下单时的盘口，核实价差、时间与冲击，不覆盖原始基准', async () => {
+  const depth = {
+    time: 10,
+    bids: [
+      { price: 95, amount: 20 },
+      { price: 94, amount: 30 },
+    ],
+    asks: [{ price: 97, amount: 15 }],
+  }
+  const feed: Datafeed = {
+    getDepthHistory: async () => [depth],
+    getBars: async () => [],
+    subscribeBars: () => () => {},
+  }
+  const signal = new AbortController().signal
+  const book = await readExecutionBook(feed, w.instrument, 10, signal)
+  expect(book?.mid).toBe('96')
+  const priced = priceFromBook([{ ...fill, bench: null }], book)
+  expect(orderCost(priced)).toMatchObject({ basis: 'order_book', stats: { fee: '5', cost: '405' } })
+  expect(costBreakdown(priced, [print]).totals).toEqual({ wait: '200', impact: '100', spread: '100' })
+  expect(priceFromBook([fill], book)[0].bench?.basis).toBe('mid')
+  for (const extra of [{ time: 10 }, { instrument: '000001.XSHE' }, { time: null }]) {
+    expect(priceFromBook([{ ...fill, ...extra, bench: null }], book)[0].bench).toBeNull()
+  }
+  for (const bad of [
+    { ...depth, bids: [...depth.bids].reverse() },
+    { ...depth, asks: [{ price: 96, amount: 0 }] },
+  ])
+    expect(
+      await readExecutionBook({ ...feed, getDepthHistory: async () => [bad] }, w.instrument, 10, signal),
+    ).toBeNull()
 })

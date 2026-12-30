@@ -2,10 +2,28 @@
 import { t } from '@lingui/core/macro'
 import { parseDec, type Account, type Ledger, type Order, type Trade } from '@katanaview/ledger'
 import { formatHeldSize, heldSize, heldUnits, scaledQuantity } from '../held-size'
-import { shownInstanceState, type EngineSnapshot, type EngineView } from '@katanaview/market/wire/engine'
+import {
+  shownInstanceState,
+  type EngineInstance,
+  type EngineInstanceRecord,
+  type EngineSnapshot,
+  type EngineView,
+} from '@katanaview/market/wire/engine'
 import { engineTerms, commonQuote, symbolRef, type EngineDirectory } from '../../kit/engine-symbol'
 import { orderOwner, readIntentStrategies } from '../../ledger-tables/attribution'
-import { allOrders, instanceRows, instanceStateName, orderCheckName, scopedTo } from '../run-center-model'
+import { limitGapText } from '../../../connections/service/engine'
+import {
+  allOrders,
+  instanceRows,
+  instanceStateName,
+  lockName,
+  noStopLines,
+  orderCheckName,
+  scopedTo,
+  unknownStateNote,
+} from '../run-center-model'
+import { rulerOf } from '../risk/drawdown-ruler'
+import { drawdownText, runsLoose, stopGap } from '../watch-model'
 import { engineKey, fillKey, orderKey } from './selection'
 import type { BoardFill, BoardOrder, StrategyInstance } from './types'
 
@@ -91,6 +109,61 @@ function appendHistory(fills: BoardFill[], orders: BoardOrder[], index: LedgerIn
   }
 }
 
+// 运行异常与订单生命周期独立。只取这台实例的明确信号，全局锁不能分摊给每台机器人。
+function monitorReasons(
+  instance: EngineInstance,
+  snapshot: EngineSnapshot,
+  record: EngineInstanceRecord | undefined,
+): string[] {
+  const { id, drawdown } = instance
+  const state = shownInstanceState(instance)
+  const reasons = new Set<string>()
+  const locks = snapshot.engine.locks?.filter((lock) => lock.id === id) ?? []
+  if (state === 'error' || state === 'risk_paused') reasons.add(instanceStateName(state))
+  const unknown = unknownStateNote(instance)
+  if (unknown) reasons.add(unknown)
+  for (const { lock, why, effect } of locks) {
+    reasons.add([lockName(lock), why, effect].filter(Boolean).join(' · '))
+  }
+  for (const item of snapshot.engine.exceptions ?? []) {
+    if (item.strategy_id !== id || (item.action !== 'confirm' && item.action !== 'venue')) continue
+    const action = item.action === 'venue' ? t`需到交易所处理` : t`待确认`
+    reasons.add([action, item.why, item.todo].filter(Boolean).join(' · '))
+  }
+  if (state !== 'stopped' && drawdown) {
+    if (drawdown.tripped && !locks.some((lock) => lock.lock === 'drawdown')) {
+      const line = drawdownText(instance, drawdown.currency)
+      reasons.add(
+        [lockName('drawdown'), line.set && line.text !== drawdown.reason ? line.text : null]
+          .filter(Boolean)
+          .join(' · '),
+      )
+    }
+    if (drawdown.reason && !locks.some((lock) => lock.why === drawdown.reason)) {
+      reasons.add(t`只许减仓 · ${drawdown.reason}`)
+    }
+  }
+  if (instance.closeUnfinished) reasons.add(t`上次平仓没平完`)
+  if (runsLoose(instance, record)) {
+    const missing = record?.limitsMissing?.map(limitGapText).join(' · ')
+    reasons.add([t`限额没落实`, missing].filter(Boolean).join(' · '))
+  }
+  for (const line of noStopLines(instance)) {
+    if (!line.byDesign) reasons.add(line.text)
+  }
+  if (state !== 'stopped' && state !== 'paused') {
+    for (const plan of snapshot.strategies) {
+      if (plan.strategyId !== id || plan.done) continue
+      for (const feed of plan.dataFeeds ?? []) if (!feed.ok) reasons.add(t`行情未更新 · ${feed.waitingFor}`)
+      const error = plan.errors.at(-1)
+      if (error) reasons.add(t`计划报错 · ${error}`)
+    }
+  }
+  // note 是引擎的说明，不解析文字猜测暂停、停止的原因。
+  if (reasons.size && instance.note) reasons.add(instance.note)
+  return [...reasons]
+}
+
 export function engineInstances(
   view: EngineView | null,
   ledger: Ledger | null,
@@ -113,6 +186,7 @@ export function engineInstances(
   const ref = `engine:${accountId}:${live ? 'live' : 'demo'}`
   return instanceRows(snapshot).map(({ instance, name, versionDate }) => {
     const { id, account } = instance
+    const ruler = rulerOf(snapshot, instance, view.receivedAt ?? snapshot.engine.ts ?? 0)
     const rows = scopedTo(snapshot, id)
     // ops.ts 的 accountFor 允许账户编号或名称。本机直连不能回退到同名镜像，反之亦然。
     const matches = accounts.filter((row) =>
@@ -207,6 +281,11 @@ export function engineInstances(
       ledgerAccountId: index?.account,
       // 回撤线锁着时引擎只许减仓、实例状态不变：分析里按风控暂停写。
       state: instanceStateName(shownInstanceState(instance)),
+      monitorReasons: monitorReasons(instance, snapshot, view.records[id]),
+      fillsToday: instance.fillsToday,
+      limits: instance.ownLimits,
+      drawdownLine: ruler.line,
+      drawdownGap: stopGap(ruler, null),
       symbols: instance.symbols.map(symbolRef),
       positions,
       positionSizes,

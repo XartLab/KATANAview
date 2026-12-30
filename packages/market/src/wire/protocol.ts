@@ -128,6 +128,8 @@ const capabilitySchema = z.object({
   replay: z.boolean().optional(),
   /** 只在 trades 上：true 是本机存着逐笔，能直接要足迹柱与覆盖情况（tradeBars.get、tradeCoverage.get，#1786）。 */
   archive: z.boolean().optional(),
+  /** 只在 trades 上：能单独查询逐笔覆盖（tradeCoverage.get），无需存档或预建足迹柱。 */
+  coverage: z.boolean().optional(),
 })
 export type Capability = z.infer<typeof capabilitySchema>
 
@@ -325,12 +327,13 @@ export const OPS = {
       .strict(),
   },
   'trades.get': { kind: 'request', capability: 'trades', params: z.object(historyShape).strict() },
-  // 存着的逐笔（#1786）：覆盖到哪儿、建好的时间柱（带价位明细，trade-archive.ts 的 WireBar）。这个品种没有在存时回 null。
+  // 原始逐笔可验证的覆盖范围。无法确认该品种的覆盖时回 null。
   'tradeCoverage.get': {
     kind: 'request',
     capability: 'trades',
     params: z.object({ ...sourceShape, symbol: text(64), start: finite, end: finite }).strict(),
   },
+  // 本机存档预建的时间柱（带价位明细，trade-archive.ts 的 WireBar），只在 archive 能力下使用。
   'tradeBars.get': {
     kind: 'request',
     capability: 'trades',

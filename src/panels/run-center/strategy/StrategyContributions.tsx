@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { useState } from 'react'
+import { GaugeBar } from '@katana-ui/react/quotes'
+import { lineMoney } from '../watch-model'
 import { Select } from '../../../ui/Select'
 import { Segmented } from '../../../ui/Segmented'
 import { useLingui } from '@lingui/react/macro'
@@ -45,65 +48,147 @@ export function StrategyContributions({
   slice,
   onSlice,
   select,
-}: ComparisonProps & Pick<ContributionProps, 'select'>) {
+  monitor,
+}: ComparisonProps & Pick<ContributionProps, 'select'> & { monitor: (id: string) => void }) {
+  const [risk, setRisk] = useState(false)
   const instances = view.instances ?? []
   const { t } = useLingui()
   const grouped = byKey(instances, (x) => (x.daily?.currency && parseDec(x.daily.value) ? x.daily.currency : ''))
   const formatter = Intl.NumberFormat(undefined, { maximumFractionDigits: 8, signDisplay: 'exceptZero' })
   return (
     <div className="kc-exec-contributions">
-      <div className="kc-daily-groups">
-        {grouped.map(([currency, rows]) => {
-          if (!currency)
-            return (
-              <div key="missing" className="kc-cost-chips">
-                <span>{t`未计入合计`}</span>
-                {rows.map((x) => (
-                  <Button key={x.id} size="sm" onClick={() => select(x.id)}>
-                    {x.id} · {x.daily?.value ?? '—'} {x.daily?.currency ?? t`币种未知`}
-                  </Button>
-                ))}
-              </div>
-            )
-          const items = rows.map((x) => ({
-            key: x.id,
-            label: x.id,
-            value: Number(x.daily!.value),
-            detail: [
-              { label: t`账户`, value: x.account },
-              { label: t`状态`, value: x.state },
-            ],
-          }))
-          const sum = (sign: number) =>
-            rows.reduce((v, x) => {
-              const n = dec(x.daily!.value!)
-              return !sign || n.times(sign).gt(0) ? v.plus(n) : v
-            }, ZERO)
-          return (
-            <AttributionBars
-              key={currency}
-              title={t`今日盈亏` + ' · ' + currency}
-              items={items}
-              maxItems={items.length}
-              label={t`策略盈亏归因`}
-              formatValue={(n) => formatter.format(n)}
-              formatShare={(n) => (n * 100).toFixed(1) + '%'}
-              labels={{ other: (n) => t`其他` + ' ×' + n, share: t`占总绝对值` }}
-              heads={{ index: '#', item: t`策略实例`, value: t`今日盈亏`, share: t`占比`, shareTitle: t`占总绝对值` }}
-              footer={{ count: String(items.length), source: t`引擎日报 · UTC` }}
-              actionLabels={{ group: t`视图`, table: t`表格`, exportCsv: t`导出`, fullscreen: t`全屏` }}
-              readouts={[t`合计`, t`盈利`, t`亏损`].map((label, i) => {
-                const n = sum([0, 1, -1][i]!)
-                return { key: label, label, text: n.toFormat(2), value: n.toNumber() }
-              })}
-              onSelect={(id) => select(id)}
-            />
-          )
-        })}
+      <div className="kc-cost-chips">
+        <Segmented
+          size="sm"
+          label={t`策略比较`}
+          options={[
+            ['pnl', t`盈亏贡献`],
+            ['risk', t`限额与回撤`],
+          ]}
+          value={risk ? 'risk' : 'pnl'}
+          onValue={(v) => {
+            if (v) setRisk(v === 'risk')
+          }}
+        />
+        {risk && (
+          <span className="kc-cost-note">{t`成交和盈亏按 UTC 日统计。仓位上限是名义金额，回撤从盈亏高点算起。`}</span>
+        )}
       </div>
+      {risk ? (
+        <StrategyLimits instances={instances} monitor={monitor} />
+      ) : (
+        <div className="kc-daily-groups">
+          {grouped.map(([currency, rows]) => {
+            if (!currency)
+              return (
+                <div key="missing" className="kc-cost-chips">
+                  <span>{t`未计入合计`}</span>
+                  {rows.map((x) => (
+                    <Button key={x.id} size="sm" onClick={() => select(x.id)}>
+                      {x.id} · {x.daily?.value ?? '—'} {x.daily?.currency ?? t`币种未知`}
+                    </Button>
+                  ))}
+                </div>
+              )
+            const items = rows.map((x) => ({
+              key: x.id,
+              label: x.id,
+              value: Number(x.daily!.value),
+              detail: [
+                { label: t`账户`, value: x.account },
+                { label: t`状态`, value: x.state },
+              ],
+            }))
+            const sum = (sign: number) =>
+              rows.reduce((v, x) => {
+                const n = dec(x.daily!.value!)
+                return !sign || n.times(sign).gt(0) ? v.plus(n) : v
+              }, ZERO)
+            return (
+              <AttributionBars
+                key={currency}
+                title={t`今日盈亏` + ' · ' + currency}
+                items={items}
+                maxItems={items.length}
+                label={t`策略盈亏归因`}
+                formatValue={(n) => formatter.format(n)}
+                formatShare={(n) => (n * 100).toFixed(1) + '%'}
+                labels={{ other: (n) => t`其他` + ' ×' + n, share: t`占总绝对值` }}
+                heads={{ index: '#', item: t`策略实例`, value: t`今日盈亏`, share: t`占比`, shareTitle: t`占总绝对值` }}
+                footer={{ count: String(items.length), source: t`引擎日报 · UTC` }}
+                actionLabels={{ group: t`视图`, table: t`表格`, exportCsv: t`导出`, fullscreen: t`全屏` }}
+                readouts={[t`合计`, t`盈利`, t`亏损`].map((label, i) => {
+                  const n = sum([0, 1, -1][i]!)
+                  return { key: label, label, text: n.toFormat(2), value: n.toNumber() }
+                })}
+                onSelect={(id) => select(id)}
+              />
+            )
+          })}
+        </div>
+      )}
       <StrategyCosts view={view} openCosts={openCosts} slice={slice} onSlice={onSlice} />
       <StrategyPositions instances={instances} select={select} positionAccount={view.positionAccount} />
     </div>
+  )
+}
+
+function StrategyLimits({ instances, monitor }: { instances: StrategyInstance[]; monitor: (id: string) => void }) {
+  const { t } = useLingui()
+  return (
+    <section className="kc-asset-group kc-strategy-positions">
+      <div className="kc-exec-scroll">
+        <table aria-label={t`策略限额与回撤`}>
+          <thead>
+            <tr>
+              <th>{t`策略实例`}</th>
+              <th>{t`账户`}</th>
+              <th>{t`状态`}</th>
+              <th>{t`今日盈亏`}</th>
+              <th>{t`成交笔数`}</th>
+              <th>{t`仓位上限`}</th>
+              <th>{t`当前回撤 / 上限`}</th>
+              <th>{t`已用`}</th>
+              <th>{t`距回撤线`}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {instances.map((x) => {
+              const line = x.drawdownLine
+              const gap = x.drawdownGap
+              const pct = gap?.usedPct ?? null
+              const cap = x.limits?.maxPositionNotional
+              const currency = x.daily?.currency ?? t`币种未知`
+              return (
+                <tr key={x.id}>
+                  <td>
+                    <Button size="sm" aria-label={t`查看 ${x.id} 的监控`} onClick={() => monitor(x.id)}>
+                      {x.id}
+                    </Button>
+                  </td>
+                  <td>{x.account}</td>
+                  <td title={x.monitorReasons?.join(' · ')}>{x.state}</td>
+                  <td className={'kc-run-pnl is-' + (pnlTone(x.daily?.value ?? null) ?? 'flat')}>
+                    {x.daily?.value != null ? x.daily.value + ' ' + currency : '—'}
+                  </td>
+                  <td>{x.fillsToday ?? '—'}</td>
+                  <td>{cap != null ? lineMoney(cap) + ' ' + currency : x.limits ? t`未设` : '—'}</td>
+                  <td>
+                    {line && pct != null
+                      ? lineMoney(line.used) + ' / ' + lineMoney(line.stop) + ' ' + (line.currency ?? t`币种未知`)
+                      : '—'}
+                  </td>
+                  <td className="kc-order-bar">
+                    {pct === null ? '—' : <GaugeBar label={t`回撤额度已用`} value={pct + '%'} share={pct / 100} />}
+                  </td>
+                  <td className={gap?.hot ? 'kc-gate-missing' : undefined}>{gap?.text ?? '—'}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
   )
 }
 

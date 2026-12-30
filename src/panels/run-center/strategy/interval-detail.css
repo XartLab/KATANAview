@@ -62,3 +62,15 @@
   color: var(--k-content-secondary-foreground);
   font: var(--text-caption) var(--font-sans);
 }
+
+.kc-exec-snapshot {
+  margin-block: var(--space-1);
+  min-inline-size: 0;
+}
+.kc-exec-snapshot summary {
+  cursor: pointer;
+  color: var(--k-content-secondary-foreground);
+}
+.kc-exec-snapshot[open] summary {
+  margin-block-end: var(--space-1);
+}

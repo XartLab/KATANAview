@@ -7,6 +7,7 @@ import {
   exitPriceText,
   pnlPercentText,
   positionColumnSpecs,
+  positionSpecsFor,
   sellableNote,
   sizeText,
   sizeTone,
@@ -19,6 +20,18 @@ const leaf = (qty: string, avail: string | null = null) =>
   ({ qty, avail, holdings: 1, qtyPlaces: 0 }) as unknown as BookRow
 
 describe('仓位簿的列（中文）', () => {
+  it('窄面板同时核对已成、在途、均价和有效保护价，不强留空保护列', () => {
+    const row = { holdings: 1, inflight: '0.06', stopLoss: '58000', takeProfit: null }
+    for (const today of [true, false]) {
+      const kept = positionSpecsFor([row], today)
+        .filter((c) => c.keepVisible)
+        .map((c) => c.id)
+      expect(kept).toEqual(expect.arrayContaining(['size', 'inflight', 'avgPrice', 'stopLoss', 'close']))
+      expect(kept).not.toContain('takeProfit')
+    }
+    expect(positionSpecsFor([], false).find((c) => c.id === 'inflight')?.keepVisible).toBeFalsy()
+  })
+
   it('列名是中文，分组行写「N 仓位」', () => {
     expect(positionColumnSpecs.map((column) => textOf(column.label)).slice(0, 3)).toEqual([
       '代码 · 名称',

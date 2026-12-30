@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Trade } from '@katanaview/chart'
 import { expect, it } from 'vite-plus/test'
+import { engineInstances } from './analysis-engine'
 import { checkCoverage, checkTargets, orderCheck } from './execution-check'
 import { costReport, type CostFill } from './execution-cost'
 import { costInsight } from './execution-insight'
@@ -295,6 +296,108 @@ it('同号单按账户、机器人和品种区分，重复快照只算一次。�
   expect(issues.slice(4).every((issue) => !issue.active)).toBe(true)
   expect(issues.find((issue) => issue.problem === 'conflict')?.row?.conflict).toBe('terminal')
   expect(executionIssueCounts(issues.slice(4)).robots).toBe(0)
+})
+
+it('没有订单也能定位出错、风控锁、回撤和未完成计划的实例，同一台有多个原因只算一次', () => {
+  const base = {
+    catalogId: 'trend',
+    catalogVersion: '1',
+    account: 'sim',
+    state: 'running' as const,
+    params: {},
+    symbols: [instrument],
+    fillsToday: null,
+    pnlToday: null,
+  }
+  const line = { stop: '100', peakPnl: '0', pnl: '-99', currency: 'USDT', tripped: false, reason: null }
+  const lock = { lock: 'loss_streak', why: '连亏锁定', effect: '禁止新开仓', since: 50, token: '', releasable: false }
+  const plan = {
+    planId: 'p',
+    instrumentId: instrument,
+    side: 'flat' as const,
+    state: 'failed',
+    entryPrice: null,
+    stopPrice: null,
+    extreme: null,
+    errors: ['计划拒绝'],
+    catalogId: 'trend',
+    catalogVersion: '1',
+  }
+  const instances = engineInstances(
+    {
+      url: '',
+      link: 'connected',
+      receivedAt: 100,
+      records: {},
+      snapshot: {
+        engine: {
+          node: 'test',
+          exec: 'sandbox',
+          venue: 'SIM',
+          state: 'running',
+          halted: null,
+          ts: 100,
+          locks: [
+            { ...lock, id: 'locked' },
+            { ...lock, id: null },
+          ],
+        },
+        account: { accountId: 'sim', balances: [] },
+        instances: [
+          { ...base, id: 'failed', state: 'error', note: '进程退出' },
+          { ...base, id: 'locked' },
+          { ...base, id: 'tripped', drawdown: { ...line, tripped: true, pnl: '-100' } },
+          { ...base, id: 'blind', drawdown: { ...line, reason: '缺收盘价', pnl: null } },
+          { ...base, id: 'risk', state: 'risk_paused' },
+          { ...base, id: 'plan' },
+          { ...base, id: 'normal', drawdown: line },
+          { ...base, id: 'paused', state: 'paused', note: '人工暂停' },
+          { ...base, id: 'stopped', state: 'stopped' },
+          { ...base, id: 'manual', state: 'entries_stopped' },
+        ],
+        strategies: [
+          {
+            ...plan,
+            strategyId: 'plan',
+            done: false,
+            dataFeeds: [{ ok: false, waitingFor: '5 分钟线', everySecs: 300, lastReceivedMs: null }],
+          },
+          { ...plan, strategyId: 'normal', done: true },
+        ],
+        positions: [],
+        orders: [],
+        fills: [],
+        fillsTotal: 0,
+        fillsTruncated: false,
+        catalog: [],
+        instruments: [],
+        interventions: null,
+      },
+    },
+    null,
+  )
+  expect(executionIssues(instances, 100, null)).toHaveLength(0)
+  expect(executionIssueCounts([], instances)).toEqual({ active: 0, history: 0, robots: 6 })
+  expect(instances.filter((row) => row.monitorReasons?.length).map((row) => row.id)).toEqual([
+    'failed',
+    'locked',
+    'tripped',
+    'blind',
+    'risk',
+    'plan',
+  ])
+  expect(instances[6].drawdownLine).toMatchObject({ used: '99', remaining: '1', currency: 'USDT' })
+  expect(instances[6].drawdownGap).toMatchObject({ hot: true, usedPct: 99 })
+  expect(instances[3].drawdownGap?.usedPct).toBeNull()
+  expect(instances[0].monitorReasons).toContain('进程退出')
+  expect(instances[1].monitorReasons?.join(' ')).toContain('连亏锁定')
+  expect(instances[2].monitorReasons?.join(' ')).toContain('实例回撤锁')
+  expect(instances[3].monitorReasons?.join(' ')).toContain('缺收盘价')
+  expect(instances[5].monitorReasons?.join(' ')).toContain('计划拒绝')
+  expect(instances[5].monitorReasons?.join(' ')).toContain('行情未更新 · 5 分钟线')
+  const pending = order('open', { strategyId: 'failed', orderStatus: 'PENDING_CANCEL' })
+  const issues = executionIssues([{ ...instances[0], orders: [pending] }], 100, null)
+  expect(executionIssueCounts(issues, instances)).toEqual({ active: 1, history: 0, robots: 6 })
 })
 
 it('账户核对只沿唯一台账委托回到原实例，查母单带出子单但不带同号的其他品种', () => {
