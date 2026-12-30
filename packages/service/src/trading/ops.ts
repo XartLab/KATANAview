@@ -705,7 +705,12 @@ export function createTrading(options: TradingOptions): Trading {
       return order !== undefined && order.state !== 'working' && order.state !== 'partial'
     })
     if (ended.length === 0) return
-    store.inflight.end(ended)
+    try {
+      store.inflight.end(ended)
+    } catch (error) {
+      // 下一次再清：不能连累这一次通知界面
+      return log('已结束的待核实记录没清掉', error)
+    }
     for (const id of ended) unverifiedIds.delete(id)
     refreshUnverified()
   }
