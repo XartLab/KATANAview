@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { DataGrid, StrategyReport } from '@katana-ui/react/blocks'
 import { BrushStrip } from '@katana-ui/react/quant'
-import { PnlText } from '@katana-ui/react/quotes'
+import { KeyStats, PnlText } from '@katana-ui/react/quotes'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { useCallback, useEffect, useMemo, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react'
@@ -73,7 +73,6 @@ import { ConstraintsReport } from './ConstraintsReport'
 import { CostBreakdown } from './CostBreakdown'
 import { CostHead } from './CostHead'
 import { FoldTag, type FoldId } from './FoldTag'
-import { KeyStats } from './KeyStats'
 import { OptimizeView } from './OptimizeView'
 import { TradingHours } from './TradingHours'
 import { ExitTrialView } from './ExitTrialView'
@@ -783,7 +782,7 @@ function RunView({
           rowId={tradeRowId}
           restoreRow={selected && tradeRowId(selected)}
           onOpen={detached ? undefined : (trade) => focusChartTrade(workspaceId, run, trade)}
-          isOpened={(trade) => trade === selected}
+          rowState={{ isOpened: (trade) => trade === selected }}
           columns={columns}
           layout={columns.map(({ id, label, width, align }) => ({ id, label, width, align, visible: true }))}
           timeZone={zone}
@@ -988,13 +987,61 @@ function RunView({
         <div className="kc-backtest-bar">{tabs}</div>
         <div className="kc-tester-overview">
           <KeyStats
-            stats={stats}
-            initialCapital={run.initialCapital}
-            sharpe={analysis.strategy.sharpe}
-            held={exposure(result)}
-            openCount={result.trades.length - stats.count}
-            drawdownOn={!!drawdown}
-            onDrawdown={worstPoint ? () => setRange(drawdown ? 'all' : 'drawdown') : undefined}
+            className="kc-backtest-stats"
+            title={t`关键指标`}
+            layout="inline"
+            items={[
+              {
+                id: 'net',
+                label: t({ message: '净利润', context: 'strategy tester' }),
+                value: <PnlText value={stats.netProfit}>{signed(stats.netProfit)}</PnlText>,
+                sub: (
+                  <PnlText value={stats.netProfit}>
+                    {percent(run.initialCapital > 0 ? stats.totalReturn : null)}
+                  </PnlText>
+                ),
+              },
+              {
+                id: 'winRate',
+                label: t`胜率`,
+                value: percent(stats.winRate),
+                sub: t`${stats.wins} 胜 / ${stats.losses} 负`,
+              },
+              {
+                id: 'profitFactor',
+                label: t`盈亏比`,
+                value: ratio(stats.profitFactor),
+              },
+              {
+                id: 'drawdown',
+                label: t`最大回撤`,
+                value: (
+                  <PnlText value={stats.maxDrawdown}>
+                    {percent(run.initialCapital > 0 ? stats.maxDrawdownPct : null)}
+                  </PnlText>
+                ),
+                sub: <PnlText value={stats.maxDrawdown}>{money(stats.maxDrawdown)}</PnlText>,
+                pressed: !!drawdown,
+                disabled: !worstPoint,
+                onPress: worstPoint ? () => setRange(drawdown ? 'all' : 'drawdown') : undefined,
+              },
+              {
+                id: 'sharpe',
+                label: t`夏普`,
+                value: ratio(analysis.strategy.sharpe),
+              },
+              {
+                id: 'trades',
+                label: t`笔数`,
+                value: stats.count,
+                sub: (
+                  <>
+                    {result.trades.length - stats.count > 0 && t`${result.trades.length - stats.count} 未平 · `}
+                    {t`持仓占比`} {percent(exposure(result))}
+                  </>
+                ),
+              },
+            ]}
           />
           <div className="kc-backtest-split" data-drawdown={drawdown ? 'on' : undefined}>
             <EquityCurve

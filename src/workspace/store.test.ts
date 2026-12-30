@@ -4231,7 +4231,7 @@ describe('控制台状态', () => {
     const { controller, workspaceId } = setup()
     const id = controller.addWidget(workspaceId, 'p1', 'chart')!
     const config = () => controller.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].config
-    controller.panelAction(id, { type: 'set', key: 'grid', value: 'both' })
+    controller.panelAction(id, { type: 'set', key: 'grid', value: 'horizontal' })
     expect(controller.panelAction(id, { type: 'settingsRevert' }).ok).toBe(false)
     controller.panelAction(id, { type: 'settings', target: '' })
     const opened = config()
@@ -4243,14 +4243,14 @@ describe('控制台状态', () => {
     controller.panelAction(id, { type: 'settings', target: 'style' })
     expect(controller.panelAction(id, { type: 'settingsRevert' })).toEqual({ ok: true })
     expect(config()).toEqual(opened)
-    expect(config().settings).toEqual({ grid: 'both' })
+    expect(config().settings).toEqual({ grid: 'horizontal' })
     expect(controller.store.state.settingsDock).toMatchObject({ widgetId: id, target: 'style' })
     // 关了再开：新的快照，之前的改动退不回了。
     controller.panelAction(id, { type: 'set', key: 'timezone', value: 'utc' })
     controller.panelAction(id, { type: 'settings', target: null })
     controller.panelAction(id, { type: 'settings', target: '' })
     controller.panelAction(id, { type: 'settingsRevert' })
-    expect(config().settings).toEqual({ grid: 'both', timezone: 'utc' })
+    expect(config().settings).toEqual({ grid: 'horizontal', timezone: 'utc' })
   })
 
   it('设置栏宽度：夹进范围、存在面板上跟着存档走；存档里旧范围的宽度照收（读时夹），非正数才当坏数据', () => {
@@ -4510,7 +4510,7 @@ describe('控制台状态', () => {
       showEvents: false,
       eventGlyphs: false,
       timezone: 'exchange',
-      grid: 'both',
+      grid: 'horizontal',
     }
     widget.config.toolbar = { hidden: ['session'], order: ['session', 'settings'] }
     storage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(saved))
@@ -4518,7 +4518,7 @@ describe('控制台状态', () => {
     const reloaded = createConsoleController(storage)
     expect(reloaded.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].id).toBe(id)
     const read = connectTestAgent(reloaded).describe().workspaces[0].panes[0].widgets[0]
-    expect(read.settings).toMatchObject({ timezone: 'exchange', grid: 'both' })
+    expect(read.settings).toMatchObject({ timezone: 'exchange', grid: 'horizontal' })
     for (const key of ['session', 'marketSessions', 'extendedShading', 'sessionBands', 'showEvents', 'eventGlyphs'])
       expect(Object.keys(read.settings)).not.toContain(key)
     expect([...read.toolbar.visible, ...read.toolbar.hidden]).not.toContain('session')
@@ -4526,7 +4526,7 @@ describe('控制台状态', () => {
     // 改一次设置：旧键从存档里掉，工具条里认得的留下。
     expect(reloaded.panelAction(id, { type: 'set', key: 'cursor', value: 'dot' })).toEqual({ ok: true })
     expect(reloaded.store.state.workspace.workspaces[0].layout.panes[0].widgets[0].config.settings).toEqual({
-      grid: 'both',
+      grid: 'horizontal',
       cursor: 'dot',
       timezone: 'exchange',
     })
@@ -4706,7 +4706,7 @@ describe('首屏默认工作区（交易布局）', () => {
     const controller = fresh()
     expect(kindsOf(controller)).toEqual(tradingPanes)
     const { layout } = controller.activeWorkspace()
-    expect(layout.panes[0].widgets[0].config.settings).toMatchObject({ timeframe: 'H1', background: '#0f0f0f' })
+    expect(layout.panes[0].widgets[0].config.settings).toMatchObject({ timeframe: 'H1' })
     expect(layout.panes[2].widgets[0].config.settings.ticker).toBe(false)
     expect(layout.panes.map((pane) => pane.activeWidgetIndex)).toEqual([0, 0, 0, 0])
     expect(layout.focusedPaneId).toBe('p1')

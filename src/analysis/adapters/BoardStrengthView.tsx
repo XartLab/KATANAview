@@ -259,7 +259,7 @@ export function BoardStrengthView(props: BoardStrengthViewProps) {
                 density={density}
                 interactive
                 onOpen={(row) => pick(row.stat.name)}
-                isOpened={(row) => row.stat.name === selected?.name}
+                rowState={{ isOpened: (row) => row.stat.name === selected?.name }}
                 rowProps={(row) => ({ 'data-board': row.stat.name })}
               />
             </section>

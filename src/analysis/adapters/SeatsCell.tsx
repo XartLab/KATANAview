@@ -60,7 +60,7 @@ export function SeatsCell({
       </PopoverTrigger>
       <PopoverContent
         data-updown={updown}
-        variant="bare"
+        appearance={{ variant: 'bare' }}
         align="end"
         className="kc-an-seat-pop k-mat-overlay"
         onClick={keep}

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { BoardMark } from '@katana-ui/react/cn'
+import { BoardMark, MiniKline } from '@katana-ui/react/cn'
 import { useLingui } from '@lingui/react/macro'
 import { useState } from 'react'
 import { Button } from '../../ui/Button'
@@ -9,7 +9,6 @@ import type { FormulaHitRow } from '../formula-model'
 import { formulaTexts } from '../formula-texts'
 import { cnLabelsFor } from './cn-labels'
 import { FormulaWhy } from './FormulaWhy'
-import { MiniKline } from './MiniKline'
 
 // 选股结果的卡片视图（#2733）：照复盘吧选股卡片（一只一张：代码名称、价与涨跌、近 90 根日 K 加 MA5/10/20 与量柱、换手 / 成交额 / 流通市值 / 连板、起止日期，
 // 84x.cn/xg 2026-12-06 看），我们多了命中的公式标签与「为什么命中」，日 K 的最后一根（命中那天）有底色标记。我们没有换手与流通市值（日线存档里没有股本），
@@ -77,12 +76,16 @@ export function FormulaResultCards({
               </span>
               <span className="kc-fs-rcard-chart">
                 <MiniKline
-                  bars={row.bars}
-                  width={300}
-                  height={120}
-                  ma
+                  candles={row.bars}
+                  movingAverages
                   volume
-                  label={t`${row.name} 近 ${row.bars.length} 根日 K，最后一根是 ${row.endDate}（命中那天）`}
+                  frame={{
+                    width: 300,
+                    height: 120,
+                    hitIndex: row.bars.length - 1,
+                    label: t`${row.name} 近 ${row.bars.length} 根日 K，最后一根是 ${row.endDate}（命中那天）`,
+                    emptyText: '—',
+                  }}
                 />
               </span>
               <span className="kc-fs-rcard-stats">

@@ -29,7 +29,7 @@ test('财务：核心指标、累计与单季、报告期对比，按公告日�
   await expect(latest(page)).toContainText('公告 2026-08-22')
   await expect(financials(page).getByTestId('fin-pit')).toContainText('截至 2026-10-26')
   await expect(financials(page).locator('th[data-period="2026-09-30"]')).toHaveCount(0)
-  await expect(financials(page).locator('[data-metric="revenueYoy"] .kc-fin-card-value')).toHaveText(
+  await expect(financials(page).locator('[data-metric="revenueYoy"] [data-slot="metric-value"]')).toHaveText(
     /^[+−]\d+\.\d{2}%$/,
   )
 

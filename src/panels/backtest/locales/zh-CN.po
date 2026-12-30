@@ -82,6 +82,11 @@ msgstr "{0} 分钟"
 msgid "{0} 太少"
 msgstr "{0} 太少"
 
+#. placeholder {0}: result.trades.length - stats.count
+#: src/panels/backtest/BacktestBody.tsx
+msgid "{0} 未平 · "
+msgstr "{0} 未平 · "
+
 #. placeholder {0}: run.times.length
 #. placeholder {1}: formatDate(end, zone)
 #: src/panels/backtest/TesterHeader.tsx
@@ -115,7 +120,7 @@ msgstr "{0} 组没跑成：{1}"
 
 #. placeholder {0}: stats.wins
 #. placeholder {1}: stats.losses
-#: src/panels/backtest/KeyStats.tsx
+#: src/panels/backtest/BacktestBody.tsx
 msgid "{0} 胜 / {1} 负"
 msgstr "{0} 胜 / {1} 负"
 
@@ -253,10 +258,6 @@ msgstr "{name} 步长"
 #: src/panels/backtest/ConstraintsReport.tsx
 msgid "{noCash} 次"
 msgstr "{noCash} 次"
-
-#: src/panels/backtest/KeyStats.tsx
-msgid "{openCount} 未平 · "
-msgstr "{openCount} 未平 · "
 
 #: src/panels/backtest/use-exit-labels.ts
 msgid "{reason} · 收盘"
@@ -663,7 +664,7 @@ msgctxt "exit rule off"
 msgid "关"
 msgstr "关"
 
-#: src/panels/backtest/KeyStats.tsx
+#: src/panels/backtest/BacktestBody.tsx
 msgid "关键指标"
 msgstr "关键指标"
 
@@ -699,7 +700,6 @@ msgstr "最大回升"
 #: src/panels/backtest/BeforeCompare.tsx
 #: src/panels/backtest/ExitTrialView.tsx
 #: src/panels/backtest/KeptCompare.tsx
-#: src/panels/backtest/KeyStats.tsx
 #: src/panels/backtest/LuckView.tsx
 #: src/panels/backtest/OptimizeResults.tsx
 #: src/panels/backtest/ProofView.tsx
@@ -823,7 +823,7 @@ msgstr "净利"
 msgid "净利润"
 msgstr "净利润"
 
-#: src/panels/backtest/KeyStats.tsx
+#: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/TesterPerformance.tsx
 msgctxt "strategy tester"
 msgid "净利润"
@@ -1313,7 +1313,6 @@ msgid "均线交叉"
 msgstr "均线交叉"
 
 #: src/panels/backtest/BacktestBody.tsx
-#: src/panels/backtest/KeyStats.tsx
 #: src/panels/backtest/OptimizeResults.tsx
 #: src/panels/backtest/TesterPerformance.tsx
 #: src/panels/backtest/use-optimize-labels.ts
@@ -1706,7 +1705,7 @@ msgstr "报告页"
 msgid "报告页签"
 msgstr "报告页签"
 
-#: src/panels/backtest/KeyStats.tsx
+#: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/TesterPerformance.tsx
 msgid "持仓占比"
 msgstr "持仓占比"
@@ -2763,8 +2762,8 @@ msgstr "盈亏分布（笔数）"
 msgid "盈亏因子"
 msgstr "盈亏因子"
 
+#: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/ExitTrialView.tsx
-#: src/panels/backtest/KeyStats.tsx
 #: src/panels/backtest/TesterPerformance.tsx
 #: src/panels/backtest/use-report-labels.ts
 msgid "盈亏比"
@@ -2865,9 +2864,9 @@ msgstr "窗口终点"
 msgid "窗口起点"
 msgstr "窗口起点"
 
+#: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/ConstraintsReport.tsx
 #: src/panels/backtest/ExitTrialView.tsx
-#: src/panels/backtest/KeyStats.tsx
 #: src/panels/backtest/TesterHeader.tsx
 #: src/panels/backtest/TesterPerformance.tsx
 msgid "笔数"
@@ -3031,7 +3030,6 @@ msgstr "缺少逐根保证金"
 
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/ExitTrialView.tsx
-#: src/panels/backtest/KeyStats.tsx
 #: src/panels/backtest/OptimizeResults.tsx
 #: src/panels/backtest/TesterHeader.tsx
 #: src/panels/backtest/TesterPerformance.tsx

@@ -157,8 +157,8 @@
   stroke-width: 2;
 }
 .kc-eq-end {
-  fill: var(--signal-orange);
-  filter: drop-shadow(0 0 4px var(--signal-orange));
+  fill: var(--accent);
+  filter: drop-shadow(0 0 4px var(--accent));
 }
 .kc-eq-end-label {
   fill: var(--ink-100);

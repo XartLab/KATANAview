@@ -11,8 +11,8 @@ describe('订单簿 Delta 的面板契约', () => {
       units: 'base',
       grouping: 0,
       deltaScope: 'shared',
-      deltaUpColor: '#de8567',
-      deltaDownColor: '#dbdbdb',
+      deltaUpColor: '',
+      deltaDownColor: '',
     })
     expect(bookDeltaSpec.tabs.map(([id]) => id)).toEqual(['display'])
   })

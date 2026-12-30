@@ -34,7 +34,7 @@ describe('日期时间输入', () => {
 
   it('没填时是占位；读屏名是「<label>的日期」「<label>的时刻」，日历按钮是「选<label>的日期」', () => {
     const html = renderToStaticMarkup(<DateTimeInput label="起" date="" onDate={noop} time="" onTime={noop} />)
-    expect(text(html)).toBe('年-月-日:')
+    expect(text(html)).toBe('年-月-日––:––')
     expect(html).toContain('aria-label="起的日期"')
     expect(html).toContain('aria-label="起的时刻"')
     expect(html).toContain('aria-label="选起的日期"')
@@ -44,7 +44,7 @@ describe('日期时间输入', () => {
     try {
       await activateLocale('en')
       const html = renderToStaticMarkup(<DateTimeInput label="From" date="" onDate={noop} time="" onTime={noop} />)
-      expect(text(html)).toBe('yyyy-mm-dd:')
+      expect(text(html)).toBe('yyyy-mm-dd––:––')
       expect(html).toContain('aria-label="From date"')
       expect(html).toContain('aria-label="From time"')
       expect(html).toContain('aria-label="Pick From date"')

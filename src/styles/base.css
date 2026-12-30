@@ -17,7 +17,7 @@ body,
      画在画布上的面板读这个变量，跟 CSS 的底色同一个值。 */
   --kc-surface: var(--bg-100);
   /* 订单簿没单独设底色时的底：深色主题是最暗的 bg-000；Paper 的 bg-000 是地面灰，在 graphite.css 里换成内容层。 */
-  --kc-book-ground: var(--bg-000);
+  --kc-book-ground: var(--bg-100);
   /* 图上十字线标签、浮动按钮的底：深色主题是最亮的 bg-400；Paper 的内容层已经是 bg-400，标签改用 bg-000（graphite.css）。 */
   --kc-chart-label: var(--bg-400);
   /* 浏览器自带的滚动条、表单控件按深色画；浅色主题 Paper 在 graphite.css 里改成 light。写在根上不写在 body 上，主题的覆盖才盖得住。 */
@@ -98,7 +98,7 @@ textarea {
   padding: var(--space-6);
 }
 .kc-route-message a {
-  color: var(--signal-orange);
+  color: var(--accent);
 }
 .kc-route-actions {
   display: flex;
@@ -168,7 +168,7 @@ textarea {
   cursor: pointer;
 }
 .kc-pin-item[data-state='checked'] {
-  color: var(--signal-orange);
+  color: var(--accent);
 }
 .kc-pin-item[data-highlighted] {
   background: var(--bg-000);

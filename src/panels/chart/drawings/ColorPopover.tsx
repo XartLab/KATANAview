@@ -40,7 +40,7 @@ export function ColorPopover({
         {children}
       </PopoverTrigger>
       <PopoverContent
-        variant="menu"
+        appearance={{ variant: 'menu' }}
         side="bottom"
         align="start"
         sideOffset={4}

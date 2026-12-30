@@ -72,7 +72,7 @@ export function Cite<S extends Source>({ sources, onOpen }: { sources: readonly 
         {more > 0 && <span className="k-cite-more">{`+${more}`}</span>}
       </PopoverTrigger>
       <PopoverContent
-        variant="menu"
+        appearance={{ variant: 'menu' }}
         side="bottom"
         align="start"
         sideOffset={4}

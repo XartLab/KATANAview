@@ -14,7 +14,8 @@ export function token(name: string, fallback: string, element: Element = documen
 
 /** 画布和叠加层共用图表所在区域的默认涨跌色。 */
 export function chartColors(element: Element | undefined) {
-  return { up: token('--pnl-up', '#5bd36b', element), down: token('--pnl-down', '#ff5a5a', element) }
+  // 蜡烛、量柱这些是面积，用面积涨跌色；--pnl-up 是给文字的。
+  return { up: token('--pnl-up-area', '#69aa77', element), down: token('--pnl-down-area', '#cf4e5c', element) }
 }
 
 /**
