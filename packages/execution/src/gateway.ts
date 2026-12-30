@@ -4446,7 +4446,14 @@ export function createGateway(deps: GatewayDeps) {
     return { ok: true, id: orderId }
   }
 
-  function cancel(orderId: string, by: By | 'engine', engine?: EngineCall, replacingOrder = false): GatewayResult {
+  function cancel(
+    orderId: string,
+    by: By | 'engine',
+    engine?: EngineCall,
+    replacingOrder = false,
+    /** 这一次一起撤的（全撤）：同一张单上的另一条腿也在里面，就整张撤。 */
+    together?: ReadonlySet<string>,
+  ): GatewayResult {
     if (by !== 'engine' && !allowedBy(by)) return actorResult()
     const order = orderOf(orderId)
     const halted = stoppedFor(order?.accountId)
@@ -4459,11 +4466,79 @@ export function createGateway(deps: GatewayDeps) {
     } else {
       const parent = bracketParentOf(order)
       if (parent) return setBrackets(parent.id, { [legKeyOf(order)]: null }, by)
+      const other = pairedLeg(order)
+      if (other && !together?.has(other.id)) return dropLeg(order, other)
     }
     // 撤止损是把保护拿掉，锁着时拒；撤入场单、止盈单放行。止盈和止损绑成一项的，撤止盈会连止损一起撤掉，按撤止损算
     const gated = opensOnly(order) ? null : lockGate(takesStopAlong(order) ? 'increase' : classifyCancel(order))
     if (gated) return gated
     return cancelOrder(order)
+  }
+
+  /** 仓位的止盈和止损在 OKX 是同一张单：这张的另一条腿，还挂着才算。 */
+  function pairedLeg(order: Order): Order | undefined {
+    const group = order.exchangeOrderId
+    const account = accountOf(order.accountId)
+    if (account?.external?.provider !== 'okx' || !group?.startsWith('bracket:') || !isLiveOrder(order)) return undefined
+    // 没有仓位了，剩下的整张撤掉就好；双向持仓的净数量可能是 0，不能这么看
+    if (account.positionMode !== 'hedge' && dec(netQty(account.id, order.instrument)).isZero()) return undefined
+    return ordersOf(order.accountId).find(
+      (item) => item.id !== order.id && item.exchangeOrderId === group && isLiveOrder(item),
+    )
+  }
+
+  /** 只撤一条腿（#3600）：直接撤会把整张撤掉，另一边跟着没了。先把要留的按原样另挂一张，挂上了再撤旧的；做不到就拒。 */
+  function dropLeg(order: Order, keep: Order): GatewayResult {
+    // 锁着时不冒换单的险：撤止盈也按撤止损拒
+    const gated = lockGate(takesStopAlong(order) ? 'increase' : classifyCancel(order))
+    if (gated) return gated
+    const { instrument } = order
+    const account = accountOf(order.accountId)!
+    const target = venueFor(account)
+    const spec = specOn(account, instrument)
+    if (!target || !spec)
+      return reject('venue', /*i18n*/ { id: 'execution.venue.accountNoVenue', message: '这个账户没有场所' })
+    if (protectionBusy(account.id, instrument))
+      return reject('venue', /*i18n*/ { id: 'execution.levels.busy', message: '正在换档，请等场所确认' })
+    const usable = target.check(account)
+    if (!usable.ok) return reject(usable.code, usable.message)
+    // 现货的币被这张单冻结着，挂不上第二张；双向持仓另挂时认不出是哪条腿的
+    if (spec.kind !== 'linear' || account.positionMode === 'hedge')
+      return reject(
+        'invalid',
+        /*i18n*/ {
+          id: 'execution.invalid.pairOneSide',
+          message: 'OKX 上这个止盈和止损是同一张单，撤一边会连另一边一起撤掉，所以没有撤。要都撤掉，请用「全撤」',
+        },
+      )
+    const held = dec(netQty(account.id, instrument))
+    const key = legKeyOf(keep)
+    const row = rules.submit(
+      'level',
+      { account, target, spec },
+      {
+        instrument,
+        side: keep.side,
+        type: keep.type,
+        qty: canon(D.min(dec(keep.qty).minus(keep.filledQty), held.abs())),
+        price: keep.price,
+        stopPrice: keep.stopPrice,
+      },
+    )
+    if (!row.ok) return row
+    const input: PositionProtection = {
+      [`${key}Trigger`]: keep.triggerPxType,
+      ...(keep.exit?.watchMode ? { watchMode: keep.exit.watchMode } : {}),
+    }
+    const locked = lockEngaged()
+    return replaceExits(
+      account,
+      target,
+      instrument,
+      [order, keep],
+      [() => submitGroup(account, target, [{ key, order: row.value }], input, keep.exit ?? {})],
+      () => held.eq(netQty(account.id, instrument)) && target.check(account).ok && lockEngaged() === locked,
+    )
   }
 
   /** 交易所把随单的止盈止损挂成同一项（OKX 的 OCO）：撤其中一张就是撤整项。撤这张会不会带走一张还挂着的止损。 */
@@ -4603,7 +4678,8 @@ export function createGateway(deps: GatewayDeps) {
     // 锁着时跟急停一样：可能护着仓位的不撤。先全部判完再撤，撤掉一张不改别的张的结论
     const kept = new Set(lockEngaged() ? live.filter((order) => mayProtect(order)).map((order) => order.id) : [])
     const refused = new Set<string>()
-    for (const order of live) if (!kept.has(order.id) && !cancel(order.id, by).ok) refused.add(order.id)
+    const going = new Set(live.filter((order) => !kept.has(order.id)).map((order) => order.id))
+    for (const id of going) if (!cancel(id, by, undefined, false, going).ok) refused.add(id)
     // 每一张的下场以撤完后的台账为准：发给交易所还没回话的是待确认，不算已撤
     const counts = { canceled: 0, requested: 0, failed: 0, kept: 0 }
     for (const { id } of live) {

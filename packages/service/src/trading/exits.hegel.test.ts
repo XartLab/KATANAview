@@ -27,7 +27,6 @@ function booked(orders: readonly Order[], trades: readonly Trade[]) {
       return [
         {
           id: order.id,
-          group: order.exchangeOrderId ?? order.id,
           leg,
           price: Number(leg === 'stopLoss' ? order.stopPrice : order.price),
           qty: lots(Number(order.qty) - Number(order.filledQty)),
@@ -115,7 +114,6 @@ async function okxWorld(): Promise<World> {
       }),
     protect: (change) => rig.send('protection.set', { ...target, ...texts(change) }),
     cancel: (order) => rig.send('order.cancel', { order }),
-    cancelTakesPair: true,
     async reconnect() {
       rig.manager.disconnect('c1')
       await until(() => ledgerAccount().venue?.link === 'disconnected', '断了')

@@ -1092,3 +1092,48 @@ it('带止盈止损的挂单在 OKX 网页上撤掉：台账里那两条腿跟�
   t.okx.account.cancel(t.okx.account.resting().orders[0]!.ordId)
   await until(() => t.orders().every((item) => item.state === 'canceled'), '三张都结束')
 })
+
+describe('只撤一条腿，另一条要留着（#3600）', () => {
+  it.each([
+    ['止盈', 'takeProfit'],
+    ['止损', 'stopLoss'],
+  ] as const)('永续撤%s：先把另一边另挂好，再撤旧的那张', async (_name, dropped) => {
+    const t = await start()
+    const placed = await t.placeReady({ type: 'market', qty: '0.01', takeProfit: '65000', stopLoss: '58000' })
+    const [, tp, sl] = (placed as { ids?: string[] }).ids!
+    await until(() => t.trades().length === 1, '开仓成交')
+    const before = t.okx.requests.length
+    expect(await t.send('order.cancel', { order: dropped === 'takeProfit' ? tp : sl })).toMatchObject({ ok: true })
+    await until(
+      () => [tp, sl].every((id) => t.orders().find((row) => row.id === id)?.state === 'canceled'),
+      '旧的那张撤掉',
+    )
+    const live = t.orders().filter((row) => row.state === 'working')
+    expect(live).toHaveLength(1)
+    expect(live[0]).toMatchObject(
+      dropped === 'takeProfit' ? { type: 'stop', stopPrice: '58000' } : { type: 'limit', price: '65000' },
+    )
+    expect(live[0]!.qty).toBe('0.01')
+    const sent = t.okx.requests.slice(before).map((item) => item.path)
+    expect(sent.filter((path) => path === ALGO || path === CANCEL_ALGO)).toEqual([ALGO, CANCEL_ALGO])
+  })
+
+  it('现货撤止盈：不发单，说清原因，两边都还在；全撤照样能撤', async () => {
+    const t = await start()
+    const placed = await t.placeReady({
+      instrument: SPOT,
+      type: 'market',
+      qty: '0.01',
+      takeProfit: '65000',
+      stopLoss: '50000',
+    })
+    const [, tp] = (placed as { ids?: string[] }).ids!
+    await until(() => t.trades().length === 1, '现货开仓成交')
+    expect(JSON.stringify(await t.send('order.cancel', { order: tp }))).toContain('pairOneSide')
+    await quiet()
+    expect(posts(t.okx, CANCEL_ALGO)).toEqual([])
+    expect(t.orders().filter((row) => row.state === 'working')).toHaveLength(2)
+    expect(await t.send('order.cancelAll', { account: t.accountId })).toMatchObject({ ok: true })
+    await until(() => t.orders().every((row) => row.state !== 'working'), '两边一起撤掉')
+  })
+})

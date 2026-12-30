@@ -23,8 +23,6 @@ export type World = {
   protect(change: { stopLoss?: number | null; takeProfit?: number | null }): Promise<Reply>
   /** 直接撤台账里这条保护单。 */
   cancel(id: string): Promise<Reply>
-  /** 撤一条腿会把同一张交易所单上的另一条也带走，还不提示（#3600，修好以后删掉这一项）。 */
-  cancelTakesPair?: true
   /** 断线再连上；没有连接的场子不给。 */
   reconnect?(): Promise<void>
   estop(): Promise<unknown>
@@ -33,7 +31,7 @@ export type World = {
   /** 交易所上的实际情况。position 多为正、空为负；opening 是还挂着的会加仓的单。 */
   venue(): { position: number; guards: Guard[]; opening: number }
   /** 台账里记的；没成交的入场单带的腿不算（还没生效）。 */
-  ledger(): { position: number; guards: (Guard & { id: string; group: string })[] }
+  ledger(): { position: number; guards: (Guard & { id: string })[] }
   stop(): Promise<void> | void
 }
 
@@ -204,11 +202,8 @@ const RULES: Record<string, (tc: hegel.TestCase, state: State) => Promise<void>>
       `撤 ${guard.leg}@${guard.price}`,
       () => state.world.cancel(guard.id),
       () => {
-        const gone = state.world.cancelTakesPair ? guards.filter((item) => item.group === guard.group) : [guard]
-        for (const { leg, price } of gone) {
-          const at = state.wanted.findIndex((item) => item.leg === leg && item.price === price)
-          state.wanted.splice(at, 1)
-        }
+        const at = state.wanted.findIndex((item) => item.leg === guard.leg && item.price === guard.price)
+        state.wanted.splice(at, 1)
       },
     )
   },
