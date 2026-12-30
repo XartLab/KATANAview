@@ -299,7 +299,7 @@ export function createProductionSources({
     ...external,
     trading: dataDir
       ? (scope, venues) => {
-          const quotes = createPublicQuotes(() => scope.resolve(ASHARE_SOURCE_ID, scope.clock))
+          const quotes = createPublicQuotes(() => scope.resolve(ASHARE_SOURCE_ID, scope.clock), undefined, log)
           qmtQuotes.push(quotes)
           const made = createTrading({
             scope,

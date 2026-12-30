@@ -38,7 +38,12 @@ afterEach(async () => {
 })
 
 async function start(
-  options: { lock?: boolean; seed?: boolean | { volume: number; can_use: number; code?: string }; path?: string } = {},
+  options: {
+    lock?: boolean
+    seed?: boolean | { volume: number; can_use: number; code?: string }
+    path?: string
+    noQuotes?: boolean
+  } = {},
 ) {
   bridge = await startFakeQmtBridge({})
   bridge.setPrice((typeof options.seed === 'object' && options.seed.code) || '600000.SH', '10')
@@ -55,6 +60,7 @@ async function start(
     () => ({
       watchQuotes: (refs, onQuotes) => {
         watched.push(...refs)
+        if (options.noQuotes) throw new Error('手动选的行情源不在了')
         onQuotes(new Map(refs.map((ref) => [ref, { last: 9.8, changePercent: 0, quoteVolume: 0, quoteTime: clockAt }])))
         return () => {}
       },
@@ -204,6 +210,26 @@ describe('QMT 通道（假桥）', () => {
     const t = await start({ seed: true })
     await until(() => t.watched.includes(PF), '订了持仓的行情')
     expect(t.orders()).toHaveLength(0)
+  })
+
+  it('行情源不可用：持仓账户连上不抛错，下单照样发到桥，到达价留空（#2627）', async () => {
+    const uncaught: unknown[] = []
+    const heard = (error: unknown) => void uncaught.push(error)
+    process.on('uncaughtException', heard)
+    try {
+      const t = await start({ seed: true, noQuotes: true })
+      await until(() => t.watched.includes(PF), '试着订了持仓的行情')
+      const placed = await t.placeReady({})
+      expect(placed.ok).toBe(true)
+      await until(() => t.bridge.accepted.length === 1, '桥收到这张单')
+      await until(() => t.orders().some((order) => order.id === placed.id && order.intentId), '委托带意图')
+      const { intentId } = t.orders().find((order) => order.id === placed.id)!
+      await until(() => t.records.intents.has(intentId!), '意图推送')
+      expect(t.records.intents.get(intentId!)!.arrival).toBeNull()
+      expect(uncaught).toEqual([])
+    } finally {
+      process.off('uncaughtException', heard)
+    }
   })
 
   it('重开服务：没有持仓，也订好以前下过单的品种（#2627）', async () => {

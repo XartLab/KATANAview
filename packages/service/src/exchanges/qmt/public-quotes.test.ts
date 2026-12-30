@@ -47,6 +47,34 @@ it('没订没有价；订了记最新价和收到的时刻，价没变时刻也�
   expect(t.quotes.get(PF)).toBeNull()
 })
 
+it('行情源抛错：当作没有行情，不往外抛；源恢复以后重订', () => {
+  let broken = true
+  const errors: unknown[] = []
+  const quotes = createPublicQuotes(
+    () => ({
+      watchQuotes: (_refs, onQuotes) => {
+        if (broken) throw new Error('选的行情源不在了')
+        onQuotes(new Map([[PF, { last: 9.8, changePercent: 0, quoteVolume: 0 }]]))
+        return () => {}
+      },
+    }),
+    () => NOW,
+    (_message, error) => errors.push(error),
+  )
+  quotes.watch(PF)
+  expect(quotes.get(PF)).toBeNull()
+  expect(errors).toHaveLength(1)
+  broken = false
+  quotes.watch(PF)
+  expect(quotes.get(PF)?.last?.price).toBe('9.8')
+
+  const gone = createPublicQuotes(() => {
+    throw new Error('范围已关')
+  })
+  gone.watch(PF)
+  expect(gone.get(PF)).toBeNull()
+})
+
 it('断了、停牌、还是前一个交易日的价：没有，不拿旧价顶替', () => {
   const t = rig()
   t.quotes.watch(PF)

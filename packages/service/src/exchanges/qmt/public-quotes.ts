@@ -23,35 +23,44 @@ export type PublicQuotes = {
 
 const dayOf = (time: number) => localClock(time, 'Asia/Shanghai').date
 
-export function createPublicQuotes(source: () => Source, now: () => number = () => Date.now()): PublicQuotes {
+export function createPublicQuotes(
+  source: () => Source,
+  now: () => number = () => Date.now(),
+  log: (message: string, error: unknown) => void = () => {},
+): PublicQuotes {
   const seen = new Map<string, { price: string; time: number }>()
   const stops = new Map<string, () => void>()
   return {
     watch(instrument) {
       if (stops.has(instrument)) return
-      const from = source()
-      const subscribe = from?.watchQuotes ?? from?.subscribeQuotes
-      if (!subscribe) return
-      stops.set(
-        instrument,
-        subscribe(
-          [instrument],
-          (quotes) => {
-            const quote = quotes.get(instrument)
-            if (!quote) return
-            const at = now()
-            const usable =
-              quote.last > 0 &&
-              quote.halted !== true &&
-              (quote.quoteTime === undefined || dayOf(quote.quoteTime) === dayOf(at))
-            if (usable) seen.set(instrument, { price: String(quote.last), time: at })
-            else seen.delete(instrument)
-          },
-          (live) => {
-            if (!live) seen.delete(instrument)
-          },
-        ),
-      )
+      // 手动选的行情源没了会当场抛错：当作没有行情，下单照走；不记进 stops，下次问到再订
+      try {
+        const from = source()
+        const subscribe = from?.watchQuotes ?? from?.subscribeQuotes
+        if (!subscribe) return
+        stops.set(
+          instrument,
+          subscribe(
+            [instrument],
+            (quotes) => {
+              const quote = quotes.get(instrument)
+              if (!quote) return
+              const at = now()
+              const usable =
+                quote.last > 0 &&
+                quote.halted !== true &&
+                (quote.quoteTime === undefined || dayOf(quote.quoteTime) === dayOf(at))
+              if (usable) seen.set(instrument, { price: String(quote.last), time: at })
+              else seen.delete(instrument)
+            },
+            (live) => {
+              if (!live) seen.delete(instrument)
+            },
+          ),
+        )
+      } catch (error) {
+        log(`${instrument} 的公开行情订不上，这次没有到达价`, error)
+      }
     },
     get(instrument) {
       const last = seen.get(instrument)

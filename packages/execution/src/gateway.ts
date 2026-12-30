@@ -7631,7 +7631,12 @@ export function createGateway(deps: GatewayDeps) {
         for (const ref of refs) {
           if (done.has(ref)) continue
           done.add(ref)
-          target.watch(account, ref)
+          // 在定时器里跑，抛出去会带倒整个服务；订不上只是少了到达价，下单时还会再订
+          try {
+            target.watch(account, ref)
+          } catch (error) {
+            log.warn('execution', `${ref} 的行情没能提前订上：${String(error)}`)
+          }
         }
       }
     }
