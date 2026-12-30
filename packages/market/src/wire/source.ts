@@ -21,6 +21,21 @@ import type { DatasetTable } from './dataset.ts'
 export type ServedStatusListener = (live: boolean, message?: Text) => void
 
 /** 服务里的 Datafeed：形状同图表包的 Datafeed，只是订阅的状态回调带消息描述符。 */
+export type MatchingBook = {
+  match: (
+    account: string,
+    limits: { id: string; side: 'buy' | 'sell'; price: number; qty: number; seq: number }[],
+    available: number,
+    fill: (id: string, qty: number) => number,
+  ) => void
+  sweep: (
+    account: string,
+    side: 'buy' | 'sell',
+    limit: number | null,
+    qty: number,
+    fill: (price: number, amount: number) => number,
+  ) => void
+}
 export type ServedFeed = Pick<
   Datafeed,
   | 'getBars'
@@ -32,6 +47,15 @@ export type ServedFeed = Pick<
   | 'getTradeCoverage'
   | 'getTradeBars'
 > & {
+  /** 仅本机的模拟场所可消费队列，行情线路只读。 */
+  paperBook?: {
+    quote: (account: string) => { bid: number | null; ask: number | null }
+    symbol: string
+    subscribe: (
+      onTrade: (trade: Trade, match: MatchingBook) => void,
+      resting?: () => Map<string, Parameters<MatchingBook['match']>[1]>,
+    ) => () => void
+  }
   subscribeBars(
     request: BarsSubscription,
     /** backfill：不是刚推来的，是断线重连后补的、订阅时给的现成的一根。按 K 线判提醒的不把它当成现在的一笔。 */
@@ -55,7 +79,7 @@ export type ServedFeed = Pick<
     onStatus?: ServedStatusListener,
   ): () => void
   subscribeDepth?(
-    request: { symbol: string },
+    request: { symbol: string; withOrders?: boolean; paperAccount?: string },
     onDepth: (update: DepthUpdate) => void,
     onStatus?: ServedStatusListener,
   ): () => void

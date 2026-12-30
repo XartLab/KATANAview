@@ -223,6 +223,26 @@ describe('监控模板与按任务命名（#2355）', () => {
     }
   })
 
+  it('订单流交易的足迹图、盘口、逐笔、下单和账户同屏且同组', () => {
+    const spec = byId('order-flow-trading').spec()
+    const parsed = parseWorkspaceSpec(spec)
+    expect(parsed.ok ? [] : parsed.problems).toEqual([])
+    const { panes } = buildLayout(spec, (kind, settings) => ({
+      ...make(kind),
+      config: { ...emptyConfig(), settings: settings ?? {} },
+    }))
+    expect(panes.map((p) => p.widgets.map((w) => w.kind))).toEqual([
+      ['chart'],
+      ['accounts'],
+      ['dom'],
+      ['smartTape'],
+      ['orderTicket'],
+    ])
+    expect(panes.every((p) => p.widgets[0].group === 'A')).toBe(true)
+    expect(panes[0].widgets[0].config.settings).toMatchObject({ chartType: 'footprint', timeframe: 'M1' })
+    expect(specCells(spec)[2].height).toBe(1)
+  })
+
   it('盘口盯盘右边一格只有一个订单簿，Delta、DOM 不占工作区页签', () => {
     const spec = byId('order-flow-desk').spec()
     expect(parseWorkspaceSpec(spec).ok).toBe(true)
