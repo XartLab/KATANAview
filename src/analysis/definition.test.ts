@@ -4,7 +4,14 @@ import { i18n } from '../i18n/i18n'
 import { renderProblem } from '../i18n/problem'
 import { ashareTools } from './ashare-tools'
 import { cnBoardQuadrant } from './board-quadrant-tool'
-import { boundDatasets, boundKeys, callInputKeys, checkDefinition, type AnalysisDefinition } from './definition'
+import {
+  boundDatasets,
+  boundKeys,
+  callInputKeys,
+  checkDefinition,
+  needsSymbol,
+  type AnalysisDefinition,
+} from './definition'
 const shown = (problem: Parameters<typeof renderProblem>[0]) => renderProblem(problem, i18n)
 
 const NAMES = ['Column', 'Text', 'Readout']
@@ -354,6 +361,15 @@ describe('喂给取数的顶层数据', () => {
       ],
     } as unknown as AnalysisDefinition
     expect([...callInputKeys(definition)]).toEqual(['watchlist'])
+  })
+})
+
+describe('要不要先选品种', () => {
+  it('只拿品种标出当前那一行的表不要；拿品种取数的要', () => {
+    const table = (extra: object) =>
+      ({ title: 't', components: [{ id: 'root', component: 'Table', ...extra }] }) as unknown as AnalysisDefinition
+    expect(needsSymbol(table({ current: { '@path': '/symbol' } }))).toBe(false)
+    expect(needsSymbol(table({ rows: { '@call': 'quote', args: { symbol: { '@path': '/symbol' } } } }))).toBe(true)
   })
 })
 
