@@ -28,6 +28,8 @@ import { useSearchDirectory, useSearchQuotes } from '../../../connections/source
 import { loadDirectory, useDirectory } from '../../../connections/sources/data-sources'
 import { VenueLogo } from '../../../ui/VenueLogo'
 import { Button } from '../../../ui/Button'
+import { IconButton } from '../../../ui/IconButton'
+import { TextInput } from '../../../ui/TextInput'
 import { CnSegmentNav } from '../table/CnSegmentNav'
 import { focusChartPlot, useHoverGuard } from './hover-guard'
 import { listRecentSymbols } from './recent-symbols'
@@ -192,7 +194,7 @@ function QuickSymbolSearch({
               {ref.code}
             </span>
           )}
-          <input
+          <TextInput
             ref={searchInput}
             aria-label={t`更换代码`}
             placeholder={cn ? t`代码、拼音首字母或名称…` : t`更换代码…`}
@@ -201,20 +203,19 @@ function QuickSymbolSearch({
             onKeyDown={onKeyDown}
           />
           {query && (
-            <button type="button" className="kc-ss-clear" aria-label={t`清空`} onClick={() => setQuery('')}>
+            <IconButton label={t`清空`} className="kc-ss-clear" onClick={() => setQuery('')}>
               <X />
-            </button>
+            </IconButton>
           )}
         </label>
-        <button
-          type="button"
-          className="kc-qs-expand"
-          aria-label={t`展开完整搜索`}
+        <IconButton
+          label={t`展开完整搜索`}
           title={t({ message: `展开完整搜索`, context: 'tooltip' })}
+          className="kc-qs-expand"
           onClick={() => onSearch(query)}
         >
           <Maximize2 />
-        </button>
+        </IconButton>
       </div>
       {recents.length > 0 && (
         <div className="kc-qs-recents" role="group" aria-label={t`最近品种`}>
@@ -222,8 +223,9 @@ function QuickSymbolSearch({
           {recents.map((item) => {
             const recent = parseSymbolRef(item)
             return (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
                 className="kc-qs-recent"
                 key={item}
                 title={item}
@@ -233,7 +235,7 @@ function QuickSymbolSearch({
               >
                 {recent.venue && <VenueLogo venue={recent.venue} size={14} />}
                 {recent.code}
-              </button>
+              </Button>
             )
           })}
         </div>
@@ -246,19 +248,25 @@ function QuickSymbolSearch({
             <div className="kc-qs-legend">
               <header>
                 <span>{t`这些词可以直接输入，顺序不限`}</span>
-                <button type="button" className="kc-qs-more" onClick={() => setLegend(false)}>
+                <Button variant="ghost" size="sm" className="kc-qs-more" onClick={() => setLegend(false)}>
                   {t`收起`}
                   <ChevronUp />
-                </button>
+                </Button>
               </header>
               {TOKEN_LEGEND.map(([label, words]) => (
                 <div className="kc-qs-legend-row" key={label.id}>
                   <span>{translateText(label)}</span>
                   <div>
                     {words.map((word) => (
-                      <button type="button" className="kc-qs-token" key={word} onClick={() => addToken(word)}>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="kc-qs-token"
+                        key={word}
+                        onClick={() => addToken(word)}
+                      >
                         {word}
-                      </button>
+                      </Button>
                     ))}
                   </div>
                 </div>
@@ -268,22 +276,22 @@ function QuickSymbolSearch({
             <div className="kc-qs-tokens">
               <div className="kc-qs-token-row">
                 {QUICK_TOKENS.map((word) => (
-                  <button type="button" className="kc-qs-token" key={word} onClick={() => addToken(word)}>
+                  <Button variant="ghost" size="sm" className="kc-qs-token" key={word} onClick={() => addToken(word)}>
                     {word}
-                  </button>
+                  </Button>
                 ))}
               </div>
-              <button type="button" className="kc-qs-more" onClick={() => setLegend(true)}>
+              <Button variant="ghost" size="sm" className="kc-qs-more" onClick={() => setLegend(true)}>
                 {t`更多`}
                 <ChevronDown />
-              </button>
+              </Button>
             </div>
           )}
           <nav className="kc-qs-cats" aria-label={t`分类`}>
             {CATEGORIES.map(([id, label]) => (
-              <button type="button" key={id} aria-pressed={category === id} onClick={() => setCategory(id)}>
+              <Button variant="ghost" key={id} aria-pressed={category === id} onClick={() => setCategory(id)}>
                 {translateText(label)}
-              </button>
+              </Button>
             ))}
           </nav>
         </>
@@ -389,8 +397,9 @@ function QuickRows({
                       <span>{rowName(row)}</span>
                     </span>
                     {lead.quote && <ChangeText value={lead.quote.changePercent} />}
-                    <button
-                      type="button"
+                    <Button
+                      variant="ghost"
+                      size="sm"
                       className="kc-qs-count"
                       aria-expanded={open}
                       onClick={(event) => {
@@ -400,7 +409,7 @@ function QuickRows({
                     >
                       {t`${plural(row.instruments.length, { other: '# 个市场' })}`}
                       {open ? <ChevronDown /> : <ChevronRight />}
-                    </button>
+                    </Button>
                   </div>
                   {open && (
                     <div className="kc-qs-venues">
