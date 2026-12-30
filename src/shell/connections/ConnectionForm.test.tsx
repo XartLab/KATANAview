@@ -19,6 +19,7 @@ const form = (mode: FormMode) =>
         providers={[]}
         controller={controller()}
         vault={{ state: 'ready' }}
+        rows={[]}
         onDone={() => {}}
       />
     </I18nProvider>,
