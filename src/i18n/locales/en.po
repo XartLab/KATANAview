@@ -1739,6 +1739,51 @@ msgstr ""
 msgid "{due}的法定披露期已过，数据源还没有这一期"
 msgstr ""
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/account-manager.ts
+msgid "service.exchange.retrying"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/exchange-error.ts
+msgid "service.exchange.failure.rejected"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/direct-engine.ts
+msgid "service.exchange.direct.noAnswer"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/exchange-error.ts
+msgid "service.exchange.failure.other"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/async-venue.ts
+msgid "service.exchange.trade.noRules"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/async-venue.ts
+msgid "service.exchange.trade.noInstrument"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/async-venue.ts
+msgid "service.exchange.trade.offline"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/async-venue.ts
+msgid "service.exchange.trade.noPair"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/account-manager.ts
+msgid "service.exchange.down"
+msgstr ""
+
 #: src/analysis/plot-spec.ts
 msgid "{extra}"
 msgstr "{extra}"
@@ -1909,11 +1954,13 @@ msgid "{label}（缺 {missing} 分钟），展开看大图"
 msgstr "{label} ({missing} minutes missing), expand for the full chart"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/account-admin.ts
 #: packages/service/src/exchanges/okx/account/credentials.ts
 msgid "service.credentials.tooLong"
 msgstr "{label} is too long"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/account-admin.ts
 #: packages/service/src/exchanges/okx/account/credentials.ts
 msgid "service.credentials.missing"
 msgstr "{label} is missing"
@@ -1951,6 +1998,7 @@ msgid "{label}的时刻"
 msgstr "{label} time"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/account-admin.ts
 #: packages/service/src/exchanges/okx/account/credentials.ts
 msgid "service.credentials.badChars"
 msgstr "{label} contains characters that are not allowed (visible ASCII only)"
@@ -2189,6 +2237,10 @@ msgstr ""
 #: src/shell/connections/SourcesImport.tsx
 msgid "{name} 的问题"
 msgstr "Problems in {name}"
+
+#: src/connections/connect/connection-summary.ts
+msgid "{name} 行情"
+msgstr ""
 
 #: src/analysis/script/definition.ts
 msgid "{name} 要是最多 {max} 项的清单，每项是一个对象"
@@ -3489,6 +3541,10 @@ msgstr "+ (New): New panel adds a panel to the selected pane; the same menu has 
 msgid "「市场真实热度」的口径（用什么衡量热度、跟人气榜与题材热点有什么不同）还没有出处，也没有可读的来源，所以先不做。人气榜与题材热点已经有。"
 msgstr "The definition of \"true market heat\" (what measures heat, and how it differs from the popularity ranking and hot themes) has no reference or readable source yet, so it is not built. Popularity ranking and hot themes are already available."
 
+#: src/shell/connections/ConnectionForm.tsx
+msgid "「读取」默认就勾着；要下单再勾「现货」和「合约」。提现不用勾。"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/mapping.ts
 msgid "service.okx.external.limitPrice"
@@ -4493,6 +4549,10 @@ msgstr "API key"
 #: src/connections/service/exchange-errors.ts
 msgid "API Key 不对：到 OKX 的 API 管理页重新复制，注意别多复制或少复制字符。"
 msgstr "The API Key is wrong: copy it again from OKX API management, without extra or missing characters."
+
+#: src/connections/service/exchange-errors.ts
+msgid "API Key 不对：到币安的 API 管理页重新复制，模拟盘的 Key 要在模拟盘（Demo Trading）里建。"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/manager.ts
@@ -5688,11 +5748,6 @@ msgid "OKX 实盘（真钱）"
 msgstr "OKX live (real money)"
 
 #. js-lingui-explicit-id
-#: packages/service/src/trading/ops.ts
-msgid "service.trading.okxRefusedClose"
-msgstr "OKX rejected the closing order: {code} {detail}"
-
-#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/depth.ts
 msgid "service.okx.depthRejected"
 msgstr "OKX rejected the order book subscription: {detail}"
@@ -5770,11 +5825,6 @@ msgstr "The OKX instrument list has not been read yet, so contracts cannot be co
 #: packages/service/src/exchanges/okx/trade/venue.ts
 msgid "service.okx.trade.noInstrument"
 msgstr "{ref} is not in the OKX instrument list"
-
-#. js-lingui-explicit-id
-#: packages/service/src/trading/ops.ts
-msgid "service.trading.ordersUnread"
-msgstr "Not all resting OKX orders could be read; some may remain and reopen the position if filled"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/trade/venue.ts
@@ -6122,6 +6172,14 @@ msgstr "RSI14 below 30 (oversold), closing up on higher volume (volume ratio ≥
 #: src/analysis/script/strategy-labels.ts
 msgid "SAR 翻到价格下方进多、翻到上方进空（0.02 / 0.02 / 0.2）"
 msgstr "Long when SAR flips below price, short when it flips above (0.02 / 0.02 / 0.2)"
+
+#: src/shell/connections/ConnectionForm.tsx
+msgid "Secret Key 只显示这一次：把 API Key 和 Secret Key 分别复制过来。"
+msgstr ""
+
+#: src/connections/service/exchange-errors.ts
+msgid "Secret 不对（签名没通过）：重新复制 Secret Key，币安只在建 Key 时显示一次。只支持「系统生成（HMAC）」的 Key。"
+msgstr ""
 
 #: src/connections/service/exchange-errors.ts
 msgid "Secret 不对（签名没通过）：重新复制 Secret，OKX 只在建 API 时显示一次。"
@@ -7000,6 +7058,11 @@ msgstr "Placing orders needs human confirmation (decision record 0006); \"Allow\
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.orderRequestNotObject"
 msgstr "The order request is not an object"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/async-venue.ts
+msgid "service.exchange.trade.minNotional"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -7978,9 +8041,19 @@ msgstr "Exchange list"
 msgid "交易所原文"
 msgstr "Exchange's original message"
 
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.okxRefusedClose"
+msgstr "The exchange rejected the closing order: {code} {detail}"
+
 #: src/connections/service/exchange-errors.ts
 msgid "交易所没有通过这把密钥，这个错误码还没收进排障清单。下面是交易所的原话。"
 msgstr "The exchange rejected this key with an error code that is not in our checklist yet. Its original message is below."
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.ordersUnread"
+msgstr "Not all resting orders on the exchange could be read; some may remain and reopen the position if filled"
 
 #: src/ledger/csv.ts
 msgid "交易所算的已实现盈亏（只对照，不采用）"
@@ -9002,6 +9075,11 @@ msgid "execution.margin.badMode"
 msgstr "The margin mode is {list}"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/account-manager.ts
+msgid "service.exchange.vaultWriteFailed"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.vaultWriteFailed"
 msgstr "Failed to write to the key vault"
@@ -9284,11 +9362,6 @@ msgstr "Clone selected drawings"
 #: src/panels/panel-menu.tsx
 msgid "克隆面板"
 msgstr "Clone panel"
-
-#. js-lingui-explicit-id
-#: packages/service/src/exchanges/binance/index.ts
-msgid "service.binance.note"
-msgstr "Public market data, no key needed, read-only. Perpetuals have no second-level candles; in replay, perpetual trades go back only 48 hours; liquidations are perpetual-only and live-only (recorded from connection time, not backfilled, at most one per instrument per second); best bid and ask around a trade come only with live trades"
 
 #: src/shell/ShellDialogs.tsx
 msgctxt "tooltip"
@@ -9647,6 +9720,11 @@ msgstr "Announcements"
 #: src/connections/connect/connection.ts
 msgid "公开"
 msgstr "Public"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/index.ts
+msgid "service.binance.note"
+msgstr "Public market data, no key needed, read-only. Perpetuals have no second-level candles; in replay, perpetual trades go back only 48 hours; liquidations are perpetual-only and live-only (recorded from connection time, not backfilled, at most one per instrument per second); best bid and ask around a trade come only with live trades"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/adapter.ts
@@ -11740,6 +11818,11 @@ msgstr "Protocol mismatch"
 msgid "协调世界时"
 msgstr "Coordinated Universal Time"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/account/reader.ts
+msgid "service.binance.account.oneWay"
+msgstr ""
+
 #: src/shell/workspace/layout-preset-names.ts
 msgid "单图"
 msgstr "Single chart"
@@ -12028,6 +12111,11 @@ msgstr "Reference"
 #: src/analysis/adapters/BoardRotationView.tsx
 msgid "双击回到最新"
 msgstr "Double-click for latest"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/account/reader.ts
+msgid "service.binance.account.hedge"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/mapping.ts
@@ -12549,6 +12637,11 @@ msgstr "Only take-profit and stop-loss orders can pick a trigger price type"
 msgid "只有每分钟收盘价"
 msgstr "Minute closes only"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/account/reader.ts
+msgid "service.binance.account.spotOnly"
+msgstr ""
+
 #: src/workspace/store.ts
 msgid "只有研究白板能收白板动作"
 msgstr "Only a research whiteboard accepts whiteboard actions"
@@ -12673,6 +12766,11 @@ msgstr "Read-only: this key cannot place orders. Add the Trade permission to the
 #: src/shell/connections/ConnectionForm.tsx
 msgid "只能看，不能下单：要下单请给这把密钥加「交易」权限。"
 msgstr "View only, cannot place orders: add the Trade permission to this key to place orders."
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/account-manager.ts
+msgid "service.exchange.readOnlyNote"
+msgstr ""
 
 #: src/shell/settings/TradeArchiveSettings.tsx
 msgid "只补最近 3 天"
@@ -14373,6 +14471,11 @@ msgid "service.okx.external.message"
 msgstr "External order: {instId} {side} {size} {price} (tag \"{tag}\", not placed by KATANA)"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/account-manager.ts
+msgid "service.exchange.externalOrder"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.web.title"
 msgstr "External widget"
@@ -14398,6 +14501,7 @@ msgid "多了一个右花括号"
 msgstr "Unmatched closing curly brace"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/account-admin.ts
 #: packages/service/src/exchanges/okx/account/credentials.ts
 msgid "service.credentials.unknownFields"
 msgstr "{count, plural, one {# unknown field} other {# unknown fields}}"
@@ -14694,8 +14798,18 @@ msgid "存档里没有跟这一天接近的交易日：把容差放宽，或换�
 msgstr "No archived day is close to this one: widen the tolerance or pick another reading"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/account-manager.ts
+msgid "service.exchange.uidUnreadable"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.uidUnreadable"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/account-admin.ts
+msgid "service.exchange.notConnectable"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -14857,6 +14971,15 @@ msgstr "Live"
 
 #: src/connections/connect/connection.ts
 msgid "实盘或模拟交易（Demo Trading）的 API，环境要和密钥对得上；权限选「读取」，要下单再加「交易」。"
+msgstr ""
+
+#: src/connections/connect/connection.ts
+msgid "实盘或模拟盘（Demo Trading）的 API，环境要和密钥对得上。勾「读取」就能看；要下单再勾「现货」和「合约」。"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.liveClosed"
 msgstr ""
 
 #: src/analysis/adapters/EventCalendarView.tsx
@@ -15562,6 +15685,11 @@ msgid "已保存，不显示；留空不改，两项都清空再保存是删除"
 msgstr "Saved and not shown; leave empty to keep it, clear both fields and save to delete it"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/exchange-accounts.ts
+msgid "service.exchange.uidUnconfirmed"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/live.ts
 msgid "service.okx.uidUnconfirmed"
 msgstr ""
@@ -15575,6 +15703,7 @@ msgid "已保存到本机"
 msgstr "Saved on this machine"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/account-manager.ts
 #: packages/service/src/exchanges/okx/account/credentials.ts
 msgid "service.credentials.badStored"
 msgstr "The saved key is malformed and must be entered again"
@@ -16259,6 +16388,7 @@ msgid "币安"
 msgstr "Binance"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/account/index.ts
 #: packages/service/src/exchanges/binance/index.ts
 msgid "service.binance.name"
 msgstr "Binance"
@@ -16286,6 +16416,10 @@ msgstr "Binance does not provide order book history; you have to record it yours
 msgid "service.binance.unsupportedSubscription"
 msgstr "Binance does not support this subscription"
 
+#: src/connections/service/exchange-errors.ts
+msgid "币安不认这把 Key，它没说是哪一条：Key 抄错了、「模拟账户」这个勾不对、这台电脑的 IP 不在白名单，或者没勾「读取」。"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/binance/stream-hub.ts
 msgid "service.binance.connectRefused"
@@ -16310,6 +16444,11 @@ msgstr "Binance has no volume-by-price endpoint, and trades are not used as a su
 #: packages/service/src/exchanges/binance/trades.ts
 msgid "service.binance.unknownSymbol"
 msgstr "Binance has no such instrument: {ref}"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/account/index.ts
+msgid "service.binance.trade.spotExits"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/binance/trades.ts
@@ -16762,6 +16901,10 @@ msgstr "Latency P95"
 
 #: src/connections/connect/connection.ts
 msgid "建 Key 时自己设的口令"
+msgstr ""
+
+#: src/connections/connect/connection.ts
+msgid "建 Key 时选「系统生成（HMAC）」"
 msgstr ""
 
 #: src/workspace/backup/backup-sources.ts
@@ -18420,6 +18563,11 @@ msgid "拖尾：最近 {TAIL} 分钟的走势"
 msgstr "The tail is the last {TAIL} minutes"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/async-venue.ts
+msgid "service.exchange.trade.noMarkPrice"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/trade/venue.ts
 msgid "service.okx.trade.noMarkPrice"
 msgstr "No mark price available for {ref}, so the risk cannot be calculated: subscription started, try again shortly"
@@ -19282,6 +19430,11 @@ msgid "execution.cancelAll.done"
 msgstr "Canceled {canceled, plural, one {# order} other {# orders}}{requested}{failed}{kept}"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/direct-engine.ts
+msgid "service.exchange.direct.stillThere"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/trade/direct.ts
 msgid "service.okx.direct.stillThere"
 msgstr "New orders kept appearing after several rounds of canceling"
@@ -20025,9 +20178,24 @@ msgid "execution.ashare.lotSizeSell"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/async-venue.ts
+msgid "service.exchange.trade.badStep"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/async-venue.ts
+msgid "service.exchange.trade.tooSmall"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/execution/src/ashare-rules.ts
 msgid "execution.ashare.wholeShares"
 msgstr "Quantity {qty} must be a positive whole number of shares"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/async-venue.ts
+msgid "service.exchange.trade.tooLarge"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/execution/src/ashare-rules.ts
@@ -21581,6 +21749,15 @@ msgstr "This machine's clock does not match OKX (the request timestamp has expir
 #: src/connections/service/exchange-errors.ts
 msgid "本机时间和 OKX 差得太多：校准系统时间后再试。"
 msgstr "Your computer's clock is too far from OKX's: sync the system time and try again."
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/exchange-error.ts
+msgid "service.exchange.failure.clockSkew"
+msgstr ""
+
+#: src/connections/service/exchange-errors.ts
+msgid "本机时间和币安差得太多：校准系统时间后再试。"
+msgstr ""
 
 #: src/connections/connect/connection-view.ts
 #: src/logging/log.ts
@@ -23397,6 +23574,11 @@ msgstr "Connecting to the OKX account"
 msgid "正在连接…"
 msgstr "Connecting…"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/account-manager.ts
+msgid "service.exchange.connecting"
+msgstr ""
+
 #: src/connections/service/engine-process.ts
 msgid "正在连接交易所"
 msgstr "Connecting to the exchange"
@@ -24553,6 +24735,11 @@ msgid "execution.unknown.order"
 msgstr "No such order"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/async-venue.ts
+msgid "service.exchange.trade.noOrder"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/trade/venue.ts
 msgid "service.okx.trade.noOrder"
 msgstr "No such order"
@@ -24772,6 +24959,11 @@ msgstr "Could not load A-share sources: {loadError}"
 #: src/shell/settings/AboutDocDialog.tsx
 msgid "没读到：刷新页面再试一次。"
 msgstr "Could not read it. Reload the page and try again."
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/exchange-error.ts
+msgid "service.exchange.failure.network"
+msgstr ""
 
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "没连上本机服务"
@@ -25918,6 +26110,7 @@ msgid "环境综合分与五档、情绪周期阶段、梯队五项，同档同�
 msgstr "Regime score and its five levels, sentiment-cycle phase, five ladder readings, and what followed days in the same regime or phase"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/account-admin.ts
 #: packages/service/src/exchanges/okx/account/credentials.ts
 msgid "service.credentials.badEnv"
 msgstr "Environment must be demo (simulated) or live"
@@ -26051,6 +26244,11 @@ msgstr "Spot and USD-M perpetuals"
 #: src/shell/connections/PaperRateFields.tsx
 msgid "现货吃单"
 msgstr "Spot taker"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/account/reader.ts
+msgid "service.binance.account.both"
+msgstr ""
 
 #: src/shell/connections/PaperRateFields.tsx
 msgid "现货挂单"
@@ -26239,6 +26437,10 @@ msgstr "Leave empty to keep the saved one"
 
 #: src/shell/connections/ConnectionForm.tsx
 msgid "登录 OKX，打开「API 管理」，新建一把。练手就先切到「模拟交易」再建。"
+msgstr ""
+
+#: src/shell/connections/ConnectionForm.tsx
+msgid "登录币安，打开「API 管理」，新建一把，类型选「系统生成（HMAC）」。练手就先切到「模拟交易」再建。"
 msgstr ""
 
 #: src/shell/connections/ConnectionForm.tsx
@@ -29757,6 +29959,7 @@ msgstr "The request is not an object"
 
 #. js-lingui-explicit-id
 #: packages/service/src/engines/engine-process.ts
+#: packages/service/src/exchanges/account-admin.ts
 #: packages/service/src/exchanges/alpaca/manager.ts
 #: packages/service/src/exchanges/okx/account/credentials.ts
 #: packages/service/src/exchanges/qmt/manager.ts
@@ -30102,6 +30305,11 @@ msgid "service.okx.notLive"
 msgstr "Account not connected"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/account-manager.ts
+msgid "service.exchange.tradingOffline"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.tradingOffline"
 msgstr "Account not connected, so orders cannot be placed"
@@ -30133,6 +30341,11 @@ msgstr "Account connection lost, so orders cannot be placed"
 
 #: src/connections/connect/connection-state.ts
 msgid "账户通道没有接上"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/account-manager.ts
+msgid "service.exchange.notOpened"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -31333,6 +31546,11 @@ msgstr "Not fetched yet"
 msgid "service.okx.notConfigured"
 msgstr "No OKX demo-trading key entered yet"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/account-manager.ts
+msgid "service.exchange.notConfigured"
+msgstr ""
+
 #: src/shell/connections/ConnectionRow.tsx
 msgid "还没填好"
 msgstr ""
@@ -31753,6 +31971,11 @@ msgid "service.qmt.notQmt"
 msgstr "This is not a QMT account; the QMT venue cannot place orders for it"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/async-venue.ts
+msgid "service.exchange.trade.notOurs"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.account.notReplay"
 msgstr "This is not a replay trading account"
@@ -31774,6 +31997,11 @@ msgstr "Not a paper account; cannot reset"
 #: src/shell/settings/TranslationsSettingsPage.tsx
 msgid "这不是语言标签，写成 fr、pt-BR、ja 这样（BCP 47）"
 msgstr "Not a language tag; write it like fr, pt-BR or ja (BCP 47)"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/account-admin.ts
+msgid "service.exchange.wrongProvider"
+msgstr ""
 
 #: src/analysis/adapters/CnEventsView.tsx
 msgid "这两周没有事件"
@@ -31801,6 +32029,16 @@ msgstr ""
 #: src/shell/connections/sources-transfer-texts.ts
 msgid "这个 ZIP 不是数据源配置包"
 msgstr "This ZIP isn't a source config archive"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/exchange-accounts.ts
+msgid "service.exchange.duplicateAccount"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/binance/index.ts
+msgid "service.binance.noAccountEntry"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/adapter.ts
@@ -32235,6 +32473,11 @@ msgstr "This machine has no usable system keychain (only a plaintext fallback wi
 msgid "service.okx.failure.ipNotAllowed"
 msgstr "This machine's IP is not on the key's allowlist. Add it in OKX API management, or use a key without an IP binding. {detail}"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/exchange-error.ts
+msgid "service.exchange.failure.ipNotAllowed"
+msgstr ""
+
 #: src/connections/service/exchange-errors.ts
 msgid "这台电脑的 IP 不在这把密钥的白名单里：到 OKX 的 API 管理页把它加上，或换一把没有绑定 IP 的。"
 msgstr "This computer's IP is not on this key's whitelist: add it in OKX API management, or use a key with no IP binding."
@@ -32381,6 +32624,11 @@ msgid "service.okx.failure.envMismatchDemo"
 msgstr "This key does not match the \"Demo\" environment and may be a live key. Switch the environment to \"Live\", or create a new key on OKX's demo-trading page. {detail}"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/exchange-error.ts
+msgid "service.exchange.failure.envMismatch"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.withdrawWarning"
 msgstr "This key has the Withdraw permission. If it leaks, the money can be moved out: turn Withdraw off at OKX."
@@ -32390,9 +32638,20 @@ msgid "这把密钥带提现权限，泄露后能把钱转走：到 OKX 把提�
 msgstr "This key has the Withdraw permission. If it leaks, the money can be moved out: turn Withdraw off at OKX."
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/account-manager.ts
+msgid "service.exchange.withdrawWarning"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.noTradePermission"
 msgstr "This key has no trade permission, so it cannot place orders: give it the \"Trade\" permission in OKX API management"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/account-manager.ts
+#: packages/service/src/exchanges/async-venue.ts
+msgid "service.exchange.noTradePermission"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/trade/venue.ts
@@ -32403,6 +32662,11 @@ msgstr "This key has no trade permission: give it the \"Trade\" permission in OK
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.failure.permission"
 msgstr "This key does not have enough permission: {detail}. Grant it \"Read\" permission in OKX API management"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/exchange-error.ts
+msgid "service.exchange.failure.permission"
+msgstr ""
 
 #: src/connections/service/exchange-errors.ts
 msgid "这把密钥的权限不够：到 OKX 的 API 管理页给它「读取」权限（不要给提现）。"

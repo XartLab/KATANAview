@@ -119,7 +119,17 @@ const PROVIDERS: readonly ProviderInfo[] = [
     account: true,
     help: () => t`实盘或模拟交易（Demo Trading）的 API，环境要和密钥对得上；权限选「读取」，要下单再加「交易」。`,
   },
-  { id: 'binance', fields: [], envs: ['live'] },
+  {
+    id: 'binance',
+    fields: [
+      { ...apiKey, placeholder: () => t`建 Key 时选「系统生成（HMAC）」` },
+      { ...apiSecret, label: () => 'Secret Key' },
+    ],
+    envs: ['demo', 'live'],
+    account: true,
+    help: () =>
+      t`实盘或模拟盘（Demo Trading）的 API，环境要和密钥对得上。勾「读取」就能看；要下单再勾「现货」和「合约」。`,
+  },
   // QMT：填 qmtcli 命令，本机服务经它读资金、持仓、委托、成交，也经它下单与撤单。
   {
     id: 'qmt',
@@ -254,15 +264,36 @@ export const needsSecrets = (provider: string): boolean => {
  */
 export const OKX_PUBLIC_ID = 'okx-public'
 
-export const isOkxPublic = (connection: Pick<Connection, 'provider' | 'id'>): boolean =>
-  connection.provider === 'okx' && connection.id === OKX_PUBLIC_ID
+/** 币安也是行情和账户两种连接。行情那条的 id 早先是随机的，所以反过来认账户：账户的 id 带这个前缀（newAccountId）。 */
+const ACCOUNT_ID_PREFIX = 'acct-'
 
-/** 这一条连接要不要填密钥：同 needsSecrets，只是 OKX 公开行情不要。 */
+/** 交易所自带的公开行情在「加行情」里的那一格 → 是哪一家的。 */
+export const PUBLIC_PICKS: Readonly<Record<string, string>> = { [OKX_PUBLIC_ID]: 'okx', 'binance-public': 'binance' }
+
+/** 这一家自带的公开行情在「加行情」里是哪一格；没有自带行情的（不是交易所）是 undefined。 */
+export const publicPickOf = (provider: string): string | undefined =>
+  Object.keys(PUBLIC_PICKS).find((id) => PUBLIC_PICKS[id] === provider)
+
+/** 这一条是交易所自带的公开行情，不是账户：不填密钥，没有余额和下单。 */
+export function isPublicMarket({ provider, id }: Pick<Connection, 'provider' | 'id'>): boolean {
+  if (provider === 'okx') return id === OKX_PUBLIC_ID
+  return provider === 'binance' && !id.startsWith(ACCOUNT_ID_PREFIX)
+}
+
+/** 新账户的 id；OKX 沿用不带前缀的。 */
+export const accountIdFor = (provider: string, id: string): string =>
+  provider === 'binance' ? `${ACCOUNT_ID_PREFIX}${id}` : id
+
+/** 这一条连接要不要填密钥：同 needsSecrets，只是交易所自带的公开行情不要。 */
 export const needsSecretsFor = (connection: Pick<Connection, 'provider' | 'id'>): boolean =>
-  !isOkxPublic(connection) && needsSecrets(connection.provider)
+  !isPublicMarket(connection) && needsSecrets(connection.provider)
 
 /** 添加时要不要先填表：有要填的项；别的点一下卡片就连。 */
 export const needsForm = (provider: string): boolean => providerInfo(provider).fields.length > 0
+
+/** 从别处点「添加」进来，要直接打开哪一家的表单；要的是交易所自带的行情时不用密钥，没有表单。 */
+export const formToOpen = (add: { provider?: string; market?: true } | undefined): string | null =>
+  add?.provider && needsForm(add.provider) && !(add.market && publicPickOf(add.provider)) ? add.provider : null
 
 /** 有账户通道的提供方，包括只读同步。 */
 export const hasAccount = (provider: string): boolean => providerInfo(provider).account === true
@@ -308,7 +339,7 @@ export function splitConnections(connections: readonly Connection[]): {
       else market.push(item)
       continue
     }
-    if (!isTradingProvider(item.provider) || isOkxPublic(item)) {
+    if (!isTradingProvider(item.provider) || isPublicMarket(item)) {
       market.push(item)
       continue
     }
@@ -385,7 +416,7 @@ export function defaultName(provider: string, env: ConnectionEnv, label?: string
 /** 界面上显示的连接名：自动起的默认名按当前语言翻，用户写的照写。 */
 export const connectionName = (connection: Pick<Connection, 'id' | 'name' | 'autoName' | 'provider' | 'env'>): string =>
   connection.autoName
-    ? defaultName(connection.provider, isOkxPublic(connection) ? 'live' : connection.env)
+    ? defaultName(connection.provider, isPublicMarket(connection) ? 'live' : connection.env)
     : connection.name
 
 /**
@@ -432,18 +463,16 @@ export function newConnection(input: {
   }
 }
 
-/** 这个提供方不填密钥就能看行情：免 key 的提供方，和 OKX（走 okx-public 那一条）。 */
-export const hasPublicMarket = (provider: string): boolean => provider === 'okx' || !needsSecrets(provider)
+/** 这个提供方不填密钥就能看行情：免 key 的提供方，和自带公开行情的交易所。 */
+export const hasPublicMarket = (provider: string): boolean =>
+  publicPickOf(provider) !== undefined || !needsSecrets(provider)
 
-/** 新建一条公开行情连接：OKX 是固定 id 的那一条，别的免 key 提供方按默认设置。只有密钥连接的提供方没有，返回 null。 */
+/** 新建一条公开行情连接：交易所自带的用固定的 id，别的免 key 提供方按默认设置。只有密钥连接的提供方没有，返回 null。 */
 export function newPublicConnection(provider: string): Connection | null {
   if (!hasPublicMarket(provider)) return null
-  if (provider !== 'okx') return newConnection({ id: provider, provider })
-  return {
-    ...newConnection({ id: OKX_PUBLIC_ID, provider, env: 'live', autoConnect: true }),
-    name: 'OKX public market data',
-    autoName: true,
-  }
+  const id = publicPickOf(provider)
+  if (id === undefined) return newConnection({ id: provider, provider })
+  return newConnection({ id, provider, env: 'live', autoConnect: true })
 }
 
 /**

@@ -1015,17 +1015,18 @@ export function createGateway(deps: GatewayDeps) {
     if (result.ok && result.pending) amending.set(id, patch)
     return result
   }
-  // QMT（A 股）账户只认声明了 provider 为 qmt 的场所，别的账户只认没声明 provider 的（回放、OKX）：同一种来源（sim、live）下有不止一个交易所场所
+  // 场所按交易所精确认：声明了 provider 的场所只接那一家的账户，OKX 与回放的场所没声明，别家的账户绝不落到它们上。同一种来源（sim、live）下有不止一个交易所场所
   // 外部引擎的账户由引擎自己下单（它的单只经回报进台账），网关这边没有它的场所：人在面板上对它下单、改单、平仓一律没有场所可走
   // BIT 的账户同步只读，不能按 live 来源回落到其他交易所。
+  const venueProviderOf = (account: Account) => {
+    const provider = account.external?.provider
+    const exchange = account.source === 'sim' || account.source === 'live'
+    return exchange && provider !== 'okx' ? provider : undefined
+  }
   const venueFor = (account: Account): Venue | undefined =>
     account.external?.provider === 'engine' || account.external?.provider === 'bit'
       ? undefined
-      : venues.find(
-          (item) =>
-            item.source === account.source &&
-            (account.external?.provider === 'qmt' ? item.provider === 'qmt' : item.provider === undefined),
-        )
+      : venues.find((item) => item.source === account.source && item.provider === venueProviderOf(account))
 
   function localVenue(account: Account | undefined) {
     if (deps.copy) return null
@@ -1175,6 +1176,7 @@ export function createGateway(deps: GatewayDeps) {
 
   // A 股 QMT 的回报占自己的写入口 adapter:qmt（#1697），记录的来源不会错标成 okx；两份回报按账户身份的 provider 分发
   const okxReports = createVenueReports(reportsDeps('okx'))
+  const binanceReports = createVenueReports(reportsDeps('binance'))
   const qmtReports = createVenueReports(reportsDeps('qmt'))
   // 外部引擎（k-atana）的成交走同一条回报路，占自己的写入口 adapter:engine
   const engineReports = createVenueReports(reportsDeps('engine'))
@@ -1182,12 +1184,14 @@ export function createGateway(deps: GatewayDeps) {
   const reportsOf = (identity: { provider: string }) => {
     if (identity.provider === 'bit') return bitReports
     if (identity.provider === 'qmt') return qmtReports
+    if (identity.provider === 'binance') return binanceReports
     return identity.provider === 'engine' ? engineReports : okxReports
   }
   const reports: typeof okxReports = {
     link: (identity, state, hedge) => reportsOf(identity).link(identity, state, hedge),
     startup: () => {
       okxReports.startup('okx')
+      binanceReports.startup('binance')
       qmtReports.startup('qmt')
       engineReports.startup('engine')
       bitReports.startup('bit')
@@ -1202,12 +1206,15 @@ export function createGateway(deps: GatewayDeps) {
     updateAll: (identity, list) => reportsOf(identity).updateAll(identity, list),
     begin: (identity, hedge, at) => reportsOf(identity).begin(identity, hedge, at),
     fillsState: (identity, keys) => reportsOf(identity).fillsState(identity, keys),
-    split: (accountId, instrument) => okxReports.split(accountId, instrument),
+    split: (accountId, instrument) =>
+      okxReports.split(accountId, instrument) || binanceReports.split(accountId, instrument),
     exchangePosition: (accountId, instrument) =>
-      okxReports.exchangePosition(accountId, instrument) ?? qmtReports.exchangePosition(accountId, instrument),
+      okxReports.exchangePosition(accountId, instrument) ??
+      binanceReports.exchangePosition(accountId, instrument) ??
+      qmtReports.exchangePosition(accountId, instrument),
     unresolvedSides: (identity, data) => reportsOf(identity).unresolvedSides(identity, data),
     cacheSize: () => {
-      const sizes = [okxReports, qmtReports, engineReports, bitReports].map((item) => item.cacheSize())
+      const sizes = [okxReports, binanceReports, qmtReports, engineReports, bitReports].map((item) => item.cacheSize())
       return {
         sides: sizes.reduce((sum, item) => sum + item.sides, 0),
         legClaims: sizes.reduce((sum, item) => sum + item.legClaims, 0),
@@ -3372,6 +3379,8 @@ export function createGateway(deps: GatewayDeps) {
     if (now === null) return reject('ended', /*i18n*/ { id: 'execution.ended.replayEnded', message: '回放已经结束' })
     const entry = prepared.checked
     const wantsLegs = withBracket && (takeProfit !== null || stopLoss !== null)
+    const unlinked = wantsLegs ? target.noLinkedExits?.(entry.instrument) : null
+    if (unlinked) return reject('venue', unlinked)
     const mode = wantsLegs ? legModeOf(target, null) : null
     if (wantsLegs && mode === null)
       return reject(
@@ -5457,14 +5466,17 @@ export function createGateway(deps: GatewayDeps) {
     }
   }
 
-  function runPlan(target: Venue, steps: PlanStep[], persistUpdate = persist): GatewayResult {
+  function runPlan(target: Venue, steps: PlanStep[], persistUpdate = persist, apart = false): GatewayResult {
     if (!steps.length) return { ok: true }
     if (steps.length === 1) return steps[0]!.run(persistUpdate)
     const finish = target.beginPlan?.()
     const changes: VenueOrderChange[] = []
     const save = finish ? (update: VenueUpdate) => changes.push(...update.orders) : persistUpdate
     const pending: string[] = []
-    const independentAdds = steps.every((step) => step.kind === 'add')
+    // 几张新挂、改价互不依赖：止盈、止损一起改时不等第一张的回报。
+    // 撤单和改价混着的，只有两条腿在交易所是各自一张单（apart）才不等：同一张单撤一条腿就是撤整张
+    const only = (...kinds: PlanStep['kind'][]) => steps.every((step) => kinds.includes(step.kind))
+    const independent = only('add', 'amend') || (apart && only('amend', 'cancel'))
     const done: { kind: PlanStep['kind']; id: string }[] = []
     let result: GatewayResult = { ok: true }
     try {
@@ -5475,7 +5487,7 @@ export function createGateway(deps: GatewayDeps) {
         if (result.pending && id) {
           pending.push(id)
           if (
-            independentAdds ||
+            independent ||
             step.kind === 'release' ||
             (step.kind === 'close' && steps.at(-1)?.kind === 'reverse') ||
             step === steps.at(-1)
@@ -5632,13 +5644,21 @@ export function createGateway(deps: GatewayDeps) {
     const working = ordersOf(accountId).filter((order) => isLiveOrder(order) && order.instrument === instrument)
     const exits = working.filter((order) => protectsPosition(account, order))
     const coversPosition = (order: Order) => order.side === side && dec(order.qty).minus(order.filledQty).eq(held.abs())
+    // OKX、模拟盘、回放认得出随单保护（exits 里就有）；别的直连交易所里网关代管、已经发出去的随单保护就是一张普通委托，
+    // 同样改原来那张：另挂一张的话，旧价还在场上生效。held: 的还没发出去，bracket: 的由场所自己管，都不算。
+    const knowsLegs = account.source === 'paper' || account.source === 'replay' || account.external?.provider === 'okx'
+    const sentLegs = knowsLegs
+      ? []
+      : working.filter((order) => isBracketLeg(order) && !/^(held|bracket):/.test(order.exchangeOrderId ?? ''))
     // 部分成交的入场单还有活附件时，另挂一组保护会重复占用仓位。已结束但仅覆盖部分仓位的附件可逐单改或整体换档。
-    if (cryptoPaper || account.external?.provider === 'okx') {
+    if (cryptoPaper || account.external?.provider === 'okx' || !knowsLegs) {
       const partial = new Set(working.filter((order) => order.state === 'partial').map((order) => order.id))
       const pending = working.some((order) => order.parentId && partial.has(order.parentId) && isBracketLeg(order))
       const needsLevels =
         new Set(exits.map(protectionGroup)).size > 1 ||
-        exits.some((order) => !isProtection(order) && !coversPosition(order))
+        exits.some((order) => !isProtection(order) && !coversPosition(order)) ||
+        // 盖不住整个仓位的随单保护（加过仓）：另挂一张的话旧价照样生效
+        sentLegs.some((order) => !coversPosition(order))
       if (pending || (input.levels === undefined && needsLevels))
         return reject(
           'invalid',
@@ -5668,10 +5688,7 @@ export function createGateway(deps: GatewayDeps) {
     ]
     const live = exits.filter(isProtection)
     // 只原地修改覆盖全仓的随单保护。部分仓位各自的保护单仍按单号独立管理。
-    const attached =
-      account.source === 'paper' || account.source === 'replay' || account.external?.provider === 'okx'
-        ? exits.filter((order) => !isProtection(order) && coversPosition(order))
-        : []
+    const attached = (knowsLegs ? exits.filter((order) => !isProtection(order)) : sentLegs).filter(coversPosition)
     const existing = (type: OrderType) =>
       live.find((order) => order.type === type) ?? attached.find((order) => order.type === type)
     const oldStop = existing('stop')
@@ -5815,7 +5832,7 @@ export function createGateway(deps: GatewayDeps) {
       (checked.size === 2 || (checked.size === 1 && spec.kind === 'linear'))
     let pairedProfit: { id: string; price: string; triggerPxType: TriggerPxType } | undefined
     const group: ProtectionRow[] = []
-    let hasSibling = !!root
+    let hasSibling = !!root || sentLegs.length > 0
     for (const leg of legs) {
       const value = input[leg.key]
       const old = existing(leg.type)
@@ -5888,7 +5905,8 @@ export function createGateway(deps: GatewayDeps) {
         group.push({ key: leg.key, order: result.value })
         continue
       }
-      if (hasSibling && target.unsupportedOcoLink) return reject('invalid', target.unsupportedOcoLink)
+      const unlinked = hasSibling ? (target.unsupportedOcoLink ?? target.noLinkedExits?.(instrument)) : null
+      if (unlinked) return reject('invalid', unlinked)
       hasSibling = true
       // 预检时还没有第一腿的单号，执行时再把第二腿接到同一组。
       const entryId = cryptoPaper ? attached[0]?.parentId : null
@@ -5912,7 +5930,7 @@ export function createGateway(deps: GatewayDeps) {
       })
     }
     if (pair) return submitGroup(account, target, group, input, autoMark(checked.get('stopLoss')))
-    const applied = runPlan(target, [...plan, ...remove])
+    const applied = runPlan(target, [...plan, ...remove], persist, !knowsLegs)
     if (!applied.ok) return applied
     bump()
     return applied
@@ -5964,6 +5982,8 @@ export function createGateway(deps: GatewayDeps) {
       const leg = legsOfEntry(entry).find((item) => isLiveOrder(item) && legKeyOf(item) === key)
       if (leg) input[key] = key === 'takeProfit' ? leg.price : leg.stopPrice
     }
+    const unlinked = target.noLinkedExits?.(entry.instrument)
+    if (unlinked) return reject('venue', unlinked)
     const mode = legModeOf(target, entry)
     if (mode === null)
       return reject(

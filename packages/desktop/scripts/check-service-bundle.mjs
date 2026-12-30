@@ -22,6 +22,8 @@ export const SIM_MARKERS = [
   'SIM_INSTRUMENTS',
   // 币安的假交易所与开发入口的环境变量开关（#325）：连接器本体在正式产物里，假的不在。
   'createFakeBinance',
+  'startFakeBinanceAccounts',
+  'fake-binance-secret',
   'KATANA_BINANCE',
   // 假 Alpaca（#1995）与它的环境变量开关：连接器本体在正式产物里，假的不在。
   'createFakeAlpaca',

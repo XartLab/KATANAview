@@ -2255,6 +2255,14 @@ msgstr "Merged {0}"
 msgid "合约"
 msgstr "Contract"
 
+#: src/panels/run-center/EstopReport.tsx
+msgid "合约挂单"
+msgstr ""
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "合约条件单"
+msgstr ""
+
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "合计费用"
 msgstr "Total fees"
@@ -5417,12 +5425,12 @@ msgid "没等到页面，没执行"
 msgstr "No page opened; not run"
 
 #: src/panels/run-center/EstopReport.tsx
-msgid "没能从 OKX 确认，请到交易所看"
-msgstr "Could not confirm with OKX. Check on the exchange"
+msgid "没能从交易所确认，请到交易所看"
+msgstr "Could not confirm with the exchange. Check there"
 
 #: src/panels/run-center/EstopReport.tsx
-msgid "没能从 OKX 确认：{unread}没读到，请到交易所看"
-msgstr "Could not confirm with OKX. Not read: {unread}. Check on the exchange"
+msgid "没能从交易所确认：{unread}没读到，请到交易所看"
+msgstr "Could not confirm with the exchange. Not read: {unread}. Check there"
 
 #. placeholder {0}: result.field ?? result.status
 #: src/panels/run-center/TaskForm.tsx
@@ -5688,6 +5696,10 @@ msgstr ""
 #: src/panels/run-center/run-center-model.ts
 msgid "现在连亏 {losses} 笔"
 msgstr "Current losing streak: {losses}"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "现货挂单"
+msgstr "Spot maker"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "生效"

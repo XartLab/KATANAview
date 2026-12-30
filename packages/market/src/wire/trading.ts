@@ -140,8 +140,8 @@ export type EstopOrder = {
   /** 撤掉的这张普通单跟仓位方向相反、没标只减仓：多半是拿来止盈的，撤了要让人知道。 */
   closing?: true
 }
-/** 急停时没能从 OKX 读到的：普通挂单、哪一类计划单（orders-algo-pending 的 ordType）、仓位。 */
-export type OkxUnreadPart =
+/** 急停时没能从交易所读到的：普通挂单、哪一类计划单（orders-algo-pending 的 ordType）、仓位。 */
+export type ExchangeUnreadPart =
   | 'orders'
   | 'conditional,oco'
   | 'trigger'
@@ -151,6 +151,10 @@ export type OkxUnreadPart =
   | 'twap'
   | 'chase'
   | 'positions'
+  /** 币安：现货和合约分两边挂，合约的条件单又是另一份。 */
+  | 'spot_orders'
+  | 'perp_orders'
+  | 'perp_algos'
 export type EstopPosition = {
   account: string
   instrument: string
@@ -190,9 +194,9 @@ export type EstopResult =
       /** 撤单之后还有的仓位（急停不平仓）。 */
       positions: EstopPosition[]
       /** 没能从 OKX 读到（或再读一遍确认）挂单和仓位：上面只是已知的，界面要叫人到交易所看。 */
-      okxUnconfirmed?: true
-      /** 没读到的是哪几样；okxUnconfirmed 时才有，账户通道没有交易接口的没有。 */
-      okxUnread?: OkxUnreadPart[]
+      exchangeUnconfirmed?: true
+      /** 没读到的是哪几样；exchangeUnconfirmed 时才有，账户通道没有交易接口的没有。 */
+      exchangeUnread?: ExchangeUnreadPart[]
     }
   | Rejected
 export type RiskProbeResult = { ok: true; status: RiskLimitStatus } | Rejected

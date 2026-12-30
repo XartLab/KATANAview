@@ -122,21 +122,21 @@ it('没收到回复：三行都是未确认，写去哪核查，旧清单标明�
   expect(html).not.toContain('已锁上')
 })
 
-it('没能从 OKX 确认：写明到交易所看，标题不写都撤了', async () => {
+it('没能从交易所确认：写明到交易所看，标题不写都撤了', async () => {
   const clean = { ...result, engineRequested: false, canceled: [], closed: [], failed: [], positions: [] }
   expect(await render({ result: clean })).toContain('该撤的单都撤了')
   env.dispose()
-  const html = await render({ result: { ...clean, okxUnconfirmed: true } })
-  expect(html).toContain('没能从 OKX 确认，请到交易所看')
+  const html = await render({ result: { ...clean, exchangeUnconfirmed: true } })
+  expect(html).toContain('没能从交易所确认，请到交易所看')
   expect(html).toContain('还有 1 项没确认')
   expect(html).not.toContain('该撤的单都撤了')
 })
 
 it('没读到的几样逐个点名', async () => {
   const html = await render({
-    result: { ...result, okxUnconfirmed: true, okxUnread: ['iceberg', 'twap', 'positions'] },
+    result: { ...result, exchangeUnconfirmed: true, exchangeUnread: ['iceberg', 'twap', 'positions'] },
   })
-  expect(html).toContain('没能从 OKX 确认：冰山委托、时间加权委托、仓位没读到，请到交易所看')
+  expect(html).toContain('没能从交易所确认：冰山委托、时间加权委托、仓位没读到，请到交易所看')
 })
 
 it('撤掉的平仓方向的限价单：总数写在前面，逐张写品种、方向、价、量，并说止盈没有了', async () => {
@@ -155,13 +155,16 @@ it('撤掉的平仓方向的限价单：总数写在前面，逐张写品种、�
 })
 
 it('英文界面不漏汉字', async () => {
-  const all = { okxUnconfirmed: true as const, okxUnread: ['orders', 'conditional,oco', 'trigger', 'chase'] as const }
+  const all = {
+    exchangeUnconfirmed: true as const,
+    exchangeUnread: ['orders', 'conditional,oco', 'trigger', 'chase'] as const,
+  }
   const canceled = [{ ...order, id: 'tp', state: 'canceled', closing: true as const }]
-  expect(await render({ result: { ...result, ...all, okxUnread: [...all.okxUnread], canceled } }, 'en')).not.toMatch(
-    /[\u4e00-\u9fff]/,
-  )
+  expect(
+    await render({ result: { ...result, ...all, exchangeUnread: [...all.exchangeUnread], canceled } }, 'en'),
+  ).not.toMatch(/[\u4e00-\u9fff]/)
   env.dispose()
-  expect(await render({ result: { ...result, okxUnconfirmed: true } }, 'en')).not.toMatch(/[\u4e00-\u9fff]/)
+  expect(await render({ result: { ...result, exchangeUnconfirmed: true } }, 'en')).not.toMatch(/[\u4e00-\u9fff]/)
   env.dispose()
   expect(await render({}, 'en')).not.toMatch(/[\u4e00-\u9fff]/)
   env.dispose()

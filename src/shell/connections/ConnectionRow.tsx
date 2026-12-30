@@ -13,7 +13,7 @@ import {
   connectionName,
   CUSTOM_API,
   isLocalPathConnection,
-  isOkxPublic,
+  isPublicMarket,
   isProcessConnection,
   needsForm,
   needsSecretsFor,
@@ -192,7 +192,7 @@ export function ConnectionRow({
               {showSummary ? t`收起详情` : t`详情`}
             </DropdownMenuItem>
             {menu}
-            {!isOkxPublic(connection) && (needsForm(connection.provider) || connection.provider === CUSTOM_API) && (
+            {!isPublicMarket(connection) && (needsForm(connection.provider) || connection.provider === CUSTOM_API) && (
               <DropdownMenuItem onSelect={onSettings}>{t`设置…`}</DropdownMenuItem>
             )}
             <DropdownMenuItem disabled={testing} onSelect={onTest}>

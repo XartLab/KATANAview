@@ -498,6 +498,9 @@ OKX 的 REST 限频用 `limiter.ts`（`okx/rest.ts` 的 `LIMITS`）。WebSocket 
 - **开发 / 测试**：`dev/fake-binance.ts` 是本机的假交易所（HTTP + WebSocket），单元、服务级、浏览器测试都对着它，回放 `exchanges/binance/fixtures/` 里 2026-10-17 的真实抓取；
   开发入口 `KATANA_BINANCE`：不设 = 连真币安，`off` = 不装配，JSON `{endpoints, tuning?}` = 指向假币安。打包检查扫 `createFakeBinance`、`KATANA_BINANCE`，假的不进 `service.cjs`。
 
+币安账户（#3579）：`exchanges/binance/account/`，经 `exchange-accounts.ts` 装配，一家能连几个，怎么加别家见[怎么加一家交易所](adding-an-exchange.md)。
+开发入口 `KATANA_BINANCE_ACCOUNT`：不设 = 填的密钥连真币安（存内存保险箱），`fake` = 起一个本地假币安账户（密钥见 `dev/fake-binance-account.ts` 的 `FAKE_BINANCE_KEYS`，价格跟公开行情），JSON `{endpoints}` = 指向自己起的那个。
+
 ## A 股公开数据
 
 免 Key 的 A 股连接（#462，决策记录 0030）：`exchanges/ashare/`，数据源 id `ashare`，一个连接供沪、深、北三个交易所（`venues: ['XSHG', 'XSHE', 'BJSE']`），ref 是品种 id `代码.场所`（`600519.XSHG`、`000001.XSHE`、`920992.BJSE`）。
