@@ -11,7 +11,12 @@ test('搜 SIM1/SIM2 出一行公式品种，回车后图上画出 K 线', async 
   await page.keyboard.type('SIM1/SIM2')
   const search = page.getByRole('dialog', { name: '品种搜索' })
   await expect(search.getByRole('textbox', { name: '搜索品种' })).toHaveValue('SIM1/SIM2')
-  await expect(search.getByText(/SIM1USDT.*\/SIM2USDT/).first()).toBeVisible()
+  await expect(
+    search
+      .getByText(/SIM1USDT.*\/SIM2USDT/)
+      .filter({ visible: true })
+      .first(),
+  ).toBeVisible()
   await page.keyboard.press('Enter')
   await expect(search).toHaveCount(0)
   await expect(chartBar(page).getByRole('button', { name: /^品种：.*SIM1USDT.*\/SIM2USDT/ })).toBeVisible()
@@ -31,7 +36,12 @@ test('多腿公式带括号和常数，算出负值也照画', async ({ page, la
   await page.keyboard.press('s')
   const search = page.getByRole('dialog', { name: '品种搜索' })
   await search.getByRole('textbox', { name: '搜索品种' }).fill('(SIM2 - SIM1) / 1000')
-  await expect(search.getByText(/SIM2USDT.* - SIM1USDT/).first()).toBeVisible()
+  await expect(
+    search
+      .getByText(/SIM2USDT.* - SIM1USDT/)
+      .filter({ visible: true })
+      .first(),
+  ).toBeVisible()
   await search.getByRole('textbox', { name: '搜索品种' }).press('Enter')
   await expect(search).toHaveCount(0)
   await expect(chartBar(page).getByRole('button', { name: /^品种：.*SIM2USDT.* - SIM1USDT/ })).toBeVisible()
