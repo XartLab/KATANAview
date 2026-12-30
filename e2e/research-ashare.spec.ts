@@ -330,7 +330,7 @@ test('research-ashare-backtest', async ({ page }) => {
   // 进场信号名在「表现 › 已平仓明细 › 平仓明细」里点开那一笔看；样本太少的提醒也在这一段。
   await openPage('表现')
   await report.getByText('已平仓明细', { exact: true }).click()
-  await expect(report.locator('[data-sample="low"]')).toContainText('只供参考')
+  await expect(report.locator('[data-sample="low"]')).toContainText('仅供参考')
   await expect(metric(page, 'tradeCount')).toBeVisible()
   await report.getByRole('tab', { name: '平仓明细' }).click()
   const filled = report.getByRole('treegrid', { name: '平仓明细' }).getByRole('row').filter({ hasText: '2026-02-26 ' })
@@ -356,7 +356,7 @@ test('research-ashare-backtest', async ({ page }) => {
   await expect(sharpe.getByRole('cell').nth(1)).toHaveText(/^-?\d+\.\d{2}$/)
   await expect(sharpe.getByRole('cell').nth(2)).toHaveText(/^-?\d+\.\d{2}$/)
   await expect(sharpe.getByRole('cell').nth(3)).toHaveText('—')
-  await expect(report.locator('[data-benchmark="error"]')).toContainText('沪深 300 对照没有出来')
+  await expect(report.locator('[data-benchmark="error"]')).toContainText('沪深 300 对照失败')
   await expect(metric(page, 'sharpe')).toHaveText(/\d\.\d{2}/)
   // 对照线默认收着，点图例才画。
   await report.getByRole('button', { name: '买入持有', exact: true }).click()
@@ -370,5 +370,5 @@ test('research-ashare-backtest', async ({ page }) => {
   await report.getByRole('button', { name: '回测参数' }).click()
   await report.getByRole('switch', { name: 'A 股约束' }).click()
   await expect.poll(async () => enteredOn(await entryRows(), '2026-02-25'), { timeout: 30_000 }).toBe(true)
-  await expect(report.locator('[data-constraints="off"]')).toContainText('关了「A 股约束」')
+  await expect(report.locator('[data-constraints="off"]')).toContainText('已关「A 股约束」')
 })

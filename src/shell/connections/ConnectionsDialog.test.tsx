@@ -132,7 +132,7 @@ it('A 股占位行没有改连接的菜单项；停用通达信先确认；BIT �
 
     await page.getByRole('menuitem', { name: '不用本机通达信' }).press('Enter')
     const confirm = page.getByRole('group', { name: '删除 本机通达信' })
-    await expectPage(confirm).toContainText('服务里保存的路径也会一起删掉')
+    await expectPage(confirm).toContainText('路径一并删')
     await confirm.getByRole('button', { name: '取消' }).press('Enter')
     await open('A 股数据')
     await expectPage(page.getByRole('menuitem', { name: '不用本机通达信' })).toHaveCount(1)

@@ -151,7 +151,7 @@ export function HealthIssueRow({
                 </li>
               ))}
               {issue.kind === 'snapshot' && issue.fetchedAt !== undefined && (
-                <li>{t`写入时刻 ${formatDateTime(issue.fetchedAt)}，早于这一天北京时间 15:30 的定版线（盘中快照）`}</li>
+                <li>{t`写入 ${formatDateTime(issue.fetchedAt)}，早于 15:30 定版线`}</li>
               )}
               {issue.kind === 'minute-gap' && issue.minute && (
                 <li>

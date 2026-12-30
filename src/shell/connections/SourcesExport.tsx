@@ -85,7 +85,7 @@ export function SourcesExport({
         made.error === 'tooMany'
           ? t`一次最多导出 ${MAX_SOURCES} 份`
           : made.error === 'yaml'
-            ? t`这几份的 YAML 读不懂，先在编辑器里改好：${(made.ids ?? []).join('、')}`
+            ? t`YAML 读不懂，先在编辑器改：${(made.ids ?? []).join('、')}`
             : t`先勾要导出的数据源`,
       )
       return
@@ -95,8 +95,8 @@ export function SourcesExport({
     log.info('connections.data', `导出数据源配置：${name}，${picked.length} 份，去掉 ${strippedCount} 项凭据`)
     onClose(
       strippedCount > 0
-        ? t`已导出 ${name}：${plural(picked.length, { other: '# 份' })}，去掉了 ${plural(strippedCount, { other: '# 项凭据' })}`
-        : t`已导出 ${name}：${plural(picked.length, { other: '# 份' })}，没有要去掉的凭据`,
+        ? t`已导出 ${name}：${plural(picked.length, { other: '# 份' })}，去掉 ${plural(strippedCount, { other: '# 项凭据' })}`
+        : t`已导出 ${name}：${plural(picked.length, { other: '# 份' })}`,
     )
   }
 
@@ -152,9 +152,7 @@ export function SourcesExport({
                 ) : stripped.length > 0 ? (
                   <small className="kc-src-line is-warn">
                     {t`会去掉：${strippedSummary(stripped)}`}
-                    {portable?.ok &&
-                      portable.authParam !== null &&
-                      ` ${t`（导入后要填 token，经 URL 参数 ${portable.authParam} 带上）`}`}
+                    {portable?.ok && portable.authParam !== null && ` ${t`导入后填 token（${portable.authParam}）`}`}
                   </small>
                 ) : (
                   <small className="kc-src-line">

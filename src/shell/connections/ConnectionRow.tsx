@@ -226,7 +226,7 @@ export function ConnectionRow({
         <div className="kc-conn-line" role="group" aria-label={t`删除 ${name}`}>
           <p className="kc-conn-confirm">
             {local
-              ? t`删除「${name}」？服务里保存的路径也会一起删掉，通达信的文件不会动。`
+              ? t`删「${name}」？路径一并删，通达信文件不动`
               : nested
                 ? t`解绑「${name}」？这台电脑上存的密钥会删掉。`
                 : !needsSecretsFor(connection) && connection.provider !== CUSTOM_API

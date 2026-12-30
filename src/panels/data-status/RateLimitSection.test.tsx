@@ -55,13 +55,13 @@ describe('限速排队一格', () => {
     const html = render(<RateQueueCell limiter={limiter()} unavailable={null} />)
     expect(textOf(html)).toBe('3 条 · 约 12 秒')
     expect(html).toContain('data-queue="queued"')
-    expect(html).toContain('最早一条已等 5 秒')
+    expect(html).toContain('排队 3 条，已等 5 秒')
   })
   it('冷却：琥珀标签（不是红绿）写还几秒，悬停写原因', () => {
     const html = render(<RateQueueCell limiter={cooling} unavailable={null} />)
     expect(textOf(html)).toBe('冷却 · 还 40 秒')
     expect(html).toContain('data-tone="warn"')
-    expect(html).toContain('上游限频，连续 3 次失败（HTTP 429）')
+    expect(html).toContain('上游限频，连续失败 3 次')
   })
   it('空闲、没对上、读不到都写「—」，悬停分得清是哪一种', () => {
     const idle = render(<RateQueueCell limiter={limiter({ queued: 0, etaMs: 0 })} unavailable={null} />)
@@ -86,7 +86,7 @@ describe('详情里的限速', () => {
   it('频率、额度余量、排队与预计等待、最近一分钟、共用上游', () => {
     const text = textOf(render(<RateLimitSection row={row} limiter={limiter()} unavailable={null} />))
     expect(text).toContain('每分钟最多 60 次，逐个发出')
-    expect(text).toContain('最近 60 秒还能发 48 / 60 次')
+    expect(text).toContain('近 60 秒还可发 48 / 60 次')
     expect(text).toContain('3 条，最早一条已等 5 秒 · 预计还要约 12 秒')
     expect(text).toContain('发出 12 次 · 被限 8 次（被限：发出前等过限频）')
     expect(text).toContain('没在冷却')

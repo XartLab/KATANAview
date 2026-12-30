@@ -42,7 +42,7 @@ export function RenderingSettingsPage({ controller, show }: SettingsPageProps) {
                 ? t({ message: '这台机器上建不起 WebGL，画面全靠 CPU。', context: 'tooltip' })
                 : gpu.software
                   ? t({
-                      message: '正在用软件渲染，画面会卡。请检查显卡驱动和浏览器的硬件加速开关。',
+                      message: '软件渲染，画面会卡，请检查显卡驱动',
                       context: 'tooltip',
                     })
                   : t({ message: '硬件加速已开启。', context: 'tooltip' })}
@@ -71,9 +71,7 @@ export function RenderingSettingsPage({ controller, show }: SettingsPageProps) {
         <div className="kc-appearance-row">
           <div className="kc-appearance-text">
             <span className="kc-appearance-title">{t`文字对齐整像素`}</span>
-            <span className="kc-appearance-hint">
-              {t({ message: '图表、市场深度和成交带的字从整像素起笔，更锐利。', context: 'tooltip' })}
-            </span>
+            <span className="kc-appearance-hint">{t({ message: '文字更锐利', context: 'tooltip' })}</span>
           </div>
           <Toggle
             checked={appearance.snapText}

@@ -11,8 +11,7 @@ export function showDayOnChart(
   ctx: Pick<PanelContext, 'instance' | 'dispatch'>,
   issue: { instrument: string; date: string },
 ): ActionResult {
-  if (ctx.instance.group === null)
-    return { ok: false, message: t`先联动：给「数据」和图表选同一个联动组（面板左上角的圆点），才能在图上打开。` }
+  if (ctx.instance.group === null) return { ok: false, message: t`先选同一联动组，才能在图上打开` }
   if (ctx.instance.symbol !== issue.instrument) {
     const changed = ctx.dispatch({ type: 'symbol', symbol: issue.instrument })
     if (!changed.ok) return changed

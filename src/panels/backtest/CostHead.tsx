@@ -22,7 +22,7 @@ export function CostHead({ lever }: { lever: CostLever }) {
     const loss = money(-gross)
     const afterFunding = money(-net)
     return gross > 0
-      ? t`手续费和滑点一分不收，付完资金费也亏 ${afterFunding}，费率再低也回不了本。`
+      ? t`不收手续费、滑点，付完资金费亏 ${afterFunding}。`
       : gross < 0
         ? t`不算成本就已经亏 ${loss}，费率再低也回不了本。`
         : t`不算成本刚好不赚不亏，收一点成本就亏。`
@@ -47,8 +47,8 @@ export function CostHead({ lever }: { lever: CostLever }) {
         ? t`平衡点没算出来。`
         : at
           ? losing
-            ? t`每边成本要低于 ${point} 才不亏，现在多了 ${away}。`
-            : t`每边成本涨到 ${point} 才开始亏，现在还差 ${away}。`
+            ? t`每边超过 ${point} 就亏，现在多 ${away}。`
+            : t`每边到 ${point} 开始亏，现在差 ${away}。`
           : noBreakEven(breakEven)
   return (
     <section className="kc-cost" aria-label={t`成本拨杆`} data-cost-state={lever.exact ? 'exact' : 'estimate'}>
@@ -59,8 +59,7 @@ export function CostHead({ lever }: { lever: CostLever }) {
         <span
           data-cost="break-even"
           title={t({
-            message:
-              '每边成本涨到这个数，重跑一遍盈亏正好是零。按成本全是手续费找；写「约」的，成交数量会随成本变，换成滑点会差一点。每边是一次买或一次卖，1bp 是万分之一。',
+            message: '每边成本到此数，盈亏为零。',
             context: 'tooltip',
           })}
         >
@@ -73,7 +72,7 @@ export function CostHead({ lever }: { lever: CostLever }) {
           className="kc-cost-state"
           data-cost="basis"
           title={t({
-            message: '估算按原来的成交数量换成本。松手后带新成本重跑一遍，数量会跟着权益变，所以可能差一点。',
+            message: '估算用原成交量，松手重跑后可能不同。',
             context: 'tooltip',
           })}
         >
@@ -144,7 +143,7 @@ function FundingNote({ lever: { funding } }: { lever: CostLever }) {
         : funding.from === null
           ? t`这段时间没有资金费历史，净盈亏里没算资金费。`
           : funding.from > funding.need
-            ? t`资金费历史从 ${formatDate(funding.from, zone)} 才有，${formatDate(funding.need, zone)} 起的持仓补不上，净盈亏里没算资金费。`
+            ? t`资金费自 ${formatDate(funding.from, zone)} 才有，${formatDate(funding.need, zone)} 起的未计入盈亏。`
             : t`资金费历史缺了几期，净盈亏里没算资金费。`}
     </p>
   )

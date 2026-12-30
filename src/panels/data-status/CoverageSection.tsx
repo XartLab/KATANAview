@@ -60,9 +60,7 @@ export function CoverageSection({ state, instrument, info, onShow, chartSymbol }
     <header className="kc-coverage-head">
       <h3>{t`覆盖与停更`}</h3>
       {coverage && coverage.warehouse !== 'none' && (
-        <span className="kc-data-muted">
-          {t`日 K 参照 ${coverage.reference}：最近一个已定版的交易日（北京时间 15:30）`}
-        </span>
+        <span className="kc-data-muted">{t`日 K 参照 ${coverage.reference}（15:30 定版）`}</span>
       )}
       {state.running && <span className="kc-data-muted">{t`正在查…`}</span>}
       {state.failed && coverage && (
@@ -79,7 +77,7 @@ export function CoverageSection({ state, instrument, info, onShow, chartSymbol }
         {head}
         {state.failed ? (
           <PanelState title={t`覆盖与停更读不到`}>
-            <p>{t`本机服务没回覆盖与停更（没连上，或服务还是旧版）。上面的日 K 体检不受影响。`}</p>
+            <p>{t`没读到覆盖与停更，体检不受影响`}</p>
           </PanelState>
         ) : (
           <p className="kc-coverage-note kc-data-muted">{instrument ? t`正在问来源…` : t`正在查…`}</p>
@@ -245,21 +243,11 @@ export function CoverageSection({ state, instrument, info, onShow, chartSymbol }
       <Criteria
         title={issue.state === 'stale' ? t`命中的判据` : t`为什么不算停更`}
         items={[
-          t`最后一根落后全市场最新（${coverage.market.latest ?? '—'}，本机所有 A 股日 K 里最晚的一天）${issue.behind} 个交易日；按 A 股休市日历数，落后 1 个就算（口径同 TSP 的单标的覆盖）`,
-          ...(issue.state === 'delisting'
-            ? [
-                t`简称「${issue.name ?? '—'}」带退市标识：退市整理期，交易所在收尾，不算我们漏了（沪市上市规则 9.6.1：退市整理期简称前冠以「退市」）`,
-              ]
-            : []),
-          ...(issue.state === 'halted'
-            ? [t`最后一根是停牌行（零价，或零成交且开高低收相等），停牌期间不出新的日 K`]
-            : []),
+          t`落后全市场最新 ${issue.behind} 个交易日（最新 ${coverage.market.latest ?? '—'}）`,
+          ...(issue.state === 'delisting' ? [t`「${issue.name ?? '—'}」退市整理期，不算缺失`] : []),
+          ...(issue.state === 'halted' ? [t`最后一根是停牌行`] : []),
           ...(issue.state === 'source-same'
-            ? [
-                sourceEmpty
-                  ? t`向来源问过：来源从这一天起回了空，多半停牌或退市`
-                  : t`向来源问过：来源最新也停在这一天，多半停牌或退市`,
-              ]
+            ? [sourceEmpty ? t`来源回空，多半停牌或退市` : t`来源最新也停在这天，多半停牌或退市`]
             : []),
         ]}
       />
@@ -331,8 +319,8 @@ export function CoverageSection({ state, instrument, info, onShow, chartSymbol }
         <Criteria
           title={t`判据`}
           items={[
-            t`按公告日：截止日已过（截止日当天还能公告，不算）、报告期末不早于上市日、来源里没有这一期已公开的版本，才算缺`,
-            t`截止日：年报次年 4/30、半年报 8/31（《证券法》第七十九条）；一季报 4/30、三季报 10/31（交易所上市规则，沪市 5.2.2）`,
+            t`截止日已过且未公告，才算缺期`,
+            t`截止日：年报 4/30、半年报 8/31、一季报 4/30、三季报 10/31`,
             ...(period.state === 'late' ? [t`有这一期，但首次公告晚于截止日：逾期披露，不算缺`] : []),
           ]}
         />
@@ -384,13 +372,13 @@ export function CoverageSection({ state, instrument, info, onShow, chartSymbol }
         <Criteria
           title={t`判据`}
           items={[
-            t`应有的日子：从最早存的那天到最近一个已定的交易日（${table.reference}，这张表北京时间 ${table.publishedAt} 以后才公布、才存）的 A 股交易日`,
-            t`停更：最晚一天落后 ≥ 1 个交易日。上游只留约 30 个自然日（${tables!.keepFrom} 以前的补不回来）；服务开着会每分钟补保留期里缺的`,
+            t`应有日子到 ${table.reference}（${table.publishedAt} 后公布）`,
+            t`停更：落后 ≥1 个交易日，约 30 天前补不回（${tables!.keepFrom} 前）`,
           ]}
         />
         {recoverable.length > 0 && (
           <div className="kc-coverage-days">
-            <h5>{t`缺的日子（还在上游保留期里，服务会补）`}</h5>
+            <h5>{t`缺的日子（服务会补）`}</h5>
             <p>
               {days(recoverable).map((day) => (
                 <span key={day}>{day}</span>
@@ -425,11 +413,7 @@ export function CoverageSection({ state, instrument, info, onShow, chartSymbol }
     <section className="kc-coverage" aria-label={t`覆盖与停更`} aria-busy={state.running}>
       {head}
       <StatStrip items={stats} label={t`覆盖与停更画像`} />
-      {instrument === null && (
-        <p className="kc-coverage-note kc-data-muted">
-          {t`滞后与财务缺期要问来源，在上面选一个品种才查（全市场逐只问，来源限频要一个多小时）。`}
-        </p>
-      )}
+      {instrument === null && <p className="kc-coverage-note kc-data-muted">{t`选一个品种才查滞后与缺期`}</p>}
       {coverage.stale.length > 0 &&
         group(
           'stale',
@@ -443,7 +427,7 @@ export function CoverageSection({ state, instrument, info, onShow, chartSymbol }
           'excluded',
           'neutral',
           t`不算停更`,
-          t`停牌中、退市整理期、来源也停在这天：不是我们漏了，单列在这里`,
+          t`停牌、退市整理期等，单列在这里`,
           <ul className="kc-health-list">{coverage.excluded.map(staleRow)}</ul>,
         )}
       {lagCheck &&
@@ -452,7 +436,7 @@ export function CoverageSection({ state, instrument, info, onShow, chartSymbol }
           'lag',
           lagCheck.state === 'checked' && lagCheck.behind > 0 ? 'warn' : 'neutral',
           t`滞后（本机比来源）`,
-          t`向这个序列原来的来源取本机最后一根以后的日 K，只认已定版的日子`,
+          t`取最后一根之后的日 K，只认已定版`,
           <ul className="kc-health-list">
             <CoverageRow
               id={`lag|${instrument}`}
@@ -485,8 +469,8 @@ export function CoverageSection({ state, instrument, info, onShow, chartSymbol }
               <Criteria
                 title={t`判据`}
                 items={[
-                  t`向来源取 ${lagCheck.state === 'checked' ? lagCheck.from : '—'} 到现在的日 K；来源最新只认已定版的日子（不晚于 ${coverage.reference}），今天还在走的那根不算`,
-                  t`落后天数按 A 股交易日数；来源回空写「来源没有」，不当 0`,
+                  t`取 ${lagCheck.state === 'checked' ? lagCheck.from : '—'} 到现在的日 K，只认已定版（≤${coverage.reference}）`,
+                  t`按交易日数，来源回空不当 0`,
                 ]}
               />
               <p className="kc-data-muted">
@@ -508,8 +492,8 @@ export function CoverageSection({ state, instrument, info, onShow, chartSymbol }
                 fin.scan.start === null
                   ? t`来源里没有可查的报告期`
                   : fin.scan.start.from === 'listing'
-                    ? t`从上市后第一期（${fin.scan.start.periodEnd}）查起，按公告日与法定截止日`
-                    : t`从来源最早的一期（${fin.scan.start.periodEnd}）查起：上市日不知道，更早的该不该有不知道`,
+                    ? t`从上市后第一期（${fin.scan.start.periodEnd}）查起`
+                    : t`从最早一期（${fin.scan.start.periodEnd}）查起`,
                 <>
                   {shown.length > 0 && (
                     <ul className="kc-health-list">
@@ -536,25 +520,21 @@ export function CoverageSection({ state, instrument, info, onShow, chartSymbol }
                 : fin.state === 'empty'
                   ? t`来源 ${fin.source} 回了空表：没有这只票的报表，不当成 0 期缺`
                   : fin.state === 'no-source'
-                    ? t`这个品种的来源不给财务报表（cn.financials），查不了`
+                    ? t`来源不给财务报表，查不了`
                     : t`来源 ${fin.source} 取不到：${fin.reason}`,
               null,
             ))}
       {tables === null ? (
-        <p className="kc-coverage-note kc-data-muted">
-          {t`没有每日存档（服务没给数据目录，或还没存过）：增强表的覆盖查不了。`}
-        </p>
+        <p className="kc-coverage-note kc-data-muted">{t`没有每日存档，查不了覆盖`}</p>
       ) : tables.items.length === 0 ? (
-        <p className="kc-coverage-note kc-data-muted">
-          {t`每日存档里还没有按交易日存的 cn.* 表（服务开着、收盘 15:05 以后才存）。`}
-        </p>
+        <p className="kc-coverage-note kc-data-muted">{t`还没有每日存档（15:05 后存）`}</p>
       ) : (
         group(
           'tables',
           // 组头的点跟行一样：有一张停更或缺几天就是 warn（同财务一组取行里最重的）
           tables.items.some((item) => tableTone(item) === 'warn') ? 'warn' : 'neutral',
           t`增强表（每日存档）`,
-          t`本机按交易日存下的 cn.* 表：覆盖到哪天、缺哪几天、停更没有`,
+          t`本地存档：覆盖、缺日与停更`,
           <ul className="kc-health-list">{tables.items.map(tableRow)}</ul>,
         )
       )}

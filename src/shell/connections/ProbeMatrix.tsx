@@ -65,11 +65,7 @@ export function ProbeMatrix({ rows, running, now }: { rows: readonly ProbeRow[];
           <th scope="col" className="is-num">
             {t`上次成功`}
           </th>
-          <th
-            scope="col"
-            className="is-num"
-            title={t({ message: '请求口限频（每分钟最多几次）与一次最多几只；本机的源没有限频', context: 'tooltip' })}
-          >
+          <th scope="col" className="is-num" title={t({ message: '每分钟上限与一次只数', context: 'tooltip' })}>
             {t`限频 · 批量`}
           </th>
         </tr>

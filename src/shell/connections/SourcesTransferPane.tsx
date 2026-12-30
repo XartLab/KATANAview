@@ -61,9 +61,7 @@ export function SourcesTransferPane({ controller }: { controller: ConsoleControl
       </header>
       {mode === null && (
         <p className="k-help">
-          {sources.length === 0
-            ? t`还没有按配置接的数据源：在「连接 › 行情数据 › 添加 › 其他 › 自定义 API」里加，或导入别人分享的配置包。`
-            : t`一次勾几份导出成一个 ZIP，token 与凭据样的参数都去掉；导入时逐份预览，只新建，不覆盖已有的。`}
+          {sources.length === 0 ? t`还没有数据源，去添加或导入配置包` : t`勾选导出 ZIP，去掉凭据并预览导入`}
         </p>
       )}
       {notice && (

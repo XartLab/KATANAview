@@ -24,7 +24,7 @@ test('backtest-cost', async ({ page, rig: _rig }) => {
   const basis = lever.locator('[data-cost="basis"]')
   await expect(basis).toHaveText('已重算', { timeout: 60_000 })
   await expect(lever.locator('[data-cost="current"]')).toHaveText('现在 5.0bp')
-  await expect(lever.locator('[data-cost="answer"]')).toContainText(/回不了本|才开始亏|才不亏/)
+  await expect(lever.locator('[data-cost="answer"]')).toContainText(/回不了本|开始亏|就亏/)
   // 策略没填手续费：先按交易所公开的吃单费率算，不拿零成本的结果给人看。
   const details = report.getByRole('button', { name: '运行详情' })
   const costs = report.getByRole('button', { name: '成本口径' })

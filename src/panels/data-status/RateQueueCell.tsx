@@ -31,11 +31,7 @@ export function RateQueueCell({ limiter, unavailable }: { limiter: RateLimiter |
     const failures = cell.failures
     return (
       <span className="kc-data-queue" data-queue="cooling" data-cause={cell.cause}>
-        <Tag
-          tone="warn"
-          outlined
-          title={t`${upstream} 在冷却：${cause}，连续 ${failures} 次失败（${cell.reason}）；冷却期间这个上游的请求直接失败`}
-        >
+        <Tag tone="warn" outlined title={t`${upstream} 冷却中（${cell.reason}）：${cause}，连续失败 ${failures} 次`}>
           {cellText(cell)}
         </Tag>
       </span>
@@ -47,7 +43,7 @@ export function RateQueueCell({ limiter, unavailable }: { limiter: RateLimiter |
       <span
         className="kc-data-queue"
         data-queue="queued"
-        title={t`${upstream}：排队 ${cell.count} 条，最早一条已等 ${waited} 秒；预计还要约 ${cell.seconds} 秒（只算限频，不含上游回应的时间）`}
+        title={t`${upstream}：排队 ${cell.count} 条，已等 ${waited} 秒，预计 ${cell.seconds} 秒`}
       >
         {cellText(cell)}
       </span>

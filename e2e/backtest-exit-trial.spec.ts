@@ -5,7 +5,7 @@ import { openPanel } from './support'
 
 // 回测报告的「止损止盈」页（照 TradesViz 的 Stop Loss / Profit Target Simulator）：行情是测试车道里的模拟 A 股 004998，日线，均线交叉示例策略。
 // 1. 止损止盈都关：试算等于实际（逐项相同），头条写明跟报告的已平仓净盈亏一样；
-// 2. 输入止损 0.5%：被止损平掉的笔数 > 0，试算净盈亏变了，头条改写成「试算…实际…」；
+// 2. 输入止损 0.5%：被止损平掉的笔数 > 0，试算净盈亏变了，头条改写成「试算比实际好/差」；
 // 3. 点格子：整页换成那一组，出现「回到你的设置」，点它回来。
 // 数值与报告的对账在 packages/market/src/backtest-exit-trial.test.ts（关掉止损止盈时合计等于报告）。
 
@@ -59,7 +59,7 @@ test('backtest-exit-trial', async ({ page }) => {
   await stop.click()
   await stop.fill('0.5')
   await stop.press('Enter')
-  await expect(view.locator('[data-trial=headline]')).toContainText('试算净盈亏')
+  await expect(view.locator('[data-trial=headline]')).toContainText('试算比实际')
   await expect(cells(changed, '止损平掉').nth(1)).not.toHaveText('0')
   await expect(cells(compare, '净盈亏').nth(2)).not.toHaveText(actual)
 
@@ -75,7 +75,7 @@ test('backtest-exit-trial', async ({ page }) => {
   const mc = luck.locator('[data-trial=mc]')
   await expect(mc).toHaveAttribute('data-mc-pending', 'false')
   await mc.getByRole('img').hover()
-  await expect(mc.locator('[data-plot-read]')).toContainText(/% 的模拟低于它，.*% 等于，.*% 高于/)
+  await expect(mc.locator('[data-plot-read]')).toContainText(/低于 .*% · 等于 .*% · 高于 .*%/)
 
   // 记录每次可见的标题和曲线，避免只查重算完成后的最后一帧。
   const changes = await mc.evaluateHandle((panel) => {

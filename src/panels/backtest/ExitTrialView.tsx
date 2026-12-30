@@ -84,10 +84,10 @@ export function ExitTrialView({
   const diff = summary.test.net - summary.actual.net
   const count = summary.actual.trades
   const headline = !on
-    ? t`没设止损止盈：这 ${count} 笔的净盈亏 ${signed(summary.actual.net)}，跟报告的已平仓净盈亏一样。`
+    ? t`没设止损止盈：${count} 笔净盈亏 ${signed(summary.actual.net)}，与报告相同。`
     : diff >= 0
-      ? t`这 ${count} 笔上，试算净盈亏 ${signed(summary.test.net)}，实际 ${signed(summary.actual.net)}，好 ${signed(diff)}。`
-      : t`这 ${count} 笔上，试算净盈亏 ${signed(summary.test.net)}，实际 ${signed(summary.actual.net)}，差 ${signed(-diff)}。`
+      ? t`试算比实际好 ${signed(diff)}（${count} 笔）。`
+      : t`试算比实际差 ${signed(-diff)}（${count} 笔）。`
   const outcomeText: Record<TrialOutcome, string> = { stop: t`止损`, target: t`止盈`, kept: t`沿用实际` }
   const pairText = (pair: Pair) =>
     `${pair.stop > 0 ? pair.stop : off}${unit === 'percent' && pair.stop > 0 ? '%' : ''} / ${pair.target > 0 ? pair.target : off}${unit === 'percent' && pair.target > 0 ? '%' : ''}`
@@ -209,7 +209,7 @@ export function ExitTrialView({
         {trial.worstCase > 0 && <span>{t`有 ${trial.worstCase} 笔按最坏情况算`}</span>}
       </p>
       <p className="kc-backtest-note" data-trial="basis">
-        {t`估算：只用持仓期间每根 K 线的开高低，分批买卖按当时的持仓和均价算；同一根里止损止盈都碰到按先止损，但开盘价先于高低价，开盘已越过止盈或止损就按开盘价成交；没碰到的沿用实际离场；手续费、资金费同实际。未平仓 ${trial.untested} 笔不测。`}
+        {t`用持仓期间 K 线高低估算，未平仓 ${trial.untested} 笔不测。`}
       </p>
       <div className="kc-trial-tables">
         <table className="kc-trial-table" data-trial="changed">
@@ -282,7 +282,7 @@ export function ExitTrialView({
       />
       {axes.stops.length > 0 && axes.targets.length > 0 && (
         <>
-          <p className="kc-trial-title">{t`别的止损止盈（格内是相对实际离场的合计变化，点一格整页换成那一组）`}</p>
+          <p className="kc-trial-title">{t`别的止损止盈`}</p>
           <div className="kc-trial-grid" data-trial="grid">
             <MatrixHeat
               columns={axes.targets.map((value, index) => ({

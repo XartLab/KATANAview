@@ -191,7 +191,7 @@ test('「A 股数据」的菜单里用本机通达信：填错看到原因、填
 
   // 不用了：先问一句，确认前路径还在；确认后服务里的路径也删了。
   await menu('不用本机通达信')
-  await expect(page.getByText('通达信的文件不会动')).toBeVisible()
+  await expect(page.getByText('通达信文件不动')).toBeVisible()
   expect((await state(handoff)).state).toBe('ready')
   await page.getByRole('button', { name: '确认删除', exact: true }).click()
   await expect.poll(() => state(handoff)).toEqual({ path: null, state: 'not_configured' })

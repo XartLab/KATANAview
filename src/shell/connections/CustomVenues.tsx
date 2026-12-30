@@ -53,7 +53,7 @@ export function CustomVenues({ client }: { client: CustomSourcesClient }) {
   return (
     <fieldset className="kc-custom-venues">
       <legend>{t`场所`}</legend>
-      <p className="k-help">{t`配置里的 venue 写内置的场所，或在这里登记自己的（大写字母开头，3 到 16 位大写字母与数字）。`}</p>
+      <p className="k-help">{t`登记场所代码（3–16 位大写字母或数字）`}</p>
       {venues !== null && venues.length > 0 && (
         <ul>
           {venues.map((venue) => (

@@ -121,7 +121,7 @@ export function TaskForm({
       label: t`盘前早报（08:30）`,
       draft: {
         name: t`A 股盘前早报`,
-        prompt: t`写今天开盘前的 A 股早报：昨天的盘面（涨停、跌停、炸板、情绪）、题材强弱、今天开盘要看什么。${rules}`,
+        prompt: t`写盘前早报：昨日盘面（涨停、跌停、炸板、情绪）、题材强弱、今日看点。${rules}`,
         trigger: 'cron' as const,
         cron: '30 8 * * 1-5',
         timezone: 'Asia/Shanghai',
@@ -132,7 +132,7 @@ export function TaskForm({
       label: t`收盘后复盘（15:30）`,
       draft: {
         name: t`A 股收盘后复盘`,
-        prompt: t`写今天的 A 股复盘：一句话总结、涨停梯队与封板率、题材轮动、龙虎榜。${rules}`,
+        prompt: t`写今日复盘：一句话总结、涨停梯队与封板率、题材轮动、龙虎榜。${rules}`,
         trigger: 'cron' as const,
         cron: '30 15 * * 1-5',
         timezone: 'Asia/Shanghai',

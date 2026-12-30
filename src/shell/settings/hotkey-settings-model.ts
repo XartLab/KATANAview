@@ -65,7 +65,7 @@ export function rejectHotkey(
   if (def.scope === 'global') {
     const parsed = parseHotkey(keys as HotkeyChord, platform)
     const shown = keysText(keys, platform)
-    if (!parsed.ctrl && !parsed.meta && !parsed.alt) return t`全局快捷键要带 Ctrl、⌘ 或 Alt：${shown} 没有存`
+    if (!parsed.ctrl && !parsed.meta && !parsed.alt) return t`快捷键需带 Ctrl、⌘ 或 Alt：${shown} 未存`
   }
   const clash = hotkeyConflicts(id, [keys], bindings)
   if (clash.length === 0) return null

@@ -92,9 +92,7 @@ export function SourceProbePane({
         <h4>{t`检测`}</h4>
       </header>
       <p className="k-help">
-        {source === undefined
-          ? t`选一个数据源点「重新检测」：本机服务把它的每种数据真取一次，记下结果、耗时和错误原文。非交易时段的实时行情只验连通。`
-          : t`点「重新检测」：本机服务把这个连接配置里的每个数据集真取一次（按配置的 rpm 排队），记下行数、耗时和错误原文。`}
+        {source === undefined ? t`重新检测：逐项取数，非交易时段只验连通` : t`点重新检测，逐项取数记结果`}
       </p>
       {sources && sources.length > 1 && source === undefined && (
         <Segmented

@@ -37,7 +37,7 @@ export const EMAIL_PRESETS: readonly EmailPreset[] = [
     host: 'smtp.qq.com',
     port: 465,
     security: 'ssl',
-    secretHint: msg`QQ 邮箱：设置 → 账号 → 开启「POP3/SMTP 服务」后生成的授权码，不是 QQ 密码。`,
+    secretHint: msg`QQ 邮箱：开 POP3/SMTP 后填授权码（不是密码）。`,
   },
   {
     id: '163',
@@ -45,7 +45,7 @@ export const EMAIL_PRESETS: readonly EmailPreset[] = [
     host: 'smtp.163.com',
     port: 465,
     security: 'ssl',
-    secretHint: msg`163 邮箱：设置 → POP3/SMTP/IMAP → 开启 SMTP 服务后生成的授权码，不是登录密码。`,
+    secretHint: msg`163 邮箱：开 SMTP 后填授权码（不是登录密码）。`,
   },
   {
     id: '126',
@@ -53,7 +53,7 @@ export const EMAIL_PRESETS: readonly EmailPreset[] = [
     host: 'smtp.126.com',
     port: 465,
     security: 'ssl',
-    secretHint: msg`126 邮箱：设置 → POP3/SMTP/IMAP → 开启 SMTP 服务后生成的授权码，不是登录密码。`,
+    secretHint: msg`126 邮箱：开 SMTP 后填授权码（不是登录密码）。`,
   },
   {
     id: 'gmail',
@@ -61,7 +61,7 @@ export const EMAIL_PRESETS: readonly EmailPreset[] = [
     host: 'smtp.gmail.com',
     port: 465,
     security: 'ssl',
-    secretHint: msg`Gmail：Google 账号开两步验证后，在「应用专用密码」里生成的 16 位密码。`,
+    secretHint: msg`Gmail：两步验证后，填 16 位应用专用密码。`,
   },
   {
     id: 'outlook',
@@ -70,7 +70,7 @@ export const EMAIL_PRESETS: readonly EmailPreset[] = [
     port: 587,
     security: 'starttls',
     secretHint: msg`Outlook.com：微软账号的密码或应用密码。`,
-    caveat: msg`微软的帮助页写 Outlook.com 要求 OAuth2 登录，用密码可能发不出去；发不出去就换一个邮箱。`,
+    caveat: msg`Outlook 要求 OAuth2，密码可能发不出；发不出换邮箱。`,
   },
   {
     id: 'office365',
@@ -79,7 +79,7 @@ export const EMAIL_PRESETS: readonly EmailPreset[] = [
     port: 587,
     security: 'starttls',
     secretHint: msg`Microsoft 365：工作账号的密码或应用密码。`,
-    caveat: msg`要管理员给这个邮箱开 SMTP 身份验证；微软在收回密码登录，发不出去先问管理员。`,
+    caveat: msg`需管理员开 SMTP 验证；发不出先问管理员。`,
   },
   {
     id: 'aliyun',
