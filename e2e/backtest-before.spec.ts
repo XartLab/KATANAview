@@ -66,6 +66,8 @@ test('backtest-before-pine', async ({ page, rig: _rig }) => {
   await page.getByRole('menuitem', { name: '隐藏标记' }).click()
   await expect.poll(coloredPixels).toBeLessThan(marked - 10)
   const hidden = await coloredPixels()
+  // 等收起动画走完：动画里再点触发钮，会被当成点菜单外面
+  await expect(page.getByRole('menu')).toHaveCount(0)
   await menu.click()
   await page.getByRole('menuitem', { name: '显示标记' }).click()
   await expect.poll(coloredPixels).toBeGreaterThan(hidden + 10)
