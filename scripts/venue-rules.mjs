@@ -17,7 +17,7 @@ const CCXT = 'https://raw.githubusercontent.com/ccxt/ccxt/master/ts/src/binance.
 // 用 curl：它认系统的代理环境变量
 function get(url) {
   const done = spawnSync('curl', ['-sSfL', '--compressed', '--max-time', '60', url], { maxBuffer: 1 << 28 })
-  if (done.status !== 0) throw new Error(`${url}: ${done.stderr}`)
+  if (done.status !== 0) throw new Error(`${url}: ${done.stderr.toString()}`)
   return done.stdout.toString('utf8')
 }
 const sorted = (rows) => Object.fromEntries(Object.entries(rows).sort(([a], [b]) => (a < b ? -1 : 1)))

@@ -18,9 +18,9 @@ export function pacedAgent(limiter: Limiter, inner?: HttpAgent): HttpAgent {
     // 排队时就取消的，不占名额
     const gone = new AbortController()
     const quit = () => gone.abort()
-    request.once('close', quit)
+    request.once('abort', quit)
     const send = () => {
-      request.off('close', quit)
+      request.off('abort', quit)
       if (request.destroyed) return
       const secureEndpoint = request.protocol === 'https:'
       const target = (secureEndpoint ? secure : plain) as HttpAgent & Accepts
