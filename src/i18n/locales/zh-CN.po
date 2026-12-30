@@ -3540,6 +3540,10 @@ msgstr "「+」新建：新面板加进选中的格子，也能开新标签、�
 msgid "「市场真实热度」的口径（用什么衡量热度、跟人气榜与题材热点有什么不同）还没有出处，也没有可读的来源，所以先不做。人气榜与题材热点已经有。"
 msgstr "「市场真实热度」的口径（用什么衡量热度、跟人气榜与题材热点有什么不同）还没有出处，也没有可读的来源，所以先不做。人气榜与题材热点已经有。"
 
+#: src/shell/connections/ConnectionForm.tsx
+msgid "「读取」默认就勾着；要下单再勾「现货」和「合约」。提现不用勾。"
+msgstr "「读取」默认就勾着；要下单再勾「现货」和「合约」。提现不用勾。"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/mapping.ts
 msgid "service.okx.external.limitPrice"
@@ -6211,8 +6215,8 @@ msgid "SAR 翻到价格下方进多、翻到上方进空（0.02 / 0.02 / 0.2）"
 msgstr "SAR 翻到价格下方进多、翻到上方进空（0.02 / 0.02 / 0.2）"
 
 #: src/shell/connections/ConnectionForm.tsx
-msgid "Secret Key 只显示一次，分别复制粘贴"
-msgstr "Secret Key 只显示一次，分别复制粘贴"
+msgid "Secret Key 只显示这一次：把 API Key 和 Secret Key 分别复制过来。"
+msgstr "Secret Key 只显示这一次：把 API Key 和 Secret Key 分别复制过来。"
 
 #: src/connections/service/exchange-errors.ts
 msgid "Secret 不对（签名没通过）：重新复制 Secret Key，币安只在建 Key 时显示一次。只支持「系统生成（HMAC）」的 Key。"
@@ -12808,14 +12812,14 @@ msgstr "只能改还没接受的条件"
 msgid "只能看"
 msgstr "只能看"
 
-#: src/shell/connections/ConnectionForm.tsx
-msgid "只能看，下单需加交易权限"
-msgstr "只能看，下单需加交易权限"
-
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.readOnlyNote"
 msgstr "只能看，不能下单：要下单请给这把密钥加「交易」权限"
+
+#: src/shell/connections/ConnectionForm.tsx
+msgid "只能看，不能下单：要下单请给这把密钥加「交易」权限。"
+msgstr "只能看，不能下单：要下单请给这把密钥加「交易」权限。"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/account-manager.ts
@@ -16418,10 +16422,6 @@ msgstr "币安"
 #: packages/service/src/exchanges/binance/index.ts
 msgid "service.binance.name"
 msgstr "币安"
-
-#: src/shell/connections/ConnectionForm.tsx
-msgid "币安 API 管理新建，选系统生成（HMAC）"
-msgstr "币安 API 管理新建，选系统生成（HMAC）"
 
 #: src/ledger/csv.ts
 msgid "币安 U 本位永续成交"
@@ -26522,6 +26522,10 @@ msgid "登录 OKX 打开 API 管理新建，练手先切模拟交易"
 msgstr "登录 OKX 打开 API 管理新建，练手先切模拟交易"
 
 #: src/shell/connections/ConnectionForm.tsx
+msgid "登录币安，打开「API 管理」，新建一把，类型选「系统生成（HMAC）」。练手就先切到「模拟交易」再建。"
+msgstr "登录币安，打开「API 管理」，新建一把，类型选「系统生成（HMAC）」。练手就先切到「模拟交易」再建。"
+
+#: src/shell/connections/ConnectionForm.tsx
 msgid "登录的是模拟账户"
 msgstr "登录的是模拟账户"
 
@@ -34943,10 +34947,6 @@ msgstr "默认：装了 uv 用 uv run python，否则 python"
 #: src/shell/settings/TradeArchiveSettings.tsx
 msgid "默认三个品种 30 天约 1 GB"
 msgstr "默认三个品种 30 天约 1 GB"
-
-#: src/shell/connections/ConnectionForm.tsx
-msgid "默认只读，勾现货/合约下单，提现不用勾"
-msgstr "默认只读，勾现货/合约下单，提现不用勾"
 
 #: src/analysis/adapters/EmotionCurvesView.tsx
 msgid "默认四条"

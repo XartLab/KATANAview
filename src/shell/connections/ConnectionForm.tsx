@@ -405,9 +405,9 @@ export function ConnectionForm({
         ]
       : provider === 'binance'
         ? [
-            t`币安 API 管理新建，选系统生成（HMAC）`,
-            t`默认只读，勾现货/合约下单，提现不用勾`,
-            t`Secret Key 只显示一次，分别复制粘贴`,
+            t`登录币安，打开「API 管理」，新建一把，类型选「系统生成（HMAC）」。练手就先切到「模拟交易」再建。`,
+            t`「读取」默认就勾着；要下单再勾「现货」和「合约」。提现不用勾。`,
+            t`Secret Key 只显示这一次：把 API Key 和 Secret Key 分别复制过来。`,
           ]
         : null
   const help = info.help && <p className="k-help">{info.help()}</p>
@@ -492,7 +492,7 @@ export function ConnectionForm({
       )}
       {pasteResult?.canTrade === false && (
         <p className="kc-okx-note" role="status">
-          {t`只能看，下单需加交易权限`}
+          {t`只能看，不能下单：要下单请给这把密钥加「交易」权限。`}
         </p>
       )}
       {bit && (
