@@ -66,7 +66,7 @@ export function Select({
         <SelectValue placeholder={placeholder}>{options.find(([id]) => id === value)?.[1]}</SelectValue>
       </SelectTrigger>
       <DialogOverlay dialog={dialog}>
-        {/* 弹窗套弹窗时，里层比外层高出的那截会被当成「触发器滚没了」而藏掉列表：弹窗里不藏，滚动时组件库自己会关。 */}
+        {/* 弹窗套弹窗时，里层比外层高出的那截会被当成「触发器滚没了」而藏掉列表：弹窗里不藏，列表开着时滚动本来就锁着。 */}
         <SelectContent ref={raiseInDialog} className="k-sel-pop" hideWhenDetached={dialog === null}>
           {options.map(([id, text]) => (
             <SelectItem
