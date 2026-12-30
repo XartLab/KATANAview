@@ -593,6 +593,30 @@ describe('急停不能让还有仓位的账户失去止损（#1991）', () => {
     }
   })
 
+  it('账户推送断着、REST 还通时急停：算法父单也直接在 OKX 撤掉，不列进撤单失败', async () => {
+    const t = await start()
+    const slice = { kind: 'pullback', offsetMode: 'price', offset: '10' }
+    // 跟价要有买一：第一张单触发订 tickers，推一笔再下
+    let placed = await t.placeReady({ price: '50000', slice })
+    await until(() => t.okx.subscriptions.some((item) => item.channel === 'tickers'), '订了 tickers')
+    t.okx.push('tickers', INST, { data: [{ instId: INST, last: '50010', bidPx: '50000', askPx: '50020' }] })
+    for (let i = 0; i < 100 && !placed.ok; i += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 25))
+      placed = await t.placeReady({ price: '50000', slice })
+    }
+    expect(placed.ok, JSON.stringify(placed)).toBe(true)
+    await until(() => !!t.records.orders.get(placed.id!)?.exchangeOrderId, '回撤单已挂上')
+    t.okx.refuseConnections(1000)
+    t.okx.dropSockets()
+    await until(() => t.manager.tradeSession() === null, '推送断开，网关撤不了')
+    const result = await estop(t)
+    expect(result.failed).toEqual([])
+    expect(result.canceled.map((row) => row.id)).toContain(placed.id)
+    const exchangeId = t.records.orders.get(placed.id!)!.exchangeOrderId!
+    const sent = t.okx.account.writes().filter((item) => item.path.includes('cancel'))
+    expect(JSON.stringify(sent)).toContain(exchangeId)
+  })
+
   it('市价买入 0.02 带止盈 65000、止损 58000，成交后急停：两张是交易所的同一项，都留着，不发撤算法单', async () => {
     const t = await start()
     const placed = await t.placeReady({ type: 'market', qty: '0.02', takeProfit: '65000', stopLoss: '58000' })

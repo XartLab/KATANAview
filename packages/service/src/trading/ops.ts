@@ -1047,18 +1047,22 @@ export function createTrading(options: TradingOptions): Trading {
     const localAlgos = new Set<string>()
     const refused = new Map<string, Text | null>()
     for (const order of parents) {
-      localAlgos.add(clientOrderIdOf(order.id))
-      if (order.exchangeOrderId) localAlgos.add(order.exchangeOrderId)
       const result = gate().cancel(order.id, 'ui')
       refused.set(order.id, result.ok ? null : result.message)
+      // 网关没发出去的（推送断着）不算接管，留给下面直接问 OKX 的那一步撤
+      if (!result.ok) continue
+      localAlgos.add(clientOrderIdOf(order.id))
+      if (order.exchangeOrderId) localAlgos.add(order.exchangeOrderId)
     }
     const report = await direct.clear(inFlight(account.id), localAlgos).catch((error: unknown) => {
       log('急停直接问 OKX 出错', error)
       return null
     })
-    if (refused.size) await waitFor(over(account.id, [...refused.keys()]))
-    const fallback = refused
     bookAlgos(account.id, report?.canceled ?? [])
+    // 只等网关真的发出去的；没发出去的不会有回报
+    const sent = [...refused].flatMap(([id, message]) => (message === null ? [id] : []))
+    if (sent.length) await waitFor(over(account.id, sent))
+    const fallback = refused
     if (report && !report.missed.includes('orders')) return { account, report, fallback }
     const orders = attempt('estop: cannot read orders', () => ordersOf(account.id)) ?? []
     const asked = new Set(
