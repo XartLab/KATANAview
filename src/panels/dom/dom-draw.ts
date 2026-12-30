@@ -202,6 +202,8 @@ export function rampColor(ramp: readonly string[], t: number, alpha = 1): string
 }
 
 export type DrawOptions = {
+  queues?: ReadonlyMap<number, readonly { side: 'buy' | 'sell'; remaining: number; price: number }[]>
+  quoteOrders?: boolean
   grid?: ReturnType<typeof domGrid>
   signalRows?: ReadonlyMap<number, DomSignalRow>
   pairTrades?: boolean
@@ -363,9 +365,27 @@ export function drawDom(
           break
         }
         case 'orderCount':
-        case 'mbo':
-          // 聚合深度里没有委托身份和挂单笔数，不能用档数或成交数替代。
+        case 'mbo': {
+          const queue = options.queues?.get(row.index)
+          if (!queue?.length) break
+          if (column.id === 'orderCount') {
+            text(g, String(queue.length), x + span / 2, mid, 'center', palette.text, font, cap)
+            break
+          }
+          let right = x + span - 3
+          g.font = font
+          for (const order of queue) {
+            const amount = order.remaining * (options.quoteOrders ? order.price : 1)
+            const label = formatAmount(amount, amountFormat)
+            const w = g.measureText(label).width + 8
+            if (right - w < x + 2) break
+            g.fillStyle = order.side === 'buy' ? palette.buys : palette.sells
+            g.fillRect(right - w, y + rowHeight - 3, w - 2, 2)
+            text(g, label, right - w / 2, mid, 'center', palette.text, font)
+            right -= w
+          }
           break
+        }
         case 'total':
           if (row.total != null)
             barredText(

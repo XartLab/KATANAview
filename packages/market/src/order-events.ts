@@ -23,6 +23,11 @@ export class OrderEventBook {
   readonly bids = new Map<number, number>()
   readonly asks = new Map<number, number>()
   private readonly orders = new Map<string, Resting>()
+  /** Map 的插入顺序就是委托到达顺序；只复制仍有余量的委托，不暴露可写引用。 */
+  restingOrders() {
+    return Array.from(this.orders, ([id, order]) => ({ id, ...order }))
+  }
+
   private lastSeq = -Infinity
   private lastTime: number | null = null
 
@@ -171,7 +176,7 @@ type BookHandlers = {
   /** 重建完：整本在 book.current 里；history 是开盘到现在的重放结果，queued 是重建期间到的实时事件。rebuild 为真是缺口后的重建。 */
   built(book: Replay, history: OrderBookStep, queued: OrderBookStep, rebuild: boolean): void
   /** 重建好之后的实时一批。 */
-  step(step: OrderBookStep): void
+  step(step: OrderBookStep, book: OrderEventBook): void
   /** 缺口后开始重建：旧盘口作废。 */
   cleared(): void
   status?: FeedStatusListener
@@ -185,7 +190,7 @@ type BookHandlers = {
  * - 续传有缺口（数据源叫重来，或这次订阅还没收到过事件就断线重连，线路没有续传点）：作废旧盘口，整日重取重建。
  * 只有重建好、上游也连着时报 live；其余时候报 live=false 并说原因，不把残缺的盘口显示成已连接。
  */
-function bookStream(
+export function bookStream(
   feed: OrderFeed,
   symbol: string,
   now: () => number,
@@ -253,7 +258,7 @@ function bookStream(
     (events) => {
       received = true
       if (phase === 'loading') backlog.push(...events)
-      else if (phase === 'ready' && openOf) handlers.step(replay(book, events, openOf))
+      else if (phase === 'ready' && openOf) handlers.step(replay(book, events, openOf), book.current)
     },
     (live, message) => {
       const recovered = live && upstream !== null && !upstream.live

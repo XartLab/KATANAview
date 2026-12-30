@@ -55,6 +55,7 @@ import { centerAllDoms, domMenu, domViews, type DomCommands } from './dom-views'
 // 热键与右键菜单照 ATAS Smart DOM（Center / Center All / Clear Current Trades / Clear Depth Changes / Apply Auto Scale /
 // Change Scale / Increase、Decrease Scale）；档距是设置，Ctrl（Cmd）+滚轮在这里换档，不转给 Worker。
 
+import { tradingDayClockOf, type TradingDayClock } from '@katanaview/market/rules'
 import { ladderWindow, useLadderRange } from '../kit/market/use-ladder-range'
 export function DomBody({ ctx }: { ctx: PanelContext }) {
   // 行高、列宽跟全局文字大小走：改了要重渲染。
@@ -85,6 +86,7 @@ export function DomBody({ ctx }: { ctx: PanelContext }) {
       key={symbol}
       ctx={ctx}
       now={source.now}
+      orderDay={feed.getOrderEvents && feed.subscribeOrderEvents ? tradingDayClockOf(instrument, source.now()) : null}
       source={source.id}
       symbol={symbol}
       precision={pricePrecision(instrument)}
@@ -103,6 +105,7 @@ export function DomBody({ ctx }: { ctx: PanelContext }) {
 function DomLadder({
   ctx,
   now,
+  orderDay,
   source,
   symbol,
   precision,
@@ -113,6 +116,7 @@ function DomLadder({
   ctx: PanelContext
   /** 数据源的时钟（倒计时用）。 */
   now: () => number
+  orderDay: TradingDayClock | null
   source: string
   symbol: string
   precision: number
@@ -161,8 +165,22 @@ function DomLadder({
   const pairTrades = settings.flowLayout === 'merged'
   const runningDelta = settings.deltaMode === 'running'
   const hasL3 = columns.some((c) => c.id === 'orderCount' || c.id === 'mbo')
+  const byOrder = hasL3 && !aggregate && orderDay
   const color = (value: unknown) => (typeof value === 'string' && value ? value : undefined)
   const view = (element: HTMLElement): DomView => ({
+    ...(byOrder
+      ? {
+          ordersSource: {
+            day: byOrder,
+            texts: {
+              loading: t`正在从交易日开盘重建逐笔委托盘口`,
+              gap: t`逐笔委托续传有缺口，正在从交易日开盘重建盘口`,
+              failed: t`逐笔委托历史没取到：${'{error}'}。连接恢复后重取`,
+              noDay: t`不知道这个品种的交易日从几点开始，没法从开盘重建盘口`,
+            },
+          },
+        }
+      : {}),
     units: settings.units === 'usd' ? 'usd' : 'base',
     sensitivity: Number(settings.sensitivity),
     step: linked?.step ?? grouping.step,
@@ -374,7 +392,11 @@ function DomLadder({
             </div>
           )}
           {hasL3 && (
-            <div className="kc-canvas-table-status" role="status">{t`当前行情未接入逐笔委托，订单数与 MBO 为空`}</div>
+            <div className="kc-canvas-table-status" role="status">
+              {byOrder
+                ? (status.orderNotice ?? t`逐笔委托重建 · 同价按委托先后显示`)
+                : t`当前行情未接入逐笔委托，订单数与 MBO 为空`}
+            </div>
           )}
           {status.signalTotal && <div className="kc-dom-stats">{status.signalTotal}</div>}
           <div
@@ -427,6 +449,7 @@ function DomLadder({
                 ))}
               </div>
               <PaintSurface
+                key={byOrder ? 'orders' : 'depth'}
                 kind={DOM_PAINTER}
                 source={source}
                 symbol={symbol}

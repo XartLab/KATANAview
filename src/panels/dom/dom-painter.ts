@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import type { DepthUpdate, Trade } from '@katanaview/chart/datafeed'
+import { bookStream, type OrderEventBook, type OrderBookTexts } from '@katanaview/market/order-events'
+import type { TradingDayClock } from '@katanaview/market/rules'
 import { OrderBook } from '@katanaview/chart'
 import { askBucket, bidBucket, groupSide } from '../kit/toolbar/grouping'
 import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint/paint-protocol'
@@ -53,6 +56,7 @@ type DistributiveOmit<T, K extends PropertyKey> = T extends unknown ? Omit<T, K>
 
 /** 主线程算好的画法参数：档位已按品种解析，颜色与字体已从 CSS 变量读出。 */
 export type DomView = {
+  ordersSource?: { day: TradingDayClock; texts: OrderBookTexts }
   linkedTop?: number | undefined
   signalSettings?: Settings
   bestHeight?: number
@@ -102,6 +106,7 @@ export type DomSummary = { bid: [price: number, amount: number] | null; ask: [pr
  * 最近一个点价动作（点、撤、拖；seq 加一才是新的）。
  */
 export type DomStatus = {
+  orderNotice?: string | null
   centerPrice?: number
   alarm?: number
   signalTotal?: string
@@ -238,65 +243,102 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
     signals.reset()
     signalWake = Infinity
   }
-  const stopDepth = env.feed.subscribeDepth!(
-    { symbol: env.symbol },
-    (update) => {
-      if (disposed || (!update.snapshot && book.time === null)) return
-      if (view.signalSettings) signals.depth(book, update)
-      changes.record(book, update)
-      book.apply(update)
-      waitingSnapshot = false
-      now = Math.max(now, update.time)
-      report({ ready: true })
-      env.invalidate()
-    },
-    (live) => {
-      if (disposed) return
-      if (live) {
-        report({ live })
-        return
-      }
-      // 断线后的增量没有基准，丢掉旧快照和停留其上的动作，等下一份整本。
-      waitingSnapshot = true
-      book = new OrderBook()
-      now = 0
-      clearActivity()
-      summaryKey = ''
-      hoverKey = ''
-      cursor = hover = drag = pending = null
-      recenter()
-      report({
-        ready: false,
-        live: false,
-        summary: null,
-        act: null,
-        hover: null,
-        pressure: null,
-        bidTotal: '',
-        askTotal: '',
-        follow: true,
-        ...(status.signalTotal ? { signalTotal: '' } : {}),
-      })
-      env.invalidate()
-    },
-  )
-  const stopTrades = env.feed.subscribeTrades!(
-    { symbol: env.symbol },
-    (trades) => {
-      if (disposed || waitingSnapshot) return
-      if (view.signalSettings) signals.trades(trades)
-      tally.add(trades, { bid: book.bestBid(), ask: book.bestAsk() })
-      changes.trade(trades)
-      for (const trade of trades) now = Math.max(now, trade.time)
-      env.invalidate()
-    },
-    (live) => {
-      if (disposed || live) return
-      clearActivity()
-      if (status.signalTotal) report({ signalTotal: '' })
-      env.invalidate()
-    },
-  )
+  let orders: OrderEventBook | null = null
+  let queues: ReturnType<typeof groupOrders> | undefined
+  let queueStep = 0
+  const onDepth = (update: DepthUpdate) => {
+    queues = undefined
+    if (disposed || (!update.snapshot && book.time === null)) return
+    if (view.signalSettings) signals.depth(book, update)
+    changes.record(book, update)
+    book.apply(update)
+    waitingSnapshot = false
+    now = Math.max(now, update.time)
+    report({ ready: true })
+    env.invalidate()
+  }
+  const depthStatus = (live: boolean) => {
+    if (disposed) return
+    if (live) {
+      report({ live })
+      return
+    }
+    // 断线后的增量没有基准，丢掉旧快照和停留其上的动作，等下一份整本。
+    waitingSnapshot = true
+    book = new OrderBook()
+    now = 0
+    clearActivity()
+    summaryKey = ''
+    hoverKey = ''
+    cursor = hover = drag = pending = null
+    recenter()
+    report({
+      ready: false,
+      live: false,
+      summary: null,
+      act: null,
+      hover: null,
+      pressure: null,
+      bidTotal: '',
+      askTotal: '',
+      follow: true,
+      ...(status.signalTotal ? { signalTotal: '' } : {}),
+    })
+    env.invalidate()
+  }
+  const onTrades = (trades: readonly Trade[]) => {
+    if (disposed || waitingSnapshot) return
+    if (view.signalSettings) signals.trades(trades)
+    tally.add(trades, { bid: book.bestBid(), ask: book.bestAsk() })
+    changes.trade(trades)
+    for (const trade of trades) now = Math.max(now, trade.time)
+    env.invalidate()
+  }
+  const tradeStatus = (live: boolean) => {
+    if (disposed || live) return
+    clearActivity()
+    if (status.signalTotal) report({ signalTotal: '' })
+    env.invalidate()
+  }
+  const { getOrderEvents, subscribeOrderEvents } = env.feed
+  let stop: () => void
+  if (view.ordersSource && getOrderEvents && subscribeOrderEvents) {
+    const { day, texts } = view.ordersSource
+    stop = bookStream(
+      { getOrderEvents: getOrderEvents.bind(env.feed), subscribeOrderEvents: subscribeOrderEvents.bind(env.feed) },
+      env.symbol,
+      env.now,
+      day,
+      texts,
+      {
+        built(state, _history, queued) {
+          orders = state.current
+          onDepth(orders.snapshot() ?? { time: env.now(), snapshot: true, bids: [], asks: [] })
+          onTrades(queued.trades)
+        },
+        step(step, current) {
+          orders = current
+          if (step.depth) onDepth(step.depth)
+          onTrades(step.trades)
+        },
+        cleared() {
+          orders = null
+          queues = undefined
+          depthStatus(false)
+        },
+        status(live, message) {
+          report({ live, orderNotice: message ?? null })
+        },
+      },
+    )
+  } else {
+    const stopDepth = env.feed.subscribeDepth!({ symbol: env.symbol }, onDepth, depthStatus)
+    const stopTrades = env.feed.subscribeTrades!({ symbol: env.symbol }, onTrades, tradeStatus)
+    stop = () => {
+      stopDepth()
+      stopTrades()
+    }
+  }
   let seq = 0
   const emit = (act: DistributiveOmit<DomAction, 'seq'>) => {
     seq += 1
@@ -579,7 +621,13 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
       g.setTransform(size.ratio, 0, 0, size.ratio, 0, 0)
       // 文字对齐整像素要知道像素比（dom-draw 的 text）。
       Object.assign(g, { ratio: size.ratio })
+      if (orders && (!queues || queueStep !== view.step)) {
+        queueStep = view.step
+        queues = groupOrders(orders, view.tick, view.step)
+      }
       drawDom(g, best === null ? [] : rows, columns, {
+        queues,
+        quoteOrders: view.units === 'usd',
         width: size.width,
         height: size.height,
         rowHeight,
@@ -610,9 +658,25 @@ export function createDomPainter(env: PainterEnv, initial: unknown, initialSize:
     dispose() {
       disposed = true
       clearInterval(sweep)
-      stopDepth()
-      stopTrades()
+      stop()
       clearInterval(summarizer)
     },
   }
+}
+
+export function groupOrders(book: OrderEventBook, tick: number, step: number) {
+  const levels = new Map<number, ReturnType<OrderEventBook['restingOrders']>>()
+  // 先按实际报价排，同价维持接收顺序。合档不把较差报价插到队首。
+  const resting = book
+    .restingOrders()
+    .sort((a, b) =>
+      a.side !== b.side ? (a.side === 'buy' ? -1 : 1) : a.side === 'buy' ? b.price - a.price : a.price - b.price,
+    )
+  for (const order of resting) {
+    const index = (order.side === 'buy' ? bidBucket : askBucket)(Math.round(order.price / tick), step)
+    const queue = levels.get(index)
+    if (queue) queue.push(order)
+    else levels.set(index, [order])
+  }
+  return levels
 }
