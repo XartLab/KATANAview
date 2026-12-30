@@ -19,7 +19,7 @@ import {
 } from './ledger-view'
 import { snapshotValuation } from './snapshot-valuation'
 import { useInstrumentPlaces, useLedgerRead, useOwnQuote, usePrices } from './use-ledger'
-import { useMarginViews } from './use-margin-account'
+import { useMarginViews, type MarginViews } from './use-margin-account'
 
 // 仓位簿的输入（台账里的持仓、在途委托、账户、品种规格，加行情与品种目录）。仓位簿与再平衡台（#337）都从这里取，
 // 两张面板的聚合才吃同一份输入，页面上的数不会因为输入不同而分叉。
@@ -44,7 +44,7 @@ const SEP = '\u0000'
 /** extra：除了持仓与在途之外还要行情的品种（再平衡台的目标里还没持有的品种）。 */
 export function usePositionBookInput(
   extra: readonly string[] = [],
-): BookInput & { lotOf: (instrument: string) => ContractLot | null } {
+): BookInput & { margins: MarginViews; lotOf: (instrument: string) => ContractLot | null } {
   const host = usePanelHost()
   // 「今天」每分钟换一次（可卖量跟着日期变；跟交易日志的「现在」同样的刷新）
   const [now, setNow] = useState(() => Date.now())
@@ -75,6 +75,7 @@ export function usePositionBookInput(
   return useMemo(
     () => ({
       ...bundle,
+      margins,
       prices,
       // 回放账户只用回放那一刻的价，跟平仓确认框、回放交易面板同一个价（#336）
       ownQuote,

@@ -73,6 +73,7 @@ import { isSimCnMarketStats, querySimCnMarketStats, simCnMarketStatsSpecs } from
 import { isSimCnCycle, querySimCnCycle, simCnCycleSpecs } from './sim-ashare-cycle.ts'
 import { isSimCnDigest, querySimCnDigest, simCnDigestSpecs } from './sim-ashare-digest.ts'
 import { isSimCnKeyNews, querySimCnKeyNews, simCnKeyNewsSpecs } from './sim-ashare-key-news.ts'
+import { querySimNews, simNewsSpec } from './sim-news.ts'
 import { isSimCnEmotion, querySimCnEmotion, simCnEmotionSpecs, withSimEmotion } from './sim-ashare-emotion.ts'
 import { createSimBull, simBullSpecs } from './sim-ashare-bull.ts'
 import { isBullDataset } from '../exchanges/ashare/bull-history.ts'
@@ -93,6 +94,9 @@ import { ASHARE_VENUES } from '../exchanges/ashare/symbols.ts'
 import { ashareProviderSet, type AshareProvider, type AshareProviderSet } from '../exchanges/ashare/routing.ts'
 import { withPinyin } from '../pinyin.ts'
 import type { SourceAdapter } from '../sources.ts'
+
+// 模拟新闻默认不提供：和用户装的新闻包是同一个数据集，开着会盖掉真新闻。只有演示时设 KATANA_SIM_NEWS=1。
+const simNewsOn = () => process.env.KATANA_SIM_NEWS === '1'
 
 export const SIM_SOURCE_ID = 'sim'
 
@@ -150,6 +154,7 @@ export function simSourceInfo({ barsOnly = false }: { barsOnly?: boolean } = {})
     capabilities,
     datasets: [
       ...simDatasetSpecs(),
+      ...(simNewsOn() ? [simNewsSpec] : []),
       ...simCnPoolSpecs(),
       ...simCnBoardSpecs(),
       ...simCnSnapshotSpecs(),
@@ -291,6 +296,7 @@ export function simAdapter({
           const { code, text } = fault.reason
           throw new WireError('source_error', textOf(text), { code, text })
         }
+        if (simNewsOn() && dataset === simNewsSpec.id) return querySimNews(clock.now(), params)
         // 板块盘中轮动（cn-board-intraday.ts）：模拟源直接造每分钟的板块快照，走同一份派生算法。
         if (isSimCnBoardIntraday(dataset)) return querySimCnBoardIntraday(clock, dataset, params)
         // 临近涨停（cn-near-limit.ts）：几条写死的路。

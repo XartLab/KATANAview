@@ -1155,6 +1155,10 @@ msgstr "台账是旧格式"
 msgid "台账是旧格式，只读"
 msgstr "台账是旧格式，只读"
 
+#: src/panels/ledger-tables/use-today.ts
+msgid "台账暂时不可用，无法核对成交和持仓"
+msgstr "台账暂时不可用，无法核对成交和持仓"
+
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "台账还在加载"
 msgstr "台账还在加载"
@@ -2450,8 +2454,17 @@ msgid "未定版：当日还没收盘，按{lastLabel}估 {0}（{asOfText}），
 msgstr "未定版：当日还没收盘，按{lastLabel}估 {0}（{asOfText}），收盘后定版"
 
 #: src/panels/ledger-tables/position-book.ts
+#: src/panels/ledger-tables/today-model.ts
 msgid "未归属"
 msgstr "未归属"
+
+#: src/panels/ledger-tables/today-model.ts
+msgid "未知交易所"
+msgstr "未知交易所"
+
+#: src/panels/ledger-tables/today-model.ts
+msgid "未知币种"
+msgstr "未知币种"
 
 #: src/panels/ledger-tables/LotRemindersDialog.tsx
 msgid "未设"
@@ -2655,6 +2668,10 @@ msgstr "正在向服务读保证金"
 #: src/panels/ledger-tables/CloseDialog.tsx
 msgid "正在核对会撤哪几张挂单…"
 msgstr "正在核对会撤哪几张挂单…"
+
+#: src/panels/ledger-tables/use-today.ts
+msgid "正在读取台账"
+msgstr "正在读取台账"
 
 #: src/panels/ledger-tables/loss-limits-model.ts
 msgid "正常"

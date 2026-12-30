@@ -72,6 +72,7 @@ import { ResetLayoutDialog } from './workspace/ResetLayoutDialog'
 import { maximizeKeyApplies } from './workspace/maximize-key'
 import { removeWorkspaceFromMine } from './workspace/my-stuff'
 import { PendingQueue } from './agents/PendingQueue'
+import { TodayScope } from './agents/TodayScope'
 // 快速搜索与 ShellDialogs（里面有品种搜索、改周期）不按需加载：在图上直接打字会弹出它们，晚一拍前几个字就漏了
 import { ShellDialogs } from './ShellDialogs'
 import { QuickSearch } from './menus/QuickSearch'
@@ -113,6 +114,7 @@ const openWindow = (id?: string) =>
 
 // 顶栏照 ATAS X：菜单 · 工作区标签（右键：重命名标签 / 关闭 / 克隆，另加我们的「市场」）· + · 固定的面板。
 // 申请窗口锁时顶栏和路由先后更新，工作区与回调没变时不重画旧画布。
+import { peekOpenPending } from './connections/entry-request'
 const WorkspaceCanvas = memo(Canvas)
 
 export function App({ controller, workspaceId }: { controller: ConsoleController; workspaceId: string }) {
@@ -123,6 +125,8 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   const layoutHistory = useSelector(controller.store, (current) => current.layoutHistory)
   // 「恢复默认布局」要确认的那个工作区（#2278）；null 是没在问。
   const [resetId, setResetId] = useState<string | null>(null)
+  const [pendingOpen, setPendingOpen] = useState(peekOpenPending)
+  const openPending = useCallback(() => setPendingOpen(true), [])
   useDerivativesWatch(controller)
   usePendingExpiry(controller)
   const replay = useReplay()
@@ -421,17 +425,26 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   }
   const panelCount = workspace.layout.panes.reduce((sum, pane) => sum + pane.widgets.length, 0)
   const tradingDesk = isTradingDesk(workspace)
+  const hasToday = workspace.layout.panes.some((p) =>
+    p.widgets.some((w) => w.kind === 'today' || w.config.settings.todayView),
+  )
   const canvas = (hiddenPanes: readonly string[] = []) => (
-    <WorkspaceCanvas
-      workspace={workspace}
-      controller={controller}
-      openDialog={showDialog}
-      onOpenWorkspace={openWorkspace}
-      catalogHost={catalogHost}
-      hiddenPanes={hiddenPanes}
-      rememberScene={rememberScene}
-      tradingDesk={tradingDesk}
-    />
+    <TodayScope
+      today={
+        hasToday ? { workspaceId: workspace.id, connections: connectionSummary.rows, controller, openPending } : null
+      }
+    >
+      <WorkspaceCanvas
+        workspace={workspace}
+        controller={controller}
+        openDialog={showDialog}
+        onOpenWorkspace={openWorkspace}
+        catalogHost={catalogHost}
+        hiddenPanes={hiddenPanes}
+        rememberScene={rememberScene}
+        tradingDesk={tradingDesk}
+      />
+    </TodayScope>
   )
 
   const view = (
@@ -628,7 +641,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           onOpen={(connection) => showDialog({ type: 'connections', connection })}
         />
         <SoundToggle controller={controller} onSettings={() => showDialog({ type: 'settings', page: 'sound' })} />
-        <PendingQueue controller={controller} />
+        <PendingQueue controller={controller} open={pendingOpen} setOpen={setPendingOpen} />
         <TradeLockToggle controller={controller} />
         <GlobalEstop
           controller={controller}

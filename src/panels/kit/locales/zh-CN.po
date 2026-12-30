@@ -531,6 +531,10 @@ msgstr "交易日"
 msgid "仅一次"
 msgstr "仅一次"
 
+#: src/panels/kit/today-view.ts
+msgid "今天的只读视图"
+msgstr "今天的只读视图"
+
 #: src/panels/kit/alerts/alerts.ts
 msgid "今天除权除息没查成"
 msgstr "今天除权除息没查成"
