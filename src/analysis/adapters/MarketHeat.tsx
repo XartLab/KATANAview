@@ -3,7 +3,7 @@ import { useInBoardCell } from './board-cell'
 import { useSize } from './use-size'
 import { MarketHeatmap, type HeatmapItem, type MarketHeatmapLabels } from '@katana-ui/react/quant'
 import { useLingui } from '@lingui/react/macro'
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import type { Problem } from '../../i18n/problem'
 import { ReasonText } from '../../ui/ReasonText'
 import { Select } from '../../ui/Select'
@@ -51,7 +51,12 @@ export function MarketHeat({
 }) {
   const { t } = useLingui()
   const [group, setGroup] = useState(groups[0]?.field ?? '')
-  const [host, room] = useSize<HTMLDivElement>()
+  const [measure, room] = useSize<Element>()
+  // 量格子，不量自己：自己的高随画几块变，拿它定画几块会来回跳。
+  const host = useCallback(
+    (node: HTMLDivElement | null) => measure(node && (node.closest('.kc-board-tile-body') ?? node)),
+    [measure],
+  )
   const inBoard = useInBoardCell()
   const { items, byCode } = useMemo(() => {
     const byCode = new Map<string, TableRow>()

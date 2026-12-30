@@ -76,8 +76,7 @@
   display: flex;
   flex: 1;
   gap: var(--space-3);
-  /* 格子矮时先收图，下面的日期条要一直拖得到。 */
-  min-height: 104px;
+  min-height: 160px;
 }
 
 /* 图。 */
@@ -396,5 +395,12 @@
   }
   .kc-bq {
     overflow: visible;
+  }
+  /* 图和日期条都要露全：坐标怎么读收起来（四角已经写了），日期条矮一点。 */
+  .kc-bq-key {
+    display: none;
+  }
+  .kc-bq-days {
+    height: 36px;
   }
 }

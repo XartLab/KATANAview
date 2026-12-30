@@ -509,6 +509,20 @@ test('看板换画法：涨停池表格换成条形榜再换回，刷新后保�
   await expect(page.getByRole('menuitemradio', { name: '贡献条' })).toHaveCount(0)
   await page.getByRole('menuitemradio', { name: '矩形树' }).click()
   await expect(pool.locator('[role="columnheader"]')).toHaveCount(0)
+  // 停得住：矩形树按自己的高定画不画控件，高要是由内容撑的，每帧都在拆了重画。
+  await expect(pool.locator('.k-mheat-cell').first()).toBeVisible()
+  const churn = await pool.evaluate(async (tile) => {
+    let changes = 0
+    const watch = new MutationObserver((records) => (changes += records.length))
+    watch.observe(tile, { childList: true, subtree: true })
+    for (let frame = 0; frame < 30; frame++) await new Promise(requestAnimationFrame)
+    watch.disconnect()
+    return changes
+  })
+  expect(churn).toBeLessThan(30)
+  // 矮格子只画图，控件放大了才有。
+  await pool.hover()
+  await pool.getByRole('button', { name: '放大「涨停池」' }).click()
   const sizes = pool.getByRole('combobox', { name: '大小来自' })
   await expect(sizes).toBeVisible()
   await expect(sizes).toHaveText(/成交额/)
@@ -517,6 +531,7 @@ test('看板换画法：涨停池表格换成条形榜再换回，刷新后保�
   await expect(sizeOptions.filter({ hasText: '成交额' })).toHaveCount(1)
   await expect(sizeOptions.filter({ hasText: /现价|价格/ })).toHaveCount(0)
   await page.keyboard.press('Escape')
+  await pool.getByRole('button', { name: '还原「涨停池」' }).click()
   await choose(pool, '涨停池', '表格（默认）')
   await expect(pool.locator('[role="columnheader"]').first()).toBeVisible()
 

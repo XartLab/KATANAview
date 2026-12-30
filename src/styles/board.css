@@ -1402,6 +1402,22 @@
   width: 100%;
   max-height: 44px;
 }
+/* 云图按自己的高决定画不画控件，所以高只能由格子定：由内容撑的话，画了变高、不画变矮，每帧来回跳。 */
+.kc-board-tile-body .kc-an-stack.is-column:has(> .kc-an-slot .kc-an-heat) {
+  flex: 1 1 0;
+}
+.kc-board-tile-body .kc-an-slot:has(.kc-an-heat) {
+  display: flex;
+  flex: 1 0 0;
+  flex-direction: column;
+  min-height: 120px;
+}
+.kc-board-tile-body .kc-an-heat {
+  flex: 1 1 0;
+}
+.kc-board-tile-body .kc-an-heat > .k-mheat {
+  flex: 1 1 0;
+}
 /* 云图在格子里铺满剩下的高，不再撑到 240px 被格底切掉；板块没有图标，小块不写孤零零一个字，悬停看全名。 */
 .kc-board-tile-body .k-mheat > .k-mheat-plot,
 .kc-board-tile-body .k-mheat .k-mheat-plot {
