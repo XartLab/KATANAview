@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { connectionDialog, showAgents } from './journeys/agent-kit.ts'
 import { expect, test, type Page } from '@playwright/test'
 import { enterApp, openApp } from './enter-app'
 import { laneClient, type Lane } from './lanes'
@@ -66,8 +67,8 @@ test('AI 财务分析：覆盖说明、Agent 写稿、平台取数带报告期�
     await page.getByRole('button', { name: '连接模拟行情' }).click()
     await page.getByRole('button', { name: /个连接/ }).click()
     await page.getByRole('button', { name: '管理连接…' }).click()
-    const dialog = page.getByRole('dialog', { name: '连接管理' })
-    await dialog.getByRole('navigation', { name: '连接分类' }).getByRole('button', { name: 'Agent' }).click()
+    const dialog = connectionDialog(page)
+    await showAgents(dialog)
     await dialog
       .getByRole('list', { name: '对话面板的 Agent' })
       .getByRole('button', { name: '连接 模拟 Agent' })

@@ -2,11 +2,12 @@
 import { useLingui } from '@lingui/react/macro'
 import { Plus } from 'lucide-react'
 import { useSelector } from '@tanstack/react-store'
-import { useState } from 'react'
+import { type ComponentProps, useEffect, useEffectEvent, useState, useSyncExternalStore } from 'react'
 import {
   connectionName,
   customSourceOf,
-  type ConnectionEnv,
+  splitConnections,
+  hasAccount,
   defaultName,
   isLocalPathConnection,
   isOkxPublic,
@@ -16,11 +17,13 @@ import {
   needsSecretsFor,
   newConnection,
   newPublicConnection,
+  providerInfo,
   providerName,
   sourceIdOf,
   type Connection,
 } from '../../connections/connect/connection'
 import { CUSTOM_PROVIDER, providerChoices, testedAt } from '../../connections/connect/connection-list'
+import { isUp } from '../../connections/connect/connection-next'
 import { bitAccount, describeConnection } from '../../connections/connect/connection-state'
 import { createConnectionVault } from '../../connections/connect/connection-vault'
 import { newConnectionId } from '../../connections/connect/connection-actions'
@@ -30,62 +33,95 @@ import { customSourcesClient } from '../../connections/sources/custom-sources'
 import { CUSTOM_PROBE_PATH, sourceProbeClient } from '../../connections/sources/source-probe'
 import { sourceShortName } from '../../connections/connect/connection-view'
 import { useServiceSources } from '../../connections/sources/data-sources'
+import { dataHealthClient } from '../../connections/sources/data-health'
+import { connectDetected, detectedStore, requestDetected, type Detected } from '../../connections/sources/detected'
 import { localService } from '../../connections/service/local-service'
 import { SERVICE_PREFIX } from '../../connections/sources/service-sources'
 import { sourceHealth, testSource } from '../../connections/sources/source-health'
 import { callTdxLocal } from '../../connections/sources/tdx-local'
 import { useTdxLocal } from '../../connections/sources/use-tdx-local'
 import { Button } from '../../ui/Button'
+import { DropdownMenuItem } from '@katana-ui/react'
 import type { ConsoleController } from '../../workspace/store'
 import { AccountSummary } from '../AccountSummary'
 import { announceConnected } from './connected-notice'
 import { ConnectionForm } from './ConnectionForm'
+import { ConnectWindow } from './ConnectWindow'
 import { CustomSourceEditor } from './CustomSourceEditor'
-import { ProviderCards } from './ProviderCards'
+import { PaperAccountForm } from './PaperAccountForm'
+import { PaperAccountRows } from './PaperAccountRows'
+import { ProviderLogo } from './ProviderLogo'
+import { PAPER, ProviderMark } from './ProviderMark'
+import { ProviderPicker, type PickKind } from './ProviderPicker'
 import { ConnectionRow, type TestResult } from './ConnectionRow'
 import { useLocalService, useServiceLink } from './LocalServiceStatus'
 import { useOkxAccount, useServiceSourceInfos } from './use-okx-account'
 import { useConnectionRows } from './use-connection-rows'
 import { addCustomConnection, useCustomSources } from './use-custom-sources'
+import { usePaperAccounts } from './use-paper-accounts'
 import { customContext } from './use-connection-summary'
 
-// 连接窗里的连接列表（#1458，规格 #1455）：一行一个连接，上面有「添加」。没有连接就是空态，不放样本。
-// 添加和设置是一屏的表单；错误写在行内或表单里，不弹单独的对话框。网页版（没有本机服务）存不了 API Key，会写明。
-// 连接窗里没有任何下单入口；实盘要密钥的连接灰着，写开放条件。
+// 连接窗里的连接列表（#1458，规格 #1455）：分两块：交易账户（能下单，本机模拟也在里面）和行情数据（只看价格），各有自己的「添加」。
+// 选交易所、填 Key、改设置都是盖在列表上的窄窗（ConnectWindow）；错误写在行内或表单里。网页版（没有本机服务）存不了 API Key，会写明。
+// 连接窗里没有任何下单入口。
 
 export function ConnectionList({
   controller,
   initialEditing,
   add,
+  picking,
+  onPicking,
   onClose,
 }: {
   controller: ConsoleController
   /** 打开时直接展开设置的那个连接（顶栏状态药丸点的那一行）。 */
   initialEditing?: string | undefined
   /** 打开就进「添加」表单（品种搜索的「添加连接」「无数据源」来的），provider 预选提供方。 */
-  add?: { provider?: string; matching?: 'sandbox' }
+  add?: { provider?: string; paperMarket?: 'ashare' | 'crypto'; matching?: 'sandbox'; market?: true } | undefined
+  /** 正在选提供方（这个窗的「添加」那一页），选的是哪一块；null 是在看列表。 */
+  picking: PickKind | null
+  onPicking: (picking: PickKind | null) => void
   /** 从空态入口（add 打开的）连上以后关掉连接窗，回到原面板。 */
   onClose: () => void
 }) {
   const { t } = useLingui()
   const connections = useSelector(controller.store, (state) => state.prefs.connections)
   const service = useLocalService()
-  const link = useServiceLink()
+  const channelLink = useServiceLink()
   const infos = useServiceSourceInfos()
   const sources = useServiceSources()
   const server = useConnectionRows()
   const account = useOkxAccount()
-  const [adding, setAdding] = useState(add !== undefined)
-  // 添加的第一屏是提供方卡片（#1671）；预选的提供方要填表（密钥或本机路径）时直接进它的表单（免密钥的还是给卡片：点一下就连）。
-  const [pick, setPick] = useState<string | null>(add?.provider && needsForm(add.provider) ? add.provider : null)
-  const [fromCards, setFromCards] = useState(pick === null)
-  const [pickEnv, setPickEnv] = useState<ConnectionEnv | undefined>(undefined)
+  // 添加先选提供方；预选的提供方要填表（密钥或本机路径）时直接进它的表单。
+  const [pick, setPick] = useState<string | null>(
+    add?.paperMarket ? PAPER : add?.provider && needsForm(add.provider) ? add.provider : null,
+  )
+  // 从「在这台电脑上找到了」点开的：表里先填好找到的路径。
+  const [prefill, setPrefill] = useState<Record<string, string> | null>(null)
+  const { detected } = useSyncExternalStore(detectedStore.subscribe, detectedStore.get, detectedStore.get)
+  useEffect(() => {
+    if (picking !== null && service.status === 'connected') void requestDetected(localService.endpoint())
+  }, [picking, service.status])
+  // A 股数据更新到哪天：本机仓库里日 K 最新的一天；仓库是空的、问不到就是 null，那一行只写「已连接」。
+  const [ashareDay, setAshareDay] = useState<string | null>(null)
+  useEffect(() => {
+    if (service.status !== 'connected') return
+    let current = true
+    void dataHealthClient.coverage({}).then((health) => {
+      if (current) setAshareDay(health && health.warehouse !== 'none' ? health.market.latest : null)
+    })
+    return () => {
+      current = false
+    }
+  }, [service.status])
   const [connected, setConnected] = useState<string | null>(null)
+  const [joined, setJoined] = useState<string | null>(null)
   // 从空态入口（账户面板、下单面板的「连接交易账户」）来的：连上就关窗回原面板，用提示告诉人；自己在列表里点「添加」的留在列表里。
   const [fromEntry, setFromEntry] = useState(add !== undefined)
   const succeed = (name: string) => {
     const text = t`已连上 ${name}`
-    if (!fromEntry) return setConnected(text)
+    // 留在列表里的：那一行自己就写着「已连接」，这句只给读屏器。
+    if (!fromEntry) return setJoined(text)
     announceConnected(text)
     onClose()
   }
@@ -95,6 +131,19 @@ export function ConnectionList({
   const [saved, setSaved] = useState<Record<string, string[]>>({})
   const [notice, setNotice] = useState<string | null>(null)
   const { summaries } = useCustomSources(controller)
+  const papers = usePaperAccounts(controller)
+  // 本机进程（策略引擎）存好了只是交给服务去起，起没起来要看服务里这一行：没起来就留在表里说原因，不能先说「已连上」。
+  const [starting, setStarting] = useState<string | null>(null)
+  const linkOf = (id: string | null) => server.rows?.rows.find((item) => item.id === id)?.link
+  const started = connections.find((item) => item.id === starting && isUp(item, linkOf(item.id)))
+  const startedText = started ? t`已连上 ${connectionName(started)}` : null
+  const onStarted = useEffectEvent((text: string) => {
+    announceConnected(text)
+    onClose()
+  })
+  useEffect(() => {
+    if (startedText !== null && fromEntry) onStarted(startedText)
+  }, [startedText, fromEntry])
   // 本地通达信的路径在服务里：有这样的连接才问服务现状（行的灯看它）。
   const tdx = useTdxLocal(connections.some(isLocalPathConnection), service.status === 'connected')
 
@@ -106,12 +155,36 @@ export function ConnectionList({
   const serviceEndpoint = service.status === 'connected' ? localService.endpoint() : null
   const customClient = serviceEndpoint ? customSourcesClient(serviceEndpoint) : null
 
-  const startAdding = () => {
+  // 去选提供方那一页。
+  const startAdding = (kind: PickKind) => {
     setConnected(null)
+    setNotice(null)
     setFromEntry(false)
-    setPick(null)
-    setFromCards(true)
-    setAdding(true)
+    onPicking(kind)
+  }
+  // 直接填这一家的表（「再绑一个」）。
+  const startBinding = (provider: string) => {
+    setConnected(null)
+    setNotice(null)
+    setFromEntry(false)
+    setPrefill(null)
+    setPick(provider)
+  }
+  // 在这台电脑上找到的：能直接连的点了就连；QMT 要先说登录的是模拟还是真账户（不猜），带着找到的命令打开它的表。
+  const connectFound = async (item: Detected) => {
+    setNotice(null)
+    if (providerInfo(item.provider).envRequired) {
+      setPrefill(item.fields)
+      return setPick(item.provider)
+    }
+    const endpoint = localService.endpoint()
+    if (!endpoint) return
+    const result = await connectDetected(endpoint, item, controller.connectionAction)
+    if (!result.ok) return setNotice(result.message)
+    finishAdding()
+    succeed(providerName(item.provider))
+    void server.refresh()
+    void tdx.refresh()
   }
   // 免密钥的卡片：点一下就连上。这个提供方已经有一行的就把那行连上，不再加一行重复的。
   const connectKeyless = (provider: string) => {
@@ -127,7 +200,7 @@ export function ConnectionList({
     const result = controller.connectionAction({ type: 'setOn', id: connection.id, on: true })
     if (!result.ok) return setNotice(result.message)
     setNotice(null)
-    setAdding(false)
+    finishAdding()
     succeed(connectionName(connection))
   }
 
@@ -142,7 +215,7 @@ export function ConnectionList({
     const result = controller.connectionAction({ type: 'setOn', id: connection.id, on: true })
     if (!result.ok) return setNotice(result.message)
     setNotice(null)
-    setAdding(false)
+    finishAdding()
     succeed(connectionName(connection))
   }
 
@@ -259,194 +332,345 @@ export function ConnectionList({
     return result.ok ? null : (result.message ?? t`没有删掉`)
   }
 
-  return (
-    <section className="kc-conn-list" aria-label={t`连接列表`}>
-      <div className="kc-conn-list-head">
-        <p className="kc-conn-lead">{t`每个连接可以同时给行情和交易账户用。`}</p>
-        <Button size="sm" variant="primary" disabled={adding} onClick={startAdding}>
-          <Plus aria-hidden="true" />
-          {t`添加`}
-        </Button>
-      </div>
-      {service.status === 'absent' && (
-        <p className="kc-okx-note is-warn" role="status">
-          {t`网页版存不了 API Key：密钥要交给本机服务加密保存。请用桌面版打开 KATANA；没有 Key 的公开行情不受影响。`}
-        </p>
-      )}
-      {notice && (
-        <p className="kc-okx-note is-error" role="alert">
-          {notice}
-        </p>
-      )}
-      {connected && (
-        <p className="kc-okx-note is-ok" role="status">
-          {connected}
-        </p>
-      )}
-      {adding && pick === null && (
-        <ProviderCards
-          providers={providers}
-          custom={customClient !== null}
-          onCancel={() => setAdding(false)}
-          onPick={(provider, env) => {
-            setPickEnv(env)
-            if (provider === CUSTOM_PROVIDER || (provider !== OKX_PUBLIC_ID && needsForm(provider))) setPick(provider)
-            else connectKeyless(provider)
+  // 关掉窄窗：从选提供方那一页点开的留在那一页，可以换一家。加好了才回列表。
+  const quitAdding = () => setPick(null)
+  const finishAdding = () => {
+    setPick(null)
+    onPicking(null)
+  }
+  const label = providers.find((item) => item.id === pick)?.name ?? (pick ? providerName(pick) : '')
+  const addWindow =
+    pick === null ? null : pick === PAPER ? (
+      <ConnectWindow title={t`开本机模拟账户`} logo={<ProviderLogo provider={PAPER} />} onClose={quitAdding}>
+        <PaperAccountForm
+          controller={controller}
+          initialMarket={add?.paperMarket}
+          onOpened={(id, name) => {
+            // 从下单面板来的：选上这个账户、关窗回去接着下单；自己在表里加的留在表里。
+            if (fromEntry && id) {
+              controller.setTradeAccount(id)
+              return onClose()
+            }
+            finishAdding()
+            setConnected(t`已开本机模拟账户「${name}」，在下单面板里选它就能用。`)
           }}
         />
-      )}
-      {adding && pick === CUSTOM_PROVIDER && customClient && (
-        <section className="kc-conn-form" aria-label={t`添加连接`}>
-          <div className="kc-conn-form-wide">
-            <CustomSourceEditor
-              client={customClient}
-              editing={null}
-              onCancel={() => setPick(null)}
-              onSaved={(saved) => {
-                // 存好的自定义数据源就是列表里的一行，保存即连接（编辑器已经试取通过才存，失败的原因写在表单里、列表不多一行）。
-                setAdding(false)
-                customSourceStore.upsert(saved)
-                addCustomConnection(controller, saved.id, saved.name, true)
-                succeed(saved.name)
-              }}
-            />
-          </div>
-        </section>
-      )}
-      {adding && pick !== null && pick !== CUSTOM_PROVIDER && (
+      </ConnectWindow>
+    ) : pick === CUSTOM_PROVIDER ? (
+      customClient && (
+        <ConnectWindow title={t`自定义 API`} wide onClose={quitAdding}>
+          <CustomSourceEditor
+            client={customClient}
+            editing={null}
+            onCancel={quitAdding}
+            onSaved={(saved) => {
+              // 存好的自定义数据源就是列表里的一行，保存即连接（编辑器已经试取通过才存，失败的原因写在表单里、列表不多一行）。
+              finishAdding()
+              customSourceStore.upsert(saved)
+              addCustomConnection(controller, saved.id, saved.name, true)
+              succeed(saved.name)
+            }}
+          />
+        </ConnectWindow>
+      )
+    ) : (
+      <ConnectWindow
+        title={
+          add?.matching && pick === add.provider
+            ? t`用本机模拟试跑`
+            : hasAccount(pick)
+              ? t`绑定 ${label} 账户`
+              : t`连接 ${label}`
+        }
+        logo={<ProviderLogo provider={pick} />}
+        onClose={quitAdding}
+      >
         <ConnectionForm
+          key={pick}
           mode={{
             kind: 'add',
             provider: pick,
-            ...(pickEnv ? { env: pickEnv } : {}),
             ...(add?.matching && pick === add.provider ? { matching: add.matching } : {}),
+            ...(prefill ? { prefill } : {}),
           }}
           providers={providers}
           vault={vaultState}
           controller={controller}
-          onCancel={() => (fromCards ? setPick(null) : setAdding(false))}
+          onPaper={() => setPick(PAPER)}
           onDone={(id, warnings) => {
-            setAdding(false)
+            finishAdding()
             setSaved((current) => ({ ...current, [id]: warnings }))
             const row = controller.store.state.prefs.connections.find((item) => item.id === id)
             if (row?.provider === 'bit') setConnected(t`BIT 美股配置已保存，连接状态见下方。`)
+            else if (row && !isUp(row, linkOf(id))) setStarting(id)
             else if (row) succeed(connectionName(row))
             void server.refresh()
             void tdx.refresh()
           }}
         />
-      )}
-      {connections.length === 0 && !adding ? (
-        <div className="kc-conn-empty" role="status">
-          <b>{t`还没有连接`}</b>
-          <p>{t`点「添加」，选一个提供方就能连。`}</p>
-        </div>
+      </ConnectWindow>
+    )
+
+  const edited = connections.find((item) => item.id === editing && !isOkxPublic(item))
+  const editedCustom = edited ? customSourceOf(edited) : null
+  const editedSummary = summaries?.find((item) => item.id === editedCustom)
+  const editWindow = !edited ? null : editedCustom !== null ? (
+    editedSummary &&
+    customClient && (
+      <ConnectWindow title={t`设置 ${edited.name}`} wide onClose={() => setEditing(null)}>
+        <CustomSourceEditor
+          client={customClient}
+          editing={editedSummary}
+          onSaved={(saved) => {
+            setEditing(null)
+            customSourceStore.upsert(saved)
+            controller.connectionAction({ type: 'update', id: edited.id, patch: { name: saved.name } })
+          }}
+          onChanged={(changed) => customSourceStore.upsert(changed)}
+          onCancel={() => setEditing(null)}
+          probe={serviceEndpoint ? sourceProbeClient(serviceEndpoint, CUSTOM_PROBE_PATH) : undefined}
+        />
+      </ConnectWindow>
+    )
+  ) : needsForm(edited.provider) ? (
+    <ConnectWindow
+      title={t`${connectionName(edited)} 设置`}
+      logo={<ProviderLogo provider={edited.provider} />}
+      onClose={() => setEditing(null)}
+    >
+      <ConnectionForm
+        mode={{ kind: 'edit', connection: edited }}
+        providers={providers}
+        vault={vaultState}
+        controller={controller}
+        test={tests[edited.id] ?? null}
+        testing={testing === edited.id}
+        onTest={() => void runTest(edited)}
+        onDone={(id, newWarnings) => {
+          setEditing(null)
+          setSaved((current) => ({ ...current, [id]: newWarnings }))
+          void server.refresh()
+          void tdx.refresh()
+        }}
+      />
+    </ConnectWindow>
+  ) : null
+
+  if (picking !== null)
+    return (
+      <div className="kc-conn-scroll">
+        {service.status === 'absent' && <NoServiceNote />}
+        {notice && (
+          <p className="kc-okx-note is-error" role="alert">
+            {notice}
+          </p>
+        )}
+        <ProviderPicker
+          kind={picking}
+          found={(detected ?? []).filter((item) => !connections.some((own) => own.provider === item.provider))}
+          onFound={(item) => void connectFound(item)}
+          providers={providers}
+          custom={customClient !== null}
+          added={connections
+            .filter((item) => !needsSecretsFor(item))
+            .map((item) => (isOkxPublic(item) ? OKX_PUBLIC_ID : item.provider))}
+          onPick={(provider) => {
+            setNotice(null)
+            setPrefill(null)
+            if (provider === PAPER || provider === CUSTOM_PROVIDER || needsForm(provider)) setPick(provider)
+            else connectKeyless(provider)
+          }}
+        />
+        {addWindow}
+      </div>
+    )
+
+  const channelsOf = (connection: Connection) => {
+    const info = infos.find((item) => item.id === connection.provider) ?? null
+    const failure = sources.find((item) => item.id === sourceIdOf(connection))?.failure
+    const row =
+      needsSecretsFor(connection) && server.rows
+        ? (server.rows.rows.find((item) => item.id === connection.id) ?? null)
+        : undefined
+    const heldBy = row?.heldBy ? connections.find((item) => item.id === row.heldBy) : undefined
+    const channels = describeConnection(connection, {
+      service,
+      link: channelLink,
+      info,
+      failure,
+      verifying: testing === connection.id,
+      server: row,
+      holderName: heldBy ? connectionName(heldBy) : undefined,
+      accountLive: account.live,
+      custom: customContext(connection, summaries),
+      local: tdx.state,
+    })
+    return { row, channels }
+  }
+  const row = (
+    connection: Connection,
+    nested: boolean,
+    own: Partial<
+      Pick<ComponentProps<typeof ConnectionRow>, 'connectedText' | 'fixed' | 'menu' | 'extra' | 'onToggle'>
+    > = {},
+  ) => {
+    const { row, channels } = channelsOf(connection)
+    const warnings = [...new Set([...(row?.warnings ?? []), ...(saved[connection.id] ?? [])])]
+    const customId = customSourceOf(connection)
+    const showSummary =
+      connection.provider !== 'bit' && connection.on && row?.active && account.live && account.state !== null
+    return (
+      <ConnectionRow
+        key={connection.id}
+        connection={connection}
+        nested={nested}
+        waiting={row?.heldBy !== undefined}
+        channels={channels}
+        warnings={warnings}
+        uid={row?.uid}
+        equity={showSummary && account.state ? usdText(account.state.equityUsd) : undefined}
+        test={tests[connection.id] ?? null}
+        testing={testing === connection.id}
+        summary={
+          showSummary && account.state ? (
+            <AccountSummary state={account.state} label={t`${connectionName(connection)} 账户`} />
+          ) : null
+        }
+        onToggle={() => {
+          setConnected(null)
+          // 点了连接 / 断开，之前的测试结果就过时了：收起来。
+          setTests(({ [connection.id]: _gone, ...rest }) => rest)
+          // 重新连上就重新试取一次（连着的自定义 API 的灯看这次的结果）。
+          if (customId !== null && !connection.on) customSourceStore.setProbe(customId, undefined)
+          const result = controller.connectionAction({ type: 'setOn', id: connection.id, on: !connection.on })
+          setNotice(result.ok ? null : (result.message ?? null))
+        }}
+        onRestart={() => {
+          controller.connectionAction({ type: 'setOn', id: connection.id, on: false })
+          const result = controller.connectionAction({ type: 'setOn', id: connection.id, on: true })
+          setNotice(result.ok ? null : (result.message ?? null))
+        }}
+        onAutoConnect={(next) =>
+          controller.connectionAction({ type: 'update', id: connection.id, patch: { autoConnect: next } })
+        }
+        onTest={() => void runTest(connection)}
+        onSettings={() => setEditing(connection.id)}
+        onDelete={() => remove(connection)}
+        {...own}
+      />
+    )
+  }
+
+  const { trading, market, ashare, tdx: localTdx } = splitConnections(connections)
+  // A 股只有一行（2026-12-30 用户定）：默认就在；老的数据目录里没有这条连接，也照样摆着，点「连接」就有。
+  const ashareRow = () => {
+    const base = ashare ?? { ...newConnection({ id: 'ashare', provider: 'ashare' }), on: false }
+    const local = localTdx ? channelsOf(localTdx).channels.market : null
+    return row(base, false, {
+      connectedText: ashareDay === null ? undefined : t`更新到 ${ashareDay.slice(5)}`,
+      fixed: true,
+      ...(ashare ? {} : { onToggle: () => connectKeyless('ashare') }),
+      menu: localTdx ? (
+        <>
+          <DropdownMenuItem onSelect={() => setEditing(localTdx.id)}>{t`本机通达信设置…`}</DropdownMenuItem>
+          <DropdownMenuItem
+            onSelect={() => void remove(localTdx).then(setNotice)}
+          >{t`不用本机通达信`}</DropdownMenuItem>
+        </>
       ) : (
-        <ul className="kc-conn-rows">
-          {connections.map((connection) => {
-            const info = infos.find((item) => item.id === connection.provider) ?? null
-            const failure = sources.find((item) => item.id === sourceIdOf(connection))?.failure
-            const row =
-              needsSecretsFor(connection) && server.rows
-                ? (server.rows.rows.find((item) => item.id === connection.id) ?? null)
-                : undefined
-            const heldBy = row?.heldBy ? connections.find((item) => item.id === row.heldBy) : undefined
-            const channels = describeConnection(connection, {
-              service,
-              link,
-              info,
-              failure,
-              verifying: testing === connection.id,
-              server: row,
-              holderName: heldBy ? connectionName(heldBy) : undefined,
-              accountLive: account.live,
-              custom: customContext(connection, summaries),
-              local: tdx.state,
-            })
-            const warnings = [...new Set([...(row?.warnings ?? []), ...(saved[connection.id] ?? [])])]
-            const customId = customSourceOf(connection)
-            const editingCustom = customId === null ? null : (summaries?.find((item) => item.id === customId) ?? null)
-            const showSummary =
-              connection.provider !== 'bit' && connection.on && row?.active && account.live && account.state !== null
-            return (
-              <ConnectionRow
-                key={connection.id}
-                connection={connection}
-                providerLabel={
-                  providers.find((item) => item.id === connection.provider)?.name ?? providerName(connection.provider)
-                }
-                channels={channels}
-                warnings={warnings}
-                uid={row?.uid}
-                test={tests[connection.id] ?? null}
-                testing={testing === connection.id}
-                summary={
-                  showSummary && account.state ? (
-                    <AccountSummary state={account.state} label={t`${connectionName(connection)} 账户`} />
-                  ) : null
-                }
-                form={
-                  editing !== connection.id ? null : customId !== null ? (
-                    editingCustom && customClient ? (
-                      <CustomSourceEditor
-                        client={customClient}
-                        editing={editingCustom}
-                        onSaved={(saved) => {
-                          setEditing(null)
-                          customSourceStore.upsert(saved)
-                          controller.connectionAction({
-                            type: 'update',
-                            id: connection.id,
-                            patch: { name: saved.name },
-                          })
-                        }}
-                        onChanged={(changed) => customSourceStore.upsert(changed)}
-                        onCancel={() => setEditing(null)}
-                        probe={serviceEndpoint ? sourceProbeClient(serviceEndpoint, CUSTOM_PROBE_PATH) : undefined}
-                      />
-                    ) : null
-                  ) : (
-                    <ConnectionForm
-                      mode={{ kind: 'edit', connection }}
-                      providers={providers}
-                      vault={vaultState}
-                      controller={controller}
-                      onCancel={() => setEditing(null)}
-                      onAddAccount={() => {
-                        setEditing(null)
-                        startAdding()
-                        setPickEnv(undefined)
-                        setPick(connection.provider)
-                      }}
-                      onDone={(id, newWarnings) => {
-                        setEditing(null)
-                        setSaved((current) => ({ ...current, [id]: newWarnings }))
-                        void server.refresh()
-                        void tdx.refresh()
-                      }}
-                    />
-                  )
-                }
-                onToggle={() => {
-                  setConnected(null)
-                  // 点了连接 / 断开，之前的测试结果就过时了：收起来。
-                  setTests(({ [connection.id]: _gone, ...rest }) => rest)
-                  // 重新连上就重新试取一次（连着的自定义 API 的灯看这次的结果）。
-                  if (customId !== null && !connection.on) customSourceStore.setProbe(customId, undefined)
-                  const result = controller.connectionAction({ type: 'setOn', id: connection.id, on: !connection.on })
-                  setNotice(result.ok ? null : (result.message ?? null))
-                }}
-                onAutoConnect={(next) =>
-                  controller.connectionAction({ type: 'update', id: connection.id, patch: { autoConnect: next } })
-                }
-                onTest={() => void runTest(connection)}
-                onSettings={() => setEditing(editing === connection.id ? null : connection.id)}
-                onDelete={() => remove(connection)}
-              />
-            )
-          })}
-        </ul>
-      )}
+        <DropdownMenuItem onSelect={() => startBinding('tdx-local')}>{t`指定本机通达信…`}</DropdownMenuItem>
+      ),
+      extra: local?.status.kind === 'error' && (
+        <p className="kc-okx-note is-error" role="alert">{t`本机通达信：${local.detail || local.text}`}</p>
+      ),
+    })
+  }
+  return (
+    <section className="kc-conn-list" aria-label={t`连接列表`}>
+      <div className="kc-conn-scroll">
+        {service.status === 'absent' && <NoServiceNote />}
+        {notice && (
+          <p className="kc-okx-note is-error" role="alert">
+            {notice}
+          </p>
+        )}
+        {connected && (
+          <p className="kc-okx-note is-ok" role="status">
+            {connected}
+          </p>
+        )}
+        <p className="kc-visually-hidden" role="status">
+          {joined ?? startedText}
+        </p>
+        <section className="kc-conn-block" aria-label={t`交易账户`}>
+          <header>
+            <h3>{t`交易账户`}</h3>
+            <Button size="sm" onClick={() => startAdding('account')} aria-label={t`添加交易账户`}>
+              <Plus aria-hidden="true" />
+              {t`添加`}
+            </Button>
+          </header>
+          {trading.length === 0 && papers.length === 0 ? (
+            <div className="kc-conn-none">
+              <p>{t`绑一个账户就能下单`}</p>
+              <Button variant="primary" onClick={() => startBinding('okx')}>
+                {t`绑定 OKX 账户`}
+              </Button>
+            </div>
+          ) : (
+            <ul className="kc-conn-rows">
+              {trading.map(({ provider, accounts }) => {
+                // 本机进程（策略引擎）不是账户：自己一行。
+                if (providerInfo(provider).process) return accounts.map((item) => row(item, false))
+                const name = providerName(provider)
+                return (
+                  <li className="kc-conn-group" key={provider} aria-label={t`${name} 的账户`}>
+                    <div className="kc-conn-group-head">
+                      <ProviderMark provider={provider} size={32} />
+                      <b>{name}</b>
+                      <Button size="sm" variant="ghost" onClick={() => startBinding(provider)}>
+                        <Plus aria-hidden="true" />
+                        {t`再绑一个`}
+                      </Button>
+                    </div>
+                    <ul className="kc-conn-rows">{accounts.map((item) => row(item, true))}</ul>
+                  </li>
+                )
+              })}
+              <PaperAccountRows controller={controller} accounts={papers} />
+            </ul>
+          )}
+        </section>
+        <section className="kc-conn-block" aria-label={t`行情数据`}>
+          <header>
+            <h3>{t`行情数据`}</h3>
+            <Button size="sm" onClick={() => startAdding('market')} aria-label={t`添加行情数据`}>
+              <Plus aria-hidden="true" />
+              {t`添加`}
+            </Button>
+          </header>
+          <ul className="kc-conn-rows">
+            {market.map((item) => row(item, false))}
+            {ashareRow()}
+          </ul>
+        </section>
+      </div>
+      {addWindow}
+      {editWindow}
     </section>
+  )
+}
+
+const usdText = (value: number | null) =>
+  value === null
+    ? undefined
+    : `$${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+
+function NoServiceNote() {
+  const { t } = useLingui()
+  return (
+    <p className="kc-okx-note is-warn" role="status">
+      {t`网页版存不了 API Key：密钥要交给本机服务加密保存。请用桌面版打开 KATANA。看行情不受影响。`}
+    </p>
   )
 }

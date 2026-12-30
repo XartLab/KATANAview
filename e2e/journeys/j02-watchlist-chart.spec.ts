@@ -305,7 +305,7 @@ test('J02 自选与看图', async ({ page, lane: _lane }) => {
     await expect(details.getByTestId('no-source-connectable').filter({ hasText: '新闻：还没有数据源' })).toBeVisible()
     // 灰字行尾的「去连接」真点一下：打开连接管理（#2357 实现决定 3，#2365 审查）。
     await details.getByTestId('no-source-line').getByRole('button', { name: '去连接' }).click()
-    const connections = page.getByRole('dialog', { name: '连接管理' })
+    const connections = page.getByRole('dialog', { name: '连接', exact: true })
     await expect(connections).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(connections).toBeHidden()

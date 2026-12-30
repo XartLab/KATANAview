@@ -1,60 +1,26 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import { useSelector } from '@tanstack/react-store'
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { engineProcessStore, requestEngineProcess, engineStageText } from '../../connections/service/engine-process'
-import { localService } from '../../connections/service/local-service'
+import { useRef, useState } from 'react'
+import { engineStageText, type EngineProcessPhase } from '../../connections/service/engine-process'
 import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
-import { usePanelHost } from '../kit/host'
-import { engineProcessPhase, type EngineProcessPhase } from './run-center-model'
+import { useEngineProcess } from '../kit/use-engine-process'
 
 // 运行中心头上起停引擎进程（#3198 判据 5）：就是「策略引擎」连接的连上 / 断开（本机服务起进程、整棵收掉），
 // 不另开旁路。跟「停止引擎」是两回事：那个叫节点停开仓、进程照跑；这个把进程关掉。
 
-/** 起停中问得勤一点，跑稳了放慢（起步值，待定）。 */
-const BUSY_POLL_MS = 2000
-const STEADY_POLL_MS = 10_000
-
 export function EngineProcessControl() {
-  const host = usePanelHost()
-  const connection = useSelector(host.store, (state) =>
-    state.prefs.connections.find((item) => item.provider === 'engine'),
-  )
-  const { row } = useSyncExternalStore(engineProcessStore.subscribe, engineProcessStore.get, engineProcessStore.get)
-  const status = () => localService.get().status
-  const service = useSyncExternalStore(localService.subscribe, status, status)
-  const [failure, setFailure] = useState('')
-  const on = connection?.on === true
-  const phase = engineProcessPhase(on, row)
-  const configured = connection !== undefined
-  useEffect(() => {
-    if (!configured || service === 'checking') return
-    const every = phase === 'running' || phase === 'off' ? STEADY_POLL_MS : BUSY_POLL_MS
-    const ask = () => void requestEngineProcess(localService.endpoint(), undefined, undefined, 0)
-    ask()
-    const timer = setInterval(ask, every)
-    return () => clearInterval(timer)
-  }, [configured, service, phase])
-  if (!connection) return null
-
-  const set = (next: boolean) => {
-    const result = host.connectionAction({ type: 'setOn', id: connection.id, on: next })
-    setFailure(result.ok ? '' : (result.message ?? ''))
-  }
+  const engine = useEngineProcess()
+  if (!engine) return null
   return (
     <EngineProcessView
-      phase={phase}
-      failure={failure}
-      step={engineStageText(row?.stage)}
-      reason={row?.reason}
-      onStart={() => set(true)}
-      onStop={() => set(false)}
-      // 连接还记着「连着」而进程起不来：断开再连，服务重新起一次。
-      onRetry={() => {
-        set(false)
-        set(true)
-      }}
+      phase={engine.phase}
+      failure={engine.failure}
+      step={engineStageText(engine.row?.stage)}
+      reason={engine.row?.reason}
+      onStart={engine.start}
+      onStop={engine.stop}
+      onRetry={engine.restart}
     />
   )
 }

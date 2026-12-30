@@ -4,7 +4,12 @@ import { I18nProvider } from '@lingui/react'
 import { renderToString } from 'react-dom/server'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import type { EngineState, EngineStore } from '../../connections/service/engine'
-import { requestEngineProcess, resetEngineProcess } from '../../connections/service/engine-process'
+import {
+  engineProcessPhase,
+  requestEngineProcess,
+  resetEngineProcess,
+  type EngineProcessPhase,
+} from '../../connections/service/engine-process'
 import { activateLocale, i18n } from '../../i18n/i18n'
 import { docHeadings } from '../../ui/Markdown'
 import { CATALOG_ITEMS } from '../catalog'
@@ -18,8 +23,6 @@ import { RunCenterBody } from './RunCenterBody'
 import {
   catalogRows,
   engineIdle,
-  engineProcessPhase,
-  type EngineProcessPhase,
   planRows,
   recentFills,
   recentInterventions,

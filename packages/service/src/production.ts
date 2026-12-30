@@ -432,7 +432,7 @@ export function createProductionSources({
         },
         engineProcess.channel,
       ),
-      detect: createDefaultDetection(log, ['qmt', 'engine']).list,
+      detect: createDefaultDetection(log, ['qmt', 'engine', 'tdx-local']).list,
       log,
     }),
     network,
