@@ -46,6 +46,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react'
+import { flushSync } from 'react-dom'
 import { formatDate } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { datasetZone, type DisplayZone } from '../../time/zone'
@@ -864,6 +865,8 @@ export function DataTable({
         }
         // 用键盘进到表里就全挂上：方向键、End 要走得到最后一行。
         onFocus={stacked ? (event) => event.target.matches(':focus-visible') && mountAll() : undefined}
+        // 先用鼠标点了一行、再按键：焦点早就在表里，不会再报一次。赶在表自己处理这个键之前同步挂全，End 才到得了底。
+        onKeyDownCapture={stacked && budget !== Number.POSITIVE_INFINITY ? () => flushSync(mountAll) : undefined}
         onDoubleClick={canPreview ? (event) => previewFrom(event.target) : undefined}
         onKeyDown={
           canPreview
