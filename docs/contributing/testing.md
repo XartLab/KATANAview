@@ -18,6 +18,11 @@
   Windows 上要用 `pnpm test:quick` 启动（直接 `node scripts/test-quick.mjs` 拿不到 pnpm 的路径，会直接退出说明）。
 - **单个功能的验收命令写在[功能表](../product/features.md)备注里**，按功能名查：`pnpm decisions "止盈止损"`。例：止盈止损
   `pnpm test:exits`（A 股、永续两个市场的模拟盘）。
+- **止盈止损的随机测试**（[exits.hegel.test.ts](../../packages/service/src/trading/exits.hegel.test.ts)）：[Hegel](https://hegel.dev/typescript) 随机排「开、加、平、改、撤、断线、急停」，
+  跑在假币安、假 OKX、模拟盘上，每一步拿交易所上实际挂着的单跟用户要的比；动作和性质在 [exits-machine.ts](../../packages/service/src/dev/exits-machine.ts)。
+  红了会缩到最短的几步，照着写一条固定用例再修；反例记在本机 `.hegel/`，重跑先试它。每个场子 30 例，列在慢测试里，快门禁只在改到它自己时跑；
+  改止盈止损的大块时多跑一些：`EXITS_CASES=500 pnpm vp test run packages/service/src/trading/exits.hegel.test.ts`。
+  性质不许为了变绿放宽：要么是真问题，要么写明依据（哪段代码、哪条规则）。
 - **机器忙时也要稳**（#3624，不靠重试、不放长等待）：
   - 单测里起开发服务器加真浏览器的，起好以后先用 [warmUp](../../src/ui/browser-test-support.ts) 打开一次：第一次编译算准备工作，在 `beforeAll` 里做完。
   - 假 HTTP 服务器用 [listenFake](../../packages/service/src/dev/listen-fake.ts) 监听：不主动关空闲连接，测试卡住几秒也不会 `ECONNRESET`。
