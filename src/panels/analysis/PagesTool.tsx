@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { Moon, Sun, Sunrise, type LucideIcon } from 'lucide-react'
-import { createElement, useEffect, useMemo, useRef, useState } from 'react'
+import { createElement, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { applyBoardAction, boardText, pageName, parseBoard } from '../../analysis/board'
 import { isBoardPanel } from '../../analysis/board'
 import type { PanelContext } from '../kit/types'
@@ -27,6 +27,11 @@ export function PagesTool({ ctx }: { ctx: PanelContext }) {
   // 换一页要换掉整屏的格子，一次要算一百多毫秒：先把按钮亮起来画出去，下一帧再换，点下去马上有反应。
   const [going, setGoing] = useState<number | null>(null)
   const frame = useRef(0)
+  // 真换页时读那一刻的版面：点完换页的两帧里还可能点了别的页签，用点击时的版面会把它盖回去。
+  const latest = useRef({ board, dispatch: ctx.dispatch })
+  useLayoutEffect(() => {
+    latest.current = { board, dispatch: ctx.dispatch }
+  })
   useEffect(() => () => cancelAnimationFrame(frame.current), [])
   if (!board?.pages) return null
   const current = going ?? board.page ?? 0
@@ -36,11 +41,10 @@ export function PagesTool({ ctx }: { ctx: PanelContext }) {
     frame.current = requestAnimationFrame(() => {
       frame.current = requestAnimationFrame(() => {
         setGoing(null)
-        ctx.dispatch({
-          type: 'set',
-          key: 'board',
-          value: boardText(applyBoardAction(board, { type: 'page', index })),
-        })
+        const { board: now, dispatch } = latest.current
+        if (!now) return
+        const next = applyBoardAction(now, { type: 'page', index })
+        if (next !== now) dispatch({ type: 'set', key: 'board', value: boardText(next) })
       })
     })
   }
