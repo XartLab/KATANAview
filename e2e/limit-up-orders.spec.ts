@@ -173,9 +173,9 @@ test('打板走一遍：规则选票写草稿，人点了才下到模拟账户�
   await test.step('5. 10:50 打开的那只成交，封死的那只还排着；到收盘没成交的撤掉。', async () => {
     // 打开前五秒：行情推过几笔了，两只都还排着（没有提前成交）
     await setTime(page, lane, at('2026-11-03T10:49:50'))
-    await expect(page.getByText('UTC 02:49:50')).toBeVisible()
+    await expect(page.locator('.kc-desk-clock')).toContainText('02:49:50')
     await setTime(page, lane, at('2026-11-03T10:49:55'))
-    await expect(page.getByText('UTC 02:49:55')).toBeVisible()
+    await expect(page.locator('.kc-desk-clock')).toContainText('02:49:55')
     await expect(placed.getByText('排着队，还没成交')).toHaveCount(2)
     await walk(page, lane, at('2026-11-03T10:49:55'), 5_000, () =>
       expect(row(OPENED)).toContainText(/\d00 股 × [\d.]+.*还没到/, { timeout: 1_500 }),
