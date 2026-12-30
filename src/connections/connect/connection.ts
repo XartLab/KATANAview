@@ -298,11 +298,14 @@ export function splitConnections(connections: readonly Connection[]): {
   const market: Connection[] = []
   for (const item of connections) {
     if (item.provider === 'ashare') {
-      ashare ??= item
+      // 正常只有一条（合成「A 股数据」那一行）；手改或导入出多条的，多出来的照普通行列着，能看能删。
+      if (ashare === null) ashare = item
+      else market.push(item)
       continue
     }
     if (isLocalPathConnection(item)) {
-      tdx ??= item
+      if (tdx === null) tdx = item
+      else market.push(item)
       continue
     }
     if (!isTradingProvider(item.provider) || isOkxPublic(item)) {
@@ -318,7 +321,6 @@ export function splitConnections(connections: readonly Connection[]): {
 
 const PROVIDER_ID = /^[a-z][a-z0-9-]{0,31}$/
 const CONNECTION_ID = /^[a-z][a-z0-9-]{0,31}$/
-export const MAX_CONNECTIONS = 50
 const MAX_FIELDS = 8
 
 /** 提供方给人看的名字；不认识的用它的 id。 */
@@ -500,7 +502,6 @@ export function parseConnections(value: unknown): Connection[] | null {
     if (!connection || seen.has(connection.id)) continue
     seen.add(connection.id)
     out.push(connection)
-    if (out.length >= MAX_CONNECTIONS) break
   }
   return out
 }

@@ -2,6 +2,7 @@
 import { t } from '@lingui/core/macro'
 import '../../i18n/i18n'
 import { isMessage } from '@katanaview/market/wire/message'
+import type { Capability } from '@katanaview/market/wire/protocol'
 import { translateText } from '../../i18n/translate-message'
 import { bitKeys, needsSecretsFor, providerInfo, type Connection } from './connection'
 import { draftValues, type FieldDraft } from './connection-list'
@@ -61,8 +62,6 @@ export type ServerConnection = {
   active: boolean
   /** 服务有没有把它连上（界面点了「连接」告诉服务的；服务重启就清零，界面按偏好重新告诉）。 */
   connected: boolean
-  /** 连上了但账户通道在别的连接手里时，占着的那个连接 id（一次只接一个，先连先得）。 */
-  heldBy?: string
   link: string
   reason?: string
   /** 本机进程启动到哪一步（引擎：account / load / gateway / node）。 */
@@ -73,6 +72,8 @@ export type ServerConnection = {
   uid?: string
   /** 带交易或提现权限这类要提醒的话。 */
   warnings: string[]
+  /** 这个连接自己的账户、下单两项能力；服务没给（别家的管理器）就看数据源的声明。 */
+  capabilities?: { account: Capability; trading: Capability }
 }
 
 export type VaultState = { state: 'ready' } | { state: 'unavailable'; reason: string }
@@ -118,16 +119,36 @@ const asClass = (value: unknown, fallback: VaultErrorClass): VaultErrorClass =>
 
 const CONNECTIONS = '/connections'
 
+function parseCapability(value: unknown): Capability | null {
+  if (!isRecord(value) || typeof value.ok !== 'boolean') return null
+  const { reason } = value
+  const why = isRecord(reason) ? text(reason.text) : undefined
+  return {
+    ok: value.ok,
+    ...(isRecord(reason) && typeof reason.code === 'string' && why !== undefined
+      ? { reason: { code: reason.code as NonNullable<Capability['reason']>['code'], text: why } }
+      : {}),
+  }
+}
+
+function parseCapabilities(value: unknown): ServerConnection['capabilities'] {
+  if (!isRecord(value)) return undefined
+  const account = parseCapability(value.account)
+  const trading = parseCapability(value.trading)
+  return account && trading ? { account, trading } : undefined
+}
+
 function parseRow(value: unknown): ServerConnection | null {
   if (!isRecord(value) || typeof value.id !== 'string' || typeof value.link !== 'string') return null
   if (value.stored !== 'ok' && value.stored !== 'unreadable') return null
   const reason = text(value.reason)
+  const capabilities = parseCapabilities(value.capabilities)
   return {
+    ...(capabilities === undefined ? {} : { capabilities }),
     id: value.id,
     stored: value.stored,
     active: value.active === true,
     connected: value.connected === true,
-    ...(typeof value.heldBy === 'string' ? { heldBy: value.heldBy } : {}),
     ...(typeof value.uid === 'string' && value.uid !== '' ? { uid: value.uid } : {}),
     link: value.link,
     ...(reason === undefined ? {} : { reason }),
@@ -233,7 +254,12 @@ export function createConnectionVault(
       const reply = await call('PUT', `/connections/${encodeURIComponent(connection.id)}`, payload(connection, secrets))
       if ('ok' in reply) return reply
       if (reply.status !== 200 || !isRecord(reply.json)) return failure(reply.status, reply.json)
-      return { ok: true, warnings: strings(reply.json.warnings) }
+      // 没有交易权限不在这里提醒：连上以后那一行的交易能力会写原因，说两遍就重复了
+      const warnings = Array.isArray(reply.json.warnings) ? reply.json.warnings : []
+      return {
+        ok: true,
+        warnings: strings(warnings.filter((item) => !(isMessage(item) && item.id === 'service.okx.readOnlyNote'))),
+      }
     },
     async remove(connection) {
       const reply = await call('DELETE', `/connections/${encodeURIComponent(connection.id)}`)

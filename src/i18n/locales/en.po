@@ -6513,10 +6513,6 @@ msgstr "You can export at most {MAX_SOURCES} at a time"
 msgid "一次勾几份导出成一个 ZIP，token 与凭据样的参数都去掉；导入时逐份预览，只新建，不覆盖已有的。"
 msgstr "Export several configs as one ZIP, with tokens and credential-like parameters removed. Imports are previewed one by one and only create new sources; existing ones are never overwritten."
 
-#: src/connections/connect/connection-state.ts
-msgid "一次只能连一个 OKX 账户：「{holder}」断开后才轮到它。"
-msgstr ""
-
 #: src/shell/alerts/WatchFields.tsx
 msgid "一段区间"
 msgstr "A range"
@@ -9070,6 +9066,10 @@ msgstr "For translators: turns on a \"Message ID\" entry in the interface langua
 msgid "做过的脚本、图表模板与工作区：打开、改名、删除；删了能撤销。"
 msgstr "Scripts, chart templates and workspaces you have made: open, rename or delete them; deletions can be undone."
 
+#: src/connections/sources/ashare-history.ts
+msgid "停在 {day}"
+msgstr ""
+
 #: src/ui/StaleNote.tsx
 msgid "停在 {time} · {reason}"
 msgstr "Stopped at {time} · {reason}"
@@ -10990,6 +10990,10 @@ msgstr "Deleted {length, plural, one {# {label} record} other {# {label} records
 msgid "删除 {name}"
 msgstr "Delete {name}"
 
+#: src/shell/connections/ConnectionList.tsx
+msgid "删除 {tdxName}"
+msgstr ""
+
 #. placeholder {0}: row.name
 #: src/shell/workspace/MyStuff.tsx
 msgid "删除：{0}"
@@ -11011,6 +11015,10 @@ msgstr "Delete \"{name}\"? The saved API key is deleted too."
 #: src/shell/connections/ConnectionRow.tsx
 msgid "删除「{name}」？服务里保存的路径也会一起删掉，通达信的文件不会动。"
 msgstr "Delete \"{name}\"? The path saved in the service is removed too; the TDX files are not touched."
+
+#: src/shell/connections/ConnectionList.tsx
+msgid "删除「{tdxName}」？服务里保存的路径也会一起删掉，通达信的文件不会动。"
+msgstr ""
 
 #: src/shell/menus/AddMenu.tsx
 msgctxt "tooltip"
@@ -11788,6 +11796,14 @@ msgstr "Similar days"
 msgid "历史值"
 msgstr "History"
 
+#: src/connections/sources/ashare-history.ts
+msgid "历史日 K 暂时补不上"
+msgstr ""
+
+#: src/connections/sources/ashare-history.ts
+msgid "历史日 K 暂时补不上：{why}"
+msgstr ""
+
 #: src/analysis/adapters/SealBookView.tsx
 msgid "历史日期"
 msgstr "Past date"
@@ -11998,6 +12014,10 @@ msgstr "Failed to fetch {0}: {reason}"
 msgid "取 {FIN_DATASET} 失败：{reason}"
 msgstr ""
 
+#: src/connections/sources/ashare-history.ts
+msgid "取不到"
+msgstr ""
+
 #: src/analysis/use-index-candles.ts
 msgid "取不到 {symbol} 的日 K"
 msgstr "Could not load daily bars for {symbol}"
@@ -12048,6 +12068,7 @@ msgstr "Fetch status"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/shell/alerts/AlertDialog.tsx
+#: src/shell/connections/ConnectionList.tsx
 #: src/shell/connections/ConnectionRow.tsx
 #: src/shell/connections/CustomSourceEditor.tsx
 #: src/shell/connections/PaperAccountRows.tsx
@@ -12541,6 +12562,10 @@ msgstr "Only drafts can be edited"
 #: src/analysis/brief/book.ts
 msgid "只能改还没接受的条件"
 msgstr "Only unaccepted conditions can be edited"
+
+#: src/connections/connect/connection-state.ts
+msgid "只能看"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
@@ -14558,6 +14583,11 @@ msgstr "No archived day is close to this one: widen the tolerance or pick anothe
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.uidUnreadable"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.notConnectable"
 msgstr "This connection cannot connect now: live accounts are not open yet, or the saved key cannot be read"
 
@@ -14703,6 +14733,7 @@ msgstr "Live quotes"
 msgid "service.ashare.cap.quotes"
 msgstr "Live quotes"
 
+#: src/connections/connect/account-names.ts
 #: src/connections/connect/connection.ts
 msgid "实盘"
 msgstr "Live"
@@ -14767,7 +14798,7 @@ msgstr "The key vault is unavailable: {reason}"
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.notActive"
-msgstr "The key is saved. The account channel is currently on another connection (only one at a time)"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/secrets/vault.ts
@@ -15418,6 +15449,11 @@ msgstr "Saved"
 msgid "已保存，不显示；留空不改，两项都清空再保存是删除"
 msgstr "Saved and not shown; leave empty to keep it, clear both fields and save to delete it"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/live.ts
+msgid "service.okx.uidUnconfirmed"
+msgstr ""
+
 #: src/shell/connections/CustomSourceEditor.tsx
 msgid "已保存一份（不再显示），填了就换掉"
 msgstr "One is saved (not shown); enter a new one to replace it"
@@ -16047,6 +16083,7 @@ msgstr "Connected Agents"
 
 #: src/connections/connect/connection-state.ts
 #: src/connections/connect/connection-view.ts
+#: src/connections/sources/ashare-history.ts
 #: src/shell/agents/ChatAgents.tsx
 #: src/shell/connections/ConnectionRow.tsx
 #: src/shell/connections/PaperAccountRows.tsx
@@ -18765,10 +18802,6 @@ msgstr "Layout"
 msgid "排行区间"
 msgstr "Ranking period"
 
-#: src/shell/connections/ConnectionRow.tsx
-msgid "排队中"
-msgstr ""
-
 #: src/analysis/formula-tool.ts
 #: src/analysis/history-tools.ts
 msgid "排除 ST 与北交所"
@@ -20304,6 +20337,10 @@ msgstr "Daily candles unavailable"
 msgid "日 K 没取到，涨跌停价判断不了：{0}"
 msgstr "Daily bars failed to load, limit prices can't be judged: {0}"
 
+#: src/connections/sources/ashare-history.ts
+msgid "日 K 还差 {missing} 天"
+msgstr ""
+
 #: src/connections/sources/dataset-names.ts
 msgid "日 K（按日期区间）"
 msgstr "Daily bars"
@@ -20919,9 +20956,8 @@ msgstr "Updated {size} orders"
 msgid "ledger.prov.updated"
 msgstr "Updated {size} {label} records"
 
-#. placeholder {0}: ashareDay.slice(5)
-#: src/shell/connections/ConnectionList.tsx
-msgid "更新到 {0}"
+#: src/connections/sources/ashare-history.ts
+msgid "更新到 {day}"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -22572,6 +22608,7 @@ msgstr "Simulated"
 
 #: src/analysis/news-source.ts
 #: src/connections/agent/alice-sim.ts
+#: src/connections/connect/account-names.ts
 #: src/connections/connect/connection.ts
 #: src/shell/connections/ConnectionRow.tsx
 msgid "模拟"
@@ -23072,6 +23109,14 @@ msgstr "Waiting for your Agent"
 #: src/analysis/adapters/BullHistoryView.tsx
 msgid "正在算历史牛股"
 msgstr "Computing bull history"
+
+#: src/connections/sources/ashare-history.ts
+msgid "正在补"
+msgstr ""
+
+#: src/connections/sources/ashare-history.ts
+msgid "正在补历史日 K，还差 {missing} 天"
+msgstr ""
 
 #: src/connections/service/engine-process.ts
 msgid "正在装载节点"
@@ -26476,6 +26521,7 @@ msgstr "A deterministic simulated market, not real quotes"
 msgid "确认作废 {0}？"
 msgstr "Revoke {0}?"
 
+#: src/shell/connections/ConnectionList.tsx
 #: src/shell/connections/ConnectionRow.tsx
 #: src/shell/settings/TradeArchiveSettings.tsx
 #: src/shell/settings/TranslationsSettingsPage.tsx
@@ -29688,6 +29734,10 @@ msgstr "Account, positions and orders are read-only; no order placement. Quotes 
 msgid "账户、授权、行情或交易连接已变化"
 msgstr "Account, permissions, market or trading connection changed"
 
+#: src/shell/alerts/external-order-text.ts
+msgid "账户「{name}」：{message}"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/helpers.ts
 msgid "ledger.account.sourceRejectsWrite"
@@ -29803,12 +29853,8 @@ msgid "service.okx.tradingDown"
 msgstr "Account connection lost, so orders cannot be placed"
 
 #: src/connections/connect/connection-state.ts
-msgid "账户通道一次只接一个连接"
-msgstr "The account channel serves one connection at a time"
-
-#: src/connections/connect/connection-state.ts
-msgid "账户通道已被其他连接占用。"
-msgstr "The account channel is in use by another connection."
+msgid "账户通道没有接上"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
@@ -31468,6 +31514,11 @@ msgstr "This Alpaca account already has an active market data stream elsewhere (
 msgid "service.trading.cidReused"
 msgstr "This cid was already used for a different request"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/live.ts
+msgid "service.okx.duplicateAccount"
+msgstr ""
+
 #: src/shell/connections/sources-transfer-texts.ts
 msgid "这个 ZIP 不是数据源配置包"
 msgstr "This ZIP isn't a source config archive"
@@ -32441,10 +32492,6 @@ msgstr "Connect your Agent"
 #: src/shell/connections/ConnectionList.tsx
 msgid "连接列表"
 msgstr "Connection list"
-
-#: src/connections/connect/connection-actions.ts
-msgid "连接太多了，最多 {MAX_CONNECTIONS} 个：先删掉不用的"
-msgstr "Too many connections (at most {MAX_CONNECTIONS}): delete some first"
 
 #: src/connections/connect/connection-registry.ts
 msgid "连接太多了：先删掉不用的"

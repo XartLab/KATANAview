@@ -197,5 +197,13 @@ describe('连接窗的两块', () => {
     expect(market.map((item) => item.id)).toEqual(['binance-public', OKX_PUBLIC_ID, 'bit', 'al'])
     // A 股两条来源合成一行，不在行情里各摆一行
     expect([ashare?.id, tdx?.id]).toEqual(['cn', 't'])
+    // 手改或导入出多条的：第一条合进「A 股数据」，多出来的照普通行列着
+    const extra = splitConnections([
+      at('cn', 'ashare'),
+      at('cn2', 'ashare'),
+      at('t', 'tdx-local'),
+      at('t2', 'tdx-local'),
+    ])
+    expect([extra.ashare?.id, extra.tdx?.id, ...extra.market.map((item) => item.id)]).toEqual(['cn', 't', 'cn2', 't2'])
   })
 })

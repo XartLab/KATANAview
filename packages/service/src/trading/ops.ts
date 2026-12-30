@@ -946,7 +946,11 @@ export function createTrading(options: TradingOptions): Trading {
     return null
   }
   /** 正常下单的路通着：账户通道连着、品种目录读到了。 */
-  const okxReady = () => [...sources].every((source) => source.ready())
+  /** 问的是某个 OKX 账户时只看它自己那条路：别的账户断着不挡它。 */
+  const okxReady = (account: Account | undefined) => {
+    const ref = account?.external?.provider === 'okx' ? account.external.ref : undefined
+    return [...sources].every((source) => source.ready(ref))
+  }
   /** 发给交易所、还没回话的单，等它们有结果：一次急停总共最多等 IN_FLIGHT_MS。返回这一次等没等过。 */
   function inFlight(account: string): () => Promise<boolean> {
     let left = IN_FLIGHT_MS
@@ -1432,7 +1436,7 @@ export function createTrading(options: TradingOptions): Trading {
       tied: canon(tied.gt(0) ? tied : dec('0')),
       orders: sells.map((order) => closeOrderOf(accountId, order)),
       ...(look.missed.length > 0 ? { unread: true as const } : {}),
-      sure: linked && okxReady() && !fillsUnread(accountId),
+      sure: linked && okxReady(estopAccounts().find((item) => item.id === accountId)) && !fillsUnread(accountId),
     }
     return { ask, sells }
   }
@@ -1856,7 +1860,8 @@ export function createTrading(options: TradingOptions): Trading {
         const once = notes.filter((note, index) => notes.findIndex((item) => item.id === note.id) === index)
         return { run: () => result, sent: result, tidy: async () => once }
       }
-      if (partly || down || !okxReady() || rows.some((row) => row.qty === null)) {
+      const holder = estopAccounts().find((item) => item.id === accountId)
+      if (partly || down || !okxReady(holder) || rows.some((row) => row.qty === null)) {
         const result = withCleared(rows.length === 0 ? none : await sendAll(rows), cleared)
         return { run: () => result, sent: result, tidy: () => tidy(current) }
       }

@@ -4,7 +4,6 @@ import { connectionCapabilities, publishCapabilities } from '../../connections/c
 import { useSelector } from '@tanstack/react-store'
 import type { CustomSourceSummary } from '../../connections/sources/custom-sources'
 import {
-  connectionName,
   customSourceOf,
   needsSecretsFor,
   type Connection,
@@ -44,7 +43,6 @@ export function useConnectionSummary(controller: ConsoleController): ConnectionS
         needsSecretsFor(connection) && server.rows
           ? (server.rows.rows.find((item) => item.id === connection.id) ?? null)
           : undefined
-      const heldBy = row?.heldBy ? connections.find((item) => item.id === row.heldBy) : undefined
       return [
         connection.id,
         describeConnection(connection, {
@@ -53,7 +51,6 @@ export function useConnectionSummary(controller: ConsoleController): ConnectionS
           info: infos.find((item) => item.id === connection.provider) ?? null,
           failure: sources.find((item) => item.id === sourceIdOf(connection))?.failure,
           server: row,
-          holderName: heldBy ? connectionName(heldBy) : undefined,
           accountLive: account.live,
           custom: customContext(connection, summaries),
         }),
