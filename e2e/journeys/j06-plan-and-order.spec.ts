@@ -520,3 +520,38 @@ test(
     await expect(account.getByRole('tab', { name: /^仓位/ })).toHaveText(/仓位\s*0/)
   },
 )
+
+// #3625：实盘账户、确认门槛空着（默认）。服务里的 OKX 实盘账户还没有场所、下不了单（#407），这里把服务推给页面的
+// 账户与场所来源从模拟改写成实盘：页面当它是实盘，服务和假 OKX 仍是模拟盘，一张单也到不了真交易所。
+test('J06 实盘账户门槛空着：下单面板点买入先确认，取消就不发单', async ({ page, rig }) => {
+  test.setTimeout(120_000)
+  const ticket = page.getByRole('region', { name: /^下单面板/ })
+  const orderWrites = () => rig.fake.account.writes().filter((item) => item.path === '/api/v5/trade/order')
+  const buy = ticket.getByRole('button', { name: /^买入 0\.01 BTC/ })
+  const dialog = page.getByRole('dialog')
+  await page.routeWebSocket(new RegExp(`^ws://${new URL(rig.handoff.url).host}/`), (socket) => {
+    const server = socket.connectToServer()
+    server.onMessage((message) =>
+      socket.send(typeof message === 'string' ? message.replaceAll('"source":"sim"', '"source":"live"') : message),
+    )
+  })
+
+  await openApp(page)
+  await openDefaultPerp(page)
+  await connectOkx(page)
+  await pickBtcPerp(page)
+  await addPanelInDepthCell(page, '下单面板')
+  await expect(ticket).toContainText('实盘')
+  await ticket.getByRole('button', { name: '市价', exact: true }).click()
+
+  await buy.click()
+  await expect(dialog).toContainText('名义价值')
+  await dialog.getByRole('button', { name: '取消' }).click()
+  await expect(dialog).toHaveCount(0)
+  expect(orderWrites()).toHaveLength(0)
+
+  // 确认以后发出去一张：上面的“没发单”不是因为这条路本来就发不出去
+  await buy.click()
+  await dialog.getByRole('button', { name: '买入', exact: true }).click()
+  await expect.poll(() => orderWrites().length).toBe(1)
+})
