@@ -34,7 +34,7 @@ async function openAgentPage(page: Page, lane: Lane) {
   )
   await page.goto('/agents.html?connections&page=agent&service')
   await page.waitForFunction(() => window.agentsHarness !== undefined)
-  return page.getByRole('dialog', { name: '连接' })
+  return page.locator('.kc-conn')
 }
 
 /** Agent 那头：不带 Origin（Node 的 fetch 不加），Bearer 是 MCP 令牌，连的是服务的 /mcp。 */

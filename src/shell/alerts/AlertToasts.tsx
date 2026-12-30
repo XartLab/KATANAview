@@ -44,6 +44,7 @@ import { foldMerge, onVoiceNotice, type MergeToast, type VoiceNotice } from '../
 import { onPaneFull, openInNewPane, openInNewWorkspace, type PaneFullOffer } from '../workspace/pane-full-notice'
 import { resumeAfterPause, toastsToClose, type QueuedToast } from '../toast-queue'
 import { useOkxAccount } from '../connections/use-okx-account'
+import { externalOrderText } from './external-order-text'
 
 // 告警触发时的弹出提示（#40：界面弹出提示、播放声音）。照 TradingView 的告警弹窗：品种、条件、触发价，几秒后自己收起，
 // 也能点 × 关掉。条目表、进出的过渡都在本文件里自管（原来用 Base UI 的 Toast，换 Radix 后不再依赖它；Radix Toast 的定时与滑动手势我们用不上）。弹的是本机服务的告警簿里新长出来的触发记录（告警镜像，按记录 id 去重），每个标签页都弹；打开页面时记录里已有的不弹。
@@ -268,8 +269,8 @@ function ExternalOrderFeed({ show }: { show: Show }) {
   const { t } = useLingui()
   const alerts = useOkxAccount().state?.alerts
   const seen = useRef<Set<string> | null>(null)
-  const announce = useEffectEvent((message: string) => {
-    show({ title: t`外部下单`, description: message, status: 'warning' }, false)
+  const announce = useEffectEvent((alert: { account?: string; message: string }) => {
+    show({ title: t`外部下单`, description: externalOrderText(alert), status: 'warning' }, false)
   })
   useEffect(() => {
     if (!alerts) return
@@ -280,7 +281,7 @@ function ExternalOrderFeed({ show }: { show: Show }) {
     for (const alert of alerts) {
       if (seen.current.has(alert.id)) continue
       seen.current.add(alert.id)
-      announce(alert.message)
+      announce(alert)
     }
   }, [alerts])
   return null

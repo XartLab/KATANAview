@@ -237,6 +237,7 @@ const review = (): WorkspaceSpec => ({
               {
                 kind: 'chart',
                 group: 'A',
+                symbol: '000001.XSHG',
                 // 分时预设的设置（intraday-preset.ts）：进了分时模式，点日线换日才跟着定位。
                 settings: { timeframe: 'M1', chartType: 'baseline', baselineAtPrevClose: true, axisCountdown: 'off' },
                 title: t`个股分时`,
@@ -288,7 +289,7 @@ export function withFirstScreen(
   }
 }
 
-// 交易所模板的格子：面板都进联动组 A（换一处品种，整个工作区跟着换），品种空着，连上数据源后由图表空态的一键按钮选（同首屏默认工作区）。
+// 交易所模板在 A 组联动。新建时由控制器按已开启的行情源选品种，恢复布局时保留模板原值。
 const cell = (...kinds: PanelKind[]): LayoutSpec => ({ panels: kinds.map((kind) => ({ kind, group: 'A' as const })) })
 const row = (ratio: number, first: LayoutSpec, second: LayoutSpec): LayoutSpec => ({
   split: 'row',
@@ -345,7 +346,7 @@ const tradingDeskLayout = (): LayoutSpec =>
 const wideDeskName = () => t`四格交易`
 
 // OpenMarket 期货页（2026-12-22 实测，#2983）：1108px 中盘口占 332px，左侧主图占 552/752。
-// 盘口贯穿全高，切换底部账户页签不挤压报价梯。沿用 A 组联动，不预填品种。
+// 盘口贯穿全高，切换底部账户页签不挤压报价梯。沿用 A 组联动。
 const orderFlowName = () => t`盘口盯盘`
 
 const CRYPTO_TEMPLATES: readonly WorkspaceTemplate[] = [

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: After the app exits unexpectedly, report how long the strategy engine was down
+time: 2026-12-28T06:15:52+08:00

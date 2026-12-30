@@ -46,7 +46,7 @@ const POSITION_MODE_NAMES: Record<string, Message> = {
  */
 export const SUPPORTED_POSITION_MODES: readonly string[] = ['net_mode', 'long_short_mode']
 
-export function toConfig(raw: OkxAccountConfigRaw): AccountConfig | null {
+export function toConfig(raw: OkxAccountConfigRaw, env: 'demo' | 'live' = 'demo'): AccountConfig | null {
   if (!raw.uid || !raw.posMode) return null
   return {
     uid: raw.uid,
@@ -62,8 +62,8 @@ export function toConfig(raw: OkxAccountConfigRaw): AccountConfig | null {
       .split(',')
       .map((item) => item.trim())
       .filter(Boolean),
-    // 服务只带模拟盘的请求头、连模拟盘的端点；拿实盘密钥来，OKX 会拒绝（50101，环境不符），到不了这里。
-    demo: true,
+    // OKX 的回答里没有环境：以连接的环境为准（密钥与环境不符时 OKX 回 50101，到不了这里）。
+    demo: env === 'demo',
   }
 }
 

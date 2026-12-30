@@ -110,6 +110,16 @@ export function fromPercent(text: string, total: string, step: string) {
   return aligned.gt(0) ? aligned.toFixed() : ''
 }
 
+/** 勾着却还没有价的一边：没填，或按跳数、百分比换不出价。 */
+export const legsWithoutPrice = (row: LevelDraft): Leg[] =>
+  (['stopLoss', 'takeProfit'] as const).filter((leg) => row.text?.[leg] !== undefined && !row[leg].trim())
+
+/** 换单位：框里的数按新单位重写；还没有价的一边留着勾、清空等重填。 */
+export const resetTexts = (row: LevelDraft): LevelDraft => {
+  const legs = legsWithoutPrice(row)
+  return { ...row, text: legs.length ? Object.fromEntries(legs.map((leg) => [leg, ''])) : undefined }
+}
+
 export function splitLevels(draft: ProtectDraft, total: string, step: string): LevelDraft[] {
   const qty = fromPercent('50', total, step)
   const stopLoss = draft.stopLoss.on ? draft.stopLoss.price : ''
@@ -148,6 +158,12 @@ export function planLevels(
         return t`第${n}档数量须为正数并符合最小数量步长`
       const tp = parseDec(row.takeProfit),
         sl = parseDec(row.stopLoss)
+      // 只按有价的发会把另一边悄悄撤掉（#3548 审查）
+      const missing = legsWithoutPrice(row)[0]
+      if (missing)
+        return missing === 'stopLoss'
+          ? t`第${n}档勾了止损，还没填好价格；不要止损就取消勾选`
+          : t`第${n}档勾了止盈，还没填好价格；不要止盈就取消勾选`
       if (!row.takeProfit.trim() && !row.stopLoss.trim()) return t`第${n}档至少填止盈或止损`
       if ((row.takeProfit.trim() && !tp?.gt(0)) || (row.stopLoss.trim() && !sl?.gt(0))) return t`第${n}档的价格要是正数`
       if (dec(spec.tickSize).gt(0) && [tp, sl].some((px) => px && !px.mod(spec.tickSize).isZero()))

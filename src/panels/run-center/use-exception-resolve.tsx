@@ -7,11 +7,20 @@ import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { TextInput } from '../../ui/TextInput'
 import { ExceptionFacts, isDrawdownStop } from './ExceptionFacts'
+import { sameConfirm } from './run-center-model'
 
-/** 确认框开着时单子没变：号和看到的话都一样，并且还能点。 */
-export function sameException(seen: EngineException, latest: readonly EngineException[] | undefined): boolean {
-  const now = latest?.find((item) => item.id === seen.id)
-  return !!now && now.releasable && now.token === seen.token && now.why === seen.why && now.releases === seen.releases
+/**
+ * 回撤停止单的 releases 带现价回撤；token 只由单号和停止台阶算（k-atana drawdown_live.stop_locks），
+ * 停止线改了 token 不换，所以两条线单独对。别的单子话是固定的，逐字对。
+ */
+export function sameException(seen: EngineException, latest: readonly EngineException[] | undefined) {
+  const live = isDrawdownStop(seen)
+  return sameConfirm(
+    seen,
+    latest?.find((item) => item.id === seen.id),
+    (row) => (live ? [row.why, row.stop_pct, row.next_stop_pct] : [row.why, row.releases]),
+    (row) => (live ? row.releases : ''),
+  )
 }
 
 /**
@@ -101,7 +110,11 @@ function ResolveDialog({
   const [reason, setReason] = useState('')
   const [refused, setRefused] = useState(false)
   const state = useSyncExternalStore(store.subscribe, store.get, store.get)
-  const changed = refused || !sameException(seen, state.view?.snapshot?.engine.exceptions)
+  const latest = sameException(seen, state.view?.snapshot?.engine.exceptions)
+  const changed = refused || !latest
+  // 现价数跟着最新一帧走；变了就停在人最后看到的那版。
+  const [shown, setShown] = useState(seen)
+  if (!changed && latest && latest !== shown) setShown(latest)
   const confirm = () => {
     // 点下去这一刻再对一次：画面还没跟上最新一帧时也不发旧的。
     if (!sameException(seen, store.get().view?.snapshot?.engine.exceptions)) return setRefused(true)
@@ -127,7 +140,7 @@ function ResolveDialog({
       }
     >
       <div className="kc-run-attach">
-        <ExceptionFacts row={seen} />
+        <ExceptionFacts row={shown} />
         <label className="kc-field">
           <span>
             <Trans>原因（可不填）</Trans>

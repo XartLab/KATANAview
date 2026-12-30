@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { describe, expect, it } from 'vite-plus/test'
 import {
   QUICK_TEST_FILE_BUDGET,
   argChars,
   brokenListing,
+  byName,
   QUICK_SLOW_SECONDS,
   chunkArgs,
   dropSlow,
@@ -16,6 +17,7 @@ import {
   planRun,
   pnpmCommand,
   readBudget,
+  scansRepo,
   slowIncluded,
   toPosix,
 } from './quick-related.mjs'
@@ -260,5 +262,57 @@ describe('test:quick 的慢测试', () => {
     expect(entries.length).toBeGreaterThan(0)
     expect(entries.filter(([file]) => !existsSync(file)).map(([file]) => file)).toEqual([])
     expect(entries.filter(([, seconds]) => seconds < QUICK_SLOW_SECONDS).map(([file]) => file)).toEqual([])
+  })
+})
+
+describe('test:quick 扫仓库的测试（#3541）', () => {
+  const read = (files: Record<string, string>) => (file: string) => files[file] ?? null
+  const listed = ['scripts/a.test.ts', 'scripts/scan.test.ts']
+
+  it('按源码认：自己扫、经测试辅助模块扫、建了临时目录又扫的都算', () => {
+    const files = {
+      'packages/service/src/site.test.ts': 'mkdtempSync(tmpdir()); readdirSync(here)',
+      'scripts/check.test.ts': "import { run } from './check.mjs'",
+      'scripts/check.mjs': "import { list } from './files.mjs'",
+      'scripts/files.mjs': "execFileSync('git', ['ls-files'])",
+      'src/i18n/names.test.ts': "import { all } from './test-untranslated.ts'",
+      'src/i18n/test-untranslated.ts': "import.meta.glob('../**')",
+    }
+    for (const test of ['packages/service/src/site.test.ts', 'scripts/check.test.ts', 'src/i18n/names.test.ts'])
+      expect(scansRepo(test, read(files)), test).toBe(true)
+  })
+
+  it('不扫的、经产品模块间接扫的、互相引用的辅助模块不算', () => {
+    const files = {
+      'src/a.test.ts': "import { a } from './a.ts'",
+      'src/a.ts': 'readdirSync(dataDir)',
+      'scripts/loop.test.ts': "import './x.mjs'",
+      'scripts/x.mjs': "import './y.mjs'",
+      'scripts/y.mjs': "import './x.mjs'",
+    }
+    expect(scansRepo('src/a.test.ts', read(files))).toBe(false)
+    expect(scansRepo('scripts/loop.test.ts', read(files))).toBe(false)
+  })
+
+  it('仓库里现有的扫描测试认得出来', () => {
+    const source = (file: string) => (existsSync(file) && statSync(file).isFile() ? readFileSync(file, 'utf8') : null)
+    for (const test of [
+      'packages/service/src/site.test.ts',
+      'scripts/root-layout.test.ts',
+      'src/styles/appearance.test.ts',
+    ])
+      expect(scansRepo(test, source), test).toBe(true)
+  })
+
+  it('有改动就跑，不占预算', () => {
+    const plan = planRun({ related: {}, testFiles: [], budget: 1, always: listed })
+    expect(plan.files).toEqual([...listed].sort(byName))
+  })
+
+  it('清单里的测试不挤掉相关测试的预算', () => {
+    const related = { 'src/a.ts': ['src/a.test.ts', 'scripts/scan.test.ts'] }
+    const plan = planRun({ related, testFiles: [], budget: 1, always: ['scripts/scan.test.ts'] })
+    expect(plan.files).toEqual(['scripts/scan.test.ts', 'src/a.test.ts'])
+    expect(plan.partial).toBe(false)
   })
 })

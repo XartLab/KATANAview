@@ -3,6 +3,7 @@
 // 上限本身由引擎存、守、判放宽（instance.limits），这里不算盈亏和回撤。
 // 存档是数据目录下的一个 JSON 文件（原子写：先写临时文件再改名）；读不出来不覆盖原文件，直到人处理。
 
+import { randomUUID } from 'node:crypto'
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import { dirname } from 'node:path'
 import {
@@ -126,10 +127,10 @@ export type InstanceRecords = {
   gaps(id: string, instance: EngineInstance | undefined): EngineLimitGap[]
   /** 实例要求的限额；没有记录是 null。 */
   demandOf(id: string): LimitDemand | null
-  /** 人确认了这些放宽，指令正要发：先记下，引擎报出这个数时才换掉要求。写不成返回原因，那就别发。 */
+  /** 待核对的限额，快照报出目标值时才换掉原要求。 */
   propose(id: string, values: CapChange): string | null
   /** 这个编号现在这份要求的身份；删了重建后不同。 */
-  birthOf(id: string): object | undefined
+  birthOf(id: string): string | undefined
   /** 改限额的指令有了结果：fields 的放宽不再等；applied 是引擎说已经生效的数，要求换成它。写不成返回原因（内存里照新的算，之后再补写）。 */
   settleCaps(id: string, fields: readonly EngineLimitField[], applied: CapChange): string | null
   /** 与引擎的连接断了：再连上的可能是换了账户的引擎。 */
@@ -163,7 +164,7 @@ export function createInstanceRecords({
   /** 最近一帧报没报账户：没报时说不清实例是哪个账户的，不删、不恢复、不改。 */
   let reported = false
   /** 每个编号现在这份要求是哪一次记下的：删了重建就换，旧实例晚到的回执据此认出来。 */
-  const births = new Map<string, object>()
+  const births = new Map<string, string>()
   /** 刚认出来、快照里还没见到在跑的编号：这时帧里没有它不算被删了。 */
   const arriving = new Set<string>()
   const parked = new Map<string, Section>()
@@ -225,7 +226,7 @@ export function createInstanceRecords({
     const { name, demand, launch } = start
     starts = starts.filter((row) => row.name !== name)
     demands = [...demands.filter((row) => row.id !== id), { id, demand, proposed: {}, launch }]
-    births.set(id, {})
+    births.set(id, randomUUID())
     arriving.add(id)
     boundStarts.set(start, id)
     save()
@@ -271,7 +272,7 @@ export function createInstanceRecords({
         const seen = snapshot?.instances.find((item) => item.id === id)
         const short = seen ? gaps(id, seen) : []
         const launch = demands.find((row) => row.id === id)?.launch ?? null
-        out[id] = { launch, ...(short.length > 0 ? { limitsMissing: short } : {}) }
+        out[id] = { birth: births.get(id), launch, ...(short.length > 0 ? { limitsMissing: short } : {}) }
       }
       return out
     },
@@ -356,7 +357,7 @@ export function createInstanceRecords({
     },
     forget(id) {
       demands = demands.filter((row) => row.id !== id)
-      births.set(id, {})
+      births.set(id, randomUUID())
       save()
     },
   }

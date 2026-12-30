@@ -6,7 +6,7 @@
 // 相关单测有预算（#2232）：改动碰到经总出口导出的枢纽文件时 vitest related 会退化成全量（实测 494 s），
 // 所以先只列不跑，超过 QUICK_TEST_FILE_BUDGET 个测试文件的枢纽文件只跑它近旁的，汇总标「部分（超预算）」。
 import { spawnSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, statSync } from 'node:fs'
 import { catalog, inspect } from './decisions/catalog.mjs'
 import { affectedTests, context } from './decisions/context.mjs'
 import { working } from './decisions/guard.mjs'
@@ -18,8 +18,10 @@ import {
   planRun,
   pnpmCommand,
   readBudget,
+  scansRepo,
   slowIncluded,
 } from './quick-related.mjs'
+import { worktreeFiles } from './worktree-files.mjs'
 
 const STARTED = Date.now()
 // 一分钟是用户定的标准（2026-11-18：快检查一分钟跑不完就是 bug）；超了只在汇总里点名，不拦推送。
@@ -28,6 +30,12 @@ const QUICK_BUDGET_SECONDS = 60
 const slowTests = slowIncluded(process.env)
   ? new Set()
   : new Set(Object.keys(JSON.parse(readFileSync('scripts/quick-slow-tests.json', 'utf8')).tests))
+
+// 扫仓库的测试不在 import 图上，有改动就全跑（怎么认见 quick-related.mjs 的 scansRepo，#3541）；慢测试照上面的规则不算在内。
+const readSource = (file) => (existsSync(file) && statSync(file).isFile() ? readFileSync(file, 'utf8') : null)
+const repoTests = worktreeFiles(['src', 'scripts', 'packages']).filter(
+  (file) => /\.test\.tsx?$/.test(file) && !slowTests.has(file) && scansRepo(file, readSource),
+)
 
 const CODE = /\.(?:[cm]?[jt]sx?|json)$/
 const TESTED = /^(?:src|packages\/[^/]+\/(?:src|scripts|ds)|scripts)\/.*\.(?:[cm]?[jt]sx?)$/
@@ -144,13 +152,13 @@ step('结构检查（ls-lint、依赖方向、组件文件、排版、外形）'
 // 静态扫浏览器测试，零点几秒：新写的测试不许再有固定等待、一次性读、按位置定位（旧账只许减）。
 step('浏览器测试写法（固定等待、一次性读、按位置定位）', ['lint:browser-practice'])
 
-if (tested.length === 0) skip('相关单测', '没有代码文件改动')
+if (touched.length === 0) skip('相关单测', '没有改动')
 else {
   const t = Date.now()
-  const listing = listRelated(tested)
+  const listing = tested.length ? listRelated(tested) : { related: {}, testFiles: [] }
   if (!listing) fail('相关单测（列举）', '列不出相关测试，不知道该跑什么')
   else {
-    const plan = planRun({ ...listing, budget, slow: slowTests })
+    const plan = planRun({ ...listing, budget, slow: slowTests, always: repoTests })
     const missing = required.filter((file) => !listing.testFiles.includes(file) || !plan.files.includes(file))
     if (missing.length) fail('ADR 关联单测', '没有进入执行清单 ' + missing.join('、'))
     // 自检：改动的测试文件要认出它自己，认不出就是列举坏了（#2294 的路径写法就是这样），不许当「没有相关测试」放过。

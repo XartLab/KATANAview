@@ -33,6 +33,7 @@ import {
   levelSnapshot,
   percentage,
   planLevels,
+  resetTexts,
   priceFrom,
   projectedExit,
   splitLevels,
@@ -374,7 +375,7 @@ function ProtectForm({
             unit={unit}
             onUnit={(next) => {
               setUnit(next)
-              setLevels(levels.map((x) => ({ ...x, text: undefined })))
+              setLevels(levels.map(resetTexts))
             }}
             onChange={setLevels}
             plan={plan}

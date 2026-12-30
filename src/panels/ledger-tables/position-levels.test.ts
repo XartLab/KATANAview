@@ -12,6 +12,7 @@ import {
   planLevels,
   priceFrom,
   projectedExit,
+  resetTexts,
   splitLevels,
 } from './position-levels'
 
@@ -145,4 +146,19 @@ it('跳数、百分比与价格互换：止盈往赚钱方向为正，止损往�
   expect(distanceOf('stopLoss', '99', 'ticks', '100', true, '0.1')).toBe('10')
   expect(distanceOf('stopLoss', '101', 'percent', '100', false, '0.1')).toBe('1')
   expect(distanceOf('stopLoss', '', 'ticks', '100', true, '0.1')).toBe('')
+})
+
+it.each([
+  ['stopLoss', '50.5', '止损'],
+  ['stopLoss', '', '止损'],
+  ['takeProfit', '50.5', '止盈'],
+] as const)('勾着 %s 但填的「%s」没有价：报错不发，换单位后仍勾着', (leg, text, name) => {
+  const row = { ...first, [leg]: priceFrom(leg, text, 'ticks', '100', true, spec.tickSize), text: { [leg]: text } }
+  expect(row[leg]).toBe('')
+  expect(planLevels([row], snapshot, spec, '110').error).toContain(name)
+  const switched = resetTexts(row)
+  expect(switched.text).toEqual({ [leg]: '' })
+  expect(planLevels([switched], snapshot, spec, '110').error).toContain(name)
+  // 取消勾选才是不要这一边
+  expect(planLevels([{ ...row, text: undefined }], snapshot, spec, '110').error).toBeNull()
 })

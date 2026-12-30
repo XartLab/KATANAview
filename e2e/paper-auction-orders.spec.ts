@@ -3,6 +3,7 @@ import { test as base, expect, type Page } from '@playwright/test'
 import { laneClient, type Lane } from './lanes'
 import { APP_ORIGIN, SERVICE_URL } from './local-service-support'
 import { openApp } from './enter-app'
+import { connectionDialog, openPaperForm } from './journeys/agent-kit'
 
 // A 股模拟盘的次日开盘单（#3044，TSP P02 / P04）：从全新的浏览器起，连上模拟行情，开一个 A 股模拟盘账户（佣金填万 3、滑点 10 bp），
 // 晚上在下单面板选「次日开盘」、按金额 10 万元下单，面板写清折多少股、按哪天 9:30 的开盘集合竞价成交、费用逐项；
@@ -53,20 +54,20 @@ test('A 股模拟盘：费率可改，按金额下次日开盘单，开盘按集
     await page.getByRole('button', { name: '连接模拟行情' }).click()
     await page.getByRole('button', { name: /个连接/ }).click()
     await page.getByRole('button', { name: '管理连接…' }).click()
-    const dialog = page.getByRole('dialog', { name: '连接管理' })
-    await dialog.getByRole('navigation', { name: '连接分类' }).getByRole('button', { name: '连接' }).click()
-    const paper = dialog.getByRole('region', { name: '模拟盘' })
-    await paper.getByRole('textbox', { name: '模拟盘账户名' }).fill('集合竞价练习')
+    const dialog = connectionDialog(page)
+    const paper = await openPaperForm(dialog)
+    await paper.getByRole('textbox', { name: '模拟账户名' }).fill('集合竞价练习')
     await paper.getByRole('button', { name: '填费率…' }).click()
     const rates = paper.getByRole('group', { name: '开户费率' })
     // 越界先被表单点名，不发出去
     await rates.getByRole('textbox', { name: '比例滑点' }).fill('250')
-    await paper.getByRole('button', { name: '开模拟盘账户' }).click()
+    await paper.getByRole('button', { name: '开户', exact: true }).click()
     await expect(rates.getByText('要在 0 到 200 之间')).toBeVisible()
     await rates.getByRole('textbox', { name: '比例滑点' }).fill('10')
     await rates.getByRole('textbox', { name: '佣金率' }).fill('3')
-    await paper.getByRole('button', { name: '开模拟盘账户' }).click()
-    await expect(paper.getByText('佣金万 3 · 最低 5 CNY · 印花税万 5 · 滑点 10 bp')).toBeVisible()
+    await paper.getByRole('button', { name: '开户', exact: true }).click()
+    await dialog.getByRole('button', { name: '设置 集合竞价练习' }).click()
+    await expect(dialog.getByText('佣金万 3 · 最低 5 CNY · 印花税万 5 · 滑点 10 bp')).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(dialog).toBeHidden()
   })
