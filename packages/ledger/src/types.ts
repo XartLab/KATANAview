@@ -360,6 +360,8 @@ export type SliceRun = {
   endsAt?: number
   startedAt?: number
   triggered?: boolean
+  /** 交易所说受理了、却没给委托号：以后查不到也不能当没送达。跟着委托存档，重启后还认得。 */
+  accepted?: true
 }
 export function isSliceRun(value: unknown): value is SliceRun {
   return (

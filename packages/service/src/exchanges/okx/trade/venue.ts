@@ -122,6 +122,9 @@ const NO_AMEND_SLICE: Message = /*i18n*/ {
   message: 'OKX 原生算法委托不能改单，请先撤单',
 }
 
+/** 确定到过 OKX：有过委托号、成交，或 OKX 说过受理。 */
+const reachedOkx = (order: Order) => wasThere(order) || order.slice?.accepted === true
+
 function nativeMethod(order: Pick<VenueOrderIn, 'slice'>) {
   const method = order.slice?.method
   return method && (method.kind === 'twap' || method.kind === 'smart_iceberg' || method.kind === 'chase')
@@ -488,7 +491,19 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       const current = lookup.order(order.id)
       if (!current || current.endedAt != null) return
       if (!('algoId' in outcome.data) || !outcome.data.algoId) {
-        emit({ unverified: ids })
+        emit({
+          orders: [
+            {
+              orderId: current.id,
+              state: current.state,
+              filledQty: current.filledQty,
+              avgPrice: current.avgPrice,
+              endedAt: null,
+              ...(current.slice ? { slice: { ...current.slice, accepted: true } } : {}),
+            },
+          ],
+          unverified: ids,
+        })
         return unanswered.lost(order.id)
       }
       return emit({ orders: [parentChange(current, outcome.data.algoId)], settled: ids })
@@ -532,7 +547,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       if (found.kind !== 'ok') return 'unknown'
       const booked = lookup.order(order.id) ?? order
       // 算法单有过委托号或成交的，查不到也不结清：结清就会接着改价
-      if (found.data === null) return order.slice && wasThere(booked) ? 'unknown' : 'missing'
+      if (found.data === null) return order.slice && reachedOkx(booked) ? 'unknown' : 'missing'
       if ('algoId' in found.data) {
         const { state } = found.data
         const group = groupOf(booked)
@@ -646,8 +661,8 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
           unverified: ids,
           ...(cancel ? { cancelFailed: [{ orderId: order.id, why, live }] } : {}),
         })
-        // 有过算法号或成交的，查不到也不算没送达
-        return found.kind === 'ok' && found.data === null && !wasThere(current) ? 'missing' : 'unknown'
+        // 到过 OKX 的，查不到也不算没送达
+        return found.kind === 'ok' && found.data === null && !reachedOkx(current) ? 'missing' : 'unknown'
       }
       const row = found.kind === 'ok' ? found.data : null
       if (

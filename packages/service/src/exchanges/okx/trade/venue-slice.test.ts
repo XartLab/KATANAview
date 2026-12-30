@@ -261,6 +261,29 @@ describe('OKX 原生算法父单', () => {
     venue.dispose()
   })
 
+  it('受理了却没给算法号、又一直查不到：过了时限也留着待核实，重启后也一样', async () => {
+    vi.useFakeTimers()
+    const first = fixture(twap)
+    first.rest.submitAlgo.mockResolvedValue({ kind: 'ok', data: { ...ack, algoId: '' } })
+    first.rest.algoOrder.mockResolvedValue({ kind: 'ok', data: null })
+    first.submit()
+    await vi.advanceTimersByTimeAsync(0)
+    const slice = first.updates[0]?.orders[0]?.slice
+    expect(first.updates[0]).toMatchObject({ unverified: ['1'], orders: [{ state: 'working', filledQty: '0' }] })
+    first.venue.dispose()
+
+    // 重启：台账里存着的就是写回去的那份
+    const next = fixture(twap)
+    next.order.slice = structuredClone(slice!)
+    next.rest.algoOrder.mockResolvedValue({ kind: 'ok', data: null })
+    next.mark()
+    next.reconnect()
+    await vi.advanceTimersByTimeAsync(70_000)
+    expect(next.rest.algoOrder.mock.calls.length).toBeGreaterThan(20)
+    expect(next.updates.filter((update) => update.settled)).toEqual([])
+    next.venue.dispose()
+  })
+
   it('撤单受理后等父单明确撤销，不撤第一张子单', async () => {
     vi.useFakeTimers()
     const { order, venue, rest, updates } = fixture(iceberg)
