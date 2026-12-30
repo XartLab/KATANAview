@@ -611,7 +611,13 @@ export function drawDom(
             g.strokeStyle = color
             g.lineWidth = 2
             g.strokeRect(x + 1, y + 1, span - 2, rowHeight - 2)
-            text(g, position.label, x + LAST_MARK_WIDTH + 4, mid, 'left', color, `600 ${font}`)
+            // 窄格保留持仓框和完整价格，数量仍在盘口顶部显示。
+            const priceWidth = Math.min(cap, g.measureText(row.price.toFixed(decimals)).width)
+            const available = (span - priceWidth) / 2 - LAST_MARK_WIDTH - 8
+            g.font = `600 ${font}`
+            if (g.measureText(position.label).width <= available) {
+              text(g, position.label, x + LAST_MARK_WIDTH + 4, mid, 'left', color, g.font)
+            }
           }
           break
         case 'pnl': {

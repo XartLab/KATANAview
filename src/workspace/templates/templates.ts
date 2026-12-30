@@ -468,6 +468,24 @@ export const WORKSPACE_TEMPLATES: readonly WorkspaceTemplate[] = [
     spec: () => ({ name: wideDeskName(), layout: wideDeskLayout() }),
   },
   {
+    id: 'order-flow-trading',
+    group: 'general',
+    name: () => t`订单流交易`,
+    description: () => t`足迹图、全高盘口和逐笔成交跟随同一品种，右下下单，左下查看账户与成交`,
+    spec: () => ({
+      name: t`订单流交易`,
+      layout: row(
+        0.52,
+        column(
+          0.72,
+          { panels: [{ kind: 'chart', group: 'A', settings: { chartType: 'footprint', timeframe: 'M1' } }] },
+          account(),
+        ),
+        row(0.54, cell('dom'), column(0.43, cell('smartTape'), cell('orderTicket'))),
+      ),
+    }),
+  },
+  {
     id: 'order-flow-desk',
     group: 'general',
     name: orderFlowName,
