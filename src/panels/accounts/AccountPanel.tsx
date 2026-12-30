@@ -31,7 +31,7 @@ import { formatMoneyAmount, formatPrice, formatQty, type Account, type Ledger, t
 import { OrderBracketsButton } from './OrderBracketsButton'
 import { usePanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
-import { exitCover, levelSnapshot } from '../ledger-tables/position-levels'
+import { exitCover } from '../ledger-tables/position-levels'
 import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
 import { isLiquidation, pricingText, pricingTitle, tradeSideText } from '../ledger-tables/ledger-view'
 import { IntradayMark } from '../ledger-tables/IntradayMark'
@@ -273,8 +273,7 @@ export function AccountPanel({
     for (const { id, closeLeg } of positions) {
       if (!closeLeg) continue
       const own = exits.get(closeLeg.instrument) ?? []
-      const count = levelSnapshot(own, closeLeg, closeLeg.qty).levels.length
-      const { stopLoss, takeProfit, short } = exitCover(own, closeLeg, closeLeg.qty)
+      const { stopLoss, takeProfit, short, levels: count } = exitCover(own, closeLeg, closeLeg.qty)
       const held = closeLeg.qty.replace(/^-/, '')
       const text =
         stopLoss === null && takeProfit === null

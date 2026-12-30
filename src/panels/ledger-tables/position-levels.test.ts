@@ -181,7 +181,11 @@ it('护住多少：加仓没跟上、多空、两边不一样、入场单只成�
     }) as Order
   const exit = (leg: 'takeProfit' | 'stopLoss', qty: string, patch: Partial<Order> = {}) =>
     order({ qty, comment: legComment(PROTECTION_TAG, leg), ...patch })
-  const cover = (orders: Order[], qty: string) => exitCover(orders, at, qty)
+  const count = (orders: Order[], qty: string) => exitCover(orders, at, qty).levels
+  const cover = (orders: Order[], qty: string) => {
+    const { levels: _, ...rest } = exitCover(orders, at, qty)
+    return rest
+  }
   const tp = (qty: string, patch?: Partial<Order>) => exit('takeProfit', qty, patch)
   const sl = (qty: string, patch?: Partial<Order>) => exit('stopLoss', qty, patch)
 
@@ -212,6 +216,13 @@ it('护住多少：加仓没跟上、多空、两边不一样、入场单只成�
     comment: legComment(BRACKET_TAG, 'takeProfit'),
   })
   expect(cover([entry('0.5'), attached, sold], '1')).toEqual({ stopLoss: null, takeProfit: null, short: false })
+  // 档数跟护住数量数的是同一批单：部分成交的入场单带的一组也算一档，卖完的不算
+  const pair = [tp('1', { id: 'root' }), sl('1', { exchangeOrderId: 'oco:root' })]
+  const second = [attached, { ...sold, filledQty: '0' }]
+  expect(count(pair, '1')).toBe(1)
+  expect(count([...pair, entry('0.5'), ...second], '1.5')).toBe(2)
+  expect(count([...pair, entry('0'), ...second], '1')).toBe(1)
+  expect(count([...pair, entry('0.5'), attached, sold], '1')).toBe(1)
   // 减仓以后止损单比仓位大：只算到整个仓位
   expect(cover([tp('0.5'), sl('0.5'), sl('1.5')], '1.5')).toEqual({ stopLoss: '1.5', takeProfit: '0.5', short: true })
 })

@@ -41,6 +41,10 @@ type ProtectionLevels = {
   stopLoss?: never
 }
 
+/** 同一档的止盈和止损归到一起：随单的按入场单，保护单按 OCO 根单。 */
+const groupOf = (o: Order): string =>
+  bracketEntryOf(o) ?? (o.exchangeOrderId?.startsWith('oco:') ? o.exchangeOrderId.slice(4) : o.id)
+
 // 同网关 protectsPosition：未结束的父单（包括部分成交）仍归挂单入口。
 // 一对仓位保护以首单为根，随单附件以已结束且确有成交的入场单为根。
 export function levelSnapshot(
@@ -61,7 +65,7 @@ export function levelSnapshot(
     const parent = bracketEntryOf(o)
     if (!exit?.protection && !(parent && o.parentId === parent && parents.has(parent))) continue
     expectedExits.push({ id: o.id, rev: o.rev })
-    const key = parent ?? (o.exchangeOrderId?.startsWith('oco:') ? o.exchangeOrderId.slice(4) : o.id)
+    const key = groupOf(o)
     const row = groups.get(key) ?? { qty: dec(o.qty).minus(o.filledQty).toFixed(), takeProfit: '', stopLoss: '' }
     const leg = exit?.leg ?? (o.type === 'limit' ? 'takeProfit' : 'stopLoss')
     row[leg] = (leg === 'takeProfit' ? o.price : o.stopPrice) ?? ''
@@ -76,6 +80,8 @@ export type ExitCover = {
   takeProfit: string | null
   /** 设了的那一边有没护住整个仓位的（加仓后数量没跟上）。 */
   short: boolean
+  /** 现在有效的有几档（一对止盈止损算一档）。 */
+  levels: number
 }
 
 /**
@@ -88,6 +94,7 @@ export function exitCover(orders: readonly Order[], request: ProtectRequest, pos
   const side = dec(positionQty).gt(0) ? 'sell' : 'buy'
   const sums = { stopLoss: dec('0'), takeProfit: dec('0') }
   const set = { stopLoss: false, takeProfit: false }
+  const groups = new Set<string>()
   // 每张入场单还能卖多少，止盈、止损各自从这个数里扣
   const rooms = new Map<string, Record<Leg, Dec>>()
   const roomOf = (parent: Order) => {
@@ -115,11 +122,12 @@ export function exitCover(orders: readonly Order[], request: ProtectRequest, pos
     if (room) room[leg] = room[leg].minus(left)
     sums[leg] = sums[leg].plus(left)
     set[leg] = true
+    groups.add(groupOf(o))
   }
   const held = dec(positionQty).abs()
   const cover = (leg: Leg) => (set[leg] ? (sums[leg].gt(held) ? held : sums[leg]).toFixed() : null)
   const short = (['stopLoss', 'takeProfit'] as const).some((leg) => set[leg] && sums[leg].lt(held))
-  return { stopLoss: cover('stopLoss'), takeProfit: cover('takeProfit'), short }
+  return { stopLoss: cover('stopLoss'), takeProfit: cover('takeProfit'), short, levels: groups.size }
 }
 
 /** 离均价的距离（跳数或百分比，往赚钱的方向为止盈的正、往亏钱的方向为止损的正）换成价；换不出是空串。 */
