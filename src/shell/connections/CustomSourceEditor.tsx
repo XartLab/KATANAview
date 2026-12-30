@@ -143,8 +143,8 @@ export function CustomSourceEditor({
     download(`${target.id}.yaml`, portable.text)
     setExported(
       portable.stripped.length > 0
-        ? t`已导出 ${target.id}.yaml，去掉 ${portable.stripped.length} 项凭据`
-        : t`已导出 ${target.id}.yaml`,
+        ? t`已导出 ${target.id}.yaml，去掉了 ${portable.stripped.length} 项凭据（token 本来就不在文件里）`
+        : t`已导出 ${target.id}.yaml（token 不在文件里）`,
     )
   }
 
@@ -216,7 +216,7 @@ export function CustomSourceEditor({
         className={inputClass({ multiline: true, className: 'kc-custom-config' })}
         spellCheck={false}
         value={text}
-        placeholder={t`粘贴数据源配置`}
+        placeholder={t`粘贴数据源的配置：id、name、venue、auth，datasets 下每个标准数据集、records 下每个行情 schema（history 或 file）的 url、field_map、formats`}
         disabled={busy}
         onChange={(event) => setText(event.target.value)}
       />
