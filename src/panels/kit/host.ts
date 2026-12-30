@@ -179,8 +179,10 @@ export type StrategyRunDraft = {
   backtest: LaunchBacktest
 }
 
+export type OpeningSymbols = ReadonlyMap<string, 'pending' | { error: string }>
+
 export type PanelHost = {
-  store: Readable<{ prefs: Prefs; workspace: HostWorkspaces }>
+  store: Readable<{ prefs: Prefs; workspace: HostWorkspaces; openingSymbols?: OpeningSymbols }>
   toggleIndicatorFavorite: (ref: string) => void
   /** 存一个回放模板（同名替换）；满了回失败。删按名字。 */
   saveReplayTemplate: (template: ReplayTemplate) => ActionResult
