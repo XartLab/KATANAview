@@ -52,6 +52,25 @@ async function spotLong(t: Rig) {
 const available = (t: Rig) =>
   [...t.records.accounts.values()][0].venue?.balances?.items.find((item) => item.ccy === 'BTC')?.available
 
+it('现货两条腿是交易所的同一张单：去掉止盈同时改止损，不会把整张撤掉', async () => {
+  const t = await start()
+  const placed = await t.placeReady({
+    instrument: SPOT,
+    type: 'market',
+    qty: '0.01',
+    takeProfit: '65000',
+    stopLoss: '50000',
+  })
+  expect(placed.ok).toBe(true)
+  await until(() => t.trades().length === 1, '现货开仓成交')
+  t.okx.account.setBalance('BTC', '0.01', { available: '0' })
+  await until(() => available(t) === '0', '余额冻结写进台账')
+  await t.send('protection.set', { ...target(t, SPOT), takeProfit: null, stopLoss: '49000' })
+  await quiet()
+  expect(posts(t.okx, CANCEL_ALGO)).toEqual([])
+  expect(t.orders().find((row) => row.type === 'stop')).toMatchObject({ state: 'working' })
+})
+
 it('已有 OKX 多仓同时设止盈止损，交易所一张只减仓 OCO，台账两条腿', async () => {
   const t = await start()
   await long(t, false)

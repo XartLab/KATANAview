@@ -5459,17 +5459,17 @@ export function createGateway(deps: GatewayDeps) {
     }
   }
 
-  function runPlan(target: Venue, steps: PlanStep[], persistUpdate = persist): GatewayResult {
+  function runPlan(target: Venue, steps: PlanStep[], persistUpdate = persist, apart = false): GatewayResult {
     if (!steps.length) return { ok: true }
     if (steps.length === 1) return steps[0]!.run(persistUpdate)
     const finish = target.beginPlan?.()
     const changes: VenueOrderChange[] = []
     const save = finish ? (update: VenueUpdate) => changes.push(...update.orders) : persistUpdate
     const pending: string[] = []
-    // 几张新挂、改价互不依赖：止盈、止损一起改时不等第一张的回报；几张改价、撤单也一样（两边一起去掉时不能漏撤第二张）。
-    // 只有新挂和撤单混着才要等：新的挂上了再撤旧的
+    // 几张新挂、改价互不依赖：止盈、止损一起改时不等第一张的回报。
+    // 撤单和改价混着的，只有两条腿在交易所是各自一张单（apart）才不等：同一张单撤一条腿就是撤整张
     const only = (...kinds: PlanStep['kind'][]) => steps.every((step) => kinds.includes(step.kind))
-    const independent = only('add', 'amend') || only('amend', 'cancel')
+    const independent = only('add', 'amend') || (apart && only('amend', 'cancel'))
     const done: { kind: PlanStep['kind']; id: string }[] = []
     let result: GatewayResult = { ok: true }
     try {
@@ -5923,7 +5923,7 @@ export function createGateway(deps: GatewayDeps) {
       })
     }
     if (pair) return submitGroup(account, target, group, input, autoMark(checked.get('stopLoss')))
-    const applied = runPlan(target, [...plan, ...remove])
+    const applied = runPlan(target, [...plan, ...remove], persist, !knowsLegs)
     if (!applied.ok) return applied
     bump()
     return applied
