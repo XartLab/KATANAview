@@ -22,7 +22,7 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-function setup() {
+function setup(extra: Order[] = []) {
   const common = {
     accountId: account.id,
     instrument: ref,
@@ -55,14 +55,15 @@ function setup() {
   const submitAlgo = vi.fn<OkxTradeRest['submitAlgo']>().mockResolvedValue(ack)
   const amendAlgo = vi.fn<OkxTradeRest['amendAlgo']>().mockResolvedValue(ack)
   const algoOrder = vi.fn<OkxTradeRest['algoOrder']>()
+  const amendOrder = vi.fn<OkxTradeRest['amend']>().mockResolvedValue({ kind: 'ok' } as never)
   const cancelAlgo = vi.fn<OkxTradeRest['cancelAlgo']>().mockResolvedValue(ack)
-  const rest = { submitAlgo, amendAlgo, algoOrder, cancelAlgo } as unknown as OkxTradeRest
+  const rest = { submitAlgo, amendAlgo, algoOrder, cancelAlgo, amend: amendOrder } as unknown as OkxTradeRest
   const venue = createOkxVenue({
     lookup: {
       clientId: (id) => `C${id}`,
       account: () => account,
-      order: (id) => [tp, sl].find((order) => order.id === id),
-      liveOrders: () => [sl, tp],
+      order: (id) => [tp, sl, ...extra].find((order) => order.id === id),
+      liveOrders: () => [sl, tp, ...extra],
       ordersOf: () => [tp, sl],
       legsOf: () => [sl, tp],
       unverified: () => [],
@@ -82,7 +83,7 @@ function setup() {
     patch: { automatic?: boolean; stopPrice?: string; price?: string; qty?: string; exit?: Order['exit'] },
   ) => venue.amend(id, patch as Parameters<Venue['amend']>[1])
   const auto = () => amend('sl', { automatic: true, stopPrice: '60001', exit: moved })
-  return { venue, submitAlgo, amendAlgo, algoOrder, cancelAlgo, amend, auto, updates }
+  return { venue, submitAlgo, amendAlgo, algoOrder, cancelAlgo, amendOrder, amend, auto, updates }
 }
 
 const found = (state: string, slTriggerPx?: string) => ({
@@ -181,6 +182,78 @@ describe('OKX 独立保护单', () => {
     })
     expect(t.algoOrder.mock.calls).toEqual(Array(3).fill([{ algoClOrdId: 'Ctp' }]))
     expect(t.updates).toMatchObject([{ orders: [{ orderId: 'sl', stopPrice: '60001', exit: moved }], amended: ['sl'] }])
+  })
+
+  it.each([
+    ['57900', false],
+    ['57800', true],
+    [undefined, null],
+  ])('止损限价单只改限价，超时后查到限价 %s', async (slOrdPx, applied) => {
+    vi.useFakeTimers()
+    const order = {
+      id: 'stop',
+      accountId: account.id,
+      instrument: ref,
+      parentId: null,
+      exchangeOrderId: null,
+      side: 'sell',
+      type: 'stop_limit',
+      qty: '0.1',
+      price: '57900',
+      stopPrice: '58000',
+      state: 'working',
+      filledQty: '0',
+      avgPrice: null,
+      reduceOnly: true,
+    } as Order
+    const t = setup([order])
+    t.amendAlgo.mockResolvedValue(timeout)
+    const live = found('live', '58000')
+    t.algoOrder.mockResolvedValue({ ...live, data: { ...live.data, ...(slOrdPx ? { slOrdPx } : {}) } })
+    expect(t.amend('stop', { price: '57800' }).ok).toBe(true)
+    await vi.advanceTimersByTimeAsync(3000)
+    expect(t.amendAlgo.mock.calls[0]![0]).toMatchObject({ newSlOrdPx: '57800' })
+    // 缺字段：还不知道结果，继续核实
+    if (applied === null) return expect(t.updates).toEqual([])
+    const change = t.updates[0]!.orders[0]!
+    if (applied) expect(change).toMatchObject({ orderId: 'stop', price: '57800' })
+    else expect(change).not.toHaveProperty('price')
+  })
+
+  it('随单止损改看标记价：成功回报带上触发类型', async () => {
+    const entry = {
+      id: 'entry',
+      accountId: account.id,
+      instrument: ref,
+      parentId: null,
+      side: 'buy',
+      type: 'limit',
+      qty: '0.1',
+      price: '60000',
+      stopPrice: null,
+      state: 'working',
+      filledQty: '0',
+      avgPrice: null,
+    } as Order
+    const child = {
+      ...entry,
+      id: 'child',
+      parentId: 'entry',
+      exchangeOrderId: 'bracket:entry',
+      side: 'sell',
+      type: 'stop',
+      price: null,
+      stopPrice: '58000',
+      triggerPxType: 'last',
+      exit: { leg: 'stopLoss' },
+    } as Order
+    const t = setup([entry, child])
+    const stopLoss = { id: 'child', stopPrice: '58000', triggerPxType: 'mark' } as const
+    expect(
+      t.venue.amendBracket!('entry', { stopLoss } as unknown as Parameters<NonNullable<Venue['amendBracket']>>[1]).ok,
+    ).toBe(true)
+    await vi.waitFor(() => expect(t.updates).toHaveLength(1))
+    expect(t.updates[0]!.orders).toMatchObject([{ orderId: 'child', stopPrice: '58000', triggerPxType: 'mark' }])
   })
 
   it.each([true, false])('明确拒绝或核实到旧价不推进保本状态（明确拒绝 %s）', async (rejected) => {

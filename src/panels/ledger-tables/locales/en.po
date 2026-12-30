@@ -198,9 +198,13 @@ msgid "{0} 张"
 msgstr "{0} contracts"
 
 #. placeholder {0}: row.name
-#. placeholder {1}: formatTimeOrDateTime(row.stoppedAt!, undefined, zone)
 #: src/panels/ledger-tables/BookNotes.tsx
-msgid "{0} 断开了，数字停在 {1}"
+msgid "{0} 断开了，数字停在 {at}"
+msgstr ""
+
+#. placeholder {0}: row.name
+#: src/panels/ledger-tables/BookNotes.tsx
+msgid "{0} 的行情停在 {at}"
 msgstr ""
 
 #. placeholder {0}: stats.wins

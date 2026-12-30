@@ -10,12 +10,14 @@ export function bindChartClickInput(
   options: {
     enabled: boolean
     onHold: (held: boolean) => void
-    orderAt: (event: PointerEvent) => (() => void) | null
+    /** key 说明这一下会下什么单；按下和松开时不一样就不下。 */
+    orderAt: (event: PointerEvent) => { key: string; run: () => void } | null
   },
 ) {
   const win = plot.ownerDocument.defaultView!
   let held = false
   let press: PointerEvent | null = null
+  let pressed = ''
   const cancel = () => {
     press = null
   }
@@ -61,7 +63,10 @@ export function bindChartClickInput(
       event.altKey
     )
       return
-    if (options.orderAt(event)) press = event
+    const order = options.orderAt(event)
+    if (!order) return
+    press = event
+    pressed = order.key
   }
   const move = (event: PointerEvent) => {
     if (
@@ -82,7 +87,10 @@ export function bindChartClickInput(
   const finish = (event: PointerEvent) => {
     const candidate = press
     cancel()
-    if (candidate && candidate.button === event.button && candidate.target === event.target) options.orderAt(event)?.()
+    if (!candidate || candidate.button !== event.button || candidate.target !== event.target) return
+    const order = options.orderAt(event)
+    // 按住的时候行情动了，买卖方向或价格变了：看到的不是要下的，取消
+    if (order?.key === pressed) order.run()
   }
   const controller = new AbortController()
   const { signal } = controller

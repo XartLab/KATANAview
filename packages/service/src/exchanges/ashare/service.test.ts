@@ -285,7 +285,8 @@ describe('K 线', () => {
     )
     await expect.poll(() => failed.length).toBe(1)
     expect(failed[0][0]).toBe(false)
-    expect(failed[0][1]).toContain('腾讯行情')
+    // 哪家为什么不行不写在这里，记在「最近一次取数」里。
+    expect(failed[0][1]).toBe('行情断了，会自动重试')
     stopFailed()
   })
 })

@@ -112,6 +112,8 @@ const wallClock: ServiceClock = {
 
 /** 换源前核对口径最多等多久：同一次分批请求的耐心（failover.ts 的 PATIENCE_MS）的两倍，要取两段。 */
 const ADMIT_MS = 2 * PATIENCE_MS
+/** 图上是离线历史时，多久试一次联网的历史回来没有：同换回前一家的查看间隔（failover-subscribe.ts）。 */
+const PROBE_MS = 15_000
 
 /** 一条路由的原因拼成能力声明的错误：原因码与说明原样给前端。 */
 /** 订阅报断开却没带原因时记的话。 */
@@ -131,15 +133,26 @@ const failureText = (error: unknown): Text =>
       ? error.message
       : String(error)
 
-/** 全断了的一句话：原因，加上数据停在什么时候（北京时间）；一次都没取到过的只写会再试。 */
-function stoppedAt(reason: Text, at: number | null): Message {
-  if (at === null)
-    return /*i18n*/ { id: 'service.ashare.down.never', message: '{reason}；会自动重试', values: { reason } }
-  return /*i18n*/ {
-    id: 'service.ashare.down.since',
-    message: '{reason}；数据停在 {time}，会自动重试',
-    values: { reason, time: new Date(at + 8 * 3_600_000).toISOString().slice(5, 19).replace('T', ' ') },
-  }
+/** 北京时间的「月-日 时:分」，日线只写到日；不是今年的带年份。 */
+function shortTime(at: number, now: number, daily: boolean): string {
+  const [text, today] = [at, now].map((time) => new Date(time + 8 * 3_600_000).toISOString())
+  return text!.slice(text!.slice(0, 4) === today!.slice(0, 4) ? 5 : 0, daily ? 10 : 16).replace('T', ' ')
+}
+
+/** 全断了的一句话，图和面板上直接写它。各家为什么取不到记在「最近一次取数」里，设置的数据源页看。 */
+const stopped = (until: string | null): Message =>
+  until === null
+    ? /*i18n*/ { id: 'service.ashare.down.never', message: '行情断了，会自动重试' }
+    : /*i18n*/ {
+        id: 'service.ashare.down.since',
+        message: '行情断了，数据停在 {time}，会自动重试',
+        values: { time: until },
+      }
+
+/** 看图时各家都没取到：图上不列各家的原因。 */
+const NOTHING: Message = /*i18n*/ {
+  id: 'service.ashare.route.nothing',
+  message: '各家来源都没取到，原因见「设置 › 数据源」',
 }
 
 /** 换过来的这家跟图上已有的口径对不上：这次不用它，但它没坏。 */
@@ -148,6 +161,30 @@ class BasisMismatch extends WireError {
     const text: Message = /*i18n*/ {
       id: 'service.ashare.route.basis',
       message: '{source} 的价格口径跟图上已有的对不上（或没法核对），不换',
+      values: { source },
+    }
+    super('source_error', textOf(text), { code: 'error', text })
+  }
+}
+
+/** 离线的那份翻到头了：是它够不着，不是没有更早的。 */
+class OutOfReach extends WireError {
+  constructor(source: Text) {
+    const text: Message = /*i18n*/ {
+      id: 'service.ashare.route.reach',
+      message: '{source} 的本机数据够不到要的这一段',
+      values: { source },
+    }
+    super('source_error', textOf(text), { code: 'error', text })
+  }
+}
+
+/** 离线数据不顶掉图上的联网数据。 */
+class KeepShown extends WireError {
+  constructor(source: Text) {
+    const text: Message = /*i18n*/ {
+      id: 'service.ashare.route.keep',
+      message: '{source} 是离线数据，图上已有的更合适，不换',
       values: { source },
     }
     super('source_error', textOf(text), { code: 'error', text })
@@ -177,7 +214,8 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
   const orderOf = (capability: AshareCapabilityId): AshareProvider[] =>
     manual(capability) ? [] : autoOrder(providers(), options.defaults ?? {}, capability)
   function resolve(capability: AshareCapabilityId): Resolved {
-    const order = orderOf(capability)
+    // 离线的不算「现在用谁」：它只在一次取数里联网的全没取到时顶上。
+    const order = orderOf(capability).filter((item) => !item.offline)
     if (order.length === 0) return resolveRoute(providers(), { ...options.defaults, ...store.choices() }, capability)
     const keys = order.map((item) => healthKey(capability, item.id))
     const provider = order[keys.indexOf(book.choose(keys, wall.now()).source!)]!
@@ -185,7 +223,7 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
   }
   /** 自动选用的现状（界面写状态用）；手动选定的没有。 */
   function autoOf(capability: AshareCapabilityId): AutoState | undefined {
-    const order = orderOf(capability)
+    const order = orderOf(capability).filter((item) => !item.offline)
     if (order.length === 0) return undefined
     const keys = order.map((item) => healthKey(capability, item.id))
     const outer = book.choose(keys, wall.now())
@@ -245,9 +283,12 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
     signal?: AbortSignal,
     /** 这一家给不给得了这次要的（周期）：给不了的不问，也不算它没取到。 */
     serves: (provider: AshareProvider) => boolean = () => true,
+    /** 这次请求许不许用离线数据：不许的当离线来源不存在。 */
+    allowOffline = false,
   ): Promise<T> {
     const at = clock.now()
-    const order = orderOf(capability).filter(serves)
+    // 用户自己选定的不在这份顺序里（orderOf 给空的），走下面那条路，对谁都给。
+    const order = orderOf(capability).filter((item) => serves(item) && (allowOffline || !item.offline))
     if (order.length === 0) {
       const resolved = resolve(capability)
       try {
@@ -262,16 +303,19 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
     }
     const byKey = new Map(order.map((item) => [healthKey(capability, item.id), item]))
     let first: { error: unknown; source: string } | null = null
-    for (const key of book.plan([...byKey.keys()], wall.now())) {
+    for (const key of book.plan([...byKey.keys()], wall.now(), (item) => !!byKey.get(item)!.offline)) {
       const provider = byKey.get(key)!
       try {
         const value = await run(provider)
-        book.ok(key, wall.now())
-        record(capability, provider.id, at)
+        // 离线的顶上了不算取到：联网的健康与「最近一次」照它们没取到记。
+        if (!provider.offline) {
+          book.ok(key, wall.now())
+          record(capability, provider.id, at)
+        } else if (first) record(capability, first.source, at, first.error)
         return value
       } catch (error) {
         if (rejected(error) || signal?.aborted) throw error
-        if (!(error instanceof BasisMismatch)) book.fail(key, wall.now())
+        if (!(error instanceof BasisMismatch) && !provider.offline) book.fail(key, wall.now())
         first ??= { error, source: provider.id }
       }
     }
@@ -282,6 +326,28 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
   const gives = (provider: AshareProvider, interval: string) => provider.intervals?.includes(interval) ?? true
   /** 每张图最近给出去的几根、哪家给的：换一家来接之前拿它核对口径。 */
   const shown = createBasisLedger<Bar>()
+  // 下面三份按图（品种 × 底周期）记；几个面板、窗口和复权的周线、月线会共用一个键。
+  /** 开着的图：看图的订阅各留一个「联网的回来了」的回调；提醒这类订阅不算图开着。 */
+  const watched = new Map<string, Set<() => void>>()
+  /** 开着、且最新一段是联网取到的图，和图上最后一根柱的时间。 */
+  const online = new Map<string, number>()
+  /** 最新一段拿离线历史答过、联网的还没取回来的图。limit 是那次要几根，试联网时照样要。 */
+  const offlined = new Map<string, { limit: number }>()
+  const join = (chart: string, recover: () => void) => {
+    const views = watched.get(chart) ?? new Set()
+    watched.set(chart, views.add(recover))
+    return () => {
+      views.delete(recover)
+      if (views.size > 0) return
+      watched.delete(chart)
+      online.delete(chart)
+      offlined.delete(chart)
+    }
+  }
+  /** 联网的最新一段取到了：这个键上开着的图全都整段重取，不论是谁取到的。 */
+  const recovered = (chart: string) => {
+    if (offlined.delete(chart)) for (const recover of watched.get(chart) ?? []) recover()
+  }
 
   function intervalsOf(capability: 'bars.daily' | 'bars.minute'): string[] {
     const resolved = resolve(capability)
@@ -441,6 +507,11 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
         extra: {
           serves?: (provider: AshareProvider) => boolean
           admit?: (source: AshareProvider) => Promise<boolean>
+          /**
+           * 面板上最后那份数据本身是什么时候的，全断时写给用户看。不能用收到推送的时刻：周末照样在轮询，周五的数据会写成周日的。
+           * 数据里不带时间的不给，就不写停在哪。
+           */
+          until?: () => number | null
         } = {},
         recorded = true,
       ): (() => void) => {
@@ -473,8 +544,6 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
             })
           }
           const { admit } = extra
-          // 全断时面板留着最后的数据：原因后面写明它停在什么时候，不让人当成最新的。
-          let seenAt: number | null = null
           return subscribeWithFailover({
             order: () => [...byKey().keys()],
             book,
@@ -483,11 +552,7 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
               const provider = byKey().get(key)
               if (!provider) throw unsupported(capability)
               return open(provider, {
-                data: (deliver) =>
-                  sink.data(() => {
-                    seenAt = clock.now()
-                    deliver()
-                  }),
+                data: sink.data,
                 status: sink.status,
               })
             },
@@ -499,8 +564,15 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
                   },
                 }
               : {}),
-            onStatus: (live, message) =>
-              onStatus?.(live, live || message === undefined ? message : stoppedAt(message, seenAt)),
+            onStatus: (live, message) => {
+              const at = extra.until?.() ?? null
+              onStatus?.(
+                live,
+                live || message === undefined
+                  ? message
+                  : stopped(at === null ? null : shortTime(at, clock.now(), capability === 'bars.daily')),
+              )
+            },
           })
         } catch (error) {
           if (recorded) record(capability, resolve(capability).effective, clock.now(), error)
@@ -530,6 +602,9 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
       const raw: ServedFeed = {
         getBars: async (request) => {
           const capability = served(request.interval)
+          const chart = chartOf(request)
+          const latest = request.end === undefined
+          const viewing = request.offline !== undefined
           return tracked(
             capability,
             clock,
@@ -537,43 +612,136 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
               if (!gives(provider, request.interval)) throw unsupported(capability)
               const from = feedOf(provider, capability)
               const bars = await from.getBars(request)
-              const basis = await shown.admits(chartOf(request), provider.id, bars, (range) =>
-                from.getBars({ ...request, ...range }),
-              )
-              // 手动选定的照选的来：换源是用户自己决定的，不核对。
-              if (basis !== 'same' && !manual(capability)) throw new BasisMismatch(provider.name)
-              shown.keep(chartOf(request), provider.id, bars)
+              const overlap = (range: object) => from.getBars({ ...request, ...range })
+              // 手动选定的照选的来：换源是用户自己决定的，不核对、不另外标。
+              if (manual(capability)) {
+                shown.keep(chart, provider.id, bars)
+                return bars
+              }
+              if (provider.offline) {
+                if (bars.length === 0) throw new OutOfReach(provider.name)
+                // 图上是联网的数据：离线的只能往左补更早的，口径对得上才给，不进账本。
+                if (online.has(chart)) {
+                  if (latest || bars.at(-1)!.time >= (shown.latest(chart) ?? Infinity))
+                    throw new KeepShown(provider.name)
+                  if ((await shown.admits(chart, provider.id, bars, overlap)) !== 'same')
+                    throw new BasisMismatch(provider.name)
+                }
+                const through = provider.offline.through(request.symbol, request.interval)
+                // 只是往左补时落到离线的，最新一段还是原来那份，实时照推。
+                if (latest) offlined.set(chart, { limit: request.limit })
+                request.offline!({ source: textOf(provider.name), through })
+                return bars
+              }
+              if ((await shown.admits(chart, provider.id, bars, overlap)) !== 'same')
+                throw new BasisMismatch(provider.name)
+              shown.keep(chart, provider.id, bars)
+              if (latest) {
+                if (request.offline && watched.has(chart) && bars.length > 0) online.set(chart, bars.at(-1)!.time)
+                recovered(chart)
+              }
               return bars
             },
             request.signal,
             (provider) => gives(provider, request.interval),
-          )
+            viewing,
+          ).catch((error: unknown) => {
+            // 完整的原因 tracked 已经记下；手动选定的只有那一家，它的原话照说，请求被拒、周期不支持也照原话。
+            if (!viewing || manual(capability) || request.signal?.aborted || rejected(error)) throw error
+            if (error instanceof WireError && error.code !== 'source_error') throw error
+            throw new WireError('source_error', textOf(NOTHING), { code: 'error', text: NOTHING })
+          })
         },
         subscribeBars: (request, onBar, onStatus, onReset) => {
           const capability = served(request.interval)
-          return subscribed(
+          const chart = chartOf(request)
+          const viewing = request.offline === true
+          /** 这个订阅推过的最后一根柱的时间。 */
+          let pushed: number | null = null
+          let probing = false
+          let probedAt = -Infinity
+          /**
+           * 图上是离线历史时又收到了实时的东西：先试一下联网的历史取不取得到。取到了叫图整段重取（补上缺口），之后才接实时；
+           * 取不到就一直报断开、不推柱，免得停在某天的历史后面接一根今天的。
+           */
+          const stale = (): boolean => {
+            const mark = viewing ? offlined.get(chart) : undefined
+            if (!mark) return false
+            if (probing || wall.now() - probedAt < PROBE_MS) return true
+            probing = true
+            probedAt = wall.now()
+            raw
+              .getBars({
+                symbol: request.symbol,
+                interval: request.interval,
+                limit: mark.limit,
+                signal: AbortSignal.timeout(ADMIT_MS),
+              })
+              // 还取不到：原因已经记在「最近一次取数」里。
+              .catch(() => {})
+              .finally(() => {
+                probing = false
+              })
+            return true
+          }
+          // 图上是离线历史时停在哪天由图自己写（取数的回答里带着），这里只管断没断。
+          const report: ServedStatusListener = (live, message) => {
+            if (live && stale()) return
+            onStatus?.(live, message)
+          }
+          const stop = subscribed(
             capability,
             (provider, sink) =>
               feedOf(provider, capability).subscribeBars(
                 request,
-                (bar) => sink.data(() => onBar(bar)),
+                (bar) =>
+                  sink.data(() => {
+                    if (stale()) return
+                    pushed = Math.max(pushed ?? bar.time, bar.time)
+                    onBar(bar)
+                  }),
                 (live, message) => sink.status(live, message),
                 onReset,
               ),
-            onStatus,
+            report,
             {
-              serves: (provider) => gives(provider, request.interval),
+              until: () => {
+                const drawn = viewing ? online.get(chart) : undefined
+                return drawn === undefined ? pushed : Math.max(drawn, pushed ?? drawn)
+              },
+              // 离线数据没有实时，不拿它接订阅：自动时联网的全断了就报断开。
+              serves: (provider) => gives(provider, request.interval) && (manual(capability) || !provider.offline),
               admit: async (provider) => {
                 const from = feedOf(provider, capability)
                 const ask = (range: object) =>
-                  from.getBars({ ...request, limit: 10, signal: AbortSignal.timeout(ADMIT_MS), ...range })
-                return (await shown.admits(chartOf(request), provider.id, await ask({}), ask)) === 'same'
+                  from.getBars({
+                    ...request,
+                    offline: undefined,
+                    limit: 10,
+                    signal: AbortSignal.timeout(ADMIT_MS),
+                    ...range,
+                  })
+                return (await shown.admits(chart, provider.id, await ask({}), ask)) === 'same'
               },
             },
           )
+          const leave = viewing
+            ? join(chart, () => {
+                onReset?.()
+                onStatus?.(true)
+              })
+            : undefined
+          // 收盘以后订阅没有动静：定时试，联网一恢复图就重取。
+          const retry = viewing ? clock.every(PROBE_MS, () => void stale()) : undefined
+          return () => {
+            retry?.()
+            leave?.()
+            stop()
+          }
         },
-        subscribeDepth: (request, onDepth, onStatus) =>
-          subscribed(
+        subscribeDepth: (request, onDepth, onStatus) => {
+          let bookAt: number | null = null
+          return subscribed(
             'depth5',
             (provider, sink) => {
               const source = openOf(provider)
@@ -581,12 +749,18 @@ export function createAshareRouter(options: RouterOptions): AshareRouter {
               if (!subscribe) throw unsupported('depth5')
               return subscribe(
                 request,
-                (update) => sink.data(() => onDepth(update)),
+                (update) =>
+                  sink.data(() => {
+                    bookAt = update.time
+                    onDepth(update)
+                  }),
                 (live, message) => sink.status(live, message),
               )
             },
             onStatus,
-          ),
+            { until: () => bookAt },
+          )
+        },
       }
       const feed = withAdjustment(raw, {
         factors: (symbol, signal) =>

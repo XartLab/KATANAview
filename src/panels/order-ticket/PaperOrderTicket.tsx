@@ -319,19 +319,22 @@ export function PaperOrderTicket({
       tickSize: spec.tickSize,
     })
     if (typeof request === 'string') return fail(request)
-    if (auto && !draft.reduceOnly) {
+    const root = chart.root.current
+    const exitsOn = !draft.reduceOnly && !!root?.querySelector('[role="switch"][aria-checked="true"]')
+    // 止盈止损关着时，规则那几行也收起来了，留着的旧值不算
+    if (auto && exitsOn) {
       const rule = resolveRule(auto, request.qty, spec.tickSize)
       if (!request.stopLoss || !rule) return fail(t`请先启用止盈止损，填写止损价和有效的移动或保本参数`)
       request.autoStop = rule
     }
     // 票据会把空值和无效输入略去。勾了保护时不允许悄悄发出一张裸单。
-    if (!draft.reduceOnly && chart.root.current?.querySelector('[role="switch"][aria-checked="true"]')) {
+    if (exitsOn && root) {
       if (!request.takeProfit && !request.stopLoss) return fail(t`填写止盈或止损价`)
       for (const [slot, value] of [
         ['ticket-take-profit', request.takeProfit],
         ['ticket-stop-loss', request.stopLoss],
       ] as const) {
-        const field = chart.root.current.querySelector<HTMLInputElement>(`input[data-slot="${slot}"]`)
+        const field = root.querySelector<HTMLInputElement>(`input[data-slot="${slot}"]`)
         if (field?.value.trim() && !value) return fail(t`检查止盈止损价格或跳数`)
       }
     }

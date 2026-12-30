@@ -53,10 +53,15 @@ export function tripped(health: SourceHealth, now: number): SourceHealth {
 
 export type HealthOf = (source: string) => SourceHealth
 
-/** 这一次按什么顺序问：没停用的按固定顺序；全停用了就是原顺序。 */
-export function planOf(order: readonly string[], healthOf: HealthOf, now: number): string[] {
-  const up = order.filter((source) => healthOf(source).downUntil <= now)
-  return up.length > 0 ? up : [...order]
+/** 哪些来源是离线数据（本机的文件、存档）：它们只在联网的全没取到时才问，也不参与「现在用谁」。 */
+export type IsOffline = (source: string) => boolean
+const none: IsOffline = () => false
+
+/** 这一次按什么顺序问：联网的里没停用的按固定顺序，全停用了就是原顺序；离线的永远排在最后。 */
+export function planOf(order: readonly string[], healthOf: HealthOf, now: number, offline = none): string[] {
+  const online = order.filter((source) => !offline(source))
+  const up = online.filter((source) => healthOf(source).downUntil <= now)
+  return [...(up.length > 0 ? up : online), ...order.filter(offline)]
 }
 
 export type Choice = {
@@ -68,7 +73,8 @@ export type Choice = {
   retryAt: number | null
 }
 
-export function choose(order: readonly string[], healthOf: HealthOf, now: number): Choice {
+export function choose(all: readonly string[], healthOf: HealthOf, now: number, offline = none): Choice {
+  const order = all.filter((source) => !offline(source))
   if (order.length === 0) return { source: null, why: 'none', retryAt: null }
   const source = order.find((item) => healthOf(item).downUntil <= now)
   const waiting = (source === undefined ? order : order.slice(0, order.indexOf(source))).map(
@@ -85,8 +91,8 @@ export type HealthBook = {
   ok(source: string, now: number): void
   fail(source: string, now: number): void
   trip(source: string, now: number): void
-  plan(order: readonly string[], now: number): string[]
-  choose(order: readonly string[], now: number): Choice
+  plan(order: readonly string[], now: number, offline?: IsOffline): string[]
+  choose(order: readonly string[], now: number, offline?: IsOffline): Choice
 }
 
 export function createHealthBook(onTrip?: (source: string, until: number) => void): HealthBook {
@@ -102,8 +108,8 @@ export function createHealthBook(onTrip?: (source: string, until: number) => voi
     ok: (source, now) => put(source, afterOk(of(source), now)),
     fail: (source, now) => put(source, afterFail(of(source), now)),
     trip: (source, now) => put(source, tripped(of(source), now)),
-    plan: (order, now) => planOf(order, of, now),
-    choose: (order, now) => choose(order, of, now),
+    plan: (order, now, offline) => planOf(order, of, now, offline),
+    choose: (order, now, offline) => choose(order, of, now, offline),
   }
 }
 

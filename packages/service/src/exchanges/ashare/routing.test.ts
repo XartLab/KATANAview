@@ -265,7 +265,7 @@ describe('没手动选过的：自动换源', () => {
     expect(adjusted.calls.length).toBeGreaterThan(0)
   })
 
-  it('全断了：断开的话里写明数据停在什么时候；恢复了报恢复', async () => {
+  it('报价全断了：报价不带时间，不拿收到的时刻冒充；恢复了报恢复', async () => {
     let push: (live: boolean, message?: string) => void = () => {}
     let quote: () => void = () => {}
     const builtin = stub('ashare', BUILTIN_PROVIDES, 10, {
@@ -287,10 +287,10 @@ describe('没手动选过的：自动换源', () => {
     const at = Date.parse('2026-12-29T06:57:00Z')
     router.open({ now: () => at, every: () => () => {} }).subscribeQuotes!(['600519.XSHG'], () => {}, status)
     push(false, 'down')
-    expect(textOf(status.mock.lastCall![1])).toBe('down；会自动重试')
+    expect(textOf(status.mock.lastCall![1])).toBe('行情断了，会自动重试')
     quote()
     push(false, 'down')
-    expect(textOf(status.mock.lastCall![1])).toBe('down；数据停在 12-29 14:57:00，会自动重试')
+    expect(textOf(status.mock.lastCall![1])).toBe('行情断了，会自动重试')
     push(true)
     expect(status.mock.lastCall![0]).toBe(true)
     expect(router.routing.matrix().find((row) => row.id === 'quotes')!.auto!.why).toBe('preferred')

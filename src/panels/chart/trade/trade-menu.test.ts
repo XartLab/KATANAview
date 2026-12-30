@@ -107,6 +107,12 @@ describe('右键菜单里的买卖两项', () => {
       ['sell', 'stop_limit', '95', '92'],
     ])
   })
+  it('止损限价单按限价估金额：触发价没过门槛、限价过了也要确认', async () => {
+    const { host, ctx, opened } = await menuEnv(true, '106')
+    const settings = { ...ctx.settings, orderQty: '1', chartStopType: 'stop_limit', chartSlippage: 3 }
+    selectCursorOrder(host, { ...ctx, settings }, { price: '105', side: 'buy', orderType: 'stop_limit' }, 1, false)
+    expect(opened.map((item) => item.name)).toEqual(['orderConfirm'])
+  })
   it('指针在现价下方：买入限价、卖出止损；选中后台账里多一张对应的委托', async () => {
     const { ledger, host, ctx, settle } = await menuEnv()
     const entries = tradeOrderEntries(host, ctx, 95, 100, false)
