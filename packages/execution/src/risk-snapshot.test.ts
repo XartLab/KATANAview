@@ -122,7 +122,10 @@ describe('一份快照、一个价', () => {
     // 持仓读数、风险管理页的今日盈亏跟快照同一个浮动盈亏，不按最新价写 0
     expect(env.snapshot().unrealized).toBe('-1000')
     expect(env.gateway.positions(env.account)[0]!.unrealized?.amount).toBe('-1000')
-    expect(env.gateway.risk.view(env.account)!.evaluation.pnl.floating.toFixed()).toBe('-1000')
+    const { evaluation } = env.gateway.risk.view(env.account)!
+    expect(evaluation.pnl.floating.toFixed()).toBe('-1000')
+    // 权益少了 1005（浮亏 1000 + 开仓手续费 5），今日盈亏和日亏限额也是这个数（#3642）
+    expect(evaluation.pnl.total.toFixed()).toBe('-1005')
   })
 
   it('行情断开：写明价格停在哪一刻并推出去，恢复以后不再写', async () => {

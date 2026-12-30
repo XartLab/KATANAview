@@ -41,7 +41,7 @@ describe('配对：FIFO', () => {
     expect(result.position).toEqual({
       qty: '1',
       avgPrice: '110',
-      lots: [{ id: 'f2', direction: 'long', qty: '1', price: '110', time: expect.any(Number) as number }],
+      lots: [{ id: 'f2', direction: 'long', qty: '1', price: '110', time: expect.any(Number) as number, fees: [] }],
     })
   })
 
