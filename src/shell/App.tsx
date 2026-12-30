@@ -431,7 +431,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   const hasToday = workspace.layout.panes.some((p) =>
     p.widgets.some((w) => w.kind === 'today' || w.config.settings.todayView),
   )
-  const canvas = (hiddenPanes: readonly string[] = []) => (
+  const canvas = (hiddenPanes: readonly string[] = [], reviewing = false) => (
     <TodayScope
       today={
         hasToday ? { workspaceId: workspace.id, connections: connectionSummary.rows, controller, openPending } : null
@@ -446,7 +446,8 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         hiddenPanes={hiddenPanes}
         rememberScene={rememberScene}
         tradingDesk={tradingDesk}
-        toolbarHost={toolbarHost}
+        // 复盘盖住图表时，图表的工具条不留在顶栏。
+        toolbarHost={reviewing ? null : toolbarHost}
       />
     </TodayScope>
   )

@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**The review page no longer shows the chart's toolbar in the top bar.** The chart tools come back when you return to the trading desk."
+time: 2026-12-30T18:00:00+08:00
