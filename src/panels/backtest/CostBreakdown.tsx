@@ -79,6 +79,7 @@ export function CostBreakdown({
       : [
           {
             id: 'funding',
+            how: t({
               message: '结算时按持仓×价×费率收，正费率多头付。',
               context: 'tooltip',
             }),

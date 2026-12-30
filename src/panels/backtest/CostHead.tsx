@@ -72,6 +72,7 @@ export function CostHead({ lever }: { lever: CostLever }) {
         <span
           className="kc-cost-state"
           data-cost="basis"
+          title={t({
             message: '估算用原成交量，松手重跑后可能不同。',
             context: 'tooltip',
           })}
