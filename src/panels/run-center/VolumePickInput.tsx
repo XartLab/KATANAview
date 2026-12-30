@@ -72,7 +72,9 @@ export function VolumePickInput({
       </Checkbox>
       {value.on && (
         <>
-          <p className="kc-run-field-help">{t`按前天 UTC 成交额排前几名才开新仓，取不到不开仓；平仓、止损照常。`}</p>
+          <p className="kc-run-field-help">
+            {t`只有实例的品种在候选里成交额排进前几名时才开新仓；跌出去只是不开新的，平仓和止损照常。名次按前天（UTC）一天的成交额排，取不到就不开仓。下面列的是最近 24 小时成交额，只用来挑候选。`}
+          </p>
           <label>
             <span>{t`只在前几名开新仓`}</span>
             <TextInput

@@ -93,8 +93,8 @@ it('留着的单里有触发后会反向的：标题点名，逐张写方向、�
   ]
   const html = await render({ result: { ...result, engineRequested: false, closed: [], failed: [], kept } })
   for (const text of [
-    '1 张留单可能反向开仓/加仓',
-    '成交后最多开 0.03 空仓',
+    '1 张触发后可能反向开仓或加仓',
+    '最多会开出 0.03 空仓',
     '58,000',
     '留着的条件单',
     '只会减仓，急停不撤',
@@ -116,7 +116,7 @@ it('引擎说收到了、实例还在跑：写未确认停止并列出是哪些�
 it('没收到回复：三行都是未确认，写去哪核查，旧清单标明不是这一次的，不出现「已执行」', async () => {
   const html = await render({ outcome: 'unconfirmed', code: 'unknown' })
   expect(html).toContain('没收到急停的结果')
-  expect(html).toContain('先去交易所看挂单和仓位')
+  expect(html).toContain('先到交易所的网页或 App')
   expect(html).toContain('不是这一次的')
   expect(html).not.toContain('已执行')
   expect(html).not.toContain('已锁上')
@@ -147,7 +147,7 @@ it('撤掉的平仓方向的限价单：总数写在前面，逐张写品种、�
     { ...order, id: 'buy-1', state: 'canceled' },
   ]
   const html = await render({ result: { ...result, canceled } })
-  expect(html).toContain('撤掉的单中有 2 张反向未勾只减仓')
+  expect(html).toContain('撤掉的单里有 2 张和仓位方向相反')
   expect(html.match(/当止盈挂的话，要重新挂/g)).toHaveLength(2)
   const text = html.replace(/<[^>]+>/g, '')
   expect(text).toMatch(/BTCUSDT\S* 卖\S* 限价\S* 2 @ 120/)

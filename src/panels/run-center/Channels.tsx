@@ -64,7 +64,7 @@ export function Channels({
       )}
       {show('list') && (
         <>
-          <p className="kc-mon-note">{t`开着的渠道自动收全部告警，不用逐条配。`}</p>
+          <p className="kc-mon-note">{t`开着的渠道会自动收到所有要处理的告警（价格、监控、断线、急停），不用逐条再配。`}</p>
           <Destinations view={view} run={run} />
         </>
       )}

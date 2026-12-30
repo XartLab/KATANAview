@@ -1333,7 +1333,7 @@ function ClosedReport({
   const pnl = signed(openPnl)
   return (
     <>
-      <p className="kc-backtest-note">{t`未平 ${open} 笔，浮盈 ${pnl}；本页只算平仓。`}</p>
+      <p className="kc-backtest-note">{t`未平 ${open} 笔，浮动盈亏 ${pnl}；本页只算平仓。`}</p>
       {missing > 0 && <p className="kc-backtest-note">{t`${missing} 笔缺出场时间/价格，未计入本页。`}</p>}
       <StrategyReport
         key={run.key}

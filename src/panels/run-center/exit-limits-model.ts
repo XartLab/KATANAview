@@ -127,7 +127,7 @@ export function exitSummary(limits: OwnExits | null | undefined): string[] {
     ...(losses != null && pause != null ? [t`连亏 ${losses} 笔暂停开仓 ${pause} 分钟`] : []),
     ...(hold != null ? [t`持仓超过 ${hold} 分钟就平`] : []),
     ...(steps === null ? [] : [t`分批止盈：${steps}`]),
-    ...(volume === null ? [] : [t`成交额前 ${top} 开新仓（共 ${total} 个）`]),
+    ...(volume === null ? [] : [t`只在成交额前 ${top} 名开新仓（候选 ${total} 个）`]),
   ]
 }
 
@@ -158,7 +158,8 @@ export function parseExitDraft(
     const candidates = volumeCandidates(own, draft.volumeTop.picked)
     const count = draft.volumeTop.count.trim()
     const total = candidates.length
-    if (!COUNT.test(count) || Number(count) > total) errors.volumeTop = t`填 1–${total} 的整数`
+    if (!COUNT.test(count) || Number(count) > total)
+      errors.volumeTop = t`前几名要填 1 到候选个数（现在 ${total} 个）之间的整数`
     else values.volumeTop = `${count}:${candidates.join(',')}`
   }
   const rows = filled(draft.takeProfitSteps)

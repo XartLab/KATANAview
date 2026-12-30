@@ -337,9 +337,9 @@ export function AttachStrategyForm({
     const value = suggestion?.values[field] ?? ''
     if (suggestion?.source === 'dca')
       return field === 'maxNotional'
-        ? t`建议值 ${value} = 每期金额，可调高。`
-        : t`建议值 ${value} = 总投入上限，可调高。`
-    return equity == null ? t`建议值，可改` : t`建议值：按权益 ${equity} ${ownUnit} 换算，可改`
+        ? t`建议值 ${value} = 每期金额。引擎按下单时的价格核对，价格跳动可能略超被拒，可调高。`
+        : t`建议值 ${value} = 总投入上限。持仓按市价算，涨价后接近上限会提前停买，可调高。`
+    return equity == null ? t`建议值，可改` : t`建议值：引擎按账户权益 ${equity} ${ownUnit} 换算，可改`
   }
 
   const pick = (next: EngineAttachCatalog, id: string) => {
@@ -383,7 +383,8 @@ export function AttachStrategyForm({
   }
 
   const loaded = useEffectEvent((result: EngineCatalogResult) => {
-    if (!result.ok) return setLoadError(t`读不到策略清单：${result.message}。确认引擎在跑，关窗重试。`)
+    if (!result.ok)
+      return setLoadError(t`读不到引擎的策略清单：${result.message}。确认引擎还在跑，关掉这个窗口再试一次。`)
     setCatalog(result.catalog)
     if (research) prefill(result.catalog, research)
   })
@@ -642,7 +643,9 @@ export function AttachStrategyForm({
       footer={
         <>
           {linesSupported && !noLine && ownLine !== '' && (
-            <p className="kc-run-attach-summary">{t`带回撤线 ${ownLine} ${ownUnit}：到线只减仓并暂停。`}</p>
+            <p className="kc-run-attach-summary">
+              {t`这次启动带回撤线 ${ownLine} ${ownUnit}。到线时引擎只许这个实例减仓、撤掉没成交的加仓单，本机服务暂停这个实例。`}
+            </p>
           )}
           <Button onClick={() => onOpenChange(false)}>{t`取消`}</Button>
           {backtest?.running ? (
@@ -692,7 +695,9 @@ export function AttachStrategyForm({
         {catalog && entry && (
           <>
             {holder && (
-              <p className="kc-run-note-inline is-warn">{t`停着的实例 ${holder} 还占这品种：删掉它或换品种。`}</p>
+              <p className="kc-run-note-inline is-warn">
+                {t`停掉的实例 ${holder} 还占着这个品种：先在实例列表删掉它，或换一个品种。`}
+              </p>
             )}
             {!research &&
               entry.instrumentParam &&
@@ -784,7 +789,7 @@ export function AttachStrategyForm({
               <fieldset className="kc-run-fields">
                 <legend>{t`AI 信号（可不填）`}</legend>
                 <p className="kc-run-note-inline kc-run-ai-note">
-                  {t`地址和模型名都填，引擎才定时问 AI；这里只填密钥变量名。`}
+                  {t`接口地址和模型名都填了，引擎才定时问 AI 买还是卖。密钥放在引擎进程的环境变量里，这里只填变量名，不要粘贴密钥。`}
                 </p>
                 {aiFields.map(renderField)}
               </fieldset>
@@ -865,7 +870,7 @@ export function AttachStrategyForm({
                 )}
                 {!linesSupported ? (
                   <p className="kc-run-note-inline is-warn">
-                    {t`此版本不支持回撤线，启动后不会因回撤停。升级后可用。`}
+                    {t`当前引擎版本不支持回撤线：这次启动没有回撤线，亏到多少都不会因此停。要用回撤线先升级引擎。`}
                   </p>
                 ) : noLine ? (
                   <p className="kc-run-note-inline is-warn">{noLineText(accountStop)}</p>
@@ -888,7 +893,7 @@ export function AttachStrategyForm({
                 }}
               />
               {exitsUnknown && exitsUnsupported.length === 0 && (
-                <p className="kc-run-note-inline">{t`场上无实例，挂上后核对，不认会暂停。`}</p>
+                <p className="kc-run-note-inline">{t`场上没有实例，没法事先确认引擎认不认这几项；挂上后会核对，没认就暂停它。`}</p>
               )}
             </fieldset>
             {differences.length > 0 && (

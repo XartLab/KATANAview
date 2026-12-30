@@ -13,9 +13,9 @@ function WhereToHandle({ exec, closable }: { exec: string; closable: boolean }) 
   return (
     <p>
       {closable ? (
-        <Trans>普通停止留仓。要平本实例仓位点「平仓并停止…」。</Trans>
+        <Trans>普通停止会留着仓位。要平本实例名下的仓，点下面的「平仓并停止…」；别的仓位要另外处理。</Trans>
       ) : exec === 'sandbox' ? (
-        <Trans>模拟撮合不能平仓；停引擎仓位保留，下次启动还在。</Trans>
+        <Trans>这是引擎里的模拟撮合，账户面板和这里都不能平仓；停掉引擎，仓位会保留，下次启动还在。</Trans>
       ) : exec === 'replay' ? (
         <Trans>这是引擎里的模拟撮合，账户面板和这里都不能平仓。</Trans>
       ) : (
@@ -95,7 +95,7 @@ function Kept({
           >
             {left === position.quantity
               ? t`${instrument} 这个仓位没有止损单，没有任何保护。`
-              : t`${instrument} 止损不够，${bare} 无保护。`}
+              : t`${instrument} 止损单不够：还有 ${bare} 没有保护。`}
           </p>
         )
       })}
@@ -132,7 +132,7 @@ export function StopLeftovers({
     <div className="kc-run-left">
       {unknown && (
         <p className="kc-run-left-bare" role="alert">
-          <Trans>快照过期/读不到，停止后果不明，请到交易所核对。</Trans>
+          <Trans>快照过期或读不到，现在不知道停止后会留下什么。请到交易所核对。</Trans>
         </p>
       )}
       {found && mine && (
@@ -146,7 +146,7 @@ export function StopLeftovers({
           </p>
           <Kept instruments={heldUnits(snapshot)} positions={found.positions} orders={found.orders} />
           <p>
-            <Trans>停下后无策略管，止损不再移动。</Trans>
+            <Trans>停下后没有策略再管这些仓位，止损不会再移动，只剩已经挂着的单。</Trans>
           </p>
         </>
       )}
@@ -172,7 +172,11 @@ export function Unattended({ snapshot, current }: { snapshot: EngineSnapshot; cu
   return (
     <section className="kc-run-left is-page" aria-label={t`没人管的仓位`}>
       <p className="kc-run-warn" role="status">
-        {count > 0 ? <Trans>{count} 个仓位无策略管，止损不再移动。</Trans> : <Trans>有挂单没有在跑的策略管。</Trans>}
+        {count > 0 ? (
+          <Trans>仓位还留着：{count} 个仓位没有在跑的策略管，止损不会再移动。</Trans>
+        ) : (
+          <Trans>有挂单没有在跑的策略管。</Trans>
+        )}
       </p>
       {!current && (
         <p>

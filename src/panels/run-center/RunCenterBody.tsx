@@ -339,8 +339,8 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
       {research && !canAttach && !attachShown && (
         <p className="kc-run-note is-warn" role="status">
           {engineReady
-            ? t`还没启动 ${research.strategyId}：交易已锁定，解开后自动开窗。`
-            : t`还没启动 ${research.strategyId}：${researchBlock}。引擎起来后自动开窗，不用重测。`}{' '}
+            ? t`还没启动 ${research.strategyId}：交易已锁定。解开交易锁后会自动打开启动窗口。`
+            : t`还没启动 ${research.strategyId}：${researchBlock}。让引擎跑起来，启动窗口会自动打开，不用重新回测。`}{' '}
           {!engineReady && (
             <Button variant="link" size="sm" onClick={() => openHelp(idleLink?.address ?? engineStartHelp())}>
               {idleLink?.label ?? t`怎么启动`}
@@ -464,7 +464,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
               ? null
               : engineReady
                 ? t`交易已锁定，解开后才能启动。`
-                : t`${researchBlock}，恢复后才能启动，内容保留。`
+                : t`${researchBlock}，恢复后才能启动。填好的内容都留着。`
           }
           research={research}
           exec={attachTo.engine.exec}
@@ -538,7 +538,10 @@ function NoEngine({ store, off, raw }: { store: EngineStore; off: boolean; raw: 
   return (
     <PanelState tag="ENGINE" title={title} actions={!off && <Button onClick={() => store.retry()}>{t`重试`}</Button>}>
       <p>
-        <Trans>引擎不在跑：在本机启动引擎节点（回放模式不连交易所）。</Trans>
+        <Trans>
+          自动运行由 k-atana 的引擎节点执行：在本机跑 <code>python scripts/katana.py engine --plan plan.json</code>（
+          <code>--exec replay</code> 回放一段价格，不连交易所），本机服务会自己连上它的桥。
+        </Trans>
       </p>
       {raw && (
         <details className="kc-run-details">
@@ -563,7 +566,7 @@ function StopLine({ state }: { state: ReturnType<EngineStore['get']>['stop'] }) 
   return (
     <p className="kc-run-note is-warn" role="alert">
       <Trans>
-        未确认停止（{at}）：{message}。可能还在跑，去引擎机器看。
+        引擎未确认停止（{at}）：{message}。它可能还在跑，到运行引擎的那台机器上看一眼。
       </Trans>
     </p>
   )

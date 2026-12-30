@@ -61,7 +61,7 @@ export function LaunchBacktest({
         size="sm"
         className="kc-run-launch-link"
         aria-label={t`启动时的回测：收益 ${profit}，最大回撤 ${drawdown}`}
-        title={t`启动时的回测：收益 ${profit}，最大回撤 ${drawdown}`}
+        title={t`启动时的回测：收益 ${profit}，最大回撤 ${drawdown}，点开看报告`}
         onClick={() => setOpen(!host?.openReport?.(report).ok)}
       >
         <span>

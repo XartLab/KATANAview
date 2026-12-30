@@ -131,18 +131,18 @@ export function decisionText(decision: EngineDecision | null): string {
   const [target, held] = [or(decision.target_qty), or(decision.position_qty)]
   const [close, upper, lower] = [or(decision.close), or(decision.upper), or(decision.lower)]
   const words: Record<string, () => string> = {
-    signal_flat: () => t`没下单：权重 ${weight}，目标 ${target}`,
-    window_short: () => t`没下单：K线不够（${closes}/${needed} 根）`,
-    below_min: () => t`没下单：增量小于最小量（目标 ${target}，现有 ${held}）`,
-    on_target: () => t`没下单：已在目标仓位（目标 ${target}，现有 ${held}）`,
+    signal_flat: () => t`没下单：信号权重 ${weight}，目标仓位 ${target}`,
+    window_short: () => t`没下单：K 线不够，有 ${closes} 根收盘，要 ${needed} 根`,
+    below_min: () => t`没下单：要调的量小于最小下单量（目标 ${target}，现有 ${held}）`,
+    on_target: () => t`没下单：已经在目标仓位（目标 ${target}，现有 ${held}）`,
     ordered: () => t`已下单（目标 ${target}，下单前 ${held}）`,
     refused: () => t`没下单：下单被引擎拦下`,
-    daily_loss_lock: () => t`当日亏损触线：目标清零并发平仓单，锁到日界。`,
+    daily_loss_lock: () => t`当日亏损触线：目标仓位清零（有仓就发平仓单），锁到 UTC 日界线`,
     warming: () => t`没下单：指标还在预热`,
-    no_breakout: () => t`没下单：未突破（收盘 ${close}，上轨 ${upper}，下轨 ${lower}）`,
+    no_breakout: () => t`没下单：没突破，收盘 ${close}，上轨 ${upper}，下轨 ${lower}`,
     holding: () => t`没下单：已有进行中的计划，不找新的入场`,
     stale_cancel_pending: () => t`没下单：等旧的挂单撤掉`,
-    entry_submitted: () => t`入场单已发（收盘 ${close}/上轨 ${upper}/下轨 ${lower}）`,
+    entry_submitted: () => t`已发入场单（收盘 ${close}，上轨 ${upper}，下轨 ${lower}）`,
     entry_refused: () => t`没下单：入场单被拒`,
     entry_deferred: () => t`没下单：入场推迟`,
     ai_buy: () => t`AI 说买`,
@@ -850,13 +850,13 @@ export function researchPrefill(catalog: EngineAttachCatalog, draft: StrategyRun
   if (!entry)
     return {
       ok: false,
-      message: t`清单里没有 ${draft.strategyId}。更新 k-atana 并重启引擎再启动。`,
+      message: t`引擎的策略清单里没有 ${draft.strategyId}。更新 k-atana 到带这个策略的版本并重启引擎，再回来点「启动」。`,
     } as const
   if (!entry.attachable) {
     const reason = entry.reason ?? t`引擎没有说原因`
     return {
       ok: false,
-      message: t`引擎不能启动 ${draft.strategyId}：${reason}。换执行端重启引擎再启动。`,
+      message: t`引擎现在不能启动 ${draft.strategyId}：${reason}。换到能跑它的执行端并重启引擎，再回来点「启动」。`,
     } as const
   }
   if (!entry.instrumentParam || engineInstrumentFor(draft.symbol, venue.instruments) !== draft.instrumentId)
@@ -873,7 +873,7 @@ export function researchPrefill(catalog: EngineAttachCatalog, draft: StrategyRun
       .join(t`；`)
     return {
       ok: false,
-      message: t`策略（v${entry.version}）不认回测参数，未启动。${list}。更新工作台，或关窗按引擎参数新建。`,
+      message: t`引擎里的策略（版本 ${entry.version}）不认回测用的参数，没有启动。${list}。这版引擎的规则跟回测对不上，要先更新工作台；也可以关掉这个窗口，从「启动策略」按引擎自己的参数新建。`,
     } as const
   }
   const added = Object.entries(entry.paramsSchema.properties).filter(
@@ -888,14 +888,16 @@ export function researchPrefill(catalog: EngineAttachCatalog, draft: StrategyRun
   if (versions.different.includes(entry.version) || !/^[0-9a-f]{12}$/.test(entry.version))
     differences.push(t`引擎（版本 ${entry.version}）的规则跟回测不同。${change}。`)
   else if (!versions.same.includes(entry.version))
-    differences.push(t`认不出引擎 v${entry.version} 的规则，未与回测核对。差异：${change}。`)
+    differences.push(
+      t`认不出引擎（版本 ${entry.version}）用哪套规则，这份代码没跟回测核对过。可能不同的地方：${change}。`,
+    )
   if (entry.summary !== declared.summary)
-    differences.push(t`策略说明变了：「${declared.summary}」→「${entry.summary}」`)
+    differences.push(t`引擎改了策略说明，现在是「${entry.summary}」，核对时是「${declared.summary}」`)
   for (const [key, before] of Object.entries(declared.params)) {
     const { title = '', unit = '', description = '' } = entry.paramsSchema.properties[key] ?? {}
     const text = (parts: readonly string[]) => parts.filter(Boolean).join(' · ') || '—'
     const [now, then] = [text([title, unit, description]), text(before)]
-    if (now !== then) differences.push(t`参数 ${key} 说明变了：「${then}」→「${now}」`)
+    if (now !== then) differences.push(t`参数 ${key} 的说明改了，现在是「${now}」，核对时是「${then}」`)
   }
   return {
     ok: true,
@@ -951,13 +953,14 @@ export function lockName(lock: string): string {
 
 /** 引擎不认识限额（预估、单笔与持仓上限）时的话：不能启动，也改不了限额。 */
 /** 启动指令发出去了、没等到引擎回话。 */
-export const createUnanswered = (): string => t`没等到回话，策略可能已启动。去运行中心核对，不对就停。`
+export const createUnanswered = (): string =>
+  t`没等到引擎回话，策略可能已经启动。先到运行中心看有没有它，核对限额、回撤线和出场设置，不对就停掉，再决定要不要重新启动。`
 
 export const engineTooOld = (): string => t`引擎版本太旧，不支持限额，请先升级`
 
 export const exitsTooOld = (missing: readonly EngineExitField[]): string => {
   const names = missing.map(exitFieldName).join(t`、`)
-  return t`引擎旧不支持：${names}。升级引擎或清空这几项。`
+  return t`引擎版本旧，不支持这几项：${names}。没有启动：先升级引擎，或清空这几项再启动。`
 }
 
 /** 挂上了但引擎没按要的限额执行：写清引擎报的是什么、服务停下它没有、接着做什么。 */
@@ -978,13 +981,15 @@ export function limitsNotApplied(result: {
       ).join(' · ')
     : t`没有报限额`
   return result.paused
-    ? lost + t`${id} 已挂上但限额没执行（${applied}），已暂停。核对前别恢复，别要就停删并升级。`
-    : lost + t`${id} 已挂上但限额没执行（${applied}），暂停也失败：${message}。立刻在列表停掉它。`
+    ? lost +
+        t`${id} 已经挂上，但引擎没按你填的限额执行（引擎报的：${applied}）。已替你暂停它，没有核对清楚前别恢复；不要就停止并删除，再升级引擎。`
+    : lost +
+        t`${id} 已经挂上，但引擎没按你填的限额执行（引擎报的：${applied}），替你暂停也没成功：${message}。请马上在实例列表里停止它。`
 }
 
 /** 要求的限额存不下，没有启动。 */
 export const limitsUnsaved = (message: string): string =>
-  t`限额/回撤线存不下，未启动。修好额度档案重启服务再启动。原因：${message}`
+  t`限额和回撤线存不下，策略没有启动。先修好或移走本机的额度档案、重启界面服务，再来启动。原因：${message}`
 
 const maskNumbers = (text: string) => text.replace(/-?\d+(?:\.\d+)?/g, '#')
 
@@ -1020,11 +1025,11 @@ export function sameLock(seen: EngineLock, latest: readonly EngineLock[] | undef
 
 /** 没设回撤线的后果；accountStop 是账户总回撤线（百分数），没有这道闸是 null。 */
 export const noLineText = (accountStop: string | null): string =>
-  t`没有回撤线：亏损再大也不会因回撤暂停，需重填。` +
-  (accountStop === null ? '' : t`总回撤线 ${accountStop}% 仍在：只挡加仓，不平仓。`)
+  t`没有回撤线：这个策略亏损再大也不会因回撤而暂停。原来设的线不会带过来，请重新填。` +
+  (accountStop === null ? '' : t`账户总回撤线 ${accountStop}% 仍在：碰线只挡加仓，不平仓。`)
 
 /** 改限额时选「不设」回撤线的后果。 */
-export const noLineDropText = (): string => t`不设回撤线：亏损再大也不会因回撤暂停。`
+export const noLineDropText = (): string => t`不设回撤线：这个策略亏损再大也不会因回撤而暂停。`
 
 /** 账户总回撤闸在管着时的线；有缺项（没有闸）或引擎没报是 null。已停止加仓时闸仍在管，缺项不算。 */
 export const accountStopOf = (
@@ -1032,7 +1037,8 @@ export const accountStopOf = (
 ): string | null => (gate && (gate.missing.length === 0 || gate.status === 'stopped') ? gate.stopPct : null)
 
 /** 到线会怎样。引擎只许减仓、撤加仓单；撤单那一步本机服务另外叫一次暂停兜着。 */
-export const drawdownHelp = (): string => t`填金额不是百分数。到线只许减仓、撤加仓单并暂停，解锁后还要点「恢复」。`
+export const drawdownHelp = (): string =>
+  t`回撤线填金额，不是百分数。实例盈亏从高点回落到它：引擎只许这个实例减仓、撤掉没成交的加仓单，服务同时叫它暂停。解锁后才能再加仓，暂停的还要点「恢复」。`
 
 /** 策略参数里的方向值写成人话；不认识的照原样。 */
 export function enumLabel(option: string): string {
@@ -1082,7 +1088,9 @@ export function noStopLines(instance: EngineInstance): { instrumentId: string; b
   return (instance.noStop ?? []).map(({ instrumentId, reason, byDesign }) => ({
     instrumentId,
     byDesign,
-    text: byDesign ? t`${instrumentId}：本就不设场上止损，${reason}` : t`${instrumentId}：无场上止损，${reason}`,
+    text: byDesign
+      ? t`${instrumentId}：这个策略本来就不设场上止损，${reason}`
+      : t`${instrumentId}：没挂场上保护止损，${reason}`,
   }))
 }
 
@@ -1104,7 +1112,7 @@ export function exitStateLines(instance: EngineInstance, limits: EngineStrategy[
       const hold =
         maxHoldUntil !== null
           ? maxHoldUntil > now
-            ? t`${instrumentId}：离最长持仓还剩 ${left}`
+            ? t`${instrumentId}：还有 ${left} 到最长持仓时间`
             : t`${instrumentId}：已过最长持仓时间`
           : holdSet === null
             ? t`${instrumentId}：没设最长持仓时间`
@@ -1112,7 +1120,9 @@ export function exitStateLines(instance: EngineInstance, limits: EngineStrategy[
               ? null
               : t`${instrumentId}：开仓时间不明，算不出何时平`
       const taken =
-        takeProfitSupported !== false && total !== undefined ? t`${instrumentId}：分批止盈 ${done}/${total} 档` : null
+        takeProfitSupported !== false && total !== undefined
+          ? t`${instrumentId}：分批止盈走过 ${done} 档，共 ${total} 档`
+          : null
       return [hold, taken].filter((line) => line !== null)
     }),
   ]

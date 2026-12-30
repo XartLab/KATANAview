@@ -20,7 +20,7 @@ function Monthly({ rows }: { rows: unknown }) {
   return (
     <>
       <p className="kc-run-strategy-meta">
-        <Trans>按月（UTC），只算当月平仓，不含资金费。</Trans>
+        <Trans>按月（UTC）。平仓笔数和净盈亏只算当月平掉的交易，盈亏不含资金费。</Trans>
       </p>
       <div className="kc-run-runs-scroll">
         <table className="kc-run-runs" aria-label={t`按月结果`}>
@@ -60,11 +60,11 @@ export function FundingGaps({ gaps }: { gaps: unknown }) {
         <p key={at} className="kc-run-warn">
           {gap.effect === 'zero' ? (
             <Trans>
-              {symbol} {from}–{to} 缺资金费，按 0 算。
+              {symbol} 从 {from} 到 {to} 缺资金费，按 0 算的。
             </Trans>
           ) : (
             <Trans>
-              {symbol} {from}–{to} 缺资金费，未进回测。
+              {symbol} 从 {from} 到 {to} 缺资金费，这段没进回测。
             </Trans>
           )}
         </p>
@@ -89,7 +89,9 @@ export function Backtest({ state, notIncluded = [] }: { state: BacktestState; no
           <Trans>回测没跑成：</Trans>
         </p>
         <pre className="kc-run-backtest-error">
-          {outcome.code === 'no_connection' ? t`还没填 k-atana 文件夹，先在账户加「策略引擎」。` : outcome.message}
+          {outcome.code === 'no_connection'
+            ? t`还没有填 k-atana 文件夹：先在账户里加「策略引擎」连接。`
+            : outcome.message}
         </pre>
       </div>
     )
@@ -172,7 +174,7 @@ export function Backtest({ state, notIncluded = [] }: { state: BacktestState; no
       ))}
       <p className="kc-run-strategy-summary">
         <Trans>
-          吃单 {taker} · 滑点 {slippage} 基点 · 编号 {run}
+          吃单费率 {taker}，滑点 {slippage} 基点。编号 {run}
         </Trans>
         {feeSource !== null && <> · {feeSource}</>}
       </p>

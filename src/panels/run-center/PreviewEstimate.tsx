@@ -34,7 +34,7 @@ export function PreviewEstimate({
       return (
         <p className="kc-run-note-inline is-warn" role="status">
           {catalogId !== 'dca'
-            ? t`引擎算不出第一笔开多大，无建议值，自己填。`
+            ? t`引擎算不出这个策略第一笔开多大，给不出建议值。按你能接受的单笔金额和总持仓自己填。`
             : hasSuggestion
               ? t`引擎不预估定投，下面的限额建议值按你填的参数给。`
               : t`引擎不预估定投。每期金额和总投入上限填好以后给限额建议值。`}
@@ -74,9 +74,11 @@ export function PreviewEstimate({
       )}
       {estimate && !estimate.hasStop && <p className="kc-run-note-inline is-warn">{t`这个策略没有止损`}</p>}
       {estimate?.exceedsMaxNotional && (
-        <p className="kc-run-note-inline is-warn">{t`超单笔上限会被拦：调高上限或调小金额。`}</p>
+        <p className="kc-run-note-inline is-warn">{t`超过单笔名义上限：这样启动，开仓单会被引擎拦下。调高上限，或调小开仓金额。`}</p>
       )}
-      {minEquity != null && <p className="kc-run-note-inline is-warn">{t`权益至少要 ${minEquity} ${unit}。`}</p>}
+      {minEquity != null && (
+        <p className="kc-run-note-inline is-warn">{t`权益下不了一个最小单位，至少要 ${minEquity} ${unit}`}</p>
+      )}
     </div>
   )
 }
@@ -87,8 +89,15 @@ export function RiskNote({ advice, unit }: { advice: RiskSuggestion | null; unit
   if (!advice) return <p className="kc-run-field-help">{t`正在按账户额度算建议值…`}</p>
   if (advice.value !== null) {
     const { cap, isDefault } = advice
-    if (isDefault) return <p className="kc-run-field-help">{t`默认值：首笔在上限 ${cap} ${unit} 的 95% 内，可改。`}</p>
-    return <p className="kc-run-field-help">{t`按上限 ${cap} ${unit} 的 95% 反推，可改；止损近时可能超限被拒。`}</p>
+    if (isDefault)
+      return (
+        <p className="kc-run-field-help">{t`策略默认值：第一笔名义金额在上限 ${cap} ${unit} 的 95% 以内，可改。`}</p>
+      )
+    return (
+      <p className="kc-run-field-help">
+        {t`建议值：按名义上限 ${cap} ${unit} 的 95% 反推，可改。开仓时止损距离变小，名义金额会超上限被拒，可再调小。`}
+      </p>
+    )
   }
   const { why, reason } = advice
   return (

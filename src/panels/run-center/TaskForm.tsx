@@ -115,7 +115,7 @@ export function TaskForm({
     ...credentials.flatMap((row) => (row.state === 'ok' ? [[row.slug, `${row.label} · ${row.model}`] as const] : [])),
   ]
   // A 股每日复盘的两份模板（#2165）：只填名称、提示词与时间，上限三项照旧由用户填。盘前 08:30、收盘后 15:30（#1980 的场景），只在交易日跑。
-  const rules = t`数字必须来自数据集并用 [^dataset:编号] 标出处；无数据不写；不给建议、不下单。`
+  const rules = t`每一句话里的数字、涨跌、家数都要来自数据集，句末用 [^dataset:编号] 标出处；没有数据支撑的不要写；不要给买卖建议，不下单。`
   const templates = [
     {
       label: t`盘前早报（08:30）`,

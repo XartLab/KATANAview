@@ -15,7 +15,7 @@ export function InstanceParamsForm({ row }: { row: InstanceRow }) {
   return (
     <div className="kc-run-params" role="group" aria-label={t`${instance.id} 的参数`}>
       <p className="kc-run-note-inline" role="status">
-        {t`只读：运行中不能改参数。删掉重挂可换参数；engine.toml 里的删不掉。`}
+        {t`只读：引擎还不支持运行中改参数。要改请删掉该实例，再按新参数重新挂。写在 engine.toml 里的实例删不掉。`}
       </p>
       <dl className="kc-run-fields">
         {Object.entries(schema.properties).map(([key, property]) => {

@@ -45,7 +45,7 @@ export function ExceptionFacts({ row }: { row: EngineException }) {
     <>
       <strong>{`${title} · ${where}`}</strong>
       <p>{row.why}</p>
-      {isDrawdownStop(row) && <p>{t`回撤 ${drawdown} · 停线 ${stop} · 下一停线 ${next}`}</p>}
+      {isDrawdownStop(row) && <p>{t`当前回撤 ${drawdown} · 停止线 ${stop} · 下一条停止线 ${next}`}</p>}
       {step && <p>{step}</p>}
       <p>{said || t`引擎没有说原因`}</p>
     </>

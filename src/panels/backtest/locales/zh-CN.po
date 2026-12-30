@@ -2054,8 +2054,8 @@ msgid "未平"
 msgstr "未平"
 
 #: src/panels/backtest/BacktestBody.tsx
-msgid "未平 {open} 笔，浮盈 {pnl}；本页只算平仓。"
-msgstr "未平 {open} 笔，浮盈 {pnl}；本页只算平仓。"
+msgid "未平 {open} 笔，浮动盈亏 {pnl}；本页只算平仓。"
+msgstr "未平 {open} 笔，浮动盈亏 {pnl}；本页只算平仓。"
 
 #: src/panels/backtest/TesterTrades.tsx
 msgid "未平仓"

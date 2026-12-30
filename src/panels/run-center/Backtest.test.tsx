@@ -111,7 +111,7 @@ describe('回测记录', () => {
         }}
       />,
     )
-    for (const piece of ['按 0 算', '未进回测', '涨停按收盘价成交', '没算表单里的 回撤线、分批止盈'])
+    for (const piece of ['按 0 算', '这段没进回测', '涨停按收盘价成交', '没算表单里的 回撤线、分批止盈'])
       expect(out).toContain(piece)
   })
 
@@ -140,7 +140,7 @@ describe('回测记录', () => {
     const old = renderToStaticMarkup(
       <ReadError outcome={{ ok: false, code: 'unsupported', message: "unknown command 'backtest'" }} />,
     )
-    expect(old).toContain('无回测记录，更新后看')
+    expect(old).toContain('更新 k-atana')
   })
 })
 
