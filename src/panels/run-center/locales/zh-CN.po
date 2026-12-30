@@ -992,6 +992,7 @@ msgstr "买单"
 
 #: src/panels/run-center/strategy/StrategyPane.tsx
 #: src/panels/run-center/task-runs-model.ts
+#: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "事件"
 msgstr "事件"
 
@@ -2383,6 +2384,7 @@ msgstr "和仓位方向相反，没勾只减仓，也撤了：当止盈挂的话
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/strategy/CostPane.tsx
 #: src/panels/run-center/strategy/StrategyPane.tsx
+#: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "品种"
 msgstr "品种"
 
@@ -2551,6 +2553,10 @@ msgstr "在图上看这一刻：{0} @ {1}"
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "在图上看这张订单"
 msgstr "在图上看这张订单"
+
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "在图表中查看"
+msgstr "在图表中查看"
 
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "在曲线上选一段回撤"
@@ -4599,6 +4605,7 @@ msgstr "时长"
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/RunLog.tsx
 #: src/panels/run-center/strategy/StrategyPane.tsx
+#: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "时间"
 msgstr "时间"
 
@@ -6758,6 +6765,10 @@ msgstr "返回 {backLabel}"
 msgid "返回列表"
 msgstr "返回列表"
 
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "还原时段"
+msgstr "还原时段"
+
 #. placeholder {0}: money(line.remaining)
 #. placeholder {1}: line.currency ? ` ${line.currency}` : ''
 #: src/panels/run-center/risk/DrawdownRulers.tsx
@@ -7071,6 +7082,10 @@ msgstr "这次运行没有写出报告，没有可推的"
 #: src/panels/run-center/RunLog.tsx
 msgid "这次运行没有调用工具"
 msgstr "这次运行没有调用工具"
+
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "这段时间没有事件"
+msgstr "这段时间没有事件"
 
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "这段时间没有记录"

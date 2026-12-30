@@ -992,6 +992,7 @@ msgstr "Bids"
 
 #: src/panels/run-center/strategy/StrategyPane.tsx
 #: src/panels/run-center/task-runs-model.ts
+#: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "事件"
 msgstr "Event"
 
@@ -2383,6 +2384,7 @@ msgstr "Against your position and not reduce-only, so it was canceled too. If it
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/strategy/CostPane.tsx
 #: src/panels/run-center/strategy/StrategyPane.tsx
+#: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "品种"
 msgstr "Instrument"
 
@@ -2551,6 +2553,10 @@ msgstr "Show this moment on the chart: {0} @ {1}"
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "在图上看这张订单"
 msgstr "Show this order on the chart"
+
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "在图表中查看"
+msgstr ""
 
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "在曲线上选一段回撤"
@@ -4599,6 +4605,7 @@ msgstr "Duration"
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/RunLog.tsx
 #: src/panels/run-center/strategy/StrategyPane.tsx
+#: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "时间"
 msgstr "Time"
 
@@ -6758,6 +6765,10 @@ msgstr "Back to {backLabel}"
 msgid "返回列表"
 msgstr "Back to list"
 
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "还原时段"
+msgstr ""
+
 #. placeholder {0}: money(line.remaining)
 #. placeholder {1}: line.currency ? ` ${line.currency}` : ''
 #: src/panels/run-center/risk/DrawdownRulers.tsx
@@ -7071,6 +7082,10 @@ msgstr "This run wrote no report, so there is nothing to push"
 #: src/panels/run-center/RunLog.tsx
 msgid "这次运行没有调用工具"
 msgstr "No tools were called in this run"
+
+#: src/panels/run-center/timeline/RunTimeline.tsx
+msgid "这段时间没有事件"
+msgstr ""
 
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "这段时间没有记录"
