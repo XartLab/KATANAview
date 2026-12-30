@@ -472,7 +472,7 @@ export function BacktestBody({ ctx }: { ctx: PanelContext }) {
           )}
           {expanded && handoff && (
             <div className="kc-backtest-basis">
-              <p>{t`${run.initialCapital} USDT · 只做多 · 回看 ${handoff.params.lookback} 根 · 窗口 ${handoff.params.vol_window} 根 · 目标波 ${percent(Number(handoff.params.vol_target))} · 杠杆 ${handoff.params.max_leverage} 倍`}</p>
+              <p>{t`${run.initialCapital} USDT · 只做多 · 回看 ${handoff.params.lookback} 根 · 波动窗口 ${handoff.params.vol_window} 根 · 目标波动率 ${percent(Number(handoff.params.vol_target))} · 杠杆上限 ${handoff.params.max_leverage} 倍`}</p>
               <p>{t`下一根开盘撮合，同向调仓按仓位差收费。费用见「成本口径」。`}</p>
               <p>{t`已逐根对过引擎策略 ${handoff.strategyId}（版本 ${handoff.checked.version}），不同处启动前会列出确认。`}</p>
             </div>
@@ -1507,6 +1507,7 @@ function Basis({ analysis, riskFree }: { analysis: Analysis; riskFree: number })
         <>
           <p>{t`每天一个收益：当天末权益÷前一天末权益−1，共 ${periods} 个交易日（北京时间）。`}</p>
           <p>{t`无风险利率 ${riskFree}%/年（rf 按此折算），可在上面改。`}</p>
+          <p>{t`年化按一年 ${perYear} 期。`}</p>
           <p>
             {analysis.ashare
               ? t`一年期数 N = ${perYear}（按 A 股交易日历）。`

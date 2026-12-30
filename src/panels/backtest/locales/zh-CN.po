@@ -43,8 +43,8 @@ msgstr "{0} · {code} · {frame} · 只做多 · 回看 1 根 · 窗口 2 根 ·
 #. placeholder {3}: percent(Number(handoff.params.vol_target))
 #. placeholder {4}: handoff.params.max_leverage
 #: src/panels/backtest/BacktestBody.tsx
-msgid "{0} USDT · 只做多 · 回看 {1} 根 · 窗口 {2} 根 · 目标波 {3} · 杠杆 {4} 倍"
-msgstr "{0} USDT · 只做多 · 回看 {1} 根 · 窗口 {2} 根 · 目标波 {3} · 杠杆 {4} 倍"
+msgid "{0} USDT · 只做多 · 回看 {1} 根 · 波动窗口 {2} 根 · 目标波动率 {3} · 杠杆上限 {4} 倍"
+msgstr "{0} USDT · 只做多 · 回看 {1} 根 · 波动窗口 {2} 根 · 目标波动率 {3} · 杠杆上限 {4} 倍"
 
 #. placeholder {0}: analysis.strategy.periods
 #: src/panels/backtest/BacktestBody.tsx
@@ -1544,6 +1544,10 @@ msgstr "平衡点没算出来。"
 #: src/panels/backtest/LuckView.tsx
 msgid "年 / 月"
 msgstr "年 / 月"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "年化按一年 {perYear} 期。"
+msgstr "年化按一年 {perYear} 期。"
 
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/use-report-labels.ts

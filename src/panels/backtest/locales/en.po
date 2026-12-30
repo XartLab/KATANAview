@@ -43,7 +43,7 @@ msgstr ""
 #. placeholder {3}: percent(Number(handoff.params.vol_target))
 #. placeholder {4}: handoff.params.max_leverage
 #: src/panels/backtest/BacktestBody.tsx
-msgid "{0} USDT · 只做多 · 回看 {1} 根 · 窗口 {2} 根 · 目标波 {3} · 杠杆 {4} 倍"
+msgid "{0} USDT · 只做多 · 回看 {1} 根 · 波动窗口 {2} 根 · 目标波动率 {3} · 杠杆上限 {4} 倍"
 msgstr ""
 
 #. placeholder {0}: analysis.strategy.periods
@@ -1544,6 +1544,10 @@ msgstr "The break-even point could not be computed."
 #: src/panels/backtest/LuckView.tsx
 msgid "年 / 月"
 msgstr "Year / Month"
+
+#: src/panels/backtest/BacktestBody.tsx
+msgid "年化按一年 {perYear} 期。"
+msgstr ""
 
 #: src/panels/backtest/BacktestBody.tsx
 #: src/panels/backtest/use-report-labels.ts

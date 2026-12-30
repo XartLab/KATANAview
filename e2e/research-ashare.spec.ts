@@ -330,7 +330,7 @@ test('research-ashare-backtest', async ({ page }) => {
   // 进场信号名在「表现 › 已平仓明细 › 平仓明细」里点开那一笔看；样本太少的提醒也在这一段。
   await openPage('表现')
   await report.getByText('已平仓明细', { exact: true }).click()
-  await expect(report.locator('[data-sample="low"]')).toContainText('只供参考')
+  await expect(report.locator('[data-sample="low"]')).toContainText('仅供参考')
   await expect(metric(page, 'tradeCount')).toBeVisible()
   await report.getByRole('tab', { name: '平仓明细' }).click()
   const filled = report.getByRole('treegrid', { name: '平仓明细' }).getByRole('row').filter({ hasText: '2026-02-26 ' })
