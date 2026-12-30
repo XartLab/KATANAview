@@ -35,13 +35,14 @@ async function connect(credentials = FAKE_CREDENTIALS) {
 }
 
 describe('私有 WebSocket', () => {
-  it('登录通过、四个频道都订上才算 up；account 与 positions 订上先推一次全量；之后的变化推进来', async () => {
+  it('登录通过、五个频道都订上才算 up；account 与 positions 订上先推一次全量；之后的变化推进来', async () => {
     const { fake: okx, pushes, links } = await connect()
     okx.account.setPosition({ posId: 'P1', instId: 'BTC-USDT-SWAP', pos: '1' }, { push: false })
     await until(() => links.includes('up'), '四个频道订上')
     expect(okx.account.counts).toMatchObject({ loginOk: 2, loginRejected: 0 })
     expect(okx.subscriptions.map((item) => item.channel).sort()).toEqual([
       'account',
+      'algo-advance',
       'orders',
       'orders-algo',
       'positions',
@@ -74,7 +75,12 @@ describe('私有 WebSocket', () => {
     okx.dropSockets('orders-algo')
     await until(() => links.includes('down'), '掉线')
     await until(() => links.at(-1) === 'up', '重订 orders-algo 后回到 up')
-    expect(okx.subscriptions.slice(before).map((item) => item.channel)).toEqual(['orders-algo'])
+    expect(
+      okx.subscriptions
+        .slice(before)
+        .map((item) => item.channel)
+        .sort(),
+    ).toEqual(['algo-advance', 'orders-algo'])
   })
 
   for (const [label, patch, code] of [

@@ -21,7 +21,7 @@ const PERP = 'PERP@t'
 const SPOT = 'SPOT@t'
 const SPECS: Record<string, InstrumentInput> = {
   [PERP]: { ref: PERP, kind: 'linear', base: 'P', quote: 'USDT', tickSize: '1', contractSize: '1', qtyStep: '0' },
-  [SPOT]: { ref: SPOT, kind: 'spot', base: 'S', quote: 'USDT', tickSize: '1', contractSize: '1', qtyStep: '0' },
+  [SPOT]: { ref: SPOT, kind: 'spot', base: 'S', quote: 'USDT', tickSize: '1', contractSize: '1', qtyStep: '1' },
 }
 /** 回放开始的时刻；账本的「现在」在它之后一天，成交时间不会落在未来。 */
 const START = T0 + 1000
@@ -855,6 +855,34 @@ describe('按 K 线估算的回放交易（#394，决策记录 0032）', () => {
   })
   const metaOf = (ledger: Ledger) =>
     (ledger.query({ kind: 'accounts' }) as { replay: { fidelity?: string; lastTime: number } }[])[0].replay
+
+  it('现货 TWAP 同一根 K 线两段穿价只成交一份，下一期仍能继续', async () => {
+    const { fake, gateway, ledger } = await setup()
+    fake.barsOnly(SPOT)
+    fake.start(1, START)
+    const opened = gateway.openReplayAccount({ name: '回放', currency: 'USDT', instrument: SPOT })
+    if (!opened.ok) throw Error(JSON.stringify(opened))
+    const placed = gateway.place(
+      {
+        account: opened.id!,
+        instrument: SPOT,
+        side: 'buy',
+        type: 'limit',
+        qty: '5',
+        price: '100',
+        slice: { kind: 'twap', szLimit: '1', pxLimit: '100', timeInterval: '300', pxSpread: '0' },
+      },
+      'ui',
+    )
+    if (!placed.ok) throw Error(JSON.stringify(placed))
+    for (const n of [0, 5]) {
+      fake.feedBars(SPOT, [bar(n, 100, 102, 99, 101, 40)])
+      const parent = ledger.orderById(placed.id!)!
+      expect(parent.slice!.piece!.filledQty).toBe('1')
+      expect(parent.filledQty).toBe(n === 0 ? '1' : '2')
+      expect(trades(ledger).map((fill) => fill.qty)).toEqual(n === 0 ? ['1'] : ['1', '1'])
+    }
+  })
 
   it('这一段没有逐笔：账户记成按 K 线估算，撮合用已收盘的 K 线，不订逐笔', async () => {
     const env = await setup()

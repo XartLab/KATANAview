@@ -2935,7 +2935,7 @@ msgstr "{where}：closeOnTrigger 是 true 或 false"
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/order-parse.ts
 msgid "ledger.order.badTextFields"
-msgstr "{where}：comment、tif、exchangeOrderId 要是字符串"
+msgstr "{where}：comment、tif、exchangeOrderId、algoId 要是字符串"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/trades.ts
@@ -5748,6 +5748,11 @@ msgstr "OBV 新高"
 msgid "execution.invalid.badOcoGroupId"
 msgstr "ocoGroupId 要是不超过 64 字的非空字符串"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.noAmendSlice"
+msgstr "OKX 原生算法委托不能改单，请先撤单"
+
 #: src/connections/service/engine.ts
 msgid "OKX 实盘（真钱）"
 msgstr "OKX 实盘（真钱）"
@@ -5875,6 +5880,11 @@ msgstr "OKX 账户连接断开，正在重连"
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.downReconcile"
 msgstr "OKX 账户连接断开，正在重连；恢复后会用 REST 对账"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.chaseProduct"
+msgstr "OKX 追单只支持永续和交割合约"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -9241,6 +9251,11 @@ msgstr "停更"
 #: src/shell/alerts/AlertSettingsPage.tsx
 msgid "停止、已触发、已过期的不画"
 msgstr "停止、已触发、已过期的不画"
+
+#. js-lingui-explicit-id
+#: packages/service/src/trading/ops.ts
+msgid "service.trading.algoPending"
+msgstr "停止请求已发送，父单状态待核实"
 
 #: src/analysis/adapters/BoardRotationView.tsx
 #: src/analysis/adapters/ReplayButton.tsx
@@ -14755,6 +14770,11 @@ msgstr "委托回执异常"
 msgid "委托状态异常：{0}"
 msgstr "委托状态异常：{0}"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/trade/venue.ts
+msgid "service.okx.trade.sliceLimit"
+msgstr "子单数量不能超过委托总量"
+
 #: src/ui/Cite.tsx
 msgid "字段"
 msgstr "字段"
@@ -18531,6 +18551,11 @@ msgstr "拆到右侧"
 #: src/workspace/pane/DockBook.tsx
 msgid "拆到左侧"
 msgstr "拆到左侧"
+
+#. js-lingui-explicit-id
+#: packages/ledger/src/actions/orders.ts
+msgid "ledger.slice.invalid"
+msgstr "拆单状态无效"
 
 #: src/analysis/adapters/BoardStrengthView.tsx
 msgid "拆解"
@@ -29974,6 +29999,11 @@ msgstr "请填止损和正距离，保本偏移须小于浮盈门槛"
 #: packages/service/src/exchanges/bit/manager.ts
 msgid "service.bit.invalid"
 msgstr "请检查 BIT 接口类型、完整凭据和美股代码"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.slice.invalid"
+msgstr "请检查算法参数、品种和数量步长。算法委托不能附带止盈止损或手动修改。"
 
 #: src/analysis/pine/session-stats.ts
 msgid "请求不对"

@@ -15,6 +15,7 @@ import { clientOrderIdOf } from './client-order-id.ts'
 import { createGateway } from './gateway.ts'
 import type { FillAudit } from './fill-audit.ts'
 import { createFakeReplayPort } from './test-port.ts'
+import type { VenueUpdate } from './types.ts'
 import {
   planReconcile,
   type ExchangeIdentity,
@@ -30,6 +31,7 @@ const PERP = 'BTCUSDT-PERP.OKX'
 const ETH = 'ETHUSDT-PERP.OKX'
 const BCH = 'BCHUSDT-PERP.OKX'
 const SPECS: Record<string, InstrumentInput> = {
+  [BCH]: { ref: BCH, kind: 'linear', base: 'BCH', quote: 'USDT', tickSize: '0.1', contractSize: '1', qtyStep: '0.01' },
   [PERP]: { ref: PERP, kind: 'linear', base: 'BTC', quote: 'USDT', tickSize: '0.1', contractSize: '1', qtyStep: '0' },
   [ETH]: { ref: ETH, kind: 'linear', base: 'ETH', quote: 'USDT', tickSize: '0.01', contractSize: '1', qtyStep: '0' },
 }
@@ -62,7 +64,15 @@ async function setup() {
   })
   await ledger.ready
   const memory = new Map<string, string>()
+  let emit!: (update: VenueUpdate) => void
   const gateway = createGateway({
+    decorateVenue: (venue) => ({
+      ...venue,
+      onUpdate(listener) {
+        emit = listener
+        return venue.onUpdate(listener)
+      },
+    }),
     ledger,
     storage: { getItem: (key) => memory.get(key) ?? null, setItem: (key, value) => void memory.set(key, value) },
     replay: createFakeReplayPort().port,
@@ -73,7 +83,7 @@ async function setup() {
   const accounts = () => ledger.queryAll({ kind: 'accounts' }) as Account[]
   const trades = () => ledger.queryAll({ kind: 'trades' }) as Trade[]
   const orders = () => ledger.queryAll({ kind: 'orders' }) as Order[]
-  return { ledger, gateway, accounts, trades, orders }
+  return { ledger, gateway, accounts, trades, orders, emit }
 }
 
 const order = (patch: Partial<ReportedOrder> = {}): ReportedOrder => ({
@@ -113,6 +123,177 @@ const snapshot = (patch: Partial<VenueSnapshot> = {}): VenueSnapshot => ({
   hedge: false,
   at: T,
   ...patch,
+})
+
+describe('OKX 原生算法父单', () => {
+  const methods: NonNullable<Order['slice']>['method'][] = [
+    { kind: 'twap', szLimit: '1', pxLimit: '60000', timeInterval: '5', pxSpread: '1' },
+    { kind: 'smart_iceberg', szLimit: '1', lmtOrderNumber: '2', aggressiveness: 'mid' },
+    { kind: 'chase' },
+  ]
+
+  async function openParent(method: NonNullable<Order['slice']>['method']) {
+    const rig = await setup()
+    rig.gateway.reports.snapshot(IDENTITY, snapshot())
+    const write = rig.ledger.claimAdapter('test')
+    expect(write({ type: 'instrument.upsert', spec: SPECS[PERP]! }).ok).toBe(true)
+    expect(
+      write({
+        type: 'order.add',
+        account: rig.accounts()[0]!.id,
+        orders: [
+          {
+            instrument: PERP,
+            side: 'buy',
+            type: 'limit',
+            price: '60000',
+            qty: '2',
+            state: 'working',
+            createdAt: T,
+            slice: { method },
+            reduceOnly: true,
+          },
+        ],
+      }).ok,
+    ).toBe(true)
+    const parent = rig.orders()[0]!
+    return { ...rig, parent, clientId: clientOrderIdOf(parent.id) }
+  }
+
+  it.each(['回执', '算法推送', '对账'])('%s 确认算法号时立即认领先到的子单与成交', async (route) => {
+    const { gateway, orders, trades, parent, clientId, emit, ledger } = await openParent(methods[1]!)
+    const first = order({
+      clientId: 'O123',
+      algoId: '42',
+      algoClOrdId: '',
+      external: false,
+      state: 'filled',
+      filledQty: '1',
+      avgPrice: '60000',
+    })
+    const maker = fill({ exchangeOrderId: 'O-1', time: T, liquidity: 'maker' })
+    gateway.reports.update(IDENTITY, { ...snapshot(), orders: [first], fills: [maker] })
+    expect(orders()).toHaveLength(2)
+    const tradeId = trades()[0]!.id
+    if (route === '回执') {
+      emit({
+        orders: [
+          {
+            orderId: parent.id,
+            exchangeOrderId: '42',
+            state: 'working',
+            filledQty: '0',
+            avgPrice: null,
+            endedAt: null,
+          },
+        ],
+        fills: [],
+      })
+    } else if (route === '算法推送') {
+      gateway.reports.update(IDENTITY, { ...snapshot(), algos: [{ clientId, algoId: '42', state: 'active', at: T }] })
+    } else {
+      gateway.reports.snapshot(
+        IDENTITY,
+        snapshot({
+          orders: [{ ...first, algoClOrdId: clientId }],
+          positions: [{ instrument: PERP, qty: '1', avgPrice: '60000' }],
+        }),
+      )
+    }
+    expect(orders().find((item) => item.id === parent.id)?.filledQty).toBe('1')
+    const kids = () => orders().filter((item) => item.parentId === parent.id)
+    expect(kids()).toMatchObject([{ exchangeOrderId: 'O-1', state: 'filled' }])
+    expect(trades()).toMatchObject([{ id: tradeId, orderId: kids()[0]!.id }])
+    const next = { ...first, exchangeOrderId: 'O-2', clientId: 'O456' }
+    gateway.reports.update(IDENTITY, {
+      ...snapshot(),
+      orders: [first, next],
+      fills: [maker, { ...maker, exchangeOrderId: 'O-2', execId: 'F-2' }],
+    })
+    expect(orders().find((item) => item.id === parent.id)).toMatchObject({ filledQty: '2', state: 'filled' })
+    expect(new Set(trades().map((trade) => trade.orderId))).toEqual(new Set(kids().map((item) => item.id)))
+    expect(ledger.derive().positions(parent.accountId)).toMatchObject([{ qty: '2' }])
+  })
+
+  it('BCH 已成交的数量不受申报步长限制，重放后持仓等于净成交', async () => {
+    const { gateway, ledger, accounts, trades, orders } = await setup()
+    gateway.reports.snapshot(IDENTITY, snapshot())
+    const buy = fill({ instrument: BCH, exchangeOrderId: 'O-1', qty: '0.054', time: T })
+    const report = {
+      ...snapshot(),
+      orders: [order({ instrument: BCH, state: 'filled', qty: '0.054', filledQty: '0.054', avgPrice: '60000' })],
+      fills: [buy],
+    }
+    gateway.reports.update(IDENTITY, report)
+    expect(orders()).toMatchObject([{ state: 'filled' }])
+    expect(trades().map((trade) => trade.qty)).toEqual(['0.054'])
+    gateway.reports.update(IDENTITY, {
+      ...report,
+      fills: [buy, fill({ instrument: BCH, execId: 'F-2', side: 'sell', qty: '0.015', time: T + 1 })],
+    })
+    expect(ledger.derive().positions(accounts()[0]!.id)).toMatchObject([{ instrument: BCH, qty: '0.039' }])
+  })
+
+  it.each(methods)('$kind 子单各记各的委托和成交，父单按子单累计，足量才结束', async (method) => {
+    const { gateway, orders, trades, parent, clientId } = await openParent(method)
+    const root = () => orders().find((item) => item.id === parent.id)!
+    const kids = () => orders().filter((item) => item.parentId === parent.id)
+    const first = order({
+      clientId: 'child',
+      algoClOrdId: clientId,
+      algoId: '42',
+      state: 'filled',
+      filledQty: '1',
+      avgPrice: '59000',
+    })
+    const maker = fill({ exchangeOrderId: 'O-1', price: '59000', liquidity: 'maker', time: T })
+    gateway.reports.update(IDENTITY, { ...snapshot(), orders: [first, first, order()], fills: [maker, maker] })
+    expect(root()).toMatchObject({
+      exchangeOrderId: '42',
+      qty: '2',
+      price: '60000',
+      state: 'partial',
+      filledQty: '1',
+      avgPrice: '59000',
+    })
+    expect(kids()).toMatchObject([{ exchangeOrderId: 'O-1', state: 'filled', filledQty: '1', reduceOnly: true }])
+    const next = order({ exchangeOrderId: 'O-2', algoId: '42', state: 'filled', filledQty: '1', avgPrice: '60000' })
+    gateway.reports.update(IDENTITY, { ...snapshot(), orders: [first, next] })
+    const taker = fill({ execId: 'F-2', exchangeOrderId: 'O-2', time: T + 1 })
+    gateway.reports.update(IDENTITY, { ...snapshot(), fills: [maker, taker, taker] })
+    expect(root()).toMatchObject({ state: 'filled', filledQty: '2', avgPrice: '59500' })
+    expect(kids()).toHaveLength(2)
+    expect(new Set(trades().map((trade) => trade.orderId))).toEqual(new Set(kids().map((item) => item.id)))
+  })
+
+  it('REST 成交先到，子单后到时补关联到子单，不重复入账', async () => {
+    const { gateway, orders, trades, clientId, parent } = await openParent(methods[0]!)
+    const first = fill({ exchangeOrderId: 'O-1', time: T, liquidity: 'maker' })
+    gateway.reports.update(IDENTITY, { ...snapshot(), fills: [first] })
+    expect(trades()).toMatchObject([{ orderId: null }])
+    gateway.reports.update(IDENTITY, {
+      ...snapshot(),
+      orders: [order({ algoId: '42', algoClOrdId: clientId, state: 'filled', filledQty: '1', avgPrice: '60000' })],
+    })
+    const kid = orders().find((item) => item.parentId === parent.id)!
+    expect(trades()).toMatchObject([{ orderId: kid.id }])
+    gateway.reports.update(IDENTITY, { ...snapshot(), fills: [first] })
+    expect(trades()).toHaveLength(1)
+  })
+
+  it.each(['canceled', 'rejected'] as const)('%s 先到，迟到的成交补齐明细，不重开父单', async (state) => {
+    const { gateway, orders, clientId, trades, parent } = await openParent(methods[0]!)
+    gateway.reports.update(IDENTITY, { ...snapshot(), algos: [{ clientId, algoId: '42', state: 'active', at: T }] })
+    gateway.reports.update(IDENTITY, { ...snapshot(), algos: [{ clientId: '', algoId: '42', state, at: T + 1 }] })
+    gateway.reports.update(IDENTITY, {
+      ...snapshot(),
+      orders: [order({ algoId: '42', state: 'filled', filledQty: '1', avgPrice: '60000' })],
+      fills: [fill({ exchangeOrderId: 'O-1', time: T, liquidity: null })],
+    })
+    expect(orders().find((item) => item.id === parent.id)).toMatchObject({ state, endedAt: T + 1, filledQty: '1' })
+    const kid = orders().find((item) => item.parentId === parent.id)!
+    expect(trades()).toMatchObject([{ orderId: kid.id }])
+  })
 })
 
 describe('planReconcile：对账补齐成交的生成', () => {

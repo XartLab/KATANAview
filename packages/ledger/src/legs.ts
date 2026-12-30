@@ -144,3 +144,6 @@ export function reverseQty(
   const total = [...others.values()].reduce((sum, qty) => sum.plus(qty), rest(order))
   return D.max(0, D.min(rest(order), total.minus(closable))).toFixed()
 }
+
+/** 交易所算法单拆出来、已经挂到父单名下的子单。算在途、占用和可撤时只看父单，不能两边都算。 */
+export const isSliceChild = (order: Pick<Order, 'algoId' | 'parentId'>) => !!order.algoId && !!order.parentId

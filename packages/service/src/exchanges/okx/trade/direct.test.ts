@@ -195,6 +195,21 @@ it.each([
 })
 
 describe('急停把每一类计划单都读到', () => {
+  it('网关正在撤的本地算法和子单不再撤，外部算法照撤', async () => {
+    const okx = exchange({
+      orders: [plain({ ordId: 'child', algoId: 'local' })],
+      algos: [
+        algo({ algoId: 'local', ordType: 'twap' }),
+        algo({ algoId: 'second', ordType: 'chase', algoClOrdId: 'ours' }),
+        algo({ algoId: 'outside', ordType: 'smart_iceberg' }),
+      ],
+    })
+    const run = okx.direct.clear(async () => false, new Set(['local', 'ours']))
+    await vi.advanceTimersByTimeAsync(60_000)
+    await run
+    expect(okx.ids()).toEqual(['outside'])
+  })
+
   it('八类都问，conditional 和 oco 一次问', async () => {
     const okx = exchange({})
     expect((await okx.clear()).missed).toEqual([])

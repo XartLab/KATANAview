@@ -17,6 +17,7 @@ import {
   type IntentRequest,
   type IntentVerdict,
   type OrderState,
+  type SliceRun,
   type LiquidationMark,
   type PendingLiquidation,
   type TriggerPxType,
@@ -80,6 +81,7 @@ export type TradeInput = {
 }
 
 export type OrderInput = {
+  slice?: SliceRun
   instrument: string
   side: Side
   type: OrderType
@@ -107,6 +109,7 @@ export type OrderInput = {
   createdAt: number
   endedAt?: number | null
   exchangeOrderId?: string | null
+  algoId?: string
   comment?: string
   /** 谁决定的、指向哪条意图、发给交易所的客户端委托号（#429）；没有就不写，读成「不可知」。 */
   by?: IntentBy | null
@@ -118,6 +121,7 @@ export type OrderInput = {
 
 /** 委托的改动（只由适配器写：挂单的状态是场所的状态）。已结束的委托不能再改。 */
 export type OrderPatch = {
+  slice?: SliceRun
   state?: OrderState
   filledQty?: string
   avgPrice?: string | null
