@@ -47,7 +47,7 @@
     "decisions": "node scripts/decisions.mjs",
     "lint:decisions": "node scripts/decisions.mjs --check --guard",
     "lint:docs": "node scripts/decisions.mjs --check && node scripts/check-docs.mjs",
-    "lint:dead": "knip --no-progress",
+    "lint:dead": "node scripts/knip.mjs --no-progress",
     "lint:specs": "node scripts/check-specs.mjs",
     "lint:license": "node scripts/check-license.mjs",
     "lint:names": "node scripts/check-internal-names.mjs",
