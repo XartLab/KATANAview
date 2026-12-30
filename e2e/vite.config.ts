@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite-plus'
 import { resolve } from 'node:path'
+import { katanauiSourcePlugin } from '../scripts/katanaui-source-plugin.ts'
 import { appVersionDefine } from '../scripts/app-version-define.ts'
 import { e2eEnvDefine } from '../scripts/e2e-env-define.ts'
 import { assetNamesPlugin } from '../scripts/asset-names-plugin.ts'
@@ -38,6 +39,7 @@ export default defineConfig({
   // 用应用自己的 public：Agent 说明文件 /llms.txt 的测试取的是真文件。
   publicDir: '../../public',
   plugins: [
+    katanauiSourcePlugin(),
     react(),
     // @katana-ui/react 的样式用 Tailwind（它的 ui.css）。
     tailwindcss(),

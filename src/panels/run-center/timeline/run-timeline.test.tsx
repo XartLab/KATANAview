@@ -4,6 +4,7 @@ import { I18nProvider } from '@lingui/react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, expect, it } from 'vite-plus/test'
 import { activateLocale, i18n } from '../../../i18n/i18n'
+import { receiptRange } from './timeline-model'
 import { TimelineView, type TimelineEvents } from './RunTimeline'
 
 beforeAll(() => activateLocale('zh-CN'))
@@ -113,4 +114,24 @@ it('同名实例重建以后，不拿旧实例的浮盈和决定当它的；账�
   // 首尾相接的两段是同一个实例换了状态：照旧给。
   const joined = [spans[0], { ...spans[1], since: spans[0].until, canOpen: true, reason: null }]
   expect(render({ ...all, instances: [{ ...old, spans: joined }] })).toContain('1.50（')
+})
+
+it('拖选保留首尾同秒成交，且不越过原时段', () => {
+  expect(receiptRange(T + 1300, T + 2550, T, T + MIN)).toEqual([T + 1000, T + 2999])
+  expect(receiptRange(T + 1300, T + 2550, T + 1200, T + 2600)).toEqual([T + 1200, T + 2600])
+})
+
+it('此前选中的回执在时段外时，只展示时段内的回执', () => {
+  const html = render(history(T + 60 * MIN), {
+    events: [
+      { id: 'out', at: T + 61 * MIN, kind: 'alert', label: '越界', detail: '拒单', ref: 'OUT-1' },
+      { id: 'in', at: T + MIN, kind: 'alert', label: '时段内', detail: '拒单', ref: 'IN-1' },
+    ],
+    missing: 0,
+    picked: 'out',
+    pick: () => {},
+    inspect: () => {},
+  })
+  expect(html).toContain('IN-1')
+  expect(html).not.toContain('OUT-1')
 })

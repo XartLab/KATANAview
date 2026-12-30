@@ -984,10 +984,20 @@ test('A 股复盘的涨跌分布：家数与档名不重叠，图用满格子宽
   for (const [width, height] of [
     [1600, 900],
     [1280, 800],
+    [2560, 1440],
+    [3840, 2160],
   ] as const) {
     await page.setViewportSize({ width, height })
     const chart = tile(page, '市场宽度').locator('.k-pulse-dist')
     await expect(chart.locator('.k-dist-col').first()).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    await page.evaluate(
+      () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
+    )
+    await expect(chart.locator('xpath=ancestor::*[contains(@class,"kc-board-grid")][1]')).toHaveCSS(
+      'zoom',
+      width === 3840 ? '2' : width === 2560 ? '1.25' : '1',
+    )
     const problems = () =>
       chart.evaluate((root) => {
         const text = (el: Element) => {

@@ -25,18 +25,18 @@ import {
 // 台账只存最新一份；断开后仍是断开前的，账户那格标「数据可能过期」。非交易所账户这三格写「—」。
 
 export const accountColumnSpecs: ColumnSpec[] = [
-  { id: 'status', label: msg`状态`, width: 48, fixed: true },
-  { id: 'account', label: msg`账户`, width: 170, fixed: true },
+  { id: 'status', priority: 2, label: msg`状态`, width: 48, fixed: true },
+  { id: 'account', priority: 1, label: msg`账户`, width: 170, fixed: true },
   { id: 'currency', label: msg`币种`, width: 70 },
   { id: 'balance', label: msg`余额`, width: 120, align: 'right' },
-  { id: 'equity', label: msg`权益（USD）`, width: 130, align: 'right' },
+  { id: 'equity', priority: 3, label: msg`权益（USD）`, width: 130, align: 'right' },
   { id: 'holdings', label: msg`各币种余额`, width: 220 },
-  { id: 'available', label: msg`可用`, width: 110, align: 'right' },
+  { id: 'available', priority: 4, label: msg`可用`, width: 110, align: 'right' },
   { id: 'power', label: msg`购买力`, width: 110, align: 'right', visible: false },
   { id: 'margin', label: msg`占用保证金`, width: 110, align: 'right', visible: false },
   { id: 'leverage', label: msg`杠杆`, width: 80, align: 'right', visible: false },
   { id: 'closedPnl', label: msg`已平盈亏`, width: 120, align: 'right' },
-  { id: 'openPnl', label: msg`浮动盈亏`, width: 120, align: 'right' },
+  { id: 'openPnl', priority: 5, label: msg`浮动盈亏`, width: 120, align: 'right' },
   { id: 'fees', label: msg`手续费`, width: 110, align: 'right' },
   { id: 'netPnl', label: msg`已平净盈亏`, width: 120, align: 'right' },
 ]

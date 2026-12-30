@@ -94,6 +94,10 @@ export type ColumnSpec = {
   width: number
   align?: 'left' | 'right'
   fixed?: boolean
+  /** 值越小越优先，未标优先级的表仍按原布局滚动。 */
+  priority?: number
+  /** 窄格保留操作列，仍尊重用户手动隐藏。 */
+  keepVisible?: boolean
   visible?: boolean
 }
 export type ColumnState = { id: string; visible: boolean; width: number }

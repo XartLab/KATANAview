@@ -440,6 +440,7 @@ export function StrategyPane({
       )}
       <TabsContent value="activity">
         <RunTimeline
+          key={JSON.stringify([key, zone])}
           {...timeline}
           selected={selected.id}
           timeline={{
