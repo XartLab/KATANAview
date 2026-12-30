@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
 /* 仓位簿头部：合计权益、空 / 净 / 多三个数和分段横条（#3528 T2–T4、T6，照 Talos 的组合总览）。 */
 .kc-bo {
   display: flex;
@@ -172,16 +173,18 @@
   font-family: var(--font-mono);
 }
 
-/* 矮面板（图表下面那一格）：横条收成两根细条，不写段名和刻度，给表留地方。 */
+/* 矮面板（图表下面那一格）：表优先，头部收成一行；再窄就不写空 / 净 / 多，缺谁、停在几点照写。 */
 .kc-bo.is-short {
-  gap: 4px;
+  container-type: inline-size;
   padding-block: 4px;
 }
 .kc-bo.is-short .kc-bo-equity b {
   font-size: inherit;
 }
-.kc-bo.is-short .kc-bo-lane {
-  height: 7px;
+@container (max-width: 720px) {
+  .kc-bo.is-short .kc-bo-totals {
+    display: none;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .kc-bo-seg {

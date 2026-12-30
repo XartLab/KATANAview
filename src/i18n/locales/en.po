@@ -2485,16 +2485,6 @@ msgid "service.binance.depthRealign"
 msgstr "{reason}; fetching a fresh order book snapshot"
 
 #. js-lingui-explicit-id
-#: packages/service/src/exchanges/ashare/router.ts
-msgid "service.ashare.down.never"
-msgstr ""
-
-#. js-lingui-explicit-id
-#: packages/service/src/exchanges/ashare/router.ts
-msgid "service.ashare.down.since"
-msgstr ""
-
-#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.margin.notPerpNoMargin"
 msgstr "{ref} is not a USDT-margined perpetual contract and has no margin"
@@ -2641,7 +2631,17 @@ msgstr "{source} does not provide {capability}"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.route.keep"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
 msgid "service.ashare.route.basis"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.route.reach"
 msgstr ""
 
 #. js-lingui-explicit-id
@@ -12708,6 +12708,11 @@ msgstr "Bottom right"
 msgid "右边"
 msgstr "Right"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.route.nothing"
+msgstr ""
+
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "各项都在中位附近"
 msgstr "All components near their median"
@@ -21331,6 +21336,21 @@ msgid "service.ashare.history.lake"
 msgstr ""
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/local-days.ts
+msgid "service.ashare.localDays.name"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/local-days.ts
+msgid "service.ashare.localDays.reach"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/local-days.ts
+msgid "service.ashare.localDays.offline"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.failure.clockSkew"
 msgstr "This machine's clock does not match OKX (the request timestamp has expired). Correct the system time and try again. {detail}"
@@ -21642,6 +21662,11 @@ msgstr "The local OpenAlice, which chats with you in the chat panel"
 #: src/analysis/adapters/AuctionDeskView.tsx
 msgid "本机的全市场日线存档里没有那一天"
 msgstr "The local daily bar archive does not have that day"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/local-days.ts
+msgid "service.ashare.localDays.empty"
+msgstr ""
 
 #: src/connections/connect/connection-state.ts
 msgid "本机进程，没有账户和下单"
@@ -28550,6 +28575,16 @@ msgstr "Market replay"
 #: src/connections/connect/connection-view.ts
 msgid "行情数据源要靠本机服务提供，现在没有找到它。请用桌面版打开 KATANA。"
 msgstr "The market data source comes from the local service, which was not found. Open KATANA in the desktop app."
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.down.never"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.down.since"
+msgstr ""
 
 #: src/analysis/ashare-tools.ts
 msgid "行情明细"

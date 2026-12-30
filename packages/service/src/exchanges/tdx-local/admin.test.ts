@@ -79,11 +79,11 @@ describe('/tdx-local', () => {
     const { data, vipdoc, install } = await make()
     const first = await start(data)
     const saved = await first.call('PUT', { path: install })
-    expect(saved).toEqual({ status: 200, body: { path: vipdoc, state: 'ready' } })
+    expect(saved).toEqual({ status: 200, body: { path: vipdoc, state: 'ready', origin: 'user' } })
     expect(JSON.parse(await readFile(join(data, 'tdx-local.json'), 'utf8'))).toEqual({ path: vipdoc })
     await service?.close()
     const second = await start(data)
-    expect((await second.call('GET')).body).toEqual({ path: vipdoc, state: 'ready' })
+    expect((await second.call('GET')).body).toEqual({ path: vipdoc, state: 'ready', origin: 'user' })
     expect(second.tdx.status().state).toBe('ready')
   })
 

@@ -96,7 +96,15 @@ export function BookHeader({
       <i>{currency}</i>
     </span>
   )
-  const notes = <BookNotes overview={overview} privacy={privacy} />
+  // 矮面板表优先：头部只留一行，横条等面板够高再画
+  const notes = <BookNotes overview={overview} privacy={privacy} brief={short} />
+  const totals = (
+    <div className="kc-bo-totals">
+      {total(t`空头合计`, overview.short, 'short')}
+      {total(t`净仓`, overview.net, 'net')}
+      {total(t`多头合计`, overview.long, 'long')}
+    </div>
+  )
   const counted = overview.accounts.filter(
     ({ amount }) => amount !== null && !overview.apart.equity.some((item) => item.currency === amount.currency),
   ).length
@@ -128,28 +136,27 @@ export function BookHeader({
           </small>
         </span>
         {short && notes}
-        <span className="kc-bo-by">
-          <Segmented
-            size="sm"
-            label={t`横条怎么分`}
-            value={by}
-            options={[
-              ['instrument', t`按合约`],
-              ['base', t`按币`],
-            ]}
-            onValue={(value) => onBy(value as OverviewBy)}
-          />
-        </span>
+        {short && totals}
+        {!short && (
+          <span className="kc-bo-by">
+            <Segmented
+              size="sm"
+              label={t`横条怎么分`}
+              value={by}
+              options={[
+                ['instrument', t`按合约`],
+                ['base', t`按币`],
+              ]}
+              onValue={(value) => onBy(value as OverviewBy)}
+            />
+          </span>
+        )}
         {tail}
       </div>
       {!short && notes}
-      <div className="kc-bo-totals">
-        {total(t`空头合计`, overview.short, 'short')}
-        {total(t`净仓`, overview.net, 'net')}
-        {total(t`多头合计`, overview.long, 'long')}
-      </div>
-      {overview.segments.length > 0 && (
-        <Bars overview={overview} short={short} privacy={privacy} onPick={onPick} nameOf={nameOf} />
+      {!short && totals}
+      {!short && overview.segments.length > 0 && (
+        <Bars overview={overview} privacy={privacy} onPick={onPick} nameOf={nameOf} />
       )}
     </section>
   )
@@ -157,13 +164,11 @@ export function BookHeader({
 
 function Bars({
   overview,
-  short,
   privacy,
   onPick,
   nameOf,
 }: {
   overview: BookOverview
-  short: boolean
   privacy: boolean
   onPick: (instrument: string) => void
   nameOf: (instrument: string) => string | undefined
@@ -222,7 +227,7 @@ function Bars({
                 onBlur={() => setActive(null)}
                 onClick={() => onPick(row.instrument)}
               >
-                {!short && roomy && (
+                {roomy && (
                   <>
                     <span>{name}</span>
                     <span>{privacy ? MASK : shortAmount(value)}</span>
@@ -233,19 +238,17 @@ function Bars({
           })}
         </div>
       ))}
-      {!short && (
-        <div className="kc-bo-axis" aria-hidden="true">
-          {axisTicks(min, max, Math.max(2, Math.floor(width / 90))).map((tick) => (
-            <span
-              key={tick}
-              className={`${tick === 0 ? 'is-zero' : ''}${at(tick) > 97 ? ' is-end' : ''}`}
-              style={{ left: `${at(tick)}%` }}
-            >
-              {privacy ? '' : tick === 0 ? '0' : shortAmount(tick)}
-            </span>
-          ))}
-        </div>
-      )}
+      <div className="kc-bo-axis" aria-hidden="true">
+        {axisTicks(min, max, Math.max(2, Math.floor(width / 90))).map((tick) => (
+          <span
+            key={tick}
+            className={`${tick === 0 ? 'is-zero' : ''}${at(tick) > 97 ? ' is-end' : ''}`}
+            style={{ left: `${at(tick)}%` }}
+          >
+            {privacy ? '' : tick === 0 ? '0' : shortAmount(tick)}
+          </span>
+        ))}
+      </div>
       <span className="kc-bo-zero" style={{ left: `${at(0)}%` }} aria-hidden="true" />
       {picked && (
         <div

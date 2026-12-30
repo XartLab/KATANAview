@@ -28,7 +28,15 @@ export type BarsRequest = {
   end?: number
   limit: number
   signal: AbortSignal
+  /**
+   * 给了才许拿离线数据（本机的行情文件、本机存的日线）答；拿离线数据答的时候叫一声。只有看图的请求给：
+   * 提醒、扫描、回测、策略这些判断不给，联网的全断了就照旧报错。
+   */
+  offline?: (data: OfflineData) => void
 }
+
+/** 这次答的是离线数据：哪个来源、数据到哪天（YYYY-MM-DD，不知道是 null）。 */
+export type OfflineData = { source: string; through: string | null }
 
 /** 买一卖一：价格与该档挂单量（量的单位同成交的 amount）。 */
 export type Quote = { bid: number; bidSize: number; ask: number; askSize: number }
@@ -173,7 +181,8 @@ export type RecordedBars = TradeCoverage & { bars: Bar[]; edge: TradeEdge }
 export type TradeEdge = { time: number; ids: string[]; order: Order | null }
 
 /** 订阅实时 K 线的请求；adjust 同 BarsRequest（不传 = none）。 */
-export type BarsSubscription = { symbol: string; interval: string; adjust?: Adjust }
+/** offline：这张图许用离线历史（getBars 给了 offline 的那张）；联网的历史回来时数据源叫它整段重取。 */
+export type BarsSubscription = { symbol: string; interval: string; adjust?: Adjust; offline?: true }
 
 /** 连接状态：live 表示实时订阅连着；message 说明断线、重连等。 */
 export type FeedStatusListener = (live: boolean, message?: string) => void
@@ -257,6 +266,8 @@ export type FeedStatus = {
    * 往左翻页这次没取到的原因（数据源抛了错）：跟 exhausted（数据源说没有更早的了）不同，再往左拖会重试；下一页取到了就清掉。
    */
   historyError?: string
+  /** 图上有离线数据：older 为真是只有往左补的那段是，否则最新一段就是（停在 through 那天）。 */
+  offline?: OfflineData & { older: boolean }
 }
 
 /** 接数据的序列：主序列或加上的序列（chart.mainSeries() / chart.addSeries() 给的）。 */
@@ -285,6 +296,8 @@ export type AttachOptions = {
   series?: FeedSeries
   /** 复权方式，原样带进 getBars 与 subscribeBars；不传 = 不复权（请求里也不带这一项）。 */
   adjust?: Adjust
+  /** 看图的才给 'allow'：联网的取不到时许用离线历史，状态里写明（FeedStatus.offline）。 */
+  offline?: 'allow'
 }
 
 const EDGE = 40
@@ -341,15 +354,31 @@ export function attachDatafeed(chart: FeedChart, feed: Datafeed, options: Attach
   }
   report({})
 
+  /** 一次取数带上的离线许可：note() 是这次取到的离线标记，联网的是 undefined。 */
+  const asking = () => {
+    let data: OfflineData | undefined
+    return {
+      extra: options.offline === 'allow' ? { offline: (found: OfflineData) => void (data = found) } : {},
+      note: () => data,
+    }
+  }
+  /** 往左补到的那段是离线的：最新一段是不是离线照旧。 */
+  const older = (data: OfflineData | undefined) => {
+    if (data) report({ offline: { ...data, older: status.offline?.older ?? true } })
+  }
+
   /** 往左补一段：从 start（可不给）到自己最早一根之前，最多 page 根；返回补进去几根。 */
   const loadOlder = async (start?: number): Promise<number> => {
+    const asked = asking()
     const bars = await feed.getBars({
       ...request,
+      ...asked.extra,
       ...(start === undefined ? {} : { start }),
       end: firstTime - 1,
       limit: page,
     })
     if (detached) return 0
+    older(asked.note())
     const added = bars.length ? series.prependData(bars) : 0
     if (added > 0) {
       firstTime = Math.min(firstTime, bars[0].time)
@@ -359,7 +388,12 @@ export function attachDatafeed(chart: FeedChart, feed: Datafeed, options: Attach
   }
 
   const unsubscribe = feed.subscribeBars(
-    { symbol: options.symbol, interval: options.interval, ...adjust },
+    {
+      symbol: options.symbol,
+      interval: options.interval,
+      ...adjust,
+      ...(options.offline === 'allow' ? { offline: true as const } : {}),
+    },
     (bar) => {
       if (detached) return
       if (pending) pending.push(bar)
@@ -422,8 +456,9 @@ export function attachDatafeed(chart: FeedChart, feed: Datafeed, options: Attach
     else pageLeft(range.from)
   })
 
+  const first = asking()
   const initialLoad = feed
-    .getBars({ ...request, limit: initial })
+    .getBars({ ...request, ...first.extra, limit: initial })
     .then((bars) => {
       if (detached) return
       const queued = pending ?? []
@@ -438,7 +473,8 @@ export function attachDatafeed(chart: FeedChart, feed: Datafeed, options: Attach
       for (const bar of queued) series.update(bar)
       // 第一批不满 initial 根时不直接当到头：数据源可能只是这次没取全（A 股分钟线腾讯给了最近 320 根、更早的那段这次没取到，#3032），
       // 看到左边时再翻一页，回空才到头。多花一次请求，换来不把「这次没取到」误报成「没有了」。
-      report({ state: 'ready', exhausted: false })
+      const found = first.note()
+      report({ state: 'ready', exhausted: false, ...(found ? { offline: { ...found, older: false } } : {}) })
       if (options.series) follow()
     })
     .catch((error: unknown) => {
@@ -459,8 +495,11 @@ export function attachDatafeed(chart: FeedChart, feed: Datafeed, options: Attach
     const mine = ++resetting
     pending ??= []
     try {
-      const bars = await feed.getBars({ ...request, limit: Math.max(initial, count) })
+      const asked = asking()
+      const bars = await feed.getBars({ ...request, ...asked.extra, limit: Math.max(initial, count) })
       if (detached || mine !== resetting) return
+      const found = asked.note()
+      report({ offline: found ? { ...found, older: false } : undefined })
       const queued = pending ?? []
       pending = null
       if (bars.length > 0) {
@@ -493,8 +532,11 @@ export function attachDatafeed(chart: FeedChart, feed: Datafeed, options: Attach
           capped = true
           break
         }
-        const bars = await feed.getBars({ ...request, end: first - 1, limit: Math.min(HISTORY_PAGE, maxBars - total) })
+        const asked = asking()
+        const limit = Math.min(HISTORY_PAGE, maxBars - total)
+        const bars = await feed.getBars({ ...request, ...asked.extra, end: first - 1, limit })
         if (detached) break
+        older(asked.note())
         if (bars.length === 0) {
           drained = true
           break
