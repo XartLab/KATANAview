@@ -37,7 +37,7 @@ export type ProtectAvailability = { ok: boolean; why: string }
 
 /**
  * 这条仓位能不能挂保护单：能经网关下单的回放账户（回放没结束）与本机模拟盘（场所装配了）。手工 / 导入账户没有场所；
- * 交易所账户里只有 OKX 不支持给已有持仓单独加止盈止损（#1700），别家连着就能挂；对冲账户的分腿网关还不会分腿保护。
+ * 交易所账户连着就能挂；对冲账户的分腿网关还不会分腿保护。
  * live 跟平仓同一份（position-close.ts 的 routeOf）：按来源分的路由两处一起改。
  */
 export function protectAvailability(
@@ -60,6 +60,7 @@ export function protectAvailability(
     case 'import':
       return { ok: false, why: t`手工 / 导入账户只记成交，没有场所挂止盈止损` }
     case 'sim':
+      if (!account.external) return { ok: false, why: t`交易所不支持给已有持仓单独加止盈止损，要随开仓单一起带` }
       return live.tradable?.(account) === true
         ? { ok: true, why: '' }
         : { ok: false, why: t`模拟盘账户没连上，现在不能下单` }

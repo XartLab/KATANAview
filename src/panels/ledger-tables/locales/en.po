@@ -558,6 +558,10 @@ msgstr "Trading is locked: a reverse adds exposure and will be rejected; unlock 
 msgid "交易已锁定：平仓、减仓照常放行。"
 msgstr "Trading is locked: closing and reducing positions still go through."
 
+#: src/panels/ledger-tables/position-protect.ts
+msgid "交易所不支持给已有持仓单独加止盈止损，要随开仓单一起带"
+msgstr ""
+
 #: src/panels/ledger-tables/BookNotes.tsx
 msgid "交易所折算"
 msgstr ""

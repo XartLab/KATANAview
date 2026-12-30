@@ -558,6 +558,10 @@ msgstr "交易已锁定：反手会增加敞口，会被拒；先在顶栏解锁
 msgid "交易已锁定：平仓、减仓照常放行。"
 msgstr "交易已锁定：平仓、减仓照常放行。"
 
+#: src/panels/ledger-tables/position-protect.ts
+msgid "交易所不支持给已有持仓单独加止盈止损，要随开仓单一起带"
+msgstr "交易所不支持给已有持仓单独加止盈止损，要随开仓单一起带"
+
 #: src/panels/ledger-tables/BookNotes.tsx
 msgid "交易所折算"
 msgstr "交易所折算"
