@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**A 股日线缺哪天自动补哪天。** 一天的数据过了检查才写进本机数据湖，没过就记原因、稍后重取；更新到哪天、还差几天、取不到的原因可从本机服务读到。 ([#2499](https://github.com/XartLab/KATANAview/issues/2499))'
+time: 2026-12-30T02:25:00+08:00

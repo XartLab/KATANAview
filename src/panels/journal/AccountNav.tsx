@@ -16,7 +16,9 @@ import {
   dayTicks,
   signedPercent,
   isBenchmark,
+  navPeriodOf,
   navSettled,
+  navWindow,
   navWithLast,
   orderBatches,
   roundsModel,
@@ -33,6 +35,7 @@ import { useLiveQuotes } from '../../connections/sources/data-sources'
 import { openSourceIds } from '../../connections/connect/connection'
 import { useSelector } from '@tanstack/react-store'
 import { canon, D, pairFills } from '@katanaview/ledger'
+import { NavHoldings, NavPeriodSummary } from './NavPeriodSummary'
 import {
   accountBenchmark,
   mainInstrument,
@@ -191,6 +194,16 @@ export function AccountNav({
     [live, closes, specs],
   )
   const [selected, setSelected] = useState<Round | null>(null)
+  // 图上选的一段。图件自己管滑条，这里只记它报来的窗口；「看全部」换 key 让图件回到全部
+  const [picked, setPicked] = useState<{ window: readonly [number, number]; total: number } | null>(null)
+  const [chartKey, setChartKey] = useState(0)
+  const total = settled ? settled.points.length + 1 : 0
+  const view = navWindow(picked, total)
+  const [first, end] = view.window
+  const period = useMemo(
+    () => (input && settled ? navPeriodOf(settled, input, [first, end]) : null),
+    [input, settled, first, end],
+  )
   const nav: NavState = {
     asOf: meta.asOf,
     choice,
@@ -221,7 +234,11 @@ export function AccountNav({
             ['nav', t`净值`],
             ['underwater', t`水下回撤`],
           ]}
-          onValue={(value) => ctx.dispatch({ type: 'set', key: 'navUnderwater', value: value === 'underwater' })}
+          onValue={(value) => {
+            // 水下图换掉净值图，回来时图件是全部，选过的一段不留
+            setPicked(null)
+            ctx.dispatch({ type: 'set', key: 'navUnderwater', value: value === 'underwater' })
+          }}
         />
         {ctx.instance.kind !== 'accounts' && (
           <>
@@ -241,6 +258,24 @@ export function AccountNav({
         </span>
       </div>
       <NavBenchmark
+        key={chartKey}
+        onWindow={(window, points) => setPicked({ window, total: points })}
+        period={
+          period && {
+            summary: (
+              <NavPeriodSummary
+                period={period}
+                whole={view.whole}
+                onReset={() => {
+                  setPicked(null)
+                  setChartKey(chartKey + 1)
+                }}
+                currency={account.currency}
+              />
+            ),
+            holdings: <NavHoldings period={period} nameOf={nameOf} />,
+          }
+        }
         ctx={ctx}
         nav={nav}
         chart={

@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Shorter chart notices when market data drops.** When every A-share source is down, a chart now shows a single line saying where the data stops and that it will retry, instead of up to three stacked messages listing each source's error; the reasons are in Settings › Data sources. A failed load of older bars is also one short line."
+time: 2026-12-30T06:05:00Z

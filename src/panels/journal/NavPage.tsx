@@ -27,6 +27,13 @@ export function NavPage({
 }) {
   const { t } = useLingui()
   const candidates = useMemo(() => navAccounts(accounts), [accounts])
+  // 账户面板里只看这一个账户：它没有每日净值就写明，不换成别的账户的
+  if (ctx.instance.kind === 'accounts' && !candidates.some((item) => item.id === ctx.settings.navAccount))
+    return (
+      <PanelState title={t`这个账户没有每日净值`}>
+        <p>{t`净值要有初始资金和从头到尾的成交才算得出，现在只有模拟盘和回放账户有。交易所账户只报当前权益，没报过往每天的。`}</p>
+      </PanelState>
+    )
   const account = pickNavAccount(candidates, ctx.settings.navAccount, filteredAccount)
   if (!account) return <PanelState title={t`没有能算净值的账户`} />
   return (
