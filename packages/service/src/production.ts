@@ -16,9 +16,11 @@ import { withSealBook } from './exchanges/ashare/seal-book.ts'
 import { ASHARE_SOURCE_ID, ashareAdapter } from './exchanges/ashare/index.ts'
 import { createAshareProbeAdmin } from './exchanges/ashare/probe-admin.ts'
 import { customFinancialProviders } from './exchanges/custom/ashare-financials.ts'
+import { createAshareHistoryAdmin } from './exchanges/ashare/history-admin.ts'
 import { createAshareRoutingAdmin, type AshareRoutingAdmin } from './exchanges/ashare/routing-admin.ts'
 import { ashareProviderSet } from './exchanges/ashare/routing.ts'
 import { createTdxLocalAdmin } from './exchanges/tdx-local/admin.ts'
+import { createDetector } from './exchanges/tdx-local/detect.ts'
 import { createTdxLocal } from './exchanges/tdx-local/index.ts'
 import { createSettings as createTdxSettings } from './exchanges/tdx-local/settings.ts'
 import { BINANCE_SOURCE_ID, binanceAdapter } from './exchanges/binance/index.ts'
@@ -214,7 +216,7 @@ export function createProductionSources({
   // A 股：内置的公开数据加能力路由（#1614）；路由存在数据目录的 ashare/routing.json。
   // 本地通达信（#1616）是路由里的一个候选：路径存在数据目录的 tdx-local.json，读完检查一次（路径还在不在、能不能读），再进能力声明。
   const tdxSettings = createTdxSettings({ dataDir, log })
-  const tdxLocal = createTdxLocal({ stored: tdxSettings.path, log })
+  const tdxLocal = createTdxLocal({ stored: tdxSettings.path, log, detect: createDetector({ log }) })
   tdxSettings
     .load()
     .then(() => tdxLocal.refresh())
@@ -472,6 +474,7 @@ export function createProductionSources({
     closePacks: () => packAdmin.close(),
     ashareRouting: firstAdmin(
       createAshareRoutingAdmin(ashare.routing),
+      createAshareHistoryAdmin(ashare.history),
       createTdxLocalAdmin(tdxLocal, tdxSettings),
       createAshareProbeAdmin(ashare.probe),
     ),

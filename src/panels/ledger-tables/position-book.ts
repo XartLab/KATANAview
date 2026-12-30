@@ -20,6 +20,7 @@ import {
   type Leg,
   type Money,
 } from '@katanaview/ledger'
+import type { ContractLot } from './contract-lot'
 import { i18n, type MessageDescriptor } from '@lingui/core'
 import { msg, plural, t } from '@lingui/core/macro'
 import { nearestRisk, earliest, positionRisk, type PositionRisk } from './position-risk'
@@ -131,6 +132,8 @@ export type BookRow = {
   pricePlaces: number | null
   /** 数量写几位小数（品种的数量步长）；不知道是 null。 */
   qtyPlaces: number | null
+  /** 按张成交的品种：数量后写单位、悬停写张数（见 contract-lot）。 */
+  lot?: ContractLot | null
   /** 同一品种的几行现价不一样（回放账户用回放那一刻的价，别的账户用实时价）：分组行不写一个现价。 */
   mixedLast: boolean
   openPnl: Money[] | null
@@ -188,6 +191,8 @@ export type BookTree = {
   totals: BookTotals
   /** 仓位所在的账户（按短码排）。 */
   accounts: BookAccount[]
+  /** 聚合用的叶行：头部的合计（book-overview.ts）用同一份，跟表对得上。 */
+  leaves: readonly BookLeaf[]
 }
 
 const sumOf = (values: readonly (Money | null)[]): Money[] | null => {
@@ -399,7 +404,11 @@ function groupRow(
 }
 
 /** 台账 → 叶行 → 按视角聚合的树（还没排序、没展开）。 */
-export function buildBook(input: BookInput, view: BookView, margins: MarginViews = new Map()): BookTree {
+export function buildBook(
+  input: BookInput & { lotOf?: (instrument: string) => ContractLot | null },
+  view: BookView,
+  margins: MarginViews = new Map(),
+): BookTree {
   const accountOf = new Map(input.accounts.map((account) => [account.id, account]))
   const riskOf: RiskOf = (leaf) =>
     leaf.held
@@ -432,6 +441,8 @@ export function buildBook(input: BookInput, view: BookView, margins: MarginViews
     return { row, children }
   })
   groups.sort((a, b) => byOrder(a.row, b.row))
+  for (const row of groups.flatMap((group) => [group.row, ...group.children]))
+    if (row.instrument !== null) row.lot = input.lotOf?.(row.instrument) ?? null
 
   const held = leaves.filter((leaf) => leaf.held)
   const valued = leaves.filter((leaf) => leaf.mv !== null)
@@ -450,7 +461,7 @@ export function buildBook(input: BookInput, view: BookView, margins: MarginViews
   const accounts = [...new Map(leaves.map((leaf) => [leaf.account.id, leaf.account])).values()].sort(
     (a, b) => a.index - b.index,
   )
-  return { view, groups, totals, accounts }
+  return { view, groups, totals, accounts, leaves }
 }
 
 const byOrder = (a: { order: string }, b: { order: string }): number =>

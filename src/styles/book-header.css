@@ -1,0 +1,193 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+/* 仓位簿头部：合计权益、空 / 净 / 多三个数和分段横条（#3528 T2–T4、T6，照 Talos 的组合总览）。 */
+.kc-bo {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px var(--inset-x);
+  border-bottom: 1px solid var(--line-100);
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-bo-head,
+.kc-bo-totals,
+.kc-bo-notes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin: 0;
+}
+.kc-bo-head {
+  align-items: center;
+}
+.kc-bo-by {
+  margin-left: auto;
+}
+.kc-bo-equity,
+.kc-bo-total {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+}
+.kc-bo-equity b,
+.kc-bo-total b {
+  color: var(--ink-100);
+  font: var(--text-body) var(--font-mono);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.kc-bo-equity b {
+  font-size: var(--text-lcd-size);
+}
+.kc-bo i {
+  font-style: normal;
+}
+.kc-bo-total b.is-up {
+  color: var(--pnl-up);
+}
+.kc-bo-total b.is-down {
+  color: var(--pnl-down);
+}
+.kc-bo-totals {
+  justify-content: space-between;
+}
+.kc-bo-notes .is-warn {
+  color: var(--signal-orange);
+}
+.kc-bo-bars {
+  position: relative;
+}
+.kc-bo-lane {
+  position: relative;
+  height: 32px;
+}
+.kc-bo-seg {
+  position: absolute;
+  inset-block: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 2px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-right: 1px solid var(--kc-surface);
+  background: color-mix(in srgb, var(--seg) 82%, var(--bg-000));
+  color: var(--ink-100);
+  font: var(--text-micro) var(--font-mono);
+  line-height: 1.25;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    opacity 120ms,
+    left 200ms,
+    width 200ms;
+}
+.kc-bo-seg:hover,
+.kc-bo-seg:focus-visible {
+  background: var(--seg);
+}
+.kc-bo-seg:focus-visible {
+  outline: 1px solid var(--ink-100);
+  outline-offset: -2px;
+}
+.kc-bo-seg.is-dim {
+  opacity: 0.25;
+}
+.kc-bo-zero {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--ink-300);
+  pointer-events: none;
+}
+.kc-bo-axis {
+  position: relative;
+  height: 16px;
+  font: var(--text-micro) var(--font-mono);
+}
+.kc-bo-axis span {
+  position: absolute;
+  top: 3px;
+  transform: translateX(-50%);
+}
+.kc-bo-axis span:first-child {
+  transform: none;
+}
+.kc-bo-axis .is-end {
+  transform: translateX(-100%);
+}
+.kc-bo-axis .is-zero {
+  color: var(--ink-100);
+}
+.kc-bo-tip {
+  position: absolute;
+  z-index: 5;
+  top: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 220px;
+  padding: 8px;
+  border: 1px solid var(--line-200);
+  border-radius: var(--radius-sm);
+  background: var(--bg-300);
+  pointer-events: none;
+}
+.kc-bo-tip b {
+  color: var(--ink-100);
+  font-weight: 600;
+}
+.kc-bo-tip b small {
+  margin-left: 6px;
+  color: var(--ink-300);
+  font-weight: 400;
+}
+.kc-bo-tip-value {
+  color: var(--ink-100);
+  font: var(--text-data) var(--font-mono);
+}
+.kc-bo-tip dl {
+  margin: 4px 0 0;
+  padding-top: 4px;
+  border-top: 1px solid var(--line-100);
+}
+.kc-bo-tip dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.kc-bo-tip dt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.kc-bo-tip dd {
+  margin: 0;
+  color: var(--ink-100);
+  font-family: var(--font-mono);
+}
+
+/* 矮面板（图表下面那一格）：表优先，头部收成一行；再窄就不写空 / 净 / 多，缺谁、停在几点照写。 */
+.kc-bo.is-short {
+  container-type: inline-size;
+  padding-block: 4px;
+}
+.kc-bo.is-short .kc-bo-equity b {
+  font-size: inherit;
+}
+@container (max-width: 720px) {
+  .kc-bo.is-short .kc-bo-totals {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .kc-bo-seg {
+    transition: none;
+  }
+}

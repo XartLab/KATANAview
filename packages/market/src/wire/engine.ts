@@ -207,6 +207,9 @@ export const ENGINE_OPS = {
   'engine.instance.stopEntries': { kind: 'request', roles: UI, params: instanceCommandParams },
   'engine.instance.resume': { kind: 'request', roles: UI, params: instanceCommandParams },
   'engine.instance.stop': { kind: 'request', roles: UI, params: instanceCommandParams },
+  // 平仓并停止（k-atana#3764）：平掉快照 own_positions 列的仓、撤干净挂单后停实例。回执 ok 只是受理。
+  // 没有专门的状态：平仓中是 entries_stopped，平完 stopped；进度和原因在 note，界面原样显示、不从文字里推状态。
+  'engine.instance.closeStop': { kind: 'request', roles: UI, params: instanceCommandParams },
   // 认不出来源的旧仓（k-atana #3848）：是策略的就接管，是用户自己的就别动。没有待认领的、和场上不一致的由引擎拒，原因原样带回。
   'engine.instance.adoptPosition': { kind: 'request', roles: UI, params: claimParams },
   'engine.instance.leavePosition': { kind: 'request', roles: UI, params: claimParams },
@@ -342,6 +345,7 @@ export const ENGINE_INSTANCE_OPS = {
   'engine.instance.stopEntries': 'stop_entries',
   'engine.instance.resume': 'resume',
   'engine.instance.stop': 'stop',
+  'engine.instance.closeStop': 'close_stop',
   'engine.instance.remove': 'remove',
 } as const
 export type EngineInstanceCommand = (typeof ENGINE_INSTANCE_OPS)[keyof typeof ENGINE_INSTANCE_OPS]
@@ -690,6 +694,24 @@ function pendingCaps(
   return rows.length > 0 ? { limitsPending: rows } : {}
 }
 
+// 先校验再展开指数，避免溢出或下溢的指数让 plainDecimal 补出巨量的零。
+const bookedQuantity = z
+  .string()
+  .max(64)
+  .regex(/^\d+(?:\.\d+)?(?:[eE][+-]?\d+)?$/)
+  .transform((text) => (/^0+(?:\.0+)?[eE]/.test(text) ? '0' : text))
+  .refine((text) => {
+    const value = Number(text)
+    return Number.isFinite(value) && (value !== 0 || !/[eE]/.test(text))
+  })
+  .transform(plainDecimal)
+const bookedRows = z
+  .array(z.object({ instrument_id: name, side: z.enum(['LONG', 'SHORT']), quantity: bookedQuantity }))
+  .max(100)
+const closePositions = z.union([bookedRows, z.unknown().transform(() => null)]).optional()
+const booked = (rows: z.output<typeof bookedRows>) =>
+  rows.map((p) => ({ instrumentId: p.instrument_id, side: p.side, quantity: p.quantity }))
+
 const instanceSchema = z
   .object({
     id: instanceId,
@@ -785,6 +807,12 @@ const instanceSchema = z
       .record(name, z.object({ value: exitValue.unwrap(), confirmable_at: name, expires_at: name }))
       .optional()
       .catch(undefined),
+    // 旧引擎不带；任一行损坏就标记整张清单不可用，不拿半张清单给人确认。
+    own_positions: closePositions,
+    // 上次「平仓并停止」没平完（k-atana#4120），引擎重启后仍是 true；不会自己重试。老引擎不带。
+    close_unfinished: z.boolean().optional().catch(undefined),
+    // 有仓但归属没确认、引擎不会自动平的。读不懂是 null：这时连 own_positions 也不认，免得把「有仓没认清」当成没有。
+    unconfirmed_positions: closePositions,
     // 认不出来源、等用户回答归谁的仓（k-atana #3862）：没有是空数组，已停止的实例和旧引擎不带这个键。数量带方向，空头为负。
     unclaimed: z
       .array(
@@ -816,6 +844,7 @@ const instanceSchema = z
     ...(i.take_profit_supported !== undefined ? { takeProfitSupported: i.take_profit_supported } : {}),
     ...(i.holdings ? { holdings: i.holdings } : {}),
     ...(i.no_stop ? { noStop: i.no_stop } : {}),
+    ...(i.close_unfinished ? { closeUnfinished: true } : {}),
     ...(i.unrealized !== undefined ? { unrealized: i.unrealized, priceTs: i.price_ts ?? null } : {}),
     ...(i.note ? { note: i.note } : {}),
     ...(i.drawdown !== undefined ? { drawdown: i.drawdown } : {}),
@@ -829,6 +858,9 @@ const instanceSchema = z
     fillsToday: i.fills_today,
     pnlToday: i.pnl_today,
     ...(i.unclaimed ? { unclaimed: i.unclaimed } : {}),
+    ...(i.own_positions && i.unconfirmed_positions !== null ? { ownPositions: booked(i.own_positions) } : {}),
+    ...(i.own_positions === null || i.unconfirmed_positions === null ? { invalidClosePositions: true } : {}),
+    ...(i.unconfirmed_positions?.length ? { unconfirmedPositions: booked(i.unconfirmed_positions) } : {}),
   }))
 
 // 策略碰的品种的规格：订单、成交、持仓的数量是它的单位（OKX 永续是张），乘 multiplier 才是基础币。
@@ -1147,8 +1179,8 @@ export type EngineDrawdownGateResult = {
   ok: boolean
   message?: string
   loosens?: string[]
-  /** 交易锁锁着时放宽或关闸被服务拒；unanswered 是发出去了没等到回执，引擎可能已经改了。 */
-  error?: 'trading_locked' | 'unanswered'
+  /** 交易锁锁着时放宽或关闸被服务拒；unanswered 是发出去了没等到回执，引擎可能已经改了；busy 是前一次还在等回执，这一次没发。 */
+  error?: 'trading_locked' | 'unanswered' | 'busy'
 }
 export type EngineIntervention = NonNullable<EngineSnapshot['interventions']>[number]
 
@@ -1163,6 +1195,7 @@ export const engineAckSchema = z.object({
     'instance.stop_entries',
     'instance.resume',
     'instance.stop',
+    'instance.close_stop',
     'instance.set_params',
     'instance.create',
     'instance.remove',
@@ -1482,16 +1515,25 @@ export type EngineLockStop = {
   running: string[]
 }
 
+/** 执行端决定数量口径。账户闸门只说明何时检查风险，同名账户可能属于别的执行端。 */
+export function engineQuantityUnit({ exec }: EngineSnapshot['engine']) {
+  if (exec === 'gateway') return 'base'
+  if (exec === 'sandbox' || exec === 'replay' || exec === 'okx-demo' || exec === 'okx-live') return 'native'
+  return 'unknown'
+}
+
 /** 可能还会开仓的实例：急停和交易锁要停的就是它们，也不当成已停。状态不认识的（引擎比这边新）按还在跑算。 */
 export const engineTrading = (instance: Pick<EngineInstance, 'state'>): boolean =>
   instance.state === 'running' || instance.state === 'entries_stopped' || instance.state === 'unknown'
 
-/** message：引擎在成功回执里带的话，只有处理例外单带上来。 */
-export type EngineStopResult = { ok: true; message?: string } | { ok: false; message: string }
+/** message：引擎在成功回执里带的话，只有处理例外单带上来。unanswered：指令可能已经到了引擎、没等到回执（「平仓并停止」要据此别说成「什么都没改」）。 */
+export type EngineStopResult = { ok: true; message?: string } | { ok: false; message: string; unanswered?: boolean }
 /** 启动时要求的一项限额没到位：required 是要求的，actual 是眼下的（null 是没有）。 */
 export type EngineLimitGap = { field: EngineLimitField; required: string; actual: string | null }
 /** unknown：服务眼下不知道这个实例的记录（引擎还没报账户 / 存档读不出来），不是「没有」。 */
 export type EngineInstanceRecord = {
+  /** 服务识别的启动批次。同名重建即更换，即使两次使用同一份回测凭据。 */
+  birth?: string
   launch?: LaunchRecord | null
   limitsMissing?: EngineLimitGap[]
   unknown?: 'account' | 'archive'

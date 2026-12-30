@@ -172,6 +172,159 @@ describe('选源', () => {
   })
 })
 
+describe('没手动选过的：自动换源', () => {
+  const down = new WireError('source_error', 'down', { code: 'error', text: 'down' })
+  function feedOf(bars: () => Promise<Bar[]>): AshareProvider['open'] {
+    return () => ({ feed: { getBars: bars, subscribeBars: () => () => {} } })
+  }
+  const request = { symbol: '600519.XSHG', interval: 'D', limit: 10, signal }
+
+  it('默认的没取到：同一次就给下一家的；矩阵写明现在用谁、为什么；默认的好了换回', async () => {
+    let time = 0
+    let broken = false
+    const builtin = stub('ashare', BUILTIN_PROVIDES, 10, {
+      open: feedOf(async () => {
+        if (broken) throw down
+        return [bar(10, 86_400_000), bar(10, 2 * 86_400_000)]
+      }),
+    })
+    const spare = stub('spare', ['bars.daily'], 10, { auto: true })
+    const router = createAshareRouter({
+      base: ashareInfo(),
+      builtin,
+      query: async () => ({ rows: [] }) as never,
+      providers: ashareProviderSet([spare]),
+      store: createRoutingStore({}),
+      clock: { now: () => time, every: () => () => {} },
+    })
+    const { feed } = router.open(clock)
+    const daily = () => router.routing.matrix().find((row) => row.id === 'bars.daily')!
+    await feed!.getBars(request)
+    expect(spare.calls).toEqual([])
+    broken = true
+    for (let i = 0; i < 3; i++) expect(await feed!.getBars(request)).toHaveLength(2)
+    expect(daily()).toMatchObject({
+      effective: 'spare',
+      auto: { using: 'Source spare', why: 'switched', retryAt: 60_000 },
+    })
+    broken = false
+    time = 60_000
+    await feed!.getBars(request)
+    expect(daily()).toMatchObject({ effective: 'ashare', auto: { why: 'preferred', lastOkAt: 60_000 } })
+  })
+
+  it('这一家没有的周期：不问它，也不算它没取到', async () => {
+    const asked: string[] = []
+    const builtin = stub('ashare', BUILTIN_PROVIDES, 10, {
+      open: () => ({
+        feed: {
+          getBars: async ({ interval }) => {
+            asked.push(interval)
+            return [bar(10, 86_400_000), bar(10, 2 * 86_400_000)]
+          },
+          subscribeBars: () => () => {},
+        },
+      }),
+      intervals: ['D'],
+    })
+    const spare = stub('spare', ['bars.daily'], 10, { auto: true, intervals: ['D', 'W'] })
+    const router = createAshareRouter({
+      base: ashareInfo(),
+      builtin,
+      query: async () => ({ rows: [] }) as never,
+      providers: ashareProviderSet([spare]),
+      store: createRoutingStore({}),
+      clock: { now: () => 0, every: () => () => {} },
+    })
+    const { feed } = router.open(clock)
+    for (let i = 0; i < 4; i++) await feed!.getBars({ ...request, interval: 'W' })
+    expect(asked).toEqual([])
+    expect(router.routing.matrix().find((row) => row.id === 'bars.daily')!.effective).toBe('ashare')
+  })
+
+  it('备用的价格口径对不上（复权过的）：不换，报默认那家的原因', async () => {
+    let broken = false
+    const builtin = stub('ashare', BUILTIN_PROVIDES, 10, {
+      open: feedOf(async () => {
+        if (broken) throw down
+        return [bar(10, 86_400_000), bar(10, 2 * 86_400_000)]
+      }),
+    })
+    const adjusted = stub('adjusted', ['bars.daily'], 9.7, { auto: true })
+    const router = createAshareRouter({
+      base: ashareInfo(),
+      builtin,
+      query: async () => ({ rows: [] }) as never,
+      providers: ashareProviderSet([adjusted]),
+      store: createRoutingStore({}),
+    })
+    const { feed } = router.open(clock)
+    await feed!.getBars(request)
+    broken = true
+    await expect(feed!.getBars(request)).rejects.toThrow('down')
+    expect(adjusted.calls.length).toBeGreaterThan(0)
+  })
+
+  it('报价全断了：报价不带时间，不拿收到的时刻冒充；恢复了报恢复', async () => {
+    let push: (live: boolean, message?: string) => void = () => {}
+    let quote: () => void = () => {}
+    const builtin = stub('ashare', BUILTIN_PROVIDES, 10, {
+      open: () => ({
+        subscribeQuotes: (_refs, onQuotes, onStatus) => {
+          push = (live, message) => onStatus?.(live, message)
+          quote = () => onQuotes(new Map())
+          return () => {}
+        },
+      }),
+    })
+    const router = createAshareRouter({
+      base: ashareInfo(),
+      builtin,
+      query: async () => ({ rows: [] }) as never,
+      store: createRoutingStore({}),
+    })
+    const status = vi.fn()
+    const at = Date.parse('2026-12-29T06:57:00Z')
+    router.open({ now: () => at, every: () => () => {} }).subscribeQuotes!(['600519.XSHG'], () => {}, status)
+    push(false, 'down')
+    expect(textOf(status.mock.lastCall![1])).toBe('行情断了，会自动重试')
+    quote()
+    push(false, 'down')
+    expect(textOf(status.mock.lastCall![1])).toBe('行情断了，会自动重试')
+    push(true)
+    expect(status.mock.lastCall![0]).toBe(true)
+    expect(router.routing.matrix().find((row) => row.id === 'quotes')!.auto!.why).toBe('preferred')
+  })
+
+  it('手动选定的断了照旧报原因，一次也不问别家；没声明能自动用的（模拟行情）不会被自动选上', async () => {
+    const mine = stub('mine', ['bars.daily'], 20, {
+      open: feedOf(async () => {
+        throw down
+      }),
+    })
+    const { builtin, router, source } = setup([mine])
+    await router.routing.select('bars.daily', 'mine')
+    await expect(source.feed!.getBars(request)).rejects.toThrow('down')
+    expect(builtin.calls).toEqual([])
+    expect(router.routing.matrix().find((row) => row.id === 'bars.daily')!.auto).toBeUndefined()
+
+    const sim = stub('sim', ['bars.daily'], 20)
+    const other = createAshareRouter({
+      base: ashareInfo(),
+      builtin: stub('ashare', BUILTIN_PROVIDES, 10, {
+        open: feedOf(async () => {
+          throw down
+        }),
+      }),
+      query: async () => ({ rows: [] }) as never,
+      providers: ashareProviderSet([sim]),
+      store: createRoutingStore({}),
+    })
+    await expect(other.open(clock).feed!.getBars(request)).rejects.toThrow('down')
+    expect(sim.calls).toEqual([])
+  })
+})
+
 describe('选定的取不到：报原因，不换源', () => {
   it('选定的源没就绪：请求回它给的原因，内置的一次也没被问；能力声明里只剩能用的周期', async () => {
     let ready = true

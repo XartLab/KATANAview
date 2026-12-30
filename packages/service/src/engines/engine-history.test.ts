@@ -74,6 +74,7 @@ type Patch = {
   engine?: object
   extra?: object
   account?: string
+  guards?: EngineView['accountGuards']
   strategy?: object
 }
 
@@ -98,6 +99,7 @@ function start(fileBytes?: number, pageChars?: number) {
     link: patch ? 'connected' : 'connecting',
     url: 'ws://127.0.0.1:1',
     records: {},
+    accountGuards: patch?.guards,
     receivedAt: patch ? now : null,
     snapshot: patch
       ? engineSnapshotSchema.parse(
@@ -303,6 +305,35 @@ describe('引擎运行记录', () => {
     s.run(5000, { extra: { instances: [] } })
     const all = await read(s.recorder)
     expect(stateAt(all, gone + 3000)).toBe('not-there')
+  })
+
+  it.each([
+    { exec: 'sandbox', unit: { multiplier: '0.01' } },
+    { exec: 'gateway', unit: 'base' },
+    { exec: 'unknown', unit: 'unknown' },
+  ])('$exec 的持仓单位重开后仍能读到，不受同名账户闸门影响', async ({ exec, unit }) => {
+    const s = start()
+    const extra = {
+      positions: [
+        {
+          instrument_id: 'BTC-USDT-SWAP.OKX',
+          strategy_id: 'a',
+          position_side: 'LONG',
+          quantity: '0.02',
+          avg_px_open: '1',
+          realized_pnl: '0',
+          unrealized_pnl: '0',
+          ts_opened: 1,
+        },
+      ],
+      instruments: [
+        { instrument_id: 'BTC-USDT-SWAP.OKX', multiplier: '0.01', price_increment: '0.1', size_increment: '1' },
+      ],
+    }
+    s.run(2000, { extra, engine: { exec }, guards: { 'OKX-001': 'before' } })
+    await s.recorder.close()
+    const { instance } = await read(start().recorder)
+    expect(instance?.positions.map((row) => row.legs[0])).toMatchObject([{ quantity: '0.02', unit }])
   })
 
   it('仓位、决定、报错、权益', async () => {

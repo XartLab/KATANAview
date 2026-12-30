@@ -235,6 +235,11 @@ msgstr "{0} fills · {1} orders"
 msgid "{0} 笔成交，共 {1}，{2}"
 msgstr "{0} fills, {1} in total, {2}"
 
+#. placeholder {0}: size ?? quantity
+#: src/panels/run-center/held-size.ts
+msgid "{0} 股"
+msgstr "{0} sh"
+
 #. placeholder {0}: near.id
 #. placeholder {1}: breachText(near)
 #: src/panels/run-center/risk/DrawdownRulers.tsx
@@ -301,9 +306,9 @@ msgstr "{amount} (quote currency)"
 msgid "{closing, plural, one {撤掉的单里有 # 张和仓位方向相反、没勾只减仓：当止盈挂的话，现在没有了} other {撤掉的单里有 # 张和仓位方向相反、没勾只减仓：当止盈挂的话，现在没有了}}"
 msgstr "{closing, plural, one {# canceled order was against your position and not reduce-only. If it was your take profit, it is gone now} other {# canceled orders were against your position and not reduce-only. If they were your take profits, they are gone now}}"
 
-#: src/panels/run-center/InstancePositions.tsx
-msgid "{code} {side} {quantity}（原量）"
-msgstr "{code} {side} {quantity} (raw)"
+#: src/panels/run-center/InstancesView.tsx
+msgid "{code} {side}：现在要平 {text}"
+msgstr ""
 
 #: src/panels/run-center/BacktestGrids.tsx
 msgid "{count} 倍"
@@ -378,6 +383,10 @@ msgid "{id} 上有认不出来源的仓位，等你认领（下面的回答对�
 msgstr "{id} holds positions of unknown origin and is waiting for your answer (your choice applies to every leg below)"
 
 #: src/panels/run-center/attention-model.ts
+msgid "{id} 上次平仓没平完，请再点一次"
+msgstr ""
+
+#: src/panels/run-center/attention-model.ts
 msgid "{id} 出错了"
 msgstr "{id} is in error"
 
@@ -443,8 +452,8 @@ msgid "{id}（本实例）"
 msgstr "{id} (this instance)"
 
 #: src/panels/run-center/StopLeftovers.tsx
-msgid "{instrument} 止损单不够：还有 {left} 没有保护。"
-msgstr "{instrument}: stop orders are too small; {left} is unprotected."
+msgid "{instrument} 止损单不够：还有 {bare} 没有保护。"
+msgstr ""
 
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "{instrument} 这个仓位没有止损单，没有任何保护。"
@@ -519,6 +528,10 @@ msgstr "{name} {id}"
 msgid "{name} {id} 没成功：{message}"
 msgstr "{name} {id} did not go through: {message}"
 
+#: src/panels/run-center/InstancesView.tsx
+msgid "{name} {id} 没有回执，请在重连后核对实例状态。"
+msgstr "No acknowledgement for {name} {id}. Check the instance status after reconnecting."
+
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "{name} 放宽到 {value}：冷却已到，{left} 内不确认就作废"
 msgstr "{name} loosened to {value}: cooldown over, expires unless confirmed within {left}"
@@ -559,6 +572,18 @@ msgstr "{name} instance"
 #: src/panels/run-center/watch-model.ts
 msgid "{names} 没有价格"
 msgstr "no price for {names}"
+
+#: src/panels/run-center/held-size.ts
+msgid "{quantity} 原量"
+msgstr ""
+
+#: src/panels/run-center/held-size.ts
+msgid "{quantity} 原量（单位未知）"
+msgstr "{quantity} raw (unit unknown)"
+
+#: src/panels/run-center/held-size.ts
+msgid "{quantity} 张"
+msgstr ""
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "{researchBlock}，恢复后才能启动。填好的内容都留着。"
@@ -646,6 +671,10 @@ msgstr "{what}: {why}"
 #: src/panels/run-center/attention-model.ts
 msgid "{what}（当前回撤 {pct}%）"
 msgstr "{what} (drawdown {pct}%)"
+
+#: src/panels/run-center/InstancesView.tsx
+msgid "{why}：{code} {side} {text}"
+msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/timeline/RunTimeline.tsx
@@ -816,6 +845,10 @@ msgstr "Webhook address, or a Telegram Bot Token"
 msgid "一个文件一个信号，只能有这两个字段："
 msgstr "One signal per file, with only these two fields:"
 
+#: src/panels/run-center/instance-alerts.ts
+msgid "上次平仓没平完，请再点一次"
+msgstr ""
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "上限（必填，超过就停并写明原因）"
 msgstr "Limit (required; stops with a reason when exceeded)"
@@ -853,6 +886,10 @@ msgstr "The list below is from the previous emergency stop ({0}), not this one."
 #: src/panels/run-center/PushPreviewList.tsx
 msgid "下面是发出去的原文，渠道里会按格式显示。"
 msgstr "This is the text as sent; the channel renders the formatting."
+
+#: src/panels/run-center/InstancesView.tsx
+msgid "下面的仓位不会被自动平掉，所以现在不能「平仓并停止」。先认领或到交易所核对。"
+msgstr ""
 
 #: src/panels/run-center/PreviewEstimate.tsx
 msgid "不会下单"
@@ -1046,15 +1083,16 @@ msgstr "Silence from now"
 
 #: src/panels/run-center/EstopReport.tsx
 #: src/panels/run-center/InstancesView.tsx
+#: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/StopLeftovers.tsx
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "仓位"
 msgstr "Positions"
 
-#: src/panels/run-center/MonitorView.tsx
-msgid "仓位（引擎原量）"
-msgstr "Position (engine units)"
+#: src/panels/run-center/InstancesView.tsx
+msgid "仓位刚变了，这次没有发出去。请核对下面的仓位再确认。"
+msgstr ""
 
 #: src/panels/run-center/AttentionList.tsx
 msgid "仓位变了，没有发送。上面是现在的数量，看过再回答。"
@@ -1518,6 +1556,10 @@ msgstr "Peak size"
 #: src/panels/run-center/LotNote.tsx
 msgid "最少买 {min} 股，超过的部分每次加 {step} 股。"
 msgstr "Minimum buy is {min} shares; above that, add {step} shares at a time."
+
+#: src/panels/run-center/InstancesView.tsx
+msgid "最新快照中已找不到此实例，请重新打开确认框。"
+msgstr "The instance is missing from the latest snapshot. Reopen the confirmation dialog."
 
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "最新成交价"
@@ -2083,6 +2125,10 @@ msgstr "Stored only in this computer's vault. After saving, only the BotID is sh
 #: src/panels/run-center/EmailChannelForm.tsx
 msgid "只存在本机保险箱，保存后这里只显示「已设置」。"
 msgstr "Stored only in this computer's vault; after saving it only shows as set."
+
+#: src/panels/run-center/InstancesView.tsx
+msgid "只平本实例名下的这些；手工开的仓和别的策略的仓位不动。"
+msgstr ""
 
 #: src/panels/run-center/PlanLevelsDialog.tsx
 msgid "只改成了一项，另一项没改成。看上面的现价和场上挂单，逐项核对。（{message}）"
@@ -2715,6 +2761,10 @@ msgid "实例 {id} 不再下新单，撤掉没成交的入场单；止损和止�
 msgstr "Instance {id} stops placing new orders and cancels unfilled entry orders; stops and take-profits stay."
 
 #: src/panels/run-center/run-center-model.ts
+msgid "实例 {id} 不再开仓，用只减仓的市价单平掉下面这些仓位；平完、挂单撤干净后停下。平不掉时不停，止损保留。"
+msgstr ""
+
+#: src/panels/run-center/run-center-model.ts
 msgid "实例 {id} 不再开新仓，已有的仓位按策略的规则走完。"
 msgstr "Instance {id} stops opening new positions; existing positions run out under the strategy's rules."
 
@@ -2741,6 +2791,10 @@ msgstr "instance id"
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "实例名"
 msgstr "Instance name"
+
+#: src/panels/run-center/InstancesView.tsx
+msgid "实例启动记录已变更，请重新打开确认框。"
+msgstr "The instance's launch record has changed. Reopen the confirmation dialog."
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "实例回撤到线，只许减仓"
@@ -2790,6 +2844,10 @@ msgstr "Instance state"
 msgid "实例状态变了"
 msgstr "Instance status changed"
 
+#: src/panels/run-center/InstancesView.tsx
+msgid "实例状态已经变了，现在不能平仓并停止。"
+msgstr ""
+
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "实例订单"
 msgstr "Instance orders"
@@ -2797,6 +2855,10 @@ msgstr "Instance orders"
 #: src/panels/run-center/MonitorView.tsx
 msgid "实例诊断"
 msgstr "Instance diagnostics"
+
+#: src/panels/run-center/InstancesView.tsx
+msgid "实例账户已变更，请重新打开确认框。"
+msgstr "The instance's account has changed. Reopen the confirmation dialog."
 
 #: src/panels/run-center/ClaimConfirm.tsx
 #: src/panels/run-center/InstanceCell.tsx
@@ -2814,6 +2876,10 @@ msgstr "Resuming will place orders on live account {account}."
 
 #: src/panels/run-center/PlanLevelsDialog.tsx
 msgid "实盘账户 {account}，改价会动场上的真实挂单。"
+msgstr ""
+
+#: src/panels/run-center/InstancesView.tsx
+msgid "实盘账户 {account}，确认后会真的平仓。"
 msgstr ""
 
 #: src/panels/run-center/strategy/StrategyPane.tsx
@@ -2920,6 +2986,14 @@ msgstr "Stopped — triggered"
 #: src/panels/run-center/AlertRouting.tsx
 msgid "已停止 — 手动"
 msgstr "Stopped — manual"
+
+#: src/panels/run-center/instance-alerts.ts
+msgid "已停止，仓位还在"
+msgstr ""
+
+#: src/panels/run-center/instance-alerts.ts
+msgid "已停止，引擎报本实例名下还有仓位：{what}"
+msgstr ""
 
 #: src/panels/run-center/BotStatus.tsx
 msgid "已停用"
@@ -3148,9 +3222,35 @@ msgstr ""
 msgid "平仓均价"
 msgstr "Avg exit"
 
+#: src/panels/run-center/run-center-model.ts
+msgid "平仓并停止"
+msgstr ""
+
+#: src/panels/run-center/InstanceCell.tsx
+msgid "平仓并停止 {id}"
+msgstr ""
+
+#: src/panels/run-center/InstancesView.tsx
+msgid "平仓并停止 {id} 没受理，什么都没改：{message}"
+msgstr ""
+
+#: src/panels/run-center/InstancesView.tsx
+msgid "平仓并停止 {id}：没收到引擎回执，不知道有没有开始平仓。看实例状态，并到交易所核对持仓。（{message}）"
+msgstr ""
+
+#: src/panels/run-center/AttentionList.tsx
+#: src/panels/run-center/InstanceCell.tsx
+#: src/panels/run-center/InstancesView.tsx
+msgid "平仓并停止…"
+msgstr ""
+
 #: src/panels/run-center/EstopReport.tsx
 msgid "平仓方向的单"
 msgstr "Closing orders"
+
+#: src/panels/run-center/InstancesView.tsx
+msgid "平仓清单中有无效的数量、品种或方向，整张清单暂时不能确认。请等引擎更新仓位。"
+msgstr ""
 
 #: src/panels/run-center/Backtest.tsx
 #: src/panels/run-center/LaunchBacktest.tsx
@@ -3347,6 +3447,14 @@ msgstr "The engine snapshot is stale"
 msgid "引擎成交"
 msgstr "Engine fill"
 
+#: src/panels/run-center/InstancesView.tsx
+msgid "引擎报告本实例名下已经没有仓位。确认后撤掉剩下的挂单并停止实例。"
+msgstr ""
+
+#: src/panels/run-center/InstancesView.tsx
+msgid "引擎报告本实例名下没有要平的仓位。"
+msgstr ""
+
 #. placeholder {0}: instance.stateRaw ?? '—'
 #: src/panels/run-center/run-center-model.ts
 msgid "引擎报的状态「{0}」这个版本不认识，按不能开仓处理。"
@@ -3365,6 +3473,10 @@ msgstr "The engine changed the strategy description. Now: \"{0}\". When checked:
 #: src/panels/run-center/StaleSnapshot.tsx
 msgid "引擎数据过期或连接断了。下面的状态、持仓、盈亏和计数是最后一次读到的（{at}），现在是什么样不确定。"
 msgstr "Engine data is stale or the connection dropped. The states, positions, PnL and counts below are as last read ({at}); what they are now is unknown."
+
+#: src/panels/run-center/held-size.ts
+msgid "引擎数量单位未知，按张显示，未换算"
+msgstr ""
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎未提供"
@@ -3389,6 +3501,10 @@ msgstr "The engine reported no account equity, so there are no suggested limits;
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎没有发来策略库"
 msgstr "The engine sent no strategy library"
+
+#: src/panels/run-center/InstancesView.tsx
+msgid "引擎没有报告本实例要平哪些仓位，或报的读不懂（多半是旧版引擎），这里不给「平仓并停止」。要平现在的仓请到交易所操作。"
+msgstr ""
 
 #: src/panels/run-center/attention-model.ts
 msgid "引擎没有报告行情状态，请更新引擎"
@@ -3553,6 +3669,10 @@ msgstr "contracts"
 msgid "强平价 {liquidation}"
 msgstr "Liquidation price {liquidation}"
 
+#: src/panels/run-center/InstancesView.tsx
+msgid "归属未确认"
+msgstr ""
+
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "归零"
 msgstr "Reset"
@@ -3646,6 +3766,10 @@ msgstr "The snapshot is stale, so the positions cannot be checked and nothing ca
 #: src/panels/run-center/AttentionList.tsx
 msgid "快照过期，现在有没有要处理的事不知道"
 msgstr "Snapshot is stale: can't tell what needs attention"
+
+#: src/panels/run-center/InstancesView.tsx
+msgid "快照过期或读不到，不知道现在要平哪些仓位，「平仓并停止」暂时不能用。"
+msgstr ""
 
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "快照过期或读不到，现在不知道停止后会留下什么。请到交易所核对。"
@@ -4372,16 +4496,13 @@ msgid "数据第一天"
 msgstr "first day of data"
 
 #: src/panels/run-center/BacktestRuns.tsx
+#: src/panels/run-center/RunCenterBody.tsx
 msgid "数量"
 msgstr "Qty"
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "数量（原量）"
 msgstr "Quantity (raw)"
-
-#: src/panels/run-center/InstanceCell.tsx
-msgid "数量照引擎报的，没有折算"
-msgstr "Quantity as reported by the engine, not converted"
 
 #: src/panels/run-center/MonitorView.tsx
 msgid "断了"
@@ -4514,6 +4635,10 @@ msgstr "Show all {0}"
 msgid "显示最近 {EVENTS_MAX} 条（另有 {beyond} 条）"
 msgstr "Show the latest {EVENTS_MAX} ({beyond} more not shown)"
 
+#: src/panels/run-center/StopLeftovers.tsx
+msgid "普通停止会留着仓位。要平本实例名下的仓，点下面的「平仓并停止…」；别的仓位要另外处理。"
+msgstr ""
+
 #: src/panels/run-center/EstopReport.tsx
 msgid "普通挂单"
 msgstr "open orders"
@@ -4589,6 +4714,14 @@ msgstr "{waitingUp} need attention, click to move to top"
 #: src/panels/run-center/InstancePositions.tsx
 msgid "有仓位，没记在本实例名下"
 msgstr "There is a position, not booked under this instance"
+
+#: src/panels/run-center/instance-alerts.ts
+msgid "有仓位归属未确认，不会自动平"
+msgstr ""
+
+#: src/panels/run-center/instance-alerts.ts
+msgid "有仓位归属未确认，不会自动平：{what}"
+msgstr ""
 
 #: src/panels/run-center/BacktestRuns.tsx
 msgid "有出错记录"
@@ -5855,6 +5988,10 @@ msgstr "Step {step}: share of position to sell %"
 msgid "第 {step} 档盈利 %"
 msgstr "Step {step}: profit %"
 
+#: src/panels/run-center/InstancesView.tsx
+msgid "等你认领"
+msgstr ""
+
 #: src/panels/run-center/timeline/timeline-model.ts
 msgid "等你认领仓位"
 msgstr "Waiting for you to claim a position"
@@ -6012,10 +6149,6 @@ msgstr "No suggestion: the engine gave no estimate. Enter it yourself."
 msgid "编号"
 msgstr "ID"
 
-#: src/panels/run-center/strategy/StrategyPane.tsx
-msgid "缺合约乘数，显示引擎原始单位"
-msgstr "No contract multiplier; showing raw engine units"
-
 #. placeholder {0}: skipped.no_spec
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "缺合约规格 {0}"
@@ -6161,6 +6294,10 @@ msgstr "Needs attention · {count}"
 #: src/panels/run-center/alert-forms-model.ts
 msgid "要大于 0"
 msgstr "Must be above 0"
+
+#: src/panels/run-center/InstancesView.tsx
+msgid "要平的仓位"
+msgstr "Positions to close"
 
 #: src/panels/run-center/run-center-model.ts
 msgid "要是数"
@@ -6381,6 +6518,10 @@ msgstr "Select a strategy instance"
 msgid "读不到"
 msgstr "unreadable"
 
+#: src/panels/run-center/held-size.ts
+msgid "读不到合约乘数，没有折成币数"
+msgstr ""
+
 #. placeholder {0}: result.message
 #: src/panels/run-center/AttachStrategyForm.tsx
 msgid "读不到引擎的策略清单：{0}。确认引擎还在跑，关掉这个窗口再试一次。"
@@ -6421,6 +6562,10 @@ msgstr "Account {account}"
 #: src/panels/run-center/InstancesView.tsx
 msgid "账户 {account} 恢复后将重新下单。"
 msgstr "Resuming will place orders on account {account}."
+
+#: src/panels/run-center/InstancesView.tsx
+msgid "账户 {account}。"
+msgstr ""
 
 #: src/panels/run-center/ExceptionFacts.tsx
 msgid "账户回撤停止"

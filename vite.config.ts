@@ -44,6 +44,9 @@ const ISOLATED = [
   'src/panels/watchlist/WatchlistBody.test.tsx',
   // 监控页 vi.mock 了 use-monitor 与 use-ledger：RunCenterBody.test 先在共用 worker 里加载了真模块时 mock 不生效（#3035 改了运行中心的引入后文件次序变了，两条红）。
   'src/panels/run-center/MonitorView.test.tsx',
+  // 两个确认框测试对 ConsoleDialog 的渲染方式不同，不能共享模块缓存。
+  'src/panels/run-center/run-center-instances.test.tsx',
+  'src/panels/run-center/attention.test.tsx',
   // Agent 的品种搜索与 K 线（#3105）vi.mock 了 service-sources 换成模拟行情的链路：gate.test 先在共用 worker 里加载了真模块时 mock 不生效（本机实测同跑两条红）。
   'src/agent/market.test.ts',
 ]
@@ -139,7 +142,7 @@ export default defineConfig({
     setupFiles: ['scripts/test-html-element.ts', 'src/i18n/test-locale.ts'],
     // 断言里的时刻按 UTC 写（CI 的 Linux 机器就是 UTC）；本机在别的时区会红，固定下来。
     // 外面环境里设的引擎地址不带进测试：要连引擎的用例自己给地址。
-    env: { TZ: 'UTC', KATANA_ENGINE_URL: 'off', ...(TEST_TMPDIR && { TMPDIR: TEST_TMPDIR }) },
+    env: { TZ: 'UTC', KATANA_ENGINE_URL: 'off', KATANA_TDX_ROOTS: '', ...(TEST_TMPDIR && { TMPDIR: TEST_TMPDIR }) },
     // 单测分两个 project（#1008）：shared 不隔离（同一个 worker 里的文件共用已加载的模块，省掉重复求值），
     // isolated 每个文件各用一个全新的环境。ISOLATED 里的文件靠模块级单例、vi.mock、定时器或端口，在共用 worker 里会被别的文件的状态带红。
     projects: [

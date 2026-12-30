@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { until } from '../dev/binance-test-support.ts'
-import { startFakeEngine } from '../dev/fake-engine.ts'
+import { bridgeFrame, startFakeEngine } from '../dev/fake-engine.ts'
 import {
   createEngineConnections,
   createEngineSupervisor,
@@ -138,6 +138,31 @@ describe('引擎进程的看护', () => {
     h.children[0]!.exit(0)
     await stopping
     expect(h.supervisor.state().link).toBe(expected)
+  })
+
+  it('退出应用：先停引擎、紧接着关桥，末帧还新也报已停，不误报仍在运行', async () => {
+    const fake = await startFakeEngine()
+    const bridge = createEngineBridge({ url: fake.url })
+    try {
+      bridge.watch(() => {})
+      fake.push(bridgeFrame())
+      await vi.waitFor(() => expect(bridge.fresh()).toBe(true))
+      const h = harness(
+        () => false,
+        () => bridge.fresh(),
+      )
+      h.supervisor.start(settings)
+      h.children[0]!.ready()
+      // 顺序照 production.ts 的 sources.close
+      const stopping = h.supervisor.stop()
+      bridge.close()
+      h.children[0]!.exit(0)
+      await stopping
+      expect(h.supervisor.state().link).toBe('stopped')
+    } finally {
+      bridge.close()
+      await fake.close()
+    }
   })
 
   it('启动器退出后保留工作进程，整组退出后才重新拉起', async () => {

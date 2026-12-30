@@ -134,6 +134,8 @@ type CommandResult = EngineStopResult & {
   loosens?: string[]
   outcome?: string
   unanswered?: true
+  /** 前一条同类指令还在等回执，这一条没有发出去：一定没做。 */
+  busy?: true
 }
 
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]'])
@@ -213,6 +215,7 @@ export type MovableEngineBridge = EngineBridge & {
   readonly baseUrl: string
   /** null 回到配的地址；只认本机地址。 */
   moveTo(url: string | null): void
+  processExited(): void
   /** 眼下是不是连着配的地址上的引擎：连着就不能挪走，急停和交易锁只到桥连着的那一台。 */
   attached(): boolean
   fresh(): boolean
@@ -237,7 +240,7 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
   const records = createInstanceRecords({ storage: options.recordStorage, now, log: options.log })
   let view: EngineView = { link: 'connecting', url, snapshot: null, receivedAt: null, records: records.states(null) }
   // 等回执的：键是 `指令` 或 `指令|实例 id`（回执带同样的 cmd 和 id）。
-  let waiting: { key: string; resolve: (result: CommandResult) => void }[] = []
+  let waiting: { key: string; body: string; resolve: (result: CommandResult) => void }[] = []
   // 等 preview 回答的：按发出去的 id 对。
   let previewWaiting: { id: string; resolve: (result: EnginePreviewResult) => void }[] = []
   let previewCount = 0
@@ -443,8 +446,6 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
     previewWaiting = previewWaiting.filter((item) => !pending.includes(item))
     for (const item of pending) item.resolve(result)
   }
-  /** 超时没等到回执的启动和改限额指令（回执只按指令名和编号对）：回执还可能晚到，同名的先不许再发；到了交给存着的函数接着办。断线后旧回执不会再来，不再拦。 */
-  const lateAnswers = new Map<string, (result: CommandResult) => void>()
   /** 还没有结果的启动（等回执、核对限额）：同名的再来一次会共用回执、改到同一个实例，先不许发。 */
   const openCreates = new Set<string>()
   /** 这条连接上头一帧快照的时刻。 */
@@ -464,11 +465,6 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
       }
       return
     }
-    const late = [...lateAnswers].filter(([name]) => key === undefined || name === key)
-    for (const [name, answer] of late) {
-      lateAnswers.delete(name)
-      answer(result)
-    }
     const pending = waiting.filter((item) => key === undefined || item.key === key)
     waiting = waiting.filter((item) => !pending.includes(item))
     for (const item of pending) item.resolve(result)
@@ -479,22 +475,30 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
     command: { type: string; id?: string; [field: string]: unknown },
     label: string,
     timeoutMs = stopTimeoutMs,
-    /** 超时以后回执才到时办什么（启动和改限额用）。 */
-    onLate?: (result: CommandResult) => void,
   ): Promise<CommandResult> => {
+    // 解锁和例外单回执不带 id。实例回执只有指令名和实例号，同键不能同时在途。
+    const key =
+      command.id === undefined || command.type === 'lock.release' || command.type === 'exception.resolve'
+        ? command.type
+        : `${command.type}|${command.id}`
+    const body = JSON.stringify({ ...command, reason: undefined })
+    const ahead = key === 'stop' ? undefined : waiting.find((item) => item.key === key)
+    if (ahead)
+      return Promise.resolve({
+        ok: false,
+        // 在等的就是同一个动作：可能已经做成。内容不同：这一条肯定没做
+        ...(ahead.body === body ? { unanswered: true as const } : { busy: true as const }),
+        message: `another ${label} is still waiting for the engine; this request was not sent`,
+      })
     if (!socket.isOpen() || !socket.send(JSON.stringify(command))) {
       // 没发出去：手里的快照都是之前的，不能拿来证明这一次停了
       if (command.type === 'stop') settledAtFrame = frames
       return Promise.resolve({ ok: false, message: `not connected to the engine; the ${label} was not sent` })
     }
-    // 解锁的回执不带 id（回撤锁也是），只能按指令名对。
-    const key =
-      command.id === undefined || command.type === 'lock.release' || command.type === 'exception.resolve'
-        ? command.type
-        : `${command.type}|${command.id}`
     return new Promise<CommandResult>((resolve) => {
       const item = {
         key,
+        body,
         resolve: (result: CommandResult) => {
           clearTimeout(timer)
           if (key === 'stop') {
@@ -508,7 +512,6 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
         waiting = waiting.filter((other) => other !== item)
         const held = key === 'stop' ? heldStop : null
         if (key === 'stop') lateStops += 1
-        if (onLate) lateAnswers.set(key, onLate)
         item.resolve({
           ok: false,
           message: `no ${label} acknowledgement from the engine within ${Math.round(timeoutMs / 1000)} s`,
@@ -516,6 +519,8 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
         })
         // 等的时候来过一份、分不清是哪一条的：不当成这一条的结果，但引擎还活着，那之后的快照算数
         if (held) settledAtFrame = held.frame
+        // 回执没有请求编号。切断旧连接，重试只会收到新连接的回执。整机停止另有串行队列。
+        if (key !== 'stop' && socket.isOpen()) socket.restart()
       }, timeoutMs)
       if (key === 'stop') heldStop = null
       waiting.push(item)
@@ -561,7 +566,6 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
     holds.set(id, mine)
     void pending.then((result) => {
       Object.assign(mine, { pending: null, at: now(), wait: result.ok ? PAUSE_SETTLE_MS : PAUSE_RETRY_MS })
-      // 没等到回执的照旧等重试间隔：那条回执迟到时，别被当成新一次叫停的
       if (result.ok && mine.stopped && holds.get(id) === mine) holds.delete(id)
       if (!result.ok) options.log?.(`could not pause instance ${id} without its limits: ${result.message}`)
     })
@@ -573,16 +577,38 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
    * 引擎报回撤到线、已经叫停过一次的实例。引擎到线自己只许减仓、撤加仓单（撤、挡、重启有引擎测试，k-atana#4075）；
    * 服务照旧叫一次暂停，是因为解开引擎的锁会让实例立刻恢复加仓，暂停着就还要人按「恢复」（k-atana#4095）。解锁后清掉。
    */
-  const breached = new Set<string>()
+  const breached = new Map<string, number | string | null>()
+  /**
+   * 这一轮到线是哪把锁：重连会错过「没到线」的那些帧，只看实例号会把新锁当成停过的旧锁。
+   * 先认上锁时刻：token 是「人看到的那一版」，同一把锁也可能变，变了不该再停一次。没报锁是 null。
+   */
+  const breachLock = (snapshot: EngineSnapshot, id: string) => {
+    const lock = snapshot.engine.locks?.find((row) => row.lock === 'drawdown' && row.id === id)
+    return lock ? (lock.since ?? (lock.token || null)) : null
+  }
+  let engineScope: string | undefined
+  let closed = false
   /** 每一帧都拿实报的限额跟要求的比，松了又在跑的叫停；回撤到线的叫停一次；没停住的下一帧再叫。 */
   const holdLoose = (snapshot: EngineSnapshot) => {
+    if (snapshot.account.accountId) {
+      const scope = `${snapshot.engine.node}|${snapshot.account.accountId}`
+      if (scope !== engineScope) {
+        breached.clear()
+        holds.clear()
+        engineScope = scope
+      }
+    }
     for (const instance of snapshot.instances) {
       const { id, state } = instance
       const before = holds.get(id)
       const tripped = instance.drawdown?.tripped === true
-      if (!tripped) breached.delete(id)
+      if (!tripped && instance.drawdown !== undefined) breached.delete(id)
+      const lock = tripped ? breachLock(snapshot, id) : null
+      const paused = breached.get(id)
+      if (lock !== null && paused === null) breached.set(id, lock) // 锁比到线晚一帧报上来，还是这一轮
+      else if (lock !== null && paused !== undefined && paused !== lock) breached.delete(id)
       if (state !== 'running' && state !== 'entries_stopped' && state !== 'unknown') {
-        if (tripped) breached.add(id) // 已经停着
+        if (tripped) breached.set(id, lock ?? breached.get(id) ?? null) // 已经停着
         // 停住了就算了结，之后再跑起来马上再叫
         if (before?.pending) before.stopped = true
         else holds.delete(id)
@@ -603,31 +629,13 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
       )
       // 发出去就记，没成再去掉：等回执到了才记，会盖掉等的时候已经解锁的那一次（#3504）。
       // 没成但帧里报过停住了的不去掉：这一次已经停到了，人恢复以后不再叫
-      if (breach) breached.add(id)
+      if (breach) breached.set(id, lock)
       const answered = hold(id, breach ? BREACH_REASON : unreadable ? UNREADABLE_REASON : LIMITS_REASON)
       const sent = holds.get(id)
       void answered.then((result) => {
         if (breach && !result.ok && !sent?.stopped) breached.delete(id)
       })
     }
-  }
-
-  const limitsCommand = async (
-    command: { type: string; id: string; [field: string]: unknown },
-    label: string,
-    onLate: (late: LimitsReply) => void,
-  ): Promise<LimitsReply> => {
-    const reply = (result: CommandResult): LimitsReply => {
-      if (result.ok) return result.message ? { ok: true, message: result.message } : { ok: true }
-      const loosens = ENGINE_LIMIT_FIELDS.filter((field) => result.loosens?.includes(ENGINE_LIMIT_WIRE[field]))
-      return {
-        ok: false,
-        message: result.message,
-        ...(loosens.length > 0 ? { loosens } : {}),
-        ...(result.unanswered ? { unanswered: true as const } : {}),
-      }
-    }
-    return reply(await send(command, label, stopTimeoutMs, (late) => onLate(reply(late))))
   }
 
   /** 订单与成交的更新发给引擎（#1493）：连着就发；没连着的留在网关的 backlog 里，引擎重连后发 order.resume 再补。 */
@@ -732,12 +740,6 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
       },
       'create',
       attachTimeoutMs,
-      (late) => {
-        if (late.ok && late.instance) records.bind(start, late.instance)
-        else if (!late.ok && !late.unanswered) records.abandon(start)
-        publish(view)
-        if (late.ok && view.snapshot) holdLoose(view.snapshot)
-      },
     )
     if (!result.ok) {
       // 没等到回执的，引擎可能已经挂上了：要求留着，快照里出现了照样管（recognize）；如实说没等到，请人去核对。
@@ -785,7 +787,6 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
 
   /** 实例的限额指令一次只办一条：要求跟着哪一条改，两条交错就说不清。 */
   const changingLimits = new Set<string>()
-  type LimitsReply = EngineLimitsResult & { unanswered?: true }
   /**
    * 人改限额，要求跟着改。确认过的放宽先记成「在等」再发，引擎报出那个数才换掉要求：没等到回执、还在冷却，都按原来的核对。
    * 没确认就想比要求的松（引擎丢了原来的数时，它自己不会拦），先回去让人确认。fields 是这条指令管的项，撤销放宽的没有 values。
@@ -795,7 +796,7 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
     fields: readonly EngineLimitField[],
     values: CapChange,
     confirmed: boolean,
-    run: (onLate: (late: LimitsReply) => void) => Promise<LimitsReply>,
+    issue: () => Promise<CommandResult>,
   ): Promise<EngineLimitsResult> => {
     if (!records.ready()) return { ok: false, message: NO_ACCOUNT }
     if (changingLimits.has(id))
@@ -813,43 +814,32 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
     const born = records.birthOf(id)
     const unsaved = records.propose(id, pick(looser))
     if (unsaved !== null) return { ok: false, message: unsaved }
-    /** 引擎有了答复：说好了的换掉要求，不再等的放宽划掉。存不下回原因。 */
-    const finish = (result: EngineLimitsResult): string | null => {
-      // 等回执的这段时间里实例删了、同名重建了：这是旧实例的回执，不动新的要求。
-      if (records.birthOf(id) !== born) return null
-      // 成功还带话：放宽的几项要等冷却、再确认一次，现在还是原来的数。
-      const applied = (field: EngineLimitField) =>
-        result.ok && (result.message === undefined || !isLooser(field, values[field] ?? null, own?.[field] ?? null))
-      const lost = records.settleCaps(id, fields, pick(applied))
-      if (!result.ok) return null
-      clearTimeout(tightened.get(id))
-      tightened.set(
-        id,
-        setTimeout(() => {
-          tightened.delete(id)
-          if (view.link === 'connected' && view.snapshot) holdLoose(view.snapshot)
-        }, PAUSE_SETTLE_MS),
-      )
-      return lost
-    }
     changingLimits.add(id)
-    const { unanswered, ...result } = await run((late) => {
-      changingLimits.delete(id)
-      if (!late.unanswered) finish(late)
-    })
-    if (unanswered) {
-      // 超时的：回执还可能晚到，下一条会认错，等它到了或断线再放行（上面的 late）。断线的不会再到。
-      if (!lateLimits(id)) changingLimits.delete(id)
-      return result
-    }
+    const result = await issue()
     changingLimits.delete(id)
-    const lost = finish(result)
+    if (!result.ok && result.unanswered) {
+      // 只在新快照报出目标值后更新要求，未生效前仍按原要求核对。
+      if (records.birthOf(id) === born) records.propose(id, values)
+      return { ok: false, message: result.message }
+    }
+    // 成功还带话：放宽的几项要等冷却、再确认一次，现在还是原来的数。
+    const applied = (field: EngineLimitField) =>
+      result.ok && (result.message === undefined || !isLooser(field, values[field] ?? null, own?.[field] ?? null))
+    const lost = records.birthOf(id) !== born ? null : records.settleCaps(id, fields, pick(applied))
+    if (!result.ok) {
+      const rejected = ENGINE_LIMIT_FIELDS.filter((field) => result.loosens?.includes(ENGINE_LIMIT_WIRE[field]))
+      return { ok: false, message: result.message, ...(rejected.length ? { loosens: rejected } : {}) }
+    }
+    clearTimeout(tightened.get(id))
+    tightened.set(
+      id,
+      setTimeout(() => {
+        tightened.delete(id)
+        if (view.link === 'connected' && view.snapshot) holdLoose(view.snapshot)
+      }, PAUSE_SETTLE_MS),
+    )
     return lost === null ? result : { ok: false, message: `the engine applied the limits; saving them failed: ${lost}` }
   }
-  const lateLimits = (id: string) =>
-    ['instance.limits', 'instance.limits.confirm', 'instance.limits.cancel'].some((type) =>
-      lateAnswers.has(`${type}|${id}`),
-    )
 
   const socket: ReconnectingSocket = createReconnectingSocket(
     {
@@ -865,6 +855,7 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
       // 断线时保留末帧供诊断。同址重连也要等这条连接自己的首帧（#3162）。
       open: () => publish({ link: 'connected', url, snapshot: null, receivedAt: null }),
       message: (text) => {
+        if (!socket.isOpen()) return
         const frame = parseJson(text)
         if (frame === undefined) return publish({ ...view, message: 'engine bridge sent a frame that is not JSON' })
         const type = (frame as { type?: unknown } | null)?.type
@@ -1010,10 +1001,9 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
         fillsWaiting?.({ ok: false, message: 'lost the connection to the engine' })
         ledgerGone()
         records.disconnected()
-        holds.clear()
-        breached.clear()
+        // 断线打断的请求可以再发。已超时的自动暂停仍要等重试间隔，已暂停的到线记录跟实例走。
+        for (const [id, hold] of holds) if (hold.pending) holds.delete(id)
         framesSince = null
-        // 连接断了：引擎没在跑，之前的版本不匹配不再成立（重连后新来的帧会重新判断）。
         publish({
           ...view,
           protocolMismatch: undefined,
@@ -1030,7 +1020,11 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
   return {
     baseUrl,
     attached: () => url === baseUrl && view.link === 'connected',
-    fresh: () => engineFresh(view, now()),
+    // 桥关了就不再听引擎：末帧再新也不能证明它还活着（退出应用时先关桥，引擎随后才退）
+    fresh: () => !closed && engineFresh(view, now()),
+    processExited() {
+      engineScope = undefined
+    },
     moveTo(next) {
       const target = next ?? baseUrl
       if (target === url) return
@@ -1038,6 +1032,7 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
       url = target
       // 换了一台引擎：上一台的末帧不留。
       view = { ...view, url, snapshot: null, receivedAt: null }
+      engineScope = undefined
       socket.restart()
     },
     watch(push) {
@@ -1085,6 +1080,8 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
           // 删了：要求的记录一起删，同名的新实例不继承。
           if (result.ok && command === 'remove') {
             records.forget(id)
+            breached.delete(id)
+            holds.delete(id)
             // 最新一帧还列着它：先拿掉，不然马上同名重建会拿旧的那行去核对
             const { snapshot } = view
             publish({
@@ -1104,15 +1101,10 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
           error: 'trading_locked' as const,
           message: 'trading is locked; unlock before releasing an engine lock',
         })
-      // 回执认不出是哪把锁：上一条还没回（含超时后仍可能晚到的）就不发下一条，免得认错。
-      if (lateAnswers.has('lock.release') || waiting.some((item) => item.key === 'lock.release'))
-        return Promise.resolve({ ok: false, message: 'another lock release is still waiting for the engine' })
       const trimmed = stopReason(reason)
       return send(
         { type: 'lock.release', lock, ...(id === null ? {} : { id }), token, ...(trimmed ? { reason: trimmed } : {}) },
         'lock release',
-        stopTimeoutMs,
-        () => {},
       )
     },
     resolve({ id, token, reason }) {
@@ -1123,22 +1115,14 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
           error: 'trading_locked' as const,
           message: 'trading is locked; unlock before resolving an exception ticket',
         })
-      // 回执认不出是哪张单子，同上。
-      if (lateAnswers.has('exception.resolve') || waiting.some((item) => item.key === 'exception.resolve'))
-        return Promise.resolve({ ok: false, message: 'another exception ticket is still waiting for the engine' })
       const trimmed = stopReason(reason)
       return send(
         { type: 'exception.resolve', id, token, ...(trimmed ? { reason: trimmed } : {}) },
         'exception resolve',
-        stopTimeoutMs,
-        () => {},
       )
     },
     setDrawdownGate({ enabled, warnPct, stopPct, confirmed, reason }) {
       const type = 'account.set_drawdown_gate'
-      // 回执不带 id：上一条还没回（含超时后仍可能晚到的）就不发下一条，免得认错。
-      if (lateAnswers.has(type) || waiting.some((item) => item.key === type))
-        return Promise.resolve({ ok: false, message: 'another drawdown gate change is still waiting for the engine' })
       const trimmed = stopReason(reason)
       // 交易锁锁着只许收紧和开启。哪项算放宽由引擎按它眼下的配置判：不带 confirmed 发过去，放宽的它一个字不写。
       const locked = orders?.locked() === true
@@ -1151,16 +1135,14 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
           ...(trimmed ? { reason: trimmed } : {}),
         },
         'drawdown gate change',
-        stopTimeoutMs,
-        () => {},
-      ).then(({ unanswered, instance: _instance, ...result }) =>
+      ).then(({ unanswered, busy, instance: _instance, ...result }) =>
         locked && !result.ok && result.loosens
           ? {
               ok: false,
               error: 'trading_locked' as const,
               message: 'trading is locked; unlock before loosening or turning off the account drawdown gate',
             }
-          : { ...result, ...(unanswered ? { error: 'unanswered' as const } : {}) },
+          : { ...result, ...(unanswered ? { error: 'unanswered' as const } : busy ? { error: 'busy' as const } : {}) },
       )
     },
     claim(command, id, positions) {
@@ -1261,13 +1243,12 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
           missing,
           message: `this engine does not support ${missing.map((field) => ENGINE_EXIT_WIRE[field]).join(', ')}; nothing was started, upgrade it first`,
         }
-      const key = `instance.create|${input.name}`
       const stillOpen = {
         ok: false as const,
         error: 'unanswered' as const,
         message: 'an earlier request to create this instance is still unanswered; check the run center first',
       }
-      if (openCreates.has(key) || lateAnswers.has(key)) return stillOpen
+      if (openCreates.has(input.name)) return stillOpen
       const { snapshot } = view
       // 记录按账户分开存，账户还没报就不知道记到哪份
       if (!snapshot?.account.accountId)
@@ -1294,11 +1275,11 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
       if (watched >= 0 && watched <= attachTimeoutMs && records.awaiting(input.name)) return stillOpen
       const unsaved = records.begin(start)
       if (unsaved !== null) return { ok: false, error: 'limits_unsaved', message: unsaved }
-      openCreates.add(key)
+      openCreates.add(input.name)
       try {
         return await attach(start, input)
       } finally {
-        openCreates.delete(key)
+        openCreates.delete(input.name)
       }
     },
     volumes() {
@@ -1354,10 +1335,6 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
     },
     setPlanLevels(id, { stop, takeProfit, confirmed }) {
       const type = 'instance.set_plan_levels'
-      const key = `${type}|${id}`
-      // 上一条还没回执时不发下一条：两条的回执分不开。
-      if (lateAnswers.has(key) || waiting.some((item) => item.key === key))
-        return Promise.resolve({ ok: false, message: 'another price change is still waiting for the engine' })
       // 交易锁锁着只许收紧。哪样算放宽由引擎判：不带 confirmed 发过去，放宽的它一个字不改。
       const locked = orders?.locked() === true
       return send(
@@ -1371,7 +1348,6 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
         'price change',
         // 引擎要等场所回报才回执（节点线程 3 秒加场所 5 秒，k-atana#4132），比别的指令等得久。
         options.stopTimeoutMs ?? 10_000,
-        () => {},
       ).then(({ instance: _instance, ...result }) =>
         locked && !result.ok && result.loosens
           ? {
@@ -1386,42 +1362,42 @@ export function createEngineBridge(options: EngineBridgeOptions): MovableEngineB
     },
     setLimits(id, { values, confirmed, expected, reason }) {
       const trimmed = stopReason(reason)
-      return changeDemand(id, ENGINE_LIMIT_FIELDS, values, confirmed, (onLate) =>
-        limitsCommand(
+      // 只结算这次改的几项：别的项可能还有一笔没等到回执，待核对的值要留着
+      const changed = ENGINE_LIMIT_FIELDS.filter((field) => field in values)
+      return changeDemand(id, changed, values, confirmed, () =>
+        send(
           {
-            type: 'instance.limits',
             id,
+            type: 'instance.limits',
             values: wireLimits(values),
             confirmed,
             ...(expected ? { expected: wireLimits(expected) } : {}),
             ...(trimmed ? { reason: trimmed } : {}),
           },
           'set_limits',
-          onLate,
         ),
       )
     },
     confirmLimits(id, fields, expected) {
       const waiting = instanceNow(id)?.limitsPending?.filter((item) => fields.includes(item.field)) ?? []
       const values = Object.fromEntries(waiting.map(({ field, value }) => [field, value]))
-      return changeDemand(id, fields, values, true, (onLate) =>
-        limitsCommand(
+      return changeDemand(id, fields, values, true, () =>
+        send(
           { type: 'instance.limits.confirm', id, fields: wireFields(fields), expected: wireLimits(expected) },
           'confirm_limits',
-          onLate,
         ),
       )
     },
     cancelLimits(id, fields) {
-      return changeDemand(id, fields ?? ENGINE_LIMIT_FIELDS, {}, true, (onLate) =>
-        limitsCommand(
+      return changeDemand(id, fields ?? ENGINE_LIMIT_FIELDS, {}, true, () =>
+        send(
           { type: 'instance.limits.cancel', id, ...(fields ? { fields: wireFields(fields) } : {}) },
           'cancel_limits',
-          onLate,
         ),
       )
     },
     close() {
+      closed = true
       for (const timer of tightened.values()) clearTimeout(timer)
       unwatchFeed?.()
       socket.stop()

@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**A-share history keeps working when the public sources are all down.** A local TDX install with recent daily data is found automatically (nothing to type in), and together with the market-wide daily bars already saved on this machine it backs up charts on screen. This offline data is only used to draw charts, never for alerts, scans or backtests; the chart says which day it stops at, keeps newer online data it already has, and reloads by itself once a public source is back."
+time: 2026-12-30T03:00:00Z

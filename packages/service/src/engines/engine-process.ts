@@ -188,6 +188,7 @@ export type SupervisorOptions = {
     choose(): Promise<number>
     /** 这次起的引擎听哪个端口；null 是照原来配的地址。 */
     use(port: number | null): void
+    processExited?(): void
     /** 停了：桥回到原来的地址。 */
     release(): void
   }
@@ -484,6 +485,7 @@ export function createEngineSupervisor(options: SupervisorOptions = {}): EngineS
       publish({ link: 'failed', reason: `${command}: ${error.message}` })
     })
     spawned.once('exit', (code, signal) => {
+      if (readyAt !== null) options.bridgePort?.processExited?.()
       done()
       if (own !== generation) return
       if (settle !== null) timers.clear(settle)
@@ -710,7 +712,13 @@ export type EngineConnectionsOptions = {
   okxSecrets?: () => readonly OkxSecrets[]
   /** 面板用的引擎桥：本机模拟撮合换了端口时让它跟过去；不给（KATANA_ENGINE_URL=off）就不换端口。 */
   bridge?:
-    | { readonly baseUrl: string; moveTo(url: string | null): void; attached(): boolean; fresh?(): boolean }
+    | {
+        readonly baseUrl: string
+        moveTo(url: string | null): void
+        attached(): boolean
+        fresh?(): boolean
+        processExited?(): void
+      }
     | undefined
   log?: (message: string, error?: unknown) => void
 }
@@ -794,6 +802,7 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
         )
       return port
     },
+    processExited: () => bridge.processExited?.(),
     use: (port) => {
       if (port === null) return bridge.moveTo(null)
       sandboxPort = port
