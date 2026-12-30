@@ -309,6 +309,10 @@ msgstr "{hours, plural, one {# hour} other {# hours}}"
 msgid "{hours, plural, other {# 小时}} {minutes, plural, other {# 分}}"
 msgstr "{hours, plural, one {# hour} other {# hours}} {minutes, plural, one {# minute} other {# minutes}}"
 
+#: src/panels/ledger-tables/cancel-orders.ts
+msgid "{instrument} 撤 {total} 张挂单，其中 {stops} 张是止损"
+msgstr ""
+
 #: src/panels/ledger-tables/ImportSummary.tsx
 msgid "{instruments, plural, other {个品种}}。"
 msgstr "{instruments, plural, one {instrument.} other {instruments.}}"
@@ -2248,6 +2252,10 @@ msgstr "Cancel all"
 msgid "撤单"
 msgstr "Cancel order"
 
+#: src/panels/ledger-tables/cancel-orders.ts
+msgid "撤单会撤掉止损"
+msgstr ""
+
 #: src/panels/ledger-tables/CancelOrderButton.tsx
 msgctxt "tooltip"
 msgid "撤掉这张委托"
@@ -2684,6 +2692,10 @@ msgstr "Stop loss %"
 msgid "止损会立刻触发，请核对方向和价格"
 msgstr ""
 
+#: src/panels/ledger-tables/cancel-orders.ts
+msgid "止损撤掉以后，仓位就没有这道保护了。"
+msgstr ""
+
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "止损限价"
 msgstr "Stop limit"
@@ -3085,6 +3097,10 @@ msgstr "The remaining {0} will be unprotected."
 #: src/panels/ledger-tables/ProtectDialog.tsx
 msgid "确认后，用所列档位替换该仓位的现有止盈止损。剩余数量不设保护。"
 msgstr "Confirm to replace the existing exits. Any remaining size will be unprotected."
+
+#: src/panels/ledger-tables/cancel-orders.ts
+msgid "确认撤单"
+msgstr ""
 
 #: src/panels/ledger-tables/use-panel-trading.ts
 msgid "确认改价"

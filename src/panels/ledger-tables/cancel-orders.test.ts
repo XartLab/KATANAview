@@ -2,16 +2,17 @@
 import type { KeyboardEvent } from 'react'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vite-plus/test'
 import { rawPrint } from '@katanaview/execution/testing'
-import { setReplay, startReplay } from '../../../connections/sources/replay'
-import { activateLocale } from '../../../i18n/i18n'
-import type { ConfirmRequest } from '../../kit/order/confirm-rule'
-import type { PanelHost } from '../../kit/host'
-import type { MenuEntry, PanelContext } from '../../kit/types'
-import { handleChartKeyDown, type ChartKeyDownDeps } from '../parts/chart-keydown'
-import { placeMarket } from './trade-actions'
-import { tradeLineEntries } from './trade-menu'
-import { isLive, POSITION_LINE } from './trade-overlay'
-import { disposeEnvs, ordersOf, PERP, t, tradeEnv } from './trade-test-env'
+import { setReplay, startReplay } from '../../connections/sources/replay'
+import { activateLocale } from '../../i18n/i18n'
+import type { ConfirmRequest } from '../kit/order/confirm-rule'
+import type { PanelHost } from '../kit/host'
+import type { MenuEntry, PanelContext } from '../kit/types'
+import { handleChartKeyDown, type ChartKeyDownDeps } from '../chart/parts/chart-keydown'
+import { placeMarket } from '../chart/trade/trade-actions'
+import { tradeLineEntries } from '../chart/trade/trade-menu'
+import { isLive, POSITION_LINE } from '../chart/trade/trade-overlay'
+import { tradeRig } from './panel-trading-fixture'
+import { disposeEnvs, ordersOf, PERP, t, tradeEnv } from '../chart/trade/trade-test-env'
 
 // 撤到止损要确认，只撤普通挂单不问（#3677）。行情是测试放的逐笔，网关与台账是真的。
 
@@ -108,5 +109,20 @@ describe('图上批量撤单', () => {
     await settle()
     expect(opened).toHaveLength(0)
     expect(live()).toEqual(after)
+  })
+})
+
+describe('快捷交易与盘口两边的 ×', () => {
+  it('会撤到止损时不直接发，只撤普通挂单直接发', () => {
+    const guarded = tradeRig(vi, false, undefined, '', 'paper', undefined, false, true)
+    guarded.trading.cancelAll()
+    guarded.trading.cancelSide('sell')
+    expect(guarded.execution.cancelAll).not.toHaveBeenCalled()
+    // 买单那一边只有限价单
+    guarded.trading.cancelSide('buy')
+    expect(guarded.execution.cancelAll).toHaveBeenCalledExactlyOnceWith('paper', 'okx:BTCUSDT.P', { side: 'buy' })
+    const plain = tradeRig(vi)
+    plain.trading.cancelAll()
+    expect(plain.execution.cancelAll).toHaveBeenCalledExactlyOnceWith('paper', 'okx:BTCUSDT.P', {})
   })
 })

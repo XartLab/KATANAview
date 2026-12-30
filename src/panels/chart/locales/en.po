@@ -275,10 +275,6 @@ msgstr "{head} · {days, plural, one {# day} other {# days}} · {total, plural, 
 msgid "{hiddenCount} 句没显示"
 msgstr "{hiddenCount} sentences not shown"
 
-#: src/panels/chart/trade/cancel-orders.ts
-msgid "{instrument} 撤 {total} 张挂单，其中 {stops} 张是止损"
-msgstr ""
-
 #: src/panels/chart/timeframe/LegendInterval.tsx
 msgid "{label}，改时间框架"
 msgstr "{label}, change timeframe"
@@ -7665,10 +7661,6 @@ msgstr "Cancel all sell orders"
 msgid "撤全部挂单"
 msgstr "Cancel all orders"
 
-#: src/panels/chart/trade/cancel-orders.ts
-msgid "撤单会撤掉止损"
-msgstr ""
-
 #: src/panels/chart/indicators/IndicatorDialog.tsx
 #: src/panels/chart/spec.tsx
 msgid "撤销"
@@ -9394,10 +9386,6 @@ msgstr "Stop price offset"
 msgid "止损单类型"
 msgstr ""
 
-#: src/panels/chart/trade/cancel-orders.ts
-msgid "止损撤掉以后，仓位就没有这道保护了。"
-msgstr ""
-
 #: src/panels/chart/drawings/drawing-settings/InputsTab.tsx
 msgid "止损档"
 msgstr "Stop level"
@@ -10650,10 +10638,6 @@ msgstr "Confirm {name} {code}"
 #: src/panels/chart/indicators/MyScripts.tsx
 msgid "确认删除"
 msgstr "Confirm delete"
-
-#: src/panels/chart/trade/cancel-orders.ts
-msgid "确认撤单"
-msgstr ""
 
 #. js-lingui-explicit-id
 #: src/panels/chart/indicators/study-input-labels.ts

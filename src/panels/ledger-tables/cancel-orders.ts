@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import { bracketEntryOf, dec, exitLegOf, type Order } from '@katanaview/ledger'
-import type { PanelHost } from '../../kit/host'
-import { noteResult } from '../../kit/order/trade-note'
-import type { ConfirmRequest } from '../../kit/order/confirm-rule'
-import type { PanelContext } from '../../kit/types'
-import { accountText, readAccounts } from '../../ledger-tables/ledger-view'
-import type { TradeScope } from './trade-actions'
-import { isLive } from './trade-overlay'
+import { bracketEntryOf, dec, exitLegOf, LIVE_ORDER_STATES, type Order } from '@katanaview/ledger'
+import type { ConfirmRequest } from '../kit/order/confirm-rule'
+import { noteResult } from '../kit/order/trade-note'
+import type { PanelHost } from '../kit/host'
+import type { PanelContext } from '../kit/types'
+import { accountText, readAccounts } from './ledger-view'
 
-// 图上批量撤单的唯一入口（热键 E / Z / X 与交易线右键菜单，#3677）：撤到止损、让仓位失去保护时先确认；只撤普通挂单直接发。
+// 批量撤单的唯一入口（图上热键 E / Z / X、交易线右键菜单、快捷交易的撤全部与盘口两边的 ×，#3677）：
+// 撤到止损、让仓位失去保护时先确认；只撤普通挂单直接发。
 
 export type CancelFilter = { side?: 'buy' | 'sell'; kind?: 'limit' | 'stop' }
 
@@ -31,8 +30,10 @@ function losesProtection(order: Order, going: readonly Order[], held: readonly {
 export function cancelOrders(
   host: PanelHost,
   ctx: Pick<PanelContext, 'instance' | 'openPanelDialog'>,
-  scope: TradeScope,
+  scope: { accountId: string; instrument: string },
   filter: CancelFilter = {},
+  /** 怎么问：默认开面板的 orderConfirm 对话框（图表注册了它）；盘口类面板用自己的确认框。 */
+  confirm: (request: ConfirmRequest) => void = (request) => ctx.openPanelDialog('orderConfirm', request),
 ): void {
   const { accountId, instrument } = scope
   const send = () => void noteResult(ctx.instance.id, host.execution.cancelAll(accountId, instrument, filter))
@@ -42,7 +43,7 @@ export function cancelOrders(
   const going = (host.ledger.queryAll({ kind: 'orders', account: accountId }) as Order[]).filter(
     (order) =>
       order.instrument === instrument &&
-      isLive(order) &&
+      LIVE_ORDER_STATES.includes(order.state) &&
       (!filter.side || order.side === filter.side) &&
       (!filter.kind ||
         (filter.kind === 'limit' ? order.type === 'limit' : order.type === 'stop' || order.type === 'stop_limit')),
@@ -60,5 +61,5 @@ export function cancelOrders(
     lines: [t`${instrument} 撤 ${total} 张挂单，其中 ${stops} 张是止损`, account ? accountText(account) : accountId],
     run: send,
   }
-  ctx.openPanelDialog('orderConfirm', request)
+  confirm(request)
 }
