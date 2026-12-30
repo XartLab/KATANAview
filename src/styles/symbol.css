@@ -89,6 +89,10 @@
   line-height: 1;
   outline: 0;
 }
+/* 搜索行整行就是框，里面的共用输入框不再画自己的焦点框。 */
+:is(.kc-ss-search, .kc-venue-search, .kc-qs-field, .kc-ib-search) input:focus-visible {
+  outline: 0;
+}
 .kc-ss-search input::placeholder {
   color: var(--ink-300);
 }

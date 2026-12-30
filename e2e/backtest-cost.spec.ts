@@ -157,7 +157,7 @@ test('backtest-cost', async ({ page, rig: _rig }) => {
   // 参数优化用的手续费就是这里的；在那边改成 0，这里也是 0。
   const percent = Number((Number(await fee.getAttribute('aria-valuenow')) / 100).toPrecision(10))
   await report.locator('.kc-tester-tabs [data-active="true"]').getByRole('button', { name: '策略菜单' }).click()
-  await report.getByRole('menuitem', { name: '参数优化' }).click()
+  await page.getByRole('menuitem', { name: '参数优化' }).click()
   await expect(report.getByRole('spinbutton', { name: '手续费，每笔成交额的百分比' })).toHaveValue(String(percent))
   await shot(page, 'e2e-optimize')
   const box = report.getByRole('spinbutton', { name: '手续费，每笔成交额的百分比' })
