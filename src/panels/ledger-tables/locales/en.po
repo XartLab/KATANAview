@@ -2954,6 +2954,14 @@ msgstr "Level {n}"
 msgid "第{n}档价格须符合最小价位"
 msgstr "Level {n} prices must align with the tick size"
 
+#: src/panels/ledger-tables/position-levels.ts
+msgid "第{n}档勾了止损，还没填好价格；不要止损就取消勾选"
+msgstr ""
+
+#: src/panels/ledger-tables/position-levels.ts
+msgid "第{n}档勾了止盈，还没填好价格；不要止盈就取消勾选"
+msgstr ""
+
 #: src/panels/ledger-tables/ProtectionLevels.tsx
 msgid "第{n}档数量"
 msgstr "Level {n} size"
