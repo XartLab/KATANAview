@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { DepthUpdate, Trade } from '@katanaview/chart/datafeed'
+import { OrderBook, type DepthUpdate, type Trade } from '@katanaview/chart'
 import { bookStream, OrderEventBook, type OrderBookTexts } from '@katanaview/market/order-events'
 import type { TradingDayClock } from '@katanaview/market/rules'
-import { OrderBook } from '@katanaview/chart'
 import { askBucket, bidBucket, groupSide } from '../kit/toolbar/grouping'
 import type { PaintInput, PaintSize, Painter, PainterEnv } from '../kit/paint/paint-protocol'
 import type { ColumnState, Settings } from '../kit/types'

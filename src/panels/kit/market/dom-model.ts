@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { OrderEvent } from '@katanaview/chart/datafeed'
-import type { DepthLevel, DepthUpdate, OrderBook, Quote, Trade } from '@katanaview/chart'
+import type { DepthLevel, DepthUpdate, OrderBook, OrderEvent, Quote, Trade } from '@katanaview/chart'
 import { askBucket, bidBucket, groupSide } from '../toolbar/grouping'
 
 /** 一行上我们的挂单：买、卖各一个数量（同一行两边都有时左右并排写），ids 是这一行所有委托号（拖一行 = 一起拖）。 */
