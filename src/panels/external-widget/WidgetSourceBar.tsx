@@ -5,7 +5,10 @@ import { sourceText } from './external-widget-model'
 export function WidgetSourceBar({ name }: { name: string }) {
   return (
     <div className="kc-xwidget-head">
-      <span className="kc-xwidget-source">{sourceText()}</span>
+      {/* TradingView 嵌入代码带一个回它官网的署名链接，放在常驻的来源行上。 */}
+      <a className="kc-xwidget-source" href="https://www.tradingview.com/" target="_blank" rel="noopener nofollow">
+        {sourceText()}
+      </a>
       <span className="kc-xwidget-name">{name}</span>
     </div>
   )
