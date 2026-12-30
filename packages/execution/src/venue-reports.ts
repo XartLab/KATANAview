@@ -609,6 +609,11 @@ export function createVenueReports(deps: VenueReportsDeps) {
             dec(item.filledQty).gte(dec(leg.filledQty))
           )
             updates.push({ id: leg.id, patch: { qty: item.filledQty } })
+      // 入场单一手没成交就结束了（急停、平仓时直接撤的，或在交易所网页上撤的）：随单挂的止盈止损交易所不会再单独报，跟着收掉
+      if (deps.nativeBracket && terminal(item.state) && dec(item.filledQty).isZero())
+        for (const leg of all)
+          if (leg.exchangeOrderId === `bracket:${known.id}` && isBracketLeg(leg) && !terminal(leg.state))
+            updates.push({ id: leg.id, patch: { state: 'canceled', endedAt: item.updatedAt } })
     }
     let written = 0
     for (const add of adds) {

@@ -53,8 +53,8 @@ export function AccountPositionsTable({
   labels: PositionsTableLabels
   onClose?: (position: AccountPosition) => void
   onSetTpsl?: (position: AccountPosition) => void
-  /** 每份仓位现在的保护（未设、仅止损、几档），写在它自己的按钮上。 */
-  protection: ReadonlyMap<string, string>
+  /** 每份仓位现在的保护（未设、仅止损、几档；short 是没护住整个仓位，用警示色），写在它自己的按钮上。 */
+  protection: ReadonlyMap<string, { text: string; short: boolean }>
   formatPrice: (value: number, position: AccountPosition) => string
   formatQuantity?: (value: number, position: AccountPosition) => string
   quantityTitle?: (position: AccountPosition) => string | undefined
@@ -204,10 +204,11 @@ export function AccountPositionsTable({
             <Button
               size="sm"
               data-action="tpsl"
-              aria-label={[labels.tpslFor(row), protection.get(row.id)].filter(Boolean).join(' · ')}
+              data-short={protection.get(row.id)?.short || undefined}
+              aria-label={[labels.tpslFor(row), protection.get(row.id)?.text].filter(Boolean).join(' · ')}
               onClick={() => onSetTpsl(row)}
             >
-              {protection.get(row.id) ?? labels.tpsl}
+              {protection.get(row.id)?.text ?? labels.tpsl}
             </Button>
           )}
         </span>

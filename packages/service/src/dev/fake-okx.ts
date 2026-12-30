@@ -190,6 +190,8 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
 
   function handle(req: IncomingMessage, res: ServerResponse) {
     const url = new URL(req.url ?? '/', 'http://fake')
+    // 本机别的程序扫端口会来问根路径，不是我们的请求；接口漏登记的仍在下面报错
+    if (!url.pathname.startsWith('/api/')) return void res.writeHead(404).end()
     const query = Object.fromEntries(url.searchParams)
     requests.push({ method: req.method ?? 'GET', path: url.pathname, query })
     res.setHeader('content-type', 'application/json')

@@ -149,6 +149,11 @@ describe('假 OKX 照真规则拒绝，真客户端不会撞上', () => {
     expect(okx.limited).toEqual([])
   })
 
+  it('有人扫端口问根路径：回 404，不当成漏登记的接口', async () => {
+    const { okx } = await open()
+    expect((await fetch(okx.url)).status).toBe(404)
+  })
+
   it('急停的读法不排队：超出的那几个马上被 OKX 拒，不拖着', async () => {
     const { okx, rest } = await open()
     const all = await Promise.allSettled(Array.from({ length: limit + 5 }, () => rest.urgent.pendingAlgos('trigger')))

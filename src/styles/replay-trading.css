@@ -924,6 +924,10 @@
   font: var(--text-caption) var(--font-sans);
   line-height: 18px;
 }
+/* 账户名不是报错，不用红色 */
+.kc-legend-row > .kc-trade-note:not([role='status']) {
+  color: var(--ink-300);
+}
 .kc-trade-plus {
   position: absolute;
   z-index: 2;

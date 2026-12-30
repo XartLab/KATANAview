@@ -21,12 +21,15 @@ export function QuickTrade({
   symbol,
   base,
   trading,
+  more,
 }: {
   ctx: PanelContext
   symbol: string
   /** 基础币（BTC）：按钮上的数量单位。 */
   base: string
   trading: PanelTrading
+  /** 收成一行的开关（订单簿用，把高度留给档位）：收着只有数量、市价买卖和「更多」。不给就一直全展开。 */
+  more?: { open: boolean; label: string; onToggle: () => void }
 }) {
   const { t } = useLingui()
   const host = usePanelHost()
@@ -41,10 +44,11 @@ export function QuickTrade({
   const scope = { accountId: account.id, instrument: symbol }
   const parsed = parseDec(trading.qty.trim())
   const shown = parsed ? formatQty(parsed.toFixed(), places.qty) : '—'
+  const short = more !== undefined && !more.open
   return (
-    <div className="kc-dom-quick" role="group" aria-label={t`快捷交易`}>
+    <div className="kc-dom-quick" data-short={short || undefined} role="group" aria-label={t`快捷交易`}>
       <div className="kc-dom-quick-qty" role="group" aria-label={t`下单数量`}>
-        {trading.presets.map((preset) => (
+        {(short ? [] : trading.presets).map((preset) => (
           <Button
             key={preset.label === 'min' ? t`最小` : preset.label}
             size="sm"
@@ -67,40 +71,53 @@ export function QuickTrade({
         />
       </div>
       <div className="kc-dom-quick-go">
-        <Button className="kc-dom-mkt is-buy" disabled={!placeable} onClick={() => trading.market('buy')}>
-          {t`市价买入 ${shown} ${base}`}
+        <Button
+          className="kc-dom-mkt is-buy"
+          disabled={!placeable}
+          aria-label={t`市价买入 ${shown} ${base}`}
+          onClick={() => trading.market('buy')}
+        >
+          {short ? t`市价买` : t`市价买入 ${shown} ${base}`}
         </Button>
         <Button
           className="kc-dom-mkt is-sell"
+          aria-label={t`市价卖出 ${shown} ${base}`}
           disabled={!placeable || sellable?.qty === '0'}
           title={sellable?.blocked ? noSellableNote(sellable.blocked) : undefined}
           onClick={() => trading.market('sell')}
         >
-          {t`市价卖出 ${shown} ${base}`}
+          {short ? t`市价卖` : t`市价卖出 ${shown} ${base}`}
         </Button>
       </div>
-      <div className="kc-dom-quick-acts">
-        <Button
-          size="sm"
-          disabled={!ready || !held || closeBlocked(sellable) !== null}
-          title={held ? (closeBlocked(sellable) ?? undefined) : undefined}
-          onClick={() => requestPositionAction(host, ctx, scope, 'close')}
-        >
-          {t`平仓`}
-        </Button>
-        <Button size="sm" disabled={!ready || trading.marks.length === 0} onClick={trading.cancelAll}>
-          {t`撤全部`}
-        </Button>
-        {sellable === null && (
+      {!short && (
+        <div className="kc-dom-quick-acts">
           <Button
             size="sm"
-            disabled={!placeable || !held}
-            onClick={() => requestPositionAction(host, ctx, scope, 'reverse')}
+            disabled={!ready || !held || closeBlocked(sellable) !== null}
+            title={held ? (closeBlocked(sellable) ?? undefined) : undefined}
+            onClick={() => requestPositionAction(host, ctx, scope, 'close')}
           >
-            {t`反手`}
+            {t`平仓`}
           </Button>
-        )}
-      </div>
+          <Button size="sm" disabled={!ready || trading.marks.length === 0} onClick={trading.cancelAll}>
+            {t`撤全部`}
+          </Button>
+          {sellable === null && (
+            <Button
+              size="sm"
+              disabled={!placeable || !held}
+              onClick={() => requestPositionAction(host, ctx, scope, 'reverse')}
+            >
+              {t`反手`}
+            </Button>
+          )}
+        </div>
+      )}
+      {more && (
+        <Button size="sm" className="kc-dom-quick-more" aria-expanded={more.open} onClick={more.onToggle}>
+          {more.label}
+        </Button>
+      )}
     </div>
   )
 }

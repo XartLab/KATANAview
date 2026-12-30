@@ -774,6 +774,8 @@ export async function startFakeBinanceAccounts(options: { port?: number; keys?: 
   function answer(request: IncomingMessage, response: ServerResponse) {
     const url = new URL(request.url ?? '/', 'http://127.0.0.1')
     const path = url.pathname.replace(/^\/(spot|perp)(?=\/)/, '')
+    // 本机别的程序扫端口会来问根路径，不是我们的请求
+    if (!/^\/[fs]?api\//.test(path)) return void response.writeHead(404).end()
     // 真规则：超了照真的币安一样拒绝；表里没有的接口直接报错，逼着先去查官方文档
     const user = String(request.headers['x-mbx-apikey'] ?? '')
     const verdict = meter.spend(`${request.method} ${path}`, { user })

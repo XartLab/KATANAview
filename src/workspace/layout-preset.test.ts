@@ -27,6 +27,9 @@ let made = 0
 const newChart = () => widget(`new${(made += 1)}`)
 const ids = (prefix: string, count: number) => Array.from({ length: count }, (_, index) => `${prefix}${index + 1}`)
 
+/** 选了品种的图：有自己的东西，套预设时不会被当成空图收掉。 */
+const chartOf = (id: string, symbol = `sym:${id}`): PanelInstance => ({ ...widget(id), symbol })
+
 const withLayout = (layout: WorkspaceLayout): WorkspaceState => {
   const state = emptyWorkspaceState()
   return { ...state, workspaces: [{ ...state.workspaces[0], layout }] }
@@ -41,9 +44,9 @@ const allWidgetIds = (layout: WorkspaceLayout) =>
 const threeCharts = (): WorkspaceState =>
   withLayout({
     panes: [
-      { id: 'pa', widgets: [widget('A')], activeWidgetIndex: 0 },
-      { id: 'pb', widgets: [widget('B')], activeWidgetIndex: 0 },
-      { id: 'pc', widgets: [widget('C')], activeWidgetIndex: 0 },
+      { id: 'pa', widgets: [chartOf('A')], activeWidgetIndex: 0 },
+      { id: 'pb', widgets: [chartOf('B')], activeWidgetIndex: 0 },
+      { id: 'pc', widgets: [chartOf('C')], activeWidgetIndex: 0 },
     ],
     tree: createPresetTree('3-cols', ['pa', 'pb', 'pc'])!,
     focusedPaneId: 'pb',
@@ -99,6 +102,39 @@ describe('套用多图排列预设', () => {
     expect(layout.tree).toEqual(createPresetTree('2-cols', ['pa', 'pb']))
   })
 
+  it('选了品种的单图切 2×2：新图沿用品种和设置、不进联动组；没动过就切回单图，不留标签', () => {
+    const one = withLayout({
+      panes: [{ id: 'pa', widgets: [{ ...chartOf('A'), group: 'red' as never }], activeWidgetIndex: 0 }],
+      tree: createPresetTree('1', ['pa'])!,
+      focusedPaneId: 'pa',
+      maximizedPaneId: null,
+    })
+    const four = apply(one, '4-grid')
+    const charts = layoutOf(four).panes.map((pane) => pane.widgets[0])
+    expect(charts.map((chart) => chart.symbol)).toEqual(['sym:A', 'sym:A', 'sym:A', 'sym:A'])
+    expect(charts.slice(1).map((chart) => chart.group)).toEqual([null, null, null])
+    expect(allWidgetIds(layoutOf(apply(four, '1')))).toEqual(['A'])
+  })
+
+  it('切回单图：换过品种、画过线、改过名的图都留成标签', () => {
+    const base = withLayout({
+      panes: [
+        { id: 'pa', widgets: [chartOf('A')], activeWidgetIndex: 0 },
+        { id: 'pb', widgets: [chartOf('B')], activeWidgetIndex: 0 },
+        {
+          id: 'pc',
+          widgets: [{ ...chartOf('C', 'sym:A'), drawings: { 'sym:A': [{ id: 'd' } as never] } }],
+          activeWidgetIndex: 0,
+        },
+        { id: 'pd', widgets: [{ ...chartOf('D', 'sym:A'), title: '日线' }], activeWidgetIndex: 0 },
+      ],
+      tree: createPresetTree('4-grid', ['pa', 'pb', 'pc', 'pd'])!,
+      focusedPaneId: 'pa',
+      maximizedPaneId: null,
+    })
+    expect(allWidgetIds(layoutOf(apply(base, '1')))).toEqual(['A', 'B', 'C', 'D'])
+  })
+
   it('图表那格里原来跟图同格的非图表面板留在第一格当标签；别的格子里的图被拿走、非图表面板留下', () => {
     const base = withLayout({
       panes: [
@@ -151,7 +187,7 @@ describe('套用多图排列预设', () => {
 
   it('放不下就不套用、原样返回：最后一格的标签超上限，或新窗格 id 不够', () => {
     const many = withLayout({
-      panes: ids('p', 9).map((id, index) => ({ id, widgets: [widget(`c${index}`)], activeWidgetIndex: 0 })),
+      panes: ids('p', 9).map((id, index) => ({ id, widgets: [chartOf(`c${index}`)], activeWidgetIndex: 0 })),
       tree: createPresetTree('9-cols', ids('p', 9))!,
       focusedPaneId: 'p1',
       maximizedPaneId: null,

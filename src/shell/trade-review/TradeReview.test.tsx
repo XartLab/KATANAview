@@ -5,7 +5,7 @@ import { BTC_PERP, T0, trade, usdt } from '@katanaview/ledger/testing'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, it, onTestFinished } from 'vite-plus/test'
 import { i18n } from '../../i18n/i18n'
-import { LastExit, TradeReview, useTradeRows } from './TradeReview'
+import { chartMarks, LastExit, TradeReview, useTradeRows } from './TradeReview'
 
 it('复盘、最近平仓和成交明细只读所选账户，账户清空后不回退到全库', async () => {
   let next = 0
@@ -43,7 +43,14 @@ it('复盘、最近平仓和成交明细只读所选账户，账户清空后不�
     return (
       <>
         {rows[0] && <LastExit row={rows[0]} onOpen={() => {}} />}
-        <TradeReview ledger={ledger} rows={rows} accountName={selected?.name ?? null} trip={trip} onReturn={() => {}} />
+        <TradeReview
+          ledger={ledger}
+          rows={rows}
+          accountName={selected?.name ?? null}
+          connections={[]}
+          trip={trip}
+          onReturn={() => {}}
+        />
       </>
     )
   }
@@ -98,7 +105,9 @@ it('平完以后单独卖掉零头：原来那步还是平仓，零头那步有�
   const last = (ledger.queryAll({ kind: 'trips', account: id }) as Trip[]).find((trip) => trip.steps.length === 3)!
   function Page() {
     const rows = useTradeRows(ledger, id)
-    return <TradeReview ledger={ledger} rows={rows} accountName="现货" trip={last.id} onReturn={() => {}} />
+    return (
+      <TradeReview ledger={ledger} rows={rows} accountName="现货" connections={[]} trip={last.id} onReturn={() => {}} />
+    )
   }
   const html = renderToStaticMarkup(
     <I18nProvider i18n={i18n}>
@@ -107,4 +116,36 @@ it('平完以后单独卖掉零头：原来那步还是平仓，零头那步有�
   )
   for (const text of ['卖出平仓', '卖出零头', 'order4', 'order5']) expect(html).toContain(text)
   expect(html).not.toContain('卖出减仓')
+})
+
+it('价格图的成交标记：一张委托分几次成交只画一个，价格按量加权，开仓平仓各写各的', () => {
+  const fill = (
+    fillId: string,
+    order: string,
+    side: 'buy' | 'sell',
+    effect: 'open' | 'close',
+    price: string,
+    qty: string,
+  ) => ({
+    fillId,
+    order,
+    side,
+    effect,
+    time: T0,
+    price,
+    qty,
+    action: effect === 'open' ? '买入开仓' : fillId === 'f4' ? '卖出平仓' : '卖出减仓',
+  })
+  const trip = { id: 't', openTime: T0, closeTime: T0 + 1, avgEntry: '107.5', avgExit: '120', net: '-1' } as Trip
+  const { markers, link } = chartMarks({ trip }, [
+    fill('f1', 'o1', 'buy', 'open', '100', '1'),
+    fill('f2', 'o1', 'buy', 'open', '110', '3'),
+    fill('f3', 'o2', 'sell', 'close', '120', '2'),
+    fill('f4', 'o2', 'sell', 'close', '120', '2'),
+  ])
+  expect(markers.map(({ price, text, count }) => [price, text, count])).toEqual([
+    [107.5, '买入开仓', 2],
+    [120, '卖出平仓', 2],
+  ])
+  expect(link).toMatchObject({ fromPrice: 107.5, toPrice: 120, profit: false })
 })

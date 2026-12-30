@@ -397,6 +397,7 @@ export function ConnectionList({
           }}
           providers={providers}
           vault={vaultState}
+          rows={server.rows?.rows ?? []}
           controller={controller}
           onPaper={() => setPick(PAPER)}
           onDone={(id, warnings) => {
@@ -444,6 +445,7 @@ export function ConnectionList({
         mode={{ kind: 'edit', connection: edited }}
         providers={providers}
         vault={vaultState}
+        rows={server.rows?.rows ?? []}
         controller={controller}
         test={tests[edited.id] ?? null}
         testing={testing === edited.id}
