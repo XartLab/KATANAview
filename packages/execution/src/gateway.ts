@@ -219,7 +219,10 @@ const DIR_BELOW: Message = /*i18n*/ { id: 'execution.direction.below', message: 
 /** 网关代管的括号单腿（setBrackets）：held: 还在台账里等入场单成交，emul: 已经按成交量发给场所。 */
 const HELD_PREFIX = 'held:'
 const EMUL_PREFIX = 'emul:'
-/** 该撤的止盈止损没撤掉，隔多久再撤：每次翻倍，最多隔这么久。 */
+/**
+ * 该撤的止盈止损没撤掉，隔多久再撤：每次翻倍，最多隔这么久。
+ * 起步值，待定（#3648）：一张单头一分钟最多撤 7 次，之后每分钟 1 次。
+ */
 const CANCEL_AGAIN_MS = 500
 const CANCEL_MAX_MS = 60_000
 const againIn = (tries: number) => Math.min(CANCEL_AGAIN_MS * 2 ** (tries - 1), CANCEL_MAX_MS)
@@ -2938,7 +2941,9 @@ export function createGateway(deps: GatewayDeps) {
               },
             ],
           })
-      } else if (dec(leg.qty).lt(filled)) {
+      } else if (dec(leg.qty).lt(filled.plus(leg.filledQty))) {
+        // 改单填的是总量：这条腿已经成交的要加回去，不然剩下挂着的比仓位少
+        const qty = canon(filled.plus(leg.filledQty))
         const checked = rules.amend('protection', context, leg, { qty })
         if (!checked.ok) return
         const grown = sendAmend(target, leg.id, checked.value)

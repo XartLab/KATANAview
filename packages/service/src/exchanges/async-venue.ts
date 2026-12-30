@@ -116,7 +116,10 @@ export type AsyncVenueOptions = {
 /** 撤单收下了、查回来还挂着的隔这么久再查（同 okx/trade/venue.ts）。 */
 const LOOK_AGAIN_MS = 300
 const LOOKS = 3
-/** 改单没回话，隔多久查一次改成了没有；每次翻倍，最多隔这么久。 */
+/**
+ * 改单没回话，隔多久查一次改成了没有；每次翻倍，最多隔这么久。
+ * 起步值，待定（#3648）：第 1、3、7 秒各查一次，币安 6 秒内还可能收下（landsMs），第 7 秒那次就能下结论。
+ */
 const AMEND_ASK_MS = 1_000
 const AMEND_ASK_MAX_MS = 30_000
 
@@ -343,12 +346,17 @@ export function createAsyncVenue(options: AsyncVenueOptions): Venue {
     })
   }
 
+  /** 每张单改到第几次：后一次改单发出去，前一次就不用再查了。 */
+  const amendTurns = new Map<string, number>()
+
   async function amend(order: Order, trade: TradePort, patch: { qty?: string; price?: string; stopPrice?: string }) {
     const next = {
       qty: patch.qty ?? order.qty,
       price: patch.price ?? order.price,
       stopPrice: patch.stopPrice ?? order.stopPrice,
     }
+    const turn = (amendTurns.get(order.id) ?? 0) + 1
+    amendTurns.set(order.id, turn)
     const sentAt = now()
     const outcome = await trade.amend(
       {
@@ -396,7 +404,7 @@ export function createAsyncVenue(options: AsyncVenueOptions): Venue {
         }),
       ],
     })
-    if (!rejected) await settleAmend(order, trade, next, sentAt + options.landsMs)
+    if (!rejected) await settleAmend(order, trade, next, sentAt + options.landsMs, turn)
   }
 
   /** 改单没有回话：查到改成了、没改成或这张单结束了为止。一直没个结果的话这张单就再也改不了（#3619）。 */
@@ -406,26 +414,30 @@ export function createAsyncVenue(options: AsyncVenueOptions): Venue {
     next: { qty: string; price: string | null; stopPrice: string | null },
     /** 过了这一刻交易所不会再收下那次改单，还是旧价就是没改成。 */
     deadline: number,
+    turn: number,
   ) {
     const equal = (a: string | null, b: string | null) => a === b || (a !== null && b !== null && dec(a).eq(b))
+    const reached = (terms: { qty: string; price: string | null; stopPrice: string | null }) =>
+      equal(terms.qty, next.qty) &&
+      (next.price === null || equal(terms.price, next.price)) &&
+      (next.stopPrice === null || equal(terms.stopPrice, next.stopPrice))
+    // 不用再查了：单结束了、推送已经写成新的、或者又改了一次
+    const over = (booked: Order | undefined): booked is undefined =>
+      closed || !booked || isEnded(booked) || reached(booked) || amendTurns.get(order.id) !== turn
     for (let wait = AMEND_ASK_MS; !closed; wait = Math.min(wait * 2, AMEND_ASK_MAX_MS)) {
       await new Promise((resolve) => {
         const timer = setTimeout(resolve, wait)
         ;(timer as { unref?: () => void }).unref?.()
       })
       const booked = lookup.order(order.id)
-      if (closed || !booked || isEnded(booked)) return
+      if (over(booked)) return
       const askedAt = now()
       const look = await trade.find(keyOf(booked))
       const latest = lookup.order(order.id)
-      if (closed || !latest || isEnded(latest)) return
+      if (over(latest)) return
       if (look.kind !== 'ok' || !look.data?.terms || !isOpen(look.data)) continue
       const { terms } = look.data
-      if (
-        equal(terms.qty, next.qty) &&
-        (next.price === null || equal(terms.price, next.price)) &&
-        (next.stopPrice === null || equal(terms.stopPrice, next.stopPrice))
-      )
+      if (reached(terms))
         return emit({
           orders: [
             same(latest, {

@@ -795,6 +795,22 @@ describe('止盈止损丢了一步，仓位照样有人管', () => {
     15_000,
   )
 
+  it('止盈成交了一截，入场单又成交：止盈、止损剩下挂着的都等于仓位', async () => {
+    const rig = await start()
+    const placed = await rig.place({ price: '59000', qty: '0.01', takeProfit: '65000', stopLoss: '55000' })
+    await resting(rig, placed.id)
+    const book = rig.fake.accounts[0]!
+    const entry = book.orders[0]!.clientId
+    book.fill(entry, 0.004)
+    await until(() => live(book.orders).some((item) => item.side === 'SELL'), '止盈挂上')
+    book.fill(book.orders.find((item) => item.side === 'SELL')!.clientId, 0.002)
+    await until(() => Number(legOf(rig, 'limit', 'partial')?.filledQty) === 0.002, '止盈成交一截')
+    book.fill(entry, 0.003)
+    await until(() => Number(legOf(rig, 'limit', 'partial')?.qty) === 0.007, '止盈总量 = 已成交 0.002 + 仓位 0.005')
+    await until(() => live(book.algos).some((item) => item.qty === 0.005), '止损跟上仓位')
+    expect(positionOf(rig)).toBeCloseTo(0.005)
+  }, 15_000)
+
   it('止盈平掉以后入场单撤了：等着的那一对也收掉，不留单', async () => {
     const rig = await start()
     const placed = await rig.place({ price: '59000', qty: '0.01', takeProfit: '65000', stopLoss: '55000' })
