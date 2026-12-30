@@ -161,9 +161,8 @@ test('J07 管仓与对账', { tag: '@feature:下单时带止盈止损' }, async 
     await expect(tradeLines()).toHaveCount(0)
   })
 
+  const sentAt = (price: string) => orderWrites().filter((item) => (item.body as { px?: string }).px === price)
   await test.step('4. 发单后断网，显示待核实；恢复后对账，不自动重发（场景 4）。', async () => {
-    const sentAt = (price: string) => orderWrites().filter((item) => (item.body as { px?: string }).px === price)
-
     // 交易所收到了、回话在路上丢了：显示待核实；连接恢复后按 clOrdId 查到，变成真的挂单，没有再发一遍
     rig.fake.account.dropNextResponse('/api/v5/trade/order', { process: true })
     await placeLimitBuy('59500', '2', '0.02')
@@ -171,24 +170,17 @@ test('J07 管仓与对账', { tag: '@feature:下单时带止盈止损' }, async 
     const received = orderRows().filter({ hasText: '59,500.0' })
     await expect(received).toContainText('待核实')
     expect(sentAt('59500')).toHaveLength(1)
+    const before = rig.fake.requests.length
     rig.fake.dropSockets()
     await expect(received).toContainText('挂单')
     await expect(received).not.toContainText('待核实')
     expect(sentAt('59500')).toHaveLength(1)
 
-    // 交易所没收到：显示待核实；恢复后查不到，标「未送达」并被拒，也没有自动重发
-    rig.fake.account.dropNextResponse('/api/v5/trade/order', { process: false })
-    await placeLimitBuy('59400', '3', '0.03')
-    await openHistory()
-    const lost = orderRows().filter({ hasText: '59,400.0' })
-    await expect(lost).toContainText('待核实')
-    rig.fake.dropSockets()
-    await expect(lost).toContainText('已拒绝')
-    await expect(lost).toContainText('未送达')
-    expect(sentAt('59400')).toHaveLength(0)
-    // 两张单的数量在表里各只有一行
-    await expect(orderRows().filter({ hasText: '59,500.0' })).toHaveCount(1)
-    await expect(orderRows().filter({ hasText: '59,400.0' })).toHaveCount(1)
+    await expect(received).toHaveCount(1)
+    // 重连后的成交补读过了，下一步造的成交才由推送先到
+    await expect
+      .poll(() => rig.fake.requests.slice(before).some((item) => item.path === '/api/v5/trade/fills'))
+      .toBe(true)
   })
 
   await test.step('5. 重连后核对成交和手续费：一致只占一行；一笔错费、一笔漏记正好两条差异，点得回原委托。', async () => {
@@ -219,6 +211,28 @@ test('J07 管仓与对账', { tag: '@feature:下单时带止盈止损' }, async 
     await expect(trace).toHaveCount(0)
     await expect(rows).toHaveCount(2)
     await check.getByRole('button', { name: '关闭', exact: true }).last().click()
+  })
+
+  // 要等满 OKX 的收单时限，放最后
+  await test.step('4（续）. 交易所没收到的单：恢复后先不下结论，过了收单时限（60 秒）还查不到才标「未送达」，没有自动重发。', async () => {
+    rig.fake.account.dropNextResponse('/api/v5/trade/order', { process: false })
+    await placeLimitBuy('59400', '3', '0.03')
+    await openHistory()
+    const lost = orderRows().filter({ hasText: '59,400.0' })
+    await expect(lost).toContainText('待核实')
+    const before = rig.fake.requests.length
+    rig.fake.dropSockets()
+    // 恢复后问过交易所、它说没有，仍是待核实
+    await expect
+      .poll(() =>
+        rig.fake.requests.slice(before).some((item) => item.path === '/api/v5/trade/order' && item.method === 'GET'),
+      )
+      .toBe(true)
+    await expect(lost).toContainText('待核实')
+    await expect(lost).toContainText('已拒绝', { timeout: 75_000 })
+    await expect(lost).toContainText('未送达')
+    await expect(lost).toHaveCount(1)
+    expect(sentAt('59400')).toHaveLength(0)
   })
 })
 
