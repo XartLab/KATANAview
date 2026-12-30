@@ -47,6 +47,7 @@ import { isTradingDesk } from '../workspace/templates/trading-desk'
 import { DockSync } from './workspace/DockSync'
 import { DockBook } from '../workspace/pane/DockBook'
 import { TradeDesk } from './TradeDesk'
+import { PanelRail } from './PanelRail'
 import { activeOpener, FocusReturnContext } from '../ui/focus-return'
 import { AddMenu } from './menus/AddMenu'
 import { WorkspaceQuickMenu } from './menus/WorkspaceQuickMenu'
@@ -144,6 +145,8 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
   const [dialog, setDialog] = useState<ShellDialog | null>(null)
   // 「.」快捷菜单（#726）与工作区管理窗口：管理窗口由主菜单、快捷菜单两处打开，所以放在这里；每次打开换 key 重新挂载。
   const [quickMenu, setQuickMenu] = useState(false)
+  // 顶栏里放图表工具条的位置（画布把工具条画进来）。
+  const [toolbarHost, setToolbarHost] = useState<HTMLDivElement | null>(null)
   const quickOpener = useRef<HTMLElement | null>(null)
   const elsewhere = useSyncExternalStore(controller.locks.subscribe, controller.locks.elsewhere)
   const [managerOpen, setManagerOpen] = useState(false)
@@ -443,6 +446,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
         hiddenPanes={hiddenPanes}
         rememberScene={rememberScene}
         tradingDesk={tradingDesk}
+        toolbarHost={toolbarHost}
       />
     </TodayScope>
   )
@@ -468,6 +472,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
           onOpenHelp={(address) => void controller.openHelp(address)}
           onResetLayout={() => setResetId(workspaceId)}
         />
+        <div className="kc-topbar-tools" ref={setToolbarHost} />
         <nav className="kc-workspaces" aria-label={t`工作区`}>
           <div className="kc-workspace-strip" ref={strip}>
             {state.workspaces.map((item, index) => (
@@ -653,13 +658,16 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
       <CnWatchListSync controller={controller} />
       <DerivativesWatchNotice />
       <CompareBar workspace={workspace} controller={controller} />
-      {tradingDesk ? (
-        <TradeDesk key={workspace.id} workspace={workspace} controller={controller}>
-          {canvas}
-        </TradeDesk>
-      ) : (
-        canvas()
-      )}
+      <div className="kc-stage-row">
+        {tradingDesk ? (
+          <TradeDesk key={workspace.id} workspace={workspace} controller={controller}>
+            {canvas}
+          </TradeDesk>
+        ) : (
+          canvas()
+        )}
+        <PanelRail controller={controller} workspace={workspace} />
+      </div>
       <InspectContextMenu
         controller={controller}
         onEdit={(id) => showDialog({ type: 'settings', page: 'translations', entry: id })}

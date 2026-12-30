@@ -140,6 +140,11 @@ export type FakeAccount = {
   positionSize(instId: string, posSide?: 'long' | 'short' | 'net'): string
   /** 随单算法单现在的数量（张）：带 sz 的是那个 sz，没带的是父单已成交量；不存在是 null。 */
   algoSize(attachAlgoClOrdId: string): string | null
+  /** 现在单独挂着的算法单（sz 是张数）和普通挂单。 */
+  resting(): {
+    algos: { side: 'buy' | 'sell'; sz: string; tpTriggerPx?: string; slTriggerPx?: string; reduceOnly: boolean }[]
+    orders: OkxOrderRaw[]
+  }
   /** 交易所侧撤掉一张条件单（不是我们撤的）：推 orders-algo（#1702）；随单挂的止盈止损（OCO 一整项）也一样。 */
   cancelAlgo(algoClOrdId: string): void
   /** 只发触发通知，子单等测试调用 triggerAlgo（algoPush: false）时才产生。 */
@@ -306,6 +311,14 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
   const isOpen = (order: OkxOrderRaw) => order.state === 'live' || order.state === 'partially_filled'
   const typeOf = (instId: string) => (instId.endsWith('-SWAP') ? 'SWAP' : 'SPOT')
 
+  /** 单独挂着的算法单；随单挂的要等父单结束了才是单独一张。 */
+  const armedAlgos = () =>
+    [...algos.values()].filter((algo) => {
+      const parent = orders.get(algo.parent)
+      const armed = algo.triggerPx || algo.tpTriggerPx || algo.slTriggerPx
+      return algo.state === 'live' && armed && Number(algoSz(algo)) > 0 && !(parent && isOpen(parent))
+    })
+
   /** 不是私有路径返回 null（交给公开行情的路由）。 */
   function rest(
     method: string,
@@ -423,13 +436,7 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
           )
         case '/api/v5/trade/orders-algo-pending': {
           const types = (query.ordType ?? '').split(',')
-          const waiting = [...algos.values()]
-            // 随单挂的：父单结束了才是单独一张
-            .filter((algo) => {
-              const parent = orders.get(algo.parent)
-              const armed = algo.triggerPx || algo.tpTriggerPx || algo.slTriggerPx
-              return algo.state === 'live' && armed && Number(algoSz(algo)) > 0 && !(parent && isOpen(parent))
-            })
+          const waiting = armedAlgos()
             .map((algo) => ({
               algoId: algoIdOf(algo),
               algoClOrdId: algo.algoClOrdId,
@@ -732,7 +739,8 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
           return failure('51000', 'Algo order does not exist', { algoId: raw.algoId ?? '', algoClOrdId: key })
         algos.set(key, {
           ...algo,
-          ...(raw.newSz ? { sz: raw.newSz } : {}),
+          // 改过量的不再跟着父单的成交量走
+          ...(raw.newSz ? { sz: raw.newSz, followsFill: false } : {}),
           ...(raw.newSlTriggerPx ? { slTriggerPx: raw.newSlTriggerPx } : {}),
           ...(raw.newTpTriggerPx ? { tpTriggerPx: raw.newTpTriggerPx } : {}),
           ...(raw.newTriggerPx ? { triggerPx: raw.newTriggerPx } : {}),
@@ -1009,6 +1017,10 @@ export function createFakeAccount(hooks: FakeAccountHooks) {
     positionSize(instId, posSide = 'net') {
       return String(held(instId, posSide))
     },
+    resting: () => ({
+      algos: armedAlgos().map((algo) => ({ ...algo, sz: algoSz(algo), reduceOnly: algo.reduceOnly === true })),
+      orders: [...orders.values()].filter(isOpen),
+    }),
     algoSize(id) {
       const algo = algos.get(id)
       return algo ? algoSz(algo) : null

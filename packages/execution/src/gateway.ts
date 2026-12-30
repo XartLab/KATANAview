@@ -5594,9 +5594,8 @@ export function createGateway(deps: GatewayDeps) {
     const save = finish ? (update: VenueUpdate) => changes.push(...update.orders) : persistUpdate
     const pending: string[] = []
     // 几张新挂、改价互不依赖：止盈、止损一起改时不等第一张的回报。
-    // 撤单和改价混着的，只有两条腿在交易所是各自一张单（apart）才不等：同一张单撤一条腿就是撤整张
-    const only = (...kinds: PlanStep['kind'][]) => steps.every((step) => kinds.includes(step.kind))
-    const independent = only('add', 'amend') || (apart && only('amend', 'cancel'))
+    // 两条腿在交易所是各自一张单（apart）时，撤一条也不耽误另一条；同一张单撤一条腿就是撤整张，要等
+    const independent = apart || steps.every((step) => step.kind === 'add' || step.kind === 'amend')
     const done: { kind: PlanStep['kind']; id: string }[] = []
     let result: GatewayResult = { ok: true }
     try {
@@ -5777,8 +5776,9 @@ export function createGateway(deps: GatewayDeps) {
       const needsLevels =
         new Set(exits.map(protectionGroup)).size > 1 ||
         exits.some((order) => !isProtection(order) && !coversPosition(order)) ||
-        // 盖不住整个仓位的随单保护（加过仓）：另挂一张的话旧价照样生效
-        sentLegs.some((order) => !coversPosition(order))
+        // 盖不住整个仓位的随单保护（加过仓）：另挂一张的话旧价照样生效；
+        // 跟给仓位设的同类保护并存的也一样：下面只会动到其中一张，另一张照旧挂着却回「成功」
+        sentLegs.some((order) => !coversPosition(order) || exits.some((other) => other.type === order.type))
       if (pending || (input.levels === undefined && needsLevels))
         return reject(
           'invalid',

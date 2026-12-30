@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: MIT
-// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@6d6e7ec (v0.10.0), src/standard/rank-correlation-index.ts; see ./LICENSE.
+// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@33efa6f (v0.30.0), src/standard/rank-correlation-index.ts; see ./LICENSE.
 /**
  * Rank Correlation Index (RCI) Indicator
  *
  * Measures directional consistency using Spearman's rank correlation,
  * scaled to -100 to 100 (ta.rci). Includes SMA smoothing (enabled by default),
  * with Bollinger Bands for 'SMA + Bollinger Bands'.
+ *
+ * Reference: Spearman's rank correlation (statistics).
  */
 
 import {
@@ -68,8 +70,7 @@ export const inputConfig: InputConfig[] = [
     max: 50,
     step: 0.5,
     group: 'Smoothing',
-    tooltip:
-      "Only applies when 'SMA + Bollinger Bands' is selected. Determines the distance between the SMA and the bands.",
+    tooltip: "Width of the bands around the SMA, in standard deviations (with 'SMA + Bollinger Bands' only).",
     display: 'none',
     active: { input: 'maType', eq: 'SMA + Bollinger Bands' },
   },

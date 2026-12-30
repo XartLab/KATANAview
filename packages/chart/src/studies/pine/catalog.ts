@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import * as adr from './vendor/standard/adr'
+import * as adrBars from './vendor/standard/adr-bars'
 import * as adx from './vendor/standard/adx'
 import * as alma from './vendor/standard/alma'
 import * as aroon from './vendor/standard/aroon'
@@ -62,7 +63,7 @@ import * as rankCorrelationIndex from './vendor/standard/rank-correlation-index'
 import * as rciRibbon from './vendor/standard/rci-ribbon'
 import * as relativeVolatilityIndex from './vendor/standard/relative-volatility-index'
 import * as relativeVolumeAtTime from './vendor/standard/relative-volume-at-time'
-import * as rma from './vendor/standard/rma'
+import * as robBookerZiv from './vendor/standard/rob-booker-ziv-ghost-pivots'
 import * as roc from './vendor/standard/roc'
 import * as rsi from './vendor/standard/rsi'
 import * as rvi from './vendor/standard/rvi'
@@ -118,6 +119,13 @@ export type PineEntry = {
 
 export const PINE_STANDARD: readonly PineEntry[] = [
   { id: 'adr', title: 'Average Day Range (ADR)', short: 'ADR', category: 'volatility', module: adr },
+  {
+    id: 'adr-bars',
+    title: 'Advance/Decline Ratio (Bars)',
+    short: 'ADR_B',
+    category: 'momentum',
+    module: adrBars,
+  },
   {
     id: 'adx',
     title: 'ADX · Average Directional Index',
@@ -451,11 +459,11 @@ export const PINE_STANDARD: readonly PineEntry[] = [
     module: relativeVolumeAtTime,
   },
   {
-    id: 'rma',
-    title: 'Smoothed Moving Average (RMA)',
-    short: 'RMA',
-    category: 'moving-averages',
-    module: rma,
+    id: 'rob-booker-ziv-ghost-pivots',
+    title: 'Rob Booker - Ziv Ghost Pivots',
+    short: 'Ziv Ghost',
+    category: 'trend',
+    module: robBookerZiv,
   },
   { id: 'roc', title: 'Rate of Change (ROC)', short: 'ROC', category: 'momentum', module: roc },
   {

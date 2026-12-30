@@ -1471,11 +1471,13 @@ export function createTrading(options: TradingOptions): Trading {
   }
   const sameIds = (a: readonly string[], b: readonly string[]) =>
     a.length === b.length && b.every((id) => a.includes(id))
-  /** 这一份仓位的挂单：品种、全仓还是逐仓、方向腿都一样；单向持仓两个方向都算。 */
-  const ordersOfBook = (look: DirectLook, row: DirectPosition) =>
-    look.orders.filter(
-      (order) => order.instId === row.instId && order.marginMode === row.marginMode && order.leg === row.leg,
-    )
+  /**
+   * 这一份仓位的挂单：品种、全仓还是逐仓、方向腿都一样；单向持仓两个方向都算。
+   * 币安的挂单不标全仓还是逐仓（一个品种只有一种），按仓位的算，不然一张都认不出来。
+   */
+  const inBook = (order: DirectPending, row: DirectPosition) =>
+    order.instId === row.instId && (order.marginMode ?? row.marginMode) === row.marginMode && order.leg === row.leg
+  const ordersOfBook = (look: DirectLook, row: DirectPosition) => look.orders.filter((order) => inBook(order, row))
   const heldBook = (accountId: string, look: DirectLook, row: DirectPosition): HeldBook => ({
     mode: row.marginMode,
     leg: row.leg,
@@ -1830,8 +1832,6 @@ export function createTrading(options: TradingOptions): Trading {
         const known = attempt('cannot read orders', () => ordersOf(accountId)) ?? []
         return list.flatMap((order) => matches(order, known).map(({ id }) => id))
       }
-      const inBook = (order: DirectPending, row: DirectPosition) =>
-        order.instId === row.instId && order.marginMode === row.marginMode && order.leg === row.leg
       const seen = rows.map((row): SeenPosition => ({
         leg: row.leg,
         qty: row.qty ?? row.size,

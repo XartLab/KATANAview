@@ -12,7 +12,9 @@ test('图表与市场深度都移到浮窗、主窗口最大化品种详情：�
   await openApp(page)
   const float = async (kind: string) => {
     const opened = page.waitForEvent('popup')
-    await slot(page, kind).getByRole('button', { name: '移到浮窗', exact: true }).click()
+    // 单图时图的格头按钮在顶栏里
+    const head = kind === 'chart' ? page.locator('.kc-lifted-tools') : slot(page, kind)
+    await head.getByRole('button', { name: '移到浮窗', exact: true }).click()
     return opened
   }
   const chart = await float('chart')
@@ -33,6 +35,6 @@ test('图表与市场深度都移到浮窗、主窗口最大化品种详情：�
   await expect(boxes(dom)).toHaveCount(1)
   await dom.close()
   await slot(page, 'symbolDetails').getByRole('button', { name: '还原', exact: true }).click()
-  await expect(boxes(slot(page, 'chart'))).toHaveCount(1)
+  await expect(boxes(page.locator('.kc-lifted-tools'))).toHaveCount(1)
   await expect(boxes(slot(page, 'dom'))).toHaveCount(0)
 })

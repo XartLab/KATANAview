@@ -1,0 +1,4 @@
+project: market
+kind: Fixed
+body: "**Closing a Binance position clears what was attached to it.** Closing now also cancels opposite limit orders that could have reopened the position the other way, and after an emergency stop it no longer leaves the old take-profit and stop-loss on the exchange. Removing a stop-loss while adding a take-profit takes effect in full instead of half. When a position has two stops that a single edit cannot cover, removing one now says so instead of reporting success. ([#3615](https://github.com/XartLab/KATANAview/issues/3615))"
+time: 2026-12-30T13:30:00+08:00

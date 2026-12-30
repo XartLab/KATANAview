@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@6d6e7ec (v0.10.0), src/standard/ultimate-oscillator.ts; see ./LICENSE.
+// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@33efa6f (v0.30.0), src/standard/ultimate-oscillator.ts; see ./LICENSE.
 /**
  * Ultimate Oscillator Indicator
  *
@@ -7,6 +7,8 @@
  * Designed to capture momentum across short, medium, and long-term periods.
  *
  * Based on the standard Ultimate Oscillator indicator.
+ *
+ * Reference: Larry Williams.
  */
 
 import type { Bar, IndicatorResult, InputConfig, PlotConfig } from 'oakscriptjs'
