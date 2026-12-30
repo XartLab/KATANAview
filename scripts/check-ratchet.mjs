@@ -102,7 +102,7 @@ export function measureRepo(repoRoot = root) {
     metrics.rawJsonParse += (txt.match(/\bJSON\.parse\b/g) ?? []).length
     metrics.tsIgnoreOrNoCheck += (txt.match(/@ts-ignore|@ts-nocheck/g) ?? []).length
   }
-  return { metrics, largeFiles, twins: [...twins].sort() }
+  return { metrics, largeFiles, twins: [...twins].sort((a, b) => (a < b ? -1 : 1)) }
 }
 
 export function run() {
