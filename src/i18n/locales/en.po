@@ -29670,6 +29670,10 @@ msgstr "The account of the order does not exist"
 msgid "订单流 Worker"
 msgstr "Order flow worker"
 
+#: src/workspace/templates/templates.ts
+msgid "订单流交易"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.orderBook.title"
@@ -30712,6 +30716,10 @@ msgstr "Footprint content: Trades"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.footprint.volume.name"
 msgstr "Footprint content: Volume"
+
+#: src/workspace/templates/templates.ts
+msgid "足迹图、全高盘口和逐笔成交跟随同一品种，右下下单，左下查看账户与成交"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts

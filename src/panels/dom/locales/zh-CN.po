@@ -55,6 +55,10 @@ msgid "MBO 区块"
 msgstr "MBO 区块"
 
 #: src/panels/dom/spec.tsx
+msgid "MBO 排队视图"
+msgstr "MBO 排队视图"
+
+#: src/panels/dom/spec.tsx
 msgctxt "tooltip"
 msgid "Ocean 照 OpenMarket 的紫到黄（默认，用户 2026-10-07 定）；KATANA 用买卖两色阶"
 msgstr "Ocean 照 OpenMarket 的紫到黄（默认，用户 2026-10-07 定）；KATANA 用买卖两色阶"
@@ -66,6 +70,10 @@ msgstr "POC 与价值区边界"
 #: src/panels/dom/DomBody.tsx
 msgid "不支持"
 msgstr "不支持"
+
+#: src/panels/dom/DomBody.tsx
+msgid "不知道这个品种的交易日从几点开始，没法从开盘重建盘口"
+msgstr "不知道这个品种的交易日从几点开始，没法从开盘重建盘口"
 
 #: src/panels/dom/dom-signal-fields.ts
 msgid "两端成交量上限"
@@ -484,6 +492,14 @@ msgstr "大额挂单 ●"
 msgid "失衡倍数"
 msgstr "失衡倍数"
 
+#. placeholder {0}: hover.lot.id
+#. placeholder {1}: hover.lot.priority
+#. placeholder {2}: hover.lot.price
+#. placeholder {3}: Number(hover.lot.remaining.toPrecision(5))
+#: src/panels/dom/DomHoverReadout.tsx
+msgid "委托 {0} · 第 {1} 笔 · {2} × {3}"
+msgstr "委托 {0} · 第 {1} 笔 · {2} × {3}"
+
 #: src/panels/dom/DomBody.tsx
 msgctxt "tooltip"
 msgid "实时订单簿未连上"
@@ -615,6 +631,10 @@ msgstr "挂单量"
 msgid "挂单门槛"
 msgstr "挂单门槛"
 
+#: src/panels/dom/DomBody.tsx
+msgid "挂撤 / 成交"
+msgstr "挂撤 / 成交"
+
 #: src/panels/dom/spec.tsx
 msgid "挂撤（买）"
 msgstr "挂撤（买）"
@@ -622,6 +642,10 @@ msgstr "挂撤（买）"
 #: src/panels/dom/spec.tsx
 msgid "挂撤（卖）"
 msgstr "挂撤（卖）"
+
+#: src/panels/dom/DomBody.tsx
+msgid "挂量"
+msgstr "挂量"
 
 #: src/panels/dom/dom-hints.ts
 msgid "按价位统计的时段成交量。亮线标记最大成交量及价值区边界。"
@@ -756,6 +780,10 @@ msgstr "标记大额成交"
 msgid "标记大额挂单"
 msgstr "标记大额挂单"
 
+#: src/panels/dom/DomBody.tsx
+msgid "模拟队列 · 右侧优先 · Ctrl 悬停看委托"
+msgstr "模拟队列 · 右侧优先 · Ctrl 悬停看委托"
+
 #: src/panels/dom/spec.tsx
 msgid "模板"
 msgstr "模板"
@@ -769,6 +797,10 @@ msgstr "模板：{name}"
 #: src/panels/dom/DomHoverReadout.tsx
 msgid "止损"
 msgstr "止损"
+
+#: src/panels/dom/DomBody.tsx
+msgid "正在从交易日开盘重建逐笔委托盘口"
+msgstr "正在从交易日开盘重建逐笔委托盘口"
 
 #: src/panels/dom/dom-summary.ts
 #: src/panels/dom/DomBody.tsx
@@ -884,6 +916,14 @@ msgstr "穿卖一：成交价高于成交那一刻卖一的成交（主动买扫
 #: src/panels/dom/dom-signal-fields.ts
 msgid "窗口（秒）"
 msgstr "窗口（秒）"
+
+#: src/panels/dom/DomBody.tsx
+msgid "笔数"
+msgstr "笔数"
+
+#: src/panels/dom/DomBody.tsx
+msgid "等待 SIM1 逐笔委托快照"
+msgstr "等待 SIM1 逐笔委托快照"
 
 #: src/panels/dom/spec.tsx
 msgid "紧凑"
@@ -1003,6 +1043,23 @@ msgstr "这个数据源不提供订单簿或逐笔"
 msgid "选择一个品种看它的订单簿"
 msgstr "选择一个品种看它的订单簿"
 
+#. placeholder {0}: '{error}'
+#: src/panels/dom/DomBody.tsx
+msgid "逐笔委托历史没取到：{0}。连接恢复后重取"
+msgstr "逐笔委托历史没取到：{0}。连接恢复后重取"
+
+#: src/panels/dom/DomBody.tsx
+msgid "逐笔委托续传有缺口，正在从交易日开盘重建盘口"
+msgstr "逐笔委托续传有缺口，正在从交易日开盘重建盘口"
+
+#: src/panels/dom/DomBody.tsx
+msgid "逐笔委托重建 · 同价按委托先后显示"
+msgstr "逐笔委托重建 · 同价按委托先后显示"
+
+#: src/panels/dom/dom-hints.ts
+msgid "逐笔委托重建。订单数为未结委托笔数，MBO 从右向左列出剩余量，优先显示队首。仅有聚合深度时为空。"
+msgstr "逐笔委托重建。订单数为未结委托笔数，MBO 从右向左列出剩余量，优先显示队首。仅有聚合深度时为空。"
+
 #: src/panels/dom/spec.tsx
 msgid "逐行"
 msgstr "逐行"
@@ -1035,10 +1092,6 @@ msgstr "门槛单位"
 #: src/panels/dom/DomHoverReadout.tsx
 msgid "限价"
 msgstr "限价"
-
-#: src/panels/dom/dom-hints.ts
-msgid "需要逐笔委托数据。仅有聚合深度时无法显示。"
-msgstr "需要逐笔委托数据。仅有聚合深度时无法显示。"
 
 #: src/panels/dom/dom-hints.ts
 msgctxt "tooltip"
