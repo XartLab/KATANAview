@@ -32,7 +32,7 @@ it('涨跌停线和标签默认跟图表局部的红涨绿跌，指定颜色时�
   vi.spyOn(Date, 'now').mockReturnValue(now)
   vi.stubGlobal('document', { documentElement: {} })
   vi.stubGlobal('getComputedStyle', (node: Element) => ({
-    getPropertyValue: (name: string) => ((node === element) === (name === '--pnl-up') ? '#f00' : '#0f0'),
+    getPropertyValue: (name: string) => ((node === element) === (name === '--pnl-up-area') ? '#f00' : '#0f0'),
   }))
   const draw = (limitLinesColor?: string) => {
     const lines: PriceLineInput[] = []
