@@ -128,7 +128,7 @@ test('J01 第一次打开：交易首屏看行情、切换订单簿、恢复布�
     await expect.poll(async () => (await ticket.boundingBox())?.width).toBeCloseTo(right!.width, 0)
     await tabs.getByRole('tab', { name: '自选', exact: true }).press('Delete')
     await expect(page.getByRole('button', { name: /^交易复盘/ })).toBeVisible()
-    await page.getByRole('button', { name: '自选', exact: true }).click()
+    await page.getByRole('button', { name: '自选', exact: true }).filter({ hasText: '自选' }).click()
     await expect(watchlist.getByRole('row').filter({ hasText: 'SIM2USDT' })).toBeVisible()
     await expect(plot).toBeVisible()
   })
