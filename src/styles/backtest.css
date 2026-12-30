@@ -144,7 +144,14 @@
   gap: var(--space-1) var(--space-4);
 }
 .kc-backtest-stats .k-keystats-item {
+  position: relative;
   flex: none;
+}
+/* 整项都能点，不只标签那几个字。 */
+.kc-backtest-stats .k-keystats-item button::after {
+  position: absolute;
+  inset: 0;
+  content: '';
 }
 .kc-backtest-stats dt {
   color: var(--ink-300);
