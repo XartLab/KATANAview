@@ -22,6 +22,7 @@ import { codeOfRef } from './mapping.ts'
 import { createUnanswered, exchangeIdOf } from '../unanswered.ts'
 import { LOCKED, type QmtManager, type QmtPlaceIn, type QmtSessionView } from './manager.ts'
 import { LANDS_MS } from './token.ts'
+import type { PublicQuotes } from './public-quotes.ts'
 import { ashareContextOf, cancellableAt } from './rules.ts'
 
 export const QMT_VENUE_ID = 'qmt'
@@ -67,6 +68,8 @@ export type QmtVenueOptions = {
   manager: QmtManager
   /** 账户来源：模拟账户是 sim，实盘是 live（venue-reports 按桥 hello 的 env 建账户）；两种各造一个场所。 */
   source: 'sim' | 'live'
+  /** 记到达价用的 A 股公开行情（桥不给行情）；不给就没有到达价。 */
+  quotes?: PublicQuotes
   now?: () => number
   log?: (message: string) => void
 }
@@ -322,9 +325,14 @@ export function createQmtVenue(options: QmtVenueOptions): Venue {
       return { ok: true, pending: true }
     },
     watch: (account, instrument) => {
-      // 问到哪个品种就去取它今天的涨跌停价：下单时同步要用
+      // 问到哪个品种就去取它今天的涨跌停价、订它的行情：下单时同步要用
       if (account.external?.provider !== 'qmt') return
+      options.quotes?.watch(instrument)
       manager.sessionOf(account.external.ref)?.limitsOf(instrument)
+    },
+    quote: (_account, instrument) => {
+      options.quotes?.watch(instrument)
+      return options.quotes?.get(instrument) ?? null
     },
     knows: (orderId) => lookup.order(orderId) !== undefined,
     restore: () => ({ ok: true }),
@@ -351,7 +359,7 @@ export function createQmtVenue(options: QmtVenueOptions): Venue {
 /** 装配口：模拟与实盘各一个场所（同一个 provider 下按账户来源分，网关据此找）。 */
 export const qmtVenueFactories = (
   manager: QmtManager,
-  extra: Pick<QmtVenueOptions, 'now' | 'log'> = {},
+  extra: Pick<QmtVenueOptions, 'now' | 'log' | 'quotes'> = {},
 ): VenueFactory[] =>
   (['sim', 'live'] as const).map(
     (source): VenueFactory =>

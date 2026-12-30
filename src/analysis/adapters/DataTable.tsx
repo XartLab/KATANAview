@@ -2,6 +2,7 @@
 import { TABLE_ROW_PX, useTableDensity, type TableDensity } from './density'
 import { useInBoardCell } from './board-cell'
 import { useRowEnter } from './use-row-enter'
+import { cutSections, useRowBudget } from './use-row-budget'
 import { useTableRoom } from './use-table-room'
 import { revealRow, tableSymbols, useRowSequence } from './row-sequence'
 import { fitColumns, type NameShrink } from './fit-columns'
@@ -45,6 +46,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react'
+import { flushSync } from 'react-dom'
 import { formatDate } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { datasetZone, type DisplayZone } from '../../time/zone'
@@ -699,12 +701,24 @@ export function DataTable({
   }))
   // 看板的格子里一行一个板块时，点一行是选这个板块（再点取消），选中了把别的行变暗；表里没有选中的那个就不变暗（#3124）。
   const focus = useBoardFocus()
-  // 只有一节的长表在看板格子里收到格子剩下的高（use-table-room.ts）；几节叠着的（按板数、按日分组）照旧由格子滚。
+  // 只有一节的长表在看板格子里收到格子剩下的高（use-table-room.ts）；几节叠着的（按板数、按日分组）由格子滚，滚到哪挂到哪（use-row-budget.ts）。
   const only = ordered.length === 1 ? ordered[0] : undefined
   const fullHeight = Math.max(120, (only?.rows.length ?? 0) * TABLE_ROW_PX[density] + 40)
   const room = useTableRoom(wrap, fullHeight, inBoard && !fill && only !== undefined)
-  /** 要找的行滚在外面、没挂着：先把表滚到它那儿，下一帧虚拟列表就把它挂上。几节叠着的表行都挂着，不用找。 */
+  const rowOf = (symbol: string) =>
+    wrap.current?.querySelector<HTMLElement>(`.k-grid-row[data-symbol="${CSS.escape(symbol)}"]`) ?? null
+  const stacked = inBoard && !fill && only === undefined
+  const { budget, all: mountAll } = useRowBudget(wrap, TABLE_ROW_PX[density], stacked)
+  /** 要找的行滚在外面、没挂着：先把表滚到它那儿，下一帧虚拟列表就把它挂上。几节叠着的表全挂上再滚过去。 */
   const bringIn = (symbol: string) => {
+    if (stacked && budget !== Number.POSITIVE_INFINITY) {
+      mountAll()
+      requestAnimationFrame(() => {
+        const row = rowOf(symbol) ?? wrap.current?.querySelector<HTMLElement>('.k-grid-row.is-opened')
+        if (row) revealRow(row)
+      })
+      return
+    }
     const at = only?.rows.findIndex((row) => symbolOf?.(row) === symbol) ?? -1
     const scroller = wrap.current?.querySelector<HTMLElement>('.k-grid-scroll')
     if (at < 0 || !scroller) return
@@ -719,8 +733,6 @@ export function DataTable({
     bringIn,
   )
   // 个股预览（#2985，宿主接了才有）：行尾的预览钮、右键菜单、双击行、行上按空格；关掉后最后看的那一行滚进视野并拿到焦点。
-  const rowOf = (symbol: string) =>
-    wrap.current?.querySelector<HTMLElement>(`.k-grid-row[data-symbol="${CSS.escape(symbol)}"]`) ?? null
   const canPreview = preview !== undefined && symbolOf !== undefined
   // 关掉预览时最后看的那只：那一行标成选中（DataGrid 的选中底色），滚进视野，焦点回到表上；点了别的行就清掉。
   // DataGrid 的选择是它自己管的（没有受控的 cursor），所以这一行的选中由这里经 rowProps 画，键盘所在的行不跟过去（应在 KatanaUI 加受控 cursor）。
@@ -838,7 +850,7 @@ export function DataTable({
         }
       : {}),
   })
-  const visible = ordered
+  const { shown: visible, rest } = cutSections(ordered, budget)
   const empty0 = ordered.every((section) => section.rows.length === 0 && !section.title)
   return (
     <DataGridHostProvider value={gridHost}>
@@ -851,6 +863,10 @@ export function DataTable({
             ? { display: 'flex', flex: '1 1 auto', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }
             : undefined
         }
+        // 用键盘进到表里就全挂上：方向键、End 要走得到最后一行。
+        onFocus={stacked ? (event) => event.target.matches(':focus-visible') && mountAll() : undefined}
+        // 先用鼠标点了一行、再按键：焦点早就在表里，不会再报一次。赶在表自己处理这个键之前同步挂全，End 才到得了底。
+        onKeyDownCapture={stacked && budget !== Number.POSITIVE_INFINITY ? () => flushSync(mountAll) : undefined}
         onDoubleClick={canPreview ? (event) => previewFrom(event.target) : undefined}
         onKeyDown={
           canPreview
@@ -969,6 +985,7 @@ export function DataTable({
             </Fragment>
           )
         })}
+        {rest > 0 && <div aria-hidden="true" style={{ height: rest * TABLE_ROW_PX[density] }} />}
       </div>
     </DataGridHostProvider>
   )
