@@ -420,6 +420,11 @@ const orderSchema = z
     plan_id: name.nullable(),
     role: name.nullable(),
     ts_last: ms.nullable(),
+    // 可选回报。旧引擎只发 ts_last，不能把更新时间当成提交和确认时间。
+    ts_submitted: ms.nullish().catch(undefined),
+    ts_accepted: ms.nullish().catch(undefined),
+    parent_order_id: name.nullish().catch(undefined),
+    reject_reason: z.string().max(512).nullish().catch(undefined),
   })
   .transform((o) => ({
     clientOrderId: o.client_order_id,
@@ -438,6 +443,10 @@ const orderSchema = z
     planId: o.plan_id,
     role: o.role,
     tsLast: o.ts_last,
+    ...(o.ts_submitted != null ? { submittedAt: o.ts_submitted } : {}),
+    ...(o.ts_accepted != null ? { ackAt: o.ts_accepted } : {}),
+    ...(o.parent_order_id ? { parentClientId: o.parent_order_id } : {}),
+    ...(o.reject_reason ? { rejectReason: o.reject_reason } : {}),
   }))
 
 const fillSchema = z

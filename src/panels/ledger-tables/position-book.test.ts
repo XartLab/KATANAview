@@ -847,3 +847,42 @@ describe('浮盈横条', () => {
     expect(rows.map((item) => item.pnlShare)).toEqual([1, -1, 0.5, 1, undefined])
   })
 })
+
+it('策略视角拆开同账户的已成交批次，账面总值守恒且虚拟行没有平仓或再平衡入口', () => {
+  const pos = position('a1', BTC, '3', '100')
+  pos.lots = [
+    { id: 'alpha', direction: 'long', time: 1, qty: '2', price: '90' },
+    { id: 'beta', direction: 'long', time: 2, qty: '1', price: '120' },
+  ]
+  const input = {
+    ...base({ positions: [pos], prices: new Map([[BTC, '110']]) }),
+    ownerOf: (id: string) => ({ kind: 'strategy' as const, name: id }),
+  }
+  const tree = buildBook(input, 'strategy')
+  // 汇总行允许跨品种，数量与均价只在展开后的品种行。
+  expect(tree.groups.map((g) => [g.row.main, g.row.openPnl, g.row.legs, g.row.sources])).toEqual([
+    ['alpha', [{ amount: '40', currency: 'USDT' }], [], []],
+    ['beta', [{ amount: '-10', currency: 'USDT' }], [], []],
+  ])
+  expect(tree.groups.flatMap((g) => g.children)).toMatchObject([
+    {
+      qty: '2',
+      avgPrice: '90',
+      openPnl: [{ amount: '40' }],
+      mv: [{ amount: '220' }],
+      legs: [],
+      sources: [],
+      avail: null,
+    },
+    {
+      qty: '1',
+      avgPrice: '120',
+      openPnl: [{ amount: '-10' }],
+      mv: [{ amount: '110' }],
+      legs: [],
+      sources: [],
+      avail: null,
+    },
+  ])
+  expect(buildBook(input, 'account').groups[0].children[0]).toMatchObject({ qty: '3', openPnl: [{ amount: '30' }] })
+})

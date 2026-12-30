@@ -4,7 +4,13 @@ import type { EngineFill, EngineOrder, EnginePosition } from '@katanaview/market
 import type { CostFill } from './execution-cost'
 import type { TraceParams } from '../../ledger-tables/OrderTraceDialog'
 
-export type BoardOrder = EngineOrder & { ledgerId?: string }
+export type BoardOrder = EngineOrder & {
+  ledgerId?: string
+  parentLedgerId?: string
+  amended?: boolean
+  lastEvent?: string
+  endTime?: number
+}
 export type OrderRef = Pick<BoardOrder, 'instrumentId' | 'clientOrderId'>
 export type BoardFill = EngineFill & { ledgerId?: string; fromLedger?: boolean }
 
@@ -35,6 +41,7 @@ export type StrategyInstance = {
   ledgerAccountId?: string
   state: string
   symbols: string[]
+  daily?: { value: string | null; currency: string | null }
   positions: EnginePosition[]
   orders: BoardOrder[]
   fills: BoardFill[]
@@ -65,6 +72,9 @@ export type StrategyScope = {
 }
 
 export type StrategyView = {
+  now?: number
+  instances?: StrategyInstance[]
+  focusIssue?: (instance: StrategyInstance, order: OrderRef) => void
   selected: StrategyInstance | null
   scope: StrategyScope
   /** 成本分析的逐笔输入：整个实例的成交，不随订单筛选缩小。 */

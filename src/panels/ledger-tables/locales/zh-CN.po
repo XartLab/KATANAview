@@ -1446,6 +1446,10 @@ msgstr "外部下单：交易所里别处下的单"
 msgid "多"
 msgstr "多"
 
+#: src/panels/ledger-tables/today-model.ts
+msgid "多策略"
+msgstr "多策略"
+
 #: src/panels/ledger-tables/ProtectDialog.tsx
 msgid "多级"
 msgstr "多级"

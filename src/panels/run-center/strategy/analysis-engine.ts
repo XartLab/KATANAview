@@ -6,7 +6,14 @@ import { boardOf } from '@katanaview/market/rules'
 import { shownInstanceState, type EngineSnapshot, type EngineView } from '@katanaview/market/wire/engine'
 import { okxSymbol, symbolRef } from '../../kit/engine-symbol'
 import { orderOwner, readIntentStrategies } from '../../ledger-tables/attribution'
-import { allOrders, instanceRows, instanceStateName, orderCheckName, scopedTo } from '../run-center-model'
+import {
+  quoteCurrencyOf,
+  allOrders,
+  instanceRows,
+  instanceStateName,
+  orderCheckName,
+  scopedTo,
+} from '../run-center-model'
 import { engineKey, fillKey, orderKey } from './selection'
 import type { BoardFill, BoardOrder, StrategyInstance } from './types'
 
@@ -175,7 +182,20 @@ export function engineInstances(view: EngineView | null, ledger: Ledger | null):
         quantity: qty(row.instrumentId, row.quantity),
         filledQty: qty(row.instrumentId, row.filledQty),
       }
-      return { ...order, ledgerId: findOrder(index, direct, order) }
+      const ledgerId = findOrder(index, direct, order)
+      const source = direct && ledgerId ? index?.orders.get(ledgerId) : null
+      if (!source) return { ...order, ledgerId }
+      const events = source.events ?? []
+      return {
+        ...order,
+        ledgerId,
+        parentLedgerId: source.parentId ?? undefined,
+        submittedAt: events.find((e) => e.kind === 'sent')?.time ?? row.submittedAt,
+        ackAt: events.find((e) => e.kind === 'ack')?.time ?? row.ackAt,
+        amended: events.some((e) => e.kind === 'amended'),
+        endTime: source.endedAt ?? undefined,
+        lastEvent: events.at(-1)?.note,
+      }
     })
     const fills: BoardFill[] = rows.fills.map((row) => {
       const fill = { ...row, instrumentId: symbolRef(row.instrumentId), lastQty: qty(row.instrumentId, row.lastQty) }
@@ -185,8 +205,10 @@ export function engineInstances(view: EngineView | null, ledger: Ledger | null):
     })
     if (snapshot.fillsTruncated && index) appendHistory(fills, orders, index)
     fills.sort((a, b) => (b.tsEvent ?? 0) - (a.tsEvent ?? 0))
+    const currencies = new Set(instance.symbols.map((symbol) => quoteCurrencyOf(symbol)))
     return {
       id,
+      daily: { value: instance.pnlToday, currency: currencies.size === 1 ? ([...currencies][0] ?? null) : null },
       engine: engineKey(view),
       catalogId: instance.catalogId,
       catalogVersion: instance.catalogVersion,

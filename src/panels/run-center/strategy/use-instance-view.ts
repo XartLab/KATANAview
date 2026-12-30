@@ -113,6 +113,9 @@ export function useInstanceView(ctx: PanelContext, source: EngineView | null, no
   }, [key, symbol, order, fillId, at, selection])
 
   const view: StrategyView = {
+    now,
+    instances,
+    focusIssue: (instance, target) => setSelection(orderSelection(instanceKey(instance), target)),
     selected,
     scope,
     costFills,

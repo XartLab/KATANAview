@@ -128,6 +128,8 @@ export function CostView({
   const fills = useMemo(() => new Map(selected?.fills.map((fill) => [fillKey(fill), fill])), [selected?.fills])
 
   const basisName: Record<CostBasis, string> = {
+    vwap: t`区间 VWAP`,
+    twap: t`区间 TWAP`,
     mid: t`下单时中间价`,
     last: t`最新成交价`,
     mark: t`标记价`,

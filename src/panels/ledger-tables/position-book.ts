@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { isSlice, strategyLots } from './strategy-lots'
+import type { Owner } from './attribution'
 import type { CloseOrder } from '@katanaview/market/wire/trading'
 import { categoryName, parseSymbolRef, type AssetClass } from '@katanaview/market/catalog'
 import { translateText } from '../../i18n/translate-message'
@@ -251,10 +253,10 @@ function aggregate(leaves: readonly BookLeaf[], sameInstrument: boolean, riskOf:
   const marks = [...new Set(leaves.flatMap((leaf) => (leaf.held ? [leaf.mark] : [])))]
   return {
     qty: sameInstrument ? sum((leaf) => leaf.qty) : null,
-    avail: sameInstrument ? sum((leaf) => leaf.avail) : null,
-    t1Locked: sameInstrument ? sum((leaf) => leaf.t1Locked) : null,
-    reserved: sameInstrument ? sum((leaf) => leaf.reserved) : null,
-    inflight: sameInstrument ? sum((leaf) => leaf.inflight) : null,
+    avail: sameInstrument && !leaves.some(isSlice) ? sum((leaf) => leaf.avail) : null,
+    t1Locked: sameInstrument && !leaves.some(isSlice) ? sum((leaf) => leaf.t1Locked) : null,
+    reserved: sameInstrument && !leaves.some(isSlice) ? sum((leaf) => leaf.reserved) : null,
+    inflight: sameInstrument && !leaves.some(isSlice) ? sum((leaf) => leaf.inflight) : null,
     avgPrice,
     last: sameInstrument && !mixedLast ? (lasts[0] ?? null) : null,
     mixedLast: sameInstrument && mixedLast,
@@ -279,9 +281,11 @@ function aggregate(leaves: readonly BookLeaf[], sameInstrument: boolean, riskOf:
       const gap = stopDistance(leaf)
       return gap !== undefined && (nearest === undefined || gap < nearest) ? gap : nearest
     }, undefined),
-    risk: nearestRisk(held.map(riskOf)),
-    legs: held.map(closeLegOf),
-    sources: leaves.map((leaf) => ({ accountId: leaf.account.id, instrument: leaf.instrument })),
+    risk: held.some(isSlice) ? null : nearestRisk(held.map(riskOf)),
+    legs: held.some(isSlice) ? [] : held.map(closeLegOf),
+    sources: leaves.some(isSlice)
+      ? []
+      : leaves.map((leaf) => ({ accountId: leaf.account.id, instrument: leaf.instrument })),
   }
 }
 
@@ -315,11 +319,11 @@ function leafRow(leaf: BookLeaf, view: BookView, showCurrency: boolean, riskOf: 
     mismatch: leaf.account.mismatch.has(leaf.instrument),
     instrument: leaf.instrument,
     qty: leaf.qty,
-    avail: leaf.avail,
-    t1Locked: leaf.t1Locked,
-    reserved: leaf.reserved,
+    avail: isSlice(leaf) ? null : leaf.avail,
+    t1Locked: isSlice(leaf) ? null : leaf.t1Locked,
+    reserved: isSlice(leaf) ? null : leaf.reserved,
     holdings: leaf.held ? 1 : 0,
-    inflight: leaf.inflight,
+    inflight: isSlice(leaf) ? null : leaf.inflight,
     flightOrders: leaf.flightOrders,
     avgPrice: leaf.avgPrice,
     last: leaf.last,
@@ -340,9 +344,9 @@ function leafRow(leaf: BookLeaf, view: BookView, showCurrency: boolean, riskOf: 
     takeProfit: leaf.takeProfit,
     stopLoss: leaf.stopLoss,
     stopDistance: stopDistance(leaf),
-    risk: riskOf(leaf),
-    legs: leaf.held ? [closeLegOf(leaf)] : [],
-    sources: [{ accountId: leaf.account.id, instrument: leaf.instrument }],
+    risk: isSlice(leaf) ? null : riskOf(leaf),
+    legs: leaf.held && !isSlice(leaf) ? [closeLegOf(leaf)] : [],
+    sources: isSlice(leaf) ? [] : [{ accountId: leaf.account.id, instrument: leaf.instrument }],
     order: `${underSymbol ? String(leaf.account.index).padStart(6, '0') : codeOf(leaf.instrument)}\u0000${leaf.id}`,
   }
 }
@@ -429,11 +433,21 @@ export function bookRisk(input: BookInput, margins: MarginViews): RiskOf {
 }
 export type LotOf = (instrument: string) => ContractLot | null
 export function buildBook(
-  input: BookInput & { lotOf?: LotOf },
+  input: BookInput & { ownerOf?: (id: string) => Owner; lotOf?: LotOf },
   view: BookView,
   margins: MarginViews = new Map(),
 ): BookTree {
-  return groupBook(bookLeaves(input), view, bookRisk(input, margins), input.lotOf)
+  const leaves = bookLeaves(input)
+  if (view === 'strategy' && input.ownerOf) {
+    const split = strategyLots(input.positions, input.specs, input.ownerOf)
+    return groupBook(
+      leaves.flatMap((l) => split(l).map((x) => x.leaf)),
+      view,
+      bookRisk(input, margins),
+      input.lotOf,
+    )
+  }
+  return groupBook(leaves, view, bookRisk(input, margins), input.lotOf)
 }
 
 export function groupBook(leaves: readonly BookLeaf[], view: BookView, riskOf: RiskOf, lotOf?: LotOf): BookTree {

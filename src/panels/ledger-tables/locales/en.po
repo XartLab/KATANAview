@@ -1446,6 +1446,10 @@ msgstr "External order: placed elsewhere on the exchange"
 msgid "多"
 msgstr "Long"
 
+#: src/panels/ledger-tables/today-model.ts
+msgid "多策略"
+msgstr "Multiple strategies"
+
 #: src/panels/ledger-tables/ProtectDialog.tsx
 msgid "多级"
 msgstr ""

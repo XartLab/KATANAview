@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Bar, Datafeed } from '@katanaview/chart'
+import type { Bar, Datafeed, Trade } from '@katanaview/chart'
 import { frameMs } from '@katanaview/market/frames'
 import type { PricePoint } from '@katanaview/ledger'
 
@@ -46,16 +46,16 @@ export const barPoint = (bar: Bar, ms: number): PricePoint => ({
   endTime: bar.time + ms,
 })
 
-async function loadTicks(
+export async function loadTradeWindow(
   feed: Datafeed,
   ref: string,
   start: number,
   end: number,
   signal: AbortSignal,
-): Promise<PricePoint[] | null> {
+): Promise<Trade[] | null> {
   if (!feed.getTrades) return null
   const seen = new Set<string>()
-  const points: PricePoint[] = []
+  const points: Trade[] = []
   let until = end
   for (let page = 0; page < TICK_PAGES; page++) {
     const trades = await feed.getTrades({ symbol: ref, start, end: until, limit: TICK_PAGE, signal })
@@ -64,7 +64,7 @@ async function loadTicks(
       if (seen.has(trade.id)) continue
       seen.add(trade.id)
       fresh++
-      points.push({ time: trade.time, high: String(trade.price), low: String(trade.price) })
+      points.push(trade)
     }
     if (trades.length < TICK_PAGE) return points
     // 同一毫秒的可能被页尾截开：下一页从这一毫秒（含）往前取，靠 id 去重；一页里全是同一毫秒又没有新的，拉不下去了
@@ -108,8 +108,12 @@ export async function loadTripPrices(input: {
   const { feed, ref, openTime, closeTime, now, ticksReach, signal } = input
   try {
     if (ticksReach) {
-      const ticks = await loadTicks(feed, ref, openTime, closeTime ?? now, signal)
-      if (ticks && ticks.length > 0) return { kind: 'ticks', points: ticks }
+      const ticks = await loadTradeWindow(feed, ref, openTime, closeTime ?? now, signal)
+      if (ticks && ticks.length > 0)
+        return {
+          kind: 'ticks',
+          points: ticks.map((trade) => ({ time: trade.time, high: String(trade.price), low: String(trade.price) })),
+        }
     }
     const bars = await loadBars(feed, ref, openTime, closeTime, now, signal)
     return bars === 'no-data' ? { kind: 'none', reason: 'no-data' } : { kind: 'bars', ...bars }

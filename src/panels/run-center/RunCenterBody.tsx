@@ -18,6 +18,7 @@ import { TextInput } from '../../ui/TextInput'
 import { PanelHostContext, usePanelHost } from '../kit/host'
 import { clearStrategyRunDraft, useStrategyRunDraft } from '../kit/strategy-run-draft'
 import { useInstanceView } from './strategy/use-instance-view'
+import { ExecutionAnalytics } from './strategy/ExecutionAnalytics'
 import { StrategyPane } from './strategy/StrategyPane'
 import { ListTable } from '../kit/table/ListTable'
 import { ConnectSuggestion } from '../kit/market/ConnectSuggestion'
@@ -120,6 +121,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
   const snapshot = state.view?.snapshot ?? null
   const [confirming, setConfirming] = useState(false)
   const [review, setReview] = useState(false)
+  const [analytics, setAnalytics] = useState(false)
   const research = useStrategyRunDraft(ctx.workspaceId)
   const { view, trips, fresh, pickInstance, created, hasSelection } = useInstanceView(
     ctx,
@@ -127,6 +129,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
     now,
   )
   const selected = view.selected?.id ?? null
+  const analyzing = hosted && !!snapshot && analytics && !!view.instances?.length
   const [attaching, setAttaching] = useState(false)
   const [reason, setReason] = useState('')
   const running = snapshot?.engine.state === 'running'
@@ -160,6 +163,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
   }
   // 「查看」选中实例，那一行在屏幕外时滚过去，不然看着像没反应。
   const showInstance = (id: string) => {
+    setAnalytics(false)
     pickInstance(id)
     root.current?.querySelector(`[data-instance="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' })
   }
@@ -286,7 +290,23 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
         )}
         {hosted && <EngineProcessControl />}
         {snapshot && snapshot.instances.length > 0 && (
-          <Button size="sm" disabled={!view.selected} onClick={() => setReview(true)}>{t`实例复盘`}</Button>
+          <>
+            {hosted && (
+              <Button
+                size="sm"
+                aria-pressed={analyzing}
+                disabled={!fresh && !analyzing}
+                onClick={() => {
+                  if (!analyzing && !view.selected && view.instances?.[0]) pickInstance(view.instances[0].id)
+                  setAnalytics(!analyzing)
+                  if (root.current) root.current.scrollTop = 0
+                }}
+              >
+                {analyzing ? t`返回监控` : t`执行分析`}
+              </Button>
+            )}
+            <Button size="sm" disabled={!view.selected} onClick={() => setReview(true)}>{t`实例复盘`}</Button>
+          </>
         )}
         {canAttach && (
           <Button size="sm" variant="primary" onClick={() => setAttaching(true)}>
@@ -415,41 +435,44 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
       {/* 没有引擎时就地建议（决策记录 0062）：探到 k-atana 就点一下由本机服务起引擎 */}
       {hosted && idle && <EngineSuggestion ctx={ctx} />}
       {/* 无人值守任务在本机服务里跑，跟引擎连不连无关；单测里只渲染面板本身（没有宿主）时不挂，免得去连服务。 */}
-      {hosted ? (
-        <MonitorView
-          engineIdle={idleKind}
-          instruments={snapshot ? heldUnits(snapshot) : undefined}
-          unattended={snapshot ? Object.values(unattended(snapshot)).reduce((sum, list) => sum + list.length, 0) : 0}
-          onOpenChannels={() => ctx.openDialog({ type: 'settings', page: 'channels' })}
-          onNewAlert={() =>
-            ctx.openDialog({ type: 'alert', ...(ctx.instance?.symbol ? { symbol: ctx.instance.symbol } : {}) })
-          }
-        >
-          {instances}
-        </MonitorView>
-      ) : (
-        <div className="kc-run-body">{instances}</div>
-      )}
-      {hosted && <BacktestRuns store={store} />}
-      {hosted && <TaskRuns />}
-      {snapshot && light.raw && (
-        <details className="kc-run-details">
-          <summary>{t`详情`}</summary>
-          <pre>{light.raw}</pre>
-        </details>
-      )}
-      {snapshot ? (
-        <SnapshotView
-          snapshot={snapshot}
-          now={now}
-          selected={selected}
-          unavailable={!fresh || (hasSelection && !selected)}
-        />
-      ) : idle && hosted ? null : (
-        // 在工作区里（监控概览）没起引擎时，头上那一行灰字加「怎么启动」已经说了，不再在底部摆一块同样意思的大卡（#2355）；
-        // 命令只在链到的文档里。单测里只渲染面板本身（没有宿主）与协议不匹配这类真故障仍写全。
-        <NoEngine store={store} off={idleKind === 'not-configured'} raw={light.raw} />
-      )}
+      {analyzing && <ExecutionAnalytics view={view} pickInstance={pickInstance} />}
+      <div hidden={analyzing} className="kc-monitor-stack">
+        {hosted ? (
+          <MonitorView
+            engineIdle={idleKind}
+            instruments={snapshot ? heldUnits(snapshot) : undefined}
+            unattended={snapshot ? Object.values(unattended(snapshot)).reduce((sum, list) => sum + list.length, 0) : 0}
+            onOpenChannels={() => ctx.openDialog({ type: 'settings', page: 'channels' })}
+            onNewAlert={() =>
+              ctx.openDialog({ type: 'alert', ...(ctx.instance?.symbol ? { symbol: ctx.instance.symbol } : {}) })
+            }
+          >
+            {instances}
+          </MonitorView>
+        ) : (
+          <div className="kc-run-body">{instances}</div>
+        )}
+        {hosted && <BacktestRuns store={store} />}
+        {hosted && <TaskRuns />}
+        {snapshot && light.raw && (
+          <details className="kc-run-details">
+            <summary>{t`详情`}</summary>
+            <pre>{light.raw}</pre>
+          </details>
+        )}
+        {snapshot ? (
+          <SnapshotView
+            snapshot={snapshot}
+            now={now}
+            selected={selected}
+            unavailable={!fresh || (hasSelection && !selected)}
+          />
+        ) : idle && hosted ? null : (
+          // 在工作区里（监控概览）没起引擎时，头上那一行灰字加「怎么启动」已经说了，不再在底部摆一块同样意思的大卡（#2355）；
+          // 命令只在链到的文档里。单测里只渲染面板本身（没有宿主）与协议不匹配这类真故障仍写全。
+          <NoEngine store={store} off={idleKind === 'not-configured'} raw={light.raw} />
+        )}
+      </div>
       {attachTo && (canAttach || attachShown) && (
         <AttachStrategyForm
           key={JSON.stringify([

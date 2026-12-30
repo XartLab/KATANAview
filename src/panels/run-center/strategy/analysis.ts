@@ -232,6 +232,7 @@ export function costFillsOf(instance: StrategyInstance | null, ledger: Ledger | 
     const mirrored = found ? undefined : instance.costSpecs?.get(fill.instrumentId)
     return {
       key: fillKey(fill),
+      tradeId: fill.tradeId,
       order,
       ledgerOrderId: found?.orderId ?? undefined,
       instrument: fill.instrumentId,
