@@ -1,21 +1,25 @@
 // SPDX-License-Identifier: MIT
-// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@6d6e7ec (v0.10.0), src/standard/dema.ts; see ./LICENSE.
+// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@33efa6f (v0.30.0), src/standard/dema.ts; see ./LICENSE.
 /**
  * Double Exponential Moving Average (DEMA) Indicator
  *
  * Hand-optimized implementation using oakscriptjs.
  * Reduces lag by applying EMA twice: DEMA = 2*EMA - EMA(EMA)
+ *
+ * Reference: Patrick Mulloy, Technical Analysis of Stocks & Commodities (1994).
  */
 
+import { taStep, type IndicatorResult, type InputConfig, type PlotConfig, type Bar, type SourceType } from 'oakscriptjs'
+import type { ChartContext } from '../chart-context'
 import {
-  ta,
-  getSourceSeries,
-  type IndicatorResult,
-  type InputConfig,
-  type PlotConfig,
-  type Bar,
-  type SourceType,
-} from 'oakscriptjs'
+  barSource,
+  createBarRun,
+  fullResult,
+  isBarSource,
+  type BarRunState,
+  type BarStudy,
+  type IndicatorRun,
+} from '../live-run'
 
 export interface DEMAInputs {
   length: number
@@ -28,7 +32,7 @@ export const defaultInputs: DEMAInputs = {
 }
 
 export const inputConfig: InputConfig[] = [
-  { id: 'length', type: 'int', title: 'Length', defval: 9, min: 1 },
+  { id: 'length', type: 'int', title: 'length', defval: 9, min: 1 },
   { id: 'src', type: 'source', title: 'Source', defval: 'close' },
 ]
 
@@ -40,24 +44,48 @@ export const metadata = {
   overlay: true,
 }
 
-export function calculate(bars: Bar[], inputs: Partial<DEMAInputs> = {}): IndicatorResult {
+type Point = { time: number; value: number }
+
+interface DemaRun extends BarRunState<Record<string, never>> {
+  ema1: ReturnType<typeof taStep.ema>
+  ema2: ReturnType<typeof taStep.ema>
+  plotData: Point[]
+}
+
+function study(inputs: Partial<DEMAInputs>): BarStudy<DemaRun, IndicatorResult> {
   const { length, src } = { ...defaultInputs, ...inputs }
-  const source = getSourceSeries(bars, src)
-
-  // DEMA = 2 * EMA - EMA(EMA)
-  const ema1 = ta.ema(source, length)
-  const ema2 = ta.ema(ema1, length)
-  const dema = ema1.mul(2).sub(ema2)
-
-  const plotData = dema.toArray().map((value, i) => ({
-    time: bars[i].time,
-    value: value ?? NaN,
-  }))
-
+  const value = barSource(src)
   return {
-    metadata: { title: metadata.title, shorttitle: metadata.shortTitle, overlay: metadata.overlay },
-    plots: { plot0: plotData },
+    fullRunReason: () => (isBarSource(src) ? null : 'source of another study'),
+    init() {
+      const ema1 = taStep.ema(length)
+      const ema2 = taStep.ema(length)
+      const s: DemaRun = { ema1, ema2, plotData: [], steps: [ema1, ema2], vars: {}, lists: [], series: [] }
+      s.series = [s.plotData]
+      return s
+    },
+    bar(s, i, bars) {
+      // DEMA = 2 * EMA - EMA(EMA)
+      const e1 = s.ema1.step(value(bars[i]))
+      const e2 = s.ema2.step(e1)
+      s.plotData[i] = { time: bars[i].time, value: e1 * 2 - e2 }
+    },
+    result(s) {
+      return {
+        metadata: { title: metadata.title, shorttitle: metadata.shortTitle, overlay: metadata.overlay },
+        plots: { plot0: s.plotData.slice() },
+      }
+    },
   }
 }
 
-export const DEMA = { calculate, metadata, defaultInputs, inputConfig, plotConfig }
+/** A live run: each update calculates the bars from the forming bar of the previous one (see live-run.ts) */
+export function createRun(inputs: Partial<DEMAInputs> = {}, chart: ChartContext = {}): IndicatorRun<IndicatorResult> {
+  return createBarRun(study(inputs), chart)
+}
+
+export function calculate(bars: Bar[], inputs: Partial<DEMAInputs> = {}): IndicatorResult {
+  return fullResult(createRun(inputs).update(bars))
+}
+
+export const DEMA = { calculate, createRun, metadata, defaultInputs, inputConfig, plotConfig }

@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: MIT
-// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@6d6e7ec (v0.10.0), src/standard/sma.ts; see ./LICENSE.
+// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@33efa6f (v0.30.0), src/standard/sma.ts; see ./LICENSE.
 /**
  * Simple Moving Average (SMA) Indicator
  *
  * Hand-optimized implementation using oakscriptjs.
  * Matches the standard built-in SMA indicator.
+ *
+ * Reference: common definition, no single author.
  */
 
 import {
-  Series,
-  ta,
-  getSourceSeries,
+  taStep,
   type IndicatorResult,
   type InputConfig,
   type PlotConfig,
@@ -18,6 +18,19 @@ import {
   type Bar,
   type SourceType,
 } from 'oakscriptjs'
+import type { ChartContext } from '../chart-context'
+import {
+  barSource,
+  createBarRun,
+  fullResult,
+  isBarSource,
+  WindowSma,
+  WindowStdev,
+  WindowVwma,
+  type BarRunState,
+  type BarStudy,
+  type IndicatorRun,
+} from '../live-run'
 
 /**
  * SMA indicator input parameters
@@ -70,8 +83,7 @@ export const inputConfig: InputConfig[] = [
     min: 0.001,
     max: 50,
     group: 'Smoothing',
-    tooltip:
-      "Only applies when 'SMA + Bollinger Bands' is selected. Determines the distance between the SMA and the bands.",
+    tooltip: "Width of the bands around the SMA, in standard deviations (with 'SMA + Bollinger Bands' only).",
     display: 'none',
     step: 0.5,
     active: { input: 'maType', eq: 'SMA + Bollinger Bands' },
@@ -97,6 +109,109 @@ export const metadata = {
   overlay: true,
 }
 
+type Point = { time: number; value: number }
+type Ma = { step(v: number, volume: number): number; commit(): void }
+
+interface SmaRun extends BarRunState<Record<string, never>> {
+  sma: WindowSma
+  ma: Ma | null
+  dev: WindowStdev | null
+  plotData: Point[]
+  maData: Point[]
+  bbUpperData: Point[]
+  bbLowerData: Point[]
+}
+
+function study(inputs: Partial<SMAInputs>): BarStudy<SmaRun, IndicatorResult> {
+  const { len, src, maType, maLength, bbMult } = { ...defaultInputs, ...inputs }
+  const value = barSource(src)
+  const enableMA = maType !== 'None'
+  const isBB = maType === 'SMA + Bollinger Bands'
+  const maStep = (): Ma | null => {
+    if (!enableMA) return null
+    switch (maType) {
+      case 'EMA': {
+        const m = taStep.ema(maLength)
+        return { step: (v) => m.step(v), commit: () => m.commit() }
+      }
+      case 'SMMA (RMA)': {
+        const m = taStep.rma(maLength)
+        return { step: (v) => m.step(v), commit: () => m.commit() }
+      }
+      case 'WMA': {
+        const m = taStep.wma()
+        return { step: (v) => m.step(v, maLength), commit: () => m.commit() }
+      }
+      case 'VWMA': {
+        const m = new WindowVwma(maLength)
+        return { step: (v, vol) => m.step(v, vol), commit: () => m.commit() }
+      }
+      default: {
+        const m = new WindowSma(maLength)
+        return { step: (v) => m.step(v), commit: () => m.commit() }
+      }
+    }
+  }
+  return {
+    fullRunReason: () => (isBarSource(src) ? null : 'source of another study'),
+    init() {
+      const sma = new WindowSma(len)
+      const ma = maStep()
+      const dev = enableMA && isBB ? new WindowStdev(maLength) : null
+      const s: SmaRun = {
+        sma,
+        ma,
+        dev,
+        plotData: [],
+        maData: [],
+        bbUpperData: [],
+        bbLowerData: [],
+        steps: [sma, ...(ma ? [ma] : []), ...(dev ? [dev] : [])],
+        vars: {},
+        lists: [],
+        series: [],
+      }
+      s.series = [s.plotData, s.maData, s.bbUpperData, s.bbLowerData]
+      return s
+    },
+    bar(s, i, bars) {
+      const b = bars[i]!
+      const time = b.time as number
+      const v = s.sma.step(value(b))
+      s.plotData[i] = { time, value: v }
+      const ma = s.ma ? s.ma.step(v, b.volume ?? 0) : NaN
+      s.maData[i] = { time, value: ma }
+      const sd = s.dev ? s.dev.step(v) : NaN
+      s.bbUpperData[i] = { time, value: s.dev ? ma + sd * bbMult : NaN }
+      s.bbLowerData[i] = { time, value: s.dev ? ma - sd * bbMult : NaN }
+    },
+    result(s) {
+      const fills: FillData[] = []
+      if (enableMA && isBB)
+        fills.push({
+          plot1: 'plot2',
+          plot2: 'plot3',
+          options: { color: '#089981', transp: 90, title: 'BB Background' },
+        })
+      return {
+        metadata: { title: metadata.title, shorttitle: metadata.shortTitle, overlay: metadata.overlay },
+        plots: {
+          plot0: s.plotData.slice(),
+          plot1: s.maData.slice(),
+          plot2: s.bbUpperData.slice(),
+          plot3: s.bbLowerData.slice(),
+        },
+        fills,
+      }
+    },
+  }
+}
+
+/** A live run: each update calculates the bars from the forming bar of the previous one (see live-run.ts) */
+export function createRun(inputs: Partial<SMAInputs> = {}, chart: ChartContext = {}): IndicatorRun<IndicatorResult> {
+  return createBarRun(study(inputs), chart)
+}
+
 /**
  * Calculate SMA indicator
  *
@@ -105,63 +220,7 @@ export const metadata = {
  * @returns Indicator result with plot data
  */
 export function calculate(bars: Bar[], inputs: Partial<SMAInputs> = {}): IndicatorResult {
-  const { len, src, maType, maLength, bbMult } = { ...defaultInputs, ...inputs }
-  const source = getSourceSeries(bars, src)
-  const smaResult = ta.sma(source, len)
-
-  const plotData = smaResult.toArray().map((value, i) => ({
-    time: bars[i].time,
-    value: value ?? NaN,
-  }))
-
-  const enableMA = maType !== 'None'
-  const isBB = maType === 'SMA + Bollinger Bands'
-  let maData = bars.map((b) => ({ time: b.time, value: NaN }))
-  let bbUpperData = bars.map((b) => ({ time: b.time, value: NaN }))
-  let bbLowerData = bars.map((b) => ({ time: b.time, value: NaN }))
-  const fills: FillData[] = []
-
-  if (enableMA) {
-    let maSeries: Series
-    switch (maType) {
-      case 'EMA':
-        maSeries = ta.ema(smaResult, maLength)
-        break
-      case 'SMMA (RMA)':
-        maSeries = ta.rma(smaResult, maLength)
-        break
-      case 'WMA':
-        maSeries = ta.wma(smaResult, maLength)
-        break
-      case 'VWMA':
-        maSeries = ta.vwma(smaResult, maLength, new Series(bars, (b) => b.volume ?? 0))
-        break
-      default:
-        maSeries = ta.sma(smaResult, maLength)
-        break
-    }
-    const maArr = maSeries.toArray()
-    maData = maArr.map((v, i) => ({ time: bars[i].time, value: v ?? NaN }))
-
-    if (isBB) {
-      const stdevArr = ta.stdev(smaResult, maLength).toArray()
-      bbUpperData = maArr.map((v, i) => ({
-        time: bars[i].time,
-        value: v != null && stdevArr[i] != null ? v + stdevArr[i]! * bbMult : NaN,
-      }))
-      bbLowerData = maArr.map((v, i) => ({
-        time: bars[i].time,
-        value: v != null && stdevArr[i] != null ? v - stdevArr[i]! * bbMult : NaN,
-      }))
-      fills.push({ plot1: 'plot2', plot2: 'plot3', options: { color: '#089981', transp: 90, title: 'BB Background' } })
-    }
-  }
-
-  return {
-    metadata: { title: metadata.title, shorttitle: metadata.shortTitle, overlay: metadata.overlay },
-    plots: { plot0: plotData, plot1: maData, plot2: bbUpperData, plot3: bbLowerData },
-    fills,
-  }
+  return fullResult(createRun(inputs).update(bars))
 }
 
 /**
@@ -169,6 +228,7 @@ export function calculate(bars: Bar[], inputs: Partial<SMAInputs> = {}): Indicat
  */
 export const SMA = {
   calculate,
+  createRun,
   metadata,
   defaultInputs,
   inputConfig,

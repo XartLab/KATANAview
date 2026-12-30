@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT
-// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@6d6e7ec (v0.10.0), src/candlestick-port/patterns/falling-window-bearish.ts; see ./LICENSE.
+// Copyright (c) 2025 Odyssée. From deepentropy/lightweight-charts-indicators@33efa6f (v0.30.0), src/candlestick-port/patterns/falling-window-bearish.ts; see ./LICENSE.
 /**
  * Port of "Falling Window - Bearish.pine".
+ *
+ * Reference: Steve Nison, Japanese Candlestick Charting Techniques (1991).
  */
 import { high, low } from 'oakscriptjs/script'
 import type { PatternDef } from '../pattern-runner'
@@ -14,7 +16,7 @@ export const fallingWindowBearish: PatternDef = {
   candles: 2,
   needsTrend: true,
   tooltip:
-    "Falling Window\nFalling Window is a two-candle bearish continuation pattern that forms during a downtrend. Both candles in the pattern can be of any type, with the exception of the Four-Price Doji. The most important characteristic of the pattern is a price gap between the first candle's low and the second candle's high. The existence of this gap (window) means that the bearish trend is expected to continue.",
+    'Falling Window\nContinuation in a falling trend: a candle whose high stays below the low of the previous one, leaving a gap (window) that often acts as resistance.',
   // C_DownTrend[1] and (C_Range!=0 and C_Range[1]!=0) and high < low[1]
   detect: (c, t) =>
     t.downTrend
