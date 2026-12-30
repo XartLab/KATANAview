@@ -12,7 +12,7 @@ import { sourceTableDefinition } from '../../../analysis/cite-wiring'
 import { marketWords } from '../../../analysis/market-words'
 import { usePackTools } from '../../../analysis/pack-tools'
 import { activeTool } from '../../../analysis/tools'
-import { callInputKeys } from '../../../analysis/definition'
+import { callInputKeys, needsSymbol } from '../../../analysis/definition'
 import { applyView, parseSaved, parseViews } from '../../../analysis/view-switch'
 import { anyConnected, useReplay, useServiceSources } from '../../../connections/sources/data-sources'
 import {
@@ -285,7 +285,8 @@ export function AnalysisBody({
       </PanelState>
     )
   }
-  const needsFeed = keys.has('symbol') || keys.has('watchlist') || tool.feed
+  const symbolic = tool.definition ? needsSymbol(tool.definition) : keys.has('symbol')
+  const needsFeed = symbolic || keys.has('watchlist') || tool.feed
   if (needsFeed && !anyConnected(connections)) {
     return (
       <PanelState
@@ -296,7 +297,7 @@ export function AnalysisBody({
       </PanelState>
     )
   }
-  if (keys.has('symbol') && ctx.instance.symbol === null) {
+  if (symbolic && ctx.instance.symbol === null) {
     return (
       <PanelState
         title={t`选择一个品种看「${tool.name}」`}
