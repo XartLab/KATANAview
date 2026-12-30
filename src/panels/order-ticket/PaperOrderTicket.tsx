@@ -630,7 +630,7 @@ export function PaperOrderTicket({
             </div>,
             chart.stopRow,
           )}
-        {!(margin && !setting && !blocked) && <TicketTypeMemory priced={priced} />}
+        {!(margin && !setting && !blocked) && <TicketTypeMemory panel={ctx.instance.id} priced={priced} />}
         {noSell && <BlockedSell root={chart.root} label={labels.sell} reason={noSellableNote(noSell)} />}
         {closeLater && !locked && (
           <p role="status" className="kc-ot-fees" data-slot="ticket-close-later">

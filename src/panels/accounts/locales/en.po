@@ -823,7 +823,7 @@ msgstr "Stop"
 
 #: src/panels/accounts/AccountPanel.tsx
 msgid "止损只护住 {stopLoss} / {held}"
-msgstr "SL covers only {stopLoss} / {held}"
+msgstr ""
 
 #: src/panels/accounts/BitOrders.tsx
 msgid "止损市价"
@@ -831,7 +831,7 @@ msgstr "Stop market"
 
 #: src/panels/accounts/AccountPanel.tsx
 msgid "止损护住 {stopLoss}、止盈 {takeProfit} / {held}"
-msgstr "SL covers {stopLoss}, TP {takeProfit} / {held}"
+msgstr ""
 
 #: src/panels/accounts/BitOrders.tsx
 msgid "止损限价"
@@ -843,7 +843,7 @@ msgstr "Take profit"
 
 #: src/panels/accounts/AccountPanel.tsx
 msgid "止盈只护住 {takeProfit} / {held}"
-msgstr "TP covers only {takeProfit} / {held}"
+msgstr ""
 
 #: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/OrderBracketsButton.tsx
@@ -856,7 +856,7 @@ msgstr "TP/SL · 1 level"
 
 #: src/panels/accounts/AccountPanel.tsx
 msgid "止盈止损只护住 {stopLoss} / {held}"
-msgstr "TP/SL covers only {stopLoss} / {held}"
+msgstr ""
 
 #: src/panels/accounts/OldFeesNote.tsx
 msgid "永续现在按现货费率收：{now}。"
