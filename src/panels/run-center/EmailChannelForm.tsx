@@ -116,7 +116,7 @@ export function EmailChannelForm({
       return
     }
     setBusy(false)
-    onSaved(t`已保存，测试邮件发到 ${recipients.length} 个收件人。`)
+    onSaved(t`已保存，测试邮件已发到 ${recipients.length} 个收件人，没收到看垃圾邮件`)
   }
 
   const presetOptions = [

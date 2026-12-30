@@ -2979,8 +2979,8 @@ msgstr "已保存，测试消息已发到 {0} 个会话，去企业微信看看"
 
 #. placeholder {0}: recipients.length
 #: src/panels/run-center/EmailChannelForm.tsx
-msgid "已保存，测试邮件发到 {0} 个收件人。"
-msgstr "已保存，测试邮件发到 {0} 个收件人。"
+msgid "已保存，测试邮件已发到 {0} 个收件人，没收到看垃圾邮件"
+msgstr "已保存，测试邮件已发到 {0} 个收件人，没收到看垃圾邮件"
 
 #: src/panels/run-center/task-runs-model.ts
 msgid "已停"

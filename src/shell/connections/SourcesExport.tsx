@@ -167,7 +167,7 @@ export function SourcesExport({
       <footer className="kc-src-footer">
         <span className="kc-src-tally" role="status">
           {strippedCount > 0
-            ? t`已选 ${picked.length} 份，去掉 ${strippedCount} 项凭据`
+            ? t`已选 ${picked.length} 份 · 将去掉 ${strippedCount} 项凭据`
             : t`已选 ${picked.length} 份 · 没有要去掉的凭据`}
           {over && <span className="is-bad">{t`（一次最多 ${MAX_SOURCES} 份）`}</span>}
         </span>

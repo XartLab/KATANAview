@@ -2979,7 +2979,7 @@ msgstr "Saved. A test message went to {0} chats — check WeCom"
 
 #. placeholder {0}: recipients.length
 #: src/panels/run-center/EmailChannelForm.tsx
-msgid "已保存，测试邮件发到 {0} 个收件人。"
+msgid "已保存，测试邮件已发到 {0} 个收件人，没收到看垃圾邮件"
 msgstr ""
 
 #: src/panels/run-center/task-runs-model.ts

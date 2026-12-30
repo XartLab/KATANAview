@@ -130,7 +130,7 @@ function RateSummary({ rates, currency }: { rates: RateForm; currency: string })
   return (
     <span className="kc-paper-ratesum">
       {rates.perpTaker === undefined
-        ? t`佣金万 ${rates.commissionRate}，最低 ${rates.commissionMin} ${currency}，印花万 ${rates.stampRate}，滑点 ${rates.slippageBps} bp`
+        ? t`佣金万 ${rates.commissionRate} · 最低 ${rates.commissionMin} ${currency} · 印花税万 ${rates.stampRate} · 滑点 ${rates.slippageBps} bp`
         : t`挂单/吃单 现货万 ${rates.spotMaker} / 万 ${rates.spotTaker}，永续万 ${rates.perpMaker} / 万 ${rates.perpTaker}，滑点 ${rates.slippageBps} bp`}
     </span>
   )

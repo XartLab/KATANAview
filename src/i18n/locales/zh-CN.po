@@ -8984,8 +8984,8 @@ msgstr "你拒绝了这次读取，模拟 Agent 不读自选列表了。"
 #. placeholder {2}: rates.stampRate
 #. placeholder {3}: rates.slippageBps
 #: src/shell/connections/PaperAccountRows.tsx
-msgid "佣金万 {0}，最低 {1} {currency}，印花万 {2}，滑点 {3} bp"
-msgstr "佣金万 {0}，最低 {1} {currency}，印花万 {2}，滑点 {3} bp"
+msgid "佣金万 {0} · 最低 {1} {currency} · 印花税万 {2} · 滑点 {3} bp"
+msgstr "佣金万 {0} · 最低 {1} {currency} · 印花税万 {2} · 滑点 {3} bp"
 
 #: src/shell/connections/PaperAccountForm.tsx
 msgid "佣金万 2.5、最低 5 元，卖出收印花税"
@@ -16383,13 +16383,13 @@ msgstr "已连的数据源都没取到，原因在上面。修好连接后点「
 
 #. placeholder {0}: picked.length
 #: src/shell/connections/SourcesExport.tsx
-msgid "已选 {0} 份 · 没有要去掉的凭据"
-msgstr "已选 {0} 份 · 没有要去掉的凭据"
+msgid "已选 {0} 份 · 将去掉 {strippedCount} 项凭据"
+msgstr "已选 {0} 份 · 将去掉 {strippedCount} 项凭据"
 
 #. placeholder {0}: picked.length
 #: src/shell/connections/SourcesExport.tsx
-msgid "已选 {0} 份，去掉 {strippedCount} 项凭据"
-msgstr "已选 {0} 份，去掉 {strippedCount} 项凭据"
+msgid "已选 {0} 份 · 没有要去掉的凭据"
+msgstr "已选 {0} 份 · 没有要去掉的凭据"
 
 #: src/shell/settings/VoiceSettings.tsx
 msgid "已选的语音在这台电脑上没有（现在用自动）"

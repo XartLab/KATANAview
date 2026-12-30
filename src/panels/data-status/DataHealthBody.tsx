@@ -290,7 +290,7 @@ export function DataHealthBody({ ctx }: { ctx: PanelContext }) {
                                 : 'danger'
                         }
                         progressLabel={t`批量重取的进度`}
-                        summary={t`好 ${tally.fixed} · 未变 ${tally.still} · 没取到 ${tally.missed} · 没取 ${tally.refused}`}
+                        summary={t`修好 ${tally.fixed} · 源数据没变 ${tally.still} · 没取到 ${tally.missed} · 没取 ${tally.refused}`}
                         actions={
                           batchRunning ? (
                             <Button size="sm" onClick={() => (stop.current = true)}>

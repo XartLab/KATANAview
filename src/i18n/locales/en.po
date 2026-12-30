@@ -8984,7 +8984,7 @@ msgstr "You declined this read; the simulated agent no longer reads the watchlis
 #. placeholder {2}: rates.stampRate
 #. placeholder {3}: rates.slippageBps
 #: src/shell/connections/PaperAccountRows.tsx
-msgid "佣金万 {0}，最低 {1} {currency}，印花万 {2}，滑点 {3} bp"
+msgid "佣金万 {0} · 最低 {1} {currency} · 印花税万 {2} · 滑点 {3} bp"
 msgstr ""
 
 #: src/shell/connections/PaperAccountForm.tsx
@@ -16383,13 +16383,13 @@ msgstr "None of the connected data sources responded. The reasons are above; fix
 
 #. placeholder {0}: picked.length
 #: src/shell/connections/SourcesExport.tsx
-msgid "已选 {0} 份 · 没有要去掉的凭据"
-msgstr "{0} selected · no credentials to remove"
+msgid "已选 {0} 份 · 将去掉 {strippedCount} 项凭据"
+msgstr ""
 
 #. placeholder {0}: picked.length
 #: src/shell/connections/SourcesExport.tsx
-msgid "已选 {0} 份，去掉 {strippedCount} 项凭据"
-msgstr ""
+msgid "已选 {0} 份 · 没有要去掉的凭据"
+msgstr "{0} selected · no credentials to remove"
 
 #: src/shell/settings/VoiceSettings.tsx
 msgid "已选的语音在这台电脑上没有（现在用自动）"

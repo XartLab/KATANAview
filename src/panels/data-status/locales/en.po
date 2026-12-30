@@ -432,6 +432,14 @@ msgstr "Instrument to check"
 msgid "体检画像"
 msgstr "Health profile"
 
+#. placeholder {0}: tally.fixed
+#. placeholder {1}: tally.still
+#. placeholder {2}: tally.missed
+#. placeholder {3}: tally.refused
+#: src/panels/data-status/DataHealthBody.tsx
+msgid "修好 {0} · 源数据没变 {1} · 没取到 {2} · 没取 {3}"
+msgstr ""
+
 #: src/panels/data-status/DataHealthBody.tsx
 msgid "停下"
 msgstr "Stop"
@@ -765,14 +773,6 @@ msgstr "Failed"
 #: src/panels/data-status/DatasetDetail.tsx
 msgid "夹在已存的两段中间"
 msgstr "Between two stored segments"
-
-#. placeholder {0}: tally.fixed
-#. placeholder {1}: tally.still
-#. placeholder {2}: tally.missed
-#. placeholder {3}: tally.refused
-#: src/panels/data-status/DataHealthBody.tsx
-msgid "好 {0} · 未变 {1} · 没取到 {2} · 没取 {3}"
-msgstr ""
 
 #. placeholder {0}: value.rows
 #: src/panels/data-status/use-health-text.ts
