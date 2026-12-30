@@ -34,6 +34,12 @@ pnpm dev                  # 终端 2：开发服务器；界面顶栏显示「�
   （`packages/service/src/dev/fake-okx-account.ts` 的 `FAKE_CREDENTIALS`：Key `FAKEKEY-aaaa-bbbb-cccc-0123456789`、Secret `FAKESECRET0123456789ABCDEF01234567`、口令 `FakePass-Demo-9`），
   账户就连上了，数据是假 OKX 构造的；填别的会被拒。
 
+## 从本机 Katana 读取 QMT 快照
+
+将 `KATANA_PEER_ROOT` 设为本机 `k-atana` 仓库的绝对路径。先确认其 `backend/.venv` 中的 Python 能运行 `scripts/cli/data.py quotes <代码.市场>`，再启动服务。在 A 股数据源设置里为实时报价和五档盘口选择 `Katana QMT`，重新打开品种以更新订阅。
+
+报价按交易所时间显示，盘后可能停在上一交易日，零价盘口按空档显示。分钟线、日线、下单核价与交易账户沿用原通道。
+
 ## 本机实测 OKX 公开行情
 
 CI 和云端沙箱连不上 okx.com，所以「真实行情」只能在本机看（#404 的验收）：
