@@ -23,6 +23,13 @@ export function quickConnectSource(sources: readonly DataSource[], connections: 
   )
 }
 
+/** 图表按钮和新工作区沿用同一个已开行情源顺序。 */
+export function openingSources(sources: readonly DataSource[], connections: readonly string[]) {
+  return sources
+    .filter((source) => !source.replay && connections.includes(source.id))
+    .sort((a, b) => Number(b.id === 'service:okx') - Number(a.id === 'service:okx'))
+}
+
 /**
  * 一键连接后默认看哪个品种：有 BTC 的 USDT 永续就它（永续里成交最活跃、策略也认它），没有就取 24 小时成交额最大的永续，
  * 没有永续取成交额最大的品种；目录里没有行情数字就取第一个。不再是目录里排第一的冷门品种（BTCPLN）。

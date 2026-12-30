@@ -5,7 +5,12 @@ import { textOf } from '../../../i18n/text'
 import { openSourceIds } from '../../../connections/connect/connection'
 import { useSelector } from '@tanstack/react-store'
 import { loadDirectory, useServiceSources } from '../../../connections/sources/data-sources'
-import { defaultTarget, quickConnectSource, type DefaultTarget } from '../../../connections/connect/quick-connect'
+import {
+  defaultTarget,
+  openingSources,
+  quickConnectSource,
+  type DefaultTarget,
+} from '../../../connections/connect/quick-connect'
 import type { DataSource } from '../../../connections/sources/source-types'
 import { Button } from '../../../ui/Button'
 import { usePanelHost } from '../host'
@@ -67,15 +72,12 @@ export function SymbolState({
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   const sources = useServiceSources()
   const connected = useAnyConnected()
+  const opening = useSelector(host.store, (state) => state.openingSymbols?.get(ctx.instance.id))
   const quick = quickConnect && resolved.state === 'idle' ? quickConnectSource(sources, connections) : null
   const [notice, setNotice] = useState<string | null>(null)
   // 数据源已经连着、图上还没有品种：直接给「打开 BTC 永续」，第一次打开不用先去翻品种目录。
   const target = useDefaultTarget(
-    quickConnect && resolved.state === 'idle' && connected
-      ? sources
-          .filter((source) => !source.replay && connections.includes(source.id))
-          .sort((a, b) => Number(b.id === 'service:okx') - Number(a.id === 'service:okx'))
-      : [],
+    quickConnect && resolved.state === 'idle' && connected && !opening ? openingSources(sources, connections) : [],
   )
   const connect = (source: DataSource) => {
     host.setConnection(source.id, true)
@@ -97,6 +99,13 @@ export function SymbolState({
   const choose = <Button onClick={() => ctx.openDialog({ type: 'instruments' })}>{t`选择品种`}</Button>
   switch (resolved.state) {
     case 'idle':
+      if (opening === 'pending') return <PanelState title={t`正在连接行情…`} />
+      if (opening)
+        return (
+          <PanelState title={idle} actions={choose}>
+            <p>{opening.error}</p>
+          </PanelState>
+        )
       if (quick)
         return (
           <PanelState
