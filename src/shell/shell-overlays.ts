@@ -10,17 +10,8 @@ export const ConnectionsDialog = onDemand(() =>
 )
 export const QuickSearch = onDemand(() => import('./menus/QuickSearch').then((m) => m.QuickSearch))
 export const StockPreview = onDemand(() => import('../panels/symbol-details/StockPreview').then((m) => m.StockPreview))
-export const SymbolSearch = onDemand(() => import('./menus/SymbolSearch').then((m) => m.SymbolSearch))
 
-const OVERLAYS = [
-  AlertDialog,
-  AppSettingsDialog,
-  CompareDialog,
-  ConnectionsDialog,
-  QuickSearch,
-  StockPreview,
-  SymbolSearch,
-]
+const OVERLAYS = [AlertDialog, AppSettingsDialog, CompareDialog, ConnectionsDialog, QuickSearch, StockPreview]
 
 /** 首屏画完、浏览器空下来以后预取全部浮层；返回取消函数。 */
 export function preloadOverlaysWhenIdle(): () => void {

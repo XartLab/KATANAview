@@ -58,9 +58,13 @@ export function lazyDialog<K extends string>(
  */
 export function onDemand<P extends object>(load: () => Promise<ComponentType<P>>) {
   let pending: Promise<{ default: ComponentType<P> }> | undefined
+  let loaded: ComponentType<P> | undefined
   const resolve = () => {
     pending ??= load()
-      .then((component) => ({ default: component }))
+      .then((component) => {
+        loaded = component
+        return { default: component }
+      })
       .catch((error: unknown) => {
         pending = undefined
         throw error
@@ -71,8 +75,12 @@ export function onDemand<P extends object>(load: () => Promise<ComponentType<P>>
   function OnDemand({ when, ...props }: P & { when: boolean }) {
     const [seen, setSeen] = useState(false)
     if (when && !seen) setSeen(true)
+    // 同 lazyBody：预取完了第一次打开就同步画出来（紧跟着的按键不丢）；挂上时选定一个，之后不换。
+    const [picked, setPicked] = useState<{ Shown: ComponentType<P> } | null>(null)
     if (!seen && !when) return null
-    return createElement(Suspense, { fallback: null }, createElement(Lazy, props as unknown as P))
+    const Shown = picked?.Shown ?? loaded ?? Lazy
+    if (!picked) setPicked({ Shown })
+    return createElement(Suspense, { fallback: null }, createElement(Shown, props as unknown as P))
   }
   return Object.assign(OnDemand, { preload: () => resolve().catch(() => undefined) })
 }

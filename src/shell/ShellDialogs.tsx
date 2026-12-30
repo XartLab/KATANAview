@@ -22,7 +22,9 @@ import { ConsoleDialog } from '../ui/ConsoleDialog'
 import type { ConsoleController } from '../workspace/store'
 import { activeWorkspace, findWidget } from '../workspace/model'
 import { specFor } from '../panels/registry'
-import { AlertDialog, AppSettingsDialog, ConnectionsDialog, SymbolSearch } from './shell-overlays'
+import { AlertDialog, AppSettingsDialog, ConnectionsDialog } from './shell-overlays'
+// 品种搜索静态引：在图上打字直接开它，按需加载会丢掉加载期间的按键。
+import { SymbolSearch } from './menus/SymbolSearch'
 import { placeWizardChart } from './settings/keyboard-wizard'
 
 // 外壳级对话框：连接、设置、关于、品种搜索、建告警、未实装入口。只显示真实连接到的数据；没连接时如实空着。
@@ -89,7 +91,6 @@ export function ShellDialogs({
         controller={controller}
       />
       <SymbolSearch
-        when={instruments != null}
         dialog={instruments}
         directory={directory}
         market={searchMarket(instruments?.symbol, activeWorkspace(controller.store.state.workspace).market)}
