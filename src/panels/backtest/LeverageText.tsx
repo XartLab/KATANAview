@@ -14,7 +14,7 @@ export function LeverageText({ leverage }: { leverage: Leverage | null }) {
       className="kc-bt-leverage"
       data-borrowed={borrowed(leverage)}
       data-testid="leverage"
-      title={t({ message: '持仓市值 ÷ 当时的权益，每根收盘算一次；平均只算拿着仓位的时候', context: 'tooltip' })}
+      title={t({ message: '持仓市值÷当时权益，按收盘算', context: 'tooltip' })}
     >
       {t`平均杠杆 ${times(leverage.avg)} 倍，最高 ${times(leverage.peak)} 倍`}
     </span>

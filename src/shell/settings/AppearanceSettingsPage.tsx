@@ -44,20 +44,15 @@ export function AppearanceSettingsPage({ controller, show }: SettingsPageProps) 
       'interface',
       'translateInterface',
       t`翻译界面`,
-      t({ message: '菜单、按钮、标签。关了显示中文原文，提示和新建的名字不受影响。', context: 'tooltip' }),
+      t({ message: '菜单、按钮、标签跟随界面语言', context: 'tooltip' }),
     ],
-    [
-      'tooltip',
-      'translateTooltip',
-      t`翻译提示`,
-      t({ message: '悬停提示和说明文字。关了显示中文原文，界面和新建的名字不受影响。', context: 'tooltip' }),
-    ],
+    ['tooltip', 'translateTooltip', t`翻译提示`, t({ message: '悬停提示跟随界面语言', context: 'tooltip' })],
     [
       'newdata',
       'translateNewData',
       t`翻译新建数据的名字`,
       t({
-        message: '新建的工作区、连接等的默认名。没改过名的跟着界面语言变，改过的照你写的显示；关了显示中文。',
+        message: '新建名称默认跟界面语言',
         context: 'tooltip',
       }),
     ],
@@ -70,8 +65,7 @@ export function AppearanceSettingsPage({ controller, show }: SettingsPageProps) 
             <span className="kc-appearance-title">{t`主题`}</span>
             <span className="kc-appearance-hint">
               {t({
-                message:
-                  'Graphite 是冷灰中性暗色，菜单、对话框、顶栏用毛玻璃；Paper 是纸面暖白的浅色，版式跟 Graphite 一样；Console 是原来的暖黑。',
+                message: 'Graphite 冷灰暗色 · Paper 浅色 · Console 暖黑',
                 context: 'tooltip',
               })}
             </span>
@@ -93,11 +87,11 @@ export function AppearanceSettingsPage({ controller, show }: SettingsPageProps) 
             <span className="kc-appearance-hint">
               {palettes.length > 0
                 ? t({
-                    message: '盖在当前主题上的一套颜色，来自已装的扩展；选「无」回到主题自己的颜色。',
+                    message: '扩展配色，选无恢复主题色',
                     context: 'tooltip',
                   })
                 : t({
-                    message: '还没有扩展带配色；在「设置 › 扩展」里装带配色的扩展后，这里就能选。',
+                    message: '还没有配色扩展，去扩展里安装',
                     context: 'tooltip',
                   })}
             </span>
@@ -121,8 +115,7 @@ export function AppearanceSettingsPage({ controller, show }: SettingsPageProps) 
             <span className="kc-appearance-title">{t`涨跌颜色`}</span>
             <span className="kc-appearance-hint">
               {t({
-                message:
-                  '跟市场（默认）：A 股看板红涨绿跌，其余绿涨红跌。选了另外两项，所有面板和图表都照它换，逐笔成交与市场深度里的主动买、买盘跟着涨的颜色走；错误提示的红不变。',
+                message: '跟市场（默认）或选定一种',
                 context: 'tooltip',
               })}
             </span>
@@ -141,9 +134,7 @@ export function AppearanceSettingsPage({ controller, show }: SettingsPageProps) 
         <div className="kc-appearance-row">
           <div className="kc-appearance-text">
             <span className="kc-appearance-title">{t`界面语言`}</span>
-            <span className="kc-appearance-hint">
-              {t({ message: '跟随系统时按浏览器的语言，认不出的用中文。切换不刷新页面。', context: 'tooltip' })}
-            </span>
+            <span className="kc-appearance-hint">{t({ message: '跟随系统语言，不刷新页面', context: 'tooltip' })}</span>
           </div>
           <Segmented
             label={t`界面语言`}
@@ -174,8 +165,7 @@ export function AppearanceSettingsPage({ controller, show }: SettingsPageProps) 
             <span className="kc-appearance-title">{t`Agent 回复语言`}</span>
             <span className="kc-appearance-hint">
               {t({
-                message:
-                  '告诉 Agent 回复你时用哪种语言，Agent 经 window.katana 读到。跟随界面时界面是什么语言就用什么语言；不改界面。',
+                message: 'Agent 回复语言（跟随界面或选定）',
                 context: 'tooltip',
               })}
             </span>
@@ -194,8 +184,7 @@ export function AppearanceSettingsPage({ controller, show }: SettingsPageProps) 
             <span className="kc-appearance-title">{t`检查模式`}</span>
             <span className="kc-appearance-hint">
               {t({
-                message:
-                  '给做翻译的人：开了以后界面语言里多一个「文案 id」，选它每段文字都显示成对应的文案 id（⟦#ab12cd⟧ 或 ⟦study.rsi.title⟧），看得出每段字是哪一条文案。',
+                message: '显示文案 id，方便核对译文',
                 context: 'tooltip',
               })}
             </span>
@@ -209,7 +198,7 @@ export function AppearanceSettingsPage({ controller, show }: SettingsPageProps) 
             <span className="kc-appearance-title">{t`减少透明度`}</span>
             <span className="kc-appearance-hint">
               {t({
-                message: '毛玻璃变成实色。系统开了「降低透明度」时不管这里怎么设都是实色；Console 本来就没有玻璃。',
+                message: '关掉毛玻璃，显示实色',
                 context: 'tooltip',
               })}
             </span>

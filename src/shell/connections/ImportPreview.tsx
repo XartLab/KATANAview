@@ -27,11 +27,11 @@ export function ImportPreview({
   const taken = preview.idState !== 'free'
   const state =
     preview.idState === 'exists'
-      ? t`已经有 id 为 ${preview.id} 的数据源，载入后保存会提示重名，不会覆盖它`
+      ? t`id ${preview.id} 已存在，不会覆盖`
       : preview.idState === 'reserved'
         ? t`${preview.id} 是内置数据源的 id，不能用`
         : t`${preview.id} 还没被用`
-  const auth = preview.auth === 'none' ? t`不要 token` : t`要 token（配置里不带，载入后在下面的 Token 框里填）`
+  const auth = preview.auth === 'none' ? t`不要 token` : t`需要 token，在下方 Token 框填`
   return (
     <section className="kc-custom-import" aria-label={t`导入预览`}>
       <b>{t`导入预览：${preview.name}`}</b>

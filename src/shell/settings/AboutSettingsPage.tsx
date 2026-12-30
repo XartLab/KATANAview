@@ -39,7 +39,7 @@ export function AboutSettingsPage({ show }: SettingsPageProps) {
     const label = view.label
     const serviceVersion = service.status === 'connected' ? service.version : null
     const lines = [
-      t`KATANA Console ${APP_VERSION}（${build}构建）`,
+      t`KATANA Console ${APP_VERSION} · ${build}`,
       serviceVersion === null ? label : t`${label}，版本 ${serviceVersion}`,
     ]
     setCopied((await copyText(lines.join('\n'))) ? 'ok' : 'failed')

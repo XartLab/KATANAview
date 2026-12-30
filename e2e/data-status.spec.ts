@@ -39,7 +39,7 @@ test('预置一个缺口：缺口数 1、灯是黄的；点重新取，缺口数
   await expect(row.getByRole('img', { name: '状态：有缺口' })).toBeVisible()
   // 覆盖写的是 UTC 日；限速排队还没有压过请求：模拟行情没有限频器，写「—」，原因写在表下面（看得见，不只在鼠标悬停里）
   await expect(row.locator('[data-queue]')).toHaveAttribute('data-queue', 'none')
-  await expect(page.getByRole('list', { name: '「—」的原因' })).toContainText('限速排队：「—」是没在排队')
+  await expect(page.getByRole('list', { name: '「—」的原因' })).toContainText('限速排队：「—」表示没排队')
   await expect(row).toContainText('2026-10-01 ~ 2026-10-07')
 
   // 点开：缺口列表写出缺的日子与「没有取数记录」，分布条按月画
@@ -77,7 +77,7 @@ test('预置一个缺口：缺口数 1、灯是黄的；点重新取，缺口数
   await pushRateLimit(page, { requests: 4, gapMs: 50, latencyMs: 0, fail: 'rate_limited', coolMs: 60_000 })
   await expect(queue).toHaveAttribute('data-queue', 'cooling')
   await expect(queue).toHaveText(/^冷却 · 还 \d+ 秒$/)
-  await expect(queue.locator('[title]')).toHaveAttribute('title', /上游限频，连续 3 次失败（上游回了 429）/)
+  await expect(queue.locator('[title]')).toHaveAttribute('title', /冷却中（上游回了 429）：上游限频，连续失败 3 次/)
   await expect(rate).toContainText('上游限频，连续 3 次失败上游回了 429')
   expect(errors).toEqual([])
 })

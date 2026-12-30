@@ -116,12 +116,7 @@ export function OptimizeView({
           : t`这份策略还没跑过，跑完一次才能优化参数。`}
       </p>
     )
-  if (inputs.length === 0)
-    return (
-      <p className="kc-backtest-note">
-        {t`这个策略没有能调的数字参数。在脚本声明的 inputs 里加整数或小数参数，这里就能选范围。`}
-      </p>
-    )
+  if (inputs.length === 0) return <p className="kc-backtest-note">{t`没有可调数字参数，加在脚本 inputs 里。`}</p>
 
   const current = request.inputs
   const spent = costText(run)
@@ -187,9 +182,7 @@ export function OptimizeView({
         <p className="kc-backtest-note">
           {costText(job.dropped ? fundingLeftOut(job.run) : job.run).text}
           {t`。`}
-          {job.dropped
-            ? t`这批的整段都没算资金费，用回图上历史够的话会算上，数会差一点。`
-            : t`跟图上那份报告按同一套成本算，用回图上数不变。`}
+          {job.dropped ? t`整段没算资金费；图上历史够时会算上。` : t`跟图上那份报告按同一套成本算，用回图上数不变。`}
         </p>
         <CostLine run={{ ...preview.run, costs: undefined }} />
         {report(preview.run)}
@@ -309,10 +302,10 @@ function Setup({
     if (split < 1) return t`K 线太少，切不出样本内外两段。`
     if (broken) return t`先改好上面标出的范围。`
     if (count === 0) return t`至少勾一个参数。`
-    if (count > MAX_COMBOS) return t`${count} 组，超过一次最多 ${MAX_COMBOS} 组：把步长放大，或少勾一个参数。`
+    if (count > MAX_COMBOS) return t`${count} 组，超上限 ${MAX_COMBOS}：放大步长或取消一个参数。`
     if (!measured) return t`${count} 组，一次最多 ${MAX_COMBOS} 组`
     const spent = duration(estimateMs((measured.ms * total) / measured.bars, count, measured.limit))
-    return t`${count} 组，大约 ${spent}，最多 ${measured.limit} 个线程一起跑`
+    return t`${count} 组 · 约 ${spent} · 最多 ${measured.limit} 线程`
   }
   return (
     <>
@@ -375,13 +368,11 @@ function Setup({
         <span data-testid="optimize-count">{status()}</span>
       </div>
       {Object.values(ranges).filter((range) => range.on).length > 1 && (
-        <p className="kc-backtest-note">
-          {t`每种搭配都会跑，不检查参数之间的关系：比如快线比慢线还长的那些组也算在里面。`}
-        </p>
+        <p className="kc-backtest-note">{t`参数关系不检查，无效搭配也计入。`}</p>
       )}
       {split >= 1 && (
         <p className="kc-backtest-note">
-          {t`用图上这 ${total} 根 K 线，按时间切两段：前 70%（${time(0)} 至 ${time(split - 1)}）是样本内，用来挑；后 30%（到 ${time(total - 1)}）是样本外，只用来核对。`}
+          {t`共 ${total} 根：前 70% 样本内（${time(0)}–${time(split - 1)}），后 30% 样本外。`}
         </p>
       )}
     </>

@@ -117,11 +117,7 @@ export function AshareRoutingPane({
     )
   if (!up || !info || rows === null || !client) {
     if (!standalone) return null
-    const note = !up
-      ? t`本机服务没连上：连上以后才能看和改 A 股数据源。`
-      : !info
-        ? t`本机服务没有装配 A 股数据源（开发入口设了 KATANA_ASHARE=off 时就是这样）。`
-        : null
+    const note = !up ? t`本机服务没连上：连上以后才能看和改 A 股数据源。` : !info ? t`本机服务未装配 A 股数据源` : null
     return (
       <section className="kc-src-section" aria-label={t`A 股数据源`}>
         {head}
@@ -142,9 +138,7 @@ export function AshareRoutingPane({
   return (
     <section className={standalone ? 'kc-src-section' : 'kc-custom'} aria-label={t`A 股数据源`}>
       {head}
-      <p className="k-help">
-        {t`A 股的每一种数据可以单独指给自己的数据源，默认都用内置的「A 股公开数据」。选定的数据源取不到时会写明原因，不会换成别的来源；改完以后重新打开图表才生效。「最近一次」是本机服务这次启动以来的。`}
-      </p>
+      <p className="k-help">{t`每种数据单独选数据源，取不到写明原因`}</p>
       {failed}
       {error !== null && (
         <p className="k-help kc-custom-token is-error" role="alert">

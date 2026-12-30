@@ -25,7 +25,7 @@ test('backtest-pine-margin', async ({ page, rig: _rig }) => {
   await expect(active).toContainText('保证金样例', { timeout: 60_000 })
 
   const ruined = report.locator('[data-ruined]')
-  await expect(ruined).toContainText('亏光强平，之后没再开仓', { timeout: 60_000 })
+  await expect(ruined).toContainText('亏光强平，不再开仓', { timeout: 60_000 })
   await expect(ruined).toContainText(/^第 \d+ 根（/)
   await expect(report.locator('[data-metric="finalEquity"]')).toContainText('-100.00%')
   await expect(report.locator('[data-metric="maxDrawdown"]')).toContainText('最大回撤率 -100.00%')

@@ -18,7 +18,29 @@ const board = JSON.stringify({
   ],
 })
 
+/** 等稿件写进浏览器存储：同一个仓库的写事务按先后排队，这一笔空的完成时，前面的都落盘了。界面先变、存储后写，重开前不等会丢最后一步。 */
+const briefsSaved = (page: Page) =>
+  page.evaluate(async () => {
+    const name = 'katana.console.briefs'
+    if (!(await indexedDB.databases()).some((db) => db.name === name)) return
+    await new Promise<void>((resolve, reject) => {
+      const request = indexedDB.open(name)
+      request.onerror = () => reject(request.error)
+      request.onsuccess = () => {
+        const db = request.result
+        const tx = db.transaction([...db.objectStoreNames], 'readwrite')
+        tx.oncomplete = () => {
+          db.close()
+          resolve()
+        }
+        tx.onabort = () => reject(tx.error)
+        tx.objectStore('entries').count()
+      }
+    })
+  })
+
 async function open(page: Page, time: number) {
+  if (page.url().startsWith('http')) await briefsSaved(page)
   await openPanel(page, {
     kind: 'analysis',
     symbol: null,

@@ -36,7 +36,7 @@ describe('A 股数据源：三态', () => {
 
   it('连上了但服务没装配 A 股：设置里写明，不是空白', () => {
     const out = render(<AshareRoutingPane monitor={fixed(connected)} client={client} standalone />)
-    expect(out).toContain('本机服务没有装配 A 股数据源')
+    expect(out).toContain('本机服务未装配 A 股数据源')
   })
 
   it('连上了、有 A 股、矩阵还没读回来：写「正在读」', () => {

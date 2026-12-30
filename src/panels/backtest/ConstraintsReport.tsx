@@ -183,9 +183,9 @@ export function ConstraintsReport({ run, result }: { run: StrategyRun; result: B
       {constraints.kind === 'off' && run.calendar === 'cn' && (
         <p className="kc-backtest-note" data-constraints="off">
           {constraints.reason === 'user'
-            ? t`你在回测设置里关了「A 股约束」：这份报告按没有涨跌停、T+1、整手与印花税的成交算。`
+            ? t`已关「A 股约束」：无涨跌停、T+1、整手和印花税。`
             : constraints.reason === 'engine'
-              ? t`Pine 策略在外部的 WASM 引擎里撮合，A 股的涨跌停、T+1、整手与印花税管不到：这份报告没有 A 股约束，成交按引擎自己的规则。`
+              ? t`Pine 在外部引擎撮合，本报告无 A 股约束。`
               : t`这个品种不是 A 股（没有交易所规则表）：没有 A 股约束。`}
         </p>
       )}
@@ -263,11 +263,7 @@ export function ConstraintsReport({ run, result }: { run: StrategyRun; result: B
       <section className="kc-bt-block kc-bt-rules-block" aria-label={t`规则与口径`}>
         <h3 className="kc-bt-heading">{t`规则与口径`}</h3>
         <ListTable label={t`成交约束`} rows={rules} rowId={(row) => row.id} columns={lineColumns(t`项`)} />
-        {!pine && (
-          <p className="kc-backtest-note">
-            {t`止损止盈按持仓成本的百分比：盘中到线按线价，开盘就越过按开盘价（取更差的那个）；同一根两条线都到，止损先走。日线策略在收盘出信号、下一根开盘成交。`}
-          </p>
-        )}
+        {!pine && <p className="kc-backtest-note">{t`止损止盈按成本 %；同根触发先止损。`}</p>}
       </section>
     </div>
   )

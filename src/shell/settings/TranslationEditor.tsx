@@ -81,8 +81,7 @@ export function TranslationEditor({
         />
       </label>
       <p id="kc-tr-issue" className={`kc-tr-issue${issue || tooLong ? ' is-bad' : ''}`} role="status">
-        {issue ??
-          (tooLong ? t`太长了，最多 ${plural(MAX_OVERRIDE_LENGTH, { other: '# 个字符' })}` : (row.problem ?? ''))}
+        {issue ?? (tooLong ? t`太长，最多 ${plural(MAX_OVERRIDE_LENGTH, { other: '# 个字符' })}` : (row.problem ?? ''))}
       </p>
       <div className="kc-tr-actions">
         <Button variant="primary" size="sm" disabled={!canSave} onClick={() => save(false)} title={t`Ctrl+Enter`}>

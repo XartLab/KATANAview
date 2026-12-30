@@ -218,11 +218,6 @@ msgstr "（冲突副本）"
 msgid "（剩几成跟今天到此刻最高的封单额比）"
 msgstr "（剩几成跟今天到此刻最高的封单额比）"
 
-#. placeholder {0}: portable.authParam
-#: src/shell/connections/SourcesExport.tsx
-msgid "（导入后要填 token，经 URL 参数 {0} 带上）"
-msgstr "（导入后要填 token，经 URL 参数 {0} 带上）"
-
 #: src/agent/ops.ts
 msgid "（无）"
 msgstr "（无）"
@@ -1327,14 +1322,6 @@ msgstr "{asked} 的急停：没有执行"
 msgid "{asked} 的急停结果"
 msgstr "{asked} 的急停结果"
 
-#: src/shell/connections/ConnectionList.tsx
-msgid "{at} 测试通过：行情请求成功。"
-msgstr "{at} 测试通过：行情请求成功。"
-
-#: src/shell/connections/ConnectionList.tsx
-msgid "{at} 测试通过：行情请求成功。账户权限在保存密钥时验过，这次没有重测。"
-msgstr "{at} 测试通过：行情请求成功。账户权限在保存密钥时验过，这次没有重测。"
-
 #: src/workspace/workspace-spec.ts
 msgid "{at} 的 tool 和 board 只能写一个"
 msgstr "{at} 的 tool 和 board 只能写一个"
@@ -1346,6 +1333,14 @@ msgstr "{at} 要是一个面板：要有 kind，可带 symbol、group、title、
 #: src/workspace/workspace-spec.ts
 msgid "{at} 要是一格（带 panels）或者一次分割（带 split、children，可带 ratio）"
 msgstr "{at} 要是一格（带 panels）或者一次分割（带 split、children，可带 ratio）"
+
+#: src/shell/connections/ConnectionList.tsx
+msgid "{at} 通过：行情成功"
+msgstr "{at} 通过：行情成功"
+
+#: src/shell/connections/ConnectionList.tsx
+msgid "{at} 通过：行情成功，账户权限未重测"
+msgstr "{at} 通过：行情成功，账户权限未重测"
 
 #. placeholder {0}: sub(REJECTED_KEYS[key])
 #: src/analysis/plot-spec.ts
@@ -2657,6 +2652,10 @@ msgstr "{seat} · {0} 只"
 #: src/analysis/adapters/StockChipsCell.tsx
 msgid "{seat} 这一天碰过的 {0} 只票"
 msgstr "{seat} 这一天碰过的 {0} 只票"
+
+#: src/shell/settings/SoundEventRows.tsx
+msgid "{seconds} 秒，超过 {MAX_SOUND_SECONDS} 秒，未导入"
+msgstr "{seconds} 秒，超过 {MAX_SOUND_SECONDS} 秒，未导入"
 
 #: src/connections/sources/feed-health.ts
 msgid "{seconds} 秒前"
@@ -4255,10 +4254,6 @@ msgstr "A 股数据"
 msgid "A 股数据源"
 msgstr "A 股数据源"
 
-#: src/shell/connections/AshareRoutingPane.tsx
-msgid "A 股的每一种数据可以单独指给自己的数据源，默认都用内置的「A 股公开数据」。选定的数据源取不到时会写明原因，不会换成别的来源；改完以后重新打开图表才生效。「最近一次」是本机服务这次启动以来的。"
-msgstr "A 股的每一种数据可以单独指给自己的数据源，默认都用内置的「A 股公开数据」。选定的数据源取不到时会写明原因，不会换成别的来源；改完以后重新打开图表才生效。「最近一次」是本机服务这次启动以来的。"
-
 #: src/analysis/board.ts
 msgid "A 股盘面"
 msgstr "A 股盘面"
@@ -4375,6 +4370,16 @@ msgstr "Agent 只能补录，不能改已有成交；请在界面上改"
 #: src/shell/settings/settings-pages.ts
 msgid "Agent 回复语言"
 msgstr "Agent 回复语言"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "Agent 回复语言：跟随界面、中文或 English"
+msgstr "Agent 回复语言：跟随界面、中文或 English"
+
+#: src/shell/settings/AppearanceSettingsPage.tsx
+msgctxt "tooltip"
+msgid "Agent 回复语言（跟随界面或选定）"
+msgstr "Agent 回复语言（跟随界面或选定）"
 
 #: src/ui/Cite.tsx
 msgid "Agent 引的外部文字，不是平台数据，没有核对过。"
@@ -4854,13 +4859,13 @@ msgstr "GitHub 的回答读不懂，没法比较版本。"
 
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"
-msgid "Graphite 是冷灰中性暗色，菜单、对话框、顶栏用毛玻璃；Console 是原来的暖黑"
-msgstr "Graphite 是冷灰中性暗色，菜单、对话框、顶栏用毛玻璃；Console 是原来的暖黑"
+msgid "Graphite 冷灰暗色 · Console 暖黑"
+msgstr "Graphite 冷灰暗色 · Console 暖黑"
 
 #: src/shell/settings/AppearanceSettingsPage.tsx
 msgctxt "tooltip"
-msgid "Graphite 是冷灰中性暗色，菜单、对话框、顶栏用毛玻璃；Paper 是纸面暖白的浅色，版式跟 Graphite 一样；Console 是原来的暖黑。"
-msgstr "Graphite 是冷灰中性暗色，菜单、对话框、顶栏用毛玻璃；Paper 是纸面暖白的浅色，版式跟 Graphite 一样；Console 是原来的暖黑。"
+msgid "Graphite 冷灰暗色 · Paper 浅色 · Console 暖黑"
+msgstr "Graphite 冷灰暗色 · Paper 浅色 · Console 暖黑"
 
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
@@ -4871,6 +4876,11 @@ msgstr "Hyperliquid 视图"
 #: src/shell/settings/TranslationTable.tsx
 msgid "id"
 msgstr "id"
+
+#. placeholder {0}: preview.id
+#: src/shell/connections/ImportPreview.tsx
+msgid "id {0} 已存在，不会覆盖"
+msgstr "id {0} 已存在，不会覆盖"
 
 #: src/connections/sources/custom-sources.ts
 msgid "id {detail} 不能用（内置数据源的，或管理接口占了），换一个"
@@ -4962,8 +4972,8 @@ msgid "panel.help.reference"
 msgstr "KATANA · 随应用打包的用户文档（ATAS X Menu › Help › Help center 的应用内版）"
 
 #: src/shell/settings/AboutSettingsPage.tsx
-msgid "KATANA Console {APP_VERSION}（{build}构建）"
-msgstr "KATANA Console {APP_VERSION}（{build}构建）"
+msgid "KATANA Console {APP_VERSION} · {build}"
+msgstr "KATANA Console {APP_VERSION} · {build}"
 
 #. js-lingui-explicit-id
 #: packages/desktop/src/main.ts
@@ -6480,6 +6490,11 @@ msgstr "YAML 写得不对：{detail}"
 msgid "YAML 读不懂，不能导出：先在编辑器里改好"
 msgstr "YAML 读不懂，不能导出：先在编辑器里改好"
 
+#. placeholder {0}: (made.ids ?? []).join('、')
+#: src/shell/connections/SourcesExport.tsx
+msgid "YAML 读不懂，先在编辑器改：{0}"
+msgstr "YAML 读不懂，先在编辑器改：{0}"
+
 #: src/shell/connections/CustomSourceEditor.tsx
 msgid "YAML 读不懂，先改好再导出"
 msgstr "YAML 读不懂，先改好再导出"
@@ -6617,18 +6632,9 @@ msgstr "一次最多 {MAX_ROWS} 笔"
 msgid "一次最多导出 {MAX_SOURCES} 份"
 msgstr "一次最多导出 {MAX_SOURCES} 份"
 
-#: src/shell/connections/SourcesTransferPane.tsx
-msgid "一次勾几份导出成一个 ZIP，token 与凭据样的参数都去掉；导入时逐份预览，只新建，不覆盖已有的。"
-msgstr "一次勾几份导出成一个 ZIP，token 与凭据样的参数都去掉；导入时逐份预览，只新建，不覆盖已有的。"
-
 #: src/shell/alerts/WatchFields.tsx
 msgid "一段区间"
 msgstr "一段区间"
-
-#: src/shell/settings/settings-pages.ts
-msgctxt "tooltip"
-msgid "一直录选中永续的逐笔成交：录哪些、留几天、最多占多少、补到了哪儿"
-msgstr "一直录选中永续的逐笔成交：录哪些、留几天、最多占多少、补到了哪儿"
 
 #: src/shell/alerts/AlertSettingsPage.tsx
 msgid "一直留着，点 × 或「全部关掉」才收"
@@ -7222,12 +7228,12 @@ msgid "不带徽标"
 msgstr "不带徽标"
 
 #: src/shell/settings/TradeArchiveSettings.tsx
-msgid "不录逐笔：写入锁建不了，每隔一会儿自动再试，拿到就接着录；原因见本机服务的日志。"
-msgstr "不录逐笔：写入锁建不了，每隔一会儿自动再试，拿到就接着录；原因见本机服务的日志。"
+msgid "不录逐笔：写入锁建不了，自动重试"
+msgstr "不录逐笔：写入锁建不了，自动重试"
 
 #: src/shell/settings/TradeArchiveSettings.tsx
-msgid "不录逐笔：数据目录所在的磁盘不支持硬链接（如 exFAT），换到 NTFS、ext4、APFS 的磁盘才能存。"
-msgstr "不录逐笔：数据目录所在的磁盘不支持硬链接（如 exFAT），换到 NTFS、ext4、APFS 的磁盘才能存。"
+msgid "不录逐笔：磁盘不支持硬链接，请换 NTFS、ext4 或 APFS"
+msgstr "不录逐笔：磁盘不支持硬链接，请换 NTFS、ext4 或 APFS"
 
 #: src/shell/menus/SymbolSearch.tsx
 msgid "不按当前品种"
@@ -7252,6 +7258,10 @@ msgstr "不支持 selection"
 #: src/i18n/compile.ts
 msgid "不支持的占位符「{written}」，只认花括号里写名字或数字的占位符"
 msgstr "不支持的占位符「{written}」，只认花括号里写名字或数字的占位符"
+
+#: src/shell/settings/VoiceSettings.tsx
+msgid "不支持语音：请用新版 Chrome、Edge 或 Safari"
+msgstr "不支持语音：请用新版 Chrome、Edge 或 Safari"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/feed-text.ts
@@ -8098,6 +8108,10 @@ msgstr "交易所账户，不从文件导"
 msgid "ledger.account.venueByAdapter"
 msgstr "交易所账户的通道状态与对账结果只由适配器记在模拟、实盘账户上"
 
+#: src/shell/settings/NetworkSettingsPage.tsx
+msgid "交易所连接代理（行情与账户共用）"
+msgstr "交易所连接代理（行情与账户共用）"
+
 #: src/analysis/adapters/FormulaScreenView.tsx
 #: src/shell/workspace/DockSync.tsx
 msgid "交易日"
@@ -8208,6 +8222,10 @@ msgstr "人气股"
 #: src/analysis/review-tools.ts
 msgid "亿"
 msgstr "亿"
+
+#: src/shell/settings/PageEditor.tsx
+msgid "仅 https，{PLACEHOLDER_LIST} 换为联动品种"
+msgstr "仅 https，{PLACEHOLDER_LIST} 换为联动品种"
 
 #: src/connections/connect/connection-summary.ts
 msgid "仅行情 · 账户未配置"
@@ -8646,8 +8664,8 @@ msgid "代理主机"
 msgstr "代理主机"
 
 #: src/shell/settings/NetworkSettingsPage.tsx
-msgid "代理地址写得不对（环境变量或系统里的），请求会失败：检查它，或在这里选「自定义」"
-msgstr "代理地址写得不对（环境变量或系统里的），请求会失败：检查它，或在这里选「自定义」"
+msgid "代理地址不对，请求会失败，请检查或选自定义"
+msgstr "代理地址不对，请求会失败，请检查或选自定义"
 
 #: src/shell/settings/NetworkSettingsPage.tsx
 msgid "代理密码"
@@ -8794,16 +8812,6 @@ msgctxt "tooltip"
 msgid "价格提醒：价格穿过某价、进出通道、涨跌够了，或图上的指标、画线、策略信号到了条件时提醒；由本机服务判断，页面关着也触发。"
 msgstr "价格提醒：价格穿过某价、进出通道、涨跌够了，或图上的指标、画线、策略信号到了条件时提醒；由本机服务判断，页面关着也触发。"
 
-#: src/shell/settings/VoiceSettings.tsx
-msgctxt "tooltip"
-msgid "价格提醒与 A 股异动来了用语音念出来；念着时来的合成一句「另有几条」"
-msgstr "价格提醒与 A 股异动来了用语音念出来；念着时来的合成一句「另有几条」"
-
-#: src/shell/settings/settings-pages.ts
-msgctxt "tooltip"
-msgid "价格提醒与 A 股异动用语音念出来：开关、语音、语速、音量、念哪几档、试听"
-msgstr "价格提醒与 A 股异动用语音念出来：开关、语音、语速、音量、念哪几档、试听"
-
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/trade-port.ts
 msgid "service.okx.tradePriceTooFine"
@@ -8868,10 +8876,6 @@ msgstr "任意计价货币"
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "企业"
 msgstr "企业"
-
-#: src/shell/settings/ReplaySettingsPage.tsx
-msgid "会删掉本机存的全部历史，不能恢复；之后再看要重新向交易所下载。再点一次「确认清空」才会执行。"
-msgstr "会删掉本机存的全部历史，不能恢复；之后再看要重新向交易所下载。再点一次「确认清空」才会执行。"
 
 #. placeholder {0}: strippedSummary(stripped)
 #: src/shell/connections/SourcesExport.tsx
@@ -9151,11 +9155,6 @@ msgstr "修复"
 msgid "修改接口或跟踪列表后，请重新填写密钥。"
 msgstr "修改接口或跟踪列表后，请重新填写密钥。"
 
-#: src/shell/settings/AppSettingsDialog.tsx
-msgctxt "tooltip"
-msgid "修改整个应用的设置，改动即时生效；左栏选页，左栏顶上搜索所有页。"
-msgstr "修改整个应用的设置，改动即时生效；左栏选页，左栏顶上搜索所有页。"
-
 #: src/workspace/pane/PaneFrame.tsx
 msgctxt "tooltip"
 msgid "修改此面板的名称，留空恢复默认名称。"
@@ -9229,11 +9228,6 @@ msgstr "做市 / 吃单"
 #: src/shell/trade-review/TradeReview.tsx
 msgid "做空"
 msgstr "做空"
-
-#: src/shell/settings/settings-pages.ts
-msgctxt "tooltip"
-msgid "做翻译用：开了以后界面语言里多一个「文案 id」，选它每段文字都显示成对应的文案 id"
-msgstr "做翻译用：开了以后界面语言里多一个「文案 id」，选它每段文字都显示成对应的文案 id"
 
 #: src/shell/workspace/MyStuffDialog.tsx
 msgid "做过的脚本、图表模板与工作区：打开、改名、删除；删了能撤销。"
@@ -9473,10 +9467,6 @@ msgstr "全局"
 msgid "全局"
 msgstr "全局"
 
-#: src/shell/settings/hotkey-settings-model.ts
-msgid "全局快捷键要带 Ctrl、⌘ 或 Alt：{shown} 没有存"
-msgstr "全局快捷键要带 Ctrl、⌘ 或 Alt：{shown} 没有存"
-
 #: src/shell/GlobalEstop.tsx
 msgid "全局急停"
 msgstr "全局急停"
@@ -9660,6 +9650,11 @@ msgstr "全部市场深度回到中间"
 #: src/analysis/adapters/BullHistoryView.tsx
 msgid "全部年份"
 msgstr "全部年份"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "全部快捷键，可改键或恢复默认"
+msgstr "全部快捷键，可改键或恢复默认"
 
 #: src/shell/settings/HotkeySettingsPage.tsx
 msgid "全部恢复默认"
@@ -9863,6 +9858,12 @@ msgstr "关掉以后，面板的设置、指标与画图都没了。"
 msgid "关掉工作区「{workspace}」的格子 {paneId}"
 msgstr "关掉工作区「{workspace}」的格子 {paneId}"
 
+#: src/shell/settings/AppearanceSettingsPage.tsx
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "关掉毛玻璃，显示实色"
+msgstr "关掉毛玻璃，显示实色"
+
 #: src/shell/alerts/AlertToasts.tsx
 msgid "关掉这条提示"
 msgstr "关掉这条提示"
@@ -9935,11 +9936,6 @@ msgstr "关闭所有"
 #: src/shell/settings/GeneralSettingsPage.tsx
 msgid "关闭改过设置、加了指标或画了图的面板前先问一声"
 msgstr "关闭改过设置、加了指标或画了图的面板前先问一声"
-
-#: src/shell/settings/settings-pages.ts
-msgctxt "tooltip"
-msgid "关闭改过设置、加了指标或画了图的面板前先问一声；确认框里选了不再询问以后在这里重新打开"
-msgstr "关闭改过设置、加了指标或画了图的面板前先问一声；确认框里选了不再询问以后在这里重新打开"
 
 #: src/shell/connections/ConnectionsDialog.tsx
 msgid "关闭连接"
@@ -10715,11 +10711,6 @@ msgstr "分时（按日）"
 msgid "分时（按日）"
 msgstr "分时（按日）"
 
-#: src/shell/settings/settings-pages.ts
-msgctxt "tooltip"
-msgid "分时与日 K 从本机服务发给页面时压缩，本机使用可以关"
-msgstr "分时与日 K 从本机服务发给页面时压缩，本机使用可以关"
-
 #: src/shell/settings/RefreshSettingsPage.tsx
 msgid "分时与日 K 发给页面时压缩，本机使用可以关"
 msgstr "分时与日 K 发给页面时压缩，本机使用可以关"
@@ -10861,6 +10852,11 @@ msgstr "分钟信号的页"
 #: src/shell/settings/settings-pages.ts
 msgid "分钟线间隔"
 msgstr "分钟线间隔"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "分钟线间隔（3–60 秒，默认 10 秒）"
+msgstr "分钟线间隔（3–60 秒，默认 10 秒）"
 
 #: src/connections/agent/agent-trust.ts
 #: src/connections/sources/dataset-names.ts
@@ -11121,9 +11117,21 @@ msgstr "初始资金"
 msgid "初始资金（{currency}）"
 msgstr "初始资金（{currency}）"
 
+#: src/shell/connections/ConnectionRow.tsx
+msgid "删「{name}」？路径一并删，通达信文件不动"
+msgstr "删「{name}」？路径一并删，通达信文件不动"
+
+#: src/shell/connections/ConnectionList.tsx
+msgid "删「{tdxName}」？路径一并删，通达信文件不动"
+msgstr "删「{tdxName}」？路径一并删，通达信文件不动"
+
 #: src/workspace/backup/backup-sources.ts
 msgid "删不掉：它是最后一个工作区、已经不在了，或在另一个窗口里开着"
 msgstr "删不掉：它是最后一个工作区、已经不在了，或在另一个窗口里开着"
+
+#: src/shell/settings/ReplaySettingsPage.tsx
+msgid "删全部本地历史，不能恢复，再点确认清空"
+msgstr "删全部本地历史，不能恢复，再点确认清空"
 
 #: src/agent/ops.ts
 msgid "删图层 {id}"
@@ -11213,14 +11221,6 @@ msgstr "删除「{name}」？以后可以再加回来。"
 #: src/shell/connections/ConnectionRow.tsx
 msgid "删除「{name}」？保存的密钥也会一起删掉。"
 msgstr "删除「{name}」？保存的密钥也会一起删掉。"
-
-#: src/shell/connections/ConnectionRow.tsx
-msgid "删除「{name}」？服务里保存的路径也会一起删掉，通达信的文件不会动。"
-msgstr "删除「{name}」？服务里保存的路径也会一起删掉，通达信的文件不会动。"
-
-#: src/shell/connections/ConnectionList.tsx
-msgid "删除「{tdxName}」？服务里保存的路径也会一起删掉，通达信的文件不会动。"
-msgstr "删除「{tdxName}」？服务里保存的路径也会一起删掉，通达信的文件不会动。"
 
 #. placeholder {0}: entry.name
 #: src/shell/workspace/TemplateLibraryDialog.tsx
@@ -11602,6 +11602,10 @@ msgstr "募资额"
 msgid "勾选哪些选股公式出现在页面上；没勾的不出卡片，也不算进合并表"
 msgstr "勾选哪些选股公式出现在页面上；没勾的不出卡片，也不算进合并表"
 
+#: src/shell/connections/SourcesTransferPane.tsx
+msgid "勾选导出 ZIP，去掉凭据并预览导入"
+msgstr "勾选导出 ZIP，去掉凭据并预览导入"
+
 #: src/shell/connections/sources-transfer-texts.ts
 msgid "包内重名"
 msgstr "包内重名"
@@ -11623,15 +11627,15 @@ msgstr "包含创业板、科创板、北交所（涨停幅度 20% 或 30%）"
 msgid "包解压后超过 64 MiB，没有读"
 msgstr "包解压后超过 64 MiB，没有读"
 
+#. placeholder {0}: extra.count ?? '?'
+#: src/shell/connections/sources-transfer-texts.ts
+msgid "包里 {0} 份，最多 {MAX_SOURCES} 份，请分开打包"
+msgstr "包里 {0} 份，最多 {MAX_SOURCES} 份，请分开打包"
+
 #. placeholder {0}: card.id
 #: src/shell/connections/SourcesImport.tsx
 msgid "包里另一份也叫 {0}：改个标识，或只勾其中一份"
 msgstr "包里另一份也叫 {0}：改个标识，或只勾其中一份"
-
-#. placeholder {0}: extra.count ?? '?'
-#: src/shell/connections/sources-transfer-texts.ts
-msgid "包里有 {0} 份配置，一次最多 {MAX_SOURCES} 份，请分开打包"
-msgstr "包里有 {0} 份配置，一次最多 {MAX_SOURCES} 份，请分开打包"
 
 #: src/shell/connections/sources-transfer-texts.ts
 msgid "包里没有数据源配置（.yaml）"
@@ -12603,6 +12607,10 @@ msgstr "只在 {0} 不稳"
 msgid "只导我改过的"
 msgstr "只导我改过的"
 
+#: src/shell/connections/PaperAccountRows.tsx
+msgid "只影响之后的成交，不重算已记的"
+msgstr "只影响之后的成交，不重算已记的"
+
 #: src/shell/connections/ConnectionForm.tsx
 msgid "只想练手不用引擎：开一个本机模拟账户，马上能下单。"
 msgstr "只想练手不用引擎：开一个本机模拟账户，马上能下单。"
@@ -12622,10 +12630,6 @@ msgstr "只收 https 网址，不收 {scheme} 开头的"
 #: src/analysis/web-page.ts
 msgid "只收 https：http 是明文传输，对方的页面可能被中途改掉"
 msgstr "只收 https：http 是明文传输，对方的页面可能被中途改掉"
-
-#: src/shell/settings/PageEditor.tsx
-msgid "只收 https。网址里写 {PLACEHOLDER_LIST} 会换成联动品种。"
-msgstr "只收 https。网址里写 {PLACEHOLDER_LIST} 会换成联动品种。"
 
 #: src/analysis/adapters/FormulaHeader.tsx
 msgid "只改这台电脑上的阈值"
@@ -13032,15 +13036,6 @@ msgstr "合起来的绘图太多，存不下了"
 msgid "合起来超过 {MAX_USER_PAGES} 张自建页面，先删几张再导入"
 msgstr "合起来超过 {MAX_USER_PAGES} 张自建页面，先删几张再导入"
 
-#: src/shell/settings/settings-pages.ts
-msgctxt "tooltip"
-msgid "同一个数据集有几个来源时用哪一个：自动用第一个能取的，选定了就只用它"
-msgstr "同一个数据集有几个来源时用哪一个：自动用第一个能取的，选定了就只用它"
-
-#: src/shell/connections/DatasetSourcesPane.tsx
-msgid "同一个数据集有几个来源时选用哪一个。「自动」用第一个能取的；选定了就只用它，它取不到时不会换成别的来源。"
-msgstr "同一个数据集有几个来源时选用哪一个。「自动」用第一个能取的；选定了就只用它，它取不到时不会换成别的来源。"
-
 #: src/analysis/adapters/BullHistoryView.tsx
 msgid "同一个窗口里没有区间跟它重叠一半以上的票"
 msgstr "同一个窗口里没有区间跟它重叠一半以上的票"
@@ -13074,8 +13069,8 @@ msgstr "同日亏的口径，盈利方向；到了就不让再开新仓"
 
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"
-msgid "同时最多几条提示（1–10），再来新的最旧的一条先收起；提醒面板的触发记录不受影响"
-msgstr "同时最多几条提示（1–10），再来新的最旧的一条先收起；提醒面板的触发记录不受影响"
+msgid "同时最多几条提示（1–10）"
+msgstr "同时最多几条提示（1–10）"
 
 #: src/analysis/adapters/FormulaScreenView.tsx
 msgid "同时命中"
@@ -13343,6 +13338,10 @@ msgstr "含 {0}"
 msgid "含 20% 涨停"
 msgstr "含 20% 涨停"
 
+#: src/shell/settings/PackDetail.tsx
+msgid "含代码部件，装前请确认信任作者"
+msgstr "含代码部件，装前请确认信任作者"
+
 #: src/analysis/adapters/NextSealView.tsx
 msgid "含竞价涨停"
 msgstr "含竞价涨停"
@@ -13384,19 +13383,9 @@ msgstr "启用 {0}"
 msgid "启用「{0}」"
 msgstr "启用「{0}」"
 
-#: src/shell/settings/AppearanceSettingsPage.tsx
-msgctxt "tooltip"
-msgid "告诉 Agent 回复你时用哪种语言，Agent 经 window.katana 读到。跟随界面时界面是什么语言就用什么语言；不改界面。"
-msgstr "告诉 Agent 回复你时用哪种语言，Agent 经 window.katana 读到。跟随界面时界面是什么语言就用什么语言；不改界面。"
-
 #: src/workspace/backup/backup-entries.ts
 msgid "告警"
 msgstr "告警"
-
-#: src/shell/settings/settings-pages.ts
-msgctxt "tooltip"
-msgid "告警发到哪：飞书、企业微信、钉钉、Slack、Discord、Telegram、通用 JSON 地址或邮件（SMTP）；开着的渠道自动收到所有要处理的告警"
-msgstr "告警发到哪：飞书、企业微信、钉钉、Slack、Discord、Telegram、通用 JSON 地址或邮件（SMTP）；开着的渠道自动收到所有要处理的告警"
 
 #: src/connections/service/alerts-mirror.ts
 msgid "告警由本机服务判断，现在连不上"
@@ -13564,11 +13553,6 @@ msgstr "品种收藏：{type}"
 #: packages/service/src/exchanges/ashare/routing.ts
 msgid "service.ashare.cap.directory"
 msgstr "品种目录"
-
-#: src/shell/settings/settings-pages.ts
-msgctxt "tooltip"
-msgid "品种目录、日K、复权因子、实时行情、分钟K、五档盘口、财务报表各用哪个数据源；每项写现在用谁、最近一次取数成没成；选定的取不到写原因，不换源"
-msgstr "品种目录、日K、复权因子、实时行情、分钟K、五档盘口、财务报表各用哪个数据源；每项写现在用谁、最近一次取数成没成；选定的取不到写原因，不换源"
 
 #: src/shell/menus/SymbolSearch.tsx
 #: src/shell/workspace/SavedViewOption.tsx
@@ -13940,15 +13924,6 @@ msgstr "图表 · 新建默认"
 msgctxt "tooltip"
 msgid "图表、市场深度和成交带的字从整像素起笔，更锐利"
 msgstr "图表、市场深度和成交带的字从整像素起笔，更锐利"
-
-#: src/shell/settings/RenderingSettingsPage.tsx
-msgctxt "tooltip"
-msgid "图表、市场深度和成交带的字从整像素起笔，更锐利。"
-msgstr "图表、市场深度和成交带的字从整像素起笔，更锐利。"
-
-#: src/shell/settings/ReplaySettingsPage.tsx
-msgid "图表与回放取过的 K 线存在本机，下次先读本地、只向交易所要缺的部分，断网也能看；K 线不会自动删除，逐笔按下面的天数与上限删旧的"
-msgstr "图表与回放取过的 K 线存在本机，下次先读本地、只向交易所要缺的部分，断网也能看；K 线不会自动删除，逐笔按下面的天数与上限删旧的"
 
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"
@@ -14359,6 +14334,11 @@ msgstr "备份包、工作区、数据源配置或台账备份"
 msgid "备份口令"
 msgstr "备份口令"
 
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "备份所选类别；带密钥时设口令"
+msgstr "备份所选类别；带密钥时设口令"
+
 #. placeholder {0}: version ?? '?'
 #: src/shell/settings/backup-texts.ts
 msgid "备份格式 {0} 不受支持"
@@ -14741,8 +14721,8 @@ msgid "天有数）"
 msgstr "天有数）"
 
 #: src/shell/settings/TranslationEditor.tsx
-msgid "太长了，最多 {MAX_OVERRIDE_LENGTH, plural, other {# 个字符}}"
-msgstr "太长了，最多 {MAX_OVERRIDE_LENGTH, plural, other {# 个字符}}"
+msgid "太长，最多 {MAX_OVERRIDE_LENGTH, plural, other {# 个字符}}"
+msgstr "太长，最多 {MAX_OVERRIDE_LENGTH, plural, other {# 个字符}}"
 
 #: src/shell/connections/ProbeMatrix.tsx
 #: src/shell/connections/SourceProbePane.tsx
@@ -14788,6 +14768,11 @@ msgstr "委托状态异常：{0}"
 #: packages/service/src/exchanges/okx/trade/venue.ts
 msgid "service.okx.trade.sliceLimit"
 msgstr "子单数量不能超过委托总量"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "字体、图标与开源许可"
+msgstr "字体、图标与开源许可"
 
 #: src/ui/Cite.tsx
 msgid "字段"
@@ -14888,10 +14873,6 @@ msgstr "存货期末 {0}，比上一季末 {1}。"
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "它永远不能下单、读账户、读密钥。"
 msgstr "它永远不能下单、读账户、读密钥。"
-
-#: src/shell/settings/VoiceSettings.tsx
-msgid "它没有语音合成（speechSynthesis）。换用新版的 Chrome、Edge 或 Safari 打开 KATANA。"
-msgstr "它没有语音合成（speechSynthesis）。换用新版的 Chrome、Edge 或 Safari 打开 KATANA。"
 
 #. placeholder {0}: install.add.pack.id
 #. placeholder {1}: install.add.pack.version
@@ -15187,6 +15168,16 @@ msgstr "导入前逐份预览；只新建，不覆盖已有的配置与 token。
 msgid "ledger.import.needsImportAccount"
 msgstr "导入只能进「导入」来源的账户"
 
+#. placeholder {0}: portable.authParam
+#: src/shell/connections/SourcesExport.tsx
+msgid "导入后填 token（{0}）"
+msgstr "导入后填 token（{0}）"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "导入备份，先预览再确认"
+msgstr "导入备份，先预览再确认"
+
 #: src/workspace/proposals.ts
 msgid "导入成交"
 msgstr "导入成交"
@@ -15473,11 +15464,6 @@ msgstr "层级"
 msgid "屏幕"
 msgstr "屏幕"
 
-#: src/shell/settings/settings-pages.ts
-msgctxt "tooltip"
-msgid "屏幕、自选热榜、新闻、品种详情、涨跌列：总开关与逐个开关，关了的面板只在打开时取一次"
-msgstr "屏幕、自选热榜、新闻、品种详情、涨跌列：总开关与逐个开关，关了的面板只在打开时取一次"
-
 #. placeholder {0}: grant.name
 #: src/shell/agents/AgentRow.tsx
 msgid "展开 {0} 的权限"
@@ -15761,10 +15747,6 @@ msgstr "已保存的密钥格式不对，需要重新填写"
 msgid "service.vault.cannotDecrypt"
 msgstr "已保存的密钥解不开：主密钥换过、文件被改过或损坏了，需要重新填写"
 
-#: src/shell/settings/NetworkSettingsPage.tsx
-msgid "已保存的用户名和密码读不出来（主密钥换过或文件损坏），需要重新填写"
-msgstr "已保存的用户名和密码读不出来（主密钥换过或文件损坏），需要重新填写"
-
 #: src/shell/menus/SymbolSearch.tsx
 msgid "已保存视图"
 msgstr "已保存视图"
@@ -15974,21 +15956,21 @@ msgstr "已导出 {0}.yaml（token 不在文件里）"
 
 #. placeholder {0}: picked.length
 #: src/shell/connections/SourcesExport.tsx
-msgid "已导出 {name}：{0, plural, other {# 份}}，去掉了 {strippedCount, plural, other {# 项凭据}}"
-msgstr "已导出 {name}：{0, plural, other {# 份}}，去掉了 {strippedCount, plural, other {# 项凭据}}"
+msgid "已导出 {name}：{0, plural, other {# 份}}"
+msgstr "已导出 {name}：{0, plural, other {# 份}}"
 
 #. placeholder {0}: picked.length
 #: src/shell/connections/SourcesExport.tsx
-msgid "已导出 {name}：{0, plural, other {# 份}}，没有要去掉的凭据"
-msgstr "已导出 {name}：{0, plural, other {# 份}}，没有要去掉的凭据"
+msgid "已导出 {name}：{0, plural, other {# 份}}，去掉 {strippedCount, plural, other {# 项凭据}}"
+msgstr "已导出 {name}：{0, plural, other {# 份}}，去掉 {strippedCount, plural, other {# 项凭据}}"
 
 #: src/analysis/adapters/LadderReplayView.tsx
 msgid "已封住"
 msgstr "已封住"
 
 #: src/shell/connections/DerivativesWatchNotice.tsx
-msgid "已常驻记录 {watching} / {total} 个永续的强平；超出的没开着图的时候不记"
-msgstr "已常驻记录 {watching} / {total} 个永续的强平；超出的没开着图的时候不记"
+msgid "已常驻记录 {watching}/{total} 个永续强平"
+msgstr "已常驻记录 {watching}/{total} 个永续强平"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -16263,11 +16245,6 @@ msgstr "已经接受了，正在执行"
 msgid "execution.margin.already"
 msgstr "已经是{mode} {leverage}x"
 
-#. placeholder {0}: preview.id
-#: src/shell/connections/ImportPreview.tsx
-msgid "已经有 id 为 {0} 的数据源，载入后保存会提示重名，不会覆盖它"
-msgstr "已经有 id 为 {0} 的数据源，载入后保存会提示重名，不会覆盖它"
-
 #: src/shell/connections/ConnectionForm.tsx
 msgid "已经有一个本地通达信连接了：在它的「设置」里改路径就行。"
 msgstr "已经有一个本地通达信连接了：在它的「设置」里改路径就行。"
@@ -16334,11 +16311,6 @@ msgstr "已补到 {0}前，还在往回补"
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "已装的扩展"
 msgstr "已装的扩展"
-
-#: src/shell/settings/settings-pages.ts
-msgctxt "tooltip"
-msgid "已装的扩展包：版本、权限、登记了什么（工具、看板模板、数据集、配色、语言包、帮助）；装之前看权限，人确认才装，也能卸载"
-msgstr "已装的扩展包：版本、权限、登记了什么（工具、看板模板、数据集、配色、语言包、帮助）；装之前看权限，人确认才装，也能卸载"
 
 #: src/analysis/abnormal-edge-tool.ts
 msgid "已触发"
@@ -16929,11 +16901,6 @@ msgstr "应收账款期末 {0}，比上一季末 {1}。"
 msgid "应用"
 msgstr "应用"
 
-#: src/shell/settings/settings-pages.ts
-msgctxt "tooltip"
-msgid "应用的版本号与构建类型（开发或正式），可以复制下来贴进反馈"
-msgstr "应用的版本号与构建类型（开发或正式），可以复制下来贴进反馈"
-
 #: src/analysis/adapters/NextSealView.tsx
 msgid "底色越深，再涨停比例越高"
 msgstr "底色越深，再涨停比例越高"
@@ -17508,6 +17475,11 @@ msgstr "当日盘面"
 msgid "当第一天数"
 msgstr "当第一天数"
 
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "录哪些、留几天、补到了哪儿"
+msgstr "录哪些、留几天、补到了哪儿"
+
 #: src/shell/settings/TradeArchiveSettings.tsx
 msgid "录逐笔成交"
 msgstr "录逐笔成交"
@@ -17612,6 +17584,10 @@ msgstr "快捷键"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.app.shortcuts.name"
 msgstr "快捷键列表"
+
+#: src/shell/settings/hotkey-settings-model.ts
+msgid "快捷键需带 Ctrl、⌘ 或 Alt：{shown} 未存"
+msgstr "快捷键需带 Ctrl、⌘ 或 Alt：{shown} 未存"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/provenance-crud.ts
@@ -17778,13 +17754,8 @@ msgstr "悬停或用方向键看一维"
 
 #: src/shell/settings/AppearanceSettingsPage.tsx
 msgctxt "tooltip"
-msgid "悬停提示和说明文字。关了显示中文原文，界面和新建的名字不受影响。"
-msgstr "悬停提示和说明文字。关了显示中文原文，界面和新建的名字不受影响。"
-
-#: src/shell/settings/settings-pages.ts
-msgctxt "tooltip"
-msgid "悬停提示和说明文字照界面语言显示；关了这一类显示中文原文，其余照当前语言"
-msgstr "悬停提示和说明文字照界面语言显示；关了这一类显示中文原文，其余照当前语言"
+msgid "悬停提示跟随界面语言"
+msgstr "悬停提示跟随界面语言"
 
 #: src/analysis/adapters/MarketHeadView.tsx
 #: src/analysis/history-tools.ts
@@ -18102,11 +18073,6 @@ msgstr "所得税"
 msgid "所有者权益合计"
 msgstr "所有者权益合计"
 
-#: src/shell/settings/settings-pages.ts
-msgctxt "tooltip"
-msgid "所有面板和图表显示时间用的时区，默认跟电脑一致；图表可以在自己的设置里单独选"
-msgstr "所有面板和图表显示时间用的时区，默认跟电脑一致；图表可以在自己的设置里单独选"
-
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.watchlist.moveUp.name"
@@ -18326,6 +18292,11 @@ msgstr "扩展已卸载：{0}"
 msgid "扩展清单"
 msgstr "扩展清单"
 
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "扩展的版本与权限，可卸载"
+msgstr "扩展的版本与权限，可卸载"
+
 #. placeholder {0}: parsed.pack
 #. placeholder {1}: pack.error ?? ''
 #: src/analysis/pack-tools.ts
@@ -18345,6 +18316,11 @@ msgstr "扩展部件"
 #: src/shell/settings/settings-pages.ts
 msgid "扩展配色"
 msgstr "扩展配色"
+
+#: src/shell/settings/AppearanceSettingsPage.tsx
+msgctxt "tooltip"
+msgid "扩展配色，选无恢复主题色"
+msgstr "扩展配色，选无恢复主题色"
 
 #. placeholder {0}: scanned ?? '—'
 #: src/analysis/adapters/FormulaScreenView.tsx
@@ -18601,6 +18577,15 @@ msgstr "拒绝"
 msgid "拖动回看"
 msgstr "拖动回看"
 
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "拖动排序，显示或隐藏"
+msgstr "拖动排序，显示或隐藏"
+
+#: src/shell/settings/MenuSettingsPage.tsx
+msgid "拖动排序，点眼睛显示或隐藏"
+msgstr "拖动排序，点眼睛显示或隐藏"
+
 #: src/analysis/ashare-tools.ts
 msgid "拖动时间，回看一天里连板梯队的变化：谁先封住、谁炸板、谁回封，每一档晋级几只，此刻封住的最后还剩几只；可按题材或行业筛选，12 秒重放全天"
 msgstr "拖动时间，回看一天里连板梯队的变化：谁先封住、谁炸板、谁回封，每一档晋级几只，此刻封住的最后还剩几只；可按题材或行业筛选，12 秒重放全天"
@@ -18699,8 +18684,8 @@ msgstr "持有天数要是不小于 1 的整数"
 #. placeholder {3}: rates.perpTaker
 #. placeholder {4}: rates.slippageBps
 #: src/shell/connections/PaperAccountRows.tsx
-msgid "挂单 / 吃单：现货万 {0} / 万 {1}，永续万 {2} / 万 {3} · 滑点 {4} bp"
-msgstr "挂单 / 吃单：现货万 {0} / 万 {1}，永续万 {2} / 万 {3} · 滑点 {4} bp"
+msgid "挂单/吃单 现货万 {0} / 万 {1}，永续万 {2} / 万 {3}，滑点 {4} bp"
+msgstr "挂单/吃单 现货万 {0} / 万 {1}，永续万 {2} / 万 {3}，滑点 {4} bp"
 
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
@@ -18871,11 +18856,6 @@ msgstr "按公告日对齐：只用 {0} 之前公告的报告（公告多在盘�
 msgid "按分"
 msgstr "按分"
 
-#: src/shell/settings/settings-pages.ts
-msgctxt "tooltip"
-msgid "按分类列出全部快捷键，能改键、清除、恢复默认；跟别的动作撞键时不保存。改过的键所有工作区共用"
-msgstr "按分类列出全部快捷键，能改键、清除、恢复默认；跟别的动作撞键时不保存。改过的键所有工作区共用"
-
 #: src/analysis/ashare-tools.ts
 msgid "按可改的规则给每只票的竞价打分、分四档（规则评分 · 未历史校准）：最低分、高开波动与放量高开徽记、点一行看分项；可回看往日、导出 CSV"
 msgstr "按可改的规则给每只票的竞价打分、分四档（规则评分 · 未历史校准）：最低分、高开波动与放量高开徽记、点一行看分项；可回看往日、导出 CSV"
@@ -18947,13 +18927,8 @@ msgid "按类别分组"
 msgstr "按类别分组"
 
 #: src/shell/settings/PageTemplateCards.tsx
-msgid "按类别分组（板块、题材），数每组几只，再算平均、最大、最小。"
-msgstr "按类别分组（板块、题材），数每组几只，再算平均、最大、最小。"
-
-#: src/shell/settings/settings-pages.ts
-msgctxt "tooltip"
-msgid "按类别生成一个 ZIP：工作区、偏好、自选、告警、规则、任务、数据源、扩展清单、台账；密钥默认不带，带时要设口令"
-msgstr "按类别生成一个 ZIP：工作区、偏好、自选、告警、规则、任务、数据源、扩展清单、台账；密钥默认不带，带时要设口令"
+msgid "按类别统计只数与均值"
+msgstr "按类别统计只数与均值"
 
 #: src/analysis/adapters/IntradaySignalsView.tsx
 msgid "按类筛"
@@ -18962,11 +18937,6 @@ msgstr "按类筛"
 #: src/analysis/tools.ts
 msgid "按联动组的品种、设置里的周期与根数现算；波动是每根收益的样本标准差，没有年化。"
 msgstr "按联动组的品种、设置里的周期与根数现算；波动是每根收益的样本标准差，没有年化。"
-
-#: src/shell/settings/settings-pages.ts
-msgctxt "tooltip"
-msgid "按语言列出界面上的每条文案，看现在显示的是哪一层，改成自己的译文，立刻生效；导入导出 .po，新建语言，还原为内置"
-msgstr "按语言列出界面上的每条文案，看现在显示的是哪一层，改成自己的译文，立刻生效；导入导出 .po，新建语言，还原为内置"
 
 #: src/analysis/tools.ts
 msgid "按账户权益、风险比例、入场价和止损价算仓位数量，并写出止损距离、1R / 2R / 3R 目标价与杠杆，不需要行情"
@@ -19261,6 +19231,11 @@ msgstr "提示"
 msgid "提示位置"
 msgstr "提示位置"
 
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "提示文字跟随界面语言"
+msgstr "提示文字跟随界面语言"
+
 #: src/shell/alerts/AlertSettingsPage.tsx
 #: src/shell/settings/settings-pages.ts
 msgid "提示显示时长"
@@ -19289,11 +19264,6 @@ msgstr "提示音关着：点一下打开，右键调音量"
 
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"
-msgid "提示音用哪一套：木、金属、拇指琴、爵士夜、霓虹、经典，点一下换上并试听"
-msgstr "提示音用哪一套：木、金属、拇指琴、爵士夜、霓虹、经典，点一下换上并试听"
-
-#: src/shell/settings/settings-pages.ts
-msgctxt "tooltip"
 msgid "提示音的大小"
 msgstr "提示音的大小"
 
@@ -19312,11 +19282,6 @@ msgstr "提醒"
 #: src/panels/catalog.ts
 msgid "panel.alerts.title"
 msgstr "提醒"
-
-#: src/shell/settings/settings-pages.ts
-msgctxt "tooltip"
-msgid "提醒、订单（下单、成交、撤单、拒单等）、连接（数据源、本机服务、账户）：每个单独开关、试听、换声音"
-msgstr "提醒、订单（下单、成交、撤单、拒单等）、连接（数据源、本机服务、账户）：每个单独开关、试听、换声音"
 
 #: src/shell/settings/SoundSettingsPage.tsx
 msgctxt "tooltip"
@@ -19337,6 +19302,11 @@ msgstr "提醒不存在"
 msgid "提醒与通知"
 msgstr "提醒与通知"
 
+#: src/shell/settings/VoiceSettings.tsx
+msgctxt "tooltip"
+msgid "提醒来了用语音念出来"
+msgstr "提醒来了用语音念出来"
+
 #: src/shell/alerts/AlertSettingsPage.tsx
 #: src/shell/settings/settings-pages.ts
 msgid "提醒线颜色"
@@ -19351,6 +19321,11 @@ msgstr "提醒触发时也发一条操作系统的通知，页面在后台也看
 msgctxt "tooltip"
 msgid "提醒触发的弹出提示到时自己收起；关了一直留着"
 msgstr "提醒触发的弹出提示到时自己收起；关了一直留着"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "提醒语音：开关、语速、音量、试听"
+msgstr "提醒语音：开关、语速、音量、试听"
 
 #. js-lingui-explicit-id
 #: packages/alerts/src/lots.ts
@@ -19568,15 +19543,6 @@ msgstr "收件箱"
 msgid "panel.inbox.title"
 msgstr "收件箱"
 
-#: src/shell/settings/settings-pages.ts
-msgctxt "tooltip"
-msgid "收件箱、提醒、运行中心可以在顶栏上带数字（未读、今天的监控事件），最多写到 99+，也能静音"
-msgstr "收件箱、提醒、运行中心可以在顶栏上带数字（未读、今天的监控事件），最多写到 99+，也能静音"
-
-#: src/shell/settings/MenuSettingsPage.tsx
-msgid "收件箱数未读消息，提醒数未读的提醒，运行中心数今天的监控事件；最多写到 99+，0 和读不到时不画。「静音」时数字照写，颜色不抢眼。"
-msgstr "收件箱数未读消息，提醒数未读的提醒，运行中心数今天的监控事件；最多写到 99+，0 和读不到时不画。「静音」时数字照写，颜色不抢眼。"
-
 #: src/analysis/brief/range-book.ts
 msgid "收到 Agent {agent} 的区间总结：显示 {shown} 句，{hidden} 句没显示"
 msgstr "收到 Agent {agent} 的区间总结：显示 {shown} 句，{hidden} 句没显示"
@@ -19596,11 +19562,6 @@ msgstr "收到 Agent {agent} 的财务分析稿（{symbol}）：显示 {shown} �
 #: src/connections/agent/alice-sim.ts
 msgid "收到，你的回答："
 msgstr "收到，你的回答："
-
-#: src/shell/settings/settings-pages.ts
-msgctxt "tooltip"
-msgid "收备份包、工作区、数据源配置、台账备份；先列出本次变更，同名逐项选，确认后才写"
-msgstr "收备份包、工作区、数据源配置、台账备份；先列出本次变更，同名逐项选，确认后才写"
 
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "收录上次收盘（15:00）以来的公告，按标题归类，难免有遗漏和误判；没有写明增减的权益变动不收录。「需留意」包括退市风险、监管、严重异动、减持。更新时刻是读取的时刻，不是公告的发布时刻。"
@@ -19862,10 +19823,6 @@ msgstr "收阳：收盘 > 开盘"
 msgid "改为全部工作区"
 msgstr "改为全部工作区"
 
-#: src/shell/connections/PaperAccountRows.tsx
-msgid "改了只影响之后的成交：已经记下的成交、费用与净值不重算。"
-msgstr "改了只影响之后的成交：已经记下的成交、费用与净值不重算。"
-
 #: src/analysis/adapters/AuctionRulesDialog.tsx
 msgid "改了立刻按新规则重算；每个数都有默认值"
 msgstr "改了立刻按新规则重算；每个数都有默认值"
@@ -19873,6 +19830,11 @@ msgstr "改了立刻按新规则重算；每个数都有默认值"
 #: src/agent/ops.ts
 msgid "改列 {id}"
 msgstr "改列 {id}"
+
+#: src/shell/settings/AppSettingsDialog.tsx
+msgctxt "tooltip"
+msgid "改动即时生效"
+msgstr "改动即时生效"
 
 #. placeholder {0}: row.name
 #: src/shell/workspace/MyStuff.tsx
@@ -19930,6 +19892,11 @@ msgstr "改账户 {account}"
 #: src/agent/ops.ts
 msgid "改账户 {account}：名字改为「{renamed}」"
 msgstr "改账户 {account}：名字改为「{renamed}」"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "改过或画过图的面板先确认"
+msgstr "改过或画过图的面板先确认"
 
 #: src/analysis/adapters/BullHistoryView.tsx
 msgid "改选 {actual} 日"
@@ -20274,8 +20241,8 @@ msgid "文件不是 {name} 编码，换一种编码试试"
 msgstr "文件不是 {name} 编码，换一种编码试试"
 
 #: src/shell/connections/sources-transfer-texts.ts
-msgid "文件太大：ZIP 最多 4 MiB，单个 .yaml 最多 1 MiB"
-msgstr "文件太大：ZIP 最多 4 MiB，单个 .yaml 最多 1 MiB"
+msgid "文件太大（ZIP ≤4 MiB，.yaml ≤1 MiB）"
+msgstr "文件太大（ZIP ≤4 MiB，.yaml ≤1 MiB）"
 
 #: src/analysis/user-page.ts
 msgid "文件太大了，不像一张页面的导出（最多 {MAX_IMPORT_CHARS} 个字符）"
@@ -20317,6 +20284,11 @@ msgstr "文字大小"
 #: src/shell/settings/settings-pages.ts
 msgid "文字对齐整像素"
 msgstr "文字对齐整像素"
+
+#: src/shell/settings/RenderingSettingsPage.tsx
+msgctxt "tooltip"
+msgid "文字更锐利"
+msgstr "文字更锐利"
 
 #: src/i18n/catalogs.ts
 msgid "文案 id"
@@ -20466,6 +20438,12 @@ msgstr "新建了 {0, plural, other {# 份}}，{1, plural, other {# 份}}没导�
 msgid "新建了 {0, plural, other {# 份}}。已有的数据源、配置与 token 都没动"
 msgstr "新建了 {0, plural, other {# 份}}。已有的数据源、配置与 token 都没动"
 
+#: src/shell/settings/AppearanceSettingsPage.tsx
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "新建名称默认跟界面语言"
+msgstr "新建名称默认跟界面语言"
+
 #: src/shell/workspace/WorkspaceInUse.tsx
 msgid "新建工作区"
 msgstr "新建工作区"
@@ -20485,11 +20463,6 @@ msgstr "新建提醒…"
 #: src/shell/connections/SourcesImport.tsx
 msgid "新建的"
 msgstr "新建的"
-
-#: src/shell/settings/AppearanceSettingsPage.tsx
-msgctxt "tooltip"
-msgid "新建的工作区、连接等的默认名。没改过名的跟着界面语言变，改过的照你写的显示；关了显示中文。"
-msgstr "新建的工作区、连接等的默认名。没改过名的跟着界面语言变，改过的照你写的显示；关了显示中文。"
 
 #: src/shell/settings/PageEditor.tsx
 msgid "新建自建页面"
@@ -20646,6 +20619,14 @@ msgstr "无异常"
 #: src/analysis/market-trend-tools.ts
 msgid "无快照存档，换手缺"
 msgstr "无快照存档，换手缺"
+
+#: src/shell/settings/ReplaySettingsPage.tsx
+msgid "无数据目录，历史重启就没了"
+msgstr "无数据目录，历史重启就没了"
+
+#: src/shell/settings/NetworkSettingsPage.tsx
+msgid "无数据目录，只在本次运行有效"
+msgstr "无数据目录，只在本次运行有效"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/venue-exits.ts
@@ -21237,6 +21218,16 @@ msgid "显示当前账户"
 msgstr "显示当前账户"
 
 #: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "显示文案 id，方便核对"
+msgstr "显示文案 id，方便核对"
+
+#: src/shell/settings/AppearanceSettingsPage.tsx
+msgctxt "tooltip"
+msgid "显示文案 id，方便核对译文"
+msgstr "显示文案 id，方便核对译文"
+
+#: src/shell/settings/settings-pages.ts
 #: src/shell/settings/TimeZoneSettingsPage.tsx
 #: src/shell/TradeDesk.tsx
 msgid "显示时区"
@@ -21706,6 +21697,10 @@ msgstr "本周解禁市值"
 msgid "本地"
 msgstr "本地"
 
+#: src/shell/settings/ReplaySettingsPage.tsx
+msgid "本地 K 线，断网也能看，不会自动删除"
+msgstr "本地 K 线，断网也能看，不会自动删除"
+
 #. placeholder {0}: localZoneName()
 #. placeholder {1}: zoneOffsetLabel(zone, at)
 #: src/time/zone.ts
@@ -21729,6 +21724,11 @@ msgstr "本地文件（{0}）"
 #: src/connections/agent/agent-permissions.ts
 msgid "本地脚本"
 msgstr "本地脚本"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "本地行情压缩，可关"
+msgstr "本地行情压缩，可关"
 
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "本地路径，或 github:owner/repo#ref"
@@ -21900,8 +21900,8 @@ msgid "本机服务已退出"
 msgstr "本机服务已退出"
 
 #: src/shell/settings/TradeArchiveSettings.tsx
-msgid "本机服务开着就一直录选中的 OKX 永续的公开逐笔，断线、重启后自动补缺口；足迹图、CVD、成交量分布、All Prices、市场统计打开就有历史"
-msgstr "本机服务开着就一直录选中的 OKX 永续的公开逐笔，断线、重启后自动补缺口；足迹图、CVD、成交量分布、All Prices、市场统计打开就有历史"
+msgid "本机服务开着就录所选永续逐笔"
+msgstr "本机服务开着就录所选永续逐笔"
 
 #: src/connections/service/local-service.ts
 #: src/connections/service/service-link.ts
@@ -21929,6 +21929,10 @@ msgstr "本机服务断线"
 msgctxt "tooltip"
 msgid "本机服务有没有连上，和它的版本"
 msgstr "本机服务有没有连上，和它的版本"
+
+#: src/shell/connections/AshareRoutingPane.tsx
+msgid "本机服务未装配 A 股数据源"
+msgstr "本机服务未装配 A 股数据源"
 
 #: src/analysis/adapters/AuctionDeskView.tsx
 msgid "本机服务没存到 09:25 的最终竞价，开盘价不知道，不拿更早的指示价顶；收盘定稿后按日线的开盘价补上"
@@ -21959,17 +21963,9 @@ msgstr "本机服务没有接受这次修改"
 msgid "本机服务没有数据目录，不录逐笔。"
 msgstr "本机服务没有数据目录，不录逐笔。"
 
-#: src/shell/settings/ReplaySettingsPage.tsx
-msgid "本机服务没有数据目录，历史只放在内存里，重启就没了；清空不适用。"
-msgstr "本机服务没有数据目录，历史只放在内存里，重启就没了；清空不适用。"
-
 #: src/shell/settings/RefreshSettingsPage.tsx
 msgid "本机服务没有数据目录：设置只在这次运行里有效"
 msgstr "本机服务没有数据目录：设置只在这次运行里有效"
-
-#: src/shell/settings/NetworkSettingsPage.tsx
-msgid "本机服务没有数据目录：这个设置只在这次运行里有效，重启就回到跟随系统"
-msgstr "本机服务没有数据目录：这个设置只在这次运行里有效，重启就回到跟随系统"
 
 #: src/shell/agents/handover-model.ts
 msgid "本机服务没有答回来"
@@ -21983,10 +21979,6 @@ msgstr "本机服务没有答复。"
 #: src/connections/service/engine.ts
 msgid "本机服务没有给出回测记录"
 msgstr "本机服务没有给出回测记录"
-
-#: src/shell/connections/AshareRoutingPane.tsx
-msgid "本机服务没有装配 A 股数据源（开发入口设了 KATANA_ASHARE=off 时就是这样）。"
-msgstr "本机服务没有装配 A 股数据源（开发入口设了 KATANA_ASHARE=off 时就是这样）。"
 
 #. js-lingui-explicit-id
 #: packages/service/src/monitor/service.ts
@@ -22077,15 +22069,6 @@ msgstr "本机服务的回答看不懂"
 #: src/analysis/UserPageView.tsx
 msgid "本机服务的连接里没有数据集 {0}。"
 msgstr "本机服务的连接里没有数据集 {0}。"
-
-#: src/shell/settings/NetworkSettingsPage.tsx
-msgid "本机服务连交易所（OKX、币安）用的网络代理，行情与账户共用。跟随系统会读系统的代理设置（桌面版）或环境变量 HTTPS_PROXY"
-msgstr "本机服务连交易所（OKX、币安）用的网络代理，行情与账户共用。跟随系统会读系统的代理设置（桌面版）或环境变量 HTTPS_PROXY"
-
-#: src/shell/settings/settings-pages.ts
-msgctxt "tooltip"
-msgid "本机服务连交易所（OKX、币安）用的网络代理：跟随系统、不用代理或自定义（HTTP / SOCKS5、主机、端口、用户名、密码），能先测试再保存"
-msgstr "本机服务连交易所（OKX、币安）用的网络代理：跟随系统、不用代理或自定义（HTTP / SOCKS5、主机、端口、用户名、密码），能先测试再保存"
 
 #: src/shell/connections/ConnectionList.tsx
 msgid "本机服务里没有这个数据源的配置，测不了。"
@@ -22270,8 +22253,8 @@ msgid "权限变了，待确认"
 msgstr "权限变了，待确认"
 
 #: src/shell/settings/PackDetail.tsx
-msgid "权限变了，待确认：这个扩展现在要的权限比你确认过的多，没有装载。新的网络域名："
-msgstr "权限变了，待确认：这个扩展现在要的权限比你确认过的多，没有装载。新的网络域名："
+msgid "权限变了，未装载。新的网络域名："
+msgstr "权限变了，未装载。新的网络域名："
 
 #: src/workspace/store.ts
 msgid "权限被收回"
@@ -22377,6 +22360,11 @@ msgstr "来源重点"
 #: src/shell/connections/CapabilityTable.tsx
 msgid "来自"
 msgstr "来自"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "来自已装扩展的配色"
+msgstr "来自已装扩展的配色"
 
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "极度恐慌"
@@ -22613,11 +22601,6 @@ msgstr "查画图工具、指标、命令、布局、工作区、周期、设置
 #: src/shell/settings/AboutSettingsPage.tsx
 msgid "查看"
 msgstr "查看"
-
-#: src/shell/settings/settings-pages.ts
-msgctxt "tooltip"
-msgid "查看 GitHub 上有没有新版和更新说明；只提示，不会自动下载或安装"
-msgstr "查看 GitHub 上有没有新版和更新说明；只提示，不会自动下载或安装"
 
 #: src/shell/agents/today-tasks.ts
 msgid "查看全部"
@@ -22879,6 +22862,11 @@ msgstr "梯队完整度"
 #: src/shell/connections/sources-transfer-texts.ts
 msgid "检查中"
 msgstr "检查中"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "检查新版，只提示不自动安装"
+msgstr "检查新版，只提示不自动安装"
 
 #: src/shell/settings/AboutSettingsPage.tsx
 #: src/shell/settings/settings-pages.ts
@@ -23517,11 +23505,6 @@ msgstr "正在测试…"
 msgid "正在用"
 msgstr "正在用"
 
-#: src/shell/settings/RenderingSettingsPage.tsx
-msgctxt "tooltip"
-msgid "正在用软件渲染，画面会卡。请检查显卡驱动和浏览器的硬件加速开关。"
-msgstr "正在用软件渲染，画面会卡。请检查显卡驱动和浏览器的硬件加速开关。"
-
 #: src/shell/settings/PacksSettingsPage.tsx
 msgid "正在登记…"
 msgstr "正在登记…"
@@ -23748,6 +23731,11 @@ msgstr "每个情绪周期阶段出现几段、平均几天、最长几天，与
 msgid "每个题材一条跑道，涨停个股按封板时刻排列：拖动时间回看当时哪个题材涨停最多、龙头是谁、之后有没有新增涨停；每条附最近 5 天的涨停只数"
 msgstr "每个题材一条跑道，涨停个股按封板时刻排列：拖动时间回看当时哪个题材涨停最多、龙头是谁、之后有没有新增涨停；每条附最近 5 天的涨停只数"
 
+#: src/shell/connections/ProbeMatrix.tsx
+msgctxt "tooltip"
+msgid "每分钟上限与一次只数"
+msgstr "每分钟上限与一次只数"
+
 #: src/shell/settings/McpTokens.tsx
 msgid "每分钟上限按令牌算，改了立即生效，0 是不限；超过的调用回 429，并告诉 Agent 等几秒再试。"
 msgstr "每分钟上限按令牌算，改了立即生效，0 是不限；超过的调用回 429，并告诉 Agent 等几秒再试。"
@@ -23830,9 +23818,18 @@ msgstr "每次都触发"
 msgid "每种内置语言最多改 {MAX_OVERRIDES_PER_LOCALE, plural, other {# 条}}，有 {rejected, plural, other {# 条}}没存。改得多就「新建语言」，整套存起来没有这个上限。"
 msgstr "每种内置语言最多改 {MAX_OVERRIDES_PER_LOCALE, plural, other {# 条}}，有 {rejected, plural, other {# 条}}没存。改得多就「新建语言」，整套存起来没有这个上限。"
 
+#: src/shell/connections/AshareRoutingPane.tsx
+msgid "每种数据单独选数据源，取不到写明原因"
+msgstr "每种数据单独选数据源，取不到写明原因"
+
 #: src/shell/connections/PaperRateFields.tsx
 msgid "每笔最低佣金"
 msgstr "每笔最低佣金"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "每类声音单独开关和试听"
+msgstr "每类声音单独开关和试听"
 
 #: src/shell/settings/PageEditor.tsx
 msgid "每组自带行数；可再加数值的平均、最大、最小。"
@@ -23861,6 +23858,15 @@ msgstr "每股收益超预期"
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "每股收益预期"
 msgstr "每股收益预期"
+
+#: src/shell/connections/DatasetSourcesPane.tsx
+msgid "每项只有一个来源"
+msgstr "每项只有一个来源"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "每项数据选数据源"
+msgstr "每项数据选数据源"
 
 #: src/analysis/adapters/TurnoverForecastView.tsx
 msgid "比上一交易日"
@@ -23970,16 +23976,6 @@ msgstr "毛利率"
 #: src/connections/agent/alice-sim.ts
 msgid "毛利率 {0}，净利率 {1}。"
 msgstr "毛利率 {0}，净利率 {1}。"
-
-#: src/shell/settings/settings-pages.ts
-msgctxt "tooltip"
-msgid "毛玻璃变成实色；系统开了降低透明度时一直是实色，Console 本来就没有玻璃"
-msgstr "毛玻璃变成实色；系统开了降低透明度时一直是实色，Console 本来就没有玻璃"
-
-#: src/shell/settings/AppearanceSettingsPage.tsx
-msgctxt "tooltip"
-msgid "毛玻璃变成实色。系统开了「降低透明度」时不管这里怎么设都是实色；Console 本来就没有玻璃。"
-msgstr "毛玻璃变成实色。系统开了「降低透明度」时不管这里怎么设都是实色；Console 本来就没有玻璃。"
 
 #: src/shell/trade-review/TradeReview.tsx
 msgid "毛盈亏"
@@ -24132,8 +24128,8 @@ msgid "没复制上：浏览器不让写剪贴板"
 msgstr "没复制上：浏览器不让写剪贴板"
 
 #: src/shell/settings/TranslationsSettingsPage.tsx
-msgid "没存下来：浏览器的存储写不进去（空间满了或被禁用了）。改动还没生效，可以再试一次。"
-msgstr "没存下来：浏览器的存储写不进去（空间满了或被禁用了）。改动还没生效，可以再试一次。"
+msgid "没存下来：存储写不进去，请重试"
+msgstr "没存下来：存储写不进去，请重试"
 
 #: src/analysis/adapters/AuctionDeskView.tsx
 msgid "没存到 09:25 的竞价结果（最后一份 {missedAt}，那时委托没撮合）"
@@ -24189,8 +24185,8 @@ msgid "没封住 {0} 只"
 msgstr "没封住 {0} 只"
 
 #: src/shell/settings/TranslationsSettingsPage.tsx
-msgid "没建成：浏览器的存储写不进去（空间满了或被禁用了）。可以再试一次。"
-msgstr "没建成：浏览器的存储写不进去（空间满了或被禁用了）。可以再试一次。"
+msgid "没建成：存储写不进去，请重试"
+msgstr "没建成：存储写不进去，请重试"
 
 #: src/shell/settings/VoiceSettings.tsx
 msgctxt "tooltip"
@@ -24364,6 +24360,10 @@ msgstr "没有可用的保险箱：保存代理的用户名和密码需要桌面
 #: src/shell/workspace/SavedViewOption.tsx
 msgid "没有可用的品种"
 msgstr "没有可用的品种"
+
+#: src/shell/settings/VoiceSettings.tsx
+msgid "没有可用语音，请安装语音引擎后重开浏览器"
+msgstr "没有可用语音，请安装语音引擎后重开浏览器"
 
 #: src/workspace/store.ts
 msgid "没有可重做的"
@@ -25010,6 +25010,10 @@ msgstr "没装上"
 msgid "没装上：连不上本机服务"
 msgstr "没装上：连不上本机服务"
 
+#: src/shell/settings/VoiceSettings.tsx
+msgid "没装中文语音：在系统设置里添加后重开浏览器"
+msgstr "没装中文语音：在系统设置里添加后重开浏览器"
+
 #. placeholder {0}: missed.length
 #: src/analysis/adapters/MinuteReplayView.tsx
 msgid "没触发 · {0} 只"
@@ -25205,14 +25209,6 @@ msgstr "浏览器拒绝了通知：在浏览器的网站设置里允许以后再
 #: src/shell/alerts/AlertToasts.tsx
 msgid "浏览器要页面先被点过才让出声：在页面任意处点一下或按一个键。刚才的 {0} 条没有念。"
 msgstr "浏览器要页面先被点过才让出声：在页面任意处点一下或按一个键。刚才的 {0} 条没有念。"
-
-#: src/shell/settings/VoiceSettings.tsx
-msgid "浏览器要页面先被点过才让出声（自动播放限制）。在页面任意处点一下或按一个键就行；在那之前来的提醒不补念。"
-msgstr "浏览器要页面先被点过才让出声（自动播放限制）。在页面任意处点一下或按一个键就行；在那之前来的提醒不补念。"
-
-#: src/shell/settings/VoiceSettings.tsx
-msgid "浏览器还没报来语音列表。一直是空的，说明系统里没装语音：Linux 要装 speech-dispatcher 一类的语音引擎；装好后重开浏览器。"
-msgstr "浏览器还没报来语音列表。一直是空的，说明系统里没装语音：Linux 要装 speech-dispatcher 一类的语音引擎；装好后重开浏览器。"
 
 #: src/workspace/pane/FloatingPane.tsx
 msgid "浮窗被拦截，请允许此站点打开弹窗"
@@ -25972,10 +25968,6 @@ msgstr "炸过"
 msgid "炸过板、当时是否封住不明的 {0} 只"
 msgstr "炸过板、当时是否封住不明的 {0} 只"
 
-#: src/shell/connections/SourceProbePane.tsx
-msgid "点「重新检测」：本机服务把这个连接配置里的每个数据集真取一次（按配置的 rpm 排队），记下行数、耗时和错误原文。"
-msgstr "点「重新检测」：本机服务把这个连接配置里的每个数据集真取一次（按配置的 rpm 排队），记下行数、耗时和错误原文。"
-
 #: src/ui/MarkCounter.tsx
 msgid "点一下到下一处，按住 Shift 点到上一处"
 msgstr "点一下到下一处，按住 Shift 点到上一处"
@@ -25983,6 +25975,10 @@ msgstr "点一下到下一处，按住 Shift 点到上一处"
 #: src/shell/Gate.tsx
 msgid "点一下水面，喂鱼"
 msgstr "点一下水面，喂鱼"
+
+#: src/shell/settings/VoiceSettings.tsx
+msgid "点一下页面才能出声"
+msgstr "点一下页面才能出声"
 
 #: src/analysis/adapters/BoardQuadrantView.tsx
 msgid "点一个板块，看它走过的路和里面的票"
@@ -26032,6 +26028,10 @@ msgstr "点板块，看资金流入哪些个股"
 #: src/shell/menus/SymbolSearch.tsx
 msgid "点资产左边的星收藏它，之后打开「只看收藏」就只列收藏的品种。"
 msgstr "点资产左边的星收藏它，之后打开「只看收藏」就只列收藏的品种。"
+
+#: src/shell/connections/SourceProbePane.tsx
+msgid "点重新检测，逐项取数记结果"
+msgstr "点重新检测，逐项取数记结果"
 
 #: src/ui/loading-texts.ts
 msgid "点重试 · {source} 10 秒无回应"
@@ -26107,6 +26107,11 @@ msgstr "版本 {0}"
 #: src/shell/settings/MenuVersionInfo.tsx
 msgid "版本信息"
 msgstr "版本信息"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "版本号与构建类型"
+msgstr "版本号与构建类型"
 
 #: src/connections/connect/connection-view.ts
 msgid "版本对不上"
@@ -26251,10 +26256,6 @@ msgstr "现在是盘后固定价格交易时段（15:05–15:30），按固定�
 msgid "service.qmt.notCancellable"
 msgstr "现在是集合竞价不能撤单的时段（开盘 09:20–09:30、收盘 14:57–15:00）"
 
-#: src/shell/connections/DatasetSourcesPane.tsx
-msgid "现在每个数据集都只有一个来源，没有要选的。"
-msgstr "现在每个数据集都只有一个来源，没有要选的。"
-
 #: src/analysis/adapters/BoardRelayView.tsx
 msgid "现在没人领"
 msgstr "现在没人领"
@@ -26291,8 +26292,8 @@ msgid "service.okx.scope"
 msgstr "现货 + 永续"
 
 #: src/shell/connections/PaperAccountForm.tsx
-msgid "现货 0.08% / 0.10%，永续 0.02% / 0.05%（OKX 普通用户，挂单 / 吃单）"
-msgstr "现货 0.08% / 0.10%，永续 0.02% / 0.05%（OKX 普通用户，挂单 / 吃单）"
+msgid "现货 0.08%/0.10%，永续 0.02%/0.05%（挂单/吃单）"
+msgstr "现货 0.08%/0.10%，永续 0.02%/0.05%（挂单/吃单）"
 
 #. js-lingui-explicit-id
 #: packages/service/src/trading/ops.ts
@@ -26385,6 +26386,10 @@ msgstr "用户"
 #: src/shell/settings/NetworkSettingsPage.tsx
 msgid "用户名"
 msgstr "用户名"
+
+#: src/shell/settings/NetworkSettingsPage.tsx
+msgid "用户名密码读不出，请重新填写"
+msgstr "用户名密码读不出，请重新填写"
 
 #: src/shell/settings/TranslationEditor.tsx
 msgid "用户译文"
@@ -26518,6 +26523,10 @@ msgstr "登记了什么"
 msgid "登记场所"
 msgstr "登记场所"
 
+#: src/shell/connections/CustomVenues.tsx
+msgid "登记场所代码（3–16 位大写字母或数字）"
+msgstr "登记场所代码（3–16 位大写字母或数字）"
+
 #: src/connections/sources/custom-source-state.ts
 msgid "登记时的一致性检查没有通过"
 msgstr "登记时的一致性检查没有通过"
@@ -26596,16 +26605,6 @@ msgstr "监控通知格只在看板里用：编辑布局，在组件库里添加
 msgid "监管"
 msgstr "监管"
 
-#: src/shell/settings/settings-pages.ts
-msgctxt "tooltip"
-msgid "盖在当前主题上的一套颜色，来自已装的扩展；没有扩展带配色时这里选不了"
-msgstr "盖在当前主题上的一套颜色，来自已装的扩展；没有扩展带配色时这里选不了"
-
-#: src/shell/settings/AppearanceSettingsPage.tsx
-msgctxt "tooltip"
-msgid "盖在当前主题上的一套颜色，来自已装的扩展；选「无」回到主题自己的颜色。"
-msgstr "盖在当前主题上的一套颜色，来自已装的扩展；选「无」回到主题自己的颜色。"
-
 #: src/analysis/adapters/AuctionDeskView.tsx
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/analysis/board.ts
@@ -26632,16 +26631,6 @@ msgstr "盘中取分钟线的间隔"
 #: src/shell/settings/RefreshSettingsPage.tsx
 msgid "盘中取实时行情的间隔"
 msgstr "盘中取实时行情的间隔"
-
-#: src/shell/settings/settings-pages.ts
-msgctxt "tooltip"
-msgid "盘中多久取一次 A 股分钟线，3 到 60 秒，默认 10 秒"
-msgstr "盘中多久取一次 A 股分钟线，3 到 60 秒，默认 10 秒"
-
-#: src/shell/settings/settings-pages.ts
-msgctxt "tooltip"
-msgid "盘中多久取一次 A 股实时行情，3 到 60 秒，默认 5 秒"
-msgstr "盘中多久取一次 A 股实时行情，3 到 60 秒，默认 5 秒"
 
 #: src/analysis/adapters/NextSealView.tsx
 msgid "盘中封单还会变，收盘后再看更准"
@@ -27681,6 +27670,10 @@ msgctxt "tooltip"
 msgid "管理本机工作区，导入或导出当前选择的工作区。"
 msgstr "管理本机工作区，导入或导出当前选择的工作区。"
 
+#: src/shell/connections/ConnectionsDialog.tsx
+msgid "管理行情、账户与 Agent 连接"
+msgstr "管理行情、账户与 Agent 连接"
+
 #: src/analysis/financials-model.ts
 msgid "管理费用"
 msgstr "管理费用"
@@ -27688,10 +27681,6 @@ msgstr "管理费用"
 #: src/shell/connections/LocalServiceStatus.tsx
 msgid "管理连接…"
 msgstr "管理连接…"
-
-#: src/shell/connections/ConnectionsDialog.tsx
-msgid "管理连接（行情和交易账户）和连到界面的 Agent，改动即时生效。"
-msgstr "管理连接（行情和交易账户）和连到界面的 Agent，改动即时生效。"
 
 #: src/analysis/formula-texts.ts
 msgid "箱体突破预备"
@@ -27764,10 +27753,6 @@ msgstr "系统的语音引擎没能出声（{0}）"
 #: src/shell/settings/settings-pages.ts
 msgid "系统通知"
 msgstr "系统通知"
-
-#: src/shell/settings/VoiceSettings.tsx
-msgid "系统里没装中文语音，现在念英文句子。要念中文：Windows 在「设置 › 时间和语言 › 语音」添加中文语音，macOS 在「系统设置 › 辅助功能 › 朗读内容」下载中文语音；装好后重开浏览器。"
-msgstr "系统里没装中文语音，现在念英文句子。要念中文：Windows 在「设置 › 时间和语言 › 语音」添加中文语音，macOS 在「系统设置 › 辅助功能 › 朗读内容」下载中文语音；装好后重开浏览器。"
 
 #. js-lingui-explicit-id
 #: packages/desktop/src/master-key.ts
@@ -28044,11 +28029,6 @@ msgstr "绘图"
 msgid "绘图太多，存不下了"
 msgstr "绘图太多，存不下了"
 
-#: src/shell/settings/AppearanceSettingsPage.tsx
-msgctxt "tooltip"
-msgid "给做翻译的人：开了以后界面语言里多一个「文案 id」，选它每段文字都显示成对应的文案 id（⟦#ab12cd⟧ 或 ⟦study.rsi.title⟧），看得出每段字是哪一条文案。"
-msgstr "给做翻译的人：开了以后界面语言里多一个「文案 id」，选它每段文字都显示成对应的文案 id（⟦#ab12cd⟧ 或 ⟦study.rsi.title⟧），看得出每段字是哪一条文案。"
-
 #: src/agent/ops.ts
 msgid "给成交 {id} 写备注"
 msgstr "给成交 {id} 写备注"
@@ -28149,6 +28129,11 @@ msgstr "编辑自建页面"
 #: src/shell/settings/TranslationEditor.tsx
 msgid "编辑译文"
 msgstr "编辑译文"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "编辑译文，支持导入导出"
+msgstr "编辑译文，支持导入导出"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts
@@ -28350,13 +28335,13 @@ msgstr "网页"
 msgid "网页格只在看板里用：编辑布局，在组件库里添加「网页」。"
 msgstr "网页格只在看板里用：编辑布局，在组件库里添加「网页」。"
 
+#: src/shell/connections/ConnectionList.tsx
+msgid "网页版不能存 API Key，请用桌面版"
+msgstr "网页版不能存 API Key，请用桌面版"
+
 #: src/shell/connections/ConnectionForm.tsx
 msgid "网页版存不了 API Key：密钥要交给本机服务加密保存。请用桌面版打开 KATANA。"
 msgstr "网页版存不了 API Key：密钥要交给本机服务加密保存。请用桌面版打开 KATANA。"
-
-#: src/shell/connections/ConnectionList.tsx
-msgid "网页版存不了 API Key：密钥要交给本机服务加密保存。请用桌面版打开 KATANA。看行情不受影响。"
-msgstr "网页版存不了 API Key：密钥要交给本机服务加密保存。请用桌面版打开 KATANA。看行情不受影响。"
 
 #: src/analysis/user-page-columns.ts
 msgctxt "单位"
@@ -28972,14 +28957,10 @@ msgid "菜单"
 msgstr "菜单"
 
 #: src/shell/settings/AppearanceSettingsPage.tsx
-msgctxt "tooltip"
-msgid "菜单、按钮、标签。关了显示中文原文，提示和新建的名字不受影响。"
-msgstr "菜单、按钮、标签。关了显示中文原文，提示和新建的名字不受影响。"
-
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"
-msgid "菜单、按钮、标签照界面语言显示；关了这一类显示中文原文，其余照当前语言"
-msgstr "菜单、按钮、标签照界面语言显示；关了这一类显示中文原文，其余照当前语言"
+msgid "菜单、按钮、标签跟随界面语言"
+msgstr "菜单、按钮、标签跟随界面语言"
 
 #: src/analysis/financials-model.ts
 msgid "营业利润"
@@ -29235,6 +29216,11 @@ msgstr "行情通道连接中"
 msgid "行情间隔"
 msgstr "行情间隔"
 
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "行情间隔（3–60 秒，默认 5 秒）"
+msgstr "行情间隔（3–60 秒，默认 5 秒）"
+
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/alpaca/manager.ts
 msgid "service.alpaca.envMismatch"
@@ -29270,8 +29256,8 @@ msgid "补录资金流水"
 msgstr "补录资金流水"
 
 #: src/shell/settings/TradeArchiveSettings.tsx
-msgid "补满 30 天约下载 9 GB、要五天半，服务开着才补，关了下次接着补"
-msgstr "补满 30 天约下载 9 GB、要五天半，服务开着才补，关了下次接着补"
+msgid "补满 30 天约 9 GB、五天半"
+msgstr "补满 30 天约 9 GB、五天半"
 
 #: src/shell/settings/TradeArchiveSettings.tsx
 msgid "补满保留的 {days} 天"
@@ -29349,10 +29335,6 @@ msgstr "要 {0} 根"
 #: src/shell/connections/SourcesImport.tsx
 msgid "要 token（文件里不带）"
 msgstr "要 token（文件里不带）"
-
-#: src/shell/connections/ImportPreview.tsx
-msgid "要 token（配置里不带，载入后在下面的 Token 框里填）"
-msgstr "要 token（配置里不带，载入后在下面的 Token 框里填）"
 
 #: src/connections/agent/alice-sim.ts
 msgid "要不要把成交量也画上？"
@@ -29940,6 +29922,10 @@ msgstr "语言标签"
 msgid "语言标签，如 fr、pt-BR"
 msgstr "语言标签，如 fr、pt-BR"
 
+#: src/shell/settings/TranslationsSettingsPage.tsx
+msgid "语言标签如 fr、pt-BR、ja"
+msgstr "语言标签如 fr、pt-BR、ja"
+
 #: src/shell/settings/VoiceSettings.tsx
 msgid "语速"
 msgstr "语速"
@@ -30056,11 +30042,6 @@ msgstr "请求体太大"
 #: packages/service/src/credential-admin.ts
 msgid "service.admin.needJson"
 msgstr "请求体要是 application/json"
-
-#: src/shell/connections/ProbeMatrix.tsx
-msgctxt "tooltip"
-msgid "请求口限频（每分钟最多几次）与一次最多几只；本机的源没有限频"
-msgstr "请求口限频（每分钟最多几次）与一次最多几只；本机的源没有限频"
 
 #: src/shell/settings/VoiceSettings.tsx
 msgctxt "level"
@@ -30930,15 +30911,11 @@ msgstr "跟左边的格子合并"
 msgid "跟市场"
 msgstr "跟市场"
 
+#: src/shell/settings/AppearanceSettingsPage.tsx
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"
-msgid "跟市场（默认，A 股看板红涨绿跌、其余绿涨红跌），或者选定一种；选定后所有面板和图表一起换，买卖色跟着涨跌走，错误提示的红不变"
-msgstr "跟市场（默认，A 股看板红涨绿跌、其余绿涨红跌），或者选定一种；选定后所有面板和图表一起换，买卖色跟着涨跌走，错误提示的红不变"
-
-#: src/shell/settings/AppearanceSettingsPage.tsx
-msgctxt "tooltip"
-msgid "跟市场（默认）：A 股看板红涨绿跌，其余绿涨红跌。选了另外两项，所有面板和图表都照它换，逐笔成交与市场深度里的主动买、买盘跟着涨的颜色走；错误提示的红不变。"
-msgstr "跟市场（默认）：A 股看板红涨绿跌，其余绿涨红跌。选了另外两项，所有面板和图表都照它换，逐笔成交与市场深度里的主动买、买盘跟着涨的颜色走；错误提示的红不变。"
+msgid "跟市场（默认）或选定一种"
+msgstr "跟市场（默认）或选定一种"
 
 #: src/time/zone-list.ts
 msgid "跟电脑一致"
@@ -30988,11 +30965,6 @@ msgstr "跟随屏幕"
 msgid "跟随界面"
 msgstr "跟随界面"
 
-#: src/shell/settings/settings-pages.ts
-msgctxt "tooltip"
-msgid "跟随界面、中文或 English；告诉 Agent 回复你时用哪种语言，不改界面"
-msgstr "跟随界面、中文或 English；告诉 Agent 回复你时用哪种语言，不改界面"
-
 #: src/shell/settings/AppearanceSettingsPage.tsx
 #: src/shell/settings/NetworkSettingsPage.tsx
 msgid "跟随系统"
@@ -31000,13 +30972,13 @@ msgstr "跟随系统"
 
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"
-msgid "跟随系统、简体中文或 English；跟随系统时按浏览器的语言，认不出的用中文"
-msgstr "跟随系统、简体中文或 English；跟随系统时按浏览器的语言，认不出的用中文"
+msgid "跟随系统、中文或 English"
+msgstr "跟随系统、中文或 English"
 
 #: src/shell/settings/AppearanceSettingsPage.tsx
 msgctxt "tooltip"
-msgid "跟随系统时按浏览器的语言，认不出的用中文。切换不刷新页面。"
-msgstr "跟随系统时按浏览器的语言，认不出的用中文。切换不刷新页面。"
+msgid "跟随系统语言，不刷新页面"
+msgstr "跟随系统语言，不刷新页面"
 
 #: src/shell/alerts/AlertDialog.tsx
 msgid "跟随设置"
@@ -31084,6 +31056,11 @@ msgstr "轮到谁"
 #: src/shell/connections/CapabilityTable.tsx
 msgid "轮询，间隔 {0} 秒"
 msgstr "轮询，间隔 {0} 秒"
+
+#: src/shell/settings/RenderingSettingsPage.tsx
+msgctxt "tooltip"
+msgid "软件渲染，画面会卡，请检查显卡驱动"
+msgstr "软件渲染，画面会卡，请检查显卡驱动"
 
 #: src/shell/settings/AboutSettingsPage.tsx
 #: src/shell/settings/settings-pages.ts
@@ -31698,6 +31675,10 @@ msgstr "还没有可算的交易日"
 msgid "还没有哪个题材有 2 只涨停"
 msgstr "还没有哪个题材有 2 只涨停"
 
+#: src/shell/settings/MenuSettingsPage.tsx
+msgid "还没有固定面板，点图钉固定（最多 6 个）"
+msgstr "还没有固定面板，点图钉固定（最多 6 个）"
+
 #: src/shell/workspace/MyStuff.tsx
 msgid "还没有图表模板。在图表顶栏「图表模板」里点「另存为新模板」。"
 msgstr "还没有图表模板。在图表顶栏「图表模板」里点「另存为新模板」。"
@@ -31741,15 +31722,6 @@ msgstr "还没有当天的市场情绪"
 msgid "还没有扩展包"
 msgstr "还没有扩展包"
 
-#: src/shell/settings/AppearanceSettingsPage.tsx
-msgctxt "tooltip"
-msgid "还没有扩展带配色；在「设置 › 扩展」里装带配色的扩展后，这里就能选。"
-msgstr "还没有扩展带配色；在「设置 › 扩展」里装带配色的扩展后，这里就能选。"
-
-#: src/shell/connections/SourcesTransferPane.tsx
-msgid "还没有按配置接的数据源：在「连接 › 行情数据 › 添加 › 其他 › 自定义 API」里加，或导入别人分享的配置包。"
-msgstr "还没有按配置接的数据源：在「连接 › 行情数据 › 添加 › 其他 › 自定义 API」里加，或导入别人分享的配置包。"
-
 #: src/shell/settings/TradeArchiveSettings.tsx
 msgid "还没有收到成交"
 msgstr "还没有收到成交"
@@ -31766,9 +31738,13 @@ msgstr "还没有收藏的模板：点卡片名字右边的星收藏"
 msgid "还没有数"
 msgstr "还没有数"
 
+#: src/shell/connections/SourcesTransferPane.tsx
+msgid "还没有数据源，去添加或导入配置包"
+msgstr "还没有数据源，去添加或导入配置包"
+
 #: src/shell/connections/DatasetSourcesPane.tsx
-msgid "还没有能取的数据集：连上「A 股公开数据」或按配置接一个数据源以后，这里一行一个数据集。"
-msgstr "还没有能取的数据集：连上「A 股公开数据」或按配置接一个数据源以后，这里一行一个数据集。"
+msgid "还没有数据集，连上数据源后显示"
+msgstr "还没有数据集，连上数据源后显示"
 
 #: src/shell/settings/PagesSettingsPage.tsx
 msgid "还没有自建页面"
@@ -31782,6 +31758,11 @@ msgstr "还没有资讯"
 #: packages/service/src/exchanges/alpaca/index.ts
 msgid "service.alpaca.notConfigured"
 msgstr "还没有配置 Alpaca 的密钥：到「连接」里添加"
+
+#: src/shell/settings/AppearanceSettingsPage.tsx
+msgctxt "tooltip"
+msgid "还没有配色扩展，去扩展里安装"
+msgstr "还没有配色扩展，去扩展里安装"
 
 #: src/shell/connections/SourceProbePane.tsx
 msgid "还没检测过"
@@ -32074,10 +32055,6 @@ msgstr "这不是模拟盘账户"
 msgid "ledger.account.notPaper"
 msgstr "这不是模拟盘账户，不能重置"
 
-#: src/shell/settings/TranslationsSettingsPage.tsx
-msgid "这不是语言标签，写成 fr、pt-BR、ja 这样（BCP 47）"
-msgstr "这不是语言标签，写成 fr、pt-BR、ja 这样（BCP 47）"
-
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/account-admin.ts
 msgid "service.exchange.wrongProvider"
@@ -32186,10 +32163,6 @@ msgstr "这个工作区没有图可以放新画的线，先加一张图再接受
 msgid "这个工作区的模板已经没有了"
 msgstr "这个工作区的模板已经没有了"
 
-#: src/shell/settings/MenuSettingsPage.tsx
-msgid "这个工作区还没有固定到顶栏的面板。在顶栏「新建」里打开面板目录，点面板右边的图钉固定，最多 6 个。"
-msgstr "这个工作区还没有固定到顶栏的面板。在顶栏「新建」里打开面板目录，点面板右边的图钉固定，最多 6 个。"
-
 #: src/workspace/close/CloseConfirmDialog.tsx
 msgid "这个工作区里有 {count} 个面板改过设置、加了指标或画了图，关掉以后这些改动都没了。"
 msgstr "这个工作区里有 {count} 个面板改过设置、加了指标或画了图，关掉以后这些改动都没了。"
@@ -32197,10 +32170,6 @@ msgstr "这个工作区里有 {count} 个面板改过设置、加了指标或画
 #: src/analysis/pine/session-stats.ts
 msgid "这个市场全天交易，几乎没有缺口"
 msgstr "这个市场全天交易，几乎没有缺口"
-
-#: src/shell/settings/PackDetail.tsx
-msgid "这个扩展带代码部件：它能读到的数据，浏览器无法完全阻止它传出去，装之前要信得过作者。"
-msgstr "这个扩展带代码部件：它能读到的数据，浏览器无法完全阻止它传出去，装之前要信得过作者。"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/journal-and-batches.ts
@@ -32507,11 +32476,6 @@ msgstr "这份跟导出时不一样（包里的文件后来改过），按现在
 #: src/analysis/adapters/BullHistoryView.tsx
 msgid "这几个筛选下没有票：换个年份、月份、题材，或放回筛掉的板块标签"
 msgstr "这几个筛选下没有票：换个年份、月份、题材，或放回筛掉的板块标签"
-
-#. placeholder {0}: (made.ids ?? []).join('、')
-#: src/shell/connections/SourcesExport.tsx
-msgid "这几份的 YAML 读不懂，先在编辑器里改好：{0}"
-msgstr "这几份的 YAML 读不懂，先在编辑器里改好：{0}"
 
 #: src/analysis/adapters/SpanScrub.tsx
 msgid "这几分钟没取到"
@@ -32877,10 +32841,6 @@ msgstr "这次确认没有对应的核对，或者核对完过了 {seconds} 秒�
 msgid "这次算了 {0} 秒"
 msgstr "这次算了 {0} 秒"
 
-#: src/shell/settings/SoundEventRows.tsx
-msgid "这段 {seconds} 秒，超过 {MAX_SOUND_SECONDS} 秒，没有导入"
-msgstr "这段 {seconds} 秒，超过 {MAX_SOUND_SECONDS} 秒，没有导入"
-
 #: src/shell/ReplayOrderDialog.tsx
 msgid "这段回放还没有开回放账户，先开一个才能照图上的价练。"
 msgstr "这段回放还没有开回放账户，先开一个才能照图上的价练。"
@@ -33036,24 +32996,24 @@ msgid "连不上本机服务"
 msgstr "连不上本机服务"
 
 #: src/shell/connections/ConnectionList.tsx
-msgid "连不上本机服务，保存的密钥删不掉，所以连接先留着。"
-msgstr "连不上本机服务，保存的密钥删不掉，所以连接先留着。"
+msgid "连不上本机服务，删不掉配置和 token"
+msgstr "连不上本机服务，删不掉配置和 token"
 
 #: src/shell/connections/ConnectionList.tsx
-msgid "连不上本机服务，保存的路径删不掉，所以连接先留着。"
-msgstr "连不上本机服务，保存的路径删不掉，所以连接先留着。"
-
-#: src/shell/connections/ConnectionList.tsx
-msgid "连不上本机服务，数据源的配置和 token 删不掉，所以这一行先留着。"
-msgstr "连不上本机服务，数据源的配置和 token 删不掉，所以这一行先留着。"
+msgid "连不上本机服务，密钥删不掉"
+msgstr "连不上本机服务，密钥删不掉"
 
 #: src/shell/connections/SourceProbePane.tsx
 msgid "连不上本机服务，没有检测"
 msgstr "连不上本机服务，没有检测"
 
 #: src/shell/connections/ConnectionList.tsx
-msgid "连不上本机服务，测不了：请用桌面版打开 KATANA。"
-msgstr "连不上本机服务，测不了：请用桌面版打开 KATANA。"
+msgid "连不上本机服务，测不了，请用桌面版"
+msgstr "连不上本机服务，测不了，请用桌面版"
+
+#: src/shell/connections/ConnectionList.tsx
+msgid "连不上本机服务，路径删不掉"
+msgstr "连不上本机服务，路径删不掉"
 
 #. placeholder {0}: cause instanceof Error ? cause.message : String(cause)
 #: src/connections/agent/builtin-chat.ts
@@ -33122,6 +33082,11 @@ msgstr "连接…"
 #: src/shell/connections/ConnectionRow.tsx
 msgid "连接中"
 msgstr "连接中"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "连接交易所用的代理"
+msgstr "连接交易所用的代理"
 
 #: src/shell/agents/AgentInvite.tsx
 msgid "连接你的 Agent"
@@ -33331,10 +33296,6 @@ msgstr "选一个提供方"
 msgid "选一个数值字段"
 msgstr "选一个数值字段"
 
-#: src/shell/connections/SourceProbePane.tsx
-msgid "选一个数据源点「重新检测」：本机服务把它的每种数据真取一次，记下结果、耗时和错误原文。非交易时段的实时行情只验连通。"
-msgstr "选一个数据源点「重新检测」：本机服务把它的每种数据真取一次，记下结果、耗时和错误原文。非交易时段的实时行情只验连通。"
-
 #: src/shell/settings/PageEditor.tsx
 msgid "选一个数据集"
 msgstr "选一个数据集"
@@ -33434,6 +33395,11 @@ msgstr "选择 .po 文件"
 msgid "选择一个面板"
 msgstr "选择一个面板"
 
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "选择告警发送渠道"
+msgstr "选择告警发送渠道"
+
 #: src/shell/connections/SourcesImport.tsx
 #: src/shell/settings/ImportCenter.tsx
 msgid "选择文件…"
@@ -33457,6 +33423,16 @@ msgstr "选择要导入的数据源配置"
 msgid "选择要导入的文件"
 msgstr "选择要导入的文件"
 
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "选提示音，点一下试听"
+msgstr "选提示音，点一下试听"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "选数据源：自动或指定一个"
+msgstr "选数据源：自动或指定一个"
+
 #: src/analysis/adapters/EventCalendarView.tsx
 msgid "选日期"
 msgstr "选日期"
@@ -33464,6 +33440,10 @@ msgstr "选日期"
 #: src/analysis/adapters/DateRangeField.tsx
 msgid "选日期区间"
 msgstr "选日期区间"
+
+#: src/shell/connections/DatasetSourcesPane.tsx
+msgid "选来源：自动或指定一个"
+msgstr "选来源：自动或指定一个"
 
 #. js-lingui-explicit-id
 #: packages/service/src/chat/route.ts
@@ -33571,6 +33551,11 @@ msgstr "选股分析"
 #: src/shell/settings/GeneralSettingsPage.tsx
 msgid "选过不再询问，现在直接关"
 msgstr "选过不再询问，现在直接关"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "逐个开关，关了只在打开时取数据"
+msgstr "逐个开关，关了只在打开时取数据"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -33776,10 +33761,6 @@ msgstr "配置里没有写任何数据集"
 msgid "配置里没有单独一行「id:」，改不了标识：先在编辑器里把 id 写成单独一行"
 msgstr "配置里没有单独一行「id:」，改不了标识：先在编辑器里把 id 写成单独一行"
 
-#: src/shell/connections/CustomVenues.tsx
-msgid "配置里的 venue 写内置的场所，或在这里登记自己的（大写字母开头，3 到 16 位大写字母与数字）。"
-msgstr "配置里的 venue 写内置的场所，或在这里登记自己的（大写字母开头，3 到 16 位大写字母与数字）。"
-
 #: src/shell/settings/packs-model.ts
 msgid "配色"
 msgstr "配色"
@@ -33850,6 +33831,10 @@ msgstr "重新检查"
 #: src/shell/connections/SourceProbePane.tsx
 msgid "重新检测"
 msgstr "重新检测"
+
+#: src/shell/connections/SourceProbePane.tsx
+msgid "重新检测：逐项取数，非交易时段只验连通"
+msgstr "重新检测：逐项取数，非交易时段只验连通"
 
 #: src/analysis/adapters/KeyNewsView.tsx
 msgid "重点"
@@ -34208,11 +34193,6 @@ msgstr "随单挂的买入单撤不掉，卖单成交后会再买回来，请到
 msgid "随应用分发的字体、图标和借用的开源代码，各自的出处与许可"
 msgstr "随应用分发的字体、图标和借用的开源代码，各自的出处与许可"
 
-#: src/shell/settings/settings-pages.ts
-msgctxt "tooltip"
-msgid "随应用分发的字体、图标和借用的开源代码，各自的出处与许可证"
-msgstr "随应用分发的字体、图标和借用的开源代码，各自的出处与许可证"
-
 #: src/shell/settings/AboutSettingsPage.tsx
 msgctxt "tooltip"
 msgid "随应用分发的第三方材料及其许可证，随应用打包。"
@@ -34258,6 +34238,10 @@ msgstr "需留意"
 #: packages/service/src/exchanges/alpaca/index.ts
 msgid "service.alpaca.note"
 msgstr "需要 Alpaca 的密钥（免费账户即可，模拟盘密钥也行）。默认 IEX 行情，只覆盖约 2.5% 的成交量，要全市场行情需订阅 SIP；盘口只有买一卖一，没有深度；成交不带主动方；历史按拆股调整；没有回放与下单"
+
+#: src/shell/connections/ImportPreview.tsx
+msgid "需要 token，在下方 Token 框填"
+msgstr "需要 token，在下方 Token 框填"
 
 #: src/analysis/cycle-tools.ts
 #: src/analysis/emotion-levels.ts
@@ -34305,6 +34289,11 @@ msgstr "面板、自选提醒直接改；补录、订单仍先问"
 #: src/workspace/store.ts
 msgid "面板不存在"
 msgstr "面板不存在"
+
+#: src/shell/settings/settings-pages.ts
+msgctxt "tooltip"
+msgid "面板与图表时区，默认跟电脑一致"
+msgstr "面板与图表时区，默认跟电脑一致"
 
 #: src/workspace/pane/PaneFrame.tsx
 msgid "面板名称"
@@ -34371,13 +34360,13 @@ msgid "顶层"
 msgstr "顶层"
 
 #: src/shell/settings/MenuSettingsPage.tsx
-msgid "顶栏上固定的面板：拖动左边的手柄排序（键盘：空格拿起、方向键移动、空格放下），眼睛按钮显示或隐藏。改了就生效，所有工作区共用。"
-msgstr "顶栏上固定的面板：拖动左边的手柄排序（键盘：空格拿起、方向键移动、空格放下），眼睛按钮显示或隐藏。改了就生效，所有工作区共用。"
+msgid "顶栏数字：未读数，最高 99+"
+msgstr "顶栏数字：未读数，最高 99+"
 
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"
-msgid "顶栏上固定的面板：拖动或用键盘排序、显示或隐藏，上方实时预览顶栏；所有工作区共用"
-msgstr "顶栏上固定的面板：拖动或用键盘排序、显示或隐藏，上方实时预览顶栏；所有工作区共用"
+msgid "顶栏显示未读数字，可静音"
+msgstr "顶栏显示未读数字，可静音"
 
 #: src/shell/workspace/workspace-tour.ts
 msgid "顶栏的「布局」把图表一键排成 1–9 张图。"
@@ -34970,17 +34959,12 @@ msgid "默认四条"
 msgstr "默认四条"
 
 #: src/shell/settings/TradeArchiveSettings.tsx
-msgid "默认开着，录 BTC、ETH、SOL 三个 USDT 永续，一天约占 32 MB"
-msgstr "默认开着，录 BTC、ETH、SOL 三个 USDT 永续，一天约占 32 MB"
+msgid "默认录 BTC、ETH、SOL 永续，约 32 MB/天"
+msgstr "默认录 BTC、ETH、SOL 永续，约 32 MB/天"
 
 #: src/shell/connections/AshareRoutingPane.tsx
 msgid "默认的 {name} 取不到：{reason}"
 msgstr "默认的 {name} 取不到：{reason}"
-
-#: src/shell/settings/settings-pages.ts
-msgctxt "tooltip"
-msgid "默认的工作区名、连接名等新建时起的名字，按界面语言显示（没改过名的才跟着变）；关了显示中文"
-msgstr "默认的工作区名、连接名等新建时起的名字，按界面语言显示（没改过名的才跟着变）；关了显示中文"
 
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"

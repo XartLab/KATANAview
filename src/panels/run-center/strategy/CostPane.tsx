@@ -211,7 +211,7 @@ export function CostView({
   const share = closed && closed.gt(0) ? `${grouped(dec(stats.cost).div(closed).times(100), 1)}%` : dash
   const headline = feeMode
     ? share === dash
-      ? t`手续费共 ${money(stats.fee)} ${currency}，没有已平仓的毛盈亏，不算占比`
+      ? t`手续费共 ${money(stats.fee)} ${currency}，无已平仓毛利，不算占比。`
       : t`手续费共 ${money(stats.fee)} ${currency}，占毛盈亏 ${share}`
     : conclusion.kind === 'few'
       ? t`只有 ${stats.count} 笔能算，不到 5 笔，先不下结论`
@@ -469,7 +469,7 @@ function OrderDetail({
             {` · ${ageText}`}
           </p>
           <p className="kc-cost-note">
-            {t`滑点 ${bps(order.stats.bps)} 基点 · 手续费 ${money(order.stats.fee)} ${currency} · 合 ${bps(order.stats.costBps)} 基点`}
+            {t`滑点 ${bps(order.stats.bps)} · 手续费 ${money(order.stats.fee)} ${currency} · 合计 ${bps(order.stats.costBps)} 基点`}
           </p>
         </>
       )}

@@ -87,7 +87,7 @@ test('两份导出成 ZIP（不含密钥）→ 删一份 → 导入：撞名的�
     .map((bytes) => strFromU8(bytes))
     .join('\n')
   expect(everything).not.toContain('SECRET123')
-  await expect(pane.getByRole('status')).toContainText('去掉了 1 项凭据')
+  await expect(pane.getByRole('status')).toContainText('去掉 1 项凭据')
 
   // 删掉其中一份
   const removed = await page.evaluate(

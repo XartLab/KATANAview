@@ -16,7 +16,7 @@ export function DerivativesWatchNotice() {
       <Led state="warn" label={t`强平记录不全`} />
       <p role="status">
         <Trans>
-          已常驻记录 {watching} / {total} 个永续的强平；超出的没开着图的时候不记
+          已常驻记录 {watching}/{total} 个永续强平
         </Trans>
       </p>
     </div>

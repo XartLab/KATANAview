@@ -142,9 +142,7 @@ export function KeptCompare({ current }: { current: KeptRun | null }) {
         ))}
       </div>
       {list.length === 0 && <p className="kc-backtest-note">{t`还没有能比的回测。`}</p>}
-      {kept.length === 0 && (
-        <p className="kc-backtest-note">{t`点「存下来比」留住这次结果，改完参数或脚本再跑，回这里并排看。`}</p>
-      )}
+      {kept.length === 0 && <p className="kc-backtest-note">{t`还没有存的回测，点「存下来比」。`}</p>}
       {shown.length > 1 && differs.length > 0 && (
         <p className="kc-bt-verdict" role="status" data-testid="kept-differs">
           {t`${differs.map((key) => nameOf[key]).join('、')}不一样，收益不能直接比。`}
