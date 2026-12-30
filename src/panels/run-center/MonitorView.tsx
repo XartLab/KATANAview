@@ -38,6 +38,8 @@ import {
 import type { EngineIdle } from './run-center-model'
 import { ENGINE_CREATE_URL } from './engine-guide'
 import { heldSize, type HeldUnits } from './held-size'
+import { useDirectoryView } from '../../connections/sources/data-sources'
+import type { EngineDirectory } from '../kit/engine-symbol'
 import { HeldSize } from './HeldSize'
 import { useMonitor } from './use-monitor'
 import './monitor.css'
@@ -378,7 +380,7 @@ function Instances({
 }
 
 // 引擎还会报告 entries_stopped、risk_paused 等状态。四态表无法表达时只在下面的实例明细显示原值。
-function strategyRow(instance: Instance, instruments: HeldUnits): MonitorStrategy[] {
+function strategyRow(instance: Instance, instruments: HeldUnits, directory: EngineDirectory): MonitorStrategy[] {
   const { state, id, account, symbols, position, budget } = instance
   if (state !== 'running' && state !== 'paused' && state !== 'stopped' && state !== 'error') return []
   return [
@@ -387,7 +389,8 @@ function strategyRow(instance: Instance, instruments: HeldUnits): MonitorStrateg
       name: id,
       account,
       symbol: symbols.join(' · '),
-      position: symbols.length === 1 && position !== null ? heldSize(instruments, symbols[0]!, position).text : null,
+      position:
+        symbols.length === 1 && position !== null ? heldSize(instruments, symbols[0]!, position, directory).text : null,
       status: state,
       quota: budget.drawdownUsed,
     },
@@ -416,7 +419,10 @@ function Overview({
     ),
   )
   const details = components.filter((item) => item.kind === 'connection' || (item.state !== 'up' && item.reason))
-  const strategies = showInstances ? view.instances.flatMap((instance) => strategyRow(instance, instruments)) : []
+  const { byRef } = useDirectoryView()
+  const strategies = showInstances
+    ? view.instances.flatMap((instance) => strategyRow(instance, instruments, byRef))
+    : []
   const links: MonitorLink[] = components.map((item) => ({
     id: item.id,
     name: item.id === 'engine' ? t`引擎` : item.name,

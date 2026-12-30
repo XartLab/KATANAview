@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { Trans, useLingui } from '@lingui/react/macro'
 import type { EngineOrder, EnginePosition, EngineSnapshot } from '@katanaview/market/wire/engine'
+import { useDirectoryView } from '../../connections/sources/data-sources'
 import { heldSize, heldUnits, type HeldUnits } from './held-size'
 import { HeldSize } from './HeldSize'
 import { leftovers, uncovered, unattended } from './leftovers-model'
@@ -74,6 +75,7 @@ function Kept({
   orders: EngineOrder[]
 }) {
   const { t } = useLingui()
+  const { byRef } = useDirectoryView()
   const entries = orders.filter((order) => order.role === 'entry')
   return (
     <>
@@ -86,7 +88,7 @@ function Kept({
         const left = uncovered(position, orders)
         if (!(Number(left) > 0)) return null
         const instrument = position.instrumentId
-        const bare = heldSize(instruments, instrument, left).text
+        const bare = heldSize(instruments, instrument, left, byRef).text
         return (
           <p
             key={`${position.strategyId} ${instrument} ${position.positionSide}`}

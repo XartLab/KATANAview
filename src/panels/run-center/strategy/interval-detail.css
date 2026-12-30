@@ -1,0 +1,17 @@
+/* SPDX-License-Identifier: AGPL-3.0-only */
+.kc-exec-detail {
+  min-inline-size: 0;
+}
+.kc-exec-detail .kc-exec-scroll {
+  max-block-size: 14rem;
+  margin-block: var(--space-1);
+}
+.kc-exec-detail .kc-exec-scroll th {
+  position: sticky;
+  inset-block-start: 0;
+  background: var(--k-container-secondary-background);
+}
+.kc-exec-detail td .kc-cost-note {
+  max-inline-size: 15ch;
+  white-space: normal;
+}

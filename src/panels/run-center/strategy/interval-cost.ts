@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Trade } from '@katanaview/chart'
+import type { Datafeed, Trade, TradeCoverage } from '@katanaview/chart'
 import { canon, dec, parseDec, ZERO } from '@katanaview/ledger'
+import { loadTradeWindow } from '../../journal/trip-prices'
 import type { CostFill } from './execution-cost'
 import { done, type ExecutionRow } from './execution-monitor'
 import { orderKey } from './selection'
@@ -39,29 +40,37 @@ export function orderWindow(rows: readonly ExecutionRow[], selection: ExecutionR
   }
 }
 
-export function printsInWindow(w: WindowSpec, prints: readonly Trade[]) {
+/** 逐笔是否满足母单限价，与档案是否完整是两件事。 */
+function observedPrints(w: WindowSpec, prints: readonly Trade[]) {
   const limit = parseDec(w.limit)
-  if (w.end < w.start || (w.limit !== null && !limit?.gt(0))) return null
   const seen = new Set<string>()
-  const trades = prints
-    .filter((p) => {
-      if (
-        !Number.isSafeInteger(p.time) ||
-        !p.id ||
-        p.time < w.start ||
-        p.time > w.end ||
-        !Number.isFinite(p.price) ||
-        !Number.isFinite(p.amount) ||
-        p.price <= 0 ||
-        p.amount <= 0 ||
-        seen.has(p.id)
-      )
-        return false
-      seen.add(p.id)
-      return !limit || (w.side === 'buy' ? limit.gte(p.price) : limit.lte(p.price))
-    })
-    .sort((a, b) => a.time - b.time)
-  if (!trades.length) return null
+  let invalid = 0
+  const tape: { print: Trade; eligible: boolean }[] = []
+  for (const print of prints) {
+    const { time, id, amount, price } = print
+    if (time < w.start || time > w.end) continue
+    if (
+      !id ||
+      !Number.isSafeInteger(time) ||
+      !Number.isFinite(price) ||
+      !Number.isFinite(amount) ||
+      price <= 0 ||
+      amount <= 0
+    ) {
+      invalid++
+      continue
+    }
+    if (seen.has(id)) continue
+    seen.add(id)
+    tape.push({ print, eligible: !limit || (w.side === 'buy' ? limit.gte(price) : limit.lte(price)) })
+  }
+  tape.sort((a, b) => a.print.time - b.print.time)
+  const trades = tape.filter((item) => item.eligible).map((item) => item.print)
+  return { tape, trades, count: trades.length, excluded: tape.length - trades.length, invalid }
+}
+
+function averages(w: WindowSpec, { trades, excluded }: ReturnType<typeof observedPrints>) {
+  if (!trades.length || w.end < w.start || (w.limit !== null && !parseDec(w.limit)?.gt(0))) return null
   let value = ZERO,
     size = ZERO,
     timed = ZERO
@@ -69,17 +78,46 @@ export function printsInWindow(w: WindowSpec, prints: readonly Trade[]) {
     const px = dec(String(p.price))
     size = size.plus(p.amount)
     value = value.plus(px.times(p.amount))
-    // 不回填第一笔之前的时间。同毫秒逐笔按撮合顺序保留最后一笔的持续时间。
     timed = timed.plus(px.times((trades[i + 1]?.time ?? w.end) - p.time))
   }
   const duration = w.end - trades[0].time
   return {
     count: trades.length,
-    excluded: seen.size - trades.length,
+    excluded,
     vwap: canon(value.div(size)),
     twap: duration > 0 ? canon(timed.div(duration)) : null,
     from: trades[0].time,
   }
+}
+
+export function printsInWindow(w: WindowSpec, prints: readonly Trade[]) {
+  return averages(w, observedPrints(w, prints))
+}
+
+export function intervalSnapshot(w: WindowSpec, prints: readonly Trade[], coverage: TradeCoverage | null) {
+  const observed = observedPrints(w, prints)
+  const verified =
+    coverage?.rest === 'complete' &&
+    Number.isSafeInteger(coverage.from) &&
+    coverage.from <= w.start &&
+    !coverage.lost &&
+    coverage.gaps.length === 0 &&
+    !observed.invalid
+  return { ...observed, coverage, verified, bench: verified ? averages(w, observed) : null }
+}
+
+/** 先查覆盖，以免读取中途刚补齐的档案误作本次逐笔已完整。覆盖接口不可用也保留实际成交。 */
+export async function readInterval(feed: Datafeed, w: WindowSpec, signal: AbortSignal) {
+  const { instrument: symbol, start, end } = w
+  let coverage: TradeCoverage | null = null
+  try {
+    coverage = (await feed.getTradeCoverage?.({ symbol, start, end, signal })) ?? null
+  } catch (error) {
+    if (signal.aborted) throw error
+  }
+  signal.throwIfAborted()
+  const trades = await loadTradeWindow(feed, symbol, start, end, signal)
+  return trades && intervalSnapshot(w, trades, coverage)
 }
 
 export function leafKeys(rows: readonly ExecutionRow[], selected: ExecutionRow) {
@@ -101,33 +139,89 @@ export function leafKeys(rows: readonly ExecutionRow[], selected: ExecutionRow) 
 
 // 同一成交的到达中价 → 成交前中价 → 成交后中价 → 成交价。
 // 冲击是逐笔前后中价的变化，不声称证明因果。三项加总等于到达中价滑点。
-export function costParts(fills: readonly CostFill[], prints: readonly Trade[]) {
+function mid(q: Trade['before']) {
+  return q && Number.isFinite(q.ask) && q.ask >= q.bid && q.bid > 0 ? dec(String(q.bid)).plus(q.ask).div(2) : null
+}
+
+type FillParts = {
+  missing: 'spec' | 'print' | 'arrival' | 'book' | null
+  wait?: string | null
+  impact?: string | null
+  spread?: string | null
+}
+
+function partOf(fill: CostFill, print: Trade | undefined): FillParts {
+  const { spec, bench } = fill
+  if (!spec || !spec.quote || spec.kind === 'inverse' || !parseDec(spec.contractSize)?.gt(0)) return { missing: 'spec' }
+  if (!print || print.time !== fill.time || !parseDec(fill.price)?.eq(print.price) || !parseDec(fill.qty)?.gt(0))
+    return { missing: 'print' }
+  const units = dec(fill.qty)
+    .times(spec.contractSize)
+    .times(fill.side === 'buy' ? 1 : -1)
+  const before = mid(print.before),
+    after = mid(print.after)
+  const arrival =
+    bench?.basis === 'mid' && bench.time <= print.time && parseDec(bench.price)?.gt(0) ? bench.price : null
+  return {
+    missing: !before || !after ? 'book' : !arrival ? 'arrival' : null,
+    wait: before && arrival ? canon(before.minus(arrival).times(units)) : null,
+    impact: before && after ? canon(after.minus(before).times(units)) : null,
+    spread: after ? canon(dec(fill.price).minus(after).times(units)) : null,
+  }
+}
+
+// 只汇总三段都匹配的同币成交。其他逐笔保留可核实的独立项，不把缺失值算成零。
+export function costBreakdown(fills: readonly CostFill[], prints: readonly Trade[]) {
+  const byId = new Map<string, Trade | undefined>()
+  for (const print of prints) byId.set(print.id, byId.has(print.id) ? undefined : print)
+  const entries = fills.map((fill) => ({
+    fill,
+    parts: partOf(fill, fill.tradeId ? byId.get(fill.tradeId) : undefined),
+  }))
   let wait = ZERO,
     impact = ZERO,
-    spread = ZERO
-  const byId = new Map(prints.map((p) => [p.id, p]))
-  if (!fills.length || byId.size !== prints.length) return null
-  for (const fill of fills) {
-    const p = fill.tradeId ? byId.get(fill.tradeId) : undefined
-    if (
-      !p?.before ||
-      !p.after ||
-      p.time !== fill.time ||
-      !dec(fill.price).eq(p.price) ||
-      fill.bench?.basis !== 'mid' ||
-      !fill.spec ||
-      fill.spec.kind === 'inverse'
-    )
-      return null
-    for (const q of [p.before, p.after]) if (!(Number.isFinite(q.ask) && q.ask >= q.bid && q.bid > 0)) return null
-    const units = dec(fill.qty)
-      .times(fill.spec.contractSize)
-      .times(fill.side === 'buy' ? 1 : -1)
-    const before = dec(String(p.before.bid)).plus(p.before.ask).div(2)
-    const after = dec(String(p.after.bid)).plus(p.after.ask).div(2)
-    wait = wait.plus(before.minus(fill.bench.price).times(units))
-    impact = impact.plus(after.minus(before).times(units))
-    spread = spread.plus(dec(fill.price).minus(after).times(units))
+    spread = ZERO,
+    matched = 0
+  const currencies = new Set<string>()
+  for (const { fill, parts } of entries) {
+    if (parts.wait == null || parts.impact == null || parts.spread == null || !fill.spec) continue
+    matched++
+    currencies.add(fill.spec.quote)
+    wait = wait.plus(parts.wait)
+    impact = impact.plus(parts.impact)
+    spread = spread.plus(parts.spread)
   }
-  return { wait: canon(wait), impact: canon(impact), spread: canon(spread) }
+  const totals = currencies.size === 1 ? { wait: canon(wait), impact: canon(impact), spread: canon(spread) } : null
+  return { entries, matched, totals, currency: totals ? [...currencies][0] : null }
+}
+
+export function costParts(fills: readonly CostFill[], prints: readonly Trade[]) {
+  const { matched, totals } = costBreakdown(fills, prints)
+  return matched === fills.length ? totals : null
+}
+
+export function intervalMismatch(w: WindowSpec, fills: readonly CostFill[], filled: string | null) {
+  if (
+    filled == null ||
+    !fills.every((f) => parseDec(f.qty)?.gt(0)) ||
+    !fills.reduce((sum, f) => sum.plus(f.qty), ZERO).eq(filled)
+  )
+    return 'quantity'
+  if (!fills.length) return 'empty'
+  if (
+    fills.some(
+      (f) =>
+        f.side !== w.side ||
+        f.instrument !== w.instrument ||
+        f.time == null ||
+        f.time < w.start ||
+        f.time > w.end ||
+        !Number.isSafeInteger(f.time) ||
+        !parseDec(f.price)?.gt(0),
+    )
+  )
+    return 'window'
+  if (fills.some((f) => !f.spec?.quote || f.spec.kind === 'inverse' || !parseDec(f.spec.contractSize)?.gt(0)))
+    return 'spec'
+  return null
 }

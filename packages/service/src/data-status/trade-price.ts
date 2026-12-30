@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { TradeArchive } from '../warehouse/trade-archive.ts'
+import { TRADE_WINDOW_MAX_MS, type TradeArchive } from '../warehouse/trade-archive.ts'
 
 // 「这一刻之前最近的一笔成交价」（运行中心成交与成本，#1992）：引擎策略的成交没有下单时的到达价，页面事后来问服务自己存的逐笔成交。
 //   POST /data-status/trades/before  {items: [{instrument, at}]}（1–50 个）→ {results: [{instrument, at, price, time}]}
@@ -13,6 +13,22 @@ export type PriorResult = PriorItem & { price: string | null; time: number | nul
 
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
+
+export function parseTradeWindow(body: unknown) {
+  if (!isRecord(body)) return null
+  const { instrument, start, end } = body
+  if (typeof instrument !== 'string' || !instrument || instrument.trim() !== instrument || instrument.length > 128)
+    return null
+  if (
+    typeof start !== 'number' ||
+    typeof end !== 'number' ||
+    !Number.isSafeInteger(start) ||
+    !Number.isSafeInteger(end)
+  )
+    return null
+  if (start < 0 || end < start || end > 8_640_000_000_000_000 || end - start > TRADE_WINDOW_MAX_MS) return null
+  return { instrument, start, end }
+}
 
 export function parsePriorItems(body: unknown): PriorItem[] | null {
   if (!isRecord(body) || !Array.isArray(body.items)) return null

@@ -28,6 +28,7 @@ import { AttachStrategyForm } from './AttachStrategyForm'
 import { BacktestRuns } from './BacktestRuns'
 import { EngineProcessControl } from './EngineProcessControl'
 import { engineConfigHelp, engineStartHelp } from './engine-guide'
+import { useDirectoryView } from '../../connections/sources/data-sources'
 import { heldSize, heldUnits } from './held-size'
 import { InstancesView } from './InstancesView'
 import { MonitorView } from './MonitorView'
@@ -121,7 +122,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
   const snapshot = state.view?.snapshot ?? null
   const [confirming, setConfirming] = useState(false)
   const [review, setReview] = useState(false)
-  const [analytics, setAnalytics] = useState(false)
+  const [analytics, setAnalytics] = useState<'market' | 'assets' | null>(null)
   const research = useStrategyRunDraft(ctx.workspaceId)
   const { view, trips, fresh, pickInstance, created, hasSelection } = useInstanceView(
     ctx,
@@ -129,7 +130,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
     now,
   )
   const selected = view.selected?.id ?? null
-  const analyzing = hosted && !!snapshot && analytics && !!view.instances?.length
+  const analyzing = hosted && analytics !== null
   const [attaching, setAttaching] = useState(false)
   const [reason, setReason] = useState('')
   const running = snapshot?.engine.state === 'running'
@@ -163,9 +164,11 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
   }
   // 「查看」选中实例，那一行在屏幕外时滚过去，不然看着像没反应。
   const showInstance = (id: string) => {
-    setAnalytics(false)
+    setAnalytics(null)
     pickInstance(id)
-    root.current?.querySelector(`[data-instance="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' })
+    requestAnimationFrame(() =>
+      root.current?.querySelector(`[data-instance="${CSS.escape(id)}"]`)?.scrollIntoView({ block: 'nearest' }),
+    )
   }
   const instances = snapshot ? (
     <>
@@ -243,91 +246,110 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
     void store.stop(reason)
   }
 
+  const stopButton = running && (
+    <Button
+      variant="danger"
+      size="sm"
+      disabled={state.stop.status === 'pending'}
+      onClick={() => {
+        setReason('')
+        setConfirming(true)
+      }}
+    >
+      {state.stop.status === 'pending' ? t`正在停止…` : t`停止引擎`}
+    </Button>
+  )
+  const gate = snapshot?.engine.drawdownGate
+  const compactGate =
+    analyzing &&
+    !!snapshot &&
+    engineCurrent &&
+    !snapshot.engine.exceptions?.some(isQueueUnreadable) &&
+    ((!gate && snapshot.engine.exec === 'sandbox') || (gate?.status === 'ok' && !gate.missing.length))
   return (
     <div className="kc-run" ref={root}>
-      <header className="kc-run-head">
-        {idleKind ? (
-          <span className="kc-run-light is-idle" title={light.detail}>
-            <Led state="off" label={t`引擎：${idleLabel}`} />
-            <span>
-              {idleLabel}
-              {idleLink && (
-                <>
-                  {' '}
-                  ·{' '}
-                  <Button variant="link" size="sm" onClick={() => openHelp(idleLink.address)}>
-                    {idleLink.label}
-                  </Button>
-                </>
-              )}
-            </span>
-            {processReason && <span className="kc-run-detail">{processReason}</span>}
-          </span>
-        ) : (
-          <>
-            <span className="kc-run-engine-status">
-              <span className="kc-run-light">
-                <Led state={light.led} label={t`引擎：${light.text}`} />
-                <strong>{t`引擎：${light.text}`}</strong>
+      {!analyzing && (
+        <header className="kc-run-head">
+          {idleKind ? (
+            <span className="kc-run-light is-idle" title={light.detail}>
+              <Led state="off" label={t`引擎：${idleLabel}`} />
+              <span>
+                {idleLabel}
+                {idleLink && (
+                  <>
+                    {' '}
+                    ·{' '}
+                    <Button variant="link" size="sm" onClick={() => openHelp(idleLink.address)}>
+                      {idleLink.label}
+                    </Button>
+                  </>
+                )}
               </span>
-              {snapshot && (
-                <>
-                  <span className={`kc-run-exec${isRealMoney(snapshot.engine) ? ' is-live' : ''}`} title={t`执行端`}>
-                    {execName(snapshot.engine.exec)}
-                  </span>
-                  <span>
-                    {runningCount === null
-                      ? t`策略状态待核实`
-                      : t`策略运行 ${runningCount}/${snapshot.instances.length}`}
-                  </span>
-                </>
+              {processReason && <span className="kc-run-detail">{processReason}</span>}
+            </span>
+          ) : (
+            <>
+              <span className="kc-run-engine-status">
+                <span className="kc-run-light">
+                  <Led state={light.led} label={t`引擎：${light.text}`} />
+                  <strong>{t`引擎：${light.text}`}</strong>
+                </span>
+                {snapshot && (
+                  <>
+                    <span className={`kc-run-exec${isRealMoney(snapshot.engine) ? ' is-live' : ''}`} title={t`执行端`}>
+                      {execName(snapshot.engine.exec)}
+                    </span>
+                    <span>
+                      {runningCount === null
+                        ? t`策略状态待核实`
+                        : t`策略运行 ${runningCount}/${snapshot.instances.length}`}
+                    </span>
+                  </>
+                )}
+              </span>
+              <span className="kc-run-detail" title={light.detail}>
+                {light.detail}
+              </span>
+            </>
+          )}
+          {hosted && <EngineProcessControl />}
+          {hosted && (
+            <Button
+              size="sm"
+              onClick={() => {
+                setAnalytics('assets')
+                if (root.current) root.current.scrollTop = 0
+              }}
+            >{t`组合资产`}</Button>
+          )}
+          {snapshot && snapshot.instances.length > 0 && (
+            <>
+              {hosted && (
+                <Button
+                  size="sm"
+                  data-action="execution-analytics"
+                  disabled={!fresh}
+                  onClick={() => {
+                    if (!view.selected && view.instances?.[0]) pickInstance(view.instances[0].id)
+                    setAnalytics('market')
+                    if (root.current) root.current.scrollTop = 0
+                  }}
+                >
+                  {t`执行分析`}
+                </Button>
               )}
-            </span>
-            <span className="kc-run-detail" title={light.detail}>
-              {light.detail}
-            </span>
-          </>
-        )}
-        {hosted && <EngineProcessControl />}
-        {snapshot && snapshot.instances.length > 0 && (
-          <>
-            {hosted && (
-              <Button
-                size="sm"
-                aria-pressed={analyzing}
-                disabled={!fresh && !analyzing}
-                onClick={() => {
-                  if (!analyzing && !view.selected && view.instances?.[0]) pickInstance(view.instances[0].id)
-                  setAnalytics(!analyzing)
-                  if (root.current) root.current.scrollTop = 0
-                }}
-              >
-                {analyzing ? t`返回监控` : t`执行分析`}
-              </Button>
-            )}
-            <Button size="sm" disabled={!view.selected} onClick={() => setReview(true)}>{t`实例复盘`}</Button>
-          </>
-        )}
-        {canAttach && (
-          <Button size="sm" variant="primary" onClick={() => setAttaching(true)}>
-            {t`启动策略`}
-          </Button>
-        )}
-        {running && (
-          <Button
-            variant="danger"
-            size="sm"
-            disabled={state.stop.status === 'pending'}
-            onClick={() => {
-              setReason('')
-              setConfirming(true)
-            }}
-          >
-            {state.stop.status === 'pending' ? t`正在停止…` : t`停止引擎`}
-          </Button>
-        )}
-        {snapshot && !engineCurrent && <StaleSnapshot receivedAt={state.view?.receivedAt ?? null} />}
-      </header>
+              <Button size="sm" disabled={!view.selected} onClick={() => setReview(true)}>{t`实例复盘`}</Button>
+            </>
+          )}
+          {canAttach && (
+            <Button size="sm" variant="primary" onClick={() => setAttaching(true)}>
+              {t`启动策略`}
+            </Button>
+          )}
+          {stopButton}
+          {snapshot && !engineCurrent && <StaleSnapshot receivedAt={state.view?.receivedAt ?? null} />}
+        </header>
+      )}
       {snapshot && (
         <AttentionList
           snapshot={snapshot}
@@ -339,7 +361,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
         />
       )}
       <StopLine state={state.stop} />
-      {snapshot && (
+      {snapshot && !compactGate && (
         <DrawdownGate
           gate={snapshot.engine.drawdownGate}
           current={engineCurrent}
@@ -433,9 +455,43 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
         </ConsoleDialog>
       )}
       {/* 没有引擎时就地建议（决策记录 0062）：探到 k-atana 就点一下由本机服务起引擎 */}
-      {hosted && idle && <EngineSuggestion ctx={ctx} />}
+      {!analyzing && hosted && idle && <EngineSuggestion ctx={ctx} />}
       {/* 无人值守任务在本机服务里跑，跟引擎连不连无关；单测里只渲染面板本身（没有宿主）时不挂，免得去连服务。 */}
-      {analyzing && <ExecutionAnalytics view={view} pickInstance={pickInstance} />}
+      {analyzing && (
+        <ExecutionAnalytics
+          initialPage={analytics}
+          monitor={showInstance}
+          view={view}
+          pickInstance={pickInstance}
+          controls={
+            <>
+              <span className="kc-run-light" title={light.detail}>
+                <Led state={light.led} label={t`引擎：${light.text}`} />
+                <span className={snapshot && isRealMoney(snapshot.engine) ? 'kc-run-exec is-live' : ''}>
+                  {snapshot ? execName(snapshot.engine.exec) : light.text}
+                </span>
+              </span>
+              {snapshot && !engineCurrent && <StaleSnapshot receivedAt={state.view?.receivedAt ?? null} />}
+              {compactGate && !gate && (
+                <span
+                  className="kc-gate-missing"
+                  role="status"
+                  title={t`引擎没有报回撤闸状态，不能确认有没有闸。`}
+                >{t`回撤闸未报`}</span>
+              )}
+              {compactGate && gate && <span className="kc-cost-note">{t`回撤闸：正常`}</span>}
+              <Button
+                size="sm"
+                onClick={() => {
+                  setAnalytics(null)
+                  if (root.current) root.current.scrollTop = 0
+                }}
+              >{t`返回监控`}</Button>
+              {stopButton}
+            </>
+          }
+        />
+      )}
       <div hidden={analyzing} className="kc-monitor-stack">
         {hosted ? (
           <MonitorView
@@ -608,8 +664,9 @@ function SnapshotView({
 }) {
   const { t } = useLingui()
   const scoped = scopedTo(snapshot, selected)
+  const { byRef } = useDirectoryView()
   const positionSize = (position: EngineSnapshot['positions'][number]) => {
-    return heldSize(heldUnits(snapshot), position.instrumentId, position.quantity)
+    return heldSize(heldUnits(snapshot), position.instrumentId, position.quantity, byRef)
   }
   const plans = planRows(scoped)
   const last = lastOrderAt(scoped)

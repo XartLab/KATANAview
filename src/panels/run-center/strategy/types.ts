@@ -51,7 +51,7 @@ export type StrategyInstance = {
   /** 持仓数量的界面写法（见 ../held-size），键是 `品种|方向`。 */
   positionSizes?: ReadonlyMap<string, { text: string; hint?: string }>
   /** 镜像品种的计价币与种类（数量已换成基础数量）：成交没链到台账时算成本用。 */
-  costSpecs?: ReadonlyMap<string, { kind: 'spot' | 'linear' | 'inverse'; quote: string }>
+  costSpecs?: ReadonlyMap<string, { kind: 'stock' | 'spot' | 'linear' | 'inverse'; quote: string }>
   pricePlaces?: ReadonlyMap<string, number>
   audit: AuditRow[]
 }

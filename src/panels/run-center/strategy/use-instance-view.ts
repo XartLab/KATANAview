@@ -4,6 +4,7 @@ import type { LedgerState } from '@katanaview/ledger'
 import { useLingui } from '@lingui/react/macro'
 import { createStore, useSelector } from '@tanstack/react-store'
 import { useContext, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react'
+import { useDirectoryView } from '../../../connections/sources/data-sources'
 import { createPriorTradeClient } from '../../../connections/sources/trade-prices'
 import { PanelHostContext } from '../../kit/host'
 import { usePublishInstanceFocus } from '../../kit/order/instance-focus'
@@ -41,14 +42,15 @@ export function useInstanceView(ctx: PanelContext, source: EngineView | null, no
   const { t, i18n } = useLingui()
   const host = useContext(PanelHostContext)
   const ledger = host?.ledger
+  const { byRef } = useDirectoryView()
   const { version, status } = useSelector<LedgerState>(ledger?.store ?? NO_LEDGER)
   const data = status === 'ready' || status === 'unsaved' ? (ledger ?? null) : null
   const fresh = !!source && engineFresh(source, now)
   // 台账原地更新，版本和语言变化时也要重算追踪与译文。
   const instances = useMemo(
-    () => engineInstances(fresh ? source : null, data),
+    () => engineInstances(fresh ? source : null, data, byRef),
     // oxlint-disable-next-line react/exhaustive-deps
-    [source, fresh, data, version, i18n.locale],
+    [source, fresh, data, version, i18n.locale, byRef],
   )
   const panel = JSON.stringify([ctx.workspaceId, ctx.instance?.id])
   const [selection, setSelection] = useState<Selection>(
@@ -135,9 +137,9 @@ export function useInstanceView(ctx: PanelContext, source: EngineView | null, no
     },
     trace: (params) => ctx.openPanelDialog('trace', params),
   }
-  const pickInstance = (id: string) => {
+  const pickInstance = (id: string, symbol?: string) => {
     const target = instances.find((row) => row.id === id)
-    if (target) setSelection({ key: instanceKey(target) })
+    if (target) setSelection({ key: instanceKey(target), symbol })
   }
   const created = (row: Pick<StrategyInstance, 'id' | 'account' | 'catalogId' | 'catalogVersion'>) => {
     if (source) setSelection({ key: instanceKey({ ...row, engine: engineKey(source) }) })

@@ -423,6 +423,7 @@ const orderSchema = z
     // 可选回报。旧引擎只发 ts_last，不能把更新时间当成提交和确认时间。
     ts_submitted: ms.nullish().catch(undefined),
     ts_accepted: ms.nullish().catch(undefined),
+    ts_rejected: ms.nullish().catch(undefined),
     parent_order_id: name.nullish().catch(undefined),
     reject_reason: z.string().max(512).nullish().catch(undefined),
   })
@@ -445,6 +446,7 @@ const orderSchema = z
     tsLast: o.ts_last,
     ...(o.ts_submitted != null ? { submittedAt: o.ts_submitted } : {}),
     ...(o.ts_accepted != null ? { ackAt: o.ts_accepted } : {}),
+    ...(o.ts_rejected != null ? { rejectedAt: o.ts_rejected } : {}),
     ...(o.parent_order_id ? { parentClientId: o.parent_order_id } : {}),
     ...(o.reject_reason ? { rejectReason: o.reject_reason } : {}),
   }))

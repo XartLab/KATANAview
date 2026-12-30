@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Page } from '@playwright/test'
+import { writeFile } from 'node:fs/promises'
+import { strategyMarkets } from './journeys/strategy-markets'
 import { join } from 'node:path'
 import { bridgeFrame, startFakeEngine, type FakeEngine } from '../packages/service/src/dev/fake-engine'
 import type { TradeRow } from '../packages/service/src/warehouse/trade-frames.ts'
@@ -88,11 +90,16 @@ const push = (engine: FakeEngine) => {
   )
 }
 
-const test = base.extend<{ engine: FakeEngine }>({
-  engine: async ({ page: _page }, use) => {
+const test = base.extend<{
+  engine: FakeEngine
+  market: ReturnType<typeof strategyMarkets> | null
+}>({
+  market: async ({ multiMarket }, use) => use(multiMarket ? strategyMarkets(Date.now()) : null),
+  engine: async ({ page: _page, market }, use) => {
     const engine = await startFakeEngine()
-    push(engine)
-    const beat = setInterval(() => push(engine), 500)
+    const publish = market?.push ?? push
+    publish(engine)
+    const beat = setInterval(() => publish(engine), 500)
     await use(engine)
     clearInterval(beat)
     await engine.close()
@@ -200,3 +207,190 @@ test(
     })
   },
 )
+
+test.describe('多场所共用一套工作台', () => {
+  test.use({ multiMarket: true })
+  test(
+    '沪深北成交按人民币计价，持仓从台账读取并可回到各自的策略',
+    { tag: '@feature:算法执行分析' },
+    async ({ page, rig, market }) => {
+      test.setTimeout(150_000)
+      await rig.restart(async () => {
+        const connections = ['okx', 'binance', 'sim'].map((provider) => ({
+          id: provider === 'sim' ? 'sim' : provider + '-public',
+          provider,
+          name: provider,
+          autoConnect: true,
+          env: 'live',
+          fields: {},
+          on: true,
+          manual: false,
+        }))
+        await writeFile(join(rig.dataDir, 'connections.json'), JSON.stringify({ connections }))
+        await writeFile(
+          join(rig.dataDir, 'trade-archive.json'),
+          JSON.stringify({ enabled: true, instruments: [ARCHIVED] }),
+        )
+        const warehouse = await openWarehouse({ dir: join(rig.dataDir, 'warehouse') })
+        try {
+          for (const [instrument, rows] of market!.tape)
+            await warehouse.trades.append({
+              instrument,
+              source: instrument.endsWith('.OKX') ? 'okx' : instrument.endsWith('.BINANCE') ? 'binance' : 'sim',
+              decimals: 4,
+              rows,
+            })
+        } finally {
+          await warehouse.close()
+        }
+      })
+      await page.setViewportSize({ width: 1600, height: 1000 })
+      await openApp(page)
+      await runCommand(page, '运行中心')
+      const center = page.getByRole('region', { name: /^运行中心/ })
+      await page
+        .getByRole('tab', { name: /^运行中心/ })
+        .first()
+        .dblclick()
+      await center.locator('[data-instance="cn-core"]').click()
+      await center.getByRole('button', { name: '执行分析', exact: true }).click()
+      const analysis = center.locator('.kc-analytics')
+      const button = (name: string) => analysis.getByRole('button', { name, exact: true })
+      await expect(analysis).toContainText('25/25', { timeout: 30000 })
+      const stat = (id: string) => analysis.locator('[data-stat="' + id + '"]')
+      await expect(stat('volume')).toContainText('CNY')
+      await expect(stat('fees')).toContainText('125.00')
+      await expect(stat('slippage')).toContainText('52.00')
+      await expect(stat('cost')).toContainText('177.00')
+      await expect(analysis.locator('.kc-venue-bars button')).toHaveCount(3)
+      await shot(page, 'cn-execution')
+      const latency = analysis.locator('.kc-latency-heading')
+      for (const [label, count] of [
+        ['首笔', 25],
+        ['全成', 25],
+        ['拒单', 2],
+        ['确认', 29],
+      ] as const) {
+        await latency.getByRole('button', { name: label, exact: true }).click()
+        await expect(latency.locator('small')).toHaveText('n=' + count)
+      }
+      await analysis.getByRole('button', { name: /异常订单/ }).click()
+      const issues = analysis.getByRole('table', { name: '异常订单' })
+      await expect(issues.locator('tbody tr')).toHaveCount(4)
+      await analysis.getByRole('spinbutton', { name: '未更新秒数' }).fill('10')
+      await expect(issues).toContainText('超过未更新时长')
+      await shot(page, 'cn-alerts')
+      await analysis.getByRole('spinbutton', { name: '未更新秒数' }).clear()
+      await issues.getByRole('button', { name: 'TR-12', exact: true }).click()
+      await expect(analysis.getByRole('combobox', { name: '选择实例' })).toContainText('trend-sim')
+      await expect(analysis.locator('.kc-exec-detail')).toContainText('模拟拒单')
+      await button('场所分析').click()
+      await expect(analysis).toContainText('25/25')
+      await expect(stat('fees')).toContainText('7.50')
+      await expect(stat('volume')).toContainText('USDT')
+      await expect(analysis.locator('.kc-venue-bars button')).toHaveCount(3)
+      await shot(page, 'multi-market')
+      await analysis.getByRole('button', { name: /异常订单/ }).click()
+      await issues.getByRole('button', { name: 'CN-26', exact: true }).click()
+      await expect(analysis.locator('.kc-exec-detail')).toContainText('CN-26')
+      await button('场所分析').click()
+      await expect(stat('fees')).toContainText('125.00')
+      const bins = analysis.locator('[data-slot="distribution-bin"]')
+      await expect(analysis.locator('[data-slot="distribution-scale"]')).toBeVisible()
+      await bins.nth(2).dragTo(bins.first())
+      const pressed = analysis.locator('[data-slot="distribution-bin"][aria-pressed="true"]')
+      await expect(pressed).toHaveCount(3)
+      await expect(stat('fees')).toContainText('20.00')
+      await shot(page, 'cn-brush')
+      await bins.first().press('Escape')
+      await expect(pressed).toHaveCount(0)
+      await bins.first().press('Shift+ArrowRight')
+      await expect(pressed).toHaveCount(2)
+      await bins.first().press('Escape')
+      await expect(stat('fees')).toContainText('125.00')
+      await stat('cost').getByRole('button').click()
+      const fills = analysis.getByRole('table', { name: '成交明细' })
+      await expect(fills.locator('tbody tr')).toHaveCount(25)
+      await fills.getByRole('button', { name: 'CN-16-2', exact: true }).click()
+      await expect(analysis.locator('.kc-exec-detail')).toContainText('CN-16-2')
+      const detail = analysis.locator('.kc-exec-detail')
+      await expect(detail).toContainText('存档覆盖完整')
+      await expect(detail).toContainText('合格逐笔 4 · 限价外 1')
+      await expect(detail).toContainText(/VWAP [\d.]+ · [\d.]+ CNY/)
+      await expect(detail).toContainText('TWAP')
+      await expect(detail).toContainText('缺有效前后盘口')
+      await detail.locator('summary').filter({ hasText: '市场逐笔' }).click()
+      await expect(detail.getByRole('table', { name: '市场逐笔' }).locator('tbody tr')).toHaveCount(5)
+      await shot(page, 'cn-interval')
+      await button('策略盈亏').click()
+      const legs = analysis
+        .getByRole('table', { name: '策略持仓归属' })
+        .getByRole('row')
+        .filter({ hasText: '689990.XSHG' })
+      await expect(legs).toHaveCount(2)
+      const attribution = analysis.getByRole('table', { name: '策略持仓归属' })
+      await expect(attribution.getByRole('row').filter({ hasText: 'BTCUSDT-PERP.BINANCE' })).toContainText('USDT')
+      await expect(attribution).not.toContainText('币种未知')
+      await expect(legs.filter({ hasText: 'cn-growth' })).toContainText('CNY')
+      await shot(page, 'cn-strategy-legs')
+      await legs.filter({ hasText: 'cn-core' }).getByRole('button', { name: '689990.XSHG' }).click()
+      await expect(analysis.getByRole('button', { name: /全部场所/ })).toContainText('689990.XSHG')
+
+      await button('组合资产').click()
+      const stocks = analysis.getByRole('table', { name: 'A 股 · CNY' })
+      await expect(stocks.locator('tbody tr')).toHaveCount(5)
+      await expect(stocks).toContainText('北交所')
+      await expect(stocks).toContainText('T+1 锁定')
+      const star = stocks.getByRole('row').filter({ hasText: '689990' }).getByRole('cell')
+      await expect(star.nth(2)).toHaveText('3200')
+      await expect(star.nth(5)).toHaveText('200')
+      const [held, available, locked, reserved] = (await star.allTextContents()).slice(2, 6).map(Number)
+      expect(available + locked + reserved).toBe(held)
+      expect(available).toBeGreaterThan(0)
+      await expect(stocks).not.toContainText('USDT')
+      await expect(analysis.getByRole('table', { name: '合约 · USDT' })).toContainText('BTC')
+      await expect(analysis.getByRole('table', { name: '台账未列的引擎持仓' })).toContainText('SIM1USDT')
+      const gem = stocks.getByRole('row').filter({ hasText: '309790' })
+      await expect(gem).toContainText('cn-core')
+      await expect(gem).toContainText('cn-growth')
+      await shot(page, 'cn-assets')
+      await gem.getByRole('button', { name: 'cn-growth' }).click()
+      await expect(analysis.getByRole('combobox', { name: '选择实例' })).toContainText('cn-growth')
+      await expect(analysis.getByRole('button', { name: /全部场所/ })).toContainText('309790.XSHE')
+      await expect(stat('fees')).toContainText('15.00')
+      await expect(analysis.locator('.kc-exec-scroll tbody tr')).toHaveCount(1)
+      await button('组合资产').click()
+      const accountId = await analysis.locator('[data-portfolio-account]').getAttribute('data-portfolio-account')
+      expect(accountId).toBeTruthy()
+      await page.addInitScript((target) => {
+        const key = 'katana.console.prefs.v1'
+        const prefs = JSON.parse(localStorage.getItem(key) ?? '{}')
+        localStorage.setItem(key, JSON.stringify({ ...prefs, targets: [target] }))
+      }, market!.target(accountId!))
+      await openApp(page)
+      await runCommand(page, '运行中心')
+      await center.locator('[data-instance="cn-core"]').click()
+      await center.getByRole('button', { name: '组合资产', exact: true }).click()
+      const weights = analysis.getByRole('table', { name: '组合权重对比' })
+      await expect(weights.locator('tbody tr')).toHaveCount(5)
+      const group = analysis.getByRole('group', { name: '按品种比较权重' })
+      const p = weights.getByRole('row').filter({ hasText: '689990' }).getByRole('cell')
+      await expect(p.nth(4)).toHaveText('17%')
+      await expect(p.nth(7)).toHaveText('-200')
+      await expect(p.nth(2)).toContainText('%')
+      await expect
+        .poll(async () => {
+          const cells = await p.allTextContents()
+          return Number.parseFloat(cells[2]) - Number.parseFloat(cells[3])
+        })
+        .toBeGreaterThan(0)
+      await group.getByRole('button', { name: /^689990/ }).click()
+      await expect(weights.locator('tbody tr')).toHaveCount(1)
+      await button('显示全部品种').click()
+      await expect(weights.locator('tbody tr')).toHaveCount(5)
+      await shot(page, 'cn-targets')
+      await button('再平衡台').click()
+      await expect(page.getByRole('region', { name: /^再平衡台/ })).toContainText('沪深北均衡')
+    },
+  )
+})

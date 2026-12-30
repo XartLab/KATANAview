@@ -671,6 +671,52 @@ it('镜像的成交没链到台账也有规格：数量已按引擎乘数换成�
   expect(costFillsOf(engineInstances(source, null)[0], null)[0].spec).toMatchObject({ kind: 'inverse', quote: 'USD' })
 })
 
+it('跨场所只用完整品种号查目录，按引擎乘数折一次。同代码不同场所和未知合约不借规格', () => {
+  const source = withMultiplier()
+  const ref = 'BTCUSDT-PERP.BINANCE'
+  const snapshot = source.snapshot!
+  snapshot.instruments[0].instrumentId = ref
+  snapshot.orders[0].instrumentId = ref
+  snapshot.fills[0].instrumentId = ref
+  snapshot.instances[0].symbols.push(ref)
+  const item = { ref, category: 'crypto', product: 'perp', base: 'BTC', quote: 'USDT' } as const
+  const directory = new Map([[ref, item]])
+  const [alpha] = engineInstances(source, null, directory)
+  expect(costFillsOf(alpha, null)[0]).toMatchObject({
+    qty: '0.1',
+    spec: { quote: 'USDT', kind: 'linear', contractSize: '1' },
+  })
+  expect(alpha.daily?.currency).toBe('USDT')
+  expect(alpha.orders[0].quantity).toBe('0.1')
+  expect(costFillsOf(engineInstances(source, null, new Map([['BTCUSDT-PERP.OKX', item]]))[0], null)[0].spec).toBeNull()
+  expect(engineInstances(source, null, new Map([[ref, { ...item, quote: 'USDC' }]]))[0].daily?.currency).toBeNull()
+  expect(
+    costFillsOf(engineInstances(source, null, new Map([[ref, { ...item, quote: 'USD' }]]))[0], null)[0].spec,
+  ).toBeNull()
+  snapshot.instruments[0].multiplier = '0'
+  expect(costFillsOf(engineInstances(source, null, directory)[0], null)[0].spec).toBeNull()
+})
+
+it.each(['605990.XSHG', '004998.XSHE', '689990.XSHG', '309790.XSHE', '920999.BJSE'])(
+  '股票 %s 的持仓、成交量和费用按股、人民币计，缺乘数时不猜手数',
+  (ref) => {
+    const source = withMultiplier()
+    const snapshot = source.snapshot!
+    snapshot.instruments[0] = { ...snapshot.instruments[0], instrumentId: ref, multiplier: '100' }
+    snapshot.instances[0].symbols = [ref]
+    for (const row of [snapshot.orders[0], snapshot.fills[0], snapshot.positions[0]]) row.instrumentId = ref
+    snapshot.fills[0].commissionCurrency = 'CNY'
+    const [row] = engineInstances(source, null)
+    expect(row.daily?.currency).toBe('CNY')
+    expect(quantityText(row, ref, row.positions[0].quantity)).toBe('100 股')
+    const [trade] = costFillsOf(row, null)
+    expect(trade).toMatchObject({ qty: '100', spec: { kind: 'stock', quote: 'CNY', contractSize: '1' } })
+    const [priced] = costReport([{ ...trade, bench: { price: '100', time: 10, dataTime: 9, basis: 'mid' } }]).sections
+    expect(priced).toMatchObject({ currency: 'CNY', stats: { fee: '0.1', slippage: '100', cost: '100.1' } })
+    snapshot.instruments = []
+    expect(costFillsOf(engineInstances(source, null)[0], null)[0].spec).toBeNull()
+  },
+)
 it('成本输入不借用其他账户的意图或其他品种的成交', () => {
   for (const kind of ['intents', 'trades'] as const) {
     const data = ledger()

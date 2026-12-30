@@ -1,7 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { isCnVenue, venueById } from '@katanaview/market/catalog'
+import { translateText } from '../../../i18n/translate-message'
+import { formatDateTime } from '../../../time/format'
+import { zoneOffsetLabel, type DisplayZone } from '../../../time/zone'
 import { dec, ZERO } from '@katanaview/ledger'
-import { statsOf, type PricedFill } from './execution-cost'
-import { venueOf } from './execution-monitor'
+import type { BoardOrder } from './types'
+import { statsOf, type PricedFill, type CostFill } from './execution-cost'
+import { venueOf, type ExecutionRow } from './execution-monitor'
 
 export function turnover(rows: readonly PricedFill[]) {
   return rows.reduce(
@@ -29,11 +34,15 @@ export function marketColor(index: number) {
   return 'var(--series-' + ([3, 1, 2, 6, 4, 5, 7][index % 7] ?? 3) + ')'
 }
 
+export function venueLabel(id: string, unknown: string) {
+  return isCnVenue(id) ? translateText(venueById(id)?.name ?? id) : id || unknown
+}
+
 export function marketBreakdown(rows: readonly PricedFill[], unknown: string, venues: string[]) {
   const detail = (group: PricedFill[]) =>
     group[0]?.basis === 'none' ? undefined : dec(statsOf(group).bps).toFixed(2) + ' bp'
   return byKey(rows, (r) => venueOf(r.fill.instrument)).map(([venue, group]) => ({
-    label: venue || unknown,
+    label: venueLabel(venue, unknown),
     color: marketColor(venues.indexOf(venue)),
     id: JSON.stringify([venue]),
     detail: detail(group),
@@ -46,16 +55,8 @@ export function marketBreakdown(rows: readonly PricedFill[], unknown: string, ve
     })),
   }))
 }
-export function ackDistribution(rows: readonly { venue: string; ack: number | null }[]) {
-  return byKey(rows, (r) => r.venue).map(([venue, orders]) => ({
-    id: venue,
-    label: venue,
-    samples: orders.flatMap((r) => (r.ack === null ? [] : [r.ack])),
-  }))
-}
-
-// 显示等距的 UTC 时间段。无成交的时段也占一格，避免压掉等待时间。
-export function volumeBins(rows: readonly PricedFill[], venues: string[], unknown: string) {
+// 按绝对时间等距分段，标签跟随工作台时区。无成交的时段也占一格，避免压掉等待时间。
+export function volumeBins(rows: readonly PricedFill[], venues: string[], unknown: string, zone: DisplayZone = 'utc') {
   const dated = rows.filter((r) => r.fill.time !== null && Number.isFinite(r.fill.time))
   if (!dated.length) return []
   const min = dated.reduce((v, r) => Math.min(v, r.fill.time!), Infinity)
@@ -70,20 +71,40 @@ export function volumeBins(rows: readonly PricedFill[], venues: string[], unknow
   return Array.from({ length: count }, (_, i) => {
     const at = first + i * step
     const group = bins.get(String(at)) ?? []
-    const stamp = new Date(at).toISOString().replace('T', ' ')
+    const stamp = formatDateTime(at, zone)
     const parts = byKey(group, (r) => venueOf(r.fill.instrument)).map(([venue, items]) => ({
-      label: venue || unknown,
+      label: venueLabel(venue, unknown),
       color: marketColor(venues.indexOf(venue)),
       value: turnover(items).toNumber(),
     }))
     const time = step >= 86400000 ? stamp.slice(5, 10) : stamp.slice(11, step < 60000 ? 19 : 16)
     return {
       key: String(at),
+      start: at,
+      end: at + step,
       label: i % Math.ceil(count / 5) === 0 ? time : '',
-      title: [stamp.slice(0, 19) + ' UTC', ...parts.map((p) => p.label + ' ' + p.value)].join(' · '),
+      title: [stamp + ' ' + zoneOffsetLabel(zone, at), ...parts.map((p) => p.label + ' ' + p.value)].join(' · '),
       count: turnover(group).toNumber(),
       tone: 'accent' as const,
       segments: parts,
     }
   })
+}
+
+// 成交时间按 [开始,结束) 刷选。时段内提交但未成交的订单同样计入，向上保留父单供追踪。
+export function ordersInWindow(
+  rows: ExecutionRow[],
+  fills: readonly Pick<CostFill, 'order' | 'time'>[],
+  [from, to]: readonly [number, number],
+) {
+  const inside = (at: number | null | undefined) => at != null && at >= from && at < to
+  const selected = new Set(fills.filter((f) => inside(f.time)).map((f) => f.order))
+  const parents = new Map<BoardOrder, ExecutionRow>()
+  for (const row of rows) for (const child of row.children) parents.set(child, row)
+  const keep = new Set<ExecutionRow>()
+  for (const row of rows) {
+    if (!inside(row.order.submittedAt) && !selected.has(row.key)) continue
+    for (let r: ExecutionRow | undefined = row; r && !keep.has(r); r = parents.get(r.order)) keep.add(r)
+  }
+  return rows.filter((r) => keep.has(r))
 }

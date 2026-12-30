@@ -24,6 +24,7 @@ import {
   type CostStats,
   type Dimension,
 } from './execution-cost'
+import { useCostExclusions } from './use-cost-exclusions'
 import { fillKey } from './selection'
 import type { BoardFill, StrategyView } from './types'
 
@@ -177,14 +178,7 @@ export function CostView({
     return parts.join(t`、`) || t`全部成交`
   }
 
-  const { skipped } = report
-  const reasons = [
-    skipped.no_benchmark > 0 && t`缺基准价 ${skipped.no_benchmark}`,
-    skipped.not_stored > 0 && t`当时的成交没存到 ${skipped.not_stored}`,
-    skipped.no_spec > 0 && t`缺合约规格 ${skipped.no_spec}`,
-    skipped.inverse > 0 && t`币本位合约不算金额 ${skipped.inverse}`,
-  ].filter(Boolean)
-
+  const reasons = useCostExclusions(report.skipped)
   if (!report.total)
     return (
       <p className="kc-cost-empty" role="status">

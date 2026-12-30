@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { commonQuote } from '../kit/engine-symbol'
+import { useDirectoryView } from '../../connections/sources/data-sources'
 import { Trans, useLingui } from '@lingui/react/macro'
 import {
   ENGINE_EXIT_FIELDS,
@@ -42,7 +44,6 @@ import {
   changedCaps,
   expectedCaps,
   parseCapDraft,
-  quoteCurrencyOf,
   timeLeft,
   type CapDraft,
   type CapValues,
@@ -71,7 +72,7 @@ export function InstanceLimits({
   const { t } = useLingui()
   const [notice, setNotice] = useState<Notice>(null)
   const [busy, setBusy] = useState(false)
-  const currency = quoteCurrencyOf(instance.symbols[0]) ?? ''
+  const currency = commonQuote(instance.symbols, useDirectoryView().byRef) ?? ''
   const run = async (action: () => ReturnType<EngineStore['confirmLimits']>) => {
     setBusy(true)
     setNotice(null)

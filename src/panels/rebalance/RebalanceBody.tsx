@@ -1,10 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { plural, t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react'
-import { openSourceIds } from '../../connections/connect/connection'
 import { useSelector } from '@tanstack/react-store'
 import { useMemo, useState } from 'react'
-import { useDirectory, useLiveQuotes } from '../../connections/sources/data-sources'
 import { formatMoneyAmount, accountCode } from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
 import { NumberInput } from '../../ui/NumberInput'
@@ -19,8 +17,8 @@ import { textOptions } from '../../i18n/text'
 import type { PanelContext } from '../kit/types'
 import { LedgerFrame, NoAccountsHint } from '../ledger-tables/LedgerFrame'
 import { blankEntries } from '../ledger-tables/ledger-tools'
-import { usePositionBookInput } from '../ledger-tables/use-book-input'
-import { buildRebalance, specFromDirectory, tradeRules, type Rebalance, type RebalanceSummary } from './rebalance'
+import type { RebalanceSummary } from './rebalance'
+import { useRebalance } from './use-rebalance'
 import { rebalanceColumns } from './rebalance-columns'
 import { barScale, deskRows, pct, driftText, type DeskRow, type DeskView } from './rebalance-rows'
 
@@ -101,44 +99,8 @@ export function RebalanceBody({ ctx }: { ctx: PanelContext }) {
   const targets = useSelector(host.store, (state) => state.prefs.targets)
   const chosen = typeof ctx.settings.target === 'string' ? ctx.settings.target : ''
   const target: TargetPortfolio | null = targets.find((entry) => entry.id === chosen) ?? targets[0] ?? null
-  const extra = useMemo(() => (target ? target.items.map((item) => item.instrument) : []), [target])
-  const input = usePositionBookInput(extra)
-  const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
-  const directory = useDirectory(connections)
-  // 目标里还没持有过的新品种台账里没有规格：用品种目录补（现货 / 永续 / 交割合约），目录也没有就是「无规格」
-  const book = useMemo(() => {
-    const specs = new Map(input.specs)
-    for (const instrument of extra) {
-      const found = directory?.byRef.get(instrument)
-      const made = found && !specs.has(instrument) ? specFromDirectory(found) : null
-      if (made) specs.set(instrument, made)
-    }
-    return { ...input, specs }
-  }, [input, directory, extra])
-
-  // 取交易规则的时刻：整手不随时段变，打开面板时取一次就够
-  const [openedAt] = useState(() => Date.now())
-  // 涨跌停要昨收：行情（Quote24h.prevClose）经服务进前端，没有昨收的品种不算涨跌停价
-  const quoteRefs = useMemo(
-    () => [...new Set([...book.positions.map((position) => position.instrument), ...extra])],
-    [book.positions, extra],
-  )
-  const quotes = useLiveQuotes(quoteRefs, connections)
-  const rules = useMemo(
-    () =>
-      tradeRules(
-        book.specs,
-        (ref) => directory?.byRef.get(ref),
-        openedAt,
-        (ref) => quotes.get(ref)?.prevClose,
-      ),
-    [book.specs, directory, openedAt, quotes],
-  )
   const threshold = typeof ctx.settings.threshold === 'number' ? ctx.settings.threshold : 1.5
-  const result: Rebalance | null = useMemo(
-    () => (target ? buildRebalance({ book, target, rules, threshold }) : null),
-    [book, target, rules, threshold],
-  )
+  const { input, result } = useRebalance(target, threshold)
   const [foldOpen, setFoldOpen] = useState(false)
   const sort = parseSort(ctx.settings.sort, columnIds)
 

@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { parseDec, ZERO } from '@katanaview/ledger'
+import type { CostFill } from './execution-cost'
+import { rejected, type ExecutionRow } from './execution-monitor'
+import { byKey } from './market-breakdown'
+
+export type LatencyEvent = 'ack' | 'first' | 'final' | 'reject'
+
+function elapsed(start: number, end: number | null | undefined) {
+  return end != null && Number.isFinite(end) && end >= start ? end - start : null
+}
+
+function latency(row: ExecutionRow, event: LatencyEvent, fills: readonly CostFill[]) {
+  const { order, filled } = row
+  const start = order.submittedAt
+  if (start == null || !Number.isFinite(start) || start < 0 || filled === null) return null
+  // 拒单要有明确的拒单事件；最新快照、改价和成交时间都不是确认回报。
+  if (event === 'reject') return rejected(order) ? elapsed(start, order.rejectedAt) : null
+  if (rejected(order)) return null
+  if (event === 'ack') return elapsed(start, order.ackAt)
+  if (!fills.length || (event === 'final' && order.orderStatus !== 'FILLED')) return null
+
+  let first = Infinity
+  let last = 0
+  let quantity = ZERO
+  const seen = new Set<string>()
+  for (const fill of fills) {
+    if (fill.instrument !== order.instrumentId || fill.side.toUpperCase() !== order.orderSide) continue
+    if (fill.ledgerOrderId && order.ledgerId && fill.ledgerOrderId !== order.ledgerId) continue
+    const ms = elapsed(start, fill.time)
+    const qty = parseDec(fill.qty)
+    if (ms === null || !qty?.gt(0) || seen.has(fill.key)) return null
+    seen.add(fill.key)
+    quantity = quantity.plus(qty)
+    first = Math.min(first, ms)
+    last = Math.max(last, ms)
+  }
+  // 截断的历史可能缺开头或结尾。先用成交回报核对累计数量，再取首尾。
+  if (quantity.isZero() || !quantity.eq(filled)) return null
+  return event === 'first' ? first : last
+}
+
+export function latencyDistribution(rows: readonly ExecutionRow[], fills: readonly CostFill[], event: LatencyEvent) {
+  const trades = new Map(event === 'first' || event === 'final' ? byKey(fills, (f) => f.order) : [])
+  return byKey(rows, (r) => r.venue).map(([id, orders]) => ({
+    id,
+    samples: orders.flatMap((row) => {
+      const ms = latency(row, event, trades.get(row.key) ?? [])
+      return ms === null ? [] : [ms]
+    }),
+  }))
+}

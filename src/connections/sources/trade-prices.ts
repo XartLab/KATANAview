@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { z } from 'zod'
 import { sharedEndpoint } from '../agent/builtin-chat'
 import type { ServiceEndpoint } from '../service/local-service'
 
@@ -56,4 +57,61 @@ export function createPriorTradeClient(
     }
     return out
   }
+}
+
+const stamp = z.number().int().nonnegative().safe()
+const bounds = { from: stamp, to: stamp }
+const quote = z.object({
+  bid: z.number().positive(),
+  ask: z.number().positive(),
+  bidSize: z.number().nonnegative(),
+  askSize: z.number().nonnegative(),
+})
+const archivedWindow = z
+  .object({
+    trades: z
+      .array(
+        z.object({
+          id: z.string().min(1),
+          time: stamp,
+          price: z.number().positive().finite(),
+          amount: z.number().positive().finite(),
+          side: z.enum(['buy', 'sell', 'unknown']),
+          before: quote.optional(),
+          after: quote.optional(),
+        }),
+      )
+      .max(100000),
+    coverage: z
+      .object({
+        from: stamp,
+        rest: z.enum(['complete', 'filling', 'lost', 'end']),
+        lost: z.object(bounds).optional(),
+        gaps: z.array(z.object({ ...bounds, lost: z.boolean() })),
+      })
+      .nullable(),
+  })
+  .nullable()
+
+// 本机存档和在线源各自独立核对。只在本机没有这份存档时回退，绝不拼接两条行情。
+export async function archivedTrades(
+  { instrument, start, end }: { instrument: string; start: number; end: number },
+  signal: AbortSignal,
+  endpoint: () => Promise<ServiceEndpoint | null> = sharedEndpoint,
+  fetchImpl: Fetch = (input, init) => fetch(input, init),
+) {
+  const at = await endpoint()
+  if (!at) return null
+  const res = await fetchImpl(`${at.url}/data-status/trades/window`, {
+    method: 'POST',
+    signal,
+    headers: { Authorization: `Bearer ${at.token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ instrument, start, end }),
+  })
+  if (res.status === 404) return null
+  if (res.status === 413) return 'limit' as const
+  if (!res.ok) throw Error(String(res.status))
+  const data = archivedWindow.parse(await res.json())
+  if (data?.trades.some((t) => t.time < start || t.time > end)) throw Error('trade time out of range')
+  return data
 }

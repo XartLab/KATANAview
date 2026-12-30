@@ -2,29 +2,18 @@
 import { t } from '@lingui/core/macro'
 import { parseDec, type Account, type Ledger, type Order, type Trade } from '@katanaview/ledger'
 import { formatHeldSize, heldSize, heldUnits, scaledQuantity } from '../held-size'
-import { boardOf } from '@katanaview/market/rules'
 import { shownInstanceState, type EngineSnapshot, type EngineView } from '@katanaview/market/wire/engine'
-import { okxSymbol, symbolRef } from '../../kit/engine-symbol'
+import { engineTerms, commonQuote, symbolRef, type EngineDirectory } from '../../kit/engine-symbol'
 import { orderOwner, readIntentStrategies } from '../../ledger-tables/attribution'
-import {
-  quoteCurrencyOf,
-  allOrders,
-  instanceRows,
-  instanceStateName,
-  orderCheckName,
-  scopedTo,
-} from '../run-center-model'
+import { allOrders, instanceRows, instanceStateName, orderCheckName, scopedTo } from '../run-center-model'
 import { engineKey, fillKey, orderKey } from './selection'
 import type { BoardFill, BoardOrder, StrategyInstance } from './types'
 
-// 与 packages/service/src/engines/engine-ledger.ts 一致。镜像的 OKX 和 A 股数量经过合约乘数，
-// 本地网关（engine-feed.ts）推送的本来就是台账数量。没有规格不猜单位。
+// 数量必须有引擎明确给的正乘数。相同品种重复报规格时不随意取最后一条。
 function multipliers(snapshot: EngineSnapshot) {
-  const result = new Map<string, string>()
+  const result = new Map<string, string | null>()
   for (const { instrumentId, multiplier } of snapshot.instruments) {
-    const [code, venue] = instrumentId.split('.')
-    if (symbolRef(instrumentId) === instrumentId && !(venue && boardOf(venue, code))) continue
-    if (parseDec(multiplier)?.gt(0)) result.set(instrumentId, multiplier)
+    result.set(instrumentId, !result.has(instrumentId) && parseDec(multiplier)?.gt(0) ? multiplier : null)
   }
   return result
 }
@@ -102,7 +91,11 @@ function appendHistory(fills: BoardFill[], orders: BoardOrder[], index: LedgerIn
   }
 }
 
-export function engineInstances(view: EngineView | null, ledger: Ledger | null): StrategyInstance[] {
+export function engineInstances(
+  view: EngineView | null,
+  ledger: Ledger | null,
+  catalog?: EngineDirectory,
+): StrategyInstance[] {
   if (view?.link !== 'connected' || !view.snapshot) return []
   const { snapshot } = view
   const accounts = ledger ? (ledger.queryAll({ kind: 'accounts' }) as Account[]) : []
@@ -139,29 +132,23 @@ export function engineInstances(view: EngineView | null, ledger: Ledger | null):
     }
     const raw = new Set<string>()
     const quantityUnits = new Map<string, string>()
-    const costSpecs = new Map<string, { kind: 'spot' | 'linear' | 'inverse'; quote: string }>()
+    const costSpecs = new Map<string, { kind: 'stock' | 'spot' | 'linear' | 'inverse'; quote: string }>()
     const qty = (instrument: string, value: string) => {
-      if (direct) {
-        const base = okxSymbol.exec(instrument)?.[1]
-        if (base) quantityUnits.set(symbolRef(instrument), base)
+      const ref = symbolRef(instrument)
+      const spec = engineTerms(instrument, catalog)
+      const multiplier = scale?.get(instrument)
+      const quantity = direct ? value : multiplier && spec ? scaledQuantity(value, multiplier) : null
+      if (quantity === null) {
+        raw.add(ref)
         return value
       }
-      const multiplier = scale?.get(instrument)
-      if (multiplier) {
-        const match = okxSymbol.exec(instrument)
-        const base = match?.[1]
-        // 币本位合约乘出来是美元数
-        if (base) quantityUnits.set(symbolRef(instrument), match[3] && match[2] === 'USD' ? match[2] : base)
-        // 数量已按引擎的乘数换成基础数量，面值就是 1；计价币从品种名来。认不出的（没有乘数、不是 OKX 的名字）不给规格。
-        if (match && ['USDT', 'USDC', 'USD'].includes(match[2]))
-          costSpecs.set(symbolRef(instrument), {
-            kind: match[3] ? (match[2] === 'USD' ? 'inverse' : 'linear') : 'spot',
-            quote: match[2],
-          })
-        return scaledQuantity(value, multiplier) ?? value
+      if (spec) {
+        const { kind, quote, base } = spec
+        quantityUnits.set(ref, kind === 'stock' ? t`股` : kind === 'inverse' ? quote : base)
+        // 网关委托、成交按台账认领，不能把未知归属的回报当作镜像记录。
+        if (!direct) costSpecs.set(ref, { kind, quote })
       }
-      raw.add(symbolRef(instrument))
-      return value
+      return quantity
     }
     const positionSizes = new Map<string, { text: string; hint?: string }>()
     const positions = rows.positions.map((row) => {
@@ -170,8 +157,8 @@ export function engineInstances(view: EngineView | null, ledger: Ledger | null):
       positionSizes.set(
         `${instrumentId}|${row.positionSide}`,
         units === 'unknown'
-          ? heldSize(units, row.instrumentId, row.quantity)
-          : formatHeldSize(row.instrumentId, row.quantity, raw.has(instrumentId) ? null : quantity, direct),
+          ? heldSize(units, row.instrumentId, row.quantity, catalog)
+          : formatHeldSize(row.instrumentId, row.quantity, raw.has(instrumentId) ? null : quantity, direct, catalog),
       )
       return { ...row, instrumentId, quantity }
     })
@@ -192,6 +179,9 @@ export function engineInstances(view: EngineView | null, ledger: Ledger | null):
         parentLedgerId: source.parentId ?? undefined,
         submittedAt: events.find((e) => e.kind === 'sent')?.time ?? row.submittedAt,
         ackAt: events.find((e) => e.kind === 'ack')?.time ?? row.ackAt,
+        rejectedAt:
+          events.find((e) => e.kind === 'rejected')?.time ??
+          (source.state === 'rejected' ? (source.endedAt ?? undefined) : row.rejectedAt),
         amended: events.some((e) => e.kind === 'amended'),
         endTime: source.endedAt ?? undefined,
         lastEvent: events.at(-1)?.note,
@@ -205,10 +195,9 @@ export function engineInstances(view: EngineView | null, ledger: Ledger | null):
     })
     if (snapshot.fillsTruncated && index) appendHistory(fills, orders, index)
     fills.sort((a, b) => (b.tsEvent ?? 0) - (a.tsEvent ?? 0))
-    const currencies = new Set(instance.symbols.map((symbol) => quoteCurrencyOf(symbol)))
     return {
       id,
-      daily: { value: instance.pnlToday, currency: currencies.size === 1 ? ([...currencies][0] ?? null) : null },
+      daily: { value: instance.pnlToday, currency: commonQuote(instance.symbols, catalog) },
       engine: engineKey(view),
       catalogId: instance.catalogId,
       catalogVersion: instance.catalogVersion,

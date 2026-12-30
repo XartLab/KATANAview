@@ -1,0 +1,230 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// 运行中心和原生浏览器回归共用，所有记录都经假引擎和本机行情仓库。没有页面注入。
+import { bridgeFrame, defaultInstances, type FakeEngine } from '../../packages/service/src/dev/fake-engine.ts'
+import { isTradingDay, previousTradingDay, localClock } from '../../packages/market/src/rules.ts'
+import { simInstrumentByRef, simQuote } from '../../packages/market/src/sim/sim-market.ts'
+import type { TradeRow } from '../../packages/service/src/warehouse/trade-frames.ts'
+
+export function strategyMarkets(now: number) {
+  const minute = 60000
+  const account = 'SIM-PORTFOLIO'
+  const today = localClock(now, 'Asia/Shanghai').date
+  const session = (date: string) => Date.parse(date + 'T13:00:00+08:00')
+  const day =
+    isTradingDay(today, 'cn') && session(today) + 110 * minute <= now ? today : previousTradingDay(today, 'cn')
+  const start = session(day)
+  const prior = session(previousTradingDay(day, 'cn'))
+  const stocks = ['605990.XSHG', '004998.XSHE', '920999.BJSE', '689990.XSHG', '309790.XSHE']
+  const pairs = ['BTC-USDT-SWAP.OKX', 'BTCUSDT-PERP.BINANCE', 'SIM1USDT-PERP.SIM']
+  const orders: Record<string, unknown>[] = []
+  const fills: Record<string, unknown>[] = []
+  const positions: Record<string, unknown>[] = []
+  const tape = new Map<string, TradeRow[]>()
+  const own = new Map<TradeRow, { trade_id: string }>()
+  const specs = [...stocks, ...pairs].map((instrument_id) => ({
+    instrument_id,
+    multiplier: '1',
+    price_increment: stocks.includes(instrument_id) ? '0.01' : '0.1',
+    size_increment: stocks.includes(instrument_id) ? '1' : '0.001',
+  }))
+  const last = (ref: string, at: number) => {
+    const instrument = simInstrumentByRef(ref)
+    if (ref === pairs[0] || ref === pairs[1]) return 60000
+    const price = instrument && simQuote(instrument, at)?.last
+    if (!price) throw new Error('缺模拟行情 ' + ref)
+    return price
+  }
+  function strategy(id: string, symbols: string[], prefix: string, segments: number[]) {
+    const cn = stocks.includes(symbols[0])
+    const currency = cn ? 'CNY' : 'USDT'
+    const offset = cn ? start : Math.floor((now - 30 * minute) / minute) * minute
+    const held = new Map<string, { quantity: number; amount: number; at: number }>()
+    let count = 0
+    let result = 0
+    for (let i = 0; i < segments.length; i++) {
+      const slot = segments[i]
+      const ref = symbols[slot]
+      const key = prefix + '-' + String(i + 1).padStart(2, '0')
+      // 科创板一笔隔夜买入，一笔当日挂卖，和当天买入的锁定量在同一行核对。
+      const carried = prefix === 'GR' && i === 1
+      const sell = prefix === 'GR' && i === segments.length - 1
+      const at = (carried ? prior : offset) + i * (cn ? 215000 : 48000) + slot * 720
+      const stockLot = ref === stocks[3] ? 200 : 100
+      const qty = sell
+        ? 200
+        : cn
+          ? stockLot * (i === 15 ? 15 : 1 + ((i * 7) % 5))
+          : i === 15
+            ? 1.8
+            : 0.08 + 0.01 * (i % 6)
+      const reject = i === 11 || i === 25
+      const cancel = i === 4 || i === 18 || i === 20
+      const open = sell || (i === segments.length - 1 && segments.length > 10)
+      const filled = reject || open || cancel ? 0 : qty
+      const lag = 12 + slot * 6 + ((i * 17 + slot * 3) % 31) + (i === 15 ? 65 : 0)
+      const price = Number((last(ref, at) + (cn ? ((i % 5) - 2) * 0.01 : (i * 7) % 23)).toFixed(cn ? 2 : 1))
+      const end = at + (reject ? lag : open ? lag : 3000 + (i % 5) * 735)
+      const fee = cn ? 5 : 0.3
+      const common = {
+        strategy_id: id,
+        client_order_id: key,
+        instrument_id: ref,
+        venue_order_id: 'V-' + key,
+        order_side: sell ? 'SELL' : 'BUY',
+      }
+      const order = {
+        ...common,
+        order_type: 'LIMIT',
+        order_status: reject ? 'REJECTED' : cancel ? 'CANCELED' : open ? 'ACCEPTED' : 'FILLED',
+        quantity: String(qty),
+        filled_qty: String(filled),
+        price: String(price),
+        trigger_price: null,
+        avg_px: filled ? String(price) : null,
+        reduce_only: false,
+        plan_id: null,
+        role: null,
+        ts_last: end,
+        ts_submitted: at,
+        ts_accepted: reject ? null : at + lag,
+        ts_rejected: reject ? end : null,
+        reject_reason: reject ? '模拟拒单 · 限价越界' : null,
+      }
+      orders.push(order)
+      if (!filled) continue
+      const parent = i === 15
+      const parts = parent ? [Number((qty / 3).toFixed(4)), Number(((qty * 2) / 3).toFixed(4))] : [qty]
+      parts.forEach((amount, k) => {
+        const when = end - (parts.length - 1 - k) * 1500
+        const leaf = parent ? key + '-' + (k + 1) : key
+        const keys = { ...common, client_order_id: leaf, venue_order_id: 'V-' + leaf }
+        if (parent)
+          orders.push({
+            ...order,
+            ...keys,
+            quantity: String(amount),
+            filled_qty: String(amount),
+            parent_order_id: key,
+            ts_submitted: at + 10 + k * 1000,
+            ts_accepted: at + 10 + k * 1000 + lag,
+            ts_last: when,
+          })
+        const fill = {
+          ...keys,
+          trade_id: '',
+          last_qty: String(amount),
+          last_px: String(price),
+          commission: String(fee),
+          commission_currency: currency,
+          ts_event: when,
+        }
+        fills.push(fill)
+        const instrument = ref === pairs[0] ? 'BTCUSDT-PERP.OKX' : ref
+        const rows = tape.get(instrument) ?? []
+        const diff = (i % 4 === 2 ? -1 : 1) * (cn ? 0.01 : 1)
+        for (const [t, p] of [
+          [when - 500, price - diff],
+          [when, price],
+          [when + 500, price + diff],
+        ]) {
+          const row: TradeRow = {
+            time: t,
+            count: 1,
+            price: Math.round(p * 1e9),
+            size: Math.round(amount * 10000),
+            id: 0,
+            side: 'buy',
+          }
+          rows.push(row)
+          if (t === when) own.set(row, fill)
+        }
+        tape.set(instrument, rows)
+        if (Math.floor(when / 86400000) === Math.floor(now / 86400000)) {
+          count++
+          result += (last(ref, now) - price) * amount - fee
+        }
+      })
+      const prev = held.get(ref) ?? { quantity: 0, amount: 0, at: end }
+      prev.quantity += filled
+      prev.amount += filled * price
+      held.set(ref, prev)
+    }
+    for (const [instrument_id, h] of held) {
+      const px = last(instrument_id, now)
+      const pnl = Number((px * h.quantity - h.amount).toFixed(2))
+      positions.push({
+        strategy_id: id,
+        instrument_id,
+        position_side: 'LONG',
+        quantity: String(Number(h.quantity.toFixed(6))),
+        avg_px_open: String(Number((h.amount / h.quantity).toFixed(8))),
+        realized_pnl: '0',
+        unrealized_pnl: String(pnl),
+        ts_opened: h.at,
+        price_ts: cn ? Math.min(start + 120 * minute, now) : now,
+      })
+    }
+    return {
+      ...defaultInstances()[0],
+      id,
+      account,
+      symbols,
+      fills_today: count,
+      pnl_today: result.toFixed(2),
+    }
+  }
+  const plan = [0, 1, 0, 2, 1, 0, 0, 2, 1, 0, 0, 1, 0, 0, 1, 0, 2, 1, 0, 0, 2, 0, 1, 2, 0, 2, 1, 0, 1, 0]
+  const instances = [
+    strategy(
+      'cn-core',
+      stocks,
+      'CN',
+      plan.map((v, i) => (i === 12 ? 3 : i === 22 ? 4 : v)),
+    ),
+    strategy('trend-sim', pairs, 'TR', plan),
+    strategy('cn-growth', [stocks[4], stocks[3]], 'GR', [0, 1, 1, 0, 1, 0, 1, 1]),
+    strategy('revert-sim', [pairs[0]], 'RV', [0, 0, 0, 0, 0, 0]),
+  ]
+  // 同一笔模拟成交在引擎和逐笔仓库使用同一编号，不能只按时间和价格追认。
+  let id = 90000000
+  for (const rows of tape.values()) {
+    rows.sort((a, b) => a.time - b.time)
+    for (const row of rows) {
+      row.id = id++
+      const fill = own.get(row)
+      if (fill) fill.trade_id = String(row.id)
+    }
+  }
+  function push(engine: FakeEngine) {
+    engine.instances = instances
+    engine.push(
+      bridgeFrame({
+        engine: { node: 'katana-engine', exec: 'sandbox', venue: 'SIM', state: 'running', ts: Date.now(), locks: [] },
+        account: {
+          account_id: account,
+          balances: [
+            { currency: 'CNY', total: '1000000', free: '900000', locked: '100000' },
+            { currency: 'USDT', total: '1000000', free: '950000', locked: '50000' },
+          ],
+        },
+        instances,
+        orders,
+        fills,
+        positions,
+        strategies: [],
+        instruments: specs,
+      }),
+    )
+  }
+  const target = (accountId: string) => ({
+    id: 'sim-cn-weights',
+    name: '沪深北均衡',
+    mode: 'weights',
+    source: { kind: 'manual' },
+    currency: 'CNY',
+    accountIds: [accountId],
+    items: stocks.map((instrument, i) => ({ instrument, value: ['38', '20', '12', '17', '8'][i], locked: false })),
+    updatedAt: now,
+  })
+  return { push, tape, instances, target }
+}

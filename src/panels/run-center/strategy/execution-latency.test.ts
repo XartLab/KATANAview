@@ -1,0 +1,93 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { expect, it } from 'vite-plus/test'
+import type { CostFill } from './execution-cost'
+import { latencyDistribution, type LatencyEvent } from './execution-latency'
+import { executionRows } from './execution-monitor'
+import { fillKey, orderKey } from './selection'
+import type { BoardOrder } from './types'
+
+const order: BoardOrder = {
+  clientOrderId: '1',
+  strategyId: 'A',
+  instrumentId: '600000.XSHG',
+  orderSide: 'BUY',
+  venueOrderId: null,
+  orderType: 'LIMIT',
+  orderStatus: 'FILLED',
+  quantity: '300',
+  filledQty: '300',
+  price: '10',
+  avgPx: '10',
+  triggerPrice: null,
+  reduceOnly: false,
+  planId: null,
+  role: null,
+  tsLast: 999,
+  submittedAt: 100,
+  ackAt: 105,
+}
+
+function fill(tradeId: string, qty: string, time: number | null, row = order): CostFill {
+  return {
+    tradeId,
+    key: fillKey({ ...row, tradeId }),
+    order: orderKey(row),
+    instrument: row.instrumentId,
+    side: 'buy',
+    qty,
+    time,
+    price: '10',
+    fees: [],
+    bench: null,
+    spec: null,
+  }
+}
+
+const early = fill('a', '100', 120)
+const late = fill('b', '200', 145)
+function samples(event: LatencyEvent, patch: Partial<BoardOrder>, fills: CostFill[] = []) {
+  return latencyDistribution(executionRows([{ ...order, ...patch }], 1000, null), fills, event)[0].samples
+}
+
+it('首尾按实际成交时间计算，同订单号、成交号跨品种互不串单', () => {
+  const other = { ...order, instrumentId: '000001.XSHE' }
+  const rows = executionRows([order, other], 1000, null)
+  const fills = [late, fill('a', '300', 130, other), early]
+  expect(latencyDistribution(rows, fills, 'first')).toEqual([
+    { id: 'XSHG', samples: [20] },
+    { id: 'XSHE', samples: [30] },
+  ])
+  expect(latencyDistribution(rows, fills, 'final')).toEqual([
+    { id: 'XSHG', samples: [45] },
+    { id: 'XSHE', samples: [30] },
+  ])
+})
+
+it('部分成交后改价、撤单可算首笔，不能充当确认或全成', () => {
+  const patch = { orderStatus: 'CANCELED', amended: true, filledQty: '100', ackAt: undefined, endTime: 900 }
+  expect(samples('first', patch, [early])).toEqual([20])
+  expect(samples('final', patch, [early])).toEqual([])
+  expect(samples('ack', patch, [early])).toEqual([])
+  expect(samples('ack', { ...patch, ackAt: 100 }, [early])).toEqual([0])
+})
+
+it('拒单只读明确的拒单时间，不能用最后更新时间或其他终态代替', () => {
+  const patch = { orderStatus: 'REJECTED', filledQty: '0', endTime: 140 }
+  expect(samples('reject', patch)).toEqual([])
+  expect(samples('reject', { ...patch, rejectedAt: 130 })).toEqual([30])
+  expect(samples('reject', { ...patch, rejectedAt: 80 })).toEqual([])
+  expect(samples('reject', { rejectedAt: 111 })).toEqual([])
+  expect(samples('ack', patch)).toEqual([])
+})
+
+it('历史截断、时间缺失或倒序、身份冲突及重复回报不推断首尾耗时', () => {
+  for (const event of ['first', 'final'] as const) {
+    expect(samples(event, { submittedAt: undefined }, [early, late])).toEqual([])
+    expect(samples(event, {}, [late])).toEqual([])
+    expect(samples(event, {}, [early, { ...late, time: null }])).toEqual([])
+    expect(samples(event, {}, [early, { ...late, time: 99 }])).toEqual([])
+    expect(samples(event, {}, [early, { ...late, instrument: '000001.XSHE' }])).toEqual([])
+    expect(samples(event, { ledgerId: 'x' }, [early, { ...late, ledgerOrderId: 'y' }])).toEqual([])
+    expect(samples(event, {}, [early, early, early])).toEqual([])
+  }
+})

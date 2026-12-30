@@ -994,10 +994,10 @@ test('A 股复盘的涨跌分布：家数与档名不重叠，图用满格子宽
     await page.evaluate(
       () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
     )
-    await expect(chart.locator('xpath=ancestor::*[contains(@class,"kc-board-grid")][1]')).toHaveCSS(
-      'zoom',
-      width === 3840 ? '2' : width === 2560 ? '1.25' : '1',
-    )
+    const grid = board(page)
+      .locator('.kc-board-grid')
+      .filter({ has: page.locator('.kc-board-tile[aria-label="市场宽度"]') })
+    await expect(grid).toHaveCSS('zoom', width === 3840 ? '2' : width === 2560 ? '1.25' : '1')
     const problems = () =>
       chart.evaluate((root) => {
         const text = (el: Element) => {

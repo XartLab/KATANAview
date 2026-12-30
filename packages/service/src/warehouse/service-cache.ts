@@ -193,6 +193,7 @@ export function createServiceHistoryCache(
         timeBars: async (...args) => (await archive)?.timeBars(...args) ?? null,
         volumeAtPrice: async (...args) => (await archive)?.volumeAtPrice(...args) ?? null,
         trades: async (...args) => (await archive)?.trades(...args) ?? [],
+        window: async (...args) => (await archive)?.window(...args) ?? null,
         kept: () => made?.kept() ?? [],
         watch(listener) {
           let stop: (() => void) | undefined

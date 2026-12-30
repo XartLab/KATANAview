@@ -2,9 +2,10 @@
 import type { Trade } from '@katanaview/chart'
 import { expect, it } from 'vite-plus/test'
 import { costReport, type CostFill } from './execution-cost'
-import { executionRows, venueQuality } from './execution-monitor'
+import { executionIssues, executionRows, venueQuality } from './execution-monitor'
 import { costParts, leafKeys, orderWindow, printsInWindow, type WindowSpec } from './interval-cost'
-import { ackDistribution, marketBreakdown, volumeBins } from './market-breakdown'
+import { latencyDistribution } from './execution-latency'
+import { ordersInWindow, marketBreakdown, volumeBins } from './market-breakdown'
 import type { BoardOrder } from './types'
 
 const instrument = 'BTCUSDT-PERP.OKX'
@@ -94,14 +95,15 @@ it('停滞阈值只作用于未终结且有余量的订单，负耗时不进入�
   const rows = executionRows(
     [
       order('x', { ackAt: 9 }),
-      order('y', { orderStatus: 'REJECTED', ackAt: undefined }),
+      order('y', { orderStatus: 'REJECTED', ackAt: 25 }),
       order('z', { orderStatus: 'PENDING_CANCEL' }),
     ],
     100,
     50,
   )
   expect(rows.map((r) => r.problem)).toEqual(['stalled', 'rejected', 'cancel'])
-  expect(ackDistribution(rows)[0].samples).toEqual([10])
+  expect(rows[1].ack).toBeNull()
+  expect(latencyDistribution(rows, [], 'ack')[0].samples).toEqual([10])
   expect(orderWindow(rows, rows[0], 100)).toEqual({ ...w, end: 100 })
   expect(executionRows([order('x')], 100, null)[0].problem).toBeNull()
 })
@@ -143,4 +145,66 @@ it('同币种成交分时保留空档，不用基准名义金额冒充成交额'
   const venues = ['OKX', 'BINANCE']
   expect(marketBreakdown(rows, '—', venues).map((n) => n.children[0].value)).toEqual([200, 200])
   expect(volumeBins(rows, venues, '—').map((n) => n.count)).toEqual([200, 0, 200])
+})
+
+it('刷选以成交或提交的时刻为准，保留母单，排除右端点及区间外的同组子单', () => {
+  const rows = executionRows(
+    [
+      order('parent'),
+      order('a', { parentClientId: 'parent' }),
+      order('b', { parentClientId: 'parent' }),
+      order('reject', { orderStatus: 'REJECTED', submittedAt: 30 }),
+      order('outside', { submittedAt: 40 }),
+    ],
+    100,
+    null,
+  )
+  const marks = [
+    { order: rows[1].key, time: 20 },
+    { order: rows[2].key, time: 40 },
+  ]
+  expect(ordersInWindow(rows, marks, [20, 40]).map((r) => r.order.clientOrderId)).toEqual(['parent', 'a', 'reject'])
+  expect(ordersInWindow(rows, marks, [25, 30])).toHaveLength(0)
+})
+it('同一段成交的时刻跟随工作台，刷选上下界不随时区改变', () => {
+  const rows = costReport([fill]).sections[0].rows
+  const [cn] = volumeBins(rows, ['OKX'], '—', 'Asia/Shanghai')
+  const [utc] = volumeBins(rows, ['OKX'], '—', 'utc')
+  expect([cn.start, cn.end]).toEqual([utc.start, utc.end])
+  expect(cn.label).toBe('08:00:00')
+  expect(utc.label).toBe('00:00:00')
+})
+
+it('异常按待处理程度排序，确认拒单去重但保留网关未落单和跨品种同号的记录', () => {
+  const refused = order('dup', { orderStatus: 'REJECTED', rejectedAt: 80, tsLast: 90 })
+  const item = {
+    id: 'cn',
+    engine: 'sandbox',
+    catalogId: 'test',
+    catalogVersion: '1',
+    name: '模拟',
+    account: 'sim',
+    state: 'running',
+    symbols: [instrument],
+    positions: [],
+    fills: [],
+    orders: [refused, order('stuck'), order('cancel', { orderStatus: 'PENDING_CANCEL' })],
+    audit: ['dup', 'missing'].map((id) => ({
+      id: 'reject:' + id,
+      label: '拒绝',
+      detail: '网关',
+      clientOrderId: id,
+      time: 70,
+    })),
+  }
+  const issues = executionIssues([item], 100, 30)
+  expect(issues.map((x) => [x.problem, x.time])).toEqual([
+    ['cancel', 50],
+    ['stalled', 50],
+    ['rejected', 80],
+    ['rejected', 70],
+  ])
+  expect(issues.at(-1)?.event?.clientOrderId).toBe('missing')
+  const other = order('dup', { instrumentId: '605990.XSHG', orderStatus: 'FILLED', filledQty: '4' })
+  expect(executionIssues([{ ...item, orders: [refused, other] }], 100, null).filter((x) => x.event)).toHaveLength(2)
 })

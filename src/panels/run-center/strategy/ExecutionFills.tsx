@@ -1,0 +1,100 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
+import { dec } from '@katanaview/ledger'
+import { Button } from '../../../ui/Button'
+import { formatDateTime } from '../../../time/format'
+import { useDisplayZone } from '../../../time/use-display-zone'
+import type { PricedFill } from './execution-cost'
+import { turnover } from './market-breakdown'
+import { fillKey } from './selection'
+import type { StrategyView } from './types'
+
+export function ExecutionFills({
+  view,
+  rows,
+  metric,
+  back,
+  open,
+}: {
+  view: StrategyView
+  rows: PricedFill[]
+  metric: string
+  back: () => void
+  open: () => void
+}) {
+  const { t } = useLingui()
+  const zone = useDisplayZone()
+  const fills = new Map(view.selected?.fills.map((f) => [fillKey(f), f]))
+  return (
+    <>
+      <div className="kc-cost-chips">
+        <Button size="sm" onClick={back}>{t`返回图表`}</Button>
+        <strong>
+          {metric} · {t`成交明细`} · {rows.length} · {rows[0]?.currency}
+        </strong>
+        {rows[0]?.basis === 'before_fill' && <span className="kc-cost-note">{t`按成交前最近价，不含等待成本`}</span>}
+        {rows[0]?.basis === 'none' && <span className="kc-cost-note">{t`只有费用，无法算滑点`}</span>}
+      </div>
+      <div className="kc-exec-scroll kc-analytics-fills">
+        <table aria-label={t`成交明细`}>
+          <thead>
+            <tr>
+              <th>{t`订单`}</th>
+              <th>{t`成交时间`}</th>
+              <th>{t`品种`}</th>
+              <th>{t`方向`}</th>
+              <th>{t`数量`}</th>
+              <th>{t`成交价`}</th>
+              <th>{t`基准价`}</th>
+              <th>{t`成交额`}</th>
+              <th>{t`手续费`}</th>
+              <th>{t`滑点`}</th>
+              <th>{t`执行损耗`}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r) => {
+              const { fill, benchPrice, fee, slippage, basis } = r
+              const board = fills.get(fill.key)
+              const measured = basis !== 'none'
+              return (
+                <tr key={fill.key} data-selected={view.fill === board && !!board}>
+                  <td>
+                    <Button
+                      size="sm"
+                      disabled={!board}
+                      title={fill.tradeId}
+                      onClick={() => {
+                        if (board) {
+                          view.pickFill(board)
+                          open()
+                        }
+                      }}
+                    >
+                      {board?.clientOrderId ?? fill.tradeId ?? '—'}
+                    </Button>
+                  </td>
+                  <td>{fill.time === null ? '—' : formatDateTime(fill.time, zone)}</td>
+                  <td>{fill.instrument}</td>
+                  <td>{fill.side === 'buy' ? t`买` : t`卖`}</td>
+                  <td>{fill.qty}</td>
+                  <td>{fill.price}</td>
+                  <td title={fill.bench?.dataTime != null ? formatDateTime(fill.bench.dataTime, zone) : undefined}>
+                    {measured ? benchPrice : '—'}
+                  </td>
+                  <td>{fill.spec && fill.spec.kind !== 'inverse' ? turnover([r]).toFormat(2) : '—'}</td>
+                  <td>
+                    {fee}
+                    {r.otherFees.map((v) => ' + ' + v.amount + ' ' + v.currency).join('')}
+                  </td>
+                  <td>{measured ? slippage : '—'}</td>
+                  <td>{measured ? dec(fee).plus(slippage).toFixed() : '—'}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+    </>
+  )
+}

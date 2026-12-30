@@ -2,7 +2,7 @@
 import { canon, dec, parseDec, ZERO } from '@katanaview/ledger'
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { orderKey } from './selection'
-import type { BoardOrder } from './types'
+import type { AuditRow, BoardOrder, StrategyInstance } from './types'
 
 export const venueOf = (ref: string) => parseSymbolRef(ref).venue?.id ?? ''
 export const rejected = (row: BoardOrder) => ['REJECTED', 'DENIED'].includes(row.orderStatus)
@@ -85,7 +85,7 @@ export function executionRows(orders: readonly BoardOrder[], now: number, timeou
     const last = Math.max(order.tsLast ?? 0, ...children.map((c) => c.tsLast ?? 0)) || null
     const remaining = filled ? dec(order.quantity).minus(filled) : null
     const ack =
-      order.ackAt != null && order.submittedAt != null && order.ackAt >= order.submittedAt
+      !rejected(order) && order.ackAt != null && order.submittedAt != null && order.ackAt >= order.submittedAt
         ? order.ackAt - order.submittedAt
         : null
     const stalled =
@@ -114,6 +114,36 @@ export function executionRows(orders: readonly BoardOrder[], now: number, timeou
       percent: filled ? filled.div(order.quantity).times(100).toNumber() : null,
     }
   })
+}
+
+export type ExecutionIssue = {
+  instance: StrategyInstance
+  row?: ExecutionRow
+  event?: AuditRow
+  time: number | null
+  problem: NonNullable<ExecutionRow['problem']>
+}
+
+export function executionIssues(instances: readonly StrategyInstance[], now: number, deadline: number | null) {
+  const issues: ExecutionIssue[] = []
+  for (const instance of instances) {
+    for (const row of executionRows(instance.orders, now, deadline)) {
+      if (row.problem) issues.push({ instance, row, problem: row.problem, time: row.order.rejectedAt ?? row.last })
+    }
+    for (const event of instance.audit) {
+      if (!event.id.startsWith('reject:')) continue
+      const same = instance.orders.filter(
+        (order) =>
+          order.clientOrderId === event.clientOrderId &&
+          (!event.instrumentId || event.instrumentId === order.instrumentId),
+      )
+      // 网关记录没有品种时，同号委托可能属于不同市场，只有唯一匹配才可去重。
+      if (same.length === 1 && rejected(same[0])) continue
+      issues.push({ instance, event, time: event.time, problem: 'rejected' })
+    }
+  }
+  const priority = { conflict: 0, cancel: 1, stalled: 2, rejected: 3, expired: 4 }
+  return issues.sort((a, b) => priority[a.problem] - priority[b.problem] || (b.time ?? 0) - (a.time ?? 0))
 }
 
 export function venueQuality(rows: readonly ExecutionRow[]) {

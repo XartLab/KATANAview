@@ -56,6 +56,11 @@ export type TradeArchivePort = {
   pageRows: number
 }
 
+export const TRADE_WINDOW_MAX_ROWS = 100_000
+export const TRADE_WINDOW_MAX_MS = 7 * DAY
+export class TradeWindowLimit extends Error {}
+export type TradeWindow = { trades: Trade[]; coverage: TradeCoverage | null }
+
 export type TradeArchive = {
   attach(port: TradeArchivePort): void
   /** 这个品种在录（或还没造好）就回覆盖情况，不在录回 null。 */
@@ -71,6 +76,8 @@ export type TradeArchive = {
   volumeAtPrice(instrument: string, start: number, end: number, group: number): Promise<PriceVolume[] | null>
   /** 时间在 [start, end] 里存着的成交，升序。 */
   trades(instrument: string, start: number, end: number): Promise<Trade[]>
+  /** 执行分析只看同一存档的逐笔；没有可读存档回 null，连续性不足保留逐笔、覆盖回 null。 */
+  window(instrument: string, start: number, end: number): Promise<TradeWindow | null>
   /**
    * 各品种最新一段从哪一刻起一笔不缺（回放撮合认它，#394）：from 往后取整到小时，补的时候不会每一批都变；to 是 null 就是正录着、一直到现在。
    */
@@ -704,7 +711,13 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
 
   // ---- 读 ----
   /** 按成交号的次序走一遍 [from, to] 里存着的成交（盘上的加内存里的），不重。回真：碰到坏帧、已经丢掉，走过的缺了那一截，要准就再走一遍。 */
-  async function scan(tape: Tape, from: number, to: number, visit: (columns: TradeColumnsRaw, start: number) => void) {
+  async function scan(
+    tape: Tape,
+    from: number,
+    to: number,
+    visit: (columns: TradeColumnsRaw, start: number) => void,
+    repair = true,
+  ) {
     // 先记下内存里的，再读盘：中间落了盘的两边都有，按号去重；反过来会漏。
     const memory = [...tape.writing, ...tape.segments]
       .filter((segment) => segment.to >= from && segment.from <= to)
@@ -730,13 +743,81 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
     })
     for (const part of memory) give(part.columns)
     if (broken) {
-      // 丢掉的变成缺口：连续段按盘上的重来，汇总作废，叫醒补数据的循环去重取。
+      // 丢掉的变成缺口，连续段按盘上的重来，汇总作废。只读分析不叫醒补录循环。
       tape.stored = await store.runs(tape.instrument)
-      await noteDamage()
+      if (repair) await noteDamage()
       for (const key of profiles.keys()) if (key.startsWith(`${tape.instrument}\0`)) profiles.delete(key)
-      poke()
+      if (repair) poke()
     }
     return broken
+  }
+
+  /** 与成交前价格共用同一批逐笔。区间分析不调 watch/coverageOf，不提升补录优先级，也不把在线状态当作覆盖证明。 */
+  async function readRows(
+    instrument: string,
+    start: number,
+    end: number,
+    purpose: 'trades' | 'window',
+  ): Promise<TradeWindow | null> {
+    const tape = tapes.get(instrument)
+    if (closed || wiping || !settings.get().enabled) return null
+    if (!tape && !(await store.instruments()).includes(instrument)) return null
+    const window = purpose === 'window'
+    const runs = window ? await store.runs(instrument) : []
+    const trades: Trade[] = []
+    const collect = (columns: TradeColumnsRaw, at: number) => {
+      const unit = 10 ** columns.decimals
+      for (let i = at; i < columns.rows; i++) {
+        const time = columns.time[i]
+        if (time < start || time > end) continue
+        if (window && trades.length >= TRADE_WINDOW_MAX_ROWS) throw new TradeWindowLimit()
+        trades.push({
+          id: String(columns.id[i]),
+          time,
+          price: columns.price[i] / 1e9,
+          amount: columns.size[i] / unit,
+          side: columns.buy[i] ? 'buy' : 'sell',
+        })
+      }
+    }
+    const broken = tape
+      ? await scan(tape, start, end, collect, !window)
+      : await store.read(instrument, start, end, (columns) => collect(columns, 0))
+    if (!window) {
+      if (broken && !tape) {
+        await noteDamage()
+        return null
+      }
+      return { trades, coverage: null }
+    }
+    if (closed || wiping || !settings.get().enabled || (!runs.length && !trades.length)) return null
+    // runs 使用每行的 count 合并相接的成交号。聚合逐笔的一行可能覆盖多个号，不能按行号差判缺口。
+    // 头一笔恰在 start 时，同毫秒更早的成交仍可能丢失；末端至少要有一笔到达 end。
+    const coveringRun = (known: TradeRun[]) => {
+      const intersect = known.filter((run) => run.from <= end && run.to >= start)
+      const only = intersect.length === 1 ? intersect[0] : null
+      return only && only.from < start && only.to >= end ? only : null
+    }
+    const before = coveringRun(runs)
+    // 读取时可能恰逢按留存期清理或补录。前后都能证明同一段且成交号范围未变，才采用本次快照。
+    const after = !broken && before ? coveringRun(await store.runs(instrument)) : null
+    if (closed || wiping || !settings.get().enabled) return null
+    const complete =
+      before &&
+      after &&
+      before.firstId === after.firstId &&
+      before.lastId === after.lastId &&
+      trades.every(
+        (trade) =>
+          Number(trade.id) >= before.firstId &&
+          Number(trade.id) <= before.lastId &&
+          Number.isFinite(trade.price) &&
+          trade.price > 0 &&
+          Number.isFinite(trade.amount) &&
+          trade.amount > 0,
+      )
+    trades.sort((a, b) => a.time - b.time)
+    return { trades, coverage: complete ? { from: start, rest: 'complete', gaps: [] } : null }
   }
 
   /** 要的这段从 end 往回连续到哪儿，为什么停在那儿。 */
@@ -915,24 +996,10 @@ export function createTradeArchive(options: TradeArchiveOptions): TradeArchive {
       return profileRows(total, group)
     },
     async trades(instrument, start, end) {
-      const tape = tapes.get(instrument)
-      const out: Trade[] = []
-      if (!tape) return out
-      const unit = 10 ** tape.decimals
-      await scan(tape, start, end, (columns, at) => {
-        for (let i = at; i < columns.rows; i++) {
-          const time = columns.time[i]
-          if (time < start || time > end) continue
-          out.push({
-            id: String(columns.id[i]),
-            time,
-            price: columns.price[i] / 1e9,
-            amount: columns.size[i] / unit,
-            side: columns.buy[i] ? 'buy' : 'sell',
-          })
-        }
-      })
-      return out
+      return (await readRows(instrument, start, end, 'trades'))?.trades ?? []
+    },
+    window(instrument, start, end) {
+      return readRows(instrument, start, end, 'window')
     },
     kept,
     watch(listener) {

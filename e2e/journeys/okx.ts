@@ -44,15 +44,20 @@ const pointAt = (page: Page, handoff: Handoff) =>
   )
 
 /** 一条流程一套：测试进程里的假 OKX（密钥带交易权限）+ 一个服务进程；用完关掉、删数据目录。 */
-export const test = base.extend<{ rig: OkxRig; engineUrl: string; recordTrades: boolean }>({
+export const test = base.extend<{ rig: OkxRig; engineUrl: string; recordTrades: boolean; multiMarket: boolean }>({
   /** 外部引擎桥的地址。默认不连：不写的话服务会去连本机默认端口，碰到开发机上真的引擎。 */
   engineUrl: ['off', { option: true }],
   /** 服务把假 OKX 的公开逐笔存进本机（默认不存）。 */
   recordTrades: [false, { option: true }],
+  /** 在同一隔离服务挂接币安样本与沪深北模拟品种。 */
+  multiMarket: [false, { option: true }],
   baseURL: APP_ORIGIN,
   viewport: { width: 1600, height: 1200 },
   actionTimeout: 30_000,
-  rig: async ({ page, engineUrl, recordTrades }, use) => {
+  rig: async ({ page, engineUrl, recordTrades, multiMarket }, use) => {
+    const binance = multiMarket
+      ? await (await import('../../packages/service/src/dev/binance-test-support')).sampleExchange()
+      : null
     const fake = await startFakeOkx()
     fake.account.setConfig({ perm: 'read_only,trade' })
     const dir = join(tmpdir(), `katana-e2e-journey-${randomUUID()}`)
@@ -84,11 +89,13 @@ export const test = base.extend<{ rig: OkxRig; engineUrl: string; recordTrades: 
             KATANA_OKX_FAKE_WS: fake.wsUrl,
             ...(recordTrades ? { KATANA_OKX_TRADES: '1' } : {}),
             KATANA_ENGINE_URL: engineUrl,
-            KATANA_BINANCE: 'off',
+            KATANA_BINANCE: binance ? JSON.stringify({ endpoints: binance.endpoints }) : 'off',
+            ...(binance ? { KATANA_BINANCE_ACCOUNT: 'fake', KATANA_SIM_ASHARE: 'fixture' } : {}),
             KATANA_ASHARE: 'off',
             KATANA_ALPACA: 'off',
             KATANA_MACRO: 'off',
           },
+          windowsHide: true,
           stdio: ['ignore', 'pipe', 'pipe'],
         },
       )
@@ -113,6 +120,7 @@ export const test = base.extend<{ rig: OkxRig; engineUrl: string; recordTrades: 
     await use({ fake, handoff, dataDir: join(dir, 'data'), stopService, startService, restart })
     await stopService()
     await fake.close()
+    await binance?.close()
     await rm(dir, { recursive: true, force: true })
   },
 })

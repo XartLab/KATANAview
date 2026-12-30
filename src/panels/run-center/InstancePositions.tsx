@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import type { EngineSnapshot } from '@katanaview/market/wire/engine'
+import { useDirectoryView } from '../../connections/sources/data-sources'
 import { instrumentCode } from '../ledger-tables/ledger-view'
 import { heldSize, heldUnits } from './held-size'
 import { heldElsewhere, heldPositions } from './attention-model'
@@ -24,6 +25,7 @@ export function InstancePositions({
   now: number
 }) {
   const { t } = useLingui()
+  const { byRef } = useDirectoryView()
   const held = heldPositions(snapshot, instanceId)
   const instruments = heldUnits(snapshot)
   const liquidation = liquidationText(ENGINE_RISK)
@@ -40,7 +42,7 @@ export function InstancePositions({
         held.map(({ position, sharedInstrument }) => {
           const code = instrumentCode(position.instrumentId)
           const side = sideName(position.positionSide)
-          const { text: quantity, hint } = heldSize(instruments, position.instrumentId, position.quantity)
+          const { text: quantity, hint } = heldSize(instruments, position.instrumentId, position.quantity, byRef)
           return (
             <div key={`${position.instrumentId}:${position.positionSide}`}>
               <div title={hint}>{`${code} ${side} ${quantity}`}</div>
