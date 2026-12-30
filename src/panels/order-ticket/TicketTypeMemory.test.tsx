@@ -3,6 +3,7 @@ import { chromium, type Browser } from '@playwright/test'
 import { fileURLToPath } from 'node:url'
 import { createServer, type ViteDevServer } from 'vite'
 import { afterAll, beforeAll, expect, it } from 'vite-plus/test'
+import { warmUp } from '../../ui/browser-test-support'
 
 // 单测环境没有 DOM：真浏览器里挂真组件，票据的页签用同样结构的替身。
 const fixture = `
@@ -71,6 +72,7 @@ beforeAll(async () => {
   origin = server.resolvedUrls!.local[0]!
   // 跟 ToolCard.test.tsx 一样：Windows 上 headless_shell 可能起不来，用完整 Chromium
   browser = await chromium.launch(process.platform === 'win32' ? { executablePath: chromium.executablePath() } : {})
+  await warmUp(browser, server, '/__ticket_type_test__')
 }, 120_000)
 
 afterAll(async () => {
