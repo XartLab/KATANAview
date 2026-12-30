@@ -96,7 +96,7 @@ test('backtest-optimize', async ({ page }) => {
   await expect(report.getByText('手续费每笔成交 0.1% · 没算滑点 · 没算资金费')).toBeVisible()
   await expect(report.getByText('跟图上那份报告按同一套成本算')).toBeVisible()
   await expect(finalEquity(report)).toBeVisible({ timeout: 30_000 })
-  const previewNet = Number(await report.locator('[data-stat="net"] b').innerText())
+  const previewNet = Number(await report.locator('[data-key="net"] .k-keystats-value').innerText())
   await report.getByRole('button', { name: '这一组的策略菜单' }).click()
   await page.getByRole('menuitem', { name: '止损止盈试算' }).click()
   const actual = report

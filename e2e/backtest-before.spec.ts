@@ -30,15 +30,15 @@ test('backtest-before-pine', async ({ page, rig: _rig }) => {
   await page.getByRole('toolbar', { name: '脚本编辑器' }).getByRole('button', { name: '运行', exact: true }).click()
   const picker = report.getByRole('button', { name: /我的均线/ })
   await expect(picker).toHaveCount(1, { timeout: 60_000 })
-  const net = report.locator('[data-stat="net"]')
+  const net = report.locator('[data-key="net"]')
   await expect(net).toContainText(/\d+\.\d+%/)
   const initial = (await net.textContent())!
-  await expect(report.locator('[data-stat="trades"] b')).toHaveText(/^[1-9]\d*$/)
+  await expect(report.locator('[data-key="trades"] .k-keystats-value')).toHaveText(/^[1-9]\d*$/)
   // 只切这一层的标记，比较价格画布上的红绿像素，避免把另一层的箭头当作本层成交。
   const coloredPixels = () =>
     page.locator('.kc-pane:has(.kc-chart) canvas').evaluateAll((nodes) => {
       const probe = document.createElement('canvas').getContext('2d')!
-      const colors = ['--pnl-up', '--pnl-down'].map((name) => {
+      const colors = ['--pnl-up-area', '--pnl-down-area'].map((name) => {
         probe.fillStyle = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
         probe.fillRect(0, 0, 1, 1)
         return probe.getImageData(0, 0, 1, 1).data

@@ -31,10 +31,10 @@ test('backtest-figures', async ({ page, rig: _rig }) => {
   // 1. 首屏：关键指标和权益 + 回撤图完整落在面板里，不用滚。
   await shot(page, 'figures-1600')
   const body = report.locator('.kc-backtest')
-  const stats = report.getByRole('group', { name: '关键指标' })
+  const stats = report.getByRole('region', { name: '关键指标' })
   await expect(stats).toBeVisible()
-  await expect(stats.locator('[data-stat="net"]')).toContainText('净利润')
-  await expect(stats.locator('[data-stat="winRate"]')).toContainText(/胜率.*\d+ 胜 \/ \d+ 负/)
+  await expect(stats.locator('[data-key="net"]')).toContainText('净利润')
+  await expect(stats.locator('[data-key="winRate"]')).toContainText(/胜率.*\d+ 胜 \/ \d+ 负/)
   for (const name of ['最大回撤', '盈亏比']) await expect(stats).toContainText(name)
   const svg = report.locator('.kc-eq > svg')
   await expect(svg).toBeVisible()

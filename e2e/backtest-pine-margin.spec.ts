@@ -37,13 +37,13 @@ test('backtest-pine-margin', async ({ page, rig: _rig }) => {
 
   await editor.fill(pine('margin_long = 20, margin_short = 20', 500))
   await page.getByRole('toolbar', { name: '脚本编辑器' }).getByRole('button', { name: '运行', exact: true }).click()
-  await expect(report.locator('[data-stat="net"]')).toBeVisible({ timeout: 60_000 })
+  await expect(report.locator('[data-key="net"]')).toBeVisible({ timeout: 60_000 })
   await trades.click()
 
   const call = closed.getByRole('cell', { name: 'Margin call', exact: true }).first()
   await expect(call).toBeVisible({ timeout: 60_000 })
   await report.getByRole('button', { name: '概览', exact: true }).click()
-  await expect(report.locator('[data-stat="net"]')).toBeVisible()
+  await expect(report.locator('[data-key="net"]')).toBeVisible()
   await expect(ruined).toHaveCount(0)
   await report.getByRole('button', { name: '运行详情' }).click()
   const details = report.getByRole('region', { name: '运行详情' })
