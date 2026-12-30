@@ -4,7 +4,7 @@ import { utcClock, type BookLeaf, type JournalRow, type PositionRow } from '@kat
 import { activateLocale } from '../../i18n/i18n'
 import type { NewsRow } from '../kit/news/news-data'
 import { UNKNOWN_OWNER } from './attribution'
-import { todaySeries, todayView, todayWindow, priceReaction } from './today-model'
+import { todaySeries, todayView, todayWindow } from './today-model'
 import { stopDistance } from './position-book'
 
 beforeAll(() => activateLocale('zh-CN'))
@@ -61,14 +61,6 @@ it('按平仓委托归属，同品种两策略不串，扣费后按模式和币�
 it('缺成本不补零，异币费用不冒充已扣', () => {
   expect(todaySeries([row('甲', null), row('乙', '3')], () => '甲')[0]!.net).toBeNull()
   expect(todaySeries([{ ...row('甲', '3'), fees: [{ amount: '1', currency: 'EUR' }] }], () => '甲')[0]!.net).toBeNull()
-})
-it('消息两侧都要有同品种成交', () => {
-  const ticks = [
-    { time: 1, price: '10' },
-    { time: 3, price: '11' },
-  ]
-  expect(priceReaction(ticks, 2)).toBeCloseTo(10)
-  expect(priceReaction(ticks, 3)).toBeNull()
 })
 it('离止损优先用标记价，停价或没有止损时不报距离', () => {
   const row = { mark: '100', last: '95', stoppedAt: null, stopLoss: '98' }

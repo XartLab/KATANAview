@@ -5,14 +5,13 @@ import { NewsFeed } from '@katana-ui/react/blocks'
 import { useNewsLabels } from './NewsBody'
 import type { PanelContext } from '../kit/types'
 import { formatTime } from '../../time/format'
-import { priceReaction } from '../ledger-tables/today-model'
 import { TodayEmpty } from '../ledger-tables/TodayEmpty'
 import { useToday } from '../ledger-tables/use-today'
 import { itemOf } from './news-model'
 
 export function TodayNews({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
-  const { stories, symbols, fills, feed, host, selected, story, selectStory, style, now } = useToday(ctx)
+  const { stories, symbols, feed, host, selected, story, selectStory, style, now } = useToday(ctx)
   const labels = useNewsLabels()
   const open = () => host.showPanel('news')
   const reason =
@@ -31,14 +30,8 @@ export function TodayNews({ ctx }: { ctx: PanelContext }) {
     )
   const items = stories.map((row) => {
     const ref = row.symbols.find((s) => symbols.has(s)) ?? row.symbols[0]
-    const change =
-      row.reactionPercent ??
-      (ref
-        ? priceReaction(
-            fills.filter((f) => f.instrument === ref),
-            row.time,
-          )
-        : null)
+    // 只写消息源自己带的反应；自己成交的前后价差不是消息带来的，不拿来顶
+    const change = row.reactionPercent ?? null
     const item = itemOf(row)
     const reaction = change === null ? '' : `${change > 0 ? '+' : ''}${change.toFixed(2)} %`
     return {

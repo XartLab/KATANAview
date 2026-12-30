@@ -144,11 +144,6 @@ export function todaySeries(rows: readonly JournalRow[], keyOf: (row: JournalRow
       .sort((a, b) => b.value - a.value),
   }))
 }
-export function priceReaction(ticks: readonly Pick<Trade, 'time' | 'price'>[], time: number) {
-  const before = atTime(ticks, time),
-    after = ticks.find((r) => r.time > time)
-  return before && after && Number(before.price) > 0 ? (Number(after.price) / Number(before.price) - 1) * 100 : null
-}
 function summaries(
   data: TodayData,
   series: readonly Series[],
