@@ -27,7 +27,7 @@ export async function createRig(options: { reconnectMs?: number } = {}): Promise
   const fake = await startFakeOkx()
   const logs: Rig['logs'] = []
   const adapter = createOkxAdapter({
-    rest: createOkxRest({ baseUrl: fake.url, rateLimit: false }),
+    rest: createOkxRest({ baseUrl: fake.url }),
     stream: createOkxStream({ wsUrl: fake.wsUrl, reconnectMs: options.reconnectMs ?? 20, log: () => {} }),
     depthBackoff: () => 0,
     log: (message, error) => logs.push({ message, error }),

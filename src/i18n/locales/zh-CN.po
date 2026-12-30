@@ -8064,6 +8064,11 @@ msgstr "交易所的挂单没读全，可能还有没撤掉的，成交后会重
 msgid "交易所算的已实现盈亏（只对照，不采用）"
 msgstr "交易所算的已实现盈亏（只对照，不采用）"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/rate-rules.ts
+msgid "service.rate.mismatch"
+msgstr "交易所说请求太频繁，但按我们的规则表还没到上限（{route}）：规则可能变了，或者同一个网络、同一把 Key 上还有别的程序在用"
+
 #: src/shell/settings/backup-texts.ts
 msgid "交易所账户，不从文件导"
 msgstr "交易所账户，不从文件导"

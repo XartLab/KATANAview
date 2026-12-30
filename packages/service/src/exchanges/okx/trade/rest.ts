@@ -1,4 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { createRatePacer } from '../../rate-rules.ts'
+import { isRateLimited } from '../account/rest.ts'
+import { OKX_RULES, type OkxRead, type OkxWrite } from '../rules.ts'
 import { redact, type OkxCredentials } from '../account/credentials.ts'
 import { RestClient } from 'okx-api'
 import { restClientArgs, sanitizeFailure, type OkxPrivateRestOptions } from '../account/rest.ts'
@@ -241,11 +244,27 @@ export function createOkxTradeRest(options: OkxPrivateRestOptions): OkxTradeRest
     return { kind: 'ok', data: first }
   }
 
+  // 下单、撤单、查单只记账，不排队
+  const pace = createRatePacer(OKX_RULES[options.env], {
+    isLimited: (error) => {
+      const outcome = classify(error, credentials)
+      return outcome.kind === 'rejected' && isRateLimited(outcome.code)
+    },
+    onMismatch: options.onRateMismatch,
+  })
+  const count = <T>(
+    route: `GET /api/v5/${OkxRead}` | `POST /api/v5/${OkxWrite}`,
+    params: { instId?: string },
+    call: () => Promise<T>,
+  ) => pace(route, call, { urgent: true, instrument: params.instId })
+
   const run = async <T extends { sCode?: string; sMsg?: string }>(
+    path: OkxWrite,
+    params: { instId?: string },
     call: () => Promise<T[]>,
   ): Promise<TradeOutcome<T>> => {
     try {
-      return judge(await call())
+      return judge(await count(`POST /api/v5/${path}`, params, call))
     } catch (error) {
       return classify(error, credentials)
     }
@@ -254,16 +273,26 @@ export function createOkxTradeRest(options: OkxPrivateRestOptions): OkxTradeRest
   return {
     submit: (params) =>
       run(
+        'trade/order',
+        params,
         () => client.submitOrder(params as never) as unknown as Promise<(OkxAck & { sCode: string; sMsg: string })[]>,
       ),
     cancel: (params) =>
       run(
+        'trade/cancel-order',
+        params,
         () => client.cancelOrder(params as never) as unknown as Promise<(OkxAck & { sCode: string; sMsg: string })[]>,
       ),
     amend: (params) =>
-      run(() => client.amendOrder(params as never) as unknown as Promise<(OkxAck & { sCode: string; sMsg: string })[]>),
+      run(
+        'trade/amend-order',
+        params,
+        () => client.amendOrder(params as never) as unknown as Promise<(OkxAck & { sCode: string; sMsg: string })[]>,
+      ),
     cancelAlgo: (params) =>
       run(
+        'trade/cancel-algos',
+        params,
         () =>
           client.cancelAlgoOrder([params] as never) as unknown as Promise<
             { algoId: string; sCode: string; sMsg: string }[]
@@ -271,6 +300,8 @@ export function createOkxTradeRest(options: OkxPrivateRestOptions): OkxTradeRest
       ),
     submitAlgo: (params) =>
       run(
+        'trade/order-algo',
+        params,
         () =>
           client.placeAlgoOrder(params as never) as unknown as Promise<
             (OkxAlgoAck & { sCode: string; sMsg: string })[]
@@ -278,6 +309,8 @@ export function createOkxTradeRest(options: OkxPrivateRestOptions): OkxTradeRest
       ),
     amendAlgo: (params) =>
       run(
+        'trade/amend-algos',
+        params,
         () =>
           client.amendAlgoOrder(params as never) as unknown as Promise<
             (OkxAlgoAck & { sCode: string; sMsg: string })[]
@@ -285,8 +318,8 @@ export function createOkxTradeRest(options: OkxPrivateRestOptions): OkxTradeRest
       ),
     algoOrder: async (params, callOptions) => {
       try {
-        const rows = (await clientFor(callOptions?.timeoutMs).getAlgoOrderDetails(
-          params as never,
+        const rows = (await count('GET /api/v5/trade/order-algo', {}, () =>
+          clientFor(callOptions?.timeoutMs).getAlgoOrderDetails(params as never),
         )) as unknown as OkxAlgoRaw[]
         return { kind: 'ok', data: rows[0] ?? null }
       } catch (error) {
@@ -298,7 +331,9 @@ export function createOkxTradeRest(options: OkxPrivateRestOptions): OkxTradeRest
     },
     order: async (params) => {
       try {
-        const rows = (await client.getOrderDetails(params as never)) as unknown as OkxOrderRaw[]
+        const rows = (await count('GET /api/v5/trade/order', params, () =>
+          client.getOrderDetails(params as never),
+        )) as unknown as OkxOrderRaw[]
         return rows[0] ? { kind: 'ok', data: rows[0] } : { kind: 'ok', data: null }
       } catch (error) {
         const outcome = classify(error, credentials)

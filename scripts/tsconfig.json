@@ -1,0 +1,7 @@
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"]
+  },
+  "include": ["order-lab-exchange.ts", "order-model.test.ts", "../src/i18n/po.d.ts"]
+}

@@ -8,7 +8,7 @@ import type { Venue, VenueLookup } from '@katanaview/execution/venues'
 import type { LedgerWatchItem, TradingWatchItem } from '@katanaview/market/wire/trading'
 import { createAsyncVenue } from '../packages/service/src/exchanges/async-venue.ts'
 import { createClientIds } from '../packages/service/src/exchanges/binance/account/client-ids.ts'
-import { LANDS_MS } from '../packages/service/src/exchanges/binance/account/rest.ts'
+import { BINANCE_RULES } from '../packages/service/src/exchanges/binance/rules.ts'
 import { createBinanceTrade } from '../packages/service/src/exchanges/binance/account/trade.ts'
 import type { TradeOutcome } from '../packages/service/src/exchanges/direct.ts'
 import type { OkxTradeRest } from '../packages/service/src/exchanges/okx/trade/rest.ts'
@@ -190,7 +190,7 @@ const binance: Side = {
       provider: 'binance',
       label: 'Binance',
       noteName: 'Binance',
-      landsMs: LANDS_MS,
+      landsMs: BINANCE_RULES.demo.landsMs,
       lookup,
       session: () =>
         session.up() ? ({ uid: '1', env: 'demo', permissions: ['read', 'trade'], trade: port } as never) : null,
@@ -257,12 +257,16 @@ const okx: Side = {
       cancelAlgo: ({ algoClOrdId, algoId }) => cancel('algo', algoClOrdId ?? algoId),
     } as Partial<OkxTradeRest> as OkxTradeRest
     const meta = { instId: 'BTC-USDT-SWAP', ref: okx.instrument, product: 'perp' as const, base: 'BTC', quote: 'USDT' }
+    const prices = {
+      mark: { watch() {}, price: () => '60000', at: () => Date.now(), onPrice: () => () => {} },
+      quotes: { watch() {}, get: () => null, onPrice: () => () => {} },
+    }
     return createOkxVenue({
       lookup,
       session: () => (session.up() ? { uid: '1', env: 'demo', permissions: ['read_only', 'trade'], rest } : null),
       watch: session.watch,
       metas: () => new Map([[okx.instrument, { ...meta, ctVal: 0.01, inverse: false, lotSz: 1, minSz: 1 }]]),
-      mark: { watch() {}, price: () => '60000', at: () => Date.now() },
+      prices: { demo: prices, live: prices },
     })
   },
 }
