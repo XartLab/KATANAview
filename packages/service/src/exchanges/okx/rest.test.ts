@@ -29,23 +29,14 @@ const settled = async (calls: Promise<unknown>[], want: number) => {
 }
 
 describe('公开 REST 的限频', () => {
-  it('candles 一个窗口里超过 33 次的排队，不发出去', async () => {
+  it('candles 一个窗口里超过 36 次（官方 40 次的九成）的排队，不发出去', async () => {
     const okx = (fake = await startFakeOkx())
     const rest = createOkxRest({ baseUrl: okx.url })
-    const calls = Array.from({ length: 34 }, () =>
+    const calls = Array.from({ length: 37 }, () =>
       rest.candles({ instId: 'BTC-USDT', bar: '1m', limit: 10, history: false }),
     )
-    expect(await settled(calls, 33)).toBe(33)
-    expect(okx.requests.filter((item) => item.path === '/api/v5/market/candles')).toHaveLength(33)
-  })
-
-  it('rateLimit: false 时不排队', async () => {
-    const okx = (fake = await startFakeOkx())
-    const rest = createOkxRest({ baseUrl: okx.url, rateLimit: false })
-    const calls = Array.from({ length: 34 }, () =>
-      rest.candles({ instId: 'BTC-USDT', bar: '1m', limit: 10, history: false }),
-    )
-    expect(await settled(calls, 34)).toBe(34)
+    expect(await settled(calls, 36)).toBe(36)
+    expect(okx.requests.filter((item) => item.path === '/api/v5/market/candles')).toHaveLength(36)
   })
 
   it('被 OKX 限频（50011）的那一次等一等重发，别的错误照样立刻报', async () => {

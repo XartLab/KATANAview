@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { OKX_RULES } from '../rules.ts'
 import { canon, D, dec, exitLegOf, isMultiple, parseDec, type Account, type Order } from '@katanaview/ledger'
 import type {
   Venue,
@@ -162,12 +163,6 @@ const HINTS: Record<string, string> = {
   '51010': '账户模式不支持合约：到 OKX「交易设置 › 账户模式」改成合约模式（单币种保证金）（菜单名待核对）',
 }
 
-/**
- * 没回话的单，OKX 最晚多久还可能收下（unanswered.ts）：请求的时间戳跟它的钟差 30 秒以内都收，超过才拒（50102）；
- * 我们的钟最多能快 30 秒，合起来是发出后 60 秒。2026-12-30 读自 https://www.okx.com/docs-v5/en/ 的「REST Authentication」。
- * 请求头 expTime 能把它缩短，但只管普通单的下单和改单，条件单没有。
- */
-const LANDS_MS = 60_000
 /** 改止盈止损没有回话时，隔这么久核实一次；数字的依据同 unanswered.ts 的 ASK_MS。 */
 const VERIFY_SOON_MS = 3_000
 
@@ -526,7 +521,8 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
   // ---- 对账：核实待核实的单 ----
 
   const unanswered = createUnanswered({
-    landsMs: LANDS_MS,
+    // 几个账户可能环境不同，取长的
+    landsMs: Math.max(OKX_RULES.demo.landsMs, OKX_RULES.live.landsMs),
     pending: () =>
       lookup.unverified().filter((order) => {
         const account = lookup.account(order.accountId)

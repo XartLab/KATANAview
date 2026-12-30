@@ -29,13 +29,22 @@ export function createBinanceDriver(options: {
   agent?: Agent
   tuning?: BinanceTuning
   now?: () => number
+  onRateMismatch?: (route: string) => void
   log: (message: string) => void
 }): BinanceDriver {
   const { record, endpoints, limiters, rules, log } = options
   const now = options.now ?? Date.now
   const credentials = { apiKey: record.secrets.apiKey ?? '', apiSecret: record.secrets.apiSecret ?? '' }
   const rest = (product: BinanceProduct) =>
-    createPrivateRest({ base: endpoints[product], credentials, limiter: limiters[product], fetch: options.fetch, now })
+    createPrivateRest({
+      base: endpoints[product],
+      credentials,
+      limiter: limiters[product],
+      env: record.env,
+      fetch: options.fetch,
+      now,
+      onRateMismatch: options.onRateMismatch,
+    })
   const spot = rest('spot')
   const perp = rest('perp')
   const ids = createClientIds()
