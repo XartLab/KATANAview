@@ -285,6 +285,9 @@ importers:
       '@lingui/core':
         specifier: 6.13.0
         version: 6.13.0(@babel/core@7.29.7(supports-color@9.4.0))
+      '@lingui/message-utils':
+        specifier: 6.13.0
+        version: 6.13.0
       '@lingui/react':
         specifier: 6.13.0
         version: 6.13.0(@babel/core@7.29.7(supports-color@9.4.0))(react@19.3.1)

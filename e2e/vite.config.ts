@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { lingui } from '@lingui/vite-plugin'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig, type Plugin } from 'vite-plus'
@@ -8,6 +7,7 @@ import { appVersionDefine } from '../scripts/app-version-define.ts'
 import { e2eEnvDefine } from '../scripts/e2e-env-define.ts'
 import { assetNamesPlugin } from '../scripts/asset-names-plugin.ts'
 import { messageClassesPlugin } from '../scripts/message-classes-plugin.ts'
+import { linguiPlugin } from '../scripts/lingui-plugin.ts'
 import { serviceHandoffPlugin } from '../scripts/service-handoff-plugin.ts'
 
 // 开发服务器把每个模块转换后的 source map 内联在文件末尾：测试台一个页面要取约 1200 个模块，其中指标脚本的编译器（binaryen 单个文件 13.6 MB）
@@ -41,7 +41,7 @@ export default defineConfig({
     react(),
     // @katana-ui/react 的样式用 Tailwind（它的 ui.css）。
     tailwindcss(),
-    lingui({ macroTransform: true }),
+    linguiPlugin(),
     messageClassesPlugin(),
     assetNamesPlugin(),
     serviceHandoffPlugin(),
@@ -50,7 +50,7 @@ export default defineConfig({
   // 同应用：指标脚本的编译器不预打包（见根目录 vite.config.ts）。
   // zod 不预构建：应用（A2UI 目录）用 zod 3、market/service 用 zod 4，预构建按裸名 `zod` 只留一份，会把两边混成一个版本
   optimizeDeps: { exclude: ['assemblyscript', 'zod'] },
-  worker: { format: 'es', plugins: () => [lingui({ macroTransform: true }), messageClassesPlugin()] },
+  worker: { format: 'es', plugins: () => [linguiPlugin(), messageClassesPlugin()] },
   server: { host: '127.0.0.1', port: Number(process.env.E2E_PORT ?? 5330), strictPort: true },
   preview: { host: '127.0.0.1', port: Number(process.env.E2E_PORT ?? 5330), strictPort: true },
   build: {

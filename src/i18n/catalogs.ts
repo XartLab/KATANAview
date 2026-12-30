@@ -92,7 +92,23 @@ export function createCatalogs(
     console.error(`[i18n] ${layer} ${id}: ${reason}`),
   classes: ClassIndex = EMPTY_CLASS_INDEX,
 ): Catalogs {
-  const loaded = new Map<Locale, Messages>([[SOURCE_LOCALE, source]])
+  const loaded = new Map<Locale, Messages>()
+  // 源语言目录可以一开始是空的（应用里如此）：界面是源语言时文案取自代码，要翻别的语言、改翻译、列全部条目时才加载。
+  let sourceReady = Object.keys(source).length > 0
+  if (sourceReady) loaded.set(SOURCE_LOCALE, source)
+  const load = async (locale: Locale) => {
+    const def = Object.hasOwn(builtin, locale) ? builtin[locale] : undefined
+    if (!def || loaded.has(locale)) return
+    const messages = await def.load()
+    loaded.set(locale, messages)
+    if (locale === SOURCE_LOCALE) {
+      source = messages
+      sourceReady = true
+    }
+  }
+  const loadSource = async () => {
+    if (!sourceReady) await load(SOURCE_LOCALE)
+  }
   const userLocales = new Map<Locale, { name: string; entries: Overrides }>()
   const packs = new Map<string, Map<Locale, Overrides>>()
   // current 永远是真语言；伪语言只是盖在它的合并结果上的一层（inspecting）。
@@ -198,13 +214,19 @@ export function createCatalogs(
     activate: async (locale, overrides = {}, translate = ALL_TRANSLATED) => {
       const ticket = ++latest
       if (locale === INSPECT_LOCALE) {
+        await loadSource()
+        if (ticket !== latest) return
         inspecting = true
         current ??= { locale: SOURCE_LOCALE, overrides: {}, translate: ALL_TRANSLATED }
         apply()
         return
       }
-      const def = Object.hasOwn(builtin, locale) ? builtin[locale] : undefined
-      if (def && !loaded.has(locale)) loaded.set(locale, await def.load())
+      const plain = Object.keys(overrides).length === 0 && translate.interface && translate.tooltip && translate.newdata
+      // 中文、没改过翻译时不等任何目录，当场套用。
+      if (locale !== SOURCE_LOCALE || !plain) {
+        await loadSource()
+        await load(locale)
+      }
       if (ticket !== latest) return // 加载期间又要切别的语言了，以后一次为准
       inspecting = false
       current = { locale, overrides, translate }
@@ -212,10 +234,7 @@ export function createCatalogs(
       lastProblems.forEach(report)
     },
     problems: () => lastProblems,
-    load: async (locale) => {
-      const def = Object.hasOwn(builtin, locale) ? builtin[locale] : undefined
-      if (def && !loaded.has(locale)) loaded.set(locale, await def.load())
-    },
+    load,
     textIn: (locale, id) => {
       const messages = loaded.get(locale)
       const message = messages && Object.hasOwn(messages, id) ? messages[id] : undefined
@@ -223,8 +242,8 @@ export function createCatalogs(
     },
     originOf: (id) => origins[id] ?? null,
     rows: async (locale, overrides = {}) => {
-      const def = Object.hasOwn(builtin, locale) ? builtin[locale] : undefined
-      if (def && !loaded.has(locale)) loaded.set(locale, await def.load())
+      await loadSource()
+      await load(locale)
       return buildRows({
         source,
         builtin: loaded.get(locale) ?? {},
@@ -243,6 +262,10 @@ export function createCatalogs(
     },
     version: () => version,
     lookup: async (idOrText, context) => {
+      if (!sourceReady) {
+        await loadSource()
+        apply()
+      }
       const known = (id: string) => Object.hasOwn(merged.messages, id) || Object.hasOwn(source, id)
       const id = known(idOrText) ? idOrText : await messageId(idOrText, context)
       const translation = Object.hasOwn(merged.messages, id) ? merged.messages[id] : undefined
