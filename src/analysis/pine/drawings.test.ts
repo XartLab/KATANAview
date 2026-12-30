@@ -47,4 +47,17 @@ describe('Pine 脚本的画图对象', () => {
     const marks = await run(`    line.new(1, 100, 2, 101)\n    line.new(3, 100, 4, 101, force_overlay=true)\n`, false)
     expect(marks?.segments?.map((s) => s.from.index)).toEqual([3])
   })
+
+  it('max_lines_count 写多大都只留 500 条', async () => {
+    const engine = await loadPine(wasm)
+    const source = `//@version=6
+indicator("上限", overlay=true, max_lines_count=100000)
+if barstate.islast
+    for i = 0 to 599
+        line.new(0, 100, 1, 101)
+`
+    const out = engine.run({ source, bars, intervalMs: 60_000, ticker: 'SIM1USDT', tick: 0.1 })
+    if (!out.ok) throw new Error(JSON.stringify(out))
+    expect(toStudyOutput(out, bars.length).marks?.segments).toHaveLength(500)
+  })
 })
