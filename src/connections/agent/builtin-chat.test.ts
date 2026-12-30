@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import '../../i18n/test-locale'
+import { activateLocale } from '../../i18n/i18n'
+import { SOURCE_LOCALE } from '../../i18n/locale'
 import { afterEach, describe, expect, it } from 'vite-plus/test'
 import { createBuiltinChat, setBuiltinToolHost } from './builtin-chat'
 import { ChatGone, ChatMissing, type ChatSnapshot } from './chat-backend'
@@ -135,7 +137,10 @@ describe('自带对话后端', () => {
   it('没配模型：probe 把服务给的原因翻出来；没有本机服务或会话没了也照实说', async () => {
     const { fetchImpl } = rig()
     const chat = createBuiltinChat(() => ENDPOINT, fetchImpl)
+    // 切到英文验证「按 id 翻译」：中文界面直接用服务随消息带来的源文。
+    await activateLocale('en')
     expect(await chat.probe()).toEqual({ ok: false, message: expect.stringContaining('ANTHROPIC_API_KEY') })
+    await activateLocale(SOURCE_LOCALE)
     const offline = createBuiltinChat(() => null, fetchImpl)
     expect((await offline.probe()).ok).toBe(false)
     await expect(chat.open({ wsId: 'builtin', sessionId: 'gone' })).rejects.toBeInstanceOf(ChatMissing)

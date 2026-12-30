@@ -46,7 +46,11 @@ test('首次打开和来回切换语言都不露文案键、占位符，重开�
   await page.getByText('English', { exact: true }).first().click()
   await expect(page.getByText('Language', { exact: true }).first()).toBeVisible()
   expect(await leaked(page)).toEqual([])
-  await page.getByRole('group', { name: 'Language' }).getByRole('button', { name: '简体中文', exact: true }).first().click()
+  await page
+    .getByRole('group', { name: 'Language' })
+    .getByRole('button', { name: '简体中文', exact: true })
+    .first()
+    .click()
   await expect(page.getByText(/^(界面)?语言$/).first()).toBeVisible()
   expect(await leaked(page)).toEqual([])
   await page.getByText('English', { exact: true }).first().click()
