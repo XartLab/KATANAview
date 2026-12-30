@@ -129,8 +129,8 @@ describe('OKX 永续净仓的出场管理', () => {
       undefined,
       world,
     )
-    function quote(last: string | null, mark: string | null = null) {
-      for (const listener of listeners) listener(PERP, { last, mark })
+    function quote(last: string | null, mark: string | null = null, applies?: (account: Account) => boolean) {
+      for (const listener of listeners) listener(PERP, { last, mark }, applies)
     }
     function confirmAmend(index: number) {
       const { id, patch } = amendments[index]!
@@ -162,6 +162,16 @@ describe('OKX 永续净仓的出场管理', () => {
       protect({ levels: rows, positionQty: '2', expectedExits: live().map(({ id, rev }) => ({ id, rev })) })
     return { ...t, world, amendments, canceled, watched, quote, confirmAmend, report, live, stop, protect, levels }
   }
+
+  it('别的环境的价不动这个账户的止损：模拟盘和实盘同时连着，各用各的', async () => {
+    const t = await okx()
+    expect(t.protect(protection)).toMatchObject({ ok: true })
+    t.report([t.stop().id], 'working')
+    t.quote('60300', null, (item) => item.id !== t.account)
+    expect(t.amendments).toEqual([])
+    t.quote('60100', null, (item) => item.id === t.account)
+    expect(t.amendments).toMatchObject([{ patch: { stopPrice: '59050' } }])
+  })
 
   it('改价在途只记最新行情，确认才写止损并重算下一次改价', async () => {
     const t = await okx()

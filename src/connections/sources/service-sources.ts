@@ -120,6 +120,7 @@ export type ServiceSources = {
    * 刷新页面后存着的自定义场所品种据此显示「正在连接」，不是「无此品种」。
    */
   received(): boolean
+  listFailed(): boolean
 }
 
 export function createServiceSources(
@@ -137,6 +138,7 @@ export function createServiceSources(
   const remotes = new Map<string, RemoteSource>()
   const listeners = new Set<() => void>()
   let receivedList = false
+  let listFailed = false
 
   const remoteFor = (info: SourceInfo, options: RemoteOptions = {}): RemoteSource => {
     const key = `${info.id}|${options.replay ?? ''}`
@@ -201,6 +203,7 @@ export function createServiceSources(
     }
     infos = parsed
     receivedList = true
+    listFailed = false
     setRuntimeVenues(parsed.flatMap((info) => info.venues))
     const sources = [...built.values()].map((item) => item.source)
     if (sources.length !== listed.length || sources.some((source, index) => source !== listed[index])) listed = sources
@@ -223,6 +226,7 @@ export function createServiceSources(
 
   // 界面语言换了：数据源的名字、范围、说明是构造时翻好的，整批重造（请求通道沿用，状态文字是到达时才翻的）。
   i18n.on('change', () => {
+    if (!receivedList) return
     built = new Map()
     set(infos)
   })
@@ -326,6 +330,7 @@ export function createServiceSources(
     },
     set,
     received: () => receivedList,
+    listFailed: () => listFailed,
     watch() {
       main = true
       const confirming = setInterval(() => confirmPlayed(link), CONFIRM_MS)
@@ -345,6 +350,10 @@ export function createServiceSources(
               if (channel === mine) channel = null
             },
             error: () => {
+              if (!receivedList) {
+                listFailed = true
+                for (const listener of listeners) listener()
+              }
               if (channel === mine) channel = null
             },
           },

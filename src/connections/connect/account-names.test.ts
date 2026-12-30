@@ -1,7 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import '../../i18n/test-locale'
 import { describe, expect, it } from 'vite-plus/test'
-import { accountRefOf, buildAccountNames, connectionAccountName, setAccountNames } from './account-names'
+import {
+  accountRefOf,
+  buildAccountNames,
+  buildAccountOwners,
+  connectionAccountName,
+  setAccountNames,
+} from './account-names'
 import type { Connection } from './connection'
 
 // 交易所账户显示连接名（#1670）：连接的 uid 与账户 ref（提供方:uid:环境）对上就用连接的名字。
@@ -15,6 +21,29 @@ describe('buildAccountNames', () => {
       [{ id: 'c1', uid: '7700' }, { id: 'c2' }],
     )
     expect([...names]).toEqual([[accountRefOf('okx', '7700', 'demo'), 'OKX Paper']])
+  })
+
+  it('几个账户同名：各自带上 uid，下单面板里分得清；名字不撞的不带', () => {
+    const names = buildAccountNames(
+      [okx('c1', 'OKX 模拟'), okx('c2', 'OKX 模拟'), okx('c3', '网格')],
+      [
+        { id: 'c1', uid: '7700' },
+        { id: 'c2', uid: '8800' },
+        { id: 'c3', uid: '9900' },
+      ],
+    )
+    expect([...names.values()]).toEqual(['OKX 模拟 7700', 'OKX 模拟 8800', '网格'])
+  })
+
+  it('同一个 uid 的实盘和模拟起了同一个名字：再写环境，不会看错是不是真钱', () => {
+    const names = buildAccountNames(
+      [okx('c1', '网格'), okx('c2', '网格', 'live')],
+      [
+        { id: 'c1', uid: '7700' },
+        { id: 'c2', uid: '7700' },
+      ],
+    )
+    expect([...names.values()]).toEqual(['网格 7700 模拟', '网格 7700 实盘'])
   })
 
   it('环境不同 ref 不同；同一个账户两个连接，靠前的说了算', () => {
@@ -32,7 +61,7 @@ describe('buildAccountNames', () => {
 
   it('自动起的默认名按当前语言翻（不用创建时写死的那句）', () => {
     const connection = { ...okx('c1', 'OKX 模拟盘'), autoName: true as const }
-    expect(buildAccountNames([connection], [{ id: 'c1', uid: '1' }]).get('okx:1:demo')).toBe('OKX 模拟盘')
+    expect(buildAccountNames([connection], [{ id: 'c1', uid: '1' }]).get('okx:1:demo')).toBe('OKX 模拟')
   })
 })
 
@@ -44,5 +73,20 @@ describe('setAccountNames', () => {
     expect(connectionAccountName('okx:1:demo')).toBe('B')
     setAccountNames(new Map())
     expect(connectionAccountName('okx:1:demo')).toBeUndefined()
+  })
+})
+
+describe('buildAccountOwners', () => {
+  it('五个账户、模拟实盘混着：账户号一一对到连接 id 和 uid；重复绑的那条不抢正在用的', () => {
+    const envs = ['demo', 'live', 'demo', 'live', 'demo'] as const
+    const connections = envs.map((env, index) => okx(`c${index + 1}`, `账户${index + 1}`, env))
+    const rows = envs.map((_, index) => ({ id: `c${index + 1}`, uid: `100${index}`, active: true }))
+    const owners = buildAccountOwners(
+      [okx('c0', '重复的', 'demo'), ...connections],
+      [{ id: 'c0', uid: '1000', active: false }, ...rows],
+    )
+    expect([...owners]).toEqual(
+      envs.map((env, index) => [`okx:100${index}:${env}`, { connection: `c${index + 1}`, uid: `100${index}`, env }]),
+    )
   })
 })

@@ -37,7 +37,7 @@ test('connections dialog', async ({ page, pixelgate }) => {
   await page.getByRole('button', { name: '打开菜单' }).click()
   await page.getByRole('menuitem', { name: '连接', exact: true }).click()
   const dialog = page.getByRole('dialog', { name: '连接' })
-  await expect(dialog.getByRole('navigation', { name: '连接分类' })).toBeVisible()
+  await expect(dialog.getByRole('region', { name: '交易账户' })).toBeVisible()
   await pixelgate.screenshot('connections-dialog', { mask: [serviceStatus(page)] })
 })
 

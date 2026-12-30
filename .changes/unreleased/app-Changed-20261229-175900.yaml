@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**New trading workspaces open with a symbol.** The first workspace and built-in general and crypto templates use a recent available symbol or the chart’s default perpetual contract. Linked panels follow together. Restored layouts and cleared symbols stay unchanged.'
+time: 2026-12-29T17:59:00+08:00

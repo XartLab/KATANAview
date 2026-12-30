@@ -7261,16 +7261,17 @@ export function createGateway(deps: GatewayDeps) {
           if (!account || account.external?.provider !== 'okx' || venueFor(account) !== target) continue
           const ids = watched.get(order.instrument)
           if (ids) ids.push(order.id)
-          else {
-            watched.set(order.instrument, [order.id])
-            target.watch(account, order.instrument)
-          }
+          else watched.set(order.instrument, [order.id])
+          target.watch(account, order.instrument)
         }
       }
       const subscription = ledger.store.subscribe(refresh)
       stopUpdates.push(
-        target.onPrice((instrument, prices) => {
-          for (const id of watched.get(instrument) ?? []) followQuote(id, prices)
+        target.onPrice((instrument, prices, applies) => {
+          for (const id of watched.get(instrument) ?? []) {
+            const account = accountOf(orderOf(id)?.accountId ?? '')
+            if (account && (applies?.(account) ?? true)) followQuote(id, prices)
+          }
         }),
         () => subscription.unsubscribe(),
       )

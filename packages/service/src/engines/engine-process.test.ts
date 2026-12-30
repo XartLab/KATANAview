@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { until } from '../dev/binance-test-support.ts'
-import { startFakeEngine } from '../dev/fake-engine.ts'
+import { bridgeFrame, startFakeEngine } from '../dev/fake-engine.ts'
 import {
   createEngineConnections,
   createEngineSupervisor,
@@ -77,12 +77,14 @@ function clock() {
   return { timers, now: () => at, advance, pending: () => queue.size }
 }
 
-function harness() {
+function harness(treeAlive: () => boolean | undefined = () => false, fresh = () => false, killed?: boolean) {
   const c = clock()
   const children: FakeChild[] = []
   const calls: { command: string; args: readonly string[]; cwd: string }[] = []
   const kills: [number, NodeJS.Signals][] = []
   const supervisor = createEngineSupervisor({
+    treeAlive,
+    fresh,
     timers: c.timers,
     now: c.now,
     hasUv: () => true,
@@ -92,7 +94,10 @@ function harness() {
       children.push(child)
       return child
     },
-    killTree: (child, signal) => kills.push([child.pid!, signal]),
+    killTree: (child, signal) => {
+      kills.push([child.pid!, signal])
+      return killed
+    },
   })
   return { ...c, supervisor, children, calls, kills }
 }
@@ -100,6 +105,91 @@ function harness() {
 const settings = { folder: '/k-atana' }
 
 describe('引擎进程的看护', () => {
+  it.each([
+    [true, false, 'worker'],
+    [undefined, true, 'worker'],
+    [undefined, false, 'unknown'],
+    [false, true, 'worker'],
+    [false, false, 'stopped'],
+  ] as const)('启动器先退再关，进程树 %s、心跳 %s，报告 %s', async (tree, fresh, expected) => {
+    const h = harness(
+      () => tree,
+      () => fresh,
+    )
+    h.supervisor.start(settings)
+    h.children[0]!.ready()
+    h.children[0]!.exit(1)
+    await h.supervisor.stop()
+    expect(h.supervisor.state().link).toBe(expected)
+  })
+
+  it.each([
+    [true, 'stopped'],
+    [false, 'unknown'],
+  ] as const)('Windows 查不了进程树：taskkill 全部成功 %s，正常停机报告 %s', async (killed, expected) => {
+    const h = harness(
+      () => undefined,
+      () => false,
+      killed,
+    )
+    h.supervisor.start(settings)
+    h.children[0]!.ready()
+    const stopping = h.supervisor.stop()
+    h.children[0]!.exit(0)
+    await stopping
+    expect(h.supervisor.state().link).toBe(expected)
+  })
+
+  it('退出应用：先停引擎、紧接着关桥，末帧还新也报已停，不误报仍在运行', async () => {
+    const fake = await startFakeEngine()
+    const bridge = createEngineBridge({ url: fake.url })
+    try {
+      bridge.watch(() => {})
+      fake.push(bridgeFrame())
+      await vi.waitFor(() => expect(bridge.fresh()).toBe(true))
+      const h = harness(
+        () => false,
+        () => bridge.fresh(),
+      )
+      h.supervisor.start(settings)
+      h.children[0]!.ready()
+      // 顺序照 production.ts 的 sources.close
+      const stopping = h.supervisor.stop()
+      bridge.close()
+      h.children[0]!.exit(0)
+      await stopping
+      expect(h.supervisor.state().link).toBe('stopped')
+    } finally {
+      bridge.close()
+      await fake.close()
+    }
+  })
+
+  it('启动器退出后保留工作进程，整组退出后才重新拉起', async () => {
+    let alive = true
+    const h = harness(() => alive)
+    h.supervisor.start(settings)
+    h.children[0]!.ready()
+    h.children[0]!.exit(1)
+    await h.advance(RESTART_BASE_MS)
+    expect(h.supervisor.state().link).toBe('worker')
+    expect(h.children).toHaveLength(1)
+    alive = false
+    await h.advance(2 * RESTART_BASE_MS)
+    expect(h.children).toHaveLength(2)
+  })
+
+  it('关闭时只有启动器响应 TERM，工作进程仍在，不能报停', async () => {
+    const h = harness(() => true)
+    h.supervisor.start(settings)
+    h.children[0]!.ready()
+    const stopping = h.supervisor.stop()
+    h.children[0]!.exit(0)
+    await h.advance(STOP_GRACE_MS)
+    await stopping
+    expect(h.supervisor.state().link).toBe('worker')
+  })
+
   it('启动中带着走到哪一步；从没就绪过的连接失败直接报原因，不重试五轮', async () => {
     const h = harness()
     h.supervisor.start(settings)
@@ -522,6 +612,105 @@ describe('策略引擎连接的管理接口', () => {
     await flush()
     expect(h.children).toHaveLength(2)
     expect(engines.admin.get('e1')).toMatchObject({ connected: true, link: 'starting' })
+  })
+
+  it('断开 A 还没收完就连 B：A 收完发的 stopped 不盖掉 B 在跑（k-atana#3881 关应用前要问）', async () => {
+    const folder = katanaFolder()
+    const h = harness()
+    const engines = createEngineConnections({
+      dataDir: katanaFolder(),
+      supervisor: (options) =>
+        createEngineSupervisor({
+          timers: h.timers,
+          now: h.now,
+          hasUv: () => true,
+          spawn: () => {
+            const child = new FakeChild(400 + h.children.length)
+            h.children.push(child)
+            return child
+          },
+          killTree: () => {},
+          treeAlive: () => false,
+          ...(options.onChange ? { onChange: options.onChange } : {}),
+        }),
+    })
+    const seen: boolean[] = []
+    engines.watch(() => seen.push(engines.live()))
+    await engines.admin.put('e1', { provider: 'engine', folder })
+    await engines.admin.put('e2', { provider: 'engine', folder })
+    engines.channel.connect('e1')
+    h.children[0]!.ready()
+    engines.channel.disconnect('e1')
+    engines.channel.connect('e2')
+    h.children[0]!.exit(null, 'SIGTERM')
+    await flush()
+    expect(seen.at(-1)).toBe(true)
+    engines.channel.disconnect('e2')
+    h.children[1]!.exit(null, 'SIGTERM')
+    await flush()
+    expect(seen.at(-1)).toBe(false)
+  })
+
+  it('只有自己起的进程真就绪过才算面板管的引擎：被引擎锁拒掉的不算，推送归看护进程（k-atana#3881）', async () => {
+    const folder = katanaFolder()
+    const h = harness()
+    const engines = createEngineConnections({
+      dataDir: katanaFolder(),
+      supervisor: (options) =>
+        createEngineSupervisor({
+          timers: h.timers,
+          now: h.now,
+          hasUv: () => true,
+          spawn: () => {
+            const child = new FakeChild(200 + h.children.length)
+            h.children.push(child)
+            return child
+          },
+          killTree: () => {},
+          ...(options.onChange ? { onChange: options.onChange } : {}),
+        }),
+    })
+    await engines.admin.put('e1', { provider: 'engine', folder })
+    engines.channel.connect('e1')
+    h.children[0]!.say('KATANA-ENGINE-FAILED 已经有引擎在跑')
+    h.children[0]!.exit(2)
+    await flush()
+    expect(engines.managed()).toBe(false)
+    engines.channel.disconnect('e1')
+    engines.channel.connect('e1')
+    await flush()
+    h.children.at(-1)!.ready()
+    expect([engines.managed(), engines.running()]).toEqual([true, true])
+    engines.channel.disconnect('e1')
+    expect(engines.managed()).toBe(false)
+  })
+
+  it('就绪过又崩了、重起被引擎锁拒掉：别处接手了，停止重试，不再算面板的', async () => {
+    const h = harness()
+    const seen: { link: string; elsewhere?: boolean }[] = []
+    const supervisor = createEngineSupervisor({
+      timers: h.timers,
+      now: h.now,
+      hasUv: () => true,
+      spawn: () => {
+        const child = new FakeChild(300 + h.children.length)
+        h.children.push(child)
+        return child
+      },
+      killTree: () => {},
+      onChange: (state) => seen.push(state),
+    })
+    supervisor.start(settings)
+    h.children[0]!.ready()
+    h.children[0]!.exit(1)
+    await h.advance(60_000)
+    expect(h.children).toHaveLength(2)
+    h.children[1]!.say('已经有引擎在跑 (进程号 4242), 状态目录 x: 先停掉它, 这个不起')
+    h.children[1]!.exit(2)
+    await h.advance(600_000)
+    expect(h.children).toHaveLength(2)
+    expect(seen.at(-1)).toMatchObject({ link: 'failed', elsewhere: true })
+    expect(supervisor.state().reason).toContain('引擎由别处运行')
   })
 
   it('删掉连接：停进程、删设置', async () => {

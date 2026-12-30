@@ -12,6 +12,7 @@ import type { AddressInfo } from 'node:net'
 import { WebSocket, WebSocketServer } from 'ws'
 import { bookChecksum, type RawLevel } from '../exchanges/okx/book.ts'
 import type { OkxTicker } from '../exchanges/okx/types.ts'
+import type { OkxCredentials } from '../exchanges/okx/account/credentials.ts'
 import { createFakeAccount, PRIVATE_CHANNELS, type FakeAccount, type PrivateChannel } from './fake-okx-account.ts'
 import {
   FAKE_BAR_MS,
@@ -77,6 +78,8 @@ export type FakeOkx = {
   refuseConnections(count: number): void
   /** 私有账户（#405）：验签、账户数据、推送。 */
   account: FakeAccount
+  /** 再开一个账户：按 API Key 认人，数据、推送、计数各是各的。 */
+  addAccount(credentials: OkxCredentials, uid: string): FakeAccount
   /** 暂存委托频道的推送；返回的函数按原顺序放行，REST 与撮合照常。 */
   holdOrders(): () => void
   /** WebSocket 登录请求的结果：登录成功 / 被拒的次数在 account.counts；这里是收到过多少条 login。 */
@@ -171,7 +174,7 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
     req.on('data', (chunk: Buffer) => chunks.push(chunk))
     req.on('end', async () => {
       await heldPath
-      const privateReply = account.rest(
+      const privateReply = byKey(String(req.headers['ok-access-key'] ?? '')).rest(
         req.method ?? 'GET',
         req.url ?? '/',
         req.headers,
@@ -319,10 +322,10 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
   const privateArg = (channel: string) => (channel === 'account' ? { channel } : { channel, instType: 'ANY' })
   const privateKey = (channel: string) => `private:${channel}`
 
-  /** 往登录过且订阅了这个私有频道的连接推一条。 */
-  const pushPrivate = (channel: PrivateChannel, data: unknown[]) => {
+  /** 往这个账户里登录过且订阅了这个私有频道的连接推一条。 */
+  const pushPrivate = (channel: PrivateChannel, data: unknown[], owner: Fake) => {
     for (const [socket, topics] of sockets) {
-      if (!authed.has(socket) || !topics.has(privateKey(channel))) continue
+      if (!authed.has(socket) || !topics.has(privateKey(channel)) || owners.get(socket) !== owner) continue
       send(socket, { arg: privateArg(channel), data })
     }
   }
@@ -331,9 +334,14 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
     lotOf: (instId) => Number(options.demoInstruments?.find((item) => item.instId === instId)?.lotSz ?? 1),
     push(channel, data) {
       if (channel === 'orders' && heldOrders) heldOrders.push(data)
-      else pushPrivate(channel, data)
+      else pushPrivate(channel, data, account)
     },
   })
+  type Fake = typeof account
+  /** 另开的账户；登录过的连接记它是谁的。 */
+  const others: Fake[] = []
+  const owners = new WeakMap<WebSocket, Fake>()
+  const byKey = (key: string): Fake => others.find((item) => item.api.credentials.apiKey === key) ?? account
 
   const book = (instId: string): Book => {
     let current = books.get(instId)
@@ -365,13 +373,15 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
       }
       if (message.op === 'login') {
         logins += 1
-        const verdict = account.verifyLogin((message.args?.[0] ?? {}) as Parameters<typeof account.verifyLogin>[0])
+        const who = byKey(String(message.args?.[0]?.apiKey ?? ''))
+        const verdict = who.verifyLogin((message.args?.[0] ?? {}) as Parameters<typeof account.verifyLogin>[0])
         if (verdict.ok) {
           authed.add(socket)
-          account.api.counts.loginOk += 1
+          owners.set(socket, who)
+          who.api.counts.loginOk += 1
           send(socket, { event: 'login', code: '0', msg: '', connId: 'fake' })
         } else {
-          account.api.counts.loginRejected += 1
+          who.api.counts.loginRejected += 1
           send(socket, { event: 'error', code: verdict.code, msg: verdict.msg, connId: 'fake' })
         }
         return
@@ -389,7 +399,7 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
             topics.add(privateKey(channel))
             send(socket, { event: 'subscribe', arg: privateArg(channel), connId: 'fake' })
             // 真 OKX 订阅 account、positions 后先推一次全量。
-            const first = account.initial(channel)
+            const first = owners.get(socket)!.initial(channel)
             if (first) send(socket, { arg: privateArg(channel), data: first })
           } else {
             topics.delete(privateKey(channel))
@@ -429,6 +439,13 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
     subscriptions,
     sockets: () => sockets.size,
     account: account.api,
+    addAccount(credentials, uid) {
+      const made: Fake = createFakeAccount({ push: (channel, data) => pushPrivate(channel, data, made) })
+      made.api.credentials = credentials
+      made.api.setConfig({ uid })
+      others.push(made)
+      return made.api
+    },
     holdOrders() {
       if (heldOrders) throw new Error('委托推送已暂停')
       const queue: unknown[][] = []
@@ -436,7 +453,7 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
       return () => {
         if (heldOrders !== queue) return
         heldOrders = null
-        for (const data of queue) pushPrivate('orders', data)
+        for (const data of queue) pushPrivate('orders', data, account)
       }
     },
     logins: () => logins,

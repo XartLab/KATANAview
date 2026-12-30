@@ -26,6 +26,8 @@ import type {
   TradeOutcome,
 } from './rest.ts'
 
+export type EnvPrices = { mark: Omit<MarkPrices, 'close'>; quotes: Omit<TickerQuotes, 'close'> }
+
 /* oxlint-disable katana-i18n/no-cjk-literal -- 这个文件里的中文字面量是写进订单备注与日志的存档文字，不随界面语言变；给用户看的话都是带 i18n 注释的 Message */
 // OKX 场所（#407，ADR 0029 与 docs/architecture/trading/gateway.md「订单是异步的」）：实现网关的 Venue 接口，只有网关调它。
 // 同步返回的 { ok: true, pending: true } 只表示「已发出、已记进台账」；真实结果经 onUpdate 回来：
@@ -51,14 +53,17 @@ export type OkxTradeSession = {
 export type OkxVenueOptions = {
   lookup: VenueLookup
   /** 账户通道现在的交易会话；账户没连上是 null。 */
-  session: () => OkxTradeSession | null
+  /** 这个账户的交易会话；没有是 null（不许退到别的账户的会话）。不给 identity 只问「有没有连着的」。 */
+  session: (identity?: { uid: string; env: string }) => OkxTradeSession | null
   /** 能力或状态变了通知（账户管理器的 watch）：重连以后据此核实待核实的单。 */
   watch: (listener: () => void) => () => void
   /** 品种目录（ref → 面值、步长）；读到之前是 null，下单被拒并说明。 */
   metas: (env: ConnectionEnv) => ReadonlyMap<string, OkxMeta> | null
-  /** 标记价（OKX 公开的 mark-price 通道，mark-price.ts）：watch 开始订，price 取最近一次；没有是 null，不猜。 */
-  mark?: Omit<MarkPrices, 'close'>
-  quotes?: Omit<TickerQuotes, 'close'>
+  /**
+   * 两个环境各自的标记价与最新价（公开通道，mark-price.ts、ticker-quotes.ts）。模拟盘和实盘是两个市场，价不一样
+   * （2026-12-29 实测 AAVE 永续差 0.8%）：每个账户只用自己那个环境的，两边可以同时连着。
+   */
+  prices?: Record<OkxTradeSession['env'], EnvPrices>
   now?: () => number
   log?: (message: string) => void
 }
@@ -160,7 +165,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
   function usable(account: Account): { ok: true; session: OkxTradeSession } | Fail {
     const identity = identityOf(account)
     if (!identity) return no('venue', NOT_OKX)
-    const session = options.session()
+    const session = options.session(identity)
     if (!session || session.uid !== identity.uid || session.env !== identity.env) return no('venue', OFFLINE)
     if (!session.permissions.includes('trade')) return no('venue', NO_PERMISSION)
     return { ok: true, session }
@@ -822,30 +827,39 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
   // 行情按交易所代码推送，网关认品种 ref。只给这个场所订过的品种转发。
   const instruments = new Map<string, string>()
   const priceListeners = new Set<Parameters<NonNullable<Venue['onPrice']>>[0]>()
-  const priceChanged = (instId: string) => {
-    const instrument = instruments.get(instId)
-    if (!instrument || !priceListeners.size) return
-    const prices = { last: options.quotes?.get(instId)?.last ?? null, mark: options.mark?.price(instId) ?? null }
-    for (const listener of priceListeners) listener(instrument, prices)
+  /** 账户自己那个环境的价；账户通道没连着就没有价，不拿另一个市场的顶替。 */
+  const pricesOf = (account: Account): EnvPrices | null => {
+    const identity = identityOf(account)
+    const session = identity && options.session(identity)
+    return session ? (options.prices?.[session.env] ?? null) : null
   }
-  const unlinkLast = options.quotes?.onPrice(priceChanged)
-  const unlinkMark = options.mark?.onPrice(priceChanged)
-  const awaitingMeta = new Map<string, readonly [Account, string]>()
+  const unlinkPrices = [...new Set(Object.values(options.prices ?? {}))].flatMap((source) => {
+    const changed = (instId: string) => {
+      const instrument = instruments.get(instId)
+      if (!instrument || !priceListeners.size) return
+      const prices = { last: source.quotes.get(instId)?.last ?? null, mark: source.mark.price(instId) }
+      for (const listener of priceListeners) listener(instrument, prices, (account) => pricesOf(account) === source)
+    }
+    return [source.quotes.onPrice(changed), source.mark.onPrice(changed)]
+  })
+  // 目录没读到、账户没连着时先记下，等通知来了再订
+  const awaiting = new Map<string, { account: Account; instrument: string }>()
   function watchPrice(account: Account, instrument: string) {
-    const key = `${account.id}|${instrument}`
+    const key = `${account.id} ${instrument}`
     const meta = metaOf(account, instrument)
-    if (meta === 'loading') {
-      awaitingMeta.set(key, [account, instrument])
+    const prices = pricesOf(account)
+    if (meta === 'loading' || (meta && !prices)) {
+      awaiting.set(key, { account, instrument })
       return
     }
-    awaitingMeta.delete(key)
+    awaiting.delete(key)
     if (!meta) return
     instruments.set(meta.instId, instrument)
-    options.mark?.watch(meta.instId)
-    options.quotes?.watch(meta.instId)
+    prices?.mark.watch(meta.instId)
+    prices?.quotes.watch(meta.instId)
   }
   const stopWatching = options.watch(() => {
-    for (const [account, instrument] of awaitingMeta.values()) watchPrice(account, instrument)
+    for (const { account, instrument } of awaiting.values()) watchPrice(account, instrument)
     void verify()
   })
 
@@ -871,9 +885,10 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       const sized = sizeOf(account, order.instrument, order.qty)
       if (!sized.ok) return sized
       // 市价单没有自己的价，风险要按标记价算：还没收到就拒并说明（已经开始订了，稍后再试），不拿别的价顶
-      if (!amendment && order.type === 'market' && options.mark) {
-        options.mark.watch(sized.meta.instId)
-        if (options.mark.price(sized.meta.instId) === null)
+      const marks = pricesOf(account)?.mark
+      if (!amendment && order.type === 'market' && marks) {
+        marks.watch(sized.meta.instId)
+        if (marks.price(sized.meta.instId) === null)
           return no(
             'venue',
             /*i18n*/ {
@@ -1177,7 +1192,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       void cancelPlain(rest, order.id, { instId: meta.instId, ...ref }, meta)
       return { ok: true, pending: true }
     },
-    watch: (account, instrument) => watchPrice(account, instrument),
+    watch: watchPrice,
     knows: (orderId) => lookup.order(orderId) !== undefined,
     // 交易所场所不接回放：没有「接回」这回事，台账里的挂单就是交易所的挂单（对账由场所回报写入口做）
     restore: () => ({ ok: true }),
@@ -1187,11 +1202,11 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
       const meta = metaOf(account, instrument)
       if (meta === 'loading' || meta === null) return null
       instruments.set(meta.instId, instrument)
-      options.quotes?.watch(meta.instId)
-      options.mark?.watch(meta.instId)
-      const ticker = options.quotes?.get(meta.instId) ?? null
-      const mark = options.mark?.price(meta.instId) ?? null
-      const markAt = options.mark?.at(meta.instId) ?? null
+      watchPrice(account, instrument)
+      const prices = pricesOf(account)
+      const ticker = prices?.quotes.get(meta.instId) ?? null
+      const mark = prices?.mark.price(meta.instId) ?? null
+      const markAt = prices?.mark.at(meta.instId) ?? null
       return {
         book: ticker?.bid && ticker.ask ? { bid: ticker.bid, ask: ticker.ask, time: ticker.time } : null,
         last: ticker?.last ? { price: ticker.last, time: ticker.time } : null,
@@ -1201,10 +1216,10 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
     lastPrice: (account, instrument) => {
       const meta = metaOf(account, instrument)
       if (meta === 'loading' || meta === null) return null
-      options.mark?.watch(meta.instId)
-      options.quotes?.watch(meta.instId)
+      watchPrice(account, instrument)
+      const prices = pricesOf(account)
       // 止盈止损默认按最新价触发，方向也按它判；标记价只在还没有最新价时顶上
-      return options.quotes?.get(meta.instId)?.last ?? options.mark?.price(meta.instId) ?? null
+      return prices?.quotes.get(meta.instId)?.last ?? prices?.mark.price(meta.instId) ?? null
     },
     onPrice: (listener) => {
       priceListeners.add(listener)
@@ -1218,8 +1233,7 @@ export function createOkxVenue(options: OkxVenueOptions): Venue {
     },
     dispose() {
       stopWatching()
-      unlinkLast?.()
-      unlinkMark?.()
+      for (const unlink of unlinkPrices) unlink()
       priceListeners.clear()
       amending.clear()
       for (const timer of checks.values()) clearTimeout(timer)

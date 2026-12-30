@@ -212,6 +212,12 @@ export function handleChartKeyDown(event: KeyboardEvent, deps: ChartKeyDownDeps)
     case 'chart.trade.cancelLimits':
     case 'chart.trade.cancelStops': {
       const scope = tradeScopeNow(host, ctx)
+      // 没有能在图上下单的账户：字母照旧开品种搜索
+      if (!scope) {
+        if (/^[a-zA-Z]$/.test(event.key) && !event.altKey && !event.ctrlKey && !event.metaKey)
+          run(() => ctx.openDialog({ type: 'instruments', query: event.key.toUpperCase() }))
+        return
+      }
       if (
         action === 'chart.trade.stopLoss' ||
         action === 'chart.trade.takeProfit' ||
@@ -219,7 +225,6 @@ export function handleChartKeyDown(event: KeyboardEvent, deps: ChartKeyDownDeps)
       )
         return run(() => {
           if (
-            !scope ||
             !host.execution
               .positions(scope.accountId)
               .some((row) => row.instrument === scope.instrument && Number(row.qty) !== 0)
@@ -230,11 +235,6 @@ export function handleChartKeyDown(event: KeyboardEvent, deps: ChartKeyDownDeps)
             )
           ctx.openPanelDialog('protect', { ...scope, preset: action.split('.').at(-1) })
         })
-      if (!scope) {
-        if (/^[a-zA-Z]$/.test(event.key) && !event.altKey && !event.ctrlKey && !event.metaKey)
-          run(() => ctx.openDialog({ type: 'instruments', query: event.key.toUpperCase() }))
-        return
-      }
       return run(() => {
         if (action === 'chart.trade.close') return requestPositionAction(host, ctx, scope, 'close')
         if (action === 'chart.trade.reverse') return requestPositionAction(host, ctx, scope, 'reverse')

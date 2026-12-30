@@ -4,7 +4,7 @@ import type { Venue, VenueOrderIn, VenueUpdate } from '@katanaview/execution/ven
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import type { ConnectionEnv } from '../account/credentials.ts'
 import type { OkxTradeRest } from './rest.ts'
-import { createOkxVenue } from './venue.ts'
+import { createOkxVenue, type OkxTradeSession } from './venue.ts'
 
 const instId = 'BTC-USDT-SWAP'
 const ref = 'okx:BTC-USDT-SWAP'
@@ -295,5 +295,67 @@ describe('OKX 独立保护单', () => {
         },
       ]),
     )
+  })
+})
+
+describe('模拟盘和实盘账户同时连着', () => {
+  const source = (last: string) => {
+    const listeners = new Set<(instId: string) => void>()
+    const watched = new Set<string>()
+    const on = (listener: (instId: string) => void) => {
+      listeners.add(listener)
+      return () => void listeners.delete(listener)
+    }
+    return {
+      watched,
+      push: () => listeners.forEach((listener) => listener(instId)),
+      mark: { watch: (id: string) => void watched.add(id), price: () => last, at: () => 1, onPrice: on },
+      quotes: {
+        watch: (id: string) => void watched.add(id),
+        get: () => ({ last, bid: null, ask: null, time: 1 }),
+        onPrice: on,
+      },
+    }
+  }
+  const demoAccount = account
+  const liveAccount = { id: 'b', external: { provider: 'okx', ref: 'okx:42:live' } } as Account
+
+  it('每个账户只用自己那个环境的价；没连着就没有价，连上以后补订', () => {
+    const demo = source('94.28')
+    const real = source('95.05')
+    const connected = new Set(['demo'])
+    let changed = () => {}
+    const venue = createOkxVenue({
+      lookup: { unverified: () => [], liveOrders: () => [] } as never,
+      session: (identity) =>
+        identity && connected.has(identity.env)
+          ? ({ ...identity, permissions: ['trade'], rest: {} } as unknown as OkxTradeSession)
+          : null,
+      metas: () =>
+        new Map([[ref, { instId, ref, product: 'perp', base: 'BTC', quote: 'USDT', ctVal: 0.01, inverse: false }]]),
+      watch: (listener) => {
+        changed = listener
+        return () => {}
+      },
+      prices: { demo, live: real },
+    })
+    dispose.push(venue.dispose)
+    const applied: [string | null, boolean, boolean][] = []
+    venue.onPrice!((_, prices, applies) => applied.push([prices.last, applies!(demoAccount), applies!(liveAccount)]))
+    venue.watch(demoAccount, ref)
+    venue.watch(liveAccount, ref)
+    expect([venue.lastPrice(demoAccount, ref), venue.lastPrice(liveAccount, ref)]).toEqual(['94.28', null])
+    expect([demo.watched.size, real.watched.size]).toEqual([1, 0])
+
+    connected.add('live')
+    changed()
+    expect(real.watched.size).toBe(1)
+    expect([venue.lastPrice(demoAccount, ref), venue.lastPrice(liveAccount, ref)]).toEqual(['94.28', '95.05'])
+    demo.push()
+    expect(applied).toContainEqual(['94.28', true, false])
+    applied.length = 0
+    real.push()
+    expect(applied).toContainEqual(['95.05', false, true])
+    expect(applied.every(([last, onDemo]) => last === '95.05' && !onDemo)).toBe(true)
   })
 })

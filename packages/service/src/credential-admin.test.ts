@@ -158,7 +158,6 @@ describe('PUT /connections/<id>：存', () => {
       id: 'demo-a',
       active: false,
       connected: true,
-      heldBy: 'demo-b',
       link: 'idle',
     })
     expect(rig.manager.status().connection).toBe('demo-b')
@@ -474,8 +473,8 @@ describe('POST /connections/<id>/connect、disconnect：连上与断开账户通
     await connect('demo-a')
     await until(() => rig.manager.status().link === 'live', '连上')
     expect(rig.manager.status().connection).toBe('demo-b')
-    const rows = json(await call('GET', '/connections')).connections as { id: string; heldBy?: string }[]
-    expect(rows.find((row) => row.id === 'demo-a')).toMatchObject({ active: false, connected: true, heldBy: 'demo-b' })
+    const rows = json(await call('GET', '/connections')).connections as { id: string }[]
+    expect(rows.find((row) => row.id === 'demo-a')).toMatchObject({ active: false, connected: true })
     // 重复点连接不改顺序。
     await connect('demo-b')
     expect(rig.manager.status().connection).toBe('demo-b')

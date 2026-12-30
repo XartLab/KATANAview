@@ -25,9 +25,9 @@ afterEach(async () => {
   await fake.close()
 })
 
-async function setup(attachTimeoutMs = 2000) {
+async function setup(attachTimeoutMs = 2000, stopTimeoutMs = 2000) {
   fake = await startFakeEngine()
-  bridge = createEngineBridge({ url: fake.url, stopTimeoutMs: 2000, attachTimeoutMs })
+  bridge = createEngineBridge({ url: fake.url, stopTimeoutMs, attachTimeoutMs })
   const views: EngineView[] = []
   bridge.watch((view) => views.push(view))
   fake.push(bridgeFrame())
@@ -302,15 +302,7 @@ describe('挂上以后核对限额', () => {
     volumeTop: null,
   }
   const types = () => fake.commands.map((command) => (command as { type: string }).type)
-  const start = async () => {
-    fake = await startFakeEngine()
-    bridge = createEngineBridge({ url: fake.url, stopTimeoutMs: 300 })
-    const views: EngineView[] = []
-    bridge.watch((view) => views.push(view))
-    fake.push(bridgeFrame())
-    await until(() => views.at(-1)?.snapshot != null)
-    return { bridge, latest: () => views.at(-1)! }
-  }
+  const start = () => setup(2000, 300)
 
   it('快照里的限额跟要的一样（写法不同按数值比）才算成', async () => {
     const { bridge, latest } = await start()
@@ -359,20 +351,16 @@ describe('挂上以后核对限额', () => {
     expect(types()).not.toContain('instance.pause')
   })
 
-  it('超时以后同名的先不许再启动，免得晚到的回执认错人；别的名字照常', async () => {
-    fake = await startFakeEngine()
-    bridge = createEngineBridge({ url: fake.url, stopTimeoutMs: 300, attachTimeoutMs: 300 })
-    let link: EngineView | null = null
-    bridge.watch((view) => (link = view))
-    fake.push(bridgeFrame())
-    await until(() => link?.snapshot != null)
-    await bridge.catalog()
+  it('启动超时重连后不重复启动，别的名字照常', async () => {
+    const { bridge, latest } = await setup(300)
+    const before = latest().snapshot
     fake.ack = { mode: 'silent' }
     expect(await bridge.create(CAPPED)).toMatchObject({ error: 'unanswered' })
+    await until(() => latest().snapshot != null && latest().snapshot !== before)
     fake.ack = { mode: 'ok' }
-    const sent = () => types().filter((type) => type === 'instance.create').length
+    expect(types().filter((type) => type === 'instance.create')).toHaveLength(1)
     expect(await bridge.create(CAPPED)).toMatchObject({ error: 'unanswered' })
-    expect(sent()).toBe(1)
+    expect(types().filter((type) => type === 'instance.create')).toHaveLength(1)
     expect(await bridge.create({ ...CAPPED, name: 'other' })).toMatchObject({ ok: true })
   })
 
@@ -396,23 +384,21 @@ describe('挂上以后核对限额', () => {
     expect(types()).not.toContain('instance.pause')
   })
 
-  it('回执超时以后才到：照样记回撤线、核对限额，限额没生效就暂停', async () => {
-    fake = await startFakeEngine()
-    bridge = createEngineBridge({ url: fake.url, stopTimeoutMs: 300, attachTimeoutMs: 300 })
-    let view: EngineView | null = null
-    bridge.watch((next) => (view = next))
-    const now = () => view as EngineView | null
-    fake.push(bridgeFrame())
-    await until(() => now()?.snapshot != null)
-    await bridge.catalog()
+  it('启动超时后只靠重连快照认出实例，限额没生效就暂停', async () => {
+    const { bridge, latest } = await setup(300)
     fake.ack = { mode: 'silent' }
     expect(await bridge.create({ ...CAPPED, drawdownStop: '100' })).toMatchObject({ error: 'unanswered' })
     fake.ack = { mode: 'ok' }
     const own_limits = { max_notional: null, max_position_notional: null }
-    fake.push(bridgeFrame({ instances: [{ ...defaultInstances()[0]!, id: 'Trend-sol', own_limits }] }))
-    fake.send({ v: 2, type: 'ack', cmd: 'instance.create', id: 'sol', ok: true, instance: 'Trend-sol' })
-    await until(() => now()?.records['Trend-sol'] !== undefined)
-    await until(() => now()?.snapshot?.instances[0]?.state === 'paused')
+    fake.push(
+      bridgeFrame({
+        instances: [{ ...defaultInstances()[0]!, id: 'Trend-sol', symbols: [REQUEST.instrument], own_limits }],
+      }),
+    )
+    await until(() => latest().snapshot?.instances[0]?.state === 'paused')
+    expect(latest().records['Trend-sol']?.limitsMissing).toContainEqual(
+      expect.objectContaining({ field: 'drawdownStop' }),
+    )
   })
 
   it('回执没到就断线：重连后认出新实例，照样记回撤线，限额不对就暂停、不能恢复', async () => {

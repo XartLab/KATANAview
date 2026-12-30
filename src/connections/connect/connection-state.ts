@@ -78,15 +78,13 @@ export type ConnectionContext = {
   accountLive?: boolean
   /**
    * 服务里这个连接的现状（GET /connections 的一行）。undefined 是还没问到；null 是问到了、服务里没有这个连接（没存过密钥）。
-   * 账户通道一次只接一个连接，其余的 link 是 idle，原因在行里。
+   * 没接账户通道的行 link 是 idle，原因在行里。
    */
   server?: ServerConnection | null
   /** 自定义 API 连接：服务里它的配置（undefined 是清单还没取到，null 是服务里没有）和最近一次试取的结果。 */
   custom?: { summary: CustomSourceSummary | null | undefined; probe: CustomProbe | undefined } | undefined
   /** 本地通达信连接：服务里这个路径现在的状况（GET /tdx-local）；undefined 是还没问到，null 是问了没问成（服务连不上）。 */
   local?: TdxLocalState | null | undefined
-  /** 占着账户通道的那个连接的名字（server.heldBy 对应的连接）；查不到是 undefined。 */
-  holderName?: string | undefined
 }
 
 const channel = (status: ChannelStatus, detail = ''): Channel => {
@@ -281,8 +279,7 @@ export function bitAccount(row: ServerConnection | null | undefined): Channel {
   if (row === undefined) return channel({ kind: 'verifying' })
   if (!row || row.stored === 'unreadable')
     return channel({ kind: 'unconfigured', reason: row?.reason ?? t`请重新填写 BIT 密钥。` })
-  if (row.heldBy || (row.reason && row.link !== 'live'))
-    return channel({ kind: 'unavailable', reason: row.reason ?? t`账户通道已被其他连接占用。` })
+  if (row.reason && row.link !== 'live') return channel({ kind: 'unavailable', reason: row.reason })
   if (row.connected && row.active && row.link === 'live') return channel({ kind: 'connected', stale: false })
   if (row.link === 'error') return channel({ kind: 'error', category: 'other', reason: t`BIT 账户同步失败。` })
   return channel({ kind: 'verifying' })
@@ -357,7 +354,7 @@ export function describeConnection(connection: Connection, context: ConnectionCo
 
   if (connection.provider === 'bit') return bitChannels(connection, context.server, channel(market))
 
-  // 要密钥、但只读行情的（Alpaca，#1995）：没有账户和下单，不借用账户通道（它一次只接一个连接）的状态。
+  // 要密钥、但只读行情的（Alpaca，#1995）：没有账户和下单，不借用账户通道的状态。
   if (needsSecretsFor(connection) && !hasAccount(connection.provider)) {
     const none = t`这个连接只接行情，没有账户和下单。`
     return {
@@ -369,7 +366,7 @@ export function describeConnection(connection: Connection, context: ConnectionCo
 
   // 免 key 的连接没有账户和下单。
   if (!needsSecretsFor(connection)) {
-    const none = t`公开行情，没有账户`
+    const none = t`只有行情，没有账户`
     return {
       market: channel(market),
       account: channel({ kind: 'unavailable', reason: none }),
@@ -395,10 +392,8 @@ export function describeConnection(connection: Connection, context: ConnectionCo
       trading: channel({ kind: 'verifying' }),
     }
   if (server && !server.active) {
-    const holder = context.holderName
-    const reason = holder
-      ? t`账户通道现在被「${holder}」占着：一次只接一个连接，先连上的先得。它断开后才轮到这个连接。`
-      : (server.reason ?? t`账户通道一次只接一个连接`)
+    // 几个账户同时连着时，没通的、或和别的连接绑了同一个账户的那一行，照服务给它自己的原因写
+    const reason = server.reason ?? t`账户通道没有接上`
     return {
       market: channel(market),
       account: channel({ kind: 'unavailable', reason }),
@@ -406,13 +401,16 @@ export function describeConnection(connection: Connection, context: ConnectionCo
     }
   }
 
-  const accountCapability = info.capabilities.account ?? { ok: false }
+  // 同时连着几个账户时，数据源的能力声明是合起来的（有一个能下单就算能）：这一行以它自己那一份为准。
+  const own = server?.capabilities
+  const accountCapability = own?.account ?? info.capabilities.account ?? { ok: false }
   const account: ChannelStatus = accountCapability.ok
-    ? { kind: 'connected', stale: context.accountLive === false }
+    ? { kind: 'connected', stale: own === undefined && context.accountLive === false }
     : missing(accountCapability)
-  const tradingCapability = info.capabilities.trading ?? { ok: false }
+  const tradingCapability = own?.trading ?? info.capabilities.trading ?? { ok: false }
   const trading: ChannelStatus = tradingCapability.ok ? { kind: 'connected', stale: false } : missing(tradingCapability)
-  // 能下单时灯旁边写「可以下单」（#407），不是笼统的「已连接」
-  const tradingChannel = tradingCapability.ok ? { ...channel(trading), text: t`可以下单` } : channel(trading)
+  // 能下单时灯旁边写「可以下单」（#407）；这个账户自己读得到、下不了单的写「只能看」。
+  const word = tradingCapability.ok ? t`可以下单` : own && accountCapability.ok ? t`只能看` : undefined
+  const tradingChannel = word === undefined ? channel(trading) : { ...channel(trading), text: word }
   return { market: channel(market), account: channel(account), trading: tradingChannel }
 }
