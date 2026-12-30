@@ -153,21 +153,6 @@ describe('OKX 模拟盘下单（A：场所骨架、限价市价、撤单改单�
     expect(posts(t.okx, '/api/v5/trade/amend-order')).toHaveLength(process ? 2 : 1)
   })
 
-  it('没回话的改单已被推送确认，接着又改了一次：前一次的核实不来搅后一次', async () => {
-    const t = await start()
-    const placed = await t.placeReady({ price: '50000' })
-    await until(() => t.orders().some((order) => order.exchangeOrderId?.startsWith('FO')), '委托号认领')
-    t.okx.account.dropNextResponse('/api/v5/trade/amend-order', { process: true })
-    expect((await t.send('order.amend', { order: placed.id, patch: { price: '49000' } })).ok).toBe(true)
-    await until(() => t.orders()[0].price === '49000', '推送确认第一次')
-    expect((await t.send('order.amend', { order: placed.id, patch: { price: '48000' } })).ok).toBe(true)
-    await until(() => t.orders()[0].price === '48000', '第二次改单生效')
-    // 第一次的核实在第 1、3、7 秒
-    await new Promise((resolve) => setTimeout(resolve, 7_500))
-    expect(t.orders()[0]).toMatchObject({ price: '48000', state: 'working' })
-    expect(t.orders()[0].comment ?? '').not.toContain('没有改成')
-  }, 20_000)
-
   it('改单：改价发 amend-order（按 clOrdId），推送回来台账里的价变了', async () => {
     const t = await start()
     const placed = await t.placeReady({ price: '50000' })

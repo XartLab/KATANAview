@@ -811,6 +811,21 @@ describe('止盈止损丢了一步，仓位照样有人管', () => {
     expect(positionOf(rig)).toBeCloseTo(0.005)
   }, 15_000)
 
+  it('没回话的改单已经确认改成，接着又改了一次：前一次的核实不来搅后一次', async () => {
+    const rig = await start()
+    const placed = await rig.place({ price: '50000' })
+    await resting(rig, placed.id)
+    rig.fake.fault('PUT', '/fapi/v1/order', 'lose')
+    expect((await rig.send('order.amend', { order: placed.id, patch: { price: '51000' } })).ok).toBe(true)
+    await until(() => rig.order(placed.id)?.price === '51000', '第一次确认改成')
+    expect((await rig.send('order.amend', { order: placed.id, patch: { price: '52000' } })).ok).toBe(true)
+    await until(() => rig.order(placed.id)?.price === '52000', '第二次改单生效')
+    // 第一次的核实在第 1、3、7 秒，6 秒后还对不上就会说没改成
+    await new Promise((resolve) => setTimeout(resolve, 8_000))
+    expect(rig.order(placed.id)).toMatchObject({ price: '52000', state: 'working' })
+    expect(rig.order(placed.id)?.comment ?? '').not.toContain('没有改成')
+  }, 25_000)
+
   it('止盈平掉以后入场单撤了：等着的那一对也收掉，不留单', async () => {
     const rig = await start()
     const placed = await rig.place({ price: '59000', qty: '0.01', takeProfit: '65000', stopLoss: '55000' })
