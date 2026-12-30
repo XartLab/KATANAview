@@ -192,7 +192,8 @@ test('alt-arrows: 焦点在标签上按 Alt+← / Alt+→ 把它挪一位，焦�
 test('header-32: 格子的标题栏 32 高，内容区紧接在它下面（跟组件卡一样）', async ({ page }) => {
   await openApp(page)
   await expect(page).toHaveURL(/#\/w\//)
-  const pane = panes(page).first()
+  // 单图时图那一格的头部在顶栏里，量别的格子
+  const pane = panes(page).nth(1)
   const header = pane.locator('.kc-panel-header')
   await expect(header).toBeVisible()
   await expect.poll(async () => Math.round((await boxOf(header)).height)).toBe(32)

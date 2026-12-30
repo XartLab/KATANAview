@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Locator, Page } from '@playwright/test'
-import { chart, expect, setTime, test } from './app'
+import { chart, chartBar, expect, setTime, test } from './app'
 import { fillDateTime } from '../date-time-input'
 import { openApp } from '../enter-app'
 
@@ -120,7 +120,7 @@ test('J10 A 股盘面', async ({ page, lane }) => {
     await setTime(page, lane, EVENING)
     await openApp(page)
     await page.getByRole('button', { name: '连接模拟行情' }).click()
-    await expect(chart(page).getByRole('button', { name: /^品种：/ })).toBeVisible({ timeout: 20_000 })
+    await expect(chartBar(page).getByRole('button', { name: /^品种：/ })).toBeVisible({ timeout: 20_000 })
     // 新建 › 从模板新建 › A 股复盘（#2355 前叫「A 股盘面」）：多出一个工作区，成了当前的；再在标签的右键菜单里把它的市场定成 A 股，标签上写着。
     await tabs(page).getByRole('button', { name: '新建', exact: true }).click()
     await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
@@ -225,7 +225,7 @@ test('J10 A 股盘面', async ({ page, lane }) => {
     // 点梯队里的模拟沪主板：图表换到它（上交所 605990），日 K 是 A 股的。
     // 点的是梯队表里那一行（不是上面「龙头」读数里的同名字：那段字点了不联动，读数先画出来时会点到它，CI 上红过一次）。
     await ladder.getByRole('row', { name: '在联动组里换到 605990.XSHG' }).click()
-    await expect(chart(page).getByRole('button', { name: /^品种：/ })).toContainText('605990')
+    await expect(chartBar(page).getByRole('button', { name: /^品种：/ })).toContainText('605990')
     await expect(chart(page).getByRole('group', { name: '605990 图表' })).toContainText('2026-09-30')
     await expect(chart(page).getByRole('group', { name: '605990 图表' })).toContainText('周三')
     // 再点另一只（创业板的）：图表跟着再换一次，不是停在第一只上。
@@ -234,8 +234,8 @@ test('J10 A 股盘面', async ({ page, lane }) => {
       .filter({ has: page.getByRole('gridcell', { name: '模拟创业板', exact: true }) })
       .first()
       .click()
-    await expect(chart(page).getByRole('button', { name: /^品种：/ })).not.toContainText('605990')
-    await expect(chart(page).getByRole('button', { name: /^品种：/ })).toContainText(/\b3\d{5}\b/)
+    await expect(chartBar(page).getByRole('button', { name: /^品种：/ })).not.toContainText('605990')
+    await expect(chartBar(page).getByRole('button', { name: /^品种：/ })).toContainText(/\b3\d{5}\b/)
   })
 
   expect(errors).toEqual([])

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Page } from '@playwright/test'
-import { chart, expect, openAndConnect, test } from './app'
+import { chart, chartBar, expect, openAndConnect, test } from './app'
 import { FIXED_TIME } from '../support'
 import { simCnSnapshotRows } from '../../packages/market/src/sim/index.ts'
 
@@ -32,7 +32,9 @@ test('J02 十字线在历史与最新行情之间来回时图例继续更新', a
     await page.mouse.move(box.x + box.width * fraction, box.y + box.height / 2)
     await expect(readouts).not.toHaveCount(0)
     await expect(readouts).not.toHaveText(values)
-    await panel.getByRole('button', { name: /^品种：/ }).hover()
+    await chartBar(page)
+      .getByRole('button', { name: /^品种：/ })
+      .hover()
     await expect(readouts).toHaveText(values)
     await expect(latest).not.toHaveCount(0)
   }
@@ -49,10 +51,10 @@ test('J02 在图上打字：数字换周期，字母搜品种，回车才生效�
   await page.keyboard.type('15')
   await expect(interval.getByRole('textbox', { name: '周期' })).toHaveValue('15')
   await expect(interval).toContainText('回车切到 15 分钟')
-  await expect(panel.getByRole('button', { name: '时间框架：15m' })).toHaveCount(0)
+  await expect(chartBar(page).getByRole('button', { name: '时间框架：15m' })).toHaveCount(0)
   await page.keyboard.press('Enter')
   await expect(interval).toHaveCount(0)
-  await expect(panel.getByRole('button', { name: '时间框架：15m' })).toBeVisible()
+  await expect(chartBar(page).getByRole('button', { name: '时间框架：15m' })).toBeVisible()
 
   // Esc 取消：周期不动。
   await plotArea.click()
@@ -60,7 +62,7 @@ test('J02 在图上打字：数字换周期，字母搜品种，回车才生效�
   await expect(interval.getByRole('textbox', { name: '周期' })).toHaveValue('7')
   await page.keyboard.press('Escape')
   await expect(interval).toHaveCount(0)
-  await expect(panel.getByRole('button', { name: '时间框架：15m' })).toBeVisible()
+  await expect(chartBar(page).getByRole('button', { name: '时间框架：15m' })).toBeVisible()
 
   // 字母：整串进搜索框，鼠标停在原地不抢选中行，回车开的是第一行。
   await plotArea.click()
@@ -71,7 +73,7 @@ test('J02 在图上打字：数字换周期，字母搜品种，回车才生效�
   await expect(first).toHaveAttribute('aria-selected', 'true')
   await page.keyboard.press('Enter')
   await expect(search).toHaveCount(0)
-  await expect(panel.getByRole('button', { name: /^品种：SIM3/ })).toBeVisible()
+  await expect(chartBar(page).getByRole('button', { name: /^品种：SIM3/ })).toBeVisible()
 })
 
 test('J02 自选与看图', async ({ page, lane: _lane }) => {
@@ -88,7 +90,7 @@ test('J02 自选与看图', async ({ page, lane: _lane }) => {
   })
 
   await test.step('2. 图表搜索选过加密货币，加入自选仍从全部品种里找北交所股票', async () => {
-    await chart(page)
+    await chartBar(page)
       .getByRole('button', { name: /^品种：/ })
       .click()
     const search = page.getByRole('dialog', { name: '品种搜索' })
@@ -118,13 +120,13 @@ test('J02 自选与看图', async ({ page, lane: _lane }) => {
 
   await test.step('3. 点刚加入的股票联动图表，再从自选切回永续合约', async () => {
     await added.click()
-    await expect(chart(page).getByRole('button', { name: '品种：920999.BJSE' })).toBeVisible()
+    await expect(chartBar(page).getByRole('button', { name: '品种：920999.BJSE' })).toBeVisible()
     await rows.filter({ hasText: 'SIM2USDT' }).click()
-    await expect(chart(page).getByRole('button', { name: '品种：SIM2USDT-PERP.SIM' })).toBeVisible()
+    await expect(chartBar(page).getByRole('button', { name: '品种：SIM2USDT-PERP.SIM' })).toBeVisible()
     // 同一个品种在自选、图表（工具条与图例）、市场深度、品种详情里是同一个名字：永续都带 .P（#1645）。
     const name = 'SIM2USDT.P'
     await expect(rows.filter({ hasText: 'SIM2USDT' }).locator('.kc-wl-pair-text')).toHaveText(name)
-    await expect(chart(page).locator('.kc-symbol-block-code')).toContainText(name)
+    await expect(chartBar(page).locator('.kc-symbol-block-code')).toContainText(name)
     await expect(chart(page).locator('.kc-legend-row.is-symbol b').first()).toHaveText(name)
     // 联动组里品种框只在图表（主面板）上画一次（#2357）：市场深度只留联动色点，悬停色点看品种。
     const depth = page.getByRole('region', { name: /^市场深度/ })
@@ -138,18 +140,18 @@ test('J02 自选与看图', async ({ page, lane: _lane }) => {
 
   await test.step('4. 换周期、换图型，图上看得到变化', async () => {
     const before = await plot(page)
-    await chart(page).getByRole('button', { name: '1h', exact: true }).click()
-    await expect(chart(page).getByRole('button', { name: '时间框架：1h' })).toBeVisible()
+    await chartBar(page).getByRole('button', { name: '1h', exact: true }).click()
+    await expect(chartBar(page).getByRole('button', { name: '时间框架：1h' })).toBeVisible()
     await expect.poll(() => plot(page)).not.toBe(before)
     const candles = await plot(page)
-    await chart(page).getByRole('button', { name: '图表类型：蜡烛' }).click()
+    await chartBar(page).getByRole('button', { name: '图表类型：蜡烛' }).click()
     await page.getByRole('menuitemcheckbox', { name: '线 Shift+L' }).click()
-    await expect(chart(page).getByRole('button', { name: /^图表类型：线/ })).toBeVisible()
+    await expect(chartBar(page).getByRole('button', { name: /^图表类型：线/ })).toBeVisible()
     await expect.poll(() => plot(page)).not.toBe(candles)
   })
 
   await test.step('5. 叠一个对比品种，图例里看得到它', async () => {
-    await chart(page).getByRole('button', { name: '覆盖层' }).click()
+    await chartBar(page).getByRole('button', { name: '覆盖层' }).click()
     await page.getByRole('menuitem', { name: /^叠加品种/ }).click()
     await page.keyboard.type('SIM3')
     await page.getByRole('dialog').getByRole('row', { name: /SIM3/ }).first().click()
@@ -364,7 +366,7 @@ test('J02 自选与看图', async ({ page, lane: _lane }) => {
     await expect(query).toHaveValue(/^mnhzb$/i)
     await expect(dialog.getByRole('row').first()).toContainText('605990')
     await page.keyboard.press('Enter')
-    await expect(chart(page).getByRole('button', { name: '品种：605990.XSHG' })).toBeVisible()
+    await expect(chartBar(page).getByRole('button', { name: '品种：605990.XSHG' })).toBeVisible()
   })
 })
 
@@ -389,7 +391,7 @@ test('J02 自选里正开在图上的那一行，左边的条跟着联动组的�
   await test.step('1. 点开自选里的 SIM2USDT：这一行亮条，位置是左边内缩 2px；自选在组 A，条是 A 组的颜色', async () => {
     await openAndConnect(page)
     await opened.click()
-    await expect(chart(page).getByRole('button', { name: '品种：SIM2USDT-PERP.SIM' })).toBeVisible()
+    await expect(chartBar(page).getByRole('button', { name: '品种：SIM2USDT-PERP.SIM' })).toBeVisible()
     await expect(opened).toHaveClass(/is-opened/)
     await expect(watchlist.getByRole('button', { name: '联动组 A' })).toBeVisible()
     await expect.poll(barColor).toBe(await token('--link-a'))

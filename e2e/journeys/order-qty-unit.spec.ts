@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { chart } from './app'
+import { chartBar } from './app'
 import { addPanelInDepthCell, connectOkx, expect, openApp, openDefaultPerp, test } from './okx'
 
 // 永续按「张」填的数，换到现货单位成了「币」：数量要重新填，不许把 2 张当成 2 个币（#3460）。一张 0.01 BTC。
@@ -8,7 +8,7 @@ test('换品种把单位从张换成币：数量清空、写明、买卖点不�
   test.setTimeout(120_000)
   const orders = () => rig.fake.account.writes().filter((item) => item.path === '/api/v5/trade/order')
   const pick = async (search: string, name: RegExp) => {
-    await chart(page)
+    await chartBar(page)
       .getByRole('button', { name: /^品种：/ })
       .click()
     await page.getByRole('textbox', { name: '搜索品种' }).fill(search)
