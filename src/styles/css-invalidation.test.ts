@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// 样式失效范围检查（`pnpm lint:structure`）：不许写「随便动一下就把整页样式重算一遍」的选择器，也不许默认吸附滚动。
+// 样式失效范围检查：不许写「随便动一下就把整页样式重算一遍」的选择器，也不许默认吸附滚动。
 //   来由（2026-12-30 实测，看盘页约 5000 个节点）：浏览器给所有 `:has()` 规则共用一份失效名单，节点一增删，从最外层往下按名单找要重算的元素。
 //   名单里只要有一条末尾是 `> *` 或裸标签（span、svg、li），整棵树（或全页的同名标签）就都要重算：
 //   鼠标进出一格、到一批数据、切一次页签，每次重算四五千个元素，一帧掉到几十到几百毫秒。
@@ -10,19 +10,19 @@
 //   3. `:hover`、`:focus-within`、`:focus-visible`、`:active` 写在前面几段时，最后一段不能是 `*` 或只有 `:not(...)`。
 //   另查 `scroll-snap-type`：滚动吸附默认关（2026-12-30 用户定），规则块里写了 `/* 吸附例外：原因 */` 的才放行。
 // 改法：给要改的元素一个类名，写在最后一段；或者把样式写在容器上（grid 撑满代替子元素的 flex: 1）。
-// 用法：node scripts/check-css-invalidation.mjs
 import { readFileSync, readdirSync } from 'node:fs'
 import { dirname, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { describe, expect, it } from 'vite-plus/test'
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 
 const STATE = /:(?:hover|focus-within|focus-visible|active)(?![\w-])/
 const SNAP = /(?:^|[\s;{])scroll-snap-type\s*:(?!\s*none)/
 const SNAP_EXEMPT = /\/\*\s*吸附例外[：:]\s*[^\s*]/
 
 /** 按最外层的分隔符切开，括号里的不动。 */
-function splitTop(text, isBreak) {
+function splitTop(text: string, isBreak: (char: string) => boolean): string[] {
   const parts = ['']
   let depth = 0
   for (const char of text) {
@@ -33,11 +33,11 @@ function splitTop(text, isBreak) {
   }
   return parts.map((part) => part.trim()).filter(Boolean)
 }
-const alternatives = (selector) => splitTop(selector, (char) => char === ',')
-const compounds = (selector) => splitTop(selector, (char) => /[\s>+~]/.test(char))
+const alternatives = (selector: string) => splitTop(selector, (char) => char === ',')
+const compounds = (selector: string) => splitTop(selector, (char) => /[\s>+~]/.test(char))
 
 /** 把一段里的 `:名字(...)` 取出来：{ rest, calls: [{ name, inside }] }。 */
-function takeCalls(compound) {
+function takeCalls(compound: string): { rest: string; calls: { name: string; inside: string }[] } {
   const calls = []
   let rest = ''
   for (let index = 0; index < compound.length; index++) {
@@ -59,7 +59,7 @@ function takeCalls(compound) {
 }
 
 /** 这一段靠什么认元素：named（类名、id、属性、伪元素）、tag（只有标签名）、any（什么都没有）。 */
-function kindOf(compound) {
+function kindOf(compound: string): string {
   const { rest, calls } = takeCalls(compound)
   if (/[.#[]|::/.test(rest)) return 'named'
   let best = /^[a-z]/i.test(rest) ? 'tag' : 'any'
@@ -73,7 +73,7 @@ function kindOf(compound) {
 }
 
 /** 一条（嵌套已展开的）选择器违反了哪一条；没有是 null。 */
-function reasonOf(selector) {
+function reasonOf(selector: string): string | null {
   const parts = compounds(selector)
   const subject = parts.at(-1) ?? ''
   const before = parts.slice(0, -1).join(' ')
@@ -87,7 +87,7 @@ function reasonOf(selector) {
 }
 
 /** 嵌套规则接上外层：有 & 的替换，没有的接在后面。 */
-const nest = (parents, own) =>
+const nest = (parents: string[], own: string[]): string[] =>
   parents.length === 0
     ? own
     : own.flatMap((one) =>
@@ -95,9 +95,21 @@ const nest = (parents, own) =>
       )
 
 /** 找出 CSS 里违规的规则：{ line, selector, reason }。 */
-export function checkCss(css) {
-  const problems = []
-  const stack = []
+interface Problem {
+  line: number
+  selector: string
+  reason: string
+}
+interface Block {
+  selectors: string[]
+  head: string
+  start: number
+  line: number
+  keyframes: boolean
+}
+function checkCss(css: string): Problem[] {
+  const problems: Problem[] = []
+  const stack: Block[] = []
   let buffer = ''
   let line = 1
   for (let index = 0; index < css.length; index++) {
@@ -136,7 +148,7 @@ export function checkCss(css) {
   return problems
 }
 
-function* walk(dir) {
+function* walk(dir: string): Generator<string> {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     const full = join(dir, entry.name)
     if (entry.isDirectory()) {
@@ -146,7 +158,7 @@ function* walk(dir) {
 }
 
 /** 查整个 src，返回「文件:行 选择器（原因）」。 */
-export function run(dir = join(root, 'src')) {
+function run(dir = join(root, 'src')) {
   return [...walk(dir)].flatMap((file) =>
     checkCss(readFileSync(file, 'utf8')).map(
       ({ line, selector, reason }) => `${relative(root, file).split(sep).join('/')}:${line} ${selector}（${reason}）`,
@@ -154,11 +166,42 @@ export function run(dir = join(root, 'src')) {
   )
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const problems = run()
-  for (const problem of problems) console.error(problem)
-  if (problems.length > 0) {
-    console.error(`样式失效范围检查：${problems.length} 处。改法见 scripts/check-css-invalidation.mjs 开头。`)
-    process.exitCode = 1
-  } else console.log('样式失效范围检查：通过')
-}
+const selectors = (css: string): string[] => checkCss(css).map((p) => p.selector)
+
+describe('样式失效范围检查', () => {
+  it('当前仓库通过', () => {
+    expect(run()).toEqual([])
+  })
+
+  it(':has() 后面落到 *、:not() 或标签名上不过，落到类名、属性上过', () => {
+    expect(selectors('.a:has(.b) > * { flex: 1; }')).toEqual(['.a:has(.b) > *'])
+    expect(selectors('.a:has(.b) > span { flex: 1; }')).toHaveLength(1)
+    expect(selectors('.a:has(.b) :not(.c) { flex: 1; }')).toHaveLength(1)
+    expect(selectors('.a:has(.b) :is(.c, dd > *) { flex: 1; }')).toHaveLength(1)
+    expect(selectors('.a:has(.b) > .c, .a:has(.b) [data-x] { flex: 1; }')).toEqual([])
+  })
+
+  it('嵌套写法展开了再查', () => {
+    expect(selectors('.t { & > .a:has(.b) { gap: 1px; & > div { flex: 1; } } }')).toEqual(['.t > .a:has(.b) > div'])
+    expect(selectors('.t { & > .a:has(.b) { gap: 1px; & > .c { flex: 1; } } }')).toEqual([])
+  })
+
+  it('挂 :has() 的那一段自己要认得出元素', () => {
+    expect(selectors(':has(> .b) { flex: 1; }')).toHaveLength(1)
+    expect(selectors('.a div:has(.b) .c { flex: 1; }')).toHaveLength(1)
+    expect(selectors('.a > div:has(> .b), .a:has(> * > .b) { flex: 1; }')).toEqual([])
+  })
+
+  it('悬停、焦点后面不能落到 * 或 :not() 上', () => {
+    expect(selectors('.a:hover > :not(.b) { opacity: 0; }')).toHaveLength(1)
+    expect(selectors('.a:not(:hover, :focus-within) > * { opacity: 0; }')).toHaveLength(1)
+    expect(selectors('.a:hover > .b, .a:hover svg { opacity: 0; }')).toEqual([])
+  })
+
+  it('滚动吸附默认关：写了例外原因的才放行', () => {
+    expect(selectors('.a { scroll-snap-type: y proximity; }')).toEqual(['.a'])
+    expect(selectors('@media (width > 1px) { .a { scroll-snap-type: x mandatory; } }')).toEqual(['.a'])
+    expect(selectors('.a { /* 吸附例外：用户在设置里打开了 */ scroll-snap-type: x mandatory; }')).toEqual([])
+    expect(selectors('.a { scroll-snap-type: none; }')).toEqual([])
+  })
+})
