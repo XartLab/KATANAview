@@ -3,6 +3,7 @@
 // 先 `pnpm build`，再 `pnpm check:first-screen`。按需加载的面板、对话框、图标不算（它们不在 index.html 里）。
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
 
 export const ASSET_REF = /(?:src|href)="\.\/(assets\/[^"]+\.(?:js|css))"/g
@@ -19,7 +20,8 @@ export const firstScreenSizes = (dist, html) =>
 
 export const mb = (bytes) => (bytes / 1e6).toFixed(2)
 
-if (import.meta.url === `file://${process.argv[1]}`) {
+// 按文件路径比：拼 file:// 字符串在 Windows 路径（或带空格的路径）上永远对不上，脚本什么都不查就退出 0。
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const dist = process.argv[2] ?? 'dist'
   const { maxGzipBytes } = JSON.parse(readFileSync('scripts/first-screen-budget.json', 'utf8'))
   const sizes = firstScreenSizes(dist, readFileSync(join(dist, 'index.html'), 'utf8'))
