@@ -5,18 +5,18 @@ import { dec, formatQty, parseDec } from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
 import { TextInput } from '../../ui/TextInput'
 import { usePanelHost } from '../kit/host'
-import { closeBlocked, noSellableNote, useSpotSellable } from '../ledger-tables/spot-sellable'
-import { requestPositionAction } from '../ledger-tables/position-action'
+import { closeBlocked, noSellableNote, useSpotSellable } from './spot-sellable'
+import { requestPositionAction } from './position-action'
 import type { PanelContext } from '../kit/types'
-import { useInstrumentPlaces } from '../ledger-tables/use-ledger'
-import type { DomTrading } from './use-dom-trading'
+import { useInstrumentPlaces } from './use-ledger'
+import type { PanelTrading } from './use-panel-trading'
 
 // 盘口梯底下的快捷交易（照 OKX 网页交易页的闪电下单手感，用户 2026-12-18「DOM 梯子、下单面板建议跟 OKX 做结合」）：
 // 一排数量预设与数量框；两颗大按钮「市价买入 0.01 BTC」「市价卖出 0.01 BTC」（方向色、写明数量，点前就知道要下什么）；
 // 最下一排平仓、撤全部、反手。以前这些在梯子顶上，离点价的手远；顶上只留账户与持仓。
 // 交易锁锁着时只灰会加风险的（数量、市价、反手），撤单、平仓照常（网关按风险变化放行，#1702）。
 
-export function DomQuickTrade({
+export function QuickTrade({
   ctx,
   symbol,
   base,
@@ -26,7 +26,7 @@ export function DomQuickTrade({
   symbol: string
   /** 基础币（BTC）：按钮上的数量单位。 */
   base: string
-  trading: DomTrading
+  trading: PanelTrading
 }) {
   const { t } = useLingui()
   const host = usePanelHost()
@@ -46,14 +46,14 @@ export function DomQuickTrade({
       <div className="kc-dom-quick-qty" role="group" aria-label={t`下单数量`}>
         {trading.presets.map((preset) => (
           <Button
-            key={preset.label}
+            key={preset.label === 'min' ? t`最小` : preset.label}
             size="sm"
             aria-pressed={trading.qty === preset.qty}
             disabled={!placeable}
             title={preset.qty}
             onClick={() => trading.setQty(preset.qty)}
           >
-            {preset.label}
+            {preset.label === 'min' ? t`最小` : preset.label}
           </Button>
         ))}
         <TextInput

@@ -94,6 +94,7 @@ export function OrderBookBody({ ctx: original, views }: { ctx: PanelContext; vie
         )}
         {view !== 'book' && (
           <BookControls ctx={ctx}>
+            {view === 'dom' && dom.tools?.find((tool) => tool.id === 'domTrading')?.render?.(domCtx)}
             {view === 'dom' && dom.tools?.find((tool) => tool.id === 'domActions')?.render?.(domCtx)}
             {source.tools
               ?.find((tool) => tool.id === (view === 'delta' ? 'period' : 'center'))

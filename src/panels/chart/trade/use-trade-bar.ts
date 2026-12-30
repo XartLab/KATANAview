@@ -9,7 +9,7 @@ import { qtyText } from '../../kit/order/order-qty'
 import { appQtyStep } from '../../../execution/replay-hints'
 import type { PanelContext } from '../../kit/types'
 import { confirmThen, notionalOf } from '../../kit/order/confirm-rule'
-import { instrumentCode } from '../../ledger-tables/ledger-view'
+import { accountText, instrumentCode } from '../../ledger-tables/ledger-view'
 import { noteResult, useTradeNote } from '../../kit/order/trade-note'
 import { useResolvedSymbol } from '../../kit/symbol/resolve-symbol'
 import { useTopOfBook } from '../../kit/symbol/use-top-of-book'
@@ -28,7 +28,7 @@ const tradePrice = (last: string, precision: number | undefined) =>
 
 export function useTradeBar(ctx: PanelContext): TradeBarProps | null {
   const { t } = useLingui()
-  const { host, trading, scope } = useTradeScope(ctx)
+  const { host, trading, scope, account } = useTradeScope(ctx)
   const managed = useInstanceFocus(host, ctx) !== undefined
   const note = useTradeNote(ctx.instance.id)
   const sellable = useSpotSellable(scope?.accountId, scope?.instrument)
@@ -59,20 +59,26 @@ export function useTradeBar(ctx: PanelContext): TradeBarProps | null {
     if (blocked !== undefined) return
     const code = instrumentCode(scope.instrument)
     const name = side === 'buy' ? t`买入` : t`卖出`
-    confirmThen(host, ctx, notionalOf(qty, trading.last), {
-      side,
-      title: t`确认${name} ${code}`,
-      lines: [
-        t`${name} ${code} · 市价 ${qtyText(qty, scope.instrument)}`,
-        ...(trading.account ? [trading.account.name] : []),
-      ],
-      run: () => {
-        const late = rejected()
-        if (late) return void noteResult(ctx.instance.id, Promise.resolve(late))
-        setBusy(true)
-        void noteResult(ctx.instance.id, placeMarket(host.execution, scope, side, qty)).finally(() => setBusy(false))
+    confirmThen(
+      host,
+      ctx,
+      notionalOf(qty, trading.last),
+      {
+        side,
+        title: t`确认${name} ${code}`,
+        lines: [
+          t`${name} ${code} · 市价 ${qtyText(qty, scope.instrument)}`,
+          ...(account ? [accountText(account)] : []),
+        ],
+        run: () => {
+          const late = rejected()
+          if (late) return void noteResult(ctx.instance.id, Promise.resolve(late))
+          setBusy(true)
+          void noteResult(ctx.instance.id, placeMarket(host.execution, scope, side, qty)).finally(() => setBusy(false))
+        },
       },
-    })
+      account?.source,
+    )
   }
   // 快捷键点不到置灰的块，原因要写在条的右边。
   const shortcut = useEffectEvent((side: TradeSide) => {
@@ -90,7 +96,8 @@ export function useTradeBar(ctx: PanelContext): TradeBarProps | null {
   const last = trading.last === null ? null : tradePrice(trading.last, close?.precision)
   const quoted = (value: number | null | undefined) => (value ? tradePrice(String(value), close?.precision) : last)
   return {
-    label: replaying ? t`回放交易下单` : t`模拟盘下单`,
+    label: replaying || !account ? t`回放交易下单` : t`下单到 ${accountText(account)}`,
+    account: account && !replaying ? { name: account.name, source: account.source } : undefined,
     prices: { sell: quoted(book?.bid), buy: quoted(book?.ask) },
     qty: {
       stored:

@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: '**Trade from the order-flow panels.** Turn on click trading in the heatmap, order book or market depth to place, move and cancel orders at the price you click, optionally with a take-profit and stop-loss template. Hold V to place stop orders. Exchange accounts can now also place orders and drag exits on the chart, including footprint charts.'
+time: 2026-12-29T23:45:00+08:00

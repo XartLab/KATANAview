@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { D, dec, type Account, type Order } from '@katanaview/ledger'
+import { D, dec, exitLegOf, type Account, type Order } from '@katanaview/ledger'
 import { isCnVenue, parseSymbolRef } from '@katanaview/market/catalog'
-import type { DomOrderMark } from './dom-orders'
+import type { DomOrderMark } from './click-orders'
 
 // 盘口点价下单的纯函数（#1700）：委托 → 盘口标记、价位 → 价格串、数量预设、改价走改单还是撤了重下（走哪条看网关报的场所能力，host.execution.canAmend）。
-// 下单、改单、撤单都不在这里发：主线程的 use-dom-trading.ts 经 host.execution（唯一入口，决策记录 0016、0029）发给服务里的网关。
+// 下单、改单、撤单都不在这里发：主线程的 use-panel-trading.ts 经 host.execution（唯一入口，决策记录 0016、0029）发给服务里的网关。
 
 /** 价位（最小变动价位的整数倍）→ 价格串：十进制算，不经浮点（60000.1 不会变成 60000.10000000001）。 */
 export const priceOfTicks = (ticks: number, tick: number): string => new D(ticks).times(new D(String(tick))).toFixed()
@@ -30,7 +30,8 @@ export function orderMarks(
     const ticks = ticksOfPrice(stop ? order.stopPrice : order.price, tick)
     const left = dec(order.qty).minus(dec(order.filledQty))
     if (ticks === null || !left.gt(0)) continue
-    marks.push({ id: order.id, side: order.side, stop, ticks, qty: left.toNumber() })
+    const leg = exitLegOf(order)?.leg
+    marks.push({ ...(leg ? { leg } : {}), id: order.id, side: order.side, stop, ticks, qty: left.toNumber() })
   }
   return marks
 }

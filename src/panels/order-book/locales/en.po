@@ -55,6 +55,10 @@ msgstr "MBO queue"
 msgid "上下排列"
 msgstr "Stack vertically"
 
+#: src/panels/order-book/spec.tsx
+msgid "下单"
+msgstr "Order"
+
 #: src/panels/order-book/OrderBookBody.tsx
 msgid "不支持"
 msgstr "Not supported"
@@ -408,6 +412,10 @@ msgctxt "depth changes"
 msgid "撤单"
 msgstr "Pulling"
 
+#: src/panels/order-book/BookLine.tsx
+msgid "撤该档"
+msgstr ""
+
 #: src/panels/order-book/spec.tsx
 msgid "数字缩写"
 msgstr "Abbreviate numbers"
@@ -547,6 +555,10 @@ msgstr "Scroll to center"
 #: src/panels/order-book/spec.tsx
 msgid "滚动后自动回中"
 msgstr "Auto-center after scrolling"
+
+#: src/panels/order-book/BookControls.tsx
+msgid "点击下单"
+msgstr ""
 
 #: src/panels/order-book/spec.tsx
 msgid "点击价位"

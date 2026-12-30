@@ -27,6 +27,7 @@ import { FormMessage } from './FormMessage'
 import { instrumentCode, readAccounts, readLiveOrders, readSpecs } from './ledger-view'
 import { ProtectionLevels } from './ProtectionLevels'
 import {
+  canLevel,
   distanceOf,
   fromPercent,
   levelSnapshot,
@@ -110,25 +111,8 @@ function ProtectForm({
   )
   const spec = specs.get(request.instrument)
   const tick = spec?.tickSize
-  const paper =
-    !entry &&
-    account?.source === 'paper' &&
-    account.paper?.market === 'crypto' &&
-    account.positionMode === 'netting' &&
-    !account.venue?.bit &&
-    !account.venue?.hedge &&
-    !flat
-      ? account.paper
-      : null
-  // 能分档的：本机加密模拟盘、OKX 永续净持仓（网关 replaceLevels 只收这两种）
-  const multi =
-    !!paper ||
-    (!entry &&
-      !flat &&
-      account?.external?.provider === 'okx' &&
-      account.positionMode !== 'hedge' &&
-      !account.venue?.hedge &&
-      spec?.kind === 'linear')
+  const multi = !entry && !flat && canLevel(account, spec)
+  const paper = multi && account?.source === 'paper' ? account.paper : null
   // 打开时冻结原保护单和持仓量，确认只能替换这一组。父单可能已成交，不限于在途订单。
   const [snapshot] = useState(() =>
     multi
@@ -175,7 +159,8 @@ function ProtectForm({
   const stalled = !autoChanged && savedExit?.auto && (savedExit.watching || savedExit.fault) ? savedExit : null
 
   const expanded = levels !== null
-  const prices = usePrices(useMemo(() => (multi ? [request.instrument] : []), [multi, request.instrument]))
+  const watched = multi ? request.instrument : null
+  const prices = usePrices(useMemo(() => (watched === null ? [] : [watched]), [watched]))
   // 交易所账户用它自己那个市场的价（模拟盘和实盘不一样）；本机模拟盘用行情
   const quoted = prices.get(request.instrument)
   const last = (account?.external ? (position?.last ?? quoted) : (quoted ?? position?.last)) ?? null

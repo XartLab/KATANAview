@@ -9,6 +9,7 @@ import { useReplay } from '../../../connections/sources/data-sources'
 import { replayFollows } from '../../../connections/sources/replay'
 import { positionRisk } from '../../ledger-tables/position-risk'
 import { snapshotValuation } from '../../ledger-tables/snapshot-valuation'
+import { canLevel } from '../../ledger-tables/position-levels'
 import { canShort } from '../../kit/order/can-short'
 import { knownInstrument } from '../../../connections/sources/data-sources'
 import { useMarginViews } from '../../ledger-tables/use-margin-account'
@@ -73,12 +74,14 @@ export function TradeOverlay({
   const { host, trading, scope: accountScope, draftAccount: ticketAccount } = useTradeScope(ctx)
   const instance = useInstanceFocus(host, ctx)
   const managed = instance !== undefined
-  const scope = managed ? null : accountScope
+  // 交易所账户的线走「平时」那一支：那边挂单能拖能撤，还照画别的账户；这里的 scope 只给回放和本机模拟盘
+  const accounts = useLedgerRead(readAccounts)
+  const source = accounts.find((item) => item.id === accountScope?.accountId)?.source
+  const scope = !managed && (source === 'paper' || source === 'replay') ? accountScope : null
   const draftAccount = managed ? null : ticketAccount
   const chartId = ctx.instance.id
   const replay = useReplay()
   const following = replayFollows(replay, chartId)
-  const accounts = useLedgerRead(readAccounts)
   const allSpecs = useLedgerRead(readSpecs)
   const summaries = useLedgerRead(readSummaries)
   const positionRows = useLedgerRead(readPositions)
@@ -89,6 +92,8 @@ export function TradeOverlay({
   const positionUnit = isPnlUnit(settings.positionPnl) ? settings.positionPnl : 'money'
   const bracketUnit = isPnlUnit(settings.bracketPnl) ? settings.bracketPnl : 'money'
   const positionAccount = typeof settings.positionAccount === 'string' ? settings.positionAccount : 'auto'
+  const holding = (id: string | undefined) =>
+    positionRows.some((row) => row.accountId === id && row.instrument === symbol && !dec(row.qty).isZero())
   const simulation = scope ? null : draftAccount
   const tradesAccount = typeof settings.tradesAccount === 'string' ? settings.tradesAccount : ALL_ACCOUNTS
   const orderAccount = scope?.accountId ?? (tradesAccount === ALL_ACCOUNTS ? simulation : tradesAccount)
@@ -97,7 +102,15 @@ export function TradeOverlay({
 
   // 平时画只读的持仓（实时价）；回放中只画回放账户的（回放时刻的价）
   const readOnly =
-    managed || scope || following ? [] : readOnlyRows(accounts, positionRows, symbol, positionAccount, simulation)
+    managed || scope || following
+      ? []
+      : readOnlyRows(
+          accounts,
+          positionRows,
+          symbol,
+          positionAccount,
+          simulation ?? (accountScope && holding(accountScope.accountId) ? accountScope.accountId : null),
+        )
   const instruments = useMemo(
     () => (readOnly.length > 0 || paperScope ? [symbol] : []),
     [readOnly.length, paperScope, symbol],
@@ -118,12 +131,12 @@ export function TradeOverlay({
   // 平时（不在回放）能下单的账户的持仓线：✕ 平仓、⇅ 反手用它的账户
   const canEditPosition = (id: string) => tradable.has(id) && (simulation === null || id === simulation)
   const liveRow = scope ? null : (readOnly.find((row) => canEditPosition(row.accountId)) ?? null)
-  // 能给已有持仓挂止盈止损的：回放账户（scope）与本机模拟盘；交易所账户不能（#1700）。以前平时的持仓线一律不能拖出，模拟盘也被挡了
-  const paperRow =
-    liveRow && accounts.find((item) => item.id === liveRow.accountId)?.source === 'paper' ? liveRow : null
+  // 能从持仓线拖出止盈止损的：回放账户（scope）、本机模拟盘、OKX 永续净持仓
+  const liveAccount = accounts.find((item) => item.id === liveRow?.accountId)
+  const levelRow = liveAccount?.source === 'paper' || canLevel(liveAccount, instrumentSpec) ? liveRow : null
   const protectScope: TradeScope | null =
-    scope ?? (paperRow ? { accountId: paperRow.accountId, instrument: symbol } : null)
-  const protectRow = scope ? heldRow : paperRow
+    scope ?? (levelRow ? { accountId: levelRow.accountId, instrument: symbol } : null)
+  const protectRow = scope ? heldRow : levelRow
   // 持仓拖出、已挂的子单、拖动预览和待确认共用同一份仓位与费率。
   const pnlRow = heldRow ?? liveRow
   const pnlAccount = accounts.find((account) => account.id === pnlRow?.accountId)
@@ -167,9 +180,9 @@ export function TradeOverlay({
           withOrders: !following,
           qtyPlaces: places.qty,
           editable: tradable,
-          paperProtection: paperRow
+          levelProtection: levelRow
             ? {
-                accountId: paperRow.accountId,
+                accountId: levelRow.accountId,
                 project: projectProtection,
               }
             : undefined,
@@ -239,7 +252,7 @@ export function TradeOverlay({
               // 全仓、逐仓各一条线；能点的是第一条，另一条到仓位表里平
               id: row === liveRow ? POSITION_LINE : readOnlyLineId(row),
               editable: row === liveRow,
-              dragOut: row === paperRow && canPullPaper(idle?.lines ?? [], row.qty),
+              dragOut: row === levelRow && canPullPaper(idle?.lines ?? [], row.qty),
               hasTakeProfit:
                 idle?.lines.some((line) => line.protection && line.draggable && line.leg === 'takeProfit') ?? false,
               hasStopLoss:
@@ -386,7 +399,7 @@ export function TradeOverlay({
       else if (hit.close && hit.target.kind === 'position') requestPositionAction(host, ctx, who, 'close')
     },
   }
-  const paper = paperScope || !!paperRow
+  const paper = paperScope || !!levelRow
   const latest = paper ? (livePrices.get(symbol) ?? (paperScope ? trading.last : null)) : trading.last
   const last = latest == null ? null : Number(latest)
   const protection: ProtectionInput | null =

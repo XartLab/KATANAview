@@ -33,7 +33,7 @@ describe('受保护路径清单', () => {
     'packages/ledger/src/ledger-store.ts',
     'packages/desktop/src/master-key.ts',
     'packages/service/src/backup/service.ts',
-    'src/panels/dom/use-dom-trading.ts',
+    'src/panels/ledger-tables/use-panel-trading.ts',
     'src/shell/connections/ConnectionForm.tsx',
     'src/workspace/store.ts',
     'src/shell/agents/PendingQueueDialog.tsx',
