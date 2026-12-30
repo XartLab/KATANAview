@@ -5742,6 +5742,11 @@ msgid "service.okx.noSpotLiquidations"
 msgstr "OKX has no liquidation feed for spot; only perpetuals do"
 
 #. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.spotPairOneSide"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/trade/venue.ts
 msgid "service.okx.trade.spotTriggerLast"
 msgstr "OKX spot take-profit and stop-loss can only trigger on the last price; mark and index price are perpetual-only"

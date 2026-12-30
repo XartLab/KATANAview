@@ -5742,6 +5742,11 @@ msgid "service.okx.noSpotLiquidations"
 msgstr "OKX 现货没有强平推送，只有永续有"
 
 #. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.spotPairOneSide"
+msgstr "OKX 现货的止盈和止损是同一张单，不能只去掉一边；请两边一起去掉，再重新设要留的那一边"
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/trade/venue.ts
 msgid "service.okx.trade.spotTriggerLast"
 msgstr "OKX 现货的止盈止损只能按最新价触发；标记价、指数价只有永续可选"

@@ -5754,6 +5754,15 @@ export function createGateway(deps: GatewayDeps) {
       profit.exchangeOrderId?.startsWith('bracket:') &&
       profit.exchangeOrderId === oldStop.exchangeOrderId
     if (shared && input.takeProfit === null && input.stopLoss === null) return cancelOrder(profit)
+    // 现货的币被这张单冻结着，不能像永续那样先挂新的再撤旧的；撤一条腿又会撤掉整张，另一边跟着没了
+    if (shared && spec.kind !== 'linear' && (input.takeProfit === null || input.stopLoss === null))
+      return reject(
+        'invalid',
+        /*i18n*/ {
+          id: 'execution.invalid.spotPairOneSide',
+          message: 'OKX 现货的止盈和止损是同一张单，不能只去掉一边；请两边一起去掉，再重新设要留的那一边',
+        },
+      )
     // OKX 的一张算法单不能事后加一边或去一边：按改完的样子重挂一张，挂上了再撤旧的
     if (account.external?.provider === 'okx' && spec.kind === 'linear' && (profit || oldStop)) {
       const want = {
