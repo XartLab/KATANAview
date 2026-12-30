@@ -8,10 +8,16 @@ import { until } from '../dev/okx-rig.ts'
 import * as okx from '../dev/okx-trading-rig.ts'
 
 // 没送到的改单要过这么久才敢说「没改成」：真的是 6 秒，几十例里等不起。
-vi.mock('../exchanges/binance/account/rest.ts', async (original) => ({
-  ...(await original<typeof import('../exchanges/binance/account/rest.ts')>()),
-  LANDS_MS: 300,
-}))
+vi.mock('../exchanges/binance/rules.ts', async (original) => {
+  const rules = await original<typeof import('../exchanges/binance/rules.ts')>()
+  return {
+    ...rules,
+    BINANCE_RULES: {
+      demo: { ...rules.BINANCE_RULES.demo, landsMs: 300 },
+      live: { ...rules.BINANCE_RULES.live, landsMs: 300 },
+    },
+  }
+})
 
 // 一手 0.01 BTC：假 OKX 的一张，假币安也过最小名义额。
 const LOT = 0.01
