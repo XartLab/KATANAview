@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: "**Outages take one line in the inbox.** A disconnect and its recovery are one entry, and recovered ones are marked read. ([#3638](https://github.com/XartLab/KATANAview/issues/3638))"
+time: 2026-12-30T18:10:03+08:00

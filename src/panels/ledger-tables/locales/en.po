@@ -1928,6 +1928,10 @@ msgstr "Fill time"
 msgid "成交标记见对应子单"
 msgstr ""
 
+#: src/panels/ledger-tables/journal-view.ts
+msgid "成交质量"
+msgstr ""
+
 #: src/panels/ledger-tables/SpotSaleFields.tsx
 msgid "成交还没核全，软件记的数不一定准。"
 msgstr "Fills are not fully reconciled, so the recorded amount may be off."

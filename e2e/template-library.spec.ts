@@ -3,16 +3,15 @@ import type { Page } from '@playwright/test'
 import { enterApp, openApp } from './enter-app'
 import { expect, test, waitForNewMenuClosed } from './journeys/app'
 
-// 模板库（#2723，对齐复盘吧首页模板库 Z106）：新建 › 从模板新建 › 浏览全部模板…。走用户的路：打开模板库 → 搜「龙虎榜」，
+// 模板库（#2723，对齐复盘吧首页模板库 Z106）：新建 › 从模板新建…。走用户的路：打开模板库 → 搜「龙虎榜」，
 // 名字里没有龙虎榜、但看板里放了它的「盘前盘中盘后」也搜得到（卡片写「含 龙虎榜」）→ 收藏它 → 刷新页面重开，「已收藏」里还在 →
 // 键盘 ↓ 进卡片、Enter 新建，多出一个叫这个名字的工作区，成了当前的，里面是那张看板。
 
 const tabs = (page: Page) => page.getByRole('navigation', { name: '工作区' })
 
 async function openLibrary(page: Page) {
-  await tabs(page).getByRole('button', { name: '新建', exact: true }).click()
-  await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
-  await page.getByRole('menuitem', { name: '浏览全部模板…' }).click()
+  await page.getByRole('button', { name: '新建', exact: true }).click()
+  await page.getByRole('menuitem', { name: '从模板新建…' }).click()
   await waitForNewMenuClosed(page)
   const dialog = page.getByRole('dialog', { name: '模板库' })
   await expect(dialog).toBeVisible()

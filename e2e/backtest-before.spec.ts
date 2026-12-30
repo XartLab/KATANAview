@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Locator } from '@playwright/test'
 import { expect, openApp, test } from './journeys/okx'
+import { newFromTemplate } from './new-from-template'
 
 // 改一次脚本或参数不再多叠一层（#1105）：图上还是那一层，报告里留着上一次的结果对照，能切回去。
 // 这里在编辑器里改完 Pine 再运行，改参数的在 backtest-optimize.spec.ts。
@@ -20,9 +21,7 @@ if ta.crossunder(ta.sma(close, ${fast}), ta.sma(close, ${slow})) or bar_index % 
 test('backtest-before-pine', async ({ page, rig: _rig }) => {
   test.setTimeout(150_000)
   await openApp(page)
-  await page.getByRole('button', { name: '新建', exact: true }).click()
-  await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
-  await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: '量化研究' }).click()
+  await newFromTemplate(page, '量化研究')
   const report = page.getByRole('region', { name: /^图表脚本回测/ })
   await report.getByRole('button', { name: /回测时间序列动量|并回测/ }).click()
   await expect(report.locator('[data-metric="finalEquity"]')).toBeVisible({ timeout: 60_000 })

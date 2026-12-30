@@ -4,6 +4,7 @@ import { fillDateTime } from './date-time-input'
 import { openApp } from './enter-app'
 import { laneClient, type Lane } from './lanes'
 import { APP_ORIGIN, SERVICE_URL } from './local-service-support'
+import { newFromTemplate } from './new-from-template'
 
 const expect = baseExpect.configure({ timeout: 30_000 })
 test.use({ baseURL: APP_ORIGIN, viewport: { width: 1600, height: 900 } })
@@ -57,9 +58,7 @@ async function openReview(page: Page) {
   await page.clock.setFixedTime(EVENING)
   await openApp(page)
   await page.getByRole('button', { name: '连接模拟行情' }).click()
-  await page.getByRole('button', { name: '新建', exact: true }).click()
-  await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
-  await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: '每日复盘' }).click()
+  await newFromTemplate(page, '每日复盘')
 }
 
 const pane = (page: Page, text: string) => page.locator('.kc-pane').filter({ hasText: text }).last()
