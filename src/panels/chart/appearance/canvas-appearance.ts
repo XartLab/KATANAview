@@ -289,6 +289,19 @@ const positiveOrNull = (value: unknown) => {
 /** 设置里的颜色：留空是 null（用主题色、或让引擎跟它原来跟的那个）。 */
 export const colorOrNull = (value: unknown) => (typeof value === 'string' && value.trim() ? value : null)
 
+export function candleColors(settings: Record<string, unknown>, defaults: Pick<ChartColors, 'up' | 'down'>) {
+  const up = colorOrNull(settings.upBody) ?? defaults.up
+  const down = colorOrNull(settings.downBody) ?? defaults.down
+  return {
+    up,
+    down,
+    upBorder: colorOrNull(settings.upBorder) ?? up,
+    downBorder: colorOrNull(settings.downBorder) ?? down,
+    upWick: colorOrNull(settings.upWick) ?? up,
+    downWick: colorOrNull(settings.downWick) ?? down,
+  }
+}
+
 /**
  * 颜色加透明度（percent 0–100），引擎的颜色把透明度写在里面。设置里的颜色是 #rrggbb，直接写成 rgba；
  * 主题变量读出来不是 #rrggbb（别的色彩写法）时交给浏览器的 color-mix。

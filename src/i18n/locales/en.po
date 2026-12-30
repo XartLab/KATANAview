@@ -6888,6 +6888,7 @@ msgstr "SSE intraday with turnover per minute. Each sector change is flagged at 
 #: src/analysis/ashare-tools.ts
 #: src/analysis/board-rotation-catalog.tsx
 #: src/analysis/emotion-curves-catalog.tsx
+#: src/connections/connect/quick-connect.ts
 msgid "上证指数"
 msgstr "SSE Composite"
 

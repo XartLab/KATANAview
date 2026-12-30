@@ -24,6 +24,7 @@ import { plotAttr } from '../kit/symbol/hover-guard'
 import { useResolvedSymbol } from '../kit/symbol/resolve-symbol'
 import type { MenuEntry, PanelContext } from '../kit/types'
 import { adjustBlocked, adjustSetting, effectiveAdjust, rescaledNow } from './appearance/adjust-mode'
+import { chartUpDown } from './appearance/css-token'
 import { priceScaleSide } from './appearance/price-scale'
 import { chartAskText, volumeUnitOf } from './chart-ask'
 import { useDerivativesFeed } from './derivatives-feed'
@@ -136,6 +137,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
     }
   }, [menuPricePending, instance.id])
   const resolved = useResolvedSymbol(instance.symbol, instance.id)
+  const updown = useSelector(host.store, (state) => chartUpDown(instance.symbol, state.prefs.appearance.updownChoice))
   const ready = resolved.state === 'ready' ? resolved : null
   const grid = ready?.instrument ?? null
   const [legendStore] = useState(createLegendStore)
@@ -166,9 +168,9 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
   const canvasInk = plotRoot ? darkCanvasInk(plotRoot.ownerDocument, followPalette(settings).background) : undefined
   const pineMarket = usePineMarket(instance.id, instance.symbol)
   const studies = useMemo(
-    () => (hideIndicators ? [] : studySpecs(layers, pineMarket)),
-    // oxlint-disable-next-line react-hooks/exhaustive-deps -- 均线彩带从当前主题读取正文和涨跌色。
-    [layers, hideIndicators, theme, pineMarket],
+    () => (hideIndicators ? [] : studySpecs(layers, pineMarket, plotRoot ?? undefined)),
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- 均线彩带随主题和图表涨跌色更新。
+    [layers, hideIndicators, plotRoot, theme, updown, pineMarket],
   )
   const scripts = useMemo(() => scriptTexts(layers), [layers])
   const timeBars = settings.barType === 'time'
@@ -264,6 +266,7 @@ export function ChartBody({ ctx }: { ctx: PanelContext }) {
       <div
         ref={chromeRef}
         className={`kc-chart${settings.showDataWindow === true ? ' has-data-window' : ''}`}
+        data-updown={updown}
         data-chrome={settings.chrome === 'full' || settings.chrome === 'bare' ? settings.chrome : 'auto'}
         onKeyDown={onKeyDown}
       >

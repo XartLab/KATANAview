@@ -6888,6 +6888,7 @@ msgstr "上证分时加每分钟成交额，板块异动在那一分钟立旗：
 #: src/analysis/ashare-tools.ts
 #: src/analysis/board-rotation-catalog.tsx
 #: src/analysis/emotion-curves-catalog.tsx
+#: src/connections/connect/quick-connect.ts
 msgid "上证指数"
 msgstr "上证指数"
 
