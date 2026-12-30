@@ -22,7 +22,7 @@ import type {
 // 密钥只在这里的 RestClient 里。okx-api 在请求没拿到响应（超时、断网）时会把 axios 的原始错误对象抛出来，那个对象的 config.headers
 // 里就是 OK-ACCESS-KEY、签名和口令；所以所有失败都在这里换成只含 OKX 错误码与简短说明的 OkxApiError，原始错误对象不往外传。
 
-export type OkxPrivateRest = {
+export type OkxReads = {
   config(): Promise<OkxAccountConfigRaw[]>
   balance(): Promise<OkxBalanceRaw[]>
   positions(): Promise<OkxPositionRaw[]>
@@ -35,8 +35,11 @@ export type OkxPrivateRest = {
   recentOrders(type: 'SPOT' | 'SWAP', after?: string): Promise<OkxOrderRaw[]>
   /** 近期成交，最新的在前；after 是 billId，只要比它更早的。 */
   fills(query: { after?: string; limit: number }): Promise<OkxFillRaw[]>
-  /** 同一组读法，但只记账、不排队：急停用。 */
-  urgent?: OkxPrivateRest
+}
+
+export type OkxPrivateRest = OkxReads & {
+  /** 同一组读法，但只记账、不排队：急停用。必填，漏给了编译不过，不会悄悄退回排队的读。 */
+  urgent: OkxReads
   /** 断开了：还排着的读不再发出去。 */
   close?(): void
 }
@@ -236,7 +239,7 @@ export function createOkxPrivateRest(options: OkxPrivateRestOptions): OkxPrivate
     isLimited: (error) => error instanceof OkxApiError && isRateLimited(error.code),
     onMismatch: options.onRateMismatch,
   })
-  const reads = (urgent: boolean): OkxPrivateRest => {
+  const reads = (urgent: boolean): OkxReads => {
     const get = <T>(path: OkxRead, run: () => Promise<unknown>): Promise<T> =>
       pace(
         `GET /api/v5/${path}`,

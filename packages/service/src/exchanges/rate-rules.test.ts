@@ -1,11 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import fc from 'fast-check'
-import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { startFakeBinanceAccounts } from '../dev/fake-binance-account.ts'
 import { BINANCE_RULES } from './binance/rules.ts'
 import { FAKE_CREDENTIALS } from '../dev/fake-okx-account.ts'
 import { startFakeOkx, type FakeOkx } from '../dev/fake-okx.ts'
+import { createMemoryVault } from '../dev/memory-vault.ts'
+import type { ExchangeLedgerSink, ReportSource } from './account-sink.ts'
+import type { TradeOutcome } from './direct.ts'
+import { createOkxAccountManager } from './okx/account/manager.ts'
 import { createOkxPrivateRest } from './okx/account/rest.ts'
+import { createOkxPrivateStream } from './okx/account/stream.ts'
+import { createOkxTradeRest } from './okx/trade/rest.ts'
 import { OKX_RULES } from './okx/rules.ts'
 import { createRateMeter, createRatePacer, type VenueRules } from './rate-rules.ts'
 
@@ -145,9 +151,79 @@ describe('假 OKX 照真规则拒绝，真客户端不会撞上', () => {
 
   it('急停的读法不排队：超出的那几个马上被 OKX 拒，不拖着', async () => {
     const { okx, rest } = await open()
-    const all = await Promise.allSettled(Array.from({ length: limit + 5 }, () => rest.urgent!.pendingAlgos('trigger')))
+    const all = await Promise.allSettled(Array.from({ length: limit + 5 }, () => rest.urgent.pendingAlgos('trigger')))
     expect(all.filter((item) => item.status === 'rejected')).toHaveLength(5)
     expect(okx.limited).toHaveLength(5)
+  })
+
+  it('急停从账户管理器拿到的就是不排队的读法', async () => {
+    const { okx } = await open()
+    const common = { credentials: FAKE_CREDENTIALS, env: 'demo' as const }
+    const manager = createOkxAccountManager({
+      vault: createMemoryVault(),
+      makeRest: () => createOkxPrivateRest({ ...common, baseUrl: okx.url }),
+      makeTrade: () => createOkxTradeRest({ ...common, baseUrl: okx.url }),
+      makeStream: () => createOkxPrivateStream({ ...common, wsUrl: okx.wsUrl, reconnectMs: 20, log: () => {} }),
+      metas: () => Promise.resolve(new Map()),
+    })
+    try {
+      let source: ReportSource | null = null
+      const sink: ExchangeLedgerSink = {
+        link: () => {},
+        snapshot: () => {},
+        update: () => {},
+        fillsState: () => Promise.resolve(null),
+        begin: () => Promise.resolve(true),
+        unresolvedSides: () => Promise.resolve([]),
+        unresolvedNow: () => [],
+        addSource: (added) => void (source = added),
+      }
+      manager.attachLedger(sink)
+      await manager.configure('c1', { provider: 'okx', ...common })
+      manager.connect('c1')
+      await vi.waitFor(() => expect(manager.tradeSession()).not.toBeNull(), 5_000)
+      const direct = source!.direct(`okx:${manager.tradeSession()!.uid}:demo`)!
+      const pool = 'GET /api/v5/account/positions'
+      const { limit } = OKX_RULES.demo.pools[pool]!
+      await Promise.all(Array.from({ length: limit + 5 }, () => direct.positions()))
+      // 连上时读过的也占额度，所以至少 5 次；排队的话一次都不会被拒
+      expect(okx.limited.filter((item) => item === pool).length).toBeGreaterThanOrEqual(5)
+    } finally {
+      manager.close()
+    }
+  })
+
+  it('额度用光时，下单、撤单、查单不排队：超出的马上被 OKX 拒，回「拒了」', async () => {
+    const { okx } = await open()
+    const rest = createOkxTradeRest({ credentials: FAKE_CREDENTIALS, env: 'demo', baseUrl: okx.url })
+    const instId = 'BTC-USDT'
+    const calls: [route: string, send: (n: number) => Promise<TradeOutcome<unknown>>][] = [
+      [
+        'POST /api/v5/trade/order',
+        (n) =>
+          rest.submit({
+            instId,
+            tdMode: 'cash',
+            clOrdId: `C${n}`,
+            tag: 'T',
+            side: 'buy',
+            ordType: 'limit',
+            sz: '1',
+            px: '1',
+          }),
+      ],
+      ['POST /api/v5/trade/cancel-order', (n) => rest.cancel({ instId, clOrdId: `C${n}` })],
+      ['GET /api/v5/trade/order', (n) => rest.order({ instId, clOrdId: `C${n}` })],
+    ]
+    for (const [route, send] of calls) {
+      const { limit } = OKX_RULES.demo.pools[route]!
+      const outcomes = await Promise.all(Array.from({ length: limit + 10 }, (_, n) => send(n)))
+      expect(
+        okx.limited.filter((item) => item === route),
+        route,
+      ).toHaveLength(10)
+      expect(outcomes.filter((item) => item.kind === 'rejected').length, route).toBeGreaterThanOrEqual(10)
+    }
   })
 })
 

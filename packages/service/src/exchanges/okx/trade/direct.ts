@@ -17,7 +17,7 @@ import type {
   TradeOutcome,
 } from '../../direct.ts'
 import type { MetaByRef } from '../account/ledger-sink.ts'
-import { OkxApiError, PENDING_PAGE, type OkxPrivateRest } from '../account/rest.ts'
+import { OkxApiError, PENDING_PAGE, type OkxReads } from '../account/rest.ts'
 import type { OkxOrderRaw, OkxPendingAlgoRaw, OkxPositionRaw } from '../account/types.ts'
 import { baseAmount } from '../mapping.ts'
 import type { OkxTradeRest } from './rest.ts'
@@ -136,7 +136,7 @@ export function createOkxDirect(options: {
   /** 这把密钥是不是这个账户的；不知道就先问交易所。 */
   uid: string
   known: boolean
-  rest: OkxPrivateRest
+  rest: OkxReads
   trade: OkxTradeRest
   metas: () => Promise<MetaByRef>
   log: (message: string) => void

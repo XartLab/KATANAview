@@ -1608,7 +1608,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
           return createOkxDirect({
             uid: wanted,
             known: uid !== undefined,
-            rest: reads.urgent ?? reads,
+            rest: reads.urgent,
             trade,
             metas: () => options.metas!(activeEnv),
             log,
