@@ -107,6 +107,7 @@ export function CostBreakdown({
         <figcaption>
           <b>{closed.length > 0 ? t`${share} 的笔数不够付成本` : t`还没有平仓的交易`}</b>
           <span
+            title={t({
               message: '每笔盈亏÷成交额，不扣费用；未平仓不计。',
               context: 'tooltip',
             })}
@@ -159,6 +160,7 @@ export function CostBreakdown({
             onPointerUp={() => lever.settle({ commission: lever.costs.commission })}
           >
             <span
+              title={t({
                 message: '平均每边成本；每笔按各自成本算。',
                 context: 'tooltip',
               })}
