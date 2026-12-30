@@ -44,6 +44,9 @@ import { FundsView } from './FundsView'
 import { AccountPositionsTable } from './AccountPositionsTable'
 import { AccountOrderHistory } from './AccountOrderHistory'
 import { accountLabels } from './account-labels'
+import { formatDateTime } from '../../time/format'
+import { useDisplayZone } from '../../time/use-display-zone'
+import { zoneShort } from '../../time/zone'
 import { cancelCurrentOrder } from './cancel-order'
 import { checkPosition, manageable } from './position-action'
 import { BitOrders } from './BitOrders'
@@ -58,7 +61,6 @@ import { EnginePnlNote } from './EnginePnlNote'
 // 白板读数和 KatanaUI gallery/pages/account.tsx 的展示阈值。只对模拟保证金占用率标档，不作用于实盘风控。
 const thresholds = { warn: 50, danger: 80 }
 type Fill = ReturnType<typeof accountFills>[number]
-const utc = (time: number) => new Date(time).toISOString().slice(0, 19).replace('T', ' ')
 
 // 仓位表与 KatanaUI 0.8.0 的 OrdersTable 均未透传 DataGrid.onOpen（2026-12-22 核对）。
 // 只在这两页接收普通点击和网格内的回车。行号会随排序改变，用 data-row 对到原始记录。
@@ -126,7 +128,8 @@ export function AccountPanel({
   engine?: EngineMarks | null
 }) {
   const { t } = useLingui()
-  const labels = accountLabels()
+  const zone = zoneShort(useDisplayZone())
+  const labels = accountLabels(zone)
   const places = useInstrumentPlaces()
   const [sort, setSort] = useState<SortSpec | null>(null)
   const [openFills, setOpenFills] = useState<ReadonlySet<string>>(new Set())
@@ -205,7 +208,7 @@ export function AccountPanel({
       text: (row) => formatQty(row.quantity, places(row.instrument).qty),
     },
     { id: 'fees', value: (row) => row.fees, title: (row) => row.feeItems },
-    { id: 'time', type: 'time', value: (row) => row.time, text: (row) => utc(row.time) },
+    { id: 'time', type: 'time', value: (row) => row.time, text: (row) => formatDateTime(row.time) },
   ]
   // 只排委托这一层，展开的逐笔跟在自己的委托后面
   const sortColumn = columns.find((column) => column.id === sort?.id)
@@ -242,7 +245,7 @@ export function AccountPanel({
     { id: 'basis', label: t`成交价依据`, width: 176, visible: true },
     { id: 'quantity', label: t`成交数量`, width: 110, visible: true, align: 'end' },
     { id: 'fees', label: t`手续费`, width: 128, visible: true, align: 'end' },
-    { id: 'time', label: t`成交时间（UTC）`, width: 176, visible: true, align: 'end' },
+    { id: 'time', label: t`成交时间（${zone}）`, width: 176, visible: true, align: 'end' },
   ]
   // 复用旧存档的订单页与范围，首行即可切换，不再套第二组页签。
   const { accountTab, orderHistory, equityExpanded } = ctx.settings
@@ -402,7 +405,7 @@ export function AccountPanel({
       </div>
       {bit && (
         <p className="kc-lt-note">
-          {t`BIT 只读`} · {utc(bit.at)} UTC
+          {t`BIT 只读`} · {formatDateTime(bit.at)}
           {uta && tab === 'history' && <> · {t`UTA 仅查询持仓、跟踪和在途品种，历史委托可能不全`}</>}
         </p>
       )}
@@ -479,6 +482,7 @@ export function AccountPanel({
                 : orders
             }
             labels={labels.ORDERS_LABELS}
+            formatTime={(time) => formatDateTime(time)}
             onCancel={canCancel ? cancel : undefined}
             hideBar={short}
           />

@@ -4,7 +4,8 @@
 import { t } from '@lingui/core/macro'
 import type { AccountEquityLabels, OrdersTableLabels, PositionsTableLabels } from '@katana-ui/react/blocks'
 
-export function accountLabels() {
+/** zone：表头写的时区名（表里时间按它换算）。 */
+export function accountLabels(zone: string) {
   const EQUITY_LABELS: AccountEquityLabels = {
     region: t`账户权益`,
     equity: t`总权益`,
@@ -58,7 +59,7 @@ export function accountLabels() {
       quantity: t`数量`,
       filled: t`已成交`,
       status: t`状态`,
-      time: t`时间（UTC）`,
+      time: t`时间（${zone}）`,
       actions: t`操作`,
     },
     side: { buy: t`买`, sell: t`卖` },

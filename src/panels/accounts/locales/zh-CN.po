@@ -415,8 +415,8 @@ msgid "委托数量"
 msgstr "委托数量"
 
 #: src/panels/accounts/BitOrders.tsx
-msgid "委托时间（UTC）"
-msgstr "委托时间（UTC）"
+msgid "委托时间（{zone}）"
+msgstr "委托时间（{zone}）"
 
 #: src/panels/accounts/BitOrders.tsx
 msgid "委托编号"
@@ -591,8 +591,8 @@ msgid "成交时间"
 msgstr "成交时间"
 
 #: src/panels/accounts/AccountPanel.tsx
-msgid "成交时间（UTC）"
-msgstr "成交时间（UTC）"
+msgid "成交时间（{zone}）"
+msgstr "成交时间（{zone}）"
 
 #: src/panels/accounts/FillCheckDialog.tsx
 msgid "成交核对"
@@ -743,8 +743,8 @@ msgid "方向相反"
 msgstr "方向相反"
 
 #: src/panels/accounts/account-labels.ts
-msgid "时间（UTC）"
-msgstr "时间（UTC）"
+msgid "时间（{zone}）"
+msgstr "时间（{zone}）"
 
 #: src/panels/accounts/AccountPanel.tsx
 msgid "更多"
@@ -759,8 +759,8 @@ msgid "更新于 {time}；数据可能过期"
 msgstr "更新于 {time}；数据可能过期"
 
 #: src/panels/accounts/BitOrders.tsx
-msgid "更新时间（UTC）"
-msgstr "更新时间（UTC）"
+msgid "更新时间（{zone}）"
+msgstr "更新时间（{zone}）"
 
 #: src/panels/accounts/funds-columns.tsx
 msgid "有仓位没有行情"
