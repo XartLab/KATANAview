@@ -57,6 +57,8 @@ export type FakeOkx = {
   requests: FakeRequest[]
   /** 收到的订阅 / 退订（按到达顺序）。 */
   subscriptions: FakeSubscription[]
+  /** 登录过的那些连接（私有流）各是什么时候建的，毫秒。 */
+  privateConnects: number[]
   /** 现在连着几条 WebSocket。 */
   sockets(): number
   /** 往订阅了这个主题的连接发一条推送，返回发给了几条连接。 */
@@ -145,6 +147,7 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
   const sockets = new Map<WebSocket, Set<string>>()
   /** 登录成功的连接（私有频道只推给它们）。 */
   const authed = new Set<WebSocket>()
+  const privateConnects: number[] = []
   let logins = 0
 
   const server: Server = createServer((req, res) => handle(req, res))
@@ -351,6 +354,7 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
 
   wss.on('connection', (socket) => {
     const topics = new Set<string>()
+    const connectedAt = performance.now()
     sockets.set(socket, topics)
     socket.on('close', () => {
       sockets.delete(socket)
@@ -377,6 +381,7 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
         const verdict = who.verifyLogin((message.args?.[0] ?? {}) as Parameters<typeof account.verifyLogin>[0])
         if (verdict.ok) {
           authed.add(socket)
+          privateConnects.push(connectedAt)
           owners.set(socket, who)
           who.api.counts.loginOk += 1
           send(socket, { event: 'login', code: '0', msg: '', connId: 'fake' })
@@ -437,6 +442,7 @@ export async function startFakeOkx(options: FakeOkxOptions = {}): Promise<FakeOk
     wsUrl: `ws://127.0.0.1:${port}`,
     requests,
     subscriptions,
+    privateConnects,
     sockets: () => sockets.size,
     account: account.api,
     addAccount(credentials, uid) {

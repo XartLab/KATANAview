@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Account, Order, Trade } from '@katanaview/ledger'
 import type { LedgerWatchItem, TradingWatchItem } from '@katanaview/market/wire/trading'
-import { afterEach, describe, expect, it } from 'vite-plus/test'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { MAIN_PRINCIPAL } from '../access.ts'
 import { startFakeQmtBridge, type FakeQmtBridge } from '../dev/fake-qmt-bridge.ts'
 import { createMemoryVault } from '../dev/memory-vault.ts'
@@ -24,6 +24,7 @@ let live: LiveSources | null = null
 let qmt: QmtManager | null = null
 let abort: AbortController | null = null
 afterEach(async () => {
+  vi.restoreAllMocks()
   clockAt = NOW
   abort?.abort()
   qmt?.close()
@@ -287,6 +288,47 @@ describe('QMT 通道（假桥）', () => {
     expect(t.trades()[0]).toMatchObject({ orderId: placed.id, qty: '100' })
     expect(t.orders()[0].state).toBe('filled')
   })
+
+  /** 往后拨过桥的令牌时效：桥这以后不会再收那张单。 */
+  const pastToken = () => {
+    const from = performance.now.bind(performance)
+    vi.spyOn(performance, 'now').mockImplementation(() => from() + 36_000)
+  }
+  /** 发一张没有回话的单，等重连后的全量读完。 */
+  async function unanswered(fate: 'lost' | 'held') {
+    const t = await start()
+    await t.placeReady({ price: '9.4' })
+    await until(() => t.orders().some((order) => order.exchangeOrderId), '涨跌停价取好了')
+    t.bridge.nextOrder = fate
+    const placed = await t.place({ price: '9.5' })
+    expect(placed.ok).toBe(true)
+    await until(() => t.bridge.nextOrder === null || fate === 'lost', '发出去了')
+    await new Promise((resolve) => setTimeout(resolve, 100))
+    t.bridge.drop()
+    await until(() => t.account().venue?.link === 'disconnected', '断了')
+    await until(() => t.account().venue?.link === 'connected', '重连了', 8_000)
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    return { ...t, order: () => t.orders().find((item) => item.id === placed.id)! }
+  }
+
+  it('没有回话的单：QMT 还没做完时一直待核实，做完了认回来', async () => {
+    const t = await unanswered('held')
+    expect(t.order().state).not.toBe('rejected')
+    pastToken()
+    await new Promise((resolve) => setTimeout(resolve, 3_500))
+    expect(t.order().state).not.toBe('rejected')
+    t.bridge.release()
+    await until(() => Boolean(t.order().exchangeOrderId), '认回来')
+    expect(t.order().state).toBe('working')
+  }, 20_000)
+
+  it('没有回话、桥也没收到的单：过了令牌时效才记未送达', async () => {
+    const t = await unanswered('lost')
+    expect(t.order().state).not.toBe('rejected')
+    pastToken()
+    await until(() => t.order().state === 'rejected', '记未送达', 8_000)
+    expect(t.order().comment).toContain('未送达')
+  }, 20_000)
 
   it('QMT 客户端掉线：账户标断开，下单被拒；恢复后重新对账', async () => {
     const t = await start()

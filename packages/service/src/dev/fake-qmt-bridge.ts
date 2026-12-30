@@ -39,6 +39,9 @@ export type FakeQmtBridge = {
   rejectNext(message: string): void
   /** 给一个持仓（可用数量单独给）。 */
   seedPosition(position: { code: string; volume: number; can_use: number; avg_price: string }): void
+  /** 下一张单：lost 是没到桥；held 是桥收下了、QMT 还没做完，到 release 才生成委托。两种都没有回话。 */
+  nextOrder: 'lost' | 'held' | null
+  release(): void
   /** 断开所有连接（服务会重连）。 */
   drop(): void
   /** 模拟 QMT 客户端掉线 / 恢复：推 xt 事件，掉线期间下单回 xt_down。 */
@@ -73,6 +76,8 @@ export async function startFakeQmtBridge(
   const trades: BridgeTrade[] = []
   const positions = new Map<string, BridgePosition>()
   let cash = 1_000_000
+  /** 桥收下了、QMT 还没做完的单。 */
+  const placing = new Map<string, () => void>()
   const key = (secret: string) => createHash('sha256').update(`katana-qmt-order-v1${secret}`).digest()
 
   const send = (client: WebSocket, frame: Frame) => client.send(JSON.stringify(frame))
@@ -182,6 +187,7 @@ export async function startFakeQmtBridge(
           positions: [...positions.values()],
           orders,
           trades,
+          placing: [...placing.keys()],
         })
       case 'limits': {
         const code = String(frame.code)
@@ -201,6 +207,7 @@ export async function startFakeQmtBridge(
       }
       case 'order':
       case 'cancel': {
+        if (frame.op === 'order' && fake.nextOrder === 'lost') return void (fake.nextOrder = null)
         fake.commands.push(frame)
         const problem = verify(frame.op, frame)
         if (problem) return ack(false, { code: problem, message: problem })
@@ -215,39 +222,50 @@ export async function startFakeQmtBridge(
           ack(true)
           return push('order', order)
         }
-        const order: BridgeOrder = {
-          order_id: String(nextOrder++),
-          sysid: `S${nextOrder}`,
-          code: String(frame.code),
-          side: frame.side as 'buy' | 'sell',
-          qty: Number(frame.qty),
-          price: String(frame.price),
-          traded: 0,
-          avg_price: '0',
-          status: 'working',
-          status_code: 50,
-          status_msg: '',
-          remark: String(frame.remark),
-          strategy_name: 'katana',
-          time: Date.now(),
+        if (fake.nextOrder === 'held') {
+          fake.nextOrder = null
+          const remark = String(frame.remark)
+          return void placing.set(remark, () => {
+            placing.delete(remark)
+            create(frame, () => {})
+          })
         }
-        orders.push(order)
-        ack(true, { order_id: order.order_id })
-        if (rejectMessage !== null) {
-          order.status = 'rejected'
-          order.status_code = 57
-          order.status_msg = rejectMessage
-          rejectMessage = null
-          return push('order', order)
-        }
-        push('order', order)
-        const price = crossing(order)
-        if (price !== null) fill(order, price)
-        return
+        return create(frame, ack)
       }
       default:
         return ack(false, { code: 'invalid', message: 'unknown op' })
     }
+  }
+
+  function create(frame: Frame, ack: (ok: boolean, extra?: Frame) => void) {
+    const order: BridgeOrder = {
+      order_id: String(nextOrder++),
+      sysid: `S${nextOrder}`,
+      code: String(frame.code),
+      side: frame.side as 'buy' | 'sell',
+      qty: Number(frame.qty),
+      price: String(frame.price),
+      traded: 0,
+      avg_price: '0',
+      status: 'working',
+      status_code: 50,
+      status_msg: '',
+      remark: String(frame.remark),
+      strategy_name: 'katana',
+      time: Date.now(),
+    }
+    orders.push(order)
+    ack(true, { order_id: order.order_id })
+    if (rejectMessage !== null) {
+      order.status = 'rejected'
+      order.status_code = 57
+      order.status_msg = rejectMessage
+      rejectMessage = null
+      return push('order', order)
+    }
+    push('order', order)
+    const price = crossing(order)
+    if (price !== null) fill(order, price)
   }
 
   server.on('connection', (client) => {
@@ -287,6 +305,10 @@ export async function startFakeQmtBridge(
     commands: [],
     accepted: [],
     xtConnected: true,
+    nextOrder: null,
+    release() {
+      for (const finish of placing.values()) finish()
+    },
     setPrice(code, price, preClose) {
       prices.set(code, { price: Number(price), preClose: Number(preClose ?? prices.get(code)?.preClose ?? price) })
       for (const order of orders.filter((item) => item.status === 'working')) {

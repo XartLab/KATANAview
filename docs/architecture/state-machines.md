@@ -161,6 +161,8 @@
 显式部分做得不错（`batchAction`、`relaxPhase`、`applyAlertAction`）。隐式问题集中在「订单的真实状态」被交易所、台账 `Order.state`、`inflight`、`unverifiedIds`、`ops.unverified`、引擎 `pushed` 各存一份，同步靠事件顺序。
 
 ### T1 QMT「待核实」订单在会话刚连上时被过早判成「未送达」
+状态：经桥的已修（2026-12-30，#3585）：不再拿断线前的委托表判，过了授权令牌的时效（`qmt/token.ts` 的 `LANDS_MS`）重新读全量，桥也说没有正在下的，才记「未送达」。经 qmtcli 的没改：它连的桥没有写明多久以后不收，仍是下一次读账户没有就记。下面是修之前的。
+
 位置：`qmt/manager.ts:214-229`、`qmt/venue.ts:149-190`、`venue-reports.ts:310`
 问题：发单超时标待核实，服务重启，桥连上 `onUp` 后 `link='live'` 立即 `notify()`，此时 `session.orders()` 还是空数组，`verify()` 找不到 → 写 `rejected`（未送达）。随后快照到达，该委托在 QMT 里其实存在，但 `writeOrders` 因 `terminal(known.state)` 直接 `continue`，成交仍挂在这张「已拒」单名下。
 没有的守卫/测试：`qmt-trading.test.ts` 全文无 unverified。

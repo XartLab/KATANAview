@@ -48,6 +48,8 @@ class BridgeCore:
         self._audit = audit
         self._clock = clock
         self._seq = 0
+        # 收下了、QMT 还没做完的下单（委托备注）；命令在线程里并发跑（server.py）
+        self._placing: list[str] = []
 
     # ---- 连接 ----
 
@@ -79,6 +81,8 @@ class BridgeCore:
         ident = frame.get("id")
         try:
             if op == "snapshot":
+                # 先记下正在下的，再读委托：读的时候还没做完的，不能让服务当成没有
+                placing = list(self._placing)
                 return {
                     "type": "snapshot",
                     "id": ident,
@@ -87,6 +91,7 @@ class BridgeCore:
                     "positions": self.xt.positions(),
                     "orders": self.xt.orders(),
                     "trades": self.xt.trades(),
+                    "placing": placing,
                 }
             if op == "ping":
                 return {"type": "pong", "id": ident, "time": self._clock()}
@@ -130,10 +135,19 @@ class BridgeCore:
             pass
 
     def _order(self, frame: dict[str, Any]) -> dict[str, Any]:
-        ident = frame.get("id")
         problem = _validate_order(frame)
         if problem:
-            return self._ack(ident, False, "invalid", problem)
+            return self._ack(frame.get("id"), False, "invalid", problem)
+        remark = str(frame["remark"])
+        # 验令牌之前就记上：验过以后才记，中间读全量会漏掉它
+        self._placing.append(remark)
+        try:
+            return self._place(frame)
+        finally:
+            self._placing.remove(remark)
+
+    def _place(self, frame: dict[str, Any]) -> dict[str, Any]:
+        ident = frame.get("id")
         blocked = self._gate("order", frame)
         if blocked:
             return blocked
