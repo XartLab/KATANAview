@@ -32,6 +32,8 @@ const ISOLATED = [
   'src/panels/chart/trade/use-limit-lines.test.ts',
   'src/panels/chart/export-data.test.ts',
   'src/panels/chart/hud/legend-feed.test.ts',
+  // mock 了 trade-menu：共用 worker 里别的文件先导过 chart-keydown，mock 就不生效（#3679 的 CI 上红）。
+  'src/panels/chart/parts/chart-keydown.test.ts',
   // workspace 与 shell 里只有这几个文件在共用 worker 里红（全局单例与 vi.mock 的状态），其余不隔离。
   'src/analysis/script/study-rerun.test.ts',
   'src/analysis/board-density-catalog.test.tsx',
