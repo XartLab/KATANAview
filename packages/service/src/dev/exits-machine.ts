@@ -28,8 +28,8 @@ export type World = {
    * 不能照吩咐一笔笔成交的场子不给。
    */
   piecewise?(side: Side, qty: number, first: number, exits: Exits): Promise<Reply>
-  /** 直接改台账里这张止盈的价；lost 是交易所照办了、回话丢了（#3619）。 */
-  amend?(id: string, price: number, lost: boolean): Promise<Reply>
+  /** 直接改台账里这张止盈的价；lose 是交易所照办了、回话丢了，refuse 是请求没送到（#3619）。 */
+  amend?(id: string, price: number, fault?: 'lose' | 'refuse'): Promise<Reply>
   /** 接下来撤止盈的头几次都没送到（#3620）。 */
   dropCancels?(): void
   /** 断线再连上；没有连接的场子不给。 */
@@ -180,26 +180,29 @@ const RULES: Record<string, (tc: hegel.TestCase, state: State) => Promise<void>>
       },
     )
   },
-  async 改止盈丢了回话再改(tc, state) {
+  async 改止盈没成再改(tc, state) {
     const { world, wanted } = state
     const takes = world.ledger().guards.filter((item) => item.leg === 'takeProfit')
     tc.assume(world.amend !== undefined && takes.length === 1)
     const { id } = takes[0]!
     const old = wanted.find((item) => item.leg === 'takeProfit')!
     const [lost, next] = [tc.draw(prices(state.side, 'takeProfit')), tc.draw(prices(state.side, 'takeProfit'))]
-    tc.assume(lost !== old.price && next !== lost)
+    tc.assume(lost !== old.price && next !== lost && next !== old.price)
+    const fault = tc.draw(gs.sampledFrom(['lose', 'refuse'] as const))
     await step(
       state,
-      `改止盈 ${lost}（丢了回话）`,
-      () => world.amend!(id, lost, true),
-      () => void (old.price = lost),
+      `改止盈 ${lost}（${fault === 'lose' ? '丢了回话' : '没送到'}）`,
+      () => world.amend!(id, lost, fault),
+      () => {
+        if (fault === 'lose') old.price = lost
+      },
     )
     // 查明以前拒是对的，查明以后一定要能改
     const end = Date.now() + 4000
-    let reply = await world.amend!(id, next, false)
+    let reply = await world.amend!(id, next)
     while (!reply.ok && Date.now() < end) {
       await sleep(50)
-      reply = await world.amend!(id, next, false)
+      reply = await world.amend!(id, next)
     }
     state.steps.push(`再改止盈 ${next} → ${JSON.stringify(reply.message ?? '成功')}`)
     if (!reply.ok) throw new Error(`丢过一次回话，止盈再也改不了\n${state.steps.join('\n')}`)

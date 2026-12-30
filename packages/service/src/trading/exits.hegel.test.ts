@@ -1,11 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import * as hegel from '@hegeldev/hegel'
 import { exitLegOf, type Order, type Trade } from '@katanaview/ledger'
-import { it } from 'vite-plus/test'
+import { it, vi } from 'vite-plus/test'
 import * as binance from '../dev/binance-trading-rig.ts'
 import { exerciseExits, type Exits, type World } from '../dev/exits-machine.ts'
 import { until } from '../dev/okx-rig.ts'
 import * as okx from '../dev/okx-trading-rig.ts'
+
+// 没送到的改单要过这么久才敢说「没改成」：真的是 6 秒，几十例里等不起。
+vi.mock('../exchanges/binance/account/rest.ts', async (original) => ({
+  ...(await original<typeof import('../exchanges/binance/account/rest.ts')>()),
+  LANDS_MS: 300,
+}))
 
 // 一手 0.01 BTC：假 OKX 的一张，假币安也过最小名义额。
 const LOT = 0.01
@@ -85,8 +91,8 @@ async function binanceWorld(): Promise<World> {
       book.fill(opened.clientId, Number(coins(qty - first)))
       return placed
     },
-    amend(order, price, lost) {
-      if (lost) rig.fake.fault('PUT', '/fapi/v1/order', 'lose')
+    amend(order, price, fault) {
+      if (fault) rig.fake.fault('PUT', '/fapi/v1/order', fault)
       return rig.send('order.amend', { order, patch: { price: String(price) } })
     },
     dropCancels: () => {
