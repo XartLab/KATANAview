@@ -63,11 +63,11 @@ test('backtest-before-pine', async ({ page, rig: _rig }) => {
     () => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))),
   )
   const marked = await coloredPixels()
-  await report.getByRole('menuitem', { name: '隐藏标记' }).click()
+  await page.getByRole('menuitem', { name: '隐藏标记' }).click()
   await expect.poll(coloredPixels).toBeLessThan(marked - 10)
   const hidden = await coloredPixels()
   await menu.click()
-  await report.getByRole('menuitem', { name: '显示标记' }).click()
+  await page.getByRole('menuitem', { name: '显示标记' }).click()
   await expect.poll(coloredPixels).toBeGreaterThan(hidden + 10)
   await report.getByRole('button', { name: '表现', exact: true }).click()
   await expect(report.locator('.kc-tester-performance')).toContainText(/净利润[+-]?\d+\.\d+/)

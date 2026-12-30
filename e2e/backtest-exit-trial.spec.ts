@@ -42,7 +42,7 @@ test('backtest-exit-trial', async ({ page }) => {
   await details.click()
   const menu = report.getByRole('button', { name: '策略菜单' })
   await menu.click()
-  await report.getByRole('menuitem', { name: '止损止盈试算' }).click()
+  await page.getByRole('menuitem', { name: '止损止盈试算' }).click()
   const view = report.locator('[data-trial=exits]')
   await expect(view.locator('[data-trial=headline]')).toContainText('没设止损止盈')
 
@@ -70,7 +70,7 @@ test('backtest-exit-trial', async ({ page }) => {
   await expect(view.getByText('回到你的设置')).toHaveCount(0)
 
   await menu.click()
-  await report.getByRole('menuitem', { name: '蒙特卡洛' }).click()
+  await page.getByRole('menuitem', { name: '蒙特卡洛' }).click()
   const luck = report.locator('[data-trial=luck]')
   const mc = luck.locator('[data-trial=mc]')
   await expect(mc).toHaveAttribute('data-mc-pending', 'false')
@@ -104,7 +104,7 @@ test('backtest-exit-trial', async ({ page }) => {
   for (const frame of frames) expect(frame.title).toBe(frame.curve === first.curve ? first.title : last.title)
 
   await menu.click()
-  await report.getByRole('menuitem', { name: '月度收益' }).click()
+  await page.getByRole('menuitem', { name: '月度收益' }).click()
   await expect(report.locator('[data-trial=monthly] [role=gridcell]').first()).toBeVisible()
   await report.getByRole('button', { name: '概览', exact: true }).click()
   expect(Number(await net.innerText())).toBe(total)
