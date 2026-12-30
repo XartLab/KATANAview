@@ -475,16 +475,28 @@ export function orderCost(fills: readonly CostFill[]) {
   return { basis, currency, stats, average: weighted((f) => f.price), benchmark: weighted((f) => f.bench!.price) }
 }
 
+export type ExecutionSample = {
+  row: ExecutionRow
+  window: WindowSpec | null
+  fills: CostFill[]
+  issue: ReturnType<typeof orderMismatch> | 'incomplete' | 'running' | 'invalid'
+}
+
 // 每组只读同一实例的原始成交；筛选只改变可见行，不能把一张母单的部分子单当成全单。
 export function executionList(rows: ExecutionRow[], shown: ExecutionRow[], fills: CostFill[]) {
   const visible = new Set(shown)
   const byOrder = new Map(rows.map((r) => [r.order, r]))
-  const byKey = Map.groupBy(fills, (f) => f.order)
+  const byKey = new Map<string, CostFill[]>()
+  for (const fill of fills) {
+    const list = byKey.get(fill.order)
+    if (list) list.push(fill)
+    else byKey.set(fill.order, [fill])
+  }
   const nested = new Set(rows.flatMap((r) => r.children))
   const visited = new Set<ExecutionRow>()
   const groups: {
     priority: number
-    items: { row: ExecutionRow; depth: number; cost: ReturnType<typeof orderCost> }[]
+    items: { row: ExecutionRow; depth: number; cost: ReturnType<typeof orderCost>; sample: ExecutionSample | null }[]
   }[] = []
   const rank = (r: ExecutionRow) => (r.problem ? (done(r.order) ? 2 : 0) : done(r.order) ? 3 : 1)
   // 冲突环没有根，最后仍须列出每条原始回报。
@@ -497,7 +509,7 @@ export function executionList(rows: ExecutionRow[], shown: ExecutionRow[], fills
       if (visited.has(item.row)) continue
       visited.add(item.row)
       nodes.push(item)
-      for (const child of item.row.children.toReversed()) {
+      for (const child of [...item.row.children].reverse()) {
         const row = byOrder.get(child)
         if (row) todo.push({ row, depth: item.depth + 1 })
       }
@@ -506,16 +518,23 @@ export function executionList(rows: ExecutionRow[], shown: ExecutionRow[], fills
     if (!active.length) continue
     const family = nodes.map((x) => x.row)
     const w = orderWindow(family, root)
-    const items = active.map(({ row, depth }) => {
-      let cost: ReturnType<typeof orderCost> = null
-      if (w && row.filled !== null && row.filled !== '0') {
-        const scope = row.children.length ? family : [row]
-        const trades = row.children.length
-          ? [...leafKeys(family, row)].flatMap((k) => byKey.get(k) ?? [])
-          : (byKey.get(row.key) ?? [])
-        if (!orderMismatch(w, scope, row, trades)) cost = orderCost(trades)
-      }
-      return { row, depth: Math.max(0, depth - active[0].depth), cost }
+    // 每个母单只有一个汇总样本。筛选只命中子单时，保留该子单明细，不能把它算成独立策略单。
+    const items = active.map(({ row, depth }, index) => {
+      const scope = row.children.length ? family : [row]
+      const trades = row.children.length
+        ? [...leafKeys(family, row)].flatMap((k) => byKey.get(k) ?? [])
+        : (byKey.get(row.key) ?? [])
+      const issue = w ? orderMismatch(w, scope, row, trades) : 'invalid'
+      const cost = !issue ? orderCost(trades) : null
+      const sample: ExecutionSample | null = index
+        ? null
+        : {
+            row,
+            window: w,
+            fills: trades,
+            issue: row !== root ? 'incomplete' : family.some((r) => !done(r.order)) ? 'running' : issue,
+          }
+      return { row, depth: Math.max(0, depth - active[0].depth), cost, sample }
     })
     groups.push({ priority: Math.min(...items.map(({ row }) => rank(row))), items })
   }

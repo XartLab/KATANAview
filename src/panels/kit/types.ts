@@ -98,6 +98,8 @@ export type ColumnSpec = {
   priority?: number
   /** 窄格保留操作列，仍尊重用户手动隐藏。 */
   keepVisible?: boolean
+  /** 末列随横向滚动贴右，给收列开关留位。 */
+  stickyEnd?: boolean
   visible?: boolean
 }
 export type ColumnState = { id: string; visible: boolean; width: number }

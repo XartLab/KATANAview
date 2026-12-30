@@ -3,6 +3,8 @@ import '../../../i18n/test-locale'
 import { expect, it } from 'vite-plus/test'
 import { dec, type Account, type BookInput, type InstrumentSpec, type PositionRow } from '@katanaview/ledger'
 import { bookOverview, usdRates } from '../../ledger-tables/book-overview'
+import { strategyLots } from '../../ledger-tables/strategy-lots'
+import { UNKNOWN_OWNER, type Owner } from '../../ledger-tables/attribution'
 import { exposureLeaves, portfolioExposure, type ExposureBy } from './portfolio-exposure'
 
 const BTC = 'BTCUSDT-PERP.OKX'
@@ -60,7 +62,7 @@ function read(
   by: ExposureBy = 'base',
   usdt?: string,
   unpriced?: string,
-  options: { classOf?: BookInput['classOf']; usdCny?: number } = {},
+  options: { classOf?: BookInput['classOf']; usdCny?: number; ownerOf?: (id: string) => Owner } = {},
 ) {
   const input: BookInput = {
     accounts: [
@@ -85,7 +87,13 @@ function read(
     quotes: options.usdCny ? new Map([['USDCNY.FX', { last: options.usdCny }]]) : undefined,
   })
   const overview = bookOverview({ leaves, specs, equities: [], rates, by: 'base' })
-  return portfolioExposure(leaves, specs, overview, by)
+  return portfolioExposure(
+    leaves,
+    specs,
+    overview,
+    by,
+    options.ownerOf && strategyLots(positions, specs, options.ownerOf),
+  )
 }
 const values = (totals: ReturnType<typeof portfolioExposure>['totals']) =>
   totals ? [totals.long, totals.short, totals.net, totals.gross].map((v) => v.toFixed()) : null
@@ -208,4 +216,27 @@ it('目录缺失、未知分类或选项 all 均归入未分类，反向合约�
   const unpriced = read([position('b', INVERSE, '-1')], 'currency', undefined, INVERSE)
   expect(unpriced.groups[0]).toMatchObject({ name: 'USD', totals: null, missing: 1 })
   expect(unpriced.groups[0].members[0].leaf.currency).toBe('BTC')
+})
+
+it('共享账户按剩余开仓批次分配敞口，手动、缺归属与数量不符的持仓不冒认策略', () => {
+  const owned = position('a', BTC, '5')
+  owned.lots = ['A', 'B', 'manual', '?'].map((id, i) => ({ ...owned.lots[0], id, qty: i === 0 ? '2' : '1' }))
+  const bad = position('b', BTC, '2')
+  bad.lots = [{ ...owned.lots[1], qty: '1' }]
+  const out = read([owned, bad], 'strategy', undefined, undefined, {
+    ownerOf: (id) =>
+      id === '?' ? UNKNOWN_OWNER : id === 'manual' ? { kind: 'human', name: null } : { kind: 'strategy', name: id },
+  })
+  expect(out.included).toBe(2)
+  expect(values(out.totals)).toEqual(['700', '0', '700', '700'])
+  expect(Object.fromEntries(out.groups.map((g) => [g.name, g.totals?.gross.toFixed()]))).toEqual({
+    'strategy:A': '200',
+    'strategy:B': '100',
+    human: '100',
+    unknown: '300',
+  })
+  const entry = out.groups.find((g) => g.name === 'strategy:B')!.members[0]
+  expect(entry.leaf.qty).toBe('1')
+  expect(entry.holding.qty).toBe('5')
+  expect(entry.leaf.id).not.toBe(entry.holding.id)
 })

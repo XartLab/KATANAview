@@ -194,7 +194,12 @@ export function DataTable<Row extends object>({
     () =>
       columns.map((column, index) => {
         const spec = declared?.find((item) => item.id === column.id)
-        return { ...toGridColumn(column), priority: spec?.priority ?? 6 + index, keepVisible: spec?.keepVisible }
+        return {
+          ...toGridColumn(column),
+          priority: spec?.priority ?? 6 + index,
+          keepVisible: spec?.keepVisible,
+          stickyEnd: spec?.stickyEnd,
+        }
       }),
     [columns, declared],
   )

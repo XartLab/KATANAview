@@ -2,6 +2,7 @@
 import type { Datafeed, Trade, TradeCoverage } from '@katanaview/chart'
 import { expect, it } from 'vite-plus/test'
 import type { CostFill } from './execution-cost'
+import { compareBenchmarks } from './strategy-benchmarks'
 import { executionRows } from './execution-monitor'
 import type { BoardOrder } from './types'
 import {
@@ -274,6 +275,17 @@ it('只累加已核对的末级单，子单单独以母单执行期为基准，�
   expect(executionList(rows, [rows[0]], children)[0].cost?.stats.count).toBe(2)
   expect(executionList(rows, [rows[1]], children)[0].cost?.stats.count).toBe(1)
   expect(executionList(rows, rows, children.slice(1))[0].cost).toBeNull()
+  const samples = entries.flatMap(({ sample }) => (sample ? [sample] : []))
+  const value = intervalSnapshot(w, tape, coverage)
+  const aggregate = compareBenchmarks(
+    samples.map((sample) => ({ sample, value })),
+    'vwap',
+  )
+  expect(aggregate.groups).toHaveLength(1)
+  expect(aggregate.groups[0].items).toHaveLength(1)
+  expect(aggregate.groups[0].stats).toMatchObject({ count: 2, notional: '9950', slippage: '50', fee: '10', cost: '60' })
+  expect(executionList(rows, [rows[1]], children)[0].sample?.issue).toBe('incomplete')
+  expect(executionList(rows, rows, children.slice(1))[0].sample?.issue).toBe('quantity')
   const snapshot = intervalSnapshot(orderWindow(rows, rows[1])!, market, coverage)
   expect(volumeParticipation(snapshot, children, rows, rows[0]).totalPct).toBe('25')
   expect(volumeParticipation(snapshot, [children[0]], rows, rows[1]).totalPct).toBe('10')
@@ -453,4 +465,41 @@ it('同一行情源回放下单时的盘口，核实价差、时间与冲击，�
     expect(
       await readExecutionBook({ ...feed, getDepthHistory: async () => [bad] }, w.instrument, 10, signal),
     ).toBeNull()
+})
+
+it('策略区间基准先按各自执行期取价，以基准金额加权，买卖方向、计价币和缺档分别处理', () => {
+  const build = (id: string, side: 'buy' | 'sell', quote: string, qty: string) => {
+    const rows = executionRows(
+      [{ ...baseOrder, clientOrderId: id, orderSide: side.toUpperCase(), quantity: qty, filledQty: qty }],
+      100,
+      null,
+    )
+    const order = rows[0].key
+    const sample = executionList(rows, rows, [
+      { ...fill, key: id, order, qty, side, spec: { ...fill.spec!, quote } },
+    ])[0].sample!
+    expect(sample.issue).toBeNull()
+    return sample
+  }
+  const buy = build('A', 'buy', 'CNY', '100')
+  const sell = build('B', 'sell', 'CNY', '300')
+  const foreign = build('C', 'buy', 'USD', '10')
+  const value = intervalSnapshot(w, tape, coverage)
+  const other = intervalSnapshot({ ...w, side: 'sell' }, tape, coverage)
+  const entries = [
+    { sample: buy, value },
+    { sample: sell, value: other },
+    { sample: foreign, value },
+    { sample: build('D', 'buy', 'CNY', '10'), value: { bench: null, missing: 'coverage' as const } },
+  ]
+  const { groups, missing } = compareBenchmarks(entries, 'vwap')
+  // (100-99.5)×100 + (101.5-100)×300，分母是两个不同的基准金额。
+  expect(groups.map((x) => x.currency)).toEqual(['CNY', 'USD'])
+  expect(groups[0].stats).toMatchObject({ slippage: '500', notional: '40400', bps: '123.7624', cost: '510' })
+  expect(groups[1].stats).toMatchObject({ slippage: '5', fee: '0', otherFees: fill.fees })
+  expect(missing.map((x) => x.issue)).toEqual(['coverage'])
+  expect(
+    compareBenchmarks([{ sample: buy, value: { bench: { ...value.bench!, twap: null } } }], 'twap').missing[0].issue,
+  ).toBe('noDuration')
+  expect(compareBenchmarks([{ sample: buy }], 'recorded').groups[0].stats.slippage).toBe('400')
 })

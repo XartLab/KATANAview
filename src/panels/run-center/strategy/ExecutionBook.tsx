@@ -2,20 +2,21 @@
 import { useEffect, useState } from 'react'
 import { useLingui } from '@lingui/react/macro'
 import { OrderBook } from '@katana-ui/react/blocks'
+import { sizeText } from './strategy-benchmarks'
 import { dec } from '@katanaview/ledger'
 import type { DataSource } from '../../../connections/sources/source-types'
 import { formatDateTime } from '../../../time/format'
 import { useDisplayZone } from '../../../time/use-display-zone'
-import { readExecutionBook, type ExecutionBook } from './interval-cost'
+import { readExecutionBook, type ExecutionBook as Book } from './interval-cost'
 
-type Response = { source: DataSource; instrument: string; time: number; book: ExecutionBook | null; failed: boolean }
+type Response = { source: DataSource; instrument: string; time: number; book: Book | null; failed: boolean }
 
 export function useSubmissionBook(source: DataSource | null, instrument: string, time: number | null | undefined) {
   const [response, setResponse] = useState<Response>()
   useEffect(() => {
     if (!source || time == null || !Number.isSafeInteger(time)) return
     const controller = new AbortController()
-    const done = (book: ExecutionBook | null, failed: boolean) => {
+    const done = (book: Book | null, failed: boolean) => {
       if (!controller.signal.aborted) setResponse({ source, instrument, time, book, failed })
     }
     const read = async () => readExecutionBook(source.feed(), instrument, time, controller.signal)
@@ -30,13 +31,13 @@ export function useSubmissionBook(source: DataSource | null, instrument: string,
     : null
 }
 
-export function SubmissionBook({ response }: { response: Response }) {
+export function ExecutionBook({ response }: { response: Response }) {
   const { t } = useLingui()
   const zone = useDisplayZone()
   const { book, failed, time } = response
   if (!book)
     return <div className="kc-cost-note">{failed ? t`下单时盘口读取失败` : t`下单时刻没有可核实的双边盘口`}</div>
-  const levels = (rows: ExecutionBook['bids']) => rows.map(({ price, amount }) => ({ price, size: amount }))
+  const levels = (rows: Book['bids']) => rows.map(({ price, amount }) => ({ price, size: amount }))
   const all = [...book.bids, ...book.asks]
   const places = (key: 'price' | 'amount') => Math.max(...all.map((row) => dec(String(row[key])).decimalPlaces() ?? 0))
   return (
@@ -49,6 +50,7 @@ export function SubmissionBook({ response }: { response: Response }) {
         asks={levels(book.asks)}
         priceDecimals={places('price')}
         sizeDecimals={places('amount')}
+        formatSize={(value) => sizeText(String(value))}
         depth={5}
         labels={{
           list: t`历史盘口`,

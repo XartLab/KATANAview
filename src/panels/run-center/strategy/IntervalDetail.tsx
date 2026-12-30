@@ -2,7 +2,7 @@
 import { useEffect, useEffectEvent, useState } from 'react'
 import { useLingui } from '@lingui/react/macro'
 import { dec, sumFees } from '@katanaview/ledger'
-import { archivedTrades } from '../../../connections/sources/trade-prices'
+import { queryInterval, type IntervalResponse, type Snapshot } from './interval-query'
 import type { DataSource } from '../../../connections/sources/source-types'
 import { formatDate, formatDateTime, formatTime, sameDay } from '../../../time/format'
 import { useDisplayZone } from '../../../time/use-display-zone'
@@ -10,12 +10,11 @@ import { Button } from '../../../ui/Button'
 import { StatStrip } from '../../../ui/StatStrip'
 import { TextInput } from '../../../ui/TextInput'
 import { feeItemsText, feeTotalText } from '../../ledger-tables/ledger-view'
-import { costReport, type CostFill } from './execution-cost'
+import type { CostFill } from './execution-cost'
+import { againstInterval, sizeText, type Benchmarks } from './strategy-benchmarks'
 import {
-  intervalSnapshot,
   orderWindow,
   tradesSinceReport,
-  readInterval,
   leafKeys,
   costBreakdown,
   orderMismatch,
@@ -31,18 +30,13 @@ import {
 import { type ExecutionRow } from './execution-monitor'
 import type { StrategyView } from './types'
 import { orderStatus } from './activity'
-import { useSubmissionBook, SubmissionBook } from './ExecutionBook'
+import { useSubmissionBook, ExecutionBook } from './ExecutionBook'
 import { useCostBasisLabels } from './use-cost-exclusions'
 import { fillKey } from './selection'
 import './interval-detail.css'
 
-type Snapshot = NonNullable<Awaited<ReturnType<typeof readInterval>>>
-type Data = {
-  key: string
-  snapshot: Snapshot | null
-  archived?: boolean
-  error?: 'unsupported' | 'failed' | 'offline' | 'duration'
-}
+type Data = IntervalResponse & { key: string }
+
 function useWindow(
   source: DataSource | null,
   w: WindowSpec | null,
@@ -58,21 +52,9 @@ function useWindow(
     if (!spec) return
     const controller = new AbortController()
     const { signal } = controller
-    const request = async (): Promise<Data> => {
-      if (spec.end - spec.start > 7 * 86400000) return { key, snapshot: null, error: 'duration' }
-      const archive = origin === 'feed' ? null : await archivedTrades(spec, signal)
-      signal.throwIfAborted()
-      if (archive === 'limit') return { key, snapshot: null }
-      if (archive) return { key, archived: true, snapshot: intervalSnapshot(spec, archive.trades, archive.coverage) }
-      if (!source || origin === 'archive') return { key, snapshot: null, error: 'offline' }
-      const feed = source.feed()
-      if (!feed.getTrades) return { key, snapshot: null, error: 'unsupported' }
-      const snapshot = await readInterval(feed, spec, signal)
-      return { key, snapshot }
-    }
-    void request().then(
+    void queryInterval(source, spec, signal, origin).then(
       (value) => {
-        if (!signal.aborted) setResult(value)
+        if (!signal.aborted) setResult({ ...value, key })
       },
       () => {
         if (!signal.aborted) setResult({ key, snapshot: null, error: 'failed' })
@@ -112,7 +94,7 @@ const format = (price: string | null) =>
 
 function deviation(fills: CostFill[], basis: 'vwap' | 'twap', price: string | null, time: number) {
   if (!price || !fills.length) return '—'
-  const report = costReport(fills.map((f): CostFill => ({ ...f, bench: { price, basis, time, dataTime: null } })))
+  const report = againstInterval(fills, basis, price, time)
   return report.usable === fills.length
     ? report.sections
         .map(
@@ -159,7 +141,7 @@ function ParticipationSummary({
           {
             id: 'interval-quantity',
             label: child ? t`所选子单成交量` : t`本单成交量`,
-            value: value.own ?? '—',
+            value: <span title={value.own ?? undefined}>{sizeText(value.own)}</span>,
             hint: unit || t`标的数量`,
           },
           {
@@ -168,7 +150,7 @@ function ParticipationSummary({
             value: percent(value.totalPct),
             hint: (
               <>
-                {t`市场量`} {total}
+                {t`市场量`} <span title={total}>{sizeText(total)}</span>
               </>
             ),
           },
@@ -180,7 +162,7 @@ function ParticipationSummary({
                   value: percent(value.eligiblePct),
                   hint: (
                     <>
-                      {t`限价内量`} {eligible}
+                      {t`限价内量`} <span title={eligible}>{sizeText(eligible)}</span>
                     </>
                   ),
                 },
@@ -199,7 +181,9 @@ export function IntervalDetail({
   row,
   view,
   source,
+  lookup,
 }: {
+  lookup: (spec: WindowSpec | null) => Benchmarks | undefined
   rows: ExecutionRow[]
   row: ExecutionRow
   view: StrategyView
@@ -216,11 +200,17 @@ export function IntervalDetail({
   const bench = snapshot?.bench
   const keys = leafKeys(rows, row)
   // 本机存档不能拿另一条行情的盘口补齐。仅在相同数据源确认区间后回放此单提交时的价格。
-  const arrival = useSubmissionBook(
-    snapshot?.verified && !result?.archived ? source : null,
+  const known = lookup(request)?.book
+  const shared =
+    known && source && known.time === order.submittedAt && known.instrument === order.instrumentId
+      ? { book: known, time: known.time, source, instrument: order.instrumentId, failed: false }
+      : null
+  const local = useSubmissionBook(
+    !shared && snapshot?.verified && !result?.archived ? source : null,
     order.instrumentId,
     order.submittedAt,
   )
+  const arrival = shared ?? local
   const fills = priceFromBook(
     view.costFills.filter((f) => keys.has(f.order)),
     arrival?.book,
@@ -311,7 +301,7 @@ export function IntervalDetail({
           )}
         </div>
       )}
-      {arrival && <SubmissionBook response={arrival} />}
+      {arrival && <ExecutionBook response={arrival} />}
       {cost && (
         <div className="kc-interval-participation">
           <StatStrip
@@ -404,7 +394,7 @@ export function IntervalDetail({
         {t`同场所，正数多付，负数节省。只用限价范围内的逐笔，TWAP 从每段首笔合格成交起按持续时间加权，不跨改价时刻。`}
         {t`按成交编号、时间、价格匹配逐笔。等待和即刻冲击取到达、成交前后的中价变动，费用另计。`}
         {arrival?.book &&
-          t`回放使用本单提交时刻的历史买一和卖一中价。已有到达价或成交前价时不覆盖，也不改写实例的日汇总。`}
+          t`盘口按本单提交时刻回放。整组缺到达价和成交前价时，以母单提交时的买一和卖一中价核算，不覆盖原始报价。`}
         {t`参与率只比同一场所和品种，按标的数量计。成交后表现以成交价为起点，正数有利，负数不利，未扣费用。查下一笔最多追加一分钟行情。`}
       </details>
     </div>

@@ -143,7 +143,7 @@ it('停滞阈值只作用于未终结且有余量的订单，负耗时不进入�
   expect(rows.map((r) => r.problem)).toEqual(['stalled', 'rejected', 'cancel'])
   expect(rows[1].ack).toBeNull()
   expect(latencyDistribution(rows, [], 'ack')[0].samples).toEqual([10])
-  expect(orderWindow(rows, rows[0], 100)).toEqual({ ...w, end: 100 })
+  expect(orderWindow(rows, rows[0], 100)).toEqual({ ...w, end: 100, follow: true })
   expect(executionRows([order('x')], 100, null)[0].problem).toBeNull()
 })
 it('买入限价 100，排除 103 后 VWAP 为 99.50，等量成交在 100 多付 0.50', () => {

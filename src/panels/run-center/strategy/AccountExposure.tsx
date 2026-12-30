@@ -8,6 +8,8 @@ import { Button } from '../../../ui/Button'
 import { Segmented } from '../../../ui/Segmented'
 import { StatStrip } from '../../../ui/StatStrip'
 import { BOOK_SCOPES, type BookScope } from '../../ledger-tables/book-overview'
+import { ownerText, type Owner } from '../../ledger-tables/attribution'
+import { strategyLots } from '../../ledger-tables/strategy-lots'
 import { BookNotes } from '../../ledger-tables/BookNotes'
 import { useBookOverview } from '../../ledger-tables/use-book-overview'
 import { venueLabel } from './market-breakdown'
@@ -30,7 +32,8 @@ export function AccountExposure({
   const { input, scope, scopes, overviewOf } = useBookOverview(wanted, by)
   const leaves = exposureLeaves(input, scope)
   const overview = overviewOf(leaves, input.margins)
-  const { groups, included, totals } = portfolioExposure(leaves, input.specs, overview, by)
+  const split = by === 'strategy' ? strategyLots(input.positions, input.specs, input.ownerOf) : undefined
+  const { groups, included, totals } = portfolioExposure(leaves, input.specs, overview, by, split)
   const current = groups.find((row) => row.key === picked)
   const dimension = {
     base: t`标的`,
@@ -38,8 +41,11 @@ export function AccountExposure({
     instrument: t`品种`,
     assetClass: t`资产类别`,
     currency: t`原计价币`,
+    strategy: t`策略 / 来源`,
   }[by]
-  const label = (name: string) => {
+  const label = (name: string, owner: Owner) => {
+    if (by === 'strategy')
+      return owner.kind === 'unknown' || (owner.kind === 'strategy' && !owner.name) ? t`未归因` : ownerText(owner)
     if (by === 'market') return venueLabel(name, t`场所未知`)
     if (by === 'assetClass') {
       const category = exposureCategory(name)
@@ -76,6 +82,7 @@ export function AccountExposure({
             ['instrument', t`按品种`],
             ['assetClass', t`按资产类别`],
             ['currency', t`按计价币`],
+            ['strategy', t`按策略`],
           ]}
           onValue={(next) => {
             if (!next) return
@@ -102,6 +109,9 @@ export function AccountExposure({
         ]}
       />
       <BookNotes overview={overview} privacy={false} />
+      {by === 'strategy' && (
+        <span className="kc-cost-note">{t`按剩余开仓批次分摊，数量或方向不符的持仓列为未归因。点账户查看完整持仓。`}</span>
+      )}
       {groups.length === 0 ? (
         <span>{t`当前账户范围没有持仓`}</span>
       ) : (
@@ -135,7 +145,7 @@ export function AccountExposure({
                       aria-expanded={current?.key === key}
                       onClick={() => setPicked(current?.key === key ? undefined : key)}
                     >
-                      {label(name)}
+                      {label(name, members[0].owner)}
                     </Button>
                   </td>
                   <td>{accounts}</td>
@@ -158,7 +168,7 @@ export function AccountExposure({
       {current && (
         <>
           <strong>
-            {label(current.name)} · {t`敞口成分`}
+            {label(current.name, current.members[0].owner)} · {t`敞口成分`}
           </strong>
           <div className="kc-exec-scroll">
             <table aria-label={t`敞口成分`}>
@@ -176,7 +186,7 @@ export function AccountExposure({
                 </tr>
               </thead>
               <tbody>
-                {current.members.map(({ leaf, native, value, market, assetClass, sourceCurrency }) => {
+                {current.members.map(({ holding, leaf, native, value, market, assetClass, sourceCurrency }) => {
                   const { account, instrument } = leaf
                   const issues = [
                     !input.specs.has(instrument) ? t`无规格` : !native && t`无行情`,
@@ -199,7 +209,7 @@ export function AccountExposure({
                           size="sm"
                           variant="link"
                           title={t`定位 ${instrument} 持仓`}
-                          onClick={() => inspect(leaf)}
+                          onClick={() => inspect(holding)}
                         >
                           {account.code} · {account.name}
                         </Button>

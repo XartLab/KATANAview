@@ -3,6 +3,7 @@ import {
   canon,
   dec,
   marketValue,
+  parseDec,
   sumMoney,
   unrealizedPnl,
   ZERO,
@@ -27,6 +28,13 @@ export function strategyLots(
     const unknown = [{ leaf: { ...leaf, strategy: null }, owner: UNKNOWN_OWNER }]
     const lots = lotsByPair.get(pair(leaf.account.id, leaf.instrument, leaf.leg, leaf.mode))
     if (!leaf.held || !lots?.length) return unknown
+    // 即使所有批次只指向一个来源，也要先核平数量、方向。部分历史不能认领整笔持仓。
+    const held = parseDec(leaf.qty)
+    if (!held || held.isZero()) return unknown
+    const direction = held.lt(0) ? 'short' : 'long'
+    if (lots.some((l) => l.direction !== direction || !parseDec(l.qty)?.gt(0) || !parseDec(l.price)?.gt(0)))
+      return unknown
+    if (!lots.reduce((v, l) => v.plus(l.qty), ZERO).eq(held.abs())) return unknown
     const groups = new Map<string, { owner: Owner; lots: PositionRow['lots'][number][] }>()
     for (const lot of lots) {
       const owner = ownerOf(lot.id)
@@ -46,20 +54,10 @@ export function strategyLots(
         },
       ]
     }
-    if (
-      !leaf.qty ||
-      lots.some(
-        (l) =>
-          !l.qty || !l.price || !l.direction || dec(l.qty).lte(0) || (l.direction === 'short') !== dec(leaf.qty).lt(0),
-      )
-    )
-      return unknown
-    const size = lots.reduce((v, l) => v.plus(l.qty), ZERO)
-    if (!size.eq(dec(leaf.qty).abs())) return unknown
     const spec = specs.get(leaf.instrument)
     return [...groups.entries()].map(([key, { lots: parts, owner }]) => {
       const units = parts.reduce((v, l) => v.plus(l.qty), ZERO)
-      const qty = canon(dec(leaf.qty).lt(0) ? units.negated() : units)
+      const qty = canon(held.lt(0) ? units.negated() : units)
       const avgPrice = canon(parts.reduce((v, l) => v.plus(dec(l.price).times(l.qty)), ZERO).div(units))
       const openPnl =
         spec && leaf.openPnl !== null

@@ -1251,6 +1251,10 @@ msgstr "Today's P&L (excludes overnight positions)"
 msgid "今日盈亏和今日成交：今天成交，不含隔夜仓"
 msgstr "Today's P&L and fills: trades made today, overnight positions excluded"
 
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "仍在执行"
+msgstr ""
+
 #: src/panels/run-center/AlertRouting.tsx
 msgid "从现在起静默"
 msgstr "Silence from now"
@@ -2176,9 +2180,21 @@ msgstr "Interval VWAP"
 msgid "区间内无市场成交"
 msgstr ""
 
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "区间内无逐笔"
+msgstr ""
+
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "区间内没有符合限价的成交"
 msgstr "No qualifying trades in this window"
+
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "区间均价 · 按时"
+msgstr ""
+
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "区间均价 · 按量"
+msgstr ""
 
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "区间末端无连续记录"
@@ -2194,6 +2210,7 @@ msgstr "Escalation"
 
 #: src/panels/run-center/strategy/ExecutionAnalytics.tsx
 #: src/panels/run-center/strategy/ExecutionInsight.tsx
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
 msgid "单"
 msgstr "orders"
 
@@ -2337,6 +2354,10 @@ msgstr "Reason: {0}"
 #: src/panels/run-center/use-exception-resolve.tsx
 msgid "原因（可不填）"
 msgstr "Reason (optional)"
+
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "原始基准"
+msgstr ""
 
 #: src/panels/run-center/strategy/ExecutionCheck.tsx
 msgid "原委托"
@@ -3121,10 +3142,6 @@ msgstr ""
 msgid "回放"
 msgstr "Replay"
 
-#: src/panels/run-center/strategy/IntervalDetail.tsx
-msgid "回放使用本单提交时刻的历史买一和卖一中价。已有到达价或成交前价时不覆盖，也不改写实例的日汇总。"
-msgstr ""
-
 #: src/panels/run-center/LaunchBacktest.tsx
 msgid "回测"
 msgstr "Backtest"
@@ -3318,6 +3335,10 @@ msgstr "Benchmark {0} ({basisName})"
 msgid "基准类型"
 msgstr "Benchmark type"
 
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "基准缺失或不一致"
+msgstr ""
+
 #: src/panels/run-center/strategy/PortfolioWeights.tsx
 msgid "基数 {base}"
 msgstr ""
@@ -3426,6 +3447,10 @@ msgstr "{failed} failed"
 #: src/panels/run-center/strategy/OrderJourney.tsx
 msgid "委托"
 msgstr "Orders"
+
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "委托 / 基准"
+msgstr ""
 
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "委托价"
@@ -4011,6 +4036,10 @@ msgstr "Cleared"
 msgid "已触发"
 msgstr ""
 
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "已计入 {n}/{total} 单"
+msgstr ""
+
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "已记录费用"
 msgstr ""
@@ -4267,6 +4296,7 @@ msgid "异币手续费 {0} 单列，未并入"
 msgstr "Fees in other currencies {0} listed apart, not included"
 
 #: src/panels/run-center/strategy/ExecutionAnalytics.tsx
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
 msgid "异币手续费单列"
 msgstr ""
 
@@ -4657,6 +4687,10 @@ msgstr ""
 msgid "当前筛选下没有异常订单"
 msgstr ""
 
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "当前筛选没有订单"
+msgstr ""
+
 #: src/panels/run-center/strategy/ExecutionCheck.tsx
 msgid "当前订单差异"
 msgstr ""
@@ -4910,6 +4944,10 @@ msgstr "Filled (raw)"
 msgid "成交<0>{count}</0>笔"
 msgstr "<0>{count}</0>fills"
 
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "成交与委托不符"
+msgstr ""
+
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "成交与委托时段、品种或方向不符"
 msgstr ""
@@ -5006,10 +5044,22 @@ msgstr "Fill count not reported"
 msgid "成交编号"
 msgstr ""
 
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "成交编号冲突"
+msgstr ""
+
 #: src/panels/run-center/strategy/ExecutionAnalytics.tsx
 #: src/panels/run-center/strategy/StrategyContributions.tsx
 msgid "成交订单"
 msgstr "Orders with fills"
+
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "成交超出限价"
+msgstr ""
+
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "成交量不符"
+msgstr ""
 
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "成交量与回报不符，暂不计算偏差"
@@ -5083,6 +5133,7 @@ msgstr "Manual"
 #: src/panels/run-center/strategy/ExecutionFills.tsx
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 #: src/panels/run-center/strategy/PortfolioAssets.tsx
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
 #: src/panels/run-center/strategy/StrategyContributions.tsx
 #: src/panels/run-center/strategy/use-cost-exclusions.ts
 msgid "手续费"
@@ -5348,6 +5399,10 @@ msgstr "Hold to confirm"
 msgid "按最近 5 分钟计"
 msgstr "Counted over the last 5 minutes"
 
+#: src/panels/run-center/strategy/AccountExposure.tsx
+msgid "按剩余开仓批次分摊，数量或方向不符的持仓列为未归因。点账户查看完整持仓。"
+msgstr ""
+
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "按台账改价回报分段"
 msgstr ""
@@ -5372,6 +5427,10 @@ msgstr ""
 #: src/panels/run-center/strategy/ExecutionInsight.tsx
 msgid "按场所"
 msgstr "By venue"
+
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "按已结束母单和独立单的完整执行期计算，每笔成交只算一次。正数多付，负数节省。基点按基准金额加权。"
+msgstr ""
 
 #: src/panels/run-center/strategy/AccountExposure.tsx
 msgid "按市场"
@@ -5448,6 +5507,10 @@ msgid "按现价 {each}，至少 {least} CNY。"
 msgstr "At the current price {each}, that is at least {least} CNY."
 
 #: src/panels/run-center/strategy/AccountExposure.tsx
+msgid "按策略"
+msgstr ""
+
+#: src/panels/run-center/strategy/AccountExposure.tsx
 msgid "按计价币"
 msgstr ""
 
@@ -5466,6 +5529,10 @@ msgstr "Used to pick parameters"
 #: src/panels/run-center/ExceptionFacts.tsx
 msgid "挡住开仓"
 msgstr "Blocking new entries"
+
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "损耗"
+msgstr ""
 
 #: src/panels/run-center/strategy/StrategyContributions.tsx
 msgid "损耗最高"
@@ -5749,6 +5816,10 @@ msgstr ""
 
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "改价记录不全或与成交先后不明"
+msgstr ""
+
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "改价顺序不明"
 msgstr ""
 
 #: src/panels/run-center/TaskForm.tsx
@@ -6264,8 +6335,16 @@ msgstr ""
 msgid "未实现"
 msgstr "Unrealized"
 
+#: src/panels/run-center/strategy/AccountExposure.tsx
+msgid "未归因"
+msgstr ""
+
 #: src/panels/run-center/strategy/StrategyContributions.tsx
 msgid "未归属"
+msgstr ""
+
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "未成交"
 msgstr ""
 
 #: src/panels/run-center/strategy/AccountExposure.tsx
@@ -6278,6 +6357,10 @@ msgstr ""
 
 #: src/panels/run-center/strategy/StrategyContributions.tsx
 msgid "未报未归属浮盈"
+msgstr ""
+
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "未提供历史逐笔"
 msgstr ""
 
 #: src/panels/run-center/strategy/ExecutionIssues.tsx
@@ -6334,6 +6417,7 @@ msgid "未联动"
 msgstr "Unlinked"
 
 #: src/panels/run-center/strategy/PortfolioMatrix.tsx
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
 msgid "未计入"
 msgstr ""
 
@@ -6723,6 +6807,10 @@ msgstr ""
 #: src/panels/run-center/AlertRouting.tsx
 msgid "正在读取提醒…"
 msgstr "Loading alerts…"
+
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "正在读取逐笔"
+msgstr ""
 
 #: src/panels/run-center/BacktestRuns.tsx
 msgid "正在读回测记录…"
@@ -7246,6 +7334,7 @@ msgstr "Channel settings…"
 #: src/panels/run-center/strategy/ExecutionAnalytics.tsx
 #: src/panels/run-center/strategy/ExecutionFills.tsx
 #: src/panels/run-center/strategy/IntervalDetail.tsx
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
 #: src/panels/run-center/strategy/StrategyContributions.tsx
 #: src/panels/run-center/strategy/VenueResults.tsx
 msgid "滑点"
@@ -7285,6 +7374,10 @@ msgstr "Slippage not computable · fees {0} {currency}"
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "滑点算不出，下面只算手续费"
 msgstr "Slippage not computable; fees only below"
+
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "滑点金额"
+msgstr ""
 
 #: src/panels/run-center/BacktestGrids.tsx
 msgid "滚动样本外：训练 {train} 天、测试 {test} 天，{first} 到 {last}"
@@ -7467,6 +7560,10 @@ msgstr "Monitoring rules"
 #: src/panels/run-center/TaskForm.tsx
 msgid "盘前早报（08:30）"
 msgstr "Pre-market brief (08:30)"
+
+#: src/panels/run-center/strategy/IntervalDetail.tsx
+msgid "盘口按本单提交时刻回放。整组缺到达价和成交前价时，以母单提交时的买一和卖一中价核算，不覆盖原始报价。"
+msgstr ""
 
 #: src/panels/run-center/strategy/PortfolioWeights.tsx
 msgid "目标数量"
@@ -7774,6 +7871,10 @@ msgstr "Strategy {name}, capital {capital} {currency}, total funding {funding} {
 msgid "策略 {strategy}，{symbol}，{from} 到 {to}。吃单费率 {taker}，滑点 {slippage} 基点"
 msgstr "Strategy {strategy}, {symbol}, {from} to {to}. Taker fee {taker}, slippage {slippage} bps"
 
+#: src/panels/run-center/strategy/AccountExposure.tsx
+msgid "策略 / 来源"
+msgstr ""
+
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "策略不挂止损单"
 msgstr "Strategy places no stop order"
@@ -7786,10 +7887,22 @@ msgstr "Strategies and engine"
 msgid "策略最近的决定"
 msgstr "Last strategy decision"
 
+#: src/panels/run-center/strategy/ExecutionAnalytics.tsx
+msgid "策略基准"
+msgstr ""
+
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "策略基准对照"
+msgstr ""
+
 #: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/strategy/StrategyContributions.tsx
 msgid "策略实例"
 msgstr "Strategy instances"
+
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "策略对照价"
+msgstr ""
 
 #: src/panels/run-center/strategy/StrategyContributions.tsx
 msgid "策略已归属"
@@ -7860,6 +7973,10 @@ msgstr ""
 #: src/panels/run-center/PreviewEstimate.tsx
 msgid "策略默认值：第一笔名义金额在上限 {cap} {unit} 的 95% 以内，可改。"
 msgstr "Strategy default: the first order stays within 95% of the {cap} {unit} cap; you can change it."
+
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "筛选未包含母单"
+msgstr ""
 
 #: src/panels/run-center/Channels.tsx
 msgid "签名密钥（可选）"
@@ -7998,6 +8115,10 @@ msgstr "No benchmark"
 msgid "缺基准价 {0}"
 msgstr "Missing benchmark {0}"
 
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "缺存档且行情离线"
+msgstr ""
+
 #: src/panels/run-center/strategy/CostPane.tsx
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "缺少对应台账记录"
@@ -8019,6 +8140,10 @@ msgstr "Missing fill time"
 msgid "缺成交额"
 msgstr "No volume"
 
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "缺持续时间"
+msgstr ""
+
 #: src/panels/run-center/strategy/ExecutionLatency.tsx
 msgid "缺提交或拒单时间"
 msgstr ""
@@ -8039,6 +8164,10 @@ msgstr ""
 msgid "缺有效前后盘口"
 msgstr ""
 
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "缺母单、时段或限价记录"
+msgstr ""
+
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "缺母单、有效时段或限价记录，无法计算区间基准。"
 msgstr "A verified parent, time window and price history are required."
@@ -8052,6 +8181,7 @@ msgid "缺账户浮盈"
 msgstr ""
 
 #: src/panels/run-center/strategy/IntervalDetail.tsx
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
 msgid "缺适用合约规格"
 msgstr ""
 
@@ -8400,6 +8530,10 @@ msgstr "Order 1k–10k {unit}"
 msgid "订单关联视图"
 msgstr "Order relationships"
 
+#: src/panels/run-center/strategy/ExecutionAnalytics.tsx
+msgid "订单分析"
+msgstr ""
+
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "订单大小"
 msgstr "Order size"
@@ -8607,9 +8741,12 @@ msgstr "Cannot read run history: {error}"
 msgid "读取后续行情"
 msgstr ""
 
-#: src/panels/run-center/strategy/ExecutionAnalytics.tsx
 #: src/panels/run-center/strategy/StrategyContributions.tsx
 msgid "读取成交前价"
+msgstr ""
+
+#: src/panels/run-center/strategy/ExecutionAnalytics.tsx
+msgid "读取执行基准"
 msgstr ""
 
 #: src/panels/run-center/strategy/PortfolioMatrix.tsx
@@ -8780,6 +8917,10 @@ msgstr "Starting capital"
 msgid "超出留存期"
 msgstr ""
 
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "超出逐笔读取上限"
+msgstr ""
+
 #: src/panels/run-center/strategy/ExecutionAnalytics.tsx
 msgid "超时监测未启用"
 msgstr ""
@@ -8788,6 +8929,10 @@ msgstr ""
 #: src/panels/run-center/task-runs-model.ts
 msgid "超过 token 上限（{0}），已停下"
 msgstr "Token limit ({0}) exceeded, stopped"
+
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "超过七天"
+msgstr ""
 
 #: src/panels/run-center/AccountLineNotes.tsx
 msgid "超过了账户总回撤线。"
@@ -9437,6 +9582,10 @@ msgstr "Order cancels"
 msgid "逐笔成交时间不完整，无法确认覆盖范围"
 msgstr ""
 
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "逐笔覆盖不全"
+msgstr ""
+
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "逐笔覆盖不完整"
 msgstr ""
@@ -9450,6 +9599,7 @@ msgid "逐笔覆盖完整"
 msgstr ""
 
 #: src/panels/run-center/strategy/IntervalDetail.tsx
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
 msgid "逐笔读取失败"
 msgstr ""
 
@@ -9554,6 +9704,10 @@ msgstr "Retry"
 msgid "重试 {0} 条失败的行情查询"
 msgstr ""
 
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "重试行情"
+msgstr ""
+
 #: src/panels/run-center/task-runs-model.ts
 #: src/panels/run-center/TaskRuns.tsx
 msgid "重跑"
@@ -9620,6 +9774,10 @@ msgstr "Limit"
 
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "限价内参与率"
+msgstr ""
+
+#: src/panels/run-center/strategy/StrategyBenchmarks.tsx
+msgid "限价内无成交"
 msgstr ""
 
 #: src/panels/run-center/strategy/IntervalDetail.tsx

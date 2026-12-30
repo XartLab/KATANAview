@@ -2,9 +2,11 @@
 import { bookLeaves, dec, ZERO, type BookInput, type BookLeaf, type InstrumentSpec } from '@katanaview/ledger'
 import { CATEGORIES, parseSymbolRef } from '@katanaview/market/catalog'
 import { leafValue, scopeOf, type BookOverview, type BookScope } from '../../ledger-tables/book-overview'
+import { ownerKey, UNKNOWN_OWNER } from '../../ledger-tables/attribution'
+import type { strategyLots } from '../../ledger-tables/strategy-lots'
 import { byKey } from './market-breakdown'
 
-export type ExposureBy = 'base' | 'market' | 'instrument' | 'assetClass' | 'currency'
+export type ExposureBy = 'base' | 'market' | 'instrument' | 'assetClass' | 'currency' | 'strategy'
 
 export const exposureCategory = (id: string | null) => CATEGORIES.find(([key]) => key !== 'all' && key === id)
 
@@ -20,24 +22,36 @@ export function portfolioExposure(
   specs: ReadonlyMap<string, InstrumentSpec>,
   overview: BookOverview,
   by: ExposureBy,
+  split?: ReturnType<typeof strategyLots>,
 ) {
   const rates = new Map(overview.rates.map(({ currency, rate }) => [currency, rate.usd]))
-  const legs = leaves.map((leaf) => {
-    const spec = specs.get(leaf.instrument)
-    const native = leafValue(leaf, spec)
-    const market = parseSymbolRef(leaf.instrument).venue?.id ?? ''
-    // 股票同代码不一定是同一标的；币的现货和不同场所的合约按台账登记的基础币合并。
-    const base = spec?.kind === 'stock' ? leaf.instrument : spec?.base || leaf.instrument
-    const assetClass = exposureCategory(leaf.assetClass)?.[0] ?? 'unclassified'
-    // 按折算前的计价币分组。反向合约用面值的计价币，缺行情时也不拿结算币或账户币替代。
-    const sourceCurrency = native?.currency ?? (spec?.kind === 'inverse' ? spec.quote : leaf.currency)
-    const name = { market, base, instrument: leaf.instrument, assetClass, currency: sourceCurrency }[by]
-    const rate = overview.currency === 'USD' && sourceCurrency !== 'USD' ? rates.get(sourceCurrency) : undefined
-    // 折不了的整组以原币列出，既不丢掉可核对的金额，也不进入主币合计。
-    const apart = !!sourceCurrency && sourceCurrency !== overview.currency && !rate?.gt(0)
-    const currency = apart ? sourceCurrency : overview.currency
-    const value = !native?.currency ? null : rate?.gt(0) ? dec(native.amount).times(rate) : dec(native.amount)
-    return { leaf, native, value, apart, currency, name, market, assetClass, sourceCurrency }
+  // 分摊只改变分组。账户持仓数、汇率和明细跳转使用原仓位，虚拟批次不能当成另一个可交易仓位。
+  const legs = leaves.flatMap((holding) => {
+    const parts = by === 'strategy' && split ? split(holding) : [{ leaf: holding, owner: UNKNOWN_OWNER }]
+    return parts.map(({ leaf, owner }) => {
+      const spec = specs.get(leaf.instrument)
+      const native = leafValue(leaf, spec)
+      const market = parseSymbolRef(leaf.instrument).venue?.id ?? ''
+      // 股票同代码不一定是同一标的；币的现货和不同场所的合约按台账登记的基础币合并。
+      const base = spec?.kind === 'stock' ? leaf.instrument : spec?.base || leaf.instrument
+      const assetClass = exposureCategory(leaf.assetClass)?.[0] ?? 'unclassified'
+      // 按折算前的计价币分组。反向合约用面值的计价币，缺行情时也不拿结算币或账户币替代。
+      const sourceCurrency = native?.currency ?? (spec?.kind === 'inverse' ? spec.quote : leaf.currency)
+      const name = {
+        market,
+        base,
+        instrument: leaf.instrument,
+        assetClass,
+        currency: sourceCurrency,
+        strategy: ownerKey(owner),
+      }[by]
+      const rate = overview.currency === 'USD' && sourceCurrency !== 'USD' ? rates.get(sourceCurrency) : undefined
+      // 折不了的整组以原币列出，既不丢掉可核对的金额，也不进入主币合计。
+      const apart = !!sourceCurrency && sourceCurrency !== overview.currency && !rate?.gt(0)
+      const currency = apart ? sourceCurrency : overview.currency
+      const value = !native?.currency ? null : rate?.gt(0) ? dec(native.amount).times(rate) : dec(native.amount)
+      return { holding, leaf, owner, native, value, apart, currency, name, market, assetClass, sourceCurrency }
+    })
   })
   // 同一原币的折价到达或失效时，保留当前展开的币种。其他维度仍按可加总的单位分开。
   const buckets = byKey(legs, (leg) => JSON.stringify([by, leg.name, by === 'currency' ? null : leg.currency]))
@@ -63,7 +77,7 @@ export function portfolioExposure(
     if (!a.totals || !b.totals) return a.totals ? -1 : b.totals ? 1 : 0
     return b.totals.gross.comparedTo(a.totals.gross) || a.name.localeCompare(b.name)
   })
-  const included = legs.filter((leg) => !leg.apart && leg.value !== null).length
+  const included = new Set(legs.filter((leg) => !leg.apart && leg.value !== null).map((leg) => leg.holding)).size
   const { long, short, net } = overview
   return {
     groups,

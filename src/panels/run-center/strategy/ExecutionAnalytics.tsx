@@ -38,6 +38,9 @@ import { ExecutionLatency } from './ExecutionLatency'
 import { ExecutionFills } from './ExecutionFills'
 import { PortfolioAssets } from './PortfolioAssets'
 import { executionList } from './interval-cost'
+import { sizeText } from './strategy-benchmarks'
+import { useExecutionPrices } from './use-strategy-benchmarks'
+import { StrategyBenchmarks } from './StrategyBenchmarks'
 import { IntervalDetail } from './IntervalDetail'
 
 const pct = (n: number) => n.toFixed(1) + '%'
@@ -109,6 +112,7 @@ export function ExecutionAnalytics(props: AnalyticsProps) {
 }
 
 function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage, monitor }: AnalyticsProps) {
+  const [compare, setCompare] = useState(false)
   const [inspection, setInspection] = useState('benchmark')
   const { t } = useLingui()
   const host = usePanelHost()
@@ -123,10 +127,18 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
   const [costSlice, setCostSlice] = useState<CostSlice>({ dimension: 'strategy' })
   const [threshold, setThreshold] = useState('')
   const deadline = threshold && Number(threshold) > 0 ? Number(threshold) * 1000 : null
-  const { selected, costFills } = source
+  const { selected } = source
   const rows = executionRows(selected?.orders ?? [], source.now ?? 0, deadline)
   const data = useExecutionData(source, pickInstance, rows)
-  const { view, period, setPeriod, filter, change, latency } = data
+  const { period, setPeriod, filter, change, latency } = data
+  const scoped = data.orders()
+  const { view, prices: pricesByWindow } = useExecutionPrices(
+    data.view,
+    ids,
+    rows,
+    page === 'orders' && compare ? scoped : undefined,
+  )
+  const { costFills } = view
   const report = useMemo(() => costReport(costFills), [costFills])
   const basisLabels = useCostBasisLabels()
   const reasons = useCostExclusions(report.skipped)
@@ -137,7 +149,6 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
     sections.find((s) => key(s) === sectionId) ??
     (filter ? sections.find((s) => data.prices(s.rows, ['range']).length) : undefined) ??
     sections[0]
-  const scoped = data.orders()
   const orderList = page === 'orders' ? executionList(rows, scoped, costFills) : []
   const during = data.prices(section?.rows ?? [], ['venue', 'symbol'])
   const leaves = scoped.filter((r) => !r.children.length)
@@ -167,7 +178,7 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
   const selectedOrder = useRef<HTMLTableRowElement>(null)
   useEffect(() => {
     if (page === 'orders') selectedOrder.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-  }, [page, selectedKey, current?.key])
+  }, [page, selectedKey, current?.key, compare])
   const problems = {
     conflict: t`数量冲突`,
     rejected: t`被拒绝`,
@@ -178,6 +189,7 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
   const issues = executionIssues(view.instances ?? [], view.now ?? 0, deadline)
   const counts = executionIssueCounts(issues, view.instances)
   const resetScope = () => {
+    setCompare(false)
     setMetric('')
     setSection('')
     setInspection('benchmark')
@@ -277,7 +289,7 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
               </Button>
             )}
             <span className="kc-cost-note" title={reasons.join(' · ')}>
-              {view.costPending ? t`读取成交前价` : t`实例可计价`} {report.usable}/{report.total}{' '}
+              {view.costPending ? t`读取执行基准` : t`实例可计价`} {report.usable}/{report.total}{' '}
               {selected?.fillsTruncated && t`引擎仅返回部分成交`}
             </span>
           </>
@@ -506,70 +518,95 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
       {page === 'orders' && (
         <div className="kc-market-matrix kc-order-matrix">
           <section>
-            <strong>
-              {t`父子单进度`} · {selected?.id}
-            </strong>
-            <div className="kc-exec-scroll kc-order-list">
-              <table aria-label={t`父子单进度`}>
-                <thead>
-                  <tr>
-                    <th>{t`订单 / 品种`}</th>
-                    <th>{t`已成 / 目标`}</th>
-                    <th>{t`余量`}</th>
-                    <th>{t`进度`}</th>
-                    <th>{t`成交均价`}</th>
-                    <th>{t`滑点`} · bp</th>
-                    <th>{t`回报`}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {orderList.map(({ row: r, depth, cost }, i) => (
-                    <tr
-                      key={r.problem === 'conflict' ? JSON.stringify([r.key, i]) : r.key}
-                      ref={r === current ? selectedOrder : null}
-                      data-selected={r === current}
-                      data-child={depth > 0 || undefined}
-                    >
-                      <td>
-                        <Button size="sm" onClick={() => view.pickOrder(r.order)}>
-                          {r.children.length ? t`母单` : ''} {r.order.clientOrderId}
-                        </Button>
-                        <div className="kc-cost-note">{r.order.instrumentId}</div>
-                      </td>
-                      <td>
-                        {r.filled ?? '—'} / {r.order.quantity}
-                      </td>
-                      <td>{r.remaining ?? '—'}</td>
-                      <td className="kc-order-bar">
-                        {r.percent === null ? (
-                          '—'
-                        ) : (
-                          <GaugeBar label={t`进度`} value={pct(r.percent)} share={r.percent / 100} />
-                        )}
-                      </td>
-                      <td>
-                        {cost?.average ??
-                          (r.problem !== 'conflict' && !r.children.length ? r.order.avgPx : null) ??
-                          '—'}
-                      </td>
-                      <td>
-                        {cost ? (
-                          <>
-                            {dec(cost.stats.bps).toFormat(2)}
-                            <div className="kc-cost-note">{basisLabels[cost.basis]}</div>
-                          </>
-                        ) : (
-                          '—'
-                        )}
-                      </td>
-                      <td title={r.order.rejectReason ?? r.order.lastEvent}>
-                        {r.problem ? problems[r.problem] : orderStatus(r.order.orderStatus)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+            <div className="kc-cost-chips">
+              <Segmented
+                size="sm"
+                label={t`订单分析`}
+                value={compare ? 'compare' : 'progress'}
+                options={[
+                  ['progress', t`父子单进度`],
+                  ['compare', t`策略基准`],
+                ]}
+                onValue={(id) => {
+                  if (id) setCompare(id === 'compare')
+                }}
+              />
+              <strong>{selected?.id}</strong>
             </div>
+            {compare ? (
+              <StrategyBenchmarks
+                key={selectedKey}
+                samples={orderList.flatMap(({ sample }) => (sample ? [sample] : []))}
+                prices={pricesByWindow}
+                current={current?.key}
+                select={(row) => {
+                  view.pickOrder(row.order)
+                  setInspection('benchmark')
+                }}
+              />
+            ) : (
+              <div className="kc-exec-scroll kc-order-list">
+                <table aria-label={t`父子单进度`}>
+                  <thead>
+                    <tr>
+                      <th>{t`订单 / 品种`}</th>
+                      <th>{t`已成 / 目标`}</th>
+                      <th>{t`余量`}</th>
+                      <th>{t`进度`}</th>
+                      <th>{t`成交均价`}</th>
+                      <th>{t`滑点`} · bp</th>
+                      <th>{t`回报`}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {orderList.map(({ row: r, depth, cost }, i) => (
+                      <tr
+                        key={r.problem === 'conflict' ? JSON.stringify([r.key, i]) : r.key}
+                        ref={r === current ? selectedOrder : null}
+                        data-selected={r === current}
+                        data-child={depth > 0 || undefined}
+                      >
+                        <td>
+                          <Button size="sm" onClick={() => view.pickOrder(r.order)}>
+                            {r.children.length ? t`母单` : ''} {r.order.clientOrderId}
+                          </Button>
+                          <div className="kc-cost-note">{r.order.instrumentId}</div>
+                        </td>
+                        <td title={(r.filled ?? '—') + ' / ' + r.order.quantity}>
+                          {sizeText(r.filled)} / {sizeText(r.order.quantity)}
+                        </td>
+                        <td title={r.remaining ?? undefined}>{sizeText(r.remaining)}</td>
+                        <td className="kc-order-bar">
+                          {r.percent === null ? (
+                            '—'
+                          ) : (
+                            <GaugeBar label={t`进度`} value={pct(r.percent)} share={r.percent / 100} />
+                          )}
+                        </td>
+                        <td>
+                          {cost?.average ??
+                            (r.problem !== 'conflict' && !r.children.length ? r.order.avgPx : null) ??
+                            '—'}
+                        </td>
+                        <td>
+                          {cost ? (
+                            <>
+                              {dec(cost.stats.bps).toFormat(2)}
+                              <div className="kc-cost-note">{basisLabels[cost.basis]}</div>
+                            </>
+                          ) : (
+                            '—'
+                          )}
+                        </td>
+                        <td title={r.order.rejectReason ?? r.order.lastEvent}>
+                          {r.problem ? problems[r.problem] : orderStatus(r.order.orderStatus)}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
           </section>
           <section className="kc-order-inspection">
             <Segmented
@@ -596,6 +633,7 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
                 row={current}
                 view={view}
                 source={liveSourceFor(current.order.instrumentId, ids)}
+                lookup={pricesByWindow.lookup}
               />
             ) : (
               <p className="kc-cost-note">{t`选择订单，查看区间基准、逐笔与回报。`}</p>

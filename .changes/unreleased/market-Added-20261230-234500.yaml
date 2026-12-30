@@ -1,4 +1,4 @@
 project: market
 kind: Added
-body: "**Compare strategy results, execution costs and portfolio weights from Run Center.** Review orders and fills across venues, see which bots need attention, and compare actual, pending and target allocations for mainland Chinese stocks. Separate currencies and missing market data are shown explicitly."
+body: "**Compare strategy results, execution costs and portfolio weights from Run Center.** Compare completed orders with volume- and time-weighted market prices, review fills across venues, and see which bots need attention. Trace shared holdings to each strategy and compare actual, pending and target allocations for mainland Chinese stocks. Separate currencies and missing market data are shown explicitly."
 time: 2026-12-30T23:45:00+08:00
