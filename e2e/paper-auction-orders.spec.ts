@@ -4,6 +4,7 @@ import { laneClient, type Lane } from './lanes'
 import { APP_ORIGIN, SERVICE_URL } from './local-service-support'
 import { openApp } from './enter-app'
 import { connectionDialog, openPaperForm } from './journeys/agent-kit'
+import { newFromTemplate } from './new-from-template'
 
 // A 股模拟盘的次日开盘单（#3044，TSP P02 / P04）：从全新的浏览器起，连上模拟行情，开一个 A 股模拟盘账户（佣金填万 3、滑点 10 bp），
 // 晚上在下单面板选「次日开盘」、按金额 10 万元下单，面板写清折多少股、按哪天 9:30 的开盘集合竞价成交、费用逐项；
@@ -75,9 +76,7 @@ test('A 股模拟盘：费率可改，按金额下次日开盘单，开盘按集
   const main = page.getByRole('main')
   const ticket = main.getByRole('region', { name: /^下单（窗格/ })
   await test.step('2. 从「交易」模板开一个标签，选模拟深主板，下单面板选「次日开盘」，按金额 10 万元：面板写清折多少股、哪天 9:30 成交、费用逐项。', async () => {
-    await page.getByRole('button', { name: '新建', exact: true }).click()
-    await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
-    await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: '交易', exact: true }).click()
+    await newFromTemplate(page, '交易')
     await page
       .getByRole('button', { name: /^品种：/ })
       .first()

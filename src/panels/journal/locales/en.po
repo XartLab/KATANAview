@@ -28,6 +28,11 @@ msgstr "(deleted account)"
 msgid "{0, plural, other {# 天}}"
 msgstr "{0, plural, one {# day} other {# days}}"
 
+#. placeholder {0}: total.orders
+#: src/panels/journal/QualityPage.tsx
+msgid "{0, plural, other {# 张委托}}"
+msgstr ""
+
 #. placeholder {0}: day.trades
 #. placeholder {0}: stats.trades
 #: src/panels/journal/StatCards.tsx
@@ -104,6 +109,10 @@ msgstr "{name}: {0}"
 msgid "{name}：正在取行情…"
 msgstr "{name}: loading market data…"
 
+#: src/panels/journal/QualityPage.tsx
+msgid "{orders} 张里 {covered} 张算得出"
+msgstr ""
+
 #: src/panels/journal/trip-excursion-view.ts
 msgid "{percent} 偏宽"
 msgstr "{percent} wide range"
@@ -147,13 +156,24 @@ msgstr "Previous month"
 msgid "下一月"
 msgstr "Next month"
 
+#. placeholder {0}: basisText(row)
+#. placeholder {1}: formatPrice(row.mid, row.places.price)
+#: src/panels/journal/quality-columns.ts
+msgid "下单那一刻的{0} {1}。正数是买得更低或卖得更高"
+msgstr ""
+
 #: src/panels/journal/ExportDialog.tsx
 msgid "下载"
 msgstr "Download"
 
+#: src/panels/journal/quality-columns.ts
 #: src/panels/journal/trips-columns.tsx
 msgid "买"
 msgstr "Buy"
+
+#: src/panels/journal/quality-columns.ts
+msgid "买一卖一的中间价"
+msgstr ""
 
 #: src/panels/journal/TradingCalendar.tsx
 msgctxt "星期"
@@ -334,6 +354,10 @@ msgstr "Best trade"
 msgid "最差一笔"
 msgstr "Worst trade"
 
+#: src/panels/journal/quality-columns.ts
+msgid "最新价"
+msgstr "Last"
+
 #: src/panels/journal/AccountNav.tsx
 msgid "净值"
 msgstr "NAV"
@@ -458,6 +482,7 @@ msgstr "Smallest net P&L of a single trade"
 msgid "单笔成交表排序"
 msgstr "Trip executions table sort"
 
+#: src/panels/journal/quality-columns.ts
 #: src/panels/journal/trips-columns.tsx
 msgid "卖"
 msgstr "Sell"
@@ -499,6 +524,11 @@ msgstr "The ledger has {total} trades in total; the period, account, instrument,
 #: src/panels/journal/trip-excursion-view.ts
 msgid "台账里没有这个品种的合约规格，算不了"
 msgstr "The ledger has no contract spec for this instrument, so it cannot be computed"
+
+#: src/panels/journal/quality-columns.ts
+#: src/panels/journal/QualityPage.tsx
+msgid "吃单占比"
+msgstr ""
 
 #: src/panels/journal/trip-review-view.ts
 msgid "名字不超过 {MAX_TAG_NAME} 个字"
@@ -542,6 +572,7 @@ msgstr "Week total"
 
 #: src/panels/journal/JournalFilterBar.tsx
 #: src/panels/journal/NavPeriodSummary.tsx
+#: src/panels/journal/quality-columns.ts
 #: src/panels/journal/spec.tsx
 #: src/panels/journal/TodayAttribution.tsx
 #: src/panels/journal/TripReviewPage.tsx
@@ -644,6 +675,11 @@ msgstr "Done"
 #: src/panels/journal/AccountNav.tsx
 msgid "实时最新价"
 msgstr "Live last price"
+
+#: src/panels/journal/quality-columns.ts
+#: src/panels/journal/QualityPage.tsx
+msgid "实际费率"
+msgstr ""
 
 #: src/panels/journal/AccountNav.tsx
 #: src/panels/journal/TradingCalendar.tsx
@@ -805,6 +841,19 @@ msgstr "Recovery factor {0}"
 msgid "成交"
 msgstr "Fills"
 
+#. placeholder {0}: formatPrice(price, row.places.price)
+#: src/panels/journal/quality-columns.ts
+msgid "成交前后 5 分钟的市场均价 {0}。正数是买得更低或卖得更高"
+msgstr ""
+
+#: src/panels/journal/quality-columns.ts
+msgid "成交均价"
+msgstr "Avg fill price"
+
+#: src/panels/journal/JournalBody.tsx
+msgid "成交看什么"
+msgstr ""
+
 #: src/panels/journal/JournalFilterBar.tsx
 #: src/panels/journal/spec.tsx
 msgid "成交精度"
@@ -817,6 +866,27 @@ msgstr "Executions table"
 #: src/panels/journal/spec.tsx
 msgid "成交表排序"
 msgstr "Executions table sort"
+
+#: src/panels/journal/JournalBody.tsx
+msgid "成交质量"
+msgstr ""
+
+#. placeholder {0}: total.quote
+#: src/panels/journal/QualityPage.tsx
+msgid "成交质量合计（{0}）"
+msgstr ""
+
+#: src/panels/journal/QualityPage.tsx
+msgid "成交质量表"
+msgstr ""
+
+#: src/panels/journal/spec.tsx
+msgid "成交质量表排序"
+msgstr ""
+
+#: src/panels/journal/QualityPage.tsx
+msgid "成交额"
+msgstr "Turnover"
 
 #: src/panels/journal/JournalFilterBar.tsx
 msgid "截止"
@@ -836,6 +906,12 @@ msgstr ""
 #: src/panels/journal/TripReviewPage.tsx
 msgid "手续费"
 msgstr "Fee"
+
+#. placeholder {0}: row.fee
+#. placeholder {1}: row.quote ?? ''
+#: src/panels/journal/quality-columns.ts
+msgid "手续费 {0} {1}"
+msgstr "Fee {0} {1}"
 
 #: src/panels/journal/TripsPage.tsx
 msgid "打开复盘页"
@@ -931,6 +1007,7 @@ msgid "改名：{0}"
 msgstr "Rename: {0}"
 
 #: src/panels/journal/NavPeriodSummary.tsx
+#: src/panels/journal/quality-columns.ts
 msgid "数量"
 msgstr "Qty"
 
@@ -947,6 +1024,7 @@ msgstr "New mistake type, e.g. Chasing"
 msgid "新错误类型的名字"
 msgstr "New mistake type name"
 
+#: src/panels/journal/quality-columns.ts
 #: src/panels/journal/TripReviewPage.tsx
 msgid "方向"
 msgstr "Side"
@@ -990,6 +1068,14 @@ msgstr "Mean daily P&L ÷ sample standard deviation × √{annualDays}, risk-fre
 #: src/panels/journal/spec.tsx
 msgid "时段"
 msgstr "Period"
+
+#: src/panels/journal/quality-columns.ts
+msgid "时间"
+msgstr "Time"
+
+#: src/panels/journal/JournalBody.tsx
+msgid "明细"
+msgstr "Details"
 
 #. placeholder {0}: off.gross
 #. placeholder {1}: off.fee
@@ -1056,6 +1142,14 @@ msgstr "Fills in this trade table"
 msgid "来源"
 msgstr "Source"
 
+#: src/panels/journal/QualityPage.tsx
+msgid "来源没写"
+msgstr ""
+
+#: src/panels/journal/quality-columns.ts
+msgid "来源没写是挂单还是吃单"
+msgstr ""
+
 #: src/panels/journal/TripReviewPage.tsx
 msgid "来自 {orderCount} 张委托，每次成交的手续费在表里"
 msgstr "from {orderCount} orders; the fee of each fill is in the table"
@@ -1067,6 +1161,10 @@ msgstr ""
 #: src/panels/journal/TodayAttribution.tsx
 msgid "查看成交"
 msgstr "View fills"
+
+#: src/panels/journal/quality-columns.ts
+msgid "标记价"
+msgstr "Mark price"
 
 #: src/panels/journal/TodayAttribution.tsx
 msgid "核对日志"
@@ -1082,6 +1180,18 @@ msgstr "Paper · Initial {0} {1}"
 msgid "正在取行情…"
 msgstr "Loading market data…"
 
+#: src/panels/journal/quality-columns.ts
+msgid "正在取这一段的行情"
+msgstr ""
+
+#: src/panels/journal/QualityPage.tsx
+msgid "正数是买得更低或卖得更高，负数是多付了。"
+msgstr ""
+
+#: src/panels/journal/QualityPage.tsx
+msgid "正数是买得更低或卖得更高，负数是多付了。比 VWAP 只算最近 {VWAP_LIMIT} 张委托。"
+msgstr ""
+
 #: src/panels/journal/StatsPage.tsx
 msgid "每日"
 msgstr "Daily"
@@ -1089,6 +1199,16 @@ msgstr "Daily"
 #: src/panels/journal/AccountNav.tsx
 msgid "每日定版净值相对历史峰值的回撤率"
 msgstr "Daily closing NAV drawdown from its previous peak"
+
+#: src/panels/journal/quality-columns.ts
+#: src/panels/journal/QualityPage.tsx
+msgid "比 VWAP"
+msgstr ""
+
+#: src/panels/journal/quality-columns.ts
+#: src/panels/journal/QualityPage.tsx
+msgid "比中间价"
+msgstr ""
 
 #: src/panels/journal/AccountNav.tsx
 #: src/panels/journal/spec.tsx
@@ -1117,6 +1237,7 @@ msgid "没有成交"
 msgstr "No executions"
 
 #: src/panels/journal/ExecutionsPage.tsx
+#: src/panels/journal/QualityPage.tsx
 msgid "没有成交记录"
 msgstr "No executions"
 
@@ -1144,6 +1265,10 @@ msgstr "No orders"
 msgid "没有记录"
 msgstr "No records"
 
+#: src/panels/journal/quality-columns.ts
+msgid "没有这一段的行情，比不了"
+msgstr ""
+
 #: src/panels/journal/MistakeStatsTable.tsx
 msgid "没有错误类型"
 msgstr "No mistake type"
@@ -1155,6 +1280,18 @@ msgstr "Not included in net P&L"
 #: src/panels/journal/TripReviewPage.tsx
 msgid "没算进净盈亏；多空两边合在一起记"
 msgstr "Not included in net P&L; long and short sides are combined"
+
+#: src/panels/journal/QualityPage.tsx
+msgid "没记到下单那一刻的价"
+msgstr ""
+
+#: src/panels/journal/quality-columns.ts
+msgid "没记到下单那一刻的价，比不了"
+msgstr ""
+
+#: src/panels/journal/quality-columns.ts
+msgid "没记手续费，或不是用计价币付的"
+msgstr ""
 
 #: src/panels/journal/AdvancedStats.tsx
 msgid "活跃周期（天）"
@@ -1391,6 +1528,7 @@ msgstr "Trough to recovery"
 
 #: src/panels/journal/AccountNav.tsx
 #: src/panels/journal/JournalFilterBar.tsx
+#: src/panels/journal/quality-columns.ts
 #: src/panels/journal/spec.tsx
 #: src/panels/journal/TripReviewPage.tsx
 msgid "账户"

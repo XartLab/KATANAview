@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { CHAT_IDLE_MS, CHAT_RETRY_MS } from '../../connections/agent/chat-backend'
 import { inboxClient, type InboxEntry, type InboxPage } from '../../connections/agent/inbox'
+import { settleOutages } from '../../connections/agent/inbox-outages'
 import { mergePages } from './inbox-view'
 
 // 收件箱的实况：照对话面板的节奏拉第一页（闲时 1.5 秒，出错 3 秒后再试），不另造推送；更旧的页点「更多」才取（before 翻页）。
@@ -36,8 +37,9 @@ export function useInbox(source: string | null): InboxState {
     let stopped = false
     let timer: ReturnType<typeof setTimeout> | undefined
     const poll = async () => {
-      const page = await inboxClient.list({ limit: PAGE, ...(source ? { source } : {}) })
+      const read = await inboxClient.list({ limit: PAGE, ...(source ? { source } : {}) })
       if (stopped) return
+      const page = read && settleOutages(read)
       if (page) {
         setLoaded((prev) => ({ ...(prev.source === source ? prev : { older: [], olderMore: null }), source, page }))
         setUpdatedAt(Date.now())

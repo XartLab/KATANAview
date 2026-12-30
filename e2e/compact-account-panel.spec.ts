@@ -230,6 +230,14 @@ test.describe('矮账户面板（正文约 200 高）', () => {
     expect(tabs!.x + tabs!.width).toBeLessThanOrEqual(button!.x + 1)
   })
 
+  test('成交页能切到成交质量', async ({ page }) => {
+    await open(page, 1120, 460)
+    const journal = accountOf(page)
+    await journal.getByRole('group', { name: '页' }).getByRole('button', { name: '成交', exact: true }).click()
+    await journal.getByRole('button', { name: '成交质量', exact: true }).click()
+    await expect(journal.getByRole('columnheader', { name: /比中间价/ })).toBeVisible()
+  })
+
   test('最大化：筛选一排摊开，没有「筛选」按钮，提示还在', async ({ page }) => {
     await open(page, 1600, 760)
     const journal = accountOf(page)

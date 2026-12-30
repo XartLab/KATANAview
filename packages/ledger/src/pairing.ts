@@ -56,7 +56,15 @@ export type Match = {
   flags: MatchFlag[]
 }
 
-export type Lot = { id: string; direction: 'long' | 'short'; qty: string; price: string; time: number }
+export type Lot = {
+  id: string
+  direction: 'long' | 'short'
+  qty: string
+  price: string
+  time: number
+  /** 开仓手续费里还没随平仓分走的那一份，按币种。配对出来的都有；照交易所报的仓位拼的（venue-books.ts）没有。 */
+  fees?: Money[]
+}
 
 export type PairResult = {
   matches: Match[]
@@ -308,6 +316,7 @@ export function pairFills(
           qty: canon(lot.qty),
           price: canon(lot.price),
           time: lot.time,
+          fees: moneyOf(lot.bag),
         }))
       : avg
         ? [
@@ -317,6 +326,7 @@ export function pairFills(
               qty: canon(avg.qty),
               price: canon(avg.price),
               time: avg.time,
+              fees: moneyOf(avg.bag),
             },
           ]
         : []

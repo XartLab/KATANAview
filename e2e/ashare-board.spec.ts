@@ -4,6 +4,7 @@ import { fillDateTime } from './date-time-input'
 import { openApp } from './enter-app'
 import { laneClient, type Lane } from './lanes'
 import { APP_ORIGIN, SERVICE_URL } from './local-service-support'
+import { newFromTemplate } from './new-from-template'
 
 // 每格要等自己的首次取数，几条测试一起跑、机器忙时常超过默认的 5 秒：整份文件统一等到 30 秒，不逐行补。
 const expect = baseExpect.configure({ timeout: 30_000 })
@@ -41,9 +42,7 @@ async function connect(page: Page) {
 
 async function openBoard(page: Page, template = 'A 股复盘') {
   await connect(page)
-  await page.getByRole('button', { name: '新建', exact: true }).click()
-  await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
-  await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: template }).click()
+  await newFromTemplate(page, template)
 }
 
 /**
@@ -590,11 +589,12 @@ test('从模板新建「选股分析」：三格都接上，历史牛股跟百�
 
   // 「情绪恐贪」里的恐贪指数接上了（#2483，#2679 改成按历史校准）：三格都在主位，读数是 0 到 100 的数，底下没有「还没接上」。
   await page.getByRole('button', { name: '新建', exact: true }).click()
-  await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
-  const menu = page.getByRole('menu', { name: '从模板新建' })
-  await expect(menu.getByRole('menuitem', { name: '基金与 ETF' })).toHaveCount(0)
-  await expect(menu.getByText('A 股 · 实用工具')).toHaveCount(0)
-  await menu.getByRole('menuitem', { name: '情绪恐贪' }).click()
+  await page.getByRole('menuitem', { name: '从模板新建…' }).click()
+  const library = page.getByRole('dialog', { name: '模板库' })
+  const cards = library.getByRole('list', { name: '模板' })
+  await expect(cards.getByRole('button', { name: '基金与 ETF', exact: true })).toHaveCount(0)
+  await expect(library.getByText('A 股 · 实用工具')).toHaveCount(0)
+  await cards.getByRole('button', { name: '情绪恐贪', exact: true }).click()
   await expect(tile(page, '市场宽度')).toBeVisible()
   await expect(board(page).locator('.kc-board-tile')).toHaveCount(3)
   await expect(tile(page, '恐贪指数')).toContainText(/分位等权合成/)
