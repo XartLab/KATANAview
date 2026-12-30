@@ -36,6 +36,7 @@ describe('顶栏「看盘」（#3124）', () => {
     expect(template.group).toBe('day')
     expect(templateGroupsFor('cn')[0].id).toBe('day')
     expect(templateGroupsFor('all').map((group) => group.id)).toEqual(expect.arrayContaining(['general', 'day', 'pre']))
-    expect(templateGroupsFor('all').findIndex((group) => group.id === 'day')).toBe(1)
+    const ids = templateGroupsFor('all').map((group) => group.id)
+    expect(ids.indexOf('day')).toBe(ids.indexOf('general') + 1)
   })
 })

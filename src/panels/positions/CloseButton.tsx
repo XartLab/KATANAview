@@ -14,6 +14,7 @@ export function CloseButton({ row }: { row: BookRow }) {
   const { t } = useLingui()
   const controls = useCloseControls()
   if (!controls || row.legs.length === 0) return null
+  const { start } = controls
   const state = controls.availability(row, 'close')
   const protect = row.kind === 'leaf' ? controls.protectState(row) : null
   const lots = row.kind === 'leaf' ? (controls.lotState?.(row) ?? null) : null
@@ -66,20 +67,22 @@ export function CloseButton({ row }: { row: BookRow }) {
           <Pencil aria-hidden="true" />
         </button>
       )}
-      <button
-        type="button"
-        className={`kc-pb-close${state.ok ? '' : ' is-off'}`}
-        aria-label={t`${label}：${row.main}`}
-        aria-disabled={!state.ok}
-        title={state.ok ? label : state.why}
-        onClick={(event) => {
-          event.stopPropagation()
-          if (state.ok) controls.start(row, 'close')
-        }}
-        onDoubleClick={(event) => event.stopPropagation()}
-      >
-        <X aria-hidden="true" />
-      </button>
+      {start && (
+        <button
+          type="button"
+          className={`kc-pb-close${state.ok ? '' : ' is-off'}`}
+          aria-label={t`${label}：${row.main}`}
+          aria-disabled={!state.ok}
+          title={state.ok ? label : state.why}
+          onClick={(event) => {
+            event.stopPropagation()
+            if (state.ok) start(row, 'close')
+          }}
+          onDoubleClick={(event) => event.stopPropagation()}
+        >
+          <X aria-hidden="true" />
+        </button>
+      )}
     </span>
   )
 }
