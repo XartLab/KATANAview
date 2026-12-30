@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { formatMoneyAmount, type Dec } from '@katanaview/ledger'
 import { PnlText } from '@katana-ui/react/quant'
 import { Select } from '../../ui/Select'
 import { StatStrip, type StatItem } from '../../ui/StatStrip'
 import { usePanelHost } from '../kit/host'
+import { useShortPanel } from '../kit/use-short-panel'
 import { pickTradeAccount, tradableAccounts } from '../kit/order/trade-accounts'
 import { cashStripValues, STRIP_ITEMS, stripValues } from './account-strip'
 import { IntradayMark } from './IntradayMark'
@@ -25,6 +26,8 @@ const MASK = '••••'
 export function AccountStrip({ privacy }: { privacy: boolean }) {
   const { t } = useLingui()
   const host = usePanelHost()
+  const [frame, setFrame] = useState<HTMLElement | null>(null)
+  const short = useShortPanel(frame)
   const accounts = useLedgerRead(readAccounts)
   const summaries = useLedgerRead(readSummaries)
   const positions = useLedgerRead(readPositions)
@@ -101,7 +104,12 @@ export function AccountStrip({ privacy }: { privacy: boolean }) {
       : { ...item, value: <Stale at={view?.priceStoppedAt ?? null}>{item.value}</Stale> }
   })
   return (
-    <div className="kc-lt-strip" role="group" aria-label={t`账户读数`}>
+    <div
+      className={`kc-lt-strip${short ? ' is-short' : ''}`}
+      role="group"
+      aria-label={t`账户读数`}
+      ref={(element) => setFrame(element?.parentElement ?? null)}
+    >
       {choices.length > 1 ? (
         <Select
           label={t`交易账户`}

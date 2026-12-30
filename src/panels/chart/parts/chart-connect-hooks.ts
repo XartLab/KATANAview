@@ -148,7 +148,7 @@ export function useChartConnect(
     if (!rule)
       return (chart, onStatus) =>
         connectChart(id, interval!, symbol, onStatus, (report) =>
-          attachDatafeed(chart, feed, { symbol, interval: interval!, adjust, onStatus: report }),
+          attachDatafeed(chart, feed, { symbol, interval: interval!, adjust, offline: 'allow', onStatus: report }),
         )
     if (!flow || tick === null) return null
     const init = { source, symbol, rule, tickSize: tick, days, since, inferSide }

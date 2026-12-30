@@ -2510,16 +2510,6 @@ msgid "service.binance.depthRealign"
 msgstr "{reason}，正在重新取订单簿快照"
 
 #. js-lingui-explicit-id
-#: packages/service/src/exchanges/ashare/router.ts
-msgid "service.ashare.down.never"
-msgstr "{reason}；会自动重试"
-
-#. js-lingui-explicit-id
-#: packages/service/src/exchanges/ashare/router.ts
-msgid "service.ashare.down.since"
-msgstr "{reason}；数据停在 {time}，会自动重试"
-
-#. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
 msgid "execution.margin.notPerpNoMargin"
 msgstr "{ref} 不是 U 本位永续合约，没有保证金"
@@ -2666,8 +2656,18 @@ msgstr "{source} 不提供{capability}"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.route.keep"
+msgstr "{source} 是离线数据，图上已有的更合适，不换"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
 msgid "service.ashare.route.basis"
 msgstr "{source} 的价格口径跟图上已有的对不上（或没法核对），不换"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.route.reach"
+msgstr "{source} 的本机数据够不到要的这一段"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/gateway.ts
@@ -12755,6 +12755,11 @@ msgstr "右下"
 msgid "右边"
 msgstr "右边"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.route.nothing"
+msgstr "各家来源都没取到，原因见「设置 › 数据源」"
+
 #: src/analysis/adapters/FearGreedBoardView.tsx
 msgid "各项都在中位附近"
 msgstr "各项都在中位附近"
@@ -21370,6 +21375,21 @@ msgid "service.ashare.history.lake"
 msgstr "本机数据湖打不开：{error}"
 
 #. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/local-days.ts
+msgid "service.ashare.localDays.name"
+msgstr "本机日线"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/local-days.ts
+msgid "service.ashare.localDays.reach"
+msgstr "本机日线只有 {from} 到 {to} 的股票数据，要的这一段给不了"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/local-days.ts
+msgid "service.ashare.localDays.offline"
+msgstr "本机日线没有实时行情，数据停在 {date}"
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.failure.clockSkew"
 msgstr "本机时间和 OKX 对不上（请求的时间戳已过期）：请校准系统时间后再试。{detail}"
@@ -21685,6 +21705,11 @@ msgstr "本机的 OpenAlice，在对话面板里跟你聊天"
 #: src/analysis/adapters/AuctionDeskView.tsx
 msgid "本机的全市场日线存档里没有那一天"
 msgstr "本机的全市场日线存档里没有那一天"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/local-days.ts
+msgid "service.ashare.localDays.empty"
+msgstr "本机还没有存下日线"
 
 #: src/connections/connect/connection-state.ts
 msgid "本机进程，没有账户和下单"
@@ -28612,6 +28637,16 @@ msgstr "行情或账户数据可能停更"
 #: src/connections/connect/connection-view.ts
 msgid "行情数据源要靠本机服务提供，现在没有找到它。请用桌面版打开 KATANA。"
 msgstr "行情数据源要靠本机服务提供，现在没有找到它。请用桌面版打开 KATANA。"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.down.never"
+msgstr "行情断了，会自动重试"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/ashare/router.ts
+msgid "service.ashare.down.since"
+msgstr "行情断了，数据停在 {time}，会自动重试"
 
 #: src/analysis/ashare-tools.ts
 msgid "行情明细"

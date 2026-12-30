@@ -93,8 +93,13 @@ export type AshareProvider = {
   name: Text
   /** 声明提供哪些能力：没声明的不进候选，API 也选不上。 */
   provides: readonly AshareCapabilityId[]
-  /** 能不能被自动选用（没手动选源时）。不写是不能：模拟行情这类只有人指过来才用。 */
-  auto?: boolean
+  /** 能不能被自动选用（没手动选源时）：true 是声明的能力都行，给清单是只这几项。不写是不能：模拟行情这类只有人指过来才用。 */
+  auto?: boolean | readonly AshareCapabilityId[]
+  /**
+   * 离线数据（本机的文件、本机存的日线）：没有实时。自动选用时排在联网的源后面，只给历史：不拿它接订阅，不顶掉图上已有的，
+   * 给不出也不停用它（多半是这只、这一段没有）。through 是给过这张图的数据最后一天（YYYY-MM-DD），不知道是 null。
+   */
+  offline?: { through(symbol: string, interval: string): string | null }
   /** 这个源里面自己也有几家上游、自动换的：现在这项能力用哪家、为什么。 */
   using?(capability: AshareCapabilityId): { name: Text; choice: Choice } | null
   /** 有全市场快照的报价源可一起接管 cn.snapshot。 */
@@ -294,9 +299,13 @@ export function autoOrder(
   const usable = providers.filter(
     (item) => item.provides.includes(capability) && !(item.unavailable?.(capability) ?? null),
   )
+  const chosen = (item: AshareProvider) =>
+    item.id === DEFAULT_ROUTE || (Array.isArray(item.auto) ? item.auto.includes(capability) : item.auto === true)
+  const rest = usable.filter((item) => item.id !== preferred && chosen(item))
   return [
     ...usable.filter((item) => item.id === preferred),
-    ...usable.filter((item) => item.id !== preferred && (item.auto || item.id === DEFAULT_ROUTE)),
+    ...rest.filter((item) => !item.offline),
+    ...rest.filter((item) => item.offline),
   ]
 }
 

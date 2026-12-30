@@ -349,7 +349,7 @@ describe('A 股路由里的 provider', () => {
     expect(textOf(tdx.provider.unavailable!('directory')!.text)).toContain('不存在')
     expect(heard).toHaveBeenCalled()
     path = root
-    expect(await tdx.refresh()).toEqual({ state: 'ready', path: root })
+    expect(await tdx.refresh()).toEqual({ state: 'ready', path: root, origin: 'user', through: '2024-10-15' })
     expect(tdx.provider.unavailable!('directory')).toBeNull()
     expect(tdx.provider.unavailable!('bars.minute')).toBeNull()
   })
