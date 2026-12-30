@@ -5749,6 +5749,11 @@ msgid "execution.invalid.badOcoGroupId"
 msgstr "ocoGroupId must be a non-empty string of at most 64 characters"
 
 #. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.pairOneSide"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/trade/venue.ts
 msgid "service.okx.trade.noAmendSlice"
 msgstr ""

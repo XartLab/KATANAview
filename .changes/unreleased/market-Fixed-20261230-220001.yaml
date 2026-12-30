@@ -1,0 +1,4 @@
+project: market
+kind: Fixed
+body: "**Binance positions keep their stop loss when an entry fills in pieces.** If the take profit closes the first part and the entry fills further, the new part gets its own take profit and stop loss."
+time: 2026-12-30T22:00:01+08:00
