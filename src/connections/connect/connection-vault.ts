@@ -33,6 +33,9 @@ export const VAULT_ERRORS = [
 ] as const
 export type VaultErrorClass = (typeof VAULT_ERRORS)[number]
 
+/** 「只能看，不能下单」：OKX 自己的一条，别家交易所共用的一条。 */
+const READ_ONLY_NOTES = new Set(['service.okx.readOnlyNote', 'service.exchange.readOnlyNote'])
+
 export type SecretInput = FieldDraft
 
 /** 出错指向的输入（服务按错误映射，#1650）：提供方声明里某一项的 key、环境、网络（IP 白名单、地区）。 */
@@ -258,7 +261,7 @@ export function createConnectionVault(
       const warnings = Array.isArray(reply.json.warnings) ? reply.json.warnings : []
       return {
         ok: true,
-        warnings: strings(warnings.filter((item) => !(isMessage(item) && item.id === 'service.okx.readOnlyNote'))),
+        warnings: strings(warnings.filter((item) => !(isMessage(item) && READ_ONLY_NOTES.has(item.id)))),
       }
     },
     async remove(connection) {

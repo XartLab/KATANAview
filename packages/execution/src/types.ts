@@ -555,6 +555,11 @@ export type Venue = {
   configure: (accountId: string, config: AccountVenueConfig) => void
   /** 场所不接受独立保护腿之间的二选一联动时，预检直接返回该原因。 */
   readonly unsupportedOcoLink?: Message
+  /**
+   * 这个品种不能随单带止盈止损、也不能同时挂一对：返回原因，能就是 null。
+   * 币安现货是这样：手续费从买到的币里扣，按成交量挂的卖单不够卖；一对各冻结一份余额，也挂不上第二张。
+   */
+  readonly noLinkedExits?: (instrument: string) => Message | null
   submit: (order: Checked<VenueOrderIn, 'submit'>, account: Account) => VenueResult
   /** 这张算法单是否正在改价或核实回执（包括同组另一条腿）。 */
   amending?: (orderId: string) => boolean

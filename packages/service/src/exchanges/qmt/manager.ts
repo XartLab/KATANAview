@@ -11,7 +11,7 @@
 import type { ExchangeIdentity } from '@katanaview/execution'
 import { type Message, type Text } from '@katanaview/market/wire/message'
 import { VaultError, type SecretVault } from '../../secrets/vault.ts'
-import type { ExchangeLedgerSink } from '../okx/account/ledger-sink.ts'
+import type { ExchangeLedgerSink } from '../account-sink.ts'
 import { BridgeRequestError, createBridgeClient, type BridgeClient, type BridgeState } from './client.ts'
 import {
   codeOfRef,

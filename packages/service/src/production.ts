@@ -7,7 +7,7 @@
 
 import { join } from 'node:path'
 import type { HistoryCacheControl } from '@katanaview/market/wire/serve'
-import { composeChannels, createConnectionList, type ConnectionListAdmin } from './connection-list.ts'
+import { channelOf, composeChannels, createConnectionList, type ConnectionListAdmin } from './connection-list.ts'
 import { firstAdmin, type ConnectionAdmin, type CredentialAdmin } from './credential-admin.ts'
 import { createSeriesStore, withDaySeries } from './exchanges/ashare/day-series.ts'
 import { createIntradayStore, withIntradaySeries } from './exchanges/ashare/intraday-series.ts'
@@ -24,6 +24,7 @@ import { createDetector } from './exchanges/tdx-local/detect.ts'
 import { createTdxLocal } from './exchanges/tdx-local/index.ts'
 import { createSettings as createTdxSettings } from './exchanges/tdx-local/settings.ts'
 import { BINANCE_SOURCE_ID, binanceAdapter } from './exchanges/binance/index.ts'
+import { createBinanceAccounts } from './exchanges/binance/account/index.ts'
 import { createEngineConnections } from './engines/engine-process.ts'
 import { okxSecretsFrom } from './engines/engine-creds.ts'
 import { createConnectionStore } from './exchanges/okx/account/credentials.ts'
@@ -238,6 +239,20 @@ export function createProductionSources({
     tdxcliUrl: process.env.KATANA_TDXCLI_URL,
     polling: pollingOf(refresh),
   })
+  // 币安账户（#3579）：密钥存保险箱（名字 binance-<id>），场所交给网关；价格用公开行情那边的
+  const binanceAccounts = createBinanceAccounts({
+    vault,
+    network,
+    quotes: (...input) => binance.open(systemClock).subscribeQuotes!(...input),
+    log,
+  })
+  const binance = binanceAdapter({
+    historyCache,
+    network,
+    derivatives,
+    account: binanceAccounts.manager,
+    onReconnect: () => history.reconnected(BINANCE_SOURCE_ID),
+  })
   const external = engineFromEnv(process.env, log, dataDir)
   const sources = createLiveSources({
     custom: mergeAdapterSets(custom, runners.adapters),
@@ -249,12 +264,7 @@ export function createProductionSources({
     onReconnect: () => history.reconnected(OKX_SOURCE_ID),
     // A 股按交易日取的数据集每天存档（#447）：有数据目录才定时存，没有就只在内存里。
     adapters: [
-      binanceAdapter({
-        historyCache,
-        network,
-        derivatives,
-        onReconnect: () => history.reconnected(BINANCE_SOURCE_ID),
-      }),
+      binance,
       // 盘中分钟序列（#2367）包在日序列存档外面：交易时段每分钟存一行，cn.intradaySeries 从它读。
       // 板块盘中轮动的分钟快照（board-intraday.ts）包在外面：它只读 cn.fundFlow，不碰日序列存档。
       // 封板盘口（seal-book.ts）在最外面：只读涨跌停池与目录，五档跟着 ashare 的 depth5 路由。
@@ -289,13 +299,14 @@ export function createProductionSources({
       ? (scope, venues) => {
           const made = createTrading({
             scope,
-            venues: [...venues, ...qmtVenueFactories(qmt)],
+            venues: [...venues, binanceAccounts.venue, ...qmtVenueFactories(qmt)],
             path: join(dataDir, 'trading.sqlite'),
             replayVenues: [BINANCE_SOURCE_ID, OKX_SOURCE_ID],
             // 模拟盘（#1108）：币安、OKX 的逐笔与 A 股腾讯行情
             paperVenues: [BINANCE_SOURCE_ID, OKX_SOURCE_ID, ASHARE_SOURCE_ID],
             log,
           })
+          binanceAccounts.attachLedger(made.reports)
           qmt.attachLedger(made.reports)
           bit.attachLedger(made.reports)
           return made
@@ -321,6 +332,7 @@ export function createProductionSources({
     const notify = engineProcess.running()
     bitMarket.dispose()
     bit.close()
+    binanceAccounts.close()
     qmt.close()
     const closing = engineProcess.close().catch((error: unknown) => {
       log('engine process could not be stopped', error)
@@ -358,7 +370,7 @@ export function createProductionSources({
         inbox: inbox.of(MAIN_PRINCIPAL),
         vault,
         ...(dataDir ? { dataDir } : {}),
-        accounts: accountsOf(account, qmt),
+        accounts: accountsOf(account, binanceAccounts.manager, qmt),
         managedEngine: engineProcess,
         log,
       })
@@ -411,6 +423,7 @@ export function createProductionSources({
     ...createSourceManagement(custom, tokens, venues, systemClock, dataDir),
     connections: composeConnectionAdmin({
       okx: sources.connections,
+      binance: binanceAccounts.admin,
       qmt: createQmtConnectionAdmin(qmt, () => vault.status()),
       bit: bit.admin,
       alpaca: createAlpacaConnectionAdmin(alpaca, () => vault.status()),
@@ -430,6 +443,7 @@ export function createProductionSources({
           disconnect: (id) =>
             qmt.disconnect(id) ?? alpaca.disconnect(id) ?? bit.disconnect(id) ?? account?.disconnect(id) ?? null,
         },
+        channelOf(binanceAccounts),
         engineProcess.channel,
       ),
       detect: createDefaultDetection(log, ['qmt', 'engine', 'tdx-local']).list,

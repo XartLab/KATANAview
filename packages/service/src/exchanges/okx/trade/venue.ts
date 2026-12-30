@@ -25,8 +25,8 @@ import type {
   OkxSliceParams,
   OkxTpSlParams,
   OkxTradeRest,
-  TradeOutcome,
 } from './rest.ts'
+import type { TradeOutcome } from '../../direct.ts'
 
 export type EnvPrices = { mark: Omit<MarkPrices, 'close'>; quotes: Omit<TickerQuotes, 'close'> }
 

@@ -448,10 +448,6 @@ msgstr "CSV, UTF-8 or GBK"
 msgid "OKX 现价"
 msgstr ""
 
-#: src/panels/ledger-tables/SpotSaleFields.tsx
-msgid "OKX 的挂单没读全，可能还有没列出来的卖单。"
-msgstr "Not all resting OKX orders could be read; there may be sell orders not listed here."
-
 #: src/panels/ledger-tables/position-protect.ts
 msgid "一次只能保护一条仓位"
 msgstr "Only one position can be protected at a time"
@@ -564,7 +560,7 @@ msgstr "Trading is locked: closing and reducing positions still go through."
 
 #: src/panels/ledger-tables/position-protect.ts
 msgid "交易所不支持给已有持仓单独加止盈止损，要随开仓单一起带"
-msgstr "The exchange cannot add take profit or stop loss to an existing position; attach them to the entry order instead"
+msgstr ""
 
 #: src/panels/ledger-tables/BookNotes.tsx
 msgid "交易所折算"
@@ -573,6 +569,10 @@ msgstr ""
 #: src/panels/ledger-tables/position-risk.ts
 msgid "交易所没返回"
 msgstr "Not reported by exchange"
+
+#: src/panels/ledger-tables/SpotSaleFields.tsx
+msgid "交易所的挂单没读全，可能还有没列出来的卖单。"
+msgstr "Not all resting orders on the exchange could be read; there may be sell orders not listed here."
 
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "交易所确认收到"
@@ -2553,6 +2553,7 @@ msgid "模拟盘到强平线会自动强平，这个品种没有标记价，按�
 msgstr "Paper positions are liquidated automatically at the liquidation line; this instrument has no mark price, so the last price is used"
 
 #: src/panels/ledger-tables/position-close.ts
+#: src/panels/ledger-tables/position-protect.ts
 msgid "模拟盘账户没连上，现在不能下单"
 msgstr "The demo account is not connected, so orders cannot be placed now"
 
@@ -2658,8 +2659,8 @@ msgid "正在同步账户…"
 msgstr "Syncing accounts…"
 
 #: src/panels/ledger-tables/SpotSaleFields.tsx
-msgid "正在向 OKX 核对能卖多少…"
-msgstr "Checking with OKX how much can be sold…"
+msgid "正在向 {exchange} 核对能卖多少…"
+msgstr ""
 
 #: src/panels/ledger-tables/position-risk.ts
 msgid "正在向服务读保证金"
@@ -3368,8 +3369,8 @@ msgstr "No benchmark close before the start; the benchmark starts from the first
 
 #. placeholder {0}: ask.ccy
 #: src/panels/ledger-tables/SpotSaleFields.tsx
-msgid "超过 OKX 上可用的 {most} {0}"
-msgstr "More than the {most} {0} available on OKX"
+msgid "超过 {exchange} 上可用的 {most} {0}"
+msgstr ""
 
 #: src/panels/ledger-tables/NavBenchmark.tsx
 msgid "超额"
@@ -3401,8 +3402,8 @@ msgstr "ticks"
 #. placeholder {1}: ask.ccy
 #. placeholder {2}: ask.ccy
 #: src/panels/ledger-tables/SpotSaleFields.tsx
-msgid "软件记的是这里买了 {0} {1}，OKX 上可用 {most} {2}，要卖多少？"
-msgstr "Recorded here: {0} {1} bought. Available on OKX: {most} {2}. How much to sell?"
+msgid "软件记的是这里买了 {0} {1}，{exchange} 上可用 {most} {2}，要卖多少？"
+msgstr ""
 
 #: src/panels/ledger-tables/ledger-view.ts
 msgid "过户费"

@@ -6,7 +6,8 @@ import {
   connectionName,
   splitConnections,
   defaultAutoConnect,
-  isOkxPublic,
+  isPublicMarket,
+  accountIdFor,
   needsSecretsFor,
   OKX_PUBLIC_ID,
   newConnection,
@@ -94,6 +95,20 @@ describe('默认连接名：存标记，显示时再翻（#1506）', () => {
   })
 })
 
+it('币安的行情和账户是两种连接：早先存的行情那条 id 是随机的，照样不要密钥', () => {
+  const env = 'live' as const
+  const old = newConnection({ id: 'c0123456789', provider: 'binance', env })
+  const account = newConnection({ id: accountIdFor('binance', 'c0123456789'), provider: 'binance', env })
+  expect([old, newPublicConnection('binance')!, account].map(needsSecretsFor)).toEqual([false, false, true])
+  expect([old, account].map((item) => connectionEnvName(item.provider, env, item.id))).toEqual(['公开', '实盘'])
+  const { trading, market } = splitConnections([old, account])
+  expect(market).toEqual([old])
+  expect(trading).toEqual([{ provider: 'binance', accounts: [account] }])
+  // 实盘账户不自动连，公开行情自动连
+  expect(account.autoConnect).toBe(false)
+  expect(newPublicConnection('binance')!.autoConnect).toBe(true)
+})
+
 describe('OKX 公开行情（不填密钥）', () => {
   const pub = (): Connection => ({
     ...newConnection({ id: OKX_PUBLIC_ID, provider: 'okx', env: 'live', autoConnect: true }),
@@ -101,10 +116,10 @@ describe('OKX 公开行情（不填密钥）', () => {
   })
 
   it('认固定的 id：它不要密钥，同样是 okx 的模拟盘、实盘照旧要', () => {
-    expect(isOkxPublic(pub())).toBe(true)
+    expect(isPublicMarket(pub())).toBe(true)
     expect(needsSecretsFor(pub())).toBe(false)
     expect(needsSecretsFor(okx())).toBe(true)
-    expect(isOkxPublic(okx())).toBe(false)
+    expect(isPublicMarket(okx())).toBe(false)
   })
 
   it('数据源还是 service:okx，开着就进开着的数据源', () => {
@@ -130,7 +145,7 @@ describe('启动时自动连接', () => {
   it('默认值：模拟盘连，带 key 的实盘不连，免 key 的公开行情连', () => {
     expect(defaultAutoConnect('okx', 'demo')).toBe(true)
     expect(defaultAutoConnect('okx', 'live')).toBe(false)
-    expect(defaultAutoConnect('binance', 'live')).toBe(true)
+    expect(defaultAutoConnect('ashare', 'live')).toBe(true)
     expect(newConnection({ id: 'c1', provider: 'okx', env: 'live' }).autoConnect).toBe(false)
   })
 

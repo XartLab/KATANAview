@@ -2255,6 +2255,14 @@ msgstr "合并了 {0} 条"
 msgid "合约"
 msgstr "合约"
 
+#: src/panels/run-center/EstopReport.tsx
+msgid "合约挂单"
+msgstr "合约挂单"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "合约条件单"
+msgstr "合约条件单"
+
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "合计费用"
 msgstr "合计费用"
@@ -5417,12 +5425,12 @@ msgid "没等到页面，没执行"
 msgstr "没等到页面，没执行"
 
 #: src/panels/run-center/EstopReport.tsx
-msgid "没能从 OKX 确认，请到交易所看"
-msgstr "没能从 OKX 确认，请到交易所看"
+msgid "没能从交易所确认，请到交易所看"
+msgstr "没能从交易所确认，请到交易所看"
 
 #: src/panels/run-center/EstopReport.tsx
-msgid "没能从 OKX 确认：{unread}没读到，请到交易所看"
-msgstr "没能从 OKX 确认：{unread}没读到，请到交易所看"
+msgid "没能从交易所确认：{unread}没读到，请到交易所看"
+msgstr "没能从交易所确认：{unread}没读到，请到交易所看"
 
 #. placeholder {0}: result.field ?? result.status
 #: src/panels/run-center/TaskForm.tsx
@@ -5688,6 +5696,10 @@ msgstr "现在的计划价：止损 {nowStop}，止盈 {nowTakeProfit}。"
 #: src/panels/run-center/run-center-model.ts
 msgid "现在连亏 {losses} 笔"
 msgstr "现在连亏 {losses} 笔"
+
+#: src/panels/run-center/EstopReport.tsx
+msgid "现货挂单"
+msgstr "现货挂单"
 
 #: src/panels/run-center/AlertRouting.tsx
 msgid "生效"

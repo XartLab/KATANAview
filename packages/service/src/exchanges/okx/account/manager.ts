@@ -33,6 +33,7 @@ import {
   toOrder,
   toPosition,
 } from './mapping.ts'
+import { type ExchangeLedgerSink } from '../../account-sink.ts'
 import {
   fillsOverlap,
   identityOf,
@@ -42,7 +43,6 @@ import {
   reportedBalances,
   reportedPositions,
   snapshotOf,
-  type ExchangeLedgerSink,
   type FillRound,
   type MetaByRef,
 } from './ledger-sink.ts'
@@ -1552,6 +1552,7 @@ export function createOkxAccountManager(options: OkxAccountManagerOptions): OkxA
       if (ledgerSink || closed) return
       ledgerSink = sink
       sink.addSource({
+        provider: 'okx',
         handOver,
         reread: () => reread?.(),
         ready: () => link === 'live' && trade !== null && directory !== null,

@@ -2,7 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import { Check, Search } from 'lucide-react'
 import { useState } from 'react'
-import { isTradingProvider, OKX_PUBLIC_ID } from '../../connections/connect/connection'
+import { isTradingProvider, providerName, PUBLIC_PICKS } from '../../connections/connect/connection'
 import { CUSTOM_PROVIDER, type ProviderChoice } from '../../connections/connect/connection-list'
 import type { Detected } from '../../connections/sources/detected'
 import { TextInput } from '../../ui/TextInput'
@@ -14,11 +14,11 @@ import { PAPER, ProviderMark } from './ProviderMark'
 /** 添加的是哪一块。 */
 export type PickKind = 'account' | 'market'
 
-const ACCOUNT = ['okx', 'qmt', PAPER] as const
+const ACCOUNT = ['okx', 'binance', 'qmt', PAPER] as const
 const MARKET = {
-  crypto: [OKX_PUBLIC_ID, 'binance'],
+  crypto: Object.keys(PUBLIC_PICKS),
   us: ['alpaca', 'bit'],
-} as const
+}
 
 // 都归「A 股数据」那一行管。
 const ASHARE = new Set(['ashare', 'tdx-local'])
@@ -46,17 +46,21 @@ export function ProviderPicker({
   const { t } = useLingui()
   const [query, setQuery] = useState('')
   const account = kind === 'account'
-  // OKX 在行情这一块是它自带的行情，不是账户：换成那条固定连接的 id。
+  // 交易所在行情这一块是它自带的行情，不是账户：各有一格（PUBLIC_PICKS）。
   const known = providers.filter((item) => isTradingProvider(item.id) === account && !ASHARE.has(item.id))
   const all: ProviderChoice[] = account
     ? [...known, { id: PAPER, name: t`本机模拟` }]
-    : [{ id: OKX_PUBLIC_ID, name: 'OKX' }, ...known, ...(custom ? [{ id: CUSTOM_PROVIDER, name: t`自定义 API` }] : [])]
+    : [
+        ...Object.entries(PUBLIC_PICKS).map(([id, provider]) => ({ id, name: providerName(provider) })),
+        ...known,
+        ...(custom ? [{ id: CUSTOM_PROVIDER, name: t`自定义 API` }] : []),
+      ]
   const word = query.trim().toLowerCase()
   const shown = all.filter((item) => item.name.toLowerCase().includes(word) || item.id.includes(word))
   const of = (ids: readonly string[]) => ids.flatMap((id) => shown.find((item) => item.id === id) ?? [])
   const groups = (
     account
-      ? // 现在只有三家，不分组；多了再按市场分。
+      ? // 现在只有四家，不分组；多了再按市场分。
         [{ title: null, items: of(ACCOUNT) }]
       : [
           { title: t`加密`, items: of(MARKET.crypto) },
@@ -66,37 +70,42 @@ export function ProviderPicker({
   const listed = new Set<string>(account ? ACCOUNT : Object.values(MARKET).flat())
   const rest = shown.filter((item) => !listed.has(item.id))
   const here = account ? found.filter((item) => isTradingProvider(item.provider)) : []
+  // 摆在最前面的只有能选的那几家（QMT）；别的（策略引擎）跟它自己那一格一样收在「其他」里。
+  const ahead = here.filter((item) => listed.has(item.provider))
+  const tucked = here.filter((item) => !listed.has(item.provider))
   const nameOf = (id: string) => providers.find((item) => item.id === id)?.name ?? id
   const tiles = (items: readonly ProviderChoice[]) => (
     <div className="kc-conn-tiles">
       {items.map((item) => (
         <button type="button" className="kc-conn-tile" key={item.id} onClick={() => onPick(item.id)}>
-          <ProviderMark provider={item.id === OKX_PUBLIC_ID ? 'okx' : item.id} size={44} />
+          <ProviderMark provider={PUBLIC_PICKS[item.id] ?? item.id} size={44} />
           <span>{item.name}</span>
           {added.includes(item.id) && <Check className="kc-conn-tile-on" role="img" aria-label={t`已添加`} />}
         </button>
       ))}
     </div>
   )
+  const foundList = (items: readonly Detected[]) =>
+    items.length > 0 && (
+      <section>
+        <h3>{t`在这台电脑上找到了`}</h3>
+        <div className="kc-conn-found">
+          {items.map((item) => (
+            <button type="button" className="kc-conn-found-item" key={item.provider} onClick={() => onFound(item)}>
+              <ProviderMark provider={item.provider} size={32} />
+              <span>
+                <b>{nameOf(item.provider)}</b>
+                <small title={item.summary}>{item.summary}</small>
+              </span>
+              <span className="kc-conn-found-go">{t({ message: '连接', context: 'verb' })}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+    )
   return (
     <div className="kc-conn-pick" role="group" aria-label={t`选一个提供方`}>
-      {here.length > 0 && (
-        <section>
-          <h3>{t`在这台电脑上找到了`}</h3>
-          <div className="kc-conn-found">
-            {here.map((item) => (
-              <button type="button" className="kc-conn-found-item" key={item.provider} onClick={() => onFound(item)}>
-                <ProviderMark provider={item.provider} size={32} />
-                <span>
-                  <b>{nameOf(item.provider)}</b>
-                  <small title={item.summary}>{item.summary}</small>
-                </span>
-                <span className="kc-conn-found-go">{t({ message: '连接', context: 'verb' })}</span>
-              </button>
-            ))}
-          </div>
-        </section>
-      )}
+      {foundList(ahead)}
       {!account && (
         <span className="kc-conn-search">
           <Search aria-hidden="true" />
@@ -118,6 +127,7 @@ export function ProviderPicker({
         (word === '' ? (
           <details className="kc-conn-extra kc-conn-rest">
             <summary>{t`其他`}</summary>
+            {foundList(tucked)}
             {tiles(rest)}
           </details>
         ) : (

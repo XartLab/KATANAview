@@ -129,7 +129,7 @@ describe('先清队，再办事', () => {
     expect(okx.events).toHaveLength(4)
     expect(okx.opening()).toEqual([])
     expect(result).toMatchObject({ ok: true, alreadyLocked: false, positions: [{ qty: '301' }], failed: [] })
-    expect(result.okxUnconfirmed).toBeUndefined()
+    expect(result.exchangeUnconfirmed).toBeUndefined()
     expect((result.requested as unknown[]).length + (result.canceled as unknown[]).length).toBe(3)
   })
 
@@ -159,7 +159,7 @@ describe('先清队，再办事', () => {
     const result = await s.request('risk.estop')
     expect(okx.opening()).toEqual([])
     expect(result).toMatchObject({ ok: true, canceled: [{ id: 'E1', instrument: INLINE_REF, side: 'buy' }] })
-    expect(result.okxUnconfirmed).toBeUndefined()
+    expect(result.exchangeUnconfirmed).toBeUndefined()
     vi.restoreAllMocks()
     s.link('down')
     s.link('up')
@@ -304,7 +304,7 @@ describe('目录一直读不到，交易所上又有很多成交', () => {
     expect(await s.booked()).toBe(501)
     const result = await s.request('risk.estop')
     expect(result).toMatchObject({ positions: [{ qty: '501' }] })
-    expect(result.okxUnconfirmed).toBeUndefined()
+    expect(result.exchangeUnconfirmed).toBeUndefined()
     expect(okx.position()).toBe(501)
   }
 
@@ -440,7 +440,7 @@ describe('台账可能是错的时候', () => {
     expect(cancels(okx)).toEqual([])
     expect(okx.resting().map((order) => order.ordId)).toEqual([stop])
     expect(result).toMatchObject({ ok: true, positions: [{ qty: '-2' }], kept: [{ side: 'buy', qty: '2' }] })
-    expect(result.okxUnconfirmed).toBeUndefined()
+    expect(result.exchangeUnconfirmed).toBeUndefined()
   }
 
   it('反手的成交连着两次没落盘：交易所是空仓 2 张，买入止损护着它，急停不撤', async () => {
@@ -594,7 +594,7 @@ describe('台账可能是错的时候', () => {
       s.request('risk.estop'),
       s.request('position.close', { account: account(s).id, instrument: INLINE_REF }),
     ])
-    expect(result).toMatchObject({ ok: true, okxUnconfirmed: true })
+    expect(result).toMatchObject({ ok: true, exchangeUnconfirmed: true })
     expect(cancels(okx)).toEqual([`cancel ${buy}`])
     expect(okx.resting().map((order) => order.ordId)).toEqual([stop])
     expect(closed).toMatchObject({ ok: false, message: { id: 'service.trading.okxNotConfirmed' } })
@@ -1253,7 +1253,12 @@ describe('急停：漏读一类、撤了止盈都要写明', () => {
       await settle(okx, s)
       okx.algosDown.add(kind)
       const result = await s.request('risk.estop')
-      expect(result).toMatchObject({ ok: true, okxUnconfirmed: true, okxUnread: [kind], canceled: [{ side: 'buy' }] })
+      expect(result).toMatchObject({
+        ok: true,
+        exchangeUnconfirmed: true,
+        exchangeUnread: [kind],
+        canceled: [{ side: 'buy' }],
+      })
       expect(okx.events.filter((event) => event.startsWith('cancel '))).toEqual([`cancel ${buy}`])
     },
     30_000,
@@ -1331,7 +1336,7 @@ describe('急停：发给 OKX 的撤单正好是会开仓、加仓的', () => {
           .sort(),
       ).toEqual(keep.sort())
       expect(result).toMatchObject({ ok: true, failed: [] })
-      expect(result.okxUnconfirmed).toBeUndefined()
+      expect(result.exchangeUnconfirmed).toBeUndefined()
       expect((result.positions as { qty: string }[]).map((row) => Number(row.qty))).toEqual(size === 0 ? [] : [size])
       expect(result.kept as unknown[]).toHaveLength(keep.length)
       expect(await s.request('lock.set', { locked: true })).toBeDefined()

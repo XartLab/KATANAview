@@ -56,7 +56,7 @@ import {
   type ClosePreview,
   type HeldBook,
   type SpotSale,
-  type OkxUnreadPart,
+  type ExchangeUnreadPart,
   type EstopResult,
   type TradingCall,
   type TradingEventName,
@@ -83,17 +83,19 @@ import {
   type Ledger,
   type Order,
   type ReconcileRun,
+  isDirectExchange,
+  type DirectExchange,
 } from '@katanaview/ledger'
-import type { ExchangeLedgerSink, ReportSource } from '../exchanges/okx/account/ledger-sink.ts'
+import type { ExchangeLedgerSink, ReportSource } from '../exchanges/account-sink.ts'
 import type {
   DirectClear,
   DirectLook,
   DirectOrder,
   DirectPending,
   DirectPosition,
-  OkxDirect,
-} from '../exchanges/okx/trade/direct.ts'
-import type { TradeOutcome } from '../exchanges/okx/trade/rest.ts'
+  ExchangeDirect,
+  TradeOutcome,
+} from '../exchanges/direct.ts'
 import { INTENT_TTL_MS, openTradingStore, type StoreStatus, type TradingStore } from './store.ts'
 import { ashareSpecFor } from '../exchanges/qmt/spec.ts'
 import { createLimitUp, type LimitUp, type LimitUpFresh } from './limit-up.ts'
@@ -613,7 +615,7 @@ export function createTrading(options: TradingOptions): Trading {
   const lost = new Set<string>()
   function lose(identity: ExchangeIdentity) {
     lost.add(refOf(identity))
-    if (identity.provider === 'okx') for (const source of sources) source.reread()
+    for (const source of sourcesOf(identity.ref)) source.reread()
   }
   const refOf = (identity: ExchangeIdentity) => `${identity.provider}:${identity.ref}`
   function writeQueued() {
@@ -676,7 +678,17 @@ export function createTrading(options: TradingOptions): Trading {
             const ok = gateway && !closed && store.status().state === 'ok'
             const state = ok ? gateway!.reports.fillsState(identity, keys) : null
             const ref = refOf(identity)
-            resolve(state && { ...state, unread: state.unread || lost.has(ref) })
+            if (!state) return resolve(null)
+            const { open } = state.instruments
+            resolve({
+              ...state,
+              instruments: {
+                ...state.instruments,
+                // 还没发给交易所的（等入场单成交的止盈止损、反手的后一半）、正在核实的，不能拿去问「还在不在」
+                open: open.filter(({ order }) => !gateway!.isStaged(order.id) && !unverifiedIds.has(order.id)),
+              },
+              unread: state.unread || lost.has(ref),
+            })
           },
         }),
       ),
@@ -949,24 +961,31 @@ export function createTrading(options: TradingOptions): Trading {
   }
   const NOT_CONFIRMED: Message = /*i18n*/ {
     id: 'service.trading.okxNotConfirmed',
-    message: '没能从 OKX 确认，请到交易所看',
+    message: '没能从交易所确认，请到交易所看',
+  }
+  const LIVE_CLOSED: Message = /*i18n*/ {
+    id: 'service.trading.liveClosed',
+    message: '实盘账户的下单还没接，没有发出去',
   }
   /** 直接问 OKX 的口子：这个账户的密钥正接着就有，不管推送连没连着。模拟盘、回放、A 股账户没有，照台账办。 */
-  const directOf = (account: Account | undefined): OkxDirect | null => {
-    return account?.external?.provider === 'okx' ? directByRef(account.external.ref) : null
+  const directOf = (account: Account | undefined): ExchangeDirect | null => {
+    return isDirectExchange(account?.external?.provider) ? directByRef(account!.external!.ref) : null
   }
-  const directByRef = (ref: string): OkxDirect | null => {
-    for (const source of sources) {
+  /** 管这个账户的来源：只认同一家交易所的，uid 碰巧一样的别家账户也不会串。 */
+  const sourcesOf = (ref: string) => [...sources].filter((source) => ref.startsWith(`${source.provider}:`))
+  const directByRef = (ref: string): ExchangeDirect | null => {
+    for (const source of sourcesOf(ref)) {
       const found = source.direct(ref)
       if (found) return found
     }
     return null
   }
   /** 正常下单的路通着：账户通道连着、品种目录读到了。 */
-  /** 问的是某个 OKX 账户时只看它自己那条路：别的账户断着不挡它。 */
-  const okxReady = (account: Account | undefined) => {
-    const ref = account?.external?.provider === 'okx' ? account.external.ref : undefined
-    return [...sources].every((source) => source.ready(ref))
+  /** 只看这个账户自己那条路：别的账户、别家交易所断着不挡它。 */
+  const exchangeReady = (account: Account | undefined) => {
+    const ref = isDirectExchange(account?.external?.provider) ? account!.external!.ref : undefined
+    const owners = ref === undefined ? [] : sourcesOf(ref)
+    return owners.length > 0 && owners.every((source) => source.ready(ref))
   }
   /** 发给交易所、还没回话的单，等它们有结果：一次急停总共最多等 IN_FLIGHT_MS。返回这一次等没等过。 */
   function inFlight(account: string): () => Promise<boolean> {
@@ -1036,7 +1055,7 @@ export function createTrading(options: TradingOptions): Trading {
       gate().reports.update(
         {
           ...account.external!,
-          provider: 'okx',
+          provider: account.external!.provider as DirectExchange,
           env: account.source === 'sim' ? 'demo' : 'live',
           name: account.name,
           currency: account.currency,
@@ -1046,20 +1065,20 @@ export function createTrading(options: TradingOptions): Trading {
     )
   }
   /** 直接在交易所那边清：读挂单和仓位、撤、再读。读不到就退回台账，只撤明确是开仓的普通单，止损一张不动。 */
-  async function clearAtOkx(account: Account, direct: OkxDirect): Promise<EstopDirect> {
+  async function clearAtExchange(account: Account, direct: ExchangeDirect): Promise<EstopDirect> {
     const parents = ordersOf(account.id).filter((order) => order.slice && isLive(order))
     const localAlgos = new Set<string>()
     const refused = new Map<string, Text | null>()
     for (const order of parents) {
       const result = gate().cancel(order.id, 'ui')
       refused.set(order.id, result.ok ? null : result.message)
-      // 网关没发出去的（推送断着）不算接管，留给下面直接问 OKX 的那一步撤
+      // 网关没发出去的（推送断着）不算接管，留给下面直接问交易所的那一步撤
       if (!result.ok) continue
       localAlgos.add(clientOrderIdOf(order.id))
       if (order.exchangeOrderId) localAlgos.add(order.exchangeOrderId)
     }
     const report = await direct.clear(inFlight(account.id), localAlgos).catch((error: unknown) => {
-      log('急停直接问 OKX 出错', error)
+      log('急停直接问交易所出错', error)
       return null
     })
     bookAlgos(account.id, report?.canceled ?? [])
@@ -1098,7 +1117,7 @@ export function createTrading(options: TradingOptions): Trading {
     return { account, report, fallback }
   }
 
-  const ALL_UNREAD: readonly OkxUnreadPart[] = ['orders', 'positions']
+  const ALL_UNREAD: readonly ExchangeUnreadPart[] = ['orders', 'positions']
   const estops = new Map<string, Promise<unknown>>()
   const estopping = new Map<string, Promise<unknown>>()
   /**
@@ -1133,17 +1152,18 @@ export function createTrading(options: TradingOptions): Trading {
           ) ?? [],
       ),
     )
-    const atOkx = accounts.flatMap((account) => {
+    const atExchange = accounts.flatMap((account) => {
       const direct = directOf(account)
-      return direct ? [{ account, done: clearAtOkx(account, direct) }] : []
+      return direct ? [{ account, done: clearAtExchange(account, direct) }] : []
     })
     const asked: EstopAsked = new Map()
-    const viaLedger = accounts.filter((account) => !atOkx.some((item) => item.account === account))
-    for (const { account } of atOkx) attempt('estop: cannot drop unsent orders', () => gate().dropStaged(account.id))
+    const viaLedger = accounts.filter((account) => !atExchange.some((item) => item.account === account))
+    for (const { account } of atExchange)
+      attempt('estop: cannot drop unsent orders', () => gate().dropStaged(account.id))
     const local = (account: Account) => account.source === 'paper' || account.source === 'replay'
     for (const account of viaLedger.sort((a, b) => Number(local(a)) - Number(local(b))))
       attempt('estop: cannot cancel from the ledger', () => cancelOpening(account, asked))
-    const done = Promise.all(atOkx.map((item) => item.done))
+    const done = Promise.all(atExchange.map((item) => item.done))
       .then((cleared) => {
         const build = () => estop(cid, asked, alreadyLocked, seen, viaLedger, cleared)
         const saved = runWrite('risk.estop', params, build) as EstopResult
@@ -1155,7 +1175,7 @@ export function createTrading(options: TradingOptions): Trading {
       .finally(() => estops.delete(cid))
     estops.set(cid, done)
     // 急停办完以前，这些账户的平仓等着
-    for (const { account } of atOkx) {
+    for (const { account } of atExchange) {
       const before = estopping.get(account.id)
       const all = Promise.allSettled([before, done]).then(() => {
         if (estopping.get(account.id) === all) estopping.delete(account.id)
@@ -1176,7 +1196,7 @@ export function createTrading(options: TradingOptions): Trading {
     alreadyLocked: boolean,
     seen: ReadonlySet<string>,
     viaLedger: readonly Account[],
-    atOkx: readonly EstopDirect[],
+    atExchange: readonly EstopDirect[],
   ): EstopResult {
     const live = isLive
     const view = (order: Order): EstopOrder => ({
@@ -1237,7 +1257,7 @@ export function createTrading(options: TradingOptions): Trading {
       }
       addHeld(held())
     }
-    for (const { account, report, fallback } of atOkx) {
+    for (const { account, report, fallback } of atExchange) {
       const all = ordersOf(account.id)
       const told = new Set<string>()
       /** 交易所的一行写成清单里的行：台账里有就用台账的，没有就照交易所报的。 */
@@ -1310,10 +1330,10 @@ export function createTrading(options: TradingOptions): Trading {
         )
         if (against && order.type === 'limit') list[index] = { ...order, closing: true }
       }
-    const unread = [...new Set(atOkx.flatMap(({ report }) => report?.missed ?? ALL_UNREAD))]
+    const unread = [...new Set(atExchange.flatMap(({ report }) => report?.missed ?? ALL_UNREAD))]
     const unconfirmed =
       unread.length > 0 ||
-      viaLedger.some((account) => account.external?.provider === 'okx' && account.venue?.link !== 'connected')
+      viaLedger.some((account) => isDirectExchange(account.external?.provider) && account.venue?.link !== 'connected')
     return {
       ok: true,
       id,
@@ -1326,8 +1346,8 @@ export function createTrading(options: TradingOptions): Trading {
       kept,
       failed,
       positions,
-      ...(unconfirmed ? { okxUnconfirmed: true as const } : {}),
-      ...(unread.length > 0 ? { okxUnread: unread } : {}),
+      ...(unconfirmed ? { exchangeUnconfirmed: true as const } : {}),
+      ...(unread.length > 0 ? { exchangeUnread: unread } : {}),
     }
   }
 
@@ -1345,7 +1365,7 @@ export function createTrading(options: TradingOptions): Trading {
       'venue',
       /*i18n*/ {
         id: 'service.trading.okxRefusedClose',
-        message: 'OKX 拒了平仓单：{code} {detail}',
+        message: '交易所拒了平仓单：{code} {detail}',
         values: { code: outcome.code, detail: outcome.message },
       },
     )
@@ -1387,7 +1407,7 @@ export function createTrading(options: TradingOptions): Trading {
   /** 做这一步的时候存储坏了：单已经发到 OKX，本机没有记录。 */
   const UNRECORDED: Message = /*i18n*/ {
     id: 'service.trading.sentUnrecorded',
-    message: '已发到 OKX，本机没记下来',
+    message: '已发到交易所，本机没记下来',
   }
   const SENT: Message = /*i18n*/ { id: 'service.trading.closeSent', message: '平仓单已发' }
   const joined = (notes: readonly Message[]): Message =>
@@ -1446,7 +1466,7 @@ export function createTrading(options: TradingOptions): Trading {
     ...(look.missed.length > 0 ? { unread: true as const } : {}),
   })
   /** 现货平仓要问人的：本机记着买了多少、OKX 上能卖多少、这个币种挂着哪些卖单。读不到 OKX 是 null。 */
-  async function spotAsk(direct: OkxDirect, accountId: string, instrument: string) {
+  async function spotAsk(direct: ExchangeDirect, accountId: string, instrument: string) {
     const [spot, look] = await Promise.all([direct.spot(instrument), direct.look()])
     if (!spot) return null
     const ours = heldOf(accountId).find((row) => row.instrument === instrument)
@@ -1473,7 +1493,7 @@ export function createTrading(options: TradingOptions): Trading {
       tied: canon(tied.gt(0) ? tied : dec('0')),
       orders: sells.map((order) => closeOrderOf(accountId, order)),
       ...(look.missed.length > 0 ? { unread: true as const } : {}),
-      sure: linked && okxReady(estopAccounts().find((item) => item.id === accountId)) && !fillsUnread(accountId),
+      sure: linked && exchangeReady(estopAccounts().find((item) => item.id === accountId)) && !fillsUnread(accountId),
     }
     return { ask, sells }
   }
@@ -1616,7 +1636,7 @@ export function createTrading(options: TradingOptions): Trading {
       })
       return null
     }
-    async function plan(direct: OkxDirect, target: CloseTarget): Promise<ClosePlan> {
+    async function plan(direct: ExchangeDirect, target: CloseTarget): Promise<ClosePlan> {
       const { accountId, instrument, books } = target
       const claimed = claims.get(keyOf(accountId, instrument))!
       const refuse = (result: TradingResult): ClosePlan => ({ run: () => result, sent: result })
@@ -1772,7 +1792,7 @@ export function createTrading(options: TradingOptions): Trading {
         look = await direct.look()
         ;({ all, rows } = pick(look))
         const gone = before.filter(
-          (order) => !look.missed.includes(order.live.part) && !look.orders.some((item) => item.key === order.key),
+          (order) => !look.missed.includes(order.part) && !look.orders.some((item) => item.key === order.key),
         )
         cleared.push(...gone)
         bookAlgos(accountId, gone)
@@ -1819,7 +1839,7 @@ export function createTrading(options: TradingOptions): Trading {
         const hanging = async () => {
           const now = await direct.look()
           return guards.filter(
-            (order) => now.missed.includes(order.live.part) || now.orders.some((item) => item.key === order.key),
+            (order) => now.missed.includes(order.part) || now.orders.some((item) => item.key === order.key),
           )
         }
         const left = await hanging()
@@ -1858,7 +1878,7 @@ export function createTrading(options: TradingOptions): Trading {
             ? [
                 /*i18n*/ {
                   id: 'service.trading.ordersUnread',
-                  message: 'OKX 的挂单没读全，可能还有没撤掉的，成交后会重新开仓',
+                  message: '交易所的挂单没读全，可能还有没撤掉的，成交后会重新开仓',
                 },
               ]
             : []),
@@ -1904,7 +1924,7 @@ export function createTrading(options: TradingOptions): Trading {
         return { run: () => result, sent: result, tidy: async () => once }
       }
       const holder = estopAccounts().find((item) => item.id === accountId)
-      if (partly || down || !okxReady(holder) || rows.some((row) => row.qty === null)) {
+      if (partly || down || !exchangeReady(holder) || rows.some((row) => row.qty === null)) {
         const result = withCleared(rows.length === 0 ? none : await sendAll(rows), cleared)
         return { run: () => result, sent: result, tidy: () => tidy(current) }
       }
@@ -1927,11 +1947,17 @@ export function createTrading(options: TradingOptions): Trading {
       const accounts = attempt('cannot read accounts', () => estopAccounts()) ?? []
       await Promise.all(
         [...merged].map(async ([key, target]) => {
+          const holder = accounts.find((item) => item.id === target.accountId)
           const direct =
-            directOf(accounts.find((item) => item.id === target.accountId)) ??
+            directOf(holder) ??
             // 台账读不出来：照请求里交易所那边的编号找
             (accounts.length === 0 && target.ref ? directByRef(target.ref) : null)
           if (!direct) return
+          // 实盘账户没有场所，下不了单；部分平仓、断线平仓是直接发的，不经网关那道检查，在这里一样拦住
+          if (holder ? holder.source === 'live' : target.ref?.endsWith(':live')) {
+            const blocked = reject('venue', LIVE_CLOSED)
+            return void plans.set(key, { run: () => blocked, sent: blocked })
+          }
           const taken = await claim(target.accountId, key)
           plans.set(key, taken ? { run: () => taken, sent: taken } : await plan(direct, target))
         }),

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { SourceInfo } from '@katanaview/market/wire/protocol'
 import { describe, expect, it } from 'vite-plus/test'
-import { newConnection, type Connection } from './connection'
+import { accountIdFor, newConnection, type Connection } from './connection'
 import { describeConnection, type ConnectionChannels, type ConnectionContext } from './connection-state'
 import { bucketOf, summarizeConnections } from './connection-summary'
 import type { ServerConnection } from './connection-vault'
@@ -42,6 +42,13 @@ const summarize = (items: [Connection, Partial<ConnectionContext>?][]) =>
 const failure = { category: 'region', text: '451' } as const
 
 describe('状态药丸的汇总', () => {
+  it('同时连着币安行情和币安实盘账户时，行情那条注明是行情', () => {
+    const market = pub('c0123456789')
+    const live = pub(accountIdFor('binance', 'c1'), { env: 'live' })
+    expect(summarize([[market], [live]]).rows.map((row) => row.name)).toEqual(['币安 行情', '币安'])
+    expect(summarize([[market]]).rows[0].name).toBe('币安')
+  })
+
   it('两条 OKX 只订公开行情且没有保存密钥，标明仅行情，账户仍未配置', () => {
     const view = summarize([
       [pub('binance')],
