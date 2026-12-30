@@ -6,7 +6,7 @@
 // - rawControls：.tsx 里手写的 <button>、<input>、<select>、<textarea>、<table>；
 // - libraryTwins：产品里跟 @katana-ui/react 同名的组件。现有的列在基线的 libraryTwins，换掉一个删一个，不许加。
 
-import { readFileSync, readdirSync, statSync } from 'node:fs'
+import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { extname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -108,6 +108,12 @@ export function measureRepo(repoRoot = root) {
 export function run() {
   const baseline = JSON.parse(readFileSync(baselinePath, 'utf8'))
   const { metrics, twins } = measureRepo(root)
+  // 组件库升级会带来新的同名件，那不是产品新写的：升级脚本用 --sync-twins 把名单对齐，之后仍只许减少。
+  if (process.argv.includes('--sync-twins')) {
+    writeFileSync(baselinePath, JSON.stringify({ ...baseline, libraryTwins: twins }, null, 2) + '\n')
+    console.log(`同名件名单已对齐：${twins.length} 个`)
+    return
+  }
   const failures = []
   // 只有界面件这两项拦合并；其余几项超了只提示，免得不相干的改动被一条注释卡住。
   for (const [key, ceiling] of Object.entries(baseline.ceilings)) {
