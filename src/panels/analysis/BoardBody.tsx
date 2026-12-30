@@ -66,6 +66,18 @@ const MIN_PUSHED_PX = 1257
 /** 自己要用 Esc 的地方：输入框、组件库、点开了下拉或弹层的按钮。 */
 const OWN_ESCAPE = 'input, textarea, select, .kc-board-library, [aria-haspopup][aria-expanded="true"]'
 
+/**
+ * 拖格子时 react-draggable 往页头塞一条 `*::selection`，再给 body 换类名：拖起、放下各把整页样式重算一遍（实测一次约 90 毫秒）。
+ * 它认这个 id，已经有了就不塞；拖的时候不选中字由 board.css 的 user-select 管。
+ */
+const DRAG_STYLE_ID = 'react-draggable-style-el'
+function holdDragStyle() {
+  if (document.getElementById(DRAG_STYLE_ID)) return
+  const style = document.createElement('style')
+  style.id = DRAG_STYLE_ID
+  document.head.append(style)
+}
+
 export function BoardBody({ ctx }: { ctx: PanelContext }) {
   const { t, i18n } = useLingui()
   const id = ctx.instance.id
@@ -123,6 +135,9 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
   useLayoutEffect(() => {
     latest.current = { board, dispatch: ctx.dispatch, edit: editable }
   })
+  useEffect(() => {
+    if (editable) holdDragStyle()
+  }, [editable])
   const layout: Layout = useMemo(() => {
     if (!board || !fit) return []
     const byId = new Map(board.tiles.map((tile) => [tile.id, tile]))

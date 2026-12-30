@@ -116,7 +116,14 @@ export type TradesRequest = {
 export type DepthLevel = { price: number; amount: number }
 
 /** 盘口更新。snapshot 为 true 是整本（先清空再填），否则只含变了的价位。两侧都不保证顺序。 */
-export type DepthUpdate = { time: number; snapshot: boolean; bids: DepthLevel[]; asks: DepthLevel[] }
+export type DepthUpdate = {
+  time: number
+  snapshot: boolean
+  bids: DepthLevel[]
+  asks: DepthLevel[]
+  /** 可选的同批委托事件。整本时从空队列重建，后续按 seq 推进。 */
+  orderEvents?: OrderEvent[]
+}
 
 /** 某一刻的整本（合并、截档之后）。bids 从高到低，asks 从低到高；空档不给。 */
 export type DepthSnapshot = { time: number; bids: DepthLevel[]; asks: DepthLevel[] }
@@ -236,7 +243,7 @@ export type Datafeed = {
    * 返回取消订阅函数。数据源没有盘口就不提供。
    */
   subscribeDepth?(
-    request: { symbol: string },
+    request: { symbol: string; withOrders?: boolean; paperAccount?: string },
     onDepth: (update: DepthUpdate) => void,
     onStatus?: FeedStatusListener,
   ): () => void

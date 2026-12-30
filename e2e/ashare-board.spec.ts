@@ -4,6 +4,7 @@ import { fillDateTime } from './date-time-input'
 import { openApp } from './enter-app'
 import { laneClient, type Lane } from './lanes'
 import { APP_ORIGIN, SERVICE_URL } from './local-service-support'
+import { newFromTemplate } from './new-from-template'
 
 // 每格要等自己的首次取数，几条测试一起跑、机器忙时常超过默认的 5 秒：整份文件统一等到 30 秒，不逐行补。
 const expect = baseExpect.configure({ timeout: 30_000 })
@@ -41,9 +42,7 @@ async function connect(page: Page) {
 
 async function openBoard(page: Page, template = 'A 股复盘') {
   await connect(page)
-  await page.getByRole('button', { name: '新建', exact: true }).click()
-  await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
-  await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: template }).click()
+  await newFromTemplate(page, template)
 }
 
 /**
@@ -346,14 +345,19 @@ test('从模板新建「题材涨停」：预测成交带口径，题材卡与�
   expect(sealedWidth).toBeGreaterThan(20)
 
   // 搜「模拟题材 B」：只有模拟沪主板的涨停原因里有它，瀑布只剩它一根条，计数写「筛出 1 / 3」。
+  // 搜之前鼠标先停在第一行（另一只票）：那一行被筛掉、新行补到鼠标下面，鼠标没动，小卡也要换成新行的（#3667）。
+  const hover = page.locator('.kc-an-hovercard')
+  await expect(rows.first()).not.toHaveAttribute('data-code', '605990.XSHG')
+  await rows.first().hover()
+  await expect(hover).toContainText('首封')
   await desk.getByRole('searchbox', { name: '搜涨停' }).fill('模拟题材 B')
   await expect(rows).toHaveCount(1)
   await expect(rows.first()).toHaveAttribute('data-code', '605990.XSHG')
   await expect(desk.locator('[data-slot="limit-desk-count"]')).toHaveText('筛出 1 / 3')
 
   // 悬停那根条：小卡写题材、首封与最后封板的钟点、封单额。
+  await expect(hover).toContainText('605990.XSHG')
   await rows.first().hover()
-  const hover = page.locator('.kc-an-hovercard')
   await expect(hover).toContainText('首封')
   await expect(hover).toContainText(/09:30:00/)
   await expect(hover).toContainText(/封单额\s*[\d.,]+[万亿]/)
@@ -510,6 +514,20 @@ test('看板换画法：涨停池表格换成条形榜再换回，刷新后保�
   await expect(page.getByRole('menuitemradio', { name: '贡献条' })).toHaveCount(0)
   await page.getByRole('menuitemradio', { name: '矩形树' }).click()
   await expect(pool.locator('[role="columnheader"]')).toHaveCount(0)
+  // 停得住：矩形树按自己的高定画不画控件，高要是由内容撑的，每帧都在拆了重画。
+  await expect(pool.locator('.k-mheat-cell').first()).toBeVisible()
+  const churn = await pool.evaluate(async (tile) => {
+    let changes = 0
+    const watch = new MutationObserver((records) => (changes += records.length))
+    watch.observe(tile, { childList: true, subtree: true })
+    for (let frame = 0; frame < 30; frame++) await new Promise(requestAnimationFrame)
+    watch.disconnect()
+    return changes
+  })
+  expect(churn).toBeLessThan(30)
+  // 矮格子只画图，控件放大了才有。
+  await pool.hover()
+  await pool.getByRole('button', { name: '放大「涨停池」' }).click()
   const sizes = pool.getByRole('combobox', { name: '大小来自' })
   await expect(sizes).toBeVisible()
   await expect(sizes).toHaveText(/成交额/)
@@ -518,6 +536,7 @@ test('看板换画法：涨停池表格换成条形榜再换回，刷新后保�
   await expect(sizeOptions.filter({ hasText: '成交额' })).toHaveCount(1)
   await expect(sizeOptions.filter({ hasText: /现价|价格/ })).toHaveCount(0)
   await page.keyboard.press('Escape')
+  await pool.getByRole('button', { name: '还原「涨停池」' }).click()
   await choose(pool, '涨停池', '表格（默认）')
   await expect(pool.locator('[role="columnheader"]').first()).toBeVisible()
 
@@ -590,11 +609,12 @@ test('从模板新建「选股分析」：三格都接上，历史牛股跟百�
 
   // 「情绪恐贪」里的恐贪指数接上了（#2483，#2679 改成按历史校准）：三格都在主位，读数是 0 到 100 的数，底下没有「还没接上」。
   await page.getByRole('button', { name: '新建', exact: true }).click()
-  await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
-  const menu = page.getByRole('menu', { name: '从模板新建' })
-  await expect(menu.getByRole('menuitem', { name: '基金与 ETF' })).toHaveCount(0)
-  await expect(menu.getByText('A 股 · 实用工具')).toHaveCount(0)
-  await menu.getByRole('menuitem', { name: '情绪恐贪' }).click()
+  await page.getByRole('menuitem', { name: '从模板新建…' }).click()
+  const library = page.getByRole('dialog', { name: '模板库' })
+  const cards = library.getByRole('list', { name: '模板' })
+  await expect(cards.getByRole('button', { name: '基金与 ETF', exact: true })).toHaveCount(0)
+  await expect(library.getByText('A 股 · 实用工具')).toHaveCount(0)
+  await cards.getByRole('button', { name: '情绪恐贪', exact: true }).click()
   await expect(tile(page, '市场宽度')).toBeVisible()
   await expect(board(page).locator('.kc-board-tile')).toHaveCount(3)
   await expect(tile(page, '恐贪指数')).toContainText(/分位等权合成/)

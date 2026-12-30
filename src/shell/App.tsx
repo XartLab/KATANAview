@@ -607,14 +607,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
             onCreate={() => {
               createTab()
             }}
-            onTemplate={(templateId) => {
-              const id = controller.createWorkspaceFromTemplate(`ws-${crypto.randomUUID()}`, templateId)
-              if (id) go(id)
-            }}
             onBrowseTemplates={() => setLibraryOpen(true)}
-            market={workspace.market}
-            myTemplates={myTemplates}
-            onRemoveTemplate={(templateId) => controller.removeWorkspaceTemplate(templateId)}
             onNewWindow={() => openWindow()}
           />
           <WorkspaceQuickMenu

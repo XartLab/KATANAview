@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Page } from '@playwright/test'
 import { expect, openApp, test } from './journeys/okx'
+import { newFromTemplate } from './new-from-template'
 
 // 成本拨杆（#1105）：假 OKX 的 BTC 永续 1 分钟上回测动量，在「概览」里换成本。
 // 1. 拖滑块：净盈亏、竖线、分步、两条权益线一起变，不发请求；松手才重跑一次，写明「估算 / 已重算」；
@@ -14,9 +15,7 @@ test('backtest-cost', async ({ page, rig: _rig }) => {
   test.setTimeout(150_000)
   await page.setViewportSize({ width: 1440, height: 1300 })
   await openApp(page)
-  await page.getByRole('button', { name: '新建', exact: true }).click()
-  await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
-  await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: '量化研究' }).click()
+  await newFromTemplate(page, '量化研究')
   const report = page.getByRole('region', { name: /^图表脚本回测/ })
   await report.getByRole('button', { name: /回测时间序列动量|并回测/ }).click()
 

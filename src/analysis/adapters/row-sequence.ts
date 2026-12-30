@@ -73,6 +73,8 @@ export function useRowSequence(
   symbols: readonly string[] | null,
   scope: RefObject<HTMLElement | null>,
   selector: string,
+  /** 当前那一行没挂着（长表只挂看得见的行）：叫表自己滚过去。 */
+  bringIn?: (symbol: string) => void,
 ): {
   current: string | null
   touch: () => void
@@ -99,6 +101,7 @@ export function useRowSequence(
     if (!leading || current === null) return
     const row = scope.current?.querySelector<HTMLElement>(selector)
     if (row) revealRow(row)
+    else bringIn?.(current)
     // 只在当前品种换了、或这张表成了详情跟着的那张时滚：行情重画不把用户滚开的表拉回来。
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- scope 与 selector 是固定的
   }, [current, leading])

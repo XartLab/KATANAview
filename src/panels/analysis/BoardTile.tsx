@@ -48,6 +48,8 @@ import { askSkipped, hasNothing, NOTHING_SKIPPED, shownTab, skipsOf, skipTool, u
 import { preparingText } from '../../analysis/fetching'
 import { LOADING_TIMEOUT_MS, useTileStatus } from './tile-status'
 import { useTileTheme, type TileThemes } from './use-tile-theme'
+import { useWholeRows } from './whole-rows'
+import { LoadingSkeleton } from '../../ui/LoadingSkeleton'
 
 // 看板的一格：一行细的头（一个工具时是名字，叠了几个时是页签），下面是那份分析工具本身（跟单放一个分析面板是同一个正文）。
 // 头上的控件平时不显示，指到这一格或焦点进来才出（照 OpenBB Workspace 的组件头，docs.openbb.co/workspace，2026-11-11 读）：
@@ -173,6 +175,8 @@ export function BoardTile({
             : ''
   // 这一格自己的面板上下文：工具是这一格的，输入值存在看板布局里这一格名下；别的（品种、板块、交易日的联动）照旧走面板。
   const root = useRef<HTMLElement>(null)
+  const body = useRef<HTMLDivElement>(null)
+  useWholeRows(body)
   const { linked, watchRows, shared, related, note: themeNote } = useTileTheme(tool, themes, root)
   // 右上角的一句结论（tile-answer.ts）：只有整屏联动的看板写。
   // 换了日期重新算，不留上一个日期的表。
@@ -330,7 +334,7 @@ export function BoardTile({
           {region === 'masthead' ? t`全市场的数` : themeNote}
         </p>
       ) : null}
-      <div className="kc-board-tile-body">
+      <div className="kc-board-tile-body" ref={body}>
         {/* 区域定这一格里工具的默认分量（决策记录 0059）：认分量的 KatanaUI 件自己读，不认的照 standard 画。 */}
         <BoardCellContext value>
           <EmphasisProvider value={REGION_EMPHASIS[region]}>
@@ -364,7 +368,12 @@ export function BoardTile({
           </EmphasisProvider>
         </BoardCellContext>
       </div>
-      {empty ? (
+      {empty && status === 'fetching' && region !== 'masthead' ? (
+        // 头一次在取：照要来的内容画几行灰条，数到了原地换上；取什么写给读屏。
+        <div className="kc-board-loading">
+          <LoadingSkeleton label={t`取数中`} lines={LOADING_LINES} rows />
+        </div>
+      ) : empty ? (
         <div className="kc-board-idle" role="status">
           <b>
             {preparing
@@ -406,6 +415,8 @@ export function BoardTile({
 
 /** 没有数的页签隔多久再问一次（毫秒）：竞价、封板盘口都是整分钟才变得有数的，问的是本机服务。 */
 const RECHECK_MS = 60_000
+/** 取数时画几行灰条：高格子也只占上面一截，不铺满。 */
+const LOADING_LINES = 5
 /** 看的是哪个往日；过了 09:25、换了天跟着变。 */
 const usePastDay = (day: string): string | null => pastDay(day, useNow(60_000, clockNow))
 const NOT_BLANK = () => false

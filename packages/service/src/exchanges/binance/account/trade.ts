@@ -4,13 +4,13 @@
 // 改单：合约的限价单原地改。别的币安都不能原地改价，换一张新的：
 //   现货用 cancelReplace（撤成了才下新的）；
 //   合约只减仓的条件单先挂新的再撤旧的，保护不断；会开仓的先撤旧的，不能两张同时在。
+import { BINANCE_RULES } from '../rules.ts'
 import type { TradeOutcome } from '../../direct.ts'
 import type { AmendOutcome, FoundOrder, OrderKey, PlaceOrder, TradePort } from '../../async-venue.ts'
 import { parseRef } from '../symbols.ts'
 import type { ClientIds } from './client-ids.ts'
-import { WEIGHT } from './endpoints.ts'
 import { orderIdOf, rawIdOf, stateOf, type AlgoRaw, type PerpOrderRaw, type SpotOrderRaw } from './mapping.ts'
-import { LANDS_MS, TIMEOUT_MS, type Params, type PrivateRest } from './rest.ts'
+import { TIMEOUT_MS, type Params, type PrivateRest } from './rest.ts'
 
 /* oxlint-disable katana-i18n/no-cjk-literal -- 这里的中文写进委托备注，是存档文字，不随界面语言变 */
 
@@ -216,14 +216,14 @@ export function createBinanceTrade(options: {
   const algoBy = async (clientAlgoId: string) =>
     orNull(await perp.trade<AlgoRaw>('GET', '/fapi/v1/algoOrder', { clientAlgoId }))
   const spotBy = async (symbol: string, origClientOrderId: string) =>
-    orNull(await spot.trade<SpotOrderRaw>('GET', '/api/v3/order', { symbol, origClientOrderId }, WEIGHT.spotOrder))
+    orNull(await spot.trade<SpotOrderRaw>('GET', '/api/v3/order', { symbol, origClientOrderId }))
   const algoOf = (key: OrderKey) => algoBy(ids.current(key.clientId))
 
   /**
    * 发出去没回话的到底成了没有：问到了就是成了；过了币安还会收它的时限还没有，就是没成；一直问不到是 'unknown'。
    */
   async function landed<T>(sentAt: number, ask: () => Promise<TradeOutcome<T | null>>): Promise<T | null | 'unknown'> {
-    const until = sentAt + LANDS_MS
+    const until = sentAt + BINANCE_RULES.live.landsMs
     for (;;) {
       const at = now()
       const got = await ask()
@@ -255,14 +255,21 @@ export function createBinanceTrade(options: {
                 : 'triggered'
         return {
           kind: 'ok',
-          data: { exchangeId: null, state, filledQty: '0', avgPrice: null, updatedAt: algo.updateTime },
+          data: {
+            exchangeId: null,
+            state,
+            filledQty: '0',
+            avgPrice: null,
+            updatedAt: algo.updateTime,
+            terms: { qty: algo.quantity, price: algo.price ?? null, stopPrice: algo.triggerPrice ?? null },
+          },
         }
       }
       params = { orderId: String(algo.actualOrderId) }
     }
     const outcome =
       product === 'spot'
-        ? await spot.trade<SpotOrderRaw>('GET', '/api/v3/order', { symbol, ...params }, WEIGHT.spotOrder)
+        ? await spot.trade<SpotOrderRaw>('GET', '/api/v3/order', { symbol, ...params })
         : await perp.trade<PerpOrderRaw>('GET', '/fapi/v1/order', { symbol, ...params })
     if (outcome.kind === 'rejected' && MISSING.has(outcome.code)) return { kind: 'ok', data: null }
     if (outcome.kind !== 'ok') return outcome
@@ -277,6 +284,7 @@ export function createBinanceTrade(options: {
         filledQty: raw.executedQty,
         avgPrice: filled && Number(avg) > 0 ? avg : null,
         updatedAt: raw.updateTime,
+        terms: { qty: raw.origQty, price: raw.price, stopPrice: raw.stopPrice ?? null },
       },
     }
   }

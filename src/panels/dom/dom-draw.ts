@@ -201,7 +201,12 @@ export function rampColor(ramp: readonly string[], t: number, alpha = 1): string
   return `rgba(${r}, ${g}, ${b}, ${alpha})`
 }
 
+type QueueOrder = { id: string; side: 'buy' | 'sell'; remaining: number; price: number }
 export type DrawOptions = {
+  queues?: ReadonlyMap<number, readonly QueueOrder[]>
+  pointer?: { x: number; y: number } | null
+  onLot?: (order: QueueOrder, priority: number) => void
+  quoteOrders?: boolean
   grid?: ReturnType<typeof domGrid>
   signalRows?: ReadonlyMap<number, DomSignalRow>
   pairTrades?: boolean
@@ -363,9 +368,37 @@ export function drawDom(
           break
         }
         case 'orderCount':
-        case 'mbo':
-          // 聚合深度里没有委托身份和挂单笔数，不能用档数或成交数替代。
+        case 'mbo': {
+          const queue = options.queues?.get(row.index)
+          if (!queue?.length) break
+          if (column.id === 'orderCount') {
+            text(g, String(queue.length), x + span / 2, mid, 'center', palette.text, font, cap)
+            break
+          }
+          let right = x + span - 3
+          g.font = font
+          let priority = 0
+          for (const order of queue) {
+            priority++
+            const amount = order.remaining * (options.quoteOrders ? order.price : 1)
+            const label = amount < 0.01 ? String(Number(amount.toPrecision(2))) : formatAmount(amount, amountFormat)
+            const w = g.measureText(label).width + 8
+            if (right - w < x + 2) break
+            g.fillStyle = order.side === 'buy' ? palette.buys : palette.sells
+            const pointer = options.pointer
+            const hot =
+              pointer && pointer.x >= right - w && pointer.x < right && pointer.y >= y && pointer.y < y + rowHeight
+            if (hot) options.onLot?.(order, priority)
+            const opacity = g.globalAlpha
+            g.globalAlpha = hot || order.id.startsWith('P:') ? 0.58 : 0.19
+            g.fillRect(right - w, y + 2, w - 2, rowHeight - 4)
+            g.globalAlpha = opacity
+            g.fillRect(right - w, y + rowHeight - 3, w - 2, 2)
+            text(g, label, right - w / 2, mid, 'center', palette.text, font)
+            right -= w
+          }
           break
+        }
         case 'total':
           if (row.total != null)
             barredText(
@@ -611,7 +644,13 @@ export function drawDom(
             g.strokeStyle = color
             g.lineWidth = 2
             g.strokeRect(x + 1, y + 1, span - 2, rowHeight - 2)
-            text(g, position.label, x + LAST_MARK_WIDTH + 4, mid, 'left', color, `600 ${font}`)
+            // 窄格保留持仓框和完整价格，数量仍在盘口顶部显示。
+            const priceWidth = Math.min(cap, g.measureText(row.price.toFixed(decimals)).width)
+            const available = (span - priceWidth) / 2 - LAST_MARK_WIDTH - 8
+            g.font = `600 ${font}`
+            if (g.measureText(position.label).width <= available) {
+              text(g, position.label, x + LAST_MARK_WIDTH + 4, mid, 'left', color, g.font)
+            }
           }
           break
         case 'pnl': {
@@ -707,6 +746,10 @@ function drawMine(
   format: AmountFormat | undefined,
   trade: NonNullable<DrawOptions['trade']> | null,
 ) {
+  const quantity = (value: number) => {
+    const label = formatAmount(value, format)
+    return value > 0 && Number(label) === 0 ? String(Number(value.toPrecision(5))) : label
+  }
   const cell = row.mine ?? null
   const interactive = trade?.interactive !== false
   const body = Math.max(0, span - (interactive ? CANCEL_ZONE : 0))
@@ -717,17 +760,7 @@ function drawMine(
     g.lineWidth = 1
     g.strokeRect(x + 1.5, y + 1.5, span - 3, rowHeight - 3)
     g.setLineDash([])
-    barredText(
-      g,
-      formatAmount(trade.ghost.qty, format),
-      x + body / 2,
-      y + rowHeight / 2,
-      'center',
-      color,
-      font,
-      below,
-      null,
-    )
+    barredText(g, quantity(trade.ghost.qty), x + body / 2, y + rowHeight / 2, 'center', color, font, below, null)
   }
   if (cell === null) return
   const faded = trade !== null && cell.ids.every((id) => trade.dragging.has(id))
@@ -744,7 +777,7 @@ function drawMine(
     g.fillStyle = part.color
     g.fillRect(left + 1, y + 1, width - 1, rowHeight - 2)
     g.globalAlpha = faded ? 0.35 : 1
-    const label = `${cell.stop ? 'S ' : ''}${formatAmount(part.value, format)}`
+    const label = `${cell.stop ? 'S ' : ''}${quantity(part.value)}`
     barredText(
       g,
       label,

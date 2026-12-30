@@ -4910,7 +4910,7 @@ msgstr "Chart trading"
 #. placeholder {0}: current.error
 #: src/shell/trade-review/TradeChart.tsx
 msgid "K 线没取到：{0}"
-msgstr ""
+msgstr "Could not load bars: {0}"
 
 #: src/connections/connect/connection.ts
 msgid "k-atana 文件夹"
@@ -5747,6 +5747,11 @@ msgstr "OBV new high"
 #: packages/execution/src/gateway.ts
 msgid "execution.invalid.badOcoGroupId"
 msgstr "ocoGroupId must be a non-empty string of at most 64 characters"
+
+#. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.pairOneSide"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/trade/venue.ts
@@ -8079,6 +8084,11 @@ msgstr "Not all resting orders on the exchange could be read; some may remain an
 msgid "交易所算的已实现盈亏（只对照，不采用）"
 msgstr "Realized P&L reported by the exchange (for comparison only, not used)"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/rate-rules.ts
+msgid "service.rate.mismatch"
+msgstr ""
+
 #: src/shell/settings/backup-texts.ts
 msgid "交易所账户，不从文件导"
 msgstr "Exchange account, not imported from files"
@@ -8569,9 +8579,6 @@ msgid "从文件导入"
 msgstr "Import from file"
 
 #: src/shell/menus/AddMenu.tsx
-msgid "从模板新建"
-msgstr "New from template"
-
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "从模板新建…"
 msgstr "New from template…"
@@ -10088,6 +10095,10 @@ msgstr "limit-up again"
 msgid "再涨停 = 次日收盘仍封住涨停，按同花顺 {0} 到 {1} 的涨停池统计。盈亏按涨停价买入算，未扣手续费，实际打板多半比这差。两条色带是次日收盘的涨跌，从左到右：跌 5% 以上、跌或平、涨、涨 5% 以上。"
 msgstr "Sealing again means closing at the limit the next day, counted from the 10jqka limit-up pools, {0} to {1}. Gains assume buying at the limit price, before fees; real results are likely worse. The two bands show the next close, left to right: down 5% or more, down or flat, up, up 5% or more."
 
+#: src/analysis/adapters/BoardQuadrantView.tsx
+msgid "再点一下看全部"
+msgstr ""
+
 #: src/shell/connections/ConnectionList.tsx
 msgid "再绑一个"
 msgstr ""
@@ -10230,6 +10241,11 @@ msgstr "Share of the largest single-instrument market value in gross notional ex
 #: src/analysis/tools.ts
 msgid "最大回撤"
 msgstr "Max drawdown"
+
+#. placeholder {0}: items.length
+#: src/analysis/adapters/MarketHeat.tsx
+msgid "最大的 {fits} 个，共 {0} 个"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
@@ -11206,14 +11222,7 @@ msgstr "Delete \"{name}\"? The path saved in the service is removed too; the TDX
 msgid "删除「{tdxName}」？服务里保存的路径也会一起删掉，通达信的文件不会动。"
 msgstr ""
 
-#: src/shell/menus/AddMenu.tsx
-msgctxt "tooltip"
-msgid "删除模板"
-msgstr "Delete template"
-
 #. placeholder {0}: entry.name
-#. placeholder {0}: template.name
-#: src/shell/menus/AddMenu.tsx
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "删除模板：{0}"
 msgstr "Delete template: {0}"
@@ -12687,6 +12696,11 @@ msgstr ""
 #: src/shell/settings/settings-pages.ts
 msgid "只画生效的提醒"
 msgstr "Show only active alerts"
+
+#. placeholder {0}: names[quad]
+#: src/analysis/adapters/BoardQuadrantView.tsx
+msgid "只看{0}"
+msgstr ""
 
 #: src/shell/connections/SourceProbePane.tsx
 msgid "只看最近 {LOG_PREVIEW} 条"
@@ -18040,7 +18054,6 @@ msgstr "My symbols"
 msgid "我的工具"
 msgstr "Custom tool"
 
-#: src/shell/menus/AddMenu.tsx
 #: src/workspace/templates/template-library.ts
 msgid "我的模板"
 msgstr "My templates"
@@ -21225,8 +21238,14 @@ msgstr "Show current account"
 
 #: src/shell/settings/settings-pages.ts
 #: src/shell/settings/TimeZoneSettingsPage.tsx
+#: src/shell/TradeDesk.tsx
 msgid "显示时区"
 msgstr "Display time zone"
+
+#. placeholder {0}: zoneLabel(zone, now)
+#: src/shell/TradeDesk.tsx
+msgid "显示时区：{0}"
+msgstr ""
 
 #: src/shell/TradeDesk.tsx
 msgid "显示时钟与延迟"
@@ -25168,10 +25187,6 @@ msgstr "Test failed: {reason}"
 #: src/shell/connections/ConnectionRow.tsx
 msgid "测试连接"
 msgstr "Test connection"
-
-#: src/shell/menus/AddMenu.tsx
-msgid "浏览全部模板…"
-msgstr "Browse all templates…"
 
 #: src/workspace/script-storage.ts
 msgid "浏览器不支持安全保存，请先导出脚本"
@@ -29670,6 +29685,10 @@ msgstr "The account of the order does not exist"
 msgid "订单流 Worker"
 msgstr "Order flow worker"
 
+#: src/workspace/templates/templates.ts
+msgid "订单流交易"
+msgstr ""
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.orderBook.title"
@@ -30712,6 +30731,10 @@ msgstr "Footprint content: Trades"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.footprint.volume.name"
 msgstr "Footprint content: Volume"
+
+#: src/workspace/templates/templates.ts
+msgid "足迹图、全高盘口和逐笔成交跟随同一品种，右下下单，左下查看账户与成交"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts

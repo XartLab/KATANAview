@@ -24,7 +24,7 @@ import {
 } from '../../workspace/templates/template-library'
 import { templateGroupsFor } from '../../workspace/templates/templates'
 
-// 模板库（#2723，对齐复盘吧首页模板库 Z106，84x.cn `/`，只看思路，不拷代码）：「新建 › 从模板新建 › 浏览全部模板…」打开。
+// 模板库（#2723，对齐复盘吧首页模板库 Z106，84x.cn `/`，只看思路，不拷代码）：「新建 › 从模板新建…」打开。
 // 搜索、标签（多选取并集）、四种排序、卡片 / 列表两种看法、收藏、精选；新建仍走 controller.createWorkspaceFromTemplate（模板 → buildLayout 那条路）。
 // 键盘：打开即聚焦搜索框；↓ 进卡片，方向键在卡片间移动，Enter 照它新建，/ 回到搜索，Esc 关闭。
 // 标题前不画状态灯（ConsoleDialog 的 plain）：模板库没有状态可说，灯常灭只是个孤立的点；份数只写在底栏，不在标题栏重复。

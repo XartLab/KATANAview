@@ -10,6 +10,7 @@ export function isTradingDesk(workspace: ConsoleWorkspace): boolean {
     origin?.kind === 'template' &&
     (origin.template === 'trading-desk' ||
       origin.template === 'trading-desk-wide' ||
+      origin.template === 'order-flow-trading' ||
       origin.template === 'order-flow-desk')
   )
     return true

@@ -45,8 +45,10 @@ import {
   type GatewayResult,
   type RawBar,
   type RawPrint,
+  type QueueOrders,
   type ReplayFeedState,
   type ReplayFidelity,
+  type PaperFeed,
   type PaperRules,
   type ReplayPort,
   type Tif,
@@ -191,7 +193,7 @@ export type ReplayVenueDeps = {
    * 模拟盘（#1108）：同一套撮合接在实时行情上。没有「段」：账户来源是 paper，服务时钟就是时间；规则（A 股的 T+1、涨跌停、封板排队）由服务交进来。
    * 不给就是回放场所。
    */
-  paper?: { rules: PaperRules; lookup: VenueLookup; judge?: JudgePrices }
+  paper?: { rules: PaperRules; lookup: VenueLookup; judge?: JudgePrices; bookQuote?: PaperFeed['bookQuote'] }
   /** 只减仓的挂单撮合前问：这个方向现在最多还能减多少（台账里的仓位）；认不得的账户返回 null，放行。 */
   reduceRoom?: (order: { accountId: string; instrument: string; side: Side }) => Dec | null
   /** 模拟盘集合竞价单成交前问（#3044）：这个账户现在的可用资金（不算这张单自己占的）；不知道是 null，不查。 */
@@ -1013,6 +1015,7 @@ export function createReplayVenue({
             paper ? accountId : '',
             follow,
             watched ? undefined : (fill) => record(fill, fills, recorded),
+            pick || raw.only ? undefined : raw.mbo,
           ),
         )
         for (const slot of sells)
@@ -1292,10 +1295,22 @@ export function createReplayVenue({
       (items: T[], to?: number) => {
         if (tapes.get(key) === entry) batch(() => match(session, instrument, account.id, items, to))
       }
+    const resting: QueueOrders = () => {
+      const accounts: ReturnType<QueueOrders> = new Map()
+      for (const [id, live] of liveByAccount(session, instrument, account.id)) {
+        const limits = live.flatMap(({ order }) => {
+          if (!order.limit || order.role !== 'maker' || (order.type === 'stop_limit' && !order.triggered)) return []
+          const qty = room(order).toNumber()
+          return qty > 0 ? [{ id: order.id, side: order.side, price: order.limit.toNumber(), qty, seq: order.seq }] : []
+        })
+        if (limits.length) accounts.set(id, limits)
+      }
+      return accounts
+    }
     entry.stop =
       fidelityOf(account.id) === 'bar'
         ? port.bars(session, instrument, receive(onBars), onState, after)
-        : port.tape(session, instrument, receive(onPrints), onState, after)
+        : port.tape(session, instrument, receive(onPrints), onState, after, paper ? resting : undefined)
     if (stopped) entry.stop()
   }
 
@@ -1333,6 +1348,12 @@ export function createReplayVenue({
     if (!current || fidelityOf(accountId) === 'bar' || port.barCopy) return 'maker'
     const tape = tapeOf(current.session, instrument, accountId)
     if (!tape || tape.down || tape.oldTrades) return 'maker'
+    const quote = paper?.bookQuote?.(instrument, accountId)
+    if (quote) {
+      const bid = quote.bid === null ? null : num(quote.bid)
+      const ask = quote.ask === null ? null : num(quote.ask)
+      return roleOf(side, limit, { bid, ask, last: null }) ?? 'maker'
+    }
     return roleOf(side, limit, { ...tape.book, last: tape.last }) ?? 'maker'
   }
 
@@ -1607,8 +1628,10 @@ export function createReplayVenue({
         return reject('invalid', /*i18n*/ { id: 'execution.venue.noTriggerPrice', message: '这张订单没有触发价' })
       const extra: Partial<VenueOrderChange> = {}
       if (patch.exit) extra.exit = patch.exit
+      let reset = false
       if (patch.qty !== undefined) {
         const qty = dec(patch.qty)
+        if (paper && slot.instrument === 'SIM1USDT-PERP.SIM' && qty.gt(order.qty)) reset = true
         if (qty.lt(order.filled) || qty.lte(0))
           return reject(
             'invalid',
@@ -1617,16 +1640,16 @@ export function createReplayVenue({
         order.qty = qty
         extra.qty = canon(qty)
       }
-      let reset = false
       if (patch.triggerPxType !== undefined) {
         if (patch.triggerPxType === 'mark') order.triggerOn = 'mark'
         else delete order.triggerOn
         extra.triggerPxType = patch.triggerPxType
       }
       if (patch.price !== undefined) {
-        order.limit = dec(patch.price)
+        const price = dec(patch.price)
+        reset ||= !paper || slot.instrument !== 'SIM1USDT-PERP.SIM' || !order.limit?.eq(price)
+        order.limit = price
         extra.price = canon(order.limit)
-        reset = true
       }
       if (patch.stopPrice !== undefined) {
         order.stop = dec(patch.stopPrice)

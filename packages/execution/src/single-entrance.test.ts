@@ -123,11 +123,17 @@ describe('下单的唯一入口', () => {
     const code = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1')
     const withWrite = (pattern: RegExp) => files.filter(({ text }) => pattern.test(code(text))).map(({ file }) => file)
     // okx-api 的写方法与端点
-    expect(
-      withWrite(
-        /\.(submitOrder|cancelOrder|amendOrder|cancelAlgoOrder|placeAlgoOrder|amendAlgoOrder)\(|\/api\/v5\/trade\/(order|cancel|amend)/,
-      ),
-    ).toEqual(['packages/service/src/exchanges/okx/trade/rest.ts'])
+    expect(withWrite(/\.(submitOrder|cancelOrder|amendOrder|cancelAlgoOrder|placeAlgoOrder|amendAlgoOrder)\(/)).toEqual(
+      ['packages/service/src/exchanges/okx/trade/rest.ts'],
+    )
+    // 限速表只列端点的名字，自己不许发请求
+    const tables = ['limits.generated.ts', 'rules.ts'].map((name) => `packages/service/src/exchanges/okx/${name}`)
+    expect(withWrite(/\/api\/v5\/trade\/(order|cancel|amend)/).sort()).toEqual([
+      ...tables,
+      'packages/service/src/exchanges/okx/trade/rest.ts',
+    ])
+    const sending = withWrite(/\b(fetch|request|axios|WebSocket)\b\s*\(|okx-api|node:https?/)
+    expect(sending.filter((file) => tables.includes(file))).toEqual([])
     // 写接口的类型 OkxTradeRest 只有场所、账户管理器（交会话）、装配（live.ts）认识
     expect(withWrite(/createOkxTradeRest\(/).sort()).toEqual([
       'packages/service/src/exchanges/okx/live.ts',

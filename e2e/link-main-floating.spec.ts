@@ -20,6 +20,8 @@ test('图表与市场深度都移到浮窗、主窗口最大化品种详情：�
   const chart = await float('chart')
   // 浮窗跟主窗口同一种排版模式：没有 doctype 时图例的数字和标签错位
   await expect.poll(() => chart.evaluate(() => document.compatMode)).toBe('CSS1Compat')
+  // 浮出去的格子不留空位，关掉浮窗再回来（下面）
+  await expect(slot(page, 'chart')).toBeHidden()
   const dom = await float('dom')
   const boxes = (target: Page | Locator) => target.locator('[data-tool="symbol"]')
   await expect(boxes(chart)).toHaveCount(1)
@@ -37,4 +39,6 @@ test('图表与市场深度都移到浮窗、主窗口最大化品种详情：�
   await slot(page, 'symbolDetails').getByRole('button', { name: '还原', exact: true }).click()
   await expect(boxes(page.locator('.kc-lifted-tools'))).toHaveCount(1)
   await expect(boxes(slot(page, 'dom'))).toHaveCount(0)
+  await expect(slot(page, 'chart')).toBeVisible()
+  await expect(slot(page, 'dom')).toBeVisible()
 })

@@ -5,6 +5,7 @@
 //   2. 推送断了标「断开」，恢复后从第 1 步重来；成交一直读到上次核全的那一刻；
 //   3. 密钥被拒就停；别的失败退避着重试。
 // 一份管理器只管一个连接，几个账户同时连由 multi-account.ts 一个连接造一份。密钥只进保险箱，日志和回答里没有它的任何片段。
+import { rateMismatch } from './rate-rules.ts'
 import type { ExchangeIdentity, ReportedAlgo, VenueSnapshot } from '@katanaview/execution'
 import type { DirectExchange } from '@katanaview/ledger'
 import {
@@ -160,7 +161,8 @@ export type AccountManagerOptions<Push, Trade> = {
   /** 台账里账户名的开头（语言中立）。 */
   ledgerName: string
   vault: SecretVault
-  makeDriver(record: AccountRecord): AccountDriver<Push, Trade>
+  /** onRateMismatch：交易所说超限、按规则表却还没到（rate-rules.ts）。 */
+  makeDriver(record: AccountRecord, onRateMismatch: (route: string) => void): AccountDriver<Push, Trade>
   /** 读到 uid 时问一次，在写台账之前；false 是这个账户归别的连接了。 */
   claim?(uid: string, env: string): boolean
   now?: () => number
@@ -325,8 +327,15 @@ export function createAccountManager<Push, Trade>(options: AccountManagerOptions
     reread(): void
   }
 
+  let rateNote: Message | null = null
+  function noteRate(route: string) {
+    rateNote = rateMismatch(route)
+    log(`rate limited on ${route}, but the rule table still had room`)
+  }
+
   function open(id: string, record: AccountRecord): Session {
-    const driver = options.makeDriver(record)
+    rateNote = null
+    const driver = options.makeDriver(record, noteRate)
     let ended = false
     let streamUp = false
     /** 推送连上过几次：读的途中断过又连回来的，那一份不能用。 */
@@ -695,12 +704,14 @@ export function createAccountManager<Push, Trade>(options: AccountManagerOptions
       link: connected ? link : 'idle',
       ...(connected ? (link === 'live' ? {} : { reason: reason ?? texts.notConfigured }) : { reason: texts.notOpened }),
       config: connected ? state.config : null,
-      warnings: connected && state.config?.permissions.includes('withdraw') ? [texts.withdraw] : [],
+      warnings: connected
+        ? [...(state.config?.permissions.includes('withdraw') ? [texts.withdraw] : []), ...(rateNote ? [rateNote] : [])]
+        : [],
     }
   }
 
   async function validate(record: AccountRecord): Promise<Verdict> {
-    const driver = options.makeDriver(record)
+    const driver = options.makeDriver(record, noteRate)
     try {
       const { uid, permissions } = await driver.config()
       return {

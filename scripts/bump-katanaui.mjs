@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // `pnpm bump:katanaui <标签或提交号>`（#2234）：把本仓库依赖的 KatanaUI 升到指定版本，一次改全该改的地方。
-// 改的文件：根 package.json 里 @katana-ui/react、@katana-ui/tokens 两条依赖；pnpm-workspace.yaml 的 allowBuilds 键（写解析出的提交号）；
+// 改的文件：根 package.json 里 @katana-ui/* 几条依赖；pnpm-workspace.yaml 的 allowBuilds 键（写解析出的提交号）；
 // pnpm-lock.yaml 里的提交号、两处包的 integrity、包的 version 与 react 对 tokens 的 peer 依赖。
 // 两步：
 // 1. 先试正常的 `pnpm install --lockfile-only`，由 pnpm 自己解析、取压缩包、算 integrity。
@@ -26,7 +26,14 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 const REPO_URL = 'https://github.com/XartLab/KatanaUI.git'
 const SPEC_BASE = `git+${REPO_URL}`
 const TARBALL_BASE = 'https://codeload.github.com/XartLab/KatanaUI/tar.gz'
-const PACKAGES = { react: 'packages/react', tokens: 'packages/tokens' }
+const PACKAGES = {
+  react: 'packages/react',
+  tokens: 'packages/tokens',
+  dots: 'packages/dots',
+  logos: 'packages/logos',
+}
+/** 这两个必有；别的依赖了才改。 */
+const REQUIRED = new Set(['react', 'tokens'])
 const TAG = /^v\d+\.\d+\.\d+(?:[-.][0-9A-Za-z.]+)?$/
 const HEX = /^[0-9a-f]{7,40}$/i
 
@@ -58,12 +65,14 @@ export function readCurrent({ pkg, lock }) {
     const m = new RegExp(`"@katana-ui/${name}": "${escapeRegExp(SPEC_BASE)}#([^&"]+)&path:${escapeRegExp(path)}"`).exec(
       pkg,
     )
+    if (!m && !REQUIRED.has(name)) continue
     if (!m) throw new Error(`package.json 里没找到 @katana-ui/${name} 的 KatanaUI git 依赖。`)
     refs[name] = m[1]
   }
-  if (refs.react !== refs.tokens) {
+  for (const [name, ref] of Object.entries(refs)) {
+    if (ref === refs.react) continue
     throw new Error(
-      `package.json 里 @katana-ui/react（${refs.react}）与 @katana-ui/tokens（${refs.tokens}）不是同一个版本，先手改成一致再升。`,
+      `package.json 里 @katana-ui/react（${refs.react}）与 @katana-ui/${name}（${ref}）不是同一个版本，先手改成一致再升。`,
     )
   }
   const commits = new Set(
@@ -77,12 +86,13 @@ export function readCurrent({ pkg, lock }) {
   return { ref: refs.react, commit: [...commits][0] }
 }
 
-/** 锁文件里 KatanaUI 两个包条目（packages 段，不是 snapshots 段）的位置：{ react: [起, 止), tokens: [起, 止) }（行号）。 */
+/** 锁文件里 KatanaUI 各包条目（packages 段，不是 snapshots 段）的位置：{ react: [起, 止), tokens: [起, 止), … }（行号）。 */
 function packageBlocks(lines, commit) {
   const blocks = {}
   for (const [name, path] of Object.entries(PACKAGES)) {
     const header = `  '@katana-ui/${name}@${TARBALL_BASE}/${commit}#path:${path}':`
     const start = lines.indexOf(header)
+    if (start < 0 && !REQUIRED.has(name)) continue
     if (start < 0) throw new Error(`pnpm-lock.yaml 里没找到 ${name} 包的条目（${header.trim()}）。`)
     let end = start + 1
     while (end < lines.length && lines[end] !== '') end++
@@ -106,7 +116,8 @@ export function lockIntegrities(lock, commit) {
 /** 换 package.json 与 pnpm-workspace.yaml：引用换成 newRef，allowBuilds 的键里的提交号换成 newCommit。 */
 export function rewriteManifests({ pkg, workspace }, { oldRef, newRef, oldCommit, newCommit }) {
   let newPkg = pkg
-  for (const path of Object.values(PACKAGES)) {
+  for (const [name, path] of Object.entries(PACKAGES)) {
+    if (!REQUIRED.has(name) && !pkg.includes(`&path:${path}"`)) continue
     newPkg = replaceAllExpect(newPkg, `.git#${oldRef}&path:${path}"`, `.git#${newRef}&path:${path}"`, 1, 'package.json')
   }
   const newWorkspace = replaceAllExpect(
@@ -125,7 +136,8 @@ export function rewriteManifests({ pkg, workspace }, { oldRef, newRef, oldCommit
  */
 export function rewriteLock(lock, { oldRef, newRef, oldCommit, newCommit }, next) {
   let text = lock
-  for (const path of Object.values(PACKAGES)) {
+  for (const [name, path] of Object.entries(PACKAGES)) {
+    if (!REQUIRED.has(name) && !lock.includes(`&path:${path}`)) continue
     text = replaceAllExpect(text, `.git#${oldRef}&path:${path}`, `.git#${newRef}&path:${path}`, 1, 'pnpm-lock.yaml')
   }
   text = replaceAllExpect(
@@ -139,7 +151,7 @@ export function rewriteLock(lock, { oldRef, newRef, oldCommit, newCommit }, next
   for (const [name, [start, end]] of Object.entries(packageBlocks(lines, newCommit))) {
     let sawIntegrity = false
     let sawVersion = false
-    let sawPeer = name === 'tokens' // tokens 包没有对 tokens 的 peer 依赖
+    let sawPeer = name !== 'react' // 只有 react 一定有对 tokens 的 peer 依赖
     for (let i = start + 1; i < end; i++) {
       if (/^ {4}resolution: \{.*integrity: sha512-/.test(lines[i])) {
         lines[i] = lines[i].replace(/integrity: sha512-[A-Za-z0-9+/=]+/, `integrity: ${next.integrity}`)
@@ -147,7 +159,7 @@ export function rewriteLock(lock, { oldRef, newRef, oldCommit, newCommit }, next
       } else if (/^ {4}version: /.test(lines[i])) {
         lines[i] = `    version: ${next.versions[name]}`
         sawVersion = true
-      } else if (name === 'react' && /^ {6}'@katana-ui\/tokens': /.test(lines[i])) {
+      } else if (/^ {6}'@katana-ui\/tokens': /.test(lines[i])) {
         lines[i] = `      '@katana-ui/tokens': ${next.tokensPeer}`
         sawPeer = true
       }
@@ -193,7 +205,8 @@ export function archiveIntegrity(clone, commit) {
 function readPackages(clone, commit) {
   const out = {}
   for (const [name, path] of Object.entries(PACKAGES)) {
-    out[name] = JSON.parse(runGit(clone, ['show', `${commit}:${path}/package.json`]).stdout.toString())
+    const shown = runGit(clone, ['show', `${commit}:${path}/package.json`], { allowFail: !REQUIRED.has(name) })
+    if (shown.status === 0) out[name] = JSON.parse(shown.stdout.toString())
   }
   return out
 }
@@ -201,7 +214,7 @@ function readPackages(clone, commit) {
 /** 锁文件里记的、会随依赖变的那几项（version 与 react 对 tokens 的 peer 依赖不在内：那两项我们会改写）。 */
 function lockRelevant(name, manifest) {
   const peers = { ...manifest.peerDependencies }
-  if (name === 'react') delete peers['@katana-ui/tokens']
+  delete peers['@katana-ui/tokens']
   return {
     dependencies: manifest.dependencies ?? {},
     optionalDependencies: manifest.optionalDependencies ?? {},
@@ -225,7 +238,8 @@ function canonical(value) {
 
 /** 新旧两个提交的两个包，依赖（及锁文件里跟着依赖走的 engines、peer）一样才能手改锁文件，否则抛错。 */
 export function assertSameDependencies(oldPackages, newPackages) {
-  for (const name of Object.keys(PACKAGES)) {
+  for (const name of Object.keys(oldPackages)) {
+    if (!newPackages[name]) throw new Error(`新提交里没有 ${PACKAGES[name]} 了，先从 package.json 去掉再升。`)
     const before = canonical(lockRelevant(name, oldPackages[name]))
     const after = canonical(lockRelevant(name, newPackages[name]))
     for (const field of Object.keys(before)) {
@@ -261,9 +275,11 @@ function locateClone({ katanaui, root, env, log }) {
 
 function defaultRunPnpm(root) {
   // 不重试：取不到就是被挡了，早点退回本地算。
-  const r = spawnSync('pnpm', ['install', '--lockfile-only', '--no-frozen-lockfile', '--config.fetch-retries=0'], {
+  const r = spawnSync('pnpm install --lockfile-only --no-frozen-lockfile --config.fetch-retries=0', {
     cwd: root,
     encoding: 'utf8',
+    // Windows 上 pnpm 是 .cmd，要经 shell 才起得来。
+    shell: true,
   })
   return { status: r.status ?? 1, output: `${r.stdout ?? ''}${r.stderr ?? ''}${r.error ? r.error.message : ''}` }
 }
@@ -350,7 +366,7 @@ export function bump({
       )
     const integrity = newCommit === current.commit ? recomputed : archiveIntegrity(clone.dir, newCommit)
     const lock = rewriteLock(original.lock, change, {
-      versions: { react: newPackages.react.version, tokens: newPackages.tokens.version },
+      versions: Object.fromEntries(Object.entries(newPackages).map(([name, manifest]) => [name, manifest.version])),
       tokensPeer,
       integrity,
     })

@@ -5,6 +5,7 @@ import type { Locator, Page } from '@playwright/test'
 import { bridgeFrame, startFakeEngine, type FakeEngine } from '../packages/service/src/dev/fake-engine'
 import { expect, openApp, test as base } from './journeys/okx'
 import checked from '../src/panels/backtest/tsmom-engine.json' with { type: 'json' }
+import { newFromTemplate } from './new-from-template'
 
 // 从回测到运行（#3198）：假 OKX 的 BTC 永续 1 分钟上回测时间序列动量，点「启动」，到运行中心核对后真的建出实例。
 // 引擎是测试进程里的假桥，策略清单照 k-atana 的 crypto_tsmom（attach.form_schema 只列 strategy.toml 里的标量参数），版本和说明取对照数据那一份。
@@ -77,9 +78,7 @@ const test = base.extend<{ engine: FakeEngine & { running: boolean }; engineRunn
 /** 开回测面板、跑动量（OKX 公开行情不用先连）。图是模板带的 1 分钟，frame 先换周期。 */
 async function runBacktest(page: Page, frame?: string) {
   await openApp(page)
-  await page.getByRole('button', { name: '新建', exact: true }).click()
-  await page.getByRole('menuitem', { name: /^从模板新建/ }).click()
-  await page.getByRole('menu', { name: '从模板新建' }).getByRole('menuitem', { name: '量化研究' }).click()
+  await newFromTemplate(page, '量化研究')
   const report = page.getByRole('region', { name: /^图表脚本回测/ })
   if (frame) await page.getByRole('button', { name: frame, exact: true }).first().click()
   await report.getByRole('button', { name: /回测时间序列动量|并回测/ }).click()

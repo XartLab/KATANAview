@@ -8,6 +8,18 @@ msgstr ""
 "Language: en\n"
 
 #: src/panels/dom/DomBody.tsx
+msgid " · 前方 {count} 笔 / {qty}"
+msgstr " · Ahead {count} orders / {qty}"
+
+#: src/panels/dom/DomBody.tsx
+msgid " · 条件单"
+msgstr " · Conditional"
+
+#: src/panels/dom/DomBody.tsx
+msgid " · 等待入簿"
+msgstr " · Awaiting book entry"
+
+#: src/panels/dom/DomBody.tsx
 msgid "{code} 市场深度"
 msgstr "{code} DOM"
 
@@ -55,6 +67,10 @@ msgid "MBO 区块"
 msgstr "MBO blocks"
 
 #: src/panels/dom/spec.tsx
+msgid "MBO 排队视图"
+msgstr ""
+
+#: src/panels/dom/spec.tsx
 msgctxt "tooltip"
 msgid "Ocean 照 OpenMarket 的紫到黄（默认，用户 2026-10-07 定）；KATANA 用买卖两色阶"
 msgstr "Ocean follows OpenMarket's purple-to-yellow (default, decided by the user on 2026-10-07); KATANA uses separate buy and sell color scales"
@@ -66,6 +82,10 @@ msgstr "POC and value area boundaries"
 #: src/panels/dom/DomBody.tsx
 msgid "不支持"
 msgstr "Not supported"
+
+#: src/panels/dom/DomBody.tsx
+msgid "不知道这个品种的交易日从几点开始，没法从开盘重建盘口"
+msgstr "This symbol's trading-day start is unknown, so the book cannot be rebuilt from the open"
 
 #: src/panels/dom/dom-signal-fields.ts
 msgid "两端成交量上限"
@@ -130,6 +150,7 @@ msgid "主题"
 msgstr "Theme"
 
 #: src/panels/dom/dom-summary.ts
+#: src/panels/dom/DomBody.tsx
 msgid "买"
 msgstr "Buy"
 
@@ -262,6 +283,10 @@ msgstr "Stays here: click to re-center"
 msgid "全部回到中间"
 msgstr "Re-center all"
 
+#: src/panels/dom/DomBody.tsx
+msgid "关闭点价"
+msgstr "Disable clicks"
+
 #: src/panels/dom/spec.tsx
 msgid "最优买价"
 msgstr "Best bid"
@@ -340,6 +365,7 @@ msgid "单档 = 每个价位自己挂了多少；累计 = 从买一、卖一往�
 msgstr "Level = resting size at each price level; Cumulative = running sum outward from best bid/ask, with depth bars scaled to cumulative size"
 
 #: src/panels/dom/dom-summary.ts
+#: src/panels/dom/DomBody.tsx
 msgid "卖"
 msgstr "Sell"
 
@@ -427,6 +453,10 @@ msgstr "Aggregated"
 msgid "名义金额"
 msgstr "Notional value"
 
+#: src/panels/dom/DomBody.tsx
+msgid "回中"
+msgstr "Recenter"
+
 #: src/panels/dom/dom-views.ts
 #: src/panels/dom/spec.tsx
 msgid "回到中间"
@@ -440,6 +470,10 @@ msgstr "Re-center: puts the Bid on the middle row"
 #: src/panels/dom/DomBody.tsx
 msgid "回到中间并跟随行情"
 msgstr "Recenter and follow market"
+
+#: src/panels/dom/DomBody.tsx
+msgid "回到盘口"
+msgstr "Return to market"
 
 #: src/panels/dom/spec.tsx
 msgctxt "tooltip"
@@ -484,6 +518,22 @@ msgstr "Large orders ●"
 msgid "失衡倍数"
 msgstr "Imbalance ratio"
 
+#. placeholder {0}: hover.lot.id
+#. placeholder {1}: hover.lot.priority
+#. placeholder {2}: hover.lot.price
+#. placeholder {3}: Number(hover.lot.remaining.toPrecision(5))
+#: src/panels/dom/DomHoverReadout.tsx
+msgid "委托 {0} · 第 {1} 笔 · {2} × {3}"
+msgstr ""
+
+#: src/panels/dom/DomBody.tsx
+msgid "定位挂单"
+msgstr "Locate order"
+
+#: src/panels/dom/DomBody.tsx
+msgid "定位挂单 · 拖动改价，× 撤该档"
+msgstr "Locate order · Drag to reprice, × cancels the level"
+
 #: src/panels/dom/DomBody.tsx
 msgctxt "tooltip"
 msgid "实时订单簿未连上"
@@ -520,6 +570,10 @@ msgstr "DOM menu"
 #: src/panels/dom/DomBody.tsx
 msgid "市场深度要实时订单簿与逐笔成交。"
 msgstr "The DOM needs a live order book and trades."
+
+#: src/panels/dom/DomBody.tsx
+msgid "开启点价"
+msgstr "Enable click trading"
 
 #: src/panels/dom/DomBody.tsx
 msgctxt "tooltip"
@@ -615,6 +669,10 @@ msgstr "Resting size"
 msgid "挂单门槛"
 msgstr "Resting size threshold"
 
+#: src/panels/dom/DomBody.tsx
+msgid "挂撤 / 成交"
+msgstr ""
+
 #: src/panels/dom/spec.tsx
 msgid "挂撤（买）"
 msgstr "Pulling and stacking (bid)"
@@ -622,6 +680,10 @@ msgstr "Pulling and stacking (bid)"
 #: src/panels/dom/spec.tsx
 msgid "挂撤（卖）"
 msgstr "Pulling and stacking (ask)"
+
+#: src/panels/dom/DomBody.tsx
+msgid "挂量"
+msgstr ""
 
 #: src/panels/dom/dom-hints.ts
 msgid "按价位统计的时段成交量。亮线标记最大成交量及价值区边界。"
@@ -728,6 +790,10 @@ msgstr "Show session volume"
 msgid "显示资金费率"
 msgstr "Show funding rate"
 
+#: src/panels/dom/DomBody.tsx
+msgid "暂无挂单"
+msgstr "No working orders"
+
 #: src/panels/dom/spec.tsx
 msgid "未命名"
 msgstr "Untitled"
@@ -756,6 +822,10 @@ msgstr "Mark large trades"
 msgid "标记大额挂单"
 msgstr "Mark large orders"
 
+#: src/panels/dom/DomBody.tsx
+msgid "模拟队列 · 右侧优先 · Ctrl 悬停看委托"
+msgstr ""
+
 #: src/panels/dom/spec.tsx
 msgid "模板"
 msgstr "Templates"
@@ -769,6 +839,10 @@ msgstr "Template: {name}"
 #: src/panels/dom/DomHoverReadout.tsx
 msgid "止损"
 msgstr "Stop"
+
+#: src/panels/dom/DomBody.tsx
+msgid "正在从交易日开盘重建逐笔委托盘口"
+msgstr "Rebuilding the market-by-order book from the trading-day open"
 
 #: src/panels/dom/dom-summary.ts
 #: src/panels/dom/DomBody.tsx
@@ -819,6 +893,7 @@ msgctxt "tooltip"
 msgid "滚过之后，买一离中间超过这么多行就自动回到中间；0 = 不自动"
 msgstr "After scrolling, re-centers automatically when the Bid is more than this many rows from the middle; 0 = never"
 
+#: src/panels/dom/DomBody.tsx
 #: src/panels/dom/spec.tsx
 msgid "点击下单"
 msgstr ""
@@ -884,6 +959,14 @@ msgstr "Above ask: trades priced above the best ask at the moment of the trade (
 #: src/panels/dom/dom-signal-fields.ts
 msgid "窗口（秒）"
 msgstr "Window (seconds)"
+
+#: src/panels/dom/DomBody.tsx
+msgid "笔数"
+msgstr "Trades"
+
+#: src/panels/dom/DomBody.tsx
+msgid "等待 SIM1 逐笔委托快照"
+msgstr ""
 
 #: src/panels/dom/spec.tsx
 msgid "紧凑"
@@ -1003,6 +1086,23 @@ msgstr "This data source does not provide an order book or trades"
 msgid "选择一个品种看它的订单簿"
 msgstr "Pick an instrument to see its order book"
 
+#. placeholder {0}: '{error}'
+#: src/panels/dom/DomBody.tsx
+msgid "逐笔委托历史没取到：{0}。连接恢复后重取"
+msgstr "Could not load order events: {0}. Will reload when the connection is back"
+
+#: src/panels/dom/DomBody.tsx
+msgid "逐笔委托续传有缺口，正在从交易日开盘重建盘口"
+msgstr "Order events have a gap after reconnecting; rebuilding the book from the trading-day open"
+
+#: src/panels/dom/DomBody.tsx
+msgid "逐笔委托重建 · 同价按委托先后显示"
+msgstr ""
+
+#: src/panels/dom/dom-hints.ts
+msgid "逐笔委托重建。订单数为未结委托笔数，MBO 从右向左列出剩余量，优先显示队首。仅有聚合深度时为空。"
+msgstr ""
+
 #: src/panels/dom/spec.tsx
 msgid "逐行"
 msgstr "Row by row"
@@ -1035,10 +1135,6 @@ msgstr "Threshold units"
 #: src/panels/dom/DomHoverReadout.tsx
 msgid "限价"
 msgstr "Limit"
-
-#: src/panels/dom/dom-hints.ts
-msgid "需要逐笔委托数据。仅有聚合深度时无法显示。"
-msgstr "Requires order-level data. Aggregated depth alone cannot show this."
 
 #: src/panels/dom/dom-hints.ts
 msgctxt "tooltip"

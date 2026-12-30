@@ -5749,6 +5749,11 @@ msgid "execution.invalid.badOcoGroupId"
 msgstr "ocoGroupId 要是不超过 64 字的非空字符串"
 
 #. js-lingui-explicit-id
+#: packages/execution/src/gateway.ts
+msgid "execution.invalid.pairOneSide"
+msgstr "OKX 上这个止盈和止损是同一张单，撤一边会连另一边一起撤掉，所以没有撤。要都撤掉，请用「全部撤单」"
+
+#. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/trade/venue.ts
 msgid "service.okx.trade.noAmendSlice"
 msgstr "OKX 原生算法委托不能改单，请先撤单"
@@ -8079,6 +8084,11 @@ msgstr "交易所的挂单没读全，可能还有没撤掉的，成交后会重
 msgid "交易所算的已实现盈亏（只对照，不采用）"
 msgstr "交易所算的已实现盈亏（只对照，不采用）"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/rate-rules.ts
+msgid "service.rate.mismatch"
+msgstr "交易所说请求太频繁，但按我们的规则表还没到上限（{route}）：规则可能变了，或者同一个网络、同一把 Key 上还有别的程序在用"
+
 #: src/shell/settings/backup-texts.ts
 msgid "交易所账户，不从文件导"
 msgstr "交易所账户，不从文件导"
@@ -8569,9 +8579,6 @@ msgid "从文件导入"
 msgstr "从文件导入"
 
 #: src/shell/menus/AddMenu.tsx
-msgid "从模板新建"
-msgstr "从模板新建"
-
 #: src/shell/workspace/WorkspaceManagerDialog.tsx
 msgid "从模板新建…"
 msgstr "从模板新建…"
@@ -10088,6 +10095,10 @@ msgstr "再涨停"
 msgid "再涨停 = 次日收盘仍封住涨停，按同花顺 {0} 到 {1} 的涨停池统计。盈亏按涨停价买入算，未扣手续费，实际打板多半比这差。两条色带是次日收盘的涨跌，从左到右：跌 5% 以上、跌或平、涨、涨 5% 以上。"
 msgstr "再涨停 = 次日收盘仍封住涨停，按同花顺 {0} 到 {1} 的涨停池统计。盈亏按涨停价买入算，未扣手续费，实际打板多半比这差。两条色带是次日收盘的涨跌，从左到右：跌 5% 以上、跌或平、涨、涨 5% 以上。"
 
+#: src/analysis/adapters/BoardQuadrantView.tsx
+msgid "再点一下看全部"
+msgstr "再点一下看全部"
+
 #: src/shell/connections/ConnectionList.tsx
 msgid "再绑一个"
 msgstr "再绑一个"
@@ -10230,6 +10241,11 @@ msgstr "最大单品种市值占总名义敞口的比例；仓位不止一个品
 #: src/analysis/tools.ts
 msgid "最大回撤"
 msgstr "最大回撤"
+
+#. placeholder {0}: items.length
+#: src/analysis/adapters/MarketHeat.tsx
+msgid "最大的 {fits} 个，共 {0} 个"
+msgstr "最大的 {fits} 个，共 {0} 个"
 
 #. js-lingui-explicit-id
 #: packages/execution/src/risk/types.ts
@@ -11206,14 +11222,7 @@ msgstr "删除「{name}」？服务里保存的路径也会一起删掉，通达
 msgid "删除「{tdxName}」？服务里保存的路径也会一起删掉，通达信的文件不会动。"
 msgstr "删除「{tdxName}」？服务里保存的路径也会一起删掉，通达信的文件不会动。"
 
-#: src/shell/menus/AddMenu.tsx
-msgctxt "tooltip"
-msgid "删除模板"
-msgstr "删除模板"
-
 #. placeholder {0}: entry.name
-#. placeholder {0}: template.name
-#: src/shell/menus/AddMenu.tsx
 #: src/shell/workspace/TemplateLibraryDialog.tsx
 msgid "删除模板：{0}"
 msgstr "删除模板：{0}"
@@ -12687,6 +12696,11 @@ msgstr "只有行情，没有账户"
 #: src/shell/settings/settings-pages.ts
 msgid "只画生效的提醒"
 msgstr "只画生效的提醒"
+
+#. placeholder {0}: names[quad]
+#: src/analysis/adapters/BoardQuadrantView.tsx
+msgid "只看{0}"
+msgstr "只看{0}"
 
 #: src/shell/connections/SourceProbePane.tsx
 msgid "只看最近 {LOG_PREVIEW} 条"
@@ -18040,7 +18054,6 @@ msgstr "我的个股"
 msgid "我的工具"
 msgstr "我的工具"
 
-#: src/shell/menus/AddMenu.tsx
 #: src/workspace/templates/template-library.ts
 msgid "我的模板"
 msgstr "我的模板"
@@ -21225,8 +21238,14 @@ msgstr "显示当前账户"
 
 #: src/shell/settings/settings-pages.ts
 #: src/shell/settings/TimeZoneSettingsPage.tsx
+#: src/shell/TradeDesk.tsx
 msgid "显示时区"
 msgstr "显示时区"
+
+#. placeholder {0}: zoneLabel(zone, now)
+#: src/shell/TradeDesk.tsx
+msgid "显示时区：{0}"
+msgstr "显示时区：{0}"
 
 #: src/shell/TradeDesk.tsx
 msgid "显示时钟与延迟"
@@ -25168,10 +25187,6 @@ msgstr "测试没通过：{reason}"
 #: src/shell/connections/ConnectionRow.tsx
 msgid "测试连接"
 msgstr "测试连接"
-
-#: src/shell/menus/AddMenu.tsx
-msgid "浏览全部模板…"
-msgstr "浏览全部模板…"
 
 #: src/workspace/script-storage.ts
 msgid "浏览器不支持安全保存，请先导出脚本"
@@ -29670,6 +29685,10 @@ msgstr "订单所属的账户不存在"
 msgid "订单流 Worker"
 msgstr "订单流 Worker"
 
+#: src/workspace/templates/templates.ts
+msgid "订单流交易"
+msgstr "订单流交易"
+
 #. js-lingui-explicit-id
 #: src/panels/catalog.ts
 msgid "panel.orderBook.title"
@@ -30712,6 +30731,10 @@ msgstr "足迹内容：成交笔数"
 #: src/hotkeys/hotkey-table.ts
 msgid "hotkey.chart.footprint.volume.name"
 msgstr "足迹内容：成交量"
+
+#: src/workspace/templates/templates.ts
+msgid "足迹图、全高盘口和逐笔成交跟随同一品种，右下下单，左下查看账户与成交"
+msgstr "足迹图、全高盘口和逐笔成交跟随同一品种，右下下单，左下查看账户与成交"
 
 #. js-lingui-explicit-id
 #: src/hotkeys/hotkey-table.ts

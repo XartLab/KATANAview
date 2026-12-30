@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
-import { ChevronLeft, ChevronRight, Eye, Link, Lock, Magnet as MagnetIcon, PenLine, Star, Trash2 } from 'lucide-react'
+import { ChevronLeft, Eye, Link, Lock, Magnet as MagnetIcon, PenLine, Star, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Tooltip } from '../../../../ui/Tooltip'
 import type { MenuEntry } from '../../../kit/types'
@@ -17,20 +17,7 @@ const DRAWING_SYNC_LABELS = { off: msg`不同步`, layout: msg`布局内同步`,
 export function DrawingRail({ groups, state, actions, armed, onArm, cursorExtras, hideMenu }: DrawingRailProps) {
   const { t } = useLingui()
   const [lastUsed, setLastUsed] = useState<Record<string, string>>({})
-  if (state.collapsed) {
-    return (
-      <Tooltip side="right" label={t`展开绘图栏`}>
-        <button
-          type="button"
-          className="kc-rail-restore"
-          aria-label={t`展开绘图栏`}
-          onClick={() => actions.setCollapsed(false)}
-        >
-          <ChevronRight />
-        </button>
-      </Tooltip>
-    )
-  }
+  if (state.collapsed) return null
   const hasFavorites = groups.some((g) => g.tools.some((tool) => state.favorites.includes(tool.id)))
   const setFavorites = (items: string[]) => {
     actions.setFavorites(items)

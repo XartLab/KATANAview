@@ -950,6 +950,17 @@
   min-height: 0;
   overflow: hidden;
 }
+/* 收起或移到浮窗的一边不占地方，另一边填满 */
+.kc-split-branch:has(> .kc-split-child[hidden]) {
+  display: block;
+  & > .kc-split-child[hidden],
+  & > .kc-splitter {
+    display: none;
+  }
+  & > .kc-split-child {
+    height: 100%;
+  }
+}
 .kc-split-row > .kc-split-child:first-child {
   grid-column: 1;
   grid-row: 1;
@@ -3304,7 +3315,7 @@ html.is-pane-dragging * {
   box-shadow: none;
 }
 /* 工具条在顶栏时右侧按钮只留图标，给图表工具让位；文字仍在读屏名里，悬停有提示。 */
-.kc-topbar:has(.kc-lifted-tools) :is(.kc-pinned-tool > span, .kc-estop-caption) {
+.kc-topbar:has(.kc-lifted-tools) :is(.kc-pinned-tool-text, .kc-estop-caption) {
   position: absolute;
   width: 1px;
   height: 1px;

@@ -21,6 +21,22 @@ msgstr "(Untitled)"
 msgid "{0} 句没显示"
 msgstr "{0} sentences not shown"
 
+#. placeholder {0}: formatDateTime(to)
+#: src/panels/inbox/inbox-view.ts
+msgid "{0} 恢复"
+msgstr ""
+
+#. placeholder {0}: id.toUpperCase()
+#: src/panels/inbox/inbox-view.ts
+msgid "{0} 行情"
+msgstr ""
+
+#. placeholder {0}: formatDateTime(from)
+#. placeholder {1}: formatDateTime(to)
+#: src/panels/inbox/inbox-view.ts
+msgid "{0} 记下断线，{1} 恢复"
+msgstr ""
+
 #: src/panels/inbox/InboxBody.tsx
 msgid "{count} 处像买卖指令的措辞"
 msgstr "{count, plural, one {# phrase reads} other {# phrases read}} like trade instructions"
@@ -40,6 +56,10 @@ msgstr "Download .md"
 #: src/panels/inbox/BriefBlock.tsx
 msgid "下载稿的 .md"
 msgstr "Download brief .md"
+
+#: src/panels/inbox/inbox-view.ts
+msgid "交易引擎"
+msgstr ""
 
 #: src/panels/inbox/inbox-view.ts
 msgid "价格告警"
@@ -111,6 +131,17 @@ msgstr "Inbox is stored in the local service: use the desktop app, or start both
 msgid "放进看板"
 msgstr "Add to board"
 
+#. placeholder {0}: row.outages.length
+#. placeholder {1}: linkName(row.subject)
+#: src/panels/inbox/InboxBody.tsx
+msgid "断线 {0} 次，都已恢复：{1}"
+msgstr ""
+
+#. placeholder {0}: linkName(row.subject)
+#: src/panels/inbox/InboxBody.tsx
+msgid "断线后已恢复：{0}"
+msgstr ""
+
 #: src/panels/inbox/inbox-view.ts
 msgid "无人值守任务"
 msgstr "Unattended tasks"
@@ -136,6 +167,11 @@ msgstr "Local service"
 msgid "正在按引用取数…"
 msgstr "Fetching the cited data…"
 
+#. placeholder {0}: linkName(downSubject(row.entry)!)
+#: src/panels/inbox/InboxBody.tsx
+msgid "正在断线：{0}"
+msgstr ""
+
 #: src/panels/inbox/TodayTasks.tsx
 msgid "正在核对待办"
 msgstr ""
@@ -156,6 +192,10 @@ msgstr ""
 #: src/panels/inbox/BriefBlock.tsx
 msgid "稿 · {0}"
 msgstr "Brief · {0}"
+
+#: src/panels/inbox/inbox-view.ts
+msgid "策略 {id}"
+msgstr ""
 
 #: src/panels/inbox/BriefBlock.tsx
 msgid "草稿"
