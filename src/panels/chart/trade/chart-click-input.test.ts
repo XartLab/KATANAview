@@ -7,9 +7,11 @@ function setup(enabled = true, drawing = false) {
   const plot = Object.assign(new EventTarget(), { ownerDocument: { defaultView: win } }) as unknown as HTMLElement
   const surface = new EventTarget() as HTMLElement
   const submit = vi.fn()
+  const order = { key: 'buy|limit|100' }
   const held = vi.fn()
   const root = tradingPlot(plot, false, drawing, 'crosshair')
-  if (root) bindChartClickInput(root, surface, { enabled, onHold: held, orderAt: () => submit })
+  if (root)
+    bindChartClickInput(root, surface, { enabled, onHold: held, orderAt: () => ({ key: order.key, run: submit }) })
   const pointer = (type: string, x = 10, button = 0, shiftKey = false) =>
     surface.dispatchEvent(
       Object.assign(new Event(type, { cancelable: true }), {
@@ -27,8 +29,21 @@ function setup(enabled = true, drawing = false) {
   }
   const space = (down: boolean) =>
     (down ? plot : win).dispatchEvent(Object.assign(new Event(down ? 'keydown' : 'keyup'), { code: 'Space' }))
-  return { pointer, click, space, submit, held, win, plot }
+  return { pointer, click, space, submit, held, win, plot, order }
 }
+
+it('按住的时候行情把买入翻成卖出，或价格变了：松开不下单', () => {
+  const { pointer, click, submit, order } = setup()
+  for (const now of ['sell|limit|100', 'buy|limit|101']) {
+    order.key = 'buy|limit|100'
+    pointer('pointerdown')
+    order.key = now
+    pointer('pointerup')
+  }
+  expect(submit).not.toHaveBeenCalled()
+  click()
+  expect(submit).toHaveBeenCalledTimes(1)
+})
 
 it('拖回原点、取消、绘图落点均不提交，普通点击一次', () => {
   const { pointer, click, submit } = setup()
