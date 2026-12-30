@@ -345,14 +345,19 @@ test('从模板新建「题材涨停」：预测成交带口径，题材卡与�
   expect(sealedWidth).toBeGreaterThan(20)
 
   // 搜「模拟题材 B」：只有模拟沪主板的涨停原因里有它，瀑布只剩它一根条，计数写「筛出 1 / 3」。
+  // 搜之前鼠标先停在第一行（另一只票）：那一行被筛掉、新行补到鼠标下面，鼠标没动，小卡也要换成新行的（#3667）。
+  const hover = page.locator('.kc-an-hovercard')
+  await expect(rows.first()).not.toHaveAttribute('data-code', '605990.XSHG')
+  await rows.first().hover()
+  await expect(hover).toContainText('首封')
   await desk.getByRole('searchbox', { name: '搜涨停' }).fill('模拟题材 B')
   await expect(rows).toHaveCount(1)
   await expect(rows.first()).toHaveAttribute('data-code', '605990.XSHG')
   await expect(desk.locator('[data-slot="limit-desk-count"]')).toHaveText('筛出 1 / 3')
 
   // 悬停那根条：小卡写题材、首封与最后封板的钟点、封单额。
+  await expect(hover).toContainText('605990.XSHG')
   await rows.first().hover()
-  const hover = page.locator('.kc-an-hovercard')
   await expect(hover).toContainText('首封')
   await expect(hover).toContainText(/09:30:00/)
   await expect(hover).toContainText(/封单额\s*[\d.,]+[万亿]/)
