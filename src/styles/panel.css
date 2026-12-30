@@ -3795,6 +3795,20 @@ button.kc-object-name:hover {
   font: var(--text-data) var(--font-sans);
   font-variant-numeric: tabular-nums;
 }
+.kc-canvas-table-status.is-stale {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--signal-amber);
+}
+.kc-canvas-table-status.is-stale > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.kc-canvas-table-status.is-stale > button {
+  flex: none;
+}
 .kc-canvas-table-head {
   display: flex;
   flex: none;

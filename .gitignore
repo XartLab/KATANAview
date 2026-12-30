@@ -27,3 +27,6 @@ e2e/visual/pixelgate/baseline/*-darwin/
 public/logos/
 # 随机测试（Hegel）在本机记下的反例，重跑时先试它们
 .hegel/
+
+# Local Designer Pipeline reference evidence
+.design-pipeline/
