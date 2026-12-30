@@ -10,7 +10,7 @@ import { usePanelHost } from '../kit/host'
 import { rememberQty } from '../kit/order/last-qty'
 import { defaultQty } from '../kit/order/order-qty'
 import { typeName } from '../kit/order/order-ticket-model'
-import { pickClickAccount, waitingAccount, tradableAccounts } from '../kit/order/trade-accounts'
+import { pickClickAccount, clickHold, holdText, tradableAccounts, type ClickHold } from '../kit/order/trade-accounts'
 import { noteResult } from '../kit/order/trade-note'
 import type { PanelContext } from '../kit/types'
 import { sellRejection } from './spot-sellable'
@@ -34,8 +34,8 @@ export type TradeConfirm = { side: Side; title: string; lines: string[] } & (
 
 export type PanelTrading = {
   account: Account | null
-  /** 选中的账户断着：点击下单停住，不换成别的账户。 */
-  waiting: Account | null
+  /** 点击下单先停住的原因：选中的账户断了，或要先选账户。 */
+  hold: ClickHold | null
   /** 能下单的账户（不含回放账户：盘口的行情是实时的，回放账户撮合的是回放时刻）。 */
   choices: Account[]
   /** 能不能动：有账户、连着本机服务。撤单、平仓、改价只要它（交易锁锁着时网关放行减仓与撤单，只拒加风险的，#1702）。 */
@@ -78,7 +78,7 @@ export function usePanelTrading(
   const places = useInstrumentPlaces()(symbol)
   const choices = tradableAccounts(host, accounts).filter((item) => item.source !== 'replay')
   const account = pickClickAccount(choices, accounts, tradeAccount)
-  const waiting = waitingAccount(choices, accounts, tradeAccount)
+  const hold = clickHold(choices, accounts, tradeAccount)
   const [typed, setTyped] = useState<string | null>(null)
   const [confirming, setConfirming] = useState<TradeConfirm | null>(null)
   const fallbackQty = defaultQty(symbol, instrument.minQty)
@@ -87,8 +87,8 @@ export function usePanelTrading(
   const formula = formulaBlocked(symbol)
   const reason = formula
     ? formula
-    : waiting
-      ? t`选中的账户「${waiting.name}」已断开，等它连上或换一个账户`
+    : hold
+      ? holdText(hold)
       : !account
         ? t`没有能下单的账户`
         : !connected
@@ -217,7 +217,7 @@ export function usePanelTrading(
   }
   return {
     account,
-    waiting,
+    hold,
     choices,
     ready,
     placeable,

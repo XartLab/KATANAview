@@ -40,6 +40,7 @@ const scopeWith = (last: string | null) =>
     trading: { last, locked: false, connected: true } as never,
     scope: { accountId: 'a1', instrument: 'SIM1USDT-PERP.SIM' },
     account: null,
+    hold: null,
     draftAccount: 'a1',
   })
 

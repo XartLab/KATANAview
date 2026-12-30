@@ -2091,6 +2091,10 @@ msgstr "Change symbol…"
 msgid "有 {count} 段成交没有存，最近一段是 {from} 到 {to}"
 msgstr "{count} stretches of trades are not stored; the latest is {from} to {to}"
 
+#: src/panels/kit/order/trade-accounts.ts
+msgid "有不止一个账户，先选好用哪个下单"
+msgstr "More than one account. Choose which one to trade with"
+
 #: src/panels/kit/order/targets.ts
 msgid "有账户不在台账里"
 msgstr "An account is not in the ledger"
@@ -3098,6 +3102,11 @@ msgstr "Resize settings bar"
 #: src/panels/kit/symbol/provider-name.ts
 msgid "财联社"
 msgstr "CLS"
+
+#. placeholder {0}: hold.account.name
+#: src/panels/kit/order/trade-accounts.ts
+msgid "账户「{0}」已断开，等它连上或换一个账户"
+msgstr "Account \"{0}\" is disconnected. Wait for it to reconnect or pick another account"
 
 #: src/panels/kit/alerts/sound-events.ts
 msgid "账户断开"

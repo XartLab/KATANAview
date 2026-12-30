@@ -2091,6 +2091,10 @@ msgstr "更换代码…"
 msgid "有 {count} 段成交没有存，最近一段是 {from} 到 {to}"
 msgstr "有 {count} 段成交没有存，最近一段是 {from} 到 {to}"
 
+#: src/panels/kit/order/trade-accounts.ts
+msgid "有不止一个账户，先选好用哪个下单"
+msgstr "有不止一个账户，先选好用哪个下单"
+
 #: src/panels/kit/order/targets.ts
 msgid "有账户不在台账里"
 msgstr "有账户不在台账里"
@@ -3098,6 +3102,11 @@ msgstr "调整设置栏宽度"
 #: src/panels/kit/symbol/provider-name.ts
 msgid "财联社"
 msgstr "财联社"
+
+#. placeholder {0}: hold.account.name
+#: src/panels/kit/order/trade-accounts.ts
+msgid "账户「{0}」已断开，等它连上或换一个账户"
+msgstr "账户「{0}」已断开，等它连上或换一个账户"
 
 #: src/panels/kit/alerts/sound-events.ts
 msgid "账户断开"

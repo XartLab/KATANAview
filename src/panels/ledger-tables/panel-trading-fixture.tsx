@@ -15,7 +15,13 @@ export function tradeRig(
   /** 另有一个连着的实盘账户，而选中的这个断线了。 */
   offline = false,
 ) {
-  const account = { id: 'paper', name: 'paper', source, paper: { market: 'crypto' } }
+  const account = {
+    id: 'paper',
+    name: 'paper',
+    source,
+    paper: { market: 'crypto' },
+    external: { provider: 'okx', ref: 'okx:1:demo' },
+  }
   const others = offline ? [{ id: 'live', name: 'live', source: 'live' }] : []
   const orders = [
     {

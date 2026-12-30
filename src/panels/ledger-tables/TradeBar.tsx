@@ -68,7 +68,9 @@ export function TradeBar({
             label={t`下单账户`}
             value={account?.id ?? ''}
             options={[
-              ...(account ? [] : [['', trading.waiting?.name ?? t`选择账户`] as const]),
+              ...(account
+                ? []
+                : [['', trading.hold?.why === 'offline' ? trading.hold.account.name : t`选择账户`] as const]),
               ...trading.choices.map((item) => [item.id, item.name] as const),
             ]}
             onValue={(id) => id && trading.pickAccount(id)}
@@ -86,7 +88,7 @@ export function TradeBar({
       {!positionOnly && trading.reason !== null && (
         <p className="kc-dom-trade-hint" role="status">
           {trading.reason}
-          {!account && !trading.waiting && (
+          {!account && !trading.hold && (
             <Button
               size="sm"
               variant="primary"

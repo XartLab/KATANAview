@@ -158,7 +158,7 @@ it('公式品种只能看图：市价和点价都不送出', async () => {
 it('选中的模拟账户断了、实盘还连着：点价和市价都不下，不改发到实盘', async () => {
   const { trading, execution } = tradeRig(vi, false, '', '100000', 'sim', 'okx:BTCUSDT.P', true)
   expect(trading.account).toBeNull()
-  expect(trading.waiting?.id).toBe('paper')
+  expect(trading.hold?.why).toBe('offline')
   expect(trading.placeable).toBe(false)
   expect(trading.reason).toContain('已断开')
   expect(trading.choices.map((item) => item.id)).toEqual(['live'])

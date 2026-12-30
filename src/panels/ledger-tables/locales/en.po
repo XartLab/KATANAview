@@ -3627,11 +3627,6 @@ msgstr "Trace timeline"
 msgid "选中"
 msgstr "Selected"
 
-#. placeholder {0}: waiting.name
-#: src/panels/ledger-tables/use-panel-trading.ts
-msgid "选中的账户「{0}」已断开，等它连上或换一个账户"
-msgstr "The selected account \"{0}\" is disconnected. Wait for it to reconnect or pick another account"
-
 #: src/panels/ledger-tables/ImportDialog.tsx
 msgid "选择 CSV 文件"
 msgstr "Choose CSV file"

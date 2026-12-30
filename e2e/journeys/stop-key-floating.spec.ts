@@ -29,13 +29,13 @@ test('订单簿在主窗口和浮窗里，按住 V 点买盘行都是卖出止�
   const slot = page.locator('.kc-pane-slot[data-panel-kind="orderBook"]')
   await slot.getByRole('button', { name: '点击下单' }).click()
 
-  const holdV = async (target: Page) => {
+  const holdV = async (target: Page, keys = target) => {
     const before = sent().length
     const row = target.locator('.kc-order-book .kc-ob-row[data-ticks]').last()
     await row.hover()
-    await target.keyboard.down('v')
+    await keys.keyboard.down('v')
     await row.click()
-    await target.keyboard.up('v')
+    await keys.keyboard.up('v')
     await expect.poll(() => sent().length).toBe(before + 1)
     expect(sent().at(-1)).toEqual({ path: 'order-algo', side: 'sell' })
   }
@@ -43,6 +43,8 @@ test('订单簿在主窗口和浮窗里，按住 V 点买盘行都是卖出止�
   const opened = page.waitForEvent('popup')
   await slot.getByRole('button', { name: '移到浮窗', exact: true }).click()
   const popup = await opened
+  // 刚移出去，键盘焦点还在主窗口：鼠标在浮窗上也要认；点过以后焦点跟到浮窗
+  await holdV(popup, page)
   await holdV(popup)
   await popup.close()
   await holdV(page)

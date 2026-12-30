@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useEffect, useEffectEvent, useRef, useState, type RefObject } from 'react'
+import { appWindows } from '../../hotkeys/app-windows'
 import { isTextEntry } from '../../hotkeys/match'
 
 /** 这次按键归点击下单：指针在面板里、没带修饰键、焦点不在输入框。 */
@@ -34,12 +35,12 @@ export function useStopKey(enabled: boolean, root: RefObject<HTMLElement | null>
 }
 
 /**
- * 键盘事件只到面板所在的窗口。移进移出浮窗是把同一个元素搬过去、不重画，
- * 所以指针每次进来都认一遍它现在的窗口；浮窗文档里 :hover 不可靠，悬停也自己记。
+ * 按键只送到有焦点的窗口，鼠标可以停在另一个窗口的面板上，所以主窗口和浮窗都听；
+ * 指针每次进来再认一遍有哪些窗口。浮窗文档里 :hover 不可靠，悬停也自己记。
  */
 export function listenStopKey(root: HTMLElement, set: (held: boolean) => void) {
-  let win: Window | null = null
   let over = false
+  const bound = new Map<Window, () => void>()
   const down = (e: KeyboardEvent) => {
     if (!takesStopKey(e, over || root.matches(':hover'))) return
     e.preventDefault()
@@ -49,21 +50,23 @@ export function listenStopKey(root: HTMLElement, set: (held: boolean) => void) {
   const up = (e: KeyboardEvent) => {
     if (e.code === 'KeyV') set(false)
   }
-  const clear = () => set(false)
-  const release = () => {
-    win?.removeEventListener('keydown', down, true)
-    win?.removeEventListener('keyup', up)
-    win?.removeEventListener('blur', clear)
-  }
+  // 点浮窗会把焦点从主窗口带过去，这时 V 还按着；焦点离开了全部窗口才算松开
+  const blur = () =>
+    void setTimeout(() => {
+      if (!appWindows().some((win) => win.document.hasFocus())) set(false)
+    })
   const bind = () => {
-    const next = root.ownerDocument.defaultView
-    if (next === win) return
-    release()
-    clear()
-    win = next
-    win?.addEventListener('keydown', down, true)
-    win?.addEventListener('keyup', up)
-    win?.addEventListener('blur', clear)
+    for (const win of appWindows()) {
+      if (bound.has(win)) continue
+      win.addEventListener('keydown', down, true)
+      win.addEventListener('keyup', up)
+      win.addEventListener('blur', blur)
+      bound.set(win, () => {
+        win.removeEventListener('keydown', down, true)
+        win.removeEventListener('keyup', up)
+        win.removeEventListener('blur', blur)
+      })
+    }
   }
   const enter = () => {
     over = true
@@ -78,7 +81,7 @@ export function listenStopKey(root: HTMLElement, set: (held: boolean) => void) {
   return () => {
     root.removeEventListener('pointerover', enter)
     root.removeEventListener('pointerleave', leave)
-    release()
-    clear()
+    for (const release of bound.values()) release()
+    set(false)
   }
 }

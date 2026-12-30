@@ -5,7 +5,7 @@ import { useSelector } from '@tanstack/react-store'
 import { useReplay } from '../../../connections/sources/data-sources'
 import { replayFollows } from '../../../connections/sources/replay'
 import { usePanelHost, type PanelHost } from '../../kit/host'
-import { pickClickAccount, tradableAccounts } from '../../kit/order/trade-accounts'
+import { clickHold, holdText, pickClickAccount, tradableAccounts } from '../../kit/order/trade-accounts'
 import { readAccounts } from '../../ledger-tables/ledger-view'
 import { useLedgerRead } from '../../ledger-tables/use-ledger'
 import { useLastClose } from '../hud/last-close'
@@ -79,6 +79,8 @@ export function useTradeScope(ctx: PanelContext): {
   trading: TradingState
   scope: TradeScope | null
   draftAccount: string | null
+  /** 图上先不给下单的原因（选中的账户断了、要先选账户）；别的情况是 null。 */
+  hold: string | null
   /** 下单账户的名字，确认框里写。 */
   /** 下单落到的账户：条上和确认框写它的名字与来源。 */
   account: Account | null
@@ -89,7 +91,10 @@ export function useTradeScope(ctx: PanelContext): {
   const accounts = useLedgerRead(readAccounts)
   const tradeAccount = useSelector(host.store, (state) => state.prefs.tradeAccount)
   const close = useLastClose(ctx.instance.id)
-  const picked = pickClickAccount(tradableAccounts(host, accounts), accounts, tradeAccount)
+  const choices = tradableAccounts(host, accounts)
+  const picked = pickClickAccount(choices, accounts, tradeAccount)
+  const symbol = ctx.instance.symbol
+  const hold = clickHold(choices, accounts, tradeAccount)
   const following = replayFollows(replay, ctx.instance.id)
   const scope = chartScopeOf({
     replayAccount: trading.account ?? undefined,
@@ -104,6 +109,10 @@ export function useTradeScope(ctx: PanelContext): {
     trading: live ? { ...trading, last: close ? String(close.close) : null } : trading,
     scope,
     draftAccount: draftAccountOf(picked, following, scope),
+    hold:
+      scope || !hold || symbol === null || (hold.why === 'offline' && !tradesHere(hold.account, symbol))
+        ? null
+        : holdText(hold),
     account: accounts.find((account) => account.id === scope?.accountId) ?? null,
   }
 }

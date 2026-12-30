@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { t } from '@lingui/core/macro'
 import type { Account } from '@katanaview/ledger'
 import type { PanelHost } from '../host'
 
@@ -13,19 +14,39 @@ export const tradableAccounts = (host: Pick<PanelHost, 'execution'>, accounts: r
 export const pickTradeAccount = (choices: readonly Account[], picked: unknown): Account | null =>
   choices.find((item) => item.id === picked) ?? choices[0] ?? null
 
-/** 选过的账户还在、只是暂时不能下单（通道断了）；选的是回放、已归档或已删的不算。 */
-export const waitingAccount = (
+/** 连上就能下单的账户：本机模拟盘，或接了交易所、券商的；手工、导入、回放和引擎的账户不算。 */
+const canConnect = (account: Account) =>
+  !account.archivedAt &&
+  (account.source === 'paper' ||
+    (account.source !== 'replay' &&
+      !!account.external &&
+      !['replay', 'engine', 'bit'].includes(account.external.provider)))
+
+export type ClickHold = { why: 'offline'; account: Account } | { why: 'choose' }
+
+/**
+ * 图上、盘口点一下就下单的地方先停住的原因：绝不自己换账户（模拟盘断了会落到实盘）。
+ * 选过的账户断了就等它；没选过而第一个是实盘、又不止一个账户，先让人选。
+ */
+export const clickHold = (
   choices: readonly Account[],
   accounts: readonly Account[],
   picked: unknown,
-): Account | null =>
-  choices.some((item) => item.id === picked)
-    ? null
-    : (accounts.find((item) => item.id === picked && !item.archivedAt && item.source !== 'replay') ?? null)
+): ClickHold | null => {
+  if (choices.some((item) => item.id === picked)) return null
+  const known = accounts.filter(canConnect)
+  const waiting = known.find((item) => item.id === picked)
+  if (waiting) return { why: 'offline', account: waiting }
+  return choices[0]?.source === 'live' && known.length > 1 ? { why: 'choose' } : null
+}
 
-/** 图上、盘口点一下就下单用的账户：选过的断了就等它，绝不自己换成别的账户（模拟断了会落到实盘）。 */
+export const holdText = (hold: ClickHold): string =>
+  hold.why === 'offline'
+    ? t`账户「${hold.account.name}」已断开，等它连上或换一个账户`
+    : t`有不止一个账户，先选好用哪个下单`
+
 export const pickClickAccount = (
   choices: readonly Account[],
   accounts: readonly Account[],
   picked: unknown,
-): Account | null => (waitingAccount(choices, accounts, picked) ? null : pickTradeAccount(choices, picked))
+): Account | null => (clickHold(choices, accounts, picked) ? null : pickTradeAccount(choices, picked))
