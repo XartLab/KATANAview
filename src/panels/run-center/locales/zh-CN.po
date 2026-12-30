@@ -1454,14 +1454,14 @@ msgstr "共花"
 msgid "关"
 msgstr "关"
 
-#: src/panels/run-center/EngineProcessControl.tsx
-msgid "关掉后策略不再运行、不再管仓位；已经挂在交易所的止损仍在。"
-msgstr "关掉后策略不再运行、不再管仓位；已经挂在交易所的止损仍在。"
-
 #: src/panels/run-center/BacktestRuns.tsx
 #: src/panels/run-center/EngineProcessControl.tsx
 msgid "关闭"
 msgstr "关闭"
+
+#: src/panels/run-center/EngineProcessControl.tsx
+msgid "关闭后请核对工作进程是否已退出，策略可能仍在交易。已经挂在交易所的止损仍在。"
+msgstr "关闭后请核对工作进程是否已退出，策略可能仍在交易。已经挂在交易所的止损仍在。"
 
 #: src/panels/run-center/EngineProcessControl.tsx
 msgid "关闭引擎进程"
@@ -2923,6 +2923,10 @@ msgstr "工作区 katana.toml 里的回撤线读不出来，改正后重启引�
 msgid "工作区 katana.toml 里的回撤线读不出来。改正文件，或在运行页的回撤闸下面重新保存。"
 msgstr "工作区 katana.toml 里的回撤线读不出来。改正文件，或在运行页的回撤闸下面重新保存。"
 
+#: src/panels/run-center/EngineProcessControl.tsx
+msgid "工作进程仍在运行"
+msgstr "工作进程仍在运行"
+
 #: src/panels/run-center/RunLog.tsx
 msgid "工具"
 msgstr "工具"
@@ -3409,6 +3413,10 @@ msgstr "引擎原始记录"
 msgid "引擎只有一个账户"
 msgstr "引擎只有一个账户"
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "引擎告警"
+msgstr "引擎告警"
+
 #. placeholder {0}: paramLabel(key, property)
 #: src/panels/run-center/run-center-model.ts
 msgid "引擎多了参数「{0}」，默认 {value}，回测没有算它"
@@ -3603,6 +3611,10 @@ msgstr "引擎的品种里没有它"
 msgid "引擎的策略清单里没有 {0}。更新 k-atana 到带这个策略的版本并重启引擎，再回来点「启动」。"
 msgstr "引擎的策略清单里没有 {0}。更新 k-atana 到带这个策略的版本并重启引擎，再回来点「启动」。"
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "引擎看护提醒"
+msgstr "引擎看护提醒"
+
 #: src/panels/run-center/InstanceLimits.tsx
 msgid "引擎眼下没有这条回撤线：确认后删掉启动时的要求，立刻生效。"
 msgstr "引擎眼下没有这条回撤线：确认后删掉启动时的要求，立刻生效。"
@@ -3619,6 +3631,10 @@ msgstr "引擎订单"
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "引擎说得出的时间里 {0} 能开仓"
 msgstr "引擎说得出的时间里 {0} 能开仓"
+
+#: src/panels/run-center/MonitorView.tsx
+msgid "引擎通知"
+msgstr "引擎通知"
 
 #: src/panels/run-center/InstancesView.tsx
 msgid "引擎里没有实例"
@@ -3865,6 +3881,7 @@ msgstr "恢复"
 msgid "成 {0}"
 msgstr "成 {0}"
 
+#: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/strategy/activity.ts
 #: src/panels/run-center/strategy/analysis.ts
@@ -4995,6 +5012,10 @@ msgstr "止损已发出，等交易所确认"
 msgid "止损市价单"
 msgstr "止损市价单"
 
+#: src/panels/run-center/MonitorView.tsx
+msgid "止损触发"
+msgstr "止损触发"
+
 #: src/panels/run-center/strategy/activity.ts
 msgid "止损限价单"
 msgstr "止损限价单"
@@ -5643,6 +5664,10 @@ msgstr "状态：{stateText}"
 #: src/panels/run-center/run-center-model.ts
 msgid "状态不明"
 msgstr "状态不明"
+
+#: src/panels/run-center/EngineProcessControl.tsx
+msgid "状态不明，请核对"
+msgstr "状态不明，请核对"
 
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "现在"

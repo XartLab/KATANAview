@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: "**Phone alerts from the strategy engine.** Fills, triggered stops, halted strategies and engine restarts from an engine started by the console now go to your enabled notification channels (Feishu and the others under 推送渠道). Closing the app stops that engine and sends one last message."
+time: 2026-12-27T21:50:00Z

@@ -18,7 +18,7 @@ import { credentialsReply, type OkxSecrets } from './engine-creds.ts'
 import { answersWebSocket, freePort } from './engine-port.ts'
 import type { AccountChannel } from '../connection-list.ts'
 import type { AdminReply, ConnectionAdmin } from '../credential-admin.ts'
-import { signalTree } from '../runners/process-tree.ts'
+import { signalTree, treeAlive } from '../runners/process-tree.ts'
 
 export const ENGINE_PROVIDER = 'engine'
 
@@ -44,6 +44,8 @@ const CREDENTIALS_REQUEST = /^KATANA-CREDENTIALS-REQUEST (demo|live)$/
 const ENGINE_READY = 'KATANA-ENGINE-READY'
 const GATEWAY_UP = 'KATANA-GATEWAY-UP'
 const GATEWAY_DOWN = 'KATANA-GATEWAY-DOWN'
+const REFUSED_EXIT = 2
+const ELSEWHERE_LINE = '已经有引擎在跑'
 const STAGE = 'KATANA-STAGE'
 const ENGINE_FAILED = 'KATANA-ENGINE-FAILED'
 const STAGES = ['account', 'load', 'gateway', 'node'] as const
@@ -145,9 +147,17 @@ function backtestBase(
   return { command, args: [...args, 'backtest'], tail: config, cwd: effective.folder, env: process.env }
 }
 
-export type EngineLink = 'idle' | 'starting' | 'running' | 'restarting' | 'failed' | 'stopped'
+export type EngineStop = 'worker' | 'unknown' | 'stopped'
+export type EngineLink = 'idle' | 'starting' | 'running' | 'restarting' | 'failed' | EngineStop
 
-export type EngineState = { link: EngineLink; reason?: string; pid?: number; stage?: EngineStage }
+export type EngineState = {
+  link: EngineLink
+  reason?: string
+  pid?: number
+  stage?: EngineStage
+  /** 起进程被引擎锁拒掉：这个状态目录的引擎由别处在跑，面板不再重试。 */
+  elsewhere?: boolean
+}
 
 /** 起进程要用到的那一小部分（单测里用假的）。 */
 export type ChildLike = {
@@ -185,7 +195,10 @@ export type SupervisorOptions = {
   timers?: Timers
   now?: () => number
   /** 杀整棵进程树（uv run 会再起 python）；默认按进程组发信号。 */
-  killTree?: (child: ChildLike, signal: NodeJS.Signals) => void
+  /** 返回 true：确认整棵树都结束了（只有 Windows 的 taskkill 给得出）。 */
+  killTree?: (child: ChildLike, signal: NodeJS.Signals) => unknown
+  treeAlive?: (pid: number) => boolean | undefined
+  fresh?: () => boolean
   /** 有没有 uv；默认问一次 `uv --version`。 */
   hasUv?: () => boolean
   onChange?: (state: EngineState) => void
@@ -213,9 +226,8 @@ const realTimers: Timers = {
   clear: (handle) => clearTimeout(handle as NodeJS.Timeout),
 }
 
-const realKillTree = (child: ChildLike, signal: NodeJS.Signals) => {
-  if (child.pid !== undefined) signalTree(child.pid, signal)
-}
+const realKillTree = (child: ChildLike, signal: NodeJS.Signals) =>
+  child.pid === undefined ? undefined : signalTree(child.pid, signal)
 
 let uvKnown: boolean | null = null
 const realHasUv = (): boolean => {
@@ -301,6 +313,15 @@ export function createEngineSupervisor(options: SupervisorOptions = {}): EngineS
   let stuck: unknown = null
   /** 这次点启动以后就绪过没有：没有过的连接失败直接报，不重试五轮。 */
   let everReady = false
+  const probe = options.treeAlive ?? treeAlive
+  // uv 先退出时仍要查它的组。探测失败不能当成整组退出。
+  let group: number | undefined
+  let untracked = false
+  const remaining = (): EngineStop => {
+    const alive = group === undefined ? false : probe(group)
+    if (alive || (everReady && options.fresh?.())) return 'worker'
+    return untracked || alive === undefined ? 'unknown' : 'stopped'
+  }
 
   const unstick = () => {
     if (stuck !== null) timers.clear(stuck)
@@ -316,7 +337,10 @@ export function createEngineSupervisor(options: SupervisorOptions = {}): EngineS
   let halting: Promise<void> | null = null
 
   const publish = (next: EngineState) => {
-    state = next
+    if (everReady && next.link === 'failed' && !next.elsewhere) {
+      const link = remaining()
+      state = link === 'stopped' ? next : { ...next, link }
+    } else state = next
     options.onChange?.(state)
   }
   const reason = () => lastLines(tail + partial)
@@ -412,6 +436,9 @@ export function createEngineSupervisor(options: SupervisorOptions = {}): EngineS
       }
       if (line === ENGINE_READY) {
         unstick()
+        if (group !== undefined && probe(group) !== false) untracked = true
+        group = spawned.pid
+        if (group === undefined) untracked = true
         everReady = true
         readyAt = now()
         publish({ link: 'running', ...pid })
@@ -467,6 +494,11 @@ export function createEngineSupervisor(options: SupervisorOptions = {}): EngineS
       child = null
       const why = reason() ?? `exited with ${code ?? signal}`
       log(`engine exited (${code ?? signal})`)
+      // 退出码 2 是「重试也不会好」那一类；其中引擎锁这一种说明别人已经接手（k-atana instance_lock.py 的原话）
+      if (code === REFUSED_EXIT && (tail + partial).includes(ELSEWHERE_LINE)) {
+        publish({ link: 'failed', reason: `引擎由别处运行：${why}`, elsewhere: true })
+        return
+      }
       if (readyAt === null || now() - readyAt < SETTLE_MS) quickExits += 1
       else {
         quickExits = 0
@@ -477,8 +509,19 @@ export function createEngineSupervisor(options: SupervisorOptions = {}): EngineS
         publish({ link: 'failed', reason: why })
         return
       }
-      publish({ link: 'restarting', reason: why })
-      pending = timers.set(launch, delay)
+      const retry = () => {
+        if (own !== generation) return
+        if (remaining() === 'worker') {
+          pending = timers.set(retry, delay)
+          return
+        }
+        if (state.link === 'worker')
+          publish({ link: remaining() === 'unknown' ? 'unknown' : 'restarting', reason: why })
+        launch()
+      }
+      const link = remaining()
+      publish(link === 'stopped' ? { link: 'restarting', reason: why } : { link })
+      pending = timers.set(retry, delay)
       delay = Math.min(delay * 2, RESTART_MAX_MS)
     })
   }
@@ -493,12 +536,15 @@ export function createEngineSupervisor(options: SupervisorOptions = {}): EngineS
     const running = child
     child = null
     if (!running) return
-    killTree(running, 'SIGTERM')
+    // Windows 查不了进程树：taskkill 说整棵都结束了，就是停了
+    if (killTree(running, 'SIGTERM') === true && running.pid === group) group = undefined
     let timer: unknown = null
-    const gone = await Promise.race([
-      exited.then(() => true),
-      new Promise<false>((resolve) => (timer = timers.set(() => resolve(false), STOP_GRACE_MS))),
-    ])
+    const gone = await new Promise<boolean>((resolve) => {
+      timer = timers.set(() => resolve(false), STOP_GRACE_MS)
+      void exited.then(() => {
+        if (running.pid === undefined || probe(running.pid) !== true) resolve(true)
+      })
+    })
     if (timer !== null) timers.clear(timer)
     if (!gone) {
       killTree(running, 'SIGKILL')
@@ -541,11 +587,22 @@ export function createEngineSupervisor(options: SupervisorOptions = {}): EngineS
       await halt()
       // 收进程的时候又点了启动：状态归那次启动，这里不盖成 stopped。
       if (settings === null) {
-        options.bridgePort?.release()
-        publish({ link: 'stopped' })
+        const link = remaining()
+        if (link === 'stopped') options.bridgePort?.release()
+        publish({ link })
       }
     },
-    state: () => state,
+    state: () => {
+      if (!settings && (state.link === 'worker' || state.link === 'unknown')) {
+        const link = remaining()
+        if (link === 'stopped') {
+          options.bridgePort?.release()
+          state = { link }
+        }
+        return { link }
+      }
+      return state
+    },
   }
 }
 
@@ -655,19 +712,36 @@ export type EngineConnectionsOptions = {
   okxSecrets?: () => readonly OkxSecrets[]
   /** 面板用的引擎桥：本机模拟撮合换了端口时让它跟过去；不给（KATANA_ENGINE_URL=off）就不换端口。 */
   bridge?:
-    | { readonly baseUrl: string; moveTo(url: string | null): void; attached(): boolean; processExited?(): void }
+    | {
+        readonly baseUrl: string
+        moveTo(url: string | null): void
+        attached(): boolean
+        fresh?(): boolean
+        processExited?(): void
+      }
     | undefined
   log?: (message: string, error?: unknown) => void
 }
 
 export type EngineConnections = {
+  /**
+   * 眼下有没有面板自己起、就绪着的引擎（手机推送只由看护方发，k-atana#3881）。只点了「连接」不算：
+   * 命令行看护的引擎已在跑时，这边起的进程会被引擎锁拒掉，那一台归看护进程推。
+   */
+  managed(): boolean
+  /** 面板起、就绪过、还没放弃拉起的引擎（关面板时要告别的那种）。 */
+  running(): boolean
+  /** 眼下有没有任何一个面板起的引擎进程在起、在跑、在重起（关应用前要不要问）。 */
+  live(): boolean
+  /** 面板看护的引擎换了状态（重启中、起不来了……）就告诉订阅者；返回取消订阅。 */
+  watch(listener: (state: EngineState) => void): () => void
   admin: ConnectionAdmin
   channel: AccountChannel
   /** 启动前回测：用正在连的（或唯一一条）连接填的文件夹和 python。 */
   backtest: NonNullable<EngineHost['backtest']>
   /** 读回测记录：同一个文件夹和 python；引擎不用在跑。 */
   backtestRead: NonNullable<EngineHost['backtestRead']>
-  close(): Promise<void>
+  close(): Promise<EngineStop>
 }
 
 export function createEngineConnections(options: EngineConnectionsOptions = {}): EngineConnections {
@@ -681,6 +755,10 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
   const stored: Stored = load()
   const wanted = new Set<string>()
   const supervisors = new Map<string, EngineSupervisor>()
+  const listeners = new Set<(state: EngineState) => void>()
+  const cameUp = new Set<string>()
+  /** 眼下自己起的进程就绪着的（网关断开时进程还在，仍算）。 */
+  const up = new Set<string>()
   function load(): Stored {
     if (!file) return {}
     try {
@@ -745,6 +823,14 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
       found = makeSupervisor({
         log,
         bundle,
+        ...(bridge?.fresh ? { fresh: bridge.fresh } : {}),
+        onChange: (state) => {
+          if (state.link === 'running' || (state.link === 'worker' && wanted.has(id))) {
+            cameUp.add(id)
+            up.add(id)
+          } else if (!(state.link === 'restarting' && state.pid !== undefined)) up.delete(id)
+          for (const listener of listeners) listener(state)
+        },
         ...(bridgePort ? { bridgePort } : {}),
         ...(options.dataDir ? { sandboxDir: join(options.dataDir, 'engine') } : {}),
         credentials: (env, settings) => credentialsReply(env, options.okxSecrets?.() ?? [], settings.account),
@@ -766,7 +852,12 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
       ...(matching ? { matching } : {}),
       active: state.link === 'running',
       connected,
-      link: connected ? state.link : 'stopped',
+      link:
+        connected || state.link === 'worker'
+          ? state.link
+          : state.link === 'idle' || state.link === 'stopped'
+            ? 'stopped'
+            : 'unknown',
       ...(state.reason ? { reason: state.reason } : {}),
       ...(state.stage ? { stage: state.stage } : {}),
       warnings: [],
@@ -784,6 +875,8 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
     const supervisor = supervisorOf(id)
     const { link } = supervisor.state()
     if (!wasWanted || link === 'idle' || link === 'stopped' || link === 'failed') {
+      cameUp.delete(id)
+      up.delete(id)
       supervisor.start(settings)
     }
     return row(id)
@@ -791,6 +884,8 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
   const disconnect = (id: string) => {
     if (!stored[id]) return null
     wanted.delete(id)
+    cameUp.delete(id)
+    up.delete(id)
     supervisors
       .get(id)
       ?.stop()
@@ -815,6 +910,8 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
     async delete(id) {
       if (stored[id]) {
         wanted.delete(id)
+        cameUp.delete(id)
+        up.delete(id)
         await supervisors.get(id)?.stop()
         supervisors.delete(id)
         delete stored[id]
@@ -885,7 +982,20 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
   const backtestRead: EngineConnections['backtestRead'] = (run, done, grid) =>
     inFolder((base, finish) => readBacktests(base, run, finish, grid), done)
 
+  const live = (state: EngineState) => state.link !== 'stopped' && state.link !== 'idle' && state.link !== 'failed'
   return {
+    managed: () => up.size > 0,
+    running: () =>
+      [...supervisors].some(([id, supervisor]) => {
+        const state = supervisor.state()
+        return state.link === 'worker' || state.link === 'unknown' || (cameUp.has(id) && live(state))
+      }),
+    // 断开的那个还没收完时又连了别的：得看全部，不能只看最后一条状态
+    live: () => [...supervisors.values()].some((s) => live(s.state())),
+    watch(listener) {
+      listeners.add(listener)
+      return () => listeners.delete(listener)
+    },
     admin,
     channel,
     backtest,
@@ -894,7 +1004,12 @@ export function createEngineConnections(options: EngineConnectionsOptions = {}):
       for (const cancel of running) cancel()
       running.clear()
       wanted.clear()
+      cameUp.clear()
+      up.clear()
       await Promise.all([...supervisors.values()].map((item) => item.stop()))
+      const states = [...supervisors.values()].map((item) => item.state().link)
+      if (states.includes('worker')) return 'worker'
+      return states.every((link) => link === 'stopped') ? 'stopped' : 'unknown'
     },
   }
 }

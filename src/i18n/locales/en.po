@@ -8377,6 +8377,11 @@ msgstr "Close at current price"
 msgid "仍按现在的行情挂"
 msgstr "Place on live market"
 
+#. js-lingui-explicit-id
+#: packages/desktop/src/main.ts
+msgid "desktop.quit.engine.close"
+msgstr "Close anyway"
+
 #: src/analysis/regime-tools.ts
 msgid "从"
 msgstr "From"
@@ -9723,6 +9728,11 @@ msgstr "Close"
 msgctxt "tooltip"
 msgid "关闭"
 msgstr "Close"
+
+#. js-lingui-explicit-id
+#: packages/desktop/src/main.ts
+msgid "desktop.quit.engine.detail"
+msgstr "Closing KATANA requests engine shutdown. Strategies may still trade. Check the engine and your positions. Resting stop orders remain at the exchange."
 
 #. placeholder {0}: labels[index]
 #: src/shell/App.tsx
@@ -27062,6 +27072,11 @@ msgstr "Strategy added. Close a pane to open the report."
 msgid "策略引擎"
 msgstr "Strategy engine"
 
+#. js-lingui-explicit-id
+#: packages/desktop/src/main.ts
+msgid "desktop.quit.engine.title"
+msgstr "The strategy engine may still be running"
+
 #: src/connections/service/engine.ts
 msgid "策略报了 {errors} 个错误"
 msgstr "The strategy reported {errors} errors"
@@ -27581,6 +27596,11 @@ msgstr "Stat days"
 #: src/analysis/adapters/ReminderListView.tsx
 msgid "继续"
 msgstr "Continue"
+
+#. js-lingui-explicit-id
+#: packages/desktop/src/main.ts
+msgid "desktop.quit.engine.keep"
+msgstr "Keep running"
 
 #: src/analysis/cycle-tools.ts
 msgid "维度"

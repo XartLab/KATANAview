@@ -49,6 +49,8 @@ export function EngineProcessView({
   const [confirming, setConfirming] = useState(false)
   const words: Record<EngineProcessPhase, string> = {
     off: t`进程已关`,
+    worker: t`工作进程仍在运行`,
+    unknown: t`状态不明，请核对`,
     starting: t`进程启动中`,
     running: t`进程在跑`,
     restarting: t`进程重启中`,
@@ -67,13 +69,21 @@ export function EngineProcessView({
         </Button>
       ) : (
         <>
+          {/* 状态不明时也能再启动：看护层自己也会重试，别让人卡在只能「关闭」上。 */}
+          {phase === 'unknown' && <Button size="sm" onClick={onStart}>{t`启动引擎`}</Button>}
           {phase === 'failed' && (
             <Button size="sm" onClick={onRetry}>
               {t`重试`}
             </Button>
           )}
           {/* 在跑的引擎管着仓位，关之前问一次；还没跑起来的直接关。 */}
-          <Button size="sm" variant="ghost" onClick={phase === 'running' ? () => setConfirming(true) : onStop}>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={
+              phase === 'running' || phase === 'worker' || phase === 'unknown' ? () => setConfirming(true) : onStop
+            }
+          >
             {t`关闭引擎进程`}
           </Button>
         </>
@@ -102,7 +112,7 @@ export function EngineProcessView({
         }
       >
         <div className="kc-run-confirm">
-          <p>{t`关掉后策略不再运行、不再管仓位；已经挂在交易所的止损仍在。`}</p>
+          <p>{t`关闭后请核对工作进程是否已退出，策略可能仍在交易。已经挂在交易所的止损仍在。`}</p>
         </div>
       </ConsoleDialog>
     </span>
