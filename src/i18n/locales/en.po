@@ -4907,6 +4907,11 @@ msgstr "K crosses above D today (9-3-3) while D is low, below 30."
 msgid "K 线交易"
 msgstr "Chart trading"
 
+#. placeholder {0}: current.error
+#: src/shell/trade-review/TradeChart.tsx
+msgid "K 线没取到：{0}"
+msgstr ""
+
 #: src/connections/connect/connection.ts
 msgid "k-atana 文件夹"
 msgstr "k-atana folder"
@@ -22140,6 +22145,10 @@ msgctxt "tooltip"
 msgid "本次打开页面以来，这个 Agent 被拒绝的调用数"
 msgstr "Calls this Agent was denied since the page was opened"
 
+#: src/shell/trade-review/TradeChart.tsx
+msgid "本笔价格图"
+msgstr ""
+
 #: src/shell/trade-review/TradeReview.tsx
 msgid "本笔成交"
 msgstr "Fills in this trade"
@@ -23336,6 +23345,7 @@ msgid "正在取 {0, plural, other {# 只}}的分钟 K 并重放…"
 msgstr "Fetching minute bars for {0, plural, one {# symbol} other {# symbols}} and replaying…"
 
 #: src/analysis/adapters/RpsHoverCard.tsx
+#: src/shell/trade-review/TradeChart.tsx
 msgid "正在取 K 线…"
 msgstr "Loading bars..."
 
@@ -24874,6 +24884,10 @@ msgstr "No connection provides daily candles"
 #: src/analysis/adapters/RpsHoverCard.tsx
 msgid "没有连接提供这只票的 K 线"
 msgstr "No connection provides candles for this stock"
+
+#: src/shell/trade-review/TradeChart.tsx
+msgid "没有连着这个品种的行情，看不到价格图"
+msgstr ""
 
 #: src/analysis/brief/book.ts
 msgid "没有那天的数：{reason}"
@@ -29125,6 +29139,10 @@ msgstr "Quotes could not be loaded"
 #: packages/service/src/exchanges/alpaca/manager.ts
 msgid "service.alpaca.badFeed"
 msgstr "Market data feed must be iex or sip"
+
+#: src/shell/trade-review/TradeChart.tsx
+msgid "行情源没有这段时间的 K 线"
+msgstr ""
 
 #: src/shell/alerts/alert-notify.ts
 msgid "行情超过 90 秒没来，现在没在盯"
@@ -33845,6 +33863,7 @@ msgstr "Importance {level}"
 #: src/shell/connections/AshareRoutingPane.tsx
 #: src/shell/connections/ConnectionRow.tsx
 #: src/shell/Gate.tsx
+#: src/shell/trade-review/TradeChart.tsx
 #: src/ui/loading-texts.ts
 msgid "重试"
 msgstr "Retry"

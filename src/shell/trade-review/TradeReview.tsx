@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react'
 import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
+import type { FillMarker, TradeLink } from '@katanaview/chart'
 import { useSelector } from '@tanstack/react-store'
 import { ArrowLeft, ChevronRight } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
@@ -34,6 +35,7 @@ import { instrumentCode, isLiquidation, tradeSideText } from '../../panels/ledge
 import { formatDate, formatDateTime, formatTime } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { localZoneName } from '../../time/zone-core'
+import { TradeChart } from './TradeChart'
 import './trade-review.css'
 
 function readRows(ledger: Ledger, account: string | null) {
@@ -174,6 +176,45 @@ function fillsOf({ trip, spec }: Row, byId: Map<string, Trade>) {
 
 type Fill = ReturnType<typeof fillsOf>[number]
 
+/** 价格图上的成交箭头和开平仓连线。一张委托分几次成交只画一个，价格取按量均价。 */
+export function chartMarks(
+  { trip }: Pick<Row, 'trip'>,
+  fills: readonly Pick<Fill, 'fillId' | 'order' | 'side' | 'effect' | 'time' | 'price' | 'qty' | 'action'>[],
+) {
+  const orders = new Map<string, (typeof fills)[number][]>()
+  for (const fill of fills) {
+    if (!fill.side) continue
+    const key = fill.order === '—' ? fill.fillId : fill.order
+    orders.set(key, [...(orders.get(key) ?? []), fill])
+  }
+  const markers = [...orders].map(([id, group]): FillMarker => {
+    // 开仓单写第一步（开仓），平仓单写最后一步（平仓）
+    const told = group[0].effect === 'open' ? group[0] : group.at(-1)!
+    const qty = group.reduce((sum, fill) => sum + Number(fill.qty), 0)
+    const value = group.reduce((sum, fill) => sum + Number(fill.qty) * Number(fill.price), 0)
+    return {
+      id,
+      time: told.time,
+      price: qty > 0 ? value / qty : Number(told.price),
+      side: told.side!,
+      text: told.action,
+      count: group.length,
+    }
+  })
+  const link: TradeLink | null =
+    trip.avgExit === null
+      ? null
+      : {
+          id: trip.id,
+          fromTime: trip.openTime,
+          fromPrice: Number(trip.avgEntry),
+          toTime: trip.closeTime!,
+          toPrice: Number(trip.avgExit),
+          profit: Number(trip.net) >= 0,
+        }
+  return { markers, link }
+}
+
 // 对照工作台 TimelineStrip。已平仓交易只画实际成交日，不传 now，避免回看时附带今天的空轴。
 const timelineLabels = (): EventTimelineLabels => ({
   kinds: {
@@ -247,11 +288,13 @@ type ReviewProps = {
   ledger: Ledger
   rows: Row[]
   accountName: string | null
+  /** 开着的数据源：单笔复盘的价格图从这里取 K 线。 */
+  connections: readonly string[]
   trip?: string
   onReturn: () => void
 }
 
-export function TradeReview({ ledger, rows, accountName, trip, onReturn }: ReviewProps) {
+export function TradeReview({ ledger, rows, accountName, connections, trip, onReturn }: ReviewProps) {
   const { t } = useLingui()
   const zone = useDisplayZone()
   const [page, setPage] = useState(trip ? { id: trip, detail: true } : null)
@@ -278,6 +321,7 @@ export function TradeReview({ ledger, rows, accountName, trip, onReturn }: Revie
     )
   const detail = page?.detail === true && page.id === row.trip.id
   const fills = fillsOf(row, trades)
+  const { markers, link } = chartMarks(row, fills)
   const count = rows.length
   const open = (next: Row) => {
     setPage({ id: next.trip.id, detail: true })
@@ -322,6 +366,17 @@ export function TradeReview({ ledger, rows, accountName, trip, onReturn }: Revie
                   {t`平仓均价`} <Shared row={row} field="exit" /> {row.trip.notionalCurrency}
                 </span>
               </div>
+              <TradeChart
+                symbol={row.trip.instrument}
+                tradeId={row.trip.id}
+                from={row.trip.openTime}
+                to={row.trip.closeTime!}
+                precision={placesFor(row.spec).price ?? 2}
+                zone={zone}
+                fills={markers}
+                link={link}
+                connections={connections}
+              />
               <EventTimeline
                 label={t`本笔成交时间线`}
                 scope={`${t`成交时间线`} · ${formatDate(row.trip.openTime)}`}

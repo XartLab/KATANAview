@@ -152,7 +152,7 @@ test('J06 计划并下一笔带止损止盈的单', { tag: '@feature:下单时�
     await expect(rows).toHaveCount(3)
     await expect(rows.filter({ hasText: '买入市价' })).toContainText('已成交')
     await expect(rows.filter({ hasText: '卖出止损' })).toContainText('59,000.0')
-    await expect(rows.filter({ hasText: '卖出限价' })).toContainText('62,000.0')
+    await expect(rows.filter({ hasText: '卖出止盈' })).toContainText('62,000.0')
     // 图上画出持仓线和两条保护线
     await expect(chart(page).getByRole('list', { name: '图上的交易线' }).getByRole('listitem')).toHaveText([
       /^多 0\.01 /,
