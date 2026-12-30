@@ -52,7 +52,11 @@ async function spotLong(t: Rig) {
 const available = (t: Rig) =>
   [...t.records.accounts.values()][0].venue?.balances?.items.find((item) => item.ccy === 'BTC')?.available
 
-it('现货两条腿是交易所的同一张单：去掉止盈同时改止损，不会把整张撤掉', async () => {
+it.each([
+  ['只去掉止盈', { takeProfit: null }],
+  ['只去掉止损', { stopLoss: null }],
+  ['去掉止盈、同时改止损', { takeProfit: null, stopLoss: '49000' }],
+])('现货的止盈止损是同一张单，%s：不发单，说清原因，两边都还在', async (_name, change) => {
   const t = await start()
   const placed = await t.placeReady({
     instrument: SPOT,
@@ -65,10 +69,16 @@ it('现货两条腿是交易所的同一张单：去掉止盈同时改止损，�
   await until(() => t.trades().length === 1, '现货开仓成交')
   t.okx.account.setBalance('BTC', '0.01', { available: '0' })
   await until(() => available(t) === '0', '余额冻结写进台账')
-  await t.send('protection.set', { ...target(t, SPOT), takeProfit: null, stopLoss: '49000' })
+  const result = await t.send('protection.set', { ...target(t, SPOT), ...change })
+  expect(JSON.stringify(result)).toContain('spotPairOneSide')
   await quiet()
   expect(posts(t.okx, CANCEL_ALGO)).toEqual([])
-  expect(t.orders().find((row) => row.type === 'stop')).toMatchObject({ state: 'working' })
+  expect(posts(t.okx, '/api/v5/trade/amend-algos')).toEqual([])
+  expect(t.orders().filter((row) => row.state === 'working')).toHaveLength(2)
+  expect(await t.send('protection.set', { ...target(t, SPOT), takeProfit: null, stopLoss: null })).toMatchObject({
+    ok: true,
+  })
+  await until(() => t.orders().every((row) => row.state !== 'working'), '两边一起撤掉')
 })
 
 it('已有 OKX 多仓同时设止盈止损，交易所一张只减仓 OCO，台账两条腿', async () => {
