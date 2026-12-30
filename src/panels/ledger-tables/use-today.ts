@@ -36,6 +36,7 @@ const NOT_READ: TodayReadings = {
   now: 0,
   views: new Map(),
   riskOf: () => null,
+  lotOf: () => null,
   story: null,
   selectStory: () => {},
   positions: [],
@@ -73,6 +74,7 @@ export function useTodayReadings(feed: TodayFeed) {
     news,
     issue,
     riskOf,
+    lotOf: book.lotOf,
     story,
     selectStory,
   }

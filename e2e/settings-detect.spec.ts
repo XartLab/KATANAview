@@ -88,9 +88,10 @@ test('菜单：隐藏一项顶栏上就没了、重载后仍隐藏；数据源�
   await expect(bar.getByRole('button')).toHaveText(['收件箱'])
   await expect(bar.getByRole('button', { name: '提醒' })).toHaveCount(0)
 
-  // 连接 › A 股数据源 › 检测：选模拟行情，重新检测。
+  // 设置 › 数据源 › A 股数据源 › 检测（连接窗里不按数据种类摆来源）：选模拟行情，重新检测。
   await page.getByRole('button', { name: '打开菜单' }).click()
-  await page.getByRole('menuitem', { name: '连接' }).click()
+  await page.getByRole('menuitem', { name: '设置…' }).click()
+  await dialog.getByRole('navigation', { name: '设置页' }).getByRole('button', { name: '数据源', exact: true }).click()
   const probe = page.getByRole('region', { name: '数据源检测' })
   await probe.getByText('模拟行情', { exact: true }).click()
   await expect(probe.getByText(/样本 605990\.XSHG/)).toBeVisible()

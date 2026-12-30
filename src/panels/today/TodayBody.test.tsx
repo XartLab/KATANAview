@@ -83,6 +83,7 @@ function render(focus: string, connected: boolean, trades: Trade[] = []) {
             value={{
               data,
               riskOf: vi.fn(),
+              lotOf: () => null,
               story: null,
               selectStory: vi.fn(),
               window: todayWindow(now, utcClock),

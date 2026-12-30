@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { contractLot, type ContractLot } from './contract-lot'
 import { openSourceIds } from '../../connections/connect/connection'
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useMemo, useState } from 'react'
@@ -41,7 +42,9 @@ function strategyOfPositions(ledger: Ledger) {
 const SEP = '\u0000'
 
 /** extra：除了持仓与在途之外还要行情的品种（再平衡台的目标里还没持有的品种）。 */
-export function usePositionBookInput(extra: readonly string[] = []): BookInput & { margins: MarginViews } {
+export function usePositionBookInput(
+  extra: readonly string[] = [],
+): BookInput & { margins: MarginViews; lotOf: (instrument: string) => ContractLot | null } {
   const host = usePanelHost()
   // 「今天」每分钟换一次（可卖量跟着日期变；跟交易日志的「现在」同样的刷新）
   const [now, setNow] = useState(() => Date.now())
@@ -79,6 +82,7 @@ export function usePositionBookInput(extra: readonly string[] = []): BookInput &
       valuation: snapshotValuation(bundle.accounts, summaries, margins),
       // 资产类别从品种目录取；目录没连上、查不到的归「其他」
       classOf: (instrument) => directory?.byRef.get(instrument)?.category ?? null,
+      lotOf: (instrument) => contractLot(directory?.byRef.get(instrument)),
       // 价格位数：品种目录的精度优先，没有取台账里最小价位
       pricePlaces: (instrument) => places(instrument).price,
       // 可卖（T+1 与挂单占用）：规则跟着品种目录里的品种走，目录没连上就等于持仓

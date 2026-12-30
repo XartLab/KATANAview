@@ -369,7 +369,7 @@ export function describeConnection(connection: Connection, context: ConnectionCo
 
   // 免 key 的连接没有账户和下单。
   if (!needsSecretsFor(connection)) {
-    const none = t`公开行情，没有账户`
+    const none = t`只有行情，没有账户`
     return {
       market: channel(market),
       account: channel({ kind: 'unavailable', reason: none }),
@@ -397,7 +397,7 @@ export function describeConnection(connection: Connection, context: ConnectionCo
   if (server && !server.active) {
     const holder = context.holderName
     const reason = holder
-      ? t`账户通道现在被「${holder}」占着：一次只接一个连接，先连上的先得。它断开后才轮到这个连接。`
+      ? t`一次只能连一个 OKX 账户：「${holder}」断开后才轮到它。`
       : (server.reason ?? t`账户通道一次只接一个连接`)
     return {
       market: channel(market),

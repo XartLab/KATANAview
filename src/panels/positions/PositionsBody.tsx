@@ -143,9 +143,9 @@ export function PositionsBody({ ctx, ...slots }: { ctx: PanelContext } & Slots) 
 
 function TodayPositions({ ctx }: { ctx: PanelContext }) {
   const { t } = useLingui()
-  const { held, riskOf, data, ambiguous, issue } = useToday(ctx)
+  const { held, riskOf, lotOf, data, ambiguous, issue } = useToday(ctx)
   const view = bookView(ctx.settings.view)
-  const tree = useMemo(() => groupBook(held, view, riskOf), [held, view, riskOf])
+  const tree = useMemo(() => groupBook(held, view, riskOf, lotOf), [held, view, riskOf, lotOf])
   if (issue || !held.length)
     return <PanelState title={issue ?? (ambiguous ? t`均价仓或混合仓无法按策略拆分，已排除` : t`当前范围没有持仓`)} />
   return (

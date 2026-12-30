@@ -395,6 +395,11 @@ export const SETTINGS_PAGES: readonly SettingsPage[] = [
           context: 'tooltip',
         }),
       },
+      {
+        id: 'transfer',
+        title: msg`按配置接的数据源`,
+        description: msg({ message: '自定义 API 的配置打包导出、导入，不含密钥', context: 'tooltip' }),
+      },
     ],
     Page: DataSourcesSettingsPage,
     wide: true,

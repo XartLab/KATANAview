@@ -753,6 +753,7 @@ export function App({ controller, workspaceId }: { controller: ConsoleController
             key={tourAgain?.session ?? 0}
             store={controller.store}
             takeFocus={tourAgain !== null}
+            paused={dialog?.type === 'connections'}
             onClose={() => {
               controller.setWorkspaceTourSeen(true)
               setTourAgain(null)

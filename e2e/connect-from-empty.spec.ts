@@ -71,55 +71,55 @@ test.afterEach(async () => {
   if (dir) await rm(dir, { recursive: true, force: true })
 })
 
-test('账户面板空态 → 连接交易账户 → OKX 卡片 → 填密钥 → 连接：连接窗关闭、弹「已连上」、账户面板出现带「模拟」牌的账户', async ({
-  page,
-}) => {
-  const handoff = await startAll()
-  await page.addInitScript(
-    (endpoint) => {
-      Object.assign(window, {
-        katanaDesktop: {
-          service: () => Promise.resolve(endpoint),
-          onServiceChanged: () => () => {},
-          setAppearance: () => {},
-        },
-      })
-    },
-    { url: handoff.url, token: handoff.token },
-  )
-  await openApp(page)
-  const main = page.getByRole('main')
-  await main.getByRole('tab', { name: /^账户/ }).click()
-  const accounts = main.getByRole('region', { name: /^账户/ })
-  await expect(accounts.getByRole('heading', { name: '还没有连接交易账户', exact: true })).toBeVisible({
-    timeout: 20_000,
-  })
+test(
+  '账户面板空态 → 连接交易账户 → OKX 卡片 → 填密钥 → 连接：连接窗关闭、弹「已连上」、账户面板出现带「模拟」牌的账户',
+  { tag: '@feature:管理交易账户和行情连接' },
+  async ({ page }) => {
+    const handoff = await startAll()
+    await page.addInitScript(
+      (endpoint) => {
+        Object.assign(window, {
+          katanaDesktop: {
+            service: () => Promise.resolve(endpoint),
+            onServiceChanged: () => () => {},
+            setAppearance: () => {},
+          },
+        })
+      },
+      { url: handoff.url, token: handoff.token },
+    )
+    await openApp(page)
+    const main = page.getByRole('main')
+    await main.getByRole('tab', { name: /^账户/ }).click()
+    const accounts = main.getByRole('region', { name: /^账户/ })
+    await expect(accounts.getByRole('heading', { name: '还没有连接交易账户', exact: true })).toBeVisible({
+      timeout: 20_000,
+    })
 
-  await accounts.getByRole('button', { name: '连接交易账户' }).click()
-  const dialog = page.getByRole('dialog', { name: '连接' })
-  await dialog.getByRole('button', { name: 'OKX 实盘', exact: true }).click()
-  const form = dialog.getByRole('form', { name: '添加连接' })
-  const demo = form.getByRole('group', { name: '环境' }).getByRole('button', { name: '模拟盘', exact: true })
-  await demo.click()
-  await expect(demo).toHaveAttribute('aria-pressed', 'true')
-  // 「怎么在 OKX 建 API」在表单里原地展开，不跳走、不关窗、不丢已填的内容。
-  await form.getByLabel('API Key', { exact: true }).fill(FAKE_CREDENTIALS.apiKey)
-  const guide = form.locator('details.kc-conn-guide')
-  await expect(guide).not.toHaveAttribute('open', '')
-  await guide.getByText('怎么在 OKX 建 API').click()
-  await expect(guide.getByText('权限只勾「读取」')).toBeVisible()
-  await expect(dialog).toBeVisible()
-  await expect(form.getByLabel('API Key', { exact: true })).toHaveValue(FAKE_CREDENTIALS.apiKey)
-  await form.getByLabel('Secret', { exact: true }).fill(FAKE_CREDENTIALS.apiSecret)
-  await form.getByLabel('Passphrase', { exact: true }).fill(FAKE_CREDENTIALS.passphrase)
-  await form.getByRole('button', { name: '连接', exact: true }).click()
+    await accounts.getByRole('button', { name: '连接交易账户' }).click()
+    await page.locator('.kc-conn').getByRole('button', { name: 'OKX', exact: true }).click()
+    const dialog = page.getByRole('dialog', { name: '绑定 OKX 账户' })
+    const form = dialog.getByRole('form')
+    await form.getByRole('checkbox', { name: '这是模拟账户的 Key' }).click()
+    // 「怎么建 Key？」在表单里原地展开，不跳走、不关窗、不丢已填的内容。
+    await form.getByLabel('API Key', { exact: true }).fill(FAKE_CREDENTIALS.apiKey)
+    const guide = form.getByText('要下单再勾「交易」')
+    await expect(guide).toHaveCount(0)
+    await form.getByRole('button', { name: '怎么建 Key？' }).click()
+    await expect(guide).toBeVisible()
+    await expect(dialog).toBeVisible()
+    await expect(form.getByLabel('API Key', { exact: true })).toHaveValue(FAKE_CREDENTIALS.apiKey)
+    await form.getByLabel('Secret', { exact: true }).fill(FAKE_CREDENTIALS.apiSecret)
+    await form.getByLabel('Passphrase', { exact: true }).fill(FAKE_CREDENTIALS.passphrase)
+    await form.getByRole('button', { name: '绑定', exact: true }).click()
 
-  // 连上就回到账户面板：窗关了，一条提示，账户在面板里。
-  await expect(dialog).toHaveCount(0, { timeout: 20_000 })
-  await expect(page.locator('.kc-toast-title', { hasText: '已连上 OKX 模拟盘' })).toBeVisible()
-  await expect(accounts.getByRole('combobox', { name: '切换账户' })).toContainText('OKX 模拟盘')
-  await accounts.getByRole('button', { name: '账户表', exact: true }).click()
-  const rows = accounts.getByRole('row').filter({ has: page.getByRole('gridcell') })
-  await expect(rows).toHaveCount(1, { timeout: 20_000 })
-  await expect(rows.first().locator('.kc-acc-badge')).toHaveText('模拟')
-})
+    // 连上就回到账户面板：窗关了，一条提示，账户在面板里。
+    await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 20_000 })
+    await expect(page.locator('.kc-toast-title', { hasText: '已连上 OKX 模拟' })).toBeVisible()
+    await expect(accounts.getByRole('combobox', { name: '切换账户' })).toContainText('OKX 模拟')
+    await accounts.getByRole('button', { name: '账户表', exact: true }).click()
+    const rows = accounts.getByRole('row').filter({ has: page.getByRole('gridcell') })
+    await expect(rows).toHaveCount(1, { timeout: 20_000 })
+    await expect(rows.first().locator('.kc-acc-badge')).toHaveText('模拟')
+  },
+)

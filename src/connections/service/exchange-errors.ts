@@ -56,7 +56,7 @@ function okxHint(code: string): Omit<ExchangeHint, 'raw'> | null {
     case '50101':
       return {
         field: 'env',
-        text: t`这把密钥和所选环境不符：KATANA 只连 OKX 模拟交易，请用模拟交易（Demo Trading）页面建的 API，不要用实盘的。`,
+        text: t`这把 Key 和「模拟账户」这个勾对不上：换一下这个勾再试。`,
       }
     case '50110':
       return {

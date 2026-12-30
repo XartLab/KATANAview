@@ -35,7 +35,7 @@ python -m katanaqmt --path "D:\国金QMT\userdata_mini" --account 8800123456 --t
 
 ## 3. 在 KATANA 里连接
 
-**菜单 › 连接 › 添加 › QMT 模拟盘**：
+**菜单 › 连接 › 交易账户 › 添加 › QMT**：
 
 - 桥地址：`ws://<桥所在电脑的地址>:47720`
 - 授权 Token：上一步 `--token` 的口令

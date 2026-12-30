@@ -20,6 +20,7 @@ import {
   type Leg,
   type Money,
 } from '@katanaview/ledger'
+import type { ContractLot } from './contract-lot'
 import { i18n, type MessageDescriptor } from '@lingui/core'
 import { msg, plural, t } from '@lingui/core/macro'
 import { nearestRisk, earliest, positionRisk, type PositionRisk } from './position-risk'
@@ -131,6 +132,8 @@ export type BookRow = {
   pricePlaces: number | null
   /** 数量写几位小数（品种的数量步长）；不知道是 null。 */
   qtyPlaces: number | null
+  /** 按张成交的品种：数量后写单位、悬停写张数（见 contract-lot）。 */
+  lot?: ContractLot | null
   /** 同一品种的几行现价不一样（回放账户用回放那一刻的价，别的账户用实时价）：分组行不写一个现价。 */
   mixedLast: boolean
   openPnl: Money[] | null
@@ -424,11 +427,16 @@ export function bookRisk(input: BookInput, margins: MarginViews): RiskOf {
       : null
   return riskOf
 }
-export function buildBook(input: BookInput, view: BookView, margins: MarginViews = new Map()): BookTree {
-  return groupBook(bookLeaves(input), view, bookRisk(input, margins))
+export type LotOf = (instrument: string) => ContractLot | null
+export function buildBook(
+  input: BookInput & { lotOf?: LotOf },
+  view: BookView,
+  margins: MarginViews = new Map(),
+): BookTree {
+  return groupBook(bookLeaves(input), view, bookRisk(input, margins), input.lotOf)
 }
 
-export function groupBook(leaves: readonly BookLeaf[], view: BookView, riskOf: RiskOf): BookTree {
+export function groupBook(leaves: readonly BookLeaf[], view: BookView, riskOf: RiskOf, lotOf?: LotOf): BookTree {
   const showCurrency = new Set(leaves.filter((leaf) => leaf.currency !== '').map((leaf) => leaf.currency)).size > 1
   const keyOf = (leaf: BookLeaf): string =>
     view === 'account'
@@ -446,6 +454,8 @@ export function groupBook(leaves: readonly BookLeaf[], view: BookView, riskOf: R
     return { row, children }
   })
   groups.sort((a, b) => byOrder(a.row, b.row))
+  for (const row of groups.flatMap((group) => [group.row, ...group.children]))
+    if (row.instrument !== null) row.lot = lotOf?.(row.instrument) ?? null
 
   const held = leaves.filter((leaf) => leaf.held)
   const valued = leaves.filter((leaf) => leaf.mv !== null)

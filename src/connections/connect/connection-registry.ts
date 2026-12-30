@@ -32,7 +32,7 @@ function describe(status: number, error: unknown): string {
     case 'too_many':
       return t`连接太多了：先删掉不用的`
     case 'not_connectable':
-      return t`这个连接现在不能连：实盘账户暂未开放`
+      return t`这个连接的密钥读不出来：点「设置」重新填一次 Key`
     case 'invalid':
       return t`连接的内容不对`
     default:

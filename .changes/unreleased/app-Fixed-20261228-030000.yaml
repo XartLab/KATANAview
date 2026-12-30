@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**Resume and unlock dialogs no longer say the item changed just because live drawdown or PnL figures moved.** The dialog now shows the latest figures and only refuses when the ticket or lock itself changes. The close-and-stop dialog says the listed quantity is what will be closed now."
+time: 2026-12-28T03:00:00.000000+08:00

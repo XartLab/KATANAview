@@ -2,7 +2,7 @@
 import { createContext } from 'react'
 import type { BookInput, BookLeaf, PositionRow } from '@katanaview/ledger'
 import type { NewsRow } from '../kit/news/news-data'
-import type { RiskOf } from './position-book'
+import type { LotOf, RiskOf } from './position-book'
 import type { TodayData, TodayWindow } from './today-model'
 import type { RiskViews } from './use-risk-views'
 
@@ -18,6 +18,7 @@ export type TodayReadings = {
   now: number
   views: RiskViews['views']
   riskOf: RiskOf
+  lotOf: LotOf
   story: string | null
   selectStory: (key: string | null) => void
   positions: readonly PositionRow[]

@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: 'Positions show one unit everywhere: the coin quantity with its unit (for example 0.069 ETH), with the contract count in a hover tooltip. Covers the run center (instance rows, confirm dialogs, position tables and notices) and contract-traded rows in the account and positions panels. When the contract multiplier cannot be read, the number is marked as contracts.'
+time: 2026-12-27T23:30:00+08:00
