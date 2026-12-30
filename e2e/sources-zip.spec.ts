@@ -31,9 +31,9 @@ datasets:
 test.use({ viewport: { width: 1000, height: 900 } })
 
 async function openConnections(page: Page) {
-  await page.goto('/agents.html?connections&page=connections&service')
+  await page.goto('/agents.html?settings=sources&service')
   await page.waitForFunction(() => window.agentsHarness !== undefined)
-  const pane = page.getByRole('dialog').getByRole('region', { name: '按配置接的数据源' })
+  const pane = page.getByRole('region', { name: '按配置接的数据源' })
   await expect(pane).toBeVisible()
   return pane
 }

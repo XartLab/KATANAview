@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { connectionDialog, showAgents } from './agent-kit.ts'
 import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -370,8 +371,8 @@ test('J13 新闻', async ({ page, lane }, testInfo) => {
       // 模拟 Agent（连接窗里「对话面板的 Agent」）：话里 reply: 后面的全文原样当它的回复。
       await page.getByRole('button', { name: /个连接/ }).click()
       await page.getByRole('button', { name: '管理连接…' }).click()
-      const dialog = page.getByRole('dialog', { name: '连接管理' })
-      await dialog.getByRole('navigation', { name: '连接分类' }).getByRole('button', { name: 'Agent' }).click()
+      const dialog = connectionDialog(page)
+      await showAgents(dialog)
       await dialog
         .getByRole('list', { name: '对话面板的 Agent' })
         .getByRole('button', { name: '连接 模拟 Agent' })
