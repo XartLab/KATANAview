@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { createRequire } from 'node:module'
 import { readFileSync } from 'node:fs'
-import { describe, expect, it } from 'vite-plus/test'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
 import { AA, blend, contrast, parseColor, type Rgb } from '../kit/paint/legible-ink'
-import { DOM_COLUMN_IDS, drawDom, layoutDomColumns, type DomPalette } from './dom-draw'
+import { DOM_COLUMN_IDS, drawDom, layoutDomColumns, readPalette, type DomPalette } from './dom-draw'
+import { domSpec } from './spec'
 import type { DomRow } from '../kit/market/dom-model'
 
 // 市场深度画布上的数字对比度 ≥ 4.5:1（#473，来自 #470 的 P-02：黄条上 1.56:1、绿条上 3.21:1）。
@@ -173,6 +174,49 @@ describe('市场深度画布上的数字对比度 ≥ 4.5:1（#473）', () => {
         }
         expect(measured).toBeGreaterThan(100)
         expect(bad).toEqual([])
+      })
+    }
+  }
+})
+
+// 预设里底色写死、字色跟主题，浅色主题下就是深字落在深底上；价格列是点价下单的地方。
+describe('预设的配色：价格在每个主题下都看得清', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  for (const theme of ['console', 'paper', 'graphite', 'midnight', 'dim', 'contrast', 'crimson']) {
+    for (const preset of domSpec.presets ?? []) {
+      it(`${theme} · ${preset.name}`, () => {
+        const known = new Set(tokens.map((token) => token.name))
+        vi.stubGlobal('getComputedStyle', () => ({
+          colorScheme: theme === 'paper' ? 'light' : 'dark',
+          getPropertyValue: (name: string) => {
+            const token = name === '--kc-surface' ? 'bg-100' : name.slice(2)
+            return known.has(token) ? value(token, theme) : ''
+          },
+        }))
+        const { theme: ramp, ...settings } = preset.settings
+        const palette = readPalette({} as Element, String(ramp ?? 'ocean'), settings)
+        const { g, rects, texts } = recorder()
+        const rows = [row(101, { ask: 40 }), row(100, { bid: 60, best: true }), row(99, { bid: 30 })]
+        drawDom(g, rows, columns, {
+          width: 600,
+          height: 60,
+          rowHeight: 20,
+          palette,
+          sensitivity: 50,
+          decimals: 0,
+          font: '12px sans-serif',
+          ...(settings.pressureLine ? { pressureShare: 0.6 } : {}),
+        })
+        const price = columns.find((column) => column.id === 'price')!
+        const prices = texts.filter((item) => item.x >= price.x && item.x <= price.x + price.width)
+        expect(prices.length).toBeGreaterThanOrEqual(3)
+        for (const item of prices) {
+          const behind = rects
+            .filter((r) => item.x >= r.x && item.x <= r.x + r.w && item.y >= r.y && item.y <= r.y + r.h)
+            .reduce((below, rect) => composite(rect, below), parseColor(palette.background)!)
+          expect(contrast(parseColor(item.fill)!, behind), item.text).toBeGreaterThanOrEqual(AA)
+        }
+        expect(contrast(parseColor(palette.muted)!, parseColor(palette.background)!), '表头').toBeGreaterThanOrEqual(AA)
       })
     }
   }

@@ -505,7 +505,7 @@ export const domSpec: PanelSpec = {
   fields,
   columns,
   presets: [
-    // 颜色与行高取 #2983 同一份 320px 参考图，柱条不透明度取网页设置的填充默认值。
+    // 行高取 #2983 同一份 320px 参考图，颜色跟主题走，柱条不透明度取网页设置的填充默认值。
     {
       name: 'OpenMarket DOM',
       columns: ['bids', 'price', 'asks'],
@@ -517,10 +517,10 @@ export const domSpec: PanelSpec = {
         depthLayout: 'split',
         flowLayout: 'split',
         deltaMode: 'row',
-        backgroundColor: '#0f0f0f',
+        backgroundColor: '',
         textColor: '',
-        headerColor: '#979797',
-        middleColor: '#282828',
+        headerColor: '',
+        middleColor: '',
         askBarColor: '',
         barOpacity: 18,
         edgeAmounts: true,
