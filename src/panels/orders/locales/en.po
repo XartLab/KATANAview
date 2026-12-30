@@ -11,20 +11,8 @@ msgstr ""
 msgid "{TABLE_LIMIT, plural, other {只显示最新的 # 个订单。}}"
 msgstr "{TABLE_LIMIT, plural, one {Showing only the latest # order.} other {Showing only the latest # orders.}}"
 
-#: src/panels/orders/OrderReportDialog.tsx
-msgid "一个账户一个文件；模拟与实盘不混合。"
-msgstr ""
-
-#: src/panels/orders/OrderReportDialog.tsx
-msgid "下载 CSV"
-msgstr ""
-
 #: src/panels/orders/order-report.ts
 msgid "价格币种"
-msgstr ""
-
-#: src/panels/orders/OrderReportDialog.tsx
-msgid "取消"
 msgstr ""
 
 #: src/panels/orders/order-report.ts
@@ -37,7 +25,7 @@ msgstr ""
 
 #: src/panels/orders/order-report.ts
 msgid "品种"
-msgstr ""
+msgstr "Instrument"
 
 #: src/panels/orders/order-report.ts
 msgid "场所委托编号"
@@ -45,19 +33,19 @@ msgstr ""
 
 #: src/panels/orders/order-report.ts
 msgid "备注"
-msgstr ""
+msgstr "Note"
 
 #: src/panels/orders/order-report.ts
 msgid "委托"
-msgstr ""
+msgstr "Orders"
 
 #: src/panels/orders/order-report.ts
 msgid "委托数量"
-msgstr ""
+msgstr "Order quantity"
 
 #: src/panels/orders/order-report.ts
 msgid "委托编号"
-msgstr ""
+msgstr "Order ID"
 
 #: src/panels/orders/spec.tsx
 msgid "导出所选账户的全部订单记录"
@@ -76,9 +64,8 @@ msgstr ""
 msgid "导出订单报告…"
 msgstr ""
 
-#. placeholder {0}: report.entries.length
 #: src/panels/orders/OrderReportDialog.tsx
-msgid "将导出 {0} 行（包含母单、子单与被拒绝的意图）"
+msgid "将导出 {count} 行（包含母单、子单与被拒绝的意图）"
 msgstr ""
 
 #: src/panels/orders/order-report.ts
@@ -87,7 +74,7 @@ msgstr ""
 
 #: src/panels/orders/order-report.ts
 msgid "成交均价"
-msgstr ""
+msgstr "Avg fill price"
 
 #: src/panels/orders/order-report.ts
 msgid "拒绝意图"
@@ -99,11 +86,11 @@ msgstr ""
 
 #: src/panels/orders/order-report.ts
 msgid "数量单位"
-msgstr ""
+msgstr "Size unit"
 
 #: src/panels/orders/order-report.ts
 msgid "方向"
-msgstr ""
+msgstr "Side"
 
 #: src/panels/orders/order-report.ts
 msgid "母单编号"
@@ -111,7 +98,7 @@ msgstr ""
 
 #: src/panels/orders/order-report.ts
 msgid "策略"
-msgstr ""
+msgstr "Strategy"
 
 #: src/panels/orders/order-report.ts
 msgid "结束时间（UTC）"
@@ -119,7 +106,7 @@ msgstr ""
 
 #: src/panels/orders/order-report.ts
 msgid "股"
-msgstr ""
+msgstr "Shares"
 
 #: src/panels/orders/spec.tsx
 msgid "表格"
@@ -127,7 +114,7 @@ msgstr "Table"
 
 #: src/panels/orders/order-report.ts
 msgid "触发价"
-msgstr ""
+msgstr "Trigger"
 
 #: src/panels/orders/OrdersBody.tsx
 msgid "订单表"
@@ -142,9 +129,8 @@ msgid "读取所选账户的全部台账委托和拒绝意图，不受订单表�
 msgstr ""
 
 #: src/panels/orders/order-report.ts
-#: src/panels/orders/OrderReportDialog.tsx
 msgid "账户"
-msgstr ""
+msgstr "Account"
 
 #: src/panels/orders/order-report.ts
 msgid "账户来源"
@@ -159,10 +145,6 @@ msgid "还没有订单"
 msgstr "No orders yet"
 
 #: src/panels/orders/OrderReportDialog.tsx
-msgid "还没有账户"
-msgstr ""
-
-#: src/panels/orders/OrderReportDialog.tsx
 msgid "这个账户没有订单记录"
 msgstr ""
 
@@ -172,4 +154,4 @@ msgstr "Trace this order…"
 
 #: src/panels/orders/order-report.ts
 msgid "限价"
-msgstr ""
+msgstr "Limit"

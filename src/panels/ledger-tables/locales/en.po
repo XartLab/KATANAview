@@ -448,6 +448,10 @@ msgstr "CSV, UTF-8 or GBK"
 msgid "OKX 现价"
 msgstr ""
 
+#: src/panels/ledger-tables/AccountReportDialog.tsx
+msgid "一个账户一个文件；模拟与实盘不混合。"
+msgstr ""
+
 #: src/panels/ledger-tables/position-protect.ts
 msgid "一次只能保护一条仓位"
 msgstr "Only one position can be protected at a time"
@@ -472,6 +476,10 @@ msgstr "Order placed automatically by strategy {0}"
 #: src/panels/ledger-tables/TradeBar.tsx
 msgid "下单账户"
 msgstr "Account"
+
+#: src/panels/ledger-tables/AccountReportDialog.tsx
+msgid "下载 CSV"
+msgstr "Download CSV"
 
 #: src/panels/ledger-tables/CloseDialog.tsx
 msgid "不会平的仓位"
@@ -1108,6 +1116,7 @@ msgstr "No reply from the exchange after sending. It is not resent automatically
 msgid "发给场所"
 msgstr "Sent to venue"
 
+#: src/panels/ledger-tables/AccountReportDialog.tsx
 #: src/panels/ledger-tables/CloseDialog.tsx
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 #: src/panels/ledger-tables/ImportDialog.tsx
@@ -3390,6 +3399,7 @@ msgstr "Settings…"
 msgid "读取中"
 msgstr "Reading"
 
+#: src/panels/ledger-tables/AccountReportDialog.tsx
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 #: src/panels/ledger-tables/journal-columns.tsx
 #: src/panels/ledger-tables/orders-columns.tsx
@@ -3412,6 +3422,14 @@ msgstr "Account name"
 #: src/panels/ledger-tables/position-protect.ts
 msgid "账户已归档"
 msgstr "Account archived"
+
+#: src/panels/ledger-tables/AccountReportDialog.tsx
+msgid "账户已归档；以下是最后记账状态。"
+msgstr ""
+
+#: src/panels/ledger-tables/AccountReportDialog.tsx
+msgid "账户已断开，台账数据可能过期。"
+msgstr ""
 
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 #: src/panels/ledger-tables/ImportDialog.tsx
@@ -3537,6 +3555,7 @@ msgstr "No fills booked yet"
 msgid "还没有收盘定版的交易日：走过第一个收盘，这里出第一个点。"
 msgstr "No finalized trading days yet: the first point appears after the first market close."
 
+#: src/panels/ledger-tables/AccountReportDialog.tsx
 #: src/panels/ledger-tables/LedgerFrame.tsx
 msgid "还没有账户"
 msgstr "No accounts yet"

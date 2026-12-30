@@ -1,4 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { readFile } from 'node:fs/promises'
+import { join } from 'node:path'
+import Papa from 'papaparse'
+import { openTradingStore } from '../../packages/service/src/trading/store'
+import { orderProgressRecords } from '../../src/agent/test-order-progress'
 import { chart, setConfirmAbove } from './app'
 import { addPanelInDepthCell, connectOkx, expect, openApp, openDefaultPerp, test } from './okx'
 
@@ -251,3 +256,72 @@ test.fixme('J07 第 2 步起：OKX 账户的保护单没有改价入口（要撤
     ).toHaveCount(1)
   })
 })
+
+// 原工作台打开独立仓位簿，两个市场的记录来自本机服务测试隔离目录的台账；没有连接交易账户、没有下单。
+test(
+  'J07 按账户导出 A 股和 Crypto 台账仓位报告',
+  async ({ page, rig }) => {
+    test.setTimeout(120_000)
+    await rig.restart(async () => {
+      const store = openTradingStore({ path: join(rig.dataDir, 'trading.sqlite') })
+      try {
+        const seed = orderProgressRecords(new Set(), Date.UTC(2026, 9, 8, 3))
+        await store.ledgerPort.commit(seed)
+      } finally {
+        store.close()
+      }
+    })
+    await page.setViewportSize({ width: 1920, height: 1080 })
+    await openApp(page)
+    await page.getByRole('tab', { name: /^账户/ }).click()
+    const account = page.getByRole('region', { name: /^账户/ })
+    await account.hover()
+    const target = (await account.boundingBox())!
+    await page.getByRole('button', { name: '新建', exact: true }).click()
+    await page.getByRole('menuitem', { name: /^新面板/ }).hover()
+    await page.getByRole('menuitem', { name: '仓位', exact: true }).hover()
+    await page.mouse.down()
+    await page.mouse.move(target.x + target.width / 2, target.y + target.height / 2, { steps: 20 })
+    await page.mouse.up()
+    await expect(page.getByRole('tab', { name: '仓位', exact: true })).toHaveAttribute('aria-selected', 'true')
+    const positions = page.getByRole('region', { name: /^仓位/ })
+    await expect(positions.getByRole('treegrid')).toBeVisible()
+    const report = page.getByRole('dialog', { name: '导出台账仓位报告' })
+    for (const expected of [
+      { account: 'cn-sim', symbol: '600000.XSHG', qty: '600', unit: '股', price: '10.01', currency: 'CNY' },
+      { account: 'perp-sim', symbol: 'BTCUSDT-PERP.OKX', qty: '0.06', unit: 'BTC', price: '60006', currency: 'USDT' },
+    ]) {
+      const direct = positions.getByRole('button', { name: '导出台账仓位报告', exact: true })
+      if (await direct.isVisible()) await direct.click()
+      else {
+        await positions.getByRole('button', { name: '更多工具' }).click()
+        await page.getByRole('menuitem', { name: '导出台账仓位报告…' }).click()
+      }
+      await expect(report).toBeVisible()
+      await report.getByRole('combobox', { name: '账户' }).click()
+      await page.getByRole('option', { name: new RegExp(expected.account + '$') }).click()
+      await expect(report).toContainText('将导出 1 行台账持仓')
+      const [file] = await Promise.all([
+        page.waitForEvent('download'),
+        report.getByRole('button', { name: '下载 CSV' }).click(),
+      ])
+      expect(file.suggestedFilename()).toBe('positions-report.csv')
+      const csv = await readFile((await file.path())!, 'utf8')
+      const parsed = Papa.parse<Record<string, string>>(csv.replace(/^\uFEFF/, ''), {
+        header: true,
+        skipEmptyLines: true,
+      })
+      expect(parsed.errors).toEqual([])
+      expect(parsed.data).toHaveLength(1)
+      expect(parsed.data[0]).toMatchObject({
+        账户编号: expected.account,
+        品种: expected.symbol,
+        '台账持仓数量（多正空负）': expected.qty,
+        数量单位: expected.unit,
+        开仓均价: expected.price,
+        价格币种: expected.currency,
+      })
+      await expect(report).toBeHidden()
+    }
+  },
+)

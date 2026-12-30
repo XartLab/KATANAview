@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { msg } from '@lingui/core/macro'
+import { msg, t } from '@lingui/core/macro'
 import { lazyBody, lazyDialog } from '../kit/lazy-body'
 import { todayField, regularTools } from '../kit/today-view'
 const Positions = lazyBody(() => import('./PositionsBody'), 'PositionsBody')
+import { Download } from 'lucide-react'
+import { ToolButton } from '../kit/toolbar/PanelToolbar'
+import { PositionReportDialog } from './PositionReportDialog'
 import { groupTool } from '../kit/toolbar/common-tools'
 import { anyOf } from '../kit/attention'
 import type { PanelSpec } from '../kit/types'
@@ -18,10 +21,35 @@ export const positionsSpec: PanelSpec = {
   tabs: [['trading', msg({ message: '交易', context: '设置页签' })]],
   fields: [...positionFields, todayField],
   columns: positionColumnSpecs,
-  tools: regularTools([groupTool, addExecutionTool, importCsvTool, tableSettingsTool]),
+  tools: regularTools([
+    groupTool,
+    addExecutionTool,
+    importCsvTool,
+    {
+      id: 'positionReport',
+      label: msg`导出台账仓位报告`,
+      side: 'right',
+      render: (ctx) => (
+        <ToolButton
+          label={t`导出台账仓位报告`}
+          title={t`导出所选账户的全部当前台账持仓`}
+          onClick={() => ctx.openPanelDialog('positionReport')}
+        >
+          <Download />
+        </ToolButton>
+      ),
+      menu: (ctx) => ({
+        type: 'item',
+        label: t`导出台账仓位报告…`,
+        onSelect: () => ctx.openPanelDialog('positionReport'),
+      }),
+    },
+    tableSettingsTool,
+  ]),
   Body: Positions,
   dialogs: {
     ...LEDGER_DIALOGS,
+    positionReport: PositionReportDialog,
     close: lazyDialog(() => import('../ledger-tables/CloseDialog'), 'CloseDialog'),
     protect: lazyDialog(() => import('../ledger-tables/ProtectDialog'), 'ProtectDialog'),
     pnl: lazyDialog(() => import('./PnlFillsDialog'), 'PnlFillsDialog'),

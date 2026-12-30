@@ -113,6 +113,7 @@ msgstr "{more, plural, one {# more to add one by one.} other {# more to add one 
 msgid "一次只能保护一条仓位"
 msgstr "Only one position can be protected at a time"
 
+#: src/panels/positions/position-report.ts
 #: src/panels/positions/positions-columns.tsx
 msgid "与交易所不符"
 msgstr "Differs from exchange"
@@ -125,6 +126,10 @@ msgstr "Trading"
 #: src/panels/positions/PositionsBody.tsx
 msgid "交易设置…"
 msgstr "Trading settings…"
+
+#: src/panels/positions/PositionReportDialog.tsx
+msgid "仅含台账推导的持仓数量和开仓均价，不含行情估值、在途委托、已平仓记录或交易所分仓快照（含已同步）；空值表示未记录或不适用；如有差异，请在交易所核对。"
+msgstr ""
 
 #: src/panels/positions/positions-columns.tsx
 msgid "今日买入 T+1 锁定 {locked}"
@@ -158,6 +163,10 @@ msgstr "Symbol · Name"
 #: src/panels/positions/PnlFillsDialog.tsx
 msgid "价格"
 msgstr "Price"
+
+#: src/panels/positions/position-report.ts
+msgid "价格币种"
+msgstr ""
 
 #: src/panels/positions/positions-columns.tsx
 #: src/panels/positions/PositionsBody.tsx
@@ -212,6 +221,10 @@ msgstr "At the last reconciliation the exchange's position size differed from th
 msgid "净仓"
 msgstr ""
 
+#: src/panels/positions/position-report.ts
+msgid "净持仓"
+msgstr ""
+
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
 msgid "几个仓位的强平价和保证金合计不了：展开看每个仓位的"
@@ -255,6 +268,18 @@ msgstr ""
 msgid "反手"
 msgstr "Reverse"
 
+#: src/panels/positions/PositionReportDialog.tsx
+msgid "台账与场所仓位表可能不一致；本文件不含场所分仓，不能代替场所持仓报表。"
+msgstr ""
+
+#: src/panels/positions/position-report.ts
+msgid "台账可能过期"
+msgstr ""
+
+#: src/panels/positions/position-report.ts
+msgid "台账持仓数量（多正空负）"
+msgstr ""
+
 #. placeholder {0}: money(totals.marketValue)
 #: src/panels/positions/PositionsBody.tsx
 msgid "合计市值 <0>{0}</0>"
@@ -295,6 +320,10 @@ msgctxt "tooltip"
 msgid "含模拟或回放账户"
 msgstr "Includes simulated or replay accounts"
 
+#: src/panels/positions/position-report.ts
+msgid "品种"
+msgstr "Instrument"
+
 #: src/panels/positions/PositionsBody.tsx
 msgid "在图上打开"
 msgstr "Open on chart"
@@ -302,6 +331,10 @@ msgstr "Open on chart"
 #: src/panels/positions/positions-columns.tsx
 msgid "在途"
 msgstr "In flight"
+
+#: src/panels/positions/position-report.ts
+msgid "场所分仓快照未纳入"
+msgstr ""
 
 #: src/panels/positions/positions-columns.tsx
 msgid "均价"
@@ -316,8 +349,29 @@ msgstr ""
 msgid "多"
 msgstr "Long"
 
+#: src/panels/positions/position-report.ts
+msgid "多头"
+msgstr "Long"
+
 #: src/panels/positions/BookHeader.tsx
 msgid "多头合计"
+msgstr ""
+
+#: src/panels/positions/PositionReportDialog.tsx
+#: src/panels/positions/spec.tsx
+msgid "导出台账仓位报告"
+msgstr ""
+
+#: src/panels/positions/spec.tsx
+msgid "导出台账仓位报告…"
+msgstr ""
+
+#: src/panels/positions/spec.tsx
+msgid "导出所选账户的全部当前台账持仓"
+msgstr ""
+
+#: src/panels/positions/PositionReportDialog.tsx
+msgid "将导出 {count} 行台账持仓"
 msgstr ""
 
 #: src/panels/positions/PnlFillsDialog.tsx
@@ -370,6 +424,16 @@ msgstr "Close position"
 msgctxt "tooltip"
 msgid "底下几个仓位里离强平最近的那个"
 msgstr "The position below that is closest to liquidation"
+
+#: src/panels/positions/position-report.ts
+msgid "开仓均价"
+msgstr "Avg open price"
+
+#. placeholder {0}: spec.contractSize
+#. placeholder {1}: spec.quote
+#: src/panels/positions/position-report.ts
+msgid "张（每张 {0} {1}）"
+msgstr ""
 
 #: src/panels/positions/positions-columns.tsx
 msgid "强平价"
@@ -451,6 +515,10 @@ msgstr "Data may be stale"
 msgid "数量"
 msgstr "Qty"
 
+#: src/panels/positions/position-report.ts
+msgid "数量单位"
+msgstr "Size unit"
+
 #: src/panels/positions/PnlFillsDialog.tsx
 msgid "方向"
 msgstr "Side"
@@ -458,6 +526,10 @@ msgstr "Side"
 #: src/panels/positions/PnlFillsDialog.tsx
 msgid "时间"
 msgstr "Time"
+
+#: src/panels/positions/position-report.ts
+msgid "是"
+msgstr "Yes"
 
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
@@ -576,6 +648,10 @@ msgstr ""
 msgid "空"
 msgstr "Short"
 
+#: src/panels/positions/position-report.ts
+msgid "空头"
+msgstr "Short"
+
 #: src/panels/positions/BookHeader.tsx
 msgid "空头合计"
 msgstr ""
@@ -586,6 +662,10 @@ msgstr ""
 #: src/panels/positions/PositionsBody.tsx
 msgid "缺 {0}"
 msgstr "Missing {0}"
+
+#: src/panels/positions/position-report.ts
+msgid "股"
+msgstr "Shares"
 
 #: src/panels/positions/PositionsBody.tsx
 msgid "补录成交…"
@@ -600,6 +680,10 @@ msgstr "Manually added fills have no order, so there is no chain to trace"
 msgid "表格"
 msgstr "Table"
 
+#: src/panels/positions/position-report.ts
+msgid "记账方向"
+msgstr ""
+
 #. placeholder {0}: row.main
 #: src/panels/positions/CloseButton.tsx
 msgid "设持仓提醒：{0}"
@@ -609,6 +693,11 @@ msgstr "Set lot reminders: {0}"
 msgid "设持仓提醒…"
 msgstr "Set lot reminders…"
 
+#: src/panels/positions/PositionReportDialog.tsx
+msgid "读取所选账户已记入本机台账的全部当前持仓，不受仓位表的分组、折叠及显示条数影响。"
+msgstr ""
+
+#: src/panels/positions/position-report.ts
 #: src/panels/positions/PositionsBody.tsx
 msgid "账户"
 msgstr "Account"
@@ -617,6 +706,18 @@ msgstr "Account"
 #: src/panels/positions/positions-columns.tsx
 msgid "账户 {0}"
 msgstr "Account {0}"
+
+#: src/panels/positions/position-report.ts
+msgid "账户已归档"
+msgstr "Account archived"
+
+#: src/panels/positions/position-report.ts
+msgid "账户来源"
+msgstr ""
+
+#: src/panels/positions/position-report.ts
+msgid "账户编号"
+msgstr ""
 
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
@@ -627,6 +728,10 @@ msgstr "The account channel is disconnected; these are the records from before. 
 msgctxt "tooltip"
 msgid "这一行底下的仓位方向不一致或现价不同，浮盈 % 算不了：展开看每个仓位的"
 msgstr "The positions under this row differ in direction or last price, so P&L % cannot be calculated: expand to see each position's"
+
+#: src/panels/positions/PositionReportDialog.tsx
+msgid "这个账户没有台账持仓"
+msgstr ""
 
 #: src/panels/positions/PositionsBody.tsx
 msgid "这个账户现在没有持仓"

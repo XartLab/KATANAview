@@ -113,6 +113,7 @@ msgstr "{more, plural, other {还有 # 条要逐条补录。}}"
 msgid "一次只能保护一条仓位"
 msgstr "一次只能保护一条仓位"
 
+#: src/panels/positions/position-report.ts
 #: src/panels/positions/positions-columns.tsx
 msgid "与交易所不符"
 msgstr "与交易所不符"
@@ -125,6 +126,10 @@ msgstr "交易"
 #: src/panels/positions/PositionsBody.tsx
 msgid "交易设置…"
 msgstr "交易设置…"
+
+#: src/panels/positions/PositionReportDialog.tsx
+msgid "仅含台账推导的持仓数量和开仓均价，不含行情估值、在途委托、已平仓记录或交易所分仓快照（含已同步）；空值表示未记录或不适用；如有差异，请在交易所核对。"
+msgstr "仅含台账推导的持仓数量和开仓均价，不含行情估值、在途委托、已平仓记录或交易所分仓快照（含已同步）；空值表示未记录或不适用；如有差异，请在交易所核对。"
 
 #: src/panels/positions/positions-columns.tsx
 msgid "今日买入 T+1 锁定 {locked}"
@@ -158,6 +163,10 @@ msgstr "代码 · 名称"
 #: src/panels/positions/PnlFillsDialog.tsx
 msgid "价格"
 msgstr "价格"
+
+#: src/panels/positions/position-report.ts
+msgid "价格币种"
+msgstr "价格币种"
 
 #: src/panels/positions/positions-columns.tsx
 #: src/panels/positions/PositionsBody.tsx
@@ -212,6 +221,10 @@ msgstr "最近一次对账，交易所的持仓数量和台账由成交算出的
 msgid "净仓"
 msgstr "净仓"
 
+#: src/panels/positions/position-report.ts
+msgid "净持仓"
+msgstr "净持仓"
+
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
 msgid "几个仓位的强平价和保证金合计不了：展开看每个仓位的"
@@ -255,6 +268,18 @@ msgstr "占空头 {0}%"
 msgid "反手"
 msgstr "反手"
 
+#: src/panels/positions/PositionReportDialog.tsx
+msgid "台账与场所仓位表可能不一致；本文件不含场所分仓，不能代替场所持仓报表。"
+msgstr "台账与场所仓位表可能不一致；本文件不含场所分仓，不能代替场所持仓报表。"
+
+#: src/panels/positions/position-report.ts
+msgid "台账可能过期"
+msgstr "台账可能过期"
+
+#: src/panels/positions/position-report.ts
+msgid "台账持仓数量（多正空负）"
+msgstr "台账持仓数量（多正空负）"
+
 #. placeholder {0}: money(totals.marketValue)
 #: src/panels/positions/PositionsBody.tsx
 msgid "合计市值 <0>{0}</0>"
@@ -295,6 +320,10 @@ msgctxt "tooltip"
 msgid "含模拟或回放账户"
 msgstr "含模拟或回放账户"
 
+#: src/panels/positions/position-report.ts
+msgid "品种"
+msgstr "品种"
+
 #: src/panels/positions/PositionsBody.tsx
 msgid "在图上打开"
 msgstr "在图上打开"
@@ -302,6 +331,10 @@ msgstr "在图上打开"
 #: src/panels/positions/positions-columns.tsx
 msgid "在途"
 msgstr "在途"
+
+#: src/panels/positions/position-report.ts
+msgid "场所分仓快照未纳入"
+msgstr "场所分仓快照未纳入"
 
 #: src/panels/positions/positions-columns.tsx
 msgid "均价"
@@ -316,9 +349,30 @@ msgstr "均价仓或混合仓无法按策略拆分，已排除"
 msgid "多"
 msgstr "多"
 
+#: src/panels/positions/position-report.ts
+msgid "多头"
+msgstr "多头"
+
 #: src/panels/positions/BookHeader.tsx
 msgid "多头合计"
 msgstr "多头合计"
+
+#: src/panels/positions/PositionReportDialog.tsx
+#: src/panels/positions/spec.tsx
+msgid "导出台账仓位报告"
+msgstr "导出台账仓位报告"
+
+#: src/panels/positions/spec.tsx
+msgid "导出台账仓位报告…"
+msgstr "导出台账仓位报告…"
+
+#: src/panels/positions/spec.tsx
+msgid "导出所选账户的全部当前台账持仓"
+msgstr "导出所选账户的全部当前台账持仓"
+
+#: src/panels/positions/PositionReportDialog.tsx
+msgid "将导出 {count} 行台账持仓"
+msgstr "将导出 {count} 行台账持仓"
 
 #: src/panels/positions/PnlFillsDialog.tsx
 msgid "小计：{count} 笔成交"
@@ -370,6 +424,16 @@ msgstr "平仓"
 msgctxt "tooltip"
 msgid "底下几个仓位里离强平最近的那个"
 msgstr "底下几个仓位里离强平最近的那个"
+
+#: src/panels/positions/position-report.ts
+msgid "开仓均价"
+msgstr "开仓均价"
+
+#. placeholder {0}: spec.contractSize
+#. placeholder {1}: spec.quote
+#: src/panels/positions/position-report.ts
+msgid "张（每张 {0} {1}）"
+msgstr "张（每张 {0} {1}）"
 
 #: src/panels/positions/positions-columns.tsx
 msgid "强平价"
@@ -451,6 +515,10 @@ msgstr "数据可能过期"
 msgid "数量"
 msgstr "数量"
 
+#: src/panels/positions/position-report.ts
+msgid "数量单位"
+msgstr "数量单位"
+
 #: src/panels/positions/PnlFillsDialog.tsx
 msgid "方向"
 msgstr "方向"
@@ -458,6 +526,10 @@ msgstr "方向"
 #: src/panels/positions/PnlFillsDialog.tsx
 msgid "时间"
 msgstr "时间"
+
+#: src/panels/positions/position-report.ts
+msgid "是"
+msgstr "是"
 
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
@@ -576,6 +648,10 @@ msgstr "离止损"
 msgid "空"
 msgstr "空"
 
+#: src/panels/positions/position-report.ts
+msgid "空头"
+msgstr "空头"
+
 #: src/panels/positions/BookHeader.tsx
 msgid "空头合计"
 msgstr "空头合计"
@@ -586,6 +662,10 @@ msgstr "空头合计"
 #: src/panels/positions/PositionsBody.tsx
 msgid "缺 {0}"
 msgstr "缺 {0}"
+
+#: src/panels/positions/position-report.ts
+msgid "股"
+msgstr "股"
 
 #: src/panels/positions/PositionsBody.tsx
 msgid "补录成交…"
@@ -600,6 +680,10 @@ msgstr "补录的成交没有委托，没有链路可追"
 msgid "表格"
 msgstr "表格"
 
+#: src/panels/positions/position-report.ts
+msgid "记账方向"
+msgstr "记账方向"
+
 #. placeholder {0}: row.main
 #: src/panels/positions/CloseButton.tsx
 msgid "设持仓提醒：{0}"
@@ -609,6 +693,11 @@ msgstr "设持仓提醒：{0}"
 msgid "设持仓提醒…"
 msgstr "设持仓提醒…"
 
+#: src/panels/positions/PositionReportDialog.tsx
+msgid "读取所选账户已记入本机台账的全部当前持仓，不受仓位表的分组、折叠及显示条数影响。"
+msgstr "读取所选账户已记入本机台账的全部当前持仓，不受仓位表的分组、折叠及显示条数影响。"
+
+#: src/panels/positions/position-report.ts
 #: src/panels/positions/PositionsBody.tsx
 msgid "账户"
 msgstr "账户"
@@ -617,6 +706,18 @@ msgstr "账户"
 #: src/panels/positions/positions-columns.tsx
 msgid "账户 {0}"
 msgstr "账户 {0}"
+
+#: src/panels/positions/position-report.ts
+msgid "账户已归档"
+msgstr "账户已归档"
+
+#: src/panels/positions/position-report.ts
+msgid "账户来源"
+msgstr "账户来源"
+
+#: src/panels/positions/position-report.ts
+msgid "账户编号"
+msgstr "账户编号"
 
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
@@ -627,6 +728,10 @@ msgstr "账户通道断开了，这里是断开前的记录；连上以后会和
 msgctxt "tooltip"
 msgid "这一行底下的仓位方向不一致或现价不同，浮盈 % 算不了：展开看每个仓位的"
 msgstr "这一行底下的仓位方向不一致或现价不同，浮盈 % 算不了：展开看每个仓位的"
+
+#: src/panels/positions/PositionReportDialog.tsx
+msgid "这个账户没有台账持仓"
+msgstr "这个账户没有台账持仓"
 
 #: src/panels/positions/PositionsBody.tsx
 msgid "这个账户现在没有持仓"

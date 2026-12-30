@@ -1,0 +1,4 @@
+project: app
+kind: Added
+body: Export current booked positions for one account from the Positions toolbar, independently of the visible rows. The report identifies stale or mismatched ledger records and does not include exchange position snapshots.
+time: 2026-12-30T00:49:07.740870243-08:00
