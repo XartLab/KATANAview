@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**Tidier trading desk.** Readings in a floating chart line up with their labels again, the account name on the chart is no longer shown in error red, the Today chart's key no longer covers the profit line, and the trading / review switch is aligned."
+time: 2026-12-30T12:48:00+08:00
