@@ -23,6 +23,7 @@ import {
   oddLot,
   formatQty,
 } from '@katanaview/ledger'
+import { TicketTypeMemory } from './TicketTypeMemory'
 import type { SessionPhase } from '@katanaview/market/rules'
 import type { TicketPrice } from '../kit/order/ticket-price'
 import type { OrderRequest } from '../../execution/client'
@@ -193,7 +194,10 @@ export function PaperOrderTicket({
   const fail = (text: string) => setMessage({ text, bad: true })
   const noOpenTime = t`查不到下一次开盘的时间，次日开盘单先不能下`
   // KatanaUI 0.8.0 只受控价格。沿用票据自身的开仓 / 限价切换，保留数量、杠杆和保护草稿。
+  // 收到过图上点的价：这张票据就是限价单，不恢复上次的市价
+  const priced = useRef(false)
   const receivePrice = useEffectEvent((quote: TicketPrice) => {
+    priced.current = true
     if (quote.accountId !== account.id || quote.instrument !== instrument || blocked) return
     if (active.current && (pending || busy || chart.edit)) {
       fail(t`请先完成或放弃当前确认，再从图上选价`)
@@ -626,6 +630,7 @@ export function PaperOrderTicket({
             </div>,
             chart.stopRow,
           )}
+        {!(margin && !setting && !blocked) && <TicketTypeMemory panel={ctx.instance.id} priced={priced} />}
         {noSell && <BlockedSell root={chart.root} label={labels.sell} reason={noSellableNote(noSell)} />}
         {closeLater && !locked && (
           <p role="status" className="kc-ot-fees" data-slot="ticket-close-later">
