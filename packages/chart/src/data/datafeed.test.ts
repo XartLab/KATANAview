@@ -510,3 +510,56 @@ describe('数据控制器', () => {
     })
   })
 })
+
+describe('离线历史', () => {
+  const found = { source: '本机日线', through: '2024-10-15' }
+  /** 联网的断着时答离线的（叫 offline），之后照常答。 */
+  function offlineFeed() {
+    const inner = memoryFeed()
+    const state = { down: true }
+    const get = inner.feed.getBars
+    const feed: Datafeed = {
+      ...inner.feed,
+      getBars: vi.fn(async (request) => {
+        if (state.down) request.offline?.(found)
+        return get(request)
+      }),
+    }
+    return { ...inner, feed, state }
+  }
+
+  it('看图的带许可，状态写明离线到哪天；重取拿到联网的就去掉', async () => {
+    const chart = memoryChart()
+    const { feed, state, reset } = offlineFeed()
+    let status: FeedStatus | undefined
+    attachDatafeed(chart, feed, {
+      symbol: 'BTCUSDT',
+      interval: '1m',
+      offline: 'allow',
+      onStatus: (next) => (status = next),
+    })
+    await settle()
+    expect(status!.offline).toEqual({ ...found, older: false })
+    expect(vi.mocked(feed.subscribeBars).mock.calls[0]![0].offline).toBe(true)
+    state.down = false
+    reset()
+    await settle()
+    expect(status!.offline).toBeUndefined()
+    // 往左补到离线的：只说更早的那段是。
+    state.down = true
+    chart.scroll(0)
+    await settle()
+    expect(status!.offline).toEqual({ ...found, older: true })
+  })
+
+  it('不写 offline 的请求不带许可', async () => {
+    const chart = memoryChart()
+    const { feed } = offlineFeed()
+    let status: FeedStatus | undefined
+    attachDatafeed(chart, feed, { symbol: 'BTCUSDT', interval: '1m', onStatus: (next) => (status = next) })
+    await settle()
+    expect(status!.offline).toBeUndefined()
+    expect(vi.mocked(feed.getBars).mock.calls[0]![0].offline).toBeUndefined()
+    expect(vi.mocked(feed.subscribeBars).mock.calls[0]![0].offline).toBeUndefined()
+  })
+})
