@@ -14,7 +14,7 @@
 
 | 功能 | 状态 | 界面上的字 | 代码 | 点过它的测试 | 参照 | 限制 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 管理交易账户和行情连接 | 部分 | 交易账户；行情数据 | `src/shell/connections/ConnectionList.tsx` | `e2e/connect-from-empty.spec.ts` | — | OKX 同时只能连一个账户；币安、Bybit、MT5 还不能绑账户 |
+| 管理交易账户和行情连接 | 部分 | 交易账户；行情数据 | `src/shell/connections/ConnectionList.tsx` | `e2e/connect-from-empty.spec.ts` | — | 币安、Bybit、MT5 还不能绑账户 |
 | 下单时带止盈止损 | 部分 | 止盈止损 | `src/panels/order-ticket/ExitFields.tsx` | `e2e/journeys/j06-plan-and-order.spec.ts`；`e2e/journeys/j07-manage-and-reconcile.spec.ts` | tradingview 8.5#4；atas-x 7#45 | 各一档。入口：下单面板。A 股：模拟账户可用，按整手、涨跌停和 T+1；QMT 实盘不能随单带。永续：OKX 随单附带。验证：`pnpm test:exits` |
 | 按百分比设止盈止损 | 有，没点过 | 按 % 设止盈止损 | `src/panels/order-ticket/ExitFields.tsx` | — | — | — |
 | 出场模板 | 有，没点过 | 出场策略模板 | `src/panels/order-ticket/ExitFields.tsx`；`src/panels/ledger-tables/exit-templates.ts` | — | atas-x 7#51 | 下单时只能套单档模板；多档模板在保护框里用。照 [ATAS 说明](https://help.atas.net/en/support/solutions/articles/72000636862)；ATAS 没写套用后要不要确认，我们点「确认」才重发 |

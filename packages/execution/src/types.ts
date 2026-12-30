@@ -573,7 +573,14 @@ export type Venue = {
   /** 判强平用的价（#3260），跟上面显示的不是一回事；没有就先不判。 */
   judgedPrice?: (account: Account, instrument: string) => { mark: string | null; markSource: MarkSource }
   /** 有品种的价变了（这一批成交已经报过以后才通知）；返回取消订阅函数。 */
-  onPrice?: (listener: (instrument: string, prices: { last: string | null; mark: string | null }) => void) => () => void
+  onPrice?: (
+    listener: (
+      instrument: string,
+      prices: { last: string | null; mark: string | null },
+      /** 这份价归哪些账户用（模拟盘和实盘各有各的价）；不给就是都归。 */
+      applies?: (account: Account) => boolean,
+    ) => void,
+  ) => () => void
   /**
    * 到达价用的行情快照（#1992）：每一种价各带自己的数据时间戳（收到的时刻，毫秒）；没有的是 null。
    * 与 lastPrice 分开：lastPrice 是风控与保证金估算用的参考价（交易所场所可以是标记价），到达价要如实说是哪一种价。

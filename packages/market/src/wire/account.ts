@@ -117,6 +117,8 @@ export type AccountAlert = {
   instId: string
   orderId: string
   time: number
+  /** 哪个账户（<provider>:<uid>:<env>）：几个账户同时连着时告警合在一处，要写得出是谁的。 */
+  account?: string
 }
 
 export type AccountState = {
@@ -160,7 +162,8 @@ export type AccountEvent =
 
 /** 账户数据源：订阅账户（先 snapshot，之后增量）；还没连上、断了时 onStatus(false, 原因)。 */
 export type AccountFeed<Status = ServedStatusListener> = {
-  subscribe(onEvent: (event: AccountEvent) => void, onStatus: Status): () => void
+  /** connection：同时连着几个账户时只看这个连接的；不给就是合起来看。 */
+  subscribe(onEvent: (event: AccountEvent) => void, onStatus: Status, connection?: string): () => void
 }
 
 /** 终态的委托最多留多少、成交最多留多少、告警最多留多少。服务和前端用同一组数，状态才一样。 */

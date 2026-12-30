@@ -120,6 +120,8 @@ function ConnectionsBody({
 }) {
   const { t, i18n } = useLingui()
   const [current, setCurrent] = useState<Page>(firstPage(initial, add))
+  // 离开过连接列表：打开时带的「添加」已经看过了，回来重新挂上列表不再弹。
+  const [leftList, setLeftList] = useState(false)
   const [known] = useState<ReadonlySet<string>>(
     () => new Set(Object.keys(controller.store.state.prefs.agentPermissions.agents)),
   )
@@ -146,7 +148,14 @@ function ConnectionsBody({
               <MoreHorizontal />
             </DropdownMenuTrigger>
             <DialogMenuContent align="end">
-              <DropdownMenuItem onSelect={() => setCurrent('agent')}>{i18n._(TITLES.agent)}</DropdownMenuItem>
+              <DropdownMenuItem
+                onSelect={() => {
+                  setLeftList(true)
+                  setCurrent('agent')
+                }}
+              >
+                {i18n._(TITLES.agent)}
+              </DropdownMenuItem>
             </DialogMenuContent>
           </DropdownMenu>
         )}
@@ -158,7 +167,7 @@ function ConnectionsBody({
         <ConnectionList
           controller={controller}
           initialEditing={connection}
-          add={add}
+          add={leftList ? undefined : add}
           picking={current === 'add-account' ? 'account' : current === 'add-market' ? 'market' : null}
           onPicking={(kind) => setCurrent(kind === null ? 'connections' : `add-${kind}`)}
           onClose={onClose}

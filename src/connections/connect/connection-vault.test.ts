@@ -151,7 +151,16 @@ describe('连接的保险箱调用', () => {
           warnings: ['有交易权限'],
           config: null,
         },
-        { id: 'c2', stored: 'ok', active: false, connected: true, heldBy: 'c1', link: 'idle', uid: 7, warnings: [] },
+        {
+          id: 'c2',
+          stored: 'ok',
+          active: false,
+          connected: true,
+          link: 'idle',
+          uid: 7,
+          warnings: [],
+          capabilities: { account: { ok: true }, trading: { ok: false, reason: { code: 'error', text: '只读' } } },
+        },
       ],
     }
     const vault = createConnectionVault(endpoint, (() => reply(200, body)) as unknown as typeof fetch)
@@ -168,7 +177,15 @@ describe('连接的保险箱调用', () => {
           uid: '7700123456',
           warnings: ['有交易权限'],
         },
-        { id: 'c2', stored: 'ok', active: false, connected: true, heldBy: 'c1', link: 'idle', warnings: [] },
+        {
+          id: 'c2',
+          stored: 'ok',
+          active: false,
+          connected: true,
+          link: 'idle',
+          warnings: [],
+          capabilities: { account: { ok: true }, trading: { ok: false, reason: { code: 'error', text: '只读' } } },
+        },
       ],
     })
     const odd = createConnectionVault(endpoint, (() => reply(200, { vault: 1 })) as unknown as typeof fetch)

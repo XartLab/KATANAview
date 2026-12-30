@@ -11,6 +11,7 @@ packages/service/src/account-service*
 packages/service/src/production.ts
 packages/service/src/exchanges/qmt/
 bridges/qmt/katanaqmt/
+packages/service/src/exchanges/multi-account.ts
 packages/service/src/exchanges/okx/trade/
 packages/service/src/exchanges/okx/live.ts
 packages/service/src/exchanges/okx/mapping.ts

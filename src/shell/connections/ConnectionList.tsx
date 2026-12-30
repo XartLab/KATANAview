@@ -33,6 +33,7 @@ import { customSourcesClient } from '../../connections/sources/custom-sources'
 import { CUSTOM_PROBE_PATH, sourceProbeClient } from '../../connections/sources/source-probe'
 import { sourceShortName } from '../../connections/connect/connection-view'
 import { useServiceSources } from '../../connections/sources/data-sources'
+import { ashareLine, type AshareHistory } from '../../connections/sources/ashare-history'
 import { dataHealthClient } from '../../connections/sources/data-health'
 import { connectDetected, detectedStore, requestDetected, type Detected } from '../../connections/sources/detected'
 import { localService } from '../../connections/service/local-service'
@@ -43,7 +44,6 @@ import { useTdxLocal } from '../../connections/sources/use-tdx-local'
 import { Button } from '../../ui/Button'
 import { DropdownMenuItem } from '@katana-ui/react'
 import type { ConsoleController } from '../../workspace/store'
-import { AccountSummary } from '../AccountSummary'
 import { announceConnected } from './connected-notice'
 import { ConnectionForm } from './ConnectionForm'
 import { ConnectWindow } from './ConnectWindow'
@@ -53,6 +53,7 @@ import { PaperAccountRows } from './PaperAccountRows'
 import { ProviderLogo } from './ProviderLogo'
 import { PAPER, ProviderMark } from './ProviderMark'
 import { ProviderPicker, type PickKind } from './ProviderPicker'
+import { AccountRow } from './AccountRow'
 import { ConnectionRow, type TestResult } from './ConnectionRow'
 import { useLocalService, useServiceLink } from './LocalServiceStatus'
 import { useOkxAccount, useServiceSourceInfos } from './use-okx-account'
@@ -102,13 +103,14 @@ export function ConnectionList({
   useEffect(() => {
     if (picking !== null && service.status === 'connected') void requestDetected(localService.endpoint())
   }, [picking, service.status])
-  // A 股数据更新到哪天：本机仓库里日 K 最新的一天；仓库是空的、问不到就是 null，那一行只写「已连接」。
-  const [ashareDay, setAshareDay] = useState<string | null>(null)
+  const [droppingTdx, setDroppingTdx] = useState(false)
+  // A 股日 K 补到哪天：打开窗口时问一次服务；问不到是 null，那一行只写「已连接」，不编日期。
+  const [ashareHistory, setAshareHistory] = useState<AshareHistory | null>(null)
   useEffect(() => {
     if (service.status !== 'connected') return
     let current = true
-    void dataHealthClient.coverage({}).then((health) => {
-      if (current) setAshareDay(health && health.warehouse !== 'none' ? health.market.latest : null)
+    void dataHealthClient.ashareHistory().then((history) => {
+      if (current) setAshareHistory(history)
     })
     return () => {
       current = false
@@ -492,7 +494,6 @@ export function ConnectionList({
       needsSecretsFor(connection) && server.rows
         ? (server.rows.rows.find((item) => item.id === connection.id) ?? null)
         : undefined
-    const heldBy = row?.heldBy ? connections.find((item) => item.id === row.heldBy) : undefined
     const channels = describeConnection(connection, {
       service,
       link: channelLink,
@@ -500,7 +501,6 @@ export function ConnectionList({
       failure,
       verifying: testing === connection.id,
       server: row,
-      holderName: heldBy ? connectionName(heldBy) : undefined,
       accountLive: account.live,
       custom: customContext(connection, summaries),
       local: tdx.state,
@@ -511,31 +511,29 @@ export function ConnectionList({
     connection: Connection,
     nested: boolean,
     own: Partial<
-      Pick<ComponentProps<typeof ConnectionRow>, 'connectedText' | 'fixed' | 'menu' | 'extra' | 'onToggle'>
+      Pick<
+        ComponentProps<typeof ConnectionRow>,
+        'connectedText' | 'connectedWarn' | 'fixed' | 'placeholder' | 'menu' | 'extra' | 'onToggle'
+      >
     > = {},
   ) => {
     const { row, channels } = channelsOf(connection)
+    // 保存那一下得到的提醒（如旧连接没能确认是不是同一个账户）连上以后还要看得见。
     const warnings = [...new Set([...(row?.warnings ?? []), ...(saved[connection.id] ?? [])])]
     const customId = customSourceOf(connection)
-    const showSummary =
-      connection.provider !== 'bit' && connection.on && row?.active && account.live && account.state !== null
     return (
-      <ConnectionRow
+      <AccountRow
+        // 账户概览按连接订阅：只有 OKX 账户有；别家、断着的不订。
+        account={connection.provider === 'okx' && connection.on && row?.active ? connection.id : null}
+        summaryLabel={t`${connectionName(connection)} 账户`}
         key={connection.id}
         connection={connection}
         nested={nested}
-        waiting={row?.heldBy !== undefined}
         channels={channels}
         warnings={warnings}
         uid={row?.uid}
-        equity={showSummary && account.state ? usdText(account.state.equityUsd) : undefined}
         test={tests[connection.id] ?? null}
         testing={testing === connection.id}
-        summary={
-          showSummary && account.state ? (
-            <AccountSummary state={account.state} label={t`${connectionName(connection)} 账户`} />
-          ) : null
-        }
         onToggle={() => {
           setConnected(null)
           // 点了连接 / 断开，之前的测试结果就过时了：收起来。
@@ -563,25 +561,51 @@ export function ConnectionList({
 
   const { trading, market, ashare, tdx: localTdx } = splitConnections(connections)
   // A 股只有一行（2026-12-30 用户定）：默认就在；老的数据目录里没有这条连接，也照样摆着，点「连接」就有。
+  const tdxName = localTdx ? connectionName(localTdx) : ''
   const ashareRow = () => {
     const base = ashare ?? { ...newConnection({ id: 'ashare', provider: 'ashare' }), on: false }
     const local = localTdx ? channelsOf(localTdx).channels.market : null
+    const line = ashareHistory === null ? null : ashareLine(ashareHistory)
     return row(base, false, {
-      connectedText: ashareDay === null ? undefined : t`更新到 ${ashareDay.slice(5)}`,
+      connectedText: line?.text,
+      connectedWarn: line?.warn,
       fixed: true,
-      ...(ashare ? {} : { onToggle: () => connectKeyless('ashare') }),
+      ...(ashare ? {} : { placeholder: true, onToggle: () => connectKeyless('ashare') }),
       menu: localTdx ? (
         <>
           <DropdownMenuItem onSelect={() => setEditing(localTdx.id)}>{t`本机通达信设置…`}</DropdownMenuItem>
-          <DropdownMenuItem
-            onSelect={() => void remove(localTdx).then(setNotice)}
-          >{t`不用本机通达信`}</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => setDroppingTdx(true)}>{t`不用本机通达信`}</DropdownMenuItem>
         </>
       ) : (
         <DropdownMenuItem onSelect={() => startBinding('tdx-local')}>{t`指定本机通达信…`}</DropdownMenuItem>
       ),
-      extra: local?.status.kind === 'error' && (
-        <p className="kc-okx-note is-error" role="alert">{t`本机通达信：${local.detail || local.text}`}</p>
+      extra: (
+        <>
+          {ashare?.on && line?.note && <p className="kc-okx-note">{line.note}</p>}
+          {local?.status.kind === 'error' && (
+            <p className="kc-okx-note is-error" role="alert">{t`本机通达信：${local.detail || local.text}`}</p>
+          )}
+          {droppingTdx && localTdx && (
+            <div className="kc-conn-line" role="group" aria-label={t`删除 ${tdxName}`}>
+              <p className="kc-conn-confirm">
+                {t`删除「${tdxName}」？服务里保存的路径也会一起删掉，通达信的文件不会动。`}
+              </p>
+              <Button
+                size="sm"
+                variant="danger"
+                onClick={() => {
+                  setDroppingTdx(false)
+                  void remove(localTdx).then(setNotice)
+                }}
+              >
+                {t`确认删除`}
+              </Button>
+              <Button size="sm" onClick={() => setDroppingTdx(false)}>
+                {t`取消`}
+              </Button>
+            </div>
+          )}
+        </>
       ),
     })
   }
@@ -660,11 +684,6 @@ export function ConnectionList({
     </section>
   )
 }
-
-const usdText = (value: number | null) =>
-  value === null
-    ? undefined
-    : `$${value.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
 
 function NoServiceNote() {
   const { t } = useLingui()

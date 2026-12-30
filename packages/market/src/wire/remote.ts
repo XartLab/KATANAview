@@ -399,12 +399,12 @@ export function createRemoteSource(link: Link, info: SourceInfo, options: Remote
   if (hasCapability(info, 'account') && options.replay === undefined) {
     source.account = {
       // 重订（断线重连、通道被服务结束）会拿到新的快照，所以不用续传位置。
-      subscribe: (onEvent, onStatus) =>
+      subscribe: (onEvent, onStatus, connection) =>
         subscribe<'account.watch', AccountEvent>(
           link,
           translate,
           'account.watch',
-          { source: info.id },
+          { source: info.id, ...(connection === undefined ? {} : { connection }) },
           { onData: (events) => events.forEach(onEvent), onStatus },
           asArray,
         ),

@@ -6508,10 +6508,6 @@ msgstr "一次最多导出 {MAX_SOURCES} 份"
 msgid "一次勾几份导出成一个 ZIP，token 与凭据样的参数都去掉；导入时逐份预览，只新建，不覆盖已有的。"
 msgstr "一次勾几份导出成一个 ZIP，token 与凭据样的参数都去掉；导入时逐份预览，只新建，不覆盖已有的。"
 
-#: src/connections/connect/connection-state.ts
-msgid "一次只能连一个 OKX 账户：「{holder}」断开后才轮到它。"
-msgstr "一次只能连一个 OKX 账户：「{holder}」断开后才轮到它。"
-
 #: src/shell/alerts/WatchFields.tsx
 msgid "一段区间"
 msgstr "一段区间"
@@ -9070,6 +9066,10 @@ msgstr "做翻译用：开了以后界面语言里多一个「文案 id」，选
 msgid "做过的脚本、图表模板与工作区：打开、改名、删除；删了能撤销。"
 msgstr "做过的脚本、图表模板与工作区：打开、改名、删除；删了能撤销。"
 
+#: src/connections/sources/ashare-history.ts
+msgid "停在 {day}"
+msgstr "停在 {day}"
+
 #: src/ui/StaleNote.tsx
 msgid "停在 {time} · {reason}"
 msgstr "停在 {time} · {reason}"
@@ -11000,6 +11000,10 @@ msgstr "删除 {length} 条{label}"
 msgid "删除 {name}"
 msgstr "删除 {name}"
 
+#: src/shell/connections/ConnectionList.tsx
+msgid "删除 {tdxName}"
+msgstr "删除 {tdxName}"
+
 #. placeholder {0}: row.name
 #: src/shell/workspace/MyStuff.tsx
 msgid "删除：{0}"
@@ -11021,6 +11025,10 @@ msgstr "删除「{name}」？保存的密钥也会一起删掉。"
 #: src/shell/connections/ConnectionRow.tsx
 msgid "删除「{name}」？服务里保存的路径也会一起删掉，通达信的文件不会动。"
 msgstr "删除「{name}」？服务里保存的路径也会一起删掉，通达信的文件不会动。"
+
+#: src/shell/connections/ConnectionList.tsx
+msgid "删除「{tdxName}」？服务里保存的路径也会一起删掉，通达信的文件不会动。"
+msgstr "删除「{tdxName}」？服务里保存的路径也会一起删掉，通达信的文件不会动。"
 
 #: src/shell/menus/AddMenu.tsx
 msgctxt "tooltip"
@@ -11798,6 +11806,14 @@ msgstr "历史上类似的日子"
 msgid "历史值"
 msgstr "历史值"
 
+#: src/connections/sources/ashare-history.ts
+msgid "历史日 K 暂时补不上"
+msgstr "历史日 K 暂时补不上"
+
+#: src/connections/sources/ashare-history.ts
+msgid "历史日 K 暂时补不上：{why}"
+msgstr "历史日 K 暂时补不上：{why}"
+
 #: src/analysis/adapters/SealBookView.tsx
 msgid "历史日期"
 msgstr "历史日期"
@@ -12018,6 +12034,10 @@ msgstr "取 {0} 失败：{reason}"
 msgid "取 {FIN_DATASET} 失败：{reason}"
 msgstr "取 {FIN_DATASET} 失败：{reason}"
 
+#: src/connections/sources/ashare-history.ts
+msgid "取不到"
+msgstr "取不到"
+
 #: src/analysis/use-index-candles.ts
 msgid "取不到 {symbol} 的日 K"
 msgstr "取不到 {symbol} 的日 K"
@@ -12068,6 +12088,7 @@ msgstr "取数状况"
 
 #: src/analysis/adapters/EventCalendarView.tsx
 #: src/shell/alerts/AlertDialog.tsx
+#: src/shell/connections/ConnectionList.tsx
 #: src/shell/connections/ConnectionRow.tsx
 #: src/shell/connections/CustomSourceEditor.tsx
 #: src/shell/connections/PaperAccountRows.tsx
@@ -12561,6 +12582,10 @@ msgstr "只能改草稿"
 #: src/analysis/brief/book.ts
 msgid "只能改还没接受的条件"
 msgstr "只能改还没接受的条件"
+
+#: src/connections/connect/connection-state.ts
+msgid "只能看"
+msgstr "只能看"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
@@ -14588,6 +14613,11 @@ msgstr "存档里没有跟这一天接近的交易日：把容差放宽，或换
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
+msgid "service.okx.uidUnreadable"
+msgstr "存的密钥读不出来"
+
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.notConnectable"
 msgstr "存的密钥读不出来：点「设置」重新填一次 Key"
 
@@ -14733,6 +14763,7 @@ msgstr "实时行情"
 msgid "service.ashare.cap.quotes"
 msgstr "实时行情"
 
+#: src/connections/connect/account-names.ts
 #: src/connections/connect/connection.ts
 msgid "实盘"
 msgstr "实盘"
@@ -14797,7 +14828,7 @@ msgstr "密钥保险箱用不了：{reason}"
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
 msgid "service.okx.notActive"
-msgstr "密钥已存好，账户通道现在接着另一个连接（一次只接一个）"
+msgstr "密钥已存好，账户通道现在没有接这个连接"
 
 #. js-lingui-explicit-id
 #: packages/service/src/secrets/vault.ts
@@ -15448,6 +15479,11 @@ msgstr "已保存"
 msgid "已保存，不显示；留空不改，两项都清空再保存是删除"
 msgstr "已保存，不显示；留空不改，两项都清空再保存是删除"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/live.ts
+msgid "service.okx.uidUnconfirmed"
+msgstr "已保存。连接「{other}」绑的是哪个账户没能确认（{detail}），排除不了和这次是同一个账户"
+
 #: src/shell/connections/CustomSourceEditor.tsx
 msgid "已保存一份（不再显示），填了就换掉"
 msgstr "已保存一份（不再显示），填了就换掉"
@@ -15754,6 +15790,10 @@ msgstr "已开启，行情通道断开了，正在重连"
 #: src/connections/connect/connection-view.ts
 msgid "已开启，还没配置"
 msgstr "已开启，还没配置"
+
+#: src/workspace/templates/opening-symbol.ts
+msgid "已开启的行情源里没有可用的加密品种。"
+msgstr "已开启的行情源里没有可用的加密品种。"
 
 #: src/panels/CatalogItems.tsx
 msgctxt "tooltip"
@@ -16073,6 +16113,7 @@ msgstr "已连上的 Agent"
 
 #: src/connections/connect/connection-state.ts
 #: src/connections/connect/connection-view.ts
+#: src/connections/sources/ashare-history.ts
 #: src/shell/agents/ChatAgents.tsx
 #: src/shell/connections/ConnectionRow.tsx
 #: src/shell/connections/PaperAccountRows.tsx
@@ -18801,10 +18842,6 @@ msgstr "排法"
 msgid "排行区间"
 msgstr "排行区间"
 
-#: src/shell/connections/ConnectionRow.tsx
-msgid "排队中"
-msgstr "排队中"
-
 #: src/analysis/formula-tool.ts
 #: src/analysis/history-tools.ts
 msgid "排除 ST 与北交所"
@@ -20350,6 +20387,10 @@ msgstr "日 K 没取到"
 msgid "日 K 没取到，涨跌停价判断不了：{0}"
 msgstr "日 K 没取到，涨跌停价判断不了：{0}"
 
+#: src/connections/sources/ashare-history.ts
+msgid "日 K 还差 {missing} 天"
+msgstr "日 K 还差 {missing} 天"
+
 #: src/connections/sources/dataset-names.ts
 msgid "日 K（按日期区间）"
 msgstr "日 K（按日期区间）"
@@ -20965,10 +21006,9 @@ msgstr "更新 {size} 张订单"
 msgid "ledger.prov.updated"
 msgstr "更新 {size} 条{label}"
 
-#. placeholder {0}: ashareDay.slice(5)
-#: src/shell/connections/ConnectionList.tsx
-msgid "更新到 {0}"
-msgstr "更新到 {0}"
+#: src/connections/sources/ashare-history.ts
+msgid "更新到 {day}"
+msgstr "更新到 {day}"
 
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/orders.ts
@@ -22618,6 +22658,7 @@ msgstr "模拟"
 
 #: src/analysis/news-source.ts
 #: src/connections/agent/alice-sim.ts
+#: src/connections/connect/account-names.ts
 #: src/connections/connect/connection.ts
 #: src/shell/connections/ConnectionRow.tsx
 msgid "模拟"
@@ -23128,6 +23169,14 @@ msgstr "正在等待你的 Agent"
 #: src/analysis/adapters/BullHistoryView.tsx
 msgid "正在算历史牛股"
 msgstr "正在算历史牛股"
+
+#: src/connections/sources/ashare-history.ts
+msgid "正在补"
+msgstr "正在补"
+
+#: src/connections/sources/ashare-history.ts
+msgid "正在补历史日 K，还差 {missing} 天"
+msgstr "正在补历史日 K，还差 {missing} 天"
 
 #: src/connections/service/engine-process.ts
 msgid "正在装载节点"
@@ -23665,6 +23714,14 @@ msgstr "没卸载成：连不上本机服务"
 #: src/analysis/adapters/SealHoldView.tsx
 msgid "没取到"
 msgstr "没取到"
+
+#: src/workspace/templates/opening-symbol.ts
+msgid "没取到行情源清单，请检查本机服务。"
+msgstr "没取到行情源清单，请检查本机服务。"
+
+#: src/workspace/templates/opening-symbol.ts
+msgid "没取到行情源的品种目录，请检查网络或代理设置。"
+msgstr "没取到行情源的品种目录，请检查网络或代理设置。"
 
 #: src/analysis/adapters/CloseCompareView.tsx
 msgid "没变"
@@ -26534,6 +26591,7 @@ msgstr "确定性的模拟市场，不是真实行情"
 msgid "确认作废 {0}？"
 msgstr "确认作废 {0}？"
 
+#: src/shell/connections/ConnectionList.tsx
 #: src/shell/connections/ConnectionRow.tsx
 #: src/shell/settings/TradeArchiveSettings.tsx
 #: src/shell/settings/TranslationsSettingsPage.tsx
@@ -29776,6 +29834,10 @@ msgstr "账户、持仓和订单只读，不可下单。行情需另接数据源
 msgid "账户、授权、行情或交易连接已变化"
 msgstr "账户、授权、行情或交易连接已变化"
 
+#: src/shell/alerts/external-order-text.ts
+msgid "账户「{name}」：{message}"
+msgstr "账户「{name}」：{message}"
+
 #. js-lingui-explicit-id
 #: packages/ledger/src/actions/helpers.ts
 msgid "ledger.account.sourceRejectsWrite"
@@ -29891,12 +29953,8 @@ msgid "service.okx.tradingDown"
 msgstr "账户连接断开，不能下单"
 
 #: src/connections/connect/connection-state.ts
-msgid "账户通道一次只接一个连接"
-msgstr "账户通道一次只接一个连接"
-
-#: src/connections/connect/connection-state.ts
-msgid "账户通道已被其他连接占用。"
-msgstr "账户通道已被其他连接占用。"
+msgid "账户通道没有接上"
+msgstr "账户通道没有接上"
 
 #. js-lingui-explicit-id
 #: packages/service/src/exchanges/okx/account/manager.ts
@@ -31556,6 +31614,11 @@ msgstr "这个 Alpaca 账号已经在别处连着行情流了（每个账号只�
 msgid "service.trading.cidReused"
 msgstr "这个 cid 已经用于另一个请求"
 
+#. js-lingui-explicit-id
+#: packages/service/src/exchanges/okx/live.ts
+msgid "service.okx.duplicateAccount"
+msgstr "这个 OKX 账户（同一个 uid、同一个环境）已经用连接「{other}」绑过了，不能再绑一次"
+
 #: src/shell/connections/sources-transfer-texts.ts
 msgid "这个 ZIP 不是数据源配置包"
 msgstr "这个 ZIP 不是数据源配置包"
@@ -32544,10 +32607,6 @@ msgstr "连接你的 Agent"
 #: src/shell/connections/ConnectionList.tsx
 msgid "连接列表"
 msgstr "连接列表"
-
-#: src/connections/connect/connection-actions.ts
-msgid "连接太多了，最多 {MAX_CONNECTIONS} 个：先删掉不用的"
-msgstr "连接太多了，最多 {MAX_CONNECTIONS} 个：先删掉不用的"
 
 #: src/connections/connect/connection-registry.ts
 msgid "连接太多了：先删掉不用的"
