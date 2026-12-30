@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { parseDec, pnlCurrency } from '@katanaview/ledger'
+import { canon, dec, parseDec, pnlCurrency, ZERO } from '@katanaview/ledger'
+import { engineFresh, type EngineView } from '@katanaview/market/wire/engine'
 import { engineTerms, type EngineDirectory } from '../../kit/engine-symbol'
-import type { StrategyInstance } from './types'
+import { engineKey } from './selection'
+import type { StrategyInstance, StrategyView } from './types'
 
 type Source = Pick<
   StrategyInstance,
@@ -65,6 +67,7 @@ export function strategyPositionRows(instances: readonly Source[], directory?: E
       const aggregateOnly = priceTs === undefined && position.unrealizedPnl !== null && (counts.get(symbol) ?? 0) > 1
       return {
         key: JSON.stringify([group, instance.id, side, position.tsOpened, index]),
+        engine: instance.engine,
         account: instance.account || instance.ledgerAccountId || null,
         ledgerAccountId: instance.ledgerAccountId,
         strategy: instance.id,
@@ -83,4 +86,90 @@ export function strategyPositionRows(instances: readonly Source[], directory?: E
         priceTs,
       }
     })
+}
+
+export function currentPositionAccount(view: EngineView | null, now: number): StrategyView['positionAccount'] {
+  if (!view?.snapshot || view.protocolMismatch || !engineFresh(view, now)) return
+  return { engine: engineKey(view), account: view.snapshot.account }
+}
+
+type PositionRow = ReturnType<typeof strategyPositionRows>[number]
+type PnlRows = NonNullable<StrategyView['positionAccount']>['account']['pnl']
+type PnlIssue =
+  | 'account'
+  | 'duplicate'
+  | 'total'
+  | 'unattributed'
+  | 'currency'
+  | 'positions'
+  | 'aggregate'
+  | 'price'
+  | 'time'
+  | 'mixed'
+
+function reported(rows: PnlRows, currency: string) {
+  const [row, more] = rows?.filter((item) => item.currency === currency) ?? []
+  return {
+    value: row && !more ? valid(row.unrealized) : null,
+    priceTs: row && !more ? row.priceTs : null,
+    missing: !row,
+    duplicate: !!more,
+  }
+}
+
+// 引擎合计的 priceTs 是组内最旧价。逐腿核对时刻，不以同一帧替代同一估值时刻。
+function assignedPnl(legs: readonly PositionRow[]) {
+  const priceTs = legs[0]?.priceTs
+  if (!legs.length) return { issue: 'positions' } as const
+  if (legs.some((leg) => leg.aggregateOnly)) return { issue: 'aggregate' } as const
+  if (legs.some((leg) => leg.unrealized === null)) return { issue: 'price' } as const
+  if (priceTs == null || legs.some((leg) => !Number.isSafeInteger(leg.priceTs))) return { issue: 'time' } as const
+  if (legs.some((leg) => leg.priceTs !== priceTs)) return { issue: 'mixed' } as const
+  const sum = legs.reduce((value, leg) => value.plus(leg.unrealized!), ZERO)
+  return { issue: null, value: canon(sum), priceTs } as const
+}
+
+export function reconcilePositionPnl(scope: StrategyView['positionAccount'], rows: readonly PositionRow[]) {
+  if (!scope) return []
+  const { accountId, pnl, unattributed } = scope.account
+  const same = rows.filter((row) => row.engine === scope.engine && !!accountId && row.account === accountId)
+  const ambiguous = new Set(same.flatMap((row) => (row.ledgerAccountId ? [row.ledgerAccountId] : []))).size > 1
+  const unknown = same.some((row) => !row.currency)
+  const currencies = new Set([
+    ...(pnl ?? []).map((row) => row.currency),
+    ...(unattributed ?? []).map((row) => row.currency),
+    ...same.flatMap((row) => (row.currency ? [row.currency] : [])),
+  ])
+  return [...currencies].map((currency) => {
+    const total = reported(pnl, currency)
+    const manual = reported(unattributed, currency)
+    const owned = assignedPnl(ambiguous ? [] : same.filter((row) => row.currency === currency))
+    const assigned = owned.issue ? null : owned.value
+    const issue = ((): PnlIssue | null => {
+      if (!accountId || ambiguous) return 'account'
+      if (total.duplicate || manual.duplicate) return 'duplicate'
+      if (total.missing) return 'total'
+      if (manual.missing) return 'unattributed'
+      if (total.value === null || manual.value === null) return 'price'
+      if (unknown) return 'currency'
+      if (owned.issue) return owned.issue
+      if (!Number.isSafeInteger(total.priceTs) || !Number.isSafeInteger(manual.priceTs)) return 'time'
+      if (total.priceTs !== owned.priceTs || total.priceTs !== manual.priceTs) return 'mixed'
+      return null
+    })()
+    return {
+      currency,
+      account: total.value,
+      priceTs: total.priceTs,
+      assigned,
+      assignedTs: owned.issue ? null : owned.priceTs,
+      unattributed: manual.value,
+      unattributedTs: manual.priceTs,
+      difference:
+        !issue && total.value !== null && assigned !== null && manual.value !== null
+          ? canon(dec(total.value).minus(assigned).minus(manual.value))
+          : null,
+      issue,
+    }
+  })
 }

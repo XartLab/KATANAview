@@ -460,6 +460,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
       {/* 无人值守任务在本机服务里跑，跟引擎连不连无关；单测里只渲染面板本身（没有宿主）时不挂，免得去连服务。 */}
       {analyzing && (
         <ExecutionAnalytics
+          ctx={ctx}
           initialPage={analytics}
           monitor={showInstance}
           view={view}

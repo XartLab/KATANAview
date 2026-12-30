@@ -21,7 +21,7 @@ export const accountsSpec: PanelSpec = {
     ...LEDGER_DIALOGS,
     position: lazyDialog(() => import('./AccountPositionDialog'), 'AccountPositionDialog'),
     brackets: lazyDialog(() => import('./OrderBracketsDialog'), 'OrderBracketsDialog'),
-    fillCheck: lazyDialog(() => import('./FillCheckDialog'), 'FillCheckDialog'),
+    fillCheck: lazyDialog(() => import('../ledger-tables/FillCheckDialog'), 'FillCheckDialog'),
     // 持仓提醒（#3067）：仓位页底下的「设持仓提醒…」打开。
     lots: lazyDialog(() => import('../ledger-tables/LotRemindersDialog'), 'LotRemindersDialog'),
   },

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Trade } from '@katanaview/chart'
 import { expect, it } from 'vite-plus/test'
+import { checkCoverage, checkTargets, orderCheck } from './execution-check'
 import { costReport, type CostFill } from './execution-cost'
 import { costInsight } from './execution-insight'
 import { executionIssueCounts, executionIssues, executionRows, venueQuality } from './execution-monitor'
@@ -294,6 +295,43 @@ it('同号单按账户、机器人和品种区分，重复快照只算一次。�
   expect(issues.slice(4).every((issue) => !issue.active)).toBe(true)
   expect(issues.find((issue) => issue.problem === 'conflict')?.row?.conflict).toBe('terminal')
   expect(executionIssueCounts(issues.slice(4)).robots).toBe(0)
+})
+
+it('账户核对只沿唯一台账委托回到原实例，查母单带出子单但不带同号的其他品种', () => {
+  const orders = [
+    order('parent'),
+    order('same', { ledgerId: 'child', parentClientId: 'parent' }),
+    order('same', { ledgerId: 'cn', instrumentId: '605990.XSHG' }),
+  ]
+  const instance = { ...issueInstance(), id: 'A', ledgerAccountId: 'acc', orders }
+  const rows = executionRows(orders, 100, null)
+  const diff = { time: 70, symbol: instrument, what: 'fee', ours: '1', theirs: '2', gap: '1', reason: null }
+  const diffs = [
+    { ...diff, id: 'one', orderId: 'child' },
+    { ...diff, id: 'two', orderId: null },
+    { ...diff, id: 'three', orderId: 'cn', symbol: '605990.XSHG' },
+  ]
+  const other = { ...instance, ledgerAccountId: 'another' }
+  const targets = checkTargets([instance, other], 'acc', diffs)
+  const parent = orderCheck(targets, instance, rows, rows[0])
+  expect([...parent.linked.keys()]).toEqual(['child'])
+  expect(parent.linked.get('child')?.rows).toEqual([diffs[0]])
+  expect(orderCheck(targets, instance, rows, rows[2]).linked.get('cn')?.rows).toEqual([diffs[2]])
+  expect(checkTargets([other], 'acc', diffs).size).toBe(0)
+  const duplicate = { ...instance, id: 'B', orders: [order('b', { strategyId: 'B', ledgerId: 'child' })] }
+  expect(checkTargets([instance, duplicate], 'acc', diffs).get('child')).toBeNull()
+})
+
+it('账户核对正常也不能替晚到、早于窗口、缺时间和未核全的成交背书', () => {
+  const run = { from: 10, to: 100, status: 'ok' as const }
+  const item = order('x')
+  expect(checkCoverage(run, item, [10, 100])).toBe('window')
+  expect(checkCoverage(run, item, [50, 101])).toBe('newer')
+  expect(checkCoverage(run, order('y', { submittedAt: 101 }), [])).toBe('newer')
+  expect(checkCoverage(run, item, [9, 50])).toBe('earlier')
+  expect(checkCoverage(run, item, [null])).toBe('unknown')
+  expect(checkCoverage(run, item, [])).toBe('unknown')
+  expect(checkCoverage({ ...run, status: 'incomplete' }, item, [50])).toBe('incomplete')
 })
 
 it('洞察和图表同一口径：保留负滑点和空时间档，未知时间不画不全的累计数', () => {

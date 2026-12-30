@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { useLingui } from '@lingui/react/macro'
 import { useSelector } from '@tanstack/react-store'
 import { bookLeaves, dec, sumMoney, type Money } from '@katanaview/ledger'
@@ -9,6 +9,7 @@ import { GaugeBar } from '@katana-ui/react/quotes'
 import { useDirectoryView } from '../../../connections/sources/data-sources'
 import { translateText } from '../../../i18n/translate-message'
 import { Button } from '../../../ui/Button'
+import { Segmented } from '../../../ui/Segmented'
 import { Select } from '../../../ui/Select'
 import { StatStrip } from '../../../ui/StatStrip'
 import { usePanelHost } from '../../kit/host'
@@ -20,6 +21,8 @@ import { useRebalance } from '../../ledger-tables/use-rebalance'
 import { PortfolioWeights } from './PortfolioWeights'
 import { pnlTone } from '../run-center-model'
 import { byKey } from './market-breakdown'
+import { AccountExposure } from './AccountExposure'
+import './portfolio-exposure.css'
 import type { StrategyView } from './types'
 
 const money = (n: string | null) => (n === null ? '—' : dec(n).toFormat(2))
@@ -48,6 +51,37 @@ export function PortfolioAssets({
   const accounts = input.accounts.filter((a) => a.archivedAt === null)
   const account = accounts.find((a) => a.id === accountId)
   const id = account?.id
+  const [exposure, setExposure] = useState(false)
+  const [pickedLeaf, setPickedLeaf] = useState<string>()
+  const selectedRow = useRef<HTMLTableRowElement>(null)
+  useLayoutEffect(() => {
+    if (exposure || !pickedLeaf) return
+    selectedRow.current?.focus({ preventScroll: true })
+    selectedRow.current?.scrollIntoView({ block: 'nearest' })
+  }, [exposure, pickedLeaf])
+  const choose = (next: string, leafId?: string) => {
+    if (next !== id) {
+      setSelectedTarget(undefined)
+      setOpenError(undefined)
+      setChosen(next)
+    }
+    setPickedLeaf(leafId)
+    setExposure(false)
+  }
+  const mode = (
+    <Segmented
+      size="sm"
+      label={t`组合资产视图`}
+      value={exposure ? 'exposure' : 'account'}
+      options={[
+        ['account', t`账户持仓`],
+        ['exposure', t`跨账户敞口`],
+      ]}
+      onValue={(value) => {
+        if (value) setExposure(value === 'exposure')
+      }}
+    />
+  )
   const leaves = bookLeaves({
     ...input,
     positions: input.positions.filter((p) => p.accountId === id),
@@ -78,21 +112,16 @@ export function PortfolioAssets({
         : target && host.panelAction(shown.id, { type: 'set', key: 'target', value: target.id })
     if (applied && !applied.ok) setOpenError(applied.message)
   }
-  return (
+  const details = (
     <>
       <div className="kc-cost-chips" data-portfolio-account={id}>
+        {!exposure && mode}
         <Select
           label={t`资产账户`}
           width={240}
           value={id ?? null}
           options={accounts.map((a) => [a.id, label(a)])}
-          onValue={(next) => {
-            if (next !== id) {
-              setSelectedTarget(undefined)
-              setOpenError(undefined)
-              setChosen(next)
-            }
-          }}
+          onValue={(next) => choose(next)}
         />
         {account && target && (
           <Select
@@ -196,7 +225,13 @@ export function PortfolioAssets({
                       missing || total.isZero() || row.mv === null ? null : dec(row.mv).abs().div(total).toNumber()
                     const price = (v: string | null) => (v === null ? '—' : dec(v).toFormat(row.pricePlaces ?? 2))
                     return (
-                      <tr key={row.id}>
+                      <tr
+                        key={row.id}
+                        ref={row.id === pickedLeaf ? selectedRow : undefined}
+                        tabIndex={row.id === pickedLeaf ? -1 : undefined}
+                        data-selected={row.id === pickedLeaf}
+                        data-asset-instrument={ref}
+                      >
                         <td title={ref}>
                           {code} {spec?.name !== code && spec?.name}{' '}
                           {problem && <span className="kc-gate-missing">{problem}</span>}
@@ -286,6 +321,20 @@ export function PortfolioAssets({
             </table>
           </div>
         </section>
+      )}
+    </>
+  )
+  return (
+    <>
+      <div hidden={exposure} className="kc-asset-details">
+        {details}
+      </div>
+      {exposure && (
+        <AccountExposure
+          lead={mode}
+          initialScope={account && scopeOf(account)}
+          inspect={(leaf) => choose(leaf.account.id, leaf.id)}
+        />
       )}
     </>
   )

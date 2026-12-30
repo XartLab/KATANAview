@@ -259,7 +259,7 @@ function TodayPage(props: MinuteSignalsProps & { labels: MinuteLabels }) {
           density={density}
           collapseColumns
           onOpen={pick}
-          isOpened={(row) => row.time === selected}
+          rowState={{ isOpened: (row) => row.time === selected }}
           stretch
           classNames={{ root: 'kc-an-grid kc-ms-grid' }}
         />

@@ -264,6 +264,14 @@ test.describe('多场所共用一套工作台', () => {
       await expect(stat('cost')).toContainText('177.00')
       await expect(analysis.locator('.kc-venue-bars button')).toHaveCount(3)
       await shot(page, 'cn-execution')
+      await test.step('首次查看订单自动预览母单，不要先点一行才显示内容', async () => {
+        await button('订单追踪').click()
+        await expect(analysis.locator('.kc-order-list tr[data-selected=true]')).toContainText('CN-16')
+        await expect(analysis.locator('.kc-exec-detail')).toContainText('CN-16-2')
+        await expect(stat('order-cost')).toContainText('25 CNY')
+        await shot(page, 'cn-parent')
+        await button('场所分析').click()
+      })
       await test.step('从笔记本到 4K，成交分布、场所和耗时在首屏，筛选栏与图表不横向溢出', async () => {
         for (const [width, height] of [
           [1280, 720],
@@ -477,6 +485,10 @@ test.describe('多场所共用一套工作台', () => {
       // 两笔子单合格逐笔的均价比限价低半分，第二笔成交 1000 股。
       await expect(detail).toContainText(/VWAP [\d.]+ · 5(?:\.0+)? CNY/)
       await expect(detail).toContainText('TWAP')
+      await expect(stat('order-average')).toContainText('成交前价')
+      await expect(stat('order-slippage')).toContainText('10 CNY')
+      await expect(stat('order-cost')).toContainText('15 CNY')
+      await expect(stat('order-cost')).toContainText('含手续费 5 CNY')
       await expect(detail).toContainText('缺有效前后盘口')
       await test.step('同一笔成交按全部市场量与限价内可成交量核对，实际逐笔和盘口不混算', async () => {
         await expect(stat('interval-quantity')).toContainText('1000')
@@ -491,6 +503,15 @@ test.describe('多场所共用一套工作台', () => {
       await detail.locator('summary').filter({ hasText: '市场逐笔' }).click()
       await expect(detail.getByRole('table', { name: '市场逐笔' }).locator('tbody tr')).toHaveCount(5)
       await shot(page, 'cn-interval')
+      await test.step('未拿到交易所对账单时不误报已核平，切回仍是同一子单', async () => {
+        await button('成交核对').click()
+        const check = analysis.getByRole('region', { name: '当前订单核对' })
+        await expect(check).toContainText('CN-16-2')
+        await expect(check).toContainText('该账户暂无成交核对记录')
+        await expect(check).not.toContainText('已核平')
+        await button('订单执行偏差').click()
+        await expect(detail).toContainText('CN-16-2')
+      })
       await test.step('父单、两张子单和成交在分支与回放之间传递选择', async () => {
         await button('执行路径').click()
         const graph = analysis.getByRole('listbox', { name: '父子单与成交' })
@@ -528,6 +549,25 @@ test.describe('多场所共用一套工作台', () => {
       await expect(attribution.getByRole('row').filter({ hasText: 'BTCUSDT-PERP.BINANCE' })).toContainText('USDT')
       await expect(attribution).not.toContainText('币种未知')
       await expect(legs.filter({ hasText: 'cn-growth' })).toContainText('CNY')
+      await test.step('分币种核对账户浮盈和各持仓，手工仓位独列，差异不摊给机器人', async () => {
+        const check = analysis.getByRole('table', { name: '账户浮盈核对' })
+        for (const { currency, unrealized } of market!.pnl) {
+          const row = check.locator('[data-pnl-currency="' + currency + '"]')
+          await expect(row.locator('[data-pnl=account]')).toHaveText(unrealized)
+          await expect(row.locator('[data-pnl=assigned]')).toHaveText(String(market!.assigned.get(currency)! / 100))
+          await expect(row.locator('[data-pnl=unattributed]')).toHaveText(currency === 'CNY' ? '12.5' : '0')
+          await expect(row.locator('[data-pnl=difference]')).toHaveText('0')
+          await expect(row).toContainText('已核平')
+        }
+        const cny = check.locator('[data-pnl-currency=CNY]')
+        market!.unattributed[0].unrealized = '10'
+        await expect(cny.locator('[data-pnl=difference]')).toHaveText('2.5')
+        await expect(cny).toContainText('待核对')
+        await cny.scrollIntoViewIfNeeded()
+        await shot(page, 'cn-pnl-reconciliation')
+        market!.unattributed[0].unrealized = '12.5'
+        await expect(cny).toContainText('已核平')
+      })
       const daily = analysis.getByRole('table', { name: '今日执行损耗' })
       const today = market!.instances.filter((x) => x.fills_today > 0)
       if (!today.length) await expect(analysis).toContainText('今日暂无带时刻的成交')
@@ -697,6 +737,25 @@ test.describe('多场所共用一套工作台', () => {
         await expect(weights.locator('tbody tr')).toHaveCount(1)
         await expect(p.nth(7)).toHaveText('-200')
         await button('显示全部品种').click()
+      })
+      await test.step('跨账户敞口限定模拟账户，按品种下钻到原账户的持仓行', async () => {
+        await button('跨账户敞口').click()
+        const exposure = analysis.locator('.kc-account-exposure')
+        await expect(exposure).toHaveAttribute('data-exposure-scope', 'sim')
+        await button('按品种').click()
+        const table = exposure.getByRole('table', { name: '跨账户敞口' })
+        const instrument = '605990.XSHG'
+        await table.getByRole('button', { name: instrument, exact: true }).click()
+        const members = exposure.getByRole('table', { name: '敞口成分' })
+        const member = members.locator('tr[data-exposure-instrument="' + instrument + '"]')
+        await expect(member).toHaveAttribute('data-exposure-account', accountId!)
+        await shot(page, 'cn-across-accounts')
+        await member.getByRole('button').click()
+        await expect(analysis.locator('tr[data-selected=true][data-asset-instrument]')).toHaveAttribute(
+          'data-asset-instrument',
+          instrument,
+        )
+        await expect(analysis.locator('[data-portfolio-account]')).toHaveAttribute('data-portfolio-account', accountId!)
       })
       await button('再平衡台').click()
       await expect(page.getByRole('region', { name: /^再平衡台/ })).toContainText('沪深北均衡')

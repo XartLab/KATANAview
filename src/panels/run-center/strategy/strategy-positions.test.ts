@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { expect, it } from 'vite-plus/test'
-import type { EnginePosition } from '@katanaview/market/wire/engine'
-import { strategyPositionRows } from './strategy-positions'
+import type { EnginePosition, EngineView } from '@katanaview/market/wire/engine'
+import { currentPositionAccount, reconcilePositionPnl, strategyPositionRows } from './strategy-positions'
 
 const holding = (strategyId: string, overrides: Partial<EnginePosition> = {}): EnginePosition => ({
   instrumentId: '600000.XSHG',
@@ -87,4 +87,127 @@ it('反向合约价格计价与盈亏结算分开，未知品种不猜币种，�
     unrealized: null,
     realized: null,
   })
+})
+
+const mark = (currency: string, unrealized: string | null, priceTs: number | null = 100) => ({
+  currency,
+  unrealized,
+  priceTs,
+})
+const account = {
+  accountId: 'shared',
+  pnl: [mark('CNY', '14.5'), mark('BTC', '-0.00000002')],
+  unattributed: [mark('CNY', '0.1'), mark('BTC', '0.00000001')],
+}
+const snapshot = { engine: 'SIM1', account }
+const held = strategyPositionRows([
+  source('alpha', holding('alpha')),
+  source('beta', holding('beta', { unrealizedPnl: '-8' })),
+  source('inverse', holding('inverse', { instrumentId: 'BTC-USD-SWAP.OKX', unrealizedPnl: '-0.00000004' })),
+])
+
+it('同一快照按账户和结算币核对持仓浮盈，排除其他账户、其他引擎和已实现盈亏', () => {
+  const others = strategyPositionRows([
+    { ...source('other', holding('other')), account: 'other' },
+    { ...source('remote', holding('remote')), engine: 'SIM2' },
+  ])
+  const rows = reconcilePositionPnl(snapshot, [...held, ...others])
+  expect(rows).toMatchObject([
+    {
+      currency: 'CNY',
+      account: '14.5',
+      assigned: '14.4',
+      unattributed: '0.1',
+      difference: '0',
+      priceTs: 100,
+      issue: null,
+    },
+    {
+      currency: 'BTC',
+      account: '-0.00000002',
+      assigned: '-0.00000004',
+      unattributed: '0.00000001',
+      difference: '0.00000001',
+    },
+  ])
+  expect(reconcilePositionPnl(snapshot, others)[0]).toMatchObject({ assigned: null, difference: null })
+  expect(reconcilePositionPnl({ ...snapshot, account: { ...account, accountId: null } }, held)[0]).toMatchObject({
+    assigned: null,
+    difference: null,
+    issue: 'account',
+  })
+})
+
+it('明确报零才作为零核算，缺报、缺价、币种重复和未知结算币都不推算差额', () => {
+  const rows = strategyPositionRows([source('alpha', holding('alpha', { unrealizedPnl: '0', realizedPnl: '500' }))])
+  const zero = mark('CNY', '0')
+  const check = (patch: Partial<typeof account>) =>
+    reconcilePositionPnl({ ...snapshot, account: { ...account, ...patch } }, rows)[0]
+  expect(check({ pnl: [zero], unattributed: [zero] })).toMatchObject({ assigned: '0', difference: '0' })
+  expect(check({ pnl: [] })).toMatchObject({ account: null, difference: null, issue: 'total' })
+  expect(check({ unattributed: [] })).toMatchObject({ unattributed: null, difference: null, issue: 'unattributed' })
+  expect(check({ pnl: [zero, zero] })).toMatchObject({ account: null, difference: null, issue: 'duplicate' })
+  expect(check({ unattributed: [mark('CNY', null)] })).toMatchObject({
+    unattributed: null,
+    difference: null,
+    issue: 'price',
+  })
+  const unknown = strategyPositionRows([source('other', holding('other', { instrumentId: 'UNKNOWN' }))])
+  expect(reconcilePositionPnl(snapshot, [...held, ...unknown])[0]).toMatchObject({
+    difference: null,
+    issue: 'currency',
+  })
+  const { priceTs: _, ...oldPosition } = holding('alpha')
+  const legacy = strategyPositionRows([source('alpha', oldPosition)])
+  expect(reconcilePositionPnl(snapshot, legacy)[0]).toMatchObject({ assigned: null, difference: null, issue: 'time' })
+})
+
+it('合计报的是最旧价时刻，仍逐条检查持仓与未归属的估值时间，错一毫秒也不硬减', () => {
+  const mixed = strategyPositionRows([
+    source('alpha', holding('alpha')),
+    source('beta', holding('beta', { priceTs: 101 })),
+  ])
+  expect(reconcilePositionPnl(snapshot, mixed)[0]).toMatchObject({ assigned: null, difference: null, issue: 'mixed' })
+  const later = { ...snapshot, account: { ...account, unattributed: [mark('CNY', '0.1', 101)] } }
+  expect(reconcilePositionPnl(later, held)[0]).toMatchObject({
+    account: '14.5',
+    assigned: '14.4',
+    unattributed: '0.1',
+    difference: null,
+    issue: 'mixed',
+    priceTs: 100,
+    assignedTs: 100,
+    unattributedTs: 101,
+  })
+  const missing = { ...snapshot, account: { ...account, pnl: [mark('CNY', '14.5', null)] } }
+  expect(reconcilePositionPnl(missing, held)[0]).toMatchObject({ difference: null, issue: 'time' })
+})
+
+it('断线、协议异常、心跳超时和重连首帧前不沿用旧的账户浮盈', () => {
+  const view: EngineView = {
+    link: 'connected',
+    url: 'sim',
+    records: {},
+    receivedAt: 100,
+    snapshot: {
+      engine: { node: 'node', exec: 'sandbox', venue: 'SIM', state: 'running', halted: null, ts: 100 },
+      account: { ...account, balances: [] },
+      instances: [],
+      positions: [],
+      orders: [],
+      fills: [],
+      strategies: [],
+      catalog: [],
+      instruments: [],
+      fillsTotal: null,
+      fillsTruncated: false,
+      interventions: null,
+    },
+  }
+  expect(currentPositionAccount(view, 100)?.account).toBe(view.snapshot!.account)
+  expect(currentPositionAccount(view, 3101)).toBeUndefined()
+  expect(currentPositionAccount({ ...view, link: 'connecting' }, 101)).toBeUndefined()
+  expect(currentPositionAccount({ ...view, protocolMismatch: { engine: 1, required: 2 } }, 101)).toBeUndefined()
+  expect(currentPositionAccount({ ...view, snapshot: null }, 101)).toBeUndefined()
+  expect(reconcilePositionPnl(currentPositionAccount(null, 101), held)).toEqual([])
 })

@@ -15,19 +15,22 @@ import { Segmented } from '../../../ui/Segmented'
 import { StatStrip } from '../../../ui/StatStrip'
 import { Button } from '../../../ui/Button'
 import { usePanelHost } from '../../kit/host'
+import type { PanelContext } from '../../kit/types'
 import { useCostBasisLabels, useCostExclusions } from './use-cost-exclusions'
 import { feeItemsText } from '../../ledger-tables/ledger-view'
 import { costReport } from './execution-cost'
 import { executionTotals, type ExecutionMetric } from './execution-insight'
-import { executionIssueCounts, executionIssues, executionRows, venueOf, venueQuality } from './execution-monitor'
+import { done, executionIssueCounts, executionIssues, executionRows, venueOf, venueQuality } from './execution-monitor'
 import { useDisplayZone } from '../../../time/use-display-zone'
 import { zoneOffsetLabel } from '../../../time/zone'
 import { formatDateTime, formatTime } from '../../../time/format'
 import { venueLabel, volumeBins, marketColor, marketBreakdown, volumeMetric } from './market-breakdown'
-import { orderKey } from './selection'
+import { orderStatus } from './activity'
+import { orderKey, instanceKey } from './selection'
 import type { StrategyView } from './types'
 import { StrategyContributions, type CostSlice } from './StrategyContributions'
 import { ExecutionIssues } from './ExecutionIssues'
+import { ExecutionCheck } from './ExecutionCheck'
 import { VenueResults } from './VenueResults'
 import { OrderJourney } from './OrderJourney'
 import { useExecutionData } from './use-execution-data'
@@ -88,6 +91,7 @@ function MarketUptime({ source, symbol, label }: { source: DataSource | null; sy
 
 // Talos Analytics p.13 的同屏阅读顺序。订单率按独立单和末级子单计，成交额只取同币种。
 type AnalyticsProps = {
+  ctx: PanelContext
   monitor: (id: string) => void
   initialPage: string
   view: StrategyView
@@ -103,8 +107,8 @@ export function ExecutionAnalytics(props: AnalyticsProps) {
   )
 }
 
-function ExecutionBody({ view: source, pickInstance, controls, initialPage, monitor }: AnalyticsProps) {
-  const [journey, setJourney] = useState(false)
+function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage, monitor }: AnalyticsProps) {
+  const [inspection, setInspection] = useState('benchmark')
   const { t } = useLingui()
   const host = usePanelHost()
   const zone = useDisplayZone()
@@ -150,11 +154,18 @@ function ExecutionBody({ view: source, pickInstance, controls, initialPage, moni
     setPeriod(range ? [bars[range[0]].start, bars[range[1] - 1].end] : null)
   }
   const brush = useDistributionBrush(bars, first < 0 ? null : [first, last + 1], selectPeriod)
-  const current = view.order ? scoped.find((r) => r.key === orderKey(view.order!)) : undefined
+  const selectedKey = selected && instanceKey(selected)
+  // 预览不向其他面板发布选择，显式指定的委托也不能被筛选结果里的另一单替代。
+  const current = view.order
+    ? scoped.find((r) => r.key === orderKey(view.order!))
+    : (scoped.find((r) => r.problem && !done(r.order)) ??
+      scoped.find((r) => r.children.length && !done(r.order)) ??
+      scoped.find((r) => r.children.length) ??
+      scoped[0])
   const selectedOrder = useRef<HTMLTableRowElement>(null)
   useEffect(() => {
     if (page === 'orders') selectedOrder.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-  }, [page, selected?.id, current?.key])
+  }, [page, selectedKey, current?.key])
   const problems = {
     conflict: t`数量冲突`,
     rejected: t`被拒绝`,
@@ -167,7 +178,7 @@ function ExecutionBody({ view: source, pickInstance, controls, initialPage, moni
   const resetScope = () => {
     setMetric('')
     setSection('')
-    setJourney(false)
+    setInspection('benchmark')
   }
   const inspect = (id: string, symbol?: string, window?: readonly [number, number], venue?: string) => {
     resetScope()
@@ -279,7 +290,8 @@ function ExecutionBody({ view: source, pickInstance, controls, initialPage, moni
             setPage('issues')
           }}
         >
-          {t`异常订单`} · {t`待处理`} {counts.active}
+          {t`异常订单`} · {t`待处理`} {counts.active} · {t`已结束`} {counts.history} ·{' '}
+          {deadline == null ? t`超时监测未启用` : t`未更新 ${threshold} 秒`}
         </Button>
         {controls}
       </div>
@@ -320,6 +332,19 @@ function ExecutionBody({ view: source, pickInstance, controls, initialPage, moni
         />
       ) : page === 'issues' ? (
         <ExecutionIssues
+          checks={(robot) => (
+            <ExecutionCheck
+              ctx={ctx}
+              view={view}
+              robot={robot}
+              inspect={(instance, order) => {
+                resetScope()
+                view.focusIssue?.(instance, order)
+                setInspection('check')
+                setPage('orders')
+              }}
+            />
+          )}
           issues={issues}
           labels={problems}
           monitor={monitor}
@@ -353,7 +378,7 @@ function ExecutionBody({ view: source, pickInstance, controls, initialPage, moni
           select={data.select}
           back={() => setMetric('')}
           open={() => {
-            setJourney(false)
+            setInspection('benchmark')
             setMetric('')
             setPage('orders')
           }}
@@ -451,7 +476,7 @@ function ExecutionBody({ view: source, pickInstance, controls, initialPage, moni
                 venues={venues}
                 onOrder={(row) => {
                   view.pickOrder(row.order)
-                  setJourney(false)
+                  setInspection('benchmark')
                   setPage('orders')
                 }}
               />
@@ -512,7 +537,7 @@ function ExecutionBody({ view: source, pickInstance, controls, initialPage, moni
                           <GaugeBar label={t`进度`} value={pct(r.percent)} share={r.percent / 100} />
                         )}
                       </td>
-                      <td>{r.problem ? problems[r.problem] : r.order.orderStatus}</td>
+                      <td>{r.problem ? problems[r.problem] : orderStatus(r.order.orderStatus)}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -523,18 +548,23 @@ function ExecutionBody({ view: source, pickInstance, controls, initialPage, moni
             <Segmented
               size="sm"
               label={t`订单详情`}
-              value={journey ? 'journey' : 'benchmark'}
+              value={inspection}
               options={[
                 ['benchmark', t`订单执行偏差`],
                 ['journey', t`执行路径`],
+                ['check', t`成交核对`],
               ]}
-              onValue={(id) => setJourney(id === 'journey')}
+              onValue={(id) => {
+                if (id) setInspection(id)
+              }}
             />
-            {current && journey ? (
+            {current && inspection === 'check' ? (
+              <ExecutionCheck ctx={ctx} view={view} current={current} orders={rows} />
+            ) : current && inspection === 'journey' ? (
               <OrderJourney rows={rows} current={current} view={view} />
             ) : current ? (
               <IntervalDetail
-                key={current.key}
+                key={JSON.stringify([selectedKey, current.key])}
                 rows={rows}
                 row={current}
                 view={view}

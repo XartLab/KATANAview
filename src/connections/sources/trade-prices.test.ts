@@ -39,7 +39,8 @@ it('完整读取 201 个查询，批次大小遵循服务协议，漏回、错�
   const batches: number[] = []
   const endpoint = async () => ({ url: 'http://x', token: 't' }) as never
   const client = createPriorTradeClient(endpoint, async (_, init) => {
-    const sent: typeof items = JSON.parse(String(init?.body)).items
+    if (typeof init?.body !== 'string') throw new Error('缺少逐笔请求体')
+    const sent: typeof items = JSON.parse(init.body).items
     batches.push(sent.length)
     return Response.json({ results: sent.map((item) => ({ ...item, price: '3', time: item.at - 1 })) })
   })

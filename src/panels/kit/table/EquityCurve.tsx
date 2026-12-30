@@ -342,7 +342,12 @@ export function EquityCurve({
               <PopoverTrigger className={iconButtonClass()} aria-label={settings.label} title={settings.label}>
                 <Settings size={14} />
               </PopoverTrigger>
-              <PopoverContent variant="menu" align="end" className="kc-eq-settings" aria-label={settings.label}>
+              <PopoverContent
+                appearance={{ variant: 'menu' }}
+                align="end"
+                className="kc-eq-settings"
+                aria-label={settings.label}
+              >
                 {settings.controls}
                 {references.map((ref, i) => ref.id !== settings.primary && toggle(ref, i))}
               </PopoverContent>

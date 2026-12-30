@@ -1600,7 +1600,7 @@ export function WatchlistTable({
         <PopoverContent
           id={finCardId}
           role="tooltip"
-          variant="bare"
+          appearance={{ variant: 'bare' }}
           className="k-mat-overlay kc-numcard-pop"
           side="bottom"
           align="end"
@@ -1615,9 +1615,11 @@ export function WatchlistTable({
           <SourcedNumberCard
             name={tip.name}
             value={tip.value}
-            rows={tip.rows}
-            notes={tip.notes}
-            footer={finAt?.keyboard ? t`← → 换列 · ↑ ↓ 换行 · Esc 关` : t`键盘：在行上按 ${finKeys}`}
+            details={{
+              rows: tip.rows,
+              notes: tip.notes,
+              footer: finAt?.keyboard ? t`← → 换列 · ↑ ↓ 换行 · Esc 关` : t`键盘：在行上按 ${finKeys}`,
+            }}
           />
         </PopoverContent>
       )}

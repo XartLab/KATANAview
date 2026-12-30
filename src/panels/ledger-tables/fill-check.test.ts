@@ -56,9 +56,10 @@ const fee: ReconcileDiff = {
   currency: { ours: 'USDT', theirs: 'USDT' },
   reason: undefined,
 }
+const order = { id: 'o1', accountId: 'a1', instrument: trade.instrument, exchangeOrderId: 'O-1' }
+const ours = { id: 't1', accountId: 'a1', instrument: trade.instrument, orderId: 'o9' }
 const ledger = {
-  queryAll: ({ kind }: { kind: string }) =>
-    kind === 'orders' ? [{ id: 'o1', exchangeOrderId: 'O-1' }] : [{ id: 't1', orderId: 'o9' }],
+  queryAll: ({ kind }: { kind: string }) => (kind === 'orders' ? [order] : [ours]),
 } as unknown as Ledger
 
 describe('一行结论', () => {
@@ -108,6 +109,22 @@ describe('差异的每一行', () => {
       orderId: 'o1',
       reason: '价格 59000.05 不是最小价位 0.1 的整数倍',
     })
+  })
+
+  it('同号只跳同账户、同品种的唯一委托，遇到重号或相互矛盾的成交不猜测', () => {
+    const wrong = { ...order, id: 'other', instrument: 'ETHUSDT-PERP.OKX' }
+    const check = (orders: (typeof order)[], trades: (typeof ours)[]) =>
+      checkRows(
+        run({ diffs: [missing, fee] }),
+        {
+          queryAll: ({ kind }: { kind: string }) => (kind === 'orders' ? orders : trades),
+        } as unknown as Ledger,
+        () => ({ price: 1, qty: 2 }),
+      ).map((row) => row.orderId)
+    expect(check([wrong, order], [ours])).toEqual(['o1', 'o9'])
+    expect(check([order, { ...order, id: 'o2' }], [{ ...ours, instrument: wrong.instrument }])).toEqual([null, null])
+    expect(check([{ ...order, accountId: 'a2' }], [{ ...ours, accountId: 'a2' }])).toEqual([null, null])
+    expect(check([order], [])).toEqual(['o1', null])
   })
 
   it('错费：两边各多少、少记还是多记；台账没记的写没有', () => {

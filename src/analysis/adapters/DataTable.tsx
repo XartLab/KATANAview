@@ -932,7 +932,7 @@ export function DataTable({
                   containerWidth={containerWidth}
                   interactive={open !== undefined}
                   onOpen={open ? (item) => open(item.row) : undefined}
-                  isOpened={isOpened}
+                  rowState={{ isOpened }}
                   rowProps={rowProps}
                   onCursorChange={() => setReturned(null)}
                   rowActions={

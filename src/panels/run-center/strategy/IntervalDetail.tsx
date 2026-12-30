@@ -17,7 +17,8 @@ import {
   readInterval,
   leafKeys,
   costBreakdown,
-  intervalMismatch,
+  orderMismatch,
+  orderCost,
   volumeParticipation,
   fillMarkout,
   markoutWindow,
@@ -27,6 +28,8 @@ import {
 } from './interval-cost'
 import { done, type ExecutionRow } from './execution-monitor'
 import type { StrategyView } from './types'
+import { orderStatus } from './activity'
+import { useCostBasisLabels } from './use-cost-exclusions'
 import { fillKey } from './selection'
 import './interval-detail.css'
 
@@ -198,15 +201,18 @@ export function IntervalDetail({
   const bench = snapshot?.bench
   const keys = leafKeys(rows, row)
   const fills = view.costFills.filter((f) => keys.has(f.order))
-  const mismatch = w && intervalMismatch(w, fills, row.filled)
+  const mismatch = w && orderMismatch(w, rows, row, fills)
+  const basisNames = useCostBasisLabels()
   const participation =
     snapshot &&
     volumeParticipation(snapshot, fills, rows, row, view.selected?.rawQuantitySymbols?.includes(order.instrumentId))
-  const invalid =
-    !!mismatch ||
-    !!(participation?.issue && ['identity', 'quantity', 'limit', 'ambiguous', 'window'].includes(participation.issue))
+  const invalid = !w || !!mismatch
+  const cost = invalid ? null : orderCost(fills)
   const reasons = {
     quantity: t`成交量与回报不符，暂不计算偏差`,
+    identity: t`委托或成交编号冲突`,
+    limit: t`自身成交超出当时生效的限价`,
+    ambiguous: t`改价记录不全或与成交先后不明`,
     empty: t`尚未成交，暂无偏差`,
     window: t`成交品种、方向、时间或价格无法核实`,
     spec: t`缺适用合约规格，暂不计算偏差`,
@@ -229,7 +235,7 @@ export function IntervalDetail({
   return (
     <div className="kc-exec-detail">
       <strong>
-        {order.clientOrderId} · {order.instrumentId} · {order.orderStatus}
+        {order.clientOrderId} · {order.instrumentId} · {orderStatus(order.orderStatus)}
       </strong>
       {order.ledgerId && (
         <Button size="sm" onClick={() => view.trace({ orderId: order.ledgerId! })}>{t`订单追踪`}</Button>
@@ -259,6 +265,46 @@ export function IntervalDetail({
                 </div>
               ))}
             </details>
+          )}
+        </div>
+      )}
+      {cost && (
+        <div className="kc-interval-participation">
+          <StatStrip
+            label={t`本单执行损耗`}
+            items={[
+              {
+                id: 'order-average',
+                label: t`成交均价`,
+                value: format(cost.average),
+                hint: (
+                  <>
+                    {basisNames[cost.basis]} {format(cost.benchmark)}
+                  </>
+                ),
+              },
+              {
+                id: 'order-slippage',
+                label: t`滑点`,
+                value: format(cost.stats.slippage) + ' ' + cost.currency,
+                hint: dec(cost.stats.bps).toFormat(2) + ' bp',
+              },
+              {
+                id: 'order-cost',
+                label: t`本单损耗`,
+                value: format(cost.stats.cost) + ' ' + cost.currency,
+                hint: (
+                  <>
+                    {t`含手续费`} {format(cost.stats.fee)} {cost.currency}
+                  </>
+                ),
+              },
+            ]}
+          />
+          {cost.stats.otherFees.length > 0 && (
+            <div className="kc-cost-note">
+              {t`未折算费用`} {feeItemsText(cost.stats.otherFees)}
+            </div>
           )}
         </div>
       )}
@@ -300,7 +346,7 @@ export function IntervalDetail({
           <MarketTape snapshot={snapshot} window={w} />
         </>
       )}
-      {mismatch && mismatch !== 'empty' && <div className="kc-cost-note">{reasons[mismatch]}</div>}
+      {mismatch && !participation && mismatch !== 'empty' && <div className="kc-cost-note">{reasons[mismatch]}</div>}
       <FillDetails
         view={view}
         fills={fills}
@@ -535,6 +581,8 @@ function FillDetails({
   invalid: boolean
 }) {
   const { t } = useLingui()
+  const names = useCostBasisLabels()
+  const zone = useDisplayZone()
   const [duration, setDuration] = useState('')
   const [horizon, setHorizon] = useState<number | null>(null)
   const ms = Number(duration)
@@ -552,7 +600,7 @@ function FillDetails({
   )
   if (!fills.length) return <div className="kc-cost-note">{t`暂无成交明细`}</div>
   const board = new Map(view.selected?.fills.map((f) => [fillKey(f), f]))
-  const { entries, matched, totals, currency } = costBreakdown(fills, snapshot?.trades ?? [])
+  const { entries, matched, totals, currency } = costBreakdown(fills, invalid ? [] : (snapshot?.trades ?? []))
   const fees = sumFees(fills.flatMap((f) => f.fees))
   const missing = {
     spec: t`缺适用合约规格`,
@@ -655,10 +703,20 @@ function FillDetails({
                     ) : (
                       (fill.tradeId ?? '—')
                     )}
-                    {parts.missing && snapshot && <div className="kc-cost-note">{missing[parts.missing]}</div>}
+                    {!invalid && parts.missing && snapshot && (
+                      <div className="kc-cost-note">{missing[parts.missing]}</div>
+                    )}
                   </td>
                   <td>
                     {fill.qty} × {fill.price}
+                    {fill.bench && (
+                      <div
+                        className="kc-cost-note"
+                        title={formatDateTime(fill.bench.dataTime ?? fill.bench.time, zone)}
+                      >
+                        {names[fill.bench.basis]} {format(fill.bench.price)}
+                      </div>
+                    )}
                   </td>
                   <td data-markout={fill.key}>
                     {invalid ? (
@@ -674,7 +732,7 @@ function FillDetails({
                   <td>{parts.impact ?? '—'}</td>
                   <td>{parts.spread ?? '—'}</td>
                   <td>{fill.spec?.quote ?? '—'}</td>
-                  <td>{fill.time == null ? '—' : formatTime(fill.time, true)}</td>
+                  <td>{fill.time == null ? '—' : formatTime(fill.time, true, zone)}</td>
                 </tr>
               )
             })}

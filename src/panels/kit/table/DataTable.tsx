@@ -300,7 +300,7 @@ export function DataTable<Row extends object>({
           onResetColumns={fixedLayout ? undefined : resetColumns}
           onOpen={onOpen}
           restoreRow={restoreRow}
-          isOpened={isOpened}
+          rowState={{ isOpened }}
           rowClass={rowClass}
           menu={menu as ((rows: Row[]) => readonly GridMenuEntry[]) | undefined}
           extrasFirst={extrasFirst}

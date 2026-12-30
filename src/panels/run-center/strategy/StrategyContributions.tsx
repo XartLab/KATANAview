@@ -5,11 +5,11 @@ import { useLingui } from '@lingui/react/macro'
 import { AttributionBars } from '@katana-ui/react/blocks'
 import { dec, parseDec, ZERO } from '@katanaview/ledger'
 import { useDirectoryView } from '../../../connections/sources/data-sources'
-import { formatDateTime } from '../../../time/format'
+import { formatDate, formatDateTime, formatTime } from '../../../time/format'
 import { useDisplayZone } from '../../../time/use-display-zone'
 import { Button } from '../../../ui/Button'
 import { pnlTone, sideName } from '../run-center-model'
-import { strategyPositionRows } from './strategy-positions'
+import { reconcilePositionPnl, strategyPositionRows } from './strategy-positions'
 import { byKey, venueLabel } from './market-breakdown'
 import { feeItemsText } from '../../ledger-tables/ledger-view'
 import { dailyBreakdown, dailyCosts, type DailyDimension, type CostSection } from './execution-cost'
@@ -102,7 +102,7 @@ export function StrategyContributions({
         })}
       </div>
       <StrategyCosts view={view} openCosts={openCosts} slice={slice} onSlice={onSlice} />
-      <StrategyPositions instances={instances} select={select} />
+      <StrategyPositions instances={instances} select={select} positionAccount={view.positionAccount} />
     </div>
   )
 }
@@ -286,7 +286,93 @@ function StrategyCosts({ view, openCosts, slice, onSlice }: ComparisonProps) {
   )
 }
 
-function StrategyPositions({ instances, select }: ContributionProps) {
+function PositionCheck({
+  positionAccount,
+  rows,
+}: Pick<StrategyView, 'positionAccount'> & {
+  rows: ReturnType<typeof strategyPositionRows>
+}) {
+  const { t } = useLingui()
+  const zone = useDisplayZone()
+  if (!positionAccount) return null
+  const checks = reconcilePositionPnl(positionAccount, rows)
+  const { accountId, pnl } = positionAccount.account
+  const reason = {
+    account: t`账户归属不明确`,
+    total: t`缺账户浮盈`,
+    unattributed: t`未报未归属浮盈`,
+    duplicate: t`同币种重复回报`,
+    positions: t`无对应策略持仓`,
+    aggregate: t`仅有品种合计`,
+    currency: t`有持仓结算币未知`,
+    price: t`缺估值价格`,
+    time: t`缺估值时间`,
+    mixed: t`估值时刻不一致`,
+  }
+  const stamp = (ts: number | null) => (ts === null ? '—' : formatDate(ts, zone) + ' ' + formatTime(ts, true, zone))
+  return (
+    <>
+      <div className="kc-cost-chips">
+        <strong>{t`账户浮盈核对`}</strong>
+        <span>
+          {!checks.length ? (pnl ? t`账户无持仓` : t`引擎未报账户浮盈`) : t`待核差额 = 账户浮盈 − 策略已归属 − 未归属`}
+        </span>
+      </div>
+      {checks.length > 0 && (
+        <div className="kc-exec-scroll">
+          <table aria-label={t`账户浮盈核对`}>
+            <thead>
+              <tr>
+                <th>{t`账户`}</th>
+                <th>{t`结算币`}</th>
+                <th>{t`账户浮盈`}</th>
+                <th>{t`策略已归属`}</th>
+                <th>{t`未归属`}</th>
+                <th>{t`待核差额`}</th>
+                <th>{t`账户估值时间`}</th>
+                <th>{t`核对结果`}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {checks.map((row) => (
+                <tr key={row.currency} data-pnl-currency={row.currency}>
+                  <td>{accountId || t`账户未知`}</td>
+                  <td>{row.currency}</td>
+                  {(['account', 'assigned', 'unattributed', 'difference'] as const).map((key) => {
+                    const value = row[key]
+                    const at =
+                      key === 'assigned' ? row.assignedTs : key === 'unattributed' ? row.unattributedTs : row.priceTs
+                    return (
+                      <td
+                        key={key}
+                        data-pnl={key}
+                        className={'kc-run-pnl is-' + (pnlTone(value) ?? 'flat')}
+                        title={value !== null && at !== null ? stamp(at) : undefined}
+                      >
+                        {value ?? '—'}
+                        {value !== null && at !== row.priceTs && (
+                          <div className="kc-cost-note">{at === null ? reason.time : stamp(at)}</div>
+                        )}
+                      </td>
+                    )
+                  })}
+                  <td>{stamp(row.priceTs)}</td>
+                  <td>{row.issue ? reason[row.issue] : row.difference === '0' ? t`已核平` : t`待核对`}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </>
+  )
+}
+
+function StrategyPositions({
+  instances,
+  select,
+  positionAccount,
+}: ContributionProps & Pick<StrategyView, 'positionAccount'>) {
   const { t } = useLingui()
   const { byRef } = useDirectoryView()
   const zone = useDisplayZone()
@@ -295,6 +381,7 @@ function StrategyPositions({ instances, select }: ContributionProps) {
     value === null ? '—' : value + ' ' + (currency || t`币种未知`)
   return (
     <section className="kc-asset-group kc-strategy-positions">
+      <PositionCheck positionAccount={positionAccount} rows={rows} />
       <div className="kc-cost-chips">
         <strong>{t`策略持仓归属`}</strong>
         <span>{rows.length ? t`持仓期盈亏单列，不计入上方日盈亏` : t`暂无已归属持仓`}</span>

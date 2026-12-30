@@ -349,7 +349,7 @@ test('J06 窄账户栏用滚轮横移，能看全风险管理再返回仓位', a
 
 test(
   'J06 手动交易从下单面板开模拟盘，查看委托，减仓，设置保护并全部平仓',
-  { tag: '@feature:下单时带止盈止损' },
+  { tag: ['@feature:下单时带止盈止损', '@feature:单笔复盘成交定位'] },
   async ({ page, rig: _rig }) => {
     test.setTimeout(90_000)
     await openApp(page, '/', { firstScreen: true })

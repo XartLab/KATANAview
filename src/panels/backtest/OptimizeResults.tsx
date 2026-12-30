@@ -495,7 +495,7 @@ function ResultTable({
           if (!blocked) setSort(next)
         }}
         onOpen={(row) => onOpen(row.index)}
-        isOpened={(row) => row === chosen}
+        rowState={{ isOpened: (row) => row === chosen }}
         timeZone={zone}
         fit
         stretch

@@ -16,7 +16,7 @@ import {
 } from '@katanaview/ledger'
 import { translateMessage } from '../../i18n/translate-message'
 import { formatMonthDayMinute } from '../../time/format'
-import { instrumentCode, SIDE_NAMES } from '../ledger-tables/ledger-view'
+import { instrumentCode, SIDE_NAMES } from './ledger-view'
 
 // 重连后核对成交和手续费（#1992）：服务每次重连写一条对账记录，这里把最近一条说成人话。
 // 参考 Xero 对账的左右两栏（docs/product/capability-map.md「对账」）：一处差异一行，台账、交易所各写各的数。
@@ -178,9 +178,20 @@ export function checkRows(run: ReconcileRun, ledger: Ledger, places: (instrument
   const orders = ledger.queryAll({ kind: 'orders', account: run.accountId }) as Order[]
   const trades = ledger.queryAll({ kind: 'trades', account: run.accountId }) as Trade[]
   const orderOf = (diff: ReconcileDiff): string | null => {
-    const ours = trades.find((trade) => trade.id === diff.ourId)?.orderId
+    const instrument = diff.trade?.instrument
+    if (diff.ourId) {
+      const ours = trades.find((trade) => trade.id === diff.ourId)
+      if (!ours || ours.accountId !== run.accountId || (instrument && ours.instrument !== instrument)) return null
+      return ours.orderId
+    }
     const wanted = diff.trade?.orderId
-    return ours ?? orders.find((order) => !!wanted && order.exchangeOrderId === wanted)?.id ?? null
+    if (!wanted || !instrument) return null
+    // 交易所单号可能跨品种复用。只有同账户、同品种、唯一命中时才允许跳转。
+    const matches = orders.filter(
+      (order) =>
+        order.accountId === run.accountId && order.instrument === instrument && order.exchangeOrderId === wanted,
+    )
+    return matches.length === 1 ? matches[0]!.id : null
   }
   return run.diffs
     .map((diff, index) => ({

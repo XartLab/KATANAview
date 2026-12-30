@@ -883,6 +883,14 @@ msgstr ""
 msgid "上次平仓没平完，请再点一次"
 msgstr ""
 
+#: src/panels/run-center/strategy/ExecutionCheck.tsx
+msgid "上次核对后有新回报，本次结果仅覆盖原时段"
+msgstr ""
+
+#: src/panels/run-center/strategy/ExecutionCheck.tsx
+msgid "上次账户核对"
+msgstr ""
+
 #: src/panels/run-center/TaskForm.tsx
 msgid "上限（必填，超过就停并写明原因）"
 msgstr "Limit (required; stops with a reason when exceeded)"
@@ -951,6 +959,10 @@ msgstr "None"
 
 #: src/panels/run-center/strategy/PortfolioWeights.tsx
 msgid "不可估值项未计入基数"
+msgstr ""
+
+#: src/panels/run-center/strategy/AccountExposure.tsx
+msgid "不含在途委托"
 msgstr ""
 
 #: src/panels/run-center/run-center-model.ts
@@ -1084,6 +1096,10 @@ msgstr "Trading locked"
 msgid "交易已锁定，解开后才能启动。"
 msgstr "Trading is locked. Unlock it to start."
 
+#: src/panels/run-center/strategy/ExecutionCheck.tsx
+msgid "交易所"
+msgstr ""
+
 #. placeholder {0}: row.label
 #: src/panels/run-center/strategy/trip-journey.ts
 msgid "交易所：{0}"
@@ -1140,6 +1156,10 @@ msgstr ""
 
 #: src/panels/run-center/strategy/StrategyContributions.tsx
 msgid "仅手续费"
+msgstr ""
+
+#: src/panels/run-center/strategy/StrategyContributions.tsx
+msgid "仅有品种合计"
 msgstr ""
 
 #: src/panels/run-center/strategy/StrategyContributions.tsx
@@ -1332,6 +1352,10 @@ msgstr "The chat list is full and every chat is ticked, so new chats are no long
 
 #: src/panels/run-center/strategy/PortfolioAssets.tsx
 msgid "估值价"
+msgstr ""
+
+#: src/panels/run-center/strategy/StrategyContributions.tsx
+msgid "估值时刻不一致"
 msgstr ""
 
 #: src/panels/run-center/strategy/PortfolioAssets.tsx
@@ -1864,6 +1888,10 @@ msgstr "iceberg orders"
 msgid "冲击"
 msgstr ""
 
+#: src/panels/run-center/strategy/AccountExposure.tsx
+msgid "净敞口"
+msgstr ""
+
 #: src/panels/run-center/BacktestRuns.tsx
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "净盈亏"
@@ -2238,6 +2266,18 @@ msgstr "Reason: {0}"
 msgid "原因（可不填）"
 msgstr "Reason (optional)"
 
+#: src/panels/run-center/strategy/ExecutionCheck.tsx
+msgid "原委托"
+msgstr ""
+
+#: src/panels/run-center/strategy/AccountExposure.tsx
+msgid "原币单列"
+msgstr ""
+
+#: src/panels/run-center/strategy/AccountExposure.tsx
+msgid "原币金额"
+msgstr ""
+
 #: src/panels/run-center/strategy/PortfolioAssets.tsx
 #: src/panels/run-center/strategy/StrategyContributions.tsx
 msgid "原量"
@@ -2573,6 +2613,14 @@ msgstr "It may or may not have run. Check first, or trigger it again"
 msgid "可能护着仓位，急停不撤。没确认只减仓：仓位先平掉的话，成交后会反向开仓"
 msgstr "May protect a position, so the emergency stop keeps it. Not confirmed reduce-only: if the position is closed first, a fill opens the opposite side"
 
+#: src/panels/run-center/strategy/ExecutionCheck.tsx
+msgid "台账"
+msgstr ""
+
+#: src/panels/run-center/strategy/ExecutionCheck.tsx
+msgid "台账尚未就绪"
+msgstr ""
+
 #: src/panels/run-center/strategy/activity.ts
 msgid "台账成交"
 msgstr "Ledger fill"
@@ -2648,6 +2696,10 @@ msgstr ""
 msgid "合计"
 msgstr "Total"
 
+#: src/panels/run-center/strategy/AccountExposure.tsx
+msgid "合计权益"
+msgstr ""
+
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "合计费用"
 msgstr "Total fees"
@@ -2666,6 +2718,10 @@ msgstr "Positions on the same instrument that do not belong to this instance. St
 
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "同场所，正数多付，负数节省。只用限价范围内的逐笔，TWAP 从每段首笔合格成交起按持续时间加权，不跨改价时刻。"
+msgstr ""
+
+#: src/panels/run-center/strategy/StrategyContributions.tsx
+msgid "同币种重复回报"
 msgstr ""
 
 #: src/panels/run-center/MonitorView.tsx
@@ -2723,6 +2779,10 @@ msgstr ""
 
 #: src/panels/run-center/strategy/PortfolioMatrix.tsx
 msgid "含在途绝对偏离之和"
+msgstr ""
+
+#: src/panels/run-center/strategy/IntervalDetail.tsx
+msgid "含手续费"
 msgstr ""
 
 #: src/panels/run-center/AttachStrategyForm.tsx
@@ -2823,6 +2883,7 @@ msgstr "Against your position and not reduce-only, so it was canceled too. If it
 #: src/panels/run-center/InstancesView.tsx
 #: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
+#: src/panels/run-center/strategy/AccountExposure.tsx
 #: src/panels/run-center/strategy/CostPane.tsx
 #: src/panels/run-center/strategy/ExecutionAnalytics.tsx
 #: src/panels/run-center/strategy/ExecutionFills.tsx
@@ -3112,6 +3173,7 @@ msgstr "Venue / Symbol"
 msgid "场所分析"
 msgstr "Venues"
 
+#: src/panels/run-center/strategy/AccountExposure.tsx
 #: src/panels/run-center/strategy/PortfolioMatrix.tsx
 msgid "场所未知"
 msgstr "Unknown venue"
@@ -3214,6 +3276,14 @@ msgstr "Separate several with commas or spaces"
 msgid "多付最多的是 {0} 的那批，平均 {1} 基点"
 msgstr "The group that overpaid most is {0}, {1} bp on average"
 
+#: src/panels/run-center/strategy/AccountExposure.tsx
+msgid "多头"
+msgstr ""
+
+#: src/panels/run-center/strategy/AccountExposure.tsx
+msgid "多头金额减去空头金额绝对值"
+msgstr ""
+
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "多币种成本逐笔列示"
 msgstr ""
@@ -3305,6 +3375,14 @@ msgstr "Push when done"
 
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "完整拆分"
+msgstr ""
+
+#: src/panels/run-center/strategy/AccountExposure.tsx
+msgid "定位 {instrument} 持仓"
+msgstr ""
+
+#: src/panels/run-center/strategy/ExecutionCheck.tsx
+msgid "定位差异订单"
 msgstr ""
 
 #: src/panels/run-center/strategy/OrderJourney.tsx
@@ -3505,6 +3583,7 @@ msgstr "Send {name} to instance {id}"
 msgid "对话"
 msgstr "Chat"
 
+#: src/panels/run-center/strategy/AccountExposure.tsx
 #: src/panels/run-center/strategy/PortfolioAssets.tsx
 msgid "对账不符"
 msgstr ""
@@ -3566,6 +3645,10 @@ msgstr ""
 msgid "工具"
 msgstr "Tool"
 
+#: src/panels/run-center/strategy/ExecutionCheck.tsx
+msgid "差额"
+msgstr ""
+
 #: src/panels/run-center/run-center-model.ts
 msgid "已下单（目标 {target}，下单前 {held}）"
 msgstr "Order placed (target {target}, held before {held})"
@@ -3577,6 +3660,10 @@ msgstr "No longer open"
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "已了结"
 msgstr "Closed"
+
+#: src/panels/run-center/strategy/AccountExposure.tsx
+msgid "已估值"
+msgstr ""
 
 #. placeholder {0}: String(verdict.reason)
 #: src/panels/run-center/Channels.tsx
@@ -3747,6 +3834,10 @@ msgstr "Canceled"
 msgid "已撤 {0}"
 msgstr "Canceled {0}"
 
+#: src/panels/run-center/strategy/StrategyContributions.tsx
+msgid "已核平"
+msgstr ""
+
 #. placeholder {0}: money(line.used)
 #. placeholder {1}: money(line.stop)
 #. placeholder {2}: usedPct(line)
@@ -3783,6 +3874,7 @@ msgstr "Drawdown line hit, reduce only"
 msgid "已等 {seconds} 秒；收到之前都算未确认"
 msgstr "Waited {seconds} s; unconfirmed until the reply arrives"
 
+#: src/panels/run-center/strategy/ExecutionAnalytics.tsx
 #: src/panels/run-center/strategy/ExecutionIssues.tsx
 msgid "已结束"
 msgstr ""
@@ -3790,6 +3882,10 @@ msgstr ""
 #: src/panels/run-center/MonitorView.tsx
 msgid "已解除"
 msgstr "Cleared"
+
+#: src/panels/run-center/strategy/activity.ts
+msgid "已触发"
+msgstr ""
 
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "已记录费用"
@@ -3835,6 +3931,7 @@ msgstr "Inverse contracts, no amount {0}"
 msgid "币种"
 msgstr "Currency"
 
+#: src/panels/run-center/strategy/AccountExposure.tsx
 #: src/panels/run-center/strategy/PortfolioAssets.tsx
 #: src/panels/run-center/strategy/StrategyContributions.tsx
 msgid "币种未知"
@@ -3855,6 +3952,10 @@ msgstr "Market order, no price"
 #: src/panels/run-center/strategy/PortfolioAssets.tsx
 msgid "市值"
 msgstr "Market value"
+
+#: src/panels/run-center/strategy/AccountExposure.tsx
+msgid "市场"
+msgstr ""
 
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "市场逐笔"
@@ -4188,6 +4289,10 @@ msgstr ""
 msgid "引擎日报 · UTC"
 msgstr "Engine daily report · UTC"
 
+#: src/panels/run-center/strategy/StrategyContributions.tsx
+msgid "引擎未报账户浮盈"
+msgstr ""
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "引擎未提供"
 msgstr "Not provided by the engine"
@@ -4424,6 +4529,18 @@ msgstr ""
 msgid "当前筛选下没有异常订单"
 msgstr ""
 
+#: src/panels/run-center/strategy/ExecutionCheck.tsx
+msgid "当前订单差异"
+msgstr ""
+
+#: src/panels/run-center/strategy/ExecutionCheck.tsx
+msgid "当前订单核对"
+msgstr ""
+
+#: src/panels/run-center/strategy/AccountExposure.tsx
+msgid "当前账户范围没有持仓"
+msgstr ""
+
 #: src/panels/run-center/run-center-model.ts
 msgid "当日亏损触线：目标仓位清零（有仓就发平仓单），锁到 UTC 日界线"
 msgstr "Daily loss line hit: target position set to zero (an exit order is sent if a position is held), locked until the UTC day boundary"
@@ -4470,9 +4587,25 @@ msgstr "Pending"
 msgid "待撤"
 msgstr "Cancel pending"
 
+#: src/panels/run-center/strategy/activity.ts
+msgid "待改单"
+msgstr ""
+
 #: src/panels/run-center/MonitorView.tsx
 msgid "待核实"
 msgstr "Unverified"
+
+#: src/panels/run-center/strategy/StrategyContributions.tsx
+msgid "待核对"
+msgstr ""
+
+#: src/panels/run-center/strategy/StrategyContributions.tsx
+msgid "待核差额"
+msgstr ""
+
+#: src/panels/run-center/strategy/StrategyContributions.tsx
+msgid "待核差额 = 账户浮盈 − 策略已归属 − 未归属"
+msgstr ""
 
 #: src/panels/run-center/EstopReport.tsx
 msgid "待确认"
@@ -4610,6 +4743,10 @@ msgstr "Not there at the emergency stop; opened later"
 msgid "总收益"
 msgstr "Total return"
 
+#: src/panels/run-center/strategy/AccountExposure.tsx
+msgid "总敞口"
+msgstr ""
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "总额"
 msgstr "Total"
@@ -4702,6 +4839,10 @@ msgstr ""
 msgid "成交品种、方向、时间或价格无法核实"
 msgstr ""
 
+#: src/panels/run-center/strategy/IntervalDetail.tsx
+msgid "成交均价"
+msgstr ""
+
 #: src/panels/run-center/strategy/StrategyContributions.tsx
 msgid "成交日（UTC）"
 msgstr ""
@@ -4715,6 +4856,10 @@ msgstr "Fill time"
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "成交明细"
 msgstr "Fill details"
+
+#: src/panels/run-center/strategy/ExecutionAnalytics.tsx
+msgid "成交核对"
+msgstr ""
 
 #: src/panels/run-center/Backtest.tsx
 #: src/panels/run-center/BacktestGrids.tsx
@@ -4749,6 +4894,10 @@ msgstr "Turnover"
 #: src/panels/run-center/exit-limits-model.ts
 msgid "成交额前 {count} 名（候选 {list}）"
 msgstr "Top {count} by volume (candidates {list})"
+
+#: src/panels/run-center/strategy/AccountExposure.tsx
+msgid "成分账户"
+msgstr ""
 
 #: src/panels/run-center/run-center-model.ts
 #: src/panels/run-center/RunLog.tsx
@@ -4976,6 +5125,7 @@ msgstr "Market value"
 msgid "持仓手续费"
 msgstr ""
 
+#: src/panels/run-center/strategy/AccountExposure.tsx
 #: src/panels/run-center/strategy/PortfolioAssets.tsx
 #: src/panels/run-center/strategy/StrategyContributions.tsx
 msgid "持仓数量"
@@ -5072,6 +5222,7 @@ msgstr "By name"
 msgid "按名称或品种搜索"
 msgstr "Search by name or symbol"
 
+#: src/panels/run-center/strategy/AccountExposure.tsx
 #: src/panels/run-center/strategy/ExecutionInsight.tsx
 msgid "按品种"
 msgstr "By instrument"
@@ -5083,6 +5234,10 @@ msgstr ""
 #: src/panels/run-center/strategy/ExecutionInsight.tsx
 msgid "按场所"
 msgstr "By venue"
+
+#: src/panels/run-center/strategy/AccountExposure.tsx
+msgid "按市场"
+msgstr ""
 
 #: src/panels/run-center/strategy/ExecutionIssues.tsx
 msgid "按异常筛选"
@@ -5132,6 +5287,10 @@ msgstr ""
 
 #: src/panels/run-center/strategy/PortfolioWeights.tsx
 msgid "按权重"
+msgstr ""
+
+#: src/panels/run-center/strategy/AccountExposure.tsx
+msgid "按标的"
 msgstr ""
 
 #: src/panels/run-center/strategy/IntervalDetail.tsx
@@ -5486,6 +5645,22 @@ msgstr "Loosen limits"
 msgid "放行"
 msgstr "Allowed"
 
+#: src/panels/run-center/strategy/AccountExposure.tsx
+msgid "敞口"
+msgstr ""
+
+#: src/panels/run-center/strategy/AccountExposure.tsx
+msgid "敞口分组"
+msgstr ""
+
+#: src/panels/run-center/strategy/AccountExposure.tsx
+msgid "敞口成分"
+msgstr ""
+
+#: src/panels/run-center/strategy/AccountExposure.tsx
+msgid "敞口账户范围"
+msgstr ""
+
 #: src/panels/run-center/risk/DrawdownRulers.tsx
 msgid "数据旧了，最后一帧："
 msgstr "Data is stale, last frame: "
@@ -5587,8 +5762,16 @@ msgstr ""
 msgid "无可比参考组合"
 msgstr ""
 
+#: src/panels/run-center/strategy/StrategyContributions.tsx
+msgid "无对应策略持仓"
+msgstr ""
+
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "无效逐笔"
+msgstr ""
+
+#: src/panels/run-center/strategy/ExecutionCheck.tsx
+msgid "无法唯一关联原委托，仅显示账户结果"
 msgstr ""
 
 #: src/panels/run-center/strategy/IntervalDetail.tsx
@@ -5605,6 +5788,14 @@ msgstr ""
 
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "无法补录"
+msgstr ""
+
+#: src/panels/run-center/strategy/AccountExposure.tsx
+msgid "无行情"
+msgstr ""
+
+#: src/panels/run-center/strategy/AccountExposure.tsx
+msgid "无规格"
 msgstr ""
 
 #: src/panels/run-center/AlertRouting.tsx
@@ -5827,6 +6018,10 @@ msgstr "Has errors"
 msgid "有成交"
 msgstr "Traded"
 
+#: src/panels/run-center/strategy/StrategyContributions.tsx
+msgid "有持仓结算币未知"
+msgstr ""
+
 #: src/panels/run-center/StopLeftovers.tsx
 msgid "有挂单没有在跑的策略管。"
 msgstr "Some orders have no running strategy."
@@ -5887,6 +6082,14 @@ msgstr "Not reported by the service yet"
 msgid "服务重启时被打断"
 msgstr "Interrupted by a service restart"
 
+#: src/panels/run-center/strategy/ExecutionCheck.tsx
+msgid "未关联台账账户"
+msgstr ""
+
+#: src/panels/run-center/strategy/ExecutionCheck.tsx
+msgid "未列差异"
+msgstr ""
+
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "未匹配合格逐笔"
 msgstr ""
@@ -5907,13 +6110,37 @@ msgstr ""
 msgid "未实现"
 msgstr "Unrealized"
 
+#: src/panels/run-center/strategy/StrategyContributions.tsx
+msgid "未归属"
+msgstr ""
+
+#: src/panels/run-center/strategy/AccountExposure.tsx
+msgid "未折算"
+msgstr ""
+
+#: src/panels/run-center/strategy/IntervalDetail.tsx
+msgid "未折算费用"
+msgstr ""
+
+#: src/panels/run-center/strategy/StrategyContributions.tsx
+msgid "未报未归属浮盈"
+msgstr ""
+
 #: src/panels/run-center/strategy/ExecutionIssues.tsx
 msgid "未更新"
 msgstr ""
 
 #: src/panels/run-center/strategy/ExecutionAnalytics.tsx
+msgid "未更新 {threshold} 秒"
+msgstr ""
+
+#: src/panels/run-center/strategy/ExecutionAnalytics.tsx
 msgid "未更新秒数"
 msgstr "Idle seconds"
+
+#: src/panels/run-center/strategy/ExecutionCheck.tsx
+msgid "未核全"
+msgstr ""
 
 #: src/panels/run-center/strategy/ExecutionAnalytics.tsx
 #: src/panels/run-center/strategy/ExecutionInsight.tsx
@@ -5994,6 +6221,14 @@ msgid "本单成交量"
 msgstr ""
 
 #: src/panels/run-center/strategy/IntervalDetail.tsx
+msgid "本单执行损耗"
+msgstr ""
+
+#: src/panels/run-center/strategy/IntervalDetail.tsx
+msgid "本单损耗"
+msgstr ""
+
+#: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "本机存档"
 msgstr "Local archive"
 
@@ -6036,6 +6271,14 @@ msgstr "Under local matching the engine state folder is inside the local service
 #: src/panels/run-center/strategy/ExecutionAnalytics.tsx
 msgid "本次查看期间的行情连接在线时长占比，缺状态不计。"
 msgstr "Market feed uptime while this view is open. Unknown states are excluded."
+
+#: src/panels/run-center/strategy/ExecutionCheck.tsx
+msgid "本次核对未列出这笔订单的差异"
+msgstr ""
+
+#: src/panels/run-center/strategy/ExecutionCheck.tsx
+msgid "本次核对未覆盖全部成交或手续费"
+msgstr ""
 
 #: src/panels/run-center/strategy/ExecutionIssues.tsx
 msgid "机器人"
@@ -6132,6 +6375,10 @@ msgstr "View order"
 msgid "查看订单追踪"
 msgstr "View order trace"
 
+#: src/panels/run-center/strategy/AccountExposure.tsx
+msgid "标的"
+msgstr ""
+
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "标的数量"
 msgstr ""
@@ -6152,6 +6399,14 @@ msgstr "Out-of-sample total: return {total}, annualized {cagr}, turnover {turnov
 #: src/panels/run-center/strategy/CostPane.tsx
 msgid "样本少"
 msgstr "Small sample"
+
+#: src/panels/run-center/strategy/StrategyContributions.tsx
+msgid "核对结果"
+msgstr ""
+
+#: src/panels/run-center/strategy/ExecutionCheck.tsx
+msgid "核对账户"
+msgstr ""
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "模型"
@@ -6368,6 +6623,10 @@ msgstr "Fill both numbers in each row with a number greater than 0"
 #: src/panels/run-center/LotNote.tsx
 msgid "每期金额按涨停价上的最少股数代填，总投入照引擎默认的比例，可改。"
 msgstr "Amount per period is prefilled to cover the minimum shares at the limit-up price; total budget follows the engine's default ratio. You can change both."
+
+#: src/panels/run-center/strategy/AccountExposure.tsx
+msgid "每笔持仓金额的绝对值之和，合约按名义价值"
+msgstr ""
 
 #: src/panels/run-center/strategy/PortfolioMatrix.tsx
 msgid "比较组合"
@@ -6825,6 +7084,7 @@ msgstr "Channel settings…"
 
 #: src/panels/run-center/strategy/ExecutionAnalytics.tsx
 #: src/panels/run-center/strategy/ExecutionFills.tsx
+#: src/panels/run-center/strategy/IntervalDetail.tsx
 #: src/panels/run-center/strategy/StrategyContributions.tsx
 #: src/panels/run-center/strategy/VenueResults.tsx
 msgid "滑点"
@@ -6899,6 +7159,7 @@ msgstr "Version unchecked"
 
 #: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
+#: src/panels/run-center/strategy/AccountExposure.tsx
 #: src/panels/run-center/strategy/StrategyContributions.tsx
 #: src/panels/run-center/strategy/StrategyPane.tsx
 #: src/panels/run-center/timeline/RunTimeline.tsx
@@ -7267,6 +7528,10 @@ msgstr "Flat"
 msgid "空仓，价格怎么走都不碰线"
 msgstr "Flat; no price move hits the line"
 
+#: src/panels/run-center/strategy/AccountExposure.tsx
+msgid "空头"
+msgstr ""
+
 #: src/panels/run-center/EmailChannelForm.tsx
 msgid "端口"
 msgstr "Port"
@@ -7360,6 +7625,10 @@ msgstr "Last strategy decision"
 #: src/panels/run-center/strategy/StrategyContributions.tsx
 msgid "策略实例"
 msgstr "Strategy instances"
+
+#: src/panels/run-center/strategy/StrategyContributions.tsx
+msgid "策略已归属"
+msgstr ""
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "策略库"
@@ -7472,6 +7741,10 @@ msgstr "Portfolio weight matrix"
 msgid "组合资产"
 msgstr ""
 
+#: src/panels/run-center/strategy/PortfolioAssets.tsx
+msgid "组合资产视图"
+msgstr ""
+
 #: src/panels/run-center/BacktestGrids.tsx
 msgid "组数"
 msgstr "Combinations"
@@ -7481,6 +7754,10 @@ msgstr "Combinations"
 #: src/panels/run-center/strategy/VenueResults.tsx
 msgid "结果"
 msgstr "Results"
+
+#: src/panels/run-center/strategy/StrategyContributions.tsx
+msgid "结算币"
+msgstr ""
 
 #: src/panels/run-center/PreviewEstimate.tsx
 msgid "给不出建议值：{reason}。自己填。"
@@ -7509,6 +7786,14 @@ msgstr "ID"
 #: src/panels/run-center/strategy/OrderJourney.tsx
 msgid "缺事件时间"
 msgstr "Missing event time"
+
+#: src/panels/run-center/strategy/StrategyContributions.tsx
+msgid "缺估值价格"
+msgstr ""
+
+#: src/panels/run-center/strategy/StrategyContributions.tsx
+msgid "缺估值时间"
+msgstr ""
 
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "缺到达中价"
@@ -7579,6 +7864,10 @@ msgstr "A verified parent, time window and price history are required."
 
 #: src/panels/run-center/strategy/PortfolioAssets.tsx
 msgid "缺行情或规格"
+msgstr ""
+
+#: src/panels/run-center/strategy/StrategyContributions.tsx
+msgid "缺账户浮盈"
 msgstr ""
 
 #: src/panels/run-center/strategy/IntervalDetail.tsx
@@ -7684,6 +7973,7 @@ msgstr "Market data"
 msgid "行情可用率"
 msgstr "Market feed uptime"
 
+#: src/panels/run-center/strategy/AccountExposure.tsx
 #: src/panels/run-center/strategy/PortfolioAssets.tsx
 msgid "行情已停"
 msgstr ""
@@ -7850,9 +8140,17 @@ msgstr "Trigger"
 msgid "触发日志"
 msgstr "Trigger log"
 
+#: src/panels/run-center/strategy/AccountExposure.tsx
+msgid "计价"
+msgstr ""
+
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "计价口径"
 msgstr "Pricing method"
+
+#: src/panels/run-center/strategy/AccountExposure.tsx
+msgid "计入持仓"
+msgstr ""
 
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "计划"
@@ -7909,6 +8207,10 @@ msgstr "Order size"
 msgid "订单归属有冲突，无法连接回报。"
 msgstr "Conflicting order ownership prevents linking these events."
 
+#: src/panels/run-center/strategy/ExecutionCheck.tsx
+msgid "订单或成交早于本次核对范围"
+msgstr ""
+
 #: src/panels/run-center/strategy/ExecutionAnalytics.tsx
 msgid "订单执行偏差"
 msgstr "Execution slippage"
@@ -7930,6 +8232,7 @@ msgid "订单详情"
 msgstr "Order details"
 
 #: src/panels/run-center/strategy/ExecutionAnalytics.tsx
+#: src/panels/run-center/strategy/ExecutionCheck.tsx
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "订单追踪"
 msgstr "Order trace"
@@ -8028,6 +8331,10 @@ msgstr ""
 msgid "该机器人已无异常"
 msgstr ""
 
+#: src/panels/run-center/strategy/ExecutionCheck.tsx
+msgid "该账户暂无成交核对记录"
+msgstr ""
+
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "该项金额与毛盈亏的绝对值之比"
 msgstr "Absolute amount divided by absolute gross P&L"
@@ -8111,6 +8418,7 @@ msgstr ""
 #: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
+#: src/panels/run-center/strategy/ExecutionCheck.tsx
 #: src/panels/run-center/strategy/ExecutionIssues.tsx
 #: src/panels/run-center/strategy/StrategyContributions.tsx
 msgid "账户"
@@ -8133,6 +8441,10 @@ msgstr "Resuming will place orders on account {account}."
 msgid "账户 {account}。"
 msgstr ""
 
+#: src/panels/run-center/strategy/StrategyContributions.tsx
+msgid "账户估值时间"
+msgstr ""
+
 #: src/panels/run-center/ExceptionFacts.tsx
 msgid "账户回撤停止"
 msgstr "Account drawdown stop"
@@ -8153,6 +8465,10 @@ msgstr "Account drawdown lines"
 msgid "账户已断线，持仓及在途可能过期 · {offline}"
 msgstr ""
 
+#: src/panels/run-center/strategy/StrategyContributions.tsx
+msgid "账户归属不明确"
+msgstr ""
+
 #: src/panels/run-center/run-center-model.ts
 msgid "账户总回撤线 {accountStop}% 仍在：碰线只挡加仓，不平仓。"
 msgstr "The account drawdown line of {accountStop}% still applies: at the line it only blocks new entries and closes nothing."
@@ -8169,8 +8485,29 @@ msgstr "Account drawdown line (overall cap): stops adding at {stopAt}%. The inst
 msgid "账户总回撤线（总上限）：回撤 {warnAt}% 警戒、{stopAt}% 停止加仓。实例的线是第二道。"
 msgstr "Account drawdown line (overall cap): warns at {warnAt}%, stops adding at {stopAt}%. The instance line is the second guard."
 
+#: src/panels/run-center/strategy/ExecutionCheck.tsx
+msgid "账户成交核对"
+msgstr ""
+
+#: src/panels/run-center/strategy/PortfolioAssets.tsx
+msgid "账户持仓"
+msgstr ""
+
+#: src/panels/run-center/strategy/AccountExposure.tsx
+msgid "账户敞口汇总"
+msgstr ""
+
+#: src/panels/run-center/strategy/AccountExposure.tsx
+msgid "账户数"
+msgstr ""
+
+#: src/panels/run-center/strategy/AccountExposure.tsx
 #: src/panels/run-center/strategy/PortfolioAssets.tsx
 msgid "账户断线"
+msgstr ""
+
+#: src/panels/run-center/strategy/StrategyContributions.tsx
+msgid "账户无持仓"
 msgstr ""
 
 #: src/panels/run-center/strategy/StrategyContributions.tsx
@@ -8184,6 +8521,14 @@ msgstr "Account equity"
 #: src/panels/run-center/AccountLineNotes.tsx
 msgid "账户没有总回撤线。引擎给的原因："
 msgstr "The account has no total drawdown line. The engine says:"
+
+#: src/panels/run-center/strategy/StrategyContributions.tsx
+msgid "账户浮盈"
+msgstr ""
+
+#: src/panels/run-center/strategy/StrategyContributions.tsx
+msgid "账户浮盈核对"
+msgstr ""
 
 #: src/panels/run-center/AccountLineNotes.tsx
 msgid "账户配了总回撤线（回撤 {stopAt}% 停止加仓），眼下没在起作用。引擎给的原因："
@@ -8224,6 +8569,10 @@ msgstr "Starting capital"
 
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "超出留存期"
+msgstr ""
+
+#: src/panels/run-center/strategy/ExecutionAnalytics.tsx
+msgid "超时监测未启用"
 msgstr ""
 
 #. placeholder {0}: run.caps.maxTokens
@@ -8290,6 +8639,11 @@ msgstr "trailing stop-limit order"
 
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "跨交易日"
+msgstr ""
+
+#: src/panels/run-center/strategy/AccountExposure.tsx
+#: src/panels/run-center/strategy/PortfolioAssets.tsx
+msgid "跨账户敞口"
 msgstr ""
 
 #: src/panels/run-center/TaskForm.tsx
@@ -8820,6 +9174,11 @@ msgstr "Connection details"
 msgid "追踪"
 msgstr "Trace"
 
+#. placeholder {0}: order.clientOrderId
+#: src/panels/run-center/strategy/ExecutionCheck.tsx
+msgid "追踪 {0}"
+msgstr ""
+
 #: src/panels/run-center/strategy/StrategyPane.tsx
 msgid "追踪 {label}"
 msgstr "Trace {label}"
@@ -8868,6 +9227,10 @@ msgstr "Isolated"
 #: src/panels/run-center/EstopReport.tsx
 msgid "逐单撤单"
 msgstr "Order cancels"
+
+#: src/panels/run-center/strategy/ExecutionCheck.tsx
+msgid "逐笔成交时间不完整，无法确认覆盖范围"
+msgstr ""
 
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "逐笔覆盖不完整"
@@ -9138,6 +9501,7 @@ msgstr "the page never synced source choices, so the service defaults were used 
 msgid "页面执行"
 msgstr "Run by the page"
 
+#: src/panels/run-center/strategy/ExecutionCheck.tsx
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "项目"
 msgstr "Item"

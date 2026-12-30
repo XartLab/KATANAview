@@ -4,7 +4,7 @@ import { canon, dec, parseDec, ZERO, type Dec } from '@katanaview/ledger'
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { isTradingDay, localClock } from '@katanaview/market/rules'
 import { loadTradeWindow } from '../../kit/trade-window'
-import type { CostFill } from './execution-cost'
+import { costReport, type CostFill } from './execution-cost'
 import { done, type ExecutionRow } from './execution-monitor'
 import { orderKey } from './selection'
 
@@ -56,7 +56,7 @@ export function orderWindow(rows: readonly ExecutionRow[], selection: ExecutionR
   }
   const o = root.order
   if (o.parentClientId || o.parentLedgerId || o.submittedAt == null) return null
-  const end = done(o) ? (o.endTime ?? o.tsLast) : (asOf ?? root.last)
+  const end = done(o) ? (o.endTime ?? o.tsLast) : asOf == null ? root.last : Math.max(root.last ?? 0, asOf)
   if (
     end === null ||
     !Number.isSafeInteger(end) ||
@@ -253,8 +253,8 @@ function partOf(fill: CostFill, print: Trade | undefined): FillParts {
   const units = dec(fill.qty)
     .times(spec.contractSize)
     .times(fill.side === 'buy' ? 1 : -1)
-  const before = mid(print.before),
-    after = mid(print.after)
+  const before = quoteMid(print.before),
+    after = quoteMid(print.after)
   const arrival =
     bench?.basis === 'mid' && bench.time <= print.time && parseDec(bench.price)?.gt(0) ? bench.price : null
   return {
@@ -316,7 +316,16 @@ export function intervalMismatch(w: WindowSpec, fills: readonly CostFill[], fill
     )
   )
     return 'window'
-  if (fills.some((f) => !f.spec?.quote || f.spec.kind === 'inverse' || !parseDec(f.spec.contractSize)?.gt(0)))
+  const spec = fills[0].spec
+  if (
+    !spec?.quote ||
+    spec.kind === 'inverse' ||
+    !parseDec(spec.contractSize)?.gt(0) ||
+    fills.some(
+      ({ spec: s }) =>
+        !s || s.kind !== spec.kind || s.quote !== spec.quote || !parseDec(s.contractSize)?.eq(spec.contractSize),
+    )
+  )
     return 'spec'
   return null
 }
@@ -402,6 +411,33 @@ function verifyOwners(
   return null
 }
 
+export function orderMismatch(
+  w: WindowSpec,
+  rows: readonly ExecutionRow[],
+  selected: ExecutionRow,
+  fills: readonly CostFill[],
+) {
+  const issue = intervalMismatch(w, fills, selected.filled) ?? verifyOwners(rows, selected, fills, w)
+  if (issue) return issue
+  for (const fill of fills) {
+    const eligible = eligibleAt(w, fill.time!, fill.price)
+    if (eligible === null) return 'ambiguous'
+    if (!eligible) return 'limit'
+  }
+  return null
+}
+
+// 供已核对数量、方向及规格的单笔委托使用。不能把可取价的部分成交冒充整单成本。
+export function orderCost(fills: readonly CostFill[]) {
+  const { usable, sections } = costReport(fills)
+  if (usable !== fills.length || sections.length !== 1) return null
+  const { basis, currency, stats, rows } = sections[0]
+  const qty = rows.reduce((n, { fill }) => n.plus(fill.qty), ZERO)
+  const weighted = (get: (f: CostFill) => string) =>
+    canon(rows.reduce((sum, { fill }) => sum.plus(dec(fill.qty).times(get(fill))), ZERO).div(qty))
+  return { basis, currency, stats, average: weighted((f) => f.price), benchmark: weighted((f) => f.bench!.price) }
+}
+
 /**
  * Talos 的执行期参与率以全市场成交量为分母，另列仅满足母单限价的口径。
  * 本地只读同场所同品种。行情 Trade.amount 已按标的数量归一，台账 fill.qty 可能是合约张数。
@@ -423,29 +459,12 @@ export function volumeParticipation(
   const w = snapshot.window
   if (snapshot.ambiguous) return unavailable('ambiguous')
   if (!snapshot.verified) return unavailable('coverage')
-  const mismatch = intervalMismatch(w, fills, selected.filled)
+  const mismatch = orderMismatch(w, rows, selected, fills)
   if (mismatch) return unavailable(mismatch)
   const spec = fills[0].spec!
-  // 期货逐笔未声明张数还是标的量，反向合约面值为计价币。均不能直接除以市场基础量。
-  if (
-    rawQuantity ||
-    spec.kind === 'future' ||
-    fills.some(
-      ({ spec: s }) =>
-        !s || s.kind !== spec.kind || s.quote !== spec.quote || !dec(s.contractSize).eq(spec.contractSize),
-    )
-  ) {
-    return unavailable('spec')
-  }
-  const ownerIssue = verifyOwners(rows, selected, fills, w)
-  if (ownerIssue) return unavailable(ownerIssue)
-  let own = ZERO
-  for (const fill of fills) {
-    const eligible = eligibleAt(w, fill.time!, fill.price)
-    if (eligible === null) return unavailable('ambiguous')
-    if (!eligible) return unavailable('limit')
-    own = own.plus(dec(fill.qty).times(spec.contractSize))
-  }
+  // 期货逐笔未声明张数还是标的量，不能直接除以市场基础量。
+  if (rawQuantity || spec.kind === 'future') return unavailable('spec')
+  const own = dec(selected.filled!).times(spec.contractSize)
   const total = dec(snapshot.volume.total)
   const eligible = dec(snapshot.volume.eligible)
   if (!total.gt(0)) return unavailable('noMarket', canon(own))

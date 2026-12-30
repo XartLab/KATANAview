@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Button } from '../../../ui/Button'
 import { Segmented } from '../../../ui/Segmented'
 import { Select } from '../../../ui/Select'
@@ -10,13 +10,16 @@ import { durationText } from '../timeline/timeline-model'
 import { orderStatus } from './activity'
 import { executionIssueCounts, type ExecutionIssue } from './execution-monitor'
 import { instanceKey } from './selection'
+import type { StrategyInstance } from './types'
 
 export function ExecutionIssues({
+  checks,
   issues,
   labels,
   monitor,
   select,
 }: {
+  checks: (robot?: StrategyInstance) => ReactNode
   issues: readonly ExecutionIssue[]
   labels: Record<ExecutionIssue['problem'], string>
   monitor: (id: string) => void
@@ -27,7 +30,13 @@ export function ExecutionIssues({
   const [scope, setScope] = useState('all')
   const [robot, setRobot] = useState('all')
   const [problem, setProblem] = useState('all')
-  if (!issues.length) return <p className="kc-cost-note">{t`当前快照未发现异常订单`}</p>
+  if (!issues.length)
+    return (
+      <>
+        {checks()}
+        <p className="kc-cost-note">{t`当前快照未发现异常订单`}</p>
+      </>
+    )
 
   const robots = new Map(issues.map(({ instance }) => [instanceKey(instance), instance]))
   const problems = Object.entries(labels)
@@ -88,6 +97,7 @@ export function ExecutionIssues({
           >{t`清除筛选`}</Button>
         )}
       </div>
+      {checks(robots.get(robot))}
       <div className="kc-exec-scroll kc-issue-table">
         <table aria-label={t`异常订单`}>
           <thead>

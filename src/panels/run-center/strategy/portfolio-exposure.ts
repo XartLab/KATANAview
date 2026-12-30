@@ -1,0 +1,68 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { bookLeaves, dec, ZERO, type BookInput, type BookLeaf, type InstrumentSpec } from '@katanaview/ledger'
+import { parseSymbolRef } from '@katanaview/market/catalog'
+import { leafValue, scopeOf, type BookOverview, type BookScope } from '../../ledger-tables/book-overview'
+import { byKey } from './market-breakdown'
+
+export type ExposureBy = 'base' | 'market' | 'instrument'
+
+// 仓位簿为保持账户短码会保留完整账户表。这里只取选中模式的在用账户和实际持仓，不把挂单或引擎重复报的仓位加进来。
+export function exposureLeaves(input: BookInput, scope: BookScope) {
+  const current = new Set(input.accounts.filter((a) => a.archivedAt === null && scopeOf(a) === scope).map((a) => a.id))
+  return bookLeaves(input).filter((leaf) => leaf.held && current.has(leaf.account.id))
+}
+
+// 直接从每条腿算，不能取仓位簿头部已折成「其他」的横条，也不能先把同一账户的多空轧成净额。
+export function portfolioExposure(
+  leaves: readonly BookLeaf[],
+  specs: ReadonlyMap<string, InstrumentSpec>,
+  overview: BookOverview,
+  by: ExposureBy,
+) {
+  const rates = new Map(overview.rates.map(({ currency, rate }) => [currency, rate.usd]))
+  const legs = leaves.map((leaf) => {
+    const spec = specs.get(leaf.instrument)
+    const native = leafValue(leaf, spec)
+    const market = parseSymbolRef(leaf.instrument).venue?.id ?? ''
+    // 股票同代码不一定是同一标的；币的现货和不同场所的合约按台账登记的基础币合并。
+    const base = spec?.kind === 'stock' ? leaf.instrument : spec?.base || leaf.instrument
+    const name = by === 'market' ? market : by === 'base' ? base : leaf.instrument
+    const code = native?.currency ?? (spec?.kind === 'inverse' ? spec.quote : leaf.currency)
+    const rate = overview.currency === 'USD' && code !== 'USD' ? rates.get(code) : undefined
+    // 折不了的整组以原币列出，既不丢掉可核对的金额，也不进入主币合计。
+    const apart = !!code && code !== overview.currency && !rate?.gt(0)
+    const currency = apart ? code : overview.currency
+    const value = !native?.currency ? null : rate?.gt(0) ? dec(native.amount).times(rate) : dec(native.amount)
+    return { leaf, native, value, apart, currency, name, market }
+  })
+  const buckets = byKey(legs, (leg) => JSON.stringify([by, leg.name, leg.currency]))
+  const groups = buckets.map(([key, members]) => {
+    const { name, currency, apart } = members[0]
+    const priced = members.flatMap(({ value }) => (value === null ? [] : [value]))
+    const long = priced.reduce((sum, v) => (v.gt(0) ? sum.plus(v) : sum), ZERO)
+    const short = priced.reduce((sum, v) => (v.lt(0) ? sum.plus(v) : sum), ZERO)
+    return {
+      key,
+      name,
+      currency,
+      apart,
+      members,
+      accounts: new Set(members.map(({ leaf }) => leaf.account.id)).size,
+      missing: members.length - priced.length,
+      totals: priced.length ? { long, short, net: long.plus(short), gross: long.minus(short) } : null,
+    }
+  })
+  groups.sort((a, b) => {
+    if (a.apart !== b.apart) return a.apart ? 1 : -1
+    if (a.currency !== b.currency) return a.currency.localeCompare(b.currency)
+    if (!a.totals || !b.totals) return a.totals ? -1 : b.totals ? 1 : 0
+    return b.totals.gross.comparedTo(a.totals.gross) || a.name.localeCompare(b.name)
+  })
+  const included = legs.filter((leg) => !leg.apart && leg.value !== null).length
+  const { long, short, net } = overview
+  return {
+    groups,
+    included,
+    totals: included ? { long, short, net, gross: long.minus(short) } : null,
+  }
+}

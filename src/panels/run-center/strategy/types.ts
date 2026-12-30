@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type { Fee, Trip } from '@katanaview/ledger'
-import type { EngineFill, EngineOrder, EnginePosition } from '@katanaview/market/wire/engine'
+import type { EngineFill, EngineOrder, EnginePosition, EngineSnapshot } from '@katanaview/market/wire/engine'
 import type { CostFill } from './execution-cost'
 import type { TraceParams } from '../../ledger-tables/OrderTraceDialog'
 
@@ -75,6 +75,8 @@ export type StrategyScope = {
 export type StrategyView = {
   now?: number
   instances?: StrategyInstance[]
+  /** 来自实例所用的同一帧。仅供持仓浮盈核对，和实例 UTC 日报分开。 */
+  positionAccount?: { engine: string; account: Pick<EngineSnapshot['account'], 'accountId' | 'pnl' | 'unattributed'> }
   focusIssue?: (instance: StrategyInstance, order: OrderRef) => void
   selected: StrategyInstance | null
   scope: StrategyScope

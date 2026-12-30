@@ -1,0 +1,163 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+import { useLingui } from '@lingui/react/macro'
+import type { Ledger } from '@katanaview/ledger'
+import { useCallback, useState } from 'react'
+import { useDisplayZone } from '../../../time/use-display-zone'
+import { Button } from '../../../ui/Button'
+import { Select } from '../../../ui/Select'
+import type { PanelContext } from '../../kit/types'
+import { FillCheckLine } from '../../ledger-tables/FillCheckLine'
+import { checkRange, checkRows, latestCheck } from '../../ledger-tables/fill-check'
+import { useInstrumentPlaces, useLedgerRead, useLedgerState } from '../../ledger-tables/use-ledger'
+import { checkCoverage, checkTargets, orderCheck } from './execution-check'
+import type { ExecutionRow } from './execution-monitor'
+import { instanceKey } from './selection'
+import type { BoardOrder, StrategyInstance, StrategyView } from './types'
+import './execution-check.css'
+
+type Props = { ctx: PanelContext; view: StrategyView } & (
+  | { current: ExecutionRow; orders: readonly ExecutionRow[] }
+  | { robot?: StrategyInstance; inspect: (instance: StrategyInstance, order: BoardOrder) => void }
+)
+
+export function ExecutionCheck(props: Props) {
+  const { ctx, view } = props
+  const { t } = useLingui()
+  useDisplayZone()
+  const [choice, setChoice] = useState<string | null>(null)
+  const instances = view.instances ?? []
+  const accounts = new Map<string, string>()
+  for (const item of instances) {
+    if (item.ledgerAccountId) accounts.set(item.ledgerAccountId, item.account)
+  }
+  const current = 'current' in props ? props.current : null
+  const robot = 'inspect' in props ? props.robot : view.selected
+  const preferred = choice && accounts.has(choice) ? choice : view.selected?.ledgerAccountId
+  const account = robot || current ? robot?.ledgerAccountId : (preferred ?? accounts.keys().next().value)
+  const places = useInstrumentPlaces()
+  const state = useLedgerState()
+  const ready = state === 'ready' || state === 'unsaved'
+  const read = useCallback(
+    (ledger: Ledger) => {
+      if (!ready || !account) return null
+      const run = latestCheck(ledger, account)
+      if (!run || run.accountId !== account) return null
+      return { run, rows: checkRows(run, ledger, places) }
+    },
+    [account, places, ready],
+  )
+  const check = useLedgerRead(read)
+  const targets = checkTargets(instances, account ?? '', check?.rows ?? [])
+  const selected = 'current' in props && robot ? orderCheck(targets, robot, props.orders, props.current) : null
+  const orderId = current?.order.ledgerId
+  const trace = (id: string) => view.trace({ orderId: id })
+  const options: [string, string][] = []
+  if ('inspect' in props) {
+    for (const [id, target] of targets) {
+      if (!target?.rows.length || (robot && instanceKey(target.instance) !== instanceKey(robot))) continue
+      const { instance, order } = target
+      options.push([id, [instance.id, order.clientOrderId, order.instrumentId].join(' · ')])
+    }
+  }
+  const differences = check?.rows.filter((row) => row.orderId && selected?.linked.has(row.orderId)) ?? []
+  const coverage = current && check && selected ? checkCoverage(check.run, current.order, selected.times) : null
+  const coverageLabels = {
+    newer: t`上次核对后有新回报，本次结果仅覆盖原时段`,
+    earlier: t`订单或成交早于本次核对范围`,
+    incomplete: t`本次核对未覆盖全部成交或手续费`,
+    unknown: t`逐笔成交时间不完整，无法确认覆盖范围`,
+    window: t`本次核对未列出这笔订单的差异`,
+  }
+
+  return (
+    <section className="kc-order-check" aria-label={current ? t`当前订单核对` : t`账户成交核对`}>
+      <div className="kc-cost-chips">
+        <strong>{current ? current.order.clientOrderId : t`账户成交核对`}</strong>
+        {!current && !robot && accounts.size > 1 ? (
+          <Select
+            label={t`核对账户`}
+            options={[...accounts].map(([id, label]) => [id, label === id ? id : label + ' · ' + id])}
+            value={account ?? null}
+            onValue={setChoice}
+          />
+        ) : account ? (
+          <span className="kc-cost-note" title={account}>
+            {t`账户`} · {accounts.get(account) ?? account}
+          </span>
+        ) : null}
+        {orderId && selected?.linked.has(orderId) && (
+          <Button size="sm" onClick={() => trace(orderId)}>{t`订单追踪`}</Button>
+        )}
+        {'inspect' in props && options.length > 0 && (
+          <Select
+            label={t`定位差异订单`}
+            value={null}
+            placeholder={t`定位差异订单` + ' · ' + options.length}
+            options={options}
+            onValue={(id) => {
+              const target = targets.get(id)
+              if (target) props.inspect(target.instance, target.order)
+            }}
+          />
+        )}
+        {!ready ? (
+          <span className="kc-cost-note">{t`台账尚未就绪`}</span>
+        ) : !account ? (
+          <span className="kc-cost-note">{t`未关联台账账户`}</span>
+        ) : !check ? (
+          <span className="kc-cost-note">{t`该账户暂无成交核对记录`}</span>
+        ) : check.run.diffs.length || check.run.gaps?.length ? (
+          <FillCheckLine ctx={ctx} run={check.run} />
+        ) : (
+          <span className="kc-cost-note">
+            {t`上次账户核对`} {checkRange(check.run)} · {check.run.status === 'ok' ? t`未列差异` : t`未核全`}
+          </span>
+        )}
+      </div>
+      {current &&
+        check &&
+        coverage &&
+        (!selected?.linked.size ? (
+          <span className="kc-cost-note">{t`无法唯一关联原委托，仅显示账户结果`}</span>
+        ) : !differences.length || coverage !== 'window' ? (
+          <span className="kc-cost-note">{coverageLabels[coverage]}</span>
+        ) : null)}
+      {differences.length > 0 && (
+        <div className="kc-exec-scroll">
+          <table aria-label={t`当前订单差异`}>
+            <thead>
+              <tr>
+                <th>{t`原委托`}</th>
+                <th>{t`项目`}</th>
+                <th>{t`台账`}</th>
+                <th>{t`交易所`}</th>
+                <th>{t`差额`}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {differences.map((row) => {
+                const id = row.orderId
+                const order = id && selected?.linked.get(id)?.order
+                if (!id || !order) return null
+                return (
+                  <tr key={row.id}>
+                    <td>
+                      <Button size="sm" aria-label={t`追踪 ${order.clientOrderId}`} onClick={() => trace(id)}>
+                        {order.clientOrderId}
+                      </Button>
+                    </td>
+                    <td>{row.what}</td>
+                    <td>{row.ours}</td>
+                    <td>{row.theirs}</td>
+                    <td>{row.gap}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+          {differences.map((row) => row.reason && <p key={row.id}>{row.reason}</p>)}
+        </div>
+      )}
+    </section>
+  )
+}

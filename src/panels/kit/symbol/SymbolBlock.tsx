@@ -97,7 +97,7 @@ export function SymbolBlock({ ctx }: { ctx: PanelContext }) {
         </button>
       </PopoverAnchor>
       <PopoverContent
-        variant="bare"
+        appearance={{ variant: 'bare' }}
         side="bottom"
         align="start"
         sideOffset={4}

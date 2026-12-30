@@ -6,6 +6,8 @@ import { executionRows } from './execution-monitor'
 import type { BoardOrder } from './types'
 import {
   costBreakdown,
+  orderCost,
+  orderMismatch,
   intervalMismatch,
   intervalSnapshot,
   readInterval,
@@ -134,6 +136,36 @@ const baseOrder: BoardOrder = {
   ackAt: w.start + 1,
 }
 const market = [tape[0], print, { ...tape[2], amount: 200 }]
+
+it('刷新后的在途观察窗口跟随新回报，结束后严格使用终态时间', () => {
+  const active = executionRows([{ ...baseOrder, orderStatus: 'PARTIALLY_FILLED', filledQty: '40' }], 100, null)
+  expect(orderWindow(active, active[0], 40)?.end).toBe(50)
+  expect(orderWindow(active, active[0], 65)?.end).toBe(65)
+  const closed = executionRows([baseOrder], 100, null)
+  expect(orderWindow(closed, closed[0], 65)?.end).toBe(50)
+})
+
+it('仅对可核实的同一委托按数量加权，费用同币相加，缺价或混用基准不报整单成本', () => {
+  const rows = executionRows([baseOrder], 100, null)
+  const a = { ...fill, qty: '25', order: rows[0].key }
+  const b = { ...a, key: 'b', tradeId: 'b', qty: '75', price: '98', bench: { ...fill.bench!, price: '98' } }
+  expect(orderMismatch(w, rows, rows[0], [a, b])).toBeNull()
+  expect(orderMismatch(w, rows, rows[0], [a, { ...b, tradeId: a.tradeId }])).toBe('identity')
+  expect(orderMismatch(w, rows, rows[0], [a, { ...b, spec: { ...b.spec!, quote: 'USD' } }])).toBe('spec')
+  expect(orderCost([a, b])).toMatchObject({
+    average: '98.5',
+    benchmark: '97.5',
+    currency: 'CNY',
+    stats: { slippage: '100', fee: '10', cost: '110' },
+  })
+  expect(orderCost([a, { ...b, bench: null }])).toBeNull()
+  expect(orderCost([a, { ...b, bench: { ...b.bench, basis: 'last' } }])).toBeNull()
+  expect(costBreakdown([fill], [{ ...print, before: { ...quote(97), bidSize: 0 } }]).entries[0].parts).toMatchObject({
+    missing: 'book',
+    wait: null,
+    impact: null,
+  })
+})
 
 it('全市场量与母单限价内量分列，成交按标的数而非笔数或名义金额，等价成交不漏', () => {
   const rows = executionRows([baseOrder], 100, null)

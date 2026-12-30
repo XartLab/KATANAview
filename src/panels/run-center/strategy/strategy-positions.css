@@ -11,12 +11,12 @@
   gap: var(--space-3);
   margin-bottom: var(--space-1);
 }
-.kc-strategy-positions .kc-cost-chips span {
+.kc-strategy-positions .kc-cost-chips > span {
   color: var(--k-content-secondary-foreground);
 }
 .kc-strategy-positions .kc-exec-scroll :is(td, th):nth-child(-n + 3) {
   text-align: start;
 }
 .kc-strategy-positions .kc-exec-scroll .k-btn {
-  padding-inline: 0;
+  padding-inline: var(--space-2);
 }

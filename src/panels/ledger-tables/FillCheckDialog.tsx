@@ -9,9 +9,10 @@ import { Button } from '../../ui/Button'
 import { ConsoleDialog } from '../../ui/ConsoleDialog'
 import { ListTable, type ListColumn } from '../kit/table/ListTable'
 import type { PanelDialogProps } from '../kit/types'
-import { OrderTraceDialog } from '../ledger-tables/OrderTraceDialog'
-import { useInstrumentPlaces, useLedgerRead } from '../ledger-tables/use-ledger'
+import { OrderTraceDialog } from './OrderTraceDialog'
+import { useInstrumentPlaces, useLedgerRead } from './use-ledger'
 import { checkRange, checkRows, checkVerdict, latestCheck, type CheckRow } from './fill-check'
+import './fill-check.css'
 
 const accountOf = (params: unknown): string => {
   const { account } = (params ?? {}) as { account?: unknown }

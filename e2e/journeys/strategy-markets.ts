@@ -19,6 +19,7 @@ export function strategyMarkets(now: number) {
   const orders: Record<string, unknown>[] = []
   const fills: Record<string, unknown>[] = []
   const positions: Record<string, unknown>[] = []
+  const assigned = new Map<string, number>()
   const tape = new Map<string, TradeRow[]>()
   const own = new Map<TradeRow, { trade_id: string }>()
   const specs = [...stocks, ...pairs].map((instrument_id) => ({
@@ -152,6 +153,7 @@ export function strategyMarkets(now: number) {
     for (const [instrument_id, h] of held) {
       const px = last(instrument_id, now)
       const pnl = Number((px * h.quantity - h.amount).toFixed(2))
+      assigned.set(currency, (assigned.get(currency) ?? 0) + Math.round(pnl * 100))
       positions.push({
         strategy_id: id,
         instrument_id,
@@ -195,6 +197,15 @@ export function strategyMarkets(now: number) {
       if (fill) fill.trade_id = String(row.id)
     }
   }
+  // 独立的模拟手工持仓只在账户层报告，不并入任何机器人的日报或成交。
+  const unattributed = [
+    { currency: 'CNY', unrealized: '12.5', price_ts: Math.min(start + 120 * minute, now) },
+    { currency: 'USDT', unrealized: '0', price_ts: now },
+  ]
+  const pnl = unattributed.map((row) => ({
+    ...row,
+    unrealized: String(((assigned.get(row.currency) ?? 0) + Math.round(Number(row.unrealized) * 100)) / 100),
+  }))
   function push(engine: FakeEngine) {
     engine.instances = instances
     engine.push(
@@ -202,6 +213,8 @@ export function strategyMarkets(now: number) {
         engine: { node: 'katana-engine', exec: 'sandbox', venue: 'SIM', state: 'running', ts: Date.now(), locks: [] },
         account: {
           account_id: account,
+          pnl,
+          unattributed,
           balances: [
             { currency: 'CNY', total: '1000000', free: '900000', locked: '100000' },
             { currency: 'USDT', total: '1000000', free: '950000', locked: '50000' },
@@ -226,5 +239,5 @@ export function strategyMarkets(now: number) {
     items: stocks.map((instrument, i) => ({ instrument, value: ['38', '20', '12', '17', '8'][i], locked: false })),
     updatedAt: now,
   })
-  return { push, tape, instances, target, positions }
+  return { push, tape, instances, target, positions, pnl, unattributed, assigned }
 }

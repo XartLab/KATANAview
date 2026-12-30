@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { engineFresh, type EngineView } from '@katanaview/market/wire/engine'
+import type { EngineView } from '@katanaview/market/wire/engine'
 import type { LedgerState } from '@katanaview/ledger'
 import { useLingui } from '@lingui/react/macro'
 import { createStore, useSelector } from '@tanstack/react-store'
@@ -27,6 +27,7 @@ import {
   selectionFor,
   type Selection,
 } from './selection'
+import { currentPositionAccount } from './strategy-positions'
 import type { StrategyInstance, StrategyView } from './types'
 
 // 页签切换会卸载面板。只按宿主和窗格记选择，行情与台账始终从新快照解析。
@@ -43,7 +44,8 @@ export function useInstanceView(ctx: PanelContext, source: EngineView | null, no
   const { byRef } = useDirectoryView()
   const { version, status } = useSelector<LedgerState>(ledger?.store ?? NO_LEDGER)
   const data = status === 'ready' || status === 'unsaved' ? (ledger ?? null) : null
-  const fresh = !!source && engineFresh(source, now)
+  const positionAccount = currentPositionAccount(source, now)
+  const fresh = !!positionAccount
   // 台账原地更新，版本和语言变化时也要重算追踪与译文。
   const instances = useMemo(
     () => engineInstances(fresh ? source : null, data, byRef),
@@ -137,6 +139,7 @@ export function useInstanceView(ctx: PanelContext, source: EngineView | null, no
   const view: StrategyView = {
     now,
     instances,
+    positionAccount,
     focusIssue: (instance, target) => setSelection(orderSelection(instanceKey(instance), target)),
     selected,
     scope,
