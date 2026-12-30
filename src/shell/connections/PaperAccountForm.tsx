@@ -84,7 +84,7 @@ export function PaperAccountForm({
       <span className="kc-paper-fee">
         {rates === null &&
           (market === 'crypto'
-            ? t`现货 0.08% / 0.10%，永续 0.02% / 0.05%（OKX 普通用户，挂单 / 吃单）`
+            ? t`现货 0.08%/0.10%，永续 0.02%/0.05%（挂单/吃单）`
             : t`佣金万 2.5、最低 5 元，卖出收印花税`)}
         <Button
           size="sm"
