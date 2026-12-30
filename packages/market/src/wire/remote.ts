@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type {
+  OfflineData,
   Adjust,
   Bar,
   Datafeed,
@@ -190,20 +191,35 @@ function remoteFeed(
   base: { source: string; replay?: number },
 ): Datafeed {
   const feed: Datafeed = {
-    getBars: async ({ symbol, interval, start, end, limit, signal, adjust }) =>
-      (await request(
+    getBars: async ({ symbol, interval, start, end, limit, signal, adjust, offline }) => {
+      const rows = (await request(
         link,
         'bars.get',
-        { ...base, symbol, interval, start, end, limit: wireLimit(limit), ...adjustOf(adjust) },
+        {
+          ...base,
+          symbol,
+          interval,
+          start,
+          end,
+          limit: wireLimit(limit),
+          ...adjustOf(adjust),
+          ...(offline ? { offline: 'allow' as const } : {}),
+        },
         signal,
-      )) as Bar[],
-    subscribeBars({ symbol, interval, adjust }, onBar, onStatus, onResetCacheNeeded) {
+      )) as (Bar | { offline: OfflineData })[]
+      // 离线数据的标记单独走在最前面（serve.ts 的 head）。
+      const [head] = rows
+      if (!head || !('offline' in head)) return rows as Bar[]
+      offline?.(head.offline)
+      return rows.slice(1) as Bar[]
+    },
+    subscribeBars({ symbol, interval, adjust, offline }, onBar, onStatus, onResetCacheNeeded) {
       let since: number | undefined
       return subscribe<'bars.subscribe', Bar>(
         link,
         translate,
         'bars.subscribe',
-        { ...base, symbol, interval, ...adjustOf(adjust) },
+        { ...base, symbol, interval, ...adjustOf(adjust), ...(offline ? { offline: 'allow' as const } : {}) },
         {
           onData: (bars) => {
             for (const bar of bars) {
@@ -383,12 +399,12 @@ export function createRemoteSource(link: Link, info: SourceInfo, options: Remote
   if (hasCapability(info, 'account') && options.replay === undefined) {
     source.account = {
       // 重订（断线重连、通道被服务结束）会拿到新的快照，所以不用续传位置。
-      subscribe: (onEvent, onStatus) =>
+      subscribe: (onEvent, onStatus, connection) =>
         subscribe<'account.watch', AccountEvent>(
           link,
           translate,
           'account.watch',
-          { source: info.id },
+          { source: info.id, ...(connection === undefined ? {} : { connection }) },
           { onData: (events) => events.forEach(onEvent), onStatus },
           asArray,
         ),

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import { canon, dec, parseDec, type Account, type Ledger, type Order, type Trade } from '@katanaview/ledger'
+import { parseDec, type Account, type Ledger, type Order, type Trade } from '@katanaview/ledger'
+import { formatHeldSize, heldSize, heldUnits, scaledQuantity } from '../held-size'
 import { boardOf } from '@katanaview/market/rules'
 import { shownInstanceState, type EngineSnapshot, type EngineView } from '@katanaview/market/wire/engine'
 import { okxSymbol, symbolRef } from '../../kit/engine-symbol'
@@ -99,7 +100,9 @@ export function engineInstances(view: EngineView | null, ledger: Ledger | null):
   const { snapshot } = view
   const accounts = ledger ? (ledger.queryAll({ kind: 'accounts' }) as Account[]) : []
   const indexes = new Map<string, LedgerIndex>()
-  const scale = multipliers(snapshot)
+  const units = heldUnits(snapshot)
+  const direct = units === 'base'
+  const scale = Array.isArray(units) ? multipliers(snapshot) : null
   const pricePlaces = new Map<string, number>()
   for (const { instrumentId, priceIncrement } of snapshot.instruments) {
     const tick = parseDec(priceIncrement)
@@ -112,7 +115,6 @@ export function engineInstances(view: EngineView | null, ledger: Ledger | null):
     const { id, account } = instance
     const rows = scopedTo(snapshot, id)
     // ops.ts 的 accountFor 允许账户编号或名称。本机直连不能回退到同名镜像，反之亦然。
-    const direct = view.accountGuards?.[account] === 'before' || snapshot.engine.exec === 'gateway'
     const matches = accounts.filter((row) =>
       direct
         ? row.external?.provider !== 'engine' && (row.id === account || row.name === account)
@@ -132,28 +134,40 @@ export function engineInstances(view: EngineView | null, ledger: Ledger | null):
     const quantityUnits = new Map<string, string>()
     const costSpecs = new Map<string, { kind: 'spot' | 'linear' | 'inverse'; quote: string }>()
     const qty = (instrument: string, value: string) => {
-      if (direct) return value
-      const multiplier = scale.get(instrument)
+      if (direct) {
+        const base = okxSymbol.exec(instrument)?.[1]
+        if (base) quantityUnits.set(symbolRef(instrument), base)
+        return value
+      }
+      const multiplier = scale?.get(instrument)
       if (multiplier) {
         const match = okxSymbol.exec(instrument)
         const base = match?.[1]
-        if (base) quantityUnits.set(symbolRef(instrument), base)
+        // 币本位合约乘出来是美元数
+        if (base) quantityUnits.set(symbolRef(instrument), match[3] && match[2] === 'USD' ? match[2] : base)
         // 数量已按引擎的乘数换成基础数量，面值就是 1；计价币从品种名来。认不出的（没有乘数、不是 OKX 的名字）不给规格。
         if (match && ['USDT', 'USDC', 'USD'].includes(match[2]))
           costSpecs.set(symbolRef(instrument), {
             kind: match[3] ? (match[2] === 'USD' ? 'inverse' : 'linear') : 'spot',
             quote: match[2],
           })
-        return canon(dec(value).times(multiplier))
+        return scaledQuantity(value, multiplier) ?? value
       }
       raw.add(symbolRef(instrument))
       return value
     }
-    const positions = rows.positions.map((row) => ({
-      ...row,
-      instrumentId: symbolRef(row.instrumentId),
-      quantity: qty(row.instrumentId, row.quantity),
-    }))
+    const positionSizes = new Map<string, { text: string; hint?: string }>()
+    const positions = rows.positions.map((row) => {
+      const instrumentId = symbolRef(row.instrumentId)
+      const quantity = qty(row.instrumentId, row.quantity)
+      positionSizes.set(
+        `${instrumentId}|${row.positionSide}`,
+        units === 'unknown'
+          ? heldSize(units, row.instrumentId, row.quantity)
+          : formatHeldSize(row.instrumentId, row.quantity, raw.has(instrumentId) ? null : quantity, direct),
+      )
+      return { ...row, instrumentId, quantity }
+    })
     const orders = allOrders(rows, rows.orders.length).map((row) => {
       const order = {
         ...row,
@@ -184,6 +198,7 @@ export function engineInstances(view: EngineView | null, ledger: Ledger | null):
       state: instanceStateName(shownInstanceState(instance)),
       symbols: instance.symbols.map(symbolRef),
       positions,
+      positionSizes,
       orders,
       fills,
       fillsTruncated: snapshot.fillsTruncated,

@@ -36,6 +36,11 @@ msgctxt "tooltip"
 msgid "{0, plural, other {# 个仓位没有行情，没算进这一格}}"
 msgstr "{0, plural, other {# 个仓位没有行情，没算进这一格}}"
 
+#. placeholder {0}: overview.accounts.length
+#: src/panels/positions/BookHeader.tsx
+msgid "{0, plural, other {# 个账户}}，算进 {counted} 个"
+msgstr "{0, plural, other {# 个账户}}，算进 {counted} 个"
+
 #. placeholder {0}: row.holdings
 #: src/panels/positions/positions-columns.tsx
 msgid "{0, plural, other {# 仓位}}"
@@ -86,6 +91,10 @@ msgstr "{0}：手工 / 导入账户只记已经发生的成交，不下单。已
 #: src/panels/positions/PositionsBody.tsx
 msgid "{0}（{1}）"
 msgstr "{0}（{1}）"
+
+#: src/panels/positions/BookHeader.tsx
+msgid "{counted, plural, other {# 个账户}}"
+msgstr "{counted, plural, other {# 个账户}}"
 
 #: src/panels/positions/positions-columns.tsx
 msgid "{head}：{detail}"
@@ -189,10 +198,19 @@ msgstr "先联动"
 msgid "关闭"
 msgstr "关闭"
 
+#. placeholder {0}: row.folded
+#: src/panels/positions/BookHeader.tsx
+msgid "其他 {0} 样"
+msgstr "其他 {0} 样"
+
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
 msgid "最近一次对账，交易所的持仓数量和台账由成交算出的不一样；不自动改，请到交易所核对"
 msgstr "最近一次对账，交易所的持仓数量和台账由成交算出的不一样；不自动改，请到交易所核对"
+
+#: src/panels/positions/BookHeader.tsx
+msgid "净仓"
+msgstr "净仓"
 
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
@@ -223,6 +241,16 @@ msgctxt "tooltip"
 msgid "占同币种合计的比例；没有汇率，不跨币种求和（决策记录 0005）"
 msgstr "占同币种合计的比例；没有汇率，不跨币种求和（决策记录 0005）"
 
+#. placeholder {0}: picked.row.value.div(total('long')).times(100).toFixed(1)
+#: src/panels/positions/BookHeader.tsx
+msgid "占多头 {0}%"
+msgstr "占多头 {0}%"
+
+#. placeholder {0}: picked.row.value.div(total('short')).times(100).toFixed(1)
+#: src/panels/positions/BookHeader.tsx
+msgid "占空头 {0}%"
+msgstr "占空头 {0}%"
+
 #: src/panels/positions/PositionsBody.tsx
 msgid "反手"
 msgstr "反手"
@@ -231,6 +259,10 @@ msgstr "反手"
 #: src/panels/positions/PositionsBody.tsx
 msgid "合计市值 <0>{0}</0>"
 msgstr "合计市值 <0>{0}</0>"
+
+#: src/panels/positions/BookHeader.tsx
+msgid "合计权益"
+msgstr "合计权益"
 
 #: src/panels/positions/positions-columns.tsx
 msgid "名义"
@@ -275,9 +307,18 @@ msgstr "在途"
 msgid "均价"
 msgstr "均价"
 
+#: src/panels/positions/PositionsBody.tsx
+msgid "均价仓或混合仓无法按策略拆分，已排除"
+msgstr "均价仓或混合仓无法按策略拆分，已排除"
+
+#: src/panels/positions/BookHeader.tsx
 #: src/panels/positions/positions-columns.tsx
 msgid "多"
 msgstr "多"
+
+#: src/panels/positions/BookHeader.tsx
+msgid "多头合计"
+msgstr "多头合计"
 
 #: src/panels/positions/PnlFillsDialog.tsx
 msgid "小计：{count} 笔成交"
@@ -338,6 +379,14 @@ msgstr "强平价"
 msgid "强平距离"
 msgstr "强平距离"
 
+#: src/panels/positions/PositionsBody.tsx
+msgid "当前范围没有持仓"
+msgstr "当前范围没有持仓"
+
+#: src/panels/positions/BookHeader.tsx
+msgid "所有账户合计"
+msgstr "所有账户合计"
+
 #: src/panels/positions/PnlFillsDialog.tsx
 #: src/panels/positions/positions-columns.tsx
 msgid "手续费"
@@ -375,6 +424,16 @@ msgctxt "tooltip"
 msgid "按买入批次设止盈、止损、到期提醒"
 msgstr "按买入批次设止盈、止损、到期提醒"
 
+#: src/panels/positions/BookHeader.tsx
+#: src/panels/positions/positions-columns.tsx
+msgid "按合约"
+msgstr "按合约"
+
+#: src/panels/positions/BookHeader.tsx
+#: src/panels/positions/positions-columns.tsx
+msgid "按币"
+msgstr "按币"
+
 #: src/panels/positions/positions-columns.tsx
 msgid "排序"
 msgstr "排序"
@@ -408,6 +467,11 @@ msgstr "期货、永续的市值是名义值，不进合计市值"
 #: src/panels/positions/positions-columns.tsx
 msgid "权重"
 msgstr "权重"
+
+#: src/panels/positions/BookHeader.tsx
+#: src/panels/positions/positions-columns.tsx
+msgid "横条怎么分"
+msgstr "横条怎么分"
 
 #: src/panels/positions/positions-columns.tsx
 msgctxt "仓位簿列"
@@ -485,6 +549,11 @@ msgstr "盈亏由哪些成交构成"
 msgid "盈亏由哪些成交构成…"
 msgstr "盈亏由哪些成交构成…"
 
+#: src/panels/positions/BookHeader.tsx
+#: src/panels/positions/positions-columns.tsx
+msgid "看哪一组账户"
+msgstr "看哪一组账户"
+
 #: src/panels/positions/positions-columns.tsx
 #: src/panels/positions/PositionsBody.tsx
 msgid "视角"
@@ -495,8 +564,21 @@ msgid "视角 {view}"
 msgstr "视角 {view}"
 
 #: src/panels/positions/positions-columns.tsx
+msgid "离强平"
+msgstr "离强平"
+
+#: src/panels/positions/positions-columns.tsx
+msgid "离止损"
+msgstr "离止损"
+
+#: src/panels/positions/BookHeader.tsx
+#: src/panels/positions/positions-columns.tsx
 msgid "空"
 msgstr "空"
+
+#: src/panels/positions/BookHeader.tsx
+msgid "空头合计"
+msgstr "空头合计"
 
 #. placeholder {0}: row.missing
 #. placeholder {0}: totals.missing

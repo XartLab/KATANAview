@@ -12,15 +12,18 @@ import { createStore } from '@tanstack/react-store'
 import type { LaunchRecord } from '@katanaview/market/wire/engine-launch'
 import { TEST_BACKTEST } from '@katanaview/market/wire/engine-launch-test-support'
 import { renderToString } from 'react-dom/server'
-import { beforeAll, describe, expect, it } from 'vite-plus/test'
+import { beforeAll, describe, expect, it, vi } from 'vite-plus/test'
 import type { EngineStore } from '../../connections/service/engine'
 import { activateLocale, i18n } from '../../i18n/i18n'
 import { PanelHostContext, type PanelHost } from '../kit/host'
 import type { PanelContext } from '../kit/types'
+import { CloseStopNote, CloseStopPositions, InstancesView } from './InstancesView'
 import { InstanceParamsForm } from './InstanceParamsForm'
 import { RunCenterBody } from './RunCenterBody'
 import {
   changedParams,
+  canCloseStop,
+  closeStopOffer,
   initialDraft,
   instanceActions,
   instanceLed,
@@ -131,6 +134,10 @@ const host = (locked: boolean) =>
     ledger: emptyLedger,
     store: createStore({ prefs: { connections: [] } }),
   }) as unknown as PanelHost
+
+vi.mock('../../ui/ConsoleDialog', () => ({
+  ConsoleDialog: ({ open, children }: { open: boolean; children: React.ReactNode }) => (open ? children : null),
+}))
 
 const render = (
   snap: EngineSnapshot,
@@ -598,11 +605,136 @@ describe('引擎锁 (engine.locks)', () => {
     expect(button(render(withLocks([])))).toBeUndefined()
   })
 
+  it('回撤线锁只是现价盈亏变了：还是同一把；token、句子变了算变了', () => {
+    const seen = { ...lock, lock: 'drawdown' as const, effect: '峰值重置为当前盈亏 -3.00, 回撤从 0 重新计' }
+    const next = { ...seen, effect: '峰值重置为当前盈亏 1.25, 回撤从 0 重新计' }
+    expect(sameLock(seen, [next])).toBe(next)
+    expect(sameLock(seen, [{ ...next, token: 't2' }])).toBeNull()
+    expect(sameLock(seen, [{ ...next, releasable: false }])).toBeNull()
+    expect(sameLock(seen, [{ ...next, effect: '现在解不了: 盈亏或状态读不出' }])).toBeNull()
+  })
+
+  it('日亏锁的后果逐字对：线改了 token 不换', () => {
+    const seen = { ...lock, lock: 'daily_loss' as const, effect: '日亏线 500, 解除后再亏满这个数会再锁' }
+    expect(sameLock(seen, [{ ...seen, effect: seen.effect.replace('500', '900') }])).toBeNull()
+  })
+
   it('token、原因、后果有一个变了就不是人看到的那把锁', () => {
     expect(sameLock(lock, [{ ...lock }])).not.toBeNull()
     for (const patch of [{ token: 't2' }, { why: '又亏了' }, { effect: '现在解不了' }, { id: 'other' }])
       expect(sameLock(lock, [{ ...lock, ...patch }])).toBeNull()
     expect(sameLock(lock, [])).toBeNull()
     expect(sameLock(lock, undefined)).toBeNull()
+  })
+})
+
+describe('平仓并停止', () => {
+  const own = [{ instrumentId: 'BTC-USDT-SWAP.OKX', side: 'LONG' as const, quantity: '0.02' }]
+
+  it.each([
+    ['gateway', true, true],
+    ['gateway', undefined, true],
+    ['okx-live', false, false],
+  ] as const)('确认框按引擎真钱标记提示 %s / %s', (exec, realMoney, warn) => {
+    const snap = snapshot([instance({ ownPositions: own })], exec)
+    snap.instruments = [
+      { instrumentId: own[0]!.instrumentId, multiplier: '0.1', priceIncrement: '1', sizeIncrement: '1' },
+    ]
+    if (realMoney !== undefined) snap.engine.realMoney = realMoney
+    const html = renderToString(
+      <I18nProvider i18n={i18n}>
+        <PanelHostContext.Provider value={host(false)}>
+          <InstancesView
+            snapshot={snap}
+            store={store(snap)}
+            locked={false}
+            records={{}}
+            rejects={[]}
+            now={Date.now()}
+            selected={null}
+            onSelect={() => {}}
+            linkId={null}
+            closeAsk="trend-btc"
+          />
+        </PanelHostContext.Provider>
+      </I18nProvider>,
+    )
+    expect(html).toContain(exec === 'gateway' ? '现在要平 0.02 BTC' : '现在要平 0.002 BTC')
+    expect(html.includes('确认后会真的平仓')).toBe(warn)
+  })
+
+  it('列得出要平什么、快照是眼下的才给', () => {
+    expect(closeStopOffer(instance({ ownPositions: own }), true)).toEqual({ kind: 'ready', positions: own })
+    expect(closeStopOffer(instance({ ownPositions: own }), false)).toEqual({ kind: 'stale' })
+    expect(closeStopOffer(instance({ ownPositions: [] }), true)).toEqual({ kind: 'none' })
+    expect(closeStopOffer(instance({}), true)).toEqual({ kind: 'unsupported' })
+    expect(closeStopOffer(instance({ state: 'stopped', ownPositions: own }), true)).toBeNull()
+    expect(closeStopOffer(instance({ state: 'unknown', ownPositions: own }), true)).toBeNull()
+    expect(closeStopOffer(instance({ state: 'risk_paused', ownPositions: own }), true)).toBeNull()
+    expect(closeStopOffer(undefined, true)).toBeNull()
+  })
+
+  it('部分平掉后确认框写眼下要平的量，不是开仓时的量', () => {
+    const left = closeStopOffer(instance({ ownPositions: [{ ...own[0]!, quantity: '0.005' }] }), true)
+    if (left?.kind !== 'ready') throw new Error('expected ready')
+    const out = renderToString(
+      <I18nProvider i18n={i18n}>
+        <CloseStopPositions
+          positions={left.positions}
+          instruments={[
+            { instrumentId: own[0]!.instrumentId, multiplier: '0.01', priceIncrement: '0.1', sizeIncrement: '0.001' },
+          ]}
+        />
+      </I18nProvider>,
+    )
+    expect(out).toContain('现在要平 0.00005 BTC')
+    expect(out).toContain('title="0.005 张"')
+    expect(out).not.toContain('0.02')
+  })
+
+  it('读不到要平什么：照实说，不给数量，不能确认', () => {
+    const offer = closeStopOffer(instance({}), true)
+    const out = renderToString(
+      <I18nProvider i18n={i18n}>
+        <CloseStopNote offer={offer} instruments={[]} />
+      </I18nProvider>,
+    )
+    expect(out).toContain('引擎没有报告本实例要平哪些仓位')
+    expect(out).not.toContain('现在要平')
+    expect(canCloseStop(offer, true)).toBe(false)
+  })
+
+  it('清单有坏行时说明数量问题，未平完也不能重试', () => {
+    const offer = closeStopOffer(instance({ invalidClosePositions: true }), true)
+    const out = renderToString(
+      <I18nProvider i18n={i18n}>
+        <CloseStopNote offer={offer} instruments={[]} />
+      </I18nProvider>,
+    )
+    expect(canCloseStop(offer, true)).toBe(false)
+    expect(out).toContain('数量')
+  })
+
+  it('上次没平完、仓已经没了：仍能确认，好让引擎撤单停下', () => {
+    const none = closeStopOffer(instance({ ownPositions: [] }), true)
+    expect(canCloseStop(none, true)).toBe(true)
+    expect(canCloseStop(none, undefined)).toBe(false)
+    expect(canCloseStop(closeStopOffer(instance({ ownPositions: [] }), false), true)).toBe(false)
+    expect(canCloseStop(closeStopOffer(instance({}), true), true)).toBe(false)
+  })
+
+  it('有归属未确认或待认领的仓：不给按钮，也不说没有要平的', () => {
+    const unconfirmed = [{ instrumentId: 'BTC-USDT-SWAP.OKX', side: 'LONG' as const, quantity: '1' }]
+    const unclaimed = [{ instrumentId: 'ETH-USDT-SWAP.OKX', quantity: '-2', avgPrice: '1' }]
+    expect(closeStopOffer(instance({ ownPositions: [], unconfirmedPositions: unconfirmed }), true)).toEqual({
+      kind: 'unconfirmed',
+      unconfirmed,
+      unclaimed: [],
+    })
+    expect(closeStopOffer(instance({ ownPositions: own, unclaimed }), true)).toMatchObject({ kind: 'unconfirmed' })
+  })
+
+  it('只从停止框进，实例行不多一个按钮', () => {
+    expect(instanceActions('running')).not.toContain('close_stop')
   })
 })

@@ -409,6 +409,27 @@ const ENTRIES = [
   // Cancel stop = X（help.atas.net trading-with-hotkeys，2026-10-17 读，#349 定照 ATAS 默认、可改）。只在这张图在回放交易里时拦；
   // 不在时这几个字母照旧开品种搜索。平仓、反手走和按钮同一个确认（没超过确认门槛直接发）。
   {
+    id: 'chart.trade.stopLoss',
+    title: () => i18n._({ id: 'hotkey.chart.trade.stopLoss.name', message: '设止损' }),
+    category: 'trading',
+    scope: 'chart',
+    keys: ['F'],
+  },
+  {
+    id: 'chart.trade.takeProfit',
+    title: () => i18n._({ id: 'hotkey.chart.trade.takeProfit.name', message: '设止盈' }),
+    category: 'trading',
+    scope: 'chart',
+    keys: ['J'],
+  },
+  {
+    id: 'chart.trade.breakeven',
+    title: () => i18n._({ id: 'hotkey.chart.trade.breakeven.name', message: '设保本' }),
+    category: 'trading',
+    scope: 'chart',
+    keys: ['H'],
+  },
+  {
     id: 'chart.trade.close',
     title: () => i18n._({ id: 'hotkey.chart.trade.close.name', message: '平仓' }),
     category: 'trading',

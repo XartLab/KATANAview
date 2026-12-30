@@ -167,6 +167,19 @@ describe('monitor', () => {
     expect(up.events.some((event) => event.code === 'link.up')).toBe(true)
   })
 
+  it('断线后先手动断开（idle）再连上，原来那条断线也解除', () => {
+    const { monitor, setAccounts, advance } = rig()
+    setAccounts([{ id: 'qmt', link: 'live', connected: true }])
+    advance(1000)
+    setAccounts([{ id: 'qmt', link: 'down', connected: true }])
+    setAccounts([{ id: 'qmt', link: 'idle', connected: false }])
+    expect(monitor.snapshot().events.find((event) => event.code === 'link.down')?.resolvedAt).toBeNull()
+    setAccounts([{ id: 'qmt', link: 'live', connected: true }])
+    const { events } = monitor.snapshot()
+    expect(events.find((event) => event.code === 'link.down')?.resolvedAt).not.toBeNull()
+    expect(events.filter((event) => event.code === 'link.up')).toHaveLength(1)
+  })
+
   it('没连上的连接不算断线', () => {
     const { monitor, setAccounts } = rig()
     setAccounts([{ id: 'okx-demo', link: 'idle', connected: false }])
@@ -295,6 +308,44 @@ describe('monitor', () => {
       p50: 500,
       count: 1,
     })
+  })
+})
+
+describe('引擎提醒进事件流 (k-atana#3881)', () => {
+  const notice = (id: string, at: number, kind: string, severity = 'info') => ({
+    id,
+    at,
+    kind,
+    severity,
+    title: `t-${id}`,
+    body: `b-${id}`,
+  })
+  const withNotices = (rows: ReturnType<typeof notice>[]) => {
+    const raw = JSON.parse(JSON.stringify(bridgeFrame())) as { engine: object }
+    return engineSnapshotSchema.parse({ ...raw, engine: { ...raw.engine, notices: rows } })
+  }
+
+  it('服务起来之后的每条记一次，旧的不补记；一律 notice，路由不会再推一遍', () => {
+    const { monitor, push } = rig()
+    const rows = [
+      notice('old', 1, 'engine.fill'),
+      notice('fill', 1_000_000, 'engine.fill'),
+      notice('stop', 1_000_001, 'engine.fill', 'alert'),
+      notice('exit', 1_000_002, 'engine.engine_exited', 'alert'),
+      notice('daily', 1_000_003, 'engine.daily_report'),
+    ]
+    push(withNotices(rows))
+    push(withNotices(rows))
+    const recorded = monitor
+      .snapshot()
+      .events.filter((event) => event.code.startsWith('engine.'))
+      .map((event) => `${event.ref}:${event.code}:${event.tier}`)
+    expect(recorded.sort()).toEqual([
+      'daily:engine.report:notice',
+      'exit:engine.restart:notice',
+      'fill:engine.fill:notice',
+      'stop:engine.stop:notice',
+    ])
   })
 })
 

@@ -39,6 +39,7 @@ KatanaConsole 本身采用 AGPL-3.0-only 许可证（见 [LICENSE](LICENSE) 和 
 
 - **应用图标**来自 `lucide-react` 1.52.0（ISC，Copyright 2026 Lucide Icons and Contributors）。部分 Lucide 图标衍生自 Feather，采用 MIT 许可证，Copyright 2013-present Cole Bemis；两项声明均见该包的 `LICENSE`。
 - **币种、代币和交易所标志**来自 `@web3icons/common` 与 `@web3icons/react`（MIT）。这些标志展示其所有者（Binance、Coinbase、OKX、Bybit 等）的商标；仅用于在界面中标识场所或资产，软件包的 MIT 许可证不授予任何商标权。软件包不含标志的场所使用字母方块。
+- **券商与数据软件标志**（`src/shell/connections/brand/`，2026-12-30 取自各家官网）：QMT 取自 thinktrader.net，通达信取自 tdx.com.cn，Alpaca 取自 alpaca.markets（底色按连接窗调过），BIT 取自 securities.bit.com（裁过边）。标志属各自所有者的商标，没有取得授权许可，仅用于在连接窗里标识是哪一家，不表示合作或背书。
 - **通知渠道标志**：飞书（Lark）、Slack 的标取自 `homarr-labs/dashboard-icons` 的 `svg/lark.svg`、`svg/slack.svg`（仓库 Apache-2.0）；钉钉的鸟、企业微信的标取自 Ant Design Icons（`@iconify-json/ant-design` 1.2.9 里的 `dingtalk-circle-filled`、`wechat-work-filled`，MIT）；Discord、Telegram 图形取自 `simple-icons` 16.41.0（CC0-1.0）。标志属各自所有者的商标，仅用于在界面中标识通知渠道，各项许可都不授予商标权（`src/ui/ChannelMark.tsx`）。
 - **`public/favicon.svg`** 为本项目绘制的 K/ 标志。
 - 本仓库没有其他图像、音频或视频文件。

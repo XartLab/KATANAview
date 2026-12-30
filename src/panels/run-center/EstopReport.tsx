@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { isDirectExchange } from '@katanaview/ledger'
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@katana-ui/react'
 import { plural } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { dec, formatAmount, type Account, type Ledger, type Order, type ReconcileRun } from '@katanaview/ledger'
-import type { OkxUnreadPart } from '@katanaview/market/wire/trading'
+import type { ExchangeUnreadPart } from '@katanaview/market/wire/trading'
 import { useSelector } from '@tanstack/react-store'
 import { useMemo, useSyncExternalStore } from 'react'
 import { useAccountNamesVersion } from '../../connections/connect/account-names'
@@ -86,7 +87,8 @@ export function useEstopAccounts(record: EstopRecord | null, execution: Executio
           .at(-1)
           ?.gaps?.some((gap) => gap.kind === 'unread')
       const accounts = (ledger.queryAll({ kind: 'accounts' }) as Account[]).filter(
-        ({ id, external, venue }) => external?.provider === 'okx' && (venue?.link !== 'connected' || unread(id)),
+        (account) =>
+          isDirectExchange(account?.external?.provider) && (account.venue?.link !== 'connected' || unread(account.id)),
       )
       live = {
         orders: ledger.queryAll({ kind: 'orders' }) as Order[],
@@ -266,7 +268,7 @@ function Steps({
     (sum, group) => sum + group.rows.filter((row) => row.fate === 'canceled' && row.order.closing).length,
     0,
   )
-  const partNames: Record<OkxUnreadPart, string> = {
+  const partNames: Record<ExchangeUnreadPart, string> = {
     orders: t`普通挂单`,
     'conditional,oco': t`止盈止损和 OCO`,
     trigger: t`计划委托`,
@@ -276,8 +278,11 @@ function Steps({
     twap: t`时间加权委托`,
     chase: t`追逐限价委托`,
     positions: t`仓位`,
+    spot_orders: t`现货挂单`,
+    perp_orders: t`合约挂单`,
+    perp_algos: t`合约条件单`,
   }
-  const unread = (result.okxUnread ?? []).map((part) => partNames[part]).join(t`、`)
+  const unread = (result.exchangeUnread ?? []).map((part) => partNames[part]).join(t`、`)
   const parts = [
     [count('failed'), t`撤失败 ${count('failed')}`],
     [count('pending'), t`待确认 ${count('pending')}`],
@@ -323,9 +328,9 @@ function Steps({
           {t`${plural(closing, { one: '撤掉的单里有 # 张和仓位方向相反、没勾只减仓：当止盈挂的话，现在没有了', other: '撤掉的单里有 # 张和仓位方向相反、没勾只减仓：当止盈挂的话，现在没有了' })}`}
         </Step>
       )}
-      {result.okxUnconfirmed && (
+      {result.exchangeUnconfirmed && (
         <Step tone="bad" name={t`交易所核对`}>
-          {unread ? t`没能从 OKX 确认：${unread}没读到，请到交易所看` : t`没能从 OKX 确认，请到交易所看`}
+          {unread ? t`没能从交易所确认：${unread}没读到，请到交易所看` : t`没能从交易所确认，请到交易所看`}
         </Step>
       )}
     </ul>

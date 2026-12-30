@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { catalog, inspect } from './decisions/catalog.mjs'
-import { context } from './decisions/context.mjs'
+import { context, referenceTask } from './decisions/context.mjs'
+import { existing } from './decisions/existing.mjs'
 import { mainRemoteRef, parseRemotes } from './quick-related.mjs'
 
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' })
@@ -75,7 +77,8 @@ async function main() {
     console.log('已检查代码归属与可静态判定的 ADR 边界，行为与交付仍需验证。')
     return
   }
-  const tasks = [...positionals, values.task]
+  const manual = [...positionals, values.task].filter(Boolean).join('\n')
+  const tasks = [manual]
   if (values.start) {
     const branch = git('-C', values.worktree ?? '.', 'branch', '--show-current').trim()
     const number = /^(?:agent|codex|feat|fix|chore|docs|test)\/(\d+)(?:-|$)/.exec(branch)?.[1]
@@ -114,7 +117,20 @@ async function main() {
       console.warn('未安装分析依赖，只查路径和流程。提交与门禁需要 pnpm install。')
     }
   }
-  console.log(context(repo, tasks.join('\n'), related))
+  const task = tasks.join('\n')
+  let referenceTree
+  if (referenceTask(task)) {
+    try {
+      referenceTree = JSON.parse(
+        readFileSync(resolve(values.worktree ?? '.', '.design-pipeline/reference-features/feature-tree.json'), 'utf8'),
+      )
+    } catch {
+      // Optional local discovery output. A missing or corrupt tree must not stop other decisions.
+    }
+  }
+  console.log(context(repo, task, related, referenceTree))
+  const have = existing(tasks.filter(Boolean).join('\n'), values.worktree, undefined, manual)
+  if (have) console.log(`\n${have}`)
 }
 
 try {

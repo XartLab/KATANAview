@@ -15,6 +15,7 @@ import { createReplayRegistry, type ServiceClock } from './clock.ts'
 import { createMemoryTransport, type MemoryTransport } from './memory-link.ts'
 import { CAPABILITY_IDS, type CapabilityId, type SourceInfo } from './protocol.ts'
 import type { Text } from './message.ts'
+import type { Role } from './trading.ts'
 import { createRemoteSource, type RemoteOptions } from './remote.ts'
 import { createChannelServer, type ChannelServer } from './serve.ts'
 import type { RemoteSource, ServedFeed, ServedSource } from './source.ts'
@@ -139,6 +140,10 @@ export function createHarness(
     directoryError?: Error
     /** 为真时 query 能力声明回放里也出表（模拟行情那样）；默认不声明（币安、OKX 那样只有行情能回放）。 */
     replayDatasets?: boolean
+    /** 这条连接的角色（默认 ui）。 */
+    role?: Role
+    /** 给了：数据源的 K 线换成它包过的这一个。 */
+    feed?: (feed: ServedFeed) => ServedFeed
     /** 时钟从这一刻起（默认 START）。A 股的逐笔委托要开市时刻。 */
     start?: number
   } = {},
@@ -155,7 +160,7 @@ export function createHarness(
     createChannelServer({
       version: 'test',
       // 这一侧是界面（ui 角色）：account.watch 只给 ui（#424）
-      role: 'ui',
+      role: options.role ?? 'ui',
       clock,
       replays,
       sources: { list: () => [info], subscribe: () => () => {} },
@@ -164,6 +169,7 @@ export function createHarness(
         let source = cache.get(at)
         if (!source) {
           source = options.account ? { ...sim(at), account: options.account } : sim(at)
+          if (options.feed) source = { ...source, feed: options.feed(source.feed!) }
           const directoryError = options.directoryError
           if (directoryError)
             source = {

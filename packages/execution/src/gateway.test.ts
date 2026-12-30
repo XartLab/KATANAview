@@ -697,7 +697,7 @@ describe('账户权威与场所', () => {
     expect(gateway.place(limit(account, 'buy', '1', '100', { venue: 'replay' }), 'ui')).toMatchObject({ ok: true })
 
     // 实盘账户（别的适配器建的）：回放场所不接
-    const other = ledger.claimAdapter('binance')
+    const other = ledger.claimAdapter('elsewhere')
     const live = other({
       type: 'account.create',
       name: '实盘',

@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vite-plus/test'
 import { catalog, inspect } from './decisions/catalog.mjs'
-import { context, affectedTests } from './decisions/context.mjs'
+import { context, affectedTests, referenceHints } from './decisions/context.mjs'
 import { initRepo, removeDir, run, tempDir, write } from './merge/repo-fixture.ts'
 
 const read = (file: string) => readFileSync(file, 'utf8')
@@ -103,5 +103,37 @@ describe('规则来源不能悄悄失效', () => {
         f === 'package.json' ? s.replace(/(KatanaUI\.git#)[^&]+(&path:packages\/react)/, '$1wrong$2') : s,
       ).join(),
     ).toContain('react')
+  })
+})
+
+describe('参考产品入口发现（design-pipeline#566）', () => {
+  it('从官网入口给出功能树与程序化验收路径，避免先凭关键词开发', () => {
+    const result = query('对齐 Talos 的组合风险，从官网找子功能和联动')
+    for (const key of [
+      'reference features --url',
+      'feature-tree.md',
+      'capture-interaction.cjs',
+      '已有工单',
+      'A 股与 Crypto',
+    ]) {
+      expect(result).toContain(key)
+    }
+    expect(query('修正面板间距')).not.toContain('reference features --url')
+  })
+
+  it('只从同一站的已读树选节点，候选仍未验证', () => {
+    const tree = {
+      schema: 'design-pipeline.feature-tree.v1',
+      entry: 'https://example.com/',
+      products: [
+        {
+          id: 'products/risk',
+          title: 'Risk management',
+          sections: [{ id: 'products/risk/limits', title: 'Risk limits' }],
+        },
+      ],
+    }
+    expect(referenceHints('对齐 Example Risk limits', tree).join('\n')).toContain('products/risk/limits')
+    expect(referenceHints('对齐 https://other.com/ Risk limits', tree).join('\n')).not.toContain('products/risk/limits')
   })
 })

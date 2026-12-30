@@ -1088,3 +1088,15 @@
   background: var(--div-neg-100);
   color: var(--div-neg-safe);
 }
+
+/* 对话框里的菜单外壳进了顶层（DialogMenuContent）：去掉浏览器给 popover 的居中、边框、底色，位置仍由菜单自己算。 */
+.kc-dialog-menu {
+  right: auto;
+  bottom: auto;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: none;
+  color: inherit;
+}

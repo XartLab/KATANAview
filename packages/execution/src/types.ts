@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import type {
   Account,
+  AutoStop,
+  ExitMark,
   AccountSource,
   Dec,
+  InstrumentSpec,
   MarginMode,
   Order,
   OrderState,
@@ -14,6 +17,7 @@ import type {
 } from '@katanaview/ledger'
 import type { JudgePrices } from './judge-price.ts'
 import type { MarkSource } from './margin.ts'
+import type { Amendment, BracketChange, Checked } from './order-rules.ts'
 
 // Execution Gateway 与场所（venue）的公共类型（决策记录 0016）。
 
@@ -36,6 +40,7 @@ export type OrderRequest = {
    */
   takeProfit?: string | null
   stopLoss?: string | null
+  autoStop?: AutoStop | undefined
   /** 止盈、止损的触发价看哪种价（场所有哪几种见 Venue.triggerPxTypes）；不给是最新价。 */
   takeProfitTrigger?: TriggerPxType | null
   stopLossTrigger?: TriggerPxType | null
@@ -95,13 +100,21 @@ export type GatewayResult =
   | {
       ok: true
       message?: Message
+      pending?: true
       id?: string
       ids?: string[]
       /** 全撤（order.cancelAll）：已撤、发给交易所还没确认、没撤成、锁着时留下的保护单，各几张。 */
       counts?: { canceled: number; requested: number; failed: number; kept: number }
     }
   /** ids：几份仓位只办成一部分时，已经发出去的那几张。 */
-  | { ok: false; message: Message; code: RejectCode; rule?: string; ids?: string[] }
+  | {
+      ok: false
+      message: Message
+      code: RejectCode
+      rule?: string
+      ids?: string[]
+      partial?: { live: string[]; unknown: string[]; unrestored: string[] }
+    }
 
 export const reject = (code: RejectCode, message: Message, rule?: string): Extract<GatewayResult, { ok: false }> =>
   rule === undefined ? { ok: false, code, message } : { ok: false, code, message, rule }
@@ -298,6 +311,7 @@ export type VenueOrderChange = {
   price?: string | null
   stopPrice?: string | null
   triggerPxType?: TriggerPxType
+  exit?: ExitMark
   /** 交易所给的委托号（场所收到交易所的回执时带上）。 */
   exchangeOrderId?: string
   /** 改价以后重新排队的时刻（只有回放给，见 Order.activeFrom）。 */
@@ -322,6 +336,11 @@ export type VenueUpdate = {
   tradesRecorded?: true
   unverified?: string[]
   settled?: string[]
+  /** 自动改单已确认或核实完毕。 */
+  amended?: string[]
+  /** 没改成（被拒，或核实后没生效）的改单和已确认结果的原生括号修改，均用入场单或独立单编号。 */
+  amendRejected?: string
+  bracketSettled?: string
   /** 撤单没成的原因：live 是查过了确实还挂着，不写是不知道还在不在、或者不是我们撤掉的。交易所说已经成交的不算，等它的回报。 */
   cancelFailed?: { orderId: string; why: string; live?: boolean }[]
   /** 我们发的撤单成了，又查过一次：交易所说这些单确实撤掉了，没有触发、一点没成交。 */
@@ -375,7 +394,7 @@ export type PaperFeed = {
 
 /**
  * 模拟盘的 A 股规则与品种归属（规则表在市场包，执行包不引它，所以由服务交进来）。
- * ashare：A 股账户下单前要的情形（held、fills、pendingSells 由场所按台账与挂单交进来，可卖由服务用台账包的 sellableOfTrades 算，
+ * ashare：A 股账户下单前要的情形（held、fills、reserved 由场所按台账与挂单交进来，可卖由服务用台账包的 sellableOfTrades 算，
  * 跟仓位表读同一个函数）；拿不到（行情还没到）返回原因。
  * sealed：这个价上品种是不是封在涨停（买单只排队）或跌停（卖单只排队）；不是 A 股、没有涨跌停是 null。
  * market：这个品种属于哪个市场，认不得是 null（账户只能交易自己市场的品种）。
@@ -386,10 +405,11 @@ export type PaperRules = {
     instrument: string
     now: number
     held: number
+    needLimits?: boolean
     /** 这个账户在这个品种上的全部成交，按先后排好（批次按买入交易日记、卖出按 FIFO 消耗）。 */
     fills: readonly SellableTrade[]
     /** 还挂着的卖单的未成交数量。 */
-    pendingSells: readonly string[]
+    reserved: string
   }) => { ok: true; context: AshareContext } | { ok: false; code: RejectCode; message: Message }
   /**
    * now 那个交易日能卖的数量（T+1：当天买的不算，不减挂单占用）；没有这条限制是 null。
@@ -426,6 +446,8 @@ export type VenueLookup = {
   account: (accountId: string) => Account | undefined
   /** 这个账户里还没结束的委托（场所对账、重连后核实用）。 */
   liveOrders: (accountId: string) => Order[]
+  /** 计算挂卖占用时还要读取已结束的买单和部分成交后撤销的腿。 */
+  ordersOf: (accountId: string) => Order[]
   /** 括号单的出场单：同一张入场单挂出来的全部止盈止损子单，含已结束的（传其中任何一张的号）；不是括号单的子单是空数组。 */
   legsOf: (orderId: string) => Order[]
   /** 待核实的委托（发出后没收到回话、还没结束），所有账户；重启后留下的与这次运行里超时的都在。 */
@@ -436,7 +458,7 @@ export type VenueLookup = {
 export type VenueFactory = (lookup: VenueLookup) => Venue
 
 /**
- * A 股规则判断要的当时情形（#1697）：场所按（账户、品种）给，规则判断在网关里（ashare-rules.ts）。
+ * 场所提供 A 股规则所需的情形，网关统一交给 order-rules.ts 判断。
  * 规则表在市场包（rules-cn.ts，出处写在那里），执行包不引市场包，所以由服务里的场所把用到的几项交进来。
  */
 export type AshareContext = {
@@ -454,6 +476,8 @@ export type AshareContext = {
   localOrders?: boolean
   /** 账户在这个品种上的持仓与可用数量（T+1 下当天买入的不在可用里；已经挂着的卖单占的量也扣掉）。 */
   held: string
+  /** 其他有效挂卖的待成交量，不含今日买入的交收限制。 */
+  reserved: string
   sellable: string
 }
 
@@ -498,13 +522,7 @@ export type Venue = {
    * 改随入场单挂在交易所侧的那一对止盈止损（OKX amend-order 的 attachAlgoOrds）：给价是加或改那一边，null 是删那一边，不给不动。
    * 只对下单时就带了 bracket 的入场单可用（OKX 51538：下单时没带 attachAlgoOrds 的单不能再带），没带过的网关代管。
    */
-  amendBracket?: (
-    entryId: string,
-    legs: {
-      takeProfit?: { id: string; price: string; triggerPxType?: TriggerPxType } | null
-      stopLoss?: { id: string; stopPrice: string; triggerPxType?: TriggerPxType } | null
-    },
-  ) => VenueResult & { update?: VenueUpdate }
+  amendBracket?: (entryId: string, legs: Checked<BracketChange, 'bracket'>) => VenueResult & { update?: VenueUpdate }
   /** 这个账户现在能不能在这里下单；不能返回原因（来源对不上、绑定的回放已经结束……）。 */
   check: (account: Account) => { ok: true } | { ok: false; code: RejectCode; message: Message }
   /** 场所的当前时刻（毫秒）；没有返回 null。 */
@@ -516,7 +534,10 @@ export type Venue = {
   validate?: (
     order: { instrument: string; side: Side; type: OrderType; qty: string; price: string | null; tif: Tif },
     account: Account,
+    amendment?: { quantityChanged: boolean },
   ) => { ok: true } | { ok: false; code: RejectCode; message: Message }
+  /** 这个账户自己的数量步长与最小量（基础币）：同一个品种，交易所的模拟盘与实盘可以不同（#3546）。不给或 null 就用台账里那份。 */
+  lot?: (account: Account, instrument: string) => Pick<InstrumentSpec, 'qtyStep' | 'minQty'> | null
   /**
    * A 股通道（#1697）：给下单前的 A 股规则判断要的情形。不给就不判（回放、OKX）。
    * 拿不到（涨跌停价还没取到、品种不认得）返回原因，网关拒单并说明，不猜。
@@ -528,18 +549,27 @@ export type Venue = {
     tif?: Tif,
     /** 不算进可卖占用的挂单：平仓时仓位自己的止盈止损（平掉以后才撤）。 */
     exempt?: ReadonlySet<string>,
+    needLimits?: boolean,
   ) => { ok: true; context: AshareContext | null } | { ok: false; code: RejectCode; message: Message }
   configure: (accountId: string, config: AccountVenueConfig) => void
-  submit: (order: VenueOrderIn, account: Account) => VenueResult
-  amend: (
-    orderId: string,
-    patch: { qty?: string; price?: string; stopPrice?: string; triggerPxType?: TriggerPxType },
-  ) => VenueResult & { update?: VenueUpdate }
+  /** 场所不接受独立保护腿之间的二选一联动时，预检直接返回该原因。 */
+  readonly unsupportedOcoLink?: Message
+  /**
+   * 这个品种不能随单带止盈止损、也不能同时挂一对：返回原因，能就是 null。
+   * 币安现货是这样：手续费从买到的币里扣，按成交量挂的卖单不够卖；一对各冻结一份余额，也挂不上第二张。
+   */
+  readonly noLinkedExits?: (instrument: string) => Message | null
+  submit: (order: Checked<VenueOrderIn, 'submit'>, account: Account) => VenueResult
+  /** 这张算法单是否正在改价或核实回执（包括同组另一条腿）。 */
+  amending?: (orderId: string) => boolean
+  amend: (orderId: string, patch: Checked<Amendment, 'amend'>) => VenueResult & { update?: VenueUpdate }
+  /** 本机同步操作的撤销日志。结束前不接收撮合回报。 */
+  beginPlan?: () => (commit: boolean) => void
   cancel: (orderId: string, why?: string) => (VenueResult & { update?: VenueUpdate }) | null
   /** 场所是否认得这张委托（刷新页面后上一段留在台账里的挂单它不认得）。 */
   knows: (orderId: string) => boolean
   /** 把一段留在台账里的挂单接回场所（账户已经绑到现在这一段回放上）；之后的逐笔才参与，按原来的先后排队。 */
-  restore: (orders: VenueRestoreIn[], account: Account) => VenueResult
+  restore: (orders: Checked<VenueRestoreIn[], 'restore'>, account: Account) => VenueResult
   /** 这个账户绑的那一段回放，场所最后见到的逐笔的时刻；没见过是 null。 */
   lastTime: (account: Account) => number | null
   /** 开始收这个品种的逐笔（没有委托也收），最新价和场所时刻才跟着走；重复调用无妨。 */
@@ -551,7 +581,14 @@ export type Venue = {
   /** 判强平用的价（#3260），跟上面显示的不是一回事；没有就先不判。 */
   judgedPrice?: (account: Account, instrument: string) => { mark: string | null; markSource: MarkSource }
   /** 有品种的价变了（这一批成交已经报过以后才通知）；返回取消订阅函数。 */
-  onPrice?: (listener: (instrument: string) => void) => () => void
+  onPrice?: (
+    listener: (
+      instrument: string,
+      prices: { last: string | null; mark: string | null },
+      /** 这份价归哪些账户用（模拟盘和实盘各有各的价）；不给就是都归。 */
+      applies?: (account: Account) => boolean,
+    ) => void,
+  ) => () => void
   /**
    * 到达价用的行情快照（#1992）：每一种价各带自己的数据时间戳（收到的时刻，毫秒）；没有的是 null。
    * 与 lastPrice 分开：lastPrice 是风控与保证金估算用的参考价（交易所场所可以是标记价），到达价要如实说是哪一种价。

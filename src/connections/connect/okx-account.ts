@@ -34,6 +34,8 @@ const EMPTY: OkxAccountView = { state: null, live: false }
 export function createOkxAccountStore(
   sources: Pick<ServiceSources, 'subscribe' | 'account'>,
   id: string = OKX_SERVICE_SOURCE,
+  /** 同时连着几个账户时看哪个连接的；不给就是服务合起来的那一份（只连一个时就是它）。 */
+  connection?: string,
 ): OkxAccountStore {
   let view: OkxAccountView = EMPTY
   const listeners = new Set<() => void>()
@@ -69,6 +71,7 @@ export function createOkxAccountStore(
       (live, message) => {
         publish({ state: view.state, live, ...(message === undefined ? {} : { message }) })
       },
+      connection,
     )
   }
 

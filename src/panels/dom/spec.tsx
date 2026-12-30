@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { exitField } from '../ledger-tables/panel-exits'
 import { BOOK_TEXT } from '../kit/market/book-defaults'
 import { msg, t } from '@lingui/core/macro'
 import { AlignCenter, Eraser, LayoutGrid, Settings } from 'lucide-react'
@@ -210,6 +211,7 @@ const fields: FieldSpec[] = [
       context: 'tooltip',
     }),
   },
+  exitField('trades'),
   confirmAboveField('trades'),
   ...signalFields,
   {
@@ -367,12 +369,33 @@ const clearTrades = (id: string) => domViews.get(id)?.clearTrades()
 
 function DomActions({ ctx }: { ctx: PanelContext }) {
   const aggregate = useContext(BookVenues) !== null
-  return <DropdownTool title={t`DOM 交易与清理`} label={t`交易`} entries={domMenu(ctx, aggregate)} />
+  return <DropdownTool title={t`DOM 交易与清理`} label={t`操作`} entries={domMenu(ctx, aggregate)} />
+}
+
+const toggleTrade = (ctx: PanelContext) =>
+  ctx.dispatch({ type: 'set', key: 'tradeBar', value: ctx.settings.tradeBar !== true })
+function DomTrading({ ctx }: { ctx: PanelContext }) {
+  // 多所聚合的盘口只读，不给下单开关
+  if (useContext(BookVenues) !== null) return null
+  return (
+    <ToolButton
+      label={t`点击下单`}
+      pressed={ctx.settings.tradeBar === true}
+      onClick={() => toggleTrade(ctx)}
+    >{t`点击下单`}</ToolButton>
+  )
 }
 
 const tools: ToolSpec[] = [
   groupTool,
   symbolTool,
+  {
+    id: 'domTrading',
+    label: msg`点击下单`,
+    side: 'left',
+    render: (ctx) => <DomTrading ctx={ctx} />,
+    menu: (ctx) => ({ type: 'item', label: t`点击下单`, onSelect: () => toggleTrade(ctx) }),
+  },
   {
     id: 'domActions',
     label: msg`DOM 交易与清理`,

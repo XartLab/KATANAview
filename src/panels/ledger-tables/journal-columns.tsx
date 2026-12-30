@@ -13,7 +13,7 @@ import {
 import { msg, t } from '@lingui/core/macro'
 import type { DataColumn, Tone } from '../kit/table/DataTable'
 import type { ColumnSpec } from '../kit/types'
-import { orderColumnSpecs, orderColumns } from './orders-columns'
+import { plainOrderColumnSpecs as orderColumnSpecs, plainOrderColumns as orderColumns } from './orders-columns'
 import { tradeColumnSpecs, tradeColumns } from './trades-columns'
 import { instrumentCode, type TradeTableRow } from './ledger-view'
 import type { DisplayZone } from '../../time/zone'

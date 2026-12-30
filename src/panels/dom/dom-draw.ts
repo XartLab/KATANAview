@@ -9,7 +9,7 @@ import type { DomSignalRow } from './dom-signals'
 import type { domGrid } from './dom-layout'
 import type { ColumnState, Settings } from '../kit/types'
 import { formatAmount, formatDelta, heat, type AmountFormat, type DomRow, type FlowMode } from '../kit/market/dom-model'
-import { CANCEL_ZONE } from './dom-orders'
+import { CANCEL_ZONE } from '../ledger-tables/click-orders'
 import { levelPnl, positionIndex, type DomPosition } from './dom-position'
 
 // 市场深度的画法：Canvas2D，一次把看得见的行画完。版式照 OpenMarket 的 Order Book DOM 截图（2026-10-06 读自其用户指南）：

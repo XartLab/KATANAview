@@ -8,6 +8,7 @@
  */
 import { t } from '@lingui/core/macro'
 import {
+  allowsExactClose,
   dec,
   formatPrice,
   formatQty,
@@ -22,6 +23,7 @@ import {
 } from '@katanaview/ledger'
 import type { OrderRequest, Tif } from '../../execution/client'
 import { textOf } from '../../i18n/text'
+import { resolveRule, type AutoRule } from '../ledger-tables/auto-rule'
 import { entryOf, feeOf, planOf, ticketRequest, type TicketDraft } from '../kit/order/order-ticket-model'
 import {
   exitPriceAt,
@@ -53,6 +55,7 @@ export interface TicketLegContext {
   readonly triggerTypes: readonly TriggerPxType[]
   readonly exitsOk: boolean
   readonly exitsOn: boolean
+  readonly autoStop?: AutoRule | undefined
   readonly closing: boolean
   readonly reducing: boolean
   readonly margin: boolean
@@ -60,6 +63,7 @@ export interface TicketLegContext {
   readonly faceValue: string | null
   readonly contractIsRequestUnit: boolean
   readonly qtyStep: string
+  readonly minQty?: string
   readonly qtyPlaces: number | null
   readonly leverage: number | null
   readonly held: Dec | null
@@ -129,7 +133,10 @@ export function computeTicketLeg(ctx: TicketLegContext, side: Side): TicketLeg {
   const withExits = !ctx.reducing && ctx.exitsOk && ctx.exitsOn
   const takeProfit = withExits ? exitPrice('takeProfit') : ''
   const stopLoss = withExits ? exitPrice('stopLoss') : ''
+  const canClose = closable(side, ctx.held)
   const basis: QtyBasis = {
+    minQty: ctx.minQty,
+    sellHolding: allowsExactClose(ctx.account, side, ctx.reducing, ctx.margin) ? canClose : undefined,
     contractSize: ctx.contractSize,
     faceValue: ctx.faceValue,
     margin: ctx.margin,
@@ -137,7 +144,6 @@ export function computeTicketLeg(ctx: TicketLegContext, side: Side): TicketLeg {
     leverage: ctx.leverage,
     stopLoss: withExits && stopLoss.trim() !== '' ? stopLoss : null,
   }
-  const canClose = closable(side, ctx.held)
   let qty: string
   if (ctx.refill) qty = ''
   else if (ctx.closing) {
@@ -154,10 +160,16 @@ export function computeTicketLeg(ctx: TicketLegContext, side: Side): TicketLeg {
           : (placed?.toFixed() ?? '')
   }
 
+  // 金额要按这一边的数量换成跳数
+  const rule =
+    withExits && ctx.autoStop
+      ? resolveRule(ctx.autoStop, parseDec(qty)?.times(ctx.contractSize).toFixed() ?? '', ctx.tick)
+      : undefined
   const draft: TicketDraft = {
     side,
     type: ctx.type,
     qty,
+    ...(rule ? { autoStop: rule } : {}),
     tif: ctx.tif,
     price,
     stopPrice,
@@ -168,7 +180,10 @@ export function computeTicketLeg(ctx: TicketLegContext, side: Side): TicketLeg {
     ocoGroupId: ctx.ocoGroupId ?? null,
     closeOnTrigger: ctx.closeOnTrigger === true,
   }
-  const made = ticketRequest(ctx.account.id, ctx.instrument, draft)
+  const made =
+    rule === null || (rule && stopLoss.trim() === '')
+      ? t`请检查止损价，和自动保本、移动止损填的数`
+      : ticketRequest(ctx.account.id, ctx.instrument, draft)
   const request = typeof made === 'string' || !ctx.reducing ? made : { ...made, reduceOnly: true }
   const quantity = parseDec(qty.trim())
   const notional = entry && quantity ? entry.times(quantity).times(dec(ctx.contractSize)) : null
@@ -209,12 +224,12 @@ export function computeTicketLeg(ctx: TicketLegContext, side: Side): TicketLeg {
       ? t`检查止盈止损价格或跳数`
       : plan.reward?.lte(0) === true
         ? side === 'buy'
-          ? t`止盈要高于入场价`
-          : t`止盈要低于入场价`
+          ? t`止盈会立刻触发，须高于入场价`
+          : t`止盈会立刻触发，须低于入场价`
         : plan.risk?.lte(0) === true
           ? side === 'buy'
-            ? t`止损要低于入场价`
-            : t`止损要高于入场价`
+            ? t`止损会立刻触发，须低于入场价`
+            : t`止损会立刻触发，须高于入场价`
           : null
 
   const short = ctx.reducing ? reduceBlock(canClose, quantity) : null

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 /* oxlint-disable katana-i18n/no-cjk-literal -- 命令被拒、没连上时的回执文字，和服务回的拒绝说明同一类（服务那边的原文也是中文、不随界面语言变），由调用处原样显示 */
+import { isDirectExchange } from '@katanaview/ledger'
 import { createStore } from '@tanstack/react-store'
 import { request } from '@katanaview/market/wire/remote'
 import { WireError } from '@katanaview/market/wire/protocol'
@@ -209,6 +210,7 @@ export type ExecutionClientDeps = {
 export type LegsInput = {
   takeProfit?: string | null
   stopLoss?: string | null
+  autoStop?: import('@katanaview/ledger').AutoStop | null
   takeProfitTrigger?: TriggerPxType
   stopLossTrigger?: TriggerPxType
 }
@@ -709,12 +711,12 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
     })
 
   /**
-   * OKX 账户的平仓带上人看到的那几份（全仓 / 逐仓、方向、数量），服务照这些发，对不上就不发；
+   * 交易所账户的平仓带上人看到的那几份（全仓 / 逐仓、方向、数量），服务照这些发，对不上就不发；
    * 交易所那边的编号也带上，服务的存储读不出来时还找得到账户。
    */
   const closeWhat = (accountId: string, instrument: string, what: CloseWhat = {}) => {
     const account = accountOf(accountId)
-    if (account?.external?.provider !== 'okx') return {}
+    if (!account?.external || !isDirectExchange(account.external.provider)) return {}
     const seen = positions(accountId)
       .filter((row) => row.instrument === instrument && !dec(row.qty).isZero())
       .map((row) => ({ mode: row.mode ?? 'cross', leg: row.leg, seen: row.qty }))
@@ -864,7 +866,7 @@ export function createExecutionClient(deps: ExecutionClientDeps) {
     setMarginMode: (account: string, instrument: string, mode: 'cross' | 'isolated') =>
       command('margin.set', { change: { kind: 'mode', account, instrument, mode } }),
     openReplayAccount: (input: ReplayAccountInput) => command('account.replay.open', { input }),
-    /** 开模拟盘账户（#1108）。 */
+    /** 开本机模拟账户（#1108）。 */
     openPaperAccount: (input: PaperAccountInput) => command('account.paper.open', { input }),
     /** 重置模拟盘账户：挂单撤掉，持仓与成交清空，资金回初始。 */
     resetPaperAccount: (account: string) => command('account.paper.reset', { account }),

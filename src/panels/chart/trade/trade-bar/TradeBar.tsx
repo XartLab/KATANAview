@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useLingui } from '@lingui/react/macro'
 import { Tooltip } from '../../../../ui/Tooltip'
+import { Checkbox } from '../../../../ui/Checkbox'
+import { AccountBadge } from '../../../ledger-tables/AccountBadge'
 import { tradeSideLabel } from '../trade-qty'
 import type { TradeBarProps, TradeSide } from './trade-bar-contract'
 import { TradeQty } from './TradeQty'
@@ -9,7 +11,18 @@ import { TradeQty } from './TradeQty'
 // 中间一个不带框的数量（TradeQty）、实色的买入块；悬停写「市价买 0.01」与快捷键 Shift+B / Shift+S。
 // 颜色用我们的买卖语义（买蓝卖橙，--bid / --ask，不跟涨跌颜色设置），不照抄 TradingView 的红蓝。被拒的原因写在条的右边。
 
-export function TradeBar({ label, prices, qty: amount, blocked, sellBlocked, locked, note, onTrade }: TradeBarProps) {
+export function TradeBar({
+  label,
+  account,
+  prices,
+  qty: amount,
+  blocked,
+  sellBlocked,
+  locked,
+  note,
+  onTrade,
+  clickTrading,
+}: TradeBarProps) {
   const { t } = useLingui()
   const qty = amount.stored || amount.fallback
   const tile = (side: TradeSide) => {
@@ -44,6 +57,12 @@ export function TradeBar({ label, prices, qty: amount, blocked, sellBlocked, loc
       {tile('sell')}
       <TradeQty {...amount} />
       {tile('buy')}
+      {account && (
+        <span className="kc-trade-note" title={label}>
+          <AccountBadge source={account.source} stale={false} /> {account.name}
+        </span>
+      )}
+      {clickTrading && <Checkbox {...clickTrading}>{t`图上点击下单`}</Checkbox>}
       {note && (
         <span className="kc-trade-note" role="status">
           {note}

@@ -4,13 +4,15 @@ import { PnlText } from '@katana-ui/react/quotes'
 import { createChart, type ChartApi } from '@katanaview/chart'
 import { useLingui } from '@lingui/react/macro'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useThemeRevision } from '../../../styles/appearance'
 import { zoneShort } from '../../../time/zone'
 import { Button } from '../../../ui/Button'
 import type { TradeFocus } from '../../kit/order/trade-focus'
 import type { PanelContext } from '../../kit/types'
 import { backtestArrow } from '../indicators/strategy-overlay'
 import { protectionRails, railLayer } from '../indicators/protection-rails'
-import { token } from '../appearance/css-token'
+import { candleColors } from '../appearance/canvas-appearance'
+import { chartColors } from '../appearance/css-token'
 import { priceText } from '../trade/trade-overlay'
 import { clockText } from './replay'
 import { replayFrame, tradeReplay, STEP_MS, TRADE_SPEEDS, type ReplayTrade } from './trade-replay'
@@ -40,6 +42,7 @@ function Player({ ctx, api, focus, onClose }: Props) {
   const [speed, setSpeed] = useState(1)
   const host = useRef<HTMLDivElement>(null)
   const chart = useRef<ChartApi | null>(null)
+  const themeRevision = useThemeRevision()
   const { precision, timeZone: zone } = api.options()
   const frame = useMemo(() => replay && replayFrame(replay, step, precision), [replay, step, precision])
   const end = replay?.end ?? 0
@@ -81,6 +84,11 @@ function Player({ ctx, api, focus, onClose }: Props) {
 
   useLayoutEffect(() => {
     const view = chart.current
+    if (view) view.applyOptions({ colors: candleColors(ctx.settings, chartColors(view.element)) })
+  }, [api, replay, zone, ctx.settings, themeRevision])
+
+  useLayoutEffect(() => {
+    const view = chart.current
     if (!view || !frame || !replay) return
     view.mainSeries().setData(frame.bars)
     view.setVisibleLogicalRange(replay.range)
@@ -88,7 +96,7 @@ function Player({ ctx, api, focus, onClose }: Props) {
     const fills = frame.deferBar ? [] : frame.fills
     if (focus.runKey === 'journal') view.setFillMarkers(fills)
     else {
-      const colors = { up: token('--pnl-up-area', '#69aa77'), down: token('--pnl-down-area', '#cf4e5c') }
+      const colors = chartColors(view.element)
       view.setSeriesMarkers(
         fills.map((fill) => {
           const entry = fill.id === 'entry'
@@ -107,7 +115,7 @@ function Player({ ctx, api, focus, onClose }: Props) {
         if (rails.length) return view.attachPrimitive(railLayer(rails))
       }
     }
-  }, [api, frame, replay, zone, focus.runKey, trade, t])
+  }, [api, frame, replay, zone, focus.runKey, trade, t, themeRevision])
 
   return (
     <section

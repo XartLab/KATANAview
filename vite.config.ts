@@ -21,13 +21,14 @@ const ISOLATED = [
     'src/panels/loss-limits',
     'src/panels/risk-board',
   ].flatMap((dir) => [`${dir}/**/*.test.ts`, `${dir}/**/*.test.tsx`]),
-  // 图表面板里 vi.mock 的六个留在隔离项目（其中四个放进 shared 直接红，settings-adjust 跟着前面文件的顺序红；mock 与全局 document 的状态留给后面的文件），
+  // 图表面板里 vi.mock 的测试留在隔离项目（其中四个放进 shared 直接红，settings-adjust 跟着前面文件的顺序红；mock 与全局 document 的状态留给后面的文件），
   // 其余不隔离：隔离时每个文件重导一遍图表栈，25 个文件 56 s，不隔离 15 s（2026-12-20 实测）。
   'src/panels/chart/copy-price.test.ts',
   'src/panels/kit/market/follow-palette.test.ts',
   'src/panels/chart/settings-adjust.test.tsx',
   'src/panels/chart/hud/ChartStats.test.tsx',
   'src/panels/chart/trade/ChartTradeBar.test.tsx',
+  'src/panels/chart/trade/use-limit-lines.test.ts',
   'src/panels/chart/export-data.test.ts',
   'src/panels/chart/hud/legend-feed.test.ts',
   // workspace 与 shell 里只有这几个文件在共用 worker 里红（全局单例与 vi.mock 的状态），其余不隔离。
@@ -44,8 +45,13 @@ const ISOLATED = [
   'src/panels/watchlist/WatchlistBody.test.tsx',
   // 监控页 vi.mock 了 use-monitor 与 use-ledger：RunCenterBody.test 先在共用 worker 里加载了真模块时 mock 不生效（#3035 改了运行中心的引入后文件次序变了，两条红）。
   'src/panels/run-center/MonitorView.test.tsx',
+  // 两个确认框测试对 ConsoleDialog 的渲染方式不同，不能共享模块缓存。
+  'src/panels/run-center/run-center-instances.test.tsx',
+  'src/panels/run-center/attention.test.tsx',
   // Agent 的品种搜索与 K 线（#3105）vi.mock 了 service-sources 换成模拟行情的链路：gate.test 先在共用 worker 里加载了真模块时 mock 不生效（本机实测同跑两条红）。
   'src/agent/market.test.ts',
+  // All Prices 的工作区验收也替换 service-sources，同样需要独立模块缓存。
+  'src/agent/all-prices-acceptance.test.ts',
 ]
 // 计时门限的性能测试：门限按安静机器上的热读定（见各文件开头），跟其余几百个文件并发跑时会被抢 CPU。
 // 2026-11-10 在 16 核机器上实测 read-perf 整段读中位数：单独跑 36 ms，全量并发跑 100.7 ms；CI 上 144.6 ms 超 135 ms 门限（run 42687166369）。
@@ -139,7 +145,7 @@ export default defineConfig({
     setupFiles: ['scripts/test-html-element.ts', 'src/i18n/test-locale.ts'],
     // 断言里的时刻按 UTC 写（CI 的 Linux 机器就是 UTC）；本机在别的时区会红，固定下来。
     // 外面环境里设的引擎地址不带进测试：要连引擎的用例自己给地址。
-    env: { TZ: 'UTC', KATANA_ENGINE_URL: 'off', ...(TEST_TMPDIR && { TMPDIR: TEST_TMPDIR }) },
+    env: { TZ: 'UTC', KATANA_ENGINE_URL: 'off', KATANA_TDX_ROOTS: '', ...(TEST_TMPDIR && { TMPDIR: TEST_TMPDIR }) },
     // 单测分两个 project（#1008）：shared 不隔离（同一个 worker 里的文件共用已加载的模块，省掉重复求值），
     // isolated 每个文件各用一个全新的环境。ISOLATED 里的文件靠模块级单例、vi.mock、定时器或端口，在共用 worker 里会被别的文件的状态带红。
     projects: [

@@ -128,7 +128,7 @@ describe('委托线', () => {
         accounts: [{ id: account, source, archivedAt: null }],
         account: ALL_ACCOUNTS,
         editable: new Set(editable ? [account] : []),
-        paperProtection: { accountId: owner, project: () => ({ text: '+50', tone: 'up' }) },
+        levelProtection: { accountId: owner, project: () => ({ text: '+50', tone: 'up' }) },
         orders: ordersOf(ledger),
         trades: [],
         trips: [],
@@ -140,7 +140,9 @@ describe('委托线', () => {
       }).lines[0]
     expect(protection('paper', account)).toMatchObject({ draggable: true, body: '+50' })
     expect(protection('paper', 'other').draggable).toBe(false)
-    expect(protection('live', account).draggable).toBe(false)
+    // OKX 永续净持仓的保护单也能在图上拖
+    expect(protection('live', account).draggable).toBe(true)
+    expect(protection('live', 'other').draggable).toBe(false)
     expect(protection('paper', account, false).draggable).toBe(false)
     // 盈亏单位选「隐藏」：止盈止损线不写盈亏，退回数量
     const [hidden] = orderLines(ordersOf(ledger), PERP, () => ({ text: '', tone: null }))
@@ -508,7 +510,7 @@ describe('成交箭头', () => {
     fake.feed(PERP, [rawPrint(t(10), 100, 1), rawPrint(t(11), 101, 2)])
     await settle()
     const [marker] = planFillMarkers(tradesOf(ledger), PERP, 3, true)
-    expect(marker.text).toBe('买 3.000')
+    expect(marker.text).toBe('买 3')
     expect(positionLine({ qty: '0.15306608', avgPrice: '100', pnl: null }, { qtyPlaces: 3 })!.title).toBe('多 0.153')
     expect(positionLine({ qty: '-2000', avgPrice: '100', pnl: null }, { qtyPlaces: 0 })!.title).toBe('空 2,000')
   })

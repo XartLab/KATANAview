@@ -72,6 +72,20 @@ describe('OKX 账户回报：数量换成基础币', () => {
     expect(reportedOrder(order(), metas)).toMatchObject({ qty: '0.03', filledQty: '0.01', price: '60000' })
   })
 
+  it('面值 0.1：几张都换成干净的小数，尾差不进台账（带尾差会被步长检查拒掉，整笔成交漏记）', () => {
+    const tenth = new Map([[PERP, meta(PERP, { ctVal: 0.1 })]])
+    for (let size = 1; size <= 2000; size += 1) {
+      const exact = `${Math.floor(size / 10)}${size % 10 ? `.${size % 10}` : ''}`
+      expect(reportedFill(fill({ size }), tenth)?.qty).toBe(exact)
+      expect(reportedOrder(order({ size, filled: size }), tenth)).toMatchObject({ qty: exact, filledQty: exact })
+    }
+    // 全仓 3 张减逐仓 1 张：净数也不带尾差
+    expect(
+      reportedPositions({ positions: [position({ qty: 3 }), position({ id: 'P-2', qty: -1 })] } as never, tenth)
+        .positions,
+    ).toMatchObject([{ qty: '0.2' }])
+  })
+
   it('交易所给的强平价、保证金率、保证金、杠杆原样进台账，没给的是 null', () => {
     const books = (patch: Partial<AccountPosition>) =>
       reportedPositions({ positions: [position({ marginMode: 'cross', ...patch })] } as never, metas).books

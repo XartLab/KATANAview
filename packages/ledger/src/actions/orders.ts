@@ -30,7 +30,7 @@ import {
   newBatch,
   dead,
 } from './helpers.ts'
-import { freedOf, parseOrder } from './order-parse.ts'
+import { exitOf, freedOf, parseOrder } from './order-parse.ts'
 import { parseCashflow } from './cashflows.ts'
 
 /** 新挂、改条件和终态都不沿用旧触发。场所重复回报相同数量时保留触发。 */
@@ -172,6 +172,12 @@ export function updateOrders(
           },
         )
       next[field] = value
+    }
+    if (patch.exit !== undefined) {
+      const exit = exitOf(patch.exit)
+      if (!exit || exit.leg !== 'stopLoss' || next.exit?.leg !== exit.leg || next.exit.protection !== exit.protection)
+        return fail(/*i18n*/ { id: 'ledger.update.badExit', message: '止损规则无效' })
+      next.exit = exit
     }
     if (patch.triggerPxType !== undefined) {
       if (patch.triggerPxType !== null && !TRIGGER_PX_TYPES.includes(patch.triggerPxType as TriggerPxType))

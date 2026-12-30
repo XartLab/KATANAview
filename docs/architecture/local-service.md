@@ -405,7 +405,7 @@ OKX 数据源上加**只读**的模拟盘账户：余额、持仓、委托、成
 | 账户 | `account` 能力 | 已连接 | 没填密钥、保险箱用不了、被 OKX 拒绝：灰「未配置」并写原因；断线重连中：黄；读取出错：红 |
 | 能否下单 | `trading` 能力 | 这一版不会绿 | 账户只读：灰；账户连着但读到认不得的持仓模式：黄并写原因；账户断了：黄 |
 
-没填密钥时 `account` 是 `not_configured`（原因「还没填 OKX 模拟盘密钥」），行情不受影响；本机服务没连上或服务里没装 OKX 数据源时三盏都是灰的并说明哪一种。
+没填密钥时 `account` 是 `not_configured`（原因「还没填 OKX 的 Key」），行情不受影响；本机服务没连上或服务里没装 OKX 数据源时三盏都是灰的并说明哪一种。
 
 **线路**：`account.watch`（订阅，需要 `account` 能力，参数严格只有 `source`）先推 `snapshot`，之后推增量，断线时 `status` 报 `live: false`；能力不 `ok` 时回 `unsupported` 并带原因。
 前端 `createRemoteSource` 在 `account` 能力 `ok` 时才给数据源一个 `account` 通道；`ServiceSources.account(id)` 同此。事件里没有任何凭据。
@@ -420,6 +420,12 @@ OKX 数据源上加**只读**的模拟盘账户：余额、持仓、委托、成
 **连接列表在服务里（#1688，0037）**：连接对象（id、提供方、环境、名字、自动连接、`on`、手动断开、不保密的设置）存在服务，界面只读它、经它改；浏览器偏好里没有连接列表（存档结构直接换，不迁移）。HTTP `/connection-list`（`packages/service/src/connection-list.ts`，只给 `ui` 角色）：`GET` 全部；`PUT /<id>` 加或改（新连接默认断开，已有的只改名字与自动连接）；`POST /<id>/on {on}` 连上 / 断开（断开记手动；OKX 模拟盘同时连上 / 断开账户通道，先连先得）；`DELETE /<id>`；每个调用都回全部连接。`KATANA_DATA_DIR` 给了就落到 `connections.json`（原子写），没给只在内存；`on` 启动时不信存档，按自动连接与手动断开重算，并据此把账户通道接上。全新安装自带一行币安公开行情。每个调用方（main 与测试车道）各有一份，只有 main 落盘。保险箱里存着而列表里没有的 OKX 连接（旧版本留下的、文件丢了）列表时补一行，所以占着账户通道的连接永远在列表里、可断开可删除。界面一侧 `src/connections/connect/connection-registry.ts`（HTTP）与 `src/workspace/monitors/connection-sync.ts`（服务连上读一份；动作先在内存里改一份再按点的先后发给服务，发完用服务的回答整份换掉；服务没连上时列表是空的、`connectionAction` 直接说连不上服务：不在浏览器里另存一份）。
 
 **密钥怎么交给服务**：HTTP `/connections`（`credential-admin.ts`，每个连接一个保险箱名 `conn-<id>`：列、查、PUT 存（先向 OKX 验一次，验不过不存）、DELETE、POST `/connections/validate` 只验不存、POST `/connections/<id>/connect` 与 `/disconnect` 连上与断开账户通道（#1484：断开后不再用这个连接的密钥向交易所发请求，保险箱不动；存密钥本身不开通道；谁连着由连接列表的 `on` 驱动，见下一段，界面不再单独告诉它）；错误类见该文件头注释），**不走 WebSocket**——线上帧里没有放密钥的地方。过的关同别的接口（Host、Origin、Bearer），另外只给 `ui` 角色，`agent` 角色一律 403；PUT / DELETE 有 CORS 预检。
+
+**同时连几个账户**（`packages/service/src/exchanges/multi-account.ts`）：一个连接一份账户管理器实例，每份只看得见保险箱里自己那一把密钥，会话、重连、对账、错误互不影响；这一层按连接 id 管它们，各家通用。下单用的交易会话按 uid 加环境找，找不到就拒单，不用别的账户的。同一个交易所账户（同 uid、同环境）绑第二次，保存时拒收；保险箱里已经存重的，后连的那个不打开账户通道。`account.watch` 带 `connection` 只看那个连接；不带时，只连着一个就是它的整份，几个都连着时只给告警（余额、持仓不能相加冒充一个账户）。限频（https://www.okx.com/docs-v5/en/ ，2026-12-30 读）：私有 REST 按 User ID，公开 REST 按 IP，WebSocket 建连每秒 3 次按 IP，各账户的私有流建连在一处排队。
+
+**账户数据怎么对到连接**：持仓、委托、成交、权益都挂在台账账户上，账户号 `<provider>:<uid>:<env>` 带着 uid 和环境（委托、成交、由成交推出的持仓带 `accountId`，权益与余额在账户记录的 `venue` 里）；`account.watch` 的快照带 `config.uid` 与 `config.demo`。连接 id 只在一处对：`GET /connections` 的行给出 `id`、`uid`、`env`，前端的 `buildAccountOwners` 按账户号联表。不往台账的每条记录里存连接 id：连接可以删了重绑，uid 才是长期身份。外部下单告警带 `account`（账户号）。
+
+**没记 uid 的旧记录**：连上读到 uid 后补进保险箱的同一条记录，并重新查重（同一个账户归连接顺序靠前的那个，后面的关掉通道，在写台账之前）。保存新连接前，同环境的旧记录先向交易所确认一次 uid；确认不了照常保存，回答里带一句提醒。连接数和账户数没有上限；只有「密钥还没存就先记下要连」的 id 最多 64 个，防没验证过的 id 灌进来。
 
 | 方法 | 做什么 | 状态码 |
 |---|---|---|
@@ -492,6 +498,9 @@ OKX 的 REST 限频用 `limiter.ts`（`okx/rest.ts` 的 `LIMITS`）。WebSocket 
 - **开发 / 测试**：`dev/fake-binance.ts` 是本机的假交易所（HTTP + WebSocket），单元、服务级、浏览器测试都对着它，回放 `exchanges/binance/fixtures/` 里 2026-10-17 的真实抓取；
   开发入口 `KATANA_BINANCE`：不设 = 连真币安，`off` = 不装配，JSON `{endpoints, tuning?}` = 指向假币安。打包检查扫 `createFakeBinance`、`KATANA_BINANCE`，假的不进 `service.cjs`。
 
+币安账户（#3579）：`exchanges/binance/account/`，经 `exchange-accounts.ts` 装配，一家能连几个，怎么加别家见[怎么加一家交易所](adding-an-exchange.md)。
+开发入口 `KATANA_BINANCE_ACCOUNT`：不设 = 填的密钥连真币安（存内存保险箱），`fake` = 起一个本地假币安账户（密钥见 `dev/fake-binance-account.ts` 的 `FAKE_BINANCE_KEYS`，价格跟公开行情），JSON `{endpoints}` = 指向自己起的那个。
+
 ## A 股公开数据
 
 免 Key 的 A 股连接（#462，决策记录 0030）：`exchanges/ashare/`，数据源 id `ashare`，一个连接供沪、深、北三个交易所（`venues: ['XSHG', 'XSHE', 'BJSE']`），ref 是品种 id `代码.场所`（`600519.XSHG`、`000001.XSHE`、`920992.BJSE`）。
@@ -550,7 +559,7 @@ HTTP（只给 `ui` 角色）：`GET /close-pipeline` 状态与记录，`POST /cl
 
 ### 能力路由（#1614，父规格 #1613）
 
-对外还是一个 `ashare` 数据源（前端、面板、Agent 不用改）；里面有一个组合层（`ashare/router.ts`），把 A 股的七种能力各转给用户选的数据源，默认都是内置的「A 股公开数据」：
+对外还是一个 `ashare` 数据源（前端、面板、Agent 不用改）；里面有一个组合层（`ashare/router.ts`），把 A 股的七种能力各转给一个数据源；用户没选过的是自动的，内置的「A 股公开数据」在前：
 
 | 能力编号 | 是什么 | 组合层怎么转 |
 | --- | --- | --- |
@@ -559,24 +568,50 @@ HTTP（只给 `ui` 角色）：`GET /close-pipeline` 状态与记录，`POST /cl
 | `bars.minute` | 分钟K | 周期 `M1`、`M5`、`M15`、`M30`、`H1` |
 | `adjustFactors` | 复权因子 | 复权（见上「复权」）包在组合层最外面，因子从这条路由取，所以日K 与复权因子可以来自不同的源 |
 | `quotes` | 实时行情 | `quotes.subscribe` |
-| `depth5` | 五档盘口 | `depth.subscribe`（内置的取腾讯行情快照里的五档，#2768） |
+| `depth5` | 五档盘口 | `depth.subscribe`（内置的取腾讯行情快照里的五档，断了用新浪的，#2768） |
 | `financials` | 财务报表 | 数据集 `cn.financials` 的 `query.get`（#3021）：内置的取东方财富 F10；候选还有模拟行情（只在开发与测试入口）和按配置接的数据源里接了 `cn.financials` 的连接（`custom/ashare-financials.ts`） |
 
 别的数据集（`query.get`，涨停池、快照、`cn.adjustFactors` 这些）不跟能力路由走：一直由内置的取，选源另有一套（偏好 `datasetSources`）。
 
-- **规矩**（用户 2026-11-06 定，见 #1613）：选定的取不到就报原因（`WireError` 带 provider 给的原因码与说明），不偷偷换源；没声明这项能力的源选不上；
+- **自动换源**（没手动选过的能力；用户 2026-12-30 定）：默认源在前，后面是声明了 `auto` 的 provider（`true` 或能力清单），带 `offline` 的永远排最后（联网的停用了也先问一遍）。一次没取到，同一次就问下一家；连着 3 次没取到停用 60 秒，到点再试，
+  又不行就停得更久（翻倍，封顶 5 分钟）。订阅断了先把下一家订上，它给出数据才换过去；停用到点后悄悄订上试，给出数据才换回。换之前 K 线核对重叠的收盘与量级（`sameBasis`），对不上不换。
+  规则是纯函数（`ashare/failover.ts`），订阅的换法在 `failover-subscribe.ts`。离线来源（`offline`：本地通达信、`local-days.ts` 的本机日线湖）默认不给：取 K 线的请求带 `offline` 回调、订阅带 `offline: true` 才用，只有界面的图带（线上是 `bars.get` / `bars.subscribe` 的 `offline: 'allow'`，`serve.ts` 只认 `ui` 角色）；提醒、扫描、回测、策略、MCP 工具一律当它不存在，联网的全断了照旧报错。用了离线的，回调拿到来源与数据到哪天，经 `bars.get` 的头帧回到图表状态（`FeedStatus.offline`）。它只给历史：不接订阅（联网的全断了就报断开，原因里写明停在哪天），不进口径账本，给不出不停用它，顶上了也不算联网取到；图上已经是联网数据时，只接口径对得上的更早历史，不动最新一段；翻到它的起点说够不着。图上是离线历史时每 15 秒试一次联网的，取到了就触发一次 `onReset` 让图整段重取，之前不推实时柱。用户自己选定离线来源时照选的给，不受这些限制。本机日线只供 D、W、MN，只认从最新一天往回交易日不缺的那一段，超出这一段的请求报给不了。
+  内置公开数据里同样的规则管着腾讯与新浪（实时、五档，`quote-sources.ts`）、腾讯与东方财富（K 线，`bars.ts`）。
+- **手动选定的规矩**（用户 2026-11-06 定，见 #1613）：选定的取不到就报原因（`WireError` 带 provider 给的原因码与说明），不偷偷换源；没声明这项能力的源选不上；
   候选只列声明了并且就绪的，声明了没就绪的放进 `pending` 带原因（界面置灰）。选定的源被删了（按配置接的源）或不再提供这项能力，路由还指着它，取数回「选定的数据源 … 不在了 / 不提供 …」。
-  改了路由只管新开的取数：已经订着的 K 线、行情不会中途换源，重新打开图表才换。
+  改了选择只管新开的取数：已经订着的 K 线、行情不会因为改选择中途换源，重新打开图表才换。
 - **能力声明跟着路由变**：`SourceInfo.capabilities` 里 `directory`、`quotes`、`depth`、`bars`（周期取选定源给得出的、`adjust` 取复权因子这条路由能不能用）取生效源现在能不能用，不能用写原因（`bars` 不写 `source_unsupported`，免得被当成只有表格的源）；
   `note` 在原文后面追加和默认不同的路由：「日K ← 模拟行情、实时行情 ← …」（只列和默认不同的）。路由或 provider 的就绪状态变了，经 `sources.watch` 推给界面。
 - **存哪**：数据目录的 `ashare/routing.json`（`{ "bars.daily": "tdx-local" }`，只存和默认不同的；坏了当没有、丢掉认不得的键、不保留兼容层）；没有数据目录只在内存里。
 - **HTTP 管理接口**（只给 ui 角色，过的关同按配置接的数据源；`ashare/routing-admin.ts`）：`GET /ashare/routing` 回能力路由矩阵 `{ capabilities: [...] }`，一项能力一行
-  `{ id, label, default, defaultName, effective, effectiveName, effectiveUpstream?, usable, reason?, candidates: [{ id, name }], pending: [{ id, name, reason }], lastFetch? }`（`label`、`name` 是消息描述符或原话，界面按语言翻；`defaultName` 给「恢复默认」用：内置没有这项能力时它不在候选里；
-  `effectiveUpstream` 是生效源这项能力背后实际问的上游（`AshareProvider.upstream`，内置的写腾讯、新浪、东方财富 F10……）；`lastFetch` 是这项能力服务这次启动以来最近一次真取数 `{ source, at, ok, error? }`，只在内存里，实时行情与五档收到第一份算成）；
+  `{ id, label, default, defaultName, effective, effectiveName, effectiveUpstream?, usable, reason?, candidates: [{ id, name }], pending: [{ id, name, reason }], lastFetch?, auto? }`（`label`、`name` 是消息描述符或原话，界面按语言翻；`defaultName` 给「恢复默认」用：内置没有这项能力时它不在候选里；
+  `effectiveUpstream` 是生效源这项能力背后实际问的上游（`AshareProvider.upstream`，内置的写腾讯、新浪、东方财富 F10……）；`lastFetch` 是这项能力服务这次启动以来最近一次真取数 `{ source, at, ok, error? }`，只在内存里，实时行情与五档收到第一份算成；
+  `auto` 是自动选用的现状 `{ using, why, retryAt, lastOkAt }`：`using` 是正在用哪家的名字，`why` 是 `preferred` 首选在用 / `switched` 换过了 / `all_down` 全断了，`retryAt` 是首选什么时候再试；手动选定的没有这一项）；
   `PUT /ashare/routing/<能力编号>` 请求体 `{ source }` 选源（选回 `ashare` 就是恢复默认，不校验、永远选得上），回改完的矩阵；能力不认识 404、请求体不对 400、校验不过 422 `{ error: 'unknown_source' | 'not_declared' | 'not_ready', reason? }`。
   界面是「设置 › 数据源」与「连接」窗里的「A 股数据源」（同一个组件 `src/shell/connections/AshareRoutingPane.tsx`，#3021），一行一个能力，顺序同 `ASHARE_CAPABILITIES`。
 - **形状的出处**：TSP 的能力路由矩阵（shy3130/tick-stock-panel，MIT，2026-11-06 读 `backend/app/data_providers/capabilities.py`：能力注册表、候选 / pending / usable、`capability_gate` 的「日K ← 源名」标签），代码是 TypeScript 自己写的。
   与 TSP 不同：TSP 偏好里存了不合法的源会静默回退默认，这里不回退。
+
+**A 股日线自动补缺的状态（#2499，`ashare/day-bars.ts`、`day-status.ts`、`history-admin.ts`）**：开着服务就在后台把最近 260 个交易日里没存的盘后包补进本机湖，
+一天的数过了检查（`day-check.ts`：代码不重复；开高低收为正且低 ≤ 开 / 收 ≤ 高，停牌股开高低、量、额全 0；股票数比临近一天少不超过 2%）才写；价格对不上的不超过 5 只就只略掉它们（日志记代码）。
+日历覆盖的年份（2015–2027）里交易日 404 一律算缺、照常重试，不当休市。一轮里连着 3 天 404、上游不通或写不进湖就停这一轮。
+本机湖打不开时不报错，回 `down` 带原因（`latest` 为 null、`stored` 为 0）。
+`GET /ashare/history`（只给 ui 角色，别的 403，其它方法 405）回：
+
+```ts
+{
+  state: 'ok' | 'filling' | 'down' // down：缺着而补缺停住了（上游不通、写不进湖），或最新一天取失败且没有别的缺口能取
+  latest: string | null // 已存的最近交易日
+  expected: string // 现在应该有的最近交易日（17:30 前是上一个）
+  stored: number
+  wanted: number // 回补窗口里的交易日数，记着休市的不算
+  missing: number
+  current: string | null // 正在取哪天
+  lastOkAt: number | null // 本次服务开着以来最近一次存下的时刻
+  lastError: { id: string; message: string; values?: object } | null // 可翻译的一句话，不带本机路径
+  retryAt: number | null // 失败的日子里最早哪时再试
+}
+```
 
 **一个数据源怎么声明自己能给 A 股的哪些能力（`ashare/routing.ts` 的 `AshareProvider`）**：交一个 provider 登记进 `AshareProviderSet`，再经 `ashareAdapter({ providers })` 接进来
 （正式入口在 `production.ts`，开发 / 测试入口在 `dev/run.ts`；固定的几个用 `ashareProviderSet([...])`，会变的一组实现 `AshareProviderSet`：`list()` 加 `watch()`，如按配置接的行情源）：
@@ -598,7 +633,7 @@ HTTP（只给 `ui` 角色）：`GET /close-pipeline` 状态与记录，`POST /cl
 ## 本地通达信目录（#1616）
 
 读通达信 vipdoc 里的行情文件（`exchanges/tdx-local/`），品种 id 同 `ashare`（「代码.场所」，`600519.XSHG`）。只读、离线、不复权，没有实时行情；用户界面见[用户文档](../user/tdx-local.md)。
-它是 A 股能力路由（上「能力路由」）里的一个 `AshareProvider`（id `tdx-local`），**不是单独的数据源**：对外仍只有一个 `ashare`，沪深京的品种不会在目录里出现两份；用户在「连接 › A 股数据源」里把品种目录、日K、分钟K 指过来才生效，实时行情、复权因子、五档它没有，选不上。
+它是 A 股能力路由（上「能力路由」）里的一个 `AshareProvider`（id `tdx-local`），**不是单独的数据源**：对外仍只有一个 `ashare`，沪深京的品种不会在目录里出现两份；用户在「连接 › A 股数据源」里把品种目录、日K、分钟K 指过来就一直用它；没指时日K、分钟K 可被自动选用当备用（见上「自动换源」），品种目录不自动换到它。实时行情、复权因子、五档它没有，选不上。
 文件格式与出处、没验证的几处（成交量单位、分钟线时间的含义、北交所）写在 `format.ts` 的文件头，登记在 `THIRD_PARTY_NOTICES.md`。
 
 | 能力 | 怎么给 |
@@ -608,9 +643,10 @@ HTTP（只给 `ui` 角色）：`GET /close-pipeline` 状态与记录，`POST /cl
 | `bars.minute` | 原生 `M1`（`.lc1`）、`M5`（`.lc5`）；`M15`、`M30` 由 `M5` 合；60 分钟（`H1`）不提供（A 股的 60 分钟柱不按整点切），provider 的 `intervals` 里没有它，路由报「没有这个周期」 |
 
 - **能力声明随路径变**：没填路径时 `unavailable` 回 `not_configured`、路径不存在 / 没权限 / 不像 vipdoc 回 `error` 带原因：下拉里置灰写原因，已经选了它的能力取数时报它；取目录、取 K 线这时抛带原因的错，不回空表、不回空 K 线。读失败以后重新检查一次，路由订阅 `watch` 时也检查一次。
+- **自动识别**（`detect.ts`，#2499）：没填路径时在后台看固定盘（问系统 `DriveInfo`，网络盘、移动盘不看）的根目录与 `Program Files` 下一层名字带 `tdx` 或 `zd_` 开头的文件夹，指数与大票最后一根日线落后不超过 5 个交易日才算，取最新的；盘一个接一个扫，一个盘 5 秒没回应就跳过，本次服务期间不再扫。找到以后只复查那一个（偶尔一次没回应照用，连着 3 次才算没了），没找到时每 10 分钟重找；不写 `tdx-local.json`，自动找到的路径不进报错。`GET /tdx-local` 在能用时带 `origin`（`user` / `auto`）与 `through`，自动找到的路径放 `detected`、`path` 是 null。环境变量 `KATANA_TDX_ROOTS`（路径分隔符隔开）换掉要看的盘，空串是不找，测试都设空。
 - **路径与接口**：存在数据目录的 `tdx-local.json`（没有数据目录只在内存里），经 HTTP 的 `GET / PUT / DELETE /tdx-local`（`admin.ts`，只给 `ui` 角色，不在线上帧里，与 `/ashare/routing` 合在服务的 `ashareRouting` 口子上，`credential-admin.ts` 的 `firstAdmin`）填、改、删；`PUT` 先校验（存在、能读、有 `sh|sz|bj/lday`，填安装目录就往里走一层 `vipdoc`），不过回 422 `{error, message}`，什么也不存。路径只是只读文件夹的位置：文件名由 6 位数字代码拼出来，用户填的字符串不进文件名。
-- **「连接 › 添加」里的本地通达信**：一行连接，没有环境、没有连接 / 断开与自动连接（路径存着就是连着），行情灯看服务里这个路径现在能不能用（`GET /tdx-local`，前端每 15 秒重问）；它不进开着的数据源（`openSourceIds` 跳过），所以图表不会因为有这一行就改用它，要在「A 股数据源」里指过来。
-- **开发 / 测试**：测试用 `tdx-local/test-support.ts` 按 32 字节记录手写样本文件，不提交任何真实行情文件；开发入口在 A 股装配了（`KATANA_ASHARE` 不是 `off`）时装配，不碰外网，路径经 `/tdx-local` 填。
+- **「连接 › 添加」里的本地通达信**：一行连接，没有环境、没有连接 / 断开与自动连接（路径存着就是连着），行情灯看服务里这个路径现在能不能用（`GET /tdx-local`，前端每 15 秒重问）；它不进开着的数据源（`openSourceIds` 跳过），所以平时图表不会因为有这一行就改用它（公开数据全断时的备用除外），要常用得在「A 股数据源」里指过来。
+- **开发 / 测试**：测试用 `tdx-local/test-support.ts` 按 32 字节记录手写样本文件，不提交任何真实行情文件；开发入口在 A 股装配了（`KATANA_ASHARE` 不是 `off`）时装配，不碰外网，路径经 `/tdx-local` 填或自动识别。
 
 ## 经济日历（#634）
 

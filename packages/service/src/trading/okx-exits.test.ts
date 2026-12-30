@@ -52,6 +52,349 @@ async function spotLong(t: Rig) {
 const available = (t: Rig) =>
   [...t.records.accounts.values()][0].venue?.balances?.items.find((item) => item.ccy === 'BTC')?.available
 
+it('现货两条腿是交易所的同一张单：去掉止盈同时改止损，不会把整张撤掉', async () => {
+  const t = await start()
+  const placed = await t.placeReady({
+    instrument: SPOT,
+    type: 'market',
+    qty: '0.01',
+    takeProfit: '65000',
+    stopLoss: '50000',
+  })
+  expect(placed.ok).toBe(true)
+  await until(() => t.trades().length === 1, '现货开仓成交')
+  t.okx.account.setBalance('BTC', '0.01', { available: '0' })
+  await until(() => available(t) === '0', '余额冻结写进台账')
+  await t.send('protection.set', { ...target(t, SPOT), takeProfit: null, stopLoss: '49000' })
+  await quiet()
+  expect(posts(t.okx, CANCEL_ALGO)).toEqual([])
+  expect(t.orders().find((row) => row.type === 'stop')).toMatchObject({ state: 'working' })
+})
+
+it('已有 OKX 多仓同时设止盈止损，交易所一张只减仓 OCO，台账两条腿', async () => {
+  const t = await start()
+  await long(t, false)
+  const result = await t.send('protection.set', { ...target(t), takeProfit: '65000', stopLoss: '58000' })
+  expect(result).toMatchObject({ ok: true, pending: true })
+  await until(() => posts(t.okx, ALGO).length === 1, '收到保护单')
+  const [tp, sl] = (result as { ids?: string[] }).ids!
+  expect(posts(t.okx, ALGO).map((item) => item.body)).toMatchObject([
+    {
+      instId: INST,
+      algoClOrdId: clientOrderIdOf(tp!),
+      ordType: 'oco',
+      reduceOnly: true,
+      tdMode: 'cross',
+      tpTriggerPx: '65000',
+      slTriggerPx: '58000',
+      sz: '1',
+    },
+  ])
+  expect(orderOf(t, tp)?.price).toBe('65000')
+  expect(orderOf(t, sl)?.stopPrice).toBe('58000')
+})
+
+it('已成交随单腿原地启用自动保本，最新价到达后才改交易所止损', async () => {
+  const t = await start()
+  const stopId = await long(t)
+  const path = '/api/v5/trade/amend-algos'
+  const autoStop = { breakeven: { unit: 'percent', after: '1', offset: '0' } }
+  expect(await t.send('protection.set', { ...target(t), autoStop })).toMatchObject({ ok: true })
+  await until(() => orderOf(t, stopId)?.exit?.auto !== undefined, '规则写入原止损')
+  expect(posts(t.okx, ALGO)).toHaveLength(0)
+  expect(posts(t.okx, path)).toHaveLength(0)
+  await until(() => t.okx.subscriptions.some((item) => item.channel === 'tickers'), '开始订阅最新价')
+  t.okx.push('tickers', INST, { data: [{ instId: INST, last: '60600' }] })
+  await until(() => orderOf(t, stopId)?.exit?.breakevenDone === true, '保本确认')
+  expect(orderOf(t, stopId)?.stopPrice).toBe('60000')
+  expect(posts(t.okx, path).map((item) => item.body)).toMatchObject([
+    {
+      algoClOrdId: clientOrderIdOf(stopId!),
+      newSlTriggerPx: '60000',
+      newSlOrdPx: '-1',
+    },
+  ])
+})
+
+it('止损的方向按最新价判，标记价和最新价不一样时不误拒', async () => {
+  const t = await start()
+  await long(t, false)
+  await until(() => t.okx.subscriptions.some((item) => item.channel === 'tickers'), '开始订阅最新价')
+  // 标记价还是 60000，最新价已经到 60600：60300 在最新价下方，是合法的多头止损
+  t.okx.push('tickers', INST, { data: [{ instId: INST, last: '60600' }] })
+  await quiet()
+  expect(await t.send('protection.set', { ...target(t), stopLoss: '60700' })).toMatchObject({ ok: false })
+  expect(await t.send('protection.set', { ...target(t), stopLoss: '60300' })).toMatchObject({ ok: true })
+})
+
+it('同时改两边并重提自动规则只发一次，确认后继续盯价', async () => {
+  const t = await start()
+  await long(t, false)
+  const autoStop = { trailing: { unit: 'percent', distance: '1', step: '0.5' } }
+  const result = await t.send('protection.set', { ...target(t), takeProfit: '65000', stopLoss: '58000', autoStop })
+  const [tp, sl] = (result as { ids?: string[] }).ids!
+  await until(() => orderOf(t, sl)?.stopPrice === '58000', '原止损挂出')
+  expect((await t.send('protection.set', { ...target(t), takeProfit: '66000', stopLoss: '59000', autoStop })).ok).toBe(
+    true,
+  )
+  await until(() => orderOf(t, sl)?.stopPrice === '59000' && orderOf(t, tp)?.price === '66000', '两腿改价')
+  expect(posts(t.okx, '/api/v5/trade/amend-algos').map((item) => item.body)).toMatchObject([
+    { algoClOrdId: clientOrderIdOf(tp!), newSlTriggerPx: '59000', newTpTriggerPx: '66000' },
+  ])
+  t.okx.push('tickers', INST, { data: [{ instId: INST, last: '60600' }] })
+  await until(() => orderOf(t, sl)?.stopPrice === '59300', '从新止损推进一档')
+})
+
+it('没有保护单的多仓只设止损：发只减仓的止盈止损单，盯价后改得动', async () => {
+  const t = await start()
+  await long(t, false)
+  const autoStop = { trailing: { unit: 'percent', distance: '1', step: '0.5' } }
+  const result = await t.send('protection.set', { ...target(t), stopLoss: '58000', autoStop })
+  const id = (result as { ids?: string[] }).ids![0]!
+  await until(() => posts(t.okx, ALGO).length === 1, '收到止损')
+  expect(posts(t.okx, ALGO)[0]!.body).toMatchObject({ ordType: 'conditional', reduceOnly: true, slTriggerPx: '58000' })
+  await until(() => t.okx.subscriptions.some((item) => item.channel === 'tickers'), '开始订阅最新价')
+  await quiet()
+  t.okx.push('tickers', INST, { data: [{ instId: INST, last: '60600' }] })
+  await until(() => orderOf(t, id)?.stopPrice === '58300', '推进一档')
+})
+
+it('只有止损时补止盈、再单独去掉止盈：重挂一张再撤旧的，止损和自动规则一直在', async () => {
+  const t = await start()
+  await long(t)
+  const autoStop = { trailing: { unit: 'percent', distance: '1', step: '0.5' } }
+  expect(await t.send('protection.set', { ...target(t), autoStop })).toMatchObject({ ok: true })
+  expect(await t.send('protection.set', { ...target(t), takeProfit: '65000' })).toMatchObject({ ok: true })
+  expect(await t.send('protection.set', { ...target(t), takeProfit: null })).toMatchObject({ ok: true })
+  expect(posts(t.okx, ALGO).map((item) => item.body)).toMatchObject([
+    { ordType: 'oco', sz: '1', tpTriggerPx: '65000', slTriggerPx: '58000' },
+    { ordType: 'conditional', sz: '1', slTriggerPx: '58000', reduceOnly: true },
+  ])
+  const live = t.orders().filter((row) => row.state === 'working')
+  expect(live).toMatchObject([{ stopPrice: '58000', exit: { leg: 'stopLoss', auto: autoStop } }])
+})
+
+it('两笔入场一笔只有止盈、一笔只有止损，减仓以后止损还在', async () => {
+  const t = await start()
+  await t.placeReady({ type: 'market', qty: '0.02', takeProfit: '65000' })
+  await until(() => t.trades().length === 1, '第一笔成交')
+  const second = await t.placeReady({ type: 'market', qty: '0.02', stopLoss: '58000' })
+  const id = (second as { ids?: string[] }).ids![1]!
+  await until(() => t.trades().length === 2, '第二笔成交')
+  await t.place({ side: 'sell', type: 'market', qty: '0.02', reduceOnly: true })
+  await until(() => t.trades().length === 3, '减仓')
+  await quiet()
+  expect(orderOf(t, id)).toMatchObject({ state: 'working', qty: '0.02' })
+  expect(posts(t.okx, CANCEL_ALGO)).toHaveLength(0)
+})
+
+it('分档第二张被拒：撤掉新挂的，旧止损一直在', async () => {
+  const t = await start()
+  const placed = await t.placeReady({ type: 'market', qty: '0.02', stopLoss: '57000' })
+  const id = (placed as { ids?: string[] }).ids![1]!
+  await until(() => t.trades().length === 1, '开仓成交')
+  t.okx.account.intercept((path, body) =>
+    path === ALGO && (body as { slTriggerPx?: string }).slTriggerPx === '56000'
+      ? { code: '51008', msg: 'Insufficient balance' }
+      : undefined,
+  )
+  const result = await t.send('protection.set', {
+    ...target(t),
+    positionQty: '0.02',
+    expectedExits: [{ id, rev: orderOf(t, id)!.rev }],
+    levels: [
+      { qty: '0.01', takeProfit: '64000', stopLoss: '58000' },
+      { qty: '0.01', takeProfit: '65000', stopLoss: '56000' },
+    ],
+  })
+  expect(result).toMatchObject({ ok: false, partial: { unknown: [], unrestored: [] } })
+  expect(posts(t.okx, CANCEL_ALGO)).toHaveLength(1)
+  expect(posts(t.okx, ALGO)).toHaveLength(2)
+  expect(t.orders().filter((row) => row.state === 'working')).toMatchObject([{ id, stopPrice: '57000' }])
+})
+
+it('换档路上断线：断开、重连，每一刻都有一张 58000 的止损', async () => {
+  const t = await start()
+  await long(t)
+  const covered = () => t.orders().some((row) => row.state === 'working' && row.stopPrice === '58000')
+  let cut = false
+  t.okx.account.intercept((path) => {
+    if (path === ALGO && !cut) {
+      cut = true
+      setTimeout(() => t.manager.disconnect('c1'), 0)
+    }
+    return undefined
+  })
+  void t.send('protection.set', { ...target(t), takeProfit: '65000' })
+  await until(() => cut, '新单发出')
+  await quiet()
+  expect(covered()).toBe(true)
+  t.manager.connect('c1')
+  await until(() => {
+    expect(covered()).toBe(true)
+    return t.manager.tradeSession() !== null
+  }, '重连')
+  await quiet()
+  expect(covered()).toBe(true)
+})
+
+/** 限价单不带止盈止损，挂着以后再补：由网关代管，成交后各发一张。 */
+async function heldLegs(t: Rig, legs: { takeProfit?: string; stopLoss: string }, field = 'slTriggerPx') {
+  const placed = await t.placeReady({ qty: '0.02', price: '50000' })
+  const id = (placed as { id: string }).id
+  await until(() => orderOf(t, id)?.exchangeOrderId?.startsWith('FO') === true, '挂单')
+  expect(await t.send('order.brackets', { order: id, ...legs })).toMatchObject({ ok: true })
+  t.okx.account.fill(orderOf(t, id)!.exchangeOrderId!, { tradeId: 'F1', px: '50000', sz: '2' })
+  t.okx.account.setPosition({ posId: 'P-BTC-USDT-SWAP-net', instId: INST, pos: '2', avgPx: '50000' })
+  await until(() => posts(t.okx, ALGO).some((item) => field in (item.body as object)), '止损发出')
+  await quiet()
+  const live = () => t.orders().filter((row) => row.state === 'working')
+  return { live, stopLeg: () => live().find((row) => row.type === 'stop') }
+}
+
+it('代管的止损成交后改价：交易所那张真的跟着动', async () => {
+  const t = await start()
+  const legs = await heldLegs(t, { stopLoss: '48000' })
+  expect(posts(t.okx, ALGO).at(-1)!.body).toMatchObject({ ordType: 'conditional', slTriggerPx: '48000' })
+  expect(await t.send('protection.set', { ...target(t), stopLoss: '49000' })).toMatchObject({ ok: true })
+  await until(() => legs.stopLeg()?.stopPrice === '49000', '改价')
+  const body = posts(t.okx, '/api/v5/trade/amend-algos').at(-1)!.body
+  expect(body).toMatchObject({ newSlTriggerPx: '49000' })
+  expect(body).not.toHaveProperty('newTriggerPx')
+})
+
+it('代管的止盈止损去掉一边：去掉的是选的那边，另一边还在', async () => {
+  const t = await start()
+  const legs = await heldLegs(t, { takeProfit: '65000', stopLoss: '48000' })
+  expect(legs.live()).toHaveLength(2)
+  expect(await t.send('protection.set', { ...target(t), takeProfit: null })).toMatchObject({ ok: true })
+  await quiet()
+  expect(legs.live()).toMatchObject([{ type: 'stop', stopPrice: '48000' }])
+})
+
+it('已有浮盈才开、或手动挪过再重新启动移动止损：从现价算，止损不跳到现价跟前', async () => {
+  const t = await start()
+  const id = await long(t)
+  const autoStop = { trailing: { unit: 'percent', distance: '1', step: '1' } }
+  await until(() => t.okx.subscriptions.some((item) => item.channel === 'tickers'), '订阅最新价')
+  const tick = async (last: string) => {
+    t.okx.push('tickers', INST, { data: [{ instId: INST, last }] })
+    await quiet()
+  }
+  await tick('66000')
+  expect(await t.send('protection.set', { ...target(t), stopLoss: '63900', autoStop })).toMatchObject({ ok: true })
+  await quiet()
+  await tick('66001')
+  expect(orderOf(t, id)?.stopPrice).toBe('63900')
+  await tick('66660')
+  expect(orderOf(t, id)?.stopPrice).toBe('64560')
+})
+
+it('双向持仓的代管止损是计划单：改价改的是计划单的触发价', async () => {
+  const t = await start({ hedge: true })
+  await heldLegs(t, { stopLoss: '48000' }, 'triggerPx')
+  const id = t.orders().find((row) => row.type === 'stop')!.id
+  expect(await t.send('order.amend', { order: id, patch: { stopPrice: '48500' } })).toMatchObject({ ok: true })
+  await until(() => orderOf(t, id)?.stopPrice === '48500', '改价')
+  const body = posts(t.okx, '/api/v5/trade/amend-algos').at(-1)!.body
+  expect(body).toMatchObject({ newTriggerPx: '48500' })
+  expect(body).not.toHaveProperty('newSlTriggerPx')
+})
+
+it('移动止损跑着，改止损价的同时补止盈：进观察模式，不会被下一笔价推回去', async () => {
+  const t = await start()
+  await long(t)
+  const autoStop = { trailing: { unit: 'percent', distance: '1', step: '1' } }
+  expect(await t.send('protection.set', { ...target(t), autoStop })).toMatchObject({ ok: true })
+  await until(() => t.okx.subscriptions.some((item) => item.channel === 'tickers'), '订阅最新价')
+  const tick = async (last: string) => {
+    t.okx.push('tickers', INST, { data: [{ instId: INST, last }] })
+    await quiet()
+  }
+  const stopLeg = () => t.orders().find((row) => row.type === 'stop' && row.state === 'working')
+  await tick('66000')
+  expect(stopLeg()?.stopPrice).toBe('64000')
+  expect(await t.send('protection.set', { ...target(t), stopLoss: '62000', takeProfit: '70000' })).toMatchObject({
+    ok: true,
+  })
+  await tick('66700')
+  expect(stopLeg()).toMatchObject({ stopPrice: '62000', exit: { watching: true } })
+})
+
+it('换档途中旧止损触发、仓位没了：新挂的保护单跟着收掉', async () => {
+  const t = await start()
+  await long(t, false)
+  await t.send('protection.set', { ...target(t), stopLoss: '58000' })
+  await quiet()
+  const old = (posts(t.okx, ALGO)[0]!.body as { algoClOrdId: string }).algoClOrdId
+  let hit = false
+  t.okx.account.intercept((path) => {
+    if (path === CANCEL_ALGO && !hit) {
+      hit = true
+      t.okx.account.triggerAlgo(old, 'sl')
+    }
+    return undefined
+  })
+  await t.send('protection.set', { ...target(t), takeProfit: '65000' })
+  expect(hit).toBe(true)
+  await until(() => t.okx.account.positionSize(INST) === '0', '仓位归零')
+  await until(() => t.orders().every((row) => row.state !== 'working'), '残单收掉', 3000)
+}, 20_000)
+
+it('触发价从标记价切回最新价以后，还能接着改止损价', async () => {
+  const t = await start()
+  await long(t)
+  expect(await t.send('protection.set', { ...target(t), stopLoss: '58000', stopLossTrigger: 'mark' })).toMatchObject({
+    ok: true,
+  })
+  const stop = () => t.orders().find((row) => row.type === 'stop' && row.state === 'working')!
+  await until(() => stop()?.triggerPxType === 'mark', '改成标记价')
+  await quiet()
+  expect(await t.send('order.amend', { order: stop().id, patch: { triggerPxType: 'last' } })).toMatchObject({
+    ok: true,
+  })
+  await until(() => stop().triggerPxType === undefined, '切回最新价')
+  await quiet()
+  expect(await t.send('order.amend', { order: stop().id, patch: { stopPrice: '57000' } })).toMatchObject({ ok: true })
+  await until(() => stop().stopPrice === '57000', '改价')
+})
+
+it('自动改单碰上限频：规则不停，下一笔价接着移', async () => {
+  const t = await start()
+  const id = await long(t)
+  const autoStop = { trailing: { unit: 'percent', distance: '1', step: '1' } }
+  expect(await t.send('protection.set', { ...target(t), autoStop })).toMatchObject({ ok: true })
+  await until(() => t.okx.subscriptions.some((item) => item.channel === 'tickers'), '订阅最新价')
+  let limited = 0
+  t.okx.account.intercept((path) =>
+    path === '/api/v5/trade/amend-algos' && limited++ === 0 ? { code: '50011', msg: 'Too Many Requests' } : undefined,
+  )
+  for (const last of ['60600', '60601']) {
+    t.okx.push('tickers', INST, { data: [{ instId: INST, last }] })
+    await quiet()
+  }
+  expect(orderOf(t, id)).toMatchObject({ stopPrice: '58600' })
+  expect(orderOf(t, id)?.exit?.fault).toBeUndefined()
+})
+
+it('持仓减半时按组缩量，平掉后只撤一次', async () => {
+  const t = await start()
+  await t.placeReady({ type: 'market', qty: '0.02' })
+  await until(() => t.trades().length === 1, '多仓成交')
+  const result = await t.send('protection.set', { ...target(t), takeProfit: '65000', stopLoss: '58000' })
+  const ids = (result as { ids?: string[] }).ids!
+  await until(() => ids.every((id) => orderOf(t, id)?.qty === '0.02'), '两腿挂出')
+  const reduce = () => t.place({ side: 'sell', type: 'market', qty: '0.01', reduceOnly: true })
+  expect((await reduce()).ok).toBe(true)
+  await until(() => ids.every((id) => orderOf(t, id)?.qty === '0.01'), '两腿一起缩量')
+  expect(posts(t.okx, '/api/v5/trade/amend-algos').map((item) => item.body)).toEqual([
+    { instId: INST, algoClOrdId: clientOrderIdOf(ids[0]!), newSz: '1' },
+  ])
+  expect((await reduce()).ok).toBe(true)
+  await until(() => ids.every((id) => orderOf(t, id)?.state === 'canceled'), '平仓撤两腿')
+  expect(posts(t.okx, CANCEL_ALGO)).toHaveLength(1)
+})
+
 describe('反手不超量', () => {
   it('连点两次反手：前一次没有最终结果前第二次被拒并写原因，最后只空 1 张', async () => {
     const t = await start()

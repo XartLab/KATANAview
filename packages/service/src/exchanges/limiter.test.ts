@@ -102,4 +102,18 @@ describe('按权重的限频器', () => {
     await Promise.all(all)
     expect(order).toEqual(['a', 'live1', 'live2', 'bg1', 'bg2'])
   })
+
+  it('给前台留了一份：后台排了一长串，前台来了马上放行', async () => {
+    const limiter = createLimiter({ capacity: 10, windowMs: WINDOW, reserve: () => 4 })
+    let done = 0
+    for (let i = 0; i < 9; i++) void runInBackground(() => limiter.acquire(1).then(() => (done += 1)))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(done).toBe(6)
+    let granted = false
+    void limiter.acquire(4).then(() => (granted = true))
+    await vi.advanceTimersByTimeAsync(0)
+    expect(granted).toBe(true)
+    await vi.advanceTimersByTimeAsync(WINDOW + 1)
+    expect(done).toBe(9)
+  })
 })

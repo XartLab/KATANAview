@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { msg, t } from '@lingui/core/macro'
 import { Download } from 'lucide-react'
+import { todayField, regularTools } from '../kit/today-view'
 import { groupTool } from '../kit/toolbar/common-tools'
 import { anyOf } from '../kit/attention'
 import { ToolButton } from '../kit/toolbar/PanelToolbar'
@@ -43,9 +44,17 @@ export const tradesSpec: PanelSpec = {
   kind: 'trades',
   settingsTitle: msg`表格`,
   tabs: [],
-  fields: tradeFields,
+  fields: [...tradeFields, todayField],
   columns: tradeColumnSpecs,
-  tools: [groupTool, pendingTool, addExecutionTool, importCsvTool, exportCsvTool, dataTool, tableSettingsTool],
+  tools: regularTools([
+    groupTool,
+    pendingTool,
+    addExecutionTool,
+    importCsvTool,
+    exportCsvTool,
+    dataTool,
+    tableSettingsTool,
+  ]),
   Body: TradesBody,
   dialogs: { ...LEDGER_DIALOGS, exportCsv: ExportCsvDialog },
   status: () => 'ready',

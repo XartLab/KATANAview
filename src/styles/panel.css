@@ -2993,6 +2993,27 @@ button.kc-object-name:hover {
   cursor: crosshair;
   isolation: isolate;
 }
+.kc-ob-mine {
+  position: absolute;
+  inset-inline-end: 0;
+  display: flex;
+  align-items: center;
+  height: 100%;
+  padding-inline: var(--space-1);
+  color: var(--ink-100);
+  background: var(--ob-bg);
+}
+.kc-ob-mine button {
+  opacity: 0;
+}
+.kc-ob-row:hover .kc-ob-mine button,
+.kc-ob-mine:focus-within button {
+  opacity: 1;
+}
+.kc-ob-mine svg {
+  position: static;
+  opacity: 1;
+}
 .kc-ob-cols > span,
 .kc-ob-row > span {
   padding-inline: var(--space-1);
@@ -3773,6 +3794,20 @@ button.kc-object-name:hover {
   color: var(--ink-300);
   font: var(--text-data) var(--font-sans);
   font-variant-numeric: tabular-nums;
+}
+.kc-canvas-table-status.is-stale {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--signal-amber);
+}
+.kc-canvas-table-status.is-stale > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.kc-canvas-table-status.is-stale > button {
+  flex: none;
 }
 .kc-canvas-table-head {
   display: flex;
@@ -5267,6 +5302,15 @@ button.kc-object-name:hover {
   padding: 0 0 0 8px;
   border-bottom: 0;
 }
+/* 矮面板里读数只占一行，放不下横着滚：折成几行会把表挤没。 */
+.kc-lt-strip.is-short .k-stat-list {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.kc-lt-strip.is-short .k-stat {
+  flex: 1 0 auto;
+}
 .kc-lt-pending {
   justify-content: space-between;
   background: var(--bg-300);
@@ -5793,6 +5837,45 @@ button.kc-object-name:hover {
 }
 .kc-pb-protect-ticks {
   white-space: nowrap;
+}
+.kc-auto-stop {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.kc-auto-row {
+  display: grid;
+  grid-template-columns: minmax(84px, auto) minmax(0, 1fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+}
+.kc-auto-row > .k-ck {
+  min-height: 28px;
+}
+.kc-auto-cell {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+}
+.kc-auto-label,
+.kc-auto-note {
+  margin: 0;
+  color: var(--ink-300);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-auto-stalled {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--signal-amber);
+  font: var(--text-caption) var(--font-sans);
+}
+.kc-auto-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 .kc-pb-close {
   display: inline-flex;

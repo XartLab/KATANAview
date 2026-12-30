@@ -71,7 +71,7 @@ import { CN_EVENTS } from '@katanaview/market/wire/cn/events'
 import { CN_CLOSE_COMPARE, CN_DAILY_DIGEST } from '@katanaview/market/wire/cn/digest'
 import { cnThemeRows } from '@katanaview/market/cn-themes'
 import { describeDataset, type DatasetTable } from '@katanaview/market/wire/dataset'
-import { type Message } from '@katanaview/market/wire/message'
+import { type Message, type Text } from '@katanaview/market/wire/message'
 import { type ServedSource } from '@katanaview/market/wire/source'
 import { type ServiceClock } from '@katanaview/market/wire/clock'
 import { withHistoryCache, type HistoryCache, type HistoryChunkAccept } from '@katanaview/market/history-cache'
@@ -98,6 +98,7 @@ import {
 } from './routing.ts'
 import { createArchive, settledAt } from './archive.ts'
 import { TDX_LOCAL_PROVIDER_ID } from '../tdx-local/index.ts'
+import { createLocalDays } from './local-days.ts'
 import type { PollingSettings } from '../../refresh/settings.ts'
 import { createBars } from './bars.ts'
 import { boardMembersSpec, createBoardMembers, SINA_MEMBERS_URL } from './board-members.ts'
@@ -106,7 +107,9 @@ import { createDailyArchive } from './research-archive.ts'
 import {
   createDayBars,
   createDayBarsStore,
+  type DayBarsStore,
   createDayPackageFetcher,
+  type DayBars,
   KEEP_DAYS,
   latestPackageDay,
   wantedDays,
@@ -219,6 +222,8 @@ import { EASTMONEY_NEWS_URL } from './eastmoney-news.ts'
 import { JIN10_NEWS_URL } from './jin10.ts'
 import { createKeyNews, keyNewsSpec } from './key-news.ts'
 import { createTdxcli } from '../tdxcli/index.ts'
+import { createSinaBars, SINA_KLINE_URL } from './sina-bars.ts'
+import { createQuoteSources } from './quote-sources.ts'
 import { createQuotes } from './quotes.ts'
 import { createDepth } from './depth.ts'
 import { createLimitUpReasons, reasonsSpec, themeMatrixSpec, themesSpec } from './reasons.ts'
@@ -241,6 +246,7 @@ export const ASHARE_ENDPOINTS: AshareEndpoints = {
   tencentKline: TENCENT_KLINE_HOSTS,
   tencentQuote: TENCENT_QUOTE_URL,
   eastmoneyKline: EASTMONEY_KLINE_URL,
+  sinaKline: SINA_KLINE_URL,
   eastmoneyTopic: EASTMONEY_TOPIC_URL,
   eastmoneyDatacenter: EASTMONEY_DATACENTER_URL,
   tencentBoards: TENCENT_BOARDS_URL,
@@ -279,6 +285,8 @@ export type AshareOptions = {
   log?: (message: string, error?: unknown) => void
   /** 内置之外能给 A 股提供能力的数据源（#1614）：开发入口的模拟行情、本地通达信目录、按配置接的行情源；不给就只有内置的。 */
   providers?: AshareProviderSet
+  /** 全市场日线存档的读写口；不给就按 dataDir 开一份（ashareAdapter 开好传进来，跟「本机日线」来源共用）。 */
+  dayStore?: DayBarsStore
   tdxcliUrl?: string
   /** 能力路由的存取；不给就按 dataDir 建（ashare/routing.json，没有数据目录只在内存里）。 */
   routing?: RoutingStore
@@ -426,10 +434,18 @@ type AshareBuiltin = {
   dailyArchive: DailyArchive
   /** 各请求口与经它取的数据集（#3002，「数据」面板的限速排队读它们的快照）。 */
   limiters: readonly (LimiterIdentity & { meter: Metered })[]
+  dayBars: DayBars
 }
 
 /** A 股的 K 线在仓库里的 schema：分钟、小时、日（bars.ts 给的周期，周、月由日线合成，不另存）。 */
 const ASHARE_BAR_SCHEMAS = ['ohlcv-1m', 'ohlcv-1h', 'ohlcv-1d']
+
+/** 自动换的几家上游给人看的名字。 */
+const UPSTREAM_NAMES: Readonly<Record<string, Text>> = {
+  tencent: /*i18n*/ { id: 'service.ashare.upstream.tencent', message: '腾讯' },
+  sina: /*i18n*/ { id: 'service.ashare.upstream.sina', message: '新浪' },
+  eastmoney: /*i18n*/ { id: 'service.ashare.upstream.eastmoney', message: '东方财富' },
+}
 
 function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   const endpoints = options.endpoints ?? ASHARE_ENDPOINTS
@@ -575,10 +591,29 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     now: options.now,
     log: options.log,
   })
-  const bars = createBars({ tencent, eastmoney, now: options.now, polling: options.polling })
-  const quotes = createQuotes({ tencent, now: options.now, log: options.log, polling: options.polling })
+  // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
+  const sinaKlineProvider = createProvider({ ...common, name: '新浪 K 线', gapMs: 250, jitterMs: 100 })
+  const bars = createBars({
+    tencent,
+    sina: createSinaBars(sinaKlineProvider, endpoints.sinaKline, SINA_QUOTE_HEADERS),
+    eastmoney,
+    now: options.now,
+    polling: options.polling,
+    log: options.log,
+  })
+  // 实时与五档：腾讯在前、新浪备用，自动换（quote-sources.ts）。新浪这条口跟外盘的（下面的 sinaQuoteProvider）分开：外盘要一个个排几十个，不能挡着换源。
+  const quoteSources = createQuoteSources({
+    tencent,
+    // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 错误原文和日志拼进 Error / 失败原因，不进界面的翻译
+    sina: createProvider({ ...common, name: '新浪行情（A 股）', gapMs: 250, jitterMs: 100 }),
+    sinaUrl: endpoints.sinaQuote,
+    sinaHeaders: SINA_QUOTE_HEADERS,
+    now: options.now,
+    log: options.log,
+  })
+  const quotes = createQuotes({ tencent: quoteSources, now: options.now, log: options.log, polling: options.polling })
   // 五档（#2768）：腾讯行情快照里的五档，单只轮询与涨跌停池的批量取共用（depth.ts）。
-  const depth = createDepth({ tencent, now: options.now, log: options.log })
+  const depth = createDepth({ tencent: quoteSources, now: options.now, log: options.log })
   const datasets = createDatasets({
     tencent,
     latestPackage: packages.latest,
@@ -784,8 +819,10 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
   // 第一次取要排队问十几次上游：服务起来就在后台取好，用户打开看板时已经有了（带 schedule 的正式服务才取，测试与模拟源不碰上游）。
   if (options.schedule) events.warm()
   // 全市场日线存档（day-bars.ts）：开着定时的才在后台回补；算区间涨跌、RPS、百日新高、情绪走势里的新高只数。
+  const dayStore =
+    options.dayStore ?? createDayBarsStore({ dataDir: options.dataDir, now: options.now, log: options.log })
   const dayBars = createDayBars({
-    store: createDayBarsStore({ dataDir: options.dataDir, now: options.now, log: options.log }),
+    store: dayStore,
     fetchDay: createDayPackageFetcher(tdxProvider, endpoints.tdxPackage),
     now: options.now,
     log: options.log,
@@ -1205,12 +1242,23 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
 
     upstream: {
       directory: /*i18n*/ { id: 'service.ashare.upstream.tdx', message: '通达信盘后包' },
-      'bars.daily': /*i18n*/ { id: 'service.ashare.upstream.bars', message: '腾讯，取不到时东方财富' },
-      'bars.minute': /*i18n*/ { id: 'service.ashare.upstream.bars', message: '腾讯，取不到时东方财富' },
-      quotes: /*i18n*/ { id: 'service.ashare.upstream.tencent', message: '腾讯' },
+      'bars.daily': /*i18n*/ { id: 'service.ashare.upstream.bars', message: '腾讯，备用新浪、东方财富' },
+      'bars.minute': /*i18n*/ { id: 'service.ashare.upstream.bars', message: '腾讯，备用新浪、东方财富' },
+      quotes: /*i18n*/ { id: 'service.ashare.upstream.quotes', message: '腾讯，备用新浪' },
       adjustFactors: /*i18n*/ { id: 'service.ashare.upstream.sina', message: '新浪' },
-      depth5: /*i18n*/ { id: 'service.ashare.upstream.tencent', message: '腾讯' },
+      depth5: /*i18n*/ { id: 'service.ashare.upstream.quotes', message: '腾讯，备用新浪' },
       financials: /*i18n*/ { id: 'service.ashare.upstream.eastmoneyF10', message: '东方财富 F10' },
+    },
+    // 每项背后几家上游自动换（quote-sources.ts、bars.ts）：现在用的是哪家。
+    using: (capability) => {
+      const choice =
+        capability === 'quotes' || capability === 'depth5'
+          ? quoteSources.using()
+          : capability === 'bars.daily' || capability === 'bars.minute'
+            ? bars.using()
+            : null
+      const name = choice?.source ? UPSTREAM_NAMES[choice.source] : undefined
+      return choice && name ? { name, choice } : null
     },
     exchangeTimed: true,
     // 「重新检测」（#2784）显示的限频：由上面各请求口的最小间隔推出（rpmOfGap）。K 线沪深先走腾讯（失败才用东方财富补，bars.ts），
@@ -1615,6 +1663,7 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
       ],
     ],
     [eastmoneyQuote, '东方财富行情（push2）', [...viaBars, ...digests]],
+    [sinaKlineProvider, '新浪 K 线', [...viaBars, ...digests]],
     [eastmoneyCounts, '东方财富行情（push2delay）', [CN_BREADTH.id]],
     [
       eastmoneyTopic,
@@ -1693,28 +1742,40 @@ function ashareBuiltin(options: AshareOptions = {}): AshareBuiltin {
     datasets: [...new Set(datasets)],
     meter,
   }))
-  return { provider, query, dailyArchive: createDailyArchive(matrixOf), limiters }
+  return { provider, query, dailyArchive: createDailyArchive(matrixOf), limiters, dayBars }
 }
 
 /**
  * A 股数据源：内置的 A 股公开数据加能力路由（#1614）。对外一个 ashare，里面按路由把目录、K 线、行情、复权因子、五档转给选定的数据源；
  * 默认全是内置的，行为同路由出现之前。路由的控制在 .routing（设置页的 HTTP 接口用）。
  */
-export function ashareAdapter(options: AshareOptions = {}): AshareRouter {
-  const { provider, query, dailyArchive, limiters } = ashareBuiltin(options)
+/** 备用的排在接进来的那些后面（自动选用按清单顺序）。 */
+function withLast(set: AshareProviderSet | undefined, last: AshareProvider): AshareProviderSet {
+  return {
+    list: () => [...(set?.list() ?? []), last],
+    watch: (listener) => set?.watch(listener) ?? (() => {}),
+  }
+}
+
+export function ashareAdapter(options: AshareOptions = {}): AshareRouter & { history: Pick<DayBars, 'status'> } {
+  // 全市场日线只开一份：后台回补往里写，「本机日线」这个备用来源从里面读。
+  const dayStore = createDayBarsStore({ dataDir: options.dataDir, now: options.now, log: options.log })
+  const localDays = createLocalDays({ store: dayStore, now: options.now, log: options.log })
+  const { provider, query, dailyArchive, limiters, dayBars } = ashareBuiltin({ ...options, dayStore })
   const url = options.tdxcliUrl?.trim()
   const live = url ? createTdxcli(url, options) : null
   const defaults = live ? { directory: live.id, quotes: live.id, depth5: live.id } : undefined
-  return createAshareRouter({
+  const router = createAshareRouter({
     limiters,
     base: ashareInfo(),
     builtin: provider,
     query,
     dailyArchive,
-    providers: live ? ashareProviderSet([live], options.providers) : options.providers,
+    providers: withLast(live ? ashareProviderSet([live], options.providers) : options.providers, localDays),
     defaults,
     store: options.routing ?? createRoutingStore({ dataDir: options.dataDir, log: options.log, defaults }),
     ...(options.dataDir ? { dataDir: options.dataDir } : {}),
     ...(options.log ? { log: options.log } : {}),
   })
+  return Object.assign(router, { history: dayBars })
 }

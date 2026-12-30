@@ -3,7 +3,8 @@
 // 形状照 TSP 的能力路由矩阵（shy3130/tick-stock-panel，MIT，2026-11-06 读 backend/app/data_providers/capabilities.py）：
 // 能力注册表（每项一个默认源）、候选只列「声明了这项能力」的源、声明了没就绪的放进 pending 带原因（界面置灰）、
 // usable = 生效源现在能不能真提供。代码是 TypeScript 自己写的，没有照搬 Python；TSP 的 TickFlow 档位在这里没有对应物，不要。
-// 与 TSP 不同的一点：TSP 偏好里存了不合法的源会静默回退默认；这里选定的取不到就报原因、不偷偷换源（决策记录 0030 对数据集选源的规矩）。
+// 没选过的能力是自动的（用户 2026-12-30 定）：按固定顺序在能用的源之间自己换（failover.ts、router.ts）。用户手动选定的照它走：
+// 取不到就报原因、不偷偷换源（决策记录 0030 对数据集选源的规矩）；TSP 偏好里存了不合法的源会静默回退默认，这里不会。
 //
 // 一个数据源怎么声明「我能给 A 股的哪些能力」：交一个 AshareProvider（见下），登记进 AshareProviderSet。内置的、开发入口的模拟行情、
 // 本地通达信目录（#1616）、按配置接的行情源（#1615）都是它的实现；组合层（router.ts）按路由把请求转给生效源的 provider。
@@ -11,6 +12,7 @@
 import { readFileSync } from 'node:fs'
 import { mkdir, rename, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import type { Choice } from './failover.ts'
 import type { AdjustFactor } from '@katanaview/market/adjust'
 import type { DatasetTable, DatasetOrigin } from '@katanaview/market/wire/dataset'
 import type { SealQuote } from '@katanaview/market/wire/cn/seals'
@@ -91,6 +93,15 @@ export type AshareProvider = {
   name: Text
   /** 声明提供哪些能力：没声明的不进候选，API 也选不上。 */
   provides: readonly AshareCapabilityId[]
+  /** 能不能被自动选用（没手动选源时）：true 是声明的能力都行，给清单是只这几项。不写是不能：模拟行情这类只有人指过来才用。 */
+  auto?: boolean | readonly AshareCapabilityId[]
+  /**
+   * 离线数据（本机的文件、本机存的日线）：没有实时。自动选用时排在联网的源后面，只给历史：不拿它接订阅，不顶掉图上已有的，
+   * 给不出也不停用它（多半是这只、这一段没有）。through 是给过这张图的数据最后一天（YYYY-MM-DD），不知道是 null。
+   */
+  offline?: { through(symbol: string, interval: string): string | null }
+  /** 这个源里面自己也有几家上游、自动换的：现在这项能力用哪家、为什么。 */
+  using?(capability: AshareCapabilityId): { name: Text; choice: Choice } | null
   /** 有全市场快照的报价源可一起接管 cn.snapshot。 */
   snapshot?: { origin: DatasetOrigin; load: (signal: AbortSignal) => Promise<DatasetTable> }
   /** 报价带交易所的时刻，能当委托依据（打板核对、A 股模拟撮合）；不写的，那两处改问内置的公开源。 */
@@ -275,6 +286,40 @@ export function resolveRoute(
   return { ok: true, provider, effective }
 }
 
+/**
+ * 自动时按什么顺序用：默认源排第一，后面是声明了能自动选用的，照登记的顺序；没就绪的不在里面。
+ * 一家都没就绪时是空的：由 resolveRoute 按默认源报原因。
+ */
+export function autoOrder(
+  providers: readonly AshareProvider[],
+  defaults: RoutingChoices,
+  capability: AshareCapabilityId,
+): AshareProvider[] {
+  const preferred = defaults[capability] ?? DEFAULT_ROUTE
+  const usable = providers.filter(
+    (item) => item.provides.includes(capability) && !(item.unavailable?.(capability) ?? null),
+  )
+  const chosen = (item: AshareProvider) =>
+    item.id === DEFAULT_ROUTE || (Array.isArray(item.auto) ? item.auto.includes(capability) : item.auto === true)
+  const rest = usable.filter((item) => item.id !== preferred && chosen(item))
+  return [
+    ...usable.filter((item) => item.id === preferred),
+    ...rest.filter((item) => !item.offline),
+    ...rest.filter((item) => item.offline),
+  ]
+}
+
+/** 自动选用的现状：给界面写状态用（取不到时的原因在 reason 与 lastFetch）。 */
+export type AutoState = {
+  /** 正在用的那家（内置公开数据写到具体哪家上游）。 */
+  using: Text
+  why: Choice['why']
+  /** 排在前面、停用着的那家什么时候再试；没有是 null。 */
+  retryAt: number | null
+  /** 这项能力最近一次取到是什么时候（这次启动以来）；没取到过是 null。 */
+  lastOkAt: number | null
+}
+
 export type RouteCandidate = { id: string; name: Text }
 
 /**
@@ -304,6 +349,8 @@ export type RouteRow = {
   pending: (RouteCandidate & { reason: Reason })[]
   /** 最近一次取数；这次启动以来还没取过的没有。 */
   lastFetch?: LastFetch
+  /** 自动选用的现状；用户手动选定了源的没有这一项。 */
+  auto?: AutoState
 }
 
 /** 一次回全部能力：候选、置灰的候选、生效源、usable（同 TSP 的 build_capability_matrix）。 */
@@ -311,10 +358,13 @@ export function routingMatrix(
   providers: readonly AshareProvider[],
   choices: RoutingChoices,
   defaults: RoutingChoices = {},
+  /** 每项能力现在的生效源；不给就是只看选择与默认。 */
+  resolve = (capability: AshareCapabilityId): Resolved =>
+    resolveRoute(providers, { ...defaults, ...choices }, capability),
 ): RouteRow[] {
   return ASHARE_CAPABILITIES.map((id) => {
     const preferred = defaults[id] ?? DEFAULT_ROUTE
-    const resolved = resolveRoute(providers, { ...defaults, ...choices }, id)
+    const resolved = resolve(id)
     const candidates: RouteCandidate[] = []
     const pending: RouteRow['pending'] = []
     for (const provider of providers) {

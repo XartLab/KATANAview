@@ -389,7 +389,8 @@ async function exchange(stub: Partial<Venue> = {}) {
     at: T0,
   })
   const [account] = ledger.queryAll({ kind: 'accounts' }) as Account[]
-  const emit = (orders: VenueOrderChange[]) => listener!({ fills: [], orders })
+  const emit = (orders: VenueOrderChange[], bracketSettled?: string) =>
+    listener!({ fills: [], orders, ...(bracketSettled ? { bracketSettled } : {}) })
   const fill = (id: string, filledQty: string) =>
     emit([change(id, { filledQty, state: filledQty === order(id).qty ? 'filled' : 'partial', avgPrice: '100' })])
   const place = (extra: Record<string, unknown> = {}) =>
@@ -472,9 +473,14 @@ describe('交易所：下单时就带了腿的入场单，改交易所侧那一�
     const result = env.gateway.setBrackets(entryId, { takeProfit: '110', stopLoss: '96' }, 'ui')
     const [tp] = result.ok ? result.ids! : []
     expect(env.brackets).toEqual([
-      { entry: entryId, legs: { takeProfit: { id: tp, price: '110' }, stopLoss: { id: sl, stopPrice: '96' } } },
+      {
+        entry: entryId,
+        legs: { takeProfit: { id: tp, price: '110', fresh: true }, stopLoss: { id: sl, stopPrice: '96' } },
+      },
     ])
     expect(env.order(tp)).toMatchObject({ exchangeOrderId: `bracket:${entryId}`, parentId: entryId })
+    expect(env.gateway.setBrackets(entryId, { takeProfit: null }, 'ui')).toMatchObject({ ok: false, code: 'venue' })
+    env.emit([env.change(tp, { price: '110' }), env.change(sl, { stopPrice: '96' })], entryId)
     env.gateway.setBrackets(entryId, { takeProfit: null }, 'ui')
     expect(env.brackets[1]).toEqual({ entry: entryId, legs: { takeProfit: null } })
   })
@@ -587,7 +593,7 @@ describe('交易所：挂单上加止盈止损，撤了重挂带随单的', () =
     expect(env.sent).toHaveLength(1)
   })
 
-  it('带随单止盈止损重挂被场所拒：下回原样的单，腿由网关代管', async () => {
+  it('带随单止盈止损重挂被场所拒：不再自动发出没有保护的入场单', async () => {
     let first = true
     const env = await exchange({
       submit: (input: VenueOrderIn) => {
@@ -601,10 +607,6 @@ describe('交易所：挂单上加止盈止损，撤了重挂带随单的', () =
     } as Partial<Venue>)
     const entry = env.buy()
     env.gateway.setBrackets(entry, { stopLoss: '95', nativeAttach: true }, 'ui')
-    const plain = env.sent[1]
-    expect(plain).toMatchObject({ type: 'limit', price: '100' })
-    expect(plain.bracket).toBeUndefined()
-    const [held] = (env.gateway.setBrackets(plain.id, { stopLoss: '94' }, 'ui') as { ids?: string[] }).ids ?? []
-    expect(held).toBeUndefined()
+    expect(env.sent.map((order) => order.id)).toEqual([entry])
   })
 })

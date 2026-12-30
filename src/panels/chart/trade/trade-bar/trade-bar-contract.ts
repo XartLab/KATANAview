@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 图例下面的快捷买卖条的契约：组件只认这几个类型，不读面板上下文、网关与盘口。图表里由 ../use-trade-bar.ts 从 ctx 填，组件工作台用夹具填。
 
+import type { AccountSource } from '@katanaview/ledger'
+
 export type TradeSide = 'buy' | 'sell'
 
 export type TradeQtyProps = {
@@ -17,11 +19,14 @@ export type TradeQtyProps = {
 }
 
 export type TradeBarProps = {
-  /** 读屏用的名字：「模拟盘下单」「回放交易下单」。 */
+  /** 读屏用的名字，带账户来源与名字。 */
   label: string
+  /** 单下到哪个账户；回放交易不写。 */
+  account?: { name: string; source: AccountSource }
   /** 块上的价：卖写买一、买写卖一，没有盘口写最新价；都没有是 null。 */
   prices: Record<TradeSide, string | null>
   qty: TradeQtyProps
+  clickTrading?: { checked: boolean; onChange: (checked: boolean) => void }
   /** 下不了单的原因（未连接、没有价）；块照样能聚焦，悬停写原因。 */
   blocked?: string
   /** 一股都卖不了（现货、股票不能卖空）时的原因：卖出块照样摆着，灰掉、悬停写它。 */

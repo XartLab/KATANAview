@@ -1,11 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { BookVenues } from '../kit/market/book-venues'
+import { QuickTrade } from '../ledger-tables/QuickTrade'
+import { TradeBar } from '../ledger-tables/TradeBar'
+import { usePanelTrading } from '../ledger-tables/use-panel-trading'
+import { useStopKey } from '../ledger-tables/use-stop-key'
+import { mineByIndex } from '../ledger-tables/click-orders'
 import { currentRendering, useThemeRevision } from '../../styles/appearance'
 import { followTheme } from '../kit/market/follow-theme'
 import { useLingui } from '@lingui/react/macro'
 import { pricePrecision } from '@katanaview/market/rules'
 import { parseDec } from '@katanaview/ledger'
 import { Eraser, ChevronsUp, ChevronsDown } from 'lucide-react'
-import { useEffect, useEffectEvent, useRef, useState, type CSSProperties } from 'react'
+import { useContext, useEffect, useEffectEvent, useRef, useState, type CSSProperties } from 'react'
 import { BookControls } from './BookControls'
 import { BookTicker } from './BookTicker'
 import { bookCenters } from './book-commands'
@@ -108,7 +114,22 @@ export function LiveBook({ ctx, resolved }: { ctx: PanelContext; resolved: Sourc
     if (key?.trim() && value?.trim() && Number.isFinite(Number(key)))
       notes.set(Math.round(Number(key) / (step * tick)), value.trim())
   }
-  const format = { columns, price, amount, notes, settings: s }
+  const symbol = resolved.symbol
+  const aggregate = useContext(BookVenues)
+  const enabled = s.view === 'book' && !aggregate && s.click === 'trade'
+  const trading = usePanelTrading(ctx, symbol, instrument, quote?.last ?? null)
+  const root = useRef<HTMLDivElement>(null)
+  const forceStop = useStopKey(enabled, root)
+  const format = {
+    columns,
+    price,
+    amount,
+    notes,
+    settings: s,
+    trade: enabled
+      ? { account: trading.account?.id, step, forceStop, act: trading.act, mine: mineByIndex(trading.marks, step) }
+      : null,
+  }
   const scroll = (shift: number) => {
     if (!frame || shift === 0) {
       recenter()
@@ -252,6 +273,7 @@ export function LiveBook({ ctx, resolved }: { ctx: PanelContext; resolved: Sourc
   const common = { format, marked, pick }
   return (
     <div
+      ref={root}
       className="kc-order-book"
       style={style}
       data-hover={!!s.hover}
@@ -323,6 +345,12 @@ export function LiveBook({ ctx, resolved }: { ctx: PanelContext; resolved: Sourc
             </div>
           </div>
         </div>
+      )}
+      {enabled && (
+        <>
+          <TradeBar ctx={ctx} symbol={symbol} trading={trading} positionOnly={false} />
+          <QuickTrade ctx={ctx} symbol={symbol} trading={trading} base={instrument.base} />
+        </>
       )}
     </div>
   )

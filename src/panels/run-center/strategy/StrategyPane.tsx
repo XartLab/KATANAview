@@ -13,6 +13,7 @@ import { formatDateTime, formatIso, formatTime } from '../../../time/format'
 import { useDisplayZone } from '../../../time/use-display-zone'
 import { Button } from '../../../ui/Button'
 import { fillKey, instanceKey, matchesOrder, orderKey } from './selection'
+import type { StrategyInstance } from './types'
 import { averageText, inspectActivity, instanceActivity, orderStatus, orderTypeName, quantityText } from './activity'
 import { RunTimeline, type RunTimelineProps } from '../timeline/RunTimeline'
 import { CostPane, type GrossByCurrency } from './CostPane'
@@ -27,6 +28,19 @@ const stamp = (ms: number | null) => (ms === null ? dash : formatDateTime(ms))
 const feesText = (fees?: Fee[]) => fees?.map((f) => `${f.amount} ${f.currency}`).join(' · ') || dash
 const direction = (side: string) =>
   side === 'BUY' || side === 'LONG' ? 'up' : side === 'SELL' || side === 'SHORT' ? 'down' : undefined
+
+/** 持仓数量：币数带单位，张数在悬停里（见 ../held-size）。 */
+function positionSize(
+  instance: StrategyInstance | null,
+  row: { instrumentId: string; positionSide: string; quantity: string },
+) {
+  return (
+    instance?.positionSizes?.get(`${row.instrumentId}|${row.positionSide}`) ?? {
+      text: quantityText(instance, row.instrumentId, row.quantity),
+      hint: undefined,
+    }
+  )
+}
 
 function Pair({ main, sub }: { main: ReactNode; sub: ReactNode }) {
   return (
@@ -90,9 +104,8 @@ function Positions({ view }: { view: StrategyView }) {
           label: t`持仓量`,
           width: 56,
           align: 'end',
-          text: (r) => quantityText(view.selected, r.instrumentId, r.quantity),
-          title: (r) =>
-            view.selected?.rawQuantitySymbols?.includes(r.instrumentId) ? t`缺合约乘数，显示引擎原始单位` : r.quantity,
+          text: (r) => positionSize(view.selected, r).text,
+          title: (r) => positionSize(view.selected, r).hint,
           tone: (r) => direction(r.positionSide),
         },
         {
@@ -353,8 +366,8 @@ export function StrategyPane({
   const orderId = view.order?.clientOrderId
   const activity = useMemo(() => selected && instanceActivity(selected), [selected])
   const gross: GrossByCurrency = useMemo(
-    () => new Map(closedReturns(review?.trips ?? []).map((group) => [group.currency, group.gross])),
-    [review?.trips],
+    () => new Map(closedReturns(view.costTrips ?? []).map((group) => [group.currency, group.gross])),
+    [view.costTrips],
   )
   if (!selected || !activity)
     return (
@@ -393,7 +406,7 @@ export function StrategyPane({
         {selected.positions.length === 1 && (
           <span>
             {instrumentCode(position.instrumentId)} · {sideName(position.positionSide)}{' '}
-            {quantityText(view.selected, position.instrumentId, position.quantity)}
+            <span title={positionSize(view.selected, position).hint}>{positionSize(view.selected, position).text}</span>
           </span>
         )}
         {selected.positions.length > 1 && <span>{t`持仓 ${selected.positions.length}`}</span>}

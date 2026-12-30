@@ -8,7 +8,7 @@ import { addPanelInDepthCell, connectOkx, expect, openApp, openDefaultPerp, test
 // 假 OKX 的 fill 只改委托与成交，不改它自己的持仓：成交后要用 setPosition 把交易所那边的持仓补上，后面的平仓才有仓位可平。
 // 假 OKX 只证明我们按这套格式发、按这套格式读，真 OKX 要本机用模拟盘密钥实测。
 
-test('J07 管仓与对账', async ({ page, rig }) => {
+test('J07 管仓与对账', { tag: '@feature:下单时带止盈止损' }, async ({ page, rig }) => {
   test.setTimeout(240_000)
   const ticket = page.getByRole('region', { name: /^下单面板/ })
   const confirm = page.getByRole('dialog', { name: '确认买入 BTCUSDT.P' })
@@ -196,12 +196,12 @@ test('J07 管仓与对账', async ({ page, rig }) => {
     await expect(line).toContainText('成交和手续费与交易所一致')
     await expect(line.getByRole('button')).toHaveCount(0)
 
-    // 一张 2 张的买单：成交 1 张，推送说手续费 0.1、成交接口说 0.25；断线时又成交 1 张，价格不在最小价位上，台账不收
+    // 一张 2 张的买单：成交 1 张，推送说手续费 0.1、成交接口说 0.25；断线时又成交 1 张，价格是 0，台账不收
     const okx = rig.fake.account
     okx.placeOrder({ ordId: 'O-CHECK', instId: 'BTC-USDT-SWAP', px: '59600', sz: '2' })
     okx.fill('O-CHECK', { tradeId: 'CHECK-FEE', px: '59600', sz: '1', rest: { fee: '-0.25' } })
     await expect(orderRows().filter({ hasText: '59,600.0' })).toContainText('部分成交')
-    okx.fill('O-CHECK', { tradeId: 'CHECK-LOST', px: '59600.05', sz: '1' }, { push: false })
+    okx.fill('O-CHECK', { tradeId: 'CHECK-LOST', px: '0', sz: '1' }, { push: false })
     rig.fake.dropSockets()
     await expect(line).toContainText('2 处和交易所对不上')
     await line.getByRole('button', { name: '看差异' }).click()
@@ -210,8 +210,8 @@ test('J07 管仓与对账', async ({ page, rig }) => {
     await expect(rows).toHaveCount(2)
     const fee = rows.filter({ hasText: '手续费' })
     for (const text of ['0.1 USDT', '0.25 USDT', '少记 0.15 USDT']) await expect(fee).toContainText(text)
-    await expect(rows.filter({ hasText: '漏记 0.01' })).toContainText('买入 0.01 @ 59,600.05')
-    await expect(check).toContainText('价格 59600.05 不是最小价位 0.1 的整数倍')
+    await expect(rows.filter({ hasText: '漏记 0.01' })).toContainText('买入 0.01 @ 0')
+    await expect(check).toContainText('price 要是大于 0')
     await fee.getByRole('button', { name: '查看 BTCUSDT.P 的原委托' }).click()
     const trace = page.getByRole('dialog', { name: '订单追踪' })
     await expect(trace).toContainText('买入限价 0.02')

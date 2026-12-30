@@ -140,8 +140,8 @@ export type EstopOrder = {
   /** 撤掉的这张普通单跟仓位方向相反、没标只减仓：多半是拿来止盈的，撤了要让人知道。 */
   closing?: true
 }
-/** 急停时没能从 OKX 读到的：普通挂单、哪一类计划单（orders-algo-pending 的 ordType）、仓位。 */
-export type OkxUnreadPart =
+/** 急停时没能从交易所读到的：普通挂单、哪一类计划单（orders-algo-pending 的 ordType）、仓位。 */
+export type ExchangeUnreadPart =
   | 'orders'
   | 'conditional,oco'
   | 'trigger'
@@ -151,6 +151,10 @@ export type OkxUnreadPart =
   | 'twap'
   | 'chase'
   | 'positions'
+  /** 币安：现货和合约分两边挂，合约的条件单又是另一份。 */
+  | 'spot_orders'
+  | 'perp_orders'
+  | 'perp_algos'
 export type EstopPosition = {
   account: string
   instrument: string
@@ -190,9 +194,9 @@ export type EstopResult =
       /** 撤单之后还有的仓位（急停不平仓）。 */
       positions: EstopPosition[]
       /** 没能从 OKX 读到（或再读一遍确认）挂单和仓位：上面只是已知的，界面要叫人到交易所看。 */
-      okxUnconfirmed?: true
-      /** 没读到的是哪几样；okxUnconfirmed 时才有，账户通道没有交易接口的没有。 */
-      okxUnread?: OkxUnreadPart[]
+      exchangeUnconfirmed?: true
+      /** 没读到的是哪几样；exchangeUnconfirmed 时才有，账户通道没有交易接口的没有。 */
+      exchangeUnread?: ExchangeUnreadPart[]
     }
   | Rejected
 export type RiskProbeResult = { ok: true; status: RiskLimitStatus } | Rejected
@@ -217,6 +221,18 @@ export const TIF_NAMES = ['GTC', 'DAY', 'IOC', 'FOK', 'post_only', 'at_open', 'a
 /** 保护单触发监控价模式（ATAS #843）：最新价、标记价、买卖一价。 */
 export const PROTECTION_WATCH_MODES = ['last', 'mark', 'bid_ask'] as const
 const watchMode = z.enum(PROTECTION_WATCH_MODES)
+const autoStop = z
+  .object({
+    trailing: z
+      .object({ unit: z.enum(['ticks', 'percent']), distance: decimal, step: decimal })
+      .strict()
+      .optional(),
+    breakeven: z
+      .object({ unit: z.enum(['ticks', 'percent']), after: decimal, offset: decimal })
+      .strict()
+      .optional(),
+  })
+  .strict()
 
 export const orderRequestSchema = z
   .object({
@@ -230,6 +246,7 @@ export const orderRequestSchema = z
     stopPrice: optionalDecimal,
     takeProfit: optionalDecimal,
     stopLoss: optionalDecimal,
+    autoStop: autoStop.optional(),
     takeProfitTrigger: triggerPxType.nullable().optional(),
     stopLossTrigger: triggerPxType.nullable().optional(),
     /** 有效期（#407）：账户绑的场所支持哪几种由网关校验；不给是 GTC。 */
@@ -433,12 +450,18 @@ export const TRADING_OPS = {
         instrument,
         takeProfit: optionalDecimal,
         stopLoss: optionalDecimal,
+        autoStop: autoStop.nullable().optional(),
         takeProfitTrigger: triggerPxType.optional(),
         stopLossTrigger: triggerPxType.optional(),
         watchMode: watchMode.optional(),
         // 对照 TradingView Paper Trading 分批退出（帮助 43000772334，2026-12-22）。每档是独立的一对。
         levels: z
-          .array(z.object({ qty: decimal, takeProfit: decimal, stopLoss: decimal }).strict())
+          .array(
+            z
+              .object({ qty: decimal, takeProfit: decimal.optional(), stopLoss: decimal.optional() })
+              .strict()
+              .refine((leg) => leg.takeProfit !== undefined || leg.stopLoss !== undefined),
+          )
           .min(1)
           .max(4)
           .optional(),
@@ -453,6 +476,7 @@ export const TRADING_OPS = {
             p.expectedExits !== undefined &&
             p.takeProfit === undefined &&
             p.stopLoss === undefined &&
+            p.autoStop === undefined &&
             p.takeProfitTrigger === undefined &&
             p.stopLossTrigger === undefined,
       ),
@@ -467,6 +491,7 @@ export const TRADING_OPS = {
         order: text(128),
         takeProfit: optionalDecimal,
         stopLoss: optionalDecimal,
+        autoStop: autoStop.nullable().optional(),
         takeProfitTrigger: triggerPxType.optional(),
         stopLossTrigger: triggerPxType.optional(),
         /** 「原生随单止盈止损」设置开着：交易所能随单挂、这张单没成交时撤了带随单止盈止损重挂。 */

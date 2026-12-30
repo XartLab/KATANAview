@@ -29,8 +29,9 @@ import { closeBlocked, noSellableNote, sellRejection, spotSellableNow } from '..
 import { triggerName } from '../../kit/alerts/trigger-names'
 import { priceLabel } from '../copy-price'
 import { isLive, parseTradeLine, priceText } from './trade-overlay'
-import { instrumentCode, readAccounts, readSpecs } from '../../ledger-tables/ledger-view'
+import { accountText, instrumentCode, readAccounts, readSpecs } from '../../ledger-tables/ledger-view'
 import { tradeStep } from './trade-inputs'
+import { DEFAULT_CHART_SLIPPAGE, type CursorOrder } from './order-layer/cursor-order-preview'
 import { chartPickedAccount, chartScopeOf } from './use-trade-scope'
 
 // 图上菜单里的交易项（#253，照 TradingView）：右键图表里平铺的买卖两项与「+」菜单，在指针那一价挂限价单、止损单；右键在委托线、
@@ -39,7 +40,7 @@ import { chartPickedAccount, chartScopeOf } from './use-trade-scope'
 
 const noAccount = () => t`没有账户`
 
-/** 当前图表能操作的账户与品种。回放优先，其他时候取选中的本机模拟盘。 */
+/** 当前图表能操作的账户与品种。回放优先，其他时候取当前交易账户。 */
 export function tradeScopeNow(
   host: PanelHost,
   ctx: PanelContext,
@@ -51,7 +52,7 @@ export function tradeScopeNow(
     replayAccount: host.execution.replayAccount(),
     following: replayFollows(currentReplay(), ctx.instance.id),
     symbol: ctx.instance.symbol,
-    picked: chartPickedAccount(host, accounts, host.store.get().prefs.tradeAccount),
+    picked: chartPickedAccount(host, accounts, host.store.get().prefs.tradeAccount, ctx.instance.symbol),
   })
 }
 
@@ -77,31 +78,96 @@ export const noteHiddenSell = (host: PanelHost, ctx: PanelContext): (() => void)
 export function tradeOrderEntries(
   host: PanelHost,
   ctx: PanelContext,
-  price: number | null,
+  rawPrice: number | null,
   last: number | null,
   rescaled: boolean,
 ): MenuEntry[] {
   const scope = tradeScopeNow(host, ctx)
-  const qty = tradeQty(ctx.settings.orderQty, scope?.instrument ?? ctx.instance.symbol ?? '')
-  const amount = qtyText(qty, scope?.instrument ?? ctx.instance.symbol ?? '')
-  const where = price === null ? '' : ` @ ${priceLabel(price)}`
+  const step = scope ? chartTradeStep(host, scope.instrument) : undefined
+  const price = rawPrice === null ? null : alignPrice(rawPrice, step)
   const above = price !== null && last !== null && price > last
+  const stop = ctx.settings.chartStopType === 'stop_limit' ? 'stop_limit' : 'stop'
+  return [
+    tradeOrderEntry(host, ctx, scope, above ? 'sell' : 'buy', 'limit', price, step, rescaled),
+    tradeOrderEntry(host, ctx, scope, above ? 'buy' : 'sell', stop, price, step, rescaled),
+  ]
+}
+
+export function selectCursorOrder(
+  host: PanelHost,
+  ctx: PanelContext,
+  order: CursorOrder,
+  step: number,
+  rescaled: boolean,
+) {
+  const scope = tradeScopeNow(host, ctx)
+  tradeOrderEntry(host, ctx, scope, order.side, order.orderType, Number(order.price), step, rescaled).onSelect()
+}
+
+export function orderKind(type: CursorOrder['orderType']) {
+  return type === 'limit' ? t`限价` : type === 'stop_limit' ? t`止损限价` : t`止损`
+}
+
+function tradeOrderEntry(
+  host: PanelHost,
+  ctx: PanelContext,
+  scope: TradeScope | null,
+  side: CursorOrder['side'],
+  type: CursorOrder['orderType'],
+  price: number | null,
+  step: number | undefined,
+  rescaled: boolean,
+): Extract<MenuEntry, { type: 'item' }> {
+  const instrument = scope?.instrument ?? ctx.instance.symbol ?? ''
+  const qty = tradeQty(ctx.settings.orderQty, instrument)
+  const amount = qtyText(qty, instrument)
+  const where = price === null ? '' : ` @ ${priceLabel(price)}`
+  const name = side === 'buy' ? t`买入` : t`卖出`
+  const kind = orderKind(type)
+  const ticks = Number(ctx.settings.chartSlippage ?? DEFAULT_CHART_SLIPPAGE)
+  const limit =
+    type === 'stop_limit' && price !== null && step !== undefined && Number.isSafeInteger(ticks) && ticks >= 0
+      ? priceAtTicks(priceText(price), String(side === 'buy' ? ticks : -ticks), priceText(step))
+      : null
+  const invalidLimit = type === 'stop_limit' && !(Number(limit) > 0)
   const formula = formulaBlocked(ctx.instance.symbol)
-  const orders = (
-    above
-      ? [
-          [t`卖出`, 'sell', 'limit'],
-          [t`买入`, 'buy', 'stop'],
-        ]
-      : [
-          [t`买入`, 'buy', 'limit'],
-          [t`卖出`, 'sell', 'stop'],
-        ]
-  ) as readonly (readonly [string, 'buy' | 'sell', 'limit' | 'stop'])[]
-  const noSell = scope ? (spotSellableNow(host, scope.accountId, scope.instrument)?.blocked ?? null) : null
-  return orders.map(([label, side, type]): MenuEntry => ({
+  const noSell =
+    side === 'sell' && scope ? (spotSellableNow(host, scope.accountId, scope.instrument)?.blocked ?? null) : null
+  function select() {
+    if (!scope || price === null || rescaled || invalidLimit || formula !== undefined) return
+    const rejected = () => sellRejection(host, { account: scope.accountId, instrument: scope.instrument, side })
+    const now = rejected()
+    if (now) return void noteResult(ctx.instance.id, Promise.resolve(now))
+    const code = instrumentCode(scope.instrument)
+    const account = readAccounts(host.ledger).find((item) => item.id === scope.accountId)
+    const command = type === 'stop_limit' ? { stopLimit: limit! } : type
+    // 跟下单面板同一口径：止损限价单按限价估
+    confirmThen(
+      host,
+      ctx,
+      notionalOf(qty, limit === null ? price : Number(limit)),
+      {
+        side,
+        title: t`确认${name} ${code}`,
+        lines: [
+          t`${name} ${code} · ${kind} ${amount}${where}`,
+          ...(limit ? [t`限价 ${limit}`] : []),
+          ...(account ? [accountText(account)] : []),
+        ],
+        run: () => {
+          const late = rejected()
+          void noteResult(
+            ctx.instance.id,
+            late ? Promise.resolve(late) : placeAt(host.execution, scope, side, command, qty, price),
+          )
+        },
+      },
+      account?.source,
+    )
+  }
+  return {
     type: 'item',
-    label: type === 'limit' ? t`${label} ${amount}${where} 限价` : t`${label} ${amount}${where} 止损`,
+    label: t`${name} ${amount}${where} ${kind}`,
     hint:
       formula ??
       (rescaled
@@ -110,40 +176,25 @@ export function tradeOrderEntries(
           ? noAccount()
           : price === null
             ? t`指针不在价格上`
-            : side === 'sell' && noSell
-              ? noSellableNote(noSell)
-              : undefined),
-    disabled:
-      formula !== undefined || rescaled || scope === null || price === null || (side === 'sell' && noSell !== null),
-    onSelect: () => {
-      if (!scope || price === null || rescaled || formula !== undefined) return
-      const rejected = () => sellRejection(host, { account: scope.accountId, instrument: scope.instrument, side })
-      const now = rejected()
-      if (now) return void noteResult(ctx.instance.id, Promise.resolve(now))
-      const code = instrumentCode(scope.instrument)
-      const name = side === 'buy' ? t`买入` : t`卖出`
-      const kind = type === 'limit' ? t`限价` : t`止损`
-      confirmThen(host, ctx, notionalOf(qty, price), {
-        side,
-        title: t`确认${name} ${code}`,
-        lines: [t`${name} ${code} · ${kind} ${amount}${where}`],
-        run: () => {
-          const late = rejected()
-          void noteResult(
-            ctx.instance.id,
-            late ? Promise.resolve(late) : placeAt(host.execution, scope, side, type, qty, price),
-          )
-        },
-      })
-    },
-  }))
+            : invalidLimit
+              ? t`无法确定止损限价`
+              : noSell
+                ? noSellableNote(noSell)
+                : undefined),
+    disabled: formula !== undefined || rescaled || scope === null || price === null || invalidLimit || noSell !== null,
+    onSelect: select,
+  }
 }
 
 /** 图表指针价只按显示精度取整。用票据现有的十进制跳数换算对齐品种最小价位。 */
-function ticketPrice(host: PanelHost, instrument: string, price: number): number | null {
-  const step =
+function chartTradeStep(host: PanelHost, instrument: string) {
+  return (
     tradeStep(knownInstrument(instrument) ?? null, undefined) ??
     tradeStep(null, readSpecs(host.ledger).get(instrument)?.tickSize)
+  )
+}
+
+function alignPrice(price: number, step: number | undefined): number | null {
   if (step === undefined) return price
   const tick = priceText(step)
   const ticks = ticksFrom(priceText(price), '0', tick)
@@ -165,7 +216,9 @@ export function orderTicketEntry(
   const account = accounts.find((item) => item.id === accountId)
   const valid = price !== null && Number.isFinite(price) && price > 0 ? price : null
   const limit =
-    scope && account?.source === 'paper' && valid !== null ? ticketPrice(host, scope.instrument, valid) : valid
+    scope && account?.source === 'paper' && valid !== null
+      ? alignPrice(valid, chartTradeStep(host, scope.instrument))
+      : valid
   const group = ctx.instance.group
   const hint =
     formulaBlocked(ctx.instance.symbol) ??

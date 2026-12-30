@@ -78,7 +78,65 @@ function describe(item) {
   return `${label} ${status}${title}（${file}:${line}）${suffix}`
 }
 
-export function context(repo, task = '', files = []) {
+// Product alignment starts from the official entry, before keyword matching
+// against our code. This is guidance only: external text never runs commands.
+export const referenceTask = (task) =>
+  /功能树|子功能|(?:对齐|对标|参照|参考|对照)(?:.{0,24})(?:官网|产品|软件|https?:|[A-Z][A-Za-z][A-Za-z0-9.-]*)|(?:align|compare|benchmark|replicate)\b.{0,28}\b(?:product|platform|reference|website|https?|[A-Z][a-z]+)/i.test(
+    task,
+  )
+
+export function referenceHints(task, tree) {
+  if (!referenceTask(task)) return []
+  const output = [
+    '参考产品 · 先用已安装 Designer Pipeline，入口只给官网，保留产品、子功能、联动和来源。',
+    'node "$DESIGN_PIPELINE_HOME/scripts/designer-pipeline.cjs" reference features --url "<官网入口>" --output .design-pipeline/reference-features --json',
+    '读取 feature-tree.md 的节点 ID，再用 reference features --input .design-pipeline/reference-features/feature-tree.json --id "<节点>" --output .design-pipeline/reference-features/maps --json。',
+    '用 capture-interaction.cjs --map <规则草稿> --isolate . 找候选，先核对已有工单和源码。未审规则、链接和候选不是验收。复用仓库程序化用例，分别跑 A 股与 Crypto 模拟数据及反例。',
+  ]
+  if (tree?.schema !== 'design-pipeline.feature-tree.v1' || !Array.isArray(tree.products)) return output
+  let host
+  try {
+    host = new URL(tree.entry).hostname.replace(/^www\./, '')
+  } catch {
+    return output
+  }
+  const url = task.match(/https?:\/\/[^\s，。；]+/i)?.[0]
+  const lower = task.toLowerCase()
+  // A saved tree for another product must not silently supply candidates.
+  if (url) {
+    try {
+      if (new URL(url).hostname.replace(/^www\./, '') !== host) return output
+    } catch {
+      return output
+    }
+  } else if (!lower.includes(host.split('.')[0].toLowerCase())) return output
+  const terms = [...new Set(lower.match(/[a-z0-9]{3,}|[\p{Script=Han}]{2,}/gu) ?? [])].filter(
+    (term) => !host.includes(term) && !/^(?:https|the|com|with|对齐|对标|参考|功能树|子功能)$/.test(term),
+  )
+  const ranking = tree.products
+    .flatMap((product) => [product, ...(Array.isArray(product.sections) ? product.sections : [])])
+    .filter(
+      (node) =>
+        typeof node.title === 'string' &&
+        typeof node.id === 'string' &&
+        /^[\p{L}\p{N}-]+(?:\/[\p{L}\p{N}-]+)*$/u.test(node.id),
+    )
+    .map((node) => ({
+      node,
+      hits: terms.filter((term) => node.title.toLowerCase().includes(term)).length,
+    }))
+    .filter(({ hits }) => hits)
+    .sort((a, b) => b.hits - a.hits || a.node.id.localeCompare(b.node.id))
+    .slice(0, 6)
+  output.push(
+    ranking.length
+      ? '已读参考树节点（词面候选，尚未验证） · ' + ranking.map(({ node }) => node.id).join(' / ')
+      : '已读参考树，当前术语未匹配：沿 feature-tree.md 分层选节点，不能把未匹配当作缺失。',
+  )
+  return output
+}
+
+export function context(repo, task = '', files = [], referenceTree) {
   const paths = unique(files.map(normalize))
   const { selected, ids } = matches(repo, task, paths)
   const unknown = paths.filter((p) =>
@@ -89,6 +147,7 @@ export function context(repo, task = '', files = []) {
     'AGENTS.md · docs/agents/invariants.md · docs/product/README.md · docs/agents/domain.md',
     ...repo.invariants.filter((s) => /不画假数据|controller\.panelAction|Agent 的输出|阈值/.test(s)),
     '通用规范见 docs/contributing/{code-style,workflow,testing,local-ci}.md。核对真实结果、失败与恢复，未验证单列。',
+    ...referenceHints(task, referenceTree),
   ]
   if (!paths.length || !selected.some((r) => r.flows))
     result.push(

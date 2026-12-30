@@ -153,6 +153,19 @@ describe('全仓', () => {
     consistent(env, '1000')
   })
 
+  it('部分成交留下不足一步的零头：强平一次清光，不留尾仓', async () => {
+    const env = await setupPaper('1000', {}, undefined, { minQty: '0.001' })
+    env.place(BTC, 'buy', '19', '1000')
+    env.print(BTC, 1000, {}, { amount: 18.9995 })
+    expect(netOf(env, BTC)).toBe('18.9995')
+    for (const order of env.orders().filter(isLive)) env.gateway.cancel(order.id, 'ui')
+    env.print(BTC, 940)
+    expect(netOf(env, BTC)).toBe('0')
+    const account = (env.ledger.queryAll({ kind: 'accounts' }) as Account[]).find((row) => row.id === env.account)!
+    expect(account.pendingLiquidations ?? []).toEqual([])
+    consistent(env, '1000')
+  })
+
   it('别的全仓仓位行情断着：这个账户先不强平，等那边恢复', async () => {
     const env = await setupPaper('1000')
     env.place(BTC, 'buy', '10')

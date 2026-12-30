@@ -96,9 +96,9 @@ describe('重连后核对成交和手续费', () => {
     okx.account.fill('O-1', { tradeId: 'T-FEE', px: '59000', sz: '4', rest: { fee: '-0.25' } })
     okx.account.fill('O-1', { tradeId: 'T-OK', px: '59000', sz: '1' })
     await until(() => trades().length === 2, '推送的成交入账')
-    // 断线期间：一笔能补回的，一笔价格不在最小价位上、台账不收的
+    // 断线期间：一笔能补回的，一笔价格是 0、台账不收的
     okx.account.fill('O-1', { tradeId: 'T-BACK', px: '59000', sz: '2' }, quiet)
-    okx.account.fill('O-1', { tradeId: 'T-LOST', px: '59000.05', sz: '3' }, quiet)
+    okx.account.fill('O-1', { tradeId: 'T-LOST', px: '0', sz: '3' }, quiet)
     const run = await reconnect()
 
     expect(run.status).toBe('diff')
@@ -114,8 +114,8 @@ describe('重连后核对成交和手续费', () => {
       trade: { instrument: 'BTCUSDT-PERP.OKX', qty: '0.04', orderId: 'O-1' },
     })
     const missing = run.diffs.find((diff) => diff.kind === 'missing')!
-    expect(missing).toMatchObject({ ourId: null, theirs: '0.03', trade: { price: '59000.05', orderId: 'O-1' } })
-    expect(messageText(missing.reason!)).toContain('不是最小价位')
+    expect(missing).toMatchObject({ ourId: null, theirs: '0.03', trade: { price: '0', orderId: 'O-1' } })
+    expect(messageText(missing.reason!)).toContain('price 要是大于 0')
     // 只核对，不改台账：错的费用原样留着，缺的没有硬塞进去
     expect(tradeOf('T-FEE')!.fees).toMatchObject([{ amount: '0.1' }])
     expect(tradeOf('T-LOST')).toBeUndefined()
@@ -279,7 +279,7 @@ describe('重连后核对成交和手续费', () => {
     for (let index = 0; index < 501; index += 1)
       okx.account.fill(
         'O-1',
-        { tradeId: `T-${index}`, px: index === 300 ? '59000.05' : '59000', sz: '1', rest: { ts } },
+        { tradeId: `T-${index}`, px: index === 300 ? '0' : '59000', sz: '1', rest: { ts } },
         quiet,
       )
     const run = await reconnect()
@@ -324,11 +324,7 @@ describe('重连后核对成交和手续费', () => {
       rest: { fee: '-0.25', ts: String(Date.now() - 60_000) },
     })
     await until(() => trades().length === 1, '推送的成交入账')
-    okx.account.fill(
-      'O-1',
-      { tradeId: 'T-LOST', px: '59000.05', sz: '1', rest: { ts: String(Date.now() - 60_000) } },
-      quiet,
-    )
+    okx.account.fill('O-1', { tradeId: 'T-LOST', px: '0', sz: '1', rest: { ts: String(Date.now() - 60_000) } }, quiet)
     expect((await reconnect()).diffs).toHaveLength(2)
     for (let index = 0; index < 250; index += 1)
       okx.account.fill(
@@ -341,7 +337,7 @@ describe('重连后核对成交和手续费', () => {
     const run = await reconnect()
     expect(run).toMatchObject({ status: 'diff', counts: { theirs: 100, matched: 100 } })
     expect(run.diffs.map((diff) => diff.kind).sort()).toEqual(['fee', 'missing'])
-    expect(messageText(run.diffs.find((diff) => diff.kind === 'missing')!.reason!)).toContain('不是最小价位')
+    expect(messageText(run.diffs.find((diff) => diff.kind === 'missing')!.reason!)).toContain('price 要是大于 0')
   })
 })
 

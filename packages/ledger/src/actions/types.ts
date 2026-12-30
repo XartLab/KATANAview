@@ -124,6 +124,7 @@ export type OrderPatch = {
   qty?: string
   price?: string | null
   stopPrice?: string | null
+  exit?: ExitMark
   /** 改触发价看哪种价；null 回到最新价。 */
   triggerPxType?: TriggerPxType | null
   endedAt?: number | null
@@ -169,6 +170,7 @@ export type InstrumentInput = {
   tickSize?: string
   contractSize?: string
   qtyStep?: string
+  minQty?: string
   dustBelow?: string
   allowShort?: boolean
 }

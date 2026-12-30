@@ -91,6 +91,7 @@ import { INTERVAL_DEFAULTS, intervalKey } from '../kit/chart-interval'
 import { BACKTEST_SETTING, BACKTEST_SETTING_LENGTH } from '../kit/order/backtest-setup'
 import { confirmAboveField, nativeBracketAttachField } from '../kit/order/confirm-rule'
 import { PNL_UNITS } from './trade/position-pnl'
+import { DEFAULT_CHART_SLIPPAGE } from './trade/order-layer/cursor-order-preview'
 import { bidAskFields, highLowFields, studyLabelFields } from './appearance/axis-values'
 import {
   barStyleFields,
@@ -1041,6 +1042,39 @@ const fields: FieldSpec[] = [
       context: 'tooltip',
     }),
   },
+  { key: 'chartClickTrading', label: msg`图上点击下单`, tab: 'trading', type: 'bool', default: false },
+  {
+    key: 'chartClickMode',
+    label: msg`点击方式`,
+    tab: 'trading',
+    type: 'enum',
+    default: 'auto',
+    options: [
+      ['auto', msg`自动识别`],
+      ['fixed', msg`左键买、右键卖`],
+    ],
+  },
+  {
+    key: 'chartStopType',
+    label: msg`止损单类型`,
+    tab: 'trading',
+    type: 'enum',
+    default: 'stop',
+    options: [
+      ['stop', msg`止损`],
+      ['stop_limit', msg`止损限价`],
+    ],
+  },
+  {
+    key: 'chartSlippage',
+    label: msg`滑点`,
+    tab: 'trading',
+    type: 'number',
+    default: DEFAULT_CHART_SLIPPAGE,
+    min: 0,
+    step: 1,
+    unit: msg`跳`,
+  },
   { key: 'showTradingPanel', label: msg`交易面板`, tab: 'trading', type: 'bool', default: false },
   confirmAboveField('trading'),
   nativeBracketAttachField('trading'),
@@ -1975,6 +2009,7 @@ export const chartSpec: PanelSpec = {
   showsOwnTitle: true,
   Body: ChartBody,
   dialogs: {
+    protect: lazyDialog(() => import('../ledger-tables/ProtectDialog'), 'ProtectDialog'),
     indicators: IndicatorDialog,
     indicatorTemplates: IndicatorTemplatesDialog,
     objects: ObjectTreeDialog,

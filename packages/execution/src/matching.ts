@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { D, ZERO, type Dec, type OrderType, type Side } from '@katanaview/ledger'
+import { D, ZERO, type Dec, type OrderType, type Side, floorLot } from '@katanaview/ledger'
 import { at } from './at.ts'
 
 // 回放撮合的规则（纯函数，决策记录 0016）：有逐笔的区间用回放到的真实逐笔成交撮合，不按 K 线的开高低收猜；
@@ -106,9 +106,6 @@ export function roleOf(
   return beyond || (quote !== null && limit.eq(quote)) ? 'taker' : 'maker'
 }
 
-const floorToStep = (value: Dec, step: Dec): Dec =>
-  step.isZero() ? value : value.div(step).integerValue(D.ROUND_FLOOR).times(step)
-
 /** 一笔成交或一个 K 线路径点的量。模拟账户共用行情，各自消费；回放只有一个账户。 */
 export class MarketVolume {
   #accounts?: Map<string, Dec>
@@ -124,7 +121,7 @@ export class MarketVolume {
    */
   take(want: Dec, step: Dec, account = '', execute?: ((qty: Dec) => Dec) | 'preview'): Dec {
     const left = this.#accounts?.get(account) ?? this.#left
-    const qty = floorToStep(left !== null && left.lt(want) ? left : want, step)
+    const qty = floorLot(left !== null && left.lt(want) ? left : want, step)
     if (qty.lte(0)) return ZERO
     if (execute === 'preview') return qty
     const filled = execute ? execute(qty) : qty
@@ -149,6 +146,7 @@ export function matchPrint(
   room: (order: EngineOrder) => Dec = remaining,
   execute?: (fill: EngineFill) => Dec,
   account = '',
+  moveStop?: (order: EngineOrder, seen: Dec, tick: Dec) => void,
 ): EngineFill[] {
   const fills: EngineFill[] = []
   const slip = rules.tickSize.times(rules.slippageTicks)
@@ -165,6 +163,8 @@ export function matchPrint(
     const seen = order.triggerOn === 'mark' && print.mark ? print.mark : print.price
     if (order.type === 'stop' || order.type === 'stop_limit') {
       if (!order.triggered) {
+        // 标记价缺失时不能用最新成交价推进自动规则。
+        if (order.triggerOn !== 'mark' || print.mark) moveStop?.(order, seen, rules.tickSize)
         if (!triggerReached(order, seen)) continue
         order.triggered = true
       }
@@ -284,6 +284,7 @@ function limitCrossed(side: Side, limit: Dec, from: Dec, to: Dec, touch: boolean
 }
 
 type BarHooks = {
+  moveStop?: ((order: EngineOrder, seen: Dec, tick: Dec) => void) | undefined
   /** 限价单分吃单、挂单（EngineOrder.role）；不给就都按挂单（B3，strategy-sim）。 */
   roles?: boolean
   room: (order: EngineOrder) => Dec
@@ -326,7 +327,7 @@ export function barMatcher(bar: BarPrint, rules: MatchRules, legs = barPath(bar)
   const step = (
     k: number,
     queue: readonly EngineOrder[],
-    { roles, room, onFill, before, clip, execute }: BarHooks,
+    { moveStop, roles, room, onFill, before, clip, execute }: BarHooks,
   ): void => {
     if (queue.length === 0) return
     const leg = at(legs, k)
@@ -345,9 +346,13 @@ export function barMatcher(bar: BarPrint, rules: MatchRules, legs = barPath(bar)
       let start = from
       let triggeredHere = false
       if (isStop(order) && !order.triggered) {
+        moveStop?.(order, from, rules.tickSize)
         const stop = order.stop!
         const hit = buy ? D.max(from, to).gte(stop) : D.min(from, to).lte(stop)
-        if (!hit) continue
+        if (!hit) {
+          moveStop?.(order, to, rules.tickSize)
+          continue
+        }
         const beyond = buy ? from.gte(stop) : from.lte(stop)
         start = beyond ? from : stop
         if (before && !before(start)) return
@@ -426,12 +431,14 @@ export function matchBar(
   rivals?: (order: EngineOrder) => readonly EngineOrder[],
   onFill?: (order: EngineOrder, qty: Dec) => void,
   legs = barPath(bar),
+  moveStop?: BarHooks['moveStop'],
 ): EngineFill[] {
   const fills: EngineFill[] = []
   const matcher = barMatcher(bar, rules, legs)
   const queue = matcher.queueOf(orders, rivals)
   matcher.legs.forEach((_, k) =>
     matcher.step(k, queue, {
+      moveStop,
       roles: true,
       room,
       onFill: (fill, order) => {

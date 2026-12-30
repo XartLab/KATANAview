@@ -2,7 +2,7 @@
 import { t } from '@lingui/core/macro'
 import { formatQuantity } from '@katana-ui/react/quant/format'
 import { joinClauses } from '../kit/table/summary-text'
-import type { DomOrderMark } from './dom-orders'
+import type { DomOrderMark } from '../ledger-tables/click-orders'
 import type { DomStatus } from './dom-painter'
 
 // 市场深度的读屏摘要（#474）：画布对读屏隐藏，聚焦面板时作为描述读出最优买卖价与量、价差、最新价。

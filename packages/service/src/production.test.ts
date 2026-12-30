@@ -112,7 +112,7 @@ async function writing(root: string, logs: string[] = []) {
     rest: async () => {
       await production.closePipeline.close()
       production.tasks.close()
-      production.closeMonitor()
+      await production.closeMonitor()
       await production.closePacks()
       production.sources.hub.close?.()
       production.network.close()
@@ -139,7 +139,7 @@ describe('正式入口', () => {
     } finally {
       await production.closePipeline.close()
       production.tasks.close()
-      production.closeMonitor()
+      await production.closeMonitor()
       await production.closePacks()
       production.sources.hub.close?.()
       production.sources.close()

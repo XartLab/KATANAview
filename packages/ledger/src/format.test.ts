@@ -55,10 +55,10 @@ describe('均价：最多比价格多两位', () => {
 })
 
 describe('数量：按数量步长的位数写', () => {
-  it('步长 0.001 写 3 位，整手的数就整，带千分位', () => {
-    expect(formatQty('0.1', 3)).toBe('0.100')
+  it('步长 0.001 最多写 3 位、末尾不补零，整手的数就整，带千分位', () => {
+    expect(formatQty('0.1', 3)).toBe('0.1')
     expect(formatQty('0.03715228', 3)).toBe('0.037')
-    expect(formatQty('1234.5', 3)).toBe('1,234.500')
+    expect(formatQty('1234.5', 3)).toBe('1,234.5')
     expect(formatQty('1500', 0)).toBe('1,500')
   })
 
@@ -69,7 +69,7 @@ describe('数量：按数量步长的位数写', () => {
 
   it('带符号的数量：+ 与真正的减号', () => {
     expect(signedQty('-4571.1', 1)).toBe('−4,571.1')
-    expect(signedQty('0.02', 3)).toBe('+0.020')
+    expect(signedQty('0.02', 3)).toBe('+0.02')
   })
 })
 

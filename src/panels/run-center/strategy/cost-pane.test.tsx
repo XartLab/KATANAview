@@ -4,8 +4,9 @@ import { I18nProvider } from '@lingui/react'
 import { renderToString } from 'react-dom/server'
 import { beforeAll, expect, it } from 'vite-plus/test'
 import { activateLocale, i18n } from '../../../i18n/i18n'
-import { CostPane } from './CostPane'
-import type { CostFill } from './execution-cost'
+import { CostPane, CostView } from './CostPane'
+import { costReport, groupCosts, type CostFill } from './execution-cost'
+import { fillKey } from './selection'
 import type { StrategyView } from './types'
 
 beforeAll(() => activateLocale('zh-CN'))
@@ -96,4 +97,82 @@ it('够 5 笔给结论、共花、基点、占毛盈亏', () => {
   expect(page).toContain('多付最多的是 OKX 买单、订单 &lt;1千 USDT 的那批，平均 +10.0 基点')
   expect(page).toContain('0.50 USDT')
   expect(page).toContain('5.0%')
+})
+
+it('缺基准的成交另有入口，手续费不进入有基准的合计', () => {
+  const page = html([fill(1), fill(2, { bench: null, fees: [{ kind: 'commission', amount: '3', currency: 'USDT' }] })])
+  expect(page).toContain('品种')
+  expect(page).toContain('下单时中间价 · USDT · 1')
+  expect(page).toContain('只算手续费 · USDT · 1')
+  expect(page).toContain('滑点 0.10 + 手续费 0.00')
+  expect(page).toContain('不能算的成交另付 3.00 USDT，未并入')
+})
+
+it.each([
+  ['600000.XSHG', 'CNY'],
+  ['BTCUSDT-PERP.OKX', 'USDT'],
+])('%s 按品种展开批次和订单，台账无关联或另一基准不能继承追踪入口', (instrument, quote) => {
+  const row = fill(1, {
+    instrument,
+    ledgerOrderId: 'ledger-41',
+    spec: { kind: quote === 'CNY' ? 'stock' : 'linear', contractSize: '1', quote },
+  })
+  const [group] = groupCosts(costReport([row]).sections[0].rows, ['venue', 'instrument'], () => 0)
+  const board = { instrumentId: instrument, clientOrderId: 'C-1', tradeId: 'F-1' }
+  const show = (current: CostFill, level: 'all' | 'group' | 'detail') =>
+    renderToString(
+      <I18nProvider i18n={i18n}>
+        <CostView
+          view={{ selected: { fills: [board] }, costFills: [current] } as unknown as StrategyView}
+          gross={new Map()}
+          path={{
+            section: `mid:${quote}`,
+            dimensions: ['venue', 'instrument'],
+            drill:
+              level === 'all' ? undefined : { group: group.key, order: level === 'detail' ? row.order : undefined },
+          }}
+          openFills={() => {}}
+          navigate={() => {}}
+        />
+      </I18nProvider>,
+    )
+  row.key = fillKey(board)
+  const page = show(row, 'all')
+  expect(page).toContain(instrument)
+  expect(page).not.toContain(`${instrument.split('.').at(-1)} · ${instrument}`)
+  expect(show(row, 'group')).toContain('这一批的订单')
+  const detail = show(row, 'detail')
+  expect(detail).toContain('C-1')
+  expect(detail).toContain('在图上看这张订单')
+  expect(detail).toContain('在图上看这一刻')
+  expect(detail).toContain('查看订单追踪')
+  expect(detail).toContain(`返回 ${instrument}`)
+  const missing = show({ ...row, ledgerOrderId: undefined }, 'detail')
+  expect(missing).toContain('缺少对应台账记录')
+  expect(missing).not.toContain('查看订单追踪')
+  const fallback = show({ ...row, bench: null }, 'detail')
+  expect(fallback).toContain('滑点算不出')
+  expect(fallback).toContain('同类订单成本')
+  expect(fallback).not.toContain('查看订单追踪')
+})
+
+it('同币的手续费分组缺一笔合约规格，金额未知不能算成大单或用部分金额计算基点', () => {
+  const fees = [{ kind: 'commission' as const, amount: '1', currency: 'USDT' }]
+  const rows = [fill(1), fill(2, { bench: null, fees }), fill(3, { spec: null, fees })]
+  const [section] = costReport(rows).feeSections
+  expect(section.stats).toMatchObject({ fee: '2', costBps: null })
+  const page = renderToString(
+    <I18nProvider i18n={i18n}>
+      <CostView
+        view={{ selected: { fills: [] }, costFills: rows } as unknown as StrategyView}
+        gross={new Map()}
+        path={{ section: 'none:USDT', dimensions: ['size'] }}
+        openFills={() => {}}
+        navigate={() => {}}
+      />
+    </I18nProvider>,
+  )
+  expect(page).toContain('订单大小 —')
+  expect(page).not.toContain('订单 &gt;10万')
+  expect(page).toContain('手续费共 2.00 USDT')
 })

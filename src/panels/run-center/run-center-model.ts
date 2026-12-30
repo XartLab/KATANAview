@@ -326,6 +326,8 @@ export function interventionActionName(action: string): string {
       return t`挂载实例`
     case 'instance.stop':
       return t`停止实例`
+    case 'instance.close_stop':
+      return t`平仓并停止`
     case 'stop':
       return t`停止`
     case 'resume':
@@ -412,18 +414,19 @@ export const instanceLed = (state: EngineInstanceState): LedState =>
         ? 'off'
         : 'danger'
 
-/** 实例菜单里的指令；认领仓位的两条只回答引擎问的那笔仓，不进菜单。 */
-export type InstanceAction = EngineInstanceCommand
+/** 实例菜单里的指令；认领仓位的两条只回答引擎问的那笔仓，不进菜单；「平仓并停止」从停止确认框里进。 */
+export type InstanceAction = Exclude<EngineInstanceCommand, 'close_stop'>
 
 /**
  * 每个状态下能发哪些指令（docs/architecture/trading/engines.md 桥 v2 的迁移表，界面只给合法的；
  * 引擎自己也会拒非法迁移）。风控暂停只由服务切进去，指令切不进，但能从它恢复或停止。
  */
-const LEGAL: Record<InstanceAction, readonly EngineInstanceState[]> = {
+const LEGAL: Record<EngineInstanceCommand, readonly EngineInstanceState[]> = {
   pause: ['running', 'entries_stopped', 'unknown'],
   stop_entries: ['running'],
   resume: ['paused', 'entries_stopped', 'risk_paused'],
   stop: ['running', 'paused', 'entries_stopped', 'needs_setup', 'risk_paused', 'error', 'unknown'],
+  close_stop: ['running', 'paused', 'entries_stopped', 'needs_setup', 'error'],
   // 删：只删停了的（从面板挂上的；配置文件里的由引擎拒并写明去改配置）
   remove: ['stopped', 'error'],
 }
@@ -432,7 +435,47 @@ const ORDER: readonly InstanceAction[] = ['pause', 'stop_entries', 'resume', 'st
 export const instanceActions = (state: EngineInstanceState): InstanceAction[] =>
   ORDER.filter((command) => LEGAL[command].includes(state))
 
-export function instanceActionName(command: InstanceAction): string {
+/**
+ * 「平仓并停止」眼下给不给：列得出要平哪些仓才给。unsupported 是引擎没报 own_positions（旧引擎），不猜；
+ * stale 是快照过期，清单可能已经不对；这个状态停不了的是 null。
+ */
+export type CloseStopOffer =
+  | { kind: 'ready'; positions: NonNullable<EngineInstance['ownPositions']> }
+  | {
+      kind: 'unconfirmed'
+      unconfirmed: NonNullable<EngineInstance['unconfirmedPositions']>
+      unclaimed: NonNullable<EngineInstance['unclaimed']>
+    }
+  | { kind: 'invalid' | 'unsupported' | 'stale' | 'none' }
+  | null
+
+export function closeStopOffer(
+  instance:
+    | Pick<EngineInstance, 'state' | 'ownPositions' | 'invalidClosePositions' | 'unconfirmedPositions' | 'unclaimed'>
+    | undefined,
+  current: boolean,
+): CloseStopOffer {
+  if (!instance) return null
+  if (!LEGAL.close_stop.includes(instance.state)) return null
+  if (instance.invalidClosePositions) return { kind: 'invalid' }
+  if (!instance.ownPositions) return { kind: 'unsupported' }
+  if (!current) return { kind: 'stale' }
+  // 归属没认清、或等着认领的仓在，引擎整条拒（k-atana _begin_close）。
+  const unconfirmed = instance.unconfirmedPositions ?? []
+  const unclaimed = instance.unclaimed ?? []
+  if (unconfirmed.length > 0 || unclaimed.length > 0) return { kind: 'unconfirmed', unconfirmed, unclaimed }
+  return instance.ownPositions.length > 0 ? { kind: 'ready', positions: instance.ownPositions } : { kind: 'none' }
+}
+
+/**
+ * 「平仓并停止」能不能确认：有要平的仓；或者上次没平完、仓后来已经没了（超时后策略自己平掉了），
+ * 这时再发一次引擎撤掉剩下的挂单就停下，不点的话「上次没平完」一直挂着。
+ */
+export function canCloseStop(offer: CloseStopOffer, closeUnfinished: boolean | undefined): boolean {
+  return offer?.kind === 'ready' || (offer?.kind === 'none' && !!closeUnfinished)
+}
+
+export function instanceActionName(command: EngineInstanceCommand): string {
   switch (command) {
     case 'pause':
       return t`暂停`
@@ -444,6 +487,8 @@ export function instanceActionName(command: InstanceAction): string {
       return t`停止`
     case 'remove':
       return t`删除`
+    case 'close_stop':
+      return t`平仓并停止`
   }
 }
 
@@ -486,9 +531,6 @@ export function instanceRows(snapshot: EngineSnapshot): InstanceRow[] {
     }
   })
 }
-
-/** 引擎的执行端是实盘（真钱）；回放、模拟撮合、交易所模拟盘都不是。 */
-export const isLiveExec = (exec: string): boolean => exec === 'okx-live'
 
 // crypto_tsmom 的窗口按 K 线根数计算。引擎目录的天数说明只适用于单日线。
 export function barCountParams(strategy: string | undefined, bar: ParamDraft | undefined): boolean {
@@ -577,7 +619,7 @@ function paramErrorText(text: string): string {
 }
 
 /** 指令对话框里的一句话：这个指令会让实例怎样。 */
-export function instanceCommandHint(command: InstanceAction, id: string): string {
+export function instanceCommandHint(command: EngineInstanceCommand, id: string): string {
   switch (command) {
     case 'pause':
       return t`实例 ${id} 不再下新单，撤掉没成交的入场单；止损和止盈留着。`
@@ -589,6 +631,8 @@ export function instanceCommandHint(command: InstanceAction, id: string): string
       return t`实例 ${id} 停下来，之后不能从这里恢复。`
     case 'remove':
       return t`实例 ${id} 从引擎里删掉，重启后也不再装；它的成交记录留在台账里。`
+    case 'close_stop':
+      return t`实例 ${id} 不再开仓，用只减仓的市价单平掉下面这些仓位；平完、挂单撤干净后停下。平不掉时不停，止损保留。`
   }
 }
 
@@ -891,14 +935,6 @@ export function attachFieldError(field: string, text: string): string {
   return paramErrorText(text)
 }
 
-export type EngineProcessPhase = 'off' | 'starting' | 'running' | 'restarting' | 'failed'
-
-/** 引擎进程这一行怎么写：连接没连着就是关着；连着的以服务看护层的 link 为准，还没问到算启动中。 */
-export function engineProcessPhase(on: boolean, row: { link: string } | null): EngineProcessPhase {
-  if (!on) return 'off'
-  return row?.link === 'running' || row?.link === 'failed' || row?.link === 'restarting' ? row.link : 'starting'
-}
-
 /** 锁的叫法；引擎新加的、界面还不认识的写通用的话，带上引擎的原词。 */
 export function lockName(lock: string): string {
   switch (lock) {
@@ -955,10 +991,36 @@ export function limitsNotApplied(result: {
 export const limitsUnsaved = (message: string): string =>
   t`限额和回撤线存不下，策略没有启动。先修好或移走本机的额度档案、重启界面服务，再来启动。原因：${message}`
 
-/** 最新一帧里还是不是人看到的那把锁：token、why、effect 有一个变了就不是了。变了回 null。 */
+const maskNumbers = (text: string) => text.replace(/-?\d+(?:\.\d+)?/g, '#')
+
+/**
+ * 解锁、恢复这些确认框共用的判断：框开着时最新一帧里还是不是人看到的那一件。调用方按号找到 now。
+ * 要能解、token 一样、fixed 里的话逐字一样；live 是引擎拿现价写的话，数字只用来显示，去掉数字后句子要一样
+ * （「回撤到 X% 再停」换成「解除后马上又会停」算变了）。是就给最新那一行，不是给 null。引擎收到指令时仍核 token。
+ */
+export function sameConfirm<Row extends { token: string; releasable: boolean }>(
+  seen: Row,
+  now: Row | undefined,
+  fixed: (row: Row) => readonly (string | null)[],
+  live: (row: Row) => string,
+): Row | null {
+  if (!now?.releasable || now.token !== seen.token) return null
+  const said = (row: Row) => JSON.stringify([...fixed(row), maskNumbers(live(row))])
+  return said(now) === said(seen) ? now : null
+}
+
+/**
+ * 实例回撤锁的 effect 带现价盈亏，它的 token 只跟锁上时刻和最低点走（k-atana instance_drawdown.token）。
+ * 别的锁 effect 里没有现价数，而且日亏线改了 token 不换（engine_locks.daily_loss_lock），所以逐字对。
+ */
 export function sameLock(seen: EngineLock, latest: readonly EngineLock[] | undefined): EngineLock | null {
-  const now = latest?.find((item) => item.lock === seen.lock && item.id === seen.id)
-  return now && now.token === seen.token && now.why === seen.why && now.effect === seen.effect ? now : null
+  const live = seen.lock === 'drawdown'
+  return sameConfirm(
+    seen,
+    latest?.find((item) => item.lock === seen.lock && item.id === seen.id),
+    (row) => (live ? [row.why] : [row.why, row.effect]),
+    (row) => (live ? row.effect : ''),
+  )
 }
 
 /** 没设回撤线的后果；accountStop 是账户总回撤线（百分数），没有这道闸是 null。 */
