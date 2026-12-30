@@ -413,8 +413,27 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
       <NavPage ctx={ctx} accounts={data.accounts} trades={data.trades} now={now} filteredAccount={filter.account} />
     )
   else if (page === 'orders') content = <OrdersPage ctx={ctx} orders={shownOrders} accounts={data.accounts} />
-  else if (page === 'quality') content = <QualityPage ctx={ctx} trades={shownTrades} accounts={data.accounts} />
-  else content = <ExecutionsPage ctx={ctx} trades={shownTrades} accounts={data.accounts} act={act} />
+  else
+    content = (
+      <div className="kc-jr-fills">
+        {/* 质量收在成交页里切换：页签一排在 460 宽时已经满了 */}
+        <Segmented
+          size="sm"
+          label={t`成交看什么`}
+          value={page}
+          options={[
+            ['executions', t`明细`],
+            ['quality', t`成交质量`],
+          ]}
+          onValue={(value) => ctx.dispatch({ type: 'set', key: 'page', value })}
+        />
+        {page === 'quality' ? (
+          <QualityPage ctx={ctx} trades={shownTrades} accounts={data.accounts} />
+        ) : (
+          <ExecutionsPage ctx={ctx} trades={shownTrades} accounts={data.accounts} act={act} />
+        )}
+      </div>
+    )
 
   return (
     <TableDensityContext value={short ? 'compact' : 'default'}>
@@ -436,8 +455,8 @@ function JournalContent({ ctx }: { ctx: PanelContext }) {
             <nav className="kc-jr-tabs" aria-label={t`页`}>
               <Segmented
                 label={t`页`}
-                value={page}
-                options={textOptions(PAGES)}
+                value={page === 'quality' ? 'executions' : page}
+                options={textOptions(PAGES.filter(([id]) => id !== 'quality'))}
                 onValue={(value) => ctx.dispatch({ type: 'set', key: 'page', value })}
               />
               {showCurrency && (

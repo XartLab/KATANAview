@@ -57,22 +57,13 @@ export function linkName(subject: string): string {
   return subject
 }
 
-/** 断多久：不到一分钟写秒，不到一小时写分钟，再长写小时和分钟。 */
-function lasted(ms: number): string {
-  const seconds = Math.max(1, Math.round(ms / 1000))
-  if (seconds < 60) return t`${seconds} 秒`
-  const minutes = Math.round(seconds / 60)
-  if (minutes < 60) return t`${minutes} 分钟`
-  return t`${Math.floor(minutes / 60)} 小时 ${minutes % 60} 分钟`
-}
-
-/** 合成一行的断线点开后的正文：每次断在什么时候、断了多久。 */
+/** 合成一行的断线点开后的正文：每次什么时候记下断线、什么时候恢复。行情断满 30 秒才记（#3637），所以不拿两个时刻相减写断了多久。 */
 export const outageText = (outages: readonly Outage[]): string =>
   outages
     .map(({ from, to }) =>
       from === null
         ? `- ${t`${formatDateTime(to)} 恢复`}`
-        : `- ${t`${formatDateTime(from)} 断线，${lasted(to - from)}后恢复`}`,
+        : `- ${t`${formatDateTime(from)} 记下断线，${formatDateTime(to)} 恢复`}`,
     )
     .join('\n')
 

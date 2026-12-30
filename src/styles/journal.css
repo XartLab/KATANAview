@@ -708,7 +708,13 @@
   white-space: nowrap;
 }
 
-/* 成交质量：合计在上，逐张委托的表占满剩下的高度 */
+/* 成交页：明细 / 质量的切换在上，表占满剩下的高度 */
+.kc-jr-fills > :first-child {
+  align-self: flex-start;
+  flex: none;
+  margin: 0 12px 6px;
+}
+.kc-jr-fills,
 .kc-quality {
   display: flex;
   flex: 1;

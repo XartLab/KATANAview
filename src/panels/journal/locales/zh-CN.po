@@ -850,6 +850,10 @@ msgstr "成交前后 5 分钟的市场均价 {0}。正数是买得更低或卖�
 msgid "成交均价"
 msgstr "成交均价"
 
+#: src/panels/journal/JournalBody.tsx
+msgid "成交看什么"
+msgstr "成交看什么"
+
 #: src/panels/journal/JournalFilterBar.tsx
 #: src/panels/journal/spec.tsx
 msgid "成交精度"
@@ -862,6 +866,10 @@ msgstr "成交表"
 #: src/panels/journal/spec.tsx
 msgid "成交表排序"
 msgstr "成交表排序"
+
+#: src/panels/journal/JournalBody.tsx
+msgid "成交质量"
+msgstr "成交质量"
 
 #. placeholder {0}: total.quote
 #: src/panels/journal/QualityPage.tsx
@@ -1064,6 +1072,10 @@ msgstr "时段"
 #: src/panels/journal/quality-columns.ts
 msgid "时间"
 msgstr "时间"
+
+#: src/panels/journal/JournalBody.tsx
+msgid "明细"
+msgstr "明细"
 
 #. placeholder {0}: off.gross
 #. placeholder {1}: off.fee

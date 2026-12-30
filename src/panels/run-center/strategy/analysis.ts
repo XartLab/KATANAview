@@ -10,7 +10,6 @@ import {
   type Fee,
   type IntentVerdict,
   type Ledger,
-  type Order,
   type TraceFill,
   type TraceStep,
 } from '@katanaview/ledger'

@@ -850,6 +850,10 @@ msgstr ""
 msgid "成交均价"
 msgstr "Avg fill price"
 
+#: src/panels/journal/JournalBody.tsx
+msgid "成交看什么"
+msgstr ""
+
 #: src/panels/journal/JournalFilterBar.tsx
 #: src/panels/journal/spec.tsx
 msgid "成交精度"
@@ -862,6 +866,10 @@ msgstr "Executions table"
 #: src/panels/journal/spec.tsx
 msgid "成交表排序"
 msgstr "Executions table sort"
+
+#: src/panels/journal/JournalBody.tsx
+msgid "成交质量"
+msgstr ""
 
 #. placeholder {0}: total.quote
 #: src/panels/journal/QualityPage.tsx
@@ -1064,6 +1072,10 @@ msgstr "Period"
 #: src/panels/journal/quality-columns.ts
 msgid "时间"
 msgstr "Time"
+
+#: src/panels/journal/JournalBody.tsx
+msgid "明细"
+msgstr "Details"
 
 #. placeholder {0}: off.gross
 #. placeholder {1}: off.fee

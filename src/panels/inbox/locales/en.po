@@ -21,21 +21,9 @@ msgstr "(Untitled)"
 msgid "{0} 句没显示"
 msgstr "{0} sentences not shown"
 
-#. placeholder {0}: Math.floor(minutes / 60)
-#. placeholder {1}: minutes % 60
-#: src/panels/inbox/inbox-view.ts
-msgid "{0} 小时 {1} 分钟"
-msgstr ""
-
 #. placeholder {0}: formatDateTime(to)
 #: src/panels/inbox/inbox-view.ts
 msgid "{0} 恢复"
-msgstr ""
-
-#. placeholder {0}: formatDateTime(from)
-#. placeholder {1}: lasted(to - from)
-#: src/panels/inbox/inbox-view.ts
-msgid "{0} 断线，{1}后恢复"
 msgstr ""
 
 #. placeholder {0}: id.toUpperCase()
@@ -43,17 +31,15 @@ msgstr ""
 msgid "{0} 行情"
 msgstr ""
 
+#. placeholder {0}: formatDateTime(from)
+#. placeholder {1}: formatDateTime(to)
+#: src/panels/inbox/inbox-view.ts
+msgid "{0} 记下断线，{1} 恢复"
+msgstr ""
+
 #: src/panels/inbox/InboxBody.tsx
 msgid "{count} 处像买卖指令的措辞"
 msgstr "{count, plural, one {# phrase reads} other {# phrases read}} like trade instructions"
-
-#: src/panels/inbox/inbox-view.ts
-msgid "{minutes} 分钟"
-msgstr "{minutes} min"
-
-#: src/panels/inbox/inbox-view.ts
-msgid "{seconds} 秒"
-msgstr "{seconds} s"
 
 #: src/panels/inbox/BriefBlock.tsx
 msgid "<0/>：{why}"

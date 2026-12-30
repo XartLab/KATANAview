@@ -88,7 +88,9 @@ export function settleOutages(page: InboxPage): InboxPage {
     const failed = () => void asked.delete(id)
     void inboxClient
       .markRead(id)
-      .then((done) => void (done || failed()), failed)
+      .then((done) => {
+        if (!done) failed()
+      }, failed)
       .finally(() => pending.delete(id))
   }
   const readAt = Date.now()
