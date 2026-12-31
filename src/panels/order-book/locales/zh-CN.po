@@ -67,6 +67,10 @@ msgstr "不支持"
 msgid "与主图同步"
 msgstr "与主图同步"
 
+#: src/panels/order-book/SpotCross.tsx
+msgid "两段兑换明细"
+msgstr "两段兑换明细"
+
 #: src/panels/order-book/spec.tsx
 msgid "中心线"
 msgstr "中心线"
@@ -78,6 +82,10 @@ msgstr "中心线粗细"
 #: src/panels/order-book/spec.tsx
 msgid "中心线颜色"
 msgstr "中心线颜色"
+
+#: src/panels/order-book/SpotCross.tsx
+msgid "中间币剩余"
+msgstr "中间币剩余"
 
 #: src/panels/order-book/spec.tsx
 msgid "主动买"
@@ -110,6 +118,14 @@ msgstr "买盘"
 #: src/panels/order-book/spec.tsx
 msgid "买盘颜色"
 msgstr "买盘颜色"
+
+#: src/panels/order-book/SpotCross.tsx
+msgid "交换方向"
+msgstr "交换方向"
+
+#: src/panels/order-book/SpotCross.tsx
+msgid "仅按可见挂单试算。费用从每段收到的币种扣除，未核对可用余额，不会发单。"
+msgstr "仅按可见挂单试算。费用从每段收到的币种扣除，未核对可用余额，不会发单。"
 
 #: src/panels/order-book/BookSettings.tsx
 msgid "从现在锚定"
@@ -152,6 +168,14 @@ msgstr "信号"
 #: src/panels/order-book/book-views.ts
 msgid "元素配色"
 msgstr "元素配色"
+
+#: src/panels/order-book/SpotCross.tsx
+msgid "兑换估算"
+msgstr "兑换估算"
+
+#: src/panels/order-book/SpotCross.tsx
+msgid "兑换品种"
+msgstr "兑换品种"
 
 #: src/panels/order-book/spec.tsx
 msgctxt "depth bars"
@@ -234,6 +258,15 @@ msgstr "原始数量"
 msgid "双边"
 msgstr "双边"
 
+#: src/panels/order-book/SpotCross.tsx
+msgid "受档位数量或交易步长限制，剩余数量没有继续兑换。"
+msgstr "受档位数量或交易步长限制，剩余数量没有继续兑换。"
+
+#: src/panels/order-book/LiveBook.tsx
+#: src/panels/order-book/SpotCross.tsx
+msgid "合成兑换试算"
+msgstr "合成兑换试算"
+
 #: src/panels/order-book/BookSettings.tsx
 msgid "回中"
 msgstr "回中"
@@ -293,6 +326,10 @@ msgstr "居中查看"
 #: src/panels/order-book/spec.tsx
 msgid "左右并列"
 msgstr "左右并列"
+
+#: src/panels/order-book/SpotCross.tsx
+msgid "已换部分汇率"
+msgstr "已换部分汇率"
 
 #: src/panels/order-book/OrderBookBody.tsx
 msgid "已连"
@@ -403,9 +440,17 @@ msgstr "按挂单量分级着色"
 msgid "按挂量或年龄着色、每档色块上限、队列展开与订单明细"
 msgstr "按挂量或年龄着色、每档色块上限、队列展开与订单明细"
 
+#: src/panels/order-book/SpotCross.tsx
+msgid "换出数量"
+msgstr "换出数量"
+
 #: src/panels/order-book/spec.tsx
 msgid "排列"
 msgstr "排列"
+
+#: src/panels/order-book/SpotCross.tsx
+msgid "搜索现货"
+msgstr "搜索现货"
 
 #: src/panels/order-book/spec.tsx
 msgctxt "depth changes"
@@ -415,6 +460,10 @@ msgstr "撤单"
 #: src/panels/order-book/BookLine.tsx
 msgid "撤该档"
 msgstr "撤该档"
+
+#: src/panels/order-book/SpotCross.tsx
+msgid "收到"
+msgstr "收到"
 
 #: src/panels/order-book/BookTrade.tsx
 msgid "收起"
@@ -450,6 +499,10 @@ msgstr "断开"
 #: src/panels/order-book/spec.tsx
 msgid "新增"
 msgstr "新增"
+
+#: src/panels/order-book/SpotCross.tsx
+msgid "方向"
+msgstr "方向"
 
 #: src/panels/order-book/spec.tsx
 msgid "无操作"
@@ -499,6 +552,14 @@ msgstr "更多"
 msgid "更多 · 带止盈止损"
 msgstr "更多 · 带止盈止损"
 
+#: src/panels/order-book/SpotCross.tsx
+msgid "未换出"
+msgstr "未换出"
+
+#: src/panels/order-book/SpotCross.tsx
+msgid "未达到最小下单量，未换出的部分保留在原币种。"
+msgstr "未达到最小下单量，未换出的部分保留在原币种。"
+
 #: src/panels/order-book/LiveBook.tsx
 msgid "未连接"
 msgstr "未连接"
@@ -514,6 +575,10 @@ msgstr "标记价位"
 #: src/panels/order-book/BookSettings.tsx
 msgid "标记显示在侦测列，挂撤、近期成交和时段分布可在列设置里分别打开"
 msgstr "标记显示在侦测列，挂撤、近期成交和时段分布可在列设置里分别打开"
+
+#: src/panels/order-book/SpotCross.tsx
+msgid "档数"
+msgstr "档数"
 
 #: src/panels/order-book/LiveBook.tsx
 msgid "正在等订单簿"
@@ -531,6 +596,14 @@ msgstr "每条写成 价格=备注，多条用分号分隔"
 msgid "每档订单数、订单年龄、最大挂量与排队位置"
 msgstr "每档订单数、订单年龄、最大挂量与排队位置"
 
+#: src/panels/order-book/SpotCross.tsx
+msgid "每段假设费用"
+msgstr "每段假设费用"
+
+#: src/panels/order-book/SpotCross.tsx
+msgid "没有可用交易对"
+msgstr "没有可用交易对"
+
 #: src/panels/order-book/BookSources.tsx
 msgid "没有已连接且盘口和成交数量可合并的其他交易所"
 msgstr "没有已连接且盘口和成交数量可合并的其他交易所"
@@ -542,6 +615,10 @@ msgstr "流动性热力"
 #: src/panels/order-book/spec.tsx
 msgid "海洋"
 msgstr "海洋"
+
+#: src/panels/order-book/SpotCross.tsx
+msgid "消耗"
+msgstr "消耗"
 
 #: src/panels/order-book/book-views.ts
 #: src/panels/order-book/spec.tsx
@@ -592,17 +669,37 @@ msgstr "热力灵敏度"
 msgid "盘口"
 msgstr "盘口"
 
+#: src/panels/order-book/SpotCross.tsx
+msgid "盘口价格或数量异常"
+msgstr "盘口价格或数量异常"
+
+#: src/panels/order-book/SpotCross.tsx
+msgid "盘口均价"
+msgstr "盘口均价"
+
 #: src/panels/order-book/spec.tsx
 msgid "盘口方向"
 msgstr "盘口方向"
+
+#: src/panels/order-book/SpotCross.tsx
+msgid "盘口超过 5 秒未更新或时间异常，暂停试算"
+msgstr "盘口超过 5 秒未更新或时间异常，暂停试算"
 
 #: src/panels/order-book/OrderBookBody.tsx
 msgid "空本"
 msgstr "空本"
 
+#: src/panels/order-book/SpotCross.tsx
+msgid "第二个盘口已断线"
+msgstr "第二个盘口已断线"
+
 #: src/panels/order-book/OrderBookBody.tsx
 msgid "等待"
 msgstr "等待"
+
+#: src/panels/order-book/SpotCross.tsx
+msgid "等待两边盘口"
+msgstr "等待两边盘口"
 
 #: src/panels/order-book/BookSettings.tsx
 msgid "紧凑"
@@ -683,6 +780,18 @@ msgstr "订单簿预设与模板"
 msgid "请先给图表选择联动组"
 msgstr "请先给图表选择联动组"
 
+#: src/panels/order-book/SpotCross.tsx
+msgid "请输入正数数量和有效费率"
+msgstr "请输入正数数量和有效费率"
+
+#: src/panels/order-book/SpotCross.tsx
+msgid "请重新选择兑换品种"
+msgstr "请重新选择兑换品种"
+
+#: src/panels/order-book/SpotCross.tsx
+msgid "费用"
+msgstr "费用"
+
 #: src/panels/order-book/BookTicker.tsx
 msgid "资金费率"
 msgstr "资金费率"
@@ -699,6 +808,10 @@ msgstr "跳"
 msgid "轮换显示价差和买卖占比"
 msgstr "轮换显示价差和买卖占比"
 
+#: src/panels/order-book/SpotCross.tsx
+msgid "这个场所没有同计价币的其他现货"
+msgstr "这个场所没有同计价币的其他现货"
+
 #: src/panels/order-book/OrderBookBody.tsx
 msgid "这个数据源不提供订单簿"
 msgstr "这个数据源不提供订单簿"
@@ -706,6 +819,10 @@ msgstr "这个数据源不提供订单簿"
 #: src/panels/order-book/OrderBookBody.tsx
 msgid "选择一个品种看它的订单簿"
 msgstr "选择一个品种看它的订单簿"
+
+#: src/panels/order-book/SpotCross.tsx
+msgid "选择品种"
+msgstr "选择品种"
 
 #: src/panels/order-book/BookSettings.tsx
 msgid "逐单统计"
@@ -731,6 +848,14 @@ msgstr "链接价格轴"
 #: src/panels/order-book/BookSettings.tsx
 msgid "锚定于"
 msgstr "锚定于"
+
+#: src/panels/order-book/SpotCross.tsx
+msgid "需要同场所、同计价币的现货"
+msgstr "需要同场所、同计价币的现货"
+
+#: src/panels/order-book/SpotCross.tsx
+msgid "预计收到"
+msgstr "预计收到"
 
 #: src/panels/order-book/spec.tsx
 msgid "风暴"

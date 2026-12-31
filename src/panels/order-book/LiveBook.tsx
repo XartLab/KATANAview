@@ -8,7 +8,7 @@ import { followTheme } from '../kit/market/follow-theme'
 import { useLingui } from '@lingui/react/macro'
 import { pricePrecision } from '@katanaview/market/rules'
 import { parseDec } from '@katanaview/ledger'
-import { Eraser, ChevronsUp, ChevronsDown } from 'lucide-react'
+import { Eraser, ChevronsUp, ChevronsDown, ArrowLeftRight } from 'lucide-react'
 import { useContext, useEffect, useEffectEvent, useRef, useState, type CSSProperties } from 'react'
 import { BookControls } from './BookControls'
 import { BookTicker } from './BookTicker'
@@ -23,6 +23,8 @@ import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
 import { BookTrade } from './BookTrade'
 import { BookSide } from './BookSide'
+import { SpotCross } from './SpotCross'
+import { spotPair } from './spot-cross'
 import { useBook, type Source } from './use-book'
 
 import { ladderWindow, useLadderRange } from '../kit/market/use-ladder-range'
@@ -57,7 +59,12 @@ export function LiveBook({ ctx, resolved }: { ctx: PanelContext; resolved: Sourc
   const viewport = useRef<HTMLDivElement>(null)
   const grid = useRef<HTMLDivElement>(null)
   const middle = useRef<HTMLDivElement>(null)
-  const { frame, clear, offline } = useBook(resolved, s, step, count, offset, anchor, linked?.top)
+  const aggregate = useContext(BookVenues)
+  const enabled = s.view === 'book' && !aggregate && s.click === 'trade'
+  const [cross, setCross] = useState(false)
+  const canQuote = s.view === 'book' && !aggregate && !enabled && !resolved.source.replay && spotPair(instrument)
+  const preview = canQuote && cross
+  const { frame, clear, offline } = useBook(resolved, s, step, count, offset, anchor, linked?.top, preview)
   const last = frame?.midPrice ?? frame?.last?.price
   const direction = frame?.direction
   const hasData = !!frame && (frame.asks.length > 0 || frame.bids.length > 0)
@@ -114,8 +121,6 @@ export function LiveBook({ ctx, resolved }: { ctx: PanelContext; resolved: Sourc
       notes.set(Math.round(Number(key) / (step * tick)), value.trim())
   }
   const symbol = resolved.symbol
-  const aggregate = useContext(BookVenues)
-  const enabled = s.view === 'book' && !aggregate && s.click === 'trade'
   const trading = usePanelTrading(ctx, symbol, instrument, quote?.last ?? null)
   const root = useRef<HTMLDivElement>(null)
   const forceStop = useStopKey(enabled, root)
@@ -280,6 +285,11 @@ export function LiveBook({ ctx, resolved }: { ctx: PanelContext; resolved: Sourc
     >
       {s.view === 'book' && (
         <BookControls ctx={ctx} linkedStep={linked?.step}>
+          {canQuote && (
+            <IconButton label={t`合成兑换试算`} aria-expanded={preview} onClick={() => setCross(!cross)}>
+              <ArrowLeftRight />
+            </IconButton>
+          )}
           <DropdownTool
             title={t`回中与成交统计`}
             label={<Eraser />}
@@ -295,6 +305,7 @@ export function LiveBook({ ctx, resolved }: { ctx: PanelContext; resolved: Sourc
         </BookControls>
       )}
       {s.view === 'book' && !!s.ticker && <BookTicker key={resolved.source.id} resolved={resolved} />}
+      {preview && <SpotCross main={resolved} depth={offline ? undefined : frame?.quotes} />}
       {offline ? (
         <PanelState tag={t`未连接`} title={t`订单簿连接已断开`} />
       ) : !frame ? (
@@ -302,7 +313,7 @@ export function LiveBook({ ctx, resolved }: { ctx: PanelContext; resolved: Sourc
       ) : !hasData ? (
         <PanelState tag={t`暂无数据`} title={t`当前没有挂单`} />
       ) : (
-        <div className="kc-ob-scroll">
+        <div className="kc-ob-scroll" hidden={preview}>
           <div
             className="kc-ob-grid"
             ref={grid}

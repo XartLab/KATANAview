@@ -21,6 +21,7 @@ const filters = new Set([
   'src/analysis/',
   'src/panels/analysis/',
   'src/panels/run-center/timeline/',
+  'src/panels/order-book/',
   'src/panels/kit/analysis-body/',
   'src/panels/catalog.test.ts',
   'scripts/katanaui-source-plugin.test.ts',
@@ -40,7 +41,14 @@ const jobs = [
   [
     'view-browser',
     app,
-    [...browser, '--output', resolve(out, 'view-results'), 'run-center-cost-app.spec.ts', 'analysis-a2ui-app.spec.ts'],
+    [
+      ...browser,
+      '--output',
+      resolve(out, 'view-results'),
+      'run-center-cost-app.spec.ts',
+      'analysis-a2ui-app.spec.ts',
+      'spot-cross-app.spec.ts',
+    ],
     {
       E2E_GROUP: 'app',
       KATANAUI_DIR: kit,

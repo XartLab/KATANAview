@@ -2,6 +2,7 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { ResolvedSymbol } from '../kit/symbol/resolve-symbol'
 import type { Settings } from '../kit/types'
+import { copyDepth, type Quotes } from './spot-cross'
 import { BookStream, bookFrame, type BookFrame } from './book-model'
 
 export type Source = Extract<ResolvedSymbol, { state: 'ready' }>
@@ -15,18 +16,20 @@ export function useBook(
   offset: number,
   anchor: number | null,
   linkedTop?: number,
+  includeDepth = false,
 ) {
   const { symbol, instrument } = resolved
   const tick = instrument.tickSize
   const retention = Number(settings.retention) * 1000
-  const [frame, setFrame] = useState<BookFrame | null>(null)
+  const [frame, setFrame] = useState<(BookFrame & { quotes?: Quotes }) | null>(null)
   const [offline, setOffline] = useState(false)
   const api = useRef<{ refresh: () => void; clear: (command: Command) => void } | null>(null)
   const current = useEffectEvent(() => resolved)
   const interval = useEffectEvent(() => Number(settings.updateMs))
   const render = useEffectEvent((stream: BookStream) => {
     stream.tally.prune(resolved.source.now())
-    setFrame(bookFrame(stream, settings, step, count, offset, anchor, linkedTop))
+    const next = bookFrame(stream, settings, step, count, offset, anchor, linkedTop)
+    setFrame(includeDepth && next ? { ...next, quotes: copyDepth(stream.depth) } : next)
   })
   useEffect(() => {
     const { feed } = current()
@@ -106,6 +109,7 @@ export function useBook(
     offset,
     anchor,
     linkedTop,
+    includeDepth,
     settings.pullWindow,
     settings.heatmap,
     settings.sensitivity,
