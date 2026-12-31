@@ -76,6 +76,15 @@ describe('panel-sweep keyboard-walk（真浏览器坏/好夹具）', () => {
     expect(broken.checked).toBe(2)
     expect(broken.findings.some((f) => f.rule === 'keyboard-order')).toBe(true)
 
+    const columns = (order: string) =>
+      runOnHtml(`
+        ${baseStyle.replace('</style>', '.col{display:flex;flex-direction:column;width:90px}</style>')}
+        <div id="pane"><div class="col" style="order:${order}"><button>甲一</button><button>甲二</button></div>
+        <div class="col" style="order:1"><button>乙一</button><button>乙二</button></div></div>
+      `)
+    expect((await columns('0')).findings).toEqual([])
+    expect((await columns('2')).findings.some((f) => f.rule === 'keyboard-order')).toBe(true)
+
     const fixed = await runOnHtml(`
       ${baseStyle}
       <div id="pane">

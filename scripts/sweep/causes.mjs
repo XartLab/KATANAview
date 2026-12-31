@@ -47,7 +47,7 @@ const plain = (text) =>
     .slice(0, 120)
 
 /** 只负责触发、包一层的件，不画东西，毛病算里面或外面那个的。 */
-const WRAPPER = /(Trigger|Tooltip|Provider|Boundary|Slot|Portal)$/
+const WRAPPER = /(Trigger|Tooltip|Provider|Boundary|Slot|Portal|Menu)$/
 
 export function blame(finding, index) {
   const { comps: chain = [], cls = '' } = finding.owner ?? {}

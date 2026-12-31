@@ -3,7 +3,7 @@
 
 /** comps 从里到外；cls 是自己或最近上层带 kc- 前缀的类名，没有时为空。 */
 export type Owner = { comps: string[]; cls: string }
-export type OwnerWindow = { sweepOwner: (el: Element | null) => Owner }
+export type OwnerWindow = { sweepOwner: (el: Element | null) => Owner; sweepInner: (el: Element) => Element }
 
 /** 装在页面脚本之前（page.addInitScript）。测试台打包不压缩，组件名是源码里的名字；重名时打包器会加 $1，去掉。 */
 export function installOwner() {
@@ -14,6 +14,12 @@ export function installOwner() {
     if (typeof type !== 'object' || type === null) return ''
     const { displayName, render, type: inner } = type as { displayName?: string; render?: unknown; type?: unknown }
     return displayName ?? nameOf(render ?? inner)
+  }
+  /** 只装着一个元素的框一层层剥开：排版用的格子不背锅，算里面那个件的。 */
+  w.sweepInner = (el) => {
+    let inner = el
+    while (inner.children.length === 1) inner = inner.children[0]
+    return inner
   }
   w.sweepOwner = (el) => {
     const comps: string[] = []

@@ -253,7 +253,9 @@ function sameRow(first: WalkTarget, second: WalkTarget): boolean {
 }
 
 export function readsBefore(prev: WalkTarget, next: WalkTarget): boolean {
-  if (!sameRow(prev, next)) return next.box.top + next.box.bottom < prev.box.top + prev.box.bottom
+  // 往上走、同时整个到了另一侧：是读完一列（一张卡片）换到下一列，不算乱。
+  const nextColumn = next.rtl ? next.box.right <= prev.box.left : next.box.left >= prev.box.right
+  if (!sameRow(prev, next)) return !nextColumn && next.box.top + next.box.bottom < prev.box.top + prev.box.bottom
   return next.rtl ? next.box.right > prev.box.right + ORDER_SLACK_PX : next.box.left < prev.box.left - ORDER_SLACK_PX
 }
 

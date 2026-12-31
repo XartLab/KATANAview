@@ -3,7 +3,7 @@
 import { createRequire } from 'node:module'
 import { chromium, type Browser, type Page } from '@playwright/test'
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
-import { audit, bareEmpty, deadButtons, measure, watchShift, type Moved } from '../e2e/sweep/measure'
+import { audit, bareEmpty, deadButtons, measure, measureTabs, watchShift, type Moved } from '../e2e/sweep/measure'
 import { installOwner, panelInventory } from '../e2e/sweep/owner'
 
 let browser: Browser
@@ -91,6 +91,19 @@ describe('其余几条', () => {
       )
     expect(await run('')).toBeGreaterThan(0)
     expect(await run('height:60px')).toBe(0)
+  })
+  it('标签页后面的毛病：点开才露出来的压字红，没有标签页时查了 0 个', async () => {
+    const page = (inner: string) => `<button role="tab" aria-selected="true">一</button>
+      <button role="tab" aria-selected="false" onclick="this.setAttribute('aria-selected','true');document.querySelector('#body').innerHTML=this.dataset.html" data-html="${inner.replaceAll('"', '&quot;')}">二</button><div id="body">好</div>`
+    const run = (html: string) => open(html, measureTabs)
+    const broken = await run(
+      page(
+        '<p style="position:absolute;top:60px;left:0">第一段</p><p style="position:absolute;top:64px;left:10px">第二段</p>',
+      ),
+    )
+    expect(broken.findings.map((f) => f.rule)).toContain('overlap')
+    expect(await run(page('<p>第一段</p>'))).toEqual({ checked: 1, findings: [] })
+    expect((await run('<p>没有标签页</p>')).checked).toBe(0)
   })
   it('没数据时的话：只画「—」或半句话红，说明原因绿', async () => {
     const run = (html: string) => open(html, async (page) => (await page.evaluate(bareEmpty)).map((f) => f.rule))

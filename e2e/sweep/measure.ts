@@ -252,6 +252,14 @@ export function watchShift() {
   const SHIFT = 0.02
   const w = window as unknown as { sweepShifts: Moved[] } & OwnerWindow
   w.sweepShifts = []
+  /** 自己没变高、只是上下挪了位置的，是被上面那一块顶开的：算上面那一块的。 */
+  const pusher = (el: Element, before: DOMRect, after: DOMRect) => {
+    if (before.y === after.y || Math.abs(before.height - after.height) > 1) return el
+    let at: Element | null = el
+    while (at && at.id !== 'pane' && !at.previousElementSibling) at = at.parentElement
+    const above = at && at.id !== 'pane' ? at.previousElementSibling : null
+    return above ?? el
+  }
   type Shift = PerformanceEntry & {
     value: number
     hadRecentInput: boolean
@@ -265,7 +273,7 @@ export function watchShift() {
       const el = moved.node as Element
       w.sweepShifts.push({
         value: entry.value,
-        owner: w.sweepOwner(el),
+        owner: w.sweepOwner(w.sweepInner(pusher(el, moved.previousRect, moved.currentRect))),
         where: `${el.tagName.toLowerCase()}.${[...el.classList].slice(0, 2).join('.')}`,
         text: `${Math.round(moved.previousRect.y)}→${Math.round(moved.currentRect.y)} ${(el.textContent ?? '').trim().slice(0, 40)}`,
       })
@@ -297,14 +305,39 @@ export function bareEmpty(): Finding[] {
 /** 检查只给了选择器的，补上是哪个组件画的；选择器认不出来就不补。 */
 export const locate = (page: Page, found: Finding[]): Promise<Finding[]> =>
   page.evaluate((list) => {
-    const { sweepOwner } = window as unknown as OwnerWindow
+    const { sweepOwner, sweepInner } = window as unknown as OwnerWindow
     return list.map((f) => {
       if (f.owner) return f
       try {
         const el = document.querySelector(f.where === '#pane' ? '#pane > *' : f.where)
-        return el ? { ...f, owner: sweepOwner(el) } : f
+        return el ? { ...f, owner: sweepOwner(f.rule === 'delayed-layout-shift' ? sweepInner(el) : el) } : f
       } catch {
         return f
       }
     })
   }, found)
+
+/** 藏在标签页后面的内容打开时量不到：逐个点开再量一遍。做法照 XartLab/design-pipeline 的 interaction/views.cjs（MIT）。 */
+export async function measureTabs(page: Page): Promise<{ findings: Finding[]; checked: number }> {
+  const findings: Finding[] = []
+  let checked = 0
+  const tabs = page.locator('#pane [role=tab]:not([aria-selected=true]):not([aria-disabled=true]):not(:disabled)')
+  const names = await tabs.allTextContents()
+  for (const name of new Set(names.map((text) => text.trim()).filter(Boolean))) {
+    if (isUnsafeTradeControl({ text: name })) continue
+    // 点过一个以后选中的变了，按名字重新找。
+    const tab = page.locator('#pane [role=tab]').filter({ hasText: name }).first()
+    if (!(await tab.isVisible())) continue
+    await tab.click({ timeout: 1500 }).catch(() => {})
+    if ((await tab.getAttribute('aria-selected').catch(() => null)) !== 'true') continue
+    checked += 1
+    // 1 秒：标签页切换动画和本机服务的一次应答都在几百毫秒内。
+    await page.evaluate(() => new Promise((done) => setTimeout(done, 1000)))
+    const blank = await page.evaluate(
+      () => (document.querySelector<HTMLElement>('#pane')?.innerText ?? '').trim() === '',
+    )
+    if (blank) findings.push({ rule: 'tab-blank', what: `标签页「${name}」打开是空的`, where: '#pane', text: name })
+    findings.push(...(await page.evaluate(measure)).filter((f) => f.rule !== 'stuck-loading'))
+  }
+  return { findings, checked }
+}

@@ -32,17 +32,21 @@ export function prepareSweepOutputDir(outDir, defaultOutDir = DEFAULT_SWEEP_OUT)
   return dir
 }
 
-/** 默认跑的检查。interrupt（动画中途反向）没进来：一个面板超过 4 分钟，而且每个面板都报（2027-01-01 实跑），要跑写 --checks interrupt。 */
+/**
+ * 默认跑的检查。没进来的三项写 --checks 单独跑，依据是 2027-01-01 本机全量（161 个面板）：
+ * - interrupt（动画中途反向）：一个面板超过 4 分钟，试的 6 个面板每个都报，没核出一个真问题；
+ * - skeleton-match：报的 22 处都是拿居中的加载圈跟表格比，产品里没有它要查的骨架；
+ * - style-cost：报的是总共几毫秒里的占比，量级小到不影响操作。
+ */
 export const DEFAULT_CHECKS = [
   'measure',
   'axe',
   'layout-shift',
   'keyboard-walk',
   'a11y-tree',
+  'views',
   'dead-buttons',
-  'skeleton-match',
   'delayed-layout-shift',
-  'style-cost',
 ]
 const BASELINE_BRANCH = 'autocheck-baseline'
 // PR 上最多查几个面板。依据见 docs/contributing/testing.md「前端自动检查」。

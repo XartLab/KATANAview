@@ -418,6 +418,9 @@ importers:
       agent-browser:
         specifier: 0.45.1
         version: 0.45.1
+      axe-core:
+        specifier: 4.14.1
+        version: 4.14.1
       changie:
         specifier: 1.27.0
         version: 1.27.0
