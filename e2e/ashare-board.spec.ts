@@ -329,7 +329,7 @@ test('从模板新建「题材涨停」：预测成交带口径，题材卡与�
   await expect(forecast.locator('[data-slot="turnover-forecast-value"]')).toHaveText(/^[\d.]+[万亿]+$/, {
     timeout: 30_000,
   })
-  await expect(forecast.locator('[data-slot="turnover-forecast-basis"]')).toHaveText('估算 · 按近 5 日分时节奏')
+  await expect(forecast.locator('[data-slot="turnover-method"]')).toContainText('估算 · 按近 5 日分时节奏')
   const pulse = tile(page, '市场全景').locator('[data-slot="market-pulse"]')
   await expect(pulse.locator('[data-slot="pulse-count"]')).toHaveCount(5, { timeout: 30_000 })
   await expect(pulse.locator('[data-key="turnoverForecast"]')).not.toHaveAttribute('data-unavailable', 'true')
@@ -752,8 +752,8 @@ test('「盘前盘中盘后」在 1257×896 的窗口里，涨停留存、板块
   await tall('.kc-bq-chart', 150)
   await expect(board(page).locator('.kc-bq-chart')).toBeInViewport({ ratio: 0.9 })
   await board(page).getByRole('tab', { name: '连板回放', exact: true }).click()
-  await tall('.kc-lr-scroll', 110)
-  await expect(board(page).locator('.kc-lr-cell').first()).toBeInViewport()
+  await tall('[data-testid="ladder-replay"] [data-slot="limit-ladder"]', 110)
+  await expect(board(page).locator('[data-slot="ladder-row"]').first()).toBeInViewport()
   await board(page).getByRole('tab', { name: '明日连板概率', exact: true }).click()
   await tall('.kc-ns-chart', 140)
   await expect(board(page).locator('.kc-ns-chart')).toBeInViewport({ ratio: 0.3 })

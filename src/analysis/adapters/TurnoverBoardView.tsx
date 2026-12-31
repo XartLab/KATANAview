@@ -4,14 +4,25 @@ import { cnLabelsZh, TurnoverForecast } from '@katana-ui/react/cn'
 import { ChangeText } from '@katana-ui/react/quant'
 import { useLingui } from '@lingui/react/macro'
 import { useMemo } from 'react'
+import type { Problem } from '../../i18n/problem'
 import { ReasonText } from '../../ui/ReasonText'
 import { StaleNote } from '../../ui/StaleNote'
-import { formatValue } from '../format'
+import { formatValue, type Stale } from '../format'
 import { fill } from './fill'
-import type { TurnoverForecastProps } from './TurnoverForecastView'
+import type { ProjectionRow } from '../limit-desk-model'
 
-// 「预测成交」在看盘「盘中」的画法：组件库的 TurnoverForecast，每分钟一个点，悬停或拖动看那一分钟。
+// 「预测成交」的画法：组件库的 TurnoverForecast，每分钟一个点，悬停或拖动看那一分钟。
 // 预测是服务按近几日分时节奏算的，件只画，不自己外推。
+
+export type TurnoverForecastProps = {
+  rows: readonly ProjectionRow[]
+  reason?: string | Problem | null
+  /** 刷新失败、留着上一次的行（决策记录 0037）：大数照最后一次的写，上面写「停在 14:32 · 原因」，不当成此刻的读数。 */
+  stale?: Stale | null
+  /** 昨日涨停今日平均涨跌幅与红盘率（小数）；取不到是 null。 */
+  prevChange: number | null
+  prevRedRate: number | null
+}
 
 export function TurnoverBoardView(props: TurnoverForecastProps) {
   const { t } = useLingui()

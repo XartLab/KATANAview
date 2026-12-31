@@ -10,9 +10,7 @@ import { formatTime } from '../time/format'
 import { useDisplayZone } from '../time/use-display-zone'
 import { datasetZone } from '../time/zone'
 import { LimitDeskView } from './adapters/LimitDeskView'
-import { useLibraryView } from './adapters/board-cell'
 import { TurnoverBoardView } from './adapters/TurnoverBoardView'
-import { TurnoverForecastView } from './adapters/TurnoverForecastView'
 import { plainText } from './format'
 import type { AnalysisEnv } from './functions'
 import { forecastPropsOf, staleOfTables } from './limit-desk-model'
@@ -93,8 +91,7 @@ export function createLimitDeskComponents(env: AnalysisEnv): ReactComponentImple
     }),
     // 预测成交件的属性（含停更状态）由 forecastPropsOf 一处算，单测直接测它（limit-desk-model.test.ts）。
     createComponentImplementation(TurnoverForecastApi, ({ props }) => {
-      const View = useLibraryView() ? TurnoverBoardView : TurnoverForecastView
-      return <View {...forecastPropsOf(props.rows, props.sentiment)} />
+      return <TurnoverBoardView {...forecastPropsOf(props.rows, props.sentiment)} />
     }),
   ]
 }

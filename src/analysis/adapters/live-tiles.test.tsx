@@ -10,12 +10,9 @@ import type { FlowBoard } from '../money-shift-model'
 import { sealRowOf } from '../seal-book-model'
 import { BoardStockContext } from './board-focus'
 import { minuteOfClock } from './day-tape'
-import { LadderBoardView } from './LadderBoardView'
-import type { LadderReplayProps } from './LadderReplayView'
-import { MoneyRankView } from './MoneyRankView'
-import type { MoneyShiftProps } from './MoneyShiftView'
-import { SealBoardView } from './SealBoardView'
-import type { SealBookProps } from './SealBookView'
+import { LadderBoardView, type LadderReplayProps } from './LadderBoardView'
+import { MoneyRankView, type MoneyShiftProps } from './MoneyRankView'
+import { SealBoardView, type SealBookProps } from './SealBoardView'
 import { TurnoverBoardView } from './TurnoverBoardView'
 
 beforeAll(() => activateLocale('zh-CN'))
@@ -44,8 +41,6 @@ describe('资金轮动', () => {
         empty="没有快照"
         boardType="industry"
         asOf={null}
-        minutes={30}
-        labels={false}
         picked=""
         stocks={undefined}
         {...props}
@@ -63,8 +58,6 @@ describe('资金轮动', () => {
           empty="没有快照"
           boardType="industry"
           asOf={null}
-          minutes={30}
-          labels={false}
           picked="证券"
           stocks={stocks}
         />
@@ -82,11 +75,6 @@ describe('资金轮动', () => {
     const hidden = words(render({ boardType: 'concept', boards }))
     expect(hidden).not.toContain('融资融券')
     expect(hidden).not.toContain('合计')
-  })
-  it('布局里存着的时间窗口和「只看题材」不读：新画法没有开关能改回来', () => {
-    expect(render({ minutes: 60, labels: true, boardType: 'concept', boards })).toBe(
-      render({ boardType: 'concept', boards }),
-    )
   })
   it('只剩行业、概念两个钮，没有重放和时间窗口', () => {
     const page = render({ boardType: 'concept', boards })
@@ -144,18 +132,7 @@ describe('连板回放', () => {
     stock('首板丁', 1, [seal(30)]),
   ]
   const render = (props: Partial<LadderReplayProps> = {}) =>
-    html(
-      <LadderBoardView
-        stocks={stocks}
-        empty="这一天没有涨停"
-        day="2026-12-24"
-        end={240}
-        exact
-        group="theme"
-        firsts
-        {...props}
-      />,
-    )
+    html(<LadderBoardView stocks={stocks} empty="这一天没有涨停" end={240} exact {...props} />)
   it('先列封住的，没封住的收着只写只数', () => {
     const page = render()
     const text = words(page)
@@ -166,9 +143,8 @@ describe('连板回放', () => {
     expect(page).not.toContain('data-code="没接上"')
     expect(text).toMatch(/三板甲 5 天 3 板 .*竞价 3\.20 ?亿 .*封住/)
   })
-  it('布局里存着的分组和「连板」不读：首板照常显示，按题材写', () => {
-    const old = render({ group: 'industry', firsts: false })
-    expect(old).toBe(render())
+  it('首板照常显示，按题材写', () => {
+    const old = render()
     expect(old).toContain('data-code="首板丁"')
     expect(words(old)).toContain('题材')
     expect(words(old)).not.toContain('只看一个')
@@ -212,9 +188,6 @@ describe('封板盘口', () => {
         asOf={at('10:00')}
         thin={5}
         side="up"
-        view="hold"
-        metric="amount"
-        sort="seal"
         {...props}
       />,
     )
@@ -297,11 +270,8 @@ describe('右栏那只票在格子里点亮', () => {
             },
           ]}
           empty="这一天没有涨停"
-          day="2026-12-24"
           end={240}
           exact
-          group="theme"
-          firsts
         />
       </BoardStockContext>,
     )

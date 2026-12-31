@@ -6,6 +6,7 @@ import { tradingMinute } from '@katanaview/market/cn-board-intraday'
 import { CN_TIME_ZONE } from '@katanaview/market/wire/cn/datasets'
 import { useLingui } from '@lingui/react/macro'
 import { useMemo, useState } from 'react'
+import type { Problem } from '../../i18n/problem'
 import { ReasonText } from '../../ui/ReasonText'
 import { Segmented } from '../../ui/Segmented'
 import { cnAmountText, formatValue } from '../format'
@@ -14,11 +15,24 @@ import { holdAnswer, holdRow, holdTrack, sortHold, THIN_MAX, THIN_MIN, type Hold
 import { useBoardStock, useRelated } from './board-focus'
 import { clockOfMinute, clockOfPull, DAY } from './day-tape'
 import { fill, REST } from './fill'
-import type { SealBookProps } from './SealBookView'
 import { StockLogo } from './StockLogo'
 
-// 「封板盘口」在看盘「盘中」的画法：组件库的 DataGrid（一只一行，走势列是 Sparkline）加两条 Scrubber（几成算不稳、看哪一刻）。
-// 拖任一条，答案、排序和走势的基准线一起变。口径跟 SealHoldView 一样，都在 seal-hold-model.ts。
+// 「封板盘口」的画法：组件库的 DataGrid（一只一行，走势列是 Sparkline）加两条 Scrubber（几成算不稳、看哪一刻）。
+// 拖任一条，答案、排序和走势的基准线一起变。口径在 seal-hold-model.ts。
+
+export type SealBookProps = {
+  rows: readonly SealRowView[]
+  /** 「封得牢吗」的门槛（成）。 */
+  thin: number
+  onThin?: (tenths: number) => void
+  reason?: string | Problem | null
+  /** 表的 asOf：最后一轮取盘口的时刻。 */
+  asOf: number | null
+  incomplete?: string
+  side: 'up' | 'down'
+  onSide?: (side: 'up' | 'down') => void
+  onPick?: (symbol: string) => void
+}
 
 const clock = (time: number | null) => (time === null ? '—' : formatValue(time, 'clock', { zone: CN_TIME_ZONE }).text)
 

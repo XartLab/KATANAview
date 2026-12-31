@@ -4,7 +4,7 @@ import { cnLabelsZh, RangeScrubber } from '@katana-ui/react/cn'
 import { ChangeText, TwoWayRank, type TwoWayRankItem } from '@katana-ui/react/quant'
 import { isLabelBoard } from '@katanaview/market/cn-label-boards'
 import { useLingui } from '@lingui/react/macro'
-import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Button } from '../../ui/Button'
 import { Segmented } from '../../ui/Segmented'
 import { cnAmountText, formatValue } from '../format'
@@ -16,19 +16,38 @@ import {
   SPAN_DEFAULT,
   spanFrom,
   spanOf,
+  type FlowBoard,
   type FlowNode,
+  type FlowStock,
   type Span,
 } from '../money-shift-model'
 import { useBoardStock } from './board-focus'
 import { clockOfMinute, clockOfPull, minuteOfClock } from './day-tape'
 import { fill } from './fill'
-import type { MoneyShiftProps } from './MoneyShiftView'
 import { StockLogo } from './StockLogo'
 
-// 「资金轮动」在看盘「盘中」的画法：组件库的 TwoWayRank（左流出、右流入，同一个刻度）加 RangeScrubber（框哪一段）。
-// 取数、口径、联动跟 MoneyShiftView 一样，都在 money-shift-model.ts 与 money-shift-catalog.tsx。
+// 「资金轮动」（#3124）的画法：组件库的 TwoWayRank（左流出、右流入，同一个刻度）加 RangeScrubber（框哪一段）。
+// 取数、口径、联动在 money-shift-model.ts 与 money-shift-catalog.tsx。
 
-/** 一边最多几行，放不下在格子里滚。依据同 MoneyShiftView：复盘吧 Z103 各看前 10，再加「其他」与差额。 */
+export type MoneyShiftProps = {
+  boardType: 'industry' | 'concept'
+  onBoardType?: (type: string) => void
+  boards: readonly FlowBoard[]
+  asOf: number | null
+  /** 没有数据时的说明。 */
+  empty: ReactNode
+  /** 快照缺了哪几分钟：时间轴的悬停里写。 */
+  incomplete?: string
+  /** 点中的板块名；空是没点。 */
+  picked: string
+  onPick?: (name: string, side: 'inflow' | 'outflow') => void
+  /** 点中的板块里谁在吸钱（放钱）；还没取到是 undefined，取不到是原因。 */
+  stocks: readonly FlowStock[] | undefined
+  stocksReason?: ReactNode
+  onStock?: (symbol: string) => void
+}
+
+/** 一边最多几行，放不下在格子里滚。依据：复盘吧 Z103 各看前 10，再加「其他」与差额。 */
 const ROWS = 12
 /** 点中的板块列几只，其余写只数。依据：430px 宽的格子一行放得下，榜单不被挤。 */
 const STOCKS = 3
@@ -121,7 +140,7 @@ export function MoneyRankView(props: MoneyShiftProps) {
           onValue={(value) => props.onBoardType?.(value)}
         />
         {boards.length > 0 && (
-          <div style={{ flex: '1 1 0', minWidth: 0 }}>
+          <div style={{ flex: '1 1 0', minWidth: 0 }} title={props.incomplete}>
             <EmphasisProvider value="compact">
               <RangeScrubber
                 value={[clockOfMinute(from), clockOfMinute(to)]}

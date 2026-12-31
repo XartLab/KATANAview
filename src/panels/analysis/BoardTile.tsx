@@ -33,7 +33,7 @@ import type { PanelContext } from '../kit/types'
 import { BRIEF_TOOLS } from '../../analysis/brief/doc'
 import { WEB_PAGE_TOOL } from '../../analysis/web-page'
 import { MONITOR_TOOL } from '../../analysis/monitor-feed'
-import { BoardCellContext, LibraryViewContext } from '../../analysis/adapters/board-cell'
+import { BoardCellContext } from '../../analysis/adapters/board-cell'
 import { BoardFocusContext, BoardRelatedContext, BoardStockContext } from '../../analysis/adapters/board-focus'
 import { isStock } from '../../analysis/stock-rail-model'
 import { AnalysisBody } from '../kit/analysis-body/AnalysisBody'
@@ -360,39 +360,37 @@ export const BoardTile = memo(function BoardTile({
       <div className="kc-board-tile-body" ref={body}>
         {/* 区域定这一格里工具的默认分量（决策记录 0059）：认分量的 KatanaUI 件自己读，不认的照 standard 画。 */}
         <BoardCellContext value>
-          <LibraryViewContext value={desk && tile.id.startsWith(LIBRARY_PAGE)}>
-            <EmphasisProvider value={REGION_EMPHASIS[region]}>
-              {brief ? (
-                <BriefTile
-                  key={tool}
-                  ctx={inner}
-                  module={brief}
-                  history={history}
-                  onHistory={setHistory}
-                  onPast={setHasDrafts}
-                />
-              ) : web ? (
-                <WebPageTile key={tool} ctx={inner} />
-              ) : custom ? (
-                <MonitorTile key={tool} ctx={inner} />
-              ) : (
-                <BoardFocusContext value={shared}>
-                  <BoardRelatedContext value={related}>
-                    <BoardStockContext value={stock}>
-                      <AnalysisBody
-                        key={`${tool}|${past ?? ''}`}
-                        ctx={inner}
-                        onFetch={onFetch}
-                        compact
-                        watchRows={watched}
-                        pastDay={past}
-                      />
-                    </BoardStockContext>
-                  </BoardRelatedContext>
-                </BoardFocusContext>
-              )}
-            </EmphasisProvider>
-          </LibraryViewContext>
+          <EmphasisProvider value={REGION_EMPHASIS[region]}>
+            {brief ? (
+              <BriefTile
+                key={tool}
+                ctx={inner}
+                module={brief}
+                history={history}
+                onHistory={setHistory}
+                onPast={setHasDrafts}
+              />
+            ) : web ? (
+              <WebPageTile key={tool} ctx={inner} />
+            ) : custom ? (
+              <MonitorTile key={tool} ctx={inner} />
+            ) : (
+              <BoardFocusContext value={shared}>
+                <BoardRelatedContext value={related}>
+                  <BoardStockContext value={stock}>
+                    <AnalysisBody
+                      key={`${tool}|${past ?? ''}`}
+                      ctx={inner}
+                      onFetch={onFetch}
+                      compact
+                      watchRows={watched}
+                      pastDay={past}
+                    />
+                  </BoardStockContext>
+                </BoardRelatedContext>
+              </BoardFocusContext>
+            )}
+          </EmphasisProvider>
         </BoardCellContext>
       </div>
       {empty && status === 'fetching' && region !== 'masthead' ? (
@@ -461,8 +459,6 @@ function useTabMark(shown: number, tools: readonly string[]) {
   return setList
 }
 
-/** 哪一页改用组件库的件画：格子编号带页名（analysis/board.ts）。现在只有「盘中」。 */
-const LIBRARY_PAGE = 'live-'
 /** 没有数的页签隔多久再问一次（毫秒）：竞价、封板盘口都是整分钟才变得有数的，问的是本机服务。 */
 const RECHECK_MS = 60_000
 /** 取数时画几行灰条：高格子也只占上面一截，不铺满。 */

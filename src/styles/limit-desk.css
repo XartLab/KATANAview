@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-/* 题材涨停件（LimitDeskView.tsx）与预测成交件（TurnoverForecastView.tsx）。颜色只用 token：涨跌读 --pnl-up / --pnl-down（跟「红涨绿跌」设置走），
+/* 题材涨停件（LimitDeskView.tsx）。颜色只用 token：涨跌读 --pnl-up / --pnl-down（跟「红涨绿跌」设置走），
    题材色由组件传进 --ld-color（limit-desk-model.ts 的 THEME_PALETTE）。行情类的面不加装饰动效：悬停与选中是即时的。 */
 
 .kc-ld {
@@ -399,90 +399,4 @@
   margin: var(--space-2) 0 0;
   color: var(--ink-200);
   font: var(--text-caption) var(--font-sans);
-}
-
-/* ---- 两市预测成交 ---- */
-.kc-tf {
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-start;
-  padding-block: var(--space-1);
-  box-sizing: border-box;
-  gap: var(--space-1);
-  min-width: 0;
-  height: 100%;
-}
-.kc-tf-main {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-1) var(--space-2);
-  min-width: 0;
-}
-.kc-tf-value {
-  color: var(--ink-100);
-  font: var(--text-display-dense) var(--font-num);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: var(--text-display-dense-tracking);
-}
-.kc-tf-basis {
-  padding: 0 var(--space-1);
-  border: 1px solid var(--alpha-white-6);
-  border-radius: var(--radius-sm);
-  color: var(--ink-300);
-  font: var(--text-caption) var(--font-sans);
-  white-space: nowrap;
-}
-.kc-tf-line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-1) var(--space-3);
-  margin: 0;
-  color: var(--ink-300);
-  font: var(--text-caption) var(--font-sans);
-}
-.kc-tf-line b {
-  color: var(--ink-100);
-  font: var(--text-data) var(--font-num);
-  font-variant-numeric: tabular-nums;
-}
-.kc-tf-line [data-tone='up'],
-.kc-tf-line b[data-tone='up'] {
-  color: var(--pnl-up);
-}
-.kc-tf-line [data-tone='down'],
-.kc-tf-line b[data-tone='down'] {
-  color: var(--pnl-down);
-}
-.kc-tf-clock {
-  color: var(--ink-200);
-  font: var(--text-caption) var(--font-num);
-  font-variant-numeric: tabular-nums;
-}
-.kc-tf-chart {
-  flex: 1 1 40px;
-  min-height: 40px;
-  max-height: 160px;
-  min-width: 0;
-  border-bottom: 1px solid var(--chart-grid);
-  cursor: crosshair;
-  touch-action: none;
-}
-.kc-tf-chart svg {
-  display: block;
-}
-.kc-tf-path {
-  fill: none;
-  stroke: var(--ink-200);
-  stroke-width: 1.5;
-}
-.kc-tf-prev {
-  stroke: var(--chart-bench);
-  stroke-width: 1;
-  stroke-dasharray: 3 3;
-}
-.kc-tf-cursor {
-  stroke: var(--chart-crosshair);
-  stroke-width: 1;
 }

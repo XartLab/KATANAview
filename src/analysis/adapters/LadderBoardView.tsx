@@ -2,22 +2,36 @@
 import { Cluster, EmphasisProvider, Scrubber, Sparkline, Stack, Toggle } from '@katana-ui/react'
 import { LimitLadder, type LadderItem } from '@katana-ui/react/quant'
 import { useLingui } from '@lingui/react/macro'
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { formatValue } from '../format'
-import { ladderAt, ladderCurve, spanAt, type LadderCell } from '../ladder-replay-model'
+import { ladderAt, ladderCurve, spanAt, type LadderCell, type ReplayStock } from '../ladder-replay-model'
 import { useBoardStock, useRelated, useRelatedMarks } from './board-focus'
 import { clockOfMinute, clockOfPull } from './day-tape'
 import { fill } from './fill'
-import type { LadderReplayProps } from './LadderReplayView'
 
-// 「连板回放」在看盘「盘中」的画法：组件库的 LimitLadder（一档一层）加 Scrubber（拖时刻）与 Sparkline（封住几只的走势）。
-// 数、口径、分组跟 LadderReplayView 一样，都在 ladder-replay-model.ts。
+// 「连板回放」（#3124）的画法：组件库的 LimitLadder（一档一层）加 Scrubber（拖时刻）与 Sparkline（封住几只的走势）。
+// 数与口径在 ladder-replay-model.ts。
+
+export type LadderReplayProps = {
+  stocks: readonly ReplayStock[]
+  /** 没有票时写的话：正在读、取不到、这一天没有。 */
+  empty: ReactNode
+  /** 数据到哪一分钟。 */
+  end: number
+  /** 有没有逐笔的封、开时刻（往日没有，还没读到时也算没有）。 */
+  exact: boolean
+  /** 逐笔时刻还在读。 */
+  loading?: boolean
+  /** 逐笔时刻没取到的原因。 */
+  reason?: ReactNode
+  onStock?: (code: string) => void
+}
 
 const STATUS = { sealed: 'sealed', open: 'broken', vague: 'priedOpen', down: 'down', wait: 'none' } as const
 
 export function LadderBoardView(props: LadderReplayProps) {
   const { t } = useLingui()
-  // 分组、「只看一个」和「连板」这里没有开关：有题材写题材、首板照常，不读布局里存着的 group、firsts。
+  // 没有分组、「只看一个」和「连板」开关：有题材写题材、首板照常。
   // 看一个题材用顶上的题材条。
   const { stocks, end } = props
   const related = useRelated()
@@ -55,10 +69,25 @@ export function LadderBoardView(props: LadderReplayProps) {
   return (
     <div ref={root} className="kc-an-fill" style={{ ...fill(320), display: 'flex' }}>
       <Stack gap="space-1" style={fill(0)} data-testid="ladder-replay">
-        <Cluster gap="space-2">
+        {/* 时刻跟钮排一行，跟「资金轮动」一样：省下的高给梯队。 */}
+        <Cluster gap="space-2" style={{ flexWrap: 'nowrap' }}>
           <Toggle size="sm" pressed={failed} onPressedChange={setFailed}>
             {t`没封住 ${missed}`}
           </Toggle>
+          <div style={{ flex: '1 1 0', minWidth: 0 }}>
+            <EmphasisProvider value="compact">
+              <Scrubber
+                label={t`选择时刻`}
+                value={m}
+                min={0}
+                max={Math.max(1, end)}
+                step={1}
+                ticks={0}
+                format={(value) => (value >= end ? t`${clockOfMinute(end)} 最新` : clockOfPull(value))}
+                onValueChange={(next) => setAt(next >= end ? null : next)}
+              />
+            </EmphasisProvider>
+          </div>
         </Cluster>
         <Cluster gap="space-2" data-testid="ladder-say" data-moved={at !== null || undefined}>
           <b>{m === end ? clockOfMinute(m) : clockOfPull(m)}</b>
@@ -100,16 +129,6 @@ export function LadderBoardView(props: LadderReplayProps) {
           />
         </EmphasisProvider>
         <Sparkline label={t`封住只数的走势`} values={curve.sealed} tone="up" height={20} />
-        <Scrubber
-          label={t`选择时刻`}
-          value={m}
-          min={0}
-          max={Math.max(1, end)}
-          step={1}
-          ticks={0}
-          format={(value) => (value >= end ? t`${clockOfMinute(end)} 最新` : clockOfPull(value))}
-          onValueChange={(next) => setAt(next >= end ? null : next)}
-        />
         {props.loading ? (
           <div>{t`正在读取逐笔的封、开时刻`}</div>
         ) : (
