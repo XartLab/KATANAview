@@ -1,18 +1,44 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// pnpm sweep:panels [面板…]：把面板在三种大小下打开，列出能自动认的毛病（字被切、字压字、控件出界、点了没反应、
-// 大段说明、坏值、对比度、打开后自己跳动），再喂超长、一行、空的数据各看一遍。不给面板名就查全部，约 15 分钟。面板名是目录里的种类，内置工具写工具编号，例：orderTicket cn-auction。
-// 结果在 test-results/panel-sweep/：findings.jsonl 一行一条，*.png 是截图。只列清单，不判红。
+// pnpm sweep:panels [选项] [面板…]：把面板在三种大小下打开，列出能自动认的毛病（字被切、字压字、控件出界、点了没反应、
+// 键盘遍历、大段说明、坏值、对比度、打开后自己跳动），再喂超长、一行、空的数据各看一遍。不给面板名就查全部，约 15 分钟。
+// 面板名是目录里的种类，内置工具写工具编号，例：orderTicket cn-auction。
+// 可选参数：--checks <列表>（逗号分隔，如 keyboard-walk）、--out <目录>、--sizes <宽x高,...>、--no-shots、--skip-worst。
+// 结果在 test-results/panel-sweep/（或 --out）：findings.jsonl 一行一条，metrics.jsonl 记检查覆盖与未测到统计，*.png 是截图。
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, readFileSync, rmSync, writeFileSync, existsSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
-const wanted = process.argv.slice(2)
-const dir = resolve('test-results/panel-sweep')
+const args = process.argv.slice(2)
+const wanted = []
+let outDir = 'test-results/panel-sweep'
+let checks = process.env.SWEEP_CHECKS ?? ''
+let sizes = process.env.SWEEP_SIZES ?? ''
+let noShots = false
+let skipWorst = process.env.SWEEP_SKIP_WORST === '1'
+
+for (let i = 0; i < args.length; i += 1) {
+  const arg = args[i]
+  if (arg === '--checks' && args[i + 1]) {
+    checks = args[++i]
+  } else if (arg === '--out' && args[i + 1]) {
+    outDir = args[++i]
+  } else if (arg === '--sizes' && args[i + 1]) {
+    sizes = args[++i]
+  } else if (arg === '--no-shots') {
+    noShots = true
+  } else if (arg === '--skip-worst') {
+    skipWorst = true
+  } else {
+    wanted.push(arg)
+  }
+}
+
+const dir = resolve(outDir)
 rmSync(dir, { recursive: true, force: true })
 mkdirSync(dir, { recursive: true })
-const [items, out] = [`${dir}/items.json`, `${dir}/findings.jsonl`]
-const run = (args, env) => {
-  const { status } = spawnSync('pnpm', ['exec', ...args], {
+const [items, out, metricsFile] = [`${dir}/items.json`, `${dir}/findings.jsonl`, `${dir}/metrics.jsonl`]
+const run = (cmdArgs, env) => {
+  const { status } = spawnSync('pnpm', ['exec', ...cmdArgs], {
     stdio: 'inherit',
     shell: true,
     env: { ...process.env, SWEEP_ITEMS: items, ...env },
@@ -29,8 +55,12 @@ const axe = process.env.SWEEP_AXE ?? ''
 if (!axe) console.log('没给 SWEEP_AXE（axe-core 的 axe.min.js 路径），不查对比度和读屏那几条')
 run(['playwright', 'test', '-c', 'playwright.sweep.config.ts', `--workers=${process.env.SWEEP_WORKERS ?? 6}`], {
   SWEEP_OUT: out,
+  SWEEP_METRICS: metricsFile,
+  SWEEP_CHECKS: checks,
+  SWEEP_SIZES: sizes,
+  SWEEP_SKIP_WORST: skipWorst ? '1' : '',
   SWEEP_AXE: axe,
-  SWEEP_SHOTS: dir,
+  SWEEP_SHOTS: noShots ? '' : dir,
   E2E_GROUP: 'panel',
 })
 const found = existsSync(out)
@@ -43,6 +73,26 @@ const found = existsSync(out)
 const count = Map.groupBy(found, (f) => f.rule)
 for (const [rule, list] of [...count].sort((a, b) => b[1].length - a[1].length))
   console.log(`${String(list.length).padStart(5)}  ${rule}  ${new Set(list.map((f) => f.panel)).size} 个面板`)
+
+const metrics = existsSync(metricsFile)
+  ? readFileSync(metricsFile, 'utf8')
+      .trim()
+      .split('\n')
+      .filter(Boolean)
+      .map((line) => JSON.parse(line))
+  : []
+if (metrics.length > 0) {
+  console.log('--- 检查覆盖统计（没测到的不计通过）---')
+  const byCheck = Map.groupBy(metrics, (m) => m.check)
+  for (const [check, list] of [...byCheck].sort((a, b) => a[0].localeCompare(b[0]))) {
+    const ok = list.filter((m) => m.status === 'ok').length
+    const failed = list.filter((m) => m.status === 'failed').length
+    const unmeasured = list.filter((m) => m.status === 'not-measured').length
+    const totalChecked = list.reduce((sum, m) => sum + (m.checked ?? 0), 0)
+    console.log(`  ${check}: checked=${totalChecked}, ok=${ok}, failed=${failed}, not-measured=${unmeasured}`)
+  }
+}
+
 if (wanted.length)
   for (const f of found)
     console.log(`${f.panel} | ${f.rule} | ${f.sizes.join(' ')} | ${f.what} | ${f.where} | ${f.text}`)
