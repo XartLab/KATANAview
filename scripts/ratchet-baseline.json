@@ -9,9 +9,9 @@
     "rawJsonParse": 159,
     "filesOver500Loc": 205,
     "tsIgnoreOrNoCheck": 0,
-    "rawControls": 370
+    "rawControls": 369
   },
-  "notes": "2026-12-31 #3737 E4 收紧：rawControls 上限 425→370（同步实际值并启用 --tighten 向下锁紧），清理 6 个非冻结区同名件（26→20）。",
+  "notes": "2026-12-31 #3737 E4 \u6536\u7d27\uff1arawControls \u4e0a\u9650 425\u2192370\uff08\u540c\u6b65\u5b9e\u9645\u503c\u5e76\u542f\u7528 --tighten \u5411\u4e0b\u9501\u7d27\uff09\uff0c\u6e05\u7406 6 \u4e2a\u975e\u51bb\u7ed3\u533a\u540c\u540d\u4ef6\uff0826\u219220\uff09\u3002",
   "libraryTwins": [
     "Bars",
     "ChartLegend",
