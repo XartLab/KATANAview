@@ -54,9 +54,7 @@ export function SpeedBoardView({
               : t`交易日 ${beijingDay(asOf)} · ${clockMinute(asOf)} 更新`}
           </span>
         )}
-        <RuleInfo
-          text={t`涨速 = 此刻价 ÷ 5 分钟前的快照价 − 1，表头写实际比的是几分钟前。不跨午休与隔夜，样本不满 5 分钟不算。`}
-        />
+        <RuleInfo text={t`涨速是此刻价 ÷ 5 分钟前的快照价 − 1；不跨午休和隔夜，样本不满 5 分钟不算`} />
       </div>
       <DataTable
         fill

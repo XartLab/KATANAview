@@ -401,11 +401,11 @@ function HeatmapPlot({
           </div>
         ) : field && status.history === 'error' && !status.ready ? (
           <PanelState tag={t`出错`} title={t`取不到 K 线`}>
-            <p>{t`成交量场要这个品种的 K 线；数据源没给，或计算模块没加载上。`}</p>
+            <p>{t`成交量场要这个品种的 K 线，数据源没给或计算模块没加载`}</p>
           </PanelState>
         ) : field && status.history === 'ready' && !status.ready ? (
           <PanelState tag={t`没有 K 线`} title={t`这个周期还没有 K 线`}>
-            <p>{t`数据源没有 ${code} 的 ${interval} K 线；有新的一根时自动画出来，也可以换个 K 线周期。`}</p>
+            <p>{t`数据源没有 ${code} 的 ${interval} K 线，有新 K 线时会自动画，也可以换个周期`}</p>
           </PanelState>
         ) : (
           !status.ready && <PanelState tag={t`加载中`} title={field ? t`正在取 K 线` : t`正在等订单簿`} />

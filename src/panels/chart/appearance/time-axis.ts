@@ -46,7 +46,7 @@ export const timeAxisFields: FieldSpec[] = [
     tab: 'timeAxis',
     type: 'bool',
     default: DEFAULT_TIME_FORMAT.weekday,
-    tip: msg`十字线在时间轴上的时间标签、数据窗口里的日期前面写周几；时间轴上的日期刻度不带`,
+    tip: msg`十字线在时间轴上的时间标签和数据窗口里的日期前面写周几，时间轴上的日期刻度不带`,
   },
   {
     key: 'dateFormat',
@@ -58,7 +58,7 @@ export const timeAxisFields: FieldSpec[] = [
     get options() {
       return dateFormatOptions(intlLocale())
     },
-    tip: msg`十字线的时间标签与数据窗口里日期的写法；季度、只有月份的格式不写几号`,
+    tip: msg`十字线的时间标签和数据窗口里日期的写法；季度和只有月份的格式不写几号`,
   },
   {
     key: 'hourFormat',
@@ -67,7 +67,7 @@ export const timeAxisFields: FieldSpec[] = [
     type: 'enum',
     default: DEFAULT_TIME_FORMAT.hours,
     options: HOUR_FORMATS,
-    tip: msg`十字线的时间标签、数据窗口和时间轴上的时分刻度：24 小时写 14:30，12 小时写 2:30 PM`,
+    tip: msg`十字线时间标签、数据窗和时间轴时分：24 小时写 14:30，12 小时写 2:30 PM`,
   },
   {
     key: 'pinLeftOnIntervalChange',
@@ -75,7 +75,7 @@ export const timeAxisFields: FieldSpec[] = [
     tab: 'timeAxis',
     type: 'bool',
     default: false,
-    tip: msg`换周期后，图左边那一刻保持不动（缩放不变），而不是跳到最新的一根；换到更粗的周期时右边会空出一块，更细的周期会先往前补历史`,
+    tip: msg`换周期后左边保持不动，缩放不变，不跳到最新一根；更粗的周期右边空出，更细的周期先往前补历史`,
   },
 ]
 

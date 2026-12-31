@@ -59,9 +59,7 @@ export function PlaybookDialog({
           save()
         }}
       >
-        <p className="kc-jr-form-note">
-          {t`剧本是你自己的一套交易打法（突破、回踩……）。把成交归到剧本里，就能分别看每套打法的成绩。`}
-        </p>
+        <p className="kc-jr-form-note">{t`剧本是你自己的一套交易打法，比如突破、回踩，把成交归进去，就能分开看每套打法的成绩`}</p>
         <label>
           <span>{t`图标`}</span>
           <TextInput

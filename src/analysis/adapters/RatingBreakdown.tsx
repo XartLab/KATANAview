@@ -45,17 +45,17 @@ export function RatingBreakdown({ items, open, onOpenChange }: Props) {
   const trend = t`趋势按收盘价在 SMA ${TREND_LENGTH} 之上或之下算`
   const rule: Record<RuleKind, string> = {
     ma: t`均线在价格之下偏多，在价格之上偏空，相等中性`,
-    ichimoku: t`先行 A 在先行 B 上、基准线在先行 A 上、转换线在基准线上、价格在转换线上偏多，四条全反过来偏空，其余中性；读数是基准线`,
+    ichimoku: t`先行 A 在先行 B 上，基准线、转换线、价格都高于前一条线时偏多，四条反过来偏空`,
     rsi: t`低于 ${LEVELS.rsi.low} 且回升偏多，高于 ${LEVELS.rsi.high} 且回落偏空，其余中性`,
     stoch: t`%K、%D 都低于 ${LEVELS.stoch.low} 且 %K 在 %D 上偏多，都高于 ${LEVELS.stoch.high} 且 %K 在 %D 下偏空；读数是 %K`,
     cci: t`低于 ${LEVELS.cci.low} 且回升偏多，高于 ${LEVELS.cci.high} 且回落偏空，其余中性`,
-    adx: t`+DI 在 −DI 上、ADX 高于 ${LEVELS.adx} 且在升偏多，+DI 在 −DI 下、ADX 高于 ${LEVELS.adx} 且在降偏空`,
-    ao: t`上穿 0，或在 0 上方连着两根后拐头向上偏多；下穿 0，或在 0 下方连着两根后拐头向下偏空`,
+    adx: t`+DI 在−DI 上、ADX 高于 ${LEVELS.adx} 且升偏多；在−DI 下、ADX 高于 ${LEVELS.adx} 且降偏空`,
+    ao: t`上穿 0，或在上方连着两根后拐头向上时偏多；下穿 0，或在下方连着两根后拐头向下时偏空`,
     momentum: t`比上一根高偏多，比上一根低偏空`,
     macd: t`MACD 线在信号线上偏多，在信号线下偏空`,
-    stochRsi: t`下降趋势里 K、D 都低于 ${LEVELS.stoch.low} 且 K 在 D 上偏多，上升趋势里都高于 ${LEVELS.stoch.high} 且 K 在 D 下偏空；${trend}`,
+    stochRsi: t`下降趋势 K、D 低于 ${LEVELS.stoch.low} 且 K 在 D 上偏多，上升趋势高于 ${LEVELS.stoch.high} 且 K 在 D 下偏空；${trend}`,
     williamsR: t`低于 ${LEVELS.williamsR.low} 且回升偏多，高于 ${LEVELS.williamsR.high} 且回落偏空，其余中性`,
-    bbp: t`上升趋势里空头力量为负且回升偏多，下降趋势里多头力量为正且回落偏空；读数是多空力量之和，${trend}`,
+    bbp: t`上升趋势里空头力量为负且回升时偏多，下降趋势里多头力量为正且回落时偏空；读数是两者之和，${trend}`,
     uo: t`高于 ${LEVELS.uo.high} 偏多，低于 ${LEVELS.uo.low} 偏空，其余中性`,
   }
   const verdictText = { 1: t`偏多`, 0: t`中性`, '-1': t`偏空` } as const

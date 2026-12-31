@@ -54,7 +54,7 @@ export const cnBoardRotation = (): AnalysisDefinition => ({
       id: 'note',
       component: 'Text',
       variant: 'note',
-      text: t`本机服务在交易时段每分钟存一份新浪板块资金流向，没开着的分钟照实断开、不补。涨跌幅是成分平均，净流入是全部成交的流入减流出（不是主力口径）。`,
+      text: t`本机每分钟存新浪板块资金流，没开着的分钟断开不补；净流入是全部成交流入减流出，不是主力口径`,
     },
   ],
 })

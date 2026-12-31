@@ -57,7 +57,7 @@ export function GroupTool({
                 context: 'tooltip',
               })
           : paired
-            ? t({ message: `同一只股票的日 K 与分时一起换品种；点开选「不联动」各换各的`, context: 'tooltip' })
+            ? t({ message: `同一只股票的日 K 和分时一起换品种，点开选「不联动」各换各的`, context: 'tooltip' })
             : t({ message: `不联动：这个面板自己换品种，不带动别的面板；点开选联动组`, context: 'tooltip' })
       }
       label={

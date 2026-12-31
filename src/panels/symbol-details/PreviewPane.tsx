@@ -290,7 +290,7 @@ function Info({
               halt.basis === 'source'
                 ? t`数据源标记停牌`
                 : halt.basis === 'no-trade'
-                  ? t`开市以后这只一笔成交也没有（数据源不直接报停牌，按成交额为 0 认）`
+                  ? t`开市以后这只一笔成交也没有，数据源不直接报停牌，按成交额为 0 认`
                   : t`今天的日 K 是零量平价（数据源停牌日给昨收）`
             }
           >
@@ -379,7 +379,7 @@ function IntradaySection({
         reason={
           halt.state === 'halted'
             ? t`这只今天停牌，没有分钟线。`
-            : t`没有今天（${day}）的 1 分钟 K 线（盘前、休市日，或数据源不提供分钟线）。`
+            : t`今天（${day}）没有 1 分钟 K 线（盘前、休市日，或数据源不提供分钟线）`
         }
       />
     )
@@ -637,7 +637,7 @@ function NoFinancials() {
       <div className="kc-pv-section-head">
         <h4>{t`财务摘要`}</h4>
       </div>
-      <p className="kc-pv-note">{t`只有 A 股股票有财务报表；ETF、指数与别的市场没有这一块。`}</p>
+      <p className="kc-pv-note">{t`只有 A 股股票有财务报表，ETF、指数和别的市场都没有这一块`}</p>
     </section>
   )
 }

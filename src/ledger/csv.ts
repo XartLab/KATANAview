@@ -397,7 +397,7 @@ function parseBinance(headers: string[], records: string[][], zone: string, file
       rows: [],
       instruments: [],
       file: { name: fileName, rows: 0, profile: 'binance-um', timeZone: zone },
-      errors: [t`缺列：${list}（认的列名：Date(UTC)、Symbol、Side、Price、Quantity、Fee、Fee Coin）`],
+      errors: [t`缺少这些列：${list}`],
       warnings,
       reportedPnl: [],
     }
@@ -416,7 +416,7 @@ function parseBinance(headers: string[], records: string[][], zone: string, file
     const instrument = binanceInstrument(cell(column.symbol))
     if (!instrument) {
       const raw = cell(column.symbol)
-      return fail(t`「${raw}」不是 U 本位永续的代码（币安 USDT / USDC 计价）`)
+      return fail(t`「${raw}」不是 U 本位永续的代码，币安用 USDT 或 USDC 计价`)
     }
     const rawTime = cell(column.time)
     const time = /^\d{12,}$/.test(rawTime) ? Number(rawTime) : parseLocalTime(rawTime, zone)
@@ -465,7 +465,7 @@ function parseBinance(headers: string[], records: string[][], zone: string, file
   })
   if (column.execId < 0)
     warnings.push(t`这份文件没有成交号，去重靠「品种、时间、方向、价格、数量」；重复导入同一份文件仍会被认出来`)
-  warnings.push(t`文件里没有最小价位，跳数暂时算不出；在台账里补上品种规格后才有`)
+  warnings.push(t`文件里没有最小价位，暂时算不出跳数；在台账里补上品种规格后才有`)
   return finish(entries, {
     instruments: [...specs.values()],
     file: { name: fileName, rows: records.length, profile: 'binance-um', timeZone: zone },
@@ -510,7 +510,7 @@ function parseKatana(headers: string[], records: string[][], mark: string | null
   const lack = need.filter((name) => col(name) < 0)
   if (lack.length) {
     const list = lack.join(t`、`)
-    return { ...base, rows: [], errors: [t`缺列：${list}`] }
+    return { ...base, rows: [], errors: [t`缺少这些列：${list}`] }
   }
   const errors: string[] = []
   const specs = new Map<string, InstrumentInput>()

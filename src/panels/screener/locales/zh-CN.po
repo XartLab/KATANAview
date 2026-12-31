@@ -170,8 +170,8 @@ msgid "成交额最大"
 msgstr "成交额最大"
 
 #: src/panels/screener/ConditionDialog.tsx
-msgid "所有条件都满足的品种才留下；百分比按百分数填（5 表示 5%）。"
-msgstr "所有条件都满足的品种才留下；百分比按百分数填（5 表示 5%）。"
+msgid "所有条件都满足的品种才留下；百分比按百分数填（5 表示 5%）"
+msgstr "所有条件都满足的品种才留下；百分比按百分数填（5 表示 5%）"
 
 #: src/panels/screener/ScreenerBody.tsx
 msgid "把筛出来的结果全部送进自选"
@@ -208,8 +208,8 @@ msgid "方案名字"
 msgstr "方案名字"
 
 #: src/panels/screener/ScreenNameDialog.tsx
-msgid "方案记下筛选条件、显示的列和排序，跟账户走，所有工作区的筛选器都能选。"
-msgstr "方案记下筛选条件、显示的列和排序，跟账户走，所有工作区的筛选器都能选。"
+msgid "方案记下筛选条件、显示的列和排序，跟账户走，所有工作区的筛选器都能选"
+msgstr "方案记下筛选条件、显示的列和排序，跟账户走，所有工作区的筛选器都能选"
 
 #: src/panels/screener/ScreensTool.tsx
 msgid "未保存的方案"

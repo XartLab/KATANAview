@@ -661,7 +661,7 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
     'cn-overview',
     'live',
     () => t`A 股盘面`,
-    () => t`一屏看 A 股全盘：顶上一条市场状态，中间板块热度与连板梯队，下面市场宽度、涨跌幅榜与成交额榜，右边盘中异动`,
+    () => t`一屏看 A 股全盘：市场状态、板块热度、连板梯队、市场宽度、涨跌幅榜、成交额榜和盘中异动`,
     () => [
       MASTHEAD(),
       tile('boards', [0, 2, 13, 13], ['cn-hot-boards', 'cn-themes', 'cn-theme-rotation', 'cn-board-quadrant'], 'lead'),
@@ -784,8 +784,7 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
     'cn-theme-limit',
     'live',
     () => t`题材涨停`,
-    () =>
-      t`上面市场全景与预测成交，下面题材卡（家数、最高板、首板、炸板、催化）与涨停瀑布图，可搜股票、题材、原因；涨停时间线与连板梯队在页签里`,
+    () => t`上面是市场全景与预测成交，下面是题材卡和涨停瀑布图，页签里有涨停时间线与连板梯队`,
     () => [
       // #2739：顶条右边一格是预测成交（大数、口径、全天小图、昨日涨停今日表现）；全景条里的「预测成交」是同一个数，口径写在这一格。
       tile('pulse', [0, 0, 30, 5], ['cn-market-pulse'], 'masthead'),
@@ -801,7 +800,7 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
     'cn-xunlong',
     'live',
     () => t`寻龙看盘`,
-    () => t`题材龙头：顶上市场全景，左边晋级梯队与封板时点分布，右边最强题材卡与池子明细，点题材往下查到个股`,
+    () => t`题材龙头：顶部市场全景，左边晋级梯队与封板分布，右边最强题材卡与池子明细，点题材查到个股`,
     () => [
       tile('pulse', [0, 0, 40, 4], ['cn-market-pulse'], 'masthead'),
       tile('ladder', [0, 4, 14, 13], ['cn-ladder-groups']),
@@ -1035,7 +1034,7 @@ export const AUTHORED_BOARDS: readonly BuiltInBoard[] = [
     'cn-index',
     'after',
     () => t`指数`,
-    () => t`核心指数表、日 K、点日 K 某天看那天的分时与几只指数的强弱对比，旁边是那天的涨跌家数与成交额`,
+    () => t`核心指数表和日 K：点日 K 某天看那天的分时与指数强弱对比，旁边是当天的涨跌家数和成交额`,
     () => [
       tile('list', [0, 0, 10, 11], ['cn-indices']),
       tile('daily', [10, 0, 18, 14], ['cn-index-daily'], 'lead'),

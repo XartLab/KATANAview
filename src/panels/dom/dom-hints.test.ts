@@ -13,9 +13,9 @@ describe('DOM 列头提示（#1646）', () => {
   })
 
   it('买挂单、卖挂单说明是还没成交的挂单，并区分单档与累计', () => {
-    expect(domColumnHint('bids', view)).toContain('买挂单：买方每个价位上挂着、还没成交的量')
-    expect(domColumnHint('bids', { ...view, depth: 'cumulative' })).toContain('从买一往下累计')
-    expect(domColumnHint('asks', { ...view, depth: 'cumulative' })).toContain('从卖一往上累计')
+    expect(domColumnHint('bids', view)).toContain('买挂单是每个价格上还没成交的量')
+    expect(domColumnHint('bids', { ...view, depth: 'cumulative' })).toContain('买一往下累计')
+    expect(domColumnHint('asks', { ...view, depth: 'cumulative' })).toContain('卖一往上累计')
   })
 
   it('主动买、主动卖按成交统计写量或笔数', () => {

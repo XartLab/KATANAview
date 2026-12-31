@@ -116,7 +116,7 @@ export function WhiteboardBody({ ctx }: { ctx: PanelContext }) {
       {empty && (
         <div className="kc-whiteboard-empty" role="note">
           <strong>{t`空白板`}</strong>
-          <span>{t`直接在画布上画。AI 提的内容会以虚线「建议」出现在这里，由你接受或拒绝。`}</span>
+          <span>{t`直接在画布上画；AI 提的内容会以虚线「建议」出现在这里，由你接受或拒绝`}</span>
         </div>
       )}
       {saveError && (

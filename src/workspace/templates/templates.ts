@@ -535,8 +535,7 @@ export const WORKSPACE_TEMPLATES: readonly WorkspaceTemplate[] = [
     id: 'cn-daily-review',
     group: 'after',
     name: () => t`每日复盘`,
-    description: () =>
-      t`左边：热点概览、赚钱效应、强弱对比、短线情绪、市场环境、人气榜；右边：个股分时与日线。点左边的票或板块，右边跟着换，换交易日整页跟着换`,
+    description: () => t`左边放热点概览等，右边放个股分时和日线；点左边的票或板块，右边跟着换，换交易日整页跟着换`,
     spec: review,
   },
   {

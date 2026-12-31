@@ -128,9 +128,7 @@ export function HotListBody({ ctx, selection }: { ctx: PanelContext; selection: 
         {error}
       </p>
       {ctx.instance.group === null && ranked && ranked.rows.length > 0 && (
-        <p className="kc-wl-note is-foot">
-          {t`没联动：给自选和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。`}
-        </p>
+        <p className="kc-wl-note is-foot">{t`没联动：给自选和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开`}</p>
       )}
       {asOf !== null && <p className="kc-wl-note is-foot">{t`数据时间 ${formatTime(asOf)}（只读，跟着数据刷新）`}</p>}
     </div>

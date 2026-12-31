@@ -28,11 +28,11 @@ export function DailyStatusTag({ entry, onRetry }: { entry: DailyEntry; onRetry:
       why =
         entry.since === undefined
           ? t({
-              message: '正在补近一年的日 K：后台优先级，实时行情与正在看的图先走，可能要几十秒；已有的数据照常看',
+              message: '正在补近一年的日 K：在后台补，实时行情和正在看的图先走，可能要几十秒，已有数据照常看',
               context: 'tooltip',
             })
           : t({
-              message: `${clock(entry.since)} 开始补近一年的日 K：后台优先级，实时行情与正在看的图先走，可能要几十秒；已有的数据照常看`,
+              message: `${clock(entry.since)} 开始补近一年的日 K：在后台补，实时行情和正在看的图先走，可能要几十秒，已有数据照常看`,
               context: 'tooltip',
             })
       break
@@ -43,14 +43,14 @@ export function DailyStatusTag({ entry, onRetry }: { entry: DailyEntry; onRetry:
         entry.reason === 'read_only'
           ? t({ message: '本地仓库被别的进程占着，只能读不能写，补不了日 K', context: 'tooltip' })
           : t({
-              message: '这个品种的数据源不在本机服务里（或没装配），补不了日 K：在「连接」里接一个能给它日 K 的数据源',
+              message: '这个品种的数据源不在本机服务里，或没装配，补不了日 K；请在「连接」接能给日 K 的源',
               context: 'tooltip',
             })
       break
     case 'no_data':
       tone = 'data'
       label = t({ message: '待数据', context: '日K' })
-      why = t({ message: '数据源没给这个品种近一年的日 K（新股、长期停牌，或源不支持）', context: 'tooltip' })
+      why = t({ message: '数据源没有这个品种近一年的日 K，可能是新股、停牌或源不支持', context: 'tooltip' })
       break
     case 'failed': {
       tone = 'data'

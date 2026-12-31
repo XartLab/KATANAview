@@ -51,9 +51,7 @@ export function checkBoard(template: unknown): { workspace: ConsoleWorkspace } |
   )
   if (!state)
     return {
-      problems: [
-        msg`布局不合规：要跟导出的工作区同一个格式（panes、tree、focusedPaneId、maximizedPaneId，面板的 id、种类、设置都要合规）`,
-      ],
+      problems: [msg`布局不合规：要跟导出格式一样（panes、tree 等），面板 id、种类和设置也要合规`],
     }
   return { workspace: state.workspaces[0]! }
 }

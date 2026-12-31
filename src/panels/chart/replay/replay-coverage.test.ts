@@ -24,7 +24,7 @@ describe('回放起点的覆盖范围', () => {
     expect(coverage.estimated(WALL - 55 * HOUR)).toBe(true)
     expect(coverage.estimated(WALL - 47 * HOUR)).toBe(false)
     expect(coverageText(coverage, 'utc')).toBe(
-      '数据从 2019-09-08 00:00:00 起。能撮合的逐笔从 2026-10-20 12:00:00 起；更早的起点图照常回放，回放交易按 1 分钟 K 线估算。',
+      '数据从 2019-09-08 00:00:00 起，能撮合的逐笔从 2026-10-20 12:00:00 起；更早的起点图照常回放，回放交易按 1 分钟 K 线估算',
     )
   })
 

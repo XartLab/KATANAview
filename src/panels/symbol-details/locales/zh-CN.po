@@ -186,6 +186,10 @@ msgstr "五档盘口"
 msgid "交易状态"
 msgstr "交易状态"
 
+#: src/panels/symbol-details/PreviewPane.tsx
+msgid "今天（{day}）没有 1 分钟 K 线（盘前、休市日，或数据源不提供分钟线）"
+msgstr "今天（{day}）没有 1 分钟 K 线（盘前、休市日，或数据源不提供分钟线）"
+
 #. placeholder {0}: locked.toLocaleString('en-US')
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "今天买入的 {0} 股 T+1 明天才能卖；挂着的卖单占用的已扣掉"
@@ -321,8 +325,8 @@ msgid "只有 {0} 根"
 msgstr "只有 {0} 根"
 
 #: src/panels/symbol-details/PreviewPane.tsx
-msgid "只有 A 股股票有财务报表；ETF、指数与别的市场没有这一块。"
-msgstr "只有 A 股股票有财务报表；ETF、指数与别的市场没有这一块。"
+msgid "只有 A 股股票有财务报表，ETF、指数和别的市场都没有这一块"
+msgstr "只有 A 股股票有财务报表，ETF、指数和别的市场都没有这一块"
 
 #: src/panels/symbol-details/PreviewPane.tsx
 msgid "可卖"
@@ -412,8 +416,8 @@ msgid "开"
 msgstr "开"
 
 #: src/panels/symbol-details/PreviewPane.tsx
-msgid "开市以后这只一笔成交也没有（数据源不直接报停牌，按成交额为 0 认）"
-msgstr "开市以后这只一笔成交也没有（数据源不直接报停牌，按成交额为 0 认）"
+msgid "开市以后这只一笔成交也没有，数据源不直接报停牌，按成交额为 0 认"
+msgstr "开市以后这只一笔成交也没有，数据源不直接报停牌，按成交额为 0 认"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "当日"
@@ -584,10 +588,6 @@ msgid "没在涨停或跌停价上"
 msgstr "没在涨停或跌停价上"
 
 #: src/panels/symbol-details/PreviewPane.tsx
-msgid "没有今天（{day}）的 1 分钟 K 线（盘前、休市日，或数据源不提供分钟线）。"
-msgstr "没有今天（{day}）的 1 分钟 K 线（盘前、休市日，或数据源不提供分钟线）。"
-
-#: src/panels/symbol-details/PreviewPane.tsx
 msgid "没有分钟线"
 msgstr "没有分钟线"
 
@@ -614,8 +614,8 @@ msgid "没有连接提供「{0}」（{1} 里有，没连上或没就绪）"
 msgstr "没有连接提供「{0}」（{1} 里有，没连上或没就绪）"
 
 #: src/panels/symbol-details/use-financials.ts
-msgid "没有连接提供财务报表（数据集 cn.financials）：连「A 股公开数据」，或自接一个按同一形状给数的源"
-msgstr "没有连接提供财务报表（数据集 cn.financials）：连「A 股公开数据」，或自接一个按同一形状给数的源"
+msgid "没有连接提供财务报表 cn.financials，连 A 股公开数据或自己接数据源"
+msgstr "没有连接提供财务报表 cn.financials，连 A 股公开数据或自己接数据源"
 
 #: src/panels/symbol-details/PreviewPane.tsx
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
@@ -660,8 +660,8 @@ msgid "盘口没在实时推送，下面的数是最后一次收到的"
 msgstr "盘口没在实时推送，下面的数是最后一次收到的"
 
 #: src/panels/symbol-details/SealLine.tsx
-msgid "盘口没在实时推送：这是断开前最后一次收到的盘口算的，现在可能已经变了"
-msgstr "盘口没在实时推送：这是断开前最后一次收到的盘口算的，现在可能已经变了"
+msgid "盘口没在实时推送，这是用断开前最后收到的盘口算的，现在可能已经变了"
+msgstr "盘口没在实时推送，这是用断开前最后收到的盘口算的，现在可能已经变了"
 
 #: src/panels/symbol-details/SymbolDetailsBody.tsx
 msgid "笔记"

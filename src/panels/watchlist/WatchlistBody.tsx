@@ -159,7 +159,7 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
     lockReason === 'no_hard_links'
       ? [
           t`存不了 ${locked.length}（磁盘不支持硬链接）`,
-          t`数据目录所在的磁盘不支持硬链接（如 exFAT），换到 NTFS、ext4、APFS 的磁盘才能存日 K：${codes(locked)}`,
+          t`数据盘不支持硬链接，如 exFAT，请换 NTFS、ext4 或 APFS 才能存日 K：${codes(locked)}`,
         ]
       : lockReason === 'lock_failed'
         ? [
@@ -172,11 +172,11 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
           ]
   const dailyTip = [
     dailySum.preparing.length
-      ? t`正在补近一年的日 K（后台优先级，实时行情与正在看的图先走，可能要几十秒）：${codes(dailySum.preparing)}`
+      ? t`正在补近一年的日 K，在后台补，实时行情和正在看的图先走，可能要几十秒：${codes(dailySum.preparing)}`
       : '',
     dailySum.data.length ? t`日 K 缺或没取到（悬停行上的标签看原因，点「重试」再补）：${codes(dailySum.data)}` : '',
     dailySum.config.length
-      ? t`数据源不在本机服务里（或没装配），补不了日 K，要在「连接」里接一个能给日 K 的源：${codes(dailySum.config)}`
+      ? t`数据源不在本机服务里，或没有装配，补不了日 K，请在「连接」里接一个能给日 K 的源：${codes(dailySum.config)}`
       : '',
     locked.length ? lockTip : '',
   ]
@@ -223,7 +223,7 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
         <p>
           {list.id === '@all'
             ? t`「全部」把所有列表的品种去重合在一起看。`
-            : t`每个品种都归进了某个列表里的分组。「未分组」列出在任何列表里都没归进分组的品种。`}
+            : t`每个品种都归进了某个列表里的分组；「未分组」列出在任何列表里都没归进分组的品种`}
         </p>
       </PanelState>
     )
@@ -345,9 +345,7 @@ export function WatchlistBody({ ctx }: { ctx: PanelContext }) {
         </p>
       )}
       {ctx.instance.group === null && refs.length > 0 && (
-        <p className="kc-wl-note is-foot">
-          {t`没联动：给自选和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。`}
-        </p>
+        <p className="kc-wl-note is-foot">{t`没联动：给自选和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开`}</p>
       )}
       {/* 状态一直挂着、只换字：读屏才念得出来。 */}
       <p className={`kc-wl-message${message?.bad ? ' is-bad' : ''}`} role="status">

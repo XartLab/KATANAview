@@ -32,11 +32,6 @@ msgid "最近 24 小时没有成交"
 msgstr "最近 24 小时没有成交"
 
 #: src/panels/volume-stats/VolumeStatsBody.tsx
-msgctxt "tooltip"
-msgid "最近 24 小时的成交额，按每 30 分钟的典型价折成美元。指着图看某 30 分钟：百分比跟前 30 分钟比；不指着：跟前一个 24 小时比。"
-msgstr "最近 24 小时的成交额，按每 30 分钟的典型价折成美元。指着图看某 30 分钟：百分比跟前 30 分钟比；不指着：跟前一个 24 小时比。"
-
-#: src/panels/volume-stats/VolumeStatsBody.tsx
 msgid "出错"
 msgstr "出错"
 
@@ -63,6 +58,11 @@ msgstr "没取到 K 线，过一会儿再取"
 #: src/panels/volume-stats/VolumeStatsBody.tsx
 msgid "没有成交"
 msgstr "没有成交"
+
+#: src/panels/volume-stats/VolumeStatsBody.tsx
+msgctxt "tooltip"
+msgid "近 24 小时成交额按 30 分钟典型价折美元；指着比前 30 分钟，不指比前 24 小时"
+msgstr "近 24 小时成交额按 30 分钟典型价折美元；指着比前 30 分钟，不指比前 24 小时"
 
 #: src/panels/volume-stats/VolumeStatsBody.tsx
 msgid "这个数据源的 K 线没有主动买量"

@@ -201,7 +201,7 @@ msgstr "refreshes every {0} s"
 
 #. placeholder {0}: LOADING_TIMEOUT_MS / 1000
 #: src/panels/analysis/WebPageFrame.tsx
-msgid "{0} 秒还没载完：对方可能很慢，或不让别的网站嵌它（那样格子里是浏览器的错误页，这里读不到原因）。"
+msgid "{0} 秒还没载完：对方可能很慢，或不让别的网站嵌它，格子里会是浏览器的错误页，这里读不到原因"
 msgstr "Still loading after {0}s: the site may be slow or block embedding (which shows a browser error page whose reason cannot be read here)."
 
 #. placeholder {0}: formatDateTime(row.first)
@@ -438,7 +438,7 @@ msgid "Agent {0} / {1} · 手写 {2} / {3}"
 msgstr "Agent {0} / {1} · Manual {2} / {3}"
 
 #: src/panels/analysis/BriefHistory.tsx
-msgid "Agent 交的稿放进看板以后按交易日列在这里，草稿、接受、退回的都留着；改了关注方向重写是新的一版，旧版不丢。"
+msgid "Agent 交的稿按交易日列出，草稿、接受和退回都留着；改关注方向重写是新版，旧版不丢"
 msgstr "Briefs you place on the board are listed here by trading day, drafts, accepted and rejected alike. Rewriting with a new focus makes a new version; old versions are kept."
 
 #: src/panels/analysis/brief-request.ts
@@ -580,7 +580,7 @@ msgid "从组件库往看板里加一格"
 msgstr "Add a tile from the component library"
 
 #: src/panels/analysis/BoardBody.tsx
-msgid "从组件库里挑分析工具放进来，一格一个，也可以几个叠在一格里当页签。"
+msgid "从组件库里挑分析工具放进来，一格一个，也可以几个叠在一格里当页签"
 msgstr "Pick analysis tools from the component library, one per tile, or stack several in one tile as tabs."
 
 #: src/panels/analysis/MonitorTile.tsx
@@ -710,7 +710,7 @@ msgid "写下即生效；开盘（09:15）后才写的照判、不计战绩。"
 msgstr "Takes effect immediately; checks written after open (09:15) are still evaluated but excluded from the track record."
 
 #: src/panels/analysis/BriefHistory.tsx
-msgid "写下的明日验证会按写条件的交易日列在这里，草稿、接受、退回的都留着。"
+msgid "写下的明日验证会按写条件的交易日列在这里，草稿、接受、退回的都留着"
 msgstr "Next-day checks are listed here by the trading day they were written, drafts, accepted and rejected alike."
 
 #: src/panels/analysis/recap-periods-text.ts
@@ -762,7 +762,7 @@ msgstr "ChiNext"
 
 #. placeholder {0}: myToolName(tool)
 #: src/panels/analysis/MyToolDialog.tsx
-msgid "删掉「{0}」？用着它的分析组件会停在「这份我的工具已经删了」，要在工具条上换一份。"
+msgid "删掉「{0}」后，用着它的分析组件会停在「这份我的工具已经删了」，要在工具条上换一份"
 msgstr "Delete \"{0}\"? Analysis widgets using it will stop at \"This custom tool has been deleted\"; pick another one on the tool bar."
 
 #: src/panels/analysis/BriefSentence.tsx
@@ -942,6 +942,10 @@ msgstr "Interval"
 msgid "命中"
 msgstr "Hit"
 
+#: src/panels/analysis/WebPageView.tsx
+msgid "响应头只许自己域名嵌（frame-ancestors），格子里只有错误页，到浏览器看："
+msgstr "The site's response header restricts embedding to its own domain (frame-ancestors), so the tile will only show a browser error page. Open in browser:"
+
 #: src/panels/analysis/BoardWaiting.tsx
 msgid "哪个连接给：还没有能给的连接"
 msgstr "Provided by: no available connection"
@@ -1036,7 +1040,7 @@ msgid "字段"
 msgstr "Fields"
 
 #: src/panels/analysis/BoardBody.tsx
-msgid "存着的布局不是看板认得的写法。在工具条的「工具」里换成一份内置工具，或者重新从模板新建。"
+msgid "存着的布局不是看板认得的写法，请在工具条的「工具」里换成一份内置工具，或重新从模板新建"
 msgstr "The saved layout is not a valid board. Switch to a built-in tool from Tool in the toolbar, or create it again from a template."
 
 #: src/panels/analysis/BoardTools.tsx
@@ -1059,10 +1063,6 @@ msgstr "stocks"
 #: src/panels/analysis/CheckRow.tsx
 msgid "对"
 msgstr "Pass"
-
-#: src/panels/analysis/WebPageView.tsx
-msgid "对方的响应头只许它自己的域名嵌（frame-ancestors），格子里只会是浏览器的错误页。到浏览器里看："
-msgstr "The site's response header restricts embedding to its own domain (frame-ancestors), so the tile will only show a browser error page. Open in browser:"
 
 #. placeholder {0}: tables.get('cn.broken')?.length ?? 0
 #: src/panels/analysis/tile-answer.ts
@@ -1090,7 +1090,7 @@ msgid "尾盘"
 msgstr "Close"
 
 #: src/panels/analysis/WebPageForm.tsx
-msgid "嵌一个 https 网页，只做参考：告警、纪律规则和 Agent 都不读它。"
+msgid "嵌一个 https 网页，只做参考，告警、纪律规则和 Agent 都不读它"
 msgstr "Embed an https web page for reference only: alerts, discipline rules, and Agents do not read it."
 
 #: src/panels/analysis/AnalysisToolPicker.tsx
@@ -1185,7 +1185,7 @@ msgstr "Too many moves to list; showing the latest. Older ones are in the inbox.
 
 #: src/panels/analysis/auction-context.ts
 msgid "引这些数用槽位：汇总引 cn.auctionRecap（key 写 vane 或 all），个股引 cn.auction（key 写品种代码）。"
-msgstr "Cite these numbers through slots: totals from cn.auctionRecap (key is vane or all), single stocks from cn.auction (key is the instrument code)."
+msgstr ""
 
 #: src/panels/analysis/BriefHistory.tsx
 msgid "当前"
@@ -1294,7 +1294,7 @@ msgid "指数没取到：{0}"
 msgstr "Could not load the index: {0}"
 
 #: src/panels/analysis/RecapPeriodsStrip.tsx
-msgid "按指数分时分四段算涨跌、振幅和成交占比；午休不计，缺的分钟不补。形态门槛仍在校准。"
+msgid "按指数分时分四段算涨跌、振幅和成交占比；午休不计，缺的分钟不补，形态门槛仍在校准"
 msgstr "Change, amplitude and turnover share for four periods of the index day. Lunch break excluded; gaps are not filled. Shape thresholds are still being calibrated."
 
 #: src/panels/analysis/MonitorTile.tsx
@@ -1369,11 +1369,11 @@ msgid "收件箱"
 msgstr "Inbox"
 
 #: src/panels/analysis/NextDayBody.tsx
-msgid "收盘后写下明天要验证的条件；第二天收盘定稿（15:05）后自动对着数据逐条判，开盘后才接受的不计战绩。"
+msgid "收盘后写下明天验证的条件，次日收盘定稿（15:05）后自动逐条判，开盘后接受的不计战绩"
 msgstr "Write conditions after market close to verify tomorrow; each is automatically evaluated against data after the next close finalizes (15:05). Conditions accepted after open are excluded from the track record."
 
 #: src/panels/analysis/BriefBody.tsx
-msgid "收盘定稿（15:05）以后可以让 Agent 写。稿里每句都带来源，要你接受才生效。"
+msgid "收盘定稿（15:05）以后可以让 Agent 写，稿里每句都带来源，要你接受才生效"
 msgstr "Ask the Agent to draft after close finalizes (15:05). Every sentence cites its source and takes effect only after you accept."
 
 #: src/panels/analysis/CheckForm.tsx
@@ -1966,7 +1966,7 @@ msgid "稿里有 {count} 处像买卖指令的措辞，接受前看一眼"
 msgstr "{count, plural, one {# phrase} other {# phrases}} in this draft read like trade instructions; check before accepting"
 
 #: src/panels/analysis/BriefTile.tsx
-msgid "稿里的每个数都要从 A 股数据集里取；没连上时不写稿，也不判明日验证。"
+msgid "稿里的每个数都要从 A 股数据集里取；没连上时不写稿，也不判明日验证"
 msgstr "Every number in the brief is pulled from A-share datasets; drafting and next-day checks are paused while disconnected."
 
 #: src/panels/analysis/recap-periods-text.ts
@@ -1993,12 +1993,12 @@ msgstr "Auction comparison (cn.auctionRecap, {0}): from the auction snapshots th
 #. placeholder {1}: snapshot.clock
 #: src/panels/analysis/auction-context.ts
 msgid "竞价对照（cn.auctionRecap，{0}）取不到：没有 09:25 的竞价结果（最后一份是 {1}）。稿里不要写竞价对照。"
-msgstr "The auction comparison (cn.auctionRecap, {0}) is unavailable: no 09:25 auction result (last snapshot {1}). Do not write an auction comparison in the draft."
+msgstr ""
 
 #. placeholder {0}: load.reason
 #: src/panels/analysis/auction-context.ts
 msgid "竞价对照（cn.auctionRecap）取不到：{0}。稿里不要写竞价对照。"
-msgstr "The auction comparison (cn.auctionRecap) is unavailable: {0}. Do not write an auction comparison in the draft."
+msgstr ""
 
 #. placeholder {0}: load.reason
 #: src/panels/analysis/AuctionRecapStrip.tsx
@@ -2190,7 +2190,7 @@ msgid "让 Agent 写"
 msgstr "Ask Agent to draft"
 
 #: src/panels/analysis/BriefBody.tsx
-msgid "让 Agent 用这一天的数据写；稿里每句都带来源，要你接受才生效。"
+msgid "让 Agent 用这一天的数据写；稿里每句都带来源，要你接受才生效"
 msgstr "Ask the Agent to draft from this day's data; every sentence cites its source and takes effect only after you accept."
 
 #: src/panels/analysis/brief-request.ts
@@ -2203,11 +2203,11 @@ msgstr "Please write the check conditions for {next} (next-day checks, written a
 
 #. placeholder {0}: formatMonthDayMinute(waitingAt, zone)
 #: src/panels/analysis/BriefBody.tsx
-msgid "请求放进了对话输入框 · {0}；在对话里发出，等稿回来点「放进看板」"
+msgid "请求放进了对话输入框 {0}，请在对话里发出，等稿回来点「放进看板」"
 msgstr "Request placed in chat input · {0}; send it in chat, then click \"Add to board\" when the brief arrives"
 
 #: src/panels/analysis/NextDayBody.tsx
-msgid "请求放进了对话输入框；在对话里发出，等条件回来点「放进看板」。"
+msgid "请求放进了对话输入框；在对话里发出，等条件回来点「放进看板」"
 msgstr "Request placed in chat input; send it in chat, then click \"Add to board\" when the conditions arrive."
 
 #: src/panels/analysis/MonitorTile.tsx
@@ -2365,7 +2365,7 @@ msgid "连接 Agent"
 msgstr "Connect Agent"
 
 #: src/panels/analysis/BriefBody.tsx
-msgid "连接 Agent 后让它写；稿里每句都带来源，要你接受才生效。"
+msgid "连接 Agent 后让它写；稿里每句都带来源，要你接受才生效"
 msgstr "Connect an Agent to draft it; every sentence cites its source and takes effect only after you accept."
 
 #: src/panels/analysis/BoardBody.tsx
@@ -2457,12 +2457,12 @@ msgstr "Could not load themes: {0}"
 #. placeholder {6}: vane.sealed
 #: src/panels/analysis/auction-context.ts
 msgid "风向标 {0} 只（竞价涨幅 ≥3% 里按竞价金额前 10）：开盘买入收红 {1}/{2}（{3}），开盘到收盘平均 {4}（全部竞价票 {5}）；竞价封涨停买不进 {6} 只；{next}。"
-msgstr "Bellwethers: {0} (top 10 by auction turnover among auction gain ≥3%): bought at the open and closed up {1}/{2} ({3}), average open-to-close {4} (all auction stocks {5}); locked limit-up in the auction and unbuyable: {6}; {next}."
+msgstr ""
 
 #. placeholder {0}: pct(all.avgFromOpen)
 #: src/panels/analysis/auction-context.ts
 msgid "风向标（竞价涨幅 ≥3% 里按竞价金额前 10）是空的；全部竞价票开盘到收盘平均 {0}。"
-msgstr "No bellwethers (top 10 by auction turnover among auction gain ≥3%); all auction stocks averaged {0} from open to close."
+msgstr ""
 
 #: src/panels/analysis/StockRail.tsx
 msgid "首封"

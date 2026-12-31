@@ -63,7 +63,7 @@ export function NewsBody({ ctx }: { ctx: PanelContext }) {
   if (data.status === 'no-provider')
     return (
       <PanelState title={t`没有新闻数据源：装新闻包并起新闻服务`}>
-        <p>{t`新闻来自新闻包提供的数据集 news.feed；装上新闻包、起新闻服务后这里就有了。`}</p>
+        <p>{t`新闻来自新闻包提供的数据集 news.feed；装上新闻包、启动新闻服务后这里就有了`}</p>
       </PanelState>
     )
   if (data.status === 'error')

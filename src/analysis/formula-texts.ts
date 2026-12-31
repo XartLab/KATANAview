@@ -77,7 +77,7 @@ export function formulaTexts(id: string): FormulaTexts {
     case 'ma20-slope':
       return {
         name: t`MA20 斜率带`,
-        basis: t`20 日均线一周（5 个交易日）涨了 1%–6%，收盘站在均线上方、离均线不超过 5%：稳步上行，不追加速段。`,
+        basis: t`20 日均线一周涨 1%–6%，收盘在均线上方，离均线不超过 5%：稳步上行，不追加速段`,
         conditions: {
           slope: t`MA20 五日斜率`,
           slopeCap: t`MA20 五日斜率`,
@@ -96,14 +96,14 @@ export function formulaTexts(id: string): FormulaTexts {
     case 'kdj-golden':
       return {
         name: t`KDJ 低位金叉`,
-        basis: t`K 当天上穿 D（9-3-3），且 D 在 30 以下的低位。`,
+        basis: t`K 当天上穿 D（9-3-3），且 D 在 30 以下的低位`,
         conditions: { cross: t`今天 K > D`, crossPrev: t`昨天 K ≤ D`, low: t`D 值` },
         params: { dMax: t`D 的上限` },
       }
     case 'boll-squeeze':
       return {
         name: t`BOLL 收口`,
-        basis: t`20 日布林带宽 ≤ 10%，且比 10 个交易日前缩到八成以下，收盘在中轨上方：带子在收、价格偏强。`,
+        basis: t`20 日布林带宽 ≤10%，比 10 交易日前缩到八成内，收盘在中轨上：带收窄，价格偏强`,
         conditions: {
           width: t`带宽（上轨 − 下轨）÷ 中轨`,
           shrink: t`带宽 ÷ 10 日前带宽`,
@@ -114,28 +114,28 @@ export function formulaTexts(id: string): FormulaTexts {
     case 'rsi-rebound':
       return {
         name: t`RSI 超卖回升`,
-        basis: t`RSI14 < 30 的超卖区里，当天涨超 1% 并站上 5 日线。`,
+        basis: t`RSI14 低于 30 的超卖区里，当天涨超 1% 并站上 5 日线`,
         conditions: { rsi: t`RSI14`, change: t`当天涨幅`, ma5: t`收盘 > MA5` },
         params: { rsiMax: t`RSI 上限`, changeMin: t`最低涨幅` },
       }
     case 'obv-high':
       return {
         name: t`OBV 新高`,
-        basis: t`能量潮（收涨加量、收跌减量的累计）创 60 日新高，当天收涨：量在价先。`,
+        basis: t`能量潮（收涨加量、收跌减量的累计）创 60 日新高，当天收涨：量在价先`,
         conditions: { obv: t`OBV ≥ 前 59 日最高`, up: t`当天涨幅` },
         params: {},
       }
     case 'breakout-60d':
       return {
         name: t`60 日新高放量`,
-        basis: t`收盘突破前 60 日最高收盘，当天涨 ≥ 2%、量比 ≥ 1.3。`,
+        basis: t`收盘突破前 60 日最高收盘，当天涨 ≥ 2%、量比 ≥ 1.3`,
         conditions: { high: t`收盘 > 前 60 日最高收盘`, change: t`当天涨幅`, volume },
         params: { changeMin: t`最低涨幅`, volumeRatioMin: t`最低量比` },
       }
     case 'turtle-20':
       return {
         name: t`海龟 20 日突破`,
-        basis: t`收盘突破前 20 个交易日的最高价，用收盘判（海龟交易法则的入市规则）。`,
+        basis: t`收盘突破前 20 个交易日的最高价，用收盘判（海龟交易法则的入市规则）`,
         conditions: { high: t`收盘 > 前 20 日最高价` },
         params: {},
       }
@@ -149,7 +149,7 @@ export function formulaTexts(id: string): FormulaTexts {
     case 'limit-pullback':
       return {
         name: t`涨停回马枪`,
-        basis: t`10 个交易日内涨停过，之后至少回调两根、收盘没跌破涨停那天的开盘价，今天收阳。`,
+        basis: t`10 个交易日内涨停过，之后至少回调两根，收盘没跌破涨停那天开盘价，今天收阳`,
         conditions: {
           recent: t`距上次涨停天数`,
           gap: t`距上次涨停天数`,
@@ -161,7 +161,7 @@ export function formulaTexts(id: string): FormulaTexts {
     case 'shrink-pullback':
       return {
         name: t`缩量回踩`,
-        basis: t`收盘回到 20 日线 ±2% 以内，量比 < 0.8，收盘在 60 日线上方、20 日涨幅为正。`,
+        basis: t`收盘回 20 日线 ±2% 内，量比 <0.8，收盘在 60 日线上，20 日涨幅为正`,
         conditions: {
           nearLow: t`收盘 > MA20 ×（1 − 偏离）`,
           nearHigh: t`收盘 < MA20 ×（1 + 偏离）`,
@@ -174,7 +174,7 @@ export function formulaTexts(id: string): FormulaTexts {
     case 'first-negative':
       return {
         name: t`首阴反包`,
-        basis: t`前天涨停、昨天收阴（涨停后第一根阴线），今天收阳且收盘高过昨天的开盘。`,
+        basis: t`前天涨停、昨天收阴（涨停后第一根阴线），今天收阳且收盘高过昨天的开盘`,
         conditions: {
           limit: t`前天涨停：收盘 ≥ 涨停价`,
           negative: t`昨天收阴：收盘 < 开盘`,
@@ -186,7 +186,7 @@ export function formulaTexts(id: string): FormulaTexts {
     case 'low-first-board':
       return {
         name: t`低位首板`,
-        basis: t`今天涨停、昨天没涨停，涨停前的收盘离前 60 日最低收盘不超过 20%。`,
+        basis: t`今天涨停、昨天没涨停，涨停前的收盘离前 60 日最低收盘不超过 20%`,
         conditions: {
           limit: limitToday,
           first: t`昨天没涨停：收盘 < 涨停价`,
@@ -197,7 +197,7 @@ export function formulaTexts(id: string): FormulaTexts {
     case 'broken-recovery':
       return {
         name: t`断板反包`,
-        basis: t`连板 ≥ 2 后断板 1–2 天，今天放量（量比 ≥ 1.5）再封涨停、涨幅 > 3%。`,
+        basis: t`连板 ≥ 2 后断板 1–2 天，今天放量（量比 ≥ 1.5）再封涨停、涨幅 > 3%`,
         conditions: {
           limit: limitToday,
           volume,
@@ -216,21 +216,21 @@ export function formulaTexts(id: string): FormulaTexts {
     case 'oversold-bounce':
       return {
         name: t`超跌反弹`,
-        basis: t`RSI14 < 30 的超卖区里收阳放量（量比 ≥ 1.2）。`,
+        basis: t`RSI14 低于 30 的超卖区里收阳放量，量比 ≥ 1.2`,
         conditions: { rsi: t`RSI14`, bullish, volume },
         params: { rsiMax: t`RSI 上限`, volumeRatioMin: t`最低量比` },
       }
     case 'limit-gene':
       return {
         name: t`涨停基因`,
-        basis: t`近 60 个交易日涨停 ≥ 3 次的活跃股，今天没大涨（< 7%）、缩量休整（量比 ≤ 1.2）。`,
+        basis: t`近 60 个交易日涨停 ≥3 次的活跃股，今天涨幅 <7%，缩量休整，量比 ≤1.2`,
         conditions: { count: t`近 60 日涨停次数`, change: t`当天涨幅`, volume },
         params: { countMin: t`最少涨停次数`, changeMax: t`涨幅上限`, volumeRatioMax: t`量比上限` },
       }
     case 'box-ready':
       return {
         name: t`箱体突破预备`,
-        basis: t`前 10 日窄幅横盘（最高 − 最低不超过收盘的 8%），收盘贴近箱顶（2% 以内）但还没突破。`,
+        basis: t`前 10 日窄幅横盘（高−低不超过收盘的 8%），收盘近箱顶但未突破，离箱顶 2% 以内`,
         conditions: {
           range: t`箱体高度 ÷ 收盘`,
           near: t`收盘 ≥ 箱顶 ×（1 − 贴近）`,
@@ -241,7 +241,7 @@ export function formulaTexts(id: string): FormulaTexts {
     case 'range-bottom':
       return {
         name: t`区间下沿`,
-        basis: t`前 20 日在不太宽的区间里（最高 − 最低不超过收盘的 15%），收盘回到下沿上方 2% 以内、没跌破。`,
+        basis: t`前 20 日区间不宽（高−低不超过收盘的 15%），收盘回到下沿上方 2% 以内、没跌破`,
         conditions: {
           range: t`区间高度 ÷ 收盘`,
           near: t`收盘 ≤ 下沿 ×（1 + 贴近）`,

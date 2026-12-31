@@ -293,7 +293,7 @@ export function CnWatchRuleEditor({
                 label={t`不高于`}
                 hint={
                   draft.metric === 'ratio'
-                    ? t`现在的封单额是首封时的百分之几（「封得牢吗」跟当天最高封单额比，两处数不一样）`
+                    ? t`现在的封单额是首封时的百分之几，「封得牢吗」跟当天最高封单额比，两处数不一样`
                     : t`封单降到这条线以下就提醒`
                 }
                 invalid={invalid('threshold')}

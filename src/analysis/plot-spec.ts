@@ -29,7 +29,7 @@ const MAX_SIZE = 4000
 
 /** 一律拒绝的键 → 原因与改法。 */
 const REJECTED_KEYS: Readonly<Record<string, Problem>> = {
-  datasets: msg`不能在规格里写数据集：数据只从平台函数进，用 Plot 的 data 属性把 data.name 映射到函数`,
+  datasets: msg`规格不能写数据集，数据从平台函数进；用 Plot.data 映射 data.name`,
   href: msg`不能写 href：规格里不放链接`,
   url: msg`不能写 url：规格里不放链接、也不加载外部资源`,
   usermeta: msg`不能写 usermeta`,

@@ -47,7 +47,7 @@ const fields: FieldSpec[] = [
     default: '1h',
     options: PERIODS,
     tip: msg({
-      message: '5 分钟分 5 段，4 小时分 8 段，其余分 12 段。最后一段截至现在。',
+      message: '5 分钟分 5 段，4 小时分 8 段，其余分 12 段，最后一段算到现在',
       context: 'tooltip',
     }),
   },

@@ -99,7 +99,7 @@ export function ExternalWidgetBody({ ctx, failed: initialFailed }: { ctx: PanelC
             </Button>
           }
         >
-          <p>{t`外部小组件的数据和画面都来自 TradingView，要联网才能显示。`}</p>
+          <p>{t`外部小组件的数据和画面都来自 TradingView，你要联网才能看到`}</p>
         </PanelState>
       ) : (
         <div className="kc-xwidget-host" ref={host} data-widget={widget} />

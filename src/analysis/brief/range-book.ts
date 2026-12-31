@@ -70,7 +70,7 @@ export function createRangeBook({ lookup, now = Date.now }: { lookup: BriefLooku
       if (!expected)
         return {
           ok: false,
-          problems: [msg`没有在等区间总结：先在图上选日期范围、点「区间事件」，再点「让 Agent 总结」`],
+          problems: [msg`没有在等的区间总结：先选日期范围，点「区间事件」，再点「让 Agent 总结」`],
         }
       const parsed = parseRangeBrief(source)
       if (!parsed.ok) {

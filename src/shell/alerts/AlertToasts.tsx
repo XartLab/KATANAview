@@ -348,7 +348,7 @@ function LostStopFeed({ show, ledger }: { show: Show; ledger: Ledger }) {
     show(
       {
         title: t`${code} 仓位已平，还有挂单`,
-        description: t`${side} ${qty} 还挂在交易所，到 ${price} 就触发，可能开出新的仓位：${reason}。请撤掉它。`,
+        description: t`${side} ${qty} 还挂在交易所，到 ${price} 就触发，可能开出新的仓位：${reason}。请撤掉它`,
         status: 'warning',
       },
       true,
@@ -375,7 +375,7 @@ function UnsentStopFeed({
     return show(
       {
         title: leg === 'stopLoss' ? t`${code} 止损没发出去，正在重试` : t`${code} 止盈没发出去，正在重试`,
-        description: t`入场单已经成交，这张单还没到交易所。发出去以后这条提示会自己消失。`,
+        description: t`入场单已经成交，这张单还没到交易所，发出去以后这条提示会自己消失`,
         status: 'warning',
       },
       true,
@@ -410,7 +410,7 @@ function VoiceFeed({ show, retouch, sticky }: { show: Show; retouch: Retouch; st
       show(
         {
           title: t`语音播报还不能出声`,
-          description: t`浏览器要页面先被点过才让出声：在页面任意处点一下或按一个键。刚才的 ${notice.count} 条没有念。`,
+          description: t`浏览器要先在页面任意处点一下或按一个键才肯出声，刚才 ${notice.count} 条没有念`,
           status: 'warning',
         },
         false,
@@ -459,7 +459,7 @@ function PaneFullFeed({ controller, show }: { controller: ConsoleController; sho
       ? t`「${name}」没加进去：这一格的页签满了。`
       : offer.canCreateWorkspace
         ? t`「${name}」没加进去：这一格的页签满了，工作区的格子也满了。`
-        : t`「${name}」没加进去：这一格、这个工作区和工作区的个数都满了，先关掉一些再开。`
+        : t`「${name}」没加进去：这一格、这个工作区和工作区的个数都满了，先关掉一些再开`
     show({ title: t`这一格放不下了`, description: reason, status: 'warning', actions }, false)
   })
   useEffect(() => onPaneFull(announce), [])

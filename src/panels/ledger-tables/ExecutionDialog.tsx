@@ -79,7 +79,7 @@ export function ExecutionDialog({ ctx, open, onClose, params }: PanelDialogProps
       }}
       title={t`补录成交`}
       description={t({
-        message: '把一笔已经发生的成交记进台账：账户、品种、时间、方向、价、量和手续费。',
+        message: '把已发生的一笔成交记进台账，要填账户、品种、时间、方向、价、量和手续费',
         context: 'tooltip',
       })}
       width={520}
@@ -355,7 +355,7 @@ function ExecutionForm({
                   {fromDirectory
                     ? t({ message: '台账里还没有这个品种，规格从品种目录预填，核对一下。', context: 'tooltip' })
                     : t({
-                        message: '台账里还没有这个品种：补一份规格，盈亏才算得对（合约乘数、最小价位）。',
+                        message: '台账还没有这品种，补规格才能算对盈亏，规格含合约乘数和最小价位',
                         context: 'tooltip',
                       })}
                 </p>

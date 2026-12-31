@@ -161,7 +161,7 @@ export function roundColumns(
         const hit = row.kind === 'round' ? excursions.get(row.round.id) : undefined
         return hit
           ? t({
-              message: `持仓期间最不利的价 ${price(row.round, hit.price)}（${when(hit.time)}），按开仓价与这一回合的数量算；占入场成本 ${signedPercent(hit.maeRatio)}。${hit.approximate ? '按日 K 的高低价估，分不出日内先后，偏宽' : ''}`,
+              message: `持仓期间最不利的价 ${price(row.round, hit.price)}（${when(hit.time)}），按开仓价和这一回合的数量算；占入场成本 ${signedPercent(hit.maeRatio)}。${hit.approximate ? '按日 K 的高低价估，分不出日内先后，偏宽' : ''}`,
               context: 'tooltip',
             })
           : t({ message: '持仓期间的行情还没取到或取不到：不估', context: 'tooltip' })

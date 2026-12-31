@@ -39,7 +39,7 @@ export function GridList({ rows, onPick }: { rows: Obj[]; onPick: (grid: string)
   if (rows.length === 0)
     return (
       <p className="kc-run-note-inline">
-        <Trans>还没有参数扫描结果。在引擎里跑 katana backtest grid 后记在这里。</Trans>
+        <Trans>还没有参数扫描结果，在引擎里跑 katana backtest grid 后记在这里</Trans>
       </p>
     )
   return (

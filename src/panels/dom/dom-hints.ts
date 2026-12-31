@@ -51,56 +51,52 @@ export function domColumnHint(
     case 'bids':
       return depth === 'cumulative'
         ? t({
-            message:
-              '买挂单：买方挂着、还没成交的量，从买一往下累计；单位随工具条的 $ / 币。柱贴着列右边往左长，长度是累计量 ÷ 画面里最大的累计量；柱的颜色是热力：这一档自己的挂单量越接近画面里最大的单档，颜色越亮（灵敏度见设置）',
+            message: '买挂单是买一往下累计的未成交量，单位是 $ 或币，柱子向左长，越接近最大单档越亮',
             context: 'tooltip',
           })
         : t({
-            message:
-              '买挂单：买方每个价位上挂着、还没成交的量；单位随工具条的 $ / 币。柱贴着列右边往左长，长度是这一档 ÷ 画面里最大的一档；柱的颜色是热力：越接近画面里最大的单档颜色越亮（灵敏度见设置）',
+            message: '买挂单是每个价格上还没成交的量，单位是 $ 或币，柱子向左长，越接近最大单档越亮',
             context: 'tooltip',
           })
     case 'asks':
       return depth === 'cumulative'
         ? t({
-            message:
-              '卖挂单：卖方挂着、还没成交的量，从卖一往上累计；单位随工具条的 $ / 币。柱贴着列左边往右长，长度是累计量 ÷ 画面里最大的累计量；柱的颜色是热力：这一档自己的挂单量越接近画面里最大的单档，颜色越亮（灵敏度见设置）',
+            message: '卖挂单是卖一往上累计的未成交量，单位是 $ 或币，柱子向右长，越接近最大单档越亮',
             context: 'tooltip',
           })
         : t({
-            message:
-              '卖挂单：卖方每个价位上挂着、还没成交的量；单位随工具条的 $ / 币。柱贴着列左边往右长，长度是这一档 ÷ 画面里最大的一档；柱的颜色是热力：越接近画面里最大的单档颜色越亮（灵敏度见设置）',
+            message: '卖挂单是每个价格上还没成交的量，单位是 $ 或币，柱子向右长，越接近最大单档越亮',
             context: 'tooltip',
           })
     case 'buys':
       if (pairTrades) return t`主动买与主动卖并排显示，左侧买入、右侧卖出。`
       return t({
-        message: `主动买：这一档上主动买入成交的量（已经成交，不是挂单），${flowUnit}，统计范围是${range}。柱贴着列左边往右长、买色、淡淡的一层，长度是这一档 ÷ 画面里主动买、主动卖里最大的一档`,
+        message: `主动买是本档成交的买入量，不是挂单，${flowUnit}，范围是 ${range}，柱子从左向右长，长度占最大档的比例`,
         context: 'tooltip',
       })
     case 'sells':
       return t({
-        message: `主动卖：这一档上主动卖出成交的量（已经成交，不是挂单），${flowUnit}，统计范围是${range}。柱贴着列右边往左长、卖色、淡淡的一层，长度是这一档 ÷ 画面里主动买、主动卖里最大的一档`,
+        message: `主动卖是本档成交的卖出量，不是挂单，${flowUnit}，范围是 ${range}，柱子从右向左长，长度占最大档的比例`,
         context: 'tooltip',
       })
     case 'delta':
       if (runningDelta) return t`时段内按价格从低到高累加主动买入量减主动卖出量。`
       return t({
-        message: `Delta：这一档里 (主动买 − 主动卖) ÷ (主动买 + 主动卖)，从 −100% 到 +100%，正数带 +，主动买多是买色、主动卖多是卖色。一直按成交量算（成交统计改成笔数也不变），统计范围是${range}；只说这一档已成交的买卖谁多`,
+        message: `Delta：(主动买 − 主动卖) ÷ (主动买 + 主动卖)；恒按量，范围${range}`,
         context: 'tooltip',
       })
     case 'price':
       return t({
-        message: '价格：按「价位合并」并成的档位；买一那一行加粗，上下各一条线；最新成交落在哪一档，左边有一条竖条',
+        message: '价格是合并后的档位，买一加粗，上下有线，最新成交的那一档左边有竖条',
         context: 'tooltip',
       })
     case 'volume':
       return t({
-        message: `成交量：主动买 + 主动卖，${flowUnit}，统计范围是${range}。柱长是这一档 ÷ 画面里最大的成交量`,
+        message: `成交量是主动买和主动卖的量，${flowUnit}，范围是 ${range}，柱长看这一档占画面最大成交量的比例`,
         context: 'tooltip',
       })
     case 'last':
-      return t({ message: '最新成交：最新一笔成交落在这一档时它的量，买色是主动买、卖色是主动卖', context: 'tooltip' })
+      return t({ message: '最新成交是最新一笔成交落在这一档的量，买色是主动买，卖色是主动卖', context: 'tooltip' })
     case 'changes':
       return t({
         message: '挂单增减：这一档从打开（或清空）起挂单加了多少、撤了多少，撤单是负数；被成交吃掉的也算撤',

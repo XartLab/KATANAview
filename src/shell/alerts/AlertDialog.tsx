@@ -172,8 +172,7 @@ export function AlertDialog({
       title={editing ? t`编辑提醒` : t`新建提醒`}
       width={460}
       description={t({
-        message:
-          '价格提醒：价格穿过某价、进出通道、涨跌够了，或图上的指标、画线、策略信号到了条件时提醒；由本机服务判断，页面关着也触发。',
+        message: '价格过某价、进出通道、涨跌够了，或指标、画线、策略信号达到条件时提醒；本机判断，关页也触发',
         context: 'tooltip',
       })}
       footer={

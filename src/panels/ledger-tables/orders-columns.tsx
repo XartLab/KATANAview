@@ -80,7 +80,7 @@ export const plainOrderColumns: DataColumn<OrderTableRow>[] = [
     tone: (row) => (row.owner.kind === 'strategy' ? undefined : 'muted'),
     title: (row) =>
       row.owner.kind === 'external'
-        ? t({ message: '不是 KATANA 下的：交易所账户里别处下的单（备注是对方的策略名）', context: 'tooltip' })
+        ? t({ message: '不是 KATANA 下的单：交易所账户里别处下的单，备注是对方的策略名', context: 'tooltip' })
         : undefined,
   },
   {
