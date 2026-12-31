@@ -75,7 +75,7 @@ jobs:
           node scripts/ci/check-dco.mjs "$(git merge-base "origin/${BASE_REF}" "${HEAD_SHA}")" "${HEAD_SHA}"
 
   # 不依赖 data-engine 原生模块的检查从 t=0 直接并行启动（#3737 E1）：
-  # - PR：密钥扫描、依赖卫生、按工作区依赖图只跑受影响包的并发 tsrs 类型检查；
+  # - PR：密钥扫描、依赖卫生、未用依赖/死代码（lint:dead）、按工作区依赖图只跑受影响包的并发 tsrs 类型检查；
   # - push / workflow_dispatch：密钥扫描、全量静态检查、单次并发 typecheck:fast（去重 typecheck:tsrs）、应用/首屏/桌面构建。
   static-checks:
     name: Static checks, types & build
@@ -121,6 +121,8 @@ jobs:
           GIT_CONFIG_VALUE_0: https://github.com/XartLab/KatanaUI
       # test:quick 只跑受改动影响的单测，只改工作流或 package.json 时选不到这条检查，所以单独跑。
       - run: bash scripts/ci/annotate.sh node scripts/check-dependency-hygiene.mjs
+      # 删掉代码但忘记删依赖会让主线 lint:dead 持续变红、阻塞整条合并队列（#3733 / #3747）；实测约 10 s，PR 与主线一律必跑。
+      - run: bash scripts/ci/annotate.sh pnpm lint:dead
       # PR：按工作区依赖图只对受影响包做并发类型检查（#3737 E1）。
       - if: ${{ github.event_name == 'pull_request' }}
         name: Typecheck affected workspace packages
@@ -134,8 +136,6 @@ jobs:
         run: bash scripts/ci/annotate.sh pnpm lint:structure
       - if: ${{ github.event_name != 'pull_request' }}
         run: bash scripts/ci/annotate.sh pnpm lint:docs
-      - if: ${{ github.event_name != 'pull_request' }}
-        run: bash scripts/ci/annotate.sh pnpm lint:dead
       - if: ${{ github.event_name != 'pull_request' }}
         run: bash scripts/ci/annotate.sh pnpm lint:license
       - if: ${{ github.event_name != 'pull_request' }}

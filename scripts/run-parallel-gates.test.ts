@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -95,10 +96,24 @@ describe('run-parallel-gates', () => {
     ).toEqual(['tsrs:order-lab'])
   })
 
-  it('enforces affected-package typecheck on pull_request and routes FillNotice.tsx to tsrs:root', () => {
-    const ciWorkflow = readFileSync(join(REPO, '.github/workflows/ci.yml'), 'utf8')
-    expect(ciWorkflow).toContain("github.event_name == 'pull_request'")
-    expect(ciWorkflow).toContain('pnpm typecheck:fast --changed --base="origin/${BASE_REF}"')
+  it('enforces affected-package typecheck and lint:dead on pull_request and routes FillNotice.tsx to tsrs:root', () => {
+    const requireService = createRequire(new URL('../packages/service/package.json', import.meta.url))
+    const { parse } = requireService('yaml') as {
+      parse(text: string): {
+        jobs?: Record<string, { steps?: { if?: string; run?: string }[] }>
+      }
+    }
+    const ciWorkflow = parse(readFileSync(join(REPO, '.github/workflows/ci.yml'), 'utf8'))
+    const staticSteps = ciWorkflow.jobs?.['static-checks']?.steps ?? []
+
+    const prTypecheckStep = staticSteps.find((step) =>
+      step.run?.includes('pnpm typecheck:fast --changed --base="origin/${BASE_REF}"'),
+    )
+    expect(prTypecheckStep?.if).toContain("github.event_name == 'pull_request'")
+
+    const deadSteps = staticSteps.filter((step) => step.run?.includes('pnpm lint:dead'))
+    expect(deadSteps).toHaveLength(1)
+    expect(deadSteps[0]?.if).toBeUndefined()
 
     const scope = affectedPackages(['src/panels/kit/order/FillNotice.tsx'], loadWorkspaceGraph(REPO))
     expect(scope).toEqual({
