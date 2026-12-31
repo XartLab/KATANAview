@@ -49,7 +49,8 @@ describe('首屏体积检查', () => {
       const linkRoot = join(parent, 'link')
       setupFixture(realRoot)
       symlinkSync(realRoot, linkRoot, process.platform === 'win32' ? 'junction' : 'dir')
-      const run = spawnSync(process.execPath, ['scripts/check-first-screen.mjs'], { cwd: linkRoot, encoding: 'utf8' })
+      const entry = join(linkRoot, 'scripts/check-first-screen.mjs')
+      const run = spawnSync(process.execPath, [entry], { cwd: linkRoot, encoding: 'utf8' })
       expect(run.stderr).toContain('首屏超了')
       expect(run.status).toBe(1)
     } finally {
