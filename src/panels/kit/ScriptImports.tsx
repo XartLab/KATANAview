@@ -3,7 +3,7 @@ import { t } from '@lingui/core/macro'
 import { useLingui } from '@lingui/react/macro'
 import { useEffect, useRef, useState } from 'react'
 import { pineFile, pineInfo, type SavedScript } from '../../analysis/script/library'
-import { MAX_SCRIPT_CHARS, parseScript } from '../../analysis/script/definition'
+import { parseScript } from '../../analysis/script/definition'
 import { Button } from '../../ui/Button'
 import { downloadText } from './download'
 import { usePanelHost, type PanelHost } from './host'
@@ -33,10 +33,6 @@ export async function importFiles(host: PanelHost, files: File[]) {
       continue
     }
     try {
-      if (file.size > 4 * MAX_SCRIPT_CHARS) {
-        errors.push(`${file.name} · ${t`脚本超过 ${MAX_SCRIPT_CHARS} 字，请缩短后再保存`}`)
-        continue
-      }
       const result = await host.scriptLibraryAction(pineFile(await file.text(), file.name))
       if (result.ok) first ??= result.id
       else errors.push(`${file.name} · ${result.message}`)

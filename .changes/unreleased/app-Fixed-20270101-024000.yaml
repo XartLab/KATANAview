@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "Pine scripts longer than 32,000 characters can be pasted, imported, saved and restored without truncation."
+time: 2027-01-01T02:40:00Z

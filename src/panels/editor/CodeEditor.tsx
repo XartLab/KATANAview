@@ -2,11 +2,9 @@
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands'
 import { bracketMatching, HighlightStyle, StreamLanguage, syntaxHighlighting } from '@codemirror/language'
 import { setDiagnostics, type Diagnostic } from '@codemirror/lint'
-import { EditorState } from '@codemirror/state'
 import { EditorView, highlightActiveLine, keymap, lineNumbers } from '@codemirror/view'
 import { tags } from '@lezer/highlight'
 import { useEffect, useLayoutEffect, useRef } from 'react'
-import { MAX_SCRIPT_CHARS } from '../../analysis/script/definition'
 
 const pine = StreamLanguage.define({
   token(stream) {
@@ -43,7 +41,6 @@ export function CodeEditor({
   label,
   onChange,
   problems,
-  onLimit,
   onRun,
   onSave,
   onSymbol,
@@ -53,16 +50,15 @@ export function CodeEditor({
   label: string
   onChange: (text: string) => void
   problems: Diagnostic[]
-  onLimit: () => void
   onRun: () => void
   onSave: () => void
   onSymbol: (rename: boolean) => void
 }) {
   const view = useRef<EditorView | null>(null)
   const parent = useRef<HTMLDivElement>(null)
-  const actions = useRef({ value, onChange, onRun, onSave, onLimit, onSymbol })
+  const actions = useRef({ value, onChange, onRun, onSave, onSymbol })
   useLayoutEffect(() => {
-    actions.current = { value, onChange, onRun, onSave, onLimit, onSymbol }
+    actions.current = { value, onChange, onRun, onSave, onSymbol }
   })
   useLayoutEffect(() => {
     const editor = new EditorView({
@@ -78,11 +74,6 @@ export function CodeEditor({
         syntaxHighlighting(colors),
         EditorView.darkTheme.of(true),
         EditorView.contentAttributes.of({ 'aria-label': label, spellcheck: 'false' }),
-        EditorState.changeFilter.of((tr) => {
-          if (tr.newDoc.length <= MAX_SCRIPT_CHARS) return true
-          queueMicrotask(() => actions.current.onLimit())
-          return false
-        }),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) actions.current.onChange(update.state.doc.toString())
         }),

@@ -140,12 +140,13 @@ describe('设置模型', () => {
     expect(isLayer({ id: 'l1', ref: 'rsi', hidden: false })).toBe(true)
   })
 
-  it('指标脚本图层：定义文本存在 script 上，太长的拒绝', () => {
+  it('指标脚本图层保留完整定义并拒绝非文本来源', () => {
     const added = addLayer(emptyConfig(), 'script', 'l1', undefined, '{"title":"x"}')
     if (typeof added === 'string') throw new Error(added)
     expect(added.layers[0]).toEqual({ id: 'l1', ref: 'script', hidden: false, script: '{"title":"x"}' })
     expect(isLayer(added.layers[0])).toBe(true)
-    expect(typeof addLayer(emptyConfig(), 'script', 'l1', undefined, 'x'.repeat(40_000))).toBe('string')
+    const source = '// 长脚本\n'.repeat(40000)
+    expect(addLayer(emptyConfig(), 'pine', 'l1', undefined, source)).toMatchObject({ layers: [{ script: source }] })
     expect(isLayer({ id: 'l1', ref: 'script', hidden: false, script: 1 })).toBe(false)
   })
 
@@ -178,7 +179,8 @@ describe('设置模型', () => {
     const back = change(saved, { script: 'old', params: { n: 1 } })
     expect(back.layers[0]).toMatchObject({ script: 'old', before: { script: 'new', params: { n: 1 } } })
     expect('before' in change(back, { before: null }).layers[0]!).toBe(false)
-    expect(updateLayer(added, 'l1', { script: 'x'.repeat(40_000) })).toMatch('脚本太长')
+    const source = '// 长脚本\n'.repeat(40000)
+    expect(updateLayer(added, 'l1', { script: source })).toMatchObject({ layers: [{ script: source }] })
     expect(isLayer({ id: 'l1', ref: 'pine', hidden: false, script: 'a', before: { script: 1 } })).toBe(false)
   })
 
