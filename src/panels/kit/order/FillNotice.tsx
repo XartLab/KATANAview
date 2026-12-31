@@ -63,9 +63,9 @@ export function FillNotice({ chart, run, onChart }: { chart: PanelInstance; run:
       save: (next, isCurrent) => host.saveStrategyLayer(chart, run.layerId, next, isCurrent),
     })
     if (result.ok) return
+    if (result.kind === 'save') return result.message
     if (result.kind === 'verify') return t`无法确认策略声明，仓位未改`
-    if (result.kind === 'stale') return t`代码已改，请先重新运行`
-    return result.message
+    return t`代码已改，请先重新运行`
   }
   const edit = () => {
     const opened = host.showScriptPanel(chart.id, 'editor', fileId)
