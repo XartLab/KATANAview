@@ -81,7 +81,7 @@ function KeyHold({ arrived, cancel, done }: { arrived: boolean; cancel: () => vo
     // 浮层的焦点在它挂上后的副作用里才落位（落位时还可能全选），等两帧再补字。
     let frame = requestAnimationFrame(() => {
       frame = requestAnimationFrame(() => {
-        append(document.activeElement, typed.current)
+        type(document.activeElement, typed.current)
         latest.current.done()
       })
     })
@@ -90,14 +90,17 @@ function KeyHold({ arrived, cancel, done }: { arrived: boolean; cancel: () => vo
   return null
 }
 
-/** 接在对话框里那个文字框现有内容的后面；走原生的 value setter 再发 input，受控组件才收得到。 */
-function append(field: Element | null, text: string) {
+/** 照原生打字写进对话框里那个文字框：有选区就替换，没有就插在光标处；走原生的 value setter 再发 input，受控组件才收得到。 */
+function type(field: Element | null, text: string) {
   if (!text || !(field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement)) return
-  if (field.selectionStart === null || !field.closest('[role="dialog"]')) return
-  const value = field.value + text
-  Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), 'value')?.set?.call(field, value)
+  const { selectionStart: start, selectionEnd: end, value, inputMode } = field
+  if (start === null || end === null || !field.closest('[role="dialog"]')) return
+  // 预填了数的框（告警价格）：盲打的数接上去会拼成另一个价格（100 后面打 50 变 10050），没全选就不补。
+  if (inputMode === 'decimal' && value && !(start === 0 && end === value.length)) return
+  const next = value.slice(0, start) + text + value.slice(end)
+  Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), 'value')?.set?.call(field, next)
   field.dispatchEvent(new Event('input', { bubbles: true }))
-  field.setSelectionRange(value.length, value.length)
+  field.setSelectionRange(start + text.length, start + text.length)
 }
 
 function Arrived({ onArrive }: { onArrive: () => void }) {
