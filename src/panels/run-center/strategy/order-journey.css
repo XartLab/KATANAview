@@ -20,6 +20,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: var(--space-2);
 }
 .kc-journey-toolbar strong,
@@ -51,4 +52,14 @@
 }
 .kc-journey-events button[aria-pressed='true'] {
   background: var(--k-selectable-background-selected);
+}
+.kc-journey-cost {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+  overflow-wrap: anywhere;
+}
+.kc-journey-cost .kc-analytics-fills {
+  max-height: 12rem;
 }

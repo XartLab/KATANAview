@@ -10,6 +10,7 @@ import { messages } from './decisions/existing.mjs'
 // 状态与证据由这里算，关联的对照行一起随 PR 审查。
 //   pnpm features            看算出来的和表里写的差在哪
 //   pnpm features --fix      写回去
+//   pnpm features --coverage talos 按参照行列出剩余能力，单列未绑定到功能表的行
 //   pnpm features --suspects 对照表写着「没有」、界面上却有同样的字：多半是做了没改表
 
 export const TABLE = 'docs/product/features.md'
@@ -109,6 +110,39 @@ function load(root) {
   }
 }
 
+// 一行参照只计一次。功能表可自动核对源码与操作入口，没关联的行沿用人工结论。
+export function coverage(file, text, items, facts) {
+  const rows = parityRows(file, text)
+  if (!rows.size) throw new Error(`没有可统计的对照行：${file}`)
+  const mapped = new Map()
+  for (const item of items) {
+    const refs = item.refs.filter((ref) => ref.startsWith(file + ' '))
+    if (!refs.length) continue
+    const { state, proof } = judge(item, facts)
+    for (const ref of refs) {
+      if (!rows.has(ref) || mapped.has(ref)) throw new Error(`功能表引用缺失或重复：${ref}`)
+      mapped.set(ref, { name: item.name, state: PARITY_OF[state], proof })
+    }
+  }
+  const counts = Object.fromEntries([...PARITY].map((state) => [state, 0]))
+  const details = []
+  for (const [ref, row] of rows) {
+    if (!row) throw new Error(`对照表重号：${ref}`)
+    const feature = mapped.get(ref)
+    const state = feature?.state ?? row.state
+    counts[state]++
+    details.push({ ref, state, question: row.name, feature: feature?.name ?? null, tests: feature?.proof ?? [] })
+  }
+  return {
+    file,
+    total: rows.size,
+    remaining: rows.size - counts['不做'] - counts['有'],
+    counts,
+    mapped: mapped.size,
+    details,
+  }
+}
+
 function sync(root, fix) {
   const { read, tables, facts } = load(root)
   const lines = read(TABLE).split('\n')
@@ -171,7 +205,13 @@ export function suspects(rows, shown) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
-    if (process.argv.includes('--suspects')) {
+    if (process.argv.includes('--coverage')) {
+      const file = process.argv[process.argv.indexOf('--coverage') + 1]
+      const { read, tables, facts } = load('.')
+      const table = tables.find((t) => t.file === file)
+      if (!table) throw new Error('请指定 docs/parity 下的对照表名，如 pnpm features --coverage talos')
+      console.log(JSON.stringify(coverage(file, table.text, features(read(TABLE)), facts), null, 2))
+    } else if (process.argv.includes('--suspects')) {
       const { tables, messages: shown } = load('.')
       const rows = tables
         .flatMap(({ file, text }) => [...parityRows(file, text)])

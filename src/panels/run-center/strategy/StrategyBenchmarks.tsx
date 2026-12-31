@@ -10,13 +10,34 @@ import { Segmented } from '../../../ui/Segmented'
 import { feeItemsText } from '../../ledger-tables/ledger-view'
 import type { CostStats } from './execution-cost'
 import type { ExecutionSample, LimitObservation } from './interval-cost'
-import { compareBenchmarks, type After, type AfterPrice } from './strategy-benchmarks'
-import type { useExecutionPrices } from './use-strategy-benchmarks'
+import { afterFills, compareBenchmarks, type After, type AfterPrice } from './strategy-benchmarks'
+import { MARKOUT_MS, type useExecutionPrices } from './use-strategy-benchmarks'
 import { useCostBasisLabels } from './use-cost-exclusions'
 
 type Props = {
   summary: ReturnType<typeof useBenchmarkComparison>
   select: (row: ExecutionSample['row']) => void
+}
+
+const periodLabel = (ms: number) => (ms < 1000 ? ms + ' ms' : ms / 1000 + ' s')
+
+function Movement({ after, ms }: { after: After; ms?: number }) {
+  const { t } = useLingui()
+  return (
+    <td
+      data-markout-ms={ms}
+      data-mark-coverage={after.covered + '/' + after.count}
+      title={t`已核对成交` + ' ' + after.covered + '/' + after.count}
+    >
+      {after.bp === null ? '—' : dec(after.bp).toFormat(2)}
+      {after.covered !== after.count && (
+        <span className="kc-cost-note">
+          {' '}
+          {after.covered}/{after.count}
+        </span>
+      )}
+    </td>
+  )
 }
 
 function Numbers({ stats, after }: { stats: CostStats; after: After }) {
@@ -33,18 +54,7 @@ function Numbers({ stats, after }: { stats: CostStats; after: After }) {
             : t`异币费用未折算`}
       </td>
       <td>{!stats.feesComplete ? '—' : dec(stats.cost).toFormat(2)}</td>
-      <td
-        data-mark-coverage={after.covered + '/' + after.count}
-        title={t`已核对成交` + ' ' + after.covered + '/' + after.count}
-      >
-        {after.bp === null ? '—' : dec(after.bp).toFormat(2)}
-        {after.covered !== after.count && (
-          <span className="kc-cost-note">
-            {' '}
-            {after.covered}/{after.count}
-          </span>
-        )}
-      </td>
+      <Movement after={after} />
     </>
   )
 }
@@ -67,6 +77,7 @@ export function useBenchmarkComparison(
   return {
     basis,
     setBasis,
+    prices,
     byLimit,
     setByLimit,
     constraints,
@@ -136,7 +147,7 @@ export function BenchmarkSummary({ summary }: { summary: Props['summary'] }) {
         },
         {
           id: 'after',
-          label: (field === 'mid' ? t`盘口中价` : t`逐笔价`) + ' +500 ms · bp',
+          label: (field === 'mid' ? t`盘口中价` : t`逐笔价`) + ' +' + periodLabel(summary.prices.horizon) + ' · bp',
           value: amount(after?.bp),
           hint: after ? t`覆盖 ${after.covered}/${after.count} 笔` : undefined,
         },
@@ -193,6 +204,18 @@ export function StrategyBenchmarks({ summary, select }: Props) {
       )}
     </td>
   )
+  const { curve, setCurve, setFocusMs, horizon } = summary.prices
+  const movements = (samples: ExecutionSample[]) =>
+    MARKOUT_MS.map((ms) => (
+      <Movement
+        key={ms}
+        ms={ms}
+        after={afterFills(
+          samples.map((sample) => ({ sample, value: summary.prices.lookup(sample.window, ms) })),
+          field,
+        )}
+      />
+    ))
   const n = total - missing.length
   return (
     <>
@@ -222,6 +245,7 @@ export function StrategyBenchmarks({ summary, select }: Props) {
             if (v === 'tradePrice' || v === 'mid') setField(v)
           }}
         />
+        <Button size="sm" aria-pressed={curve} onClick={() => setCurve(!curve)}>{t`时点对照`}</Button>
         <Button size="sm" aria-pressed={byLimit} onClick={() => setByLimit(!byLimit)}>{t`按限价分组`}</Button>
         <span role="status">{t`已计入 ${n}/${total} 单`}</span>
         {!!missing.length && (
@@ -234,6 +258,7 @@ export function StrategyBenchmarks({ summary, select }: Props) {
             }}
           >{t`未计入 ${missing.length} 单`}</Button>
         )}
+        {pending > 0 && curve && <span className="kc-cost-note">{t`待读取 ${pending} 组`}</span>}
         {!pending &&
           (missing.some(({ issue }) => ['failed', 'offline', 'coverage'].includes(issue)) ||
             groups.some(({ after }) => after.covered < after.count)) && (
@@ -245,11 +270,23 @@ export function StrategyBenchmarks({ summary, select }: Props) {
           <thead>
             <tr>
               <th>{t`委托 / 基准`}</th>
-              <th>{t`滑点金额`}</th>
-              <th>{t`滑点`} · bp</th>
-              <th>{t`手续费`}</th>
-              <th>{t`损耗`}</th>
-              <th>{t`成交后`} 500 ms · bp</th>
+              {curve ? (
+                MARKOUT_MS.map((ms) => (
+                  <th key={ms} scope="col">
+                    <Button size="sm" aria-pressed={ms === horizon} onClick={() => setFocusMs(ms)}>
+                      {periodLabel(ms)}
+                    </Button>
+                  </th>
+                ))
+              ) : (
+                <>
+                  <th>{t`滑点金额`}</th>
+                  <th>{t`滑点`} · bp</th>
+                  <th>{t`手续费`}</th>
+                  <th>{t`损耗`}</th>
+                  <th>{t`成交后`} 500 ms · bp</th>
+                </>
+              )}
             </tr>
           </thead>
           {groups.map(({ currency, basis: label, constraint, items, stats, after, matched }) => (
@@ -259,24 +296,25 @@ export function StrategyBenchmarks({ summary, select }: Props) {
                   {constraint && constraints[constraint] + ' · '}
                   {labels[label]} · {currency} · {items.length} {t`单`}
                 </th>
-                <Numbers stats={stats} after={after} />
+                {curve ? movements(items.map((item) => item.sample)) : <Numbers stats={stats} after={after} />}
               </tr>
-              {matched?.pairs.map((pair) => (
-                <tr key={pair.basis} data-same-basis={pair.basis}>
-                  <td colSpan={6}>
-                    {t`同批 ${pair.count} 笔`} · {labels[pair.basis]} {dec(pair.original).toFormat(2)} → {labels[label]}{' '}
-                    {dec(pair.interval).toFormat(2)}
-                    {' · '}
-                    {t`损耗差`} {dec(pair.delta).toFormat(2)} {currency}
-                  </td>
-                </tr>
-              ))}
-              {!!matched?.excluded && (
+              {!curve &&
+                matched?.pairs.map((pair) => (
+                  <tr key={pair.basis} data-same-basis={pair.basis}>
+                    <td colSpan={6}>
+                      {t`同批 ${pair.count} 笔`} · {labels[pair.basis]} {dec(pair.original).toFormat(2)} →{' '}
+                      {labels[label]} {dec(pair.interval).toFormat(2)}
+                      {' · '}
+                      {t`损耗差`} {dec(pair.delta).toFormat(2)} {currency}
+                    </td>
+                  </tr>
+                ))}
+              {!curve && !!matched?.excluded && (
                 <tr>
                   <td colSpan={6}>{t`${matched.excluded} 笔缺统一基准或同币费用，未对照`}</td>
                 </tr>
               )}
-              {!!stats.otherFees.length && (
+              {!curve && !!stats.otherFees.length && (
                 <tr>
                   <td colSpan={6}>
                     {t`异币手续费单列`} · {feeItemsText(stats.otherFees)}
@@ -286,7 +324,7 @@ export function StrategyBenchmarks({ summary, select }: Props) {
               {items.map(({ sample, section, value, after: movement }) => (
                 <tr key={sample.row.key} data-selected={current === sample.row}>
                   {open(sample, value?.constraint)}
-                  <Numbers stats={section.stats} after={movement} />
+                  {curve ? movements([sample]) : <Numbers stats={section.stats} after={movement} />}
                 </tr>
               ))}
             </tbody>
@@ -310,7 +348,11 @@ export function StrategyBenchmarks({ summary, select }: Props) {
         {!total && <p>{t`当前筛选没有订单`}</p>}
       </div>
       <span className="kc-cost-note">
-        {byLimit ? t`采样时对手价在限价内，仍可能需要排队。` : t`滑点为正表示多付。成交后为正表示有利，按成交额加权。`}
+        {curve
+          ? t`正值有利。按有报价的成交额加权。点列头看明细。`
+          : byLimit
+            ? t`采样时对手价在限价内，仍可能需要排队。`
+            : t`滑点为正表示多付。成交后为正表示有利，按成交额加权。`}
       </span>
     </>
   )

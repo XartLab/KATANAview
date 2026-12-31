@@ -19,11 +19,22 @@ import type { StrategyInstance, StrategyView } from './types'
 import type { CostFill } from './execution-cost'
 import type { Benchmarks, AfterPrice } from './strategy-benchmarks'
 
-const afterMs = 500
+export const MARKOUT_MS = [500, 1000, 5000, 30000, 60000] as const
+type Observations = Map<number, Map<number, CostFill>>
+type Query = { source: DataSource | null; spec: WindowSpec; observe: Observations }
+type Measured = Omit<Benchmarks, 'after'> & {
+  history?: Map<number, ReadonlyMap<number, AfterPrice | null>>
+  archived?: boolean
+}
 
-type Query = { source: DataSource | null; spec: WindowSpec; observe: Map<number, CostFill> }
-
-async function subsequent({ source, observe }: Query, snapshot: Snapshot, archived: boolean, signal: AbortSignal) {
+async function subsequent(
+  source: Query['source'],
+  observe: Map<number, CostFill>,
+  afterMs: number,
+  snapshot: Snapshot,
+  archived: boolean,
+  signal: AbortSignal,
+) {
   const after = new Map<number, AfterPrice | null>()
   const fills = Array.from(observe.values())
   const extra = markoutWindow(snapshot, fills, afterMs, undefined)
@@ -54,7 +65,7 @@ async function subsequent({ source, observe }: Query, snapshot: Snapshot, archiv
   return after
 }
 
-async function load(job: Query, signal: AbortSignal): Promise<Benchmarks> {
+async function load(job: Query, previous: Measured | undefined, signal: AbortSignal): Promise<Measured> {
   const { spec, source, observe } = job
   try {
     const { snapshot, error, archived } = await queryInterval(source, spec, signal)
@@ -65,11 +76,21 @@ async function load(job: Query, signal: AbortSignal): Promise<Benchmarks> {
     const book = feed?.getDepthHistory
       ? await readExecutionBook(feed, spec.instrument, spec.start, signal).catch(() => null)
       : null
-    const after = observe.size ? await subsequent(job, snapshot, !!archived, signal) : undefined
+    // 只复用同一行情来源的时点。展开对照时，先前已经核对过的 500 ms 不必重读。
+    const history = new Map(previous?.archived === !!archived ? previous.history : undefined)
+    for (const [ms, fills] of observe) {
+      const known = history.get(ms)
+      const wanted = new Map([...fills].filter(([time]) => !known?.has(time)))
+      if (!wanted.size) continue
+      signal.throwIfAborted()
+      const updates = await subsequent(source, wanted, ms, snapshot, !!archived, signal)
+      history.set(ms, new Map([...(known ?? []), ...updates]))
+    }
     return {
       bench,
       book,
-      after,
+      history,
+      archived: !!archived,
       constraint: observeLimit(snapshot, book),
       missing: bench ? undefined : snapshot.excluded ? 'limitOnly' : 'emptyMarket',
     }
@@ -85,7 +106,10 @@ export function useStrategyBenchmarks(
   compare: Set<ExecutionSample>,
   now: number | undefined,
 ) {
-  const [data, setData] = useState(new Map<string, Benchmarks>())
+  const [data, setData] = useState(new Map<string, Measured>())
+  const [curve, setCurve] = useState(false)
+  const [focusMs, setFocusMs] = useState<number>(MARKOUT_MS[0])
+  const horizon = curve ? focusMs : MARKOUT_MS[0]
   const requests = new Map<string, Query>()
   const idFor = (spec: WindowSpec) => JSON.stringify([liveSourceFor(spec.instrument, ids)?.id, spec])
   for (const sample of samples) {
@@ -95,34 +119,52 @@ export function useStrategyBenchmarks(
     const job = requests.get(id) ?? {
       source: liveSourceFor(spec.instrument, ids),
       spec,
-      observe: new Map<number, CostFill>(),
+      observe: new Map<number, Map<number, CostFill>>(),
     }
     // 同场所、品种、执行窗口共用行情。每个成交时刻只查一次，等观察时点到达后再取。
-    if (compare.has(sample))
-      for (const fill of sample.fills) {
-        if (fill.time !== null && now !== undefined && fill.time + afterMs <= now) job.observe.set(fill.time, fill)
+    if (compare.has(sample) && now !== undefined)
+      for (const ms of curve ? MARKOUT_MS : [MARKOUT_MS[0]]) {
+        for (const fill of sample.fills) {
+          if (fill.time === null || fill.time + ms > now) continue
+          const at = job.observe.get(ms) ?? new Map<number, CostFill>()
+          at.set(fill.time, fill)
+          job.observe.set(ms, at)
+        }
       }
     requests.set(id, job)
   }
   const jobs = Array.from(requests).filter(([id, job]) => {
     const old = data.get(id)
-    return !old || (!old.missing && Array.from(job.observe.keys()).some((time) => !old.after?.has(time)))
+    return (
+      !old ||
+      (!!old.history &&
+        [...job.observe].some(([ms, rows]) => [...rows.keys()].some((time) => !old.history?.get(ms)?.has(time))))
+    )
   })
   const batch = jobs.slice(0, 3)
-  const key = JSON.stringify(batch.map(([id, job]) => [id, Array.from(job.observe.keys())]))
-  const current = useEffectEvent(() => batch)
+  const key = JSON.stringify(batch.map(([id, job]) => [id, [...job.observe].map(([ms, rows]) => [ms, ...rows.keys()])]))
+  const current = useEffectEvent(() => batch.map(([id, job]) => [id, job, data.get(id)] as const))
   useEffect(() => {
     const tasks = current()
     if (!tasks.length) return
     const controller = new AbortController()
     const { signal } = controller
-    void Promise.all(tasks.map(async ([id, job]) => [id, await load(job, signal)] as const)).then((results) => {
-      if (!signal.aborted) setData((previous) => new Map([...previous, ...results]))
-    })
+    void Promise.all(tasks.map(async ([id, job, previous]) => [id, await load(job, previous, signal)] as const)).then(
+      (results) => {
+        if (!signal.aborted) setData((previous) => new Map([...previous, ...results]))
+      },
+    )
     return () => controller.abort()
   }, [key])
   return {
-    lookup: (spec: WindowSpec | null) => (spec ? data.get(idFor(spec)) : undefined),
+    lookup: (spec: WindowSpec | null, ms = horizon): Benchmarks | undefined => {
+      const found = spec && data.get(idFor(spec))
+      return found ? { ...found, after: found.history?.get(ms) } : undefined
+    },
+    curve,
+    setCurve,
+    horizon,
+    setFocusMs,
     pending: jobs.length,
     retry: () => setData(new Map()),
   }

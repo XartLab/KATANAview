@@ -178,7 +178,9 @@ export function IntervalDetail({
   source,
   lookup,
   comparison,
+  markoutMs,
 }: {
+  markoutMs?: number
   comparison?: CostSection
   lookup: (spec: WindowSpec | null) => Benchmarks | undefined
   rows: ExecutionRow[]
@@ -401,6 +403,8 @@ export function IntervalDetail({
       )}
       {mismatch && !participation && mismatch !== 'empty' && <div className="kc-cost-note">{reasons[mismatch]}</div>}
       <FillDetails
+        key={markoutMs ?? 'next'}
+        initialMs={markoutMs}
         view={view}
         fills={fills}
         snapshot={snapshot}
@@ -620,6 +624,7 @@ function MarkoutValue({ result, archived }: { result: ReturnType<typeof fillMark
 }
 
 function FillDetails({
+  initialMs,
   view,
   fills,
   snapshot,
@@ -627,6 +632,7 @@ function FillDetails({
   archived,
   invalid,
 }: {
+  initialMs?: number
   view: StrategyView
   fills: CostFill[]
   snapshot: Snapshot | null | undefined
@@ -637,8 +643,8 @@ function FillDetails({
   const { t } = useLingui()
   const names = useCostBasisLabels()
   const zone = useDisplayZone()
-  const [duration, setDuration] = useState('')
-  const [horizon, setHorizon] = useState<number | null>(null)
+  const [duration, setDuration] = useState(initialMs === undefined ? '' : String(initialMs))
+  const [horizon, setHorizon] = useState<number | null>(initialMs ?? null)
   const ms = Number(duration)
   const valid = /^\d+$/.test(duration) && Number.isSafeInteger(ms) && ms > 0
   const selectedKey = view.fill ? fillKey(view.fill) : null

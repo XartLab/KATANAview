@@ -117,6 +117,10 @@ export function barScale(rows: readonly RebalanceRow[], cashTarget: number | nul
 
 export const pct = (weight: number | null): string => (weight === null ? DASH : `${(weight * 100).toFixed(1)}%`)
 
+// 权重计划保留用户填写的精度；数量计划的权重由估值换算。
+export const targetPct = (row: Pick<RebalanceRow, 'targetWeight' | 'targetItem'>, mode: TargetMode) =>
+  mode === 'weights' && row.targetItem !== null ? row.targetItem + '%' : pct(row.targetWeight)
+
 /** 漂移：百分点，带符号（正为超配）。 */
 export const driftText = (drift: number | null): string =>
   drift === null ? DASH : `${drift >= 0 ? '+' : '−'}${Math.abs(drift * 100).toFixed(1)}`

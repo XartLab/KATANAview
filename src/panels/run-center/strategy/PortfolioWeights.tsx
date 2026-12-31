@@ -6,7 +6,16 @@ import { Button } from '../../../ui/Button'
 import { Segmented } from '../../../ui/Segmented'
 import { accountClassOf, type TargetPortfolio } from '../../kit/order/targets'
 import type { Rebalance } from '../../ledger-tables/rebalance'
-import { barScale, codeOf, driftText, pct, sortRows, stateTag, venueOf } from '../../ledger-tables/rebalance-rows'
+import {
+  barScale,
+  codeOf,
+  driftText,
+  pct,
+  sortRows,
+  stateTag,
+  targetPct,
+  venueOf,
+} from '../../ledger-tables/rebalance-rows'
 import { marketColor } from './market-breakdown'
 import { PortfolioMatrix } from './PortfolioMatrix'
 import './portfolio-assets.css'
@@ -196,7 +205,6 @@ export function PortfolioWeights({
               {(current ? [current] : ranked).map((row) => {
                 const tag = row.state !== 'ok' ? stateTag(row.state) : null
                 // 行情缺失时仍展示用户填写的值，不推导另一项，也不计算偏离。
-                const rawWeight = target.mode === 'weights' && row.targetItem !== null ? row.targetItem + '%' : null
                 const rawQty = target.mode === 'qty' ? row.targetItem : null
                 return (
                   <tr
@@ -216,7 +224,7 @@ export function PortfolioWeights({
                     <td>{venueOf(row.instrument)}</td>
                     <td>{pct(row.actualWeight)}</td>
                     <td>{pct(row.projectedWeight)}</td>
-                    <td>{row.inTarget ? (rawWeight ?? pct(row.targetWeight)) : t`未设目标`}</td>
+                    <td>{row.inTarget ? targetPct(row, target.mode) : t`未设目标`}</td>
                     <td>{driftText(row.drift)}</td>
                     <td>{row.actual}</td>
                     <td>{row.inflight}</td>

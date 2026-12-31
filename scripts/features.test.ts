@@ -2,7 +2,7 @@
 import { spawnSync } from 'node:child_process'
 import { resolve } from 'node:path'
 import { expect, test } from 'vite-plus/test'
-import { features, featureTags, judge, parityRows, suspects } from './features.mjs'
+import { coverage, features, featureTags, judge, parityRows, suspects } from './features.mjs'
 import { initRepo, read, removeDir, tempDir, write } from './merge/repo-fixture.ts'
 
 const facts = {
@@ -95,4 +95,28 @@ test('列数不对当场说清是哪一行', () => {
   const head =
     '| 功能 | 状态 | 界面上的字 | 代码 | 点过它的测试 | 参照 | 限制 |\n| --- | --- | --- | --- | --- | --- | --- |\n'
   expect(() => features(`${head}| 少一列 | 有 | — | — | — | — |`)).toThrow('第 3 行')
+})
+
+test('按参照而非功能数汇总。未绑定沿用原状态，暂缓不进剩余数，重号不猜', () => {
+  const row = (id: string, state: string) => '| ' + id + ' | title | 场景 | ' + state + ' | 证据 | issue |'
+  const text = [
+    '## 1 算法',
+    row('T1', '没有'),
+    row('T2', '没有'),
+    row('T3', '等后端'),
+    row('T4', '不做'),
+    row('T5', '部分'),
+  ].join('\n')
+  const linked = { ...item, refs: ['talos 1#T1', 'talos 1#T2'] }
+  const report = coverage('talos', text, [linked], facts)
+  expect(report).toMatchObject({
+    total: 5,
+    mapped: 2,
+    remaining: 2,
+    counts: { 有: 2, 等后端: 1, 部分: 1, 不做: 1, 没有: 0 },
+  })
+  expect(report.details[0].tests).toEqual(['e2e/exit.spec.ts'])
+  expect(coverage('talos', text, [linked], { ...facts, tests: [] }).remaining).toBe(4)
+  expect(() => coverage('talos', text + '\n' + row('T1', '部分'), [linked], facts)).toThrow(/重号/)
+  expect(() => coverage('talos', text, [linked, linked], facts)).toThrow(/重复/)
 })

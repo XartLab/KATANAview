@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import * as hegel from '@hegeldev/hegel'
+import * as gs from '@hegeldev/hegel/generators'
 import { expect, it } from 'vite-plus/test'
 import { executionRows } from './execution-monitor'
-import { orderJourney } from './order-journey'
-import { fillKey } from './selection'
+import { costReport, type CostFill } from './execution-cost'
+import { journeyAt, orderJourney } from './order-journey'
+import { fillKey, orderKey } from './selection'
 import type { BoardFill, BoardOrder } from './types'
 
 const root: BoardOrder = {
@@ -107,3 +110,102 @@ it('时间未知时保留可选记录但不回放，重号和环形父子关系�
   const cycle = executionRows([{ ...root, parentClientId: 'A' }, first], 2000, null)
   expect(orderJourney(cycle, cycle[0], [])).toBeNull()
 })
+
+const cost = (f: BoardFill): CostFill => ({
+  key: fillKey(f),
+  order: orderKey(f),
+  instrument: f.instrumentId,
+  side: 'buy',
+  time: f.tsEvent,
+  qty: f.lastQty,
+  price: f.lastPx,
+  fees: [{ kind: 'commission', currency: 'CNY', amount: '5' }],
+  bench: { basis: 'mid', price: '9.99', time: 100, dataTime: 95 },
+  spec: { kind: 'linear', contractSize: '1', quote: 'CNY' },
+})
+
+it('拖到首笔只算已成交，切到整张母单后按实际成交量重算均价和损耗', () => {
+  const rows = executionRows([root, first, second], 2000, null)
+  const a = fill(first, 'F1', 120)
+  const b = { ...fill(second, 'F2', 130), lastPx: '10.02' }
+  const fills = [a, { ...a, fromLedger: true }, b, fill(root, 'TOTAL', 130)]
+  const { sections } = costReport([cost(a), cost(b)])
+  const child = orderJourney(rows, rows[1], fills)!
+  const family = orderJourney(rows, rows[1], fills, true)!
+  expect(journeyAt(family.steps, 119, sections)).toMatchObject({ count: 0, quantity: '0', average: null, groups: [] })
+  const firstFill = {
+    count: 1,
+    quantity: '100',
+    average: '10',
+    groups: [{ currency: 'CNY', stats: { slippage: '1', fee: '5', cost: '6' } }],
+  }
+  expect(journeyAt(family.steps, 120, sections)).toMatchObject(firstFill)
+  expect(journeyAt(child.steps, 130, sections)).toMatchObject(firstFill)
+  expect(journeyAt(family.steps, 130, sections)).toMatchObject({
+    count: 2,
+    quantity: '200',
+    average: '10.01',
+    groups: [{ stats: { slippage: '4', fee: '10', cost: '14' } }],
+  })
+})
+
+it('回放同毫秒的两笔一起显示，异币和缺费不合算，错价和重号不认领', () => {
+  const a = fill(first, 'F1', 120),
+    b = fill(second, 'F2', 120)
+  const rows = executionRows([root, first, second], 2000, null)
+  const { steps } = orderJourney(rows, rows[0], [a, b])!
+  const report = costReport([
+    { ...cost(a), fees: null },
+    { ...cost(b), bench: null, fees: [{ kind: 'commission', currency: 'USD', amount: '2' }] },
+  ])
+  expect(journeyAt(steps, 120, [...report.sections, ...report.feeSections])).toMatchObject({
+    count: 2,
+    quantity: '200',
+    groups: [
+      { basis: 'mid', stats: { feesComplete: false, missingFees: 1 } },
+      { basis: 'none', stats: { feesComplete: false, otherFees: [{ currency: 'USD', amount: '2' }] } },
+    ],
+  })
+  const { sections } = costReport([cost(a), cost(a), { ...cost(b), price: '10.01' }])
+  expect(journeyAt(steps, 120, sections)).toMatchObject({ count: 2, unpriced: 2, groups: [] })
+})
+
+it(
+  'Hegel 回放随机乱序、重复与同毫秒回报，前进和倒带只统计已到时的叶子成交',
+  () =>
+    hegel.test(
+      (tc) => {
+        const draw = (low: number, high: number) => tc.draw(gs.integers({ minValue: low, maxValue: high }))
+        const original = [first, second].flatMap((order, i) => {
+          const lot = draw(1, 99)
+          return [lot, 100 - lot].map((qty, j) => ({
+            ...fill(order, 'T' + i + j, draw(120, 125)),
+            lastQty: String(qty),
+            lastPx: String(draw(9, 11)),
+          }))
+        })
+        const pushed = tc.draw(gs.booleans()) ? [...original].reverse() : original
+        const repeated = pushed[draw(0, 3)]
+        const rows = executionRows([root, first, second], 2000, null)
+        const { steps } = orderJourney(
+          rows,
+          rows[1],
+          [...pushed, { ...repeated, fromLedger: true }, fill(root, 'TOTAL', 130)],
+          true,
+        )!
+        const { sections } = costReport(
+          original.map((f) => ({ ...cost(f), bench: { basis: 'mid' as const, time: 100, dataTime: 95, price: '10' } })),
+        )
+        for (const time of [130, draw(120, 125), 119, draw(120, 125)]) {
+          const due = original.filter((f) => f.tsEvent !== null && f.tsEvent <= time)
+          const snapshot = journeyAt(steps, time, sections)
+          expect(snapshot.count).toBe(due.length)
+          expect(snapshot.quantity).toBe(String(due.reduce((n, f) => n + Number(f.lastQty), 0)))
+          const loss = due.reduce((n, f) => n + Number(f.lastQty) * (Number(f.lastPx) - 10) + 5, 0)
+          expect(snapshot.groups[0]?.stats.cost).toBe(due.length ? String(loss) : undefined)
+        }
+      },
+      { testCases: 100 },
+    ),
+  30000,
+)

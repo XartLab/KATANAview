@@ -541,9 +541,11 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
               <section>
                 <strong title={t`只计末级单。部分成交后撤单，成交和撤单各计一次。`}>{t`子单与独立单结果`}</strong>
                 <VenueResults
-                  quality={quality}
-                  prices={prices}
-                  measured={section?.basis !== 'none'}
+                  orders={filter?.symbol ? scoped : data.orders(['venue'])}
+                  prices={filter?.symbol ? prices : showGaps ? during.filter(feeGap) : during}
+                  section={
+                    section && { currency: section.currency, basis: section.basis, label: basisLabels[section.basis] }
+                  }
                   venue={filter?.venue}
                   onSelect={change}
                 />
@@ -694,7 +696,7 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
             {current && inspection === 'check' ? (
               <ExecutionCheck ctx={ctx} view={view} current={current} orders={rows} />
             ) : current && inspection === 'journey' ? (
-              <OrderJourney rows={rows} current={current} view={view} />
+              <OrderJourney key={selectedKey} rows={rows} current={current} sections={sections} view={view} />
             ) : current ? (
               <IntervalDetail
                 key={JSON.stringify([selectedKey, current.key])}
@@ -704,6 +706,7 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
                 source={liveSourceFor(current.order.instrumentId, ids)}
                 lookup={pricesByWindow.lookup}
                 comparison={comparing ? comparison.selected : undefined}
+                markoutMs={comparing && pricesByWindow.curve ? pricesByWindow.horizon : undefined}
               />
             ) : (
               <p className="kc-cost-note">{t`选择订单，查看区间基准、逐笔与回报。`}</p>

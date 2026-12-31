@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import { canon, parseDec, ZERO } from '@katanaview/ledger'
+import { statsOf, type CostSection, type PricedFill } from './execution-cost'
 import { uniqueFills } from './analysis'
 import { rejected, type ExecutionRow } from './execution-monitor'
 import { fillKey, orderKey } from './selection'
@@ -18,7 +20,12 @@ type TimedEvent = JourneyEvent & { time: number; seconds: number }
 const timestamp = (at: number | null | undefined) => (at != null && Number.isSafeInteger(at) && at >= 0 ? at : null)
 
 /** 已核实的父子关系只来自 executionRows。委托号不跨品种查，歧义记录不相互认领。 */
-export function orderJourney(rows: readonly ExecutionRow[], current: ExecutionRow, fills: readonly BoardFill[]) {
+export function orderJourney(
+  rows: readonly ExecutionRow[],
+  current: ExecutionRow,
+  fills: readonly BoardFill[],
+  wholeFamily = false,
+) {
   const byKey = new Map<string, ExecutionRow | null>()
   for (const row of rows) byKey.set(row.key, byKey.has(row.key) ? null : row)
   const target = byKey.get(current.key)
@@ -57,10 +64,10 @@ export function orderJourney(rows: readonly ExecutionRow[], current: ExecutionRo
     root = parents.get(root)!
   }
 
-  // 子单被选中时，图上仍显示整棵树；回放只覆盖当前委托及其后代。
+  // 分支始终保留整棵树。默认复盘所选子树，也可从一笔子单回看整张母单。
   const family = [root]
   const lanes = new Map<ExecutionRow, number>([[root, 0]])
-  const replay = new Set<ExecutionRow>([target])
+  const replay = new Set<ExecutionRow>([wholeFamily ? root : target])
   const events: JourneyEvent[] = []
   for (const row of family) {
     const order = row.order
@@ -121,4 +128,67 @@ export function orderJourney(rows: readonly ExecutionRow[], current: ExecutionRo
     steps.push({ ...event, time: event.time, seconds: (event.time - last) / 1000 })
   }
   return { root, events: events.reverse(), steps, untimed }
+}
+
+/** 同毫秒的成交一起核算。只认经父子树核对的逐笔，不拿终态均价或母单累计量倒推。 */
+export function journeyAt(steps: readonly TimedEvent[], until: number, sections: readonly CostSection[]) {
+  const byFill = new Map<string, PricedFill | null>()
+  for (const section of sections) {
+    for (const price of section.rows) {
+      const id = price.fill.key
+      byFill.set(id, byFill.has(id) ? null : price)
+    }
+  }
+  const groups = new Map<string, PricedFill[]>()
+  let qty = ZERO
+  let cash = ZERO
+  let invalid = 0
+  let unpriced = 0
+  let count = 0
+  let ledger = true
+  for (const { time, fill, row, id } of steps) {
+    if (time > until) break
+    if (!fill) continue
+    count += 1
+    if (!fill.fromLedger) ledger = false
+    const size = parseDec(fill.lastQty)
+    const paid = parseDec(fill.lastPx)
+    if (!size?.gt(0) || !paid?.gt(0)) {
+      invalid += 1
+      continue
+    }
+    qty = qty.plus(size)
+    cash = cash.plus(size.times(paid))
+    const price = byFill.get(id)
+    if (
+      !price ||
+      price.fill.order !== row.key ||
+      price.fill.instrument !== fill.instrumentId ||
+      price.fill.time !== time ||
+      price.fill.side.toUpperCase() !== fill.orderSide ||
+      !size.eq(price.fill.qty) ||
+      !paid.eq(price.fill.price)
+    ) {
+      unpriced += 1
+      continue
+    }
+    const key = JSON.stringify([price.currency, price.basis])
+    const rows = groups.get(key) ?? []
+    rows.push(price)
+    groups.set(key, rows)
+  }
+  return {
+    count,
+    invalid,
+    unpriced,
+    ledger: count > 0 && ledger,
+    quantity: invalid ? null : canon(qty),
+    average: invalid || qty.isZero() ? null : canon(cash.div(qty)),
+    groups: [...groups.values()].map((rows) => ({
+      currency: rows[0].currency,
+      basis: rows[0].basis,
+      stats: statsOf(rows),
+      rows,
+    })),
+  }
 }

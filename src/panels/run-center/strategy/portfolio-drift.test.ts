@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
+import * as hegel from '@hegeldev/hegel'
+import * as gs from '@hegeldev/hegel/generators'
 import { expect, it } from 'vite-plus/test'
 import type { TargetPortfolio } from '../../kit/order/targets'
 import type { RebalanceRow } from '../../ledger-tables/rebalance'
-import { comparablePortfolios, portfolioDrift, remainingQuantity } from './portfolio-drift'
+import { comparablePortfolios, portfolioDrift, rebalanceGaps, remainingQuantity } from './portfolio-drift'
 
 function holding(instrument: string, actualWeight: number, projectedWeight: number, targetWeight: number) {
   return { instrument, state: 'ok' as const, inTarget: true, actualWeight, projectedWeight, targetWeight }
@@ -95,3 +97,134 @@ it('参考计划逐账户核对且必须有共同可估值品种，不能因为�
     ]),
   ).toEqual([reference])
 })
+
+type TrialRow = Parameters<typeof rebalanceGaps>[0][number]['row']
+function trialRow(
+  instrument: string,
+  projected: number,
+  target: number,
+  delta: string,
+  trade: TrialRow['trade'],
+  noTrade: RebalanceRow['noTrade'] = null,
+) {
+  return { ...holding(instrument, projected, projected, target), delta, trade, noTrade }
+}
+function proposal(
+  side: 'sell' | 'buy',
+  qty: string,
+  value: string,
+  assigned: string[],
+): NonNullable<TrialRow['trade']> {
+  return {
+    side,
+    qty,
+    value,
+    allocations: assigned.map((qty, i) => ({ accountId: String(i), qty })),
+    rounded: false,
+    capped: false,
+    limit: null,
+  }
+}
+function preview(rows: ReturnType<typeof trialRow>[]) {
+  const { entries } = portfolioDrift(rows, '10000')
+  return rebalanceGaps(entries, '10000', ['0', '1'])
+}
+
+it('试算按实际分配额和合约乘数算剩余偏离，最大缺口排在最前，两侧不轧差', () => {
+  const result = preview([
+    trialRow('C', 0, 0.4, '200', proposal('buy', '200', '4000', ['200'])),
+    trialRow('A', 0.1, 0.3, '100', proposal('buy', '100', '2000', ['20', '40'])),
+    trialRow('B', 0.25, 0.2, '-50', { ...proposal('sell', '30', '300', ['30']), capped: true }),
+  ])
+  expect(result.totals).toEqual({ drift: 0.1, increase: '800', decrease: '200', buys: '5200', sells: '300' })
+  expect(result.open).toBe(2)
+  expect(result.items.map((item) => [item.row.instrument, item.share, item.reasons])).toEqual([
+    ['A', 0.8, ['unassigned']],
+    ['B', 0.2, ['sellable']],
+    ['C', 0, []],
+  ])
+  expect(result.items[0].outcome).toMatchObject({ assigned: '60', remaining: '40', drift: -0.08, weight: 0.22 })
+  expect(result.items[1].outcome).toMatchObject({ assigned: '-30', remaining: '-20', drift: 0.02, weight: 0.22 })
+})
+
+it('整手尾差和未选账户分开识别，买入没有分配时保留整个缺口', () => {
+  const rounded = { ...proposal('buy', '200', '2000', ['200']), rounded: true }
+  const result = preview([
+    trialRow('A', 0, 0.225, '225', rounded),
+    trialRow('B', 0, 0.225, '225', { ...rounded, allocations: [] }),
+  ])
+  expect(result.items[0]).toMatchObject({ reasons: ['unassigned', 'lot'], outcome: { weight: 0, remaining: '225' } })
+  expect(result.items[1]).toMatchObject({ reasons: ['lot'], outcome: { weight: 0.2, remaining: '25' } })
+  expect(result.items[0].outcome?.quantities).toEqual({ unassigned: '200', lot: '25' })
+  expect(result.items[1].outcome?.quantities).toEqual({ lot: '25' })
+  expect(result.totals).toMatchObject({ increase: '2500', buys: '2000' })
+})
+
+it('阈值内、申报量和可卖限制未生成试算单时，保留金额和方向；价格限制单独提示', () => {
+  const result = preview([
+    trialRow('A', 0.1, 0.105, '5', null, 'within'),
+    trialRow('B', 0.1, 0.12, '20', null, 'lessThanLot'),
+    trialRow('C', 0.4, 0.2, '-200', null, 'noAvail'),
+    trialRow('D', 0, 0.1, '100', { ...proposal('buy', '100', '1000', ['100']), limit: 'up' }),
+  ])
+  expect(result.items.map((item) => item.reasons)).toEqual([['sellable'], ['lot'], ['within'], ['up']])
+  expect(result.open).toBe(3)
+  expect(result.totals).toMatchObject({ drift: 0.225, increase: '250', decrease: '2000' })
+  expect(result.items[3]).toMatchObject({ open: false, outcome: { weight: 0.1, remaining: '0' } })
+})
+
+it('错账户、重复分配、超分和错误方向都不能当成已经到位，无法核平不显示合计或占比', () => {
+  const trade = proposal('buy', '100', '1000', ['50'])
+  for (const bad of [
+    { ...trade, allocations: [{ accountId: 'other', qty: '10' }] },
+    { ...trade, allocations: [...trade.allocations, ...trade.allocations] },
+    proposal('buy', '100', '1000', ['101']),
+    proposal('sell', '100', '1000', ['50']),
+    proposal('buy', '100', 'bad', ['20']),
+  ]) {
+    const result = preview([trialRow('A', 0, 0.1, '100', trade), trialRow('B', 0, 0.1, '100', bad)])
+    expect(result.unknown).toBe(1)
+    expect(result.totals).toBeNull()
+    expect(result.items[0].share).toBeNull()
+    expect(result.items[1]).toMatchObject({ reasons: ['unknown'], outcome: null })
+  }
+})
+
+it(
+  'Hegel 两个账户任意分配买卖数量，已分配与缺口相加还原原始目标，整手余量不归给账户',
+  () =>
+    hegel.test(
+      (tc) => {
+        const draw = (minValue: number, maxValue: number) => tc.draw(gs.integers({ minValue, maxValue }))
+        const qty = draw(1, 6) * 100
+        const delta = qty + draw(0, 99)
+        const a = draw(0, qty),
+          b = draw(0, qty - a)
+        const sign = tc.draw(gs.booleans()) ? 1 : -1
+        const target = sign === 1 ? delta / 1000 : 0
+        const trade = proposal(
+          sign === 1 ? 'buy' : 'sell',
+          String(qty),
+          String(qty * 10),
+          [a, b].filter((q) => q > 0).map(String),
+        )
+        const { items, totals } = preview([
+          trialRow('A', sign === 1 ? 0 : delta / 1000, target, String(sign * delta), {
+            ...trade,
+            rounded: qty < delta,
+          }),
+        ])
+        const remaining = delta - a - b
+        expect(items[0].outcome).toMatchObject({
+          assigned: String(sign * (a + b)),
+          remaining: String(sign * remaining),
+        })
+        expect(items[0].outcome?.amount.toFixed()).toBe(String(sign * remaining * 10))
+        expect(totals?.drift).toBeCloseTo(remaining / 1000, 10)
+        expect(Number(items[0].outcome?.quantities.lot ?? 0)).toBe(delta - qty)
+        expect(Number(items[0].outcome?.quantities.unassigned ?? 0)).toBe(qty - a - b)
+      },
+      { testCases: 100 },
+    ),
+  30000,
+)

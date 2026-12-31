@@ -7,15 +7,16 @@ import { GaugeBar } from '@katana-ui/react/quotes'
 import { formatMoneyAmount, formatQty, formatSignedMoney, parseDec } from '@katanaview/ledger'
 import { parseSymbolRef } from '@katanaview/market/catalog'
 import { Button } from '../../../ui/Button'
+import { Segmented } from '../../../ui/Segmented'
 import { Select } from '../../../ui/Select'
 import { StatStrip } from '../../../ui/StatStrip'
 import { usePanelHost } from '../../kit/host'
 import type { TargetPortfolio } from '../../kit/order/targets'
 import type { Rebalance, RebalanceRow } from '../../ledger-tables/rebalance'
 import { useRebalance } from '../../ledger-tables/use-rebalance'
-import { codeOf, driftText, pct, stateTag, tradeText, venueOf } from '../../ledger-tables/rebalance-rows'
+import { codeOf, driftText, pct, stateTag, targetPct, tradeText, venueOf } from '../../ledger-tables/rebalance-rows'
 import { byKey } from './market-breakdown'
-import { comparablePortfolios, portfolioDrift, remainingQuantity } from './portfolio-drift'
+import { comparablePortfolios, portfolioDrift, rebalanceGaps, type GapReason } from './portfolio-drift'
 import './portfolio-matrix.css'
 
 const weight = (percent: string | null) => parseDec(percent)?.div(100).toNumber() ?? null
@@ -147,6 +148,9 @@ function DriftTable({ plan, result, inspect }: DriftProps & { result: Rebalance 
   const { t } = useLingui()
   const { currency, base } = result.summary
   const { totals, entries, excluded } = portfolioDrift(result.rows, base)
+  const [trial, setTrial] = useState(false)
+  const preview = rebalanceGaps(entries, base, plan.accountIds)
+  const remainingBySymbol = new Map(preview.items.map(({ row, outcome }) => [row.instrument, outcome?.remaining]))
   const gaps = {
     noTarget: t`未设目标`,
     noBase: t`暂无估值基数`,
@@ -163,15 +167,38 @@ function DriftTable({ plan, result, inspect }: DriftProps & { result: Rebalance 
     <>
       <div className="kc-cost-chips">
         <strong>{plan.name}</strong>
+        {totals && (
+          <Segmented
+            label={t`偏离阶段`}
+            size="sm"
+            value={trial ? 'trial' : 'pending'}
+            options={[
+              ['pending', t`在途偏离`],
+              ['trial', t`试算缺口`],
+            ]}
+            onValue={(value) => {
+              if (value) setTrial(value === 'trial')
+            }}
+          />
+        )}
         <span className={excluded.length ? 'kc-gate-missing' : undefined}>{t`可比品种 ${count}`}</span>
         {totals && (
           <span>
             {t`占已估值持仓`} {pct(totals.covered)}
           </span>
         )}
-        <span>{t`假设在途全成，偏离按百分点计，正值为超配`}</span>
+        <span>{trial ? t`假设在途和已分配数量全成，偏离按百分点计` : t`假设在途全成，偏离按百分点计，正值为超配`}</span>
       </div>
-      {totals ? (
+      {totals && trial ? (
+        <TrialGaps
+          key={plan.id}
+          mode={plan.mode}
+          preview={preview}
+          currency={currency}
+          inspect={inspect}
+          points={points}
+        />
+      ) : totals ? (
         <>
           <StatStrip
             label={t`可比品种偏离汇总`}
@@ -184,6 +211,13 @@ function DriftTable({ plan, result, inspect }: DriftProps & { result: Rebalance 
                 value: points(totals.improvement),
                 tone: totals.improvement < 0 ? 'warn' : 'neutral',
                 hint: totals.improvement < 0 ? t`偏离扩大` : totals.improvement > 0 ? t`偏离收窄` : t`偏离不变`,
+              },
+              {
+                id: 'residual',
+                label: t`试算后绝对偏离之和`,
+                value: preview.totals ? points(preview.totals.drift, false) : '—',
+                hint: preview.unknown ? t`分配待核对` : t`仍有缺口 ${preview.open} 项`,
+                onSelect: () => setTrial(true),
               },
               {
                 id: 'increase',
@@ -220,7 +254,7 @@ function DriftTable({ plan, result, inspect }: DriftProps & { result: Rebalance 
                 {entries.map(({ row, actual, projected, improvement, share, adjustment }) => {
                   const detail = tradeText(row, plan.accountIds.length > 1)
                   const symbol = row.instrument
-                  const remaining = remainingQuantity(row.delta, row.trade)
+                  const remaining = remainingBySymbol.get(symbol) ?? null
                   return (
                     <tr key={symbol}>
                       <td>
@@ -256,16 +290,183 @@ function DriftTable({ plan, result, inspect }: DriftProps & { result: Rebalance 
       {excluded.length > 0 && (
         <div className="kc-cost-chips" role="group" aria-label={t`未计入偏离的品种`}>
           <strong>{t`未计入`}</strong>
-          {excluded.map(({ row, reason }) => (
-            <span key={row.instrument}>
-              {row.instrument} ·{' '}
-              {reason === 'noTarget' || reason === 'noBase' || reason === 'noWeight'
+          {excluded.map(({ row, reason }) => {
+            const symbol = row.instrument
+            const detail =
+              reason === 'noTarget' || reason === 'noBase' || reason === 'noWeight'
                 ? gaps[reason]
-                : stateTag(reason).text}
-            </span>
-          ))}
+                : stateTag(reason).text
+            const label = symbol + ' · ' + detail
+            if (row.state === 'otherCurrency' || (!row.inTarget && row.state === 'notional'))
+              return <span key={symbol}>{label}</span>
+            return (
+              <Button key={symbol} variant="link" size="sm" onClick={() => inspect(symbol)}>
+                {label}
+              </Button>
+            )
+          })}
         </div>
       )}
+    </>
+  )
+}
+
+function TrialGaps({
+  mode,
+  preview,
+  currency,
+  inspect,
+  points,
+}: {
+  mode: TargetPortfolio['mode']
+  preview: ReturnType<typeof rebalanceGaps<RebalanceRow>>
+  currency: string
+  inspect: DriftProps['inspect']
+  points: (value: number, signed?: boolean) => string
+}) {
+  const { t } = useLingui()
+  const [filter, setFilter] = useState('all')
+  const { totals, items, open, unknown } = preview
+  const labels: Record<GapReason, string> = {
+    within: t`阈值内不调整`,
+    lot: t`整手或申报量限制`,
+    sellable: t`可卖量受限`,
+    unassigned: t`待分配账户`,
+    precision: t`数量精度限制`,
+    up: t`涨停买入可能不成`,
+    down: t`跌停卖出可能不成`,
+    unknown: t`分配待核对`,
+  }
+  const options: [string, string][] = [
+    ['all', t`全部品种`],
+    ['open', t`仍有缺口`],
+  ]
+  for (const reason of Object.keys(labels) as GapReason[]) {
+    if (items.some((item) => item.reasons.includes(reason))) options.push([reason, labels[reason]])
+  }
+  const active = options.some(([key]) => key === filter) ? filter : 'all'
+  const visible = items.filter((item) =>
+    active === 'all' ? true : active === 'open' ? item.open : item.reasons.some((reason) => reason === active),
+  )
+  const money = (value?: string) => (value === undefined ? '—' : formatMoneyAmount(value, currency))
+  return (
+    <>
+      <StatStrip
+        label={t`试算缺口汇总`}
+        items={[
+          {
+            id: 'trial-drift',
+            label: t`试算后绝对偏离之和`,
+            value: totals ? points(totals.drift, false) : '—',
+            hint: t`百分点`,
+          },
+          {
+            id: 'trial-increase',
+            label: t`仍需增配` + ' · ' + currency,
+            value: money(totals?.increase),
+            hint: t`已分配买入` + ' ' + money(totals?.buys),
+          },
+          {
+            id: 'trial-decrease',
+            label: t`仍需减配` + ' · ' + currency,
+            value: money(totals?.decrease),
+            hint: t`已分配卖出` + ' ' + money(totals?.sells),
+          },
+          {
+            id: 'trial-open',
+            label: t`仍有缺口`,
+            value: open + '/' + (items.length - unknown),
+            hint: unknown ? t`另有 ${unknown} 项待核对` : t`已核对品种`,
+            tone: unknown ? 'warn' : 'neutral',
+            onSelect: () => setFilter(active === 'open' ? 'all' : 'open'),
+          },
+        ]}
+      />
+      <div className="kc-cost-chips">
+        <Select label={t`试算缺口筛选`} width={176} value={active} options={options} onValue={setFilter} />
+        <span>
+          {currency} · {t`正数增配，负数减配，估值未扣费用`}
+        </span>
+      </div>
+      <div className="kc-exec-scroll">
+        <table aria-label={t`再平衡试算缺口`}>
+          <thead>
+            <tr>
+              <th>{t`品种`}</th>
+              <th title={t`单项剩余绝对偏离占全部可比项的比例`}>{t`缺口占比`}</th>
+              <th>{t`含在途偏离`}</th>
+              <th>{t`试算后偏离`}</th>
+              <th>{t`试算权重`}</th>
+              <th>{t`目标权重`}</th>
+              <th>{t`已分配数量`}</th>
+              <th>{t`试算余量`}</th>
+              <th>
+                {t`剩余金额`} · {currency}
+              </th>
+              <th>{t`缺口原因与成交限制`}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {visible.map(({ row, projected, outcome, open: hasGap, reasons, share }) => {
+              const symbol = row.instrument
+              const allocation = row.trade?.allocations
+                .map((part) => part.name + ' ' + formatQty(part.qty, row.qtyPlaces))
+                .join(' · ')
+              return (
+                <tr
+                  key={symbol}
+                  data-trial-instrument={symbol}
+                  data-gap-open={outcome ? hasGap : undefined}
+                  data-gap-reasons={reasons.join(' ')}
+                >
+                  <td>
+                    <Button
+                      size="sm"
+                      variant="link"
+                      aria-label={t`查看 ${symbol} 权重明细`}
+                      onClick={() => inspect(symbol)}
+                    >
+                      {codeOf(symbol)} · {venueOf(symbol)}
+                    </Button>
+                  </td>
+                  <td>{share === null ? '—' : <GaugeBar label={t`缺口占比`} value={pct(share)} share={share} />}</td>
+                  <td>{points(projected)}</td>
+                  <td>{outcome ? points(outcome.drift) : '—'}</td>
+                  <td>{pct(outcome?.weight ?? null)}</td>
+                  <td>{targetPct(row, mode)}</td>
+                  <td title={allocation}>{outcome ? formatQty(outcome.assigned, null) : '—'}</td>
+                  <td title={outcome?.remaining}>{outcome ? formatQty(outcome.remaining, null) : '—'}</td>
+                  <td>{outcome ? formatSignedMoney(outcome.amount, currency) : '—'}</td>
+                  <td>
+                    {reasons.length > 0
+                      ? reasons.map((reason) => {
+                          const qty = outcome?.quantities[reason]
+                          return (
+                            <Button
+                              key={reason}
+                              variant="link"
+                              size="sm"
+                              aria-pressed={active === reason}
+                              onClick={() => setFilter(active === reason ? 'all' : reason)}
+                            >
+                              {labels[reason]}
+                              {qty && ' ' + formatQty(qty, null)}
+                            </Button>
+                          )
+                        })
+                      : t`已到目标`}
+                  </td>
+                </tr>
+              )
+            })}
+            {!visible.length && (
+              <tr>
+                <td colSpan={10}>{t`当前筛选下没有品种`}</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
     </>
   )
 }
