@@ -64,6 +64,8 @@ export type Plot = {
    * 连起来会在日界画一道竖着的假走势（照 TradingView 内置 VWAP 换锚点时断线，2026-12-05 在多日分时里看到的问题，K16）。
    */
   breaks?: readonly number[]
+  /** 非叠加指标里强制画到主图价格轴上的线（Pine 的 force_overlay=true）；叠加指标里忽略。 */
+  forceOverlay?: boolean
 }
 
 export type Band = { upper: string; lower: string; color: string }
@@ -328,6 +330,89 @@ export type StudyHud = {
  * backgrounds：按 K 线涂这一格的竖条底色（照 Pine 的 bgcolor），null 不涂。
  * anchors：不画、不进图例的线，只作 bands 的边（Pine 里 display = none 的 plot 拿来 fill）。
  */
+export type StudyTextSize = 'auto' | 'tiny' | 'small' | 'normal' | 'large' | 'huge' | number
+
+export type StudyLabelStyle =
+  | 'none'
+  | 'label_down'
+  | 'label_up'
+  | 'label_left'
+  | 'label_right'
+  | 'label_center'
+  | 'label_lower_left'
+  | 'label_lower_right'
+  | 'label_upper_left'
+  | 'label_upper_right'
+  | 'circle'
+  | 'square'
+  | 'diamond'
+  | 'cross'
+  | 'xcross'
+  | 'flag'
+  | 'triangleup'
+  | 'triangledown'
+  | 'arrowup'
+  | 'arrowdown'
+  | 'text_outline'
+
+/** 脚本按 K 线序号和价格放的标签（Pine 的 label.new）：forceOverlay 为真时叠到主图，否则画在指标自己的窗格。 */
+export type StudyLabel = {
+  id?: string
+  index: number
+  y?: number | null
+  yloc: 'price' | 'abovebar' | 'belowbar'
+  text: string
+  color?: string | null
+  textColor: string
+  style: StudyLabelStyle
+  size?: StudyTextSize
+  textAlign?: 'left' | 'center' | 'right'
+  tooltip?: string
+  forceOverlay?: boolean
+}
+
+export type StudyGridTablePosition =
+  | 'top_left'
+  | 'top_center'
+  | 'top_right'
+  | 'middle_left'
+  | 'middle_center'
+  | 'middle_right'
+  | 'bottom_left'
+  | 'bottom_center'
+  | 'bottom_right'
+
+export type StudyGridTableCell = {
+  column: number
+  row: number
+  text: string
+  textColor: string
+  backgroundColor?: string | null
+  textSize?: StudyTextSize
+  columnSpan?: number
+  rowSpan?: number
+  textHAlign?: 'left' | 'center' | 'right'
+  textVAlign?: 'top' | 'center' | 'bottom'
+  width?: number
+  height?: number
+  tooltip?: string
+}
+
+/** 脚本按九宫格停靠在窗格内的表格（Pine 的 table.new）：forceOverlay 为真时叠到主图，否则停靠在指标自己的窗格。 */
+export type StudyGridTable = {
+  id?: string
+  position: StudyGridTablePosition
+  columns: number
+  rows: number
+  backgroundColor?: string | null
+  borderColor?: string | null
+  borderWidth?: number
+  frameColor?: string | null
+  frameWidth?: number
+  cells: StudyGridTableCell[]
+  forceOverlay?: boolean
+}
+
 export type StudyOutput = {
   plots: Plot[]
   bands: Band[]
@@ -337,6 +422,8 @@ export type StudyOutput = {
   anchors?: Plot[]
   table?: StudyTable
   marks?: StudyMarks
+  labels?: StudyLabel[]
+  tables?: StudyGridTable[]
   /**
    * HUD 读数卡，按 K 线下标给（null 这一根没有卡）。引擎不画，只经 studyReadout 交给宿主（跟图例同一根：最新一根或指针那根），
    * 宿主在图例层用 DOM 画在主图的 anchor 角上；指标在副图里也一样贴主图。

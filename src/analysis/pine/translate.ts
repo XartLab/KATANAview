@@ -1,6 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { PineCandle, PineMarker, PinePlot, PineVisual } from '@katanaview/pine-wasm'
-import type { StudyMarks, StudyOutput } from '@katanaview/chart'
+import type {
+  PineCandle,
+  PineLabel,
+  PineMarker,
+  PinePlot,
+  PineTable,
+  PineTableCell,
+  PineVisual,
+} from '@katanaview/pine-wasm'
+import type {
+  StudyGridTable,
+  StudyGridTableCell,
+  StudyGridTablePosition,
+  StudyLabel,
+  StudyLabelStyle,
+  StudyMarks,
+  StudyOutput,
+} from '@katanaview/chart'
 
 // Pine 引擎的画面输出 → 图表引擎现有的指标输出（#2151）。跟 packages/chart/src/studies/pine/adapter.ts 同一层的事：
 // 那边把搬来的 JS 指标译成 StudyOutput，这里把 wasm 引擎交回的 PineVisual 译成同一种。图表引擎不改，只往它已有的图层里放。
@@ -60,6 +76,7 @@ function toPlot(plot: PinePlot, length: number, index: number): Plot {
     width: plot.line_width,
     ...(varied ? { colors: colors.map((color) => (color !== null && transparent(color) ? null : color)) } : {}),
     ...(plot.offset === 0 ? {} : { offset: plot.offset }),
+    ...(plot.force_overlay ? { forceOverlay: true } : {}),
   }
 }
 
@@ -80,6 +97,7 @@ function toCandles(candle: PineCandle, length: number, index: number): Plot | nu
     color: '#787b86',
     ohlc: { open, high, low },
     ...(colors.some(Boolean) ? { colors } : {}),
+    ...(candle.force_overlay ? { forceOverlay: true } : {}),
   }
 }
 
@@ -124,7 +142,7 @@ function paint(series: readonly { colors: readonly (string | null)[] }[], length
  * 取舍（#2151）：
  * - 填充只有一种颜色：逐根变色的取最后一根有色的那个；渐变填充不画。
  * - 副图里的标记（plotshape）只画叠加指标的与 force_overlay 的，因为我们的形状只画在主图（同 JS 内置指标的做法）。
- * - 线、标签、框、表格、箭头、折线、线填充还没译（引擎交回的是个数，见 PineVisual.unrendered）。
+ * - 线、框、箭头、折线、线填充还没译（引擎交回的是个数，见 PineVisual.unrendered）；标签与表格已译。
  */
 export function toStudyOutput(result: PineVisual, length: number): StudyOutput {
   const plots: Plot[] = []
@@ -170,5 +188,123 @@ export function toStudyOutput(result: PineVisual, length: number): StudyOutput {
         .flatMap((marker) => toShapes(marker, length))
   if (barColors || shapes.length > 0)
     output.marks = { ...(barColors ? { barColors } : {}), ...(shapes.length > 0 ? { shapes } : {}) }
+
+  const labels = (result.labels ?? []).flatMap((item) => toLabel(item))
+  if (labels.length > 0) output.labels = labels
+
+  const tables = (result.tables ?? []).flatMap((item) => toTable(item))
+  if (tables.length > 0) output.tables = tables
+
   return output
+}
+
+const LABEL_STYLES = new Set<StudyLabelStyle>([
+  'none',
+  'label_down',
+  'label_up',
+  'label_left',
+  'label_right',
+  'label_center',
+  'label_lower_left',
+  'label_lower_right',
+  'label_upper_left',
+  'label_upper_right',
+  'circle',
+  'square',
+  'diamond',
+  'cross',
+  'xcross',
+  'flag',
+  'triangleup',
+  'triangledown',
+  'arrowup',
+  'arrowdown',
+  'text_outline',
+])
+
+const TABLE_POSITIONS = new Set<StudyGridTablePosition>([
+  'top_left',
+  'top_center',
+  'top_right',
+  'middle_left',
+  'middle_center',
+  'middle_right',
+  'bottom_left',
+  'bottom_center',
+  'bottom_right',
+])
+
+function toLabelStyle(raw: string): StudyLabelStyle {
+  const short = raw.startsWith('label.style_') ? raw.slice('label.style_'.length) : raw
+  return LABEL_STYLES.has(short as StudyLabelStyle) ? (short as StudyLabelStyle) : 'label_down'
+}
+
+function toHAlign(raw: string): 'left' | 'center' | 'right' {
+  return raw === 'left' || raw === 'right' ? raw : 'center'
+}
+
+function toVAlign(raw: string): 'top' | 'center' | 'bottom' {
+  return raw === 'top' || raw === 'bottom' ? raw : 'center'
+}
+
+function toLabel(item: PineLabel): StudyLabel[] {
+  if (item.yloc === 'price' && (item.y === null || !Number.isFinite(item.y))) return []
+  return [
+    {
+      id: `l${item.id}`,
+      index: item.x,
+      ...(item.y === null ? {} : { y: item.y }),
+      yloc: item.yloc,
+      text: item.text,
+      color: transparent(item.color) ? null : item.color,
+      textColor: item.text_color,
+      style: toLabelStyle(item.style),
+      size: item.size,
+      textAlign: toHAlign(item.text_align),
+      ...(item.tooltip ? { tooltip: item.tooltip } : {}),
+      ...(item.force_overlay ? { forceOverlay: true } : {}),
+    },
+  ]
+}
+
+function toTablePosition(raw: string): StudyGridTablePosition {
+  const short = raw.startsWith('position.') ? raw.slice('position.'.length) : raw
+  return TABLE_POSITIONS.has(short as StudyGridTablePosition) ? (short as StudyGridTablePosition) : 'top_right'
+}
+
+function toTableCell(cell: PineTableCell): StudyGridTableCell {
+  return {
+    column: cell.column,
+    row: cell.row,
+    text: cell.text,
+    textColor: cell.text_color,
+    backgroundColor: transparent(cell.background_color) ? null : cell.background_color,
+    textSize: cell.text_size,
+    ...(cell.column_span > 1 ? { columnSpan: cell.column_span } : {}),
+    ...(cell.row_span > 1 ? { rowSpan: cell.row_span } : {}),
+    textHAlign: toHAlign(cell.text_horizontal_align),
+    textVAlign: toVAlign(cell.text_vertical_align),
+    ...(cell.width && cell.width > 0 ? { width: cell.width } : {}),
+    ...(cell.height && cell.height > 0 ? { height: cell.height } : {}),
+    ...(cell.tooltip ? { tooltip: cell.tooltip } : {}),
+  }
+}
+
+function toTable(item: PineTable): StudyGridTable[] {
+  if (item.columns <= 0 || item.rows <= 0) return []
+  return [
+    {
+      id: `t${item.id}`,
+      position: toTablePosition(item.position),
+      columns: item.columns,
+      rows: item.rows,
+      backgroundColor: transparent(item.background_color) ? null : item.background_color,
+      borderColor: transparent(item.border_color) ? null : item.border_color,
+      ...(item.border_width > 0 ? { borderWidth: item.border_width } : {}),
+      frameColor: transparent(item.frame_color) ? null : item.frame_color,
+      ...(item.frame_width > 0 ? { frameWidth: item.frame_width } : {}),
+      cells: item.cells.map(toTableCell),
+      ...(item.force_overlay ? { forceOverlay: true } : {}),
+    },
+  ]
 }

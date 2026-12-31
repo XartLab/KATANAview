@@ -60,8 +60,8 @@ const result = pine.run({ source, bars, intervalMs: 300_000, ticker: 'BTCUSDT', 
 
 `result.ok` 为假时看 `diagnostics`（编译不过或运行时出错，带行列；上游文案里的产品名已换成中性说法）或 `error`。
 成功时交回：声明（标题、画在哪、precision、脚本类型）、输入参数表（`input.*`，`run` 的 `inputs` 按 id 传值）、
-plot（逐根的值与颜色，`offset` 不套：往后挪出最后一根的部分画到未来，由宿主挪）、水平线、标记（plotshape / plotchar，只给出现的那几根）、填充、背景色、柱色、蜡烛，
-线、标签、框、表格、箭头、折线、线填充只交个数（`unrendered`，宿主还没画它们），以及策略的成交数与期末权益。
+plot（逐根的值与颜色，`offset` 不套：往后挪出最后一根的部分画到未来，由宿主挪）、水平线、标记（plotshape / plotchar，只给出现的那几根）、填充、背景色、柱色、蜡烛、标签（`label.new`）、表格（`table.new`），
+线、框、箭头、折线、线填充只交个数（`unrendered`，`labels` 与 `tables` 已输出并记为 0），以及策略的成交数与期末权益。
 颜色一律 `#rrggbbaa`。一根 K 线的时长固定用 `intervalMs`，不按相邻两根的间隔推。
 实时增量还没接出来（#2151）。
 `request.security` 本品种的高周期由引擎从 `bars` 合；其他品种的数据引擎不取：返回的 `requests` 列出要的（品种, 一根的秒数），宿主取了放进 `run` 的 `series` 再跑一遍。本品种的更细周期没有接。

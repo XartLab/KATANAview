@@ -113,10 +113,99 @@ export type PineCandle = {
   title: string | null
   bar_style: boolean
   shown: boolean
+  force_overlay?: boolean
   bars: ([number, number, number, number, string | null] | null)[]
 }
 
-/** 还没接到图上的输出各有多少个（线、标签、框、表格、箭头、折线、线填充）。 */
+export type PineSize = 'auto' | 'tiny' | 'small' | 'normal' | 'large' | 'huge' | number
+
+export type PineTextAlign = 'left' | 'center' | 'right' | 'top' | 'bottom'
+
+export type PineYLocation = 'price' | 'abovebar' | 'belowbar'
+
+export type PineLabelStyle =
+  | 'label.style_none'
+  | 'label.style_label_down'
+  | 'label.style_label_up'
+  | 'label.style_label_left'
+  | 'label.style_label_right'
+  | 'label.style_label_center'
+  | 'label.style_label_lower_left'
+  | 'label.style_label_lower_right'
+  | 'label.style_label_upper_left'
+  | 'label.style_label_upper_right'
+  | 'label.style_circle'
+  | 'label.style_square'
+  | 'label.style_diamond'
+  | 'label.style_cross'
+  | 'label.style_xcross'
+  | 'label.style_flag'
+  | 'label.style_triangleup'
+  | 'label.style_triangledown'
+  | 'label.style_arrowup'
+  | 'label.style_arrowdown'
+  | 'label.style_text_outline'
+
+/** `label.new`：x 为已换算好的 K 线逻辑序号（即使 xloc.bar_time 亦已换算），颜色为 `#rrggbbaa`。 */
+export type PineLabel = {
+  id: number
+  x: number
+  y: number | null
+  text: string
+  color: string | null
+  text_color: string
+  style: PineLabelStyle
+  size: PineSize
+  tooltip: string | null
+  text_align: PineTextAlign
+  yloc: PineYLocation
+  time_anchored: boolean
+  force_overlay: boolean
+}
+
+export type PineTablePosition =
+  | 'position.top_left'
+  | 'position.top_center'
+  | 'position.top_right'
+  | 'position.middle_left'
+  | 'position.middle_center'
+  | 'position.middle_right'
+  | 'position.bottom_left'
+  | 'position.bottom_center'
+  | 'position.bottom_right'
+
+export type PineTableCell = {
+  column: number
+  row: number
+  text: string
+  text_color: string
+  background_color: string | null
+  text_size: PineSize
+  column_span: number
+  row_span: number
+  text_horizontal_align: PineTextAlign
+  text_vertical_align: PineTextAlign
+  width: number | null
+  height: number | null
+  tooltip: string | null
+}
+
+/** `table.new`：九宫格停靠位置的网格表，颜色为 `#rrggbbaa`。 */
+export type PineTable = {
+  id: number
+  position: PineTablePosition
+  columns: number
+  rows: number
+  background_color: string | null
+  border_color: string | null
+  border_width: number
+  frame_color: string | null
+  frame_width: number
+  cells: PineTableCell[]
+  force_overlay: boolean
+}
+
+/** 还没接到图上的输出各有多少个（线、标签、框、表格、箭头、折线、线填充；labels 与 tables 已输出时为 0）。 */
 export type PineUnrendered = Record<
   'lines' | 'labels' | 'boxes' | 'tables' | 'arrows' | 'polylines' | 'linefills',
   number
@@ -236,6 +325,8 @@ export type PineVisual = {
   backgrounds: PineColorSeries[]
   bar_colors: PineColorSeries[]
   candles: PineCandle[]
+  labels?: PineLabel[]
+  tables?: PineTable[]
   unrendered: PineUnrendered
   strategy: PineStrategy | null
   /** 脚本用 `request.security` 要了、这一遍没给数据的其他品种：它们按没有数据算的，给了（PineRun.series）再跑一遍。 */

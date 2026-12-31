@@ -746,3 +746,127 @@ describe('序列放进新的副图（比较品种的「新面板」）', () => {
     expect(model.panes.map((pane) => pane.id)).toEqual(['main'])
   })
 })
+
+describe('forceOverlay 拆分与副图绘图对象（#3731）', () => {
+  const own = (id: string, make: () => StudyOutput): StudySpec => ({
+    id,
+    type: id,
+    def: { id, title: id, short: id, overlay: false, precision: 2, inputs: [], compute: make },
+  })
+
+  it('副图指标里的 forceOverlay 线并入主图缩放，副图保持独立 RSI 坐标轴不被主图价格压扁', () => {
+    const model = new ChartModel({ timeScale: { barSpacing: 10, rightOffset: 0 } })
+    model.time.setWidth(200)
+    // 主图价格在 50000 附近，副图 RSI 在 30..70 之间：差距近千倍，若混在一起 RSI 会被压成直线。
+    const highBars: Bar[] = Array.from({ length: 30 }, (_, index) => {
+      const price = 50000 + index * 10
+      return { time: index * 60_000, open: price, high: price + 5, low: price - 5, close: price, volume: 1 }
+    })
+    model.setData(highBars)
+    const rsiValues = highBars.map((_, index) => 30 + (index % 41))
+    const emaValues = highBars.map((bar) => bar.close + 500)
+    model.setStudies([
+      own('parity', () => ({
+        ...emptyOutput(),
+        plots: [
+          { key: 'rsi', title: 'RSI', kind: 'line', values: rsiValues, color: '#2962ffff' },
+          { key: 'ema', title: 'EMA', kind: 'line', values: emaValues, color: '#ff9800ff', forceOverlay: true },
+        ],
+        labels: [
+          {
+            id: 'l1',
+            index: highBars.length - 1,
+            y: highBars[highBars.length - 1].high,
+            yloc: 'price',
+            text: 'High',
+            color: '#2196f3ff',
+            textColor: '#ffffffff',
+            style: 'label_down',
+            forceOverlay: true,
+          },
+        ],
+        tables: [
+          {
+            id: 't1',
+            position: 'top_right',
+            columns: 1,
+            rows: 1,
+            forceOverlay: true,
+            cells: [
+              {
+                column: 0,
+                row: 0,
+                text: 'Last',
+                textColor: '#ffffffff',
+                backgroundColor: '#2196f3ff',
+              },
+            ],
+          },
+        ],
+      })),
+    ])
+    model.ensureStudies()
+    expect(model.panes.map((pane) => pane.id)).toEqual(['main', 'parity'])
+    model.layoutPanes(400)
+    model.fit()
+    const mainRange = model.mainPane.price.range()
+    const subRange = model.panes[1].price.range()
+    // EMA (+500) 被并进主图价格轴；副图范围严格留在 RSI 区间内，不受 50500 影响。
+    expect(mainRange.high).toBeGreaterThanOrEqual(highBars[highBars.length - 1].close + 500)
+    expect(subRange.low).toBeGreaterThanOrEqual(0)
+    expect(subRange.high).toBeLessThan(100)
+    // 读数中 forceOverlay 线按主图精度写，非 forceOverlay 线按副图精度写。
+    const [readout] = model.studyReadout(null)
+    expect(readout.pane).toBe('parity')
+    expect(readout.values.map((item) => item.key)).toEqual(['rsi', 'ema'])
+  })
+
+  it('只剩 forceOverlay 输出时收起空副图；有副图本地 table/label 时照占副图；删掉指标后全部清空', () => {
+    const model = new ChartModel({ timeScale: { barSpacing: 10, rightOffset: 0 } })
+    model.time.setWidth(200)
+    model.setData(bars)
+    model.setStudies([
+      own('forced-only', () => ({
+        ...emptyOutput(),
+        plots: [
+          {
+            key: 'ema',
+            title: 'EMA',
+            kind: 'line',
+            values: bars.map((bar) => bar.close),
+            color: '#f00',
+            forceOverlay: true,
+          },
+        ],
+        tables: [
+          {
+            id: 't1',
+            position: 'top_right',
+            columns: 1,
+            rows: 1,
+            forceOverlay: true,
+            cells: [{ column: 0, row: 0, text: 'Last', textColor: '#fff', backgroundColor: '#2196f3ff' }],
+          },
+        ],
+      })),
+      own('pane-table', () => ({
+        ...emptyOutput(),
+        tables: [
+          {
+            id: 't2',
+            position: 'bottom_left',
+            columns: 1,
+            rows: 1,
+            cells: [{ column: 0, row: 0, text: 'Sub', textColor: '#fff', backgroundColor: '#2196f3ff' }],
+          },
+        ],
+      })),
+    ])
+    model.ensureStudies()
+    expect(model.panes.map((pane) => pane.id)).toEqual(['main', 'pane-table'])
+    model.setStudies([])
+    model.ensureStudies()
+    expect(model.panes.map((pane) => pane.id)).toEqual(['main'])
+    expect(model.studyReadout(null)).toEqual([])
+  })
+})

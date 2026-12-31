@@ -1812,3 +1812,172 @@ describe('文字对齐整像素', () => {
     expect(ctx.textAlign).toBe('center')
   })
 })
+
+describe('脚本绘图对象：label.new 与 table.new（#3731）', () => {
+  it('主图与副图各自绘制 label 与 table，保留位置、颜色、边框、合并单元格与 tooltip 命中框', () => {
+    const base = frame()
+    const studyPrice = new PriceScale({
+      mode: 'normal',
+      inverted: false,
+      autoScale: true,
+      marginTop: 0.1,
+      marginBottom: 0.1,
+    })
+    studyPrice.setHeight(99)
+    studyPrice.autoFit(30, 70, 50)
+    base.price.setHeight(200)
+
+    const forcedOut: StudyOutput = {
+      plots: [
+        { key: 'ema', title: 'EMA', kind: 'line', values: [101, 102, 103], color: '#ff9800ff', forceOverlay: true },
+      ],
+      bands: [],
+      levels: [],
+      levelBands: [],
+      labels: [
+        {
+          id: 'l-main',
+          index: 2,
+          y: 100,
+          yloc: 'price',
+          text: 'High',
+          color: '#2196f3ff',
+          textColor: '#ffffffff',
+          style: 'label_down',
+          tooltip: 'Peak bar',
+          forceOverlay: true,
+        },
+      ],
+      tables: [
+        {
+          id: 't-main',
+          position: 'top_right',
+          columns: 1,
+          rows: 1,
+          frameColor: '#ccccccff',
+          frameWidth: 1,
+          forceOverlay: true,
+          cells: [
+            {
+              column: 0,
+              row: 0,
+              text: 'Last',
+              textColor: '#ffffffff',
+              backgroundColor: '#2196f3ff',
+              tooltip: 'Summary cell',
+            },
+          ],
+        },
+      ],
+    }
+
+    const subOut: StudyOutput = {
+      plots: [{ key: 'rsi', title: 'RSI', kind: 'line', values: [40, 50, 60], color: '#9a6fe0ff' }],
+      bands: [],
+      levels: [],
+      levelBands: [],
+      labels: [
+        {
+          id: 'l-sub',
+          index: 1,
+          y: 50,
+          yloc: 'price',
+          text: 'Mid',
+          color: '#4caf50ff',
+          textColor: '#ffffffff',
+          style: 'label_up',
+        },
+      ],
+      tables: [
+        {
+          id: 't-sub',
+          position: 'bottom_left',
+          columns: 2,
+          rows: 1,
+          borderColor: '#666666ff',
+          borderWidth: 1,
+          cells: [
+            {
+              column: 0,
+              row: 0,
+              columnSpan: 2,
+              text: 'SubCell',
+              textColor: '#ffffffff',
+              backgroundColor: '#333333ff',
+            },
+          ],
+        },
+      ],
+    }
+
+    const panes: PaneView[] = [
+      {
+        id: 'main',
+        top: 0,
+        height: 200,
+        price: base.price,
+        format: (value) => value.toFixed(2),
+        main: true,
+        collapsed: false,
+        studies: [{ id: 'parity', name: 'Drawing parity', output: forcedOut, visible: true }],
+      },
+      {
+        id: 'parity',
+        top: 201,
+        height: 99,
+        price: studyPrice,
+        format: (value) => formatValue(value, 2),
+        main: false,
+        collapsed: false,
+        studies: [{ id: 'parity', name: 'Drawing parity', output: subOut, visible: true }],
+      },
+    ]
+
+    const viewFrame: Frame = { ...base, panes }
+    const { ctx, calls } = recorder()
+    drawMain(ctx, viewFrame)
+
+    const texts = calls.filter((call) => call.op === 'fillText').map((call) => ({
+      text: String(call.args[0]),
+      x: Number(call.args[1]),
+      y: Number(call.args[2]),
+      fill: call.fill,
+    }))
+    const lastText = texts.find((item) => item.text === 'Last')
+    const highText = texts.find((item) => item.text === 'High')
+    const midText = texts.find((item) => item.text === 'Mid')
+    const subCellText = texts.find((item) => item.text === 'SubCell')
+    expect(lastText).toBeDefined()
+    expect(highText).toBeDefined()
+    expect(midText).toBeDefined()
+    expect(subCellText).toBeDefined()
+    // top_right 表格落在主图右半侧上方。
+    expect(lastText!.x).toBeGreaterThan(base.layout.paneWidth / 2)
+    expect(lastText!.y).toBeLessThan(100)
+    // bottom_left 表格落在副图左半侧。
+    expect(subCellText!.x).toBeLessThan(base.layout.paneWidth / 2)
+    // 单元格背景、外框、边框与 EMA/RSI 线都有绘制。
+    expect(calls.some((call) => call.op === 'fillRect' && call.fill === '#2196f3ff')).toBe(true)
+    expect(calls.some((call) => call.op === 'strokeRect' && call.stroke === '#ccccccff')).toBe(true)
+    expect(calls.some((call) => call.op === 'strokeRect' && call.stroke === '#666666ff')).toBe(true)
+    expect(calls.some((call) => call.op === 'stroke' && call.stroke === '#ff9800ff')).toBe(true)
+    expect(calls.some((call) => call.op === 'stroke' && call.stroke === '#9a6fe0ff')).toBe(true)
+
+    // tooltip 命中框包含主图标签与表格单元格。
+    const hitRec = recorder()
+    const shapes = primitiveScope(hitRec.ctx, viewFrame, panes[0]).studyShapes()
+    expect(shapes.map((item) => item.tooltip)).toEqual(expect.arrayContaining(['Peak bar', 'Summary cell']))
+
+    // 指标移除或隐藏后再画一帧：没有任何残留标签、表格或命中框。
+    const clearedPanes: PaneView[] = panes.map((pane) => ({ ...pane, studies: [] }))
+    const clearedFrame: Frame = { ...base, panes: clearedPanes }
+    const cleared = recorder()
+    drawMain(cleared.ctx, clearedFrame)
+    const clearedTexts = cleared.calls.filter((call) => call.op === 'fillText').map((call) => String(call.args[0]))
+    expect(clearedTexts).not.toContain('High')
+    expect(clearedTexts).not.toContain('Last')
+    expect(clearedTexts).not.toContain('Mid')
+    expect(clearedTexts).not.toContain('SubCell')
+    expect(primitiveScope(recorder().ctx, clearedFrame, clearedPanes[0]).studyShapes()).toEqual([])
+  })
+})

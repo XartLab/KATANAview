@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { computeStudy, hasSides, needsTrades, studyDef } from '../studies/registry'
+import { forcedStudyOutput, paneStudyOutput } from '../studies/overlay-split'
 import { studyNoteText, studyPlotTitle } from '../studies/study-labels'
 import type { StudyData, StudyDef, StudyOutput, StudyReadout, StudySpec } from '../studies/types'
 import { heikinAshi, inferPrecision, normalizeBars, prependBars, updateBarsInPlace, type UpdateKind } from './bars'
@@ -33,15 +34,18 @@ export type StudyState = {
   view: string
 }
 
-/** 指标的输出在副图上有没有东西画：线、带、水平线、水平带、背景、表格（标记、HUD 卡都画在主图上，不算）。 */
+/** 指标的输出在副图上有没有东西画：线、带、水平线、水平带、背景、表格、副图标签/网格表（强制叠到主图的不算）。 */
 export function hasPaneOutput(output: StudyOutput): boolean {
+  const pane = paneStudyOutput(output)
   return (
-    output.plots.length > 0 ||
-    output.bands.length > 0 ||
-    output.levels.length > 0 ||
-    output.levelBands.length > 0 ||
-    output.backgrounds !== undefined ||
-    output.table !== undefined
+    pane.plots.length > 0 ||
+    pane.bands.length > 0 ||
+    pane.levels.length > 0 ||
+    pane.levelBands.length > 0 ||
+    pane.backgrounds !== undefined ||
+    pane.table !== undefined ||
+    (pane.labels?.length ?? 0) > 0 ||
+    (pane.tables?.length ?? 0) > 0
   )
 }
 /**
@@ -641,9 +645,14 @@ export class ChartModel {
       range.low = Math.min(range.low, 0)
     }
     if (!mainOnly)
-      for (const state of this.studies)
-        if (state.def.overlay && state.spec.visible !== false && state.output)
-          studyExtent(state.output, from, future, range)
+      for (const state of this.studies) {
+        if (state.spec.visible === false || !state.output) continue
+        if (state.def.overlay) studyExtent(state.output, from, future, range)
+        else {
+          const forced = forcedStudyOutput(state.output)
+          if (forced) studyExtent(forced, from, future, range)
+        }
+      }
     const base = this.display[from].close
     this.prepareSeries(from, to, base)
     // 跟主序列共用主图价格轴的序列并进主图的范围；叠加轴各算各的。
@@ -679,11 +688,18 @@ export class ChartModel {
       if (!pane.study?.output || pane.study.output.table) continue
       const own: Extent = { low: Infinity, high: -Infinity }
       if (pane.study.spec.visible !== false) {
-        studyExtent(pane.study.output, from, future, own)
-        for (const level of pane.study.output.levels) {
+        const paneOutput = paneStudyOutput(pane.study.output)
+        studyExtent(paneOutput, from, future, own)
+        for (const level of paneOutput.levels) {
           if (level.fit === false) continue
           own.low = Math.min(own.low, level.value)
           own.high = Math.max(own.high, level.value)
+        }
+        for (const label of paneOutput.labels ?? []) {
+          if (label.yloc !== 'price' || label.y === null || label.y === undefined || !Number.isFinite(label.y)) continue
+          if (label.index < from || label.index > future) continue
+          own.low = Math.min(own.low, label.y)
+          own.high = Math.max(own.high, label.y)
         }
       }
       extra(pane.id, from, to, own)
@@ -770,11 +786,17 @@ export class ChartModel {
         values: output.plots.map((plot) => {
           const k = at - (plot.offset ?? 0)
           const value = plot.values[k] ?? null
+          const text =
+            value === null
+              ? '—'
+              : !state.def.overlay && plot.forceOverlay
+                ? value.toFixed(this.precision)
+                : format(value)
           return {
             key: plot.key,
             title: studyPlotTitle(this.options.localization.labels, state.def.id, plot),
             color: plot.colors?.[k] ?? plot.color,
-            text: value === null ? '—' : format(value),
+            text,
           }
         }),
       }

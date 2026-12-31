@@ -5,7 +5,8 @@ use serde_json::{Value, json};
 
 use crate::pine::compiler::program::{CompiledProgram, InputControl, InputValue, VisualOutput};
 use crate::pine::outputs::{
-    DISPLAY_PANE, LineStyle, MarkerKind, MarkerLocation, MarkerOutput, PlotOutput, PlotStyle,
+    DISPLAY_PANE, LabelOutput, LabelStyle, LineStyle, MarkerKind, MarkerLocation, MarkerOutput, PlotOutput,
+    PlotStyle, Size, TableCell, TableOutput, TextAlign, YLocation,
 };
 use crate::pine::runtime::session::Session;
 use crate::pine::strategy::broker::{Order, OrderKind};
@@ -203,7 +204,115 @@ fn marker(marker: &MarkerOutput) -> Value {
     })
 }
 
-/// 画面上的输出（不含策略）：plot、水平线、标记、填充、背景色、柱色、蜡烛，其余只给个数。
+fn size_value(size: Size) -> Value {
+    match size {
+        Size::Auto => json!("auto"),
+        Size::Tiny => json!("tiny"),
+        Size::Small => json!("small"),
+        Size::Normal => json!("normal"),
+        Size::Large => json!("large"),
+        Size::Huge => json!("huge"),
+        Size::Points(points) => json!(points),
+    }
+}
+
+fn text_align(align: TextAlign) -> &'static str {
+    match align {
+        TextAlign::Left => "left",
+        TextAlign::Center => "center",
+        TextAlign::Right => "right",
+        TextAlign::Top => "top",
+        TextAlign::Bottom => "bottom",
+    }
+}
+
+fn yloc(loc: YLocation) -> &'static str {
+    match loc {
+        YLocation::Price => "price",
+        YLocation::AboveBar => "abovebar",
+        YLocation::BelowBar => "belowbar",
+    }
+}
+
+fn label_style(style: LabelStyle) -> &'static str {
+    match style {
+        LabelStyle::None => "label.style_none",
+        LabelStyle::LabelDown => "label.style_label_down",
+        LabelStyle::LabelUp => "label.style_label_up",
+        LabelStyle::LabelLeft => "label.style_label_left",
+        LabelStyle::LabelRight => "label.style_label_right",
+        LabelStyle::LabelCenter => "label.style_label_center",
+        LabelStyle::LabelLowerLeft => "label.style_label_lower_left",
+        LabelStyle::LabelLowerRight => "label.style_label_lower_right",
+        LabelStyle::LabelUpperLeft => "label.style_label_upper_left",
+        LabelStyle::LabelUpperRight => "label.style_label_upper_right",
+        LabelStyle::Circle => "label.style_circle",
+        LabelStyle::Square => "label.style_square",
+        LabelStyle::Diamond => "label.style_diamond",
+        LabelStyle::Cross => "label.style_cross",
+        LabelStyle::Xcross => "label.style_xcross",
+        LabelStyle::Flag => "label.style_flag",
+        LabelStyle::TriangleUp => "label.style_triangleup",
+        LabelStyle::TriangleDown => "label.style_triangledown",
+        LabelStyle::ArrowUp => "label.style_arrowup",
+        LabelStyle::ArrowDown => "label.style_arrowdown",
+        LabelStyle::TextOutline => "label.style_text_outline",
+    }
+}
+
+fn label(item: &LabelOutput) -> Value {
+    json!({
+        "id": item.id,
+        "x": item.x,
+        "y": number(item.y),
+        "text": item.text,
+        "color": color_or_null(item.color),
+        "text_color": color(item.text_color),
+        "style": label_style(item.style),
+        "size": size_value(item.size),
+        "tooltip": item.tooltip,
+        "text_align": text_align(item.text_align),
+        "yloc": yloc(item.yloc),
+        "time_anchored": item.time_anchored,
+        "force_overlay": item.force_overlay,
+    })
+}
+
+fn table_cell(cell: &TableCell) -> Value {
+    json!({
+        "column": cell.column,
+        "row": cell.row,
+        "text": cell.text,
+        "text_color": color(cell.text_color),
+        "background_color": color_or_null(cell.background_color),
+        "text_size": size_value(cell.text_size),
+        "column_span": cell.column_span,
+        "row_span": cell.row_span,
+        "text_horizontal_align": text_align(cell.text_horizontal_align),
+        "text_vertical_align": text_align(cell.text_vertical_align),
+        "width": number(cell.width),
+        "height": number(cell.height),
+        "tooltip": cell.tooltip,
+    })
+}
+
+fn table(item: &TableOutput) -> Value {
+    json!({
+        "id": item.id,
+        "position": item.position.pine_name(),
+        "columns": item.columns,
+        "rows": item.rows,
+        "background_color": color_or_null(item.background_color),
+        "border_color": color_or_null(item.border_color),
+        "border_width": item.border_width,
+        "frame_color": color_or_null(item.frame_color),
+        "frame_width": item.frame_width,
+        "cells": item.cells.iter().map(table_cell).collect::<Vec<_>>(),
+        "force_overlay": item.force_overlay,
+    })
+}
+
+/// 画面上的输出（不含策略）：plot、水平线、标记、填充、背景色、柱色、蜡烛、标签、表格，其余只给个数。
 pub fn visual(session: &Session, output: &VisualOutput) -> Value {
     let bars = output.bar_count;
     // plot 的 offset 不在这里套：往后挪出最后一根的那一段（一目均衡表的云）要画到未来，交回原值与 offset，由宿主挪。
@@ -242,8 +351,27 @@ pub fn visual(session: &Session, output: &VisualOutput) -> Value {
                     None => Value::Null,
                 })
                 .collect();
-            json!({ "id": c.id, "title": c.title, "bar_style": c.bar_style, "shown": c.display & DISPLAY_PANE != 0, "bars": bars_json })
+            json!({
+                "id": c.id,
+                "title": c.title,
+                "bar_style": c.bar_style,
+                "shown": c.display & DISPLAY_PANE != 0,
+                "force_overlay": c.force_overlay,
+                "bars": bars_json,
+            })
         })
+        .collect();
+    let labels: Vec<Value> = output
+        .labels
+        .iter()
+        .filter(|item| item.is_complete())
+        .map(label)
+        .collect();
+    let tables: Vec<Value> = output
+        .tables
+        .iter()
+        .filter(|item| item.columns > 0 && item.rows > 0)
+        .map(table)
         .collect();
     json!({
         "overlay": output.overlay,
@@ -255,12 +383,14 @@ pub fn visual(session: &Session, output: &VisualOutput) -> Value {
         "backgrounds": colors(&output.backgrounds),
         "bar_colors": colors(&output.bar_colors),
         "candles": candles,
-        // 还没接到图上的输出：线、标签、框、表格、箭头、折线、线填充，宿主据此告诉用户有几个没画出来。
+        "labels": labels,
+        "tables": tables,
+        // 还没接到图上的输出：线、框、箭头、折线、线填充（labels 与 tables 已输出，记为 0）。
         "unrendered": {
             "lines": output.lines.len(),
-            "labels": output.labels.len(),
+            "labels": 0,
             "boxes": output.boxes.len(),
-            "tables": output.tables.len(),
+            "tables": 0,
             "arrows": output.arrows.len(),
             "polylines": output.polylines.len(),
             "linefills": output.linefills.len(),

@@ -16,6 +16,7 @@ import {
 import { labelBand, paintValueLabels, placeSecondaryLabels, placeValueLabels } from './price-labels'
 import { drawPrimitives } from './primitive-layer'
 import { drawSeries, drawVolume } from './series'
+import { drawStudyGridTables, drawStudyLabels } from './study-drawings'
 import { drawMarks, drawRects, edgeLabels } from './study-marks'
 import { drawProfiles } from './study-profiles'
 import { drawStudy, drawStudyBackground } from './study-plots'
@@ -93,6 +94,8 @@ export function drawMain(ctx: Ctx, frame: Frame) {
     for (const study of pane.studies) if (study.visible) drawStudy(ctx, view, study.output)
     if (pane.main) drawMarks(ctx, view, marks, extent)
     if (!options.limitBoard) drawLastLine()
+    drawStudyLabels(ctx, view, pane.studies, pane.main)
+    drawStudyGridTables(ctx, view, pane.studies, pane.main)
     drawPrimitives(ctx, frame, pane, 'normal')
     ctx.restore()
   })

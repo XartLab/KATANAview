@@ -263,3 +263,183 @@ pub unsafe extern "C" fn pine_session_stats(
     std::mem::forget(out);
     pointer
 }
+
+#[cfg(test)]
+mod tests {
+    use super::run_json;
+    use serde_json::Value;
+
+    fn sample_bars(count: usize) -> Vec<f64> {
+        let mut out = Vec::with_capacity(count * 6);
+        let mut close = 100.0_f64;
+        for i in 0..count {
+            let open = close;
+            let delta = ((i as f64 * 0.7).sin() * 2.5) + 0.4;
+            close = (open + delta).max(10.0);
+            let high = open.max(close) + 1.5;
+            let low = open.min(close) - 1.2;
+            let time = 1_700_000_000_000.0 + (i as f64) * 60_000.0;
+            out.extend_from_slice(&[time, open, high, low, close, 100.0 + i as f64]);
+        }
+        out
+    }
+
+    fn expected_rsi(closes: &[f64], length: usize) -> Vec<Option<f64>> {
+        let mut out = vec![None; closes.len()];
+        let mut gain = 0.0;
+        let mut loss = 0.0;
+        for i in 1..closes.len() {
+            let change = closes[i] - closes[i - 1];
+            let up = change.max(0.0);
+            let down = (-change).max(0.0);
+            if i <= length {
+                gain += up / length as f64;
+                loss += down / length as f64;
+            } else {
+                gain = (gain * (length as f64 - 1.0) + up) / length as f64;
+                loss = (loss * (length as f64 - 1.0) + down) / length as f64;
+            }
+            if i >= length {
+                out[i] = Some(if loss == 0.0 { 100.0 } else { 100.0 - 100.0 / (1.0 + gain / loss) });
+            }
+        }
+        out
+    }
+
+    fn expected_ema(closes: &[f64], length: usize) -> Vec<Option<f64>> {
+        let mut out = vec![None; closes.len()];
+        if closes.len() < length {
+            return out;
+        }
+        let alpha = 2.0 / (length as f64 + 1.0);
+        let mut ema: f64 = closes[..length].iter().sum::<f64>() / length as f64;
+        out[length - 1] = Some(ema);
+        for i in length..closes.len() {
+            ema = alpha * closes[i] + (1.0 - alpha) * ema;
+            out[i] = Some(ema);
+        }
+        out
+    }
+
+    #[test]
+    fn issue_3731_repro_serializes_force_overlay_plots_labels_and_tables() {
+        let source = r#"//@version=6
+indicator("Drawing parity")
+plot(ta.rsi(close, 14))
+plot(ta.ema(close, 20), force_overlay=true)
+var t = table.new(position.top_right, 1, 1, force_overlay=true)
+if barstate.islast
+    table.cell(t, 0, 0, "Last", bgcolor=color.blue)
+    label.new(bar_index, high, "High", force_overlay=true)
+"#;
+        let bars = sample_bars(40);
+        let closes: Vec<f64> = bars.chunks_exact(6).map(|b| b[4]).collect();
+        let last_high = bars.chunks_exact(6).last().unwrap()[2];
+
+        let raw = run_json(source, "TESTUSDT", &bars, 60_000.0, 0.01, "{}", "[]", false, "");
+        let json: Value = serde_json::from_str(&raw).expect("valid JSON");
+        assert_eq!(json["ok"], true);
+        assert_eq!(json["overlay"], false);
+
+        let plots = json["plots"].as_array().expect("plots array");
+        assert_eq!(plots.len(), 2);
+        assert_eq!(plots[0]["force_overlay"], false);
+        assert_eq!(plots[1]["force_overlay"], true);
+
+        let want_rsi = expected_rsi(&closes, 14);
+        let got_rsi = plots[0]["values"].as_array().unwrap();
+        for (i, want) in want_rsi.iter().enumerate() {
+            match want {
+                Some(expected) => {
+                    let actual = got_rsi[i].as_f64().expect("finite rsi");
+                    assert!((actual - expected).abs() < 1e-9, "rsi mismatch at bar {i}: {actual} vs {expected}");
+                }
+                None => assert!(got_rsi[i].is_null(), "expected null rsi at bar {i}"),
+            }
+        }
+
+        let want_ema = expected_ema(&closes, 20);
+        let got_ema = plots[1]["values"].as_array().unwrap();
+        for (i, want) in want_ema.iter().enumerate() {
+            match want {
+                Some(expected) => {
+                    let actual = got_ema[i].as_f64().expect("finite ema");
+                    assert!((actual - expected).abs() < 1e-9, "ema mismatch at bar {i}: {actual} vs {expected}");
+                }
+                None => assert!(got_ema[i].is_null(), "expected null ema at bar {i}"),
+            }
+        }
+
+        let labels = json["labels"].as_array().expect("labels array");
+        assert_eq!(labels.len(), 1);
+        assert_eq!(labels[0]["x"], 39);
+        assert!((labels[0]["y"].as_f64().unwrap() - last_high).abs() < 1e-9);
+        assert_eq!(labels[0]["text"], "High");
+        assert_eq!(labels[0]["force_overlay"], true);
+        assert_eq!(labels[0]["yloc"], "price");
+        assert_eq!(labels[0]["style"], "label.style_label_down");
+
+        let tables = json["tables"].as_array().expect("tables array");
+        assert_eq!(tables.len(), 1);
+        assert_eq!(tables[0]["position"], "position.top_right");
+        assert_eq!(tables[0]["columns"], 1);
+        assert_eq!(tables[0]["rows"], 1);
+        assert_eq!(tables[0]["force_overlay"], true);
+        let cells = tables[0]["cells"].as_array().expect("cells array");
+        assert_eq!(cells.len(), 1);
+        assert_eq!(cells[0]["column"], 0);
+        assert_eq!(cells[0]["row"], 0);
+        assert_eq!(cells[0]["text"], "Last");
+        assert_eq!(cells[0]["background_color"], "#2196f3ff");
+
+        assert_eq!(json["unrendered"]["labels"], 0);
+        assert_eq!(json["unrendered"]["tables"], 0);
+    }
+
+    #[test]
+    fn serializes_pane_local_labels_tables_spans_and_skips_incomplete_labels() {
+        let source = r#"//@version=6
+indicator("Pane drawings")
+plot(ta.rsi(close, 14))
+var tbl = table.new(position.bottom_left, 2, 2, bgcolor=color.black, border_color=color.gray, border_width=1, frame_color=color.white, frame_width=2)
+if barstate.islast
+    table.cell(tbl, 0, 0, "Header", text_color=color.white, bgcolor=color.blue, text_halign=text.align_left, text_size=size.small, tooltip="Tip")
+    table.merge_cells(tbl, 0, 0, 1, 0)
+    table.cell(tbl, 0, 1, "A")
+    table.cell(tbl, 1, 1, "B")
+    label.new(bar_index, 50.0, "Mid", style=label.style_label_up, color=color.green, textcolor=color.white, size=size.large, textalign=text.align_right, tooltip="Pane tip")
+    label.new(time, high, "Timed", xloc=xloc.bar_time, yloc=yloc.abovebar, force_overlay=true)
+    label.new(bar_index, na, "Hidden")
+"#;
+        let bars = sample_bars(25);
+        let raw = run_json(source, "TESTUSDT", &bars, 60_000.0, 0.01, "{}", "[]", false, "");
+        let json: Value = serde_json::from_str(&raw).expect("valid JSON");
+        assert_eq!(json["ok"], true);
+
+        let labels = json["labels"].as_array().expect("labels array");
+        assert_eq!(labels.len(), 2, "incomplete na-price label must be omitted");
+        assert_eq!(labels[0]["force_overlay"], false);
+        assert_eq!(labels[0]["style"], "label.style_label_up");
+        assert_eq!(labels[0]["size"], "large");
+        assert_eq!(labels[0]["text_align"], "right");
+        assert_eq!(labels[0]["tooltip"], "Pane tip");
+        assert_eq!(labels[1]["x"], 24);
+        assert_eq!(labels[1]["yloc"], "abovebar");
+        assert_eq!(labels[1]["time_anchored"], true);
+        assert_eq!(labels[1]["force_overlay"], true);
+
+        let tables = json["tables"].as_array().expect("tables array");
+        assert_eq!(tables.len(), 1);
+        assert_eq!(tables[0]["position"], "position.bottom_left");
+        assert_eq!(tables[0]["force_overlay"], false);
+        assert_eq!(tables[0]["border_width"], 1);
+        assert_eq!(tables[0]["frame_width"], 2);
+        let cells = tables[0]["cells"].as_array().unwrap();
+        let header = cells.iter().find(|c| c["column"] == 0 && c["row"] == 0).unwrap();
+        assert_eq!(header["column_span"], 2);
+        assert_eq!(header["row_span"], 1);
+        assert_eq!(header["text_horizontal_align"], "left");
+        assert_eq!(header["text_size"], "small");
+        assert_eq!(header["tooltip"], "Tip");
+    }
+}

@@ -5,6 +5,7 @@ import { wickWidth } from './candle-geometry'
 import { px, type Ctx } from './canvas'
 import { scoped, visibleExtent, type Frame, type PaneView } from './frame'
 import { localText } from '../studies/study-labels'
+import { studyDrawingBoxes } from './study-drawings'
 import { bubbleBoxes, lineBoxes, shapeBoxes } from './study-marks'
 
 // 可画层的调度：按窗格、按叠放层调各个可画层的 draw，给它们窗格里的视图（PrimitiveScope）。
@@ -67,6 +68,7 @@ function studyShapes(ctx: Ctx, frame: Frame, pane: PaneView): StudyShapeBox[] {
       ...(shape.value === undefined ? {} : { value: shape.value }),
     })
   }
+  out.push(...studyDrawingBoxes(ctx, scoped(frame, pane), pane))
   return out
 }
 

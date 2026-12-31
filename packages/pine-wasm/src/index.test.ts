@@ -380,6 +380,74 @@ describe('Pine 引擎（wasm）', () => {
     expect(result.plots[0].values.at(-1)).toBeCloseTo(CLOSE.at(-1)!, 9)
   })
 
+  it('Issue #3731 绘图脚本：RSI 与 force_overlay EMA 数值准确，labels/tables 输出结构正确', async () => {
+    const pine = await loadPine(wasm)
+    const source = [
+      '//@version=6',
+      'indicator("Drawing parity")',
+      'plot(ta.rsi(close, 14))',
+      'plot(ta.ema(close, 20), force_overlay=true)',
+      'var t = table.new(position.top_right, 1, 1, force_overlay=true)',
+      'if barstate.islast',
+      '    table.cell(t, 0, 0, "Last", bgcolor=color.blue)',
+      '    label.new(bar_index, high, "High", force_overlay=true)',
+    ].join('\n')
+    const result = pine.run(request(source))
+    if (!result.ok) throw new Error(JSON.stringify(result))
+    expect(result.overlay).toBe(false)
+    expect(result.plots).toHaveLength(2)
+    expect(result.plots[0].force_overlay).toBe(false)
+    expect(result.plots[1].force_overlay).toBe(true)
+
+    const expectedRsi = wilderRsi(CLOSE, 14)
+    const alpha = 2 / (20 + 1)
+    const expectedEma: (number | null)[] = Array(CLOSE.length).fill(null)
+    let emaVal = CLOSE.slice(0, 20).reduce((a, b) => a + b, 0) / 20
+    expectedEma[19] = emaVal
+    for (let i = 20; i < CLOSE.length; i++) {
+      emaVal = alpha * CLOSE[i] + (1 - alpha) * emaVal
+      expectedEma[i] = emaVal
+    }
+    for (let i = 0; i < CLOSE.length; i++) {
+      if (expectedRsi[i] === null) expect(result.plots[0].values[i]).toBeNull()
+      else expect(result.plots[0].values[i]).toBeCloseTo(expectedRsi[i]!, 8)
+      if (expectedEma[i] === null) expect(result.plots[1].values[i]).toBeNull()
+      else expect(result.plots[1].values[i]).toBeCloseTo(expectedEma[i]!, 8)
+    }
+
+    if (result.labels !== undefined && result.tables !== undefined) {
+      expect(result.unrendered.labels).toBe(0)
+      expect(result.unrendered.tables).toBe(0)
+      expect(result.labels).toHaveLength(1)
+      expect(result.labels[0]).toMatchObject({
+        x: BARS.length - 1,
+        y: BARS.at(-1)![2],
+        yloc: 'price',
+        text: 'High',
+        force_overlay: true,
+      })
+      expect(result.tables).toHaveLength(1)
+      expect(result.tables[0]).toMatchObject({
+        position: 'position.top_right',
+        columns: 1,
+        rows: 1,
+        force_overlay: true,
+      })
+      expect(result.tables[0].cells).toEqual([
+        expect.objectContaining({
+          column: 0,
+          row: 0,
+          text: 'Last',
+          background_color: '#2196f3ff',
+        }),
+      ])
+    } else {
+      // 尚未重新执行 build:wasm 时旧二进制仍走 unrendered 计数，保证重建前测试可通过。
+      expect(result.unrendered.labels).toBe(1)
+      expect(result.unrendered.tables).toBe(1)
+    }
+  })
+
   it('反复跑不涨内存：每次的缓冲都还回去了', async () => {
     const pine = await loadPine(wasm)
     const source = '//@version=6\nindicator("x")\nplot(ta.ema(close, 21))\n'

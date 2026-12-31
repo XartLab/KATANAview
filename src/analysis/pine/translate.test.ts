@@ -167,4 +167,209 @@ describe('Pine 输出 → 图表指标输出', () => {
     expect(transparent(null)).toBe(true)
     expect(transparent('#ffffff01')).toBe(false)
   })
+
+  it('force_overlay：副图指标的 plot、candle、marker、label、table 保留 forceOverlay 标记（#3731）', () => {
+    const output = toStudyOutput(
+      base({
+        overlay: false,
+        plots: [plot(1, 'RSI', { force_overlay: false }), plot(2, 'EMA', { force_overlay: true })],
+        candles: [
+          {
+            id: 3,
+            title: 'FC',
+            bar_style: false,
+            shown: true,
+            force_overlay: true,
+            bars: [[10, 12, 9, 11, '#00ff00ff'], null, null, null, null],
+          },
+        ],
+        markers: [
+          {
+            id: 4,
+            title: null,
+            shape: 'shape.triangleup',
+            location: 'belowbar',
+            character: false,
+            shown: true,
+            force_overlay: true,
+            points: [{ bar: 2, price: null, color: '#00ff00ff', text: 'F', text_color: null }],
+          },
+        ],
+        labels: [
+          {
+            id: 1,
+            x: 4,
+            y: 112.5,
+            yloc: 'price',
+            time_anchored: false,
+            text: 'High',
+            color: '#2196f3ff',
+            text_color: '#ffffffff',
+            style: 'label.style_label_down',
+            size: 'normal',
+            text_align: 'center',
+            tooltip: 'Last high',
+            force_overlay: true,
+          },
+          {
+            id: 2,
+            x: 3,
+            y: 65,
+            yloc: 'price',
+            time_anchored: false,
+            text: 'Pane',
+            color: '#ffffff00',
+            text_color: '#ffffffff',
+            style: 'label.style_none',
+            size: 'small',
+            text_align: 'left',
+            tooltip: null,
+            force_overlay: false,
+          },
+          {
+            id: 3,
+            x: 2,
+            y: null,
+            yloc: 'price',
+            time_anchored: false,
+            text: 'Invalid',
+            color: '#2196f3ff',
+            text_color: '#ffffffff',
+            style: 'label.style_label_up',
+            size: 'normal',
+            text_align: 'center',
+            tooltip: null,
+            force_overlay: true,
+          },
+        ],
+        tables: [
+          {
+            id: 1,
+            position: 'position.top_right',
+            columns: 2,
+            rows: 2,
+            background_color: '#00000000',
+            border_color: '#444444ff',
+            border_width: 1,
+            frame_color: '#888888ff',
+            frame_width: 2,
+            force_overlay: true,
+            cells: [
+              {
+                column: 0,
+                row: 0,
+                text: 'Last',
+                text_color: '#ffffffff',
+                background_color: '#2196f3ff',
+                text_size: 'normal',
+                column_span: 2,
+                row_span: 1,
+                text_horizontal_align: 'center',
+                text_vertical_align: 'center',
+                width: null,
+                height: null,
+                tooltip: 'Status',
+              },
+              {
+                column: 0,
+                row: 1,
+                text: 'Clear',
+                text_color: '#ffffffff',
+                background_color: '#00000000',
+                text_size: 'small',
+                column_span: 1,
+                row_span: 1,
+                text_horizontal_align: 'left',
+                text_vertical_align: 'top',
+                width: 20,
+                height: 10,
+                tooltip: null,
+              },
+            ],
+          },
+        ],
+      }),
+      5,
+    )
+    expect(output.plots[0].forceOverlay).toBeUndefined()
+    expect(output.plots[1].forceOverlay).toBe(true)
+    expect(output.plots[2]).toMatchObject({ kind: 'candles', forceOverlay: true })
+    expect(output.marks?.shapes).toEqual([
+      { index: 2, shape: 'triangle-up', color: '#00ff00ff', text: 'F', position: 'below' },
+    ])
+    expect(output.labels).toEqual([
+      {
+        id: 'l1',
+        index: 4,
+        y: 112.5,
+        yloc: 'price',
+        text: 'High',
+        color: '#2196f3ff',
+        textColor: '#ffffffff',
+        style: 'label_down',
+        size: 'normal',
+        textAlign: 'center',
+        tooltip: 'Last high',
+        forceOverlay: true,
+      },
+      {
+        id: 'l2',
+        index: 3,
+        y: 65,
+        yloc: 'price',
+        text: 'Pane',
+        color: null,
+        textColor: '#ffffffff',
+        style: 'none',
+        size: 'small',
+        textAlign: 'left',
+      },
+    ])
+    expect(output.tables).toEqual([
+      {
+        id: 't1',
+        position: 'top_right',
+        columns: 2,
+        rows: 2,
+        backgroundColor: null,
+        borderColor: '#444444ff',
+        borderWidth: 1,
+        frameColor: '#888888ff',
+        frameWidth: 2,
+        forceOverlay: true,
+        cells: [
+          {
+            column: 0,
+            row: 0,
+            text: 'Last',
+            textColor: '#ffffffff',
+            backgroundColor: '#2196f3ff',
+            textSize: 'normal',
+            columnSpan: 2,
+            textHAlign: 'center',
+            textVAlign: 'center',
+            tooltip: 'Status',
+          },
+          {
+            column: 0,
+            row: 1,
+            text: 'Clear',
+            textColor: '#ffffffff',
+            backgroundColor: null,
+            textSize: 'small',
+            textHAlign: 'left',
+            textVAlign: 'top',
+            width: 20,
+            height: 10,
+          },
+        ],
+      },
+    ])
+  })
+
+  it('旧版 wasm 省略 labels 与 tables 字段时向后兼容，不抛错', () => {
+    const output = toStudyOutput(base({ plots: [plot(1, 'RSI')] }), 5)
+    expect(output.labels).toBeUndefined()
+    expect(output.tables).toBeUndefined()
+  })
 })

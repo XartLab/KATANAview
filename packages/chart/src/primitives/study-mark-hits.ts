@@ -22,6 +22,7 @@ export function studyMarkHitsPrimitives(): ChartPrimitive[] {
     draw(scope) {
       boxes = scope.studyShapes()
       bars = scope.bars
+      if (hovered !== null && !find(hovered)) hovered = null
     },
     hitTest(x, y) {
       // 后画的在上面：从后往前找。

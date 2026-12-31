@@ -40,6 +40,7 @@ import {
 import { drawMain } from '../render/main-layer'
 import { drawOverlay } from '../render/overlay-layer'
 import { axisWidthFor, pillFont, studyLabelName } from '../render/price-labels'
+import { forcedStudyOutput, paneStudyOutput } from '../studies/overlay-split'
 import { localizeOutput } from '../studies/study-labels'
 import { emptyOutput, type StudyInputsEvent } from '../studies/types'
 import { paneCursor } from './cursors'
@@ -340,27 +341,53 @@ export function createChartView(container: HTMLElement, model: ChartModel): Char
   }
 
   function paneViews(): PaneView[] {
-    return model.panes.map((pane) => ({
-      id: pane.id,
-      top: pane.box.top,
-      height: pane.box.height,
-      price: pane.price,
-      format: model.paneFormat(pane),
-      main: pane === model.mainPane,
-      collapsed: pane.collapsed,
-      // 主图这一格：叠加的指标，加上不占副图的（#1123，只在主图打标记的），它们的标记与图例都在主图。
-      studies: (pane.study
-        ? [pane.study]
+    const labels = model.options.localization.labels
+    return model.panes.map((pane) => {
+      const studies: PaneView['studies'] = pane.study
+        ? [
+            {
+              id: pane.study.spec.id,
+              name: pane.study.def.short,
+              output: localizeOutput(labels, paneStudyOutput(pane.study.output ?? emptyOutput())),
+              visible: pane.study.spec.visible !== false,
+            },
+          ]
         : pane.series
           ? []
-          : model.studies.filter((state) => !model.studyOwnsPane(state))
-      ).map((state) => ({
-        id: state.spec.id,
-        name: state.def.short,
-        output: localizeOutput(model.options.localization.labels, state.output ?? emptyOutput()),
-        visible: state.spec.visible !== false,
-      })),
-    }))
+          : model.studies.flatMap((state) => {
+              const raw = state.output ?? emptyOutput()
+              if (!model.studyOwnsPane(state))
+                return [
+                  {
+                    id: state.spec.id,
+                    name: state.def.short,
+                    output: localizeOutput(labels, raw),
+                    visible: state.spec.visible !== false,
+                  },
+                ]
+              const forced = forcedStudyOutput(raw)
+              return forced
+                ? [
+                    {
+                      id: state.spec.id,
+                      name: state.def.short,
+                      output: forced,
+                      visible: state.spec.visible !== false,
+                    },
+                  ]
+                : []
+            })
+      return {
+        id: pane.id,
+        top: pane.box.top,
+        height: pane.box.height,
+        price: pane.price,
+        format: model.paneFormat(pane),
+        main: pane === model.mainPane,
+        collapsed: pane.collapsed,
+        studies,
+      }
+    })
   }
 
   /** 加上的序列这一帧怎么画（点与最新值在 model.fit 里算好了）。蜡烛、美国线的标签按最后一根的涨跌上色，线、面积用序列的颜色。 */
