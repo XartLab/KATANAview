@@ -9,7 +9,7 @@ import { readWebParams, webParamsText } from '../../analysis/web-page'
 import { formatMonthDayMinute } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { Button } from '../../ui/Button'
-import { LoadingBoundary } from '../../ui/LoadingBoundary'
+import { OrbitLoadingBoundary } from '../../ui/OrbitLoadingBoundary'
 import { usePanelHost } from '../kit/host'
 import { PanelState } from '../kit/PanelState'
 import type { PanelContext } from '../kit/types'
@@ -132,7 +132,7 @@ export function PageBody({ ctx }: { ctx: PanelContext }) {
     })
   return (
     <div className="kc-upage-panel">
-      <LoadingBoundary label={t`正在载入自建页面`} what={t`自建页面`} fill>
+      <OrbitLoadingBoundary label={t`正在载入自建页面`} what={t`自建页面`} fill>
         <UserPageView
           definition={page.definition}
           connections={connections}
@@ -142,7 +142,7 @@ export function PageBody({ ctx }: { ctx: PanelContext }) {
           onFieldIssues={fail}
           onConnect={() => openDialog.current({ type: 'connections' })}
         />
-      </LoadingBoundary>
+      </OrbitLoadingBoundary>
     </div>
   )
 }
