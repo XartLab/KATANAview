@@ -2,6 +2,7 @@
 import { useSelector } from '@tanstack/react-store'
 import { useEffect, useEffectEvent, useState } from 'react'
 import { openSourceIds } from '../../connections/connect/connection'
+import { archivedTrades } from '../../connections/sources/trade-prices'
 import { useServiceSources } from '../../connections/sources/data-sources'
 import { liveSourceFor } from '../../connections/sources/sources'
 import { usePanelHost } from '../kit/host'
@@ -21,7 +22,7 @@ const DAY_MS = 86_400_000
 export type DayClosesState =
   | { state: 'none' }
   | { state: 'pending'; reason: Exclude<ResolvedSymbol['state'], 'ready' | 'idle'> | 'loading'; message?: string }
-  | { state: 'ready'; closes: DayBar[] }
+  | { state: 'ready'; closes: DayBar[]; archived?: boolean }
 
 const limitOf = (from: number, to: number) => Math.min(MAX_BARS, Math.ceil((to - from) / DAY_MS) + 10)
 const messageOf = (error: unknown) => (error instanceof Error ? error.message : String(error))
@@ -82,12 +83,14 @@ export function useManyDayCloses(
   from: number,
   to: number,
   refresh: string,
+  interval: 'D' | 'M5' = 'D',
+  archiveFrom?: number,
 ): ReadonlyMap<string, DayClosesState> {
   const host = usePanelHost()
   const connections = useSelector(host.store, (state) => openSourceIds(state.prefs.connections))
   useServiceSources()
   const sources = symbols.map((symbol) => liveSourceFor(symbol, connections))
-  const key = `${symbols.join(',')} ${refresh} ${sources.map((source) => source?.id ?? '-').join(',')}`
+  const key = `${archiveFrom} ${interval} ${symbols.join(',')} ${refresh} ${sources.map((source) => source?.id ?? '-').join(',')}`
   const [loaded, setLoaded] = useState<{ key: string; values: Map<string, DayClosesState> } | null>(null)
   const current = useEffectEvent(() => ({ from, to, symbols, sources }))
   useEffect(() => {
@@ -97,15 +100,73 @@ export function useManyDayCloses(
     void Promise.all(
       symbols.map(async (symbol, index) => {
         const source = sources[index]
-        if (!source) {
+        if (!source && interval !== 'M5') {
           values.set(symbol, { state: 'pending', reason: 'offline' })
           return
         }
         try {
-          const bars = await source
-            .feed()
-            .getBars({ symbol, interval: 'D', start: from, end: to, limit: limitOf(from, to), signal: abort.signal })
-          values.set(symbol, { state: 'ready', closes: dayCloses(bars, symbol, true) })
+          const bars =
+            (await source
+              ?.feed()
+              .getBars({
+                symbol,
+                interval,
+                start: from,
+                end: to,
+                limit: interval === 'D' ? limitOf(from, to) : MAX_BARS,
+                signal: abort.signal,
+              })
+              .catch((error) => {
+                if (interval === 'D' || abort.signal.aborted) throw error
+                return []
+              })) ?? []
+          if (
+            interval === 'M5' &&
+            archiveFrom !== undefined &&
+            !bars.some((b) => b.time + 300000 >= archiveFrom && b.time + 300000 <= to && b.close > 0)
+          ) {
+            const page = await archivedTrades(
+              { instrument: symbol, start: Math.max(from, archiveFrom - 300000), end: to },
+              abort.signal,
+            )
+            if (page && page !== 'limit') {
+              const grouped = new Map<number, DayBar>()
+              for (const t of page.trades.sort((a, b) => a.time - b.time)) {
+                const open = Math.floor(t.time / 300000) * 300000,
+                  end = open + 300000
+                if (end > to) continue
+                const row = grouped.get(open)
+                grouped.set(open, {
+                  day: new Date(open).toISOString().slice(0, 10),
+                  open,
+                  end,
+                  settleAt: end,
+                  close: String(t.price),
+                  high: String(Math.max(t.price, Number(row?.high ?? t.price))),
+                  low: String(Math.min(t.price, Number(row?.low ?? t.price))),
+                })
+              }
+              values.set(symbol, { state: 'ready', closes: [...grouped.values()], archived: true })
+              return
+            }
+          }
+          values.set(symbol, {
+            state: 'ready',
+            closes:
+              interval === 'D'
+                ? dayCloses(bars, symbol, true)
+                : bars
+                    .filter((b) => b.close > 0 && Number.isFinite(b.close) && b.time + 300000 <= to)
+                    .map((b) => ({
+                      day: new Date(b.time).toISOString().slice(0, 10),
+                      open: b.time,
+                      end: b.time + 300000,
+                      settleAt: b.time + 300000,
+                      close: String(b.close),
+                      high: String(b.high),
+                      low: String(b.low),
+                    })),
+          })
         } catch (error) {
           values.set(symbol, { state: 'pending', reason: 'failed', message: messageOf(error) })
         }
@@ -114,11 +175,14 @@ export function useManyDayCloses(
       if (!abort.signal.aborted) setLoaded({ key, values })
     })
     return () => abort.abort()
-  }, [key])
+  }, [key, interval, archiveFrom])
   if (loaded?.key === key) return loaded.values
   // 重取期间先留着上一次的（曲线不闪），没取过的写「取数中」
   const pending = new Map<string, DayClosesState>()
   for (const symbol of symbols)
-    pending.set(symbol, loaded?.values.get(symbol) ?? { state: 'pending', reason: 'loading' })
+    pending.set(
+      symbol,
+      (interval === 'D' ? loaded?.values.get(symbol) : undefined) ?? { state: 'pending', reason: 'loading' },
+    )
   return pending
 }

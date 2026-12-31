@@ -113,6 +113,11 @@ export function valueTicks(low: number, high: number): number[] {
   return ticks
 }
 
+function tradingTicks(points: readonly EquityCurvePoint[], plot: number, zone: TimeZoneMode) {
+  const marks = new TimeMarks()
+  marks.sync(points, zone, '24', intlLocale())
+  return marks.ticks(0, points.length - 1, (TICK_GAP * Math.max(1, points.length - 1)) / plot)
+}
 export function EquityCurve({
   points,
   title,
@@ -121,6 +126,7 @@ export function EquityCurve({
   axis,
   label,
   zone,
+  tradingTime = false,
   references = [],
   settings,
   onInspectTime,
@@ -138,6 +144,7 @@ export function EquityCurve({
   drawdownNote?: string
   /** 一开始就关掉的对照线 id。 */
   defaultHidden?: readonly string[]
+  tradingTime?: boolean
   select?: EquityCurveSelect
   points: readonly EquityCurvePoint[]
   /** 标题：一行只写名字，后面跟图例（组件卡 EquityCurve）。 */
@@ -221,8 +228,11 @@ export function EquityCurve({
   const plot = Math.max(40, width - left - right)
   const start = points[0].time
   const end = last.time
-  const x = (index: number) => timeX(points[index].time, start, end, left, plot)
-  const ticksX = timeTicks(start, end, plot, zone)
+  const x = (index: number) =>
+    tradingTime ? timeX(index, 0, count - 1, left, plot) : timeX(points[index].time, start, end, left, plot)
+  const slots = new Map(points.map((p, i) => [p.time, i]))
+  const coordinate = (t: number) => (tradingTime && slots.has(t) ? x(slots.get(t)!) : timeX(t, start, end, left, plot))
+  const ticksX = tradingTime ? tradingTicks(points, plot, zone) : timeTicks(start, end, plot, zone)
   const yEquity = (value: number) => TOP + (1 - (value - low) / (high - low)) * equityHeight
   const zero = TOP + equityHeight + GAP
   const yDrawdown = (value: number) => (deepest === 0 ? zero : zero + (value / deepest) * drawdownHeight)
@@ -261,7 +271,10 @@ export function EquityCurve({
       if (Math.abs(x(index) - at) <= Math.abs(x(nearest) - at)) nearest = index
     return nearest
   }
-  const timeAt = (at: number) => start + (Math.min(Math.max(at, left), left + plot) - left) * ((end - start) / plot)
+  const timeAt = (at: number) =>
+    tradingTime
+      ? points[nearestTo(at)].time
+      : start + (Math.min(Math.max(at, left), left + plot) - left) * ((end - start) / plot)
   const move = (event: React.PointerEvent<SVGRectElement>) => {
     const at = plotX(event)
     setHover(nearestTo(at))
@@ -298,8 +311,8 @@ export function EquityCurve({
     ? { x1: Math.min(drag.from, drag.to), x2: Math.max(drag.from, drag.to) }
     : select?.range
       ? {
-          x1: timeX(select.range.from, start, end, left, plot),
-          x2: timeX(select.range.to, start, end, left, plot),
+          x1: coordinate(select.range.from),
+          x2: coordinate(select.range.to),
         }
       : null
   const shownX = hover === null ? 0 : x(index)
@@ -398,7 +411,7 @@ export function EquityCurve({
             </text>
           )}
           {ticksX.map((tick) => (
-            <text key={tick.time} x={timeX(tick.time, start, end, left, plot)} y={height - 10} textAnchor="middle">
+            <text key={tick.time} x={coordinate(tick.time)} y={height - 10} textAnchor="middle">
               {tick.label}
             </text>
           ))}
