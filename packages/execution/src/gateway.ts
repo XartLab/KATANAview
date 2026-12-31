@@ -1129,36 +1129,36 @@ export function createGateway(deps: GatewayDeps) {
     const adapterWrite = ledger.claimAdapter(adapter)
     adapterWriters.set(adapter, adapterWrite)
     return {
-    ledger,
-    write: adapterWrite,
-    clock: deps.clock,
-    ensureSpec: (instrument) => ensureSpec(instrument, saved),
-    transaction: (run) => {
-      try {
-        return transaction(run)
-      } catch (error) {
-        // 这个事务里新写的品种规格跟着回滚了，缓存里的不能再用
-        specCache.clear()
-        throw error
-      }
-    },
-    now: () => wallNow(),
-    log,
-    followUp: (fills, first) => reportFollowUp(fills, first),
-    updated: () => attempt('replace entry', settleReplacements),
-    changed: () => {
-      reconcileAmendments()
-      if (reportFollowUp()) followUps()
-      else if (adapter === 'okx') sweepVenueExits()
-      attempt('notify', bump)
-    },
-    // OKX 把括号单的止盈止损挂成同一项算法单（共用一个客户端号，#2332）；QMT 的子单各是各的单
-    nativeBracket: adapter === 'okx',
-    siblingsClosed: (closed) => {
-      // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
-      for (const order of closed) dueSibling(order, '对侧成交，随之撤销')
-      cancelSiblings()
-    },
+      ledger,
+      write: adapterWrite,
+      clock: deps.clock,
+      ensureSpec: (instrument) => ensureSpec(instrument, saved),
+      transaction: (run) => {
+        try {
+          return transaction(run)
+        } catch (error) {
+          // 这个事务里新写的品种规格跟着回滚了，缓存里的不能再用
+          specCache.clear()
+          throw error
+        }
+      },
+      now: () => wallNow(),
+      log,
+      followUp: (fills, first) => reportFollowUp(fills, first),
+      updated: () => attempt('replace entry', settleReplacements),
+      changed: () => {
+        reconcileAmendments()
+        if (reportFollowUp()) followUps()
+        else if (adapter === 'okx') sweepVenueExits()
+        attempt('notify', bump)
+      },
+      // OKX 把括号单的止盈止损挂成同一项算法单（共用一个客户端号，#2332）；QMT 的子单各是各的单
+      nativeBracket: adapter === 'okx',
+      siblingsClosed: (closed) => {
+        // oxlint-disable-next-line katana-i18n/no-cjk-literal -- 订单备注是存档文字，不随界面语言变
+        for (const order of closed) dueSibling(order, '对侧成交，随之撤销')
+        cancelSiblings()
+      },
     }
   }
 
@@ -1334,7 +1334,11 @@ export function createGateway(deps: GatewayDeps) {
     const existing = ledger.queryAll({ kind: 'accountSnapshots', account: account.id }) as AccountSnapshot[]
     if (
       existing.some(
-        (snap) => snap.deletedAt === null && snap.time >= window.start && snap.time < window.end && snap.currency === equity.currency,
+        (snap) =>
+          snap.deletedAt === null &&
+          snap.time >= window.start &&
+          snap.time < window.end &&
+          snap.currency === equity.currency,
       )
     )
       return

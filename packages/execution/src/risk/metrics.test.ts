@@ -1,13 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import {
-  type JournalRow,
-  type Account,
-  type Trade,
-  type BookLeaf,
-  utcClock,
-  dec,
-} from '@katanaview/ledger'
+import { type JournalRow, type Account, type Trade, type BookLeaf, utcClock, dec } from '@katanaview/ledger'
 import * as metrics from './metrics.ts'
 import { consecutiveLosses, dayWindow, exposureOf, openingOrderIds, topShare } from './metrics.ts'
 

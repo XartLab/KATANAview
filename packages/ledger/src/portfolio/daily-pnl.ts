@@ -5,13 +5,7 @@ import { dayKey, type Clock } from '../journal-clock.ts'
 import { resultOf } from '../journal-stats.ts'
 import { D, dec, parseDec, ZERO, type Dec } from '../num.ts'
 import { pnlCurrency, unrealizedPnl } from '../pairing.ts'
-import type {
-  Account,
-  AccountSnapshot,
-  Cashflow,
-  InstrumentSpec,
-  SnapshotSource,
-} from '../types.ts'
+import type { Account, AccountSnapshot, Cashflow, InstrumentSpec, SnapshotSource } from '../types.ts'
 import type { Prices } from './money.ts'
 
 // 全产品唯一的今日盈亏与日亏 / 日盈限额计算（#3755，#3650）：
@@ -76,7 +70,10 @@ export type DailyPnlBasis = 'equity' | 'fallback'
 
 export type DailyPnlMissing = 'noEquity' | 'noBaseline' | 'unconvertedTransfer' | 'missingPrices' | 'otherCurrency'
 
-export type DailyPnlSnapshot = Pick<AccountSnapshot, 'accountId' | 'time' | 'equity' | 'currency' | 'reason' | 'deletedAt'>
+export type DailyPnlSnapshot = Pick<
+  AccountSnapshot,
+  'accountId' | 'time' | 'equity' | 'currency' | 'reason' | 'deletedAt'
+>
 
 export type DailyPnlCashflow = Pick<Cashflow, 'accountId' | 'time' | 'kind' | 'currency' | 'amount' | 'deletedAt'>
 
@@ -167,7 +164,10 @@ function converterFor(
 export function computeDailyPnl(input: DailyPnlInput): DailyPnl {
   const { account, window } = input
   const todaySnaps = input.snapshots
-    .filter((snap) => snap.accountId === account.id && snap.deletedAt === null && snap.time >= window.start && snap.time < window.end)
+    .filter(
+      (snap) =>
+        snap.accountId === account.id && snap.deletedAt === null && snap.time >= window.start && snap.time < window.end,
+    )
     .sort((a, b) => a.time - b.time)
 
   const currency = input.currentEquity?.currency ?? todaySnaps.at(-1)?.currency ?? account.currency
@@ -285,7 +285,12 @@ export function computeDailyPnl(input: DailyPnlInput): DailyPnl {
 
     total = componentTotal
     // 有今日较晚快照但缺实时权益时，算部分权益差并与分项对比，取亏得多的那个（更严）
-    if (input.currentEquity === null && baseSnap !== null && latestTodaySnap !== null && latestTodaySnap.time > baseSnap.time) {
+    if (
+      input.currentEquity === null &&
+      baseSnap !== null &&
+      latestTodaySnap !== null &&
+      latestTodaySnap.time > baseSnap.time
+    ) {
       let partialTransfer = ZERO
       let partialOk = true
       for (const flow of activeFlows) {

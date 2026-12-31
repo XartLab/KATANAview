@@ -18,8 +18,7 @@ function walk(dir: string): string[] {
   })
 }
 
-const stripComments = (text: string) =>
-  text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1')
+const stripComments = (text: string) => text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`])\/\/.*$/gm, '$1')
 
 const FORBIDDEN_PATTERNS: readonly { label: string; pattern: RegExp }[] = [
   { label: '重复定义 dailyPnl 函数', pattern: /\bfunction\s+dailyPnl\b|\b(?:export\s+)?const\s+dailyPnl\s*=/ },
@@ -73,7 +72,10 @@ describe('今日盈亏全产品只有一处计算（#3755）', () => {
       'packages/execution/src/bar.ts: 重复定义 computeDailyPnl 函数',
     ])
     expect(
-      findSecondDailyPnl('src/shell/agents/handover-model.ts', 'const d = dec(account.equity).minus(dec(account.dayStart))'),
+      findSecondDailyPnl(
+        'src/shell/agents/handover-model.ts',
+        'const d = dec(account.equity).minus(dec(account.dayStart))',
+      ),
     ).toEqual(['src/shell/agents/handover-model.ts: 自行用权益减去日初快照算当日盈亏'])
     expect(findSecondDailyPnl(CANONICAL, 'export function computeDailyPnl() {}')).toEqual([])
   })

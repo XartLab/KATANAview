@@ -116,7 +116,11 @@ export function createRiskGuard(deps: GuardDeps) {
     return target.now(account) ?? account.replay?.lastTime ?? wallNow()
   }
 
-  function lossPricesOf(account: Account, positions: readonly PositionRow[], extraPrices?: Prices): Map<string, string> {
+  function lossPricesOf(
+    account: Account,
+    positions: readonly PositionRow[],
+    extraPrices?: Prices,
+  ): Map<string, string> {
     const lossPrices = new Map<string, string>()
     for (const row of positions) {
       const price = extraPrices?.get(row.instrument) ?? deps.lossPriceOf(account, row.instrument, row.qty)

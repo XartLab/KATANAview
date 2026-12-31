@@ -19,7 +19,8 @@ import { atTime, todayAmount as amount } from '../ledger-tables/today-model'
 export function TodayBody({ ctx }: { ctx: PanelContext }) {
   useDisplayZone()
   const { t } = useLingui()
-  const { data, views, series, yesterday, labels, selected, dim, host, issue, stories, start, now, story, style } = useToday(ctx)
+  const { data, views, series, yesterday, labels, selected, dim, host, issue, stories, start, now, story, style } =
+    useToday(ctx)
   const [currency, choose] = useState('')
   const [hover, setHover] = useState<number | null>(null)
   const state = useSyncExternalStore(engine.subscribe, engine.get, engine.get)
@@ -140,7 +141,9 @@ export function TodayBody({ ctx }: { ctx: PanelContext }) {
   })
   const message = stories.find((r) => r.time === time)
   const accountNames = new Map(data.accounts.map((a) => [a.id, a.name]))
-  const missingLabel = (code: 'noEquity' | 'noBaseline' | 'unconvertedTransfer' | 'missingPrices' | 'otherCurrency') => {
+  const missingLabel = (
+    code: 'noEquity' | 'noBaseline' | 'unconvertedTransfer' | 'missingPrices' | 'otherCurrency',
+  ) => {
     switch (code) {
       case 'noEquity':
         return t`缺实时权益`
@@ -174,9 +177,7 @@ export function TodayBody({ ctx }: { ctx: PanelContext }) {
           const otherDec = dec(today.other)
           const otherText = !otherDec.isZero() ? amount(otherDec.toNumber()) : null
           const missingText =
-            today.basis === 'fallback' && today.missing.length > 0
-              ? today.missing.map(missingLabel).join(t`；`)
-              : null
+            today.basis === 'fallback' && today.missing.length > 0 ? today.missing.map(missingLabel).join(t`；`) : null
           return (
             <Button
               variant="ghost"

@@ -241,7 +241,17 @@ describe('computeDailyPnl：以账户权益为准的唯一今日盈亏与日亏�
         balances: {
           at: DAY + 2 * H,
           equityUsd: '9850',
-          items: [{ ccy: 'BTC', equity: '0.1', equityUsd: '9850', cash: '0.1', available: '0.1', frozen: '0', unrealized: '0' }],
+          items: [
+            {
+              ccy: 'BTC',
+              equity: '0.1',
+              equityUsd: '9850',
+              cash: '0.1',
+              available: '0.1',
+              frozen: '0',
+              unrealized: '0',
+            },
+          ],
         },
       },
     })

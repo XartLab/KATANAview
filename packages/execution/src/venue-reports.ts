@@ -493,7 +493,15 @@ export function createVenueReports(deps: VenueReportsDeps) {
     if (!reading) return
     const win = dayWindow(clock, at)
     const existing = ledger.queryAll({ kind: 'accountSnapshots', account: account.id }) as AccountSnapshot[]
-    if (existing.some((snap) => snap.deletedAt === null && snap.time >= win.start && snap.time < win.end && snap.currency === reading.currency))
+    if (
+      existing.some(
+        (snap) =>
+          snap.deletedAt === null &&
+          snap.time >= win.start &&
+          snap.time < win.end &&
+          snap.currency === reading.currency,
+      )
+    )
       return
     write({
       type: 'snapshot.add',
