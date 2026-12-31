@@ -9,7 +9,6 @@ import {
   formatQty,
   type Arrival,
   type ArrivalBasis,
-  type Ledger,
   traceOrder,
   traceRejected,
   type IntentBy,
@@ -21,11 +20,8 @@ import {
   type TraceStep,
 } from '@katanaview/ledger'
 import { CornerDownRight } from 'lucide-react'
-import { useCallback, useMemo, useState, useSyncExternalStore } from 'react'
-import { engineFresh } from '@katanaview/market/wire/engine'
-import { engine } from '../../connections/service/engine'
-import { useNow } from '../../ui/use-now'
-import { traceFromEngine } from '../run-center/strategy/analysis-engine'
+import { useMemo, useState } from 'react'
+import { useOrderTrace } from './use-order-trace'
 import { applyPriorTrades, costFillsFromTrace, priorTradeQueries } from '../run-center/strategy/analysis'
 import { useSelector } from '@tanstack/react-store'
 import { openSourceIds } from '../../connections/connect/connection'
@@ -156,13 +152,7 @@ const EVENT_NAMES: Record<OrderEventKind, MessageDescriptor> = {
 
 function TraceBody({ target }: { target: TraceParams }) {
   const { t } = useLingui()
-  const state = useSyncExternalStore(engine.subscribe, engine.get, engine.get)
-  const now = useNow(1000)
-  const source =
-    !state.code && state.view && !state.view.protocolMismatch && engineFresh(state.view, now) ? state.view : null
-  const id = 'orderId' in target ? target.orderId : undefined
-  const read = useCallback((ledger: Ledger) => traceFromEngine(ledger, source, id), [source, id])
-  const { data, instance, parents, reported } = useLedgerRead(read)
+  const { data, instance, parents, reported } = useOrderTrace('orderId' in target ? target.orderId : undefined)
   const accounts = useLedgerRead(readAccounts)
   const places = useInstrumentPlaces()
   const [selected, setSelected] = useState<string | null>(null)

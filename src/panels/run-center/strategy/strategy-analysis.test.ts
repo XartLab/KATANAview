@@ -285,6 +285,31 @@ it('镜像按引擎合约乘数换算基础数量，未知规格或未支持的�
   expect(engineInstances(source, null)[0].positions.map((row) => row.quantity)).toEqual(['0.1', '1', '100'])
 })
 
+it('全部委托与单笔追踪使用相同的引擎母子关系，跨账户、数量冲突或原台账已有父号时不改写', () => {
+  const data = ledger()
+  Object.assign(data, { accountById: () => table(data, 'accounts')[0] })
+  const orders = table(data, 'orders')
+  const child = Object.assign(orders[0], { qty: '1', filledQty: '1', side: 'buy', parentId: null as string | null })
+  const parent = { ...child, id: 'P', exchangeOrderId: 'P1' }
+  orders.push(parent)
+  const source = view()
+  const snapshot = source.snapshot!
+  snapshot.orders.push({ ...snapshot.orders[0], clientOrderId: 'P1' })
+  snapshot.orders[0].parentClientId = 'P1'
+  const parents = () => [undefined, 'O1', 'P'].map((id) => traceFromEngine(data, source, id).data.orders[0].parentId)
+  expect(parents()).toEqual(['P', 'P', 'P'])
+  expect(child.parentId).toBeNull()
+  expect(traceFromEngine(data, null, undefined).data.orders[0].parentId).toBeNull()
+  child.parentId = 'native'
+  expect(parents()).toEqual(['native', 'native', 'native'])
+  child.parentId = null
+  child.qty = '20'
+  expect(parents()).toEqual([null, null, null])
+  child.qty = '1'
+  Object.assign(parent, { accountId: 'B' })
+  expect(parents()).toEqual([null, null, null])
+})
+
 it('追踪和损耗都只认同一笔成交的明报费用，不改原台账', () => {
   const data = ledger()
   Object.assign(data, { accountById: () => table(data, 'accounts')[0] })

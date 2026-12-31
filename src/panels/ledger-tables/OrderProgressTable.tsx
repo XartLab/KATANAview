@@ -7,15 +7,14 @@ import { parseSort, sortHeads } from '../kit/table/data-table-model'
 import type { OrderTableRow } from './ledger-view'
 import { attentionRank, buildOrderProgress } from './order-progress'
 import { OrderProgressCell, progressLabel } from './OrderProgressCell'
-import { readTraceData } from './order-trace-view'
-import { useLedgerRead } from './use-ledger'
+import { useOrderTrace } from './use-order-trace'
 
 type Props = ComponentProps<typeof DataTable<OrderTableRow>>
 
 /** 只收起当前筛选范围中的已成子单。挂单、拒单、异常和范围外的母单所对应的子单仍是独立可操作的行。 */
 export function OrderProgressTable(props: Props) {
   const { rows, columns, ctx, sortKey = 'sort', defaultSort } = props
-  const data = useLedgerRead(readTraceData)
+  const { data } = useOrderTrace()
   const nodes = useMemo(() => buildOrderProgress(data.orders, data.trades, data.intents, data.specs), [data])
   const [first, setFirst] = useState(true)
   const [notice, setNotice] = useState<string | null>(null)
@@ -111,7 +110,7 @@ export function OrderProgressTable(props: Props) {
           },
         },
   )
-  const byTime = !props.fixedLayout && (ctx.settings[sortKey] || defaultSort) === 'time:desc'
+  const byTime = (!props.fixedLayout || groups.size > 0) && (ctx.settings[sortKey] || defaultSort) === 'time:desc'
   const rank = (row: OrderTableRow) => attentionRank(row, nodes.get(row.id))
   const problems = byTime ? values.filter((row) => rank(row) < 2).length : 0
   const tree = useMemo(() => {

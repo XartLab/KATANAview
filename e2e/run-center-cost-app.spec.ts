@@ -219,7 +219,7 @@ test.describe('多场所共用一套工作台', () => {
   test.use({ multiMarket: true })
   test(
     '沪深北成交按人民币计价，持仓从台账读取并可回到各自的策略',
-    { tag: '@feature:算法执行分析' },
+    { tag: ['@feature:算法执行分析', '@feature:母子单进度'] },
     async ({ page, rig, market }) => {
       test.setTimeout(150_000)
       await rig.restart(async () => {
@@ -1043,6 +1043,49 @@ test.describe('多场所共用一套工作台', () => {
         await tree.getByRole('button', { name: /CN-16$/ }).click()
         await expect(feeCost).toContainText('手续费 10 CNY')
         await expect(feeCost).toContainText('损耗 25 CNY')
+        await page.keyboard.press('Escape')
+        await expect(traced).toBeHidden()
+      })
+      await test.step('账户全部委托直接展开引擎母单，子单可追踪到原始成交', async () => {
+        await runCommand(page, '订单')
+        await page.getByRole('tab', { name: /^全部委托/ }).click()
+        const orders = page.getByRole('treegrid', { name: /^订单表/ })
+        await expect(orders).toBeVisible()
+        const expand = orders.getByRole('button', { name: /展开 605990 的 2 笔子单/ })
+        // 订单表是虚拟列表，滚到母单进入可见行。
+        await expect
+          .poll(
+            async () => {
+              if (await expand.count()) return true
+              await orders.evaluate((grid) => {
+                const scroll = grid.closest('.kc-dt-scroll') ?? grid.querySelector('.kc-dt-scroll')
+                if (scroll) scroll.scrollTop += Math.floor(scroll.clientHeight * 0.8)
+              })
+              return false
+            },
+            { intervals: [100], timeout: 9000 },
+          )
+          .toBe(true)
+        const parent = orders
+          .getByRole('row')
+          .filter({ has: page.locator('[data-scope="parent"]') })
+          .filter({ hasText: '605990' })
+        await expect(parent).toContainText('1,500 / 1,500 股')
+        await expect(parent).toContainText('余 0 股')
+        await expand.click()
+        const children = orders
+          .getByRole('row')
+          .filter({ has: page.locator('[data-scope="child"]') })
+          .filter({ hasText: '605990' })
+        await expect(children).toHaveCount(2)
+        await expect(children.filter({ hasText: '1,000 / 1,000 股' })).toHaveCount(1)
+        const child = children.filter({ hasText: '500 / 500 股' })
+        await child.scrollIntoViewIfNeeded()
+        await shot(page, 'cn-account-children')
+        await child.getByRole('button', { name: /查看 605990 的成交进度/ }).click()
+        const dialog = page.getByRole('dialog', { name: /订单追踪/ })
+        await expect(dialog.getByTestId('order-trace-head')).toContainText('CN-16-1')
+        await expect(dialog.getByRole('group', { name: '本单执行损耗' })).toContainText('损耗 10 CNY')
       })
     },
   )

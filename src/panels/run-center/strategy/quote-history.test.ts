@@ -71,8 +71,11 @@ it('同一行情只订一次，断线收到新报价即恢复。切回保留历�
   const update = (spans: readonly Span[]) => {
     history = spans
   }
-  const first = observeQuotes(source, symbol, update)
-  const second = observeQuotes(source, symbol, () => {})
+  let stopped: readonly Span[] = []
+  const first = observeQuotes(source, symbol, (value) => {
+    stopped = value
+  })
+  const second = observeQuotes(source, symbol, update)
   expect(subscribeQuotes).toHaveBeenCalledTimes(1)
   vi.advanceTimersByTime(1000)
   send(symbol)
@@ -85,6 +88,7 @@ it('同一行情只订一次，断线收到新报价即恢复。切回保留历�
   send(symbol)
   vi.advanceTimersByTime(1000)
   expect(observedTime(history, null)).toMatchObject({ observed: 4000, offline: 1000, share: 0.75 })
+  expect(observedTime(stopped, null)).toMatchObject({ observed: 2000, offline: 0, share: 1 })
   second()
   expect(release).toHaveBeenCalledTimes(1)
   vi.advanceTimersByTime(3000)

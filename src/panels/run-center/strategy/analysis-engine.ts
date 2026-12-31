@@ -288,7 +288,16 @@ export function engineInstances(
       for (const row of executionRows(orders, 0, null)) {
         if (row.conflict || !row.children.length) continue
         row.order.executionMethod ??= 'split'
-        const parentId = !direct && row.children.every((o) => !!o.ledgerId) ? row.order.ledgerId : undefined
+        const linked = (o: BoardOrder) => {
+          const mirror = o.ledgerId && index?.byId.get(o.ledgerId)
+          return (
+            mirror &&
+            mirror.side?.toUpperCase() === o.orderSide &&
+            parseDec(mirror.qty)?.eq(o.quantity) &&
+            (!mirror.parentId || o === row.order || mirror.parentId === row.order.ledgerId)
+          )
+        }
+        const parentId = !direct && linked(row.order) && row.children.every(linked) ? row.order.ledgerId : undefined
         for (const child of row.children) {
           child.executionMethod ??= 'split'
           if (parentId) child.parentLedgerId = parentId
@@ -366,14 +375,28 @@ export function fillFees(
 export function traceFromEngine(ledger: Ledger, source: EngineView | null, id: string | undefined) {
   const data = readTraceData(ledger)
   const target = id ? data.orders.find((o) => o.id === id) : undefined
-  if (!source || !target || ledger.accountById(target.accountId)?.external?.provider !== 'engine') return { data }
+  if (!source || (id && !target) || (!id && !source.snapshot?.orders.some((o) => o.parentClientId))) return { data }
   const matches = engineInstances(source, ledger).filter(
-    (i) => i.ledgerAccountId === target.accountId && i.orders.some((o) => o.ledgerId === id),
+    (i) =>
+      i.ledgerAccountId &&
+      ledger.accountById(i.ledgerAccountId)?.external?.provider === 'engine' &&
+      (!target || (i.ledgerAccountId === target.accountId && i.orders.some((o) => o.ledgerId === id))),
   )
-  if (matches.length !== 1) return { data }
-  const instance = matches[0]!
+  if (!matches.length || (target && matches.length !== 1)) return { data }
+  const byId = new Map<string, BoardOrder | null>()
+  for (const row of matches) for (const order of row.orders) if (order.ledgerId) unique(byId, order.ledgerId, order)
   const parents = new Map<string, string>()
-  for (const o of instance.orders) if (o.ledgerId && o.parentLedgerId) parents.set(o.ledgerId, o.parentLedgerId)
+  for (const [child, order] of byId) {
+    const parent = order?.parentLedgerId
+    if (parent && byId.get(parent)) parents.set(child, parent)
+  }
+  if (parents.size)
+    data.orders = data.orders.map((o) => {
+      const parentId = parents.get(o.id)
+      return parentId && !o.parentId ? { ...o, parentId } : o
+    })
+  if (!target) return { data, parents }
+  const instance = matches[0]!
   const reported = new Set<string>()
   const fills = new Map<string, BoardFill | null>()
   for (const fill of instance.fills) if (fill.ledgerId) unique(fills, fill.ledgerId, fill)
@@ -387,13 +410,5 @@ export function traceFromEngine(ledger: Ledger, source: EngineView | null, id: s
     reported.add(trade.id)
     return { ...trade, fees }
   })
-  const orders = !parents.size
-    ? data.orders
-    : data.orders.map((o) => {
-        const parentId = parents.get(o.id)
-        return parentId && !o.parentId && o.accountId === target.accountId && o.instrument === target.instrument
-          ? { ...o, parentId }
-          : o
-      })
-  return { data: { ...data, orders, trades }, instance, parents, reported }
+  return { data: { ...data, trades }, instance, parents, reported }
 }
