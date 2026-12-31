@@ -97,7 +97,10 @@ describe('只减不增', () => {
     expect(shrinkBaseline(fixed, causes, new Set(['a', 'b'])).causes).toEqual({})
   })
   it('跳动：两个尺寸以上才算新问题，只在一个尺寸的不拦；换个组件背锅不算新的', () => {
-    const jump = (panel: string, comp: string, sizes: string[]) => ({ ...finding(panel, 'layout-shift', [comp]), sizes })
+    const jump = (panel: string, comp: string, sizes: string[]) => ({
+      ...finding(panel, 'layout-shift', [comp]),
+      sizes,
+    })
     const now = toCauses([jump('a', 'Table', ['1', '2']), jump('b', 'Table', ['1'])], index)
     expect(newProblems(now, {}).map((c) => c.panels)).toEqual([['a']])
     expect(newProblems(now, { 'layout-shift|Quote.': ['a'] })).toEqual([])

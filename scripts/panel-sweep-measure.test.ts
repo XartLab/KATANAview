@@ -72,7 +72,8 @@ describe('其余几条', () => {
     const covered = '<button>刷新</button><div style="position:absolute;inset:0"></div>'
     expect((await run(covered)).findings.map((f) => f.rule)).toEqual(['unclickable'])
     expect((await run('<button onclick="this.dataset.on=1">刷新</button>')).findings).toEqual([])
-    const asks = '<script>panelHarness={dialogs:[],actions:[]}</script><button onclick="panelHarness.dialogs.push(1)">选择品种</button>'
+    const asks =
+      '<script>panelHarness={dialogs:[],actions:[]}</script><button onclick="panelHarness.dialogs.push(1)">选择品种</button>'
     expect((await run(asks)).findings).toEqual([])
     expect(await run('<button>买入</button>')).toMatchObject({ checked: 0, skippedUnsafe: 1, findings: [] })
   })

@@ -39,14 +39,7 @@ export function prepareSweepOutputDir(outDir, defaultOutDir = DEFAULT_SWEEP_OUT)
  * - style-cost：报的是总共几毫秒里的占比，量级小到不影响操作。
  * - delayed-layout-shift（服务延迟 500ms 再看跳动）：26 个面板里 25 个 layout-shift 已经报了，同一个提交两次还有 5 个对不上。
  */
-export const DEFAULT_CHECKS = [
-  'measure',
-  'axe',
-  'layout-shift',
-  'keyboard-walk',
-  'a11y-tree',
-  'dead-buttons',
-]
+export const DEFAULT_CHECKS = ['measure', 'axe', 'layout-shift', 'keyboard-walk', 'a11y-tree', 'dead-buttons']
 const BASELINE_BRANCH = 'autocheck-baseline'
 // PR 上最多查几个面板。依据见 docs/contributing/testing.md「前端自动检查」。
 const CHANGED_BUDGET = 24
