@@ -412,6 +412,9 @@ importers:
       '@vitejs/plugin-react':
         specifier: 6.4.0
         version: 6.4.0(@voidzero-dev/vite-plus-core@8.4.5000(@arethetypeswrong/core@0.18.5)(@types/node@22.20.8)(jiti@2.7.0)(publint@0.3.25)(typescript@7.1.2)(yaml@2.9.1))
+      '@xartlab/company-marks':
+        specifier: github:XartLab/company-marks#v0.1.0
+        version: https://codeload.github.com/XartLab/company-marks/tar.gz/d89b1d9a4ea854e1931f107b7a19ae65c000ca9d
       agent-browser:
         specifier: 0.45.1
         version: 0.45.1
@@ -4085,6 +4088,11 @@ packages:
     resolution: {integrity: sha512-O1IJlBmoTmeAk2qKCRyMo3uJzKo6J+Mj/6d+qXPUwtnQFa2yvXJ9VfT5Dm9W8JfmdFjeSJQzLb97wLu3eurXqA==}
     peerDependencies:
       react: ^18.0.0 || ^19.0.0
+
+  '@xartlab/company-marks@https://codeload.github.com/XartLab/company-marks/tar.gz/d89b1d9a4ea854e1931f107b7a19ae65c000ca9d':
+    resolution: {gitHosted: true, integrity: sha512-4F/nZnIBHSQPi4xy3E2PZdmQ4uk35loD4njjABIYI2MLhoPIZsIYKPvG8Z3vfv4uuFisf5gUYkq11z8ubUyuow==, tarball: https://codeload.github.com/XartLab/company-marks/tar.gz/d89b1d9a4ea854e1931f107b7a19ae65c000ca9d}
+    version: 0.1.0
+    engines: {node: '>=22.13'}
 
   '@xmldom/xmldom@0.8.15':
     resolution: {integrity: sha512-/5NV/vDALVFDXgLmfsy9TRCBlKwO2LNBFzpzvb9iIj+jR+eSc6DLYYvVOdivT/jm7MtU6TebYuRmzEOI7w40UA==}
@@ -11247,6 +11255,8 @@ snapshots:
     dependencies:
       '@web3icons/common': 0.12.1
       react: 19.3.1
+
+  '@xartlab/company-marks@https://codeload.github.com/XartLab/company-marks/tar.gz/d89b1d9a4ea854e1931f107b7a19ae65c000ca9d': {}
 
   '@xmldom/xmldom@0.8.15': {}
 
