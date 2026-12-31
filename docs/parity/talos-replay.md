@@ -41,6 +41,7 @@ time,symbol,value
 ## 组合对账、风险与执行成本
 
 - 「跨账户对账与限额」按账户和原币列出钱包、估值和权益差额，并显示实际快照时间。账户间不轧抵差额。
+- 「外部托管对账」导入 account,time,currency,wallet,equity 格式的 CSV。按同账户、原币和快照毫秒时间匹配。复核说明可修改并重新打开，切换账户、离开页面或替换文件前请导出 JSON。已有交易所核对批次可展开查看成交、账单和余额差异。
 - 同一入口显示各账户当前网关限额及读数。编辑沿用风险管理面板。
 - 「模拟再平衡」按同一估值基数列出调仓前、含在途和模拟后权重，以及单项限额余量、模拟手续费和滑点金额。
 - 「选区执行成本下钻」按区间和账户过滤执行实例，沿用成本、成交与订单追踪。
@@ -52,7 +53,7 @@ time,symbol,value
 | 官方入口 | 还要核对的操作与组件 |
 |---|---|
 | [组合构建](https://www.talos.com/our-solutions/portfolio-construction) | 补离线任务持久化与跨设备恢复，验证预测信号到再平衡全流程 |
-| [组合与风险](https://www.talos.com/our-solutions/portfolio-and-risk-management) | 外部托管对账、差异处理、历史限额快照及外部因子数据源 |
+| [组合与风险](https://www.talos.com/our-solutions/portfolio-and-risk-management) | 托管接口自动同步、多人复核留痕、历史限额快照及外部因子数据源 |
 | [执行分析](https://www.talos.com/our-solutions/analytics) | 核实跨实例执行归因、全量历史成交覆盖和机会成本分解 |
 | [询价交易](https://www.talos.com/our-solutions/rfq-platform) | 核对多方报价、时效、权限和成交后的结算状态 |
 | [资金与结算](https://www.talos.com/our-solutions/treasury-and-settlement) | 调拨审批、在途金额、到账对账及异常重试联动 |

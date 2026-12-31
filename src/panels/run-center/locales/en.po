@@ -1118,6 +1118,10 @@ msgstr ""
 msgid "下单通道"
 msgstr ""
 
+#: src/panels/run-center/strategy/CustodyStatement.tsx
+msgid "下载对账模板"
+msgstr "Download reconciliation template"
+
 #: src/panels/run-center/strategy/PortfolioIndexImport.tsx
 msgid "下载成分样例"
 msgstr "Download sample constituents"
@@ -1482,6 +1486,7 @@ msgid "交易已锁定，解开后才能启动。"
 msgstr "Trading is locked. Unlock it to start."
 
 #: src/panels/run-center/strategy/ExecutionCheck.tsx
+#: src/panels/run-center/strategy/VenueChecks.tsx
 msgid "交易所"
 msgstr "Exchange"
 
@@ -1502,6 +1507,10 @@ msgstr "Done at the exchange…"
 msgid "交易所核对"
 msgstr "Exchange check"
 
+#: src/panels/run-center/strategy/VenueChecks.tsx
+msgid "交易所核对批次"
+msgstr "Venue reconciliation runs"
+
 #. placeholder {0}: rules.feeBp
 #: src/panels/run-center/strategy/PortfolioPlan.tsx
 msgid "交易所模拟账户按现价与假设单边成本 {0} bp 估算。"
@@ -1514,6 +1523,10 @@ msgstr "Stop at exchange"
 #: src/panels/run-center/EstopReport.tsx
 msgid "交易所没收下这张单，不是急停撤的"
 msgstr "The exchange rejected this order; the emergency stop did not cancel it"
+
+#: src/panels/run-center/strategy/VenueChecks.tsx
+msgid "交易所编号"
+msgstr "Venue ID"
 
 #: src/panels/run-center/strategy/PortfolioReconstruction.tsx
 msgid "交易日"
@@ -1571,6 +1584,10 @@ msgstr "Only the top ten levels of the frozen book are available. Sales settle b
 #: src/panels/run-center/timeline/SignalReview.tsx
 msgid "仅在留出段按记录顺序选取互不重叠的观察区间，缺行情不补位。秩相关比较信号与后续市场涨跌，同值并列。下表随所选时长显示入样记录，已下单与未下单均按信号方向估算。"
 msgstr ""
+
+#: src/panels/run-center/strategy/CustodyStatement.tsx
+msgid "仅差异"
+msgstr "Differences only"
 
 #: src/panels/run-center/strategy/StrategyContributions.tsx
 msgid "仅手续费"
@@ -1909,6 +1926,7 @@ msgstr "Limit price for remaining quantity"
 
 #: src/panels/run-center/strategy/PortfolioCapital.tsx
 #: src/panels/run-center/strategy/PortfolioFunding.tsx
+#: src/panels/run-center/strategy/VenueChecks.tsx
 msgid "余额"
 msgstr "Balance"
 
@@ -3222,6 +3240,10 @@ msgstr "Tick the chats that should get alerts; unticked chats get nothing."
 msgid "匹配"
 msgstr ""
 
+#: src/panels/run-center/strategy/VenueChecks.tsx
+msgid "匹配数"
+msgstr "Matches"
+
 #: src/panels/run-center/BacktestGrids.tsx
 #: src/panels/run-center/BacktestRuns.tsx
 #: src/panels/run-center/LaunchBacktest.tsx
@@ -4187,6 +4209,7 @@ msgid "台"
 msgstr ""
 
 #: src/panels/run-center/strategy/ExecutionCheck.tsx
+#: src/panels/run-center/strategy/VenueChecks.tsx
 msgid "台账"
 msgstr "Ledger"
 
@@ -4205,6 +4228,10 @@ msgstr ""
 #: src/panels/run-center/strategy/PortfolioCurrency.tsx
 msgid "台账累计净损益"
 msgstr ""
+
+#: src/panels/run-center/strategy/VenueChecks.tsx
+msgid "台账编号"
+msgstr "Ledger ID"
 
 #: src/panels/run-center/Backtest.tsx
 msgid "吃单费率 {taker}，滑点 {slippage} 基点。编号 {run}"
@@ -5181,6 +5208,7 @@ msgstr "Avg price"
 msgid "均价 {0}"
 msgstr "Avg price {0}"
 
+#: src/panels/run-center/strategy/PortfolioControls.tsx
 #: src/panels/run-center/strategy/StrategyContributions.tsx
 msgid "基准"
 msgstr "Base"
@@ -5285,6 +5313,14 @@ msgstr "Note"
 msgid "复权因子缺失或无法与交易日配对，请切回原始价格"
 msgstr ""
 
+#: src/panels/run-center/strategy/CustodyStatement.tsx
+msgid "复核"
+msgstr "Review"
+
+#: src/panels/run-center/strategy/CustodyStatement.tsx
+msgid "复核说明"
+msgstr "Review note"
+
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "复盘品种"
 msgstr "Instrument to review"
@@ -5294,6 +5330,10 @@ msgstr "Instrument to review"
 #: src/panels/run-center/BacktestRuns.tsx
 msgid "夏普"
 msgstr "Sharpe"
+
+#: src/panels/run-center/strategy/CustodyStatement.tsx
+msgid "外部托管对账"
+msgstr "Custodian reconciliation"
 
 #: src/panels/run-center/ClaimConfirm.tsx
 #: src/panels/run-center/EstopReport.tsx
@@ -5436,6 +5476,10 @@ msgstr ""
 #: src/panels/run-center/strategy/ExecutionAnalytics.tsx
 msgid "子单结果分布"
 msgstr ""
+
+#: src/panels/run-center/strategy/VenueChecks.tsx
+msgid "字段"
+msgstr "Fields"
 
 #: src/panels/run-center/strategy/PortfolioReconstruction.tsx
 msgid "存在缺少开仓记录的平仓，无法重建"
@@ -5808,6 +5852,14 @@ msgstr "Imported benchmark"
 msgid "导入失败，请检查生效时间、品种、重复行与权重合计"
 msgstr "Import failed. Check timestamps, symbols, duplicate rows and total weights."
 
+#: src/panels/run-center/strategy/CustodyStatement.tsx
+msgid "导入失败，请检查账户、时间、金额及重复行，文件上限 2 MB。"
+msgstr "Check account, timestamp, amounts and duplicate rows. Maximum file size is 2 MB."
+
+#: src/panels/run-center/strategy/CustodyStatement.tsx
+msgid "导入托管对账单"
+msgstr "Import custodian statement"
+
 #: src/panels/run-center/strategy/PortfolioEquity.tsx
 msgid "导入汇率"
 msgstr "Imported rates"
@@ -5829,6 +5881,10 @@ msgstr "Export"
 #: src/panels/run-center/strategy/InstanceReturns.tsx
 msgid "导出 CSV"
 msgstr "Export CSV"
+
+#: src/panels/run-center/strategy/CustodyStatement.tsx
+msgid "导出选区核对记录"
+msgstr "Export selected reviews"
 
 #. placeholder {0}: picked.length
 #: src/panels/run-center/WecomBotForm.tsx
@@ -6235,8 +6291,10 @@ msgstr ""
 msgid "已核对成交"
 msgstr ""
 
+#: src/panels/run-center/strategy/CustodyStatement.tsx
 #: src/panels/run-center/strategy/PortfolioControls.tsx
 #: src/panels/run-center/strategy/StrategyContributions.tsx
+#: src/panels/run-center/strategy/VenueChecks.tsx
 msgid "已核平"
 msgstr ""
 
@@ -6384,6 +6442,7 @@ msgid "币本位合约不算金额 {0}"
 msgstr "Inverse contracts, no amount {0}"
 
 #: src/panels/run-center/RunCenterBody.tsx
+#: src/panels/run-center/strategy/CustodyStatement.tsx
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 #: src/panels/run-center/strategy/PortfolioCapital.tsx
 #: src/panels/run-center/strategy/PortfolioControls.tsx
@@ -7248,6 +7307,10 @@ msgstr "Reports to verify"
 msgid "待核对"
 msgstr ""
 
+#: src/panels/run-center/strategy/CustodyStatement.tsx
+msgid "待核差异"
+msgstr "Pending review"
+
 #: src/panels/run-center/strategy/StrategyContributions.tsx
 msgid "待核差额"
 msgstr ""
@@ -7482,6 +7545,7 @@ msgstr "Filled {0}"
 #: src/panels/run-center/strategy/OrderJourney.tsx
 #: src/panels/run-center/strategy/PlanAudit.tsx
 #: src/panels/run-center/strategy/trip-journey.ts
+#: src/panels/run-center/strategy/VenueChecks.tsx
 msgid "成交"
 msgstr "Fills"
 
@@ -7656,6 +7720,7 @@ msgstr ""
 #: src/panels/run-center/BacktestGrids.tsx
 #: src/panels/run-center/BacktestRuns.tsx
 #: src/panels/run-center/strategy/ExecutionVolume.tsx
+#: src/panels/run-center/strategy/PortfolioControls.tsx
 #: src/panels/run-center/strategy/StrategyContributions.tsx
 #: src/panels/run-center/strategy/VenueResults.tsx
 msgid "成交笔数"
@@ -7844,6 +7909,7 @@ msgstr "Manual"
 #: src/panels/run-center/strategy/OrderJourney.tsx
 #: src/panels/run-center/strategy/PortfolioAssets.tsx
 #: src/panels/run-center/strategy/PortfolioContribution.tsx
+#: src/panels/run-center/strategy/PortfolioControls.tsx
 #: src/panels/run-center/strategy/PortfolioCurrency.tsx
 #: src/panels/run-center/strategy/PortfolioJobs.tsx
 #: src/panels/run-center/strategy/PortfolioPlan.tsx
@@ -7922,6 +7988,10 @@ msgstr "Continues once KATANAview is open"
 msgid "打开仓位表"
 msgstr "Open Positions"
 
+#: src/panels/run-center/strategy/CustodyStatement.tsx
+msgid "托管核对明细"
+msgstr "Custodian comparison"
+
 #: src/panels/run-center/timeline/SignalReview.tsx
 msgid "扣成本后胜率"
 msgstr ""
@@ -7955,6 +8025,10 @@ msgstr "Execution analytics"
 #: src/panels/run-center/strategy/PortfolioControls.tsx
 msgid "执行实例"
 msgstr "Execution instance"
+
+#: src/panels/run-center/strategy/PortfolioControls.tsx
+msgid "执行成本"
+msgstr "Execution cost"
 
 #: src/panels/run-center/strategy/ExecutionAnalytics.tsx
 #: src/panels/run-center/strategy/ExecutionFills.tsx
@@ -8007,6 +8081,10 @@ msgstr "Group"
 #: src/panels/run-center/strategy/PortfolioCapital.tsx
 msgid "批次分摊差"
 msgstr ""
+
+#: src/panels/run-center/strategy/VenueChecks.tsx
+msgid "批次差异"
+msgstr "Run differences"
 
 #: src/panels/run-center/strategy/PortfolioJobs.tsx
 msgid "批量回测进度"
@@ -8605,6 +8683,10 @@ msgstr ""
 #: src/panels/run-center/strategy/PortfolioStress.tsx
 msgid "按账户"
 msgstr ""
+
+#: src/panels/run-center/strategy/CustodyStatement.tsx
+msgid "按账户、时刻和原币精确匹配，差额为台账减托管。时间用毫秒或带时区的 ISO 时间。"
+msgstr "Match by account, exact timestamp and currency. Differences are ledger minus custodian. Use epoch milliseconds or ISO timestamps with a time zone."
 
 #: src/panels/run-center/strategy/PortfolioStress.tsx
 msgid "按资产"
@@ -9583,6 +9665,7 @@ msgstr ""
 
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/RunLog.tsx
+#: src/panels/run-center/strategy/CustodyStatement.tsx
 #: src/panels/run-center/strategy/ExecutionCheck.tsx
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 #: src/panels/run-center/strategy/PaperTransferLedger.tsx
@@ -9829,7 +9912,9 @@ msgstr "Has errors"
 msgid "有反向挂单"
 msgstr ""
 
+#: src/panels/run-center/strategy/CustodyStatement.tsx
 #: src/panels/run-center/strategy/PortfolioControls.tsx
+#: src/panels/run-center/strategy/VenueChecks.tsx
 msgid "有差额"
 msgstr "Discrepancy"
 
@@ -10435,6 +10520,7 @@ msgstr ""
 msgid "权益变动减去余额变动和浮盈变动"
 msgstr ""
 
+#: src/panels/run-center/strategy/CustodyStatement.tsx
 #: src/panels/run-center/strategy/PortfolioControls.tsx
 msgid "权益差额"
 msgstr "Equity discrepancy"
@@ -10691,6 +10777,10 @@ msgstr ""
 #: src/panels/run-center/strategy/ExecutionCheck.tsx
 msgid "核对接口"
 msgstr ""
+
+#: src/panels/run-center/strategy/VenueChecks.tsx
+msgid "核对时间"
+msgstr "Reconciled at"
 
 #: src/panels/run-center/strategy/PortfolioPlan.tsx
 msgid "核对模拟后风险"
@@ -11833,6 +11923,7 @@ msgstr ""
 msgid "滑点算不出，下面只算手续费"
 msgstr "Slippage not computable; fees only below"
 
+#: src/panels/run-center/strategy/PortfolioControls.tsx
 #: src/panels/run-center/strategy/PortfolioPlan.tsx
 #: src/panels/run-center/strategy/StrategyBenchmarks.tsx
 msgid "滑点金额"
@@ -11927,6 +12018,7 @@ msgstr "Version unchecked"
 #: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/strategy/AccountExposure.tsx
+#: src/panels/run-center/strategy/CustodyStatement.tsx
 #: src/panels/run-center/strategy/MarketUptime.tsx
 #: src/panels/run-center/strategy/PortfolioCapital.tsx
 #: src/panels/run-center/strategy/PortfolioControls.tsx
@@ -11935,6 +12027,7 @@ msgstr "Version unchecked"
 #: src/panels/run-center/strategy/PortfolioStress.tsx
 #: src/panels/run-center/strategy/StrategyContributions.tsx
 #: src/panels/run-center/strategy/StrategyPane.tsx
+#: src/panels/run-center/strategy/VenueChecks.tsx
 #: src/panels/run-center/timeline/RunTimeline.tsx
 msgid "状态"
 msgstr "Status"
@@ -12341,6 +12434,10 @@ msgstr "Confirmation debits the local paper account. Settlement credits the reci
 #: src/panels/run-center/use-exception-resolve.tsx
 msgid "确认处理"
 msgstr "Confirm resolve"
+
+#: src/panels/run-center/strategy/CustodyStatement.tsx
+msgid "确认复核"
+msgstr "Mark reviewed"
 
 #: src/panels/run-center/use-exception-resolve.tsx
 msgid "确认恢复"
@@ -12789,6 +12886,10 @@ msgstr "Signing key (optional)"
 msgid "算不出"
 msgstr "Cannot tell"
 
+#: src/panels/run-center/strategy/VenueChecks.tsx
+msgid "类别"
+msgstr "Kind"
+
 #: src/panels/run-center/RunCenterBody.tsx
 #: src/panels/run-center/strategy/PortfolioFunding.tsx
 msgid "类型"
@@ -13047,6 +13148,10 @@ msgstr "Missing ID"
 #: src/panels/run-center/strategy/use-cost-exclusions.ts
 msgid "缺合约规格 {0}"
 msgstr "Missing contract spec {0}"
+
+#: src/panels/run-center/strategy/CustodyStatement.tsx
+msgid "缺同刻快照"
+msgstr "No matching snapshot"
 
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 #: src/panels/run-center/strategy/MarketUptime.tsx
@@ -14263,9 +14368,14 @@ msgstr "Contribution basis"
 msgid "贡献维度"
 msgstr ""
 
+#: src/panels/run-center/strategy/VenueChecks.tsx
+msgid "账单"
+msgstr "Bills"
+
 #: src/panels/run-center/AlertRouting.tsx
 #: src/panels/run-center/MonitorView.tsx
 #: src/panels/run-center/RunCenterBody.tsx
+#: src/panels/run-center/strategy/CustodyStatement.tsx
 #: src/panels/run-center/strategy/ExecutionCheck.tsx
 #: src/panels/run-center/strategy/ExecutionIssues.tsx
 #: src/panels/run-center/strategy/PortfolioCapital.tsx
@@ -14276,6 +14386,7 @@ msgstr ""
 #: src/panels/run-center/strategy/PortfolioStress.tsx
 #: src/panels/run-center/strategy/PortfolioStressHistory.tsx
 #: src/panels/run-center/strategy/StrategyContributions.tsx
+#: src/panels/run-center/strategy/VenueChecks.tsx
 msgid "账户"
 msgstr "Account"
 
@@ -14533,6 +14644,7 @@ msgid "资产账户"
 msgstr ""
 
 #: src/panels/run-center/strategy/PortfolioControls.tsx
+#: src/panels/run-center/strategy/VenueChecks.tsx
 msgid "资料不足"
 msgstr "Insufficient data"
 
@@ -14741,6 +14853,10 @@ msgstr ""
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "跨交易日"
 msgstr ""
+
+#: src/panels/run-center/strategy/PortfolioControls.tsx
+msgid "跨实例执行成本"
+msgstr "Execution costs by instance"
 
 #: src/panels/run-center/strategy/AccountExposure.tsx
 msgid "跨币种持仓压力"
@@ -15407,6 +15523,10 @@ msgstr ""
 msgid "选会话"
 msgstr "Chats"
 
+#: src/panels/run-center/strategy/CustodyStatement.tsx
+msgid "选区内"
+msgstr "In selection"
+
 #: src/panels/run-center/strategy/PortfolioControls.tsx
 msgid "选区执行成本下钻"
 msgstr "Execution cost drill-down for selection"
@@ -15651,6 +15771,10 @@ msgstr "Replay"
 msgid "重放到账回报"
 msgstr "Replay receipt"
 
+#: src/panels/run-center/strategy/CustodyStatement.tsx
+msgid "重新打开"
+msgstr "Reopen"
+
 #: src/panels/run-center/strategy/OrderJourney.tsx
 msgid "重新播放"
 msgstr "Play again"
@@ -15732,6 +15856,7 @@ msgstr "DingTalk"
 msgid "钱包余额"
 msgstr ""
 
+#: src/panels/run-center/strategy/CustodyStatement.tsx
 #: src/panels/run-center/strategy/PortfolioControls.tsx
 msgid "钱包差额"
 msgstr "Wallet discrepancy"

@@ -14,6 +14,10 @@ import { useRiskViews } from '../../ledger-tables/use-risk-views'
 import type { AccountRiskView } from '../../../execution/risk'
 import { limitRows, type LimitRow } from '../../ledger-tables/loss-limits-model'
 import { periodAttribution, readAttribution } from './portfolio-performance'
+import { VenueChecks } from './VenueChecks'
+import { CustodyStatement } from './CustodyStatement'
+import { instanceKey } from './selection'
+import { useCostBasisLabels } from './use-cost-exclusions'
 import { CostPane } from './CostPane'
 import { ExecutionFillTable } from './ExecutionFills'
 import { costReport } from './execution-cost'
@@ -59,8 +63,10 @@ export function PortfolioControls({
   return (
     <details onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>{t`跨账户对账与限额`}</summary>
+      <CustodyStatement histories={histories} from={from} to={to} />
       {open && (
         <>
+          <VenueChecks ids={ids} from={from} to={to} />
           <ListTable
             label={t`跨账户台账对账`}
             rows={rows}
@@ -166,34 +172,54 @@ export function PortfolioCostLink({
   const instances = (view.instances ?? (view.selected ? [view.selected] : [])).filter(
     (i) => i.ledgerAccountId === account,
   )
-  const selected =
-    instances.find((i) => i.id === picked) ??
-    instances.find((i) => strategy && (i.id === strategy || i.name === strategy)) ??
-    instances[0] ??
-    null
-  const raw =
-    selected && (view.instanceCosts?.get(selected) ?? (selected === view.selected ? view.costFills : undefined))
-  const costFills =
-    open && raw
+  const labels = useCostBasisLabels()
+  const byInstance = new Map(
+    [...(view.instanceCosts ?? [])].map(([instance, fills]) => [instanceKey(instance), fills] as const),
+  )
+  const activeKey = view.selected && instanceKey(view.selected)
+  const groups = instances.map((instance) => {
+    const key = instanceKey(instance)
+    const raw = byInstance.get(key) ?? (key === activeKey ? view.costFills : [])
+    const fills = open
       ? raw.filter(
           (f) =>
             f.time !== null &&
             f.time > from &&
             f.time <= to &&
             (!symbol || f.instrument === symbol) &&
-            (!currency || !f.spec || f.spec.quote === currency),
+            (!currency || f.spec?.quote === currency),
         )
       : []
+    const report = costReport(fills, { truncated: !!instance.fillsTruncated })
+    return { instance, key, fills, sections: [...report.sections, ...report.feeSections] }
+  })
+  const matches = groups.filter(
+    ({ instance: i }) => strategy && (i.id === strategy || i.name === strategy || 'strategy:' + i.id === strategy),
+  )
+  const pool = strategy ? matches : groups
+  const current =
+    groups.find((g) => g.key === picked) ??
+    pool.find((g) => g.sections.length) ??
+    pool.find((g) => g.fills.length) ??
+    pool[0]
+  const selected = current?.instance ?? null
+  const costFills = current?.fills ?? []
+  const comparisons = groups.flatMap((group) => group.sections.map((section) => ({ group, section })))
+  const pickFill: StrategyView['pickFill'] = (fill) => {
+    if (current?.key === activeKey) view.pickFill(fill)
+    else if (selected) view.focusIssue?.(selected, fill)
+  }
   const scoped = {
     ...view,
     selected,
     costFills,
+    pickFill,
+    fill: current?.key === activeKey ? view.fill : undefined,
     pickOrder: (order: Parameters<StrategyView['pickOrder']>[0]) => {
       if (selected && order && view.focusIssue) view.focusIssue(selected, order)
-      else if (selected === view.selected) view.pickOrder(order)
+      else if (current?.key === activeKey) view.pickOrder(order)
     },
   }
-  const report = open ? costReport(costFills) : null
   return (
     <details onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>{t`选区执行成本下钻`}</summary>
@@ -204,28 +230,69 @@ export function PortfolioCostLink({
               {t`请选择对应执行实例`} · {strategy}
             </div>
           )}
-          {instances.length > 1 && (
+          {instances.length > 0 && (
             <Select
               label={t`执行实例`}
-              value={selected?.id ?? null}
-              options={instances.map((i) => [i.id, i.name + ' · ' + i.id] as const)}
+              value={current?.key ?? null}
+              options={groups.map(
+                (g) => [g.key, g.instance.name + ' · ' + g.instance.id + ' · ' + g.fills.length] as const,
+              )}
               onValue={setPicked}
             />
           )}
-          {!selected || !raw || !costFills.length ? (
+          {comparisons.length > 0 && (
+            <ListTable
+              label={t`跨实例执行成本`}
+              rows={comparisons}
+              rowId={(r) => JSON.stringify([r.group.key, r.section.basis, r.section.currency])}
+              columns={[
+                {
+                  id: 'instance',
+                  label: t`执行实例`,
+                  width: 160,
+                  cell: ({ group }) => (
+                    <Button size="sm" aria-pressed={current === group} onClick={() => setPicked(group.key)}>
+                      {group.instance.id}
+                    </Button>
+                  ),
+                },
+                { id: 'currency', label: t`币种`, width: 73, cell: (r) => r.section.currency },
+                { id: 'basis', label: t`基准`, width: 140, cell: (r) => labels[r.section.basis] },
+                { id: 'fills', label: t`成交笔数`, width: 82, cell: (r) => String(r.section.stats.count) },
+                {
+                  id: 'slippage',
+                  label: t`滑点金额`,
+                  width: 108,
+                  cell: (r) => (r.section.basis === 'none' ? '—' : r.section.stats.slippage),
+                },
+                {
+                  id: 'fee',
+                  label: t`手续费`,
+                  width: 98,
+                  cell: (r) => (r.section.stats.feesComplete ? r.section.stats.fee : '—'),
+                },
+                {
+                  id: 'total',
+                  label: t`执行成本`,
+                  width: 110,
+                  cell: (r) =>
+                    r.section.basis !== 'none' && r.section.stats.feesComplete ? r.section.stats.cost : '—',
+                },
+              ]}
+            />
+          )}
+          {!selected || !costFills.length ? (
             <div role="status">{t`该选区无可用执行成本记录`}</div>
           ) : (
             <CostPane
-              key={JSON.stringify([selected.id, from, to, symbol, currency])}
+              key={JSON.stringify([current?.key, from, to, symbol, currency])}
               view={scoped}
               gross={new Map()}
               fills={
                 <ExecutionFillTable
                   view={scoped}
-                  rows={[...(report?.sections ?? []), ...(report?.feeSections ?? [])].flatMap((s) => s.rows)}
-                  onPick={(fill) => {
-                    if (selected === view.selected) view.pickFill(fill)
-                  }}
+                  rows={current?.sections.flatMap((s) => s.rows) ?? []}
+                  onPick={pickFill}
                 />
               }
             />
