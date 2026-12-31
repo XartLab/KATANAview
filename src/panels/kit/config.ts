@@ -359,12 +359,8 @@ export function isLayer(value: unknown): value is Layer {
   )
 }
 
-/** 指标脚本的定义文本：只查长度，内容由指标脚本自己校验（不合规的图层照存，图例上写原因）。 */
-const MAX_SCRIPT = 32_000
-export const isScriptText = (value: unknown): value is string => typeof value === 'string' && value.length <= MAX_SCRIPT
-
-const scriptTooLong = () =>
-  i18n._({ id: 'config.scriptTooLong', message: '脚本太长（最多 {max} 个字）', values: { max: MAX_SCRIPT } })
+/** 图层和脚本归档保留完整源码，格式由对应引擎校验。 */
+export const isScriptText = (value: unknown): value is string => typeof value === 'string'
 
 export function addLayer(
   config: PanelConfig,
@@ -378,7 +374,8 @@ export function addLayer(
   if (config.layers.length >= MAX_LAYERS)
     return i18n._({ id: 'config.maxLayers', message: '最多 {max} 个', values: { max: MAX_LAYERS } })
   if (params !== undefined && !isLayerParams(params)) return i18n._({ id: 'config.badParams', message: '参数不合法' })
-  if (script !== undefined && !isScriptText(script)) return scriptTooLong()
+  if (script !== undefined && !isScriptText(script))
+    return i18n._({ id: 'config.invalidScript', message: '脚本必须是文本' })
   const layer: Layer = {
     id,
     ref,
@@ -412,7 +409,8 @@ export function updateLayer(
     return i18n._({ id: 'config.noLayer', message: '没有图层 {id}', values: { id } })
   if (change.params !== undefined && !isLayerParams(change.params))
     return i18n._({ id: 'config.badParams', message: '参数不合法' })
-  if (change.script !== undefined && !isScriptText(change.script)) return scriptTooLong()
+  if (change.script !== undefined && !isScriptText(change.script))
+    return i18n._({ id: 'config.invalidScript', message: '脚本必须是文本' })
   if (change.remove) return { ...config, layers: config.layers.filter((layer) => layer.id !== id) }
   const layers = config.layers.map((layer) => {
     if (layer.id !== id) return layer
