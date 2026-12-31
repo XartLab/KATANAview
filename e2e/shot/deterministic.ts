@@ -4,19 +4,9 @@
 import { expect, type Browser } from '@playwright/test'
 import { openPanel, setTime } from '../support'
 import { installWorst } from '../sweep/worst-data'
-import {
-  sha256Hex,
-  verifyIdenticalCaptures,
-  type IdenticalCheckResult,
-  type ShotCapture,
-  type ShotPlan,
-} from './plan'
+import { sha256Hex, verifyIdenticalCaptures, type IdenticalCheckResult, type ShotCapture, type ShotPlan } from './plan'
 
-export async function captureDeterministicPanel(
-  browser: Browser,
-  plan: ShotPlan,
-  run: number,
-): Promise<ShotCapture> {
+export async function captureDeterministicPanel(browser: Browser, plan: ShotPlan, run: number): Promise<ShotCapture> {
   const context = await browser.newContext({
     viewport: { width: plan.width + 40, height: plan.height + 80 },
     deviceScaleFactor: plan.dpr,

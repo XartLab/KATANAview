@@ -47,8 +47,11 @@ test('可复现面板截图', async ({ browser }) => {
     files,
     message: check?.message ?? `已完成 ${captures.length} 次截图（${canonical}）。`,
   }
-  writeFileSync(join(outDir, 'manifest.json'), `${JSON.stringify(manifest, null, 2)}
-`)
+  writeFileSync(
+    join(outDir, 'manifest.json'),
+    `${JSON.stringify(manifest, null, 2)}
+`,
+  )
 
   if (check) {
     expect(check.ok, check.message).toBe(true)

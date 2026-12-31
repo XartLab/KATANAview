@@ -105,14 +105,18 @@ function parseNonNegativeInt(flag: string, raw: string): number {
 function splitPanelSpec(raw: string): { panel: string; kind: string; tool: string | null } {
   const trimmed = raw.trim()
   if (!trimmed) {
-    throw new Error('缺少目标面板。[FIX] 请传入 --panel=<面板种类>（例如 --panel=accounts 或 --panel=analysis:cn-auction）。')
+    throw new Error(
+      '缺少目标面板。[FIX] 请传入 --panel=<面板种类>（例如 --panel=accounts 或 --panel=analysis:cn-auction）。',
+    )
   }
   const colon = trimmed.indexOf(':')
   if (colon === -1) return { panel: trimmed, kind: trimmed, tool: null }
   const kind = trimmed.slice(0, colon).trim()
   const tool = trimmed.slice(colon + 1).trim()
   if (!kind || !tool) {
-    throw new Error(`无效的 --panel 写法：${raw}。[FIX] 带工具编号时请写 --panel=<种类>:<工具编号>（如 analysis:cn-auction）。`)
+    throw new Error(
+      `无效的 --panel 写法：${raw}。[FIX] 带工具编号时请写 --panel=<种类>:<工具编号>（如 analysis:cn-auction）。`,
+    )
   }
   return { panel: `${kind}:${tool}`, kind, tool }
 }
@@ -176,9 +180,7 @@ export function parseShotArgs(argv: readonly string[]): ShotPlan {
       rawPanel = value
     } else if (flag === '--state') {
       if (!SHOT_STATES.includes(value as ShotState)) {
-        throw new Error(
-          `未知的 --state 值：${value}。[FIX] 可选状态为：${SHOT_STATES.join('、')}。`,
-        )
+        throw new Error(`未知的 --state 值：${value}。[FIX] 可选状态为：${SHOT_STATES.join('、')}。`)
       }
       state = value as ShotState
     } else if (flag === '--time') {
@@ -198,7 +200,9 @@ export function parseShotArgs(argv: readonly string[]): ShotPlan {
       try {
         parsed = JSON.parse(value)
       } catch {
-        throw new Error(`--settings 不是合法 JSON：${value}。[FIX] 请传入 JSON 对象（例如 --settings='{"tab":"orders"}'）。`)
+        throw new Error(
+          `--settings 不是合法 JSON：${value}。[FIX] 请传入 JSON 对象（例如 --settings='{"tab":"orders"}'）。`,
+        )
       }
       if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
         throw new Error('--settings 必须是 JSON 对象。[FIX] 请传入键值对对象（例如 {"tab":"orders"}）。')
@@ -216,7 +220,9 @@ export function parseShotArgs(argv: readonly string[]): ShotPlan {
   const { panel, kind, tool } = splitPanelSpec(rawPanel)
   const finalRepeat = repeat ?? (verifyIdentical ? 3 : 1)
   if (verifyIdentical && finalRepeat < 2) {
-    throw new Error('开启 --verify-identical 时 --repeat 不能小于 2。[FIX] 请设置 --repeat=3 或省略 --repeat（默认 3 次）。')
+    throw new Error(
+      '开启 --verify-identical 时 --repeat 不能小于 2。[FIX] 请设置 --repeat=3 或省略 --repeat（默认 3 次）。',
+    )
   }
   const mergedSettings = tool ? { tool, ...settings } : settings
 
