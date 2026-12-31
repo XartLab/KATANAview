@@ -491,6 +491,22 @@ button.kc-cost-row:focus-visible {
   background: var(--bg-300);
   border-bottom: 1px solid var(--line-100);
 }
+.kc-analytics[data-view='market'] .kc-analytics-nav {
+  gap: var(--space-1);
+}
+.kc-analytics[data-view='market'] .k-seg.sm button {
+  padding-inline: var(--space-2);
+  min-height: 1.5rem;
+}
+@container kc-execution (width < 80rem) {
+  .kc-analytics[data-view='market'] .kc-analytics-nav .k-sel {
+    min-width: 0;
+    width: 5.5rem;
+  }
+  .kc-analytics[data-view='market'] .kc-analytics-nav .k-sel ~ .k-sel {
+    width: 7.5rem;
+  }
+}
 .kc-analytics-nav .kc-issues {
   margin-inline-start: auto;
 }
@@ -537,10 +553,12 @@ button.kc-cost-row:focus-visible {
   margin: 0;
 }
 .kc-execution-overview {
-  grid-template-rows: minmax(12rem, 1.15fr) minmax(10rem, 1fr);
+  grid-template-rows: minmax(12rem, 1.02fr) minmax(10rem, 1fr);
+  --exec-grid: color-mix(in srgb, var(--k-separable-tertiary-borderColor) 48%, transparent);
+  background: var(--k-container-secondary-background);
 }
 .kc-execution-overview > section {
-  padding: var(--space-3) var(--inset-x) var(--space-4);
+  padding: var(--space-2) var(--inset-x) var(--space-3);
   grid-template-rows: auto minmax(0, 1fr);
   align-content: stretch;
   grid-template-columns: minmax(0, 1fr);
@@ -552,6 +570,7 @@ button.kc-cost-row:focus-visible {
   border-inline-start: 0;
 }
 .kc-execution-overview > section > strong {
+  min-height: calc(1.875rem + var(--space-2) + 1px);
   padding: 0 var(--inset-x) var(--space-2);
   margin-inline: calc(-1 * var(--inset-x));
   border-block-end: 1px solid var(--k-separable-tertiary-borderColor);
@@ -571,12 +590,12 @@ button.kc-cost-row:focus-visible {
   white-space: nowrap;
 }
 .kc-execution-overview .kc-market-volume {
-  grid-template-columns: minmax(0, 32fr) minmax(0, 64fr);
+  grid-template-columns: minmax(0, 32fr) minmax(0, 66fr);
   gap: var(--space-5);
 }
 .kc-execution-overview .kc-venue-bars .k-gauge-track,
 .kc-execution-overview .k-latency svg {
-  height: clamp(1.25rem, 5vh, 3rem);
+  height: clamp(1rem, 3.6vh, 3rem);
 }
 .kc-execution-overview .kc-exec-scroll {
   max-height: none;
@@ -608,8 +627,8 @@ button.kc-cost-row:focus-visible {
 }
 .kc-volume-bars .k-dist-plot {
   background:
-    linear-gradient(to bottom, var(--k-separable-tertiary-borderColor) 1px, transparent 1px) 0 0 / 100% 25%,
-    linear-gradient(to right, var(--k-separable-tertiary-borderColor) 1px, transparent 1px) 0 0 / 10% 100%;
+    linear-gradient(to bottom, var(--exec-grid) 1px, transparent 1px) 0 0 / 100% 25%,
+    linear-gradient(to right, var(--exec-grid) 1px, transparent 1px) 0 0 / 10% 100%;
 }
 .kc-volume-bars .k-dist-fill {
   max-width: 0.55rem;
@@ -673,7 +692,7 @@ button.kc-cost-row:focus-visible {
   position: absolute;
   inset: 0 var(--exec-inset);
   border-inline-end: 1px solid var(--k-separable-tertiary-borderColor);
-  background: linear-gradient(to right, var(--k-separable-tertiary-borderColor) 1px, transparent 1px) 0 0 / 25% 100%;
+  background: linear-gradient(to right, var(--exec-grid) 1px, transparent 1px) 0 0 / 25% 100%;
   pointer-events: none;
 }
 .kc-venue-bars button {
@@ -813,6 +832,28 @@ button.kc-cost-row:focus-visible {
 }
 
 @container kc-execution (width >= 64rem) {
+  .kc-execution-overview > section:nth-child(3) {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    column-gap: 0;
+  }
+  .kc-execution-overview > section:nth-child(3) > strong {
+    display: flex;
+    align-items: center;
+    margin-inline-end: 0;
+  }
+  .kc-execution-overview .kc-venue-results {
+    display: contents;
+  }
+  .kc-execution-overview .kc-venue-tools {
+    margin-inline-end: calc(-1 * var(--inset-x));
+    padding: 0 var(--inset-x) var(--space-2);
+    border-block-end: 1px solid var(--k-separable-tertiary-borderColor);
+  }
+  .kc-execution-overview .kc-venue-results > .kc-exec-scroll,
+  .kc-execution-overview > section:nth-child(3) > details {
+    grid-column: 1 / -1;
+  }
   .kc-execution-overview .kc-market-volume {
     min-height: 0;
     align-items: stretch;
@@ -834,11 +875,16 @@ button.kc-cost-row:focus-visible {
     width: 100%;
     height: 100%;
   }
+  .kc-execution-overview > section:first-child > strong {
+    justify-content: flex-start;
+    gap: var(--space-3);
+    padding-inline-end: 45%;
+  }
   .kc-execution-overview .k-sunburst-info {
     position: absolute;
-    inset-block-start: var(--space-1);
+    inset-block-start: calc(var(--space-2) + 0.25rem);
     inset-inline-end: var(--inset-x);
-    max-width: 62%;
+    max-width: 42%;
   }
   .kc-execution-overview .k-sunburst[data-compact] .k-sunburst-list {
     max-height: 2rem;
@@ -870,9 +916,6 @@ button.kc-cost-row:focus-visible {
   .kc-execution-overview > section {
     gap: var(--space-2);
     padding-block: var(--space-2);
-  }
-  .kc-execution-overview .k-sunburst-info {
-    inset-block-start: 0;
   }
 }
 @container kc-execution (width < 64rem) {

@@ -98,7 +98,6 @@ export function ExecutionVolume({
       <div className="kc-market-volume">
         <Sunburst
           variant="compact"
-          labels="auto"
           nodes={chart}
           label={t`场所 / 品种`}
           empty={volume.countOnly ? t`没有成交` : t`缺成交额`}

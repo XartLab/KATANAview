@@ -820,6 +820,14 @@ test.describe('多场所共用一套工作台', () => {
               { message: String(width) + ' × ' + height },
             )
             .toEqual([])
+          const trend = analysis.getByRole('group', { name: '成交趋势周期' })
+          await expect
+            .poll(async () => {
+              const period = await trend.boundingBox()
+              const legend = await analysis.locator('.k-sunburst-list').boundingBox()
+              return !!period && !!legend && period.x + period.width <= legend.x
+            })
+            .toBe(true)
           await shot(page, 'execution-' + width)
         }
       })
