@@ -246,7 +246,7 @@ export function AnalysisBody({
         title={t`选定的来源取不到「${datasetName(i18n, missing, known?.spec.name)}」`}
         actions={<Button onClick={() => ctx.openDialog({ type: 'connections' })}>{t`连接…`}</Button>}
       >
-        <p>{t`数据集 ${missing} 选定由「${name}」提供，它现在没连上或不再提供这个数据集。在连接窗里连上它，或在「数据集来源」里改回自动。`}</p>
+        <p>{t`数据集 ${missing} 由「${name}」提供，但它没连上或不再提供，在连接窗里连上它，或在数据集来源里改回自动`}</p>
       </PanelState>
     )
   }
@@ -281,7 +281,7 @@ export function AnalysisBody({
     if (compact) return <TileLack tag={t`回放中`} text={t`「${name}」的来源不能回放`} />
     return (
       <PanelState title={t`回放中：「${name}」的来源不能回放`}>
-        <p>{t`这张表的来源只有实时的数，回放时刻看不到它当时的样子，所以回放期间不显示。退出回放就恢复。`}</p>
+        <p>{t`表的来源只有实时数据，回放时看不到当时的样子，所以不显示，退出回放就恢复`}</p>
       </PanelState>
     )
   }

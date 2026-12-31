@@ -399,7 +399,7 @@ export function accountCell(
 }
 
 export const NO_BROKER_DATA = msg({
-  message: '手工和导入的账户没有这项数据：台账只记已经发生的成交，算不出，不猜（决策记录 0005）',
+  message: '手工和导入的账户没有这项数据，台账只记已经发生的成交，算不出来，也不猜',
   context: 'tooltip',
 })
 

@@ -36,7 +36,7 @@ describe('工作区教程的卡片', () => {
   it('第一步：写着第 1 步共 3 步，讲拖页签合并与拆分；能跳过，「上一步」灰着', () => {
     const html = render(0)
     expect(text(html)).toContain('第 1 步，共 3 步')
-    expect(text(html)).toContain('落在中间并成页签，落在上下左右边上拆出新的一格')
+    expect(text(html)).toContain('落在中间并成页签，落在上下左右边拆出新格')
     expect(buttons(html)).toEqual([
       { label: '跳过', disabled: false },
       { label: '上一步', disabled: true },
@@ -57,7 +57,7 @@ describe('工作区教程的卡片', () => {
     expect(text(html)).toContain('第 3 步，共 3 步')
     expect(text(html)).toContain('1–9 张图')
     expect(text(html)).toContain('从模板新建')
-    expect(text(html)).toContain('菜单 › 连接')
+    expect(text(html)).toContain('菜单›连接')
     expect(text(html)).toContain('菜单 › 帮助 › 工作区教程')
     expect(buttons(html).map((button) => button.label)).toEqual(['上一步', '完成'])
   })

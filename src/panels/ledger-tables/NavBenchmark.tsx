@@ -163,7 +163,7 @@ export function NavBenchmark({
               <dt>{t`定版`}</dt>
               <dd
                 title={t({
-                  message: `最后一个定版点：${lastSettled.day} 收盘（${when(lastSettled.time)}）。定版后只追加、不改写，后来补记或删掉的成交记一条冲正`,
+                  message: `最后一个定版点：${lastSettled.day} 收盘（${when(lastSettled.time)}）；定版后只追加，不改写，后来补记或删掉的成交记冲正`,
                   context: 'tooltip',
                 })}
               >
@@ -194,7 +194,7 @@ export function NavBenchmark({
             points={curve.points}
             title={t`每日定版净值`}
             hint={t({
-              message: `实线是收盘定版的净值（${currency}，含浮动盈亏、扣手续费）；虚线是还没收盘的当日按${lastLabel}估的，未定版`,
+              message: `实线是收盘定版净值（${currency}，含浮动盈亏、扣手续费）；虚线当日还没收盘、按${lastLabel}估值，未定版`,
               context: 'tooltip',
             })}
             name={cash === null ? t`净盈亏` : t`净值`}

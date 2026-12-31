@@ -30,7 +30,7 @@ export function SealLine({
   const board = seal.side === 'up' ? t`涨停` : t`跌停`
   const stale = live ? {} : { 'data-stale': true }
   const staleTag = live ? null : (
-    <span className="kc-sd-tag" title={t`盘口没在实时推送：这是断开前最后一次收到的盘口算的，现在可能已经变了`}>
+    <span className="kc-sd-tag" title={t`盘口没在实时推送，这是用断开前最后收到的盘口算的，现在可能已经变了`}>
       {t`盘口断开`}
     </span>
   )

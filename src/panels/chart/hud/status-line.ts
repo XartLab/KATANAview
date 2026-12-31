@@ -49,8 +49,7 @@ export const statusLineFields: FieldSpec[] = [
     default: 'ticker',
     options: TITLE_MODES,
     tip: msg({
-      message:
-        '代码：BTCUSDT.P；描述：BTC / USDT 永续（交易对加品种类型，品种目录里没有更长的名字）；代码加描述：两个都写',
+      message: '代码：BTCUSDT.P；描述：BTC/USDT 永续；代码加描述：两个都写',
       context: 'tooltip',
     }),
   },
@@ -61,8 +60,7 @@ export const statusLineFields: FieldSpec[] = [
     type: 'bool',
     default: false,
     tip: msg({
-      message:
-        '周期后面写市场状态：开盘、集合竞价、午休、盘后、休市，按品种所在交易所的交易时段与休市日历算（7×24 的加密货币一直开盘）。只在数据源连着时写；断开、没连上、回放里，和交易所还没有时段规则的品种都不写',
+      message: '周期后写市场状态（开盘、集合竞价、午休、盘后、休市），按交易所时段算，只在数据源连着时写',
       context: 'tooltip',
     }),
   },
@@ -82,8 +80,7 @@ export const statusLineFields: FieldSpec[] = [
     type: 'bool',
     default: false,
     tip: msg({
-      message:
-        '这一根的收盘比昨天最后一根的收盘涨了或跌了多少。昨天按 UTC 0 点切，交易所日历之后再改；3 日以上的周期没有昨天，写「—」',
+      message: '这一根收盘比昨天最后一根收盘的涨跌；昨天按 UTC 0 点切，超过 3 日的周期写「—」',
       context: 'tooltip',
     }),
   },

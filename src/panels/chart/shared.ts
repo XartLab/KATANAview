@@ -469,7 +469,7 @@ export const AXIS_LABEL = [
 ] as const
 export const COLOR_HINT = msg({ message: '留空用主题色（涨跌约定跟市场走）', context: 'tooltip' })
 export const BID_ASK_COLOR_HINT = msg({
-  message: '留空用主题的买方 / 卖方色（订单流里的 Bid / Ask，不跟涨跌约定走）',
+  message: '留空就用主题的买方和卖方色，是订单流里的 Bid 和 Ask，不跟涨跌的约定走',
   context: 'tooltip',
 })
 

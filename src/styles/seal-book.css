@@ -189,6 +189,9 @@
   color: var(--ink-300);
   background: var(--alpha-white-5);
 }
+.kc-sb-c-name .kc-an-logo {
+  margin-right: var(--space-1);
+}
 .kc-sb-name {
   overflow: hidden;
   text-overflow: ellipsis;

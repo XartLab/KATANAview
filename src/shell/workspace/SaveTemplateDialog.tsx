@@ -38,7 +38,7 @@ export function SaveTemplateDialog({
         if (!next) onClose()
       }}
       title={t`存为模板`}
-      description={t`存下这个工作区的格子、面板、设置与联动组，以后在「新建 › 从模板新建 › 我的模板」里照它新建。画图不存。`}
+      description={t`把格子、面板、设置和联动组存为模板，以后在「新建›从模板新建›我的模板」里新建，画图不存`}
       width={420}
       footer={
         <>

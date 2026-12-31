@@ -546,9 +546,9 @@ export function BoardRotationView(props: BoardRotationProps) {
       </div>
       <RotationSpark points={rotationPoints} cursor={cursor} />
       {rotationAt?.window !== null && rotationAt?.window !== undefined && rotationAt.window < ROTATION_WINDOW_MIN ? (
-        <p className="kc-br-rot-short-tag">{t`这一分钟对照的是 ${rotationAt.window} 分钟前（开盘不满 1 小时，拿当天最早一份比）`}</p>
+        <p className="kc-br-rot-short-tag">{t`这一分钟对照 ${rotationAt.window} 分钟前（开盘不满 1 小时，用当天最早的一份比）`}</p>
       ) : null}
-      <p className="kc-br-rot-note">{t`前 10 名与 1 小时前前 10 名不重合的比例，越高换得越凶；虚段是开盘不满 1 小时`}</p>
+      <p className="kc-br-rot-note">{t`前 10 名与 1 小时前的排名不重合的比例，越高换得越凶；虚段是开盘不满 1 小时`}</p>
     </div>
   )
 

@@ -167,7 +167,7 @@ export function TimeframePanel({
         <div
           className="kc-tf-days"
           title={t({
-            message: '从逐笔建柱，加载几天的逐笔；今天从 0 点（UTC）算起（跟设置 › 来源里的「加载天数」是同一项）',
+            message: '从逐笔建柱，加载几天的逐笔，今天从 UTC 0 点算起，跟设置来源里的加载天数是同一项',
             context: 'tooltip',
           })}
         >

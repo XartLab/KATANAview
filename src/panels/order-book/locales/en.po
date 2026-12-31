@@ -116,7 +116,7 @@ msgid "从现在锚定"
 msgstr "Anchor from now"
 
 #: src/panels/order-book/BookSettings.tsx
-msgid "以下项目需要交易所逐单标识、排队次序与事件时间。聚合深度只能提供价位和总量。"
+msgid "以下项目需要交易所的逐单标识、排队次序和事件时间；聚合深度只能提供价位和总量"
 msgstr "These features require exchange order IDs, queue positions and event timestamps. Aggregated depth only provides prices and total size."
 
 #: src/panels/order-book/BookSettings.tsx
@@ -512,7 +512,7 @@ msgid "标记价位"
 msgstr "Mark price level"
 
 #: src/panels/order-book/BookSettings.tsx
-msgid "标记显示在侦测列。挂撤、近期成交和时段分布可在列设置分别打开。"
+msgid "标记显示在侦测列，挂撤、近期成交和时段分布可在列设置里分别打开"
 msgstr "Markers appear in the detection column. Enable pulling and stacking, recent trades and session profile separately in column settings."
 
 #: src/panels/order-book/LiveBook.tsx

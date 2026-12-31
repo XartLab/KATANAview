@@ -83,7 +83,7 @@ const fields: FieldSpec[] = [
     step: 0.05,
     disabledWhen: book,
     tip: msg({
-      message: '一根 K 线的量按实体密度 1、影线密度这个数摊到价位上；0 是只摊在实体上，1 是整根均匀',
+      message: 'K 线的量按实体密度 1 和影线密度来摊，0 只摊在实体上，1 整根一样摊开',
       context: 'tooltip',
     }),
   },
@@ -131,7 +131,7 @@ const fields: FieldSpec[] = [
     type: 'bool',
     default: true,
     tip: msg({
-      message: '画布左下角的图例：说明背景色、右侧深度条、成交气泡各是什么，色条与数值跟着设置走；点图例标题可以收起',
+      message: '左下角图例说明背景色、右侧深度条和成交气泡，色条数值跟着设置走，点标题能收起',
       context: 'tooltip',
     }),
   },
@@ -179,8 +179,7 @@ const fields: FieldSpec[] = [
     min: 0,
     max: 1_000_000_000,
     tip: msg({
-      message:
-        '最小变动价位的倍数；自动（最小值）= 挂单按价格选一档，成交量场按 K 线的振幅选一档，工具条上显示选出的那一档。工具条上按档位选更方便',
+      message: '这是最小变动价位的倍数，自动时挂单按价格选档，成交量场按 K 线振幅选档，工具条会显示',
       context: 'tooltip',
     }),
   },
@@ -215,7 +214,7 @@ const fields: FieldSpec[] = [
     min: 0.5,
     max: 10,
     step: 0.1,
-    tip: msg({ message: '多久的成交合成一个气泡：每 1.0 是画面上 10 像素宽的时间，缩放时跟着变', context: 'tooltip' }),
+    tip: msg({ message: '多久的成交合成一个气泡，1.0 是画面上 10 像素宽的时间，缩放时跟着变', context: 'tooltip' }),
   },
   {
     key: 'bubbleCalc',
@@ -249,7 +248,7 @@ const fields: FieldSpec[] = [
     default: true,
     disabledWhen: field,
     tip: msg({
-      message: '买一（绿）、卖一（红）两条阶梯线，价格轴上的标签前写着「买一」「卖一」',
+      message: '有买一（绿色）和卖一（红色）两条阶梯线，价格轴的标签前会写买一和卖一',
       context: 'tooltip',
     }),
   },
@@ -284,7 +283,7 @@ const fields: FieldSpec[] = [
     type: 'bool',
     default: false,
     disabledWhen: field,
-    tip: msg({ message: '总量与笔数那一根柱：买多于卖用买色，卖多于买用卖色；其余模式不受影响', context: 'tooltip' }),
+    tip: msg({ message: '总量和笔数柱，买多时用买色，卖多时用卖色，其他模式都不受影响', context: 'tooltip' }),
   },
   {
     key: 'lastPrice',
@@ -302,7 +301,7 @@ const fields: FieldSpec[] = [
     default: false,
     disabledWhen: field,
     tip: msg({
-      message: '累计 Delta：主动买减主动卖的累计量，从这个面板拿到的第一笔成交起算；叠在成交量条上面',
+      message: '累计 Delta 是主动买减主动卖的累计量，从第一笔成交开始算，叠在成交量柱上',
       context: 'tooltip',
     }),
   },

@@ -148,7 +148,7 @@ export function ChatAgents({
       <Row
         name={t`自带助手`}
         note={t({
-          message: 'KATANA 自带，不用装 OpenAlice：模型跑在本机服务里，API key 存在本机服务的保险箱里，页面读不回来',
+          message: 'KATANA 自带，免装 OpenAlice，模型和 API key 在本机，页面读不到',
           context: 'tooltip',
         })}
         {...builtin}

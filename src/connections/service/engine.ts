@@ -137,7 +137,7 @@ const INSTANCE_OP = Object.fromEntries(
 ) as Record<EngineInstanceCommand, keyof typeof ENGINE_INSTANCE_OPS>
 
 /** 实例跑的策略版本在库里已经换掉了。 */
-export const oldCodeNotice = (): string => t`这个实例跑的是旧版代码。重启引擎后会用新版。改参数前请先重启。`
+export const oldCodeNotice = (): string => t`这个实例运行的是旧版代码，重启引擎后会用新版；改参数前请先重启`
 const CLAIM_OP = Object.fromEntries(Object.entries(ENGINE_CLAIM_OPS).map(([op, command]) => [command, op])) as Record<
   EngineClaimCommand,
   keyof typeof ENGINE_CLAIM_OPS
@@ -364,7 +364,7 @@ export function createEngineStore(link: Link, now: () => number = Date.now): Eng
         const refused = body as Extract<EngineInstanceResult, { error: string }> | null
         if (refused?.error === 'limits_missing') return { ok: false, message: limitsMissing(refused.missing) }
         if (refused?.error === 'limits_unreadable')
-          return { ok: false, message: t`额度档案读不出来，不知道它启动时要求的限额。先修好或移走本机的额度档案再恢复` }
+          return { ok: false, message: t`额度档案读不出来，不知道它启动时要求的限额，请先修好或移走额度档案再恢复` }
         if (notSent(body)) return stillBusy()
         const result = asStopResult(body)
         return !result.ok && notAnswered(body) ? { ...result, unanswered: true } : result

@@ -145,11 +145,9 @@ export function TripsPage({
       <PanelState title={total === 0 ? t`还没有交易` : t`没有符合过滤条件的交易`}>
         <p>
           {total === 0 ? (
-            <Trans>
-              一笔交易是从空仓开仓、到回到空仓的一个来回（加仓减仓都算在这一笔里）。台账里有了成交就会列在这里；到「成交」页看已有的成交。
-            </Trans>
+            <Trans>从空仓开仓到回到空仓算一笔，加仓减仓都算在里面，台账有成交就会列在这里</Trans>
           ) : (
-            <Trans>台账里一共有 {total} 笔交易，被时段、账户、品种、来源或剧本筛掉了。</Trans>
+            <Trans>台账里一共有 {total} 笔交易，是被时段、账户、品种、来源或剧本筛掉的</Trans>
           )}
         </p>
       </PanelState>

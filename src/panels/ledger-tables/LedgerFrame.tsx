@@ -38,19 +38,19 @@ export function LedgerFrame({
           </>
         }
       >
-        <p>{t`这份代码读不懂库里的格式，为了不丢你敲进去的记录，台账先只读。先导出，再重置，然后用导入把记录放回来。`}</p>
+        <p>{t`代码读不懂库格式，为免丢记录台账先只读，先导出再重置，最后用导入把记录放回来`}</p>
       </PanelState>
     )
   return (
     <div className="kc-lt">
       {state === 'unavailable' && (
         <p className="kc-lt-note is-warn" role="status">
-          {t`浏览器不让存数据（隐私窗口等）：记录只在这次打开页面期间有，关掉就没了。要留就导出整库。`}
+          {t`浏览器不让存数据，比如隐私窗口，记录只在本次打开期间有，要留就导出整库`}
         </p>
       )}
       {state === 'unsaved' && (
         <p className="kc-lt-note is-warn" role="status">
-          {t`上一次改动没存下，只在这次打开页面期间有。先导出整库，再查浏览器的存储空间。`}
+          {t`上次改动没存下，只在本次打开期间有，先导出整库，再查浏览器存储空间`}
         </p>
       )}
       {strip && <AccountStrip privacy={ctx.settings.privacy === true} />}

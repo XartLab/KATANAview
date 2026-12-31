@@ -72,6 +72,10 @@ msgid "{0}（{1}）：{2}"
 msgstr "{0}（{1}）：{2}"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "{gapped} 个品种缺几天日线（没存档、停牌或未上市），缺的天不补不插值，相关输出可能是「—」"
+msgstr "{gapped} 个品种缺几天日线（没存档、停牌或未上市），缺的天不补不插值，相关输出可能是「—」"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "{label} 最大"
 msgstr "{label} 最大"
 
@@ -106,8 +110,8 @@ msgid "{title} 的条件"
 msgstr "{title} 的条件"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
-msgid "14 日 RSI（Wilder 平滑）。不足 15 根日线，或中间缺日，是空。"
-msgstr "14 日 RSI（Wilder 平滑）。不足 15 根日线，或中间缺日，是空。"
+msgid "14 日 RSI（Wilder 平滑），不足 15 根日线，或中间缺日，是空"
+msgstr "14 日 RSI（Wilder 平滑），不足 15 根日线，或中间缺日，是空"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "20日涨幅"
@@ -159,8 +163,8 @@ msgid "交易日 YYYY-MM-DD（空是最新）"
 msgstr "交易日 YYYY-MM-DD（空是最新）"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
-msgid "交易日的写法不对：要写成 2026-11-20 这样的日期；留空是最新。"
-msgstr "交易日的写法不对：要写成 2026-11-20 这样的日期；留空是最新。"
+msgid "交易日的写法不对，要写成 2026-11-20 这样的日期；留空就是最新"
+msgstr "交易日的写法不对，要写成 2026-11-20 这样的日期；留空就是最新"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "交易日的写法不对：要写成 2026-11-20 这样的日期。"
@@ -217,16 +221,16 @@ msgid "最近 20 个交易日的累计涨幅，口径同 5 日涨幅。"
 msgstr "最近 20 个交易日的累计涨幅，口径同 5 日涨幅。"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
-msgid "最近 5 个交易日的累计涨幅，除权日不算成大跌。窗口里停牌或缺日是空。"
-msgstr "最近 5 个交易日的累计涨幅，除权日不算成大跌。窗口里停牌或缺日是空。"
+msgid "最近 5 个交易日的累计涨幅，除权日不算大跌；窗口里停牌或缺日是空"
+msgstr "最近 5 个交易日的累计涨幅，除权日不算大跌；窗口里停牌或缺日是空"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "删掉 {title} 的条件"
 msgstr "删掉 {title} 的条件"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
-msgid "到这一天为止连续收在涨停价的天数。不是 A 股是空，0 是这天没涨停。"
-msgstr "到这一天为止连续收在涨停价的天数。不是 A 股是空，0 是这天没涨停。"
+msgid "到这一天为止连续收在涨停价的天数；不是 A 股是空，0 是这天没涨停"
+msgstr "到这一天为止连续收在涨停价的天数；不是 A 股是空，0 是这天没涨停"
 
 #. placeholder {0}: pickedRefs.length
 #: src/panels/script-screener/ScriptScreenerBody.tsx
@@ -396,16 +400,16 @@ msgid "收盘 ÷ 交易所前收 − 1。"
 msgstr "收盘 ÷ 交易所前收 − 1。"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
-msgid "收盘 × 总股本。股本取自全市场快照，历史交易日按现在的股本算。"
-msgstr "收盘 × 总股本。股本取自全市场快照，历史交易日按现在的股本算。"
-
-#: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "收盘 × 流通股本，口径同总市值。"
 msgstr "收盘 × 流通股本，口径同总市值。"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "收盘价，不复权。"
 msgstr "收盘价，不复权。"
+
+#: src/panels/script-screener/ScriptScreenerBody.tsx
+msgid "收盘价乘以总股本；股本取自全市场快照，历史交易日按现在的股本算"
+msgstr "收盘价乘以总股本；股本取自全市场快照，历史交易日按现在的股本算"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "数值"
@@ -427,10 +431,6 @@ msgstr "数据源没给成交额"
 #: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "日线不够长，或窗口里停牌、缺日"
 msgstr "日线不够长，或窗口里停牌、缺日"
-
-#: src/panels/script-screener/ScriptScreenerBody.tsx
-msgid "有 {gapped} 个品种窗口里缺了几天日线（存档没存、停牌或还没上市）：缺的天不补、不插值，依赖这些天的输出可能是「—」。"
-msgstr "有 {gapped} 个品种窗口里缺了几天日线（存档没存、停牌或还没上市）：缺的天不补、不插值，依赖这些天的输出可能是「—」。"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "本机服务没有数据引擎（原生模块没编）"
@@ -482,8 +482,8 @@ msgid "没有评分列，按代码排，{total} 只命中"
 msgstr "没有评分列，按代码排，{total} 只命中"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
-msgid "没有连接 A 股数据源：涨停池与全市场要从 A 股数据源取名单。"
-msgstr "没有连接 A 股数据源：涨停池与全市场要从 A 股数据源取名单。"
+msgid "没有连接 A 股数据源，涨停池和全市场要从 A 股数据源取名单"
+msgstr "没有连接 A 股数据源，涨停池和全市场要从 A 股数据源取名单"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "没有连接提供这个品种"
@@ -616,8 +616,8 @@ msgid "连板数"
 msgstr "连板数"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
-msgid "选好范围（自选 / 涨停池 / 全市场）、脚本和周期，点「扫描」：本机服务按品种取 K 线跑这份脚本，表里每个输出一列。"
-msgstr "选好范围（自选 / 涨停池 / 全市场）、脚本和周期，点「扫描」：本机服务按品种取 K 线跑这份脚本，表里每个输出一列。"
+msgid "选范围（自选、涨停池或全市场）、脚本和周期，点扫描：本机按品种取 K 线跑脚本，每输出一列"
+msgstr "选范围（自选、涨停池或全市场）、脚本和周期，点扫描：本机按品种取 K 线跑脚本，每输出一列"
 
 #: src/panels/script-screener/ScriptScreenerBody.tsx
 msgid "量比"

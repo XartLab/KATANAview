@@ -40,7 +40,7 @@ export function IntervalInputDialog({
       }}
       title={t`改周期`}
       description={t({
-        message: '输入周期后回车切过去：数字是分钟，可以加单位 s 秒、m 分、h 时、d 日、w 周、M 月；Esc 取消。',
+        message: '输入周期回车切换，数字是分钟，可加单位 s 秒、m 分、h 时、d 日、w 周、M 月',
         context: 'tooltip',
       })}
       width={320}

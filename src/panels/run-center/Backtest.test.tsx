@@ -140,7 +140,7 @@ describe('回测记录', () => {
     const old = renderToStaticMarkup(
       <ReadError outcome={{ ok: false, code: 'unsupported', message: "unknown command 'backtest'" }} />,
     )
-    expect(old).toContain('更新 k-atana')
+    expect(old).toContain('这个版本的 k-atana 还没有回测记录命令，请更新 k-atana 后再看')
   })
 })
 

@@ -63,7 +63,7 @@ function DeleteBody({ tool, onClose }: Omit<BodyProps, 'ctx'>) {
   const host = usePanelHost()
   return (
     <div className="k-dlg-body">
-      <p>{t`删掉「${myToolName(tool)}」？用着它的分析组件会停在「这份我的工具已经删了」，要在工具条上换一份。`}</p>
+      <p>{t`删掉「${myToolName(tool)}」后，用着它的分析组件会停在「这份我的工具已经删了」，要在工具条上换一份`}</p>
       <div className="kc-goto-row">
         <Button onClick={onClose}>{t`取消`}</Button>
         <Button

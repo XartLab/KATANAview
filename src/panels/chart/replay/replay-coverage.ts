@@ -54,10 +54,10 @@ export function coverageText(coverage: ReplayCoverage, zone: DisplayZone): strin
   if (coverage.trades === null) return t`数据从 ${first} 起。全程有逐笔，回放交易按逐笔撮合。`
   const finest = coverage.finest ?? ''
   if (coverage.trades.length === 0)
-    return t`数据从 ${first} 起。本机还没存下这个品种的逐笔，回放交易按 ${finest} K 线估算；想按逐笔撮合，在「设置 › 回放 › 逐笔成交存档」里看补到哪了，没有它就加上。`
+    return t`数据从 ${first} 起；无本机逐笔按 ${finest} K 估算，去「设置›回放›逐笔成交存档」补`
   if (coverage.trades.length === 1 && coverage.trades[0].to === null) {
     const trades = clockText(coverage.trades[0].from, zone)
-    return t`数据从 ${first} 起。能撮合的逐笔从 ${trades} 起；更早的起点图照常回放，回放交易按 ${finest} K 线估算。`
+    return t`数据从 ${first} 起，能撮合的逐笔从 ${trades} 起；更早的起点图照常回放，回放交易按 ${finest} K 线估算`
   }
   const spans = coverage.trades
     .map(({ from, to }) => {
@@ -66,5 +66,5 @@ export function coverageText(coverage: ReplayCoverage, zone: DisplayZone): strin
       return t`${start} 到 ${end}`
     })
     .join(t`、`)
-  return t`数据从 ${first} 起。能撮合的逐笔只有 ${spans}；别的起点图照常回放，回放交易按 ${finest} K 线估算。`
+  return t`数据从 ${first} 起，能撮合的逐笔只有 ${spans}；别的起点图照常回放，回放交易按 ${finest} K 线估算`
 }

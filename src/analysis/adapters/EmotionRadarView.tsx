@@ -148,7 +148,7 @@ export function EmotionRadarView({
                     ? t`总分按自定义权重算`
                     : t`悬停或用方向键看一维`
           }
-          note={t`没叠昨日：往日只存了涨停四池（投机一维），另外五维要当天的全市场快照，没有存档。`}
+          note={t`没叠加昨日：往日只存了涨停四池（投机一维），另外五维要当天的全市场快照，没有存档`}
         />
         {open && onTuning && !invalid && (
           <div className="kc-emo-tune" id={panelId} data-slot="emotion-tune">
@@ -190,7 +190,7 @@ export function EmotionRadarView({
               <span className="kc-emo-below">{t`其下为${levels.frozen}`}</span>
             </fieldset>
             <div className="kc-emo-actions">
-              <span className="kc-emo-hint">{t`权重为 0 的维度不算进总分（全设 0 时六维等权）；档位线填乱了按大小重排（同 TSP）。`}</span>
+              <span className="kc-emo-hint">{t`权重为 0 的维度不算进总分（全设 0 时六维等权）；档位线填乱了按大小重排`}</span>
               <Button size="sm" disabled={!custom} onClick={() => save(factoryTuning())}>
                 {t`恢复 TSP 出厂口径`}
               </Button>

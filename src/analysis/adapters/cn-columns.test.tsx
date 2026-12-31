@@ -54,7 +54,7 @@ describe('seats 列', () => {
     )
     expect(html).toContain('class="kc-an-badge is-up" title="Broker Ltd Beijing branch（营业部）· 净买 +3,000万"')
     // 整排的悬停是图例：颜色是买卖方向、形状是类别。
-    expect(html).toMatch(/kc-an-seats-trigger"[^>]*title="[^"]*涨色是净买、跌色是净卖[^"]*机构、北向/)
+    expect(html).toMatch(/kc-an-seats-trigger"[^>]*title="[^"]*涨色是净买，跌色是净卖[^"]*机构和北向/)
     expect(html).toContain('>Beijing<')
     expect(html).not.toContain('>Shanghai<')
     expect(html).not.toContain('>Hangzhou<')

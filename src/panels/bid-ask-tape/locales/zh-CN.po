@@ -31,8 +31,8 @@ msgstr "Ask 成交"
 
 #: src/panels/bid-ask-tape/bid-ask-hints.ts
 msgctxt "tooltip"
-msgid "Ask 成交：打在卖一（含高于卖一的扫穿）的成交量，也就是主动买。单位：{unit}"
-msgstr "Ask 成交：打在卖一（含高于卖一的扫穿）的成交量，也就是主动买。单位：{unit}"
+msgid "Ask 成交：打在卖一（包括扫过卖一的）成交量，就是主动买入。单位：{unit}"
+msgstr "Ask 成交：打在卖一（包括扫过卖一的）成交量，就是主动买入。单位：{unit}"
 
 #: src/panels/bid-ask-tape/bid-ask-hints.ts
 msgctxt "tooltip"
@@ -45,8 +45,8 @@ msgstr "Bid 成交"
 
 #: src/panels/bid-ask-tape/bid-ask-hints.ts
 msgctxt "tooltip"
-msgid "Bid 成交：打在买一（含低于买一的扫穿）的成交量，也就是主动卖。单位：{unit}"
-msgstr "Bid 成交：打在买一（含低于买一的扫穿）的成交量，也就是主动卖。单位：{unit}"
+msgid "Bid 成交：打在买一（包括扫过买一的）成交量，就是主动卖出。单位：{unit}"
+msgstr "Bid 成交：打在买一（包括扫过买一的）成交量，就是主动卖出。单位：{unit}"
 
 #: src/panels/bid-ask-tape/bid-ask-hints.ts
 msgctxt "tooltip"
@@ -140,6 +140,11 @@ msgid "时间显示毫秒"
 msgstr "时间显示毫秒"
 
 #: src/panels/bid-ask-tape/spec.tsx
+msgctxt "tooltip"
+msgid "有高于卖一或低于买一的扫穿成交时，这列用这个颜色；留空用主题色"
+msgstr "有高于卖一或低于买一的扫穿成交时，这列用这个颜色；留空用主题色"
+
+#: src/panels/bid-ask-tape/spec.tsx
 msgid "未命名"
 msgstr "未命名"
 
@@ -168,11 +173,6 @@ msgstr "设置"
 #: src/panels/bid-ask-tape/spec.tsx
 msgid "设置…"
 msgstr "设置…"
-
-#: src/panels/bid-ask-tape/spec.tsx
-msgctxt "tooltip"
-msgid "这一段有高于卖一、低于买一的成交（扫穿）时，那一列用这个颜色；留空用主题色"
-msgstr "这一段有高于卖一、低于买一的成交（扫穿）时，那一列用这个颜色；留空用主题色"
 
 #: src/panels/bid-ask-tape/BidAskBody.tsx
 msgid "这个数据源不提供逐笔成交"

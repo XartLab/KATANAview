@@ -94,7 +94,7 @@ export const tripFillsColumns: DataColumn<TripFillRow>[] = executionsColumns.map
           return row.splitFrom === null ? qty : t`${qty}（反手，原单 ${formatQty(row.splitFrom, row.places.qty)}）`
         },
         title: (row) =>
-          row.splitFrom === null ? undefined : t`这张成交同时平了旧仓、开了新仓：数量和手续费只写分到这一笔的那一段`,
+          row.splitFrom === null ? undefined : t`这笔成交同时平了旧仓、开了新仓，数量和手续费只记分到这一笔的那段`,
       }
     : column,
 )

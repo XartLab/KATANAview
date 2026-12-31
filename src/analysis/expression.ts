@@ -112,7 +112,7 @@ export function checkExpression(expression: string): ExpressionProblem[] {
     seen.add(name)
     const before = code[(match.index ?? 0) - 1]
     if (before === '.')
-      problems.push(msg`不能调用方法 .${name}()：表达式只能用函数 ${name}(…) 这种写法，且要在白名单里`)
+      problems.push(msg`不能调用方法 .${name}()：表达式只能用函数 ${name}(…) 这种写法，而要在白名单里`)
     else if (!EXPRESSION_FUNCTIONS.has(name))
       problems.push(msg`表达式函数 ${name} 不在白名单里（只放行数学、字符串、日期、格式、if）`)
   }

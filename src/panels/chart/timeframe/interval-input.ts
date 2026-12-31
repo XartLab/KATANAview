@@ -43,7 +43,7 @@ export function parseIntervalInput(text: string): IntervalInput {
   const digits = match[1]!
   const suffix = match[2]!
   const unit = suffix === '' ? 'M' : SUFFIX_UNITS.get(suffix)
-  if (!unit) return { ok: false, reason: t`不认识的单位 ${suffix}：s 秒、m 分、h 时、d 日、w 周、M（大写）月` }
+  if (!unit) return { ok: false, reason: t`不认识的单位 ${suffix}：s 秒、m 分、h 时、d 日、w 周、大写 M 月` }
   const n = Number(digits)
   if (!Number.isSafeInteger(n) || n < 1) return { ok: false, reason: n === 0 ? t`周期要大于 0` : t`数字太大` }
   if (suffix === '' && n > MAX_BARE_MINUTES)

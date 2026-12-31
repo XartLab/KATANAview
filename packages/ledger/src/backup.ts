@@ -78,7 +78,7 @@ export function parseBackup(text: string): ParsedBackup {
       ok: false,
       message: /*i18n*/ {
         id: 'ledger.backup.formatMismatch',
-        message: '备份的格式版本是 {version}，这份代码读 {LEDGER_FORMAT}；请用写出它的那一版导入，不做迁移',
+        message: '备份的格式版本是 {version}，代码只读 {LEDGER_FORMAT}；请用写出它的那一版导入，不做迁移',
         values: { version: value.version, LEDGER_FORMAT },
       },
     }
@@ -174,7 +174,7 @@ export function parseBackup(text: string): ParsedBackup {
       !num(r.updatedAt)
     )
       return fail(
-        /*i18n*/ { id: 'ledger.backup.badReview', message: 'tripReviews 里有不合法的复盘（缺 id，或账户对不上）' },
+        /*i18n*/ { id: 'ledger.backup.badReview', message: 'tripReviews 里有不合法的复盘：缺 id，或账户对不上' },
       )
     const dup = seen('tripReviews', r.id)
     if (dup) return fail(dup)
@@ -273,7 +273,7 @@ export function parseBackup(text: string): ParsedBackup {
       return fail(
         /*i18n*/ {
           id: 'ledger.backup.badOrderRefs',
-          message: 'orders 里的订单 {id} 的 by、intentId、clientId 不合法',
+          message: 'orders 里订单 {id} 的 by、intentId、clientId 不合法',
           values: { id: String(o.id) },
         },
       )

@@ -33,7 +33,7 @@ export function ResetLayoutDialog({
       width={420}
     >
       <div className="k-dlg-body">
-        <p>{t`「${shown}」的格子与面板会换回新建时的样子，现在的面板和它们的设置、指标、画图都会换掉。之后可以用「撤销布局」撤回。`}</p>
+        <p>{t`「${shown}」会换回新建时的样子，格子、面板和现有设置、指标、画图都会被换掉，可以用「撤销布局」撤回`}</p>
       </div>
       <footer className="k-dlg-foot">
         <span className="k-spacer" />

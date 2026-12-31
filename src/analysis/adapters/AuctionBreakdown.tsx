@@ -24,7 +24,7 @@ export function AuctionBreakdown({ row, rules, id }: { row: AuctionScored; rules
     noChange: t`没有竞价涨幅`,
     noBase: t`基准里没有这只（新股，或基准没取到）`,
     shortHistory: t`前 5 个交易日凑不齐成交额（新股、停过牌或存档缺日）`,
-    noLate: t`判断不了：09:20 的成交额拿不到（没存到那份快照，或还是 0：09:25 撮合前上游不给），分不出之后新增多少`,
+    noLate: t`判断不了：09:20 的成交额拿不到（没存快照或还是 0），分不出之后新增多少`,
     noStreak: t`判不了昨日是否涨停`,
   }
   const pct = (value: number | null, signed = true) =>

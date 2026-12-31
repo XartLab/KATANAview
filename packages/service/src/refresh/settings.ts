@@ -61,7 +61,7 @@ export const DEFAULT_REFRESH: RefreshSettings = {
 
 const INVALID: Message = /*i18n*/ {
   id: 'service.refresh.invalid',
-  message: '行情刷新设置不对：间隔是 3 到 60 之间的整数秒，开关是开或关',
+  message: '刷新设置不对：间隔是 3 到 60 的整数秒，开关是开或关',
 }
 const WRITE_FAILED: Message = /*i18n*/ { id: 'service.refresh.writeFailed', message: '行情刷新设置没能写到本机' }
 
