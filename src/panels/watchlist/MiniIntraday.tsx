@@ -33,10 +33,10 @@ export type IntradayProps = {
 }
 
 export const MiniIntraday = memo(function MiniIntraday({ view, index, ...props }: IntradayProps & MiniGate) {
-  return useInWindow(view, index) ? <IntradayChart {...props} /> : <div className="kc-mini" data-mini="intraday" />
+  return useInWindow(view, index) ? <MiniIntradayBody {...props} /> : <div className="kc-mini" data-mini="intraday" />
 })
 
-function IntradayChart(props: IntradayProps) {
+function MiniIntradayBody(props: IntradayProps) {
   const { symbol, venue, source, prevClose, limitUp, limitDown, precision, axis, auction } = props
   const ref = useRef<HTMLDivElement>(null)
   const box = useBoxSize(ref)

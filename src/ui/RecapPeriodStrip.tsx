@@ -28,7 +28,7 @@ export type PeriodCell = {
   description: string
 }
 
-export function PeriodStrip({
+export function RecapPeriodStrip({
   cells,
   selected,
   onSelect,

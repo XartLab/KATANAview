@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Architectural Debt Ratchet Gate (`pnpm lint:ratchet`):
+// Architectural Debt Ratchet Gate (`pnpm lint:ratchet`, #3737 E4):
 // Enforces monotonically non-increasing ceilings for type-safety escape hatches, lint suppressions,
 // raw JSON.parse boundary calls, and monolithic production files (>500 LOC).
 // 界面件也只许变少（用户 2026-12-31：组件库里写好的件，产品里不要再从零写）：
-// - rawControls：.tsx 里手写的 <button>、<input>、<select>、<textarea>、<table>；
+// - rawControls：.tsx 里手写的 <button>、<input>、<select>、<textarea>、<table>；实际值低于上限时须运行 --tighten 自动收紧；
 // - libraryTwins：产品里跟 @katana-ui/react 同名的组件。现有的列在基线的 libraryTwins，换掉一个删一个，不许加。
 
 import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
@@ -62,6 +62,87 @@ export const countRawControls = (text) => (withoutComments(text).match(RAW_CONTR
 export const findTwins = (text, library) =>
   [...withoutComments(text).matchAll(COMPONENT)].map((match) => match[1]).filter((name) => library.has(name))
 
+/** 单调收紧基线：把所有低于上限的指标自动压到实际值，并移除已清掉的同名件，绝不抬高上限。 */
+export function tightenBaseline(baseline, metrics, twins, measuredOn = baseline.measuredOn) {
+  const nextCeilings = {}
+  const tightened = []
+  for (const [key, ceiling] of Object.entries(baseline.ceilings)) {
+    const actual = metrics[key]
+    if (typeof actual === 'number' && actual < ceiling) {
+      nextCeilings[key] = actual
+      tightened.push({ key, from: ceiling, to: actual })
+    } else {
+      nextCeilings[key] = ceiling
+    }
+  }
+  const activeTwins = new Set(twins)
+  const nextTwins = baseline.libraryTwins
+    .filter((name) => activeTwins.has(name))
+    .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+  const removedTwins = baseline.libraryTwins.filter((name) => !activeTwins.has(name))
+  return {
+    baseline: {
+      ...baseline,
+      measuredOn,
+      ceilings: nextCeilings,
+      libraryTwins: nextTwins,
+    },
+    tightened,
+    removedTwins,
+  }
+}
+
+/** 评估当前指标与基线的偏差，返回阻断失败与提示警告（每条均带 [FIX] 修复指引）。 */
+export function evaluateRatchet(baseline, metrics, twins) {
+  const failures = []
+  const warnings = []
+
+  // 其余架构债上限目前只提示不阻断，免得不相干改动被历史存量卡住；低于上限时提示收紧。
+  for (const [key, ceiling] of Object.entries(baseline.ceilings)) {
+    if (key === 'rawControls') continue
+    if (metrics[key] > ceiling) {
+      warnings.push(
+        `RATCHET WARN: ${key}: actual ${metrics[key]} exceeds ratchet ceiling ${ceiling}`,
+      )
+    } else if (metrics[key] < ceiling) {
+      warnings.push(
+        `RATCHET WARN: ${key}: actual ${metrics[key]} is below ceiling ${ceiling} ([FIX] 运行 node scripts/check-ratchet.mjs --tighten 收紧上限)`,
+      )
+    }
+  }
+
+  for (const name of twins) {
+    if (!baseline.libraryTwins.includes(name)) {
+      failures.push(
+        `libraryTwins: ${name} 组件库已经有了，从 @katana-ui/react 引用；做的不是同一件事就换个名字。[FIX] 改用 @katana-ui/react 导出或重命名应用专用组件，避免与组件库重名。`,
+      )
+    }
+  }
+
+  for (const name of baseline.libraryTwins) {
+    if (!twins.includes(name)) {
+      failures.push(
+        `libraryTwins: ${name} 已经清掉，请从 ratchet-baseline.json 的名单里删掉。[FIX] 运行 node scripts/check-ratchet.mjs --tighten`,
+      )
+    }
+  }
+
+  if (metrics.rawControls > baseline.ceilings.rawControls) {
+    failures.push(
+      `rawControls: 手写的原生控件变多了（${metrics.rawControls}，上限 ${baseline.ceilings.rawControls}）。` +
+        '[FIX] 按钮用 src/ui/Button 或 IconButton，输入框用 TextInput / NumberInput，下拉用 Select，' +
+        '多选一用 Segmented，菜单用 DropdownMenu，表格用 DataTable；都不合适就去组件库补。',
+    )
+  } else if (metrics.rawControls < baseline.ceilings.rawControls) {
+    failures.push(
+      `rawControls: 实际值（${metrics.rawControls}）已低于锁定上限（${baseline.ceilings.rawControls}），须同步收紧以防回退。` +
+        '[FIX] 运行 node scripts/check-ratchet.mjs --tighten',
+    )
+  }
+
+  return { failures, warnings }
+}
+
 export function measureRepo(repoRoot = root) {
   const files = []
   for (const sub of ['src', 'packages']) {
@@ -87,7 +168,8 @@ export function measureRepo(repoRoot = root) {
   const twins = new Set()
   for (const file of files) {
     const txt = readFileSync(file, 'utf8')
-    const loc = txt.split('\n').length
+    const loc = txt.split('
+').length
     if (loc >= 500) {
       metrics.filesOver500Loc += 1
       largeFiles.push({ path: relative(repoRoot, file), loc })
@@ -96,13 +178,13 @@ export function measureRepo(repoRoot = root) {
       metrics.rawControls += countRawControls(txt)
       for (const name of findTwins(txt, library)) twins.add(name)
     }
-    metrics.explicitAny += (txt.match(/(?::\s*any\b|\bas\s+any\b|<any>)/g) ?? []).length
-    metrics.asUnknownAs += (txt.match(/\bas\s+unknown\s+as\b/g) ?? []).length
+    metrics.explicitAny += (txt.match(/(?::\s*any|as\s+any|<any>)/g) ?? []).length
+    metrics.asUnknownAs += (txt.match(/as\s+unknown\s+as/g) ?? []).length
     metrics.lintDisable += (txt.match(/(?:oxlint|eslint)-disable/g) ?? []).length
-    metrics.rawJsonParse += (txt.match(/\bJSON\.parse\b/g) ?? []).length
+    metrics.rawJsonParse += (txt.match(/JSON\.parse/g) ?? []).length
     metrics.tsIgnoreOrNoCheck += (txt.match(/@ts-ignore|@ts-nocheck/g) ?? []).length
   }
-  return { metrics, largeFiles, twins: [...twins].sort((a, b) => (a < b ? -1 : 1)) }
+  return { metrics, largeFiles, twins: [...twins].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0)) }
 }
 
 export function run() {
@@ -110,27 +192,24 @@ export function run() {
   const { metrics, twins } = measureRepo(root)
   // 组件库升级会带来新的同名件，那不是产品新写的：升级脚本用 --sync-twins 把名单对齐，之后仍只许减少。
   if (process.argv.includes('--sync-twins')) {
-    writeFileSync(baselinePath, JSON.stringify({ ...baseline, libraryTwins: twins }, null, 2) + '\n')
+    writeFileSync(baselinePath, JSON.stringify({ ...baseline, libraryTwins: twins }, null, 2) + '
+')
     console.log(`同名件名单已对齐：${twins.length} 个`)
     return
   }
-  const failures = []
-  // 只有界面件这两项拦合并；其余几项超了只提示，免得不相干的改动被一条注释卡住。
-  for (const [key, ceiling] of Object.entries(baseline.ceilings)) {
-    if (key !== 'rawControls' && metrics[key] > ceiling)
-      console.warn(`RATCHET WARN: ${key}: actual ${metrics[key]} exceeds ratchet ceiling ${ceiling}`)
-  }
-  for (const name of twins)
-    if (!baseline.libraryTwins.includes(name))
-      failures.push(`libraryTwins: ${name} 组件库已经有了，从 @katana-ui/react 引用；做的不是同一件事就换个名字`)
-  for (const name of baseline.libraryTwins)
-    if (!twins.includes(name)) failures.push(`libraryTwins: ${name} 已经换掉，从 ratchet-baseline.json 的名单里删掉`)
-  if (metrics.rawControls > baseline.ceilings.rawControls)
-    failures.push(
-      `rawControls: 手写的原生控件变多了（${metrics.rawControls}，上限 ${baseline.ceilings.rawControls}）：` +
-        '按钮用 src/ui/Button 或 IconButton，输入框用 TextInput / NumberInput，下拉用 Select，' +
-        '多选一用 Segmented，菜单用 DropdownMenu，表格用 DataTable；都不合适就去组件库补',
+  if (process.argv.includes('--tighten')) {
+    const today = new Date().toISOString().slice(0, 10)
+    const { baseline: next, tightened, removedTwins } = tightenBaseline(baseline, metrics, twins, today)
+    writeFileSync(baselinePath, JSON.stringify(next, null, 2) + '
+')
+    console.log(
+      `棘轮基线已收紧：下调上限 ${tightened.length} 项（${tightened.map((t) => `${t.key}:${t.from}->${t.to}`).join(', ') || '无'}），移除同名件 ${removedTwins.length} 个`,
     )
+    return
+  }
+
+  const { failures, warnings } = evaluateRatchet(baseline, metrics, twins)
+  for (const warn of warnings) console.warn(warn)
   console.log('Ratchet metrics:', JSON.stringify(metrics))
   if (failures.length > 0) {
     for (const msg of failures) console.error('RATCHET FAIL:', msg)

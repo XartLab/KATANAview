@@ -5,7 +5,7 @@ import { Button, Popover, PopoverContent, PopoverTrigger } from '@katana-ui/reac
 import { useLingui } from '@lingui/react/macro'
 import { InfoIcon } from 'lucide-react'
 import { useEffect, useEffectEvent, useMemo, useState } from 'react'
-import { PeriodStrip, type PeriodCell } from '../../ui/PeriodStrip'
+import { RecapPeriodStrip, type PeriodCell } from '../../ui/RecapPeriodStrip'
 import { Segmented } from '../../ui/Segmented'
 import { now } from '../../connections/clock'
 import { reasonText } from '../kit/table/use-cn-columns'
@@ -215,7 +215,7 @@ export function RecapPeriodsStrip({
         </span>
       </div>
       {single ? (
-        <PeriodStrip
+        <RecapPeriodStrip
           label={t`${names[single.symbol]} 四个时段`}
           cells={cellsOf(single, false)}
           selected={open?.symbol === single.symbol ? open.period : null}
@@ -240,7 +240,7 @@ export function RecapPeriodsStrip({
                   <span className={`kc-rp-num is-${close.tone}`}>{close.text}</span>
                   <span className="kc-rp-row-phrase">{dayPhrase(item.recap) ?? '—'}</span>
                 </span>
-                <PeriodStrip
+                <RecapPeriodStrip
                   label={t`${names[item.symbol]} 四个时段`}
                   cells={cellsOf(item, true)}
                   selected={open?.symbol === item.symbol ? open.period : null}
