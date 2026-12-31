@@ -112,6 +112,7 @@ export function analyzeInterrupt({
   times,
   reference,
   exit,
+  exitTimes,
 }: {
   start: FrameSample
   end: FrameSample
@@ -120,6 +121,7 @@ export function analyzeInterrupt({
   times?: number[]
   reference?: { t: number; s: FrameSample }[]
   exit?: FrameSample[]
+  exitTimes?: number[]
 }): InterruptAnalysis {
   const span = Math.max(geoStep(start, end), 0)
   const fade = Math.abs(start.opacity - end.opacity)
@@ -136,26 +138,85 @@ export function analyzeInterrupt({
   const exitList = exit ?? []
   const exitSteps = exitList.slice(1).map((f, i) => geoStep(exitList[i], f))
   const exitFades = exitList.slice(1).map((f, i) => Math.abs(f.opacity - exitList[i].opacity))
-  const expected = Math.max(median(steps.filter((d) => d > 0.01)), median(exitSteps.filter((d) => d > 0.01)))
-  const expectedFade = Math.max(median(fadeSteps.filter((d) => d > 0.001)), median(exitFades.filter((d) => d > 0.001)))
+  const exitMoving = exitSteps.filter((d) => d > 0.01)
+  const exitFadeMoving = exitFades.filter((d) => d > 0.001)
+  // 只有完整退场本身是多帧平滑动画（>= 2 个有效步长且无单帧跨 >= RETURN_JUMP 行程的瞬跳）时，
+  // 才把退场速度计入正常上限；无退场动画的 1 帧瞬跳若计入中位步长，会把 limit 抬成 3×span 导致漏报。
+  const exitHasSmoothGeo = exitMoving.length >= 2 && (span < 1 || Math.max(...exitMoving) < span * RETURN_JUMP)
+  const exitHasSmoothFade =
+    exitFadeMoving.length >= 2 && (fade < 0.05 || Math.max(...exitFadeMoving) < fade * RETURN_JUMP)
+  const expected = Math.max(median(steps.filter((d) => d > 0.01)), exitHasSmoothGeo ? median(exitMoving) : 0)
+  const expectedFade = Math.max(
+    median(fadeSteps.filter((d) => d > 0.001)),
+    exitHasSmoothFade ? median(exitFadeMoving) : 0,
+  )
   const limit = Math.max(JUMP_RATIO * expected, MIN_JUMP_PX)
   const fadeLimit = Math.max(JUMP_RATIO * expectedFade, MIN_JUMP_OPACITY)
 
+  const hasTimes = Array.isArray(times) && times.length >= frames.length
+  let expectedRate = 0
+  let expectedFadeRate = 0
+  let maxEffDt = 34
+  if (hasTimes) {
+    const beforeDts = before.slice(1).map((_, i) => Math.max(times[i + 1] - times[i], 1))
+    const medDt = median(beforeDts) || 16.7
+    maxEffDt = Math.max(medDt * 2, 34)
+    const beforeRates = steps.map((s, i) => (s > 0.01 ? s / beforeDts[i] : 0)).filter((r) => r > 0)
+    const beforeFadeRates = fadeSteps.map((s, i) => (s > 0.001 ? s / beforeDts[i] : 0)).filter((r) => r > 0)
+    let exitRate = 0
+    let exitFadeRate = 0
+    if (exitHasSmoothGeo) {
+      if (Array.isArray(exitTimes) && exitTimes.length >= exitList.length) {
+        const exRates = exitSteps
+          .map((s, i) => (s > 0.01 ? s / Math.max(exitTimes[i + 1] - exitTimes[i], 1) : 0))
+          .filter((r) => r > 0)
+        exitRate = median(exRates)
+      } else {
+        exitRate = median(exitMoving) / medDt
+      }
+    }
+    if (exitHasSmoothFade) {
+      if (Array.isArray(exitTimes) && exitTimes.length >= exitList.length) {
+        const exFadeRates = exitFades
+          .map((s, i) => (s > 0.001 ? s / Math.max(exitTimes[i + 1] - exitTimes[i], 1) : 0))
+          .filter((r) => r > 0)
+        exitFadeRate = median(exFadeRates)
+      } else {
+        exitFadeRate = median(exitFadeMoving) / medDt
+      }
+    }
+    expectedRate = Math.max(median(beforeRates), exitRate)
+    expectedFadeRate = Math.max(median(beforeFadeRates), exitFadeRate)
+  }
+
   const last = before[before.length - 1]
-  const probeWindow = frames.slice(reverseAt, reverseAt + 3)
+  const probeEnd = Math.min(frames.length, reverseAt + 3)
   let jump = 0
   let jumpFade = 0
+  let jumped = false
   let prev = last
   let landed = frames[reverseAt]
   let worst = -1
-  for (const f of probeWindow) {
+  let reportedLimit = limit
+  for (let k = reverseAt; k < probeEnd; k += 1) {
+    const f = frames[k]
     const step = geoStep(prev, f)
     const fadeStep = Math.abs(f.opacity - prev.opacity)
-    const score = Math.max(step / limit, fadeStep / fadeLimit)
+    let stepLimit = limit
+    let stepFadeLimit = fadeLimit
+    if (hasTimes) {
+      const dt = Math.max(times[k] - times[k - 1], 1)
+      const effDt = Math.min(dt, maxEffDt)
+      stepLimit = Math.max(JUMP_RATIO * expectedRate * effDt, MIN_JUMP_PX)
+      stepFadeLimit = Math.max(JUMP_RATIO * expectedFadeRate * effDt, MIN_JUMP_OPACITY)
+    }
+    const score = Math.max(step / stepLimit, fadeStep / stepFadeLimit)
     if (score > worst) {
       worst = score
       landed = f
+      reportedLimit = stepLimit
     }
+    if (step > stepLimit || fadeStep > stepFadeLimit) jumped = true
     jump = Math.max(jump, step)
     jumpFade = Math.max(jumpFade, fadeStep)
     prev = f
@@ -170,11 +231,10 @@ export function analyzeInterrupt({
   const after = progress(landed)
   const final = progress(frames[frames.length - 1])
 
-  const jumped = jump > limit || jumpFade > fadeLimit
   const findings: InterruptFindingItem[] = []
   let skipped: { ms: number; progressAfter: number; progressUninterrupted: number } | null = null
-  if (!jumped && at < 0.85 && times && reference && reference.length > 0) {
-    for (let k = reverseAt; k < Math.min(frames.length, reverseAt + 3); k += 1) {
+  if (!jumped && at < 0.85 && hasTimes && reference && reference.length > 0) {
+    for (let k = reverseAt; k < probeEnd; k += 1) {
       const ref = reference.filter((r) => r.t <= times[k]).at(-1) ?? reference[0]
       const p = progress(frames[k])
       const expectP = progress(ref.s)
@@ -186,6 +246,24 @@ export function analyzeInterrupt({
   }
   if (skipped) {
     findings.push({ code: 'interrupt-snapped-to-end', measured: { progressBefore: +at.toFixed(2), ...skipped } })
+  }
+  let snappedBack: { ms: number; progressAfter: number } | null = null
+  if (!jumped && at >= 0.25 && hasTimes && !exitHasSmoothGeo && !exitHasSmoothFade) {
+    const forwardMs = Math.max(times[reverseAt - 1] - times[0], 1)
+    for (let k = reverseAt; k < Math.min(frames.length, reverseAt + 2); k += 1) {
+      const p = progress(frames[k])
+      const returnMs = Math.max(times[k] - times[reverseAt - 1], 1)
+      if (p <= 0.02 && returnMs < forwardMs * 0.5) {
+        snappedBack = { ms: Math.round(returnMs), progressAfter: +p.toFixed(2) }
+        break
+      }
+    }
+  }
+  if (snappedBack) {
+    findings.push({
+      code: 'interrupt-snapped-to-start',
+      measured: { progressBefore: +at.toFixed(2), ...snappedBack },
+    })
   }
   if (jumped) {
     const code =
@@ -199,7 +277,7 @@ export function analyzeInterrupt({
       measured: {
         px: +jump.toFixed(1),
         opacity: +jumpFade.toFixed(2),
-        limitPx: +limit.toFixed(1),
+        limitPx: +reportedLimit.toFixed(1),
         progressBefore: +at.toFixed(2),
         progressAfter: +after.toFixed(2),
       },
@@ -695,10 +773,10 @@ export async function runInterruptCheck(
         continue
       }
       const reference = full.frames.slice(0, fullEnd + 1).map((fr, k) => ({ t: fr.t - full.info.begun, s: fSeries[k] }))
-      const exitFrames = full.frames
+      const exitSamples = full.frames
         .slice(fullEnd)
-        .map((fr) => fr.els[i])
-        .filter((s): s is FrameSample => s !== null)
+        .map((fr) => ({ t: fr.t - full.info.begun, s: fr.els[i] }))
+        .filter((entry): entry is { t: number; s: FrameSample } => entry.s !== null)
       const analysis = analyzeInterrupt({
         start,
         end,
@@ -706,7 +784,8 @@ export async function runInterruptCheck(
         reverseAt,
         times: cut.frames.map((fr) => fr.t - cut.info.begun),
         reference,
-        exit: exitFrames,
+        exit: exitSamples.map((entry) => entry.s),
+        exitTimes: exitSamples.map((entry) => entry.t),
       })
       if (analysis.status === 'static' || analysis.status === 'unmeasured') {
         noteReason(analysis.status)
