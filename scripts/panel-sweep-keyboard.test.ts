@@ -1,9 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // 面板巡检 keyboard-walk 与交易安全护栏的真浏览器验证（#3739）：
 // 每个子检查都带「故意弄坏会红」与「修好后转绿」两个夹具，以及「0 控件必报 not-measured、不算通过」的守卫用例。
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { chromium, type Browser } from '@playwright/test'
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
-import { runKeyboardWalk } from '../e2e/sweep/keyboard-walk'
+import { analyzeWalk, runKeyboardWalk } from '../e2e/sweep/keyboard-walk'
+import { prepareSweepOutputDir } from './panel-sweep.mjs'
 import { isCheckEnabled, isUnsafeTradeControl, parseEnabledChecks } from '../e2e/sweep/sweep-safety'
 
 let browser: Browser
@@ -184,5 +188,42 @@ describe('panel-sweep 交易安全护栏与检查开关', () => {
     expect(isCheckEnabled(onlyKb, 'keyboard-walk')).toBe(true)
     expect(isCheckEnabled(onlyKb, 'measure')).toBe(true)
     expect(isCheckEnabled(onlyKb, 'dead-buttons')).toBe(false)
+  })
+
+  it('遍历触及上限时只统计实际测到的控件，剩余未测项报 not-measured', () => {
+    const targets = Array.from({ length: 100 }, (_, index) => ({
+      index,
+      selector: `#btn-${index}`,
+      box: { x: (index % 10) * 60, y: Math.floor(index / 10) * 40, w: 50, h: 30 },
+      hidden: false,
+    }))
+    const stops = targets.slice(0, 80).map((t) => ({
+      kind: 'element' as const,
+      key: `k-${t.index}`,
+      index: t.index,
+      tag: 'button',
+      selector: t.selector,
+      indicator: 'outline',
+    }))
+    const res = analyzeWalk({ targets, stops, ended: 'limit', trap: null })
+    expect(res.status).toBe('not-measured')
+    expect(res.checked).toBe(80)
+    expect(res.notMeasuredCount).toBe(20)
+    expect(res.findings.some((f) => f.rule === 'keyboard-not-measured')).toBe(true)
+  })
+
+  it('--out 指向已有目录时只清理巡检结果文件，不删无关文件', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'panel-sweep-out-'))
+    try {
+      const keepFile = join(dir, 'keep.txt')
+      const oldFindings = join(dir, 'findings.jsonl')
+      writeFileSync(keepFile, 'preserve me')
+      writeFileSync(oldFindings, '{"rule":"old"}\n')
+      prepareSweepOutputDir(dir)
+      expect(existsSync(keepFile)).toBe(true)
+      expect(existsSync(oldFindings)).toBe(false)
+    } finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
   })
 })
