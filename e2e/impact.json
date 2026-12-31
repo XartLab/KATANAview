@@ -36,6 +36,7 @@
     "e2e/backtest-start.spec.ts",
     "e2e/backtest-switch.spec.ts",
     "e2e/backup-import.spec.ts",
+    "e2e/book-trade-confirm.spec.ts",
     "e2e/brief-focus.spec.ts",
     "e2e/close-pipeline.spec.ts",
     "e2e/compact-account-panel.spec.ts",
