@@ -192,7 +192,7 @@ describe('资金费算进今日盈亏与日亏 / 日盈限额（#3650）', () =>
     env.fake.setTime(day2)
     env.fake.feed(PERP, [rawPrint(day2 + 10, 99, 1)])
     const before = dec(env.ledger.derive().summary(env.account)!.balance)
-    const writeFunding = env.ledger.writer('funding')
+    const writeFunding = env.ledger.claimAdapter('funding')
     const paid = writeFunding({
       type: 'cashflow.add',
       account: env.account,
@@ -219,7 +219,7 @@ describe('资金费算进今日盈亏与日亏 / 日盈限额（#3650）', () =>
     env.fake.feed(PERP, [rawPrint(t(10), 100, 10)])
     const day2 = START + 24 * HOUR
     env.fake.setTime(day2)
-    const writeFunding = env.ledger.writer('funding')
+    const writeFunding = env.ledger.claimAdapter('funding')
     const received = writeFunding({
       type: 'cashflow.add',
       account: env.account,
