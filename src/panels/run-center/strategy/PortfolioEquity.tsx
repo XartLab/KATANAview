@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { PortfolioIndexImport } from './PortfolioIndexImport'
-import { DistributionBars } from '@katana-ui/react/quant'
-import { Sparkline } from '@katana-ui/react'
+import { PortfolioFactors } from './PortfolioFactors'
+import { PortfolioJobs } from './PortfolioJobs'
+import { PortfolioCalendar } from './PortfolioCalendar'
 import { useMemo, useState } from 'react'
 import { useLingui } from '@lingui/react/macro'
 import { dec, parseDec, pnlCurrency, ZERO, type Account, type BookInput } from '@katanaview/ledger'
@@ -451,18 +452,15 @@ export function PortfolioEquity({ account, current, specs, unit, now, since }: P
           {t`原币盈亏按期末汇率折算，期初外币权益单列汇兑损益`}
         </div>
       )}
-      {showIndex && stats && (
-        <div className="kc-cost-chips">
-          <strong>{t`滚动信息比率`} · 20</strong>
-          {stats.ratios.length > 1 ? (
-            <Sparkline className="kc-an-spark" label={t`滚动信息比率`} values={stats.ratios} />
-          ) : null}
-          {fmt(stats.ratios.at(-1))}
-          <details>
-            <summary>{t`区间收益分布`} · bp</summary>
-            <DistributionBars label={t`区间收益分布`} bins={stats.bins} empty="—" />
-          </details>
-        </div>
+      <PortfolioFactors points={selected} currency={currency} focus={chosen?.key} scope={chosen && name(chosen.key)} />
+      {stats && (
+        <PortfolioCalendar
+          stats={stats}
+          times={times.slice(a, b + 1)}
+          index={idx.values.slice(a, b + 1)}
+          pick={setRange}
+          pct={pct}
+        />
       )}
       {showIndex && (
         <div className="kc-exec-scroll">
@@ -486,6 +484,14 @@ export function PortfolioEquity({ account, current, specs, unit, now, since }: P
           </table>
         </div>
       )}
+      <PortfolioJobs
+        key={JSON.stringify([account.id, unit, bar])}
+        account={account.name}
+        currency={currency}
+        selected={selected}
+        prices={converted}
+        schedules={config.schedules}
+      />
       {!combined && (
         <PortfolioContribution
           key={JSON.stringify([from, end, focus])}

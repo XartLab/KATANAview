@@ -149,5 +149,5 @@ export function relativeSeries(points: Points, index: (number | null)[]) {
       tone: end <= 0 ? ('down' as const) : ('up' as const),
     }
   })
-  return { ratios, bins }
+  return { ratios, bins, returnsBp: returns }
 }
