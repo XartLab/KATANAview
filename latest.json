@@ -1,30 +1,5 @@
 {
  "causes": {
-  "layout-shift|DataTable.": [
-   "analysis:cn-abnormal-edge",
-   "analysis:cn-announcements",
-   "analysis:cn-board-members",
-   "analysis:cn-board-rank-rotation",
-   "analysis:cn-day-ladder",
-   "analysis:cn-dragon-tiger-top",
-   "analysis:cn-dragon-tiger-traders",
-   "analysis:cn-futures-oi",
-   "analysis:cn-global-indices",
-   "analysis:cn-hot-boards",
-   "analysis:cn-hot-overview",
-   "analysis:cn-limit-pools",
-   "analysis:cn-limit-up-list",
-   "analysis:cn-mainline",
-   "analysis:cn-market-breadth",
-   "analysis:cn-new-high",
-   "analysis:cn-overseas",
-   "analysis:cn-period-rank",
-   "analysis:cn-regime-phases",
-   "analysis:cn-sina-boards",
-   "analysis:cn-theme-members",
-   "analysis:cn-theme-rotation",
-   "analysis:session-stats"
-  ],
   "layout-shift|PanelState.": [
    "accounts",
    "allPrices",
@@ -38,6 +13,7 @@
    "analysis:watchlist-scatter",
    "bidAskTape",
    "bookDelta",
+   "depthChart",
    "dom",
    "heatmap",
    "liquidityStats",
@@ -46,12 +22,38 @@
    "orderTicket",
    "screener",
    "smartTape",
+   "symbolDetails",
    "tradesLiquidations",
    "volumeStats"
+  ],
+  "layout-shift|DataTable.": [
+   "analysis:cn-abnormal-edge",
+   "analysis:cn-announcements",
+   "analysis:cn-board-rank-rotation",
+   "analysis:cn-dragon-tiger-top",
+   "analysis:cn-dragon-tiger-traders",
+   "analysis:cn-futures-oi",
+   "analysis:cn-global-indices",
+   "analysis:cn-hot-boards",
+   "analysis:cn-hot-overview",
+   "analysis:cn-ladder-groups",
+   "analysis:cn-limit-pools",
+   "analysis:cn-limit-up-list",
+   "analysis:cn-mainline",
+   "analysis:cn-market-phase",
+   "analysis:cn-new-high",
+   "analysis:cn-overseas",
+   "analysis:cn-period-rank",
+   "analysis:cn-regime-phases",
+   "analysis:cn-sina-boards",
+   "analysis:cn-theme-members",
+   "analysis:cn-theme-rotation",
+   "analysis:session-stats"
   ],
   "bare-empty|DataTable.kc-an-table-reason": [
    "analysis:cn-amount",
    "analysis:cn-board-rank",
+   "analysis:cn-day-ladder",
    "analysis:cn-fund-flow",
    "analysis:cn-futures",
    "analysis:cn-gainers",
@@ -75,7 +77,6 @@
    "analysis:cn-index-day",
    "analysis:cn-ladder-groups",
    "analysis:cn-limit-ladder",
-   "analysis:cn-market-phase",
    "analysis:cn-strength",
    "analysis:return-histogram"
   ],
@@ -92,13 +93,6 @@
    "analysis:cn-index-day",
    "analysis:cn-intraday",
    "analysis:cn-strength"
-  ],
-  "wordy|DataTable.kc-an-table-reason": [
-   "analysis:cn-board-rank-rotation",
-   "analysis:cn-day-ladder",
-   "analysis:cn-mainline",
-   "analysis:cn-market-phase",
-   "analysis:cn-theme-pool"
   ],
   "bare-empty|FeedView.kc-an-table-reason": [
    "analysis:cn-big-orders",
@@ -122,15 +116,10 @@
    "analysis:cn-ladder-groups",
    "analysis:cn-limit-ladder"
   ],
-  "layout-shift|StackView.": [
-   "analysis:cn-market-phase",
-   "analysis:cn-theme-pool",
-   "analysis:position-calculator"
-  ],
-  "layout-shift|TextView.": [
-   "analysis:cn-market-regime",
-   "analysis:cn-market-trend",
-   "analysis:cn-seal-times"
+  "layout-shift|PulseView.": [
+   "analysis:cn-desk-pulse",
+   "analysis:cn-market-breadth",
+   "analysis:cn-market-pulse"
   ],
   "axe:color-contrast|HeatmapCell.": [
    "analysis:cn-concept-map",
@@ -152,21 +141,33 @@
    "analysis:cn-index-day",
    "analysis:cn-market-stats"
   ],
-  "layout-shift|PulseView.": [
-   "analysis:cn-desk-pulse",
-   "analysis:cn-market-pulse"
+  "layout-shift|PlotCanvas.": [
+   "analysis:cn-seal-times",
+   "analysis:return-histogram"
+  ],
+  "layout-shift|ReadoutCard.": [
+   "analysis:cn-dragon-tiger",
+   "analysis:cn-limit-ladder"
   ],
   "layout-shift|ReasonGroup.": [
    "analysis:cn-dragon-tiger-seat-view",
    "analysis:cn-similar-days"
   ],
-  "layout-shift|SegmentGauge.": [
-   "analysis:cn-ladder-groups",
-   "analysis:cn-limit-ladder"
-  ],
   "layout-shift|SparklineView.": [
    "analysis",
    "analysis:returns-volatility"
+  ],
+  "layout-shift|StackView.": [
+   "analysis:cn-theme-pool",
+   "analysis:position-calculator"
+  ],
+  "layout-shift|TextView.": [
+   "analysis:cn-market-regime",
+   "analysis:cn-market-trend"
+  ],
+  "stuck-loading|LoadingView.kc-an-slot": [
+   "analysis:cn-similar-days",
+   "analysis:session-stats"
   ],
   "wordy|DataTable.kc-an-grid": [
    "analysis:cn-announcements",
@@ -196,11 +197,8 @@
   "axe:button-name|WhiteboardCanvas.kc-whiteboard": [
    "whiteboard"
   ],
-  "axe:color-contrast|FearGreedBoardView.kc-an-fg-compare": [
-   "analysis:cn-fear-greed"
-  ],
-  "axe:scrollable-region-focusable|EmotionCurvesView.kc-ec-table-wrap": [
-   "analysis:cn-sentiment-history"
+  "axe:color-contrast|LiveBook.kc-ob-share": [
+   "orderBook"
   ],
   "bad-value|GaugeView.kc-an-badge": [
    "analysis:cn-regime-ladder"
@@ -223,12 +221,6 @@
   "bare-empty|ShareBar.kc-share-value": [
    "marketStats"
   ],
-  "bare-empty|TurnoverForecastView.kc-tf-line": [
-   "analysis:cn-turnover-forecast"
-  ],
-  "bare-empty|TurnoverForecastView.kc-tf-value": [
-   "analysis:cn-turnover-forecast"
-  ],
   "console-error|Permissions policy violation: unload is not allowed in this document# #": [
    "whiteboard"
   ],
@@ -238,29 +230,20 @@
   "half-empty|FormulaScreenView.kc-fs-pill": [
    "analysis:cn-formula-screen"
   ],
-  "keyboard-no-focus-indicator|CodeEditor.kc-editor-area": [
-   "editor"
-  ],
   "keyboard-no-focus-indicator|RadarChart.": [
    "analysis:cn-market-breadth"
-  ],
-  "keyboard-no-focus-indicator|WatchlistBody.kc-wl-search": [
-   "watchlist"
   ],
   "keyboard-no-focus-indicator|WhiteboardCanvas.kc-whiteboard": [
    "whiteboard"
   ],
-  "keyboard-order|DayScrub.kc-dt-time": [
-   "analysis:cn-ladder-replay"
+  "keyboard-order|BoardQuadrantView.kc-bq-name": [
+   "analysis:cn-board-quadrant"
   ],
   "keyboard-order|NextSealView.kc-ns-grip": [
    "analysis:cn-next-seal"
   ],
   "keyboard-order|Switch.": [
    "analysis:cn-auction"
-  ],
-  "keyboard-trap|CodeEditor.kc-editor-area": [
-   "editor"
   ],
   "layout-shift|AuctionHoldView.": [
    "analysis:cn-auction-hold"
@@ -270,6 +253,9 @@
   ],
   "layout-shift|AuctionScoreView.": [
    "analysis:cn-auction-score"
+  ],
+  "layout-shift|BoardQuadrantView.": [
+   "analysis:cn-board-quadrant"
   ],
   "layout-shift|BoardStrengthView.": [
    "analysis:cn-board-strength"
@@ -301,11 +287,11 @@
   "layout-shift|Info.": [
    "analysis:cn-futures"
   ],
-  "layout-shift|KeyLevelsSection.": [
-   "symbolDetails"
-  ],
-  "layout-shift|LadderReplayView.": [
+  "layout-shift|LadderBoardView.": [
    "analysis:cn-ladder-replay"
+  ],
+  "layout-shift|LoadingView.": [
+   "analysis:cn-day-ladder"
   ],
   "layout-shift|MarketHeadView.": [
    "analysis:cn-market-strip"
@@ -316,14 +302,8 @@
   "layout-shift|NextSealView.": [
    "analysis:cn-next-seal"
   ],
-  "layout-shift|PlotCanvas.": [
-   "analysis:return-histogram"
-  ],
   "layout-shift|PrevSealedView.": [
    "analysis:cn-prev-today"
-  ],
-  "layout-shift|ReadoutCard.": [
-   "analysis:cn-dragon-tiger"
   ],
   "layout-shift|RecapHeadView.": [
    "analysis:cn-recap-head"
@@ -334,7 +314,7 @@
   "layout-shift|RpsBoardView.": [
    "analysis:cn-rps"
   ],
-  "layout-shift|SealBookView.": [
+  "layout-shift|SealBoardView.": [
    "analysis:cn-seal-book"
   ],
   "layout-shift|SealOutcomeView.": [
@@ -343,14 +323,14 @@
   "layout-shift|ThemeLanesView.": [
    "analysis:cn-theme-lanes"
   ],
-  "layout-shift|TurnoverForecastView.": [
+  "layout-shift|TurnoverBoardView.": [
    "analysis:cn-turnover-forecast"
   ],
   "overlap|AuctionDeskView.kc-an-grid": [
    "analysis:cn-auction"
   ],
-  "stuck-loading|LoadingView.kc-an-slot": [
-   "analysis:session-stats"
+  "overlap|WeekRow.kc-ev-week-row": [
+   "analysis:cn-events"
   ],
   "unbuilt|还没实装 div > div#kc#pane#content": [
    "analysis:cn-real-heat"
@@ -358,20 +338,14 @@
   "unclickable|Button.kc-sd-meta": [
    "symbolDetails"
   ],
+  "unclickable|GroupButton.kc-rail-expand": [
+   "chart"
+  ],
   "unclickable|WhiteboardCanvas.kc-whiteboard": [
    "whiteboard"
   ],
-  "wordy|BoardQuadrantView.kc-bq-empty": [
-   "analysis:cn-board-quadrant"
-  ],
-  "wordy|CloseCompareView.kc-an-table-reason": [
-   "analysis:cn-close-compare"
-  ],
-  "wordy|CnEventsView.kc-an-table-reason": [
-   "analysis:cn-events"
-  ],
-  "wordy|DailyDigestView.kc-an-table-reason": [
-   "analysis:cn-daily-digest"
+  "wordy|DataTable.kc-an-table-reason": [
+   "analysis:cn-theme-pool"
   ],
   "wordy|FeedView.kc-an-feed-detail": [
    "analysis:cn-news"
@@ -382,20 +356,11 @@
   "wordy|KeyNewsView.kc-kn": [
    "analysis:cn-key-news"
   ],
-  "wordy|ReasonLine.kc-an-headline-reason": [
-   "analysis:cn-market-phase"
-  ],
   "wordy|ReminderListView.kc-rm-list": [
    "analysis:cn-reminders"
   ],
-  "wordy|SealBookView.kc-sb-block": [
-   "analysis:cn-seal-book"
-  ],
   "wordy|Toggle.kc-an-slot": [
    "analysis:cn-dragon-tiger-seat-view"
-  ],
-  "wordy|TurnoverForecastView.kc-tf-line": [
-   "analysis:cn-turnover-forecast"
   ]
  },
  "coverage": {
