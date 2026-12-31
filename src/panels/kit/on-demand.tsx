@@ -64,8 +64,11 @@ function KeyHold({ arrived, cancel, done }: { arrived: boolean; cancel: () => vo
   useLayoutEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.ctrlKey || event.metaKey || event.altKey || event.key === 'Tab') return
+      // 焦点在急停上时，按住回车或空格就是在急停：任何时候都放行。
+      const target = event.target as Element | null
+      if ((event.key === 'Enter' || event.key === ' ') && target?.closest?.('[data-never-hold]')) return
       // 失败的小窗里，回车、空格、Esc 照常操作它。
-      const inDialog = (event.target as Element | null)?.closest?.('[role="dialog"]')
+      const inDialog = target?.closest?.('[role="dialog"]')
       if (inDialog && (event.key === 'Enter' || event.key === ' ' || event.key === 'Escape')) return
       event.preventDefault()
       event.stopImmediatePropagation()

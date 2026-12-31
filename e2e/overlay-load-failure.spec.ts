@@ -105,3 +105,26 @@ test('浮层没到时粘贴的内容也补进去；没到就关掉的话按键�
   release()
   await expect(page.getByRole('dialog').getByRole('combobox')).toHaveValue('ETH')
 })
+
+test('浮层的分块还没到时，焦点在急停上按住回车照常急停', async ({ page }) => {
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  await page.route(/\/assets\/QuickSearch-[^/]*\.js/, async (route) => {
+    await held
+    await route.continue()
+  })
+  await openApp(page, '/', { firstScreen: true })
+  await page.locator('.kc-chart-plot').first().click()
+  await page.keyboard.press('Control+k')
+  await expect
+    .poll(() =>
+      page.evaluate(() => !window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Shift', cancelable: true }))),
+    )
+    .toBe(true)
+  await page.getByRole('banner').getByRole('button', { name: '全局急停' }).focus()
+  await page.keyboard.down('Enter')
+  // 按满时长后按钮下面的说明换成结果（名字从「急停会停什么」变成「…的急停…」）。
+  await expect(page.getByRole('banner').getByRole('button', { name: /的急停/ })).toBeVisible()
+  await page.keyboard.up('Enter')
+  release()
+})
