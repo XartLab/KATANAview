@@ -419,4 +419,22 @@ describe('离上次核全超过 3 天', () => {
       ['okx:bill:500002', '1.1'],
     ])
   })
+
+  it('OKX 超过 500 笔资金费账单会续翻分页全部写入台账，不静默截断（#2030）', async () => {
+    const total = 550
+    const base = Date.now() - (total + 10) * 1_000
+    const { cashflows, settled } = await start((fake) => {
+      for (let index = 0; index < total; index += 1)
+        fake.account.addFundingBill({
+          billId: String(600001 + index),
+          instId: 'BTC-USDT-SWAP',
+          balChg: '-0.1',
+          ts: base + index * 1_000,
+        })
+    })
+    await until(() => cashflows().length === total, '超过 500 笔资金费账单全部写入台账')
+    expect(cashflows()[0]?.dedupeKey).toBe('okx:bill:600001')
+    expect(cashflows().at(-1)?.dedupeKey).toBe(`okx:bill:${600000 + total}`)
+    expect(settled().at(-1)?.status).toBe('ok')
+  })
 })

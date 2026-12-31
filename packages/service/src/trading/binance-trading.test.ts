@@ -906,4 +906,44 @@ describe('止盈止损丢了一步，仓位照样有人管', () => {
       ['binance:income:910002', '1.75'],
     ])
   })
+
+  it('双向持仓模式首次同步与断线重连后同样补齐币安资金费（#2030）', async () => {
+    const t1 = Date.now() - 20_000
+    const rig = await start({
+      setup: (fake) => {
+        fake.accounts[0]!.settings.dual = true
+        fake.accounts[0]!.settleFunding({ symbol: 'BTCUSDT', income: '-4.5', time: t1, tranId: 910101, push: false })
+      },
+    })
+    await until(() => rig.cashflows().length === 1, '双向持仓首次同步写入资金费')
+    expect(rig.cashflows()).toMatchObject([
+      { dedupeKey: 'binance:income:910101', kind: 'funding', instrument: PERP, currency: 'USDT', amount: '-4.5' },
+    ])
+    const book = rig.fake.accounts[0]!
+    book.settleFunding({ symbol: 'BTCUSDT', income: '-2.25', time: Date.now() - 1_000, tranId: 910102, push: false })
+    book.dropStreams()
+    await until(() => rig.accountOf(0)?.venue?.link === 'disconnected', '断开')
+    await until(() => rig.accountOf(0)?.venue?.link === 'connected', '重连')
+    await until(() => rig.cashflows().length === 2, '双向持仓重连补齐漏掉的资金费')
+    expect(rig.cashflows().map((item) => [item.dedupeKey, item.amount])).toEqual([
+      ['binance:income:910101', '-4.5'],
+      ['binance:income:910102', '-2.25'],
+    ])
+  })
+
+  it('实时资金费推送触发读取失败后保留起点并自动重试入账（#2030）', async () => {
+    const rig = await start()
+    rig.fake.fault('GET', '/fapi/v1/income', 'refuse')
+    rig.fake.accounts[0]!.settleFunding({
+      symbol: 'BTCUSDT',
+      income: '-3.5',
+      time: Date.now() - 1_000,
+      tranId: 910201,
+      push: true,
+    })
+    await until(() => rig.cashflows().length === 1, '失败后自动重试并写入资金费')
+    expect(rig.cashflows()).toMatchObject([
+      { dedupeKey: 'binance:income:910201', kind: 'funding', instrument: PERP, currency: 'USDT', amount: '-3.5' },
+    ])
+  })
 })
