@@ -2,8 +2,8 @@
 import { selfHosted } from '@katana-ui/logos'
 import { LogoProvider } from '@katana-ui/logos/react'
 import { renderToStaticMarkup } from 'react-dom/server'
-import { describe, expect, it } from 'vite-plus/test'
-import { liveSrc, StockLogo } from './StockLogo'
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test'
+import { joinBeat, liveSrc, StockLogo } from './StockLogo'
 
 const mark = <i>题材</i>
 
@@ -25,5 +25,45 @@ describe('股票的公司 logo', () => {
 
   it('没下过图：退回题材图标', () => {
     expect(renderToStaticMarkup(<StockLogo symbol="600519.SH">{mark}</StockLogo>)).toBe('<i>题材</i>')
+  })
+})
+
+describe('平时轮流动', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  it('一百枚里只有一枚露着：每一轮都动它；没有露着的就不动；都走了停掉定时器', () => {
+    vi.useFakeTimers()
+    let report: (entries: { target: Element; isIntersecting: boolean }[]) => void = () => undefined
+    const disconnect = vi.fn()
+    vi.stubGlobal('document', { hidden: false })
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        constructor(callback: typeof report) {
+          report = callback
+        }
+        observe() {}
+        unobserve() {}
+        disconnect = disconnect
+      },
+    )
+    const images = Array.from({ length: 100 }, () => ({ animate: vi.fn() }) as unknown as Element)
+    const leaves = images.map(joinBeat)
+    const [shown, ...rest] = images
+    report([...rest.map((target) => ({ target, isIntersecting: false })), { target: shown!, isIntersecting: true }])
+    vi.advanceTimersByTime(1500 * 20)
+    expect(shown!.animate).toHaveBeenCalledTimes(20)
+    for (const image of rest) expect(image.animate).not.toHaveBeenCalled()
+
+    report([{ target: shown!, isIntersecting: false }])
+    vi.advanceTimersByTime(1500 * 5)
+    expect(shown!.animate).toHaveBeenCalledTimes(20)
+
+    for (const leave of leaves) leave()
+    expect(disconnect).toHaveBeenCalledOnce()
+    expect(vi.getTimerCount()).toBe(0)
   })
 })

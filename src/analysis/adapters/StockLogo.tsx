@@ -11,7 +11,10 @@ const BEAT: Keyframe[] = [
   { transform: 'none' },
 ]
 
-const mounted = new Set<HTMLImageElement>()
+/** 此刻真正露在外面的图标：滚出列表、被面板裁掉的不算。 */
+const showing = new Set<Element>()
+let watcher: IntersectionObserver | undefined
+let watched = 0
 let timer: ReturnType<typeof setInterval> | undefined
 
 /**
@@ -19,25 +22,28 @@ let timer: ReturnType<typeof setInterval> | undefined
  * 轮流一枚跟不动分不出差别（2026-12-31 实测）。
  */
 function beat(): void {
-  if (document.hidden) return
-  const images = [...mounted]
-  // 随机起点往后找第一枚露出来的，最多看 8 枚，都看不见就等下一次。
-  const from = Math.floor(Math.random() * images.length)
-  for (let step = 0; step < Math.min(8, images.length); step++) {
-    const image = images[(from + step) % images.length]!
-    const box = image.getBoundingClientRect()
-    if (box.width === 0 || box.bottom < 0 || box.top > window.innerHeight) continue
-    image.animate(BEAT, { duration: 700, easing: 'ease-in-out' })
-    return
-  }
+  if (document.hidden || showing.size === 0) return
+  const images = [...showing]
+  images[Math.floor(Math.random() * images.length)]!.animate(BEAT, { duration: 700, easing: 'ease-in-out' })
 }
 
-function join(image: HTMLImageElement): () => void {
-  mounted.add(image)
+/** 一枚图标加入轮流；返回退出。 */
+export function joinBeat(image: Element): () => void {
+  watcher ??= new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) {
+      if (isIntersecting) showing.add(target)
+      else showing.delete(target)
+    }
+  })
   timer ??= setInterval(beat, BEAT_MS)
+  watcher.observe(image)
+  watched++
   return () => {
-    mounted.delete(image)
-    if (mounted.size > 0) return
+    watcher?.unobserve(image)
+    showing.delete(image)
+    if (--watched > 0) return
+    watcher?.disconnect()
+    watcher = undefined
     clearInterval(timer)
     timer = undefined
   }
@@ -63,7 +69,7 @@ export function StockLogo({ symbol, size = 15, children }: { symbol: string; siz
     const stop = () => setLive(false)
     row.addEventListener('pointerenter', start)
     row.addEventListener('pointerleave', stop)
-    const leave = join(image)
+    const leave = joinBeat(image)
     return () => {
       row.removeEventListener('pointerenter', start)
       row.removeEventListener('pointerleave', stop)
