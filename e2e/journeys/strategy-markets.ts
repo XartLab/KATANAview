@@ -3,7 +3,7 @@
 import { bridgeFrame, defaultInstances, type FakeEngine } from '../../packages/service/src/dev/fake-engine.ts'
 import { isTradingDay, previousTradingDay, localClock } from '../../packages/market/src/rules.ts'
 import { simTrades } from '../../packages/market/src/sim/trades.ts'
-import { simInstrumentByRef, simQuote } from '../../packages/market/src/sim/sim-market.ts'
+import { simBars, simInstrumentByRef, simQuote } from '../../packages/market/src/sim/sim-market.ts'
 import type { TradeRow } from '../../packages/service/src/warehouse/trade-frames.ts'
 
 export function strategyMarkets(now: number) {
@@ -344,6 +344,37 @@ export function strategyMarkets(now: number) {
     )
     return tick
   }
+  // 信号在这根分钟线收盘后才发布。后续价格由工作台独立向模拟行情源读取。
+  function recordedSignals() {
+    const book = instances.find((x) => x.id === 'book-sim')
+    if (!book) return []
+    const symbol = book.symbols[0]
+    const bars = simBars(simInstrumentByRef(symbol)!, 'M1', { now, end: now - 8 * minute, limit: 46 })
+    const answers = bars
+      .filter((_, i) => i % 4 === 0)
+      .map((bar) => ({
+        bar_ts: bar.time,
+        time: bar.time + minute + 5_000,
+        action: bar.close >= bar.open ? 'buy' : 'sell',
+        ordered: false,
+        why: '隔离模拟 · 上一分钟方向，未发单',
+      }))
+    return [
+      {
+        strategy_id: book.id,
+        instrument_id: symbol,
+        side: 'flat',
+        plan_id: null,
+        state: 'RUNNING',
+        done: false,
+        entry_price: null,
+        stop_price: null,
+        extreme: null,
+        errors: [],
+        ai_answers: answers,
+      },
+    ]
+  }
   function push(engine: FakeEngine) {
     engine.instances = instances
     engine.push(
@@ -362,7 +393,7 @@ export function strategyMarkets(now: number) {
         orders,
         fills,
         positions,
-        strategies: [],
+        strategies: recordedSignals(),
         instruments: specs,
       }),
     )

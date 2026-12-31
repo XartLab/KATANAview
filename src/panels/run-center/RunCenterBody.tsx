@@ -152,6 +152,7 @@ export function RunCenterBody({ ctx, store = sharedEngine }: { ctx: PanelContext
   const linkId = ctx.instance?.group != null && ctx.sync?.crosshair ? ctx.instance.id : null
   const timeline = {
     store,
+    strategies: snapshot?.strategies,
     instances: snapshot?.instances.map((row) => row.id) ?? [],
     onSelect: pickInstance,
     linkId,

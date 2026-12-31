@@ -57,6 +57,34 @@ export function portfolioRisk(cov: number[][], weights: number[], benchmark: num
   }
 }
 
+// 单一可观测基准。剩余方差含未建模的共同风险，不能都记成个股风险。
+export function factorRisk(series: number[][], cov: number[][], weights: number[], proxy: number[]) {
+  const against = cov.map((row) => dot(row, proxy))
+  const marginal = cov.map((row) => dot(row, weights))
+  const benchmark = dot(proxy, against)
+  const total = Math.max(0, dot(weights, marginal))
+  const beta = benchmark > 0 ? dot(weights, against) / benchmark : null
+  const common = beta === null ? null : clamp(beta * beta * benchmark, 0, total)
+  const risk = Math.sqrt(total)
+  const dates = series[0].map((_, k) => ({ k, change: weights.reduce((n, w, i) => n + w * series[i][k], 0) }))
+  const worst = dates.sort((a, b) => a.change - b.change).slice(0, Math.ceil(dates.length * 0.05))
+  const parts = weights.map((w, i) => ({
+    beta: beta === null ? null : against[i] / benchmark,
+    marginal: risk > 0 ? marginal[i] / risk : null,
+    contribution: risk > 0 ? (w * marginal[i]) / risk : null,
+    loss: (-w * sum(worst.map((r) => series[i][r.k]))) / worst.length,
+  }))
+  return {
+    beta,
+    parts,
+    risk,
+    explained: common !== null && total > 0 ? common / total : null,
+    residual: common === null ? null : Math.sqrt(total - common),
+    count: worst.length,
+    loss: sum(parts.map((x) => x.loss)),
+  }
+}
+
 type Asset = { current: number; goal: number; locked: boolean }
 type Constraints = { limit: number; turnover: number; risk: number; feeBp: number }
 

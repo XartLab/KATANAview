@@ -30,6 +30,8 @@ import {
   ticksOf,
   type Band,
 } from './timeline-model'
+import { SignalReview } from './SignalReview'
+import type { EngineSnapshot } from '@katanaview/market/wire/engine'
 import { useEngineHistory } from './use-engine-history'
 import './timeline.css'
 
@@ -43,6 +45,7 @@ export type RunTimelineProps = {
   store: EngineStore
   /** 眼下快照里的实例，按列表的次序。 */
   instances: readonly string[]
+  strategies?: EngineSnapshot['strategies']
   selected: string | null
   onSelect: (id: string) => void
   /** 在联动的图上看这一段；没联动图表是 undefined。 */
@@ -121,6 +124,7 @@ export function TimelineView({
   end,
   setEnd,
   instances,
+  strategies,
   selected,
   onSelect,
   linkId,
@@ -143,6 +147,7 @@ export function TimelineView({
   const [at, setAt] = useState<number | null>(null)
   const [drag, setDrag] = useState<{ from: number; to: number } | null>(null)
   const [showEvents, setShowEvents] = useState(false)
+  const [study, setStudy] = useState(false)
   const [focus, setFocus] = useState<BlockKind | null>(null)
   const [refusal, setRefusal] = useState<string | null>(null)
   const link = useContext(PanelHostContext)?.link
@@ -252,6 +257,7 @@ export function TimelineView({
             }}
           >{t`还原时段`}</Button>
         )}
+        {current && <Button size="sm" aria-expanded={study} onClick={() => setStudy(!study)}>{t`信号验证`}</Button>}
         {timeline && (
           <Button size="sm" aria-expanded={showEvents} onClick={() => setShowEvents(!showEvents)}>
             {t`事件`} · {inView.length}
@@ -409,6 +415,19 @@ export function TimelineView({
         </div>
       )}
       {current && <Readout band={current} at={cursor} loaded={loaded} />}
+      {current && study && (
+        <SignalReview
+          key={current.id}
+          row={current.history}
+          from={from}
+          to={Math.min(to, history.at)}
+          strategy={strategies?.find((s) => s.strategyId === current.id)}
+          pick={(time) => {
+            setAt(time)
+            point(time)
+          }}
+        />
+      )}
       {bands.length > 1 && (
         <ul className="kc-tl-others">
           {bands

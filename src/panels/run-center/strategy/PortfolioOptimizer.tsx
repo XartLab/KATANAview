@@ -10,6 +10,7 @@ import { buildRebalance, type RebalanceInput, type Rebalance } from '../../ledge
 import { pct, tradeText } from '../../ledger-tables/rebalance-rows'
 import { useManyDayCloses } from '../../ledger-tables/use-day-closes'
 import { settleKey } from '../../ledger-tables/nav-view'
+import { PortfolioRisk } from './PortfolioRisk'
 import { commonReturns, MIN_RETURNS, portfolioRisk, solveWeights } from './portfolio-optimizer'
 
 const daily = (x: number) => (x * 100).toFixed(3) + '%'
@@ -18,6 +19,7 @@ type Props = { input: RebalanceInput; result: Rebalance; now: number; inspect: (
 export function PortfolioOptimizer({ input, result, now, inspect }: Props) {
   const { t } = useLingui()
   const { target } = input
+  const [riskView, setRiskView] = useState(false)
   const [limit, setLimit] = useState(100)
   const [turnover, setTurnover] = useState(200)
   const [risk, setRisk] = useState(50)
@@ -160,72 +162,97 @@ export function PortfolioOptimizer({ input, result, now, inspect }: Props) {
   return (
     <>
       {controls}
-      <StatStrip
-        label={t`权重试算汇总`}
-        items={[
-          {
-            id: 'vol',
-            label: t`日波动率`,
-            value: daily(after.volatility),
-            hint: t`含在途` + ' ' + daily(before.volatility),
-          },
-          {
-            id: 'tracking',
-            label: t`日跟踪误差`,
-            value: daily(after.tracking),
-            hint: t`按交易规则` + ' ' + daily(rounded.tracking),
-          },
-          {
-            id: 'turnover',
-            label: t`双向换手`,
-            value: pct(solution.traded),
-            hint: t`按交易规则` + ' ' + pct(trial.summary.turnover),
-          },
-          {
-            id: 'cost',
-            label: t`假设换手成本`,
-            value: feeBp ? solution.costBp.toFixed(2) + ' bp' : t`未计成本`,
-            hint: feeBp
-              ? dec(result.summary.base).times(String(solution.costBp)).div(10000).toFormat(2) + ' ' + target.currency
-              : undefined,
-          },
-        ]}
-      />
-      <div className="kc-cost-note">{t`用 ${observations} 段同期收盘收益试算 20 期风险。降波动权重为零时只跟踪目标，现金和锁定项保持目标比例。结果不写入组合。`}</div>
-      {(unfinished.length > 0 || trial.summary.unallocatedRows > 0) && (
-        <div role="status" className="kc-gate-missing">
-          {t`交易规则或账户分配会限制执行，请核对试算后权重`} {unfinished.map((r) => r.row.instrument).join(' · ')}
-        </div>
+      <div className="kc-cost-chips">
+        <Button size="sm" aria-pressed={riskView} onClick={() => setRiskView(!riskView)}>{t`风险拆分`}</Button>
+      </div>
+      {riskView ? (
+        <PortfolioRisk
+          symbols={symbols}
+          inspect={inspect}
+          series={series}
+          cov={cov}
+          current={assets.map((a) => a.current)}
+          goal={assets.map((a) => a.goal)}
+          proposal={weights}
+          rounded={rows.map((r) => r.row.afterWeight!)}
+        />
+      ) : (
+        <>
+          <StatStrip
+            label={t`权重试算汇总`}
+            items={[
+              {
+                id: 'vol',
+                label: t`日波动率`,
+                value: daily(after.volatility),
+                hint: t`含在途` + ' ' + daily(before.volatility),
+              },
+              {
+                id: 'tracking',
+                label: t`日跟踪误差`,
+                value: daily(after.tracking),
+                hint: t`按交易规则` + ' ' + daily(rounded.tracking),
+              },
+              {
+                id: 'turnover',
+                label: t`双向换手`,
+                value: pct(solution.traded),
+                hint: t`按交易规则` + ' ' + pct(trial.summary.turnover),
+              },
+              {
+                id: 'cost',
+                label: t`假设换手成本`,
+                value: feeBp ? solution.costBp.toFixed(2) + ' bp' : t`未计成本`,
+                hint: feeBp
+                  ? dec(result.summary.base).times(String(solution.costBp)).div(10000).toFormat(2) +
+                    ' ' +
+                    target.currency
+                  : undefined,
+              },
+            ]}
+          />
+          <div className="kc-cost-note">{t`用 ${observations} 段同期收盘收益试算 20 期风险。降波动权重为零时只跟踪目标，现金和锁定项保持目标比例。结果不写入组合。`}</div>
+          {(unfinished.length > 0 || trial.summary.unallocatedRows > 0) && (
+            <div role="status" className="kc-gate-missing">
+              {t`交易规则或账户分配会限制执行，请核对试算后权重`} {unfinished.map((r) => r.row.instrument).join(' · ')}
+            </div>
+          )}
+          <ListTable
+            label={t`约束下的组合权重`}
+            rows={rows}
+            rowId={(r) => r.row.instrument}
+            columns={[
+              {
+                id: 'asset',
+                label: t`品种`,
+                width: 155,
+                cell: (r) => (
+                  <Button size="sm" onClick={() => inspect(r.row.instrument)}>
+                    {r.row.instrument}
+                  </Button>
+                ),
+              },
+              { id: 'current', label: t`含在途`, width: 76, align: 'end', cell: (r) => pct(r.asset.current) },
+              {
+                id: 'goal',
+                label: t`目标`,
+                width: 91,
+                align: 'end',
+                cell: (r) => (r.asset.locked ? t`锁定` + ' ' : '') + pct(r.asset.goal),
+              },
+              { id: 'weight', label: t`求解权重`, width: 86, align: 'end', cell: (r) => pct(r.weight) },
+              { id: 'risk', label: t`风险贡献`, width: 86, align: 'end', cell: (r) => pct(r.contribution) },
+              {
+                id: 'trade',
+                label: t`调整量`,
+                width: 138,
+                cell: (r) => tradeText(r.row, target.accountIds.length > 1),
+              },
+              { id: 'after', label: t`试算后权重`, width: 98, align: 'end', cell: (r) => pct(r.row.afterWeight) },
+            ]}
+          />
+        </>
       )}
-      <ListTable
-        label={t`约束下的组合权重`}
-        rows={rows}
-        rowId={(r) => r.row.instrument}
-        columns={[
-          {
-            id: 'asset',
-            label: t`品种`,
-            width: 155,
-            cell: (r) => (
-              <Button size="sm" onClick={() => inspect(r.row.instrument)}>
-                {r.row.instrument}
-              </Button>
-            ),
-          },
-          { id: 'current', label: t`含在途`, width: 76, align: 'end', cell: (r) => pct(r.asset.current) },
-          {
-            id: 'goal',
-            label: t`目标`,
-            width: 91,
-            align: 'end',
-            cell: (r) => (r.asset.locked ? t`锁定` + ' ' : '') + pct(r.asset.goal),
-          },
-          { id: 'weight', label: t`求解权重`, width: 86, align: 'end', cell: (r) => pct(r.weight) },
-          { id: 'risk', label: t`风险贡献`, width: 86, align: 'end', cell: (r) => pct(r.contribution) },
-          { id: 'trade', label: t`调整量`, width: 138, cell: (r) => tradeText(r.row, target.accountIds.length > 1) },
-          { id: 'after', label: t`试算后权重`, width: 98, align: 'end', cell: (r) => pct(r.row.afterWeight) },
-        ]}
-      />
     </>
   )
 }

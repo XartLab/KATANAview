@@ -20,6 +20,7 @@ const playwright = 'node_modules/@playwright/test/cli.js'
 const filters = new Set([
   'src/analysis/',
   'src/panels/analysis/',
+  'src/panels/run-center/timeline/',
   'src/panels/kit/analysis-body/',
   'src/panels/catalog.test.ts',
   'scripts/katanaui-source-plugin.test.ts',

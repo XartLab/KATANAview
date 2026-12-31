@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { it, expect, describe } from 'vite-plus/test'
-import { commonReturns, solveWeights } from './portfolio-optimizer'
+import { commonReturns, solveWeights, covariance, factorRisk } from './portfolio-optimizer'
 
 const a = Array.from({ length: 40 }, (_, i) => (i % 2 === 0 ? 0.01 : -0.01))
 const b = Array.from({ length: 40 }, (_, i) => (i % 4 < 2 ? 0.02 : -0.02))
@@ -11,6 +11,24 @@ const goals = [
 const rules = { limit: 1, turnover: 2, risk: 1, feeBp: 0 }
 
 describe('组合联合试算', () => {
+  it('独立基准只解释自身方差，风险和尾部贡献都能加回组合', () => {
+    const data = [a, b]
+    const view = factorRisk(data, covariance(data), [0.5, 0.5], [1, 0])
+    expect(view.beta).toBeCloseTo(0.5)
+    expect(view.explained).toBeCloseTo(0.2)
+    expect(view.parts[0].contribution! + view.parts[1].contribution!).toBeCloseTo(view.risk)
+    expect(view.count).toBe(2)
+    expect(view.loss).toBeCloseTo(0.015)
+    expect(view.parts[0].loss).toBeCloseTo(0.005)
+    expect(view.residual! ** 2).toBeCloseTo(0.25 * covariance(data)[1][1], 9)
+    expect(factorRisk(data, covariance(data), [0.5, 0.5], [0, 0])).toMatchObject({
+      beta: null,
+      residual: null,
+      explained: null,
+    })
+    const hedged = [a, a.map((v) => -v)]
+    expect(factorRisk(hedged, covariance(hedged), [0.7, 0.3], [1, 0]).parts[1].contribution!).toBeLessThan(0)
+  })
   it('双方端点必须完全相同，不能用未结算、停牌和重复收盘', () => {
     const series = [1, 2, 4, 8, 16, 32].map((v, i) => ({ settleAt: i + 1, close: String(v) }))
     expect(commonReturns([series, series.filter((x) => x.settleAt !== 3)], 5)).toEqual([
