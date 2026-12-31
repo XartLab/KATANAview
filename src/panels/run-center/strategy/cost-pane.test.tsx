@@ -176,3 +176,10 @@ it('同币的手续费分组缺一笔合约规格，金额未知不能算成大�
   expect(page).not.toContain('订单 &gt;10万')
   expect(page).toContain('手续费共 2.00 USDT')
 })
+
+it('成交未报手续费时保留滑点，暂不排名和计算占比', () => {
+  const page = html([fill(1, { fees: null }), ...Array.from({ length: 5 }, (_, i) => fill(i + 2))])
+  expect(page).toContain('缺 1 笔手续费，暂不比较损耗')
+  expect(page).not.toContain('多付最多')
+  expect(page).not.toContain('滑点 0.60 + 手续费 0.00')
+})

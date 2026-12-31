@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import { parseDec, type Account, type Ledger, type Order, type Trade } from '@katanaview/ledger'
+import { parseDec, type Account, type Intent, type Ledger, type Order, type Trade } from '@katanaview/ledger'
 import { formatHeldSize, heldSize, heldUnits, scaledQuantity } from '../held-size'
 import {
   shownInstanceState,
@@ -10,7 +10,9 @@ import {
   type EngineView,
 } from '@katanaview/market/wire/engine'
 import { engineTerms, commonQuote, symbolRef, type EngineDirectory } from '../../kit/engine-symbol'
-import { orderOwner, readIntentStrategies } from '../../ledger-tables/attribution'
+import { costSource } from '../../ledger-tables/order-trace-view'
+import { executionRows } from './execution-monitor'
+import { orderOwner, intentStrategies } from '../../ledger-tables/attribution'
 import { limitGapText } from '../../../connections/service/engine'
 import {
   allOrders,
@@ -42,14 +44,19 @@ function unique<T>(map: Map<string, T | null>, key: string, item: T) {
 }
 
 function indexLedger(ledger: Ledger, account: string, direct: boolean) {
-  const owners = readIntentStrategies(ledger)
+  const records = ledger.queryAll({ kind: 'intents' }) as Intent[]
+  const intents = new Map(records.map((x) => [x.id, x]))
+  const owners = intentStrategies(records)
+  const byId = new Map<string, Order | null>()
   const orders = new Map<string, Order | null>()
   const fills = new Map<string, Map<string, Trade | null>>()
   for (const order of ledger.queryAll({ kind: 'orders', account }) as Order[]) {
     const key = direct
       ? order.id
       : order.exchangeOrderId && orderKey({ instrumentId: order.instrument, clientOrderId: order.exchangeOrderId })
-    if (key && order.accountId === account && order.deletedAt === null) unique(orders, key, order)
+    if (order.accountId !== account || order.deletedAt !== null) continue
+    unique(byId, order.id, order)
+    if (key) unique(orders, key, order)
   }
   for (const trade of ledger.queryAll({ kind: 'trades', account }) as Trade[]) {
     const key = direct ? trade.id : trade.execId
@@ -59,7 +66,7 @@ function indexLedger(ledger: Ledger, account: string, direct: boolean) {
     unique(byId, key, trade)
     fills.set(trade.orderId, byId)
   }
-  return { account, owners, orders, fills }
+  return { account, owners, orders, fills, byId, intents }
 }
 
 type LedgerIndex = ReturnType<typeof indexLedger>
@@ -236,7 +243,7 @@ export function engineInstances(
       )
       return { ...row, instrumentId, quantity }
     })
-    const orders = allOrders(rows, rows.orders.length).map((row) => {
+    const orders: BoardOrder[] = allOrders(rows, rows.orders.length).map((row) => {
       const order = {
         ...row,
         instrumentId: symbolRef(row.instrumentId),
@@ -244,12 +251,18 @@ export function engineInstances(
         filledQty: qty(row.instrumentId, row.filledQty),
       }
       const ledgerId = findOrder(index, direct, order)
-      const source = direct && ledgerId ? index?.orders.get(ledgerId) : null
-      if (!source) return { ...order, ledgerId }
+      const linked = ledgerId ? index?.byId.get(ledgerId) : null
+      const source = direct ? linked : null
+      const executionMethod =
+        linked && index && linked.side?.toUpperCase() === row.orderSide
+          ? costSource(linked, index.byId, index, id)?.method
+          : undefined
+      if (!source) return { ...order, ledgerId, executionMethod }
       const events = source.events ?? []
       return {
         ...order,
         ledgerId,
+        executionMethod,
         parentLedgerId: source.parentId ?? undefined,
         submittedAt: events.find((e) => e.kind === 'sent')?.time ?? row.submittedAt,
         ackAt: events.find((e) => e.kind === 'ack')?.time ?? row.ackAt,
@@ -261,6 +274,14 @@ export function engineInstances(
         lastEvent: events.at(-1)?.note,
       }
     })
+    // 镜像只报父子关系时不推断算法名称。复用进度表已经核过的账户、方向、数量与母单关系。
+    if (orders.some((o) => o.parentClientId || o.parentLedgerId)) {
+      for (const row of executionRows(orders, 0, null)) {
+        if (row.conflict || !row.children.length) continue
+        row.order.executionMethod ??= 'split'
+        for (const child of row.children) child.executionMethod ??= 'split'
+      }
+    }
     const fills: BoardFill[] = rows.fills.map((row) => {
       const fill = { ...row, instrumentId: symbolRef(row.instrumentId), lastQty: qty(row.instrumentId, row.lastQty) }
       const owner = findOrder(index, direct, fill)

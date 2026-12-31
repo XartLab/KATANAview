@@ -109,9 +109,7 @@ export function AccountExposure({
         ]}
       />
       <BookNotes overview={overview} privacy={false} />
-      {by === 'strategy' && (
-        <span className="kc-cost-note">{t`按剩余开仓批次分摊，数量或方向不符的持仓列为未归因。点账户查看完整持仓。`}</span>
-      )}
+      {by === 'strategy' && <span className="kc-cost-note">{t`按未平批次分摊，数量或方向不符的不归因。`}</span>}
       {groups.length === 0 ? (
         <span>{t`当前账户范围没有持仓`}</span>
       ) : (

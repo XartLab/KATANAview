@@ -127,13 +127,13 @@ export function stateTag(state: Exclude<RowState, 'ok'>): { text: string; hint: 
     case 'noSpec':
       return {
         text: t`无规格`,
-        hint: t({ message: '台账和品种目录里都没有这个品种的规格，不知道乘数和币种，不出交易', context: 'tooltip' }),
+        hint: t({ message: '缺品种规格，乘数和币种未知，不出交易', context: 'tooltip' }),
       }
     case 'noQuote':
       return {
         text: t`无行情`,
         hint: t({
-          message: '没有行情，市值和数量算不了：连上数据源，行情到了才有。不出交易，不进基数',
+          message: '缺行情，接入后再算市值和数量。暂不出交易，不进基数',
           context: 'tooltip',
         }),
       }

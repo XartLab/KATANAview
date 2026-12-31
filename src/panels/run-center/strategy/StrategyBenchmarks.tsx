@@ -3,39 +3,130 @@ import { useState } from 'react'
 import { useLingui } from '@lingui/react/macro'
 import { dec } from '@katanaview/ledger'
 import { Button } from '../../../ui/Button'
+import { StatStrip } from '../../../ui/StatStrip'
 import { Segmented } from '../../../ui/Segmented'
 import { feeItemsText } from '../../ledger-tables/ledger-view'
 import type { CostStats } from './execution-cost'
 import type { ExecutionSample } from './interval-cost'
-import { compareBenchmarks } from './strategy-benchmarks'
+import { compareBenchmarks, type After, type AfterPrice } from './strategy-benchmarks'
 import type { useExecutionPrices } from './use-strategy-benchmarks'
 import { useCostBasisLabels } from './use-cost-exclusions'
 
 type Props = {
-  samples: ExecutionSample[]
-  prices: ReturnType<typeof useExecutionPrices>['prices']
-  current?: string
+  summary: ReturnType<typeof useBenchmarkComparison>
   select: (row: ExecutionSample['row']) => void
 }
 
-function Numbers({ stats }: { stats: CostStats }) {
+function Numbers({ stats, after }: { stats: CostStats; after: After }) {
+  const { t } = useLingui()
   return (
     <>
       <td>{dec(stats.slippage).toFormat(2)}</td>
       <td>{dec(stats.bps).toFormat(2)}</td>
-      <td>{dec(stats.fee).toFormat(2)}</td>
-      <td>{dec(stats.cost).toFormat(2)}</td>
+      <td>{stats.missingFees ? t`缺 ${stats.missingFees} 笔手续费` : dec(stats.fee).toFormat(2)}</td>
+      <td>{stats.missingFees ? '—' : dec(stats.cost).toFormat(2)}</td>
+      <td
+        data-mark-coverage={after.covered + '/' + after.count}
+        title={t`已核对成交` + ' ' + after.covered + '/' + after.count}
+      >
+        {after.bp === null ? '—' : dec(after.bp).toFormat(2)}
+        {after.covered !== after.count && (
+          <span className="kc-cost-note">
+            {' '}
+            {after.covered}/{after.count}
+          </span>
+        )}
+      </td>
     </>
   )
 }
 
-export function StrategyBenchmarks({ samples, prices, current, select }: Props) {
-  const { t } = useLingui()
-  const labels = useCostBasisLabels()
+export function useBenchmarkComparison(
+  samples: ExecutionSample[],
+  prices: ReturnType<typeof useExecutionPrices>['prices'],
+  current: ExecutionSample['row'] | undefined,
+) {
   const [basis, setBasis] = useState<'recorded' | 'vwap' | 'twap'>('vwap')
+  const [field, setField] = useState<keyof AfterPrice>('tradePrice')
   const { pending, retry, lookup } = prices
   const entries = samples.map((sample) => ({ sample, value: lookup(sample.window) }))
-  const { groups, missing } = compareBenchmarks(entries, basis)
+  const { groups, missing } = compareBenchmarks(entries, basis, field)
+  const active = groups.find((g) => g.items.some((i) => i.sample.row === current))
+  const selected = active?.items.find((i) => i.sample.row === current)?.section
+  return {
+    basis,
+    setBasis,
+    field,
+    setField,
+    pending,
+    retry,
+    groups,
+    missing,
+    total: samples.length,
+    current,
+    selected,
+    group: active ?? (groups.length === 1 ? groups[0] : undefined),
+  }
+}
+
+export function BenchmarkSummary({ summary }: { summary: Props['summary'] }) {
+  const { t } = useLingui()
+  const labels = useCostBasisLabels()
+  const { group, total, missing, field } = summary
+  const stats = group?.stats,
+    after = group?.after
+  const amount = (v?: string | null) => (v == null ? '—' : dec(v).toFormat(2))
+  const title = group ? labels[group.basis] + ' · ' + group.currency : undefined
+  const unknown = stats?.missingFees
+  return (
+    <StatStrip
+      label={t`策略基准汇总`}
+      items={[
+        {
+          id: 'covered',
+          label: t`计入委托`,
+          value: total - missing.length + ' / ' + total,
+          hint: group ? title : t`按币种与基准分组`,
+        },
+        {
+          id: 'compared',
+          label: t`本组委托`,
+          value: group?.items.length ?? '—',
+          hint: stats ? t`成交 ${stats.count} 笔` : undefined,
+        },
+        {
+          id: 'slippage',
+          label: t`滑点`,
+          value: amount(stats?.slippage),
+          hint: stats ? amount(stats.bps) + ' bp' : undefined,
+        },
+        {
+          id: 'fees',
+          label: t`手续费`,
+          value: unknown ? '—' : amount(stats?.fee),
+          hint: unknown ? t`缺 ${unknown} 笔手续费` : group?.currency,
+        },
+        {
+          id: 'cost',
+          label: t`本组损耗`,
+          value: unknown ? '—' : amount(stats?.cost),
+          hint: stats?.costBps ? amount(stats.costBps) + ' bp' : undefined,
+        },
+        {
+          id: 'after',
+          label: (field === 'mid' ? t`盘口中价` : t`逐笔价`) + ' +500 ms · bp',
+          value: amount(after?.bp),
+          hint: after ? t`覆盖 ${after.covered}/${after.count} 笔` : undefined,
+        },
+      ]}
+    />
+  )
+}
+
+export function StrategyBenchmarks({ summary, select }: Props) {
+  const { t } = useLingui()
+  const labels = useCostBasisLabels()
+  const { basis, setBasis, field, setField, pending, retry, groups, missing, total, current } = summary
   const why = {
     quantity: t`成交量不符`,
     identity: t`成交编号冲突`,
@@ -67,8 +158,7 @@ export function StrategyBenchmarks({ samples, prices, current, select }: Props) 
       <div className="kc-cost-note">{row.order.instrumentId}</div>
     </td>
   )
-  const n = samples.length - missing.length
-  const total = samples.length
+  const n = total - missing.length
   return (
     <>
       <div className="kc-cost-chips">
@@ -85,10 +175,24 @@ export function StrategyBenchmarks({ samples, prices, current, select }: Props) 
             if (value === 'recorded' || value === 'vwap' || value === 'twap') setBasis(value)
           }}
         />
+        <Segmented
+          size="sm"
+          label={t`成交后观察价`}
+          value={field}
+          options={[
+            ['tradePrice', t`逐笔价`],
+            ['mid', t`盘口中价`],
+          ]}
+          onValue={(v) => {
+            if (v === 'tradePrice' || v === 'mid') setField(v)
+          }}
+        />
         <span role="status">{t`已计入 ${n}/${total} 单`}</span>
-        {!pending && missing.some(({ issue }) => ['failed', 'offline', 'coverage'].includes(issue)) && (
-          <Button size="sm" onClick={retry}>{t`重试行情`}</Button>
-        )}
+        {!pending &&
+          (missing.some(({ issue }) => ['failed', 'offline', 'coverage'].includes(issue)) ||
+            groups.some(({ after }) => after.covered < after.count)) && (
+            <Button size="sm" onClick={retry}>{t`重试行情`}</Button>
+          )}
       </div>
       <div className="kc-exec-scroll kc-order-list">
         <table aria-label={t`策略基准对照`}>
@@ -99,27 +203,28 @@ export function StrategyBenchmarks({ samples, prices, current, select }: Props) 
               <th>{t`滑点`} · bp</th>
               <th>{t`手续费`}</th>
               <th>{t`损耗`}</th>
+              <th>{t`成交后`} 500 ms · bp</th>
             </tr>
           </thead>
-          {groups.map(({ currency, basis: label, items, stats }) => (
+          {groups.map(({ currency, basis: label, items, stats, after }) => (
             <tbody key={JSON.stringify([currency, label])}>
               <tr data-total="">
                 <th scope="row">
                   {labels[label]} · {currency} · {items.length} {t`单`}
                 </th>
-                <Numbers stats={stats} />
+                <Numbers stats={stats} after={after} />
               </tr>
               {!!stats.otherFees.length && (
                 <tr>
-                  <td colSpan={5}>
+                  <td colSpan={6}>
                     {t`异币手续费单列`} · {feeItemsText(stats.otherFees)}
                   </td>
                 </tr>
               )}
-              {items.map(({ sample, section }) => (
-                <tr key={sample.row.key} data-selected={current === sample.row.key}>
+              {items.map(({ sample, section, after: movement }) => (
+                <tr key={sample.row.key} data-selected={current === sample.row}>
                   {open(sample)}
-                  <Numbers stats={section.stats} />
+                  <Numbers stats={section.stats} after={movement} />
                 </tr>
               ))}
             </tbody>
@@ -127,14 +232,14 @@ export function StrategyBenchmarks({ samples, prices, current, select }: Props) 
           {!!missing.length && (
             <tbody>
               <tr>
-                <th colSpan={5} scope="rowgroup">
+                <th colSpan={6} scope="rowgroup">
                   {t`未计入`} · {missing.length}
                 </th>
               </tr>
               {missing.map(({ sample, issue }, i) => (
                 <tr key={JSON.stringify([sample.row.key, i])} data-selected={current === sample.row.key}>
                   {open(sample)}
-                  <td colSpan={4}>{why[issue]}</td>
+                  <td colSpan={5}>{why[issue]}</td>
                 </tr>
               ))}
             </tbody>
@@ -142,7 +247,7 @@ export function StrategyBenchmarks({ samples, prices, current, select }: Props) 
         </table>
         {!total && <p>{t`当前筛选没有订单`}</p>}
       </div>
-      <span className="kc-cost-note">{t`按已结束母单和独立单的完整执行期计算，每笔成交只算一次。正数多付，负数节省。基点按基准金额加权。`}</span>
+      <span className="kc-cost-note">{t`滑点为正表示多付。成交后为正表示有利，按成交额加权。`}</span>
     </>
   )
 }

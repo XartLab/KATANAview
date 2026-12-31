@@ -165,6 +165,9 @@ it('回补成交不重复收费，缺费、零费、返佣和多币种各自保�
   expect(scope.fills).toHaveLength(5)
   expect(scope.costs.get(zero)?.fees).toMatchObject([{ amount: '0' }])
   expect(scope.costs.get(unknown)?.fees).toEqual([])
+  const measured = costFillsOf(alpha, null)
+  expect(measured.find((f) => f.tradeId === 'F4')?.fees).toBeNull()
+  expect(measured.find((f) => f.tradeId === 'F3')?.fees).toMatchObject([{ amount: '0' }])
   expect(scope.fees).toMatchObject([
     { amount: '0.09', currency: 'USDT' },
     { amount: '0.1', currency: 'BTC' },
@@ -741,4 +744,39 @@ it('成本输入不借用其他账户的意图或其他品种的成交', () => {
     table(data, kind)[0][kind === 'intents' ? 'accountId' : 'instrument'] = kind === 'intents' ? 'OTHER' : '600000.XSHG'
     expect(costFillsOf(alpha, data)[0]).toMatchObject({ bench: null, ledgerOrderId: undefined })
   }
+})
+
+it('按台账母单识别执行方式，缺母单、异账户、跨策略和循环不继承算法', () => {
+  const data = ledger()
+  const orders = table(data, 'orders')
+  const child = orders[0]
+  child.parentId = 'ALGO'
+  child.side = 'buy'
+  const parent = {
+    ...child,
+    id: 'ALGO',
+    parentId: null as string | null,
+    exchangeOrderId: 'P2',
+    intentId: 'I2',
+    side: 'buy',
+    slice: { method: { kind: 'twap' } },
+  }
+  table(data, 'intents').push({ ...table(data, 'intents')[0], id: 'I2' })
+  const method = () => {
+    const [alpha] = engineInstances(view(), data)
+    const [trade] = costFillsOf(alpha, data)
+    expect(trade.method).toBe(alpha.orders[0].executionMethod)
+    return trade.method
+  }
+  expect(method()).toBeUndefined()
+  orders.push(parent)
+  expect(method()).toBe('twap')
+  table(data, 'intents')[1].strategyId = 'beta'
+  expect(method()).toBeUndefined()
+  table(data, 'intents')[1].strategyId = 'alpha'
+  orders[1].accountId = 'B'
+  expect(method()).toBeUndefined()
+  orders[1].accountId = 'A'
+  parent.parentId = 'O1'
+  expect(method()).toBeUndefined()
 })

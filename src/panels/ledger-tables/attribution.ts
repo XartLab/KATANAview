@@ -49,9 +49,12 @@ export function intentOwner(intent: Pick<Intent, 'by' | 'strategyId'>): Owner {
 
 /** 策略意图的编号：意图号 → 策略编号。只留策略单的（人工单量大，用不到）。 */
 export function readIntentStrategies(ledger: Ledger): Map<string, string | null> {
+  return intentStrategies(ledger.queryAll({ kind: 'intents' }) as Intent[])
+}
+
+export function intentStrategies(intents: readonly Intent[]): Map<string, string | null> {
   const map = new Map<string, string | null>()
-  for (const intent of ledger.queryAll({ kind: 'intents' }) as Intent[])
-    if (intent.by === 'strategy') map.set(intent.id, intent.strategyId)
+  for (const intent of intents) if (intent.by === 'strategy') map.set(intent.id, intent.strategyId)
   return map
 }
 

@@ -208,7 +208,7 @@ function DriftTable({ plan, result, inspect }: DriftProps & { result: Rebalance 
                   <th>{t`实际偏离`}</th>
                   <th>{t`含在途偏离`}</th>
                   <th title={t`实际绝对偏离减去含在途绝对偏离`}>{t`在途改善`}</th>
-                  <th title={t`按当前估值基数，正值需增配，负值需减配。未扣整手、可卖限制与费用`}>
+                  <th title={t`正数增配，负数减配。未扣整手、可卖限制和费用`}>
                     {t`调整金额`} · {currency}
                   </th>
                   <th title={t`目标数量减去含在途数量，未取整`}>{t`调整数量`}</th>

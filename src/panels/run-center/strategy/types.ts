@@ -12,6 +12,7 @@ import type { CostFill } from './execution-cost'
 import type { TraceParams } from '../../ledger-tables/OrderTraceDialog'
 
 export type BoardOrder = EngineOrder & {
+  executionMethod?: CostFill['method']
   ledgerId?: string
   parentLedgerId?: string
   amended?: boolean

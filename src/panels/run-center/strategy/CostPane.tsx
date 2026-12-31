@@ -8,7 +8,7 @@ import { localZoneName } from '../../../time/zone'
 import { Button } from '../../../ui/Button'
 import { Segmented } from '../../../ui/Segmented'
 import { StatStrip, type StatItem } from '../../../ui/StatStrip'
-import { instrumentCode } from '../../ledger-tables/ledger-view'
+import { executionMethodLabel, instrumentCode } from '../../ledger-tables/ledger-view'
 import {
   COST_DIMENSIONS,
   costConclusion,
@@ -140,6 +140,7 @@ export function CostView({
   const basisText = (basis: CostBasis | 'none') => (basis === 'none' ? t`只算手续费` : basisName[basis])
   const dimensionName: Record<Dimension, string> = {
     venue: t`场所`,
+    method: t`执行方式`,
     instrument: t`品种`,
     side: t`方向`,
     size: t`订单大小`,
@@ -165,6 +166,7 @@ export function CostView({
     if (labels.instrument) parts.push(labels.instrument)
     else if (labels.venue) parts.push(labels.venue)
     if (labels.side) parts.push(labels.side === 'buy' ? t`买单` : t`卖单`)
+    if (labels.method) parts.push(executionMethodLabel(labels.method))
     if (labels.size) parts.push(sizeName(labels.size, currency))
     if (labels.hour) parts.push(labels.hour === 'none' ? t`时间未知` : t`${labels.hour} 点`)
     return parts.join(' · ') || t`全部成交`
@@ -174,6 +176,7 @@ export function CostView({
     const side = labels.side === 'buy' ? t`买单` : labels.side === 'sell' ? t`卖单` : ''
     const market = labels.instrument ?? labels.venue
     if (market || side) parts.push([market, side].filter(Boolean).join(' '))
+    if (labels.method) parts.push(executionMethodLabel(labels.method))
     if (labels.size) parts.push(sizeName(labels.size, currency))
     if (labels.hour) parts.push(labels.hour === 'none' ? t`时间未知` : t`${labels.hour} 点`)
     return parts.join(t`、`) || t`全部成交`
@@ -205,25 +208,35 @@ export function CostView({
   const { stats, currency } = section
   const conclusion = costConclusion(section, groups)
   const closed = gross.get(currency)
-  const share = closed && closed.gt(0) ? `${grouped(dec(stats.cost).div(closed).times(100), 1)}%` : dash
-  const headline = feeMode
-    ? share === dash
-      ? t`手续费共 ${money(stats.fee)} ${currency}，无已平仓毛利，不算占比。`
-      : t`手续费共 ${money(stats.fee)} ${currency}，占毛盈亏 ${share}`
-    : conclusion.kind === 'few'
-      ? t`只有 ${stats.count} 笔能算，不到 5 笔，先不下结论`
-      : conclusion.kind === 'thin'
-        ? t`每一批都不到 5 笔，先不下结论，可以少分几项再看`
-        : conclusion.kind === 'none'
-          ? t`各批的滑点加手续费合计都没有多付`
-          : t`多付最多的是 ${sentence(conclusion.group.labels, currency)} 的那批，平均 ${bps(conclusion.group.stats.costBps)} 基点`
+  const share =
+    !stats.missingFees && closed && closed.gt(0) ? `${grouped(dec(stats.cost).div(closed).times(100), 1)}%` : dash
+  const headline =
+    conclusion.kind === 'fees'
+      ? t`缺 ${stats.missingFees} 笔手续费，暂不比较损耗`
+      : feeMode
+        ? share === dash
+          ? t`手续费共 ${money(stats.fee)} ${currency}，无已平仓毛利，不算占比。`
+          : t`手续费共 ${money(stats.fee)} ${currency}，占毛盈亏 ${share}`
+        : conclusion.kind === 'few'
+          ? t`只有 ${stats.count} 笔能算，不到 5 笔，先不下结论`
+          : conclusion.kind === 'thin'
+            ? t`每一批都不到 5 笔，先不下结论，可以少分几项再看`
+            : conclusion.kind === 'none'
+              ? t`各批的滑点加手续费合计都没有多付`
+              : t`多付最多的是 ${sentence(conclusion.group.labels, currency)} 的那批，平均 ${bps(conclusion.group.stats.costBps)} 基点`
   const items: StatItem[] = [
     {
       id: 'cost',
       label: feeMode ? t`手续费` : t`共花`,
-      value: `${money(stats.cost)} ${currency}`,
-      hint: feeMode ? t`滑点算不出` : t`滑点 ${money(stats.slippage)} + 手续费 ${money(stats.fee)}`,
-      tone: !feeMode && tone(stats.cost) === 'danger' ? 'danger' : 'neutral',
+      value: stats.missingFees ? dash : `${money(stats.cost)} ${currency}`,
+      hint: stats.missingFees
+        ? stats.count === stats.missingFees
+          ? t`手续费未回报`
+          : t`已报手续费 ${money(stats.fee)} ${currency}`
+        : feeMode
+          ? t`滑点算不出`
+          : t`滑点 ${money(stats.slippage)} + 手续费 ${money(stats.fee)}`,
+      tone: !stats.missingFees && !feeMode && tone(stats.cost) === 'danger' ? 'danger' : 'neutral',
     },
     {
       id: 'bps',
@@ -407,8 +420,8 @@ function CostRows({ rows, head, label }: { rows: RowItem[]; head: [string, strin
           <span data-end data-tone={tone(row.stats.costBps)}>
             {bps(row.stats.costBps)}
           </span>
-          <span data-end data-tone={tone(row.stats.cost)}>
-            {money(row.stats.cost)}
+          <span data-end data-tone={tone(row.stats.missingFees ? null : row.stats.cost)}>
+            {row.stats.missingFees ? t`缺 ${row.stats.missingFees} 笔手续费` : money(row.stats.cost)}
           </span>
         </button>
       ))}
@@ -443,6 +456,9 @@ function OrderDetail({
   const board = fills.get(first.fill.key)
   const orderId = costTraceId(order)
   const rows = [...order.rows].sort((a, b) => (a.fill.time ?? 0) - (b.fill.time ?? 0))
+  const fee = order.stats.missingFees
+    ? t`缺 ${order.stats.missingFees} 笔手续费`
+    : t`手续费 ${money(order.stats.fee)} ${currency}`
   const age = first.ageMs
   const ageText =
     age === null
@@ -460,7 +476,7 @@ function OrderDetail({
     <div className="kc-cost-order">
       <Crumb back={back} backLabel={backLabel} title={title} />
       {basis === 'none' ? (
-        <p className="kc-cost-note">{t`滑点算不出 · 手续费 ${money(order.stats.fee)} ${currency}`}</p>
+        <p className="kc-cost-note">{t`滑点算不出 · ${fee}`}</p>
       ) : (
         <>
           <p className="kc-cost-note" data-part="bench">
@@ -469,7 +485,7 @@ function OrderDetail({
             {` · ${ageText}`}
           </p>
           <p className="kc-cost-note">
-            {t`滑点 ${bps(order.stats.bps)} · 手续费 ${money(order.stats.fee)} ${currency} · 合计 ${bps(order.stats.costBps)} 基点`}
+            {t`滑点 ${bps(order.stats.bps)} · ${fee} · 合计 ${bps(order.stats.costBps)} 基点`}
           </p>
         </>
       )}
@@ -501,7 +517,7 @@ function OrderDetail({
               <span data-end data-tone={basis === 'none' ? undefined : tone(row.bps)}>
                 {basis === 'none' ? dash : bps(row.bps)}
               </span>
-              <span data-end>{feeList(row.fill.fees) || dash}</span>
+              <span data-end>{row.fill.fees === null ? t`未回报` : feeList(row.fill.fees) || '0'}</span>
             </button>
           )
         })}

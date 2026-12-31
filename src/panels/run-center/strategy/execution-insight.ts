@@ -21,13 +21,13 @@ export function executionTotals(rows: readonly PricedFill[]) {
 /** 分时图、归因与逐笔表共享同一批同币种成交。未记录时间就不画不完整的累计线。 */
 export function costInsight(rows: readonly PricedFill[], kind: InsightAmount, zone: DisplayZone) {
   const total = executionTotals(rows)
-  const available = total[kind] != null
+  const available = total[kind] != null && (!total.missingFees || (kind !== 'fee' && kind !== 'cost'))
   const timed = rows.every(({ fill }) => Number.isFinite(fill.time))
   const bins = timed && available ? volumeBins(rows, [], '', zone) : []
   const groups = bins.map((b) =>
     rows.filter(({ fill }) => fill.time != null && fill.time >= b.start && fill.time < b.end),
   )
-  const withFees = kind === 'cost' || kind === 'slippage'
+  const withFees = !total.missingFees && (kind === 'cost' || kind === 'slippage')
   const seen = new Set<string>()
   let sum = ZERO,
     fees = ZERO

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { dec, parseDec } from '@katanaview/ledger'
+import { canon, dec, parseDec, ZERO } from '@katanaview/ledger'
 import { costReport, statsOf, type CostSection, type CostFill } from './execution-cost'
 import { priceFromBook, type ExecutionBook, type ExecutionSample, type intervalSnapshot } from './interval-cost'
 
@@ -7,6 +7,7 @@ type Snapshot = ReturnType<typeof intervalSnapshot>
 export type Benchmarks = {
   bench: Snapshot['bench']
   book?: ExecutionBook | null
+  after?: ReadonlyMap<number, AfterPrice | null>
   missing?: 'failed' | 'offline' | 'duration' | 'unsupported' | 'coverage' | 'emptyMarket' | 'limitOnly' | 'tooMany'
 }
 
@@ -18,9 +19,10 @@ export function againstInterval(fills: CostFill[], basis: 'vwap' | 'twap', price
 export function compareBenchmarks(
   entries: { sample: ExecutionSample; value?: Benchmarks }[],
   mode: 'recorded' | 'vwap' | 'twap',
+  field: keyof AfterPrice = 'tradePrice',
 ) {
   type Issue = ExecutionSample['issue'] | Benchmarks['missing'] | 'pending' | 'noDuration' | 'inconsistent'
-  type Item = { sample: ExecutionSample; section: CostSection }
+  type Item = { sample: ExecutionSample; section: CostSection; value?: Benchmarks; after: After }
   const buckets = new Map<string, { currency: string; basis: CostSection['basis']; items: Item[] }>()
   const missing: { sample: ExecutionSample; issue: NonNullable<Issue> }[] = []
   for (const { sample, value } of entries) {
@@ -48,13 +50,14 @@ export function compareBenchmarks(
     const { currency, basis } = section
     const key = JSON.stringify([currency, basis])
     const group = buckets.get(key) ?? { currency, basis, items: [] as Item[] }
-    group.items.push({ sample, section })
+    group.items.push({ sample, section, value, after: afterFills([{ sample, value }], field) })
     buckets.set(key, group)
   }
   const groups = Array.from(buckets.values(), ({ items, ...group }) => ({
     ...group,
     items: items.sort((a, b) => dec(b.section.stats.slippage).comparedTo(a.section.stats.slippage) ?? 0),
     stats: statsOf(items.flatMap((item) => item.section.rows)),
+    after: afterFills(items, field),
   }))
   return { groups, missing }
 }
@@ -63,4 +66,39 @@ export function compareBenchmarks(
 export function sizeText(value: string | null | undefined) {
   if (!value || value.length <= 11) return value || '—'
   return parseDec(value)?.precision(8).toFixed() ?? value
+}
+
+// 前后盘口与后续逐笔是不同的观察口径，不拼成同一个均值。行情来源、交易时段、毫秒精度由 fillMarkout 核实。
+export type AfterPrice = { tradePrice: string | null; mid: string | null }
+export type After = { covered: number; count: number; bp: string | null }
+
+export function afterFills(items: { sample: ExecutionSample; value?: Benchmarks }[], field: keyof AfterPrice): After {
+  let amount = ZERO,
+    change = ZERO,
+    count = 0,
+    covered = 0
+  for (const { sample, value } of items)
+    for (const f of sample.fills) {
+      count++
+      const price = f.time === null ? null : parseDec(value?.after?.get(f.time)?.[field])
+      const size = parseDec(f.spec?.contractSize)
+      if (
+        !price?.gt(0) ||
+        !size?.gt(0) ||
+        f.spec?.kind === 'inverse' ||
+        !parseDec(f.qty)?.gt(0) ||
+        !parseDec(f.price)?.gt(0)
+      )
+        continue
+      const qty = dec(f.qty).times(size)
+      change = change.plus(
+        price
+          .minus(f.price)
+          .times(qty)
+          .times(f.side === 'buy' ? 1 : -1),
+      )
+      amount = amount.plus(qty.times(f.price))
+      covered++
+    }
+  return { count, covered, bp: amount.isZero() ? null : canon(change.times(10_000).div(amount)) }
 }

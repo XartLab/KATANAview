@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
 import type { Intent, Order, Trade } from '@katanaview/ledger'
-import { buildOrderProgress } from './order-progress'
+import { attentionRank, buildOrderProgress } from './order-progress'
 
 const order = (id: string, patch: Partial<Order> = {}) =>
   ({
@@ -227,4 +227,14 @@ describe('委托表与追踪窗共用的母子单进度', () => {
     const foreign = progress([parent, child], [fill(child)], { ...intent, accountId: 'other' })
     for (const id of ['p', 'c']) expect(foreign.get(id)!.slippage.basis).toBeNull()
   })
+})
+
+it('待核实和断行情先于已拒，历史成交不因账户后来掉线而被标异常', () => {
+  const row = { state: 'working' as const, unverified: false, stalled: false, ended: false, stale: false }
+  expect(attentionRank({ ...row, stalled: true })).toBe(0)
+  expect(attentionRank({ ...row, unverified: true })).toBe(0)
+  expect(attentionRank({ ...row, stale: true })).toBe(0)
+  expect(attentionRank({ ...row, state: 'rejected', ended: true })).toBe(1)
+  expect(attentionRank({ ...row, state: 'filled', stale: true, ended: true })).toBe(2)
+  expect(attentionRank(row)).toBe(2)
 })

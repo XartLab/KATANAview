@@ -72,6 +72,7 @@ export function ExecutionInsight({
     kind,
     state.account,
     state.strategy,
+    state.executionMethod,
     state.venue,
     state.symbol,
     state.range,

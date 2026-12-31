@@ -91,11 +91,11 @@ export function ExecutionFills({
                     </td>
                     <td>{turnover([r])?.toFormat(2) ?? '—'}</td>
                     <td>
-                      {fee}
+                      {fill.fees === null ? t`未回报` : fee}
                       {r.otherFees.map((v) => ' + ' + v.amount + ' ' + v.currency).join('')}
                     </td>
                     <td>{measured ? slippage : '—'}</td>
-                    <td>{measured ? dec(fee).plus(slippage).toFixed() : '—'}</td>
+                    <td>{measured && fill.fees !== null ? dec(fee).plus(slippage).toFixed() : '—'}</td>
                   </tr>
                 )
               })}

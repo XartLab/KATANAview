@@ -23,7 +23,7 @@ export function useExecutionData(
   const link = useDataLink(EXECUTION_GROUP)
   const target = identity(source.selected)
   const [event, setEvent] = useState<LatencyEvent>('ack')
-  const { venue, symbol, range, brush } = link.state
+  const { venue, symbol, range, brush, executionMethod } = link.state
   // 始终从原始回报算出框选指标。刷新后新增的匹配成交也能入选，不冻结一份订单号列表。
   const metrics = new Map<string, Partial<Record<LatencyEvent, number>>>()
   if (brush) {
@@ -50,6 +50,7 @@ export function useExecutionData(
     focusIssue(instance, row) {
       link.select({
         ...identity(instance),
+        executionMethod: undefined,
         venue: undefined,
         symbol: undefined,
         range: null,
@@ -80,16 +81,18 @@ export function useExecutionData(
       },
     },
     filter,
+    executionMethod,
     period,
     select: selection,
     change: (venue: string | null, symbol?: string) => selection({ venue: venue ?? undefined, symbol }),
     setPeriod: (value: readonly [number, number] | null) =>
       selection({ range: value ? { from: value[0], to: value[1] } : null }),
-    inspect: (id: string, symbol?: string, window?: readonly [number, number], venue?: string) => {
+    inspect: (id: string, symbol?: string, window?: readonly [number, number], venue?: string, method?: string) => {
       const instance = source.instances?.find((s) => s.id === id)
       if (!instance) return
       link.select({
         ...identity(instance),
+        executionMethod: method,
         ...(symbol ? market(symbol) : { venue, symbol: undefined }),
         order: undefined,
         fill: undefined,
@@ -104,6 +107,7 @@ export function useExecutionData(
         ({ fill }) => ({
           ...target,
           ...market(fill.instrument),
+          executionMethod: fill.method ?? 'unknown',
           time: fill.time,
           order: fill.order,
           fill: fill.key,
@@ -117,6 +121,7 @@ export function useExecutionData(
         (row) => ({
           ...target,
           venue: row.venue,
+          executionMethod: row.order.executionMethod ?? 'unknown',
           symbol: row.order.instrumentId,
           order: row.key,
           metrics: metrics.get(row.key),

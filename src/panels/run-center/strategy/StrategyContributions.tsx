@@ -14,7 +14,7 @@ import { Button } from '../../../ui/Button'
 import { pnlTone, sideName } from '../run-center-model'
 import { reconcilePositionPnl, strategyPositionRows } from './strategy-positions'
 import { byKey, venueLabel } from './market-breakdown'
-import { feeItemsText } from '../../ledger-tables/ledger-view'
+import { executionMethodLabel, feeItemsText } from '../../ledger-tables/ledger-view'
 import { dailyBreakdown, dailyCosts, type DailyDimension, type CostSection } from './execution-cost'
 import { useCostBasisLabels } from './use-cost-exclusions'
 import type { StrategyInstance, StrategyView } from './types'
@@ -38,6 +38,7 @@ type ComparisonProps = {
     period: readonly [number, number],
     symbol?: string,
     venue?: string,
+    method?: string,
   ) => void
 }
 
@@ -70,9 +71,7 @@ export function StrategyContributions({
             if (v) setRisk(v === 'risk')
           }}
         />
-        {risk && (
-          <span className="kc-cost-note">{t`成交和盈亏按 UTC 日统计。仓位上限是名义金额，回撤从盈亏高点算起。`}</span>
-        )}
+        {risk && <span className="kc-cost-note">{t`盈亏按 UTC 日统计，回撤从盈亏高点算。`}</span>}
       </div>
       {risk ? (
         <StrategyLimits instances={instances} monitor={monitor} />
@@ -202,9 +201,21 @@ function StrategyCosts({ view, openCosts, slice, onSlice }: ComparisonProps) {
   const title = day === undefined ? t`今日执行损耗` : t`当日执行损耗`
   const groups = dailyBreakdown(rows, period, dimension === 'strategy' ? 'venue' : dimension)
   const active = groups.find((g) => g.key === drill)
-  const options = { strategy: t`策略实例`, venue: t`场所`, instrument: t`品种`, hour: t`时段` + ' · UTC' }
+  const options = {
+    strategy: t`策略实例`,
+    venue: t`场所`,
+    instrument: t`品种`,
+    method: t`执行方式`,
+    hour: t`时段` + ' · UTC',
+  }
   const name = (value: string) =>
-    dimension === 'instrument' ? value : dimension === 'hour' ? value + ' UTC' : venueLabel(value, t`未知场所`)
+    dimension === 'method'
+      ? executionMethodLabel(value)
+      : dimension === 'instrument'
+        ? value
+        : dimension === 'hour'
+          ? value + ' UTC'
+          : venueLabel(value, t`未知场所`)
   const grouped = dimension !== 'strategy' && !active
   const shown = active?.members ?? rows
   const basisName = ({ currency, basis }: Pick<CostSection, 'currency' | 'basis'>) =>
@@ -218,11 +229,11 @@ function StrategyCosts({ view, openCosts, slice, onSlice }: ComparisonProps) {
           {stats.count} {partial && t`仅部分`}
         </td>
         <td>
-          {currency ? dec(stats.fee).toFormat(2) : '—'}
+          {stats.missingFees ? t`缺 ${stats.missingFees} 笔手续费` : currency ? dec(stats.fee).toFormat(2) : '—'}
           {stats.otherFees.length > 0 && ' + ' + feeItemsText(stats.otherFees)}
         </td>
         <td>{measured ? dec(stats.slippage).toFormat(2) : '—'}</td>
-        <td>{measured ? dec(stats.cost).toFormat(2) : '—'}</td>
+        <td>{measured && !stats.missingFees ? dec(stats.cost).toFormat(2) : '—'}</td>
         <td>{measured && stats.costBps !== null ? dec(stats.costBps).toFormat(2) + ' bp' : '—'}</td>
       </>
     )
@@ -267,6 +278,14 @@ function StrategyCosts({ view, openCosts, slice, onSlice }: ComparisonProps) {
         byKey(groups, (g) => JSON.stringify([g.currency, g.basis])).map(([key, bucket]) => {
           const top = bucket[0]
           const same = rows.filter(({ section }) => section.currency === top.currency && section.basis === top.basis)
+          const missing = same.reduce((n, { section }) => n + section.stats.missingFees, 0)
+          if (missing)
+            return (
+              <div key={key} className="kc-cost-chips">
+                <strong>{basisName(top)}</strong>
+                <span>{t`缺 ${missing} 笔手续费，暂不比较损耗`}</span>
+              </div>
+            )
           const total = same.reduce((n, { section }) => n.plus(section.stats.cost), ZERO)
           const worst = same.reduce((a, b) => (dec(a.section.stats.cost).gte(b.section.stats.cost) ? a : b))
           const group = dimension === 'strategy' ? 'venue' : dimension
@@ -353,6 +372,7 @@ function StrategyCosts({ view, openCosts, slice, onSlice }: ComparisonProps) {
                               active?.range ?? period,
                               dimension === 'instrument' ? active?.value : undefined,
                               dimension === 'venue' ? active?.value : undefined,
+                              dimension === 'method' ? active?.value : undefined,
                             )
                           }
                         >

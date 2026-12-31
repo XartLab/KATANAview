@@ -8,6 +8,7 @@ import {
   type Dec,
   type Fee,
   type InstrumentKind,
+  type SliceMethod,
 } from '@katanaview/ledger'
 import { venueOf } from './execution-monitor'
 
@@ -17,7 +18,7 @@ import { venueOf } from './execution-monitor'
 // 缺基准、缺合约规格、币本位合约的成交不进汇总，只计数并写原因，不猜价、不用默认乘数。
 // 手续费只和计价币相同的相加，异币分列；资金费不在成交里，不并入。
 
-export const COST_DIMENSIONS = ['venue', 'instrument', 'side', 'size', 'hour'] as const
+export const COST_DIMENSIONS = ['venue', 'instrument', 'method', 'side', 'size', 'hour'] as const
 export type Dimension = (typeof COST_DIMENSIONS)[number]
 export type SkipReason = 'no_benchmark' | 'not_stored' | 'no_spec' | 'inverse'
 /**
@@ -30,6 +31,7 @@ export type CostBasis = ArrivalBasis | 'before_fill' | 'order_book' | 'vwap' | '
 export const MIN_SAMPLE = 5
 
 export type CostFill = {
+  method?: SliceMethod['kind'] | 'split'
   tradeId?: string
   key: string
   /** 订单身份，调用方保证同号不同合约不同值。 */
@@ -41,7 +43,8 @@ export type CostFill = {
   time: number | null
   qty: string
   price: string
-  fees: readonly Fee[]
+  /** 未回报为 null，明确零费与返佣都属于已回报。 */
+  fees: readonly Fee[] | null
   /** 到达价的基准：基准价、种类、取价时刻与报价自己的时间戳；缺基准是 null。 */
   bench: { price: string; basis: CostBasis; time: number; dataTime: number | null } | null
   /** 事后去查过、当时的成交没存到。 */
@@ -74,6 +77,8 @@ export type CostStats = {
   slippage: string
   /** 滑点基点，按名义金额加权。 */
   bps: string
+  /** 缺费时只保留已知小计，不用于比较或推断合计。 */
+  missingFees: number
   /** 同计价币的手续费，返佣为负。 */
   fee: string
   otherFees: Fee[]
@@ -116,6 +121,7 @@ export function statsOf(rows: readonly PricedFill[]): CostStats {
     others.push(...row.otherFees)
   }
   const cost = slippage.plus(fee)
+  const missingFees = rows.filter(({ fill }) => fill.fees === null).length
   return {
     count: rows.length,
     orders: new Set(rows.map((row) => row.fill.order)).size,
@@ -124,8 +130,9 @@ export function statsOf(rows: readonly PricedFill[]): CostStats {
     bps: canon(bpsOf(slippage, notional)),
     fee: canon(fee),
     otherFees: sumFees(others),
+    missingFees,
     cost: canon(cost),
-    costBps: rows.some((row) => dec(row.notional).isZero()) ? null : canon(bpsOf(cost, notional)),
+    costBps: missingFees || rows.some((row) => dec(row.notional).isZero()) ? null : canon(bpsOf(cost, notional)),
   }
 }
 
@@ -143,7 +150,7 @@ function price(fill: CostFill): PricedFill | SkipReason {
   const slippage = move.times(sign).times(qty)
   let fee = ZERO
   const otherFees: Fee[] = []
-  for (const item of fill.fees) {
+  for (const item of fill.fees ?? []) {
     if (item.currency === spec.quote) fee = fee.plus(item.amount)
     else otherFees.push(item)
   }
@@ -167,10 +174,10 @@ function feeRow(fill: CostFill): PricedFill {
   const { spec } = fill
   const linear = spec && spec.kind !== 'inverse'
   const notional = linear ? dec(fill.qty).times(spec.contractSize).times(fill.price) : ZERO
-  const currency = spec?.quote ?? fill.fees[0]?.currency ?? ''
+  const currency = spec?.quote ?? fill.fees?.[0]?.currency ?? ''
   let fee = ZERO
   const otherFees: Fee[] = []
-  for (const item of fill.fees) {
+  for (const item of fill.fees ?? []) {
     if (item.currency === currency) fee = fee.plus(item.amount)
     else otherFees.push(item)
   }
@@ -218,7 +225,7 @@ export function costReport(fills: readonly CostFill[], options: { truncated?: bo
     const row = price(fill)
     if (typeof row === 'string') {
       skipped[row] += 1
-      skippedFees.push(...fill.fees)
+      skippedFees.push(...(fill.fees ?? []))
       unpriced.push(feeRow(fill))
     } else priced.push(row)
   }
@@ -270,7 +277,7 @@ export function dailyCosts<T>(instances: ReadonlyMap<T, readonly CostFill[]>, no
   }
 }
 
-export type DailyDimension = 'venue' | 'instrument' | 'hour'
+export type DailyDimension = 'venue' | 'instrument' | 'hour' | 'method'
 type DailyRow<T> = { instance: T; section: CostSection }
 
 // 同一订单可能在多个实例重号。先在各实例里分组和去重，再按币种、基准合并金额。
@@ -300,7 +307,7 @@ export function dailyBreakdown<T>(rows: DailyRow<T>[], period: readonly [number,
       (a, b) =>
         a.currency.localeCompare(b.currency) ||
         a.basis.localeCompare(b.basis) ||
-        compare(b.stats.cost, a.stats.cost) ||
+        compareRate(b.stats.missingFees ? null : b.stats.cost, a.stats.missingFees ? null : a.stats.cost) ||
         a.value.localeCompare(b.value),
     )
 }
@@ -349,15 +356,17 @@ export function groupCosts(
     const labels: Partial<Record<Dimension, string>> = {}
     for (const dimension of used)
       labels[dimension] =
-        dimension === 'venue'
-          ? venueOf(row.fill.instrument)
-          : dimension === 'instrument'
-            ? row.fill.instrument
-            : dimension === 'side'
-              ? row.fill.side
-              : dimension === 'size'
-                ? sizeOf(row.orderNotional)
-                : hourBucket(row.fill.time, hourOf)
+        dimension === 'method'
+          ? (row.fill.method ?? 'unknown')
+          : dimension === 'venue'
+            ? venueOf(row.fill.instrument)
+            : dimension === 'instrument'
+              ? row.fill.instrument
+              : dimension === 'side'
+                ? row.fill.side
+                : dimension === 'size'
+                  ? sizeOf(row.orderNotional)
+                  : hourBucket(row.fill.time, hourOf)
     const key = JSON.stringify(used.map((dimension) => labels[dimension]))
     const group = groups.get(key)
     if (group) group.rows.push(row)
@@ -394,10 +403,16 @@ export function groupOrders(group: Pick<CostGroup, 'rows'>): CostOrder[] {
     .sort((a, b) => compareRate(b.stats.costBps, a.stats.costBps) || compare(b.stats.notional, a.stats.notional))
 }
 
-export type CostConclusion = { kind: 'few' } | { kind: 'thin' } | { kind: 'none' } | { kind: 'worst'; group: CostGroup }
+export type CostConclusion =
+  | { kind: 'fees' }
+  | { kind: 'few' }
+  | { kind: 'thin' }
+  | { kind: 'none' }
+  | { kind: 'worst'; group: CostGroup }
 
 /** 一句结论：样本不到 5 笔不下；够数的批次里最贵的那批，要是合计没多付就说没有。 */
 export function costConclusion(section: Pick<CostSection, 'stats'>, groups: readonly CostGroup[]): CostConclusion {
+  if (section.stats.missingFees) return { kind: 'fees' }
   if (section.stats.count < MIN_SAMPLE) return { kind: 'few' }
   const [top] = groups
   if (!top?.enough || top.stats.costBps === null) return { kind: 'thin' }

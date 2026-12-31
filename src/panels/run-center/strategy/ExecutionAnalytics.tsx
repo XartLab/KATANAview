@@ -17,7 +17,7 @@ import { Button } from '../../../ui/Button'
 import { usePanelHost } from '../../kit/host'
 import type { PanelContext } from '../../kit/types'
 import { useCostBasisLabels, useCostExclusions } from './use-cost-exclusions'
-import { feeItemsText } from '../../ledger-tables/ledger-view'
+import { executionMethodLabel, feeItemsText } from '../../ledger-tables/ledger-view'
 import { costReport } from './execution-cost'
 import { executionTotals, type ExecutionMetric } from './execution-insight'
 import { done, executionIssueCounts, executionIssues, executionRows, venueOf, venueQuality } from './execution-monitor'
@@ -40,7 +40,7 @@ import { PortfolioAssets } from './PortfolioAssets'
 import { executionList } from './interval-cost'
 import { sizeText } from './strategy-benchmarks'
 import { useExecutionPrices } from './use-strategy-benchmarks'
-import { StrategyBenchmarks } from './StrategyBenchmarks'
+import { StrategyBenchmarks, BenchmarkSummary, useBenchmarkComparison } from './StrategyBenchmarks'
 import { IntervalDetail } from './IntervalDetail'
 
 const pct = (n: number) => n.toFixed(1) + '%'
@@ -147,7 +147,7 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
   const unknown = t`未知场所`
   const section =
     sections.find((s) => key(s) === sectionId) ??
-    (filter ? sections.find((s) => data.prices(s.rows, ['range']).length) : undefined) ??
+    (filter || data.executionMethod ? sections.find((s) => data.prices(s.rows, ['range']).length) : undefined) ??
     sections[0]
   const orderList = page === 'orders' ? executionList(rows, scoped, costFills) : []
   const during = data.prices(section?.rows ?? [], ['venue', 'symbol'])
@@ -175,6 +175,12 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
       scoped.find((r) => r.children.length && !done(r.order)) ??
       scoped.find((r) => r.children.length) ??
       scoped[0])
+  const comparing = page === 'orders' && compare
+  const comparison = useBenchmarkComparison(
+    comparing ? orderList.flatMap(({ sample }) => (sample ? [sample] : [])) : [],
+    pricesByWindow,
+    current,
+  )
   const selectedOrder = useRef<HTMLTableRowElement>(null)
   useEffect(() => {
     if (page === 'orders') selectedOrder.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
@@ -194,9 +200,15 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
     setSection('')
     setInspection('benchmark')
   }
-  const inspect = (id: string, symbol?: string, window?: readonly [number, number], venue?: string) => {
+  const inspect = (
+    id: string,
+    symbol?: string,
+    window?: readonly [number, number],
+    venue?: string,
+    method?: string,
+  ) => {
     resetScope()
-    data.inspect(id, symbol, window, venue)
+    data.inspect(id, symbol, window, venue, method)
     setPage('market')
   }
   const money = (n: string) => dec(n).toFormat(2)
@@ -205,7 +217,12 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
     { id: 'volume', label: t`成交额`, value: stats.volume?.toFormat(2) ?? '—', hint: section?.currency ?? '—' },
     { id: 'orders', label: t`成交订单`, value: String(stats.orders) },
     { id: 'average', label: t`平均每单`, value: stats.average?.toFormat(2) ?? '—' },
-    { id: 'fees', label: t`手续费`, value: prices.length ? money(stats.fee) : '—', hint: section?.currency ?? '—' },
+    {
+      id: 'fees',
+      label: t`手续费`,
+      value: prices.length && !stats.missingFees ? money(stats.fee) : '—',
+      hint: stats.missingFees ? t`缺 ${stats.missingFees} 笔手续费` : (section?.currency ?? '—'),
+    },
     {
       id: 'slippage',
       label: t`滑点`,
@@ -215,7 +232,7 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
     {
       id: 'cost',
       label: t`执行损耗`,
-      value: sectionPrices ? money(stats.cost) : '—',
+      value: sectionPrices && !stats.missingFees ? money(stats.cost) : '—',
       hint: sectionPrices && stats.costBps ? money(stats.costBps) + ' bp' : '—',
     },
   ] satisfies (ExecutionMetric & { hint?: string })[]
@@ -272,6 +289,11 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
             {filter && (
               <Button size="sm" onClick={() => change(null)}>
                 {t`全部场所`} / {filter.symbol ?? venueLabel(filter.venue, unknown)} ×
+              </Button>
+            )}
+            {data.executionMethod && (
+              <Button size="sm" onClick={() => data.select({ executionMethod: undefined })}>
+                {t`执行方式`} / {executionMethodLabel(data.executionMethod)} ×
               </Button>
             )}
             {latency.brush && (
@@ -339,10 +361,10 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
           slice={costSlice}
           onSlice={setCostSlice}
           select={inspect}
-          openCosts={(id, source, range, symbol, venue) => {
-            inspect(id, symbol, range, venue)
+          openCosts={(id, source, range, symbol, venue, method) => {
+            inspect(id, symbol, range, venue, method)
             setSection(key(source))
-            setMetric(source.basis === 'none' ? 'fees' : 'cost')
+            setMetric(source.stats.missingFees ? 'orders' : source.basis === 'none' ? 'fees' : 'cost')
           }}
         />
       ) : page === 'issues' ? (
@@ -371,6 +393,8 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
             setPage('orders')
           }}
         />
+      ) : comparing ? (
+        <BenchmarkSummary summary={comparison} />
       ) : (
         <StatStrip
           items={items.map((item) => ({
@@ -473,9 +497,7 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
                 </div>
               </section>
               <section>
-                <strong
-                  title={t`订单率按筛选范围内末级单统计。部分成交后撤单同时计入有成交和撤单。`}
-                >{t`子单与独立单结果`}</strong>
+                <strong title={t`只计末级单。部分成交后撤单，成交和撤单各计一次。`}>{t`子单与独立单结果`}</strong>
                 <VenueResults
                   quality={quality}
                   prices={prices}
@@ -505,7 +527,7 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
                   {t`异币手续费单列`} · {feeItemsText(stats.otherFees)}
                 </p>
               )}
-              <p>{t`拖选分时柱可筛选成交与该时段内提交的订单，保留关联母单。按 Esc 清除范围。`}</p>
+              <p>{t`拖选时段看委托和成交，按 Esc 清除。`}</p>
               <p>{t`本次查看期间的行情连接在线时长占比，缺状态不计。`}</p>
               <p>{t`订单率按筛选范围内末级单统计。部分成交后撤单同时计入有成交和撤单。`}</p>
               <p>{t`最小值、四分位与最大值，右列为中位数`}</p>
@@ -535,10 +557,7 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
             </div>
             {compare ? (
               <StrategyBenchmarks
-                key={selectedKey}
-                samples={orderList.flatMap(({ sample }) => (sample ? [sample] : []))}
-                prices={pricesByWindow}
-                current={current?.key}
+                summary={comparison}
                 select={(row) => {
                   view.pickOrder(row.order)
                   setInspection('benchmark')
@@ -570,7 +589,12 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
                           <Button size="sm" onClick={() => view.pickOrder(r.order)}>
                             {r.children.length ? t`母单` : ''} {r.order.clientOrderId}
                           </Button>
-                          <div className="kc-cost-note">{r.order.instrumentId}</div>
+                          <div className="kc-cost-note">
+                            {r.order.instrumentId}
+                            {r.order.executionMethod &&
+                              r.order.executionMethod !== 'split' &&
+                              ' · ' + executionMethodLabel(r.order.executionMethod)}
+                          </div>
                         </td>
                         <td title={(r.filled ?? '—') + ' / ' + r.order.quantity}>
                           {sizeText(r.filled)} / {sizeText(r.order.quantity)}
@@ -600,6 +624,9 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
                         </td>
                         <td title={r.order.rejectReason ?? r.order.lastEvent}>
                           {r.problem ? problems[r.problem] : orderStatus(r.order.orderStatus)}
+                          {r.problem === 'rejected' && r.order.rejectReason && (
+                            <div className="kc-cost-note">{r.order.rejectReason}</div>
+                          )}
                         </td>
                       </tr>
                     ))}
@@ -634,6 +661,7 @@ function ExecutionBody({ ctx, view: source, pickInstance, controls, initialPage,
                 view={view}
                 source={liveSourceFor(current.order.instrumentId, ids)}
                 lookup={pricesByWindow.lookup}
+                comparison={comparing ? comparison.selected : undefined}
               />
             ) : (
               <p className="kc-cost-note">{t`选择订单，查看区间基准、逐笔与回报。`}</p>

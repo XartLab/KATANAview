@@ -5,6 +5,7 @@ import {
   arrivalOf,
   canon,
   dec,
+  parseDec,
   sumFees,
   traceOrder,
   type Fee,
@@ -18,7 +19,7 @@ import {
   slippageBps,
   slippageTone,
   type TraceData,
-  validCostSource,
+  costSource,
 } from '../../ledger-tables/order-trace-view'
 import { sideName } from '../run-center-model'
 import {
@@ -82,7 +83,7 @@ function event(step: TraceStep, order: BoardOrder): Pick<AuditRow, 'label' | 'de
 function fillCost(fill: BoardFill, trace?: TraceFill): FillCost {
   const fees: Fee[] = trace?.fees.length
     ? trace.fees
-    : fill.commission !== null && fill.commissionCurrency
+    : fill.commission !== null && parseDec(fill.commission) && fill.commissionCurrency?.trim()
       ? [{ kind: 'commission', currency: fill.commissionCurrency, amount: fill.commission }]
       : []
   if (!trace) return { bps: null, fees }
@@ -191,8 +192,11 @@ export function costFillsOf(instance: StrategyInstance | null, ledger: Ledger | 
   const data = linkedTraceData(instance.orders, fills, ledger)
   const orders = new Map(data?.orders.map((order) => [order.id, order]))
   const trades = new Map(data?.trades.map((trade) => [trade.id, trade]))
+  const methods = new Map<string, BoardOrder | null>()
   const traced = new Map<string, { order: string; bench: CostFill['bench'] } | null>()
   for (const row of instance.orders) {
+    const k = orderKey(row)
+    methods.set(k, methods.has(k) ? null : row)
     const order = row.ledgerId ? orders.get(row.ledgerId) : undefined
     if (
       !data ||
@@ -200,7 +204,7 @@ export function costFillsOf(instance: StrategyInstance | null, ledger: Ledger | 
       !instance.ledgerAccountId ||
       order.accountId !== instance.ledgerAccountId ||
       order.instrument !== row.instrumentId ||
-      !validCostSource(order, orders, data)
+      !costSource(order, orders, data, instance.id)
     )
       continue
     const arrival = arrivalOf(order, data)
@@ -218,6 +222,7 @@ export function costFillsOf(instance: StrategyInstance | null, ledger: Ledger | 
     const trade = fill.ledgerId ? trades.get(fill.ledgerId) : undefined
     const order = orderKey(fill)
     const entry = trade?.orderId ? traced.get(trade.orderId) : undefined
+    const owner = methods.get(order)
     const found =
       trade &&
       trade.kind === 'fill' &&
@@ -229,18 +234,23 @@ export function costFillsOf(instance: StrategyInstance | null, ledger: Ledger | 
         ? trade
         : undefined
     const ledgerSpec = found && data?.specs.get(fill.instrumentId)
+    const fees = found?.fees.length ? found.fees : fillCost(fill).fees
     const mirrored = found ? undefined : instance.costSpecs?.get(fill.instrumentId)
     return {
       key: fillKey(fill),
       tradeId: fill.tradeId,
       order,
+      method:
+        owner && owner.orderSide === fill.orderSide && owner.strategyId === fill.strategyId && (!fill.ledgerId || found)
+          ? owner.executionMethod
+          : undefined,
       ledgerOrderId: found?.orderId ?? undefined,
       instrument: fill.instrumentId,
       side: found ? found.side : fill.orderSide === 'SELL' ? 'sell' : 'buy',
       time: found?.time ?? fill.tsEvent,
       qty: found?.qty ?? fill.lastQty,
       price: found?.price ?? fill.lastPx,
-      fees: found ? found.fees : fillCost(fill).fees,
+      fees: fees.length ? fees : null,
       bench: found ? (entry?.bench ?? null) : null,
       spec: ledgerSpec
         ? { kind: ledgerSpec.kind, contractSize: ledgerSpec.contractSize, quote: ledgerSpec.quote }

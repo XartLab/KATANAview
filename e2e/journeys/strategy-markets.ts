@@ -66,7 +66,7 @@ export function strategyMarkets(now: number) {
       const lag = 12 + slot * 6 + ((i * 17 + slot * 3) % 31) + (i === 15 ? 65 : 0)
       const price = Number((last(ref, at) + (cn ? ((i % 5) - 2) * 0.01 : (i * 7) % 23)).toFixed(cn ? 2 : 1))
       const end = at + (reject ? lag : open ? lag : 3000 + (i % 5) * 735)
-      const fee = cn ? 5 : 0.3
+      const fee = cn ? 5 : key === 'RV-03' ? 0 : 0.3
       const common = {
         strategy_id: id,
         client_order_id: key,
@@ -116,7 +116,8 @@ export function strategyMarkets(now: number) {
           trade_id: '',
           last_qty: String(amount),
           last_px: String(price),
-          commission: String(fee),
+          // RV-02 只回报成交，RV-03 明确回报零费。引擎的净盈亏是另一份独立回报。
+          commission: key === 'RV-02' ? null : String(fee),
           commission_currency: currency,
           ts_event: when,
         }

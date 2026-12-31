@@ -10,7 +10,7 @@ import { Button } from '../../../ui/Button'
 import { StatStrip } from '../../../ui/StatStrip'
 import { TextInput } from '../../../ui/TextInput'
 import { feeItemsText, feeTotalText } from '../../ledger-tables/ledger-view'
-import type { CostFill } from './execution-cost'
+import type { CostSection, CostFill } from './execution-cost'
 import { againstInterval, sizeText, type Benchmarks } from './strategy-benchmarks'
 import {
   orderWindow,
@@ -182,7 +182,9 @@ export function IntervalDetail({
   view,
   source,
   lookup,
+  comparison,
 }: {
+  comparison?: CostSection
   lookup: (spec: WindowSpec | null) => Benchmarks | undefined
   rows: ExecutionRow[]
   row: ExecutionRow
@@ -221,7 +223,10 @@ export function IntervalDetail({
     snapshot &&
     volumeParticipation(snapshot, fills, rows, row, view.selected?.rawQuantitySymbols?.includes(order.instrumentId))
   const invalid = !w || !!mismatch
-  const cost = invalid ? null : orderCost(fills)
+  const cost = invalid
+    ? null
+    : (orderCost(fills) ?? (comparison ? orderCost(comparison.rows.map((x) => x.fill)) : null))
+  const alternate = comparison && comparison.basis !== cost?.basis ? comparison : null
   const reasons = {
     quantity: t`成交量与回报不符，暂不计算偏差`,
     identity: t`委托或成交编号冲突`,
@@ -325,14 +330,30 @@ export function IntervalDetail({
               },
               {
                 id: 'order-cost',
-                label: t`本单损耗`,
-                value: format(cost.stats.cost) + ' ' + cost.currency,
-                hint: (
+                label: alternate ? basisNames[cost.basis] + ' · ' + t`本单损耗` : t`本单损耗`,
+                value: cost.stats.missingFees ? '—' : format(cost.stats.cost) + ' ' + cost.currency,
+                hint: cost.stats.missingFees ? (
+                  t`缺 ${cost.stats.missingFees} 笔手续费`
+                ) : (
                   <>
                     {t`含手续费`} {format(cost.stats.fee)} {cost.currency}
                   </>
                 ),
               },
+              ...(alternate
+                ? [
+                    {
+                      id: 'benchmark-cost',
+                      label: basisNames[alternate.basis] + ' · ' + t`本单损耗`,
+                      value: alternate.stats.missingFees
+                        ? '—'
+                        : format(alternate.stats.cost) + ' ' + alternate.currency,
+                      hint: alternate.stats.costBps
+                        ? dec(alternate.stats.costBps).toFormat(2) + ' bp'
+                        : t`手续费未回报`,
+                    },
+                  ]
+                : []),
             ]}
           />
           {cost.stats.otherFees.length > 0 && (
@@ -391,11 +412,10 @@ export function IntervalDetail({
       />
       <details className="kc-cost-note">
         <summary>{t`计价口径`}</summary>
-        {t`同场所，正数多付，负数节省。只用限价范围内的逐笔，TWAP 从每段首笔合格成交起按持续时间加权，不跨改价时刻。`}
-        {t`按成交编号、时间、价格匹配逐笔。等待和即刻冲击取到达、成交前后的中价变动，费用另计。`}
-        {arrival?.book &&
-          t`盘口按本单提交时刻回放。整组缺到达价和成交前价时，以母单提交时的买一和卖一中价核算，不覆盖原始报价。`}
-        {t`参与率只比同一场所和品种，按标的数量计。成交后表现以成交价为起点，正数有利，负数不利，未扣费用。查下一笔最多追加一分钟行情。`}
+        {t`滑点正数多付。限价内逐笔按改价时刻分段计时。`}
+        {t`等待和冲击看成交前后中价变化，手续费另计。`}
+        {arrival?.book && t`整组缺基准时，取母单提交时的买卖中价。`}
+        {t`成交后涨跌按买卖方向计算，正数有利，未扣费。`}
       </details>
     </div>
   )
@@ -637,7 +657,7 @@ function FillDetails({
   if (!fills.length) return <div className="kc-cost-note">{t`暂无成交明细`}</div>
   const board = new Map(view.selected?.fills.map((f) => [fillKey(f), f]))
   const { entries, matched, totals, currency } = costBreakdown(fills, invalid ? [] : (snapshot?.trades ?? []))
-  const fees = sumFees(fills.flatMap((f) => f.fees))
+  const fees = sumFees(fills.flatMap((f) => f.fees ?? []))
   const missing = {
     spec: t`缺适用合约规格`,
     print: t`未匹配合格逐笔`,
@@ -763,7 +783,9 @@ function FillDetails({
                       '—'
                     )}
                   </td>
-                  <td title={feeItemsText(fill.fees)}>{feeTotalText(fill.fees)}</td>
+                  <td title={feeItemsText(fill.fees ?? [])}>
+                    {fill.fees === null ? t`未回报` : feeTotalText(fill.fees)}
+                  </td>
                   <td>{parts.wait ?? '—'}</td>
                   <td>{parts.impact ?? '—'}</td>
                   <td>{parts.spread ?? '—'}</td>

@@ -2,14 +2,59 @@
 import { useEffect, useEffectEvent, useState } from 'react'
 import { liveSourceFor } from '../../../connections/sources/sources'
 import type { DataSource } from '../../../connections/sources/source-types'
-import { queryInterval } from './interval-query'
-import { readExecutionBook, executionList, priceFromBook, type ExecutionSample, type WindowSpec } from './interval-cost'
+import { queryInterval, type Snapshot } from './interval-query'
+import {
+  fillMarkout,
+  markoutWindow,
+  readMarkoutBook,
+  readExecutionBook,
+  executionList,
+  priceFromBook,
+  type ExecutionSample,
+  type WindowSpec,
+} from './interval-cost'
 import { executionRows, type ExecutionRow } from './execution-monitor'
 import type { StrategyInstance, StrategyView } from './types'
 import type { CostFill } from './execution-cost'
-import type { Benchmarks } from './strategy-benchmarks'
+import type { Benchmarks, AfterPrice } from './strategy-benchmarks'
 
-async function load(source: DataSource | null, spec: WindowSpec, signal: AbortSignal): Promise<Benchmarks> {
+const afterMs = 500
+
+type Query = { source: DataSource | null; spec: WindowSpec; observe: Map<number, CostFill> }
+
+async function subsequent({ source, observe }: Query, snapshot: Snapshot, archived: boolean, signal: AbortSignal) {
+  const after = new Map<number, AfterPrice | null>()
+  const fills = Array.from(observe.values())
+  const extra = markoutWindow(snapshot, fills, afterMs, undefined)
+  // 补到订单结束以后的时点时，仍在原逐笔来源里查。缺档仅影响成交后表现。
+  const tail = extra
+    ? await queryInterval(source, extra, signal, archived ? 'archive' : 'feed').then(
+        (x) => x.snapshot,
+        () => null,
+      )
+    : null
+  for (const [time, fill] of observe) {
+    signal.throwIfAborted()
+    const target = time + afterMs
+    const tape = target > snapshot.window.end ? tail : snapshot
+    let point = tape && fillMarkout(fill, tape, afterMs)
+    if (
+      source &&
+      !archived &&
+      source.feed().getDepthHistory &&
+      tape &&
+      (point?.issue === 'book' || (point?.issue === null && !point.mid))
+    ) {
+      const book = await readMarkoutBook(source.feed(), tape.window.instrument, target, signal).catch(() => null)
+      if (book) point = fillMarkout(fill, tape, afterMs, undefined, book)
+    }
+    after.set(time, point?.issue === null ? { tradePrice: point.tradePrice, mid: point.mid } : null)
+  }
+  return after
+}
+
+async function load(job: Query, signal: AbortSignal): Promise<Benchmarks> {
+  const { spec, source, observe } = job
   try {
     const { snapshot, error, archived } = await queryInterval(source, spec, signal)
     if (!snapshot) return { bench: null, missing: error ?? 'tooMany' }
@@ -19,42 +64,59 @@ async function load(source: DataSource | null, spec: WindowSpec, signal: AbortSi
     const book = feed?.getDepthHistory
       ? await readExecutionBook(feed, spec.instrument, spec.start, signal).catch(() => null)
       : null
-    return { bench, book, missing: bench ? undefined : snapshot.excluded ? 'limitOnly' : 'emptyMarket' }
+    const after = observe.size ? await subsequent(job, snapshot, !!archived, signal) : undefined
+    return { bench, book, after, missing: bench ? undefined : snapshot.excluded ? 'limitOnly' : 'emptyMarket' }
   } catch {
     return { bench: null, missing: 'failed' }
   }
 }
 
 // 仅在查看这组已结束的委托时读逐笔。不保留整段行情，心跳也不重复发请求。
-function useStrategyBenchmarks(samples: ExecutionSample[], ids: readonly string[]) {
+function useStrategyBenchmarks(
+  samples: ExecutionSample[],
+  ids: readonly string[],
+  compare: Set<ExecutionSample>,
+  now: number | undefined,
+) {
   const [data, setData] = useState(new Map<string, Benchmarks>())
-  const jobs = new Map<string, { source: DataSource | null; spec: WindowSpec }>()
+  const requests = new Map<string, Query>()
   const idFor = (spec: WindowSpec) => JSON.stringify([liveSourceFor(spec.instrument, ids)?.id, spec])
   for (const sample of samples) {
     const spec = sample.window
     if (sample.issue || !spec) continue
-    const source = liveSourceFor(spec.instrument, ids)
     const id = idFor(spec)
-    if (!data.has(id)) jobs.set(id, { source, spec })
+    const job = requests.get(id) ?? {
+      source: liveSourceFor(spec.instrument, ids),
+      spec,
+      observe: new Map<number, CostFill>(),
+    }
+    // 同场所、品种、执行窗口共用行情。每个成交时刻只查一次，等观察时点到达后再取。
+    if (compare.has(sample))
+      for (const fill of sample.fills) {
+        if (fill.time !== null && now !== undefined && fill.time + afterMs <= now) job.observe.set(fill.time, fill)
+      }
+    requests.set(id, job)
   }
-  const batch = [...jobs].slice(0, 3)
-  const key = JSON.stringify(batch.map(([id]) => id))
+  const jobs = Array.from(requests).filter(([id, job]) => {
+    const old = data.get(id)
+    return !old || (!old.missing && Array.from(job.observe.keys()).some((time) => !old.after?.has(time)))
+  })
+  const batch = jobs.slice(0, 3)
+  const key = JSON.stringify(batch.map(([id, job]) => [id, Array.from(job.observe.keys())]))
   const current = useEffectEvent(() => batch)
   useEffect(() => {
     const tasks = current()
     if (!tasks.length) return
     const controller = new AbortController()
     const { signal } = controller
-    void Promise.all(tasks.map(async ([id, { source, spec }]) => [id, await load(source, spec, signal)] as const)).then(
-      (results) => {
-        if (!signal.aborted) setData((previous) => new Map([...previous, ...results]))
-      },
-    )
+    void Promise.all(tasks.map(async ([id, job]) => [id, await load(job, signal)] as const)).then((results) => {
+      if (!signal.aborted) setData((previous) => new Map([...previous, ...results]))
+    })
     return () => controller.abort()
   }, [key])
   return {
     lookup: (spec: WindowSpec | null) => (spec ? data.get(idFor(spec)) : undefined),
-    pending: jobs.size,
+    pending: jobs.length,
     retry: () => setData(new Map()),
   }
 }
@@ -68,6 +130,7 @@ export function useExecutionPrices(
 ) {
   const plans = new Map<StrategyInstance, ExecutionSample[]>()
   const needs: ExecutionSample[] = []
+  const compareSamples = new Set<ExecutionSample>()
   const costs = new Map(view.instanceCosts)
   if (view.selected) costs.set(view.selected, view.costFills)
   const missingPrice = (f: CostFill) => !f.bench && (f.benchMissing || !view.costPending)
@@ -81,10 +144,10 @@ export function useExecutionPrices(
     needs.push(...missing)
     if (inspect) {
       const visible = new Set(inspect)
-      needs.push(...samples.filter((s) => visible.has(s.row)))
+      for (const sample of samples) if (visible.has(sample.row)) compareSamples.add(sample)
     }
   }
-  const prices = useStrategyBenchmarks(needs, ids)
+  const prices = useStrategyBenchmarks([...needs, ...compareSamples], ids, compareSamples, view.now)
   for (const [instance, samples] of plans) {
     const replacements = new Map<CostFill, CostFill>()
     for (const sample of samples) {

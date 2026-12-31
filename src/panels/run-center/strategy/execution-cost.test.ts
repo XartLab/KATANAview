@@ -355,3 +355,36 @@ it('按同一 UTC 日比较各策略的损耗，隔离同号订单、不同基�
     ['A', 'USDT', 'mid', 1, '1'],
   ])
 })
+
+it('一笔费用未回报时仍算滑点，不能用已知小计评出最贵批次；明确零费可以', () => {
+  const zero = [{ kind: 'commission' as const, currency: 'USDT', amount: '0' }]
+  const reported = Array.from({ length: 5 }, () => fill({ price: '100.2', fees: zero }))
+  const report = costReport([...reported, fill({ instrument: 'B.SIM', price: '101', fees: null })])
+  const section = report.sections[0]
+  expect(section.stats).toMatchObject({ missingFees: 1, slippage: '2', costBps: null })
+  const groups = groupCosts(section.rows, ['venue'], hourIn('UTC'))
+  expect(costConclusion(section, groups)).toEqual({ kind: 'fees' })
+  expect(groups[0].stats).toMatchObject({ missingFees: 0, costBps: '20' })
+  expect(costConclusion(groups[0], groups.slice(0, 1)).kind).toBe('worst')
+  const skipped = costReport([fill({ bench: null, fees: null })])
+  expect(skipped.feeSections[0].stats).toMatchObject({ missingFees: 1, costBps: null })
+})
+
+it('同一实例的不同执行算法、未报算法的父子单、普通未知单各算各的', () => {
+  const when = fill().time!
+  const all = [
+    fill({ method: 'twap', price: '101' }),
+    fill({ method: 'twap', price: '102' }),
+    fill({ method: 'pullback', order: 'P', price: '99' }),
+    fill({ order: 'S', method: 'split' }),
+    fill({ order: 'X' }),
+  ]
+  const { period, rows } = dailyCosts(new Map([['alpha', all]]), when)
+  const groups = dailyBreakdown(rows, period, 'method')
+  expect(groups.map((g) => [g.value, g.stats.slippage, g.stats.count, g.stats.orders])).toEqual([
+    ['twap', '3', 2, 1],
+    ['split', '0', 1, 1],
+    ['unknown', '0', 1, 1],
+    ['pullback', '-1', 1, 1],
+  ])
+})

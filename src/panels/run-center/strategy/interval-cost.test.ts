@@ -495,6 +495,17 @@ it('策略区间基准先按各自执行期取价，以基准金额加权，买�
   const { groups, missing } = compareBenchmarks(entries, 'vwap')
   // (100-99.5)×100 + (101.5-100)×300，分母是两个不同的基准金额。
   expect(groups.map((x) => x.currency)).toEqual(['CNY', 'USD'])
+  const trade = { tradePrice: '101', mid: null }
+  const covered = [
+    { sample: buy, value: { ...value, after: new Map([[30, { ...trade, mid: '99' }]]) } },
+    { sample: sell, value: { ...other, after: new Map([[30, trade]]) } },
+  ]
+  // 买入 100 股有利一元，卖出 300 股不利一元。盘口缺一笔，不借逐笔价补足。
+  const result = compareBenchmarks(covered, 'vwap')
+  expect(result.groups[0].after).toEqual({ covered: 2, count: 2, bp: '-50' })
+  expect(result.groups[0].items.map((x) => x.after.bp)).toEqual(['-100', '100'])
+  expect(compareBenchmarks(covered, 'vwap', 'mid').groups[0].after).toEqual({ covered: 1, count: 2, bp: '-100' })
+  expect(groups[0].after).toEqual({ count: 2, covered: 0, bp: null })
   expect(groups[0].stats).toMatchObject({ slippage: '500', notional: '40400', bps: '123.7624', cost: '510' })
   expect(groups[1].stats).toMatchObject({ slippage: '5', fee: '0', otherFees: fill.fees })
   expect(missing.map((x) => x.issue)).toEqual(['coverage'])

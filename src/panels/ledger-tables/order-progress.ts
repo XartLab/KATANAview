@@ -15,6 +15,18 @@ import {
   type Trade,
 } from '@katanaview/ledger'
 
+import type { OrderTableRow } from './ledger-view'
+
+// 异常先看在途单，再看已拒绝或到期的委托。同级沿用用户看到的时间顺序。
+export function attentionRank(
+  row: Pick<OrderTableRow, 'unverified' | 'stalled' | 'stale' | 'state' | 'ended'>,
+  node?: OrderProgress,
+) {
+  if (row.stalled || row.unverified || (!row.ended && row.stale) || node?.reason) return 0
+  if (row.state === 'rejected' || row.state === 'expired') return 1
+  return 2
+}
+
 /** 委托表与追踪窗共用的只读快照。冲突保留原委托，不报百分比和余量。 */
 export type OrderProgress = Omit<OrderNode, 'children' | 'progress'> & {
   scope: 'parent' | 'child' | 'single' | 'conflict'

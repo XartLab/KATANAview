@@ -82,8 +82,17 @@ it('持仓归开仓批次的策略：别的策略刚挂了没成交的单也不�
         owner: (id) => (id === '?' ? UNKNOWN_OWNER : { kind: 'strategy', name: id }),
       },
       todayWindow(now, utcClock),
-      [{ accountId: 'a', instrument: 'BTC', leg: 'net', lots: lots.map((id) => ({ id })) }] as unknown as PositionRow[],
-      [{ id: 'l', account: { id: 'a' }, instrument: 'BTC', leg: 'net', held: true, strategy: '乙' }] as BookLeaf[],
+      [
+        {
+          accountId: 'a',
+          instrument: 'BTC',
+          leg: 'net',
+          lots: lots.map((id) => ({ id, qty: '1', price: '90', direction: 'long' })),
+        },
+      ] as unknown as PositionRow[],
+      [
+        { id: 'l', account: { id: 'a' }, instrument: 'BTC', leg: 'net', held: true, qty: '1', strategy: '乙' },
+      ] as BookLeaf[],
       new Map(),
       news,
       'strategy',
@@ -92,6 +101,8 @@ it('持仓归开仓批次的策略：别的策略刚挂了没成交的单也不�
   expect(view(['甲'], 'strategy:甲').held.map((l) => l.strategy)).toEqual(['甲'])
   expect(view(['甲'], 'strategy:乙').held).toEqual([])
   expect(view(['甲'], '').held.map((l) => l.strategy)).toEqual(['甲'])
+  // 账户仅一份持仓，若未平批次合计两份，即使都是甲也不能认领。
+  expect(view(['甲', '甲'], 'strategy:甲')).toMatchObject({ held: [], ambiguous: true })
   expect(view(['甲', '乙'], '').held.map((l) => l.strategy)).toEqual(['未归属'])
   expect(view(['甲', '乙'], 'strategy:甲')).toMatchObject({ held: [], ambiguous: true })
   const story = (key: string, time: number, symbol: string) => ({ key, time, symbols: [symbol] }) as NewsRow

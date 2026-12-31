@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useMemo, useState, type ComponentProps } from 'react'
 import { t } from '@lingui/core/macro'
+import { Button } from '../../ui/Button'
 import { DataTable } from '../kit/table/DataTable'
 import { parseSort, sortHeads } from '../kit/table/data-table-model'
 import type { OrderTableRow } from './ledger-view'
-import { buildOrderProgress } from './order-progress'
+import { attentionRank, buildOrderProgress } from './order-progress'
 import { OrderProgressCell, progressLabel } from './OrderProgressCell'
 import { readTraceData } from './order-trace-view'
 import { useLedgerRead } from './use-ledger'
@@ -16,6 +17,7 @@ export function OrderProgressTable(props: Props) {
   const { rows, columns, ctx, sortKey = 'sort', defaultSort } = props
   const data = useLedgerRead(readTraceData)
   const nodes = useMemo(() => buildOrderProgress(data.orders, data.trades, data.intents, data.specs), [data])
+  const [first, setFirst] = useState(true)
   const [notice, setNotice] = useState<string | null>(null)
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set())
   const visible =
@@ -56,7 +58,14 @@ export function OrderProgressTable(props: Props) {
     () =>
       rows.map((row) => {
         const node = !row.intentId && nodes.get(row.id)
-        return node && node.scope === 'parent' ? { ...row, avgPrice: node.avgPrice } : row
+        if (!node) return row
+        const reason =
+          row.state === 'rejected' || row.state === 'expired'
+            ? node.order.events?.findLast((e) => e.kind === row.state)?.note
+            : ''
+        return node.scope === 'parent' || reason
+          ? { ...row, avgPrice: node.scope === 'parent' ? node.avgPrice : row.avgPrice, comment: reason || row.comment }
+          : row
       }),
     [nodes, rows],
   )
@@ -99,8 +108,11 @@ export function OrderProgressTable(props: Props) {
           },
         },
   )
+  const byTime = !props.fixedLayout && (ctx.settings[sortKey] || defaultSort) === 'time:desc'
+  const rank = (row: OrderTableRow) => attentionRank(row, nodes.get(row.id))
+  const problems = byTime ? values.filter((row) => rank(row) < 2).length : 0
   const tree = useMemo(() => {
-    if (!groups.size) return null
+    if (!groups.size && !(first && problems)) return null
     const ids = columns.map((column) => column.id)
     const sort = parseSort(ctx.settings[sortKey], ids) ?? parseSort(defaultSort, ids)
     const heads = sortHeads(
@@ -109,6 +121,7 @@ export function OrderProgressTable(props: Props) {
       sort,
       () => 0,
     )
+    if (first && problems) heads.sort((a, b) => attentionRank(a, nodes.get(a.id)) - attentionRank(b, nodes.get(b.id)))
     const shown: OrderTableRow[] = []
     const levels = new Map<string, number>()
     const stack = heads.reverse().map((row) => ({ row, level: 1 }))
@@ -121,7 +134,7 @@ export function OrderProgressTable(props: Props) {
       for (let i = children.length - 1; i >= 0; i--) stack.push({ row: children[i], level: level + 1 })
     }
     return { shown, levels }
-  }, [columns, ctx.settings, defaultSort, groups, nested, open, values, sortKey])
+  }, [columns, ctx.settings, defaultSort, groups, nested, open, values, sortKey, first, problems, nodes])
   function openRow(row: OrderTableRow) {
     setNotice(null)
     if (groups.has(row.id) && !props.onOpen) return toggle(row.id)
@@ -142,7 +155,7 @@ export function OrderProgressTable(props: Props) {
       rows={tree?.shown ?? values}
       presorted={!!tree}
       rowTree={
-        tree
+        tree && groups.size
           ? (row) => ({
               level: tree.levels.get(row.id) ?? 1,
               expanded: groups.has(row.id) ? open.has(row.id) : undefined,
@@ -151,9 +164,14 @@ export function OrderProgressTable(props: Props) {
       }
       onOpen={openRow}
       foot={
-        notice ? (
+        notice || problems ? (
           <>
-            <span role="status">{notice}</span>
+            {!!problems && (
+              <Button size="sm" aria-pressed={first} onClick={() => setFirst(!first)}>
+                {t`异常优先`} · {problems}
+              </Button>
+            )}
+            {notice && <span role="status">{notice}</span>}
             {props.foot}
           </>
         ) : (

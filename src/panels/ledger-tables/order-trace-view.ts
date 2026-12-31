@@ -22,8 +22,18 @@ export const readTraceData = (ledger: Ledger): TraceData => ({
 
 // 到达价可能从母单继承。追踪数据包含所有账户，不能只核对最下面一张单。
 export function validCostSource(order: Order, orders: ReadonlyMap<string, Order>, data: TraceData) {
+  return costSource(order, orders, data) !== null
+}
+
+export function costSource(
+  order: Order,
+  orders: ReadonlyMap<string, Order | null>,
+  data: Pick<TraceData, 'intents'>,
+  strategy?: string,
+) {
+  let method: NonNullable<Order['slice']>['method']['kind'] | undefined
   const seen = new Set<string>()
-  let current: Order | undefined = order
+  let current: Order | undefined | null = order
   while (current) {
     if (
       seen.has(current.id) ||
@@ -32,23 +42,36 @@ export function validCostSource(order: Order, orders: ReadonlyMap<string, Order>
       current.instrument !== order.instrument ||
       current.side !== order.side
     )
-      return false
+      return null
     seen.add(current.id)
+    if (current.slice) {
+      if (method && method !== current.slice.method.kind) return null
+      method = current.slice.method.kind
+    }
     if (current.intentId) {
       const intent = data.intents.get(current.intentId)
       if (
         !intent ||
         intent.deletedAt !== null ||
         intent.accountId !== order.accountId ||
-        intent.instrument !== order.instrument
+        intent.instrument !== order.instrument ||
+        (strategy && intent.strategyId && intent.strategyId !== strategy)
       )
-        return false
+        return null
     }
-    if (!current.parentId) return true
-    if (exitLegOf(current)) return false
+    if (
+      strategy &&
+      current.by === 'strategy' &&
+      !current.intentId &&
+      current.comment?.trim() &&
+      current.comment.trim() !== strategy
+    )
+      return null
+    if (!current.parentId) return { method }
+    if (exitLegOf(current)) return null
     current = orders.get(current.parentId)
   }
-  return false
+  return null
 }
 
 /** 滑点的基点：带符号（正 = 对我们不利），保留一位小数；算不出是 null。 */
