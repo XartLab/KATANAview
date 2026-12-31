@@ -1,4 +1,4 @@
 project: market
 kind: Fixed
-body: '**Today''s profit and the daily loss and profit limits now count funding cashflows already recorded in the ledger.** Today''s settlements are included on a net basis (including overnight perpetual positions); OKX, Binance, and paper accounts do not yet record funding cashflows automatically.'
+body: '**Today''s profit and the daily loss and profit limits now count funding cashflows already recorded in the ledger.** Today''s P&L display and the daily profit limit include net funding (paid and received), while the daily loss limit counts only paid funding per cashflow without netting received funding against losses (including overnight perpetual positions). OKX, Binance, and paper accounts do not yet record funding cashflows automatically.'
 time: 2026-12-31T12:00:00+08:00

@@ -12612,7 +12612,7 @@ msgstr "Approve and install"
 #: packages/execution/src/risk/types.ts
 #: src/execution/risk.ts
 msgid "execution.risk.limit.dailyProfit.description"
-msgstr "Same basis as the daily loss, in the profit direction; once reached, no new positions are allowed"
+msgstr ""
 
 #: src/shell/settings/settings-pages.ts
 msgctxt "tooltip"

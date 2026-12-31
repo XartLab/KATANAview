@@ -47,7 +47,7 @@ export const LIMIT_INFO: Record<LimitKind, LimitInfo> = {
     basis: /*i18n*/ {
       id: 'execution.risk.limit.dailyLoss.description',
       message:
-        '今日已平净盈亏（含手续费）加今日新开仓位的浮动和开仓手续费；台账里已有今日资金费记录的也会计入（OKX、币安与模拟盘目前还不自动记录）；不含隔夜仓位的浮动',
+        '今日已平净盈亏（含手续费）加今日新开仓位的浮动和开仓手续费，再加台账里已有今日付出的资金费（收到的不抵亏损，逐笔分开看；OKX、币安与模拟盘目前还不自动记录）；不含隔夜仓位的浮动',
     },
   },
   dailyProfit: {
@@ -57,7 +57,8 @@ export const LIMIT_INFO: Record<LimitKind, LimitInfo> = {
     actions: ['notify', 'reduceOnly', 'lock'],
     basis: /*i18n*/ {
       id: 'execution.risk.limit.dailyProfit.description',
-      message: '同日亏的口径，盈利方向；到了就不让再开新仓',
+      message:
+        '今日已平净盈亏（含手续费）加今日新开仓位的浮动和开仓手续费，再加台账里已有今日资金费收付净额（OKX、币安与模拟盘目前还不自动记录）；不含隔夜仓位的浮动；盈利方向到了就不让再开新仓',
     },
   },
   consecutiveLosses: {

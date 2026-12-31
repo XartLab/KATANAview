@@ -127,7 +127,7 @@ export function evaluateAccount(ctx: EvalContext): AccountEvaluation {
       }
       switch (limit.kind) {
         case 'dailyLoss':
-          return done(pnl.total.lt(0) ? pnl.total.negated() : ZERO)
+          return done(pnl.lossTotal.lt(0) ? pnl.lossTotal.negated() : ZERO)
         case 'dailyProfit':
           return done(pnl.total.gt(0) ? pnl.total : ZERO)
         case 'consecutiveLosses':

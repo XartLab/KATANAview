@@ -45,8 +45,12 @@ export type DailyPnl = {
   openFees: Dec
   /** 今日结算的资金费净额（同币种，进账为正、支出为负；隔夜仓位今日结算的也算，#3650）。 */
   funding: Dec
-  /** realized + floating − openFees + funding。 */
+  /** 今日付出的资金费总额（同币种，正数；逐笔累计每笔支出，不与收到的资金费相抵，供日亏限额用，#3650）。 */
+  fundingPaid: Dec
+  /** 今日盈亏：realized + floating − openFees + funding（资金费收付相抵，供风险页「今日」与日盈上限用）。 */
   total: Dec
+  /** 日亏限额口径的盈亏：realized + floating − openFees − fundingPaid（只计付出的资金费，收到的不抵亏损，#3650）。 */
+  lossTotal: Dec
   /** 有今日新开仓位没有行情，浮动没算进去的个数。 */
   missingPrices: number
   /** 币种不是账户币种、没有算进去的行 / 仓位 / 资金费个数（没有汇率，不换算，决策记录 0005）。 */
@@ -67,6 +71,7 @@ export function dailyPnl(input: {
   let floating = ZERO
   let openFees = ZERO
   let funding = ZERO
+  let fundingPaid = ZERO
   let missingPrices = 0
   let otherCurrency = 0
   for (const row of input.rows) {
@@ -99,14 +104,21 @@ export function dailyPnl(input: {
     if (flow.accountId !== account.id || flow.kind !== 'funding') continue
     if (flow.time < window.start || flow.time >= window.end) continue
     if (flow.currency !== account.currency) otherCurrency += 1
-    else funding = funding.plus(dec(flow.amount))
+    else {
+      const amount = dec(flow.amount)
+      funding = funding.plus(amount)
+      if (amount.lt(0)) fundingPaid = fundingPaid.plus(amount.negated())
+    }
   }
+  const trading = realized.plus(floating).minus(openFees)
   return {
     realized,
     floating,
     openFees,
     funding,
-    total: realized.plus(floating).minus(openFees).plus(funding),
+    fundingPaid,
+    total: trading.plus(funding),
+    lossTotal: trading.minus(fundingPaid),
     missingPrices,
     otherCurrency,
   }

@@ -161,7 +161,7 @@ export const lockBrief = (lock: NonNullable<AccountRiskView['lock']>): string =>
   t`${i18n._(LOCK_STATE[lock.mode])} · ${limitName(lock.kind)}越限`
 const LOCK_STATE = { reduceOnly: msg`只许减仓`, lock: msg`已锁定` } as const
 
-/** 今天的盈亏一行字（还没设限额的账户也看得到：日亏限额拿它比）。 */
+/** 今天的盈亏一行字（资金费收付相抵；日亏限额只计付出的资金费，不以收到的抵亏损）。 */
 export function todayText(view: AccountRiskView, account: Pick<Account, 'currency'>): string {
   const { pnl, tradeCount, missingPrices, otherCurrency } = view.evaluation.today
   const base = t`今日 ${formatMoneyAmount(pnl, account.currency)} ${account.currency}（估算）· ${plural(tradeCount, { other: '开仓 # 笔' })}`
