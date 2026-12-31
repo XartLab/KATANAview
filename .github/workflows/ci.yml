@@ -25,9 +25,10 @@ concurrency:
 #   不设就跟门禁一样读 RUNS_ON。ARC 池用 install.sh 的 --labels 打同样的标签（ARC 0.14 起一个池可以有多个标签）。
 # - fork 来的 PR 一律走 GitHub 托管的 ubuntu-latest、装包走 npm 官方源，不读上面任何变量：自托管 runner 会执行 PR 里的代码，
 #   不让外部代码上自己的机器（#767）。scripts/ci-routing.test.ts 检查每个 runs-on 与装包源都先过这道判断。
-# PR 上只给快反馈（#1337，2026-10-27 Curry「最大的时间都浪费在 CI 上」，照 bors 的做法）：合并机器人在「最新 main + PR」的
-# 合并结果上跑 pnpm test / typecheck / build，绿了才合，PR 上再全跑一遍是重复。所以 PR 上门禁只跑 pnpm test:quick（只查改动），
-# 浏览器测试只在改了界面时跑（scripts/ci/changed-scopes.mjs）；草稿 PR 什么都不跑，标 ready 时再跑。推到 main 照旧全跑。
+# PR 上只给快反馈（#1337，#3737 E1）：
+# - dco、native、static-checks 在 t=0 并行起步，不依赖数据引擎的静态检查/按依赖图增量类型检查不再等 native；
+# - 推到 main 时全量单测分 4 片并行跑，静态门禁与构建独立并行跑，去除重复的 typecheck:tsrs；
+# - 浏览器测试分 8 片并行跑（均衡 journeys 长用例）；草稿 PR 跳过。
 jobs:
   # DCO：PR 里每个提交都要有 Signed-off-by（CONTRIBUTING.md「Sign off your commits」）。只读 git 历史，机器人作者的提交在脚本里豁免。
   # 跑的是 PR 里的脚本，所以 fork 来的 PR 走托管的 ubuntu-latest，不碰自托管机器；本仓库分支的 PR 去自托管池时，改派给
@@ -36,6 +37,7 @@ jobs:
     name: DCO sign-off
     outputs:
       ui: ${{ steps.scopes.outputs.ui }}
+      packages: ${{ steps.scopes.outputs.packages }}
     if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}
     runs-on: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON(vars.RUNS_ON_LIGHT || vars.RUNS_ON || '"ubuntu-latest"') }}
     timeout-minutes: 10
@@ -51,8 +53,7 @@ jobs:
       # 起点取目标分支现在的头与 PR 头的分叉点，不用事件里的 base.sha：PR 合过 main 以后，base.sha 还是开 PR 时的旧底，
       # 旧底..头 会把合进来的 main 提交（不是这个 PR 写的，有的没签）也算进来，误报红（#650）。
       # 分支名经环境变量传，不拼进脚本（GitHub 的脚本注入加固写法）。
-      # 顺带算这个 PR 改没改界面，给下面的浏览器测试用（不为它另开一个 job：runner 少的时候多一个 job 就多排一次队）。
-      # 算不出来时输出为空，浏览器测试按改了界面跑。
+      # 顺带算这个 PR 改没改界面及受影响工作区包，给下面的浏览器测试用。算不出来时输出为空，浏览器测试按改了界面跑。
       - name: Which parts changed
         id: scopes
         # 这一步失败不该让 DCO 显示红（看起来像签名有问题）；失败时输出为空，浏览器测试照跑。
@@ -63,8 +64,7 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           git fetch --no-tags origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
-          git diff --name-only "$(git merge-base "origin/${BASE_REF}" "${HEAD_SHA}")" "${HEAD_SHA}" \
-            | node scripts/ci/changed-scopes.mjs | tee -a "$GITHUB_OUTPUT"
+          git diff --name-only "$(git merge-base "origin/${BASE_REF}" "${HEAD_SHA}")" "${HEAD_SHA}"             | node scripts/ci/changed-scopes.mjs | tee -a "$GITHUB_OUTPUT"
       - name: Check sign-off from the merge base
         shell: bash
         env:
@@ -74,17 +74,14 @@ jobs:
           git fetch --no-tags origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
           node scripts/ci/check-dco.mjs "$(git merge-base "origin/${BASE_REF}" "${HEAD_SHA}")" "${HEAD_SHA}"
 
-  gate:
-    name: Structure, docs, unit tests, types, build
-    # A 股服务的单测要用数据引擎，由 native 编好传过来：自托管机上不要求装 Rust。native 红了这里照跑，下载那一步会红，不会被跳过。
-    needs: native
+  # 不依赖 data-engine 原生模块的检查从 t=0 直接并行启动（#3737 E1）：
+  # - PR：密钥扫描、依赖卫生、未用依赖/死代码（lint:dead）、按工作区依赖图只跑受影响包的并发 tsrs 类型检查；
+  # - push / workflow_dispatch：密钥扫描、全量静态检查、单次并发 typecheck:fast（去重 typecheck:tsrs）、应用/首屏/桌面构建。
+  static-checks:
+    name: Static checks, types & build
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
     runs-on: ${{ vars.CI_5070X_ENABLED == 'true' && (((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref, 'refs/heads/')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && 'ci-5070x-linux' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON(vars.RUNS_ON || '"ubuntu-latest"')) }}
-    # 每个 job 都限时：默认 6 小时，卡死一次就把 runner 占满。取最近成功运行里最长耗时的两倍以上（单测构建 13 分钟、分片 11 分钟）。
-    timeout-minutes: 30
-    # 自托管 runner 出境只有 0.2-0.4 MB/s：从 npm 官方源装包会拖到超时（实测 4.4 MB 的 tarball 要 11.6 s，
-    # 小的元数据请求能卡 20 s 以上），装包统一走 npmmirror（同样的包 0.46 s）。
-    # pnpm 11 不读 npm_config_*，只读 pnpm_config_*（pnpm config get registry 实测）。
+    timeout-minutes: 25
     env:
       pnpm_config_registry: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'https://registry.npmjs.org' || (vars.RUNS_ON && 'https://registry.npmmirror.com' || 'https://registry.npmjs.org') }}
     steps:
@@ -93,11 +90,6 @@ jobs:
         with:
           fetch-depth: 0
       # 密钥扫描，第一道（门禁，#1226）：只扫这次要合进来的提交，别人未合分支里的东西不让无关的 PR 和 main 变红（#1222）。
-      # 全分支的扫描是另一道：secret-scan.yml 每天一次，有命中就开 issue，不拦合并。范围经 GITLEAKS_LOG_OPTS 交给 scripts/ci/gitleaks.sh。
-      # - PR：origin/<base>..HEAD。HEAD 是 GitHub 合出来的合并提交，两点号排除了 base 上已有的一切，剩下的就是 PR 带来的提交。
-      # - 推到 main：<推送前>..<推送后>；首次推送（before 全 0）或推送前的提交在克隆里找不到（强推）时退回全部历史。
-      # - 手动触发：全部历史。
-      # 分支名与提交号经环境变量传，不拼进脚本（GitHub 的脚本注入加固写法）。
       - name: Secret scan (commits being merged)
         shell: bash
         env:
@@ -107,49 +99,59 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             git fetch --no-tags origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
             export GITLEAKS_LOG_OPTS="origin/${BASE_REF}..HEAD"
+          elif [ "$GITHUB_EVENT_NAME" = workflow_dispatch ] && [ "$GITHUB_REF_NAME" != main ]; then
+            git fetch --no-tags origin "+refs/heads/main:refs/remotes/origin/main"
+            export GITLEAKS_LOG_OPTS="origin/main..HEAD"
           elif [ "$GITHUB_EVENT_NAME" = push ] && [ -n "$BEFORE" ] && [ "${BEFORE//0/}" != "" ] && git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
             export GITLEAKS_LOG_OPTS="${BEFORE}..${GITHUB_SHA}"
           fi
           echo "GITLEAKS_LOG_OPTS=${GITLEAKS_LOG_OPTS:-（空：全部历史）}"
           bash scripts/ci/annotate.sh bash scripts/ci/gitleaks.sh
       # runner.temp 会复用且可能清理失败；dest 隔离仓库、run、attempt、job 与矩阵项，避免删到前一 job 的残留（#1348）。
-      # 来源：https://github.com/pnpm/action-setup/blob/0977fd99725f1db4007ccb2928dbb4e90d06cc86/src/install-pnpm/run.ts（先 rm dest）。
-      # 上下文：https://docs.github.com/en/actions/reference/workflows-and-actions/contexts（2026-10-27 读取）。
       - uses: pnpm/action-setup@v6
         with:
           dest: ${{ runner.temp }}/setup-pnpm-${{ github.repository_id }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ strategy.job-index || 0 }}
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      # 不开 setup-node 的 pnpm 缓存：那 183 MB 的 store 缓存在自托管 runner 上按 0.2 MB/s 拉，
-      # 传到 17.5% 会连不上也不超时，卡到 job 超时为止。改从 npmmirror 装，实测更快。
-      # 每一步失败时把输出的最后 40 行写成注释（scripts/ci/annotate.sh），在 PR 的检查结果里就能看到挂在哪。
-      - uses: actions/download-artifact@v8
-        with:
-          name: data-engine-linux-x64
-          path: packages/data-engine/native
       - run: bash scripts/ci/annotate.sh bash scripts/ci/pnpm-install.sh
         env:
           GIT_CONFIG_COUNT: 1
           GIT_CONFIG_KEY_0: url.https://x-access-token:${{ secrets.KATANAUI_TOKEN }}@github.com/XartLab/KatanaUI.insteadOf
           GIT_CONFIG_VALUE_0: https://github.com/XartLab/KatanaUI
-      # TrialBar、ToolCard 两个单测要开真浏览器量排版，PR 的快检也可能选中它们，所以装在测试之前。
-      # 系统依赖只在 GitHub 的机器上顺带装：自托管机不一定有 apt-get，按 docs/contributing/ci-runner.md 预装。
-      - run: bash scripts/ci/annotate.sh pnpm exec playwright install ${{ runner.environment == 'github-hosted' && '--with-deps' || '' }} --only-shell chromium
-      # PR：只查改动（test:quick，约一分钟）；全量由合并机器人在合并结果上跑。推到 main：全量。
-      - if: ${{ github.event_name == 'pull_request' }}
-        run: bash scripts/ci/annotate.sh pnpm test:quick
       # test:quick 只跑受改动影响的单测，只改工作流或 package.json 时选不到这条检查，所以单独跑。
       - run: bash scripts/ci/annotate.sh node scripts/check-dependency-hygiene.mjs
+      # 删掉代码但忘记删依赖会让主线 lint:dead 持续变红、阻塞整条合并队列（#3733 / #3747）；实测约 10 s，PR 与主线一律必跑。
+      - run: bash scripts/ci/annotate.sh pnpm lint:dead
+      # PR：按工作区依赖图只对受影响包做并发类型检查（#3737 E1）。
+      - if: ${{ github.event_name == 'pull_request' }}
+        name: Typecheck affected workspace packages
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: bash scripts/ci/annotate.sh pnpm typecheck:fast --changed --base="origin/${BASE_REF}"
+      # push / workflow_dispatch：不依赖原生模块的全部静态检查、单次并发 typecheck:fast 与构建。
       - if: ${{ github.event_name != 'pull_request' }}
-        run: bash scripts/ci/annotate.sh pnpm test
+        run: bash scripts/ci/annotate.sh pnpm exec vp check
       - if: ${{ github.event_name != 'pull_request' }}
-        run: bash scripts/ci/annotate.sh pnpm typecheck
-      # tsrs（Rust 版 TypeScript 类型检查器，#532）的影子检查：范围同 pnpm typecheck，挂了只出注释、不拦合并。
-      # 上面 TS 7 绿、这里红，就是两边结论不一致，开 issue 记下来；稳定一段时间后再考虑换成主检查。
+        run: bash scripts/ci/annotate.sh pnpm lint:structure
       - if: ${{ github.event_name != 'pull_request' }}
-        run: bash scripts/ci/annotate.sh pnpm typecheck:tsrs
-        continue-on-error: true
+        run: bash scripts/ci/annotate.sh pnpm lint:docs
+      - if: ${{ github.event_name != 'pull_request' }}
+        run: bash scripts/ci/annotate.sh pnpm lint:license
+      - if: ${{ github.event_name != 'pull_request' }}
+        run: bash scripts/ci/annotate.sh pnpm lint:names
+      - if: ${{ github.event_name != 'pull_request' }}
+        run: bash scripts/ci/annotate.sh pnpm lint:scratchpad
+      - if: ${{ github.event_name != 'pull_request' }}
+        run: bash scripts/ci/annotate.sh pnpm lint:browser-practice
+      - if: ${{ github.event_name != 'pull_request' }}
+        run: bash scripts/ci/annotate.sh pnpm lint:i18n
+      - if: ${{ github.event_name != 'pull_request' }}
+        run: bash scripts/ci/annotate.sh pnpm lint:specs
+      - if: ${{ github.event_name != 'pull_request' }}
+        run: bash scripts/ci/annotate.sh pnpm lint:packs
+      - if: ${{ github.event_name != 'pull_request' }}
+        run: bash scripts/ci/annotate.sh pnpm typecheck:fast
       - if: ${{ github.event_name != 'pull_request' }}
         run: bash scripts/ci/annotate.sh pnpm build
       - if: ${{ github.event_name != 'pull_request' }}
@@ -161,7 +163,7 @@ jobs:
   native:
     name: Data engine (Linux)
     # A 股看板等用例要用 Rust 写的数据引擎，产物不进仓库（#2501）。编一次给单测和所有浏览器分片用，按源码、构建参数和工具链版本缓存。
-    needs: dco
+    # 与 dco、static-checks 在 t=0 并行启动（#3737 E1），不再串行等待 dco。
     if: ${{ !cancelled() && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -179,8 +181,111 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
-  # 浏览器测试固定分 4 片（Playwright 的 --shard，图表包与面板两套配置都按它分），分片数不随在线机器数变：池里有几个空闲 runner
-  # 就并行几片，只有一个就依次跑。每片写一份 blob 报告，下面的 browser 任务合成一份。做法与本地怎么复现某一片见 docs/contributing/ci-runner.md。
+  # PR 快检单测：依赖 data-engine 原生模块与受改动影响的相关单测（pnpm test:quick）。
+  unit-quick:
+    name: Unit tests (quick)
+    needs: native
+    if: ${{ !cancelled() && needs.native.result == 'success' && github.event_name == 'pull_request' && !github.event.pull_request.draft }}
+    runs-on: ${{ vars.CI_5070X_ENABLED == 'true' && (((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref, 'refs/heads/')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && 'ci-5070x-linux' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON(vars.RUNS_ON || '"ubuntu-latest"')) }}
+    timeout-minutes: 20
+    env:
+      pnpm_config_registry: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'https://registry.npmjs.org' || (vars.RUNS_ON && 'https://registry.npmmirror.com' || 'https://registry.npmjs.org') }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Fetch base ref for quick tests
+        shell: bash
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.ref }}
+        run: git fetch --no-tags origin "+refs/heads/${BASE_REF}:refs/remotes/origin/${BASE_REF}"
+      - uses: pnpm/action-setup@v6
+        with:
+          dest: ${{ runner.temp }}/setup-pnpm-${{ github.repository_id }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ strategy.job-index || 0 }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v8
+        with:
+          name: data-engine-linux-x64
+          path: packages/data-engine/native
+      - run: bash scripts/ci/annotate.sh bash scripts/ci/pnpm-install.sh
+        env:
+          GIT_CONFIG_COUNT: 1
+          GIT_CONFIG_KEY_0: url.https://x-access-token:${{ secrets.KATANAUI_TOKEN }}@github.com/XartLab/KatanaUI.insteadOf
+          GIT_CONFIG_VALUE_0: https://github.com/XartLab/KatanaUI
+      # TrialBar、ToolCard 两个单测要开真浏览器量排版，PR 的快检也可能选中它们，所以装在测试之前。
+      - run: bash scripts/ci/annotate.sh pnpm exec playwright install ${{ runner.environment == 'github-hosted' && '--with-deps' || '' }} --only-shell chromium
+      - run: bash scripts/ci/annotate.sh pnpm test:quick
+
+  # push / workflow_dispatch 全量单测：分 4 片并行跑（#3737 E1），消除单 job 600–850s 关键路径瓶颈。
+  unit-shard:
+    name: Unit tests shard ${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
+    needs: native
+    if: ${{ !cancelled() && needs.native.result == 'success' && github.event_name != 'pull_request' }}
+    runs-on: ${{ vars.CI_5070X_ENABLED == 'true' && (((github.event_name == 'push' || github.event_name == 'workflow_dispatch') && startsWith(github.ref, 'refs/heads/')) || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository)) && 'ci-5070x-linux' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'ubuntu-latest' || fromJSON(vars.RUNS_ON || '"ubuntu-latest"')) }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shardIndex: [1, 2, 3, 4]
+        shardTotal: [4]
+    env:
+      pnpm_config_registry: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'https://registry.npmjs.org' || (vars.RUNS_ON && 'https://registry.npmmirror.com' || 'https://registry.npmjs.org') }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          dest: ${{ runner.temp }}/setup-pnpm-${{ github.repository_id }}-${{ github.run_id }}-${{ github.run_attempt }}-${{ github.job }}-${{ strategy.job-index || 0 }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v8
+        with:
+          name: data-engine-linux-x64
+          path: packages/data-engine/native
+      - run: bash scripts/ci/annotate.sh bash scripts/ci/pnpm-install.sh
+        env:
+          GIT_CONFIG_COUNT: 1
+          GIT_CONFIG_KEY_0: url.https://x-access-token:${{ secrets.KATANAUI_TOKEN }}@github.com/XartLab/KatanaUI.insteadOf
+          GIT_CONFIG_VALUE_0: https://github.com/XartLab/KatanaUI
+      - run: bash scripts/ci/annotate.sh pnpm exec playwright install ${{ runner.environment == 'github-hosted' && '--with-deps' || '' }} --only-shell chromium
+      - run: bash scripts/ci/annotate.sh node packages/data-engine/scripts/build-native.mjs --test
+      - run: bash scripts/ci/annotate.sh pnpm exec vp test run --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
+
+  # 固定名字的门禁汇总检查：分支保护 / ruleset 只要求这一个名字，任何前置静检/原生/单测失败都会在这里报红。
+  gate:
+    name: Structure, docs, unit tests, types, build
+    needs: [native, static-checks, unit-quick, unit-shard]
+    if: ${{ !cancelled() && (github.event_name != 'pull_request' || !github.event.pull_request.draft) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify all gate jobs succeeded
+        shell: bash
+        run: |
+          if [ '${{ needs.native.result }}' != success ]; then
+            echo '::error::数据引擎构建失败（结果：${{ needs.native.result }}）。请查看 Data engine (Linux) 日志。'
+            exit 1
+          fi
+          if [ '${{ needs.static-checks.result }}' != success ]; then
+            echo '::error::静态检查、类型检查或构建失败（结果：${{ needs.static-checks.result }}）。请查看 Static checks, types & build 日志。'
+            exit 1
+          fi
+          if [ '${{ github.event_name }}' = pull_request ]; then
+            if [ '${{ needs.unit-quick.result }}' != success ]; then
+              echo '::error::PR 快速单测失败（结果：${{ needs.unit-quick.result }}）。请查看 Unit tests (quick) 日志。'
+              exit 1
+            fi
+          else
+            if [ '${{ needs.unit-shard.result }}' != success ]; then
+              echo '::error::全量单测分片失败（结果：${{ needs.unit-shard.result }}）。请查看各 Unit tests shard 日志。'
+              exit 1
+            fi
+          fi
+
+  # 浏览器测试分 8 片（#3737 E1：原 4 片时 Shard 3/4 集中跑 journeys 长用例达 711s，占 PR 耗时 83%；8 片将长用例拆分并行）。
+  # 每片写一份 blob 报告，下面的 browser 任务合成一份。做法与本地怎么复现某一片见 docs/contributing/ci-runner.md。
   browser-shard:
     name: Browser tests shard ${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
     # PR 上只在改了界面时跑；dco 没跑出结果（输出为空）也照跑。推到 main 时 dco 是 skipped，靠 !cancelled() 照跑。
@@ -192,8 +297,8 @@ jobs:
       # 一片挂了其他片照跑完：一次看全所有失败，blob 报告才合得完整。
       fail-fast: false
       matrix:
-        shardIndex: [1, 2, 3, 4]
-        shardTotal: [4]
+        shardIndex: [1, 2, 3, 4, 5, 6, 7, 8]
+        shardTotal: [8]
     env:
       pnpm_config_registry: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository && 'https://registry.npmjs.org' || ((vars.RUNS_ON_DOCKER || vars.RUNS_ON) && 'https://registry.npmmirror.com' || 'https://registry.npmjs.org') }}
     # 截图基线在 Playwright 官方镜像里生成与比对：字体光栅化随系统库变，换台机器就会差几个百分点的像素。
@@ -219,8 +324,7 @@ jobs:
           GIT_CONFIG_COUNT: 1
           GIT_CONFIG_KEY_0: url.https://x-access-token:${{ secrets.KATANAUI_TOKEN }}@github.com/XartLab/KatanaUI.insteadOf
           GIT_CONFIG_VALUE_0: https://github.com/XartLab/KatanaUI
-      # PR 上只跑 1 倍缩放（E2E_DPR，见 playwright.config.ts）：用例数约减半，面板那一段是每片最长的（2026-11-13 的 run 43374399179 里
-      # 分片 3 的面板组 3.8 分钟，占 e2e 的 70%）。推到 main 与手动触发两种缩放都跑；合并机器人整批合并前也跑全套。
+      # PR 上只跑 1 倍缩放（E2E_DPR，见 playwright.config.ts）：用例数约减半。推到 main 与手动触发两种缩放都跑；合并机器人整批合并前也跑全套。
       - run: pnpm test:e2e --shard=${{ matrix.shardIndex }}/${{ matrix.shardTotal }}
         env:
           E2E_DPR: ${{ github.event_name == 'pull_request' && '1' || '' }}
