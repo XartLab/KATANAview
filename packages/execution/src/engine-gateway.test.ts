@@ -306,7 +306,7 @@ describe('场所', () => {
     )!.id
     const refused = failure(gateway.place(req(id, 'buy', '1'), 'engine', call()))
     expect(refused).toMatchObject({ code: 'venue', rule: 'venue' })
-    expect(why(refused)).toContain('#407')
+    expect(why(refused)).toContain('这个账户的场所还没接')
     expect(orders(ledger)).toHaveLength(0)
   })
 })

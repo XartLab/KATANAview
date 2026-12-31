@@ -621,7 +621,7 @@ const NEEDS_FOLDER: Message = /*i18n*/ {
 }
 const NO_SCRIPT: Message = /*i18n*/ {
   id: 'service.engine.noScript',
-  message: '这个文件夹里没有 scripts/katana.py：要填 k-atana 仓库的根目录',
+  message: '这个文件夹里没有 scripts/katana.py：请填 k-atana 仓库的根目录',
 }
 const NO_CONFIG: Message = /*i18n*/ { id: 'service.engine.noConfig', message: '找不到 engine.toml' }
 const SANDBOX_OR_CONFIG: Message = /*i18n*/ {

@@ -81,7 +81,7 @@ export function ImportPreviewCard({
         <span>{head.join(' · ')}</span>
       </p>
       <p className="kc-bk-summary" role="status">
-        {t`本次变更：新增 ${summary.added} 项，覆盖 ${summary.replaced} 项，跳过 ${summary.skipped} 项`}
+        {t`新增 ${summary.added} 项，覆盖 ${summary.replaced} 项，跳过 ${summary.skipped} 项`}
       </p>
 
       {shown.map((category) => {

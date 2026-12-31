@@ -1066,8 +1066,8 @@ msgid "同一只股票的日 K 与分时一起换品种；点开选「不联动�
 msgstr ""
 
 #: src/panels/kit/order/trace/TraceDetail.tsx
-msgid "同一条消息里的并行调用共用一个开始时刻，协议没有给各自的开始时间。"
-msgstr "Parallel calls in the same message share one start time; the protocol gives no separate start for each."
+msgid "同一条消息里的并行调用共用一个开始时刻，协议没有给各自的开始时间"
+msgstr ""
 
 #: src/panels/kit/settings/SettingsContent.tsx
 msgctxt "tooltip"
@@ -1112,8 +1112,8 @@ msgid "名字要是 1 到 {MAX_SCREEN_NAME} 个字"
 msgstr "Name must be 1 to {MAX_SCREEN_NAME} characters"
 
 #: src/panels/kit/order/trace/TraceDetail.tsx
-msgid "含模型生成时间：这个 Agent 的时间戳是消息开始写的时刻。"
-msgstr "Includes model generation time: this agent timestamps a message when it starts being written."
+msgid "含模型生成时间：这个 Agent 的时间戳是消息开始写的时刻"
+msgstr ""
 
 #: src/panels/kit/toolbar/common-tools.tsx
 msgid "周期"

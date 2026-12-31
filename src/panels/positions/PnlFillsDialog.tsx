@@ -149,8 +149,7 @@ export function PnlFillsDialog({ ctx, open, onClose, params }: PanelDialogProps)
       }}
       title={t`盈亏由哪些成交构成`}
       description={t({
-        message:
-          '这几个账户与品种下的全部成交，含对账单带入的期初持仓（标「期初」，它是已平盈亏的成本基础）。按所在的分笔分两组：已平的分笔算已实现盈亏，还没平完的分笔构成持仓与浮盈（浮盈随行情变，数在仓位簿）。小计的盈亏是毛盈亏，不含手续费。',
+        message: '已平算已实现盈亏，没平完的是持仓和浮盈，期初持仓标「期初」；小计是毛盈亏，不含手续费',
         context: 'tooltip',
       })}
       width={760}

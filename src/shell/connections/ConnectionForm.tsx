@@ -398,16 +398,16 @@ export function ConnectionForm({
   const guideSteps =
     provider === 'okx'
       ? [
-          t`登录 OKX，打开「API 管理」，新建一把。练手就先切到「模拟交易」再建。`,
+          t`登录 OKX，在「API 管理」新建一把；练手先切到「模拟交易」`,
           t`权限勾「读取」；要下单再勾「交易」。提现不用勾。`,
-          t`自己设一个 Passphrase 并记下来，OKX 不会再显示。`,
-          t`把建好后显示的那段整段复制，回来点「粘贴自动填」。`,
+          t`自己设一个 Passphrase 并记下来，OKX 不会再显示`,
+          t`建好后把显示的那段整段复制，回来点「粘贴自动填」`,
         ]
       : provider === 'binance'
         ? [
-            t`登录币安，打开「API 管理」，新建一把，类型选「系统生成（HMAC）」。练手就先切到「模拟交易」再建。`,
+            t`登录币安，在「API 管理」新建并选「系统生成（HMAC）」；练手先切模拟交易再建`,
             t`「读取」默认就勾着；要下单再勾「现货」和「合约」。提现不用勾。`,
-            t`Secret Key 只显示这一次：把 API Key 和 Secret Key 分别复制过来。`,
+            t`Secret Key 只显示一次：分别复制 API Key 和 Secret Key 过来`,
           ]
         : null
   const help = info.help && <p className="k-help">{info.help()}</p>
@@ -449,8 +449,8 @@ export function ConnectionForm({
           </div>
           <p className="k-help">
             {bitApi === 'securities'
-              ? t`美股实时行情。账户、持仓和订单只读，不可下单。`
-              : t`账户、持仓和订单只读，不可下单。行情需另接数据源，可单独配置 Alpaca。`}
+              ? t`美股实时行情；账户、持仓和订单只读，不可下单`
+              : t`账户、持仓和订单只读，不可下单；行情可另配 Alpaca`}
           </p>
         </>
       )}
@@ -467,13 +467,13 @@ export function ConnectionForm({
           {pasteMiss !== null && (
             <p className="kc-okx-note is-warn" role="alert">
               {pasteMiss === 'denied'
-                ? t`读不到剪贴板：点一下「API Key」框，按 Ctrl+V 贴进去，会自动拆开。`
-                : t`剪贴板里没认出 Key：到 OKX 把建好后显示的那段（apikey、secretkey）整段复制再点。`}
+                ? t`读不到剪贴板：点「API Key」框，按 Ctrl+V`
+                : t`没认出 Key：把 OKX 建好后显示的那段整段复制再点`}
             </p>
           )}
           {pasteResult !== null && (
             <p className="kc-okx-note is-ok" role="status">
-              {t`填好了 API Key 和 Secret，还差 Passphrase。`}
+              {t`API Key 和 Secret 已填，还差 Passphrase`}
             </p>
           )}
         </div>
@@ -489,7 +489,7 @@ export function ConnectionForm({
       )}
       {pasteResult?.canWithdraw && (
         <p className="kc-okx-note is-warn" role="alert">
-          {t`这把密钥带提现权限，泄露后能把钱转走：到 OKX 把提现关掉。`}
+          {t`这把密钥能提现，泄露后钱会被转走：到 OKX 关掉提现`}
         </p>
       )}
       {pasteResult?.canTrade === false && (
@@ -529,7 +529,7 @@ export function ConnectionForm({
         </Checkbox>
       )}
       {canDemo && info.envRequired && env === 'demo' && (
-        <p className="kc-okx-note is-warn">{t`只有 QMT 里登着模拟账户才勾：登着真账户却勾了，会下真单。`}</p>
+        <p className="kc-okx-note is-warn">{t`仅 QMT 登模拟账户才勾：登真账户误勾会下真单`}</p>
       )}
       {fieldError('env')}
       {editing && !localPath && (
@@ -539,12 +539,12 @@ export function ConnectionForm({
       )}
       {duplicate && (
         <p className="kc-okx-note is-error" role="alert">
-          {t`已经有一个本地通达信连接了：在它的「设置」里改路径就行。`}
+          {t`已有本地通达信连接，在它的「设置」里改路径`}
         </p>
       )}
       {cannotStore && (
         <p className="kc-okx-note is-error" role="alert">
-          {t`网页版存不了 API Key：密钥要交给本机服务加密保存。请用桌面版打开 KATANA。`}
+          {t`网页版不能存 API Key，请用桌面版`}
         </p>
       )}
       {vaultDown !== null && (
@@ -557,7 +557,7 @@ export function ConnectionForm({
       )}
       {error && info.process && onPaper && (
         <div className="kc-conn-line">
-          <p className="kc-conn-note">{t`只想练手不用引擎：开一个本机模拟账户，马上能下单。`}</p>
+          <p className="kc-conn-note">{t`练手不用引擎：开一个本机模拟账户就能下单`}</p>
           <Button type="button" size="sm" onClick={onPaper}>{t`改开本机模拟`}</Button>
         </div>
       )}

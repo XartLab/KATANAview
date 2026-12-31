@@ -177,7 +177,7 @@ export function alpacaAdapter(options: AlpacaOptions): SourceAdapter {
     all.depthHistory = unsupported(
       /*i18n*/ {
         id: 'service.alpaca.noDepthHistory',
-        message: 'Alpaca 的股票行情没有深度，也没有盘口历史（股票 L2 另议）',
+        message: 'Alpaca 的股票行情没有深度，也没有盘口历史',
       },
     )
     all.volumeAtPrice = unsupported(
