@@ -10,6 +10,7 @@ import type { StrategyRun } from '../kit/order/strategy-runs'
 import { focusChartTrade } from '../kit/order/trade-focus'
 import { tradeBook } from './tester-model'
 import { useExitLabel } from './use-exit-labels'
+import { hoverProps } from '../../ui/hover-props'
 
 type Cell = {
   value: string | number | null
@@ -52,12 +53,12 @@ function SortedTable({
     [rows, sort],
   )
   return (
-    <div className="kc-tester-grid" onPointerLeave={() => hover?.()}>
+    <div className="kc-tester-grid">
       <table>
         <caption>
           {name} · {rows.length}
         </caption>
-        <thead onPointerEnter={() => hover?.()}>
+        <thead>
           <tr>
             {headers.map((h, i) => (
               <th
@@ -82,7 +83,10 @@ function SortedTable({
               key={trade?.id ?? i}
               aria-selected={trade ? trade === selected : undefined}
               tabIndex={trade && pick ? 0 : undefined}
-              onPointerEnter={() => hover?.(trade)}
+              {...hoverProps(
+                () => hover?.(trade),
+                () => hover?.(),
+              )}
               onClick={() => trade && pick?.(trade)}
               onKeyDown={(e) => {
                 if (trade && e.key === 'Enter') pick?.(trade)

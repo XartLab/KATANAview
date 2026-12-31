@@ -2,6 +2,7 @@
 import { useLingui } from '@lingui/react/macro'
 import { useId, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { Segmented } from '../../ui/Segmented'
+import { hoverProps } from '../../ui/hover-props'
 import { isLabelBoard } from '@katanaview/market/cn-label-boards'
 import { cnAmountText, formatValue } from '../format'
 import {
@@ -222,8 +223,10 @@ export function MoneyShiftView(props: MoneyShiftProps) {
         {...shared}
         title={label}
         aria-pressed={node.name === picked}
-        onPointerEnter={() => setHover(node.id)}
-        onPointerLeave={() => setHover(null)}
+        {...hoverProps(
+          () => setHover(node.id),
+          () => setHover(null),
+        )}
         onClick={() => props.onPick?.(node.name === picked ? '' : node.name, left ? 'outflow' : 'inflow')}
       >
         {body}

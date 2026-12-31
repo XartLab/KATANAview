@@ -42,6 +42,7 @@ import { createViewWindow, type ViewWindow } from './view-window'
 import type { DataSource } from '../../connections/sources/source-types'
 import { finCellText, finTip, finTipMissing } from './fin-columns'
 import { SourcedNumberCard } from '../../ui/SourcedNumberCard'
+import { hoverProps } from '../../ui/hover-props'
 import type { FinReadingKey } from '@katanaview/market/cn-fin-reading'
 import { RemoveSectionDialog } from './RemoveSectionDialog'
 import type { DailyView } from './use-daily-prepare'
@@ -1321,13 +1322,15 @@ export function WatchlistTable({
                 role="gridcell"
                 className={classes}
                 data-fin={columnId}
-                onPointerEnter={(event) => {
-                  if (event.pointerType !== 'touch')
-                    finLater({ ref: row.ref, column: columnId, keyboard: false }, finOpen ? 0 : HOVER_OPEN_MS)
-                }}
-                onPointerLeave={(event) => {
-                  if (event.pointerType !== 'touch') finLater(null, HOVER_CLOSE_MS)
-                }}
+                {...hoverProps(
+                  (event) => {
+                    if (event.pointerType !== 'touch')
+                      finLater({ ref: row.ref, column: columnId, keyboard: false }, finOpen ? 0 : HOVER_OPEN_MS)
+                  },
+                  (event) => {
+                    if (event.pointerType !== 'touch') finLater(null, HOVER_CLOSE_MS)
+                  },
+                )}
               >
                 {active ? <PopoverAnchor asChild>{value}</PopoverAnchor> : value}
               </div>

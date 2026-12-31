@@ -7,6 +7,7 @@ import { useDisplayZone } from '../../time/use-display-zone'
 import { PanelHostContext } from '../kit/host'
 import { orderCheckName } from './run-center-model'
 import { rejectPoint } from './watch-model'
+import { hoverProps } from '../../ui/hover-props'
 
 /**
  * 最近被网关拒的引擎下单（#1490）：哪个实例、拦在哪一道检查、原因；服务给的，新的在前，没有就不画。
@@ -34,7 +35,7 @@ export function RejectedOrders({ rejects, linkId }: { rejects: EngineOrderReject
       {!linkId && (
         <p className="kc-run-note-inline">{t`把运行中心和一张图表联动、打开十字线同步后，悬停一条就能在图上看到那一刻。`}</p>
       )}
-      <ul className="kc-run-rejects" aria-label={t`被拒的下单`} onPointerLeave={() => point(null)}>
+      <ul className="kc-run-rejects" aria-label={t`被拒的下单`}>
         {rejects.map((reject) => {
           const place = reject.instrumentId
           const where =
@@ -44,7 +45,10 @@ export function RejectedOrders({ rejects, linkId }: { rejects: EngineOrderReject
               key={`${reject.at}-${reject.clientOrderId}`}
               tabIndex={0}
               className="kc-run-reject"
-              onPointerEnter={() => point(reject)}
+              {...hoverProps(
+                () => point(reject),
+                () => point(null),
+              )}
               onFocus={() => point(reject)}
               onBlur={() => point(null)}
               onKeyDown={(event) => event.key === 'Escape' && point(null)}

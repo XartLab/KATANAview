@@ -158,6 +158,8 @@ function ToastHost({ controller }: { controller: ConsoleController }) {
     }
   }, [])
   const sweep = useEffectEvent(() => {
+    // 关掉的那条带着焦点一起没了，浏览器不报失焦：看焦点实际还在不在提示里。
+    if (pause.current.focused && !document.activeElement?.closest('.kc-toasts')) set('focused', false)
     const durationMs = pausedAt.current === null ? prefs.toastSeconds * 1000 : Infinity
     // 收起的同时把它从队列里拿掉，下一轮不会再算到它。
     for (const id of toastsToClose(queue.current, Date.now(), { max: prefs.toastMax, durationMs })) {
