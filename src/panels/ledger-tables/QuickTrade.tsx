@@ -5,6 +5,7 @@ import { dec, formatQty, parseDec } from '@katanaview/ledger'
 import { Button } from '../../ui/Button'
 import { TextInput } from '../../ui/TextInput'
 import { usePanelHost } from '../kit/host'
+import { ConfirmOrder } from '../kit/order/ConfirmOrder'
 import { closeBlocked, noSellableNote, useSpotSellable } from './spot-sellable'
 import { requestPositionAction } from './position-action'
 import type { PanelContext } from '../kit/types'
@@ -38,7 +39,19 @@ export function QuickTrade({
   // 现货、股票不能卖空：能开空的品种与别的账户是 null
   const sellable = useSpotSellable(trading.account?.id, symbol)
   const { account, ready, placeable } = trading
-  if (!account) return null
+  const { confirming } = trading
+  // 确认框跟着下单按钮走：交易条（TradeBar）能收起，放那里收着时就看不见。
+  const confirm = confirming && (
+    <ConfirmOrder
+      side={confirming.side}
+      title={confirming.title}
+      lines={confirming.lines}
+      {...('bulk' in confirming ? { description: confirming.description, confirmLabel: confirming.confirmLabel } : {})}
+      onClose={trading.dismiss}
+      onConfirm={trading.confirm}
+    />
+  )
+  if (!account) return confirm
   const held =
     host.execution.positions(account.id).find((row) => row.instrument === symbol && !dec(row.qty).isZero()) ?? null
   const scope = { accountId: account.id, instrument: symbol }
@@ -118,6 +131,7 @@ export function QuickTrade({
           {more.label}
         </Button>
       )}
+      {confirm}
     </div>
   )
 }

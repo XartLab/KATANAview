@@ -51,6 +51,8 @@ const ISOLATED = [
   // 两个确认框测试对 ConsoleDialog 的渲染方式不同，不能共享模块缓存。
   'src/panels/run-center/run-center-instances.test.tsx',
   'src/panels/run-center/attention.test.tsx',
+  // 替换了 ConfirmOrder：别的文件先加载过真的确认框时 mock 不生效。
+  'src/panels/order-book/BookTrade.test.tsx',
   // 订单报告（#3628）自己替换 ConsoleDialog：同一 worker 里别的文件先加载过换了样子的对话框时，标题渲染不出来。
   'src/agent/order-report.test.tsx',
   // Agent 的品种搜索与 K 线（#3105）vi.mock 了 service-sources 换成模拟行情的链路：gate.test 先在共用 worker 里加载了真模块时 mock 不生效（本机实测同跑两条红）。
