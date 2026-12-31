@@ -7,6 +7,7 @@ import { openPanel, SIM1 } from '../support'
 import { runA11yTree } from './a11y-tree'
 import { runInterruptCheck } from './interrupt-check'
 import { runKeyboardWalk } from './keyboard-walk'
+import { runStyleCost } from './style-cost'
 import { runDelayedSkeletonAndLayoutShift } from './skeleton-layout-shift'
 import {
   isCheckEnabled,
@@ -428,6 +429,18 @@ for (const item of items) {
             failedCount: intr.failedCount,
             notMeasuredCount: intr.notMeasuredCount,
             note: intr.note,
+          })
+        }
+        if (isCheckEnabled(enabledChecks, 'style-cost')) {
+          const sc = await runStyleCost(page, { within: '#pane' })
+          note(sc.summary.findings)
+          recordMetric({
+            check: sc.summary.check,
+            status: sc.summary.status,
+            checked: sc.summary.checked,
+            failedCount: sc.summary.failedCount,
+            notMeasuredCount: sc.summary.notMeasuredCount,
+            note: sc.summary.note,
           })
         }
         if (isCheckEnabled(enabledChecks, 'dead-buttons')) {
