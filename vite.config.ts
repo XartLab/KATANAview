@@ -140,6 +140,9 @@ export default defineConfig({
   worker: { format: 'es', plugins: () => [lingui({ macroTransform: true }), messageClassesPlugin()] },
   test: {
     environment: 'node',
+    // 共用模块的 worker 里垃圾攒着不回收：不设上限时单进程堆涨到 2.3 GB，设 1.5 GB 回收得勤，测试结果和耗时不变
+    // （2026-12-31 4 核实测：全量总峰值 8.6 GB → 6.2 GB，708 s → 674 s）。1 GB 会有 worker 堆满退出，别再往下压。
+    execArgv: ['--max-old-space-size=1536'],
     // KatanaUI 0.8.0 的 use-type-to-search 导入了不带扩展名的 ./ime，交给 Vite 和浏览器构建共用解析规则。
     server: { deps: { inline: ['@katana-ui/react'] } },
     // CI 上另写一份 JUnit（junit-reports/ 已在 .gitignore），自托管 runner 的 ci-pool 靠它认出每条单测的红绿与偶发失败。
