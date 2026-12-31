@@ -57,6 +57,15 @@ describe('panel-sweep keyboard-walk（真浏览器坏/好夹具）', () => {
     expect(fixed.findings).toEqual([])
   })
 
+  it('外面的框在 :focus-within 时变亮算有指示；外框不变仍然红', async () => {
+    const page = (rule: string) => `
+      <style>input { outline: none; border: 0; } .box { border: 1px solid #333; padding: 4px; } ${rule}</style>
+      <div id="pane"><div class="box"><input aria-label="搜索" /></div></div>`
+    const rules = async (rule: string) => (await runOnHtml(page(rule))).findings.map((f) => f.rule)
+    expect(await rules('.box:focus-within { border-color: #999; }')).toEqual([])
+    expect(await rules('')).toContain('keyboard-no-focus-indicator')
+  })
+
   it('焦点顺序逆着阅读方向：CSS order 倒排会红，按阅读顺序排列后转绿', async () => {
     const baseStyle = `
       <style>

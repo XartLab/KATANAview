@@ -1,1 +1,6 @@
-[]
+[
+  {
+    "key": "keyboard-trap|CodeEditor.kc-editor-area",
+    "reason": "代码编辑器里 Tab 是缩进（CodeMirror 的 indentWithTab），按 Esc 后再按 Tab 就能离开"
+  }
+]

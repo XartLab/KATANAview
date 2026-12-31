@@ -173,6 +173,8 @@ function prepareWalk({ within, interactive }: { within: string; interactive: str
   const targets: WalkTarget[] = state.targets.map((el, index) => {
     const box = el.getBoundingClientRect()
     state.rest.set(el, look(el))
+    for (const box of [el.parentElement, el.parentElement?.parentElement])
+      if (box && box.id !== 'pane' && !state.rest.has(box)) state.rest.set(box, look(box))
     return {
       index,
       selector: selectorOf(el),
@@ -221,6 +223,14 @@ function readStop(): WalkStop {
     if (now.border !== rest.border) found.push('border')
     if (now.background !== rest.background) found.push('background')
     if (now.text !== rest.text) found.push('text')
+    // 输入框常由外面的框亮起来（:focus-within），往上看两层。
+    for (const box of [active.parentElement, active.parentElement?.parentElement]) {
+      const before = box && box !== document.body && state.rest.get(box)
+      if (!before) continue
+      const after = state.look(box)
+      if (after.border !== before.border || after.boxShadow !== before.boxShadow || after.outline !== before.outline)
+        found.push('wrapper')
+    }
     stop.indicator = found.join(', ') || null
   }
   return stop
