@@ -68,7 +68,17 @@ export function loadWorkspaceGraph(repoRoot = REPO) {
       dependents.get(target)?.add(dir)
     }
   }
-  return { dirs, deps, dependents }
+  const rootScriptIncludes = new Set()
+  const rootTsconfigPath = join(repoRoot, 'tsconfig.json')
+  if (existsSync(rootTsconfigPath)) {
+    const rootTsconfig = JSON.parse(readFileSync(rootTsconfigPath, 'utf8'))
+    for (const entry of rootTsconfig.include ?? []) {
+      if (typeof entry === 'string' && entry.startsWith('scripts/')) {
+        rootScriptIncludes.add(entry.replaceAll('\\', '/'))
+      }
+    }
+  }
+  return { dirs, deps, dependents, rootScriptIncludes }
 }
 
 // 根据改动文件列表与工作区依赖图，计算受影响的包集合及是否涉及根应用/脚本 tsconfig。
@@ -105,6 +115,7 @@ export function affectedPackages(files, graph) {
     }
     if (file.startsWith('scripts/')) {
       includeScripts = true
+      if (graph.rootScriptIncludes?.has(file)) includeRoot = true
       continue
     }
     return allResult()

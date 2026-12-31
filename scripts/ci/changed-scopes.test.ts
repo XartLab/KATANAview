@@ -80,6 +80,12 @@ describe('工作区依赖图受影响包闭包（E1）', () => {
       includeRoot: false,
       includeScripts: true,
     })
+    expect(affectedPackages(['scripts/service-handoff-plugin.ts'], graph)).toEqual({
+      all: false,
+      packages: [],
+      includeRoot: true,
+      includeScripts: true,
+    })
   })
 
   it('改全局配置、CI 工作流或改动列表为空时保守退回全量', () => {
