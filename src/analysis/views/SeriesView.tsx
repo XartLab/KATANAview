@@ -105,7 +105,9 @@ export function SeriesView({
         <div className="kc-an-series-plot">
           <span />
           <div className="kc-an-series-empty">
-            <p className="kc-an-table-reason">{reason ? <ReasonText reason={reason} /> : '—'}</p>
+            <p className="kc-an-table-reason">
+              <ReasonText reason={reason} />
+            </p>
           </div>
           <span />
           <div className="kc-an-hist-axis" aria-hidden="true" />

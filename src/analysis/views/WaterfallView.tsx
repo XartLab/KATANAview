@@ -26,7 +26,9 @@ export function WaterfallView({
     return (
       <figure className="kc-an-chart">
         {label && <figcaption className="kc-an-chart-label">{label}</figcaption>}
-        <p className="kc-an-table-reason">{reason ? <ReasonText reason={reason} /> : '—'}</p>
+        <p className="kc-an-table-reason">
+          <ReasonText reason={reason} />
+        </p>
       </figure>
     )
   const levels = bars.flatMap((bar) => [bar.from, bar.to])

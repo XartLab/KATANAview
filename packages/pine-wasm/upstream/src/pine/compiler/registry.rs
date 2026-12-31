@@ -350,7 +350,12 @@ mod tests {
                 }
             }
         }
-        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/pine");
+        let manifest = std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
+        let root = if manifest.join("src/pine").is_dir() {
+            manifest.join("src/pine")
+        } else {
+            manifest.join("upstream/src/pine")
+        };
         let mut files = Vec::new();
         visit(&root, &mut files);
         let mut found = Vec::new();

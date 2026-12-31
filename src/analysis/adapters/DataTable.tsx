@@ -831,7 +831,12 @@ export function DataTable({
     fixed: i === 0 && className !== 'kc-an-grouped',
     align: column.format && column.format !== 'text' ? 'end' : 'start',
   }))
-  if (columns.length === 0) return <p className="kc-an-table-reason">{reason ? <ReasonText reason={reason} /> : '—'}</p>
+  if (columns.length === 0)
+    return (
+      <p className="kc-an-table-reason">
+        <ReasonText reason={reason} />
+      </p>
+    )
   const rowProps = (item: Item): GridRowProps => ({
     ...(focus
       ? {
@@ -905,7 +910,7 @@ export function DataTable({
             />
             {!headOnly && (
               <p className={`kc-an-table-reason${reason ? ' is-unavailable' : ''}`}>
-                {reason ? <ReasonText reason={reason} /> : empty || '—'}
+                {!reason && empty ? empty : <ReasonText reason={reason} />}
               </p>
             )}
           </>

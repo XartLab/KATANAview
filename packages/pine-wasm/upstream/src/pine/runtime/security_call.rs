@@ -1269,7 +1269,15 @@ mod tests {
 
     impl SecurityDataProvider for TestProvider {
         fn candles(&self, key: &SecurityKey) -> Option<Vec<Kline>> {
-            self.candles.get(key).cloned()
+            let span = (key.interval * 1000.0) as i64;
+            self.candles.get(key).map(|bars| {
+                bars.iter()
+                    .map(|b| Kline {
+                        close_time: if span > 0 { b.open_time + span } else { b.close_time },
+                        ..b.clone()
+                    })
+                    .collect()
+            })
         }
     }
 
@@ -1860,9 +1868,18 @@ mod tests {
             None
         }
 
-        fn candles_over(&self, _key: &SecurityKey, chart: ChartSpan) -> Option<Vec<Kline>> {
+        fn candles_over(&self, key: &SecurityKey, chart: ChartSpan) -> Option<Vec<Kline>> {
             self.seen.lock().unwrap().push(chart);
-            Some(vec![bar(60_000, 1.0), bar(75_000, 2.0)])
+            let span = (key.interval * 1000.0) as i64;
+            Some(
+                [bar(60_000, 1.0), bar(75_000, 2.0)]
+                    .into_iter()
+                    .map(|b| Kline {
+                        close_time: if span > 0 { b.open_time + span } else { b.close_time },
+                        ..b
+                    })
+                    .collect(),
+            )
         }
     }
 

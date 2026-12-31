@@ -98,7 +98,12 @@ export function FeedView({
     scope,
     '.is-opened',
   )
-  if (rows.length === 0) return <p className="kc-an-table-reason">{reason ? <ReasonText reason={reason} /> : '—'}</p>
+  if (rows.length === 0)
+    return (
+      <p className="kc-an-table-reason">
+        <ReasonText reason={reason} />
+      </p>
+    )
   return (
     <ol className={`kc-an-feed${fields.source ? ' has-source' : ''}`} ref={scope}>
       {missing.length > 0 && <li className="kc-an-feed-missing">{t`${missing.join(t`、`)}暂时没取到`}</li>}

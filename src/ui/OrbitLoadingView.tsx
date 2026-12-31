@@ -4,7 +4,10 @@ import type { ComponentProps } from 'react'
 import { LoadingOrbit } from './LoadingOrbit'
 import { useLoadingTexts } from './loading-texts'
 
-export function LoadingView({ header, ...props }: Omit<ComponentProps<typeof LoadingViewBase>, 'texts' | 'labels'>) {
+export function OrbitLoadingView({
+  header,
+  ...props
+}: Omit<ComponentProps<typeof LoadingViewBase>, 'texts' | 'labels'>) {
   const labels = useLoadingTexts()
   return (
     <LoadingViewBase
