@@ -16,7 +16,9 @@ import {
   instrumentScope,
   sameStrategyPositions,
   routeEligibility,
-  scenarioCash,
+  transferTrial,
+  transferCandidates,
+  type StrategyChecks,
   transferPreview,
   type TransferSource,
   type projectLimit,
@@ -72,29 +74,24 @@ export function PortfolioLimitCheck({
     ),
   ]
   const ref = symbols.includes(wanted) ? wanted : symbols[0]
-  const transfer = <TransferCalculator sources={sources} risk={risk} picked={picked} codes={codes} />
+  const specs = engineSpecIndex(input.specs.values())
+  const currency = ref ? (engineTerms(ref, directory, specs)?.quote ?? null) : null
+  const candidates = transferCandidates(sources.filter((s) => active.has(s.account.id)))
+  const model = useTransfer(candidates, risk, picked, currency)
   if (!ref)
     return (
       <>
-        {transfer}
+        <TransferCalculator model={model} codes={codes} />
         <div className="kc-cost-note">{t`没有持仓、在途委托或已登记的模拟策略品种`}</div>
       </>
     )
-  const specs = engineSpecIndex(input.specs.values())
-  const currency = engineTerms(ref, directory, specs)?.quote ?? null
   const change = { currency, notional, loss }
   const category = input.classOf(ref) ?? directory?.get(ref)?.category ?? null
   const rows = accounts.map((account) => {
     const scope = instrumentScope(account, instances, ref, category)
     const projections = accountProjections(account, risk.get(account.id), change)
     const match = scope.paper ? scope.paperMatch : scope.linked.length ? scope.selected.length > 0 : null
-    const source = sources.find((s) => s.account.id === account.id && s.currency === currency)
-    const route = routeEligibility(source, match, gate(account), risk.get(account.id), notional)
-    const cash = source ? scenarioCash(source, risk.get(account.id)) : null
-    return { account, scope, projections, match, route, cash } as const
-  })
-
-  const items = rows.flatMap(({ account, scope, projections, match }) => {
+    const checks: StrategyChecks[] = []
     const entries = projections.map(({ limit, result, enforced }) => ({
       account,
       owner: enforced ? t`网关执行` : t`仅监测`,
@@ -113,6 +110,7 @@ export function PortfolioLimitCheck({
         sameStrategyPositions(owned, i.positions, i.rawQuantitySymbols)
       const gross = quote && !unknown && exact ? (allocatedNotional(owned, input.specs, quote)?.gross ?? null) : null
       const { order, position, drawdown } = instanceProjections(i, change, quote, gross)
+      checks.push({ order, position, drawdown, limits: i.limits })
       const row = { account, owner: i.id, unit: quote ?? '—' }
       entries.push(
         { ...row, label: t`单笔名义`, cap: i.limits?.maxNotional ?? '—', result: order },
@@ -126,9 +124,19 @@ export function PortfolioLimitCheck({
         },
       )
     }
-    return entries
+    const context = { match, gate: gate(account), risk: risk.get(account.id), checks }
+    const source = candidates.find((s) => s.account.id === account.id && s.currency === currency)
+    const adjusted =
+      model.steps.find((s) => s.phase === model.phase && s.account.id === account.id && s.currency === currency) ??
+      source
+    const trial = adjusted ? transferTrial(adjusted, change, context) : null
+    const route = trial?.route ?? routeEligibility(undefined, match, context.gate, context.risk, notional)
+    return { account, scope, match, context, route, cash: trial?.cash, gap: trial?.gap, entries } as const
   })
+  const items = rows.flatMap((r) => r.entries.map((e) => ({ ...e, gap: e.unit === currency ? r.gap : null })))
   const routeText = {
+    strategy: t`策略名义超限`,
+    drawdown: t`触及回撤线`,
     gate: t`通道不可用`,
     outside: t`范围外`,
     unknown: t`范围待核`,
@@ -229,7 +237,22 @@ export function PortfolioLimitCheck({
           },
         ]}
       />
-      {transfer}
+      <TransferCalculator
+        model={model}
+        codes={codes}
+        link={(step) => {
+          const context = rows.find((r) => r.account.id === step.account.id)?.context
+          const trial = context && transferTrial(step, change, context)
+          return trial
+            ? {
+                route: routeText[trial.route],
+                notional: trial.notional?.toFixed(),
+                gap: trial.gap?.toFixed(),
+                drawdown: trial.drawdown?.toFixed(),
+              }
+            : null
+        }}
+      />
       {!items.length ? (
         <div className="kc-cost-note">{t`当前账户未报告适用限额`}</div>
       ) : (
@@ -247,6 +270,7 @@ export function PortfolioLimitCheck({
             { id: 'after', label: t`试算后`, width: 114, cell: (r) => r.result?.after.toFixed() ?? '—' },
             { id: 'cap', label: t`上限`, width: 110, cell: (r) => r.cap },
             { id: 'remaining', label: t`余量`, width: 112, cell: (r) => r.result?.remaining.toFixed() ?? '—' },
+            { id: 'shortfall', label: t`名义缺口`, width: 115, cell: (r) => r.gap?.toFixed() ?? '—' },
           ]}
         />
       )}
@@ -254,22 +278,18 @@ export function PortfolioLimitCheck({
   )
 }
 
-function TransferCalculator({
-  sources,
-  risk,
-  picked,
-  codes,
-}: { sources: TransferSource[] } & Pick<Props, 'risk' | 'picked' | 'codes'>) {
-  const { t } = useLingui()
+function useTransfer(sources: TransferSource[], risk: Props['risk'], picked: string, quote: string | null) {
+  const [phase, setPhase] = useState('before')
   const [open, setOpen] = useState(false)
   const [unit, setUnit] = useState('')
   const [sender, setSender] = useState('')
   const [target, setTarget] = useState('')
-  const [amount, setAmount] = useState('')
+  const [entered, setEntered] = useState<{ key: string; amount: string }>({ key: '', amount: '' })
   const units = [...new Set(sources.map((s) => s.currency))]
   const currency = units.includes(unit)
     ? unit
-    : (units.find((u) => sources.filter((s) => s.currency === u && s.balance).length > 1) ??
+    : (units.find((u) => u === quote && sources.filter((s) => s.currency === u).length > 1) ??
+      units.find((u) => sources.filter((s) => s.currency === u && s.balance).length > 1) ??
       sources.find((s) => s.account.id === picked)?.currency ??
       units[0])
   const same = sources.filter((s) => s.currency === currency)
@@ -280,7 +300,66 @@ function TransferCalculator({
     same[0]
   const others = same.filter((s) => s.account.id !== from?.account.id)
   const to = others.find((s) => s.account.id === target) ?? others.find((s) => s.balance) ?? others[0]
-  const result = from && to ? transferPreview(from, to, amount, risk) : null
+  const key = JSON.stringify([currency, from?.account.id, to?.account.id])
+  const amount = key === entered.key ? entered.amount : ''
+  const setAmount = (next: string) => {
+    setEntered({ key, amount: next })
+    setPhase('before')
+  }
+  const result = open && from && to ? transferPreview(from, to, amount, risk) : null
+  const steps = result?.reason === null ? result.steps : []
+  return {
+    open,
+    setOpen,
+    phase,
+    setPhase,
+    units,
+    currency,
+    setUnit,
+    from,
+    to,
+    same,
+    others,
+    setSender,
+    setTarget,
+    amount,
+    setAmount,
+    result,
+    steps,
+    quote,
+  }
+}
+
+type TransferLink = (s: TransferSource) => { route: string; notional?: string; gap?: string; drawdown?: string } | null
+function TransferCalculator({
+  model,
+  codes,
+  link,
+}: {
+  model: ReturnType<typeof useTransfer>
+  codes: Props['codes']
+  link?: TransferLink
+}) {
+  const { t } = useLingui()
+  const {
+    open,
+    setOpen,
+    phase,
+    setPhase,
+    units,
+    currency,
+    setUnit,
+    from,
+    to,
+    same,
+    others,
+    setSender,
+    setTarget,
+    amount,
+    setAmount,
+    result,
+    quote,
+  } = model
   const option = ({ account }: TransferSource) =>
     [account.id, (codes.get(account.id) ?? '') + ' · ' + account.name] as const
   const messages = {
@@ -293,7 +372,14 @@ function TransferCalculator({
   return (
     <>
       <div className="kc-cost-chips">
-        <Button size="sm" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <Button
+          size="sm"
+          aria-expanded={open}
+          onClick={() => {
+            setOpen(!open)
+            setPhase('before')
+          }}
+        >
           {open ? t`收起调拨试算` : t`模拟资金调拨`}
         </Button>
         {open && (
@@ -362,9 +448,23 @@ function TransferCalculator({
         ) : (
           <>
             <div className="kc-cost-note">{t`在途只冻结转出端，到账才增加转入端可用。现金试算额度取可用与有效总敞口剩余额度的较小值，不含杠杆和授信。`}</div>
+            {link && currency === quote ? (
+              <div className="kc-cost-chips">
+                <Select
+                  label={t`调拨联动阶段`}
+                  width={104}
+                  value={phase}
+                  options={Object.entries(phases)}
+                  onValue={setPhase}
+                />
+                <span>{t`按所选阶段核对现金。调拨不计入盈亏，回撤余量取涉及策略的最小值。`}</span>
+              </div>
+            ) : (
+              <div className="kc-cost-note">{t`调拨币种与试算品种未匹配，仅核对原币资金`}</div>
+            )}
             <ListTable
               label={t`模拟调拨资金变化`}
-              rows={result.steps}
+              rows={result.steps.map((s) => ({ ...s, trial: link?.(s) }))}
               rowId={(r) => r.phase + '-' + r.account.id}
               columns={[
                 { id: 'phase', label: t`阶段`, width: 85, cell: (r) => phases[r.phase] },
@@ -379,6 +479,10 @@ function TransferCalculator({
                 { id: 'free', label: t`可用`, width: 119, cell: (r) => r.balance.available.toFixed() },
                 { id: 'locked', label: t`冻结`, width: 119, cell: (r) => r.balance.frozen?.toFixed() ?? '—' },
                 { id: 'cap', label: t`现金试算额度`, width: 143, cell: (r) => r.capacity?.toFixed() ?? '—' },
+                { id: 'route', label: t`路由资格`, width: 130, cell: (r) => r.trial?.route ?? '—' },
+                { id: 'notional', label: t`试算名义`, width: 111, cell: (r) => r.trial?.notional ?? '—' },
+                { id: 'gap', label: t`名义缺口`, width: 111, cell: (r) => r.trial?.gap ?? '—' },
+                { id: 'drawdown', label: t`回撤余量`, width: 111, cell: (r) => r.trial?.drawdown ?? '—' },
               ]}
             />
           </>

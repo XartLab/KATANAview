@@ -6,7 +6,7 @@ import { dec, type Account, type BookInput, type InstrumentSpec, type PositionRo
 import { bookOverview, usdRates } from '../../ledger-tables/book-overview'
 import { strategyLots } from '../../ledger-tables/strategy-lots'
 import { UNKNOWN_OWNER, type Owner } from '../../ledger-tables/attribution'
-import { exposureLeaves, portfolioExposure, type ExposureBy } from './portfolio-exposure'
+import { exposureLeaves, portfolioExposure, portfolioStress, type ExposureBy } from './portfolio-exposure'
 
 const BTC = 'BTCUSDT-PERP.OKX'
 const SPOT = 'BTCUSDT.BINANCE'
@@ -277,4 +277,95 @@ it('估值与归属缺口逐笔标明依据，汇率恢复后只移除汇率缺�
     read(mixed, 'currency', '1', undefined, { usdCny: fx }).groups.find((g) => g.name === 'CNY')?.members[0].issues
   expect(stockGap()).toEqual(['rate'])
   expect(stockGap(5)).toEqual([])
+})
+
+const simulated = 'BTCUSDT-PERP.SIM'
+const stressSpecs = new Map(specs)
+stressSpecs.set(simulated, spec(simulated, 'linear', 'USDT', '2'))
+const stressRates = usdRates({
+  currencies: ['CNY', 'USDT', 'BTC'],
+  accounts: [],
+  spot: new Map([
+    ['USDT', '0.8'],
+    ['BTC', '100'],
+  ]),
+  quotes: new Map([['USDCNY.FX', { last: 8 }]]),
+})
+
+function stressLeaves(rows: PositionRow[]) {
+  const positions = rows.map((row) => {
+    const avgPrice = row.instrument === simulated ? '80' : '100'
+    const lots = row.lots.map((lot) => ({ ...lot, price: avgPrice, qty: dec(lot.qty).abs().toFixed() }))
+    return { ...row, avgPrice, lots }
+  })
+  return exposureLeaves(
+    {
+      accounts: [account('a', 'paper'), account('b', 'sim')],
+      positions,
+      liveOrders: [],
+      specs: stressSpecs,
+      prices: new Map(positions.map((p) => [p.instrument, '100'])),
+      classOf: (ref) => (ref === STOCK ? 'stocks' : 'crypto'),
+    },
+    'sim',
+  )
+}
+
+it('价格和汇率共同冲击时，A 股、现货与模拟空头按持仓、同名账户和资产重分组可核对，合约不按本金计汇损', () => {
+  const rows = stressLeaves([position('a', STOCK, '100'), position('a', SPOT, '1'), position('b', simulated, '-3')])
+  for (const by of ['position', 'account', 'asset'] as const) {
+    const report = portfolioStress(rows, stressSpecs, stressRates, { by, unit: 'USD', pricePct: -20, fxPct: 10 })!
+    expect(report.missing).toBe(0)
+    expect(report.groups).toHaveLength(by === 'position' ? 3 : 2)
+    // CNY: 100 × 100 → 8,000；USDT: 现货 100 → 80，模拟空头浮亏 120 → 0。
+    expect(report.total?.price.toFixed()).toBe('170')
+    expect(report.total?.fx.toFixed()).toBe('-106.4')
+    expect(report.total?.loss.toFixed()).toBe('63.6')
+    expect(report.groups.reduce((sum, g) => sum.plus(g.result!.loss), dec('0')).toFixed()).toBe('63.6')
+    const hedge = report.groups.find((g) => g.members.some((m) => m.leaf.instrument === simulated))!
+    expect(hedge.result?.loss.toFixed()).toBe(by === 'asset' ? '-86.4' : '-96')
+    if (by === 'position') expect(hedge.result?.fx.toFixed()).toBe('0')
+  }
+})
+
+it('反向合约空头按张数、面值和倒数价算基础币，再按压力后的结算币汇率折算，不能把美元面值当浮盈', () => {
+  const rows = stressLeaves([position('b', INVERSE, '-3')])
+  const params = { by: 'position' as const, pricePct: -20, fxPct: -20, unit: 'USD' }
+  const usd = portfolioStress(rows, stressSpecs, stressRates, params)!
+  // -3 × 100 × (1/100 - 1/80) = +0.75 BTC。展示币为 BTC 时没有额外汇率变化。
+  expect(usd.total?.price.toFixed()).toBe('-75')
+  expect(usd.total?.fx.toFixed()).toBe('15')
+  expect(usd.total?.loss.toFixed()).toBe('-60')
+  expect(portfolioStress(rows, stressSpecs, new Map(), { ...params, unit: 'BTC' })!.total?.loss.toFixed()).toBe('-0.75')
+  expect(portfolioStress(rows, stressSpecs, new Map(), params)!.groups[0].members[0].issue).toBe('rate')
+})
+
+it('缺价、缺汇率、未知乘数或失效持仓会暂停所属分组和总额，保留其他账户的有效贡献', () => {
+  const rows = stressLeaves([position('a', STOCK, '100'), position('a', SPOT, '1'), position('b', simulated, '-3')])
+  const params = { by: 'account' as const, pricePct: -20, fxPct: 0, unit: 'USD' }
+  const rates = new Map(stressRates)
+  rates.delete('CNY')
+  const partial = portfolioStress(
+    rows.map((leaf) => (leaf.instrument === SPOT ? { ...leaf, mark: null } : leaf)),
+    stressSpecs,
+    rates,
+    params,
+  )!
+  expect(partial.missing).toBe(2)
+  expect(partial.total).toBeNull()
+  expect(partial.groups.find((g) => g.key === 'b')?.result?.loss.toFixed()).toBe('-96')
+  const stopped = partial.groups.find((g) => g.key === 'a')!
+  expect(stopped.result).toBeNull()
+  expect(stopped.members.map((m) => m.issue)).toEqual(expect.arrayContaining(['price', 'rate']))
+  const broken = new Map(stressSpecs)
+  broken.set(simulated, spec(simulated, 'linear', 'USDT', '0'))
+  const blocked = portfolioStress(
+    rows.map((leaf) => (leaf.instrument === SPOT ? { ...leaf, stoppedAt: 1 } : leaf)),
+    broken,
+    stressRates,
+    params,
+  )!
+  expect(blocked.missing).toBe(2)
+  expect(blocked.groups.every((g) => !g.result)).toBe(true)
+  expect(portfolioStress(rows, stressSpecs, stressRates, { ...params, pricePct: -100 })).toBeNull()
 })

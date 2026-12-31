@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import type { Fee, Trip, InstrumentKind } from '@katanaview/ledger'
+import type { Fee, Trip, InstrumentKind, SliceRun } from '@katanaview/ledger'
 import type { RulerLine } from '../risk/drawdown-ruler'
 import type {
   EngineInstance,
@@ -14,6 +14,8 @@ import type { TraceParams } from '../../ledger-tables/OrderTraceDialog'
 export type BoardOrder = EngineOrder & {
   executionMethod?: CostFill['method']
   twapIntervalMs?: number
+  /** 仅来自同一实例、同一账户的本机母单。场所 TWAP 的平均每笔量不能当作固定切片计划。 */
+  localTwap?: { source: 'paper' | 'replay'; run: SliceRun; replayAt?: number }
   ledgerId?: string
   parentLedgerId?: string
   amended?: boolean

@@ -116,6 +116,7 @@ msgid "买一"
 msgstr "Bid"
 
 #: src/panels/order-book/PaperRoute.tsx
+#: src/panels/order-book/RouteReceipts.tsx
 msgid "买入"
 msgstr "Buy"
 
@@ -189,6 +190,10 @@ msgstr "Inside spread"
 msgid "价格"
 msgstr "Price"
 
+#: src/panels/order-book/RouteReceipts.tsx
+msgid "价格多付"
+msgstr ""
+
 #: src/panels/order-book/spec.tsx
 msgid "低于买一"
 msgstr "Below best bid"
@@ -216,6 +221,10 @@ msgstr ""
 
 #: src/panels/order-book/PaperRoute.tsx
 msgid "兑换目标"
+msgstr ""
+
+#: src/panels/order-book/RouteReceipts.tsx
+msgid "全部回报"
 msgstr ""
 
 #: src/panels/order-book/spec.tsx
@@ -308,6 +317,7 @@ msgid "卖一"
 msgstr "Ask"
 
 #: src/panels/order-book/PaperRoute.tsx
+#: src/panels/order-book/RouteReceipts.tsx
 msgid "卖出"
 msgstr "Sell"
 
@@ -323,7 +333,7 @@ msgstr "Asks"
 msgid "卖盘颜色"
 msgstr "Ask color"
 
-#: src/panels/order-book/PaperRoute.tsx
+#: src/panels/order-book/RouteReceipts.tsx
 msgid "历史路由回报"
 msgstr ""
 
@@ -385,6 +395,7 @@ msgid "含费报价"
 msgstr ""
 
 #: src/panels/order-book/PaperRoute.tsx
+#: src/panels/order-book/RouteReceipts.tsx
 msgid "品种"
 msgstr "Instrument"
 
@@ -409,6 +420,7 @@ msgid "固定中线，分开滚动买卖盘"
 msgstr "Pin the center line and scroll each side separately"
 
 #: src/panels/order-book/PaperRoute.tsx
+#: src/panels/order-book/RouteReceipts.tsx
 msgid "场所"
 msgstr "Exchange"
 
@@ -432,6 +444,10 @@ msgstr "Large order highlight threshold"
 msgid "失衡"
 msgstr "Imbalance"
 
+#: src/panels/order-book/RouteReceipts.tsx
+msgid "委托号"
+msgstr "Order ID"
+
 #: src/panels/order-book/BookSettings.tsx
 msgid "完整"
 msgstr "Full"
@@ -440,7 +456,7 @@ msgstr "Full"
 msgid "实收"
 msgstr ""
 
-#: src/panels/order-book/PaperRoute.tsx
+#: src/panels/order-book/RouteReceipts.tsx
 msgid "实收费用"
 msgstr ""
 
@@ -462,6 +478,10 @@ msgstr "Side by side"
 
 #: src/panels/order-book/SpotCross.tsx
 msgid "已换部分汇率"
+msgstr ""
+
+#: src/panels/order-book/RouteReceipts.tsx
+msgid "已核平"
 msgstr ""
 
 #: src/panels/order-book/OrderBookBody.tsx
@@ -533,7 +553,7 @@ msgstr "Trades and interactions"
 msgid "成交与交易"
 msgstr "Trades and order entry"
 
-#: src/panels/order-book/PaperRoute.tsx
+#: src/panels/order-book/RouteReceipts.tsx
 msgid "成交价"
 msgstr "Fill price"
 
@@ -545,11 +565,19 @@ msgstr "Trade retention period"
 msgid "成交分布"
 msgstr "Volume profile"
 
+#: src/panels/order-book/RouteReceipts.tsx
+msgid "成交号"
+msgstr "Trade ID"
+
+#: src/panels/order-book/RouteReceipts.tsx
+msgid "成交归属不符"
+msgstr ""
+
 #: src/panels/order-book/spec.tsx
 msgid "成交笔数"
 msgstr "Trade count"
 
-#: src/panels/order-book/PaperRoute.tsx
+#: src/panels/order-book/RouteReceipts.tsx
 #: src/panels/order-book/spec.tsx
 msgid "成交量"
 msgstr "Volume"
@@ -558,12 +586,28 @@ msgstr "Volume"
 msgid "手续费"
 msgstr "Fee"
 
+#: src/panels/order-book/RouteReceipts.tsx
+msgid "报价"
+msgstr ""
+
+#: src/panels/order-book/RouteReceipts.tsx
+msgid "报价与入账核对"
+msgstr ""
+
 #: src/panels/order-book/spec.tsx
 msgid "报价字号"
 msgstr "Quote font size"
 
 #: src/panels/order-book/PaperRoute.tsx
 msgid "报价已失效，请重新询价"
+msgstr ""
+
+#: src/panels/order-book/RouteReceipts.tsx
+msgid "报价费用 / 实收"
+msgstr ""
+
+#: src/panels/order-book/RouteReceipts.tsx
+msgid "报价量 / 入账量"
 msgstr ""
 
 #: src/panels/order-book/BookTicker.tsx
@@ -619,7 +663,7 @@ msgstr ""
 msgid "搜索现货"
 msgstr ""
 
-#: src/panels/order-book/PaperRoute.tsx
+#: src/panels/order-book/RouteReceipts.tsx
 msgid "搜索路由号"
 msgstr ""
 
@@ -650,6 +694,10 @@ msgstr "Abbreviate numbers"
 msgid "数量"
 msgstr "Qty"
 
+#: src/panels/order-book/RouteReceipts.tsx
+msgid "数量不符"
+msgstr ""
+
 #: src/panels/order-book/BookSettings.tsx
 #: src/panels/order-book/spec.tsx
 msgid "数量单位"
@@ -672,7 +720,7 @@ msgstr "Disconnected"
 msgid "新增"
 msgstr "Added"
 
-#: src/panels/order-book/PaperRoute.tsx
+#: src/panels/order-book/RouteReceipts.tsx
 #: src/panels/order-book/SpotCross.tsx
 msgid "方向"
 msgstr "Side"
@@ -761,6 +809,10 @@ msgstr "Mark price level"
 msgid "标记显示在侦测列，挂撤、近期成交和时段分布可在列设置里分别打开"
 msgstr "Markers appear in the detection column. Enable pulling and stacking, recent trades and session profile separately in column settings."
 
+#: src/panels/order-book/RouteReceipts.tsx
+msgid "核对"
+msgstr ""
+
 #: src/panels/order-book/SpotCross.tsx
 msgid "档数"
 msgstr ""
@@ -806,7 +858,7 @@ msgstr "Order count per level, order age, largest order and queue position"
 msgid "每段假设费用"
 msgstr ""
 
-#: src/panels/order-book/PaperRoute.tsx
+#: src/panels/order-book/RouteReceipts.tsx
 msgid "没有匹配的路由"
 msgstr ""
 
@@ -932,6 +984,10 @@ msgstr "Waiting"
 msgid "等待两边盘口"
 msgstr ""
 
+#: src/panels/order-book/RouteReceipts.tsx
+msgid "等待成交回报"
+msgstr ""
+
 #: src/panels/order-book/BookSettings.tsx
 msgid "紧凑"
 msgstr "Compact"
@@ -950,6 +1006,10 @@ msgstr "Classic"
 
 #: src/panels/order-book/PaperRoute.tsx
 msgid "结余"
+msgstr ""
+
+#: src/panels/order-book/RouteReceipts.tsx
+msgid "缺原报价或委托号，仅列已收回报"
 msgstr ""
 
 #: src/panels/order-book/OrderBookBody.tsx
@@ -1040,6 +1100,14 @@ msgstr "Fee rate"
 msgid "费用"
 msgstr "Fees"
 
+#: src/panels/order-book/RouteReceipts.tsx
+msgid "费用多付"
+msgstr ""
+
+#: src/panels/order-book/RouteReceipts.tsx
+msgid "费用币种不符"
+msgstr ""
+
 #: src/panels/order-book/BookTicker.tsx
 msgid "资金费率"
 msgstr "Funding rate"
@@ -1048,7 +1116,7 @@ msgstr "Funding rate"
 msgid "足迹"
 msgstr "Footprint"
 
-#: src/panels/order-book/PaperRoute.tsx
+#: src/panels/order-book/RouteReceipts.tsx
 msgid "路由成交回报"
 msgstr ""
 
@@ -1089,7 +1157,7 @@ msgstr "Pick an instrument to see its order book"
 msgid "选择品种"
 msgstr "Select instrument"
 
-#: src/panels/order-book/PaperRoute.tsx
+#: src/panels/order-book/RouteReceipts.tsx
 msgid "选择路由"
 msgstr ""
 
@@ -1113,6 +1181,14 @@ msgstr "Reset volume profile"
 #: src/panels/order-book/BookSettings.tsx
 msgid "金额"
 msgstr "Amount"
+
+#: src/panels/order-book/RouteReceipts.tsx
+msgid "金额不符"
+msgstr ""
+
+#: src/panels/order-book/RouteReceipts.tsx
+msgid "金额按报价币计，负数为节省"
+msgstr ""
 
 #: src/panels/order-book/spec.tsx
 msgid "链接价格轴"

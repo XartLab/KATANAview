@@ -22,6 +22,7 @@ import {
 } from './execution-monitor'
 import { costParts, leafKeys, orderWindow, printsInWindow, type WindowSpec } from './interval-cost'
 import { childTimeline, latencyDistribution } from './execution-latency'
+import { sliceAudit, childPacing } from './slice-audit'
 import { ordersInWindow, marketBreakdown, turnover, volumeBins } from './market-breakdown'
 import type { BoardOrder } from './types'
 
@@ -140,6 +141,103 @@ it('多级拆单的最近回报、逐子单提交间隔和各段耗时用原回�
     { row: rows[2], gap: null, at: null, ack: null },
   ])
 })
+const localRun = {
+  method: { kind: 'twap', timeInterval: '1', szLimit: '2', pxLimit: '100' } as const,
+  startedAt: 1000,
+  endsAt: 4000,
+  completed: [{ no: 1, qty: '2', filledQty: '2', openedAt: 1100, price: '99', open: false }],
+  piece: { no: 2, qty: '2', filledQty: '1', openedAt: 2350, price: '100', open: true },
+}
+function localOrder(patch: Partial<BoardOrder> = {}) {
+  return order('local', {
+    quantity: '5',
+    filledQty: '3',
+    twapIntervalMs: 1000,
+    localTwap: { source: 'paper', run: localRun },
+    ...patch,
+  })
+}
+
+it('分时母单用存档计划核对尾片、实际间隔、偏移、累计成交和到期未见回报', () => {
+  const [row] = executionRows([localOrder()], 3500, 500)
+  expect(sliceAudit(row, 3500)).toMatchObject({
+    plan: { count: 3, size: '2', tail: '1', interval: 1000 },
+    timed: 2,
+    due: 3,
+    pending: 1,
+    next: 3000,
+    delay: 500,
+    recorded: '3',
+    archivedGaps: 0,
+    open: 2,
+    stalled: true,
+    conflict: false,
+    reports: [
+      { at: 1100, target: 1000, delay: 100, gap: null, gapDelta: null },
+      { at: 2350, target: 2000, delay: 350, gap: 1250, gapDelta: 250 },
+    ],
+  })
+  const [finished] = executionRows([localOrder({ orderStatus: 'CANCELED', endTime: 2499 })], 9000, 500)
+  expect(sliceAudit(finished, 9000)).toMatchObject({
+    due: 2,
+    pending: 0,
+    next: null,
+    open: null,
+    delay: null,
+    stalled: false,
+  })
+})
+
+it('回放只看回放时刻；旧档缺号不判漏发，缺固定计划也不借成交量推算', () => {
+  const run = { ...localRun, completed: [] }
+  const [old] = executionRows([localOrder({ localTwap: { source: 'replay', run, replayAt: 2500 } })], 100000, 200)
+  expect(sliceAudit(old, 100000)).toMatchObject({
+    timed: 1,
+    archivedGaps: 1,
+    due: 2,
+    pending: 0,
+    stalled: false,
+    recorded: '1',
+    reports: [{ gap: null, gapDelta: null, missingBefore: 1 }],
+  })
+  const [unknown] = executionRows(
+    [localOrder({ localTwap: { source: 'replay', run: { ...run, endsAt: undefined } } })],
+    100000,
+    200,
+  )
+  expect(sliceAudit(unknown, 100000)).toMatchObject({
+    plan: null,
+    pending: null,
+    next: null,
+    due: null,
+    interval: 1000,
+  })
+  const [venue] = executionRows([localOrder({ localTwap: undefined })], 100000, 200)
+  expect(sliceAudit(venue, 100000)).toBeNull()
+})
+
+it('重复片号或母单已成不符时不发布分片汇总，不以超出一个间隔为漏片证据', () => {
+  const bad = { ...localRun, piece: { ...localRun.piece, no: 1 } }
+  const rows = executionRows([localOrder({ localTwap: { source: 'paper', run: bad } })], 3000, 50)
+  expect(sliceAudit(rows[0], 3000)).toMatchObject({ conflict: true, recorded: null, pending: null })
+  expect(sliceAudit(executionRows([localOrder({ filledQty: '2' })], 3000, 50)[0], 3000)).toMatchObject({
+    conflict: true,
+    recorded: null,
+    pending: null,
+  })
+  const family = executionRows(
+    [
+      order('p', { twapIntervalMs: 1000 }),
+      order('x', { parentClientId: 'p', submittedAt: 1000 }),
+      order('missing', { parentClientId: 'p', submittedAt: undefined }),
+      order('y', { parentClientId: 'p', submittedAt: 5000 }),
+    ],
+    5500,
+    null,
+  )
+  expect(childPacing(childTimeline(family, family[0], []))).toEqual({ sent: 2, missingTime: 1, delayed: 1, stalled: 0 })
+})
+
 it('台账和外部回报同时给出不同母单时，子单不计入任何母单', () => {
   const rows = executionRows(
     [order('p', { ledgerId: 'P' }), order('other'), order('x', { parentClientId: 'other', parentLedgerId: 'P' })],

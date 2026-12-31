@@ -129,14 +129,13 @@ export function planRoute(input: Input, markets: Market[], id: string, time: num
     (a, b) => (buy ? 1 : -1) * (a.net.comparedTo(b.net) || a.price.comparedTo(b.price) || 0) || a.index - b.index,
   )
   // 同一帧、同一费用和额度重算各场所独立报价，只有相同成交量才可比较成本。
-  const allocate = (only?: number) => {
+  const allocate = (depth = levels) => {
     const wallets = room.map((r) => ({ ...r }))
     const legs: PaperRouteQuote['legs'] = []
     let left = requested,
       fees = ZERO,
       total = ZERO
-    for (const { market, price, amount, net, index } of levels) {
-      if (only !== undefined && only !== index) continue
+    for (const { market, price, amount, net, index } of depth) {
       if (left.isZero()) break
       const { account, spec, rates } = market
       const wallet = wallets[index]!
@@ -164,12 +163,27 @@ export function planRoute(input: Input, markets: Market[], id: string, time: num
     a.filled.gt(b.filled) || (a.filled.eq(b.filled) && (buy ? a.total.lt(b.total) : a.total.gt(b.total)))
   const best = venues
     .map((row, index) => {
-      const plan = allocate(index)
+      const plan = allocate(levels.filter((l) => l.index === index))
       row.alone = { qty: canon(plan.filled), average: plan.filled.gt(0) ? canon(plan.total.div(plan.filled)) : null }
       return { ...plan, account: row.account }
     })
     .reduce((a, b) => (better(b, a) ? b : a))
-  const pooled = input.singleVenue || venues.length === 1 ? best : allocate()
+  const single = input.singleVenue || venues.length === 1
+  let pooled = single ? best : allocate()
+  // 先扫便宜的小手数可能把尾量卡在另一场所的最小手数以下。逐个保留整手场所，再用费后最优档补足。
+  if (
+    !single &&
+    pooled.left.gt(0) &&
+    markets.some(({ spec }) => !dec(spec.qtyStep!).eq(first.qtyStep!) || dec(spec.minQty ?? '0').gt(spec.qtyStep!))
+  ) {
+    for (const index of venues.keys()) {
+      const alternate = allocate([
+        ...levels.filter((l) => l.index === index),
+        ...levels.filter((l) => l.index !== index),
+      ])
+      if (better(alternate, pooled)) pooled = alternate
+    }
+  }
   // 不同最小委托量可能使逐档贪心剩下零头，优先选能多成交的单场所方案。
   const { filled, left, fees, total, legs } = better(best, pooled) ? best : pooled
   for (const leg of legs) {

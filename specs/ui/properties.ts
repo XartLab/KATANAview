@@ -57,8 +57,7 @@ const entry = extract(({ document, window }) => {
       ? '.kc-gate-actions button:first-child'
       : '.kc-gate-actions button:last-child'
   else if (symbol === 'SIM3' && !route) selector = '[data-action="paper-route"]'
-  else if (symbol === 'SIM3' && !ready)
-    selector = '[data-paper-route] .kc-book-tools:has([name="route-quantity"]) + .kc-book-tools button'
+  else if (symbol === 'SIM3' && !ready) selector = '[data-paper-route] [data-action="route-quote"]'
   else if (symbol === 'TALOS' && !analytics) {
     const core = document.querySelector('[data-instance="cn-core"]')
     selector =

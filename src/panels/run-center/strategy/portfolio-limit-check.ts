@@ -132,6 +132,28 @@ type CashBalance = { available: Dec; frozen: Dec | null }
 export type TransferSource = { account: Account; currency: string; balance: CashBalance | null }
 const simulated = (a: Account) => a.archivedAt === null && (a.source === 'sim' || a.source === 'paper')
 
+// 与账户连接的 provider:uid:env 绑定，不能把同名实盘、已断线或身份缺失的通道纳入场景。
+function mapped(account: Account) {
+  if (!simulated(account) || !account.id || account.venue?.link === 'disconnected' || account.venue?.mismatch.length)
+    return false
+  if (account.source === 'paper') return !!account.paper && !account.external
+  const identity = account.external
+  if (
+    !identity?.provider ||
+    !identity.ref.startsWith(identity.provider + ':') ||
+    !identity.ref.endsWith(':demo') ||
+    identity.ref.length <= identity.provider.length + 6
+  )
+    return false
+  return identity.provider === 'engine' || account.venue?.link === 'connected'
+}
+export function transferCandidates(sources: readonly TransferSource[]) {
+  const counts = new Map<string, number>()
+  const key = (s: TransferSource) => JSON.stringify([s.account.external?.ref ?? s.account.id, s.currency])
+  for (const s of sources) if (mapped(s.account)) counts.set(key(s), (counts.get(key(s)) ?? 0) + 1)
+  return sources.filter((s) => mapped(s.account) && s.balance && s.currency && counts.get(key(s)) === 1)
+}
+
 // 只读已扣除冻结的原币可用，不能从总权益、初始资金、保证金杠杆或折算合计倒推。
 export function transferSources(
   accounts: readonly Account[],
@@ -155,7 +177,7 @@ export function transferSources(
         return { available, frozen: locked }
       }
       const read = () => {
-        if (venue?.link === 'disconnected' || venue?.mismatch.length) return null
+        if (!mapped(account)) return null
         if (account.source === 'paper') {
           const m = margins.get(account.id)
           return m?.accountId === account.id &&
@@ -207,8 +229,8 @@ export function transferPreview(
 ) {
   const amount = parseDec(value)
   if (
-    !simulated(from.account) ||
-    !simulated(to.account) ||
+    !mapped(from.account) ||
+    !mapped(to.account) ||
     from.account.id === to.account.id ||
     !from.currency ||
     from.currency !== to.currency ||
@@ -246,7 +268,7 @@ export function routeEligibility(
 ) {
   if (!connected) return 'gate'
   if (match !== true) return match === false ? 'outside' : 'unknown'
-  if (!source || !simulated(source.account) || !source.balance) return 'funds'
+  if (!source || !mapped(source.account) || !source.balance) return 'funds'
   if (!risk || risk.accountId !== source.account.id || risk.status !== 'ok' || risk.lock || risk.evaluation.incomplete)
     return 'risk'
   const value = parseDec(notional)
@@ -255,4 +277,60 @@ export function routeEligibility(
   if (cap === null) return 'risk'
   if (value.gt(cap)) return value.gt(source.balance.available) ? 'short' : 'limit'
   return 'candidate'
+}
+
+type Projection = ReturnType<typeof projectLimit>
+export type StrategyChecks = {
+  order: Projection
+  position: Projection
+  drawdown: Projection
+  limits: ScenarioInstance['limits']
+}
+
+// 调拨只改变现金可覆盖量。原单金额、日亏和回撤均沿用同一次试算，不能把入金抵作盈利或减少已用风险。
+export function transferTrial(
+  source: TransferSource,
+  change: Change,
+  context: { match: boolean | null; gate: boolean; risk?: AccountRiskView; checks: readonly StrategyChecks[] },
+) {
+  if (!mapped(source.account) || !source.balance || !change.currency || source.currency !== change.currency) return null
+  const { risk, checks } = context
+  const cash = scenarioCash(source, risk)
+  const notional = parseDec(change.notional)
+  const gap = notional?.gte(0) && cash ? (notional.gt(cash) ? notional.minus(cash) : ZERO) : null
+  const reported = checks.flatMap(({ drawdown }) => (drawdown ? [drawdown.remaining] : []))
+  const drawdown =
+    reported.length && checks.every((s) => !s.limits?.drawdownStop || s.drawdown)
+      ? reported.reduce((a, b) => (a.lt(b) ? a : b))
+      : null
+  const route = routeEligibility(source, context.match, context.gate, risk, change.notional)
+  const status = () => {
+    if (route !== 'candidate') return route
+    if (!risk?.enforced || !parseDec(change.loss)?.gte(0)) return 'risk'
+    if (
+      risk.evaluation.statuses.some(
+        (s) => s.limit.accountId === source.account.id && s.limit.action !== 'notify' && s.level === 'breached',
+      )
+    )
+      return 'risk'
+    if (
+      accountProjections(source.account, risk, change).some(
+        (p) => p.limit.action !== 'notify' && p.limit.kind === 'dailyLoss' && p.result?.state !== 'under',
+      )
+    )
+      return 'risk'
+    for (const s of checks) {
+      if (
+        !s.limits ||
+        (s.limits.maxNotional && !s.order) ||
+        (s.limits.maxPositionNotional && !s.position) ||
+        (s.limits.drawdownStop && !s.drawdown)
+      )
+        return 'risk'
+      if (s.drawdown && s.drawdown.state !== 'under') return 'drawdown'
+      if (s.order?.state === 'over' || s.position?.state === 'over') return 'strategy'
+    }
+    return route
+  }
+  return { cash, notional, gap, drawdown, route: status() } as const
 }

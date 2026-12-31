@@ -11,6 +11,8 @@ import {
   sameStrategyPositions,
   routeEligibility,
   transferPreview,
+  transferTrial,
+  transferCandidates,
   transferSources,
 } from './portfolio-limit-check'
 
@@ -239,4 +241,87 @@ it('模拟路由逐户核对市场、通道、风控状态和现金额度，额�
   expect(routeEligibility(sender, null, true, risk, '1')).toBe('unknown')
   expect(routeEligibility(receiver, true, true, risk, '1')).toBe('risk')
   expect(routeEligibility(undefined, true, true, risk, '1')).toBe('funds')
+})
+
+it('调拨按阶段改变原币现金和路由缺口，入账不抵消策略回撤、不提高名义上限', () => {
+  const target = {
+    ...sender,
+    account: { ...sender.account, id: 'c' },
+    balance: { available: dec('2'), frozen: dec('0') },
+  }
+  const other = { ...risk, accountId: 'c', limits: [], evaluation: { ...risk.evaluation, statuses: [] } }
+  const risks = new Map([
+    ['a', risk],
+    ['c', other],
+  ])
+  const preview = transferPreview(sender, target, '20.3', risks)
+  if (preview.reason !== null) throw new Error(preview.reason)
+  const proposal = { ...change, loss: '2' }
+  const limits = { maxNotional: '10', maxPositionNotional: '50', drawdownStop: '15' }
+  const check = {
+    limits,
+    order: projectLimit('0', '10', '10'),
+    position: projectLimit('40', '10', '50'),
+    drawdown: projectLimit('10', '2', '15'),
+  }
+  const context = { match: true, gate: true, checks: [check] }
+  const scenarios = preview.steps.map((s) => transferTrial(s, proposal, { ...context, risk: risks.get(s.account.id) }))
+  expect(scenarios.map((s) => [s?.route, s?.cash?.toFixed(), s?.gap?.toFixed()])).toEqual([
+    ['candidate', '10', '0'],
+    ['short', '2', '8'],
+    ['short', '5', '5'],
+    ['short', '2', '8'],
+    ['short', '5', '5'],
+    ['candidate', '22.3', '0'],
+  ])
+  expect(scenarios.every((s) => s?.drawdown?.eq(3) && s.notional?.eq(10))).toBe(true)
+  expect(transferTrial(target, { ...proposal, currency: 'USD' }, { ...context, risk: other })).toBeNull()
+})
+
+it('到账解不了通道锁、市场范围、账户风控、策略仓位和回撤限制，原始报价不被降额', () => {
+  const target = {
+    ...sender,
+    account: { ...sender.account, id: 'b' },
+    balance: { available: dec('0'), frozen: dec('0') },
+  }
+  const preview = transferPreview(sender, target, '18', new Map())
+  if (preview.reason !== null) throw new Error(preview.reason)
+  const settled = preview.steps[5]
+  const linked = { ...risk, accountId: 'b', limits: [], evaluation: { ...risk.evaluation, statuses: [] } }
+  const proposal = { ...change, loss: '2' }
+  const context = { match: true, gate: true, risk: linked, checks: [] }
+  expect(transferTrial(settled, proposal, { ...context, gate: false })?.route).toBe('gate')
+  expect(transferTrial(settled, proposal, { ...context, match: false })?.route).toBe('outside')
+  expect(transferTrial(settled, proposal, { ...context, risk: { ...linked, enforced: false } })?.route).toBe('risk')
+  expect(transferTrial(settled, proposal, { ...context, risk: { ...linked, status: 'unreadable' } })?.route).toBe(
+    'risk',
+  )
+  const checks = {
+    limits: { maxNotional: '10', maxPositionNotional: '50', drawdownStop: '15' },
+    order: projectLimit('0', '10', '10'),
+    position: projectLimit('41', '10', '50'),
+    drawdown: projectLimit('10', '2', '15'),
+  }
+  expect(transferTrial(settled, proposal, { ...context, checks: [checks] })?.route).toBe('strategy')
+  expect(
+    transferTrial(settled, proposal, {
+      ...context,
+      checks: [{ ...checks, position: projectLimit('40', '10', '50'), drawdown: projectLimit('13', '2', '15') }],
+    })?.route,
+  ).toBe('drawdown')
+  expect(transferTrial(settled, proposal, { ...context, checks: [{ ...checks, drawdown: null }] })?.route).toBe('risk')
+  expect(transferTrial(sender, change, { ...context, risk })?.route).toBe('risk')
+})
+
+it('未映射、实盘绑定及重复映射的余额均不能成为调拨选项', () => {
+  const unmapped = { ...receiver, account: { ...account, id: 'unmapped' } }
+  const wrongEnv = {
+    ...receiver,
+    account: { ...receiver.account, id: 'wrong-env', external: { provider: 'engine', ref: 'engine:123:live' } },
+  }
+  const duplicate = { ...receiver, account: { ...receiver.account, id: 'other-copy' } }
+  expect(transferCandidates([sender, receiver, unmapped, wrongEnv])).toEqual([sender, receiver])
+  expect(transferCandidates([sender, receiver, duplicate])).toEqual([sender])
+  expect(transferPreview(sender, unmapped, '1', new Map()).reason).toBe('scope')
+  expect(transferPreview(sender, wrongEnv, '1', new Map()).reason).toBe('scope')
 })

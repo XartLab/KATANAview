@@ -13,8 +13,9 @@ import { SearchSelect } from '../../ui/SearchSelect'
 import { useNow } from '../../ui/use-now'
 import { usePanelHost } from '../kit/host'
 import { ListTable } from '../kit/table/ListTable'
-import { readAccounts, readOrders, readTrades } from '../ledger-tables/ledger-view'
+import { readAccounts } from '../ledger-tables/ledger-view'
 import { useLedgerRead } from '../ledger-tables/use-ledger'
+import { RouteReceipts, type SubmittedRoute } from './RouteReceipts'
 import { spotPair } from './spot-cross'
 import type { Source } from './use-book'
 
@@ -32,8 +33,6 @@ export function PaperRoute({ main, online }: { main: Source; online: boolean }) 
   )
   const accounts = wallets.filter((a) => a.name.startsWith(prefix) || added.includes(a.id))
   const optional = wallets.filter((a) => !accounts.includes(a))
-  const orderRows = useLedgerRead(readOrders)
-  const trades = useLedgerRead(readTrades)
   const connected = useSelector(execution.store, (state) => state.connected)
   const locked = useSelector(execution.store, (state) => state.locked)
   const now = useNow(250, main.source.now)
@@ -50,7 +49,7 @@ export function PaperRoute({ main, online }: { main: Source; online: boolean }) 
   const [quote, setQuote] = useState<PaperRouteQuote>()
   const [message, setMessage] = useState('')
   const [busy, setBusy] = useState(false)
-  const [last, setLast] = useState<string>()
+  const [submitted, setSubmitted] = useState(() => new Map<string, SubmittedRoute>())
   const [singleVenue, setSingleVenue] = useState(false)
   const [requireFull, setRequireFull] = useState(false)
   const [minimum, setMinimum] = useState('')
@@ -119,23 +118,13 @@ export function PaperRoute({ main, online }: { main: Source; online: boolean }) 
     try {
       const result = await execution.fillRoute(ticket)
       if (result.ok) {
-        setLast(ticket.id)
+        setSubmitted((previous) => new Map(previous).set(ticket.id, { ticket, ids: result.ids ?? [] }))
         setMessage(t`模拟成交已记入台账`)
       } else setMessage(result.message)
     } finally {
       setBusy(false)
     }
   }
-  const active = new Set(accounts.map((a) => a.id))
-  const recent = orderRows.filter(
-    (row) => active.has(row.accountId) && row.comment.startsWith('SOR ') && row.instrument === instrument.ref,
-  )
-  const history = [...new Set(recent.map((r) => r.comment.slice(4)))]
-  const reference = last && history.includes(last) ? last : history[0]
-  const orders = new Set(
-    orderRows.filter((row) => active.has(row.accountId) && row.comment === 'SOR ' + reference).map((r) => r.id),
-  )
-  const receipts = trades.filter((row) => row.orderId && orders.has(row.orderId))
   const seconds = quote ? Math.max(0, Math.ceil((quote.expires - now) / 1000)) : 0
   return (
     <section
@@ -300,6 +289,7 @@ export function PaperRoute({ main, online }: { main: Source; online: boolean }) 
         />
         <Button
           size="sm"
+          data-action="route-quote"
           onClick={request}
           disabled={!available || !venues.length || !amount.trim() || (mode === 'convert' && !target)}
         >{t`获取可执行报价`}</Button>
@@ -437,40 +427,12 @@ export function PaperRoute({ main, online }: { main: Source; online: boolean }) 
           )}
         </>
       )}
-      {history.length > 1 && (
-        <div className="kc-book-tools">
-          <SearchSelect
-            label={t`历史路由回报`}
-            value={reference ?? null}
-            onValue={setLast}
-            options={history.map((id) => ({ id, text: id }))}
-            placeholder={t`选择路由`}
-            searchPlaceholder={t`搜索路由号`}
-            empty={t`没有匹配的路由`}
-            width={250}
-          />
-        </div>
-      )}
-      {!!receipts.length && (
-        <ListTable
-          label={t`路由成交回报`}
-          rows={receipts}
-          rowId={(r) => r.id}
-          columns={[
-            { id: 'account', label: t`场所`, width: 120, cell: (r) => label(r.accountId) },
-            { id: 'instrument', label: t`品种`, width: 140, cell: (r) => r.instrument },
-            { id: 'side', label: t`方向`, width: 60, cell: (r) => (r.side === 'buy' ? t`买入` : t`卖出`) },
-            { id: 'price', label: t`成交价`, width: 80, cell: (r) => r.price },
-            { id: 'qty', label: t`成交量`, width: 75, cell: (r) => r.qty },
-            {
-              id: 'fee',
-              label: t`实收费用`,
-              width: 110,
-              cell: (r) => r.fees.map((f) => display(f.amount) + ' ' + f.currency).join(' + ') || '0',
-            },
-          ]}
-        />
-      )}
+      <RouteReceipts
+        key={submitted.size}
+        instrument={instrument.ref}
+        accounts={new Map(accounts.map((a) => [a.id, a.name]))}
+        submitted={submitted}
+      />
     </section>
   )
 }

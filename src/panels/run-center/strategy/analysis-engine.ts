@@ -292,6 +292,15 @@ export function engineInstances(
         const seconds = parseDec(twap.timeInterval)
         const ms = seconds?.times(1000).toNumber()
         if (ms !== undefined && Number.isSafeInteger(ms) && ms > 0) order.twapIntervalMs = ms
+        const account = matches[0]
+        if (
+          source?.slice &&
+          !account?.external &&
+          (account?.source === 'paper' || account?.source === 'replay') &&
+          parseDec(source.qty)?.eq(order.quantity)
+        ) {
+          order.localTwap = { source: account.source, run: source.slice, replayAt: account.replay?.lastTime }
+        }
       }
       if (!source) return { ...order, ledgerId, executionMethod }
       const events = source.events ?? []

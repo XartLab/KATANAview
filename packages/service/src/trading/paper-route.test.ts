@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vite-plus/test'
-import { dec, ZERO, type InstrumentInput } from '@katanaview/ledger'
+import { dec, ZERO, paperRouteCheck, type InstrumentInput } from '@katanaview/ledger'
 import { TRADING_OPS, type PaperRouteResult } from '@katanaview/market/wire/trading'
 import { cid, cleanup, connectTrading, ORIGIN, lane, snapshot, start, T0 } from './test-support.ts'
 import { planRoute } from './paper-route.ts'
@@ -128,6 +128,57 @@ describe('标准盘口路由', () => {
         comparison: { account: 'b', saving: '0.9' },
       },
     })
+  })
+
+  it('不同数量步长先给整手留量，不能因为便宜档位先占就误报无法全成', () => {
+    const input = { venues, side: 'buy' as const, qty: '0.9', requireFull: true }
+    const fine = { ...a, spec: { ...a.spec, qtyStep: '0.2' }, book: { ...a.book, asks: [{ price: 99, amount: 0.6 }] } }
+    const coarse = { ...b, spec: { ...b.spec, qtyStep: '0.5', minQty: '0.5' } }
+    const result = planRoute(input, [fine, coarse], 'q', T0)
+    expect(result).toMatchObject({
+      ok: true,
+      quote: { qty: '0.9', unfilled: '0', venues: [{ routed: '0.4' }, { routed: '0.5' }] },
+    })
+    expect(result.ok && result.quote.blocked).toBeUndefined()
+    expect(planRoute({ ...input, singleVenue: true }, [fine, coarse], 'q', T0)).toMatchObject({
+      ok: true,
+      quote: { qty: '0.6', blocked: 'partial' },
+    })
+  })
+
+  it('两段路由按委托号而非成交顺序核对，价格与费用相抵仍需提示，缺量不记节省', () => {
+    const sale = { account: 'a', instrument: 'X', price: '100', qty: '1', fee: '1' }
+    const ticket = {
+      side: 'sell' as const,
+      quote: 'USD',
+      legs: [sale],
+      conversion: { legs: [{ ...sale, instrument: 'Y', qty: '2', price: '45' }] },
+    }
+    const fill = {
+      id: 'f',
+      accountId: 'a',
+      orderId: 'o1',
+      kind: 'fill' as const,
+      deletedAt: null,
+      side: 'sell' as const,
+      instrument: 'X',
+      price: '99.5',
+      qty: '1',
+      fees: [{ kind: 'commission' as const, amount: '0.5', currency: 'USD' }],
+    }
+    const buy = { ...fill, id: 'b', orderId: 'o2', instrument: 'Y', side: 'buy' as const, price: '45' }
+    const ids = ['o1', 'o2']
+    const audit = paperRouteCheck(ticket, ids, [buy, { ...buy, id: 'b2' }, fill])!
+    expect(audit.map((row) => row.issue)).toEqual(['cost', null])
+    expect(audit[0]!.priceCost?.toFixed()).toBe('0.5')
+    expect(audit[0]!.feeCost?.toFixed()).toBe('-0.5')
+    expect(paperRouteCheck(ticket, ids, [buy])?.map((row) => row.issue)).toEqual(['pending', 'quantity'])
+    expect(paperRouteCheck(ticket, ids, [buy])?.[1]?.priceCost).toBeNull()
+    expect(paperRouteCheck(ticket, ids, [{ ...fill, accountId: 'b' }])?.[0]?.issue).toBe('identity')
+    expect(paperRouteCheck(ticket, ids, [{ ...fill, fees: [{ ...fill.fees[0]!, currency: 'CNY' }] }])?.[0]?.issue).toBe(
+      'currency',
+    )
+    expect(paperRouteCheck(ticket, ['o1', 'o1'], [fill])).toBeNull()
   })
 
   it('对外成交请求不能指定成交价格或账户', () => {

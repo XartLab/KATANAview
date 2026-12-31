@@ -1,12 +1,28 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { bookLeaves, dec, parseDec, ZERO, type BookInput, type BookLeaf, type InstrumentSpec } from '@katanaview/ledger'
+import {
+  bookLeaves,
+  dec,
+  parseDec,
+  ZERO,
+  isNotional,
+  pnlCurrency,
+  unrealizedPnl,
+  type BookInput,
+  type BookLeaf,
+  type InstrumentSpec,
+  type Dec,
+} from '@katanaview/ledger'
 import { CATEGORIES, parseSymbolRef } from '@katanaview/market/catalog'
-import { leafValue, scopeOf, type BookOverview, type BookScope } from '../../ledger-tables/book-overview'
+import { leafValue, scopeOf, type BookOverview, type BookScope, type UsdRates } from '../../ledger-tables/book-overview'
 import { ownerKey, UNKNOWN_OWNER } from '../../ledger-tables/attribution'
 import type { strategyLots } from '../../ledger-tables/strategy-lots'
 import { byKey } from './market-breakdown'
 
 export type ExposureBy = 'base' | 'market' | 'instrument' | 'assetClass' | 'currency' | 'strategy'
+
+// 股票同代码不一定是同一标的；币的现货和不同场所的合约按台账登记的基础币合并。
+const baseOf = (leaf: BookLeaf, spec: InstrumentSpec | undefined) =>
+  spec?.kind === 'stock' ? leaf.instrument : spec?.base || leaf.instrument
 
 export const exposureCategory = (id: string | null) => CATEGORIES.find(([key]) => key !== 'all' && key === id)
 
@@ -32,8 +48,7 @@ export function portfolioExposure(
       const spec = specs.get(leaf.instrument)
       const native = leafValue(leaf, spec)
       const market = parseSymbolRef(leaf.instrument).venue?.id ?? ''
-      // 股票同代码不一定是同一标的；币的现货和不同场所的合约按台账登记的基础币合并。
-      const base = spec?.kind === 'stock' ? leaf.instrument : spec?.base || leaf.instrument
+      const base = baseOf(leaf, spec)
       const assetClass = exposureCategory(leaf.assetClass)?.[0] ?? 'unclassified'
       // 按折算前的计价币分组。反向合约用面值的计价币，缺行情时也不拿结算币或账户币替代。
       const sourceCurrency = native?.currency ?? (spec?.kind === 'inverse' ? spec.quote : leaf.currency)
@@ -124,4 +139,104 @@ export function portfolioExposure(
     included,
     totals: included ? { long, short, net, gross: long.minus(short) } : null,
   }
+}
+
+export type StressBy = 'position' | 'account' | 'asset'
+type StressLoss = { price: Dec; fx: Dec; loss: Dec }
+type StressLeg = {
+  leaf: BookLeaf
+  asset: string
+  rate: Dec | null
+  target: Dec | null
+  result: StressLoss | null
+  issue: 'spec' | 'unit' | 'currency' | 'link' | 'stale' | 'mismatch' | 'price' | 'rate' | 'pnl' | null
+}
+
+function stressSum(legs: readonly StressLeg[]): StressLoss | null {
+  if (!legs.length) return null
+  let price = ZERO,
+    fx = ZERO
+  for (const leg of legs) {
+    if (!leg.result) return null
+    price = price.plus(leg.result.price)
+    fx = fx.plus(leg.result.fx)
+  }
+  return { price, fx, loss: price.plus(fx) }
+}
+
+// 同一持仓只重估一次。先在原汇率计价差，再把压力后市值（合约只用浮盈）按新汇率折算。
+// 交叉项只进入汇率贡献。不把账户现金、保证金或已平损益当成持仓的外汇风险。
+export function portfolioStress(
+  leaves: readonly BookLeaf[],
+  specs: ReadonlyMap<string, InstrumentSpec>,
+  rates: UsdRates,
+  { unit, pricePct, fxPct, by }: { unit: string; pricePct: number; fxPct: number; by: StressBy },
+) {
+  if (!unit || !Number.isFinite(pricePct) || !Number.isFinite(fxPct) || pricePct <= -100 || fxPct <= -100) return null
+  const one = dec('1')
+  const priceFactor = one.plus(dec(String(pricePct)).div(100))
+  const fxChange = dec(String(fxPct)).div(100)
+  const usd = (currency: string) => (currency === 'USD' ? one : rates.get(currency)?.usd)
+  const display = usd(unit)
+  const legs = leaves
+    .filter((leaf) => leaf.held)
+    .map((leaf): StressLeg => {
+      const spec = specs.get(leaf.instrument)
+      const asset = baseOf(leaf, spec)
+      const mark = parseDec(leaf.mark)
+      const target = mark?.gt(0) ? mark.times(priceFactor) : null
+      const source = usd(leaf.currency)
+      const domestic = leaf.currency === unit
+      const rate = domestic ? one : source?.gt(0) && display?.gt(0) ? source.div(display) : null
+      const row = { leaf, asset, rate, target }
+      const missing = (issue: NonNullable<StressLeg['issue']>): StressLeg => ({ ...row, result: null, issue })
+      if (!spec) return missing('spec')
+      const qty = parseDec(leaf.qty)
+      if (!qty || qty.isZero() || !parseDec(spec.contractSize)?.gt(0)) return missing('unit')
+      if (!leaf.currency || leaf.currency !== pnlCurrency(spec)) return missing('currency')
+      if (leaf.account.stale) return missing('link')
+      if (leaf.account.mismatch.has(leaf.instrument)) return missing('mismatch')
+      if (leaf.stoppedAt !== null) return missing('stale')
+      if (!target || !leaf.mark) return missing('price')
+      if (!rate?.gt(0)) return missing('rate')
+
+      // 把当下的标记价作为差额起点，复用台账的有符号方向、张数乘数和反向合约倒数价公式。
+      const delta = unrealizedPnl(
+        {
+          qty: leaf.qty,
+          avgPrice: leaf.mark,
+          lots: [
+            {
+              id: leaf.id,
+              direction: qty.gt(0) ? 'long' : 'short',
+              qty: qty.abs().toFixed(),
+              price: leaf.mark,
+              time: 0,
+            },
+          ],
+        },
+        spec,
+        target.toFixed(),
+      )
+      if (!delta) return missing('price')
+      const move = dec(delta.amount)
+      const price = move.times(rate).negated()
+      let fx = ZERO
+      if (!domestic && !fxChange.isZero()) {
+        const contract = isNotional(spec)
+        const current = parseDec(contract ? leaf.openPnl : leaf.mv)
+        if (!current) return missing(contract ? 'pnl' : 'price')
+        fx = current.plus(move).times(rate).times(fxChange).negated()
+      }
+      return { ...row, result: { price, fx, loss: price.plus(fx) }, issue: null }
+    })
+  const groups = byKey(legs, ({ leaf, asset }) =>
+    by === 'position' ? leaf.id : by === 'account' ? leaf.account.id : asset,
+  ).map(([key, members]) => ({ key, members, result: stressSum(members) }))
+  groups.sort((a, b) => {
+    if (!a.result || !b.result) return a.result ? -1 : b.result ? 1 : 0
+    return b.result.loss.comparedTo(a.result.loss) ?? 0
+  })
+  const missing = legs.filter((leg) => !leg.result).length
+  return { groups, total: stressSum(legs), missing, count: legs.length }
 }

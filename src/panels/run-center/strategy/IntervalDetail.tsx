@@ -35,6 +35,7 @@ import {
 } from './interval-cost'
 import { executionPhases } from './limit-cost'
 import { childTimeline } from './execution-latency'
+import { childPacing, sliceAudit } from './slice-audit'
 import { interventionReceipts, type ExecutionRow } from './execution-monitor'
 import { interventionActionName, interventionSourceName, interventionOutcomeName } from '../run-center-model'
 import type { StrategyView } from './types'
@@ -288,12 +289,109 @@ function ParticipationSummary({
   )
 }
 
+function SliceAudit({ row, view }: { row: ExecutionRow; view: StrategyView }) {
+  const { t } = useLingui()
+  const zone = useDisplayZone()
+  const data = sliceAudit(row, view.now)
+  if (!data) return null
+  const { plan, reports, conflict, pending, next, open, interval, timed, archivedGaps, recorded } = data
+  const ms = (n: number | null) => (n === null ? '—' : n + ' ms')
+  return (
+    <details>
+      <summary>
+        {t`分时拆单核对`} · {t`计划片数`} {plan?.count ?? '—'} · {t`挂出回报`} {conflict ? '—' : reports.length}
+      </summary>
+      <div className="kc-cost-note">
+        {row.order.localTwap?.source === 'replay' ? t`回放撮合` : t`模拟撮合`} · {t`计划间隔`} {ms(interval ?? null)}
+        {plan ? (
+          <>
+            {' '}
+            · {t`常规片量`} {plan.size} · {t`尾片量`} {plan.tail} · {t`计划结束`} {formatDateTime(plan.end, zone)}
+          </>
+        ) : (
+          <> · {t`固定计划未能核实，仅列现有分片`}</>
+        )}
+      </div>
+      <div className="kc-cost-note">
+        {t`可核实挂出时刻`} {timed}/{reports.length} · {t`分片已成合计`} {recorded ?? '—'} · {t`母单已成`}{' '}
+        {sizeText(row.filled)} / {sizeText(row.order.quantity)}
+      </div>
+      {conflict ? (
+        <div className="kc-gate-missing">{t`分片序号、数量或时刻与回报冲突，暂停汇总。请按订单追踪核对原始记录。`}</div>
+      ) : (
+        <>
+          {!!archivedGaps && (
+            <div className="kc-cost-note">{t`序号中缺 ${archivedGaps} 片存档，无法据此判断漏发。`}</div>
+          )}
+          <div className="kc-cost-note">
+            {data.due !== null && (
+              <>
+                {t`计划已到期`} {data.due} · {t`到点未见回报`} {pending}
+              </>
+            )}
+            {next !== null && (
+              <>
+                {' '}
+                · {t`下一片计划`} {formatDateTime(next, zone)}
+              </>
+            )}
+            {data.delay !== null && (
+              <>
+                {' '}
+                · {t`已等待`} {ms(data.delay)}
+              </>
+            )}
+            {open !== null && <> · {t`第 ${open} 片仍在场`}</>}
+            {data.stalled && <> · {t`超过未更新时长`}</>}
+            {data.ended && <> · {t`母单已结束`}</>}
+          </div>
+        </>
+      )}
+      {!!reports.length && !conflict && (
+        <div className="kc-exec-scroll">
+          <table aria-label={t`分片发送节奏`}>
+            <thead>
+              <tr>
+                <th>{t`片号`}</th>
+                <th>{t`实际挂出`}</th>
+                <th>{t`挂出间隔`}</th>
+                <th>{t`间隔偏差`}</th>
+                <th>{t`较计划偏移`}</th>
+                <th>{t`已成 / 数量`}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {reports.map(({ piece, at, gap, gapDelta, delay, target }) => (
+                <tr key={piece.no}>
+                  <td>{piece.no}</td>
+                  <td>{at === null ? '—' : formatDateTime(at, zone)}</td>
+                  <td>{ms(gap)}</td>
+                  <td>{ms(gapDelta)}</td>
+                  <td title={target === null ? undefined : formatDateTime(target, zone)}>{ms(delay)}</td>
+                  <td>
+                    {piece.filledQty} / {piece.qty}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {row.order.ledgerId && (
+        <Button size="sm" onClick={() => view.trace({ orderId: row.order.ledgerId! })}>{t`查看原始分片和改价`}</Button>
+      )}
+    </details>
+  )
+}
+
 function ChildAudit({ rows, parent, view }: { rows: ExecutionRow[]; parent: ExecutionRow; view: StrategyView }) {
   const { t } = useLingui()
   const zone = useDisplayZone()
   const basis = useCostBasisLabels()
   const ms = (value: number | null) => (value === null ? '—' : value + ' ms')
   const timeline = childTimeline(rows, parent, view.costFills)
+  const pacing = childPacing(timeline)
+  const interval = parent.order.twapIntervalMs
   const costs = new Map(
     executionList(
       rows,
@@ -304,6 +402,31 @@ function ChildAudit({ rows, parent, view }: { rows: ExecutionRow[]; parent: Exec
   return (
     <details>
       <summary>{t`子单执行核查`}</summary>
+      <div className="kc-cost-note">
+        {interval ? t`计划间隔 ${interval} ms，未提供固定片数` : t`未提供分时计划`}
+        {' · '}
+        {t`子单回报`} {timeline.length} · {t`有提交时间`} {pacing.sent}
+        {pacing.missingTime > 0 && (
+          <>
+            {' '}
+            · {t`缺提交时间`} {pacing.missingTime}
+          </>
+        )}
+        {interval && (
+          <>
+            {' '}
+            · {t`超过计划间隔`} {pacing.delayed}
+          </>
+        )}
+        {pacing.stalled > 0 && (
+          <>
+            {' '}
+            · {t`超过未更新时长`} {pacing.stalled}
+          </>
+        )}
+        {' · '}
+        {t`累计成交`} {sizeText(parent.filled)} / {sizeText(parent.order.quantity)}
+      </div>
       <div className="kc-exec-scroll">
         <table aria-label={t`子单执行核查`}>
           <thead>
@@ -318,6 +441,7 @@ function ChildAudit({ rows, parent, view }: { rows: ExecutionRow[]; parent: Exec
               <th>{t`确认至首成`}</th>
               <th>{t`全成耗时`}</th>
               <th>{t`拒单耗时`}</th>
+              <th>{t`已成 / 数量`}</th>
               <th>{t`余量`}</th>
               <th>{t`回报`}</th>
               <th>{t`基准价`}</th>
@@ -347,6 +471,9 @@ function ChildAudit({ rows, parent, view }: { rows: ExecutionRow[]; parent: Exec
                   <td>{ms(afterAck)}</td>
                   <td>{ms(final)}</td>
                   <td>{ms(reject)}</td>
+                  <td>
+                    {sizeText(row.filled)} / {sizeText(order.quantity)}
+                  </td>
                   <td>{sizeText(row.remaining)}</td>
                   <td>
                     {problem === 'stalled'
@@ -470,6 +597,7 @@ export function IntervalDetail({
 }) {
   const { t } = useLingui()
   const order = row.order
+  const parent = rows.find((r) => r.children.includes(order))
   const [phases, setPhases] = useState(false)
   const request = orderWindow(rows, row)
   const zone = useDisplayZone()
@@ -538,7 +666,18 @@ export function IntervalDetail({
         <Button size="sm" onClick={() => view.trace({ orderId: order.ledgerId! })}>{t`订单追踪`}</Button>
       )}
       {monitor && <OrderInterventions row={row} view={view} monitor={monitor} />}
+      {parent && (
+        <Button size="sm" onClick={() => view.pickOrder(parent.order)}>
+          {t`返回母单`} {parent.order.clientOrderId}
+        </Button>
+      )}
+      {order.localTwap && <SliceAudit row={row} view={view} />}
       {row.children.length > 0 && <ChildAudit rows={rows} parent={row} view={view} />}
+      {!order.localTwap && !row.children.length && order.twapIntervalMs && (
+        <div className="kc-cost-note">
+          {t`计划间隔`} {order.twapIntervalMs} ms · {t`未提供固定片数，暂无子单回报`}
+        </div>
+      )}
       {row.children.map((c) => (
         <Button key={c.clientOrderId} size="sm" onClick={() => view.pickOrder(c)}>
           {c.clientOrderId} · {c.filledQty}/{c.quantity}

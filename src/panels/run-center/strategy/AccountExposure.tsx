@@ -14,6 +14,7 @@ import { strategyLots } from '../../ledger-tables/strategy-lots'
 import { BookNotes } from '../../ledger-tables/BookNotes'
 import { useBookOverview } from '../../ledger-tables/use-book-overview'
 import { PortfolioCurrency } from './PortfolioCurrency'
+import { PortfolioStress } from './PortfolioStress'
 import { venueLabel } from './market-breakdown'
 import { exposureCategory, exposureLeaves, portfolioExposure, type ExposureBy } from './portfolio-exposure'
 
@@ -34,6 +35,7 @@ export function AccountExposure({
   const [defects, setDefects] = useState(false)
   const [picked, setPicked] = useState<string>()
   const [showPnl, setShowPnl] = useState(false)
+  const [showStress, setShowStress] = useState(false)
   const { input, scope, scopes, overviewOf, summaries, ratesOf } = useBookOverview(wanted, by)
   const all = exposureLeaves(input, scope)
   const choices = [...new Map(all.map(({ account }) => [account.id, account])).values()]
@@ -138,6 +140,11 @@ export function AccountExposure({
           {defects ? t`显示全部分组` : t`仅显示有缺口的分组`}
         </Button>
         <Button size="sm" aria-pressed={showPnl} onClick={() => setShowPnl(!showPnl)}>{t`跨币种损益`}</Button>
+        <Button
+          size="sm"
+          aria-pressed={showStress}
+          onClick={() => setShowStress(!showStress)}
+        >{t`跨币种持仓压力`}</Button>
       </div>
       <StatStrip
         label={t`账户敞口汇总`}
@@ -157,6 +164,17 @@ export function AccountExposure({
         ]}
       />
       <BookNotes overview={overview} privacy={false} />
+      {showStress && (
+        <PortfolioStress
+          key={scope}
+          leaves={leaves}
+          specs={input.specs}
+          defaultUnit={unit}
+          ratesOf={ratesOf}
+          amount={amount}
+          inspect={inspect}
+        />
+      )}
       {showPnl && (
         <PortfolioCurrency
           key={scope}

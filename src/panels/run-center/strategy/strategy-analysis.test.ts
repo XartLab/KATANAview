@@ -417,6 +417,34 @@ it('只从匹配的直连台账恢复改价记录，不混入别的策略的同�
   expect(beta.orders[0].amendments).toBeUndefined()
 })
 
+it('只有同账户同策略同数量的本机 TWAP 才能恢复固定分片，外部场所只读约定间隔', () => {
+  const data = ledger()
+  const accountRow = table(data, 'accounts')[0],
+    original = table(data, 'orders')[0]
+  const run = {
+    method: { kind: 'twap', timeInterval: '2', szLimit: '0.5', pxLimit: '101' },
+    startedAt: 15,
+    endsAt: 4015,
+  }
+  Object.assign(accountRow, { external: null, source: 'paper' })
+  Object.assign(original, { clientId: 'C1', side: 'buy', qty: '1', slice: run })
+  const source = withMultiplier('gateway')
+  for (const instance of source.snapshot!.instances) instance.account = 'A'
+  for (const order of source.snapshot!.orders) order.venueOrderId = 'O1'
+  const read = () => engineInstances(source, data).map((x) => x.orders[0])
+  const [alpha, beta] = read()
+  expect(alpha).toMatchObject({ twapIntervalMs: 2000, localTwap: { source: 'paper', run } })
+  expect(beta.localTwap).toBeUndefined()
+  original.qty = '2'
+  expect(read()[0].localTwap).toBeUndefined()
+  original.qty = '1'
+  Object.assign(accountRow, { source: 'replay', replay: { lastTime: 1000 } })
+  expect(read()[0].localTwap).toMatchObject({ source: 'replay', replayAt: 1000 })
+  Object.assign(accountRow, { external: { provider: 'okx' }, source: 'sim' })
+  expect(read()[0].twapIntervalMs).toBe(2000)
+  expect(read()[0].localTwap).toBeUndefined()
+})
+
 it('直连网关以实际账户、实例、委托号和台账成交号为准，不再乘一次合约规格', () => {
   const data = ledger()
   const accounts = table(data, 'accounts')

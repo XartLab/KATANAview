@@ -5,6 +5,7 @@ import { writeFile } from 'node:fs/promises'
 import { simDepth } from '../packages/market/src/sim/depth'
 import { simInstrumentByRef } from '../packages/market/src/sim/sim-market'
 import { compareSimFills } from './journeys/sim-audit'
+import { openConnections, closeConnections, openPaperForm } from './journeys/agent-kit'
 import { strategyMarkets } from './journeys/strategy-markets'
 import { join } from 'node:path'
 import { bridgeFrame, startFakeEngine, type FakeEngine } from '../packages/service/src/dev/fake-engine'
@@ -249,6 +250,85 @@ test(
 
 test.describe('多场所共用一套工作台', () => {
   test.use({ multiMarket: true })
+
+  const connectMarkets = async (dataDir: string) => {
+    const connections = ['okx', 'binance', 'sim'].map((provider) => ({
+      id: provider === 'sim' ? 'sim' : provider + '-public',
+      provider,
+      name: provider,
+      autoConnect: true,
+      env: 'live',
+      fields: {},
+      on: true,
+      manual: false,
+    }))
+    await writeFile(join(dataDir, 'connections.json'), JSON.stringify({ connections }))
+  }
+
+  test(
+    '两户模拟调拨按在途与到账核对可用余额和交易范围',
+    { tag: ['@feature:账户资金与权限', '@feature:账户范围与限额试算'] },
+    async ({ page, rig }) => {
+      await rig.restart(() => connectMarkets(rig.dataDir))
+      await page.setViewportSize({ width: 1600, height: 1000 })
+      await openApp(page)
+      await runCommand(page, '运行中心')
+      const center = page.getByRole('region', { name: /^运行中心/ })
+      await page
+        .getByRole('tab', { name: /^运行中心/ })
+        .first()
+        .dblclick()
+      await center.locator('[data-instance="cn-core"]').click()
+      await center.getByRole('button', { name: '组合资产', exact: true }).click()
+      const analysis = center.locator('.kc-analytics')
+      await analysis.getByRole('button', { name: '资金与权限', exact: true }).click()
+      const funds = analysis.getByRole('region', { name: '资金与权限' })
+      await funds.getByRole('button', { name: '模拟限额试算' }).click()
+      const notional = funds.getByRole('textbox', { name: '新增名义金额' })
+      // 专用空仓模拟账户有独立的原币余额，不借用引擎里对账异常的仓位。
+      const dialog = await openConnections(page, '连接')
+      for (const [name, available] of [
+        ['调拨甲', '30100'],
+        ['调拨乙', '41000'],
+      ] as const) {
+        const form = await openPaperForm(dialog)
+        await form.getByRole('textbox', { name: '模拟账户名' }).fill(name)
+        await form.getByRole('textbox', { name: '初始资金' }).fill(available)
+        await form.getByRole('button', { name: '开户', exact: true }).click()
+        await expect(dialog.getByRole('listitem', { name, exact: true })).toBeVisible()
+      }
+      await closeConnections(page)
+      await funds.getByRole('combobox', { name: '试算品种' }).click()
+      await page
+        .getByRole('option', { name: /605990/ })
+        .first()
+        .click()
+      await notional.fill('41050')
+      await funds.getByRole('button', { name: '模拟资金调拨' }).click()
+      await funds.getByRole('textbox', { name: '模拟调拨金额' }).fill('100')
+      await expect(funds.getByRole('combobox', { name: '调拨原币' })).toBeVisible()
+      const selectPhase = async (label: string, option: RegExp) => {
+        await funds.getByRole('combobox', { name: label }).click()
+        await page.getByRole('option', { name: option }).click()
+      }
+      await selectPhase('调拨原币', /^CNY$/)
+      await selectPhase('转出模拟账户', /调拨甲/)
+      await selectPhase('转入模拟账户', /调拨乙/)
+      await funds.getByRole('textbox', { name: '模拟调拨金额' }).fill('100')
+      const transfers = funds.getByRole('table', { name: '模拟调拨资金变化' })
+      await expect(transfers.getByRole('row')).toHaveCount(7)
+      const recipient = funds
+        .getByRole('table', { name: '模拟账户交易范围' })
+        .getByRole('row')
+        .filter({ hasText: '调拨乙' })
+      await selectPhase('调拨联动阶段', /^在途$/)
+      await expect(recipient).toContainText('41000')
+      await selectPhase('调拨联动阶段', /^到账$/)
+      await expect(recipient).toContainText('41100')
+      await shot(page, 'portfolio-funds')
+      await funds.getByRole('button', { name: '收起调拨试算' }).click()
+    },
+  )
   test(
     '沪深北成交按人民币计价，持仓从台账读取并可回到各自的策略',
     {
@@ -297,17 +377,7 @@ test.describe('多场所共用一套工作台', () => {
     async ({ page, rig, market }) => {
       test.setTimeout(150_000)
       await rig.restart(async () => {
-        const connections = ['okx', 'binance', 'sim'].map((provider) => ({
-          id: provider === 'sim' ? 'sim' : provider + '-public',
-          provider,
-          name: provider,
-          autoConnect: true,
-          env: 'live',
-          fields: {},
-          on: true,
-          manual: false,
-        }))
-        await writeFile(join(rig.dataDir, 'connections.json'), JSON.stringify({ connections }))
+        await connectMarkets(rig.dataDir)
         await writeFile(
           join(rig.dataDir, 'trade-archive.json'),
           JSON.stringify({ enabled: true, instruments: [ARCHIVED] }),
@@ -414,6 +484,11 @@ test.describe('多场所共用一套工作台', () => {
         await audit.click()
         const children = analysis.getByRole('table', { name: '子单执行核查' })
         await expect(children).toContainText('CN-16-1')
+        const pacing = audit.locator('..')
+        await expect(pacing).toContainText('未提供分时计划')
+        await expect(pacing).toContainText('子单回报 2')
+        await expect(pacing).toContainText('有提交时间 2')
+        await expect(children).toContainText('提交间隔')
         await expect(children.getByRole('row').filter({ hasText: 'CN-16-2' })).toContainText('1000 ms')
         await audit.click()
         await shot(page, 'cn-parent')
@@ -1358,11 +1433,7 @@ test.describe('多场所共用一套工作台', () => {
         await funds.getByRole('textbox', { name: '新增亏损' }).fill('15000')
         await expect(boundary).toContainText('回撤线')
         await expect(funds.getByRole('table', { name: '模拟账户交易范围' })).toContainText('路由资格')
-        await funds.getByRole('button', { name: '模拟资金调拨' }).click()
-        await funds.getByRole('textbox', { name: '模拟调拨金额' }).fill('100')
-        await expect(funds.getByRole('combobox', { name: '调拨原币' })).toBeVisible()
-        await shot(page, 'portfolio-funds')
-        await funds.getByRole('button', { name: '收起调拨试算' }).click()
+        await shot(page, 'portfolio-capital')
         await funds.getByRole('button', { name: '收起限额试算' }).click()
         await button('账户持仓').click()
         await expect(analysis.locator('[data-portfolio-account]')).toHaveAttribute('data-portfolio-account', accountId!)
@@ -1405,6 +1476,32 @@ test.describe('多场所共用一套工作台', () => {
         await expect(pnlTable.getByRole('columnheader').last()).toHaveText('CNY')
         await shot(page, 'portfolio-fx')
         await pnlButton.click()
+        const stressButton = exposure.getByRole('button', { name: '跨币种持仓压力' })
+        await stressButton.click()
+        const stress = exposure.locator('[data-stress-by]')
+        const breakdown = stress.getByRole('table', { name: '压力损失贡献' })
+        await expect(breakdown.locator('tbody tr')).toHaveCount(8)
+        await expect(breakdown).toContainText('605990.XSHG')
+        await expect(breakdown).toContainText('SIM1USDT')
+        const total = stress.getByRole('status', { name: '压力损失汇总' })
+        await expect(total).toHaveAttribute('data-stress-missing', /^\d+$/)
+        const missing = await total.getAttribute('data-stress-missing')
+        if (missing !== '0') {
+          await expect(total).toContainText('缺数据，暂停合计')
+          await expect(total).not.toHaveAttribute('data-stress-loss', /.*/)
+        } else {
+          await expect(total).toHaveAttribute('data-stress-loss', /^-?\d/)
+        }
+        await shot(page, 'portfolio-cross-risk')
+        await stress.getByText('按账户', { exact: true }).click()
+        await expect(stress).toHaveAttribute('data-stress-by', 'account')
+        await expect(total).toHaveAttribute('data-stress-missing', missing!)
+        await stress.getByText('按资产', { exact: true }).click()
+        await expect(stress).toHaveAttribute('data-stress-by', 'asset')
+        await breakdown.getByRole('button').first().click()
+        await expect(stress).toHaveAttribute('data-stress-by', 'position')
+        await expect(stress.getByRole('button', { name: /返回分组/ })).toBeVisible()
+        await stressButton.click()
         await exposure.getByRole('button', { name: '仅显示有缺口的分组' }).click()
         await exposure.getByRole('button', { name: '显示全部分组' }).click()
         await expectCoverage()
