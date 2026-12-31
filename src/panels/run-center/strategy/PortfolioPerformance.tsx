@@ -58,7 +58,9 @@ export function PortfolioPerformance({
   const [selection, setSelection] = useState<{ unit: string; symbol?: string }>()
   const windowData = ledgerWindow({ current, result, leaves, specs })
   const { units } = windowData
-  const unit = [selection?.unit, account.currency].find((u) => u && units.includes(u)) ?? units[0] ?? account.currency
+  const combined = replay && units.includes('CNY') && units.includes('USDT') && account.source === 'sim'
+  const choices = combined ? [...units, 'combined'] : units
+  const unit = [selection?.unit, account.currency].find((u) => u && choices.includes(u)) ?? units[0] ?? account.currency
   const focus = history || unit !== selection?.unit ? undefined : selection?.symbol
   const metrics = benchmark
     ? pairedPerformance(current, benchmark, range?.from ?? since, range?.to ?? now, account.currency)
@@ -103,7 +105,7 @@ export function PortfolioPerformance({
             <Segmented
               label={t`归因币种`}
               size="sm"
-              options={units.map((u) => [u, u])}
+              options={choices.map((u) => [u, u === 'combined' ? t`合并 · CNY` : u])}
               value={unit}
               onValue={(v) => v && setSelection({ unit: v })}
             />

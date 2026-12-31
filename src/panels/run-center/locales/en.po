@@ -825,9 +825,21 @@ msgstr ""
 msgid "A 股"
 msgstr "China A-shares"
 
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "A 股 + 合约"
+msgstr "A shares + contracts"
+
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "A 股 + 汇率"
+msgstr "A shares + FX"
+
 #: src/panels/run-center/strategy/PortfolioReplay.tsx
 msgid "A 股后复权"
 msgstr ""
+
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "A 股因子"
+msgstr "A-share factor"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "A 股复盘模板"
@@ -1249,6 +1261,7 @@ msgstr "No login needed (LAN or local mail server)"
 msgid "与提交时盘口对照"
 msgstr "Compared with submission"
 
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
 #: src/panels/run-center/strategy/PortfolioRisk.tsx
 msgid "两个因子没有独立波动，请更换参考因子"
 msgstr ""
@@ -1356,6 +1369,10 @@ msgstr "Buy fill"
 #: src/panels/run-center/strategy/PortfolioPlan.tsx
 msgid "买入成交额"
 msgstr ""
+
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "买入持有"
+msgstr "Buy and hold"
 
 #: src/panels/run-center/strategy/ExecutionBook.tsx
 msgid "买入资金上限"
@@ -2649,6 +2666,10 @@ msgstr "Max seconds"
 msgid "最长持仓分钟数"
 msgstr "Maximum holding minutes"
 
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "最长水下区间"
+msgstr "Longest underwater period"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "最高"
 msgstr "High"
@@ -3141,6 +3162,14 @@ msgstr ""
 msgid "动作"
 msgstr "Action"
 
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "动态基准"
+msgstr "Dynamic benchmark"
+
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "动态基准权重"
+msgstr "Dynamic benchmark weights"
+
 #: src/panels/run-center/WecomBotForm.tsx
 msgid "勾上要收提醒的会话；没勾的不发。"
 msgstr "Tick the chats that should get alerts; unticked chats get nothing."
@@ -3212,6 +3241,10 @@ msgstr ""
 #: src/panels/run-center/strategy/PortfolioOverview.tsx
 msgid "区间收益"
 msgstr "Period return"
+
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "区间收益分布"
+msgstr "Interval return distribution"
 
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "区间末端无连续记录"
@@ -3448,6 +3481,7 @@ msgstr ""
 msgid "历史核对差异"
 msgstr ""
 
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
 #: src/panels/run-center/strategy/PortfolioStressHistory.tsx
 msgid "历史汇率"
 msgstr "Historical FX rates"
@@ -3574,6 +3608,10 @@ msgstr ""
 #: src/panels/run-center/strategy/PortfolioStatement.tsx
 msgid "原币滚动收益"
 msgstr ""
+
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "原币盈亏按期末汇率折算，期初外币权益单列汇兑损益"
+msgstr "Period P&L uses the closing rate. Opening foreign equity is revalued separately."
 
 #: src/panels/run-center/strategy/AccountExposure.tsx
 msgid "原币金额"
@@ -4145,6 +4183,10 @@ msgstr ""
 msgid "合基点"
 msgstr "Total bp"
 
+#: src/panels/run-center/strategy/PortfolioPerformance.tsx
+msgid "合并 · CNY"
+msgstr "Combined · CNY"
+
 #. placeholder {0}: item.count
 #: src/panels/run-center/Channels.tsx
 msgid "合并了 {0} 条"
@@ -4174,6 +4216,10 @@ msgstr ""
 #: src/panels/run-center/strategy/PortfolioAssets.tsx
 msgid "合约"
 msgstr "Contract"
+
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "合约因子"
+msgstr "Contract factor"
 
 #: src/panels/run-center/EstopReport.tsx
 msgid "合约挂单"
@@ -4742,6 +4788,7 @@ msgstr "Lookback (bars)"
 msgid "回补完成后"
 msgstr "After backfill completes"
 
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
 #: src/panels/run-center/strategy/PortfolioRisk.tsx
 msgid "因子方差贡献"
 msgstr ""
@@ -5023,6 +5070,14 @@ msgstr ""
 msgid "基准价 {0}（{basisName}）"
 msgstr "Benchmark {0} ({basisName})"
 
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "基准对比"
+msgstr "Benchmark comparison"
+
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "基准收益"
+msgstr "Benchmark return"
+
 #: src/panels/run-center/strategy/PortfolioRisk.tsx
 msgid "基准敏感度"
 msgstr ""
@@ -5046,6 +5101,10 @@ msgstr ""
 #: src/panels/run-center/strategy/PortfolioRisk.tsx
 msgid "基准解释的方差"
 msgstr ""
+
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "基准调权"
+msgstr "Benchmark rebalancing"
 
 #: src/panels/run-center/strategy/PortfolioWeights.tsx
 msgid "基数 {base}"
@@ -5608,6 +5667,22 @@ msgstr ""
 #: src/panels/run-center/timeline/timeline-model.ts
 msgid "对账没完"
 msgstr "Reconciling"
+
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "导入基准"
+msgstr "Imported benchmark"
+
+#: src/panels/run-center/strategy/PortfolioIndexImport.tsx
+msgid "导入失败，请检查生效时间、品种、重复行与权重合计"
+msgstr "Import failed. Check timestamps, symbols, duplicate rows and total weights."
+
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "导入汇率"
+msgstr "Imported rates"
+
+#: src/panels/run-center/strategy/PortfolioIndexImport.tsx
+msgid "导入汇率或基准"
+msgstr "Import FX or benchmark"
 
 #: src/panels/run-center/strategy/MarketUptime.tsx
 #: src/panels/run-center/strategy/PortfolioContribution.tsx
@@ -9630,6 +9705,7 @@ msgstr "Opening balance"
 msgid "期初权益"
 msgstr ""
 
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
 #: src/panels/run-center/strategy/PortfolioReplay.tsx
 msgid "期初权重"
 msgstr ""
@@ -9646,6 +9722,10 @@ msgstr ""
 #: src/panels/run-center/strategy/PortfolioHistory.tsx
 msgid "期末权益"
 msgstr "Final equity"
+
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "期末权重"
+msgstr "Closing weight"
 
 #: src/panels/run-center/strategy/PortfolioReconstruction.tsx
 msgid "期末浮盈"
@@ -10457,6 +10537,10 @@ msgstr "The simulation log does not match the last settlement. The gateway remai
 msgid "模拟权益回放"
 msgstr "Simulated equity replay"
 
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "模拟汇率"
+msgstr "Simulated FX"
+
 #: src/panels/run-center/ClaimConfirm.tsx
 #: src/panels/run-center/run-center-model.ts
 msgid "模拟盘"
@@ -10469,6 +10553,10 @@ msgstr "Simulation gateway disconnected. Actions paused."
 #: src/panels/run-center/strategy/PortfolioMatching.tsx
 msgid "模拟网关状态"
 msgstr "Simulation gateway status"
+
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "模拟补点"
+msgstr "Simulated marks"
 
 #: src/panels/run-center/strategy/PortfolioLimitCheck.tsx
 msgid "模拟调拨资金变化"
@@ -10779,9 +10867,17 @@ msgstr "Every group has under 5 fills, no conclusion yet; try fewer split keys"
 msgid "每一行两个数都要填大于 0 的数"
 msgstr "Fill both numbers in each row with a number greater than 0"
 
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "每日等权"
+msgstr "Daily equal weight"
+
 #: src/panels/run-center/strategy/AccountExposure.tsx
 msgid "每笔持仓金额的绝对值之和，合约按名义价值"
 msgstr ""
+
+#: src/panels/run-center/strategy/PortfolioIndexImport.tsx
+msgid "每行填带时区的生效时间、品种、权重或汇率。每个时点整组替换，剩余为现金。"
+msgstr "Use timestamp with zone, instrument and weight or rate. Each timestamp replaces the basket. The rest stays in cash."
 
 #: src/panels/run-center/strategy/PortfolioMatrix.tsx
 msgid "比较组合"
@@ -10834,9 +10930,17 @@ msgstr ""
 msgid "求解组合"
 msgstr ""
 
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "汇兑损益"
+msgstr "FX translation"
+
 #: src/panels/run-center/strategy/PortfolioStress.tsx
 msgid "汇率冲击"
 msgstr ""
+
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "汇率因子"
+msgstr "FX factor"
 
 #: src/panels/run-center/strategy/PortfolioStress.tsx
 msgid "汇率损失"
@@ -11448,6 +11552,10 @@ msgstr ""
 #: src/panels/run-center/strategy/PortfolioReplayAudit.tsx
 msgid "满参与冲击"
 msgstr ""
+
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "滚动信息比率"
+msgstr "Rolling information ratio"
 
 #: src/panels/run-center/strategy/PortfolioStatement.tsx
 msgid "滚动期数"
@@ -12061,6 +12169,10 @@ msgstr ""
 msgid "移动止损"
 msgstr "trailing stops"
 
+#: src/panels/run-center/strategy/PortfolioIndexImport.tsx
+msgid "移除导入数据"
+msgstr "Clear import"
+
 #: src/panels/run-center/ClaimConfirm.tsx
 #: src/panels/run-center/EstopReport.tsx
 #: src/panels/run-center/risk/DrawdownRulers.tsx
@@ -12612,6 +12724,10 @@ msgstr ""
 msgid "缺同期成交量或数量单位，无法比较放大后的容量"
 msgstr ""
 
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "缺同步估值或汇率，已跳过"
+msgstr "Skipped for missing synchronized marks or exchange rates"
+
 #: src/panels/run-center/strategy/PortfolioStressHistory.tsx
 msgid "缺同步历史汇率"
 msgstr "Missing aligned FX rates"
@@ -12693,6 +12809,10 @@ msgstr ""
 #: src/panels/run-center/strategy/PortfolioReconstruction.tsx
 msgid "缺少收盘价"
 msgstr ""
+
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "缺少汇率"
+msgstr "Missing FX"
 
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "缺成交后盘口"
@@ -14162,6 +14282,14 @@ msgstr "Over the channel limit ({0}): the body has {1} characters, only the firs
 msgid "超过计划间隔"
 msgstr ""
 
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "超额损益"
+msgstr "Active P&L"
+
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "超额收益"
+msgstr "Excess return"
+
 #: src/panels/run-center/strategy/PortfolioMatrix.tsx
 msgid "跌停卖出可能不成"
 msgstr ""
@@ -15514,6 +15642,10 @@ msgstr ""
 #: src/panels/run-center/strategy/PortfolioRisk.tsx
 msgid "风险与尾部损失贡献"
 msgstr ""
+
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "风险因子"
+msgstr "Risk factors"
 
 #: src/panels/run-center/strategy/PortfolioOptimizer.tsx
 msgid "风险拆分"

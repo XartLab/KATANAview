@@ -130,26 +130,39 @@ export function replayEquity({
   return points
 }
 
-export function replayBreakdown(points: ReturnType<typeof replayEquity>, prices: Prices) {
+export function replayBreakdown(points: ReturnType<typeof replayEquity>, prices: Prices, second?: Prices) {
   const keys = [...new Set(points.flatMap((p) => [...p.bySource.keys()]))]
   const changes = keys.map((k) =>
     points.slice(1).map((p, i) => Number((p.bySource.get(k) ?? ZERO).minus(points[i].bySource.get(k) ?? ZERO))),
   )
-  const proxy = points.slice(1).map((p, i) => {
-    let sum = 0
-    for (const m of prices.values()) {
-      const a = Number(m.get(points[i].snapshot.time)),
-        b = Number(m.get(p.snapshot.time))
-      if (!(a > 0 && b > 0)) return NaN
-      sum += b / a - 1
-    }
-    return sum / prices.size
-  })
-  const valid = proxy.length >= 3 && proxy.every(Number.isFinite)
+  const factor = (basket: Prices) =>
+    points.slice(1).map((p, i) => {
+      let sum = 0
+      for (const m of basket.values()) {
+        const a = Number(m.get(points[i].snapshot.time)),
+          b = Number(m.get(p.snapshot.time))
+        if (!(a > 0 && b > 0)) return NaN
+        sum += b / a - 1
+      }
+      return sum / basket.size
+    })
+
+  const proxy = factor(prices)
+  const extra = second && factor(second)
+  const valid = proxy.length >= 3 && proxy.every(Number.isFinite) && (!extra || extra.every(Number.isFinite))
   const series = [...changes, valid ? proxy : proxy.map(() => 0)]
+  if (extra && valid) series.push(extra)
+  const weights = series.map((_, i) => Number(i < keys.length))
+  const basis = (index: number) => series.map((_, i) => Number(i === index))
   const risk =
     proxy.length >= 2
-      ? factorRisk(series, covariance(series), [...keys.map(() => 1), 0], [...keys.map(() => 0), 1])
+      ? factorRisk(
+          series,
+          covariance(series),
+          weights,
+          basis(keys.length),
+          extra && valid ? basis(keys.length + 1) : undefined,
+        )
       : null
   const rows = keys.map((key, i) => {
     const delta = (p: (typeof points)[number]) => p.bySource.get(key) ?? ZERO

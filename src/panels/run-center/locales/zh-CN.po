@@ -825,9 +825,21 @@ msgstr "90 天"
 msgid "A 股"
 msgstr "A 股"
 
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "A 股 + 合约"
+msgstr "A 股 + 合约"
+
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "A 股 + 汇率"
+msgstr "A 股 + 汇率"
+
 #: src/panels/run-center/strategy/PortfolioReplay.tsx
 msgid "A 股后复权"
 msgstr "A 股后复权"
+
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "A 股因子"
+msgstr "A 股因子"
 
 #: src/panels/run-center/TaskForm.tsx
 msgid "A 股复盘模板"
@@ -1249,6 +1261,7 @@ msgstr "不需要登录（内网或本机邮件服务器）"
 msgid "与提交时盘口对照"
 msgstr "与提交时盘口对照"
 
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
 #: src/panels/run-center/strategy/PortfolioRisk.tsx
 msgid "两个因子没有独立波动，请更换参考因子"
 msgstr "两个因子没有独立波动，请更换参考因子"
@@ -1356,6 +1369,10 @@ msgstr "买入成交"
 #: src/panels/run-center/strategy/PortfolioPlan.tsx
 msgid "买入成交额"
 msgstr "买入成交额"
+
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "买入持有"
+msgstr "买入持有"
 
 #: src/panels/run-center/strategy/ExecutionBook.tsx
 msgid "买入资金上限"
@@ -2649,6 +2666,10 @@ msgstr "最长几秒"
 msgid "最长持仓分钟数"
 msgstr "最长持仓分钟数"
 
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "最长水下区间"
+msgstr "最长水下区间"
+
 #: src/panels/run-center/RunCenterBody.tsx
 msgid "最高"
 msgstr "最高"
@@ -3141,6 +3162,14 @@ msgstr "加密模拟盘"
 msgid "动作"
 msgstr "动作"
 
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "动态基准"
+msgstr "动态基准"
+
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "动态基准权重"
+msgstr "动态基准权重"
+
 #: src/panels/run-center/WecomBotForm.tsx
 msgid "勾上要收提醒的会话；没勾的不发。"
 msgstr "勾上要收提醒的会话；没勾的不发。"
@@ -3212,6 +3241,10 @@ msgstr "区间成交与开仓依据"
 #: src/panels/run-center/strategy/PortfolioOverview.tsx
 msgid "区间收益"
 msgstr "区间收益"
+
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "区间收益分布"
+msgstr "区间收益分布"
 
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "区间末端无连续记录"
@@ -3448,6 +3481,7 @@ msgstr "历史核对"
 msgid "历史核对差异"
 msgstr "历史核对差异"
 
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
 #: src/panels/run-center/strategy/PortfolioStressHistory.tsx
 msgid "历史汇率"
 msgstr "历史汇率"
@@ -3574,6 +3608,10 @@ msgstr "原币浮盈"
 #: src/panels/run-center/strategy/PortfolioStatement.tsx
 msgid "原币滚动收益"
 msgstr "原币滚动收益"
+
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "原币盈亏按期末汇率折算，期初外币权益单列汇兑损益"
+msgstr "原币盈亏按期末汇率折算，期初外币权益单列汇兑损益"
 
 #: src/panels/run-center/strategy/AccountExposure.tsx
 msgid "原币金额"
@@ -4145,6 +4183,10 @@ msgstr "各账户资金与网关权限"
 msgid "合基点"
 msgstr "合基点"
 
+#: src/panels/run-center/strategy/PortfolioPerformance.tsx
+msgid "合并 · CNY"
+msgstr "合并 · CNY"
+
 #. placeholder {0}: item.count
 #: src/panels/run-center/Channels.tsx
 msgid "合并了 {0} 条"
@@ -4174,6 +4216,10 @@ msgstr "合格量 / 市场量"
 #: src/panels/run-center/strategy/PortfolioAssets.tsx
 msgid "合约"
 msgstr "合约"
+
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "合约因子"
+msgstr "合约因子"
 
 #: src/panels/run-center/EstopReport.tsx
 msgid "合约挂单"
@@ -4742,6 +4788,7 @@ msgstr "回看窗口（根）"
 msgid "回补完成后"
 msgstr "回补完成后"
 
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
 #: src/panels/run-center/strategy/PortfolioRisk.tsx
 msgid "因子方差贡献"
 msgstr "因子方差贡献"
@@ -5023,6 +5070,14 @@ msgstr "基准价"
 msgid "基准价 {0}（{basisName}）"
 msgstr "基准价 {0}（{basisName}）"
 
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "基准对比"
+msgstr "基准对比"
+
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "基准收益"
+msgstr "基准收益"
+
 #: src/panels/run-center/strategy/PortfolioRisk.tsx
 msgid "基准敏感度"
 msgstr "基准敏感度"
@@ -5046,6 +5101,10 @@ msgstr "基准缺失或不一致"
 #: src/panels/run-center/strategy/PortfolioRisk.tsx
 msgid "基准解释的方差"
 msgstr "基准解释的方差"
+
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "基准调权"
+msgstr "基准调权"
 
 #: src/panels/run-center/strategy/PortfolioWeights.tsx
 msgid "基数 {base}"
@@ -5608,6 +5667,22 @@ msgstr "对账不符"
 #: src/panels/run-center/timeline/timeline-model.ts
 msgid "对账没完"
 msgstr "对账没完"
+
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "导入基准"
+msgstr "导入基准"
+
+#: src/panels/run-center/strategy/PortfolioIndexImport.tsx
+msgid "导入失败，请检查生效时间、品种、重复行与权重合计"
+msgstr "导入失败，请检查生效时间、品种、重复行与权重合计"
+
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "导入汇率"
+msgstr "导入汇率"
+
+#: src/panels/run-center/strategy/PortfolioIndexImport.tsx
+msgid "导入汇率或基准"
+msgstr "导入汇率或基准"
 
 #: src/panels/run-center/strategy/MarketUptime.tsx
 #: src/panels/run-center/strategy/PortfolioContribution.tsx
@@ -9630,6 +9705,7 @@ msgstr "期初可用"
 msgid "期初权益"
 msgstr "期初权益"
 
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
 #: src/panels/run-center/strategy/PortfolioReplay.tsx
 msgid "期初权重"
 msgstr "期初权重"
@@ -9646,6 +9722,10 @@ msgstr "期末日期"
 #: src/panels/run-center/strategy/PortfolioHistory.tsx
 msgid "期末权益"
 msgstr "期末权益"
+
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "期末权重"
+msgstr "期末权重"
 
 #: src/panels/run-center/strategy/PortfolioReconstruction.tsx
 msgid "期末浮盈"
@@ -10457,6 +10537,10 @@ msgstr "模拟日志与断开前结算不符，保持断开"
 msgid "模拟权益回放"
 msgstr "模拟权益回放"
 
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "模拟汇率"
+msgstr "模拟汇率"
+
 #: src/panels/run-center/ClaimConfirm.tsx
 #: src/panels/run-center/run-center-model.ts
 msgid "模拟盘"
@@ -10469,6 +10553,10 @@ msgstr "模拟网关已断开，暂停操作"
 #: src/panels/run-center/strategy/PortfolioMatching.tsx
 msgid "模拟网关状态"
 msgstr "模拟网关状态"
+
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "模拟补点"
+msgstr "模拟补点"
 
 #: src/panels/run-center/strategy/PortfolioLimitCheck.tsx
 msgid "模拟调拨资金变化"
@@ -10779,9 +10867,17 @@ msgstr "每一批都不到 5 笔，先不下结论，可以少分几项再看"
 msgid "每一行两个数都要填大于 0 的数"
 msgstr "每一行两个数都要填大于 0 的数"
 
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "每日等权"
+msgstr "每日等权"
+
 #: src/panels/run-center/strategy/AccountExposure.tsx
 msgid "每笔持仓金额的绝对值之和，合约按名义价值"
 msgstr "每笔持仓金额的绝对值之和，合约按名义价值"
+
+#: src/panels/run-center/strategy/PortfolioIndexImport.tsx
+msgid "每行填带时区的生效时间、品种、权重或汇率。每个时点整组替换，剩余为现金。"
+msgstr "每行填带时区的生效时间、品种、权重或汇率。每个时点整组替换，剩余为现金。"
 
 #: src/panels/run-center/strategy/PortfolioMatrix.tsx
 msgid "比较组合"
@@ -10834,9 +10930,17 @@ msgstr "求解权重"
 msgid "求解组合"
 msgstr "求解组合"
 
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "汇兑损益"
+msgstr "汇兑损益"
+
 #: src/panels/run-center/strategy/PortfolioStress.tsx
 msgid "汇率冲击"
 msgstr "汇率冲击"
+
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "汇率因子"
+msgstr "汇率因子"
 
 #: src/panels/run-center/strategy/PortfolioStress.tsx
 msgid "汇率损失"
@@ -11448,6 +11552,10 @@ msgstr "滑点金额"
 #: src/panels/run-center/strategy/PortfolioReplayAudit.tsx
 msgid "满参与冲击"
 msgstr "满参与冲击"
+
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "滚动信息比率"
+msgstr "滚动信息比率"
 
 #: src/panels/run-center/strategy/PortfolioStatement.tsx
 msgid "滚动期数"
@@ -12061,6 +12169,10 @@ msgstr "秩相关"
 msgid "移动止损"
 msgstr "移动止损"
 
+#: src/panels/run-center/strategy/PortfolioIndexImport.tsx
+msgid "移除导入数据"
+msgstr "移除导入数据"
+
 #: src/panels/run-center/ClaimConfirm.tsx
 #: src/panels/run-center/EstopReport.tsx
 #: src/panels/run-center/risk/DrawdownRulers.tsx
@@ -12612,6 +12724,10 @@ msgstr "缺同币费用"
 msgid "缺同期成交量或数量单位，无法比较放大后的容量"
 msgstr "缺同期成交量或数量单位，无法比较放大后的容量"
 
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "缺同步估值或汇率，已跳过"
+msgstr "缺同步估值或汇率，已跳过"
+
 #: src/panels/run-center/strategy/PortfolioStressHistory.tsx
 msgid "缺同步历史汇率"
 msgstr "缺同步历史汇率"
@@ -12693,6 +12809,10 @@ msgstr "缺少成交时间、回报或合约规格，无法联动"
 #: src/panels/run-center/strategy/PortfolioReconstruction.tsx
 msgid "缺少收盘价"
 msgstr "缺少收盘价"
+
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "缺少汇率"
+msgstr "缺少汇率"
 
 #: src/panels/run-center/strategy/IntervalDetail.tsx
 msgid "缺成交后盘口"
@@ -14162,6 +14282,14 @@ msgstr "超过渠道上限（{0}）：正文共 {1} 字，只放了前 {2} 字"
 msgid "超过计划间隔"
 msgstr "超过计划间隔"
 
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "超额损益"
+msgstr "超额损益"
+
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "超额收益"
+msgstr "超额收益"
+
 #: src/panels/run-center/strategy/PortfolioMatrix.tsx
 msgid "跌停卖出可能不成"
 msgstr "跌停卖出可能不成"
@@ -15514,6 +15642,10 @@ msgstr "风控未通过"
 #: src/panels/run-center/strategy/PortfolioRisk.tsx
 msgid "风险与尾部损失贡献"
 msgstr "风险与尾部损失贡献"
+
+#: src/panels/run-center/strategy/PortfolioEquity.tsx
+msgid "风险因子"
+msgstr "风险因子"
 
 #: src/panels/run-center/strategy/PortfolioOptimizer.tsx
 msgid "风险拆分"
