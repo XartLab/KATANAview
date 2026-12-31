@@ -57,8 +57,8 @@ msgid "Smart Tape 提醒 {tapeCount}"
 msgstr "Smart Tape 提醒 {tapeCount}"
 
 #: src/panels/alerts/AlertsBody.tsx
-msgid "Smart Tape 提醒在它的磁带面板开着时才看；量、颜色、提示音在磁带的设置里改。"
-msgstr "Smart Tape 提醒在它的磁带面板开着时才看；量、颜色、提示音在磁带的设置里改。"
+msgid "Smart Tape 提醒在它的磁带面板开着时才看；量、颜色、提示音在磁带的设置里改"
+msgstr "Smart Tape 提醒在它的磁带面板开着时才看；量、颜色、提示音在磁带的设置里改"
 
 #: src/panels/alerts/AlertsBody.tsx
 msgid "一共 {total, plural, other {# 条提醒}}，都被状态筛选挡住了。"
@@ -160,8 +160,8 @@ msgid "在 {0} 上新建提醒"
 msgstr "在 {0} 上新建提醒"
 
 #: src/panels/alerts/AlertsBody.tsx
-msgid "在 Smart Tape 工具条的「提醒」里添加，这里统一开关。"
-msgstr "在 Smart Tape 工具条的「提醒」里添加，这里统一开关。"
+msgid "在 Smart Tape 工具条的「提醒」里添加，这里统一开关"
+msgstr "在 Smart Tape 工具条的「提醒」里添加，这里统一开关"
 
 #: src/panels/alerts/AlertsBody.tsx
 msgid "导出 CSV"
@@ -312,10 +312,6 @@ msgid "没看着时发生过 {times}，最近在 {at} 那根，更早的查不�
 msgstr "没看着时发生过 {times}，最近在 {at} 那根，更早的查不到了"
 
 #: src/panels/alerts/AlertsBody.tsx
-msgid "没联动：给提醒面板和图表选同一个联动组，点一行就在那张图上打开。"
-msgstr "没联动：给提醒面板和图表选同一个联动组，点一行就在那张图上打开。"
-
-#: src/panels/alerts/AlertsBody.tsx
 msgid "清空记录"
 msgstr "清空记录"
 
@@ -417,6 +413,10 @@ msgstr "还没有提醒"
 #: src/panels/alerts/AlertsBody.tsx
 msgid "还没有触发记录"
 msgstr "还没有触发记录"
+
+#: src/panels/alerts/AlertsBody.tsx
+msgid "还没联动：给提醒面板和图表选同一联动组，点一行就在那张图上打开"
+msgstr "还没联动：给提醒面板和图表选同一联动组，点一行就在那张图上打开"
 
 #: src/panels/alerts/AlertsBody.tsx
 msgid "这本台账里没有这笔买入，提醒照常在盯；不要了就删掉"

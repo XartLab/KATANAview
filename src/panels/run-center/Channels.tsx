@@ -50,7 +50,7 @@ export function Channels({
       result.ok
         ? (success ?? null)
         : (result as { error: string }).error === 'vault_unavailable'
-          ? t`这台机器的保险箱用不了（只有桌面版能保存密钥），渠道地址存不下来`
+          ? t`保险箱不可用（仅桌面版），地址存不下来。`
           : t`没有成功：${(result as { error: string }).error}`,
     )
     refresh()
@@ -104,12 +104,12 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
     'wecom-bot': t`企业微信智能机器人`,
   }
   const how = {
-    feishu: t`飞书：群设置 → 群机器人 → 添加机器人 → 自定义机器人，复制 Webhook 地址。安全设置里选了「签名校验」的话，把密钥填到下面。`,
-    wecom: t`企业微信：在群聊里 添加群机器人 → 新建，复制 Webhook 地址。每个机器人每分钟最多收 20 条。`,
-    dingtalk: t`钉钉：群设置 → 机器人 → 添加机器人 → 自定义，安全设置选「加签」，复制 Webhook 地址和以 SEC 开头的密钥。`,
-    slack: t`Slack：在 api.slack.com/apps 新建 App → Incoming Webhooks → 开启并添加到频道，复制 Webhook URL。`,
-    discord: t`Discord：编辑频道 → 整合 → Webhook → 新建，复制 Webhook URL。`,
-    telegram: t`Telegram：在 Telegram 里找 @BotFather，发 /newbot，复制它给的 token。`,
+    feishu: t`群设置→群机器人→加「自定义机器人」抄 Webhook；签名校验的密钥填下面。`,
+    wecom: t`群聊加机器人并抄 Webhook（限 20 条/分钟）。`,
+    dingtalk: t`群设置→机器人→自定义，选「加签」抄 Webhook 与 SEC 密钥。`,
+    slack: t`Slack 后台建 App，开 Incoming Webhooks 加频道，抄 URL`,
+    discord: t`频道→整合→Webhook→新建，抄 URL。`,
+    telegram: t`找 @BotFather 发 /newbot，抄 token`,
   }
   const found = detectChannel(input)
   const preset = found.preset === 'email' ? null : found.preset
@@ -146,7 +146,7 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
       return
     }
     setChats(value.chats)
-    if (value.chats.length === 0) setLookupNote(t`机器人还没收到消息：先在 Telegram 里给它发一句话，再点一次`)
+    if (value.chats.length === 0) setLookupNote(t`Telegram 还没收到消息：先发一句话再点一次。`)
     else {
       setLookupNote(null)
       if (value.chats.length === 1) setChatId(value.chats[0]!.id)
@@ -269,10 +269,10 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
               {choosing === item.id && item.bot && (
                 <div className="kc-bot-choose">
                   {item.bot.full && (
-                    <small className="kc-bot-full">{t`会话表满了，又都勾着：新会话不再记下。取消勾几个，新会话才进得来。`}</small>
+                    <small className="kc-bot-full">{t`会话已满：取消几个勾选，新会话才进得来。`}</small>
                   )}
                   {item.bot.chats.length === 0 ? (
-                    <small>{t`还没有会话：在企业微信里给机器人发一句话或把它拉进群，会话会出现在这里。`}</small>
+                    <small>{t`还没有会话，在企业微信发消息或拉进群试试。`}</small>
                   ) : (
                     <BotChats
                       chats={item.bot.chats}
@@ -338,7 +338,7 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
             <SecretInput
               value={input}
               onValue={change}
-              placeholder={t`Webhook 地址，或 Telegram 的 Bot Token`}
+              placeholder={t`Webhook 地址或 Bot Token`}
               lead={<ChannelMark preset={preset} size={24} />}
             />
             <small>
@@ -373,9 +373,7 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
               <span>{t`签名密钥（可选）`}</span>
               <SecretInput value={secret} onValue={setSecret} placeholder={t`机器人开了签名校验才要填`} />
               <small>
-                {preset === 'feishu'
-                  ? t`飞书机器人的安全设置里选了「签名校验」，就把那串密钥填在这里；没选就留空。`
-                  : t`钉钉机器人的安全设置里选了「加签」，就把以 SEC 开头的密钥填在这里；没选就留空。`}
+                {preset === 'feishu' ? t`选了「签名校验」才填，没选留空。` : t`选了「加签」才填 SEC 密钥，没选留空。`}
               </small>
             </label>
           )}
@@ -392,7 +390,7 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
               ) : chatId ? (
                 <small>{chats?.find((chat) => chat.id === chatId)?.title}</small>
               ) : (
-                <small>{t`先在 Telegram 里给这个机器人发一句话，再点下面的按钮。`}</small>
+                <small>{t`先给 Telegram 机器人发一句话，再点按钮。`}</small>
               )}
               {!chatId && (
                 <Button type="button" size="sm" disabled={finding} onClick={() => void findChats()}>
@@ -421,7 +419,7 @@ function Destinations({ view, run }: { view: MonitorView; run: Run }) {
 /** 智能机器人渠道那一行的第二行：连接状态，和勾了几个会话。 */
 function BotRowDetail({ item }: { item: Destination }) {
   const { t } = useLingui()
-  if (!item.bot) return <small>{t`保险箱里读不出这个机器人的 BotID 与 Secret，删掉重新添加`}</small>
+  if (!item.bot) return <small>{t`读不出 BotID/Secret，删掉重加。`}</small>
   const picked = item.bot.picked.length
   return (
     <small className="kc-bot-row">

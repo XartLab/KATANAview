@@ -1,6 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { TABLE_ROW_PX, useTableDensity, type TableDensity } from './density'
+import { useInBoardCell } from './board-cell'
 import { useRowEnter } from './use-row-enter'
+import { cutSections, useRowBudget } from './use-row-budget'
+import { useTableRoom } from './use-table-room'
 import { revealRow, tableSymbols, useRowSequence } from './row-sequence'
 import { fitColumns, type NameShrink } from './fit-columns'
 import { cnLabelsFor } from './cn-labels'
@@ -43,6 +46,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react'
+import { flushSync } from 'react-dom'
 import { formatDate } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { datasetZone, type DisplayZone } from '../../time/zone'
@@ -55,6 +59,7 @@ import { formatValue, plainText, type Stale } from '../format'
 import { sameTheme } from '@katanaview/market/cn-themes'
 import { useBoardFocus, useRelated } from './board-focus'
 import { useSymbolTheme } from './theme-icon'
+import { StockLogo } from './StockLogo'
 import { ThemeIcon } from './ThemeIcon'
 import { columnScale, ruleFor, type CellPick, type TableColumn, type TableRow } from '../table-rows'
 
@@ -149,13 +154,13 @@ function gridColumns(
           const symbol = plainText(item.row[column.codeKey ?? 'symbol'])
           const [code, venue] = symbol.split('.')
           if (!name) return '—'
-          // 看板里（盘前盘中盘后）：题材的图标比名称首字有用；没有题材也没有行业的（指数、外盘）不画。
+          // 看板里（盘前盘中盘后）：有公司 logo 就画，没有时题材的图标比名称首字有用；指数、外盘不画。
           const topic = topicOf?.(symbol) ?? plainText(item.row.industry ?? '')
           return (
             <span className="kc-an-symbol">
               {/* 圆标是装饰：名称就在旁边，读屏不念两遍。 */}
               {topicOf ? (
-                topic && <ThemeIcon name={topic} size={13} />
+                <StockLogo symbol={symbol}>{topic && <ThemeIcon name={topic} size={13} />}</StockLogo>
               ) : column.mark !== false ? (
                 <span className="kc-an-symbol-mark" aria-hidden="true">
                   <SymbolMark symbol={code || undefined} venue={venue} name={name} size="sm" />
@@ -615,6 +620,7 @@ export function DataTable({
   // 显示时区变了要重画时间（决策记录 0023）。
   const zone = datasetZone(useDisplayZone(), exchangeZone ?? null)
   const density = useTableDensity()
+  const inBoard = useInBoardCell()
   const gridHost: DataGridHost = { texts: useGridCountTexts() }
   // 只有一节的表按行数组的身份留着：排序、联动这类重画不把五千行再量一遍（#2689）。
   const source = sections.length === 1 ? sections[0]!.rows : sections
@@ -696,26 +702,57 @@ export function DataTable({
   }))
   // 看板的格子里一行一个板块时，点一行是选这个板块（再点取消），选中了把别的行变暗；表里没有选中的那个就不变暗（#3124）。
   const focus = useBoardFocus()
+  // 只有一节的长表在看板格子里收到格子剩下的高（use-table-room.ts）；几节叠着的（按板数、按日分组）由格子滚，滚到哪挂到哪（use-row-budget.ts）。
+  const only = ordered.length === 1 ? ordered[0] : undefined
+  const fullHeight = Math.max(120, (only?.rows.length ?? 0) * TABLE_ROW_PX[density] + 40)
+  const room = useTableRoom(wrap, fullHeight, inBoard && !fill && only !== undefined)
+  const rowOf = (symbol: string) =>
+    wrap.current?.querySelector<HTMLElement>(`.k-grid-row[data-symbol="${CSS.escape(symbol)}"]`) ?? null
+  const stacked = inBoard && !fill && only === undefined
+  const { budget, all: mountAll } = useRowBudget(wrap, TABLE_ROW_PX[density], stacked)
+  /** 要找的行滚在外面、没挂着：先把表滚到它那儿，下一帧虚拟列表就把它挂上。几节叠着的表全挂上再滚过去。 */
+  const bringIn = (symbol: string) => {
+    if (stacked && budget !== Number.POSITIVE_INFINITY) {
+      mountAll()
+      requestAnimationFrame(() => {
+        const row = rowOf(symbol) ?? wrap.current?.querySelector<HTMLElement>('.k-grid-row.is-opened')
+        if (row) revealRow(row)
+      })
+      return
+    }
+    const at = only?.rows.findIndex((row) => symbolOf?.(row) === symbol) ?? -1
+    const scroller = wrap.current?.querySelector<HTMLElement>('.k-grid-scroll')
+    if (at < 0 || !scroller) return
+    scroller.scrollTop = Math.max(0, (at + 1) * TABLE_ROW_PX[density] - scroller.clientHeight / 2)
+  }
   // 品种详情的上一只 / 下一只（#2843）：联动品种的表把此刻显示的顺序报上去（行已经排好、筛好，presorted；点表头排过的按排过的；节按屏幕从上到下）。
   // 当前品种那一行标成打开着的（DataGrid 的 isOpened：左边一道强调线，同自选）。
   const { current, touch, preview } = useRowSequence(
     onRow && symbolOf && !headOnly && !focus ? tableSymbols(ordered, symbolOf) : null,
     wrap,
     '.k-grid-row.is-opened',
+    bringIn,
   )
   // 个股预览（#2985，宿主接了才有）：行尾的预览钮、右键菜单、双击行、行上按空格；关掉后最后看的那一行滚进视野并拿到焦点。
-  const rowOf = (symbol: string) =>
-    wrap.current?.querySelector<HTMLElement>(`.k-grid-row[data-symbol="${CSS.escape(symbol)}"]`) ?? null
   const canPreview = preview !== undefined && symbolOf !== undefined
   // 关掉预览时最后看的那只：那一行标成选中（DataGrid 的选中底色），滚进视野，焦点回到表上；点了别的行就清掉。
   // DataGrid 的选择是它自己管的（没有受控的 cursor），所以这一行的选中由这里经 rowProps 画，键盘所在的行不跟过去（应在 KatanaUI 加受控 cursor）。
   const [returned, setReturned] = useState<string | null>(null)
   useEffect(() => {
     if (returned === null) return
+    const land = (row: HTMLElement) => {
+      revealRow(row)
+      row.closest<HTMLElement>('[tabindex]')?.focus({ preventScroll: true })
+    }
     const row = rowOf(returned)
-    if (!row) return
-    revealRow(row)
-    row.closest<HTMLElement>('[tabindex]')?.focus({ preventScroll: true })
+    if (row) return land(row)
+    bringIn(returned)
+    const frame = requestAnimationFrame(() => {
+      const late = rowOf(returned)
+      if (late) land(late)
+    })
+    return () => cancelAnimationFrame(frame)
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- 只在换了最后看的那只时滚一次；行情重画不把用户滚开的表拉回来
   }, [returned])
   const showPreview = (symbol: string) => preview?.open(symbol, rowOf(symbol), setReturned)
   // 双击：事件落在行上，往上找；键盘：焦点在表格容器上，键盘所在的行由 aria-activedescendant 指着（同 RpsBoardView 的定位）。
@@ -814,7 +851,7 @@ export function DataTable({
         }
       : {}),
   })
-  const visible = ordered
+  const { shown: visible, rest } = cutSections(ordered, budget)
   const empty0 = ordered.every((section) => section.rows.length === 0 && !section.title)
   return (
     <DataGridHostProvider value={gridHost}>
@@ -827,6 +864,10 @@ export function DataTable({
             ? { display: 'flex', flex: '1 1 auto', flexDirection: 'column', minHeight: 0, overflow: 'hidden' }
             : undefined
         }
+        // 用键盘进到表里就全挂上：方向键、End 要走得到最后一行。
+        onFocus={stacked ? (event) => event.target.matches(':focus-visible') && mountAll() : undefined}
+        // 先用鼠标点了一行、再按键：焦点早就在表里，不会再报一次。赶在表自己处理这个键之前同步挂全，End 才到得了底。
+        onKeyDownCapture={stacked && budget !== Number.POSITIVE_INFINITY ? () => flushSync(mountAll) : undefined}
         onDoubleClick={canPreview ? (event) => previewFrom(event.target) : undefined}
         onKeyDown={
           canPreview
@@ -881,7 +922,9 @@ export function DataTable({
                   stretch={stretch}
                   fit={!fill}
                   density={density}
-                  {...(fill ? {} : { maxHeight: Math.max(120, rows.length * TABLE_ROW_PX[density] + 40) })}
+                  {...(fill
+                    ? {}
+                    : { maxHeight: only ? room : Math.max(120, rows.length * TABLE_ROW_PX[density] + 40) })}
                   hideHeader={visible.slice(0, s).some((before) => before.rows.length > 0)}
                   {...(onSortChange && !visible.slice(0, s).some((before) => before.rows.length > 0)
                     ? { sort: sort ?? null, onSortChange }
@@ -890,7 +933,7 @@ export function DataTable({
                   containerWidth={containerWidth}
                   interactive={open !== undefined}
                   onOpen={open ? (item) => open(item.row) : undefined}
-                  isOpened={isOpened}
+                  rowState={{ isOpened: isOpened }}
                   rowProps={rowProps}
                   onCursorChange={() => setReturned(null)}
                   rowActions={
@@ -943,6 +986,7 @@ export function DataTable({
             </Fragment>
           )
         })}
+        {rest > 0 && <div aria-hidden="true" style={{ height: rest * TABLE_ROW_PX[density] }} />}
       </div>
     </DataGridHostProvider>
   )

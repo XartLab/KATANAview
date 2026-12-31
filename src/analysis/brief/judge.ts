@@ -34,9 +34,7 @@ export const JUDGEABLE: ReadonlySet<string> = new Set([
 export function subjectParamsProblem(subject: { dataset: string; params?: Record<string, unknown> }): Problem | null {
   if (subject.dataset !== 'cn.boards') return null
   const type = subject.params?.type
-  return type === 'concept' || type === 'industry'
-    ? null
-    : msg`板块条件要写 params.type（concept 概念 / industry 行业）`
+  return type === 'concept' || type === 'industry' ? null : msg`板块条件要写 params.type（concept 概念、industry 行业）`
 }
 
 const BEIJING = 8 * 3_600_000

@@ -168,7 +168,7 @@ function DepthPlot({
         }}
         className={compact ? 'kc-depth-plot kc-depth-compact' : 'kc-depth-plot'}
         canvasClassName="kc-depth-canvas"
-        label={t`${symbol} 深度曲线：中间价两边的累计挂单量，左边买盘、右边卖盘，指着图看某个价位`}
+        label={t`${symbol} 深度曲线：中间价两边的累计挂单量，左边是买盘，右边是卖盘`}
       >
         {compact && status.levels && (
           <DepthChart

@@ -66,6 +66,18 @@ const MIN_PUSHED_PX = 1257
 /** 自己要用 Esc 的地方：输入框、组件库、点开了下拉或弹层的按钮。 */
 const OWN_ESCAPE = 'input, textarea, select, .kc-board-library, [aria-haspopup][aria-expanded="true"]'
 
+/**
+ * 拖格子时 react-draggable 往页头塞一条 `*::selection`，再给 body 换类名：拖起、放下各把整页样式重算一遍（实测一次约 90 毫秒）。
+ * 它认这个 id，已经有了就不塞；拖的时候不选中字由 board.css 的 user-select 管。
+ */
+const DRAG_STYLE_ID = 'react-draggable-style-el'
+function holdDragStyle() {
+  if (document.getElementById(DRAG_STYLE_ID)) return
+  const style = document.createElement('style')
+  style.id = DRAG_STYLE_ID
+  document.head.append(style)
+}
+
 export function BoardBody({ ctx }: { ctx: PanelContext }) {
   const { t, i18n } = useLingui()
   const id = ctx.instance.id
@@ -123,6 +135,9 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
   useLayoutEffect(() => {
     latest.current = { board, dispatch: ctx.dispatch, edit: editable }
   })
+  useEffect(() => {
+    if (editable) holdDragStyle()
+  }, [editable])
   const layout: Layout = useMemo(() => {
     if (!board || !fit) return []
     const byId = new Map(board.tiles.map((tile) => [tile.id, tile]))
@@ -201,7 +216,7 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
   if (!board) {
     return (
       <PanelState title={t`看板的布局读不出来`}>
-        <p>{t`存着的布局不是看板认得的写法。在工具条的「工具」里换成一份内置工具，或者重新从模板新建。`}</p>
+        <p>{t`存着的布局不是看板认得的写法，请在工具条的「工具」里换成一份内置工具，或重新从模板新建`}</p>
       </PanelState>
     )
   }
@@ -292,7 +307,7 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
                     title={t`看板里还没有组件`}
                     actions={<Button onClick={() => setBoardUi(id, { library: {} })}>{t`添加组件`}</Button>}
                   >
-                    <p>{t`从组件库里挑分析工具放进来，一格一个，也可以几个叠在一格里当页签。`}</p>
+                    <p>{t`从组件库里挑分析工具放进来，一格一个，也可以几个叠在一格里当页签`}</p>
                   </PanelState>
                 ) : mounted && width > 0 && height > 0 ? (
                   <ReactGridLayout

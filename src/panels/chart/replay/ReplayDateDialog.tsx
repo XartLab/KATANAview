@@ -82,8 +82,7 @@ function ReplayDateForm({ ctx, open, onClose }: { ctx: PanelContext; open: boole
       }}
       title={t`选择回放起点`}
       description={t({
-        message:
-          '选一个日期和时刻当回放的起点（按这张图的时区解读）；起点落在哪根 K 线就从哪根开始，早于最早有数据的时刻就从第一根可用的开始。',
+        message: '选日期时刻当回放起点，按图时区解读；落在哪根 K 线从哪根开始，早于最早数据从首根开始',
         context: 'tooltip',
       })}
       width={460}
@@ -138,7 +137,7 @@ function ReplayDateForm({ ctx, open, onClose }: { ctx: PanelContext; open: boole
           <Trans>日期和时刻按 {zoneLabel(zone, openedAt)} 解读。</Trans>
         </p>
         <p className="kc-goto-help">
-          <Trans>时刻留空是当天 0 点。选的日期没有数据时，从第一根可用的开始。</Trans>
+          <Trans>时刻留空是当天 0 点；选的日期没有数据时，从第一根可用的开始</Trans>
         </p>
         <p className={`kc-goto-message${error ? ' is-bad' : ''}`} role="alert">
           {error ?? ''}

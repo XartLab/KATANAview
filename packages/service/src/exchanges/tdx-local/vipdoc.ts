@@ -88,8 +88,7 @@ export async function resolveVipdoc(input: string): Promise<string> {
       'not_vipdoc',
       /*i18n*/ {
         id: 'service.tdxLocal.notVipdoc',
-        message:
-          '这个文件夹里没有 sh、sz、bj 下的 lday 文件夹，不像是通达信的 vipdoc；通达信要先做一次「盘后数据下载」',
+        message: '没有 sh、sz、bj 下的 lday，不像通达信的 vipdoc；请先做「盘后数据下载」',
       },
       `${root} has no sh|sz|bj/lday`,
     )

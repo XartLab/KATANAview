@@ -361,16 +361,16 @@
   stroke-width: 1;
 }
 .kc-pv-candle.is-up line {
-  stroke: var(--pnl-up);
+  stroke: var(--pnl-up-area);
 }
 .kc-pv-candle.is-up rect {
-  fill: var(--pnl-up);
+  fill: var(--pnl-up-area);
 }
 .kc-pv-candle.is-down line {
-  stroke: var(--pnl-down);
+  stroke: var(--pnl-down-area);
 }
 .kc-pv-candle.is-down rect {
-  fill: var(--pnl-down);
+  fill: var(--pnl-down-area);
 }
 .kc-pv-candle.is-flat line {
   stroke: var(--ink-300);

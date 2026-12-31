@@ -10,6 +10,7 @@ import { engine, describeEngine } from '../../connections/service/engine'
 import { formatTime, formatHourMinute } from '../../time/format'
 import { useDisplayZone } from '../../time/use-display-zone'
 import { RollingText } from '../../ui/RollingText'
+import { Button } from '../../ui/Button'
 import type { PanelContext } from '../kit/types'
 import { TodayTasksContext, openJournal, openTodayTask } from '../kit/today-view'
 import { sourceName, useToday } from '../ledger-tables/use-today'
@@ -143,20 +144,26 @@ export function TodayBody({ ctx }: { ctx: PanelContext }) {
       <div className="kc-today-actions kc-today-hero">
         {selected && <strong>{labels.get(selected) ?? selected}</strong>}
         {issue || !series.length ? (
-          <button onClick={open}>
+          <Button variant="ghost" className="h-auto" onClick={open}>
             {missing} · {t`查看日志`}
-          </button>
+          </Button>
         ) : (
           series.map((s) => {
             const v = s.net?.toNumber()
             return (
-              <button key={s.id} aria-pressed={s === active} onClick={() => (s === active ? open() : choose(s.id))}>
+              <Button
+                variant="ghost"
+                className="h-auto"
+                key={s.id}
+                aria-pressed={s === active}
+                onClick={() => (s === active ? open() : choose(s.id))}
+              >
                 {sourceName(s.source)} · {s.estimated ? t`估算已平净盈亏` : t`已平净盈亏`}{' '}
                 <strong data-sign={Math.sign(v ?? 0)} className="kc-today-value kc-today-pnl">
                   {v === undefined ? (s.closes.size ? t`缺开仓成本或费用币种不一致` : t`未平仓`) : roll(v)}
                 </strong>{' '}
                 {s.currency}
-              </button>
+              </Button>
             )
           })
         )}
@@ -164,23 +171,23 @@ export function TodayBody({ ctx }: { ctx: PanelContext }) {
       <div className="kc-today-actions kc-today-facts">
         {!issue && (
           <>
-            <button onClick={() => host.showPanel('positions')}>
+            <Button variant="ghost" className="h-auto" onClick={() => host.showPanel('positions')}>
               {t`未平`} {unrealized}
-            </button>
-            <button onClick={open}>
+            </Button>
+            <Button variant="ghost" className="h-auto" onClick={open}>
               {t`手续费`} {money(active?.fees, false)}
-            </button>
-            <button onClick={() => host.showPanel('accounts')}>
+            </Button>
+            <Button variant="ghost" className="h-auto" onClick={() => host.showPanel('accounts')}>
               {t`资金费`} {selected && dim === 'strategy' ? t`未按策略记账` : money(active?.funding)}
-            </button>
-            <button onClick={openFills}>
+            </Button>
+            <Button variant="ghost" className="h-auto" onClick={openFills}>
               {t`成交`} {roll(orderCount, orderCount.toLocaleString())} {t`笔委托`}
-            </button>
-            <button onClick={open}>
+            </Button>
+            <Button variant="ghost" className="h-auto" onClick={open}>
               {t`胜率`}{' '}
               {points.length ? <>{roll(winRate, winRate.toFixed(1))} %</> : active?.closes.size ? t`缺净额` : t`未平仓`}
-            </button>
-            <button onClick={open}>
+            </Button>
+            <Button variant="ghost" className="h-auto" onClick={open}>
               {t`最大回撤`}{' '}
               {points.length ? (
                 <>
@@ -191,8 +198,8 @@ export function TodayBody({ ctx }: { ctx: PanelContext }) {
               ) : (
                 t`未平仓`
               )}
-            </button>
-            <button onClick={open}>
+            </Button>
+            <Button variant="ghost" className="h-auto" onClick={open}>
               {active?.net && prior?.net ? (
                 <>
                   {t`较昨日`} {roll(active.net.minus(prior.net).toNumber())} {active.currency}
@@ -202,21 +209,25 @@ export function TodayBody({ ctx }: { ctx: PanelContext }) {
               ) : (
                 t`昨日无同类平仓`
               )}
-            </button>
+            </Button>
           </>
         )}
       </div>
       <div className="kc-today-actions">
-        <button onClick={current ? () => host.showPanel('runCenter') : connect}>
+        <Button variant="ghost" className="h-auto" onClick={current ? () => host.showPanel('runCenter') : connect}>
           {t`全部策略`} · {summary}
           {!current && ` · ${t`检查连接`}`}
-        </button>
+        </Button>
         {pending.length && tasks ? (
-          <button onClick={() => openTodayTask(pending[0], ctx, tasks.openPending, host)}>
+          <Button
+            variant="ghost"
+            className="h-auto"
+            onClick={() => openTodayTask(pending[0], ctx, tasks.openPending, host)}
+          >
             <strong>
               {t`${pending.length} 项待处理 · ${pending[0].text}`} · {pending[0].action}
             </strong>
-          </button>
+          </Button>
         ) : (
           <strong>{tasks?.ready && tasks.handover.allKnown ? t`没有待办` : t`待办尚未核实`}</strong>
         )}
@@ -306,28 +317,32 @@ export function TodayBody({ ctx }: { ctx: PanelContext }) {
           {hover !== null && <path d={`M${x(time)} 0V100`} stroke="currentColor" />}
         </svg>
         {!points.length && (
-          <button className="kc-today-note" onClick={open}>
+          <Button variant="ghost" className="h-auto kc-today-note" onClick={open}>
             {missing} · {t`查看成交`}
-          </button>
+          </Button>
         )}
       </div>
       <div className="kc-today-actions">
         <span>{formatTime(from)}</span>
         {hover === null && !focus && <span className="kc-today-legend">{t`圆点为平仓，短刻度为开仓，橙色为消息`}</span>}
         {(hover !== null || focus) && (
-          <button onClick={open}>
+          <Button variant="ghost" className="h-auto" onClick={open}>
             {`${formatTime(time)} · ${value === undefined ? missing : amount(value)} ${active?.currency ?? ''}`}
-          </button>
+          </Button>
         )}
         {deals.map((f) => {
           return (
-            <button key={f.id} onClick={open}>
+            <Button variant="ghost" className="h-auto" key={f.id} onClick={open}>
               {f.instrument} · {f.change !== null ? t`平仓 ${amount(f.change)}` : f.closed ? t`平仓` : t`开仓`} ·{' '}
               {f.price} × {f.qty}
-            </button>
+            </Button>
           )
         })}
-        {message && <button onClick={() => host.showPanel('news')}>{message.title}</button>}
+        {message && (
+          <Button variant="ghost" className="h-auto" onClick={() => host.showPanel('news')}>
+            {message.title}
+          </Button>
+        )}
         <span>{formatTime(now)}</span>
       </div>
     </section>

@@ -29,7 +29,7 @@ export function RunCenterButton({
       }}
     >
       <CirclePlay size={15} aria-hidden="true" />
-      <span>{t`运行中心`}</span>
+      <span className="kc-pinned-tool-text">{t`运行中心`}</span>
     </button>
   )
 }

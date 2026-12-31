@@ -209,7 +209,7 @@ export function RecapPeriodsStrip({
               </Button>
             </PopoverTrigger>
             <PopoverContent align="end" className="kc-rp-rule">
-              {t`按指数分时分四段算涨跌、振幅和成交占比；午休不计，缺的分钟不补。形态门槛仍在校准。`}
+              {t`按指数分时分四段算涨跌、振幅和成交占比；午休不计，缺的分钟不补，形态门槛仍在校准`}
             </PopoverContent>
           </Popover>
         </span>

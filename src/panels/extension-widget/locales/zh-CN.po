@@ -36,8 +36,8 @@ msgid "扩展 id"
 msgstr "扩展 id"
 
 #: src/panels/extension-widget/spec.tsx
-msgid "扩展清单 contributes.widgets 里的部件 id"
-msgstr "扩展清单 contributes.widgets 里的部件 id"
+msgid "扩展清单 contributes.widgets 里的部件编号"
+msgstr "扩展清单 contributes.widgets 里的部件编号"
 
 #: src/panels/extension-widget/ExtensionWidgetBody.tsx
 msgid "扩展自取，未经数据集"

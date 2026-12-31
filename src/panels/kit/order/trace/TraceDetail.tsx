@@ -43,12 +43,12 @@ export function TraceDetail({ span }: { span: TraceSpan }) {
     <div className="kc-trace-detail">
       {span.startShared && (
         <p className="kc-trace-note">
-          <Trans>同一条消息里的并行调用共用一个开始时刻，协议没有给各自的开始时间。</Trans>
+          <Trans>同一条消息里的并行调用共用一个开始时刻，协议没有给各自的开始时间</Trans>
         </p>
       )}
       {span.includesModel && (
         <p className="kc-trace-note">
-          <Trans>含模型生成时间：这个 Agent 的时间戳是消息开始写的时刻。</Trans>
+          <Trans>含模型生成时间：这个 Agent 的时间戳是消息开始写的时刻</Trans>
         </p>
       )}
       {span.noResult && (

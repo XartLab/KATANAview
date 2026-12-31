@@ -10,8 +10,8 @@ it('图表画布从图表所在区域读取涨跌色，保留自选柱色', () =
   vi.stubGlobal('document', { documentElement: {} })
   vi.stubGlobal('getComputedStyle', (element: Element) => ({
     getPropertyValue: (name: string) => {
-      if (name === '--pnl-up') return element === chart ? '#ff0000' : '#00ff00'
-      if (name === '--pnl-down') return element === chart ? '#00ff00' : '#ff0000'
+      if (name === '--pnl-up-area') return element === chart ? '#ff0000' : '#00ff00'
+      if (name === '--pnl-down-area') return element === chart ? '#00ff00' : '#ff0000'
       return ''
     },
   }))

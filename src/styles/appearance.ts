@@ -146,8 +146,6 @@ let written: string[] = []
 let last: { root: HTMLElement; appearance: Appearance; osReduces: boolean } | null = null
 
 export const packPalettes = (): readonly PackPalette[] => [...palettes.values()]
-/** 现在有没有扩展配色套在主题上。 */
-export const paletteApplied = (): boolean => written.length > 0
 
 const HEX = /^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i
 const KEYWORD = /^[a-z]{3,30}$/i

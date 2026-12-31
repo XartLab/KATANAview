@@ -1062,12 +1062,12 @@ msgstr "同一只的两张一起换"
 
 #: src/panels/kit/toolbar/GroupTool.tsx
 msgctxt "tooltip"
-msgid "同一只股票的日 K 与分时一起换品种；点开选「不联动」各换各的"
-msgstr "同一只股票的日 K 与分时一起换品种；点开选「不联动」各换各的"
+msgid "同一只股票的日 K 和分时一起换品种，点开选「不联动」各换各的"
+msgstr "同一只股票的日 K 和分时一起换品种，点开选「不联动」各换各的"
 
 #: src/panels/kit/order/trace/TraceDetail.tsx
-msgid "同一条消息里的并行调用共用一个开始时刻，协议没有给各自的开始时间。"
-msgstr "同一条消息里的并行调用共用一个开始时刻，协议没有给各自的开始时间。"
+msgid "同一条消息里的并行调用共用一个开始时刻，协议没有给各自的开始时间"
+msgstr "同一条消息里的并行调用共用一个开始时刻，协议没有给各自的开始时间"
 
 #: src/panels/kit/settings/SettingsContent.tsx
 msgctxt "tooltip"
@@ -1112,8 +1112,8 @@ msgid "名字要是 1 到 {MAX_SCREEN_NAME} 个字"
 msgstr "名字要是 1 到 {MAX_SCREEN_NAME} 个字"
 
 #: src/panels/kit/order/trace/TraceDetail.tsx
-msgid "含模型生成时间：这个 Agent 的时间戳是消息开始写的时刻。"
-msgstr "含模型生成时间：这个 Agent 的时间戳是消息开始写的时刻。"
+msgid "含模型生成时间：这个 Agent 的时间戳是消息开始写的时刻"
+msgstr "含模型生成时间：这个 Agent 的时间戳是消息开始写的时刻"
 
 #: src/panels/kit/toolbar/common-tools.tsx
 msgid "周期"
@@ -1551,8 +1551,8 @@ msgid "已连上，但未找到上证指数。请点「选择品种」查看可�
 msgstr "已连上，但未找到上证指数。请点「选择品种」查看可用品种。"
 
 #: src/panels/kit/symbol/SymbolState.tsx
-msgid "已连上，但没取到它的品种目录（网络不通或要走代理）。点「选择品种」重试，或到「全部连接…」看这个连接的状态。"
-msgstr "已连上，但没取到它的品种目录（网络不通或要走代理）。点「选择品种」重试，或到「全部连接…」看这个连接的状态。"
+msgid "已连上但没取到品种目录，网络不通或要走代理，点「选择品种」重试，或去「全部连接…」看它"
+msgstr "已连上但没取到品种目录，网络不通或要走代理，点「选择品种」重试，或去「全部连接…」看它"
 
 #: src/panels/kit/alerts/sound-events.ts
 msgctxt "tooltip"
@@ -1927,8 +1927,8 @@ msgid "数据集"
 msgstr "数据集"
 
 #: src/panels/kit/analysis-body/AnalysisBody.tsx
-msgid "数据集 {missing} 选定由「{name}」提供，它现在没连上或不再提供这个数据集。在连接窗里连上它，或在「数据集来源」里改回自动。"
-msgstr "数据集 {missing} 选定由「{name}」提供，它现在没连上或不再提供这个数据集。在连接窗里连上它，或在「数据集来源」里改回自动。"
+msgid "数据集 {missing} 由「{name}」提供，但它没连上或不再提供，在连接窗里连上它，或在数据集来源里改回自动"
+msgstr "数据集 {missing} 由「{name}」提供，但它没连上或不再提供，在连接窗里连上它，或在数据集来源里改回自动"
 
 #: src/panels/kit/table/table-appearance.ts
 msgid "数量小数位"
@@ -2103,6 +2103,10 @@ msgstr "有不止一个账户，先选好用哪个下单"
 msgid "有账户不在台账里"
 msgstr "有账户不在台账里"
 
+#: src/panels/kit/market/ConnectSuggestion.tsx
+msgid "服务找到含 scripts/katana.py 的文件夹，引擎桥端口上没有引擎"
+msgstr "服务找到含 scripts/katana.py 的文件夹，引擎桥端口上没有引擎"
+
 #. placeholder {0}: [...reasons].join(separator)
 #: src/panels/kit/market/missing-reason.ts
 msgid "服务说：{0}"
@@ -2150,22 +2154,14 @@ msgstr "未选择"
 msgid "本机存档"
 msgstr "本机存档"
 
+#: src/panels/kit/market/ConnectSuggestion.tsx
+msgid "本机服务在 PATH 上没找到 qmtcli，或者它读不到资金账号"
+msgstr "本机服务在 PATH 上没找到 qmtcli，或者它读不到资金账号"
+
 #. placeholder {0}: suggestion.summary
 #: src/panels/kit/market/ConnectSuggestion.tsx
-msgid "本机服务在 PATH 上找到 qmtcli，用它读到了资金账号 {0}。"
-msgstr "本机服务在 PATH 上找到 qmtcli，用它读到了资金账号 {0}。"
-
-#: src/panels/kit/market/ConnectSuggestion.tsx
-msgid "本机服务在 PATH 上没找到 qmtcli，或它读不到资金账号。"
-msgstr "本机服务在 PATH 上没找到 qmtcli，或它读不到资金账号。"
-
-#: src/panels/kit/market/ConnectSuggestion.tsx
-msgid "本机服务在它的目录附近和家目录下没找到含 scripts/katana.py 的文件夹。"
-msgstr "本机服务在它的目录附近和家目录下没找到含 scripts/katana.py 的文件夹。"
-
-#: src/panels/kit/market/ConnectSuggestion.tsx
-msgid "本机服务找到一个含 scripts/katana.py 的 k-atana 文件夹，引擎桥的端口上也没有在跑的引擎。"
-msgstr "本机服务找到一个含 scripts/katana.py 的 k-atana 文件夹，引擎桥的端口上也没有在跑的引擎。"
+msgid "本机服务在 PATH 找到 qmtcli，用它读到资金账号 {0}"
+msgstr "本机服务在 PATH 找到 qmtcli，用它读到资金账号 {0}"
 
 #: src/panels/kit/market/ConnectSuggestion.tsx
 msgid "本机服务探到了 {name}。"
@@ -2186,6 +2182,10 @@ msgstr "本机服务的连接里没有这个数据集。"
 #: src/panels/kit/alerts/sound-events.ts
 msgid "本机服务连上"
 msgstr "本机服务连上"
+
+#: src/panels/kit/market/ConnectSuggestion.tsx
+msgid "本机服务附近和家目录下没找到含 scripts/katana.py 的文件夹"
+msgstr "本机服务附近和家目录下没找到含 scripts/katana.py 的文件夹"
 
 #. placeholder {0}: issue.count
 #: src/panels/kit/order/FillNotice.tsx
@@ -2330,8 +2330,8 @@ msgid "正在取品种目录"
 msgstr "正在取品种目录"
 
 #: src/panels/kit/EstimateBadge.tsx
-msgid "正在取成交数据，撮合还没跟上回放时刻：先暂停等一会儿，或放慢速度，挂单会按时间先后补上成交。"
-msgstr "正在取成交数据，撮合还没跟上回放时刻：先暂停等一会儿，或放慢速度，挂单会按时间先后补上成交。"
+msgid "正在取成交数据，撮合还没跟上，你可以暂停等一会儿或放慢，挂单会按顺序补上成交"
+msgstr "正在取成交数据，撮合还没跟上，你可以暂停等一会儿或放慢，挂单会按顺序补上成交"
 
 #: src/panels/kit/EstimateBadge.tsx
 msgid "正在取数据"
@@ -2579,10 +2579,6 @@ msgstr "滑点按脚本里的写法"
 msgid "点 × 这次打开页面期间不再出。"
 msgstr "点 × 这次打开页面期间不再出。"
 
-#: src/panels/kit/market/ConnectSuggestion.tsx
-msgid "点「连接」和在连接窗里保存走同一条路：本机服务先验，验过才存、才连。点 × 这次打开页面期间不再出。"
-msgstr "点「连接」和在连接窗里保存走同一条路：本机服务先验，验过才存、才连。点 × 这次打开页面期间不再出。"
-
 #: src/panels/kit/table/EquityCurve.tsx
 msgid "点一下显示这条线"
 msgstr "点一下显示这条线"
@@ -2594,6 +2590,10 @@ msgstr "点一下重新取数"
 #: src/panels/kit/table/EquityCurve.tsx
 msgid "点一下隐藏这条线"
 msgstr "点一下隐藏这条线"
+
+#: src/panels/kit/market/ConnectSuggestion.tsx
+msgid "点连接和连接窗保存是同一条路，本机服务先验证，过了才保存才连接，点×本次就不再出现"
+msgstr "点连接和连接窗保存是同一条路，本机服务先验证，过了才保存才连接，点×本次就不再出现"
 
 #: src/panels/kit/alerts/alert-sound.ts
 msgctxt "提示音套装"
@@ -2977,8 +2977,8 @@ msgstr "草稿：接受前不算数"
 
 #. placeholder {0}: entry.advice
 #: src/panels/kit/fin-ai/FinAiPanel.tsx
-msgid "草稿：接受前不算数。稿里有 {0} 处像买卖指令的措辞，已在句子上标出"
-msgstr "草稿：接受前不算数。稿里有 {0} 处像买卖指令的措辞，已在句子上标出"
+msgid "草稿接受前不算数，稿里有 {0} 处像买卖指令的措辞，已在句上标出"
+msgstr "草稿接受前不算数，稿里有 {0} 处像买卖指令的措辞，已在句上标出"
 
 #: src/panels/kit/symbol/watchlist-name.ts
 msgctxt "列表颜色"
@@ -3013,6 +3013,10 @@ msgstr "表头文字"
 #: src/panels/kit/table/table-appearance.ts
 msgid "表头背景"
 msgstr "表头背景"
+
+#: src/panels/kit/analysis-body/AnalysisBody.tsx
+msgid "表的来源只有实时数据，回放时看不到当时的样子，所以不显示，退出回放就恢复"
+msgstr "表的来源只有实时数据，回放时看不到当时的样子，所以不显示，退出回放就恢复"
 
 #: src/panels/kit/toolbar/ObjectTreeList.tsx
 msgid "解散分组"
@@ -3277,21 +3281,17 @@ msgstr "这只票还没有分析稿。"
 msgid "这张单"
 msgstr "这张单"
 
-#: src/panels/kit/analysis-body/AnalysisBody.tsx
-msgid "这张表的来源只有实时的数，回放时刻看不到它当时的样子，所以回放期间不显示。退出回放就恢复。"
-msgstr "这张表的来源只有实时的数，回放时刻看不到它当时的样子，所以回放期间不显示。退出回放就恢复。"
+#: src/panels/kit/EstimateBadge.tsx
+msgid "这段成交数据取不到，单不会成交：{detail}，检查一下网络，取到就恢复"
+msgstr "这段成交数据取不到，单不会成交：{detail}，检查一下网络，取到就恢复"
 
 #: src/panels/kit/order/FillNotice.tsx
 msgid "这段时间没有成交，检查入场条件或回测区间"
 msgstr "这段时间没有成交，检查入场条件或回测区间"
 
 #: src/panels/kit/EstimateBadge.tsx
-msgid "这段没有成交数据，单不会成交：往前放到有 K 线的地方，或点回放条上的「重选起点」换一段。"
-msgstr "这段没有成交数据，单不会成交：往前放到有 K 线的地方，或点回放条上的「重选起点」换一段。"
-
-#: src/panels/kit/EstimateBadge.tsx
-msgid "这段的成交数据取不到，单不会成交：{detail}。检查网络，取到了会自动恢复。"
-msgstr "这段的成交数据取不到，单不会成交：{detail}。检查网络，取到了会自动恢复。"
+msgid "这段没有成交数据，单不会成交，往前放到有 K 线的地方，或点回放条上的重选起点换一段"
+msgstr "这段没有成交数据，单不会成交，往前放到有 K 线的地方，或点回放条上的重选起点换一段"
 
 #: src/panels/kit/settings/TemplatesDialog.tsx
 msgctxt "tooltip"

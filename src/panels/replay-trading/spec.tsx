@@ -30,7 +30,7 @@ const fields: FieldSpec[] = [
     min: 0,
     step: 1000,
     tip: msg({
-      message: '开始回放交易时记进账户的起始资金，币种是品种的计价币。0 是不设：报告里就没有权益和收益率',
+      message: '开始回放交易时记进账户的起始资金，币种是品种的计价币；0 是不设，报告里就没有权益和收益率',
       context: 'tooltip',
     }),
   },
@@ -86,7 +86,7 @@ const fields: FieldSpec[] = [
     type: 'bool',
     default: false,
     tip: msg({
-      message: '关（默认）：价格穿过限价才成交，只碰到不成交，宁可少成交也不高估。开：碰到限价就成交',
+      message: '关（默认）：价格穿过限价才成交，只碰到不成交，宁可少成交也不高估；开：碰到限价就成交',
       context: 'tooltip',
     }),
   },
@@ -101,8 +101,7 @@ const fields: FieldSpec[] = [
     step: 1,
     unit: msg`天`,
     tip: msg({
-      message:
-        '夏普 = 日盈亏的平均 ÷ 标准差 × √年化天数。股票、期货一年约 252 个交易日；加密货币全年交易，可设 365。跟交易日志的同名设置是两份',
+      message: '夏普：日均盈亏÷标准差×√天数；股期约 252 天，加密可设 365 天；与日志设置是两份',
       context: 'tooltip',
     }),
   },

@@ -165,7 +165,14 @@ test('从模板新建「A 股盘面」：每格有数，换往日数跟着换，
       const colorOf = (node: Locator) => node.evaluate((el) => getComputedStyle(el).color)
       const name = await colorOf(changes.locator('.k-move-name').first())
       await expect
-        .poll(async () => new Set([await colorOf(value('up')), await colorOf(value('down')), name]).size)
+        .poll(
+          async () =>
+            new Set([
+              await colorOf(value('up').locator('.k-move-main')),
+              await colorOf(value('down').locator('.k-move-main')),
+              name,
+            ]).size,
+        )
         .toBe(3)
       await expect.poll(() => clippedCells(cell)).toEqual([])
       await changes.getByRole('button', { name: '信号', exact: true }).click()
@@ -345,14 +352,19 @@ test('从模板新建「题材涨停」：预测成交带口径，题材卡与�
   expect(sealedWidth).toBeGreaterThan(20)
 
   // 搜「模拟题材 B」：只有模拟沪主板的涨停原因里有它，瀑布只剩它一根条，计数写「筛出 1 / 3」。
+  // 搜之前鼠标先停在第一行（另一只票）：那一行被筛掉、新行补到鼠标下面，鼠标没动，小卡也要换成新行的（#3667）。
+  const hover = page.locator('.kc-an-hovercard')
+  await expect(rows.first()).not.toHaveAttribute('data-code', '605990.XSHG')
+  await rows.first().hover()
+  await expect(hover).toContainText('首封')
   await desk.getByRole('searchbox', { name: '搜涨停' }).fill('模拟题材 B')
   await expect(rows).toHaveCount(1)
   await expect(rows.first()).toHaveAttribute('data-code', '605990.XSHG')
   await expect(desk.locator('[data-slot="limit-desk-count"]')).toHaveText('筛出 1 / 3')
 
   // 悬停那根条：小卡写题材、首封与最后封板的钟点、封单额。
+  await expect(hover).toContainText('605990.XSHG')
   await rows.first().hover()
-  const hover = page.locator('.kc-an-hovercard')
   await expect(hover).toContainText('首封')
   await expect(hover).toContainText(/09:30:00/)
   await expect(hover).toContainText(/封单额\s*[\d.,]+[万亿]/)
@@ -509,6 +521,20 @@ test('看板换画法：涨停池表格换成条形榜再换回，刷新后保�
   await expect(page.getByRole('menuitemradio', { name: '贡献条' })).toHaveCount(0)
   await page.getByRole('menuitemradio', { name: '矩形树' }).click()
   await expect(pool.locator('[role="columnheader"]')).toHaveCount(0)
+  // 停得住：矩形树按自己的高定画不画控件，高要是由内容撑的，每帧都在拆了重画。
+  await expect(pool.locator('.k-mheat-cell').first()).toBeVisible()
+  const churn = await pool.evaluate(async (tile) => {
+    let changes = 0
+    const watch = new MutationObserver((records) => (changes += records.length))
+    watch.observe(tile, { childList: true, subtree: true })
+    for (let frame = 0; frame < 30; frame++) await new Promise(requestAnimationFrame)
+    watch.disconnect()
+    return changes
+  })
+  expect(churn).toBeLessThan(30)
+  // 矮格子只画图，控件放大了才有。
+  await pool.hover()
+  await pool.getByRole('button', { name: '放大「涨停池」' }).click()
   const sizes = pool.getByRole('combobox', { name: '大小来自' })
   await expect(sizes).toBeVisible()
   await expect(sizes).toHaveText(/成交额/)
@@ -517,6 +543,7 @@ test('看板换画法：涨停池表格换成条形榜再换回，刷新后保�
   await expect(sizeOptions.filter({ hasText: '成交额' })).toHaveCount(1)
   await expect(sizeOptions.filter({ hasText: /现价|价格/ })).toHaveCount(0)
   await page.keyboard.press('Escape')
+  await pool.getByRole('button', { name: '还原「涨停池」' }).click()
   await choose(pool, '涨停池', '表格（默认）')
   await expect(pool.locator('[role="columnheader"]').first()).toBeVisible()
 
@@ -605,6 +632,27 @@ test('从模板新建「选股分析」：三格都接上，历史牛股跟百�
 
 // 复盘总结的四段条（#2977，复盘吧 Z40）：盘后页「复盘总结」格顶上，没连 Agent 也在。上证分时切成开盘 / 上午 / 下午 / 尾盘四格，
 // 每格有段涨跌、形态词、成交占比；点「上午」展开这一段的分钟明细；切到「并排」三个指数各一行。
+test('刚点完换页就点格子的页签：页签不会被换页盖回去', async ({ page }) => {
+  test.setTimeout(120_000)
+  await openBoard(page, '盘前盘中盘后')
+  const after = pagesOf(page).getByRole('tab', { name: '盘后' })
+  await after.click()
+  const tab = withTab(page, '复盘总结').getByRole('tab', { name: '复盘总结' })
+  await expect(tab).toBeVisible({ timeout: 40_000 })
+  await expect(after).toHaveAttribute('aria-selected', 'true')
+  // 换页隔两帧才落下去：同一刻点两下，第二下就落在这两帧里。
+  await tab.evaluate((el) => {
+    const pages = [...document.querySelectorAll<HTMLElement>('.kc-board-pages [role="tab"]')]
+    pages.find((item) => item.getAttribute('aria-selected') === 'true')!.click()
+    ;(el as HTMLElement).click()
+  })
+  await page.evaluate(
+    () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 200)))),
+  )
+  await expect(tile(page, '复盘总结')).toBeVisible()
+  await expect(tab).toHaveAttribute('aria-selected', 'true')
+})
+
 test('复盘总结的四段条：四格各有涨跌、形态与成交占比，点一段看分钟明细，三个指数能并排', async ({ page }) => {
   test.setTimeout(180_000)
   const errors: string[] = []

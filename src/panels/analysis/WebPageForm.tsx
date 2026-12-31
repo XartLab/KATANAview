@@ -66,7 +66,7 @@ export function WebPageForm({
         onCancel()
       }}
     >
-      <p className="kc-web-lede">{t`嵌一个 https 网页，只做参考：告警、纪律规则和 Agent 都不读它。`}</p>
+      <p className="kc-web-lede">{t`嵌一个 https 网页，只做参考，告警、纪律规则和 Agent 都不读它`}</p>
       <div className="kc-web-field">
         <span>{t`来源`}</span>
         <Select

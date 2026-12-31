@@ -119,8 +119,12 @@ msgid "A 股异动规则"
 msgstr "A-share watch rules"
 
 #: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
-msgid "A 股异动规则存在本机服务里，页面关了也照判；连上本机服务后在这里建、改。"
+msgid "A 股异动规则存在本机服务里，页面关了也照判；连上本机服务后在这里建或改"
 msgstr "A-share watch rules live in the local service and run with the page closed. Connect the local service to add or edit them here."
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "cn-watch-rules.json 读不出来，一条规则都不判，修好或挪走后自动恢复"
+msgstr "The rules file cn-watch-rules.json cannot be read. No rule is judged and the file is not rewritten. It recovers once the file is fixed or moved away."
 
 #: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
 msgid "LOADING"
@@ -458,7 +462,7 @@ msgid "已触发"
 msgstr "Triggered"
 
 #: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
-msgid "建一条：盯全市场或某个板块的涨停、炸板，或者板块的涨跌、涨停股的封单。"
+msgid "建一条：盯全市场或某个板块的涨停、炸板，或者板块的涨跌、涨停股的封单"
 msgstr "Add one: watch limit-ups and broken limits across the market or a sector, sector moves, or the seals of limit-up stocks."
 
 #: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
@@ -586,6 +590,12 @@ msgstr "New rule"
 msgid "方向"
 msgstr "Side"
 
+#. placeholder {0}: view.problem.names.length
+#. placeholder {1}: view.problem.names.join('、')
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "有 {0} 条读不懂，没有在判：{1}；它们原样留在文件里，改好后重启本机服务"
+msgstr "{0} entries in the rules file are not understood and not judged: {1}. They are left as they are in cn-watch-rules.json; restart the local service after fixing them."
+
 #: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
 msgid "未判"
 msgstr "Not checked"
@@ -607,7 +617,7 @@ msgstr "Local service unreachable; showing the last read"
 
 #. placeholder {0}: view.rules.length
 #: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
-msgid "本机服务每 30 秒判一轮，页面关了也照判；开着 {enabled} 条，共 {0} 条。"
+msgid "本机服务每 30 秒判一轮，页面关了也照判；开着 {enabled} 条，共 {0} 条"
 msgstr "The local service checks every 30 s, even with the page closed. {enabled} of {0} rules on."
 
 #: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
@@ -744,7 +754,7 @@ msgid "现在判断不了"
 msgstr "Cannot judge now"
 
 #: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
-msgid "现在的封单额是首封时的百分之几（「封得牢吗」跟当天最高封单额比，两处数不一样）"
+msgid "现在的封单额是首封时的百分之几，「封得牢吗」跟当天最高封单额比，两处数不一样"
 msgstr "Current sealed value as a percentage of the first seal (\"How firm is the seal\" compares with today's highest, so the numbers differ)"
 
 #: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
@@ -836,16 +846,6 @@ msgstr "Rule · last check"
 #: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
 msgid "规则已满 {0} 条，先停用或删掉几条"
 msgstr "Rule limit of {0} reached; remove some first"
-
-#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
-msgid "规则文件 cn-watch-rules.json 读不出来，现在一条规则都不判，也不会改写这个文件。修好或挪走它以后自动恢复。"
-msgstr "The rules file cn-watch-rules.json cannot be read. No rule is judged and the file is not rewritten. It recovers once the file is fixed or moved away."
-
-#. placeholder {0}: view.problem.names.length
-#. placeholder {1}: view.problem.names.join('、')
-#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
-msgid "规则文件里有 {0} 条读不懂，没有在判：{1}。它们原样留在 cn-watch-rules.json 里，改好后重启本机服务。"
-msgstr "{0} entries in the rules file are not understood and not judged: {1}. They are left as they are in cn-watch-rules.json; restart the local service after fixing them."
 
 #: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
 msgid "规则种类"

@@ -48,7 +48,7 @@ const fields: FieldSpec[] = [
     type: 'color',
     default: '',
     tip: msg({
-      message: '这一段有高于卖一、低于买一的成交（扫穿）时，那一列用这个颜色；留空用主题色',
+      message: '有高于卖一或低于买一的扫穿成交时，这列用这个颜色；留空用主题色',
       context: 'tooltip',
     }),
   },

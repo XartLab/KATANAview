@@ -32,7 +32,7 @@ export function TimeframePopover({
         {children}
       </PopoverTrigger>
       <PopoverContent
-        variant="menu"
+        appearance={{ variant: 'menu' }}
         side="bottom"
         align="start"
         sideOffset={2}

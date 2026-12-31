@@ -1,0 +1,4 @@
+project: market
+kind: Fixed
+body: '**A-share orders sent through QMT now record the market price at the moment you place them.** Slippage can be worked out for them, and connected accounts subscribe to quotes for your holdings and recently traded symbols up front, so the first order after a restart has a price too.'
+time: 2026-12-30T23:45:00+08:00

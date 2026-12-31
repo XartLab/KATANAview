@@ -242,7 +242,7 @@
 }
 .kc-tf-check {
   width: 10px;
-  color: var(--signal-orange);
+  color: var(--accent);
   font-size: var(--text-caption-size);
 }
 .kc-tf-star,
@@ -269,7 +269,7 @@
   height: 14px;
 }
 .kc-tf-star[aria-pressed='true'] {
-  color: var(--signal-orange);
+  color: var(--accent);
 }
 .kc-tf-star[aria-pressed='true'] svg.lucide {
   fill: currentColor;
@@ -610,7 +610,7 @@
   background: var(--bg-000);
   color: var(--ink-100);
   font-weight: 600;
-  box-shadow: inset 2px 0 0 var(--signal-orange);
+  box-shadow: inset 2px 0 0 var(--accent);
 }
 .k-rail-item:focus-visible,
 .kc-app-settings .kc-settings-nav button:focus-visible {
@@ -955,7 +955,7 @@
 }
 .kc-tm-check {
   width: 12px;
-  color: var(--signal-orange);
+  color: var(--accent);
   font-size: var(--text-caption-size);
 }
 .kc-tm-actions {
@@ -1098,7 +1098,7 @@
 }
 .kc-rail-tool.is-on,
 .kc-rail-tool[aria-pressed='true'] {
-  color: var(--signal-orange);
+  color: var(--accent);
   background: var(--alpha-white-6);
 }
 .kc-rail-group > .kc-rail-tool {
@@ -1125,7 +1125,7 @@
   width: 4px;
   height: 4px;
   border-radius: 50%;
-  background: var(--signal-orange);
+  background: var(--accent);
   box-shadow: var(--glow-orange);
 }
 .kc-rail-corner {
@@ -1707,7 +1707,7 @@
   outline-offset: -2px;
 }
 .kc-cp-item[aria-checked='true'] {
-  border-color: var(--signal-orange);
+  border-color: var(--accent);
   color: var(--ink-100);
 }
 .kc-cp-bar {
@@ -1865,7 +1865,7 @@
   background: var(--bg-000);
   border: var(--hairline);
   box-shadow: var(--recess);
-  color: var(--signal-orange);
+  color: var(--accent);
   font: var(--text-caption) var(--font-mono);
 }
 .kc-chart-account {
@@ -2009,33 +2009,6 @@
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-}
-.kc-ib-source {
-  display: inline-flex;
-  gap: 2px;
-  padding: 4px;
-  border: 1px solid var(--alpha-white-10);
-  border-radius: var(--radius-control);
-  background: color-mix(in srgb, var(--bg-300) 92%, transparent);
-}
-.kc-ib-source button {
-  height: 26px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: var(--radius-inner);
-  background: transparent;
-  color: var(--ink-300);
-  font: var(--text-data) var(--font-sans);
-  font-weight: 400;
-  line-height: 1;
-  cursor: pointer;
-  transition:
-    background-color 0.12s,
-    color 0.12s;
-}
-.kc-ib-source button[aria-pressed='true'] {
-  background: var(--alpha-white-8);
-  color: var(--ink-100);
 }
 .kc-ib-chips {
   display: flex;
@@ -3129,7 +3102,7 @@ button.kc-object-name:hover {
   font-weight: 700;
 }
 .kc-ob-mid button {
-  color: var(--signal-orange);
+  color: var(--accent);
   cursor: pointer;
 }
 .kc-ob-mid > div {
@@ -3859,7 +3832,7 @@ button.kc-object-name:hover {
   gap: 8px;
 }
 .kc-tape-speed.is-fast {
-  color: var(--signal-orange);
+  color: var(--accent);
 }
 .kc-tape-speed.is-hot {
   color: var(--pnl-down);
@@ -3938,7 +3911,7 @@ button.kc-object-name:hover {
 }
 .kc-flow-divider:hover,
 .kc-flow-divider:focus-visible {
-  background-color: var(--signal-orange);
+  background-color: var(--accent);
   outline: none;
 }
 /* 自选：上面一行说明（没连数据源）、搜索框、表（ARIA grid，行用 subgrid 对齐列）、下面一行说明（没联动）。照 OpenMarket 的截图：
@@ -4299,11 +4272,11 @@ button.kc-object-name:hover {
 }
 .kc-wl-row.is-drop-before,
 .kc-wl-section.is-drop-before {
-  box-shadow: inset 0 2px 0 var(--signal-orange);
+  box-shadow: inset 0 2px 0 var(--accent);
 }
 .kc-wl-row.is-drop-after,
 .kc-wl-section.is-drop-after {
-  box-shadow: inset 0 -2px 0 var(--signal-orange);
+  box-shadow: inset 0 -2px 0 var(--accent);
 }
 /* 正开在图上的那一行：左边一道条，颜色跟面板的联动组走（#1647；取色写法同 symbol.css 的 --flash：表上挂 data-group，这里按组设变量），
    不联动用 ink-200。固定的橙色跟 A 组撞色，所以不再用。表有键盘焦点时，键盘所在的那一行描一圈。 */
@@ -4899,7 +4872,7 @@ button.kc-object-name:hover {
   background: var(--alpha-white-2_5);
 }
 .kc-alerts-row.is-opened {
-  box-shadow: inset 2px 0 0 var(--signal-orange);
+  box-shadow: inset 2px 0 0 var(--accent);
 }
 .kc-alerts-row > span {
   min-width: 0;
@@ -5101,14 +5074,14 @@ button.kc-object-name:hover {
   color: var(--signal-red);
 }
 .kc-logs-feed-state[data-tone='warn'] {
-  color: var(--signal-orange);
+  color: var(--accent);
 }
 .kc-logs-feed-meta {
   color: var(--ink-300);
   font-variant-numeric: tabular-nums;
 }
 .kc-logs-feed-stale {
-  color: var(--signal-orange);
+  color: var(--accent);
 }
 .kc-logs-head,
 .kc-logs-row {
@@ -5169,7 +5142,7 @@ button.kc-object-name:hover {
   color: var(--signal-red);
 }
 .kc-logs-row.is-warn > span:not(.kc-logs-source) {
-  color: var(--signal-orange);
+  color: var(--accent);
 }
 .kc-logs-row.is-debug > span {
   color: var(--ink-300);
@@ -5178,7 +5151,7 @@ button.kc-object-name:hover {
   color: var(--signal-red);
 }
 .kc-logs-level.is-on.is-warn {
-  color: var(--signal-orange);
+  color: var(--accent);
 }
 .kc-logs-level.is-on.is-info {
   color: var(--ink-100);
@@ -6070,7 +6043,7 @@ button.kc-object-name:hover {
   background: var(--bg-000);
 }
 .kc-rb-in:focus-within {
-  border-color: var(--signal-orange);
+  border-color: var(--accent);
 }
 .kc-rb-in.is-bad {
   border-color: var(--signal-amber);
@@ -6383,7 +6356,7 @@ button.kc-object-name:hover {
 }
 .kc-glyph-cat[aria-pressed='true'] {
   background: var(--alpha-white-6);
-  color: var(--signal-orange);
+  color: var(--accent);
 }
 .kc-glyph-list {
   flex: 1;
@@ -6439,7 +6412,7 @@ button.kc-object-name:hover {
   color: var(--ink-100);
 }
 .kc-glyph-tab[data-state='active'] {
-  color: var(--signal-orange);
+  color: var(--accent);
   background: var(--alpha-white-4);
 }
 /* 框选放大（ZoomBox）：盖住主图窗格，十字光标；拖出的框是半透明的选区色，竖着占满窗格。 */

@@ -48,10 +48,10 @@ export function usePipelineText(): PipelineText {
   const stage = (id: StageId) => (id === 'fetch' ? t`取数` : id === 'validate' ? t`校验` : t`重算增强表`)
   const stageHint = (id: StageId) =>
     id === 'fetch'
-      ? t`那天有行情的股票逐只取日线，顺带读那天的涨停池、炸板池、跌停池、涨停原因、龙虎榜`
+      ? t`逐只取日线，顺带取涨停、跌停与龙虎榜`
       : id === 'validate'
         ? t`那天的日 K 跑「体检」的判据，坏行剔出不算`
-        : t`每只票算 37 列指标（均线、MACD、KDJ、RSI、布林、量比、动量……），存那天的一行`
+        : t`每只算 37 列指标，存一行`
   const stageState = (state: StageState) => {
     switch (state) {
       case 'pending':
@@ -105,7 +105,7 @@ export function usePipelineText(): PipelineText {
     const count = value.count ?? 0
     switch (value.code) {
       case 'no_source':
-        return t`没有 A 股数据源：连上 A 股公开数据（开发与测试时是模拟行情）才能跑`
+        return t`没有 A 股数据源，连上才能跑`
       case 'universe':
         return t`列不出那天的股票${detail(value)}`
       case 'not_ready':
@@ -118,12 +118,12 @@ export function usePipelineText(): PipelineText {
         return t`没读到那天的${dataset(value.dataset ?? '')}${detail(value)}`
       case 'bad_rows':
         return value.detail
-          ? t`${count} 只那天的日 K 不合判据（${checks(value.detail)}），剔出不算${samples(value)}`
-          : t`${count} 只那天的日 K 都不合判据，没有可算的`
+          ? t`${count} 只不合判据（${checks(value.detail)}），剔除${samples(value)}`
+          : t`${count} 只都不合判据，没有可算的`
       case 'gaps':
-        return t`${count} 只日线中间缺日：只用缺日之后的一段复权、算指标${samples(value)}`
+        return t`${count} 只缺日，只用缺后一段复权算指标${samples(value)}`
       case 'short':
-        return t`${count} 只不够 61 根日线（新股、长期停牌），长窗口的列（60 日均线、60 日动量等）是空的${samples(value)}`
+        return t`${count} 只不足 61 根，长窗口列为空${samples(value)}`
       case 'write_failed':
         return t`增强表写不进去${detail(value)}`
       case 'interrupted':
@@ -134,13 +134,13 @@ export function usePipelineText(): PipelineText {
   }
   const waiting = (value: PipelineWaiting) =>
     value.reason === 'history'
-      ? t`等日线存档补齐：${value.date} 的日线到了，但到那天只存了 ${value.have} 天，增强表最长要回看 ${value.need} 天（首次安装时存档从新往旧补，约一小时）`
+      ? t`等 ${value.date} 存档：已存 ${value.have} 天，还需 ${value.need} 天`
       : value.reason === 'close'
-        ? t`等 ${value.date} 收盘：北京时间 15:35 之后跑（科创板、创业板盘后固定价 15:30 才停）`
+        ? t`等 ${value.date} 收盘，15:35 后跑`
         : value.reason === 'source'
           ? t`等 A 股数据源：连上之后跑 ${value.date}`
           : value.detail && /^\d{4}-\d{2}-\d{2}$/.test(value.detail)
-            ? t`等 ${value.date} 的全市场日线：存档最晚到 ${value.detail}（盘后包 17 点前后发布）`
+            ? t`等 ${value.date} 日线，存档最晚 ${value.detail}`
             : value.detail
               ? t`等 ${value.date} 的全市场日线：${value.detail}`
               : t`等 ${value.date} 的全市场日线`

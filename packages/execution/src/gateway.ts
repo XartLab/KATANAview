@@ -225,6 +225,10 @@ const EMUL_PREFIX = 'emul:'
  */
 const CANCEL_AGAIN_MS = 500
 const CANCEL_MAX_MS = 60_000
+/** 账户连上时，除了持仓再订最近下过单的多少个品种。起步值，待定（#2011）。 */
+const WARM_RECENT = 20
+/** 台账停下来多久才去订。起步值，待定（#2011）：只要比一批成交入账的间隔长。 */
+const WARM_QUIET_MS = 500
 const againIn = (tries: number) => Math.min(CANCEL_AGAIN_MS * 2 ** (tries - 1), CANCEL_MAX_MS)
 
 /** 全平里每一条（账户，品种）的结果。 */
@@ -4209,7 +4213,7 @@ export function createGateway(deps: GatewayDeps) {
             'venue',
             /*i18n*/ {
               id: 'execution.venue.engineNoVenue',
-              message: '这个账户的场所还没接（#407）：{source} 账户的引擎单暂时不能下',
+              message: '这个账户的场所还没接：{source} 账户的引擎单暂时不能下',
               values: { source: account.source },
             },
           ),
@@ -4769,7 +4773,8 @@ export function createGateway(deps: GatewayDeps) {
         (!instrument || order.instrument === instrument) &&
         (!filter.side || order.side === filter.side) &&
         (!filter.kind ||
-          (filter.kind === 'limit' ? order.type === 'limit' : order.type === 'stop' || order.type === 'stop_limit')),
+          (filter.kind === 'limit' ? order.type === 'limit' : order.type === 'stop' || order.type === 'stop_limit')) &&
+        (!filter.orders || filter.orders.includes(order.id)),
     )
     // 锁着时跟急停一样：可能护着仓位的不撤。先全部判完再撤，撤掉一张不改别的张的结论
     const kept = new Set(lockEngaged() ? live.filter((order) => mayProtect(order)).map((order) => order.id) : [])
@@ -7603,6 +7608,53 @@ export function createGateway(deps: GatewayDeps) {
       refresh()
     }
 
+  // 账户一连上就把它用得到的品种订好：第一张单下单那一刻才有到达价可记（#2627）。
+  // 持仓可能比「已连上」晚到，所以台账变了再看一遍；算持仓不便宜，断线补回来的成交一来几万笔，等台账停下来只算一次
+  if (!deps.copy) {
+    const warmed = new Map<string, Set<string>>()
+    const warm = () => {
+      for (const account of ledger.queryAll({ kind: 'accounts' }) as Account[]) {
+        const target = account.venue?.link === 'connected' && account.archivedAt === null ? venueFor(account) : null
+        if (!target) {
+          warmed.delete(account.id)
+          continue
+        }
+        const refs = heldRefs(account.id)
+        let done = warmed.get(account.id)
+        if (!done) {
+          warmed.set(account.id, (done = new Set()))
+          const recent = ordersOf()
+            .filter((order) => order.accountId === account.id)
+            .sort((a, b) => b.createdAt - a.createdAt)
+            .map((order) => order.instrument)
+          refs.push(...[...new Set(recent)].slice(0, WARM_RECENT))
+        }
+        for (const ref of refs) {
+          if (done.has(ref)) continue
+          done.add(ref)
+          // 在定时器里跑，抛出去会带倒整个服务；订不上只是少了到达价，下单时还会再订
+          try {
+            target.watch(account, ref)
+          } catch (error) {
+            log.warn('execution', `${ref} 的行情没能提前订上：${String(error)}`)
+          }
+        }
+      }
+    }
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const later = () => {
+      clearTimeout(timer)
+      timer = setTimeout(warm, WARM_QUIET_MS)
+      ;(timer as { unref?: () => void }).unref?.()
+    }
+    const subscription = ledger.store.subscribe(later)
+    stopUpdates.push(() => {
+      clearTimeout(timer)
+      subscription.unsubscribe()
+    })
+    warm()
+  }
+
   function checkRequest(request: OrderRequest): GatewayResult {
     const prepared = prepare(request)
     // 预检也按锁判（服务里的网关）：锁着时增加敞口的单预检就回 locked，不写任何东西
@@ -7836,6 +7888,9 @@ export function createGateway(deps: GatewayDeps) {
 
 export type ExecutionGateway = ReturnType<typeof createGateway>
 
-/** 批量撤单只撤哪些：side 按方向（买单 / 卖单），kind 按类型（limit 限价单、stop 止损与止损限价单）；不给是不限。 */
-export type CancelFilter = { side?: Side; kind?: 'limit' | 'stop' }
+/**
+ * 批量撤单只撤哪些：side 按方向（买单 / 卖单），kind 按类型（limit 限价单、stop 止损与止损限价单），
+ * orders 只撤这几张（确认框里列出的，框开着时新挂的不撤）；不给是不限。
+ */
+export type CancelFilter = { side?: Side; kind?: 'limit' | 'stop'; orders?: readonly string[] }
 export type { AccountRiskView, MaintenanceBracket, MarginRules }

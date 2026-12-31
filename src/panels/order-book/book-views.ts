@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { BOOK_COLORS, BOOK_SWATCHES, sharedBookKey as shared, domKey } from '../kit/market/book-defaults'
+import { BOOK_SWATCHES, sharedBookKey as shared, domKey } from '../kit/market/book-defaults'
 import { msg } from '@lingui/core/macro'
 import { resolveColumns } from '../kit/config'
 import { withColumnGroup } from '../kit/table/column-groups'
@@ -124,8 +124,8 @@ export function combineViews(book: Omit<PanelSpec, 'Body'>, { dom, delta }: Book
             ...p.settings,
             ...domStyle(layout?.settings),
             deltaScope: classic ? 'range' : 'shared',
-            deltaUpColor: classic ? '' : BOOK_COLORS.bid,
-            deltaDownColor: classic ? '' : BOOK_COLORS.ask,
+            deltaUpColor: '',
+            deltaDownColor: '',
           },
           columns: [...(p.columns ?? []), ...(layout?.columns ?? visible).map(domKey)],
         }

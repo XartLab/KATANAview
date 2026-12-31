@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { useRelated } from './board-focus'
+import { StockLogo } from './StockLogo'
 import { tradingMinute } from '@katanaview/market/cn-board-intraday'
 import type { SealPendingReason } from '@katanaview/market/wire/cn/seals'
 import { CN_TIME_ZONE } from '@katanaview/market/wire/cn/datasets'
@@ -84,7 +85,7 @@ export function SealBookView(props: SealBookProps) {
     suspended: t`停牌`,
   }
   const blockText: Record<Exclude<SealPendingReason, 'suspended'>, string> = {
-    no_depth: t`没有五档盘口，封板状态待定。在「连接 › A 股数据源」里指定五档盘口的源。`,
+    no_depth: t`没有五档盘口，封板状态待定；在「连接 › A 股数据源」里指定五档盘口的源`,
     historical: t`往日的盘口没有存，封板状态待定，往日补不回来。`,
     not_fetched: t`今天还没取到五档，连续竞价时段每 10 秒取一轮。`,
   }
@@ -279,6 +280,7 @@ export function SealBookView(props: SealBookProps) {
                         className="kc-sb-c-name"
                         title={`${row.name} ${row.symbol}${row.industry ? ` · ${row.industry}` : ''}`}
                       >
+                        <StockLogo symbol={row.symbol} />
                         <span className="kc-sb-name">{row.name}</span>
                         <span className="kc-sb-code">{row.symbol.slice(0, 6)}</span>
                       </td>

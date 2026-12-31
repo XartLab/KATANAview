@@ -228,7 +228,7 @@ export function ConnectionList({
     if (customId !== null) {
       const summary = summaries?.find((item) => item.id === customId)
       const result: TestResult = !customClient
-        ? { ok: false, text: t`连不上本机服务，测不了：请用桌面版打开 KATANA。` }
+        ? { ok: false, text: t`连不上本机服务，测不了，请用桌面版` }
         : !summary
           ? { ok: false, text: t`本机服务里没有这个数据源的配置，测不了。` }
           : await testCustom(customClient, summary)
@@ -241,7 +241,7 @@ export function ConnectionList({
       const endpoint = localService.endpoint()
       const checked = endpoint ? await callTdxLocal(endpoint, 'GET') : null
       const result: TestResult = !checked
-        ? { ok: false, text: t`连不上本机服务，测不了：请用桌面版打开 KATANA。` }
+        ? { ok: false, text: t`连不上本机服务，测不了，请用桌面版` }
         : !checked.ok
           ? { ok: false, text: t`测试没通过：${checked.message}` }
           : checked.state === 'ready'
@@ -259,7 +259,7 @@ export function ConnectionList({
       const row = listed?.ok ? listed.rows.find((item) => item.id === connection.id) : undefined
       const bit = bitAccount(row)
       const result: TestResult = !listed
-        ? { ok: false, text: t`连不上本机服务，测不了：请用桌面版打开 KATANA。` }
+        ? { ok: false, text: t`连不上本机服务，测不了，请用桌面版` }
         : !listed.ok
           ? { ok: false, text: t`测试没通过：${listed.message}` }
           : connection.provider === 'bit'
@@ -276,15 +276,14 @@ export function ConnectionList({
     }
     const source = sources.find((item) => item.id === sourceIdOf(connection))
     let result: TestResult
-    if (localService.endpoint() === null)
-      result = { ok: false, text: t`连不上本机服务，测不了：请用桌面版打开 KATANA。` }
+    if (localService.endpoint() === null) result = { ok: false, text: t`连不上本机服务，测不了，请用桌面版` }
     else if (!source) result = { ok: false, text: t`本机服务没有这个数据源，测不了。` }
     else if (await testSource(connection.provider, () => source.directory())) {
       // 只测了行情请求；要密钥的连接，账户权限在保存密钥时已经验过，这里没有重测（说清测了什么，#1649）。
       const at = testedAt()
       result = needsSecretsFor(connection)
-        ? { ok: true, text: t`${at} 测试通过：行情请求成功。账户权限在保存密钥时验过，这次没有重测。` }
-        : { ok: true, text: t`${at} 测试通过：行情请求成功。` }
+        ? { ok: true, text: t`${at} 通过：行情成功，账户权限未重测` }
+        : { ok: true, text: t`${at} 通过：行情成功` }
     } else {
       const reason = sourceHealth.get(connection.provider)?.text ?? ''
       result = { ok: false, text: t`测试没通过：${reason}` }
@@ -307,7 +306,7 @@ export function ConnectionList({
   const remove = async (connection: Connection): Promise<string | null> => {
     const customId = customSourceOf(connection)
     if (customId !== null) {
-      if (!customClient) return t`连不上本机服务，数据源的配置和 token 删不掉，所以这一行先留着。`
+      if (!customClient) return t`连不上本机服务，删不掉配置和 token`
       const removed = await customClient.remove(customId)
       if (!removed.ok) return 'message' in removed ? removed.message : t`没有删掉`
       // 先从清单里去掉再删这一行：对账的 effect 看到清单里没有就不会把这一行补回来。
@@ -318,14 +317,14 @@ export function ConnectionList({
     // 本地通达信的路径只存在服务里：删连接时一起删，删不掉就留着连接，免得路径留在服务里却没人管。
     if (isLocalPathConnection(connection)) {
       const endpoint = localService.endpoint()
-      if (!endpoint) return t`连不上本机服务，保存的路径删不掉，所以连接先留着。`
+      if (!endpoint) return t`连不上本机服务，路径删不掉`
       const cleared = await callTdxLocal(endpoint, 'DELETE')
       if (!cleared.ok) return cleared.message
       void tdx.refresh()
     }
     if (needsSecretsFor(connection)) {
       const endpoint = localService.endpoint()
-      if (!endpoint) return t`连不上本机服务，保存的密钥删不掉，所以连接先留着。`
+      if (!endpoint) return t`连不上本机服务，密钥删不掉`
       const result = await createConnectionVault(endpoint).remove(connection)
       if (!result.ok) return result.message
     }
@@ -590,9 +589,7 @@ export function ConnectionList({
           )}
           {droppingTdx && localTdx && (
             <div className="kc-conn-line" role="group" aria-label={t`删除 ${tdxName}`}>
-              <p className="kc-conn-confirm">
-                {t`删除「${tdxName}」？服务里保存的路径也会一起删掉，通达信的文件不会动。`}
-              </p>
+              <p className="kc-conn-confirm">{t`删「${tdxName}」？路径一并删，通达信文件不动`}</p>
               <Button
                 size="sm"
                 variant="danger"
@@ -692,7 +689,7 @@ function NoServiceNote() {
   const { t } = useLingui()
   return (
     <p className="kc-okx-note is-warn" role="status">
-      {t`网页版存不了 API Key：密钥要交给本机服务加密保存。请用桌面版打开 KATANA。看行情不受影响。`}
+      {t`网页版不能存 API Key，请用桌面版`}
     </p>
   )
 }

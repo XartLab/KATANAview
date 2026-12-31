@@ -109,6 +109,9 @@ export function TradeBar({
           side={trading.confirming.side}
           title={trading.confirming.title}
           lines={trading.confirming.lines}
+          {...('bulk' in trading.confirming
+            ? { description: trading.confirming.description, confirmLabel: trading.confirming.confirmLabel }
+            : {})}
           onClose={trading.dismiss}
           onConfirm={trading.confirm}
         />

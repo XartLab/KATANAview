@@ -36,7 +36,7 @@ export function AgentsPane({
         {rows.length === 0 ? (
           <p className="k-help">
             {t({
-              message: '还没有 Agent 连上来。连上后它会出现在这里，默认只能读界面状态；订单和台账补录永远要你确认。',
+              message: '没有 Agent 连上，连上后会出现在这里，默认只能读界面状态，订单和台账补录永远要你确认',
               context: 'tooltip',
             })}
           </p>

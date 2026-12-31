@@ -57,17 +57,17 @@ msgid "All Prices 菜单"
 msgstr "All Prices 菜单"
 
 #: src/panels/all-prices/AllPricesBody.tsx
-msgid "All Prices 要数据源算好一段时间里每个价位的成交，不拿 K 线去凑。"
-msgstr "All Prices 要数据源算好一段时间里每个价位的成交，不拿 K 线去凑。"
-
-#: src/panels/all-prices/spec.tsx
-msgctxt "tooltip"
-msgid "ATAS 叫 Price Scale：几个最小变动价位并成一档；自动（最小值）= 按价格选一档，工具条上显示选出的那一档。工具条上按档位选更方便"
-msgstr "ATAS 叫 Price Scale：几个最小变动价位并成一档；自动（最小值）= 按价格选一档，工具条上显示选出的那一档。工具条上按档位选更方便"
+msgid "All Prices 要数据源算好一段时间里每个价位的成交，不拿 K 线去凑"
+msgstr "All Prices 要数据源算好一段时间里每个价位的成交，不拿 K 线去凑"
 
 #: src/panels/all-prices/AllPricesBody.tsx
 msgid "Delta = 主动买 − 主动卖，正数带 +。{unit}"
 msgstr "Delta = 主动买 − 主动卖，正数带 +。{unit}"
+
+#: src/panels/all-prices/spec.tsx
+msgctxt "tooltip"
+msgid "Price Scale 是把几个最小变动价位并成一档；自动按价格选一档，工具条会显示这一档"
+msgstr "Price Scale 是把几个最小变动价位并成一档；自动按价格选一档，工具条会显示这一档"
 
 #: src/panels/all-prices/all-prices-model.ts
 msgid "上周"
@@ -90,16 +90,16 @@ msgid "主动买"
 msgstr "主动买"
 
 #: src/panels/all-prices/AllPricesBody.tsx
-msgid "主动买：这段时间在这一档打在卖价上的成交量，不是卖一的挂单量。{unit}"
-msgstr "主动买：这段时间在这一档打在卖价上的成交量，不是卖一的挂单量。{unit}"
+msgid "主动买：这段时间在这一档打在卖价上的成交量，不是卖一的挂单量{unit}"
+msgstr "主动买：这段时间在这一档打在卖价上的成交量，不是卖一的挂单量{unit}"
 
 #: src/panels/all-prices/spec.tsx
 msgid "主动卖"
 msgstr "主动卖"
 
 #: src/panels/all-prices/AllPricesBody.tsx
-msgid "主动卖：这段时间在这一档打在买价上的成交量，不是买一的挂单量。{unit}"
-msgstr "主动卖：这段时间在这一档打在买价上的成交量，不是买一的挂单量。{unit}"
+msgid "主动卖：这段时间在这一档打在买价上的成交量，不是买一的挂单量{unit}"
+msgstr "主动卖：这段时间在这一档打在买价上的成交量，不是买一的挂单量{unit}"
 
 #: src/panels/all-prices/all-prices-model.ts
 #: src/panels/all-prices/spec.tsx
@@ -170,6 +170,10 @@ msgstr "成交量"
 msgid "成交量：这段时间在这一档成交的量，单位 {volumeUnit}"
 msgstr "成交量：这段时间在这一档成交的量，单位 {volumeUnit}"
 
+#: src/panels/all-prices/AllPricesBody.tsx
+msgid "按时区 {zoneName} 写 2026-10-08/2026-10-08 13:05，起<止，止空为现在"
+msgstr "按时区 {zoneName} 写 2026-10-08/2026-10-08 13:05，起<止，止空为现在"
+
 #: src/panels/all-prices/spec.tsx
 msgctxt "tooltip"
 msgid "按显示时区，这一刻不含；留空是到现在，新成交实时加进来"
@@ -177,8 +181,8 @@ msgstr "按显示时区，这一刻不含；留空是到现在，新成交实时
 
 #: src/panels/all-prices/spec.tsx
 msgctxt "tooltip"
-msgid "按显示时区（菜单 › 设置 › 时区）写成 2026-10-08 或 2026-10-08 13:05"
-msgstr "按显示时区（菜单 › 设置 › 时区）写成 2026-10-08 或 2026-10-08 13:05"
+msgid "按显示时区写成 2026-10-08 或 2026-10-08 13:05"
+msgstr "按显示时区写成 2026-10-08 或 2026-10-08 13:05"
 
 #: src/panels/all-prices/AllPricesBody.tsx
 msgid "换个时段试试。"
@@ -317,10 +321,6 @@ msgstr "设置"
 #: src/panels/all-prices/spec.tsx
 msgid "设置…"
 msgstr "设置…"
-
-#: src/panels/all-prices/AllPricesBody.tsx
-msgid "起止按显示时区（{zoneName}）写成 2026-10-08 或 2026-10-08 13:05，起要早于止；止留空是到现在。"
-msgstr "起止按显示时区（{zoneName}）写成 2026-10-08 或 2026-10-08 13:05，起要早于止；止留空是到现在。"
 
 #: src/panels/all-prices/AllPricesBody.tsx
 msgid "还没填自定义时段"

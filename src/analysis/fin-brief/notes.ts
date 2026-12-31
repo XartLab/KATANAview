@@ -21,8 +21,8 @@ export const listText = (items: readonly string[]): string => items.join(t({ mes
 
 /** 风险警示（平台按简称判，写在「风险」一块最前面）。 */
 export function riskNote(risk: FinResolved['risk']): string | null {
-  if (risk === 'delist_risk') return t`简称带 *ST：退市风险警示，财务指标触及退市条件的风险要单独核对公告。`
-  if (risk === 'st') return t`简称带 ST：其他风险警示，涨跌幅限制与交易规则跟普通股票不同。`
+  if (risk === 'delist_risk') return t`简称带 *ST：退市风险警示，财务指标触及退市条件的风险要单独核对公告`
+  if (risk === 'st') return t`简称带 ST：其他风险警示，涨跌幅限制和交易规则跟普通股票不同`
   return null
 }
 
@@ -31,25 +31,25 @@ export function basisNotes(resolved: FinResolved): string[] {
   const facts = Object.values(resolved.facts)
   const used = facts.filter((fact) => fact.value !== null)
   const notes = [
-    t`按公告日对齐：只用 ${resolved.table.date} 之前公告的报告（公告多在盘后，次日才算数）。`,
+    t`按公告日对齐：只用 ${resolved.table.date} 之前公告的报告（公告多在盘后，次日才算数）`,
     t`数据集 cn.financials，来源 ${resolved.table.provider}，取数于 ${formatDateTime(resolved.table.asOf)}。`,
   ]
   if (resolved.table.fallback) notes.push(t`用的是备用来源，口径差：${resolved.table.fallback}`)
   if (used.some((fact) => fact.basis === 'quarter'))
-    notes.push(t`单季 = 本期累计 − 同年上一期累计；一季报就是单季，上一期缺了就不算。`)
+    notes.push(t`单季等于本期累计减同年上一期累计；一季报就是单季，上一期缺了就不算`)
   if (used.some((fact) => 'measure' in fact.ref && fact.ref.measure === 'yoy') || used.some((fact) => fact.change))
-    notes.push(t`同比跟去年同一报告期、同一口径比（累计比累计、单季比单季）；去年同期 ≤ 0 不算。`)
+    notes.push(t`同比跟去年同一报告期、同一口径比（累计比累计、单季比单季）；去年同期 ≤ 0 不算`)
   if (used.some((fact) => 'measure' in fact.ref && fact.ref.measure === 'qoq'))
-    notes.push(t`环比是单季比上一季单季（一季报比去年四季度）；资产负债表科目是期末比上一季末；基数 ≤ 0 不算。`)
+    notes.push(t`环比是单季比上季单季；资产负债表科目是期末比上季末；基数 ≤ 0 不算`)
   if (used.some((fact) => 'metric' in fact.ref))
-    notes.push(t`核心指标按年初累计算，不年化（一季报的 ROE 约是全年的四分之一）。`)
+    notes.push(t`核心指标按年初累计算，不年化（一季报的 ROE 约是全年的四分之一）`)
   const periods = [...new Set(used.flatMap((fact) => fact.sources.map((source) => source.periodEnd)))].sort().reverse()
   if (periods.length > 0) notes.push(t`引到的报告期：${listText(periods.map(periodOf))}。`)
   if (resolved.board === 'bse') notes.push(t`北交所股票：代码段 920、4、8 开头的都按北交所认。`)
   if (resolved.latestPeriod && resolved.written !== resolved.latestPeriod) {
     const written = periodOf(resolved.written)
     const latest = periodOf(resolved.latestPeriod)
-    notes.push(t`Agent 写稿时以为最新一期是 ${written}，平台取数时看到的是 ${latest}，归档按后者。`)
+    notes.push(t`Agent 写稿时以为最新一期是 ${written}，平台取数时看到的是 ${latest}，归档按后者`)
   }
   return notes
 }

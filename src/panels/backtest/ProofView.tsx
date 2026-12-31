@@ -189,9 +189,9 @@ export function ProofView({
                     : { ...job.run, status: { kind: 'running' } },
               ).text
             }
-            {status.funding !== 'same' && t`。有一段的资金费算不了，所以两段都没算，挑参数那段会跟图上差一点。`}
+            {status.funding !== 'same' && t`。一段资金费缺失，两段都没算。`}
             {job.dropped && t`。优化那批的整段没算资金费，两段也都不算。`}
-            {seen > 1 && ` ${t`这段已经验过 ${seen} 组参数，照它来挑就不算没见过的行情了。`}`}
+            {seen > 1 && ` ${t`这段已验 ${seen} 组，再用它挑就不是样本外了。`}`}
           </p>
         </>
       )}
@@ -213,7 +213,7 @@ function Verdict({ before, after }: { before: Figures; after: Figures }) {
       case 'lost':
         return t`换一段就亏了：收益从 ${percent(before.returnRate)} 变成 ${percent(after.returnRate)}。`
       case 'few':
-        return t`新的一段只有 ${after.trades} 笔平仓，不到 ${MIN_SAMPLE_TRADES} 笔，看不出好坏。`
+        return t`新段只有 ${after.trades} 笔平仓，不到 ${MIN_SAMPLE_TRADES} 笔，看不出好坏。`
       case 'worse':
         return t`换一段还赚，但平均每天只赚到原来的 ${Math.round(verdict.keep * 100)}%。`
       case 'held':

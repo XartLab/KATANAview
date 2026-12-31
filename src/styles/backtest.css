@@ -118,7 +118,7 @@
   background: color-mix(in srgb, var(--ink-100) 12%, transparent);
 }
 .kc-backtest-tag:focus-visible,
-.kc-backtest-stat-button:focus-visible {
+.kc-backtest-stats button:focus-visible {
   outline: 1px solid var(--focus-ring);
 }
 .kc-backtest-fold {
@@ -135,46 +135,36 @@
 .kc-backtest-fold:empty {
   display: none;
 }
-/* 关键指标：标签小、数字大，一行。 */
+/* 关键指标：组件库 KeyStats 行内排法，标签小、数字大、一行；按下描边在整项上（库自带）。 */
 .kc-backtest-stats {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-1) var(--space-4);
   margin-left: auto;
   font-variant-numeric: tabular-nums;
 }
-.kc-backtest-stats > * {
+.kc-backtest-stats .k-keystats-row {
+  gap: var(--space-1) var(--space-4);
+}
+.kc-backtest-stats .k-keystats-item {
+  position: relative;
   flex: none;
 }
-.kc-backtest-stats i {
-  margin-right: var(--space-1);
+/* 整项都能点，不只标签那几个字。 */
+.kc-backtest-stats .k-keystats-item button::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+}
+.kc-backtest-stats dt {
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
 }
-.kc-backtest-stats b {
+.kc-backtest-stats .k-keystats-value {
   color: var(--ink-100);
   font-size: var(--text-title-size);
   font-weight: 600;
 }
-.kc-backtest-stats small {
+.kc-backtest-stats .k-keystats-sub {
   color: var(--ink-300);
   font: var(--text-caption) var(--font-sans);
-}
-.kc-backtest-stat-button {
-  padding: 0;
-  background: none;
-  border: 0;
-  color: inherit;
-  cursor: pointer;
-  font: inherit;
-}
-.kc-backtest-stat-button[aria-pressed='true'] {
-  outline: 1px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-.kc-backtest-stat-button:disabled {
-  cursor: default;
 }
 /* 选中一段回撤：图在左、期间持仓的交易在右，图一直看得见；窄了叠到下面。 */
 .kc-backtest-split {

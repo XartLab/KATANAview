@@ -392,56 +392,29 @@
   width: 84px;
   height: 20px;
 }
-
-/* 迷你日 K */
-.kc-mk {
-  overflow: visible;
+.kc-fs-rowk > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
-.kc-mk.is-empty {
+.kc-fs-rowk .k-mink-none,
+.kc-fs-rcard-chart .k-mink-none {
+  aspect-ratio: auto;
+  height: 100%;
   color: var(--k-content-tertiary-foreground);
 }
-.kc-mk-candle line {
-  stroke-width: 1;
-}
-.kc-mk-candle[data-tone='up'] line {
-  stroke: var(--pnl-up);
-}
-.kc-mk-candle[data-tone='up'] rect {
-  fill: var(--pnl-up);
-}
-.kc-mk-candle[data-tone='down'] line {
-  stroke: var(--pnl-down);
-}
-.kc-mk-candle[data-tone='down'] rect {
-  fill: var(--pnl-down);
-}
-.kc-mk-candle[data-tone='flat'] line {
-  stroke: var(--k-content-tertiary-foreground);
-}
-.kc-mk-candle[data-tone='flat'] rect {
-  fill: var(--k-content-tertiary-foreground);
-}
-.kc-mk-candle rect.kc-mk-volume {
-  opacity: 0.45;
-}
-.kc-mk-mark {
-  fill: color-mix(in srgb, var(--k-content-tertiary-foreground) 22%, transparent);
-}
-.kc-mk-ma {
-  fill: none;
-  stroke-width: 1;
-}
-.kc-mk-ma.is-ma5,
+/* 组件库 MiniKline 的均线色压回图例的三档（库默认的 series-5/6/4 与图例对不上）；图例字色照旧。 */
+.kc-fs-rcard-chart [data-ma='5'],
 .kc-fs-rcard-legend .is-ma5 {
   stroke: var(--series-1);
   color: var(--series-1);
 }
-.kc-mk-ma.is-ma10,
+.kc-fs-rcard-chart [data-ma='10'],
 .kc-fs-rcard-legend .is-ma10 {
   stroke: var(--series-2);
   color: var(--series-2);
 }
-.kc-mk-ma.is-ma20,
+.kc-fs-rcard-chart [data-ma='20'],
 .kc-fs-rcard-legend .is-ma20 {
   stroke: var(--series-3);
   color: var(--series-3);

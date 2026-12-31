@@ -227,16 +227,16 @@ function Why({ suggestion, connections }: { suggestion: Suggestion; connections:
   const signal =
     suggestion.kind === 'detected'
       ? provider === 'qmt'
-        ? t`本机服务在 PATH 上找到 qmtcli，用它读到了资金账号 ${suggestion.summary}。`
+        ? t`本机服务在 PATH 找到 qmtcli，用它读到资金账号 ${suggestion.summary}`
         : provider === 'engine'
-          ? t`本机服务找到一个含 scripts/katana.py 的 k-atana 文件夹，引擎桥的端口上也没有在跑的引擎。`
+          ? t`服务找到含 scripts/katana.py 的文件夹，引擎桥端口上没有引擎`
           : t`本机服务探到了 ${name}。`
       : suggestion.kind === 'reconnect'
         ? t`连接列表里有「${connections.find((item) => item.id === suggestion.id)?.name ?? name}」，现在没连上。`
         : provider === 'qmt'
-          ? t`本机服务在 PATH 上没找到 qmtcli，或它读不到资金账号。`
+          ? t`本机服务在 PATH 上没找到 qmtcli，或者它读不到资金账号`
           : provider === 'engine'
-            ? t`本机服务在它的目录附近和家目录下没找到含 scripts/katana.py 的文件夹。`
+            ? t`本机服务附近和家目录下没找到含 scripts/katana.py 的文件夹`
             : t`本机服务没探到 ${name}。`
   const where =
     suggestion.kind === 'detected'
@@ -253,7 +253,7 @@ function Why({ suggestion, connections }: { suggestion: Suggestion; connections:
         {where && <code>{where}</code>}
         <p className="kc-suggest-pop-foot">
           {suggestion.kind === 'detected'
-            ? t`点「连接」和在连接窗里保存走同一条路：本机服务先验，验过才存、才连。点 × 这次打开页面期间不再出。`
+            ? t`点连接和连接窗保存是同一条路，本机服务先验证，过了才保存才连接，点×本次就不再出现`
             : t`点 × 这次打开页面期间不再出。`}
         </p>
       </PopoverContent>

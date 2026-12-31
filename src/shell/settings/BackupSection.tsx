@@ -114,7 +114,7 @@ export function BackupSection({ context }: { context: Context }) {
       const done = t`已生成 ${name}，${plural(total, { other: '# 项' })}`
       const skipped = made.skippedPages.join(t`、`)
       setMessage({
-        text: skipped ? t`${done}。网址里有密钥、没写进备份的自建页面：${skipped}` : done,
+        text: skipped ? t`${done}。网址带密钥、没备份的页面：${skipped}` : done,
         bad: false,
       })
       setPassphrase('')

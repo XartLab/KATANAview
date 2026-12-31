@@ -82,7 +82,7 @@ export function SoundEventRows({ controller }: { controller: ConsoleController }
       const seconds = result.reason === 'tooLong' ? result.seconds.toFixed(1) : ''
       const text =
         result.reason === 'tooLong'
-          ? t`这段 ${seconds} 秒，超过 ${MAX_SOUND_SECONDS} 秒，没有导入`
+          ? t`${seconds} 秒，超过 ${MAX_SOUND_SECONDS} 秒，未导入`
           : i18n._(IMPORT_ERRORS[result.reason])
       setError({ id: event.id, text })
       return

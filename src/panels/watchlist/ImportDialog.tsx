@@ -105,7 +105,7 @@ function ImportForm({ ctx, onClose }: { ctx: PanelDialogProps['ctx']; onClose: (
         if (!next) onClose()
       }}
       title={t`导入自选`}
-      description={t`粘贴代码，或选券商导出的 txt、csv、blk 文件（通达信、同花顺、东方财富的导出表带「代码」列即可）。文件只在本机读，不上传。`}
+      description={t`粘贴代码，或选券商的 txt、csv、blk 文件，带「代码」列，文件只在本机读，不上传`}
       width={520}
       footer={
         <>

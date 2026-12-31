@@ -28,6 +28,9 @@ import {
 } from '../../../analysis/script/strategy-labels'
 import { STRATEGY_GROUPS, type StrategyGroup } from '../../../analysis/pine/tv-strategies'
 import { Button } from '../../../ui/Button'
+import { IconButton } from '../../../ui/IconButton'
+import { TextInput } from '../../../ui/TextInput'
+import { Segmented } from '../../../ui/Segmented'
 import { closeAutoFocus, useFinalFocus } from '../../../ui/focus-return'
 import { Led } from '../../../ui/Led'
 import { dataHave, missingNeeds, type DataHave } from '../data-needs'
@@ -46,6 +49,7 @@ import {
   type IndicatorDef,
   type IndicatorPreset,
 } from './indicators'
+import { pointerPick } from '../../../ui/hover-props'
 
 // 指标库照 OpenMarket 的浮层搜索：顶部收藏 / 构建、大搜索框、来源（内置 / 我的脚本）、分类小标签、发现 / 全部。
 // 一点就加，窗口不关；悬停行出现「+ 添加」，↑↓ + 回车也能加。没有槽位限制，所以不显示计数。
@@ -245,32 +249,30 @@ export function IndicatorDialog({ ctx, open, onClose, params }: PanelDialogProps
           <Trans>搜索内置指标或脚本，一点就添加到当前图表。</Trans>
         </DialogDescription>
         <div className="kc-ib-tools">
-          <button
-            type="button"
+          <IconButton
+            label={t`只看收藏`}
+            title={t({ message: '收藏', context: 'tooltip' })}
             className="kc-ib-tool"
             aria-pressed={favoritesOnly}
-            title={t({ message: '收藏', context: 'tooltip' })}
-            aria-label={t`只看收藏`}
             onClick={() => {
               setFavoritesOnly((value) => !value)
               resetActive()
             }}
           >
             <Star />
-          </button>
-          <button
-            type="button"
-            className="kc-ib-tool"
+          </IconButton>
+          <IconButton
+            label={t`构建脚本`}
             title={t({ message: '构建', context: 'tooltip' })}
-            aria-label={t`构建脚本`}
+            className="kc-ib-tool"
             onClick={() => openBuilder()}
           >
             <Zap />
-          </button>
+          </IconButton>
         </div>
         <label className="kc-ib-search">
           <Search />
-          <input
+          <TextInput
             ref={searchInput}
             aria-label={strategies ? t`搜索回测策略` : t`搜索指标`}
             placeholder={
@@ -290,46 +292,38 @@ export function IndicatorDialog({ ctx, open, onClose, params }: PanelDialogProps
             onKeyDown={onKeyDown}
           />
           {query && (
-            <button
-              type="button"
+            <IconButton
+              label={t`清空搜索`}
               className="kc-ib-clear"
-              aria-label={t`清空搜索`}
               onClick={() => {
                 setQuery('')
                 resetActive()
               }}
             >
               <X />
-            </button>
+            </IconButton>
           )}
         </label>
-        <div className="kc-ib-source" role="group" aria-label={t`来源`}>
-          {(
-            [
-              ['builtin', t`内置`],
-              ['examples', t`示例`],
-              ['strategies', t`图表脚本回测`],
-              ['scripts', t`我的脚本`],
-            ] as const
-          ).map(([id, label]) => (
-            <button
-              type="button"
-              key={id}
-              aria-pressed={source === id}
-              onClick={() => {
-                setSource(id)
-                resetActive()
-              }}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          label={t`来源`}
+          value={source}
+          options={[
+            ['builtin', t`内置`],
+            ['examples', t`示例`],
+            ['strategies', t`图表脚本回测`],
+            ['scripts', t`我的脚本`],
+          ]}
+          onValue={(value) => {
+            setSource(value as Source)
+            resetActive()
+          }}
+        />
         {source === 'builtin' && (
           <div className="kc-ib-chips" role="group" aria-label={t`分类`}>
             {(['all', ...INDICATOR_CATEGORIES] as const).map((id) => (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
                 key={id}
                 aria-pressed={category === id}
                 onClick={() => {
@@ -338,15 +332,16 @@ export function IndicatorDialog({ ctx, open, onClose, params }: PanelDialogProps
                 }}
               >
                 {id === 'all' ? t`全部` : categoryName(id)}
-              </button>
+              </Button>
             ))}
           </div>
         )}
         {strategies && (
           <div className="kc-ib-chips" role="group" aria-label={t`分类`}>
             {(['all', ...STRATEGY_GROUPS] as const).map((id) => (
-              <button
-                type="button"
+              <Button
+                variant="ghost"
+                size="sm"
                 key={id}
                 aria-pressed={group === id}
                 onClick={() => {
@@ -355,7 +350,7 @@ export function IndicatorDialog({ ctx, open, onClose, params }: PanelDialogProps
                 }}
               >
                 {id === 'all' ? t`全部` : i18n._(STRATEGY_GROUP_NAMES[id])}
-              </button>
+              </Button>
             ))}
           </div>
         )}
@@ -417,11 +412,17 @@ export function IndicatorDialog({ ctx, open, onClose, params }: PanelDialogProps
             <>
               {!searching && !favoritesOnly && (
                 <nav className="kc-ib-tabs" aria-label={t`视图`}>
-                  <button type="button" aria-pressed={tab === 'discover'} onClick={() => setTab('discover')}>
+                  <Button
+                    variant="ghost"
+                    className="h-auto"
+                    aria-pressed={tab === 'discover'}
+                    onClick={() => setTab('discover')}
+                  >
                     <Trans>发现</Trans>
-                  </button>
-                  <button
-                    type="button"
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    className="h-auto"
                     aria-pressed={tab === 'all'}
                     onClick={() => {
                       setTab('all')
@@ -429,7 +430,7 @@ export function IndicatorDialog({ ctx, open, onClose, params }: PanelDialogProps
                     }}
                   >
                     <Trans>全部</Trans>
-                  </button>
+                  </Button>
                 </nav>
               )}
               <div className="kc-ib-scroll">
@@ -519,13 +520,12 @@ function IndicatorList({
               aria-selected={index === active}
               className="kc-ib-row"
               title={item.description}
-              onMouseEnter={() => onActive(index)}
+              {...pointerPick(() => onActive(index))}
               onClick={() => onAdd(item.ref)}
             >
-              <button
-                type="button"
+              <IconButton
+                label={starred ? t`取消收藏：${item.name}` : t`收藏：${item.name}`}
                 className={`kc-ib-star${starred ? ' is-on' : ''}`}
-                aria-label={starred ? t`取消收藏：${item.name}` : t`收藏：${item.name}`}
                 aria-pressed={starred}
                 onClick={(event) => {
                   event.stopPropagation()
@@ -533,7 +533,7 @@ function IndicatorList({
                 }}
               >
                 <Star />
-              </button>
+              </IconButton>
               <span className="kc-ib-main">
                 <b>
                   {item.name}
@@ -606,10 +606,10 @@ export function Discover({
           const item = indicatorDef(ref)
           return item
             ? [
-                <button type="button" key={ref} onClick={() => onAdd(ref)}>
+                <Button variant="ghost" size="sm" key={ref} onClick={() => onAdd(ref)}>
                   {(onChart.get(ref) ?? 0) > 0 && <Led state="on" label={t`已在图上`} />}
                   {item.name}
-                </button>,
+                </Button>,
               ]
             : []
         })}

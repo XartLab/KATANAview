@@ -96,7 +96,7 @@ export function TranslationsSettingsPage({ controller, show, entry }: SettingsPa
         return true
       } catch (error) {
         console.error('用户语言的译文没存下来', error)
-        setFailure(t`没存下来：浏览器的存储写不进去（空间满了或被禁用了）。改动还没生效，可以再试一次。`)
+        setFailure(t`没存下来：存储写不进去，请重试`)
         return false
       }
     }
@@ -165,13 +165,13 @@ export function TranslationsSettingsPage({ controller, show, entry }: SettingsPa
       )
     } catch (error) {
       console.error('新建的语言没存下来', error)
-      setPanel({ ...state, error: t`没建成：浏览器的存储写不进去（空间满了或被禁用了）。可以再试一次。` })
+      setPanel({ ...state, error: t`没建成：存储写不进去，请重试` })
       return
     }
     if (!result.ok) {
       setPanel({
         ...state,
-        error: result.reason === 'invalid' ? t`这不是语言标签，写成 fr、pt-BR、ja 这样（BCP 47）` : t`已经有这种语言了`,
+        error: result.reason === 'invalid' ? t`语言标签如 fr、pt-BR、ja` : t`已经有这种语言了`,
       })
       return
     }
@@ -288,7 +288,7 @@ export function TranslationsSettingsPage({ controller, show, entry }: SettingsPa
           )}
           {languageMismatch(panel.language, locale) && (
             <p className="kc-tr-hint" role="status">
-              {t`这份文件的语言是 ${fileLanguage}，和现在选的 ${locale} 不一样。不影响导入，确认是对的文件再点「确认导入」。`}
+              {t`这份文件的语言是 ${fileLanguage}，和所选的 ${locale} 不一样；这不影响导入，确认文件没错再点「确认导入」`}
             </p>
           )}
           {overLimit(panel.plan) && (
@@ -369,7 +369,7 @@ export function TranslationsSettingsPage({ controller, show, entry }: SettingsPa
       )}
       {panel?.kind === 'delete' && (
         <section className="kc-tr-panel" aria-label={t`删除语言`}>
-          <p>{t`删掉 ${locale} 和它里面的全部译文，不能恢复。正用着它的界面会回到中文。`}</p>
+          <p>{t`删掉 ${locale} 和它里面的全部译文，不能恢复，正用着它的界面会回到中文`}</p>
           <div className="kc-tr-actions">
             <Button
               variant="danger"

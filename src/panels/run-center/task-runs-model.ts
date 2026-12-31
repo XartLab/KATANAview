@@ -47,7 +47,7 @@ export function stopText(run: Run): string | null {
     case 'maxTokens':
       return t`超过 token 上限（${run.caps.maxTokens}），已停下`
     case 'maxDuration':
-      return t`超过时长上限（${run.caps.maxDurationSec} 秒），已停下。页面没开着时工具没人执行，也会停在这里`
+      return t`超过时长上限（${run.caps.maxDurationSec} 秒），已停下；页面没开着时工具没人执行，也会停在这里`
     case 'user':
       return t`你停下了这次运行`
     case 'noModel':

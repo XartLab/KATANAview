@@ -32,6 +32,8 @@ const ISOLATED = [
   'src/panels/chart/trade/use-limit-lines.test.ts',
   'src/panels/chart/export-data.test.ts',
   'src/panels/chart/hud/legend-feed.test.ts',
+  // mock 了 trade-menu：共用 worker 里别的文件先导过 chart-keydown，mock 就不生效（#3679 的 CI 上红）。
+  'src/panels/chart/parts/chart-keydown.test.ts',
   // workspace 与 shell 里只有这几个文件在共用 worker 里红（全局单例与 vi.mock 的状态），其余不隔离。
   'src/analysis/script/study-rerun.test.ts',
   'src/analysis/board-density-catalog.test.tsx',
@@ -49,6 +51,8 @@ const ISOLATED = [
   // 两个确认框测试对 ConsoleDialog 的渲染方式不同，不能共享模块缓存。
   'src/panels/run-center/run-center-instances.test.tsx',
   'src/panels/run-center/attention.test.tsx',
+  // 订单报告（#3628）自己替换 ConsoleDialog：同一 worker 里别的文件先加载过换了样子的对话框时，标题渲染不出来。
+  'src/agent/order-report.test.tsx',
   // Agent 的品种搜索与 K 线（#3105）vi.mock 了 service-sources 换成模拟行情的链路：gate.test 先在共用 worker 里加载了真模块时 mock 不生效（本机实测同跑两条红）。
   'src/agent/market.test.ts',
   // All Prices 的工作区验收也替换 service-sources，同样需要独立模块缓存。

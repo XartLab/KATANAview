@@ -28,6 +28,7 @@ import { labelWidth } from './label-width'
 import '../../styles/board-rotation.css'
 import '../../styles/day-tape.css'
 import '../../styles/board-quadrant.css'
+import { hoverProps } from '../../ui/hover-props'
 
 // 「板块强弱图」（#3124）：往右是比大盘强，往上是还在变强；拖日期看板块怎么转，点一个看它走过的路和里面的票。
 // 搬自 XartLab/design-pipeline examples/a-share-board 的「盘后 · 板块轮动」，数换成每日板块涨幅。
@@ -63,8 +64,8 @@ const ITEM_H = 20
 const HEAD_H = 22
 /** 点离边多远（px）。 */
 const PAD = 14
-/** 走过的路画几天：点中的画长，挂了名字的画短。 */
-const TRAIL = { picked: 10, named: 3 }
+/** 走过的路画几天。 */
+const TRAIL_DAYS = 10
 const signOf = (value: number) => (value > 0 ? 'up' : value < 0 ? 'down' : undefined)
 const percent = (value: number, digits: 1 | 2 = 1) => formatValue(value, 'percent', { digits, signed: true }).text
 
@@ -84,6 +85,8 @@ export function BoardQuadrantView(props: BoardQuadrantProps) {
   const [body, bodySize] = useSize<HTMLDivElement>()
   const [at, setAt] = useState<number | null>(null)
   const [hover, setHover] = useState<string | null>(null)
+  /** 只看哪一角；再点一下看全部。 */
+  const [pickedCorner, setCorner] = useState<Quad | null>(null)
   const dragging = useRef(false)
   const last = dates.length - 1
   const first = Math.min(firstDay(look), Math.max(0, last))
@@ -125,10 +128,14 @@ export function BoardQuadrantView(props: BoardQuadrantProps) {
     })
     .sort((a, b) => b.score - a.score)
   const dots = scored.map((item) => ({ ...item, ...xy(between(spots[item.index]!, place) ?? item.spot) }))
+  // 画点按固定的次序：按强弱排的话，拖一天就要搬几百个节点，只动坐标才跟得上手。
+  const drawn = [...dots].sort((a, b) => a.index - b.index)
   const show = hover ?? (picked || null)
   // 指着的、点中的先挂名字，再按离中心多远挂，地方大多挂几个。
   const room = Math.min(28, Math.max(6, Math.floor((size.width * size.height) / 9000)))
   const wide = bodySize.width >= WIDE_MIN
+  // 宽屏右边有四张名单，没有角上的按钮：不筛，免得筛着又没处取消。
+  const corner = wide ? null : pickedCorner
   // 窄的时候四角写着只数，名字让开它们。
   const corners = wide
     ? []
@@ -143,7 +150,9 @@ export function BoardQuadrantView(props: BoardQuadrantProps) {
   const labels = placeLabels(
     [
       ...dots.filter((dot) => dot.board.name === show),
-      ...dots.filter((dot) => dot.board.name !== show).slice(0, room),
+      ...dots
+        .filter((dot) => dot.board.name !== show && (corner === null || quadOf(dot.spot) === corner))
+        .slice(0, room),
     ].map((dot) => ({ index: dot.index, x: dot.x, y: dot.y, width: labelWidth(dot.board.name) + 2 })),
     size,
     undefined,
@@ -159,8 +168,10 @@ export function BoardQuadrantView(props: BoardQuadrantProps) {
 
   const pick = (name: string) => props.onPick?.(name === picked ? '' : name)
   const point = (name: string) => ({
-    onPointerEnter: () => setHover(name),
-    onPointerLeave: () => setHover(null),
+    ...hoverProps<Element>(
+      () => setHover(name),
+      () => setHover(null),
+    ),
     onClick: () => pick(name),
   })
   const rows = Math.max(1, Math.floor((bodySize.height / QUADS.length - HEAD_H) / ITEM_H))
@@ -275,24 +286,26 @@ export function BoardQuadrantView(props: BoardQuadrantProps) {
                 className="kc-bq-axis"
                 d={`M${size.width / 2} 0V${size.height}M0 ${size.height / 2}H${size.width}`}
               />
-              {labels.map(({ index }) => {
-                const on = boards[index]!.name === show
-                return (
+              {/* 走过的路只画指着的、点中的那一个：全画出来几条线交叉，看不出是谁的。 */}
+              {dots
+                .filter((dot) => dot.board.name === show)
+                .map((dot) => (
                   <polyline
-                    key={index}
-                    data-quad={quadOf(spots[index]![day]!)}
-                    data-on={on || undefined}
-                    points={trail(index, on ? TRAIL.picked : TRAIL.named)}
+                    key={dot.index}
+                    data-quad={quadOf(dot.spot)}
+                    data-on
+                    points={trail(dot.index, TRAIL_DAYS)}
                   />
-                )
-              })}
-              {dots.map((dot) => (
+                ))}
+              {drawn.map((dot) => (
                 <circle
                   key={dot.index}
                   data-on={dot.board.name === show || undefined}
+                  data-named={withName.has(dot.index) || undefined}
+                  data-off={(corner !== null && quadOf(dot.spot) !== corner) || undefined}
                   cx={dot.x}
                   cy={dot.y}
-                  r={dot.board.name === show ? 5 : withName.has(dot.index) ? 4 : 2.5}
+                  r={dot.board.name === show ? 5 : withName.has(dot.index) ? 4 : 2}
                   data-quad={quadOf(dot.spot)}
                   {...point(dot.board.name)}
                 />
@@ -316,9 +329,17 @@ export function BoardQuadrantView(props: BoardQuadrantProps) {
           })}
           {!wide &&
             QUADS.map((quad) => (
-              <span key={quad} className="kc-bq-corner" data-quad={quad}>
+              <button
+                key={quad}
+                type="button"
+                className="kc-bq-corner"
+                data-quad={quad}
+                aria-pressed={corner === quad}
+                title={corner === quad ? t`再点一下看全部` : t`只看${names[quad]}`}
+                onClick={() => setCorner(corner === quad ? null : quad)}
+              >
                 {names[quad]} {tally[quad].count}
-              </span>
+              </button>
             ))}
         </div>
         {wide && (

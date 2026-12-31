@@ -4,6 +4,7 @@ import { Plus } from 'lucide-react'
 import { Led } from '../../../ui/Led'
 import type { ExampleScript } from '../../../analysis/script/examples'
 import { LABELS } from '../../../analysis/script/strategy-labels'
+import { pointerPick } from '../../../ui/hover-props'
 
 // 指标库的「示例」（M3，#1993）：内置的示例脚本，K 线形态做成指标而不是固定的策略菜单。一点加到图上；
 // 加上去的就是普通的脚本图层，可以改、可以存成「我的脚本」。行的样子跟「我的脚本」同一套。
@@ -43,7 +44,7 @@ export function ExampleScripts({
               aria-selected={index === active}
               aria-label={name}
               className="kc-ib-row kc-ib-row-plain"
-              onMouseEnter={() => onActive(index)}
+              {...pointerPick(() => onActive(index))}
               onClick={() => onAdd(example)}
             >
               <span className="kc-ib-main">

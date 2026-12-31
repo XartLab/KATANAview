@@ -172,7 +172,7 @@ test('「A 股数据」的菜单里用本机通达信：填错看到原因、填
   await expect(form(page).getByRole('alert')).toContainText('这个路径不存在')
   await form(page).getByLabel('vipdoc 路径').fill(work)
   await save.click()
-  await expect(form(page).getByRole('alert')).toContainText('不像是通达信的 vipdoc')
+  await expect(form(page).getByRole('alert')).toContainText('不像通达信的 vipdoc')
   expect(await state(handoff)).toEqual({ path: null, state: 'not_configured' })
 
   // 填对（通达信安装目录也行，服务往里走一层 vipdoc）：存好，列表多一行，添加即连接（同 main 上别的提供方），行情灯变绿。
@@ -191,7 +191,7 @@ test('「A 股数据」的菜单里用本机通达信：填错看到原因、填
 
   // 不用了：先问一句，确认前路径还在；确认后服务里的路径也删了。
   await menu('不用本机通达信')
-  await expect(page.getByText('通达信的文件不会动')).toBeVisible()
+  await expect(page.getByText('通达信文件不动')).toBeVisible()
   expect((await state(handoff)).state).toBe('ready')
   await page.getByRole('button', { name: '确认删除', exact: true }).click()
   await expect.poll(() => state(handoff)).toEqual({ path: null, state: 'not_configured' })

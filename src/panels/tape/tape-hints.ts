@@ -25,19 +25,18 @@ export function tapeColumnHint(id: TapeColumnId, units: QuantityUnits, symbols: 
       return undefined
     case 'price':
       return t({
-        message:
-          '价格：这一笔成交的价格，按主动方向上色（买、卖）；打在价差内或扫穿买一卖一的价格另用「价差内」「价差外」色',
+        message: '价格：这一笔的价格，按主动买或卖上色；打在价差内或扫穿买一卖一的，另用价差内外的颜色',
         context: 'tooltip',
       })
     case 'size': {
       const unit = unitName(units, symbols)
       return units === 'usd'
         ? t({
-            message: `成交额：这一笔的金额 = 价格 × 数量，单位 ${unit}。最上面钉着的买一、卖一两行写的是挂单量，按 价格 × 挂单量 折成同一单位；盘口没到或缺价写「—」`,
+            message: `成交额等于价格乘数量，单位 ${unit}；上面用价格乘挂单量折成同一单位，没有盘口或缺价写「—」`,
             context: 'tooltip',
           })
         : t({
-            message: `成交量：这一笔的数量，单位 ${unit}。最上面钉着的买一、卖一两行写的是挂单量，单位同这一列；盘口没到写「—」`,
+            message: `成交量：这一笔的数量，单位 ${unit}；上面买一和卖一两行是挂单量，单位相同；没有盘口就写「—」`,
             context: 'tooltip',
           })
     }
@@ -45,7 +44,7 @@ export function tapeColumnHint(id: TapeColumnId, units: QuantityUnits, symbols: 
       return t({ message: '时间：这一笔成交的时间', context: 'tooltip' })
     case 'tick':
       return t({
-        message: '+/-：价格连续涨（跌）的第几笔，不变时沿用上一笔；超过 5 笔写成 +6 这样',
+        message: '+/-：价格连续涨跌的第几笔，不变时沿用上一笔；超过 5 笔写成 +6 这样',
         context: 'tooltip',
       })
     case 'bids':
@@ -55,7 +54,7 @@ export function tapeColumnHint(id: TapeColumnId, units: QuantityUnits, symbols: 
     case 'sizes': {
       const unit = unitName('base', symbols)
       return t({
-        message: `挂单量：成交时买一 / 卖一的挂单量，固定按币（${unit}），盘口里的量没有金额，不随 $ / 币 切换`,
+        message: `挂单量是成交时买一和卖一的量，固定按币（${unit}）算，盘口里没有金额，不随美元或币切换`,
         context: 'tooltip',
       })
     }

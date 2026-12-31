@@ -227,7 +227,7 @@ export function PageEditor({
               onChange={(event) => update({ url: event.target.value })}
               onBlur={() => setPreviewUrl(draft.url ?? '')}
             />
-            <span className="kc-upage-hint">{t`只收 https。网址里写 ${PLACEHOLDER_LIST} 会换成联动品种。`}</span>
+            <span className="kc-upage-hint">{t`仅 https，${PLACEHOLDER_LIST} 换为联动品种`}</span>
             {errors('url')}
           </label>
         )}

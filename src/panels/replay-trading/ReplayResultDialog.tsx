@@ -80,7 +80,7 @@ export function ReplayResultDialog({
       title={t`回放交易结果`}
       meta={account?.name}
       width={640}
-      description={t`这次回放交易的成交结果；可以在交易日志里打开，或删掉这次记录。`}
+      description={t`这次回放交易的成交结果，可以在交易日志里打开，或删掉这次记录`}
       className="kc-rt-dialog"
       footer={
         <>
@@ -110,7 +110,7 @@ export function ReplayResultDialog({
         <div className="k-dlg-body kc-rt-result">
           <p>
             {ended.resumable
-              ? t`你退出了回放。这次回放交易还留着：下次继续回放时，账户和挂单会接回来。`
+              ? t`你退出了回放，这次回放交易还留着，下次继续回放时账户和挂单会接回来`
               : t`这次回放交易已经结束，挂单已撤。`}
           </p>
           <p>

@@ -100,9 +100,9 @@ dependency-cruiser 用 TypeScript 的编译器接口分出 `import type`，TypeS
 要自己下到 `public/logos/`（已在 `.gitignore` 里）：
 
 ```
-pnpm logos:sync --list market.csv
+pnpm logos:sync                    # A 股加美股，八分钟左右；再跑一次只补没有的
+pnpm logos:sync public/logos cn    # 只要 A 股
 ```
 
-`market.csv` 的表头是 `symbol,venue,name,domain`（`venue` 写 ISO MIC，如 `XSHG`、`XSHE`、`BJSE`）。默认只用免费来源（公司官网的图标、Wikidata），
-要接 Logo.dev 这类带 key 的服务加 `--config`，写法见 `node_modules/@katana-ui/logos/README.md`。目录里有 `manifest.json` 应用才去读它；
-没下过或取不到的品种画名称首字的字母圆标。不用别的平台的私有 CDN（如 TradingView 的徽标文件）。
+名单和公司网址自动取，图标来自各公司官网（官网读不出图标时，由 Google 的网站图标服务代取同一个网站的）；官网没有合适图标的，用 `@xartlab/company-marks` 按行业画一枚，保证每只都有图。目录里有 `manifest.json` 应用才去读它；
+没下过时画名称首字的字母圆标。不用别的平台的私有 CDN（如 TradingView 的徽标文件）。

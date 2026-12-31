@@ -76,8 +76,8 @@ msgid "白板太大或有不支持的元素，这条建议没能接受"
 msgstr "白板太大或有不支持的元素，这条建议没能接受"
 
 #: src/panels/whiteboard/WhiteboardBody.tsx
-msgid "直接在画布上画。AI 提的内容会以虚线「建议」出现在这里，由你接受或拒绝。"
-msgstr "直接在画布上画。AI 提的内容会以虚线「建议」出现在这里，由你接受或拒绝。"
+msgid "直接在画布上画；AI 提的内容会以虚线「建议」出现在这里，由你接受或拒绝"
+msgstr "直接在画布上画；AI 提的内容会以虚线「建议」出现在这里，由你接受或拒绝"
 
 #: src/panels/whiteboard/WhiteboardBody.tsx
 msgid "知道了"

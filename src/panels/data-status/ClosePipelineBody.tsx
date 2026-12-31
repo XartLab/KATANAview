@@ -33,7 +33,7 @@ export function ClosePipelineBody() {
       <div className="kc-data">
         {view.failed ? (
           <PanelState title={t`没有连上本机服务`}>
-            <p>{t`盘后管道在本机服务里跑：用桌面版，或用 pnpm dev:all 起的界面与服务。`}</p>
+            <p>{t`请用桌面版或本机服务运行`}</p>
           </PanelState>
         ) : (
           <PanelState title={t`正在读盘后管道`} />
@@ -120,7 +120,7 @@ export function ClosePipelineBody() {
         </section>
         {state.runs.length === 0 ? (
           <PanelState title={t`还没有运行记录`}>
-            <p>{t`每个交易日收盘后（不早于 15:35、那天的全市场日线就绪后）自动跑一次；服务没开的日子开机补跑最近 30 天的。也可以点「现在跑」。`}</p>
+            <p>{t`15:35 后自动跑，漏跑补 30 天`}</p>
           </PanelState>
         ) : (
           <ol className="kc-close-runs" aria-label={t`运行记录`}>

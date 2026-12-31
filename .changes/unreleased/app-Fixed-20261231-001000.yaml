@@ -1,0 +1,4 @@
+project: app
+kind: Fixed
+body: "**Hovering keeps up when a list changes under a still pointer.** When filtering, sorting, replaying or live updates put a different row under the mouse, highlights, hover cards and chart markers now follow the row that is actually there, and disappear when there is none. This covers the watchlist fundamentals card, backtest trades, the positions exposure bars, board quadrant, board rotation, money shift and next-day seal views. In the run centre the strategy table no longer stays frozen after the strategy you were pointing at goes away, and the crosshair is cleared when a rejected order drops off the list. Typing in the indicator library or session history keeps the first match selected until you really move the mouse. Closing an alert toast no longer stops later toasts from hiding on their own."
+time: 2026-12-31T00:10:00+08:00

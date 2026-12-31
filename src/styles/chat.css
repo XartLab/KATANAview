@@ -445,8 +445,8 @@
   color: var(--ink-100);
 }
 .k-btn.kc-chat-request-choice[aria-pressed='true'] .kc-chat-request-key {
-  border-color: var(--signal-orange);
-  background: var(--signal-orange);
+  border-color: var(--accent);
+  background: var(--accent);
   color: var(--bg-000);
 }
 .k-btn.pri .kc-chat-request-key {

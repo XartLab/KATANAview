@@ -74,7 +74,7 @@ export const lineChartFields: FieldSpec[] = [
     type: 'color',
     default: '',
     tip: msg({
-      message: '折线、带标记折线、阶梯线、面积图的线、面积和最新点的脉冲；留空用主题的橙色',
+      message: '折线、带标记折线、阶梯线、面积图的线、面积和最新点的脉冲；留空用主题橙色',
       context: 'tooltip',
     }),
   },
@@ -99,7 +99,7 @@ export const lineChartFields: FieldSpec[] = [
     max: 100,
     unit: '%',
     tip: msg({
-      message: '折线、带标记折线、阶梯线、面积图的线、面积、标记的不透明度，100% 是不透明',
+      message: '折线、带标记折线、阶梯线和面积图的线、面积、标记的不透明度，100% 是不透明',
       context: 'tooltip',
     }),
   },
@@ -107,7 +107,7 @@ export const lineChartFields: FieldSpec[] = [
     key: 'baselineAtPrevClose',
     label: msg`昨收为基准`,
     hint: msg({
-      message: '基线图的基准线画在行情里交易所给的昨收上，价格轴围绕它上下对称（A 股的分时）',
+      message: '基线图的基准线画在交易所给的昨收上，价格轴围绕它上下对称（A 股的分时）',
       context: 'tooltip',
     }),
     tab: 'style',
@@ -115,8 +115,7 @@ export const lineChartFields: FieldSpec[] = [
     default: false,
     requires: 'priceLimit',
     tip: msg({
-      message:
-        '昨收是行情里交易所给的那个价（除权日是除权参考价），不从 K 线推；行情没给昨收时回到基线在窗格正中。只在基线图下起作用',
+      message: '昨收取交易所的价（除权日是除权参考价），不从 K 线推；无昨收时基线居中，只用于基线图',
       context: 'tooltip',
     }),
   },
@@ -163,8 +162,7 @@ export const barStyleFields: FieldSpec[] = [
     default: 'openClose',
     options: CANDLE_DIRECTIONS,
     tip: msg({
-      message:
-        '收盘比开盘：收盘不低于开盘算涨；收盘比上一根收盘：收盘不低于上一根的收盘算涨。蜡烛、美国线、高低柱、成交量柱都按它着色（空心蜡烛本来就按上一根收盘）',
+      message: '收盘不低于开盘或上一根收盘算涨；蜡烛、美国线、高低柱、量柱按它着色，空心蜡烛按上一根收盘',
       context: 'tooltip',
     }),
   },
@@ -218,7 +216,7 @@ export const barStyleFields: FieldSpec[] = [
     type: 'color',
     default: '',
     tip: msg({
-      message: '成交量柱里涨的那根；留空用上涨实体的颜色压 28% 透明，给了就按这个颜色（不透明）画',
+      message: '成交量柱里涨的那根；留空用上涨实体的颜色压 28% 透明，给了颜色就按不透明画',
       context: 'tooltip',
     }),
   },
@@ -229,7 +227,7 @@ export const barStyleFields: FieldSpec[] = [
     type: 'color',
     default: '',
     tip: msg({
-      message: '成交量柱里跌的那根；留空用下跌实体的颜色压 28% 透明，给了就按这个颜色（不透明）画',
+      message: '成交量柱里跌的那根；留空用下跌实体的颜色压 28% 透明，给了颜色就按不透明画',
       context: 'tooltip',
     }),
   },
@@ -246,8 +244,7 @@ export const lastPriceFields: FieldSpec[] = [
     options: SYMBOL_LABEL_PARTS,
     dropdown: { empty: msg`隐藏` },
     tip: msg({
-      message:
-        '名称：价格轴上写品种名（跟「值」一起勾带在最新价标签上，只勾名称就是一块只写品种名的标签）；值：价格轴上的最新价标签；线形图：最新价横线。都不选就是隐藏',
+      message: '名称在轴上，和值同勾时在最新价标签上，只勾名称写名称；值是最新价标签，线形图横线，不选隐藏',
       context: 'tooltip',
     }),
   },
@@ -258,7 +255,7 @@ export const lastPriceFields: FieldSpec[] = [
     type: 'color',
     default: '',
     tip: msg({
-      message: '现价线和价格轴上现价标签的颜色；留空跟涨跌：最新一根涨用上涨色、跌用下跌色',
+      message: '现价线和价格轴上现价标签的颜色；留空跟涨跌，最新一根涨用上涨色、跌用下跌色',
       context: 'tooltip',
     }),
   },
@@ -279,8 +276,7 @@ export const lastPriceFields: FieldSpec[] = [
     default: DEFAULT.lastPriceFormat,
     options: LAST_PRICE_FORMATS,
     tip: msg({
-      message:
-        '根据坐标值：价格轴是百分比或以 100 为基准时，标签写那个轴上的值；价格和百分比值：标签上写价格，下面再写一行百分比（可见范围第一根收盘到现价的涨跌），不用把价格轴切成百分比',
+      message: '按坐标值：百分比轴或 100 基准轴写轴值；价格和百分比值时，下面写涨跌百分比，不用切轴',
       context: 'tooltip',
     }),
   },
@@ -314,8 +310,7 @@ export const prevCloseFields: FieldSpec[] = [
     options: PREV_CLOSE_PARTS,
     dropdown: { empty: msg`隐藏` },
     tip: msg({
-      message:
-        '前一天最后一根的收盘价：值是价格轴上的标签（写「昨收」），线形图是横线，都不选就是隐藏。前一天按 UTC 0 点切；3 日以上的周期没有',
+      message: '前一天收盘价：值是轴标签，线形图横线，不选隐藏；按 UTC 0 点切，超过 3 日周期没有',
       context: 'tooltip',
     }),
   },
@@ -344,8 +339,7 @@ export const limitLineFields: FieldSpec[] = [
     dropdown: { empty: msg`隐藏` },
     requires: 'priceLimit',
     tip: msg({
-      message:
-        '涨停价和跌停价：值是价格轴上的标签，线形图是横线，都不选就是隐藏。价按交易规则的涨跌幅乘行情里交易所给的昨收算（除权日是除权参考价），取整到最小变动价位；新股不设涨跌幅的那几天不画',
+      message: '涨停价和跌停价：值是轴标签，线形图横线，都不选隐藏；按涨跌幅乘昨收取整，没有涨跌幅时不画',
       context: 'tooltip',
     }),
   },

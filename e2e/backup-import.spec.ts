@@ -101,7 +101,7 @@ test('备份 → 清空本机 → 导入同一个包：东西都回来；再导�
   await input.setInputFiles({ name: 'katana-config.zip', mimeType: 'application/zip', buffer: zip })
   const preview = dialog.getByRole('region', { name: '导入预览' })
   await expect(preview).toBeVisible()
-  await expect(preview.getByRole('status')).toContainText(/^本次变更：新增 \d+ 项，覆盖 \d+ 项，跳过 \d+ 项$/)
+  await expect(preview.getByRole('status')).toContainText(/^新增 \d+ 项，覆盖 \d+ 项，跳过 \d+ 项$/)
   await expect(preview.getByRole('checkbox', { name: /无人值守任务/ })).toContainText('新增 1')
   expect((await state(page)).tasks).toEqual([])
   await preview.getByRole('button', { name: /^导入 \d+ 项$/ }).click()

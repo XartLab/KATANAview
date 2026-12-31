@@ -56,6 +56,8 @@ import type { SearchMarket } from '../../panels/kit/symbol/search-market'
 import { focusChartPlot } from '../../panels/kit/symbol/hover-guard'
 import type { ShellDialog } from '../../panels/kit/types'
 import { Button } from '../../ui/Button'
+import { IconButton } from '../../ui/IconButton'
+import { TextInput } from '../../ui/TextInput'
 import { closeAutoFocus, useFinalFocus } from '../../ui/focus-return'
 import { Led } from '../../ui/Led'
 import { effectiveFilter, providerForView, viewDirectoryState, visibleViews } from '../workspace/saved-views'
@@ -319,11 +321,11 @@ export function SymbolSearch({
         <DialogDescription bare className="kc-visually-hidden">
           {adding
             ? t({
-                message: '搜索已连接数据源里的品种加入自选（公式品种不能加）；左边按交易所、计价货币、产品类型筛选。',
+                message: '搜索已连接数据源里的品种加入自选（公式品种不能加）；左边按交易所、计价货币、产品类型筛选',
                 context: 'tooltip',
               })
             : t({
-                message: '搜索已连接数据源里的品种，或输入公式（如 BTC/ETH）；左边按交易所、计价货币、产品类型筛选。',
+                message: '搜索已连数据源的品种，或输公式（如 BTC/ETH）；左边按交易所、计价货币、产品类型筛选',
                 context: 'tooltip',
               })}
         </DialogDescription>
@@ -334,12 +336,12 @@ export function SymbolSearch({
               <span className="kc-ss-current" title={t({ message: `当前：${current}`, context: 'tooltip' })}>
                 {currentRef.venue && <VenueLogo venue={currentRef.venue} />}
                 <b>{currentRef.code}</b>
-                <button type="button" aria-label={t`不按当前品种`} onClick={() => setCurrent(null)}>
+                <IconButton label={t`不按当前品种`} onClick={() => setCurrent(null)}>
                   <X />
-                </button>
+                </IconButton>
               </span>
             )}
-            <input
+            <TextInput
               ref={searchInput}
               autoFocus
               aria-label={t`搜索品种`}
@@ -354,9 +356,9 @@ export function SymbolSearch({
               onKeyDown={onKeyDown}
             />
             {query && (
-              <button type="button" className="kc-ss-clear" aria-label={t`清空搜索`} onClick={() => editQuery('')}>
+              <IconButton label={t`清空搜索`} className="kc-ss-clear" onClick={() => editQuery('')}>
                 <X />
-              </button>
+              </IconButton>
             )}
           </label>
           {cn ? (
@@ -382,15 +384,14 @@ export function SymbolSearch({
                 </button>
               ))}
               {!adding && (
-                <button
-                  type="button"
-                  className="kc-ss-tool"
-                  aria-label={t`公式`}
+                <IconButton
+                  label={t`公式`}
                   title={t({ message: '公式 — 用 ÷ − + × 组合品种', context: 'tooltip' })}
+                  className="kc-ss-tool"
                   onClick={onFormula}
                 >
                   <SquareFunction />
-                </button>
+                </IconButton>
               )}
             </nav>
           )}
@@ -503,16 +504,15 @@ export function SymbolSearch({
                   {translateText(chip)}
                 </span>
               ))}
-              <button
-                type="button"
+              <IconButton
+                label={t`只看收藏`}
+                title={t({ message: '只看收藏', context: 'tooltip' })}
                 className={`kc-ss-fav${favoritesOnly ? ' is-on' : ''}`}
                 aria-pressed={favoritesOnly}
-                aria-label={t`只看收藏`}
-                title={t({ message: '只看收藏', context: 'tooltip' })}
                 onClick={() => setFavoritesOnly((value) => !value)}
               >
                 <Star />
-              </button>
+              </IconButton>
             </div>
             <div className="kc-ss-list">
               <AssetList
@@ -582,7 +582,7 @@ export function SymbolSearch({
                     state={directory?.status === 'ready' ? 'ok' : 'off'}
                   />
                   {t({
-                    message: '选中一个资产，这里列出它在各交易所的全部合约：现货、永续、期货，带计价货币和价格。',
+                    message: '选中一个资产，这里列出它在各交易所的全部合约：现货、永续、期货，带计价货币和价格',
                     context: 'tooltip',
                   })}
                 </p>
@@ -669,7 +669,7 @@ function VenueFilter({
         <ChevronDown className="kc-ss-chevron" />
       </PopoverTrigger>
       <PopoverContent
-        variant="menu"
+        appearance={{ variant: 'menu' }}
         side="bottom"
         align="start"
         sideOffset={4}
@@ -678,7 +678,7 @@ function VenueFilter({
       >
         <label className="kc-venue-search">
           <Search />
-          <input
+          <TextInput
             autoFocus
             aria-label={t`筛选交易所`}
             placeholder={t`筛选交易所`}
@@ -713,15 +713,15 @@ function VenueFilter({
           })}
         </div>
         <footer className="kc-venue-foot">
-          <button type="button" onClick={() => onValue(all.map((venue) => venue.id))}>
+          <Button variant="ghost" size="sm" onClick={() => onValue(all.map((venue) => venue.id))}>
             {t`全选`}
-          </button>
-          <button type="button" disabled={value.length === 0} onClick={() => onValue([])}>
+          </Button>
+          <Button variant="ghost" size="sm" disabled={value.length === 0} onClick={() => onValue([])}>
             {t`全部清除`}
-          </button>
-          <button type="button" className="kc-venue-done" onClick={() => setOpen(false)}>
+          </Button>
+          <Button variant="ghost" size="sm" className="kc-venue-done" onClick={() => setOpen(false)}>
             {t`完成`}
-          </button>
+          </Button>
         </footer>
       </PopoverContent>
     </Popover>
@@ -860,7 +860,7 @@ function AssetList({
         title={t`没有匹配的品种`}
         actions={<Button onClick={onOtherMarkets}>{t({ message: '在其他市场里找', context: 'button' })}</Button>}
       >
-        <p>{t({ message: '沪深北里没有匹配的品种，换个关键词，或者去其他市场里找同一个词。' })}</p>
+        <p>{t({ message: '沪深北里没有匹配的品种，换个关键词，或者去其他市场里找同一个词' })}</p>
       </PanelState>
     )
   if (rows.length === 0)
@@ -889,10 +889,9 @@ function AssetList({
             onClick={() => onPick(lead.instrument.ref)}
           >
             <span role="gridcell" className="kc-ss-star-cell">
-              <button
-                type="button"
+              <IconButton
+                label={starred ? t`取消收藏：${row.base}` : t`收藏：${row.base}`}
                 className={`kc-ss-star${starred ? ' is-on' : ''}`}
-                aria-label={starred ? t`取消收藏：${row.base}` : t`收藏：${row.base}`}
                 aria-pressed={starred}
                 onClick={(event) => {
                   event.stopPropagation()
@@ -900,7 +899,7 @@ function AssetList({
                 }}
               >
                 <Star />
-              </button>
+              </IconButton>
             </span>
             <span role="gridcell" className="kc-ss-asset-cell">
               <AssetIcon base={row.base} />

@@ -46,7 +46,7 @@ export function StatCards({ stats }: { stats: JournalStats }) {
       />
       <Card
         label={t`盈亏比`}
-        hint={t({ message: '盈利笔的合计 ÷ 亏损笔合计的绝对值（Profit factor）', context: 'tooltip' })}
+        hint={t({ message: '盈利笔合计除以亏损笔合计的绝对值（Profit factor）', context: 'tooltip' })}
         source={
           <>
             <PnlText value={stats.grossProfit.toString()}>{formatPnlMoney(stats.grossProfit, currency)}</PnlText> /{' '}

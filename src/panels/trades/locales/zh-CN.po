@@ -83,8 +83,8 @@ msgstr "手续费币种"
 
 #: src/panels/trades/ExportCsvDialog.tsx
 msgctxt "tooltip"
-msgid "按账户导出台账里的全部成交（不是表里显示的那些），Excel 可以直接打开。"
-msgstr "按账户导出台账里的全部成交（不是表里显示的那些），Excel 可以直接打开。"
+msgid "按账户导出台账里的全部成交，不是表里显示的那些，Excel 可以直接打开"
+msgstr "按账户导出台账里的全部成交，不是表里显示的那些，Excel 可以直接打开"
 
 #: src/panels/trades/ExportCsvDialog.tsx
 msgid "时间（北京时间）"
@@ -99,8 +99,8 @@ msgid "没有委托"
 msgstr "没有委托"
 
 #: src/panels/trades/TradesBody.tsx
-msgid "没联动：给交易表和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。"
-msgstr "没联动：给交易表和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。"
+msgid "没联动：给交易表和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开"
+msgstr "没联动：给交易表和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开"
 
 #: src/panels/trades/ExportCsvDialog.tsx
 msgid "清空区间"

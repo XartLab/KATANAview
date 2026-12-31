@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { BTC_PERP } from '@katanaview/ledger/testing'
-import { BOOK_COLORS } from '../../src/panels/kit/market/book-defaults'
 import type { ConsoleController } from '../../src/workspace/store'
 import type { PanelSpec } from '../../src/workspace/workspace-spec'
 
@@ -30,9 +29,6 @@ export function applyDockLayout(controller: ConsoleController, ws: string, symbo
   controller.panelAction(depth, { type: 'set', key: 'ticker', value: false })
   for (const [key, value] of Object.entries({
     timeframe: 'H1',
-    background: '#0f0f0f',
-    upBody: BOOK_COLORS.ask,
-    downBody: BOOK_COLORS.bid,
     orderQty: Number(BTC_PERP.qtyStep),
   })) {
     controller.panelAction(chart, { type: 'set', key, value })

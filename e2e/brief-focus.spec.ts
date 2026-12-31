@@ -18,7 +18,29 @@ const board = JSON.stringify({
   ],
 })
 
+/** 等稿件写进浏览器存储：同一个仓库的写事务按先后排队，这一笔空的完成时，前面的都落盘了。界面先变、存储后写，重开前不等会丢最后一步。 */
+const briefsSaved = (page: Page) =>
+  page.evaluate(async () => {
+    const name = 'katana.console.briefs'
+    if (!(await indexedDB.databases()).some((db) => db.name === name)) return
+    await new Promise<void>((resolve, reject) => {
+      const request = indexedDB.open(name)
+      request.onerror = () => reject(request.error)
+      request.onsuccess = () => {
+        const db = request.result
+        const tx = db.transaction([...db.objectStoreNames], 'readwrite')
+        tx.oncomplete = () => {
+          db.close()
+          resolve()
+        }
+        tx.onabort = () => reject(tx.error)
+        tx.objectStore('entries').count()
+      }
+    })
+  })
+
 async function open(page: Page, time: number) {
+  if (page.url().startsWith('http')) await briefsSaved(page)
   await openPanel(page, {
     kind: 'analysis',
     symbol: null,
@@ -162,7 +184,7 @@ test('复盘总结：填关注方向写稿，稿头显示方向；历史按交�
   await morning.hover()
   await morning.getByRole('button', { name: '「早报」的历史' }).click()
   await expect(morning.getByText('还没有存过的稿')).toBeVisible()
-  await expect(morning).toContainText('按交易日列在这里')
+  await expect(morning).toContainText('按交易日列出')
   await morning.getByRole('button', { name: '回到今天' }).click()
   await expect(morning.getByText('还没有存过的稿')).toHaveCount(0)
   expect(errors).toEqual([])
