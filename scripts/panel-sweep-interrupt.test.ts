@@ -3,7 +3,7 @@
 // 验证故意弄坏（关闭时瞬跳回起点、动画期间屏蔽反向输入）会红，平滑重定目标（transition）转绿，0 可测动画报 not-measured。
 import { chromium, type Browser, type Page } from '@playwright/test'
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test'
-import { runInterruptCheck } from '../e2e/sweep/interrupt-check'
+import { analyzeInterrupt, runInterruptCheck, type FrameSample } from '../e2e/sweep/interrupt-check'
 
 let browser: Browser
 
@@ -251,6 +251,44 @@ describe('panel-sweep interrupt（真浏览器坏/好夹具）', () => {
       expect(after).toBe('false')
     } finally {
       await page.close()
+    }
+  })
+
+  it('无退场动画的单帧瞬跳不会拉高步长阈值漏报，且不同帧率下判定一致', () => {
+    const at = (p: number): FrameSample => ({ x: 200 * p, y: 0, w: 240, h: 80, a: 0, opacity: 0.1 + 0.9 * p })
+    const start = at(0)
+    const end = at(1)
+    const instantExit = [end, start, start, start, start]
+    const smoothExit = Array.from({ length: 12 }, (_, i) => at(1 - i / 11))
+
+    for (const dt of [8.3, 16.7, 33.3, 50]) {
+      const nHalf = Math.max(3, Math.round(210 / dt))
+      const fwdTimes = Array.from({ length: nHalf }, (_, i) => i * dt)
+      const fwdFrames = fwdTimes.map((t) => at(Math.min(1, t / 420)))
+      const lastT = fwdTimes[fwdTimes.length - 1]
+      const broken = analyzeInterrupt({
+        start,
+        end,
+        frames: [...fwdFrames, start, start, start, start],
+        reverseAt: nHalf,
+        times: [...fwdTimes, lastT + dt, lastT + 2 * dt, lastT + 3 * dt, lastT + 4 * dt],
+        exit: instantExit,
+      })
+      expect(broken.status).toBe('failed')
+      expect(broken.findings.some((f) => f.code === 'interrupt-snapped-to-start')).toBe(true)
+
+      const backTimes = [lastT + dt * 2, lastT + dt * 3, lastT + dt * 4, lastT + dt * 5]
+      const backFrames = backTimes.map((t) => at(Math.max(0, (2 * lastT - t) / 420)))
+      const smooth = analyzeInterrupt({
+        start,
+        end,
+        frames: [...fwdFrames, ...backFrames, start],
+        reverseAt: nHalf,
+        times: [...fwdTimes, ...backTimes, lastT + dt * 6],
+        exit: smoothExit,
+        exitTimes: smoothExit.map((_, i) => i * 38),
+      })
+      expect(smooth.status).toBe('passed')
     }
   })
 })
