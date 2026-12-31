@@ -38,6 +38,7 @@ export type SkeletonPair = {
   selector: string
   loading: MeasuredBox
   loaded: MeasuredBox
+  stillLoading?: boolean
 }
 
 type ShiftRect = { x: number; y: number; width: number; height: number }
@@ -68,8 +69,8 @@ export type LayoutShiftRecording = {
 }
 
 type SkeletonSnapshot = {
-  key: string
   selector: string
+  uniqueSelector: string
   container: Element
   loading: MeasuredBox
 }
@@ -80,7 +81,9 @@ type ObserverWindow = Window & {
     unsupported?: boolean
   }
   __dpSkeletons?: {
-    snapshots: Map<string, SkeletonSnapshot>
+    skeletonSelector: string
+    snapshots: SkeletonSnapshot[]
+    seen: WeakSet<Element>
     observer?: MutationObserver
   }
 }
@@ -183,10 +186,39 @@ function installColdLoadObservers({ within, skeletonSelector }: { within: string
     shiftStore.unsupported = true
   }
 
-  const skelStore: { snapshots: Map<string, SkeletonSnapshot>; observer?: MutationObserver } = {
-    snapshots: new Map(),
+  const skelStore: {
+    skeletonSelector: string
+    snapshots: SkeletonSnapshot[]
+    seen: WeakSet<Element>
+    observer?: MutationObserver
+  } = {
+    skeletonSelector,
+    snapshots: [],
+    seen: new WeakSet(),
   }
   win.__dpSkeletons = skelStore
+
+  const uniquePathOf = (el: Element, scope: Element): string => {
+    const parts: string[] = []
+    let node: Element | null = el
+    while (node && node !== scope && node !== document.documentElement) {
+      if (node.id && document.querySelectorAll(`#${CSS.escape(node.id)}`).length === 1) {
+        parts.unshift(`#${CSS.escape(node.id)}`)
+        break
+      }
+      const parent = node.parentElement
+      if (!parent) {
+        parts.unshift(node.localName)
+        break
+      }
+      const current = node
+      const nth =
+        [...parent.children].filter((sibling) => sibling.localName === current.localName).indexOf(current) + 1
+      parts.unshift(`${node.localName}:nth-of-type(${nth})`)
+      node = parent
+    }
+    return parts.join(' > ')
+  }
 
   const readBox = (el: Element): MeasuredBox => {
     const r = el.getBoundingClientRect()
@@ -210,11 +242,11 @@ function installColdLoadObservers({ within, skeletonSelector }: { within: string
         el.hasAttribute('data-skeleton-slot') || el.hasAttribute('aria-busy')
           ? el
           : (el.closest('[data-skeleton-slot]') ?? el.parentElement ?? el)
-      const selector = pathOf(container)
-      if (skelStore.snapshots.has(selector)) continue
-      skelStore.snapshots.set(selector, {
-        key: selector,
-        selector,
+      if (skelStore.seen.has(container)) continue
+      skelStore.seen.add(container)
+      skelStore.snapshots.push({
+        selector: pathOf(container),
+        uniqueSelector: uniquePathOf(container, root),
         container,
         loading: readBox(container),
       })
@@ -277,11 +309,13 @@ function collectColdLoadData(within: string): {
   const scopeRoot = within ? document.querySelector(within) : document.body
   const skeletonPairs: SkeletonPair[] = []
   if (skelStore) {
-    for (const snap of skelStore.snapshots.values()) {
+    for (const snap of skelStore.snapshots) {
       let target: Element | null = snap.container.isConnected ? snap.container : null
-      if (!target && scopeRoot) {
+      if (!target && scopeRoot && snap.uniqueSelector) {
         try {
-          target = scopeRoot.querySelector(snap.selector)
+          target = snap.uniqueSelector.startsWith('#')
+            ? document.querySelector(snap.uniqueSelector)
+            : scopeRoot.querySelector(`:scope > ${snap.uniqueSelector}`) ?? scopeRoot.querySelector(snap.uniqueSelector)
         } catch {
           target = null
         }
@@ -289,7 +323,16 @@ function collectColdLoadData(within: string): {
       if (!target) continue
       const loaded = readBox(target)
       if (loaded.width <= 0 && loaded.height <= 0) continue
-      skeletonPairs.push({ selector: snap.selector, loading: snap.loading, loaded })
+      const stillLoading =
+        target.getAttribute('aria-busy') === 'true' ||
+        target.matches(skelStore.skeletonSelector) ||
+        Boolean(target.querySelector(skelStore.skeletonSelector))
+      skeletonPairs.push({
+        selector: snap.uniqueSelector || snap.selector,
+        loading: snap.loading,
+        loaded,
+        stillLoading,
+      })
     }
   }
 
@@ -334,6 +377,16 @@ export function compareSkeletonBoxes(pairs: SkeletonPair[], within = '#pane'): C
 
   for (const pair of pairs) {
     const { loading, loaded, selector } = pair
+    if (pair.stillLoading) {
+      notMeasuredCount += 1
+      findings.push({
+        rule: 'skeleton-still-loading',
+        what: '等待结束后容器仍处于骨架/加载态，未观测到真实内容（没测到，不算通过）',
+        where: selector,
+        text: `loading ${formatBox(loading)} (still busy/skeleton)`,
+      })
+      continue
+    }
     if (loading.transform !== 'none' || loaded.transform !== 'none') {
       notMeasuredCount += 1
       findings.push({
@@ -368,7 +421,7 @@ export function compareSkeletonBoxes(pairs: SkeletonPair[], within = '#pane'): C
     }
   }
 
-  const status = failedCount > 0 ? 'failed' : measuredCount === 0 ? 'not-measured' : 'ok'
+  const status = failedCount > 0 ? 'failed' : measuredCount === 0 || notMeasuredCount > 0 ? 'not-measured' : 'ok'
   return {
     check: 'skeleton-match',
     status,
