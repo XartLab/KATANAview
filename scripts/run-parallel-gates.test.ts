@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import { readFileSync } from 'node:fs'
+import { spawnSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vite-plus/test'
+import { affectedPackages, loadWorkspaceGraph } from './ci/changed-scopes.mjs'
+import { pnpmCommand } from './quick-related.mjs'
 import {
   buildTasks,
   filterTscTargets,
@@ -90,6 +94,103 @@ describe('run-parallel-gates', () => {
       ),
     ).toEqual(['tsrs:order-lab'])
   })
+
+  it('enforces affected-package typecheck on pull_request and routes FillNotice.tsx to tsrs:root', () => {
+    const ciWorkflow = readFileSync(join(REPO, '.github/workflows/ci.yml'), 'utf8')
+    expect(ciWorkflow).toContain("github.event_name == 'pull_request'")
+    expect(ciWorkflow).toContain('pnpm typecheck:fast --changed --base="origin/${BASE_REF}"')
+
+    const scope = affectedPackages(['src/panels/kit/order/FillNotice.tsx'], loadWorkspaceGraph(REPO))
+    expect(scope).toEqual({
+      all: false,
+      packages: [],
+      includeRoot: true,
+      includeScripts: false,
+    })
+    const tasks = buildTasks('typecheck', ['pnpm'], scope)
+    expect(tasks.map((t) => t.name)).toEqual(['tsrs:root'])
+    expect(tasks[0]?.args).toEqual(['exec', 'tsrs', '-p', 'tsconfig.json'])
+  })
+
+  it(
+    'fails tsrs on the PR #3736 FillNotice.tsx:68 union-narrowing bug and passes once save is checked first',
+    () => {
+      const dir = mkdtempSync(join(tmpdir(), 'tsrs-fillnotice-'))
+      try {
+        const cfgPath = join(dir, 'tsconfig.json')
+        const samplePath = join(dir, 'sample.ts')
+        writeFileSync(
+          cfgPath,
+          JSON.stringify(
+            {
+              compilerOptions: {
+                target: 'ES2022',
+                module: 'ESNext',
+                moduleResolution: 'Bundler',
+                strict: true,
+                noUncheckedIndexedAccess: false,
+                noFallthroughCasesInSwitch: true,
+                erasableSyntaxOnly: true,
+                skipLibCheck: true,
+                noEmit: true,
+              },
+              include: ['sample.ts'],
+            },
+            null,
+            2,
+          ),
+        )
+
+        const pnpm = pnpmCommand(process.env, process.platform, process.execPath) ?? ['pnpm']
+        const cmd = pnpm[0] ?? 'pnpm'
+        const runTsrs = (source: string) => {
+          writeFileSync(samplePath, source)
+          return spawnSync(cmd, [...pnpm.slice(1), 'exec', 'tsrs', '-p', cfgPath], {
+            cwd: REPO,
+            encoding: 'utf8',
+          })
+        }
+
+        const broken = [
+          "type ApplyResult =",
+          "  | { ok: true }",
+          "  | { ok: false; kind: 'verify' | 'stale' }",
+          "  | { ok: false; kind: 'save'; message: string }",
+          'export function describeApplyFailure(result: ApplyResult): string | undefined {',
+          '  if (result.ok) return',
+          "  if (result.kind === 'verify') return 'verify'",
+          "  if (result.kind === 'stale') return 'stale'",
+          '  return result.message',
+          '}',
+          '',
+        ].join('\n')
+        const brokenResult = runTsrs(broken)
+        expect(brokenResult.status).not.toBe(0)
+        expect(`${brokenResult.stdout}\n${brokenResult.stderr}`).toMatch(
+          /TS2339[\s\S]*Property 'message' does not exist/,
+        )
+
+        const fixed = [
+          "type ApplyResult =",
+          "  | { ok: true }",
+          "  | { ok: false; kind: 'verify' | 'stale' }",
+          "  | { ok: false; kind: 'save'; message: string }",
+          'export function describeApplyFailure(result: ApplyResult): string | undefined {',
+          '  if (result.ok) return',
+          "  if (result.kind === 'save') return result.message",
+          "  if (result.kind === 'verify') return 'verify'",
+          "  return 'stale'",
+          '}',
+          '',
+        ].join('\n')
+        const fixedResult = runTsrs(fixed)
+        expect(fixedResult.status).toBe(0)
+      } finally {
+        rmSync(dir, { recursive: true, force: true })
+      }
+    },
+    30_000,
+  )
 
   it('runs a bounded pool and respects --fail-fast', async () => {
     const okTask = (name: string) => ({ cmd: process.execPath, args: ['-e', 'process.exit(0)'], name })
