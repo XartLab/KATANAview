@@ -1393,6 +1393,10 @@ msgstr "Total size exceeds the position"
 msgid "名义 · 不参与"
 msgstr "Notional · excluded"
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "含引擎回报，台账未单列"
+msgstr ""
+
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 #: src/panels/ledger-tables/FillCheckDialog.tsx
 #: src/panels/ledger-tables/journal-columns.tsx
@@ -3849,6 +3853,10 @@ msgstr "Fees"
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "费用 {fee}"
 msgstr "Fees {fee}"
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "费用来自引擎"
+msgstr ""
 
 #: src/panels/ledger-tables/position-book.ts
 msgid "资产类别"

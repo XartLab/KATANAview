@@ -33,6 +33,7 @@ import { usePanelHost } from '../kit/host'
 import { useStrategyBenchmarks } from '../run-center/strategy/use-strategy-benchmarks'
 import { done, executionRows } from '../run-center/strategy/execution-monitor'
 import {
+  formatExecutionValue as format,
   leafKeys,
   orderCost,
   orderMismatch,
@@ -161,7 +162,7 @@ function TraceBody({ target }: { target: TraceParams }) {
     !state.code && state.view && !state.view.protocolMismatch && engineFresh(state.view, now) ? state.view : null
   const id = 'orderId' in target ? target.orderId : undefined
   const read = useCallback((ledger: Ledger) => traceFromEngine(ledger, source, id), [source, id])
-  const { data, instance, parents } = useLedgerRead(read)
+  const { data, instance, parents, reported } = useLedgerRead(read)
   const accounts = useLedgerRead(readAccounts)
   const places = useInstrumentPlaces()
   const [selected, setSelected] = useState<string | null>(null)
@@ -222,6 +223,7 @@ function TraceBody({ target }: { target: TraceParams }) {
         const parts = [
           `${formatQty(step.fill.qty, p.qty)} @ ${formatPrice(step.fill.price, p.price)}`,
           fee ? t`费用 ${fee}` : t`手续费未回报`,
+          reported?.has(step.fill.tradeId) ? t`费用来自引擎` : '',
           step.fill.execId ? t`成交号 ${step.fill.execId}` : t`台账成交 ${step.fill.tradeId}`,
           bps ? t`滑点 ${bps} bps（相对${basis ?? ''}）` : '',
         ]
@@ -239,6 +241,9 @@ function TraceBody({ target }: { target: TraceParams }) {
           step.avgPrice ? t`均价 ${formatPrice(step.avgPrice, p.price)}` : '',
           fee ? (missing ? t`已报费用 ${fee}` : t`费用 ${fee}`) : '',
           missing ? t`缺 ${missing} 笔手续费` : '',
+          resolved.kind === 'order' && resolved.trace.fills.some((fill) => reported?.has(fill.tradeId))
+            ? t`含引擎回报，台账未单列`
+            : '',
         ]
         return { stage: t`台账`, text: parts.filter(Boolean).join(' · ') }
       }
@@ -410,12 +415,12 @@ function TraceCost({ data, instance, node }: { data: TraceData; instance: Strate
   return (
     <div className="kc-ot-metrics" role="group" aria-label={t`本单执行损耗`}>
       <span>
-        {labels[basis]} <strong>{benchmark}</strong>
+        {labels[basis]} <strong>{format(benchmark)}</strong>
       </span>
       <span>
         {t`滑点`}{' '}
         <strong>
-          {stats.slippage} {currency}
+          {format(stats.slippage)} {currency}
         </strong>
       </span>
       {stats.missingFees ? (
@@ -427,13 +432,13 @@ function TraceCost({ data, instance, node }: { data: TraceData; instance: Strate
           <span>
             {t`手续费`}{' '}
             <strong>
-              {stats.fee} {currency}
+              {format(stats.fee)} {currency}
             </strong>
           </span>
           <span>
             {t`损耗`}{' '}
             <strong>
-              {stats.cost} {currency}
+              {format(stats.cost)} {currency}
             </strong>
           </span>
         </>

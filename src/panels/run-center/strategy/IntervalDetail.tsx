@@ -13,6 +13,7 @@ import { feeItemsText, feeTotalText } from '../../ledger-tables/ledger-view'
 import type { CostSection, CostFill } from './execution-cost'
 import { againstInterval, sizeText, type Benchmarks } from './strategy-benchmarks'
 import {
+  formatExecutionValue as format,
   orderWindow,
   tradesSinceReport,
   leafKeys,
@@ -84,13 +85,6 @@ const period = (start: number, end: number) =>
   ' → ' +
   (sameDay(start, end) ? '' : formatDate(end) + ' ') +
   formatTime(end, true)
-
-const format = (price: string | null) =>
-  price
-    ? dec(price)
-        .toPrecision(10)
-        .replace(/(\.\d*?[1-9])0+$|\.0+$/, '$1')
-    : '—'
 
 function deviation(fills: CostFill[], basis: 'vwap' | 'twap', price: string | null, time: number) {
   if (!price || !fills.length) return '—'

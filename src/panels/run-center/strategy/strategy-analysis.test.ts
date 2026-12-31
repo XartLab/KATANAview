@@ -3,6 +3,7 @@ import { buildTrips, type Ledger } from '@katanaview/ledger'
 import { fill as tripFill, PERP, usdt } from '@katanaview/ledger/testing'
 import type { EngineFill, EngineSnapshot, EngineView } from '@katanaview/market/wire/engine'
 import { beforeAll, expect, it, vi } from 'vite-plus/test'
+import { traceFromEngine } from './analysis-engine'
 import { closedReturns } from './closed-returns'
 import {
   applyPriorTrades,
@@ -282,6 +283,41 @@ it('镜像按引擎合约乘数换算基础数量，未知规格或未支持的�
   snapshot.positions.push({ ...snapshot.positions[0], instrumentId: 'ES.CME' })
   snapshot.positions.push({ ...snapshot.positions[0], instrumentId: '600519.XSHG' })
   expect(engineInstances(source, null)[0].positions.map((row) => row.quantity)).toEqual(['0.1', '1', '100'])
+})
+
+it('追踪和损耗都只认同一笔成交的明报费用，不改原台账', () => {
+  const data = ledger()
+  Object.assign(data, { accountById: () => table(data, 'accounts')[0] })
+  const trade = table(data, 'trades')[0]
+  trade.fees = []
+  const source = view()
+  const fill = source.snapshot!.fills[0]
+  const read = () => traceFromEngine(data, source, 'O1')
+  const costs = () => costFillsOf(engineInstances(source, data)[0], data)[0].fees
+  fill.commission = '0'
+  const expected = [{ kind: 'commission', currency: 'USDT', amount: '0' }]
+  expect(read().data.trades[0].fees).toEqual(expected)
+  expect(read().reported?.has('T1')).toBe(true)
+  expect(costs()).toEqual(expected)
+  expect(trade.fees).toEqual([])
+  expect(traceFromEngine(data, null, 'O1').data.trades[0].fees).toEqual([])
+  for (const patch of [
+    { lastPx: '102' },
+    { lastQty: '2' },
+    { tsEvent: 21 },
+    { commission: null },
+    { commissionCurrency: '' },
+  ]) {
+    const old = { ...fill }
+    Object.assign(fill, patch)
+    expect(read().data.trades[0].fees).toEqual([])
+    expect(costs()).toBeNull()
+    Object.assign(fill, old)
+  }
+  trade.fees = [{ kind: 'commission', currency: 'USDT', amount: '0.03' }]
+  expect(read().data.trades[0].fees).toEqual(trade.fees)
+  expect(read().reported?.has('T1')).toBe(false)
+  expect(costs()).toEqual(trade.fees)
 })
 
 it('截断快照从同账户同实例同委托回补，不重复换算或收费，歧义单号不认领', () => {

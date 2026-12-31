@@ -4,10 +4,8 @@ import {
   arrivalBook,
   canon,
   dec,
-  parseDec,
   sumFees,
   traceOrder,
-  type Fee,
   type IntentVerdict,
   type Ledger,
   type TraceFill,
@@ -20,6 +18,7 @@ import {
   type TraceData,
   costSource,
 } from '../../ledger-tables/order-trace-view'
+import { fillFees } from './analysis-engine'
 import { sideName } from '../run-center-model'
 import {
   fillKey,
@@ -82,11 +81,7 @@ function event(step: TraceStep, order: BoardOrder): Pick<AuditRow, 'label' | 'de
 }
 
 function fillCost(fill: BoardFill, trace?: TraceFill): FillCost {
-  const fees: Fee[] = trace?.fees.length
-    ? trace.fees
-    : fill.commission !== null && parseDec(fill.commission) && fill.commissionCurrency?.trim()
-      ? [{ kind: 'commission', currency: fill.commissionCurrency, amount: fill.commission }]
-      : []
+  const fees = fillFees(fill, trace)
   if (!trace) return { bps: null, fees }
   const { slippage } = trace
   return {
@@ -254,7 +249,7 @@ export function costFillsFromTrace(
         ? trade
         : undefined
     const ledgerSpec = found && data?.specs.get(fill.instrumentId)
-    const fees = found?.fees.length ? found.fees : fillCost(fill).fees
+    const fees = fillFees(fill, found)
     const mirrored = found ? undefined : instance.costSpecs?.get(fill.instrumentId)
     return {
       key: fillKey(fill),

@@ -1393,6 +1393,10 @@ msgstr "合计数量超过当前持仓"
 msgid "名义 · 不参与"
 msgstr "名义 · 不参与"
 
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "含引擎回报，台账未单列"
+msgstr "含引擎回报，台账未单列"
+
 #: src/panels/ledger-tables/ExecutionDialog.tsx
 #: src/panels/ledger-tables/FillCheckDialog.tsx
 #: src/panels/ledger-tables/journal-columns.tsx
@@ -3849,6 +3853,10 @@ msgstr "费用"
 #: src/panels/ledger-tables/OrderTraceDialog.tsx
 msgid "费用 {fee}"
 msgstr "费用 {fee}"
+
+#: src/panels/ledger-tables/OrderTraceDialog.tsx
+msgid "费用来自引擎"
+msgstr "费用来自引擎"
 
 #: src/panels/ledger-tables/position-book.ts
 msgid "资产类别"

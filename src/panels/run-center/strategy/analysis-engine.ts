@@ -1,6 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { t } from '@lingui/core/macro'
-import { parseDec, type Account, type Intent, type Ledger, type Order, type Trade } from '@katanaview/ledger'
+import {
+  parseDec,
+  type Account,
+  type Fee,
+  type Intent,
+  type Ledger,
+  type Order,
+  type TraceFill,
+  type Trade,
+} from '@katanaview/ledger'
 import { formatHeldSize, heldSize, heldUnits, scaledQuantity } from '../held-size'
 import {
   shownInstanceState,
@@ -334,7 +343,26 @@ export function engineInstances(
   })
 }
 
-// 台账镜像有时只保存场所委托号。只补本次快照中已逐单对上的父号，不写回台账。
+// 镜像会省略零费。只用同一笔成交的明报费用补空值，不推断费用为零。
+export function fillFees(
+  fill: BoardFill,
+  trade?: Pick<TraceFill, 'time' | 'qty' | 'price' | 'fees' | 'side' | 'execId'>,
+): Fee[] {
+  if (trade?.fees.length) return trade.fees
+  if (fill.commission === null || !parseDec(fill.commission) || !fill.commissionCurrency?.trim()) return []
+  if (
+    trade &&
+    ((trade.execId !== fill.tradeId && fill.ledgerId !== fill.tradeId) ||
+      trade.side.toUpperCase() !== fill.orderSide ||
+      trade.time !== fill.tsEvent ||
+      !parseDec(fill.lastQty)?.eq(trade.qty) ||
+      !parseDec(fill.lastPx)?.eq(trade.price))
+  )
+    return []
+  return [{ kind: 'commission', currency: fill.commissionCurrency, amount: fill.commission }]
+}
+
+// 只补当前引擎能核实的父号和费用，不写回台账。
 export function traceFromEngine(ledger: Ledger, source: EngineView | null, id: string | undefined) {
   const data = readTraceData(ledger)
   const target = id ? data.orders.find((o) => o.id === id) : undefined
@@ -346,12 +374,26 @@ export function traceFromEngine(ledger: Ledger, source: EngineView | null, id: s
   const instance = matches[0]!
   const parents = new Map<string, string>()
   for (const o of instance.orders) if (o.ledgerId && o.parentLedgerId) parents.set(o.ledgerId, o.parentLedgerId)
-  if (!parents.size) return { data, instance }
-  const orders = data.orders.map((o) => {
-    const parentId = parents.get(o.id)
-    return parentId && !o.parentId && o.accountId === target.accountId && o.instrument === target.instrument
-      ? { ...o, parentId }
-      : o
+  const reported = new Set<string>()
+  const fills = new Map<string, BoardFill | null>()
+  for (const fill of instance.fills) if (fill.ledgerId) unique(fills, fill.ledgerId, fill)
+  const trades = data.trades.map((trade) => {
+    if (trade.fees.length || trade.accountId !== target.accountId || trade.instrument !== target.instrument)
+      return trade
+    const fill = fills.get(trade.id)
+    if (!fill || fill.instrumentId !== trade.instrument || fill.strategyId !== instance.id) return trade
+    const fees = fillFees(fill, trade)
+    if (!fees.length) return trade
+    reported.add(trade.id)
+    return { ...trade, fees }
   })
-  return { data: { ...data, orders }, instance, parents }
+  const orders = !parents.size
+    ? data.orders
+    : data.orders.map((o) => {
+        const parentId = parents.get(o.id)
+        return parentId && !o.parentId && o.accountId === target.accountId && o.instrument === target.instrument
+          ? { ...o, parentId }
+          : o
+      })
+  return { data: { ...data, orders, trades }, instance, parents, reported }
 }

@@ -8,6 +8,13 @@ import { costReport, type CostFill } from './execution-cost'
 import { done, type ExecutionRow } from './execution-monitor'
 import { orderKey } from './selection'
 
+export const formatExecutionValue = (price: string | null) =>
+  price
+    ? dec(price)
+        .toPrecision(10)
+        .replace(/(\.\d*?[1-9])0+$|\.0+$/, '$1')
+    : '—'
+
 type LimitChange = { time: number; limit: string }
 export type WindowSpec = {
   instrument: string
