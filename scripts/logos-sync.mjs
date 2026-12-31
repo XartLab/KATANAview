@@ -33,8 +33,11 @@ export function domainOf(site) {
   return /[a-z0-9-]+(?:\.[a-z0-9-]+)+/.exec(plain)?.[0] ?? ''
 }
 
+/** 地址带 `#live` 时像硬币一样翻面，跟自己画的那些同一个开关。 */
+const FLIP =
+  '<style>@keyframes f{0%,100%{transform:none}50%{transform:scaleX(-1)}}#live:target g{transform-origin:32px 32px;animation:f 1.6s ease-in-out infinite}</style>'
 const circle = (inner) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><clipPath id="c"><circle cx="32" cy="32" r="32"/></clipPath><g clip-path="url(#c)">${inner}</g></svg>\n`
+  `<svg xmlns="http://www.w3.org/2000/svg" id="live" viewBox="0 0 64 64">${FLIP}<clipPath id="c"><circle cx="32" cy="32" r="32"/></clipPath><g clip-path="url(#c)">${inner}</g></svg>\n`
 
 /** 建站工具和框架自带的图标（WordPress、Vue、React、Webflow、阿里云、空白文件……）：公司没换掉默认图，不算它的徽标。按文件 sha1 前 12 位认。 */
 const STOCK_ICONS = new Set(
@@ -245,7 +248,9 @@ export function finish(out, web, market) {
     const icon = file !== undefined && existsSync(join(web, file)) ? usableIcon(join(web, file)) : undefined
     writeFileSync(
       join(out, `${id}.svg`),
-      icon ? wrapIcon(icon, extname(file).toLowerCase()) : companyMark({ code: symbol, venue, name, industry }),
+      icon
+        ? wrapIcon(icon, extname(file).toLowerCase())
+        : companyMark({ code: symbol, venue, name, industry }, { animated: 'live' }),
     )
     return { symbol: id, source: icon ? 'website' : 'generated' }
   })
