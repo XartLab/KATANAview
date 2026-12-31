@@ -61,7 +61,7 @@ function OrderReportForm({ onClose }: { onClose: () => void }) {
             <p>{account ? t`这个账户没有订单记录` : t`还没有账户`}</p>
           )}
         </div>
-        <p className="kc-lt-hint">{t`导出本机已记入台账的记录，不向交易所补取历史；包含完整品种、母单编号及 UTC 时间；空值表示台账未记或不适用。`}</p>
+        <p className="kc-lt-hint">{t`导出本机台账记录，不补交易所历史；包含品种、母单编号和 UTC 时间，空值是未记或不适用`}</p>
       </div>
       <footer className="k-dlg-foot">
         <span className="k-spacer" />

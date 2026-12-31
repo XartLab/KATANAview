@@ -179,8 +179,7 @@ const PROVIDERS: readonly ProviderInfo[] = [
     envs: ['live'],
     localPath: true,
     hint: () => t`填 vipdoc 路径`,
-    help: () =>
-      t`读本机通达信的行情文件：只读，不会改里面的文件；通达信里要先做一次「盘后数据下载」才有数据，数据新不新取决于最近一次下载。路径由本机服务检查，不对会在这里说明原因。连上以后，到「数据来源」页的「A 股数据源」里把品种目录、日K、分钟K 指过来才会用它。`,
+    help: () => t`只读通达信的文件，先做「盘后数据下载」，再在「数据来源」里指定目录、日 K 和分钟 K`,
   },
   // 策略引擎（k-atana 的 engine_node）：填 k-atana 文件夹，本机服务替人起 `python scripts/katana.py engine --config <toml>` 并看着它，
   // 运行中心经引擎桥连上它（docs/user/engine.md）。
@@ -231,7 +230,7 @@ const PROVIDERS: readonly ProviderInfo[] = [
     envs: ['live'],
     process: true,
     hint: () => t`跑策略用`,
-    help: () => t`从源码跑的填 k-atana 文件夹；安装版不用填。同一环境有几个 OKX 账户时在这里选一个。`,
+    help: () => t`从源码运行填 k-atana 文件夹，安装版不用填；有多个 OKX 账户时选一个`,
   },
 ]
 

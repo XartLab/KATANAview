@@ -340,8 +340,8 @@ msgstr "只影响之后的成交，现货费率不变，已经记下的不重算
 
 #: src/panels/accounts/accounts-columns.tsx
 msgctxt "tooltip"
-msgid "只有连上的交易所账户有这项数据：手工和导入的账户台账算不出，不猜"
-msgstr "只有连上的交易所账户有这项数据：手工和导入的账户台账算不出，不猜"
+msgid "只有连上的交易所账户才有这项数据：手工和导入的台账算不出，不猜"
+msgstr "只有连上的交易所账户才有这项数据：手工和导入的台账算不出，不猜"
 
 #: src/panels/accounts/account-labels.ts
 #: src/panels/accounts/accounts-columns.tsx

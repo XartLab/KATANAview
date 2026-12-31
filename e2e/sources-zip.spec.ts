@@ -6,7 +6,7 @@ import { FIXED_TIME, openPanel } from './support'
 
 // 按配置接的数据源批量导出导入（#3015，TSP X17）：车道里放两份 A 股的源 → 连接窗「按配置接的数据源 › 导出…」两份都勾、导出 ZIP
 // （包里没有 URL 里的密钥）→ 删掉其中一份 → 「导入…」选这个 ZIP → 逐份预览：还在的那份撞名、就地换成建议的标识，删掉的那份直接新建 →
-// 导入 2 份 → 结果汇总写明要重新填 token → 从本机服务读回来：三份都在，原来那份的配置一字没变。
+// 导入 2 份 → 结果汇总写明需重新填 token → 从本机服务读回来：三份都在，原来那份的配置一字没变。
 
 const QUOTES = `id: ashare-quotes
 name: 自建 A 股行情
@@ -123,8 +123,8 @@ test('两份导出成 ZIP（不含密钥）→ 删一份 → 导入：撞名的�
   await importing.getByRole('button', { name: '导入 2 份' }).click()
 
   const result = importing.getByRole('status')
-  await expect(result).toContainText('新建了 2 份。已有的数据源、配置与 token 都没动')
-  await expect(importing).toContainText('要重新填')
+  await expect(result).toContainText('新建 2 份')
+  await expect(importing).toContainText('需重新填')
 
   const after = await listSources(page)
   expect(after?.map((item) => item.id).sort()).toEqual(['ashare-limits', 'ashare-quotes', 'ashare-quotes-2'])
@@ -188,7 +188,7 @@ test('检查没做完就换文件：旧文件迟到的预览不写进新卡片�
   await late
   await expect(importing.getByRole('status')).toHaveText('已勾 1 份')
   await importing.getByRole('button', { name: '导入 1 份' }).click()
-  await expect(importing.getByRole('status')).toContainText('新建了 1 份')
+  await expect(importing.getByRole('status')).toContainText('新建 1 份')
 
   const saved = (await listSources(page))?.find((item) => item.id === 'race-src')
   expect(saved?.text).toContain('new.example.invalid')

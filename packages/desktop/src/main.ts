@@ -169,7 +169,7 @@ async function serviceExited(code: number): Promise<void> {
       detail: shellText(
         /*i18n*/ {
           id: 'desktop.service.crashed.detail',
-          message: '行情与连接暂时不可用，界面里的工作区没有丢。可以重启本机服务，或者退出。',
+          message: '行情与连接暂时不可用，工作区没有丢：可以重启本机服务，或者退出',
         },
         language,
       ),

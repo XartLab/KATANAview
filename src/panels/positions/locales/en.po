@@ -139,8 +139,8 @@ msgid "仓位 / 可卖"
 msgstr "Position / Available"
 
 #: src/panels/positions/PositionsBody.tsx
-msgid "仓位从成交算出来：买入多于卖出是多头，反过来是空头，平完就从这里消失（已平的成交在交易表里）。"
-msgstr "Positions are computed from fills: more buys than sells is long, the reverse is short, and a position disappears here once closed (closed fills are in the Trades table)."
+msgid "仓位从成交算出来：买入多于卖出是多头，反过来是空头；平完就消失，已平成交在交易表里"
+msgstr ""
 
 #: src/panels/positions/PositionsBody.tsx
 msgid "仓位所在的账户"
@@ -205,8 +205,8 @@ msgstr ""
 
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
-msgid "最近一次对账，交易所的持仓数量和台账由成交算出的不一样；不自动改，请到交易所核对"
-msgstr "At the last reconciliation the exchange's position size differed from the one derived from fills. It is not changed automatically; check it on the exchange"
+msgid "最近一次对账，交易所的持仓数量和台账算出的不一样；不自动改，请到交易所核对"
+msgstr ""
 
 #: src/panels/positions/BookHeader.tsx
 msgid "净仓"
@@ -238,8 +238,8 @@ msgstr "Share of the total (absolute value)"
 
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
-msgid "占同币种合计的比例；没有汇率，不跨币种求和（决策记录 0005）"
-msgstr "Share of the total in the same currency; there is no FX rate, so currencies are not summed (decision 0005)"
+msgid "占同币种合计的比例；没有汇率，不能跨币种求和"
+msgstr ""
 
 #. placeholder {0}: picked.row.value.div(total('long')).times(100).toFixed(1)
 #: src/panels/positions/BookHeader.tsx
@@ -351,6 +351,11 @@ msgstr "Closed round trips"
 #: src/panels/positions/positions-columns.tsx
 msgid "已平盈亏"
 msgstr "Closed P&L"
+
+#: src/panels/positions/PnlFillsDialog.tsx
+msgctxt "tooltip"
+msgid "已平算已实现盈亏，没平完的是持仓和浮盈，期初持仓标「期初」；小计是毛盈亏，不含手续费"
+msgstr ""
 
 #: src/panels/positions/positions-columns.tsx
 msgid "市值"
@@ -507,8 +512,8 @@ msgid "没有行情：连上数据源，行情到了才有"
 msgstr "No quotes: connect a data source and wait for quotes"
 
 #: src/panels/positions/PositionsBody.tsx
-msgid "没联动：给仓位簿和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开。"
-msgstr "Not linked: give the position book and a chart the same link group (the dot at the top left) and clicking a row opens it on that chart."
+msgid "没联动：给仓位簿和图表选同一个联动组（左上角的圆点），点一行就在那张图上打开"
+msgstr ""
 
 #: src/panels/positions/positions-columns.tsx
 msgid "浮盈"
@@ -625,22 +630,17 @@ msgstr "The account channel is disconnected; these are the records from before. 
 
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
-msgid "这一行底下的仓位方向不一致或现价不同，浮盈 % 算不了：展开看每个仓位的"
-msgstr "The positions under this row differ in direction or last price, so P&L % cannot be calculated: expand to see each position's"
+msgid "这一行底下的仓位方向不一致或现价不同，浮盈 % 算不了：展开看每个仓位"
+msgstr ""
 
 #: src/panels/positions/PositionsBody.tsx
 msgid "这个账户现在没有持仓"
 msgstr "This account has no positions right now"
 
-#: src/panels/positions/PnlFillsDialog.tsx
-msgctxt "tooltip"
-msgid "这几个账户与品种下的全部成交，含对账单带入的期初持仓（标「期初」，它是已平盈亏的成本基础）。按所在的分笔分两组：已平的分笔算已实现盈亏，还没平完的分笔构成持仓与浮盈（浮盈随行情变，数在仓位簿）。小计的盈亏是毛盈亏，不含手续费。"
-msgstr "All fills under these accounts and instruments, including opening positions brought in by statements (marked \"opening\"; they are the cost basis of realized P&L). Split by round trip: closed round trips make up realized P&L, round trips still open make up the position and unrealized P&L (which moves with the market; see the Positions panel). Subtotals are gross P&L, before fees."
-
 #: src/panels/positions/positions-columns.tsx
 msgctxt "tooltip"
-msgid "这几个账户的现价不同（回放账户只用回放到的那一刻的价）：展开看每个账户的"
-msgstr "These accounts have different last prices (a replay account uses only the price at the replay moment): expand to see each account"
+msgid "这几个账户的现价不同（回放账户只用回放到的那一刻的价）：展开看每个账户"
+msgstr ""
 
 #: src/panels/positions/PnlFillsDialog.tsx
 msgid "这里还没有成交。"
