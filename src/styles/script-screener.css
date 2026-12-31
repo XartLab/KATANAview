@@ -51,6 +51,10 @@
 .kc-sscan-chip-x:hover {
   color: var(--ink-100);
 }
+.kc-sscan-signal {
+  margin-inline: auto;
+  width: min(144px, 100%);
+}
 .kc-sscan-note {
   margin: 0;
   color: var(--ink-300);

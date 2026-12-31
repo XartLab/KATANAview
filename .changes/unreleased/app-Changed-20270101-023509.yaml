@@ -1,0 +1,4 @@
+project: app
+kind: Changed
+body: '**Workspace tour and script scans.** A short animation plays at each tour step and when a scan starts.'
+time: 2027-01-01T02:35:09.7180003+08:00
