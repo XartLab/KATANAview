@@ -944,7 +944,7 @@ export function createVenueExits(deps: VenueExitsDeps) {
    * - 新单残缺或已不在场，且旧止损完整在场：回滚残缺新单，保留完整旧止损。
    */
   function recoverReplacements() {
-    for (const id of [...recovering]) {
+    for (const id of recovering) {
       const order = orderOf(id)
       if (!order || !isLive(order)) {
         recovering.delete(id)
@@ -960,7 +960,7 @@ export function createVenueExits(deps: VenueExitsDeps) {
       savePlans()
       deps.sweep()
     }
-    for (const [key, plan] of [...persisted]) {
+    for (const [key, plan] of persisted) {
       if (replacements.has(key)) continue
       const account = deps.accountOf(plan.accountId)
       const liveUnits = (units: readonly string[][]) =>
