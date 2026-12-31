@@ -126,7 +126,7 @@ export function ShellDialogs({
           onOpen({
             type: 'unbuilt',
             name: t`公式品种`,
-            reference: t`OpenMarket 公式（÷ − + × 组合品种）· TradingView 价差图`,
+            reference: t`OpenMarket 公式（÷ − + × 组合品种）· 价差图`,
           })
         }
         onRetry={(source) => loadDirectory(connections, true, source)}

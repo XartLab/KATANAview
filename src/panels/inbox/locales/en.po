@@ -124,7 +124,7 @@ msgid "收件箱"
 msgstr "Inbox"
 
 #: src/panels/inbox/InboxBody.tsx
-msgid "收件箱存在本机服务里：用桌面版，或用 pnpm dev:all 起的界面与服务。"
+msgid "收件箱在本机服务里，要用桌面版或运行 pnpm dev:all 启动的界面和服务"
 msgstr "Inbox is stored in the local service: use the desktop app, or start both UI and service with pnpm dev:all."
 
 #: src/panels/inbox/BriefBlock.tsx

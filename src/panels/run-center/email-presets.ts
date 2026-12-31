@@ -70,7 +70,7 @@ export const EMAIL_PRESETS: readonly EmailPreset[] = [
     port: 587,
     security: 'starttls',
     secretHint: msg`Outlook.com：微软账号的密码或应用密码。`,
-    caveat: msg`Outlook 要求 OAuth2，密码可能发不出；发不出换邮箱。`,
+    caveat: msg`Outlook 要求 OAuth2，密码可能发不出；发不出就换邮箱`,
   },
   {
     id: 'office365',

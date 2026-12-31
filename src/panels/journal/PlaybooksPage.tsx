@@ -71,7 +71,7 @@ export function PlaybooksPage({
             </Button>
           }
         >
-          <p>{t`给自己的交易打法起个名字，把成交归到它下面，就能看每个打法赚没赚钱。`}</p>
+          <p>{t`给自己的交易打法起个名字，把成交归到它下面，就能看每个打法赚没赚钱`}</p>
         </PanelState>
       ) : (
         <div className="kc-jr-pb-table" role="table" aria-label={t`剧本`}>

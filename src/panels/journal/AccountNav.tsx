@@ -315,7 +315,7 @@ export function AccountNav({
           last.missing.length === 0
             ? null
             : last.source === 'replay'
-              ? t`当日估算点不画：${last.missing.map(nameOf).join('、')} 没有这个回放账户自己的回放价（回放已结束或正在回放别的账户）`
+              ? t`当日估算点不画，因为 ${last.missing.map(nameOf).join('、')} 没有自己的回放价，回放已经结束或正在回放别的账户`
               : t`当日估算点不画：${last.missing.map(nameOf).join('、')} 还没有实时价（实时数据源没连上或还没报价）`
         }
         selected={selected}

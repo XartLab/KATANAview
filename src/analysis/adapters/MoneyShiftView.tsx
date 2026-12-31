@@ -163,7 +163,7 @@ export function MoneyShiftView(props: MoneyShiftProps) {
           type="button"
           className="kc-ms-chip"
           aria-pressed={!props.labels}
-          title={t`融资融券、专精特新、股权激励这类不算题材，同一只个股往往带好几个`}
+          title={t`融资融券、专精特新和股权激励不算题材，一只个股往往带好几个`}
           onClick={() => props.onLabels?.(!props.labels)}
         >
           {props.labels ? t`只看题材` : t`只看题材，已隐藏 ${hidden} 个`}

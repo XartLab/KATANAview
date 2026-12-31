@@ -79,7 +79,7 @@ export function HeatmapLegend(props: Props) {
               role="group"
               aria-label={t`当前盘口深度`}
               title={t({
-                message: '当前盘口深度：右侧横条是此刻各价位的挂单量，条长按可见价位里最大的一档归一。',
+                message: '现在的盘口深度里，右边的横条是每个价位此刻的挂单量，条长按最大的一档来算',
                 context: 'tooltip',
               })}
             >
@@ -100,8 +100,7 @@ export function HeatmapLegend(props: Props) {
               role="group"
               aria-label={t`剖面`}
               title={t({
-                message:
-                  '滚动剖面：最近若干根（设置里的「剖面根数」）逐格相加。POC 是量最大的那一格；价值区从 POC 起往上下并入量大的格，直到占总量的「价值区比例」。线随每一根走，价格轴上标的是最新一根的。',
+                message: '最近几根 K 线逐格相加，POC 是量最大的格子，价值区从它往上下并入量大的格子凑足比例',
                 context: 'tooltip',
               })}
             >
@@ -129,15 +128,15 @@ function HeatRow({ source, palette, lowerCutoff, upperCutoff, legend, unit, mode
   const field = source === 'volumeField'
   const note = field
     ? t({
-        message: `成交量场：每列是一根 K 线，它的成交量按实体与影线（影线按「影线权重」）摊到各价位格子上，由 K 线估算，不是逐笔、不分主动买卖。按可见格子的第 ${lower}–${upper} 百分位归一，低于左端不画，高于右端取最热色。`,
+        message: `K 线的量按实体和影线摊到各价位估算，不分主动买卖，按 ${lower} 到 ${upper} 百分位定色，低的不画`,
         context: 'tooltip',
       })
     : t({
-        message: `挂单流动性（历史）：每格是该价位那一刻的挂单量。按可见格子的第 ${lower}–${upper} 百分位归一，低于左端不画，高于右端取最热色。`,
+        message: `每一格是该价位那一刻的挂单量，按 ${lower} 到 ${upper} 百分位定色，低的不画，高的用最热色`,
         context: 'tooltip',
       })
   const height = t({
-    message: '3D 的高度是同一个量，跟色条同刻度、按平方抬起，低于左端的贴地。',
+    message: '3D 高度是同一个量，跟色条同刻度，按平方抬起，低于左端就贴地',
     context: 'tooltip',
   })
   return (
@@ -162,13 +161,13 @@ function BubbleRow({ bubbleCalc, legend, unit }: Props) {
   const radius = MIN_BUBBLE_RADIUS
   const calc =
     bubbleCalc === 'delta'
-      ? t({ message: '成交气泡：大小是聚合窗内的买卖差（Delta），面积跟量成正比。', context: 'tooltip' })
+      ? t({ message: '成交气泡大小是窗口内的买卖差（Delta），面积跟成交量成正比', context: 'tooltip' })
       : t({ message: '成交气泡：大小是聚合窗内的成交量，面积跟量成正比。', context: 'tooltip' })
   const floor = bubbles
     ? t({ message: `半径不到 ${radius} 像素（约小于 ${minimum}）的不画。`, context: 'tooltip' })
     : t({ message: `半径不到 ${radius} 像素的不画。`, context: 'tooltip' })
   const samples = t({
-    message: '右边两个圆：小的是画出来的气泡里的中位数，大的是最大的一个，按同一比例缩小。',
+    message: '右边两个圆：小圈是气泡的中位数，大圈是最大值，按同一个比例缩小',
     context: 'tooltip',
   })
   return (

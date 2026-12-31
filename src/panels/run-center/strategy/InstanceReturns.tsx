@@ -383,7 +383,7 @@ function TripJourneyView({
           </section>
         ))}
       </div>
-      <p className="kc-run-journey-missing">{t`当时的信号引擎没记：它只留最近一根 K 线的决定，不存每笔交易的`}</p>
+      <p className="kc-run-journey-missing">{t`当时的信号引擎没记，它只留最近一根 K 线的决定，不存每笔交易的`}</p>
     </section>
   )
 }

@@ -40,7 +40,7 @@ const fields: FieldSpec[] = [
     default: '',
     maxLength: 16,
     placeholder: '2026-10-08 00:00',
-    tip: msg({ message: '按显示时区（菜单 › 设置 › 时区）写成 2026-10-08 或 2026-10-08 13:05', context: 'tooltip' }),
+    tip: msg({ message: '按显示时区写成 2026-10-08 或 2026-10-08 13:05', context: 'tooltip' }),
   },
   {
     key: 'customEnd',
@@ -62,8 +62,7 @@ const fields: FieldSpec[] = [
     min: 0,
     max: 1_000_000_000,
     tip: msg({
-      message:
-        'ATAS 叫 Price Scale：几个最小变动价位并成一档；自动（最小值）= 按价格选一档，工具条上显示选出的那一档。工具条上按档位选更方便',
+      message: 'Price Scale 是把几个最小变动价位并成一档；自动按价格选一档，工具条会显示这一档',
       context: 'tooltip',
     }),
   },

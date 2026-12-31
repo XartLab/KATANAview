@@ -88,7 +88,7 @@ export function TaskRuns() {
       </header>
       {list.length === 0 ? (
         <p className="kc-task-empty" role="status">
-          {t`还没有任务。新建一个：到点由本机服务里的助手跑，写好的报告放进收件箱。`}
+          {t`还没有任务，新建一个：到点由本机服务里的助手跑，写好的报告放进收件箱`}
         </p>
       ) : (
         <ul className="kc-task-list" aria-label={t`任务`}>

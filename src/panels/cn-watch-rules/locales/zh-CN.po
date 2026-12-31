@@ -119,8 +119,12 @@ msgid "A 股异动规则"
 msgstr "A 股异动规则"
 
 #: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
-msgid "A 股异动规则存在本机服务里，页面关了也照判；连上本机服务后在这里建、改。"
-msgstr "A 股异动规则存在本机服务里，页面关了也照判；连上本机服务后在这里建、改。"
+msgid "A 股异动规则存在本机服务里，页面关了也照判；连上本机服务后在这里建或改"
+msgstr "A 股异动规则存在本机服务里，页面关了也照判；连上本机服务后在这里建或改"
+
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "cn-watch-rules.json 读不出来，一条规则都不判，修好或挪走后自动恢复"
+msgstr "cn-watch-rules.json 读不出来，一条规则都不判，修好或挪走后自动恢复"
 
 #: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
 msgid "LOADING"
@@ -458,8 +462,8 @@ msgid "已触发"
 msgstr "已触发"
 
 #: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
-msgid "建一条：盯全市场或某个板块的涨停、炸板，或者板块的涨跌、涨停股的封单。"
-msgstr "建一条：盯全市场或某个板块的涨停、炸板，或者板块的涨跌、涨停股的封单。"
+msgid "建一条：盯全市场或某个板块的涨停、炸板，或者板块的涨跌、涨停股的封单"
+msgstr "建一条：盯全市场或某个板块的涨停、炸板，或者板块的涨跌、涨停股的封单"
 
 #: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
 msgid "开"
@@ -586,6 +590,12 @@ msgstr "新建规则"
 msgid "方向"
 msgstr "方向"
 
+#. placeholder {0}: view.problem.names.length
+#. placeholder {1}: view.problem.names.join('、')
+#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
+msgid "有 {0} 条读不懂，没有在判：{1}；它们原样留在文件里，改好后重启本机服务"
+msgstr "有 {0} 条读不懂，没有在判：{1}；它们原样留在文件里，改好后重启本机服务"
+
 #: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
 msgid "未判"
 msgstr "未判"
@@ -607,8 +617,8 @@ msgstr "本机服务暂时连不上，下面是上次读到的"
 
 #. placeholder {0}: view.rules.length
 #: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
-msgid "本机服务每 30 秒判一轮，页面关了也照判；开着 {enabled} 条，共 {0} 条。"
-msgstr "本机服务每 30 秒判一轮，页面关了也照判；开着 {enabled} 条，共 {0} 条。"
+msgid "本机服务每 30 秒判一轮，页面关了也照判；开着 {enabled} 条，共 {0} 条"
+msgstr "本机服务每 30 秒判一轮，页面关了也照判；开着 {enabled} 条，共 {0} 条"
 
 #: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
 msgctxt "规则的触发条件"
@@ -744,8 +754,8 @@ msgid "现在判断不了"
 msgstr "现在判断不了"
 
 #: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
-msgid "现在的封单额是首封时的百分之几（「封得牢吗」跟当天最高封单额比，两处数不一样）"
-msgstr "现在的封单额是首封时的百分之几（「封得牢吗」跟当天最高封单额比，两处数不一样）"
+msgid "现在的封单额是首封时的百分之几，「封得牢吗」跟当天最高封单额比，两处数不一样"
+msgstr "现在的封单额是首封时的百分之几，「封得牢吗」跟当天最高封单额比，两处数不一样"
 
 #: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
 msgid "盘口异动"
@@ -836,16 +846,6 @@ msgstr "规则 · 最近判定"
 #: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
 msgid "规则已满 {0} 条，先停用或删掉几条"
 msgstr "规则已满 {0} 条，先停用或删掉几条"
-
-#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
-msgid "规则文件 cn-watch-rules.json 读不出来，现在一条规则都不判，也不会改写这个文件。修好或挪走它以后自动恢复。"
-msgstr "规则文件 cn-watch-rules.json 读不出来，现在一条规则都不判，也不会改写这个文件。修好或挪走它以后自动恢复。"
-
-#. placeholder {0}: view.problem.names.length
-#. placeholder {1}: view.problem.names.join('、')
-#: src/panels/cn-watch-rules/CnWatchRulesBody.tsx
-msgid "规则文件里有 {0} 条读不懂，没有在判：{1}。它们原样留在 cn-watch-rules.json 里，改好后重启本机服务。"
-msgstr "规则文件里有 {0} 条读不懂，没有在判：{1}。它们原样留在 cn-watch-rules.json 里，改好后重启本机服务。"
 
 #: src/panels/cn-watch-rules/CnWatchRuleEditor.tsx
 msgid "规则种类"

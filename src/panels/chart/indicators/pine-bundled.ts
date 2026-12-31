@@ -35,8 +35,7 @@ export const PINE_BUNDLED: readonly PineBundledInfo[] = [
     () =>
       i18n._({
         id: 'study.pine-ichimoku-cloud.description',
-        message:
-          '一目均衡表画出转换线、基准线，以及两条前移的先行带之间的云。价格在云上方偏多，在云下方偏空，在云里表示方向不明。不画迟行线。',
+        message: '画出转换线、基准线和先行带之间的云；云上偏多、云下偏空、云里方向不明，不画迟行线',
       }),
   ),
   info(
@@ -47,8 +46,7 @@ export const PINE_BUNDLED: readonly PineBundledInfo[] = [
     () =>
       i18n._({
         id: 'study.pine-parabolic-sar.description',
-        message:
-          '威尔德的抛物线停损反转指标：上升趋势中在 K 线下方画点，下降趋势中在上方画点，趋势走得越久点追得越快。点换到另一侧就是反转信号。',
+        message: '上升时在 K 线下方画点，下降时在上方画点，越久点追得越快，换到另一侧就是反转信号',
       }),
   ),
   info(
@@ -59,7 +57,7 @@ export const PINE_BUNDLED: readonly PineBundledInfo[] = [
     () =>
       i18n._({
         id: 'study.pine-donchian-channels.description',
-        message: '画出一段窗口内的最高价、最低价和它们的中线。收盘价越过通道边界就是突破，这是经典海龟系统的入场规则。',
+        message: '画一段窗口内的最高价、最低价和它们的中线；收盘价越过通道边界就是突破，是海龟系统入场规则',
       }),
   ),
   info(
@@ -70,8 +68,7 @@ export const PINE_BUNDLED: readonly PineBundledInfo[] = [
     () =>
       i18n._({
         id: 'study.pine-keltner-channels.description',
-        message:
-          '以均线为中轴、按平均真实波幅定上下轨，通道随波动变宽变窄。收盘价在通道外说明走势强；通道又窄又平说明在震荡。',
+        message: '均线作中轴，按平均真实波幅定上下轨，通道随波动宽窄变化；收盘在轨外走势强，窄而平就是震荡',
       }),
   ),
   info(
@@ -82,8 +79,7 @@ export const PINE_BUNDLED: readonly PineBundledInfo[] = [
     () =>
       i18n._({
         id: 'study.pine-vwap.description',
-        message:
-          '自当天开盘起按成交量加权的平均价，上下轨是成交量加权标准差的若干倍。常被当作当日的公允价。需要成交量。',
+        message: '当天开盘起按成交量加权的平均价，上下轨是标准差的几倍，常被当作当日的公允价，需要成交量',
       }),
   ),
   info(
@@ -94,8 +90,7 @@ export const PINE_BUNDLED: readonly PineBundledInfo[] = [
     () =>
       i18n._({
         id: 'study.pine-moving-average-ribbon.description',
-        message:
-          '六条均线（SMA、EMA、WMA 或 HMA），从第一条的长度起按等差递增。均线带散开说明趋势强，缠在一起说明震荡，趋势反转时线的先后次序也会翻过来。',
+        message: '六条均线从第一条的长度起等差递增，散开说明趋势强，缠在一起说明震荡，反转时次序翻过来',
       }),
   ),
   info(
@@ -119,8 +114,7 @@ export const PINE_BUNDLED: readonly PineBundledInfo[] = [
     () =>
       i18n._({
         id: 'study.pine-linear-regression-bands.description',
-        message:
-          '对最近 N 根收盘价拟合一条直线，在它上下各画若干倍标准差的通道。斜率是趋势，通道显示价格偏离趋势有多远。',
+        message: '对最近 N 根收盘价拟合直线，上下各画几倍标准差的通道；斜率看趋势，通道看偏离了多远',
       }),
   ),
   info(
@@ -131,8 +125,7 @@ export const PINE_BUNDLED: readonly PineBundledInfo[] = [
     () =>
       i18n._({
         id: 'study.pine-macd.description',
-        message:
-          '快、慢两条指数均线之差，加上这个差的信号线和两者之间的柱状图。动量增强时柱子颜色更深。MACD 线上穿信号线是经典的触发信号。',
+        message: '快慢均线之差是 MACD 线，再加信号线和柱状图；动量增强时柱子更深，上穿信号线是触发信号',
       }),
   ),
   info(
@@ -143,7 +136,7 @@ export const PINE_BUNDLED: readonly PineBundledInfo[] = [
     () =>
       i18n._({
         id: 'study.pine-stochastic.description',
-        message: '把收盘价与最近 N 根的高低区间相比，平滑成 %K 与 %D。高于上沿是超买，低于下沿是超卖。',
+        message: '收盘价和最近 N 根的高低区间相比，平滑成 %K 和 %D；高于上沿超买，低于下沿超卖',
       }),
   ),
   info(
@@ -154,7 +147,7 @@ export const PINE_BUNDLED: readonly PineBundledInfo[] = [
     () =>
       i18n._({
         id: 'study.pine-stochastic-rsi.description',
-        message: '对 RSI 而不是价格做随机指标。它比 RSI 本身更常走到区间两端，所以转折来得更早，假信号也更多。',
+        message: '对 RSI 而不是价格做随机指标；它更常走到区间两端，转折来得更早，假信号也更多',
       }),
   ),
   info(
@@ -165,7 +158,7 @@ export const PINE_BUNDLED: readonly PineBundledInfo[] = [
     () =>
       i18n._({
         id: 'study.pine-cci.description',
-        message: '用平均偏差作单位，衡量典型价格离它的移动平均有多远。读数超过 +100 或低于 -100 说明走势异常强。',
+        message: '用平均偏差作单位，量典型价离移动平均有多远；超过 +100 或低于 -100，走势异常强势',
       }),
   ),
   info(
@@ -176,7 +169,7 @@ export const PINE_BUNDLED: readonly PineBundledInfo[] = [
     () =>
       i18n._({
         id: 'study.pine-williams-r.description',
-        message: '显示收盘价相对最近 N 根最高价的位置。高于 -20 是超买，低于 -80 是超卖。它就是上下颠倒的随机指标。',
+        message: '收盘价相对最近 N 根最高价的位置；高于 -20 超买，低于 -80 超卖，是颠倒随机指标',
       }),
   ),
   info(
@@ -187,7 +180,7 @@ export const PINE_BUNDLED: readonly PineBundledInfo[] = [
     () =>
       i18n._({
         id: 'study.pine-adx-dmi.description',
-        message: 'ADX 衡量趋势有多强，不管方向：高于约 25 就是有趋势。+DI 在 -DI 之上表示趋势向上，反过来表示向下。',
+        message: 'ADX 看趋势强弱，不管方向；高于约 25 就是有趋势，+DI 在 -DI 之上表示向上',
       }),
   ),
   info(
@@ -198,8 +191,7 @@ export const PINE_BUNDLED: readonly PineBundledInfo[] = [
     () =>
       i18n._({
         id: 'study.pine-aroon.description',
-        message:
-          '阿隆上线与阿隆下线都在 0 到 100 之间，表示最高价、最低价是多少根之前出现的。阿隆上线强、下线弱就是上升趋势。',
+        message: '阿隆上下线都在 0–100 之间，看最高价、最低价距今多少根；上线强、下线弱是上升趋势',
       }),
   ),
   info(
@@ -221,8 +213,7 @@ export const PINE_BUNDLED: readonly PineBundledInfo[] = [
     () =>
       i18n._({
         id: 'study.pine-obv.description',
-        message:
-          '收涨时加上这根的成交量，收跌时减去，再对累计值取移动平均作信号线。价格横盘而 OBV 上升，说明可能在吸筹。',
+        message: '收涨加这根的成交量，收跌减去，再对累计值取均线作信号线；价格横盘，OBV 上升，可能在吸筹',
       }),
   ),
   info(
@@ -233,8 +224,7 @@ export const PINE_BUNDLED: readonly PineBundledInfo[] = [
     () =>
       i18n._({
         id: 'study.pine-money-flow-index.description',
-        message:
-          '跟 RSI 类似，但用典型价格乘成交量来算。高于 80 超买，低于 20 超卖；价格创新高而 MFI 没有跟上就是背离。需要成交量。',
+        message: '用典型价乘成交量，像 RSI；80 以上超买，20 以下超卖，MFI 没跟上是背离',
       }),
   ),
   info(
@@ -245,7 +235,7 @@ export const PINE_BUNDLED: readonly PineBundledInfo[] = [
     () =>
       i18n._({
         id: 'study.pine-chaikin-money-flow.description',
-        message: '按收盘价在这根区间里的位置给成交量加权，再对 N 根求和。高于零说明收盘偏向高点（买压）。需要成交量。',
+        message: '按收盘价在区间中的位置给成交量加权，对 N 根求和；高于零是偏向高点的买压，需要成交量',
       }),
   ),
   info(
@@ -256,7 +246,7 @@ export const PINE_BUNDLED: readonly PineBundledInfo[] = [
     () =>
       i18n._({
         id: 'study.pine-awesome-oscillator.description',
-        message: '比尔·威廉姆斯的柱状图：中点的 5 周期均值减去 34 周期均值。绿柱在升、红柱在降；穿越零轴是动量转换。',
+        message: '中点的 5 周期均值减去 34 周期均值，绿柱上升、红柱下降，穿越零轴是动量转换',
       }),
   ),
 ]

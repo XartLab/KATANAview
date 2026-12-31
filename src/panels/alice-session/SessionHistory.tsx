@@ -147,7 +147,7 @@ export function SessionHistory({
         <p>
           {searching
             ? t`标题和对话内容里都没有这几个字。`
-            : t`问一句，会话就记在本机服务里；换浏览器、换设备也能在这里打开。`}
+            : t`问一句，会话就记在本机服务里；换浏览器、换设备也能在这里打开`}
         </p>
       </div>
     )
@@ -313,7 +313,7 @@ export function SessionHistory({
         </p>
       ) : (
         <p className="kc-history-foot">
-          <Trans>会话存在本机服务里，换浏览器、换设备也能打开。↑↓ 选，回车打开，F2 改名。</Trans>
+          <Trans>会话存在本机服务，换浏览器或换设备也能打开；↑↓是选择，回车打开，F2 改名</Trans>
         </p>
       )}
       <ConsoleDialog
@@ -339,7 +339,7 @@ export function SessionHistory({
             <b>{removing?.title}</b>
           </p>
           <p>
-            <Trans>删掉的是本机服务里的这个会话：所有浏览器和设备上都看不到了，不能恢复。正在写的回答会先停下。</Trans>
+            <Trans>删掉的是本机服务里的这个会话：所有浏览器和设备上都看不到了，不能恢复；正在写的回答会先停下</Trans>
           </p>
           {removing && sameSession(current, removing.session) && (
             <p>

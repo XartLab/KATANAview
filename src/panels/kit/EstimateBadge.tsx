@@ -59,9 +59,9 @@ export function ReplayFeedNote() {
   const detail = feed.state === 'failed' ? feed.detail : ''
   const text = {
     loading: () => t`正在取这一段的成交数据，取到了才能下单。`,
-    behind: () => t`正在取成交数据，撮合还没跟上回放时刻：先暂停等一会儿，或放慢速度，挂单会按时间先后补上成交。`,
-    none: () => t`这段没有成交数据，单不会成交：往前放到有 K 线的地方，或点回放条上的「重选起点」换一段。`,
-    failed: () => t`这段的成交数据取不到，单不会成交：${detail}。检查网络，取到了会自动恢复。`,
+    behind: () => t`正在取成交数据，撮合还没跟上，你可以暂停等一会儿或放慢，挂单会按顺序补上成交`,
+    none: () => t`这段没有成交数据，单不会成交，往前放到有 K 线的地方，或点回放条上的重选起点换一段`,
+    failed: () => t`这段成交数据取不到，单不会成交：${detail}，检查一下网络，取到就恢复`,
   }[feed.state]()
   return (
     <p className="kc-rt-note is-warn" role="status">

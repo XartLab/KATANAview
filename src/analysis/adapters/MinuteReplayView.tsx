@@ -188,7 +188,7 @@ export function MinuteReplayView(props: MinuteReplayProps) {
     symbols.length === 0
       ? params.universe === 'watchlist'
         ? t`这个面板跟的自选列表里没有 A 股。`
-        : t`先填代码（600519、000001.XSHE、sh688981 都认）。`
+        : t`先填代码（600519、000001.XSHE、sh688981 都认）`
       : range === 'order'
         ? t`起始日晚于结束日。`
         : range === 'tooLong'
@@ -430,15 +430,13 @@ export function MinuteReplayView(props: MinuteReplayProps) {
       </form>
 
       {props.run.status === 'idle' && (
-        <p className="kc-ms-empty">
-          {t`选好条件、标的与区间，点「回放」：用历史分钟 K 重放这个条件在哪几分钟触发（条件由不成立变成立的那一根，当天第一根不算）。`}
-        </p>
+        <p className="kc-ms-empty">{t`选好条件、标的和区间后点「回放」，用历史分钟 K 重放触发分钟（首根不算）`}</p>
       )}
       {props.run.status === 'running' && (
         <p className="kc-ms-empty">{t`正在取 ${plural(symbols.length, { other: '# 只' })}的分钟 K 并重放…`}</p>
       )}
       {props.run.status === 'missing' && (
-        <p className="kc-ms-empty is-error">{t`没有连接提供「分钟信号回放」（cn.minuteReplay）：连上 A 股公开数据或模拟行情。`}</p>
+        <p className="kc-ms-empty is-error">{t`没有连接提供「分钟信号回放」，请连上 A 股公开数据或模拟行情`}</p>
       )}
       {props.run.status === 'error' && <p className="kc-ms-empty is-error">{props.run.message}</p>}
 
@@ -455,7 +453,7 @@ export function MinuteReplayView(props: MinuteReplayProps) {
             <span className="kc-ms-stat">
               {t`触发的标的`} <b>{hitSymbols}</b>/{done.symbols.length}
             </span>
-            <span className="kc-ms-stat" title={t`算了的只 × 日 / 区间里全部的只 × 日；有问题的照算并标出`}>
+            <span className="kc-ms-stat" title={t`已算的只×日除以区间里全部的只×日；有问题的照算并标出来`}>
               {t`覆盖`} <b>{tally.ok}</b>/{tally.total}
               {tally.flagged > 0 && <em>{t`（${tally.flagged} 有问题）`}</em>}
               {tally.undecidable > 0 && <em>{t`（${tally.undecidable} 判断不了）`}</em>}
@@ -474,7 +472,7 @@ export function MinuteReplayView(props: MinuteReplayProps) {
             )}
             <span className="kc-ms-lookback">
               {earliest
-                ? t`回看到 ${earliest}：数据源只给最近几个交易日的分钟 K，更早的标「超出回看范围」`
+                ? t`回看到 ${earliest}：数据源只给最近几个交易日的分钟 K，更早标为「超出回看范围」`
                 : t`区间里没有分钟数据`}
             </span>
           </p>

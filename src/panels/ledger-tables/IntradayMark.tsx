@@ -31,7 +31,7 @@ export function IntradayMark({
     return (
       <span
         className="kc-lt-estimate"
-        title={t`收盘后按收盘价算，跟 ${mark.day} 15:05 的定版点同一个价；净值页里是定版值。`}
+        title={t`收盘后按收盘价算，和 ${mark.day} 15:05 的定版点同一个价，净值页里是定版值`}
       >
         {detail ? t`${mark.day} 15:05 已定版，按收盘价` : t`定版 ${mark.day.slice(5)}`}
       </span>
@@ -48,9 +48,9 @@ export function IntradayMark({
     <span
       className="kc-lt-estimate"
       title={[
-        t`盘中估算：按 ${clock}（北京时间）收到的最新价算持仓市值与浮动盈亏；停牌的票没有新成交，最新价停在它最近一个交易日的收盘。`,
+        t`盘中按北京时间 ${clock} 的最新价估算市值和浮盈，停牌股没有新成交，最新价停在最近交易日收盘`,
         missing.length > 0 ? t`没有最新价、没算进去的：${missing.join('、')}。` : '',
-        t`每个交易日 15:05 收盘定版，定版值与估算的差见交易日志的净值页。`,
+        t`每交易日 15:05 收盘定版，定版与估算的差见交易日志净值页`,
       ]
         .filter(Boolean)
         .join('')}

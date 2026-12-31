@@ -59,7 +59,7 @@ export const gridFields: FieldSpec[] = [
     min: 0,
     step: 0.01,
     tip: msg({
-      message: '主图横线隔多少价格画一条；0 是按价格轴刻度自动。一屏要画出的线超过 200 条就当没设',
+      message: '主图横线每隔多少价格画一条；0 是按价格轴刻度自动，一屏要画的线超过 200 条就当没设',
       context: 'tooltip',
     }),
   },
@@ -74,7 +74,7 @@ export const gridFields: FieldSpec[] = [
     step: 1,
     unit: msg`根`,
     tip: msg({
-      message: '主图竖线隔多少根 K 线画一条；0 是按时间轴刻度自动。「时段分隔线」（每个日界一条）在设置 › 时间轴',
+      message: '主图竖线每隔多少根 K 线画一条；0 是按时间轴刻度自动；「时段分隔线」在设置 › 时间轴',
       context: 'tooltip',
     }),
   },
@@ -88,7 +88,7 @@ export const canvasFields: FieldSpec[] = [
     type: 'color',
     default: '',
     tip: msg({
-      message: '留空用主题的网格色。网格画纵横、只画横线还是只画竖线，在「样式」页的「网格」里选；选了「无」就看不到',
+      message: '留空用主题网格色；网格画纵横、横线还是竖线，要在「样式」页的「网格」里选，选「无」看不到',
       context: 'tooltip',
     }),
   },
@@ -139,7 +139,7 @@ export const canvasFields: FieldSpec[] = [
     type: 'color',
     default: '',
     tip: msg({
-      message: '十字线在价格轴和时间轴上的标签的底色；留空用主题色。图上别的标签（极值标注、动量箭头）不受它管',
+      message: '十字线在价格轴和时间轴上的标签底色；留空用主题色，其他标签不受影响',
       context: 'tooltip',
     }),
   },
@@ -158,7 +158,7 @@ export const canvasFields: FieldSpec[] = [
     type: 'color',
     default: '',
     tip: msg({
-      message: '留空用主题的正文色。分隔线在主图与副图（指标）之间，图上没有副图时看不到',
+      message: '留空用主题的正文色；分隔线在主图和副图（指标）之间，没有副图时就看不到',
       context: 'tooltip',
     }),
   },
@@ -228,7 +228,7 @@ export const canvasFields: FieldSpec[] = [
     type: 'bool',
     default: true,
     tip: msg({
-      message: '价格轴、时间轴旁边的那条线；关了只剩底色和刻度字。线的颜色在下面的「坐标轴线颜色」',
+      message: '价格轴、时间轴旁边的那条线；关了只剩底色和刻度字，线的颜色在下面的「坐标轴线颜色」',
       context: 'tooltip',
     }),
   },
@@ -239,7 +239,7 @@ export const canvasFields: FieldSpec[] = [
     type: 'color',
     default: '',
     tip: msg({
-      message: '价格轴、时间轴的线，也是面积图基线和表格格线的颜色；留空是 8% 的主题正文色',
+      message: '价格轴和时间轴的线，也是面积图基线和表格格线的颜色；留空是主题正文色的 8%',
       context: 'tooltip',
     }),
   },

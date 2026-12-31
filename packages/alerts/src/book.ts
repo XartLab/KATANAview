@@ -57,7 +57,7 @@ function checkRule(rule: Partial<AlertRule>, watch?: unknown): Message | null {
       if (!oneOf(ALERT_WINDOWS, rule.window))
         return /*i18n*/ {
           id: 'alerts.rule.badWindow',
-          message: '窗口只能是 1 分钟、5 分钟、15 分钟、1 小时、4 小时或 1 天',
+          message: '窗口只能是 1 分钟、5 分钟、15 分钟、1 小时、4 小时、1 天',
         }
       return isPercent(rule.condition) && rule.price >= 100
         ? /*i18n*/ { id: 'alerts.rule.percentTooBig', message: '百分比要小于 100' }

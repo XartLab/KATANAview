@@ -200,7 +200,7 @@ export function TripReviewPage({
       </dl>
       {trip.residue !== '0' && (
         <p className="kc-jr-note-line">
-          {t`卖完还剩零头 ${trip.residue} ${spec?.base ?? ''}：不足一个数量步长，交易所卖不掉，这一笔算平完。`}
+          {t`卖完剩下零头 ${trip.residue} ${spec?.base ?? ''}，不足一个数量步长，交易所卖不掉，这笔算平完`}
         </p>
       )}
       {trip.carriedIn !== '0' && (
@@ -211,7 +211,7 @@ export function TripReviewPage({
       {(row.missingOpen || row.fromOpening) && (
         <p className="kc-jr-note-line">
           {row.missingOpen ? (
-            <Trans>缺开仓数据：平的比仓位多，多出来的这一段没有对应的开仓记录，不算盈亏。</Trans>
+            <Trans>缺开仓数据，平仓比仓位多，多出部分没有开仓记录，不算盈亏</Trans>
           ) : (
             <Trans>从期初仓位开始：开仓价是对账单给的，不是真实成交。</Trans>
           )}

@@ -209,7 +209,7 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
     content =
       tapeRows.length === 0 ? (
         <PanelState title={t`还没有 Smart Tape 提醒`}>
-          <p>{t`在 Smart Tape 工具条的「提醒」里添加，这里统一开关。`}</p>
+          <p>{t`在 Smart Tape 工具条的「提醒」里添加，这里统一开关`}</p>
         </PanelState>
       ) : (
         <DataGrid<TapeAlertRow>
@@ -536,9 +536,9 @@ export function AlertsBody({ ctx }: { ctx: PanelContext }) {
       </p>
       <p className="kc-alerts-note">
         {page === 'tape'
-          ? t`Smart Tape 提醒在它的磁带面板开着时才看；量、颜色、提示音在磁带的设置里改。`
+          ? t`Smart Tape 提醒在它的磁带面板开着时才看；量、颜色、提示音在磁带的设置里改`
           : t`由本机服务判断，页面关着也触发。`}
-        {ctx.instance.group === null && t`没联动：给提醒面板和图表选同一个联动组，点一行就在那张图上打开。`}
+        {ctx.instance.group === null && t`还没联动：给提醒面板和图表选同一联动组，点一行就在那张图上打开`}
       </p>
     </div>
   )

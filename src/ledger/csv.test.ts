@@ -110,7 +110,9 @@ describe('CSV：币安 U 本位永续', () => {
     const parsed = await parseCsv(bad, { fileName: 'bad.csv' })
     expect(parsed.errors).toHaveLength(3)
     expect(parsed.errors[0]).toContain('第 2 行')
-    expect((await parseCsv('a,b\n1,2\n', { fileName: 'x.csv', profile: 'binance-um' })).errors[0]).toContain('缺列')
+    expect((await parseCsv('a,b\n1,2\n', { fileName: 'x.csv', profile: 'binance-um' })).errors[0]).toContain(
+      '缺少这些列',
+    )
     expect((await parseCsv('a,b\n1,2\n', { fileName: 'x.csv' })).errors[0]).toContain('认不出')
   })
 })

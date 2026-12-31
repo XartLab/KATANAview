@@ -184,7 +184,7 @@ test('复盘总结：填关注方向写稿，稿头显示方向；历史按交�
   await morning.hover()
   await morning.getByRole('button', { name: '「早报」的历史' }).click()
   await expect(morning.getByText('还没有存过的稿')).toBeVisible()
-  await expect(morning).toContainText('按交易日列在这里')
+  await expect(morning).toContainText('按交易日列出')
   await morning.getByRole('button', { name: '回到今天' }).click()
   await expect(morning.getByText('还没有存过的稿')).toHaveCount(0)
   expect(errors).toEqual([])

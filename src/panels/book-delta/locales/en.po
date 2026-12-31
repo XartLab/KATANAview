@@ -8,7 +8,7 @@ msgstr ""
 "Language: en\n"
 
 #: src/panels/book-delta/BookDeltaBody.tsx
-msgid "{symbol} 订单簿 Delta：每个价位的挂单比时段起点多了还是少了；点一行看它逐段的变化，滚轮看远处的价位"
+msgid "{symbol} 订单簿 Delta：每个价位挂单比开始时多了还是少了，点一行看分段变化，滚轮看远处价位"
 msgstr "{symbol} Order Book Delta: whether the resting orders at each price level increased or decreased since the period start; click a row to see its change by segment, scroll for distant levels"
 
 #: src/panels/book-delta/book-delta-model.ts
@@ -34,7 +34,7 @@ msgstr "5 minutes"
 
 #: src/panels/book-delta/spec.tsx
 msgctxt "tooltip"
-msgid "5 分钟分 5 段，4 小时分 8 段，其余分 12 段。最后一段截至现在。"
+msgid "5 分钟分 5 段，4 小时分 8 段，其余分 12 段，最后一段算到现在"
 msgstr "The 5-minute window has 5 intervals, the 4-hour window has 8 and all others have 12. The last interval ends now."
 
 #: src/panels/book-delta/BookDeltaBody.tsx
@@ -128,6 +128,10 @@ msgid "币"
 msgstr "Coin"
 
 #: src/panels/book-delta/BookDeltaBody.tsx
+msgid "开始时订单簿没铺到现价附近，淡色价位变没变不知道，选个短一点的时段试试"
+msgstr "The order book at the period start does not reach the current price, so whether faded levels changed is unknown; try a shorter period."
+
+#: src/panels/book-delta/BookDeltaBody.tsx
 msgctxt "tooltip"
 msgid "挂单比时段起点多了"
 msgstr "Resting orders increased since the period start"
@@ -167,10 +171,6 @@ msgstr "Period: {0}"
 #: src/panels/book-delta/BookDeltaBody.tsx
 msgid "时段起点没有订单簿记录"
 msgstr "No order book record at the period start"
-
-#: src/panels/book-delta/BookDeltaBody.tsx
-msgid "时段起点的订单簿没铺到现价附近，淡色的价位变没变不知道；选短一点的时段看看。"
-msgstr "The order book at the period start does not reach the current price, so whether faded levels changed is unknown; try a shorter period."
 
 #: src/panels/book-delta/spec.tsx
 msgctxt "设置页签"

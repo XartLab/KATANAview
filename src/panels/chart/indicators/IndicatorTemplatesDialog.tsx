@@ -48,7 +48,7 @@ function TemplatesForm({ ctx, open, onClose }: PanelDialogProps) {
         if (!next) onClose()
       }}
       title={t`指标模板`}
-      description={t`把图上的指标与参数存成模板，在别的图上一键套用；不存品种和画图。`}
+      description={t`把图上的指标和参数存成模板，在别的图上一键套用；不存品种和画图`}
       width={500}
       footer={<Button onClick={onClose}>{t`关闭`}</Button>}
     >

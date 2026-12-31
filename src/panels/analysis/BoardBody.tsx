@@ -216,7 +216,7 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
   if (!board) {
     return (
       <PanelState title={t`看板的布局读不出来`}>
-        <p>{t`存着的布局不是看板认得的写法。在工具条的「工具」里换成一份内置工具，或者重新从模板新建。`}</p>
+        <p>{t`存着的布局不是看板认得的写法，请在工具条的「工具」里换成一份内置工具，或重新从模板新建`}</p>
       </PanelState>
     )
   }
@@ -307,7 +307,7 @@ export function BoardBody({ ctx }: { ctx: PanelContext }) {
                     title={t`看板里还没有组件`}
                     actions={<Button onClick={() => setBoardUi(id, { library: {} })}>{t`添加组件`}</Button>}
                   >
-                    <p>{t`从组件库里挑分析工具放进来，一格一个，也可以几个叠在一格里当页签。`}</p>
+                    <p>{t`从组件库里挑分析工具放进来，一格一个，也可以几个叠在一格里当页签`}</p>
                   </PanelState>
                 ) : mounted && width > 0 && height > 0 ? (
                   <ReactGridLayout

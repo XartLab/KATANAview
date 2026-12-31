@@ -321,11 +321,11 @@ export function SymbolSearch({
         <DialogDescription bare className="kc-visually-hidden">
           {adding
             ? t({
-                message: '搜索已连接数据源里的品种加入自选（公式品种不能加）；左边按交易所、计价货币、产品类型筛选。',
+                message: '搜索已连接数据源里的品种加入自选（公式品种不能加）；左边按交易所、计价货币、产品类型筛选',
                 context: 'tooltip',
               })
             : t({
-                message: '搜索已连接数据源里的品种，或输入公式（如 BTC/ETH）；左边按交易所、计价货币、产品类型筛选。',
+                message: '搜索已连数据源的品种，或输公式（如 BTC/ETH）；左边按交易所、计价货币、产品类型筛选',
                 context: 'tooltip',
               })}
         </DialogDescription>
@@ -582,7 +582,7 @@ export function SymbolSearch({
                     state={directory?.status === 'ready' ? 'ok' : 'off'}
                   />
                   {t({
-                    message: '选中一个资产，这里列出它在各交易所的全部合约：现货、永续、期货，带计价货币和价格。',
+                    message: '选中一个资产，这里列出它在各交易所的全部合约：现货、永续、期货，带计价货币和价格',
                     context: 'tooltip',
                   })}
                 </p>
@@ -860,7 +860,7 @@ function AssetList({
         title={t`没有匹配的品种`}
         actions={<Button onClick={onOtherMarkets}>{t({ message: '在其他市场里找', context: 'button' })}</Button>}
       >
-        <p>{t({ message: '沪深北里没有匹配的品种，换个关键词，或者去其他市场里找同一个词。' })}</p>
+        <p>{t({ message: '沪深北里没有匹配的品种，换个关键词，或者去其他市场里找同一个词' })}</p>
       </PanelState>
     )
   if (rows.length === 0)

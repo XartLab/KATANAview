@@ -59,6 +59,7 @@ import { formatValue, plainText, type Stale } from '../format'
 import { sameTheme } from '@katanaview/market/cn-themes'
 import { useBoardFocus, useRelated } from './board-focus'
 import { useSymbolTheme } from './theme-icon'
+import { StockLogo } from './StockLogo'
 import { ThemeIcon } from './ThemeIcon'
 import { columnScale, ruleFor, type CellPick, type TableColumn, type TableRow } from '../table-rows'
 
@@ -153,13 +154,13 @@ function gridColumns(
           const symbol = plainText(item.row[column.codeKey ?? 'symbol'])
           const [code, venue] = symbol.split('.')
           if (!name) return '—'
-          // 看板里（盘前盘中盘后）：题材的图标比名称首字有用；没有题材也没有行业的（指数、外盘）不画。
+          // 看板里（盘前盘中盘后）：有公司 logo 就画，没有时题材的图标比名称首字有用；指数、外盘不画。
           const topic = topicOf?.(symbol) ?? plainText(item.row.industry ?? '')
           return (
             <span className="kc-an-symbol">
               {/* 圆标是装饰：名称就在旁边，读屏不念两遍。 */}
               {topicOf ? (
-                topic && <ThemeIcon name={topic} size={13} />
+                <StockLogo symbol={symbol}>{topic && <ThemeIcon name={topic} size={13} />}</StockLogo>
               ) : column.mark !== false ? (
                 <span className="kc-an-symbol-mark" aria-hidden="true">
                   <SymbolMark symbol={code || undefined} venue={venue} name={name} size="sm" />

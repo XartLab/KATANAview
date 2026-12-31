@@ -115,7 +115,7 @@ export function AuctionDeskView(props: AuctionDeskProps) {
     note === 'preOpen'
       ? t`09:30 开盘以后才有，开盘后按现价算`
       : note === 'noOpen'
-        ? t`本机服务没存到 09:25 的最终竞价，开盘价不知道，不拿更早的指示价顶；收盘定稿后按日线的开盘价补上`
+        ? t`本机没存 09:25 最终竞价，开盘价不知道，不拿更早指示价顶；收盘后按日线开盘价补`
         : note === 'pending'
           ? next
             ? t`次日还没收盘，收盘定稿后补上`
@@ -263,10 +263,7 @@ export function AuctionDeskView(props: AuctionDeskProps) {
         10,
         (item) =>
           item.late === null ? (
-            <span
-              className="kc-auc-num"
-              title={t`09:20 的成交额拿不到（没存到那份快照，或还是 0：09:25 撮合前上游不给成交额），分不出之后新增多少`}
-            >
+            <span className="kc-auc-num" title={t`09:20 的成交额拿不到（没存快照或还是 0），分不出之后新增多少`}>
               {t`判断不了`}
             </span>
           ) : (

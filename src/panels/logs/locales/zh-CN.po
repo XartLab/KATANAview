@@ -162,8 +162,8 @@ msgid "来源：{0}"
 msgstr "来源：{0}"
 
 #: src/panels/logs/LogsSettingsDialog.tsx
-msgid "来源的级别比这一条严重的才记；没设的继承上一级，最上面的「应用」默认是信息。"
-msgstr "来源的级别比这一条严重的才记；没设的继承上一级，最上面的「应用」默认是信息。"
+msgid "来源的级别比这一条严重的才记；没设的继承上一级，最上面的「应用」默认是信息"
+msgstr "来源的级别比这一条严重的才记；没设的继承上一级，最上面的「应用」默认是信息"
 
 #: src/panels/logs/FeedSummary.tsx
 msgid "没在更新"
@@ -211,13 +211,13 @@ msgstr "行"
 msgid "行情源"
 msgstr "行情源"
 
-#: src/panels/logs/LogsSettingsDialog.tsx
-msgid "超出时丢最旧的。日志只存在内存里，关掉页面就没了，要留就用工具条上的导出。范围 {MIN_ROWS}–{MAX_ROWS}。"
-msgstr "超出时丢最旧的。日志只存在内存里，关掉页面就没了，要留就用工具条上的导出。范围 {MIN_ROWS}–{MAX_ROWS}。"
-
 #: src/panels/logs/LogsBody.tsx
-msgid "软件里发生的事记在这里：连接、提醒、工作区、Agent 动作和出错。只存在内存里，关掉页面就没了，要留就导出。"
-msgstr "软件里发生的事记在这里：连接、提醒、工作区、Agent 动作和出错。只存在内存里，关掉页面就没了，要留就导出。"
+msgid "记录在这里：连接、提醒、工作区、Agent 动作和出错；只存内存，关页就没了，要留就导出"
+msgstr "记录在这里：连接、提醒、工作区、Agent 动作和出错；只存内存，关页就没了，要留就导出"
+
+#: src/panels/logs/LogsSettingsDialog.tsx
+msgid "超出后丢掉最旧的；日志只存在内存里，关掉页面就没了，要留就用工具条导出，范围 {MIN_ROWS}–{MAX_ROWS}"
+msgstr "超出后丢掉最旧的；日志只存在内存里，关掉页面就没了，要留就用工具条导出，范围 {MIN_ROWS}–{MAX_ROWS}"
 
 #: src/panels/logs/FeedSummary.tsx
 msgid "还没收到数据"
