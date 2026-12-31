@@ -1,15 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 import { describe, expect, it } from 'vite-plus/test'
-import {
-  filterSignalRows,
-  moveFeedOf,
-  parseKinds,
-  parsePicks,
-  quoteSort,
-  signalCounts,
-  speedBoard,
-  withAmplitude,
-} from './intraday-model'
+import { filterSignalRows, moveFeedOf, quoteSort, signalCounts, speedBoard, withAmplitude } from './intraday-model'
 
 const rows = [
   { symbol: 'A', signals: 'limitUp,newHigh,volumeSurge' },
@@ -32,8 +23,6 @@ describe('盘中异动三件的纯函数', () => {
       newLow: 1,
       volumeSurge: 2,
     })
-    expect(parsePicks('limitUp,nope,newLow')).toEqual(['limitUp', 'newLow'])
-    expect(parsePicks(undefined)).toEqual([])
   })
 
   it('涨速榜：只留有涨速的，涨速榜从高到低、跌速榜从低到高；样本时长取最少到最多；都没有时给攒了几分钟', () => {
@@ -91,7 +80,7 @@ describe('盘中异动三件的纯函数', () => {
   ]
 
   it('时间流换成 MoveFeed 的条目：钟点按北京时间、涨跌幅换回百分数、四组换成色调；没有时刻的行不要', () => {
-    const { items, types, counts, total } = moveFeedOf(moves, [])
+    const { items, types, total } = moveFeedOf(moves)
     expect(items).toEqual([
       expect.objectContaining({ time: '09:31:02', name: '甲', code: '600001', symbol: '600001.XSHG' }),
       expect.objectContaining({ time: '13:00:00', code: '000001', value: null }),
@@ -101,12 +90,11 @@ describe('盘中异动三件的纯函数', () => {
       { key: 'rocket_launch', label: '火箭发射', tone: 'up' },
       { key: 'limit_up_seal', label: '封涨停板', tone: 'up' },
     ])
-    expect(counts).toEqual({ limit: 1, up: 1, down: 0, volume: 0 })
     expect(total).toBe(2)
   })
 
   it('封板跟方向着色，开板用警示色', () => {
-    const tone = (type: string) => moveFeedOf([{ ...moves[1]!, type }], []).types[0]!.tone
+    const tone = (type: string) => moveFeedOf([{ ...moves[1]!, type }]).types[0]!.tone
     expect(['limit_up_seal', 'limit_down_seal', 'limit_up_open', 'limit_down_open'].map(tone)).toEqual([
       'up',
       'down',
@@ -115,11 +103,8 @@ describe('盘中异动三件的纯函数', () => {
     ])
   })
 
-  it('时间流按组筛：只留选中的几组，各组条数还是整张表的', () => {
-    expect(parseKinds('limit,nope')).toEqual(['limit'])
-    const { items, counts, total } = moveFeedOf(moves, ['limit'])
-    expect(items.map((item) => item.name)).toEqual(['乙'])
-    expect(counts.up).toBe(1)
-    expect(total).toBe(2)
+  it('上游给两条一模一样的异动：两条都在，编号分得开', () => {
+    const { items } = moveFeedOf([moves[1]!, moves[1]!])
+    expect(new Set(items.map((item) => item.id)).size).toBe(2)
   })
 })

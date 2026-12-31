@@ -107,6 +107,8 @@ export type CellPick = {
   onPick: (channel: CellChannel, value: string) => void
   label: (channel: CellChannel, value: string) => string
 }
+/** 信号徽标能点时（只看这一类）：正选中的那类，和点一枚做什么。 */
+export type TagPick = { pressed: string | null; press: (id: string) => void }
 export type TableOrder = { sortBy?: string; descending?: boolean; absolute?: boolean; limit?: number }
 
 const isRow = (value: unknown): value is TableRow =>

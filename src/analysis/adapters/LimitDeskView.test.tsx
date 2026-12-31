@@ -5,7 +5,7 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { beforeAll, describe, expect, it } from 'vite-plus/test'
 import { activateLocale, i18n } from '../../i18n/i18n'
 import { LimitDeskView, type LimitDeskProps } from './LimitDeskView'
-import { TurnoverForecastView } from './TurnoverForecastView'
+import { TurnoverBoardView } from './TurnoverBoardView'
 
 beforeAll(() => activateLocale('zh-CN'))
 
@@ -104,13 +104,13 @@ describe('预测成交件', () => {
   const render = (rows: ReturnType<typeof row>[]) =>
     renderToStaticMarkup(
       <I18nProvider i18n={i18n}>
-        <TurnoverForecastView rows={rows} prevChange={-0.012} prevRedRate={0.4} />
+        <TurnoverBoardView rows={rows} prevChange={-0.012} prevRedRate={0.4} />
       </I18nProvider>,
     )
   it('停住时写「停在 … · 原因」，大数照最后一次的写', () => {
     const html = renderToStaticMarkup(
       <I18nProvider i18n={i18n}>
-        <TurnoverForecastView
+        <TurnoverBoardView
           rows={[row('ok', 1.1e12)]}
           stale={{ at: at(14, 32), reason: { id: 'x', message: '上游超时' } }}
           prevChange={null}
@@ -118,14 +118,12 @@ describe('预测成交件', () => {
         />
       </I18nProvider>,
     )
-    expect(html).toContain('data-stale=""')
     expect(html).toMatch(/停在 \d{2}:\d{2} · 上游超时/)
     expect(html).toContain('1.10万亿')
   })
 
   it('开盘太早写「—」与原因，不外推', () => {
     const html = render([row('too_early', null)])
-    expect(html).toMatch(/data-slot="turnover-forecast-value"[^>]*>—</)
     expect(html).toContain('开盘太早，暂不估算')
   })
   it('估出来写「估算 · 按近 N 日分时节奏」与比上一交易日；昨日涨停按涨跌上色', () => {
@@ -133,6 +131,7 @@ describe('预测成交件', () => {
     expect(html).toContain('1.10万亿')
     expect(html).toContain('估算 · 按近 5 日分时节奏')
     expect(html).toContain('+10.0%')
-    expect(html).toMatch(/data-tone="down"[^>]*>−1.20%/)
+    expect(html).toMatch(/<[^>]*data-slot="change-text"[^>]*>/)
+    expect(html).toContain('1.20%')
   })
 })

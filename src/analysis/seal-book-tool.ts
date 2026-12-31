@@ -3,11 +3,11 @@ import { t } from '@lingui/core/macro'
 import type { AnalysisDefinition } from './definition'
 import { THIN_DEFAULT } from './seal-hold-model'
 
-// 内置工具「封板盘口」（TSP L06 / L07 / L08）：cn.seals 一张表，两种画法（「封得牢吗」与明细，#3124），交易日绑联动组的 /tradeDate，点一行联动品种。口径见 docs/user/ashare-metrics.md。
+// 内置工具「封板盘口」（TSP L06 / L07 / L08）：cn.seals 一张表，交易日绑联动组的 /tradeDate，点一行联动品种。口径见 docs/user/ashare-metrics.md。
 
 export const cnSealBook = (): AnalysisDefinition => ({
   title: t`封板盘口`,
-  dataModel: { params: { view: 'hold', thin: String(THIN_DEFAULT), side: 'up', metric: 'amount', sort: 'seal' } },
+  dataModel: { params: { thin: String(THIN_DEFAULT), side: 'up' } },
   components: [
     { id: 'root', component: 'Column', children: ['book', 'note'] },
     {

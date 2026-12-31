@@ -66,11 +66,16 @@ const ANSWERS: Readonly<Record<string, (tables: Tables) => string | null>> = {
   },
 }
 
-/** 取到了表，但说的就是「这天没有」：往日的封板盘口每一行都写着往日没存。 */
+/** 取到了表，但说的就是「这天没有」：往日的封板盘口每一行都写着往日没存，涨停池的封单额也一个没有。 */
 const BLANK: Readonly<Record<string, (tables: Tables) => boolean>> = {
   'cn-seal-book': (tables) => {
     const rows = tables.get('cn.seals')
-    return (rows?.length ?? 0) > 0 && rows!.every((row) => row.status === 'pending' && row.reason === 'historical')
+    return (
+      (rows?.length ?? 0) > 0 &&
+      rows!.every(
+        (row) => row.status === 'pending' && row.reason === 'historical' && typeof row.poolSealAmount !== 'number',
+      )
+    )
   },
 }
 

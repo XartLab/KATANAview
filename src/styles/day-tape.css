@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
-/* 「一行一条当天带子、上面一根能拖的时间刻度」的共用外观（DayScrub.tsx、day-tape.ts；用它的有 SealHoldView、BoardRelayView，#3124）。颜色只用 token。
+/* 「一行一条当天带子、上面一根能拖的时间刻度」的共用外观（DayScrub.tsx、day-tape.ts；用它的有 BoardRelayView，#3124）。颜色只用 token。
    列：名称、带子、几列定宽的数（--dt-tail）。带子吃剩下的宽；时间刻度、游标跟行用同一套列（.kc-dt-cols），所以上下对得齐。 */
 
 .kc-dt {
