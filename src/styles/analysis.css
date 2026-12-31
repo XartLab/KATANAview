@@ -325,7 +325,7 @@
   max-width: 100%;
   vertical-align: middle;
 }
-/* 公司 logo：圆的，跟 TradingView 的品种圆标一样。 */
+/* 公司 logo：圆的，跟 TradingView 的品种圆标一样。动作在 StockLogo 里。 */
 .kc-an-logo {
   flex: none;
   border-radius: 50%;

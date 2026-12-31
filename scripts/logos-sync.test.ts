@@ -90,8 +90,8 @@ describe('股票徽标下载', () => {
       { symbol: '600519', venue: 'XSHG', name: '贵州茅台', industry: '酒、饮料和精制茶制造业' },
       { symbol: '000002', venue: 'XSHE', name: '万科A', industry: '房地产业' },
     ])
-    expect(readFileSync(join(out, '600519.XSHG.svg'), 'utf8')).toContain('data:image/png;base64,')
-    expect(readFileSync(join(out, '000002.XSHE.svg'), 'utf8')).toContain('class="ktc"')
+    expect(readFileSync(join(out, '600519.XSHG.svg'), 'utf8')).toMatch(/id="live".*data:image\/png;base64,/)
+    expect(readFileSync(join(out, '000002.XSHE.svg'), 'utf8')).toMatch(/id="live".*class="ktc"/)
     expect(JSON.parse(readFileSync(join(out, 'manifest.json'), 'utf8')).entries).toEqual([
       { symbol: '600519.XSHG', source: 'website' },
       { symbol: '000002.XSHE', source: 'generated' },
